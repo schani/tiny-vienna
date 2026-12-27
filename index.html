@@ -65,8 +65,18 @@
       <button id="btn-rotate" title="Rotate 45° (Q / E)">↻</button>
       <button id="btn-tilt" title="Toggle tilt angle">◿</button>
       <button id="btn-cut" class="active" title="Flatten buildings that hide the street">▱</button>
+      <button id="btn-satellite" title="Satellite overlay: compare with a photo from above">🛰</button>
       <button id="btn-reset" title="Reset overview">⌂</button>
       <button id="btn-tour" title="Slow tour of the landmarks">▶</button>
+    </aside>
+
+    <!-- Strength of the photo in the satellite overlay -->
+    <aside class="satellite-bar" id="satellite-bar" hidden>
+      <span>3D</span>
+      <input id="satellite-mix" type="range" min="0" max="100" value="50" aria-label="Strength of the satellite photo" />
+      <span>Photo</span>
+      <output id="satellite-share" for="satellite-mix">50 %</output>
+      <small>Orthophoto: Stadt Wien – data.wien.gv.at, CC BY 4.0</small>
     </aside>
 
     <!-- Bottom landmark postcard strip -->

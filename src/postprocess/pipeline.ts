@@ -142,6 +142,8 @@ export class Pipeline {
         uMetres: { value: 1 },
         uTilt: { value: 0.6 },
         uPan: { value: new THREE.Vector2() },
+        /** screen to world */
+        uWorld: { value: new THREE.Matrix4() },
       },
       fragmentShader: /* glsl */ `
         precision highp float;
@@ -161,6 +163,7 @@ export class Pipeline {
         uniform float uRatio, uFog, uTime, uRain, uSnow, uWet, uContrast, uSaturation, uMetres, uTilt;
         uniform vec3 uHorizon, uLift, uGain;
         uniform vec2 uPan;
+        uniform mat4 uWorld;
 
         varying vec2 vUv;
 
@@ -334,7 +337,8 @@ export class Pipeline {
 
             float hiAmt = convex * uHighlightStrength * (1.0 - uNightFactor * 0.72) * (1.0 - majorSil * 0.65);
             // real edges are chipped and dirty: they catch the light in places only
-            vec2 spot = (css + uPan) * uMetres * uRatio;
+            vec3 w = (uWorld * vec4(vec3(vUv, rawDepth) * 2.0 - 1.0, 1.0)).xyz;
+            vec2 spot = vec2(w.x + 0.62 * w.z, w.y + 0.45 * w.z - 0.3 * w.x);
             float chipped = 0.6 * patches(spot * 1.3) + 0.4 * patches(spot * 4.7);
             hiAmt *= 1.7 * smoothstep(0.3, 0.75, chipped);
 
@@ -425,11 +429,16 @@ export class Pipeline {
   }
 
   /** `metres`: height of the view; `pan`: view centre along the screen's axes, in metres */
-  setView(zoom: number, tilt: number, metres: number, pan: { x: number; y: number }, time: number) {
+  setView(zoom: number, tilt: number, metres: number, pan: { x: number; y: number }, time: number, camera: THREE.Camera) {
     const u = this.postMat.uniforms;
+    u.uWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
     const { h, ratio } = this.grid;
     const css = (metres / h) * ratio;
     u.uDepthGain.value = Math.max(1, zoom / 3);
+    // from the street things have no outlines; figures seen from closer still get theirs back
+    const drawn = 1 - 0.9 * THREE.MathUtils.smoothstep(zoom, 9, 36) * (1 - THREE.MathUtils.smoothstep(zoom, 90, 200));
+    u.uOutlineStrength.value = 0.34 * drawn;
+    u.uHighlightStrength.value = 0.22 * drawn;
     u.uTilt.value = tilt;
     u.uMetres.value = metres / h;
     u.uPan.value.set((pan.x / css) % 4096, (pan.y / css) % 4096);

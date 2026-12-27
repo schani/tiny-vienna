@@ -48,7 +48,7 @@ Coordinates are metres from 48.2061° N, 16.37° E: x east, y up, z south.
 - `src/geometry/buildings.ts`, `roofModel.ts`, `roofPieces.ts`, `roofDeck.ts`, `shopfronts.ts`: ordinary buildings
 - `src/geometry/bays.ts`: window axes along the walls, so that no window folds around a bend
 - `src/render/crooked.ts`: how far walls lean and eaves sag; it cuts long edges so that they can bend
-- `src/geometry/roofPieces.ts`: chimneys, dormers and roof windows, each built by itself a little out of true; `waver` in `src/render/layer.ts` unsettles every still edge by up to 3 cm
+- `src/geometry/roofPieces.ts`: chimneys, dormers and roof windows, each built by itself a little out of true; `rounded` in `src/render/layer.ts` rounds every still edge by a few centimetres
 - `src/geometry/facadeSheets.ts`, `facadeMaterial.ts`: window axes drawn as height maps; the shader follows the line of sight over them, so that mouldings hide what lies behind and cast shadows
 - `src/geometry/corrections.ts`: what the records get wrong: colours, things that are no buildings, and heights measured in the block model and the laser survey where the roof model has the level of the houses around a small yard
 - `src/geometry/stands.ts`: snack stands and lifts on the street, which the laser model takes for houses
@@ -61,6 +61,7 @@ Coordinates are metres from 48.2061° N, 16.37° E: x east, y up, z south.
 - `src/render/shading.ts`: what all lit materials share, patched into three's shader chunks: stored light, sky reflections, wet, snow, mist
 - `src/render/lightGrid.ts`, `lamps.ts`, `floodlights.ts`: 3D grids of skylight, bounced light and lamplight, computed on the graphics card at start and when the sun moves
 - `src/render/sky.ts`, `atmosphere.ts`: sun path, colours by sun height, weather
+- `src/satellite.ts`: 🛰 looks straight down and lays the city's orthophoto over the picture, half and half, to check the model against it (also `?satellite`); its tiles come straight from the Stadt Wien server (CC BY 4.0)
 - `src/render/stage.ts`, `layer.ts`: everything that stands still is painted once into a picture larger than the screen; each frame lays it under what moves. New pictures are painted in portions over several frames, as many triangles at a time as the device can take; `Stage.time` measures at start how many that is
 - `src/render/detail.ts`, `detail.worker.ts`: map tiles close up, simplified meshes from afar
 - `src/render/compact.ts`: stores the corners in less memory; the page keeps only what clicks need

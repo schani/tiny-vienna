@@ -80,6 +80,8 @@ uniform vec2 gMirrorAcross;
 uniform float gOn, gLampOn, gSunMix, gOpen, gSkyPower, gTime, gClouds, gSnow, gWet, gClose, gFlood;
 /** what the sun itself adds to the colour */
 vec3 gSunPart = vec3( 0.0 );
+// how far what is seen lies behind the surface that is drawn, along the sight line in metres
+float gBehind = 0.0;
 
 ${SKY_NOISE}float gStreet( vec2 xz ) { return texture( gGround, ( xz - gBox.xy ) / gBox.zw ).r; }
 vec3 gCell( vec3 w ) {
@@ -449,7 +451,12 @@ const NORMAL_OUT = /* glsl */ `
 #else
   gNormalOut = vec4( gNo, gl_FragColor.a );
 #endif
+#if defined( G_LIT ) && defined( OPAQUE )
+  // alpha: 1 painted, but 0.5..0.95 where relief lies off its surface by up to 0.8 m, for pictures that turn
+  gSunOut = vec4( gSunShare, gBehind == 0.0 ? 1.0 : 0.75 - 0.25 * clamp( gBehind, - 0.8, 0.95 ) );
+#else
   gSunOut = vec4( gSunShare, gl_FragColor.a );
+#endif
 `;
 
 const chunk = THREE.ShaderChunk as Record<string, string>;

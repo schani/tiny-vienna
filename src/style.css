@@ -435,6 +435,64 @@ body {
   color: var(--muted);
 }
 
+.satellite-sheet {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.satellite-sheet img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  transform-origin: 0 0;
+  visibility: hidden;
+}
+
+.satellite-bar {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: grid;
+  grid-template-columns: auto 150px auto 40px;
+  gap: 2px 9px;
+  align-items: center;
+  padding: 8px 13px 7px;
+  background: var(--paper);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.satellite-bar input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--gold);
+}
+
+.satellite-bar output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.satellite-bar small {
+  grid-column: 1 / -1;
+  font-size: 10px;
+  font-weight: 400;
+  text-align: center;
+  color: var(--muted);
+}
+
 @media (max-width: 1240px) {
   .hint {
     display: none;
@@ -445,6 +503,12 @@ body {
   .badge {
     min-width: 210px;
     padding: 10px 12px;
+  }
+
+  /* below the title badge there is room on a phone */
+  .satellite-bar {
+    top: auto;
+    bottom: 96px;
   }
 }
 

@@ -23,16 +23,18 @@ float fSun = 1.0;
 vec3 fGlow = vec3( 0.0 );
 vec3 fFlat;
 float fGloss = 0.0;
-vec2 fDx, fDy;
+vec2 fDx, fDy, fHx, fHy;
 float fRow, fColumn;
 float fRowOf( float storey ) { return uGrid.y < 1.5 ? 0.0 : uGrid.y < 2.5 ? mod( storey, 2.0 ) : storey < 0.0 || storey > 90.0 ? 3.0 : storey < 2.0 ? storey : 2.0 + mod( storey, 2.0 ); }
 /** metres the relief stands out of the wall; reads on into the storeys above and below */
 float fOut( vec2 at, float storey ) {
   float up = uGrid.y < 1.5 ? 0.0 : floor( at.y );
   float row = up == 0.0 ? fRow : fRowOf( storey + up );
-  return ( textureGrad( map, vec2( ( fColumn + at.x ) / uGrid.x, ( row + clamp( at.y - up, 0.002, 0.998 ) ) / uGrid.y ), fDx, fDy ).r - ${WALL_LEVEL.toFixed(2)} ) * ${RELIEF.toFixed(2)};
+  return ( textureGrad( map, vec2( ( fColumn + at.x ) / uGrid.x, ( row + clamp( at.y - up, 0.002, 0.998 ) ) / uGrid.y ), fHx, fHy ).r - ${WALL_LEVEL.toFixed(2)} ) * ${RELIEF.toFixed(2)};
 }
 vec4 fSheet( vec2 at ) { return textureGrad( map, vec2( ( fColumn + at.x ) / uGrid.x, ( fRow + clamp( at.y, 0.002, 0.998 ) ) / uGrid.y ), fDx, fDy ); }
+/** height alone, its edges as round as plaster and paint leave them */
+float fRise( vec2 at ) { return textureGrad( map, vec2( ( fColumn + at.x ) / uGrid.x, ( fRow + clamp( at.y, 0.002, 0.998 ) ) / uGrid.y ), fHx, fHy ).r; }
 /** metres from the edge of the opening, negative within */
 float fEdge( vec2 at, vec4 o, vec2 size ) {
   vec2 q = abs( at - 0.5 * ( o.xy + o.zw ) ) - 0.5 * ( o.zw - o.xy );
@@ -67,15 +69,19 @@ T /= size.x * size.x;
 B /= size.y * size.y;
 vec3 eye = isOrthographic ? vec3( 0.0, 0.0, 1.0 ) : normalize( vViewPosition );
 float pixel = max( length( px ), length( py ) );
+const float SOFT = 0.022;
+fHx = pixel < SOFT && ! bare ? vec2( SOFT / size.x / uGrid.x, 0.0 ) : fDx;
+fHy = pixel < SOFT && ! bare ? vec2( 0.0, SOFT / size.y / uGrid.y ) : fDy;
 // laid out by eye: no two windows sit quite alike, no moulding runs quite level
-if ( ! bare && pixel < 0.2 ) at += ( vec2( at.y - 0.5, 0.5 - at.x ) * size.yx * 0.008 * ( vec2( fHash( cell + 3.7 ), fHash( cell + 8.9 ) ) - 0.5 ) + 0.03 * ( vec2( gNoise( cells * vec2( 0.61, 0.83 ) + 3.0 ), gNoise( cells * vec2( 0.57, 0.77 ) + 31.0 ) ) - 0.5 ) ) / size;
+if ( ! bare && pixel < 0.2 ) at += ( vec2( at.y - 0.5, 0.5 - at.x ) * size.yx * 0.006 * ( vec2( fHash( cell + 3.7 ), fHash( cell + 8.9 ) ) - 0.5 ) + 0.008 * ( vec2( gNoise( cells * vec2( 0.61, 0.83 ) + 3.0 ), gNoise( cells * vec2( 0.57, 0.77 ) + 31.0 ) ) - 0.5 ) ) / size;
 vec2 slant = - vec2( dot( eye, T ), dot( eye, B ) ) / max( 0.12, dot( eye, fFlat ) );
 float near = 1.0 - smoothstep( 0.09, 0.2, pixel );
 bool blank = bare || ( uGrid.y > 1.5 && cell.y > ${(BLANK_STOREY - 10).toFixed(1)} );
 // the eye's ray comes in over the mouldings and ends on the first it meets
 float reach3 = uDeep.z * near, high = 0.0;
 if ( ! blank && reach3 > 0.004 ) {
-  const float STEPS = 14.0;
+  // steps longer than a moulding is thick leave a sawtooth along its rim
+  float STEPS = clamp( ceil( length( slant * size ) * reach3 / max( pixel, 0.012 ) ), 14.0, 44.0 );
   float from = reach3, to = 0.0;
   bool met = false;
   for ( float i = 1.0; i <= STEPS; i ++ ) {
@@ -214,7 +220,7 @@ if ( near > 0.0 && ! blank ) {
   vec2 texel = 1.7 * uGrid.xy / vec2( textureSize( map, 0 ) );
   if ( pixel < texel.y * size.y ) {
     // from close by the slope is that of a few texels, not of a pixel, or edges break into steps
-    vec2 rise = 0.5 * vec2( fSheet( spot + vec2( texel.x, 0.0 ) ).r - fSheet( spot - vec2( texel.x, 0.0 ) ).r, fSheet( spot + vec2( 0.0, texel.y ) ).r - fSheet( spot - vec2( 0.0, texel.y ) ).r ) / texel;
+    vec2 rise = 0.5 * vec2( fRise( spot + vec2( texel.x, 0.0 ) ) - fRise( spot - vec2( texel.x, 0.0 ) ), fRise( spot + vec2( 0.0, texel.y ) ) - fRise( spot - vec2( 0.0, texel.y ) ) ) / texel;
     hx = dot( rise, gx );
     hy = dot( rise, gy );
   } else {
@@ -257,7 +263,7 @@ vCells.x -= vCells.z * ${COLUMN_AXES.toFixed(1)};`);
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= fGlow;')
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('gCloud( gW.xz );', 'gCloud( gW.xz ) * fSun;'))
       // ink lines follow the wall, not its mouldings
-      .replace('#include <dithering_fragment>', 'gEven = fFlat;\n#include <dithering_fragment>');
+      .replace('#include <dithering_fragment>', 'gEven = fFlat;\ngBehind = ( within * uDeep.x * near - high ) / max( 0.12, dot( eye, fFlat ) );\n#include <dithering_fragment>');
   };
   mark(mat, 'G_PLASTER');
   mat.customProgramCacheKey = () => 'facade';

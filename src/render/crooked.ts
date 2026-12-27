@@ -12,9 +12,9 @@ export const CROOKED = /* glsl */ `vec3 crooked( vec3 p, float y0 ) {
   vec2 k = vec2( 1.0 - t, t ) * smoothstep( 0.3, 3.5, y - y0 );
   // walls lean in waves so long that nothing on them sinks in; eaves and ridges sag in shorter ones
   return vec3(
-    0.1 * dot( k, sin( p.z * 0.13 + y * 0.09 + 1.7 * sin( p.x * 0.05 ) ) ),
-    ( k.x + k.y ) * ( 0.11 * sin( p.x * 0.29 + p.z * 0.21 + 1.6 * sin( p.z * 0.09 - p.x * 0.06 ) ) + 0.045 * sin( p.x * 0.53 - p.z * 0.61 + 1.3 * sin( p.x * 0.17 + p.z * 0.23 ) ) ),
-    0.1 * dot( k, sin( p.x * 0.13 - y * 0.08 + 1.6 * sin( p.z * 0.05 ) ) )
+    0.07 * dot( k, sin( p.z * 0.13 + y * 0.09 + 1.7 * sin( p.x * 0.05 ) ) ),
+    ( k.x + k.y ) * ( 0.045 * sin( p.x * 0.29 + p.z * 0.21 + 1.6 * sin( p.z * 0.09 - p.x * 0.06 ) ) + 0.012 * sin( p.x * 0.53 - p.z * 0.61 + 1.3 * sin( p.x * 0.17 + p.z * 0.23 ) ) ),
+    0.07 * dot( k, sin( p.x * 0.13 - y * 0.08 + 1.6 * sin( p.z * 0.05 ) ) )
   );
 }
 `;

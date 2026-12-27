@@ -3,6 +3,7 @@ import { G } from './render/shading';
 import './style.css';
 import type { BuildingRecord, CityData, FacadeRecord, LandmarkRecord, Mood } from './types';
 import { IsometricCameraController } from './camera';
+import { Satellite } from './satellite';
 import { ontoMap, OUTLINE_BOX } from './outline';
 import { groupBuildings, landmarkOf } from './landmarks';
 import { buildBuildings } from './geometry/buildings';
@@ -633,7 +634,22 @@ async function init() {
   const toggleCut = () => cutBtn.classList.toggle('active', (cutaway.enabled = !cutaway.enabled));
   cutBtn.addEventListener('click', toggleCut);
   if (new URLSearchParams(location.search).get('cut') === '0') toggleCut();
-  document.getElementById('btn-tilt')!.addEventListener('click', () => controller.toggleTilt());
+  // the photo from above; nothing is flattened meanwhile, so that all of it can be compared
+  const satellite = new Satellite(document.getElementById('canvas-wrap')!, data.meta.center);
+  const mix = document.getElementById('satellite-mix') as HTMLInputElement;
+  let cutBefore = false;
+  const setSatellite = (on: boolean) => {
+    if (on === satellite.on) return;
+    satellite.on = on;
+    if (on) cutBefore = cutaway.enabled;
+    if (cutaway.enabled !== (!on && cutBefore)) toggleCut();
+    controller.setAbove(on);
+    document.getElementById('btn-satellite')!.classList.toggle('active', on);
+    document.getElementById('satellite-bar')!.hidden = !on;
+  };
+  document.getElementById('btn-satellite')!.addEventListener('click', () => setSatellite(!satellite.on));
+  mix.addEventListener('input', () => (document.getElementById('satellite-share')!.textContent = `${mix.value} %`));
+  document.getElementById('btn-tilt')!.addEventListener('click', () => (satellite.on ? setSatellite(false) : controller.toggleTilt()));
   document.getElementById('btn-reset')!.addEventListener('click', () => {
     clearFollow();
     controller.reset();
@@ -690,9 +706,10 @@ async function init() {
   if (params.has('mood')) applyMood(params.get('mood') as Mood);
   if (params.has('clock')) setClock(Number(params.get('clock')));
   if (params.has('now')) setLive(true);
+  if (params.has('satellite')) setSatellite(true);
   atmosphere.update(0, controller.camera, controller.zoom, false, true);
 
-  (window as unknown as Record<string, unknown>).__tinyWien = { scenes, controller, cutaway, living, applyMood, setClock, setSeason, setWeather, atmosphere, grid, stage, G, pipeline, data, scene, renderer, tour };
+  (window as unknown as Record<string, unknown>).__tinyWien = { scenes, controller, cutaway, living, applyMood, setClock, setSeason, setWeather, atmosphere, grid, stage, satellite, G, pipeline, data, scene, renderer, tour };
 
   pipeline.prepare(scene, controller.camera);
   await compiled(renderer);
@@ -732,8 +749,9 @@ async function init() {
     setLifeView(painter.liveArea(), v.zoom < FAR_ZOOM, v.zoom);
     rideView.zoom = v.zoom;
     painter.advance(gap);
-    pipeline.setView(v.zoom, v.elevation, 660 / v.zoom, { x: v.x * Math.cos(v.azimuth) - v.z * Math.sin(v.azimuth), y: (-v.x * Math.sin(v.azimuth) - v.z * Math.cos(v.azimuth)) * Math.sin(v.elevation) }, atmosphere.time);
+    pipeline.setView(v.zoom, v.elevation, 660 / v.zoom, { x: v.x * Math.cos(v.azimuth) - v.z * Math.sin(v.azimuth), y: (-v.x * Math.sin(v.azimuth) - v.z * Math.cos(v.azimuth)) * Math.sin(v.elevation) }, atmosphere.time, controller.camera);
     pipeline.render((target) => painter.draw(target, controller.camera));
+    satellite.update(controller.camera, Number(mix.value) / 100, v.y);
     if (++frameCount === 3) document.body.dataset.ready = '1';
   };
   requestAnimationFrame(animate);

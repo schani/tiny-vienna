@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CameraState, IsometricCameraController } from '../camera';
 import { createDetail, createGrove, FAR_ZOOM, type Area, type DetailView } from './detail';
 import type { Cutaway } from '../geometry/cutaway';
-import { blank, Layer, newWarp, type Rect, setLayer, shifted, underlay, warpTo } from './layer';
+import { blank, Layer, newWarp, ranging, type Rect, setLayer, shifted, underlay, warpTo } from './layer';
 import { G } from './shading';
 import type { Grid } from '../postprocess/pipeline';
 
@@ -115,6 +115,7 @@ export class Stage {
   private readonly under = underlay();
   private readonly shift = shifted();
   private readonly sky = blank();
+  private readonly ranging = [ranging(true), ranging(false)];
   private readonly warps = [newWarp(), newWarp()];
   private readonly heldFog = new THREE.FogExp2(0xffffff, 0);
   private readonly held = new Map<{ value: unknown }, unknown>();
@@ -583,6 +584,18 @@ export class Stage {
     casters.children = [];
   }
 
+  /** measures the depths of a picture anew once more of it is painted */
+  private range(layer: Layer): void {
+    if (layer.ranged === layer.painted) return;
+    layer.ranged = layer.painted;
+    layer.ranges.forEach((to, i) => {
+      const mat = this.ranging[Math.min(i, 1)];
+      mat.uniforms.uFrom.value = i ? layer.ranges[i - 1].texture : layer.target.depthTexture;
+      mat.uniforms.uSun.value = layer.target.textures[2];
+      this.stamp(mat, to);
+    });
+  }
+
   private stamp(mat: THREE.ShaderMaterial, target: THREE.WebGLRenderTarget): void {
     this.quad.material = mat;
     this.renderer.setRenderTarget(target);
@@ -648,8 +661,10 @@ export class Stage {
 
     const u = under.uniforms;
     const [w, h] = [target.width, target.height];
-    setLayer(under, 0, front, warpTo(camera, w, h, front, lowest(s), this.warps[0]), s.zoom);
-    setLayer(under, 1, wide, wide ? warpTo(camera, w, h, wide, lowest(s), this.warps[1]) : this.warps[1], s.zoom);
+    this.range(front);
+    if (wide) this.range(wide);
+    setLayer(under, 0, front, warpTo(camera, w, h, front, lowest(s), this.warps[0]));
+    setLayer(under, 1, wide, wide ? warpTo(camera, w, h, wide, lowest(s), this.warps[1]) : this.warps[1]);
     const fog = this.scene.fog as THREE.FogExp2;
     u.uBack.value.copy(this.scene.background);
     u.uFogColor.value.copy(fog.color);
@@ -658,6 +673,10 @@ export class Stage {
     u.gTime.value = G.gTime.value;
     u.gClouds.value = G.gClouds.value;
     u.uPixels.value.set(w, h);
+    u.uSunward.value.copy(this.lights.direction);
+    // figures are round as they are
+    u.uRound.value = s.zoom < 8 ? 0 : 0.035 * (1 - THREE.MathUtils.smoothstep(s.zoom, 90, 200));
+    u.uLook.value.setFromMatrix4(front.camera.matrixWorldInverse);
     u.uView.value.copy(camera.matrixWorldInverse);
     u.uWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
     u.uShade.value = this.shade.shadow.map!.texture;

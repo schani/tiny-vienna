@@ -35,7 +35,7 @@ Measure with `scripts/check_traffic.mjs` and `scripts/check_walkers.mjs`.
 
 - [ ] Gravel and green bike lanes have only about 50 pixels per metre.
 - [ ] Phones get façade drawings at half resolution, to save memory.
-- [ ] Kerbs and street furniture only waver with the picture; none has dents or a lean of its own.
+- [ ] Kerbs and street furniture stand quite true; none has dents or a lean of its own.
 - [ ] The large pale-green roof near the Mölkerbastei is bare.
 - [ ] Dirt, damage, litter, wall fittings, sagging, odd tiles and the look of chimneys and dormers are invented, not surveyed.
 

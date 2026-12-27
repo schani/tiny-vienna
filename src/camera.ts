@@ -7,6 +7,8 @@ export interface CameraState {
   zoom: number;
 }
 
+/** straight down, but for what leaves the camera an up */
+const DOWN = THREE.MathUtils.degToRad(89.99);
 const MIN_ZOOM = 0.55;
 const MAX_ZOOM = 80;
 /** flights may go closer: the smallest statue is 9 cm tall */
@@ -172,10 +174,29 @@ export class IsometricCameraController {
   /** what the camera shows right now */
   get view() {
     const { zoom, azimuth, elevation, target } = this.current;
-    return { zoom, azimuth, elevation, x: target.x, z: target.z, pivot: this.pivot };
+    return { zoom, azimuth, elevation, x: target.x, y: target.y, z: target.z, pivot: this.pivot };
   }
   get elevation() {
     return this.goal.elevation;
+  }
+
+  /** tilt to go back to; not null while the view is held straight down */
+  private tiltBefore: number | null = null;
+  get above() {
+    return this.tiltBefore !== null;
+  }
+  /** Looks straight down with north at the top, and stays that way through every flight; or goes back to the tilt from before. */
+  setAbove(on: boolean) {
+    if (on === this.above) return;
+    this.hold();
+    const { goal } = this;
+    if (on) {
+      this.tiltBefore = Math.min(goal.elevation, THREE.MathUtils.degToRad(68));
+      goal.azimuth = Math.round(goal.azimuth / (Math.PI * 2)) * Math.PI * 2;
+    } else {
+      goal.elevation = this.tiltBefore!;
+      this.tiltBefore = null;
+    }
   }
 
   toggleTilt() {
@@ -185,6 +206,8 @@ export class IsometricCameraController {
   }
 
   update(dt: number) {
+    if (this.above) this.goal.elevation = DOWN;
+
     // Keyboard orbit & pan
     const rotSpeed = 1.35 * dt;
     if (this.keys.has('KeyQ') !== this.keys.has('KeyE')) this.hold();
