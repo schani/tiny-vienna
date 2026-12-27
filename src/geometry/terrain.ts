@@ -331,7 +331,9 @@ function raiseMesh(mesh: THREE.Mesh, lift: Lift, span: number, reach = Infinity)
   const pos = attrs[0].array as Float32Array;
   const ids = g.getAttribute('aBld')?.array;
   const foot = g.getAttribute('aFoot')?.array;
-  const extra = attrs.map((a) => new Float32Array(a.itemSize * 3 * 256));
+  /** an array like the one an attribute has */
+  const like = (n: number, size: number) => new (attrs[n].array.constructor as new (size: number) => THREE.TypedArray)(size);
+  const extra = attrs.map((a, n) => like(n, a.itemSize * 3 * 256));
   const stride = attrs.reduce((n, a) => n + a.itemSize, 2);
   let added = 0;
   const groups = g.groups.slice();
@@ -377,7 +379,7 @@ function raiseMesh(mesh: THREE.Mesh, lift: Lift, span: number, reach = Infinity)
       for (let k = start + 2 * stride; k < pieceEnd; k += stride) {
         if (!first && (added + 3) * 3 > extra[0].length)
           extra.forEach((e, n) => {
-            extra[n] = new Float32Array(e.length * 2);
+            extra[n] = like(n, e.length * 2);
             extra[n].set(e);
             free(e);
           });
@@ -408,11 +410,11 @@ function raiseMesh(mesh: THREE.Mesh, lift: Lift, span: number, reach = Infinity)
   if (added)
     ['position', ...names].forEach((name, n) => {
       const more = added * attrs[n].itemSize;
-      const all = new Float32Array(attrs[n].array.length + more);
+      const all = like(n, attrs[n].array.length + more);
       all.set(attrs[n].array);
       all.set(extra[n].subarray(0, more), attrs[n].array.length);
       free(attrs[n].array);
-      g.setAttribute(name, new THREE.BufferAttribute(all, attrs[n].itemSize));
+      g.setAttribute(name, new THREE.BufferAttribute(all, attrs[n].itemSize, attrs[n].normalized));
     });
   extra.forEach(free);
   g.deleteAttribute('aFoot');
@@ -495,11 +497,11 @@ const meshesOf = (root: THREE.Object3D): THREE.Mesh[] => {
     if ((o as THREE.Mesh).isMesh && !o.userData.level) list.push(o as THREE.Mesh);
   });
   // geometry is changed in place
-  const seen = new Set<THREE.BufferGeometry>();
+  const seen = new Set<unknown>();
   for (const m of list) {
-    if (seen.has(m.geometry)) m.geometry = m.geometry.clone();
+    if (seen.has(m.geometry.getAttribute('position'))) m.geometry = m.geometry.clone();
+    seen.add(m.geometry.getAttribute('position'));
     if (m.geometry.index && !(m as THREE.InstancedMesh).isInstancedMesh) m.geometry = m.geometry.toNonIndexed();
-    seen.add(m.geometry);
   }
   return list;
 };
@@ -509,7 +511,7 @@ const meshesOf = (root: THREE.Object3D): THREE.Mesh[] => {
 // =============================================================================
 
 /** Lays ground layers and street furniture under `root` on the relief; meshes marked `userData.level` are left alone. */
-export function drape(root: THREE.Object3D): void {
+export function drape(root: THREE.Object3D, done?: (mesh: THREE.Mesh) => void): void {
   if (!heights) return;
   const lift: Lift = (x, y, z, b) => (b >= 0 ? buildingLift(b, 'landmark', x, y, z) : standingLift(x, y, z));
   for (const each of meshesOf(root)) {
@@ -519,6 +521,7 @@ export function drape(root: THREE.Object3D): void {
     else {
       const box = new THREE.Box3().setFromObject(mesh);
       raiseMesh(mesh, box.max.y - box.min.y > 12 ? blockLift(box) : (x, _y, z) => groundHeight(x, z), 0);
+      done?.(mesh);
     }
   }
 }
@@ -526,8 +529,8 @@ export function drape(root: THREE.Object3D): void {
 /** Sides of the model: the upper edge follows the ground, the lower one is level. */
 const blockLift = ({ min, max }: THREE.Box3): Lift => (x, y, z) => (groundHeight(x, z) * (y - min.y)) / (max.y - min.y);
 
-/** Raises the buildings under `root`, tagged with `aBld`, by their bases and brings their feet down to the ground. */
-export function raiseBuildings(root: THREE.Object3D, kind: Kind): void {
+/** Raises the buildings under `root`, tagged with `aBld`, by their bases and brings their feet down to the ground. `done`: a plain mesh is finished, and no other has its arrays. */
+export function raiseBuildings(root: THREE.Object3D, kind: Kind, done?: (mesh: THREE.Mesh) => void): void {
   if (!heights) return;
   const lift: Lift = (x, y, z, b) => (b >= 0 ? buildingLift(b, kind, x, y, z) : groundHeight(x, z));
   const stepped: Lift = (x, y, z, b) => (b >= 0 ? buildingLift(b, kind, x, y, z, DOOR_TOP) : groundHeight(x, z));
@@ -541,6 +544,7 @@ export function raiseBuildings(root: THREE.Object3D, kind: Kind): void {
       if (mesh.userData.buried) raiseMesh(mesh, buried, 3, FOOT + 0.01);
       else raiseMesh(mesh, mesh.geometry.getAttribute('aFoot') ? stepped : lift, 3, reach);
       supple(mesh.geometry, mesh.userData.span);
+      done?.(mesh);
     }
   }
 }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Growing } from '../growing';
 import { laidByHand } from '../roofSheets';
 import { type Casement, casement, drawn, flutes, metalSheet, roofSeams, roofTiles, roughCourses } from './hofburgSkins';
 import { overthrow } from './hofburgGate';
@@ -212,14 +213,14 @@ export function buildMichaelertrakt(buildingIdx: number, emissiveMaterials: THRE
 
 
   // ==== one buffer per material ====
-  const buckets = new Map<THREE.Material, { pos: number[]; nor: number[]; uv: number[] }>();
+  const buckets = new Map<THREE.Material, { pos: Growing; nor: Growing; uv: Growing }>();
   const nrm = new THREE.Matrix3();
   const v = new THREE.Vector3();
   const put = (mat: THREE.Material, geo: THREE.BufferGeometry, m?: THREE.Matrix4) => {
     const s = geo.index ? geo.toNonIndexed() : geo;
     if (m) nrm.getNormalMatrix(m);
     let b = buckets.get(mat);
-    if (!b) buckets.set(mat, (b = { pos: [], nor: [], uv: [] }));
+    if (!b) buckets.set(mat, (b = { pos: new Growing(Float32Array), nor: new Growing(Float32Array), uv: new Growing(Float32Array) }));
     const p = s.getAttribute('position');
     const n = s.getAttribute('normal');
     const t = s.getAttribute('uv');
@@ -227,14 +228,14 @@ export function buildMichaelertrakt(buildingIdx: number, emissiveMaterials: THRE
       v.fromBufferAttribute(p, i);
       if (m) v.applyMatrix4(m);
       const [x, y, z] = [v.x, v.y, v.z];
-      b.pos.push(x, y, z);
+      b.pos.three(x, y, z);
       v.fromBufferAttribute(n, i);
       if (m) v.applyMatrix3(nrm).normalize();
-      b.nor.push(v.x, v.y, v.z);
+      b.nor.three(v.x, v.y, v.z);
       if (mat === rustic) {
         const l = Math.hypot(v.x, v.z) || 1;
-        b.uv.push((x * v.z - z * v.x) / l, y);
-      } else b.uv.push(t ? t.getX(i) : 0, t ? t.getY(i) : 0);
+        b.uv.two((x * v.z - z * v.x) / l, y);
+      } else b.uv.two(t ? t.getX(i) : 0, t ? t.getY(i) : 0);
     }
   };
   /** local frame on a wall: x to the right seen from outside, z outwards */
@@ -984,10 +985,10 @@ export function buildMichaelertrakt(buildingIdx: number, emissiveMaterials: THRE
 
   for (const [mat, b] of buckets) {
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
-    geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
-    geo.setAttribute('aBld', new THREE.Float32BufferAttribute(new Float32Array(b.pos.length / 3).fill(buildingIdx + 1), 1));
+    geo.setAttribute('aBld', new THREE.BufferAttribute(new Uint16Array(b.pos.length / 3).fill(buildingIdx + 1), 1));
+    geo.setAttribute('position', new THREE.BufferAttribute(b.pos.take(), 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(b.nor.take(), 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(b.uv.take(), 2));
     const m = new THREE.Mesh(geo, mat);
     m.castShadow = m.receiveShadow = true;
     g.add(m);

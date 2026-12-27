@@ -18,10 +18,11 @@ import {
   resolveWallColor,
 } from '../palette';
 import { indexFootprints } from './footprints';
+import { Corners } from './growing';
 import { isStand } from './stands';
 import { buildWallClutter, type ClutterWall } from './wallClutter';
 import { patch } from './cutaway';
-import { supple } from '../render/crooked';
+import { LEVEL, supple } from '../render/crooked';
 import { mark } from '../render/shading';
 import { PLINTH } from './terrain';
 import { type OutlineEdge, PieceKind, type RoofFace, type RoofModel, type RoofPiece, RoofMaterial, type Roofs, reverseOutline, roofKeys } from './roofModel';
@@ -30,17 +31,8 @@ import { RIBBON_BASE, type ShopData, type ShopPoi, type StreetEdgeJob, axisLayou
 /** textures of the upper storeys: one per archetype, and the kinds of window a photo shows instead */
 type UpperStyle = BuildingArchetype | NonNullable<FacadeRecord['win']>;
 
-interface MeshBuilder {
-  positions: number[];
-  normals: number[];
-  uvs: number[];
-  colors: number[];
-  triBuildingIds: number[];
-}
-
-function createBuilder(): MeshBuilder {
-  return { positions: [], normals: [], uvs: [], colors: [], triBuildingIds: [] };
-}
+type MeshBuilder = Corners;
+const createBuilder = () => new Corners();
 
 function signedAreaXZ(ring: Pt2[]): number {
   let a = 0;
@@ -201,11 +193,9 @@ function pushTri(
   ny /= len;
   nz /= len;
 
-  mb.positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
-  mb.normals.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
-  mb.uvs.push(uvA[0], uvA[1], uvB[0], uvB[1], uvC[0], uvC[1]);
-  mb.colors.push(col.r, col.g, col.b, col.r, col.g, col.b, col.r, col.g, col.b);
-  mb.triBuildingIds.push(bIdx);
+  mb.add(a[0], a[1], a[2], nx, ny, nz, uvA[0], uvA[1], col.r, col.g, col.b, bIdx + 1);
+  mb.add(b[0], b[1], b[2], nx, ny, nz, uvB[0], uvB[1], col.r, col.g, col.b, bIdx + 1);
+  mb.add(c[0], c[1], c[2], nx, ny, nz, uvC[0], uvC[1], col.r, col.g, col.b, bIdx + 1);
 }
 
 function pushUpwardTri(
@@ -1675,21 +1665,13 @@ function addModelledRoof(batches: RoofBatches, facadeMb: MeshBuilder, model: Roo
 }
 
 function finalizeGeometry(mb: MeshBuilder, trims?: Map<number, THREE.Color>): THREE.BufferGeometry {
-  const geom = new THREE.BufferGeometry();
-  geom.setAttribute('position', new THREE.Float32BufferAttribute(mb.positions, 3));
-  geom.setAttribute('normal', new THREE.Float32BufferAttribute(mb.normals, 3));
-  geom.setAttribute('uv', new THREE.Float32BufferAttribute(mb.uvs, 2));
-  geom.setAttribute('color', new THREE.Float32BufferAttribute(mb.colors, 3));
-  geom.setAttribute('aBld', new THREE.Float32BufferAttribute(mb.triBuildingIds.flatMap((b) => [b + 1, b + 1, b + 1]), 1));
+  const geom = mb.geometry();
   if (trims) {
-    const aTrim = new Float32Array(mb.positions.length);
-    mb.triBuildingIds.forEach((b, t) => {
-      for (let k = 0; k < 3; k++) trims.get(b)?.toArray(aTrim, t * 9 + k * 3);
-    });
+    const ids = geom.getAttribute('aBld').array;
+    const aTrim = new Float32Array(ids.length * 3);
+    for (let i = 0; i < ids.length; i++) trims.get(ids[i] - 1)?.toArray(aTrim, i * 3);
     geom.setAttribute('aTrim', new THREE.BufferAttribute(aTrim, 3));
   }
-  // the lists take several times as much memory as the attributes
-  for (const list of [mb.positions, mb.normals, mb.uvs, mb.colors, mb.triBuildingIds]) list.length = 0;
   geom.computeBoundingSphere();
   return geom;
 }
@@ -2328,7 +2310,7 @@ export function buildBuildings(
   group.name = 'buildings';
 
   const addBatched = (mb: MeshBuilder, mat: THREE.Material, own?: typeof trims) => {
-    if (!mb.positions.length) return;
+    if (!mb.count) return;
     const mesh = new THREE.Mesh(finalizeGeometry(mb, own), mat);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
@@ -2345,7 +2327,7 @@ export function buildBuildings(
       const span = cover in ROOF_SPAN ? ROOF_SPAN[cover as keyof typeof ROOF_SPAN] : 1;
       const [p, q, r] = uv.map(([u, v]): [number, number] => [u / span, v / span]);
       pushTri(mb, ...corners, p, q, r, colors[0], building);
-      if (colors.length > 1) mb.colors.splice(-9, 9, ...colors.flatMap((c) => c.toArray()));
+      if (colors.length > 1) colors.forEach((c, i) => mb.tint(3 - i, c));
     }, (corners, color, building, axes) => {
       const u = (building * 5) % 61;
       const [a, b, c, d] = corners;
@@ -2424,10 +2406,17 @@ export function buildBuildings(
       // cornices reach over the street, not over the neighbours
       const outer = spread(ensureWinding(b.outer, false), isStand(b) ? 0.2 : 0.65, (x, z) => near.some((o) => pointInRing(x, z, o.outer)));
       const holes = (b.holes || []).filter((h) => h.length >= 3).map((h) => ensureWinding(h, true));
+      // in bands from level to level: `supple` would cut a tall narrow wall into millions of slivers
+      const bands = [y0];
+      for (let y = (Math.floor(y0 / LEVEL) + 1) * LEVEL; y < y1; y += LEVEL) bands.push(y);
+      bands.push(y1);
       for (const ring of [outer, ...holes])
         ring.forEach(([ax, az], k) => {
           const [bx, bz] = ring[(k + 1) % ring.length];
-          pos.push(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y0, az, bx, y1, bz, ax, y1, az);
+          for (let n = 1; n < bands.length; n++) {
+            const [lo, hi] = [bands[n - 1], bands[n]];
+            pos.push(ax, lo, az, bx, lo, bz, bx, hi, bz, ax, lo, az, bx, hi, bz, ax, hi, az);
+          }
         });
       const all = [outer, ...holes].flat();
       const starts = holes.map((_, k) => outer.length + holes.slice(0, k).reduce((n, h) => n + h.length, 0));

@@ -1,5 +1,6 @@
 import { romanRing } from './hoop';
 import * as THREE from 'three';
+import { Growing } from '../growing';
 import earcut from 'earcut';
 import { laidByHand } from '../roofSheets';
 
@@ -67,8 +68,9 @@ export function outline(o: Opening, b = 0): V2[] {
 
 const area = (p: V2[]) => p.reduce((s, [x, y], i) => { const [u, v] = p[(i + 1) % p.length]; return s + x * v - u * y; }, 0) / 2;
 
-type Triangles = Record<Finish, { pos: number[]; col: number[]; uv: number[]; nor: number[]; soft: number[] }>;
-export const blank = () => Object.fromEntries(FINISHES.map((f) => [f, { pos: [], col: [], uv: [], nor: [], soft: [] }])) as unknown as Triangles;
+interface Triangles { pos: Growing; col: Growing; uv: Growing; nor: Growing; soft: Growing }
+const triangles = (): Triangles => ({ pos: new Growing(Float32Array), col: new Growing(Float32Array), uv: new Growing(Float32Array), nor: new Growing(Float32Array), soft: new Growing(Float32Array) });
+export const blank = (): Partial<Record<Finish, Triangles>> => ({});
 
 /** Collects coloured triangles, written in nested frames, into one mesh per finish. */
 export class Kit {
@@ -127,15 +129,16 @@ export class Kit {
   /** `nor`: normals of the corners for curved surfaces; without them the face is flat */
   tri(t: Tint, a: V3, b: V3, c: V3, light = 1, uv?: [V2, V2, V2], nor?: [V3, V3, V3]) {
     const { finish, rgb } = read(t);
-    const o = this.buf[finish];
-    o.soft.push(nor ? 0 : this.soft);
+    const o = (this.buf[finish] ??= triangles());
+    o.soft.one(nor ? 0 : this.soft);
     const e = this.m.elements;
     const p = this.flip ? [a, c, b] : [a, b, c];
     const q: number[] = [];
     for (const [x, y, z] of p) q.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]);
-    o.pos.push(...q);
-    const col = [rgb[0] * light, rgb[1] * light, rgb[2] * light];
-    o.col.push(...col, ...col, ...col);
+    for (let i = 0; i < 9; i += 3) {
+      o.pos.three(q[i], q[i + 1], q[i + 2]);
+      o.col.three(rgb[0] * light, rgb[1] * light, rgb[2] * light);
+    }
     const [ux, uy, uz, vx, vy, vz] = [q[3] - q[0], q[4] - q[1], q[5] - q[2], q[6] - q[0], q[7] - q[1], q[8] - q[2]];
     let [nx, ny, nz] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
     const l = Math.hypot(nx, ny, nz) || 1;
@@ -146,12 +149,12 @@ export class Kit {
       for (const [x, y, z] of this.flip ? [nor[0], nor[2], nor[1]] : nor) {
         const [r, s, w] = [e[0] * x + e[4] * y + e[8] * z, e[1] * x + e[5] * y + e[9] * z, e[2] * x + e[6] * y + e[10] * z];
         const k = Math.hypot(r, s, w) || 1;
-        o.nor.push(r / k, s / k, w / k);
+        o.nor.three(r / k, s / k, w / k);
       }
-    } else o.nor.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
+    } else for (let i = 0; i < 3; i++) o.nor.three(nx, ny, nz);
     if (uv) {
       const w = this.flip ? [uv[0], uv[2], uv[1]] : uv;
-      o.uv.push(...w[0], ...w[1], ...w[2]);
+      for (const [u, v] of w) o.uv.two(u, v);
       return;
     }
     // u runs level along the face, v up it
@@ -159,7 +162,7 @@ export class Kit {
     const [a0, a2] = h < 1e-4 ? [1, 0] : [nz / h, -nx / h];
     let [b0, b1, b2] = [ny * a2, nz * a0 - nx * a2, -ny * a0];
     if (b1 < 0) [b0, b1, b2] = [-b0, -b1, -b2];
-    for (let i = 0; i < 9; i += 3) o.uv.push(q[i] * a0 + q[i + 2] * a2, q[i] * b0 + q[i + 1] * b1 + q[i + 2] * b2);
+    for (let i = 0; i < 9; i += 3) o.uv.two(q[i] * a0 + q[i + 2] * a2, q[i] * b0 + q[i + 1] * b1 + q[i + 2] * b2);
   }
   /** sides that make a circle of radius r look round close up, at least `least` */
   round(r: number, least = 7) {
@@ -595,14 +598,16 @@ export class Kit {
     }, h);
   }
 
+  /** Empties the kit. */
   meshes(mats: Record<Finish, THREE.Material>): THREE.Mesh[] {
-    return FINISHES.filter((f) => this.buf[f].pos.length).map((f) => {
-      const { pos, col, uv, nor, soft } = this.buf[f];
+    return FINISHES.filter((f) => this.buf[f]?.pos.length).map((f) => {
+      const { pos, col, uv, nor, soft } = this.buf[f]!;
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-      g.setAttribute('normal', new THREE.BufferAttribute(normals(pos, nor, soft), 3));
+      const at = pos.take();
+      g.setAttribute('position', new THREE.BufferAttribute(at, 3));
+      g.setAttribute('color', new THREE.BufferAttribute(col.take(), 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(uv.take(), 2));
+      g.setAttribute('normal', new THREE.BufferAttribute(normals(at, nor.take(), soft.take()), 3));
       const m = new THREE.Mesh(g, mats[f]);
       m.castShadow = m.receiveShadow = true;
       return m;
@@ -610,9 +615,8 @@ export class Kit {
   }
 }
 
-/** the normals `nor`; corners of soft faces average those of the neighbours that turn away by less than the faces allow */
-function normals(pos: number[], nor: number[], soft: number[]): Float32Array {
-  const out = new Float32Array(nor);
+/** the normals `out`; corners of soft faces average those of the neighbours that turn away by less than the faces allow */
+function normals(pos: THREE.TypedArray, out: THREE.TypedArray, soft: THREE.TypedArray): THREE.TypedArray {
   const T = soft.length;
   let corners = 0;
   for (const limit of soft) if (limit) corners += 3;
@@ -635,6 +639,7 @@ function normals(pos: number[], nor: number[], soft: number[]): Float32Array {
       head[s] = j;
     }
   }
+  if (!corners) return out;
   const flat = out.slice();
   for (let i = 0; i < corners; i++) {
     const c = from[i];

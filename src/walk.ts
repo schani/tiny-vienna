@@ -5,12 +5,19 @@ import type { WalkGrid } from './geometry/life/grid';
 const SOLID = 1 | 16 | 32;
 /** eyes above the ground, metres */
 const EYES = 1.68;
-/** a brisk walk, and a run, m/s; the district is 1.5 km across, so both are quicker than life */
-const PACE = 2.6, RUN = 7.5;
-const TALL = THREE.MathUtils.degToRad(62);
+/**
+ * As fast as in Doom: the marine runs 16.7 units a tick, 35 ticks a second, and is 56 units tall. With 1.8 m that makes 18.7 m/s.
+ * Shift strolls, to look at things.
+ */
+const PACE = 18.7, STROLL = 2.6;
+/** how quickly one gets going, and slides to a stop */
+const PUSH = 6.5, SLIDE = 7.5;
+/** no step may leap over a wall */
+const STEP = 0.2;
+const TALL = THREE.MathUtils.degToRad(62), TALLER = THREE.MathUtils.degToRad(70);
 
 /**
- * On foot through the streets: W A S D or the arrows to go, the mouse to look around, Shift to run, Space to jump.
+ * On foot through the streets: W A S D or the arrows to go, the mouse to look around, Shift to stroll, Space to jump.
  * With fingers, the left half of the screen walks and the right half looks around.
  */
 export class Walk {
@@ -26,6 +33,7 @@ export class Walk {
   private lift = 0;
   private stride = 0;
   private sway = 0;
+  private haste = 0;
   private readonly keys = new Set<string>();
   private readonly stick = { id: -1, x: 0, y: 0, dx: 0, dy: 0 };
   private readonly look = { id: -1, x: 0, y: 0 };
@@ -74,6 +82,10 @@ export class Walk {
     dom.addEventListener('pointercancel', up);
   }
 
+  /** 0..1 of full speed */
+  get dash(): number {
+    return this.haste;
+  }
   /** radians above the horizon that one looks */
   get tilt(): number {
     return this.pitch;
@@ -106,7 +118,7 @@ export class Walk {
     this.azimuth = azimuth;
     this.pitch = 0.04;
     this.speed.set(0, 0);
-    this.rise = this.lift = 0;
+    this.rise = this.lift = this.haste = 0;
     this.keys.clear();
     this.on = true;
     this.hold();
@@ -154,47 +166,52 @@ export class Walk {
     this.azimuth += (Number(has('ArrowLeft')) - Number(has('ArrowRight'))) * 1.7 * dt;
     const push = Math.hypot(ahead, aside);
     if (push > 1) [ahead, aside] = [ahead / push, aside / push];
-    const pace = has('ShiftLeft', 'ShiftRight') || Math.hypot(this.stick.dx, this.stick.dy) > 1.15 ? RUN : PACE;
+    const pace = has('ShiftLeft', 'ShiftRight') ? STROLL : PACE;
     const [sin, cos] = [Math.sin(this.azimuth), Math.cos(this.azimuth)];
     const to = new THREE.Vector2(-sin * ahead + cos * aside, -cos * ahead - sin * aside).multiplyScalar(pace);
-    this.speed.lerp(to, 1 - Math.exp(-(push ? 9 : 13) * dt));
+    this.speed.lerp(to, 1 - Math.exp(-(push ? PUSH : SLIDE) * dt));
 
-    const far = this.speed.length() * dt;
-    if (far > 1e-5) {
-      const way = Math.atan2(this.speed.y, this.speed.x);
-      const { x, z } = this.at;
-      // along a wall rather than into it
-      for (const off of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.35, -1.35]) {
-        const by = far * Math.cos(off), a = way + off;
-        const [nx, nz] = [x + Math.cos(a) * by, z + Math.sin(a) * by];
-        // an arm's length from walls, shoulders included
-        if ([-0.8, 0, 0.8].some((b) => !grid.free(nx + Math.cos(a + b) * 0.4, nz + Math.sin(a + b) * 0.4, SOLID)) || !grid.free(nx, nz, SOLID)) continue;
-        this.at.x = nx;
-        this.at.z = nz;
-        this.stride += by;
-        break;
-      }
-      if (this.at.x === x && this.at.z === z) this.speed.multiplyScalar(0.3);
-    }
+    for (let left = this.speed.length() * dt; left > 1e-5; left -= STEP) if (!this.go(grid, Math.min(left, STEP))) break;
 
     if (has('Space') && this.lift === 0) this.rise = 3.4;
     this.rise -= 9.8 * dt;
     this.lift = Math.max(0, this.lift + this.rise * dt);
     if (this.lift === 0) this.rise = 0;
-    this.at.y += (this.ground(this.at.x, this.at.z, grid) - this.at.y) * (1 - Math.exp(-11 * dt));
-    this.sway += ((this.lift ? 0 : Math.min(1, this.speed.length() / PACE)) - this.sway) * Math.min(1, dt * 6);
+    this.at.y += (this.ground(this.at.x, this.at.z, grid) - this.at.y) * (1 - Math.exp(-(11 + this.speed.length()) * dt));
+    const fast = this.speed.length();
+    // legs do not go any faster than this
+    this.stride += Math.min(fast / 0.78, 3.6) * dt;
+    this.sway += ((this.lift ? 0 : Math.min(1, fast / STROLL)) - this.sway) * Math.min(1, dt * 6);
+    this.haste += (Math.min(1, fast / PACE) - this.haste) * Math.min(1, dt * 7);
     this.aim();
+  }
+
+  /** One short step along a wall rather than into it; false where there is no way on. */
+  private go(grid: WalkGrid, far: number): boolean {
+    const way = Math.atan2(this.speed.y, this.speed.x);
+    const { x, z } = this.at;
+    for (const off of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.35, -1.35]) {
+      const by = far * Math.cos(off), a = way + off;
+      const [nx, nz] = [x + Math.cos(a) * by, z + Math.sin(a) * by];
+      // an arm's length from walls, shoulders included
+      if ([-0.8, 0, 0.8].some((b) => !grid.free(nx + Math.cos(a + b) * 0.4, nz + Math.sin(a + b) * 0.4, SOLID)) || !grid.free(nx, nz, SOLID)) continue;
+      this.at.x = nx;
+      this.at.z = nz;
+      return true;
+    }
+    this.speed.multiplyScalar(0.3);
+    return false;
   }
 
   private aim(): void {
     const { camera, at } = this;
     camera.aspect = this.dom.clientWidth / Math.max(1, this.dom.clientHeight);
     // upright screens see as much of the street as wide ones
-    camera.fov = THREE.MathUtils.radToDeg(camera.aspect < 1 ? Math.min(1.5, 2 * Math.atan(Math.tan(TALL / 2) / Math.sqrt(camera.aspect))) : TALL);
+    camera.fov = THREE.MathUtils.radToDeg(camera.aspect < 1 ? Math.min(1.5, 2 * Math.atan(Math.tan(TALL / 2) / Math.sqrt(camera.aspect))) : TALL + (TALLER - TALL) * this.haste ** 2);
     camera.updateProjectionMatrix();
-    const step = (this.stride / 0.78) * Math.PI;
-    const side = Math.sin(step) * 0.012 * this.sway;
-    camera.position.set(at.x + Math.cos(this.azimuth) * side, at.y + EYES + this.lift + Math.abs(Math.sin(step)) * 0.028 * this.sway, at.z - Math.sin(this.azimuth) * side);
+    const step = this.stride * Math.PI, bob = 1 + 1.1 * this.haste;
+    const side = Math.sin(step) * 0.012 * this.sway * bob;
+    camera.position.set(at.x + Math.cos(this.azimuth) * side, at.y + EYES + this.lift + Math.abs(Math.sin(step)) * 0.028 * this.sway * bob, at.z - Math.sin(this.azimuth) * side);
     camera.rotation.set(this.pitch, this.azimuth, 0, 'YXZ');
     camera.updateMatrixWorld();
   }

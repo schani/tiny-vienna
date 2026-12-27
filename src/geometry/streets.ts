@@ -1,6 +1,7 @@
 import { mark } from '../render/shading';
 import { bend } from './life/path';
 import * as THREE from 'three';
+import { Corners } from './growing';
 import earcut from 'earcut';
 import type { CityData, Pt2 } from '../types';
 import { buildGrime } from './grime';
@@ -17,7 +18,6 @@ import {
   gravelTex,
   grassTex,
   IRON_ROWS,
-  kerbTex,
   shared,
   shrubTex,
   smooth,
@@ -73,8 +73,6 @@ const HAAS: Pt2 = [112, -249];
 const STEFFL: Pt2 = [222, -262];
 const JOSEFSPLATZ: Pt2 = [-214, -40];
 const FREYUNG: Pt2 = [-365, -628];
-/** metres of kerb in a tile of its texture */
-const KERB = 6;
 const LIFT: Record<string, number> = { asphalt: 1.08, guss: 1.3, grass: 0.95, flower: 1.0, shrub: 1.0, soil: 1.1, bikegreen: 1.0, josef: 1.0, gravel: 1.02 };
 
 function unflat(a: number[]): Pt2[] {
@@ -137,28 +135,17 @@ class SurfaceIndex {
   }
 }
 
+const UP = [0, 1, 0];
 class Bucket {
-  pos: number[] = [];
-  uv: number[] = [];
-  col: number[] = [];
-  nrm: number[] = [];
-  tri(a: number[], b: number[], c: number[], uvs: number[], color: THREE.Color, n?: number[]) {
-    this.pos.push(...a, ...b, ...c);
-    this.uv.push(...uvs);
-    for (let i = 0; i < 3; i++) {
-      this.col.push(color.r, color.g, color.b);
-      if (n) this.nrm.push(n[0], n[1], n[2]);
-      else this.nrm.push(0, 1, 0);
-    }
+  private readonly corners = new Corners();
+  tri(a: number[], b: number[], c: number[], uvs: number[], { r, g, b: blue }: THREE.Color, n = UP, n1 = n, n2 = n) {
+    this.corners.add(a[0], a[1], a[2], n[0], n[1], n[2], uvs[0], uvs[1], r, g, blue);
+    this.corners.add(b[0], b[1], b[2], n1[0], n1[1], n1[2], uvs[2], uvs[3], r, g, blue);
+    this.corners.add(c[0], c[1], c[2], n2[0], n2[1], n2[2], uvs[4], uvs[5], r, g, blue);
   }
   mesh(mat: THREE.Material): THREE.Mesh | null {
-    if (!this.pos.length) return null;
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nrm, 3));
-    const m = new THREE.Mesh(g, mat);
+    if (!this.corners.count) return null;
+    const m = new THREE.Mesh(this.corners.geometry(false), mat);
     m.receiveShadow = true;
     return m;
   }
@@ -391,10 +378,8 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
 
   // ---- curbs & steps between height levels
   const curb = new Bucket();
-  const curbTop = new Bucket();
-  const granite = new THREE.Color('#aeaaa2');
-  const graniteTop = new THREE.Color('#d2cec6');
-  const gutter = new THREE.Color('#918e87');
+  const granite = new THREE.Color('#ffffff');
+  const gutter = new THREE.Color('#c3c0b9');
   const W = detail.walls;
   const gullyAt: Array<[number, number, number]> = [];
   let runDist = 0;
@@ -428,7 +413,24 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
     const q = sx * sx + sz * sz;
     return q < 0.7 ? [n[0] * w, n[1] * w] : [(sx * 2 * w) / q, (sz * 2 * w) / q];
   };
+  /** metres of kerb so far */
   let stones = 0;
+  /** the stones have moved out of line, and sunk, by up to a centimetre */
+  const shoved = (x: number, z: number) => 0.016 * hash(x * 1.7, z * 1.3);
+  const sunk = (x: number, z: number) => 0.012 * (hash(z * 2.1, x * 0.9) - 0.6);
+  const strip = (p: number[][], q: number[][], n: number[][], v: number[], u0: number, u1: number, col: THREE.Color) => {
+    for (let k = 1; k < p.length; k++) {
+      const [a, b, c, d] = [p[k - 1], q[k - 1], q[k], p[k]];
+      const m = [n[k - 1][0] + n[k][0], n[k - 1][1] + n[k][1], n[k - 1][2] + n[k][2]];
+      const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      const out = (e[1] * f[2] - e[2] * f[1]) * m[0] + (e[2] * f[0] - e[0] * f[2]) * m[1] + (e[0] * f[1] - e[1] * f[0]) * m[2] > 0;
+      const [B, D] = out ? [b, d] : [d, b];
+      const [ub, vb, ud, vd] = out ? [u1, v[k - 1], u0, v[k]] : [u0, v[k], u1, v[k - 1]];
+      const [nb, nd] = out ? [n[k - 1], n[k]] : [n[k], n[k - 1]];
+      curb.tri(a, B, c, [u0, v[k - 1], ub, vb, u1, v[k]], col, n[k - 1], nb, n[k]);
+      curb.tri(a, c, D, [u0, v[k - 1], u1, v[k], ud, vd], col, n[k - 1], n[k], nd);
+    }
+  };
   for (const [ax, az, bx, bz, lo, hi, kind] of wallList) {
     const L = Math.hypot(bx - ax, bz - az);
     if (L < 1e-3) continue;
@@ -436,37 +438,34 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
       dz = (bz - az) / L;
     const inx = -dz,
       inz = dx;
-    const ha = lowered(ax, az, hi);
-    const hb = lowered(bx, bz, hi);
-    const n = [-inx, 0, -inz];
-    const c = kind === 1 ? granite : granite;
-    curb.tri([ax, lo, az], [bx, lo, bz], [bx, hb, bz], [0, 0, 0, 0, 0, 0], c, n);
-    curb.tri([ax, lo, az], [bx, hb, bz], [ax, ha, az], [0, 0, 0, 0, 0, 0], c, n);
-    if (kind === 0 || kind === 2) {
-      const w = kind === 0 ? 0.18 : 0.3;
-      const col = kind === 0 ? graniteTop : gutter;
-      const [ox, oz] = mitre(ax, az, kind, [inx, inz], w);
-      const [qx, qz] = mitre(bx, bz, kind, [inx, inz], w);
-      const cx2 = ax + ox,
-        cz2 = az + oz;
-      const dx2 = bx + qx,
-        dz2 = bz + qz;
-      const u0 = stones / KERB,
-        u1 = (stones += L) / KERB;
-      const e = 0.004;
-      const p0 = [ax, ha + e, az],
-        p1 = [bx, hb + e, bz],
-        p2 = [dx2, lowered(dx2, dz2, hi) + (hb < hi ? 0.014 : e), dz2],
-        p3 = [cx2, lowered(cx2, cz2, hi) + (ha < hi ? 0.014 : e), cz2];
-      const ny = (p1[2] - p0[2]) * (p2[0] - p0[0]) - (p1[0] - p0[0]) * (p2[2] - p0[2]);
-      if (ny >= 0) {
-        curbTop.tri(p0, p1, p2, [u0, 0, u1, 0, u1, 1], col);
-        curbTop.tri(p0, p2, p3, [u0, 0, u1, 1, u0, 1], col);
-      } else {
-        curbTop.tri(p0, p2, p1, [u0, 0, u1, 1, u1, 0], col);
-        curbTop.tri(p0, p3, p2, [u0, 0, u0, 1, u1, 1], col);
+    const top = kind === 0 || kind === 2, w = kind === 0 ? 0.18 : 0.3;
+    const [ma, mb] = top ? [mitre(ax, az, kind, [inx, inz], 1), mitre(bx, bz, kind, [inx, inz], 1)] : [[inx, inz], [inx, inz]];
+    const pieces = kind === 0 ? Math.max(1, Math.round(L / 2.4)) : 1;
+    let from: number[][] | null = null, u = stones;
+    for (let j = 0; j <= pieces; j++) {
+      const t = j / pieces, x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+      const m = j === 0 ? ma : j === pieces ? mb : [inx, inz];
+      const low = lowered(x, z, hi), out = kind === 0 ? shoved(x, z) : 0;
+      const h = low + 0.004 + (kind === 0 ? Math.min(0, Math.max(-(low - lo) * 0.3, sunk(x, z))) : 0);
+      const at = (inset: number, y: number) => [x + m[0] * inset, y, z + m[1] * inset];
+      // the worn edge
+      const r = kind === 0 ? Math.min(0.03, Math.max(0, h - lo) * 0.5) : 0;
+      const profile = [at(-out, lo), at(-out, h - r)];
+      if (kind === 0) profile.push(at(-out + r * 0.3, h - r * 0.3), at(-out + r, h));
+      if (top) {
+        const [ix, , iz] = at(w, 0);
+        profile.push([ix, lowered(ix, iz, hi) + (low < hi ? 0.014 : 0.004), iz]);
       }
+      if (from) {
+        const side = [-inx, 0, -inz], up = [0, 1, 0], slant = [-inx * 0.7071, 0.7071, -inz * 0.7071];
+        const v = kind === 2 ? [0.99, 1, 1.3] : [-(h - r - lo), -r, 0, r, w];
+        const nor = kind === 0 ? [side, side, slant, up, up] : [side, side, up];
+        strip(from, profile, nor, v, u, stones + L * t, kind === 2 ? gutter : granite);
+      }
+      u = stones + L * t;
+      from = profile;
     }
+    stones += L;
     if (kind === 0 && hi - lo > 0.08) {
       runDist += L;
       while (runDist > nextGully) {
@@ -480,16 +479,10 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
       }
     }
   }
-  const curbMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
-  const cm = curb.mesh(curbMat);
+  const cm = curb.mesh(pavingMaterial('kerb'));
   if (cm) {
     cm.name = 'curbs';
     group.add(cm);
-  }
-  const ctm = curbTop.mesh(new THREE.MeshStandardMaterial({ map: kerbTex(), vertexColors: true, roughness: 0.85 }));
-  if (ctm) {
-    ctm.name = 'curb-tops';
-    group.add(ctm);
   }
 
   // ---- paint
@@ -921,7 +914,7 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
   }
   const ht = humpTop.mesh(pavingMaterial('sett'));
   if (ht) group.add(ht);
-  const hs = humpSide.mesh(curbMat);
+  const hs = humpSide.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }));
   if (hs) group.add(hs);
 
   // ---- cast iron: gullies along curbs, manholes on carriageways, covers in pedestrian zones, tree grates

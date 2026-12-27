@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CameraState, IsometricCameraController } from '../camera';
+import { coarseness, type Shaper } from './shapes';
 import { createDetail, createGrove, FAR_ZOOM, type Area, type DetailView } from './detail';
 import type { Cutaway } from '../geometry/cutaway';
 import { blank, Layer, newWarp, ranging, type Rect, setLayer, shifted, underlay, warpTo } from './layer';
@@ -134,10 +135,11 @@ export class Stage {
     private readonly grid: () => Grid,
     /** called before the still picture is painted for a view: things that follow the view but are not drawn live */
     private readonly settle: (view: CameraState) => void,
-    private readonly cutaway: Pick<Cutaway, 'hold' | 'show'>
+    private readonly cutaway: Pick<Cutaway, 'hold' | 'show'>,
+    shaper: Shaper
   ) {
     const small = Math.min(window.innerWidth, window.innerHeight) < 600;
-    this.detail = createDetail(parts.still, small ? 0.75 : 0.55);
+    this.detail = createDetail(parts.still, coarseness(), shaper);
     this.grove = createGrove(parts.grove);
     const size = small ? 2048 : 4096;
     const newSun = (light: THREE.DirectionalLight): Sun => {
@@ -179,6 +181,11 @@ export class Stage {
   regrow(): void {
     this.grove.repack();
     this.touch('shape');
+  }
+
+  /** Resolves when all shapes are there to be painted. */
+  get ready(): Promise<void> {
+    return this.detail.ready;
   }
 
   /** Paints until nothing is left to do. */
@@ -928,7 +935,7 @@ function around(a: Rect, b: Rect, had: Rect): Rect[] {
 const inOrder = () => 0;
 
 const isClear = (m: THREE.Mesh) => (Array.isArray(m.material) ? m.material.some((x) => x.transparent) : m.material.transparent);
-const trisOf = (m: THREE.Mesh) => ((m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3) * ((m as THREE.InstancedMesh).isInstancedMesh ? (m as THREE.InstancedMesh).count : 1);
+const trisOf = (m: THREE.Mesh) => (Math.min(m.geometry.drawRange.count, m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3) * ((m as THREE.InstancedMesh).isInstancedMesh ? (m as THREE.InstancedMesh).count : 1);
 const costOf = (list: THREE.Mesh[]) => list.reduce((sum, m) => sum + trisOf(m) + CALL, 0);
 
 /** Portions of about the same size. */

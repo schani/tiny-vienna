@@ -1,4 +1,7 @@
 import type * as THREE from 'three';
+import { countUses } from '../render/compact';
+import { isDense, taskFor } from '../render/shapes';
+import { shape } from '../render/weld';
 import type { BuildingRecord, CityData } from '../types';
 import { tagMesh } from './cutaway';
 import { indexFootprints } from './footprints';
@@ -18,7 +21,7 @@ import { raiseBuildings, setRelief, type Relief } from './terrain';
 
 /** Builds one landmark module ready to draw: model, building numbers, one mesh per material, height of the ground. */
 
-export interface City { data: CityData; buildings: BuildingRecord[]; relief: Relief }
+export interface City { data: CityData; buildings: BuildingRecord[]; relief: Relief; /** metres that coarse twins may leave out */ cell: number }
 export interface BuiltHero { parcel: Parcel; glowing: number[]; skipIds: string[]; steamPoints: HeroModuleResult['steamPoints'] }
 
 const isDom = (b: BuildingRecord) => b.name.startsWith('Stephansdom');
@@ -59,6 +62,14 @@ export function heroWorks(city: City): (name: HeroName) => { hero: BuiltHero; mo
     });
     mergeStatic(group);
     raiseBuildings(group, 'landmark');
+    group.updateMatrixWorld(true);
+    countUses(group);
+    group.traverse((o) => {
+      const m = o as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
+      if (!m.isMesh || (m as unknown as THREE.InstancedMesh).isInstancedMesh || !isDense(m)) return;
+      if (!m.material.userData.laid && !Object.values(m.material).some((v) => (v as THREE.Texture | null)?.isTexture)) m.geometry.deleteAttribute('uv');
+      m.userData.shape = shape(taskFor(m, 0, city.cell, 'shared'));
+    });
     const { parcel, extra, moved } = pack(group, hero.emissiveMaterials);
     return { hero: { parcel, glowing: extra, skipIds: [...hero.skipIds, ...city.buildings.filter(mine).map((b) => b.id)], steamPoints: hero.steamPoints }, moved };
   };

@@ -17,7 +17,7 @@ Every push to `main` puts the built map online (`.github/workflows/deploy.yml`).
 - **Roofs:** shapes from the city's LOD2.1 roof model, checked against the 2015 laser surface model, which also fills the gaps. Chimneys, dormers and housings are measured from the surface model and the 2025 orthophoto; roof windows, solar panels and colours come from the orthophoto. Shape and covering of dormers, brick or render, pots, moss and wear are invented.
 - **Streets:** surfaces, kerbs, paint, crossings, tram tracks, garage ramps, lamps, signals, benches, bollards, café gardens and shops at mapped positions.
 - **Roof coverings:** what lies where on the roofs (tiles, copper, gravel, terraces, planting) in patches traced from the 2025 orthophoto; so are red ridge tiles, parked cars, umbrellas and tents.
-- **On foot:** 🚶 or `G` puts you on the pavement: mouse to look, `W` `A` `S` `D` to walk, Shift to run, Space to jump, Esc to go back up.
+- **On foot:** 🚶 or `G` puts you on the pavement: mouse to look, `W` `A` `S` `D` to run as fast as in Doom, Shift to stroll, Space to jump, Esc to go back up. Fast movement blurs, and a minimap turns with you.
 - **Statues:** 119 monuments on the tour and 322 works on façades and roofs, modelled from photographs with a signed-distance kit, see [sculpture/README.md](sculpture/README.md).
 - **Life:** pedestrians, cars, buses, trams, taxis and Fiakers on the mapped network.
 - **Light and weather:** the sun follows Vienna's sky for any hour and season; *Now* takes both from the clock. Rain, snow, fog, bare and autumn trees.
@@ -71,8 +71,12 @@ Coordinates are metres from 48.2061° N, 16.37° E: x east, y up, z south.
 - `src/render/free.ts`: gives large arrays back to the system at once; browsers wait too long, and the page would run out of memory while loading
 - `src/satellite.ts`: 🛰 looks straight down and lays the city's orthophoto over the picture, half and half, to check the model against it (also `?satellite`); its tiles come straight from the Stadt Wien server (CC BY 4.0)
 - `src/render/stage.ts`, `layer.ts`: everything that stands still is painted once into a picture larger than the screen; each frame lays it under what moves. New pictures are painted in portions over several frames, as many triangles at a time as the device can take; `Stage.time` measures at start how many that is
-- `src/render/detail.ts`, `detail.worker.ts`: map tiles close up, simplified meshes from afar
-- `src/render/compact.ts`: stores the corners in less memory; the page keeps only what clicks need
+- `src/minimap.ts`: the map in the corner while on foot
+- `src/render/detail.ts`: map tiles close up, simplified meshes from afar
+- `src/render/weld.ts`, `shapes.ts`, `detail.worker.ts`: workers join equal corners and cut the tiles; only their small result reaches the graphics card. Landmarks go through this in the workers that build them
+- `src/geometry/growing.ts`: number lists for the builders; plain ones take several times the memory
+- `src/render/canvases.ts`: lets go of drawn textures once they are on the graphics card
+- `src/render/compact.ts`: stores the corners of small meshes in less memory. The page keeps none: a click reads the depth of the picture and looks up the footprint there
 - `src/render/programs.ts`: gives plain materials the same features, so that few shader programs are needed, and has the driver compile them all at once
 - `src/render/mirror.ts`: the cathedral in the Haas-Haus glass
 - `src/postprocess/`: last pass over the picture: edges, colour, wet reflections, glow, falling rain and snow

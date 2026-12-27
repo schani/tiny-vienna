@@ -1346,35 +1346,37 @@ const SEAMED = new Set<Tint>(['copper', 'patch']);
 export function partMeshes(part: Part, { stone, gold, glass, tile, seam }: ReturnType<typeof partMaterials>, b: number): THREE.Mesh[] {
   const meshes: THREE.Mesh[] = [];
   for (const [mat, wants] of [[stone, (t: Tint) => t !== 'gold' && t !== 'glass' && !TILED.has(t) && !SEAMED.has(t)], [tile, (t: Tint) => TILED.has(t)], [seam, (t: Tint) => SEAMED.has(t)], [gold, (t: Tint) => t === 'gold'], [glass, (t: Tint) => t === 'glass']] as const) {
-    const pos: number[] = [];
-    const col: number[] = [];
+    const count = part.tint.reduce((n, t) => n + (wants(t) ? 1 : 0), 0);
+    if (!count) continue;
+    const pos = new Float32Array(count * 9), col = new Float32Array(count * 9);
     const soft: Array<[number, number[]]> = [];
+    let to = 0;
     part.tint.forEach((t, i) => {
       if (!wants(t)) return;
-      for (let k = 0; k < 9; k++) {
-        pos.push(part.pos[i * 9 + k]);
-        col.push(RGB[t][k % 3] * part.light[i]);
-      }
       const n = part.round.get(i);
-      if (n) soft.push([pos.length - 9, n]);
+      if (n) soft.push([to, n]);
+      for (let k = 0; k < 9; k++, to++) {
+        pos[to] = part.pos[i * 9 + k];
+        col[to] = RGB[t][k % 3] * part.light[i];
+      }
     });
-    if (!pos.length) continue;
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     geo.computeVertexNormals();
     const normals = geo.getAttribute('normal').array;
     for (const [at, n] of soft) normals.set(n, at);
     // coverings lie along the eaves and up the slope, in metres
     if (mat === tile || mat === seam) {
-      const uv: number[] = [];
-      for (let i = 0; i < pos.length; i += 3) {
+      const uv = new Float32Array(count * 6);
+      for (let i = 0, k = 0; i < pos.length; i += 3) {
         const [nx, nz] = [normals[i], normals[i + 2]];
         const l = Math.hypot(nx, nz);
         const [ux, uz] = l > 0.03 ? [nz / l, -nx / l] : [1, 0];
-        uv.push(pos[i] * ux + pos[i + 2] * uz, l > 0.03 ? pos[i + 1] / l : pos[i + 2]);
+        uv[k++] = pos[i] * ux + pos[i + 2] * uz;
+        uv[k++] = l > 0.03 ? pos[i + 1] / l : pos[i + 2];
       }
-      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     }
     const mesh = new THREE.Mesh(geo, mat);
     mesh.castShadow = mesh.receiveShadow = true;

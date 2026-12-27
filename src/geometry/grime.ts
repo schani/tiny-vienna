@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Corners } from './growing';
 import { mark } from '../render/shading';
 import type { Pt2 } from '../types';
 import { instanced, Kit, type Xf } from './kit';
@@ -74,13 +75,9 @@ diffuseColor = vec4( dirt, clamp( thick, 0.0, 0.92 ) );
 `;
 
 class Strips {
-  readonly pos: number[] = [];
-  readonly uv: number[] = [];
-  readonly col: number[] = [];
+  private readonly corners = new Corners();
   private corner(x: number, y: number, z: number, u: number, v: number, kind: Mark, seed: number) {
-    this.pos.push(x, y, z);
-    this.uv.push(u, v);
-    this.col.push(kind / 8, seed, 0);
+    this.corners.add(x, y, z, 0, 1, 0, u, v, kind / 8, seed, 0);
   }
   /** a, b along the strip, c, d opposite b and a */
   quad(a: Pt2, b: Pt2, c: Pt2, d: Pt2, y: number, [u0, v0, u1, v1]: [number, number, number, number], kind: Mark, seed: number) {
@@ -89,12 +86,7 @@ class Strips {
     for (const [[x, z], u, v] of up ? [A, B, C, A, C, D] : [A, C, B, A, D, C]) this.corner(x, y, z, u, v, kind, seed);
   }
   mesh(mat: THREE.Material): THREE.Mesh {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-    const m = new THREE.Mesh(g, mat);
+    const m = new THREE.Mesh(this.corners.geometry(false), mat);
     m.name = 'grime';
     m.receiveShadow = true;
     m.userData.fine = 0.17;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Corners, Extra } from './growing';
 import type { BuildingArchetype } from '../palette';
 import { roomMaterial, roomOf, type DisplayTile } from './shopGoods';
 import { createLetterAtlas, letterMaterial, measure, trimEnd, type Setting } from './shopLetters';
@@ -122,14 +123,10 @@ let curBld = 0;
 let curFoot: [number, number] | null = null;
 
 class Batch {
-  pos: number[] = [];
-  nrm: number[] = [];
-  uv: number[] = [];
-  col: number[] = [];
-  bld: number[] = [];
-  foot: number[] = [];
+  readonly corners = new Corners();
+  private readonly foot = new Extra();
   /** window panes: size, contents and turn, see roomOf */
-  room: number[] = [];
+  private readonly room = new Extra();
   pane: [number, number, number, number] | null = null;
 
   quad(p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, r: UvRect, c: THREE.Color, out?: Vec3) {
@@ -152,39 +149,24 @@ class Batch {
       nx = -nx; ny = -ny; nz = -nz;
     }
     for (const [p, t] of [[a, ua], [b, ub], [cc, uc], [a, ua], [cc, uc], [d, ud]] as Array<[Vec3, [number, number]]>) {
-      this.pos.push(p[0], p[1], p[2]);
-      this.nrm.push(nx, ny, nz);
-      this.uv.push(t[0], t[1]);
-      this.col.push(c.r, c.g, c.b);
-      this.bld.push(curBld);
-      this.foot.push(curFoot?.[0] ?? p[0], curFoot?.[1] ?? p[2]);
-      if (this.pane) this.room.push(...this.pane);
+      this.corners.add(p[0], p[1], p[2], nx, ny, nz, t[0], t[1], c.r, c.g, c.b, curBld);
+      this.foot.two(curFoot?.[0] ?? p[0], curFoot?.[1] ?? p[2]);
+      if (this.pane) this.room.four(...this.pane);
     }
   }
 
   tri(p: [Vec3, Vec3, Vec3], uv: Array<[number, number]>, c: THREE.Color, n: Vec3) {
     p.forEach((q, i) => {
-      this.pos.push(...q);
-      this.nrm.push(...n);
-      this.uv.push(...uv[i]);
-      this.col.push(c.r, c.g, c.b);
-      this.bld.push(curBld);
-      this.foot.push(curFoot?.[0] ?? q[0], curFoot?.[1] ?? q[2]);
-      if (this.pane) this.room.push(...this.pane);
+      this.corners.add(q[0], q[1], q[2], n[0], n[1], n[2], uv[i][0], uv[i][1], c.r, c.g, c.b, curBld);
+      this.foot.two(curFoot?.[0] ?? q[0], curFoot?.[1] ?? q[2]);
+      if (this.pane) this.room.four(...this.pane);
     });
   }
 
   geometry(): THREE.BufferGeometry {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nrm, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    g.setAttribute('aBld', new THREE.Float32BufferAttribute(this.bld, 1));
-    g.setAttribute('aFoot', new THREE.Float32BufferAttribute(this.foot, 2));
-    if (this.room.length) g.setAttribute('aRoom', new THREE.Float32BufferAttribute(this.room, 4));
-    // the lists take several times as much memory as the attributes
-    for (const list of [this.pos, this.nrm, this.uv, this.col, this.bld, this.foot, this.room]) list.length = 0;
+    const g = this.corners.geometry();
+    g.setAttribute('aFoot', this.foot.take(2));
+    if (this.room.length) g.setAttribute('aRoom', this.room.take(4));
     g.computeBoundingSphere();
     return g;
   }
@@ -999,7 +981,7 @@ export function buildShopfronts(
   const group = new THREE.Group();
   group.name = name;
   const add = (b: Batch, mat: THREE.Material, shadow = true) => {
-    if (!b.pos.length) return;
+    if (!b.corners.count) return;
     const m = new THREE.Mesh(b.geometry(), mat);
     m.castShadow = shadow;
     m.receiveShadow = true;

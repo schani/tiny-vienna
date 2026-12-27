@@ -1,0 +1,116 @@
+import * as THREE from 'three';
+import { bufferOf, handOver, release, strideOf } from './compact';
+import { constant, isConstant, showsTexture } from './programs';
+import type { Part, Result, Task, Welded } from './weld';
+
+/** Between meshes and the workers that make their shapes small. */
+
+/** corners above which a mesh is cut into tiles and gets a coarse twin */
+export const DENSE = 6000;
+const TILE = 128;
+/** metres that coarse twins may leave out */
+export const coarseness = (): number => (Math.min(window.innerWidth, window.innerHeight) < 600 ? 0.75 : 0.55);
+
+export const isPlain = ({ geometry: g, material }: THREE.Mesh): boolean =>
+  !Array.isArray(material) && !g.index && !Object.keys(g.morphAttributes).length && !(g.getAttribute('position') as unknown as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute;
+/** whether a mesh is worth it */
+export const isDense = (m: THREE.Mesh): boolean => isPlain(m) && m.geometry.getAttribute('position').count > (m.userData.lod ? 0 : DENSE);
+
+/** `sole`: no other mesh has any of its arrays; `keep`: it is still used as it is, and only wants a twin */
+export type Rights = 'sole' | 'shared' | 'keep';
+
+/** What a worker needs to know. */
+export function taskFor(mesh: THREE.Mesh, id: number, cell: number, rights: Rights): Task {
+  const { geometry: g } = mesh;
+  const { lod } = mesh.userData;
+  const arrays = new Map<THREE.TypedArray, THREE.TypedArray>();
+  const parts: Part[] = [];
+  for (const [name, a] of Object.entries(g.attributes).sort(([n], [m]) => Number(m === 'position') - Number(n === 'position'))) {
+    if (isConstant(a)) continue;
+    const b = bufferOf(a);
+    if (!arrays.has(b.array)) arrays.set(b.array, rights === 'sole' ? b.array : rights === 'keep' ? b.array.slice() : handOver(b.array));
+    parts.push({ name, array: arrays.get(b.array)!, size: a.itemSize, stride: strideOf(b), offset: (a as THREE.InterleavedBufferAttribute).offset ?? 0, normalized: a.normalized });
+  }
+  return {
+    id,
+    index: (g.index?.array.slice() ?? null) as Task['index'],
+    parts,
+    near: rights === 'keep' ? null : { tile: lod ? Infinity : TILE },
+    coarse: lod?.upTo ? null : { cell: cell / mesh.matrixWorld.getMaxScaleOnAxis(), tile: TILE * 2 },
+  };
+}
+
+/** One geometry for each chunk; they share their buffers. `last`: the page lets go of those once the graphics card has them. */
+export function shapesOf({ arrays, index, chunks }: Welded, { layout, constants }: Result, last = true): THREE.BufferGeometry[] {
+  const buffers = arrays.map((array, i) => new THREE.InterleavedBuffer(array, layout.find((l) => l.at === i)!.stride));
+  const numbers = new THREE.BufferAttribute(index, 1);
+  const shapes = chunks.map(({ corner, from, count, box }) => {
+    const g = new THREE.BufferGeometry();
+    for (const { name, at, size, stride, offset, normalized } of layout) g.setAttribute(name, new THREE.InterleavedBufferAttribute(buffers[at], size, corner * stride + offset, normalized));
+    for (const { name, value } of constants) g.setAttribute(name, constant(...value));
+    g.setIndex(numbers);
+    g.setDrawRange(from, count);
+    g.boundingBox = new THREE.Box3(new THREE.Vector3(...box.slice(0, 3)), new THREE.Vector3(...box.slice(3)));
+    g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
+    return g;
+  });
+  if (last && shapes.length) for (const a of [...Object.values(shapes[0].attributes), numbers]) if (!isConstant(a)) release(a);
+  return shapes;
+}
+
+/** Workers that make shapes small, several at a time while the city loads. */
+export class Shaper {
+  /** corners in the workers' hands at the same time */
+  private static readonly MOST = 6e6;
+  private readonly waiting: Array<{ mesh: THREE.Mesh; size: number; cell: number; rights: Rights; done: (r: Result) => void; fail: (e: Error) => void }> = [];
+  private readonly under = new Map<number, (typeof this.waiting)[number]>();
+  private readonly idle: Worker[] = [];
+  private load = 0;
+  private count = 0;
+
+  constructor() {
+    const crew = Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 4) - 1));
+    for (let i = 0; i < crew; i++) {
+      const worker = new Worker(new URL('./detail.worker.ts', import.meta.url), { type: 'module' });
+      worker.onmessage = ({ data }: MessageEvent<Result>) => {
+        const job = this.under.get(data.id)!;
+        this.under.delete(data.id);
+        this.load -= job.size;
+        this.idle.push(worker);
+        job.done(data);
+        this.next();
+      };
+      worker.onerror = (e) => {
+        const error = new Error(`shapes: ${e.message}`);
+        for (const j of [...this.under.values(), ...this.waiting]) j.fail(error);
+      };
+      this.idle.push(worker);
+    }
+  }
+
+  /** Unless its rights are `keep`, the mesh cannot be drawn until it gets the result. Its material must be final. */
+  shape(mesh: THREE.Mesh, cell: number, rights: Rights): Promise<Result> {
+    const { geometry: g } = mesh;
+    if (rights !== 'keep' && g.getAttribute('uv') && !showsTexture(mesh.material as THREE.Material)) g.setAttribute('uv', constant(0, 0));
+    return new Promise((done, fail) => {
+      this.waiting.push({ mesh, size: g.getAttribute('position').count, cell, rights, done, fail });
+      this.next();
+    });
+  }
+
+  /** One worker stays for what comes later. */
+  dismiss(): void {
+    for (const w of this.idle.splice(1)) w.terminate();
+  }
+
+  private next(): void {
+    const { waiting, idle } = this;
+    while (waiting.length && idle.length && (!this.under.size || this.load + waiting[0].size < Shaper.MOST)) {
+      const job = waiting.shift()!, id = this.count++;
+      this.under.set(id, job);
+      this.load += job.size;
+      const task = taskFor(job.mesh, id, job.cell, job.rights);
+      idle.pop()!.postMessage(task, [...new Set(task.parts.map((p) => p.array.buffer as ArrayBuffer)), ...(task.index ? [task.index.buffer as ArrayBuffer] : [])]);
+    }
+  }
+}

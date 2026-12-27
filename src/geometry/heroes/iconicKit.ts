@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Growing } from '../growing';
 import earcut from 'earcut';
 import type { CityData, Pt2 } from '../../types';
 import { tagMesh } from '../cutaway';
@@ -944,7 +945,7 @@ const FINE = [0.065, 0.11, 0.17];
 export function meshes(p: Part, data: CityData, id = ''): THREE.Mesh[] {
   const index = data.buildings.findIndex((b) => b.id === id);
   const rgb = new Map<string, number[]>();
-  interface Lot { kind: string; fine: number; pos: number[]; nor: number[]; col: number[]; uv: number[] }
+  interface Lot { kind: string; fine: number; pos: Growing; nor: Growing; col: Growing; uv: Growing }
   const lots = new Map<string, Lot>();
   const [a, b, c, n, t, v] = Array.from({ length: 6 }, () => new THREE.Vector3());
   const nor = normals(p);
@@ -957,7 +958,7 @@ export function meshes(p: Part, data: CityData, id = ''): THREE.Mesh[] {
     const fine = (w && !paned && FINE.find((f) => w < f)) || 0;
     const key = `${kind}|${fine}`;
     let lot = lots.get(key);
-    if (!lot) lots.set(key, (lot = { kind, fine, pos: [], nor: [], col: [], uv: [] }));
+    if (!lot) lots.set(key, (lot = { kind, fine, pos: new Growing(Float32Array), nor: new Growing(Int8Array), col: new Growing(Float32Array), uv: new Growing(Float32Array) }));
     const seen = p.rooms[i];
     // a room behind the glass brings its own colours; the tint of the glass only leans on them
     const shade = `${seen ? '*' : ''}${hex}`;
@@ -967,12 +968,15 @@ export function meshes(p: Part, data: CityData, id = ''): THREE.Mesh[] {
       if (seen) q.multiplyScalar(0.62 / Math.max(q.r, q.g, q.b, 0.02)).lerp(new THREE.Color(1, 1, 1), 0.55);
       rgb.set(shade, (tone = q.toArray()));
     }
-    for (let k = 0; k < 9; k++) {
-      lot.pos.push(p.pos[i * 9 + k]);
-      lot.nor.push(nor[i * 9 + k]);
-      lot.col.push(tone[k % 3] * p.light[i]);
+    for (let k = i * 9; k < i * 9 + 9; k += 3) {
+      lot.pos.three(p.pos[k], p.pos[k + 1], p.pos[k + 2]);
+      lot.nor.four(Math.round(nor[k] * 127), Math.round(nor[k + 1] * 127), Math.round(nor[k + 2] * 127), 0);
+      lot.col.three(tone[0] * p.light[i], tone[1] * p.light[i], tone[2] * p.light[i]);
     }
-    if (paned) return void lot.uv.push(...(seen ?? [0.5, 0.02, 0.5, 0.02, 0.5, 0.02]));
+    if (paned) {
+      for (let k = 0; k < 6; k += 2) lot.uv.two(seen ? seen[k] : 0.5, seen ? seen[k + 1] : 0.02);
+      return;
+    }
     const size = TEXTURES[kind]?.[0];
     if (!size) return;
     // u runs level across the face, v up it
@@ -985,14 +989,14 @@ export function meshes(p: Part, data: CityData, id = ''): THREE.Mesh[] {
     if (t.lengthSq() < 1e-4) t.set(1, 0, 0);
     t.normalize();
     v.copy(n).cross(t);
-    for (const q of [a, b, c]) lot.uv.push(q.dot(t) / size, q.dot(v) / size);
+    for (const q of [a, b, c]) lot.uv.two(q.dot(t) / size, q.dot(v) / size);
   });
   return [...lots.values()].map(({ kind, fine, pos, nor, col, uv }) => {
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    if (uv.length) geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setAttribute('position', new THREE.BufferAttribute(pos.take(), 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(nor.take(), 4, true));
+    geo.setAttribute('color', new THREE.BufferAttribute(col.take(), 3));
+    if (uv.length) geo.setAttribute('uv', new THREE.BufferAttribute(uv.take(), 2));
     const mesh = new THREE.Mesh(geo, skin(kind));
     mesh.castShadow = !fine || fine === FINE[2];
     mesh.receiveShadow = true;

@@ -4,7 +4,7 @@ import { free } from './free';
 /** Old houses are out of true: eaves sag, walls lean and bulge. What touches moves alike, so no gaps open. */
 
 /** upright edges are cut at multiples of this height; in between all is straight, so that walls cut elsewhere too still meet */
-const LEVEL = 8;
+export const LEVEL = 8;
 /** metres that a point of a building with its foot at `y0` is out of place */
 export const CROOKED = /* glsl */ `vec3 crooked( vec3 p, float y0 ) {
   float low = floor( p.y / ${LEVEL}.0 ) * ${LEVEL}.0;

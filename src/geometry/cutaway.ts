@@ -41,8 +41,12 @@ export function tagMesh(mesh: THREE.Mesh, building: (x: number, z: number) => nu
     votes.set(b, (votes.get(b) ?? 0) + 1);
   }
   const id = [...votes].sort((a, b) => b[1] - a[1])[0]?.[0] ?? -1;
-  mesh.geometry = mesh.geometry.clone();
-  mesh.geometry.setAttribute('aBld', new THREE.BufferAttribute(new Float32Array(pos.count).fill(id + 1), 1));
+  // the same corners with another number
+  const g = new THREE.BufferGeometry();
+  for (const [name, a] of Object.entries(mesh.geometry.attributes)) g.setAttribute(name, a);
+  Object.assign(g, { index: mesh.geometry.index, groups: mesh.geometry.groups, morphAttributes: mesh.geometry.morphAttributes, morphTargetsRelative: mesh.geometry.morphTargetsRelative });
+  g.setAttribute('aBld', new THREE.BufferAttribute(new Uint16Array(pos.count).fill(id + 1), 1));
+  mesh.geometry = g;
 }
 
 const uSquash = { value: null as THREE.DataTexture | null };
@@ -127,8 +131,8 @@ export interface Cutaway {
   enabled: boolean;
   /** while the view centres on it, only what stands in front of it is flattened */
   focus: Focus | null;
-  /** squashes the tagged meshes under `root`; plain materials share their shader programs */
-  adopt: (root: THREE.Object3D) => void;
+  /** squashes the tagged meshes under `root`; plain materials share their shader programs; `early`: before the shapes are finished */
+  adopt: (root: THREE.Object3D, early?: boolean) => void;
   /** advances the animation; true while anything moves */
   update: (dt: number, view: { zoom: number; azimuth: number; elevation: number; x: number; z: number; pivot: THREE.Vector3 | null }) => boolean;
   isFlat: (building: number) => boolean;
@@ -184,10 +188,10 @@ export function createCutaway(
   houses[1] = 1;
   uEaves.value = texture(houses);
 
-  const adopt = (root: THREE.Object3D) => {
+  const adopt = (root: THREE.Object3D, early = false) => {
     const tagged: THREE.Mesh[] = [];
     root.traverse((o) => (o as THREE.Mesh).isMesh && (o as THREE.Mesh).geometry.getAttribute('aBld') && !isConstant((o as THREE.Mesh).geometry.getAttribute('aBld')) && tagged.push(o as THREE.Mesh));
-    unify(root, patch, depthFor);
+    unify(root, patch, depthFor, early);
     for (const m of tagged) for (const mat of Array.isArray(m.material) ? m.material : [m.material]) patch(mat);
   };
 

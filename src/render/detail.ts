@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { Lod } from '../geometry/mergeStatic';
-import { bufferOf, compact, countUses, isKept, release, strideOf } from './compact';
-import { free } from './free';
-import type { CoarseResult, CoarseTask, CutResult, CutTask, Tiles } from './detail.worker';
+import { compact, countUses } from './compact';
+import { isDense, shapesOf, type Shaper } from './shapes';
+import type { Result, Welded } from './weld';
 import { isConstant, reshape } from './programs';
 
 /**
@@ -11,7 +11,6 @@ import { isConstant, reshape } from './programs';
  * `userData.lod`: see `Lod`.
  */
 
-const TILE = 128;
 /** instances are sorted by squares of this size */
 const CELL = 48;
 /** below this zoom the whole map is roughly in view */
@@ -38,47 +37,23 @@ export interface Detail {
   select: (v: DetailView) => void;
   /** A late mesh: instanced ones join the rest, others are shown and hidden by their owner and get a coarse twin from afar. */
   adopt: (mesh: THREE.Mesh) => void;
-  /** how many tiles and coarse twins have come from the worker so far */
+  /** how many shapes have come from the workers so far */
   arrived: () => number;
+  /** the city can be drawn */
+  ready: Promise<void>;
 }
 
 interface Split {
   mesh: THREE.Mesh;
-  tiles?: THREE.Object3D;
-  coarse?: THREE.Object3D;
+  /** what is drawn close up and from afar */
+  near: THREE.Mesh[];
+  far: THREE.Mesh[];
   guest?: boolean;
   lod?: Lod;
 }
 
-/** corners above which a mesh is cut into tiles; for lighter ones the extra draw calls cost more */
-const HEAVY = 60000;
-/** corners above which a mesh gets a coarse twin */
-const DENSE = 6000;
 /** metres that the coarse twin of a statue may leave out */
 const STATUE = 0.3;
-
-const isPlain = ({ geometry: g, material }: THREE.Mesh) =>
-  !Array.isArray(material) && !g.index && !Object.keys(g.morphAttributes).length && !(g.getAttribute('position') as unknown as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute;
-
-/** Draws a mesh in tiles that share its corners. */
-function tiled(mesh: THREE.Mesh, { index, ranges }: NonNullable<Tiles>): THREE.Group {
-  const group = new THREE.Group();
-  group.name = `${mesh.name || 'mesh'}-tiles`;
-  let left = ranges.length;
-  for (const { from, to, box } of ranges) {
-    const part = new THREE.BufferGeometry();
-    for (const [name, a] of Object.entries(mesh.geometry.attributes)) part.setAttribute(name, a);
-    part.setIndex(new THREE.BufferAttribute(index.subarray(from, to), 1));
-    part.index!.onUpload(() => {
-      (part.index as unknown as { array: null }).array = null;
-      if (!--left) free(index);
-    });
-    part.boundingBox = new THREE.Box3(new THREE.Vector3(...box.slice(0, 3)), new THREE.Vector3(...box.slice(3)));
-    part.boundingSphere = part.boundingBox.getBoundingSphere(new THREE.Sphere());
-    group.add(twin(mesh, part));
-  }
-  return group;
-}
 
 const twin = (mesh: THREE.Mesh, geometry: THREE.BufferGeometry): THREE.Mesh => {
   const m = new THREE.Mesh(geometry, mesh.material);
@@ -89,6 +64,9 @@ const twin = (mesh: THREE.Mesh, geometry: THREE.BufferGeometry): THREE.Mesh => {
   m.userData.moves = mesh.userData.moves;
   if (mesh.customDepthMaterial) m.customDepthMaterial = mesh.customDepthMaterial;
   m.matrixAutoUpdate = false;
+  m.matrix.copy(mesh.matrix);
+  mesh.parent!.add(m);
+  m.updateMatrixWorld(true);
   return m;
 };
 
@@ -265,8 +243,8 @@ export function createGrove(root: THREE.Object3D): Grove {
   };
 }
 
-/** `roots`: everything that never moves, already in place; `cell`: metres that coarse twins may leave out. */
-export function createDetail(roots: THREE.Object3D[], cell: number): Detail {
+/** `roots`: everything that never moves, already in place, some with their `userData.shape` or a promise of it; `cell`: metres that coarse twins may leave out. */
+export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shaper): Detail {
   const splits: Split[] = [];
   const flock: Swarm[] = [];
   const found: THREE.Mesh[] = [];
@@ -284,96 +262,54 @@ export function createDetail(roots: THREE.Object3D[], cell: number): Detail {
       flock.push(swarm);
       continue;
     }
-    if (!compacted.has(mesh.geometry)) compact(mesh.geometry);
+    if (mesh.userData.shape || isDense(mesh)) splits.push({ mesh, near: [mesh], far: [], lod: mesh.userData.lod });
+    else if (!compacted.has(mesh.geometry)) compact(mesh.geometry);
     compacted.add(mesh.geometry);
-    if (isPlain(mesh) && mesh.geometry.getAttribute('position').count > (mesh.userData.lod ? 0 : DENSE)) splits.push({ mesh, lod: mesh.userData.lod });
   }
-  // tiles and coarse twins come from a worker, tiles first: they save the most
-  const heavy = splits.filter(({ mesh, lod }) => !lod && mesh.geometry.getAttribute('position').count > HEAVY);
-  const waiting: Array<() => void> = [];
-  let resting = true;
-  const worker = new Worker(new URL('./detail.worker.ts', import.meta.url), { type: 'module' });
-  const next = () => {
-    const task = waiting.shift();
-    resting = !task;
-    task?.();
-  };
-  const order = (...tasks: Array<() => void>) => {
-    waiting.push(...tasks);
-    if (resting) next();
-  };
-  /** buffers with more than the positions; some hold two attributes */
-  const buffers = (g: THREE.BufferGeometry) => [...new Set(Object.entries(g.attributes).filter(([n, a]) => n !== 'position' && !isConstant(a)).map(([, a]) => bufferOf(a)))];
-  const cutTask = (s: Split) => () => {
-    const position = (s.mesh.geometry.getAttribute('position').array as Float32Array).slice();
-    worker.postMessage({ id: splits.indexOf(s), tile: TILE, position } satisfies CutTask, [position.buffer]);
-  };
-  const letGo = (g: THREE.BufferGeometry) => {
-    if (!g.boundingSphere) g.computeBoundingSphere();
-    for (const a of Object.values(g.attributes)) if (!isConstant(a) && !isKept(a)) release(a);
-  };
-  const coarseTask = (s: Split) => () => {
-    const g = s.mesh.geometry;
-    const at = g.getAttribute('position') as THREE.BufferAttribute;
-    const position = { array: at.array.slice(), stride: strideOf(bufferOf(at)) };
-    const others = buffers(g).map((b) => ({ array: b.array.slice(), stride: strideOf(b) }));
-    const index = (g.index?.array.slice() ?? null) as CoarseTask['index'];
-    const task = { id: splits.indexOf(s), cell: (s.guest ? Math.min(cell, STATUE) : cell) / s.mesh.matrixWorld.getMaxScaleOnAxis(), cutInto: TILE * 2, index, position, scale: at.normalized ? 1 / 32767 : 1, others };
-    worker.postMessage(task satisfies CoarseTask, [position, ...others].map((o) => o.array.buffer as ArrayBuffer).concat(index ? [index.buffer as ArrayBuffer] : []));
-    if (!s.guest) letGo(g);
-  };
-  const hang = ({ mesh }: Split, o: THREE.Object3D) => {
-    o.visible = false;
-    o.matrixAutoUpdate = false;
-    o.matrix.copy(mesh.matrix);
-    mesh.parent!.add(o);
-    o.updateMatrixWorld(true);
-    return o;
-  };
   let arrivals = 0;
-  worker.onmessage = (e: MessageEvent<CutResult | CoarseResult>) => {
+  const arrive = (s: Split, result: Result) => {
     arrivals++;
-    setTimeout(next);
-    const s = splits[e.data.id];
-    if ('tiles' in e.data) {
-      if (e.data.tiles) s.tiles = hang(s, tiled(s.mesh, e.data.tiles));
-      return;
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(e.data.position, 3));
-    const from = buffers(s.mesh.geometry);
-    const to = e.data.others.map(({ array, stride }) => new THREE.InterleavedBuffer(array, stride));
-    for (const [name, a] of Object.entries(s.mesh.geometry.attributes)) {
-      if (isConstant(a)) g.setAttribute(name, a);
-      else if (name !== 'position') g.setAttribute(name, new THREE.InterleavedBufferAttribute(to[from.indexOf(bufferOf(a))], a.itemSize, (a as THREE.InterleavedBufferAttribute).offset ?? 0, a.normalized));
-    }
-    g.computeBoundingSphere();
-    for (const a of Object.values(g.attributes)) if (!isConstant(a)) release(a);
-    const coarse = twin(s.mesh, g);
-    s.coarse = hang(s, e.data.coarseTiles ? tiled(coarse, e.data.coarseTiles) : coarse);
+    const old = s.mesh.geometry;
+    const made = (w: Welded | null) => {
+      const shapes = w ? shapesOf(w, result) : [];
+      for (const [name, a] of Object.entries(old.attributes)) if (isConstant(a)) for (const g of shapes) g.setAttribute(name, a);
+      return shapes;
+    };
+    s.far = made(result.coarse).map((g) => twin(s.mesh, g));
+    for (const m of s.far) m.visible = false;
+    const [first, ...more] = made(result.near);
+    if (!first) return;
+    s.mesh.geometry = first;
+    s.near = [s.mesh, ...more.map((g) => twin(s.mesh, g))];
   };
-  worker.onerror = (err) => console.warn('No tiles and coarse meshes:', err.message);
-  // versions for close views are never seen from afar
-  for (const { mesh, lod } of splits) if (lod?.upTo) letGo(mesh.geometry);
-  order(...heavy.map(cutTask), ...splits.filter((s) => !s.lod?.upTo).map(coarseTask));
+  const size = ({ mesh }: Split) => mesh.geometry.getAttribute('position').count;
+  const ready = Promise.all(
+    splits.sort((a, b) => size(b) - size(a)).map(async (s) => {
+      const { userData } = s.mesh;
+      const shape = (userData.shape as Result | Promise<Result> | undefined) ?? shaper.shape(s.mesh, cell, 'shared');
+      delete userData.shape;
+      arrive(s, await shape);
+    })
+  ).then(() => shaper.dismiss());
 
   return {
+    ready,
     arrived: () => arrivals,
     adopt(mesh) {
       if ((mesh as THREE.InstancedMesh).isInstancedMesh) return void flock.push(new Swarm(mesh as THREE.InstancedMesh));
-      const s = { mesh, guest: true };
+      const s = { mesh, near: [], far: [], guest: true };
       splits.push(s);
-      order(coarseTask(s));
+      void shaper.shape(mesh, Math.min(cell, STATUE), 'keep').then((r) => arrive(s, r));
     },
     select(v) {
       const isFar = v.zoom < FAR_ZOOM;
       for (const s of splits) {
         const pixel = v.shade ? Infinity : 1 / v.sharpness;
         const fine = s.mesh.userData.fine * v.sharpness < 1 || (!!s.lod && (pixel <= s.lod.over || pixel > (s.lod.upTo ?? Infinity)));
-        if (s.tiles) s.tiles.visible = !isFar && !fine;
-        if (s.coarse) s.coarse.visible = isFar && !fine && (!s.guest || s.mesh.visible);
-        if (!s.guest) s.mesh.visible = !fine && (isFar ? !s.coarse : !s.tiles);
-        else if (isFar && s.coarse) s.mesh.visible = false;
+        const far = isFar && !!s.far.length;
+        for (const m of s.far) m.visible = far && !fine && (!s.guest || s.mesh.visible);
+        if (!s.guest) for (const m of s.near) m.visible = !fine && !far;
+        else if (far) s.mesh.visible = false;
       }
       if (!v.massesOnly) for (const swarm of flock) choose(swarm, v);
     },

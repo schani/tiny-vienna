@@ -5,6 +5,7 @@ import type { BuildingRecord, CityData, FacadeRecord, LandmarkRecord, Mood } fro
 import { IsometricCameraController } from './camera';
 import { loadCover, showCover } from './geometry/cover';
 import { ROAD, TRACK } from './geometry/life/grid';
+import { Minimap } from './minimap';
 import { Walk } from './walk';
 import { Satellite } from './satellite';
 import { ontoMap, OUTLINE_BOX } from './outline';
@@ -35,11 +36,12 @@ import { bestView, buildStatues, loadStatueModels, loadStatueRecords, statueExte
 import { Pipeline } from './postprocess/pipeline';
 import { Atmosphere } from './render/atmosphere';
 import { FAR_ZOOM } from './render/detail';
+import { Canvases } from './render/canvases';
+import { coarseness, isDense, Shaper } from './render/shapes';
 import { Stage } from './render/stage';
 import { floodlight } from './render/floodlights';
 import type { Mover } from './geometry/life/types';
 import { createLightGrid } from './render/lightGrid';
-import { clickTarget } from './render/compact';
 import { compiled, isConstant, unify } from './render/programs';
 import { createMirror } from './render/mirror';
 import { cityLamps } from './render/lamps';
@@ -49,6 +51,7 @@ import { Tour } from './tour';
 
 async function init() {
   const buildHeroes = hireHeroBuilders();
+  const shaper = new Shaper();
   const canvas = document.getElementById('scene') as HTMLCanvasElement;
   const loader = document.getElementById('loader')!;
   const landmarksEl = document.getElementById('landmarks')!;
@@ -140,7 +143,7 @@ async function init() {
   const onGround = statueRecords.filter((r) => !r.fixed && !r.wall && (r.y ?? 0) < 2);
   levelUnder(onGround.map((r) => ({ x: r.x, z: r.z, r: statueExtent(r).width / 2 })));
   layFoundations(allBuildings, footprints, groupOf);
-  const heroes = buildHeroes({ data, buildings: allBuildings, relief: getRelief() });
+  const heroes = buildHeroes({ data, buildings: allBuildings, relief: getRelief(), cell: coarseness() });
   // messages only reach a new worker once the page has been idle for a moment
   await new Promise((r) => setTimeout(r));
   const raisedBuildings = raisedRecords(allBuildings);
@@ -193,9 +196,14 @@ async function init() {
   groundRes.group.traverse((o) => {
     if (o.name === 'lamps-wall') tagMesh(o as THREE.Mesh, (x, z) => footprints.nearest(x, z, 2));
   });
-  raiseBuildings(buildingsRes.group, 'house');
-  raiseBuildings(heroShops, 'landmark');
-  drape(groundRes.group);
+  for (const g of [buildingsRes.group, heroShops, groundRes.group]) cutaway.adopt(g, true);
+  // finished shapes leave the page at once; the lights are still to be read from the shops' glow
+  const send = (m: THREE.Mesh) => {
+    if (isDense(m) && m.name !== 'shop-glow') m.userData.shape = shaper.shape(m, coarseness(), 'sole');
+  };
+  raiseBuildings(buildingsRes.group, 'house', send);
+  raiseBuildings(heroShops, 'landmark', send);
+  drape(groundRes.group, send);
   const scenes = buildScenes(data, getStreetscapeData(), statueRecords);
   scene.add(scenes.group);
   let shownStatue: StatueRecord | null = null;
@@ -233,12 +241,6 @@ async function init() {
   });
   const living = buildLivingCity(data, steam, chimneys, groundRes.seats, groundRes.chairs, () => stage?.touch('shape'));
   scene.add(living.group);
-
-  const pickable: THREE.Mesh[] = [];
-  scene.traverse((o) => {
-    const m = o as THREE.Mesh;
-    if (m.isMesh && !(m as THREE.InstancedMesh).isInstancedMesh && m.geometry.getAttribute('aBld') && !isConstant(m.geometry.getAttribute('aBld'))) pickable.push(clickTarget(m));
-  });
 
   const { x0, z0, x1, z1 } = OUTLINE_BOX;
   const masses = [...heroModules.map((m) => m.group), buildingsRes.group, heroShops];
@@ -279,6 +281,7 @@ async function init() {
     living.setNightMode(dark);
   });
   let isDark: boolean | null = null;
+  const canvases = new Canvases(renderer);
 
   const highlights = new THREE.Group();
   scene.add(highlights);
@@ -295,7 +298,8 @@ async function init() {
       statues.select(walk.on ? { ...v, zoom: 28 } : v, statueHidden, shownStatue);
       living.settleParked(v.zoom, v.target);
     },
-    cutaway
+    cutaway,
+    shaper
   ));
   painter.welcome(early);
   let followMode: FollowMode = 'none';
@@ -454,14 +458,43 @@ async function init() {
   // Click raycasting
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
-  const pickBuildings = (clientX: number, clientY: number) => {
+  /** The building at a place on the screen: what the picture shows there, else what stands behind it (a tree, a tram). */
+  const pickBuilding = (clientX: number, clientY: number): { distance: number; point: THREE.Vector3; building: number } | null => {
     pointer.x = (clientX / window.innerWidth) * 2 - 1;
     pointer.y = -(clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(pointer, controller.camera);
-    return raycaster
-      .intersectObjects(pickable, false)
-      .map((h) => ({ distance: h.distance, point: h.point, normal: h.face!.normal, building: (h.object as THREE.Mesh).geometry.getAttribute('aBld').getX(h.face!.a) - 1 }))
-      .filter((h) => h.building >= 0 && !cutaway.isFlat(h.building));
+    const depth = pipeline.depthAt(pointer.x, pointer.y, 2);
+    if (depth === null) return null;
+    const { origin, direction } = raycaster.ray;
+    const seen = new THREE.Vector3(pointer.x, pointer.y, depth * 2 - 1).unproject(controller.camera);
+    const found = (p: THREE.Vector3, building: number) => ({ distance: p.distanceTo(origin), point: seen, building });
+    const p = new THREE.Vector3();
+    for (let d = 0.35; d < 400; d += 0.4) {
+      p.copy(seen).addScaledVector(direction, d);
+      if (p.y < groundHeight(p.x, p.z) + 0.3) return null;
+      const here = footprints.at(p.x, p.z).filter((i) => p.y < allBuildings[i].h + buildingBase(i) + 0.5 && !cutaway.isFlat(i));
+      if (here.length) return found(p, here.find((i) => !allBuildings[i].isPart) ?? here[0]);
+      // cornices, balconies and signs stick out
+      const near = d < 0.4 ? footprints.nearest(p.x, p.z, 1.3) : -1;
+      if (near >= 0 && !cutaway.isFlat(near)) return found(p, near);
+    }
+    return null;
+  };
+  /** outward direction of the wall at a point; null on a roof */
+  const wallAt = (p: THREE.Vector3, building: number): [number, number] | null => {
+    const { outer } = allBuildings[building];
+    let best = 1.3, out: [number, number] | null = null;
+    for (let i = 0, j = outer.length - 1; i < outer.length; j = i++) {
+      const [ax, az] = outer[j], dx = outer[i][0] - ax, dz = outer[i][1] - az, len = Math.hypot(dx, dz);
+      if (len < 0.3) continue;
+      const t = THREE.MathUtils.clamp(((p.x - ax) * dx + (p.z - az) * dz) / (len * len), 0, 1);
+      const d = Math.hypot(p.x - ax - dx * t, p.z - az - dz * t);
+      if (d >= best) continue;
+      best = d;
+      const side = footprints.at(ax + dx / 2 + (dz / len) * 0.2, az + dz / 2 - (dx / len) * 0.2).includes(building) ? -1 : 1;
+      out = [(dz / len) * side, (-dx / len) * side];
+    }
+    return out;
   };
   /** the building hops, pigeons fly up */
   const touchBuilding = (i: number, p: THREE.Vector3) => {
@@ -469,13 +502,13 @@ async function init() {
     living.startle(p.x, p.z, /^(Church|Cathedral)/.test(landmarkOf(allBuildings[i])?.kicker ?? '') ? 60 : 12);
   };
   controller.onClick = (clientX, clientY) => {
-    const hits = pickBuildings(clientX, clientY);
+    const hit = pickBuilding(clientX, clientY);
     const statue = statues.pick(raycaster);
-    if (statue && (!hits.length || statue.distance < hits[0].distance + 1.5)) {
+    if (statue && (!hit || statue.distance < hit.distance + 1.5)) {
       showStatue(statue.record);
       return;
     }
-    if (!hits.length) {
+    if (!hit) {
       inspectorEl.hidden = true;
       leaveStatue();
       clearHighlight();
@@ -483,9 +516,9 @@ async function init() {
       if (p) living.startle(p.x, p.z, 9);
       return;
     }
-    touchBuilding(hits[0].building, hits[0].point);
+    touchBuilding(hit.building, hit.point);
     document.querySelectorAll('.landmark-pill.active').forEach((el) => el.classList.remove('active'));
-    showBuildingCard(allBuildings[hits[0].building], hits[0].building);
+    showBuildingCard(allBuildings[hit.building], hit.building);
   };
 
   // Double-click turns to face the clicked facade or the houses along the street under the cursor
@@ -499,14 +532,13 @@ async function init() {
     return p;
   };
   controller.onDoubleClick = (clientX, clientY) => {
-    const wall = pickBuildings(clientX, clientY)[0];
-    const p = wall?.point ?? streetUnder(raycaster.ray);
+    const hit = pickBuilding(clientX, clientY);
+    const p = hit?.point ?? streetUnder(raycaster.ray);
     if (!p) return;
     clearFollow();
-    let nx = wall?.normal.x ?? 0;
-    let nz = wall?.normal.z ?? 0;
+    let [nx, nz] = (hit && wallAt(hit.point, hit.building)) ?? [0, 0];
     let { x, z } = p;
-    if (wall && Math.hypot(nx, nz) > 0.7) {
+    if (nx || nz) {
       x += nx * 5;
       z += nz * 5;
     } else {
@@ -602,6 +634,7 @@ async function init() {
     if (!christmas) {
       seasonal.add((christmas = buildChristmas(data)).group);
       painter.welcome(christmas.instanced);
+      canvases.collect(christmas.group);
     }
     christmas.group.visible = advent;
     grid.setLamps(advent ? [...lamps, ...christmas.lights.map((l) => ({ ...l, power: l.power * 4 }))] : lamps);
@@ -670,6 +703,8 @@ async function init() {
     const y = on.height(x, z, on.free(x, z, ROAD | TRACK) ? 0.32 : 0.2);
     return y + (y > 1 ? standingLift(x, y, z) : groundHeight(x, z));
   });
+  const mapCanvas = document.getElementById('minimap') as HTMLCanvasElement;
+  const minimap = new Minimap(mapCanvas, data, roadsDetail, allBuildings, data.landmarks);
   const walkBar = document.getElementById('walk-bar')!;
   const streetSign = document.getElementById('walk-street')!;
   const streetName = (x: number, z: number): string => {
@@ -702,7 +737,7 @@ async function init() {
     } else {
       walk.leave();
       living.walker = null;
-      pipeline.setStreet(null, G.gZenith.value, 0, 0, 0);
+      pipeline.setStreet(null, G.gZenith.value, 0, 0, 0, 0);
       thrift = 0;
       fit();
       controller.asleep = false;
@@ -711,7 +746,8 @@ async function init() {
     }
     if (cutaway.enabled !== (!on && cutOnMap)) toggleCut();
     if (!on) painter.leaveStreet();
-    walkBar.hidden = !on;
+    walkBar.hidden = mapCanvas.hidden = !on;
+    if (!on) minimap.rest();
     document.body.classList.toggle('on-foot', on);
     document.body.classList.toggle('looking', on && walk.held);
   };
@@ -785,10 +821,11 @@ async function init() {
   (window as unknown as Record<string, unknown>).__tinyWien = { scenes, controller, cutaway, living, applyMood, setClock, setSeason, setWeather, atmosphere, grid, stage, satellite, G, pipeline, data, scene, renderer, tour, walk, setWalk };
 
   pipeline.prepare(scene, controller.camera);
-  await compiled(renderer);
+  await Promise.all([compiled(renderer), painter.ready]);
   grid.step(0);
   painter.finish();
   loader.remove();
+  canvases.collect(scene);
 
   let prev = performance.now();
   let frameCount = 0;
@@ -822,10 +859,11 @@ async function init() {
     const e = camera.matrixWorld.elements, flat = Math.hypot(e[8], e[10]) || 1;
     setLifeView(painter.streetArea(camera.position, -e[8] / flat, -e[10] / flat), false, 13);
     rideView.zoom = 9;
-    pipeline.setStreet(camera, G.gZenith.value, azimuth, walk.tilt, atmosphere.time);
+    pipeline.setStreet(camera, G.gZenith.value, azimuth, walk.tilt, atmosphere.time, gap / 1000);
     pipeline.render((target) => painter.walk(target, camera, atmosphere.look.night));
     air.density = clear;
     G.gMist.value.x = over;
+    minimap.draw(at.x, at.z, azimuth, walk.dash, dt, living.movers);
     if (frameCount % 15 === 0) streetSign.textContent = streetName(at.x, at.z);
   };
   const animate = (now: number) => {
@@ -837,6 +875,7 @@ async function init() {
       wantsWalk = false;
       setWalk(true);
     }
+    if (frameCount % 120 === 60) canvases.release();
     living.update(dt);
     christmas?.update(dt);
     scenes.update(dt, controller.view, fountainHidden);

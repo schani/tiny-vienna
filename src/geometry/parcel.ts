@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { free } from '../render/free';
+import { shapesOf } from '../render/shapes';
+import { memoryOf, type Result } from '../render/weld';
 import { laidByHand } from './roofSheets';
 
 /**
@@ -15,6 +17,7 @@ interface PackedMaterial { type: string; props: Record<string, unknown>; colors:
 interface PackedMesh {
   name: string;
   matrix: number[];
+  /** -1 if `userData.shape` has it, ready for createDetail */
   geometry: number;
   material: number | number[];
   flags: { castShadow: boolean; receiveShadow: boolean; renderOrder: number; visible: boolean; frustumCulled: boolean };
@@ -79,10 +82,12 @@ export function pack(root: THREE.Object3D, extra: THREE.Material[] = []): { parc
   root.traverse((o) => {
     const m = o as THREE.InstancedMesh;
     if (!m.isMesh) return;
+    const shape = m.userData.shape as Result | undefined;
+    if (shape) for (const a of memoryOf(shape)) moved.add(a);
     out.meshes.push({
       name: m.name,
       matrix: m.matrixWorld.toArray(),
-      geometry: once(m.geometry, out.geometries, geometry),
+      geometry: shape ? -1 : once(m.geometry, out.geometries, geometry),
       material: Array.isArray(m.material) ? m.material.map(mat) : mat(m.material),
       flags: { castShadow: m.castShadow, receiveShadow: m.receiveShadow, renderOrder: m.renderOrder, visible: m.visible, frustumCulled: m.frustumCulled },
       userData: m.userData,
@@ -147,7 +152,7 @@ export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Materi
       inst.instanceMatrix = new THREE.InstancedBufferAttribute(m.instances.matrix, 16);
       if (m.instances.color) inst.instanceColor = new THREE.InstancedBufferAttribute(m.instances.color, 3);
       mesh = inst;
-    } else mesh = new THREE.Mesh(geometries[m.geometry], own);
+    } else mesh = new THREE.Mesh(m.geometry < 0 ? shapesOf((m.userData.shape as Result).near!, m.userData.shape as Result, false)[0] : geometries[m.geometry], own);
     mesh.name = m.name;
     mesh.matrix.fromArray(m.matrix);
     mesh.matrix.decompose(mesh.position, mesh.quaternion, mesh.scale);

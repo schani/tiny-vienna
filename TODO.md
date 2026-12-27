@@ -29,7 +29,7 @@ Measure with `scripts/check_traffic.mjs` and `scripts/check_walkers.mjs`.
 - [ ] 120 FPS is not reached on every frame: a full redraw of the Graben takes about 11 ms of graphics time on an M2 Max. iPhone Safari normally caps at 60.
 - [ ] Loading takes about 9 s in the test browser. Next step: build ordinary houses and ground in workers too.
 - [ ] No pinch-to-zoom; the panel does not collapse on phones.
-- [ ] The page needs about 2.5 GB of memory in all and 5.3 GB for a moment while loading; too much for most phones. The landmark workers cause the peak.
+- [ ] The page settles at about 1 GB, plus about 2 GB of shapes and pictures on the graphics card, and needs 3.4 GB for a moment while loading; still too much for most phones. The peak comes while the landmark workers and the ordinary houses overlap.
 - [ ] Safari and Firefox are untested.
 
 ## Surfaces

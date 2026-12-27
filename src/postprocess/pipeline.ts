@@ -33,15 +33,49 @@ const MOST = 7.5e6;
 
 const vertexShader = 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }';
 
-/** Smooths what is left of the stairs along edges, after Timothy Lottes' FXAA. */
+/** Seconds the shutter stays open for somebody who runs through the streets. */
+const SHUTTER = 1 / 55;
+const STREAK = 14;
+
+/**
+ * Smooths what is left of the stairs along edges, after Timothy Lottes' FXAA.
+ * What rushes past the runner leaves a streak from where it was when the shutter opened.
+ */
 const SMOOTH = /* glsl */ `
 precision highp float;
+uniform highp sampler2D tDepth;
+/** screen now to screen before, and the share of that way the shutter is open for; 0 off the street */
+uniform mat4 uBefore;
+uniform float uOpen;
+uniform int uSamples;
 uniform sampler2D tPicture;
 uniform vec2 uTexel;
 varying vec2 vUv;
 float luma( vec3 c ) { return dot( c, vec3( 0.299, 0.587, 0.114 ) ); }
 vec3 at( vec2 o ) { return textureLod( tPicture, vUv + o * uTexel, 0.0 ).rgb; }
+bool streak() {
+  if ( uOpen <= 0.0 ) return false;
+  float d = texelFetch( tDepth, ivec2( gl_FragCoord.xy ) * uSamples, 0 ).r;
+  vec4 was = uBefore * vec4( vec3( vUv, d ) * 2.0 - 1.0, 1.0 );
+  if ( was.w <= 0.0 ) return false;
+  vec2 way = ( was.xy / was.w * 0.5 + 0.5 - vUv ) * uOpen;
+  vec2 pixels = way / uTexel;
+  float len = length( pixels ), most = 0.075 / uTexel.y;
+  if ( len < 1.5 ) return false;
+  way *= min( 1.0, most / len );
+  // the samples lie elsewhere in every pixel, so that few are enough
+  float shift = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
+  vec3 sum = vec3( 0.0 );
+  for ( int i = 0; i < ${STREAK}; i ++ ) {
+    vec3 c = textureLod( tPicture, vUv + way * ( ( float( i ) + shift ) / ${STREAK}.0 - 0.5 ), 0.0 ).rgb;
+    // light adds up, not its display values
+    sum += c * c;
+  }
+  gl_FragColor = vec4( sqrt( sum / ${STREAK}.0 ), 1.0 );
+  return true;
+}
 void main() {
+  if ( streak() ) return;
   vec3 mid = at( vec2( 0.0 ) );
   float m = luma( mid );
   float n = luma( at( vec2( 0.0, 1.0 ) ) ), s = luma( at( vec2( 0.0, - 1.0 ) ) ), e = luma( at( vec2( 1.0, 0.0 ) ) ), w = luma( at( vec2( - 1.0, 0.0 ) ) );
@@ -108,7 +142,7 @@ export class Pipeline {
 
   constructor(private renderer: THREE.WebGLRenderer) {
     const over = { vertexShader, depthTest: false, depthWrite: false, toneMapped: false } as const;
-    this.smoothMat = new THREE.ShaderMaterial({ ...over, uniforms: { tPicture: { value: null }, uTexel: { value: new THREE.Vector2() } }, fragmentShader: SMOOTH });
+    this.smoothMat = new THREE.ShaderMaterial({ ...over, uniforms: { tPicture: { value: null }, uTexel: { value: new THREE.Vector2() }, tDepth: { value: null }, uBefore: { value: new THREE.Matrix4() }, uOpen: { value: 0 }, uSamples: { value: 1 } }, fragmentShader: SMOOTH });
     this.probeMat = new THREE.ShaderMaterial({ ...over, uniforms: { tDepth: { value: null }, uAt: { value: new THREE.Vector2() }, uStep: { value: 1 } }, fragmentShader: DEPTHS });
     this.postMat = new THREE.ShaderMaterial({
       ...over,
@@ -472,13 +506,25 @@ export class Pipeline {
     u.uTime.value = time;
   }
 
-  /** The same for somebody in the street, or null for the map. */
-  setStreet(camera: THREE.PerspectiveCamera | null, zenith: THREE.Color, yaw: number, pitch: number, time: number) {
+  /** world to screen in the last frame on foot */
+  private before: THREE.Matrix4 | null = null;
+
+  /** The same for somebody in the street, or null for the map; `gap`: seconds since the last frame. */
+  setStreet(camera: THREE.PerspectiveCamera | null, zenith: THREE.Color, yaw: number, pitch: number, time: number, gap: number) {
     const u = this.postMat.uniforms;
     u.uFoot.value = camera ? 1 : 0;
-    if (!camera) return;
+    const blur = this.smoothMat.uniforms;
+    if (!camera) {
+      blur.uOpen.value = 0;
+      this.before = null;
+      return;
+    }
     u.uWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
     u.uClip.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    // after a hitch the last frame says nothing about how things move
+    blur.uOpen.value = this.before && gap < 0.2 ? Math.min(1.5, SHUTTER / Math.max(gap, 0.004)) : 0;
+    if (this.before) blur.uBefore.value.multiplyMatrices(this.before, u.uWorld.value);
+    this.before = (this.before ?? new THREE.Matrix4()).copy(u.uClip.value);
     u.uEye.value.copy(camera.position);
     u.uReach.value.set(camera.near, camera.far);
     u.uZenith.value.copy(zenith);
@@ -517,7 +563,8 @@ export class Pipeline {
     const u = this.postMat.uniforms;
     u.tColor.value = this.sceneTarget.textures[0];
     u.tNormal.value = this.sceneTarget.textures[1];
-    u.tDepth.value = this.probeMat.uniforms.tDepth.value = depthTexture;
+    u.tDepth.value = this.probeMat.uniforms.tDepth.value = this.smoothMat.uniforms.tDepth.value = depthTexture;
+    this.smoothMat.uniforms.uSamples.value = samples;
     u.uResolution.value.set(w, h);
     u.uSamples.value = samples;
     u.uRatio.value = ratio;
@@ -537,12 +584,12 @@ export class Pipeline {
     request(this.renderer, this.postScene, this.postCamera, null);
   }
 
-  /** Depth (0..1) of most of what was last drawn within 6 CSS pixels of a place (-1..1); null for the background. Waits for the graphics card. */
-  depthAt(x: number, y: number): number | null {
+  /** Depth (0..1) of most of what was last drawn within `reach` CSS pixels of a place (-1..1); null for the background. Waits for the graphics card. */
+  depthAt(x: number, y: number, reach = 6): number | null {
     const { w, h, samples, ratio } = this.grid;
     const u = this.probeMat.uniforms;
     u.uAt.value.set(((x + 1) / 2) * w * samples, ((y + 1) / 2) * h * samples);
-    u.uStep.value = 2 * ratio * samples;
+    u.uStep.value = (reach / 3) * ratio * samples;
     this.quad.material = this.probeMat;
     this.renderer.setRenderTarget(this.probe);
     this.renderer.render(this.postScene, this.postCamera);

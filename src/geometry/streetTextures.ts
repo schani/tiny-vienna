@@ -263,24 +263,6 @@ export function shrubTex(): SurfaceTex {
   return finish(c, 3.2);
 }
 
-/** Kerb stones end to end along u, one stone wide. */
-export function kerbTex(): THREE.CanvasTexture {
-  const { c, ctx } = canvas(512, 32);
-  const r = rng(71);
-  const lengths = [1.1, 0.8, 1, 1.2, 0.9, 1];
-  let x = 0;
-  for (const l of lengths) {
-    const w = (l / 6) * 512;
-    ctx.fillStyle = pick(r, ['#c6c2ba', '#bdb9b1', '#cecac2', '#b8b4ac']);
-    ctx.fillRect(x, 0, w, 32);
-    ctx.fillStyle = 'rgba(60,56,50,0.75)';
-    ctx.fillRect(x, 0, 1.3, 32);
-    x += w;
-  }
-  mottle(ctx, true, 2, 0.12);
-  return smooth(c);
-}
-
 /** Bare tree pits and unpaved strips: compacted soil with gravel. */
 export function soilTex(): SurfaceTex {
   const S = 512;
