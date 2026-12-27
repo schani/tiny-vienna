@@ -69,6 +69,6 @@ export class Tour {
       const s = STOPS[this.at];
       this.camera.flyTo(...s.at, s.zoom, s.azimuth, undefined, s.tilt ?? 34);
     }
-    this.camera.rotateStep(TURN * dt);
+    this.camera.drift(TURN * dt);
   }
 }

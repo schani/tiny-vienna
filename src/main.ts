@@ -247,6 +247,7 @@ async function init() {
 
   // Camera controller
   const controller = new IsometricCameraController(canvas, ontoMap, groundHeight);
+  controller.depthAt = (x, y) => pipeline.depthAt(x, y);
 
   const atmosphere = new Atmosphere(scene, { sun, sky: skyLight, fill }, grid, pipeline, (l, a) => {
     for (const m of buildingsRes.emissiveMaterials) m.emissiveIntensity = l.windows;

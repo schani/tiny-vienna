@@ -75,6 +75,18 @@ void main() {
   gl_FragColor.rgb = at( side * max( shift, speck * speck * 0.6 ) );
 }`;
 
+/** the depths around a place on the screen, in 24 bits */
+const PROBE = 7;
+const DEPTHS = /* glsl */ `
+uniform highp sampler2D tDepth;
+uniform vec2 uAt;
+uniform float uStep;
+void main() {
+  vec2 p = uAt + ( gl_FragCoord.xy - ${(PROBE / 2).toFixed(1)} ) * uStep;
+  float d = floor( texelFetch( tDepth, clamp( ivec2( p ), ivec2( 0 ), textureSize( tDepth, 0 ) - 1 ), 0 ).r * 16777215.0 );
+  gl_FragColor = vec4( floor( d / 65536.0 ), mod( floor( d / 256.0 ), 256.0 ), mod( d, 256.0 ), 255.0 ) / 255.0;
+}`;
+
 /**
  * From the drawn scene to the screen:
  *  1. The scene is drawn with linear HDR colour and view-space normals, at least twice as fine as CSS pixels
@@ -90,11 +102,14 @@ export class Pipeline {
   private quad: THREE.Mesh;
   private postMat: THREE.ShaderMaterial;
   private smoothMat: THREE.ShaderMaterial;
+  private readonly probeMat: THREE.ShaderMaterial;
+  private readonly probe = new THREE.WebGLRenderTarget(PROBE, PROBE, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
   readonly grid: Grid = { w: 1, h: 1, samples: 1, ratio: 1 };
 
   constructor(private renderer: THREE.WebGLRenderer) {
     const over = { vertexShader, depthTest: false, depthWrite: false, toneMapped: false } as const;
     this.smoothMat = new THREE.ShaderMaterial({ ...over, uniforms: { tPicture: { value: null }, uTexel: { value: new THREE.Vector2() } }, fragmentShader: SMOOTH });
+    this.probeMat = new THREE.ShaderMaterial({ ...over, uniforms: { tDepth: { value: null }, uAt: { value: new THREE.Vector2() }, uStep: { value: 1 } }, fragmentShader: DEPTHS });
     this.postMat = new THREE.ShaderMaterial({
       ...over,
       uniforms: {
@@ -448,7 +463,7 @@ export class Pipeline {
     const u = this.postMat.uniforms;
     u.tColor.value = this.sceneTarget.textures[0];
     u.tNormal.value = this.sceneTarget.textures[1];
-    u.tDepth.value = depthTexture;
+    u.tDepth.value = this.probeMat.uniforms.tDepth.value = depthTexture;
     u.uResolution.value.set(w, h);
     u.uSamples.value = samples;
     u.uRatio.value = ratio;
@@ -462,8 +477,28 @@ export class Pipeline {
     requestShadows(this.renderer, scene, camera, this.sceneTarget);
     this.quad.material = this.postMat;
     request(this.renderer, this.postScene, this.postCamera, this.pictureTarget);
+    this.quad.material = this.probeMat;
+    request(this.renderer, this.postScene, this.postCamera, this.probe);
     this.quad.material = this.smoothMat;
     request(this.renderer, this.postScene, this.postCamera, null);
+  }
+
+  /** Depth (0..1) of most of what was last drawn within 6 CSS pixels of a place (-1..1); null for the background. Waits for the graphics card. */
+  depthAt(x: number, y: number): number | null {
+    const { w, h, samples, ratio } = this.grid;
+    const u = this.probeMat.uniforms;
+    u.uAt.value.set(((x + 1) / 2) * w * samples, ((y + 1) / 2) * h * samples);
+    u.uStep.value = 2 * ratio * samples;
+    this.quad.material = this.probeMat;
+    this.renderer.setRenderTarget(this.probe);
+    this.renderer.render(this.postScene, this.postCamera);
+    const px = new Uint8Array(PROBE * PROBE * 4);
+    this.renderer.readRenderTargetPixels(this.probe, 0, 0, PROBE, PROBE, px);
+    this.renderer.setRenderTarget(null);
+    const depths = Array.from({ length: PROBE * PROBE }, (_, i) => (px[i * 4] * 65536 + px[i * 4 + 1] * 256 + px[i * 4 + 2]) / 16777215)
+      .filter((d) => d > 0 && d < 0.9999)
+      .sort((a, b) => a - b);
+    return depths.length > (PROBE * PROBE) / 3 ? depths[depths.length >> 1] : null;
   }
 
   /** `draw` paints the scene into the target it gets */

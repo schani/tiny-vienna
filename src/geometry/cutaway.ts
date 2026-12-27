@@ -130,7 +130,7 @@ export interface Cutaway {
   /** squashes the tagged meshes under `root`; plain materials share their shader programs */
   adopt: (root: THREE.Object3D) => void;
   /** advances the animation; true while anything moves */
-  update: (dt: number, view: { zoom: number; azimuth: number; elevation: number; x: number; z: number }) => boolean;
+  update: (dt: number, view: { zoom: number; azimuth: number; elevation: number; x: number; z: number; pivot: THREE.Vector3 | null }) => boolean;
   isFlat: (building: number) => boolean;
   /** the building answers a click: a small jump, and its lit windows flare up */
   poke: (building: number) => void;
@@ -239,6 +239,13 @@ export function createCutaway(
     return new Set([...withPieces(flat, hits, f.x, f.z, 140)].filter((g) => g !== kept));
   };
 
+  /** the spot on a building that the view turns around */
+  const spotOn = (p: THREE.Vector3 | null, zoom: number): Focus | null => {
+    if (!p || p.y < groundHeight(p.x, p.z) + 2.5) return null;
+    const keep = footprints.nearest(p.x, p.z, 3);
+    return keep < 0 ? null : { x: p.x, z: p.z, half: THREE.MathUtils.clamp(40 / zoom, 1, 6), bottom: p.y - 1.5, top: p.y + 1.5, keep };
+  };
+
   /** buildings between the camera and the street space around the view centre */
   const blockers = (view: { zoom: number; azimuth: number; elevation: number; x: number; z: number }): Set<number> | null => {
     if (footprints.at(view.x, view.z).length) return null;
@@ -270,8 +277,19 @@ export function createCutaway(
     return withPieces(flat, hits, view.x, view.z, reach * 2);
   };
 
+  /** is the middle of the view on this group of buildings? */
+  const inMiddle = (group: number, view: { azimuth: number; elevation: number; x: number; z: number }): boolean => {
+    const t = Math.tan(view.elevation);
+    for (let d = 0; d < 180; d += 1.5)
+      for (const b of footprints.at(view.x + Math.sin(view.azimuth) * d, view.z + Math.cos(view.azimuth) * d))
+        if (groupOf(b) === group && buildings[b].h + raised[b + 1] > groundHeight(view.x, view.z) + d * t) return true;
+    return false;
+  };
+
   let since = 1;
   let last = '';
+  /** the group the view last turned around; it stands until the view has left it */
+  let spared = -1;
   let overRoof = 0;
   let open = false;
   const api: Cutaway = {
@@ -296,10 +314,14 @@ export function createCutaway(
     },
     update: (dt, view) => {
       since += dt;
-      const key = `${api.enabled}|${api.focus?.x}|${api.focus?.z}|${view.zoom.toFixed(1)}|${view.azimuth.toFixed(2)}|${view.elevation.toFixed(2)}|${view.x.toFixed(0)}|${view.z.toFixed(0)}`;
+      const key = `${api.enabled}|${api.focus?.x}|${api.focus?.z}|${view.zoom.toFixed(1)}|${view.azimuth.toFixed(2)}|${view.elevation.toFixed(2)}|${view.x.toFixed(0)}|${view.z.toFixed(0)}|${!view.pivot}`;
       if (since > 0.12 && (key !== last || overRoof > 0)) {
         const f = api.focus && Math.hypot(api.focus.x - view.x, api.focus.z - view.z) < 4 ? api.focus : null;
-        const found = !api.enabled ? new Set<number>() : f ? inFrontOf(f, view) : view.zoom >= MIN_ZOOM ? blockers(view) : new Set<number>();
+        const spot = spotOn(view.pivot, view.zoom);
+        if (spot) spared = groupOf(spot.keep);
+        else if (spared >= 0 && !inMiddle(spared, view)) spared = -1;
+        const found = !api.enabled ? new Set<number>() : f ? inFrontOf(f, view) : view.zoom < MIN_ZOOM ? new Set<number>() : spot ? inFrontOf(spot, view) : blockers(view);
+        found?.delete(spared);
         // panning across a roof keeps the last street open for a moment
         overRoof = found ? 0 : overRoof + since;
         if (found || overRoof > 0.5) {

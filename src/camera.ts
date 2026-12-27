@@ -12,10 +12,13 @@ const MAX_ZOOM = 80;
 /** flights may go closer: the smallest statue is 9 cm tall */
 const MAX_FLIGHT_ZOOM = 2500;
 
+/** from the view centre to the camera */
+const towards = ({ azimuth: a, elevation: e }: CameraState) => new THREE.Vector3(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a));
+
 /**
  * Smooth, damped orthographic isometric camera controller inspired by Tiny Oslo:
  * - Left-drag pans along the ground plane
- * - Right-drag, Shift+drag, or Q/E orbits 360° smoothly
+ * - Right-drag, Shift+drag, or Q/E orbits 360° smoothly around what the middle of the view shows
  * - Scroll wheel zooms smoothly
  * - flyTo() animates cleanly to any landmark postcard
  */
@@ -35,6 +38,13 @@ export class IsometricCameraController {
   private downY = 0;
   private movedDist = 0;
   private keys = new Set<string>();
+
+  /** what the view turns around until it is moved; its centre stays on the ground, in line with it */
+  private pivot: THREE.Vector3 | null = null;
+  /** the view centre itself is what is looked at */
+  private aimed = false;
+  /** depth (0..1) of what is drawn at a place on the screen (-1..1), null for the background */
+  depthAt?: (x: number, y: number) => number | null;
 
   /** screen area covered by a card, in px from the left and the bottom; the view centres in what is left */
   readonly covered = { left: 0, bottom: 0 };
@@ -76,8 +86,10 @@ export class IsometricCameraController {
     this.bindEvents();
   }
 
-  flyTo(x: number, z: number, zoom = 1.65, azimuthDeg?: number, y = this.ground(x, z), elevationDeg?: number) {
-    this.goal.target.set(x, y, z);
+  flyTo(x: number, z: number, zoom = 1.65, azimuthDeg?: number, y?: number, elevationDeg?: number) {
+    this.pivot = null;
+    this.aimed = y !== undefined;
+    this.goal.target.set(x, y ?? this.ground(x, z), z);
     this.goal.zoom = THREE.MathUtils.clamp(zoom, MIN_ZOOM, MAX_FLIGHT_ZOOM);
     if (elevationDeg !== undefined) this.goal.elevation = THREE.MathUtils.degToRad(elevationDeg);
     if (azimuthDeg !== undefined) {
@@ -89,6 +101,8 @@ export class IsometricCameraController {
 
   /** puts the view centre back on the ground after panning */
   private settle() {
+    this.pivot = null;
+    this.aimed = false;
     this.goal.target.y = this.ground(this.goal.target.x, this.goal.target.z);
   }
 
@@ -97,8 +111,34 @@ export class IsometricCameraController {
     this.goal.elevation = THREE.MathUtils.degToRad(34);
   }
 
+  /** From here on the view turns around what its middle shows: a roof or a figure, not the ground hidden behind it. */
+  private hold() {
+    if (this.pivot || this.aimed || !this.depthAt) return;
+    const { current: c, goal: g, camera } = this;
+    const pixels = (this.dom.clientHeight * c.zoom) / (this.halfViewBase * 2);
+    // on the way to another place
+    if (Math.abs(g.azimuth - c.azimuth) > 1e-3 || Math.abs(g.elevation - c.elevation) > 1e-3 || g.target.distanceTo(c.target) * pixels > 40) return;
+    const middle = c.target.clone().project(camera);
+    const depth = this.depthAt(middle.x, middle.y);
+    if (depth === null) this.aimed = true;
+    else this.pivot = c.target.clone().addScaledVector(towards(c), ((middle.z + 1) / 2 - depth) * (camera.far - camera.near));
+  }
+
+  /** the ground behind the pivot */
+  private behind(pivot: THREE.Vector3, s: CameraState, out: THREE.Vector3) {
+    const back = towards(s);
+    let away = 0;
+    for (let i = 0; i < 6; i++) {
+      out.copy(pivot).addScaledVector(back, -away);
+      away += (out.y - this.ground(out.x, out.z)) / back.y;
+    }
+    out.copy(pivot).addScaledVector(back, -away);
+  }
+
   /** ends a flight where it is */
   stay() {
+    this.pivot = null;
+    this.aimed = false;
     this.goal.target.copy(this.current.target);
     Object.assign(this.goal, { azimuth: this.current.azimuth, elevation: this.current.elevation, zoom: this.current.zoom });
   }
@@ -108,6 +148,12 @@ export class IsometricCameraController {
   }
 
   rotateStep(deg = 45) {
+    this.hold();
+    this.drift(deg);
+  }
+
+  /** turns around the view centre, during a flight */
+  drift(deg: number) {
     this.goal.azimuth += THREE.MathUtils.degToRad(deg);
   }
 
@@ -128,13 +174,14 @@ export class IsometricCameraController {
   /** what the camera shows right now */
   get view() {
     const { zoom, azimuth, elevation, target } = this.current;
-    return { zoom, azimuth, elevation, x: target.x, z: target.z };
+    return { zoom, azimuth, elevation, x: target.x, z: target.z, pivot: this.pivot };
   }
   get elevation() {
     return this.goal.elevation;
   }
 
   toggleTilt() {
+    this.hold();
     const deg = THREE.MathUtils.radToDeg(this.goal.elevation);
     this.goal.elevation = THREE.MathUtils.degToRad(deg < 42 ? 52 : 34);
   }
@@ -142,6 +189,7 @@ export class IsometricCameraController {
   update(dt: number) {
     // Keyboard orbit & pan
     const rotSpeed = 1.35 * dt;
+    if (this.keys.has('KeyQ') !== this.keys.has('KeyE')) this.hold();
     if (this.keys.has('KeyQ')) this.goal.azimuth -= rotSpeed;
     if (this.keys.has('KeyE')) this.goal.azimuth += rotSpeed;
 
@@ -170,7 +218,8 @@ export class IsometricCameraController {
 
     if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'].some((c) => this.keys.has(c))) this.settle();
 
-    [this.goal.target.x, this.goal.target.z] = this.keepIn(this.goal.target.x, this.goal.target.z);
+    if (this.pivot) this.behind(this.pivot, this.goal, this.goal.target);
+    else [this.goal.target.x, this.goal.target.z] = this.keepIn(this.goal.target.x, this.goal.target.z);
 
     this.follow(this.current, this.shift, dt);
     this.aim(this.camera, this.current, this.shift);
@@ -190,6 +239,7 @@ export class IsometricCameraController {
     if (Math.abs(goal.azimuth - s.azimuth) < 3e-4) s.azimuth = goal.azimuth;
     if (Math.abs(goal.elevation - s.elevation) < 3e-4) s.elevation = goal.elevation;
     if (Math.abs(goal.zoom - s.zoom) < 3e-4 * s.zoom) s.zoom = goal.zoom;
+    if (this.pivot) this.behind(this.pivot, s, s.target);
     shift.x += (covered.left / 2 - shift.x) * k;
     shift.y += (covered.bottom / 2 - shift.y) * k;
   }
@@ -216,7 +266,7 @@ export class IsometricCameraController {
     camera.zoom = s.zoom;
 
     const [sinA, cosA, sinE, cosE] = [Math.sin(s.azimuth), Math.cos(s.azimuth), Math.sin(s.elevation), Math.cos(s.elevation)];
-    const back = new THREE.Vector3(cosE * sinA, sinE, cosE * cosA);
+    const back = towards(s);
     const right = new THREE.Vector3(cosA, 0, -sinA);
     const up = new THREE.Vector3(-sinE * sinA, cosE, -sinE * cosA);
     const { w: gw, h: gh } = this.grid;
@@ -255,6 +305,7 @@ export class IsometricCameraController {
       this.lastY = e.clientY;
 
       if (this.dragMode === 'orbit') {
+        this.hold();
         this.goal.azimuth -= dx * 0.0065;
         this.goal.elevation = THREE.MathUtils.clamp(
           this.goal.elevation + dy * 0.005,
