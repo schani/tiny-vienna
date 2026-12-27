@@ -1,0 +1,38 @@
+{
+ "canon": [
+  {
+   "n": 0,
+   "title": "File:Canon-Denkmal Stadtpark Vienna 02.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File:Canon-Denkmal_Stadtpark_Vienna_02.JPG",
+   "artist": "Austriantraveler",
+   "license": "CC BY-SA 3.0 at"
+  }
+ ],
+ "otto-wagner": [
+  {
+   "n": 0,
+   "title": "File:Otto wagner denkmal.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File:Otto_wagner_denkmal.JPG",
+   "artist": "RogerSandega",
+   "license": "CC BY 3.0 at"
+  }
+ ],
+ "beethoven": [
+  {
+   "n": 0,
+   "title": "File:Wien Innere Stadt Beethoven-Denkmal 920.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Wien_Innere_Stadt_Beethoven-Denkmal_920.jpg",
+   "artist": "GFreihalter",
+   "license": "CC BY-SA 3.0"
+  }
+ ],
+ "mariensaeule": [
+  {
+   "n": 0,
+   "title": "File:Wien 01 Am Hof Mariensäule a.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Wien_01_Am_Hof_Mariens%C3%A4ule_a.jpg",
+   "artist": "Gugerell",
+   "license": "CC0"
+  }
+ ]
+}

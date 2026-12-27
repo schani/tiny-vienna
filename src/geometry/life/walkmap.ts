@@ -1,0 +1,158 @@
+import { NEUE_BURG_STEPS } from '../heroes/neueBurg';
+import { OUTLINE } from '../../outline';
+import type { CityData, Pt2 } from '../../types';
+import type { Ramp } from '../ramps';
+import { BALCONY, CAFE, meetsWall, TERRACE_WALLS, terraceWay } from '../terrace';
+import { BLOCK, GRASS, ROAD, TRACK, WATER, WalkGrid } from './grid';
+import type { TrafficData } from './types';
+import { HUTS } from '../christmas/sites';
+
+export interface StatueLite {
+  x: number;
+  z: number;
+  clear?: number;
+  lods: Array<{ lo: number[]; hi: number[] }>;
+}
+
+export interface StreetscapeLite {
+  benches?: Array<[number, number, number, string]>;
+  kiosks?: Array<[number, number, number, number, string]>;
+  columns?: Array<[number, number, number, string]>;
+  shelters?: Array<[number, number, number, number, number]>;
+  schanigarten?: Array<{ x: number; z: number; r: number; w: number; d: number }>;
+  stairwells?: Array<{ x: number; z: number; r: number; len: number; w: number }>;
+  planters?: Array<Array<[number, number]>>;
+  bikeRacks?: Array<[number, number, number, number]>;
+  citybikes?: Array<[number, number, number, number]>;
+  fountains?: Array<[number, number, number, string, number]>;
+  info?: Array<[number, number, number, string]>;
+  vending?: Array<[number, number, number, string, number]>;
+  phones?: Array<[number, number, number]>;
+  pots?: Array<[number, number, number]>;
+  treeGrates?: Array<[number, number, number]>;
+  fences?: Array<{ pts: number[]; gates: Array<[number, number, number, string]> }>;
+}
+
+export interface RoadsDetailLite {
+  surfaces: Array<[string, string, number, number, ...number[][]]>;
+  features: { michaelerExcavation?: number[]; ramps?: Ramp[] };
+  /** massing blocks beyond the city model: [height, roof colour, x, z, x, z, …] */
+  context?: Array<Array<number | string>>;
+}
+
+/** Stadt Wien SIS surface types (SISBELAGOGD TYPE); index + 1 is stored in WalkGrid.surf. */
+export const SURF = ['FF', 'NN', 'TR', 'TS', 'PA', 'OG', 'GG', 'FZ', 'HH', 'UN', 'BL', 'IS', 'EE', 'ST', 'AS', 'RW', 'PH', 'FW'];
+const CARRIAGEWAY = new Set(['FF', 'NN', 'TR', 'TS', 'PA', 'OG']);
+/** Where a car may be parked: Fahrbahn, Nebenfahrbahn, Parkfläche Fahrbahn/Gehsteig. */
+export const PARKABLE = new Set(['FF', 'NN', 'PA', 'PH'].map((t) => SURF.indexOf(t) + 1));
+
+export const unflat = (f: number[]): Pt2[] => {
+  const pts: Pt2[] = [];
+  for (let k = 0; k + 1 < f.length; k += 2) pts.push([f[k], f[k + 1]]);
+  return pts;
+};
+
+/** Oriented rectangle corners (three.js yaw convention). */
+export const rectPts = (x: number, z: number, yaw: number, w: number, d: number): Pt2[] => {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const p = (a: number, b: number): Pt2 => [x + a * c + b * s, z - a * s + b * c];
+  return [p(-w / 2, -d / 2), p(w / 2, -d / 2), p(w / 2, d / 2), p(-w / 2, d / 2)];
+};
+
+/** Kärntner Straße tree grates with hardwood seat decks (same rule as streetscape.ts). */
+export const deckGrates = (ss: StreetscapeLite) =>
+  (ss.treeGrates ?? []).filter(([x, z]) => (ss.benches ?? []).some(([bx, bz, , v]) => v === 'graben' && Math.hypot(bx - x, bz - z) < 1.6));
+
+/** Michaelerplatz 2024 plantings: young trees in raised round beds (r 1.5 m). */
+export const isYoungBedTree = (t: { x: number; z: number }) => t.x > -272 && t.x < -218 && t.z > -236 && t.z < -186;
+
+/** Rasterise everything a pedestrian must not walk through, plus surface types, heights and the carriageway. */
+export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite[], ss: StreetscapeLite | null, rd: RoadsDetailLite | null): WalkGrid {
+  const { ex, ez } = T.bounds;
+  const grid = new WalkGrid(ex, ez);
+  // nothing walks beyond the map edge
+  grid.fillRings([[[-ex, -ez], [ex, -ez], [ex, ez], [-ex, ez]], OUTLINE], (i) => (grid.cells[i] |= BLOCK));
+  // solid footprint plus a 0.4 m margin so a body centre never grazes a wall at raster resolution
+  const solid = (poly: Pt2[]) => {
+    grid.fillPoly(poly, BLOCK);
+    grid.stampLine([...poly, poly[0]], 0.8, BLOCK);
+  };
+  for (const b of data.buildings) if (b.minH < 2.6) solid(b.outer);
+  for (const w of data.water) grid.fillPoly(w.outer, WATER);
+  for (const p of data.parks) if (p.kind === 'grass') grid.fillPoly(p.outer, GRASS);
+  if (rd) {
+    // largest first so islands and kerbs inside win
+    const surfs = rd.surfaces.map(([t, , y, , ...rings]) => {
+      const rs = rings.map(unflat);
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (const [x, z] of rs[0] ?? []) {
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z);
+      }
+      return { road: CARRIAGEWAY.has(t), code: SURF.indexOf(t) + 1, h: Math.round(y * 100), rs, area: (x1 - x0) * (z1 - z0) };
+    });
+    surfs.sort((a, b) => b.area - a.area);
+    for (const sf of surfs) {
+      grid.fillRings(sf.rs, (i) => {
+        grid.heights[i] = sf.h;
+        grid.surf[i] = sf.code;
+        grid.cells[i] = sf.road ? grid.cells[i] | ROAD : grid.cells[i] & ~ROAD;
+      });
+    }
+    for (const c of rd.context ?? []) solid(unflat(c.slice(2) as number[]));
+    if (rd.features.michaelerExcavation) solid(unflat(rd.features.michaelerExcavation));
+    for (const r of rd.features.ramps ?? []) {
+      const ring = unflat(r.ring);
+      grid.fillPoly(ring, ROAD);
+      grid.ramps.push(r);
+    }
+  } else {
+    const carKinds = new Set(['primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'service']);
+    for (const r of data.roads) if (carKinds.has(r.kind)) grid.stampLine(r.pts, r.width, ROAD);
+  }
+  for (const ring of NEUE_BURG_STEPS) solid(ring);
+  for (const t of data.tramLines) grid.stampLine(t, 2.8, TRACK);
+  for (const t of data.trees) grid.stampCircle(t.x, t.z, 0.45, BLOCK);
+  for (const t of data.trees) if (isYoungBedTree(t)) grid.stampCircle(t.x, t.z, 1.8, BLOCK);
+  for (const s of statues) {
+    const lo = s.lods[0]?.lo ?? [-1, 0, -1], hi = s.lods[0]?.hi ?? [1, 0, 1];
+    const r = Math.max(Math.abs(lo[0]), hi[0], Math.abs(lo[2]), hi[2], 0.8);
+    grid.stampCircle(s.x, s.z, r + 0.3, BLOCK);
+  }
+  // terrace of the Palmenhaus: the way over the fountain, the café, balustrades and cheeks
+  grid.clear(BLOCK, BALCONY, 2);
+  for (const [, , , , , pts] of T.walkEdges) {
+    if (pts.some(([x, z]) => terraceWay(x, z) !== null) && !meetsWall(pts as Pt2[])) grid.clear(ROAD | GRASS, pts as Pt2[], 3);
+  }
+  for (const r of CAFE) grid.fillPoly(r, BLOCK);
+  for (const l of TERRACE_WALLS) grid.stampLine(l, 0.8, BLOCK);
+  if (ss) {
+    const rect = (x: number, z: number, yaw: number, w: number, d: number) => solid(rectPts(x, z, yaw, w, d));
+    for (const [x, z, yaw] of ss.benches ?? []) rect(x, z, yaw, 2.2, 0.8);
+    for (const [x, z, yaw, w] of ss.kiosks ?? []) rect(x, z, yaw, w + 0.4, 2.8);
+    for (const [x, z] of ss.columns ?? []) grid.stampCircle(x, z, 0.75, BLOCK);
+    for (const [x, z, yaw, len, d] of ss.shelters ?? []) rect(x, z, yaw, len, d + 0.2);
+    for (const g of ss.schanigarten ?? []) rect(g.x, g.z, g.r, g.w, g.d);
+    for (const s of ss.stairwells ?? []) rect(s.x, s.z, s.r, s.w + 0.4, s.len + 0.4);
+    for (const p of ss.planters ?? []) solid(p);
+    for (const [x, z, yaw, n] of ss.bikeRacks ?? []) rect(x, z, yaw, Math.max(1.2, n * 0.8), 1.8);
+    for (const [x, z, yaw, n] of ss.citybikes ?? []) rect(x, z, yaw, Math.max(2, n * 0.8), 2);
+    for (const [x, z] of ss.fountains ?? []) grid.stampCircle(x, z, 0.5, BLOCK);
+    for (const [x, z] of [...(ss.info ?? []), ...(ss.vending ?? []), ...(ss.phones ?? []), ...(ss.pots ?? [])]) grid.stampCircle(x, z, 0.5, BLOCK);
+    for (const [x, z, yaw] of deckGrates(ss)) rect(x, z, yaw, 2.0, 4.4);
+    // railings, open at the gates (same opening as streetscape.ts)
+    for (const f of ss.fences ?? []) {
+      const pts = unflat(f.pts);
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+        const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.4);
+        for (let k = 0; k <= n; k++) {
+          const x = ax + ((bx - ax) * k) / n, z = az + ((bz - az) * k) / n;
+          if (!f.gates.some(([gx, gz]) => Math.hypot(x - gx, z - gz) < 2.9)) grid.stampCircle(x, z, 0.6, BLOCK);
+        }
+      }
+    }
+  }
+  // Christmas huts, kept clear all year so that nobody has to be moved when they open
+  for (const huts of Object.values(HUTS)) for (const [x, z, yaw, w, d] of huts) solid(rectPts(x, z, yaw, w, d));
+  return grid;
+}

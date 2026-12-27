@@ -1,0 +1,398 @@
+import * as THREE from 'three';
+import { mark } from '../../render/shading';
+import { FAR_ZOOM, type Area } from '../../render/detail';
+import { standingLift } from '../terrain';
+import { rideAtlas } from './rideAtlas';
+import { lifeUniforms, lifeView } from './kit';
+
+/** Joints of a standing horse, fore and hind: z, y of knee or hock, fetlock, and where the hoof meets the ground. */
+export const HORSE = {
+  fore: { hip: [0.5, 1.18], knee: [0.5, 0.5], fetlock: [0.47, 0.17], toe: [0.56, 0] },
+  hind: { hip: [-0.52, 1.22], knee: [-0.78, 0.6], fetlock: [-0.7, 0.17], toe: [-0.62, 0] },
+} as const;
+/** Cyclist: z, y of hip and crank, crank length, metres per turn of the crank. */
+export const RIDER = { hip: [-0.17, 0.98], crank: [0.02, 0.29], arm: 0.17, turn: 4.6 } as const;
+
+const v2 = (p: readonly [number, number] | readonly number[]) => `vec2(${p[0].toFixed(3)}, ${p[1].toFixed(3)})`;
+
+const JOINTS = /* glsl */ `
+attribute vec4 aTint;
+attribute vec4 aJoint;
+attribute vec2 aMap;
+attribute vec4 iA;
+attribute vec4 iB;
+attribute vec4 iC;
+/** vehicles: metres rolled, steering, doors + 2 * indicators, brake + 2 * hidden; horses: strides, their length, trot, pace + 2 * hidden */
+attribute vec4 iMove;
+uniform float uTime;
+
+void rTurn( inout vec2 p, inout vec2 n, float a ) {
+  float c = cos( a ), s = sin( a );
+  p = vec2( p.x * c - p.y * s, p.x * s + p.y * c );
+  n = vec2( n.x * c - n.y * s, n.x * s + n.y * c );
+}
+/** carries a limb from a0-b0 to a-b */
+void rLimb( inout vec2 p, inout vec2 n, vec2 a0, vec2 b0, vec2 a, vec2 b ) {
+  vec2 d0 = b0 - a0, d = b - a;
+  p -= a0;
+  rTurn( p, n, atan( d.y, d.x ) - atan( d0.y, d0.x ) );
+  p += a;
+}
+vec2 rKnee( vec2 h, vec2 f, float l1, float l2, float bend ) {
+  vec2 d = f - h;
+  float r = length( d );
+  vec2 u = d / r;
+  float a = ( l1 * l1 - l2 * l2 + r * r ) / ( 2.0 * r );
+  return h + u * a + vec2( - u.y, u.x ) * bend * sqrt( max( 0.0, l1 * l1 - a * a ) );
+}
+/** a hoof on the ground stays where it is while the body passes over it */
+void rLeg( inout vec2 p, inout vec2 n, float leg, float part ) {
+  bool hind = leg > 1.5;
+  float right = mod( leg, 2.0 );
+  vec2 h0 = hind ? ${v2(HORSE.hind.hip)} : ${v2(HORSE.fore.hip)};
+  vec2 k0 = hind ? ${v2(HORSE.hind.knee)} : ${v2(HORSE.fore.knee)};
+  vec2 f0 = hind ? ${v2(HORSE.hind.fetlock)} : ${v2(HORSE.fore.fetlock)};
+  vec2 g0 = hind ? ${v2(HORSE.hind.toe)} : ${v2(HORSE.fore.toe)};
+  float trot = iMove.z, pace = mod( iMove.w, 2.0 ), stride = iMove.y;
+  float when = hind ? right * 0.5 : right * 0.5 + mix( 0.25, 0.5, trot );
+  float u = fract( iMove.x + when );
+  float down = mix( 0.62, 0.44, trot );
+  float reach = down * stride * 0.5;
+  float z, up = 0.0, fold = 0.0;
+  if ( u < down ) z = reach - u * stride;
+  else {
+    float t = ( u - down ) / ( 1.0 - down ), t2 = t * t, t3 = t2 * t;
+    float m = - stride * ( 1.0 - down );
+    z = - reach * ( 2.0 * t3 - 3.0 * t2 + 1.0 ) + reach * ( 3.0 * t2 - 2.0 * t3 ) + m * ( t3 - 2.0 * t2 + t ) + m * ( t3 - t2 );
+    float s = sin( 3.14159 * t );
+    up = pace * mix( 0.09, 0.17, trot ) * s * sqrt( s );
+    fold = pace * mix( 0.7, 1.1, trot ) * sin( 3.14159 * min( 1.0, t * 1.25 ) );
+  }
+  vec2 g = g0 + vec2( z, up );
+  vec2 toe = g0 - f0, none = vec2( 0.0 );
+  rTurn( toe, none, - fold );
+  vec2 f = g - toe;
+  vec2 h = h0 + vec2( z * ( hind ? 0.12 : 0.3 ), 0.0 );
+  float l1 = distance( h0, k0 ), l2 = distance( k0, f0 );
+  vec2 d = f - h;
+  float most = ( l1 + l2 ) * 0.998;
+  if ( length( d ) > most ) f = h + d * most / length( d );
+  vec2 k = rKnee( h, f, l1, l2, hind ? -1.0 : 1.0 );
+  if ( part < 0.5 ) rLimb( p, n, h0, k0, h, k );
+  else if ( part < 1.5 ) rLimb( p, n, k0, f0, k, f );
+  else rLimb( p, n, f0, g0, f, g );
+}
+void rJoint( inout vec3 p, inout vec3 n ) {
+  float j = floor( aJoint.w + 0.5 );
+  if ( j < 0.5 ) return;
+  vec3 at = aJoint.xyz;
+  vec3 q = p - at;
+  if ( j < 2.5 || j > 26.5 ) {
+    vec2 a = q.yz, b = n.yz;
+    rTurn( a, b, iMove.x / at.y );
+    q.yz = a;
+    n.yz = b;
+  }
+  if ( j > 1.5 && j < 3.5 || j > 26.5 ) {
+    if ( j > 26.5 ) q.x += at.x;
+    vec2 a = q.zx, b = n.zx;
+    rTurn( a, b, iMove.y );
+    q.zx = a;
+    n.zx = b;
+    if ( j > 26.5 ) q.x -= at.x;
+  }
+  if ( j < 3.5 || j > 26.5 ) {
+    p = q + at;
+    return;
+  }
+  if ( j < 5.5 ) {
+    float o = mod( iMove.z, 2.0 );
+    p.z += at.x * smoothstep( 0.1, 1.0, o );
+    p.x += at.y * smoothstep( 0.0, 0.3, o );
+    return;
+  }
+  if ( j < 9.0 ) {
+    float pace = mod( iMove.w, 2.0 ), beat = iMove.x * 12.566;
+    if ( j > 6.5 && j < 7.5 ) {
+      vec2 a = q.zy, b = n.zy;
+      rTurn( a, b, pace * mix( 0.05, 0.02, iMove.z ) * sin( beat + 0.8 ) - ( 1.0 - pace ) * ( 0.05 + 0.07 * sin( uTime * 0.37 + iA.a * 9.0 ) ) );
+      q.zy = a;
+      n.zy = b;
+    } else if ( j > 7.5 ) {
+      vec2 a = q.xy, b = n.xy;
+      rTurn( a, b, 0.09 * sin( uTime * 1.3 + iA.a * 17.0 ) );
+      q.xy = a;
+      n.xy = b;
+    }
+    p = q + at;
+    p.y += pace * mix( 0.012, 0.03, iMove.z ) * cos( beat );
+    return;
+  }
+  if ( j < 21.5 && j > 9.5 ) {
+    float l = floor( ( j - 9.5 ) / 3.0 );
+    vec2 a = p.zy, b = n.zy;
+    rLeg( a, b, l, j - 10.0 - l * 3.0 );
+    p.zy = a;
+    n.zy = b;
+    return;
+  }
+  float turn = iMove.x * ${(Math.PI * 2 / RIDER.turn).toFixed(4)};
+  vec2 c = ${v2(RIDER.crank)};
+  vec2 a = p.yz - c.yx, b = n.yz;
+  rTurn( a, b, turn );
+  p.yz = a + c.yx;
+  n.yz = b;
+}
+`;
+
+const VARYINGS = /* glsl */ `
+varying vec3 vTint;
+varying vec3 vPaint;
+varying float vRough;
+varying vec3 vGlow;
+varying vec2 vMap;
+/** head, tail + brake, indicators of this side, hidden */
+varying vec4 vLamp;
+`;
+
+const COLOURS = /* glsl */ `
+{
+  float hue = floor( aTint.w );
+  vRough = fract( aTint.w );
+  vPaint = iA.rgb;
+  vTint = hue < 0.5 ? iA.rgb : hue < 1.5 ? iB.rgb : hue < 2.5 ? iC.rgb : aTint.rgb;
+  vMap = aMap;
+  if ( hue > 9.5 ) vMap += hue < 10.5 ? vec2( mod( iB.a, 4.0 ) * RA_PLATE.x, - floor( iB.a / 4.0 ) * RA_PLATE.y ) : vec2( mod( iC.a, 4.0 ) * RA_DEST.x, - floor( iC.a / 4.0 ) * RA_DEST.y );
+  float blink = floor( iMove.z * 0.5 ), beat = step( 0.5, fract( uTime * 1.5 ) );
+  float left = mod( blink, 2.0 ) * beat, right = floor( blink * 0.5 ) * beat;
+  float brake = step( 0.5, mod( iMove.w, 2.0 ) );
+  float tail = uNight * 0.8 + brake * 1.6, head = 0.12 + uNight * 1.9;
+  vLamp = vec4( head, tail, ( position.x > 0.0 ? left : right ) * 2.2, floor( iMove.w * 0.5 ) * 0.01 );
+  vGlow = vec3( 0.0 );
+  if ( hue > 3.5 && hue < 8.5 ) vGlow = aTint.rgb * ( hue < 4.5 ? head : hue < 5.5 ? tail : hue < 6.5 ? left * 2.2 : hue < 7.5 ? right * 2.2 : 0.25 + 1.1 * uNight );
+}
+`;
+
+const SURFACE = /* glsl */ `
+if ( vLamp.w > 0.0 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < vLamp.w ) discard;
+vec3 rGlow = vGlow;
+float rRough = vRough;
+vec3 rBase = vTint;
+{
+  vec3 c = texture2D( uAtlas, vMap ).rgb;
+  vec2 m = texture2D( uAtlasKind, vMap ).rg;
+  if ( vMap.x >= 0.0 ) {
+    float paint = m.r, shine = smoothstep( 0.1, 0.3, m.g );
+    rBase = max( c - paint, 0.0 ) + vPaint * paint * min( vec3( 1.0 ), c / max( paint, 0.01 ) );
+    rRough = mix( 0.75, mix( 0.06, 0.3, paint ), shine );
+    float lamp = smoothstep( 0.82, 0.96, m.g ), sign = smoothstep( 0.55, 0.68, m.g ) * ( 1.0 - lamp );
+    float pane = smoothstep( 0.4, 0.45, m.g ) * ( 1.0 - smoothstep( 0.5, 0.56, m.g ) );
+    bool red = c.r - c.g > 0.45, amber = c.r - c.b > 0.6 && ! red;
+    if ( amber ) rBase *= 1.0 - 0.6 * lamp;
+    rGlow = c * ( lamp * ( red ? vLamp.y : amber ? vLamp.z : vLamp.x ) + sign * 0.9 ) + pane * uNight * ( 0.35 + c * 2.0 ) * vec3( 0.75, 0.62, 0.42 );
+  }
+}
+diffuseColor.rgb *= rBase;
+`;
+
+export const rideUniforms = { uAtlas: { value: null as THREE.Texture | null }, uAtlasKind: { value: null as THREE.Texture | null } };
+
+const vertex = (code: string, normals: boolean, plate: [number, number], dest: [number, number]): string => {
+  const pair = (p: [number, number]) => `vec2( ${p[0].toFixed(6)}, ${p[1].toFixed(6)} )`;
+  code = code.replace('#include <common>', `#include <common>\n#define RA_PLATE ${pair(plate)}\n#define RA_DEST ${pair(dest)}\n${normals ? `uniform float uNight;\n${VARYINGS}` : ''}${JOINTS}`);
+  if (!normals) return code.replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec3 none = vec3( 0.0, 1.0, 0.0 ); rJoint( transformed, none ); }');
+  return code
+    .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normal, rAt = position;\nrJoint( rAt, objectNormal );')
+    .replace('#include <begin_vertex>', `vec3 transformed = rAt;\n${COLOURS}`);
+};
+
+let material: THREE.MeshStandardMaterial | null = null;
+let depth: THREE.MeshDepthMaterial | null = null;
+
+function materials(): [THREE.MeshStandardMaterial, THREE.MeshDepthMaterial] {
+  if (material && depth) return [material, depth];
+  const { color, kind, plate, dest } = rideAtlas();
+  rideUniforms.uAtlas.value = color;
+  rideUniforms.uAtlasKind.value = kind;
+  material = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
+  mark(material, 'G_CLEAN', 'G_NO_SNOW');
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, lifeUniforms, rideUniforms);
+    shader.vertexShader = vertex(shader.vertexShader, true, plate, dest);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\nuniform sampler2D uAtlas, uAtlasKind;\nuniform float uNight;\n${VARYINGS}`)
+      .replace('#include <color_fragment>', SURFACE)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rRough;')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += rGlow;');
+  };
+  material.customProgramCacheKey = () => 'tiny-wien-ride';
+  depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  depth.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = lifeUniforms.uTime;
+    shader.vertexShader = vertex(shader.vertexShader, false, plate, dest);
+  };
+  depth.customProgramCacheKey = () => 'tiny-wien-ride-depth';
+  return [material, depth];
+}
+
+/** from this zoom on every bolt is drawn */
+const NEAR_ZOOM = 8;
+/** zoom of the view, for the choice of shapes */
+export const rideView = { zoom: 1 };
+
+/** 0 close, 1 across a square, 2 from high above; built when first wanted */
+export type Shapes = (lod: number) => THREE.BufferGeometry;
+export function shapes(build: Shapes): Shapes {
+  const done: THREE.BufferGeometry[] = [];
+  return (lod) => (done[lod] ??= build(lod));
+}
+/** shapes in use that will be wanted closer up */
+const later: Array<Set<Shapes>> = [new Set(), new Set()];
+/** builds one of them */
+export function buildAhead(): void {
+  for (const lod of [1, 0]) for (const s of later[lod]) {
+    later[lod].delete(s);
+    s(lod);
+    return;
+  }
+}
+
+/** All vehicles, horses or carriage parts of one shape. */
+export class RideMesh {
+  readonly mesh: THREE.InstancedMesh;
+  private readonly shapes: THREE.BufferGeometry[] = [];
+  private readonly m: Float32Array;
+  private readonly looks: Float32Array[];
+  private readonly moves: Float32Array;
+  private readonly attrs: THREE.InstancedBufferAttribute[];
+  private readonly free: number[] = [];
+  private readonly size: number;
+  /** z of the axles, between which it lies on the slope */
+  private readonly axles: [number, number];
+  private count = 0;
+
+  /** `floor`: height of the paving, relief left out; without it that is the `y` of each pose */
+  constructor(private readonly source: Shapes, readonly capacity: number, name: string, private readonly floor?: (x: number, z: number) => number, axles?: [number, number]) {
+    const attribute = (size: number) => new THREE.InstancedBufferAttribute(new Float32Array(capacity * size), size).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
+    this.attrs = [0, 1, 2, 3].map(() => attribute(4));
+    for (const l of later) l.add(source);
+    const box = source(2).boundingBox!;
+    this.size = box.min.distanceTo(box.max);
+    const reach = Math.min(Math.abs(box.max.z), Math.abs(box.min.z)) * 0.65;
+    this.axles = axles ?? [reach, -reach];
+    this.m = new Float32Array(capacity * 16);
+    this.looks = [0, 1, 2].map(() => new Float32Array(capacity * 4).fill(1));
+    this.moves = new Float32Array(capacity * 4);
+    const [mat, deep] = materials();
+    this.mesh = new THREE.InstancedMesh(this.shape(2), mat, capacity);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.name = name;
+    this.mesh.frustumCulled = false;
+    this.mesh.castShadow = true;
+    this.mesh.customDepthMaterial = deep;
+    this.mesh.count = 0;
+  }
+
+  private shape(lod: number): THREE.BufferGeometry {
+    if (this.shapes[lod]) return this.shapes[lod];
+    const g = this.source(lod), s = new THREE.BufferGeometry();
+    s.setIndex(g.index);
+    for (const [n, a] of Object.entries(g.attributes)) s.setAttribute(n, a);
+    ['iA', 'iB', 'iC', 'iMove'].forEach((n, i) => s.setAttribute(n, this.attrs[i]));
+    s.boundingSphere = g.boundingSphere;
+    s.boundingBox = g.boundingBox;
+    return (this.shapes[lod] = s);
+  }
+
+  take(): number {
+    const i = this.free.pop() ?? (this.count < this.capacity ? this.count++ : -1);
+    if (i >= 0) this.hide(i);
+    return i;
+  }
+
+  drop(i: number): void {
+    this.hide(i);
+    this.free.push(i);
+  }
+
+  hide(i: number): void {
+    this.m[i * 16 + 15] = 0;
+  }
+
+  /** instance colours, and a number that shifts plates (second) or destinations (third) */
+  dress(i: number, colors: THREE.ColorRepresentation[], plate = 0, dest = 0): void {
+    colors.forEach((c, k) => tint.set(c).toArray(this.looks[k], i * 4));
+    this.looks[0][i * 4 + 3] = ((i * 0.618) % 1);
+    this.looks[1][i * 4 + 3] = plate;
+    this.looks[2][i * 4 + 3] = dest;
+  }
+
+  pose(i: number, x: number, y: number, z: number, yaw: number, s = 1, slope = true, tilt = 0): void {
+    const o = i * 16, { m, floor, axles: [f, b] } = this;
+    const c = Math.cos(yaw), n = Math.sin(yaw);
+    m[o] = c * s; m[o + 1] = 0; m[o + 2] = -n * s; m[o + 3] = 0;
+    m[o + 4] = 0; m[o + 5] = s; m[o + 6] = 0; m[o + 7] = 0;
+    m[o + 8] = n * s; m[o + 9] = 0; m[o + 10] = c * s; m[o + 11] = 0;
+    m[o + 12] = x; m[o + 14] = z; m[o + 15] = 1;
+    if (!slope) {
+      m[o + 13] = y;
+      m[o + 9] = tilt;
+      return;
+    }
+    const rise = (at: number) => {
+      const px = x + n * at, pz = z + c * at;
+      return standingLift(px, y, pz) + (floor ? floor(px, pz) : y);
+    };
+    const front = rise(f), back = rise(b);
+    m[o + 9] = (front - back) / (f - b);
+    m[o + 1] = (standingLift(x + c * 0.8, y, z - n * 0.8) - standingLift(x - c * 0.8, y, z + n * 0.8)) / 1.6;
+    m[o + 13] = back - b * m[o + 9];
+  }
+
+  /** a point of vehicle `i` in the world */
+  toWorld(i: number, x: number, y: number, z: number, out: Float32Array, at: number): void {
+    const { m } = this, o = i * 16;
+    for (let k = 0; k < 3; k++) out[at + k] = m[o + k] * x + m[o + 4 + k] * y + m[o + 8 + k] * z + m[o + 12 + k];
+  }
+
+  /** what the joints follow, see `iMove`; `hidden` 0..1 dissolves it */
+  move(i: number, a: number, b: number, c: number, d: number, hidden = 0): void {
+    const o = i * 4, g = this.moves;
+    g[o] = a;
+    g[o + 1] = b;
+    g[o + 2] = c;
+    g[o + 3] = d + 2 * Math.round(hidden * 100);
+  }
+
+  /** Hands what is in view to the graphics card. */
+  commit(zoom = rideView.zoom, inside: Area = lifeView.inside): void {
+    const { m, mesh, attrs, looks, moves, size, count } = this;
+    mesh.geometry = this.shape(zoom < FAR_ZOOM ? 2 : zoom < NEAR_ZOOM ? 1 : 0);
+    const to = mesh.instanceMatrix.array as Float32Array;
+    const into = attrs.map((a) => a.array as Float32Array);
+    let n = 0;
+    for (let i = 0; i < count; i++) {
+      const o = i * 16;
+      if (m[o + 15] === 0 || !inside(m[o + 12], m[o + 14], size)) continue;
+      const at = n * 16;
+      for (let k = 0; k < 16; k++) to[at + k] = m[o + k];
+      for (let k = 0, f = i * 4, t = n * 4; k < 4; k++) {
+        into[0][t + k] = looks[0][f + k];
+        into[1][t + k] = looks[1][f + k];
+        into[2][t + k] = looks[2][f + k];
+        into[3][t + k] = moves[f + k];
+      }
+      n++;
+    }
+    mesh.count = n;
+    mesh.visible = n > 0;
+    if (!n) return;
+    for (const a of [mesh.instanceMatrix, ...attrs]) {
+      a.clearUpdateRanges();
+      a.addUpdateRange(0, n * a.itemSize);
+      a.needsUpdate = true;
+    }
+  }
+}
+
+const tint = new THREE.Color();

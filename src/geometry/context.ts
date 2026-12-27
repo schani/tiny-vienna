@@ -1,0 +1,24 @@
+import type { BuildingRecord } from '../types';
+
+/** Building records for the blocks, so clicks and the cut-away treat them like any other building; `meta` is [name, address]. */
+export const contextRecords = (context: Array<Array<number | string>>, meta: Array<[string, string]>): BuildingRecord[] =>
+  context.map((rec, i) => ({
+    id: `context-${i}`,
+    name: meta[i]?.[0] ?? '',
+    address: meta[i]?.[1] ?? '',
+    btype: '',
+    minH: 0,
+    h: rec[0] as number,
+    levels: null,
+    roofShape: (rec[0] as number) > 6 ? 'hipped' : 'flat',
+    roofH: 0,
+    roofOrient: '',
+    roofDir: null,
+    roofColor: '',
+    roofMat: '',
+    wallColor: '',
+    wallMat: '',
+    isPart: false,
+    outer: Array.from({ length: (rec.length - 2) >> 1 }, (_, k) => [rec[2 + k * 2], rec[3 + k * 2]] as [number, number]),
+    holes: [],
+  }));

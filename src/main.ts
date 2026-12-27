@@ -1,0 +1,783 @@
+import * as THREE from 'three';
+import { G } from './render/shading';
+import './style.css';
+import type { BuildingRecord, CityData, FacadeRecord, LandmarkRecord, Mood } from './types';
+import { IsometricCameraController } from './camera';
+import { ontoMap, OUTLINE_BOX } from './outline';
+import { groupBuildings, landmarkOf } from './landmarks';
+import { buildBuildings } from './geometry/buildings';
+import { buildHeroShopfronts } from './geometry/heroShopfronts';
+import type { ShopData } from './geometry/shopfronts';
+import { buildGround } from './geometry/ground';
+import { correct } from './geometry/corrections';
+import { contextRecords } from './geometry/context';
+import { parseRoofs, withRealHeights } from './geometry/roofModel';
+import { createCutaway, depthFor, patch, tagMesh } from './geometry/cutaway';
+import { indexFootprints } from './geometry/footprints';
+import type { RoadsDetail } from './geometry/streets';
+import { getStreetscapeData, setStreetscapeData, setStreetscapeSurfaces, type StreetscapeData } from './geometry/streetscape';
+import { setLifeView } from './geometry/life/kit';
+import { rideView } from './geometry/life/ride';
+import { buildLivingCity, type FollowMode } from './geometry/living';
+import { buildTrees } from './geometry/trees';
+import { hireHeroBuilders } from './geometry/heroes';
+import replaced from './geometry/replaced.json';
+import { buildScenes } from './geometry/scenes';
+import { buildChristmas, type Christmas } from './geometry/christmas';
+import { buildingBase, drape, getRelief, fixedLift, groundHeight, layFoundations, levelUnder, loadTerrain, raiseBuildings, raisedRecords, standingLift } from './geometry/terrain';
+import { statueMaterial } from './geometry/statueMesh';
+import { bestView, buildStatues, loadStatueModels, loadStatueRecords, statueExtent, type StatueRecord } from './geometry/statues';
+import { Pipeline } from './postprocess/pipeline';
+import { Atmosphere } from './render/atmosphere';
+import { FAR_ZOOM } from './render/detail';
+import { Stage } from './render/stage';
+import { floodlight } from './render/floodlights';
+import type { Mover } from './geometry/life/types';
+import { createLightGrid } from './render/lightGrid';
+import { clickTarget } from './render/compact';
+import { compiled, isConstant, unify } from './render/programs';
+import { createMirror } from './render/mirror';
+import { cityLamps } from './render/lamps';
+import { eveningAt, seasonOf, type Season, type Weather } from './render/sky';
+import { resolveWallColor } from './palette';
+import { createSoundscape, soundPlaces, type SoundScene, type Soundscape } from './sound/soundscape';
+import { Tour } from './tour';
+
+async function init() {
+  const buildHeroes = hireHeroBuilders();
+  const canvas = document.getElementById('scene') as HTMLCanvasElement;
+  const loader = document.getElementById('loader')!;
+  const landmarksEl = document.getElementById('landmarks')!;
+  const inspectorEl = document.getElementById('inspector')!;
+  const inspKicker = document.getElementById('insp-kicker')!;
+  const inspTitle = document.getElementById('insp-title')!;
+  const inspDesc = document.getElementById('insp-desc')!;
+  const inspMeta = document.getElementById('insp-meta')!;
+  const compassNeedle = document.getElementById('compass-needle')!;
+
+  const [data, statueRecords, shops, , roadsDetail, contextMeta, views, roofs, facades] = await Promise.all([
+    fetch('./data/innere-stadt.json').then((r) => r.json() as Promise<CityData>),
+    loadStatueRecords(),
+    fetch('./data/shops.json').then((r) => r.json() as Promise<ShopData>),
+    fetch('./data/streetscape.json')
+      .then((r) => r.json() as Promise<StreetscapeData>)
+      .then(setStreetscapeData, () => setStreetscapeData(null)),
+    fetch('./data/roads-detail.json').then((r) => r.json() as Promise<RoadsDetail>, () => null),
+    fetch('./data/context-meta.json').then((r) => r.json() as Promise<Array<[string, string]>>),
+    fetch('./data/statue-views.json').then((r) => r.json() as Promise<Record<string, [number, number]>>),
+    fetch('./data/roofs.bin').then((r) => r.arrayBuffer()).then(parseRoofs).catch(() => null),
+    fetch('./data/facades.json').then((r) => r.json() as Promise<Record<string, FacadeRecord>>),
+    loadTerrain(),
+  ]);
+  correct(data.buildings);
+  setStreetscapeSurfaces(roadsDetail, data.parks);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const pipeline = new Pipeline(renderer);
+  const fit = () => pipeline.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio);
+  fit();
+
+  const scene = new THREE.Scene();
+  const sun = new THREE.DirectionalLight();
+  sun.castShadow = true;
+  scene.add(sun);
+  const skyLight = new THREE.HemisphereLight();
+  scene.add(skyLight);
+  const fill = new THREE.DirectionalLight('#b9d4f2');
+  fill.position.set(340, 260, -300);
+  scene.add(fill);
+  scene.fog = new THREE.FogExp2(0xffffff, 0.0002);
+
+  // the driver compiles the common shader programs while the city is being built
+  const samples = new THREE.Scene();
+  for (const inst of [false, true])
+    for (const side of [THREE.FrontSide, THREE.DoubleSide])
+      for (const transparent of [false, true]) {
+        const mat = new THREE.MeshStandardMaterial({ side, transparent });
+        const box = new THREE.BoxGeometry();
+        const mesh = inst ? new THREE.InstancedMesh(box, mat, 1) : new THREE.Mesh(box, mat);
+        mesh.castShadow = !transparent;
+        samples.add(mesh);
+      }
+  samples.add(new THREE.Mesh(new THREE.BoxGeometry(), statueMaterial));
+  unify(samples, patch, depthFor);
+  scene.add(samples);
+  pipeline.prepare(scene, new THREE.OrthographicCamera());
+  scene.remove(samples);
+
+  const freezeStatic = (obj: THREE.Object3D) => {
+    obj.traverse((child) => {
+      if ((child as THREE.InstancedMesh).isInstancedMesh) return;
+      child.updateMatrix();
+      child.matrixAutoUpdate = false;
+    });
+  };
+
+  // the city model's buildings, then the blocks at the map edge
+  const records = [...data.buildings, ...contextRecords(roadsDetail?.context ?? [], contextMeta)];
+  const allBuildings = withRealHeights(records, roofs);
+  const footprints = indexFootprints(allBuildings);
+  const groupOf = groupBuildings(allBuildings, footprints.at);
+  const onGround = statueRecords.filter((r) => !r.fixed && !r.wall && (r.y ?? 0) < 2);
+  levelUnder(onGround.map((r) => ({ x: r.x, z: r.z, r: statueExtent(r).width / 2 })));
+  layFoundations(allBuildings, footprints, groupOf);
+  const heroes = buildHeroes({ data, buildings: allBuildings, relief: getRelief() });
+  // messages only reach a new worker once the page has been idle for a moment
+  await new Promise((r) => setTimeout(r));
+  const raisedBuildings = raisedRecords(allBuildings);
+
+  // 1. Ground, patterned plazas, treble clef, tram shelter & courtyards
+  const clearings = statueRecords.filter((r) => r.clear).map((r) => ({ x: r.x, z: r.z, r: r.clear! }));
+  const groundRes = buildGround(data, clearings, roadsDetail);
+  scene.add(groundRes.group);
+  freezeStatic(groundRes.group);
+
+  // statues on or against a facade go with their building
+  const wallOf = new Map(statueRecords.map((r) => [r, r.wall ? allBuildings.findIndex((b) => b.id === r.wall) : footprints.nearest(r.x, r.z, 2.5)]));
+  for (const r of statueRecords) {
+    const y = r.y ?? 0.2;
+    const wall = wallOf.get(r)!;
+    const host = wall < 0 && y > 2 ? footprints.nearest(r.x, r.z, 24) : wall;
+    r.y = y + (host >= 0 ? fixedLift(host, r.x, y, r.z) : standingLift(r.x, y, r.z));
+  }
+
+  // 2. Build all remaining Viennese Palais & Gründerzeit/Altstadt buildings (6 archetypes) and the edge blocks
+  // OSM plinth stubs under statues; the sculpted pedestals replace them
+  const isStatuePlinth = (b: BuildingRecord) => {
+    if (b.name === 'Mahnmal gegen Krieg und Faschismus') return true;
+    if (b.h > 4) return false;
+    const xs = b.outer.map((p) => p[0]);
+    const zs = b.outer.map((p) => p[1]);
+    if (Math.max(...xs) - Math.min(...xs) > 4 || Math.max(...zs) - Math.min(...zs) > 4) return false;
+    return statueRecords.some((r) => r.x > Math.min(...xs) - 1 && r.x < Math.max(...xs) + 1 && r.z > Math.min(...zs) - 1 && r.z < Math.max(...zs) + 1);
+  };
+  const shouldSkipBuilding = (b: BuildingRecord): boolean => {
+    return heroSkipIds.has(b.id) || isStatuePlinth(b) || !!facades[b.id]?.copyOf;
+  };
+
+  const heroSkipIds = new Set(replaced);
+  const heroEmissiveMats: THREE.MeshStandardMaterial[] = [];
+  const buildingsRes = buildBuildings(records, shouldSkipBuilding, shops, roofs, facades);
+  scene.add(buildingsRes.group);
+  freezeStatic(buildingsRes.group);
+  const heroShops = buildHeroShopfronts(data.buildings, shops, (b) => heroSkipIds.has(b.id), heroEmissiveMats);
+  scene.add(heroShops);
+
+  // buildings that hide the street squash flat; props and leftovers find their building by position
+  const cutaway = createCutaway(allBuildings, footprints, groupOf, (i) => allBuildings[i].name.startsWith('Stephansdom'), (i) => floodlight(allBuildings[i]), (i) => heroSkipIds.has(allBuildings[i].id));
+  buildingsRes.group.updateMatrixWorld(true);
+  const builtIdx = new Set(records.flatMap((b, i) => (shouldSkipBuilding(b) ? [] : [i])));
+  buildingsRes.group.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh) tagMesh(o as THREE.Mesh, (x, z) => footprints.nearest(x, z, 6, builtIdx));
+  });
+  groundRes.group.traverse((o) => {
+    if (o.name === 'lamps-wall') tagMesh(o as THREE.Mesh, (x, z) => footprints.nearest(x, z, 2));
+  });
+  raiseBuildings(buildingsRes.group, 'house');
+  raiseBuildings(heroShops, 'landmark');
+  drape(groundRes.group);
+  const scenes = buildScenes(data, getStreetscapeData(), statueRecords);
+  scene.add(scenes.group);
+  let shownStatue: StatueRecord | null = null;
+  const statueHidden = (r: StatueRecord) => r !== shownStatue && cutaway.isFlat(wallOf.get(r)!);
+  const fountainHidden = (r: StatueRecord) => !statues.here(r) || statueHidden(r);
+
+  let stage: Stage | null = null;
+  // 3. Trees
+  const trees = buildTrees(data.trees.filter((tr) => !clearings.some((c) => Math.hypot(tr.x - c.x, tr.z - c.z) < c.r)), (t) =>
+    t.y ? buildingBase(footprints.nearest(t.x, t.z, 24)) : groundHeight(t.x, t.z)
+  );
+  scene.add(trees.group, trees.litter);
+  freezeStatic(trees.group);
+
+  let early: THREE.Mesh[] = [];
+  const statues = buildStatues(statueRecords, loadStatueModels(), (far = []) => (stage ? stage.welcome(far) : (early = early.concat(far))));
+  scene.add(statues.group);
+
+  cutaway.adopt(scene);
+  pipeline.prepare(scene, new THREE.OrthographicCamera());
+  // 4. The landmarks arrive from their workers
+  const { stephansdom, ...others } = await heroes;
+  const heroModules = [stephansdom, ...Object.values(others)];
+  for (const { group } of heroModules) scene.add(group);
+  const skipped = new Set(Object.values(others).flatMap((h) => h.skipIds));
+  if (skipped.size !== heroSkipIds.size || replaced.some((id) => !skipped.has(id))) console.error('src/geometry/replaced.json is out of date, needs:', JSON.stringify([...skipped].sort()));
+  heroEmissiveMats.push(...heroModules.flatMap((h) => h.glowing));
+  const heroSteamPoints = heroModules.flatMap((h) => h.steamPoints);
+
+  // 5. Living Vienna (trams, Fiakers, cars, pedestrians, pond ducks, pigeons, chimney smoke)
+  const steam = heroSteamPoints.map((p) => ({ ...p, y: p.y + buildingBase(footprints.nearest(p.x, p.z, 24)) }));
+  const chimneys = buildingsRes.chimneyTops.map((c) => {
+    const b = footprints.nearest(c.x, c.z, 3);
+    return { ...c, y: c.y + buildingBase(b), hidden: () => cutaway.isFlat(b) };
+  });
+  const living = buildLivingCity(data, steam, chimneys, groundRes.seats, groundRes.chairs, () => stage?.touch('shape'));
+  scene.add(living.group);
+
+  const pickable: THREE.Mesh[] = [];
+  scene.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh && !(m as THREE.InstancedMesh).isInstancedMesh && m.geometry.getAttribute('aBld') && !isConstant(m.geometry.getAttribute('aBld'))) pickable.push(clickTarget(m));
+  });
+
+  const { x0, z0, x1, z1 } = OUTLINE_BOX;
+  const masses = [...heroModules.map((m) => m.group), buildingsRes.group, heroShops];
+  const grid = createLightGrid(renderer, scene, {
+    box: new THREE.Vector4(x0 - 12, z0 - 12, x1 - x0 + 24, z1 - z0 + 24),
+    solid: masses,
+    floor: groundRes.group,
+    ground: groundHeight,
+    walls: allBuildings.map((b) => ({ outer: b.outer, color: facades[b.id]?.wall ?? `#${resolveWallColor(b).getHexString()}` })),
+  });
+  const lamps = cityLamps(groundRes.group, groundRes.lampGlobeMat, [buildingsRes.group, heroShops], groundHeight);
+  grid.setLamps(lamps);
+  let christmas: Christmas | null = null;
+  const mirror = createMirror(renderer, scene, stephansdom.group, new THREE.Vector3(122, groundHeight(122, -238) + 24, -240));
+  cutaway.adopt(scene);
+
+  renderer.shadowMap.autoUpdate = false;
+  // most of the city lies only on the graphics card
+  canvas.addEventListener('webglcontextrestored', () => location.reload());
+
+  // Camera controller
+  const controller = new IsometricCameraController(canvas, ontoMap, groundHeight);
+
+  const atmosphere = new Atmosphere(scene, { sun, sky: skyLight, fill }, grid, pipeline, (l, a) => {
+    for (const m of buildingsRes.emissiveMaterials) m.emissiveIntensity = l.windows;
+    for (const m of heroEmissiveMats) m.emissiveIntensity = l.windows * 0.9 * (m.userData.share ?? 1);
+    groundRes.lampGlobeMat.emissiveIntensity = l.lamps;
+    groundRes.lampHaloMat.opacity = l.lamps > 0.3 ? 0.07 : 0;
+    statues.setNight(l.statues);
+    living.setHour(a.clock);
+    scenes.set({ night: l.night, hour: a.clock, season: a.season, weather: a.weather, wind: a.wind });
+    christmas?.setNight(THREE.MathUtils.clamp(l.lamps, 0, 1));
+    const dark = l.night > 0.4;
+    if (dark === isDark) return;
+    isDark = dark;
+    for (const mod of heroModules) mod.setNightMode(dark);
+    living.setNightMode(dark);
+  });
+  let isDark: boolean | null = null;
+
+  const highlights = new THREE.Group();
+  scene.add(highlights);
+  const seasonal = new THREE.Group();
+  scene.add(seasonal);
+  const painter = (stage = new Stage(
+    renderer,
+    scene,
+    { sun, sky: skyLight, fill, direction: atmosphere.light },
+    { still: [...masses, groundRes.group, statues.group, trees.litter, seasonal, living.parked], grove: trees.group, moving: [living.group, scenes.group, highlights] },
+    controller,
+    () => pipeline.grid,
+    (v) => {
+      statues.select(v, statueHidden, shownStatue);
+      living.settleParked(v.zoom, v.target);
+    },
+    cutaway
+  ));
+  painter.welcome(early);
+  controller.onAzimuthChange = (az) => {
+    const deg = THREE.MathUtils.radToDeg(az);
+    compassNeedle.setAttribute('transform', `rotate(${deg.toFixed(1)} 18 18)`);
+  };
+
+  let followMode: FollowMode = 'none';
+  const clearFollow = () => {
+    followMode = 'none';
+    document.querySelectorAll('.follow-btn.active').forEach((el) => el.classList.remove('active'));
+  };
+
+  canvas.addEventListener('pointerdown', () => {
+    if (followMode !== 'none') clearFollow();
+  });
+
+  const leaveStatue = () => {
+    if (shownStatue) painter.touch('shape');
+    shownStatue = null;
+    cutaway.focus = null;
+    controller.covered.left = controller.covered.bottom = 0;
+  };
+
+  // Building selection & highlight
+  let activeHighlight: THREE.Mesh | null = null;
+  const clearHighlight = () => {
+    if (activeHighlight) {
+      highlights.remove(activeHighlight);
+      activeHighlight.geometry.dispose();
+      (activeHighlight.material as THREE.Material).dispose();
+      activeHighlight = null;
+    }
+  };
+
+  const hideStatueParts = () => {
+    leaveStatue();
+    document.getElementById('insp-photo')!.hidden = true;
+    document.getElementById('tour-nav')!.hidden = true;
+  };
+
+  const showBuildingCard = (b: BuildingRecord, bIdx: number) => {
+    clearHighlight();
+    hideStatueParts();
+    const lm = landmarkOf(b);
+    activeHighlight = buildingsRes.createHighlight(lm ? raisedBuildings.filter((o) => landmarkOf(o) === lm) : [raisedBuildings[bIdx]]);
+    highlights.add(activeHighlight);
+    if (lm) {
+      inspKicker.textContent = lm.kicker;
+      inspTitle.textContent = lm.name;
+      inspDesc.textContent = lm.about;
+      inspMeta.innerHTML = `
+        <div><dt>Height</dt><dd>${Math.max(...allBuildings.filter((o) => landmarkOf(o) === lm).map((o) => o.h)).toFixed(0)} m</dd></div>
+        <div><dt>District</dt><dd>1010 Wien · Innere Stadt</dd></div>
+      `;
+      inspectorEl.hidden = false;
+      return;
+    }
+
+    inspKicker.textContent = b.isPart ? 'Architectural Part' : 'Building · 1. Bezirk';
+    const whole = allBuildings.flatMap((o, i) => (groupOf(i) === groupOf(bIdx) ? [o.id] : []));
+    const number = shops.numbers?.find((n) => whole.includes(n.b));
+    const address = b.address || (number ? `${number.street} ${number.hn}` : '');
+    const inside = [...new Set(shops.pois.filter((p) => whole.includes(p.b) && p.name).map((p) => p.name))];
+    inspTitle.textContent = b.name || address || 'Innere Stadt Building';
+    inspDesc.textContent = [
+      b.name ? address : '',
+      inside.length ? `In this building: ${inside.slice(0, 8).join(', ')}${inside.length > 8 ? ` and ${inside.length - 8} more` : ''}.` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    inspMeta.innerHTML = `
+      <div><dt>Height</dt><dd>${b.h.toFixed(1)} m</dd></div>
+      <div><dt>Roof</dt><dd>${b.roofShape || 'flat'}</dd></div>
+      <div><dt>Levels</dt><dd>${b.levels ?? '—'}</dd></div>
+      ${b.id.startsWith('context') ? '' : `<div><dt>OSM ID</dt><dd>${b.id}</dd></div>`}
+    `;
+    inspectorEl.hidden = false;
+  };
+
+  const showLandmarkCard = (lm: LandmarkRecord) => {
+    clearHighlight();
+    hideStatueParts();
+    inspKicker.textContent = lm.subtitle;
+    inspTitle.textContent = lm.name;
+    inspDesc.textContent = lm.description;
+    inspMeta.innerHTML = `
+      <div><dt>Coordinates</dt><dd>${lm.lat.toFixed(4)}° N, ${lm.lon.toFixed(4)}° E</dd></div>
+      <div><dt>District</dt><dd>1010 Wien · Innere Stadt</dd></div>
+    `;
+    inspectorEl.hidden = false;
+  };
+
+  const inspPhoto = document.getElementById('insp-photo') as HTMLElement;
+  const photoImg = inspPhoto.querySelector('img')!;
+  const photoCredit = inspPhoto.querySelector('a')!;
+  const tourNav = document.getElementById('tour-nav')!;
+  const tourCount = document.getElementById('tour-count')!;
+  let tourAt = -1;
+  const STATUE_TILT = 23; // near eye level, so faces and poses read
+
+  const stops = statueRecords.filter((r) => !r.fixed);
+  const showStatue = (r: StatueRecord, fly = true) => {
+    clearHighlight();
+    clearFollow();
+    document.querySelectorAll('.landmark-pill.active').forEach((el) => el.classList.remove('active'));
+    tourAt = stops.indexOf(r);
+    inspKicker.textContent = r.series ? `${r.place} · ${r.series}` : r.place;
+    inspTitle.textContent = r.name;
+    inspDesc.textContent = r.about;
+    inspMeta.replaceChildren(
+      ...[['Artist', r.artist], ['Year', r.year]].map(([k, v]) => {
+        const d = document.createElement('div');
+        const dt = document.createElement('dt');
+        const dd = document.createElement('dd');
+        dt.textContent = k;
+        dd.textContent = v;
+        d.append(dt, dd);
+        return d;
+      })
+    );
+    inspPhoto.hidden = !r.credit;
+    if (r.credit) {
+      photoImg.src = `./photos/statues/${r.photo}.jpg`;
+      photoImg.alt = `Photograph of ${r.name}`;
+      photoCredit.textContent = `Photo: ${r.credit.artist}, ${r.credit.license}`;
+      photoCredit.href = r.credit.page;
+    }
+    tourNav.hidden = false;
+    tourCount.textContent = `${tourAt + 1} / ${stops.length}`;
+    inspectorEl.hidden = false;
+    const e = statueExtent(r);
+    shownStatue = r;
+    painter.touch('shape');
+    // the building it stands on or leans against has to stay
+    cutaway.focus = { x: r.x, z: r.z, half: e.width / 2, bottom: e.midY - e.height / 2, top: e.midY + e.height / 2, keep: wallOf.get(r)! };
+    const card = inspectorEl.getBoundingClientRect();
+    const beside = window.innerWidth > 900;
+    controller.covered.left = beside ? card.right : 0;
+    controller.covered.bottom = beside ? 0 : window.innerHeight - card.top;
+    if (fly) {
+      const free = { w: window.innerWidth - controller.covered.left, h: window.innerHeight - controller.covered.bottom };
+      const zoom = r.close ? 660 / r.close[1] : Math.min(80, 330 / (Math.max(e.height, e.width * 0.75) * 0.72 + 1), (560 * Math.min(free.w / (e.width + 1), free.h / (e.height + 1))) / window.innerHeight);
+      const [azimuth, elevation] = views[r.id] ?? Object.values(bestView(r, raisedBuildings, STATUE_TILT));
+      controller.flyTo(r.x, r.z, zoom, azimuth, e.midY, elevation);
+    }
+  };
+  const stepTour = (d: number) => showStatue(stops[(tourAt + d + stops.length) % stops.length]);
+  document.getElementById('tour-prev')!.addEventListener('click', () => stepTour(-1));
+  document.getElementById('tour-next')!.addEventListener('click', () => stepTour(1));
+  document.getElementById('btn-statues')!.addEventListener('click', () => stepTour(tourAt < 0 ? 1 : 0));
+  document.getElementById('btn-statues')!.querySelector('b')!.textContent = String(stops.length);
+
+  document.getElementById('insp-close')!.addEventListener('click', () => {
+    inspectorEl.hidden = true;
+    leaveStatue();
+    clearHighlight();
+    document.querySelectorAll('.landmark-pill.active').forEach((el) => el.classList.remove('active'));
+  });
+
+  // Click raycasting
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  const pickBuildings = (clientX: number, clientY: number) => {
+    pointer.x = (clientX / window.innerWidth) * 2 - 1;
+    pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointer, controller.camera);
+    return raycaster
+      .intersectObjects(pickable, false)
+      .map((h) => ({ distance: h.distance, point: h.point, normal: h.face!.normal, building: (h.object as THREE.Mesh).geometry.getAttribute('aBld').getX(h.face!.a) - 1 }))
+      .filter((h) => h.building >= 0 && !cutaway.isFlat(h.building));
+  };
+  /** the street answers a click: vehicles make themselves heard, pigeons fly up */
+  const touchStreet = (p: THREE.Vector3) => {
+    const heard: Mover[] = [];
+    living.movers(heard);
+    const near = heard.map((m) => ({ m, d: Math.hypot(m.x - p.x, m.z - p.z) })).sort((a, b) => a.d - b.d)[0];
+    if (near?.d < 6 && (near.m.kind === 'tram' || near.m.kind === 'fiaker')) sound?.play(near.m.kind, near.m.x, near.m.z);
+    if (living.startle(p.x, p.z, 9)) sound?.play('pigeons', p.x, p.z);
+  };
+  const touchBuilding = (i: number, p: THREE.Vector3) => {
+    cutaway.poke(i);
+    const church = /^(Church|Cathedral)/.test(landmarkOf(allBuildings[i])?.kicker ?? '');
+    sound?.play(church ? 'bell' : 'door', p.x, p.z);
+    if (living.startle(p.x, p.z, church ? 60 : 12)) sound?.play('pigeons', p.x, p.z);
+  };
+  controller.onClick = (clientX, clientY) => {
+    const hits = pickBuildings(clientX, clientY);
+    const statue = statues.pick(raycaster);
+    if (statue && (!hits.length || statue.distance < hits[0].distance + 1.5)) {
+      showStatue(statue.record);
+      return;
+    }
+    if (!hits.length) {
+      inspectorEl.hidden = true;
+      leaveStatue();
+      clearHighlight();
+      const p = streetUnder(raycaster.ray);
+      if (p) touchStreet(p);
+      return;
+    }
+    touchBuilding(hits[0].building, hits[0].point);
+    document.querySelectorAll('.landmark-pill.active').forEach((el) => el.classList.remove('active'));
+    showBuildingCard(allBuildings[hits[0].building], hits[0].building);
+  };
+
+  // Double-click turns to face the clicked facade or the houses along the street under the cursor
+  const streetUnder = (ray: THREE.Ray) => {
+    const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.27);
+    const p = new THREE.Vector3();
+    for (let i = 0; i < 8; i++) {
+      if (!ray.intersectPlane(ground, p)) return null;
+      ground.constant = -0.27 - groundHeight(p.x, p.z);
+    }
+    return p;
+  };
+  controller.onDoubleClick = (clientX, clientY) => {
+    const wall = pickBuildings(clientX, clientY)[0];
+    const p = wall?.point ?? streetUnder(raycaster.ray);
+    if (!p) return;
+    clearFollow();
+    let nx = wall?.normal.x ?? 0;
+    let nz = wall?.normal.z ?? 0;
+    let { x, z } = p;
+    if (wall && Math.hypot(nx, nz) > 0.7) {
+      x += nx * 5;
+      z += nz * 5;
+    } else {
+      let near = Infinity;
+      for (const road of data.roads)
+        for (let i = 1; i < road.pts.length; i++) {
+          const [ax, az] = road.pts[i - 1];
+          const dx = road.pts[i][0] - ax;
+          const dz = road.pts[i][1] - az;
+          const len = Math.hypot(dx, dz);
+          if (!road.name || len < 1) continue;
+          const t = THREE.MathUtils.clamp(((p.x - ax) * dx + (p.z - az) * dz) / (len * len), 0, 1);
+          const d = Math.hypot(p.x - ax - dx * t, p.z - az - dz * t);
+          if (d >= near) continue;
+          near = d;
+          x = ax + dx * t;
+          z = az + dz * t;
+          nx = dz / len;
+          nz = -dx / len;
+        }
+      const v = controller.view;
+      if (nx * Math.sin(v.azimuth) + nz * Math.cos(v.azimuth) < 0) {
+        nx = -nx;
+        nz = -nz;
+      }
+    }
+    controller.flyTo(x, z, Math.max(controller.zoom, 12), THREE.MathUtils.radToDeg(Math.atan2(nx, nz)) + 18, undefined, 34);
+  };
+
+  // Landmark postcard pills
+  for (const lm of data.landmarks) {
+    const btn = document.createElement('button');
+    btn.className = 'landmark-pill';
+    btn.textContent = lm.name;
+    btn.addEventListener('click', () => {
+      clearFollow();
+      document.querySelectorAll('.landmark-pill.active').forEach((el) => el.classList.remove('active'));
+      btn.classList.add('active');
+      controller.flyTo(lm.view.x, lm.view.z, lm.view.zoom, lm.view.azimuth, undefined, lm.view.tilt);
+      showLandmarkCard(lm);
+    });
+    landmarksEl.appendChild(btn);
+  }
+
+  // Follow Tram / Fiaker / Pigeon buttons
+  document.querySelectorAll<HTMLButtonElement>('.follow-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.follow as FollowMode;
+      if (followMode === mode) {
+        clearFollow();
+        return;
+      }
+      clearFollow();
+      followMode = mode;
+      btn.classList.add('active');
+    });
+  });
+
+  const tourBtn = document.getElementById('btn-tour')!;
+  const tour = new Tour(controller, (on) => {
+    tourBtn.classList.toggle('active', on);
+    if (!on) return;
+    clearFollow();
+    inspectorEl.hidden = true;
+    leaveStatue();
+    clearHighlight();
+  });
+  tourBtn.addEventListener('click', () => tour.set(!tour.on));
+
+  // the sound is made on the first click, browsers allow none before
+  let sound: Soundscape | null = null;
+  const soundBtn = document.getElementById('btn-sound')!;
+  soundBtn.addEventListener('click', async () => {
+    if (!sound) {
+      const load = (name: string) => fetch(`./data/${name}.json`).then((r) => r.json(), () => null);
+      const [traffic, streetscape] = await Promise.all([load('traffic'), load('streetscape')]);
+      sound = createSoundscape(soundPlaces({ city: data, traffic, streetscape, statues: stops, roads: roadsDetail, contextMeta } as Parameters<typeof soundPlaces>[0]));
+    }
+    const on = await sound.toggle();
+    soundBtn.classList.toggle('active', on);
+    soundBtn.setAttribute('aria-pressed', String(on));
+  });
+  const heard: SoundScene & { sources: Mover[] } = { x: 0, z: 0, zoom: 1, azimuth: 0, hour: 0, night: 0, season: 'spring', weather: 'clear', sources: [] };
+  const listen = (dt: number) => {
+    if (!sound?.on) return;
+    heard.sources.length = 0;
+    living.movers(heard.sources);
+    const { x, z, zoom, azimuth } = controller.view;
+    sound.update(dt, Object.assign(heard, { x, z, zoom, azimuth, hour: atmosphere.clock, night: atmosphere.look.night, season: atmosphere.season, weather: atmosphere.weather }));
+  };
+
+  // Clock, season, weather
+  const clock = document.getElementById('clock') as HTMLInputElement;
+  const clockLabel = document.getElementById('clock-label')!;
+  const nowBtn = document.getElementById('btn-now')!;
+  const choose = (cls: string, on: (b: HTMLButtonElement) => boolean) => document.querySelectorAll<HTMLButtonElement>(`.${cls}`).forEach((b) => b.classList.toggle('active', on(b)));
+  let live = false;
+  const setClock = (h: number, mood?: Mood) => {
+    atmosphere.clock = h % 24;
+    clock.value = String(atmosphere.clock);
+    const min = Math.round(atmosphere.clock * 60) % 1440;
+    clockLabel.textContent = `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+    choose('mood-btn', (b) => b.dataset.mood === mood);
+  };
+  /** leaves, café gardens and other things that come and go with the year */
+  const dressFor = (s: Season) => {
+    trees.setSeason(s);
+    living.setFrozen(s === 'winter');
+    living.setSeason(s);
+    living.setHeating({ winter: 1, autumn: 0.45, spring: 0.25, summer: 0 }[s]);
+    for (const n of ['cafe-gardens', 'flower-clef']) groundRes.group.getObjectByName(n)!.visible = s !== 'winter';
+    painter.regrow();
+    const advent = s === 'winter';
+    if (advent === !!christmas?.group.visible) return;
+    if (!christmas) {
+      seasonal.add((christmas = buildChristmas(data)).group);
+      painter.welcome(christmas.instanced);
+    }
+    christmas.group.visible = advent;
+    grid.setLamps(advent ? [...lamps, ...christmas.lights.map((l) => ({ ...l, power: l.power * 4 }))] : lamps);
+  };
+  const setSeason = (s: Season) => {
+    atmosphere.season = s;
+    choose('season-btn', (b) => b.dataset.season === s);
+    dressFor(s);
+    if (s !== 'winter' && atmosphere.weather === 'snow') setWeather('clear');
+  };
+  const setWeather = (w: Weather) => {
+    atmosphere.weather = w;
+    living.setRain(w === 'rain');
+    choose('weather-btn', (b) => b.dataset.weather === w);
+    if (w === 'snow' && atmosphere.season !== 'winter') setSeason('winter');
+  };
+  const applyMood = (mood: Mood) => setClock(mood === 'afternoon' ? 15 : eveningAt(atmosphere.season, mood === 'golden' ? 9 : -9), mood);
+  const setLive = (on: boolean) => {
+    live = on;
+    nowBtn.classList.toggle('active', on);
+    if (on) followClock();
+  };
+  /** date and time in Vienna, wherever the viewer is */
+  const followClock = () => {
+    const part = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Vienna', month: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()).map((p) => [p.type, Number(p.value)]));
+    if (seasonOf(part.month) !== atmosphere.season) setSeason(seasonOf(part.month));
+    setClock(part.hour + part.minute / 60);
+  };
+  setInterval(() => live && followClock(), 20000);
+  const byHand = (fn: () => void) => () => {
+    setLive(false);
+    fn();
+  };
+  document.querySelectorAll<HTMLButtonElement>('.mood-btn').forEach((b) => b.addEventListener('click', byHand(() => applyMood(b.dataset.mood as Mood))));
+  document.querySelectorAll<HTMLButtonElement>('.season-btn').forEach((b) => b.addEventListener('click', byHand(() => setSeason(b.dataset.season as Season))));
+  document.querySelectorAll<HTMLButtonElement>('.weather-btn').forEach((b) => b.addEventListener('click', () => setWeather(b.dataset.weather as Weather)));
+  clock.addEventListener('input', byHand(() => setClock(Number(clock.value))));
+  nowBtn.addEventListener('click', () => setLive(!live));
+
+  // Camera buttons
+  document.getElementById('btn-zoom-in')!.addEventListener('click', () => controller.zoomBy(1.3));
+  document.getElementById('btn-zoom-out')!.addEventListener('click', () => controller.zoomBy(1 / 1.3));
+  document.getElementById('btn-rotate')!.addEventListener('click', () => controller.rotateStep(45));
+  const cutBtn = document.getElementById('btn-cut')!;
+  const toggleCut = () => cutBtn.classList.toggle('active', (cutaway.enabled = !cutaway.enabled));
+  cutBtn.addEventListener('click', toggleCut);
+  if (new URLSearchParams(location.search).get('cut') === '0') toggleCut();
+  document.getElementById('btn-tilt')!.addEventListener('click', () => controller.toggleTilt());
+  document.getElementById('btn-reset')!.addEventListener('click', () => {
+    clearFollow();
+    controller.reset();
+    inspectorEl.hidden = true;
+    clearHighlight();
+    document.querySelectorAll('.landmark-pill.active').forEach((el) => el.classList.remove('active'));
+  });
+
+  window.addEventListener('resize', () => {
+    fit();
+    controller.grid = pipeline.grid;
+  });
+
+  // URL query presets for instant multi-quadrant verification
+  const params = new URLSearchParams(location.search);
+  const view = params.get('view');
+  const presets: Record<string, [number, number, number, number]> = {
+    staatsoper: [-65, 325, 2.75, -32],
+    albertina: [-110, 195, 2.95, -35],
+    hofburg: [-270, -175, 2.55, -38],
+    palmenhaus: [-235, 130, 2.85, -35],
+    michaelerplatz: [-240, -220, 2.95, -35],
+    peterskirche: [0, -345, 2.95, -35],
+    haashaus: [135, -245, 2.85, -35],
+    stephansdom: [215, -265, 2.55, -35],
+    'stephansdom-west': [205, -285, 3.25, -125],
+    franziskaner: [325, -20, 2.95, -35],
+    kaerntner: [70, 150, 2.75, -35],
+  };
+  controller.grid = pipeline.grid;
+  const settle = () => {
+    for (let i = 0; i < 60; i++) controller.update(0.05);
+  };
+  const statueParam = statueRecords.find((r) => r.id === params.get('statue'));
+  if (statueParam) {
+    showStatue(statueParam);
+    if (params.has('az')) controller.flyTo(statueParam.x, statueParam.z, Number(params.get('zoom') || 12), Number(params.get('az')), statueExtent(statueParam).midY);
+    settle();
+  } else if (view && presets[view]) {
+    const [vx, vz, vzoo, vaz] = presets[view];
+    controller.flyTo(vx, vz, vzoo, vaz, undefined, params.has('el') ? Number(params.get('el')) : undefined);
+    settle();
+  } else if (params.has('x') && params.has('z')) {
+    const vx = Number(params.get('x'));
+    const vz = Number(params.get('z'));
+    const vzoo = Number(params.get('zoom') || 2.8);
+    const vaz = Number(params.get('az') || -35);
+    controller.flyTo(vx, vz, vzoo, vaz, undefined, params.has('el') ? Number(params.get('el')) : undefined);
+    settle();
+  }
+
+  setSeason((params.get('season') as Season) ?? 'spring');
+  if (params.has('weather')) setWeather(params.get('weather') as Weather);
+  if (params.has('mood')) applyMood(params.get('mood') as Mood);
+  if (params.has('clock')) setClock(Number(params.get('clock')));
+  if (params.has('now')) setLive(true);
+  atmosphere.update(0, controller.camera, controller.zoom, false, true);
+
+  (window as unknown as Record<string, unknown>).__tinyWien = { scenes, controller, cutaway, living, applyMood, setClock, setSeason, setWeather, atmosphere, grid, stage, G, pipeline, data, scene, renderer, tour };
+
+  pipeline.prepare(scene, controller.camera);
+  await compiled(renderer);
+  grid.step(0);
+  painter.finish();
+  loader.remove();
+
+  let prev = performance.now();
+  let frameCount = 0;
+  const animate = (now: number) => {
+    requestAnimationFrame(animate);
+    const gap = now - prev;
+    const dt = Math.min(0.05, gap / 1000);
+    prev = now;
+    living.update(dt);
+    christmas?.update(dt);
+    scenes.update(dt, controller.view, fountainHidden);
+    if (cutaway.update(dt, controller.view)) painter.touch('cut');
+    if (trees.keepClear(cutaway.focus, controller.view)) painter.regrow();
+    if (followMode !== 'none') {
+      const target = living.getFollowTarget(followMode);
+      if (target) {
+        // more of the way ahead than of the way behind
+        const ahead = Math.min(26, target.speed * 3);
+        controller.flyTo(target.x + target.fx * ahead, target.z + target.fz * ahead, followMode === 'pigeon' ? 1.85 : 2.9);
+      }
+    }
+    tour.update(dt, followMode === 'none' && inspectorEl.hidden && !document.hidden);
+    listen(dt);
+    controller.grid = pipeline.grid;
+    controller.update(dt);
+    atmosphere.update(dt, controller.camera, controller.zoom, cutaway.open);
+    const v = controller.view;
+    if (mirror.update(atmosphere.light, atmosphere.look.night, frameCount > 2 && v.zoom > FAR_ZOOM && Math.hypot(v.x - 125, v.z + 255) < 700 / v.zoom)) painter.touch('look');
+    // the light grid fills up bit by bit
+    if (grid.busy && frameCount % 20 === 0) painter.touch('look');
+    grid.step(dt);
+    setLifeView(painter.liveArea(), v.zoom < FAR_ZOOM, v.zoom);
+    rideView.zoom = v.zoom;
+    painter.advance(gap);
+    pipeline.setView(v.zoom, v.elevation, 660 / v.zoom, { x: v.x * Math.cos(v.azimuth) - v.z * Math.sin(v.azimuth), y: (-v.x * Math.sin(v.azimuth) - v.z * Math.cos(v.azimuth)) * Math.sin(v.elevation) }, atmosphere.time);
+    pipeline.render((target) => painter.draw(target, controller.camera));
+    if (++frameCount === 3) document.body.dataset.ready = '1';
+  };
+  requestAnimationFrame(animate);
+}
+
+init().catch((err) => {
+  console.error('Failed to initialize Tiny Wien POC:', err);
+  const loader = document.getElementById('loader');
+  if (loader) {
+    loader.innerHTML = `<div class="loader-card"><strong>Error</strong><span>${String(err)}</span></div>`;
+  }
+});

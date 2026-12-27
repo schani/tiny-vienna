@@ -1,0 +1,739 @@
+import * as THREE from 'three';
+import type { CameraState, IsometricCameraController } from '../camera';
+import { createDetail, createGrove, FAR_ZOOM, type Area, type DetailView } from './detail';
+import type { Cutaway } from '../geometry/cutaway';
+import { blank, Layer, newWarp, type Rect, setLayer, shifted, underlay, warpTo } from './layer';
+import { G } from './shading';
+import type { Grid } from '../postprocess/pipeline';
+
+/**
+ * Draws the city in two parts. What stands still is painted into a picture larger than the screen, a slice per frame, whenever the
+ * view or the light has changed; every frame lays the last finished picture under the people, vehicles, trees and flags.
+ * The work per frame therefore hardly depends on the size of the city, and adapts to what the device manages.
+ */
+
+/** Something that moves only seen from close by: `userData.moves` is the zoom from which it is drawn live, 0 = always. */
+const isLive = (o: THREE.Object3D, zoom: number) => o.userData.moves !== undefined && zoom >= o.userData.moves;
+
+export interface StageParts {
+  /** never move */
+  still: THREE.Object3D[];
+  /** instances that sway on the spot */
+  grove: THREE.Object3D;
+  /** drawn live in every frame */
+  moving: THREE.Object3D[];
+}
+
+export interface StageLights {
+  sun: THREE.DirectionalLight;
+  sky: THREE.HemisphereLight;
+  fill: THREE.DirectionalLight;
+  /** towards the sun or moon */
+  direction: THREE.Vector3;
+}
+
+interface Sun {
+  light: THREE.DirectionalLight;
+  /** what its shadow map shows: a disc on the ground, and the state of the shapes */
+  x: number;
+  z: number;
+  r: number;
+  state: string;
+}
+
+interface Job {
+  layer: Layer;
+  view: CameraState;
+  sun: Sun;
+  /** yields what each slice has cost, `SHOW` when the picture can be used */
+  steps: Generator<number, void>;
+  state: string;
+  frames: number;
+}
+const SHOW = -1;
+
+
+/** triangles drawn in one go, and what a draw call costs in triangles */
+const SLICE = 50000;
+const CALL = 1200;
+/** CSS pixels around the screen */
+const MARGIN = 112;
+/** half width of the area the shadows of the whole map need */
+const WHOLE = 690;
+/** Height under which no ground lies in view: the relief falls 35 m across the city. */
+const lowest = ({ target, zoom }: Pick<CameraState, 'target' | 'zoom'>) => target.y - Math.min(30, 60 / zoom);
+
+/** CSS pixels that are painted around the view before a picture is shown */
+const RIM = 20;
+/** the only thing higher than 85 m */
+const DOM = { x: 205, z: -285 };
+const ALL: Area = () => true;
+
+export class Stage {
+  private readonly detail;
+  private readonly grove;
+  /** two take turns close up, so that one can be redrawn while the other is in use; the third covers the whole map */
+  private readonly suns: Sun[];
+  private readonly shade = new THREE.DirectionalLight();
+  private front: Layer | null = null;
+  private spare: Layer | null = null;
+  /** the whole city, for what a quick movement uncovers */
+  private wide: Layer | null = null;
+  private wideSpare: Layer | null = null;
+  private frontView: CameraState | null = null;
+  private wideFor = '';
+  private frontSun: Sun;
+  private frontState = '';
+  private job: Job | null = null;
+
+  /** triangles per frame for the still picture */
+  private budget: number;
+  /** what was too much for this device */
+  private limit = 8e6;
+  private readonly gaps: number[] = [];
+  private pace = 16.7;
+  private rest = 0;
+  private lasted = 0.05;
+
+  private look = 0;
+  private shape = 0;
+  /** buildings that sink to show a street, seen only from close by */
+  private cut = 0;
+  private readonly seen: number[] = [];
+
+  private readonly slices = new THREE.Scene();
+  private readonly live = new THREE.Scene();
+  private readonly casting = new THREE.Scene();
+  private readonly casters = new THREE.Group();
+  private readonly cover = new THREE.Scene();
+  private readonly coverCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private readonly quad: THREE.Mesh;
+  private readonly under = underlay();
+  private readonly shift = shifted();
+  private readonly sky = blank();
+  private readonly warps = [newWarp(), newWarp()];
+  private readonly heldFog = new THREE.FogExp2(0xffffff, 0);
+  private readonly held = new Map<{ value: unknown }, unknown>();
+  private readonly heldLights: { sky: THREE.HemisphereLight; fill: THREE.DirectionalLight; sunColor: THREE.Color; sunPower: number; back: THREE.Color };
+  private frame = 0;
+
+  constructor(
+    private readonly renderer: THREE.WebGLRenderer,
+    private readonly scene: THREE.Scene,
+    private readonly lights: StageLights,
+    private readonly parts: StageParts,
+    private readonly controller: IsometricCameraController,
+    private readonly grid: () => Grid,
+    /** called before the still picture is painted for a view: things that follow the view but are not drawn live */
+    private readonly settle: (view: CameraState) => void,
+    private readonly cutaway: Pick<Cutaway, 'hold' | 'show'>
+  ) {
+    const small = Math.min(window.innerWidth, window.innerHeight) < 600;
+    this.budget = small ? 200000 : 800000;
+    this.detail = createDetail(parts.still, small ? 0.75 : 0.55);
+    this.grove = createGrove(parts.grove);
+    const size = small ? 2048 : 4096;
+    const newSun = (light: THREE.DirectionalLight): Sun => {
+      light.castShadow = true;
+      light.shadow.mapSize.setScalar(size);
+      light.shadow.camera.near = 50;
+      light.shadow.camera.far = 1400;
+      return { light, x: 0, z: 0, r: 0, state: '' };
+    };
+    this.suns = [newSun(lights.sun), newSun(new THREE.DirectionalLight()), newSun(new THREE.DirectionalLight())];
+    this.frontSun = this.suns[0];
+    newSun(this.shade);
+    this.shade.shadow.mapSize.setScalar(small ? 1024 : 2048);
+    this.heldLights = { sky: lights.sky.clone(), fill: lights.fill.clone(), sunColor: new THREE.Color(), sunPower: 1, back: new THREE.Color() };
+    this.slices.matrixWorldAutoUpdate = false;
+    this.slices.fog = this.heldFog;
+    this.casting.children = [lights.sun, lights.sky, lights.fill];
+    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.under);
+    this.quad.frustumCulled = false;
+    this.cover.add(this.quad);
+  }
+
+  /** Something still has changed: only how it is lit, its shape and shadow as well, or just the buildings that sink. */
+  touch(what: 'look' | 'shape' | 'cut'): void {
+    this[what]++;
+  }
+
+  /** statues or Christmas huts have arrived */
+  welcome(far: THREE.Mesh[]): void {
+    far.forEach(this.detail.adopt);
+    this.touch('shape');
+  }
+
+  private state(far: boolean): string {
+    return `${this.look}|${this.shape}|${far ? '' : this.cut}`;
+  }
+
+  /** the trees have changed */
+  regrow(): void {
+    this.grove.repack();
+    this.touch('shape');
+  }
+
+  /** Paints until nothing is left to do. */
+  finish(): void {
+    this.noticeLight();
+    this.plan();
+    while (this.job) this.work(Infinity, Infinity);
+    this.warm();
+  }
+
+  /** Has the driver ready for what the first view does not need, so that no movement waits for it. */
+  private warm(): void {
+    const { renderer, slices, lights, front } = this;
+    renderer.setRenderTarget(front!.target);
+    slices.children = [this.frontSun.light, lights.sky, lights.fill, ...this.parts.still];
+    renderer.compile(slices, front!.camera);
+    slices.children = [];
+    const tiny = new Layer(1, 1);
+    setLayer(this.shift, 0, front, this.warps[0]);
+    this.stamp(this.shift, tiny.target);
+    tiny.dispose();
+    renderer.setRenderTarget(null);
+  }
+
+  /** One frame's share of the painting; `gap`: milliseconds since the last frame */
+  advance(gap: number): void {
+    this.frame++;
+    this.noticeLight();
+    this.measure(gap);
+    if (this.job && this.lost()) this.job = null;
+    if (!this.job) this.plan();
+    if (this.job) {
+      this.rest = 0;
+      this.job.frames++;
+      this.work(this.budget, this.pace * 0.35);
+    } else {
+      this.rest++;
+    }
+  }
+
+  /** Is the device keeping up? */
+  private measure(gap: number): void {
+    const { gaps } = this;
+    gaps.push(gap);
+    if (gaps.length >= 48) {
+      gaps.sort((a, b) => a - b);
+      this.pace = Math.min(17, Math.max(4, gaps[12]));
+      gaps.length = 0;
+    }
+    if (!this.job) return;
+    if (gap > this.pace * 1.6) {
+      this.limit = this.budget;
+      this.budget = Math.max(120000, this.budget * 0.7);
+    } else {
+      // carefully back to where it was too much, and only slowly beyond
+      this.budget = Math.min(8e6, this.budget * (this.budget < this.limit * 0.8 ? 1.05 : 1.003));
+    }
+  }
+
+  /** the light changes with the clock, the weather and the lamps */
+  private noticeLight(): void {
+    const { sky, fill, sun, direction } = this.lights;
+    const { gTime: _t, gWind: _w, gClouds: _c, gClose: _n, gHaze: _h, ...steady } = G;
+    let i = 0, changed = false;
+    const see = (v: number) => {
+      if (!(Math.abs(v - this.seen[i]) < 0.004)) {
+        this.seen[i] = v;
+        changed = true;
+      }
+      i++;
+    };
+    const seeColor = (c: THREE.Color) => (see(c.r), see(c.g), see(c.b));
+    for (const { value } of Object.values(steady)) {
+      if (typeof value === 'number') see(value);
+      else if ((value as THREE.Color)?.isColor) seeColor(value as THREE.Color);
+    }
+    seeColor(sky.color);
+    seeColor(sky.groundColor);
+    seeColor(sun.color);
+    [sky.intensity, fill.intensity, sun.intensity, direction.x, direction.y, direction.z].forEach(see);
+    if (changed) this.look++;
+  }
+
+  private size(): [number, number] {
+    const { w, h, samples } = this.grid();
+    return [(w + 2 * this.margin) * samples, (h + 2 * this.margin) * samples];
+  }
+
+  /** around the screen, in pixels of the picture on it */
+  private get margin(): number {
+    return Math.round(MARGIN * this.grid().ratio);
+  }
+
+  private fresh(old: Layer | null, w: number, h: number): Layer {
+    if (old?.w === w && old.h === h) return old;
+    old?.dispose();
+    return new Layer(w, h);
+  }
+
+  /** how far the middle of the view is from the middle of a picture, as a share of the margin */
+  private drift(camera: THREE.OrthographicCamera, layer: Layer): number {
+    const c = new THREE.Vector3(0, 0, 0).unproject(camera).project(layer.camera);
+    const { samples } = this.grid();
+    return Math.max(Math.abs(c.x) * layer.w, Math.abs(c.y) * layer.h) / 2 / (this.margin * samples);
+  }
+
+  /** the picture being painted will not show what the view has turned to */
+  private lost(): boolean {
+    const { layer, frames } = this.job!;
+    if (layer === this.wideSpare) return !!this.stale(this.foreseen(0));
+    // only the margin is missing
+    if (layer === this.front) return !!this.stale(this.foreseen(0));
+    return frames > 4 && this.drift(this.controller.camera, layer) > 1.6 && this.job!.view.zoom === this.controller.zoom;
+  }
+
+  private readonly next = new THREE.OrthographicCamera();
+  private foreseen(margin: number, camera = this.next): CameraState {
+    return this.controller.foresee(camera, Math.min(0.25, this.lasted), margin);
+  }
+
+  private stale(view: CameraState): 'moved' | 'other' | '' {
+    const { front, frontView: v } = this;
+    const [w, h] = this.size();
+    if (!front || !v || front.w !== w || front.h !== h || this.frontState !== this.state(front.far)) return 'other';
+    if (v.zoom !== view.zoom || v.azimuth !== view.azimuth || v.elevation !== view.elevation) return 'other';
+    return this.drift(this.next, front) > (front.painted!.w === w && front.painted!.h === h ? 0.4 : RIM / 2 / MARGIN) ? 'moved' : '';
+  }
+
+  /** decides what to paint next */
+  private plan(): void {
+    const view = this.foreseen(0);
+    const why = this.stale(view);
+    if (why) return this.start(why === 'moved');
+    // the whole city, once everything is quiet
+    const key = `${view.azimuth}|${view.elevation}|${this.look}`;
+    if (!this.front || this.rest < 12 || key === this.wideFor) return;
+    const { samples } = this.grid();
+    const [w, h] = [Math.min(1500, this.grid().w * samples * 2), Math.min(1100, this.grid().h * samples)];
+    const layer = (this.wideSpare = this.fresh(this.wideSpare, w, h));
+    const c = layer.camera;
+    const middle: CameraState = { ...view, target: new THREE.Vector3(0, view.target.y, 0), zoom: 1 };
+    c.copy(this.next);
+    c.view = null;
+    const perPixel = Math.max(1560 / w, (1240 * Math.sin(view.elevation) + 90) / h);
+    [c.left, c.right, c.top, c.bottom, c.zoom] = [(-w * perPixel) / 2, (w * perPixel) / 2, (h * perPixel) / 2, (-h * perPixel) / 2, 1];
+    c.position.set(0, 0, 720).applyQuaternion(c.quaternion).add(middle.target);
+    c.updateProjectionMatrix();
+    c.updateMatrixWorld();
+    this.begin(layer, middle, 1 / perPixel, null, true);
+  }
+
+  private start(slide: boolean): void {
+    const [w, h] = this.size();
+    const layer = (this.spare = this.fresh(this.spare, w, h));
+    const view = this.foreseen(this.margin, layer.camera);
+    this.begin(layer, view, this.sharpness(view.zoom), slide ? this.front : null, false);
+  }
+
+  /** Pixels per metre that shapes are chosen for. */
+  private sharpness(zoom: number): number {
+    const { h, samples, ratio } = this.grid();
+    return ((h / ratio) * Math.min(1.4, samples * ratio) * zoom) / 660;
+  }
+
+  private begin(layer: Layer, view: CameraState, sharpness: number, slideFrom: Layer | null, wide: boolean): void {
+    // hold everything as it is now
+    const { sky, fill, sun } = this.lights;
+    const { heldLights: hold } = this;
+    hold.sky.copy(sky, false);
+    hold.fill.position.copy(fill.position);
+    hold.fill.color.copy(fill.color);
+    hold.fill.intensity = fill.intensity;
+    hold.sunColor.copy(sun.color);
+    hold.sunPower = sun.intensity;
+    hold.back.copy(this.scene.background as THREE.Color);
+    hold.sky.updateMatrixWorld();
+    hold.fill.updateMatrixWorld();
+    this.cutaway.hold();
+    for (const u of Object.values(G) as Array<{ value: unknown }>) {
+      const v = u.value as { isColor?: boolean; isVector2?: boolean; isVector3?: boolean; clone: () => unknown };
+      this.held.set(u, v && (v.isColor || v.isVector2 || v.isVector3) ? v.clone() : v);
+    }
+    this.held.set(G.gClouds, 0);
+    this.held.set(G.gHaze, 0);
+    this.held.set(G.gClose, THREE.MathUtils.smoothstep(view.zoom, 2.5, 6));
+
+    // everything the picture can show lies in a disc on the ground
+    layer.far = view.zoom < FAR_ZOOM;
+    const mpp = (2 * layer.camera.top) / (layer.camera.zoom * (layer.camera.view ? this.grid().h : layer.h));
+    const samples = layer.camera.view ? this.grid().samples : 1;
+    const halfW = (layer.w / samples / 2) * mpp, halfH = (layer.h / samples / 2) * mpp / Math.max(0.3, Math.sin(view.elevation));
+    const need = Math.hypot(halfW, halfH) + 25;
+    const r = layer.far || need > 330 ? WHOLE : 35 * 2 ** (Math.ceil(Math.log2((need * 1.12) / 35) * 2) / 2);
+    const whole = r === WHOLE;
+    const state = `${this.shape}|${layer.far}|${whole && layer.far ? '' : this.cut}|${this.lights.direction.toArray().map((v) => v.toFixed(3))}`;
+    const { x, y, z } = view.target;
+    const covers = (sun: Sun) => sun.state === state && sun.r === r && (whole || Math.hypot(x - sun.x, z - sun.z) + need <= r);
+    const [a, b, map] = this.suns;
+    const pair = this.frontSun === a ? [a, b] : [b, a];
+    const own = whole ? map : (pair.find(covers) ?? pair[1]);
+    const shadow = covers(own) ? null : { x, y, z, r, state };
+    this.job = { layer, view, sun: own, frames: 0, state: this.state(layer.far), steps: this.paint(layer, view, sharpness, slideFrom, own, shadow, wide) };
+  }
+
+  private *paint(layer: Layer, view: CameraState, sharpness: number, slideFrom: Layer | null, sun: Sun, shadow: { x: number; y: number; z: number; r: number; state: string } | null, wide: boolean): Generator<number, void> {
+    const { detail, grove, renderer } = this;
+    this.settle(view);
+    if (shadow) {
+      this.aimSun(sun, shadow, Math.hypot(shadow.x - DOM.x, shadow.z - DOM.z) < shadow.r + 60 ? 145 : 85);
+      const { x, z, r } = shadow;
+      const seen: DetailView = { zoom: view.zoom, shade: true, sharpness, key: `shade ${x} ${z} ${r}`, inside: r === WHOLE ? ALL : (px, pz, pr) => Math.hypot(px - x, pz - z) < r * 1.42 + pr };
+      detail.select(seen);
+      grove.shades.select(seen);
+      yield 40000;
+      const list = this.gather(-1, null).filter((m) => m.castShadow);
+      list.push(...(grove.shades.group.children as THREE.Mesh[]).filter((m) => m.visible));
+      let first = true;
+      for (const slice of cutUp(list)) {
+        this.castShadows(sun.light, slice.meshes, first);
+        first = false;
+        yield slice.cost;
+      }
+      sun.state = shadow.state;
+    }
+
+    const { target } = layer;
+    target.scissorTest = false;
+    renderer.setRenderTarget(target);
+    renderer.setClearColor(this.heldLights.back, 0);
+    renderer.clear();
+    const all: Rect = { x: 0, y: 0, w: layer.w, h: layer.h };
+    const rim = Math.round((MARGIN - RIM) * this.grid().ratio) * this.grid().samples;
+    const core: Rect = wide ? all : { x: rim, y: rim, w: layer.w - 2 * rim, h: layer.h - 2 * rim };
+    layer.painted = null;
+    let have: Rect | null = null;
+    if (slideFrom) {
+      const warp = warpTo(layer.camera, layer.w, layer.h, slideFrom, lowest(view), newWarp());
+      have = overlap(all, { ...slideFrom.painted!, x: slideFrom.painted!.x - warp.x.z, y: slideFrom.painted!.y - warp.y.z });
+      if (have) {
+        setLayer(this.shift, 0, slideFrom, warp);
+        this.stamp(this.shift, target);
+      }
+    }
+    const loose = new Set(slideFrom?.loose);
+    const clip = layer.camera.matrixWorldInverse.elements.map((v) => v.toFixed(2)).join();
+    const fill = function* (this: Stage, region: Rect): Generator<number, void> {
+      const seen: DetailView = { zoom: view.zoom, sharpness, key: `${region.x} ${region.y} ${region.w} ${region.h} ${clip} ${layer.camera.zoom}`, inside: areaOf(layer, region, view) };
+      this.settle(view);
+      detail.select(seen);
+      const list = this.gather(view.zoom, loose).filter(inRegion(layer, region));
+      yield 30000;
+      const wash = (region.w * region.h) / 12;
+      const clear = list.filter(isClear);
+      const slices = cutUp(list.filter((m) => !isClear(m)));
+      if (clear.length) slices.push({ meshes: clear, cost: costOf(clear) });
+      for (const slice of slices) {
+        target.scissor.set(region.x, region.y, region.w, region.h);
+        target.scissorTest = true;
+        this.drawSlice(layer, sun, slice.meshes);
+        yield slice.cost + wash / slices.length;
+      }
+      target.scissor.set(region.x, region.y, region.w, region.h);
+      target.scissorTest = true;
+      this.sky.uniforms.uBack.value.copy(this.heldLights.back);
+      this.stamp(this.sky, target);
+    }.bind(this);
+    // what the view needs, then the margin, first of all where the view is heading
+    let done = have && overlap(core, have);
+    for (const region of done ? around(core, done, have!) : [core]) yield* fill(region);
+    layer.loose = [...loose];
+    layer.painted = done = have && covering(have, core) ? have : core;
+    yield SHOW;
+    for (const region of around(all, done, have ?? core)) {
+      yield* fill(region);
+      layer.loose = [...loose];
+      layer.painted = done = both(done, region);
+    }
+  }
+
+  /** all still meshes that are shown; those that move at this zoom go to `loose` */
+  private gather(zoom: number, loose: Set<THREE.Mesh> | null): THREE.Mesh[] {
+    const out: THREE.Mesh[] = [];
+    const walk = (o: THREE.Object3D) => {
+      if (!o.visible) return;
+      if ((o as THREE.Mesh).isMesh) {
+        if (isLive(o, zoom)) return void loose?.add(o as THREE.Mesh);
+        out.push(o as THREE.Mesh);
+      }
+      for (const c of o.children) walk(c);
+    };
+    for (const r of this.parts.still) walk(r);
+    return out;
+  }
+
+  private work(budget: number, ms: number): void {
+    const t0 = performance.now();
+    const job = this.job!;
+    let spent = 0;
+    this.enter(job);
+    let done = false;
+    while (spent < budget && performance.now() - t0 < ms) {
+      const step = job.steps.next();
+      if (step.done) {
+        done = true;
+        break;
+      }
+      if (step.value === SHOW) this.present(job);
+      else spent += step.value;
+    }
+    this.leave();
+    if (done) this.job = null;
+  }
+
+  private present(job: Job): void {
+    if (job.layer === this.wideSpare) {
+      [this.wide, this.wideSpare] = [job.layer, this.wide];
+      this.wideFor = `${job.view.azimuth}|${job.view.elevation}|${this.look}`;
+      return;
+    }
+    this.lasted = Math.min(0.3, (job.frames * this.pace) / 1000);
+    [this.front, this.spare] = [job.layer, this.front];
+    this.frontView = job.view;
+    this.frontSun = job.sun;
+    this.frontState = job.state;
+  }
+
+  private enter(job: Job): void {
+    this.swap();
+    this.cutaway.show(job.layer.far ? 'whole' : 'held');
+    this.renderer.autoClear = false;
+  }
+  private leave(): void {
+    this.swap();
+    this.cutaway.show('live');
+    this.renderer.setRenderTarget(null);
+    this.renderer.autoClear = true;
+  }
+  private swap(): void {
+    for (const [u, v] of this.held) {
+      this.held.set(u, u.value);
+      u.value = v;
+    }
+  }
+
+  private drawSlice(layer: Layer, sun: Sun, meshes: THREE.Mesh[]): void {
+    const { sky, fill, sunColor, sunPower } = this.heldLights;
+    const { light } = sun;
+    const [color, power] = [light.color.clone(), light.intensity];
+    light.color.copy(sunColor);
+    light.intensity = sunPower;
+    this.slices.children = [light, sky, fill, ...meshes];
+    this.renderer.setRenderTarget(layer.target);
+    this.renderer.render(this.slices, layer.camera);
+    this.slices.children = [];
+    light.color.copy(color);
+    light.intensity = power;
+  }
+
+  /** `first`: on an empty map */
+  private castShadows(light: THREE.DirectionalLight, meshes: THREE.Object3D[], first: boolean): void {
+    const { renderer, casting, casters } = this;
+    casters.children = meshes;
+    // three draws shadows only while it draws a scene
+    casting.onAfterRender = () => {
+      const { clear } = renderer;
+      if (!first) renderer.clear = () => {};
+      renderer.shadowMap.needsUpdate = true;
+      (renderer.shadowMap as unknown as { render: (l: THREE.Light[], s: THREE.Object3D, c: THREE.Camera) => void }).render([light], casters as unknown as THREE.Scene, this.coverCamera);
+      renderer.clear = clear;
+    };
+    renderer.render(casting, this.coverCamera);
+    casters.children = [];
+  }
+
+  private stamp(mat: THREE.ShaderMaterial, target: THREE.WebGLRenderTarget): void {
+    this.quad.material = mat;
+    this.renderer.setRenderTarget(target);
+    this.renderer.render(this.cover, this.coverCamera);
+  }
+
+  private aimSun(sun: Sun, to: { x: number; y: number; z: number; r: number }, tall = 0): void {
+    const { light } = sun;
+    const { r } = to;
+    [sun.x, sun.z, sun.r, sun.state] = [to.x, to.z, r, ''];
+    light.target.position.set(r === WHOLE ? 0 : to.x, r === WHOLE ? 0 : to.y, r === WHOLE ? 0 : to.z);
+    light.target.updateMatrixWorld();
+    light.position.copy(light.target.position).addScaledVector(this.lights.direction, 620);
+    light.updateMatrixWorld();
+    const c = light.shadow.camera;
+    c.left = c.bottom = -r;
+    c.right = c.top = r;
+    if (tall && r !== WHOLE) {
+      // under a low sun the ground lies flat in the map, and no more height than that of the houses is needed
+      const { y } = this.lights.direction;
+      const flat = r * y, up = Math.sqrt(1 - y * y);
+      c.bottom = Math.max(-r, -flat - 12 * up);
+      c.top = Math.min(r, flat + tall * up);
+    }
+    c.updateProjectionMatrix();
+    light.shadow.bias = r === WHOLE ? -0.0004 : -0.00008;
+    light.shadow.normalBias = r === WHOLE ? 0.25 : 0.04 + r * 0.0004;
+  }
+
+  /** Where things may be in view or cast a shadow into it. */
+  liveArea(): Area {
+    const { w, h } = this.grid();
+    const { state } = this.controller;
+    const halfH = 330 / state.zoom;
+    const { x, y } = this.controller.offset;
+    return groundArea(state, x, y, (halfH * w) / h, halfH, 40, this.lights.direction, 4);
+  }
+
+  /** Lays the still picture into `target` and draws everything that moves. */
+  draw(target: THREE.WebGLRenderTarget, camera: THREE.OrthographicCamera): void {
+    const { renderer, front, wide, under, live, lights, controller } = this;
+    if (!front) return;
+    const s = controller.state;
+    const inside = this.liveArea();
+    this.grove.select({ zoom: s.zoom, sharpness: this.sharpness(s.zoom), key: `${s.target.x.toFixed(1)} ${s.target.z.toFixed(1)} ${s.zoom.toFixed(3)} ${s.azimuth.toFixed(3)} ${s.elevation.toFixed(3)}`, inside });
+
+    renderer.autoClear = false;
+    const { light } = this.frontSun;
+    light.color.copy(lights.sun.color);
+    light.intensity = lights.sun.intensity;
+
+    // shadows of what moves; from afar they are hardly a pixel long
+    if (this.frame % (s.zoom < FAR_ZOOM ? 8 : 1) === 0 || !this.shade.shadow.map) {
+      const half = 330 / s.zoom;
+      const need = Math.hypot((half * target.width) / target.height, half / Math.max(0.3, Math.sin(s.elevation))) + 8;
+      const r = Math.min(WHOLE, 10 * 2 ** (Math.ceil(Math.log2(need / 10) * 2) / 2));
+      const texel = (2 * r) / this.shade.shadow.mapSize.x;
+      this.aimSun({ light: this.shade, x: 0, z: 0, r: 0, state: '' }, { x: Math.round(s.target.x / texel / 8) * texel * 8, y: s.target.y, z: Math.round(s.target.z / texel / 8) * texel * 8, r });
+      live.children = this.parts.moving;
+      live.updateMatrixWorld();
+      this.castShadows(this.shade, this.parts.moving, true);
+    }
+
+    const u = under.uniforms;
+    const [w, h] = [target.width, target.height];
+    setLayer(under, 0, front, warpTo(camera, w, h, front, lowest(s), this.warps[0]));
+    setLayer(under, 1, wide, wide ? warpTo(camera, w, h, wide, lowest(s), this.warps[1]) : this.warps[1]);
+    const fog = this.scene.fog as THREE.FogExp2;
+    u.uBack.value.copy(this.scene.background);
+    u.uFogColor.value.copy(fog.color);
+    u.uFogDensity.value = fog.density;
+    u.gHaze.value = G.gHaze.value;
+    u.gTime.value = G.gTime.value;
+    u.gClouds.value = G.gClouds.value;
+    u.uPixels.value.set(w, h);
+    u.uView.value.copy(camera.matrixWorldInverse);
+    u.uWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
+    u.uShade.value = this.shade.shadow.map!.texture;
+    u.uShadeMatrix.value.copy(this.shade.shadow.matrix);
+    u.uShadeBias.value.set(this.shade.shadow.bias, this.shade.shadow.normalBias);
+    renderer.setRenderTarget(target);
+    renderer.clear();
+    this.stamp(under, target);
+
+    live.fog = fog;
+    live.children = [light, lights.sky, lights.fill, this.parts.grove, ...this.parts.moving, ...front.loose];
+    renderer.render(live, camera);
+    renderer.autoClear = true;
+  }
+}
+
+const overlap = (a: Rect, b: Rect): Rect | null => {
+  const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y);
+  const w = Math.min(a.x + a.w, b.x + b.w) - x, h = Math.min(a.y + a.h, b.y + b.h) - y;
+  return w > 0 && h > 0 ? { x, y, w, h } : null;
+};
+const covering = (a: Rect, b: Rect) => a.x <= b.x && a.y <= b.y && a.x + a.w >= b.x + b.w && a.y + a.h >= b.y + b.h;
+const both = (a: Rect, b: Rect): Rect => {
+  const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
+  return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
+};
+/** the strips that make `a` out of its part `b`, one side after the other, beginning where `had` leaves most to do */
+function around(a: Rect, b: Rect, had: Rect): Rect[] {
+  let now = b;
+  const sides: Array<[gap: number, strip: () => Rect]> = [
+    [had.x - a.x, () => ({ ...now, x: a.x, w: now.x - a.x })],
+    [a.x + a.w - had.x - had.w, () => ({ ...now, x: now.x + now.w, w: a.x + a.w - now.x - now.w })],
+    [had.y - a.y, () => ({ ...now, y: a.y, h: now.y - a.y })],
+    [a.y + a.h - had.y - had.h, () => ({ ...now, y: now.y + now.h, h: a.y + a.h - now.y - now.h })],
+  ];
+  return sides
+    .sort((p, q) => q[0] - p[0])
+    .map(([, strip]) => {
+      const s = strip();
+      if (s.w > 0 && s.h > 0) now = both(now, s);
+      return s;
+    })
+    .filter((s) => s.w > 0 && s.h > 0);
+}
+
+const isClear = (m: THREE.Mesh) => (Array.isArray(m.material) ? m.material.some((x) => x.transparent) : m.material.transparent);
+const trisOf = (m: THREE.Mesh) => ((m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3) * ((m as THREE.InstancedMesh).isInstancedMesh ? (m as THREE.InstancedMesh).count : 1);
+const costOf = (list: THREE.Mesh[]) => list.reduce((sum, m) => sum + trisOf(m) + CALL, 0);
+
+/** Portions of about the same size. */
+function cutUp(list: THREE.Mesh[]): Array<{ meshes: THREE.Mesh[]; cost: number }> {
+  const out: Array<{ meshes: THREE.Mesh[]; cost: number }> = [];
+  let now: THREE.Mesh[] = [], cost = 0;
+  for (const m of list) {
+    now.push(m);
+    cost += trisOf(m) + CALL;
+    if (cost < SLICE) continue;
+    out.push({ meshes: now, cost });
+    now = [];
+    cost = 0;
+  }
+  if (now.length) out.push({ meshes: now, cost });
+  return out;
+}
+
+const spheres = new WeakMap<THREE.BufferGeometry, THREE.Sphere>();
+const ball = new THREE.Sphere();
+/** does a mesh touch part of a picture? */
+function inRegion(layer: Layer, region: { x: number; y: number; w: number; h: number }): (m: THREE.Mesh) => boolean {
+  const { camera, w, h } = layer;
+  const across = (w / 2) * camera.projectionMatrix.elements[0], upright = (h / 2) * camera.projectionMatrix.elements[5];
+  return (m) => {
+    if (!m.frustumCulled) return true;
+    let s = spheres.get(m.geometry);
+    if (!s) {
+      if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+      spheres.set(m.geometry, (s = m.geometry.boundingSphere!));
+    }
+    ball.copy(s).applyMatrix4(m.matrixWorld);
+    const r = ball.radius;
+    ball.center.project(camera);
+    const x = ((ball.center.x + 1) / 2) * w, y = ((ball.center.y + 1) / 2) * h;
+    return x > region.x - r * across && x < region.x + region.w + r * across && y > region.y - r * upright && y < region.y + region.h + r * upright;
+  };
+}
+
+/** The ground under part of the view, given in metres around its centre, widened by what may lean or cast a shadow into it. */
+function groundArea(v: CameraState, midX: number, midY: number, halfW: number, halfH: number, tall: number, sun: THREE.Vector3 | null, slack: number): Area {
+  const [rx, rz, fx, fz] = [Math.cos(v.azimuth), -Math.sin(v.azimuth), -Math.sin(v.azimuth), -Math.cos(v.azimuth)];
+  const steep = Math.max(0.3, Math.sin(v.elevation));
+  const lean = tall / Math.tan(v.elevation);
+  let sr = 0, sf = 0;
+  if (sun) {
+    const shade = Math.min(70, tall / Math.max(0.2, Math.tan(Math.asin(Math.max(0.05, sun.y)))));
+    const flat = Math.hypot(sun.x, sun.z) || 1;
+    sr = ((sun.x * rx + sun.z * rz) / flat) * shade;
+    sf = ((sun.x * fx + sun.z * fz) / flat) * shade;
+  }
+  const [r0, r1] = [midX - halfW + Math.min(0, sr) - slack, midX + halfW + Math.max(0, sr) + slack];
+  const [f0, f1] = [(midY - halfH) / steep - lean + Math.min(0, sf) - slack, (midY + halfH) / steep + Math.max(0, sf) + slack];
+  const { x: vx, z: vz } = v.target;
+  return (x, z, r) => {
+    const dx = x - vx, dz = z - vz;
+    const a = dx * rx + dz * rz, b = dx * fx + dz * fz;
+    return a > r0 - r && a < r1 + r && b > f0 - r && b < f1 + r;
+  };
+}
+
+/** `region` in pixels of the picture */
+function areaOf(layer: Layer, region: { x: number; y: number; w: number; h: number }, view: CameraState): Area {
+  const { camera, w, h } = layer;
+  const px = 2 / camera.projectionMatrix.elements[0] / w, py = 2 / camera.projectionMatrix.elements[5] / h;
+  // the middle of the picture may lie beside the target
+  const c = new THREE.Vector3(0, 0, 0).unproject(camera).sub(view.target).applyMatrix3(new THREE.Matrix3().setFromMatrix4(camera.matrixWorldInverse));
+  return groundArea(view, c.x + (region.x + region.w / 2 - w / 2) * px, c.y + (region.y + region.h / 2 - h / 2) * py, (region.w / 2) * px, (region.h / 2) * py, 60, null, 8);
+}

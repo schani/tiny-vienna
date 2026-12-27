@@ -1,0 +1,104 @@
+{
+ "quadriga": [
+  {
+   "title": "File:Hofbibliothek-Wien 8158.jpg",
+   "artist": "Karl Gruber",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Hofbibliothek-Wien_8158.jpg",
+   "file": "quadriga/0.jpg",
+   "desc": "Eindrücke im Rahmen der Sommeruniversität 2018"
+  },
+  {
+   "title": "File:Rooftop statuary (13965470313).jpg",
+   "artist": "Thomas Quine",
+   "license": "CC BY 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Rooftop_statuary_(13965470313).jpg",
+   "file": "quadriga/1.jpg",
+   "desc": "Vienna, Austria, 2013"
+  },
+  {
+   "title": "File:An attic.jpg",
+   "artist": "Vi Ko",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:An_attic.jpg",
+   "file": "quadriga/2.jpg",
+   "desc": "Hofbibliothek (Hofburg), Josefsplatz, Vienna\n\n\n\n\n \n\nThis media shows the protected monument with ObjektID 13769 in Austria. (Commons, de, Wikidata)"
+  },
+  {
+   "title": "File:Hofbibliothek in Vienna, 2022-02-20 (10).jpg",
+   "artist": "Base",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Hofbibliothek_in_Vienna,_2022-02-20_(10).jpg",
+   "file": "quadriga/3.jpg",
+   "desc": "Hofbibliothek of Hofburg in Vienna"
+  }
+ ],
+ "atlas-himmel": [
+  {
+   "title": "File:Wien-Innenstadt, die Österreichische Nationalbibliothek, Atlas.JPG",
+   "artist": "Dguendel",
+   "license": "CC BY 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Wien-Innenstadt,_die_%C3%96sterreichische_Nationalbibliothek,_Atlas.JPG",
+   "file": "atlas-himmel/0.jpg",
+   "desc": "Vienna, city, Austrian National Library, Atlas"
+  },
+  {
+   "title": "File:Hofbibliothek-Wien 8159.jpg",
+   "artist": "Karl Gruber",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Hofbibliothek-Wien_8159.jpg",
+   "file": "atlas-himmel/1.jpg",
+   "desc": "Eindrücke im Rahmen der Sommeruniversität 2018"
+  },
+  {
+   "title": "File:Atlas (5993380220).jpg",
+   "artist": "Glen Scarborough from The Central Coast, Australia",
+   "license": "CC BY-SA 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Atlas_(5993380220).jpg",
+   "file": "atlas-himmel/2.jpg",
+   "desc": "Statue of Atlas at Hofbibliothek (Hofburg) in Vienna, Austria."
+  },
+  {
+   "title": "File:A heavy load (14026394702).jpg",
+   "artist": "Thomas Quine",
+   "license": "CC BY 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:A_heavy_load_(14026394702).jpg",
+   "file": "atlas-himmel/3.jpg",
+   "desc": "Vienna, Austria, 2013"
+  }
+ ],
+ "atlas-erde": [
+  {
+   "title": "File:Golden globe (12437195855).jpg",
+   "artist": "Thomas Quine",
+   "license": "CC BY 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Golden_globe_(12437195855).jpg",
+   "file": "atlas-erde/0.jpg",
+   "desc": "Vienna, Austria, 2013"
+  },
+  {
+   "title": "File:Hofbibliothek (Hofburg)-Detail.jpg",
+   "artist": "Yair Haklai",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Hofbibliothek_(Hofburg)-Detail.jpg",
+   "file": "atlas-erde/1.jpg",
+   "desc": "Hofbibliothek (Hofburg)-Detail"
+  },
+  {
+   "title": "File:Austria-00814 - Roof Sculptures (21068588895).jpg",
+   "artist": "Dennis G. Jarvis",
+   "license": "CC BY-SA 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Austria-00814_-_Roof_Sculptures_(21068588895).jpg",
+   "file": "atlas-erde/2.jpg",
+   "desc": "Statue of Emperor Joseph II in Joseph Square. The building in the background had many sculptures on the roof.\nThe square is enclosed on three sides by sections of the Hofburg Palace. Facing Augustinerstrasse is the Prunksaal (State Hall)."
+  },
+  {
+   "title": "File:Golden world (13962093371).jpg",
+   "artist": "Thomas Quine",
+   "license": "CC BY 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Golden_world_(13962093371).jpg",
+   "file": "atlas-erde/3.jpg",
+   "desc": "Vienna, Austria, 2013"
+  }
+ ]
+}

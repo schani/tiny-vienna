@@ -1,0 +1,43 @@
+import * as THREE from 'three';
+import type { BuildingRecord, CityData } from '../../types';
+import type { HeroModuleResult } from '../heroTypes';
+import { buildAkademie } from './akademie';
+import { buildOffice } from './ballhausplatzOffice';
+import { buildBundeskanzleramt } from './bundeskanzleramt';
+import { buildBurgtor } from './burgtor';
+import { litSkins, meshes, type Part } from './iconicKit';
+import { buildFerstel } from './palaisFerstel';
+import { buildPalaisHarrach } from './palaisHarrach';
+import { buildPalaisKinsky } from './palaisKinsky';
+import { buildLiechtenstein } from './palaisLiechtenstein';
+import { buildPalaisModena } from './palaisModena';
+import { buildSchoenborn } from './palaisSchoenborn';
+import { buildSchottenkirche } from './schottenkirche';
+import { buildSchubladkasten } from './schubladkasten';
+
+/** buildings made of blocks at the map edge, whose records are found by name, see context.ts */
+const BLOCKS: Array<[string, () => Part]> = [
+  ['Burgtor', buildBurgtor],
+  ['Bundeskanzleramt', buildBundeskanzleramt],
+  ['Palais Ferstel', buildFerstel],
+  ['Palais Kinsky', buildPalaisKinsky],
+  ['Palais Harrach', buildPalaisHarrach],
+  ['Palais Modena', buildPalaisModena],
+  ['Akademie der bildenden Künste', buildAkademie],
+  ['Schottenkirche', buildSchottenkirche],
+  ['Schubladkastenhaus', buildSchubladkasten],
+  ['Stadtpalais Liechtenstein', buildLiechtenstein],
+  ['Palais Schönborn-Batthyány', buildSchoenborn],
+];
+const OFFICE = 'r3934517';
+/** bell tower of the Schottenkirche, which bears the name of the abbey */
+const belfry = (b: BuildingRecord) => b.name === 'Schottenstift' && b.h > 30;
+
+export function buildLandmarksWest(data: CityData): HeroModuleResult {
+  const root = new THREE.Group();
+  root.name = 'hero-landmarks-west';
+  for (const [, build] of BLOCKS) root.add(...meshes(build(), data));
+  root.add(...meshes(buildOffice(), data, OFFICE));
+  const names = new Set(BLOCKS.map(([name]) => name));
+  return { group: root, emissiveMaterials: litSkins(), skipIds: [OFFICE], skipPredicate: (b) => names.has(b.name) || belfry(b) };
+}

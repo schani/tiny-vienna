@@ -1,0 +1,548 @@
+import * as THREE from 'three';
+import { mark } from '../../render/shading';
+import type { Area } from '../../render/detail';
+import { onLifeView, lifeView } from './kit';
+
+/**
+ * People and dogs: one skeleton, moved in the vertex shader. The page hands over where each foot stands on the ground;
+ * hip, knee and ankle follow from that, so a planted foot stays where it is whatever the body above it does.
+ */
+
+/** Which bone a corner follows. */
+export const BONE = { TORSO: 0, LEG_L: 1, LEG_R: 2, ARM_L: 3, ARM_R: 4, HEAD: 5, SKIRT: 6, HANGS_L: 7, HANGS_R: 8, PROP: 9, PAW: 10, WING: 11 } as const;
+
+/** Colours: the first seven are chosen per person, 7-10 depend on what they wear, the rest are fixed. */
+export const TINT = {
+  TOP: 0, BOTTOM: 1, SKIN: 2, HAIR: 3, ACCENT: 4, SHOES: 5, COAT: 6, FOREARM: 7, SLEEVE: 8, SHIN: 9, THIGH: 10,
+  WHITE: 11, GOLD: 12, BLACK: 13, RED: 14, STEEL: 15, WOOD: 16, PAPER: 17, LIPS: 18, GREEN: 19,
+} as const;
+const FIXED = ['#ece9e2', '#b8933f', '#1c1b1d', '#8d2327', '#8b8f94', '#7a5a3c', '#e9e0cc', '#a8584c', '#4f6b45'];
+
+/** Things to wear, carry or show; bits of a person's mask. 0 is always there. */
+export const WEAR = {
+  SHORT_HAIR: 1, LONG_HAIR: 2, BUN: 3, BOB: 4, BEARD: 5, CAP: 6, BEANIE: 7, SUNHAT: 8, BOWLER: 9, JACKET: 10, COAT: 11, SKIRT: 12, GOWN: 13,
+  BACKPACK: 14, CROSSBODY: 15, CARRIER: 16, UMBRELLA: 17, SCARF: 18, PHONE: 19, FLAG: 20, MOZART: 21, ACCORDION: 22, SHIRTFRONT: 23, VEIL: 24,
+  BLANKET: 25, CHESS: 26, BOOK: 27, BARE_FOREARMS: 28, BARE_SHINS: 29, BARE_ARMS: 30, TIGHTS: 31,
+} as const;
+export const wears = (...w: number[]): number => w.reduce((m, b) => m | (1 << b), 0) >>> 0;
+
+/** floats per person: place 4, turn 4, left foot 4, right foot 4, left arm 4, right arm 4, body 4 */
+export const POSE = 28;
+export const P = {
+  X: 0, Y: 1, Z: 2, SCALE: 3,
+  SIN: 4, COS: 5, HEAD_YAW: 6, HEAD_PITCH: 7,
+  /** where the sole stands under the ankle, in the body's own frame and scale; then height and pitch (heel up positive) */
+  LX: 8, LZ: 9, LY: 10, LP: 11, RX: 12, RZ: 13, RY: 14, RP: 15,
+  /** forwards at the shoulder, bend of the elbow, how far the bend turns inwards; the foot's yaw against the body */
+  LA: 16, LE: 17, LI: 18, LYAW: 19, RA: 20, RE: 21, RI: 22, RYAW: 23,
+  LEAN: 24, DROP: 25, SWAY: 26, FADE: 27,
+} as const;
+/**
+ * From afar the page looks after each person only now and then; in between the shader walks them on at the same speed.
+ * Then FADE is GLIDES or more, and these stand in for the feet, the yaw of the feet, and pelvis and sway.
+ */
+export const GLIDES = 4;
+export const G = {
+  SPEED: 8, TURN: 9, SINCE: 10, PHASE: 11, CLIMB: 12, STEP: 13, BUILD: 14, SWING_L: 19, SWING_R: 23,
+  /** where each foot stands or left the ground: across and along, metres from where the body was */
+  LX: 15, LZ: 24, RX: 25, RZ: 26,
+} as const;
+/** hip, ankle and half the width of the hips in one number, to the millimetre */
+export const buildOf = (hip: number, ankle: number, hipX: number): number => (Math.round(hip * 1000) * 128 + Math.round(ankle * 1000)) * 128 + Math.round(hipX * 1000);
+/** the furthest anybody is bent off their way until the next footfall, radians */
+export const BEND = 0.8;
+/** seconds after which the shader's clock begins anew */
+export const CLOCK = 1024;
+export const bodyClock = { value: 0 };
+export const setBodyClock = (seconds: number): void => void (bodyClock.value = seconds % CLOCK);
+const NAMES = ['iPlace', 'iTurn', 'iFootL', 'iFootR', 'iArmL', 'iArmR', 'iBody'];
+
+/** distance from under the ankle to the ball of the foot and to the heel, as a share of the height of the hip */
+export const BALL = 0.145, HEEL = -0.055;
+/** share of a step the foot lands ahead of the hip, and leaves the ground behind it */
+export const AHEAD = 0.48, BEHIND = 0.72;
+const DOWN = (AHEAD + BEHIND).toFixed(4);
+/** the feet of those who walk come down closer together than the hips are */
+export const NARROW = 0.6;
+/** of the arms, for each hip height the feet are apart */
+export const ARM_SWING = 0.52;
+const REACH = 0.9995;
+
+const SKELETON = /* glsl */ `
+attribute vec4 aChain;
+attribute vec4 aBone;
+attribute vec4 iPlace, iTurn, iFootL, iFootR, iArmL, iArmR, iBody;
+attribute uvec4 iLookA, iLookB;
+uniform float uNow;
+vec4 bPlace, bTurn, bFootL, bFootR, bArmL, bArmR, bBody;
+
+struct Bone { mat3 m; vec3 from; vec3 to; };
+vec3 bAt( Bone b, vec3 p ) { return b.to + b.m * ( p - b.from ); }
+bool bWears( int g ) { return ( ( iLookB.w >> uint( g ) ) & 1u ) == 1u; }
+
+mat3 bTorso; vec3 bWaist, bShift;
+vec3 bUpper( vec3 p, float w ) { return bShift + bWaist + mix( p - bWaist, bTorso * ( p - bWaist ), w ); }
+
+/** hip to ankle: thigh, shin and foot */
+void bLeg( vec3 hip, vec3 chainY, vec4 foot, float yaw, float bend, out Bone thigh, out Bone shin, out Bone sole ) {
+  float l1 = chainY.x - chainY.y, l2 = chainY.y - chainY.z;
+  vec3 f = vec3( sin( yaw ), 0.0, cos( yaw ) ), up = vec3( 0.0, 1.0, 0.0 );
+  float piv = ( foot.w > 0.0 ? ${BALL.toFixed(4)} : ${HEEL.toFixed(4)} ) * chainY.x;
+  float c = cos( foot.w ), s = sin( foot.w );
+  vec3 ff = f * c - up * s, uu = up * c + f * s;
+  vec3 ankle = vec3( foot.x, foot.z, foot.y ) + ( f - ff ) * piv + uu * chainY.z;
+  vec3 h = hip + bShift, v = ankle - h;
+  float r = length( v );
+  vec3 t = v / r;
+  r = min( r, ( l1 + l2 ) * ${REACH} );
+  ankle = h + t * r;
+  vec3 knees = normalize( vec3( sin( yaw * 0.8 ), 0.0, cos( yaw * 0.8 ) ) );
+  vec3 x = normalize( cross( knees, t ) );
+  float ca = clamp( ( l1 * l1 + r * r - l2 * l2 ) / ( 2.0 * l1 * r ), -1.0, 1.0 );
+  vec3 k = h + t * l1 * ca + cross( t, x ) * bend * l1 * sqrt( 1.0 - ca * ca );
+  vec3 t1 = normalize( k - h ), t2 = normalize( ankle - k );
+  thigh = Bone( mat3( x, - t1, cross( t1, x ) ), hip, h );
+  shin = Bone( mat3( x, - t2, cross( t2, x ) ), vec3( hip.x, chainY.y, hip.z ), k );
+  sole = Bone( mat3( cross( uu, ff ), uu, ff ), vec3( hip.x, chainY.z, hip.z ), ankle );
+}
+
+void bArm( vec4 arm, out Bone upper, out Bone fore ) {
+  vec3 at = vec3( aChain.xy, aBone.w );
+  float s = sign( at.x ), a = 0.055;
+  vec3 u = vec3( s * sin( a ), - cos( arm.x ) * cos( a ), sin( arm.x ) * cos( a ) );
+  vec3 f = vec3( 0.0, sin( arm.x ), cos( arm.x ) );
+  vec3 x = normalize( cross( f, u ) );
+  f = cross( u, x );
+  upper = Bone( mat3( x, - u, f ), at, at );
+  vec3 d = normalize( u * cos( arm.y ) + ( f * cos( arm.z ) - vec3( s, 0.0, 0.0 ) * sin( arm.z ) ) * sin( arm.y ) );
+  vec3 c = cross( u, d );
+  float k = 1.0 / ( 1.0 + max( -0.98, dot( u, d ) ) );
+  mat3 turn = mat3( vec3( 1.0 - k * ( c.y * c.y + c.z * c.z ), k * c.x * c.y + c.z, k * c.x * c.z - c.y ),
+                    vec3( k * c.x * c.y - c.z, 1.0 - k * ( c.x * c.x + c.z * c.z ), k * c.y * c.z + c.x ),
+                    vec3( k * c.x * c.z + c.y, k * c.y * c.z - c.x, 1.0 - k * ( c.x * c.x + c.y * c.y ) ) );
+  fore = Bone( turn * upper.m, vec3( at.x, aChain.z, at.z ), at + u * ( aChain.y - aChain.z ) );
+}
+
+/** across, along and yaw of someone after t seconds, and a place in their frame seen from where they were */
+vec3 bWay( float t ) {
+  float b = clamp( iFootL.y * t * 0.5, - ${BEND}, ${BEND} );
+  return vec3( vec2( sin( b ), cos( b ) ) * iFootL.x * t * ( 1.0 - b * b / 6.0 ), 2.0 * b );
+}
+vec2 bTurned( vec2 v, float a ) { return vec2( v.x * cos( a ) + v.y * sin( a ), v.y * cos( a ) - v.x * sin( a ) ); }
+
+/** A foot that came down u steps ago and stands at, or left, from. xyzw as in iFootL; how far the hip must come down for the leg to reach. */
+vec4 bStride( float u, vec2 from, float side, vec3 now, float age, vec3 build, float effort, out float drop ) {
+  float stride = iFootR.y, hip = build.x, ankle = build.y;
+  vec2 at = from;
+  float left = 2.0 - u;
+  u += iFootL.x * age / stride;
+  if ( u > ${DOWN} ) {
+    vec3 w = bWay( left * stride / iFootL.x );
+    at = mix( from, w.xy + bTurned( vec2( side, ${AHEAD} * stride ), w.z ), smoothstep( ${DOWN}, 2.0, u ) );
+  }
+  at = bTurned( at - now.xy, - now.z ) / iPlace.w;
+  float t = u < 2.0 ? max( 0.0, ( u - ${DOWN} ) / ${(2 - AHEAD - BEHIND).toFixed(4)} ) : 0.0;
+  float off = 0.68 * effort, on = 0.3 * effort, lift = 0.0, pitch = 0.0;
+  if ( t > 0.0 ) {
+    pitch = t < 0.45 ? off + ( 0.1 * effort - off ) * smoothstep( 0.0, 0.45, t ) : 0.1 * effort - ( 0.1 * effort + on ) * smoothstep( 0.45, 1.0, t );
+    lift = sin( PI * t ) * ( 0.035 + 0.02 * effort ) * hip / 0.915;
+  } else {
+    float k = at.y / max( 0.25 * hip, stride / iPlace.w );
+    pitch = k > 0.24 ? - on * min( 1.0, ( k - 0.24 ) / ${(AHEAD - 0.24).toFixed(4)} ) : k < -0.16 ? off * pow( min( 1.0, ( -0.16 - k ) / ${(BEHIND - 0.16).toFixed(4)} ), 1.4 ) : 0.0;
+  }
+  float piv = ( pitch > 0.0 ? ${BALL.toFixed(4)} : ${HEEL.toFixed(4)} ) * hip, c = cos( pitch ), s = sin( pitch );
+  float leg = ( hip - ankle ) * 0.985, z = at.y + piv - c * piv + s * ankle, x = abs( at.x ) - build.z;
+  drop = ( hip - lift - s * piv - c * ankle - sqrt( max( 0.01, leg * leg - z * z - x * x ) ) ) * max( 0.0, 1.0 - 4.0 * t );
+  return vec4( at, lift, pitch );
+}
+
+/** Takes the pose as it is, or walks someone on from where the page last saw them. */
+void bState() {
+  bPlace = iPlace; bTurn = iTurn; bFootL = iFootL; bFootR = iFootR; bArmL = iArmL; bArmR = iArmR; bBody = iBody;
+  if ( iBody.w < ${GLIDES}.0 ) return;
+  float age = mod( uNow - iFootL.z, ${CLOCK}.0 );
+  vec3 now = bWay( age ), build = mod( floor( iFootR.z / vec3( 16384.0, 128.0, 1.0 ) ), vec3( 1024.0, 128.0, 128.0 ) ) * 0.001;
+  bPlace.xyz += vec3( now.x * iTurn.y + now.y * iTurn.x, iFootR.x * iFootL.x * age, now.y * iTurn.y - now.x * iTurn.x );
+  float c = cos( now.z ), s = sin( now.z );
+  bTurn.xy = vec2( iTurn.x * c + iTurn.y * s, iTurn.y * c - iTurn.x * s );
+  float effort = min( 1.0, iFootL.x / 0.7 ), side = build.z * iPlace.w * ${NARROW}, dl, dr;
+  bFootL = bStride( iFootL.w, vec2( iFootR.w, iBody.x ), - side, now, age, build, effort, dl );
+  bFootR = bStride( mod( iFootL.w + 1.0, 2.0 ), iBody.yz, side, now, age, build, effort, dr );
+  float swing = ( bFootR.y - bFootL.y ) * ( 0.915 / build.x ) * ${ARM_SWING};
+  bArmL.xy += vec2( 1.0, 0.9 * step( 0.0, swing ) ) * swing * iArmL.w;
+  bArmR.xy -= vec2( 1.0, 0.9 * step( swing, 0.0 ) ) * swing * iArmR.w;
+  bArmL.w = - 0.05;
+  bArmR.w = 0.05;
+  bBody = vec4( build.z > 0.0 ? 0.035 : 0.0, max( 0.004, max( dl, dr ) ), 0.0, iBody.w - ${GLIDES}.0 );
+}
+
+void bPose( inout vec3 p, inout vec3 n ) {
+  bState();
+  int code = int( aBone.x + 0.5 );
+  int part = code & 15, wear = code >> 4;
+  if ( bPlace.w == 0.0 || ( wear > 0 && ! bWears( wear ) ) ) { p = vec3( 0.0, -1e4, 0.0 ); return; }
+  float u = aBone.y;
+  float girth = float( iLookA.x >> 24 ) / 255.0 * 0.5 - 0.12;
+  float wide = float( iLookA.y >> 24 ) / 255.0;
+  bool jacket = bWears( ${WEAR.JACKET} );
+
+  bWaist = vec3( 0.0, 0.0, 0.0 );
+  bShift = vec3( bBody.z, - bBody.y, 0.0 );
+  float tw = clamp( bFootL.y - bFootR.y, -1.0, 1.0 ) * 0.16;
+  float cl = cos( bBody.x ), sl = sin( bBody.x ), ct = cos( tw ), st = sin( tw );
+  // lean about the hip, shoulders turning against the legs
+  bTorso = mat3( 1.0, 0.0, 0.0, 0.0, cl, sl, 0.0, - sl, cl ) * mat3( ct, 0.0, - st, 0.0, 1.0, 0.0, st, 0.0, ct );
+
+  if ( part == ${BONE.TORSO} ) {
+    bWaist.y = aChain.x;
+    p.xz *= 1.0 + girth * u * ( 1.0 - 0.35 * u );
+    p = bUpper( p, u );
+    n = mix( n, bTorso * n, u );
+  } else if ( part <= ${BONE.LEG_R} ) {
+    vec4 foot = part == ${BONE.LEG_L} ? bFootL : bFootR;
+    float yaw = part == ${BONE.LEG_L} ? bArmL.w : bArmR.w;
+    float thick = 1.0 + girth * 0.5;
+    if ( u < 2.5 ) {
+      if ( bWears( ${WEAR.BARE_SHINS} ) || bWears( ${WEAR.TIGHTS} ) || bWears( ${WEAR.MOZART} ) ) thick *= ( u > 1.4 || bWears( ${WEAR.SKIRT} ) ) ? 0.76 : 1.08;
+      else thick *= 0.88 + wide * ( 0.12 + 0.3 * smoothstep( 0.8, 2.0, u ) );
+      p.xz = aChain.x * vec2( 1.0, 0.0 ) + ( p.xz - aChain.x * vec2( 1.0, 0.0 ) ) * thick;
+    }
+    Bone thigh, shin, sole;
+    bLeg( vec3( aChain.xy, aBone.w ), aChain.yzw, foot, yaw, aBone.w < 0.0 ? -1.0 : 1.0, thigh, shin, sole );
+    vec3 a, b; mat3 ma, mb;
+    if ( u < 1.0 ) { a = p + bShift; ma = mat3( 1.0 ); b = bAt( thigh, p ); mb = thigh.m; }
+    else if ( u < 2.0 ) { a = bAt( thigh, p ); ma = thigh.m; b = bAt( shin, p ); mb = shin.m; u -= 1.0; }
+    else { a = bAt( shin, p ); ma = shin.m; b = bAt( sole, p ); mb = sole.m; u -= 2.0; }
+    n = mix( ma * n, mb * n, u );
+    p = mix( a, b, u );
+  } else if ( part == ${BONE.SKIRT} ) {
+    Bone tl, sl2, fl, tr, sr, fr;
+    float x0 = aChain.x;
+    bLeg( vec3( - x0, aChain.y, 0.0 ), aChain.yzw, bFootL, bArmL.w, 1.0, tl, sl2, fl );
+    bLeg( vec3( x0, aChain.y, 0.0 ), aChain.yzw, bFootR, bArmR.w, 1.0, tr, sr, fr );
+    p.xz *= 1.0 + girth * ( 1.0 - u ) * 0.45 + girth * 0.5 * u;
+    float k = smoothstep( aChain.z + 0.12, aChain.z - 0.12, p.y );
+    vec3 a = mix( bAt( tl, p ), bAt( sl2, p ), k ), b = mix( bAt( tr, p ), bAt( sr, p ), k );
+    // cloth lies on the leg that is further out on its side
+    float front = clamp( p.z / 0.1, -1.0, 1.0 );
+    vec3 d = ( a - b ) * 0.5;
+    vec3 q = ( a + b ) * 0.5 + d * sign( d.z + d.y * 0.01 ) * front;
+    n = normalize( mix( n, 0.5 * ( tl.m + tr.m ) * n, u ) );
+    p = mix( p + bShift, q, u );
+  } else if ( part == ${BONE.HEAD} ) {
+    vec3 neck = vec3( 0.0, aChain.y, aBone.w );
+    float cy = cos( bTurn.z * u ), sy = sin( bTurn.z * u ), cp = cos( bTurn.w * u ), sp = sin( bTurn.w * u );
+    mat3 m = mat3( cy, 0.0, - sy, 0.0, 1.0, 0.0, sy, 0.0, cy ) * mat3( 1.0, 0.0, 0.0, 0.0, cp, sp, 0.0, - sp, cp );
+    bWaist.y = aChain.x;
+    p = bUpper( neck + m * ( p - neck ), 1.0 );
+    n = bTorso * m * n;
+  } else if ( part <= ${BONE.HANGS_R} ) {
+    vec4 arm = part == ${BONE.ARM_L} || part == ${BONE.HANGS_L} ? bArmL : bArmR;
+    Bone upper, fore;
+    bArm( arm, upper, fore );
+    bWaist.y = aChain.y * 0.63;
+    if ( part >= ${BONE.HANGS_L} ) {
+      vec3 wrist = vec3( aChain.x, aChain.w, aBone.w );
+      p = bUpper( bAt( fore, wrist ), 1.0 ) + p - wrist;
+    } else {
+      vec3 at = vec3( aChain.x, 0.0, aBone.w );
+      float thick = 1.0 + girth * 0.4;
+      if ( u < 2.5 ) thick *= jacket ? 1.14 : bWears( ${WEAR.BARE_ARMS} ) || ( u > 1.4 && bWears( ${WEAR.BARE_FOREARMS} ) ) ? 0.84 : 1.0;
+      p.xz = at.xz + ( p.xz - at.xz ) * thick;
+      p.x += sign( at.x ) * max( 0.0, girth ) * 0.1;
+      vec3 a, b; mat3 ma, mb;
+      if ( u < 1.0 ) { a = p; ma = mat3( 1.0 ); b = bAt( upper, p ); mb = upper.m; }
+      else { a = bAt( upper, p ); ma = upper.m; b = bAt( fore, p ); mb = fore.m; u = min( u - 1.0, 1.0 ); }
+      p = bUpper( mix( a, b, u ), 1.0 );
+      n = bTorso * mix( ma * n, mb * n, u );
+    }
+  } else if ( part == ${BONE.PAW} ) {
+    // dogs trot: the paws across from each other move together
+    bool pair = aChain.x * aBone.w > 0.0;
+    vec4 foot = pair ? bFootL : bFootR;
+    float yaw = pair ? bArmL.w : bArmR.w;
+    foot.xy += vec2( cos( yaw ) * aChain.x + sin( yaw ) * aBone.w, cos( yaw ) * aBone.w - sin( yaw ) * aChain.x );
+    Bone thigh, shin, sole;
+    bLeg( vec3( aChain.xy, aBone.w ), aChain.yzw, foot, yaw, -1.0, thigh, shin, sole );
+    vec3 a, b; mat3 ma, mb;
+    if ( u < 1.0 ) { a = p + bShift; ma = mat3( 1.0 ); b = bAt( thigh, p ); mb = thigh.m; }
+    else if ( u < 2.0 ) { a = bAt( thigh, p ); ma = thigh.m; b = bAt( shin, p ); mb = shin.m; u -= 1.0; }
+    else { a = bAt( shin, p ); ma = shin.m; b = bAt( sole, p ); mb = sole.m; u -= 2.0; }
+    n = mix( ma * n, mb * n, u );
+    p = mix( a, b, u );
+  } else if ( part == ${BONE.WING} ) {
+    // from the shoulder, the outer half once more
+    float s = sign( aChain.x ), a = s * bArmL.x * ( 1.0 + 0.5 * u );
+    vec3 at = vec3( aChain.xy, 0.0 );
+    mat3 m = mat3( cos( a ), sin( a ), 0.0, - sin( a ), cos( a ), 0.0, 0.0, 0.0, 1.0 );
+    bWaist.y = aChain.z;
+    p = bUpper( at + m * ( p - at ), 1.0 );
+    n = bTorso * m * n;
+  }
+  mat3 turn = mat3( bTurn.y, 0.0, - bTurn.x, 0.0, 1.0, 0.0, bTurn.x, 0.0, bTurn.y );
+  p = bPlace.xyz + turn * p * bPlace.w;
+  n = turn * n;
+}
+`;
+
+const LOOK = /* glsl */ `
+vec3 bColor( uint c ) { vec3 s = vec3( float( ( c >> 16 ) & 255u ), float( ( c >> 8 ) & 255u ), float( c & 255u ) ) / 255.0; return s * s * ( 0.31 + 0.69 * s ); }
+vec3 bTint() {
+  int slot = int( aBone.z );
+  float shade = fract( aBone.z ) / 0.98;
+  bool legs = slot == ${TINT.SHIN} || slot == ${TINT.THIGH};
+  if ( slot == ${TINT.SHIN} && bWears( ${WEAR.MOZART} ) ) slot = ${TINT.WHITE};
+  else if ( legs ) slot = bWears( ${WEAR.TIGHTS} ) && ( slot == ${TINT.SHIN} || bWears( ${WEAR.SKIRT} ) ) ? ${TINT.SHOES} : bWears( ${WEAR.BARE_SHINS} ) && ( slot == ${TINT.SHIN} || bWears( ${WEAR.SKIRT} ) ) ? ${TINT.SKIN} : ${TINT.BOTTOM};
+  else if ( slot == ${TINT.SLEEVE} ) slot = bWears( ${WEAR.JACKET} ) ? ${TINT.COAT} : bWears( ${WEAR.BARE_ARMS} ) ? ${TINT.SKIN} : ${TINT.TOP};
+  else if ( slot == ${TINT.FOREARM} ) slot = bWears( ${WEAR.JACKET} ) ? ${TINT.COAT} : bWears( ${WEAR.BARE_ARMS} ) || bWears( ${WEAR.BARE_FOREARMS} ) ? ${TINT.SKIN} : ${TINT.TOP};
+  vec3 c;
+  if ( slot < 4 ) c = bColor( iLookA[ slot ] );
+  else if ( slot < 7 ) c = bColor( iLookB[ slot - 4 ] );
+  else c = FIXED_TINT[ slot - 11 ];
+  return c * shade;
+}
+`;
+
+const fixedTint = () => {
+  const c = new THREE.Color();
+  return `const vec3 FIXED_TINT[ ${FIXED.length} ] = vec3[ ${FIXED.length} ]( ${FIXED.map((h) => `vec3( ${c.set(h).toArray().map((v) => v.toFixed(4)).join(', ')} )`).join(', ')} );\n`;
+};
+
+let material: THREE.MeshStandardMaterial | null = null;
+let depth: THREE.MeshDepthMaterial | null = null;
+
+function bodyMaterial(): THREE.MeshStandardMaterial {
+  if (material) return material;
+  const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.82, metalness: 0 });
+  mark(m, 'G_CLEAN', 'G_NO_SNOW');
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uNow = bodyClock;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${SKELETON}${fixedTint()}${LOOK}varying vec3 vTint;\nvarying float vFade;`)
+      .replace('#include <beginnormal_vertex>', 'vec3 bP = position, objectNormal = normal;\nbPose( bP, objectNormal );\nvTint = bTint();\nvFade = bBody.w;')
+      .replace('#include <begin_vertex>', 'vec3 transformed = bP;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vTint;\nvarying float vFade;')
+      .replace('#include <color_fragment>', 'if ( vFade > 0.0 && fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) ) < vFade ) discard;\ndiffuseColor.rgb *= vTint;');
+  };
+  m.customProgramCacheKey = () => 'tiny-wien-body-v2';
+  return (material = m);
+}
+
+function bodyDepth(): THREE.MeshDepthMaterial {
+  if (depth) return depth;
+  const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uNow = bodyClock;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${SKELETON}`)
+      .replace('#include <begin_vertex>', 'vec3 transformed = position, bN = vec3( 0.0, 1.0, 0.0 );\nbPose( transformed, bN );');
+  };
+  m.customProgramCacheKey = () => 'tiny-wien-body-depth-v2';
+  return (depth = m);
+}
+
+/** the same person close up, across a square and from high above */
+export interface Shapes {
+  near: THREE.BufferGeometry;
+  mid: THREE.BufferGeometry;
+  far: THREE.BufferGeometry;
+}
+
+export interface Look {
+  top: number;
+  bottom: number;
+  skin: number;
+  hair: number;
+  accent: number;
+  shoes: number;
+  coat: number;
+  /** of WEAR */
+  mask: number;
+  /** 0..1, 0.24 is slim */
+  girth: number;
+  /** 0..1 of the trouser legs */
+  wide: number;
+}
+
+/** Everyone of one build, drawn in one go. `p` holds POSE floats per person. */
+export class BodyMesh {
+  readonly mesh: THREE.Mesh;
+  readonly p: Float32Array;
+  readonly look: Uint32Array;
+  count = 0;
+  private readonly shapes: THREE.InstancedBufferGeometry[];
+  private readonly poses: THREE.InstancedInterleavedBuffer;
+  private readonly looks: THREE.InstancedInterleavedBuffer;
+  /** who each instance is, and which instance each person is, -1 for nobody */
+  private readonly drawn: Int32Array;
+  private readonly at: Int32Array;
+  /** instances in the picture */
+  private n = 0;
+  /** the first of them get a new pose every frame */
+  private lively = 0;
+  /** people looked at by the last commit */
+  private known = 0;
+  /** instances with a new pose or look: first, end, first, end … */
+  private readonly moved: number[] = [];
+  private readonly changed: number[] = [];
+
+  constructor(shapes: Shapes, readonly capacity: number, name: string) {
+    this.p = new Float32Array(capacity * POSE);
+    this.look = new Uint32Array(capacity * 8);
+    this.drawn = new Int32Array(capacity).fill(-1);
+    this.at = new Int32Array(capacity).fill(-1);
+    this.poses = new THREE.InstancedInterleavedBuffer(new Float32Array(capacity * POSE), POSE, 1);
+    this.poses.setUsage(THREE.DynamicDrawUsage);
+    this.looks = new THREE.InstancedInterleavedBuffer(new Uint32Array(capacity * 8), 8, 1);
+    const attributes: Array<[string, THREE.InterleavedBufferAttribute]> = NAMES.map((n, i) => [n, new THREE.InterleavedBufferAttribute(this.poses, 4, i * 4)]);
+    attributes.push(['iLookA', new THREE.InterleavedBufferAttribute(this.looks, 4, 0)], ['iLookB', new THREE.InterleavedBufferAttribute(this.looks, 4, 4)]);
+    this.shapes = [shapes.near, shapes.mid, shapes.far].map((g) => {
+      const out = new THREE.InstancedBufferGeometry();
+      out.index = g.index;
+      for (const [n, a] of Object.entries(g.attributes)) out.setAttribute(n, a);
+      for (const [n, a] of attributes) out.setAttribute(n, a);
+      out.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity);
+      out.instanceCount = 0;
+      return out;
+    });
+    this.mesh = new THREE.Mesh(this.shapes[lifeView.lod], bodyMaterial());
+    this.mesh.name = name;
+    this.mesh.frustumCulled = false;
+    this.mesh.castShadow = true;
+    this.mesh.receiveShadow = true;
+    this.mesh.customDepthMaterial = bodyDepth();
+    onLifeView((lod) => (this.mesh.geometry = this.shapes[lod]));
+  }
+
+  alloc(): number {
+    if (this.count >= this.capacity) return -1;
+    const i = this.count++;
+    this.p.fill(0, i * POSE, i * POSE + POSE);
+    return i;
+  }
+
+  hide(i: number): void {
+    this.p[i * POSE + P.SCALE] = 0;
+  }
+
+  dress(i: number, l: Look): void {
+    const byte = (v: number) => Math.max(0, Math.min(255, Math.round(v * 255)));
+    this.look.set([l.top + byte(l.girth) * 2 ** 24, l.bottom + byte(l.wide) * 2 ** 24, l.skin, l.hair, l.accent, l.shoes, l.coat, l.mask], i * 8);
+    if (this.at[i] >= 0) this.recolor(this.at[i]);
+  }
+
+  setMask(i: number, mask: number): void {
+    this.look[i * 8 + 7] = mask;
+    if (this.at[i] >= 0) this.recolor(this.at[i]);
+  }
+
+  /** how many are in the picture, and who is the n-th */
+  get shown(): number {
+    return this.n;
+  }
+  who(n: number): number {
+    return this.drawn[n];
+  }
+
+  /** puts someone, or their new pose, into the picture */
+  put(i: number): void {
+    let n = this.at[i];
+    if (n < 0) {
+      n = this.at[i] = this.n++;
+      this.drawn[n] = i;
+      this.recolor(n);
+    }
+    this.repose(n);
+  }
+
+  /** Keeps those with a new pose every frame side by side for the upload. */
+  liven(i: number, on: boolean): void {
+    const n = this.at[i];
+    if (n < 0 || n < this.lively === on) return;
+    const to = on ? this.lively++ : --this.lively, other = this.drawn[to];
+    if (n === to) return;
+    this.drawn[to] = i;
+    this.drawn[n] = other;
+    this.at[i] = to;
+    this.at[other] = n;
+    for (const k of [n, to]) {
+      this.repose(k);
+      this.recolor(k);
+    }
+  }
+
+  /** takes someone out of the picture */
+  take(i: number): void {
+    this.liven(i, false);
+    const n = this.at[i];
+    if (n < 0) return;
+    this.at[i] = -1;
+    const last = --this.n;
+    if (n === last) return;
+    this.at[(this.drawn[n] = this.drawn[last])] = n;
+    this.repose(n);
+    this.recolor(n);
+  }
+
+  private repose(n: number): void {
+    const { p } = this, to = this.poses.array as Float32Array;
+    for (let k = 0, o = this.drawn[n] * POSE, at = n * POSE; k < POSE; k++) to[at + k] = p[o + k];
+    note(this.moved, n);
+  }
+
+  private recolor(n: number): void {
+    const to = this.looks.array as Uint32Array;
+    for (let k = 0, o = this.drawn[n] * 8, at = n * 8; k < 8; k++) to[at + k] = this.look[o + k];
+    note(this.changed, n);
+  }
+
+  /** everyone in view, as they stand in `p` */
+  commit(inside: Area = lifeView.inside): void {
+    const { p, count } = this;
+    for (let i = count; i < this.known; i++) this.take(i);
+    this.known = count;
+    for (let i = 0; i < count; i++) {
+      const o = i * POSE;
+      if (p[o + P.SCALE] !== 0 && inside(p[o], p[o + 2], 2)) this.put(i);
+      else this.take(i);
+    }
+    this.send();
+  }
+
+  /** hands what has changed to the graphics card */
+  send(): void {
+    for (const g of this.shapes) g.instanceCount = this.n;
+    this.mesh.visible = this.n > 0;
+    upload(this.poses, this.moved);
+    upload(this.looks, this.changed);
+  }
+}
+
+/** Adds one to a list of a few spans: to a new one, or by stretching the nearest. */
+function note(spans: number[], n: number): void {
+  let best = -1, gap = spans.length < 10 ? 2 : Infinity;
+  for (let k = 0; k < spans.length; k += 2) {
+    const d = n < spans[k] ? spans[k] - n : n >= spans[k + 1] ? n - spans[k + 1] : -1;
+    if (d < 0) return;
+    if (d >= gap) continue;
+    gap = d;
+    best = k;
+  }
+  if (best < 0) spans.push(n, n + 1);
+  else {
+    spans[best] = Math.min(spans[best], n);
+    spans[best + 1] = Math.max(spans[best + 1], n + 1);
+  }
+}
+
+function upload(b: THREE.InstancedInterleavedBuffer, spans: number[]): void {
+  if (!spans.length) return;
+  // not drawn for a while: all at once
+  if (b.updateRanges.length > 20) {
+    b.clearUpdateRanges();
+    b.addUpdateRange(0, b.array.length);
+  } else for (let k = 0; k < spans.length; k += 2) b.addUpdateRange(spans[k] * b.stride, (spans[k + 1] - spans[k]) * b.stride);
+  spans.length = 0;
+  b.needsUpdate = true;
+}

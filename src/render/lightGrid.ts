@@ -1,0 +1,521 @@
+import * as THREE from 'three';
+import { request } from './programs';
+import { G, GRID_CURVE, GRID_TOP } from './shading';
+
+/**
+ * Light that never changes, or only with the sun, stored in 3D grids over the map: how much sky each point sees and from where,
+ * light bounced off walls and paving, and lamplight. Rays run over a height map of the finished city.
+ * The work is cut into slices so that no frame waits for it.
+ */
+
+export interface GridLamp {
+  x: number;
+  y: number;
+  z: number;
+  color: THREE.ColorRepresentation;
+  power: number;
+  reach: number;
+  /** shines downwards only */
+  down?: boolean;
+}
+
+const LAYERS = 16;
+/** cells in metres */
+const FINE = 2;
+const COARSE = 4;
+
+const VERT = /* glsl */ `
+out vec2 vUv;
+void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }`;
+
+const COMMON = /* glsl */ `
+precision highp float;
+precision highp sampler3D;
+in vec2 vUv;
+layout( location = 0 ) out vec4 result;
+uniform sampler2D tTop, tGround, tRoof, tWall;
+uniform vec4 uBox;
+uniform float uLayer;
+vec2 at( vec2 xz ) { return ( xz - uBox.xy ) / uBox.zw; }
+// the pictures from above have north on top
+vec2 seen( vec2 xz ) { vec2 u = at( xz ); return vec2( u.x, 1.0 - u.y ); }
+float top( vec2 xz ) { return max( textureLod( tTop, seen( xz ), 0.0 ).r, textureLod( tGround, at( xz ), 0.0 ).r + 0.2 ); }
+float street( vec2 xz ) { return textureLod( tGround, at( xz ), 0.0 ).r; }
+vec3 cell( vec3 w ) { return vec3( at( w.xz ), pow( clamp( ( w.y - street( w.xz ) ) / ${GRID_TOP.toFixed(1)}, 0.0, 1.0 ), ${(1 / GRID_CURVE).toFixed(4)} ) ); }
+vec3 centre() {
+  vec2 xz = uBox.xy + vUv * uBox.zw;
+  return vec3( xz.x, street( xz ) + ${GRID_TOP.toFixed(1)} * pow( ( uLayer + 0.5 ) / ${LAYERS.toFixed(1)}, ${GRID_CURVE.toFixed(4)} ), xz.y );
+}
+/** cells inside a wall take the light just outside it, so none seeps through and none goes dark at the edge */
+vec3 outside( vec3 p ) {
+  if ( top( p.xz ) <= p.y + 0.15 ) return p;
+  for ( int r = 1; r <= 4; r ++ )
+    for ( int a = 0; a < 8; a ++ ) {
+      float t = float( a ) * 0.7854 + float( r ) * 0.39;
+      vec2 q = p.xz + vec2( cos( t ), sin( t ) ) * float( r ) * 1.3;
+      if ( top( q ) <= p.y + 0.15 ) return vec3( q.x, p.y, q.y );
+    }
+  return vec3( p.x, max( p.y, top( p.xz ) + 0.3 ), p.z );
+}`;
+
+const SKY = /* glsl */ `${COMMON}
+void main() {
+  vec3 p = outside( centre() );
+  float whole = 0.0;
+  vec3 lean = vec3( 0.0 );
+  const int N = 20;
+  for ( int a = 0; a < N; a ++ ) {
+    float t = ( float( a ) + 0.5 ) * 6.28318 / float( N );
+    vec2 d = vec2( cos( t ), sin( t ) );
+    float rise = 0.0, s = 1.2;
+    for ( int k = 0; k < 13; k ++ ) {
+      rise = max( rise, ( top( p.xz + d * s ) - p.y ) / s );
+      s *= 1.42;
+    }
+    float h = atan( rise );
+    whole += ( 1.0 - sin( h ) ) * 0.5;
+    float side = 0.5 * ( 0.785398 - h * 0.5 - sin( 2.0 * h ) * 0.25 );
+    lean += vec3( d.x * side, 0.25 * cos( h ) * cos( h ), d.y * side );
+  }
+  result = vec4( lean / float( N ) * 2.0 + 0.5, whole / float( N ) * 2.0 );
+}`;
+
+/** One bounce, gathered over the whole sphere; the former result feeds the next one. */
+const BOUNCE = /* glsl */ `${COMMON}
+uniform sampler3D tSky, tBefore;
+uniform vec3 uSun;
+uniform bool uFromSun;
+float sunlit( vec3 p ) {
+  float s = 1.6;
+  for ( int k = 0; k < 13; k ++ ) {
+    vec3 q = p + uSun * s;
+    if ( top( q.xz ) > q.y ) return 0.0;
+    s *= 1.42;
+  }
+  return 1.0;
+}
+void main() {
+  vec3 p = outside( centre() );
+  vec3 sum = vec3( 0.0 );
+  const int N = 36;
+  for ( int i = 0; i < N; i ++ ) {
+    float y = 1.0 - ( 2.0 * float( i ) + 1.0 ) / float( N );
+    float t = float( i ) * 2.39996;
+    vec3 d = vec3( cos( t ) * sqrt( 1.0 - y * y ), y, sin( t ) * sqrt( 1.0 - y * y ) );
+    float s = 0.8, before = p.y - 1.0;
+    vec3 last = p;
+    for ( int k = 0; k < 14; k ++ ) {
+      vec3 q = p + d * s;
+      float h = top( q.xz );
+      if ( h > q.y ) {
+        bool wall = h - before > 2.5 && last.y > before + 0.4;
+        vec3 n = wall ? - normalize( vec3( d.x, 0.0, d.z ) + 1e-5 ) : vec3( 0.0, 1.0, 0.0 );
+        vec3 hit = wall ? mix( last, q, 0.3 ) : vec3( last.x, h + 0.4, last.z );
+        vec3 own = wall ? textureLod( tWall, at( q.xz ), 0.0 ).rgb : textureLod( tRoof, seen( q.xz ), 2.0 ).rgb;
+        vec4 sky = textureLod( tSky, cell( hit + n ), 0.0 );
+        float open = clamp( sky.a * 0.5 + dot( n, sky.rgb - 0.5 ), 0.0, 1.0 );
+        vec3 old = textureLod( tBefore, cell( hit + n ), 0.0 ).rgb;
+        vec3 e = old * old * ( 1.0 - open ) / max( 0.2, 1.0 - sky.a * 0.5 );
+        if ( uFromSun ) e += max( 0.0, dot( n, uSun ) ) * ( uSun.y > 0.0 ? sunlit( hit + n * 0.6 ) : 0.0 );
+        else e += vec3( open );
+        sum += own * e;
+        break;
+      }
+      before = h;
+      last = q;
+      s *= 1.44;
+    }
+  }
+  result = vec4( sqrt( min( sum / float( N ) / ( uFromSun ? 1.3 : 1.0 ), 1.0 ) ), 1.0 );
+}`;
+
+const LAMP_VERT = /* glsl */ `
+in vec4 iAt;
+in vec4 iColor;
+uniform vec4 uBox;
+flat out vec4 vAt;
+flat out vec4 vColor;
+out vec2 vUv;
+void main() {
+  vAt = iAt;
+  vColor = iColor;
+  vUv = ( iAt.xz + position.xy * iAt.w - uBox.xy ) / uBox.zw;
+  gl_Position = vec4( vUv * 2.0 - 1.0, 0.0, 1.0 );
+}`;
+
+const LAMP = /* glsl */ `${COMMON}
+flat in vec4 vAt;
+flat in vec4 vColor;
+uniform bool uDirection;
+void main() {
+  vec3 p = outside( centre() );
+  vec3 to = vAt.xyz - p;
+  float d = length( to );
+  float reach = vAt.w;
+  if ( d > reach ) discard;
+  float seen = 1.0;
+  for ( int k = 1; k < 7; k ++ ) {
+    vec3 q = p + to * float( k ) / 7.5;
+    seen = min( seen, smoothstep( -2.2, -0.5, q.y - top( q.xz ) ) );
+  }
+  if ( seen <= 0.0 ) discard;
+  vec3 dir = to / max( d, 0.3 );
+  float fade = 1.0 - d / reach;
+  float l = seen * fade * fade / ( 1.0 + d * d * 0.09 );
+  float down = abs( vColor.a );
+  if ( vColor.a > 0.0 ) l *= smoothstep( -0.3, 0.35, dir.y ) * 1.2;
+  vec3 c = vColor.rgb * l;
+  result = uDirection ? vec4( dir * dot( c, vec3( 0.333 ) ), 1.0 ) : vec4( c, 1.0 );
+}`;
+
+const PACK = /* glsl */ `${COMMON}
+uniform sampler3D tLight, tDirection;
+uniform bool uDirection;
+void main() {
+  vec3 at3 = vec3( vUv, ( uLayer + 0.5 ) / ${LAYERS.toFixed(1)} );
+  vec3 l = textureLod( tLight, at3, 0.0 ).rgb;
+  if ( uDirection ) result = vec4( textureLod( tDirection, at3, 0.0 ).rgb / max( 0.001, dot( l, vec3( 0.333 ) ) ) * 0.5 + 0.5, 1.0 );
+  else result = vec4( sqrt( min( l / 6.0, 1.0 ) ), 1.0 );
+}`;
+
+const material = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, vertexShader = VERT) =>
+  new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
+
+export interface LightGrid {
+  /** re-bakes the sun's bounce for a new direction (towards the sun) */
+  setSun: (dir: THREE.Vector3) => void;
+  setLamps: (lamps: GridLamp[]) => void;
+  /** does a share of the waiting work; `all` finishes it */
+  step: (dt: number, all?: boolean) => void;
+  readonly busy: boolean;
+}
+
+export interface GridSource {
+  /** min x, min z, width, depth */
+  box: THREE.Vector4;
+  /** what blocks light */
+  solid: THREE.Object3D[];
+  /** seen from above for its colour only */
+  floor: THREE.Object3D;
+  ground: (x: number, z: number) => number;
+  walls: Array<{ outer: Array<[number, number]>; color: string }>;
+}
+
+export function createLightGrid(renderer: THREE.WebGLRenderer, scene: THREE.Scene, src: GridSource): LightGrid {
+  const { box } = src;
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+  quad.frustumCulled = false;
+  const stage = new THREE.Scene();
+  stage.add(quad);
+
+  const quietly = (draw: () => void) => {
+    const { autoClear, shadowMap } = renderer;
+    const target = renderer.getRenderTarget();
+    const waiting = shadowMap.needsUpdate;
+    const clear = renderer.getClearColor(new THREE.Color());
+    const alpha = renderer.getClearAlpha();
+    shadowMap.needsUpdate = false;
+    draw();
+    shadowMap.needsUpdate = waiting;
+    renderer.setRenderTarget(target);
+    renderer.setClearColor(clear, alpha);
+    renderer.autoClear = autoClear;
+  };
+
+  // --- the city seen from straight above: heights and colours -----------------------------------------------------------
+  const w = Math.round(box.z);
+  const h = Math.round(box.w);
+  const above = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 1, 600);
+  above.position.set(box.x + w / 2, 400, box.y + h / 2);
+  above.up.set(0, 0, -1);
+  above.lookAt(box.x + w / 2, 0, box.y + h / 2);
+  above.updateMatrixWorld();
+
+  const flat = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false } as const;
+  const top = new THREE.WebGLRenderTarget(w, h, { ...flat, format: THREE.RedFormat, type: THREE.HalfFloatType });
+  const roof = new THREE.WebGLRenderTarget(w, h, { ...flat, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true });
+  const heightMat = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    vertexShader: /* glsl */ `varying float vY;
+void main() {
+  vec4 w = vec4( position, 1.0 );
+  #ifdef USE_INSTANCING
+  w = instanceMatrix * w;
+  #endif
+  w = modelMatrix * w;
+  vY = w.y;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`,
+    fragmentShader: 'varying float vY;\nvoid main() { gl_FragColor = vec4( vY, 0.0, 0.0, 1.0 ); }',
+  });
+
+  const flatVertex = /* glsl */ `uniform mat3 uMap;
+varying vec2 vUv;
+varying vec3 vTint;
+void main() {
+  vUv = ( uMap * vec3( uv, 1.0 ) ).xy;
+  vTint = vec3( 1.0 );
+  #ifdef USE_COLOR
+  vTint *= color;
+  #endif
+  vec4 w = vec4( position, 1.0 );
+  #ifdef USE_INSTANCING
+  w = instanceMatrix * w;
+  #endif
+  #ifdef USE_INSTANCING_COLOR
+  vTint *= instanceColor;
+  #endif
+  gl_Position = projectionMatrix * modelViewMatrix * w;
+}`;
+  const flatFragment = 'uniform sampler2D tMap;\nuniform vec3 uColor;\nvarying vec2 vUv;\nvarying vec3 vTint;\nvoid main() { gl_FragColor = vec4( texture2D( tMap, vUv ).rgb * uColor * vTint, 1.0 ); }';
+  const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  white.needsUpdate = true;
+  /** the bare colour of a material; the real ones would each compile a second program just for this picture */
+  const flatOf = (m: THREE.Material) => {
+    const { color, map, vertexColors, side } = m as THREE.MeshStandardMaterial;
+    map?.updateMatrix();
+    return new THREE.ShaderMaterial({ vertexShader: flatVertex, fragmentShader: flatFragment, uniforms: { tMap: { value: map ?? white }, uMap: { value: map?.matrix ?? new THREE.Matrix3() }, uColor: { value: color ?? new THREE.Color(1, 1, 1) } }, vertexColors, side });
+  };
+
+  const shot = () => {
+    const solid = new Set<THREE.Object3D>();
+    for (const o of src.solid) o.traverse((c) => solid.add(c));
+    const paving = new Set<THREE.Object3D>();
+    src.floor.traverse((c) => !(c as THREE.InstancedMesh).isInstancedMesh && paving.add(c));
+    const hidden: THREE.Object3D[] = [];
+    const hide = (o: THREE.Object3D) => {
+      o.visible = false;
+      hidden.push(o);
+    };
+    const flats = new Map<THREE.Material, THREE.Material>();
+    const dressed: Array<[THREE.Mesh, THREE.Material | THREE.Material[]]> = [];
+    const bare = (m: THREE.Material) => {
+      if (!flats.has(m)) flats.set(m, flatOf(m));
+      return flats.get(m)!;
+    };
+    scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || !m.visible) return;
+      if (!solid.has(m) && !paving.has(m)) return hide(m);
+      dressed.push([m, m.material]);
+      m.material = Array.isArray(m.material) ? m.material.map(bare) : bare(m.material);
+    });
+    const { background, fog, overrideMaterial } = scene;
+    scene.background = scene.fog = null;
+    renderer.setClearColor(0x000000, 1);
+    renderer.setRenderTarget(roof);
+    renderer.clear();
+    renderer.render(scene, above);
+    for (const o of paving) if ((o as THREE.Mesh).isMesh && o.visible) hide(o);
+    scene.overrideMaterial = heightMat;
+    renderer.setRenderTarget(top);
+    renderer.clear();
+    renderer.render(scene, above);
+    Object.assign(scene, { background, fog, overrideMaterial });
+    for (const o of hidden) o.visible = true;
+    for (const [m, own] of dressed) m.material = own;
+    for (const f of flats.values()) f.dispose();
+  };
+
+  const cells = 4;
+  const gw = Math.ceil(w / cells) + 1;
+  const gh = Math.ceil(h / cells) + 1;
+  const relief = new Float32Array(gw * gh);
+  // texel centres over the whole box
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) relief[j * gw + i] = src.ground(box.x + ((i + 0.5) / gw) * w, box.y + ((j + 0.5) / gh) * h);
+  const half = new Uint16Array(relief.length);
+  relief.forEach((v, i) => (half[i] = THREE.DataUtils.toHalfFloat(v)));
+  const ground = new THREE.DataTexture(half, gw, gh, THREE.RedFormat, THREE.HalfFloatType);
+  Object.assign(ground, flat);
+  ground.needsUpdate = true;
+
+  const paint = document.createElement('canvas');
+  paint.width = w;
+  paint.height = h;
+  const ctx = paint.getContext('2d')!;
+  ctx.fillStyle = '#d9cdb6';
+  ctx.fillRect(0, 0, w, h);
+  for (const { outer, color } of src.walls) {
+    ctx.fillStyle = ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    outer.forEach(([x, z], i) => ctx[i ? 'lineTo' : 'moveTo'](x - box.x, z - box.y));
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  const wall = new THREE.CanvasTexture(paint);
+  wall.flipY = false;
+  wall.colorSpace = THREE.SRGBColorSpace;
+  wall.generateMipmaps = false;
+  wall.minFilter = THREE.LinearFilter;
+
+  // --- grids ---------------------------------------------------------------------------------------------------------------
+  const grid = (cell: number, type: THREE.TextureDataType = THREE.UnsignedByteType) => {
+    const t = new THREE.WebGL3DRenderTarget(Math.round(w / cell), Math.round(h / cell), LAYERS, { depthBuffer: false });
+    // three drops texture options for 3D targets
+    Object.assign(t.texture, { ...flat, type });
+    return t;
+  };
+  const sky = grid(FINE);
+  const skyBounce = [grid(COARSE), grid(COARSE)];
+  const sunBounce = [grid(COARSE), grid(COARSE), grid(COARSE)];
+  const lampLight = grid(FINE);
+  const lampDir = grid(FINE);
+
+  const shared = { tTop: { value: top.texture }, tGround: { value: ground }, tRoof: { value: roof.texture }, tWall: { value: wall }, uBox: { value: box }, uLayer: { value: 0 } };
+  const skyMat = material(SKY, shared);
+  const bounceMat = material(BOUNCE, { ...shared, tSky: { value: sky.texture }, tBefore: { value: null }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uFromSun: { value: false } });
+  const lampMat = material(LAMP, { ...shared, uDirection: { value: false } }, LAMP_VERT);
+  Object.assign(lampMat, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, side: THREE.DoubleSide });
+  const packMat = material(PACK, { ...shared, tLight: { value: null }, tDirection: { value: null }, uDirection: { value: false } });
+
+  type Job = () => void;
+  const jobs: Job[] = [];
+  const layers = (target: THREE.WebGL3DRenderTarget, mat: THREE.ShaderMaterial, set: () => void, what: THREE.Object3D = stage): Job[] =>
+    Array.from({ length: LAYERS }, (_, k) => () => {
+      set();
+      shared.uLayer.value = k;
+      quad.material = mat;
+      renderer.autoClear = false;
+      renderer.setRenderTarget(target, k);
+      renderer.render(what, camera);
+    });
+
+  let sunBusy = false;
+  let wanted: THREE.Vector3 | null = null;
+  const lastSun = new THREE.Vector3();
+  let front = 0;
+  let fading = 0;
+  const spare = () => sunBounce[2];
+
+  const bakeSun = (dir: THREE.Vector3) => {
+    sunBusy = true;
+    lastSun.copy(dir);
+    const back = sunBounce[1 - front];
+    const set = (before: THREE.WebGL3DRenderTarget) => () => {
+      const u = bounceMat.uniforms;
+      u.tBefore.value = before.texture;
+      u.uSun.value.copy(lastSun);
+      u.uFromSun.value = true;
+    };
+    jobs.push(...layers(spare(), bounceMat, set(sunBounce[front])), ...layers(back, bounceMat, set(spare())), () => {
+      front = 1 - front;
+      fading = front ? 1 : -1;
+      sunBusy = false;
+    });
+  };
+
+  const setSun = (dir: THREE.Vector3) => {
+    if (dir.angleTo(wanted ?? lastSun) > 0.02) wanted = dir.clone();
+  };
+
+  const lampGeo = new THREE.InstancedBufferGeometry();
+  lampGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
+  lampGeo.setIndex([0, 1, 2, 0, 2, 3]);
+  const lampMesh = new THREE.Mesh(lampGeo, lampMat);
+  lampMesh.frustumCulled = false;
+  const lampStage = new THREE.Scene();
+  lampStage.add(lampMesh);
+
+  const setLamps = (lamps: GridLamp[]) => {
+    const at = new Float32Array(lamps.length * 4);
+    const col = new Float32Array(lamps.length * 4);
+    const c = new THREE.Color();
+    lamps.forEach((l, i) => {
+      at.set([l.x, l.y, l.z, l.reach], i * 4);
+      c.set(l.color);
+      col.set([c.r * l.power, c.g * l.power, c.b * l.power, l.down ? 1 : -1], i * 4);
+    });
+    lampGeo.setAttribute('iAt', new THREE.InstancedBufferAttribute(at, 4));
+    lampGeo.setAttribute('iColor', new THREE.InstancedBufferAttribute(col, 4));
+    lampGeo.instanceCount = lamps.length;
+    let light: THREE.WebGL3DRenderTarget, dir: THREE.WebGL3DRenderTarget;
+    const wipe = (t: () => THREE.WebGL3DRenderTarget) => Array.from({ length: LAYERS }, (_, k) => () => {
+      renderer.setClearColor(0x000000, 0);
+      renderer.setRenderTarget(t(), k);
+      renderer.clear();
+    });
+    const draw = (t: () => THREE.WebGL3DRenderTarget, direction: boolean) => Array.from({ length: LAYERS }, (_, k) => () => {
+      lampMat.uniforms.uDirection.value = direction;
+      shared.uLayer.value = k;
+      renderer.autoClear = false;
+      renderer.setRenderTarget(t(), k);
+      renderer.render(lampStage, camera);
+    });
+    const pack = (direction: boolean) => () => {
+      packMat.uniforms.tLight.value = light.texture;
+      packMat.uniforms.tDirection.value = dir.texture;
+      packMat.uniforms.uDirection.value = direction;
+    };
+    jobs.push(
+      () => {
+        light = grid(FINE, THREE.HalfFloatType);
+        dir = grid(FINE, THREE.HalfFloatType);
+      },
+      ...wipe(() => light), ...wipe(() => dir), ...draw(() => light, false), ...draw(() => dir, true),
+      ...layers(lampLight, packMat, pack(false)), ...layers(lampDir, packMat, pack(true)),
+      () => {
+        light.dispose();
+        dir.dispose();
+      }
+    );
+  };
+
+  jobs.push(
+    shot,
+    ...layers(sky, skyMat, () => {}),
+    ...layers(skyBounce[1], bounceMat, () => {
+      bounceMat.uniforms.tBefore.value = skyBounce[0].texture;
+      bounceMat.uniforms.uFromSun.value = false;
+    }),
+    ...layers(skyBounce[0], bounceMat, () => {
+      bounceMat.uniforms.tBefore.value = skyBounce[1].texture;
+      bounceMat.uniforms.uFromSun.value = false;
+    })
+  );
+
+  G.gBox.value.copy(box);
+  G.gGround.value = ground;
+  G.gSky.value = sky.texture;
+  G.gSkyBounce.value = skyBounce[0].texture;
+  G.gSunBounceA.value = sunBounce[0].texture;
+  G.gSunBounceB.value = sunBounce[1].texture;
+  G.gLamps.value = lampLight.texture;
+  G.gLampDir.value = lampDir.texture;
+
+  for (const m of [skyMat, bounceMat, packMat]) {
+    quad.material = m;
+    request(renderer, stage, camera, roof);
+  }
+  request(renderer, lampStage, camera, roof);
+
+  let baked = false;
+  return {
+    setSun,
+    setLamps,
+    get busy() {
+      return jobs.length > 0 || !!wanted;
+    },
+    step(dt, all = false) {
+      if (!jobs.length && !sunBusy && wanted) {
+        const dir = wanted;
+        wanted = null;
+        bakeSun(dir);
+      }
+      if (jobs.length)
+        quietly(() => {
+          let left = all ? Infinity : 2;
+          while (jobs.length && left-- > 0) jobs.shift()!();
+        });
+      if (all && wanted) this.step(dt, true);
+      if (!jobs.length && !wanted) baked = true;
+      if (fading) {
+        G.gSunMix.value = THREE.MathUtils.clamp(G.gSunMix.value + fading * (all ? 1 : dt * 4), 0, 1);
+        if (G.gSunMix.value === (fading > 0 ? 1 : 0)) fading = 0;
+      }
+      if (baked && G.gOn.value < 1) G.gOn.value = all ? 1 : Math.min(1, G.gOn.value + dt * 1.5);
+    },
+  };
+}

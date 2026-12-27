@@ -1,0 +1,40 @@
+import * as THREE from 'three';
+import type { BuildingRecord, CityData } from '../../types';
+import type { HeroModuleResult } from '../heroTypes';
+import { buildDomus, buildJesuitenkolleg } from './alteUniversitaet';
+import { buildGriechenkirche } from './griechenkirche';
+import { buildHotelImperial } from './hotelImperial';
+import { litSkins, meshes, type Part } from './iconicKit';
+import { buildJesuitenkirche } from './jesuitenkirche';
+import { buildKuenstlerhaus } from './kuenstlerhaus';
+import { buildNeueAula } from './neueAula';
+import { buildPalaisCoburg } from './palaisCoburg';
+import { buildPalaisLudwigViktor } from './palaisLudwigViktor';
+import { buildRonacher } from './ronacher';
+
+/** the names of the records replaced here; blocks at the map edge are found by name, see context.ts */
+const BUILDINGS: Array<[string, () => Part]> = [
+  ['Palais Coburg', buildPalaisCoburg],
+  ['Imperial', buildHotelImperial],
+  ['Neue Aula', buildNeueAula],
+  ['Künstlerhaus Wien', buildKuenstlerhaus],
+  ['Jesuitenkirche (St. Ignatius)', buildJesuitenkirche],
+  ['Domus Universitatis', buildDomus],
+  ['Jesuitenkolleg', buildJesuitenkolleg],
+  ['Griechenkirche zur Heiligen Dreifaltigkeit', buildGriechenkirche],
+  ['Palais Erzherzog Ludwig Viktor', buildPalaisLudwigViktor],
+];
+
+/** garden terrace of the Palais Coburg */
+const terrace = (b: BuildingRecord) => b.address === 'Coburgbastei' && b.h < 5;
+
+const RONACHER = ['w33720936', 'w1039514308', 'w1039514309', 'w1039514310', 'w1039514311'];
+
+export function buildLandmarksEast(data: CityData): HeroModuleResult {
+  const root = new THREE.Group();
+  root.name = 'hero-landmarks-east';
+  for (const [, build] of BUILDINGS) root.add(...meshes(build(), data));
+  root.add(...meshes(buildRonacher(), data, RONACHER[0]));
+  const names = new Set(BUILDINGS.map(([name]) => name));
+  return { group: root, emissiveMaterials: litSkins(), skipIds: RONACHER, skipPredicate: (b) => names.has(b.name) || b.name === 'Ronacher' || terrace(b) };
+}

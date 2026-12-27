@@ -1,0 +1,121 @@
+[
+ {
+  "file": "reference/streets/ortho/overview.jpg",
+  "source": "https://mapsneu.wien.gv.at/wmts/lb/farbe/google3857/{z}/{y}/{x}.jpeg",
+  "layer": "lb (2025)",
+  "license": "CC BY 4.0, Datenquelle: Stadt Wien – data.wien.gv.at (Orthofoto via mapsneu.wien.gv.at WMTS)",
+  "shows": "z17 overview of the whole slice x-450..450 z-500..500"
+ },
+ {
+  "file": "reference/streets/ortho/full-z19.jpg",
+  "source": "https://mapsneu.wien.gv.at/wmts/lb/farbe/google3857/{z}/{y}/{x}.jpeg",
+  "layer": "lb (2025)",
+  "license": "CC BY 4.0, Datenquelle: Stadt Wien – data.wien.gv.at (Orthofoto via mapsneu.wien.gv.at WMTS)",
+  "shows": "z19 mosaic of the whole plinth x-528..528 z-576..576; used to detect red-coloured Radfahrerüberfahrten and sample sunlit surface tones per SIS material"
+ },
+ {
+  "file": "reference/streets/ortho/graben.jpg",
+  "source": "https://mapsneu.wien.gv.at/wmts/lb/farbe/google3857/{z}/{y}/{x}.jpeg",
+  "layer": "lb (2025)",
+  "license": "CC BY 4.0, Datenquelle: Stadt Wien – data.wien.gv.at (Orthofoto via mapsneu.wien.gv.at WMTS)",
+  "shows": "Graben: mottled mid-grey granite slabs wall to wall, sett arc band at the west end"
+ },
+ {
+  "file": "reference/streets/ortho/stephansplatz.jpg",
+  "source": "https://mapsneu.wien.gv.at/wmts/lb/farbe/google3857/{z}/{y}/{x}.jpeg",
+  "layer": "lb (2025)",
+  "license": "CC BY 4.0, Datenquelle: Stadt Wien – data.wien.gv.at (Orthofoto via mapsneu.wien.gv.at WMTS)",
+  "shows": "Stephansplatz: light granite with darker slabs, Virgilkapelle/Magdalenenkapelle outlines, inlaid crosses"
+ },
+ {
+  "file": "reference/streets/ortho/virgil-lb2024.jpg",
+  "source": "https://mapsneu.wien.gv.at/wmts/lb2024/farbe/google3857/{z}/{y}/{x}.jpeg",
+  "layer": "lb2024",
+  "license": "CC BY 4.0, Datenquelle: Stadt Wien – data.wien.gv.at (Orthofoto via mapsneu.wien.gv.at WMTS)",
+  "shows": "z21: white Virgilkapelle outline, dark Maria-Magdalena-Kapelle outline, dark Latin crosses (positions traced into build_roads.py)"
+ },
+ {
+  "file": "reference/streets/ortho/virgil-lb2023.jpg",
+  "source": "https://mapsneu.wien.gv.at/wmts/lb2023/farbe/google3857/{z}/{y}/{x}.jpeg",
+  "layer": "lb2023",
+  "license": "CC BY 4.0, Datenquelle: Stadt Wien – data.wien.gv.at (Orthofoto via mapsneu.wien.gv.at WMTS)",
+  "shows": "z21 same area, 2023 cross-check"
+ },
+ {
+  "file": "reference/streets/ortho/virgil-lb2022.jpg",
+  "source": "https://mapsneu.wien.gv.at/wmts/lb2022/farbe/google3857/{z}/{y}/{x}.jpeg",
+  "layer": "lb2022",
+  "license": "CC BY 4.0, Datenquelle: Stadt Wien – data.wien.gv.at (Orthofoto via mapsneu.wien.gv.at WMTS)",
+  "shows": "z21 same area, 2022 cross-check"
+ },
+ {
+  "file": "reference/streets/ortho/kohlmarkt-michaelerplatz.jpg",
+  "source": "https://mapsneu.wien.gv.at/wmts/lb/farbe/google3857/{z}/{y}/{x}.jpeg",
+  "layer": "lb (2025)",
+  "license": "CC BY 4.0, Datenquelle: Stadt Wien – data.wien.gv.at (Orthofoto via mapsneu.wien.gv.at WMTS)",
+  "shows": "Michaelerplatz elliptical disc with rim band, excavation pit with white half-pipe; Kohlmarkt in shadow"
+ },
+ {
+  "file": "reference/streets/ortho/michaelerplatz-pit-lb.jpg",
+  "source": "https://mapsneu.wien.gv.at/wmts/lb/farbe/google3857/{z}/{y}/{x}.jpeg",
+  "layer": "lb (2025)",
+  "license": "CC BY 4.0, Datenquelle: Stadt Wien – data.wien.gv.at (Orthofoto via mapsneu.wien.gv.at WMTS)",
+  "shows": "z21 excavation: wall remains, half-pipe cover, disc rim (traced into build_roads.py)"
+ },
+ {
+  "file": "reference/streets/ortho/kaerntner-north.jpg",
+  "source": "https://mapsneu.wien.gv.at/wmts/lb/farbe/google3857/{z}/{y}/{x}.jpeg",
+  "layer": "lb (2025)",
+  "license": "CC BY 4.0, Datenquelle: Stadt Wien – data.wien.gv.at (Orthofoto via mapsneu.wien.gv.at WMTS)",
+  "shows": "Kärntner Straße north + Stock-im-Eisen: granite slabs, trees, manholes"
+ },
+ {
+  "file": "reference/streets/ortho/kaerntner-south.jpg",
+  "source": "https://mapsneu.wien.gv.at/wmts/lb/farbe/google3857/{z}/{y}/{x}.jpeg",
+  "layer": "lb (2025)",
+  "license": "CC BY 4.0, Datenquelle: Stadt Wien – data.wien.gv.at (Orthofoto via mapsneu.wien.gv.at WMTS)",
+  "shows": "Kärntner Straße south / Oper area"
+ },
+ {
+  "file": "reference/streets/ortho/ring.jpg",
+  "source": "https://mapsneu.wien.gv.at/wmts/lb/farbe/google3857/{z}/{y}/{x}.jpeg",
+  "layer": "lb (2025)",
+  "license": "CC BY 4.0, Datenquelle: Stadt Wien – data.wien.gv.at (Orthofoto via mapsneu.wien.gv.at WMTS)",
+  "shows": "Opernring/Kärntner Ring: lane lines, zebras, tram strip, red bike crossing at Kärntner Straße, Allee"
+ },
+ {
+  "file": "reference/streets/ortho/neuer-markt.jpg",
+  "source": "https://mapsneu.wien.gv.at/wmts/lb/farbe/google3857/{z}/{y}/{x}.jpeg",
+  "layer": "lb (2025)",
+  "license": "CC BY 4.0, Datenquelle: Stadt Wien – data.wien.gv.at (Orthofoto via mapsneu.wien.gv.at WMTS)",
+  "shows": "Neuer Markt"
+ },
+ {
+  "file": "reference/streets/ortho/herrengasse.jpg",
+  "source": "https://mapsneu.wien.gv.at/wmts/lb/farbe/google3857/{z}/{y}/{x}.jpeg",
+  "layer": "lb (2025)",
+  "license": "CC BY 4.0, Datenquelle: Stadt Wien – data.wien.gv.at (Orthofoto via mapsneu.wien.gv.at WMTS)",
+  "shows": "Herrengasse Begegnungszone"
+ },
+ {
+  "file": "reference/streets/ortho/lanes-east.jpg",
+  "source": "https://mapsneu.wien.gv.at/wmts/lb/farbe/google3857/{z}/{y}/{x}.jpeg",
+  "layer": "lb (2025)",
+  "license": "CC BY 4.0, Datenquelle: Stadt Wien – data.wien.gv.at (Orthofoto via mapsneu.wien.gv.at WMTS)",
+  "shows": "Singerstraße/Weihburggasse/Himmelpfortgasse lanes (mostly in shadow)"
+ },
+ {
+  "file": "reference/streets/ortho/josefsplatz-albertina.jpg",
+  "source": "https://mapsneu.wien.gv.at/wmts/lb/farbe/google3857/{z}/{y}/{x}.jpeg",
+  "layer": "lb (2025)",
+  "license": "CC BY 4.0, Datenquelle: Stadt Wien – data.wien.gv.at (Orthofoto via mapsneu.wien.gv.at WMTS)",
+  "shows": "Josefsplatz/Albertinaplatz"
+ },
+ {
+  "file": "reference/streets/ortho/oper-bikepath.jpg",
+  "source": "https://mapsneu.wien.gv.at/wmts/lb2024/farbe/google3857/{z}/{y}/{x}.jpeg",
+  "layer": "lb2024",
+  "license": "CC BY 4.0, Datenquelle: Stadt Wien – data.wien.gv.at (Orthofoto via mapsneu.wien.gv.at WMTS)",
+  "shows": "Opernring north of the Staatsoper (x-140..-20, z380..470, z20): 'GRAZ LINZ' destination words repeated every ~13 m across the left Ring lanes, left-turn arrows, dashed lane lines, tram tracks, red bike crossing at Kärntner Straße; bike path along the Oper in shadow (colour not readable)."
+ }
+]

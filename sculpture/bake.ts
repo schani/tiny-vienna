@@ -1,0 +1,237 @@
+/**
+ * Bakes sculpture/works/*.ts into public/data/statues.{json,bin}.
+ *   node sculpture/bake.ts            all works
+ *   node sculpture/bake.ts mozart …   only these, into .statue-cache (for the lab)
+ * Each work is cached by a hash of its own file plus the kit.
+ */
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { Sculpt, type MeshData } from './lib/sculpt.ts';
+import type { Work } from './lib/work.ts';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, '..');
+const cacheDir = join(root, '.statue-cache');
+const LODS = [1, 2.6];
+
+async function loadWorks(): Promise<Array<{ work: Work; key: string; file: string }>> {
+  const read = (d: string) => readdirSync(join(here, d)).filter((f) => f.endsWith('.ts')).sort();
+  const kit = createHash('sha1');
+  for (const f of read('lib')) if (f !== 'work.ts') kit.update(readFileSync(join(here, 'lib', f)));
+  const kitHash = kit.digest('hex');
+  const out = [];
+  for (const f of read('works')) {
+    const file = join(here, 'works', f);
+    const key = createHash('sha1').update(kitHash).update(readFileSync(file)).digest('hex').slice(0, 12);
+    const mod = (await import(file)) as { default: Work[] };
+    for (const work of mod.default) out.push({ work, key, file });
+  }
+  return out;
+}
+
+/** Layout per LOD: int16 xyz+pad, int8 nrm+pad, uint8 rgb+pad, then uint16/uint32 indices (4-byte aligned). */
+function encode(meshes: MeshData[]) {
+  const chunks: Buffer[] = [];
+  let off = 0;
+  const lods = meshes.map((m) => {
+    const n = m.pos.length / 3;
+    const lo = [Infinity, Infinity, Infinity];
+    const hi = [-Infinity, -Infinity, -Infinity];
+    m.pos.forEach((v, i) => {
+      lo[i % 3] = Math.min(lo[i % 3], v);
+      hi[i % 3] = Math.max(hi[i % 3], v);
+    });
+    const c = lo.map((v, i) => (v + hi[i]) / 2);
+    const s = Math.max(...lo.map((v, i) => (hi[i] - v) / 2)) / 32767;
+    const pos = new Int16Array(n * 4);
+    const nrm = new Int8Array(n * 4);
+    const col = new Uint8Array(n * 4).fill(255);
+    for (let i = 0; i < n; i++)
+      for (let k = 0; k < 3; k++) {
+        pos[i * 4 + k] = Math.round((m.pos[i * 3 + k] - c[k]) / s);
+        nrm[i * 4 + k] = Math.round(m.nrm[i * 3 + k] * 127);
+        col[i * 4 + k] = m.col[i * 3 + k];
+      }
+    const wide = n > 65535;
+    const idx = wide ? new Uint32Array(m.idx) : new Uint16Array(m.idx.length + (m.idx.length & 1));
+    if (!wide) idx.set(m.idx);
+    const start = off;
+    for (const a of [pos, nrm, col, idx]) {
+      const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength);
+      chunks.push(b);
+      off += b.length;
+    }
+    return { off: start, n, i: m.idx.length, wide, c: c.map((v) => +v.toFixed(4)), s, lo: lo.map((v) => +v.toFixed(2)), hi: hi.map((v) => +v.toFixed(2)) };
+  });
+  return { bin: Buffer.concat(chunks), lods };
+}
+
+type Lod = { off: number; n: number; i: number; wide: boolean; c: number[]; s: number };
+
+/** Far mesh as shipped: specks under 0.25 m dropped, corners closer than `cell` merged when they face the same way.
+ *  A screen pixel covers 0.4 m where far meshes are drawn. */
+function thin(bin: Buffer, l: Lod, cell: number): { bin: Buffer; lod: Lod } {
+  const buf = bin.buffer.slice(bin.byteOffset + l.off, bin.byteOffset + bin.length) as ArrayBuffer;
+  const pos = new Int16Array(buf, 0, l.n * 4), nrm = new Int8Array(buf, l.n * 8, l.n * 4), col = new Uint8Array(buf, l.n * 12, l.n * 4);
+  const idx = l.wide ? new Uint32Array(buf, l.n * 16, l.i) : new Uint16Array(buf, l.n * 16, l.i);
+  // connected parts, joined at equal positions
+  const up = new Int32Array(l.n);
+  const root = (v: number): number => { while (up[v] !== v) v = up[v] = up[up[v]]; return v; };
+  const at = new Map<string, number>();
+  for (let v = 0; v < l.n; v++) {
+    const k = `${pos[v * 4]},${pos[v * 4 + 1]},${pos[v * 4 + 2]}`;
+    up[v] = at.get(k) ?? v;
+    if (up[v] === v) at.set(k, v);
+  }
+  for (let t = 0; t < l.i; t += 3) for (const q of [1, 2]) up[root(idx[t + q])] = root(idx[t]);
+  const box = new Map<number, number[]>();
+  for (let v = 0; v < l.n; v++) {
+    const r = root(v);
+    const b = box.get(r) ?? [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+    for (let a = 0; a < 3; a++) { b[a] = Math.min(b[a], pos[v * 4 + a]); b[a + 3] = Math.max(b[a + 3], pos[v * 4 + a]); }
+    box.set(r, b);
+  }
+  const speck = (v: number) => { const b = box.get(root(v))!; return Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) * l.s < 0.25; };
+  const g = cell / l.s;
+  const slot = new Map<string, number>();
+  const sum: number[][] = [];
+  const to = new Int32Array(l.n);
+  for (let v = 0; v < l.n; v++) {
+    const k = [0, 1, 2].map((a) => `${Math.floor(pos[v * 4 + a] / g)},${Math.round(nrm[v * 4 + a] / 90)}`).join();
+    let i = slot.get(k);
+    if (i === undefined) { slot.set(k, (i = sum.length)); sum.push(new Array(10).fill(0)); }
+    to[v] = i;
+    for (let a = 0; a < 3; a++) { sum[i][a] += pos[v * 4 + a]; sum[i][a + 3] += nrm[v * 4 + a]; sum[i][a + 6] += col[v * 4 + a]; }
+    sum[i][9]++;
+  }
+  const at3 = (i: number) => [0, 1, 2].map((a) => Math.floor(sum[i][a] / sum[i][9] / g)).join();
+  const used = new Map<number, number>();
+  const out: number[] = [];
+  const seen = new Set<string>();
+  for (let t = 0; t < l.i; t += 3) {
+    if (speck(idx[t])) continue;
+    const c = [to[idx[t]], to[idx[t + 1]], to[idx[t + 2]]];
+    const cells = c.map(at3);
+    if (cells[0] === cells[1] || cells[1] === cells[2] || cells[0] === cells[2]) continue;
+    const k = [...c].sort((a, b) => a - b).join();
+    if (seen.has(k)) continue;
+    seen.add(k);
+    for (const v of c) { if (!used.has(v)) used.set(v, used.size); out.push(used.get(v)!); }
+  }
+  const n = used.size;
+  const P = new Int16Array(n * 4), N = new Int8Array(n * 4), C = new Uint8Array(n * 4).fill(255);
+  for (const [from, i] of used) {
+    const q = sum[from];
+    const len = Math.hypot(q[3], q[4], q[5]) || 1;
+    for (let a = 0; a < 3; a++) { P[i * 4 + a] = Math.round(q[a] / q[9]); N[i * 4 + a] = Math.round((q[a + 3] / len) * 127); C[i * 4 + a] = Math.round(q[a + 6] / q[9]); }
+  }
+  const wide = n > 65535;
+  const I = wide ? new Uint32Array(out) : new Uint16Array(out.length + (out.length & 1));
+  if (!wide) I.set(out);
+  return { bin: Buffer.concat([P, N, C, I].map((a) => Buffer.from(a.buffer))), lod: { ...l, off: 0, n, i: out.length, wide } };
+}
+
+/** Tour order: a short walk past all works, starting at the Pestsäule. */
+function walk<T extends { id: string; x: number; z: number }>(works: T[]): T[] {
+  const d = (a: T, b: T) => Math.hypot(a.x - b.x, a.z - b.z);
+  const left = works.filter((w) => w.id !== 'pestsaeule');
+  const path = works.filter((w) => w.id === 'pestsaeule');
+  while (left.length) {
+    const here = path[path.length - 1];
+    const k = here ? left.reduce((b, w, i) => (d(here, w) < d(here, left[b]) ? i : b), 0) : 0;
+    path.push(...left.splice(k, 1));
+  }
+  for (let better = true; better; ) {
+    better = false;
+    for (let i = 1; i < path.length - 1; i++)
+      for (let j = i + 1; j < path.length; j++) {
+        const next = path[j + 1];
+        if (d(path[i - 1], path[j]) + (next ? d(path[i], next) : 0) < d(path[i - 1], path[i]) + (next ? d(path[j], next) : 0) - 1e-6) {
+          path.splice(i, j - i + 1, ...path.slice(i, j + 1).reverse());
+          better = true;
+        }
+      }
+  }
+  return path;
+}
+
+if (!isMainThread) {
+  const all = await loadWorks();
+  for (const id of workerData.ids as string[]) {
+    const { work, key } = all.find((w) => w.work.id === id)!;
+    try {
+      const t = performance.now();
+      const s = new Sculpt();
+      work.build(s);
+      const { bin, lods } = encode(LODS.map((l) => s.bake(l)));
+      writeFileSync(join(cacheDir, `${id}.bin`), bin);
+      writeFileSync(join(cacheDir, `${id}.json`), JSON.stringify({ key, lods }));
+      parentPort!.postMessage({ id, ok: true, tris: lods[0].i / 3, size: lods[0].hi.map((h, i) => +(h - lods[0].lo[i]).toFixed(1)), ms: Math.round(performance.now() - t) });
+    } catch (e) {
+      parentPort!.postMessage({ id, ok: false, err: String((e as Error).stack ?? e) });
+    }
+  }
+} else {
+  mkdirSync(cacheDir, { recursive: true });
+  const only = process.argv.slice(2);
+  const all = await loadWorks();
+  const ids = all.map((w) => w.work.id);
+  const dup = ids.filter((v, i) => ids.indexOf(v) !== i);
+  if (dup.length) throw new Error(`Duplicate work ids: ${dup}`);
+  const unknown = only.filter((i) => !ids.includes(i));
+  if (unknown.length) throw new Error(`Unknown ids: ${unknown}. Known: ${ids.join(', ')}`);
+  const cached = (id: string) => {
+    const f = join(cacheDir, `${id}.json`);
+    return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null;
+  };
+  const todo = all.filter((w) => (!only.length || only.includes(w.work.id)) && cached(w.work.id)?.key !== w.key).map((w) => w.work.id);
+  const n = Math.min(todo.length, Math.max(1, Math.floor(availableParallelism() / 2)));
+  let failed = 0;
+  await Promise.all(
+    Array.from({ length: n }, (_, k) => {
+      const mine = todo.filter((_, i) => i % n === k);
+      return new Promise<void>((res, rej) => {
+        const w = new Worker(fileURLToPath(import.meta.url), { workerData: { ids: mine } });
+        w.on('message', (m) => {
+          if (!m.ok) failed++;
+          console.log(m.ok ? `${m.id}: ${m.tris} tris, ${m.size.join(' x ')} m, ${m.ms} ms` : `${m.id} FAILED\n${m.err}`);
+        });
+        w.on('error', rej);
+        w.on('exit', () => res());
+      });
+    })
+  );
+  if (failed) process.exit(1);
+
+  if (!only.length) {
+    const photos = join(root, 'public/photos/statues/credits.json');
+    const credits = existsSync(photos) ? JSON.parse(readFileSync(photos, 'utf8')) : {};
+    // far meshes share one file loaded at startup; each near mesh is its own file, fetched when the camera comes close
+    const nearDir = join(root, 'public/data/statues');
+    rmSync(nearDir, { recursive: true, force: true });
+    mkdirSync(nearDir);
+    const bins: Buffer[] = [];
+    let off = 0;
+    let nearBytes = 0;
+    const shown = all.map((w) => w.work).filter((w) => !w.hidden);
+    const list = [...walk(shown.filter((w) => !w.fixed)), ...shown.filter((w) => w.fixed)].map((work) => {
+      const { build: _b, ...meta } = work;
+      const [near, far] = cached(work.id).lods as Lod[];
+      const bin = readFileSync(join(cacheDir, `${work.id}.bin`));
+      const end = far.off;
+      writeFileSync(join(nearDir, `${work.id}.bin`), bin.subarray(near.off, end));
+      nearBytes += end - near.off;
+      const small = thin(bin, far, 0.09);
+      bins.push(small.bin);
+      off += small.bin.length;
+      return { ...meta, credit: credits[work.photo] ?? null, lods: [{ ...near, off: 0 }, { ...small.lod, off: off - small.bin.length }] };
+    });
+    writeFileSync(join(root, 'public/data/statues.bin'), Buffer.concat(bins));
+    writeFileSync(join(root, 'public/data/statues.json'), JSON.stringify(list));
+    console.log(`Packed ${list.length} works: far ${(off / 1e6).toFixed(1)} MB, near ${(nearBytes / 1e6).toFixed(1)} MB in ${list.length} files`);
+  }
+}

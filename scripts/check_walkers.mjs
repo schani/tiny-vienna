@@ -1,0 +1,124 @@
+// Steps the crowd's clock and measures everyone in five views: speed, acceleration, facing against motion, slip of planted feet.
+// node scripts/check_walkers.mjs [seconds] [people] [zoom | sweep]   (from the project folder); sweep zooms in and out all the time
+import { readFile } from 'node:fs/promises';
+import { build } from 'esbuild';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const [seconds = '60', people = '4800', zoomArg = '40'] = process.argv.slice(2);
+const root = process.cwd();
+globalThis.fetch = async (u) => new Response(await readFile(join(root, 'public', u)));
+const out = join(tmpdir(), `walkers-${process.pid}.mjs`);
+await build({
+  stdin: {
+    resolveDir: join(root, 'src'),
+    contents: `export * from './geometry/life/people'; export { buildWalkMap } from './geometry/life/walkmap'; export { buildTraffic } from './geometry/life/traffic'; export { poseNow, soleInWorld } from './geometry/life/gait';
+      export { setLifeView } from './geometry/life/kit'; export { loadTerrain } from './geometry/terrain'; export { bodyClock, G, GLIDES, POSE, P } from './geometry/life/bodyMesh'; export { SCENE_SPOTS } from './geometry/scenes/folk';`,
+  },
+  bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error',
+});
+globalThis.document ??= { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {}, data: [] }), set: () => true }), style: {} }), createElementNS: () => ({ style: {} }) };
+const M = await import(out);
+const json = async (n) => JSON.parse(await readFile(join(root, 'public/data', n)));
+const [data, T, statues, ss, rd] = await Promise.all(['innere-stadt.json', 'traffic.json', 'statues.json', 'streetscape.json', 'roads-detail.json'].map(json));
+await M.loadTerrain();
+const grid = M.buildWalkMap(data, T, statues, ss, rd);
+const traffic = M.buildTraffic(T, grid);
+for (const { x, z, yaw } of traffic.parked) for (const k of [-1.5, 0, 1.5]) grid.stampCircle(x + Math.sin(yaw) * k, z + Math.cos(yaw) * k, 1, 32);
+for (const { x, z, r } of Object.values(M.SCENE_SPOTS).flat()) grid.stampCircle(x, z, r, 1);
+const t0 = performance.now();
+const crowd = M.buildCrowd(T, grid, +people, (o) => traffic.movers(o));
+console.log('built in', Math.round(performance.now() - t0), 'ms', JSON.stringify(crowd.counts()));
+
+const views = [[-11, -290, 28, 'Graben'], [60, -40, 28, 'Kärntner Straße'], [195, -290, 28, 'Stephansplatz'], [-60, 335, 28, 'Oper'], [-255, -205, 28, 'Michaelerplatz']];
+const inside = (x, z, r) => views.some(([vx, vz, vr]) => Math.hypot(x - vx, z - vz) < vr + r);
+const zoomAt = (t) => (zoomArg === 'sweep' ? 1.2 * 20 ** (0.5 - 0.5 * Math.cos(t * 1.1)) : +zoomArg);
+/** pixels a metre takes up on a phone 852 points high, at two pixels a point */
+const pixels = (zoom) => (zoom * 852 * 2) / 660;
+const dt = 1 / 60;
+const spreads = [], drops = [], speeds = [], gains = [], angles = [], slips = [], turns = [];
+const last = new Map();
+let bounds = 0, slipPixels = 0, stepPixels = 0, bounce = 0, jumps = 0, inWalls = 0, touching = 0, seen = 0, pops = 0, spent = 0, frames = 0, walking = 0;
+const worst = [];
+for (let n = 0; n < +seconds / dt; n++) {
+  const zoom = zoomAt(n * dt), px = pixels(zoom);
+  M.setLifeView(inside, zoom < 2.1, zoom);
+  traffic.update(dt);
+  const a = process.cpuUsage();
+  crowd.update(dt);
+  const b = process.cpuUsage(a);
+  if (n > 60) (spent += (b.user + b.system) / 1000), frames++;
+  const all = crowd.people();
+  const now = [];
+  all.forEach(({ w, mode, shown }, i) => {
+    const on = shown && views.some(([x, z, r]) => Math.hypot(w.x - x, w.z - z) < r);
+    const b = last.get(i);
+    if (!on) {
+      // gone from the middle of a view
+      if (b && b.here === 1 && w.here === 0) pops++;
+      return void last.delete(i);
+    }
+    seen++;
+    now.push(w);
+    if (!w.seat && !(grid.free(w.x, w.z, 1 | 16 | 32))) inWalls++;
+    const at = w.slot * M.POSE, raw = w.mesh.p;
+    const p = M.poseNow(raw, at, w.limbs), [x, z, yaw] = [p[M.P.X], p[M.P.Z], Math.atan2(p[M.P.SIN], p[M.P.COS])];
+    const glides = raw[at + M.P.FADE] >= M.GLIDES;
+    const phase = glides && raw[at + M.G.PHASE] + (raw[at + M.G.SPEED] * ((Math.fround(M.bodyClock.value) - raw[at + M.G.SINCE] + 1024) % 1024)) / raw[at + M.G.STEP];
+    const inAir = (k) => (glides ? (phase + k) % 2 > 1.2 : w.feet.swing === k);
+    const soles = [0, 1].map((k) => M.soleInWorld(p, 0, w.limbs, !!k));
+    const me = { x, z, yaw, v: 0, here: w.here, plant: [null, null], soles };
+    if (b) {
+      const dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz);
+      me.v = d / dt;
+      if (d > 0.1) jumps++;
+      if (!w.seat && mode !== 'stand') {
+        speeds.push(me.v);
+        if (b.v !== undefined && b.had) gains.push(Math.abs(me.v - b.v) / dt);
+        if (me.v > 0.1) {
+          walking++;
+          const off = Math.atan2(dx, dz) - yaw;
+          angles.push(Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) * 57.3);
+        }
+        turns.push(Math.abs(Math.atan2(Math.sin(yaw - b.yaw), Math.cos(yaw - b.yaw))) / dt);
+        if (me.v > 1.85) worst.push([i, mode, +me.v.toFixed(2)]);
+      }
+      me.had = true;
+      if (!w.seat) for (const k of [0, 1]) {
+        const far = Math.hypot(soles[k][0] - b.soles[k][0], soles[k][2] - b.soles[k][2]);
+        if (far > 0.14) bounds++;
+        stepPixels = Math.max(stepPixels, far * px);
+        bounce = Math.max(bounce, Math.abs(soles[k][1] - b.soles[k][1]) * px);
+      }
+      if (!w.seat) drops.push(p[M.P.DROP] * 100);
+      if (!w.seat && me.v > 0.1) spreads.push((Math.hypot(soles[0][0] - soles[1][0], soles[0][2] - soles[1][2]) / w.size) * 100);
+      if (!w.seat) for (const k of [0, 1]) {
+        const planted = !inAir(k);
+        const was = b.plant[k];
+        if (planted) {
+          const s = soles[k];
+          me.plant[k] = was ?? { x: s[0], z: s[2], slip: 0 };
+          me.plant[k].slip = Math.max(me.plant[k].slip, Math.hypot(s[0] - me.plant[k].x, s[2] - me.plant[k].z));
+          slipPixels = Math.max(slipPixels, me.plant[k].slip * px);
+        } else if (was) slips.push(was.slip * 100);
+      }
+    }
+    last.set(i, me);
+  });
+  if (n % 30 === 0) for (let i = 0; i < now.length; i++) for (let k = 0; k < i; k++) if (Math.hypot(now[i].x - now[k].x, now[i].z - now[k].z) < 0.36) touching++;
+}
+const q = (a, p) => (a.sort((x, y) => x - y), a.length ? a[Math.min(a.length - 1, Math.floor(a.length * p))] : NaN);
+const line = (name, a, unit) => console.log(name.padEnd(26), `median ${q(a, 0.5).toFixed(2)}  95 % ${q(a, 0.95).toFixed(2)}  99 % ${q(a, 0.99).toFixed(2)}  most ${q(a, 1).toFixed(2)} ${unit}  (${a.length})`);
+console.log(`zoom ${zoomArg}: ${seconds} s, ${(seen / (seconds / dt)).toFixed(0)} people in view, ${((100 * walking) / Math.max(1, speeds.length)).toFixed(0)} % of the movers walking`);
+line('speed', speeds, 'm/s');
+line('acceleration', gains, 'm/s²');
+line('turning', turns, 'rad/s');
+line('facing against motion', angles, '°');
+line('feet apart, walking', spreads, 'cm');
+line('pelvis below upright', drops, 'cm');
+line('slip of a planted foot', slips, 'cm');
+console.log(`within 20°: ${((100 * angles.filter((x) => x <= 20).length) / angles.length).toFixed(2)} %; jumps over 10 cm a frame: ${jumps}; vanished in view: ${pops}`);
+console.log(`soles moving over 14 cm a frame: ${bounds}; on a phone's screen: longest move of a sole in a frame ${stepPixels.toFixed(1)} px, most slip ${slipPixels.toFixed(1)} px, most up or down in a frame ${bounce.toFixed(1)} px`);
+console.log(`in walls or furniture: ${((100 * inWalls) / seen).toFixed(3)} % of the time; pairs closer than 36 cm per half second: ${(touching / (seconds * 2)).toFixed(2)}`);
+console.log(`crowd.update ${(spent / frames).toFixed(2)} ms of processor a frame`, worst.slice(0, 5));
+process.exit(0);

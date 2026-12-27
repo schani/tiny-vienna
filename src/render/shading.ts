@@ -1,0 +1,522 @@
+import * as THREE from 'three';
+import { grainTexture } from './grain';
+
+/**
+ * What every lit material shares: light from the baked grid, sky reflections, weather and the normals for the ink pass.
+ * It is patched into three's shader chunks, so materials written elsewhere need nothing special.
+ * Import this before any material is compiled.
+ */
+
+/** Height of the light grid above the street; its layers are finer near the ground. */
+export const GRID_TOP = 48;
+export const GRID_CURVE = 1.6;
+
+export const G = {
+  gSky: { value: null as THREE.Texture | null },
+  gSkyBounce: { value: null as THREE.Texture | null },
+  gSunBounceA: { value: null as THREE.Texture | null },
+  gSunBounceB: { value: null as THREE.Texture | null },
+  gSunMix: { value: 0 },
+  gLamps: { value: null as THREE.Texture | null },
+  gLampDir: { value: null as THREE.Texture | null },
+  gGround: { value: null as THREE.Texture | null },
+  gBox: { value: new THREE.Vector4(0, 0, 1, 1) },
+  /** 0 until the grid is baked */
+  gOn: { value: 0 },
+  gLampOn: { value: 0 },
+  gSunLight: { value: new THREE.Color() },
+  /** lightens the shade while buildings are flattened to show the street */
+  gOpen: { value: 0 },
+  gZenith: { value: new THREE.Color('#7fa6d6') },
+  gHorizon: { value: new THREE.Color('#e9e3d2') },
+  gEarth: { value: new THREE.Color('#8d8272') },
+  gSkyPower: { value: 1 },
+  gTime: { value: 0 },
+  gWind: { value: 0.35 },
+  gClouds: { value: 0 },
+  gSnow: { value: 0 },
+  gWet: { value: 0 },
+  /** density per metre, top of the layer above the street */
+  gMist: { value: new THREE.Vector2(0, 14) },
+  gHaze: { value: 0 },
+  /** 1 close up, 0 from afar: surface marks smaller than a pixel only flicker */
+  gClose: { value: 1 },
+  gFlood: { value: 0 },
+  /** what the Haas-Haus reflects, the middle of the picture on the glass, and the way across it */
+  gMirror: { value: null as THREE.Texture | null },
+  gMirrorAt: { value: new THREE.Vector3() },
+  gMirrorAcross: { value: new THREE.Vector2(1, 0) },
+  gGrain: { value: grainTexture() },
+};
+
+/** needs `gTime` and `gClouds` */
+export const SKY_NOISE = /* glsl */ `float gHash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
+float gNoise( vec2 p ) {
+  vec2 i = floor( p ), f = fract( p );
+  f = f * f * ( 3.0 - 2.0 * f );
+  return mix( mix( gHash( i ), gHash( i + vec2( 1, 0 ) ), f.x ), mix( gHash( i + vec2( 0, 1 ) ), gHash( i + vec2( 1, 1 ) ), f.x ), f.y );
+}
+/** soft patches drifting with the wind */
+float gCloud( vec2 xz ) {
+  vec2 p = xz / 210.0 + vec2( gTime * 0.011, gTime * 0.004 );
+  return 1.0 - gClouds * smoothstep( 0.5, 0.72, gNoise( p ) * 0.68 + gNoise( p * 2.7 + 7.0 ) * 0.32 );
+}
+`;
+
+const PARS = /* glsl */ `
+uniform highp sampler3D gSky, gSkyBounce, gSunBounceA, gSunBounceB, gLamps, gLampDir;
+uniform sampler2D gGround;
+#ifndef G_PAVED
+uniform sampler2D gGrain;
+#endif
+uniform vec4 gBox;
+uniform vec3 gSunLight, gZenith, gHorizon, gEarth;
+uniform vec2 gMist;
+#ifdef G_MIRROR
+uniform sampler2D gMirror;
+uniform vec3 gMirrorAt;
+uniform vec2 gMirrorAcross;
+#endif
+uniform float gOn, gLampOn, gSunMix, gOpen, gSkyPower, gTime, gClouds, gSnow, gWet, gClose, gFlood;
+/** what the sun itself adds to the colour */
+vec3 gSunPart = vec3( 0.0 );
+
+${SKY_NOISE}float gStreet( vec2 xz ) { return texture( gGround, ( xz - gBox.xy ) / gBox.zw ).r; }
+vec3 gCell( vec3 w ) {
+  return vec3( ( w.xz - gBox.xy ) / gBox.zw, pow( clamp( ( w.y - gStreet( w.xz ) ) / ${GRID_TOP.toFixed(1)}, 0.0, 1.0 ), ${(1 / GRID_CURVE).toFixed(4)} ) );
+}
+/** xyz: where the open sky lies, w: how much of it there is */
+vec4 gOpenSky( vec3 w ) {
+  vec4 s = texture( gSky, gCell( w ) );
+  return mix( vec4( 0.0, 0.25, 0.0, 0.5 ), vec4( ( s.rgb - 0.5 ) * 0.5, s.a * 0.5 ), gOn );
+}
+float gSeen( vec4 sky, vec3 n ) {
+  float v = clamp( sky.w + 2.0 * dot( n, sky.xyz ), 0.0, 1.0 );
+  return mix( v, max( v, 0.3 + 0.35 * n.y ), gOpen );
+}
+vec3 gIndirect( vec3 w, vec3 n, vec4 sky, vec3 skyColor, vec3 groundColor ) {
+  float seen = gSeen( sky, n );
+  vec3 plain = mix( groundColor, skyColor, 0.5 * n.y + 0.5 );
+  if ( gOn <= 0.0 ) return plain;
+  vec3 c = gCell( w + n * 2.6 );
+  vec3 sunB = mix( texture( gSunBounceA, c ).rgb, texture( gSunBounceB, c ).rgb, gSunMix );
+  vec3 skyB = texture( gSkyBounce, c ).rgb;
+  float shut = ( 1.0 - seen ) / max( 0.2, 1.0 - sky.w );
+  vec3 e = skyColor * seen + shut * ( skyB * skyB * skyColor + sunB * sunB * 1.3 * gSunLight );
+  if ( gLampOn > 0.0 ) {
+    c = gCell( w + n * 0.9 );
+    vec3 l = texture( gLamps, c ).rgb;
+    vec3 d = texture( gLampDir, c ).rgb * 2.0 - 1.0;
+    e += l * l * 6.0 * gLampOn * ( 1.0 - 0.35 * gSnow ) * max( 0.0, 0.45 + 1.1 * dot( n, d ) );
+  }
+  return mix( plain, e, gOn );
+}
+/** painted sky for reflections, blurred by roughness */
+vec3 gSkyImage( vec3 r, float rough ) {
+  float soft = 0.05 + rough * 0.75;
+  float up = smoothstep( -soft, soft, r.y );
+  vec3 sky = mix( gHorizon, gZenith, pow( clamp( r.y, 0.0, 1.0 ), 0.55 ) );
+  return mix( gEarth, mix( sky, 0.5 * ( gHorizon + gZenith ), rough * 0.6 ), up ) * gSkyPower;
+}
+`;
+
+/** Soot, streaks, damp, moss, cracks and stains by where a surface is, which way it faces and how much sky it sees. */
+const PATINA = /* glsl */ `
+/** noise that shows no repeats: two layers askew */
+vec4 gGrit( vec2 p ) {
+  return 0.5 + 0.72 * ( texture( gGrain, p ) + texture( gGrain, mat2( 0.31, 0.53, - 0.53, 0.31 ) * p + 0.37 ) - 1.0 );
+}
+/** how far the normal leans out of the smooth surface, in the world */
+vec3 gLean = vec3( 0.0 );
+/** how far a tile lies out of the plane of its roof, along x and z */
+vec2 gLaid = vec2( 0.0 );
+/** metres across a pixel */
+float gPixel = 0.05;
+#ifdef G_STATUE
+/** 1 letters, 0.8 bronze, 0.3 stone below bronze, 0 other stone */
+varying float vMetal;
+/** the grain seen from whichever side the surface faces */
+vec4 gAround( vec2 p, float y, float side, vec2 scale ) {
+  return mix( texture( gGrain, vec2( p.x, y ) * scale ), texture( gGrain, vec2( p.y, y ) * scale + 0.43 ), side );
+}
+void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
+  vec2 p = vec2( 0.8 * w.x + 0.6 * w.z, 0.6 * w.x - 0.8 * w.z );
+  vec2 facing = abs( vec2( 0.8 * n.x + 0.6 * n.z, 0.6 * n.x - 0.8 * n.z ) );
+  float side = smoothstep( - 0.25, 0.25, facing.x - facing.y );
+  // drops leave runs a hand wide and as long as the figure
+  vec4 blot = gAround( p, w.y, side, vec2( 0.47 ) );
+  float run = 0.5 * gAround( p, w.y, side, vec2( 0.83, 0.09 ) ).r + 0.3 * gAround( p, w.y + 3.0, side, vec2( 3.1, 0.31 ) ).r + 0.2 * blot.g - 0.5;
+  // on top it lies in patches
+  run = mix( run, 0.7 * ( texture( gGrain, w.xz * 0.61 ).r - 0.5 ), smoothstep( 0.45, 0.75, abs( n.y ) ) );
+  vec4 grit = gAround( p, w.y, side, vec2( 3.1 ) );
+  float metal = smoothstep( 0.45, 0.7, vMetal );
+  vec3 plain = c;
+  float light = dot( c, vec3( 0.3, 0.55, 0.15 ) );
+  float open = 0.35 + 0.65 * smoothstep( 0.1, 0.7, seen );
+  // bronze: rain turns it pale green, shelter leaves it black-brown
+  float washed = ( 0.36 + 0.42 * n.y ) * open + 1.5 * run + 0.9 * ( blot.r - 0.5 ) + 0.35 * ( grit.r - 0.5 );
+  vec3 black = mix( c * vec3( 0.34, 0.31, 0.27 ), vec3( 0.021, 0.02, 0.016 ), 0.35 );
+  vec3 pale = mix( c * 1.35, vec3( 0.27, 0.47, 0.4 ), 0.3 + 0.4 * smoothstep( 0.05, 0.3, light ) );
+  vec3 bronze = mix( black, c, smoothstep( 0.02, 0.42, washed ) );
+  bronze = mix( bronze, pale, 0.9 * smoothstep( 0.42, 0.86, washed ) );
+  bronze = mix( bronze, bronze * vec3( 1.25, 0.93, 0.66 ), 0.7 * smoothstep( 0.54, 0.7, blot.g * 0.4 + blot.r * 0.6 ) * smoothstep( 0.6, 0.2, washed ) );
+  bronze *= 0.86 + 0.5 * ( grit.g - 0.36 );
+  // stone: crusts of soot where no rain gets, runs from the ledges, grey-green growth low down
+  float crust = smoothstep( 0.6, - 0.25, ( 0.5 + 0.42 * n.y ) * open + 1.1 * run + 0.6 * ( blot.r - 0.5 ) );
+  float drip = smoothstep( 0.03, 0.22, run ) * smoothstep( 0.85, 0.3, abs( n.y ) );
+  vec3 stone = c * ( 0.94 + 0.26 * ( grit.g - 0.5 ) + 0.22 * ( blot.r - 0.5 ) );
+  stone = mix( stone, vec3( light ) * vec3( 0.36, 0.33, 0.29 ), 0.8 * crust * crust );
+  stone *= mix( vec3( 1.0 ), vec3( 0.6, 0.57, 0.52 ), 0.6 * drip );
+  float growth = smoothstep( 0.38, 0.8, blot.g * 0.3 + blot.r * 0.7 ) * max( smoothstep( 1.4, 0.0, above ), smoothstep( 0.6, 0.95, n.y ) );
+  stone = mix( stone, light * vec3( 0.62, 0.66, 0.42 ), 0.5 * growth );
+  stone = mix( stone, light * vec3( 1.25, 1.18, 0.95 ), 0.5 * smoothstep( 0.64, 0.7, grit.r ) * step( 0.2, n.y ) );
+  // green water runs from the bronze over its base
+  stone = mix( stone, ( 0.05 + light ) * vec3( 0.55, 0.86, 0.72 ), 0.4 * smoothstep( 0.1, 0.25, vMetal ) * smoothstep( 0.42, 0.68, blot.r ) * smoothstep( - 0.1, 0.25, run ) * step( - 0.4, n.y ) );
+  c = mix( stone, bronze, metal );
+  // gold does not tarnish, it only gets dusty
+  c = mix( c, plain * ( 0.88 + 0.3 * ( blot.r - 0.5 ) + 0.25 * ( grit.g - 0.5 ) ), 0.8 * smoothstep( 0.3, 0.18, plain.b / max( 0.01, plain.r ) ) * smoothstep( 0.3, 0.45, plain.g / max( 0.01, plain.r ) ) * smoothstep( 0.1, 0.22, light ) );
+  // what stands out gets rubbed clean
+  c = mix( c, plain * ( 1.15 + 0.4 * ( grit.r - 0.5 ) ), 0.85 * smoothstep( 0.85, 0.98, vMetal ) );
+  // chisel, casting skin and a hundred years of rain
+  vec2 slope = ( grit.ba - 0.5 ) * 0.42 + ( blot.ba - 0.5 ) * 0.2;
+  vec2 t = mix( vec2( 0.8, 0.6 ), vec2( 0.6, - 0.8 ), side );
+  gLean = - vec3( t.x * slope.x, slope.y, t.y * slope.x ) * ( 1.0 - smoothstep( 0.012, 0.05, gPixel ) );
+}
+#else
+#ifdef G_PLASTER
+/** 1 on the wall, 0 on panes and frames */
+float gWall = 1.0;
+/** 0 painted last year, 1 never since the war */
+float gWorn = 0.5;
+/** 1 on fire walls and backs, which nobody paints */
+#ifdef G_BACK
+float gBack = 1.0;
+#else
+float gBack = 0.0;
+#endif
+/**
+ * Render ages by water. Under the eaves it stays dry and keeps its soot, further down rain washes it in long fingers,
+ * at the foot it is splashed from below and damp from within. Only there does the coat come off.
+ */
+void gRender( inout vec3 c, vec2 at, vec3 n, float above, float under ) {
+  vec4 broad = texture( gGrain, at * 0.071 );
+  vec4 grit = gGrit( at * 0.83 );
+  float grey = dot( c, vec3( 0.3, 0.55, 0.15 ) );
+  float finger = 0.55 * texture( gGrain, vec2( at.x * 0.13, at.y * 0.009 + 0.3 ) ).r + 0.3 * texture( gGrain, vec2( at.x * 0.57, at.y * 0.017 ) ).r + 0.15 * texture( gGrain, vec2( at.x * 2.3, at.y * 0.043 + 0.4 ) ).r - 0.5;
+  float eaves = 40.0;
+#ifdef G_FLOOD
+  eaves = vFlood.w - at.y;
+#endif
+  float dry = smoothstep( 1.6, - 0.8, eaves - 1.3 - 9.0 * finger ) * step( - 1.0, eaves );
+  float low = smoothstep( 9.0, 0.5, above - 14.0 * finger );
+  // most rain comes from the west and north-west; narrow lanes and courtyards get none
+  float rain = clamp( 0.45 - 0.55 * dot( n.xz, vec2( 0.83, 0.55 ) ), 0.0, 1.0 ) * ( 1.0 - under );
+  float soot = 0.14 + 0.5 * dry + 0.4 * low * ( 1.0 - 0.4 * rain ) + 0.24 * under;
+  float trail = smoothstep( 0.02, 0.2, finger ) * smoothstep( 0.3, 0.7, texture( gGrain, vec2( at.x * 0.09, at.y * 0.031 + 0.7 ) ).r );
+  soot += ( 0.34 + 0.3 * gBack ) * trail - 0.16 * rain * smoothstep( 0.0, - 0.16, finger );
+  soot *= 0.1 + gWorn;
+  // the street splashes knee-high
+  float splash = smoothstep( 0.75, 0.05, above - 0.45 * ( grit.r - 0.5 ) - 0.9 * finger );
+  soot += splash * ( 0.16 + 0.24 * gWorn ) * ( 0.7 + 0.6 * grit.g );
+  c *= mix( vec3( 1.0 ), vec3( 0.36, 0.335, 0.3 ), clamp( soot, 0.0, 0.8 ) );
+  c = mix( c, vec3( dot( c, vec3( 0.3, 0.55, 0.15 ) ) ), 0.25 * gWorn );
+  c *= 1.0 + 0.07 * ( grit.r - 0.5 ) + 0.09 * ( broad.g - 0.5 );
+  // damp climbs to an uneven line and leaves salt there
+  float wet = smoothstep( 0.45, 0.8, gWorn );
+  float tide = 0.3 + 1.3 * smoothstep( 0.35, 0.7, texture( gGrain, vec2( at.x * 0.061, 0.37 ) ).r ) + 1.2 * ( broad.r - 0.5 ) + 0.5 * ( texture( gGrain, at * vec2( 0.31, 0.19 ) ).r - 0.5 ) + 0.3 * ( grit.r - 0.5 ) - above;
+  c *= mix( vec3( 1.0 ), vec3( 0.76, 0.755, 0.72 ), wet * smoothstep( - 0.25, 0.2, tide ) );
+  c = mix( c, vec3( grey * 1.08 ), 0.22 * wet * smoothstep( - 0.4, - 0.1, tide ) * smoothstep( 0.12, - 0.08, tide ) );
+  // scrawls rolled over in a paint that never quite matches
+  float lot = at.x / 6.5 + 17.0 * gWorn, piece = floor( lot );
+  float dice = gHash( vec2( piece, 31.0 + floor( 97.0 * gWorn ) ) );
+  vec2 inset = vec2( ( abs( fract( lot ) - 0.5 ) - 0.12 - 0.3 * gHash( vec2( piece, 3.0 ) ) ) * 6.5, abs( above - 1.35 ) - 0.55 - 0.4 * gHash( vec2( piece, 9.0 ) ) ) + 0.05 * ( grit.rg - 0.5 );
+  c *= 1.0 + ( dice > 0.93 ? - 0.07 : 0.08 ) * step( 0.84, dice ) * ( 1.0 - gBack ) * smoothstep( 0.02, - 0.02, max( inset.x, inset.y ) );
+  // where damp sits for decades the paint scales off the grey undercoat, on backs down to the brick
+  float loose = tide - 0.55 + 1.3 * ( broad.b - 0.5 ) + 0.3 * ( grit.r - 0.5 ) + 0.12 * ( grit.g - 0.5 ) - 1.1 * ( 1.0 - smoothstep( 0.6, 0.95, gWorn ) );
+  float off = smoothstep( 0.0, 0.05, loose ) * step( 0.6, gWorn );
+  float rim = smoothstep( - 0.07, 0.0, loose ) * step( 0.6, gWorn ) - off;
+  vec3 coat = mix( vec3( 0.33, 0.315, 0.285 ), c, 0.3 ) * ( 0.84 + 0.32 * grit.g );
+  float bare = gBack * smoothstep( 0.4, 0.46, loose );
+  if ( bare > 0.0 ) {
+    vec2 brick = vec2( at.x * 3.85, at.y * 13.3 );
+    brick.x += 0.5 * mod( floor( brick.y ), 2.0 );
+    vec2 q = abs( fract( brick ) - 0.5 );
+    float joint = max( smoothstep( 0.42, 0.48, q.x ), smoothstep( 0.33, 0.45, q.y ) ) * ( 1.0 - smoothstep( 0.02, 0.06, gPixel ) );
+    vec3 clay = mix( vec3( 0.23, 0.16, 0.125 ), vec3( 0.3, 0.235, 0.19 ), gHash( floor( brick ) ) ) * ( 0.75 + 0.5 * grit.g );
+    // old mortar clouds the bricks
+    clay = mix( clay, coat, max( joint, 0.65 * smoothstep( 0.4, 0.6, broad.g ) ) );
+    coat = mix( coat, clay, bare );
+  }
+  c = mix( c, coat, off );
+  c *= 1.0 + 0.1 * rim - 0.16 * smoothstep( 0.1, 0.0, loose ) * off;
+  // the float left long waves and strokes, the mortar is sandy
+  float close = 1.0 - smoothstep( 0.05, 0.14, gPixel );
+  vec4 stroke = texture( gGrain, vec2( at.x * 0.29 + at.y * 0.07, at.y * 0.41 ) );
+  vec4 sand = texture( gGrain, at * 2.3 );
+  vec2 slope = ( texture( gGrain, at * vec2( 0.043, 0.037 ) + 0.2 ).ba - 0.5 ) * ( 0.16 + 0.2 * gWorn ) + ( texture( gGrain, at * vec2( 0.017, 0.014 ) + 0.6 ).ba - 0.5 ) * 0.22 + ( ( stroke.ba - 0.5 ) * 0.24 + ( grit.ba - 0.5 ) * 0.2 ) * close + ( sand.ba - 0.5 ) * 0.34 * ( 1.0 - smoothstep( 0.012, 0.04, gPixel ) );
+  slope += ( grit.ba - 0.5 ) * 1.6 * rim * close;
+  gLean = - ( abs( n.x ) > abs( n.z ) ? vec3( 0.0, slope.y, slope.x ) : vec3( slope.x, slope.y, 0.0 ) );
+}
+#endif
+void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
+#ifdef G_PLASTER
+  vec3 clean = c;
+#endif
+  // some houses were painted last year, others long ago
+  float age = smoothstep( 0.3, 0.72, texture( gGrain, w.xz * 0.0061 ).r );
+  bool alongZ = abs( n.x ) > abs( n.z );
+  float side = alongZ ? w.z : w.x;
+  float grey = dot( c, vec3( 0.3, 0.55, 0.15 ) );
+#ifdef G_PLASTER
+  if ( abs( n.y ) < 0.3 ) {
+#if defined( G_BACK ) && defined( G_FLOOD )
+    gWorn = 0.4 + 0.6 * gHash( vec2( floor( vFlood.z + 0.5 ), 5.0 ) );
+#endif
+    gRender( c, vec2( side, w.y ), n, above, smoothstep( 0.55, 0.15, seen ) );
+    c = mix( clean * ( 1.0 - 0.1 * gWorn ), c, gWall );
+    gLean *= gWall;
+    return;
+  }
+#endif
+  if ( abs( n.y ) < 0.93 ) {
+    vec4 broad = texture( gGrain, vec2( side, w.y ) * 0.071 );
+    vec4 grit = gGrit( vec2( side, w.y ) * 0.83 );
+    // rain runs down: narrow, far-reaching streaks that begin and end softly
+    float run = texture( gGrain, vec2( side * 0.61, w.y * 0.021 ) ).r * 0.6 + texture( gGrain, vec2( side * 2.3, w.y * 0.047 + 0.4 ) ).r * 0.4;
+    float streak = smoothstep( 0.48, 0.7, run ) * smoothstep( 0.3, 0.6, broad.r );
+    float soot = smoothstep( 0.42, 0.72, broad.r * 0.75 + grit.r * 0.25 );
+    if ( n.y > 0.25 ) {
+      // sloping roofs: lichen in patches, darker where water runs
+      float lichen = smoothstep( 0.46, 0.7, broad.r * 0.5 + grit.r * 0.35 + grit.g * 0.15 );
+      float tile = step( c.g, c.r );
+      c *= 1.0 - ( 0.14 + 0.26 * age ) * soot - 0.3 * streak;
+      c *= 1.0 + 0.3 * ( grit.r - 0.5 ) + 0.2 * ( broad.g - 0.5 );
+      c = mix( c, vec3( 0.2, 0.2, 0.13 ) * ( 0.5 + grit.g ), 0.55 * lichen * ( 0.3 + 0.7 * age ) * tile * step( 7.0, above ) );
+      // sooty below the ridge and the chimneys, bleached where the sun lies
+      c = mix( c, vec3( grey ) * 1.15, 0.22 * smoothstep( 0.5, 0.7, broad.g ) );
+      // the battens sag between the rafters
+      vec2 sag = ( texture( gGrain, w.xz * 0.031 ).ba - 0.5 ) * 0.42;
+      gLean = vec3( ( grit.b - 0.5 ) * 0.3 + sag.x + gLaid.x, 0.0, ( grit.a - 0.5 ) * 0.3 + sag.y + gLaid.y );
+    } else {
+      float under = smoothstep( 0.55, 0.15, seen );
+      float dirt = ( 0.13 + 0.24 * age ) * soot + ( 0.16 + 0.27 * age ) * streak + 0.18 * under * ( 0.4 + 0.6 * broad.r ) + 0.25 * smoothstep( - 0.2, - 0.7, n.y );
+      // splashed foot and rising damp with a ragged edge
+      float damp = smoothstep( 0.2, - 0.5, above - 1.7 * broad.g - 0.9 * grit.r - 0.5 * age );
+      dirt += damp * ( 0.17 + 0.22 * grit.r );
+      c *= mix( vec3( 1.0 ), vec3( 0.4, 0.36, 0.31 ), min( 0.8, dirt ) );
+      // washed out and blotchy
+      c = mix( c, vec3( grey ), 0.2 * age * broad.r );
+      c *= 1.0 + 0.2 * ( grit.r - 0.5 ) + 0.16 * ( broad.g - 0.5 ) + 0.12 * ( grit.g - 0.5 );
+      c = mix( c, c * vec3( 0.7, 0.8, 0.54 ), damp * under * 0.55 );
+      // lime blooms above the damp
+      float tide = smoothstep( 0.0, 0.25, above - 1.7 * broad.g - 0.9 * grit.r - 0.5 * age ) * smoothstep( 0.6, 0.25, above - 1.7 * broad.g - 0.9 * grit.r - 0.5 * age );
+      c = mix( c, vec3( grey * 1.18 ), 0.3 * age * tide );
+#ifdef G_FLOOD
+      if ( vFlood.z > 0.5 && gPixel < 0.14 ) {
+        float close = 1.0 - smoothstep( 0.05, 0.14, gPixel );
+        // mortar was drawn by hand: long waves, strokes of the float, sand
+        vec4 wave = texture( gGrain, vec2( side, w.y ) * vec2( 0.043, 0.037 ) + 0.2 );
+        vec4 stroke = texture( gGrain, vec2( side * 0.29 + w.y * 0.07, w.y * 0.41 ) );
+        vec4 sand = texture( gGrain, vec2( side, w.y ) * 2.3 );
+        vec2 slope = ( wave.ba - 0.5 ) * 0.16 + ( stroke.ba - 0.5 ) * 0.24 * close + ( grit.ba - 0.5 ) * 0.2 * close + ( sand.ba - 0.5 ) * 0.34 * ( 1.0 - smoothstep( 0.012, 0.04, gPixel ) );
+        gLean = - ( alongZ ? vec3( 0.0, slope.y, slope.x ) : vec3( slope.x, slope.y, 0.0 ) );
+      }
+#endif
+    }
+  } else {
+    vec4 broad = texture( gGrain, w.xz * 0.047 );
+    vec4 grit = gGrit( w.xz * 0.43 );
+    if ( n.y < 0.0 ) c *= 0.8;
+    else if ( above > 1.0 ) {
+      // ledges and flat roofs gather soot, moss and droppings; nothing grows on copper
+      float copper = step( c.r * 1.06, c.g );
+      float lie = smoothstep( 0.34 - 0.16 * copper, 0.66 + 0.14 * copper, broad.r * 0.5 + grit.r * 0.5 );
+      c *= mix( vec3( 1.0 ), vec3( 0.52, 0.48, 0.41 ), lie * ( 0.4 + 0.45 * age ) * ( 1.0 - 0.35 * copper ) );
+      c = mix( c, vec3( 0.17, 0.18, 0.09 ), 0.26 * ( 1.0 - copper ) * smoothstep( 0.5, 0.78, broad.g * 0.4 + grit.r * 0.6 ) );
+      // puddles dry in rings
+      float pool = broad.b * 0.3 + broad.r * 0.5 + grit.r * 0.2;
+      c *= 1.0 - 0.1 * smoothstep( 0.045, 0.0, abs( pool - 0.56 ) ) + 0.08 * smoothstep( 0.56, 0.6, pool );
+    } else {
+      // trodden and driven over: broad stains, spills, chewing gum
+      float worn = smoothstep( 0.4, 0.68, broad.r * 0.7 + grit.r * 0.3 );
+      c *= 1.0 - 0.24 * worn - 0.16 * smoothstep( 0.52, 0.86, grit.r ) + 0.08 * ( grit.g - 0.5 );
+      // spills run out and dry with a dark rim
+      vec4 wide = texture( gGrain, w.xz * 0.31 + 0.7 );
+      float spill = wide.r * 0.7 + broad.g * 0.3;
+      c *= 1.0 - 0.13 * smoothstep( 0.6, 0.63, spill ) - 0.16 * smoothstep( 0.014, 0.0, abs( spill - 0.61 ) ) * gClose;
+      for ( int k = 0; k < 2; k ++ ) {
+        vec2 spot = w.xz * ( k == 0 ? 1.9 : 3.3 ) + float( k ) * 0.37, cell = floor( spot );
+        float at = gHash( cell );
+        float gum = smoothstep( 0.075, 0.045, length( fract( spot ) - 0.2 - 0.6 * vec2( gHash( cell + 7.0 ), gHash( cell + 13.0 ) ) ) ) * step( 0.72, at );
+        c *= 1.0 - gClose * gum * ( at > 0.92 ? - 0.2 : 0.34 );
+      }
+#ifdef G_WORN
+      // tyres and salt take the paint off in flakes
+      vec4 flake = gGrit( w.xz * 1.3 );
+      float gone = smoothstep( 0.5, 0.56, flake.r * 0.55 + flake.g * 0.2 + broad.r * 0.25 + 0.1 * ( worn - 0.5 ) );
+      c = mix( c * 0.86, vec3( 0.16, 0.155, 0.145 ), 0.85 * gone );
+#endif
+      // grime along walls and kerbs, where nobody treads
+      c *= 1.0 - 0.3 * smoothstep( 0.6, 0.2, seen );
+    }
+  }
+}
+#endif
+`;
+
+/** Runs where a lit material has its colour and normal but no light yet. */
+const SURFACE = /* glsl */ `
+#define G_LIT
+vec3 gW = cameraPosition + ( - vViewPosition ) * mat3( viewMatrix );
+vec3 gN = normalize( normal * mat3( viewMatrix ) );
+vec4 gS = gOpenSky( gW + gN * 1.3 );
+float gAbove = gW.y - gStreet( gW.xz );
+float gGloss = 0.0;
+/** for the ink lines, which follow the shape and not its grain */
+vec3 gEven = normal;
+{
+#ifndef G_CLEAN
+  gPixel = max( length( dFdx( vViewPosition ) ), length( dFdy( vViewPosition ) ) );
+  vec3 clean = diffuseColor.rgb;
+  gPatina( diffuseColor.rgb, gW, gN, gAbove, clamp( gS.w + 2.0 * dot( gN, gS.xyz ), 0.0, 1.0 ) );
+#ifdef STANDARD
+  // little sticks to glass
+  float rough = smoothstep( 0.15, 0.4, roughnessFactor );
+  diffuseColor.rgb = mix( clean, diffuseColor.rgb, 0.25 + 0.75 * rough );
+  gLean *= rough;
+#endif
+  normal = normalize( normal + mat3( viewMatrix ) * gLean );
+#endif
+  float up = clamp( gN.y, 0.0, 1.0 );
+  float open = clamp( gS.y * 4.0, 0.0, 1.0 );
+  if ( gWet > 0.0 ) {
+    float wet = gWet * mix( 0.45, 1.0, up ) * smoothstep( 0.05, 0.35, open );
+    float puddle = smoothstep( 0.62, 0.68, gNoise( gW.xz * 0.11 ) * 0.8 + gNoise( gW.xz * 0.6 ) * 0.2 );
+    // lawns drink the rain
+    float lawn = smoothstep( 1.04, 1.18, diffuseColor.g / max( 0.01, max( diffuseColor.r, diffuseColor.b ) ) );
+    puddle *= 1.0 - lawn;
+    diffuseColor.rgb *= 1.0 - wet * mix( 0.3, 0.5, puddle * up );
+    gGloss = wet * smoothstep( 0.94, 0.99, gN.y ) * smoothstep( 0.8, 0.5, abs( gAbove - 0.1 ) ) * mix( 0.3 - 0.3 * lawn, 1.0, puddle );
+  }
+#ifndef G_NO_SNOW
+  if ( gSnow > 0.0 ) {
+    float street = smoothstep( 0.9, 0.3, gAbove ) * step( 0.9, gN.y );
+    float patchy = gNoise( gW.xz * 0.6 ) * 0.6 + gNoise( gW.xz * 2.3 ) * 0.4;
+    float lie = smoothstep( 0.52, 0.76, up ) * smoothstep( 0.12, 0.5, open );
+#ifdef G_ROAD
+    lie *= mix( 0.12, 0.85, smoothstep( 0.55, 0.72, patchy ) );
+#else
+    lie *= mix( 1.0, smoothstep( 0.2, 0.5, patchy ) * 0.9, street );
+#endif
+    float cover = lie * smoothstep( 1.0 - gSnow, 1.35 - gSnow, lie * 0.85 + patchy * 0.35 );
+    // steep roofs keep only a dusting
+    cover = max( cover, gSnow * smoothstep( 0.2, 0.55, gN.y ) * open * mix( 0.3, 0.55 * smoothstep( 0.5, 0.75, patchy ), gClose ) );
+    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.88, 0.92, 1.0 ), cover );
+  }
+#endif
+}
+`;
+
+const NORMAL_OUT = /* glsl */ `
+#ifdef G_LIT
+  float gThrough = 1.0;
+  if ( gMist.x > 0.0 ) {
+    float slope = max( 0.3, abs( viewMatrix[ 1 ][ 2 ] ) );
+    float through = max( 0.0, gMist.y - max( gAbove, 0.0 ) ) / slope;
+    gThrough = exp( - gMist.x * through );
+    gl_FragColor.rgb = mix( gl_FragColor.rgb, gHorizon * gSkyPower, 1.0 - gThrough );
+  }
+  vec3 gSunShare = clamp( gSunPart * gThrough / max( gl_FragColor.rgb, vec3( 1e-4 ) ), 0.0, 1.0 );
+#ifdef G_PAVED
+  // joints are no edges
+  vec3 gNo = normalize( nonPerturbedNormal ) * 0.5 + 0.5;
+#else
+  vec3 gNo = normalize( gEven ) * 0.5 + 0.5;
+#endif
+#else
+  vec3 gNo = vec3( 0.5, 0.5, 1.0 );
+  vec3 gSunShare = vec3( 0.0 );
+  float gGloss = 0.0;
+#endif
+#ifdef G_GHOST
+  // smoke and spray leave the outlines behind them alone
+  gNormalOut = vec4( 0.0 );
+#elif defined( OPAQUE )
+  // alpha: 1 dry .. 0 mirror-wet
+  gNormalOut = vec4( gNo, 1.0 - gGloss );
+#else
+  gNormalOut = vec4( gNo, gl_FragColor.a );
+#endif
+  gSunOut = vec4( gSunShare, gl_FragColor.a );
+`;
+
+const chunk = THREE.ShaderChunk as Record<string, string>;
+const swap = (name: string, from: string, to: string) => {
+  if (!chunk[name].includes(from)) throw new Error(`three's ${name} has changed`);
+  chunk[name] = chunk[name].replace(from, to);
+};
+
+chunk.dithering_pars_fragment += '\nlayout( location = 1 ) out highp vec4 gNormalOut;\nlayout( location = 2 ) out highp vec4 gSunOut;\n';
+chunk.dithering_fragment += NORMAL_OUT;
+chunk.lights_pars_begin += PARS + PATINA;
+chunk.lights_physical_fragment = SURFACE + chunk.lights_physical_fragment;
+chunk.lights_lambert_fragment = SURFACE + chunk.lights_lambert_fragment;
+swap('lights_fragment_begin', 'getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal )', 'gIndirect( gW, gN, gS, hemisphereLights[ i ].skyColor, hemisphereLights[ i ].groundColor )');
+swap('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color *= gCloud( gW.xz );');
+{
+  // the sun comes first of the directional lights
+  const [before, after] = chunk.lights_fragment_begin.split('directLight.color *= gCloud( gW.xz );');
+  const lit = 'material, reflectedLight );';
+  if (!after?.includes(lit)) throw new Error("three's lights_fragment_begin has changed");
+  chunk.lights_fragment_begin = `${before}directLight.color *= gCloud( gW.xz );${after.replace(lit, `${lit}\n#if UNROLLED_LOOP_INDEX == 0\n\t\tgSunPart = reflectedLight.directDiffuse + reflectedLight.directSpecular;\n#endif`)}`;
+}
+chunk.lights_fragment_maps += /* glsl */ `
+#ifdef G_MIRROR
+  {
+    vec3 from = gW - gMirrorAt;
+    vec2 at = 0.5 + vec2( - dot( from.xz, gMirrorAcross ), from.y ) / 27.0;
+    vec4 seen = all( equal( at, clamp( at, 0.0, 1.0 ) ) ) ? textureLod( gMirror, at, 0.0 ) : vec4( 0.0 );
+    totalEmissiveRadiance = mix( totalEmissiveRadiance, max( totalEmissiveRadiance, seen.rgb * 0.75 ), seen.a );
+    diffuseColor.rgb *= 0.85 - 0.8 * seen.a;
+  }
+#endif
+#if defined( G_LEAF ) && NUM_DIR_LIGHTS > 0
+  // sun through the leaves
+  irradiance += directionalLights[ 0 ].color * gCloud( gW.xz ) * 0.3 * max( 0.0, 0.25 - dot( geometryNormal, directionalLights[ 0 ].direction ) );
+#endif
+#ifdef G_FLOOD
+  // floodlights at the foot shine up the walls
+  irradiance += abs( vFlood.x ) * gFlood * ( vFlood.x < 0.0 ? vec3( 0.78, 0.88, 0.92 ) : vec3( 1.0, 0.7, 0.36 ) ) * 2.4 * clamp( 0.62 - 0.5 * gN.y, 0.0, 1.0 ) * ( 0.35 + 0.65 * exp( - max( gAbove, 0.0 ) / 34.0 ) );
+#endif
+#if defined( RE_IndirectSpecular )
+  vec3 gR = reflect( - geometryViewDir, geometryNormal ) * mat3( viewMatrix );
+  radiance += gSkyImage( gR, material.roughness ) * mix( 0.2, 1.0, gSeen( gS, gR ) );
+#endif
+`;
+swap('fog_pars_fragment', '#ifdef USE_FOG', '#ifdef USE_FOG\n\tuniform float gHaze;');
+swap('fog_fragment', 'gl_FragColor.rgb = mix(', 'fogFactor = max( fogFactor, gHaze * smoothstep( - 350.0, 900.0, vFogDepth - 720.0 ) );\n\tgl_FragColor.rgb = mix(');
+
+// every material gets the shared uniforms, also those with a shader hook of their own
+type Hook = THREE.Material['onBeforeCompile'];
+const hooks = new WeakMap<THREE.Material, Hook>();
+Object.defineProperty(THREE.Material.prototype, 'onBeforeCompile', {
+  configurable: true,
+  get(this: THREE.Material): Hook {
+    const own = hooks.get(this);
+    return (shader, renderer) => {
+      own?.call(this, shader, renderer);
+      Object.assign(shader.uniforms, G);
+    };
+  },
+  set(this: THREE.Material, fn: Hook) {
+    hooks.set(this, fn);
+  },
+});
+THREE.Material.prototype.customProgramCacheKey = function (this: THREE.Material) {
+  return hooks.get(this)?.toString() ?? '';
+};
+
+/** Paving cleared of snow, things kept clean, and so on. */
+export function mark(mat: THREE.Material, ...flags: Array<'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN'>): void {
+  mat.defines = { ...mat.defines, ...Object.fromEntries(flags.map((f) => [f, ''])) };
+}

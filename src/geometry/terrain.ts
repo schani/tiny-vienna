@@ -1,0 +1,545 @@
+import * as THREE from 'three';
+import type { BuildingRecord, Pt2 } from '../types';
+import type { Footprints } from './footprints';
+import { supple } from '../render/crooked';
+import { PALMENHAUS_ID, TOP, terraceLevel } from './terrace';
+
+/**
+ * Relief of the city. Everything is modelled on a level street at y 0.2; this module lifts it onto the ground model
+ * (public/data/terrain.bin, scripts/build_terrain.py), a surface of flat triangles over an 8 m grid:
+ *  - ground layers are cut along the grid triangles, so that all of them follow the same facets,
+ *  - furniture, trees and vehicles rise by the height at their foot,
+ *  - a building rises as one by its base; only its foot follows the pavement.
+ */
+let x0 = 0;
+let z0 = 0;
+let step = 1;
+let nx = 0;
+let nz = 0;
+let heights: Float32Array | null = null;
+
+/** Hills and hollows are drawn this many times as high; kerbs, walls and steps keep their size. */
+const RELIEF = 3;
+/** grid steps over which the ground is averaged to tell a hill from a wall */
+const HILL = 4;
+/** what that adds */
+let swell: Float32Array = new Float32Array(0);
+
+/** running mean along one axis of the grid: `n` points `by` apart in each of the rows `next` apart */
+function mean(from: Float32Array, n: number, by: number, next: number): Float32Array {
+  const to = new Float32Array(from.length);
+  for (let row = 0; row * n < from.length; row++)
+    for (let i = 0; i < n; i++) {
+      let sum = 0;
+      for (let k = -HILL; k <= HILL; k++) sum += from[row * next + Math.max(0, Math.min(n - 1, i + k)) * by];
+      to[row * next + i * by] = sum / (2 * HILL + 1);
+    }
+  return to;
+}
+
+export async function loadTerrain(): Promise<void> {
+  const buf = await (await fetch('./data/terrain.bin')).arrayBuffer();
+  [x0, z0, step, nx, nz] = new Float32Array(buf, 0, 6);
+  heights = Float32Array.from(new Int16Array(buf, 24), (mm) => mm / 1000);
+  swell = heights;
+  for (let pass = 0; pass < 3; pass++) swell = mean(mean(swell, nx, 1, nx), nz, nx, 1);
+  swell = swell.map((h) => h * (RELIEF - 1));
+  heights = heights.map((h, k) => h + swell[k]);
+}
+
+/** Levels the ground under wide bases, `r` metres to each side of (x, z), and lets it run out into the slope around. */
+export function levelUnder(spots: Array<{ x: number; z: number; r: number }>): void {
+  if (!heights) return;
+  const nearest = new Float32Array(heights.length);
+  const levelled = heights.slice();
+  for (const { x, z, r } of spots) {
+    const here = groundHeight(x, z);
+    for (let k = 0; k < heights.length; k++) {
+      const far = Math.hypot(x0 + (k % nx) * step - x, z0 + Math.floor(k / nx) * step - z) - r - step * Math.SQRT2;
+      const w = 1 - THREE.MathUtils.smoothstep(far, 0, 2.5 * step);
+      if (w <= nearest[k]) continue;
+      nearest[k] = w;
+      levelled[k] = heights[k] + (here - heights[k]) * w;
+    }
+  }
+  heights = levelled;
+}
+
+export interface Relief { grid: number[]; heights: Float32Array | null; bases: Float32Array; lows: Float32Array; terrace: number }
+/** the ground and the foundations, to hand on to a worker */
+export const getRelief = (): Relief => ({ grid: [x0, z0, step, nx, nz], heights, bases, lows, terrace });
+export function setRelief(r: Relief): void {
+  [x0, z0, step, nx, nz] = r.grid;
+  ({ heights, bases, lows, terrace } = r);
+}
+
+/** Height of the ground over the datum: the level street at y 0.2 lies at 0.2 + groundHeight. */
+export const groundHeight = (x: number, z: number): number => (heights ? sample(heights, x, z) : 0);
+
+function sample(heights: Float32Array, x: number, z: number): number {
+  let u = (x - x0) / step;
+  let v = (z - z0) / step;
+  u = u > 0 ? (u < nx - 1.001 ? u : nx - 1.001) : 0;
+  v = v > 0 ? (v < nz - 1.001 ? v : nz - 1.001) : 0;
+  const i = u | 0;
+  const j = v | 0;
+  const a = u - i;
+  const b = v - j;
+  const k = j * nx + i;
+  const h0 = heights[k];
+  const h1 = heights[k + nx + 1];
+  return a >= b ? h0 * (1 - a) + heights[k + 1] * (a - b) + h1 * b : h0 * (1 - b) + heights[k + nx] * (b - a) + h1 * a;
+}
+
+// =============================================================================
+// BUILDINGS
+// =============================================================================
+
+/** at and below this height a building meets the ground */
+const FOOT = 0.35;
+/** the ground floor of ordinary houses takes up the slope of the street between its foot and here */
+const FLOOR_TOP = 4.3;
+/** downhill the plinth grows instead, and the windows above it stay level */
+export const PLINTH = 1;
+/** shopfronts stay level up to here and step from bay to bay */
+const DOOR_TOP = 2.6;
+/** the ground may rise this far up a wall before it buries it */
+const MAX_RISE = 1.3;
+
+/** Bases that follow from a surveyed terrace rather than from the street: metres over the datum. */
+const SURVEYED: Record<string, number> = {
+  w1105055548: 3.9, // Neue Burg: garden terrace at 23.1 m over Wiener Null
+};
+
+/** base of each building over the datum, and its lowest front */
+let bases: Float32Array = new Float32Array(0);
+let lows: Float32Array = new Float32Array(0);
+let terrace = -1;
+
+/** Finds the base of every group of buildings from the ground along its open fronts. */
+export function layFoundations(buildings: BuildingRecord[], footprints: Footprints, groupOf: (i: number) => number): void {
+  bases = new Float32Array(buildings.length);
+  lows = new Float32Array(buildings.length);
+  terrace = buildings.findIndex((b) => b.id === PALMENHAUS_ID);
+  if (!heights) return;
+  const open = openGround(buildings, footprints);
+  const fronts = new Map<number, number[]>();
+  const around = new Map<number, number[]>();
+  buildings.forEach((b, i) => {
+    if (b.minH > 2) return;
+    const g = groupOf(i);
+    if (!fronts.has(g)) fronts.set(g, []);
+    if (!around.has(g)) around.set(g, []);
+    const ring = b.outer;
+    for (let e = 0; e < ring.length; e++) {
+      const [ax, az] = ring[e];
+      const [bx, bz] = ring[(e + 1) % ring.length];
+      const len = Math.hypot(bx - ax, bz - az);
+      if (len < 0.5) continue;
+      const n = Math.ceil(len / 2);
+      for (let k = 0; k < n; k++) {
+        const x = ax + ((bx - ax) * (k + 0.5)) / n;
+        const z = az + ((bz - az) * (k + 0.5)) / n;
+        around.get(g)!.push(groundHeight(x, z));
+        for (const s of [2, -2])
+          if (open(x + (s * (bz - az)) / len, z - (s * (bx - ax)) / len)) fronts.get(g)!.push(groundHeight(x, z));
+      }
+    }
+  });
+  const base = new Map<number, [number, number]>();
+  const surveyed = new Map(buildings.flatMap((b, i) => (SURVEYED[b.id] === undefined ? [] : [[groupOf(i), SURVEYED[b.id] + sample(swell, ...b.outer[0])] as const])));
+  for (const [g, all] of around) {
+    const h = (fronts.get(g)!.length ? fronts.get(g)! : all).sort((p, q) => p - q);
+    if (h.length) base.set(g, [surveyed.get(g) ?? Math.max(h[Math.floor(h.length * 0.7)], h[h.length - 1] - 0.9), h[0]]);
+  }
+  buildings.forEach((_, i) => {
+    const [b, low] = base.get(groupOf(i)) ?? [groundHeight(...buildings[i].outer[0]), 0];
+    bases[i] = b;
+    lows[i] = low;
+  });
+  // the terrace of the Palmenhaus is level with the Heldenplatz side and the Goethegasse
+  const level = Math.max(groundHeight(-268, 66), groundHeight(-172, 184)) + 0.33 - TOP;
+  buildings.forEach((_, i) => {
+    if (terrace >= 0 && groupOf(i) === groupOf(terrace)) bases[i] = level;
+  });
+}
+
+/** Streets and squares: free ground joined to the map edge; closed courts are not. */
+function openGround(buildings: BuildingRecord[], footprints: Footprints): (x: number, z: number) => boolean {
+  const cell = 2;
+  let [minX, minZ, maxX, maxZ] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const b of buildings)
+    for (const [x, z] of b.outer) {
+      minX = Math.min(minX, x - 8);
+      minZ = Math.min(minZ, z - 8);
+      maxX = Math.max(maxX, x + 8);
+      maxZ = Math.max(maxZ, z + 8);
+    }
+  const w = Math.ceil((maxX - minX) / cell);
+  const h = Math.ceil((maxZ - minZ) / cell);
+  const state = new Uint8Array(w * h); // 1 open, 2 built
+  const queue = [0];
+  state[0] = 1;
+  while (queue.length) {
+    const k = queue.pop()!;
+    const i = k % w;
+    const j = (k - i) / w;
+    for (const [p, q] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
+      if (p < 0 || q < 0 || p >= w || q >= h || state[q * w + p]) continue;
+      const built = footprints.at(minX + (p + 0.5) * cell, minZ + (q + 0.5) * cell).length > 0;
+      state[q * w + p] = built ? 2 : 1;
+      if (!built) queue.push(q * w + p);
+    }
+  }
+  return (x, z) => state[Math.floor((z - minZ) / cell) * w + Math.floor((x - minX) / cell)] === 1;
+}
+
+/** how far building `i` stands over the datum */
+export const buildingBase = (i: number): number => (i >= 0 ? bases[i] ?? 0 : 0);
+
+/** The records with their heights over the datum, down to the lowest ground at the front. */
+export const raisedRecords = (buildings: BuildingRecord[]): BuildingRecord[] =>
+  heights ? buildings.map((b, i) => ({ ...b, h: b.h + bases[i], minH: b.minH ? b.minH + bases[i] : Math.min(lows[i], bases[i]) })) : buildings;
+
+type Kind = 'house' | 'landmark';
+
+/** How far a point of building `i`, modelled at height `y`, rises; (x, z) is where it meets the ground. */
+function buildingLift(i: number, kind: Kind, x: number, y: number, z: number, level = FOOT): number {
+  const base = bases[i];
+  if (i === terrace) return y >= TOP ? base : base + (groundHeight(x, z) - base) * Math.min(1, (TOP - y) / (TOP - FOOT));
+  if (y >= (kind === 'house' ? FLOOR_TOP : FOOT + 0.01)) return base;
+  const d = groundHeight(x, z) - base;
+  if (kind === 'landmark') return base + Math.min(0, d);
+  if (d < 0 && level === FOOT) return base + (y <= FOOT ? d : (d * Math.max(0, PLINTH - y)) / (PLINTH - FOOT));
+  return base + Math.min(MAX_RISE, d) * (y <= level ? 1 : (FLOOR_TOP - y) / (FLOOR_TOP - level));
+}
+
+/** Rise of something standing on the ground or on the raised terrace of the Palmenhaus. */
+export function standingLift(x: number, y: number, z: number): number {
+  return heights && terrace >= 0 && terraceLevel(x, z) !== null ? buildingLift(terrace, 'landmark', x, y, z) : groundHeight(x, z);
+}
+
+/** Rise of something fixed to building `i` at height `y`. */
+export const fixedLift = (i: number, x: number, y: number, z: number): number =>
+  heights ? (y > FOOT + 0.3 || i === terrace ? buildingLift(i, 'landmark', x, y, z) : groundHeight(x, z)) : 0;
+
+// =============================================================================
+// CUTTING ALONG THE GRID
+// =============================================================================
+
+type Lift = (x: number, y: number, z: number, building: number) => number;
+
+/** Convex pieces of one triangle. A corner takes `stride` numbers: grid coordinates u and v, then the values of all attributes. */
+class Pieces {
+  corners = new Float64Array(4096);
+  /** where each piece ends, in corners */
+  ends: number[] = [];
+  used = 0;
+  clear() {
+    if (this.ends.length) this.ends = [];
+    this.used = 0;
+  }
+  push(from: Float64Array, a: number, stride: number) {
+    if (this.used + stride > this.corners.length) {
+      const old = this.corners;
+      this.corners = new Float64Array(old.length * 2);
+      this.corners.set(old);
+    }
+    const { corners, used } = this;
+    for (let n = 0; n < stride; n++) corners[used + n] = from[a + n];
+    this.used += stride;
+  }
+}
+let [whole, cut, rest, above] = [new Pieces(), new Pieces(), new Pieces(), new Pieces()];
+const crossing = new Float64Array(64);
+
+/** Splits the pieces along the lines where u, v or u - v is a whole number. */
+function slice(stride: number, axis: 0 | 1 | 2): void {
+  const f = (v: Float64Array, o: number) => (axis === 2 ? v[o] - v[o + 1] : v[o + axis]);
+  if (whole.ends.length === 1) {
+    // often one line is all that crosses a triangle
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let o = 0; o < whole.used; o += stride) {
+      const w = f(whole.corners, o);
+      if (w < lo) lo = w;
+      if (w > hi) hi = w;
+    }
+    if (Math.floor(lo + 1e-4) + 1 >= hi - 1e-4) return;
+  }
+  cut.clear();
+  let start = 0;
+  for (const end of whole.ends) {
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let o = start; o < end; o += stride) {
+      const w = f(whole.corners, o);
+      if (w < lo) lo = w;
+      if (w > hi) hi = w;
+    }
+    const first = Math.floor(lo + 1e-4) + 1;
+    if (first >= hi - 1e-4) {
+      for (let o = start; o < end; o += stride) cut.push(whole.corners, o, stride);
+      cut.ends.push(cut.used);
+      start = end;
+      continue;
+    }
+    rest.clear();
+    for (let o = start; o < end; o += stride) rest.push(whole.corners, o, stride);
+    start = end;
+    for (let k = first; k < hi - 1e-4 && rest.used; k++) {
+      above.clear();
+      const below = cut.used;
+      for (let a = 0; a < rest.used; a += stride) {
+        const v = rest.corners;
+        const b = a + stride < rest.used ? a + stride : 0;
+        const da = f(v, a) - k;
+        const db = f(v, b) - k;
+        if (da <= 1e-6) cut.push(v, a, stride);
+        if (da >= -1e-6) above.push(v, a, stride);
+        if ((da < -1e-6 && db > 1e-6) || (da > 1e-6 && db < -1e-6)) {
+          const t = da / (da - db);
+          for (let n = 0; n < stride; n++) crossing[n] = v[a + n] + (v[b + n] - v[a + n]) * t;
+          cut.push(crossing, 0, stride);
+          above.push(crossing, 0, stride);
+        }
+      }
+      if (cut.used - below > 2 * stride) cut.ends.push(cut.used);
+      else cut.used = below;
+      [rest, above] = [above, rest];
+    }
+    if (rest.used > 2 * stride) {
+      for (let o = 0; o < rest.used; o += stride) cut.push(rest.corners, o, stride);
+      cut.ends.push(cut.used);
+    }
+  }
+  [whole, cut] = [cut, whole];
+}
+
+/**
+ * Raises a mesh in world space; triangles longer than `span` are first split along the grid triangles.
+ * What lies above `reach` belongs to a building and rises with its base.
+ */
+function raiseMesh(mesh: THREE.Mesh, lift: Lift, span: number, reach = Infinity): void {
+  const g = mesh.geometry;
+  const moved = !mesh.matrixWorld.equals(new THREE.Matrix4());
+  if (moved) g.applyMatrix4(mesh.matrixWorld);
+
+  const names = Object.keys(g.attributes).filter((n) => n !== 'position' && n !== 'aFoot');
+  const attrs = ['position', ...names].map((n) => g.getAttribute(n) as THREE.BufferAttribute);
+  const pos = attrs[0].array as Float32Array;
+  const ids = g.getAttribute('aBld')?.array;
+  const foot = g.getAttribute('aFoot')?.array;
+  const extra = attrs.map((a) => new Float32Array(a.itemSize * 3 * 256));
+  const stride = attrs.reduce((n, a) => n + a.itemSize, 2);
+  let added = 0;
+  const groups = g.groups.slice();
+  for (let t = 0; t < attrs[0].count; t += 3) {
+    const p = t * 3;
+    const b = ids ? ids[t] - 1 : -1;
+    const top = b === terrace ? TOP : reach;
+    if (b >= 0 && pos[p + 1] > top && pos[p + 4] > top && pos[p + 7] > top) {
+      pos[p + 1] += bases[b];
+      pos[p + 4] += bases[b];
+      pos[p + 7] += bases[b];
+      continue;
+    }
+    const ua = (pos[p] - x0) / step, ub = (pos[p + 3] - x0) / step, uc = (pos[p + 6] - x0) / step;
+    const va = (pos[p + 2] - z0) / step, vb = (pos[p + 5] - z0) / step, vc = (pos[p + 8] - z0) / step;
+    const lu = Math.min(ua, ub, uc), lv = Math.min(va, vb, vc), hu = Math.max(ua, ub, uc), hv = Math.max(va, vb, vc);
+    const i = Math.floor(lu + 1e-4), j = Math.floor(lv + 1e-4);
+    const da = ua - va, db = ub - vb, dc = uc - vc;
+    const within = hu <= i + 1.0001 && hv <= j + 1.0001 && (Math.min(da, db, dc) >= i - j - 1e-4 || Math.max(da, db, dc) <= i - j + 1e-4);
+    if (within || foot || Math.max(hu - lu, hv - lv) * step <= span) {
+      for (let k = p; k < p + 9; k += 3) {
+        const q = (k / 3) * 2;
+        pos[k + 1] += foot ? lift(foot[q], pos[k + 1], foot[q + 1], b) : lift(pos[k], pos[k + 1], pos[k + 2], b);
+      }
+      continue;
+    }
+    whole.clear();
+    for (let k = 0; k < 3; k++) {
+      crossing[0] = (pos[p + k * 3] - x0) / step;
+      crossing[1] = (pos[p + k * 3 + 2] - z0) / step;
+      let o = 2;
+      for (const { itemSize, array } of attrs) for (let n = 0; n < itemSize; n++) crossing[o++] = array[(t + k) * itemSize + n];
+      whole.push(crossing, 0, stride);
+    }
+    whole.ends.push(whole.used);
+    slice(stride, 0);
+    slice(stride, 1);
+    slice(stride, 2);
+    let first = true;
+    let start = 0;
+    const v = whole.corners;
+    for (const pieceEnd of whole.ends) {
+      for (let k = start + 2 * stride; k < pieceEnd; k += stride) {
+        if (!first && (added + 3) * 3 > extra[0].length)
+          extra.forEach((e, n) => {
+            extra[n] = new Float32Array(e.length * 2);
+            extra[n].set(e);
+          });
+        for (let m = 0; m < 3; m++) {
+          const c = m ? k + (m - 2) * stride : start;
+          const y = v[c + 3] + lift(v[c + 2], v[c + 3], v[c + 4], b);
+          let o = 2;
+          for (let n = 0; n < attrs.length; n++) {
+            const { itemSize, array } = attrs[n];
+            const to = first ? array : extra[n];
+            const at = ((first ? t : added) + m) * itemSize;
+            for (let s = 0; s < itemSize; s++, o++) to[at + s] = o === 3 ? y : v[c + o];
+          }
+        }
+        if (!first) added += 3;
+        first = false;
+      }
+      start = pieceEnd;
+    }
+    const end = attrs[0].count + added;
+    const materialIndex = groups.find((q) => t >= q.start && t < q.start + q.count)?.materialIndex;
+    if (materialIndex === undefined) continue;
+    const last = g.groups[g.groups.length - 1];
+    const from = Math.max(attrs[0].count, last.start + last.count);
+    if (from > attrs[0].count && last.materialIndex === materialIndex) last.count = end - last.start;
+    else if (end > from) g.addGroup(from, end - from, materialIndex);
+  }
+  if (added)
+    ['position', ...names].forEach((name, n) => {
+      const more = added * attrs[n].itemSize;
+      const all = new Float32Array(attrs[n].array.length + more);
+      all.set(attrs[n].array);
+      all.set(extra[n].subarray(0, more), attrs[n].array.length);
+      g.setAttribute(name, new THREE.BufferAttribute(all, attrs[n].itemSize));
+    });
+  g.deleteAttribute('aFoot');
+  if (moved) g.applyMatrix4(mesh.matrixWorld.clone().invert());
+  g.boundingBox = null;
+  g.computeBoundingSphere();
+}
+
+/** Raises instances one by one; wide ones lean with the ground, upright lines stay upright. */
+function raiseInstances(mesh: THREE.InstancedMesh, lift: Lift): void {
+  const ids = mesh.geometry.getAttribute('aBld') as THREE.InstancedBufferAttribute | undefined;
+  mesh.geometry.computeBoundingBox();
+  const { min, max } = mesh.geometry.boundingBox!;
+  const m = new THREE.Matrix4();
+  const back = mesh.matrixWorld.clone().invert();
+  const e = m.elements;
+  for (let i = 0; i < mesh.count; i++) {
+    mesh.getMatrixAt(i, m);
+    m.premultiply(mesh.matrixWorld);
+    const [x, y, z] = [e[12], e[13], e[14]];
+    const b = ids ? ids.getX(i) - 1 : -1;
+    // half extents in plan of the two level axes
+    const axes = [0, 8].map((c) => {
+      const half = Math.max(Math.abs(c ? min.z : min.x), Math.abs(c ? max.z : max.x));
+      return { c, ex: e[c] * half, ez: e[c + 2] * half, half };
+    });
+    let rise = 0;
+    let n = 0;
+    if (b < 0)
+      for (const { c, ex, ez, half } of axes) {
+        if (Math.hypot(ex, ez) < 0.75) continue;
+        const [p, q] = [lift(x + ex, y, z + ez, b), lift(x - ex, y, z - ez, b)];
+        e[c + 1] += (p - q) / (2 * half);
+        rise += (p + q) / 2;
+        n++;
+      }
+    e[13] += n ? rise / n : lift(x, y, z, b);
+    mesh.setMatrixAt(i, m.premultiply(back));
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.boundingSphere = mesh.boundingBox = null;
+}
+
+/** One mesh out of flat instances such as light pools, so that they can be cut along the grid. */
+function unroll(inst: THREE.InstancedMesh): THREE.Mesh {
+  const from = inst.geometry.index ? inst.geometry.toNonIndexed() : inst.geometry;
+  const g = new THREE.BufferGeometry();
+  for (const [name, a] of Object.entries(from.attributes)) {
+    const all = new Float32Array(a.array.length * inst.count);
+    for (let i = 0; i < inst.count; i++) all.set(a.array, i * a.array.length);
+    g.setAttribute(name, new THREE.BufferAttribute(all, a.itemSize));
+  }
+  const p = new THREE.Vector3();
+  const m = new THREE.Matrix4();
+  const pos = g.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) {
+    if (i % (pos.count / inst.count) === 0) inst.getMatrixAt(i / (pos.count / inst.count), m);
+    p.fromBufferAttribute(pos, i).applyMatrix4(m).toArray(pos.array, i * 3);
+  }
+  const mesh = new THREE.Mesh(g, inst.material);
+  mesh.name = inst.name;
+  mesh.receiveShadow = inst.receiveShadow;
+  inst.parent!.add(mesh);
+  inst.removeFromParent();
+  mesh.updateMatrixWorld(true);
+  return mesh;
+}
+
+/** level discs and strips wider than a metre */
+const isFlat = (mesh: THREE.Mesh) => {
+  mesh.geometry.computeBoundingBox();
+  const { min, max } = mesh.geometry.boundingBox!;
+  return max.y - min.y < 1e-3 && max.x - min.x > 1;
+};
+
+const meshesOf = (root: THREE.Object3D): THREE.Mesh[] => {
+  root.updateMatrixWorld(true);
+  const list: THREE.Mesh[] = [];
+  root.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh && !o.userData.level) list.push(o as THREE.Mesh);
+  });
+  // geometry is changed in place
+  const seen = new Set<THREE.BufferGeometry>();
+  for (const m of list) {
+    if (seen.has(m.geometry)) m.geometry = m.geometry.clone();
+    if (m.geometry.index && !(m as THREE.InstancedMesh).isInstancedMesh) m.geometry = m.geometry.toNonIndexed();
+    seen.add(m.geometry);
+  }
+  return list;
+};
+
+// =============================================================================
+// WHAT main.ts CALLS
+// =============================================================================
+
+/** Lays ground layers and street furniture under `root` on the relief; meshes marked `userData.level` are left alone. */
+export function drape(root: THREE.Object3D): void {
+  if (!heights) return;
+  const lift: Lift = (x, y, z, b) => (b >= 0 ? buildingLift(b, 'landmark', x, y, z) : standingLift(x, y, z));
+  for (const each of meshesOf(root)) {
+    const mesh = (each as THREE.InstancedMesh).isInstancedMesh && isFlat(each) ? unroll(each as THREE.InstancedMesh) : each;
+    const inst = mesh as THREE.InstancedMesh;
+    if (inst.isInstancedMesh) raiseInstances(inst, lift);
+    else {
+      const box = new THREE.Box3().setFromObject(mesh);
+      raiseMesh(mesh, box.max.y - box.min.y > 12 ? blockLift(box) : (x, _y, z) => groundHeight(x, z), 0);
+    }
+  }
+}
+
+/** Sides of the model: the upper edge follows the ground, the lower one is level. */
+const blockLift = ({ min, max }: THREE.Box3): Lift => (x, y, z) => (groundHeight(x, z) * (y - min.y)) / (max.y - min.y);
+
+/** Raises the buildings under `root`, tagged with `aBld`, by their bases and brings their feet down to the ground. */
+export function raiseBuildings(root: THREE.Object3D, kind: Kind): void {
+  if (!heights) return;
+  const lift: Lift = (x, y, z, b) => (b >= 0 ? buildingLift(b, kind, x, y, z) : groundHeight(x, z));
+  const stepped: Lift = (x, y, z, b) => (b >= 0 ? buildingLift(b, kind, x, y, z, DOOR_TOP) : groundHeight(x, z));
+  // walls without a shop zone go down into a slope instead of shearing with it
+  const buried: Lift = (x, y, z, b) => (b >= 0 ? buildingLift(b, 'landmark', x, y, z) : groundHeight(x, z));
+  const reach = kind === 'house' ? FLOOR_TOP : FOOT + 0.01;
+  for (const mesh of meshesOf(root)) {
+    const inst = mesh as THREE.InstancedMesh;
+    if (inst.isInstancedMesh) raiseInstances(inst, lift);
+    else {
+      if (mesh.userData.buried) raiseMesh(mesh, buried, 3, FOOT + 0.01);
+      else raiseMesh(mesh, mesh.geometry.getAttribute('aFoot') ? stepped : lift, 3, reach);
+      supple(mesh.geometry, mesh.userData.span);
+    }
+  }
+}
+
+/** Middle of a ring, for things that lie level on the ground around them. */
+export const levelOf = (ring: Pt2[]): number => groundHeight(ring.reduce((s, p) => s + p[0], 0) / ring.length, ring.reduce((s, p) => s + p[1], 0) / ring.length);

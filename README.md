@@ -1,0 +1,90 @@
+# Tiny Wien
+
+A real-time 3D map of the middle of Vienna's 1st district, in the manner of [Tiny Oslo](https://tinyoslo.com/). Three.js, no 3D assets: every mesh is generated from open data or from code written against photographs.
+
+```bash
+npm install
+npm run dev
+```
+
+## What it covers
+
+137 ha, from the Burgring to the Stadtpark side of the Ring and from Karlsplatz to the Freyung and Hoher Markt. The edge (`src/outline.json`, used by the app and by `scripts/outline.py`) is a rectangle of 1056 × 1152 m with right-angled bays that take in whole squares and landmarks. The inner 895 × 992 m has the full data; the ring outside it has simpler building records.
+
+- **Buildings:** 763 inner records and 1006 outer blocks. Landmarks are modelled one by one from photographs (`src/geometry/heroes/`). Ordinary façades follow per-building notes taken from photographs (`public/data/facades.json`); walls without a photo get a neutral guess.
+- **Roofs:** shapes from the city's LOD2.1 roof model, checked against the 2015 laser surface model, which also fills the gaps. Chimneys, dormers and housings are measured from the surface model and the 2025 orthophoto; roof windows, solar panels and colours come from the orthophoto.
+- **Streets:** surfaces, kerbs, paint, crossings, tram tracks, garage ramps, lamps, signals, benches, bollards, café gardens and shops at mapped positions.
+- **Statues:** 119 monuments on the tour and 322 works on façades and roofs, modelled from photographs with a signed-distance kit, see [sculpture/README.md](sculpture/README.md).
+- **Life:** pedestrians, cars, buses, trams, taxis and Fiakers on the mapped network.
+- **Light and weather:** the sun follows Vienna's sky for any hour and season; *Now* takes both from the clock. Rain, snow, fog, bare and autumn trees.
+- **Advent:** street lights and the markets on Stephansplatz, Am Hof and Freyung, modelled on the 2025/26 season. Winter shows them until spring.
+- **Sound:** computed, no recordings; off until ♪ is clicked.
+
+## Data
+
+Run in this order; each script names its sources, inputs and Python packages at the top.
+
+| Script | Output |
+| --- | --- |
+| `build_city_data.py`, `add_uncovered_outlines.py`, `build_trees.py` | `innere-stadt.json`: buildings, roads, parks, 1811 trees |
+| `build_fmzk_bays.py` | `scripts/ogd/fmzk-bays.json`: city base map for the bays; rerun when the outline grows |
+| `build_ground_fill.py`, `build_roads.py` (with `ramps.py`), `build_paint.py`, `build_roads.py` again | `roads-detail.json`: ground surfaces, paint, ramps, outer blocks |
+| `build_context_meta.py` | `context-meta.json`: names of the outer blocks |
+| `build_roofs.py` (with `roof_survey.py`, `roof_check.py`, `roof_pieces.py`, `roof_look.py`, `roof_learn.py`) | `roofs.bin`; rerun after any change to buildings or outer blocks. `learn` as argument also relearns `roof_trees.json` from the labelled roofs in `roof_labels.json` |
+| `build_terrain.py` | `terrain.bin`: street heights from the city's 1 m ground model; rerun after any change to streets or buildings |
+| `pano_views.py` | street-level views cut from the city's Kappazunder panoramas, for reference only |
+| `build_streetscape.py`, `build_shops.py`, `build_traffic.py` | `streetscape.json`, `shops.json`, `traffic.json` |
+| `split_crossings.py` | zebra crossings round a whole junction, one per arm, in `roads-detail.json`. Run after `build_roads.py` |
+| `add_tree_species.py`, `build_street_signs.py`, `settle_furniture.py` `<checkout>` | genus of the trees in `innere-stadt.json`; street name plates, and furniture moved off the carriageway, in `streetscape.json`. Run in this order after the ones above |
+| `npm run statues` | `statues.bin`, `statues.json`; rerun `build_streetscape.py` when a statue is added or moved |
+| `node scripts/bake_statue_views.mjs` | `statue-views.json`: camera angle of each tour stop; needs the dev server |
+
+Coordinates are metres from 48.2061° N, 16.37° E: x east, y up, z south.
+
+## Code
+
+- `src/main.ts`, `camera.ts`, `landmarks.ts`: app, camera, info cards
+- `src/geometry/buildings.ts`, `roofModel.ts`, `roofPieces.ts`, `roofDeck.ts`, `shopfronts.ts`: ordinary buildings
+- `src/geometry/bays.ts`: window axes along the walls, so that no window folds around a bend
+- `src/render/crooked.ts`: how far walls lean and eaves sag; it cuts long edges so that they can bend
+- `src/geometry/heroes/`: landmarks; each module returns its meshes and the building records it replaces
+- `src/geometry/heroes.ts`, `heroes.worker.ts`, `heroWorks.ts`, `parcel.ts`: build the landmarks in up to five workers at start. A module sees only its own copy of the city, so changes to the records belong in `corrections.ts`. `replaced.json` lists the records all landmarks replace; the console says so when it is out of date
+- `src/geometry/ground.ts`, `paving.ts`, `streets.ts`, `ramps.ts`, `streetscape.ts`, `trees.ts`: ground and street
+- `src/geometry/terrain.ts`: lifts everything, modelled on a level street, onto the relief; hills are drawn three times as high (`RELIEF`), kerbs, walls and steps true to size
+- `src/geometry/life/`: people, traffic, trams, smoke; `node scripts/check_traffic.mjs` and `check_walkers.mjs` report speeds, overlaps and waits
+- `src/geometry/christmas/`, `scenes/`: Advent; flags, pond, steam and small groups of people
+- `src/render/shading.ts`: what all lit materials share, patched into three's shader chunks: stored light, sky reflections, wet, snow, mist
+- `src/render/lightGrid.ts`, `lamps.ts`, `floodlights.ts`: 3D grids of skylight, bounced light and lamplight, computed on the graphics card at start and when the sun moves
+- `src/render/sky.ts`, `atmosphere.ts`: sun path, colours by sun height, weather
+- `src/render/stage.ts`, `layer.ts`: everything that stands still is painted once into a picture larger than the screen; each frame lays it under what moves. New pictures are painted in portions over several frames, as many triangles at a time as the device can take
+- `src/render/detail.ts`, `detail.worker.ts`: map tiles close up, simplified meshes from afar
+- `src/render/compact.ts`: stores the corners in less memory; the page keeps only what clicks need
+- `src/render/programs.ts`: gives plain materials the same features, so that few shader programs are needed, and has the driver compile them all at once
+- `src/render/mirror.ts`: the cathedral in the Haas-Haus glass
+- `src/postprocess/`: last pass over the picture: edges, colour, wet reflections, glow, falling rain and snow
+- `src/sound/`, `src/tour.ts`: soundscape; tour of the landmarks, by ▶ or after four idle minutes
+- `sculpture/`: statue sources, bake and photo lab; not part of the app build
+
+[docs/rendering-techniques.md](docs/rendering-techniques.md) judges some 340 rendering techniques for this map.
+
+URL parameters: `clock` (0–24), `season`, `weather` (`clear`, `rain`, `snow`, `fog`), `now`, `view`, `x`, `z`, `zoom`, `az`, `el`, `statue`, `cut=0`.
+
+## Known gaps
+
+Open issues are in [TODO.md](TODO.md).
+
+- The Haas-Haus mirrors the cathedral as seen from the square. From this camera the glass would show the paving.
+- The nations on the Neue Burg's flags, the wedding at Peterskirche and the chess players in the Burggarten are invented.
+- Which landmarks are floodlit, and how warm, follows night photographs, except Peterskirche, where none was found; strengths are estimates.
+- Christmas lights: places and shapes from photographs, spacing and heights mostly estimated; the shapes on Tuchlauben and Naglergasse are guesses.
+- Ground heights are within 0.2 m of the city's model on 99 % of the street area; retaining walls and the Burggarten's edge are smoothed over 8 m.
+- Courtyard and rear walls, ramp depths and many shopfronts are assumed.
+- Roof furniture: on 40 roofs kept out of the learning 80 % of the chimneys and 64 % of the dormers were found; 25 % of the drawn chimneys and 19 % of the drawn dormers were something else. Heights come from 2015; attics built since follow LOD2 or the photo. 55 roofs no source shows have assumed furniture.
+- Street lamps near the edge of the map are placed by spacing, not from data, except on the Freyung and at the Burgtor.
+
+## Credits
+
+- © OpenStreetMap contributors (ODbL).
+- Stadt Wien – data.wien.gv.at (CC BY 4.0): street surfaces, trees, stops, LOD2.1 roof model, surface model, ground model, orthophoto; also `reference/streets/ortho`.
+- Statue photos: Wikimedia Commons, credited on each card and in `public/photos/statues/credits.json`.
+- Reference photos: Wikimedia Commons under their own licences, with author, licence and page in the JSON files under `reference/`. A `crop.jpg` is cut from the photos beside it.

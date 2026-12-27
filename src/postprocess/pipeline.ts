@@ -1,0 +1,479 @@
+import * as THREE from 'three';
+import { request, requestShadows } from '../render/programs';
+
+/** What the last pass has to know about the moment. */
+export interface Mood {
+  night: number;
+  /** towards the light, in view space */
+  sun: THREE.Vector3;
+  /** 0..1 */
+  rain: number;
+  snow: number;
+  wet: number;
+  horizon: THREE.Color;
+  /** 0..1, and its colour in linear light */
+  fog: number;
+  mist: THREE.Color;
+  lift: THREE.Color;
+  gain: THREE.Color;
+  contrast: number;
+  saturation: number;
+}
+
+/** Size of the finished picture, drawn pixels across each of its pixels, and its pixels per CSS pixel. */
+export interface Grid {
+  w: number;
+  h: number;
+  samples: number;
+  ratio: number;
+}
+
+/** pixels of the finished picture, for the largest screens */
+const MOST = 7.5e6;
+
+const vertexShader = 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }';
+
+/** Smooths what is left of the stairs along edges, after Timothy Lottes' FXAA. */
+const SMOOTH = /* glsl */ `
+precision highp float;
+uniform sampler2D tPicture;
+uniform vec2 uTexel;
+varying vec2 vUv;
+float luma( vec3 c ) { return dot( c, vec3( 0.299, 0.587, 0.114 ) ); }
+vec3 at( vec2 o ) { return textureLod( tPicture, vUv + o * uTexel, 0.0 ).rgb; }
+void main() {
+  vec3 mid = at( vec2( 0.0 ) );
+  float m = luma( mid );
+  float n = luma( at( vec2( 0.0, 1.0 ) ) ), s = luma( at( vec2( 0.0, - 1.0 ) ) ), e = luma( at( vec2( 1.0, 0.0 ) ) ), w = luma( at( vec2( - 1.0, 0.0 ) ) );
+  float hi = max( m, max( max( n, s ), max( e, w ) ) ), lo = min( m, min( min( n, s ), min( e, w ) ) );
+  float range = hi - lo;
+  gl_FragColor = vec4( mid, 1.0 );
+  if ( range < max( 0.035, hi * 0.11 ) ) return;
+  float ne = luma( at( vec2( 1.0, 1.0 ) ) ), nw = luma( at( vec2( - 1.0, 1.0 ) ) ), se = luma( at( vec2( 1.0, - 1.0 ) ) ), sw = luma( at( vec2( - 1.0, - 1.0 ) ) );
+  float across = abs( n + s - 2.0 * m ) * 2.0 + abs( ne + se - 2.0 * e ) + abs( nw + sw - 2.0 * w );
+  float along = abs( e + w - 2.0 * m ) * 2.0 + abs( ne + nw - 2.0 * n ) + abs( se + sw - 2.0 * s );
+  bool flat_ = across >= along;
+  float a = flat_ ? s : w, b = flat_ ? n : e;
+  float da = abs( a - m ), db = abs( b - m );
+  vec2 side = flat_ ? vec2( 0.0, 1.0 ) : vec2( 1.0, 0.0 );
+  if ( da >= db ) side = - side;
+  float edge = 0.5 * ( m + ( da >= db ? a : b ) ), steep = 0.25 * max( da, db );
+  vec2 run = flat_ ? vec2( 1.0, 0.0 ) : vec2( 0.0, 1.0 );
+  float p = 0.0, q = 0.0, lp = 0.0, lq = 0.0;
+  bool endP = false, endQ = false;
+  float stride = 1.0;
+  for ( int i = 0; i < 8; i ++ ) {
+    if ( ! endP ) { p += stride; lp = luma( at( side * 0.5 + run * p ) ) - edge; endP = abs( lp ) >= steep; }
+    if ( ! endQ ) { q += stride; lq = luma( at( side * 0.5 - run * q ) ) - edge; endQ = abs( lq ) >= steep; }
+    if ( endP && endQ ) break;
+    if ( i > 2 ) stride += 0.5;
+  }
+  bool nearer = p < q;
+  float shift = ( ( nearer ? lp : lq ) < 0.0 ) != ( m < edge ) ? 0.5 - min( p, q ) / ( p + q ) : 0.0;
+  float all = ( 2.0 * ( n + s + e + w ) + ne + nw + se + sw ) / 12.0;
+  float speck = smoothstep( 0.0, 1.0, clamp( abs( all - m ) / range, 0.0, 1.0 ) );
+  gl_FragColor.rgb = at( side * max( shift, speck * speck * 0.6 ) );
+}`;
+
+/**
+ * From the drawn scene to the screen:
+ *  1. The scene is drawn with linear HDR colour and view-space normals, at least twice as fine as CSS pixels
+ *  2. One pass draws thin ink on depth steps and creases, lightens edges facing the light, adds glow, wet reflections
+ *     and falling rain or snow, and grades
+ *  3. Edges are smoothed
+ */
+export class Pipeline {
+  private sceneTarget!: THREE.WebGLRenderTarget;
+  private pictureTarget!: THREE.WebGLRenderTarget;
+  private postScene = new THREE.Scene();
+  private postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private quad: THREE.Mesh;
+  private postMat: THREE.ShaderMaterial;
+  private smoothMat: THREE.ShaderMaterial;
+  readonly grid: Grid = { w: 1, h: 1, samples: 1, ratio: 1 };
+
+  constructor(private renderer: THREE.WebGLRenderer) {
+    const over = { vertexShader, depthTest: false, depthWrite: false, toneMapped: false } as const;
+    this.smoothMat = new THREE.ShaderMaterial({ ...over, uniforms: { tPicture: { value: null }, uTexel: { value: new THREE.Vector2() } }, fragmentShader: SMOOTH });
+    this.postMat = new THREE.ShaderMaterial({
+      ...over,
+      uniforms: {
+        tColor: { value: null },
+        tDepth: { value: null },
+        tNormal: { value: null },
+        uResolution: { value: new THREE.Vector2(1, 1) },
+        uSamples: { value: 1 },
+        /** pixels per CSS pixel */
+        uRatio: { value: 1 },
+        uInkColor: { value: new THREE.Color('#2a2018') },
+        uHighlightColor: { value: new THREE.Color('#fff5dc') },
+        uOutlineStrength: { value: 0.34 },
+        uHighlightStrength: { value: 0.22 },
+        uNightFactor: { value: 0.0 },
+        uDepthGain: { value: 1.0 },
+        uSun: { value: new THREE.Vector3(-0.46, 0.82, 0.34) },
+        uTime: { value: 0 },
+        uRain: { value: 0 },
+        uSnow: { value: 0 },
+        uWet: { value: 0 },
+        uHorizon: { value: new THREE.Color() },
+        uFog: { value: 0 },
+        uMist: { value: new THREE.Color() },
+        uLift: { value: new THREE.Color(0, 0, 0) },
+        uGain: { value: new THREE.Color(1, 1, 1) },
+        uContrast: { value: 1 },
+        uSaturation: { value: 1.08 },
+        /** metres per pixel, tilt of the camera, pan in CSS pixels */
+        uMetres: { value: 1 },
+        uTilt: { value: 0.6 },
+        uPan: { value: new THREE.Vector2() },
+      },
+      fragmentShader: /* glsl */ `
+        precision highp float;
+        uniform sampler2D tColor;
+        uniform highp sampler2D tDepth;
+        uniform sampler2D tNormal;
+        uniform vec2 uResolution;
+        uniform int uSamples;
+        uniform vec3 uInkColor;
+        uniform vec3 uHighlightColor;
+        uniform float uOutlineStrength;
+        uniform float uHighlightStrength;
+        uniform float uNightFactor;
+        uniform float uDepthGain;
+        uniform vec3 uSun;
+        uniform vec3 uMist;
+        uniform float uRatio, uFog, uTime, uRain, uSnow, uWet, uContrast, uSaturation, uMetres, uTilt;
+        uniform vec3 uHorizon, uLift, uGain;
+        uniform vec2 uPan;
+
+        varying vec2 vUv;
+
+        vec3 acesFilm(vec3 x) {
+          return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+        }
+
+        vec3 linearToSRGB(vec3 c) {
+          return pow(max(c, vec3(0.0)), vec3(1.0 / 2.2));
+        }
+
+        float luma(vec3 c) {
+          return dot(c, vec3(0.299, 0.587, 0.114));
+        }
+
+        vec3 tonemapColor(vec3 hdr) {
+          return linearToSRGB(acesFilm(hdr * 1.12));
+        }
+
+        struct Pixel {
+          vec3 normal;
+          float depth;
+          float gloss;
+        };
+
+        /** nearest surface in a pixel */
+        Pixel pixel(ivec2 p) {
+          p = clamp(p, ivec2(0), ivec2(uResolution) - 1) * uSamples;
+          Pixel o = Pixel(vec3(0.0), 2.0, 0.0);
+          ivec2 at = p;
+          for (int y = 0; y < uSamples; y++)
+            for (int x = 0; x < uSamples; x++) {
+              float d = texelFetch(tDepth, p + ivec2(x, y), 0).r;
+              if (d < o.depth) {
+                o.depth = d;
+                at = p + ivec2(x, y);
+              }
+            }
+          vec4 n = texelFetch(tNormal, at, 0);
+          o.normal = normalize(n.rgb * 2.0 - 1.0);
+          o.gloss = 1.0 - n.a;
+          return o;
+        }
+        vec3 colorAt(ivec2 p) {
+          p = clamp(p, ivec2(0), ivec2(uResolution) - 1) * uSamples;
+          vec3 c = vec3(0.0);
+          for (int y = 0; y < uSamples; y++)
+            for (int x = 0; x < uSamples; x++) c += tonemapColor(texelFetch(tColor, p + ivec2(x, y), 0).rgb);
+          return c / float(uSamples * uSamples);
+        }
+        float depthAt(ivec2 p) {
+          return texelFetch(tDepth, clamp(p, ivec2(0), ivec2(uResolution) - 1) * uSamples, 0).r;
+        }
+
+        float hash(vec2 p) {
+          vec3 q = fract(vec3(p.xyx) * 0.1031);
+          q += dot(q, q.yzx + 33.33);
+          return fract((q.x + q.y) * q.z);
+        }
+
+        /** smooth patches */
+        float patches(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+        }
+
+        // Level ground mirrors straight up the screen; the ray meets the house fronts that face the viewer.
+        vec3 mirror(vec2 at, float depth, float shift) {
+          float rise = uMetres / max(0.2, sin(2.0 * uTilt));
+          float away = rise * cos(2.0 * uTilt) / 4000.0;
+          float stride = uRatio;
+          for (int k = 1; k < 96; k++) {
+            float up = float(k) * stride;
+            vec2 q = at + vec2(shift, up);
+            if (q.y >= uResolution.y) break;
+            float ray = depth + away * up;
+            float d = depthAt(ivec2(q));
+            if (d < ray - 0.00012 && d > ray - 0.004) {
+              // back to the edge that was stepped over
+              float back = d < ray - 0.00012 - away * stride ? 0.0 : 0.5 * stride;
+              return tonemapColor(texture2D(tColor, (q - vec2(0.0, back)) / uResolution).rgb);
+            }
+          }
+          return tonemapColor(uHorizon * (1.0 - 0.7 * uNightFactor));
+        }
+
+        void main() {
+          vec2 place = vUv * uResolution;
+          ivec2 at = ivec2(floor(place));
+          vec2 css = place / uRatio;
+          Pixel pC = pixel(at);
+          vec3 raw = colorAt(at);
+          vec3 col = raw;
+
+          if (uWet > 0.0 && pC.gloss > 0.04 && pC.depth < 0.9995) {
+            // slow ripples
+            float shift = uRatio * mix(0.6, 1.4, 1.0 - pC.gloss) * sin(css.y * 0.8 + uTime * 3.1 + 1.5 * sin(css.x * 0.05 + uTime));
+            vec3 m = mirror(place, pC.depth, shift);
+            float amount = pC.gloss * mix(0.36, 0.62, uNightFactor);
+            col = mix(col, max(m, col * 0.55), amount);
+            // rings of single drops
+            vec2 cell = floor(css / 11.0);
+            float turn = uTime * 1.6 + hash(cell) * 7.0;
+            float life = fract(turn);
+            if (uRain > 0.0 && hash(cell + floor(turn) * 17.0) > 1.0 - 0.3 * uRain) {
+              vec2 in5 = (css - (cell + 0.5) * 11.0) * vec2(1.0, 1.0 / max(0.3, sin(uTilt)));
+              col += 0.16 * (1.0 - life) * smoothstep(0.9, 0.0, abs(length(in5) - life * 4.6));
+            }
+          }
+
+          float rawDepth = pC.depth;
+          // Depth thresholds below are tuned for city-scale zoom; close-ups amplify depth so metre-scale sculpture gets ink too.
+          float dC = rawDepth * uDepthGain;
+          if (rawDepth < 0.9995) {
+            Pixel pN = pixel(at + ivec2(0, 1));
+            Pixel pS = pixel(at - ivec2(0, 1));
+            Pixel pE = pixel(at + ivec2(1, 0));
+            Pixel pW = pixel(at - ivec2(1, 0));
+            float dN = pN.depth * uDepthGain;
+            float dS = pS.depth * uDepthGain;
+            float dE = pE.depth * uDepthGain;
+            float dW = pW.depth * uDepthGain;
+
+            // Orthographic depth is linear across 4000m (0.001 ~ 4m).
+            // Positive diff means current pixel is in front of neighbor.
+            float eN = dN - dC;
+            float eS = dS - dC;
+            float eE = dE - dC;
+            float eW = dW - dC;
+
+            float depthEdge = max(max(eN, eS), max(eE, eW));
+
+            // Thin features (spires, finials, chimneys, balconies) sit in front of both neighbours.
+            float thinH = smoothstep(0.0018, 0.0046, min(eE, eW));
+            float thinV = smoothstep(0.0018, 0.0046, min(eN, eS));
+            float thinFeature = max(thinH, thinV);
+
+            // Silhouettes first, small steps fainter; thin things hardly, or they would clump
+            float majorSil = smoothstep(0.0030, 0.0074, depthEdge);
+            float minorSil = smoothstep(0.0017, 0.0038, depthEdge) * 0.30;
+            float silhouette = max(majorSil, minorSil);
+            silhouette *= mix(1.0, 0.36, thinFeature);
+
+            // Sunlit ridges and cornices apart from concave creases
+            vec3 nC = pC.normal;
+            vec3 diffs[4] = vec3[4](nC - pN.normal, nC - pS.normal, nC - pE.normal, nC - pW.normal);
+            vec2 offsets[4] = vec2[4](vec2(0.0, 1.0), vec2(0.0, -1.0), vec2(1.0, 0.0), vec2(-1.0, 0.0));
+            float dNeighbors[4] = float[4](dN, dS, dE, dW);
+
+            float sunFacing = clamp(dot(nC, uSun) * 0.55 + 0.65, 0.35, 1.2);
+
+            float concave = 0.0;
+            float convex = 0.0;
+
+            for (int i = 0; i < 4; i++) {
+              float mag = length(diffs[i]);
+              // Ignore normal jumps across a large depth discontinuity
+              if (abs(dNeighbors[i] - dC) < 0.0052 && mag > 0.24) {
+                float geomConvex = dot(diffs[i], vec3(-offsets[i], 0.0));
+                if (geomConvex > 0.12) {
+                  convex = max(convex, smoothstep(0.24, 0.66, mag) * sunFacing);
+                } else if (geomConvex < -0.14) {
+                  concave = max(concave, smoothstep(0.32, 0.80, mag));
+                }
+              }
+            }
+
+            float sunlitSideEdge = smoothstep(0.0022, 0.0058, max(uSun.y > 0.0 ? eN : eS, uSun.x > 0.0 ? eE : eW)) * thinFeature * sunFacing * 0.45;
+            convex = max(convex, sunlitSideEdge);
+
+            float hiAmt = convex * uHighlightStrength * (1.0 - uNightFactor * 0.72) * (1.0 - majorSil * 0.65);
+            // real edges are chipped and dirty: they catch the light in places only
+            vec2 spot = (css + uPan) * uMetres * uRatio;
+            float chipped = 0.6 * patches(spot * 1.3) + 0.4 * patches(spot * 4.7);
+            hiAmt *= 1.7 * smoothstep(0.3, 0.75, chipped);
+
+            float inkAmt = (0.72 + 0.56 * chipped) * max(silhouette * uOutlineStrength, concave * uOutlineStrength * 0.44);
+            col = mix(col, min(vec3(1.0), col * 1.16 + uHighlightColor * 0.24), clamp(hiAmt, 0.0, 0.72));
+            // what is lost in the mist has no outline either
+            if (uFog > 0.0) inkAmt *= mix(1.0, smoothstep(0.06, 0.4, distance(raw, tonemapColor(uMist))), uFog);
+            vec3 ink = mix(uInkColor, vec3(0.06, 0.08, 0.14), uNightFactor);
+            col = mix(col, col * 0.34 + ink * 0.66, clamp(inkAmt, 0.0, 0.88));
+          }
+
+          // Glow around lamps, signs and lit windows
+          if (uNightFactor > 0.05) {
+            vec3 glow = vec3(0.0);
+            float turn = hash(vec2(at)) * 6.283;
+            for (int i = 0; i < 20; i++) {
+              float r = 1.0 + float(i) * 0.3;
+              vec2 o = vec2(cos(float(i) * 2.4 + turn), sin(float(i) * 2.4 + turn)) * r * uRatio;
+              vec3 h = texture2D(tColor, (place + o) / uResolution).rgb;
+              glow += max(h - 0.95, 0.0) * (1.0 - r / 8.0);
+            }
+            col += min(glow * 0.05, vec3(0.5)) * uNightFactor;
+          }
+
+          // Falling rain and snow, in several depths
+          if (uRain > 0.0) {
+            for (int i = 0; i < 3; i++) {
+              float n = float(i);
+              vec2 p = css + uPan * (0.6 + n * 0.3) + vec2(-n * 11.0, 0.0);
+              p.x += p.y * 0.12;
+              float wide = 1.6;
+              float lane = floor(p.x / wide);
+              float y = p.y + uTime * (420.0 + n * 160.0) + hash(vec2(lane, n)) * 300.0;
+              float cell = floor(y / 62.0), on = step(1.0 - 0.13 * uRain, hash(vec2(lane, cell + n * 7.0)));
+              float t = mod(y, 62.0) / (13.0 + n * 6.0);
+              float drop = (t < 1.0 ? sin(t * 3.1416) : 0.0) * smoothstep(0.62, 0.1, abs(fract(p.x / wide) - 0.5) * wide);
+              col = mix(col, vec3(0.78, 0.84, 0.92) * (1.0 - 0.45 * uNightFactor), on * drop * 0.34);
+            }
+          }
+          if (uSnow > 0.0) {
+            for (int i = 0; i < 4; i++) {
+              float n = float(i);
+              vec2 p = css + uPan * (0.5 + n * 0.25);
+              p.y += uTime * (22.0 + n * 11.0);
+              p.x += sin(uTime * (0.5 + n * 0.13) + p.y * 0.02) * 5.0 + uTime * 5.0;
+              float size = 17.0 + n * 8.0;
+              vec2 c = floor(p / size);
+              float r = 0.75 + n * 0.32;
+              vec2 f = p - c * size - 2.5 - vec2(hash(c + n), hash(c + n + 31.0)) * (size - 5.0);
+              float flake = smoothstep(r + 0.45, r - 0.45, length(f));
+              if (hash(c + n * 13.0) < 0.6 * uSnow) col = mix(col, vec3(0.95, 0.97, 1.0) * (1.0 - 0.3 * uNightFactor), flake * 0.85);
+            }
+          }
+
+          // Grade
+          col = clamp(col * uGain + uLift * (1.0 - col), 0.0, 1.0);
+          col = mix(vec3(luma(col)), col, uSaturation);
+          col = clamp((col - 0.5) * uContrast + 0.5, 0.0, 1.0);
+
+          vec2 vigUv = vUv * 2.0 - 1.0;
+          col *= 1.0 - dot(vigUv, vigUv) * 0.042;
+          // hides the steps of 8-bit colour in the sky and in fog
+          col += (hash(vec2(at) + 0.5) - 0.5) / 255.0;
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+
+    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.postMat);
+    this.postScene.add(this.quad);
+  }
+
+  setMood(m: Mood) {
+    const u = this.postMat.uniforms;
+    u.uNightFactor.value = m.night;
+    u.uSun.value.copy(m.sun);
+    u.uRain.value = m.rain;
+    u.uSnow.value = m.snow;
+    u.uWet.value = m.wet;
+    u.uHorizon.value.copy(m.horizon);
+    u.uFog.value = m.fog;
+    u.uMist.value.copy(m.mist);
+    u.uLift.value.copy(m.lift);
+    u.uGain.value.copy(m.gain);
+    u.uContrast.value = m.contrast;
+    u.uSaturation.value = m.saturation;
+  }
+
+  /** `metres`: height of the view; `pan`: view centre along the screen's axes, in metres */
+  setView(zoom: number, tilt: number, metres: number, pan: { x: number; y: number }, time: number) {
+    const u = this.postMat.uniforms;
+    const { h, ratio } = this.grid;
+    const css = (metres / h) * ratio;
+    u.uDepthGain.value = Math.max(1, zoom / 3);
+    u.uTilt.value = tilt;
+    u.uMetres.value = metres / h;
+    u.uPan.value.set((pan.x / css) % 4096, (pan.y / css) % 4096);
+    u.uTime.value = time;
+  }
+
+  /** Fits the picture to a page of this size in CSS pixels on a screen of `density` pixels each. */
+  resize(width: number, height: number, density: number) {
+    const [cw, ch] = [Math.max(1, width), Math.max(1, height)];
+    // fine screens get their own pixels, coarse ones several samples for each
+    const coarse = density < 1.5;
+    const ratio = coarse ? 1 : Math.min(density, 2, Math.max(1, Math.sqrt(MOST / (cw * ch))));
+    const samples = coarse && cw * ch * 4 < MOST * 1.4 ? 2 : 1;
+    const [w, h] = [Math.max(1, Math.round(cw * ratio)), Math.max(1, Math.round(ch * ratio))];
+    Object.assign(this.grid, { w, h, samples, ratio });
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(w, h, false);
+
+    this.sceneTarget?.dispose();
+    this.pictureTarget?.dispose();
+    const depthTexture = new THREE.DepthTexture(w * samples, h * samples);
+    depthTexture.type = THREE.UnsignedIntType;
+    depthTexture.minFilter = depthTexture.magFilter = THREE.NearestFilter;
+    const plain = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, stencilBuffer: false } as const;
+    this.sceneTarget = new THREE.WebGLRenderTarget(w * samples, h * samples, { ...plain, count: 2, type: THREE.HalfFloatType, depthTexture });
+    this.sceneTarget.textures[1].type = THREE.UnsignedByteType;
+    this.pictureTarget = new THREE.WebGLRenderTarget(w, h, { ...plain, depthBuffer: false });
+
+    const u = this.postMat.uniforms;
+    u.tColor.value = this.sceneTarget.textures[0];
+    u.tNormal.value = this.sceneTarget.textures[1];
+    u.tDepth.value = depthTexture;
+    u.uResolution.value.set(w, h);
+    u.uSamples.value = samples;
+    u.uRatio.value = ratio;
+    this.smoothMat.uniforms.tPicture.value = this.pictureTarget.texture;
+    this.smoothMat.uniforms.uTexel.value.set(1 / w, 1 / h);
+  }
+
+  /** asks for the shader programs of the scene and of the passes over it */
+  prepare(scene: THREE.Scene, camera: THREE.Camera) {
+    request(this.renderer, scene, camera, this.sceneTarget);
+    requestShadows(this.renderer, scene, camera, this.sceneTarget);
+    this.quad.material = this.postMat;
+    request(this.renderer, this.postScene, this.postCamera, this.pictureTarget);
+    this.quad.material = this.smoothMat;
+    request(this.renderer, this.postScene, this.postCamera, null);
+  }
+
+  /** `draw` paints the scene into the target it gets */
+  render(draw: (target: THREE.WebGLRenderTarget) => void) {
+    draw(this.sceneTarget);
+
+    this.quad.material = this.postMat;
+    this.renderer.setRenderTarget(this.pictureTarget);
+    this.renderer.render(this.postScene, this.postCamera);
+
+    this.quad.material = this.smoothMat;
+    this.renderer.setRenderTarget(null);
+    this.renderer.render(this.postScene, this.postCamera);
+  }
+}

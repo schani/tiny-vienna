@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Tiny Wien · 1. Bezirk in 3D</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9'%3E%3Cpath fill='%23c8312f' d='M0 0h9v9H0z'/%3E%3Cpath fill='%23fff' d='M0 3h9v3H0z'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="canvas-wrap">
+      <canvas id="scene"></canvas>
+    </div>
+
+    <!-- Top-left editorial title badge -->
+    <header class="badge">
+      <div class="badge-top">
+        <span class="crest" aria-hidden="true"></span>
+        <div>
+          <h1>Tiny Wien</h1>
+          <p class="subtitle">1. Bezirk · Procedural 3D</p>
+        </div>
+      </div>
+      <div class="mood-bar" role="group" aria-label="Time of day">
+        <button class="mood-btn active" data-mood="afternoon">15:00 Sun</button>
+        <button class="mood-btn" data-mood="golden">Golden Hour</button>
+        <button class="mood-btn" data-mood="evening">Evening</button>
+      </div>
+      <div class="clock-bar">
+        <output id="clock-label" for="clock">15:00</output>
+        <input id="clock" type="range" min="0" max="24" step="0.05" value="15" aria-label="Time of day" />
+        <button id="btn-now" title="Date and time in Vienna right now">Now</button>
+      </div>
+      <div class="air-bar">
+        <div role="group" aria-label="Season">
+          <button class="season-btn active" data-season="spring" title="Spring">🌷</button>
+          <button class="season-btn" data-season="summer" title="Summer">🌻</button>
+          <button class="season-btn" data-season="autumn" title="Autumn">🍂</button>
+          <button class="season-btn" data-season="winter" title="Advent">🎄</button>
+        </div>
+        <div role="group" aria-label="Weather">
+          <button class="weather-btn active" data-weather="clear" title="Clear">☀️</button>
+          <button class="weather-btn" data-weather="rain" title="Rain">🌧️</button>
+          <button class="weather-btn" data-weather="snow" title="Snow">❄️</button>
+          <button class="weather-btn" data-weather="fog" title="Fog">🌫️</button>
+        </div>
+      </div>
+      <div class="follow-bar" role="group" aria-label="Follow living Vienna">
+        <button class="follow-btn" data-follow="tram">🚋 Tram</button>
+        <button class="follow-btn" data-follow="fiaker">🐴 Fiaker</button>
+        <button class="follow-btn" data-follow="pigeon">🕊 Pigeon</button>
+      </div>
+      <button class="statues-btn" id="btn-statues">Statue tour <b></b></button>
+    </header>
+
+    <!-- Top-right camera controls -->
+    <aside class="controls" aria-label="Camera controls">
+      <button id="btn-zoom-in" title="Zoom in (+)">+</button>
+      <button id="btn-zoom-out" title="Zoom out (−)">−</button>
+      <button id="btn-rotate" title="Rotate 45° (Q / E)">↻</button>
+      <button id="btn-tilt" title="Toggle tilt angle">◿</button>
+      <button id="btn-cut" class="active" title="Flatten buildings that hide the street">▱</button>
+      <button id="btn-reset" title="Reset overview">⌂</button>
+      <button id="btn-tour" title="Slow tour of the landmarks">▶</button>
+      <button id="btn-sound" title="Sound" aria-pressed="false">♪</button>
+      <div class="compass" id="compass" title="North indicator">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2" />
+          <g id="compass-needle">
+            <polygon points="18,4 21.5,18 14.5,18" fill="#c83e32" />
+            <polygon points="18,32 21.5,18 14.5,18" fill="#8b8174" />
+          </g>
+        </svg>
+      </div>
+    </aside>
+
+    <!-- Bottom landmark postcard strip -->
+    <nav class="landmarks" id="landmarks" aria-label="Landmarks"></nav>
+
+    <!-- Click-to-inspect building / landmark card -->
+    <section class="inspector" id="inspector" hidden>
+      <div class="inspector-head">
+        <div>
+          <span class="inspector-kicker" id="insp-kicker">Building</span>
+          <h2 id="insp-title">Stephansdom</h2>
+        </div>
+        <button class="inspector-close" id="insp-close" aria-label="Close">×</button>
+      </div>
+      <figure class="inspector-photo" id="insp-photo" hidden>
+        <img alt="" />
+        <figcaption><a target="_blank" rel="noopener"></a></figcaption>
+      </figure>
+      <p class="inspector-desc" id="insp-desc"></p>
+      <dl class="inspector-meta" id="insp-meta"></dl>
+      <div class="tour-nav" id="tour-nav" hidden>
+        <button id="tour-prev" aria-label="Previous statue">←</button>
+        <span id="tour-count"></span>
+        <button id="tour-next" aria-label="Next statue">→</button>
+      </div>
+    </section>
+
+    <!-- Subtle hint & attribution -->
+    <footer class="footer">
+      <span class="hint">Drag to pan · Right-drag or Q/E to orbit · Scroll to zoom · Click a building or statue · Double-click a street</span>
+      <span class="credits">Data: © OpenStreetMap · Stadt Wien (data.wien.gv.at, CC BY 4.0) · Photos: Wikimedia Commons</span>
+    </footer>
+
+    <div class="loader" id="loader">
+      <div class="loader-card">
+        <strong>Tiny Wien</strong>
+        <span>Crafting 1. Bezirk in 3D…</span>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

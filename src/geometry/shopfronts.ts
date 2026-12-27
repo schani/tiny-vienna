@@ -1,0 +1,1069 @@
+import * as THREE from 'three';
+import type { BuildingArchetype } from '../palette';
+import { roomMaterial, roomOf, type DisplayTile } from './shopGoods';
+import { createLetterAtlas, letterMaterial, measure, trimEnd, type Setting } from './shopLetters';
+import { createGlowTexture, createIconAtlas, createTrimAtlas, OPEN_ICONS, type Icon, type Trim, type UvRect } from './shopTextures';
+import { resolveShopStyle, type Partial2, type ShopStyle } from './shopStyles';
+
+export interface ShopPoi {
+  b: string;
+  e: number;
+  t: number;
+  cat: string;
+  kind: string;
+  name: string;
+  brand: string;
+  street: string;
+  hn: string;
+  osm: string;
+}
+
+export interface ShopData {
+  facades: Record<string, Array<[number, string, string]>>;
+  entrances: Array<{ b: string; e: number; t: number; kind: string }>;
+  numbers?: Array<{ b: string; e: number; t: number; hn: string; street: string }>;
+  pois: ShopPoi[];
+}
+
+export interface StreetEdgeJob {
+  bIdx: number;
+  ax: number;
+  az: number;
+  bx: number;
+  bz: number;
+  street: string;
+  roadKind: string;
+  archetype: BuildingArchetype;
+  gfTop: number;
+  hash: number;
+  pois: Array<{ poi: ShopPoi; s: number }>;
+  portalS: number | null;
+  houseNumber: string;
+  wallCol: THREE.Color;
+  arched: boolean;
+  /** Hero ground floors: only the businesses are added; 'signs' keeps the hero's own openings and adds lettering, awnings and signs. */
+  overlay?: 'full' | 'signs';
+  shopTop?: number;
+  signY?: number;
+  signH?: number;
+  /** 'signs' mode: shop-window displays drawn into the hero's openings between these heights */
+  glassY?: [number, number];
+  bayW?: number;
+  /** style shared by every business on this edge, below per-business overrides */
+  style?: Partial2;
+  /** stretches (metres from A) where the hero's own portal or columns stand */
+  blocked?: Array<[number, number]>;
+  /** glazed mezzanine strip over the shop zone, closed by a fascia or coping */
+  mezzanine?: Mezzanine;
+  /** 1930s commercial base: continuous glazing under a black fascia band reaching up to the mezzanine */
+  ribbon?: boolean;
+  /** banded ashlar over the whole ground floor, with arched windows in the bays without a business */
+  rustic?: boolean;
+  /** flat fabric blinds hung in front of the wall; s in metres from the middle of the edge, seen from the street */
+  blinds?: Array<{ s0: number; s1: number; y0: number; y1: number; o: number; col: string; text?: string; textCol?: string }>;
+}
+
+export interface Mezzanine {
+  y0: number;
+  y1: number;
+  /** top of the fascia or coping above the glass */
+  top: number;
+  topCol: string;
+  topDepth: number;
+  /** distance of the glass from the wall plane */
+  o: number;
+  frameCol: string;
+  /** black pilasters with gilt rosettes between the windows */
+  pilasters?: boolean;
+  railing?: boolean;
+  /** gilt letters on the fascia */
+  text?: string;
+}
+
+/** Hochhaus Herrengasse 6–8 (heroes/hochhaus-herrengasse/shop-2.jpg): glazing, black glass band, mezzanine strip, copper edge. */
+export const RIBBON_BASE: Partial<StreetEdgeJob> = {
+  overlay: 'signs',
+  ribbon: true,
+  gfTop: 6.75,
+  signY: 4.04,
+  signH: 0.9,
+  glassY: [0.12, 3.3],
+  style: { fasciaCol: '#161616', letterCol: '#f4f4f4', awningCol: undefined, noBlade: true, icon: undefined, litSign: true },
+  mezzanine: { y0: 4.67, y1: 6.23, top: 6.78, topCol: '#688c7b', topDepth: 0.3, o: 0.02, frameCol: '#1e2226' },
+};
+
+const RETAIL_STREETS = new Set([
+  'Graben', 'Kohlmarkt', 'Kärntner Straße', 'Tuchlauben', 'Stephansplatz', 'Rotenturmstraße', 'Spiegelgasse',
+  'Seilergasse', 'Neuer Markt', 'Bognergasse', 'Naglergasse', 'Dorotheergasse', 'Plankengasse', 'Goldschmiedgasse',
+  'Singerstraße', 'Weihburggasse', 'Himmelpfortgasse', 'Führichgasse', 'Kärntner Durchgang', 'Petersplatz',
+  'Jungferngasse', 'Trattnerhof', 'Bräunerstraße', 'Stock-im-Eisen-Platz', 'Annagasse', 'Johannesgasse', 'Opernring',
+  'Wallnerstraße', 'Michaelerplatz', 'Habsburgergasse', 'Krugerstraße', 'Kupferschmiedgasse',
+  'Marco-d’Aviano-Gasse', 'Philharmonikerstraße', 'Tegetthoffstraße', 'Mahlerstraße', 'Kärntner Ring',
+]);
+/** plaster of createPlinthTextures */
+const PLASTER_TONE = new THREE.Color('#f4efe6');
+
+const AXIS = 3.2;
+
+/** Shop-axis grid of a street edge, shared by the plinth texture mapping and the storefront layout. */
+export function axisLayout(L: number, axis = AXIS): { margin: number; n: number; w: number } | null {
+  const margin = Math.min(0.8, Math.max(0.35, L * 0.06));
+  const usable = L - margin * 2;
+  if (usable < 1.6) return null;
+  const n = Math.max(1, Math.round(usable / axis));
+  return { margin, n, w: usable / n };
+}
+
+type Vec3 = [number, number, number];
+
+/** Building index + 1 written into every vertex as `aBld`. */
+let curBld = 0;
+/** Where the shop unit being built meets the pavement, written as `aFoot`; null: every vertex by itself. */
+let curFoot: [number, number] | null = null;
+
+class Batch {
+  pos: number[] = [];
+  nrm: number[] = [];
+  uv: number[] = [];
+  col: number[] = [];
+  bld: number[] = [];
+  foot: number[] = [];
+  /** window panes: size, contents and turn, see roomOf */
+  room: number[] = [];
+  pane: [number, number, number, number] | null = null;
+
+  quad(p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, r: UvRect, c: THREE.Color, out?: Vec3) {
+    // p0 bottom-left, p1 bottom-right, p2 top-right, p3 top-left as seen from the front
+    const ux = p1[0] - p0[0], uy = p1[1] - p0[1], uz = p1[2] - p0[2];
+    const vx = p3[0] - p0[0], vy = p3[1] - p0[1], vz = p3[2] - p0[2];
+    let nx = uy * vz - uz * vy;
+    let ny = uz * vx - ux * vz;
+    let nz = ux * vy - uy * vx;
+    const l = Math.hypot(nx, ny, nz) || 1;
+    nx /= l;
+    ny /= l;
+    nz /= l;
+    let a = p0, b = p1, cc = p2, d = p3;
+    let ua: [number, number] = [r.u0, r.v0], ub: [number, number] = [r.u1, r.v0];
+    let uc: [number, number] = [r.u1, r.v1], ud: [number, number] = [r.u0, r.v1];
+    if (out && nx * out[0] + ny * out[1] + nz * out[2] < 0) {
+      a = p1; b = p0; cc = p3; d = p2;
+      [ua, ub, uc, ud] = [ub, ua, ud, uc];
+      nx = -nx; ny = -ny; nz = -nz;
+    }
+    for (const [p, t] of [[a, ua], [b, ub], [cc, uc], [a, ua], [cc, uc], [d, ud]] as Array<[Vec3, [number, number]]>) {
+      this.pos.push(p[0], p[1], p[2]);
+      this.nrm.push(nx, ny, nz);
+      this.uv.push(t[0], t[1]);
+      this.col.push(c.r, c.g, c.b);
+      this.bld.push(curBld);
+      this.foot.push(curFoot?.[0] ?? p[0], curFoot?.[1] ?? p[2]);
+      if (this.pane) this.room.push(...this.pane);
+    }
+  }
+
+  tri(p: [Vec3, Vec3, Vec3], uv: Array<[number, number]>, c: THREE.Color, n: Vec3) {
+    p.forEach((q, i) => {
+      this.pos.push(...q);
+      this.nrm.push(...n);
+      this.uv.push(...uv[i]);
+      this.col.push(c.r, c.g, c.b);
+      this.bld.push(curBld);
+      this.foot.push(curFoot?.[0] ?? q[0], curFoot?.[1] ?? q[2]);
+      if (this.pane) this.room.push(...this.pane);
+    });
+  }
+
+  geometry(): THREE.BufferGeometry {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nrm, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    g.setAttribute('aBld', new THREE.Float32BufferAttribute(this.bld, 1));
+    g.setAttribute('aFoot', new THREE.Float32BufferAttribute(this.foot, 2));
+    if (this.room.length) g.setAttribute('aRoom', new THREE.Float32BufferAttribute(this.room, 4));
+    // the lists take several times as much memory as the attributes
+    for (const list of [this.pos, this.nrm, this.uv, this.col, this.bld, this.foot, this.room]) list.length = 0;
+    g.computeBoundingSphere();
+    return g;
+  }
+}
+
+/**
+ * Local facade frame: s runs left-to-right as seen from the street (from ring point B back to A),
+ * y up, o outward from the wall plane.
+ */
+class Frame {
+  ax: number;
+  az: number;
+  dx: number;
+  dz: number;
+  nx: number;
+  nz: number;
+  len: number;
+  constructor(ax: number, az: number, bx: number, bz: number) {
+    this.len = Math.hypot(bx - ax, bz - az);
+    this.ax = bx;
+    this.az = bz;
+    this.dx = (ax - bx) / this.len;
+    this.dz = (az - bz) / this.len;
+    this.nx = -this.dz;
+    this.nz = this.dx;
+  }
+  static from(x: number, z: number, dx: number, dz: number): Frame {
+    return new Frame(x + dx, z + dz, x, z);
+  }
+  p(s: number, y: number, o: number): Vec3 {
+    return [this.ax + this.dx * s + this.nx * o, y, this.az + this.dz * s + this.nz * o];
+  }
+  get out(): Vec3 {
+    return [this.nx, 0, this.nz];
+  }
+  get along(): Vec3 {
+    return [this.dx, 0, this.dz];
+  }
+}
+
+const WHITE = new THREE.Color('#ffffff');
+
+const luma = (c: THREE.Color) => Math.sqrt(0.3 * c.r + 0.59 * c.g + 0.11 * c.b);
+const legible = (a: THREE.Color, b: THREE.Color) => Math.abs(luma(a) - luma(b)) > 0.27;
+/** Lettering colour on a background: a shade darker on pale walls, white on dark ones where the two would merge. */
+const lettering = (c: THREE.Color, bg: THREE.Color) => (legible(c, bg) ? c : luma(bg) > 0.55 ? c.clone().multiplyScalar(0.3) : WHITE);
+
+function face(b: Batch, F: Frame, s0: number, s1: number, y0: number, y1: number, o: number, r: UvRect, c: THREE.Color) {
+  b.quad(F.p(s0, y0, o), F.p(s1, y0, o), F.p(s1, y1, o), F.p(s0, y1, o), r, c, F.out);
+}
+
+/** Box standing on the facade: front, top and both ends (no back, no underside). */
+function box(b: Batch, F: Frame, s0: number, s1: number, y0: number, y1: number, o0: number, o1: number, r: UvRect, c: THREE.Color) {
+  face(b, F, s0, s1, y0, y1, o1, r, c);
+  const top = c.clone().multiplyScalar(1.12);
+  const side = c.clone().multiplyScalar(0.86);
+  b.quad(F.p(s0, y1, o1), F.p(s1, y1, o1), F.p(s1, y1, o0), F.p(s0, y1, o0), r, top, [0, 1, 0]);
+  const L: Vec3 = [-F.dx, 0, -F.dz];
+  const R: Vec3 = [F.dx, 0, F.dz];
+  b.quad(F.p(s0, y0, o0), F.p(s0, y0, o1), F.p(s0, y1, o1), F.p(s0, y1, o0), r, side, L);
+  b.quad(F.p(s1, y0, o1), F.p(s1, y0, o0), F.p(s1, y1, o0), F.p(s1, y1, o1), r, side, R);
+}
+
+/** Stretch of a ring standing on the facade, its middle at s, y: front and, unless flat, the rims seen from above. */
+function ring(b: Batch, F: Frame, s: number, y: number, r0: number, r1: number, o0: number, o1: number, from: number, to: number, n: number, r: UvRect, c: THREE.Color, flat = false) {
+  const rim = c.clone().multiplyScalar(0.84);
+  for (let k = 0; k < n; k++) {
+    // from the left end over the top
+    const [a, z] = [from + ((to - from) * k) / n, from + ((to - from) * (k + 1)) / n];
+    const at = (t: number, q: number, o: number) => F.p(s - Math.cos(t) * q, y + Math.sin(t) * q, o);
+    const mid = (a + z) / 2;
+    const out: Vec3 = [-Math.cos(mid) * F.dx, Math.sin(mid), -Math.cos(mid) * F.dz];
+    b.quad(at(a, r0, o1), at(z, r0, o1), at(z, r1, o1), at(a, r1, o1), r, c, F.out);
+    if (flat) continue;
+    b.quad(at(a, r1, o0), at(a, r1, o1), at(z, r1, o1), at(z, r1, o0), r, rim, out);
+    if (out[1] < 0.75) b.quad(at(a, r0, o0), at(a, r0, o1), at(z, r0, o1), at(z, r0, o0), r, rim, [-out[0], -out[1], -out[2]]);
+  }
+}
+
+/** Iron bar bent in the plane across the facade, through points (o, y). */
+function bar(b: Batch, F: Frame, s: number, pts: Array<[number, number]>, w: number, r: UvRect, c: THREE.Color) {
+  const h = w / 2;
+  const L: Vec3 = [-F.dx, 0, -F.dz];
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [[o0, y0], [o1, y1]] = [pts[i], pts[i + 1]];
+    const l = Math.hypot(o1 - o0, y1 - y0) || 1;
+    const [no, ny] = [(-(y1 - y0) / l) * h, ((o1 - o0) / l) * h];
+    for (const k of [-1, 1]) b.quad(F.p(s + k * h, y0 - ny, o0 - no), F.p(s + k * h, y1 - ny, o1 - no), F.p(s + k * h, y1 + ny, o1 + no), F.p(s + k * h, y0 + ny, o0 + no), r, c, k < 0 ? L : F.along);
+    if (w > 0.03) for (const k of [-1, 1]) b.quad(F.p(s - h, y0 + ny * k, o0 + no * k), F.p(s + h, y0 + ny * k, o0 + no * k), F.p(s + h, y1 + ny * k, o1 + no * k), F.p(s - h, y1 + ny * k, o1 + no * k), r, c, [F.nx * no * k, ny * k, F.nz * no * k]);
+  }
+}
+
+/** places that hang out a menu */
+const MENU = new Set<DisplayTile>(['restaurant', 'cafe', 'bar', 'lace']);
+
+interface Bay {
+  owner: number; // -1 free, -2 portal, >=0 poi index
+}
+
+export interface ShopfrontStats {
+  placed: Record<string, number>;
+  dropped: number;
+  generic: number;
+  portals: number;
+}
+
+export function buildShopfronts(
+  jobs: StreetEdgeJob[],
+  extraEmissives: THREE.MeshStandardMaterial[],
+  name = 'shopfronts'
+): { group: THREE.Group; stats: ShopfrontStats } {
+  const trim = createTrimAtlas();
+  const icons = createIconAtlas();
+
+  const styles = new Map<ShopPoi, ShopStyle>();
+  for (const j of jobs) {
+    // facade azimuth in the same convention as the camera's (0 = facing +z)
+    const facing = (Math.atan2(j.bz - j.az, -(j.bx - j.ax)) * 180) / Math.PI;
+    for (const { poi } of j.pois) styles.set(poi, resolveShopStyle(poi, j.street, j.hash, facing, j.style));
+  }
+  const pendingText: Array<{ target: Batch; F: Frame; text: string; setting: Setting; s: number; y: number; o: number; size: number; col: THREE.Color; bld: number; foot: typeof curFoot }> = [];
+
+  const trimB = new Batch();
+  const glassB = new Batch();
+  const letterB = new Batch();
+  const litLetterB = new Batch();
+  const lightboxB = new Batch();
+  const signB = new Batch();
+  const awnB = new Batch();
+  const awnLetterB = new Batch();
+  const glowB = new Batch();
+
+  const stats: ShopfrontStats = { placed: {}, dropped: 0, generic: 0, portals: 0 };
+  const stone = new THREE.Color('#e6ddcb');
+  const darkStone = new THREE.Color('#bdb3a2');
+  const iron = new THREE.Color('#2a2826');
+  const brass = new THREE.Color('#d6b04d');
+  const R = trim.rect;
+
+  /** Sets a sign inside maxW x maxH, in two lines where one would become too small; `cap`: height of the capitals. */
+  const writeText = (target: Batch, F: Frame, name: string, given: Setting, s: number, y: number, o: number, maxW: number, maxH: number, col: THREE.Color, cap = 0.6) => {
+    let setting = given;
+    const cased = setting.caps ? name.toLocaleUpperCase('de-AT') : name;
+    const fit = (lines: string[]) => {
+      const m = lines.map((t) => measure(t, setting));
+      const pitch = 1.5 * m[0].cap;
+      const tall = pitch * (lines.length - 1) + m[0].up + (setting.caps ? 0 : m[lines.length - 1].down * 0.6);
+      return { lines, pitch, cap: m[0].cap, size: Math.min(cap / m[0].cap, maxH / tall, maxW / Math.max(...m.map((q) => q.left + q.right))) };
+    };
+    const best = (words: string[]) => {
+      let f = fit([words.join(' ')]);
+      for (let k = 1; k < words.length; k++) {
+        const two = fit([words.slice(0, k).join(' '), words.slice(k).join(' ')]);
+        if (two.size > f.size * (f.lines.length > 1 ? 1.001 : 1.3)) f = two;
+      }
+      return f;
+    };
+    let words = trimEnd(cased.split(' ').filter(Boolean));
+    if (!words.length) return;
+    if (setting.track && fit([words.join(' ')]).size * measure('H', setting).cap < 0.14) setting = { ...setting, track: 0 };
+    let f = best(words);
+    while (words.length > 1 && f.size * f.cap < Math.min(0.09, maxH * 0.3)) {
+      words = trimEnd(words.slice(0, -1));
+      f = best(words);
+    }
+    f.lines.forEach((text, i) => {
+      const m = measure(text, setting);
+      const base = y - (f.cap * f.size) / 2 + ((f.lines.length - 1) / 2 - i) * f.pitch * f.size;
+      pendingText.push({ target, F, text, setting, s: s - ((m.right - m.left) * f.size) / 2, y: base, o, size: f.size, col, bld: curBld, foot: curFoot });
+    });
+  };
+  const PLAIN: Setting = { face: 'grotesk' };
+
+  /** panes of the shop being built */
+  let turn = 0;
+  /** a glazed opening with a lit room behind; the colour is that of its frame */
+  const pane = (F: Frame, s0: number, s1: number, y0: number, y1: number, o: number, kind: DisplayTile, frame: THREE.Color, door = false) => {
+    if (kind === 'vacant') return face(trimB, F, s0, s1, y0, y1, o, R('vacant'), WHITE);
+    const [x, , z] = F.p(s0, 0, 0);
+    const seed = Math.imul(Math.round(x * 53) ^ Math.imul(Math.round(z * 97), 31), 0x9e3779b1) >>> 9;
+    glassB.pane = roomOf(kind, s1 - s0, y1 - y0, seed, door ? 0 : turn++, door);
+    face(glassB, F, s0, s1, y0, y1, o, { u0: 0, u1: 1, v0: 0, v1: 1 }, frame);
+    glassB.pane = null;
+  };
+
+  const glowPool = (F: Frame, s0: number, s1: number, depth: number) => {
+    const r: UvRect = { u0: 0, u1: 1, v0: 0, v1: 1 };
+    glowB.quad(F.p(s0, 0.07, depth), F.p(s1, 0.07, depth), F.p(s1, 0.07, 0.15), F.p(s0, 0.07, 0.15), r, WHITE, [0, 1, 0]);
+  };
+
+  for (const job of jobs) {
+    curBld = job.bIdx + 1;
+    curFoot = null;
+    const F = new Frame(job.ax, job.az, job.bx, job.bz);
+    const L = F.len;
+    if (job.mezzanine) buildMezzanine(F, L, job.mezzanine);
+    if (job.ribbon) buildRibbon(F, L);
+    if (job.rustic) buildAshlar(F, L, job);
+    for (const b of job.blinds ?? []) {
+      const m = L / 2;
+      face(awnB, F, m + b.s0, m + b.s1, b.y0, b.y1, b.o, R('plain'), new THREE.Color(b.col));
+      if (b.text) writeText(awnLetterB, F, b.text, { face: 'classic', caps: true, track: 0.06 }, m + (b.s0 + b.s1) / 2, (b.y0 + b.y1) / 2, b.o + 0.01, b.s1 - b.s0 - 0.3, 0.4, new THREE.Color(b.textCol ?? '#d6b45c'), 0.3);
+    }
+    const grid = axisLayout(L, job.bayW);
+    if (!grid) continue;
+    const { margin, n, w } = grid;
+    const bays: Bay[] = Array.from({ length: n }, () => ({ owner: -1 }));
+    const bayAt = (s: number) => Math.min(n - 1, Math.max(0, Math.floor((s - margin) / w)));
+    const shopTop = job.shopTop ?? Math.min(job.gfTop - 0.55, 3.75);
+    if (shopTop < 2.4) continue;
+
+    if (job.portalS !== null && w >= 2.2 && job.archetype !== 'historic_stone' && !job.overlay) bays[bayAt(L - job.portalS)].owner = -2;
+    for (const [b0, b1] of job.blocked ?? []) {
+      for (let k = 0; k < n; k++) {
+        const overlap = Math.min(margin + (k + 1) * w, L - b0) - Math.max(margin + k * w, L - b1);
+        if (overlap > w * 0.4) bays[k].owner = -3;
+      }
+    }
+
+    const pois = job.pois.map((p) => ({ poi: p.poi, s: L - p.s })).sort((a, b) => a.s - b.s);
+    const span: number[] = [];
+    pois.forEach(({ s }, pi) => {
+      const want = bayAt(s);
+      let got = -1;
+      for (let d = 0; d <= 2 && got < 0; d++) {
+        for (const c of d === 0 ? [want] : [want - d, want + d]) {
+          if (c >= 0 && c < n && bays[c].owner === -1) {
+            got = c;
+            break;
+          }
+        }
+      }
+      if (got < 0) {
+        stats.dropped++;
+        span.push(0);
+        return;
+      }
+      bays[got].owner = pi;
+      span.push(1);
+    });
+    for (let round = 0; round < 3; round++) {
+      pois.forEach(({ poi }, pi) => {
+        const st = styles.get(poi)!;
+        if (!span[pi] || span[pi] >= st.maxSpan) return;
+        const idx = bays.map((b, i) => (b.owner === pi ? i : -1)).filter((i) => i >= 0);
+        const lo = Math.min(...idx);
+        const hi = Math.max(...idx);
+        if (hi + 1 < n && bays[hi + 1].owner === -1) {
+          bays[hi + 1].owner = pi;
+          span[pi]++;
+        } else if (lo - 1 >= 0 && bays[lo - 1].owner === -1) {
+          bays[lo - 1].owner = pi;
+          span[pi]++;
+        }
+      });
+    }
+
+    const retail = pois.length > 0 || RETAIL_STREETS.has(job.street);
+    // post-war commercial blocks: continuous slim canopy (Vordach) over the shop zone
+    const vordach = job.archetype === 'modern' && retail && L > 5 && job.gfTop >= 4 && !job.overlay && !pois.some(({ poi }) => styles.get(poi)!.canopy);
+    const bay0 = (i: number) => margin + i * w;
+
+    // runs of equal owner
+    let i = 0;
+    while (i < n) {
+      const owner = bays[i].owner;
+      let k = i;
+      while (k + 1 < n && bays[k + 1].owner === owner && owner !== -1) k++;
+      const s0 = bay0(i);
+      const s1 = bay0(k + 1);
+      const [fx, , fz] = F.p((s0 + s1) / 2, 0, 0.6);
+      curFoot = [fx, fz];
+      if (owner === -3) {
+        // the hero's own architecture
+      } else if (owner === -2) {
+        buildPortal(F, s0, s1, job);
+        stats.portals++;
+      } else if (owner >= 0) {
+        const { poi } = pois[owner];
+        const st = styles.get(poi)!;
+        buildShop(F, s0, s1, k - i + 1, st, shopTop, job, vordach);
+        stats.placed[poi.cat] = (stats.placed[poi.cat] || 0) + 1;
+      } else if (job.ribbon || job.rustic) {
+        buildGeneric(F, s0, s1, shopTop, job, i);
+      } else if (job.archetype === 'historic_stone' || job.overlay) {
+        // monumental and hero walls keep their own openings
+      } else if (retail || job.archetype === 'modern') {
+        buildGeneric(F, s0, s1, shopTop, job, i);
+        stats.generic++;
+      } else {
+        buildWindow(F, s0, s1, job);
+      }
+      i = k + 1;
+    }
+    curFoot = null;
+
+    if (vordach) {
+      const y = Math.min(shopTop - 0.05, 3.7);
+      box(trimB, F, margin * 0.5, L - margin * 0.5, y, y + 0.22, 0, 1.55, R('plain'), new THREE.Color('#5a5f66'));
+      box(trimB, F, margin * 0.5, L - margin * 0.5, y + 0.22, y + 0.3, 1.3, 1.58, R('plain'), new THREE.Color('#c9c4ba'));
+    }
+  }
+
+  function buildPortal(F: Frame, s0: number, s1: number, job: StreetEdgeJob) {
+    const mid = (s0 + s1) / 2;
+    const arched = job.archetype === 'palais' || job.archetype === 'gruenderzeit' || job.archetype === 'jugendstil';
+    if (job.archetype === 'modern') {
+      const hw = Math.min(1.2, (s1 - s0) / 2 - 0.3);
+      const steel = new THREE.Color('#3a3c40');
+      pane(F, mid - hw, mid, 0, 2.8, 0.04, 'hotel', steel, true);
+      pane(F, mid, mid + hw, 0, 2.8, 0.04, 'hotel', steel, true);
+      box(trimB, F, mid - hw - 0.4, mid + hw + 0.4, 2.85, 3.0, 0, 1.2, R('plain'), steel);
+      return;
+    }
+    const hw = Math.min(arched ? 1.5 : 1.0, (s1 - s0) / 2 - 0.35);
+    const h = arched ? Math.min(job.gfTop - 0.35, 3.95) : 3.0;
+    const jamb = 0.32;
+    const sc = job.archetype === 'palais' ? stone : stone.clone().lerp(darkStone, 0.25);
+    const spring = arched ? h - hw : 2.45;
+    const wood = new THREE.Color(['#33503d', '#6e4b32', '#4e3526'][job.hash % 3]);
+    skirt(F, mid - hw - jamb, mid + hw + jamb, 0.18);
+    for (const [a, b] of [[mid - hw - jamb, mid - hw], [mid + hw, mid + hw + jamb]]) {
+      box(trimB, F, a, b, 0, arched ? spring : h, 0, 0.16, R('stone'), sc);
+      box(trimB, F, a - 0.03, b + 0.03, 0, 0.38, 0, 0.2, R('stone'), sc);
+      if (arched) box(trimB, F, a - 0.04, b + 0.04, spring - 0.14, spring + 0.02, 0, 0.21, R('stone'), stone);
+    }
+    face(trimB, F, mid - hw, mid + hw, 0, spring - 0.07, 0.03, R('leaves'), wood);
+    box(trimB, F, mid - hw, mid + hw, spring - 0.07, spring + 0.05, 0.02, 0.09, R('plain'), wood);
+    for (const k of [-1, 1]) box(trimB, F, mid + k * 0.09 - 0.02, mid + k * 0.09 + 0.02, 1.05, 1.17, 0.03, 0.09, R('gilt'), brass);
+    if (arched) {
+      fanlight(F, mid, spring + 0.05, hw, wood);
+      ring(trimB, F, mid, spring, hw, hw + jamb, 0, 0.15, 0, Math.PI, 12, R('stone'), sc);
+      box(trimB, F, mid - 0.19, mid + 0.19, h - 0.08, h + 0.42, 0, 0.22, R('stone'), stone);
+    } else {
+      pane(F, mid - hw, mid + hw, spring + 0.05, h, 0.03, 'lace', wood);
+      box(trimB, F, mid - hw - jamb, mid + hw + jamb, h, h + 0.22, 0, 0.16, R('stone'), sc);
+      box(trimB, F, mid - hw - jamb - 0.12, mid + hw + jamb + 0.12, h + 0.22, h + 0.36, 0, 0.26, R('stone'), stone);
+    }
+    if (job.houseNumber) {
+      // blue enamel plate: beside an arch, over a straight door
+      const ps = arched ? mid + hw + jamb + 0.24 : mid;
+      const py = arched ? spring + 0.35 : h + 0.54;
+      if (!arched || ps + 0.2 < s1) {
+        face(trimB, F, ps - 0.2, ps + 0.2, py - 0.15, py + 0.15, 0.02, R('plateShort'), WHITE);
+        writeText(letterB, F, job.houseNumber, { face: 'bold' }, ps, py, 0.026, 0.28, 0.17, WHITE, 0.15);
+      }
+    }
+  }
+
+  /** the foot goes on below the pavement where the street falls away */
+  function skirt(F: Frame, s0: number, s1: number, o: number) {
+    if (o > 0.1) return box(trimB, F, s0, s1, -0.5, 0.02, 0, o, R('plain'), darkStone);
+    face(trimB, F, s0, s1, -0.5, 0.02, o, R('plain'), darkStone);
+  }
+
+  /** half-round glazing with radiating bars */
+  function fanlight(F: Frame, s: number, y: number, r: number, frame: THREE.Color) {
+    const n = 12;
+    const c = frame.clone().multiplyScalar(0.8);
+    const [x, , z] = F.p(s, y, 0);
+    glassB.pane = roomOf('lace', 2 * r, 3 * r, Math.abs(Math.round(x * 53 + z * 97)));
+    for (let k = 0; k < n; k++) {
+      const p = (t: number): [number, number] => [-Math.cos((t * Math.PI) / n) * r, Math.sin((t * Math.PI) / n) * r];
+      const uv = ([a, b]: [number, number]): [number, number] => [0.5 + a / (2 * r), 0.06 + b / (3 * r)];
+      const [p0, p1] = [p(k), p(k + 1)];
+      glassB.tri([F.p(s, y, 0.03), F.p(s + p1[0], y + p1[1], 0.03), F.p(s + p0[0], y + p0[1], 0.03)], [uv([0, 0]), uv(p1), uv(p0)], frame, F.out);
+    }
+    glassB.pane = null;
+    ring(trimB, F, s, y, r - 0.07, r, 0.02, 0.09, 0, Math.PI, n, R('plain'), frame, true);
+    ring(trimB, F, s, y, 0.01, r * 0.24, 0.02, 0.07, 0, Math.PI, 6, R('plain'), frame, true);
+    for (let k = 1; k < 6; k++) {
+      const t = (k * Math.PI) / 6, [ds, dy] = [-Math.cos(t), Math.sin(t)], w = 0.02;
+      const at = (q: number, e: number) => F.p(s + ds * q - dy * e, y + dy * q + ds * e, 0.07);
+      trimB.quad(at(r * 0.2, -w), at(r - 0.05, -w), at(r - 0.05, w), at(r * 0.2, w), R('plain'), c, F.out);
+    }
+  }
+
+  function buildMezzanine(F: Frame, L: number, m: Mezzanine) {
+    const frame = new THREE.Color(m.frameCol);
+    const topCol = new THREE.Color(m.topCol);
+    const gold = new THREE.Color('#d6b04d');
+    box(trimB, F, 0, L, m.y0, m.y1, 0, m.o, R('plain'), frame);
+    const n = Math.max(1, Math.round(L / 3.4));
+    const w = L / n;
+    const pil = m.pilasters ? 0.28 : 0.05;
+    for (let k = 0; k < n; k++) {
+      const [a, b] = [k * w + pil, (k + 1) * w - pil];
+      const parts = Math.max(1, Math.round((b - a) / 0.85));
+      for (let j = 0; j < parts; j++) pane(F, a + ((b - a) * j) / parts, a + ((b - a) * (j + 1)) / parts, m.y0 + 0.12, m.y1 - 0.1, m.o + 0.02, 'ribbon', frame);
+    }
+    if (m.pilasters) {
+      const yc = (m.y0 + m.y1) / 2;
+      for (let k = 0; k <= n; k++) {
+        const s = Math.min(L - 0.24, Math.max(0.24, k * w));
+        box(trimB, F, s - 0.24, s + 0.24, m.y0, m.y1, m.o, m.o + 0.06, R('plain'), topCol);
+        box(trimB, F, s - 0.13, s + 0.13, yc - 0.17, yc + 0.17, m.o + 0.06, m.o + 0.09, R('gilt'), gold);
+      }
+      box(trimB, F, 0, L, m.y0 - 0.3, m.y0, 0, m.o + 0.1, R('plain'), topCol);
+    }
+    box(trimB, F, 0, L, m.y1, m.top, 0, m.o + m.topDepth, R('plain'), topCol);
+    if (m.text) writeText(letterB, F, m.text, { face: 'classic', caps: true, track: 0.08 }, L / 2, (m.y1 + m.top) / 2, m.o + m.topDepth + 0.01, L - 1, (m.top - m.y1) * 0.8, gold);
+    if (m.railing) {
+      const o = m.o + m.topDepth - 0.06;
+      for (const y of [m.top + 0.12, m.top + 0.72]) box(trimB, F, 0, L, y, y + 0.06, o - 0.04, o, R('pole'), iron);
+      const bars = Math.max(1, Math.round(L / 0.45));
+      for (let k = 0; k <= bars; k++) {
+        const s = Math.min(L - 0.02, Math.max(0.02, (k * L) / bars));
+        face(trimB, F, s - 0.03, s + 0.03, m.top, m.top + 0.78, o, R('pole'), iron);
+      }
+    }
+  }
+
+  function buildRibbon(F: Frame, L: number) {
+    face(trimB, F, 0, L, 0, 3.4, 0.012, R('plain'), new THREE.Color('#c9cac7'));
+    box(trimB, F, 0, L, 3.4, 4.67, 0, 0.05, R('plain'), new THREE.Color('#161616'));
+  }
+
+  function buildAshlar(F: Frame, L: number, job: StreetEdgeJob) {
+    face(trimB, F, 0, L, 0, job.gfTop, 0.006, R('plain'), job.wallCol.clone().multiplyScalar(0.68));
+    const rows = Math.round(job.gfTop / 0.58);
+    const h = job.gfTop / rows;
+    const n = Math.max(1, Math.round(L / 1.5));
+    const w = L / n;
+    for (let r = 0; r < rows; r++) {
+      for (let k = r % 2 ? 0 : -0.5; k < n; k++) {
+        const s0 = Math.max(0, k * w);
+        const s1 = Math.min(L, (k + 1) * w);
+        const shade = 0.96 + (((r * 7 + Math.floor(k + 1) * 13) % 5) / 5) * 0.08;
+        face(trimB, F, s0 + 0.03, s1 - 0.03, r * h, (r + 1) * h - 0.11, 0.012, R('stone'), job.wallCol.clone().multiplyScalar(shade));
+      }
+    }
+  }
+
+  function buildWindow(F: Frame, s0: number, s1: number, job: StreetEdgeJob) {
+    const mid = (s0 + s1) / 2;
+    const hw = Math.min(0.75, (s1 - s0) / 2 - 0.5);
+    if (hw < 0.3) return;
+    const sc = job.archetype === 'palais' ? stone : stone.clone().lerp(darkStone, 0.3);
+    face(trimB, F, mid - hw, mid + hw, 1.1, 3.0, 0.02, R('barred'), WHITE);
+    box(trimB, F, mid - hw - 0.14, mid + hw + 0.14, 0.95, 1.1, 0, 0.14, R('stone'), sc);
+    box(trimB, F, mid - hw - 0.14, mid - hw, 1.1, 3.0, 0, 0.08, R('stone'), sc);
+    box(trimB, F, mid + hw, mid + hw + 0.14, 1.1, 3.0, 0, 0.08, R('stone'), sc);
+    box(trimB, F, mid - hw - 0.2, mid + hw + 0.2, 3.0, 3.18, 0, 0.14, R('stone'), sc);
+  }
+
+  function buildGeneric(F: Frame, s0: number, s1: number, shopTop: number, job: StreetEdgeJob, bayIdx: number) {
+    const h = (job.hash + bayIdx * 7) % 13;
+    const tiles: DisplayTile[] = ['generic', 'generic2', 'fashion2', 'gift', 'shoes', 'generic', 'art', 'beauty', 'food', 'bags', 'generic2', 'home', 'fashion'];
+    const modern = job.archetype === 'modern' || h % 3 === 0;
+    const frameCols = ['#2b2420', '#1f2a24', '#3a2a20', '#25272b', '#4a1f1f'];
+    if (job.ribbon) {
+      pane(F, s0 + 0.1, s1 - 0.1, 0.12, 3.3, 0.03, tiles[h], new THREE.Color('#1e2226'));
+      return;
+    }
+    const st: ShopStyle = {
+      label: '',
+      setting: PLAIN,
+      frame: modern ? 'modern' : 'wood',
+      frameCol: new THREE.Color(modern ? '#34373b' : frameCols[h % frameCols.length]),
+      letterCol: WHITE,
+      letters: 'none',
+      display: tiles[h],
+      maxSpan: 1,
+      lit: tiles[h] !== 'vacant',
+    };
+    if (job.rustic) {
+      st.frame = 'stone';
+      st.frameCol = job.wallCol.clone();
+    }
+    buildShop(F, s0, s1, 1, st, shopTop, job);
+  }
+
+  /** panes no wider than sheets of glass are made */
+  function glaze(F: Frame, s0: number, s1: number, y0: number, y1: number, o: number, kind: DisplayTile, frame: THREE.Color, door = false) {
+    const n = door ? (s1 - s0 > 1.5 ? 2 : 1) : Math.max(1, Math.round((s1 - s0) / 2.4));
+    for (let k = 0; k < n; k++) pane(F, s0 + ((s1 - s0) * k) / n, s0 + ((s1 - s0) * (k + 1)) / n, y0, y1, o, kind, frame, door);
+  }
+
+  function buildShop(F: Frame, s0: number, s1: number, nb: number, st: ShopStyle, shopTop: number, job: StreetEdgeJob, vordach = false) {
+    turn = Math.floor(Math.abs(s0) + job.hash) % 5;
+    const a = s0 + 0.14;
+    const b = s1 - 0.14;
+    const bw = (b - a) / nb;
+    const doorBay = Math.floor((nb - 1) / 2);
+    const fc = st.frameCol;
+    const label = st.label;
+    const lettersTarget = st.litSign ? litLetterB : letterB;
+    // a canopy would hide the wall above the windows, so the sign stands on its front edge
+    const signed = !!label && st.letters !== 'none' && st.letters !== 'sill' && !vordach;
+    if (label && vordach && st.letters !== 'none') {
+      const y = Math.min(shopTop - 0.05, 3.7);
+      const bg = st.fasciaCol ?? (legible(st.letterCol, fc) ? fc : new THREE.Color('#1c1c1c'));
+      box(trimB, F, a, b, y - 0.04, y + 0.48, 1.5, 1.62, R('plain'), bg);
+      writeText(lettersTarget, F, label, st.setting, (a + b) / 2, y + 0.22, 1.625, b - a - 0.2, 0.36, lettering(st.letterCol, bg), 0.32);
+    }
+
+    // modern fronts: sign board and window head
+    const board = !signed ? undefined : st.fasciaCol ?? (!legible(st.letterCol, job.wallCol) && legible(st.letterCol, fc) ? fc : undefined);
+    const top = board ? Math.min(shopTop - 0.45, job.gfTop - 0.92) : shopTop - 0.45;
+
+    if (job.overlay === 'signs') {
+      const y = job.signY ?? shopTop + 0.3;
+      const hh = job.signH ?? 0.5;
+      if (job.glassY && st.display !== 'vacant') {
+        for (let k = 0; k < nb; k++) {
+          const x0 = a + k * bw + 0.25;
+          const x1 = a + (k + 1) * bw - 0.25;
+          if (x1 - x0 > 0.4) glaze(F, x0, x1, job.glassY[0], job.glassY[1], 0.03, st.display, fc, k === doorBay && !!st.door);
+        }
+      }
+      if (label && st.letters !== 'none') {
+        if (st.fasciaCol) {
+          box(trimB, F, a, b, y - hh / 2, y + hh / 2, 0, 0.06, R('plain'), st.fasciaCol);
+          writeText(lettersTarget, F, label, st.setting, (a + b) / 2, y, 0.066, b - a - 0.25, hh * 0.7, st.letterCol);
+        } else {
+          writeText(lettersTarget, F, label, st.setting, (a + b) / 2, y, 0.03, Math.max(b - a - 0.7, (b - a) * 0.7), hh, st.letterCol, 0.6);
+        }
+      }
+    } else if (st.frame === 'modern') {
+      face(trimB, F, a - 0.06, b + 0.06, 0.0, top + 0.12, 0.012, R('plain'), fc);
+      for (let k = 0; k < nb; k++) {
+        const x0 = a + k * bw + 0.06;
+        const x1 = a + (k + 1) * bw - 0.06;
+        if (k === doorBay && st.display !== 'vacant') {
+          const dm = x0 + (x1 - x0) * 0.72;
+          glaze(F, x0, dm - 0.04, 0.12, top, 0.03, st.display, fc);
+          glaze(F, dm + 0.04, x1, 0.02, top, 0.03, st.display, fc, true);
+          box(trimB, F, dm - 0.04, dm + 0.04, 0, top, 0.012, 0.06, R('plain'), fc);
+        } else {
+          glaze(F, x0, x1, 0.12, top, 0.03, st.display, fc);
+        }
+        if (k > 0) box(trimB, F, x0 - 0.12, x0, 0, top, 0.012, 0.07, R('plain'), fc);
+      }
+      box(trimB, F, a - 0.06, b + 0.06, top, top + 0.12, 0.012, 0.08, R('plain'), fc);
+      if (signed) {
+        if (board) {
+          const fasciaH = 0.66;
+          box(trimB, F, a, b, top + 0.1, top + 0.14 + fasciaH, 0.0, 0.07, R('plain'), board);
+          writeText(lettersTarget, F, label, st.setting, (a + b) / 2, top + 0.14 + fasciaH / 2, 0.076, b - a - 0.3, fasciaH * 0.66, lettering(st.letterCol, board), 0.38);
+        } else {
+          const y0 = top + 0.18;
+          const hh = Math.max(0.22, Math.min(0.7, job.gfTop - 0.25 - y0));
+          writeText(lettersTarget, F, label, st.setting, (a + b) / 2, y0 + hh / 2, 0.03, b - a - 0.2, hh * 0.9, lettering(st.letterCol, job.wallCol), 0.45);
+        }
+      }
+    } else {
+      // historic Portal casing (wood / painted / stone), projecting from the facade
+      const stoneFrame = st.frame === 'stone';
+      const o1 = stoneFrame ? 0.16 : 0.22;
+      const riser = st.letters === 'sill' ? 1 : stoneFrame ? 0.4 : 0.55;
+      const fasciaH = Math.min(0.9, Math.max(0.55, shopTop * 0.23));
+      // openings of a rusticated base run straight into their arch, without a signboard
+      const open = st.letters === 'sill' || (!!job.rustic && (!label || st.letters !== 'fascia'));
+      const glassTop = open ? shopTop : shopTop - fasciaH;
+      const pil = stoneFrame ? 0.3 : 0.24;
+      const tex = stoneFrame ? R('stone') : R('plain');
+      const arched = (job.arched || st.arched) && !vordach && st.crest !== 'fissure';
+      if (!open) {
+        box(trimB, F, a, b, glassTop, shopTop, 0.02, o1 + 0.02, tex, st.fasciaCol ?? fc);
+        if (st.crest !== 'fissure') box(trimB, F, a - 0.06, b + 0.06, shopTop, shopTop + 0.1, 0.02, o1 + 0.09, tex, fc.clone().multiplyScalar(1.15));
+      }
+      for (let k = 0; k <= nb; k++) {
+        const x = a + k * bw;
+        const pw = k === 0 || k === nb ? pil : pil * 0.7;
+        const xl = k === 0 ? x : k === nb ? x - pw : x - pw / 2;
+        box(trimB, F, xl, xl + pw, 0, glassTop, 0.02, o1, stoneFrame ? R('stone') : R('fluted'), fc);
+      }
+      // the arches take the place of the mezzanine windows
+      if ((arched || st.crest === 'fissure') && job.gfTop > 6) face(trimB, F, a - 0.06, b + 0.06, shopTop, job.gfTop - 0.2, 0.008, R('plain'), job.wallCol.clone().multiply(PLASTER_TONE));
+      for (let k = 0; k < nb; k++) {
+        const x0 = a + k * bw + (k === 0 ? pil : (pil * 0.7) / 2);
+        const x1 = a + (k + 1) * bw - (k === nb - 1 ? pil : (pil * 0.7) / 2);
+        if (x1 - x0 < 0.3) continue;
+        const hasDoor = k === doorBay && st.display !== 'vacant' && !st.noDoor;
+        let gx1 = x1;
+        if (hasDoor) {
+          const dw = Math.min(1.1, (x1 - x0) * 0.42);
+          gx1 = x1 - dw - 0.08;
+          glaze(F, gx1 + 0.08, x1, 0.04, glassTop, 0.07, st.display, st.door === 'hoteldoor' ? brass : fc, true);
+          box(trimB, F, gx1, gx1 + 0.08, 0, glassTop, 0.02, o1 - 0.04, R('plain'), fc);
+          if (MENU.has(st.display) && k === nb - 1) face(trimB, F, b - pil + 0.01, b - 0.01, 1.3, 1.6, o1 + 0.012, R('menu'), WHITE);
+        }
+        box(trimB, F, x0, gx1, 0, riser, 0.02, o1 - 0.02, R(st.sillCol ? 'plain' : 'panel'), st.sillCol ?? fc);
+        if (label && st.letters === 'sill') writeText(lettersTarget, F, label, st.setting, (x0 + gx1) / 2, 0.6, o1 - 0.01, gx1 - x0 - 0.1, 0.5, st.letterCol, 0.2);
+        glaze(F, x0, gx1, riser, glassTop, 0.08, st.display, fc);
+        if (arched) {
+          archFanlight(F, x0, x1, open ? shopTop : shopTop + 0.1, job);
+        }
+      }
+      if (signed && st.letters === 'wall' && st.canopy) {
+        writeText(lettersTarget, F, label, st.setting, (a + b) / 2, shopTop + 0.42, st.canopy.depth - 0.1, b - a, 0.8, st.letterCol);
+      } else if (signed && st.letters === 'wall' && job.gfTop - shopTop > 0.75) {
+        // above the crown of arched bays, otherwise straight over the shopfront
+        const crown = job.arched || st.arched ? Math.min(bw / 2, job.gfTop - 0.45 - shopTop) + 0.3 : 0;
+        const y0 = Math.min(shopTop + 0.14 + crown, job.gfTop - 0.6);
+        const hh = Math.min(0.8, (crown || job.gfTop < 6 ? job.gfTop - 0.08 : 4.6) - y0);
+        writeText(lettersTarget, F, label, st.setting, (a + b) / 2, y0 + hh / 2, 0.03, b - a - 0.2, hh * 0.9, lettering(st.letterCol, job.wallCol), 0.55);
+      } else if (signed && !open) {
+        const col = lettering(st.letterCol, st.fasciaCol ?? fc);
+        writeText(lettersTarget, F, label, st.setting, (a + b) / 2, glassTop + fasciaH * (st.sub ? 0.62 : 0.5), o1 + 0.026, b - a - 0.5, fasciaH * 0.6, col, 0.38);
+        if (st.sub) writeText(lettersTarget, F, st.sub, { face: 'grotesk', caps: true, track: 0.06 }, (a + b) / 2, glassTop + fasciaH * 0.2, o1 + 0.026, b - a - 0.8, fasciaH * 0.2, col, 0.12);
+      }
+      const gold = brass;
+      if (st.crest === 'ends') {
+        for (const x of [a + 0.35, b - 0.35]) box(trimB, F, x - 0.2, x + 0.2, glassTop + 0.12, shopTop - 0.12, o1, o1 + 0.06, R('gilt'), gold);
+      } else if (st.crest === 'arms') {
+        for (const x of [a + 0.55, b - 0.55]) coatOfArms(F, x, glassTop + 0.1, fasciaH - 0.2, o1 + 0.022);
+      } else if (st.crest === 'center') {
+        const m = (a + b) / 2;
+        box(trimB, F, m - 0.35, m + 0.35, shopTop + 0.1, shopTop + 0.75, 0.02, o1 + 0.12, R('gilt'), gold);
+        box(trimB, F, m - 0.18, m + 0.18, shopTop + 0.75, shopTop + 0.95, 0.02, o1 + 0.1, R('gilt'), gold);
+      } else if (st.crest === 'fissure') {
+        const granite = st.fasciaCol ?? fc;
+        const yT = Math.min(glassTop + 2.3, job.gfTop - 0.3);
+        box(trimB, F, a, b, shopTop, yT, 0.01, o1 + 0.02, R('plain'), granite.clone().multiplyScalar(0.8));
+        slabs(F, a, b, glassTop, yT, o1 + 0.022, granite);
+        for (const x of [a, b - pil]) slabs(F, x, x + pil, 0, glassTop, o1 + 0.002, granite);
+        fissure(F, a + (b - a) * 0.56, glassTop, yT, o1 + 0.03);
+      }
+    }
+
+    if (job.overlay !== 'signs') skirt(F, a - 0.06, b + 0.06, st.frame === 'modern' ? 0.02 : 0.2);
+
+    if (st.awning) {
+      const aw = st.awning;
+      const head = vordach
+        ? Math.min(shopTop - 0.05, 3.7) - 0.05
+        : job.overlay === 'signs'
+          ? (job.signY ?? shopTop + 0.3) - (job.signH ?? 0.5) / 2 - 0.05
+          : (st.frame === 'modern' ? top + 0.15 : shopTop - Math.min(0.9, Math.max(0.55, shopTop * 0.23))) - 0.02;
+      const proj = aw.depth ?? (vordach ? 0.9 : 1.3);
+      const drop = 0.42;
+      const slope = Math.hypot(proj, drop);
+      const val = 0.26;
+      const o0 = vordach ? 1.5 : st.frame === 'modern' || job.overlay === 'signs' ? 0.05 : 0.24;
+      const tex = R(aw.stripes ? 'stripes' : 'awning');
+      const c = aw.col;
+      awnB.quad(F.p(a, head - drop, o0 + proj), F.p(b, head - drop, o0 + proj), F.p(b, head, o0), F.p(a, head, o0), tex, c, [(F.nx * drop) / slope, proj / slope, (F.nz * drop) / slope]);
+      face(awnB, F, a, b, head - drop - val, head - drop, o0 + proj, R('plain'), c.clone().multiplyScalar(0.92));
+      if (!vordach) for (const x of [a + 0.1, b - 0.1]) bar(trimB, F, x, [[o0, head - 0.42], [o0 + proj * 0.5, head - 0.5], [o0 + proj - 0.02, head - drop - 0.02]], 0.035, R('plain'), new THREE.Color('#c9c6be'));
+      if (aw.text && label) {
+        writeText(awnLetterB, F, label, st.setting, (a + b) / 2, head - drop - val / 2, o0 + proj + 0.012, b - a - 0.3, val * 0.72, lettering(aw.textCol ?? (luma(c) > 0.55 ? new THREE.Color('#3a2e24') : WHITE), c), 0.15);
+      }
+    }
+
+    if (st.banner) {
+      // fabric banner hanging from a pole at second-floor height, perpendicular to the facade
+      const sb = b - 0.1;
+      const yTop = job.gfTop + 3.4;
+      box(trimB, F, sb - 0.025, sb + 0.025, yTop, yTop + 0.05, 0, 1.45, R('pole'), iron);
+      const sheet = (s: number, y0: number, y1: number, o0: number, o1: number, k: Trim, c: THREE.Color) =>
+        awnB.quad(F.p(s, y0, o1), F.p(s, y0, o0), F.p(s, y1, o0), F.p(s, y1, o1), R(k), c, F.along);
+      sheet(sb, yTop - 2.7, yTop, 0.45, 1.35, 'plain', st.banner);
+      for (const e of [-0.008, 0.008]) sheet(sb + e, yTop - 0.55, yTop - 0.35, 0.6, 1.2, 'gilt', st.letterCol);
+    }
+
+    if (st.canopy) {
+      const y = job.overlay === 'signs' ? (job.signY ?? shopTop + 0.3) - (job.signH ?? 0.5) / 2 - 0.1 : shopTop + 0.02;
+      const d = st.canopy.depth;
+      box(trimB, F, a - 0.15, b + 0.15, y - 0.34, y, 0, d, R('plain'), st.canopy.col);
+      if (label && st.letters !== 'wall') writeText(litLetterB, F, label, st.setting, (a + b) / 2, y - 0.17, d + 0.012, b - a, 0.24, st.canopy.textCol, 0.2);
+    }
+
+    if (st.blade && label) {
+      bladeSign(F, a + 0.05, st.blade.y ?? job.gfTop + 0.6 + (st.blade.height ?? 0.5) / 2, st.blade.text ?? label, st.setting, st.blade.bg, st.blade.fg, !!st.blade.lit, st.blade.width, st.blade.height);
+    }
+
+    if (st.icon) {
+      const s = st.iconAtStart ? a - 0.02 : b + 0.02;
+      projectingSign(F, s, Math.min(job.gfTop + 0.15, 4.5), st.icon, st.iconSize ?? 0.62);
+    }
+
+    if (st.flags?.length) {
+      const nF = st.flags.length;
+      for (let k = 0; k < nF; k++) {
+        const s = (a + b) / 2 + (k - (nF - 1) / 2) * Math.min(1.6, (b - a) / nF);
+        flagPole(F, s, job.gfTop + 0.6);
+      }
+    }
+
+    if (st.lit && st.display !== 'vacant') glowPool(F, a, b, 2.4);
+  }
+
+  function slabs(F: Frame, s0: number, s1: number, y0: number, y1: number, o: number, c: THREE.Color) {
+    const [n, m] = [Math.max(1, Math.round((s1 - s0) / 0.75)), Math.max(1, Math.round((y1 - y0) / 0.6))];
+    const [w, h] = [(s1 - s0) / n, (y1 - y0) / m];
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) face(trimB, F, s0 + i * w, s0 + (i + 1) * w, y0 + j * h, y0 + (j + 1) * h, o, R('granite'), c);
+  }
+
+  /** crowned pewter shield between hanging mantling */
+  function coatOfArms(F: Frame, s: number, y: number, h: number, o: number) {
+    const relief = (rows: number[][], d: number, c: THREE.Color) => {
+      for (let k = 0; k + 1 < rows.length; k++) {
+        const [[y0, w0], [y1, w1]] = [rows[k], rows[k + 1]];
+        trimB.quad(F.p(s - w0 * h, y + y0 * h, d), F.p(s + w0 * h, y + y0 * h, d), F.p(s + w1 * h, y + y1 * h, d), F.p(s - w1 * h, y + y1 * h, d), R('plain'), c, F.out);
+      }
+    };
+    relief([[0, 0.05], [0.06, 0.2], [0.14, 0.34], [0.22, 0.4], [0.32, 0.37], [0.46, 0.33], [0.6, 0.3], [0.68, 0.24], [0.76, 0.12]], o, new THREE.Color('#5d6167'));
+    relief([[0.08, 0.02], [0.13, 0.12], [0.22, 0.2], [0.34, 0.23], [0.58, 0.23]], o + 0.012, new THREE.Color('#a3a7ac'));
+    relief([[0.12, 0.02], [0.17, 0.1], [0.26, 0.16], [0.36, 0.18], [0.54, 0.18]], o + 0.02, new THREE.Color('#74787e'));
+    relief([[0.74, 0.12], [0.8, 0.13], [0.86, 0.17], [0.92, 0.12], [0.96, 0.04], [1, 0.02]], o + 0.012, new THREE.Color('#a3a7ac'));
+  }
+
+  /** Hollein's crack in the granite above the door: a bronze rim round a dark hollow full of steel tubes. */
+  function fissure(F: Frame, s: number, y0: number, y1: number, o: number) {
+    const bronze = new THREE.Color('#94713a');
+    const dark = new THREE.Color('#15110d');
+    // left and right edge of the rim from the bottom up, in shares of the height
+    const rim = [[0, -0.02, 0.14], [0.1, -0.04, 0.2], [0.2, -0.1, 0.32], [0.32, -0.16, 0.42], [0.42, -0.17, 0.46], [0.5, -0.15, 0.42], [0.56, -0.18, 0.24], [0.64, -0.2, 0.04], [0.74, -0.17, -0.06], [0.86, -0.14, -0.08], [1, -0.14, -0.1]];
+    const h = y1 - y0;
+    const w = h * 0.7;
+    for (let k = 0; k + 1 < rim.length; k++) {
+      const [[a, l0, r0], [b, l1, r1]] = [rim[k], rim[k + 1]];
+      const strip = (e: number, d: number, c: THREE.Color) =>
+        trimB.quad(F.p(s + (l0 + e) * w, y0 + a * h, d), F.p(s + (r0 - e) * w, y0 + a * h, d), F.p(s + (r1 - e) * w, y0 + b * h, d), F.p(s + (l1 + e) * w, y0 + b * h, d), R('plain'), c, F.out);
+      strip(0, o, bronze);
+      if (k > 0 && k < 6) strip(0.05, o + 0.006, dark);
+    }
+    const steel = new THREE.Color('#b9b6ae');
+    for (const [x, y] of [[0.02, 0.3], [0.13, 0.27], [0.24, 0.3], [0.08, 0.4], [0.19, 0.4], [0.3, 0.38], [0.13, 0.5], [0.02, 0.47]]) ring(trimB, F, s + x * w, y0 + y * h, 0.036 * w, 0.05 * w, o, o + 0.03, 0, 2 * Math.PI, 10, R('plain'), steel, true);
+  }
+
+  function projectingSign(F: Frame, s: number, y: number, icon: Icon, size: number) {
+    const o0 = 0.22;
+    const o1 = o0 + size;
+    const r = icons.rect(icon);
+    const tw = 0.05;
+    const L: Vec3 = [-F.dx, 0, -F.dz];
+    // both faces read from left to right
+    signB.quad(F.p(s - tw, y - size / 2, o0), F.p(s - tw, y - size / 2, o1), F.p(s - tw, y + size / 2, o1), F.p(s - tw, y + size / 2, o0), r, WHITE, L);
+    signB.quad(F.p(s + tw, y - size / 2, o1), F.p(s + tw, y - size / 2, o0), F.p(s + tw, y + size / 2, o0), F.p(s + tw, y + size / 2, o1), r, WHITE, F.along);
+    if (!OPEN_ICONS.has(icon)) {
+      const [om, q, n] = [(o0 + o1) / 2, size / 2, 18];
+      for (let k = 0; k < n; k++) {
+        const [a, z] = [(k * 2 * Math.PI) / n, ((k + 1) * 2 * Math.PI) / n];
+        const at = (t: number, e: number) => F.p(s + e, y + Math.sin(t) * q, om + Math.cos(t) * q);
+        const m = (a + z) / 2;
+        trimB.quad(at(a, -tw), at(a, tw), at(z, tw), at(z, -tw), R('plain'), iron, [Math.cos(m) * F.nx, Math.sin(m), Math.cos(m) * F.nz]);
+      }
+    }
+    // wrought-iron bracket with a scroll
+    const yr = y + size / 2 + 0.1;
+    bar(trimB, F, s, [[0, yr], [o1 + 0.12, yr]], 0.035, R('plain'), iron);
+    bar(trimB, F, s, [[0.02, yr + 0.12], [0.02, yr - 0.5]], 0.045, R('plain'), iron);
+    const scroll: Array<[number, number]> = [];
+    for (let k = 0; k <= 11; k++) {
+      const t = -1.9 + k * 0.6, q = 0.17 * (1 - k / 15);
+      scroll.push([0.23 - Math.cos(t) * q, yr - 0.2 + Math.sin(t) * q]);
+    }
+    bar(trimB, F, s, [[0.03, yr - 0.46], ...scroll], 0.024, R('plain'), iron);
+    for (const o of [o0 + size * 0.2, o1 - size * 0.2]) bar(trimB, F, s, [[o, y + size * 0.36], [o, yr]], 0.018, R('plain'), iron);
+  }
+
+  /** Glazed semicircular fanlight with a stepped stone archivolt above an arched shop bay. */
+  function archFanlight(F: Frame, x0: number, x1: number, yS: number, job: StreetEdgeJob) {
+    const r = Math.min((x1 - x0) / 2, job.gfTop - 0.35 - yS);
+    if (r < 0.55) return;
+    const m = (x0 + x1) / 2;
+    fanlight(F, m, yS, r, new THREE.Color('#2e2925'));
+    const sc = stone.clone().lerp(job.wallCol, 0.35);
+    ring(trimB, F, m, yS, r, r + 0.24, 0, 0.1, 0, Math.PI, 12, R('stone'), sc);
+    box(trimB, F, m - 0.16, m + 0.16, yS + r - 0.05, yS + r + 0.32, 0, 0.16, R('stone'), sc.clone().multiplyScalar(1.05));
+  }
+
+  /** Double-sided blade sign (Steckschild) with lettering, perpendicular to the facade. */
+  function bladeSign(F: Frame, s: number, y: number, text: string, setting: Setting, bg: THREE.Color, fg: THREE.Color, lit: boolean, width = 1.35, height = 0.5) {
+    const o0 = 0.28;
+    const o1 = o0 + width;
+    const t = 0.045;
+    box(lit ? lightboxB : trimB, F, s - t, s + t, y - height / 2, y + height / 2, o0, o1, R('plain'), bg);
+    box(trimB, F, s - 0.02, s + 0.02, y + height / 2, y + height / 2 + 0.05, 0, o1 - 0.1, R('pole'), iron);
+    box(trimB, F, s - 0.02, s + 0.02, y - height / 2, y + height / 2 + 0.05, 0, o0, R('pole'), iron);
+    const [lx, , lz] = F.p(s - t, y, 0);
+    const [rx, , rz] = F.p(s + t, y, o0 + o1);
+    const target = lit ? litLetterB : letterB;
+    const sideA = Frame.from(lx, lz, F.nx, F.nz);
+    const sideB = Frame.from(rx, rz, -F.nx, -F.nz);
+    const upright = height > width * 1.8;
+    const lines = upright ? [...text.replace(/\s+/g, '').toLocaleUpperCase('de-AT')] : text.split('\n');
+    const step = (height * 0.9) / lines.length;
+    const set: Setting = { ...setting, track: 0, face: upright && setting.face === 'script' ? 'classic' : setting.face };
+    // one type size for all lines
+    const cap = lines.reduce((c, t) => {
+      const m = measure(set.caps ? t.toLocaleUpperCase('de-AT') : t, set);
+      return Math.min(c, ((width - 0.16) * m.cap) / (m.left + m.right), step * (lines.length > 1 ? 0.72 : 0.5));
+    }, 0.4);
+    const small = lines.length === 1 && cap < 0.13;
+    lines.forEach((line, i) => {
+      const yl = lines.length > 1 ? y + height * 0.45 - (i + 0.5) * step : y;
+      for (const side of [sideA, sideB]) writeText(target, side, line, set, (o0 + o1) / 2, yl, 0.006, width - 0.14, small ? height * 0.8 : step, fg, small ? 0.2 : cap);
+    });
+  }
+
+  function flagPole(F: Frame, s: number, y: number) {
+    const len = 2.2;
+    const rise = 0.9;
+    const steps = 4;
+    for (let k = 0; k < steps; k++) {
+      const t0 = k / steps;
+      const t1 = (k + 1) / steps;
+      box(trimB, F, s - 0.03, s + 0.03, y + rise * t0, y + rise * t0 + 0.06, len * t0, len * t1, R('pole'), new THREE.Color('#d8d4cc'));
+    }
+  }
+
+  const letters = createLetterAtlas(pendingText);
+  for (const p of pendingText) {
+    curBld = p.bld;
+    curFoot = p.foot;
+    for (const { rect, x0, x1, y0, y1 } of letters.letters(p.text, p.setting)) face(p.target, p.F, p.s + x0 * p.size, p.s + x1 * p.size, p.y + y0 * p.size, p.y + y1 * p.size, p.o, rect, p.col);
+  }
+
+  const group = new THREE.Group();
+  group.name = name;
+  const add = (b: Batch, mat: THREE.Material, shadow = true) => {
+    if (!b.pos.length) return;
+    const m = new THREE.Mesh(b.geometry(), mat);
+    m.castShadow = shadow;
+    m.receiveShadow = true;
+    group.add(m);
+  };
+
+  const trimMat = new THREE.MeshStandardMaterial({ map: trim.map, vertexColors: true, roughness: 0.72, metalness: 0.05 });
+  const glassMat = roomMaterial();
+  const letterMat = letterMaterial(letters.texture, '#5a4a30', 0.35);
+  const litLetterMat = letterMaterial(letters.texture, '#fff2d0', 0.1);
+  const ownGlow: THREE.Material['onBeforeCompile'] = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= vColor;');
+  };
+  const lightboxMat = new THREE.MeshStandardMaterial({ map: trim.map, vertexColors: true, roughness: 0.6, emissive: new THREE.Color('#8f897c'), emissiveIntensity: 0 });
+  lightboxMat.onBeforeCompile = ownGlow;
+  lightboxMat.customProgramCacheKey = () => 'own-glow';
+  const signMat = new THREE.MeshStandardMaterial({
+    map: icons.map,
+    emissiveMap: icons.map,
+    emissive: new THREE.Color('#b8b0a0'),
+    emissiveIntensity: 0,
+    vertexColors: true,
+    roughness: 0.7,
+    alphaTest: 0.5,
+  });
+  const awningMat = new THREE.MeshStandardMaterial({ map: trim.map, vertexColors: true, side: THREE.DoubleSide, roughness: 0.85 });
+  const glowMat = new THREE.MeshLambertMaterial({
+    color: '#000000',
+    emissive: new THREE.Color('#9a6a34'),
+    emissiveMap: createGlowTexture(),
+    emissiveIntensity: 0,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+  });
+
+  add(trimB, trimMat);
+  add(glassB, glassMat, false);
+  add(letterB, letterMat, false);
+  add(litLetterB, litLetterMat, false);
+  add(lightboxB, lightboxMat);
+  add(signB, signMat);
+  // the valance flaps inwards, never over its lettering
+  awningMat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float gTime, gWind;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+  if ( abs( normal.y ) < 0.3 ) transformed += normal * gWind * 0.05 * ( sin( gTime * 4.3 + ( position.x + position.z ) * 1.6 ) - 1.0 );`);
+  };
+  // drawn together, else the moving cloth covers its lettering; smaller than a pixel from further away
+  const still = group.children.length;
+  add(awnB, awningMat);
+  add(awnLetterB, letterMat, false);
+  for (const m of group.children.slice(still)) m.userData.moves = 9;
+  add(glowB, glowMat, false);
+  for (const m of group.children) {
+    if ((m as THREE.Mesh).material !== glowMat) continue;
+    m.renderOrder = 2;
+    m.name = 'shop-glow';
+  }
+
+  extraEmissives.push(glassMat, litLetterMat, lightboxMat, signMat, glowMat as unknown as THREE.MeshStandardMaterial);
+  extraEmissives.push(letterMat);
+  return { group, stats };
+}

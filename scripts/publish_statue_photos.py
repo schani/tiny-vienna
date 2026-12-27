@@ -1,0 +1,32 @@
+"""Copies each work's card photo to public/photos/statues and writes its credit line."""
+import glob, json, os, shutil
+
+root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+ref = os.path.join(root, "reference/photos")
+out = os.path.join(root, "public/photos/statues")
+os.makedirs(out, exist_ok=True)
+meta = {}
+for path in [os.path.join(ref, "meta.json"), *sorted(glob.glob(os.path.join(ref, "added-*.json")))]:
+    data = json.load(open(path, encoding="utf-8"))
+    for key, photos in (data.items() if isinstance(data, dict) else []):
+        meta.setdefault(key, []).extend(photos if isinstance(photos, list) else [photos])
+# card photo number where photo 0 is not the clearest view
+CARD = {"pestsaeule": 14, "herakles-stier": 1, "herakles-loewe": 1, "operngasse-relief": 1, "alban-berg": 2, "stock-im-eisen": 5}
+credits = {}
+for key, photos in meta.items():
+    n = CARD.get(key, 0)
+    src = os.path.join(ref, key, f"{n}.jpg")
+    if not photos or not os.path.exists(src):
+        continue
+    own = [p for p in photos if str(p.get("file", "")).endswith(f"{key}/{n}.jpg") or p.get("n") == n]
+    if n and not own:
+        print("no credit for card photo, skipped:", key)
+        continue
+    p = (own or photos)[-1 if own else 0]
+    if not p.get("license"):
+        print("no licence, skipped:", key)
+        continue
+    shutil.copy(src, os.path.join(out, key + ".jpg"))
+    credits[key] = {"artist": p.get("artist") or "Wikimedia Commons", "license": p["license"], "page": p.get("page") or ""}
+json.dump(credits, open(os.path.join(out, "credits.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+print(len(credits), "photos")

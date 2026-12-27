@@ -1,0 +1,1148 @@
+import { mark } from '../render/shading';
+import * as THREE from 'three';
+import earcut from 'earcut';
+import type { CityData, Pt2 } from '../types';
+import { buildGrime } from './grime';
+import { isPaving, pavingMaterial } from './paving';
+import { buildRamps, rampAt, type Ramp } from './ramps';
+import { buildRuins, ribbedCover } from './ruins';
+import { getStreetscapeData } from './streetscape';
+import {
+  bikeGreenTex,
+  castIronAtlas,
+  concreteSlabTex,
+  concreteTex,
+  flowerTex,
+  gravelTex,
+  grassTex,
+  IRON_ROWS,
+  kerbTex,
+  shared,
+  shrubTex,
+  smooth,
+  soilTex,
+  tactileTex,
+  type SurfaceTex,
+} from './streetTextures';
+
+// Real street surfaces from Stadt Wien SIS/FMZK data (see scripts/build_roads.py).
+
+export interface RoadsDetail {
+  roadY: number;
+  surfaces: Array<[string, string, number, number, number[], ...number[][]]>;
+  walls: number[];
+  cuts: Array<[number, number, number]>;
+  zebras: number[][];
+  humps: number[][];
+  laneLines: Array<{ pts: number[]; d: number }>;
+  arrows: Array<[number, number, number, string]>;
+  stopLines: number[][];
+  edgeLines?: number[][];
+  trams: number[][];
+  bike: Array<{ k: string; pts: number[] }>;
+  redBikeCrossings?: number[][];
+  redBikeLanes?: number[][];
+  shelters?: Array<[number, number, number, number, number?]>;
+  bz: number[][];
+  context?: Array<Array<number | string>>;
+  orthoPaint?: { white: number[][]; yellow: number[][]; words?: Array<[number, number, number, string, number, number]> };
+  features: {
+    michaelerExcavation?: number[];
+    virgil?: number[];
+    magdalena?: number[];
+    crosses?: number[][];
+    pitCover?: number[];
+    disc?: number[];
+    ramps?: Ramp[];
+    rampHoles?: number[][];
+  };
+}
+
+export interface StreetsResult {
+  group: THREE.Group;
+  covered: (x: number, z: number) => boolean;
+  /** outlines of everything open below street level */
+  pits: Pt2[][];
+}
+
+const CARRIAGEWAY = new Set(['FF', 'NN', 'TR', 'TS', 'PA', 'OG']);
+const SOFT = new Set(['grass', 'flower', 'shrub', 'soil']);
+const STEFFL: Pt2 = [222, -262];
+const JOSEFSPLATZ: Pt2 = [-214, -40];
+const FREYUNG: Pt2 = [-365, -628];
+/** metres of kerb in a tile of its texture */
+const KERB = 6;
+const LIFT: Record<string, number> = { asphalt: 1.08, guss: 1.3, grass: 0.95, flower: 1.0, shrub: 1.0, soil: 1.1, bikegreen: 1.0, josef: 1.0, gravel: 1.02 };
+
+function unflat(a: number[]): Pt2[] {
+  const out: Pt2[] = [];
+  for (let i = 0; i < a.length; i += 2) out.push([a[i], a[i + 1]]);
+  return out;
+}
+
+function pip(x: number, z: number, ring: Pt2[]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, zi] = ring[i];
+    const [xj, zj] = ring[j];
+    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi + 1e-12) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function hash(x: number, z: number): number {
+  const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+interface Surf {
+  t: string;
+  m: string;
+  y: number;
+  ang: number;
+  outer: Pt2[];
+  holes: Pt2[][];
+  bb: [number, number, number, number];
+  key: string;
+}
+
+class SurfaceIndex {
+  cells = new Map<number, number[]>();
+  constructor(public surfs: Surf[], private cell = 8) {
+    surfs.forEach((s, i) => {
+      for (let gx = Math.floor(s.bb[0] / cell); gx <= Math.floor(s.bb[2] / cell); gx++)
+        for (let gz = Math.floor(s.bb[1] / cell); gz <= Math.floor(s.bb[3] / cell); gz++) {
+          const k = gx * 100003 + gz;
+          let l = this.cells.get(k);
+          if (!l) this.cells.set(k, (l = []));
+          l.push(i);
+        }
+    });
+  }
+  at(x: number, z: number): Surf | null {
+    const l = this.cells.get(Math.floor(x / this.cell) * 100003 + Math.floor(z / this.cell));
+    if (!l) return null;
+    let best: Surf | null = null;
+    for (const i of l) {
+      const s = this.surfs[i];
+      if (x < s.bb[0] || x > s.bb[2] || z < s.bb[1] || z > s.bb[3]) continue;
+      if (pip(x, z, s.outer) && !s.holes.some((h) => pip(x, z, h))) {
+        if (!best || s.y > best.y) best = s;
+      }
+    }
+    return best;
+  }
+}
+
+class Bucket {
+  pos: number[] = [];
+  uv: number[] = [];
+  col: number[] = [];
+  nrm: number[] = [];
+  tri(a: number[], b: number[], c: number[], uvs: number[], color: THREE.Color, n?: number[]) {
+    this.pos.push(...a, ...b, ...c);
+    this.uv.push(...uvs);
+    for (let i = 0; i < 3; i++) {
+      this.col.push(color.r, color.g, color.b);
+      if (n) this.nrm.push(n[0], n[1], n[2]);
+      else this.nrm.push(0, 1, 0);
+    }
+  }
+  mesh(mat: THREE.Material): THREE.Mesh | null {
+    if (!this.pos.length) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nrm, 3));
+    const m = new THREE.Mesh(g, mat);
+    m.receiveShadow = true;
+    return m;
+  }
+}
+
+function matKey(t: string, m: string, cx: number, cz: number): string {
+  if (t === 'BL') return 'tactile';
+  const road = CARRIAGEWAY.has(t);
+  switch (m) {
+    case 'AB':
+    case 'RA':
+    case 'HA':
+    case 'SM':
+    case 'MO':
+      return 'asphalt';
+    case 'GA':
+      if (!road && Math.hypot(cx - FREYUNG[0], cz - FREYUNG[1]) < 45) return 'sett';
+      return road ? 'asphalt' : 'guss';
+    case 'GP':
+    case 'SB':
+      return Math.hypot(cx - STEFFL[0], cz - STEFFL[1]) < 95 ? 'steffl' : 'granite';
+    case 'GM':
+    case 'GO':
+      return Math.hypot(cx - JOSEFSPLATZ[0], cz - JOSEFSPLATZ[1]) < 48 ? 'josef' : 'sett';
+    case 'KS':
+      return 'gravel';
+    case 'KL':
+      return 'smallsett';
+    case 'HS':
+      return 'paver';
+    case 'ZB':
+      return 'concrete';
+    case 'ZP':
+      return 'slab';
+    case 'WI':
+      return 'grass';
+    case 'BL':
+      return 'flower';
+    case 'ST':
+      return 'shrub';
+    case 'KB':
+      return 'soil';
+    default:
+      return road ? 'asphalt' : 'guss';
+  }
+}
+
+export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult {
+  const group = new THREE.Group();
+  group.name = 'streets';
+  const roadY = detail.roadY;
+
+  const excavation = detail.features.michaelerExcavation ? unflat(detail.features.michaelerExcavation) : null;
+
+  // Graben and Kärntner Straße have their own slab patterns (transverse courses)
+  const axes: Array<[string, Pt2[]]> = [];
+  for (const r of data.roads) {
+    if (r.kind !== 'pedestrian') continue;
+    if (r.name === 'Graben') axes.push(['graben', r.pts]);
+    else if (r.name === 'Kärntner Straße') axes.push(['kaerntner', r.pts]);
+  }
+  const segDist = (x: number, z: number, a: Pt2, b: Pt2) => {
+    const dx = b[0] - a[0],
+      dz = b[1] - a[1];
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+    return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t);
+  };
+  const namedStreetAt = (x: number, z: number): string | null => {
+    for (const [k, pts] of axes)
+      for (let i = 0; i < pts.length - 1; i++) if (segDist(x, z, pts[i], pts[i + 1]) < (k === 'graben' ? 16 : 9)) return k;
+    return null;
+  };
+  // green-coated cycle paths, verified on Opernring and Kärntner Ring
+  const ringAxes = data.roads.filter((r) => r.name === 'Opernring' || r.name === 'Kärntner Ring').map((r) => r.pts);
+  const onRing = (x: number, z: number) => ringAxes.some((pts) => pts.some((p, i) => i > 0 && segDist(x, z, pts[i - 1], p) < 30));
+
+  // ---- surfaces
+  const surfs: Surf[] = [];
+  for (const rec of detail.surfaces) {
+    const [t, m, y, ang, outerFlat, ...holeFlats] = rec;
+    const outer = unflat(outerFlat);
+    let x0 = Infinity,
+      z0 = Infinity,
+      x1 = -Infinity,
+      z1 = -Infinity;
+    for (const [x, z] of outer) {
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (z < z0) z0 = z;
+      if (z > z1) z1 = z;
+    }
+    const cx = (x0 + x1) / 2;
+    const cz = (z0 + z1) / 2;
+    if (excavation && pip(cx, cz, excavation)) continue;
+    let key = matKey(t, m, cx, cz);
+    let a = ang;
+    if (t === 'RW' && onRing(cx, cz)) key = 'bikegreen';
+    if (key === 'granite' && (t === 'FZ' || t === 'GG')) {
+      const street = namedStreetAt(cx, cz);
+      if (street) {
+        key = street;
+        a += Math.PI / 2;
+      }
+    }
+    surfs.push({ t, m, y, ang: a, outer, holes: holeFlats.map(unflat), bb: [x0, z0, x1, z1], key });
+  }
+  const index = new SurfaceIndex(surfs);
+  const heightAt = (x: number, z: number) => index.at(x, z)?.y ?? null;
+
+  // curb cuts: lowered sidewalk surface around each SIS Gehsteigabsenkung point
+  const cutCells = new Map<number, number[]>();
+  detail.cuts.forEach((c, i) => {
+    for (let gx = Math.floor((c[0] - 3) / 10); gx <= Math.floor((c[0] + 3) / 10); gx++)
+      for (let gz = Math.floor((c[1] - 3) / 10); gz <= Math.floor((c[1] + 3) / 10); gz++) {
+        const k = gx * 100003 + gz;
+        let l = cutCells.get(k);
+        if (!l) cutCells.set(k, (l = []));
+        l.push(i);
+      }
+  });
+  const lowered = (x: number, z: number, y: number): number => {
+    if (y <= roadY + 0.001 || y > 0.33) return y;
+    const l = cutCells.get(Math.floor(x / 10) * 100003 + Math.floor(z / 10));
+    if (!l) return y;
+    let out = y;
+    for (const i of l) {
+      const [cx, cz, depth] = detail.cuts[i];
+      const d = Math.hypot(x - cx, z - cz);
+      if (d > 2.4) continue;
+      const base = roadY + depth;
+      const t = THREE.MathUtils.smoothstep(d, 0.9, 2.4);
+      out = Math.min(out, base + (y - base) * t);
+    }
+    return out;
+  };
+
+  const nearCut = (x: number, z: number) =>
+    (cutCells.get(Math.floor(x / 10) * 100003 + Math.floor(z / 10)) ?? []).some(
+      (i) => Math.hypot(x - detail.cuts[i][0], z - detail.cuts[i][1]) < 3.2
+    );
+  /** ring with more points where the kerb is lowered */
+  const eased = (ring: Pt2[]): Pt2[] =>
+    ring.flatMap((p, i) => {
+      const q = ring[(i + 1) % ring.length];
+      const k = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.6);
+      const on = Array.from({ length: k }, (_, j): Pt2 => [p[0] + ((q[0] - p[0]) * j) / k, p[1] + ((q[1] - p[1]) * j) / k]);
+      const low = on.map((o) => nearCut(...o));
+      return on.filter((_, j) => !j || low[j - 1] || low[j] || low[j + 1]);
+    });
+
+  const texDefs: Record<string, () => SurfaceTex> = {
+    bikegreen: bikeGreenTex,
+    gravel: gravelTex,
+    concrete: concreteTex,
+    slab: concreteSlabTex,
+    grass: grassTex,
+    flower: flowerTex,
+    shrub: shrubTex,
+    soil: soilTex,
+    tactile: tactileTex,
+  };
+  const texCache = new Map<string, SurfaceTex>();
+  const surfTex = (k: string) => {
+    let t = texCache.get(k);
+    if (!t) texCache.set(k, (t = shared(texDefs[k])));
+    return t;
+  };
+  const buckets = new Map<string, Bucket>();
+  const bucket = (k: string) => {
+    let b = buckets.get(k);
+    if (!b) buckets.set(k, (b = new Bucket()));
+    return b;
+  };
+
+  const tmpC = new THREE.Color();
+  for (const s of surfs) {
+    const metres = isPaving(s.key) ? 1 : surfTex(s.key).metres;
+    const ca = Math.cos(s.ang);
+    const sa = Math.sin(s.ang);
+    const flat: number[] = [];
+    const holeIdx: number[] = [];
+    for (const [x, z] of eased(s.outer)) flat.push(x, z);
+    for (const h of s.holes) {
+      holeIdx.push(flat.length / 2);
+      for (const [x, z] of eased(h)) flat.push(x, z);
+    }
+    const idx = earcut(flat, holeIdx.length ? holeIdx : undefined, 2);
+    const h = hash(s.outer[0][0], s.outer[0][1]);
+    let tint = (0.95 + h * 0.1) * (LIFT[s.key] ?? 1.04);
+    if (s.m === 'RA') tint *= 1.04;
+    if (s.key === 'asphalt' && s.t === 'TR') tint *= 0.97;
+    tmpC.setRGB(tint, tint, tint * (0.99 + h * 0.02));
+    const b = bucket(s.key);
+    const vy: number[] = [];
+    for (let i = 0; i < flat.length; i += 2) vy.push(lowered(flat[i], flat[i + 1], s.y));
+    for (let i = 0; i < idx.length; i += 3) {
+      let i0 = idx[i],
+        i1 = idx[i + 1],
+        i2 = idx[i + 2];
+      const ny =
+        (flat[i1 * 2 + 1] - flat[i0 * 2 + 1]) * (flat[i2 * 2] - flat[i0 * 2]) -
+        (flat[i1 * 2] - flat[i0 * 2]) * (flat[i2 * 2 + 1] - flat[i0 * 2 + 1]);
+      if (ny < 0) [i1, i2] = [i2, i1];
+      const P = (k: number) => [flat[k * 2], vy[k], flat[k * 2 + 1]];
+      const U = (k: number) => {
+        const x = flat[k * 2],
+          z = flat[k * 2 + 1];
+        return [(x * ca + z * sa) / metres, (-x * sa + z * ca) / metres];
+      };
+      b.tri(P(i0), P(i1), P(i2), [...U(i0), ...U(i1), ...U(i2)], tmpC);
+    }
+  }
+  for (const [k, b] of buckets) {
+    const mat = isPaving(k)
+      ? pavingMaterial(k)
+      : new THREE.MeshStandardMaterial({
+          map: surfTex(k).tex,
+          vertexColors: true,
+          roughness: SOFT.has(k) ? 0.95 : 0.9,
+        });
+    if (['asphalt', 'guss', 'sett'].includes(k)) mark(mat, 'G_ROAD');
+    const mesh = b.mesh(mat);
+    if (mesh) {
+      mesh.name = `surface-${k}`;
+      group.add(mesh);
+    }
+  }
+
+  // ---- curbs & steps between height levels
+  const curb = new Bucket();
+  const curbTop = new Bucket();
+  const granite = new THREE.Color('#aeaaa2');
+  const graniteTop = new THREE.Color('#d2cec6');
+  const gutter = new THREE.Color('#b4b0a8');
+  const W = detail.walls;
+  const gullyAt: Array<[number, number, number]> = [];
+  let runDist = 0;
+  let nextGully = 9;
+  const wallList: number[][] = [];
+  for (let i = 0; i < W.length; i += 7) {
+    const w = W.slice(i, i + 7);
+    const L = Math.hypot(w[2] - w[0], w[3] - w[1]);
+    if (L > 0.6 && (nearCut(w[0], w[1]) || nearCut(w[2], w[3]) || nearCut((w[0] + w[2]) / 2, (w[1] + w[3]) / 2))) {
+      const k = Math.ceil(L / 0.4);
+      for (let j = 0; j < k; j++) {
+        const t0 = j / k,
+          t1 = (j + 1) / k;
+        wallList.push([w[0] + (w[2] - w[0]) * t0, w[1] + (w[3] - w[1]) * t0, w[0] + (w[2] - w[0]) * t1, w[1] + (w[3] - w[1]) * t1, w[4], w[5], w[6]]);
+      }
+    } else wallList.push(w);
+  }
+  // inward normals of the walls that meet in a point, for mitred corners
+  const corner = (x: number, z: number, kind: number) => `${Math.round(x * 50)}|${Math.round(z * 50)}|${kind}`;
+  const meet = new Map<string, Pt2[]>();
+  for (const [ax, az, bx, bz, , , kind] of wallList) {
+    const L = Math.hypot(bx - ax, bz - az);
+    if (L < 1e-3) continue;
+    for (const k of [corner(ax, az, kind), corner(bx, bz, kind)]) meet.set(k, [...(meet.get(k) ?? []), [-(bz - az) / L, (bx - ax) / L]]);
+  }
+  /** offset by `w` inward from the end of a wall with inward normal n */
+  const mitre = (x: number, z: number, kind: number, n: Pt2, w: number): Pt2 => {
+    const l = meet.get(corner(x, z, kind))!;
+    if (l.length !== 2) return [n[0] * w, n[1] * w];
+    const [sx, sz] = [l[0][0] + l[1][0], l[0][1] + l[1][1]];
+    const q = sx * sx + sz * sz;
+    return q < 0.7 ? [n[0] * w, n[1] * w] : [(sx * 2 * w) / q, (sz * 2 * w) / q];
+  };
+  let stones = 0;
+  for (const [ax, az, bx, bz, lo, hi, kind] of wallList) {
+    const L = Math.hypot(bx - ax, bz - az);
+    if (L < 1e-3) continue;
+    const dx = (bx - ax) / L,
+      dz = (bz - az) / L;
+    const inx = -dz,
+      inz = dx;
+    const ha = lowered(ax, az, hi);
+    const hb = lowered(bx, bz, hi);
+    const n = [-inx, 0, -inz];
+    const c = kind === 1 ? granite : granite;
+    curb.tri([ax, lo, az], [bx, lo, bz], [bx, hb, bz], [0, 0, 0, 0, 0, 0], c, n);
+    curb.tri([ax, lo, az], [bx, hb, bz], [ax, ha, az], [0, 0, 0, 0, 0, 0], c, n);
+    if (kind === 0 || kind === 2) {
+      const w = kind === 0 ? 0.18 : 0.3;
+      const col = kind === 0 ? graniteTop : gutter;
+      const [ox, oz] = mitre(ax, az, kind, [inx, inz], w);
+      const [qx, qz] = mitre(bx, bz, kind, [inx, inz], w);
+      const cx2 = ax + ox,
+        cz2 = az + oz;
+      const dx2 = bx + qx,
+        dz2 = bz + qz;
+      const u0 = stones / KERB,
+        u1 = (stones += L) / KERB;
+      const e = 0.004;
+      const p0 = [ax, ha + e, az],
+        p1 = [bx, hb + e, bz],
+        p2 = [dx2, lowered(dx2, dz2, hi) + (hb < hi ? 0.014 : e), dz2],
+        p3 = [cx2, lowered(cx2, cz2, hi) + (ha < hi ? 0.014 : e), cz2];
+      const ny = (p1[2] - p0[2]) * (p2[0] - p0[0]) - (p1[0] - p0[0]) * (p2[2] - p0[2]);
+      if (ny >= 0) {
+        curbTop.tri(p0, p1, p2, [u0, 0, u1, 0, u1, 1], col);
+        curbTop.tri(p0, p2, p3, [u0, 0, u1, 1, u0, 1], col);
+      } else {
+        curbTop.tri(p0, p2, p1, [u0, 0, u1, 1, u1, 0], col);
+        curbTop.tri(p0, p3, p2, [u0, 0, u0, 1, u1, 1], col);
+      }
+    }
+    if (kind === 0 && hi - lo > 0.08) {
+      runDist += L;
+      while (runDist > nextGully) {
+        const t = 1 - (runDist - nextGully) / L;
+        if (t >= 0 && t <= 1) {
+          const gx = ax + (bx - ax) * t - inx * 0.32;
+          const gz = az + (bz - az) * t - inz * 0.32;
+          gullyAt.push([gx, gz, Math.atan2(dz, dx)]);
+        }
+        nextGully += 18 + hash(ax, az) * 14;
+      }
+    }
+  }
+  const curbMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
+  const cm = curb.mesh(curbMat);
+  if (cm) {
+    cm.name = 'curbs';
+    group.add(cm);
+  }
+  const ctm = curbTop.mesh(new THREE.MeshStandardMaterial({ map: kerbTex(), vertexColors: true, roughness: 0.85 }));
+  if (ctm) {
+    ctm.name = 'curb-tops';
+    group.add(ctm);
+  }
+
+  // ---- paint
+  const white = new Bucket();
+  const red = new Bucket();
+  const WHITE = new THREE.Color('#f2f0ea');
+  const RED = new THREE.Color('#b8503d');
+  const BLUE = new THREE.Color('#3f6fb0');
+  const quad = (b: Bucket, p: Pt2[], y: number, col = WHITE) => {
+    const [a, bb, c, d] = p;
+    const ny = (bb[1] - a[1]) * (c[0] - a[0]) - (bb[0] - a[0]) * (c[1] - a[1]);
+    const A = [a[0], y, a[1]],
+      B = [bb[0], y, bb[1]],
+      C = [c[0], y, c[1]],
+      D = [d[0], y, d[1]];
+    if (ny >= 0) {
+      b.tri(A, B, C, [0, 0, 0, 0, 0, 0], col);
+      b.tri(A, C, D, [0, 0, 0, 0, 0, 0], col);
+    } else {
+      b.tri(A, C, B, [0, 0, 0, 0, 0, 0], col);
+      b.tri(A, D, C, [0, 0, 0, 0, 0, 0], col);
+    }
+  };
+  const poly = (b: Bucket, ring: Pt2[], y: number, col = WHITE) => {
+    const flat: number[] = [];
+    for (const [x, z] of ring) flat.push(x, z);
+    const idx = earcut(flat, undefined, 2);
+    for (let i = 0; i < idx.length; i += 3) {
+      let i0 = idx[i],
+        i1 = idx[i + 1],
+        i2 = idx[i + 2];
+      const ny =
+        (flat[i1 * 2 + 1] - flat[i0 * 2 + 1]) * (flat[i2 * 2] - flat[i0 * 2]) -
+        (flat[i1 * 2] - flat[i0 * 2]) * (flat[i2 * 2 + 1] - flat[i0 * 2 + 1]);
+      if (ny < 0) [i1, i2] = [i2, i1];
+      b.tri(
+        [flat[i0 * 2], y, flat[i0 * 2 + 1]],
+        [flat[i1 * 2], y, flat[i1 * 2 + 1]],
+        [flat[i2 * 2], y, flat[i2 * 2 + 1]],
+        [0, 0, 0, 0, 0, 0],
+        col
+      );
+    }
+  };
+  const centroid = (r: Pt2[]): Pt2 => {
+    let x = 0,
+      z = 0;
+    for (const p of r) {
+      x += p[0];
+      z += p[1];
+    }
+    return [x / r.length, z / r.length];
+  };
+  const paintY = (x: number, z: number) => (heightAt(x, z) ?? roadY) + 0.012;
+  const stroke = (b: Bucket, a: Pt2, c: Pt2, w: number, y: number, col = WHITE) => {
+    const dx = c[0] - a[0],
+      dz = c[1] - a[1];
+    const L = Math.hypot(dx, dz);
+    if (L < 1e-4) return;
+    const nx = (-dz / L) * w * 0.5,
+      nz = (dx / L) * w * 0.5;
+    quad(
+      b,
+      [
+        [a[0] + nx, a[1] + nz],
+        [c[0] + nx, c[1] + nz],
+        [c[0] - nx, c[1] - nz],
+        [a[0] - nx, a[1] - nz],
+      ],
+      y,
+      col
+    );
+  };
+
+  for (const z of detail.zebras) {
+    const r = unflat(z);
+    const [cx, cz] = centroid(r);
+    poly(white, r, paintY(cx, cz));
+  }
+
+  // dashed lane lines (3 m line / 3 m gap, as measured on the Ring)
+  for (const ln of detail.laneLines) {
+    const pts = unflat(ln.pts);
+    let phase = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i],
+        b = pts[i + 1];
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      let t = 0;
+      while (t < L) {
+        const inDash = phase < 3;
+        const rem = inDash ? 3 - phase : 6 - phase;
+        const step = Math.min(rem, L - t);
+        if (inDash) {
+          const p0: Pt2 = [a[0] + ((b[0] - a[0]) * t) / L, a[1] + ((b[1] - a[1]) * t) / L];
+          const p1: Pt2 = [a[0] + ((b[0] - a[0]) * (t + step)) / L, a[1] + ((b[1] - a[1]) * (t + step)) / L];
+          stroke(white, p0, p1, 0.15, paintY(p0[0], p0[1]));
+        }
+        t += step;
+        phase = (phase + step) % 6;
+      }
+    }
+  }
+
+  // turn arrows, 3 m long, shapes as on the orthophoto: [forward, left] outlines
+  const ARROWS: Record<string, Array<Array<[number, number]>>> = {
+    through: [
+      [[-1.5, 0.1], [0.75, 0.1], [0.75, -0.1], [-1.5, -0.1]],
+      [[0.65, 0.26], [1.5, 0], [0.65, -0.26]],
+    ],
+    left: [
+      [[-1.5, 0.1], [0.45, 0.1], [0.45, -0.1], [-1.5, -0.1]],
+      [[0.45, 0.1], [0.95, 0.42], [1.08, 0.26], [0.45, -0.1]],
+      [[0.72, 0.68], [1.5, 0.62], [1.12, 0.02]],
+    ],
+  };
+  ARROWS.right = ARROWS.left.map((p) => p.map(([u, v]): [number, number] => [u, -v]));
+  ARROWS['through;right'] = [
+    ...ARROWS.through,
+    [[-0.75, 0], [-0.35, -0.3], [-0.45, -0.42], [-0.9, -0.1]],
+    [[-0.8, -0.3], [-0.45, -0.85], [-0.1, -0.3]],
+  ];
+  for (const [x, z, a, kind] of detail.arrows) {
+    const fx = Math.cos(a),
+      fz = Math.sin(a);
+    const lx = fz,
+      lz = -fx;
+    const y = paintY(x, z);
+    for (const part of ARROWS[kind]) {
+      const ring: Pt2[] = part.map(([u, v]) => [x + fx * u + lx * v, z + fz * u + lz * v]);
+      if (ring.length === 4) quad(white, ring, y);
+      else poly(white, ring, y);
+    }
+  }
+
+  // words on the ground: lane destinations, BUS, E-TAXI, FEUERWEHR
+  const GLYPHS: Record<string, number[][]> = {
+    '-': [[0.15, 0.5, 0.85, 0.5]],
+    A: [[0, 0, 0.5, 1, 1, 0], [0.2, 0.4, 0.8, 0.4]],
+    B: [[0, 0, 0, 1, 0.8, 1, 1, 0.85, 1, 0.65, 0.8, 0.52, 0, 0.52], [0.8, 0.52, 1, 0.38, 1, 0.15, 0.8, 0, 0, 0]],
+    E: [[1, 1, 0, 1, 0, 0, 1, 0], [0, 0.52, 0.8, 0.52]],
+    F: [[1, 1, 0, 1, 0, 0], [0, 0.52, 0.8, 0.52]],
+    G: [[1, 0.85, 0.8, 1, 0.2, 1, 0, 0.8, 0, 0.2, 0.2, 0, 0.8, 0, 1, 0.2, 1, 0.45, 0.55, 0.45]],
+    H: [[0, 0, 0, 1], [1, 0, 1, 1], [0, 0.52, 1, 0.52]],
+    I: [[0.5, 0, 0.5, 1]],
+    L: [[0, 1, 0, 0, 1, 0]],
+    N: [[0, 0, 0, 1, 1, 0, 1, 1]],
+    R: [[0, 0, 0, 1, 0.8, 1, 1, 0.85, 1, 0.65, 0.8, 0.5, 0, 0.5], [0.4, 0.5, 1, 0]],
+    S: [[1, 0.85, 0.8, 1, 0.2, 1, 0, 0.85, 0, 0.65, 0.2, 0.53, 0.8, 0.47, 1, 0.35, 1, 0.15, 0.8, 0, 0.2, 0, 0, 0.15]],
+    T: [[0, 1, 1, 1], [0.5, 1, 0.5, 0]],
+    U: [[0, 1, 0, 0.2, 0.2, 0, 0.8, 0, 1, 0.2, 1, 1]],
+    W: [[0, 1, 0.25, 0, 0.5, 0.8, 0.75, 0, 1, 1]],
+    X: [[0, 0, 1, 1], [0, 1, 1, 0]],
+    Z: [[0, 1, 1, 1, 0, 0, 1, 0]],
+  };
+  for (const [x, z, a, text, w, h] of detail.orthoPaint?.words ?? []) {
+    const fx = Math.cos(a),
+      fz = Math.sin(a);
+    const rx = -fz,
+      rz = fx;
+    const y = paintY(x, z);
+    const cell = w / text.length;
+    const pen = Math.min(0.16, h * 0.1);
+    [...text].forEach((ch, i) => {
+      const u0 = (i - text.length / 2 + 0.13) * cell;
+      for (const line of GLYPHS[ch] ?? []) {
+        const P = (k: number): Pt2 => {
+          const u = u0 + line[k] * cell * 0.74,
+            v = (line[k + 1] - 0.5) * (h - pen);
+          return [x + rx * u + fx * v, z + rz * u + fz * v];
+        };
+        for (let k = 0; k + 3 < line.length; k += 2) stroke(white, P(k), P(k + 2), pen, y);
+        // rounded corners
+        for (let k = 0; k < line.length; k += 2) {
+          const [cx, cz] = P(k);
+          poly(white, Array.from({ length: 8 }, (_, i): Pt2 => [cx + (Math.sin(i * 0.7854) * pen) / 2, cz + (Math.cos(i * 0.7854) * pen) / 2]), y);
+        }
+      }
+    });
+  }
+
+  for (const s of detail.edgeLines ?? []) {
+    const a: Pt2 = [s[0], s[1]],
+      b: Pt2 = [s[2], s[3]];
+    const dx = b[0] - a[0],
+      dz = b[1] - a[1];
+    const L = Math.hypot(dx, dz);
+    const sh = 0.12 / L;
+    stroke(white, [a[0] + dx * sh, a[1] + dz * sh], [b[0] - dx * sh, b[1] - dz * sh], 0.15, paintY((a[0] + b[0]) / 2, (a[1] + b[1]) / 2));
+  }
+  // lines read off the orthophoto (scripts/build_paint.py): dashes, solid lines, hatched areas, give-way triangles
+  const YELLOW = new THREE.Color('#dcae2e');
+  for (const [key, b, col] of [
+    ['white', white, WHITE],
+    ['yellow', red, YELLOW],
+  ] as const) {
+    for (const s of detail.orthoPaint?.[key] ?? []) {
+      const mx = (s[0] + s[2]) / 2,
+        mz = (s[1] + s[3]) / 2;
+      const sf = index.at(mx, mz);
+      if (!sf || !(CARRIAGEWAY.has(sf.t) || sf.key === 'gravel')) continue;
+      stroke(b, [s[0], s[1]], [s[2], s[3]], s[4], sf.y + 0.011, col);
+    }
+  }
+
+  for (const s of detail.stopLines) stroke(white, [s[0], s[1]], [s[2], s[3]], 0.5, paintY((s[0] + s[2]) / 2, (s[1] + s[3]) / 2));
+
+  // bicycle markings
+  const bikePicto = (x: number, z: number, a: number, y: number) => {
+    const fx = Math.cos(a),
+      fz = Math.sin(a);
+    const lx = fz,
+      lz = -fx;
+    const P = (u: number, v: number): Pt2 => [x + fx * u + lx * v, z + fz * u + lz * v];
+    for (const wu of [-0.5, 0.5]) {
+      const seg = 24;
+      for (let k = 0; k < seg; k++) {
+        const a0 = (k / seg) * Math.PI * 2,
+          a1 = ((k + 1) / seg) * Math.PI * 2;
+        stroke(white, P(wu + Math.cos(a0) * 0.32, Math.sin(a0) * 0.32), P(wu + Math.cos(a1) * 0.32, Math.sin(a1) * 0.32), 0.09, y);
+      }
+    }
+    stroke(white, P(-0.5, 0), P(-0.1, 0.35), 0.09, y);
+    stroke(white, P(-0.1, 0.35), P(0.35, 0.35), 0.09, y);
+    stroke(white, P(0.35, 0.35), P(0.5, 0), 0.09, y);
+    stroke(white, P(-0.5, 0), P(0.05, 0), 0.09, y);
+    stroke(white, P(0.05, 0), P(0.35, 0.35), 0.09, y);
+    stroke(white, P(0.35, 0.35), P(0.42, 0.5), 0.09, y);
+    stroke(white, P(-0.15, 0.48), P(0.0, 0.48), 0.09, y);
+  };
+  for (const lane of (detail.redBikeLanes ?? []).map(unflat))
+    lane.slice(1).forEach((b, i) => {
+      const a = lane[i];
+      const y = paintY((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      stroke(red, a, b, 1.9, y - 0.002, RED);
+      if (i % 3 === 1) bikePicto(a[0], a[1], Math.atan2(b[1] - a[1], b[0] - a[0]), y + 0.002);
+    });
+  const redSet = detail.redBikeCrossings ?? [];
+  for (const bk of detail.bike) {
+    const pts = unflat(bk.pts);
+    if (bk.k === 'x') {
+      const [mx, mz] = centroid(pts);
+      const isRed = redSet.some(([rx, rz]) => Math.hypot(mx - rx, mz - rz) < 3);
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i],
+          b = pts[i + 1];
+        const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (L < 0.2) continue;
+        const dx = (b[0] - a[0]) / L,
+          dz = (b[1] - a[1]) / L;
+        const nx = -dz,
+          nz = dx;
+        const y = paintY((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+        if (isRed) stroke(red, a, b, 1.9, y - 0.002, RED);
+        for (let t = 0.25; t < L; t += 1.0) {
+          for (const s of [-1, 1]) {
+            const cx = a[0] + dx * t + nx * s * 1.05,
+              cz = a[1] + dz * t + nz * s * 1.05;
+            quad(
+              white,
+              [
+                [cx - dx * 0.25 - nx * 0.25, cz - dz * 0.25 - nz * 0.25],
+                [cx + dx * 0.25 - nx * 0.25, cz + dz * 0.25 - nz * 0.25],
+                [cx + dx * 0.25 + nx * 0.25, cz + dz * 0.25 + nz * 0.25],
+                [cx - dx * 0.25 + nx * 0.25, cz - dz * 0.25 + nz * 0.25],
+              ],
+              y
+            );
+          }
+        }
+      }
+    } else {
+      const every = bk.k === 'c' || bk.k === 'm' ? 28 : 36;
+      let acc = every * 0.4;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i],
+          b = pts[i + 1];
+        const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        while (acc < L) {
+          const x = a[0] + ((b[0] - a[0]) * acc) / L,
+            z = a[1] + ((b[1] - a[1]) * acc) / L;
+          const s = index.at(x, z);
+          if (s?.key === 'bikegreen') {
+            const disc: Pt2[] = [];
+            for (let k = 0; k < 40; k++) disc.push([x + Math.cos((k / 40) * Math.PI * 2) * 0.95, z + Math.sin((k / 40) * Math.PI * 2) * 0.95]);
+            poly(red, disc, s.y + 0.01, BLUE);
+          }
+          if (s && !SOFT.has(s.key)) bikePicto(x, z, Math.atan2(b[1] - a[1], b[0] - a[0]), s.y + 0.012);
+          acc += every;
+        }
+        acc -= L;
+      }
+    }
+  }
+
+  // Stephansplatz: Virgilkapelle (light stone) and Maria-Magdalena-Kapelle (dark stone) outlines
+  const outline = (flatPts: number[] | undefined, col: THREE.Color, w: number) => {
+    if (!flatPts) return;
+    const r = unflat(flatPts);
+    for (let i = 0; i < r.length; i++) {
+      const a = r[i],
+        b = r[(i + 1) % r.length];
+      stroke(white, a, b, w, paintY(a[0], a[1]) - 0.006, col);
+    }
+  };
+  outline(detail.features.magdalena, new THREE.Color('#6f6b66'), 0.22);
+  outline(detail.features.virgil, new THREE.Color('#ebe7de'), 0.26);
+
+  // Graben: a course of lighter slabs along the centre axis (reference/streets/graben/16.jpg)
+  const AXIS = new THREE.Color('#c4c1ba');
+  for (const [k, pts] of axes) {
+    if (k !== 'graben') continue;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i],
+        b = pts[i + 1];
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      for (let t = 0; t < L; t += 0.9) {
+        const p0: Pt2 = [a[0] + ((b[0] - a[0]) * t) / L, a[1] + ((b[1] - a[1]) * t) / L];
+        const t1 = Math.min(L, t + 0.8);
+        const p1: Pt2 = [a[0] + ((b[0] - a[0]) * t1) / L, a[1] + ((b[1] - a[1]) * t1) / L];
+        const sf = index.at(p0[0], p0[1]);
+        if (sf && sf.key === 'graben') stroke(white, p0, p1, 1.2, sf.y + 0.006, AXIS);
+      }
+    }
+  }
+
+  // Stephansplatz: dark Latin crosses inlaid in the granite (former cemetery)
+  const CROSS = new THREE.Color('#5c5955');
+  for (const [x, z, a] of detail.features.crosses ?? []) {
+    const fx = Math.cos(a),
+      fz = Math.sin(a);
+    const y = paintY(x, z) - 0.006;
+    stroke(white, [x - fx * 1.1, z - fz * 1.1], [x + fx * 0.65, z + fz * 0.65], 0.13, y, CROSS);
+    stroke(white, [x + fx * 0.15 - fz * 0.55, z + fz * 0.15 + fx * 0.55], [x + fx * 0.15 + fz * 0.55, z + fz * 0.15 - fx * 0.55], 0.13, y, CROSS);
+  }
+
+  // Michaelerplatz: elliptical granite disc with radial joints and a radially laid rim band
+  if (detail.features.disc) {
+    const [ex, ez, ea, eb] = detail.features.disc;
+    const onDisc = (x: number, z: number) => {
+      if (excavation && pip(x, z, excavation)) return false;
+      return index.at(x, z) !== null;
+    };
+    const E = (t: number, k: number): Pt2 => [ex + Math.cos(t) * ea * k, ez + Math.sin(t) * eb * k];
+    const JOINT = new THREE.Color('#9a968f');
+    const RIM = new THREE.Color('#d9d5cc');
+    const n = 96;
+    for (let i = 0; i < n; i++) {
+      const t0 = (i / n) * Math.PI * 2,
+        t1 = ((i + 1) / n) * Math.PI * 2;
+      const a0 = E(t0, 1),
+        a1 = E(t1, 1),
+        b0 = E(t0, 1 - 1.1 / ((ea + eb) / 2)),
+        b1 = E(t1, 1 - 1.1 / ((ea + eb) / 2));
+      const m = E((t0 + t1) / 2, 0.97);
+      if (onDisc(m[0], m[1])) quad(white, [a0, a1, b1, b0], paintY(m[0], m[1]) - 0.007, RIM);
+      if (i % 2 === 0) {
+        for (let k = 0.08; k < 0.92; k += 0.12) {
+          const p0 = E(t0, k),
+            p1 = E(t0, k + 0.12);
+          if (onDisc(p0[0], p0[1]) && onDisc(p1[0], p1[1])) stroke(white, p0, p1, 0.06, paintY(p0[0], p0[1]) - 0.008, JOINT);
+        }
+      }
+    }
+  }
+
+  const paintMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
+  mark(paintMat, 'G_WORN');
+  for (const [b, name] of [
+    [white, 'paint'],
+    [red, 'paint-red'],
+  ] as const) {
+    const m = b.mesh(paintMat);
+    if (m) {
+      m.name = name;
+      group.add(m);
+    }
+  }
+
+  // ---- tram rails: two grooved rails per OSM track, 1435 mm gauge
+  const steel = new Bucket();
+  const groove = new Bucket();
+  const STEEL = new THREE.Color('#a19f9a');
+  const GROOVE = new THREE.Color('#3a3836');
+  for (const tr of detail.trams) {
+    const pts = unflat(tr);
+    const offs = (o: number): Pt2[] =>
+      pts.map((p, i) => {
+        const a = pts[Math.max(0, i - 1)],
+          b = pts[Math.min(pts.length - 1, i + 1)];
+        const dx = b[0] - a[0],
+          dz = b[1] - a[1];
+        const L = Math.hypot(dx, dz) || 1;
+        return [p[0] - (dz / L) * o, p[1] + (dx / L) * o];
+      });
+    for (const side of [-0.7175, 0.7175]) {
+      const rail = offs(side);
+      const gr = offs(side - Math.sign(side) * 0.06);
+      for (let i = 0; i < rail.length - 1; i++) {
+        const y = paintY(rail[i][0], rail[i][1]) - 0.002;
+        stroke(steel, rail[i], rail[i + 1], 0.08, y, STEEL);
+        stroke(groove, gr[i], gr[i + 1], 0.05, y + 0.001, GROOVE);
+      }
+    }
+  }
+  const sm = steel.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.6 }));
+  if (sm) {
+    sm.name = 'tram-rails';
+    group.add(sm);
+  }
+  const gm = groove.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
+  if (gm) {
+    gm.name = 'tram-grooves';
+    group.add(gm);
+  }
+
+  // ---- speed thresholds (FMZK Fahrbahnschwelle): low granite-sett humps
+  const humpTop = new Bucket();
+  const humpSide = new Bucket();
+  const HUMP = new THREE.Color('#ffffff');
+  for (const hf of detail.humps) {
+    const r = unflat(hf);
+    const [cx, cz] = centroid(r);
+    const base = heightAt(cx, cz) ?? roadY;
+    const top = base + 0.05;
+    const flat: number[] = [];
+    for (const [x, z] of r) flat.push(x, z);
+    const idx = earcut(flat, undefined, 2);
+    for (let i = 0; i < idx.length; i += 3) {
+      let i0 = idx[i],
+        i1 = idx[i + 1],
+        i2 = idx[i + 2];
+      const ny =
+        (flat[i1 * 2 + 1] - flat[i0 * 2 + 1]) * (flat[i2 * 2] - flat[i0 * 2]) -
+        (flat[i1 * 2] - flat[i0 * 2]) * (flat[i2 * 2 + 1] - flat[i0 * 2 + 1]);
+      if (ny < 0) [i1, i2] = [i2, i1];
+      const P = (k: number) => [flat[k * 2], top, flat[k * 2 + 1]];
+      const U = (k: number) => [flat[k * 2], flat[k * 2 + 1]];
+      humpTop.tri(P(i0), P(i1), P(i2), [...U(i0), ...U(i1), ...U(i2)], HUMP);
+    }
+    for (let i = 0; i < r.length; i++) {
+      const a = r[i],
+        b = r[(i + 1) % r.length];
+      humpSide.tri([a[0], base, a[1]], [b[0], base, b[1]], [b[0], top, b[1]], [0, 0, 0, 0, 0, 0], granite);
+      humpSide.tri([a[0], base, a[1]], [b[0], top, b[1]], [a[0], top, a[1]], [0, 0, 0, 0, 0, 0], granite);
+    }
+  }
+  const ht = humpTop.mesh(pavingMaterial('sett'));
+  if (ht) group.add(ht);
+  const hs = humpSide.mesh(curbMat);
+  if (hs) group.add(hs);
+
+  // ---- cast iron: gullies along curbs, manholes on carriageways, covers in pedestrian zones, tree grates
+  const iron = new Bucket();
+  const IRON = new THREE.Color('#ffffff');
+  const lid = (x: number, z: number, a: number, w: number, l: number, row: number, y: number, round = false) => {
+    const fx = Math.cos(a),
+      fz = Math.sin(a);
+    const v0 = 1 - (row + 1) / IRON_ROWS,
+      v1 = 1 - row / IRON_ROWS;
+    if (round) {
+      const n = 28;
+      for (let k = 0; k < n; k++) {
+        const a0 = (k / n) * Math.PI * 2,
+          a1 = ((k + 1) / n) * Math.PI * 2;
+        const c0 = [Math.cos(a0), Math.sin(a0)],
+          c1 = [Math.cos(a1), Math.sin(a1)];
+        iron.tri(
+          [x, y, z],
+          [x + c1[0] * w, y, z + c1[1] * w],
+          [x + c0[0] * w, y, z + c0[1] * w],
+          [0.5, (v0 + v1) / 2, 0.5 + c1[0] * 0.5, v0 + (v1 - v0) * (0.5 + c1[1] * 0.5), 0.5 + c0[0] * 0.5, v0 + (v1 - v0) * (0.5 + c0[1] * 0.5)],
+          IRON
+        );
+      }
+      return;
+    }
+    const lx = -fz,
+      lz = fx;
+    const p = (u: number, v: number) => [x + fx * u * l + lx * v * w, y, z + fz * u * l + lz * v * w];
+    const A = p(-0.5, -0.5),
+      B = p(0.5, -0.5),
+      C = p(0.5, 0.5),
+      D = p(-0.5, 0.5);
+    const ny = (B[2] - A[2]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[2] - A[2]);
+    if (ny >= 0) {
+      iron.tri(A, B, C, [0, v0, 1, v0, 1, v1], IRON);
+      iron.tri(A, C, D, [0, v0, 1, v1, 0, v1], IRON);
+    } else {
+      iron.tri(A, C, B, [0, v0, 1, v1, 1, v0], IRON);
+      iron.tri(A, D, C, [0, v0, 0, v1, 1, v1], IRON);
+    }
+  };
+  for (const [x, z, a] of gullyAt) {
+    const s = index.at(x, z);
+    if (s && CARRIAGEWAY.has(s.t)) lid(x, z, a, 0.36, 0.62, 0, s.y + 0.008);
+  }
+  const carKinds = new Set(['primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street', 'service']);
+  for (const r of data.roads) {
+    const ped = r.kind === 'pedestrian';
+    if (!carKinds.has(r.kind) && !ped) continue;
+    let acc = 6 + hash(r.pts[0][0], r.pts[0][1]) * 20;
+    for (let i = 0; i < r.pts.length - 1; i++) {
+      const a = r.pts[i],
+        b = r.pts[i + 1];
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      while (acc < L) {
+        const t = acc / L;
+        const dx = (b[0] - a[0]) / L,
+          dz = (b[1] - a[1]) / L;
+        const side = (hash(a[0] + acc, a[1]) - 0.5) * 2.2;
+        const x = a[0] + (b[0] - a[0]) * t - dz * side,
+          z = a[1] + (b[1] - a[1]) * t + dx * side;
+        const s = index.at(x, z);
+        if (s && (CARRIAGEWAY.has(s.t) || s.t === 'FZ')) {
+          if (ped || s.t === 'FZ') lid(x, z, Math.atan2(dz, dx), 0.62, 0.62, 2, s.y + 0.006);
+          else lid(x, z, 0, 0.33, 0, 1, s.y + 0.006, true);
+        }
+        acc += ped ? 22 + hash(x, z) * 16 : 26 + hash(x, z) * 18;
+      }
+      acc -= L;
+    }
+  }
+  for (const t of data.trees) {
+    const s = index.at(t.x, t.z);
+    if (s && !SOFT.has(s.key) && !CARRIAGEWAY.has(s.t)) lid(t.x, t.z, 0, 1.4, 1.4, 3, s.y + 0.007);
+  }
+  const ironMat = new THREE.MeshStandardMaterial({ map: castIronAtlas(), roughness: 0.6, metalness: 0.3 });
+  const im = iron.mesh(ironMat);
+  if (im) {
+    im.name = 'cast-iron';
+    group.add(im);
+  }
+
+  const flow = getStreetscapeData();
+  group.add(
+    buildGrime({
+      kerbs: wallList.filter(([, , , , lo, hi, kind]) => kind === 0 && hi > lo),
+      roads: data.roads.filter((r) => carKinds.has(r.kind)),
+      houses: data.buildings.filter((b) => b.minH < 1).map((b) => b.outer),
+      trees: data.trees.map((t) => [t.x, t.z]),
+      bins: (flow?.bins ?? []).map(([x, z]) => [x, z]),
+      benches: (flow?.benches ?? []).map(([x, z]) => [x, z]),
+      at: (x, z) => {
+        const s = index.at(x, z);
+        return s && { y: s.y, driven: CARRIAGEWAY.has(s.t), parking: s.t === 'PA', soft: SOFT.has(s.key) };
+      },
+    })
+  );
+
+  if (excavation) group.add(buildExcavation(excavation, heightAt, detail.features));
+  if (detail.features.ramps) group.add(buildRamps(detail.features.ramps));
+
+  return { group, covered: (x, z) => index.at(x, z) !== null || rampAt(detail.features.ramps ?? [], x, z) !== undefined, pits: [...(excavation ? [excavation] : []), ...(detail.features.rampHoles ?? []).map(unflat)] };
+}
+
+// Michaelerplatz: open Roman and medieval excavation (Hans Hollein, 1991): granite-clad pit with a rounded
+// granite coping, sedum floor, wall remains, a white corrugated half-pipe cover and a railing at the
+// Michaelertor end (photos reference/streets/michaelerplatz/1-5.jpg, orthophoto 2025).
+function buildExcavation(
+  ring: Pt2[],
+  heightAt: (x: number, z: number) => number | null,
+  f: RoadsDetail['features']
+): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'michaelerplatz-excavation';
+  const floorY = -2.3;
+  let cx = 0,
+    cz = 0;
+  for (const p of ring) {
+    cx += p[0];
+    cz += p[1];
+  }
+  cx /= ring.length;
+  cz /= ring.length;
+  let rim = 0.27;
+  for (const [x, z] of ring) {
+    const h = heightAt(x + (x - cx) * 0.08, z + (z - cz) * 0.08);
+    if (h !== null) rim = Math.max(rim, h);
+  }
+
+  g.add(buildRuins(ring, floorY));
+
+  // granite-clad pit walls and the rounded coping (knee/hip height)
+  const cladding = new THREE.MeshStandardMaterial({ color: '#c9c3b6', roughness: 0.9, side: THREE.DoubleSide });
+  const coping = new THREE.MeshStandardMaterial({ color: '#ddd8cd', roughness: 0.8 });
+  const copeH = 0.6;
+  const wallPos: number[] = [];
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i],
+      b = ring[(i + 1) % ring.length];
+    wallPos.push(a[0], rim, a[1], b[0], floorY, b[1], b[0], rim, b[1], a[0], rim, a[1], a[0], floorY, a[1], b[0], floorY, b[1]);
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (L < 0.05) continue;
+    const seg = new THREE.Mesh(new THREE.BoxGeometry(L + 0.45, copeH, 0.45), coping);
+    const mx = (a[0] + b[0]) / 2,
+      mz = (a[1] + b[1]) / 2;
+    const nx = -(b[1] - a[1]) / L,
+      nz = (b[0] - a[0]) / L;
+    const out = Math.sign((mx - cx) * nx + (mz - cz) * nz) || 1;
+    seg.position.set(mx + nx * out * 0.22, rim + copeH / 2, mz + nz * out * 0.22);
+    seg.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]);
+    seg.castShadow = true;
+    seg.receiveShadow = true;
+    g.add(seg);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, L + 0.45, 20), coping);
+    top.rotation.z = Math.PI / 2;
+    top.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]);
+    top.position.set(mx + nx * out * 0.22, rim + copeH, mz + nz * out * 0.22);
+    g.add(top);
+  }
+  const wg = new THREE.BufferGeometry();
+  wg.setAttribute('position', new THREE.Float32BufferAttribute(wallPos, 3));
+  wg.computeVertexNormals();
+  const wm = new THREE.Mesh(wg, cladding);
+  wm.receiveShadow = true;
+  g.add(wm);
+
+  // white corrugated half-pipe spanning the pit
+  if (f.pitCover) {
+    const [x0, z0, x1, z1] = f.pitCover;
+    const L = Math.hypot(x1 - x0, z1 - z0);
+    const pipe = new THREE.Mesh(
+      ribbedCover(L),
+      new THREE.MeshStandardMaterial({ color: '#f1efe9', roughness: 0.6, side: THREE.DoubleSide })
+    );
+    pipe.rotation.order = 'YXZ';
+    pipe.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
+    pipe.rotation.z = Math.PI / 2;
+    pipe.position.set((x0 + x1) / 2, floorY + 1.2, (z0 + z1) / 2);
+    pipe.castShadow = true;
+    g.add(pipe);
+  }
+
+  // railing on the short end toward Michaelertor (southernmost edge)
+  let south = 0;
+  for (let i = 1; i < ring.length; i++) {
+    const a = ring[i],
+      b = ring[(i + 1) % ring.length];
+    const s0 = ring[south],
+      s1 = ring[(south + 1) % ring.length];
+    if (a[1] + b[1] > s0[1] + s1[1]) south = i;
+  }
+  const railMat = new THREE.MeshStandardMaterial({ color: '#3b3d3c', roughness: 0.5, metalness: 0.5 });
+  for (const k of [south - 1, south, south + 1]) {
+    const a = ring[(k + ring.length) % ring.length],
+      b = ring[(k + 1 + ring.length) % ring.length];
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (L < 0.2) continue;
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(L, 0.06, 0.06), railMat);
+    rail.position.set((a[0] + b[0]) / 2, rim + copeH + 0.5, (a[1] + b[1]) / 2);
+    rail.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]);
+    g.add(rail);
+    for (let t = 0; t <= 1.001; t += Math.max(0.2, 1.2 / L)) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.5, 0.05), railMat);
+      post.position.set(a[0] + (b[0] - a[0]) * t, rim + copeH + 0.25, a[1] + (b[1] - a[1]) * t);
+      g.add(post);
+    }
+  }
+  return g;
+}

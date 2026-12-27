@@ -1,0 +1,1776 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { bush, hedge, plantMat } from './trees';
+import { setShapes } from '../render/detail';
+import { CLOSE, instanced, instancedM, Kit, still, type P3, type Xf } from './kit';
+import { namePlates, printMat, printSheet, type Print } from './prints';
+import { terraceLevel } from './terrace';
+
+// Street furniture at real OSM / Stadt Wien OGD positions (scripts/build_streetscape.py).
+// Every item type is one vertex-coloured merged geometry drawn as a single InstancedMesh;
+// glowing parts share the lamp material so the mood switcher lights them at night.
+
+type Yaw = number;
+export interface StreetscapeData {
+  lamps: Array<[string, number, number, Yaw, number?, number?, number?, number?, number?]>;
+  benches: Array<[number, number, Yaw, string]>;
+  benchLines: Array<{ pts: [number, number][]; v: string }>;
+  bins: Array<[number, number, Yaw, string]>;
+  bollards: Array<[number, number, Yaw, string]>;
+  bikeRacks: Array<[number, number, Yaw, number]>;
+  citybikes: Array<[number, number, Yaw, number]>;
+  postBoxes: Array<[number, number, Yaw, string]>;
+  columns: Array<[number, number, Yaw, string]>;
+  cityLights: Array<[number, number, Yaw, number]>;
+  phones: Array<[number, number, Yaw]>;
+  fountains: Array<[number, number, Yaw, string, number]>;
+  stairwells: Array<{ t: string; x: number; z: number; r: Yaw; len: number; w: number; esc: number; name: string }>;
+  elevators: Array<[number, number, Yaw]>;
+  info: Array<[number, number, Yaw, string]>;
+  signals: Array<[number, number, Yaw, number]>;
+  vending: Array<[number, number, Yaw, string, number]>;
+  shelters: Array<[number, number, Yaw, number, number, string?]>;
+  /** kind, index of the outline edge left open (-1: none), outline as x, z, x, z, … */
+  pavilions?: Array<[string, number, number[]]>;
+  taxi: Array<[number, number, Yaw]>;
+  treeGrates: Array<[number, number, Yaw]>;
+  planters: Array<[number, number][]>;
+  pots: Array<[number, number, Yaw]>;
+  kiosks: Array<[number, number, Yaw, number, string]>;
+  schanigarten: Array<{ x: number; z: number; r: Yaw; w: number; d: number; k: string; s: number; n: string }>;
+  fences?: Array<{ pts: number[]; gates: Array<[number, number, Yaw, string]> }>;
+  /** street name plates on walls */
+  signs?: Array<[number, number, Yaw, string]>;
+}
+
+let loaded: StreetscapeData | null = null;
+
+export function setStreetscapeData(d: StreetscapeData | null) {
+  loaded = d;
+}
+
+export function getStreetscapeData(): StreetscapeData | null {
+  return loaded;
+}
+
+const GROUND = 0.2;
+
+type SurfRec = { y: number; bb: number[]; rings: number[][] };
+const surfCells = new Map<number, SurfRec[]>();
+const parkRecs: SurfRec[] = [];
+
+function inRing(x: number, z: number, r: number[]): boolean {
+  let inside = false;
+  for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2)
+    if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1] + 1e-12) + r[i]) inside = !inside;
+  return inside;
+}
+
+/** Index the paved-surface polygons (roads-detail.json) so furniture stands on kerbs and sidewalks. */
+export function setStreetscapeSurfaces(
+  d: { surfaces: Array<[string, string, number, number, ...number[][]]> } | null,
+  parks: Array<{ kind?: string; outer: [number, number][] }> = []
+) {
+  surfCells.clear();
+  parkRecs.length = 0;
+  for (const p of parks) {
+    const r = p.outer.flat();
+    const xs = r.filter((_, i) => i % 2 === 0), zs = r.filter((_, i) => i % 2 === 1);
+    parkRecs.push({ y: p.kind === 'grass' ? 0.16 : 0.1, bb: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)], rings: [r] });
+  }
+  for (const [, , y, , ...rings] of d?.surfaces ?? []) {
+    const o = rings[0];
+    if (!o) continue;
+    const bb = [Infinity, Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < o.length; i += 2) {
+      bb[0] = Math.min(bb[0], o[i]); bb[1] = Math.min(bb[1], o[i + 1]);
+      bb[2] = Math.max(bb[2], o[i]); bb[3] = Math.max(bb[3], o[i + 1]);
+    }
+    const rec = { y, bb, rings };
+    for (let gx = Math.floor(bb[0] / 8); gx <= Math.floor(bb[2] / 8); gx++)
+      for (let gz = Math.floor(bb[1] / 8); gz <= Math.floor(bb[3] / 8); gz++) {
+        const k = gx * 100003 + gz;
+        const l = surfCells.get(k);
+        if (l) l.push(rec);
+        else surfCells.set(k, [rec]);
+      }
+  }
+}
+
+/** Surface height at (x, z): highest paved polygon containing it, as streets.ts renders it. */
+function gy(x: number, z: number): number {
+  const raised = terraceLevel(x, z);
+  if (raised !== null) return raised;
+  let best = -Infinity;
+  for (const s of surfCells.get(Math.floor(x / 8) * 100003 + Math.floor(z / 8)) ?? []) {
+    if (s.y <= best || x < s.bb[0] || x > s.bb[2] || z < s.bb[1] || z > s.bb[3]) continue;
+    if (inRing(x, z, s.rings[0]) && !s.rings.slice(1).some((h) => inRing(x, z, h))) best = s.y;
+  }
+  if (best > -Infinity) return best;
+  for (const p of parkRecs)
+    if (x >= p.bb[0] && x <= p.bb[2] && z >= p.bb[1] && z <= p.bb[3] && inRing(x, z, p.rings[0])) best = Math.max(best, p.y);
+  return best > -Infinity ? best : GROUND;
+}
+
+const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.12 });
+/** open shapes seen from inside */
+const hoodMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.12, side: THREE.DoubleSide });
+const flatMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0.0 });
+
+function hash(x: number, z: number): number {
+  const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+// -----------------------------------------------------------------------------
+// Palette (colours sampled from reference photos, see reference/streets/meta-furniture.json)
+// -----------------------------------------------------------------------------
+
+const C = {
+  lampGrey: '#4a4f52',
+  lampDark: '#2c3133',
+  ringGreen: '#2f3d36',
+  parkGreen: '#1f2622',
+  cable: '#1f2224',
+  bracket: '#33383a',
+  binOrange: '#e0572a',
+  binDark: '#3a3d3f',
+  steel: '#9aa1a6',
+  steelDark: '#5d6468',
+  bollard: '#3b3f42',
+  postYellow: '#f2c800',
+  black: '#1d1e20',
+  wood: '#9b6b45',
+  woodDark: '#7a5236',
+  granite: '#b9b4aa',
+  graniteDark: '#8f8b84',
+  benchIron: '#2f3a35',
+  columnGreen: '#25453a',
+  paper1: '#f2e6c8',
+  paper2: '#d9483b',
+  paper3: '#3f6fa6',
+  paper4: '#f0b43c',
+  white: '#f4f1ea',
+  ubahnBlue: '#1d5aa6',
+  glass: '#a9c3cc',
+  shelterGrey: '#6f777b',
+  wlRed: '#d1262f',
+  taxiBlue: '#2a58a8',
+  signalGrey: '#6b7176',
+  grate: '#2a2b2c',
+  soil: '#5b4532',
+  hedge: '#4f7f45',
+  terracotta: '#b9714f',
+  stoneLight: '#d8d1c2',
+  chair: '#2d2a28',
+  tableTop: '#e9e5dc',
+  deck: '#8a6a4c',
+};
+
+// -----------------------------------------------------------------------------
+// Builder
+// -----------------------------------------------------------------------------
+
+export interface StreetscapeResult {
+  group: THREE.Group;
+  /** benches with a backrest that were built: x, z, yaw */
+  seats: Array<[number, number, number]>;
+  /** at the café tables, two by two */
+  chairs: Xf[];
+}
+
+export function buildStreetscape(
+  data: StreetscapeData,
+  isClear: (x: number, z: number) => boolean,
+  lampGlobeMat: THREE.MeshStandardMaterial,
+  lampHaloMat: THREE.MeshBasicMaterial
+): StreetscapeResult {
+  const group = new THREE.Group();
+  group.name = 'streetscape';
+
+  buildLamps(group, data, isClear, lampGlobeMat, lampHaloMat);
+  buildSeatingAndBins(group, data, isClear);
+  buildBollardsAndBikes(group, data, isClear);
+  buildAdvertising(group, data, isClear, lampGlobeMat);
+  buildUtilities(group, data, isClear, lampGlobeMat);
+  buildStairwells(group, data, lampGlobeMat);
+  buildTransit(group, data, isClear, lampGlobeMat);
+  buildPavilions(group, data, lampGlobeMat);
+  buildGreenery(group, data);
+  const cafes = new THREE.Group();
+  cafes.name = 'cafe-gardens';
+  const chairs = buildSchanigarten(cafes, data, isClear);
+  group.add(cafes);
+  buildFences(group, data, lampGlobeMat);
+  buildNamePlates(group, data);
+  buildClock(group);
+  const seats = data.benches.filter(([x, z, , v]) => v !== 'stone' && isClear(x, z)).map(([x, z, yaw]): [number, number, number] => [x, z, yaw]);
+  return { group, seats, chairs };
+}
+
+// -----------------------------------------------------------------------------
+// 1. Street lighting
+// -----------------------------------------------------------------------------
+
+const CABLE_ANCHOR_Y = 8.2;
+const CABLE_LAMP_Y = 7.1;
+const SPAN_POLE_H = 9.4;
+
+function unitBarMatrix(a: THREE.Vector3, b: THREE.Vector3, t: number): THREE.Matrix4 {
+  const d = new THREE.Vector3().subVectors(b, a);
+  const len = d.length();
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), d.normalize());
+  return new THREE.Matrix4().compose(new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5), q, new THREE.Vector3(len, t, t));
+}
+
+/** Edge bars of an `n`-sided lantern from radius `r1` at `y1` down to `r0` at `y0`. */
+function frame(k: Kit, n: number, r1: number, r0: number, y1: number, y0: number, t: number, color: string, z = 0, turn = 0) {
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + turn;
+    k.bar([Math.sin(a) * r0, y0, z + Math.cos(a) * r0], [Math.sin(a) * r1, y1, z + Math.cos(a) * r1], t, color);
+  }
+}
+
+function buildLamps(
+  group: THREE.Group,
+  data: StreetscapeData,
+  isClear: (x: number, z: number) => boolean,
+  glow: THREE.MeshStandardMaterial,
+  haloMat: THREE.MeshBasicMaterial
+) {
+  const byKind: Record<string, Xf[]> = {};
+  const cables: THREE.Matrix4[] = [];
+  const spanPoles: Array<[number, number]> = [];
+  const halos: Array<[number, number, number]> = [];
+  const push = (k: string, xf: Xf) => (byKind[k] ||= []).push(xf);
+
+  for (const l of data.lamps) {
+    const [kind, x, z, yaw] = l;
+    if (kind === 'cable' || kind === 'span' || kind === 'line') {
+      const [, , , , ax, az, bx, bz, wallY = CABLE_ANCHOR_Y] = l as [string, number, number, number, number, number, number, number, number?];
+      const span = kind === 'span';
+      const anchorY = span ? SPAN_POLE_H - 0.5 : wallY;
+      const lampY = span ? SPAN_POLE_H - 1.3 : wallY - CABLE_ANCHOR_Y + CABLE_LAMP_Y;
+      const top = new THREE.Vector3(x, lampY + 0.55, z);
+      cables.push(unitBarMatrix(new THREE.Vector3(ax, anchorY, az), top, 0.05));
+      // 'line': the second wire runs on to the next lamp
+      cables.push(unitBarMatrix(new THREE.Vector3(bx, kind === 'line' ? top.y : anchorY, bz), top, 0.05));
+      push(span ? 'spanLamp' : 'cableLamp', [x, lampY, z, yaw]);
+      halos.push([x, z, span ? 5.5 : 4.2]);
+      if (span) {
+        for (const [px, pz] of [
+          [ax, az],
+          [bx, bz],
+        ]) {
+          if (isClear(px, pz) && !spanPoles.some(([qx, qz]) => Math.hypot(qx - px, qz - pz) < 1.5)) spanPoles.push([px, pz]);
+        }
+      } else {
+        // wall rosettes holding the cable
+        push('rosette', [ax, anchorY, az, Math.atan2(x - ax, z - az)]);
+        if (kind === 'cable') push('rosette', [bx, anchorY, bz, Math.atan2(x - bx, z - bz)]);
+      }
+      continue;
+    }
+    if (kind === 'wall') {
+      push('wall', [x, gy(x, z), z, yaw]);
+      halos.push([x + Math.sin(yaw) * 1.1, z + Math.cos(yaw) * 1.1, 3.4]);
+      continue;
+    }
+    if (!isClear(x, z)) continue;
+    push(kind, [x, gy(x, z), z, yaw]);
+    halos.push([x + (kind === 'ring' ? Math.sin(yaw) * 4.4 : 0), z + (kind === 'ring' ? Math.cos(yaw) * 4.4 : 0), kind === 'ring' ? 7.0 : kind === 'cand' || kind === 'candg' ? 5.0 : kind === 'park' ? 4.4 : kind === 'ped2' ? 6.0 : 4.6]);
+  }
+
+  // Seilhängeleuchte: turned hat with a frosted bowl underneath
+  const cable = new Kit()
+    .turn([[0.49, 0.13], [0.5, 0.17], [0.46, 0.22], [0.3, 0.33], [0.17, 0.4], [0.12, 0.5], [0.05, 0.53], [0.05, 0.6], [0.001, 0.61]], C.lampDark)
+    .turn([[0.44, 0.15], [0.49, 0.13]], C.lampGrey)
+    .ring(0.04, 0.02, C.cable, 0, 0.64, 0);
+  const cableGlow = new Kit().turn([[0.001, -0.02], [0.2, 0], [0.36, 0.06], [0.43, 0.15]], '#ffffff');
+  instanced(group, cable, bodyMat, byKind.cableLamp || [], true, 'lamps-cable');
+  instanced(group, cableGlow, glow, byKind.cableLamp || [], false);
+  instanced(group, new Kit().turn([[0.11, 0], [0.11, 0.02], [0.06, 0.05], [0.025, 0.07], [0.02, 0.13]], C.bracket).turned(Math.PI / 2), bodyMat, byKind.rosette || [], false);
+
+  // Ringstraße catenary over the carriageway: the same luminaire on tall slim masts
+  instanced(group, cable, bodyMat, byKind.spanLamp || [], true, 'lamps-span');
+  instanced(group, cableGlow, glow, byKind.spanLamp || [], false);
+  // grey steel masts also carrying the tram catenary (reference/streets/tram/1.jpg)
+  const mast = new Kit().turn([[0.34, 0], [0.34, 0.06], [0.29, 0.1], [0.28, 0.5], [0.24, 0.58], [0.23, 0.62], [0.15, SPAN_POLE_H], [0.17, SPAN_POLE_H + 0.02], [0.17, SPAN_POLE_H + 0.12], [0.06, SPAN_POLE_H + 0.22], [0.001, SPAN_POLE_H + 0.24]], '#6c7275');
+  instanced(group, mast, bodyMat, spanPoles.map(([x, z]) => [x, gy(x, z), z, 0] as Xf), true, 'lamps-mast');
+
+  const wire = new Kit().add(new THREE.CylinderGeometry(0.26, 0.26, 1, 8).rotateZ(Math.PI / 2), C.cable, 0, 0, 0, 0, 0, 0, 1, 1, 1, new THREE.BoxGeometry(1, 1, 1));
+  instancedM(group, wire, flatMat, cables);
+
+  // wall bracket lantern: arm bent out of the facade, six-sided lantern hanging from it
+  const wall = new Kit()
+    .pad(0.16, 0.5, 0.05, 0.02, C.bracket, 0, 5.2, 0.025)
+    .tube([[0, 5.32, 0.03], [0, 5.62, 0.35], [0, 5.72, 0.75], [0, 5.62, 1.05], [0, 5.52, 1.1]], 0.05, C.bracket)
+    .tube([[0, 5.06, 0.03], [0, 5.12, 0.28], [0, 5.36, 0.4], [0, 5.5, 0.3], [0, 5.42, 0.18]], 0.025, C.bracket)
+    .prism(6, 0.05, 0.34, 0.2, C.lampDark, 0, 5.4, 1.1)
+    .turn([[0.05, 5.48], [0.06, 5.52], [0.02, 5.56]], C.lampDark, 0, 0, 1.1)
+    .prism(6, 0.31, 0.31, 0.03, C.lampDark, 0, 5.29, 1.1)
+    .prism(6, 0.2, 0.13, 0.07, C.lampDark, 0, 4.81, 1.1)
+    .sphere(0.04, C.lampDark, 0, 4.75, 1.1);
+  frame(wall, 6, 0.285, 0.195, 5.28, 4.84, 0.022, C.lampDark, 1.1);
+  const wallGlow = new Kit().prism(6, 0.27, 0.18, 0.43, '#ffffff', 0, 5.06, 1.1);
+  instanced(group, wall, bodyMat, byKind.wall || [], true, 'lamps-wall');
+  instanced(group, wallGlow, glow, byKind.wall || [], false, 'lamps-wall');
+
+  // plain Viennese street light: grey tapered mast, bent arm, flat head
+  const pole = new Kit()
+    .turn([[0.17, 0], [0.17, 0.03], [0.13, 0.05], [0.125, 1.05], [0.095, 1.12], [0.06, 6.9]], C.lampGrey)
+    .box(0.11, 0.32, 0.012, '#5b6164', 0, 0.72, 0.122)
+    .tube([[0, 6.7, 0], [0, 7.02, 0.08], [0, 7.16, 0.4], [0, 7.2, 0.9]], 0.075, C.lampGrey)
+    .pad(0.34, 0.11, 0.78, 0.05, C.lampDark, 0, 7.2, 1.2, 0, -0.05);
+  const poleGlow = new Kit().pad(0.26, 0.03, 0.6, 0.012, '#ffffff', 0, 7.14, 1.22, 0, -0.05);
+  instanced(group, pole, bodyMat, byKind.pole || [], true, 'lamps-pole');
+  instanced(group, poleGlow, glow, byKind.pole || [], false);
+
+  // "Maiglöckchen": anthracite mast on a fluted cast base, swan neck with a bell lantern
+  // (reference/streets/graben/furn-3.jpg, kohlmarkt/furn-6.jpg)
+  const M = '#1e1f21';
+  const swan = (k: Kit, g: Kit, h: number, sgn: number) => {
+    k.tube([[0, h - 0.25, 0], [0, h + 0.2, 0.06 * sgn], [0, h + 0.62, 0.3 * sgn], [0, h + 0.68, 0.6 * sgn], [0, h + 0.5, 0.84 * sgn], [0, h + 0.33, 0.9 * sgn]], 0.065, M)
+      .tube([[0, h - 0.1, 0.03 * sgn], [0, h + 0.12, 0.24 * sgn], [0, h + 0.36, 0.26 * sgn], [0, h + 0.4, 0.12 * sgn], [0, h + 0.28, 0.1 * sgn]], 0.025, M)
+      .turn([[0.27, h + 0.06], [0.28, h + 0.09], [0.2, h + 0.17], [0.09, h + 0.24], [0.07, h + 0.33], [0.03, h + 0.38]], M, 0, 0, 0.9 * sgn)
+      .turn([[0.02, h - 0.46], [0.05, h - 0.43], [0.02, h - 0.4]], M, 0, 0, 0.9 * sgn);
+    g.turn([[0.02, h - 0.41], [0.1, h - 0.38], [0.17, h - 0.24], [0.2, h - 0.05], [0.2, h + 0.07]], '#ffffff', 0, 0, 0.9 * sgn);
+  };
+  const maigMast = (h: number) => {
+    const k = new Kit()
+      .turn([[0.27, 0], [0.27, 0.08], [0.23, 0.13], [0.2, 0.16], [0.17, 1.12], [0.2, 1.17], [0.2, 1.22], [0.12, 1.3], [0.1, 1.42], [0.115, 1.46], [0.095, 1.52], [0.07, h * 0.62], [0.085, h * 0.62 + 0.03], [0.065, h * 0.62 + 0.08], [0.05, h - 0.2], [0.07, h - 0.17], [0.05, h - 0.12], [0.02, h + 0.02]], M);
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6;
+      k.bar([Math.sin(a) * 0.2, 0.18, Math.cos(a) * 0.2], [Math.sin(a) * 0.172, 1.1, Math.cos(a) * 0.172], 0.035, '#2b2c2e');
+    }
+    return k;
+  };
+  // single arm; the same at 10 m round the Oper (philharmonikerstrasse/furn-1..3.jpg);
+  // two arms on Neuer Markt and Albertinaplatz (neuer-markt/furn-4.jpg)
+  for (const [kind, h, arms] of [['ped', 7.3, [1]], ['ped1', 9.6, [1]], ['ped2', 9.6, [1, -1]]] as Array<[string, number, number[]]>) {
+    if (!byKind[kind]) continue;
+    const body = maigMast(h), bells = new Kit();
+    for (const sgn of arms) swan(body, bells, h, sgn);
+    instanced(group, body, bodyMat, byKind[kind], true, 'lamps-' + kind);
+    instanced(group, bells, glow, byKind[kind], false);
+  }
+
+  // Ringstraße: tall slim mast in the allee, long sweeping arm over the carriageway (opernring/furn-5.jpg)
+  const sweep = Array.from({ length: 7 }, (_, i): P3 => [0, 11.2 + Math.sin((i / 6) * Math.PI * 0.75) * 0.9, (i / 6) * 4.2]);
+  const tip = sweep[6][1];
+  const ringBody = new Kit()
+    .turn([[0.28, 0], [0.28, 0.04], [0.21, 0.08], [0.2, 0.9], [0.17, 0.98], [0.09, 11.3], [0.04, 11.36]], '#3d4245')
+    .tube(sweep, 0.09, '#3d4245')
+    .pad(0.32, 0.12, 0.72, 0.05, '#2c3133', 0, tip - 0.03, 4.45);
+  instanced(group, ringBody, bodyMat, byKind.ring || [], true, 'lamps-ring');
+  instanced(group, new Kit().pad(0.24, 0.03, 0.58, 0.012, '#ffffff', 0, tip - 0.095, 4.45), glow, byKind.ring || [], false);
+
+  // Staatsoper candelabra (items/lamp/furn-2.jpg): pale stone drum with bronze garlands, dark cast-iron
+  // column on a bell base, four scroll arms and a top globe, white opal globes with small caps
+  const CI = '#2b2f31', PALE = '#d8d0bf', BRONZE = '#4a5a4e';
+  const globe = (k: Kit, g: Kit, x: number, y: number, z: number, r: number, cap: string) => {
+    g.sphere(r, '#ffffff', x, y, z);
+    k.turn([[0.03, y - r - 0.1], [0.05, y - r - 0.05], [0.09, y - r + 0.03]], cap, x, 0, z)
+      .turn([[0.11, y + r - 0.04], [0.1, y + r], [0.05, y + r + 0.05], [0.045, y + r + 0.09], [0.06, y + r + 0.11], [0.02, y + r + 0.17], [0.012, y + r + 0.24]], cap, x, 0, z);
+  };
+  const garland = (k: Kit, r: number, y: number, col: string) => {
+    for (let i = 0; i < 4; i++) {
+      const p = (t: number, drop: number): P3 => {
+        const a = ((i + t) * Math.PI) / 2;
+        return [Math.sin(a) * (r + 0.03), y - drop, Math.cos(a) * (r + 0.03)];
+      };
+      k.tube([p(0, 0), p(0.2, 0.14), p(0.5, 0.22), p(0.8, 0.14), p(1, 0)], 0.07, col, false, 12).sphere(0.055, col, ...p(0, 0)).tube([p(0, 0), p(0.02, 0.16), p(-0.02, 0.28)], 0.045, col);
+    }
+  };
+  const cand = new Kit()
+    .turn([[0.62, 0], [0.62, 0.2], [0.55, 0.26], [0.5, 0.34], [0.46, 0.4], [0.44, 1.0], [0.5, 1.06], [0.5, 1.14], [0.36, 1.18]], PALE)
+    .turn([[0.34, 1.17], [0.34, 1.26], [0.26, 1.34], [0.2, 1.62], [0.24, 1.76], [0.18, 1.84], [0.12, 1.94], [0.15, 2.0], [0.1, 2.08], [0.12, 2.24], [0.085, 2.32], [0.06, 4.2], [0.1, 4.28], [0.13, 4.36], [0.08, 4.46], [0.05, 4.6], [0.045, 5.02]], CI);
+  garland(cand, 0.44, 0.9, BRONZE);
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2, s = Math.sin(a), c = Math.cos(a);
+    cand.tube([[s * 0.2, 1.36, c * 0.2], [s * 0.32, 1.42, c * 0.32], [s * 0.3, 1.58, c * 0.3], [s * 0.21, 1.72, c * 0.21]], 0.06, CI);
+  }
+  const candGlow = new Kit();
+  globe(cand, candGlow, 0, 5.32, 0, 0.21, CI);
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2 + Math.PI / 4, s = Math.sin(a), c = Math.cos(a);
+    const at = (q: number, y: number): P3 => [s * q, y, c * q];
+    cand.tube([at(0.04, 4.3), at(0.24, 4.28), at(0.46, 4.42), at(0.58, 4.66), at(0.6, 4.78)], 0.045, CI).tube([at(0.3, 4.3), at(0.4, 4.52), at(0.28, 4.62), at(0.2, 4.52), at(0.27, 4.46)], 0.026, CI);
+    globe(cand, candGlow, s * 0.6, 5.0, c * 0.6, 0.19, CI);
+  }
+  instanced(group, cand, bodyMat, byKind.cand || [], true, 'lamps-cand');
+  instanced(group, candGlow, glow, byKind.cand || [], false);
+
+  // stone candelabra by the Oper fountains (items/lamp/furn-1.jpg): carved shaft, square head, eagle, four globes on dark arms
+  const VG = '#a9b5a4', DK = '#2f3a36';
+  const candg = new Kit()
+    .turn([[0.62, 0], [0.6, 0.36], [0.48, 0.42], [0.44, 0.52], [0.36, 0.58], [0.34, 1.1], [0.42, 1.16], [0.42, 1.24], [0.3, 1.32], [0.33, 1.4], [0.24, 1.46]], PALE)
+    .turn([[0.23, 1.46], [0.18, 2.9], [0.22, 2.96], [0.19, 3.06], [0.24, 3.3], [0.27, 3.36]], VG)
+    .pad(0.42, 0.44, 0.42, 0.03, VG, 0, 3.58, 0)
+    .pad(0.52, 0.07, 0.52, 0.02, VG, 0, 3.83, 0)
+    .turn([[0.08, 3.86], [0.1, 3.95], [0.13, 4.08], [0.09, 4.2], [0.05, 4.26], [0.05, 4.32], [0.001, 4.37]], DK, 0, 0, 0, 0.8, 1)
+    .tube([[0.05, 4.02, 0], [0.18, 4.2, -0.02], [0.2, 4.34, -0.03]], 0.09, DK)
+    .tube([[-0.05, 4.02, 0], [-0.18, 4.2, -0.02], [-0.2, 4.34, -0.03]], 0.09, DK);
+  garland(candg, 0.35, 0.98, DK);
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    candg.bar([Math.sin(a) * 0.225, 1.52, Math.cos(a) * 0.225], [Math.sin(a) * 0.18, 2.86, Math.cos(a) * 0.18], 0.04, '#9aa898');
+  }
+  const candgGlow = new Kit();
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2, s = Math.sin(a), c = Math.cos(a);
+    const at = (q: number, y: number): P3 => [s * q, y, c * q];
+    candg.tube([at(0.18, 3.0), at(0.4, 3.12), at(0.52, 3.34), at(0.62, 3.6), at(0.64, 3.76)], 0.05, DK).tube([at(0.36, 3.1), at(0.5, 3.0), at(0.6, 3.12), at(0.52, 3.22)], 0.028, DK);
+    globe(candg, candgGlow, s * 0.64, 4.0, c * 0.64, 0.21, DK);
+  }
+  instanced(group, candg, bodyMat, byKind.candg || [], true, 'lamps-candg');
+  instanced(group, candgGlow, glow, byKind.candg || [], false);
+
+  // historic lantern post (Michaelerplatz, Heldenplatz, parks: heldenplatz/furn-6,7.jpg): ringed cast base,
+  // tapered shaft with collars, four-sided lantern widening upwards, pyramid roof with a chimney
+  const G4 = Math.PI / 4;
+  const park = new Kit()
+    .turn([[0.21, 0], [0.21, 0.06], [0.17, 0.1], [0.19, 0.24], [0.2, 0.34], [0.14, 0.46], [0.1, 0.52], [0.12, 0.56], [0.12, 0.6], [0.085, 0.66], [0.075, 1.68], [0.1, 1.71], [0.1, 1.74], [0.07, 1.78], [0.055, 3.42], [0.085, 3.47], [0.085, 3.51], [0.05, 3.56], [0.05, 3.72], [0.1, 3.8], [0.04, 3.86]], C.parkGreen)
+    .bar([-0.28, 3.4, 0], [0.28, 3.4, 0], 0.028, C.parkGreen)
+    .sphere(0.028, C.parkGreen, -0.29, 3.4, 0)
+    .sphere(0.028, C.parkGreen, 0.29, 3.4, 0)
+    .prism(4, 0.2, 0.15, 0.05, C.parkGreen, 0, 3.88, 0, G4)
+    .prism(4, 0.37, 0.35, 0.05, C.parkGreen, 0, 4.52, 0, G4)
+    .prism(4, 0.13, 0.36, 0.2, C.parkGreen, 0, 4.64, 0, G4)
+    .turn([[0.1, 4.73], [0.1, 4.8], [0.12, 4.83], [0.06, 4.89], [0.025, 4.92], [0.03, 4.97], [0.001, 5.02]], C.parkGreen);
+  frame(park, 4, 0.34, 0.19, 4.5, 3.9, 0.026, C.parkGreen, 0, G4);
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2 + G4;
+    park.tube([[Math.sin(a) * 0.03, 3.62, Math.cos(a) * 0.03], [Math.sin(a) * 0.15, 3.7, Math.cos(a) * 0.15], [Math.sin(a) * 0.17, 3.87, Math.cos(a) * 0.17]], 0.022, C.parkGreen);
+  }
+  instanced(group, park, bodyMat, byKind.park || [], true, 'lamps-park');
+  instanced(group, new Kit().prism(4, 0.32, 0.175, 0.58, '#ffffff', 0, 4.2, 0, G4), glow, byKind.park || [], false);
+
+  const haloGeo = new THREE.CircleGeometry(1, 12);
+  haloGeo.rotateX(-Math.PI / 2);
+  const hm = halos.map(([x, z, r]) => new THREE.Matrix4().compose(new THREE.Vector3(x, Math.max(gy(x, z), gy(x + r / 2, z), gy(x - r / 2, z), gy(x, z + r / 2), gy(x, z - r / 2)) + 0.025, z), new THREE.Quaternion(), new THREE.Vector3(r, 1, r)));
+  instancedM(group, haloGeo, haloMat, hm);
+}
+
+// -----------------------------------------------------------------------------
+// 2. Benches, bench walls, waste bins
+// -----------------------------------------------------------------------------
+
+/** Kärntner Straße tree grates whose benches are built into a hardwood deck (kaerntner-strasse/furn-2,5.jpg). */
+function deckGrates(data: StreetscapeData) {
+  return data.treeGrates.filter(([x, z]) => data.benches.some(([bx, bz, , v]) => v === 'graben' && Math.hypot(bx - x, bz - z) < 1.6));
+}
+
+function buildSeatingAndBins(group: THREE.Group, data: StreetscapeData, isClear: (x: number, z: number) => boolean) {
+  const benches: Record<string, Xf[]> = {};
+  const decks = deckGrates(data);
+  for (const [x, z, yaw, v] of data.benches) {
+    if (!isClear(x, z)) continue;
+    if (v === 'graben' && decks.some(([gx, gz]) => Math.hypot(gx - x, gz - z) < 1.6)) continue;
+    (benches[v] ||= []).push([x, gy(x, z), z, yaw]);
+  }
+  const slats = (k: Kit, w: number, at: Array<[y: number, z: number, h: number, d: number, lean?: number]>, color: string) => {
+    for (const [y, z, h, d, lean = 0] of at) k.pad(w, h, d, 0.012, color, 0, y, z, 0, lean);
+  };
+  // Viennese park bench: scrolled cast-iron sides, green slats
+  const park = new Kit();
+  for (const x of [-0.78, 0.78])
+    park
+      .tube([[x, 0.02, 0.3], [x, 0.24, 0.2], [x, 0.41, 0.24], [x, 0.43, 0.05], [x, 0.4, -0.17], [x, 0.58, -0.25], [x, 0.9, -0.36]], 0.045, C.benchIron)
+      .tube([[x, 0.02, -0.34], [x, 0.2, -0.18], [x, 0.4, -0.17]], 0.045, C.benchIron)
+      .tube([[x, 0.56, -0.25], [x, 0.68, -0.05], [x, 0.66, 0.2], [x, 0.56, 0.26], [x, 0.42, 0.23]], 0.035, C.benchIron)
+      .tube([[x, 0.2, 0.18], [x, 0.3, 0], [x, 0.2, -0.16]], 0.025, C.benchIron);
+  slats(park, 1.8, [[0.455, 0.2, 0.035, 0.085], [0.455, 0.1, 0.035, 0.085], [0.45, 0, 0.035, 0.085], [0.44, -0.1, 0.035, 0.085], [0.6, -0.225, 0.085, 0.03, -0.3], [0.71, -0.26, 0.085, 0.03, -0.3], [0.82, -0.295, 0.085, 0.03, -0.3]], '#3f6b4c');
+  instanced(group, park, bodyMat, benches.park || [], true, 'bench-park');
+
+  // city bench: hardwood slats on flat steel frames; Heldenplatz: heldenplatz/furn-6.jpg
+  const city = new Kit();
+  for (const x of [-0.68, 0.68])
+    city
+      .pad(0.05, 0.4, 0.05, 0.01, C.steelDark, x, 0.2, 0.2)
+      .pad(0.05, 0.4, 0.05, 0.01, C.steelDark, x, 0.2, -0.2)
+      .pad(0.05, 0.04, 0.5, 0.01, C.steelDark, x, 0.4, 0)
+      .bar([x, 0.4, -0.22], [x, 0.86, -0.32], 0.045, C.steelDark)
+      .pad(0.09, 0.015, 0.12, 0.005, C.steelDark, x, 0.008, 0.2)
+      .pad(0.09, 0.015, 0.12, 0.005, C.steelDark, x, 0.008, -0.2);
+  slats(city, 1.8, [[0.44, 0.21, 0.04, 0.095], [0.44, 0.1, 0.04, 0.095], [0.44, -0.01, 0.04, 0.095], [0.44, -0.12, 0.04, 0.095], [0.58, -0.235, 0.09, 0.03, -0.21], [0.69, -0.26, 0.09, 0.03, -0.21], [0.8, -0.285, 0.09, 0.03, -0.21]], C.wood);
+  instanced(group, city, bodyMat, benches.city || [], true, 'bench-city');
+
+  // Kärntner Straße, Graben: long hardwood slat bench, dark frame with armrests (kaerntner-strasse/5.jpg)
+  const graben = new Kit();
+  for (const x of [-1, 0, 1]) graben.pad(0.06, 0.04, 0.54, 0.01, '#2b2e30', x, 0.41, 0).pad(0.06, 0.4, 0.05, 0.01, '#2b2e30', x, 0.2, 0.2).pad(0.06, 0.4, 0.05, 0.01, '#2b2e30', x, 0.2, -0.2).bar([x, 0.4, -0.24], [x, 0.9, -0.33], 0.05, '#2b2e30');
+  for (const x of [-1, 1]) graben.tube([[x, 0.42, 0.24], [x, 0.62, 0.24], [x, 0.67, 0.16], [x, 0.67, -0.14], [x, 0.67, -0.28]], 0.045, '#2b2e30');
+  slats(graben, 2.2, [[0.45, 0.225, 0.04, 0.08], [0.45, 0.125, 0.04, 0.08], [0.45, 0.025, 0.04, 0.08], [0.45, -0.075, 0.04, 0.08], [0.45, -0.175, 0.04, 0.08], [0.58, -0.25, 0.08, 0.03, -0.18], [0.69, -0.27, 0.08, 0.03, -0.18], [0.8, -0.29, 0.08, 0.03, -0.18]], '#8a5c3a');
+  instanced(group, graben, bodyMat, benches.graben || [], true, 'bench-graben');
+
+  const stone = new Kit().pad(1.9, 0.4, 0.5, 0.02, C.granite, 0, 0.2, 0).pad(2.04, 0.08, 0.58, 0.03, C.stoneLight, 0, 0.44, 0);
+  instanced(group, stone, bodyMat, benches.stone || [], true, 'bench-stone');
+
+  // Bench walls along OSM bench lines (Michaelerplatz excavation rim, Kärntner Straße)
+  const seg: Xf[] = [];
+  const segS: number[] = [];
+  for (const bl of data.benchLines) {
+    for (let i = 0; i < bl.pts.length - 1; i++) {
+      const [ax, az] = bl.pts[i];
+      const [bx, bz] = bl.pts[i + 1];
+      const len = Math.hypot(bx - ax, bz - az);
+      if (len < 0.2) continue;
+      seg.push([(ax + bx) / 2, gy((ax + bx) / 2, (az + bz) / 2), (az + bz) / 2, Math.atan2(bx - ax, bz - az)]);
+      segS.push(len);
+    }
+  }
+  if (seg.length) {
+    // granite parapet with a rounded coping (Michaelerplatz excavation rim, michaelerplatz/furn-1.jpg)
+    const g = new Kit()
+      .box(0.4, 0.72, 1, '#c9c5bc', 0, 0.36, 0)
+      .add(new THREE.CylinderGeometry(0.22, 0.22, 1, 28), '#d6d2ca', 0, 0.72, 0, Math.PI / 2, 0, 0);
+    const ms = seg.map(([x, y, z, yaw], i) =>
+      new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0)), new THREE.Vector3(1, 1, segS[i] + 0.05))
+    );
+    instancedM(group, g, bodyMat, ms, true);
+  }
+
+  // Waste bins (MA 48, items/waste-bin/furn-1,2.jpg): oval grey hood with a slanted mouth, orange labels and a
+  // cigarette tube; pedestrian zones: stainless drum cut off at a slant on a dark foot (graben/furn-10.jpg)
+  const binXf: Record<string, Xf[]> = {};
+  for (const [x, z, yaw, v] of data.bins) {
+    if ((v === 'post' || v === 'steel') && !isClear(x, z)) continue;
+    (binXf[v] ||= []).push([x, gy(x, z), z, yaw]);
+  }
+  const hood = (k: Kit, oz: number, y: number) => {
+    const GREY = '#a5abb0', D = 0.76;
+    k.turn([[0.2, y - 0.4], [0.225, y - 0.385], [0.225, y - 0.36], [0.215, y - 0.345], [0.213, y + 0.16], [0.2, y + 0.25], [0.165, y + 0.33], [0.1, y + 0.385], [0.001, y + 0.4]], GREY, 0, 0, oz, 1, D);
+    // mouth, lying on the slope of the hood
+    k.add(new THREE.TorusGeometry(0.1, 0.012, 8, 32).scale(1.25, 0.85, 1), '#e8662a', 0, y + 0.285, oz + 0.122, -0.72)
+      .add(new THREE.CircleGeometry(0.1, 32).scale(1.25, 0.85, 1), '#33251d', 0, y + 0.284, oz + 0.12, -0.72);
+    k.wrap('binJoke', 0.2165, 0.17, y + 0.07, -0.85, 0.85, 0, oz, 1, D).wrap('binPhone', 0.2175, 0.12, y - 0.26, -1.55, 1.55, 0, oz, 1, D);
+    k.cyl(0.022, 0.022, 0.26, '#eceae4', 0.185, y + 0.27, oz - 0.1).cyl(0.0235, 0.0235, 0.09, '#ee8a2a', 0.185, y + 0.36, oz - 0.1);
+    return k;
+  };
+  instanced(group, hood(new Kit().turn([[0.06, 0], [0.06, 0.02], [0.032, 0.03], [0.032, 1.25]], C.steelDark, 0, 0, -0.03), 0.14, 0.82), bodyMat, binXf.post || [], true, 'bin-post');
+  instanced(group, hood(new Kit().pad(0.06, 0.3, 0.12, 0.01, C.steelDark, 0, 0.95, 0.09), 0.29, 0.95), bodyMat, binXf.lamp || [], true, 'bin-lamp');
+  instanced(group, hood(new Kit().pad(0.2, 0.3, 0.07, 0.01, C.steelDark, 0, 0.95, 0.035), 0.22, 0.95), bodyMat, binXf.wall || [], true, 'bin-wall');
+  // the drum's rim rises from the front to the back
+  const slant = (r: number, y0: number, y1: number, rise: number, open: boolean, n: number) => {
+    const g = new THREE.CylinderGeometry(r, r, y1 - y0, n, 1, open).translate(0, (y0 + y1) / 2, 0);
+    const at = g.getAttribute('position');
+    for (let i = 0; i < at.count; i++) if (at.getY(i) > (y0 + y1) / 2) at.setY(i, y1 - (at.getZ(i) / r) * rise);
+    g.computeVertexNormals();
+    return g;
+  };
+  const steelBin = new Kit()
+    .cyl(0.195, 0.195, 0.08, '#2e3032', 0, 0.04, 0)
+    .add(slant(0.21, 0.08, 0.96, 0.09, true, 40), '#bcc1c4', 0, 0, 0, 0, 0, 0, 1, 1, 1, slant(0.21, 0.08, 0.96, 0.09, true, 10))
+    .add(slant(0.206, 0.5, 0.955, 0.09, false, 40), '#d3d7d9', 0, 0, 0, 0, 0, 0, 1, 1, 1, slant(0.206, 0.5, 0.955, 0.09, false, 10))
+    .add(new THREE.CircleGeometry(0.105, 32).rotateX(-Math.PI / 2).scale(1, 1, 0.8), '#1c1d1f', 0, 0.962, 0, 0.405)
+    .add(new THREE.TorusGeometry(0.105, 0.008, 8, 32).rotateX(Math.PI / 2).scale(1, 1, 0.8), '#9ba1a5', 0, 0.962, 0, 0.405);
+  instanced(group, steelBin, bodyMat, binXf.steel || [], true, 'bin-steel');
+}
+
+// -----------------------------------------------------------------------------
+// 3. Bollards, bike racks with bikes, WienMobil stations
+// -----------------------------------------------------------------------------
+
+/** A bicycle along z, front wheel at +z; frame, wheels, bent bars, saddle, cranks, mudguards. */
+function bikeKit(frame: string, k = new Kit()): Kit {
+  const DARK = '#1d1e20', STEEL = '#a9afb3';
+  for (const z of [-0.52, 0.53]) {
+    k.ring(0.325, 0.034, DARK, 0, 0.34, z).ring(0.302, 0.014, STEEL, 0, 0.34, z).cyl(0.022, 0.022, 0.09, STEEL, 0, 0.34, z, 0, Math.PI / 2);
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2;
+      k.add(new THREE.BoxGeometry(0.004, 0.3, 0.004).translate(0, 0.15, 0).rotateX(a), STEEL, 0, 0.34, z, 0, 0, 0, 1, 1, 1, null);
+    }
+    k.tube(Array.from({ length: 6 }, (_, i): P3 => {
+      const a = (z < 0 ? -1.25 : -0.45) + (i / 5) * 1.75;
+      return [0, 0.34 + Math.cos(a) * 0.365, z + Math.sin(a) * 0.365];
+    }), 0.03, frame);
+  }
+  const bb: P3 = [0, 0.29, -0.06], seat: P3 = [0, 0.74, -0.2], head: P3 = [0, 0.78, 0.34], neck: P3 = [0, 0.66, 0.385];
+  for (const x of [-0.04, 0.04]) k.bar([x, 0.34, -0.52], [x * 0.4, bb[1], bb[2]], 0.018, frame).bar([x, 0.34, -0.52], [x * 0.4, 0.68, -0.18], 0.016, frame).tube([[x, 0.34, 0.53], [x, 0.44, 0.48], [x * 0.9, 0.62, 0.41], [0, 0.67, 0.38]], 0.02, frame);
+  k.bar(bb, seat, 0.032, frame).bar(bb, neck, 0.036, frame).bar([0, 0.69, -0.185], head, 0.032, frame).bar(neck, [0, 0.86, 0.315], 0.036, frame);
+  k.bar(seat, [0, 0.88, -0.245], 0.026, STEEL).add(new THREE.SphereGeometry(1, 16, 10).scale(0.075, 0.035, 0.13), DARK, 0, 0.9, -0.25, 0.08).add(new THREE.SphereGeometry(1, 12, 8).scale(0.03, 0.025, 0.12), DARK, 0, 0.9, -0.14);
+  k.bar([0, 0.86, 0.315], [0, 0.96, 0.35], 0.026, STEEL)
+    .tube([[-0.28, 0.98, 0.14], [-0.25, 1.0, 0.24], [-0.12, 0.97, 0.36], [0, 0.96, 0.36], [0.12, 0.97, 0.36], [0.25, 1.0, 0.24], [0.28, 0.98, 0.14]], 0.022, STEEL)
+    .bar([-0.285, 0.975, 0.1], [-0.27, 0.99, 0.2], 0.034, DARK)
+    .bar([0.285, 0.975, 0.1], [0.27, 0.99, 0.2], 0.034, DARK);
+  k.ring(0.085, 0.014, STEEL, 0.055, bb[1], bb[2]).bar([0.07, bb[1], bb[2]], [0.08, 0.15, 0.04], 0.018, STEEL).bar([-0.07, bb[1], bb[2]], [-0.08, 0.43, -0.16], 0.018, STEEL);
+  k.box(0.09, 0.02, 0.08, DARK, 0.125, 0.15, 0.04).box(0.09, 0.02, 0.08, DARK, -0.125, 0.43, -0.16);
+  k.cyl(0.035, 0.03, 0.05, '#e9e6dc', 0, 0.8, 0.41, Math.PI / 2).box(0.05, 0.03, 0.012, '#c8202f', 0, 0.62, -0.73);
+  return k;
+}
+
+function buildBollardsAndBikes(group: THREE.Group, data: StreetscapeData, isClear: (x: number, z: number) => boolean) {
+  const bx: Record<string, Xf[]> = {};
+  for (const [x, z, yaw, v] of data.bollards) {
+    const k = v === 'rising' ? 'rising' : v === 'stone' ? 'stone' : v === 'removable' || v === 'foldable' ? 'removable' : 'fixed';
+    (bx[k] ||= []).push([x, gy(x, z), z, yaw]);
+  }
+  // cast-iron post with rings and a rounded cap
+  instanced(
+    group,
+    new Kit()
+      .turn([[0.115, 0], [0.115, 0.05], [0.095, 0.08], [0.08, 0.12], [0.075, 0.66], [0.088, 0.68], [0.088, 0.7], [0.078, 0.72], [0.078, 0.8], [0.092, 0.82], [0.092, 0.85], [0.07, 0.89], [0.035, 0.925], [0.001, 0.935]], C.bollard)
+      .cyl(0.0795, 0.0795, 0.06, C.white, 0, 0.76, 0),
+    bodyMat,
+    bx.fixed || [],
+    true,
+    'bollard'
+  );
+  instanced(group, new Kit().turn([[0.17, 0], [0.17, 0.012], [0.112, 0.013], [0.11, 0.66], [0.095, 0.69], [0.001, 0.7]], C.steel).cyl(0.1115, 0.1115, 0.06, C.wlRed, 0, 0.58, 0).cyl(0.1115, 0.1115, 0.04, C.white, 0, 0.52, 0), bodyMat, bx.rising || [], true, 'bollard');
+  instanced(group, new Kit().turn([[0.09, 0], [0.09, 0.015], [0.038, 0.02], [0.038, 0.93], [0.03, 0.95], [0.001, 0.955]], C.white).cyl(0.0392, 0.0392, 0.14, C.wlRed, 0, 0.84, 0).cyl(0.0392, 0.0392, 0.14, C.wlRed, 0, 0.56, 0).cyl(0.0392, 0.0392, 0.14, C.wlRed, 0, 0.28, 0), bodyMat, bx.removable || [], true, 'bollard');
+  instanced(group, new Kit().turn([[0.24, 0], [0.235, 0.1], [0.2, 0.5], [0.18, 0.58], [0.12, 0.635], [0.001, 0.65]], C.graniteDark), bodyMat, bx.stone || [], true, 'bollard');
+
+  // Wiener Bügel: galvanised hoops, bikes parked perpendicular to the row
+  const hoops: Xf[] = [];
+  const bikes: Record<string, Xf[]> = {};
+  const frames = ['#2b2f33', '#c8c8c4', '#2f5d8a', '#9c2f2a', '#3f6b4c', '#1f1f22', '#b8873a'];
+  for (const [x, z, yaw, n] of data.bikeRacks) {
+    if (!isClear(x, z)) continue;
+    const ux = Math.sin(yaw),
+      uz = Math.cos(yaw);
+    for (let i = 0; i < n; i++) {
+      const o = (i - (n - 1) / 2) * 1.0;
+      const hx = x + ux * o,
+        hz = z + uz * o;
+      if (!isClear(hx, hz)) continue;
+      hoops.push([hx, gy(hx, hz), hz, yaw + Math.PI / 2]);
+      const h = hash(hx, hz);
+      if (h < 0.55) {
+        const f = frames[Math.floor(h * 100) % frames.length];
+        (bikes[f] ||= []).push([hx + ux * 0.22, gy(hx + ux * 0.22, hz + uz * 0.22), hz + uz * 0.22, yaw + Math.PI / 2 + (h - 0.27) * 0.2]);
+      }
+    }
+  }
+  const hoop = new Kit()
+    .tube([[0, 0, -0.35], [0, 0.35, -0.35], [0, 0.68, -0.35], [0, 0.8, -0.25], [0, 0.82, 0], [0, 0.8, 0.25], [0, 0.68, 0.35], [0, 0.35, 0.35], [0, 0, 0.35]], 0.048, C.steel)
+    .cyl(0.06, 0.06, 0.012, C.steel, 0, 0.006, -0.35)
+    .cyl(0.06, 0.06, 0.012, C.steel, 0, 0.006, 0.35);
+  const allBikes = Object.values(bikes).flat();
+  const bikeMesh = instanced(group, bikeKit('#ffffff'), bodyMat, allBikes, false, 'bikes');
+  if (bikeMesh) {
+    let i = 0;
+    for (const [f, xfs] of Object.entries(bikes)) for (let k = 0; k < xfs.length; k++) bikeMesh.setColorAt(i++, new THREE.Color(f));
+    bikeMesh.instanceColor!.needsUpdate = true;
+  }
+
+  // WienMobil Rad stations (items/wienmobil-rad/furn-1,2.jpg): 3.5 m red stele, anthracite dock bollards
+  // with steel caps on a base rail, white bikes with a red-logo basket plate
+  const term: Xf[] = [];
+  const wmBikes: Xf[] = [];
+  const docks: Xf[] = [];
+  const rails: Xf[] = [];
+  for (const [x, z, yaw, n] of data.citybikes) {
+    if (!isClear(x, z)) continue;
+    const ux = Math.sin(yaw),
+      uz = Math.cos(yaw);
+    term.push([x - ux * (n * 0.3 + 0.8), gy(x - ux * (n * 0.3 + 0.8), z - uz * (n * 0.3 + 0.8)), z - uz * (n * 0.3 + 0.8), yaw + Math.PI / 2]);
+    rails.push([x + Math.cos(yaw) * 0.62, gy(x, z), z - Math.sin(yaw) * 0.62, yaw, n * 0.6 + 0.4]);
+    for (let i = 0; i < n; i++) {
+      const o = (i - (n - 1) / 2) * 0.6;
+      docks.push([x + ux * o, gy(x + ux * o, z + uz * o), z + uz * o, yaw + Math.PI / 2]);
+      if (hash(x + i, z) < 0.7) wmBikes.push([x + ux * o, gy(x + ux * o, z + uz * o), z + uz * o, yaw + Math.PI / 2]);
+    }
+  }
+  const stele = new Kit().pad(0.3, 3.5, 0.3, 0.02, '#d9142c', 0, 1.75, 0).pad(0.34, 0.36, 0.34, 0.02, C.white, 0, 3.68, 0).cyl(0.13, 0.13, 0.35, '#d9142c', 0, 3.68, 0, Math.PI / 2).box(0.1, 0.03, 0.36, C.white, 0, 3.68, 0).box(0.03, 0.1, 0.36, C.white, 0, 3.68, 0).box(0.36, 0.04, 0.36, C.steelDark, 0, 0.02, 0);
+  for (let i = 0; i < 4; i++) stele.print('stele', 0.26, 2.18, Math.sin((i * Math.PI) / 2) * 0.153, 2.2, Math.cos((i * Math.PI) / 2) * 0.153, (i * Math.PI) / 2);
+  instanced(group, stele, bodyMat, term, true, 'wienmobil');
+  const post = new Kit()
+    .turn([[0.055, 0], [0.055, 0.86], [0.057, 0.861], [0.057, 0.9], [0.001, 0.905]], '#5a5e62', 0, 0, 0.72)
+    .cyl(0.058, 0.058, 0.05, '#cfd4d7', 0, 0.88, 0.72)
+    .cyl(0.075, 0.075, 0.07, '#8f9599', 0, 0.62, 0.79, Math.PI / 2 - 0.5)
+    .print('dock', 0.12, 0.12, 0, 0.642, 0.826, 0, -0.5);
+  instanced(group, post, bodyMat, docks, false, 'wienmobil');
+  const rental = bikeKit('#e8e8e8');
+  for (const y of [0.78, 0.9, 1.02]) rental.tube([[-0.17, y, 0.42], [0.17, y, 0.42], [0.17, y, 0.68], [-0.17, y, 0.68]], 0.014, '#4d5256', true);
+  rental.pad(0.32, 0.18, 0.02, 0.008, C.white, 0, 0.9, 0.69).cyl(0.045, 0.045, 0.012, '#d9142c', 0, 0.9, 0.702, Math.PI / 2);
+  instanced(group, rental, bodyMat, wmBikes, false, 'wienmobil');
+  const railMs = rails.map(([x, y, z, yaw, len = 1]) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), new THREE.Vector3(1, 1, len)));
+  instancedM(group, new THREE.BoxGeometry(0.25, 0.06, 1).translate(0, 0.03, 0), new THREE.MeshStandardMaterial({ color: '#7d8287', roughness: 0.6 }), railMs);
+}
+
+// -----------------------------------------------------------------------------
+// 4. Advertising: Litfaßsäulen, City Light panels
+// -----------------------------------------------------------------------------
+
+function buildAdvertising(group: THREE.Group, data: StreetscapeData, isClear: (x: number, z: number) => boolean, glow: THREE.MeshStandardMaterial) {
+  const classic: Xf[] = [];
+  const lit: Xf[] = [];
+  for (const [x, z, yaw, v] of data.columns) {
+    if (!isClear(x, z)) continue;
+    (v === 'lit' ? lit : classic).push([x, gy(x, z), z, yaw + hash(x, z) * 6]);
+  }
+  // Wiener Litfaßsäule (items/litfasssaeule/furn-1.jpg): grey stone foot, white poster drum,
+  // chocolate-brown cornice, scaled dome and spire (~5.5 m), red-white Vienna shield
+  const RUST = '#4e352b';
+  const shaft: Array<[Print, number, number]> = [['jubilee', 0, 1.9], ['holbein', 2.1, 4.0], ['concert', 4.2, 6.1]];
+  const column = new Kit()
+    // cast foot and crown, white poster drum between
+    .turn([[0.71, 0], [0.71, 0.05], [0.66, 0.09], [0.64, 0.14], [0.63, 0.46], [0.67, 0.5], [0.67, 0.55], [0.59, 0.6]], RUST)
+    .cyl(0.58, 0.58, 2.35, '#efede6', 0, 1.77, 0)
+    .turn([[0.6, 2.92], [0.63, 2.96], [0.6, 3.0], [0.59, 3.12], [0.63, 3.2], [0.76, 3.28], [0.84, 3.32], [0.85, 3.4], [0.79, 3.44], [0.62, 3.5], [0.52, 3.56], [0.48, 3.6], [0.45, 3.92], [0.51, 3.97], [0.53, 4.03], [0.44, 4.07], [0.36, 4.12], [0.3, 4.2], [0.14, 4.28], [0.06, 4.32], [0.035, 4.42], [0.07, 4.48], [0.035, 4.54], [0.02, 4.74], [0.045, 4.78], [0.015, 4.83], [0.008, 5.3], [0.001, 5.31]], RUST)
+    .add(new THREE.SphereGeometry(1, 12, 8).scale(0.03, 0.09, 0.12), '#3a2620', 0, 4.93, 0.03);
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    column.box(0.05, 0.1, 0.12, '#432c24', Math.sin(a) * 0.68, 3.21, Math.cos(a) * 0.68, a);
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    column.box(0.05, 0.36, 0.04, '#432c24', Math.sin(a) * 0.645, 0.3, Math.cos(a) * 0.645, a).sphere(0.032, '#3f2820', Math.sin(a) * 0.46, 4.08, Math.cos(a) * 0.46, 1.3);
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2, s = Math.sin(a), c = Math.cos(a);
+    const plate = (w: number, h: number, q: number, col: string) => column.pad(w, h, 0.03, 0.012, col, s * q, 3.76, c * q, a);
+    plate(0.24, 0.27, 0.465, '#432c24');
+    plate(0.17, 0.2, 0.475, '#c8202f');
+    plate(0.035, 0.19, 0.48, '#f4f1ea');
+    plate(0.16, 0.035, 0.48, '#f4f1ea');
+  }
+  for (const [name, a0, a1] of shaft) column.wrap(name, 0.586, 1.52, 1.78, a0, a1);
+  instanced(group, column, bodyMat, classic, true, 'litfass');
+
+  // illuminated rotating column: glass drum lit from inside, steel foot and cap
+  const lamplit = () => new THREE.MeshStandardMaterial({ map: printSheet(), emissive: new THREE.Color('#ffffff'), emissiveMap: printSheet(), emissiveIntensity: 0.05, roughness: 0.4 });
+  const backlit = lamplit();
+  const litShell = new Kit()
+    .turn([[0.72, 0], [0.72, 0.06], [0.69, 0.1], [0.68, 0.4], [0.71, 0.44], [0.66, 0.46]], C.steelDark)
+    .turn([[0.66, 3.14], [0.72, 3.16], [0.73, 3.3], [0.7, 3.36], [0.4, 3.44], [0.001, 3.46]], C.steelDark)
+    .cyl(0.63, 0.63, 2.7, '#e8e6df', 0, 1.8, 0);
+  instanced(group, litShell, bodyMat, lit, true, 'litfass');
+  const litFaces = new Kit().wrap('museum', 0.64, 2.5, 1.8, 0, 2.02).wrap('holbein', 0.64, 2.5, 1.8, 2.1, 4.12).wrap('jubilee', 0.64, 2.5, 1.8, 4.2, 6.22).printed()!;
+  const glowing = [instanced(group, litFaces, backlit, lit, false)];
+
+  // City Light: freestanding backlit poster case, two faces
+  const cl: Xf[] = [];
+  for (const [x, z, yaw] of data.cityLights) if (isClear(x, z)) cl.push([x, gy(x, z), z, yaw]);
+  const clFrame = new Kit().pad(1.36, 2.1, 0.2, 0.05, C.shelterGrey, 0, 1.45, 0).box(0.16, 0.42, 0.12, C.shelterGrey, -0.4, 0.21, 0).box(0.16, 0.42, 0.12, C.shelterGrey, 0.4, 0.21, 0).box(1.24, 1.88, 0.206, '#1e2124', 0, 1.47, 0);
+  instanced(group, clFrame, bodyMat, cl, true, 'citylight');
+  const shows: Print[] = ['museum', 'jubilee', 'holbein', 'concert'];
+  shows.forEach((name, i) => {
+    const faces = new Kit().print(name, 1.18, 1.8, 0, 1.47, 0.106).print(shows[(i + 1) % 4], 1.18, 1.8, 0, 1.47, -0.106, Math.PI).printed()!;
+    glowing.push(instanced(group, faces, backlit, cl.filter(([x, , z]) => Math.floor(hash(x, z) * 4) === i), false));
+  });
+
+  // backlit posters follow the lamp glow of the current mood
+  const sync = () => {
+    backlit.emissiveIntensity = 0.05 + Math.min(1, glow.emissiveIntensity / 2.6);
+  };
+  for (const m of glowing) if (m) m.onBeforeRender = sync;
+}
+
+// -----------------------------------------------------------------------------
+// 5. Post boxes, phones, drinking fountains, info boards, signals, vending, taxi, kiosks
+// -----------------------------------------------------------------------------
+
+function buildUtilities(group: THREE.Group, data: StreetscapeData, isClear: (x: number, z: number) => boolean, glow: THREE.MeshStandardMaterial) {
+  // Österreichische Post (items/post-box/furn-1,2.jpg): yellow case tapering down, overhanging lid, collection times
+  const pb = (k: Kit, oz: number, y: number) => {
+    const body = new THREE.BoxGeometry(0.44, 0.5, 0.26);
+    const at = body.getAttribute('position');
+    for (let i = 0; i < at.count; i++) if (at.getY(i) < 0) at.setX(i, at.getX(i) * 0.92);
+    return k
+      .add(body, C.postYellow, 0, y, oz)
+      .pad(0.49, 0.09, 0.32, 0.03, C.postYellow, 0, y + 0.285, oz + 0.02, 0, 0.06)
+      .box(0.36, 0.018, 0.012, '#5a4a00', 0, y + 0.226, oz + 0.128)
+      .pad(0.2, 0.17, 0.012, 0.005, '#d9b400', -0.03, y + 0.09, oz + 0.133)
+      .print('post', 0.165, 0.135, -0.03, y + 0.09, oz + 0.141)
+      .pad(0.035, 0.05, 0.02, 0.008, '#c9a800', 0, y - 0.205, oz + 0.132)
+      .box(0.02, 0.05, 0.02, '#3a3a38', -0.17, y - 0.27, oz + 0.1)
+      .box(0.02, 0.05, 0.02, '#3a3a38', 0.17, y - 0.27, oz + 0.1);
+  };
+  const pbWall: Xf[] = [];
+  const pbPost: Xf[] = [];
+  for (const [x, z, yaw, v] of data.postBoxes) (v === 'wall' ? pbWall : pbPost).push([x, gy(x, z), z, yaw]);
+  instanced(group, pb(new Kit(), 0.135, 1.25), bodyMat, pbWall, true, 'postbox');
+  instanced(group, pb(new Kit().turn([[0.1, 0], [0.1, 0.02], [0.04, 0.03], [0.04, 1.0]], C.steelDark), 0, 1.25), bodyMat, pbPost.filter(([x, , z]) => isClear(x, z)), true, 'postbox');
+
+  // Telekom Austria open booth (items/phone-booth/furn-1,2.jpg): steel uprights, arched canopy, glass sides,
+  // lime band, telephone on the back panel, chequer-plate floor
+  const phones = data.phones.filter(([x, z]) => isClear(x, z)).map(([x, z, yaw]) => [x, gy(x, z), z, yaw] as Xf);
+  const STEEL = '#c3c8cb';
+  const canopy = () => {
+    const arc = Array.from({ length: 13 }, (_, i) => [-0.52 + (i / 12) * 1.18, 2.2 + 0.2 * Math.sin(0.15 + (i / 12) * 1.7)]);
+    const outline = new THREE.Shape([...arc, ...arc.map(([z, y]) => [z, y - 0.035]).reverse()].map(([z, y]) => new THREE.Vector2(-z, y)));
+    return new THREE.ExtrudeGeometry(outline, { depth: 1.16, bevelEnabled: false }).translate(0, 0, -0.58).rotateY(Math.PI / 2);
+  };
+  const booth = new Kit()
+    .box(1.0, 0.03, 0.9, '#77797a', 0, 0.015, 0)
+    .cyl(0.028, 0.028, 2.25, STEEL, -0.47, 1.12, 0.42)
+    .cyl(0.028, 0.028, 2.25, STEEL, 0.47, 1.12, 0.42)
+    .pad(0.1, 2.2, 0.1, 0.02, STEEL, -0.47, 1.1, -0.4)
+    .pad(0.1, 2.2, 0.1, 0.02, STEEL, 0.47, 1.1, -0.4)
+    .box(0.86, 1.0, 0.03, '#b7bcbe', 0, 0.85, -0.4)
+    .add(canopy(), '#aab0b3')
+    .pad(0.26, 0.42, 0.13, 0.03, '#33363a', 0, 1.36, -0.32)
+    .pad(0.18, 0.13, 0.015, 0.004, '#c9cdd0', 0.02, 1.4, -0.25)
+    .tube([[-0.1, 1.5, -0.24], [-0.12, 1.4, -0.22], [-0.1, 1.27, -0.24]], 0.04, '#17181a')
+    .tube([[-0.1, 1.27, -0.24], [-0.05, 1.05, -0.22], [0.05, 1.12, -0.26], [0.06, 1.2, -0.28]], 0.012, '#8a9094')
+    .pad(0.4, 0.025, 0.26, 0.01, '#8e9497', 0, 1.02, -0.27);
+  for (const x of [-0.47, 0.47]) for (const s of [1, -1]) booth.print('telekom', 0.74, 0.2, x + s * 0.017, 1.5, 0.02, (s * Math.PI) / 2);
+  booth.print('telekom', 0.74, 0.2, 0, 1.76, -0.383);
+  instanced(group, booth, bodyMat, phones, true, 'phone');
+  const boothGlass = new Kit().box(0.02, 1.95, 0.76, '#ffffff', -0.47, 1.15, 0.02).box(0.02, 1.95, 0.76, '#ffffff', 0.47, 1.15, 0.02).box(0.84, 0.8, 0.02, '#ffffff', 0, 1.76, -0.4);
+  instanced(group, boothGlass, new THREE.MeshStandardMaterial({ vertexColors: true, color: '#cfe3ea', transparent: true, opacity: 0.3, roughness: 0.1 }), phones, false);
+
+  // Wiener Wasser Trinkbrunnen (items/trinkbrunnen/furn-2.jpg): 2 m oval column, brushed steel top over a light-blue wrap
+  const fx: Record<string, Xf[]> = {};
+  const troughs: Xf[] = [];
+  for (const [x, z, yaw, v, tr] of data.fountains) {
+    if (!isClear(x, z)) continue;
+    (fx[v] ||= []).push([x, gy(x, z), z, yaw]);
+    if (tr) troughs.push([x, gy(x, z), z, yaw]);
+  }
+  // the oval column is cut off at a slant, higher at the back
+  const slope = (y0: number, y1: number, rise: number, n: number) => {
+    const g = new THREE.CylinderGeometry(0.24, 0.24, y1 - y0, n).translate(0, (y0 + y1) / 2, 0);
+    const at = g.getAttribute('position');
+    for (let i = 0; i < at.count; i++) if (at.getY(i) > (y0 + y1) / 2) at.setY(i, y1 - (at.getZ(i) / 0.24) * rise);
+    g.scale(1, 1, 0.8).computeVertexNormals();
+    return g;
+  };
+  instanced(
+    group,
+    new Kit()
+      .turn([[0.25, 0], [0.25, 0.03], [0.24, 0.04], [0.24, 1.0]], '#86c3ea', 0, 0, 0, 1, 0.8)
+      .add(slope(1.0, 1.95, 0.17, 40), '#b7bcbf', 0, 0, 0, 0, 0, 0, 1, 1, 1, slope(1.0, 1.95, 0.17, 10))
+      .wrap('water', 0.2415, 0.26, 1.56, -0.95, 0.95, 0, 0, 1, 0.8)
+      // tap niche
+      .pad(0.2, 0.52, 0.06, 0.02, '#7f868a', 0, 1.08, 0.172)
+      .pad(0.15, 0.46, 0.02, 0.008, '#54595d', 0, 1.08, 0.198)
+      .tube([[0, 1.24, 0.19], [0, 1.27, 0.24], [0, 1.24, 0.27], [0, 1.19, 0.27]], 0.022, '#d6dadd')
+      .cyl(0.018, 0.018, 0.02, '#d6dadd', 0, 0.74, 0.197, Math.PI / 2)
+      .box(0.46, 0.015, 0.36, '#4a4d4e', 0, 0.008, 0.4),
+    bodyMat,
+    [...(fx.hydrant || []), ...(fx.tap || [])],
+    true,
+    'trinkbrunnen'
+  );
+  instanced(group, new Kit().turn([[0.2, 0], [0.24, 0.03], [0.25, 0.14], [0.235, 0.145], [0.22, 0.06], [0.001, 0.05]], C.steel, 0, 0, -0.42, 1, 0.75).cyl(0.23, 0.23, 0.005, '#5fa3b8', 0, 0.115, -0.42, 0, 0, 1, 0.75), bodyMat, troughs, false, 'trinkbrunnen');
+  instanced(
+    group,
+    new Kit().turn([[0.42, 0], [0.42, 0.05], [0.36, 0.1], [0.32, 1.5], [0.36, 1.56], [0.5, 1.6], [0.5, 1.7], [0.3, 1.76], [0.05, 1.8], [0.045, 2.25], [0.001, 2.27]], '#2f7bb8').ring(0.32, 0.03, C.steel, 0, 2.2, 0, 0, 0),
+    bodyMat,
+    fx.mist || [],
+    true
+  );
+
+  // Information boards and city maps
+  const ix: Record<string, Xf[]> = {};
+  for (const [x, z, yaw, v] of data.info) if (isClear(x, z)) (ix[v] ||= []).push([x, gy(x, z), z, yaw]);
+  instanced(
+    group,
+    new Kit().pad(0.07, 2.3, 0.07, 0.02, C.steelDark, -0.55, 1.15, 0).pad(0.07, 2.3, 0.07, 0.02, C.steelDark, 0.55, 1.15, 0).pad(1.06, 1.36, 0.06, 0.02, '#2d3b45', 0, 1.6, 0).print('map', 0.98, 1.26, 0, 1.6, 0.034).print('map', 0.98, 1.26, 0, 1.6, -0.034, Math.PI),
+    bodyMat,
+    [...(ix.map || []), ...(ix.history || [])],
+    true,
+    'info'
+  );
+  instanced(group, new Kit().turn([[0.07, 0], [0.07, 0.02], [0.04, 0.03], [0.04, 2.6], [0.001, 2.63]], C.steelDark).pad(0.56, 0.76, 0.05, 0.015, C.steelDark, 0, 1.75, 0.06).print('timetable', 0.5, 0.69, 0, 1.75, 0.087), bodyMat, ix.transit || [], true, 'info');
+  const arrow = (dir: number) => {
+    const s = new THREE.Shape([[-0.06, -0.08], [0.76, -0.08], [0.86, 0], [0.76, 0.08], [-0.06, 0.08]].map(([x, y]) => new THREE.Vector2(x * dir, y)));
+    return new THREE.ExtrudeGeometry(s, { depth: 0.025, bevelEnabled: false }).translate(0, 0, -0.0125);
+  };
+  instanced(group, new Kit().turn([[0.09, 0], [0.09, 0.02], [0.04, 0.04], [0.036, 2.75], [0.05, 2.78], [0.03, 2.84], [0.001, 2.87]], C.steelDark).add(arrow(1), '#7a2e34', 0, 2.58, 0.045).add(arrow(-1), '#7a2e34', 0, 2.36, 0.045, 0, 0.5, 0), bodyMat, ix.guidepost || [], true, 'info');
+
+  // Traffic signals: grey mast, dark head with hoods on a pale backing board, pedestrian head, push button
+  const sig = data.signals.filter(([x, z]) => isClear(x, z)).map(([x, z, yaw]) => [x, gy(x, z), z, yaw] as Xf);
+  const signal = new Kit()
+    .turn([[0.11, 0], [0.11, 0.03], [0.075, 0.05], [0.07, 0.9], [0.055, 0.95], [0.055, 3.42], [0.03, 3.46], [0.001, 3.47]], C.signalGrey)
+    .pad(0.5, 1.12, 0.025, 0.012, '#d6d2c6', 0, 2.86, 0.09)
+    .pad(0.31, 0.93, 0.16, 0.05, C.black, 0, 2.86, 0.17)
+    .pad(0.27, 0.54, 0.16, 0.04, C.black, 0, 1.95, 0.16)
+    .pad(0.11, 0.2, 0.09, 0.02, '#f2c94c', 0, 1.05, 0.1)
+    .cyl(0.022, 0.022, 0.015, '#22262a', 0, 1.03, 0.15, Math.PI / 2);
+  const hoodOver = (r: number, d: number) => new THREE.CylinderGeometry(r, r, d, 20, 1, true, Math.PI * 0.42, Math.PI * 1.16).rotateX(Math.PI / 2);
+  for (const y of [3.15, 2.86, 2.57]) signal.add(hoodOver(0.115, 0.15), C.black, 0, y, 0.32, 0, 0, 0, 1, 1, 1, null).add(hoodOver(0.109, 0.15).scale(1, 1, 1), '#0f1011', 0, y, 0.32, 0, 0, 0, 1, 1, 1, null);
+  instanced(group, signal, hoodMat, sig, true, 'signals');
+  const men = new THREE.MeshStandardMaterial({ map: printSheet(), emissive: '#ffffff', emissiveMap: printSheet(), emissiveIntensity: 0.6, roughness: 0.4 });
+  const lights = new Kit().oval('red', 0.2, 0.2, 0, 3.15, 0.253).oval('amber', 0.2, 0.2, 0, 2.86, 0.253).oval('green', 0.2, 0.2, 0, 2.57, 0.253).print('wait', 0.2, 0.2, 0, 2.08, 0.242);
+  instanced(group, lights.printed()!, men, sig, false, 'signals');
+
+  // Vending: Wiener Linien ticket machines, wall cigarette boxes, dog-bag dispensers
+  const vx: Record<string, Xf[]> = {};
+  for (const [x, z, yaw, v, wall] of data.vending) {
+    if (!wall && !isClear(x, z)) continue;
+    (vx[wall ? v + '-w' : v] ||= []).push([x, gy(x, z), z, yaw]);
+  }
+  // items/ticket-machine/furn-1.jpg: grey sheet-metal pillar, orange front and lid
+  const ticket = new Kit()
+    .pad(0.5, 0.72, 0.42, 0.015, '#7c8790', 0, 0.36, 0.23)
+    .pad(0.54, 1.0, 0.46, 0.015, '#a3a7a8', 0, 1.22, 0.23)
+    .pad(0.6, 0.13, 0.52, 0.02, '#ef8a1d', 0, 1.78, 0.24)
+    .print('ticketPanel', 0.34, 0.9, -0.08, 1.22, 0.464)
+    .print('ticket', 0.36, 0.1, -0.08, 1.785, 0.504);
+  instanced(group, ticket, bodyMat, [...(vx.ticket || []), ...(vx['ticket-w'] || [])], true, 'ticket');
+  const cigarettes = new Kit().pad(0.52, 0.82, 0.22, 0.02, '#3c3f44', 0, 1.3, 0.11).pad(0.44, 0.34, 0.012, 0.004, '#23262a', 0, 1.47, 0.222).pad(0.2, 0.09, 0.02, 0.008, '#1b1d20', 0, 1.0, 0.222);
+  for (let i = 0; i < 12; i++) cigarettes.box(0.055, 0.09, 0.008, ['#c8322d', '#e9e4d8', '#c9b07a', '#2f5d8a'][(i * 7) % 4], -0.18 + (i % 6) * 0.072, 1.55 - Math.floor(i / 6) * 0.14, 0.231);
+  instanced(group, cigarettes, bodyMat, [...(vx['cig-w'] || []), ...(vx['misc-w'] || []), ...(vx.cig || []), ...(vx.misc || [])], true, 'cigarettes');
+  instanced(group, new Kit().turn([[0.08, 0], [0.08, 0.015], [0.03, 0.02], [0.03, 1.42], [0.001, 1.44]], C.steelDark).pad(0.29, 0.4, 0.13, 0.03, '#2f8a3f', 0, 1.15, 0.09).print('dog', 0.25, 0.275, 0, 1.18, 0.157).box(0.14, 0.02, 0.01, '#1b1d20', 0, 1.0, 0.156), bodyMat, [...(vx.dogbag || []), ...(vx['dogbag-w'] || [])], true, 'dogbag');
+
+  // taxi rank sign (items/taxi-sign/furn-1.jpg)
+  instanced(
+    group,
+    new Kit()
+      .turn([[0.09, 0], [0.09, 0.015], [0.032, 0.02], [0.032, 2.95], [0.001, 2.97]], '#a7adb1')
+      .pad(0.5, 0.67, 0.02, 0.008, '#8f9599', 0, 2.5, 0.045)
+      .print('taxi', 0.49, 0.66, 0, 2.5, 0.058),
+    bodyMat,
+    data.taxi.filter(([x, z]) => isClear(x, z)).map(([x, z, yaw]) => [x, gy(x, z), z, yaw] as Xf),
+    true,
+    'taxi'
+  );
+
+  // Garage / U-Bahn lifts at street level: glass box on a steel frame
+  const elev = data.elevators.filter(([x, z]) => isClear(x, z)).map(([x, z, yaw]) => [x, gy(x, z), z, yaw] as Xf);
+  const ef = new Kit();
+  for (const [sx, sz] of [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ])
+    ef.box(0.1, 3.1, 0.1, C.steelDark, sx * 0.95, 1.55, sz * 0.95);
+  ef.box(2.1, 0.2, 2.1, C.steelDark, 0, 3.15, 0);
+  instanced(group, ef, bodyMat, elev, true, 'elevator');
+  instanced(group, new THREE.BoxGeometry(1.9, 3.0, 1.9).translate(0, 1.5, 0), new THREE.MeshStandardMaterial({ color: C.glass, transparent: true, opacity: 0.45, roughness: 0.1 }), elev, false);
+
+  // Würstelstand: stand-up tables in front of the counter, glowing counter strip
+  const tables: Xf[] = [];
+  const counters: Xf[] = [];
+  for (const [x, z, yaw, r, name] of data.kiosks) {
+    if (name === 'Bitzinger') continue; // heroes/iconicBuildings.ts
+    const fx0 = x + Math.sin(yaw) * (r + 0.2),
+      fz0 = z + Math.cos(yaw) * (r + 0.2);
+    counters.push([fx0, gy(fx0, fz0), fz0, yaw]);
+    for (const side of [-1, 1]) {
+      const tx = fx0 + Math.sin(yaw) * 1.6 + Math.cos(yaw) * side * 1.4;
+      const tz = fz0 + Math.cos(yaw) * 1.6 - Math.sin(yaw) * side * 1.4;
+      if (isClear(tx, tz)) tables.push([tx, gy(tx, tz), tz, yaw]);
+    }
+  }
+  instanced(group, new Kit().turn([[0.24, 0], [0.24, 0.015], [0.06, 0.05], [0.04, 0.1], [0.035, 1.05]], C.steelDark).turn([[0.34, 1.05], [0.37, 1.06], [0.375, 1.075], [0.37, 1.09], [0.001, 1.09]], '#b9bec1'), bodyMat, tables, true, 'stehtisch');
+  instanced(group, new Kit().pad(2.2, 0.05, 0.5, 0.02, C.steel, 0, 1.05, 0.1).pad(2.4, 0.04, 1.1, 0.015, '#b8352d', 0, 2.6, 0.45, 0, 0.25), bodyMat, counters, true);
+  instanced(group, new Kit().box(2.0, 0.12, 0.04, '#ffffff', 0, 2.3, 0.02), glow, counters, false);
+}
+
+// -----------------------------------------------------------------------------
+// 6. Stairwells: U-Bahn entrances (glass balustrade + "U" pylon), Loos toilets on the Graben
+// -----------------------------------------------------------------------------
+
+/** clear glass of railings and shelters */
+const paneMat = new THREE.MeshStandardMaterial({ color: '#cfe3ea', transparent: true, opacity: 0.35, roughness: 0.1 });
+
+function buildStairwells(group: THREE.Group, data: StreetscapeData, glow: THREE.MeshStandardMaterial) {
+  if (!data.stairwells.length) return;
+  const solid = new Kit();
+  const glass = new Kit();
+  const lit = new Kit();
+  const letters = new Kit();
+  const scrolls: THREE.Matrix4[] = [];
+  for (const s of data.stairwells) {
+    const G = gy(s.x, s.z);
+    const ux = Math.sin(s.r),
+      uz = Math.cos(s.r);
+    const px = Math.cos(s.r),
+      pz = -Math.sin(s.r);
+    const loos = s.t === 'loos';
+    const ladies = s === data.stairwells.find((o) => o.t === 'loos');
+    const mx = s.x + (ux * s.len) / 2, mz = s.z + (uz * s.len) / 2;
+    const roofed = !!data.pavilions?.some(([k, , r]) => k === 'glass' && inRing(mx, mz, r));
+    const len = roofed ? 6.8 : s.len,
+      w = roofed ? 5.2 : s.w;
+    const W = (a: number, o: number): [number, number] => [s.x + ux * a + px * o, s.z + uz * a + pz * o];
+    // descending steps, darker with depth
+    const n = Math.max(6, Math.round(len / 0.45));
+    for (let i = 0; i < n; i++) {
+      const a = (i + 0.5) * (len / n);
+      const [cx, cz] = W(a, 0);
+      const t = i / n;
+      const shade = Math.round(150 - t * 120);
+      const col = `rgb(${shade},${shade - 4},${shade - 10})`;
+      solid.box(w - 0.3, 0.02, len / n - 0.03, col, cx, G + 0.02, cz, s.r);
+    }
+    const [ex, ez] = W(len + 0.4, 0);
+    solid.box(w, 0.02, 0.8, '#141516', ex, G + 0.02, ez, s.r);
+    // side curbs
+    for (const side of [-1, 1]) {
+      const [cx, cz] = W(len / 2, side * (w / 2));
+      solid.box(0.25, 0.12, len + 0.8, loos ? '#8c8478' : '#9b968c', cx, G + 0.06, cz, s.r);
+    }
+    const [bx, bz] = W(len + 0.8, 0);
+    solid.box(w + 0.25, 0.12, 0.25, '#9b968c', bx, G + 0.06, bz, s.r);
+    // balustrade along both sides and the far end
+    const railH = 1.1;
+    const rail = loos ? '#d9d7cf' : s.name === 'Oper' ? '#c9ced1' : '#c9a24a';
+    for (let e = 0; e < s.esc; e++) {
+      const o = -w / 2 + 0.7 + e * 1.2;
+      if (o > w / 2 - 0.6) break;
+      const [ex0, ez0] = W(-0.2, o);
+      const [ex1, ez1] = W(len, o);
+      solid.bar([ex0, G + 0.9, ez0], [ex1, G - 2.2, ez1], 0.1, '#26282a').beam([ex0, G + 0.45, ez0], [ex1, G - 2.65, ez1], 0.8, '#8b9296');
+    }
+    const runs: Array<[[number, number], [number, number]]> = roofed ? [] : [
+      [W(0, -w / 2), W(len + 0.8, -w / 2)],
+      [W(0, w / 2), W(len + 0.8, w / 2)],
+      [W(len + 0.8, -w / 2), W(len + 0.8, w / 2)],
+    ];
+    for (const [[ax, az], [cx, cz]] of runs) {
+      solid.bar([ax, G + 0.12 + railH, az], [cx, G + 0.12 + railH, cz], 0.07, rail);
+      const L = Math.hypot(cx - ax, cz - az);
+      const posts = Math.max(1, Math.round(L / (loos ? 0.6 : 1.6)));
+      for (let i = 0; i <= posts; i++) {
+        const t = i / posts;
+        const qx = ax + (cx - ax) * t,
+          qz = az + (cz - az) * t;
+        solid.box(loos ? 0.045 : 0.06, railH, loos ? 0.045 : 0.06, rail, qx, G + 0.12 + railH / 2, qz, s.r);
+        if (loos) solid.sphere(0.04, rail, qx, G + 0.16 + railH, qz);
+        if (loos && i < posts) {
+          // whiplash scrolls between the posts (graben/furn-11.jpg)
+          const yaw = Math.atan2(cx - ax, cz - az) + (i % 2 ? 0 : Math.PI);
+          scrolls.push(new THREE.Matrix4().makeRotationY(yaw).scale(new THREE.Vector3(1, 1, L / posts)).setPosition(qx + ((cx - ax) * 0.5) / posts, G, qz + ((cz - az) * 0.5) / posts));
+        }
+      }
+      if (loos) {
+        solid.bar([ax, G + 0.35, az], [cx, G + 0.35, cz], 0.04, rail);
+        solid.bar([ax, G + 0.95, az], [cx, G + 0.95, cz], 0.04, rail);
+      } else if (s.name === 'Oper') {
+        // glass balustrade under a steel handrail (Commons: Jonasgrotte Abgang)
+        glass.box(0.025, 1.0, L, '#ffffff', (ax + cx) / 2, G + 0.6, (az + cz) / 2, Math.atan2(cx - ax, cz - az));
+      } else {
+        // granite parapet with a stainless handrail (items/u-bahn-entrance/furn-1..2.jpg)
+        const yaw = Math.atan2(cx - ax, cz - az);
+        solid.box(0.3, 0.95, L + 0.3, '#bdb8ae', (ax + cx) / 2, G + 0.47, (az + cz) / 2, yaw);
+        solid.pad(0.36, 0.05, L + 0.34, 0.015, '#d3cec4', (ax + cx) / 2, G + 0.97, (az + cz) / 2, yaw);
+      }
+    }
+    if (loos) {
+      // light-grey Jugendstil sign lantern at the stair head (graben/furn-15,16.jpg): round post, square
+      // opal box with brick-red "WC" lettering, flared tray below, pyramid cap and slotted vent chimney
+      const LG = '#a4a8aa';
+      const [lx, lz] = W(-0.3, w / 2 + 0.3);
+      const q4 = s.r + Math.PI / 4;
+      solid.turn([[0.12, 0], [0.12, 0.04], [0.09, 0.08], [0.08, 0.3], [0.07, 0.34], [0.065, 2.9], [0.09, 2.94], [0.1, 3.0]], LG, lx, G, lz);
+      solid.prism(4, 0.53, 0.14, 0.26, LG, lx, G + 3.1, lz, q4);
+      lit.box(0.52, 0.48, 0.52, '#ffffff', lx, G + 3.47, lz, s.r);
+      for (let f = 0; f < 4; f++) {
+        const a = s.r + (f * Math.PI) / 2, e = a + Math.PI / 4;
+        letters.print(f % 2 ? (ladies ? 'damen' : 'herren') : 'wc', 0.5, 0.42, lx + Math.sin(a) * 0.263, G + 3.47, lz + Math.cos(a) * 0.263, a);
+        solid.box(0.035, 0.5, 0.035, LG, lx + Math.sin(e) * 0.37, G + 3.47, lz + Math.cos(e) * 0.37, s.r);
+      }
+      solid.prism(4, 0.5, 0.52, 0.04, LG, lx, G + 3.73, lz, q4).prism(4, 0.17, 0.5, 0.2, LG, lx, G + 3.85, lz, q4);
+      // slotted chimney
+      solid.turn([[0.16, 3.93], [0.13, 4.0], [0.09, 4.04], [0.09, 4.3], [0.11, 4.31], [0.11, 4.35], [0.07, 4.4], [0.001, 4.43]], LG, lx, G, lz);
+      for (let i = 0; i < 10; i++) solid.box(0.02, 0.18, 0.02, '#4a4e50', lx + Math.sin(i * 0.628) * 0.085, G + 4.17, lz + Math.cos(i * 0.628) * 0.085, i * 0.628);
+    } else if (s.t === 'ubahn') {
+      // "U" pylon: steel post carrying the blue square with the white U
+      const [lx, lz] = W(-0.4, w / 2 + 0.45);
+      const yaw = s.r;
+      solid.pad(0.14, 3.4, 0.1, 0.03, C.steelDark, lx, G + 1.7, lz, yaw).pad(0.8, 0.8, 0.12, 0.03, '#dfe3e6', lx, G + 3.75, lz, yaw);
+      for (const f of [0, Math.PI]) letters.print('ubahn', 0.76, 0.76, lx + Math.sin(yaw + f) * 0.066, G + 3.75, lz + Math.cos(yaw + f) * 0.066, yaw + f);
+    }
+  }
+  const curl = (pts: Array<[number, number]>) => pts.map(([a, y]): P3 => [0, y, a - 0.5]);
+  const scroll = new Kit()
+    .tube(curl([[0.06, 0.37], [0.3, 0.5], [0.72, 0.5], [0.86, 0.68], [0.66, 0.86], [0.42, 0.78], [0.42, 0.64], [0.58, 0.62], [0.62, 0.7]]), 0.018, '#d9d7cf')
+    .tube(curl([[0.06, 0.93], [0.16, 0.7], [0.24, 0.56], [0.5, 0.42], [0.94, 0.37]]), 0.018, '#d9d7cf');
+  instancedM(group, scroll, bodyMat, scrolls, false, 'loos-scrolls');
+  still(group, solid, bodyMat);
+  still(group, glass, paneMat, false);
+  still(group, lit, glow, false);
+  const signs = letters.printed();
+  if (signs) group.add(new THREE.Mesh(signs, printMat()));
+}
+
+// -----------------------------------------------------------------------------
+// 7. Tram shelters on the Ring
+// -----------------------------------------------------------------------------
+
+function buildTransit(group: THREE.Group, data: StreetscapeData, isClear: (x: number, z: number) => boolean, glow: THREE.MeshStandardMaterial) {
+  if (!data.shelters.length) return;
+  const solid = new Kit();
+  const glass = new Kit();
+  const lit = new Kit();
+  const boards = new Kit();
+  for (const [x, z, yaw, len, dep, type = 'glass'] of data.shelters) {
+    if (!isClear(x, z)) continue;
+    const G = gy(x, z);
+    const ux = Math.sin(yaw),
+      uz = Math.cos(yaw);
+    const px = Math.cos(yaw),
+      pz = -Math.sin(yaw);
+    const L = Math.min(len, 12);
+    const W = (a: number, o: number): [number, number] => [x + ux * a + px * o, z + uz * a + pz * o];
+    if (type === 'granite') {
+      // Kärntner Ring at the Bristol (items/tram-shelter/furn-1..2.jpg): flat concrete roof on black granite pillars
+      const posts = Math.max(1, Math.round(L / 3.6));
+      for (let i = 0; i <= posts; i++) {
+        const a = -L / 2 + 0.3 + ((L - 0.6) * i) / posts;
+        const [bx, bz] = W(a, -dep / 2 + 0.3);
+        solid.pad(0.5, 2.45, 0.5, 0.015, '#3a3c3e', bx, G + 1.225, bz, yaw).pad(0.53, 0.66, 0.53, 0.01, '#6d4a2c', bx, G + 1.72, bz, yaw);
+        for (let f = 0; f < 4; f++) {
+          const q = yaw + (f * Math.PI) / 2;
+          solid.print((['museum', 'holbein', 'concert', 'jubilee'] as const)[(i + f) % 4], 0.42, 0.58, bx + Math.sin(q) * 0.268, G + 1.72, bz + Math.cos(q) * 0.268, q);
+        }
+      }
+      const [rx, rz] = W(0, 0);
+      solid.box(dep + 0.4, 0.3, L + 0.4, '#a9a59c', rx, G + 2.6, rz, yaw);
+      const [gx, gz] = W(0, -dep / 2 + 0.1);
+      glass.box(0.03, 2.2, L, '#ffffff', gx, G + 1.25, gz, yaw);
+      const [bx, bz] = W(0, -dep / 2 + 0.45);
+      for (const o of [-0.15, -0.05, 0.05, 0.15]) solid.pad(0.08, 0.035, L * 0.6, 0.01, '#b0602f', bx + px * o, G + 0.46, bz + pz * o, yaw);
+      for (const e of [-0.25, 0, 0.25]) solid.box(0.38, 0.03, 0.04, C.steelDark, bx + ux * e * L, G + 0.43, bz + uz * e * L, yaw).bar([bx + ux * e * L, G, bz + uz * e * L], [bx + ux * e * L, G + 0.42, bz + uz * e * L], 0.05, C.steelDark);
+    } else {
+      // Gewista/Wall glass shelter (items/tram-shelter/furn-3,4.jpg): thin grey steel frame, clear glass,
+      // shallow barrel roof (opernring/furn-7.jpg)
+      const posts = Math.max(2, Math.round(L / 1.8));
+      for (let i = 0; i <= posts; i++) {
+        const a = -L / 2 + (L * i) / posts;
+        const [bx, bz] = W(a, -dep / 2 + 0.1);
+        solid.pad(0.07, 2.5, 0.07, 0.02, '#9aa0a4', bx, G + 1.25, bz, yaw);
+      }
+      const [rx, rz] = W(0, 0);
+      const R = (dep + 0.3) / 2;
+      solid.add(new THREE.CylinderGeometry(R, R, L + 0.3, 40, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).scale(1, 0.32, 1).rotateY(yaw), '#b4babd', rx, G + 2.5, rz);
+      glass.box(dep, 0.03, L, '#ffffff', rx, G + 2.49, rz, yaw);
+      const [gx, gz] = W(0, -dep / 2 + 0.1);
+      glass.box(0.03, 2.2, L, '#ffffff', gx, G + 1.25, gz, yaw);
+      const [bx, bz] = W(0, -dep / 2 + 0.45);
+      for (const o of [-0.15, -0.05, 0.05, 0.15]) solid.pad(0.08, 0.035, L * 0.6, 0.01, '#b0602f', bx + px * o, G + 0.46, bz + pz * o, yaw);
+      for (const e of [-0.25, 0, 0.25]) solid.box(0.38, 0.03, 0.04, C.steelDark, bx + ux * e * L, G + 0.43, bz + uz * e * L, yaw).bar([bx + ux * e * L, G, bz + uz * e * L], [bx + ux * e * L, G + 0.42, bz + uz * e * L], 0.05, C.steelDark);
+    }
+    // City Light at the downstream end
+    const [ex, ez] = W(L / 2 + 0.05, 0);
+    solid.pad(dep - 0.2, 2.1, 0.2, 0.04, C.shelterGrey, ex, G + 1.25, ez, yaw);
+    lit.box(dep - 0.4, 1.7, 0.206, '#ffffff', ex, G + 1.3, ez, yaw);
+    for (const f of [0, Math.PI]) solid.print(f ? 'museum' : 'jubilee', dep - 0.5, 1.6, ex + Math.sin(yaw + f) * 0.107, G + 1.3, ez + Math.cos(yaw + f) * 0.107, yaw + f);
+    // back-to-back shelters share one sign and one board
+    const taken = (px: number, pz: number) => data.shelters.some((o) => (o[0] !== x || o[1] !== z) && Math.hypot(o[0] - px, o[1] - pz) < o[3] / 2 + 0.3);
+    // stop sign on a red post: red-rimmed oval below a white cap with the small H disc (items/tram-shelter/furn-6.jpg)
+    const [hx, hz] = W(-L / 2 - 0.6, dep / 2 - 0.2);
+    const sign = !taken(hx, hz);
+    if (sign) {
+      const face = (k: Kit, r: number, y: number, d: number, col: string, flat = 1) => k.add(new THREE.CylinderGeometry(r, r, d, 48).rotateX(Math.PI / 2).scale(1, flat, 1).rotateY(yaw), col, hx, G + y, hz);
+      solid.turn([[0.1, 0], [0.1, 0.02], [0.045, 0.04], [0.045, 3.0]], '#b3202c', hx, G, hz);
+      face(solid, 0.46, 2.55, 0.04, '#b3202c', 0.68);
+      face(solid, 0.29, 3.12, 0.05, '#f3f1ea');
+      face(solid, 0.24, 3.12, 0.054, '#3a3f86');
+      face(solid, 0.18, 3.12, 0.058, '#f3f1ea');
+      solid.pad(0.44, 0.62, 0.03, 0.01, C.steelDark, hx, G + 1.55, hz, yaw);
+      for (const f of [0, Math.PI]) {
+        const at = (q: number): [number, number] => [hx + Math.sin(yaw + f) * q, hz + Math.cos(yaw + f) * q];
+        const [sx, sz] = at(0.024), [tx, tz] = at(0.018);
+        solid.oval('stop', 0.86, 0.565, sx, G + 2.55, sz, yaw + f).print('timetable', 0.4, 0.56, tx, G + 1.55, tz, yaw + f);
+      }
+    }
+    // departure board on its own mast
+    const [dx, dz] = W(L / 2 + 1.5, 0);
+    if (!taken(dx, dz)) {
+      solid.pad(0.1, 2.6, 0.1, 0.03, C.steelDark, dx, G + 1.3, dz, yaw).pad(1.34, 0.64, 0.14, 0.03, '#2b2e32', dx, G + 2.85, dz, yaw);
+      for (const f of [0, Math.PI]) boards.print('board', 1.24, 0.558, dx + Math.sin(yaw + f) * 0.074, G + 2.85, dz + Math.cos(yaw + f) * 0.074, yaw + f);
+    }
+  }
+  const lines = boards.printed();
+  if (lines) group.add(new THREE.Mesh(lines, new THREE.MeshStandardMaterial({ map: printSheet(), emissive: '#ffffff', emissiveMap: printSheet(), emissiveIntensity: 0.9, roughness: 0.4 })));
+  still(group, solid, bodyMat);
+  still(group, glass, paneMat, false);
+  still(group, lit, glow, false);
+}
+
+// -----------------------------------------------------------------------------
+// 7b. Pavilions over the Ring passages and stops
+// -----------------------------------------------------------------------------
+
+/** Outline scaled about its centre so that it grows by `d` on every side, as a slab from y0 to y1. */
+function slab(k: Kit, pts: [number, number][], d: number, y0: number, y1: number, color: string) {
+  const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length;
+  const cz = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+  const r = Math.min(...pts.map(([x, z], i) => {
+    const [bx, bz] = pts[(i + 1) % pts.length];
+    return Math.abs((bx - x) * (cz - z) - (bz - z) * (cx - x)) / Math.hypot(bx - x, bz - z);
+  }));
+  const s = 1 + d / r;
+  const shape = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(cx + (x - cx) * s, -(cz + (z - cz) * s))));
+  k.add(new THREE.ExtrudeGeometry(shape, { depth: y1 - y0, bevelEnabled: false }).rotateX(-Math.PI / 2), color, 0, y0, 0);
+}
+
+function buildPavilions(group: THREE.Group, data: StreetscapeData, glow: THREE.MeshStandardMaterial) {
+  if (!data.pavilions?.length) return;
+  const solid = new Kit();
+  const glass = new Kit();
+  const lit = new Kit();
+  for (const [kind, open, flat] of data.pavilions) {
+    const pts: [number, number][] = [];
+    for (let i = 0; i < flat.length; i += 2) pts.push([flat[i], flat[i + 1]]);
+    const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length;
+    const cz = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+    const G = gy(cx, cz);
+    const edges = pts.map((a, i) => {
+      const b = pts[(i + 1) % pts.length];
+      return { a, b, L: Math.hypot(b[0] - a[0], b[1] - a[1]), yaw: Math.atan2(b[0] - a[0], b[1] - a[1]) };
+    });
+    // local frame along the longest edge, pointing east
+    const long = edges.reduce((m, e) => (e.L > m.L ? e : m));
+    const flip = long.b[0] < long.a[0] ? -1 : 1;
+    const ux = (Math.sin(long.yaw)) * flip, uz = Math.cos(long.yaw) * flip;
+    const us = pts.map(([x, z]) => x * ux + z * uz), vs = pts.map(([x, z]) => -x * uz + z * ux);
+    const u0 = Math.min(...us), u1 = Math.max(...us), v0 = Math.min(...vs), v1 = Math.max(...vs);
+    const yaw = Math.atan2(ux, uz);
+    const at = (u: number, v: number): [number, number] => [u * ux - v * uz, u * uz + v * ux];
+    // w across, d along the long side
+    const lbox = (k: Kit, u: number, v: number, y: number, d: number, w: number, h: number, col: string) => {
+      const [x, z] = at(u, v);
+      k.box(w, h, d, col, x, G + y, z, yaw);
+    };
+    /** Glazed wall between posts, on every edge but the open one. */
+    const glaze = (H: number, step: number, post: string, base: number, baseCol: string) => {
+      edges.forEach(({ a, b, L, yaw: ey }, i) => {
+        const n = Math.max(1, Math.round(L / step));
+        for (let j = 0; j < n; j++) {
+          const t = i === open ? (j === 0 ? 0 : -1) : j / n;
+          if (t >= 0) solid.box(0.14, H, 0.14, post, a[0] + (b[0] - a[0]) * t, G + H / 2, a[1] + (b[1] - a[1]) * t, ey);
+        }
+        if (i === open) return;
+        const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+        glass.box(0.04, H - base, L, '#ffffff', mx, G + base + (H - base) / 2, mz, ey);
+        if (base) solid.box(0.3, base, L + 0.2, baseCol, mx, G + base / 2, mz, ey);
+      });
+    };
+    if (kind === 'glass') {
+      // cream frames on a low stone kerb, handrail, thin roof slab over the stairs
+      const H = 2.75;
+      glaze(H, 2.1, '#c9bb8e', 0.4, '#b9b2a2');
+      edges.forEach(({ a, b, yaw: ey, L }, i) => {
+        if (i !== open) solid.box(0.07, 0.07, L, '#d9d4c4', (a[0] + b[0]) / 2, G + 1.05, (a[1] + b[1]) / 2, ey);
+      });
+      slab(solid, pts, 0.45, G + H, G + H + 0.22, '#d8c99a');
+      slab(solid, pts, 0.38, G + H + 0.22, G + H + 0.3, '#656c5f');
+      const n = Math.round((v1 - v0) / 0.75);
+      for (let i = 1; i < n; i++) lbox(solid, (u0 + u1) / 2, v0 + ((v1 - v0) * i) / n, H + 0.32, u1 - u0 + 0.5, 0.06, 0.05, '#7f8676');
+      lit.box(0.3, 0.05, 0.3, '#ffffff', cx, G + H - 0.05, cz);
+    } else if (kind === 'barrel') {
+      // glazed barrel vault with steel ribs, springing from the neighbouring roofs
+      const H = 2.75, R = (v1 - v0) / 2;
+      const n = Math.round((u1 - u0) / 0.85);
+      const um = (u0 + u1) / 2, vm = (v0 + v1) / 2;
+      const [mx, mz] = at(um, vm);
+      glass.add(new THREE.CylinderGeometry(R, R, u1 - u0, 40, 1, true, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).scale(1, 0.38, 1).rotateY(yaw), '#ffffff', mx, G + H, mz);
+      for (let i = 0; i <= n; i++) {
+        const u = u0 + ((u1 - u0) * i) / n;
+        const rib = (t: number): P3 => {
+          const [x, z] = at(u, vm - Math.cos(t) * R);
+          return [x, G + H + Math.sin(t) * R * 0.38 + 0.03, z];
+        };
+        solid.tube(Array.from({ length: 13 }, (_, j) => rib((j * Math.PI) / 12)), 0.08, '#d9dcda', false, 32);
+      }
+      for (const v of [v0, v1]) {
+        lbox(solid, um, v, H, u1 - u0, 0.18, 0.18, '#c9bb8e');
+        for (const u of [u0, u1]) lbox(solid, u, v, H / 2, 0.16, 0.16, H, '#c9bb8e');
+      }
+    } else if (kind === 'row') {
+      const H = 2.75;
+      glaze(H, 2.2, '#c9bb8e', 0.4, '#b9b2a2');
+      slab(solid, pts, 0.2, G + H, G + H + 0.3, '#5a605b');
+      for (let i = 1; i < 7; i++) lbox(solid, u0 + ((u1 - u0) * i) / 7, (v0 + v1) / 2, H + 0.32, 0.08, (v1 - v0) * 0.72, 0.06, '#8d938c');
+      for (let i = 0; i < 4; i++) lbox(solid, u0 + 5 + i * 2.6, (v0 + v1) / 2 + (i % 2 ? 0.5 : -0.5), H + 0.45, 0.7, 0.7, 0.3, '#e2e4e0');
+    } else if (kind === 'dark') {
+      // anthracite block with a louvre, glass lobby under the far-reaching roof
+      const H = 2.55, D = '#3b3c3f';
+      const split = u0 + (u1 - u0) * 0.5, vm = (v0 + v1) / 2, w = v1 - v0 - 0.5;
+      lbox(solid, (u0 + 0.25 + split) / 2, vm, H / 2, split - u0 - 0.25, w, H, D);
+      for (const s of [-1, 1]) for (let i = 0; i < 7; i++) lbox(solid, (u0 + split) / 2, vm + (s * w) / 2, 0.8 + i * 0.17, (split - u0) * 0.55, 0.08, 0.06, '#232426');
+      const e = u1 - 1.5;
+      lbox(glass, (split + e) / 2, vm, H / 2, e - split, w - 0.3, H, '#ffffff');
+      for (const u of [split + 0.05, (split + e) / 2, e]) for (const s of [-1, 1]) lbox(solid, u, vm + s * (w / 2 - 0.15), H / 2, 0.08, 0.08, H, '#1c1d1f');
+      lbox(solid, (u0 + u1) / 2, vm, H + 0.35, u1 - u0 + 0.3, v1 - v0 + 0.3, 0.7, D);
+      lbox(solid, (u0 + u1) / 2, vm, H + 0.74, u1 - u0 - 0.3, v1 - v0 - 0.3, 0.08, '#55585a');
+    } else if (kind === 'shop') {
+      // all-glass souvenir shop under a pale ribbed metal roof with a deep dark eave
+      const H = 2.7;
+      glaze(H, 1.3, '#26282a', 0.12, '#55585a');
+      lbox(solid, (u0 + u1) / 2, (v0 + v1) / 2, 0.85, u1 - u0 - 1.4, v1 - v0 - 1.4, 1.5, '#a9744f');
+      lbox(lit, (u0 + u1) / 2, (v0 + v1) / 2, H - 0.12, u1 - u0 - 1.2, v1 - v0 - 1.2, 0.08, '#ffffff');
+      slab(solid, pts, 0.9, G + H, G + H + 0.35, '#3a3834');
+      slab(solid, pts, 0.85, G + H + 0.35, G + H + 0.42, '#c3c4bc');
+      const n = Math.round((u1 - u0 + 1.7) / 0.55);
+      for (let i = 0; i <= n; i++) lbox(solid, u0 - 0.8 + ((u1 - u0 + 1.6) * i) / n, (v0 + v1) / 2, H + 0.45, 0.08, v1 - v0 + 1.6, 0.06, '#d8d9d2');
+    } else if (kind === 'garage') {
+      // stainless steel ticket booth beside the garage stairs, thin blade roof reaching over both
+      const H = 2.75, ST = '#7c7a75', um = (u0 + u1) / 2;
+      lbox(solid, um, v0 + 2.3, H / 2, u1 - u0 - 1.4, 2.5, H, ST);
+      for (const v of [v0 + 1.02, v0 + 3.58]) {
+        lbox(solid, um - 1.2, v, 1.05, 0.9, 0.06, 2.1, '#2f3133');
+        lbox(solid, um + 1.3, v, 1.5, 0.95, 0.06, 1.7, '#d3a24a');
+        lbox(solid, um + 0.15, v, 1.5, 0.8, 0.06, 1.2, '#d9d5ca');
+      }
+      lbox(solid, u1 - 0.68, v0 + 2.3, 2.25, 0.05, 1.5, 0.5, '#e9edf2');
+      for (let i = 0; i < 7; i++) lbox(solid, um + 1.5 - i * 0.45, v1 - 1.6, 0.02, 0.42, 1.7, 0.03, `rgb(${140 - i * 17},${137 - i * 17},${131 - i * 17})`);
+      for (const v of [v1 - 2.5, v1 - 0.7]) for (const y of [0.55, 1.05]) lbox(solid, um, v, y, 3.6, 0.05, 0.05, '#a3a8ab');
+      slab(solid, pts, 0, G + H + 0.12, G + H + 0.26, '#6d757a');
+      for (let i = 1; i < 6; i++) {
+        lbox(solid, u0 + ((u1 - u0) * i) / 6, (v0 + v1) / 2, H + 0.28, 0.06, v1 - v0 - 0.2, 0.05, '#949ca1');
+        lbox(solid, um, v0 + ((v1 - v0) * i) / 6, H + 0.28, u1 - u0 - 0.2, 0.06, 0.05, '#949ca1');
+      }
+    } else {
+      // glass lift shaft
+      const H = 3.5;
+      glaze(H, 3, '#8f989c', 0, '#8f989c');
+      slab(solid, pts, 0.08, G + H, G + H + 0.18, '#8f989c');
+    }
+  }
+  still(group, solid, bodyMat);
+  group.add(new THREE.Mesh(glass.shape(), new THREE.MeshStandardMaterial({ color: '#b9d2d2', transparent: true, opacity: 0.38, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false })));
+  still(group, lit, glow, false);
+}
+
+// -----------------------------------------------------------------------------
+// 8. Tree grates, planters
+// -----------------------------------------------------------------------------
+
+function buildGreenery(group: THREE.Group, data: StreetscapeData) {
+  // hardwood seat decks either side of the Kärntner Straße trees, backrest on alternate sides
+  const deck = new Kit();
+  for (const sz of [-1, 1]) {
+    deck.box(1.6, 0.4, 1.4, '#5e4630', 0, 0.2, sz * 1.3);
+    for (let i = 0; i < 12; i++) deck.pad(1.6, 0.05, 0.105, 0.01, ['#a87a50', '#9b6d45', '#a2734a'][i % 3], 0, 0.425, sz * 1.3 - 0.638 + i * 0.116);
+    for (let i = 0; i < 3; i++) deck.pad(0.04, 0.1, 1.3, 0.01, '#a87a50', sz * (0.74 + i * 0.03), 0.58 + i * 0.13, sz * 1.3, 0, 0, sz * 0.18);
+    deck.box(0.06, 0.45, 0.06, '#2b2c2e', sz * 0.76, 0.65, sz * 0.75).box(0.06, 0.45, 0.06, '#2b2c2e', sz * 0.76, 0.65, sz * 1.85);
+  }
+  instanced(group, deck, bodyMat, deckGrates(data).map(([x, z, yaw]) => [x, gy(x, z), z, yaw] as Xf), true, 'tree-decks');
+
+  // flower rosettes in the lawns below the Neue Burg terrace (orthophoto 2025)
+  const beds = ([[-324.8, 90.2], [-364.6, 127.3], [-388.3, 149.6]] as Array<[number, number]>).map(([x, z]) => [x, gy(x, z), z, 0] as Xf);
+  instanced(group, new Kit().turn([[1.86, 0], [1.8, 0.08], [1.5, 0.14], [0.001, 0.2]], '#6b5a45'), flatMat, beds, false, 'rosettes');
+  for (const [n, r, geo] of [
+    [22, 1.55, bush('ovate', '#6f8f4c', 21, 40, 0.8)],
+    [15, 1.05, bush('fan', '#5f8045', 22, 44, 0.75, '#c4566e')],
+    [8, 0.5, bush('ovate', '#64884a', 23, 44, 0.75, '#efe3e6')],
+  ] as Array<[number, number, THREE.BufferGeometry]>)
+    instanced(group, geo, plantMat(), beds.flatMap(([x, y, z]) => Array.from({ length: n }, (_, i): Xf => [x + Math.cos((i / n) * Math.PI * 2) * r, y + 0.26, z + Math.sin((i / n) * Math.PI * 2) * r, i * 2.1, 0.27])), false, 'rosettes');
+
+  if (data.planters.length) {
+    const stone = new Kit();
+    const shrubs: Xf[][] = [[], [], []];
+    for (const ring of data.planters) {
+      const cx = ring.reduce((a, p) => a + p[0], 0) / ring.length;
+      const cz = ring.reduce((a, p) => a + p[1], 0) / ring.length;
+      const py = Math.min(...ring.map(([x, z]) => gy(x, z)));
+      const shape = new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)));
+      const g = new THREE.ExtrudeGeometry(shape, { depth: 0.44, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelOffset: -0.03, bevelSegments: 2 });
+      g.rotateX(-Math.PI / 2);
+      stone.add(g, C.stoneLight, 0, py + 0.03, 0);
+      const inner = new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(cx + (x - cx) * 0.88, -(cz + (z - cz) * 0.88))));
+      stone.add(new THREE.ShapeGeometry(inner).rotateX(-Math.PI / 2), C.soil, 0, py + 0.505, 0);
+      // low shrubs, with a few in flower
+      const xs = ring.map((p) => p[0]),
+        zs = ring.map((p) => p[1]);
+      const bed = ring.flatMap(([x, z]) => [cx + (x - cx) * 0.84, cz + (z - cz) * 0.84]);
+      let i = 0;
+      for (let x = Math.min(...xs); x < Math.max(...xs); x += 0.46)
+        for (let z = Math.min(...zs); z < Math.max(...zs); z += 0.46) {
+          const n = ((Math.sin(++i * 12.9898 + cx) * 43758.5453) % 1 + 1) % 1;
+          const px = x + (n - 0.5) * 0.4,
+            pz = z + (((n * 7) % 1) - 0.5) * 0.4;
+          if (!inRing(px, pz, bed)) continue;
+          const r = 0.28 + ((n * 13) % 1) * 0.2;
+          shrubs[n > 0.8 ? 2 : i % 2].push([px, py + 0.5 + r * 0.6, pz, n * 6, r * 1.15]);
+        }
+    }
+    still(group, stone, bodyMat);
+    [bush('ovate', '#4c6b3a', 31, 70, 0.6), bush('ovate', '#647a45', 32, 70, 0.6), bush('fan', '#57714a', 33, 70, 0.6, '#c9567a')].forEach((geo, i) => {
+      const im = instanced(group, geo, plantMat(), shrubs[i], true, 'shrubs');
+      if (im) setShapes(im, geo, bush(i > 1 ? 'fan' : 'ovate', ['#4c6b3a', '#647a45', '#57714a'][i], 31 + i, 18, 1.2, i > 1 ? '#c9567a' : ''), CLOSE);
+    });
+  }
+  // clipped box balls in terracotta
+  const pots = data.pots.map(([x, z, yaw]) => [x, gy(x, z), z, yaw] as Xf);
+  instanced(group, new Kit().turn([[0.36, 0], [0.38, 0.04], [0.47, 0.5], [0.5, 0.54], [0.55, 0.56], [0.55, 0.68], [0.52, 0.7], [0.48, 0.7], [0.46, 0.62]], C.terracotta).cyl(0.47, 0.47, 0.02, C.soil, 0, 0.62, 0), bodyMat, pots, true, 'pots');
+  instanced(group, bush('ovate', C.hedge, 41, 260, 0.34), plantMat(), pots.map(([x, y, z, yaw]): Xf => [x, y + 1.08, z, yaw, 0.58]), true, 'pots');
+}
+
+// -----------------------------------------------------------------------------
+// 9. Schanigärten: tables, chairs, parasols, decks and planter borders
+// -----------------------------------------------------------------------------
+
+/**
+ * Square market umbrella, unit footprint: cloth sagging between eight ribs, hanging valance and finial.
+ * Corner colours multiply the instance colour.
+ */
+function umbrella(fine: boolean): THREE.BufferGeometry {
+  const pos: number[] = [], col: number[] = [];
+  const H = 0.62, STEPS = fine ? 5 : 1, ACROSS = fine ? 4 : 1;
+  const push = (k: number, ...ps: number[][]) => {
+    for (const p of ps) {
+      pos.push(...p);
+      col.push(k, k, k);
+    }
+  };
+  const rim: number[][] = [[0.5, 0.5], [0, 0.5], [-0.5, 0.5], [-0.5, 0], [-0.5, -0.5], [0, -0.5], [0.5, -0.5], [0.5, 0]];
+  rim.forEach((a, i) => {
+    const b = rim[(i + 1) % 8];
+    const at = (t: number, s: number) => {
+      const sag = 0.05 * Math.sin(Math.PI * s) * t;
+      return [(a[0] + (b[0] - a[0]) * s) * t, H * (1 - t ** 0.93) - sag, (a[1] + (b[1] - a[1]) * s) * t];
+    };
+    const k = i % 2 ? 0.95 : 1;
+    for (let m = 0; m < STEPS; m++)
+      for (let n = 0; n < ACROSS; n++) {
+        const [t0, t1, s0, s1] = [m / STEPS, (m + 1) / STEPS, n / ACROSS, (n + 1) / ACROSS];
+        push(k, at(t0, s0), at(t1, s0), at(t1, s1));
+        if (m) push(k, at(t0, s0), at(t1, s1), at(t0, s1));
+      }
+    for (let n = 0; n < ACROSS * 2; n++) {
+      const drop = (s: number) => {
+        const [x, y, z] = at(1, s);
+        return [x * 1.002, y - 0.17 - (fine ? 0.03 * Math.abs(Math.sin(s * Math.PI * 2)) : 0), z * 1.002];
+      };
+      const s0 = n / ACROSS / 2, s1 = (n + 1) / ACROSS / 2;
+      push(0.9, at(1, s0), drop(s0), drop(s1), at(1, s0), drop(s1), at(1, s1));
+    }
+    if (!fine) return;
+    // seam over the rib
+    const [e, up] = [0.004, 0.008], n = [-a[1] * e * 2, a[0] * e * 2];
+    for (let m = 0; m < STEPS; m++) {
+      const p = at(m / STEPS, 0), q = at((m + 1) / STEPS, 0);
+      const side = (v: number[], s: number) => [v[0] + n[0] * s, v[1] + up, v[2] + n[1] * s];
+      push(0.72, side(p, -1), side(q, -1), side(q, 1), side(p, -1), side(q, 1), side(p, 1));
+    }
+  });
+  const cap = new THREE.SphereGeometry(0.02, fine ? 12 : 5, fine ? 8 : 3).scale(1, 2.4, 1).translate(0, H + 0.03, 0).toNonIndexed().getAttribute('position');
+  for (let i = 0; i < cap.count; i++) push(0.35, [cap.getX(i), cap.getY(i), cap.getZ(i)]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+/** bentwood chair with a round seat */
+function woodenChair(): Kit {
+  const k = new Kit()
+    .turn([[0.19, 0.435], [0.205, 0.445], [0.205, 0.465], [0.19, 0.475], [0.001, 0.47]], '#8a6040', 0, 0, 0.01)
+    .tube([[-0.17, 0, -0.24], [-0.17, 0.45, -0.17], [-0.17, 0.72, -0.2], [-0.12, 0.88, -0.235], [0, 0.92, -0.25], [0.12, 0.88, -0.235], [0.17, 0.72, -0.2], [0.17, 0.45, -0.17], [0.17, 0, -0.24]], 0.028, '#4a3222')
+    .tube([[-0.09, 0.46, -0.17], [-0.09, 0.7, -0.2], [0, 0.82, -0.23], [0.09, 0.7, -0.2], [0.09, 0.46, -0.17]], 0.02, '#4a3222')
+    .ring(0.15, 0.016, '#4a3222', 0, 0.24, 0, 0, 0);
+  for (const x of [-0.17, 0.17]) k.bar([x, 0, 0.19], [x * 0.82, 0.44, 0.14], 0.03, '#4a3222');
+  return k;
+}
+
+/** Round tables for two in the courtyards; `ang`: direction of the first chair. */
+export function buildTableFor(group: THREE.Group, at: Array<{ x: number; z: number; ang: number }>) {
+  const table = new Kit().turn([[0.21, 0], [0.21, 0.012], [0.08, 0.035], [0.028, 0.06], [0.026, 0.7], [0.07, 0.72], [0.34, 0.725], [0.35, 0.735], [0.34, 0.75], [0.001, 0.75]], C.chair).cyl(0.325, 0.325, 0.004, C.tableTop, 0, 0.752, 0);
+  instanced(group, table, bodyMat, at.map(({ x, z, ang }): Xf => [x, GROUND, z, ang]));
+  const chairs = at.flatMap(({ x, z, ang }) => [0, Math.PI].map((k): Xf => [x + Math.cos(ang + k) * 0.6, GROUND, z + Math.sin(ang + k) * 0.6, Math.atan2(-Math.cos(ang + k), -Math.sin(ang + k))]));
+  instanced(group, woodenChair(), bodyMat, chairs);
+}
+
+/** Cloth folded about the pole, tied at the waist (kohlmarkt/furn-1.jpg). */
+function furledCloth(k: Kit): Kit {
+  const N = 24, YS = [1.38, 1.5, 1.72, 1.8, 2.05, 2.5, 2.92], RS = [0.2, 0.19, 0.125, 0.14, 0.16, 0.11, 0.035];
+  const g = new THREE.CylinderGeometry(1, 1, 1, N, YS.length - 1, true);
+  const at = g.getAttribute('position');
+  for (let i = 0; i < at.count; i++) {
+    const row = YS.length - 1 - Math.floor(i / (N + 1)), a = ((i % (N + 1)) / N) * Math.PI * 2;
+    const q = RS[row] * (1 + 0.2 * Math.cos(a * 8 + row * 0.3));
+    at.setXYZ(i, Math.sin(a) * q, YS[row], Math.cos(a) * q);
+  }
+  g.computeVertexNormals();
+  return k.add(g, '#ddd6c5').ring(0.13, 0.03, '#b9b09c', 0, 1.74, 0, 0, 0);
+}
+
+function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (x: number, z: number) => boolean): Xf[] {
+  const tables: Xf[] = [];
+  const chairs: Xf[][] = [[], []];
+  const poles: Xf[] = [];
+  const canopies: THREE.Matrix4[] = [];
+  const canopyCols: THREE.Color[] = [];
+  const decks: THREE.Matrix4[] = [];
+  const boards: THREE.Matrix4[] = [];
+  const borders: THREE.Matrix4[] = [];
+  const panes: THREE.Matrix4[] = [];
+  const screenPosts: Xf[] = [];
+  const furled: Xf[] = [];
+  const q = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
+
+  for (const g of data.schanigarten as Array<StreetscapeData['schanigarten'][number] & { uc: number; ur: number; col: string }>) {
+    const c = Math.cos(g.r),
+      s = Math.sin(g.r);
+    // local x along the street, local z across
+    const W = (lx: number, lz: number): [number, number] => [g.x + lx * c + lz * s, g.z - lx * s + lz * c];
+    if (!isClear(g.x, g.z)) continue;
+    q.setFromAxisAngle(up, g.r);
+    const deck = g.k === 'park';
+    const cy = [W(-g.w / 2, -g.d / 2), W(g.w / 2, -g.d / 2), W(g.w / 2, g.d / 2), W(-g.w / 2, g.d / 2), [g.x, g.z]].map(([x, z]) => gy(x, z));
+    const top = Math.max(...cy) + 0.16;
+    const base = (x: number, z: number) => (deck ? top : gy(x, z));
+    if (deck) {
+      const lo = Math.min(...cy);
+      decks.push(new THREE.Matrix4().compose(new THREE.Vector3(g.x, (lo + top) / 2, g.z), q, new THREE.Vector3(g.w, top - lo, g.d)));
+      const n = Math.round(g.d / 0.145);
+      for (let i = 0; i < n; i++) {
+        const [bx, bz] = W(0, ((i + 0.5) / n - 0.5) * g.d);
+        boards.push(new THREE.Matrix4().compose(new THREE.Vector3(bx, top + 0.008, bz), q, new THREE.Vector3(g.w, 0.022, g.d / n - 0.008)));
+      }
+    }
+    if (g.k === 'glass') {
+      // 1.1 m glass windscreens on steel posts along the street side and both ends (kohlmarkt/furn-1.jpg)
+      const runs: Array<[number, number, number, number]> = [
+        [-g.w / 2, g.d / 2, g.w / 2, g.d / 2],
+        [-g.w / 2, -g.d / 2, -g.w / 2, g.d / 2],
+        [g.w / 2, -g.d / 2, g.w / 2, g.d / 2],
+      ];
+      for (const [ax, az, bx, bz] of runs) {
+        const len = Math.hypot(bx - ax, bz - az);
+        const n = Math.max(1, Math.round(len / 1.6));
+        for (let i = 0; i <= n; i++) {
+          const [px, pz] = W(ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n);
+          screenPosts.push([px, gy(px, pz), pz, g.r]);
+        }
+        const [mx, mz] = W((ax + bx) / 2, (az + bz) / 2);
+        const qq = ax === bx ? q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(up, Math.PI / 2)) : q;
+        panes.push(new THREE.Matrix4().compose(new THREE.Vector3(mx, gy(mx, mz) + 0.6, mz), qq, new THREE.Vector3(len, 1, 1)));
+      }
+    }
+    if (deck || g.k === 'walk') {
+      // planter troughs on the street-facing side and the two ends
+      const [bx, bz] = W(0, g.d / 2 - 0.2);
+      borders.push(new THREE.Matrix4().compose(new THREE.Vector3(bx, base(bx, bz), bz), q, new THREE.Vector3(g.w, 1, 0.4)));
+      for (const e of [-1, 1]) {
+        const [ex, ez] = W((e * g.w) / 2 - e * 0.2, 0);
+        borders.push(new THREE.Matrix4().compose(new THREE.Vector3(ex, base(ex, ez), ez), q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(up, Math.PI / 2)), new THREE.Vector3(g.d * 0.8, 1, 0.4)));
+      }
+    }
+    const uc = Math.max(1, g.uc),
+      ur = Math.max(1, g.ur);
+    const cw = g.w / uc,
+      cd = g.d / ur;
+    const furl = g.k === 'glass' && !!(g as { furl?: number }).furl;
+    const umb = !!g.col && !furl;
+    for (let i = 0; i < uc; i++) {
+      for (let j = 0; j < ur; j++) {
+        const lx = -g.w / 2 + cw * (i + 0.5);
+        const lz = -g.d / 2 + cd * (j + 0.5);
+        const [cx, cz] = W(lx, lz);
+        if (!isClear(cx, cz)) continue;
+        if (furl) furled.push([cx, base(cx, cz), cz, g.r]);
+        if (umb) {
+          poles.push([cx, base(cx, cz), cz, g.r]);
+          // separate square canopies with a gap between neighbours
+          canopies.push(new THREE.Matrix4().compose(new THREE.Vector3(cx, base(cx, cz) + 2.35, cz), q, new THREE.Vector3(Math.min(5.5, cw - 0.35), 1, Math.min(5.5, cd - 0.35))));
+          canopyCols.push(new THREE.Color(g.col));
+        }
+        // tables in the cell: one per ~2.2 m along, one per ~2.4 m across
+        const nx = Math.max(1, Math.floor(cw / 2.1));
+        const nz = Math.max(1, Math.floor(cd / 2.3));
+        for (let a = 0; a < nx; a++) {
+          for (let b = 0; b < nz; b++) {
+            const tlx = lx - cw / 2 + (cw / nx) * (a + 0.5) + (umb && nx === 1 && nz === 1 ? 0.55 : 0);
+            const tlz = lz - cd / 2 + (cd / nz) * (b + 0.5);
+            const [tx, tz] = W(tlx, tlz);
+            if (!isClear(tx, tz)) continue;
+            tables.push([tx, base(tx, tz), tz, g.r]);
+            for (const side of [-1, 1]) {
+              const [hx, hz] = W(tlx + side * 0.62, tlz);
+              chairs[g.k === 'glass' || g.k === 'park' ? 0 : 1].push([hx, base(hx, hz), hz, g.r + (side > 0 ? -Math.PI / 2 : Math.PI / 2) + (hash(hx, hz) - 0.5) * 0.4]);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  instanced(group, new Kit().turn([[0.21, 0], [0.21, 0.012], [0.08, 0.035], [0.028, 0.06], [0.026, 0.7], [0.07, 0.72]], C.chair).pad(0.68, 0.028, 0.68, 0.012, C.tableTop, 0, 0.735, 0)
+    // coffee and a glass of water for two
+    .cyl(0.075, 0.05, 0.012, '#f1eee6', -0.2, 0.756, 0.05).cyl(0.04, 0.028, 0.05, '#f1eee6', -0.2, 0.787, 0.05).cyl(0.034, 0.034, 0.004, '#4a2c1a', -0.2, 0.813, 0.05).cyl(0.03, 0.026, 0.1, '#cfdcdf', -0.18, 0.8, -0.1)
+    .cyl(0.075, 0.05, 0.012, '#f1eee6', 0.2, 0.756, -0.05).cyl(0.04, 0.028, 0.05, '#f1eee6', 0.2, 0.787, -0.05).cyl(0.034, 0.034, 0.004, '#4a2c1a', 0.2, 0.813, -0.05).cyl(0.03, 0.026, 0.1, '#cfdcdf', 0.18, 0.8, 0.1), bodyMat, tables, true, 'sg-tables');
+  // anthracite metal armchair with a slatted back (kohlmarkt/furn-7.jpg)
+  const metal = new Kit().pad(0.43, 0.022, 0.42, 0.01, '#4a4643', 0, 0.45, 0);
+  for (const x of [-0.2, 0.2]) {
+    metal.tube([[x, 0, 0.21], [x, 0.44, 0.19], [x, 0.64, 0.17], [x, 0.66, 0.08], [x, 0.66, -0.2]], 0.024, C.chair).tube([[x, 0, -0.24], [x, 0.44, -0.19], [x, 0.83, -0.27]], 0.024, C.chair);
+  }
+  for (let i = 0; i < 4; i++) metal.pad(0.4, 0.045, 0.014, 0.005, '#4a4643', 0, 0.56 + i * 0.08, -0.215 - i * 0.016, 0, -0.2);
+  instanced(group, metal, bodyMat, chairs[0], false, 'sg-chairs');
+  instanced(group, woodenChair(), bodyMat, chairs[1], false, 'sg-chairs');
+  instanced(group, new Kit().turn([[0.24, 0], [0.24, 0.05], [0.05, 0.08], [0.045, 0.3], [0.024, 0.31], [0.024, 2.85]], '#a9aeb1'), bodyMat, poles, false);
+  if (canopies.length) {
+    const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
+    const im = instancedM(group, umbrella(true), mat, canopies, true)!;
+    setShapes(im, im.geometry, umbrella(false), CLOSE);
+    canopyCols.forEach((col, i) => im.setColorAt(i, col));
+    im.instanceColor!.needsUpdate = true;
+  }
+  instancedM(group, new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: C.deck, roughness: 0.85 }), decks, false);
+  instancedM(group, new THREE.BoxGeometry(1, 1, 1), flatMat, boards, false, 'sg-boards');
+  instanced(group, new Kit().pad(0.05, 1.15, 0.05, 0.012, '#8d9398', 0, 0.575, 0).pad(0.12, 0.012, 0.12, 0.004, '#8d9398', 0, 0.006, 0), bodyMat, screenPosts, false, 'sg-screen-posts');
+  instancedM(group, new THREE.BoxGeometry(1, 1.0, 0.025), new THREE.MeshStandardMaterial({ color: '#d6e6ea', transparent: true, opacity: 0.32, roughness: 0.08, metalness: 0.1 }), panes, false);
+  instancedM(group, new THREE.BoxGeometry(1, 0.04, 0.05).translate(0, 0.52, 0), new THREE.MeshStandardMaterial({ color: '#8d9398', roughness: 0.5 }), panes, false);
+  // furled cream umbrellas, as they stand most of the day (kohlmarkt/furn-1.jpg)
+  instanced(
+    group,
+    furledCloth(new Kit().turn([[0.24, 0], [0.24, 0.05], [0.05, 0.08], [0.024, 0.09], [0.024, 3.02]], '#a9aeb1').sphere(0.04, '#5d6468', 0, 3.04, 0)),
+    bodyMat,
+    furled,
+    true,
+    'sg-furled'
+  );
+  // planter troughs with clipped hedge, in pieces of 0.9 m
+  const troughs: THREE.Matrix4[] = [];
+  const at = new THREE.Vector3(), size = new THREE.Vector3(), turn = new THREE.Quaternion();
+  for (const m of borders) {
+    m.decompose(at, turn, size);
+    const n = Math.max(1, Math.round(size.x / 0.9));
+    const along = new THREE.Vector3(1, 0, 0).applyQuaternion(turn);
+    for (let i = 0; i < n; i++) troughs.push(new THREE.Matrix4().compose(at.clone().addScaledVector(along, ((i + 0.5) / n - 0.5) * size.x), turn.clone(), new THREE.Vector3(size.x / n / 0.9, 1, 1)));
+  }
+  instancedM(group, new Kit().pad(0.89, 0.42, 0.38, 0.02, '#5d5249', 0, 0.24, 0).box(0.8, 0.03, 0.3, '#2b2826', 0, 0.015, 0).pad(0.9, 0.04, 0.4, 0.012, '#4b423b', 0, 0.44, 0), bodyMat, troughs, true, 'sg-troughs');
+  instancedM(group, hedge(0.9, 0.4, 0.3, C.hedge, 51), plantMat(), troughs.map((m) => m.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.44, 0))), true, 'sg-hedges');
+  return chairs.flat();
+}
+
+// -----------------------------------------------------------------------------
+// 9. Imperial Ring railings (Burggarten, Heldenplatz): aubergine bars with gilded fleur-de-lis tops,
+//    gilded rail, lantern posts with crown tops at the gates (heldenplatz/furn-5.jpg, burggarten/furn-1.jpg)
+// -----------------------------------------------------------------------------
+
+function buildFences(group: THREE.Group, data: StreetscapeData, glow: THREE.MeshStandardMaterial) {
+  const AUB = '#5b2738';
+  const GOLD = '#c9a43c';
+  const bars: Xf[] = [];
+  const posts: Xf[] = [];
+  const rails: THREE.Matrix4[] = [];
+  const gold: THREE.Matrix4[] = [];
+  const plinth: THREE.Matrix4[] = [];
+  const lanterns: Xf[] = [];
+  const rings: Xf[] = [];
+  const q = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
+  for (const f of data.fences ?? []) {
+    for (let i = 0; i + 3 < f.pts.length; i += 2) {
+      const ax = f.pts[i], az = f.pts[i + 1], bx = f.pts[i + 2], bz = f.pts[i + 3];
+      const len = Math.hypot(bx - ax, bz - az);
+      if (len < 0.1) continue;
+      const yaw = Math.atan2(bx - ax, bz - az);
+      q.setFromAxisAngle(up, yaw);
+      // gates stand open: leave a gap between the lantern posts
+      const open = (t: number) => f.gates.some(([gx, gz]) => Math.hypot(ax + (bx - ax) * t - gx, az + (bz - az) * t - gz) < 2.9);
+      const n = Math.floor(len / 0.16);
+      let t0 = -1;
+      for (let k = 0; k <= n; k++) {
+        const t = (k + 0.5) / n;
+        const shut = k < n && !open(t);
+        if (shut) {
+          const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+          bars.push([x, gy(x, z), z, yaw]);
+          if (k % 3 === 0) rings.push([x, gy(x, z), z, yaw]);
+          if (t0 < 0) t0 = k / n;
+        } else if (t0 >= 0) {
+          const t1 = Math.min(1, k / n);
+          const l = (t1 - t0) * len;
+          const tm = (t0 + t1) / 2;
+          const mx = ax + (bx - ax) * tm, mz = az + (bz - az) * tm;
+          const y = gy(mx, mz);
+          plinth.push(new THREE.Matrix4().compose(new THREE.Vector3(mx, y + 0.35, mz), q, new THREE.Vector3(0.5, 0.7, l)));
+          plinth.push(new THREE.Matrix4().compose(new THREE.Vector3(mx, y + 0.73, mz), q, new THREE.Vector3(0.58, 0.06, l)));
+          for (const ry of [0.95, 3.3]) rails.push(new THREE.Matrix4().compose(new THREE.Vector3(mx, y + ry, mz), q, new THREE.Vector3(0.05, 0.05, l)));
+          for (const ry of [1.25, 1.75, 3.45]) gold.push(new THREE.Matrix4().compose(new THREE.Vector3(mx, y + ry, mz), q, new THREE.Vector3(0.06, 0.06, l)));
+          t0 = -1;
+        }
+      }
+      const np = Math.max(1, Math.round(len / 2.6));
+      for (let k = 0; k <= np; k++) {
+        if (open(k / np)) continue;
+        const x = ax + ((bx - ax) * k) / np, z = az + ((bz - az) * k) / np;
+        posts.push([x, gy(x, z), z, yaw]);
+      }
+    }
+    for (const [gx, gz, yaw] of f.gates) {
+      for (const side of [-1, 1]) {
+        const x = gx + Math.sin(yaw) * 3.2 * side, z = gz + Math.cos(yaw) * 3.2 * side;
+        lanterns.push([x, gy(x, z), z, yaw]);
+      }
+    }
+  }
+  // limestone plinth ~0.75 m, bars to ~3.9 m with fleur-de-lis tips, gilded ring frieze at mid height
+  // (heldenplatz/furn-8,9.jpg)
+  const petal = (k: Kit, side: number) => k.tube([[0, 3.72, 0], [0, 3.8, 0.02 * side], [0, 3.87, 0.055 * side], [0, 3.85, 0.075 * side], [0, 3.81, 0.065 * side]], 0.018, GOLD, false, 8);
+  const bar = new Kit().beam([0, 0.76, 0], [0, 3.7, 0], 0.028, AUB).add(new THREE.SphereGeometry(1, 6, 6).scale(0.014, 0.11, 0.032), GOLD, 0, 3.86, 0).turn([[0.02, 3.68], [0.032, 3.7], [0.032, 3.73], [0.015, 3.76]], GOLD);
+  for (const side of [1, -1]) petal(bar, side);
+  instanced(group, bar, bodyMat, bars, false, 'fence-bars');
+  // rosettes of the ring frieze
+  const ring = new Kit().ring(0.2, 0.03, GOLD, 0, 1.5, 0).ring(0.09, 0.022, GOLD, 0, 1.5, 0).sphere(0.035, GOLD, 0, 1.5, 0);
+  for (let i = 0; i < 4; i++) ring.bar([0, 1.5 + Math.sin((i * Math.PI) / 2 + 0.785) * 0.09, Math.cos((i * Math.PI) / 2 + 0.785) * 0.09], [0, 1.5 + Math.sin((i * Math.PI) / 2 + 0.785) * 0.2, Math.cos((i * Math.PI) / 2 + 0.785) * 0.2], 0.018, GOLD);
+  instanced(group, ring, bodyMat, rings, false, 'fence-rings');
+  const post = new Kit()
+    .turn([[0.12, 0.76], [0.12, 0.86], [0.075, 0.92], [0.065, 1.4], [0.1, 1.44], [0.1, 1.56], [0.065, 1.6], [0.055, 3.3], [0.09, 3.34], [0.09, 3.46], [0.055, 3.5], [0.05, 3.95]], AUB)
+    .turn([[0.05, 3.95], [0.1, 4.0], [0.1, 4.03], [0.05, 4.08], [0.085, 4.18], [0.09, 4.25], [0.05, 4.34], [0.02, 4.42], [0.001, 4.5]], GOLD)
+    .ring(0.1, 0.02, GOLD, 0, 1.5, 0, 0, 0)
+    .cyl(0.102, 0.102, 0.03, GOLD, 0, 1.5, 0)
+    .cyl(0.092, 0.092, 0.03, GOLD, 0, 3.4, 0);
+  instanced(group, post, bodyMat, posts, true, 'fence-posts');
+  instancedM(group, new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: AUB, roughness: 0.6 }), rails);
+  instancedM(group, new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: GOLD, roughness: 0.35, metalness: 0.6 }), gold);
+  instancedM(group, new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: '#cfc6b4', roughness: 0.9 }), plinth, true);
+  // gilded gate lantern posts: fluted shaft, octagonal glass lantern, imperial crown
+  const lp = new Kit()
+    .pad(0.65, 0.76, 0.65, 0.02, '#cfc6b4', 0, 0.38, 0)
+    .pad(0.74, 0.08, 0.74, 0.02, '#d9d1c0', 0, 0.8, 0)
+    .turn([[0.26, 0.84], [0.26, 0.92], [0.18, 1.0], [0.15, 1.08], [0.13, 1.7], [0.18, 1.75], [0.18, 1.8], [0.12, 1.88], [0.1, 3.4], [0.15, 3.46], [0.15, 3.5], [0.09, 3.6], [0.09, 3.76], [0.2, 3.92], [0.22, 4.0], [0.2, 4.05]], GOLD)
+    .turn([[0.36, 4.8], [0.38, 4.84], [0.34, 4.9], [0.24, 4.98], [0.12, 5.04]], AUB)
+    // imperial crown
+    .turn([[0.13, 5.03], [0.15, 5.05], [0.14, 5.12]], GOLD)
+    .turn([[0.13, 5.1], [0.16, 5.18], [0.14, 5.28], [0.05, 5.33]], AUB)
+    .sphere(0.028, GOLD, 0, 5.36, 0)
+    .bar([0, 5.36, 0], [0, 5.48, 0], 0.016, GOLD)
+    .bar([-0.04, 5.44, 0], [0.04, 5.44, 0], 0.016, GOLD);
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4, s = Math.sin(a), c = Math.cos(a);
+    lp.bar([s * 0.2, 4.05, c * 0.2], [s * 0.3, 4.8, c * 0.3], 0.024, GOLD).sphere(0.03, GOLD, s * 0.36, 4.88, c * 0.36);
+    if (i % 2) lp.tube([[s * 0.15, 5.1, c * 0.15], [s * 0.18, 5.2, c * 0.18], [s * 0.13, 5.31, c * 0.13], [0, 5.35, 0]], 0.025, GOLD);
+    else lp.turn([[0.02, 5.1], [0.035, 5.15], [0.001, 5.21]], GOLD, s * 0.15, 0, c * 0.15);
+  }
+  instanced(group, lp, bodyMat, lanterns, true, 'fence-lanterns');
+  instanced(group, new Kit().prism(8, 0.28, 0.185, 0.74, '#ffffff', 0, 4.43, 0), glow, lanterns, false);
+}
+
+// -----------------------------------------------------------------------------
+// 11. Street name plates (items/street-sign/furn-1.jpg)
+// -----------------------------------------------------------------------------
+
+function buildNamePlates(group: THREE.Group, data: StreetscapeData) {
+  const signs = data.signs ?? [];
+  if (!signs.length) return;
+  const { mat, cell } = namePlates([...new Set(signs.map((s) => s[3]))]);
+  const Y = 3.3, W = 0.92, H = 0.303;
+  const xfs = signs.map(([x, z, yaw]): Xf => [x + Math.sin(yaw) * 0.09, gy(x + Math.sin(yaw), z + Math.cos(yaw)) + Y, z + Math.cos(yaw) * 0.09, yaw]);
+  instanced(group, new Kit().pad(W + 0.01, H + 0.01, 0.03, 0.006, '#161c3c'), bodyMat, xfs, false, 'name-plates');
+  const faces = signs.map(([, , yaw, name], i) => {
+    const g = new THREE.PlaneGeometry(W, H);
+    const [u0, v0, u1, v1] = cell(name);
+    const uv = g.getAttribute('uv');
+    for (let k = 0; k < 4; k++) uv.setXY(k, u0 + (u1 - u0) * uv.getX(k), v0 + (v1 - v0) * uv.getY(k));
+    return g.translate(0, 0, 0.017).rotateY(yaw).translate(xfs[i][0], xfs[i][1], xfs[i][2]);
+  });
+  const mesh = new THREE.Mesh(mergeGeometries(faces), mat);
+  mesh.name = 'name-plates';
+  mesh.receiveShadow = true;
+  group.add(mesh);
+}
+
+/** Clock over the jeweller's at Kohlmarkt 1, square to the wall (kohlmarkt/11.jpg, furn-3.jpg). */
+function buildClock(group: THREE.Group) {
+  const BRASS = '#b08a3e', BLACK = '#17161a', R = 0.6;
+  const [x, z] = [-118.6, -350.9], along = [-0.666, 0.746], out = [-0.746, -0.666];
+  const kit = new Kit().cyl(R, R, 0.16, '#e4e3de', 0, 0, 0, Math.PI / 2).add(new THREE.TorusGeometry(R, 0.028, 8, 48), BRASS, 0, 0, 0.08).add(new THREE.TorusGeometry(R, 0.028, 8, 48), BRASS, 0, 0, -0.08);
+  for (const side of [1, -1]) {
+    kit.cyl(0.25, 0.25, 0.012, BLACK, 0, 0, side * 0.084, Math.PI / 2);
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6;
+      kit.box(0.016, 0.3, 0.008, BRASS, Math.sin(a) * 0.42, Math.cos(a) * 0.42, side * 0.083, 0, 0, -a);
+    }
+    // a quarter past seven
+    for (const [a, l, w] of [[Math.PI / 2, 0.36, 0.02], [3.8, 0.27, 0.03]]) kit.box(w, l, 0.008, BRASS, Math.sin(a) * l * 0.4 * side, Math.cos(a) * l * 0.4, side * 0.096, 0, 0, -a * side);
+  }
+  // arm to the wall
+  kit.beam([0.1, -0.52, 0], [0.75, -1.1, 0], 0.14, BLACK).beam([0.45, -0.3, 0], [1.05, -0.3, 0], 0.05, BLACK);
+  const [px, pz] = [x + out[0] * 0.95, z + out[1] * 0.95];
+  instanced(group, kit, bodyMat, [[px, gy(px, pz) + 5.3, pz, Math.atan2(along[0], along[1])]], true, 'clock');
+}

@@ -1,0 +1,109 @@
+import * as THREE from 'three';
+import { mark } from '../render/shading';
+
+export interface StatueLod {
+  off: number;
+  n: number;
+  i: number;
+  wide: boolean;
+  c: [number, number, number];
+  s: number;
+  lo: [number, number, number];
+  hi: [number, number, number];
+}
+
+/** Warm floodlight strength at night, 0 by day. */
+export const statueGlow = { value: 0 };
+
+export const statueMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.06 });
+mark(statueMaterial, 'G_STATUE');
+statueMaterial.onBeforeCompile = (shader) => {
+  shader.uniforms.uGlow = statueGlow;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute float aMetal;\nvarying float vMetal;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMetal = aMetal;');
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform float uGlow;')
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.74, 0.42) * uGlow;');
+};
+
+/** The statue being shown: lit from over the viewer's left shoulder where the sun does not reach it. */
+export const shownStatueMaterial = statueMaterial.clone();
+mark(shownStatueMaterial, 'G_STATUE');
+shownStatueMaterial.onBeforeCompile = (shader, renderer) => {
+  statueMaterial.onBeforeCompile(shader, renderer);
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <opaque_fragment>',
+    `float key = max( dot( normal, normalize( vec3( -0.5, 0.62, 0.6 ) ) ), 0.0 );
+outgoingLight = max( outgoingLight, diffuseColor.rgb * ( 0.16 + 0.95 * key * key ) );
+#include <opaque_fragment>`
+  );
+};
+shownStatueMaterial.customProgramCacheKey = () => 'statue-shown';
+
+/** 0 to 1: how surely a baked colour (sRGB, 0..255) is bronze: a dull green, darker ones even with a trace of it */
+function bronze(r: number, g: number, b: number): number {
+  if (g < b || b < r * 0.8 || (g - Math.min(r, b)) / g > 0.45) return 0;
+  const trace = g > 105 ? 0.09 : 0.02;
+  return THREE.MathUtils.clamp((g / Math.max(1, r) - 1) / trace, 0, 1);
+}
+/** share of bronze above which water from it stains the stone below */
+const STAINS = 0.12;
+
+/** Marks the faces of raised letters: runs of corners with one colour and direction, again and again along a line. */
+function letters(pos: Int16Array, nor: Int8Array, rgb: Uint8Array, scale: number): Array<[number, number]> {
+  const lines = new Map<string, Array<[number, number]>>();
+  const same = (a: number, b: number) => rgb[a] === rgb[b] && rgb[a + 1] === rgb[b + 1] && rgb[a + 2] === rgb[b + 2] && nor[a] === nor[b] && nor[a + 1] === nor[b + 1] && nor[a + 2] === nor[b + 2];
+  for (let i = 0, j = 0; i < pos.length; i = j) {
+    let wide = 0;
+    for (j = i + 4; j < pos.length && same(i, j); j += 4) wide = Math.max(wide, Math.abs(pos[j] - pos[i]), Math.abs(pos[j + 1] - pos[i + 1]), Math.abs(pos[j + 2] - pos[i + 2]));
+    if (j - i < 24 || wide * scale > 0.6) continue;
+    const key = [rgb[i], rgb[i + 1], rgb[i + 2], nor[i], nor[i + 1], nor[i + 2]].join();
+    lines.set(key, [...(lines.get(key) ?? []), [i, j]]);
+  }
+  return [...lines.values()].filter((l) => l.length > 3).flat();
+}
+
+/** the wet stone under the water */
+const FLOOR = [0.26, 0.24, 0.2].map((v) => v * 65535);
+
+/** Wrap one baked LOD (layout in sculpture/bake.ts) without copying it; `sink`: metres from the water, drawn by scenes/fountains.ts, down to the floor. */
+export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08): THREE.Mesh {
+  const g = new THREE.BufferGeometry();
+  const inter = (arr: Int16Array | Int8Array | Uint8Array, normalized: boolean) =>
+    new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(arr, 4), 3, 0, normalized);
+  let o = l.off;
+  const pos = new Int16Array(bin, o, l.n * 4);
+  g.setAttribute('position', inter(pos, false));
+  o += l.n * 8;
+  const nor = new Int8Array(bin, o, l.n * 4);
+  g.setAttribute('normal', inter(nor, true));
+  o += l.n * 4;
+  const rgb = new Uint8Array(bin, o, l.n * 4);
+  o += l.n * 4;
+  // baked colours are sRGB; vertex colours are consumed as linear
+  const lin = new Uint16Array(l.n * 4);
+  for (let i = 0; i < rgb.length; i++) lin[i] = Math.pow(rgb[i] / 255, 2.2) * 65535;
+  // baked water is known by its colour
+  for (let i = 0; i < lin.length; i += 4) {
+    if (lin[i + 2] <= lin[i + 1] || lin[i + 2] - lin[i] < 16000 || lin[i + 1] - lin[i] < 13000) continue;
+    lin.set(FLOOR, i);
+    // in the pond all of it goes under
+    if (nor[i + 1] > 120 || sink > 0.5) pos[i + 1] = Math.max(-32767, pos[i + 1] - sink / l.s);
+  }
+  let metal = 0;
+  for (let i = 0; i < rgb.length; i += 4) metal += (lin[i + 3] = bronze(rgb[i], rgb[i + 1], rgb[i + 2]) * 52428) / 52428;
+  const stained = metal > l.n * STAINS ? 0.3 * 65535 : 0;
+  for (let i = 3; i < lin.length; i += 4) lin[i] = Math.max(stained, lin[i]);
+  for (const [a, b] of letters(pos, nor, rgb, l.s)) for (let i = a; i < b; i += 4) lin[i + 3] = 65535;
+  const paint = new THREE.InterleavedBuffer(lin, 4);
+  g.setAttribute('color', new THREE.InterleavedBufferAttribute(paint, 3, 0, true));
+  g.setAttribute('aMetal', new THREE.InterleavedBufferAttribute(paint, 1, 3, true));
+  g.setIndex(new THREE.BufferAttribute(l.wide ? new Uint32Array(bin, o, l.i) : new Uint16Array(bin, o, l.i), 1));
+  const m = new THREE.Mesh(g, statueMaterial);
+  m.position.set(...l.c);
+  m.scale.setScalar(l.s);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  return m;
+}

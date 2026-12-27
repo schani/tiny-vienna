@@ -1,0 +1,212 @@
+import type { Pt2 } from '../../types';
+import type { Ramp } from '../ramps';
+import { terraceLevel } from '../terrace';
+
+export const BLOCK = 1;
+export const ROAD = 2;
+export const TRACK = 4;
+export const GRASS = 8;
+export const WATER = 16;
+/** a parked vehicle; only people crossing the road mind it */
+export const PARKED = 32;
+export const KEEP_OUT = BLOCK | ROAD | TRACK | GRASS | WATER;
+
+/** 0.5 m occupancy raster of the street level: buildings, carriageways, tracks, lawns, water, monuments. */
+export class WalkGrid {
+  readonly res = 0.5;
+  readonly ox: number;
+  readonly oz: number;
+  readonly w: number;
+  readonly h: number;
+  readonly cells: Uint8Array;
+  /** Surface height in cm (0 = unknown). */
+  readonly heights: Uint8Array;
+  /** Surface type index (walkmap SURF + 1; 0 = unknown). */
+  readonly surf: Uint8Array;
+  /** Garage ramps: carriageway that slopes below the street. */
+  readonly ramps: Ramp[] = [];
+
+  constructor(halfX: number, halfZ: number) {
+    this.ox = -halfX;
+    this.oz = -halfZ;
+    this.w = Math.ceil((halfX * 2) / this.res);
+    this.h = Math.ceil((halfZ * 2) / this.res);
+    this.cells = new Uint8Array(this.w * this.h);
+    this.heights = new Uint8Array(this.w * this.h);
+    this.surf = new Uint8Array(this.w * this.h);
+  }
+
+  surfAt(x: number, z: number): number {
+    const i = Math.floor((x - this.ox) / this.res);
+    const j = Math.floor((z - this.oz) / this.res);
+    return i < 0 || j < 0 || i >= this.w || j >= this.h ? 0 : this.surf[j * this.w + i];
+  }
+
+  height(x: number, z: number, fallback = 0.2): number {
+    const raised = terraceLevel(x, z);
+    if (raised !== null) return raised;
+    const i = Math.floor((x - this.ox) / this.res);
+    const j = Math.floor((z - this.oz) / this.res);
+    if (i < 0 || j < 0 || i >= this.w || j >= this.h) return fallback;
+    const h = this.heights[j * this.w + i];
+    return h ? h / 100 : fallback;
+  }
+
+  /** height of the paving under a wheel; it rolls up a kerb over half a metre */
+  paving(x: number, z: number): number {
+    const u = (x - this.ox) / this.res - 0.5, v = (z - this.oz) / this.res - 0.5;
+    const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j;
+    const at = (p: number, q: number) => (p < 0 || q < 0 || p >= this.w || q >= this.h ? 0 : this.heights[q * this.w + p]) || 20;
+    return ((at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b) / 100;
+  }
+
+  get(x: number, z: number): number {
+    const i = Math.floor((x - this.ox) / this.res);
+    const j = Math.floor((z - this.oz) / this.res);
+    if (i < 0 || j < 0 || i >= this.w || j >= this.h) return BLOCK;
+    return this.cells[j * this.w + i];
+  }
+
+  free(x: number, z: number, mask = KEEP_OUT): boolean {
+    return (this.get(x, z) & mask) === 0;
+  }
+
+  /** True if a disc of radius r around (x,z) is clear (centre + 4 rim samples). */
+  clearDisc(x: number, z: number, r: number, mask = KEEP_OUT): boolean {
+    return (
+      this.free(x, z, mask) && this.free(x + r, z, mask) && this.free(x - r, z, mask) && this.free(x, z + r, mask) && this.free(x, z - r, mask)
+    );
+  }
+
+  /** Clear along the whole oriented rectangle (vehicle footprints). */
+  clearRect(x: number, z: number, yaw: number, halfL: number, halfW: number, mask: number): boolean {
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    for (let a = -halfL; a <= halfL + 1e-6; a += Math.max(0.5, halfL / 3)) {
+      for (const b of [-halfW, 0, halfW]) {
+        if (!this.free(x + fx * a + fz * b, z + fz * a - fx * b, mask)) return false;
+      }
+    }
+    return true;
+  }
+
+  fillPoly(pts: Pt2[], flag: number): void {
+    this.fillRings([pts], (i) => (this.cells[i] |= flag));
+  }
+
+  /** Even-odd scanline fill over all rings (holes included); fn gets the cell index. */
+  fillRings(rings: Pt2[][], fn: (i: number) => void): void {
+    let minZ = Infinity, maxZ = -Infinity;
+    for (const r of rings) for (const p of r) {
+      minZ = Math.min(minZ, p[1]);
+      maxZ = Math.max(maxZ, p[1]);
+    }
+    if (minZ === Infinity) return;
+    const j0 = Math.max(0, Math.floor((minZ - this.oz) / this.res));
+    const j1 = Math.min(this.h - 1, Math.ceil((maxZ - this.oz) / this.res));
+    const xs: number[] = [];
+    for (let j = j0; j <= j1; j++) {
+      const z = this.oz + (j + 0.5) * this.res;
+      xs.length = 0;
+      for (const pts of rings) {
+        if (pts.length < 3) continue;
+        for (let k = 0, n = pts.length; k < n; k++) {
+          const a = pts[k], b = pts[(k + 1) % n];
+          if ((a[1] <= z && b[1] > z) || (b[1] <= z && a[1] > z)) {
+            xs.push(a[0] + ((z - a[1]) / (b[1] - a[1])) * (b[0] - a[0]));
+          }
+        }
+      }
+      xs.sort((p, q) => p - q);
+      for (let k = 0; k + 1 < xs.length; k += 2) {
+        const i0 = Math.max(0, Math.ceil((xs[k] - this.ox) / this.res - 0.5));
+        const i1 = Math.min(this.w - 1, Math.floor((xs[k + 1] - this.ox) / this.res - 0.5));
+        const row = j * this.w;
+        for (let i = i0; i <= i1; i++) fn(row + i);
+      }
+    }
+  }
+
+  stampLine(pts: Pt2[], width: number, flag: number): void {
+    const r = width / 2;
+    for (let k = 0; k + 1 < pts.length; k++) {
+      const [x1, z1] = pts[k];
+      const [x2, z2] = pts[k + 1];
+      const dx = x2 - x1, dz = z2 - z1;
+      const L2 = dx * dx + dz * dz || 1e-6;
+      const i0 = Math.max(0, Math.floor((Math.min(x1, x2) - r - this.ox) / this.res));
+      const i1 = Math.min(this.w - 1, Math.ceil((Math.max(x1, x2) + r - this.ox) / this.res));
+      const j0 = Math.max(0, Math.floor((Math.min(z1, z2) - r - this.oz) / this.res));
+      const j1 = Math.min(this.h - 1, Math.ceil((Math.max(z1, z2) + r - this.oz) / this.res));
+      for (let j = j0; j <= j1; j++) {
+        const z = this.oz + (j + 0.5) * this.res;
+        for (let i = i0; i <= i1; i++) {
+          const x = this.ox + (i + 0.5) * this.res;
+          const t = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / L2));
+          const ex = x1 + t * dx - x, ez = z1 + t * dz - z;
+          if (ex * ex + ez * ez <= r * r) this.cells[j * this.w + i] |= flag;
+        }
+      }
+    }
+  }
+
+  stampCircle(x: number, z: number, r: number, flag: number): void {
+    this.stampLine([[x, z], [x, z + 1e-3]], r * 2, flag);
+  }
+
+  clear(flag: number, pts: Pt2[], width: number): void {
+    const r = width / 2;
+    for (let k = 0; k + 1 < pts.length; k++) {
+      const [x1, z1] = pts[k];
+      const [x2, z2] = pts[k + 1];
+      const dx = x2 - x1, dz = z2 - z1;
+      const L2 = dx * dx + dz * dz || 1e-6;
+      const i0 = Math.max(0, Math.floor((Math.min(x1, x2) - r - this.ox) / this.res));
+      const i1 = Math.min(this.w - 1, Math.ceil((Math.max(x1, x2) + r - this.ox) / this.res));
+      const j0 = Math.max(0, Math.floor((Math.min(z1, z2) - r - this.oz) / this.res));
+      const j1 = Math.min(this.h - 1, Math.ceil((Math.max(z1, z2) + r - this.oz) / this.res));
+      for (let j = j0; j <= j1; j++) {
+        const z = this.oz + (j + 0.5) * this.res;
+        for (let i = i0; i <= i1; i++) {
+          const x = this.ox + (i + 0.5) * this.res;
+          const t = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / L2));
+          const ex = x1 + t * dx - x, ez = z1 + t * dz - z;
+          if (ex * ex + ez * ez <= r * r) this.cells[j * this.w + i] &= ~flag;
+        }
+      }
+    }
+  }
+}
+
+export interface Polyline {
+  pts: Pt2[];
+  cum: Float32Array;
+  len: number;
+}
+
+export function polyline(pts: Pt2[]): Polyline {
+  const cum = new Float32Array(pts.length);
+  for (let i = 1; i < pts.length; i++) cum[i] = cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  return { pts, cum, len: cum[pts.length - 1] || 0 };
+}
+
+/** Position, unit forward (fx,fz) at distance d (clamped). */
+export function sampleAt(p: Polyline, d: number, out: { x: number; z: number; fx: number; fz: number }): void {
+  const n = p.pts.length;
+  if (d <= 0) d = 0;
+  if (d >= p.len) d = p.len;
+  let lo = 0, hi = n - 1;
+  while (lo < hi - 1) {
+    const mid = (lo + hi) >> 1;
+    if (p.cum[mid] <= d) lo = mid;
+    else hi = mid;
+  }
+  const seg = p.cum[hi] - p.cum[lo] || 1e-6;
+  const t = (d - p.cum[lo]) / seg;
+  const a = p.pts[lo], b = p.pts[hi];
+  const dx = b[0] - a[0], dz = b[1] - a[1];
+  const L = Math.hypot(dx, dz) || 1;
+  out.x = a[0] + dx * t;
+  out.z = a[1] + dz * t;
+  out.fx = dx / L;
+  out.fz = dz / L;
+}

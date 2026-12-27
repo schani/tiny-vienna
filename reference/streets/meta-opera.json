@@ -1,0 +1,44 @@
+{
+ "opera-ortho-front.png": {
+  "title": "Orthophoto, rectified to the opera axis",
+  "author": "Stadt Wien – data.wien.gv.at",
+  "license": "CC BY 4.0",
+  "url": "https://mapsneu.wien.gv.at/wmts/lb/farbe/google3857/"
+ },
+ "opera-ortho.png": {
+  "title": "Orthophoto, rectified to the opera axis",
+  "author": "Stadt Wien – data.wien.gv.at",
+  "license": "CC BY 4.0",
+  "url": "https://mapsneu.wien.gv.at/wmts/lb/farbe/google3857/"
+ },
+ "opera-dach.jpg": {
+  "title": "File:Staatsoper Wien Dach.jpg",
+  "author": "Linie29",
+  "license": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Staatsoper_Wien_Dach.jpg"
+ },
+ "opera-oper3.jpg": {
+  "title": "File:Oper, Wien 3.jpg",
+  "author": "Thomas Ledl",
+  "license": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Oper,_Wien_3.jpg"
+ },
+ "opera-stitch.jpg": {
+  "title": "File:Staatsoper Vorderseite stitch.jpg",
+  "author": "Thomas Ledl",
+  "license": "CC BY-SA 3.0 at",
+  "url": "https://commons.wikimedia.org/wiki/File:Staatsoper_Vorderseite_stitch.jpg"
+ },
+ "opera-eq.jpg": {
+  "title": "File:Equestrian sculpture on the Vienna State Opera building in Vienna.jpg",
+  "author": "Shixart1985",
+  "license": "CC BY 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Equestrian_sculpture_on_the_Vienna_State_Opera_building_in_Vienna.jpg"
+ },
+ "opera-teil.jpg": {
+  "title": "File:Wien, die Staatsoper, Teilansicht.jpg",
+  "author": "Dguendel",
+  "license": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Wien,_die_Staatsoper,_Teilansicht.jpg"
+ }
+}

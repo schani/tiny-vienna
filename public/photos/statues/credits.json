@@ -1,0 +1,582 @@
+{
+ "mozart": {
+  "artist": "Hubertl",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:AT_20137_Mozartdenkmal,_Burggarten,_Vienna-5020-Bearbeitet.jpg"
+ },
+ "franz-joseph": {
+  "artist": "Jörg Schwabel",
+  "license": "CC BY-SA 3.0 at",
+  "page": "https://commons.wikimedia.org/wiki/File:Kaiser_Franz_Joseph_I..jpg"
+ },
+ "franz-stephan": {
+  "artist": "Extrawurst",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:WienBurggartenFranzI.jpg"
+ },
+ "herkules": {
+  "artist": "Invisigoth67",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Burggarten_Herkulesbrunnen.jpg"
+ },
+ "goethe": {
+  "artist": "Buchhändler",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Edmund_von_Hellmer_01.JPG"
+ },
+ "abraham": {
+  "artist": "Kierano",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Abraham_Sancta_Clara_Statue.jpg"
+ },
+ "prinz-eugen": {
+  "artist": "C.Stadler/Bwag",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_-_Heldenplatz,_Prinz-Eugen-Denkmal.JPG"
+ },
+ "erzherzog-karl": {
+  "artist": "Gryffindor",
+  "license": "CC BY 2.5",
+  "page": "https://commons.wikimedia.org/wiki/File:Erzherzog_Karl_monument_Vienna_Oct._2006_003.jpg"
+ },
+ "franz-ii": {
+  "artist": "Gryffindor",
+  "license": "CC BY 2.5",
+  "page": "https://commons.wikimedia.org/wiki/File:Emperor_Franz_I._monument_Vienna_Oct._2006_003.jpg"
+ },
+ "joseph-ii": {
+  "artist": "Jebulon",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Joseph_II._Statue_Franz_Anton_Zauner_Josefsplatz_Vienna.jpg"
+ },
+ "macht-land": {
+  "artist": "Gryffindor",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Michaelertrakt_Vienna_Oct._2006_006.jpg"
+ },
+ "macht-see": {
+  "artist": "Thomas Ledl",
+  "license": "CC BY-SA 3.0 at",
+  "page": "https://commons.wikimedia.org/wiki/File:Hofburg_Michaelerplatz_Die_Macht_zur_See.jpg"
+ },
+ "schweizerhof": {
+  "artist": "Gryffindor",
+  "license": "CC BY-SA 2.5",
+  "page": "https://commons.wikimedia.org/wiki/File:Schweizerhof_Vienna_Sept_2006_004.jpg"
+ },
+ "albrecht": {
+  "artist": "SERGiK73",
+  "license": "CC BY-SA 3.0 at",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien,_Erzherzog_Albrecht-Denkmal_auf_der_Albrechtsrampe.jpg"
+ },
+ "danubius": {
+  "artist": "GuentherZ",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:GuentherZ_2008-08-30_1076_Albrechtsbrunnen.jpg"
+ },
+ "mahnmal": {
+  "artist": "Gryffindor",
+  "license": "CC BY 2.5",
+  "page": "https://commons.wikimedia.org/wiki/File:Mahnmal_Albertinaplatz_Vienna_Oct._2006_006.jpg"
+ },
+ "opernbrunnen": {
+  "artist": "Buchhändler",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Operngasse_11.JPG"
+ },
+ "schiller": {
+  "artist": "Thomas Ledl",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Schillerdenkmal,_Vienna.jpg"
+ },
+ "gruen": {
+  "artist": "Werckmeister",
+  "license": "CC BY-SA 2.5",
+  "page": "https://commons.wikimedia.org/wiki/File:Anastasius_Gr%C3%BCn.jpg"
+ },
+ "lenau": {
+  "artist": "Buchhändler",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Schillerpark_16.JPG"
+ },
+ "werfel": {
+  "artist": "Buchhändler",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Schillerpark_20.JPG"
+ },
+ "weinheber": {
+  "artist": "Buchhändler",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Schillerpark_19.JPG"
+ },
+ "donnerbrunnen": {
+  "artist": "Thomas Ledl",
+  "license": "CC BY-SA 3.0 at",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Donnerbrunnen_neuer_Markt.JPG"
+ },
+ "aviano": {
+  "artist": "Herwig Reidlinger",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Marco_d%27Aviano.jpg"
+ },
+ "pestsaeule": {
+  "artist": "C.Stadler/Bwag",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_-_Dreifaltigkeits-_bzw._Pests%C3%A4ule.JPG"
+ },
+ "josefsbrunnen": {
+  "artist": "C.Stadler/Bwag",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_-_Josefsbrunnen_am_Graben.JPG"
+ },
+ "leopoldsbrunnen": {
+  "artist": "Gugerell",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_01_Leopoldsbrunnen_a.jpg"
+ },
+ "karl-grosse": {
+  "artist": "Photo: Andreas Praefcke",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Peterskirche_au%C3%9Fen_Relief_Karl_der_Gro%C3%9Fe.jpg"
+ },
+ "tuchmacher": {
+  "artist": "GuentherZ",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:GuentherZ_2008-08-20_0264_Wien01_Tuchmacherbrunnen.jpg"
+ },
+ "capistran": {
+  "artist": "C.Stadler/Bwag",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_-_Stephansdom,_Capistrankanzel_(1).JPG"
+ },
+ "ernst-epitaph": {
+  "artist": "Greffono",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Leopold-Ernst-Epitaph.jpg"
+ },
+ "stock-im-eisen": {
+  "artist": "Peter Gugerell",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_01_Stock-im-Eisen-Platz_03_a.jpg"
+ },
+ "gutenberg": {
+  "artist": "Wikimedia Commons",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:WienGutenbergDenkmal.jpg"
+ },
+ "moses": {
+  "artist": "Gugerell",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_01_Mosesbrunnen_a.jpg"
+ },
+ "sarepta": {
+  "artist": "Invisigoth67",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Witwe-von-Sarepta-Brunnen_2.jpg"
+ },
+ "hofbauer": {
+  "artist": "Hubertl (talk)",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:AT-20938_Clemens_Maria_Hofbauer-_Denkmal_Minoritenplatz.JPG"
+ },
+ "figl": {
+  "artist": "Gugerell",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_01_Minoritenplatz_k.jpg"
+ },
+ "alt": {
+  "artist": "Hubertl",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_-_Innere_Stadt_-_Minoritenplatz_-_Rudolf_von_Alt_-_01.JPG"
+ },
+ "raiffeisen": {
+  "artist": "MBq",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Palais_Niederoesterreich_Raiffeisen.jpg"
+ },
+ "ister": {
+  "artist": "RogerSandega",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Isterbrunnen_altes_landhaus.JPG"
+ },
+ "wasserwellen": {
+  "artist": "GuentherZ",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:GuentherZ_2009-07-24_0626_Wasserwellen-Lebens-Brunnen.jpg"
+ },
+ "oelberg": {
+  "artist": "Austriantraveler",
+  "license": "CC BY-SA 3.0 at",
+  "page": "https://commons.wikimedia.org/wiki/File:Vienna_Michaelerkirche_Oelberg.JPG"
+ },
+ "alban-berg": {
+  "artist": "Clemens Mosch",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Albanbergdenkmal3.jpg"
+ },
+ "operngasse-relief": {
+  "artist": "Herzi Pinki",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Sculpture_by_Ernst_Wenzelis,_Opernring_4,_Vienna.jpg"
+ },
+ "pegasus-l": {
+  "artist": "Linie29",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Pegasusstatue_Links_Staatsoper.jpg"
+ },
+ "pegasus-r": {
+  "artist": "Linie29",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Pegasusstatue_Rechts_Staatsoper_2.jpg"
+ },
+ "muse-heroismus": {
+  "artist": "Herzi Pinki",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Loggia,_Vienna_state_opera,_statue_(no._1_from_left)_of_heroism.jpg"
+ },
+ "muse-drama": {
+  "artist": "Herzi Pinki",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Loggia,_Vienna_state_opera,_statue_(no._2_from_left)_of_tragedy_(Melpomene).jpg"
+ },
+ "muse-phantasie": {
+  "artist": "Herzi Pinki",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Loggia,_Vienna_state_opera,_statue_(no._3_from_left)_of_fantasy.jpg"
+ },
+ "muse-komoedie": {
+  "artist": "Herzi Pinki",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Loggia,_Vienna_state_opera,_statue_(no._4_from_left)_of_comedy_(Thalia).jpg"
+ },
+ "muse-liebe": {
+  "artist": "Herzi Pinki",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Loggia,_Vienna_state_opera,_statue_(no._5_from_left)_of_love.jpg"
+ },
+ "herakles-stier": {
+  "artist": "Richie61Lionheart",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Herakles_faengt_den_kretischen_stier.jpg"
+ },
+ "herakles-loewe": {
+  "artist": "Richie61Lionheart",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Herakles_toetet_den_nemeischen_loewen.jpg"
+ },
+ "herakles-antaeus": {
+  "artist": "Ralf Roletschek",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:13-05-24-wien-RalfR-136.jpg"
+ },
+ "herakles-busiris": {
+  "artist": "Ralf Roletschek",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:13-05-24-wien-RalfR-137.jpg"
+ },
+ "herakles-cerberus": {
+  "artist": "Donald Judge",
+  "license": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:18.7.22_Vienna_295_(52226998224).jpg"
+ },
+ "jasomirgott": {
+  "artist": "C.Stadler/Bwag",
+  "license": "CC BY-SA 3.0 at",
+  "page": "https://commons.wikimedia.org/wiki/File:Heinrich_II_Jasomirgott.JPG"
+ },
+ "exekutive": {
+  "artist": "Gugerell",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_01_Denkmal_der_Exekutive_a.jpg"
+ },
+ "delphin-links": {
+  "artist": "GuentherZ",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:GuentherZ_2009-07-03_L_1161_Wandzierbrunnen_Knabe_mit_Delphin.jpg"
+ },
+ "delphin-rechts": {
+  "artist": "GuentherZ",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:GuentherZ_2009-07-03_R_1163_Wandzierbrunnen_Knabe_mit_Delphin.jpg"
+ },
+ "neueburg-01": {
+  "artist": "Photo: Andreas Praefcke",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Neue_Burg_Statue_01_Markomanne.jpg"
+ },
+ "neueburg-02": {
+  "artist": "Photo: Andreas Praefcke",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Neue_Burg_Statue_02_R%C3%B6mischer_Soldat.jpg"
+ },
+ "neueburg-03": {
+  "artist": "Photo: Andreas Praefcke",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Neue_Burg_Statue_03_Bajuware.jpg"
+ },
+ "neueburg-04": {
+  "artist": "Photo: Andreas Praefcke",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Neue_Burg_Statue_04_Glaubensbote.jpg"
+ },
+ "neueburg-05": {
+  "artist": "Photo: Andreas Praefcke",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Neue_Burg_Statue_05_Slawe.jpg"
+ },
+ "neueburg-06": {
+  "artist": "Photo: Andreas Praefcke",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Neue_Burg_Statue_06_Fr%C3%A4nkischer_Graf.jpg"
+ },
+ "neueburg-07": {
+  "artist": "Photo: Andreas Praefcke",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Neue_Burg_Statue_07_Magyare.jpg"
+ },
+ "neueburg-08": {
+  "artist": "Photo: Andreas Praefcke",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Neue_Burg_Statue_08_Kreuzfahrer.jpg"
+ },
+ "neueburg-09": {
+  "artist": "Photo: Andreas Praefcke",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Neue_Burg_Statue_09_Seefahrer.jpg"
+ },
+ "neueburg-10": {
+  "artist": "Photo: Andreas Praefcke",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Neue_Burg_Statue_10_Ritter.jpg"
+ },
+ "neueburg-11": {
+  "artist": "Photo: Andreas Praefcke",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Neue_Burg_Statue_11_Magister.jpg"
+ },
+ "neueburg-12": {
+  "artist": "Photo: Andreas Praefcke",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Neue_Burg_Statue_12_Kaufherr.jpg"
+ },
+ "neueburg-13": {
+  "artist": "Photo: Andreas Praefcke",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Neue_Burg_Statue_13_B%C3%BCrger.jpg"
+ },
+ "neueburg-14": {
+  "artist": "Photo: Andreas Praefcke",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Neue_Burg_Statue_14_Bergmann.jpg"
+ },
+ "neueburg-15": {
+  "artist": "Photo: Andreas Praefcke",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Neue_Burg_Statue_15_Landsknecht.jpg"
+ },
+ "neueburg-16": {
+  "artist": "Photo: Andreas Praefcke",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Neue_Burg_Statue_16_Wallensteinischer_Soldat.jpg"
+ },
+ "neueburg-17": {
+  "artist": "Photo: Andreas Praefcke",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Neue_Burg_Statue_17_Pole_1683.jpg"
+ },
+ "neueburg-18": {
+  "artist": "Photo: Andreas Praefcke",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Neue_Burg_Statue_18_Wiener_B%C3%BCrger_1683.jpg"
+ },
+ "neueburg-19": {
+  "artist": "Photo: Andreas Praefcke",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Neue_Burg_Statue_19_Befreiter_Bauer.jpg"
+ },
+ "neueburg-20": {
+  "artist": "Photo: Andreas Praefcke",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Neue_Burg_Statue_20_Tiroler_1809.jpg"
+ },
+ "monumental-break": {
+  "artist": "Mister No",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Graben_-_panoramio_(6).jpg"
+ },
+ "rubens": {
+  "artist": "Yair-haklai",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Statue_of_Rubens-Vienna.jpg"
+ },
+ "duerer": {
+  "artist": "Maclemo",
+  "license": "CC BY-SA 3.0 at",
+  "page": "https://commons.wikimedia.org/wiki/File:Duererkuenstlerhaus.JPG"
+ },
+ "leonardo": {
+  "artist": "Yair Haklai",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Statue_of_Leonardo_da_Vinci-Vienna.jpg"
+ },
+ "tizian": {
+  "artist": "Yair Haklai",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Statue_of_Tizian-Vienna.jpg"
+ },
+ "bramante": {
+  "artist": "Yair Haklai",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Statue_of_Donato_Bramante_by_Emmerich_Alexius_Swoboda_von_Wikingen_at_K%C3%BCnstlerhaus_Wien.jpg"
+ },
+ "velazquez": {
+  "artist": "Yair Haklai",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Statue_of_Velazquez-Vienna.jpg"
+ },
+ "raffael": {
+  "artist": "Yair Haklai",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Statue_of_Raphael-Vienna.jpg"
+ },
+ "michelangelo": {
+  "artist": "Yair Haklai",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Statue_of_Michelangelo-Vienna.jpg"
+ },
+ "girardi": {
+  "artist": "Conny Duck",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Girardi_Denkmal.jpg"
+ },
+ "zamenhof": {
+  "artist": "Radioclare",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Zamenhof_monument_in_Vienna_(side).jpg"
+ },
+ "triton-nymphe": {
+  "artist": "Alexbartek",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Triton-_und_Nymphenbrunnen_im_Volksgarten,_Wien.jpg"
+ },
+ "schwarzenberg": {
+  "artist": "Thomas Ledl",
+  "license": "CC BY-SA 3.0 at",
+  "page": "https://commons.wikimedia.org/wiki/File:Schwarzenbergdenkmal_Ansicht_1.jpg"
+ },
+ "mosaik-hafnersteig": {
+  "artist": "Herzi Pinki",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Mosaic_by_Paul_Meissner,_Hafnersteig_3,_Vienna.jpg"
+ },
+ "feuerschale": {
+  "artist": "Martin Gerlach jun., Wien Museum",
+  "license": "CC0",
+  "page": "https://sammlung.wienmuseum.at/objekt/31118-aeusseres-burgtor-feuerschale-des-oesterreichischen-heldendenkmals/"
+ },
+ "opernbrunnen-e": {
+  "artist": "Manfred Werner (Tsui)",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Loreley-Brunnen_Herbert-von-Karajan-Platz_Wien_2023-07-29_a.jpg"
+ },
+ "austriabrunnen": {
+  "artist": "Tokfo",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Austriabrunnen_(20941)_IMG_5163.jpg"
+ },
+ "donaunixenbrunnen": {
+  "artist": "Marek Śliwecki",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_-_Donaunixenbrunnen.jpg"
+ },
+ "herakles-prometheus": {
+  "artist": "Herzi Pinki",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Heracles_and_Prometheus_by_Josef_Lax,_Hofburg.jpg"
+ },
+ "herakles-hippolyta": {
+  "artist": "Herzi Pinki",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Heracles_and_the_Girdle_of_Hippolyta_by_Hans_Scherpe,_Hofburg.jpg"
+ },
+ "herakles-hydra": {
+  "artist": "Herzi Pinki",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Heracles_and_the_Lernaean_Hydra_by_Edmund_Hofmann,_Hofburg.jpg"
+ },
+ "quadriga": {
+  "artist": "Karl Gruber",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Hofbibliothek-Wien_8158.jpg"
+ },
+ "atlas-himmel": {
+  "artist": "Dguendel",
+  "license": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien-Innenstadt,_die_%C3%96sterreichische_Nationalbibliothek,_Atlas.JPG"
+ },
+ "atlas-erde": {
+  "artist": "Thomas Quine",
+  "license": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Golden_globe_(12437195855).jpg"
+ },
+ "vermaehlungsbrunnen": {
+  "artist": "Diego Delso",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Fuente_de_la_boda,_Viena,_Austria,_2020-01-31,_DD_04.jpg"
+ },
+ "ankeruhr": {
+  "artist": "Thomas Ledl",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Ankeruhr,_Hoher_Markt,_Vienna.jpg"
+ },
+ "papstkreuz": {
+  "artist": "GuentherZ",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:GuentherZ_2006-05-20_0467_Papstkreuz.jpg"
+ },
+ "deserteursdenkmal": {
+  "artist": "Dietmar Rabich",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien,_Denkmal_f%C3%BCr_die_Verfolgten_der_NS-Milit%C3%A4rjustiz_--_2018_--_3130.jpg"
+ },
+ "francesco-minoriten": {
+  "artist": "Andreas Faessler",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Franzassisi.jpg"
+ },
+ "vier-elemente": {
+  "artist": "Ewald Judt",
+  "license": "CC BY 4.0",
+  "page": "https://austria-forum.org/af/Bilder_und_Videos/Bilder_Wien/1010/6833"
+ },
+ "palmenhaus-brunnen": {
+  "artist": "Ewald Judt",
+  "license": "CC BY 4.0",
+  "page": "https://austria-forum.org/af/Bilder_und_Videos/Bilder_Wien/1010/5166"
+ },
+ "engelsturz": {
+  "artist": "Dennis G. Jarvis",
+  "license": "CC BY-SA 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Austria-02989_-_St._Michael_%26_Lucifer_(32933900895).jpg"
+ },
+ "canon": {
+  "artist": "Austriantraveler",
+  "license": "CC BY-SA 3.0 at",
+  "page": "https://commons.wikimedia.org/wiki/File:Canon-Denkmal_Stadtpark_Vienna_02.JPG"
+ },
+ "otto-wagner": {
+  "artist": "RogerSandega",
+  "license": "CC BY 3.0 at",
+  "page": "https://commons.wikimedia.org/wiki/File:Otto_wagner_denkmal.JPG"
+ },
+ "beethoven": {
+  "artist": "GFreihalter",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Innere_Stadt_Beethoven-Denkmal_920.jpg"
+ },
+ "mariensaeule": {
+  "artist": "Gugerell",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_01_Am_Hof_Mariens%C3%A4ule_a.jpg"
+ }
+}

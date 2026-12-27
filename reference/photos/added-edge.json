@@ -1,0 +1,300 @@
+{
+ "rubens": [
+  {
+   "title": "File:Statue of Rubens-Vienna.jpg",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Statue_of_Rubens-Vienna.jpg/1280px-Statue_of_Rubens-Vienna.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Statue_of_Rubens-Vienna.jpg",
+   "artist": "Yair-haklai",
+   "license": "CC BY-SA 3.0",
+   "desc": "This is a photo of public art indexed in a public art catalogue of Vienna (Austria) under the number: 48132 (commons, de) .",
+   "file": "rubens/0.jpg",
+   "n": 0
+  },
+  {
+   "title": "File:Wien Künstlerhaus Peter Paul Rubens-Statue 1.jpg",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Wien_K%C3%BCnstlerhaus_Peter_Paul_Rubens-Statue_1.jpg/1280px-Wien_K%C3%BCnstlerhaus_Peter_Paul_Rubens-Statue_1.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Wien_K%C3%BCnstlerhaus_Peter_Paul_Rubens-Statue_1.jpg",
+   "artist": "Manfred Werner - Tsui",
+   "license": "CC BY-SA 3.0",
+   "desc": "This is a photo of public art indexed in a public art catalogue of Vienna (Austria) under the number: 48132 (commons, de) .",
+   "file": "rubens/1.jpg",
+   "n": 1
+  },
+  {
+   "title": "File:Wien Künstlerhaus Peter Paul Rubens-Statue 2.jpg",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Wien_K%C3%BCnstlerhaus_Peter_Paul_Rubens-Statue_2.jpg/1280px-Wien_K%C3%BCnstlerhaus_Peter_Paul_Rubens-Statue_2.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Wien_K%C3%BCnstlerhaus_Peter_Paul_Rubens-Statue_2.jpg",
+   "artist": "Manfred Werner - Tsui",
+   "license": "CC BY-SA 3.0",
+   "desc": "This is a photo of public art indexed in a public art catalogue of Vienna (Austria) under the number: 48132 (commons, de) .",
+   "file": "rubens/2.jpg",
+   "n": 2
+  }
+ ],
+ "duerer": [
+  {
+   "title": "File:Duererkuenstlerhaus.JPG",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Duererkuenstlerhaus.JPG/1280px-Duererkuenstlerhaus.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File:Duererkuenstlerhaus.JPG",
+   "artist": "Maclemo",
+   "license": "CC BY-SA 3.0 at",
+   "desc": "This is a photo of public art indexed in a public art catalogue of Vienna (Austria) under the number: 48133 (commons, de) .",
+   "file": "duerer/0.jpg",
+   "n": 0
+  },
+  {
+   "title": "File:Künstlerhaus Wien Albrecht Dürer 2016.jpg",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/K%C3%BCnstlerhaus_Wien_Albrecht_D%C3%BCrer_2016.jpg/1280px-K%C3%BCnstlerhaus_Wien_Albrecht_D%C3%BCrer_2016.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:K%C3%BCnstlerhaus_Wien_Albrecht_D%C3%BCrer_2016.jpg",
+   "artist": "Manfred Werner (Tsui)",
+   "license": "CC BY-SA 3.0",
+   "desc": "This is a photo of public art indexed in a public art catalogue of Vienna (Austria) under the number: 48133 (commons, de) .",
+   "file": "duerer/1.jpg",
+   "n": 1
+  }
+ ],
+ "leonardo": [
+  {
+   "title": "File:Statue of Leonardo da Vinci-Vienna.jpg",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Statue_of_Leonardo_da_Vinci-Vienna.jpg/1280px-Statue_of_Leonardo_da_Vinci-Vienna.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Statue_of_Leonardo_da_Vinci-Vienna.jpg",
+   "artist": "Yair Haklai",
+   "license": "CC BY-SA 3.0",
+   "desc": "This is a photo of public art indexed in a public art catalogue of Vienna (Austria) under the number: 48134 (commons, de) .",
+   "file": "leonardo/0.jpg",
+   "n": 0
+  }
+ ],
+ "tizian": [
+  {
+   "title": "File:Statue of Tizian-Vienna.jpg",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Statue_of_Tizian-Vienna.jpg/1280px-Statue_of_Tizian-Vienna.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Statue_of_Tizian-Vienna.jpg",
+   "artist": "Yair Haklai",
+   "license": "CC BY-SA 4.0",
+   "desc": "Statue of Tizian in Vienna.",
+   "file": "tizian/0.jpg",
+   "n": 0
+  }
+ ],
+ "bramante": [
+  {
+   "title": "File:Statue of Donato Bramante by Emmerich Alexius Swoboda von Wikingen at Künstlerhaus Wien.jpg",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Statue_of_Donato_Bramante_by_Emmerich_Alexius_Swoboda_von_Wikingen_at_K%C3%BCnstlerhaus_Wien.jpg/500px-Statue_of_Donato_Bramante_by_Emmerich_Alexius_Swoboda_von_Wikingen_at_K%C3%BCnstlerhaus_Wien.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Statue_of_Donato_Bramante_by_Emmerich_Alexius_Swoboda_von_Wikingen_at_K%C3%BCnstlerhaus_Wien.jpg",
+   "artist": "Yair Haklai",
+   "license": "CC BY-SA 4.0",
+   "desc": "This is a photo of public art indexed in a public art catalogue of Vienna (Austria) under the number: 48136 (commons, de) .",
+   "file": "bramante/0.jpg",
+   "n": 0
+  },
+  {
+   "title": "File:Bramantekuenstlerhaus.JPG",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Bramantekuenstlerhaus.JPG/1280px-Bramantekuenstlerhaus.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File:Bramantekuenstlerhaus.JPG",
+   "artist": "Maclemo",
+   "license": "CC BY-SA 3.0 at",
+   "desc": "This is a photo of public art indexed in a public art catalogue of Vienna (Austria) under the number: 48136 (commons, de) .",
+   "file": "bramante/1.jpg",
+   "n": 1
+  }
+ ],
+ "velazquez": [
+  {
+   "title": "File:Statue of Velazquez-Vienna.jpg",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/Statue_of_Velazquez-Vienna.jpg/1280px-Statue_of_Velazquez-Vienna.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Statue_of_Velazquez-Vienna.jpg",
+   "artist": "Yair Haklai",
+   "license": "CC BY-SA 3.0",
+   "desc": "This is a photo of public art indexed in a public art catalogue of Vienna (Austria) under the number: 48137 (commons, de) .",
+   "file": "velazquez/0.jpg",
+   "n": 0
+  }
+ ],
+ "raffael": [
+  {
+   "title": "File:Statue of Raphael-Vienna.jpg",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d9/Statue_of_Raphael-Vienna.jpg/1280px-Statue_of_Raphael-Vienna.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Statue_of_Raphael-Vienna.jpg",
+   "artist": "Yair Haklai",
+   "license": "CC BY-SA 3.0",
+   "desc": "This is a photo of public art indexed in a public art catalogue of Vienna (Austria) under the number: 48139 (commons, de) .",
+   "file": "raffael/0.jpg",
+   "n": 0
+  }
+ ],
+ "michelangelo": [
+  {
+   "title": "File:Statue of Michelangelo-Vienna.jpg",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Statue_of_Michelangelo-Vienna.jpg/1280px-Statue_of_Michelangelo-Vienna.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Statue_of_Michelangelo-Vienna.jpg",
+   "artist": "Yair Haklai",
+   "license": "CC BY-SA 3.0",
+   "desc": "This is a photo of public art indexed in a public art catalogue of Vienna (Austria) under the number: 48138 (commons, de) .",
+   "file": "michelangelo/0.jpg",
+   "n": 0
+  }
+ ],
+ "girardi": [
+  {
+   "title": "File:Girardi Denkmal.jpg",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ae/Girardi_Denkmal.jpg/1280px-Girardi_Denkmal.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Girardi_Denkmal.jpg",
+   "artist": "Conny Duck",
+   "license": "CC BY-SA 4.0",
+   "desc": "Girardi Denkmal von Otto Hofner im Girardipark, Wien, Innere Stadt. Aufschrift am Sockel: Dem Meister volkstümlicher Schauspielkunst Alexander Girardi 1850 - 1918 Das dankbare Wien",
+   "file": "girardi/0.jpg",
+   "n": 0
+  },
+  {
+   "title": "File:Girardipark 04.JPG",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/Girardipark_04.JPG/1280px-Girardipark_04.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File:Girardipark_04.JPG",
+   "artist": "Buchhändler",
+   "license": "CC BY-SA 3.0",
+   "desc": "Denkmal für Alexander Girardi (1929) von Otto Hofner, Girardipark, Wien",
+   "file": "girardi/1.jpg",
+   "n": 1
+  },
+  {
+   "title": "File:Girardi-01.jpg",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Girardi-01.jpg/960px-Girardi-01.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Girardi-01.jpg",
+   "artist": "Sculptor: Otto HofnerImage: Priwo",
+   "license": "CC BY-SA 3.0",
+   "desc": "This is a photo of public art indexed in a public art catalogue of Vienna (Austria) under the number: 70928 (commons, de) .",
+   "file": "girardi/2.jpg",
+   "n": 2
+  }
+ ],
+ "zamenhof": [
+  {
+   "title": "File:Zamenhof monument in Vienna (side).jpg",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Zamenhof_monument_in_Vienna_%28side%29.jpg/1280px-Zamenhof_monument_in_Vienna_%28side%29.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Zamenhof_monument_in_Vienna_(side).jpg",
+   "artist": "Radioclare",
+   "license": "CC BY-SA 4.0",
+   "desc": "This is a photo of public art indexed in a public art catalogue of Vienna (Austria) under the number: 70995 (commons, de) .",
+   "file": "zamenhof/0.jpg",
+   "n": 0
+  },
+  {
+   "title": "File:Zamenhof monument in Vienna (front).jpg",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Zamenhof_monument_in_Vienna_%28front%29.jpg/1280px-Zamenhof_monument_in_Vienna_%28front%29.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Zamenhof_monument_in_Vienna_(front).jpg",
+   "artist": "Radioclare",
+   "license": "CC BY-SA 4.0",
+   "desc": "This is a photo of public art indexed in a public art catalogue of Vienna (Austria) under the number: 70995 (commons, de) .",
+   "file": "zamenhof/1.jpg",
+   "n": 1
+  },
+  {
+   "title": "File:Esperantopark 03.JPG",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Esperantopark_03.JPG/1280px-Esperantopark_03.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File:Esperantopark_03.JPG",
+   "artist": "Buchhändler",
+   "license": "CC BY-SA 3.0",
+   "desc": "Esperantopark mit Zamenhof-Denkmal in Wien This media shows the protected monument with ObjektID 450 in Austria. (Commons, de, Wikidata)",
+   "file": "zamenhof/2.jpg",
+   "n": 2
+  }
+ ],
+ "triton-nymphe": [
+  {
+   "title": "File:Triton- und Nymphenbrunnen im Volksgarten, Wien.jpg",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Triton-_und_Nymphenbrunnen_im_Volksgarten%2C_Wien.jpg/1280px-Triton-_und_Nymphenbrunnen_im_Volksgarten%2C_Wien.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Triton-_und_Nymphenbrunnen_im_Volksgarten,_Wien.jpg",
+   "artist": "Alexbartek",
+   "license": "CC BY-SA 4.0",
+   "desc": "This is a photo of public art indexed in a public art catalogue of Vienna (Austria) under the number: 47975 (commons, de) .",
+   "file": "triton-nymphe/0.jpg",
+   "n": 0
+  },
+  {
+   "title": "File:Wien Volksgarten Triton und Nymphenbrunnen Juni.jpg",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Wien_Volksgarten_Triton_und_Nymphenbrunnen_Juni.jpg/1280px-Wien_Volksgarten_Triton_und_Nymphenbrunnen_Juni.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Wien_Volksgarten_Triton_und_Nymphenbrunnen_Juni.jpg",
+   "artist": "Photo: Andreas Praefcke",
+   "license": "CC BY 3.0",
+   "desc": "Wien, Volksgarten, Triton- und Nymphenbrunnen",
+   "file": "triton-nymphe/1.jpg",
+   "n": 1
+  },
+  {
+   "title": "File:Wien 150 (7087748121).jpg",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3b/Wien_150_%287087748121%29.jpg/1280px-Wien_150_%287087748121%29.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Wien_150_(7087748121).jpg",
+   "artist": "János Korom Dr. from Wien, Austria",
+   "license": "CC BY-SA 2.0",
+   "desc": "Volksgarten Triton und Nymphenbrunnen",
+   "file": "triton-nymphe/2.jpg",
+   "n": 2
+  },
+  {
+   "title": "File:Wien - Triton- und Nymphenbrunnen.jpg",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/Wien_-_Triton-_und_Nymphenbrunnen.jpg/1280px-Wien_-_Triton-_und_Nymphenbrunnen.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Wien_-_Triton-_und_Nymphenbrunnen.jpg",
+   "artist": "Marek Śliwecki",
+   "license": "CC BY-SA 4.0",
+   "desc": "Triton- und Nymphenbrunnen",
+   "file": "triton-nymphe/3.jpg",
+   "n": 3
+  },
+  {
+   "title": "File:Wien Volksgarten Triton und Nymphenbrunnen.jpg",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/Wien_Volksgarten_Triton_und_Nymphenbrunnen.jpg/1280px-Wien_Volksgarten_Triton_und_Nymphenbrunnen.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Wien_Volksgarten_Triton_und_Nymphenbrunnen.jpg",
+   "artist": "Invisigoth67",
+   "license": "CC BY-SA 3.0",
+   "desc": "Wien, Triton- und Nymphenbrunnen im Volksgarten",
+   "file": "triton-nymphe/4.jpg",
+   "n": 4
+  }
+ ],
+ "schwarzenberg": [
+  {
+   "title": "File:Schwarzenbergdenkmal Ansicht 1.jpg",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Schwarzenbergdenkmal_Ansicht_1.jpg/1280px-Schwarzenbergdenkmal_Ansicht_1.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Schwarzenbergdenkmal_Ansicht_1.jpg",
+   "artist": "Thomas Ledl",
+   "license": "CC BY-SA 3.0 at",
+   "desc": "This is a photo of public art indexed in a public art catalogue of Vienna (Austria) under the number: 48290 (commons, de) .",
+   "file": "schwarzenberg/0.jpg",
+   "n": 0
+  },
+  {
+   "title": "File:Schwarzenbergdenkmal Ansicht 2.jpg",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Schwarzenbergdenkmal_Ansicht_2.jpg/1280px-Schwarzenbergdenkmal_Ansicht_2.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Schwarzenbergdenkmal_Ansicht_2.jpg",
+   "artist": "Thomas Ledl",
+   "license": "CC BY-SA 3.0 at",
+   "desc": "This is a photo of public art indexed in a public art catalogue of Vienna (Austria) under the number: 48290 (commons, de) .",
+   "file": "schwarzenberg/1.jpg",
+   "n": 1
+  }
+ ],
+ "mosaik-hafnersteig": [
+  {
+   "title": "File:Mosaic by Paul Meissner, Hafnersteig 3, Vienna.jpg",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Mosaic_by_Paul_Meissner%2C_Hafnersteig_3%2C_Vienna.jpg/1280px-Mosaic_by_Paul_Meissner%2C_Hafnersteig_3%2C_Vienna.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Mosaic_by_Paul_Meissner,_Hafnersteig_3,_Vienna.jpg",
+   "artist": "Herzi Pinki",
+   "license": "CC BY-SA 4.0",
+   "desc": "Mosaik an der Fassade des Hauses Franz-Josefs-Kai 17 / Hafnersteig 5 an der Fassade zum Hafnersteig. Das Mosaik stammt von Paul Meissner aus dem Jahre 1955 [1]",
+   "file": "mosaik-hafnersteig/0.jpg",
+   "n": 0
+  }
+ ],
+ "feuerschale": [
+  {
+   "title": "Äußeres Burgtor, Feuerschale des österreichischen Heldendenkmals",
+   "url": "https://sammlung.wienmuseum.at/images/objects/31118/2067672_full.jpg",
+   "page": "https://sammlung.wienmuseum.at/objekt/31118-aeusseres-burgtor-feuerschale-des-oesterreichischen-heldendenkmals/",
+   "artist": "Martin Gerlach jun., Wien Museum",
+   "license": "CC0",
+   "desc": "1934, Wien Museum Inv. 210240",
+   "file": "feuerschale/0.jpg",
+   "n": 0
+  }
+ ]
+}

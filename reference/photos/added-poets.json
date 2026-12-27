@@ -1,0 +1,54 @@
+{
+ "engelsturz": [
+  {
+   "title": "File:Austria-02989 - St. Michael & Lucifer (32933900895).jpg",
+   "artist": "Dennis G. Jarvis",
+   "license": "CC BY-SA 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Austria-02989_-_St._Michael_%26_Lucifer_(32933900895).jpg",
+   "file": "engelsturz/0.jpg",
+   "desc": "St. Michael sending Lucifer to hell above the entrance.\nSt. Michael's Church is one of the oldest churches in Vienna, and one of its few remaining Romanesque buildings. It is dedicated to the Archange"
+  },
+  {
+   "title": "File:Portal der Michaelerkirche 01.jpg",
+   "artist": "Geolina163",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Portal_der_Michaelerkirche_01.jpg",
+   "file": "engelsturz/1.jpg",
+   "desc": "Michaelerkirche hl. Erzengel Michael, ehem. Hofpfarrkircheː Portal"
+  },
+  {
+   "title": "File:Portal of Saint Michael Church, Vienna.jpg",
+   "artist": "Thomas Ledl",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Portal_of_Saint_Michael_Church,_Vienna.jpg",
+   "file": "engelsturz/2.jpg",
+   "desc": "War in heaven with statues of Archangel Michael and Luzifer, Michaelerkirche in Vienna."
+  },
+  {
+   "title": "File:Skulpturgruppe dem Haupteingang der Michaelerkirche. Wien 1010. Michaelerplatz. Detalle del grupo escultórico del pórtico de entrada de la iglesia de San Miguel de Viena..JPG",
+   "artist": "Álvaro Bonet López",
+   "license": "CC BY-SA 3.0 at",
+   "page": "https://commons.wikimedia.org/wiki/File:Skulpturgruppe_dem_Haupteingang_der_Michaelerkirche._Wien_1010._Michaelerplatz._Detalle_del_grupo_escult%C3%B3rico_del_p%C3%B3rtico_de_entrada_de_la_iglesia_de_San_Miguel_de_Viena..JPG",
+   "file": "engelsturz/3.jpg",
+   "desc": "Esculturas sobre el entablamento del pórtico de acceso principal de la iglesia de San Miguel en Viena, en la plaza del mismo nombre."
+  }
+ ],
+ "stock-im-eisen": [
+  {
+   "title": "File:Wien 01 Stock-im-Eisen-Platz 03 a.jpg",
+   "artist": "Peter Gugerell",
+   "license": "CC0",
+   "page": "https://commons.wikimedia.org/wiki/File:Wien_01_Stock-im-Eisen-Platz_03_a.jpg",
+   "file": "stock-im-eisen/5.jpg",
+   "desc": "Residential building Stock-im-Eisen-Platz 3, Vienna (detail)"
+  },
+  {
+   "title": "File:Stock im Eisen.jpg",
+   "artist": "Hswaton",
+   "license": "CC BY 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Stock_im_Eisen.jpg",
+   "file": "stock-im-eisen/6.jpg",
+   "desc": "Stock im Eisen am Stephansplatz"
+  }
+ ]
+}

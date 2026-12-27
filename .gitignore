@@ -1,0 +1,18 @@
+node_modules
+dist
+__pycache__
+.DS_Store
+
+# caches, test pictures, backups
+.statue-cache
+.vite-cache
+.work
+reference/streets/_shots
+reference/streets/screens
+
+# city panoramas: tens of GB, own terms of use
+scripts/raw_panos
+
+# source and licence unknown
+reference/streets/neuer-markt/2.jpg
+reference/streets/neuer-markt/3.jpg
