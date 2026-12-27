@@ -1,6 +1,7 @@
 import { romanRing } from './hoop';
 import * as THREE from 'three';
 import earcut from 'earcut';
+import { laidByHand } from '../roofSheets';
 
 export type V2 = [number, number];
 export type V3 = [number, number, number];
@@ -339,6 +340,16 @@ export class Kit {
       this.tri(t, p, v, w, 1, undefined, [nor[i], nor[i + 1], nor[i]]);
       this.tri(t, a, u, p);
       this.tri(t, b, w, v);
+    }
+  }
+  /** ridge tiles from a to b, each bedded a little askew and lapping over the one before */
+  ridge(t: Tint, a: V3, b: V3, r: number) {
+    const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.42));
+    const at = (u: number, off: V3): V3 => [a[0] + (b[0] - a[0]) * u + off[0], a[1] + (b[1] - a[1]) * u + off[1], a[2] + (b[2] - a[2]) * u + off[2]];
+    for (let i = 0; i < n; i++) {
+      const j = (k: number) => (chance(i + a[0] * 3.1 + b[2], k + b[0]) - 0.5) * 0.24 * r;
+      const off: V3 = [j(1), j(2), j(3)];
+      this.limb(t, at(i / n, off), at(Math.min(1, (i + 1.12) / n), [off[0] + j(4), off[1] + j(5), off[2] + j(6)]), r * 0.95 + j(7), r * 1.1 + j(8), 5);
     }
   }
   /** part of a flat ring in the x, y plane, angles from the right, counter-clockwise */
@@ -855,8 +866,8 @@ export function churchFinishes(): Record<Finish, THREE.MeshStandardMaterial> {
   }, 0.96);
   return {
     plain: make({ map: pattern(512, plaster, 4) }),
-    tile: make({ map: pattern(1024, (c, s) => { beaverTails(c, s, 20, 24); mottle(c, s, s, 6, 5, 0.09, 6); }, 4) }),
-    sheet: make({ map: pattern(512, (c, s) => seams(c, s, 8), 5), roughness: 0.6, metalness: 0.05 }),
+    tile: laidByHand(make({ map: pattern(1024, (c, s) => { beaverTails(c, s, 20, 24); mottle(c, s, s, 6, 5, 0.09, 6); }, 4) }), 20, 24, 0.8),
+    sheet: laidByHand(make({ map: pattern(512, (c, s) => seams(c, s, 8), 5), roughness: 0.6, metalness: 0.05 }), 0, 0, 0.5),
     block: make({ map: pattern(1024, (c, s) => { ashlar(c, 6.4, 6.4, s / 6.4, 1.05, 0.46, { vary: 0.8, joint: grey(0, 0.2), edge: grey(255, 0.16), line: 0.011 }); mottle(c, s, s, 7, 5, 0.05, 1); mottle(c, s, s, 200, 200, 0.06, 5); }, 6.4) }),
     joint: make({ map: pattern(512, whiteJoints, 5.4) }),
     glass: make({ map: leads, emissiveMap: leads, roughness: 0.3, emissive: new THREE.Color('#ffbd5c'), emissiveIntensity: 0 }),

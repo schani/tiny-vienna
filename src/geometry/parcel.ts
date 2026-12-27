@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { laidByHand } from './roofSheets';
 
 /**
  * Sends finished meshes from a worker to the page. Corner data moves without a copy;
@@ -24,7 +25,7 @@ export interface Parcel { name: string; matrix: number[]; geometries: PackedGeom
 const TYPES = { MeshStandardMaterial: THREE.MeshStandardMaterial, MeshBasicMaterial: THREE.MeshBasicMaterial, MeshLambertMaterial: THREE.MeshLambertMaterial, MeshPhysicalMaterial: THREE.MeshPhysicalMaterial } as const;
 const TEXTURE_PROPS = ['name', 'mapping', 'channel', 'wrapS', 'wrapT', 'magFilter', 'minFilter', 'anisotropy', 'colorSpace', 'flipY', 'generateMipmaps', 'premultiplyAlpha', 'unpackAlignment', 'rotation'] as const;
 /** set by the constructor or by three while drawing */
-const SKIP = new Set(['uuid', 'type', 'version', 'defines', '_listeners']);
+const SKIP = new Set(['uuid', 'type', 'version', 'defines', '_listeners', 'onBeforeCompile', 'customProgramCacheKey']);
 
 /** `extra`: materials to send even if no mesh shows them; the result gives their numbers. */
 export function pack(root: THREE.Object3D, extra: THREE.Material[] = []): { parcel: Parcel; extra: number[]; moved: Transferable[] } {
@@ -61,7 +62,8 @@ export function pack(root: THREE.Object3D, extra: THREE.Material[] = []): { parc
   };
   const material = (m: THREE.Material): PackedMaterial => {
     const type = m.type as keyof typeof TYPES;
-    if (!TYPES[type] || m.customProgramCacheKey()) throw new Error(`material ${m.type} ${m.name} cannot be sent`);
+    const { laid } = m.userData;
+    if (!TYPES[type] || (m.customProgramCacheKey() && !laid)) throw new Error(`material ${m.type} ${m.name} cannot be sent`);
     const plain = new TYPES[type]() as unknown as Record<string, unknown>;
     const p: PackedMaterial = { type, props: {}, colors: {}, textures: {}, defines: m.defines };
     for (const [k, v] of Object.entries(m)) {
@@ -124,6 +126,7 @@ export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Materi
     const slots = mat as unknown as Record<string, unknown>;
     for (const [k, c] of Object.entries(m.colors)) (slots[k] as THREE.Color).fromArray(c);
     for (const [k, t] of Object.entries(m.textures)) slots[k] = textures[t];
+    if (mat.userData.laid) laidByHand(mat as THREE.MeshStandardMaterial, ...(mat.userData.laid as [number, number, number]));
     return mat as THREE.Material;
   });
   const group = new THREE.Group();

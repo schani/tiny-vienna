@@ -25,7 +25,7 @@ export interface TrafficData {
   walkEdges: Array<[number, number, number, number, number, Pt2[]]>;
 }
 
-/** Something on the move, for the sound and the camera; fx, fz is its heading. */
+/** Something on the move, for the camera and those on foot; fx, fz is its heading. */
 export interface Mover {
   kind: 'tram' | 'fiaker' | 'car' | 'bus';
   x: number;

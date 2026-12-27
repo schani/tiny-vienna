@@ -5,7 +5,7 @@ import { tagMesh } from '../cutaway';
 import { SHARP } from '../../render/sharp';
 import { mark } from '../../render/shading';
 import { roomsTexture } from '../facadeSheets';
-import { ROOF_SPAN, seamTexture, tileTexture } from '../roofSheets';
+import { laidByHand, ROOF_SPAN, seamTexture, tileTexture } from '../roofSheets';
 
 /**
  * Building parts for the landmarks of the inner streets.
@@ -867,6 +867,8 @@ function skin(kind: string): THREE.MeshStandardMaterial {
   else if (kind === 'lamp') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.45, emissive: new THREE.Color('#f3f5ff'), emissiveIntensity: 0 })), 'G_CLEAN');
   else if (kind === 'metal') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.38, metalness: 0.4 });
   else m = new THREE.MeshStandardMaterial({ ...base, roughness: kind === 'marble' ? 0.4 : 0.8, map: TEXTURES[kind]?.[1]() ?? null });
+  if (kind === 'tile') laidByHand(m, 16, 18);
+  if (kind === 'seam') laidByHand(m, 0, 0, 0.6);
   if (m.map && !m.map.name) m.map.name = `kit-${kind}`;
   skins.set(kind, m);
   return m;

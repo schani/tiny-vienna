@@ -25,7 +25,7 @@ Each technique from the list, judged for this city. State: 24 December 2026.
 | **Light** | 3D grids of skylight, bounced light and lamplight over the whole map |
 | **Sky** | Sun by date and hour; a small sky for reflections; the cathedral in the Haas-Haus glass |
 | **Weather** | Four seasons, rain, snow, fog, Advent markets and street lights |
-| **Motion and sound** | Wind, smoke, flags, water, small scenes, slow tour; bells, hooves, trams, crowd |
+| **Motion** | Wind, smoke, flags, water, small scenes, slow tour |
 
 Verdicts: **Have** · **Later** = worth it, not built · **No**.
 
@@ -253,19 +253,6 @@ Verdicts: **Have** · **Later** = worth it, not built · **No**.
 | Juice; Squash & Stretch; Anticipation; Follow-Through | Have | A clicked building jumps and its lit windows flare; churches ring; pigeons fly up |
 | Hit Stop; Screen Shake; Coyote Time; Input Buffering; Animation Canceling | No | For action games |
 | Haptics / Rumble | No | |
-
-## Audio
-
-| Technique | Verdict | Here |
-| --- | --- | --- |
-| Ambient Soundscapes | Have | Crowd, traffic, birds, water, wind and rain by place, hour and season |
-| Spatial Audio; Dynamic Mixing | Have | Listener at the view centre; zooming out leaves wind and bells |
-| Procedural Audio | Have | Every sound is computed |
-| Footstep Surface Detection | Have | For horses: setts or asphalt |
-| Adaptive Music | Later | Faint, near the Staatsoper and buskers |
-| HRTF; Occlusion / Obstruction; Reverb Zones; Convolution Reverb; Ambisonics; Doppler Effect | No | For a listener on the street, not above the roofs |
-
-Browsers allow sound only after a click, so it needs a button, off by default.
 
 ## World Building
 

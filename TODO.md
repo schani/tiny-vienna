@@ -29,15 +29,15 @@ Measure with `scripts/check_traffic.mjs` and `scripts/check_walkers.mjs`.
 - [ ] Loading takes about 9 s in the test browser. Next step: build ordinary houses and ground in workers too.
 - [ ] No pinch-to-zoom; the panel does not collapse on phones.
 - [ ] The page needs about 1.3 GB in all, perhaps too much for older phones.
-- [ ] Sound was measured, never listened to. Safari and Firefox are untested.
+- [ ] Safari and Firefox are untested.
 
 ## Surfaces
 
 - [ ] Gravel and green bike lanes have only about 50 pixels per metre.
 - [ ] Phones get façade drawings at half resolution, to save memory.
-- [ ] Kerbs and street furniture are dead straight.
+- [ ] Kerbs and street furniture only waver with the picture; none has dents or a lean of its own.
 - [ ] The large pale-green roof near the Mölkerbastei is bare.
-- [ ] Dirt, damage, litter, wall fittings, sagging and odd tiles are invented, not surveyed.
+- [ ] Dirt, damage, litter, wall fittings, sagging, odd tiles and the look of chimneys and dormers are invented, not surveyed.
 
 ## Façades and shops
 

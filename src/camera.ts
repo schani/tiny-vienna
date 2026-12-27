@@ -59,8 +59,6 @@ export class IsometricCameraController {
   private keepIn: (x: number, z: number) => [number, number];
   onClick?: (clientX: number, clientY: number) => void;
   onDoubleClick?: (clientX: number, clientY: number) => void;
-  onAzimuthChange?: (azimuthRad: number) => void;
-  private shownAzimuth = NaN;
 
   constructor(dom: HTMLElement, keepIn: (x: number, z: number) => [number, number], private ground: (x: number, z: number) => number = () => 0) {
     this.dom = dom;
@@ -223,9 +221,6 @@ export class IsometricCameraController {
 
     this.follow(this.current, this.shift, dt);
     this.aim(this.camera, this.current, this.shift);
-    if (this.current.azimuth === this.shownAzimuth) return;
-    this.shownAzimuth = this.current.azimuth;
-    this.onAzimuthChange?.(this.shownAzimuth);
   }
 
   /** moves a view towards the goal, and onto it at the end */

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { laidByHand } from '../roofSheets';
 import { type Casement, casement, drawn, flutes, metalSheet, roofSeams, roofTiles, roughCourses } from './hofburgSkins';
 import { overthrow } from './hofburgGate';
 import { festoon, garland, leaf, scroll, shell, type Strand, strandGeometry, swag } from './hofburgOrnament';
@@ -137,9 +138,9 @@ export function buildMichaelertrakt(buildingIdx: number, emissiveMaterials: THRE
   const rustic = flat('#ffffff', { map: roughCourses() });
   rustic.map!.offset.set(0, 0.2);
   const fluted = flat('#ffffff', { map: flutes(12) });
-  const metal = flat('#585f60', { map: roofSeams(), roughness: 0.7 });
-  const copper = flat('#a2d3b9', { map: roofSeams(), roughness: 0.65 });
-  const tile = flat('#7d5a49', { map: roofTiles() });
+  const metal = laidByHand(flat('#585f60', { map: roofSeams(), roughness: 0.7 }), 0, 0, 0.6);
+  const copper = laidByHand(flat('#a2d3b9', { map: roofSeams(), roughness: 0.65 }), 0, 0, 0.6);
+  const tile = laidByHand(flat('#7d5a49', { map: roofTiles() }), 16, 18);
   // dome skins run round the lathe: u once around, v once from foot to crown
   const skin = (base: string, light: string, seam: string, around: number, rows: number) => flat('#ffffff', { map: metalSheet(base, light, seam, 1 / around, 1 / rows), roughness: 0.6 });
   const domeCopper = skin('#7db497', '#8cc3a4', '#5f967c', 56, 11);

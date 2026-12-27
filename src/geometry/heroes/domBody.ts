@@ -404,7 +404,7 @@ function hatch(k: DomKit, side: number, x: number, s: number) {
 
 /** rows of ridge tiles, dormers, rods and crosses on the glazed roofs */
 function roofTrim(k: DomKit) {
-  const line = (a: V3, b: V3, r = 0.17) => k.limb(RIDGE, a, b, r, r, 5);
+  const line = (a: V3, b: V3, r = 0.17) => k.ridge(RIDGE, a, b, r);
   const N = (x: number, y: number, s: number): V3 => [x, y + 0.05, AXIS + (s * (NAVE_RIDGE - y)) / NAVE_FALL];
   line([-22.5, NAVE_RIDGE, AXIS], [32.3, NAVE_RIDGE, AXIS]);
   line([35.2, CHOIR_RIDGE, AXIS], [66.9, CHOIR_RIDGE, AXIS]);

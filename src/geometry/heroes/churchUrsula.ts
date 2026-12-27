@@ -221,13 +221,13 @@ function body(k: Kit) {
   k.roof(TILE, [[e1, E - 0.2, zb - 0.4], [e1, E - 0.2, z1], f, r]);
   k.roof(TILE, [[e0, E - 0.2, zb - 0.4], [e1, E - 0.2, zb - 0.4], r]);
   k.roof(TILE_DARK, [[e0, E - 0.2, z1], [e1, E - 0.2, z1], f]);
-  k.limb(RIDGE, f, r, 0.16, 0.16, 5);
-  for (const x of [e0, e1]) k.limb(RIDGE, [x, E - 0.2, zb - 0.4], r, 0.13, 0.13, 4);
+  k.ridge(RIDGE, f, r, 0.16);
+  for (const x of [e0, e1]) k.ridge(RIDGE, [x, E - 0.2, zb - 0.4], r, 0.13);
   for (const s of [-1, 1]) {
     const x = s < 0 ? x0 : x1;
     k.roof(TILE_DARK, [[x, 18.3, 13], [s * 5.5, 18.3, 13], [s * 3.6, 23, 9.4], [x, 23, 9.4]]);
     k.roof(TILE, [[x, 17.4, 4.6], [s * 8.4, 17.4, 4.6], [s * 3.6, 23, 9.4], [x, 23, 9.4]]);
-    k.limb(RIDGE, [x, 23, 9.4], [s * 3.6, 23, 9.4], 0.13, 0.13, 4);
+    k.ridge(RIDGE, [x, 23, 9.4], [s * 3.6, 23, 9.4], 0.13);
     k.at(x, 0, 0, (s * Math.PI) / 2, () => k.sheet(WALL, [[-s * 4.6, E - 0.5], [-s * 13, E - 0.5], [-s * 13, 18.25], [-s * 9.4, 22.9], [-s * 4.6, 17.35]], [], 0.01));
   }
   for (const x of [-5.5, -1.8, 1.8]) k.box(LIGHT, x - 0.35, x + 0.35, 17.5, 19.4, -13.3, -12.4);

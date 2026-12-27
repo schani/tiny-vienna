@@ -299,7 +299,7 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
       gLean = vec3( ( grit.b - 0.5 ) * 0.3 + sag.x + gLaid.x, 0.0, ( grit.a - 0.5 ) * 0.3 + sag.y + gLaid.y );
     } else {
       float under = smoothstep( 0.55, 0.15, seen );
-      float dirt = ( 0.13 + 0.24 * age ) * soot + ( 0.16 + 0.27 * age ) * streak + 0.18 * under * ( 0.4 + 0.6 * broad.r ) + 0.25 * smoothstep( - 0.2, - 0.7, n.y );
+      float dirt = ( 0.19 + 0.2 * age ) * soot + ( 0.24 + 0.22 * age ) * streak + 0.18 * under * ( 0.4 + 0.6 * broad.r ) + 0.25 * smoothstep( - 0.2, - 0.7, n.y );
       // splashed foot and rising damp with a ragged edge
       float damp = smoothstep( 0.2, - 0.5, above - 1.7 * broad.g - 0.9 * grit.r - 0.5 * age );
       dirt += damp * ( 0.17 + 0.22 * grit.r );

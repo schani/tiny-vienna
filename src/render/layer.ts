@@ -77,13 +77,28 @@ export function warpTo(from: THREE.Camera, w: number, h: number, to: Layer, y: n
 const vertexShader = 'void main() { gl_Position = vec4( position.xy, 0.0, 1.0 ); }';
 const over = { depthFunc: THREE.AlwaysDepth, toneMapped: false, glslVersion: THREE.GLSL3 } as const;
 
-const read = (n: number) => /* glsl */ `
+/**
+ * Nothing old has a straight edge: how far a point of the picture is out of place, by where it lies across the view, in metres.
+ * The picture carries it along, so panning, zooming and turning do not make it swim.
+ */
+const WAVER = /* glsl */ `
+vec2 waver( vec2 m ) {
+  vec2 slow = m + 0.9 * sin( m.yx * 0.71 + vec2( 0.4, 2.1 ) );
+  vec2 mid = m + 0.23 * sin( m.yx * 2.9 + vec2( 1.3, 0.2 ) );
+  return 0.026 * sin( slow.yx * vec2( 1.33, 1.51 ) + slow * vec2( 0.52, - 0.44 ) )
+    + 0.006 * sin( mid.yx * vec2( 4.7, 4.1 ) - mid * vec2( 1.7, - 2.2 ) + vec2( 2.0, 0.7 ) )
+    + 0.0025 * sin( m.yx * vec2( 15.1, 13.7 ) + 1.4 * sin( m * 7.3 ) );
+}
+`;
+
+const read = (n: number, wavers = true) => /* glsl */ `
 #define THICK ${(22 / 4000).toFixed(5)}
 uniform sampler2D uColor${n}, uNormal${n}, uSun${n};
 uniform highp sampler2D uDepth${n};
 uniform vec3 uX${n}, uY${n}, uZ${n}, uD${n};
 uniform vec4 uLift${n};
 uniform vec2 uSize${n};
+${wavers ? `uniform vec4 uPlane${n};` : ''}
 /** how far a point is behind what the picture shows */
 float behind${n}( vec2 q, float d ) {
   if ( any( lessThan( q, vec2( 0.0 ) ) ) || any( greaterThanEqual( q, uSize${n} ) ) ) return - 1.0;
@@ -112,6 +127,16 @@ bool layer${n}( vec3 p ) {
     }
     q += uLift${n}.xy * up;
   }
+  bool soft = abs( uX${n}.x - 1.0 ) + abs( uX${n}.y ) > 1e-4;
+  ${wavers ? `if ( uPlane${n}.w > 0.0 ) {
+    vec2 to = q + waver( uPlane${n}.xy + q * uPlane${n}.z ) * uPlane${n}.w;
+    ivec2 i = ivec2( to );
+    // not at the rim of what is painted
+    if ( all( greaterThanEqual( to, vec2( 0.0 ) ) ) && all( lessThan( to, uSize${n} ) ) && texelFetch( uSun${n}, i, 0 ).a > 0.5 ) {
+      q = to;
+      soft = true;
+    }
+  }` : ''}
   if ( any( lessThan( q, vec2( 0.0 ) ) ) || any( greaterThanEqual( q, uSize${n} ) ) ) return false;
   ivec2 i = ivec2( q );
   depth = texelFetch( uDepth${n}, i, 0 ).r;
@@ -121,8 +146,8 @@ bool layer${n}( vec3 p ) {
   // not painted yet
   if ( s.a < 0.5 ) return false;
   sunPart = s.rgb;
-  if ( abs( uX${n}.x - 1.0 ) + abs( uX${n}.y ) > 1e-4 ) {
-    // stretched or turned: blend the four nearest pixels
+  if ( soft ) {
+    // stretched, turned or out of true: blend the four nearest pixels
     vec2 f = q - 0.5, low = floor( f );
     f -= low;
     vec4 sum = vec4( 0.0 ), bend = vec4( 0.0 );
@@ -160,6 +185,8 @@ const layerUniforms = (n: number) => ({
   [`uD${n}`]: { value: new THREE.Vector3() },
   [`uLift${n}`]: { value: new THREE.Vector4() },
   [`uSize${n}`]: { value: new THREE.Vector2() },
+  /** where the picture's corner lies across the view, metres per pixel, pixels per metre that things are out of place */
+  [`uPlane${n}`]: { value: new THREE.Vector4() },
 });
 
 /** Lays the still pictures under the moving things, with what changes all the time: clouds, haze and the shadows of what moves. */
@@ -197,6 +224,7 @@ float depth;
 vec3 color, sunPart;
 vec4 normal;
 ${SKY_NOISE}
+${WAVER}
 ${read(0)}
 ${read(1)}
 float lit( vec2 uv, float d ) { return step( d, unpackRGBAToDepth( texture( uShade, uv ) ) ); }
@@ -231,7 +259,9 @@ void main() {
 }`,
   });
 
-export function setLayer(mat: THREE.ShaderMaterial, n: number, l: Layer | null, warp: Warp): void {
+const corner = new THREE.Vector3();
+/** `zoom`: how close the view is */
+export function setLayer(mat: THREE.ShaderMaterial, n: number, l: Layer | null, warp: Warp, zoom = 0): void {
   const u = mat.uniforms;
   u[`uSize${n}`].value.set(l?.w ?? 0, l?.h ?? 0);
   if (!l) return;
@@ -242,6 +272,12 @@ export function setLayer(mat: THREE.ShaderMaterial, n: number, l: Layer | null, 
   u[`uZ${n}`].value.copy(warp.z);
   u[`uD${n}`].value.copy(warp.d);
   u[`uLift${n}`].value.copy(warp.lift);
+  // statues are drawn from closer up, and were made by better hands
+  const e = l.camera.projectionMatrix.elements;
+  const metres = 2 / e[0] / l.w;
+  corner.set(0, 0, 0).applyMatrix4(l.camera.matrixWorldInverse);
+  const crooked = l.far ? 0 : 1 - THREE.MathUtils.smoothstep(zoom, 90, 200);
+  u[`uPlane${n}`].value.set((-1 - e[12]) / e[0] - corner.x, (-1 - e[13]) / e[5] - corner.y, metres, crooked / metres);
 }
 
 /** Takes over what a new picture shares with the last one. */
@@ -257,7 +293,7 @@ layout( location = 2 ) out highp vec4 outSun;
 float depth;
 vec3 color, sunPart;
 vec4 normal;
-${read(0)}
+${read(0, false)}
 void main() {
   if ( ! layer0( vec3( gl_FragCoord.xy, 1.0 ) ) ) discard;
   outColor = vec4( color, 1.0 );

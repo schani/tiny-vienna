@@ -4,6 +4,7 @@ import type { HeroModuleResult } from '../heroTypes';
 import { tagMesh } from '../cutaway';
 import { capitals } from './hofburgLetters';
 import { roofSeams, roofTiles } from './hofburgSkins';
+import { laidByHand } from '../roofSheets';
 import { acanthus, acanthusFlat, shell, skin, type Strand, swag } from './hofburgOrnament';
 
 /**
@@ -1334,8 +1335,8 @@ export function partMaterials() {
   const stone = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.84 });
   const gold = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.55, emissive: new THREE.Color('#5a3c08'), emissiveIntensity: 0.5 });
   const glass = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, emissive: new THREE.Color('#ffbd5c'), emissiveIntensity: 0 });
-  const tile = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, map: roofTiles() });
-  const seam = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, map: roofSeams() });
+  const tile = laidByHand(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, map: roofTiles() }), 16, 18);
+  const seam = laidByHand(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, map: roofSeams() }), 0, 0, 0.6);
   return { stone, gold, glass, tile, seam };
 }
 

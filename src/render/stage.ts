@@ -648,8 +648,8 @@ export class Stage {
 
     const u = under.uniforms;
     const [w, h] = [target.width, target.height];
-    setLayer(under, 0, front, warpTo(camera, w, h, front, lowest(s), this.warps[0]));
-    setLayer(under, 1, wide, wide ? warpTo(camera, w, h, wide, lowest(s), this.warps[1]) : this.warps[1]);
+    setLayer(under, 0, front, warpTo(camera, w, h, front, lowest(s), this.warps[0]), s.zoom);
+    setLayer(under, 1, wide, wide ? warpTo(camera, w, h, wide, lowest(s), this.warps[1]) : this.warps[1], s.zoom);
     const fog = this.scene.fog as THREE.FogExp2;
     u.uBack.value.copy(this.scene.background);
     u.uFogColor.value.copy(fog.color);

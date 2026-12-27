@@ -41,7 +41,6 @@ import { createMirror } from './render/mirror';
 import { cityLamps } from './render/lamps';
 import { eveningAt, seasonOf, type Season, type Weather } from './render/sky';
 import { resolveWallColor } from './palette';
-import { createSoundscape, soundPlaces, type SoundScene, type Soundscape } from './sound/soundscape';
 import { Tour } from './tour';
 
 async function init() {
@@ -54,7 +53,6 @@ async function init() {
   const inspTitle = document.getElementById('insp-title')!;
   const inspDesc = document.getElementById('insp-desc')!;
   const inspMeta = document.getElementById('insp-meta')!;
-  const compassNeedle = document.getElementById('compass-needle')!;
 
   const [data, statueRecords, shops, , roadsDetail, contextMeta, views, roofs, facades] = await Promise.all([
     fetch('./data/innere-stadt.json').then((r) => r.json() as Promise<CityData>),
@@ -284,11 +282,6 @@ async function init() {
     cutaway
   ));
   painter.welcome(early);
-  controller.onAzimuthChange = (az) => {
-    const deg = THREE.MathUtils.radToDeg(az);
-    compassNeedle.setAttribute('transform', `rotate(${deg.toFixed(1)} 18 18)`);
-  };
-
   let followMode: FollowMode = 'none';
   const clearFollow = () => {
     followMode = 'none';
@@ -454,19 +447,10 @@ async function init() {
       .map((h) => ({ distance: h.distance, point: h.point, normal: h.face!.normal, building: (h.object as THREE.Mesh).geometry.getAttribute('aBld').getX(h.face!.a) - 1 }))
       .filter((h) => h.building >= 0 && !cutaway.isFlat(h.building));
   };
-  /** the street answers a click: vehicles make themselves heard, pigeons fly up */
-  const touchStreet = (p: THREE.Vector3) => {
-    const heard: Mover[] = [];
-    living.movers(heard);
-    const near = heard.map((m) => ({ m, d: Math.hypot(m.x - p.x, m.z - p.z) })).sort((a, b) => a.d - b.d)[0];
-    if (near?.d < 6 && (near.m.kind === 'tram' || near.m.kind === 'fiaker')) sound?.play(near.m.kind, near.m.x, near.m.z);
-    if (living.startle(p.x, p.z, 9)) sound?.play('pigeons', p.x, p.z);
-  };
+  /** the building hops, pigeons fly up */
   const touchBuilding = (i: number, p: THREE.Vector3) => {
     cutaway.poke(i);
-    const church = /^(Church|Cathedral)/.test(landmarkOf(allBuildings[i])?.kicker ?? '');
-    sound?.play(church ? 'bell' : 'door', p.x, p.z);
-    if (living.startle(p.x, p.z, church ? 60 : 12)) sound?.play('pigeons', p.x, p.z);
+    living.startle(p.x, p.z, /^(Church|Cathedral)/.test(landmarkOf(allBuildings[i])?.kicker ?? '') ? 60 : 12);
   };
   controller.onClick = (clientX, clientY) => {
     const hits = pickBuildings(clientX, clientY);
@@ -480,7 +464,7 @@ async function init() {
       leaveStatue();
       clearHighlight();
       const p = streetUnder(raycaster.ray);
-      if (p) touchStreet(p);
+      if (p) living.startle(p.x, p.z, 9);
       return;
     }
     touchBuilding(hits[0].building, hits[0].point);
@@ -575,28 +559,6 @@ async function init() {
     clearHighlight();
   });
   tourBtn.addEventListener('click', () => tour.set(!tour.on));
-
-  // the sound is made on the first click, browsers allow none before
-  let sound: Soundscape | null = null;
-  const soundBtn = document.getElementById('btn-sound')!;
-  soundBtn.addEventListener('click', async () => {
-    if (!sound) {
-      const load = (name: string) => fetch(`./data/${name}.json`).then((r) => r.json(), () => null);
-      const [traffic, streetscape] = await Promise.all([load('traffic'), load('streetscape')]);
-      sound = createSoundscape(soundPlaces({ city: data, traffic, streetscape, statues: stops, roads: roadsDetail, contextMeta } as Parameters<typeof soundPlaces>[0]));
-    }
-    const on = await sound.toggle();
-    soundBtn.classList.toggle('active', on);
-    soundBtn.setAttribute('aria-pressed', String(on));
-  });
-  const heard: SoundScene & { sources: Mover[] } = { x: 0, z: 0, zoom: 1, azimuth: 0, hour: 0, night: 0, season: 'spring', weather: 'clear', sources: [] };
-  const listen = (dt: number) => {
-    if (!sound?.on) return;
-    heard.sources.length = 0;
-    living.movers(heard.sources);
-    const { x, z, zoom, azimuth } = controller.view;
-    sound.update(dt, Object.assign(heard, { x, z, zoom, azimuth, hour: atmosphere.clock, night: atmosphere.look.night, season: atmosphere.season, weather: atmosphere.weather }));
-  };
 
   // Clock, season, weather
   const clock = document.getElementById('clock') as HTMLInputElement;
@@ -759,7 +721,6 @@ async function init() {
       }
     }
     tour.update(dt, followMode === 'none' && inspectorEl.hidden && !document.hidden);
-    listen(dt);
     controller.grid = pipeline.grid;
     controller.update(dt);
     atmosphere.update(dt, controller.camera, controller.zoom, cutaway.open);

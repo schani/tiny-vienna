@@ -14,13 +14,12 @@ Every push to `main` puts the built map online (`.github/workflows/deploy.yml`).
 137 ha, from the Burgring to the Stadtpark side of the Ring and from Karlsplatz to the Freyung and Hoher Markt. The edge (`src/outline.json`, used by the app and by `scripts/outline.py`) is a rectangle of 1056 × 1152 m with right-angled bays that take in whole squares and landmarks. The inner 895 × 992 m has the full data; the ring outside it has simpler building records.
 
 - **Buildings:** 763 inner records and 1006 outer blocks. Landmarks are modelled one by one from photographs (`src/geometry/heroes/`). Ordinary façades follow per-building notes taken from photographs (`public/data/facades.json`); walls without a photo get a neutral guess.
-- **Roofs:** shapes from the city's LOD2.1 roof model, checked against the 2015 laser surface model, which also fills the gaps. Chimneys, dormers and housings are measured from the surface model and the 2025 orthophoto; roof windows, solar panels and colours come from the orthophoto.
+- **Roofs:** shapes from the city's LOD2.1 roof model, checked against the 2015 laser surface model, which also fills the gaps. Chimneys, dormers and housings are measured from the surface model and the 2025 orthophoto; roof windows, solar panels and colours come from the orthophoto. Shape and covering of dormers, brick or render, pots, moss and wear are invented.
 - **Streets:** surfaces, kerbs, paint, crossings, tram tracks, garage ramps, lamps, signals, benches, bollards, café gardens and shops at mapped positions.
 - **Statues:** 119 monuments on the tour and 322 works on façades and roofs, modelled from photographs with a signed-distance kit, see [sculpture/README.md](sculpture/README.md).
 - **Life:** pedestrians, cars, buses, trams, taxis and Fiakers on the mapped network.
 - **Light and weather:** the sun follows Vienna's sky for any hour and season; *Now* takes both from the clock. Rain, snow, fog, bare and autumn trees.
 - **Advent:** street lights and the markets on Stephansplatz, Am Hof and Freyung, modelled on the 2025/26 season. Winter shows them until spring.
-- **Sound:** computed, no recordings; off until ♪ is clicked.
 
 ## Data
 
@@ -49,6 +48,7 @@ Coordinates are metres from 48.2061° N, 16.37° E: x east, y up, z south.
 - `src/geometry/buildings.ts`, `roofModel.ts`, `roofPieces.ts`, `roofDeck.ts`, `shopfronts.ts`: ordinary buildings
 - `src/geometry/bays.ts`: window axes along the walls, so that no window folds around a bend
 - `src/render/crooked.ts`: how far walls lean and eaves sag; it cuts long edges so that they can bend
+- `src/geometry/roofPieces.ts`: chimneys, dormers and roof windows, each built by itself a little out of true; `waver` in `src/render/layer.ts` unsettles every still edge by up to 3 cm
 - `src/geometry/facadeSheets.ts`, `facadeMaterial.ts`: window axes drawn as height maps; the shader follows the line of sight over them, so that mouldings hide what lies behind and cast shadows
 - `src/geometry/corrections.ts`: what the records get wrong: colours, things that are no buildings, and heights measured in the block model and the laser survey where the roof model has the level of the houses around a small yard
 - `src/geometry/stands.ts`: snack stands and lifts on the street, which the laser model takes for houses
@@ -67,7 +67,7 @@ Coordinates are metres from 48.2061° N, 16.37° E: x east, y up, z south.
 - `src/render/programs.ts`: gives plain materials the same features, so that few shader programs are needed, and has the driver compile them all at once
 - `src/render/mirror.ts`: the cathedral in the Haas-Haus glass
 - `src/postprocess/`: last pass over the picture: edges, colour, wet reflections, glow, falling rain and snow
-- `src/sound/`, `src/tour.ts`: soundscape; tour of the landmarks, by ▶ or after four idle minutes
+- `src/tour.ts`: tour of the landmarks, by ▶ or after four idle minutes
 - `sculpture/`: statue sources, bake and photo lab; not part of the app build
 
 [docs/rendering-techniques.md](docs/rendering-techniques.md) judges some 340 rendering techniques for this map.

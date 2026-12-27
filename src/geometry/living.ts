@@ -34,8 +34,6 @@ export interface LivingCitySystem {
   /** the crowd follows the clock, 0..24 */
   setHour: (hour: number) => void;
   getFollowTarget: (mode: FollowMode) => Pick<Mover, 'x' | 'z' | 'fx' | 'fz' | 'speed'> | null;
-  /** adds everything on wheels and rails to `out` */
-  movers: (out: Mover[]) => void;
   /** pigeons within `reach` metres fly up; true if there were any */
   startle: (x: number, z: number, reach: number) => boolean;
   /** share of the chimneys in use */
@@ -214,10 +212,6 @@ export function buildLivingCity(
       crowd?.setBusy(busy);
     },
     getFollowTarget,
-    movers: (out) => {
-      traffic?.movers(out);
-      trams?.movers(out);
-    },
     startle: (x, z, reach) => pigeons?.startle(x, z, reach) ?? false,
     // on mild days few stoves are lit
     setHeating: (share) => smoke.setShare({ chimney: share * share }),

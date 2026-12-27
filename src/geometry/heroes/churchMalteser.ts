@@ -198,8 +198,8 @@ function body(k: Kit) {
   for (let i = 1; i < 5; i++) k.roof('tile:#745443', [eave[i], eave[i + 1], r]);
   k.roof('tile:#5b463b', [eave[5], eave[6], f, r]);
   k.roof('tile:#6b4f41', [eave[6], eave[0], f]);
-  k.limb(RIDGE, f, r, 0.15, 0.15, 5);
-  for (const i of [0, 1, 2, 3, 4, 6]) k.limb(RIDGE, i === 0 || i === 6 ? f : r, eave[i], 0.11, 0.11, 4);
+  k.ridge(RIDGE, f, r, 0.15);
+  for (const i of [0, 1, 2, 3, 4, 6]) k.ridge(RIDGE, i === 0 || i === 6 ? f : r, eave[i], 0.11);
 }
 
 /** Malteserkirche; +z to the Kärntner Straße, +x to the south. */

@@ -5,6 +5,7 @@ import { ORIGIN, Part, STREET, TURN, partMaterials, partMeshes, type Tint } from
 import { litSkins } from './iconicKit';
 import { buildMichaelertrakt, MICHAELERTRAKT_IDS } from './michaelertrakt';
 import { buildPalmenhaus, PALMENHAUS_ID } from './palmenhaus';
+import { laidByHand } from '../roofSheets';
 import { bands, light, roofSeams, roofTiles } from './hofburgSkins';
 import { garland, leaf, scroll, shell, type Strand, strandGeometry } from './hofburgOrnament';
 import { buildSchweizertor } from './schweizertor';
@@ -57,8 +58,8 @@ function buildHofbibliothek(
   const doorMat = flat('#6d747b');
   const ledgeMat = flat('#a9c3b2', { roughness: 0.6 });
   const rusticMat = flat('#ffffff', { map: bands('#e8e0d0', '#b3a996', 0.62) });
-  const tileMat = flat('#7a5a4a', { map: roofTiles() });
-  const seamMat = flat('#a6c6b3', { roughness: 0.6, map: roofSeams() });
+  const tileMat = laidByHand(flat('#7a5a4a', { map: roofTiles() }), 16, 18);
+  const seamMat = laidByHand(flat('#a6c6b3', { roughness: 0.6, map: roofSeams() }), 0, 0, 0.6);
   const glassMat = flat('#ffffff', {
     roughness: 0.35,
     map: light('#55646f', '#ece7dc', 0.42, 0.46),

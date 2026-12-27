@@ -226,7 +226,7 @@ function tower(k: Kit) {
   for (const x of [6.2, 13.7]) k.at(x, 0, 26.4, x > 9 ? Math.PI / 2 : -Math.PI / 2, () => k.sheet(WHITE, [[-4.8, 19.8], [4.8, 19.8], [0, 25.9]], [], 0));
 }
 
-const ridge = (k: Kit, ...p: V3[]) => p.slice(1).forEach((b, i) => k.limb(RIDGE, p[i], b, 0.17, 0.17, 5));
+const ridge = (k: Kit, ...p: V3[]) => p.slice(1).forEach((b, i) => k.ridge(RIDGE, p[i], b, 0.17));
 const lancet = (k: Kit, x: number, y: number, w: number, h: number): Opening => {
   const o: Opening = { x, y, w, h, top: 'gothic', fill: GLASS, bars: [3, 8], bar: '#9a8f7a', deep: 0.6 };
   k.surround('#a9997c', o, 0.22, 0, 0.1);

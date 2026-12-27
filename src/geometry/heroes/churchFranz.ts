@@ -248,9 +248,9 @@ function nave(k: Kit) {
   const e: V2[] = [[X + 0.5, zb - 0.2], [2.8, -28.7], [-2.1, -28.7], [-6.8, zb - 0.2]];
   e.forEach((p, i) => {
     if (i < 3) k.roof(TILE, [[p[0], E, p[1]], [e[i + 1][0], E, e[i + 1][1]], ridge]);
-    k.limb('#a0573f', [p[0], E, p[1]], ridge, 0.13, 0.13, 4);
+    k.ridge('#a0573f', [p[0], E, p[1]], ridge, 0.13);
   });
-  k.limb('#a0573f', [0.6, T, zf], ridge, 0.17, 0.17, 5);
+  k.ridge('#a0573f', [0.6, T, zf], ridge, 0.17);
   k.at(0.6, 0, zf, 0, () => k.sheet(WHITE, [[-7.3, E], [6.9, E], [0, T - 0.05]], [], 0));
   for (const s of [-1, 1]) for (const [z, y] of [[20, 24], [11, 27], [-4, 24], [-12, 27], [-18, 24]]) k.at(0.6 + s * ((T - y) * (s > 0 ? 0.635 : 0.67)), y, z, (s * Math.PI) / 2, () => dormer(k, '#8d6a5c', TILE, 0.6, 0.5, 0.8));
 }

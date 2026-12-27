@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Lod } from '../mergeStatic';
+import { laidByHand } from '../roofSheets';
 import { ashlar, band, blank, chance as hash, Kit, mottle, outline, pattern, seams, smooth, type Opening, type Tint, type V2, type V3 } from './churchKit';
 import { type Bar, gableTracery, type Head, lightFoot, roseTracery, Tracery, windowTracery } from './domTracery';
 
@@ -833,7 +834,7 @@ export function domMaterials(): DomMaterials {
       block: stones[1],
       joint: stones[1],
       tile: make({ roughness: 0.6 }),
-      sheet: make({ map: pattern(512, (c, s) => seams(c, s, 8), 5), roughness: 0.65 }),
+      sheet: laidByHand(make({ map: pattern(512, (c, s) => seams(c, s, 8), 5), roughness: 0.65 }), 0, 0, 0.5),
       glass: windows,
       gilt: make({ roughness: 0.3, metalness: 0.35 }),
     },
