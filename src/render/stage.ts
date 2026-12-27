@@ -86,12 +86,16 @@ export class Stage {
   private frontState = '';
   private job: Job | null = null;
 
-  /** triangles per frame for the still picture */
-  private budget: number;
-  /** what was too much for this device */
-  private limit = 8e6;
+  /** triangles this device paints in a millisecond */
+  private speed = 30000;
+  /** part of a frame's time that goes into the still picture */
+  private share = 0.45;
+  /** how often frames are late, while painting and otherwise */
+  private readonly late = { painting: 0, resting: 0 };
+  /** milliseconds between frames that paint nothing, and what they come to */
   private readonly gaps: number[] = [];
   private pace = 16.7;
+  private painted = false;
   private rest = 0;
   private lasted = 0.05;
 
@@ -129,7 +133,6 @@ export class Stage {
     private readonly cutaway: Pick<Cutaway, 'hold' | 'show'>
   ) {
     const small = Math.min(window.innerWidth, window.innerHeight) < 600;
-    this.budget = small ? 200000 : 800000;
     this.detail = createDetail(parts.still, small ? 0.75 : 0.55);
     this.grove = createGrove(parts.grove);
     const size = small ? 2048 : 4096;
@@ -178,8 +181,38 @@ export class Stage {
   finish(): void {
     this.noticeLight();
     this.plan();
-    while (this.job) this.work(Infinity, Infinity);
+    this.workOff();
+    this.time();
     this.warm();
+  }
+
+  /** In portions: drivers take a busy graphics card for hung when it gets everything at once. */
+  private workOff(): void {
+    while (this.job) {
+      this.work(1.5e6, Infinity);
+      this.renderer.getContext().flush();
+    }
+  }
+
+  /** Measures how fast the device paints, on a part of the first picture; before, it was still busy loading the shapes. */
+  private time(): void {
+    const { renderer } = this;
+    const gl = renderer.getContext();
+    // the only wait for the graphics card that all browsers keep to
+    const wait = () => {
+      renderer.setRenderTarget(null);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    };
+    this.touch('look');
+    this.plan();
+    // it needs a moment to get up to speed
+    this.work(1.5e6, 50);
+    wait();
+    const t0 = performance.now();
+    const painted = this.job ? this.work(4e6, 100) : 0;
+    wait();
+    if (painted) this.speed = THREE.MathUtils.clamp(painted / Math.max(1, performance.now() - t0), 8000, 400000);
+    this.workOff();
   }
 
   /** Has the driver ready for what the first view does not need, so that no movement waits for it. */
@@ -201,12 +234,16 @@ export class Stage {
     this.frame++;
     this.noticeLight();
     this.measure(gap);
+    this.painted = false;
+    // the first frames show how quickly they follow each other
+    if (this.frame < 24) return;
     if (this.job && this.lost()) this.job = null;
     if (!this.job) this.plan();
     if (this.job) {
       this.rest = 0;
       this.job.frames++;
-      this.work(this.budget, this.pace * 0.35);
+      this.painted = true;
+      this.work(this.speed * this.share * this.pace, this.pace * 0.35);
     } else {
       this.rest++;
     }
@@ -214,21 +251,19 @@ export class Stage {
 
   /** Is the device keeping up? */
   private measure(gap: number): void {
-    const { gaps } = this;
+    const { gaps, late } = this;
+    // frames are also late for reasons of the browser or other programs; only what painting adds to that counts
+    const when = this.painted ? 'painting' : 'resting';
+    late[when] += (Number(gap > this.pace * 1.6) - late[when]) * 0.04;
+    if (this.painted) {
+      this.share = THREE.MathUtils.clamp(this.share * (late.painting > late.resting + 0.15 ? 0.96 : 1.02), 0.15, 3);
+      return;
+    }
     gaps.push(gap);
-    if (gaps.length >= 48) {
-      gaps.sort((a, b) => a - b);
-      this.pace = Math.min(17, Math.max(4, gaps[12]));
-      gaps.length = 0;
-    }
-    if (!this.job) return;
-    if (gap > this.pace * 1.6) {
-      this.limit = this.budget;
-      this.budget = Math.max(120000, this.budget * 0.7);
-    } else {
-      // carefully back to where it was too much, and only slowly beyond
-      this.budget = Math.min(8e6, this.budget * (this.budget < this.limit * 0.8 ? 1.05 : 1.003));
-    }
+    if (gaps.length < 20) return;
+    gaps.sort((a, b) => a - b);
+    this.pace = THREE.MathUtils.clamp(gaps[8], 4, 34);
+    gaps.length = 0;
   }
 
   /** the light changes with the clock, the weather and the lamps */
@@ -466,7 +501,8 @@ export class Stage {
     return out;
   }
 
-  private work(budget: number, ms: number): void {
+  /** returns the triangles painted */
+  private work(budget: number, ms: number): number {
     const t0 = performance.now();
     const job = this.job!;
     let spent = 0;
@@ -483,6 +519,7 @@ export class Stage {
     }
     this.leave();
     if (done) this.job = null;
+    return spent;
   }
 
   private present(job: Job): void {

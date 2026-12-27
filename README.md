@@ -1,11 +1,13 @@
 # Tiny Wien
 
-A real-time 3D map of the middle of Vienna's 1st district, in the manner of [Tiny Oslo](https://tinyoslo.com/). Three.js, no 3D assets: every mesh is generated from open data or from code written against photographs.
+A real-time 3D map of the middle of Vienna's 1st district, in the manner of [Tiny Oslo](https://tinyoslo.com/): **[schani.github.io/tiny-vienna](https://schani.github.io/tiny-vienna/)**. Three.js, no 3D assets: every mesh is generated from open data or from code written against photographs.
 
 ```bash
 npm install
 npm run dev
 ```
+
+Every push to `main` puts the built map online (`.github/workflows/deploy.yml`).
 
 ## What it covers
 
@@ -47,6 +49,9 @@ Coordinates are metres from 48.2061° N, 16.37° E: x east, y up, z south.
 - `src/geometry/buildings.ts`, `roofModel.ts`, `roofPieces.ts`, `roofDeck.ts`, `shopfronts.ts`: ordinary buildings
 - `src/geometry/bays.ts`: window axes along the walls, so that no window folds around a bend
 - `src/render/crooked.ts`: how far walls lean and eaves sag; it cuts long edges so that they can bend
+- `src/geometry/facadeSheets.ts`, `facadeMaterial.ts`: window axes drawn as height maps; the shader follows the line of sight over them, so that mouldings hide what lies behind and cast shadows
+- `src/geometry/corrections.ts`: what the records get wrong: colours, things that are no buildings, and heights measured in the block model and the laser survey where the roof model has the level of the houses around a small yard
+- `src/geometry/stands.ts`: snack stands and lifts on the street, which the laser model takes for houses
 - `src/geometry/heroes/`: landmarks; each module returns its meshes and the building records it replaces
 - `src/geometry/heroes.ts`, `heroes.worker.ts`, `heroWorks.ts`, `parcel.ts`: build the landmarks in up to five workers at start. A module sees only its own copy of the city, so changes to the records belong in `corrections.ts`. `replaced.json` lists the records all landmarks replace; the console says so when it is out of date
 - `src/geometry/ground.ts`, `paving.ts`, `streets.ts`, `ramps.ts`, `streetscape.ts`, `trees.ts`: ground and street
@@ -56,7 +61,7 @@ Coordinates are metres from 48.2061° N, 16.37° E: x east, y up, z south.
 - `src/render/shading.ts`: what all lit materials share, patched into three's shader chunks: stored light, sky reflections, wet, snow, mist
 - `src/render/lightGrid.ts`, `lamps.ts`, `floodlights.ts`: 3D grids of skylight, bounced light and lamplight, computed on the graphics card at start and when the sun moves
 - `src/render/sky.ts`, `atmosphere.ts`: sun path, colours by sun height, weather
-- `src/render/stage.ts`, `layer.ts`: everything that stands still is painted once into a picture larger than the screen; each frame lays it under what moves. New pictures are painted in portions over several frames, as many triangles at a time as the device can take
+- `src/render/stage.ts`, `layer.ts`: everything that stands still is painted once into a picture larger than the screen; each frame lays it under what moves. New pictures are painted in portions over several frames, as many triangles at a time as the device can take; `Stage.time` measures at start how many that is
 - `src/render/detail.ts`, `detail.worker.ts`: map tiles close up, simplified meshes from afar
 - `src/render/compact.ts`: stores the corners in less memory; the page keeps only what clicks need
 - `src/render/programs.ts`: gives plain materials the same features, so that few shader programs are needed, and has the driver compile them all at once

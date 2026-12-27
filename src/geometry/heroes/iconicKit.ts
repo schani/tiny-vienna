@@ -10,7 +10,7 @@ import { ROOF_SPAN, seamTexture, tileTexture } from '../roofSheets';
 /**
  * Building parts for the landmarks of the inner streets.
  * A colour is '#rrggbb', optionally with a surface in front of it: 'glass#…' dark pane, 'warm#…' pane lit in the evening,
- * 'sky#…' mirror glass, 'dom#…' glass showing the cathedral, 'domwarm#…' the same, lit in the evening, 'metal#…', 'glow#…' lettering, and the textured ones, see TEXTURES.
+ * 'sky#…' mirror glass, 'dom#…' glass showing the cathedral, 'domwarm#…' the same, lit in the evening, 'metal#…', 'glow#…' lettering, 'lamp#…' white light boxes that are kept clean, and the textured ones, see TEXTURES.
  */
 export type V3 = [number, number, number];
 export type Mat = string;
@@ -639,7 +639,7 @@ const GLYPHS: Record<string, Glyph> = (() => {
   const u = [[0.5, 7], [2.6, 2.5, 2.1, 2, 180, 360], [4.7, 7]];
   const dot = (x: number) => [[x, 7.7], [x, 8.7]];
   return {
-    ' ': g(2.4), '.': g(1, [[0.5, 0], [0.5, 1]]), '·': g(1, [[0.5, 3], [0.5, 4]]), '-': g(2.4, bar(3, 0.1, 2.3)),
+    ' ': g(2.4), '.': g(1, [[0.5, 0], [0.5, 1]]), '·': g(1, [[0.5, 3], [0.5, 4]]), '-': g(2.4, bar(3, 0.1, 2.3)), '!': g(1, [[0.5, 2.2], [0.5, 7]], [[0.5, 0], [0.5, 1]]),
     A: g(5.4, ...a), Ä: g(5.4, ...a, dot(1.5), dot(3.9)),
     B: g(5, stem(), [[0.5, 6.5], [2.9, 5.1, 1.4, 1.4, 90, -90], [0.5, 3.7]], [[0.5, 3.7], [3, 2.1, 1.5, 1.6, 90, -90], [0.5, 0.5]]),
     C: g(5.2, [[2.9, 3.5, 2.4, 3, 45, 315]]),
@@ -667,6 +667,9 @@ const GLYPHS: Record<string, Glyph> = (() => {
     Y: g(5, [[2.5, 2.8], [0.5, 7]], [[2.5, 2.8], [4.5, 7]], [[2.5, 0], [2.5, 3.2]]),
     Z: g(4.8, bar(6.5, 0.3, 4.6), bar(0.5, 0.2, 4.7), [[0.7, 0.3], [4.1, 6.7]]),
     0: g(4.8, [[2.4, 3.5, 1.9, 3, 0, 360]]), 1: g(2.8, stem(2), [[0.4, 5.3], [2, 6.9]]),
+    // the few small letters a wordmark needs
+    a: g(4.4, [[2.2, 2.4, 1.7, 1.9, 0, 360]], [[3.9, 0], [3.9, 4.8]]), d: g(4.4, [[2.2, 2.4, 1.7, 1.9, 0, 360]], [[3.9, 0], [3.9, 7]]), i: g(1, [[0.5, 0], [0.5, 4.8]], [[0.5, 5.8], [0.5, 6.8]]),
+    s: g(3.6, [[1.8, 3.4, 1.25, 0.95, 30, 270], [1.8, 1.45, 1.35, 1, 67.5, -150]]),
   };
 })();
 
@@ -861,6 +864,7 @@ function skin(kind: string): THREE.MeshStandardMaterial {
   else if (kind === 'domwarm') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, emissive: new THREE.Color('#ffa440'), emissiveIntensity: 0 })), 'G_MIRROR');
   else if (kind === 'warm') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, map: (rooms ??= panes()), emissive: new THREE.Color('#ffa440'), emissiveIntensity: 0 });
   else if (kind === 'glow') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.5, emissive: new THREE.Color('#fff0d0'), emissiveIntensity: 0 });
+  else if (kind === 'lamp') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.45, emissive: new THREE.Color('#f3f5ff'), emissiveIntensity: 0 })), 'G_CLEAN');
   else if (kind === 'metal') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.38, metalness: 0.4 });
   else m = new THREE.MeshStandardMaterial({ ...base, roughness: kind === 'marble' ? 0.4 : 0.8, map: TEXTURES[kind]?.[1]() ?? null });
   if (m.map && !m.map.name) m.map.name = `kit-${kind}`;
@@ -869,7 +873,7 @@ function skin(kind: string): THREE.MeshStandardMaterial {
 }
 
 /** surfaces whose glow follows the time of day */
-export const litSkins = (): THREE.MeshStandardMaterial[] => ['warm', 'domwarm', 'glow'].map(skin);
+export const litSkins = (): THREE.MeshStandardMaterial[] => ['warm', 'domwarm', 'glow', 'lamp'].map(skin);
 
 /** corner normals: flat, or shared where the faces of a curved piece meet at less than 60° */
 function normals({ pos, soft }: Part): Float32Array {

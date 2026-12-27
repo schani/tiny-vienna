@@ -360,11 +360,11 @@ export const SHOP_OVERRIDES: Record<string, Partial2> = {
   'House of Presents': { label: 'Presents' },
   'Brioche und Brösel': { label: 'Brioche' },
   'Wiener Würstelstand': { label: 'Würstelstand' },
-  // heroes/steffl/shop-1, shops/shop-16: white brand lightboxes over the entrance
+  // Steffl: small signs over the entrance, as in the 2020s
   ...Object.fromEntries(
-    ['Versace', 'Armani', 'Marc Jacobs', 'Valentino', 'Jimmy Choo'].map((n) => [
+    [['Mythos Mozart', '#232a4d'], ['Shoes', '#a52a3e'], ['Kids World', '#a52a3e'], ['Accessories', '#a52a3e']].map(([n, paint]) => [
       `hero:${n}`,
-      { letters: 'none', lit: false, bladeBg: '#f4f2ec', bladeFg: '#1a1a1a', bladeLit: true, bladeW: 2.0, bladeH: 0.95, bladeY: 10.2, bladeText: n.replace(' ', '\n') } as Partial2,
+      { letters: 'none', lit: false, bladeBg: paint, bladeFg: '#f6f3f0', bladeLit: true, bladeW: 1.5, bladeH: 0.85, bladeY: 10.2, bladeText: n.toUpperCase().replace(' ', '\n') } as Partial2,
     ])
   ),
   // commons: Generalihof 64121 in A-1010 Wien.jpg — Graben 13: white wall with gilt letters, black windows in reddish stone frames

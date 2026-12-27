@@ -16,12 +16,16 @@ export interface Sheet {
   arch: number;
   /** from the wall to the outer sash, metres */
   recess: number;
+  /** how far the mouldings stand out at most, metres */
+  tall: number;
   frame: string;
 }
 
 /** the relief spans this many metres; walls lie at WALL_LEVEL */
-export const RELIEF = 0.36;
+export const RELIEF = 0.54;
 export const WALL_LEVEL = 0.36;
+/** mouldings stand out this much further than drawn below */
+const BOLD = 1.5;
 
 type Stop = [at: number, out: number, shade?: number];
 interface Paint {
@@ -33,7 +37,12 @@ interface Paint {
 }
 
 const clamp = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
-const ink = ({ out = 0, shade = 0.945, blue = 0 }: Paint) => `rgb(${clamp((WALL_LEVEL + out / RELIEF) * 255)},${clamp(shade * 255)},${clamp(blue * 255)})`;
+let tallest = 0;
+const ink = ({ out = 0, shade = 0.945, blue = 0 }: Paint) => {
+  const by = out > 0 ? out * BOLD : out;
+  tallest = Math.max(tallest, by);
+  return `rgb(${clamp((WALL_LEVEL + by / RELIEF) * 255)},${clamp(shade * 255)},${clamp(blue * 255)})`;
+};
 
 /** x from the middle of the axis, y up from the floor, both in metres */
 class Cell {
@@ -105,13 +114,13 @@ const SILL: Stop[] = [[0, 0.05, 0.86], [0.35, 0.1, 0.94], [0.42, 0.14, 1], [1, 0
 function sash(k: Cell, o: Opening, { transom = 0.66, bars = [] as number[], leaves = 2, bar = 0.028, crown = 0 } = {}) {
   const { half: a, y0, y1 } = o;
   const [edge, stile, meet, rail] = [0.045, 0.05, 0.105, 0.085];
-  k.rect(-a, y0, a, y1, { out: -0.02, shade: 0.93 });
+  k.rect(-a, y0, a, y1, { out: -0.07, shade: 0.93 });
   const inner = 2 * a - 2 * edge;
   const leaf = inner / leaves;
   const split = transom ? y0 + (y1 - y0) * transom : y1 - edge + rail / 2;
   const pane = (x0: number, py0: number, x1: number, py1: number) => {
-    k.rect(x0 - 0.016, py0 - 0.016, x1 + 0.016, py1 + 0.016, { out: -0.035, shade: 0.76 });
-    k.rect(x0, py0, x1, py1, { out: -0.06, shade: 0.5, blue: 1 });
+    k.rect(x0 - 0.016, py0 - 0.016, x1 + 0.016, py1 + 0.016, { out: -0.085, shade: 0.76 });
+    k.rect(x0, py0, x1, py1, { out: -0.11, shade: 0.5, blue: 1 });
   };
   for (let i = 0; i < leaves; i++) {
     const x0 = -a + edge + leaf * i + (i ? meet / 2 : stile);
@@ -126,8 +135,8 @@ function sash(k: Cell, o: Opening, { transom = 0.66, bars = [] as number[], leav
       pane(x0 + w * j + (j ? bar / 2 : 0), top0, x0 + w * (j + 1) - (j + 1 < cols ? bar / 2 : 0), top1);
     }
   }
-  if (leaves > 1) k.post(-0.03, y0 + edge, 0.03, split - rail / 2, [[0, -0.01, 0.9], [0.3, 0.02, 1], [0.7, 0.02, 1], [1, -0.01, 0.9]], 0);
-  if (transom) k.mould(-a + edge, split - 0.03, a - edge, split + 0.035, [[0, -0.01, 0.84], [0.5, 0.02, 1], [1, 0.02, 1]], 0);
+  if (leaves > 1) k.post(-0.03, y0 + edge, 0.03, split - rail / 2, [[0, -0.06, 0.9], [0.3, -0.03, 1], [0.7, -0.03, 1], [1, -0.06, 0.9]], 0);
+  if (transom) k.mould(-a + edge, split - 0.03, a - edge, split + 0.035, [[0, -0.06, 0.84], [0.5, -0.03, 1], [1, -0.03, 1]], 0);
 }
 
 /** moulded frame around an opening, with ears if `ear` */
@@ -236,11 +245,12 @@ interface Spec {
   rows: Array<{ window: Opening; draw: (k: Cell, o: Opening, col: number) => void }>;
 }
 
-function sheet({ axis, storey, across, size: units, rows, perUnit = 2, arch = 0, recess = 0.14, frame = '#efebe2' }: Spec): Sheet {
+function sheet({ axis, storey, across, size: units, rows, perUnit = 2, arch = 0, recess = 0.2, frame = '#efebe2' }: Spec): Sheet {
   const canvas = document.createElement('canvas');
   const size = units.map((n) => n * SHARP);
   [canvas.width, canvas.height] = size;
   const c = canvas.getContext('2d')!;
+  tallest = 0;
   c.fillStyle = ink({});
   c.fillRect(0, 0, size[0], size[1]);
   const [cw, ch] = [size[0] / across, size[1] / rows.length];
@@ -262,7 +272,7 @@ function sheet({ axis, storey, across, size: units, rows, perUnit = 2, arch = 0,
     const o = rows[Math.min(i, rows.length - 1)].window;
     return new THREE.Vector4(0.5 - o.half / axis, o.y0 / storey, 0.5 + o.half / axis, o.y1 / storey);
   });
-  return { map, grid: [across, rows.length, perUnit], openings, arch: arch / storey, recess, frame };
+  return { map, grid: [across, rows.length, perUnit], openings, arch: arch / storey, recess, tall: tallest, frame };
 }
 
 const TALL: [number, number] = [512, 1024];
@@ -318,7 +328,7 @@ export const palaisSheet = (): Sheet => {
     }
   };
   return sheet({
-    axis: 3, storey: 4.1, across: 2, size: TALL, recess: 0.18,
+    axis: 3, storey: 4.1, across: 2, size: TALL, recess: 0.25,
     rows: [
       { window: { half: 0.68, y0: 0.72, y1: 3.02 }, draw: (k, o, col) => {
         course(k, 0.22, 0.22, 0.12);
@@ -375,7 +385,7 @@ export const biedermeierSheet = (shutters = false): Sheet => {
     if (kind === 1 && !shutters) hood(k, o, o.y1 + 0.13, 0.13, 0.09);
     if (shutters) for (const s of [-1, 1]) leaf(k, s);
   };
-  return sheet({ axis: 2.6, storey: 3.5, across: 2, size: shutters ? SQUARE : TALL, recess: 0.09, rows: (shutters ? [3, 3] : [0, 1, 2, 3]).map((kind) => ({ window: o, draw: row(kind) })) });
+  return sheet({ axis: 2.6, storey: 3.5, across: 2, size: shutters ? SQUARE : TALL, recess: 0.11, rows: (shutters ? [3, 3] : [0, 1, 2, 3]).map((kind) => ({ window: o, draw: row(kind) })) });
 };
 
 /** Around 1900: flat ribbons between the axes, a frieze under each storey, small panes above */
@@ -407,14 +417,14 @@ export const jugendstilSheet = (): Sheet => {
     if (kind === 0) hood(k, o, o.y1 + 0.12, 0.12, 0.11);
     if (kind === 1) for (const x of [-0.36, 0, 0.36]) k.post(x - 0.05, o.y1 + 0.1, x + 0.05, o.y1 + 0.42, [[0, 0.02, 0.9], [0.5, 0.06, 1], [1, 0.02, 0.9]]);
   };
-  return sheet({ axis: 2.3, storey: 3.7, across: 2, size: TALL, recess: 0.12, rows: [0, 1, 2, 3].map((kind) => ({ window: o, draw: draw(kind) })) });
+  return sheet({ axis: 2.3, storey: 3.7, across: 2, size: TALL, recess: 0.18, rows: [0, 1, 2, 3].map((kind) => ({ window: o, draw: draw(kind) })) });
 };
 
 /** Post-war fronts: smooth render or slabs, no mouldings */
 export const modernSheet = (): Sheet => {
   const o: Opening = { half: 0.7, y0: 0.9, y1: 2.55 };
   return sheet({
-    axis: 2.7, storey: 3.3, across: 2, size: SQUARE, recess: 0.12, frame: '#e4e3de',
+    axis: 2.7, storey: 3.3, across: 2, size: SQUARE, recess: 0.17, frame: '#e4e3de',
     rows: [0, 1].map(() => ({ window: o, draw: (k: Cell) => {
       k.mould(-k.w / 2, 0, k.w / 2, 0.025, [[0, -0.02, 0.8], [1, 0, 0.94]], 0);
       k.post(-o.half - 0.05, o.y0, -o.half, o.y1 + 0.05, [[0, 0, 0.9], [0.3, 0.02, 1], [1, 0.02, 1]]);
@@ -430,7 +440,7 @@ export const modernSheet = (): Sheet => {
 export const ribbonSheet = (): Sheet => {
   const o: Opening = { half: 0.61, y0: 0.88, y1: 2.45 };
   return sheet({
-    axis: 1.3, storey: 3.4, across: 4, size: SQUARE, recess: 0.16, frame: '#3a4046',
+    axis: 1.3, storey: 3.4, across: 4, size: SQUARE, recess: 0.2, frame: '#3a4046',
     rows: [0, 1].map(() => ({ window: o, draw: (k: Cell) => {
       bands(k, 0.04, 0.8, 0.76, 0.02);
       bands(k, 2.55, 3.4, 0.85, 0.02);
@@ -445,11 +455,11 @@ export const ribbonSheet = (): Sheet => {
 export const frenchSheet = (): Sheet => {
   const o: Opening = { half: 0.74, y0: 0.1, y1: 2.6 };
   return sheet({
-    axis: 3.3, storey: 3.5, across: 2, size: SQUARE, recess: 0.12, frame: '#e6e4dd',
+    axis: 3.3, storey: 3.5, across: 2, size: SQUARE, recess: 0.18, frame: '#e6e4dd',
     rows: [0, 1].map(() => ({ window: o, draw: (k: Cell) => {
       surround(k, o, 0.05, 0.015);
       sash(k, o, { transom: 0, leaves: 2 });
-      const iron: Paint = { out: 0.02, shade: 0.13 };
+      const iron: Paint = { out: -0.03, shade: 0.13 };
       for (const y of [0.16, 1.0, 1.08]) k.rect(-o.half, y, o.half, y + 0.035, iron);
       for (let i = 0; i <= 12; i++) k.rect(-o.half + (i * 2 * o.half) / 12 - 0.009, 0.16, -o.half + (i * 2 * o.half) / 12 + 0.009, 1.08, iron);
     } })),
@@ -473,9 +483,9 @@ export const monumentalSheet = (): Sheet => {
         c.lineTo(o.half + r, o.y0);
         c.fill();
       }
-      k.rect(-o.half, o.y0, o.half, o.y1, { out: -0.02, shade: 0.9 });
+      k.rect(-o.half, o.y0, o.half, o.y1, { out: -0.07, shade: 0.9 });
       for (let x = 0; x < 4; x++)
-        for (let y = 0; y < 8; y++) k.rect(-o.half + x * 0.4 + 0.02, o.y0 + y * 0.375 + 0.02, -o.half + x * 0.4 + 0.38, o.y0 + y * 0.375 + 0.355, { out: -0.05, shade: 0.5, blue: 1 });
+        for (let y = 0; y < 8; y++) k.rect(-o.half + x * 0.4 + 0.02, o.y0 + y * 0.375 + 0.02, -o.half + x * 0.4 + 0.38, o.y0 + y * 0.375 + 0.355, { out: -0.1, shade: 0.5, blue: 1 });
       sill(k, o, 0.2, 0.16);
     } })),
   });
@@ -488,7 +498,7 @@ export const PLINTH_TEX_HEIGHT = 6.4;
 export const plinthSheet = (style: PlinthStyle): Sheet => {
   const o: Opening = style === 'modern' ? { half: 1.25, y0: 4.62, y1: 5.8 } : { half: 0.56, y0: 4.68, y1: 5.86 };
   return sheet({
-    axis: 3.2, storey: PLINTH_TEX_HEIGHT, across: 1, size: [256, 512], perUnit: 1, recess: 0.12,
+    axis: 3.2, storey: PLINTH_TEX_HEIGHT, across: 1, size: [256, 512], perUnit: 1, recess: 0.2,
     rows: [{ window: o, draw: (k: Cell) => {
       if (style === 'modern') bands(k, 0.5, 4.05, 1.18, 0.02, 1.07);
       else bands(k, 0.5, 4.05, style === 'palais' ? 0.59 : 0.44, style === 'palais' ? 0.055 : 0.04, style === 'palais' ? 1.6 : 0);

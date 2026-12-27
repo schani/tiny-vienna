@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { mark } from '../../render/shading';
 import type { CityData } from '../../types';
+import { contextId } from '../context';
+import { isOpen } from '../corrections';
 import { ORIGIN, TURN } from '../heroes/neueBurg';
 import { buildingBase, groundHeight } from '../terrain';
 
@@ -317,7 +319,7 @@ function sites(data: CityData): { flags: Flag[]; poles: Pole[] } {
   const index = new Map(data.buildings.map((b, i) => [b.id, i]));
   const own = (id: string) => index.get(id) ?? -1;
   /** the blocks at the map edge follow the city's buildings */
-  const edge = (i: number) => data.buildings.length + i;
+  const edge = (i: number) => data.buildings.length + i - Array.from({ length: i }, (_, k) => contextId(k)).filter((id) => isOpen({ id })).length;
   const v = (p: V3, lift: number) => new THREE.Vector3(p[0], p[1] + lift, p[2]);
 
   const mast = (design: Design, i: number, x: number, z: number, top: number, hoist: number, fly: number) => {

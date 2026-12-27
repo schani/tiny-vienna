@@ -11,10 +11,12 @@ export const COLUMN_AXES = 1000;
 
 const PARS = /* glsl */ `
 varying vec3 vTrim;
+varying vec3 vCells;
 uniform sampler2D uRooms;
 uniform vec3 uGrid;
 uniform vec4 uOpening[ 4 ];
-uniform vec2 uDeep;
+/** recess of the openings, rise of a round head, reach of the mouldings */
+uniform vec3 uDeep;
 uniform vec3 uFrame;
 uniform vec4 uAccent;
 float fSun = 1.0;
@@ -23,6 +25,13 @@ vec3 fFlat;
 float fGloss = 0.0;
 vec2 fDx, fDy;
 float fRow, fColumn;
+float fRowOf( float storey ) { return uGrid.y < 1.5 ? 0.0 : uGrid.y < 2.5 ? mod( storey, 2.0 ) : storey < 0.0 || storey > 90.0 ? 3.0 : storey < 2.0 ? storey : 2.0 + mod( storey, 2.0 ); }
+/** metres the relief stands out of the wall; reads on into the storeys above and below */
+float fOut( vec2 at, float storey ) {
+  float up = uGrid.y < 1.5 ? 0.0 : floor( at.y );
+  float row = up == 0.0 ? fRow : fRowOf( storey + up );
+  return ( textureGrad( map, vec2( ( fColumn + at.x ) / uGrid.x, ( row + clamp( at.y - up, 0.002, 0.998 ) ) / uGrid.y ), fDx, fDy ).r - ${WALL_LEVEL.toFixed(2)} ) * ${RELIEF.toFixed(2)};
+}
 vec4 fSheet( vec2 at ) { return textureGrad( map, vec2( ( fColumn + at.x ) / uGrid.x, ( fRow + clamp( at.y, 0.002, 0.998 ) ) / uGrid.y ), fDx, fDy ); }
 /** metres from the edge of the opening, negative within */
 float fEdge( vec2 at, vec4 o, vec2 size ) {
@@ -37,12 +46,12 @@ float fHash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q
 `;
 
 const FACE = /* glsl */ `
-vec2 cells = vMapUv * vec2( uGrid.x, uGrid.z );
+vec2 cells = vCells.xy;
 vec2 cell = floor( cells ), at = cells - cell;
 // about metres, for noise; the measured size of a cell flickers from pixel to pixel
 vec2 spread = cells * vec2( 3.4, 3.8 );
-fRow = uGrid.y < 1.5 ? 0.0 : uGrid.y < 2.5 ? mod( cell.y, 2.0 ) : cell.y < 0.0 || cell.y > 90.0 ? 3.0 : cell.y < 2.0 ? cell.y : 2.0 + mod( cell.y, 2.0 );
-fColumn = mod( floor( cell.x / ${COLUMN_AXES.toFixed(1)} ), uGrid.x );
+fRow = fRowOf( cell.y );
+fColumn = mod( floor( vCells.z + 0.5 ), uGrid.x );
 vec2 gx = dFdx( cells ), gy = dFdy( cells );
 // a little sharper than usual, or glazing bars wash out
 fDx = 0.62 * gx / uGrid.xy;
@@ -59,16 +68,48 @@ B /= size.y * size.y;
 vec3 eye = isOrthographic ? vec3( 0.0, 0.0, 1.0 ) : normalize( vViewPosition );
 float pixel = max( length( px ), length( py ) );
 // laid out by eye: no two windows sit quite alike, no moulding runs quite level
-if ( ! bare && pixel < 0.2 ) at += ( vec2( at.y - 0.5, 0.5 - at.x ) * size.yx * 0.016 * ( vec2( fHash( cell + 3.7 ), fHash( cell + 8.9 ) ) - 0.5 ) + 0.07 * ( vec2( gNoise( cells * vec2( 0.61, 0.83 ) + 3.0 ), gNoise( cells * vec2( 0.57, 0.77 ) + 31.0 ) ) - 0.5 ) + 0.032 * ( vec2( gNoise( spread * 1.7 ), gNoise( spread * 1.9 + 17.0 ) ) - 0.5 ) ) / size;
+if ( ! bare && pixel < 0.2 ) at += ( vec2( at.y - 0.5, 0.5 - at.x ) * size.yx * 0.008 * ( vec2( fHash( cell + 3.7 ), fHash( cell + 8.9 ) ) - 0.5 ) + 0.03 * ( vec2( gNoise( cells * vec2( 0.61, 0.83 ) + 3.0 ), gNoise( cells * vec2( 0.57, 0.77 ) + 31.0 ) ) - 0.5 ) ) / size;
 vec2 slant = - vec2( dot( eye, T ), dot( eye, B ) ) / max( 0.12, dot( eye, fFlat ) );
 float near = 1.0 - smoothstep( 0.09, 0.2, pixel );
 bool blank = bare || ( uGrid.y > 1.5 && cell.y > ${(BLANK_STOREY - 10).toFixed(1)} );
+// the eye's ray comes in over the mouldings and ends on the first it meets
+float reach3 = uDeep.z * near, high = 0.0;
+if ( ! blank && reach3 > 0.004 ) {
+  const float STEPS = 14.0;
+  float from = reach3, to = 0.0;
+  bool met = false;
+  for ( float i = 1.0; i <= STEPS; i ++ ) {
+    to = reach3 * ( 1.0 - i / STEPS );
+    if ( fOut( at - slant * to, cell.y ) * near > to + 0.001 ) { met = true; break; }
+    from = to;
+  }
+  if ( met ) {
+    for ( int i = 0; i < 5; i ++ ) {
+      float half1 = 0.5 * ( from + to );
+      if ( fOut( at - slant * half1, cell.y ) * near > half1 ) to = half1; else from = half1;
+    }
+    high = to;
+    at -= slant * high;
+    vec2 over = vec2( floor( at.x ), uGrid.y < 1.5 ? 0.0 : floor( at.y ) );
+    cell += over;
+    at -= over;
+    spread = ( cell + at ) * vec2( 3.4, 3.8 );
+    fRow = fRowOf( cell.y );
+  }
+}
 vec4 hole = uOpening[ int( fRow ) ];
 float edge = blank ? 9.0 : fEdge( at, hole, size );
 vec2 seen = at + slant * uDeep.x * near;
 float within = 1.0 - smoothstep( - 0.5 * pixel, 0.5 * pixel, edge );
 float beyond = 1.0 - smoothstep( - 0.5 * pixel, 0.5 * pixel, fEdge( seen, hole, size ) );
 vec4 face = blank ? vec4( ${WALL_LEVEL.toFixed(2)}, 0.945, 0.0, 1.0 ) : fSheet( at );
+if ( high > 0.0 ) {
+  // the flanks of a moulding have its colour, not that of the wall it stands on
+  vec2 tx = uGrid.xy / vec2( textureSize( map, 0 ) );
+  vec2 climb = vec2( fOut( at + vec2( tx.x, 0.0 ), cell.y ) - fOut( at - vec2( tx.x, 0.0 ), cell.y ), fOut( at + vec2( 0.0, tx.y ), cell.y ) - fOut( at - vec2( 0.0, tx.y ), cell.y ) ) / ( 2.0 * tx * size );
+  float steep = length( climb );
+  if ( steep > 0.3 ) face.gb = mix( face.gb, fSheet( at + climb / steep * 2.2 * tx.y * size.y / size ).gb, smoothstep( 0.3, 1.0, steep ) );
+}
 vec4 deep = near > 0.0 && ! blank ? fSheet( seen ) : face;
 vec3 wall = vColor;
 vec3 trim = uAccent.a > 0.0 ? uAccent.rgb : vTrim.r > 0.0 ? vTrim : vColor;
@@ -80,6 +121,10 @@ gWorn = fHash( vec2( floor( vFlood.z + 0.5 ), 5.0 ) );
 #endif
 gWorn = mix( 0.12 + 0.88 * gWorn, 0.4 + 0.6 * gWorn, gBack );
 if ( ! blank && near > 0.0 ) {
+  // corners between wall and mouldings get less of the sky
+  vec2 wide = vec2( 0.11 ) / size;
+  float around = 0.25 * ( fOut( at + vec2( wide.x, 0.0 ), cell.y ) + fOut( at - vec2( wide.x, 0.0 ), cell.y ) + fOut( at + vec2( 0.0, wide.y ), cell.y ) + fOut( at + vec2( 0.0, 2.0 * wide.y ), cell.y ) );
+  plaster *= 1.0 - near * 0.42 * smoothstep( 0.0, 0.13, around - ( face.r - ${WALL_LEVEL.toFixed(2)} ) * ${RELIEF.toFixed(2)} );
   float strand = gNoise( vec2( spread.x * 9.0, spread.y * 0.6 ) );
   float cloud = gNoise( spread * vec2( 1.7, 0.5 ) );
   // no rain gets under what sticks out: soot, thinning downwards; on top lies dust, which rain splashes up the wall
@@ -120,13 +165,14 @@ float facing = dot( toSun, fFlat );
 vec2 sunward = vec2( dot( toSun, T ), dot( toSun, B ) ) / max( 0.15, facing );
 sunward *= min( 1.0, 1.5 / length( sunward * size ) );
 if ( near > 0.0 && facing > 0.0 && ! blank ) {
-  float dark = 0.0;
-  for ( int i = 1; i < 5; i ++ ) {
-    float up = 0.055 * float( i );
-    dark = max( dark, smoothstep( 0.0, 0.035, ( fSheet( at + sunward * up ).r - face.r ) * ${RELIEF.toFixed(2)} - up ) );
+  float dark = 0.0, foot = ( face.r - ${WALL_LEVEL.toFixed(2)} ) * ${RELIEF.toFixed(2)};
+  for ( float i = 1.0; i < 13.0; i ++ ) {
+    float up = uDeep.z * i / 12.0;
+    if ( foot + up > uDeep.z ) break;
+    dark = max( dark, smoothstep( 0.0, 0.02, fOut( at + sunward * up, cell.y ) - foot - up ) );
   }
   float inner = smoothstep( - 0.03, 0.02, fEdge( seen + sunward * uDeep.x, hole, size ) );
-  fSun = 1.0 - near * mix( dark * 0.85, inner * beyond, within );
+  fSun = 1.0 - near * mix( dark * 0.95, inner * beyond, within );
 }
 #endif
 float pick = fHash( cell + 0.5 ), other = fHash( cell + 19.7 );
@@ -177,7 +223,7 @@ if ( near > 0.0 && ! blank ) {
   }
   vec3 r1 = cross( py, fFlat ), r2 = cross( fFlat, px );
   float area = dot( px, r1 );
-  vec3 slope = sign( area ) * ( clamp( hx * ${RELIEF.toFixed(2)}, - pixel, pixel ) * r1 + clamp( hy * ${RELIEF.toFixed(2)}, - pixel, pixel ) * r2 );
+  vec3 slope = sign( area ) * ( clamp( hx * ${RELIEF.toFixed(2)}, - 3.0 * pixel, 3.0 * pixel ) * r1 + clamp( hy * ${RELIEF.toFixed(2)}, - 3.0 * pixel, 3.0 * pixel ) * r2 );
   normal = normalize( mix( fFlat, normalize( abs( area ) * fFlat - slope ), near * ( 1.0 - fGloss ) ) );
 }
 `;
@@ -188,15 +234,20 @@ export function facadeMaterial(sheet: Sheet, rooms: THREE.Texture, accent?: stri
     uRooms: { value: rooms },
     uGrid: { value: new THREE.Vector3(...sheet.grid) },
     uOpening: { value: sheet.openings },
-    uDeep: { value: new THREE.Vector2(sheet.recess, sheet.arch) },
+    uDeep: { value: new THREE.Vector3(sheet.recess, sheet.arch, sheet.tall) },
     uFrame: { value: new THREE.Color(sheet.frame) },
     uAccent: { value: accent ? new THREE.Vector4(...new THREE.Color(accent).toArray(), 1) : new THREE.Vector4(0, 0, 0, 0) },
   };
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aTrim;\nvarying vec3 vTrim;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTrim = aTrim;');
+      .replace('#include <common>', '#include <common>\nattribute vec3 aTrim;\nvarying vec3 vTrim;\nvarying vec3 vCells;\nuniform vec3 uGrid;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+vTrim = aTrim;
+// apart from the column: numbers in the thousands leave no digits for the slope from pixel to pixel
+vCells = vec3( vMapUv * uGrid.xz, 0.0 );
+vCells.z = step( ${(COLUMN_AXES / 2).toFixed(1)}, vCells.x );
+vCells.x -= vCells.z * ${COLUMN_AXES.toFixed(1)};`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${PARS}`)
       .replace('#include <map_fragment>', FACE)

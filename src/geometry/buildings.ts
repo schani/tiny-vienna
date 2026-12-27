@@ -16,7 +16,10 @@ import {
   resolveWallColor,
 } from '../palette';
 import { indexFootprints } from './footprints';
+import { isStand } from './stands';
 import { buildWallClutter, type ClutterWall } from './wallClutter';
+import { patch } from './cutaway';
+import { supple } from '../render/crooked';
 import { mark } from '../render/shading';
 import { PLINTH } from './terrain';
 import { type OutlineEdge, PieceKind, type RoofModel, type RoofPiece, RoofMaterial, type Roofs, reverseOutline, roofKeys } from './roofModel';
@@ -51,6 +54,25 @@ function ensureWinding(ring: Pt2[], clockwise: boolean): Pt2[] {
   const area = signedAreaXZ(ring);
   const isCW = area > 0;
   return isCW === clockwise ? ring : [...ring].reverse();
+}
+
+/** A ring moved outwards by `d`, except where `taken` says that something else stands there. */
+function spread(ring: Pt2[], d: number, taken: (x: number, z: number) => boolean): Pt2[] {
+  const side = signedAreaXZ(ring) > 0 ? -1 : 1;
+  const lines = ring.map(([ax, az], i) => {
+    const [bx, bz] = ring[(i + 1) % ring.length];
+    const len = Math.hypot(bx - ax, bz - az) || 1;
+    const n: Pt2 = [(-side * (bz - az)) / len, (side * (bx - ax)) / len];
+    return { n, d: taken((ax + bx) / 2 + n[0] * 0.5, (az + bz) / 2 + n[1] * 0.5) ? 0 : d };
+  });
+  return ring.map(([x, z], i): Pt2 => {
+    const [e, f] = [lines[(i + ring.length - 1) % ring.length], lines[i]];
+    const det = e.n[0] * f.n[1] - e.n[1] * f.n[0];
+    if (Math.abs(det) < 0.25) return [x + (e.n[0] * e.d + f.n[0] * f.d) / 2, z + (e.n[1] * e.d + f.n[1] * f.d) / 2];
+    const [u, v] = [(e.d * f.n[1] - f.d * e.n[1]) / det, (f.d * e.n[0] - e.d * f.n[0]) / det];
+    const k = Math.min(1, (2 * d) / (Math.hypot(u, v) || 1));
+    return [x + u * k, z + v * k];
+  });
 }
 
 function pointInRing(x: number, z: number, ring: Pt2[]): boolean {
@@ -1703,7 +1725,7 @@ export interface BuildingsBuildResult {
   group: THREE.Group;
   emissiveMaterials: THREE.MeshStandardMaterial[];
   chimneyTops: Array<{ x: number; y: number; z: number }>;
-  createHighlight: (records: BuildingRecord[]) => THREE.Mesh;
+  createHighlight: (records: BuildingRecord[], at: number[]) => THREE.Mesh;
 }
 
 export function buildBuildings(
@@ -2344,24 +2366,56 @@ export function buildBuildings(
   const stacks = pieces.filter(({ piece }) => piece.kind === PieceKind.Chimney && piece.h > 1.2);
   const chimneyTops = Array.from({ length: Math.min(140, stacks.length) }, (_, i, n = Math.min(140, stacks.length)) => stacks[Math.floor(((i + 0.5) * stacks.length) / n)].piece).map((c) => ({ x: c.x, y: c.y + c.h + 0.5, z: c.z }));
 
-  const createHighlight = (records: BuildingRecord[]): THREE.Mesh => {
-    const mb = createBuilder();
-    const gold = new THREE.Color('#f4a928');
+  const glow = [
+    // the stencil counts how often a line of sight that ends on something is still within the shell
+    ...[[THREE.BackSide, THREE.IncrementWrapStencilOp], [THREE.FrontSide, THREE.DecrementWrapStencilOp]].map(
+      ([side, op]) => new THREE.MeshBasicMaterial({ transparent: true, colorWrite: false, depthWrite: false, side: side as THREE.Side, stencilWrite: true, stencilFunc: THREE.AlwaysStencilFunc, stencilZFail: op as THREE.StencilOp })
+    ),
+    new THREE.MeshBasicMaterial({ color: '#f5a623', transparent: true, opacity: 0.4, depthTest: false, depthWrite: false, side: THREE.BackSide, stencilWrite: true, stencilFunc: THREE.NotEqualStencilFunc, stencilRef: 0, stencilZPass: THREE.ZeroStencilOp }),
+  ];
+  glow.forEach((m) => patch(m));
+
+  /**
+   * Tints all that lies within the outlines of buildings, whatever its shape: roofs, chimneys and mouldings, but not the street behind a ridge.
+   * `at`: their places in the list of all buildings; the shell leans and sinks with their walls.
+   */
+  const createHighlight = (records: BuildingRecord[], at: number[]): THREE.Mesh => {
+    const pos: number[] = [];
+    const ids: number[] = [];
     records.forEach((b, i) => {
-      const outer = ensureWinding(b.outer, true);
-      const holes = (b.holes || []).filter((h) => h.length >= 3).map((h) => ensureWinding(h, false));
-      addWallRing(mb, outer, Math.max(0, b.minH), b.h + 0.6, gold, i, 10, 10);
-      triangulateFlatPolygon(mb, outer, holes, b.h + 0.6, gold, i);
+      const y0 = Math.max(0, b.minH) + 0.3;
+      const y1 = b.h + (isStand(b) ? 0.3 : 60);
+      const near = buildings.filter((o) => o.id !== b.id && o.outer.some(([x, z]) => Math.hypot(x - b.outer[0][0], z - b.outer[0][1]) < 160));
+      // cornices reach over the street, not over the neighbours
+      const outer = spread(ensureWinding(b.outer, false), isStand(b) ? 0.2 : 0.65, (x, z) => near.some((o) => pointInRing(x, z, o.outer)));
+      const holes = (b.holes || []).filter((h) => h.length >= 3).map((h) => ensureWinding(h, true));
+      for (const ring of [outer, ...holes])
+        ring.forEach(([ax, az], k) => {
+          const [bx, bz] = ring[(k + 1) % ring.length];
+          pos.push(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y0, az, bx, y1, bz, ax, y1, az);
+        });
+      const all = [outer, ...holes].flat();
+      const starts = holes.map((_, k) => outer.length + holes.slice(0, k).reduce((n, h) => n + h.length, 0));
+      const tris = earcut(all.flat(), starts.length ? starts : undefined, 2);
+      for (let t = 0; t < tris.length; t += 3) {
+        const [p, q, r] = [all[tris[t]], all[tris[t + 1]], all[tris[t + 2]]];
+        const up = (q[1] - p[1]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[1] - p[1]) > 0;
+        for (const [y, face] of [[y1, up ? [p, q, r] : [p, r, q]], [y0, up ? [p, r, q] : [p, q, r]]] as Array<[number, Pt2[]]>) for (const [x, z] of face) pos.push(x, y, z);
+      }
+      while (ids.length < pos.length / 3) ids.push(at[i] + 1);
     });
-    const mat = new THREE.MeshBasicMaterial({
-      color: '#f5a623',
-      transparent: true,
-      opacity: 0.34,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('aBld', new THREE.Float32BufferAttribute(ids, 1));
+    supple(g);
+    const [back, front, tint] = glow.map((m, i) => {
+      const mesh = new THREE.Mesh(g, m);
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 100 + i;
+      return mesh;
     });
-    return new THREE.Mesh(finalizeGeometry(mb), mat);
+    tint.add(back, front);
+    return tint;
   };
 
   return {

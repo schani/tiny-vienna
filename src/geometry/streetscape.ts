@@ -936,11 +936,13 @@ function buildUtilities(group: THREE.Group, data: StreetscapeData, isClear: (x: 
   // Würstelstand: stand-up tables in front of the counter, glowing counter strip
   const tables: Xf[] = [];
   const counters: Xf[] = [];
+  // drawn in stands.ts
+  const OWN_COUNTER = new Set(['Original Wiener Leverkas', 'Aras', 'Wiener Würstelstand']);
   for (const [x, z, yaw, r, name] of data.kiosks) {
     if (name === 'Bitzinger') continue; // heroes/iconicBuildings.ts
     const fx0 = x + Math.sin(yaw) * (r + 0.2),
       fz0 = z + Math.cos(yaw) * (r + 0.2);
-    counters.push([fx0, gy(fx0, fz0), fz0, yaw]);
+    if (!OWN_COUNTER.has(name)) counters.push([fx0, gy(fx0, fz0), fz0, yaw]);
     for (const side of [-1, 1]) {
       const tx = fx0 + Math.sin(yaw) * 1.6 + Math.cos(yaw) * side * 1.4;
       const tz = fz0 + Math.cos(yaw) * 1.6 - Math.sin(yaw) * side * 1.4;

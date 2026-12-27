@@ -5,7 +5,7 @@ import { shrub } from './palaceKit';
 /**
  * Kaufhaus Steffl, Kärntner Straße 19, OSM 'w170277876'. Kärntner Straße front from
  * reference/streets/heroes/steffl/front-stef-44 (2012) and shop-1 (2014), Rauhensteingasse from front-stef-40,
- * roof from the city's LOD2.1 model and the 2025 orthophoto.
+ * roof from the city's LOD2.1 model and the 2025 orthophoto; light boxes and banner from a dusk photo of the 2020s.
  */
 const WHITE = '#e4e5e1';
 const BRONZE = '#4b4040';
@@ -17,6 +17,63 @@ const DECK = '#8b9690';
 const TOP = 26.8;
 
 const ROWS: Pt2[] = [[14.2, 16.3], [17.3, 19.4], [20.4, 22.5], [23.5, 25.6]];
+
+const EDGE = 'metal#d3d6d8';
+const INK = '#17181a';
+
+/** a wordmark w wide around the middle, its letters stretched to h; `slant` leans them forward */
+function word(text: string, w: number, h: number, { serif = false, slant = 0, pitch = 6.4, y = 0, ink = INK } = {}): Part {
+  const p = new Part();
+  p.text(ink, text, 0, 0, 1, 0, 0, pitch, serif);
+  let half = 0;
+  for (let i = 0; i < p.pos.length; i += 3) half = Math.max(half, Math.abs(p.pos[i]));
+  const k = w / 2 / half;
+  for (let i = 0; i < p.pos.length; i += 3) {
+    p.pos[i] = p.pos[i] * k + (p.pos[i + 1] - 0.5) * h * slant;
+    p.pos[i + 1] = y + (p.pos[i + 1] - 0.5) * h;
+  }
+  p.slim.fill(h / 7);
+  return p;
+}
+const both = (...parts: Part[]): Part => {
+  const p = new Part();
+  for (const q of parts) p.add(q, 0, 0, 0);
+  return p;
+};
+const ring = (r0: number, r1: number, y = 0, a0 = 0, a1 = Math.PI * 2, x = 0): Part => {
+  const p = new Part();
+  p.arc(INK, x, y, r0, r1, 0, 0.004, a0, a1, 28);
+  return p;
+};
+const stripes = (): Part => {
+  const p = new Part();
+  for (let i = 0; i < 3; i++) {
+    const [x, h] = [-0.25 + i * 0.18, 0.14 + i * 0.12];
+    p.quad(INK, [x, -0.02, 0], [x + 0.14, -0.02, 0], [x + 0.14 - h * 0.55, -0.02 + h, 0], [x - h * 0.55, -0.02 + h, 0]);
+  }
+  return p;
+};
+
+/**
+ * The cubes from the top down, those on the outer post first: street side, then the sides along the street.
+ * After a photo from the 2020s; the names on the undersides, which the map never shows, have moved to a side.
+ */
+const BRANDS: Array<Array<[Part, Part]>> = [
+  [
+    [word('TOM FORD', 1.06, 0.15), word('CHLOE', 0.8, 0.2, { slant: 0.2 })],
+    [both(ring(0.22, 0.27, 0.12), word('B', 0.17, 0.25, { y: 0.12 }), word('BOGNER', 0.72, 0.11, { y: -0.36 })), both(stripes(), word('adidas', 0.8, 0.24, { y: -0.22, pitch: 5.7 }))],
+    [word('LIU·JO', 0.96, 0.2), word('PINKO', 0.98, 0.16, { pitch: 8.5 })],
+    [word('MOSCHINO', 1.16, 0.26, { pitch: 6 }), word('POLO', 0.94, 0.22, { serif: true, pitch: 8 })],
+    [word('TUMI', 0.98, 0.27, { pitch: 5.8 }), word('GIVENCHY', 1.14, 0.14, { pitch: 7.4 })],
+  ],
+  [
+    [both(ring(0.17, 0.215, 0.2, -2.2, 2.4, -0.18), ring(0.17, 0.215, 0.1, 0.6, 5.4, 0.24), ring(0.17, 0.215, -0.26, 1.2, 6.6, 0.02)), both(ring(0.19, 0.235, 0.16, -1.6, 2.6, -0.16), ring(0.19, 0.235, -0.12, 0.8, 5.6, 0.18))],
+    [word('KENZO', 0.94, 0.19), word('SANDRO', 1.02, 0.12, { pitch: 9, ink: '#5d6064' })],
+    [word('JOOP!', 0.88, 0.22), word('CORNELIANI', 1.12, 0.12, { serif: true, ink: '#5d6064' })],
+    [word('MSGM', 0.94, 0.2, { slant: 0.12 }), word('CALVIN KLEIN', 1.16, 0.13, { ink: '#5d6064' })],
+    [word('LONGCHAMP', 1.14, 0.13, { serif: true, pitch: 7 }), word('SAMSONITE', 1.12, 0.17)],
+  ],
+];
 
 /** tall block capitals STEFFL, h high, foot at y, readable from +z */
 function steffl(h: number, w: number, gap: number): Part {
@@ -126,26 +183,51 @@ function frame(p: Part, len: number) {
   for (const y of [13.2, 19.9, 26])
     for (const x of [posts[0], posts[2], posts[3]]) for (const s of [-0.7, 0.4]) arm(x, y, [x + s, y, -0.9], 0.04);
 
-  // light boxes of the brands
-  for (const [x, dx, ys] of [[posts[0], 1.15, [24.1, 21.2, 18.2, 15, 11.2]], [posts[1], -1.05, [23.2, 20.4, 17.3, 14.2, 10.6]]] as Array<[number, number, number[]]>)
-    ys.forEach((y, i) => {
-      const [cx, cz] = [x + dx, 2.75];
-      p.box('glow#f1f1ee', cx - 0.68, cx + 0.68, y - 0.65, y + 0.65, cz - 0.68, cz + 0.68, true);
-      const w = [0.42, 0.34, 0.48, 0.38, 0.5][(i * 2 + (dx < 0 ? 1 : 0)) % 5];
-      p.box('#3b3d40', cx - w, cx + w, y - 0.07, y + 0.1, cz + 0.68, cz + 0.69);
-      for (const s of [-1, 1]) p.box('#3b3d40', cx + (s > 0 ? 0.68 : -0.69), cx + (s > 0 ? 0.69 : -0.68), y - 0.07, y + 0.1, cz - w, cz + w);
-      p.limb(STEEL, [x, y - 0.7, Z1], [cx - Math.sign(dx) * 0.4, y - 0.7, cz - 0.3], 0.07, 0.07, 5);
+  // light boxes of the brands: upright cubes on struts that come through from the front
+  const H = 0.68;
+  BRANDS.forEach((column, c) => {
+    const [x, dx, ys] = c ? [posts[1], -1.05, [23.2, 20.4, 17.3, 14.2, 10.6]] : [posts[0], 1.15, [24.1, 21.2, 18.2, 15, 11.2]];
+    column.forEach(([front, side], i) => {
+      const [cx, y, cz] = [x + dx, ys[i], 2.75];
+      p.box('lamp#fbfbf9', cx - H, cx + H, y - H, y + H, cz - H, cz + H, true);
+      // slim aluminium angles hold the panes together
+      for (const s of [-1, 1]) for (const t of [-1, 1]) {
+        const at = (v: number, k: number): [number, number] => [v + k * H - 0.014, v + k * H + 0.014];
+        p.box(EDGE, ...at(cx, s), y - H, y + H, ...at(cz, t), true);
+        p.box(EDGE, cx - H, cx + H, ...at(y, s), ...at(cz, t), true);
+        p.box(EDGE, ...at(cx, s), ...at(y, t), cz - H, cz + H, true);
+      }
+      p.add(side, cx - H - 0.008, y, cz, -Math.PI / 2);
+      p.add(front, cx, y, cz - H - 0.008, Math.PI);
+      p.add(front, cx, y, cz + H + 0.008);
+      p.add(side, cx + H + 0.008, y, cz, Math.PI / 2);
+      const back = -0.75;
+      p.limb('#e9ebec', [cx - Math.sign(dx) * 0.25, y - 0.75, back], [cx, y - 0.2, cz - H], 0.075, 0.075, 6);
+      p.box('#e9ebec', cx - Math.sign(dx) * 0.25 - 0.16, cx - Math.sign(dx) * 0.25 + 0.16, y - 0.91, y - 0.59, back - 0.05, back + 0.03, true);
+      p.limb(STEEL, [x, y - 0.35, Z1 - 0.1], [cx - (Math.sign(dx) * H) / 2, y - 0.35, cz - H], 0.05, 0.05, 5);
     });
+  });
 
-  // sky bar banner
+  // sky bar banner: a lit box with a cocktail glass on both sides
   const [bx, y0, y1] = [posts[2], 19.6, 26.4];
-  p.box('#dfe0de', bx - 0.14, bx + 0.14, y0, y1, Z1, Z1 + 1.6, true);
+  p.box('lamp#fafaf8', bx - 0.14, bx + 0.14, y0, y1, Z1, Z1 + 1.6, true);
+  for (const [a, b, c, d] of [[y0 - 0.05, y0 + 0.03, Z1, Z1 + 1.6], [y1 - 0.03, y1 + 0.05, Z1, Z1 + 1.6], [y0, y1, Z1 - 0.03, Z1 + 0.03], [y0, y1, Z1 + 1.57, Z1 + 1.63]]) p.box(STEEL, bx - 0.17, bx + 0.17, a, b, c, d, true);
   for (const s of [-1, 1]) {
     const q = new Part();
-    for (let k = 0; k < 6; k++) q.flat(['#17181a', '#2b2d30', '#55585b', '#85888a', '#b4b6b7', '#d5d6d5'][k], -0.75, 0.75, y0 + 0.08 + k * 1.1, y0 + 1.18 + k * 1.1, 0);
-    q.text('#1f2123', 'BAR', 0, 24, 0.36, 0, 0.01);
-    q.arc('#1f2123', 0, 25.1, 0.42, 0.46, 0, 0.01, 0, Math.PI * 2, 14);
-    q.text('#1f2123', 'SK', 0, 24.95, 0.3, 0, 0.01);
+    q.text(INK, 'SKY', 0, y0 + 5.65, 0.46, 0, 0);
+    q.text(INK, 'BAR', 0, y0 + 5, 0.36, 0, 0);
+    const [rim, tip, foot] = [y0 + 3.6, y0 + 1.75, y0 + 0.4];
+    const rib = (k: number): [number, number] => [0.62 * (1 - k), rim + (tip - rim) * k];
+    // the drink: stripes of light and dark towards the stem
+    for (let k = 0; k < 9; k++) {
+      const [[w, a], [v, b]] = [rib(0.12 + k * 0.095), rib(0.12 + (k + 1) * 0.095)];
+      q.quad(['#24272a', '#6d7276', '#17191b'][k % 3], [-v, b, 0], [v, b, 0], [w, a, 0], [-w, a, 0]);
+    }
+    for (const t of [-1, 1]) q.quad(INK, [t * 0.62 - 0.02, rim, 0.002], [-0.02, tip, 0.002], [0.02, tip, 0.002], [t * 0.62 + 0.02, rim, 0.002]);
+    for (const t of [-1, 1]) q.quad(INK, [-0.02, tip, 0.002], [t * 0.62 - 0.02, rim, 0.002], [t * 0.62 + 0.02, rim, 0.002], [0.02, tip, 0.002]);
+    q.flat(INK, -0.64, 0.64, rim - 0.015, rim + 0.015, 0.002);
+    q.flat(INK, -0.03, 0.03, foot, tip, 0.002);
+    q.flat(INK, -0.4, 0.4, foot - 0.05, foot, 0.002);
     p.add(q, bx + s * 0.15, 0, Z1 + 0.8, (s * Math.PI) / 2);
   }
 

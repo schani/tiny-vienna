@@ -286,14 +286,14 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
     float streak = smoothstep( 0.48, 0.7, run ) * smoothstep( 0.3, 0.6, broad.r );
     float soot = smoothstep( 0.42, 0.72, broad.r * 0.75 + grit.r * 0.25 );
     if ( n.y > 0.25 ) {
-      // sloping roofs: lichen in patches, darker where water runs
-      float lichen = smoothstep( 0.46, 0.7, broad.r * 0.5 + grit.r * 0.35 + grit.g * 0.15 );
+      // sloping roofs shed most of it: one even film of soot, faint runs down the slope
       float tile = step( c.g, c.r );
-      c *= 1.0 - ( 0.14 + 0.26 * age ) * soot - 0.3 * streak;
-      c *= 1.0 + 0.3 * ( grit.r - 0.5 ) + 0.2 * ( broad.g - 0.5 );
-      c = mix( c, vec3( 0.2, 0.2, 0.13 ) * ( 0.5 + grit.g ), 0.55 * lichen * ( 0.3 + 0.7 * age ) * tile * step( 7.0, above ) );
-      // sooty below the ridge and the chimneys, bleached where the sun lies
-      c = mix( c, vec3( grey ) * 1.15, 0.22 * smoothstep( 0.5, 0.7, broad.g ) );
+      c *= 1.0 - ( 0.06 + 0.12 * age ) - 0.09 * streak * ( 0.4 + 0.6 * age );
+      c *= 1.0 + 0.12 * ( grit.r - 0.5 ) + 0.1 * ( broad.g - 0.5 );
+      c = mix( c, vec3( grey ), 0.1 * age );
+      // algae and moss keep to the slopes that face north or lie in the shade, thickest down by the gutter; copper kills them
+      float north = smoothstep( 0.1, 0.6, - n.z ) * 0.65 + 0.35 * smoothstep( 0.8, 0.4, seen );
+      c = mix( c, vec3( 0.13, 0.13, 0.085 ), 0.34 * north * ( 0.35 + 0.65 * age ) * tile * smoothstep( 0.25, 0.8, grit.r * 0.6 + grit.g * 0.4 ) * step( 7.0, above ) );
       // the battens sag between the rafters
       vec2 sag = ( texture( gGrain, w.xz * 0.031 ).ba - 0.5 ) * 0.42;
       gLean = vec3( ( grit.b - 0.5 ) * 0.3 + sag.x + gLaid.x, 0.0, ( grit.a - 0.5 ) * 0.3 + sag.y + gLaid.y );
@@ -328,14 +328,16 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
     vec4 grit = gGrit( w.xz * 0.43 );
     if ( n.y < 0.0 ) c *= 0.8;
     else if ( above > 1.0 ) {
-      // ledges and flat roofs gather soot, moss and droppings; nothing grows on copper
+      // Aerial photos show flat roofs in one tone each: dust settles evenly and gravel hides the rest.
+      // It only gathers, and stays damp enough for algae, where walls and parapets keep sun and wind away.
       float copper = step( c.r * 1.06, c.g );
-      float lie = smoothstep( 0.34 - 0.16 * copper, 0.66 + 0.14 * copper, broad.r * 0.5 + grit.r * 0.5 );
-      c *= mix( vec3( 1.0 ), vec3( 0.52, 0.48, 0.41 ), lie * ( 0.4 + 0.45 * age ) * ( 1.0 - 0.35 * copper ) );
-      c = mix( c, vec3( 0.17, 0.18, 0.09 ), 0.26 * ( 1.0 - copper ) * smoothstep( 0.5, 0.78, broad.g * 0.4 + grit.r * 0.6 ) );
-      // puddles dry in rings
-      float pool = broad.b * 0.3 + broad.r * 0.5 + grit.r * 0.2;
-      c *= 1.0 - 0.1 * smoothstep( 0.045, 0.0, abs( pool - 0.56 ) ) + 0.08 * smoothstep( 0.56, 0.6, pool );
+      float bright = smoothstep( 0.4, 0.75, grey );
+      vec4 wide = texture( gGrain, w.xz * 0.0137 + 0.3 );
+      c *= mix( vec3( 1.0 ), vec3( 0.84, 0.82, 0.78 ), ( 0.3 + 0.7 * age ) * ( 1.0 - 0.5 * bright ) );
+      c *= 1.0 + ( 0.1 * ( wide.r - 0.5 ) + 0.07 * ( broad.r - 0.5 ) + 0.05 * ( grit.r - 0.5 ) ) * ( 1.0 - 0.6 * bright );
+      float corner = smoothstep( 0.82, 0.45, seen ) * ( 0.6 + 0.8 * ( grit.r - 0.3 ) );
+      c *= 1.0 - 0.16 * corner;
+      c = mix( c, grey * vec3( 0.78, 0.82, 0.6 ), 0.22 * corner * ( 1.0 - copper ) * ( 1.0 - bright ) * smoothstep( 0.35, 0.65, broad.g ) );
     } else {
       // trodden and driven over: broad stains, spills, chewing gum
       float worn = smoothstep( 0.4, 0.68, broad.r * 0.7 + grit.r * 0.3 );

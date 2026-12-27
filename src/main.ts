@@ -9,9 +9,10 @@ import { buildBuildings } from './geometry/buildings';
 import { buildHeroShopfronts } from './geometry/heroShopfronts';
 import type { ShopData } from './geometry/shopfronts';
 import { buildGround } from './geometry/ground';
-import { correct } from './geometry/corrections';
+import { correct, isOpen, levelRoofs } from './geometry/corrections';
 import { contextRecords } from './geometry/context';
 import { parseRoofs, withRealHeights } from './geometry/roofModel';
+import { buildStands, isStand } from './geometry/stands';
 import { createCutaway, depthFor, patch, tagMesh } from './geometry/cutaway';
 import { indexFootprints } from './geometry/footprints';
 import type { RoadsDetail } from './geometry/streets';
@@ -69,7 +70,7 @@ async function init() {
     fetch('./data/facades.json').then((r) => r.json() as Promise<Record<string, FacadeRecord>>),
     loadTerrain(),
   ]);
-  correct(data.buildings);
+  correct(data, roadsDetail);
   setStreetscapeSurfaces(roadsDetail, data.parks);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -117,7 +118,8 @@ async function init() {
   };
 
   // the city model's buildings, then the blocks at the map edge
-  const records = [...data.buildings, ...contextRecords(roadsDetail?.context ?? [], contextMeta)];
+  const records = [...data.buildings, ...contextRecords(roadsDetail?.context ?? [], contextMeta).filter((b) => !isOpen(b))];
+  levelRoofs(records, roofs);
   const allBuildings = withRealHeights(records, roofs);
   const footprints = indexFootprints(allBuildings);
   const groupOf = groupBuildings(allBuildings, footprints.at);
@@ -155,19 +157,20 @@ async function init() {
     return statueRecords.some((r) => r.x > Math.min(...xs) - 1 && r.x < Math.max(...xs) + 1 && r.z > Math.min(...zs) - 1 && r.z < Math.max(...zs) + 1);
   };
   const shouldSkipBuilding = (b: BuildingRecord): boolean => {
-    return heroSkipIds.has(b.id) || isStatuePlinth(b) || !!facades[b.id]?.copyOf;
+    return heroSkipIds.has(b.id) || isStatuePlinth(b) || !!facades[b.id]?.copyOf || isStand(b);
   };
 
   const heroSkipIds = new Set(replaced);
   const heroEmissiveMats: THREE.MeshStandardMaterial[] = [];
   const buildingsRes = buildBuildings(records, shouldSkipBuilding, shops, roofs, facades);
+  buildingsRes.group.add(buildStands(records, shops, buildingsRes.emissiveMaterials));
   scene.add(buildingsRes.group);
   freezeStatic(buildingsRes.group);
   const heroShops = buildHeroShopfronts(data.buildings, shops, (b) => heroSkipIds.has(b.id), heroEmissiveMats);
   scene.add(heroShops);
 
   // buildings that hide the street squash flat; props and leftovers find their building by position
-  const cutaway = createCutaway(allBuildings, footprints, groupOf, (i) => allBuildings[i].name.startsWith('Stephansdom'), (i) => floodlight(allBuildings[i]), (i) => heroSkipIds.has(allBuildings[i].id));
+  const cutaway = createCutaway(allBuildings, footprints, groupOf, (i) => allBuildings[i].name.startsWith('Stephansdom') || isStand(allBuildings[i]), (i) => floodlight(allBuildings[i]), (i) => heroSkipIds.has(allBuildings[i].id));
   buildingsRes.group.updateMatrixWorld(true);
   const builtIdx = new Set(records.flatMap((b, i) => (shouldSkipBuilding(b) ? [] : [i])));
   buildingsRes.group.traverse((o) => {
@@ -308,7 +311,6 @@ async function init() {
     if (activeHighlight) {
       highlights.remove(activeHighlight);
       activeHighlight.geometry.dispose();
-      (activeHighlight.material as THREE.Material).dispose();
       activeHighlight = null;
     }
   };
@@ -323,7 +325,8 @@ async function init() {
     clearHighlight();
     hideStatueParts();
     const lm = landmarkOf(b);
-    activeHighlight = buildingsRes.createHighlight(lm ? raisedBuildings.filter((o) => landmarkOf(o) === lm) : [raisedBuildings[bIdx]]);
+    const lit = lm ? raisedBuildings.flatMap((o, i) => (landmarkOf(o) === lm ? [i] : [])) : [bIdx];
+    activeHighlight = buildingsRes.createHighlight(lit.map((i) => raisedBuildings[i]), lit);
     highlights.add(activeHighlight);
     if (lm) {
       inspKicker.textContent = lm.kicker;
@@ -337,12 +340,12 @@ async function init() {
       return;
     }
 
-    inspKicker.textContent = b.isPart ? 'Architectural Part' : 'Building · 1. Bezirk';
+    inspKicker.textContent = b.isPart ? 'Architectural Part' : `${isStand(b) ? 'Street stand' : 'Building'} · 1. Bezirk`;
     const whole = allBuildings.flatMap((o, i) => (groupOf(i) === groupOf(bIdx) ? [o.id] : []));
     const number = shops.numbers?.find((n) => whole.includes(n.b));
     const address = b.address || (number ? `${number.street} ${number.hn}` : '');
     const inside = [...new Set(shops.pois.filter((p) => whole.includes(p.b) && p.name).map((p) => p.name))];
-    inspTitle.textContent = b.name || address || 'Innere Stadt Building';
+    inspTitle.textContent = b.name || address || (isStand(b) && inside[0]) || 'Innere Stadt Building';
     inspDesc.textContent = [
       b.name ? address : '',
       inside.length ? `In this building: ${inside.slice(0, 8).join(', ')}${inside.length > 8 ? ` and ${inside.length - 8} more` : ''}.` : '',

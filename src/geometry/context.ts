@@ -1,9 +1,11 @@
 import type { BuildingRecord } from '../types';
 
+export const contextId = (i: number): string => `context-${i}`;
+
 /** Building records for the blocks, so clicks and the cut-away treat them like any other building; `meta` is [name, address]. */
 export const contextRecords = (context: Array<Array<number | string>>, meta: Array<[string, string]>): BuildingRecord[] =>
   context.map((rec, i) => ({
-    id: `context-${i}`,
+    id: contextId(i),
     name: meta[i]?.[0] ?? '',
     address: meta[i]?.[1] ?? '',
     btype: '',

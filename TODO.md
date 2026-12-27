@@ -49,6 +49,7 @@ Measure with `scripts/check_traffic.mjs` and `scripts/check_walkers.mjs`.
 - [ ] Simplified ornament: Palais Ferstel, Dorotheum, Ronacher, Künstlerhaus, Kärntnerhof, Michaelertor scrollwork, Winterpalais reliefs, Neue Burg loggia.
 - [ ] Künstlerhaus: odd skylight patch on the roof. Ronacher: plain porch panels.
 - [ ] Shop details: Knize's amber light, Meinl's side logos, violins in the Steinway-Haus, blank glass at Bristol, Sacher and Anker-Haus.
+- [ ] Street stands all follow the one at Seilergasse; no photos found of the two in Kupferschmiedgasse.
 - [ ] Hochhaus Herrengasse lacks the black "Post 1014 Wien" band.
 
 ## Statues

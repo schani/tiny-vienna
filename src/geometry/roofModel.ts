@@ -1,3 +1,4 @@
+import { isStand } from './stands';
 import * as THREE from 'three';
 import type { BuildingRecord, Pt2 } from '../types';
 
@@ -180,14 +181,14 @@ export const reverseOutline = (edges: OutlineEdge[]): OutlineEdge[] =>
     return { ...o, spans: o.spans.map((s) => ({ a: 1 - s.b, b: 1 - s.a, ya: s.yb, yb: s.ya })).reverse() };
   });
 
-const ringArea = (ring: Pt2[]) => Math.abs(ring.reduce((s, [x, z], i) => s + x * ring[(i + 1) % ring.length][1] - ring[(i + 1) % ring.length][0] * z, 0)) / 2;
+export const ringArea = (ring: Pt2[]) => Math.abs(ring.reduce((s, [x, z], i) => s + x * ring[(i + 1) % ring.length][1] - ring[(i + 1) % ring.length][0] * z, 0)) / 2;
 
 /** records with the height and kind of roof the model shows */
 export function withRealHeights(buildings: BuildingRecord[], roofs: Roofs | null): BuildingRecord[] {
   const keys = roofKeys(buildings);
   return buildings.map((b, i) => {
     const faces = roofs?.models.get(keys[i])?.faces;
-    if (!faces?.length) return b;
+    if (!faces?.length || isStand(b)) return b;
     let top = 0;
     let all = 0;
     let level = 0;

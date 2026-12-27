@@ -195,13 +195,13 @@ const FRONTS: Record<string, HeroFront> = {
     drop: ['Wolfensson', 'Mont Blanc', 'Longchamp'],
     custom: archNames(habsburgArches, 'Habsburgergasse', ['MONTBLANC', 'WOLFENSSON']),
   },
-  // heroes/steffl/shop-1, shops/shop-16: white brand lightboxes in a row over the entrance on Kärntner Straße
+  // signs in a row over the entrance on Kärntner Straße, as in the 2020s
   w170277876: {
     overlay: 'signs',
     gfTop: 6.8,
     drop: ['Steffl', 'Sky Cafe, Restaurant, Bar'],
     custom: (
-      [['Versace', 1.6], ['Armani', 3.4], ['Marc Jacobs', 9.6], ['Valentino', 12.0], ['Jimmy Choo', 13.8]] as Array<[string, number]>
+      [['Mythos Mozart', 3.4], ['Shoes', 5.6], ['Kids World', 12.0], ['Accessories', 13.8]] as Array<[string, number]>
     ).map(([name, s]) => ({ a: stefflFront(s + 2.4), b: stefflFront(s), street: 'Kärntner Straße', pois: [[0.5, name, 'fashion']] })),
   },
 };

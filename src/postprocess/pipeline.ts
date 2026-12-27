@@ -436,10 +436,12 @@ export class Pipeline {
     this.sceneTarget?.dispose();
     this.pictureTarget?.dispose();
     const depthTexture = new THREE.DepthTexture(w * samples, h * samples);
-    depthTexture.type = THREE.UnsignedIntType;
+    // the stencil is for the tint of a chosen building
+    depthTexture.format = THREE.DepthStencilFormat;
+    depthTexture.type = THREE.UnsignedInt248Type;
     depthTexture.minFilter = depthTexture.magFilter = THREE.NearestFilter;
     const plain = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, stencilBuffer: false } as const;
-    this.sceneTarget = new THREE.WebGLRenderTarget(w * samples, h * samples, { ...plain, count: 2, type: THREE.HalfFloatType, depthTexture });
+    this.sceneTarget = new THREE.WebGLRenderTarget(w * samples, h * samples, { ...plain, stencilBuffer: true, count: 2, type: THREE.HalfFloatType, depthTexture });
     this.sceneTarget.textures[1].type = THREE.UnsignedByteType;
     this.pictureTarget = new THREE.WebGLRenderTarget(w, h, { ...plain, depthBuffer: false });
 

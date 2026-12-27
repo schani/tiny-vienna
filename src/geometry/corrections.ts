@@ -1,4 +1,9 @@
-import type { BuildingRecord } from '../types';
+import * as THREE from 'three';
+import type { BuildingRecord, CityData } from '../types';
+import { contextId } from './context';
+import type { RoadsDetail } from './streets';
+import { ringArea, RoofMaterial, roofKeys, type Roofs } from './roofModel';
+import { isStand, STAND_HEIGHT } from './stands';
 
 /** What photographs show differently from the building records: read by the houses, the card and the highlight. */
 const CORRECTIONS: Record<string, Partial<Pick<BuildingRecord, 'roofColor' | 'wallColor' | 'h'>>> = {
@@ -23,9 +28,105 @@ const CORRECTIONS: Record<string, Partial<Pick<BuildingRecord, 'roofColor' | 'wa
   r4523037: { h: 31 },
 };
 
-export function correct(buildings: BuildingRecord[]): void {
-  for (const b of buildings) {
+/**
+ * Tops (and undersides) of small footprints where the roof model has the level of the houses around them, or none. From the
+ * city's block model (scripts/ogd/FMZKBKMOGD.json) and the laser survey, checked against the 2025 orthophoto: mostly roofed
+ * courtyards and light wells inside a block.
+ */
+const MEASURED: Record<string, { h: number; minH?: number; roofH?: number; glass?: boolean }> = {
+  // glass roof over the yard of the Reichskanzleitrakt
+  [contextId(39)]: { h: 6.2, glass: true },
+  [contextId(54)]: { h: 10 },
+  [contextId(75)]: { h: 3.4 },
+  [contextId(78)]: { h: 3 },
+  [contextId(107)]: { h: 8.6 },
+  [contextId(108)]: { h: 4.4 },
+  [contextId(121)]: { h: 4.4 },
+  [contextId(126)]: { h: 16.5 },
+  [contextId(163)]: { h: 9.5 },
+  [contextId(250)]: { h: 13.5 },
+  [contextId(347)]: { h: 6 },
+  [contextId(371)]: { h: 28.9 },
+  [contextId(426)]: { h: 7 },
+  [contextId(430)]: { h: 7 },
+  [contextId(441)]: { h: 9 },
+  [contextId(637)]: { h: 10.2 },
+  [contextId(650)]: { h: 8.6 },
+  [contextId(673)]: { h: 24.3 },
+  [contextId(681)]: { h: 24 },
+  [contextId(691)]: { h: 21.7 },
+  // the wing that stood here in the laser survey is gone
+  [contextId(745)]: { h: 2.6 },
+  [contextId(750)]: { h: 4.5 },
+  [contextId(888)]: { h: 6 },
+  [contextId(893)]: { h: 4 },
+  w1341301686: { h: 5 },
+  w185905036: { h: 4.7 },
+  // shops of one storey against the Augustinian church's long side
+  w1068143217: { h: 5.2 },
+  // glass roofs over a passage and over Mahlerstraße
+  w250748307: { h: 25.6, minH: 25.1, glass: true },
+  w351265514: { h: 6.3, minH: 5.8, glass: true },
+  // glass bridges
+  w126710457: { h: 19.1, minH: 11.6, roofH: 0 },
+  w1167790755: { h: 6.8, minH: 3.4 },
+  // Amalienburg: ridge and eaves
+  r3898173: { h: 28.3, roofH: 8.3 },
+};
+
+/** the photo shows most of them in the shade */
+const GLASS = '#93a5a4';
+
+/** Planted beds on Neuer Markt, in the data as buildings. */
+const BEDS = ['w1140381273', 'w1140381274'];
+/** Nothing stands here: a ramp in the paving and two open courtyards that the data fills. */
+const OPEN = new Set([...BEDS, 'w1008175560', contextId(72), contextId(382)]);
+
+export const isOpen = (b: { id: string }): boolean => OPEN.has(b.id);
+
+/** One level roof at the measured height, in place of the model's. Before the records take their heights from the model. */
+export function levelRoofs(records: BuildingRecord[], roofs: Roofs | null): void {
+  const keys = roofKeys(records);
+  records.forEach((b, i) => {
+    const m = MEASURED[b.id];
+    if (!m) return;
+    b.h = m.h;
+    b.minH = m.minH ?? b.minH;
+    b.roofH = m.roofH ?? b.roofH;
+    const model = roofs?.models.get(keys[i]);
+    if (!model?.faces.length) return;
+    const { material, color } = model.faces.reduce((a, f) => (ringArea(f.rings[0]) > ringArea(a.rings[0]) ? f : a));
+    const level = { a: 0, b: 1, ya: m.h, yb: m.h };
+    roofs!.models.set(keys[i], {
+      ...model,
+      faces: [{ rings: [b.outer, ...b.holes], material: m.glass ? RoofMaterial.Glass : material === RoofMaterial.Glass ? material : RoofMaterial.Flat, color: m.glass ? new THREE.Color(GLASS) : color, gx: 0, gz: 0, pitch: 0, y: () => m.h }],
+      steps: [],
+      outline: model.outline.map((ring) => ring.map((edge) => ({ ...edge, spans: [level] }))),
+      pieces: [],
+      unseen: false,
+    });
+  });
+}
+
+/** The wing of the Tuchlaubenhof on Kleeblattgasse, which the data lacks: outline from the block model, height from the laser survey. */
+const TUCHLAUBENHOF: Partial<BuildingRecord> = {
+  id: 'fmzk-4006283843',
+  h: 30.7,
+  roofH: 0,
+  roofShape: 'flat',
+  outer: [
+    [-52.07, -479.53], [-55.87, -475.3], [-40.78, -463.27], [-30.19, -474.57], [-31.91, -476.42], [-36.9, -482.06], [-41.3, -486.9],
+    [-43.01, -487.47], [-48.3, -483.17], [-46.73, -481.4], [-50.36, -478.01],
+  ],
+};
+
+export function correct(data: CityData, roads: RoadsDetail | null): void {
+  for (const b of data.buildings) if (BEDS.includes(b.id)) roads?.surfaces.push(['UN', 'WI', 0.34, 0, b.outer.flat()]);
+  data.buildings = data.buildings.filter((b) => !isOpen(b));
+  data.buildings.push({ ...data.buildings.find((b) => b.id === 'r6526923')!, ...TUCHLAUBENHOF });
+  for (const b of data.buildings) {
     Object.assign(b, CORRECTIONS[b.id]);
+    if (isStand(b)) Object.assign(b, { h: STAND_HEIGHT, levels: 1, roofShape: 'flat' });
     // the outline follows the Schweizertor, which has its own mesh: back to the line of the wall, one point per edge of the roof model
     if (b.id === 'w293340846') {
       const near = b.outer.filter(([x, z]) => Math.hypot(x + 334.3, z + 105.1) < 3.7);
