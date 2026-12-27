@@ -1006,7 +1006,7 @@ export function buildShopfronts(
     group.add(m);
   };
 
-  const trimMat = new THREE.MeshStandardMaterial({ map: trim.map, vertexColors: true, roughness: 0.72, metalness: 0.05 });
+  const trimMat = new THREE.MeshStandardMaterial({ map: trim.map, vertexColors: true, roughness: 0.23, metalness: 0.05 });
   const glassMat = roomMaterial();
   const letterMat = letterMaterial(letters.texture, '#5a4a30', 0.35);
   const litLetterMat = letterMaterial(letters.texture, '#fff2d0', 0.1);

@@ -163,13 +163,24 @@ function head(l: Loft, b: Build): void {
     at(0.066, 0.062, 0.087, 0.072, { lod: 0 }),
     at(0.078, 0.064, 0.087, 0.078, { form: face(0.02, 0) }),
     at(0.1, 0.067, 0.086, 0.086, { lod: 0, form: face(0.013, 0) }),
-    at(0.119, 0.069, 0.085, 0.091, { lod: 0, form: face(0.006, -0.005, 0.42, 0.75) }),
-    at(0.136, 0.071, 0.09, 0.094, { lod: 0, form: face(0.001, 0, 0.62, 0.85) }),
+    at(0.119, 0.069, 0.085, 0.091, { lod: 0, form: face(0.006, -0.005, 0.66, 0.85) }),
+    at(0.136, 0.071, 0.09, 0.094, { lod: 0, form: face(0.001, 0, 0.8, 0.92) }),
     at(0.165, 0.072, 0.089, 0.096),
     at(0.196, 0.064, 0.075, 0.088, { lod: 0 }),
     at(0.22, 0.045, 0.05, 0.064, { lod: 1 }),
     at(0.235, 0.012, 0.012, 0.02),
   ]);
+  if (l.lod === 0) {
+    const dot = (tint: number, w: number, h: number, d: number, x: number, y: number, z: number, shade = 1) =>
+      l.ball({ ...part, tint, n: 6 }, w * k, h * k, d * k, x * k, b.chin + y * k, z * k, 1, shade);
+    const wide = small ? 1.15 : 1;
+    for (const s of [-1, 1]) {
+      dot(TINT.WHITE, 0.0125 * wide, 0.0062 * wide, 0.008, s * 0.03, 0.118, 0.0785, 0.8);
+      dot(TINT.BLACK, 0.0052 * wide, 0.0058 * wide, 0.0045, s * 0.0295, 0.118, 0.0835);
+      dot(TINT.HAIR, 0.02, 0.0034, 0.007, s * 0.032, 0.1335, 0.085);
+    }
+    dot(TINT.SKIN, 0.021, 0.0042, 0.007, 0, 0.0525, 0.0965, 0.62);
+  }
   if (l.lod === 0) for (const s of [-1, 1]) l.ball({ ...part, n: 6 }, 0.009 * k, 0.03 * k, 0.017 * k, s * 0.071 * k, b.chin + 0.11 * k, -0.002 * k, 1, 0.9);
 }
 

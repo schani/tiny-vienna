@@ -8,6 +8,8 @@ export interface Ramp {
   name: string;
   depth: number;
   floor: 'concrete' | 'asphalt';
+  /** colour of painted walls */
+  wall?: string;
   ring: number[];
   path: number[];
 }
@@ -73,7 +75,7 @@ function floorTexture(kind: Ramp['floor']): THREE.CanvasTexture {
 export function buildRamps(ramps: Ramp[]): THREE.Group {
   const group = new THREE.Group();
   group.name = 'garage-ramps';
-  const wall = { pos: [] as number[] };
+  const walls = new Map<string, { pos: number[] }>();
   const mouth = { pos: [] as number[] };
   const lamp = { pos: [] as number[] };
   const bars: THREE.BufferGeometry[] = [];
@@ -84,6 +86,9 @@ export function buildRamps(ramps: Ramp[]): THREE.Group {
     list.push(new THREE.BoxGeometry(l, h, w).rotateY(yaw).translate(x, y, z));
 
   for (const r of ramps) {
+    const tone = r.wall ?? '#b3aea3';
+    const wall = walls.get(tone) ?? { pos: [] };
+    walls.set(tone, wall);
     const ring = pairs(r.ring),
       path = pairs(r.path);
     // floor: cross-sections of the outline at right angles to the lane
@@ -168,7 +173,7 @@ export function buildRamps(ramps: Ramp[]): THREE.Group {
     msh.receiveShadow = true;
     group.add(msh);
   };
-  mesh(wall, new THREE.MeshStandardMaterial({ color: '#b3aea3', roughness: 0.95, side: THREE.DoubleSide }));
+  for (const [color, wall] of walls) mesh(wall, new THREE.MeshStandardMaterial({ color, roughness: 0.95, side: THREE.DoubleSide }));
   mesh(mouth, new THREE.MeshBasicMaterial({ color: '#1a1b1e', side: THREE.DoubleSide }));
   mesh(lamp, new THREE.MeshBasicMaterial({ color: '#ffe3a6', side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   for (const [list, color] of [[bars, '#6f7476'], [kerbs, '#bdb8ad']] as Array<[THREE.BufferGeometry[], string]>) {

@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import { free } from './free';
 
 export interface CutTask {
   id: number;
@@ -98,6 +99,7 @@ function corner({ array, stride }: Corners, index: CoarseTask['index'], scale: n
 self.onmessage = (e: MessageEvent<CoarseTask | CutTask>) => {
   if ('tile' in e.data) {
     const cutUp = cut(e.data);
+    free(e.data.position);
     return (self as unknown as Worker).postMessage(cutUp, cutUp.tiles ? [cutUp.tiles.index.buffer as ArrayBuffer] : []);
   }
   const { id, cell, cutInto, index, others } = e.data;
@@ -157,6 +159,7 @@ self.onmessage = (e: MessageEvent<CoarseTask | CutTask>) => {
     for (const t of keep) for (let k = t; k < t + 3; k++) for (let i = (index ? index[k] : k) * stride, end = i + stride; i < end; i++) out[to++] = array[i];
     return { array: out, stride };
   });
+  for (const a of [position, of, slot, index, e.data.position.array, ...others.map((o) => o.array)]) free(a);
   const coarseTiles = pos.length / 3 > HEAVY ? cut({ id, tile: cutInto, position: pos }).tiles : null;
   (self as unknown as Worker).postMessage({ id, position: pos, others: rest, coarseTiles } satisfies CoarseResult, [pos.buffer, ...rest.map((r) => r.array.buffer), ...(coarseTiles ? [coarseTiles.index.buffer] : [])] as Transferable[]);
 };

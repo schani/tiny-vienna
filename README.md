@@ -16,6 +16,8 @@ Every push to `main` puts the built map online (`.github/workflows/deploy.yml`).
 - **Buildings:** 763 inner records and 1006 outer blocks. Landmarks are modelled one by one from photographs (`src/geometry/heroes/`). Ordinary façades follow per-building notes taken from photographs (`public/data/facades.json`); walls without a photo get a neutral guess.
 - **Roofs:** shapes from the city's LOD2.1 roof model, checked against the 2015 laser surface model, which also fills the gaps. Chimneys, dormers and housings are measured from the surface model and the 2025 orthophoto; roof windows, solar panels and colours come from the orthophoto. Shape and covering of dormers, brick or render, pots, moss and wear are invented.
 - **Streets:** surfaces, kerbs, paint, crossings, tram tracks, garage ramps, lamps, signals, benches, bollards, café gardens and shops at mapped positions.
+- **Roof coverings:** what lies where on the roofs (tiles, copper, gravel, terraces, planting) in patches traced from the 2025 orthophoto; so are red ridge tiles, parked cars, umbrellas and tents.
+- **On foot:** 🚶 or `G` puts you on the pavement: mouse to look, `W` `A` `S` `D` to walk, Shift to run, Space to jump, Esc to go back up.
 - **Statues:** 119 monuments on the tour and 322 works on façades and roofs, modelled from photographs with a signed-distance kit, see [sculpture/README.md](sculpture/README.md).
 - **Life:** pedestrians, cars, buses, trams, taxis and Fiakers on the mapped network.
 - **Light and weather:** the sun follows Vienna's sky for any hour and season; *Now* takes both from the clock. Rain, snow, fog, bare and autumn trees.
@@ -32,9 +34,12 @@ Run in this order; each script names its sources, inputs and Python packages at 
 | `build_ground_fill.py`, `build_roads.py` (with `ramps.py`), `build_paint.py`, `build_roads.py` again | `roads-detail.json`: ground surfaces, paint, ramps, outer blocks |
 | `build_context_meta.py` | `context-meta.json`: names of the outer blocks |
 | `build_roofs.py` (with `roof_survey.py`, `roof_check.py`, `roof_pieces.py`, `roof_look.py`, `roof_learn.py`) | `roofs.bin`; rerun after any change to buildings or outer blocks. `learn` as argument also relearns `roof_trees.json` from the labelled roofs in `roof_labels.json` |
+| `build_cover.py`, `build_ridges.py`, then `fix_roofs.py` | `cover.bin`: coverings of the roofs; `ridges.json`: roofs with red ridges; `roofs.bin` again, with what `scripts/ogd/roof-fixes.json` puts right: false solar panels, missing ones and roof windows |
 | `build_terrain.py` | `terrain.bin`: street heights from the city's 1 m ground model; rerun after any change to streets or buildings |
 | `pano_views.py` | street-level views cut from the city's Kappazunder panoramas, for reference only |
 | `build_streetscape.py`, `build_shops.py`, `build_traffic.py` | `streetscape.json`, `shops.json`, `traffic.json` |
+| `build_umbrellas.py` | umbrellas, tents and laid tables in `streetscape.json`, from `scripts/ogd/umbrellas.json` |
+| `build_parking.py` | parked cars in `traffic.json`, as on the orthophoto. Then `CLEAR=1 node scripts/check_traffic.mjs 120 4800 150` until nothing is hit: it takes away the cars that stand in the way |
 | `split_crossings.py` | zebra crossings round a whole junction, one per arm, in `roads-detail.json`. Run after `build_roads.py` |
 | `add_tree_species.py`, `build_street_signs.py`, `settle_furniture.py` `<checkout>` | genus of the trees in `innere-stadt.json`; street name plates, and furniture moved off the carriageway, in `streetscape.json`. Run in this order after the ones above |
 | `npm run statues` | `statues.bin`, `statues.json`; rerun `build_streetscape.py` when a statue is added or moved |
@@ -46,6 +51,7 @@ Coordinates are metres from 48.2061° N, 16.37° E: x east, y up, z south.
 
 - `src/main.ts`, `camera.ts`, `landmarks.ts`: app, camera, info cards
 - `src/geometry/buildings.ts`, `roofModel.ts`, `roofPieces.ts`, `roofDeck.ts`, `shopfronts.ts`: ordinary buildings
+- `src/geometry/cover.ts`, `terraces.ts`, `roofEdges.ts`: coverings from the orthophoto, looked up by the roof shaders; what stands on terraces; ridges, verges and gutters
 - `src/geometry/bays.ts`: window axes along the walls, so that no window folds around a bend
 - `src/render/crooked.ts`: how far walls lean and eaves sag; it cuts long edges so that they can bend
 - `src/geometry/roofPieces.ts`: chimneys, dormers and roof windows, each built by itself a little out of true; `rounded` in `src/render/layer.ts` rounds every still edge by a few centimetres
@@ -61,6 +67,8 @@ Coordinates are metres from 48.2061° N, 16.37° E: x east, y up, z south.
 - `src/render/shading.ts`: what all lit materials share, patched into three's shader chunks: stored light, sky reflections, wet, snow, mist
 - `src/render/lightGrid.ts`, `lamps.ts`, `floodlights.ts`: 3D grids of skylight, bounced light and lamplight, computed on the graphics card at start and when the sun moves
 - `src/render/sky.ts`, `atmosphere.ts`: sun path, colours by sun height, weather
+- `src/walk.ts`: on foot; `src/render/heaven.ts`: the sky seen from the street. The scene is then drawn in perspective in every frame, near and far parts one after the other
+- `src/render/free.ts`: gives large arrays back to the system at once; browsers wait too long, and the page would run out of memory while loading
 - `src/satellite.ts`: 🛰 looks straight down and lays the city's orthophoto over the picture, half and half, to check the model against it (also `?satellite`); its tiles come straight from the Stadt Wien server (CC BY 4.0)
 - `src/render/stage.ts`, `layer.ts`: everything that stands still is painted once into a picture larger than the screen; each frame lays it under what moves. New pictures are painted in portions over several frames, as many triangles at a time as the device can take; `Stage.time` measures at start how many that is
 - `src/render/detail.ts`, `detail.worker.ts`: map tiles close up, simplified meshes from afar
@@ -73,7 +81,7 @@ Coordinates are metres from 48.2061° N, 16.37° E: x east, y up, z south.
 
 [docs/rendering-techniques.md](docs/rendering-techniques.md) judges some 340 rendering techniques for this map.
 
-URL parameters: `clock` (0–24), `season`, `weather` (`clear`, `rain`, `snow`, `fog`), `now`, `view`, `x`, `z`, `zoom`, `az`, `el`, `statue`, `cut=0`.
+URL parameters: `clock` (0–24), `season`, `weather` (`clear`, `rain`, `snow`, `fog`), `now`, `view`, `x`, `z`, `zoom`, `az`, `el`, `statue`, `cut=0`, `walk`. For checks on small machines `around=200` builds only the houses within 200 m of `x`, `z`.
 
 ## Known gaps
 

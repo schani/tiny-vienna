@@ -1,3 +1,4 @@
+import { free } from '../render/free';
 import * as THREE from 'three';
 import type { BuildingRecord, Pt2 } from '../types';
 import type { Footprints } from './footprints';
@@ -378,6 +379,7 @@ function raiseMesh(mesh: THREE.Mesh, lift: Lift, span: number, reach = Infinity)
           extra.forEach((e, n) => {
             extra[n] = new Float32Array(e.length * 2);
             extra[n].set(e);
+            free(e);
           });
         for (let m = 0; m < 3; m++) {
           const c = m ? k + (m - 2) * stride : start;
@@ -409,8 +411,10 @@ function raiseMesh(mesh: THREE.Mesh, lift: Lift, span: number, reach = Infinity)
       const all = new Float32Array(attrs[n].array.length + more);
       all.set(attrs[n].array);
       all.set(extra[n].subarray(0, more), attrs[n].array.length);
+      free(attrs[n].array);
       g.setAttribute(name, new THREE.BufferAttribute(all, attrs[n].itemSize));
     });
+  extra.forEach(free);
   g.deleteAttribute('aFoot');
   if (moved) g.applyMatrix4(mesh.matrixWorld.clone().invert());
   g.boundingBox = null;

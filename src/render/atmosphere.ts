@@ -40,6 +40,9 @@ export class Atmosphere {
   get rain() {
     return this.now.rain;
   }
+  get air() {
+    return this.now;
+  }
   get wind() {
     return this.weather === 'rain' ? 1.1 : this.weather === 'fog' ? 0.08 : this.season === 'autumn' ? 0.7 : 0.4;
   }

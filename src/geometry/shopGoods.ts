@@ -848,21 +848,17 @@ export function roomMaterial(): THREE.MeshStandardMaterial {
       .replace('#include <common>', `#include <common>
 attribute vec4 aRoom;
 flat varying vec4 vRoom;
-flat varying vec2 vSlope;
-flat varying float vFacing;
+flat varying vec3 vOut;
 varying vec2 vPane;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vRoom = aRoom;
 vPane = uv * aRoom.xy;
-vec3 paneN = normalize( vec3( normal.x, 0.0, normal.z ) );
-vFacing = max( ( viewMatrix * vec4( paneN, 0.0 ) ).z, 0.12 );
-vSlope = -vec2( ( viewMatrix * vec4( paneN.z, 0.0, -paneN.x, 0.0 ) ).z, viewMatrix[ 1 ].z ) / vFacing;`);
+vOut = normalize( vec3( normal.x, 0.0, normal.z ) );`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform sampler2D uGoods;
 flat varying vec4 vRoom;
-flat varying vec2 vSlope;
-flat varying float vFacing;
+flat varying vec3 vOut;
 varying vec2 vPane;
 vec4 goodsAt( float tile, vec2 q, vec2 gx, vec2 gy ) {
 vec2 cell = vec2( mod( tile, 6.0 ), floor( tile / 6.0 ) );
@@ -872,22 +868,36 @@ return textureGrad( uGoods, at, gx, gy );
 }`)
       .replace('#include <color_fragment>', `
 vec2 pane = vPane, size = vRoom.xy;
+// from the pane to the eye; on foot every spot is seen from another side
+vec3 toEye = ( isOrthographic ? vec3( 0.0, 0.0, 1.0 ) : normalize( vViewPosition ) ) * mat3( viewMatrix );
+float vFacing = max( dot( toEye, vOut ), 0.12 );
+vec2 vSlope = -vec2( dot( toEye, vec3( vOut.z, 0.0, -vOut.x ) ), toEye.y ) / vFacing;
 float flags = floor( vRoom.w ), seed = fract( vRoom.w );
 bool deep = mod( flags, 2.0 ) > 0.5, door = mod( flags, 4.0 ) > 1.5, turned = flags > 3.5;
 float tA = mod( vRoom.z, 64.0 ), tB = mod( floor( vRoom.z / 64.0 ), 64.0 ), tC = floor( vRoom.z / 4096.0 );
 vec2 gx = dFdx( vPane ) * ${f(PX / SIZE)}, gy = dFdy( vPane ) * ${f(PX / SIZE)};
 float D = door ? 2.8 : deep ? 2.4 : 1.0, near = door ? 9.0 : deep ? 0.55 : 0.42;
 float zf = vSlope.y < 0.0 ? pane.y / -vSlope.y : 99.0;
-float zs = vSlope.x < 0.0 ? ( pane.x + 0.3 ) / -vSlope.x : ( size.x + 0.3 - pane.x ) / max( vSlope.x, 1e-4 );
-float z = min( D, min( zf, zs ) );
+float zc = vSlope.y > 0.0 ? ( size.y + 0.3 - pane.y ) / vSlope.y : 99.0;
+// the shop goes on beside the pane; how far is another matter in every shop
+float aside = isOrthographic || ! deep || door ? 0.3 : 1.2 + 2.0 * seed;
+float zs = vSlope.x < 0.0 ? ( pane.x + aside ) / -vSlope.x : ( size.x + aside - pane.x ) / max( vSlope.x, 1e-4 );
+float z = min( min( D, zc ), min( zf, zs ) );
 vec2 hit = pane + vSlope * z;
 vec3 room;
 if ( z == D ) room = goodsAt( tC, vec2( mod( hit.x + seed * 9.0, ${f(SPAN)} ), hit.y ), gx, gy ).rgb * ( deep ? 0.72 : 0.92 );
 else if ( z == zf ) {
 float plank = smoothstep( 0.0, 0.012, abs( fract( hit.x / 0.16 + seed ) - 0.5 ) * 0.16 - 0.002 );
 room = vec3( 0.40, 0.27, 0.17 ) * ( 0.86 + 0.14 * plank );
-} else room = vec3( 0.62, 0.54, 0.44 );
+} else if ( z == zc ) {
+// a white ceiling with rows of spots
+vec2 spot = vec2( hit.x + seed * 3.0, z + 0.3 );
+room = mix( vec3( 0.7, 0.68, 0.63 ), vec3( 1.5, 1.4, 1.2 ), smoothstep( 0.07, 0.05, length( ( fract( spot / 0.9 ) - 0.5 ) * 0.9 ) ) );
+} else if ( isOrthographic ) room = vec3( 0.62, 0.54, 0.44 );
+else room = goodsAt( tC, vec2( mod( z + seed * 7.0, ${f(SPAN)} ), hit.y ), gx, gy ).rgb * 0.7;
 room *= 1.0 - 0.32 * z / D;
+// by day it is darker inside than on the street
+if ( ! isOrthographic ) room *= 0.62;
 vec2 g = pane + vSlope * near;
 float gX = g.x + seed * 5.0;
 if ( turned ) gX = 20.0 - gX;
@@ -907,15 +917,19 @@ if ( door && size.y > 2.7 ) bars = min( bars, abs( pane.y - 2.25 ) - 0.035 );
 float open = clamp( bars / px + 0.5, 0.0, 1.0 );
 room *= 0.6 + 0.4 * smoothstep( 0.0, 0.1, bars );
 float sheen = 0.05 + 0.4 * pow( 1.0 - vFacing, 4.0 ) + 0.09 * smoothstep( 0.2, 1.0, sin( pane.x * 1.1 + pane.y * 0.8 + seed * 40.0 ) );
+if ( ! isOrthographic ) sheen = 0.03;
 vec3 glassy = room * 0.62 * ( 1.0 - sheen ) + vec3( 0.66, 0.74, 0.80 ) * sheen;
 vec3 frameCol = vColor * ( inner < 0.012 ? 0.7 : 1.0 );
 if ( door ) {
 vec2 grip = abs( pane - vec2( size.x - 0.15, 1.1 ) );
 float bar = clamp( ( 0.014 - grip.x ) / px + 0.5, 0.0, 1.0 ) * clamp( ( 0.26 - grip.y ) / px + 0.5, 0.0, 1.0 );
-glassy = mix( glassy, vec3( 0.72, 0.56, 0.30 ), bar );
+glassy = mix( glassy, vec3( 0.42, 0.32, 0.17 ), bar );
+room *= 1.0 - bar;
 }
 diffuseColor.rgb = mix( frameCol, glassy, open );
 vec3 lit = room * open * ( 1.0 - sheen );`)
+      // the glass is clean and mirrors the street and the sky, the frame is painted
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( 0.26, isOrthographic ? 0.3 : 0.06, open );')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance = totalEmissiveRadiance * ( lit + 0.06 * open ) + lit * 0.24;');
   };
   mat.customProgramCacheKey = () => 'shop-room';

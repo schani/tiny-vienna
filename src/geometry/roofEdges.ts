@@ -176,8 +176,8 @@ function inRing(x: number, z: number, ring: Pt2[]): boolean {
   return inside;
 }
 
-/** ridge and hip tiles, or folded sheet; sheet metal in the valleys; a seam over joints */
-export function addRidges(quad: Quad, ridges: Ridge[]): void {
+/** `painted`: colour of the ridges, where it is not that of the roof. Ridge and hip tiles, or folded sheet; sheet metal in the valleys; a seam over joints */
+export function addRidges(quad: Quad, ridges: Ridge[], painted?: THREE.Color): void {
   for (const { p, q, f, g, kind } of ridges) {
     const valley = kind === 'valley';
     const tiled = kind === 'ridge' && [f, g].some((h) => h.material === RoofMaterial.RedTile || h.material === RoofMaterial.BrownTile);
@@ -186,7 +186,7 @@ export function addRidges(quad: Quad, ridges: Ridge[]): void {
     const [half, lift] = tiled ? [0.13, 0.075] : valley ? [0.14, 0.03] : kind === 'joint' ? [0.06, 0.012] : [0.09, 0.045];
     const fIsLeft = f.gx * nx + f.gz * nz < g.gx * nx + g.gz * nz;
     const [left, right] = fIsLeft !== valley ? [f, g] : [g, f];
-    const color = valley ? VALLEY : (tiled ? (f.material <= RoofMaterial.BrownTile ? f : g) : f).color.clone().multiplyScalar(tiled ? 0.94 : 0.92);
+    const color = painted && kind === 'ridge' ? painted : valley ? VALLEY : (tiled ? (f.material <= RoofMaterial.BrownTile ? f : g) : f).color.clone().multiplyScalar(tiled ? 0.94 : 0.92);
     const shape = kind === 'joint' ? [[-1, 1], [1, 1]] : [[-1, valley ? 1 : tiled ? -0.1 : 0.1], [0, 1], [1, valley ? 1 : tiled ? -0.1 : 0.1]];
     const at = (end: V3, [o, h]: number[]): V3 => {
       const face = o > 0 ? left : right;

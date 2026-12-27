@@ -1,6 +1,8 @@
 // Steps the clock and measures everything on wheels and rails: speed, acceleration, jerk, sideways motion, jumps, overlaps.
 // node scripts/check_traffic.mjs [seconds] [people]   (from the project folder)
-import { readFile } from 'node:fs/promises';
+// VIEW=x,z,r or VIEW=far   what is being looked at (see below)
+// CLEAR=1 also adds the parked cars that are in the way to scripts/ogd/parked-in-way.json and takes them out of traffic.json
+import { readFile, writeFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -32,7 +34,9 @@ const trams = M.buildTrams(T);
 console.log('built: traffic', Math.round(t1 - t0), 'ms (cpu', Math.round(c2.user / 1000) + '), trams', Math.round(performance.now() - t1), 'ms');
 const crowd = +people ? M.buildCrowd(T, grid, +people, (o) => (traffic.movers(o), trams.movers(o)), M.road) : null;
 if (crowd) M.road.people = crowd.occupied;
-M.setLifeView(() => true, false, 40);
+// VIEW=x,z,r looks at a circle only, VIEW=far at everything from high up: jams nobody sees are cleared
+const view = process.env.VIEW?.split(',').map(Number);
+M.setLifeView(view?.length === 3 ? (x, z, r) => Math.hypot(x - view[0], z - view[1]) < view[2] + r : () => true, process.env.VIEW === 'far', 40);
 
 const DT = 1 / 60;
 /** boxes of one ride: middle, heading, half length, half width */
@@ -82,6 +86,7 @@ const hooves = (r) => [0, 1].flatMap((k) => {
 const whose = (x, z) => { const o = crowd.people().filter((p) => p.shown && Math.abs(p.w.x - x) < 0.2 && Math.abs(p.w.z - z) < 0.2)[0]; return o ? `${o.mode} walks ${o.w.speed.toFixed(1)}${grid.free(o.w.x, o.w.z) ? '' : ' on the road'}` : 'nobody shown'; };
 const last = new Map(), hits = new Map(), ran = new Map(), stuck = new Map(), long = new Map();
 let gone = 0, came = 0, spent = 0, slowest = 0, statics = new Map();
+const inWay = new Set();
 const parked = traffic.parked.map((p) => [p.x, p.z, p.yaw, M.VEHICLES[p.kind] ? (M.VEHICLES[p.kind].front + M.VEHICLES[p.kind].rear) / 2 : 2, M.VEHICLES[p.kind]?.half ?? 0.9]);
 const slots = (r) => r.kind === 'fiaker' && (r.meshes ??= { horses: traffic.horses, coaches: traffic.coaches });
 const begun = performance.now();
@@ -165,6 +170,7 @@ for (; n < +seconds / DT; n++) {
     for (const p of A.boxes) {
       for (const q of parked) if (Math.abs(p[0] - q[0]) < 12 && Math.abs(p[1] - q[1]) < 12) {
         const d = depth(p, q);
+if (d > 0.04) inWay.add(q);
         if (d > 0.05 && !(parseFloat(statics.get(`${A.kind} ${q[0].toFixed(0)},${q[1].toFixed(0)}`)) > d)) statics.set(`${A.kind} ${q[0].toFixed(0)},${q[1].toFixed(0)}`, `${d.toFixed(2)} m, at ${p[0].toFixed(1)},${p[1].toFixed(1)} heading ${(p[2] * 57.3).toFixed(0)}, parked ${(q[2] * 57.3).toFixed(0)} len ${(q[3] * 2).toFixed(1)}`);
       }
       if (crowd && A.r.d.v > 0.4) for (let a = -p[3]; a <= p[3]; a += 0.5) for (const o of [-1, 0, 1]) {
@@ -199,3 +205,14 @@ for (const [id, r] of names) {
 }
 show('hard stops', long);
 console.log(JSON.stringify(traffic.counts()), JSON.stringify(trams.counts()));
+
+if (process.env.CLEAR) {
+  const list = join(root, 'scripts/ogd/parked-in-way.json');
+  const known = JSON.parse(await readFile(list, 'utf8').catch(() => '[]'));
+  const spots = [...inWay].map((q) => [+q[0].toFixed(1), +q[1].toFixed(1)]);
+  await writeFile(list, JSON.stringify([...known, ...spots]));
+  const before = T.parkedCars.length;
+  T.parkedCars = T.parkedCars.filter((c) => !spots.some((q) => Math.hypot(q[0] - c[0], q[1] - c[1]) < 1.1));
+  await writeFile(join(root, 'public/data/traffic.json'), JSON.stringify(T));
+  console.log('cleared', before - T.parkedCars.length);
+}

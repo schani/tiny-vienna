@@ -29,6 +29,9 @@ RAMPS = [
 # round pits without a ramp: x, z, radius (steps of the Papal Cross, sculpture/works/missing-small.ts)
 PITS = [(-506.1, 79.1, 2.82)]
 
+# painted walls, by a point near the ramp
+PAINTED = [((-366, 391), "#d8bd74")]
+
 flat = lambda pts: [round(float(c), 2) for p in pts for c in p[:2]]
 poly = lambda f: Polygon(list(zip(f[::2], f[1::2]))).buffer(0)
 
@@ -50,7 +53,8 @@ def cut_ramps(out):
         if inside.geom_type != "LineString":
             inside = max(inside.geoms, key=lambda g: g.length)
         rings.append(ring)
-        ramps.append({"name": name, "depth": depth, "floor": floor, "ring": flat(ring.exterior.coords[:-1]), "path": flat(inside.coords)})
+        paint = next((c for p, c in PAINTED if ring.distance(Point(p)) < 3), None)
+        ramps.append({**({"wall": paint} if paint else {}), "name": name, "depth": depth, "floor": floor, "ring": flat(ring.exterior.coords[:-1]), "path": flat(inside.coords)})
     pits = unary_union([r.buffer(0.02) for r in rings] + [Point(x, z).buffer(r) for x, z, r in PITS])
     surfaces = []
     for s in out["surfaces"]:

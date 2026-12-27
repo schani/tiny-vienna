@@ -6,8 +6,8 @@ import { PieceKind, type RoofPiece } from './roofModel';
 
 /** Measured chimneys, dormers, roof windows and solar panels at their own size; plant, housings and planting become deck items. */
 
-const SOLAR = new THREE.Color('#1d2a44');
-const GLASS = new THREE.Color('#45637a');
+const SOLAR = new THREE.Color('#252a31');
+const GLASS = new THREE.Color('#66716f');
 const PLASTER = new THREE.Color('#ddd8cd');
 const LEAF = new THREE.Color('#7f9f58');
 const BRICK = new THREE.Color('#b98f76');
@@ -499,7 +499,7 @@ export function buildRoofPieces(pieces: PlacedPiece[], put: PutTriangle, window:
   };
   const aerial = new Instances(mast(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.2 }));
   const frame = new Instances(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: '#4a5157', roughness: 0.6, metalness: 0.25 }));
-  const module = new Instances(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 1, 0), new THREE.MeshStandardMaterial({ roughness: 0.12, metalness: 0.3 }));
+  const module = new Instances(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 1, 0), new THREE.MeshStandardMaterial({ roughness: 0.2, metalness: 0.1, envMapIntensity: 0.6 }));
   const place = new THREE.Object3D();
   place.rotation.order = 'YXZ';
 

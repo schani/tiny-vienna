@@ -501,6 +501,8 @@ export function buildGround(
 
   for (const r of data.roads as RoadRecord[]) {
     if (!inBounds(r.pts) || covered(r.pts, 0.6)) continue;
+    // around Schiller everything is one surface; the ways across it are only on the map
+    if (r.kind === 'footway' && r.pts.every(([x, z]) => Math.hypot(x + 327, z - 443) < 38) && r.pts.some(([x, z]) => Math.hypot(x + 327, z - 443) < 22)) continue;
     const lname = (r.name || '').toLowerCase();
 
     if (r.kind === 'primary' || r.kind === 'secondary') {

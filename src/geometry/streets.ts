@@ -1,4 +1,5 @@
 import { mark } from '../render/shading';
+import { bend } from './life/path';
 import * as THREE from 'three';
 import earcut from 'earcut';
 import type { CityData, Pt2 } from '../types';
@@ -67,6 +68,8 @@ export interface StreetsResult {
 
 const CARRIAGEWAY = new Set(['FF', 'NN', 'TR', 'TS', 'PA', 'OG']);
 const SOFT = new Set(['grass', 'flower', 'shrub', 'soil']);
+/** middle of the Haas-Haus */
+const HAAS: Pt2 = [112, -249];
 const STEFFL: Pt2 = [222, -262];
 const JOSEFSPLATZ: Pt2 = [-214, -40];
 const FREYUNG: Pt2 = [-365, -628];
@@ -164,6 +167,8 @@ class Bucket {
 function matKey(t: string, m: string, cx: number, cz: number): string {
   if (t === 'BL') return 'tactile';
   const road = CARRIAGEWAY.has(t);
+  // round the Haas-Haus lie the slabs of the square
+  if (!road && Math.hypot(cx - HAAS[0], cz - HAAS[1]) < 26 && (m === 'KL' || m === 'GM' || m === 'GO')) return 'steffl';
   switch (m) {
     case 'AB':
     case 'RA':
@@ -389,7 +394,7 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
   const curbTop = new Bucket();
   const granite = new THREE.Color('#aeaaa2');
   const graniteTop = new THREE.Color('#d2cec6');
-  const gutter = new THREE.Color('#b4b0a8');
+  const gutter = new THREE.Color('#918e87');
   const W = detail.walls;
   const gullyAt: Array<[number, number, number]> = [];
   let runDist = 0;
@@ -793,24 +798,6 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
   outline(detail.features.magdalena, new THREE.Color('#6f6b66'), 0.22);
   outline(detail.features.virgil, new THREE.Color('#ebe7de'), 0.26);
 
-  // Graben: a course of lighter slabs along the centre axis (reference/streets/graben/16.jpg)
-  const AXIS = new THREE.Color('#c4c1ba');
-  for (const [k, pts] of axes) {
-    if (k !== 'graben') continue;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const a = pts[i],
-        b = pts[i + 1];
-      const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      for (let t = 0; t < L; t += 0.9) {
-        const p0: Pt2 = [a[0] + ((b[0] - a[0]) * t) / L, a[1] + ((b[1] - a[1]) * t) / L];
-        const t1 = Math.min(L, t + 0.8);
-        const p1: Pt2 = [a[0] + ((b[0] - a[0]) * t1) / L, a[1] + ((b[1] - a[1]) * t1) / L];
-        const sf = index.at(p0[0], p0[1]);
-        if (sf && sf.key === 'graben') stroke(white, p0, p1, 1.2, sf.y + 0.006, AXIS);
-      }
-    }
-  }
-
   // Stephansplatz: dark Latin crosses inlaid in the granite (former cemetery)
   const CROSS = new THREE.Color('#5c5955');
   for (const [x, z, a] of detail.features.crosses ?? []) {
@@ -870,7 +857,7 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
   const STEEL = new THREE.Color('#a19f9a');
   const GROOVE = new THREE.Color('#3a3836');
   for (const tr of detail.trams) {
-    const pts = unflat(tr);
+    const pts = bend(unflat(tr)) as Pt2[];
     const offs = (o: number): Pt2[] =>
       pts.map((p, i) => {
         const a = pts[Math.max(0, i - 1)],

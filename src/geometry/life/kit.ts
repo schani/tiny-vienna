@@ -173,6 +173,10 @@ const all: LifeMesh[] = [];
 /** What the camera sees: only that is drawn, and moved in every frame. */
 export const lifeView = { inside: (() => true) as Area, far: false, lod: 0 as 0 | 1 | 2 };
 const lodChanges: Array<(lod: 0 | 1 | 2) => void> = [];
+/** May something that has stood in a jam for `wait` seconds be taken away? Only where nobody looks, or from so far up that it is a dot. */
+export const unseen = (x: number, z: number, r: number, wait: number): boolean =>
+  (wait > 30 && !lifeView.inside(x, z, r)) || (wait > 75 && lifeView.far);
+
 /** calls back when people change between their close (0), middle (1) and far (2) shapes */
 export const onLifeView = (change: (lod: 0 | 1 | 2) => void) => void lodChanges.push(change);
 /** zooms from which people show their close and their middle shape */

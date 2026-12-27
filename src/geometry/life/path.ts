@@ -43,6 +43,40 @@ const bell = (soft: number, reach: number) => {
 };
 const LAT_BELL = bell(LAT_SOFT, LAT_REACH);
 
+/**
+ * Track laid through the surveyed points: rails bend, they have no corners. Points come about every 1.2 m in curves,
+ * and none are added on the straight.
+ */
+export function bend(pts: ReadonlyArray<readonly [number, number]>): Array<[number, number]> {
+  const n = pts.length, out: Array<[number, number]> = [];
+  const heading = (i: number) => Math.atan2(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+  const turn = (i: number) => {
+    if (i < 1 || i > n - 2) return 0;
+    const d = heading(i) - heading(i - 1);
+    return Math.atan2(Math.sin(d), Math.cos(d));
+  };
+  /** direction in a point: mostly that of the longer side, so a long straight stays straight up to its end */
+  const along = (i: number, side: number): [number, number] => {
+    const own = heading(side);
+    if (i < 1 || i > n - 2 || Math.abs(turn(i)) > 0.7) return [Math.sin(own), Math.cos(own)];
+    const len = (k: number) => Math.hypot(pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1]) || 1e-6;
+    const [a, b] = [len(i - 1) ** 2, len(i) ** 2], h = heading(i - 1) + (turn(i) * b) / (a + b);
+    return [Math.sin(h), Math.cos(h)];
+  };
+  for (let i = 0; i + 1 < n; i++) {
+    const [a, b] = [pts[i], pts[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    out.push([a[0], a[1]]);
+    if (l < 1.5 || Math.max(Math.abs(turn(i)), Math.abs(turn(i + 1))) < 0.008) continue;
+    const [u, v] = [along(i, i), along(i + 1, i)], m = Math.ceil(l / 1.2);
+    for (let k = 1; k < m; k++) {
+      const t = k / m, w = 1 - t, [p, q, r, s] = [w * w * (1 + 2 * t), t * t * (3 - 2 * t), w * w * t * l, -t * t * w * l];
+      out.push([p * a[0] + q * b[0] + r * u[0] + s * v[0], p * a[1] + q * b[1] + r * u[1] + s * v[1]]);
+    }
+  }
+  if (n) out.push([pts[n - 1][0], pts[n - 1][1]]);
+  return out;
+}
+
 export class Path {
   readonly x: number[] = [];
   readonly z: number[] = [];

@@ -356,12 +356,12 @@ export function brickworkTex(): SurfaceTex {
 /** Tactile guidance strips: light ribbed concrete. */
 export function tactileTex(): SurfaceTex {
   const S = 128;
-  const { c, ctx } = ground(S, '#d0ccc4');
+  const { c, ctx } = ground(S, '#98958d');
   for (let i = 0; i < 8; i++) {
     const g = ctx.createLinearGradient(i * 16, 0, (i + 1) * 16, 0);
     g.addColorStop(0, 'rgba(80,75,66,0.4)');
-    g.addColorStop(0.28, 'rgba(255,253,246,0.35)');
-    g.addColorStop(0.7, 'rgba(255,253,246,0.2)');
+    g.addColorStop(0.28, 'rgba(255,253,246,0.22)');
+    g.addColorStop(0.7, 'rgba(255,253,246,0.12)');
     g.addColorStop(1, 'rgba(80,75,66,0.4)');
     ctx.fillStyle = g;
     ctx.fillRect(i * 16, 0, 16, S);

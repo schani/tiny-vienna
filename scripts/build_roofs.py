@@ -37,6 +37,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 DATA = os.path.join(ROOT, "public", "data")
 WINDOW = outline.OUTLINE
+# ROOFS=w185196000,r1615597 does only these again and leaves the others in roofs.bin as they are; needs far less memory
+ONLY = [k for k in os.environ.get("ROOFS", "").split(",") if k]
+if ONLY:
+    with open(os.path.join(DATA, "innere-stadt.json"), encoding="utf-8") as _f:
+        WINDOW = WINDOW.intersection(unary_union([Polygon(b["outer"]) for b in json.load(_f)["buildings"] if b["id"] in ONLY]).buffer(60).envelope)
 X0, Z0, X1, Z1 = WINDOW.bounds
 STREET = 0.2  # height of the pavement on the map
 
@@ -150,7 +155,7 @@ def load_records():
     with open(os.path.join(DATA, "roads-detail.json"), encoding="utf-8") as f:
         context = json.load(f)["context"]
     sources = "".join(open(p, encoding="utf-8").read() for p in glob.glob(os.path.join(ROOT, "src", "geometry", "heroes", "*.ts")))
-    hero_ids = set(re.findall(r"'([rw]\d{5,})'", sources)) - {"w293340846"}  # named only as the place of the Schweizertor
+    hero_ids = set(re.findall(r"'([rw]\d{5,})'", sources)) - {"w293340846", "w185196000", "r1615597"}  # only a gate or portal of theirs is made by hand
     recs = []
     for b in city:
         hero = b["id"] in hero_ids or b["name"].startswith("Stephansdom") or "staatsoper" in b["name"].lower()
@@ -163,7 +168,7 @@ def load_records():
         # a building split into several outlines repeats its id
         n = seen[r["id"]] = seen.get(r["id"], 0) + 1
         r["key"] = r["id"] if n == 1 else f'{r["id"]}#{n}'
-    return recs
+    return [r for r in recs if r["shape"].intersects(WINDOW)] if ONLY else recs
 
 
 def rank(r):
@@ -176,6 +181,14 @@ def rank(r):
 
 def height(plane, x, z):
     return plane[0] * x + plane[1] * z + plane[2]
+
+
+def joined(a, b):
+    """newer versions of GEOS refuse some shapes that touch themselves"""
+    try:
+        return a.union(b)
+    except shapely.errors.GEOSException:
+        return shapely.make_valid(a).union(shapely.make_valid(b))
 
 
 def merge_coplanar(faces):
@@ -193,7 +206,7 @@ def merge_coplanar(faces):
                 c = shape.representative_point()
                 if abs(height(plane, c.x, c.y) - height(o[1], c.x, c.y)) > 0.18:
                     continue
-                u = shape.buffer(0.02, join_style=2).union(o[0].buffer(0.02, join_style=2)).buffer(-0.02, join_style=2)
+                u = joined(shape.buffer(0.02, join_style=2), o[0].buffer(0.02, join_style=2)).buffer(-0.02, join_style=2)
                 if u.geom_type != "Polygon" or not u.is_valid:
                     continue
                 o[0] = u
@@ -733,7 +746,7 @@ def pack(recs):
     cm = lambda v: int(np.clip(round(v * 100), -32768, 32767))
     word = lambda hi, lo: (int(hi) << 8 | int(lo)) - (65536 if int(hi) > 127 else 0)
     for r in recs:
-        if r["hero"]:
+        if r["hero"] or ONLY and r["id"] not in ONLY:
             continue
         flat = r.get("flat")
         if r["faces"] is None or r["minH"] > 1:
@@ -769,9 +782,18 @@ def pack(recs):
             turn = (p["a"] + math.pi) % (2 * math.pi) - math.pi
             data += [word(p["kind"], p["rgb"][0]), word(p["rgb"][1], p["rgb"][2]), cm(p["x"] - ox), cm(p["z"] - oz), round(turn * 10000)]
             data += [*(cm(p[k]) for k in "lwhy"), *(int(np.clip(round(v * 1500), -32768, 32767)) for v in p["slope"])]
+    path = os.path.join(DATA, "roofs.bin")
+    if ONLY:
+        with open(path, "rb") as f:
+            old = f.read()
+        n = struct.unpack("<I", old[:4])[0]
+        before = np.frombuffer(old[4 + n :], "<i2").tolist()
+        for h in header:
+            h[3] += len(before) if h[3] >= 0 else 0
+        header = [h for h in json.loads(old[4 : 4 + n]) if h[0].split("#")[0] not in ONLY] + header
+        data = before + data
     head = json.dumps(header, separators=(",", ":")).encode()
     head += b" " * (-len(head) % 4)
-    path = os.path.join(DATA, "roofs.bin")
     with open(path, "wb") as f:
         f.write(struct.pack("<I", len(head)) + head + np.array(data, "<i2").tobytes())
     print(len(header), "records,", len(data), "values,", os.path.getsize(path), "bytes")
@@ -788,8 +810,9 @@ def main():
     pieces = place_pieces(recs, found, settle(recs, found))
     pieces["check"] = rate([p for r in recs for p in r["pieces"]], recs)
     print("roofs kept out of the learning:", pieces["check"])
-    with open(os.path.join(HERE, "ogd", "roof-check.json"), "w", encoding="utf-8") as f:
-        json.dump({"roofs": report, "pieces": pieces}, f, ensure_ascii=False, indent=0)
+    if not ONLY:
+        with open(os.path.join(HERE, "ogd", "roof-check.json"), "w", encoding="utf-8") as f:
+            json.dump({"roofs": report, "pieces": pieces}, f, ensure_ascii=False, indent=0)
     add_walls(recs)
     mark_streets(recs)
     haze, white = add_colours(model, recs, img)

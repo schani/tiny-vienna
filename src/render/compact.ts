@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { free } from './free';
 
 /** The corners of the city fill gigabytes as plain floats, too much for a phone: they are stored smaller, and the page lets go of what only the graphics card needs. */
 
@@ -11,6 +12,25 @@ export const strideOf = (b: Buffer): number => ((b as THREE.InterleavedBuffer).i
 
 const isFloats = (a: Attribute | undefined, size: number): a is THREE.BufferAttribute =>
   !!a && (a as THREE.BufferAttribute).array instanceof Float32Array && a.itemSize === size && !(a as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute && !(a as THREE.InstancedBufferAttribute).isInstancedBufferAttribute;
+
+/** how many shapes use an array */
+const uses = new Map<THREE.TypedArray, number>();
+export function countUses(root: THREE.Object3D): void {
+  uses.clear();
+  const seen = new Set<THREE.BufferGeometry>();
+  root.traverse((o) => {
+    const g = (o as THREE.Mesh).geometry;
+    if (!g || seen.has(g)) return;
+    seen.add(g);
+    for (const { array } of new Set(Object.values(g.attributes).map(bufferOf))) uses.set(array, (uses.get(array) ?? 0) + 1);
+  });
+}
+/** A smaller array stands in for this one in one shape. */
+function replace(array: THREE.TypedArray): void {
+  const left = (uses.get(array) ?? Infinity) - 1;
+  if (left) uses.set(array, left);
+  else free(array);
+}
 
 const smaller = new WeakMap<Attribute, THREE.BufferAttribute>();
 const uploaded = new WeakSet<Buffer>();
@@ -35,6 +55,7 @@ export function compact(g: THREE.BufferGeometry): void {
       smaller.set(normal, (small = noted(new THREE.BufferAttribute(to, 4, true))));
     }
     g.setAttribute('normal', small);
+    replace(normal.array);
   }
   const color = g.getAttribute('color'), building = g.getAttribute('aBld');
   if (isFloats(color, 3) && isFloats(building, 1)) {
@@ -51,6 +72,8 @@ export function compact(g: THREE.BufferGeometry): void {
     const both = noted(new THREE.InterleavedBuffer(to, 4));
     g.setAttribute('color', new THREE.InterleavedBufferAttribute(both, 3, 0, true));
     g.setAttribute('aBld', new THREE.InterleavedBufferAttribute(both, 1, 3));
+    replace(from);
+    replace(ids);
   }
   for (const a of Object.values(g.attributes)) if (isFloats(a, a.itemSize)) noted(a);
 }
@@ -58,7 +81,10 @@ export function compact(g: THREE.BufferGeometry): void {
 /** The page no longer reads these corners; they go as soon as the graphics card has them. */
 export function release(a: Attribute): void {
   const b = bufferOf(a);
-  const drop = () => void ((b as { array: THREE.TypedArray | null }).array = null);
+  const drop = () => {
+    free(b.array);
+    (b as { array: THREE.TypedArray | null }).array = null;
+  };
   if (uploaded.has(b)) drop();
   else b.onUpload(drop);
 }

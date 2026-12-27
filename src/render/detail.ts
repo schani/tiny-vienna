@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Lod } from '../geometry/mergeStatic';
-import { bufferOf, compact, isKept, release, strideOf } from './compact';
+import { bufferOf, compact, countUses, isKept, release, strideOf } from './compact';
+import { free } from './free';
 import type { CoarseResult, CoarseTask, CutResult, CutTask, Tiles } from './detail.worker';
 import { isConstant, reshape } from './programs';
 
@@ -28,6 +29,8 @@ export interface DetailView {
   /** changes with the area */
   key: string;
   inside: Area;
+  /** leaves instances as they are */
+  massesOnly?: boolean;
 }
 
 export interface Detail {
@@ -35,6 +38,8 @@ export interface Detail {
   select: (v: DetailView) => void;
   /** A late mesh: instanced ones join the rest, others are shown and hidden by their owner and get a coarse twin from afar. */
   adopt: (mesh: THREE.Mesh) => void;
+  /** how many tiles and coarse twins have come from the worker so far */
+  arrived: () => number;
 }
 
 interface Split {
@@ -59,11 +64,15 @@ const isPlain = ({ geometry: g, material }: THREE.Mesh) =>
 function tiled(mesh: THREE.Mesh, { index, ranges }: NonNullable<Tiles>): THREE.Group {
   const group = new THREE.Group();
   group.name = `${mesh.name || 'mesh'}-tiles`;
+  let left = ranges.length;
   for (const { from, to, box } of ranges) {
     const part = new THREE.BufferGeometry();
     for (const [name, a] of Object.entries(mesh.geometry.attributes)) part.setAttribute(name, a);
     part.setIndex(new THREE.BufferAttribute(index.subarray(from, to), 1));
-    release(part.index!);
+    part.index!.onUpload(() => {
+      (part.index as unknown as { array: null }).array = null;
+      if (!--left) free(index);
+    });
     part.boundingBox = new THREE.Box3(new THREE.Vector3(...box.slice(0, 3)), new THREE.Vector3(...box.slice(3)));
     part.boundingSphere = part.boundingBox.getBoundingSphere(new THREE.Sphere());
     group.add(twin(mesh, part));
@@ -263,6 +272,9 @@ export function createDetail(roots: THREE.Object3D[], cell: number): Detail {
   const found: THREE.Mesh[] = [];
   const compacted = new Set<THREE.BufferGeometry>();
   for (const r of roots) r.traverse((o) => (o as THREE.Mesh).isMesh && found.push(o as THREE.Mesh));
+  let top = roots[0];
+  while (top.parent) top = top.parent;
+  countUses(top);
   for (const mesh of found) {
     const inst = mesh as THREE.InstancedMesh;
     if (inst.isInstancedMesh) {
@@ -318,7 +330,9 @@ export function createDetail(roots: THREE.Object3D[], cell: number): Detail {
     o.updateMatrixWorld(true);
     return o;
   };
+  let arrivals = 0;
   worker.onmessage = (e: MessageEvent<CutResult | CoarseResult>) => {
+    arrivals++;
     setTimeout(next);
     const s = splits[e.data.id];
     if ('tiles' in e.data) {
@@ -344,6 +358,7 @@ export function createDetail(roots: THREE.Object3D[], cell: number): Detail {
   order(...heavy.map(cutTask), ...splits.filter((s) => !s.lod?.upTo).map(coarseTask));
 
   return {
+    arrived: () => arrivals,
     adopt(mesh) {
       if ((mesh as THREE.InstancedMesh).isInstancedMesh) return void flock.push(new Swarm(mesh as THREE.InstancedMesh));
       const s = { mesh, guest: true };
@@ -360,7 +375,7 @@ export function createDetail(roots: THREE.Object3D[], cell: number): Detail {
         if (!s.guest) s.mesh.visible = !fine && (isFar ? !s.coarse : !s.tiles);
         else if (isFar && s.coarse) s.mesh.visible = false;
       }
-      for (const swarm of flock) choose(swarm, v);
+      if (!v.massesOnly) for (const swarm of flock) choose(swarm, v);
     },
   };
 }

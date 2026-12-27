@@ -493,6 +493,91 @@ body {
   color: var(--muted);
 }
 
+/* on foot */
+.walk-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 44px;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: calc(100vw - 24px);
+  padding: 8px 9px 8px 16px;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+  backdrop-filter: blur(10px);
+  color: var(--muted);
+  font-size: 12px;
+  transition: opacity 0.6s;
+}
+
+.walk-bar strong {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 19px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.walk-bar kbd {
+  display: inline-block;
+  margin: 0 1px;
+  padding: 0 5px;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.walk-bar button {
+  padding: 7px 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--paper-solid);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.walk-touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .walk-keys {
+    display: none;
+  }
+  .walk-touch {
+    display: inline;
+  }
+  .on-foot .badge {
+    display: none;
+  }
+}
+
+.on-foot .controls,
+.on-foot .landmarks,
+.on-foot .hint,
+.on-foot .inspector,
+.on-foot.looking .badge {
+  display: none;
+}
+
+.on-foot.looking .walk-keys,
+.on-foot.looking .walk-bar button {
+  display: none;
+}
+
+.on-foot.looking .walk-bar {
+  padding-right: 16px;
+  opacity: 0.86;
+}
+
 @media (max-width: 1240px) {
   .hint {
     display: none;
@@ -599,3 +684,4 @@ body {
     backdrop-filter: none !important;
   }
 }
+#walk-street:empty { display: none; }

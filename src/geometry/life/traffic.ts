@@ -9,7 +9,7 @@ import { Driver, STEP } from './drive';
 import { Crew, type Ridden } from './crew';
 import { COACH_BASE, coachShapes, horseShapes, PAIR, POLE } from './fiaker';
 import { BLOCK, ROAD, TRACK, WATER, WalkGrid, polyline, sampleAt, type Polyline } from './grid';
-import { lifeView, pick, rng } from './kit';
+import { lifeView, unseen, pick, rng } from './kit';
 import { Path, smoothAt, Trail, type Halt, type PathStyle } from './path';
 import { DESTS } from './rideAtlas';
 import { buildAhead, RideMesh } from './ride';
@@ -145,7 +145,7 @@ export function buildTraffic(T: TrafficData, grid: WalkGrid): Traffic {
   const paving = (x: number, z: number) => grid.paving(x, z) + ROAD_Y - 0.2;
   const parkedMeshes = {} as Record<VehicleKind, RideMesh>;
   const parkedOf = (k: VehicleKind): RideMesh => {
-    if (!parkedMeshes[k]) still.add((parkedMeshes[k] = new RideMesh(VEHICLES[k].shapes, 320, `parked-${k}`, paving)).mesh);
+    if (!parkedMeshes[k]) still.add((parkedMeshes[k] = new RideMesh(VEHICLES[k].shapes, 1100, `parked-${k}`, paving)).mesh);
     return parkedMeshes[k];
   };
   const counts: Record<string, number> = {};
@@ -238,11 +238,11 @@ export function buildTraffic(T: TrafficData, grid: WalkGrid): Traffic {
       grid.stampCircle(px, pz, 0.3, BLOCK);
     }
   };
-  const placeStatic = (kind: VehicleKind, x: number, z: number, yaw: number, blink = 0) => {
+  const placeStatic = (kind: VehicleKind, x: number, z: number, yaw: number, blink = 0, paint?: string) => {
     const m = parkedOf(kind);
     const i = m.take();
     if (i < 0) return -1;
-    m.dress(i, pick(R, VEHICLES[kind].colors), Math.floor(R() * 16));
+    m.dress(i, paint ? [paint] : pick(R, VEHICLES[kind].colors), Math.floor(R() * 16));
     m.pose(i, x, ROAD_Y, z, yaw);
     m.move(i, R() * 2, R() < 0.3 ? (R() - 0.5) * 0.5 : 0, blink * 2, 0);
     parkedSpots.push({ kind, x, z, yaw });
@@ -250,35 +250,28 @@ export function buildTraffic(T: TrafficData, grid: WalkGrid): Traffic {
     occupy(kind, x, z, yaw);
     return i;
   };
-  const parkedKinds: VehicleKind[] = ['golf', 'golf', 'golf', 'combi', 'combi', 'sedan', 'sedan', 'suv', 'suv', 'suv', 'fiat', 'bussy', 'van', 'motoParked'];
-  for (const p of T.parking) {
-    const line = polyline(p.pts);
-    const orient = p.orient;
-    const spacing = orient === 'parallel' ? 5.6 : orient === 'diagonal' ? 3.6 : 2.9;
-    for (let d = 5; d < line.len - 5; d += spacing + (orient === 'parallel' ? R() * 0.8 : 0)) {
-      sampleAt(line, d, st);
-      const rx = -st.fz * p.side, rz = st.fx * p.side;
-      const half = roadHalf(st.x, st.z, rx, rz);
-      if (half < 1.5) continue;
-      const off = p.type === 'lane' ? half - (orient === 'parallel' ? 1.05 : orient === 'diagonal' ? 1.9 : 2.5) : p.type === 'half_on_kerb' ? half - 0.4 : half + (orient === 'parallel' ? 1.15 : 2.0);
-      let yaw = Math.atan2(st.fx, st.fz);
-      if (orient === 'diagonal') yaw -= p.side * 0.8;
-      if (orient === 'perpendicular') yaw += (p.side > 0 ? 1 : -1) * Math.PI / 2;
-      if (R() < 0.5 && orient === 'parallel') yaw += Math.PI * (p.side < 0 ? 1 : 0);
-      if (R() > 0.88 || nearAvoid(st.x + rx * off, st.z + rz * off, 6)) continue;
-      const kind = pick(R, parkedKinds);
-      const hl = lengthOf(kind) / 2, hw = kind === 'motoParked' ? 0.4 : 0.95;
-      // nudge inwards/outwards until the footprint sits on a parking surface
-      for (const dOff of [0, -0.4, 0.4, -0.8, 0.8, -1.2]) {
-        const x = st.x + rx * (off + dOff), z = st.z + rz * (off + dOff);
-        if (!parkable(x, z, yaw, hl, hw) || !grid.clearRect(x, z, yaw, hl, hw, BLOCK | WATER | TRACK)) continue;
-        if (placeStatic(kind, x, z, yaw) >= 0) bump('parked');
-        break;
-      }
+  // where the surface model and the orthophoto show them (scripts/build_parking.py); bikes and huts of today go first
+  for (const [x, z, yaw, tall = 15, paint] of T.parkedCars ?? []) {
+    // the same car whatever stands elsewhere
+    const own = rng(Math.abs(Math.round(x * 97 + z * 7919)) + 1);
+    if (nearAvoid(x, z, 3)) {
+      bump('parked: kept free');
+      continue;
     }
+    const kinds: VehicleKind[] = tall >= 21 ? ['van'] : tall >= 19 ? ['bussy'] : tall >= 16 ? ['suv', 'suv', 'suv', 'combi'] : tall >= 14 ? ['golf', 'golf', 'combi', 'sedan', 'suv'] : ['golf', 'sedan', 'sedan', 'combi', 'fiat'];
+    let kind = pick(own, kinds);
+    // both ways round are as common, except that people reverse into slanted bays rarely
+    const way = yaw + (own() < 0.5 ? Math.PI : 0);
+    let stands = false;
+    for (let tries = 0; tries < 2 && !stands; tries++, kind = 'golf') {
+      const hl = lengthOf(kind) / 2 - 0.25;
+      const at = grid.clearRect(x, z, way, hl, 0.7, BLOCK | WATER | TRACK) ? ([x, z] as Pt2) : fit(x, z, way, hl, 0.85, 1, BLOCK | WATER | TRACK);
+      if (!at || Math.hypot(at[0] - x, at[1] - z) > 0.95) continue;
+      if (placeStatic(kind, at[0], at[1], way + (own() - 0.5) * 0.05, 0, paint) >= 0) bump('parked');
+      stands = true;
+    }
+    if (!stands) bump('parked: no room');
   }
-
-  for (const [x, z, yaw] of T.parkedCars ?? []) if (placeStatic(pick(R, parkedKinds.filter((k) => k !== 'motoParked' && k !== 'van')), x, z, yaw + (R() < 0.5 ? Math.PI : 0)) >= 0) bump('parked');
 
   // ---------- taxi ranks (TAXIOGD, with their hours; 15:00 by day, 22:00 at night) ----------
   const nearestCarEdge = (x: number, z: number, m = 1) => {
@@ -379,13 +372,14 @@ export function buildTraffic(T: TrafficData, grid: WalkGrid): Traffic {
       rows.push(row);
     }
     rows.forEach((_, i) => {
-      const beside = rows.slice(Math.max(0, i - 5), i + 6).filter((r) => r.includes(1));
+      const beside = rows.slice(Math.max(0, i - 2), i + 3).filter((r) => r.includes(1));
       let run = 0, free = 0;
       for (let k = 0; k <= N * 2; k++) {
         run = beside.some((r) => r[k]) ? 0 : run + 0.3;
         free = Math.max(free, run);
       }
-      if (free >= 2.3) return;
+      // parked cars are stamped a good hand wider than they are
+      if (free >= 1.9) return;
       sampleAt(e.line, 1 + i * 1.5, st);
       let worst = -1, least = 3.4;
       parkedSpots.forEach((p, k) => {
@@ -969,7 +963,7 @@ export function buildTraffic(T: TrafficData, grid: WalkGrid): Traffic {
         r.gait[1] += (on * (1 + bend * PAIR)) / S;
       }
       if (path.closed && d.s > path.cum[path.n - 1] - 0.6) retire(r);
-      else if (d.wait > 45 && r.stand < 0 && !lifeView.inside(r.x, r.z, 20)) retire(r);
+      else if (r.stand < 0 && unseen(r.x, r.z, 20, d.wait)) retire(r);
     }
   };
 

@@ -144,6 +144,12 @@ export class Pipeline {
         uPan: { value: new THREE.Vector2() },
         /** screen to world */
         uWorld: { value: new THREE.Matrix4() },
+        /** on foot: 1, world to screen, eye, near and far end of the depths */
+        uFoot: { value: 0 },
+        uClip: { value: new THREE.Matrix4() },
+        uEye: { value: new THREE.Vector3() },
+        uReach: { value: new THREE.Vector2(0.1, 2500) },
+        uZenith: { value: new THREE.Color() },
       },
       fragmentShader: /* glsl */ `
         precision highp float;
@@ -163,7 +169,10 @@ export class Pipeline {
         uniform float uRatio, uFog, uTime, uRain, uSnow, uWet, uContrast, uSaturation, uMetres, uTilt;
         uniform vec3 uHorizon, uLift, uGain;
         uniform vec2 uPan;
-        uniform mat4 uWorld;
+        uniform mat4 uWorld, uClip;
+        uniform float uFoot;
+        uniform vec3 uEye, uZenith;
+        uniform vec2 uReach;
 
         varying vec2 vUv;
 
@@ -251,6 +260,24 @@ export class Pipeline {
           return tonemapColor(uHorizon * (1.0 - 0.7 * uNightFactor));
         }
 
+        float metres(float d) { return uReach.x * uReach.y / (uReach.y - d * (uReach.y - uReach.x)); }
+        /** the same from eye height: follows the ray that wet ground throws back */
+        vec3 mirrorAhead(vec2 at, float depth, float ripple) {
+          vec4 h = uWorld * vec4(vec3(at / uResolution, depth) * 2.0 - 1.0, 1.0);
+          vec3 p = h.xyz / h.w, d = normalize(p - uEye);
+          d = normalize(vec3(d.x, abs(d.y) + 0.02, d.z) + vec3(0.0, ripple, 0.0));
+          float t = 0.25;
+          for (int k = 0; k < 44; k++) {
+            vec4 c = uClip * vec4(p + d * t, 1.0);
+            vec2 q = c.xy / c.w * 0.5 + 0.5;
+            if (c.w < uReach.x || q.x < 0.0 || q.x > 1.0 || q.y > 1.0 || q.y < 0.0) break;
+            float seen = metres(depthAt(ivec2(q * uResolution)));
+            if (seen < c.w - 0.05 && seen > c.w - max(1.2, t * 0.35)) return tonemapColor(texture2D(tColor, q).rgb);
+            t *= 1.15;
+          }
+          return tonemapColor(mix(uHorizon, uZenith, sqrt(max(0.0, d.y))) * (1.0 - 0.7 * uNightFactor));
+        }
+
         void main() {
           vec2 place = vUv * uResolution;
           ivec2 at = ivec2(floor(place));
@@ -259,17 +286,17 @@ export class Pipeline {
           vec3 raw = colorAt(at);
           vec3 col = raw;
 
-          if (uWet > 0.0 && pC.gloss > 0.04 && pC.depth < 0.9995) {
+          if (uWet > 0.0 && pC.gloss > 0.04 && (pC.depth < 0.9995 || uFoot > 0.5 && pC.depth < 1.0)) {
             // slow ripples
             float shift = uRatio * mix(0.6, 1.4, 1.0 - pC.gloss) * sin(css.y * 0.8 + uTime * 3.1 + 1.5 * sin(css.x * 0.05 + uTime));
-            vec3 m = mirror(place, pC.depth, shift);
+            vec3 m = uFoot > 0.5 ? mirrorAhead(place, pC.depth, 0.02 * sin(css.y * 0.31 + uTime * 2.7 + 1.5 * sin(css.x * 0.021 + uTime))) : mirror(place, pC.depth, shift);
             float amount = pC.gloss * mix(0.36, 0.62, uNightFactor);
             col = mix(col, max(m, col * 0.55), amount);
             // rings of single drops
             vec2 cell = floor(css / 11.0);
             float turn = uTime * 1.6 + hash(cell) * 7.0;
             float life = fract(turn);
-            if (uRain > 0.0 && hash(cell + floor(turn) * 17.0) > 1.0 - 0.3 * uRain) {
+            if (uRain > 0.0 && uFoot < 0.5 && hash(cell + floor(turn) * 17.0) > 1.0 - 0.3 * uRain) {
               vec2 in5 = (css - (cell + 0.5) * 11.0) * vec2(1.0, 1.0 / max(0.3, sin(uTilt)));
               col += 0.16 * (1.0 - life) * smoothstep(0.9, 0.0, abs(length(in5) - life * 4.6));
             }
@@ -278,7 +305,7 @@ export class Pipeline {
           float rawDepth = pC.depth;
           // Depth thresholds below are tuned for city-scale zoom; close-ups amplify depth so metre-scale sculpture gets ink too.
           float dC = rawDepth * uDepthGain;
-          if (rawDepth < 0.9995) {
+          if (rawDepth < 0.9995 && uFoot < 0.5) {
             Pixel pN = pixel(at + ivec2(0, 1));
             Pixel pS = pixel(at - ivec2(0, 1));
             Pixel pE = pixel(at + ivec2(1, 0));
@@ -445,13 +472,31 @@ export class Pipeline {
     u.uTime.value = time;
   }
 
+  /** The same for somebody in the street, or null for the map. */
+  setStreet(camera: THREE.PerspectiveCamera | null, zenith: THREE.Color, yaw: number, pitch: number, time: number) {
+    const u = this.postMat.uniforms;
+    u.uFoot.value = camera ? 1 : 0;
+    if (!camera) return;
+    u.uWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
+    u.uClip.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    u.uEye.value.copy(camera.position);
+    u.uReach.value.set(camera.near, camera.far);
+    u.uZenith.value.copy(zenith);
+    // rain and snow stay behind when one looks round
+    const css = this.grid.h / this.grid.ratio / THREE.MathUtils.degToRad(camera.fov);
+    u.uPan.value.set((-yaw * css) % 4096, (pitch * css) % 4096);
+    u.uTime.value = time;
+  }
+
   /** Fits the picture to a page of this size in CSS pixels on a screen of `density` pixels each. */
-  resize(width: number, height: number, density: number) {
+  resize(width: number, height: number, density: number, thrift = 0) {
     const [cw, ch] = [Math.max(1, width), Math.max(1, height)];
     // fine screens get their own pixels, coarse ones several samples for each
     const coarse = density < 1.5;
-    const ratio = coarse ? 1 : Math.min(density, 2, Math.max(1, Math.sqrt(MOST / (cw * ch))));
-    const samples = coarse && cw * ch * 4 < MOST * 1.4 ? 2 : 1;
+    /** `thrift` 0..3: fewer pixels for slow devices */
+    const less = coarse ? [1, 1, 0.8, 0.66][thrift] : [1, 0.75, 0.6, 0.5][thrift];
+    const ratio = coarse ? less : less * Math.min(density, 2, Math.max(1, Math.sqrt(MOST / (cw * ch))));
+    const samples = coarse && !thrift && cw * ch * 4 < MOST * 1.4 ? 2 : 1;
     const [w, h] = [Math.max(1, Math.round(cw * ratio)), Math.max(1, Math.round(ch * ratio))];
     Object.assign(this.grid, { w, h, samples, ratio });
     this.renderer.setPixelRatio(1);

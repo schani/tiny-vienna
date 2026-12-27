@@ -205,6 +205,19 @@ export class IsometricCameraController {
     this.goal.elevation = THREE.MathUtils.degToRad(deg < 42 ? 52 : 34);
   }
 
+  /** somebody walks the streets instead; the map stays where they are */
+  asleep = false;
+  place(x: number, y: number, z: number, azimuth: number, zoom: number) {
+    this.pivot = null;
+    this.aimed = false;
+    for (const s of [this.goal, this.current]) {
+      s.target.set(x, y, z);
+      s.azimuth = azimuth;
+      s.zoom = zoom;
+    }
+    this.aim(this.camera, this.current, this.shift);
+  }
+
   update(dt: number) {
     if (this.above) this.goal.elevation = DOWN;
 
@@ -304,6 +317,7 @@ export class IsometricCameraController {
     this.dom.addEventListener('contextmenu', (e) => e.preventDefault());
 
     this.dom.addEventListener('pointerdown', (e) => {
+      if (this.asleep) return;
       this.isDragging = true;
       this.dragMode = e.button === 2 || e.shiftKey ? 'orbit' : 'pan';
       this.lastX = e.clientX;
@@ -354,12 +368,13 @@ export class IsometricCameraController {
       }
     });
 
-    this.dom.addEventListener('dblclick', (e) => this.onDoubleClick?.(e.clientX, e.clientY));
+    this.dom.addEventListener('dblclick', (e) => !this.asleep && this.onDoubleClick?.(e.clientX, e.clientY));
 
     this.dom.addEventListener(
       'wheel',
       (e) => {
         e.preventDefault();
+        if (this.asleep) return;
         const factor = Math.exp(-e.deltaY * 0.0014);
         this.zoomBy(factor);
       },
@@ -367,6 +382,7 @@ export class IsometricCameraController {
     );
 
     window.addEventListener('keydown', (e) => {
+      if (this.asleep) return;
       this.keys.add(e.code);
       if (e.code === 'Equal' || e.code === 'NumpadAdd') this.zoomBy(1.22);
       if (e.code === 'Minus' || e.code === 'NumpadSubtract') this.zoomBy(1 / 1.22);

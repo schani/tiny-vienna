@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { free } from '../render/free';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /** Level of detail, `userData.lod`: a mesh for views in which a pixel is `over` to `upTo` metres wide; without `upTo` also for shadows. */
@@ -38,7 +39,11 @@ export function mergeStatic(root: THREE.Object3D): void {
     mesh.matrixAutoUpdate = false;
     root.add(mesh);
     mesh.updateMatrix();
-    for (const g of b.geos) g.dispose();
+    // these were copies made above
+    for (const g of b.geos) {
+      g.dispose();
+      for (const a of Object.values(g.attributes)) free(a.array);
+    }
   }
 }
 

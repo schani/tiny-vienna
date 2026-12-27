@@ -1,0 +1,191 @@
+import * as THREE from 'three';
+import { G } from '../render/shading';
+
+/**
+ * What the roofs are covered with, in patches of clean outline: scripts/build_cover.py found them on the orthophoto.
+ * The roof materials take their colour from it wherever it knows one.
+ */
+interface Cover {
+  w: number;
+  h: number;
+  x0: number;
+  z0: number;
+  step: number;
+  /** sRGB, 3 per entry */
+  palette: Uint8Array;
+  cells: Uint8Array;
+}
+let cover: Cover | null = null;
+
+export enum Ground {
+  Plain,
+  Leaves,
+  Paving,
+}
+/** warm and pale: slabs or boards of a terrace */
+const kindOf = (r: number, g: number, b: number, i: number): Ground => (i === 1 ? Ground.Leaves : r > 112 && r - b > 9 && r - g > 3 && r - g < 21 && r - b < 58 ? Ground.Paving : Ground.Plain);
+
+export async function loadCover(): Promise<void> {
+  const res = await fetch('./data/cover.bin');
+  if (!res.ok) return;
+  const packed = await res.arrayBuffer();
+  // some servers unpack it on the way
+  const raw = new Uint8Array(packed, 0, 2)[0] === 0x1f ? await new Response(new Response(packed).body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : packed;
+  const head = new DataView(raw);
+  const [w, h] = [head.getUint16(0, true), head.getUint16(2, true)];
+  cover = { w, h, x0: head.getFloat32(4, true), z0: head.getFloat32(8, true), step: head.getFloat32(12, true), palette: new Uint8Array(raw, 16, 768), cells: new Uint8Array(raw, 784, w * h) };
+}
+
+const at = (x: number, z: number): number => {
+  if (!cover) return 0;
+  const i = Math.floor((x - cover.x0) / cover.step), j = Math.floor((z - cover.z0) / cover.step);
+  return i < 0 || j < 0 || i >= cover.w || j >= cover.h ? 0 : cover.cells[j * cover.w + i];
+};
+/** colour of the roof at a place, null where it is not known */
+export function coverColor(x: number, z: number): THREE.Color | null {
+  const i = at(x, z);
+  if (i < 2) return null;
+  const p = cover!.palette;
+  return new THREE.Color().setRGB(p[i * 3] / 255, p[i * 3 + 1] / 255, p[i * 3 + 2] / 255, THREE.SRGBColorSpace);
+}
+export function coverKind(x: number, z: number): Ground {
+  const i = at(x, z);
+  if (!i) return Ground.Plain;
+  const p = cover!.palette;
+  return kindOf(p[i * 3], p[i * 3 + 1], p[i * 3 + 2], i);
+}
+
+/** pixels of the patches in one of the soft picture for afar */
+const COARSE = 8;
+
+/** Hands the patches to the graphics card. */
+export function showCover(renderer: THREE.WebGLRenderer): void {
+  if (!cover || Math.max(cover.w, cover.h) > renderer.capabilities.maxTextureSize) return;
+  const { w, h, palette, cells, x0, z0, step } = cover;
+  const fine = new THREE.DataTexture(cells, w, h, THREE.RedFormat, THREE.UnsignedByteType);
+  fine.unpackAlignment = 1;
+  fine.needsUpdate = true;
+
+  const linear = new Float32Array(256 * 4);
+  const c = new THREE.Color();
+  for (let i = 0; i < 256; i++) {
+    const [r, g, b] = [palette[i * 3], palette[i * 3 + 1], palette[i * 3 + 2]];
+    c.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
+    linear.set([c.r, c.g, c.b, kindOf(r, g, b, i)], i * 4);
+  }
+  const colors = new THREE.DataTexture(linear, 256, 1, THREE.RGBAFormat, THREE.FloatType);
+  colors.needsUpdate = true;
+
+  const [fw, fh] = [Math.floor(w / COARSE), Math.floor(h / COARSE)];
+  const soft = new Uint8Array(fw * fh * 4);
+  for (let j = 0; j < fh; j++)
+    for (let i = 0; i < fw; i++) {
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let v = 1; v < COARSE; v += 2)
+        for (let u = 1; u < COARSE; u += 2) {
+          const k = cells[(j * COARSE + v) * w + i * COARSE + u];
+          if (!k) continue;
+          r += palette[k * 3];
+          g += palette[k * 3 + 1];
+          b += palette[k * 3 + 2];
+          n++;
+        }
+      if (n) soft.set([r / n, g / n, b / n, 255], (j * fw + i) * 4);
+    }
+  // colour runs over the eaves, or streets would darken them in the smaller pictures
+  for (let round = 0; round < 6; round++) {
+    const had = soft.slice();
+    for (let j = 1; j < fh - 1; j++)
+      for (let i = 1; i < fw - 1; i++) {
+        const o = (j * fw + i) * 4;
+        if (had[o + 3]) continue;
+        for (const q of [o - 4, o + 4, o - fw * 4, o + fw * 4]) if (had[q + 3]) soft.set(had.subarray(q, q + 4), o);
+      }
+  }
+  const far = new THREE.DataTexture(soft, fw, fh, THREE.RGBAFormat, THREE.UnsignedByteType);
+  far.colorSpace = THREE.SRGBColorSpace;
+  far.generateMipmaps = true;
+  far.minFilter = THREE.LinearMipmapLinearFilter;
+  far.magFilter = THREE.LinearFilter;
+  far.needsUpdate = true;
+
+  G.gCover.value = fine;
+  G.gCoverColors.value = colors;
+  G.gCoverFar.value = far;
+  G.gCoverBox.value.set(x0, z0, step, step * COARSE);
+}
+
+const COLOR = /* glsl */ `
+#ifdef USE_COLOR
+vec3 gBase = vColor;
+float gKind = 0.0;
+if ( gCoverBox.z > 0.0 && ( normalize( vNormal ) * mat3( viewMatrix ) ).y > 0.25 ) {
+  vec3 w = cameraPosition - vViewPosition * mat3( viewMatrix );
+  float wide = max( length( dFdx( w.xz ) ), length( dFdy( w.xz ) ) );
+  vec4 far = texture( gCoverFar, ( w.xz - gCoverBox.xy ) / gCoverBox.w / vec2( textureSize( gCoverFar, 0 ) ) );
+  if ( far.a > 0.5 ) gBase = far.rgb / far.a;
+  float near = 1.0 - smoothstep( 0.25, 0.7, wide );
+  if ( near > 0.0 ) {
+    // nobody laid them along a grid: the borders waver by a finger's breadth
+    vec2 q = ( w.xz - gCoverBox.xy + 0.02 * vec2( sin( w.z * 2.3 + sin( w.x * 1.7 ) ), sin( w.x * 2.1 + sin( w.z * 1.9 ) ) ) ) / gCoverBox.z - 0.5;
+    ivec2 i = ivec2( floor( q ) ), last = textureSize( gCover, 0 ) - 1;
+    vec2 f = q - floor( q );
+    // the covering with the most of the surroundings wins, so that borders run straight between the pixels
+    vec4 k, s = vec4( 0.0 );
+    for ( int n = 0; n < 4; n ++ ) k[ n ] = floor( texelFetch( gCover, clamp( i + ivec2( n & 1, n >> 1 ), ivec2( 0 ), last ), 0 ).r * 255.0 + 0.5 );
+    float best = k.x, second = 0.0, most = 1.0;
+    if ( any( notEqual( k, k.xxxx ) ) ) {
+      for ( int n = 0; n < 16; n ++ ) {
+        ivec2 o = ivec2( n & 3, n >> 2 ) - 1;
+        vec2 d = vec2( o ) - f;
+        float at = n == 5 ? k.x : n == 6 ? k.y : n == 9 ? k.z : n == 10 ? k.w : floor( texelFetch( gCover, clamp( i + o, ivec2( 0 ), last ), 0 ).r * 255.0 + 0.5 );
+        s += exp( - 0.8 * dot( d, d ) ) * vec4( equal( k, vec4( at ) ) );
+      }
+      s *= step( 0.5, k );
+      most = max( max( s.x, s.y ), max( s.z, s.w ) );
+      best = most == s.x ? k.x : most == s.y ? k.y : most == s.z ? k.z : k.w;
+      vec4 rest = s * vec4( notEqual( k, vec4( best ) ) );
+      second = max( max( rest.x, rest.y ), max( rest.z, rest.w ) ) / most;
+      most = 1.0;
+    }
+    if ( best > 0.5 ) {
+      vec4 c = texelFetch( gCoverColors, ivec2( int( best ), 0 ), 0 );
+      // a joint or a strip of flashing between two of them
+      float joint = second > 0.0 ? smoothstep( 0.1, 0.0, ( most - second ) ) * ( 1.0 - smoothstep( 0.02, 0.08, wide ) ) : 0.0;
+      gBase = mix( gBase, c.rgb * ( 1.0 - 0.3 * joint ), near );
+      gKind = c.a;
+    }
+    if ( gKind > 1.5 && wide < 0.12 ) {
+#ifdef G_DECK
+      // slabs of half a metre
+      vec2 slab = vMapUv * G_DECK / vec2( 0.6, 0.4 );
+      slab.x += 0.5 * mod( floor( slab.y ), 2.0 );
+      vec2 e = ( 0.5 - abs( fract( slab ) - 0.5 ) ) * vec2( 0.6, 0.4 );
+      float gap = 1.0 - smoothstep( 0.005, 0.012 + wide, min( e.x, e.y ) );
+      gBase *= ( 0.93 + 0.14 * fract( sin( dot( floor( slab ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) ) * ( 1.0 - 0.45 * gap * ( 1.0 - smoothstep( 0.03, 0.12, wide ) ) );
+#endif
+    }
+  }
+}
+diffuseColor.rgb *= gBase;
+#endif
+`;
+const PARS = /* glsl */ `
+#include <common>
+uniform sampler2D gCover, gCoverFar;
+uniform highp sampler2D gCoverColors;
+uniform vec4 gCoverBox;
+`;
+
+/** Makes a roof material take its colour from the patches. `deck`: metres per repeat of its picture, where terraces can lie on it. */
+export function covered<T extends THREE.MeshStandardMaterial>(mat: T, deck?: number): T {
+  const own = mat.onBeforeCompile;
+  const key = mat.customProgramCacheKey();
+  mat.onBeforeCompile = (shader, renderer) => {
+    own.call(mat, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', PARS).replace('#include <color_fragment>', COLOR);
+  };
+  mat.customProgramCacheKey = () => `${key} covered`;
+  if (deck) mat.defines = { ...mat.defines, G_DECK: deck.toFixed(3) };
+  return mat;
+}

@@ -66,6 +66,7 @@
       <button id="btn-tilt" title="Toggle tilt angle">◿</button>
       <button id="btn-cut" class="active" title="Flatten buildings that hide the street">▱</button>
       <button id="btn-satellite" title="Satellite overlay: compare with a photo from above">🛰</button>
+      <button id="btn-walk" title="Walk through the streets (G)">🚶</button>
       <button id="btn-reset" title="Reset overview">⌂</button>
       <button id="btn-tour" title="Slow tour of the landmarks">▶</button>
     </aside>
@@ -78,6 +79,14 @@
       <output id="satellite-share" for="satellite-mix">50 %</output>
       <small>Orthophoto: Stadt Wien – data.wien.gv.at, CC BY 4.0</small>
     </aside>
+
+    <!-- While walking: where one is, and how to go on -->
+    <section class="walk-bar" id="walk-bar" hidden>
+      <strong id="walk-street"></strong>
+      <span class="walk-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse to look · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · <kbd>Esc</kbd> mouse free</span>
+      <span class="walk-touch">Left thumb walks · right thumb looks around</span>
+      <button id="walk-leave">Back to the map</button>
+    </section>
 
     <!-- Bottom landmark postcard strip -->
     <nav class="landmarks" id="landmarks" aria-label="Landmarks"></nav>

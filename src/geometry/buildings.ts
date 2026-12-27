@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import earcut from 'earcut';
 import { fitBays, straightRuns } from './bays';
 import type { BuildingRecord, FacadeFeature, FacadeRecord, Pt2 } from '../types';
+import { furnishTerraces } from './terraces';
 import { buildDeckItems, furnishDeck, type DeckItem } from './roofDeck';
 import { biedermeierSheet, frenchSheet, gruenderzeitSheet, jugendstilSheet, modernSheet, monumentalSheet, palaisSheet, PLINTH_TEX_HEIGHT, plinthSheet, ribbonSheet, roomsTexture, type Sheet, dormerSheet } from './facadeSheets';
 import { BLANK_STOREY, COLUMN_AXES, facadeMaterial, PLAIN_STOREY } from './facadeMaterial';
 import { addEaves, addRidges, addSnowGuard, addVerges, findRidges, isLevel, type Quad } from './roofEdges';
+import { covered, coverColor, coverKind, Ground } from './cover';
 import { brickTexture, gravelTexture, laidByHand, ROOF_SPAN, seamTexture, slateTexture, strewn, tileTexture } from './roofSheets';
 import { buildRoofPieces, type Cover, deckItems, type PlacedPiece } from './roofPieces';
 import {
@@ -22,7 +24,7 @@ import { patch } from './cutaway';
 import { supple } from '../render/crooked';
 import { mark } from '../render/shading';
 import { PLINTH } from './terrain';
-import { type OutlineEdge, PieceKind, type RoofModel, type RoofPiece, RoofMaterial, type Roofs, reverseOutline, roofKeys } from './roofModel';
+import { type OutlineEdge, PieceKind, type RoofFace, type RoofModel, type RoofPiece, RoofMaterial, type Roofs, reverseOutline, roofKeys } from './roofModel';
 import { RIBBON_BASE, type ShopData, type ShopPoi, type StreetEdgeJob, axisLayout, buildShopfronts } from './shopfronts';
 
 /** textures of the upper storeys: one per archetype, and the kinds of window a photo shows instead */
@@ -1493,7 +1495,7 @@ function measuredFurniture(model: RoofModel, building: number, deck: DeckItem[],
     if (items.length) deck.push(...items);
     else {
       const over = (x: number, z: number) => model.faces.find((f) => pointInRing(x, z, f.rings[0]));
-      pieces.push({ piece, building, roof: (over(piece.x, piece.z) ?? model.faces[0]).color, level: (x, z) => over(x, z)?.y(x, z) });
+      pieces.push({ piece, building, roof: coverColor(piece.x, piece.z) ?? (over(piece.x, piece.z) ?? model.faces[0]).color, level: (x, z) => over(x, z)?.y(x, z) });
     }
   }
 }
@@ -1587,20 +1589,40 @@ function sloping(faces: RoofModel['faces']): Set<RoofModel['faces'][number]> {
   return out;
 }
 
+/** unit vector along the longest side of a ring */
+function longest(ring: Pt2[]): Pt2 {
+  let best = 0;
+  let out: Pt2 = [0, 1];
+  ring.forEach(([x, z], i) => {
+    const [x1, z1] = ring[(i + 1) % ring.length];
+    const l = Math.hypot(x1 - x, z1 - z);
+    if (l > best) [best, out] = [l, [(x1 - x) / l, (z1 - z) / l]];
+  });
+  return out;
+}
+
+/** slabs or boards on most of it, going by the photo */
+function isPaved(f: RoofFace): boolean {
+  const ring = f.rings[0], x = ring.reduce((s, p) => s + p[0], 0) / ring.length, z = ring.reduce((s, p) => s + p[1], 0) / ring.length;
+  return ring.filter(([px, pz]) => coverKind(x + (px - x) * 0.6, z + (pz - z) * 0.6) === Ground.Paving).length > ring.length * 0.6;
+}
+
 function addModelledRoof(batches: RoofBatches, facadeMb: MeshBuilder, model: RoofModel, wallCol: THREE.Color, bIdx: number, uScale: number, vScale: number, cols: number) {
   const slopes = sloping(model.faces);
   for (const f of model.faces) {
     // copper and shallow or pale roofs are sheet metal, steep dark ones slate
     const pale = f.color.r + f.color.g + f.color.b > 1.35;
     const cover =
-      f.material === RoofMaterial.RedTile || f.material === RoofMaterial.BrownTile ? 'tile'
+      f.pitch < 0.5 && isPaved(f) ? 'gravel'
+      : f.material === RoofMaterial.RedTile || f.material === RoofMaterial.BrownTile ? 'tile'
       : f.material === RoofMaterial.Flat && f.pitch < 0.14 && !slopes.has(f) ? 'gravel'
       : f.material === RoofMaterial.Copper || f.material === RoofMaterial.Glass || f.pitch < 0.4 || pale ? 'seam'
       : 'slate';
     const mb = { tile: batches.tiles, gravel: batches.gravel, seam: batches.seams, slate: batches.slates }[cover];
     const scale = ROOF_SPAN[cover];
     const k = f.pitch > 0.02 ? 1 / f.pitch : 0;
-    const [ux, uz] = k ? [f.gx * k, f.gz * k] : [0, 1];
+    // level ones follow their longest side
+    const [ux, uz] = k ? [f.gx * k, f.gz * k] : longest(f.rings[0]);
     const stretch = Math.hypot(1, f.pitch);
     const flat: number[] = [];
     const starts: number[] = [];
@@ -2050,8 +2072,10 @@ export function buildBuildings(
         return model.faces.find((f) => f.pitch > 0.14 && Math.abs(f.y(x, z) - (s.ya + s.yb) / 2) < 0.3 + f.pitch * 0.4 && pointInRing(x, z, f.rings[0]));
       };
       addEaves(trimQuad, fineQuad, outer, outline, skipped, wallCol, { reach, height: moulded ? 0.62 : 0.3, moulded, gutter: (e, s) => !!slopeAt(e, s) });
-      addVerges(trimQuad, outer, outline, skipped, VERGE, idx);
-      addRidges(trimQuad, findRidges(model.faces));
+      const paint = roofs?.ridges?.[keys[idx]];
+      const painted = paint && new THREE.Color().setRGB(paint[0] / 255, paint[1] / 255, paint[2] / 255, THREE.SRGBColorSpace);
+      addVerges(trimQuad, outer, outline, skipped, painted ?? VERGE, idx);
+      addRidges(trimQuad, findRidges(model.faces), painted);
       for (const e of streetEdges.keys()) {
         const [p, q] = [outer[e], outer[(e + 1) % nRing]];
         const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
@@ -2086,6 +2110,7 @@ export function buildBuildings(
       }
       addModelledRoof({ tiles: roofMb, slates: slateMb, seams: mansardSkirtMb, gravel: gravelMb, plain: corniceMb }, upperMb, model, wallCol, idx, uScale, vScale, cols);
       measuredFurniture(model, idx, deck, pieces);
+      furnishTerraces(deck, model, idx, keys[idx], (ring) => Math.atan2(...(longest(ring).reverse() as Pt2)));
       if (model.unseen && !b.isPart && yWallTop >= 9) furnishRoof(model, idx, archetype, bHash, { chimneys, dormers, skylights, hvacUnits, deck });
       if (yMin < 1.0 && yWallTop >= 3.5 && streetEdges.size && (archetype !== 'historic_stone' || poisByBuilding.has(b.id))) {
         collectShopJobs(b, idx, outer, streetEdges, toRing, archetype, gfTop, bHash, baseCol, facade && !!facade.arch);
@@ -2292,12 +2317,12 @@ export function buildBuildings(
     metalness: 0.02,
   });
 
-  const roofMaterial = laidByHand(new THREE.MeshStandardMaterial({ map: tileTexture(), vertexColors: true, roughness: 0.8, metalness: 0.05 }), 16, 18);
+  const roofMaterial = covered(laidByHand(new THREE.MeshStandardMaterial({ map: tileTexture(), vertexColors: true, roughness: 0.8, metalness: 0.05 }), 16, 18));
 
-  const mansardMaterial = laidByHand(new THREE.MeshStandardMaterial({ map: seamTexture(), vertexColors: true, roughness: 0.68, metalness: 0.16 }), 0, 0, 0.6);
+  const mansardMaterial = covered(laidByHand(new THREE.MeshStandardMaterial({ map: seamTexture(), vertexColors: true, roughness: 0.68, metalness: 0.16 }), 0, 0, 0.6));
 
-  const slateMaterial = laidByHand(new THREE.MeshStandardMaterial({ map: slateTexture(), vertexColors: true, roughness: 0.62, metalness: 0.04 }), 8, 12);
-  const gravelMaterial = strewn(new THREE.MeshStandardMaterial({ map: gravelTexture(), vertexColors: true, roughness: 0.95 }));
+  const slateMaterial = covered(laidByHand(new THREE.MeshStandardMaterial({ map: slateTexture(), vertexColors: true, roughness: 0.62, metalness: 0.04 }), 8, 12));
+  const gravelMaterial = covered(strewn(new THREE.MeshStandardMaterial({ map: gravelTexture(), vertexColors: true, roughness: 0.95 })), ROOF_SPAN.gravel);
 
   const group = new THREE.Group();
   group.name = 'buildings';
@@ -2335,7 +2360,7 @@ export function buildBuildings(
   addBatched(pieceMbs.render, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }));
   addBatched(pieceMbs.brick, laidByHand(new THREE.MeshStandardMaterial({ map: brickTexture(), vertexColors: true, roughness: 0.92 }), 8, 26, 0.3));
   addBatched(pieceMbs.sheet, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.12 }));
-  const panes = addBatched(pieceMbs.glass, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.3 }));
+  const panes = addBatched(pieceMbs.glass, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.05, envMapIntensity: 0.7 }));
   if (panes) panes.castShadow = false;
   addBatched(groundCommercialMb, groundCommercialMat);
   addBatched(groundPalaisMb, groundPalaisMat);

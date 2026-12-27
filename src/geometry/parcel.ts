@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { free } from '../render/free';
 import { laidByHand } from './roofSheets';
 
 /**
@@ -116,6 +117,11 @@ export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Materi
     tex.repeat.fromArray(t.repeat);
     tex.center.fromArray(t.center);
     tex.needsUpdate = true;
+    // only the graphics card needs the pixels
+    tex.onUpdate = () => {
+      free(tex.image.data as Uint8Array);
+      (tex.image as { data: unknown }).data = null;
+    };
     if (name.startsWith('kit-')) shared.set(name, tex);
     return tex;
   });

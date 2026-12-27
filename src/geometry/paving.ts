@@ -35,13 +35,13 @@ export const PAVING = {
   /** Kleinsteinpflaster in segmental arcs (reference/streets/annagasse/1.jpg) */
   smallsett: { course: 0.097, length: 0.1, stray: [0.12, 0.22], joint: 0.007, worn: 0.024, round: 0.036, crown: 0.015, lean: 0.08, wander: 0.025, arcs: [1.4, 0.28], tones: ['#8f897f', '#7c776f', '#a19a8d', '#86827c', '#97907f', '#74706a', '#8a8885', '#9f988d'], bed: '#4d4841', moss: 0.3 },
   /** sidewalk slabs */
-  granite: { course: 0.5, length: 0.85, stray: [0.12, 0.3], joint: 0.006, worn: 0.012, round: 0.012, crown: 0.004, lean: 0.006, wander: 0.004, tones: ['#a19e98', '#928f89', '#aaa7a1', '#8b8883', '#9e9b95', '#b0aca4', '#979288', '#a5a19c'], bed: '#56524b', moss: 0.2 },
+  granite: { course: 0.5, length: 0.85, stray: [0.12, 0.3], joint: 0.006, worn: 0.012, round: 0.012, crown: 0.004, lean: 0.006, wander: 0.004, tones: ['#8a8882', '#7f7d77', '#918f89', '#7a7872', '#878580', '#95938c', '#827f79', '#8d8b85'], bed: '#56524b', moss: 0.2 },
   /** Graben: mid-grey slabs in transverse courses (reference/streets/graben/11,15,16.jpg) */
-  graben: { course: 0.52, length: 0.95, stray: [0.1, 0.3], joint: 0.005, worn: 0.01, round: 0.01, crown: 0.003, lean: 0.005, wander: 0.003, tones: ['#9a9792', '#8b8883', '#a19e97', '#827f7b', '#97948e', '#8f8c87', '#a5a19a', '#94918b'], bed: '#4f4c47', moss: 0.1 },
+  graben: { course: 0.52, length: 0.95, stray: [0.1, 0.3], joint: 0.005, worn: 0.01, round: 0.01, crown: 0.003, lean: 0.005, wander: 0.003, tones: ['#7f7e79', '#76756f', '#84837e', '#706f6a', '#7c7b75', '#787771', '#878680', '#7b7a74'], bed: '#4f4c47', moss: 0.1 },
   /** Kärntner Straße: patchwork of light and dark granite (reference/streets/kaerntner-strasse/4-6.jpg) */
-  kaerntner: { course: 0.57, length: 0.95, stray: [0.18, 0.4], joint: 0.005, worn: 0.01, round: 0.01, crown: 0.003, lean: 0.005, wander: 0.003, tones: ['#b0ada7', '#a8a59f', '#aeaaa4', '#a19e98', '#8f8c87', '#97948e', '#706d69', '#b4b1aa'], bed: '#4b4844', moss: 0.05 },
+  kaerntner: { course: 0.57, length: 0.95, stray: [0.18, 0.4], joint: 0.005, worn: 0.01, round: 0.01, crown: 0.003, lean: 0.005, wander: 0.003, tones: ['#8d8b85', '#888680', '#8b8983', '#83817b', '#777570', '#7d7b76', '#66645f', '#908e87'], bed: '#4b4844', moss: 0.05 },
   /** Stephansplatz: light granite sprinkled with darker slabs (reference/streets/stephansplatz/3.jpg) */
-  steffl: { course: 0.56, length: 0.7, stray: [0.18, 0.28], joint: 0.005, worn: 0.008, round: 0.01, crown: 0.003, lean: 0.004, wander: 0.002, tones: ['#aeaca8', '#a8a6a2', '#b3b1ad', '#a3a19d', '#83817f', '#abaaa6', '#7a7877', '#a5a3a0'], bed: '#6a6762', moss: 0.05 },
+  steffl: { course: 0.56, length: 0.7, stray: [0.18, 0.28], joint: 0.005, worn: 0.008, round: 0.01, crown: 0.003, lean: 0.004, wander: 0.002, tones: ['#83837e', '#7f7f7a', '#868680', '#7c7c77', '#6f6e6b', '#82827c', '#625f5c', '#7e7e78'], bed: '#6a6762', moss: 0.05 },
   /** concrete pavers */
   paver: { course: 0.2, length: 0.4, stray: [0, 0], joint: 0.004, worn: 0.008, round: 0.012, crown: 0.004, lean: 0.012, wander: 0.004, tones: ['#aba69d', '#a19d94', '#b0aba2', '#a39e95', '#a8a39a', '#9b978e', '#ada89f', '#a6a299'], bed: '#5f5b53', moss: 0.35 },
 } satisfies Record<string, Paving>;

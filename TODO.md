@@ -15,8 +15,9 @@ Open issues as of 27 December 2026. Coordinates are map metres (x east, z south)
 
 ## Traffic and people
 
-- [ ] Vehicles graze pedestrians: 3 in 95 s with 4,800 people. One bus waited 74 s.
-- [ ] Buses cut up to 0.6 m into parked cars near (350, 90).
+- [ ] Vehicles still jam each other: in 400 s with 4,800 people about 40 stand for more than a minute somewhere in the city. They are taken away once nobody looks at them (30 s), or after 75 s when seen from high up; in a close view they stay.
+- [ ] Vehicles graze pedestrians: about 10 in 400 s with 4,800 people.
+- [ ] Two vehicles cut up to 0.6 m into parked cars, near (−410, 290) and (−164, 410).
 - [ ] No prams, dog leads or patterned clothes.
 - [ ] Post vans are plain yellow.
 
@@ -28,7 +29,7 @@ Measure with `scripts/check_traffic.mjs` and `scripts/check_walkers.mjs`.
 - [ ] 120 FPS is not reached on every frame: a full redraw of the Graben takes about 11 ms of graphics time on an M2 Max. iPhone Safari normally caps at 60.
 - [ ] Loading takes about 9 s in the test browser. Next step: build ordinary houses and ground in workers too.
 - [ ] No pinch-to-zoom; the panel does not collapse on phones.
-- [ ] The page needs about 1.3 GB in all, perhaps too much for older phones.
+- [ ] The page needs about 2.5 GB of memory in all and 5.3 GB for a moment while loading; too much for most phones. The landmark workers cause the peak.
 - [ ] Safari and Firefox are untested.
 
 ## Surfaces
@@ -75,7 +76,7 @@ Measure with `scripts/check_traffic.mjs` and `scripts/check_walkers.mjs`.
 
 - [ ] No licence chosen for the code.
 - [ ] The browser tests (clicks, frame cost, loading) are not in the repository.
-- [ ] No CI and no deployment.
+- [ ] No CI tests; every push to `main` is deployed.
 
 ## Ideas
 

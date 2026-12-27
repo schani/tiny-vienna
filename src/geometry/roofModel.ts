@@ -98,6 +98,8 @@ export interface Roofs {
   colors: Map<string, string>;
   /** raised OSM parts that the model shows on the building below */
   merged: Set<string>;
+  /** colour of ridges, hips and verges where they are painted: scripts/build_ridges.py */
+  ridges?: Record<string, [number, number, number]>;
 }
 
 /** Sheet metal and slate mirror the sky in the photo; the renderer adds that itself. */

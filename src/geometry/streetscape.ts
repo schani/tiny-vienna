@@ -38,6 +38,10 @@ export interface StreetscapeData {
   pots: Array<[number, number, Yaw]>;
   kiosks: Array<[number, number, Yaw, number, string]>;
   schanigarten: Array<{ x: number; z: number; r: Yaw; w: number; d: number; k: string; s: number; n: string }>;
+  /** as they stand on the orthophoto, scripts/build_umbrellas.py; `on`: key of the roof they stand on */
+  umbrellas?: Array<{ x: number; z: number; w: number; d: number; r: Yaw; col: string; k?: string; on?: string }>;
+  /** laid with a white cloth, on the orthophoto */
+  tables?: Array<{ x: number; z: number; r: Yaw }>;
   fences?: Array<{ pts: number[]; gates: Array<[number, number, Yaw, string]> }>;
   /** street name plates on walls */
   signs?: Array<[number, number, Yaw, string]>;
@@ -1396,7 +1400,7 @@ function buildGreenery(group: THREE.Group, data: StreetscapeData) {
  * Square market umbrella, unit footprint: cloth sagging between eight ribs, hanging valance and finial.
  * Corner colours multiply the instance colour.
  */
-function umbrella(fine: boolean): THREE.BufferGeometry {
+export function umbrella(fine: boolean): THREE.BufferGeometry {
   const pos: number[] = [], col: number[] = [];
   const H = 0.62, STEPS = fine ? 5 : 1, ACROSS = fine ? 4 : 1;
   const push = (k: number, ...ps: number[][]) => {
@@ -1441,6 +1445,21 @@ function umbrella(fine: boolean): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+/** one on each side of the cloth above */
+function lozenges(): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const y = (t: number) => 0.62 * (1 - (2 * t) ** 0.93) + 0.012;
+  for (const [c, s] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+    const at = (u: number, v: number) => [u * c - v * s, y(u), u * s + v * c];
+    const [a, b, d, e] = [at(0.17, 0), at(0.28, 0.1), at(0.39, 0), at(0.28, -0.1)];
+    pos.push(...a, ...b, ...d, ...a, ...d, ...e);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.computeVertexNormals();
   return g;
 }
@@ -1490,10 +1509,48 @@ function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (
   const panes: THREE.Matrix4[] = [];
   const screenPosts: Xf[] = [];
   const furled: Xf[] = [];
+  const cloths: Xf[] = [];
+  const diamonds: THREE.Matrix4[] = [];
   const q = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
 
-  for (const g of data.schanigarten as Array<StreetscapeData['schanigarten'][number] & { uc: number; ur: number; col: string }>) {
+  for (const { x, z, w, d, r, col, k, on } of data.umbrellas ?? []) {
+    if (on) continue;
+    q.setFromAxisAngle(up, r);
+    const [c, s, y] = [Math.cos(r), Math.sin(r), gy(x, z)];
+    poles.push([x, y, z, r]);
+    // each stands a little higher or lower than the next, and none quite level
+    const own = hash(x, z), tip = new THREE.Quaternion().setFromEuler(new THREE.Euler((own - 0.5) * 0.03, 0, (hash(z, x) - 0.5) * 0.03));
+    const at = new THREE.Matrix4().compose(new THREE.Vector3(x, y + 2.3 + 0.12 * own, z), q.clone().multiply(tip), new THREE.Vector3(w - 0.08, Math.min(1.25, 0.6 + Math.max(w, d) * 0.12), d - 0.08));
+    canopies.push(at);
+    canopyCols.push(new THREE.Color(col).multiplyScalar(0.96 + 0.06 * hash(z, w)));
+    if (k === 'diamonds') diamonds.push(at);
+    const [nx, nz] = [Math.max(1, Math.floor(w / 1.9)), Math.max(1, Math.floor(d / 1.9))];
+    for (let a = 0; a < nx; a++)
+      for (let b = 0; b < nz; b++) {
+        const [lx, lz] = [((a + 0.5) / nx - 0.5) * w + (nx === 1 && nz === 1 ? 0.5 : nx % 2 ? 0.45 : 0), ((b + 0.5) / nz - 0.5) * d + (nz % 2 && nx % 2 && nx * nz > 1 ? 0.45 : 0)];
+        const [tx, tz] = [x + lx * c + lz * s, z - lx * s + lz * c];
+        if (!isClear(tx, tz)) continue;
+        const turn = r + (hash(tx, tz) - 0.5) * 0.3;
+        tables.push([tx, gy(tx, tz), tz, turn]);
+        for (const side of [-1, 1]) {
+          const [hx, hz] = [tx + side * 0.62 * Math.cos(turn), tz - side * 0.62 * Math.sin(turn)];
+          chairs[k || hash(x, 3) > 0.5 ? 0 : 1].push([hx, gy(hx, hz), hz, turn + (side > 0 ? -Math.PI / 2 : Math.PI / 2) + (hash(hx, hz) - 0.5) * 0.4]);
+        }
+      }
+  }
+  for (const { x, z, r } of data.tables ?? []) {
+    cloths.push([x, gy(x, z), z, r]);
+    for (let i = 0; i < 4; i++) {
+      if (hash(x + i, z) < 0.2) continue;
+      const a = r + (i * Math.PI) / 2 + (hash(z, x + i) - 0.5) * 0.3;
+      const [hx, hz] = [x + Math.cos(a) * 0.72, z - Math.sin(a) * 0.72];
+      chairs[1].push([hx, gy(hx, hz), hz, a - Math.PI / 2]);
+    }
+  }
+
+  for (const g of data.schanigarten as Array<StreetscapeData['schanigarten'][number] & { uc: number; ur: number; col: string; seen?: number }>) {
+    if (g.seen) continue;
     const c = Math.cos(g.r),
       s = Math.sin(g.r);
     // local x along the street, local z across
@@ -1584,6 +1641,9 @@ function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (
     // coffee and a glass of water for two
     .cyl(0.075, 0.05, 0.012, '#f1eee6', -0.2, 0.756, 0.05).cyl(0.04, 0.028, 0.05, '#f1eee6', -0.2, 0.787, 0.05).cyl(0.034, 0.034, 0.004, '#4a2c1a', -0.2, 0.813, 0.05).cyl(0.03, 0.026, 0.1, '#cfdcdf', -0.18, 0.8, -0.1)
     .cyl(0.075, 0.05, 0.012, '#f1eee6', 0.2, 0.756, -0.05).cyl(0.04, 0.028, 0.05, '#f1eee6', 0.2, 0.787, -0.05).cyl(0.034, 0.034, 0.004, '#4a2c1a', 0.2, 0.813, -0.05).cyl(0.03, 0.026, 0.1, '#cfdcdf', 0.18, 0.8, 0.1), bodyMat, tables, true, 'sg-tables');
+  // white cloth to the knees over a table for four
+  instanced(group, new Kit().pad(0.9, 0.03, 0.9, 0.012, '#f3f1ea', 0, 0.75, 0).box(0.9, 0.24, 0.012, '#e6e3da', 0, 0.63, 0.445).box(0.9, 0.24, 0.012, '#e6e3da', 0, 0.63, -0.445).box(0.012, 0.24, 0.9, '#e6e3da', 0.445, 0.63, 0).box(0.012, 0.24, 0.9, '#e6e3da', -0.445, 0.63, 0)
+    .turn([[0.24, 0], [0.24, 0.02], [0.03, 0.05], [0.03, 0.74]], C.chair).cyl(0.036, 0.026, 0.13, '#cfdcdf', 0.05, 0.83, 0.06).cyl(0.075, 0.05, 0.012, '#d9d5cb', 0.24, 0.772, 0.1).cyl(0.075, 0.05, 0.012, '#d9d5cb', -0.24, 0.772, -0.1), bodyMat, cloths, true, 'sg-cloths');
   // anthracite metal armchair with a slatted back (kohlmarkt/furn-7.jpg)
   const metal = new Kit().pad(0.43, 0.022, 0.42, 0.01, '#4a4643', 0, 0.45, 0);
   for (const x of [-0.2, 0.2]) {
@@ -1600,6 +1660,7 @@ function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (
     canopyCols.forEach((col, i) => im.setColorAt(i, col));
     im.instanceColor!.needsUpdate = true;
   }
+  instancedM(group, lozenges(), new THREE.MeshStandardMaterial({ color: '#b5493c', roughness: 0.85 }), diamonds, false);
   instancedM(group, new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: C.deck, roughness: 0.85 }), decks, false);
   instancedM(group, new THREE.BoxGeometry(1, 1, 1), flatMat, boards, false, 'sg-boards');
   instanced(group, new Kit().pad(0.05, 1.15, 0.05, 0.012, '#8d9398', 0, 0.575, 0).pad(0.12, 0.012, 0.12, 0.004, '#8d9398', 0, 0.006, 0), bodyMat, screenPosts, false, 'sg-screen-posts');

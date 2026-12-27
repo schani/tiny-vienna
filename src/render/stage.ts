@@ -3,6 +3,7 @@ import type { CameraState, IsometricCameraController } from '../camera';
 import { createDetail, createGrove, FAR_ZOOM, type Area, type DetailView } from './detail';
 import type { Cutaway } from '../geometry/cutaway';
 import { blank, Layer, newWarp, ranging, type Rect, setLayer, shifted, underlay, warpTo } from './layer';
+import { heaven } from './heaven';
 import { G } from './shading';
 import type { Grid } from '../postprocess/pipeline';
 
@@ -65,6 +66,8 @@ const lowest = ({ target, zoom }: Pick<CameraState, 'target' | 'zoom'>) => targe
 
 /** CSS pixels that are painted around the view before a picture is shown */
 const RIM = 20;
+/** on foot: metres to the coarse shapes, and half width of the shadows around */
+const NEAR = 130, SHADED = 150;
 /** the only thing higher than 85 m */
 const DOM = { x: 205, z: -285 };
 const ALL: Area = () => true;
@@ -634,6 +637,205 @@ export class Stage {
     return groundArea(state, x, y, (halfH * w) / h, halfH, 40, this.lights.direction, 4);
   }
 
+  // ---------- on foot ----------
+
+  private readonly heaven = heaven();
+  private readonly close = new THREE.PerspectiveCamera();
+  private readonly beyond = new THREE.PerspectiveCamera();
+  private readonly onFoot = { key: '', near: [] as THREE.Mesh[], far: [] as THREE.Mesh[], small: [] as THREE.Mesh[], clear: [] as THREE.Mesh[] };
+
+  /** Everything within reach of somebody at `eye` who looks along (fx, fz): large things further away than small ones. */
+  streetArea(eye: THREE.Vector3, fx: number, fz: number): Area {
+    return (x, z, r) => {
+      const dx = x - eye.x, dz = z - eye.z, d = Math.hypot(dx, dz);
+      if (d - r < 14) return true;
+      return d - r < 40 + 105 * r && dx * fx + dz * fz > 0.42 * d - r * 1.3;
+    };
+  }
+
+  /** The pictures of the map are not needed on foot, and large. */
+  enterStreet(): void {
+    this.job = null;
+    for (const l of [this.front, this.spare, this.wide, this.wideSpare]) l?.dispose();
+    this.front = this.spare = this.wide = this.wideSpare = null;
+  }
+
+  /** Paints the map anew after a walk. */
+  leaveStreet(): void {
+    this.onFoot.key = '';
+    this.frontState = 'walked';
+    for (const s of this.suns) s.state = '';
+    this.wideFor = '';
+    this.noticeLight();
+    this.plan();
+    this.workOff();
+  }
+
+  /**
+   * Draws the city as seen from the street, all of it anew in every frame: full shapes up to `NEAR` metres, coarse ones behind,
+   * both into the same range of depths. The shadows of what stands still are cast once every few steps.
+   */
+  walk(target: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera, night: number): void {
+    const { renderer, lights, live, detail, grove, onFoot: me, close, beyond } = this;
+    this.job = null;
+    this.frame++;
+    this.noticeLight();
+    const gl = renderer.getContext();
+    const eye = camera.position;
+    const e = camera.matrixWorld.elements;
+    const flat = Math.hypot(e[8], e[10]) || 1;
+    const turn = Math.round(Math.atan2(-e[8] / flat, -e[10] / flat) / (Math.PI / 8)) * (Math.PI / 8);
+    const spot = new THREE.Vector3(Math.round(eye.x / 6) * 6, eye.y, Math.round(eye.z / 6) * 6);
+    renderer.autoClear = false;
+
+    // shadows: the houses around, then the whole city for what lies further off
+    const [still, all, map] = this.suns;
+    const sunward = this.lights.direction.toArray().map((v) => v.toFixed(3)).join();
+    const state = `walk|${this.shape}|${sunward}`;
+    const cast = (sun: Sun, r: number, far: boolean) => {
+      this.aimSun(sun, { x: eye.x, y: eye.y - 1.7, z: eye.z, r }, 0);
+      const { x, z } = eye;
+      const seen: DetailView = { zoom: far ? 1 : 12, shade: true, sharpness: far ? 1.2 : 12, key: `walk ${x} ${z} ${r}`, inside: far ? ALL : (px, pz, pr) => Math.hypot(px - x, pz - z) < r * 1.42 + pr };
+      detail.select(seen);
+      grove.shades.select(seen);
+      const list = this.gather(-1, null).filter((m) => m.castShadow);
+      list.push(...(grove.shades.group.children as THREE.Mesh[]).filter((m) => m.visible));
+      let first = true;
+      for (const slice of cutUp(list)) {
+        this.castShadows(sun.light, slice.meshes, first);
+        first = false;
+      }
+      sun.state = state;
+      me.key = '';
+    };
+    if (map.state !== state || map.r !== WHOLE) cast(map, WHOLE, true);
+    if (still.state !== state || still.r !== SHADED || Math.hypot(still.x - eye.x, still.z - eye.z) > 32) cast(still, SHADED, false);
+    // who moves throws a shadow onto a copy of that
+    this.aimSun(all, { x: still.x, y: still.light.target.position.y, z: still.z, r: SHADED }, 0);
+    if (!all.light.shadow.map) this.castShadows(all.light, [], true);
+    this.copyShadows(still.light, all.light, eye);
+    live.children = this.parts.moving;
+    live.updateMatrixWorld();
+    this.castShadows(all.light, this.parts.moving, false);
+
+    const key = `${spot.x} ${spot.z} ${turn.toFixed(2)} ${this.shape} ${detail.arrived()}`;
+    if (key !== me.key) {
+      me.key = key;
+      const inside = this.streetArea(spot, Math.sin(turn), Math.cos(turn));
+      const nearby = (d: number, within: boolean): Area => (x, z, r) => inside(x, z, r) && Math.hypot(x - spot.x, z - spot.z) < d === within;
+      this.settle({ zoom: 7.9, azimuth: Math.atan2(e[8], e[10]), elevation: 0.3, target: spot });
+      detail.select({ zoom: 12, sharpness: 60, key, inside });
+      const loose = new Set<THREE.Mesh>();
+      const seen = this.gather(20, loose);
+      seen.push(...loose);
+      const near = new THREE.Vector3();
+      const reach = (m: THREE.Mesh) => {
+        if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+        ball.copy(m.geometry.boundingSphere!).applyMatrix4(m.matrixWorld);
+        near.copy(ball.center).sub(eye).setY(0);
+        return near.length();
+      };
+      const away = new Map<THREE.Object3D, number>();
+      const masses = (list: THREE.Mesh[]) => list.filter((m) => !(m as THREE.InstancedMesh).isInstancedMesh && (reach(m), inside(ball.center.x, ball.center.z, ball.radius)));
+      me.small = seen.filter((m) => (m as THREE.InstancedMesh).isInstancedMesh && !isClear(m));
+      me.near = masses(seen).filter((m) => (away.set(m, reach(m)), away.get(m)! - ball.radius < NEAR + 6));
+      me.clear = seen.filter((m) => isClear(m) && ((m as THREE.InstancedMesh).isInstancedMesh || me.near.includes(m)));
+      me.near = me.near.filter((m) => !isClear(m)).sort((a, b) => away.get(a)! - away.get(b)!);
+      detail.select({ zoom: 1, sharpness: 9, key, inside, massesOnly: true });
+      me.far = masses(this.gather(20, null)).filter((m) => {
+        if (isClear(m)) return false;
+        const d = reach(m);
+        // roofs hide what is low and far
+        return d + ball.radius > NEAR && (d - ball.radius < 480 || ball.center.y + ball.radius > 95);
+      });
+      // so that what is drawn next finds everything visible
+      for (const m of [...me.near, ...me.clear]) m.visible = true;
+      grove.select({ zoom: 5, sharpness: 9, key: `${key} far`, inside: nearby(38, false) });
+      grove.shades.select({ zoom: 20, sharpness: 60, key: `${key} near`, inside: nearby(38, true) });
+    }
+
+    const { near: n, far: f } = camera;
+    for (const [c, from, to] of [[close, n, NEAR], [beyond, NEAR, f]] as const) {
+      c.fov = camera.fov;
+      c.aspect = camera.aspect;
+      [c.near, c.far] = [from, to];
+      c.updateProjectionMatrix();
+      c.matrixWorld.copy(camera.matrixWorld);
+      c.matrixWorldInverse.copy(camera.matrixWorldInverse);
+      c.matrixWorldAutoUpdate = false;
+    }
+    // both parts get the depths they would have in one picture
+    const cut = (f * (NEAR - n)) / (NEAR * (f - n));
+    const lamp = (sun: Sun) => {
+      sun.light.color.copy(lights.sun.color);
+      sun.light.intensity = lights.sun.intensity;
+      return sun.light;
+    };
+    const draw = (sun: Sun, meshes: THREE.Object3D[], c: THREE.Camera) => {
+      this.slices.fog = this.scene.fog;
+      this.slices.children = [lamp(sun), lights.sky, lights.fill, ...meshes];
+      renderer.setRenderTarget(target);
+      renderer.render(this.slices, c);
+      this.slices.children = [];
+      this.slices.fog = this.heldFog;
+    };
+    target.scissorTest = false;
+    renderer.setRenderTarget(target);
+    renderer.setClearColor(0x000000, 0);
+    renderer.clear();
+    renderer.setOpaqueSort(inOrder);
+    gl.depthRange(0, cut);
+    draw(all, me.near, close);
+    gl.depthRange(cut, 1);
+    draw(map, me.far, beyond);
+    gl.depthRange(0, 1);
+    renderer.setOpaqueSort(null as unknown as () => number);
+
+    const s = this.heaven.uniforms;
+    s.uWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
+    s.uEye.value.copy(eye);
+    s.uTowards.value.copy(lights.direction);
+    s.uSunColor.value.copy(G.gSunLight.value);
+    s.gZenith.value.copy(G.gZenith.value);
+    s.gHorizon.value.copy(G.gHorizon.value);
+    s.uPower.value = G.gSkyPower.value;
+    s.uTime.value = G.gTime.value;
+    s.uCover.value = 1 - G.gClouds.value / Math.max(0.05, 0.42 * (1 - night)) * 0.72;
+    if (night > 0.95) s.uCover.value = 0.4;
+    s.uNight.value = night;
+    this.stamp(this.heaven, target);
+
+    renderer.setRenderTarget(target);
+    live.fog = this.scene.fog;
+    live.children = [lamp(all), lights.sky, lights.fill, this.parts.grove, ...this.parts.moving];
+    renderer.render(live, camera);
+    draw(all, [...me.small, ...grove.shades.group.children, ...me.clear], camera);
+    renderer.setRenderTarget(null);
+    renderer.autoClear = true;
+  }
+
+  /** the part of a shadow map within some 60 m, into another of the same aim */
+  private copyShadows(from: THREE.DirectionalLight, to: THREE.DirectionalLight, eye: THREE.Vector3): void {
+    const { renderer } = this;
+    const gl = renderer.getContext() as WebGL2RenderingContext;
+    const frame = (l: THREE.DirectionalLight) => (renderer.properties.get(l.shadow.map!) as { __webglFramebuffer: WebGLFramebuffer }).__webglFramebuffer;
+    const size = from.shadow.map!.width;
+    const at = eye.clone().applyMatrix4(from.shadow.matrix);
+    const half = Math.ceil((62 / (2 * SHADED)) * size);
+    const [x, y] = [at.x, at.y].map((v) => Math.round(v * size));
+    const box = [Math.max(0, x - half), Math.max(0, y - half), Math.min(size, x + half), Math.min(size, y + half)] as const;
+    // once whole, so that nothing is missing further off
+    const whole = this.copied !== from.shadow.matrix.elements.join() ? ([0, 0, size, size] as const) : box;
+    this.copied = from.shadow.matrix.elements.join();
+    renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, frame(from));
+    renderer.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, frame(to));
+    gl.disable(gl.SCISSOR_TEST);
+    gl.blitFramebuffer(...whole, ...whole, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+    renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+    renderer.setRenderTarget(null);
+  }
+  private copied = '';
+
   /** Lays the still picture into `target` and draws everything that moves. */
   draw(target: THREE.WebGLRenderTarget, camera: THREE.OrthographicCamera): void {
     const { renderer, front, wide, under, live, lights, controller } = this;
@@ -721,6 +923,9 @@ function around(a: Rect, b: Rect, had: Rect): Rect[] {
     })
     .filter((s) => s.w > 0 && s.h > 0);
 }
+
+/** as they were given */
+const inOrder = () => 0;
 
 const isClear = (m: THREE.Mesh) => (Array.isArray(m.material) ? m.material.some((x) => x.transparent) : m.material.transparent);
 const trisOf = (m: THREE.Mesh) => ((m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3) * ((m as THREE.InstancedMesh).isInstancedMesh ? (m as THREE.InstancedMesh).count : 1);

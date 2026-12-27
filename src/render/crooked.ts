@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { free } from './free';
 
 /** Old houses are out of true: eaves sag, walls lean and bulge. What touches moves alike, so no gaps open. */
 
@@ -42,7 +43,7 @@ function stiff(v: ArrayLike<number>, i: number, j: number, span: number): number
   return flat > span * span ? flat : 0;
 }
 
-/** Halves the edges that have to bend, and cuts upright ones at the levels. Neighbours are cut at the same points. */
+/** `g` must not share its corners with another geometry. Halves the edges that have to bend, and cuts upright ones at the levels. Neighbours are cut at the same points. */
 export function supple(g: THREE.BufferGeometry, span = SPAN): void {
   const pos = g.getAttribute('position').array;
   const n = pos.length / 3;
@@ -58,7 +59,7 @@ export function supple(g: THREE.BufferGeometry, span = SPAN): void {
   const width = attrs.reduce((s, a) => s + a.itemSize, 0);
   const tri = 3 * width;
   const open = new Float64Array(tri * 128);
-  let done = new Float64Array(long.length * tri * 3);
+  let done = new Float32Array(long.length * tri * 3);
   let used = 0;
   for (const t of long) {
     let o = 0;
@@ -72,8 +73,9 @@ export function supple(g: THREE.BufferGeometry, span = SPAN): void {
       const most = Math.max(ab, bc, ca);
       if (!most) {
         if (used + tri > done.length) {
-          const more = new Float64Array(done.length * 2);
+          const more = new Float32Array(done.length * 2);
           more.set(done);
+          free(done);
           done = more;
         }
         for (let s = 0; s < tri; s++) done[used + s] = open[a + s];
@@ -109,6 +111,8 @@ export function supple(g: THREE.BufferGeometry, span = SPAN): void {
       for (let s = 0; s < size; s++) to[at * size + s] = done[i * width + from + s];
     }
     from += size;
+    free(a.array);
     g.setAttribute(names[k], new THREE.BufferAttribute(to, size, a.normalized));
   });
+  free(done);
 }

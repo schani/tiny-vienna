@@ -14,8 +14,8 @@ const TRIM = '#ece2c2';
 const IRON = '#5c6b7c';
 const IRON_DARK = '#39434f';
 const RAIL = '#23272b';
-const COPPER = 'seam#5a9a76';
-const GREEN = '#3f8059';
+const COPPER = 'seam#5f8f86';
+const GREEN = '#6d9582';
 const SASH = '#54463a';
 const DECK = '#8f8a80';
 

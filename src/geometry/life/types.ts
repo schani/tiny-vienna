@@ -15,7 +15,8 @@ export interface TrafficData {
   busRoutes: Array<{ ref: string; name: string; edges: number[]; stops: number[] }>;
   tramRoutes: Array<{ ref: string; name: string; pts: Pt2[]; stops: number[] }>;
   stops: Array<{ x: number; z: number; name: string; lines: string[] }>;
-  parkedCars?: Array<[number, number, number]>;
+  /** x, z, yaw, height in dm, paint where the photo shows it */
+  parkedCars?: Array<[number, number, number, number?, string?]>;
   fiakerStands: Array<{ x: number; z: number; angle: number; address: string; hours: string; node: number }>;
   taxiRanks: Array<{ pts: Pt2[]; n: number; hours: string; address: string }>;
   loadingZones: Array<{ x: number; z: number; angle: number; len: number; from_: string | null; to: string | null; address: string }>;

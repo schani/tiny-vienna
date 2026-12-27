@@ -6,7 +6,7 @@ import { bush, hedge, plantMat } from './trees';
 
 /** What stands on Vienna's flat roofs: cooling plant, ducts, vents, lift heads, terraces, aerials. */
 
-const KINDS = ['cooler', 'case', 'fan', 'vents', 'duct', 'lift', 'terrace', 'aerial', 'hatch', 'block', 'hedge', 'bush'] as const;
+const KINDS = ['cooler', 'case', 'fan', 'vents', 'duct', 'lift', 'terrace', 'aerial', 'hatch', 'block', 'hedge', 'bush', 'shrub', 'table', 'parasol', 'lounger', 'canopy'] as const;
 type Kind = (typeof KINDS)[number];
 
 export interface DeckItem {
@@ -95,8 +95,20 @@ const TROUGH = () => [box(0.98, 0.32, 0.98, 0, 0, 0, '#8d857b'), box(0.88, 0.01,
 const LEAVES: Partial<Record<Kind, (coarse: number) => THREE.BufferGeometry>> = {
   terrace: (c) => mergeGeometries([hedge(3.2, 0.5, 0.34, '#5f8a45', 71, 30 / c ** 2, 0.3 * c).translate(0, 0.5, -1.3), hedge(0.34, 0.62, 2.1, '#6d9950', 72, 30 / c ** 2, 0.3 * c).translate(-1.45, 0.5, 0.1)]),
   hedge: (c) => hedge(0.92, 0.66, 0.92, '#ffffff', 73, 36 / c ** 2, 0.3 * c).translate(0, 0.32, 0),
+  shrub: (c) => bush('ovate', '#ffffff', 75, Math.round(80 / c ** 2), 0.42 * c).scale(0.62, 0.62, 0.62).translate(0, 0.42, 0),
   bush: (c) => bush('ovate', '#ffffff', 74, Math.round(90 / c ** 2), 0.42 * c).scale(0.52, 0.4, 0.52).translate(0, 0.64, 0),
 };
+
+const chair = (x: number, z: number, turn: number, wood: string): THREE.BufferGeometry[] => {
+  const parts = [box(0.42, 0.04, 0.42, 0, 0.44, 0, wood), box(0.42, 0.42, 0.035, 0, 0.48, -0.2, wood), ...[-0.18, 0.18].flatMap((a) => [-0.18, 0.18].map((b) => rod(0.014, 0.44, a, 0, b, '#4a4d4f', 0.014, 5)))];
+  return parts.map((g) => g.rotateY(turn).translate(x, 0, z));
+};
+const lounge = (x: number, turn: number): THREE.BufferGeometry[] =>
+  [
+    box(0.62, 0.06, 1.3, 0, 0.3, 0.3, '#e9e4d8'),
+    paint(new THREE.BoxGeometry(0.62, 0.06, 0.72).rotateX(0.75).translate(0, 0.55, -0.6), '#e9e4d8'),
+    ...[-0.27, 0.27].flatMap((a) => [-0.3, 0.85].map((b) => box(0.05, 0.3, 0.05, a, 0, b, '#8b7a63'))),
+  ].map((g) => g.rotateY(turn).translate(x, 0, 0));
 
 const SHAPES: Record<Kind, () => THREE.BufferGeometry[]> = {
   cooler: () => [
@@ -155,6 +167,28 @@ const SHAPES: Record<Kind, () => THREE.BufferGeometry[]> = {
     paint(new THREE.SphereGeometry(0.74, 20, 6, 0, Math.PI * 2, 0, 0.6).scale(-1, 1, 1).translate(0, -0.74, 0).rotateX(1.1 + Math.PI).translate(0, 1.7, 0.1), '#d4d4cf'),
   ],
   block: () => [box(1, 0.94, 1, 0, 0, 0, '#ffffff'), box(1.03, 0.04, 1.03, 0, 0.95, 0, '#a9a9a6')],
+  shrub: () => [rod(0.3, 0.03, 0, 0, 0, '#4a4234', 0.26, 9)],
+  table: () => [
+    box(1.5, 0.045, 0.82, 0, 0.71, 0, '#a98962'),
+    ...[-0.66, 0.66].flatMap((x) => [-0.33, 0.33].map((z) => box(0.05, 0.71, 0.05, x, 0, z, '#7b6248'))),
+    ...[-0.38, 0.38].flatMap((x) => [...chair(x, -0.66, 0, '#8a7257'), ...chair(x, 0.66, Math.PI, '#8a7257')]),
+  ],
+  parasol: () => [
+    box(0.55, 0.09, 0.55, 0, 0, 0, '#7f7b75'),
+    rod(0.025, 2.5, 0, 0.05, 0, '#8b7a63', 0.025, 8),
+    rod(1.45, 0.5, 0, 2.12, 0, '#eee8da', 0.03, 8),
+    rod(1.45, 0.14, 0, 1.98, 0, '#e2dbca', 1.45, 8),
+    ...lounge(-0.6, 0.12),
+    ...chair(0.7, 0.2, -1.2, '#8a7257'),
+  ],
+  // one metre wide, to be stretched
+  canopy: () => [
+    box(0.2, 0.08, 0.2, 0, 0, 0, '#7f7b75'),
+    rod(0.012, 2.4, 0, 0.05, 0, '#8d8a84', 0.012, 8),
+    paint(new THREE.CylinderGeometry(0.02, 0.7, 0.5, 4, 1).rotateY(Math.PI / 4).translate(0, 2.5, 0), '#ffffff'),
+    paint(new THREE.CylinderGeometry(0.7, 0.705, 0.16, 4, 1, true).rotateY(Math.PI / 4).translate(0, 2.17, 0), '#e4e2dc'),
+  ],
+  lounger: () => [...lounge(-0.48, 0.06), ...lounge(0.48, -0.1), rod(0.2, 0.4, 0, 0, -0.75, '#d9d4c8', 0.2, 12)],
   hedge: () => TROUGH(),
   bush: () => TROUGH(),
   hatch: () => [box(1.3, 0.24, 1.3, 0, 0, 0, '#d8d5cc'), box(1.36, 0.05, 1.36, 0, 0.24, 0, '#b4b8b8'), paint(new THREE.SphereGeometry(0.6, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.42, 1).translate(0, 0.28, 0), '#a9c0c8')],

@@ -39,6 +39,11 @@ export interface LivingCitySystem {
   /** share of the chimneys in use */
   setHeating: (share: number) => void;
   debugTraffic: () => unknown[];
+  counts: () => Record<string, number>;
+  /** what lies and stands where in the streets, once it is known */
+  grid: () => WalkGrid | null;
+  /** somebody else on foot, for whom drivers brake */
+  walker: { x: number; z: number } | null;
   people: () => ReturnType<Crowd['people']>;
 }
 
@@ -67,6 +72,7 @@ export function buildLivingCity(
   let traffic: Traffic | null = null;
   let trams: Trams | null = null;
   const parked = new THREE.Group();
+  let walkGrid: WalkGrid | null = null;
   let pigeons: Pigeons | null = null;
   let night = false;
   let busy = 1;
@@ -76,7 +82,7 @@ export function buildLivingCity(
   const j = (u: string) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   Promise.all([j('./data/traffic.json'), j('./data/statues.json'), j('./data/streetscape.json'), j('./data/roads-detail.json')]).then(([T, statues, ss, rd]) => {
     if (!T) return;
-    const grid = buildWalkMap(data, T as TrafficData, (statues ?? []) as StatueLite[], ss as StreetscapeLite | null, rd as RoadsDetailLite | null);
+    const grid = (walkGrid = buildWalkMap(data, T as TrafficData, (statues ?? []) as StatueLite[], ss as StreetscapeLite | null, rd as RoadsDetailLite | null));
     traffic = buildTraffic(T, grid);
     for (const { x, z, r } of Object.values(SCENE_SPOTS).flat()) grid.stampCircle(x, z, r, BLOCK);
     // cars stand on 1.8 by 4.4 m
@@ -101,7 +107,8 @@ export function buildLivingCity(
     crowd.setSeason(season);
     crowd.setRain(rain);
     trams = buildTrams(T);
-    road.people = crowd.occupied;
+    const { occupied } = crowd;
+    road.people = (x, z, r, t) => occupied(x, z, r, t) || (!!system.walker && Math.hypot(system.walker.x - x, system.walker.z - z) < r + 0.7);
     pigeons = buildPigeons(group, grid, crowd);
     group.add(traffic.group, crowd.group, trams.group);
     crowd.setBusy(busy);
@@ -189,7 +196,7 @@ export function buildLivingCity(
   };
 
   update(0);
-  return {
+  const system: LivingCitySystem = {
     group,
     parked,
     settleParked: (zoom, at) => traffic?.settle(zoom, at.x, at.z),
@@ -216,8 +223,12 @@ export function buildLivingCity(
     // on mild days few stoves are lit
     setHeating: (share) => smoke.setShare({ chimney: share * share }),
     debugTraffic: () => traffic?.debug() ?? [],
+    counts: () => traffic?.counts() ?? {},
     people: () => crowd?.people() ?? [],
+    grid: () => walkGrid,
+    walker: null,
   };
+  return system;
 }
 
 interface Pigeons {

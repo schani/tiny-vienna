@@ -47,6 +47,12 @@ export const G = {
   gMirrorAt: { value: new THREE.Vector3() },
   gMirrorAcross: { value: new THREE.Vector2(1, 0) },
   gGrain: { value: grainTexture() },
+  /** what the roofs are covered with, see geometry/cover.ts */
+  gCover: { value: null as THREE.Texture | null },
+  gCoverColors: { value: null as THREE.Texture | null },
+  gCoverFar: { value: null as THREE.Texture | null },
+  /** corner on the map, metres per pixel up close (0: nothing known) and from afar */
+  gCoverBox: { value: new THREE.Vector4() },
 };
 
 /** needs `gTime` and `gClouds` */
@@ -104,7 +110,10 @@ vec3 gIndirect( vec3 w, vec3 n, vec4 sky, vec3 skyColor, vec3 groundColor ) {
   vec3 sunB = mix( texture( gSunBounceA, c ).rgb, texture( gSunBounceB, c ).rgb, gSunMix );
   vec3 skyB = texture( gSkyBounce, c ).rgb;
   float shut = ( 1.0 - seen ) / max( 0.2, 1.0 - sky.w );
-  vec3 e = skyColor * seen + shut * ( skyB * skyB * skyColor + sunB * sunB * 1.3 * gSunLight );
+  // light that has been round a yard is paler than the walls it came from
+  vec3 warm = sunB * sunB;
+  warm = mix( vec3( dot( warm, vec3( 0.3, 0.6, 0.1 ) ) ), warm, 0.55 );
+  vec3 e = skyColor * seen + shut * ( skyB * skyB * skyColor + warm * 1.3 * gSunLight );
   if ( gLampOn > 0.0 ) {
     c = gCell( w + n * 0.9 );
     vec3 l = texture( gLamps, c ).rgb;

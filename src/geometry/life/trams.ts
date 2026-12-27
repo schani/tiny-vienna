@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { edgeDepth } from '../../outline';
 import type { Pt2 } from '../../types';
 import { Driver, STEP } from './drive';
-import { lifeView, rng } from './kit';
-import { Path, smoothAt, type Halt, type PathStyle } from './path';
+import { lifeView, unseen, rng } from './kit';
+import { bend, Path, smoothAt, type Halt, type PathStyle } from './path';
 import { FLEXITY, ULF, WLB500, type TrainSpec } from './rail';
 import { DESTS } from './rideAtlas';
 import { RideMesh } from './ride';
@@ -89,7 +89,7 @@ export function buildTrams(T: TrafficData): Trams {
       const l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
       return [a[0] + ((a[0] - b[0]) / l) * RUN, a[1] + ((a[1] - b[1]) / l) * RUN];
     };
-    const pts: Pt2[] = [out(r.pts[0], r.pts[1]), ...r.pts, out(r.pts[n - 1], r.pts[n - 2])];
+    const pts = bend([out(r.pts[0], r.pts[1]), ...r.pts, out(r.pts[n - 1], r.pts[n - 2])]) as Pt2[];
     const crossings: Array<[number, number]> = [], meets: Array<[number, number]> = [];
     let d = 0;
     for (let k = 0; k + 1 < pts.length; k++) {
@@ -177,7 +177,7 @@ export function buildTrams(T: TrafficData): Trams {
     for (let k = trams.length - 1; k >= 0; k--) {
       const t = trams[k];
       t.d.step();
-      if (t.d.s > t.path.cum[t.path.n - 1] - 1) retire(t);
+      if (t.d.s > t.path.cum[t.path.n - 1] - 1 || unseen(t.d.x, t.d.z, t.d.frame.tail + 10, t.d.wait)) retire(t);
     }
   };
 
