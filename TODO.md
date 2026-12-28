@@ -17,7 +17,7 @@ Open issues as of 27 December 2026. Coordinates are map metres (x east, z south)
 
 - [ ] Vehicles still jam each other: in 400 s with 4,800 people about 40 stand for more than a minute somewhere in the city. They are taken away once nobody looks at them (30 s), or after 75 s when seen from high up; in a close view they stay.
 - [ ] Two vehicles cut up to 0.6 m into parked cars, near (−410, 290) and (−164, 410).
-- [ ] No prams or dog leads. Mozart ticket sellers, brides, bags and backpacks are still simple shapes beside the real people.
+- [ ] No prams or dog leads. Brides, evening gowns, musicians' instruments and the horses of the Fiaker are still simple shapes beside the real people.
 - [ ] Post vans are plain yellow.
 
 Measure with `scripts/check_traffic.mjs`, `scripts/check_walkers.mjs` and `scripts/check_through.mjs`.

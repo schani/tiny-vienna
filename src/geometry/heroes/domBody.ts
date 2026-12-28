@@ -1,5 +1,5 @@
 import { corners, hidden, type DomSurvey } from '../stephansdomParts';
-import type { Opening, V2, V3 } from './churchKit';
+import { type Opening, outline, type Tint, type V2, type V3 } from './churchKit';
 import { type Head, Tracery } from './domTracery';
 import { COPPER, DARK, DEEP, type DomKit, type Glazed, GLOOM, HOLE, TRIM, WALL } from './domKit';
 import { AXIS, CHOIR_RIDGE, choirAt, GABLE_TOP, GABLES, NAVE_FALL, NAVE_RIDGE } from './domRoof';
@@ -123,20 +123,52 @@ function ogee(k: DomKit, w: number, top: number, z: number, rise: number) {
   k.finial(TRIM, 0, top + rise - 0.12, z + 0.06, 0.6);
 }
 
-/** two leaves of oak boards on iron straps, `w` either way from the middle */
+/** Two leaves of old oak, `w` either way from the middle: boards on a frame with a moulded edge, long iron straps that split into scrolls, rows of forged nails, a lock and ring handles */
 function oakLeaves(k: DomKit, w: number, top: number) {
-  k.box('#241c16', -w, w, 0.2, top, 0, 0.02);
+  const IRON: Tint = '#2b2927', NAIL: Tint = '#36332f', BOARD: Tint[] = ['#54402f', '#4c3929', '#5b4634', '#483626'];
+  k.box('#241c16', -w, w, 0.3, top, 0, 0.02);
+  // a worn step of stone; it reaches down to the street
+  k.box(TRIM, -w, w, 0.2, 0.224, 0, 0.17);
   for (const s of [-1, 1]) {
-    const [a, b] = [s > 0 ? 0.012 : -w, s > 0 ? w : -0.012];
-    const n = Math.round((b - a) / 0.16);
-    for (let i = 0; i < n; i++) k.box(i % 3 ? '#4a3526' : '#432f22', a + ((b - a) * i) / n + 0.004, a + ((b - a) * (i + 1)) / n - 0.004, 0.23, top - 0.02, 0.02, 0.055);
+    const [a, b] = [s > 0 ? 0.012 : -w, s > 0 ? w : -0.012], n = Math.round((b - a) / 0.135);
+    for (let i = 0; i < n; i++) k.box(BOARD[(i * 5 + (s > 0 ? 2 : 0)) % 4], a + ((b - a) * i) / n + 0.003, a + ((b - a) * (i + 1)) / n - 0.003, 0.225, top - 0.02, 0.018, 0.05 + ((i * 7) % 3) * 0.0015);
     k.fine(() => {
-      for (const y of [0.62, (top + 0.2) / 2, top - 0.42]) {
-        k.box('#1d1b1a', a, b, y - 0.035, y + 0.035, 0.055, 0.068);
-        for (let i = 0; i < n; i++) k.ball('#262322', [a + ((b - a) * (i + 0.5)) / n, y, 0.07], [0.016, 0.016, 0.012], 5);
+      // the edge of the leaf, and the ledge that throws off the rain
+      const ring: V2[] = [[a, 0.225], [b, 0.225], [b, top - 0.02], [a, top - 0.02]];
+      k.bars('#46331f', [{ p: [...ring, ring[0]], w: 0.075, d: 0.022 }], 0, 0, 0.05);
+      k.mould('#46331f', [[a, 0.05], [b, 0.05]], [[0, 0.235], [0.075, 0.24], [0.08, 0.265], [0.05, 0.3], [0.03, 0.335], [0, 0.345]]);
+      const hinge = s * (w - 0.03), reach = (b - a) - 0.1, Z = 0.062;
+      for (const y of [0.72, (top + 0.3) / 2, top - 0.5]) {
+        const X = (u: number) => hinge - s * u * reach;
+        // the strap grows thinner from its eye to its lily
+        const edge = (e: number) => Array.from({ length: 9 }, (_, i): V2 => [X((i / 8) * 0.86), y + e * (0.036 - 0.017 * (i / 8) + (i % 4 === 2 ? 0.007 : 0))]);
+        const strap = [...edge(-1), ...edge(1).reverse()];
+        k.slab(IRON, s > 0 ? strap.reverse() : strap, 0.045, Z + 0.008);
+        k.limb(IRON, [hinge + s * 0.012, y - 0.055, Z], [hinge + s * 0.012, y + 0.055, Z], 0.019, 0.019, 10);
+        const curl = (u: number, e: number, r: number, turns: number) => {
+          // a branch leaves the strap and rolls up
+          const [x0, y0] = [X(u), y + e * 0.02], p: V3[] = [];
+          for (let i = 0; i <= 22; i++) { const t = i / 22, g = Math.PI * (0.5 + turns * 2 * t), q = r * (1 - 0.78 * t); p.push([x0 - s * (r * 1.15 + Math.cos(g) * q * -1), y0 + e * (r * 1.02 - Math.sin(g) * q), Z - 0.002]); }
+          k.tube(IRON, [[x0 + s * 0.05, y + e * 0.012, Z - 0.002], ...p], 0.0085, 7);
+          const end = p[p.length - 1];
+          k.ball(IRON, end, [0.017, 0.017, 0.012], 8);
+        };
+        for (const e of [-1, 1]) { curl(0.34, e, 0.075, 0.85); curl(0.62, e, 0.062, 0.85); }
+        // lily at its end
+        const tip = X(0.86);
+        for (const e of [-1, 0, 1]) k.tube(IRON, Array.from({ length: 8 }, (_, i): V3 => { const t = i / 7; return [tip - s * reach * 0.13 * (e ? Math.sin(t * 2.2) * 0.72 : t), y + e * 0.07 * t ** 1.4, Z]; }), e ? 0.0085 : 0.011, 7);
+        for (let i = 0; i < 7; i++) k.ball(NAIL, [X(0.05 + i * 0.125), y, Z + 0.008], [0.013, 0.013, 0.009], 8);
       }
-      k.limb('#2a2624', [s * 0.1, 1.3, 0.05], [s * 0.1, 1.3, 0.1], 0.02, 0.02, 7);
-      for (let i = 0; i < 12; i++) { const at = (q: number): [number, number, number] => [s * 0.1 + Math.sin((q / 12) * Math.PI * 2) * 0.07, 1.22 + Math.cos((q / 12) * Math.PI * 2) * 0.08, 0.1]; k.limb('#2a2624', at(i), at(i + 1), 0.009, 0.009, 5); }
+      // nails between the straps, one row in each second gap
+      for (const y of [0.45, 0.98, 1.24, (top + 0.3) / 2 + 0.42, top - 0.86, top - 0.16]) for (let i = 0; i < n; i++) k.ball(NAIL, [a + ((b - a) * (i + 0.5)) / n, y, 0.053], [0.0125, 0.0125, 0.01], 8);
+      // plate of the lock, a ring to pull
+      const g = s * 0.115, h = 1.34;
+      k.slab(IRON, [[g - 0.05, h - 0.13], [g + 0.05, h - 0.13], [g + 0.062, h - 0.06], [g + 0.045, h], [g + 0.062, h + 0.06], [g, h + 0.16], [g - 0.062, h + 0.06], [g - 0.045, h], [g - 0.062, h - 0.06]], 0.045, 0.06);
+      k.ball(IRON, [g, h + 0.04, 0.066], [0.03, 0.03, 0.022], 12);
+      k.tube(IRON, Array.from({ length: 25 }, (_, i): V3 => { const t = (i / 24) * Math.PI * 2; return [g + Math.sin(t) * 0.058, h - 0.022 + Math.cos(t) * 0.062, 0.088 - 0.012 * Math.cos(t)]; }), 0.0085, 9);
+      if (s > 0) { k.box('#0c0b0a', g - 0.006, g + 0.006, h - 0.115, h - 0.08, 0.059, 0.0612); k.ball('#0c0b0a', [g, h - 0.078, 0.0596], [0.0095, 0.0095, 0.002], 10); }
+      // the rail that covers the gap
+      if (s > 0) { k.box('#4b3828', -0.028, 0.034, 0.23, top - 0.02, 0.045, 0.078); for (let y = 0.5; y < top - 0.2; y += 0.36) k.ball(NAIL, [0.003, y, 0.078], [0.012, 0.012, 0.009], 8); }
     });
   }
 }
@@ -209,13 +241,28 @@ function choir(k: DomKit) {
   for (const [x, z, a] of PIERS) k.at(x, 0, z, a, () => buttress(k, 1.45, 2.3, { head: 17, pin: 28.2 }));
 }
 
+/** forged bars before a window: uprights through the eyes of flat ones, and a moulded frame of stone round it */
+function grating(k: DomKit, x: number, y: number, w: number, h: number) {
+  const IRON: Tint = '#2f2d2b', NODE: Tint = '#383532', n = Math.max(3, Math.round(w / 0.145)), m = Math.max(2, Math.round(h / 0.36)), z = -0.1;
+  const high = (u: number) => { const p = outline({ x: 0, y: 0, w, h, top: 'seg' }); let q = 0; p.forEach((a, i) => { const b = p[(i + 1) % p.length]; if (Math.abs(b[0] - a[0]) > 1e-6 && (a[0] - u) * (b[0] - u) <= 0) q = Math.max(q, a[1] + ((b[1] - a[1]) * (u - a[0])) / (b[0] - a[0])); }); return q; };
+  for (let i = 1; i < n; i++) k.limb(IRON, [x - w / 2 + (i * w) / n, y, z], [x - w / 2 + (i * w) / n, y + high(-w / 2 + (i * w) / n), z], 0.0095, 0.0095, 8);
+  for (let j = 1; j < m; j++) {
+    const q = y + ((j - 0.3) * h) / m;
+    if (q > y + high(-w / 2 + 0.03)) continue;
+    k.box(IRON, x - w / 2 - 0.01, x + w / 2 + 0.01, q - 0.005, q + 0.005, z - 0.014, z + 0.014);
+    for (let i = 1; i < n; i++) k.ball(NODE, [x - w / 2 + (i * w) / n, q, z], [0.0195, 0.0105, 0.0195], 8);
+  }
+  const edge = (b: number) => outline({ x, y, w, h, top: 'seg' }, b), ring = edge(0.09);
+  k.bars(TRIM, [{ p: ring.slice(1).concat([ring[0]]), w: 0.1, d: 0.06 }], 0, 0, 0.012);
+}
+
 /** plain room at the foot of the walls: windows by wall length, cornice and roof */
 function annexe(k: DomKit, p: V2[], h: number, o: { wall?: string; win?: V2; sill?: number; pitch?: number; roof?: string }) {
   const [w, hw] = o.win ?? [1.2, 2.4];
   walls(k, p, (l, mx, mz) => {
     if (hidden(mx, mz)) return;
     const n = Math.floor(l / (w * 2.9));
-    k.wall(o.wall ?? WALL, -l / 2, l / 2, 0.2, h, 0, Array.from({ length: n }, (_, j): Opening => ({ x: ((j + 0.5) / n - 0.5) * l, y: o.sill ?? 1.7, w, h: hw, top: 'seg', fill: 'glass:#4a5358', bars: [3, 5], bar: '#5d564c', deep: 0.35 })));
+    k.wall(o.wall ?? WALL, -l / 2, l / 2, 0.2, h, 0, Array.from({ length: n }, (_, j): Opening => ({ x: ((j + 0.5) / n - 0.5) * l, y: o.sill ?? 1.7, w, h: hw, top: 'seg', fill: 'glass:#4a5358', bars: [2, 3], bar: '#4b4034', deep: 0.35 })));
     if (l > 1.5) {
       k.plinth([[-l / 2 - 0.08, 0], [l / 2 + 0.08, 0]], 0.7, 0.1);
       if (!o.wall) k.masonry(-l / 2, l / 2, 0.86, h - 0.32, 0, { ends: [true, true], skip: Array.from({ length: n }, (_, j) => { const x = ((j + 0.5) / n - 0.5) * l; return [x - w * 0.7, x + w * 0.7, (o.sill ?? 1.7) - 0.2, (o.sill ?? 1.7) + hw + 0.1]; }) });
@@ -223,6 +270,7 @@ function annexe(k: DomKit, p: V2[], h: number, o: { wall?: string; win?: V2; sil
       for (let j = 0; j < n; j++) {
         const x = ((j + 0.5) / n - 0.5) * l;
         k.box(TRIM, x - w * 0.68, x + w * 0.68, (o.sill ?? 1.7) - 0.18, o.sill ?? 1.7, 0, 0.14);
+        k.fine(() => grating(k, x, o.sill ?? 1.7, w, hw));
       }
     }
   });

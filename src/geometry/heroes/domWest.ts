@@ -13,7 +13,8 @@ const [PALE, PORCH, CARVED, DIM, LEAD] = ['block:#b7b3ac', 'block:#968d80', '#a0
 /** west window under the sky */
 const BLUE = 'glass:#3a7fb5';
 const NICHE = '#4c443a';
-const PIPE = '#6f7d86';
+/** copper as it goes in the rain of a century: brown, green in its seams */
+const PIPE = '#5d6259';
 
 type Wrap = (u: number, v: number, h: number) => V3;
 /** ridged bars laid on a curved surface; u to the right, v up, h out of it */
@@ -210,8 +211,15 @@ function porch(k: DomKit) {
     }
     // colonnette and capital under the pointed arch
     k.lathe(CARVED, [[0.12, 0.2], [0.12, 0.6], [0.08, 0.7], [0.08, 3.9], [0.14, 4.02], [0.17, 4.2], [0.19, 4.24], [0.19, 4.34]], s * 2.52, 1.62, 8);
-    k.limb(PIPE, [s * 5.72, 0.2, 1.62], [s * 5.72, 9.4, 1.62], 0.065, 0.065, 8);
-    for (const y of [2.4, 5, 7.6]) k.box(PIPE, s * 5.72 - 0.085, s * 5.72 + 0.085, y, y + 0.05, 1.53, 1.7);
+    // rain pipe: lengths pushed into each other, held by clamps, a cast shoe at its foot
+    const [px, pz] = [s * 5.72, 1.62];
+    k.lathe('#4a4c48', [[0.085, 0.2], [0.085, 0.34], [0.078, 0.36], [0.078, 1.5], [0.09, 1.52], [0.092, 1.6], [0.08, 1.63]], px, pz, 14);
+    k.lathe(PIPE, [[0.062, 1.55], [0.062, 3.3], [0.071, 3.31], [0.071, 3.42], [0.062, 3.44], [0.062, 5.25], [0.071, 5.26], [0.071, 5.37], [0.062, 5.39], [0.062, 7.2], [0.071, 7.21], [0.071, 7.32], [0.062, 7.34], [0.062, 9.4]], px, pz, 14);
+    for (const y of [2.4, 4.4, 6.4, 8.3]) {
+      k.lathe('#565a52', [[0.063, y], [0.074, y + 0.004], [0.074, y + 0.04], [0.063, y + 0.044]], px, pz, 14);
+      k.limb('#565a52', [px, y + 0.022, pz - 0.07], [px, y + 0.022, pz - 0.24], 0.012, 0.012, 6);
+      for (const e of [-1, 1]) { k.box('#565a52', px + e * 0.074, px + e * 0.1, y + 0.004, y + 0.04, pz - 0.012, pz + 0.012); k.ball('#4c4f49', [px + e * 0.088, y + 0.022, pz + 0.014], 0.008, 6); }
+    }
   }
   // recesses of the figures and beasts; the outer left one opens to the side as well
   for (const [x, w, y, h] of [[-5.25, 0.56, 6.75, 1.42], [-3.37, 0.42, 7.22, 0.98], [3.42, 0.9, 7.4, 0.68], [4.98, 0.9, 6.98, 1.02]]) k.box(NICHE, x - w / 2, x + w / 2, y, y + h, 1.75, 1.757);

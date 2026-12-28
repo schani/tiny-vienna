@@ -3,7 +3,7 @@ import { outline, type Tint, type V2, type V3 } from '../heroes/churchKit';
 import { HUNG } from './shell';
 import { half } from './statues';
 import { DEEPER, FLOOR, type InKit, STONE, against, letters } from './insideKit';
-import { BLACK, BRASS, GOLD, GREY, LINEN, PINK, RED, SILVER, WARM, WAX, WHITE, altar, candlestick, crest, facing, flowers, highAltar, linen, painting, wingedAltar } from './altars';
+import { BLACK, BRASS, GOLD, GREY, LINEN, PINK, RED, SILVER, WARM, WAX, WHITE, altar, candlestick, crest, crucifix, facing, flowers, highAltar, linen, painting, wingedAltar } from './altars';
 import { SHEET, RATIO, type Sheet } from './sheet';
 import { cartouche, doors } from './ornament';
 import { CHOIR_PIERS, CROSSING, GATE, NAVE, PIER, PIERS, STEPS, WALL, WEST_END } from './shell';
@@ -333,24 +333,75 @@ function pew(k: InKit, hw: number, z: number) {
     });
   });
 }
-/** bent plywood chair on black legs */
+/** stacking chair: a shell of bent plywood, screwed to a frame of steel tube */
 function chair(k: InKit, x: number, z: number, turn: number) {
   k.one('chair', () => {
     k.at(x, FLOOR, z, turn, () => {
-      const W: Tint = 'wood:#7b4a26';
+      const W: Tint = 'wood:#7b4a26', EDGE: Tint = 'wood:#a8743f', STEEL: Tint = 'iron:#4b4a48';
       k.either(() => {
-        const row: V2[] = [[0.2, 0.44], [0.12, 0.455], [-0.02, 0.44], [-0.13, 0.45], [-0.19, 0.5], [-0.22, 0.6], [-0.24, 0.74], [-0.25, 0.86]];
-        for (const s of [1, -1]) k.net(W, row.length - 1, 4, (i, j) => { const u = j / 2 - 1, b = i > 5 ? 0.2 : 0.21 - (i === 4 ? 0.03 : 0); return [u * b, row[i][1] + (i > 5 ? -0.03 * u * u : 0) - (s < 0 ? 0.012 : 0), row[i][0] + (i > 3 ? 0.03 * u * u : 0) + (s < 0 && i > 3 ? -0.012 : 0)]; }, s > 0);
-        for (const s of [-1, 1]) k.tube(IRON, [[s * 0.2, 0, 0.2], [s * 0.18, 0.43, 0.15], [s * 0.18, 0.43, -0.12], [s * 0.2, 0, -0.24]], 0.01, 6);
-        k.tube(IRON, [[-0.18, 0.42, 0.1], [0.18, 0.42, 0.1]], 0.008, 5);
+        // the shell from its front edge back and up
+        const line: V2[] = [[0.215, 0.425], [0.205, 0.438], [0.16, 0.449], [0.08, 0.45], [0, 0.443], [-0.08, 0.44], [-0.135, 0.449], [-0.172, 0.475], [-0.194, 0.515], [-0.208, 0.565], [-0.22, 0.63], [-0.232, 0.7], [-0.243, 0.77], [-0.253, 0.83], [-0.257, 0.862]];
+        const m = line.length - 1, n = 12, thick = 0.0055;
+        const half_ = (v: number) => (v < 0.45 ? 0.212 - 0.024 * Math.max(0, (v - 0.25) / 0.2) : 0.188 + 0.02 * Math.sin(Math.min(1, (v - 0.45) / 0.4) * Math.PI * 0.5)) * (1 - 0.32 * Math.max(0, (v - 0.9) / 0.1) ** 2.4) * (1 - 0.18 * Math.max(0, (0.07 - v) / 0.07) ** 2);
+        const on = (u: number, j: number, side: number): V3 => {
+          const v = j / m, a = line[Math.max(0, j - 1)], b = line[Math.min(m, j + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), w = half_(v);
+          // hollow for whoever sits, more in the back
+          const dish = (v < 0.4 ? 0.013 : 0.03) * (u * u - 0.35) * Math.min(1, v * 6), nz = (b[1] - a[1]) / l, ny = -(b[0] - a[0]) / l, d = dish + side * thick;
+          return [u * w, line[j][1] + ny * d, line[j][0] + nz * d];
+        };
+        for (const e of [1, -1]) k.net(W, n, m, (i, j) => on(i / (n / 2) - 1, j, e), e < 0);
+        // its edge, where the layers show
+        const rim: V3[] = [];
+        for (let j = 0; j <= m; j++) rim.push(on(1, j, 0));
+        for (let i = n - 1; i > 0; i--) rim.push(on(i / (n / 2) - 1, m, 0));
+        for (let j = m; j >= 0; j--) rim.push(on(-1, j, 0));
+        for (let i = 1; i < n; i++) rim.push(on(i / (n / 2) - 1, 0, 0));
+        k.tube(EDGE, [...rim, rim[0]], thick * 1.12, 6);
+        for (const e of [-1, 1]) {
+          const leg: V3[] = [[e * 0.225, 0.012, 0.235], [e * 0.208, 0.2, 0.208], [e * 0.193, 0.385, 0.178], [e * 0.19, 0.412, 0.168], [e * 0.187, 0.425, 0.145], [e * 0.186, 0.427, 0.1], [e * 0.186, 0.424, 0], [e * 0.186, 0.424, -0.09], [e * 0.187, 0.42, -0.125], [e * 0.189, 0.405, -0.15], [e * 0.193, 0.38, -0.165], [e * 0.21, 0.19, -0.215], [e * 0.228, 0.012, -0.262]];
+          k.tube(STEEL, leg, 0.0105, 9);
+          for (const q of [leg[0], leg[leg.length - 1]]) k.lathe('iron:#171716', [[0.0165, 0], [0.0175, 0.004], [0.0165, 0.03], [0.012, 0.034], [0, 0.034]], q[0], q[2], 10);
+          for (const v of [0.09, -0.07]) k.ball(STEEL, [e * 0.15, 0.449, v], [0.008, 0.003, 0.008], 8);
+          for (const v of [0.665, 0.8]) k.ball(STEEL, [e * 0.1, v, v < 0.7 ? -0.222 : -0.246], [0.007, 0.007, 0.003], 8);
+        }
+        for (const v of [0.1, -0.08]) k.limb(STEEL, [-0.186, 0.424, v], [0.186, 0.424, v], 0.008, 0.008, 8);
+        // hooks that hold the row together
+        k.tube(STEEL, [[0.2, 0.4, 0.05], [0.236, 0.4, 0.05], [0.246, 0.392, 0.05], [0.246, 0.372, 0.05]], 0.005, 6);
       }, () => {
         k.quad(W, [-0.2, 0.44, 0.2], [0.2, 0.44, 0.2], [0.2, 0.46, -0.18], [-0.2, 0.46, -0.18]);
         k.quad(W, [-0.2, 0.48, -0.19], [0.2, 0.48, -0.19], [0.2, 0.86, -0.25], [-0.2, 0.86, -0.25]);
         k.quad(W, [0.2, 0.48, -0.2], [-0.2, 0.48, -0.2], [-0.2, 0.86, -0.26], [0.2, 0.86, -0.26]);
-        if (k.which === 'mid') for (const s of [-1, 1]) for (const v of [-0.22, 0.18]) k.limb(IRON, [s * 0.19, 0, v], [s * 0.18, 0.44, v * 0.8], 0.012, 0.012, 3);
+        if (k.which === 'mid') for (const s of [-1, 1]) for (const v of [-0.22, 0.18]) k.limb(STEEL, [s * 0.19, 0, v], [s * 0.18, 0.44, v * 0.8], 0.012, 0.012, 3);
       });
     });
   });
+}
+/** What the aisles see of the stalls: frames and fields between flat pilasters, a cornice, tracery cut into the upper fields. In the plane z = 0. */
+function stallBack(k: InKit, hw: number, n: number) {
+  const m = Math.max(3, Math.round(n / 2)), w = (2 * hw) / m;
+  k.mould(OAK, [[-hw, 0], [hw, 0]], [[0, 0], [0.07, 0], [0.07, 0.26], [0.05, 0.3], [0.03, 0.33], [0.012, 0.36], [0, 0.36]]);
+  k.mould(OAK, [[-hw, 0], [hw, 0]], [[0, 1.74], [0.03, 1.76], [0.045, 1.8], [0.05, 1.86], [0.02, 1.9], [0, 1.92]]);
+  k.mould(OAK, [[-hw, 0], [hw, 0]], [[0, 3.44], [0.02, 3.46], [0.03, 3.52], [0.03, 3.62], [0.06, 3.68], [0.1, 3.76], [0.12, 3.84], [0.12, 3.9], [0.09, 3.93], [0, 3.95]]);
+  k.either(() => {
+    for (let i = 0; i <= m; i++) {
+      const x = Math.max(-hw + 0.08, Math.min(hw - 0.08, -hw + i * w));
+      k.pilaster(WALNUT, x, 0.36, 1.74, 0.13, 0, 0.03, 'tuscan', OAK);
+      k.pilaster(WALNUT, x, 1.92, 3.44, 0.13, 0, 0.03, 'corinth', OAK);
+    }
+    for (let i = 0; i < m; i++) {
+      const a = -hw + i * w + (i ? 0.1 : 0.18), b = -hw + (i + 1) * w - (i < m - 1 ? 0.1 : 0.18), c = (a + b) / 2;
+      field(k, OAK, a, c - 0.02, 0.44, 1.68, 0.002, 0.06);
+      field(k, OAK, c + 0.02, b, 0.44, 1.68, 0.002, 0.06);
+      field(k, OAK, a, b, 2.0, 3.38, 0.002, 0.07);
+      // a round arch with a shell in its head laid on the field
+      const r = Math.min(0.3, (b - a) * 0.3), y = 2.86;
+      k.tube(WALNUT, [[c - r, 2.2, 0.026], ...circle(18, (e): V3 => [c - Math.cos(e) * r, y + Math.sin(e) * r, 0.026], 0, Math.PI), [c + r, 2.2, 0.026], [c - r, 2.2, 0.026]], 0.014, 7);
+      for (let q = 0; q < 7; q++) { const e = ((q + 0.5) / 7) * Math.PI; k.limb(WALNUT, [c - Math.cos(e) * r * 0.16, y + Math.sin(e) * r * 0.16, 0.022], [c - Math.cos(e) * r * 0.86, y + Math.sin(e) * r * 0.86, 0.02], 0.008, r * 0.17, 7); }
+      k.ball(WALNUT, [c, y + 0.01, 0.024], [r * 0.2, r * 0.2, 0.02], 10);
+      k.at(c, 2.28, 0.018, 0, () => { for (const e of [-0.6, 0, 0.6]) k.at(Math.sin(e) * 0.05, 0, 0, 0, () => k.leaf(WALNUT, Math.sin(e) * 0.06, 0, 0, 0.13, 0.36 - Math.abs(e) * 0.14, 0.03)); });
+      for (const e of [-1, 1]) for (const v of [3.24]) k.ball(WALNUT, [c + e * (r + 0.06), v, 0.02], [0.03, 0.03, 0.014], 9);
+    }
+  }, () => { for (let i = 0; i <= m; i++) k.box(WALNUT, -hw + i * w - (i ? 0.065 : 0), -hw + i * w + (i < m ? 0.065 : 0), 0.36, 3.44, 0, 0.03); });
 }
 /** carved stalls of the choir: a high back with busts on it, desks before both rows */
 function stalls(k: InKit, x0: number, x1: number, s: number, y: number) {
@@ -361,6 +412,7 @@ function stalls(k: InKit, x0: number, x1: number, s: number, y: number) {
       k.box(DARKWOOD, -hw, hw, 0, 0.18, 1.0, 2.5);
       k.box(OAK, -hw, hw, 0.42, 3.9, -0.42, -0.3);
       k.mould(OAK, [[-hw, -0.42], [-hw, -0.3], [hw, -0.3], [hw, -0.42]], [[0, 3.5], [0.1, 3.56], [0.12, 3.7], [0.3, 3.82], [0.34, 3.95], [0.38, 4.0], [0, 4.02]]);
+      k.at(0, 0, -0.42, Math.PI, () => stallBack(k, hw, n));
       k.mould(OAK, [[-hw, -0.3], [hw, -0.3]], [[0, 1.68], [0.08, 1.74], [0.12, 1.86], [0, 1.9]]);
       for (const [floor, z, back] of [[0.42, -0.28, true], [0.18, 1.02, false]] as Array<[number, number, boolean]>) {
         for (let i = 0; i <= n; i++) {
@@ -539,6 +591,26 @@ function tomb(k: InKit, x: number, d: number) {
     });
   });
 }
+/** winged head of an angel, `s` high from chin to crown, on a wall at z */
+function cherub(k: InKit, t: Tint, x: number, y: number, z: number, s: number) {
+  k.at(x, y, z, 0, () => {
+    k.stand('annexe-kopf', 0, -s * 0.5, s * 0.32, s, 0, t, 0, { back: 0.01 });
+    // three rows of feathers either side, the longest behind
+    const feather = (e: number, a: number, r0: number, l: number, w: number, out: number) => {
+      const d: V2 = [Math.cos(a), Math.sin(a)], q: V2 = [-d[1], d[0]], droop = 0.16 * l;
+      k.net(t, 7, 6, (i, j) => {
+        const u = i / 7, v = j / 3 - 1, b = w * Math.sin(Math.PI * Math.min(1, 0.16 + u * 0.8)) ** 0.7 * (u > 0.999 ? 0.35 : 1), r = r0 + l * u;
+        return [e * (d[0] * r + q[0] * v * b), d[1] * r + q[1] * v * b - droop * u * u, out + 0.16 * w * (1 - v * v) + (Math.abs(v) < 0.05 ? 0.12 * w : 0) - 0.02 * s * u];
+      }, e < 0);
+    };
+    k.fine(() => { for (const e of [-1, 1]) {
+      for (let i = 0; i < 8; i++) feather(e, 0.95 - i * 0.2, s * 0.34, s * (1.02 - 0.055 * i), s * 0.105, s * 0.02);
+      for (let i = 0; i < 7; i++) feather(e, 0.88 - i * 0.21, s * 0.3, s * (0.66 - 0.03 * i), s * 0.095, s * 0.06);
+      for (let i = 0; i < 6; i++) feather(e, 0.8 - i * 0.23, s * 0.26, s * 0.36, s * 0.085, s * 0.1);
+    } });
+    if (k.which === 'mid') for (const e of [-1, 1]) for (let i = 0; i < 3; i++) k.limb(t, [e * s * 0.3, 0, 0.02], [e * s * (1.1 - i * 0.12), s * (0.65 - i * 0.5), 0.01], s * 0.2, s * 0.06, 4);
+  });
+}
 /** tablet with an inscription in a carved frame against the wall behind z = 0 */
 function tablet(k: InKit, pic: Sheet, x: number, y: number, w: number, t: Tint, style: number) {
   k.one('tablet', () => {
@@ -560,7 +632,9 @@ function tablet(k: InKit, pic: Sheet, x: number, y: number, w: number, t: Tint, 
         for (const s of [-1, 1]) k.pinnacle(t, s * (w / 2 + 0.14), h * 0.5, 0.05, h * 0.5 + 0.75, 0.09, 0, 5, 0.5);
       } else {
         for (const s of [-1, 1]) { k.volute(t, s * (w / 2 + 0.17), 0.1, 0.12, -0.05, 0.08, s); k.volute(t, s * (w / 2 + 0.15), h - 0.1, 0.09, -0.05, 0.08, -s); }
-        k.at(0, h + 0.52, 0.05, 0, () => { k.ball(WHITE, [0, 0, 0.03], [0.1, 0.12, 0.1], 10); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) k.limb(WHITE, [s * 0.08, -0.05, 0], [s * (0.34 - i * 0.05), 0.12 - i * 0.09, -0.02], 0.04, 0.012, 5); });
+        cherub(k, WHITE, 0, h + 0.47, 0.03, 0.26);
+        // leaves in the corners, a drop of fruit below
+        k.fine(() => { for (const s of [-1, 1]) { k.at(s * (w / 2 + 0.13), h * 0.5, 0.08, 0, () => { for (const e of [-1, 1]) k.at(0, 0, 0, 0, () => k.leaf(t, 0, e < 0 ? -0.17 : 0.02, 0, 0.09, 0.15, 0.035)); k.ball(t, [0, 0, 0.012], [0.024, 0.024, 0.02], 9); }); } });
       }
     });
   });
@@ -589,8 +663,12 @@ function graveSlab(k: InKit, scan: string) {
     k.mould(GREY, [[-w - 0.12, -0.14], [-w - 0.12, 0.34], [w + 0.12, 0.34], [w + 0.12, -0.14]], [[0, y - 0.06], [0.025, y - 0.045], [0.03, y - 0.015], [0.015, y], [-0.04, y + 0.001]]);
     k.box(t, -w + 0.004, w - 0.004, y, y + h - 0.006, -0.14, 0.06);
     k.stand(scan, 0, y, 0.066, h, 0, t, 0, { back: 0 });
+    // a hollow moulding of paler stone all round hides where the slab was cut out of the floor
+    const F: Tint = 'marble:#8b8378', deep = Math.min(0.2, half(scan)[1] * 2 * h * 0.8);
+    k.box(F, -w - 0.075, w + 0.075, y, y + h + 0.075, -0.14, 0.05);
+    k.bars(F, [{ p: [[-w - 0.02, y + 0.03], [w + 0.02, y + 0.03], [w + 0.02, y + h + 0.02], [-w - 0.02, y + h + 0.02], [-w - 0.02, y + 0.03]], w: 0.11, d: deep + 0.03 }], 0, 0, 0.05);
     // iron cramps that hold it
-    k.fine(() => { for (const s of [-1, 1]) { k.limb('iron:#2a2826', [s * w * 0.55, y + h + 0.05, -0.12], [s * w * 0.55, y + h + 0.012, 0.16], 0.012, 0.01, 7); k.limb('iron:#2a2826', [s * w * 0.55, y + h + 0.012, 0.16], [s * w * 0.55, y + h - 0.07, 0.17], 0.011, 0.007, 7); } });
+    k.fine(() => { for (const s of [-1, 1]) { k.limb('iron:#2a2826', [s * w * 0.55, y + h + 0.1, -0.12], [s * w * 0.55, y + h + 0.085, deep + 0.09], 0.012, 0.01, 7); k.limb('iron:#2a2826', [s * w * 0.55, y + h + 0.085, deep + 0.09], [s * w * 0.55, y + h - 0.02, deep + 0.095], 0.011, 0.007, 7); } });
   });
 }
 /** Tomb of the bishop Johann Fabri: he under a round arch between pilasters, a gable over him, the words below; "Stephansdom Wien Johann Fabri Epitaph", Gryffindor, Commons */
@@ -780,11 +858,89 @@ function rounds(k: InKit, x: number, d: number, r: number, a0: number, a1: numbe
       const P = (a: number, y: number, o = 0): V3 => [Math.cos(a) * (r + o), y, Math.sin(a) * (r + o)];
       const n = Math.max(6, Math.round((Math.abs(a1 - a0) * r) / 0.3));
       for (const [y0, y1, w] of [[FLOOR, 0.42, 0.17], [0.98, 1.12, 0.19]]) {
-        for (const [o, f] of [[w, false], [-w, true]] as Array<[number, boolean]>) k.net('marble:#b08663', n, 1, (i, j) => P(a0 + ((a1 - a0) * i) / n, j ? y1 : y0, o), a1 > a0 ? !f : f);
-        k.net('marble:#b08663', n, 1, (i, j) => P(a0 + ((a1 - a0) * i) / n, y1, j ? w : -w), a1 < a0);
+        // a moulded rail, up the outer side and down the inner
+        const H = y1 - y0, S: V2[] = y0 < 0.5 ? [[1, 0], [1, 0.45], [0.95, 0.55], [0.8, 0.62], [0.74, 0.74], [0.74, 0.94], [0.7, 1]] : [[0.62, 0], [0.66, 0.12], [0.8, 0.26], [0.86, 0.4], [1, 0.5], [1.03, 0.66], [1, 0.84], [0.9, 0.96], [0.8, 1]];
+        const prof: V2[] = [...S, ...[...S].reverse().map(([o, v]): V2 => [-o, v])], fine = n * 4;
+        k.net('marble:#978d83', fine, prof.length - 1, (i, j) => P(a0 + ((a1 - a0) * i) / fine, y0 + H * prof[j][1], w * prof[j][0]), a1 > a0);
+        for (const [a, e] of [[a0, 1], [a1, -1]]) for (let j = 1; j + 2 < prof.length; j++) { const q = [prof[0], prof[j], prof[j + 1]].map(([o, v]) => P(a, y0 + H * v, w * o)); if (e * Math.sign(a1 - a0) > 0) k.tri('marble:#978d83', q[0], q[2], q[1]); else k.tri('marble:#978d83', q[0], q[1], q[2]); }
       }
-      for (let i = 0; i < n; i++) { const p = P(a0 + ((a1 - a0) * (i + 0.5)) / n, 0); k.lathe('marble:#8f5140', [[0.075, 0.42], [0.05, 0.48], [0.085, 0.64], [0.04, 0.84], [0.075, 0.98]], p[0], p[2], 8); }
+      for (let i = 0; i < n; i++) { const p = P(a0 + ((a1 - a0) * (i + 0.5)) / n, 0); k.lathe('marble:#8f5140', [[0.085, 0.4], [0.085, 0.435], [0.06, 0.445], [0.046, 0.47], [0.056, 0.49], [0.058, 0.505], [0.046, 0.52], [0.07, 0.57], [0.083, 0.625], [0.08, 0.68], [0.062, 0.76], [0.045, 0.835], [0.04, 0.87], [0.056, 0.885], [0.058, 0.9], [0.045, 0.915], [0.05, 0.935], [0.085, 0.95], [0.085, 1.0]], p[0], p[2], 20); }
       for (let i = 0; i < 4; i++) { const [u, v] = [a0 + ((a1 - a0) * i) / 4, a0 + ((a1 - a0) * (i + 1)) / 4]; k.solid([P(u, 0, 0.2), P(v, 0, 0.2), P(v, 0, -0.2), P(u, 0, -0.2)].map(([p, , q]): V2 => [p, q])); }
+    });
+  });
+}
+/** basin for holy water: a shell of ribs on a turned foot */
+function stoup(k: InKit, x: number, z: number) {
+  k.one('stoup', () => k.at(x, 0, z, 0, () => {
+    k.box(PINK, -0.29, 0.29, FLOOR - 0.02, FLOOR + 0.075, -0.29, 0.29);
+    k.lathe(PINK, [[0.27, FLOOR + 0.075], [0.28, 0.345], [0.27, 0.375], [0.225, 0.395], [0.21, 0.42], [0.215, 0.44], [0.2, 0.46], [0.15, 0.49], [0.115, 0.54], [0.1, 0.6], [0.105, 0.66], [0.135, 0.72], [0.142, 0.76], [0.125, 0.81], [0.098, 0.86], [0.092, 0.89], [0.12, 0.9], [0.125, 0.918], [0.1, 0.935], [0.12, 0.95]], 0, 0, 40);
+    // the ribs swell between two edges
+    const wall = [[0.12, 0.95], [0.2, 0.975], [0.27, 1.01], [0.33, 1.06], [0.362, 1.11], [0.368, 1.135]] as V2[], n = k.which === 'near' || !k.which ? 120 : 24;
+    k.net(PINK, n, 5, (i, j) => { const a = (i / n) * TAU, rib = Math.abs(Math.sin(a * 10)) ** 0.6, r = wall[j][0] * (1 + 0.075 * (rib - 0.6) * Math.sin(((j + 0.4) / 5.8) * Math.PI)); return [Math.sin(a) * r, wall[j][1], Math.cos(a) * r]; });
+    k.lathe(PINK, [[0.366, 1.13], [0.385, 1.142], [0.402, 1.165], [0.402, 1.19], [0.388, 1.207], [0.36, 1.21], [0.342, 1.2], [0.332, 1.165], [0.3, 1.12]], 0, 0, 44);
+    // water a hand below the rim, a cross of brass standing in it
+    k.lathe('marble:#2b3231', [[0.325, 1.142], [0.001, 1.1425]], 0, 0, 40);
+    k.fine(() => { k.limb(BRASS, [0, 1.13, -0.02], [0, 1.4, -0.02], 0.009, 0.008, 9); k.limb(BRASS, [-0.075, 1.32, -0.02], [0.075, 1.32, -0.02], 0.008, 0.008, 9); for (const [a, b] of [[0, 1.405], [-0.08, 1.32], [0.08, 1.32]]) k.ball(BRASS, [a, b, -0.02], 0.014, 9); k.ball(BRASS, [0, 1.15, -0.02], [0.04, 0.018, 0.04], 12); });
+  }));
+}
+/** a bound book lying on its back: boards, a round spine with raised bands, the block of leaves */
+function book(k: InKit, x: number, y: number, z: number, turn: number, w: number, l: number, h: number, t: Tint) {
+  k.at(x, y, z, turn, () => {
+    k.box(t, -w / 2, w / 2, 0, 0.004, -l / 2, l / 2);
+    k.box(t, -w / 2, w / 2, h - 0.004, h, -l / 2, l / 2);
+    k.box('cloth:#d9cfb6', -w / 2 + 0.004, w / 2 - 0.006, 0.004, h - 0.004, -l / 2 + 0.006, l / 2 - 0.006);
+    k.net(t, 1, 6, (i, j) => { const a = (j / 6) * Math.PI; return [-w / 2 - Math.sin(a) * h * 0.22, h / 2 - Math.cos(a) * h * 0.5, i ? l / 2 : -l / 2]; });
+    for (const e of [-0.3, 0, 0.3]) k.tube('gilt:#b98f45', Array.from({ length: 7 }, (_, j): V3 => { const a = (j / 6) * Math.PI; return [-w / 2 - Math.sin(a) * h * 0.24, h / 2 - Math.cos(a) * h * 0.5, e * l]; }), 0.0016, 5);
+  });
+}
+/** open book lying on a desk that rises away from the reader by `lean` radians: two blocks of leaves bulging from the fold, lines of print, a ribbon */
+function openBook(k: InKit, x: number, y: number, z: number, w: number, l: number, lean: number) {
+  k.at(x, y, z, 0, () => {
+    const [c, s] = [Math.cos(lean), Math.sin(lean)], on = (u: number, v: number, d: number): V3 => [u, v * s + d * c, -v * c + d * s], rise = (u: number) => 0.006 + 0.022 * Math.sin(Math.min(1, Math.abs(u) / (w / 2)) * Math.PI * 0.75 + 0.35);
+    k.quad('cloth:#5a1a1c', on(-w / 2 - 0.008, -0.006, 0.002), on(w / 2 + 0.008, -0.006, 0.002), on(w / 2 + 0.008, l + 0.006, 0.002), on(-w / 2 - 0.008, l + 0.006, 0.002));
+    const PAGE: Tint = 'cloth:#e6decb';
+    k.net(PAGE, 24, 1, (i, j) => { const u = (i / 12 - 1) * (w / 2); return on(u, j * l, rise(u)); });
+    k.net(PAGE, 24, 1, (i, j) => { const u = (i / 12 - 1) * (w / 2); return on(u, 0, j ? rise(u) : 0.002); });
+    for (const e of [-1, 1]) { const u = (e * w) / 2, q = [on(u, 0, 0.002), on(u, l, 0.002), on(u, l, rise(u)), on(u, 0, rise(u))]; if (e > 0) k.quad(PAGE, q[0], q[1], q[2], q[3]); else k.quad(PAGE, q[1], q[0], q[3], q[2]); }
+    for (const e of [-1, 1]) for (let i = 0; i < 13; i++) {
+      const v = l * (0.88 - i * 0.06), a = e < 0 ? -w * 0.45 : w * 0.06, b = a + w * 0.39 * (i % 5 === 4 ? 0.5 : 0.96 + 0.04 * Math.sin(i * 7)), t: Tint = i % 5 === 0 ? 'cloth:#8a2a22' : 'cloth:#3a3531';
+      for (let q = 0; q < 6; q++) { const [f, g] = [a + ((b - a) * (q + 0.06)) / 6, a + ((b - a) * (q + 0.9)) / 6]; k.quad(t, on(f, v, rise(f) + 0.0008), on(g, v, rise(g) + 0.0008), on(g, v + l * 0.018, rise(g) + 0.0008), on(f, v + l * 0.018, rise(f) + 0.0008)); }
+    }
+    k.quad('cloth:#7e2333', on(-0.004, -0.05, 0.012), on(0.004, -0.05, 0.012), on(0.004, l, 0.012), on(-0.004, l, 0.012));
+  });
+}
+/** table at the door with leaflets in a rack and a few hymn books */
+function bookTable(k: InKit) {
+  k.one('table', () => {
+    k.box(OAK, -0.46, 0.46, 0.06, 0.92, -0.27, 0.16);
+    const all: V2[] = [[-0.46, -0.27], [-0.46, 0.16], [0.46, 0.16], [0.46, -0.27]];
+    k.mould(OAK, all, [[0, 0], [0.05, 0], [0.05, 0.07], [0.035, 0.095], [0.012, 0.11], [0, 0.11]], true);
+    k.mould(WALNUT, all, [[0, 0.86], [0.012, 0.865], [0.03, 0.89], [0.05, 0.905], [0.075, 0.915], [0.085, 0.93], [0.08, 0.95], [0.06, 0.96], [-0.2, 0.96]], true);
+    k.box(WALNUT, -0.47, 0.47, 0.93, 0.96, -0.28, 0.17);
+    for (const e of [-1, 1]) field(k, WALNUT, e < 0 ? -0.42 : 0.02, e < 0 ? -0.02 : 0.42, 0.17, 0.82, 0.16, 0.055);
+    for (const e of [-1, 1]) k.at(e * 0.46, 0, -0.055, (e * Math.PI) / 2, () => field(k, WALNUT, -0.18, 0.18, 0.17, 0.82, 0, 0.055));
+    k.fine(() => {
+      const C: Tint[] = ['cloth:#7e2333', 'cloth:#2f4a6b', 'cloth:#48603f', 'cloth:#3b2a22', 'cloth:#7e2333'];
+      let y = 0.96;
+      for (let i = 0; i < 4; i++) { const h = 0.022 + 0.008 * k.rnd(); book(k, -0.3 + (k.rnd() - 0.5) * 0.02, y, 0.04, (k.rnd() - 0.5) * 0.35, 0.13, 0.185, h, C[i]); y += h + 0.0005; }
+      book(k, -0.1, 0.96, 0.07, 0.4, 0.125, 0.18, 0.026, C[4]);
+      // rack of three steps
+      for (let q = 0; q < 3; q++) {
+        const z = 0.05 - q * 0.085, v = 0.96 + q * 0.07;
+        k.box(OAK, 0.03, 0.45, 0.96, v + 0.03, z - 0.075, z - 0.065);
+        k.box(OAK, 0.03, 0.45, 0.96, v + 0.035, z + 0.005, z + 0.013);
+        for (let i = 0; i < 4; i++) {
+          const x = 0.083 + i * 0.103, c: Tint = (['cloth:#ded5c6', 'cloth:#c9b26b', 'cloth:#b9c4cb', 'cloth:#d8b9a4', 'cloth:#a9b79b'] as Tint[])[(i * 2 + q) % 5], deep_ = 0.012 + 0.02 * k.rnd();
+          const [a, b, lean] = [x - 0.045, x + 0.045, -0.035];
+          // a pile of leaflets leaning back
+          const p = (u: number, w: number, d: number): V3 => [u, v + w * 0.17, z + 0.001 + lean * w - d];
+          k.quad(c, p(a, 0, 0), p(b, 0, 0), p(b, 1, 0), p(a, 1, 0));
+          k.quad(c, p(a, 1, 0), p(b, 1, 0), p(b, 1, deep_), p(a, 1, deep_));
+          for (const [e, f] of [[a, 1], [b, -1]]) k.quad(c, ...(f > 0 ? [p(e, 0, deep_), p(e, 0, 0), p(e, 1, 0), p(e, 1, deep_)] : [p(e, 0, 0), p(e, 0, deep_), p(e, 1, deep_), p(e, 1, 0)]) as [V3, V3, V3, V3]);
+          k.quad('cloth:#6b1f3a', p(a + 0.008, 0.62, -0.0006), p(b - 0.008, 0.62, -0.0006), p(b - 0.008, 0.9, -0.0006), p(a + 0.008, 0.9, -0.0006));
+          for (let g = 0; g < 4; g++) k.quad('cloth:#5b5650', p(a + 0.012, 0.5 - g * 0.09, -0.0006), p(b - 0.012 - 0.02 * k.rnd(), 0.5 - g * 0.09, -0.0006), p(b - 0.012 - 0.02 * k.rnd(), 0.52 - g * 0.09, -0.0006), p(a + 0.012, 0.52 - g * 0.09, -0.0006));
+        }
+      }
     });
   });
 }
@@ -856,11 +1012,34 @@ export function furniture(k: InKit) {
     for (const [i, w] of [[0, 4.4], [1, 4.05]]) k.box('marble:#b7a48e', -w, w, FLOOR - 0.02 + i * 0.15, FLOOR + (i + 1) * 0.15, -3.1 + i * 0.35, 3.1 - i * 0.35);
     k.box('marble:#d2c8b8', -1.15, 1.15, FLOOR + 0.3, 1.45, -0.55, 0.55);
     k.box('marble:#ddd4c6', -1.35, 1.35, 1.45, 1.6, -0.7, 0.7);
-    k.fine(() => { for (let i = 0; i < 9; i++) k.box('marble:#bfb3a1', -1.0 + i * 0.25 - 0.03, -1.0 + i * 0.25 + 0.03, 0.62, 1.38, 0.55, 0.575); });
-    k.box(LINEN, -1.37, 1.37, 1.6, 1.61, -0.45, 0.45);
-    for (const s of [-1, 1]) { k.quad(LINEN, [s * 1.375, 1.1, s * 0.45], [s * 1.375, 1.1, -s * 0.45], [s * 1.375, 1.61, -s * 0.45], [s * 1.375, 1.61, s * 0.45]); candlestick(k, s * 1.1, 1.61, 0, 0.22, SILVER, 0.3); }
+    k.fine(() => {
+      const M: Tint = 'marble:#c6bbab', y0 = FLOOR + 0.3;
+      // each step ends in a round nose, and is laid of slabs
+      for (const [i, w, d] of [[0, 4.4, 3.1], [1, 4.05, 2.75]]) {
+        const top = FLOOR + (i + 1) * 0.15;
+        k.mould('marble:#b7a48e', [[-w, -d], [-w, d], [w, d], [w, -d]], [[0, top - 0.055], [0.008, top - 0.05], [0.022, top - 0.042], [0.028, top - 0.028], [0.024, top - 0.012], [0.012, top - 0.002], [-0.02, top + 0.0005]], true);
+        if (i) { for (let q = -3; q <= 3; q++) k.box('plain:#4a4236', q * 1.01 - 0.0016, q * 1.01 + 0.0016, top - 0.01, top + 0.0009, -d + 0.02, d - 0.02); for (const q of [-1.55, -0.02, 1.5]) k.box('plain:#4a4236', -w + 0.02, w - 0.02, top - 0.01, top + 0.0009, q - 0.0016, q + 0.0016); }
+      }
+      // foot and blind arches round the block, a hollow under the slab
+      const all: V2[] = [[-1.15, -0.55], [-1.15, 0.55], [1.15, 0.55], [1.15, -0.55]];
+      k.mould(M, all, [[0, y0], [0.05, y0], [0.05, y0 + 0.06], [0.03, y0 + 0.085], [0.012, y0 + 0.1], [0, y0 + 0.1]], true);
+      k.mould(M, all, [[0, 1.36], [0.012, 1.365], [0.02, 1.38], [0.05, 1.4], [0.1, 1.43], [0.12, 1.45], [0, 1.4501]], true);
+      const arcade = (hw: number, n: number) => {
+        const w = (2 * hw) / n;
+        for (let i = 0; i < n; i++) {
+          const c = -hw + (i + 0.5) * w, o = outline({ x: c, y: y0 + 0.14, w: w * 0.78, h: 0.62, top: 'gothic' });
+          k.bars(M, [{ p: [...o, o[0]], w: 0.032, d: 0.026 }], 0, 0, 0);
+          k.tube(M, circle(16, (a) => [c + Math.sin(a) * w * 0.17, y0 + 0.53 + Math.cos(a) * w * 0.17, 0.004]), 0.009, 7);
+          for (let q = 0; q < 4; q++) k.ball(M, [c + Math.sin(q * 1.571) * w * 0.08, y0 + 0.53 + Math.cos(q * 1.571) * w * 0.08, 0.002], [w * 0.066, w * 0.066, 0.009], 9);
+        }
+      };
+      for (const turn of [0, 1, 2, 3]) k.at(0, 0, 0, (turn * Math.PI) / 2, () => k.at(0, 0, turn % 2 ? 1.15 : 0.55, 0, () => arcade(turn % 2 ? 0.5 : 1.09, turn % 2 ? 2 : 5)));
+    });
+    k.one('cloth', () => { for (const turn of [0, Math.PI]) k.at(0, 0, 0, turn, () => linen(k, 1.37, 1.6, 0, 0.72, 0.26)); });
+    k.fine(() => { crucifix(k, 0, 1.608, 0.243, 0.62); k.at(0.42, 1.608, -0.2, Math.PI, () => { k.quad(OAK, [-0.17, 0.02, 0.12], [0.17, 0.02, 0.12], [0.17, 0.13, -0.12], [-0.17, 0.13, -0.12]); k.box(OAK, -0.17, 0.17, 0, 0.02, -0.12, 0.12); k.box(OAK, -0.15, 0.15, 0.02, 0.11, -0.12, -0.1); openBook(k, 0, 0.024, 0.115, 0.29, 0.22, 0.4); }); });
+    for (const s of [-1, 1]) { candlestick(k, s * 1.1, 1.61, 0, 0.22, SILVER, 0.3); }
     flowers(k, 1.75, FLOOR + 0.3, 1.25, 1.0, 'cloth:#e8c33c', 'marble:#7d6f60', 18);
-    k.at(-3.0, FLOOR + 0.3, 1.5, 0.35, () => { k.slab('marble:#d2c8b8', [[-0.32, 0], [0.32, 0], [0.38, 1.05], [-0.38, 1.05]], -0.2, 0.2); k.quad(BRASS, [-0.36, 1.06, 0.24], [0.36, 1.06, 0.24], [0.36, 1.24, -0.2], [-0.36, 1.24, -0.2]); k.quad('cloth:#efe8da', [-0.24, 1.09, 0.2], [0.24, 1.09, 0.2], [0.24, 1.25, -0.14], [-0.24, 1.25, -0.14]); });
+    k.at(-3.0, FLOOR + 0.3, 1.5, 0.35, () => { k.slab('marble:#d2c8b8', [[-0.32, 0], [0.32, 0], [0.38, 1.05], [-0.38, 1.05]], -0.2, 0.2); k.quad(BRASS, [-0.36, 1.06, 0.24], [0.36, 1.06, 0.24], [0.36, 1.24, -0.2], [-0.36, 1.24, -0.2]); openBook(k, 0, 1.068, 0.225, 0.5, 0.36, 0.39); });
     k.block(-1.4, 1.4, -0.75, 0.75);
     k.block(-3.45, -2.6, 1.2, 1.8);
     k.at(0, 9.0, -3.2, 0, () => crucified(k, 3.9));
@@ -868,7 +1047,7 @@ export function furniture(k: InKit) {
     for (const s of [-1, 1]) k.light([s * 3.4, 12, 9], [1, 0.86, 0.68], 150, [0, 1.4, 0], 0.9);
     k.light([0, 6, 5], [1, 0.84, 0.64], 80, [0, 11.4, -3.2], 0.93);
   });
-  for (const s of [-1, 1]) rounds(k, CROSSING - 1.4, s * (PIER - 0.2), 3.5, Math.PI - s * 0.75, Math.PI + s * 0.62);
+  for (const s of [-1, 1]) rounds(k, CROSSING - 1.4, s * (PIER - 0.2), 3.5, Math.PI - s * 0.7, Math.PI + s * 0.54);
 
   // pews, chairs and the way between them
   for (const s of [-1, 1]) {
@@ -940,11 +1119,11 @@ export function furniture(k: InKit) {
       doors(k, 0, FLOOR, 1.5, 4.1, 0.08, true);
       k.surround(STONE, { x: 0, y: FLOOR, w: 1.56, h: 3.9, top: 'gothic' }, 0.2, 0, 0.16, true);
       tablet(k, s > 0 ? 'slab4' : 'slab5', s > 0 ? 3.25 : -3.25, 1.9, s > 0 ? 1.25 : 0.95, RED, 2);
-      k.lathe(PINK, [[0.3, FLOOR], [0.3, 0.36], [0.14, 0.46], [0.11, 0.9], [0.2, 1.0], [0.38, 1.12], [0.4, 1.2], [0.33, 1.2], [0.24, 1.12], [0.01, 1.1]], s * -2.75, 1.0, 22);
+      stoup(k, s * -2.75, 1.0);
       k.block(s * -2.75 - 0.4, s * -2.75 + 0.4, 0.55, 1.45);
     });
     stand(k, -19.4, s * 3.9, Math.PI / 2 + s * 0.5, s > 0 ? ['STEPHANSDOM', 'WILLKOMMEN IN DER KIRCHE', 'DES HEILIGEN STEPHANUS', 'BITTE SPRECHEN SIE LEISE', 'KEIN BLITZLICHT'] : ['WELCOME', 'TO ST. STEPHENS CATHEDRAL', 'PLEASE SPEAK QUIETLY', 'NO FLASH PHOTOGRAPHY']);
-    k.at(-20.9, FLOOR, AXIS + s * 4.55, Math.PI / 2, () => { k.box(OAK, -0.5, 0.5, 0, 0.95, -0.3, 0.2); k.box(WALNUT, -0.55, 0.55, 0.95, 1.0, -0.35, 0.25); k.fine(() => { for (let i = 0; i < 5; i++) k.box(['cloth:#ded5c6', 'cloth:#7e2333', 'cloth:#2f4a6b', 'cloth:#c9b26b', 'cloth:#48603f'][i], -0.42 + i * 0.18, -0.3 + i * 0.18, 1.0, 1.03 + 0.012 * i, -0.15, 0.06); }); k.block(-0.55, 0.55, -0.35, 0.25); });
+    k.at(-20.9, FLOOR, AXIS + s * 4.12, Math.PI / 2, () => { bookTable(k); k.block(-0.55, 0.55, -0.35, 0.25); });
   }
   stand(k, 2.6, -1.95, -0.6, ['DIE KANZEL', 'UM 1500', 'DIE VIER KIRCHENLEHRER', 'AMBROSIUS UND HIERONYMUS', 'GREGOR UND AUGUSTINUS', 'UNTEN DER FENSTERGUCKER']);
   stand(k, 50.6, 14.2, 2.4, ['KAISER FRIEDRICH III.', 'HOCHGRAB AUS ROTEM MARMOR', 'BEGONNEN VON', 'NIKLAUS GERHAERT', 'VOLLENDET 1513']);

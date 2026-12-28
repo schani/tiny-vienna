@@ -26,6 +26,8 @@ function sorted(t: Tint): Tint {
   const to = (k: string, m = [1, 1, 1]) => `${k}:#${[a, b, c].map((v, q) => Math.round(Math.min(255, v * m[q])).toString(16).padStart(2, '0')).join('')}`;
   const light = (a * 0.3 + b * 0.55 + c * 0.15) / 255, warm = a / Math.max(1, c), STONE = [0.87, 0.835, 0.785];
   if (kind === 'block' || kind === 'joint') r = to('block', STONE);
+  // small rooms at the foot have lozenges in lead
+  else if (t === 'glass:#4a5358') r = 'glass:#663333';
   else if (kind) r = to(kind);
   else if (light < 0.155 || t === '#26262a') r = to('gloom');
   else if (warm > 1.5 && light < 0.32) r = to('wood');
@@ -508,7 +510,7 @@ export class OutKit extends FineKit {
       this.lathe(TRIM, [[0.2, 0.78], [0.2, 0.92], [0.11, 1.04], [0.11, spring - 0.4], [0.17, spring - 0.12], [0.2, spring - 0.06], [0.2, spring + 0.05], [0.004, spring + 0.1]], x, z, 12);
     for (const x of [-g / 2, g / 2]) {
       this.lathe(TRIM, [[0.004, spring - 0.75], [0.06, spring - 0.62], [0.09, spring - 0.45], [0.19, spring - 0.12], [0.2, spring - 0.06], [0.2, spring + 0.05], [0.004, spring + 0.1]], x, back + 0.12, 10);
-      this.ring(6, 0, () => this.at(x, 0, back + 0.12, 0, () => this.bud(TRIM, 0, spring - 0.28, 0.13, 0.13)));
+      this.at(x, 0, back + 0.12, 0, () => this.ring(6, 0, () => this.bud(TRIM, 0, spring - 0.28, 0.13, 0.13)));
     }
   }
   /** a saint's place on a wall or a corner: console of leaves, tabernacle; the saint comes by itself */
@@ -519,12 +521,12 @@ export class OutKit extends FineKit {
         const c = h * 0.19;
         // a half-octagon that draws in downward, two rows of leaves under its edge, a small knob
         this.lathe(TRIM, [[0.004, -h * 0.44], [h * 0.035, -h * 0.415], [h * 0.04, -h * 0.38], [h * 0.022, -h * 0.355], [h * 0.035, -h * 0.33], [h * 0.075, -h * 0.2], [h * 0.115, -h * 0.13], [h * 0.165, -h * 0.095], [h * 0.185, -h * 0.085], [h * 0.185, -h * 0.05], [h * 0.165, -h * 0.03], [h * 0.165, 0], [0, 0]], 0, c, 8, [1, 1], Math.PI / 8);
-        this.ring(8, 0, () => this.at(0, 0, c, 0, () => this.bud(TRIM, 0, -h * 0.215, h * 0.075, h * 0.085)), Math.PI / 8);
-        this.ring(8, 0, () => this.at(0, 0, c, 0, () => this.bud(TRIM, 0, -h * 0.315, h * 0.04, h * 0.07)));
+        this.at(0, 0, c, 0, () => this.ring(8, 0, () => this.bud(TRIM, 0, -h * 0.215, h * 0.075, h * 0.085), Math.PI / 8));
+        this.at(0, 0, c, 0, () => this.ring(8, 0, () => this.bud(TRIM, 0, -h * 0.315, h * 0.04, h * 0.07)));
         if (spire) return this.tabernacle(h * 0.44, 0.02, h * 0.42, 0, h, h * 0.75, false);
         const w = h * 0.46, top = h * 1.04;
         this.lathe(TRIM, [[w * 0.5, top], [w * 0.56, top + 0.03], [w * 0.56, top + h * 0.05], [w * 0.5, top + h * 0.07], [w * 0.36, top + h * 0.2], [0, top + h * 0.42]], 0, c, 8, [1, 1], Math.PI / 8);
-        this.ring(8, 0, () => this.at(0, 0, c, 0, () => this.gablet(w * 0.42, top - h * 0.12, w * 0.52, w * 0.72, 0.04)));
+        this.at(0, 0, c, 0, () => this.ring(8, 0, () => this.gablet(w * 0.42, top - h * 0.12, w * 0.52, w * 0.72, 0.04)));
       });
     });
   }

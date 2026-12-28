@@ -157,6 +157,11 @@ export class DomKit extends Kit {
       this.box('#4a3a2c', i * g - g * 0.26, i * g + g * 0.26, 0.2, 3.4, -1.5, -1.42);
     }
   }
+  /** a bent rod */
+  tube(t: Tint, p: V3[], r: number, seg = 6) {
+    const step = Math.max(1, Math.round(p.length / 8));
+    for (let i = 0; i + 1 < p.length; i += step) this.limb(t, p[i], p[Math.min(p.length - 1, i + step)], r, r, Math.min(seg, 4));
+  }
   fine(draw: () => void) {
     this.either(draw, () => {});
   }

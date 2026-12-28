@@ -23,7 +23,7 @@ CAST = {
   'Female_Adult_09': (F, 'tb'), 'Female_Adult_13': (F, 'tbs'), 'Female_Adult_14': (F, 'b'), 'Female_Adult_17': (F, 'tbs'), 'Business_Female_01': (F, ''), 'Business_Female_02': (F, ''), 'Business_Female_03': (F, ''), 'Business_Female_04': (F, ''),
   'Male_Adult_01': (M, 'b'), 'Male_Adult_02': (M, 'tb'), 'Male_Adult_03': (M, 'tb'), 'Male_Adult_04': (M, 'tb'), 'Male_Adult_05': (M, 'b'), 'Male_Adult_06': (M, 'tbs'), 'Male_Adult_07': (M, 'tb'), 'Male_Adult_08': (M, 'tb'), 'Male_Adult_09': (M, 'tbs'),
   'Male_Adult_10': (M, 'tb'), 'Male_Adult_11': (M, 'tbs'), 'Male_Adult_12': (M, 'b'), 'Male_Adult_13': (M, 'b'), 'Male_Adult_14': (M, 'tb'), 'Male_Adult_16': (M, 'tbs'), 'Male_Adult_17': (M, 'b'), 'Male_Adult_18': (M, 'tb'), 'Male_Adult_20': (M, 'tbs'),
-  'Business_Male_01': (M, ''), 'Business_Male_02': (M, ''), 'Business_Male_03': (M, ''), 'Business_Male_04': (M, ''), 'Business_Male_05': (M, ''), 'Business_Male_06': (M, ''), 'Business_Male_07': (M, ''), 'Delivery_Male_01': (M, ''), 'Gardener_Male_01': (M, ''), 'Wood_Male_01': (M, ''),
+  'Business_Male_01': (M, ''), 'Business_Male_02': (M, 't'), 'Business_Male_03': (M, 't'), 'Business_Male_04': (M, ''), 'Business_Male_05': (M, 't'), 'Business_Male_06': (M, ''), 'Business_Male_07': (M, ''), 'Delivery_Male_01': (M, ''), 'Gardener_Male_01': (M, ''), 'Wood_Male_01': (M, ''),
   'Female_Child_01': ('child', 'tb'), 'Female_Child_02': ('child', 'tb'), 'Male_Child_01': ('child', 'tb'), 'Male_Child_02': ('child', 'tbs'),
 }
 unit = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12)

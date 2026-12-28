@@ -208,6 +208,15 @@ void bPose( inout vec3 p, inout vec3 n ) {
 #ifndef REAL
     p.xz *= 1.0 + girth * u * ( 1.0 - 0.35 * u );
 #endif
+    // lace and buttons lie on a thicker coat
+    if ( bare && wear == ${WEAR.MOZART} ) { p.z += 0.03; p.y += 0.035; }
+    // straps lie on the clothes of a real person: further out in front, over the shoulder at its own height
+    if ( bare && ( wear == ${WEAR.BACKPACK} || wear == ${WEAR.CROSSBODY} ) ) {
+      float man = step( 0.89, aChain.x ), top = smoothstep( aChain.x + 0.3, aChain.x + 0.46, p.y );
+      p.z += smoothstep( -0.12, 0.02, p.z ) * mix( 0.004, mix( -0.012, 0.033, smoothstep( aChain.x + 0.16, aChain.x + 0.46, p.y ) ), man );
+      p.y += top * mix( -0.042, 0.055, man ) * smoothstep( -0.16, -0.08, p.z );
+      if ( wear == ${WEAR.BACKPACK} ) p.z -= 0.012 * ( 1.0 - smoothstep( -0.12, -0.05, p.z ) );
+    }
     p = bUpper( p, u );
     n = mix( n, bTorso * n, u );
   } else if ( part <= ${BONE.LEG_R} ) {
@@ -248,6 +257,8 @@ void bPose( inout vec3 p, inout vec3 n ) {
     float cy = cos( bTurn.z * u ), sy = sin( bTurn.z * u ), cp = cos( bTurn.w * u ), sp = sin( bTurn.w * u );
     mat3 m = mat3( cy, 0.0, - sy, 0.0, 1.0, 0.0, sy, 0.0, cy ) * mat3( 1.0, 0.0, 0.0, 0.0, cp, sp, 0.0, - sp, cp );
     bWaist.y = aChain.x;
+    // the head of a real man sits higher and is rounder
+    if ( bare ) { float up = aChain.y > 1.45 ? 0.066 : 0.012; p.xz *= 1.1; p.y += up; p.z += 0.014; neck.y += up; }
     p = bUpper( neck + m * ( p - neck ), 1.0 );
     n = bTorso * m * n;
   } else if ( part <= ${BONE.HANGS_R} ) {
@@ -259,7 +270,7 @@ void bPose( inout vec3 p, inout vec3 n ) {
       vec3 wrist = vec3( aChain.x, aChain.w, aBone.w );
       p = bUpper( bAt( fore, wrist ), 1.0 ) + p - wrist;
       // their shoulders are wider
-      if ( bare ) p.x += sign( aChain.x ) * 0.045;
+      if ( bare ) { p.x += sign( aChain.x ) * ( aChain.y > 1.4 ? 0.022 : 0.0 ); p.y += 0.035; }
     } else {
 #ifndef REAL
       vec3 at = vec3( aChain.x, 0.0, aBone.w );
@@ -312,6 +323,22 @@ const fixedTint = () => {
   return `const vec3 FIXED_TINT[ ${FIXED.length} ] = vec3[ ${FIXED.length} ]( ${FIXED.map((h) => `vec3( ${c.set(h).toArray().map((v) => v.toFixed(4)).join(', ')} )`).join(', ')} );\n`;
 };
 
+/** threads, and wear in patches; both fade before they would shimmer */
+const CLOTH = /* glsl */ `
+float hash_( vec3 p ) { p = fract( p * 0.3183099 + vec3( 0.71, 0.113, 0.419 ) ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+float soft_( vec3 p ) {
+  vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
+  return mix( mix( mix( hash_( i ), hash_( i + vec3( 1, 0, 0 ) ), f.x ), mix( hash_( i + vec3( 0, 1, 0 ) ), hash_( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
+              mix( mix( hash_( i + vec3( 0, 0, 1 ) ), hash_( i + vec3( 1, 0, 1 ) ), f.x ), mix( hash_( i + vec3( 0, 1, 1 ) ), hash_( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z );
+}
+float cloth( vec3 p ) {
+  float far = length( fwidth( p ) );
+  float worn = 0.9 + 0.2 * mix( 0.5, 0.65 * soft_( p * 26.0 ) + 0.35 * soft_( p * 90.0 ), clamp( 1.6 - far * 120.0, 0.0, 1.0 ) );
+  vec2 q = vec2( p.x + p.z, p.y ) * 2400.0;
+  return worn * ( 1.0 + 0.13 * sin( q.x ) * sin( q.y ) * clamp( 1.4 - far * 1600.0, 0.0, 1.0 ) );
+}
+`;
+
 let material: THREE.MeshStandardMaterial | null = null;
 let depth: THREE.MeshDepthMaterial | null = null;
 
@@ -322,14 +349,14 @@ function bodyMaterial(): THREE.MeshStandardMaterial {
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uNow = bodyClock;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${SKELETON}${OWN}${BONES}${fixedTint()}${LOOK}varying vec3 vTint;\nvarying float vFade;`)
-      .replace('#include <beginnormal_vertex>', 'vec3 bP = position, objectNormal = normal;\nbPose( bP, objectNormal );\nvTint = bTint();\nvFade = bBody.w;')
+      .replace('#include <common>', `#include <common>\n${SKELETON}${OWN}${BONES}${fixedTint()}${LOOK}varying vec3 vTint, vOwn;\nvarying float vFade;`)
+      .replace('#include <beginnormal_vertex>', 'vec3 bP = position, objectNormal = normal;\nbPose( bP, objectNormal );\nvTint = bTint();\nvOwn = position;\nvFade = bBody.w;')
       .replace('#include <begin_vertex>', 'vec3 transformed = bP;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vTint;\nvarying float vFade;')
-      .replace('#include <color_fragment>', 'if ( vFade > 0.0 && fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) ) < vFade ) discard;\ndiffuseColor.rgb *= vTint;');
+      .replace('#include <common>', `#include <common>\nvarying vec3 vTint, vOwn;\nvarying float vFade;\n${CLOTH}`)
+      .replace('#include <color_fragment>', 'if ( vFade > 0.0 && fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) ) < vFade ) discard;\ndiffuseColor.rgb *= vTint * cloth( vOwn );');
   };
-  m.customProgramCacheKey = () => 'tiny-wien-body-v2';
+  m.customProgramCacheKey = () => 'tiny-wien-body-v3';
   return (material = m);
 }
 
@@ -398,7 +425,7 @@ void main() {
 let shadeOfPeople: THREE.ShaderMaterial | null = null;
 const realLooks = () => citizenLooks(`#define REAL\n${SKELETON}${WHO}${BONES}`, bodyClock, lampShade);
 /** what stays in the hands and on the backs of those who are drawn as real people */
-const CARRIED = (wears(WEAR.BACKPACK, WEAR.CROSSBODY, WEAR.CARRIER, WEAR.UMBRELLA, WEAR.PHONE, WEAR.FLAG, WEAR.BOOK, WEAR.CHESS, WEAR.BLANKET, WEAR.ACCORDION) | 1) >>> 0;
+const CARRIED = (wears(WEAR.BACKPACK, WEAR.CROSSBODY, WEAR.CARRIER, WEAR.UMBRELLA, WEAR.PHONE, WEAR.FLAG, WEAR.BOOK, WEAR.CHESS, WEAR.BLANKET, WEAR.ACCORDION, WEAR.MOZART, WEAR.BOWLER) | 1) >>> 0;
 const bodyShade = () => (shadeOfPeople ??= lampShade('people', SKELETON + OWN + BONES, 'bPose( p, n );', { uNow: bodyClock }));
 
 /** what somebody is made of, if not a person */
@@ -441,7 +468,9 @@ export function peopleFrom(eye: THREE.Vector3 | null): void {
 }
 
 /** worn only by the plain figures */
-const PLAIN = wears(WEAR.MOZART, WEAR.VEIL, WEAR.GOWN, WEAR.BOWLER);
+const PLAIN = wears(WEAR.VEIL, WEAR.GOWN);
+/** worn with a suit */
+const SUIT = wears(WEAR.SHIRTFRONT, WEAR.MOZART, WEAR.BOWLER);
 const NOT_REAL = wears(WEAR.SKIRT, WEAR.TIGHTS, WEAR.BARE_SHINS, WEAR.COAT, WEAR.JACKET, WEAR.SHIRTFRONT, WEAR.CAP, WEAR.BEANIE, WEAR.SUNHAT, WEAR.SCARF, WEAR.BEARD, WEAR.BARE_ARMS, WEAR.BARE_FOREARMS);
 
 /** Everyone of one build, drawn in one go. `p` holds POSE floats per person. */
@@ -590,7 +619,7 @@ export class BodyMesh {
   dress(i: number, l: Look, plain = false): void {
     const byte = (v: number) => Math.max(0, Math.min(255, Math.round(v * 255)));
     // costumes and what covers a face or a whole body are for the plain figures
-    const g = this.real && !plain && !(l.mask & PLAIN) ? guise(this.real, (Math.imul(i + 1, 0x9e3779b1) >>> 0) / 2 ** 32, (l.mask & (1 << WEAR.SHIRTFRONT)) !== 0) : null;
+    const g = this.real && !plain && !(l.mask & PLAIN) ? guise(this.real, (Math.imul(i + 1, 0x9e3779b1) >>> 0) / 2 ** 32, (l.mask & SUIT) !== 0, (l.mask & (1 << WEAR.MOZART)) !== 0) : null;
     if (g) {
       // the plain figure that stands in from afar wears the same
       const hex = (k: number) => parseInt(g.person.far[k].slice(1), 16);

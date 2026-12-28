@@ -20,6 +20,8 @@ interface Person {
 const LEGS = { man: [0.915, 0.092, 0.5, 0.085], woman: [0.865, 0.088, 0.475, 0.08], child: [0.6, 0.066, 0.325, 0.06] };
 
 const WIDE = 2048, HEAD = 6, SIDE = 1024, HAIR = 512;
+/** the bit of WEAR.MOZART, see bodyMesh.ts */
+const WIG = 21;
 /** metres from somebody on foot at which they get coarser, and at which the plain figures take over */
 export const REAL_OFF = [9, 30, 110];
 
@@ -55,13 +57,16 @@ bool folkCorner( out vec3 p, out vec3 n ) {
   n = normalize( n );
   vSkin = vec2( float( v.z & 65535u ), float( v.z >> 16 ) ) / 65535.0;
   int part = int( v.w & 15u ), layer = int( v.w >> 16 & 3u ), zone = int( v.w >> 18 & 3u );
+  // no strands stick out of a powdered wig
+  bool wig = ( iLookB.w >> ${WIG} & 1u ) == 1u;
+  if ( wig && layer == 2 ) return false;
   aBone = vec4( float( part ), float( v.w >> 4 & 4095u ) / 1300.0, 0.0, 0.0 );
   // a: hip, half width of hips, knee, ankle; b: shoulder, elbow; c: wrist, neck
   if ( part == 0 ) aChain = vec4( a.x, 0.0, 0.0, 0.0 );
   else if ( part <= 2 ) aChain = vec4( part == 1 ? - a.y : a.y, a.x, a.z, a.w );
   else if ( part <= 4 ) { aChain = vec4( part == 3 ? - b.x : b.x, b.y, b.w, c.x ); aBone.w = b.z; }
   else { aChain = vec4( a.x, c.y, 0.0, 0.0 ); aBone.w = c.z; }
-  vWho = vec4( float( who ), float( layer ), float( h0.y ), 0.0 );
+  vWho = vec4( float( who ), float( layer ), float( h0.y ), wig ? 1.0 : 0.0 );
   // which clothes are dyed, and which are as they were bought
   uint dye = iLookA.w >> 24;
   bool dyed = ( zone == 1 && ( dye & 1u ) == 1u ) || ( zone == 2 && ( dye & 2u ) == 2u );
@@ -89,6 +94,8 @@ const DRESSED = /* glsl */ `
   if ( vDye.a > 0.0 ) {
     float l = dot( c.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) / vDye.a;
     c.rgb = mix( c.rgb * dot( vDye.rgb, vec3( 0.333 ) ) / vDye.a, vDye.rgb * clamp( l, 0.0, 2.6 ), 0.88 );
+    // the shirt under the coat stays white
+    if ( vWho.w > 0.5 ) c.rgb = mix( c.rgb, vec3( min( l * vDye.a * 1.3, 0.75 ) ), smoothstep( 5.0, 10.0, l ) );
   }
   // photographs of cloth and skin are brighter than those are
   diffuseColor.rgb *= c.rgb * 0.64;
@@ -142,14 +149,14 @@ export const isHere = (who: number): boolean => here[who - 1] === true;
 
 const ofKind: Record<string, number[]> = { man: [], woman: [], child: [] };
 export interface Guise { /** 1.. */ who: number; dye: number; person: Person }
-/** who somebody is; `r` 0..1 decides */
-export function guise(kind: BodyKind, r: number, suit: boolean): Guise | null {
+/** who somebody is; `r` 0..1 decides; in a costume: a suit whose coat may be dyed */
+export function guise(kind: BodyKind, r: number, suit: boolean, costume = false): Guise | null {
   const all = ofKind[kind === 'lady' ? 'woman' : kind === 'costume' ? 'man' : kind] ?? [];
-  const some = kind === 'child' ? all : all.filter((i) => people[i].name.startsWith('Business') === suit);
+  const some = kind === 'child' ? all : all.filter((i) => people[i].name.startsWith('Business') === suit && (!costume || people[i].mean[0] > 0));
   if (!some.length) return null;
   const x = r * some.length, i = some[Math.min(some.length - 1, Math.floor(x))], f = x % 1;
   // a third as in the photograph
-  return { who: i + 1, dye: (f < 0.36 ? 0 : f < 0.6 ? 1 : f < 0.72 ? 2 : 3), person: people[i] };
+  return { who: i + 1, dye: costume ? 1 : suit ? 0 : (f < 0.36 ? 0 : f < 0.6 ? 1 : f < 0.72 ? 2 : 3), person: people[i] };
 }
 
 const gridOf = (data: Uint32Array | Uint16Array, step: number): THREE.DataTexture => {

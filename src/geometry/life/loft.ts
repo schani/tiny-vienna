@@ -157,6 +157,12 @@ export class Loft {
   /** a band or cord through points, `w` wide and `t` thick */
   strap(part: Part, pts: Array<[number, number, number]>, w: number, t: number, u: number[] | number = 0): this {
     if (this.lod === 2) return this;
+    if (this.lod === 0 && pts.length > 3 && pts.length < 12) {
+      // close up it bends without corners
+      const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'centripetal'), m = (pts.length - 1) * 4, was = u;
+      pts = Array.from({ length: m + 1 }, (_, i) => c.getPoint(i / m).toArray() as [number, number, number]);
+      if (typeof was !== 'number') u = pts.map((_, i) => { const f = i / 4, k = Math.min(was.length - 2, Math.floor(f)); return was[k] + (was[k + 1] - was[k]) * (f - k); });
+    }
     const v = pts.map((p) => new THREE.Vector3(...p));
     const base = this.pos.length / 3;
     const dir = new THREE.Vector3(), out = new THREE.Vector3(), side = new THREE.Vector3(), at = new THREE.Vector3();

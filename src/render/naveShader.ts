@@ -587,26 +587,39 @@ void main() {
     s.rough = 0.95;
     endless( s, 0.16, 0.16, 2.0 );
   } else if ( stuff == MARBLE || stuff == RED ) {
-    vec3 w = P * 1.4 + 0.5 * vec3( patch_.r, patch_.g, grit( P, 1.9 ).r );
-    float cloud2 = grit( P, 0.72 ).r, dark = dot( paint, vec3( 0.4, 0.5, 0.1 ) );
-    if ( paint.r > paint.b * 1.5 && dark < 0.2 ) {
-      // limestone of Adnet: pale and red lumps in a net of dark clay
-      vec2 b = onto( P ) * 13.0 + 1.7 * vec2( grit( P, 1.1 ).r, grit( P + 5.0, 1.1 ).r );
-      vec3 k = nodules( b );
-      float far = clamp( wide * 40.0, 0.0, 1.0 );
-      vec3 lump = mix( paint * vec3( 0.95, 0.80, 0.76 ), paint * vec3( 1.9, 2.05, 2.1 ) + vec3( 0.035, 0.03, 0.028 ), smoothstep( 0.45, 1.0, k.y ) * 0.75 );
-      lump *= 0.8 + 0.4 * grit( P + 4.0 * k.z, 3.1 ).r;
-      s.base = mix( lump, paint * vec3( 0.42, 0.34, 0.34 ), ( 1.0 - smoothstep( 0.02, 0.10 + 0.2 * k.z, k.x + 0.10 * ( grit( P, 7.0 ).r - 0.5 ) ) ) * ( 1.0 - 0.5 * far ) );
-      // threads of white spar
-      float thread = abs( grit( w, 0.23 ).r - 0.5 );
-      s.base = mix( s.base, vec3( 0.42, 0.36, 0.31 ), ( 1.0 - smoothstep( 0.0, 0.0035 + wide, thread ) ) * 0.55 );
+    float dark = dot( paint, vec3( 0.4, 0.5, 0.1 ) );
+    vec4 a1 = grit( P + 1.0, 1.1 ), a2 = grit( P + 5.0, 3.7 ), a3 = grit( P + 2.0, 11.0 );
+    // the stone was folded and crushed: every line in it bends at all sizes at once
+    vec3 bent_ = 0.34 * ( a1.rgb - 0.5 ) + 0.11 * ( a2.rgb - 0.5 ) + 0.035 * ( a3.rgb - 0.5 );
+    float some = smoothstep( 0.36, 0.66, grit( P + 9.0, 0.37 ).r );
+    if ( paint.r > paint.b * 1.45 && dark < 0.3 ) {
+      // limestone of Adnet: pale and red lumps, large and small, in seams of dark clay that come and go
+      vec2 b = onto( P ) * 11.0 + 9.0 * bent_.xy;
+      vec3 k = nodules( b ), k2 = nodules( onto( P ) * 29.0 + 21.0 * bent_.yz + 4.0 );
+      float far = clamp( wide * 40.0, 0.0, 1.0 ), rag = 0.30 * ( a3.r - 0.5 ) + 0.16 * ( a2.r - 0.5 );
+      float body = smoothstep( 0.02, 0.42, k.x + rag ), pale = smoothstep( 0.42, 1.0, k.y ) * body;
+      vec3 light = min( paint * vec3( 1.30, 1.72, 1.85 ) + vec3( 0.040, 0.036, 0.033 ), vec3( 0.52, 0.44, 0.39 ) );
+      s.base = mix( paint * vec3( 0.74, 0.72, 0.72 ), light, 0.72 * pale );
+      s.base = mix( s.base, mix( paint * 0.62, light, k2.y ), 0.42 * smoothstep( 0.05, 0.3, k2.x + rag ) * smoothstep( 0.4, 0.8, k.z ) );
+      s.base *= 0.74 + 0.26 * a1.g + 0.22 * a2.g + 0.14 * a3.g;
+      float seam = ( 1.0 - smoothstep( 0.0, 0.05 + 0.22 * a1.r * k.z, k.x + 0.8 * rag ) ) * smoothstep( 0.32, 0.62, a1.b + 0.3 * ( k.z - 0.5 ) );
+      s.base = mix( s.base, paint * vec3( 0.40, 0.30, 0.29 ), seam * 0.8 * ( 1.0 - 0.5 * far ) );
+      // threads of white spar, some as wide as a finger
+      vec3 w = P + 0.7 * bent_;
+      float thread = abs( 0.70 * grit( w, 0.31 ).r + 0.22 * grit( w + 3.0, 1.3 ).r + 0.08 * a3.g - 0.5 );
+      s.base = mix( s.base, vec3( 0.46, 0.39, 0.33 ), exp( - thread / ( 0.0012 + 0.011 * some * some + 0.4 * wide ) ) * 0.75 * some );
     } else {
-      float vein = abs( grit( w, 0.42 ).r - 0.5 ) * 2.0, fine = abs( grit( w * 1.7 + 7.0, 0.9 ).r - 0.5 ) * 2.0;
-      s.base *= 0.62 + 0.70 * cloud2 + 0.14 * ( grit( P, 4.1 ).r - 0.5 );
-      vec3 spar = dark < 0.03 ? vec3( 0.20, 0.19, 0.17 ) : paint * 1.5 + 0.06;
-      vec3 shade = dark < 0.03 ? paint * 0.6 : paint * vec3( 0.50, 0.47, 0.46 );
-      s.base = mix( s.base, spar, ( 1.0 - smoothstep( 0.0, 0.030, vein ) ) * 0.55 );
-      s.base = mix( s.base, shade, ( 1.0 - smoothstep( 0.0, 0.05, fine ) ) * 0.40 );
+      vec3 w = P + bent_, v = P * 1.0 + 1.6 * bent_ + 7.0;
+      float bold = abs( 0.66 * grit( w, 0.42 ).r + 0.24 * grit( w + 3.0, 1.5 ).r + 0.10 * a3.r - 0.5 ) * 2.0;
+      float fine = abs( 0.62 * grit( v, 1.15 ).r + 0.26 * grit( v + 3.0, 3.9 ).r + 0.12 * a3.g - 0.5 ) * 2.0;
+      bool black = dark < 0.03;
+      s.base *= 0.56 + 0.40 * grit( P + 0.5 * bent_, 0.72 ).r + 0.26 * a1.g + 0.20 * a2.g + 0.12 * a3.g;
+      vec3 spar = black ? vec3( 0.24, 0.225, 0.20 ) : paint * 1.45 + 0.08, shade = black ? paint * 0.5 : paint * vec3( 0.46, 0.42, 0.40 );
+      // smoke beside the veins
+      s.base = mix( s.base, shade, 0.45 * exp( - fine / 0.16 ) * a1.r );
+      s.base = mix( s.base, shade, 0.65 * exp( - fine / ( 0.012 + 0.5 * wide ) ) * smoothstep( 0.35, 0.65, a1.b ) );
+      s.base = mix( s.base, spar, ( black ? 0.06 : 0.16 ) * exp( - bold / 0.13 ) );
+      s.base = mix( s.base, spar, ( black ? 0.7 : 0.6 ) * exp( - bold / ( 0.004 + 0.04 * some * some + 0.6 * wide ) ) * ( 0.25 + 0.75 * some ) );
     }
     s.rough = 0.13 + 0.16 * patch_.g + 0.10 * smoothstep( 0.55, 0.8, cloud.g );
     s.polish = 0.05;

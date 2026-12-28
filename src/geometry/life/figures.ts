@@ -54,9 +54,13 @@ function costumes(l: Loft, b: Build): void {
     l.box(onHead(b, WEAR.MOZART, TINT.BLACK), 0.075, 0.03, 0.02, 0, b.chin + 0.02 * k, -0.115 * k, 3, 0.9);
     l.tube(onHead(b, WEAR.MOZART, TINT.WHITE, 8), [{ y: b.chin - 0.14, w: 0.008, f: 0.008, z: -0.135, u: 0.5 }, { y: b.chin - 0.05, w: 0.024, f: 0.02, z: -0.13, u: 0.7 }, { y: b.chin + 0.02, w: 0.02, f: 0.016, z: -0.112, u: 0.9 }]);
     // jabot, lace cuffs, gold edges and buttons
-    l.tube(onTrunk(b, WEAR.MOZART, TINT.WHITE, 10), [
-      { y: b.shoulder - 0.17, w: 0.05, f: 0.02, z: 0.132 * d, u: 1, form: (a) => [Math.sin(a * 5) * 0.006, 0.95] }, { y: b.shoulder - 0.08, w: 0.055, f: 0.024, z: 0.12 * d, u: 1, form: (a) => [Math.sin(a * 5) * 0.005, 0.95] },
-      { y: b.shoulder + 0.02, w: 0.04, f: 0.022, z: 0.085 * d, u: 1 }, { y: b.neck + 0.01, w: 0.045, f: 0.02, z: 0.055, u: 1 },
+    // the jabot falls in three frills
+    const frill = (c: number) => (a: number): [number, number] => [Math.sin(a * 7 + c) * 0.007, 0.86 + 0.12 * Math.sin(a * 7 + c)];
+    const fall = (h: number, w: number, z: number, shade: number, c: number, lod?: number): Ring => ({ y: b.shoulder + h, w, f: 0.016, z: z * d, u: 1, shade, form: frill(c), lod });
+    l.tube(onTrunk(b, WEAR.MOZART, TINT.WHITE, l.lod ? 10 : 26), [
+      fall(-0.178, 0.018, 0.132, 0.9, 0), fall(-0.165, 0.05, 0.136, 1, 0), fall(-0.125, 0.034, 0.126, 0.8, 0.8, 0),
+      fall(-0.118, 0.052, 0.13, 1, 1.6, 0), fall(-0.07, 0.034, 0.117, 0.8, 2.4, 0), fall(-0.062, 0.047, 0.121, 1, 3), fall(-0.012, 0.026, 0.1, 0.82, 3.8),
+      { y: b.shoulder + 0.02, w: 0.036, f: 0.02, z: 0.085 * d, u: 1 }, { y: b.neck + 0.012, w: 0.048, f: 0.02, z: 0.058, u: 1 },
     ]);
     for (const [s, bone] of [[-1, BONE.ARM_L], [1, BONE.ARM_R]] as const) {
       const x = s * (b.shoulderX + 0.012);

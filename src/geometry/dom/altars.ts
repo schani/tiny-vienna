@@ -35,19 +35,52 @@ export function candlestick(k: InKit, x: number, y: number, z: number, h: number
     });
   });
 }
-/** flowers in a vase */
+const TAU = Math.PI * 2;
+/** roses, open and in bud, with their leaves in a blown vase, h high in all */
 export function flowers(k: InKit, x: number, y: number, z: number, h: number, bloom: Tint = 'cloth:#eee6d8', pot: Tint = 'glass:#8fa79a', n = 13) {
   k.one('flowers', () => {
     k.at(x, y, z, 0, () => {
-      k.lathe(pot.startsWith('glass') ? 'marble:#5c6f66' : pot, [[h * 0.09, 0], [h * 0.12, h * 0.06], [h * 0.1, h * 0.26], [h * 0.14, h * 0.4], [0.001, h * 0.38]], 0, 0, 10);
-      k.either(() => {
-        for (let i = 0; i < n * 2; i++) {
-          const a = i * 2.4, u = Math.sqrt((i + 0.5) / (n * 2)), top: V3 = [Math.cos(a) * u * h * 0.42, h * (0.98 - u * 0.36 + k.rnd() * 0.08), Math.sin(a) * u * h * 0.42];
-          k.limb('plain:#3d5a2c', [top[0] * 0.1, h * 0.36, top[2] * 0.1], top, 0.004, 0.003, 3);
-          if (i % 2) k.at(...top, a, () => { for (let p = 0; p < 6; p++) k.at(0, 0, 0, p * 1.047, () => k.tri(bloom, [-0.022, 0, 0.012], [0.022, 0, 0.012], [0, 0.03 + 0.012 * (p % 2), 0.075])); k.ball('plain:#b98d2c', [0, 0.012, 0], 0.012, 4); });
-          else k.at(top[0] * 0.8, top[1] - 0.1, top[2] * 0.8, a, () => { const l = h * 0.2; k.tri('plain:#46682f', [-0.02, 0, l * 0.4], [0, 0.02, 0], [0, l * 0.3, l]); k.tri('plain:#3c5c2a', [0, 0.02, 0], [0.02, 0, l * 0.4], [0, l * 0.3, l]); });
+      const POT = pot.startsWith('glass') ? 'marble:#5c6f66' : pot, STEM: Tint = 'plain:#3d5a2c', LEAVES: Tint[] = ['plain:#46682f', 'plain:#3c5c2a', 'plain:#54733a'];
+      k.lathe(POT, ([[0.075, 0], [0.085, 0.008], [0.08, 0.025], [0.05, 0.045], [0.046, 0.06], [0.07, 0.09], [0.105, 0.15], [0.118, 0.21], [0.108, 0.28], [0.08, 0.34], [0.074, 0.365], [0.09, 0.392], [0.1, 0.4], [0.094, 0.403], [0.066, 0.37], [0.001, 0.36]] as V2[]).map(([r, v]): V2 => [r * h, v * h]), 0, 0, 28);
+      const turned = (to: V3, draw: (at: (p: V3) => V3) => void) => {
+        // a frame whose y looks along `to`
+        const l = Math.hypot(...to), Y = to.map((c) => c / l) as V3, a = Math.hypot(Y[0], Y[2]) || 1, X: V3 = a > 0.01 ? [Y[2] / a, 0, -Y[0] / a] : [1, 0, 0], Z: V3 = [X[1] * Y[2] - X[2] * Y[1], X[2] * Y[0] - X[0] * Y[2], X[0] * Y[1] - X[1] * Y[0]];
+        draw(([p, q, r]) => [X[0] * p + Y[0] * q + Z[0] * r, X[1] * p + Y[1] * q + Z[1] * r, X[2] * p + Y[2] * q + Z[2] * r]);
+      };
+      const sheet = (t: Tint, a: number, b: number, p: (i: number, j: number) => V3) => { k.net(t, a, b, p); k.net(t, a, b, (i, j) => { const q = p(i, j); return [q[0] * 0.999, q[1] - 0.0006, q[2] * 0.999]; }, true); };
+      const rose = (c: V3, to: V3, r: number, open: number) => turned(to, (at) => {
+        for (const [count, size, wide, spread] of [[3, 0.42, 1.25, 0.05], [4, 0.66, 0.95, 0.25], [5, 0.88, 0.8, 0.62], [6, 1, 0.7, 1]] as Array<[number, number, number, number]>) {
+          if (spread > open + 0.1) continue;
+          for (let q = 0; q < count; q++) {
+            const a = (q * TAU) / count + size * 5 + (k.rnd() - 0.5) * 0.3, lean = spread * open, curl = 0.7 + 0.5 * k.rnd();
+            sheet(bloom, 4, 5, (i, j) => {
+              const u = i / 2 - 1, v = j / 5, w = a + u * wide * Math.sin(Math.PI * (0.22 + 0.62 * v)), d = r * size * (0.16 + (0.5 + 0.55 * lean) * Math.sin(v * 1.5) + lean * 0.5 * curl * v ** 4), e = r * (0.05 + (1.15 - 0.62 * lean) * v - lean * 0.62 * curl * v ** 4 - 0.16 * u * u * v);
+              const [X, Y, Z] = at([Math.cos(w) * d, e, Math.sin(w) * d]);
+              return [c[0] + X, c[1] + Y, c[2] + Z];
+            });
+          }
         }
-      }, () => { k.ball('plain:#48602f', [0, h * 0.62, 0], [h * 0.34, h * 0.24, h * 0.34], 5); k.ball(bloom, [0, h * 0.78, 0], [h * 0.34, h * 0.17, h * 0.34], 5); });
+        // the green cup below
+        for (let q = 0; q < 5; q++) { const a = q * 1.257, [A, B, C] = [at([Math.cos(a - 0.4) * r * 0.2, r * 0.1, Math.sin(a - 0.4) * r * 0.2]), at([Math.cos(a + 0.4) * r * 0.2, r * 0.1, Math.sin(a + 0.4) * r * 0.2]), at([Math.cos(a) * r * 0.62, -r * 0.1, Math.sin(a) * r * 0.62])].map((g): V3 => [c[0] + g[0], c[1] + g[1], c[2] + g[2]]); k.tri(STEM, A, B, C); k.tri(STEM, A, C, B); }
+        const g = at([0, r * 0.06, 0]); k.ball(STEM, [c[0] + g[0], c[1] + g[1], c[2] + g[2]], r * 0.2, 7);
+      });
+      const leaf_ = (c: V3, to: V3, l: number, t: Tint, twist: number) => turned(to, (at) => sheet(t, 4, 7, (i, j) => {
+        const u = i / 2 - 1, v = j / 7, w = l * 0.3 * Math.sin(Math.PI * v ** 0.75) * (1 + 0.1 * Math.sin(v * 40) * Math.abs(u));
+        const [X, Y, Z] = at([Math.cos(twist) * u * w + Math.sin(twist) * (0.22 * l * v * v), l * v * (1 - 0.22 * v), Math.sin(twist) * u * w + Math.cos(twist) * (0.3 * l * v * v) + Math.abs(u) * w * 0.35]);
+        return [c[0] + X, c[1] + Y, c[2] + Z];
+      }));
+      k.either(() => {
+        const r = h * 0.085;
+        for (let i = 0; i < n; i++) {
+          const a = i * 2.4, u = Math.sqrt((i + 0.4) / n), top: V3 = [Math.cos(a) * u * h * 0.33, h * (0.92 - u * u * 0.3 + k.rnd() * 0.06), Math.sin(a) * u * h * 0.33];
+          const mid: V3 = [top[0] * 0.55, h * 0.36 + (top[1] - h * 0.36) * 0.6, top[2] * 0.55], foot_: V3 = [top[0] * 0.14, h * 0.36, top[2] * 0.14];
+          k.tube(STEM, [foot_, mid, top], h * 0.0065, 6);
+          const to: V3 = [top[0] - mid[0] * 0.8, (top[1] - mid[1]) + h * 0.06, top[2] - mid[2] * 0.8];
+          rose(top, to, r * (0.85 + 0.35 * k.rnd()), i % 4 === 3 ? 0.35 : 0.75 + 0.3 * k.rnd());
+          for (let q = 0; q < 3; q++) { const b = a + 1.5 + q * 2.1, f = 0.45 + 0.22 * q, at: V3 = [foot_[0] + (top[0] - foot_[0]) * f, foot_[1] + (top[1] - foot_[1]) * f, foot_[2] + (top[2] - foot_[2]) * f]; leaf_(at, [Math.cos(b), 0.35 + 0.5 * k.rnd(), Math.sin(b)], h * (0.15 + 0.05 * k.rnd()), LEAVES[(i + q) % 3], k.rnd() * 1.2 - 0.6); }
+        }
+        for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.2; leaf_([Math.cos(a) * h * 0.07, h * 0.4, Math.sin(a) * h * 0.07], [Math.cos(a), 0.3, Math.sin(a)], h * 0.2, LEAVES[i % 3], 0.2); }
+      }, () => { k.ball('plain:#48602f', [0, h * 0.6, 0], [h * 0.3, h * 0.22, h * 0.3], 6); k.ball(bloom, [0, h * 0.8, 0], [h * 0.3, h * 0.17, h * 0.3], 6); });
     });
   });
 }
@@ -79,7 +112,7 @@ export function crucifix(k: InKit, x: number, y: number, z: number, h: number, t
         // the scroll over his head
         k.net(SILVER, 8, 3, (i, j) => [(-0.5 + i / 8) * H * 0.13, bar + H * (0.062 + j * 0.013), 0.012 + H * 0.007 * Math.sin((i / 8) * Math.PI * 2)]);
       });
-      k.stand('crucified', 0, foot + H * 0.02, 0, H * 0.96, 0, t === SILVER ? 'gilt:#cf9a45' : SILVER, 0, { back: 0.002 });
+      k.stand('crucified', 0, foot + H * 0.02, 0, H * 0.96, 0, t === SILVER ? 'gilt:#cf9a45' : SILVER, 0, { back: -0.024 });
     });
   });
 }
