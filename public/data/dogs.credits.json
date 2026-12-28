@@ -1,0 +1,38 @@
+{
+ "shepherd": {
+  "title": "Dog rigged",
+  "by": "Nyilonelycompany",
+  "licence": "CC BY 4.0",
+  "page": "https://sketchfab.com/3d-models/c421cc55801544d1b40d30478fb9d88f"
+ },
+ "doberman": {
+  "title": "доберман dog",
+  "by": "victory_mirosya",
+  "licence": "CC BY 4.0",
+  "page": "https://sketchfab.com/3d-models/2f9986e6ba4345fdabf71ed43c1086dd"
+ },
+ "dachshund": {
+  "title": "Dog Dachshund - Tacskó",
+  "by": "PAndras",
+  "licence": "CC BY 4.0",
+  "page": "https://sketchfab.com/3d-models/046f4d21810e4bf68feabe393a6b83cf"
+ },
+ "boxer": {
+  "title": "Blue eyed boxer dog",
+  "by": "PAndras",
+  "licence": "CC BY 4.0",
+  "page": "https://sketchfab.com/3d-models/8a495827f4c245889ce9be6526e429cd"
+ },
+ "retriever": {
+  "title": "Retriever",
+  "by": "FainoDS",
+  "licence": "CC BY 4.0",
+  "page": "https://sketchfab.com/3d-models/6ff3ec85501e444db8d0161c0dcfaedb"
+ },
+ "setter": {
+  "title": "Rumi the Irish Setter",
+  "by": "Chaitanya Krishnan",
+  "licence": "CC BY 4.0",
+  "page": "https://sketchfab.com/3d-models/f53646f5a179432fb3d47bdf96e48870"
+ }
+}

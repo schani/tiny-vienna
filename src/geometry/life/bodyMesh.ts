@@ -4,12 +4,12 @@ import type { Area } from '../../render/detail';
 import { onLifeView, lifeView } from './kit';
 
 /**
- * People and dogs: one skeleton, moved in the vertex shader. The page hands over where each foot stands on the ground;
+ * People and birds: one skeleton, moved in the vertex shader. The page hands over where each foot stands on the ground;
  * hip, knee and ankle follow from that, so a planted foot stays where it is whatever the body above it does.
  */
 
 /** Which bone a corner follows. */
-export const BONE = { TORSO: 0, LEG_L: 1, LEG_R: 2, ARM_L: 3, ARM_R: 4, HEAD: 5, SKIRT: 6, HANGS_L: 7, HANGS_R: 8, PROP: 9, PAW: 10, WING: 11 } as const;
+export const BONE = { TORSO: 0, LEG_L: 1, LEG_R: 2, ARM_L: 3, ARM_R: 4, HEAD: 5, SKIRT: 6, HANGS_L: 7, HANGS_R: 8, PROP: 9, WING: 10 } as const;
 
 /** Colours: the first seven are chosen per person, 7-10 depend on what they wear, the rest are fixed. */
 export const TINT = {
@@ -68,61 +68,7 @@ export const NARROW = 0.6;
 export const ARM_SWING = 0.52;
 const REACH = 0.9995;
 
-const SKELETON = /* glsl */ `
-attribute vec4 aChain;
-attribute vec4 aBone;
-attribute vec4 iPlace, iTurn, iFootL, iFootR, iArmL, iArmR, iBody;
-attribute uvec4 iLookA, iLookB;
-uniform float uNow;
-vec4 bPlace, bTurn, bFootL, bFootR, bArmL, bArmR, bBody;
-
-struct Bone { mat3 m; vec3 from; vec3 to; };
-vec3 bAt( Bone b, vec3 p ) { return b.to + b.m * ( p - b.from ); }
-bool bWears( int g ) { return ( ( iLookB.w >> uint( g ) ) & 1u ) == 1u; }
-
-mat3 bTorso; vec3 bWaist, bShift;
-vec3 bUpper( vec3 p, float w ) { return bShift + bWaist + mix( p - bWaist, bTorso * ( p - bWaist ), w ); }
-
-/** hip to ankle: thigh, shin and foot */
-void bLeg( vec3 hip, vec3 chainY, vec4 foot, float yaw, float bend, out Bone thigh, out Bone shin, out Bone sole ) {
-  float l1 = chainY.x - chainY.y, l2 = chainY.y - chainY.z;
-  vec3 f = vec3( sin( yaw ), 0.0, cos( yaw ) ), up = vec3( 0.0, 1.0, 0.0 );
-  float piv = ( foot.w > 0.0 ? ${BALL.toFixed(4)} : ${HEEL.toFixed(4)} ) * chainY.x;
-  float c = cos( foot.w ), s = sin( foot.w );
-  vec3 ff = f * c - up * s, uu = up * c + f * s;
-  vec3 ankle = vec3( foot.x, foot.z, foot.y ) + ( f - ff ) * piv + uu * chainY.z;
-  vec3 h = hip + bShift, v = ankle - h;
-  float r = length( v );
-  vec3 t = v / r;
-  r = min( r, ( l1 + l2 ) * ${REACH} );
-  ankle = h + t * r;
-  vec3 knees = normalize( vec3( sin( yaw * 0.8 ), 0.0, cos( yaw * 0.8 ) ) );
-  vec3 x = normalize( cross( knees, t ) );
-  float ca = clamp( ( l1 * l1 + r * r - l2 * l2 ) / ( 2.0 * l1 * r ), -1.0, 1.0 );
-  vec3 k = h + t * l1 * ca + cross( t, x ) * bend * l1 * sqrt( 1.0 - ca * ca );
-  vec3 t1 = normalize( k - h ), t2 = normalize( ankle - k );
-  thigh = Bone( mat3( x, - t1, cross( t1, x ) ), hip, h );
-  shin = Bone( mat3( x, - t2, cross( t2, x ) ), vec3( hip.x, chainY.y, hip.z ), k );
-  sole = Bone( mat3( cross( uu, ff ), uu, ff ), vec3( hip.x, chainY.z, hip.z ), ankle );
-}
-
-void bArm( vec4 arm, out Bone upper, out Bone fore ) {
-  vec3 at = vec3( aChain.xy, aBone.w );
-  float s = sign( at.x ), a = 0.055;
-  vec3 u = vec3( s * sin( a ), - cos( arm.x ) * cos( a ), sin( arm.x ) * cos( a ) );
-  vec3 f = vec3( 0.0, sin( arm.x ), cos( arm.x ) );
-  vec3 x = normalize( cross( f, u ) );
-  f = cross( u, x );
-  upper = Bone( mat3( x, - u, f ), at, at );
-  vec3 d = normalize( u * cos( arm.y ) + ( f * cos( arm.z ) - vec3( s, 0.0, 0.0 ) * sin( arm.z ) ) * sin( arm.y ) );
-  vec3 c = cross( u, d );
-  float k = 1.0 / ( 1.0 + max( -0.98, dot( u, d ) ) );
-  mat3 turn = mat3( vec3( 1.0 - k * ( c.y * c.y + c.z * c.z ), k * c.x * c.y + c.z, k * c.x * c.z - c.y ),
-                    vec3( k * c.x * c.y - c.z, 1.0 - k * ( c.x * c.x + c.z * c.z ), k * c.y * c.z + c.x ),
-                    vec3( k * c.x * c.z + c.y, k * c.y * c.z - c.x, 1.0 - k * ( c.x * c.x + c.y * c.y ) ) );
-  fore = Bone( turn * upper.m, vec3( at.x, aChain.z, at.z ), at + u * ( aChain.y - aChain.z ) );
-}
-
+const WALKED_ON = /* glsl */ `
 /** across, along and yaw of someone after t seconds, and a place in their frame seen from where they were */
 vec3 bWay( float t ) {
   float b = clamp( iFootL.y * t * 0.5, - ${BEND}, ${BEND} );
@@ -174,6 +120,64 @@ void bState() {
   bArmL.w = - 0.05;
   bArmR.w = 0.05;
   bBody = vec4( build.z > 0.0 ? 0.035 : 0.0, max( 0.004, max( dl, dr ) ), 0.0, iBody.w - ${GLIDES}.0 );
+}
+`;
+/** what a body reads and how somebody is walked on; then the bones of people */
+export const SKELETON = /* glsl */ `
+attribute vec4 iPlace, iTurn, iFootL, iFootR, iArmL, iArmR, iBody;
+attribute uvec4 iLookA, iLookB;
+uniform float uNow;
+vec4 bPlace, bTurn, bFootL, bFootR, bArmL, bArmR, bBody;
+${WALKED_ON}`;
+const BONES = /* glsl */ `
+attribute vec4 aChain;
+attribute vec4 aBone;
+
+struct Bone { mat3 m; vec3 from; vec3 to; };
+vec3 bAt( Bone b, vec3 p ) { return b.to + b.m * ( p - b.from ); }
+bool bWears( int g ) { return ( ( iLookB.w >> uint( g ) ) & 1u ) == 1u; }
+
+mat3 bTorso; vec3 bWaist, bShift;
+vec3 bUpper( vec3 p, float w ) { return bShift + bWaist + mix( p - bWaist, bTorso * ( p - bWaist ), w ); }
+
+/** hip to ankle: thigh, shin and foot */
+void bLeg( vec3 hip, vec3 chainY, vec4 foot, float yaw, float bend, out Bone thigh, out Bone shin, out Bone sole ) {
+  float l1 = chainY.x - chainY.y, l2 = chainY.y - chainY.z;
+  vec3 f = vec3( sin( yaw ), 0.0, cos( yaw ) ), up = vec3( 0.0, 1.0, 0.0 );
+  float piv = ( foot.w > 0.0 ? ${BALL.toFixed(4)} : ${HEEL.toFixed(4)} ) * chainY.x;
+  float c = cos( foot.w ), s = sin( foot.w );
+  vec3 ff = f * c - up * s, uu = up * c + f * s;
+  vec3 ankle = vec3( foot.x, foot.z, foot.y ) + ( f - ff ) * piv + uu * chainY.z;
+  vec3 h = hip + bShift, v = ankle - h;
+  float r = length( v );
+  vec3 t = v / r;
+  r = min( r, ( l1 + l2 ) * ${REACH} );
+  ankle = h + t * r;
+  vec3 knees = normalize( vec3( sin( yaw * 0.8 ), 0.0, cos( yaw * 0.8 ) ) );
+  vec3 x = normalize( cross( knees, t ) );
+  float ca = clamp( ( l1 * l1 + r * r - l2 * l2 ) / ( 2.0 * l1 * r ), -1.0, 1.0 );
+  vec3 k = h + t * l1 * ca + cross( t, x ) * bend * l1 * sqrt( 1.0 - ca * ca );
+  vec3 t1 = normalize( k - h ), t2 = normalize( ankle - k );
+  thigh = Bone( mat3( x, - t1, cross( t1, x ) ), hip, h );
+  shin = Bone( mat3( x, - t2, cross( t2, x ) ), vec3( hip.x, chainY.y, hip.z ), k );
+  sole = Bone( mat3( cross( uu, ff ), uu, ff ), vec3( hip.x, chainY.z, hip.z ), ankle );
+}
+
+void bArm( vec4 arm, out Bone upper, out Bone fore ) {
+  vec3 at = vec3( aChain.xy, aBone.w );
+  float s = sign( at.x ), a = 0.055;
+  vec3 u = vec3( s * sin( a ), - cos( arm.x ) * cos( a ), sin( arm.x ) * cos( a ) );
+  vec3 f = vec3( 0.0, sin( arm.x ), cos( arm.x ) );
+  vec3 x = normalize( cross( f, u ) );
+  f = cross( u, x );
+  upper = Bone( mat3( x, - u, f ), at, at );
+  vec3 d = normalize( u * cos( arm.y ) + ( f * cos( arm.z ) - vec3( s, 0.0, 0.0 ) * sin( arm.z ) ) * sin( arm.y ) );
+  vec3 c = cross( u, d );
+  float k = 1.0 / ( 1.0 + max( -0.98, dot( u, d ) ) );
+  mat3 turn = mat3( vec3( 1.0 - k * ( c.y * c.y + c.z * c.z ), k * c.x * c.y + c.z, k * c.x * c.z - c.y ),
+                    vec3( k * c.x * c.y - c.z, 1.0 - k * ( c.x * c.x + c.z * c.z ), k * c.y * c.z + c.x ),
+                    vec3( k * c.x * c.z + c.y, k * c.y * c.z - c.x, 1.0 - k * ( c.x * c.x + c.y * c.y ) ) );
+  fore = Bone( turn * upper.m, vec3( at.x, aChain.z, at.z ), at + u * ( aChain.y - aChain.z ) );
 }
 
 void bPose( inout vec3 p, inout vec3 n ) {
@@ -256,20 +260,6 @@ void bPose( inout vec3 p, inout vec3 n ) {
       p = bUpper( mix( a, b, u ), 1.0 );
       n = bTorso * mix( ma * n, mb * n, u );
     }
-  } else if ( part == ${BONE.PAW} ) {
-    // dogs trot: the paws across from each other move together
-    bool pair = aChain.x * aBone.w > 0.0;
-    vec4 foot = pair ? bFootL : bFootR;
-    float yaw = pair ? bArmL.w : bArmR.w;
-    foot.xy += vec2( cos( yaw ) * aChain.x + sin( yaw ) * aBone.w, cos( yaw ) * aBone.w - sin( yaw ) * aChain.x );
-    Bone thigh, shin, sole;
-    bLeg( vec3( aChain.xy, aBone.w ), aChain.yzw, foot, yaw, -1.0, thigh, shin, sole );
-    vec3 a, b; mat3 ma, mb;
-    if ( u < 1.0 ) { a = p + bShift; ma = mat3( 1.0 ); b = bAt( thigh, p ); mb = thigh.m; }
-    else if ( u < 2.0 ) { a = bAt( thigh, p ); ma = thigh.m; b = bAt( shin, p ); mb = shin.m; u -= 1.0; }
-    else { a = bAt( shin, p ); ma = shin.m; b = bAt( sole, p ); mb = sole.m; u -= 2.0; }
-    n = mix( ma * n, mb * n, u );
-    p = mix( a, b, u );
   } else if ( part == ${BONE.WING} ) {
     // from the shoulder, the outer half once more
     float s = sign( aChain.x ), a = s * bArmL.x * ( 1.0 + 0.5 * u );
@@ -318,7 +308,7 @@ function bodyMaterial(): THREE.MeshStandardMaterial {
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uNow = bodyClock;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${SKELETON}${fixedTint()}${LOOK}varying vec3 vTint;\nvarying float vFade;`)
+      .replace('#include <common>', `#include <common>\n${SKELETON}${BONES}${fixedTint()}${LOOK}varying vec3 vTint;\nvarying float vFade;`)
       .replace('#include <beginnormal_vertex>', 'vec3 bP = position, objectNormal = normal;\nbPose( bP, objectNormal );\nvTint = bTint();\nvFade = bBody.w;')
       .replace('#include <begin_vertex>', 'vec3 transformed = bP;');
     shader.fragmentShader = shader.fragmentShader
@@ -335,11 +325,17 @@ function bodyDepth(): THREE.MeshDepthMaterial {
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uNow = bodyClock;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${SKELETON}`)
+      .replace('#include <common>', `#include <common>\n${SKELETON}${BONES}`)
       .replace('#include <begin_vertex>', 'vec3 transformed = position, bN = vec3( 0.0, 1.0, 0.0 );\nbPose( transformed, bN );');
   };
   m.customProgramCacheKey = () => 'tiny-wien-body-depth-v2';
   return (depth = m);
+}
+
+/** what somebody is made of, if not a person */
+export interface Kind {
+  material: THREE.Material;
+  depth: THREE.Material;
 }
 
 /** the same person close up, across a square and from high above */
@@ -396,7 +392,7 @@ export class BodyMesh {
   private readonly moved: number[] = [];
   private readonly changed: number[] = [];
 
-  constructor(shapes: Shapes, readonly capacity: number, name: string) {
+  constructor(shapes: Shapes, readonly capacity: number, name: string, private readonly kind?: Kind) {
     this.p = new Float32Array(capacity * POSE);
     this.look = new Uint32Array(capacity * 8);
     this.drawn = new Int32Array(capacity).fill(-1);
@@ -423,11 +419,11 @@ export class BodyMesh {
     return out;
   }
   private drawnAs(g: THREE.BufferGeometry, name: string): THREE.Mesh {
-    const m = new THREE.Mesh(g, bodyMaterial());
+    const m = new THREE.Mesh(g, this.kind?.material ?? bodyMaterial());
     m.name = name;
     m.frustumCulled = false;
     m.castShadow = m.receiveShadow = true;
-    m.customDepthMaterial = bodyDepth();
+    m.customDepthMaterial = this.kind?.depth ?? bodyDepth();
     return m;
   }
 

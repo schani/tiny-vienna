@@ -4,8 +4,9 @@ import type { Pt2 } from '../../types';
 import { groundHeight, standingLift } from '../terrain';
 import { meetsWall, terraceWay } from '../terrace';
 import { BodyMesh, P, POSE, setBodyClock, WEAR, wears } from './bodyMesh';
-import { bodyShapes, DOG, dogShapes, type BodyKind } from './figures';
-import { advance, aim, giveFeet, newFeet, newGlide, setFeet, stepFeet, stepLength, takeFeet, writeFeet, writeGlide, type Body, type Feet, type Glide } from './gait';
+import { breeds } from './dogs';
+import { bodyShapes, type BodyKind } from './figures';
+import { advance, aim, giveFeet, newFeet, newGlide, setFeet, stepFeet, stepLength, takeFeet, writeFeet, writeGlide, type Body, type Feet, type Glide, type Limbs } from './gait';
 import { BLOCK, GRASS, KEEP_OUT, PARKED, ROAD, TRACK, WATER, polyline, sampleAt, type Polyline, type WalkGrid } from './grid';
 import { lifeView, pick, rng } from './kit';
 import type { Road } from './road';
@@ -86,6 +87,8 @@ interface Agent {
 }
 
 interface Dog extends Body {
+  mesh: BodyMesh;
+  legs: Limbs;
   slot: number;
   size: number;
   feet: Feet;
@@ -117,12 +120,8 @@ export interface Crowd {
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** `movers` adds what drives at the moment to a list; `wheels` knows the ground vehicles are about to need. */
-/** coat, chest and muzzle, ears, feet; whether the ears hang and the coat is long: retriever, black labrador, beagle, vizsla, collie, terrier, husky, pointer, golden, shepherd */
-const DOGS: Array<[string, string, string, string, boolean, boolean]> = [
-  ['#b98e58', '#cdaa7c', '#a67c49', '#b98e58', true, false], ['#1d1b1b', '#262322', '#181616', '#1f1c1b', true, false], ['#7b4c2a', '#e2d8c8', '#6b3f22', '#d8ccba', true, false],
-  ['#7d563c', '#86603f', '#6f4a33', '#7d563c', true, false], ['#201d1c', '#e6e0d6', '#201d1c', '#d9d2c6', false, true], ['#c9bda8', '#d8cfbe', '#a98f6c', '#c9bda8', false, true],
-  ['#55555a', '#d6d3cd', '#45454a', '#c9c5bd', false, true], ['#4a3324', '#8d7a69', '#3f2a1d', '#6d5646', true, false], ['#c08f55', '#d9b888', '#b07f47', '#c79a63', true, true], ['#5b4430', '#a07a4e', '#2e2520', '#9a744a', false, false],
-];
+/** collars */
+const LEATHER = ['#8e2f2a', '#26314a', '#2b2826', '#6b4a2c', '#3d5a45'];
 
 export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers: (out: Mover[]) => void, wheels?: Pick<Road, 'bars' | 'aside' | 'on'>): Crowd {
   const group = new THREE.Group();
@@ -135,8 +134,12 @@ export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers
     group.add(m.mesh);
     return [k, m];
   })) as Record<BodyKind, BodyMesh>;
-  const dogMesh = new BodyMesh(dogShapes(), 40, 'dogs');
-  group.add(dogMesh.mesh);
+  const dogMeshes = breeds().map((b) => {
+    const mesh = new BodyMesh(b.shapes, 12, `dogs-${b.breed}`, b.kind);
+    group.add(mesh.mesh);
+    // their steps are shorter than those of people with legs as long
+    return { mesh, legs: { hip: b.hip * 0.6, hipX: 0, knee: b.hip * 0.3, ankle: b.hip * 0.04 } };
+  });
 
   // ---- ways ----
   const s = { x: 0, z: 0, fx: 0, fz: 0 };
@@ -426,15 +429,15 @@ export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers
     ag.pace = paceOf(kind, role);
     ag.night = R() < 0.16;
     drop(ag);
-    if (R() >= 0.025 || kind === 'child' || dogs.length >= dogMesh.capacity) continue;
-    const slot = dogMesh.alloc();
-    const dog: Dog = { slot, size: R() < 0.35 ? 0.5 + R() * 0.2 : 0.8 + R() * 0.4, feet: newFeet(R), settled: false, glides: false, glide: newGlide(), gaze: 0, clock: R() * 60, x: ag.w.x, z: ag.w.z, yaw: ag.w.yaw, speed: ag.w.speed, turn: 0 };
+    if (R() >= 0.025 || kind === 'child' || !dogMeshes.length) continue;
+    const { mesh, legs } = pick(R, dogMeshes), slot = mesh.alloc();
+    if (slot < 0) continue;
+    const dog: Dog = { mesh, legs, slot, size: 0.92 + R() * 0.14, feet: newFeet(R), settled: false, glides: false, glide: newGlide(), gaze: 0, clock: R() * 60, x: ag.w.x, z: ag.w.z, yaw: ag.w.yaw, speed: ag.w.speed, turn: 0 };
     dog.feet.stance = [0.02, -0.02];
     dog.feet.out = 0;
     ag.dog = dogs.push(dog) - 1;
     // coat, chest and muzzle, ears, feet; ears hang; long-haired
-    const [coat, chest, ears, paws, hang, long] = pick(R, DOGS);
-    dogMesh.dress(slot, { top: hex(coat), bottom: hex(chest), skin: 0, hair: hex(ears), accent: hex(pick(R, ['#8e2f2a', '#26314a', '#2b2826', '#6b4a2c', '#3d5a45'])), shoes: hex(paws), coat: 0, mask: (1 << (hang ? WEAR.SHORT_HAIR : WEAR.LONG_HAIR)) | (long ? 1 << WEAR.VEIL : 0), girth: 0.24, wide: 0 });
+    mesh.dress(slot, { top: Math.floor(R() * 0xffffff), bottom: 0, skin: 0, hair: 0, accent: hex(pick(R, LEATHER)), shoes: 0, coat: 0, mask: 0, girth: 0.24, wide: 0 });
     counts.dogs = dogs.length;
   }
 
@@ -919,14 +922,13 @@ export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers
   };
   const street = (x: number, z: number) => 0.2 + groundHeight(x, z);
 
-  const DOG_LEGS = { hip: DOG.hip, hipX: 0, knee: DOG.knee, ankle: DOG.ankle };
   /** `dt` seconds have passed; from `afar` the shader does the walking for about as long again */
   const walkDog = (dog: Dog, w: Walker, dt: number, afar: boolean): void => {
-    const { p } = dogMesh, o = dog.slot * POSE;
+    const { mesh, legs } = dog, { p } = mesh, o = dog.slot * POSE;
     if (dog.glides) {
       advance(dog, dog.glide, 0);
       if (!afar) {
-        giveFeet(dog, dog.glide, dog.feet, DOG_LEGS, dog.size, ground);
+        giveFeet(dog, dog.glide, dog.feet, legs, dog.size, ground);
         dog.glides = false;
       }
     }
@@ -951,12 +953,12 @@ export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers
     }
     const glides = afar && dog.speed > 0.1;
     if (glides) {
-      const step = stepLength(dog.speed, DOG.hip * dog.size);
+      const step = stepLength(dog.speed, legs.hip * dog.size);
       if (!dog.glides) takeFeet(dog, dog.glide, dog.settled ? dog.feet : null, step, 0);
       aim(dog, dog.glide, step, 0);
-    } else if (dog.glides) giveFeet(dog, dog.glide, dog.feet, DOG_LEGS, dog.size, ground);
-    else if (!dog.settled) setFeet(dog.feet, dog, DOG_LEGS, dog.size, ground, 0.1);
-    if (!glides) stepFeet(dog.feet, dog, DOG_LEGS, dog.size, dt, ground);
+    } else if (dog.glides) giveFeet(dog, dog.glide, dog.feet, legs, dog.size, ground);
+    else if (!dog.settled) setFeet(dog.feet, dog, legs, dog.size, ground, 0.1);
+    if (!glides) stepFeet(dog.feet, dog, legs, dog.size, dt, ground);
     dog.settled = true;
     dog.glides = glides;
     dog.clock += dt;
@@ -970,13 +972,11 @@ export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers
     dog.gaze += ((Math.sin(dog.clock * 0.7) + Math.sin(dog.clock * 0.41)) * 0.35 - dog.gaze) * Math.min(1, dt * 3);
     p[o + P.HEAD_YAW] = dog.gaze;
     p[o + P.HEAD_PITCH] = Math.max(0, Math.sin(dog.clock * 0.29) - 0.4) * 0.7;
-    if (glides) writeGlide(p, o, dog, dog.glide, DOG_LEGS, 0, 0, 0);
+    if (glides) writeGlide(p, o, dog, dog.glide, legs, 0, 0, 0);
     else {
-      writeFeet(p, o, dog.feet, dog, DOG_LEGS, dog.size, dt);
-      p[o + P.DROP] = Math.max(p[o + P.DROP], 0.018);
-      p[o + P.LA] = p[o + P.RA] = 0;
+      writeFeet(p, o, dog.feet, dog, legs, dog.size, dt);
     }
-    dogMesh.put(dog.slot);
+    mesh.put(dog.slot);
   };
 
   /** Out of the picture people go straight on, without regard to each other. False where they would step into it. */
@@ -1064,7 +1064,7 @@ export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers
     w.forget();
     w.mesh.take(w.slot);
     if (dog < 0) return;
-    dogMesh.take(dogs[dog].slot);
+    dogs[dog].mesh.take(dogs[dog].slot);
     dogs[dog].settled = dogs[dog].glides = false;
   };
   /** People go home, or come out, by fading. False once they are gone. */
@@ -1211,7 +1211,7 @@ export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers
       });
     }
     for (const m of everyone) m.send();
-    dogMesh.send();
+    for (const d of dogMeshes) d.mesh.send();
   };
 
   return {

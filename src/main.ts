@@ -26,6 +26,7 @@ import { getStreetscapeData, setStreetscapeData, setStreetscapeSurfaces, type St
 import { setLifeView } from './geometry/life/kit';
 import { peopleFrom } from './geometry/life/bodyMesh';
 import { rideView } from './geometry/life/ride';
+import { loadDogs } from './geometry/life/dogs';
 import { buildLivingCity, type FollowMode } from './geometry/living';
 import { buildTrees } from './geometry/trees';
 import { hireHeroBuilders } from './geometry/heroes';
@@ -77,6 +78,7 @@ async function init() {
       .then(([bin, ridges]) => ({ ...parseRoofs(bin), ridges }))
       .catch(() => null),
     fetch('./data/facades.json').then((r) => r.json() as Promise<Record<string, FacadeRecord>>),
+    loadDogs('./data/'),
     loadTerrain(),
     loadCover().catch(() => undefined),
   ]);
