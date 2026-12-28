@@ -94,14 +94,14 @@ function riesentor(k: DomKit) {
   k.deck('block:#8f867a', [[-2.8, 1.75], [2.8, 1.75], [1.5, -1.7], [-1.5, -1.7]], 0.24);
   k.both(() => {
     // jambs: a salient corner between every two shafts, everything steps along the same broken line above
-    const zig = (near: number, far: number): V2[] => {
-      const p: V2[] = [step(5.75, far)];
+    const zig = (near: number, far: number, end = 5.75): V2[] => {
+      const p: V2[] = [step(end, far)];
       for (let i = 5; i >= 0; i--) p.push(step(i, near), ...(i ? [step(i - 0.5, far)] : []));
       return [...p, step(-0.6, far)];
     };
     k.mould(PORCH, zig(-0.1, 0.09), [[0, 0.2], [0, 3.32]]);
     k.mould(CARVED, zig(-0.1, 0.09), [[0, 3.1], [0.03, 3.13], [0.03, 3.18], [0, 3.2]]);
-    k.mould(PORCH, zig(0.05, 0.12), [[0.12, 0.2], [0.12, 0.42], [0.08, 0.5], [-0.1, 0.52]]);
+    k.mould(PORCH, zig(0.05, 0.12, 5.3), [[0.12, 0.2], [0.12, 0.42], [0.08, 0.5], [-0.1, 0.52]]);
     k.mould(PORCH, zig(-0.1, 0.03), [[0, 3.3], [0.02, 3.9]]);
     // blocks over the capitals with the band of carvings between two rolls
     const block: V2[] = [step(5.7, 0.08)];
@@ -177,14 +177,7 @@ function riesentor(k: DomKit) {
   k.sheet(DIM, field, [], -1.42);
   k.sheet(PORCH, [[-1.3, 0.2], [-1.05, 0.2], [-1.05, 3.6], [-0.98, 3.85], [-0.8, 4], [-0.8, 4.1], [0.8, 4.1], [0.8, 4], [0.98, 3.85], [1.05, 3.6], [1.05, 0.2], [1.3, 0.2], [1.3, SPRING], [-1.3, SPRING]], [], -1.36);
   k.mould(CARVED, [[-1.2, -1.42], [1.2, -1.42]], [[0, 4.3], [0.09, 4.33], [0.09, 4.4], [0, 4.43]]);
-  k.quad('#231d18', [-1.1, 0.2, -1.62], [1.1, 0.2, -1.62], [1.1, 4.2, -1.62], [-1.1, 4.2, -1.62]);
-  for (const s of [-1, 1]) {
-    k.box('#35281f', s * 0.53 - 0.51, s * 0.53 + 0.51, 0.26, 3.98, -1.62, -1.56);
-    for (const [y0, y1] of [[0.45, 1.25], [1.45, 3.75]]) {
-      k.box('glass:#3a4046', s * 0.53 - 0.38, s * 0.53 + 0.38, y0, y1, -1.56, -1.55);
-      for (let q = -3; q <= 3; q++) k.box('#241c16', s * 0.53 + q * 0.127 - 0.011, s * 0.53 + q * 0.127 + 0.011, y0, y1, -1.55, -1.53);
-    }
-  }
+  // the leaves of the door move: geometry/dom/doors.ts
 }
 
 /** porch before the west wall, local z = 1.75 at its front */

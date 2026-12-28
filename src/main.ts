@@ -7,6 +7,7 @@ import { loadCover, showCover } from './geometry/cover';
 import { ROAD, TRACK } from './geometry/life/grid';
 import { Minimap } from './minimap';
 import { Walk } from './walk';
+import { Indoors } from './render/indoors';
 import { Satellite } from './satellite';
 import { ontoMap, OUTLINE_BOX } from './outline';
 import { groupBuildings, landmarkOf } from './landmarks';
@@ -23,6 +24,7 @@ import { indexFootprints } from './geometry/footprints';
 import type { RoadsDetail } from './geometry/streets';
 import { getStreetscapeData, setStreetscapeData, setStreetscapeSurfaces, type StreetscapeData } from './geometry/streetscape';
 import { setLifeView } from './geometry/life/kit';
+import { peopleFrom } from './geometry/life/bodyMesh';
 import { rideView } from './geometry/life/ride';
 import { buildLivingCity, type FollowMode } from './geometry/living';
 import { buildTrees } from './geometry/trees';
@@ -287,11 +289,16 @@ async function init() {
   scene.add(highlights);
   const seasonal = new THREE.Group();
   scene.add(seasonal);
+  // the inside of the cathedral, its floor as high as the square before the west door
+  const cathedral = new THREE.Matrix4().makeRotationY(THREE.MathUtils.degToRad(-35)).setPosition(219.82, 0, -275.37);
+  const threshold = new THREE.Vector3(-34.5, 0, 0.8).applyMatrix4(cathedral);
+  cathedral.elements[13] = groundHeight(threshold.x, threshold.z);
+  const indoors = new Indoors(renderer, cathedral, () => pipeline.sceneTarget);
   const painter = (stage = new Stage(
     renderer,
     scene,
     { sun, sky: skyLight, fill, direction: atmosphere.light },
-    { still: [...masses, groundRes.group, statues.group, trees.litter, seasonal, living.parked], grove: trees.group, moving: [living.group, scenes.group, highlights] },
+    { still: [...masses, groundRes.group, statues.group, trees.litter, seasonal, living.parked], grove: trees.group, moving: [living.group, scenes.group, highlights, indoors.doors.group] },
     controller,
     () => pipeline.grid,
     (v) => {
@@ -700,9 +707,11 @@ async function init() {
 
   // on foot through the streets
   const walk = new Walk(canvas, living.grid, (x, z, on) => {
+    const floor = indoors.floor(x, z);
+    if (floor !== null) return floor;
     const y = on.height(x, z, on.free(x, z, ROAD | TRACK) ? 0.32 : 0.2);
     return y + (y > 1 ? standingLift(x, y, z) : groundHeight(x, z));
-  });
+  }, (x, z, from) => indoors.free(x, z, from));
   const mapCanvas = document.getElementById('minimap') as HTMLCanvasElement;
   const minimap = new Minimap(mapCanvas, data, roadsDetail, allBuildings, data.landmarks);
   const walkBar = document.getElementById('walk-bar')!;
@@ -720,6 +729,7 @@ async function init() {
     }
     return best;
   };
+  const outside = () => ({ sun: atmosphere.light, sunLight: G.gSunLight.value, zenith: G.gZenith.value, horizon: G.gHorizon.value, night: atmosphere.look.night, time: atmosphere.time });
   let cutOnMap = false;
   const setWalk = (on: boolean, x = controller.view.x, z = controller.view.z, azimuth = controller.view.azimuth) => {
     if (on === walk.on) return;
@@ -738,6 +748,9 @@ async function init() {
       walk.leave();
       living.walker = null;
       pipeline.setStreet(null, G.gZenith.value, 0, 0, 0, 0);
+      indoors.update(null, outside(), 0);
+      peopleFrom(null);
+      pipeline.setEyes(1, 0);
       thrift = 0;
       fit();
       controller.asleep = false;
@@ -818,7 +831,7 @@ async function init() {
   if (params.has('satellite')) setSatellite(true);
   atmosphere.update(0, controller.camera, controller.zoom, false, true);
 
-  (window as unknown as Record<string, unknown>).__tinyWien = { scenes, controller, cutaway, living, applyMood, setClock, setSeason, setWeather, atmosphere, grid, stage, satellite, G, pipeline, data, scene, renderer, tour, walk, setWalk };
+  (window as unknown as Record<string, unknown>).__tinyWien = { scenes, controller, cutaway, living, applyMood, setClock, setSeason, setWeather, atmosphere, grid, stage, satellite, G, pipeline, data, scene, renderer, tour, walk, setWalk, indoors };
 
   pipeline.prepare(scene, controller.camera);
   await Promise.all([compiled(renderer), painter.ready]);
@@ -860,11 +873,14 @@ async function init() {
     setLifeView(painter.streetArea(camera.position, -e[8] / flat, -e[10] / flat), false, 13);
     rideView.zoom = 9;
     pipeline.setStreet(camera, G.gZenith.value, azimuth, walk.tilt, atmosphere.time, gap / 1000);
-    pipeline.render((target) => painter.walk(target, camera, atmosphere.look.night));
+    peopleFrom(camera.position);
+    indoors.update(camera.position, outside(), dt);
+    pipeline.setEyes(indoors.exposure, indoors.within);
+    pipeline.render((target) => painter.walk(target, camera, atmosphere.look.night, indoors));
     air.density = clear;
     G.gMist.value.x = over;
     minimap.draw(at.x, at.z, azimuth, walk.dash, dt, living.movers);
-    if (frameCount % 15 === 0) streetSign.textContent = streetName(at.x, at.z);
+    if (frameCount % 15 === 0) streetSign.textContent = indoors.holds(camera.position) ? 'Stephansdom' : streetName(at.x, at.z);
   };
   const animate = (now: number) => {
     requestAnimationFrame(animate);

@@ -45,7 +45,9 @@ export class Walk {
     private readonly dom: HTMLElement,
     private readonly grid: () => WalkGrid | null,
     /** height of the paving */
-    private readonly ground: (x: number, z: number, on: WalkGrid) => number
+    private readonly ground: (x: number, z: number, on: WalkGrid) => number,
+    /** where one can go under a roof; null for places the grid knows about */
+    private readonly under: (x: number, z: number, from: THREE.Vector3) => boolean | null = () => null
   ) {
     document.addEventListener('pointerlockchange', () => this.on && this.onHold?.(this.held));
     document.addEventListener('mousemove', (e) => this.on && this.held && this.turn(e.movementX, e.movementY, 0.0021));
@@ -190,11 +192,12 @@ export class Walk {
   private go(grid: WalkGrid, far: number): boolean {
     const way = Math.atan2(this.speed.y, this.speed.x);
     const { x, z } = this.at;
+    const free = (px: number, pz: number) => this.under(px, pz, this.at) ?? grid.free(px, pz, SOLID);
     for (const off of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.35, -1.35]) {
       const by = far * Math.cos(off), a = way + off;
       const [nx, nz] = [x + Math.cos(a) * by, z + Math.sin(a) * by];
       // an arm's length from walls, shoulders included
-      if ([-0.8, 0, 0.8].some((b) => !grid.free(nx + Math.cos(a + b) * 0.4, nz + Math.sin(a + b) * 0.4, SOLID)) || !grid.free(nx, nz, SOLID)) continue;
+      if ([-0.8, 0, 0.8].some((b) => !free(nx + Math.cos(a + b) * 0.4, nz + Math.sin(a + b) * 0.4)) || !free(nx, nz)) continue;
       this.at.x = nx;
       this.at.z = nz;
       return true;

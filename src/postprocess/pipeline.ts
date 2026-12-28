@@ -129,7 +129,7 @@ void main() {
  *  3. Edges are smoothed
  */
 export class Pipeline {
-  private sceneTarget!: THREE.WebGLRenderTarget;
+  sceneTarget!: THREE.WebGLRenderTarget;
   private pictureTarget!: THREE.WebGLRenderTarget;
   private postScene = new THREE.Scene();
   private postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -186,6 +186,9 @@ export class Pipeline {
         /** half the width and height of the view, one metre off */
         uLens: { value: new THREE.Vector2(1, 1) },
         uZenith: { value: new THREE.Color() },
+        /** how far the eyes have opened, and whether there is a roof overhead */
+        uExposure: { value: 1 },
+        uInside: { value: 0 },
       },
       fragmentShader: /* glsl */ `
         precision highp float;
@@ -207,6 +210,7 @@ export class Pipeline {
         uniform vec2 uPan;
         uniform mat4 uWorld, uClip;
         uniform float uFoot;
+        uniform float uExposure, uInside;
         uniform vec3 uEye, uZenith;
         uniform vec2 uReach, uLens;
 
@@ -225,7 +229,7 @@ export class Pipeline {
         }
 
         vec3 tonemapColor(vec3 hdr) {
-          return linearToSRGB(acesFilm(hdr * 1.12));
+          return linearToSRGB(acesFilm(hdr * (1.12 * uExposure)));
         }
 
         struct Pixel {
@@ -373,7 +377,7 @@ export class Pipeline {
           vec3 col = raw;
           if (uFoot > 0.5 && pC.depth < 1.0 && uOutlineStrength > 0.0) col = rounded(place, pC, col);
 
-          if (uWet > 0.0 && pC.gloss > 0.04 && (pC.depth < 0.9995 || uFoot > 0.5 && pC.depth < 1.0)) {
+          if (uWet > 0.0 && uInside < 0.5 && pC.gloss > 0.04 && (pC.depth < 0.9995 || uFoot > 0.5 && pC.depth < 1.0)) {
             // slow ripples
             float shift = uRatio * mix(0.6, 1.4, 1.0 - pC.gloss) * sin(css.y * 0.8 + uTime * 3.1 + 1.5 * sin(css.x * 0.05 + uTime));
             vec3 m = uFoot > 0.5 ? mirrorAhead(place, pC.depth, 0.02 * sin(css.y * 0.31 + uTime * 2.7 + 1.5 * sin(css.x * 0.021 + uTime))) : mirror(place, pC.depth, shift);
@@ -472,13 +476,13 @@ export class Pipeline {
               float r = 1.0 + float(i) * 0.3;
               vec2 o = vec2(cos(float(i) * 2.4 + turn), sin(float(i) * 2.4 + turn)) * r * uRatio;
               vec3 h = texture2D(tColor, (place + o) / uResolution).rgb;
-              glow += max(h - 0.95, 0.0) * (1.0 - r / 8.0);
+              glow += max(h * uExposure - 0.95, 0.0) * (1.0 - r / 8.0);
             }
-            col += min(glow * 0.05, vec3(0.5)) * uNightFactor;
+            col += min(glow * 0.05, vec3(0.5)) * uNightFactor * (1.0 - uInside);
           }
 
           // Falling rain and snow, in several depths
-          if (uRain > 0.0) {
+          if (uRain > 0.0 && uInside < 1.0) {
             for (int i = 0; i < 3; i++) {
               float n = float(i);
               vec2 p = css + uPan * (0.6 + n * 0.3) + vec2(-n * 11.0, 0.0);
@@ -489,10 +493,10 @@ export class Pipeline {
               float cell = floor(y / 62.0), on = step(1.0 - 0.13 * uRain, hash(vec2(lane, cell + n * 7.0)));
               float t = mod(y, 62.0) / (13.0 + n * 6.0);
               float drop = (t < 1.0 ? sin(t * 3.1416) : 0.0) * smoothstep(0.62, 0.1, abs(fract(p.x / wide) - 0.5) * wide);
-              col = mix(col, vec3(0.78, 0.84, 0.92) * (1.0 - 0.45 * uNightFactor), on * drop * 0.34);
+              col = mix(col, vec3(0.78, 0.84, 0.92) * (1.0 - 0.45 * uNightFactor), on * drop * 0.34 * (1.0 - uInside));
             }
           }
-          if (uSnow > 0.0) {
+          if (uSnow > 0.0 && uInside < 1.0) {
             for (int i = 0; i < 4; i++) {
               float n = float(i);
               vec2 p = css + uPan * (0.5 + n * 0.25);
@@ -503,7 +507,7 @@ export class Pipeline {
               float r = 0.75 + n * 0.32;
               vec2 f = p - c * size - 2.5 - vec2(hash(c + n), hash(c + n + 31.0)) * (size - 5.0);
               float flake = smoothstep(r + 0.45, r - 0.45, length(f));
-              if (hash(c + n * 13.0) < 0.6 * uSnow) col = mix(col, vec3(0.95, 0.97, 1.0) * (1.0 - 0.3 * uNightFactor), flake * 0.85);
+              if (hash(c + n * 13.0) < 0.6 * uSnow) col = mix(col, vec3(0.95, 0.97, 1.0) * (1.0 - 0.3 * uNightFactor), flake * 0.85 * (1.0 - uInside));
             }
           }
 
@@ -586,6 +590,12 @@ export class Pipeline {
     const css = this.grid.h / this.grid.ratio / THREE.MathUtils.degToRad(camera.fov);
     u.uPan.value.set((-yaw * css) % 4096, (pitch * css) % 4096);
     u.uTime.value = time;
+  }
+
+  /** `exposure`: how far the eyes have opened; `inside`: 1 under a roof */
+  setEyes(exposure: number, inside: number) {
+    this.postMat.uniforms.uExposure.value = exposure;
+    this.postMat.uniforms.uInside.value = inside;
   }
 
   /** Fits the picture to a page of this size in CSS pixels on a screen of `density` pixels each. */

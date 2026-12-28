@@ -53,6 +53,13 @@ Measure with `scripts/check_traffic.mjs` and `scripts/check_walkers.mjs`.
 - [ ] Street stands all follow the one at Seilergasse; no photos found of the two in Kupferschmiedgasse.
 - [ ] Hochhaus Herrengasse lacks the black "Post 1014 Wien" band.
 
+## Stephansdom inside
+
+- [ ] Still shut: the catacombs, the Barbara-, Eligius- and Tirnakapelle, both towers, the gallery of the great organ.
+- [ ] Measure the pulpit, the side altars and the pews against a plan; their places are estimated from photographs.
+- [ ] Replace the invented inscriptions on the tablets and tombstones by the real ones; the saints on the piers and altars stand in for the real figures.
+- [ ] Visitors and Mass: nobody is in the church.
+
 ## Statues
 
 - [ ] Wording not confirmed by a photo: Joseph II, Albrecht, Kaiser Franz, Papstkreuz, National Library, parts of Otto Wagner, Mariensäule and Pestsäule.

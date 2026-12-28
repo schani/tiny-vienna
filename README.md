@@ -67,6 +67,9 @@ Coordinates are metres from 48.2061° N, 16.37° E: x east, y up, z south.
 - `src/render/shading.ts`: what all lit materials share, patched into three's shader chunks: stored light, sky reflections, wet, snow, mist
 - `src/render/lightGrid.ts`, `lamps.ts`, `floodlights.ts`: 3D grids of skylight, bounced light and lamplight, computed on the graphics card at start and when the sun moves
 - `src/render/sky.ts`, `atmosphere.ts`: sun path, colours by sun height, weather
+- `src/geometry/dom/`: the inside of the Stephansdom. `shell.ts` and `vaults.ts` build walls, piers and net vaults, `furniture.ts` and `altars.ts` what stands in it, `plan.ts` where one can walk. A worker builds it when somebody on foot comes within 150 m, and it is forgotten 330 m away
+- `src/render/nave.ts`, `naveShader.ts`: its light. Skylight, lamps and 17 positions of the sun are traced from wall to wall beforehand (`node scripts/bake_dom_light.mjs`, some minutes; again whenever walls, windows or large furniture move); the sun's beams through the coloured glass, the mirror in the floor and the dust are computed as one looks
+- `src/render/indoors.ts`: joins it to the city: opens the Riesentor, shows each through the doorway of the other, and lets the eyes get used to the dark
 - `src/walk.ts`: on foot; `src/render/heaven.ts`: the sky seen from the street. The scene is then drawn in perspective in every frame, near and far parts one after the other
 - `src/render/free.ts`: gives large arrays back to the system at once; browsers wait too long, and the page would run out of memory while loading
 - `src/satellite.ts`: 🛰 looks straight down and lays the city's orthophoto over the picture, half and half, to check the model against it (also `?satellite`); its tiles come straight from the Stadt Wien server (CC BY 4.0)
@@ -98,6 +101,7 @@ Open issues are in [TODO.md](TODO.md).
 - Ground heights are within 0.2 m of the city's model on 99 % of the street area; retaining walls and the Burggarten's edge are smoothed over 8 m.
 - Courtyard and rear walls, ramp depths and many shopfronts are assumed.
 - Roof furniture: on 40 roofs kept out of the learning 80 % of the chimneys and 64 % of the dormers were found; 25 % of the drawn chimneys and 19 % of the drawn dormers were something else. Heights come from 2015; attics built since follow LOD2 or the photo. 55 roofs no source shows have assumed furniture.
+- Stephansdom inside: plan, vaults, pulpit, organ and the larger altars follow photographs; sizes and places of smaller things are estimates. Side altars reuse statues from elsewhere in the map as saints. The inscriptions on the tablets are invented, in the manner of their time. The catacombs, the side chapels behind closed doors and the towers cannot be entered.
 - Street lamps near the edge of the map are placed by spacing, not from data, except on the Freyung and at the Burgtor.
 
 ## Credits
@@ -105,4 +109,5 @@ Open issues are in [TODO.md](TODO.md).
 - © OpenStreetMap contributors (ODbL).
 - Stadt Wien – data.wien.gv.at (CC BY 4.0): street surfaces, trees, stops, LOD2.1 roof model, surface model, ground model, orthophoto; also `reference/streets/ortho`.
 - Statue photos: Wikimedia Commons, credited on each card and in `public/photos/statues/credits.json`.
+- Paintings in the Stephansdom (`public/data/dom-pictures.jpg`, CC BY-SA 4.0): works of the 17th and 18th centuries, straightened out of photos by Der Kompakte, Uoaei1 and Ricardalovesmonuments on Wikimedia Commons (CC BY-SA 3.0); links in `reference/photos/dom-inside/credits.json`.
 - Reference photos: Wikimedia Commons under their own licences, with author, licence and page in the JSON files under `reference/`. A `crop.jpg` is cut from the photos beside it.

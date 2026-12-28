@@ -1,0 +1,153 @@
+import { AXIS } from '../heroes/domRoof';
+import type { Tint, V2, V3 } from '../heroes/churchKit';
+import { CELL, DEEPER, type InKit, pointed, STONE } from './insideKit';
+
+/** Vaults: every ceiling is the upper of two pointed barrels that cross, and ribs in a net are laid on its underside. */
+
+export type Net = 'star' | 'rhombs' | 'cross';
+export interface Vault {
+  /** walls or arches it stands on, x along the nave and d from the middle */
+  x: V2;
+  d: V2;
+  /** height where it starts, of its crown, and of the arches toward the sides */
+  foot: number;
+  top: number;
+  side: number;
+  net: Net;
+  /** what carries an arch across at the end toward the west, toward the east */
+  arches?: [boolean, boolean];
+}
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+/** the larger of two, rounded where they meet */
+const over = (a: number, b: number, k = 0.3) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * 0.25; };
+
+export class Ceiling {
+  readonly list: Array<Vault & { at: (x: number, d: number) => number }> = [];
+  add(v: Vault): this {
+    const [cx, cd] = [(v.x[0] + v.x[1]) / 2, (v.d[0] + v.d[1]) / 2];
+    const f = pointed((v.d[1] - v.d[0]) / 2, v.top - v.foot), g = pointed((v.x[1] - v.x[0]) / 2, v.side - v.foot);
+    this.list.push({ ...v, at: (x, d) => v.foot + over(f(d - cd), g(x - cx)) });
+    return this;
+  }
+  /** height over a place on the floor, a little more than nothing knows where no vault is */
+  at(x: number, d: number, other = 22): number {
+    let best = Infinity, y = other;
+    for (const v of this.list) {
+      const out = Math.max(v.x[0] - x, x - v.x[1], v.d[0] - d, d - v.d[1], 0);
+      if (out < best && out < 1.2) [best, y] = [out, v.at(Math.min(v.x[1], Math.max(v.x[0], x)), Math.min(v.d[1], Math.max(v.d[0], d)))];
+    }
+    return y;
+  }
+}
+
+/** ways of the ribs in one quarter of a bay: 1 is the wall, 0 the middle */
+const NETS: Record<Net, V2[][]> = {
+  star: [
+    [[1, 1], [0.66, 0.5], [0.3, 0]],
+    [[1, 1], [0.46, 0.68], [0, 0.34]],
+    [[0.66, 0.5], [1, 0]],
+    [[0.46, 0.68], [0, 1]],
+    [[0.66, 0.5], [0.34, 0.33], [0.46, 0.68]],
+    [[0.34, 0.33], [0.1, 0.1]],
+  ],
+  rhombs: [
+    [[1, 1], [0.52, 0.3], [0.4, 0]],
+    [[1, 1], [0.32, 0.55], [0, 0.42]],
+    [[0.4, 0], [0.2, 0.2], [0, 0.42]],
+    [[0.52, 0.3], [1, 0]],
+    [[0.32, 0.55], [0, 1]],
+    [[0.2, 0.2], [0.52, 0.3]],
+    [[0.2, 0.2], [0.32, 0.55]],
+  ],
+  cross: [[[1, 1], [0, 0]]],
+};
+
+/** moulded rib along points under a ceiling; `up` is the way out of the room */
+export function rib(k: InKit, p: V3[], up: V3[], w: number, h: number, t: Tint = STONE) {
+  const draw = (prof: V2[], step: number) => {
+    const keep = p.map((_, i) => i).filter((i) => i % step === 0 || i === p.length - 1);
+    const side = keep.map((i): V3 => {
+      const [a, b] = [p[Math.max(0, i - 1)], p[Math.min(p.length - 1, i + 1)]];
+      const u = up[i];
+      const [x, y, z] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+      const c: V3 = [y * u[2] - z * u[1], z * u[0] - x * u[2], x * u[1] - y * u[0]];
+      const l = Math.hypot(...c) || 1;
+      return [c[0] / l, c[1] / l, c[2] / l];
+    });
+    const at = (i: number, j: number): V3 => {
+      const [o, d] = prof[j], q = p[keep[i]], u = up[keep[i]], s = side[i];
+      return [q[0] + s[0] * o * w - u[0] * d * h, q[1] + s[1] * o * w - u[1] * d * h, q[2] + s[2] * o * w - u[2] * d * h];
+    };
+    k.smooth(() => {
+      for (let i = 0; i + 1 < keep.length; i++) for (let j = 0; j + 1 < prof.length; j++) k.quad(t, at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1));
+    }, 50);
+  };
+  // hollow flanks, a rounded edge below
+  k.either(
+    () => draw([[-0.5, -0.1], [-0.5, 0.22], [-0.36, 0.3], [-0.24, 0.5], [-0.26, 0.66], [-0.2, 0.86], [0, 1], [0.2, 0.86], [0.26, 0.66], [0.24, 0.5], [0.36, 0.3], [0.5, 0.22], [0.5, -0.1]], 1),
+    () => draw([[-0.5, -0.1], [-0.4, 0.3], [-0.2, 0.9], [0.2, 0.9], [0.4, 0.3], [0.5, -0.1]], k.which === 'far' ? 2 : 1),
+  );
+}
+
+/** the cells of a vault, its net of ribs, and the arches at its ends */
+export function vault(k: InKit, v: ReturnType<() => Ceiling['list'][number]>, tint: Tint = CELL) {
+  const [cx, cd, hx, hd] = [(v.x[0] + v.x[1]) / 2, (v.d[0] + v.d[1]) / 2, (v.x[1] - v.x[0]) / 2, (v.d[1] - v.d[0]) / 2];
+  const y = (x: number, d: number) => v.at(x, d);
+  // the shells are steep at the springing: rows closer together there
+  const ease = (u: number) => Math.sin((u * Math.PI) / 2);
+  const cells = (n: number) => k.net(tint, n, n, (i, j) => { const [x, d] = [cx + hx * ease((2 * i) / n - 1), cd + hd * ease((2 * j) / n - 1)]; return [x, y(x, d), AXIS + d]; });
+  // one fineness at any distance: where two would meet, light fell through the cracks
+  cells(38);
+  const up = (x: number, d: number): V3 => {
+    const e = 0.06;
+    const c = (a: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, a));
+    const [gx, gd] = [(y(c(x + e, ...v.x), d) - y(c(x - e, ...v.x), d)) / (2 * e), (y(x, c(d + e, ...v.d)) - y(x, c(d - e, ...v.d))) / (2 * e)];
+    const l = Math.hypot(gx, 1, gd);
+    return [-gx / l, 1 / l, -gd / l];
+  };
+  const lay = (way: V2[], w: number, h: number) => {
+    const p: V3[] = [], n: V3[] = [];
+    for (let i = 0; i + 1 < way.length; i++) {
+      const [a, b] = [way[i], way[i + 1]];
+      const m = Math.max(4, Math.round(Math.hypot((b[0] - a[0]) * hx, (b[1] - a[1]) * hd) / 0.42));
+      for (let q = i ? 1 : 0; q <= m; q++) {
+        const [x, d] = [cx + hx * 0.985 * lerp(a[0], b[0], q / m), cd + hd * 0.985 * lerp(a[1], b[1], q / m)];
+        p.push([x, y(x, d) + 0.02, AXIS + d]);
+        n.push(up(x, d));
+      }
+    }
+    rib(k, p, n, w, h);
+  };
+  for (const way of NETS[v.net]) for (const s of [-1, 1]) for (const t of [-1, 1]) {
+    if (way.every(([a]) => a === 0) && s > 0) continue;
+    lay(way.map(([a, b]): V2 => [a * s, b * t]), v.net === 'cross' ? 0.3 : 0.23, v.net === 'cross' ? 0.32 : 0.26);
+  }
+  // round opening for the ropes, or a keystone
+  const [r, h] = v.net === 'star' ? [0.62, 0.2] : [0.3, 0.3];
+  const crown = y(cx, cd);
+  k.at(cx, crown, AXIS + cd, 0, () => {
+    if (v.net === 'star') {
+      k.lathe(STONE, [[r - 0.1, 0.1], [r - 0.12, -0.1], [r - 0.04, -h], [r + 0.08, -h], [r + 0.16, -0.12], [r + 0.16, 0.06]], 0, 0, 20);
+      k.ring(1, 0, () => k.lathe('#17130f', [[r, 0.06], [0.01, 0.07]], 0, 0, 20));
+    } else {
+      k.lathe(DEEPER, [[0, -h - 0.1], [r * 0.5, -h - 0.06], [r * 0.62, -h + 0.02], [r, -h + 0.06], [r * 1.05, -0.02]], 0, 0, 14);
+      k.fine(() => k.ring(6, r * 0.62, () => k.at(0, -h - 0.03, 0, 0, () => k.ball(STONE, [0, 0, 0], [0.09, 0.05, 0.09], 6))));
+    }
+  });
+  const [west, east] = v.arches ?? [true, true];
+  for (const [on, x] of [[west, v.x[0]], [east, v.x[1]]] as const) {
+    if (!on) continue;
+    const f = pointed(hd, v.top - v.foot);
+    const N = 40;
+    const p: V3[] = [], n: V3[] = [];
+    for (let i = 0; i <= N; i++) {
+      const d = hd * ease((2 * i) / N - 1) * 0.999;
+      const e = 0.02, g = (f(Math.min(hd, d + e)) - f(Math.max(-hd, d - e))) / (2 * e);
+      const l = Math.hypot(1, g);
+      p.push([x, v.foot + f(d) + 0.03, AXIS + cd + d]);
+      n.push([0, 1 / l, -g / l]);
+    }
+    rib(k, p, n, 0.72, 0.5);
+  }
+}

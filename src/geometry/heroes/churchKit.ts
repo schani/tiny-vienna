@@ -72,6 +72,7 @@ const area = (p: V2[]) => p.reduce((s, [x, y], i) => { const [u, v] = p[(i + 1) 
 interface Triangles { pos: Growing; col: Growing; uv: Growing; nor: Growing; soft: Growing }
 const triangles = (): Triangles => ({ pos: new Growing(Float32Array), col: new Growing(Float32Array), uv: new Growing(Float32Array), nor: new Growing(Float32Array), soft: new Growing(Float32Array) });
 export const blank = (): Partial<Record<Finish, Triangles>> => ({});
+export interface Raw { pos: Float32Array; col: Float32Array; uv: Float32Array; nor: Float32Array }
 
 /** Collects coloured triangles, written in nested frames, into one mesh per finish. */
 export class Kit {
@@ -95,6 +96,9 @@ export class Kit {
     this.written.push({ ...e, at: this.m.clone() });
   }
 
+  protected frame(): number[] {
+    return this.m.elements;
+  }
   /** repeatable value in 0..1 */
   rnd() {
     const k = Math.sin(++this.n * 12.9898) * 43758.5453;
@@ -605,6 +609,15 @@ export class Kit {
     }, h);
   }
 
+  /** the triangles of each finish as plain numbers, whatever its name; empties the kit */
+  protected raw(): Array<Raw & { finish: string }> {
+    const all = Object.entries(this.buf).filter(([, t]) => t.pos.length);
+    this.buf = blank();
+    return all.map(([finish, { pos, col, uv, nor, soft }]) => {
+      const at = pos.take() as Float32Array;
+      return { finish, pos: at, col: col.take() as Float32Array, uv: uv.take() as Float32Array, nor: normals(at, nor.take(), soft.take()) as Float32Array };
+    });
+  }
   /** Empties the kit. */
   meshes(mats: Record<Finish, THREE.Material>): THREE.Mesh[] {
     const slabs = this.written.splice(0);

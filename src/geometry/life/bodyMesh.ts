@@ -365,6 +365,14 @@ export interface Look {
   wide: number;
 }
 
+/** metres from somebody on foot at which people change to their middle and to their far shape */
+const STEPS_OFF = [26, 95];
+const bodies: BodyMesh[] = [];
+/** Somebody on foot sees people at every distance at once: each gets the shape that is enough for theirs. null: the map, where all have the same. To be called after everybody has moved. */
+export function peopleFrom(eye: THREE.Vector3 | null): void {
+  for (const b of bodies) b.sort(eye);
+}
+
 /** Everyone of one build, drawn in one go. `p` holds POSE floats per person. */
 export class BodyMesh {
   readonly mesh: THREE.Mesh;
@@ -372,6 +380,7 @@ export class BodyMesh {
   readonly look: Uint32Array;
   count = 0;
   private readonly shapes: THREE.InstancedBufferGeometry[];
+  private readonly plain: THREE.BufferGeometry[];
   private readonly poses: THREE.InstancedInterleavedBuffer;
   private readonly looks: THREE.InstancedInterleavedBuffer;
   /** who each instance is, and which instance each person is, -1 for nobody */
@@ -395,24 +404,80 @@ export class BodyMesh {
     this.poses = new THREE.InstancedInterleavedBuffer(new Float32Array(capacity * POSE), POSE, 1);
     this.poses.setUsage(THREE.DynamicDrawUsage);
     this.looks = new THREE.InstancedInterleavedBuffer(new Uint32Array(capacity * 8), 8, 1);
-    const attributes: Array<[string, THREE.InterleavedBufferAttribute]> = NAMES.map((n, i) => [n, new THREE.InterleavedBufferAttribute(this.poses, 4, i * 4)]);
-    attributes.push(['iLookA', new THREE.InterleavedBufferAttribute(this.looks, 4, 0)], ['iLookB', new THREE.InterleavedBufferAttribute(this.looks, 4, 4)]);
-    this.shapes = [shapes.near, shapes.mid, shapes.far].map((g) => {
-      const out = new THREE.InstancedBufferGeometry();
-      out.index = g.index;
-      for (const [n, a] of Object.entries(g.attributes)) out.setAttribute(n, a);
-      for (const [n, a] of attributes) out.setAttribute(n, a);
-      out.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity);
-      out.instanceCount = 0;
-      return out;
-    });
-    this.mesh = new THREE.Mesh(this.shapes[lifeView.lod], bodyMaterial());
-    this.mesh.name = name;
-    this.mesh.frustumCulled = false;
-    this.mesh.castShadow = true;
-    this.mesh.receiveShadow = true;
-    this.mesh.customDepthMaterial = bodyDepth();
+    this.plain = [shapes.near, shapes.mid, shapes.far];
+    this.shapes = this.plain.map((g) => BodyMesh.dressed(g, this.poses, this.looks));
+    this.mesh = this.drawnAs(this.shapes[lifeView.lod], name);
+    bodies.push(this);
     onLifeView((lod) => (this.mesh.geometry = this.shapes[lod]));
+  }
+
+  private static dressed(g: THREE.BufferGeometry, poses: THREE.InstancedInterleavedBuffer, looks: THREE.InstancedInterleavedBuffer): THREE.InstancedBufferGeometry {
+    const out = new THREE.InstancedBufferGeometry();
+    out.index = g.index;
+    for (const [n, a] of Object.entries(g.attributes)) out.setAttribute(n, a);
+    NAMES.forEach((n, i) => out.setAttribute(n, new THREE.InterleavedBufferAttribute(poses, 4, i * 4)));
+    out.setAttribute('iLookA', new THREE.InterleavedBufferAttribute(looks, 4, 0));
+    out.setAttribute('iLookB', new THREE.InterleavedBufferAttribute(looks, 4, 4));
+    out.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity);
+    out.instanceCount = 0;
+    return out;
+  }
+  private drawnAs(g: THREE.BufferGeometry, name: string): THREE.Mesh {
+    const m = new THREE.Mesh(g, bodyMaterial());
+    m.name = name;
+    m.frustumCulled = false;
+    m.castShadow = m.receiveShadow = true;
+    m.customDepthMaterial = bodyDepth();
+    return m;
+  }
+
+  /** one group for each distance, only while somebody is on foot */
+  private groups: Array<{ mesh: THREE.Mesh; shape: THREE.InstancedBufferGeometry; poses: THREE.InstancedInterleavedBuffer; looks: THREE.InstancedInterleavedBuffer; n: number }> | null = null;
+  sort(eye: THREE.Vector3 | null): void {
+    if (!eye) {
+      for (const g of this.groups ?? []) {
+        g.mesh.removeFromParent();
+        // frees the copies, not what the shapes share
+        for (const n of Object.keys(this.plain[0].attributes)) g.shape.deleteAttribute(n);
+        g.shape.index = null;
+        g.shape.dispose();
+      }
+      this.groups = null;
+      return;
+    }
+    const { parent } = this.mesh;
+    if (!parent) return;
+    this.groups ??= this.plain.map((shape, i) => {
+      const poses = new THREE.InstancedInterleavedBuffer(new Float32Array(this.capacity * POSE), POSE, 1);
+      const looks = new THREE.InstancedInterleavedBuffer(new Uint32Array(this.capacity * 8), 8, 1);
+      poses.setUsage(THREE.DynamicDrawUsage);
+      looks.setUsage(THREE.DynamicDrawUsage);
+      const g = BodyMesh.dressed(shape, poses, looks);
+      const mesh = this.drawnAs(g, `${this.mesh.name} ${i}`);
+      parent.add(mesh);
+      return { mesh, shape: g, poses, looks, n: 0 };
+    });
+    for (const g of this.groups) g.n = 0;
+    const { p, look, drawn } = this;
+    for (let k = 0; k < this.n; k++) {
+      const i = drawn[k], o = i * POSE;
+      const d = Math.hypot(p[o] - eye.x, p[o + 2] - eye.z);
+      const g = this.groups[d < STEPS_OFF[0] ? 0 : d < STEPS_OFF[1] ? 1 : 2];
+      const [to, dress] = [g.poses.array as Float32Array, g.looks.array as Uint32Array];
+      for (let q = 0, at = g.n * POSE; q < POSE; q++) to[at + q] = p[o + q];
+      for (let q = 0, at = g.n * 8; q < 8; q++) dress[at + q] = look[i * 8 + q];
+      g.n++;
+    }
+    for (const g of this.groups) {
+      g.mesh.visible = g.n > 0;
+      g.shape.instanceCount = g.n;
+      for (const b of [g.poses, g.looks]) {
+        b.clearUpdateRanges();
+        b.addUpdateRange(0, g.n * b.stride);
+        if (g.n) b.needsUpdate = true;
+      }
+    }
+    this.mesh.visible = false;
   }
 
   alloc(): number {

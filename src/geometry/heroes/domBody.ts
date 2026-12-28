@@ -111,6 +111,23 @@ function ogee(k: DomKit, w: number, top: number, z: number, rise: number) {
   k.finial(TRIM, 0, top + rise - 0.12, z + 0.06, 0.6);
 }
 
+/** two leaves of oak boards on iron straps, `w` either way from the middle */
+function oakLeaves(k: DomKit, w: number, top: number) {
+  k.box('#241c16', -w, w, 0.2, top, 0, 0.02);
+  for (const s of [-1, 1]) {
+    const [a, b] = [s > 0 ? 0.012 : -w, s > 0 ? w : -0.012];
+    const n = Math.round((b - a) / 0.16);
+    for (let i = 0; i < n; i++) k.box(i % 3 ? '#4a3526' : '#432f22', a + ((b - a) * i) / n + 0.004, a + ((b - a) * (i + 1)) / n - 0.004, 0.23, top - 0.02, 0.02, 0.055);
+    k.fine(() => {
+      for (const y of [0.62, (top + 0.2) / 2, top - 0.42]) {
+        k.box('#1d1b1a', a, b, y - 0.035, y + 0.035, 0.055, 0.068);
+        for (let i = 0; i < n; i++) k.ball('#262322', [a + ((b - a) * (i + 0.5)) / n, y, 0.07], [0.016, 0.016, 0.012], 5);
+      }
+      k.limb('#2a2624', [s * 0.1, 1.3, 0.05], [s * 0.1, 1.3, 0.1], 0.02, 0.02, 7);
+      for (let i = 0; i < 12; i++) { const at = (q: number): [number, number, number] => [s * 0.1 + Math.sin((q / 12) * Math.PI * 2) * 0.07, 1.22 + Math.cos((q / 12) * Math.PI * 2) * 0.08, 0.1]; k.limb('#2a2624', at(i), at(i + 1), 0.009, 0.009, 5); }
+    });
+  }
+}
 /** porch of the Singertor or the Bischofstor before the first bay */
 function porch(k: DomKit, s: number) {
   flank(k, s, s > 0 ? SOUTH : NORTH, (X) => {
@@ -120,9 +137,9 @@ function porch(k: DomKit, s: number) {
         const mid = i === 2;
         k.pierced(WALL, -l / 2, l / 2, 0.2, 9, 0, [mid ? gothic(0, 4, 2.1, 3.9, 4, { splay: 0.3, head: 'porch' }) : gothic(0, i === 0 || i === 4 ? 2 : 3.6, Math.min(1.7, l * 0.55), i === 0 || i === 4 ? 5.4 : 4, 2, { splay: 0.25 })]);
         if (mid) {
-          k.box('#201e1d', -0.95, 0.95, 0.2, 3.6, 0, 0.06);
+          oakLeaves(k, 0.95, 3.6);
           k.box(TRIM, -1.1, 1.1, 3.55, 3.85, 0, 0.16);
-        } else if (l < 2.7) k.box('#201e1d', -0.6, 0.6, 0.2, 3.1, 0, 0.05);
+        } else if (l < 2.7) oakLeaves(k, 0.6, 3.1);
         if (mid) ogee(k, 2.7, 8.2, 0, 0.75);
         else ogee(k, Math.min(1.7, l * 0.55) + 0.5, 7.85, 0, 0.7);
         k.parapet(-l / 2, l / 2, 9.2, 1.1, 0.05, TRIM, 0.8);

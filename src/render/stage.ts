@@ -5,6 +5,8 @@ import { createDetail, createGrove, FAR_ZOOM, type Area, type DetailView } from 
 import type { Cutaway } from '../geometry/cutaway';
 import { blank, Layer, newWarp, ranging, type Rect, setLayer, shifted, underlay, warpTo } from './layer';
 import { heaven } from './heaven';
+import type { Indoors } from './indoors';
+import { partOf } from './nave';
 import { G } from './shading';
 import type { Grid } from '../postprocess/pipeline';
 
@@ -649,6 +651,7 @@ export class Stage {
   private readonly heaven = heaven();
   private readonly close = new THREE.PerspectiveCamera();
   private readonly beyond = new THREE.PerspectiveCamera();
+  private readonly outlook = new THREE.PerspectiveCamera();
   private readonly onFoot = { key: '', near: [] as THREE.Mesh[], far: [] as THREE.Mesh[], small: [] as THREE.Mesh[], clear: [] as THREE.Mesh[] };
 
   /** Everything within reach of somebody at `eye` who looks along (fx, fz): large things further away than small ones. */
@@ -682,11 +685,28 @@ export class Stage {
    * Draws the city as seen from the street, all of it anew in every frame: full shapes up to `NEAR` metres, coarse ones behind,
    * both into the same range of depths. The shadows of what stands still are cast once every few steps.
    */
-  walk(target: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera, night: number): void {
+  walk(target: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera, night: number, indoors: Indoors): void {
     const { renderer, lights, live, detail, grove, onFoot: me, close, beyond } = this;
     this.job = null;
     this.frame++;
     this.noticeLight();
+    const door = indoors.doorway(camera, target.width, target.height);
+    const within = indoors.holds(camera.position);
+    if (within) {
+      // a crack between two stones shall look like stone
+      target.scissorTest = false;
+      renderer.autoClear = false;
+      renderer.setRenderTarget(target);
+      renderer.setClearColor(indoors.stone, 1);
+      renderer.clear();
+      if (!door) {
+        indoors.render(target, camera, null);
+        renderer.setRenderTarget(null);
+        renderer.setClearColor(0x000000, 0);
+        renderer.autoClear = true;
+        return;
+      }
+    }
     const gl = renderer.getContext();
     const eye = camera.position;
     const e = camera.matrixWorld.elements;
@@ -762,7 +782,9 @@ export class Stage {
     }
 
     const { near: n, far: f } = camera;
-    for (const [c, from, to] of [[close, n, NEAR], [beyond, NEAR, f]] as const) {
+    // from within the church the city begins at the door
+    const start = within ? Math.min(NEAR * 0.9, Math.max(n, indoors.reach(camera) - 0.02)) : n;
+    for (const [c, from, to] of [[close, start, NEAR], [beyond, NEAR, f], [this.outlook, start, f]] as const) {
       c.fov = camera.fov;
       c.aspect = camera.aspect;
       [c.near, c.far] = [from, to];
@@ -772,7 +794,8 @@ export class Stage {
       c.matrixWorldAutoUpdate = false;
     }
     // both parts get the depths they would have in one picture
-    const cut = (f * (NEAR - n)) / (NEAR * (f - n));
+    const deep = (d: number) => (f * (d - n)) / (d * (f - n));
+    const cut = deep(NEAR), brim = deep(start);
     const lamp = (sun: Sun) => {
       sun.light.color.copy(lights.sun.color);
       sun.light.intensity = lights.sun.intensity;
@@ -786,15 +809,19 @@ export class Stage {
       this.slices.children = [];
       this.slices.fog = this.heldFog;
     };
-    target.scissorTest = false;
+    target.scissorTest = within;
+    if (within) target.scissor.copy(door!);
     renderer.setRenderTarget(target);
     renderer.setClearColor(0x000000, 0);
     renderer.clear();
     renderer.setOpaqueSort(inOrder);
-    gl.depthRange(0, cut);
-    draw(all, me.near, close);
+    // through the door one sees little of it
+    const frame = within ? new THREE.Frustum().setFromProjectionMatrix(partOf(door!, target.width, target.height).multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse)) : null;
+    const seen = (list: THREE.Mesh[]) => (frame ? list.filter((m) => (m as THREE.InstancedMesh).isInstancedMesh || frame.intersectsObject(m)) : list);
+    gl.depthRange(brim, cut);
+    if (start < NEAR * 0.89) draw(all, seen(me.near), close);
     gl.depthRange(cut, 1);
-    draw(map, me.far, beyond);
+    draw(map, seen(me.far), beyond);
     gl.depthRange(0, 1);
     renderer.setOpaqueSort(null as unknown as () => number);
 
@@ -812,11 +839,25 @@ export class Stage {
     s.uNight.value = night;
     this.stamp(this.heaven, target);
 
+    if (door && !within) {
+      target.scissorTest = true;
+      target.scissor.copy(door);
+      indoors.punch(target, camera);
+      indoors.render(target, camera, door);
+      target.scissorTest = false;
+    }
+    indoors.doors.group.visible = !within;
+    gl.depthRange(brim, 1);
     renderer.setRenderTarget(target);
     live.fog = this.scene.fog;
     live.children = [lamp(all), lights.sky, lights.fill, this.parts.grove, ...this.parts.moving];
-    renderer.render(live, camera);
-    draw(all, [...me.small, ...grove.shades.group.children, ...me.clear], camera);
+    renderer.render(live, this.outlook);
+    draw(all, seen([...me.small, ...(grove.shades.group.children as THREE.Mesh[]), ...me.clear]), this.outlook);
+    gl.depthRange(0, 1);
+    indoors.doors.group.visible = true;
+    if (within) indoors.wipe(target, camera);
+    target.scissorTest = false;
+    if (within) indoors.render(target, camera, null);
     renderer.setRenderTarget(null);
     renderer.autoClear = true;
   }

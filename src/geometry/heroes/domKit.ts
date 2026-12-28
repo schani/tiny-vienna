@@ -56,7 +56,7 @@ const foiled = (r: number): Bar[] => {
 /** width in metres of the parts that only the close version has, and of those that the version between has as well */
 const FINE = 0.061;
 const COARSE = 0.15;
-type Level = 'near' | 'mid' | 'far';
+export type Level = 'near' | 'mid' | 'far';
 /** stand-ins may stray this far from the true shape, in metres */
 const STRAY: Record<Level, number> = { near: 0, mid: 0.05, far: 0.07 };
 const LEVELS: Record<Level, Lod> = { near: { over: 0, upTo: FINE }, mid: { over: FINE, upTo: COARSE }, far: { over: COARSE } };
@@ -117,13 +117,13 @@ function blocks(m: THREE.Mesh, [side, height]: V2): Array<[string, THREE.Mesh]> 
 /** Kit with the cathedral's tracery and its recurring stonework */
 export class DomKit extends Kit {
   private readonly twins: Record<Level, ReturnType<typeof blank>> = { near: blank(), mid: blank(), far: blank() };
-  private level: Level | null = null;
+  protected level: Level | null = null;
   private get stray() {
     return STRAY[this.level!];
   }
 
   /** versions of the same thing: one for close up, one for afar and for shadows */
-  private either(near: () => void, far: () => void) {
+  either(near: () => void, far: () => void) {
     if (this.level) return this.level === 'near' ? near() : far();
     const whole = this.buf;
     for (const level of ['near', 'mid', 'far'] as const) {
@@ -150,6 +150,18 @@ export class DomKit extends Kit {
     }
     this.buf = whole;
     return list;
+  }
+  /** the plain numbers of what is the same from everywhere, and of the versions of the rest; empties the kit */
+  layers(): Array<{ level: Level | 'all'; parts: ReturnType<Kit['raw']> }> {
+    const whole = { level: 'all' as const, parts: this.raw() };
+    const twins = (['near', 'mid', 'far'] as const).map((level) => {
+      this.buf = this.twins[level];
+      const parts = this.raw();
+      this.twins[level] = blank();
+      return { level, parts };
+    });
+    this.buf = blank();
+    return [whole, ...twins];
   }
   round(r: number, least = 7) {
     return this.level && this.level !== 'near' ? Math.max(Math.min(least, 5), Math.round(super.round(r, least) * 0.4)) : super.round(r, least);

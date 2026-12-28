@@ -1,0 +1,121 @@
+import { DomKit, type Level } from '../heroes/domKit';
+import { AXIS } from '../heroes/domRoof';
+import { Kit, type Tint, type V2, type V3 } from '../heroes/churchKit';
+
+/**
+ * Kit for the inside of the cathedral. The part of a tint before the colon says what a thing is made of, see `STUFF`; the renderer,
+ * src/render/nave.ts, gives each stuff its grain and its shine.
+ * Axes as outside: x along the nave to the east, z toward the south tower, y = 0.2 on the paving outside.
+ */
+
+/** what surfaces are made of; the place in the list goes with every corner */
+export const STUFF = ['plain', 'block', 'plaster', 'marble', 'gilt', 'wood', 'iron', 'cloth', 'paint', 'glass', 'stained', 'floor', 'brass', 'wax', 'flame', 'lamp', 'skin', 'silver', 'script', 'leaf', 'red'] as const;
+export type Stuff = (typeof STUFF)[number];
+
+/** stone inside, "Wien, Stephansdom, Pilgramkanzel" and "Interior of St. Stephen's Cathedral", Commons: warm grey, browner than the cleaned outside */
+export const STONE: Tint = '#8f877d';
+export const PALE: Tint = '#a19789';
+export const DEEPER: Tint = '#756c61';
+export const ASHLAR: Tint = 'block:#918a80';
+export const CELL: Tint = 'plaster:#c2b7a0';
+export const FLOOR = 0.24;
+
+const INSIDE = new Map<Tint, Tint>([
+  ['block:#acaaa5', ASHLAR],
+  ['#b3b0ab', STONE],
+  ['#86827b', DEEPER],
+  ['#57534e', '#5c5348'],
+  ['#877d6f', '#8f8475'],
+  ['#827d75', '#988d7e'],
+  ['#3a3631', '#4a4238'],
+]);
+
+/** something lit by itself: place, colour in linear light, strength in candela-like units, how far it is from being a point */
+export interface Light { at: V3; color: V3; power: number; /** where a spot shines, and the cosine of half its cone */ aim?: V3; cone?: number }
+/** a work of the sculpture kit standing here */
+export interface Figure { id: string; at: V3; turn: number; h: number; /** what is lower than this above its foot is left out */ cut: number; /** stuff and colour of all of it; none: as it was sculpted */ tint?: Tint }
+/** what one cannot walk through: outlines in x, z */
+export type Solid = V2[];
+
+export class InKit extends DomKit {
+  readonly lights: Light[] = [];
+  readonly figures: Figure[] = [];
+  readonly solids: Solid[] = [];
+
+  tri(t: Tint, a: V3, b: V3, c: V3, light = 1, uv?: [V2, V2, V2], nor?: [V3, V3, V3]) {
+    super.tri(INSIDE.get(t) ?? t, a, b, c, light, uv, nor);
+  }
+  /** with seven numbers an acanthus leaf w wide and h tall, its tip curling out; else a flat one, as outside */
+  leaf(t: Tint, x: number, y: number, z: number, w: number, h: number, out?: number) {
+    if (out === undefined) super.leaf(t, x, y, z, w, h);
+    else Kit.prototype.leaf.call(this, t, x, y, z, w, h, out);
+  }
+  get far() {
+    return this.level === 'far';
+  }
+  get which(): Level | null {
+    return this.level;
+  }
+  /** a point of the present frame in the cathedral's axes */
+  place([x, y, z]: V3): V3 {
+    const e = this.frame();
+    return [e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]];
+  }
+  light(at: V3, color: V3, power: number, aim?: V3, cone = 0.8) {
+    if (this.level && this.level !== 'near') return;
+    this.lights.push({ at: this.place(at), color, power, aim: aim && this.place(aim), cone: aim && cone });
+  }
+  /** `h`: height it gets, whatever it was sculpted for */
+  stand(id: string, x: number, y: number, z: number, h: number, turn = 0, tint?: Tint, cut = 0) {
+    if (this.level && this.level !== 'near') return;
+    const e = this.frame();
+    this.figures.push({ id, cut: cut * Math.hypot(e[4], e[5], e[6]), at: this.place([x, y, z]), turn: turn + Math.atan2(-e[2], e[0]), h: h * Math.hypot(e[4], e[5], e[6]), tint });
+  }
+  solid(p: V2[]) {
+    if (this.level && this.level !== 'near') return;
+    this.solids.push(p.map(([x, z]) => { const q = this.place([x, 0, z]); return [q[0], q[2]]; }));
+  }
+  block(x0: number, x1: number, z0: number, z1: number) {
+    this.solid([[x0, z0], [x1, z0], [x1, z1], [x0, z1]]);
+  }
+  /** Picture in a frame of its own, u and v from 0 to 1 over the part `cut` = [u0, v0, u1, v1] of the sheet. */
+  picture(t: Tint, x0: number, x1: number, y0: number, y1: number, z: number, cut: [number, number, number, number], outline?: V2[]) {
+    const uv = ([x, y]: V2): V2 => [cut[0] + ((x - x0) / (x1 - x0)) * (cut[2] - cut[0]), cut[1] + ((y - y0) / (y1 - y0)) * (cut[3] - cut[1])];
+    const p = outline ?? [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+    for (let i = 1; i + 1 < p.length; i++) this.tri(t, [...p[0], z], [...p[i], z], [...p[i + 1], z], 1, [uv(p[0]), uv(p[i]), uv(p[i + 1])]);
+  }
+  /** surface over a grid of points, smooth; `p(i, j)` for i to n and j to m, seen from the side where i, j, normal are right-handed */
+  net(t: Tint, n: number, m: number, p: (i: number, j: number) => V3, flip = false, light = 1) {
+    const at: V3[][] = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => p(i, j)));
+    const nor = at.map((row, i) => row.map((_, j): V3 => {
+      const [a, b] = [at[Math.max(0, i - 1)][j], at[Math.min(n, i + 1)][j]];
+      const [c, d] = [at[i][Math.max(0, j - 1)], at[i][Math.min(m, j + 1)]];
+      const [ux, uy, uz, vx, vy, vz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2], d[0] - c[0], d[1] - c[1], d[2] - c[2]];
+      const s = flip ? -1 : 1;
+      const q: V3 = [(uy * vz - uz * vy) * s, (uz * vx - ux * vz) * s, (ux * vy - uy * vx) * s];
+      return Math.hypot(...q) > 1e-12 ? q : [0, -1, 0];
+    }));
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < m; j++) {
+        const [a, b, c, d]: V2[] = flip ? [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]] : [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+        const P = ([x, y]: V2) => at[x][y], N = ([x, y]: V2) => nor[x][y];
+        this.tri(t, P(a), P(b), P(c), light, undefined, [N(a), N(b), N(c)]);
+        this.tri(t, P(a), P(c), P(d), light, undefined, [N(a), N(c), N(d)]);
+      }
+  }
+  /** round bar through points, its ends open */
+  tube(t: Tint, p: V3[], r: number, seg = 6) {
+    const far = this.level === 'far' ? 3 : this.level === 'mid' ? 4 : seg;
+    for (let i = 0; i + 1 < p.length; i++) this.limb(t, p[i], p[i + 1], r, r, far);
+  }
+}
+
+/** draws against the inner face of a side wall, `d` metres from the middle; +z of the frame into the room; X turns places along the nave into the frame's x */
+export const against = (k: InKit, s: number, d: number, draw: (X: (v: number) => number) => void) => k.at(0, 0, AXIS + s * d, s > 0 ? Math.PI : 0, () => draw((v) => (s > 0 ? -v : v)));
+
+/** pointed arch of half width w and rise r: height above the springing at distance x from the middle */
+export function pointed(w: number, r: number): (x: number) => number {
+  const q = Math.max(r, w * 1.04);
+  const R = (w * w + q * q) / (2 * w);
+  return (x) => { const e = R - w + Math.min(w, Math.abs(x)); return Math.sqrt(Math.max(0, R * R - e * e)) * (r / q); };
+}

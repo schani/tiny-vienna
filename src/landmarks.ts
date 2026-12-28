@@ -11,7 +11,7 @@ export interface Landmark {
 /** The hand-modelled buildings. */
 export const LANDMARKS: Landmark[] = [
   { name: 'Stephansdom', kicker: 'Cathedral · Stephansplatz', ids: 'Stephansdom',
-    about: 'Vienna’s cathedral. The south tower, finished in 1433, rises 136 m; the roof pattern is made of about 230,000 glazed tiles.' },
+    about: 'Vienna’s cathedral. The south tower, finished in 1433, rises 136 m; the roof pattern is made of about 230,000 glazed tiles. The Riesentor is open: on foot you can walk in.' },
   { name: 'Wiener Staatsoper', kicker: 'Opera house · Opernring 2', ids: 'Wiener Staatsoper',
     about: 'Designed by August Sicard von Sicardsburg and Eduard van der Nüll, opened in 1869. Bombed in March 1945 and reopened in November 1955.' },
   { name: 'Albertina', kicker: 'Museum · Albertinaplatz 1', ids: ['w293340844', 'r8075617', 'w1039289519', 'w1039289518', 'w227023529'],
