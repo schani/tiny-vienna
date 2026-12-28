@@ -27,6 +27,10 @@ export const NOISE = /* glsl */ `
 float hash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
 vec3 hash3( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * vec3( 0.1031, 0.1030, 0.0973 ) ); q += dot( q, q.yxz + 33.33 ); return fract( ( q.xxy + q.yzz ) * q.zyx ); }
 `;
+const STAIN = /* glsl */ `
+// a picture of a window, taken in a museum, is paler than light that comes through the glass itself
+vec3 stain( vec3 c ) { float l = dot( c, vec3( 0.3, 0.55, 0.15 ) ); return pow( max( mix( vec3( l ), c, 1.12 ), 0.0 ), vec3( 1.55 ) ) * 1.15; }
+`;
 export const PANES = /* glsl */ `
 /** colour of the leaded glass at a place on the wall; w: 1 in the panes, 0 on the leads */
 vec4 mosaic( vec2 q, float wide ) {
@@ -40,41 +44,7 @@ vec4 mosaic( vec2 q, float wide ) {
   tint *= 0.78 + 0.34 * h.y;
   vec2 e = min( g, s - g );
   float lead = smoothstep( 0.004, 0.004 + max( 0.004, wide ), min( e.x, e.y ) );
-  return vec4( tint, mix( 0.9, lead, clamp( 0.05 / max( wide, 1e-4 ), 0.0, 1.0 ) ) );
-}
-/** figures under canopies in deep colours, one above the other; seen from far below */
-vec4 figures( vec2 q, float wide ) {
-  float row = 1.55;
-  vec2 cell = vec2( floor( q.x / 0.86 ), floor( q.y / row ) );
-  vec2 m = vec2( fract( q.x / 0.86 ) - 0.5, fract( q.y / row ) );
-  // small pieces of odd shape
-  vec2 u = q / 0.105 + 0.35 * vec2( sin( q.y * 21.0 ), cos( q.x * 23.0 ) );
-  vec2 b = floor( u ), g = u - b;
-  float d1 = 9.0, d2 = 9.0; vec2 id = b;
-  for ( int y = - 1; y <= 1; y ++ ) for ( int x = - 1; x <= 1; x ++ ) {
-    vec2 n = vec2( x, y ), o = hash3( b + n ).xy * 0.8 + 0.1;
-    float d = length( n + o - g );
-    if ( d < d1 ) { d2 = d1; d1 = d; id = b + n; } else d2 = min( d2, d );
-  }
-  vec3 h = hash3( id + 5.0 );
-  vec3 k = hash3( cell + 9.0 );
-  float body = smoothstep( 0.02, - 0.02, abs( m.x ) - 0.22 * ( 1.0 - 0.45 * smoothstep( 0.35, 0.72, m.y ) ) - 0.03 * sin( m.y * 19.0 ) ) * step( 0.1, m.y ) * step( m.y, 0.74 );
-  float head = smoothstep( 0.115, 0.10, length( ( m - vec2( 0.0, 0.70 ) ) * vec2( 1.0, 1.55 ) ) );
-  float halo = smoothstep( 0.20, 0.185, length( ( m - vec2( 0.0, 0.71 ) ) * vec2( 1.0, 1.55 ) ) );
-  vec3 blue = mix( vec3( 0.03, 0.10, 0.62 ), vec3( 0.10, 0.30, 0.85 ), h.y ), red = mix( vec3( 0.62, 0.02, 0.03 ), vec3( 0.85, 0.10, 0.05 ), h.y );
-  vec3 gold = mix( vec3( 0.95, 0.60, 0.08 ), vec3( 1.0, 0.82, 0.30 ), h.y ), green = mix( vec3( 0.03, 0.36, 0.14 ), vec3( 0.18, 0.62, 0.25 ), h.y ), white = vec3( 0.86, 0.86, 0.72 );
-  vec3 ground = mod( cell.x + cell.y, 2.0 ) < 1.0 ? blue : red, other = mod( cell.x + cell.y, 2.0 ) < 1.0 ? red : blue;
-  vec3 c = mix( ground, h.x > 0.86 ? other : ground, 1.0 );
-  // canopy and foot
-  if ( m.y > 0.84 || m.y < 0.09 ) c = h.x < 0.45 ? white : h.x < 0.75 ? gold : other;
-  c = mix( c, h.x < 0.75 ? gold : red, halo );
-  vec3 robe = k.x < 0.3 ? green : k.x < 0.55 ? other : k.x < 0.8 ? white : vec3( 0.45, 0.10, 0.42 );
-  c = mix( c, m.x * ( k.y - 0.5 ) > 0.0 ? robe : ( h.x < 0.7 ? other : gold ), body );
-  c = mix( c, vec3( 0.92, 0.70, 0.52 ), head );
-  float rim = min( 0.5 - abs( m.x ), 9.0 );
-  if ( rim < 0.055 ) c = fract( q.y / 0.13 ) < 0.5 ? red : ( h.x < 0.5 ? white : blue );
-  float lead = smoothstep( 0.02, 0.02 + max( 0.05, wide * 9.0 ), d2 - d1 );
-  return vec4( c, mix( 0.8, lead, clamp( 0.03 / max( wide, 1e-4 ), 0.0, 1.0 ) ) );
+  return vec4( tint * sqrt( tint ), mix( 0.9, lead, clamp( 0.05 / max( wide, 1e-4 ), 0.0, 1.0 ) ) );
 }
 `;
 
@@ -155,6 +125,21 @@ void main() {
   oBase = vec4( sqrt( texture( uSheet, vUv ).rgb * vWhat.y ), vWhat.x / 255.0 );
   oNor = uvec4( uvec2( ( fold( normalize( vN ) ) * 0.5 + 0.5 ) * 65535.0 + 0.5 ), 32896u, 65280u );
 }`;
+/** what the sun sees of the stained windows, which are on that sheet, too */
+export const THROUGH_FRAGMENT = /* glsl */ `#version 300 es
+precision highp float;
+precision highp int;
+in vec3 vN;
+in vec2 vUv;
+in vec2 vWhat;
+uniform sampler2D uSheet;
+layout( location = 0 ) out vec4 outColor;
+${WHAT}
+${STAIN}
+void main() {
+  if ( int( vWhat.x + 0.5 ) != STAINED ) discard;
+  outColor = vec4( sqrt( min( stain( texture( uSheet, vUv ).rgb * vWhat.y ) * 1.6, 1.0 ) ), 1.0 );
+}`;
 /** what the sun sees of the windows: the colour that comes through */
 export const GLASS_VERTEX = SHAPE_VERTEX.replace('flat out int vStuff;', 'flat out int vStuff;\nout vec3 vP;').replace('gl_Position =', 'vP = aAt;\n  gl_Position =');
 export const GLASS_FRAGMENT = /* glsl */ `#version 300 es
@@ -171,7 +156,7 @@ ${PANES}
 void main() {
   vec3 n = normalize( vN );
   vec2 q = vec2( dot( vP.xz, normalize( vec2( - n.z, n.x ) + 1e-5 ) ), vP.y );
-  vec4 c = vStuff == STAINED ? figures( q, 0.04 ) : mosaic( q, 0.03 );
+  vec4 c = mosaic( q, 0.03 );
   outColor = vec4( sqrt( c.rgb * vC.rgb * vC.rgb * c.w ), 1.0 );
 }`;
 
@@ -210,6 +195,7 @@ uniform float uLamps, uTime, uDay, uFrame, uWide, uRooms;
 uniform vec2 uPixels;
 ${WHAT}
 ${NOISE}
+${STAIN}
 ${PANES}
 ${FROM_CORNER}
 const float PI = 3.14159265;
@@ -501,7 +487,8 @@ void main() {
   vec2 q = vec2( dot( P, across ), P.y );
 
   if ( stuff == GLASS || stuff == STAINED ) {
-    vec4 c = stuff == GLASS ? mosaic( q, wide ) : figures( q, wide );
+    // the colours of a stained window are its picture
+    vec4 c = stuff == GLASS ? mosaic( q, wide ) : vec4( 1.0 );
     // bright sky above, houses below; the sun behind it makes the glass burn
     vec3 out_ = - V;
     vec3 sky = mix( uHorizon, uZenith, 0.25 + 0.5 * clamp( out_.y, 0.0, 1.0 ) ) * uDay;
@@ -511,7 +498,7 @@ void main() {
     // old panes are uneven, blown and full of streaks
     vec4 w = grit( P, 1.9 ), w2 = grit( P * vec3( 1.0, 0.2, 1.0 ), 9.0 );
     float ripple = 0.80 + 0.25 * w.r + 0.16 * w2.g;
-    vec3 glow = c.rgb * paint * ripple * sky * c.w * ( stuff == STAINED ? 1.5 : 1.0 );
+    vec3 glow = ( stuff == STAINED ? stain( paint ) : c.rgb * 0.62 ) * ripple * sky * c.w;
     outColor = vec4( glow + fall( bath( P + even * 0.7 ), even ) * ( 0.03 + 0.04 * c.rgb ) + around( P, reflect( - V, normalize( even + 0.05 * back( w.ba - 0.5 ) ) ), 0.1 ) * 0.05, 1.0 );
     return;
   }

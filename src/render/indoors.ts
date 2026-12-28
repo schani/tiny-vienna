@@ -141,7 +141,7 @@ export class Indoors {
     if (this.within < 0.002) this.within = 0;
     const lamps = THREE.MathUtils.lerp(0.07, 0.34, moment.night);
     const day = (moment.zenith.g * 0.45 + moment.horizon.g * 0.55) * (1 - 0.75 * moment.night);
-    const dark = THREE.MathUtils.clamp(0.135 / (0.031 * day + 0.125 * lamps + 0.00035 * moment.sunLight.g * (1 - moment.night)), 1.2, 7);
+    const dark = THREE.MathUtils.clamp(0.16 / (0.027 * day + 0.17 * lamps + 0.00035 * moment.sunLight.g * (1 - moment.night)), 1.2, 7);
     const aim = inside ? dark : 1;
     this.exposure = Math.exp(THREE.MathUtils.lerp(Math.log(this.exposure), Math.log(aim), 1 - Math.exp(-dt * (inside ? 1.7 : 3.4))));
     if (!inside && this.exposure < 1.004) this.exposure = 1;

@@ -1,4 +1,5 @@
-"""Paintings and inscriptions for the inside of the Stephansdom: straightens them out of the photos in reference/photos/dom-inside,
+"""Paintings, inscriptions and stained glass for the inside of the Stephansdom: straightens them out of the photos in reference/photos/dom-inside
+and dom-glass (panes of 1340-50 from Austria, The Met, public domain; Friedrich von Schmidt's design for a window of the cathedral, public domain),
 writes public/data/dom-pictures.jpg and src/geometry/dom/sheet.ts. The words on the slabs are invented. Needs numpy, Pillow and the Liberation fonts."""
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
 import numpy as np, os, random
@@ -54,16 +55,47 @@ for i,(t,(bg,ink)) in enumerate(zip(T,S)):
         x=(W-g.textlength(l,font=f))/2; y=25+j*gap+(gap-s)/2
         g.text((x+1,y+1),l,font=f,fill=tuple(min(255,int(c*1.12)) for c in bg)); g.text((x,y),l,font=f,fill=ink)
     P[f'slab{i}']=im
+# stained glass
+G=f'{D}reference/photos/dom-glass/'
+def deep(m,k=1.25,g=1.0):
+    """colours as with light behind them: fuller, whites a little held back"""
+    a=np.asarray(m).astype(float)/255; l=a.mean(2,keepdims=True); a=(l+(a-l)*k).clip(0,1)
+    white=(a.min(2,keepdims=True)-.45).clip(0,1); a=a*(1-.62*white)
+    return Image.fromarray((a**g*255).astype('uint8'))
+CUT={471878:(38,322),471879:(35,319),471880:(38,305),471881:(31,304),471882:(29,304),471931:(34,285),471932:(35,290),471933:(71,255),471934:(66,250),471935:(40,332),471936:(22,306),471937:(23,311),471938:(25,316),471939:(30,328),471940:(16,314),471941:(39,301),471954:(26,311)}
+panes=[]
+for i,(n,(l,r)) in enumerate(CUT.items()):
+    m=Image.open(f'{G}{n}.jpg').convert('RGB'); a=np.asarray(m)[:,l:r].astype(float); rows=np.where(np.median(a.max(2),1)>70)[0]; y0,y1=rows[0]+2,rows[-1]-2
+    if n in (471933,471934): y0,y1=int(m.size[1]*.128),int(m.size[1]*.885)
+    m=deep(m.crop((l,y0,r,y1)).resize((250,500),Image.LANCZOS))
+    # leads between a pane and the next
+    g=ImageDraw.Draw(m); g.rectangle((0,0,249,499),outline=(10,9,10),width=4); P[f'glass{i}']=m
+S0=Image.open(G+'schmidt.jpg').convert('RGB'); K=S0.size[0]/714
+def sch(x0,y0,x1,y1,size,k=1.7,g=1.25): return deep(S0.crop([int(v*K) for v in (x0,y0,x1,y1)]).resize(size,Image.LANCZOS),k,g)
+for i,x in enumerate((199.5,273.5,357,430.5)): P[f'light{i}']=sch(x,428,x+64.5,1290,(182,2432))
+for n,(x,y,r) in {'blue':(266.5,341,31.5),'red':(346.5,230,26.5),'green':(346.5,172.5,26.5),'leaf':(232.2,389,17.5)}.items(): P['rose_'+n]=sch(x-r,y-r,x+r,y+r,(188,188),1.8,1.1)
+# ground of the tracery: small deep pieces in lead
+W=H=620; r=np.random.default_rng(11); n=420; q=r.random((n,2))*W; X,Y=np.meshgrid(np.arange(W),np.arange(H)); d=np.stack([np.hypot(X-a,Y-b) for a,b in q]); o=np.argsort(d,0)[:2]; d1,d2=np.take_along_axis(d,o,0)
+COL=np.array([(18,52,190),(12,34,140),(26,84,214),(168,12,18),(196,26,16),(120,8,20),(226,150,24),(20,110,66)]); w=np.array([.24,.2,.13,.15,.11,.08,.05,.04]); c=COL[r.choice(8,n,p=w)][o[0]]*(.8+.35*r.random(n)[o[0]])[...,None]
+c*=(1-.35*np.asarray(Image.fromarray((r.random((40,40))*255).astype('uint8')).resize((W,H),3))[...,None]/255); c[(d2-d1)<3.4]=(10,9,10); P['ground']=Image.fromarray(c.clip(0,255).astype('uint8'))
 # shelves
-W=2048; x=y=4; row=0; at={}; sheet=Image.new('RGB',(W,2048),(90,80,66))
-for n,m in sorted(P.items(),key=lambda e:-e[1].size[1]):
-    w,h=m.size
+W=2048; T=6000; x=y=4; row=0; at={}; sheet=Image.new('RGB',(W,T),(12,11,12))
+def put(n,x,y):
+    m=P[n]; w,h=m.size; b=m.resize((w+8,h+8)); sheet.paste(b,(x-4,y-4)); sheet.paste(m,(x,y)); at[n]=(x,y,w,h)
+glass=[n for n in P if n.startswith(('glass','light','rose','ground'))]
+for n in sorted([n for n in P if n not in glass],key=lambda n:-P[n].size[1]):
+    w,h=P[n].size
     if x+w+4>W: x=4; y+=row+8; row=0
-    b=Image.new('RGB',(w+8,h+8)); b.paste(m.resize((w+8,h+8))); sheet.paste(b,(x-4,y-4)); sheet.paste(m,(x,y)); at[n]=(x,y,w,h); x+=w+8; row=max(row,h)
-H=y+row+4; print(H); H=(H+3)//4*4; sheet=sheet.crop((0,0,W,H)); 
+    put(n,x,y); x+=w+8; row=max(row,h)
+top=y+row+8
+for i in range(4): put(f'light{i}',4+i*190,top)
+for i in range(17): put(f'glass{i}',768+(i%4)*258,top+(i//4)*508)
+put('ground',1026,top+4*508); 
+for i,n in enumerate(('rose_blue','rose_red','rose_green','rose_leaf')): put(n,1656+(i%2)*198,top+4*508+(i//2)*200)
+H=top+max(2432,4*508+620)+8; print(H); H=(H+3)//4*4; sheet=sheet.crop((0,0,W,H))
 sheet.save(D+'public/data/dom-pictures.jpg',quality=88); print(os.path.getsize(D+'public/data/dom-pictures.jpg'))
 lines=[f"  {n}: [{x/W:.5f}, {1-(y+h)/H:.5f}, {(x+w)/W:.5f}, {1-y/H:.5f}]," for n,(x,y,w,h) in at.items()]
-open(D+'src/geometry/dom/sheet.ts','w').write('''/** Places of the paintings and inscriptions on public/data/dom-pictures.jpg: left, foot, right and top, from 0 to 1. Where they come from: README, "Stephansdom inside". */
+open(D+'src/geometry/dom/sheet.ts','w').write('''/** Places of the paintings, inscriptions and panes on public/data/dom-pictures.jpg: left, foot, right and top, from 0 to 1. Where they come from: README, "Stephansdom inside". */
 export const SHEET = {
 '''+'\n'.join(lines)+'''
 } satisfies Record<string, [number, number, number, number]>;

@@ -3,7 +3,7 @@ import type { Flame, Light } from '../geometry/dom/insideKit';
 import { Clusters, List, setup, type Setup, type Shape, type View } from './clusters';
 import { type Glimpse, Lamps } from './candles';
 import { roughness } from './grain';
-import { ATLAS, BOX, DEPTH_FRAGMENT, GLASS_FRAGMENT, GLASS_VERTEX, LIGHT, PICTURE_FRAGMENT, PICTURE_VERTEX, SHAPE_FRAGMENT, SHAPE_VERTEX } from './naveShader';
+import { ATLAS, BOX, DEPTH_FRAGMENT, GLASS_FRAGMENT, GLASS_VERTEX, LIGHT, PICTURE_FRAGMENT, PICTURE_VERTEX, SHAPE_FRAGMENT, SHAPE_VERTEX, THROUGH_FRAGMENT } from './naveShader';
 import { AO, BLUR, BRIGHT, DUST, FLAME_FRAGMENT, FLAME_VERTEX, GATHER, HAND, MOTE_FRAGMENT, MOTE_VERTEX, SETTLE, SPREAD, WHOLE_VERTEX, WRAP } from './navePasses';
 
 /**
@@ -82,7 +82,7 @@ export class Nave {
   private rough: Glimpse[] = [];
   private tries = 0;
   private readonly gl: WebGL2RenderingContext;
-  private readonly programs: Record<'shape' | 'cut' | 'depth' | 'glass' | 'picture', Program>;
+  private readonly programs: Record<'shape' | 'cut' | 'depth' | 'glass' | 'picture' | 'through', Program>;
   private readonly eye = new THREE.PerspectiveCamera();
   private readonly quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
   private readonly flat = new THREE.Scene();
@@ -121,6 +121,7 @@ export class Nave {
       depth: new Program(gl, SHAPE_VERTEX, DEPTH_FRAGMENT),
       glass: new Program(gl, GLASS_VERTEX, GLASS_FRAGMENT),
       picture: new Program(gl, PICTURE_VERTEX, PICTURE_FRAGMENT),
+      through: new Program(gl, PICTURE_VERTEX, THROUGH_FRAGMENT),
     };
     const blank = (r: number) => { const t = new THREE.Data3DTexture(new Uint8Array([r, r, r, 128]), 1, 1, 1); t.needsUpdate = true; return t; };
     const white = new THREE.DataTexture(new Uint8Array([255, 128, 128, 128]), 1, 1);
@@ -329,17 +330,21 @@ export class Nave {
       gl.uniform4f(p.of('uTint'), s.tint.x, s.tint.y, s.tint.z, s.tint.w);
       if (p === P.cut) gl.uniform1f(p.of('uCut'), cut);
     });
-    const { pictures } = this;
+    this.hang(P.picture, clip);
+    this.count.draws++;
+  }
+  /** all that comes off the sheet of pictures */
+  private hang(p: Program, clip: THREE.Matrix4): void {
+    const { gl, pictures } = this;
     if (!pictures) return;
-    gl.useProgram(P.picture.program);
-    P.picture.matrix('uClip', clip);
+    gl.useProgram(p.program);
+    p.matrix('uClip', clip);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, (this.renderer.properties.get(pictures.sheet) as { __webglTexture: WebGLTexture }).__webglTexture);
-    gl.uniform1i(P.picture.of('uSheet'), 0);
+    gl.uniform1i(p.of('uSheet'), 0);
     gl.bindVertexArray(pictures.vao);
     gl.drawArrays(gl.TRIANGLES, 0, pictures.count);
     gl.bindVertexArray(null);
-    this.count.draws++;
   }
   private depths(list: List, clip: THREE.Matrix4): void {
     const { gl } = this, p = this.programs.depth;
@@ -393,6 +398,7 @@ export class Nave {
     gl.useProgram(p.program);
     p.matrix('uClip', clip);
     this.clusters.draw(this.clusters.select(this.other.clear(), this.panes, look), (s) => { p.matrix('uPlace', s.place); gl.uniform4f(p.of('uTint'), 0, 0, 0, -1); });
+    this.hang(this.programs.through, clip);
     this.renderer.resetState();
   }
   /** some of the views from lamps that are still missing; afterwards each again, as fine as its picture can show */
@@ -583,24 +589,26 @@ export class Nave {
     u.uFrame.value = this.frame % 64;
     const pixels = h / 2 / lens.y;
 
+    // through a door only what lies behind it
+    const cut = (t: THREE.WebGLRenderTarget) => {
+      t.scissorTest = !!door;
+      if (door) t.scissor.set(Math.floor((door.x / target.width) * t.width) - 2, Math.floor((door.y / target.height) * t.height) - 2, Math.ceil((door.z / target.width) * t.width) + 4, Math.ceil((door.w / target.height) * t.height) + 4);
+    };
     // the room upside down under the floor
     const level = eye.x > 33.8 && Math.abs(eye.z - 0.8) < 6 ? 0.72 : 0.24;
     const { low, under } = m;
-    if (!door && eye.y > level) {
+    for (const t of [low, under]) cut(t);
+    if (eye.y > level) {
       const down = straight.clone().multiply(new THREE.Matrix4().set(1, 0, 0, 0, 0, -1, 0, 2 * level, 0, 0, 1, 0, 0, 0, 0, 1)), from = new THREE.Vector3(eye.x, 2 * level - eye.y, eye.z);
       renderer.setRenderTarget(low);
       this.begin();
       this.wipe();
-      this.shapes(clusters.select(this.other.clear(), this.everything(from), { clip: down, eye: from, pixels: low.height / 2 / lens.y, slack: 1.5, ask: true, worth: 0.3 }), down, level + 0.03);
+      this.shapes(clusters.select(this.other.clear(), this.everything(from), { clip: door ? partOf(door, target.width, target.height).multiply(down) : down, eye: from, pixels: low.height / 2 / lens.y, slack: 1.5, ask: true, worth: 0.3 }), down, level + 0.03);
       renderer.resetState();
       this.lightInto(passes.mirror, low, under, down, from, low.width, low.height, (2 * lens.y) / low.height);
     }
 
     // what is seen
-    const cut = (t: THREE.WebGLRenderTarget) => {
-      t.scissorTest = !!door;
-      if (door) t.scissor.set(Math.floor((door.x / target.width) * t.width) - 2, Math.floor((door.y / target.height) * t.height) - 2, Math.ceil((door.z / target.width) * t.width) + 4, Math.ceil((door.w / target.height) * t.height) + 4);
-    };
     for (const t of [m.g, m.lit, ...m.halves, ...m.quarters, ...m.past]) cut(t);
     renderer.setRenderTarget(m.g);
     this.begin();

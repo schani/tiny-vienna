@@ -1,6 +1,7 @@
 import { AXIS } from '../heroes/domRoof';
 import { band, outline, type Tint, type V2, type V3 } from '../heroes/churchKit';
 import { FLOOR, type InKit } from './insideKit';
+import { cartouche, clouds, festoon, leaf, rays } from './ornament';
 import { RATIO, SHEET, type Sheet } from './sheet';
 
 /**
@@ -10,7 +11,7 @@ import { RATIO, SHEET, type Sheet } from './sheet';
  */
 
 export const RED: Tint = 'marble:#613a30', PINK: Tint = 'marble:#947468', GREY: Tint = 'marble:#7a7771', BLACK: Tint = 'marble:#1f2427', WHITE: Tint = 'skin:#b9b0a2';
-export const GOLD: Tint = 'gilt:#e0a93f', SILVER: Tint = 'silver:#c4c1b8', BRASS: Tint = 'brass:#b98c3c', WAX: Tint = 'wax:#efe6cf', LINEN: Tint = 'cloth:#e9e5dc';
+export const GOLD: Tint = 'gilt:#e0a93f', SILVER: Tint = 'silver:#c4c1b8', BRASS: Tint = 'brass:#d3a64e', WAX: Tint = 'wax:#efe6cf', LINEN: Tint = 'cloth:#e9e5dc';
 export const WARM: V3 = [1, 0.72, 0.42], SPOT: V3 = [1, 0.84, 0.64];
 
 /** candle burning on whatever stands under it */
@@ -92,21 +93,23 @@ export function mensa(k: InKit, hw: number, z0: number, z1: number, o: { t: Tint
     } else for (let i = 0; i < 3; i++) k.at(0, c - R * 0.7 + i * R * 0.42, z1 + 0.012, 0, () => { for (const s of [-1, 1]) k.leaf(o.inlay, s * R * (0.55 - i * 0.12), 0, 0, R * 0.4, R * 0.62, 0.02); });
   });
 }
-/** rays, clouds and a triangle or a heart */
-export function glory(k: InKit, x: number, y: number, z: number, r: number) {
-  k.one('glory', () => {
-    k.at(x, y, z, 0, () => {
-      const n = 44;
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2, l = r * [1, 0.72, 0.88, 0.66][i % 4], w = 0.05;
-        const p = (e: number, b: number, d: number): V3 => [Math.cos(a + b) * e, Math.sin(a + b) * e, d];
-        k.tri(GOLD, p(r * 0.24, -w, 0), p(l, 0, 0.02), p(r * 0.24, 0, 0.05));
-        k.tri(GOLD, p(r * 0.24, 0, 0.05), p(l, 0, 0.02), p(r * 0.24, w, 0));
-      }
-      k.at(0, 0, 0.04, 0, () => { k.slab(GOLD, [[-r * 0.24, -r * 0.15], [r * 0.24, -r * 0.15], [0, r * 0.26]], 0, 0.05); });
-      for (let i = 0; i < 9; i++) { const a = -0.35 - (i / 8) * 2.45; k.ball(WHITE, [Math.cos(a) * r * 0.42, Math.sin(a) * r * 0.34, 0.07], [r * 0.15, r * 0.11, r * 0.09], 9); }
-    });
-  });
+/** sunburst with heads of angels in a wreath of clouds, or only rays behind a figure */
+export function glory(k: InKit, x: number, y: number, z: number, r: number, wreath = true) {
+  k.one('glory', () => k.at(x, y, z, 0, () => {
+    const seed = Math.round(Math.abs(x * 7 + y * 13 + r * 31));
+    rays(k, GOLD, r, r * (wreath ? 0.3 : 0.16), wreath ? 13 : 15, seed);
+    k.at(0, 0, -0.012, 0.0, () => rays(k, 'gilt:#c98f33', r * 0.8, r * 0.3, 13, seed + 1, 0.24, Math.PI * 2 + 0.24));
+    if (!wreath) return;
+    const ring = (from: number, to: number, R: number) => (u: number): V3 => { const a = from + (to - from) * u; return [Math.cos(a) * R, Math.sin(a) * R * 0.92, 0.06]; };
+    clouds(k, WHITE, ring(-2.95, -0.2, r * 0.4), (u) => r * (0.11 + 0.04 * Math.sin(u * 9)), r * 1.15, seed);
+    clouds(k, WHITE, ring(0.35, 1.25, r * 0.4), () => r * 0.075, r * 0.42, seed + 3);
+    clouds(k, WHITE, ring(1.9, 2.75, r * 0.4), () => r * 0.08, r * 0.42, seed + 5);
+    // the name of God in the middle, as light
+    k.net('skin:#f0cf86', 32, 6, (a, b) => { const e = (a / 32) * Math.PI * 2, q = (b / 6) * r * 0.24; return [Math.cos(e) * q, Math.sin(e) * q, 0.04 + 0.03 * Math.sqrt(1 - (b / 6) ** 2)]; }, true);
+    k.stand('cherub', r * 0.02, -r * 0.62, 0.14, r * 0.46, 0, WHITE);
+    k.stand('cherub', -r * 0.46, r * 0.06, 0.1, r * 0.32, 0.25, WHITE);
+    k.stand('cherub', r * 0.46, r * 0.02, 0.1, r * 0.34, -0.25, WHITE);
+  }));
 }
 /** small gable with balls for crockets, for work too fine for `gable` */
 export function crest(k: InKit, t: Tint, x: number, y: number, z: number, hw: number, h: number, w = 0.025) {
@@ -179,9 +182,10 @@ export function altar(k: InKit, a: Altar) {
       // niche with a figure in rays
       k.slab(a.t, outline({ x: 0, y: foot + 0.05, w: w * 0.98, h: h, top: 'round' }), 0.3, 0.36);
       k.sheet('marble:#40343a', outline({ x: 0, y: foot + 0.15, w: w * 0.84, h: h - 0.2, top: 'round' }), [], 0.37);
-      glory(k, 0, foot + h * 0.62, 0.4, w * 0.52);
+      glory(k, 0, foot + h * 0.62, 0.4, w * 0.5, false);
+      clouds(k, WHITE, (u) => [(u - 0.5) * 1.15, foot + 0.4 + 0.1 * Math.sin(u * 7) - 0.12 * Math.cos((u - 0.5) * 5), 0.72 + 0.12 * Math.cos((u - 0.5) * 6)], (u) => 0.13 + 0.05 * Math.sin(u * Math.PI), 1.15, 9);
       k.lathe(WHITE, [[0.4, foot], [0.4, foot + 0.1], [0.3, foot + 0.18], [0.34, foot + 0.4], [0.02, foot + 0.42]], 0, 0.8, 18);
-      k.stand('hof-maria', 0, foot + 0.4, 0.62, 2.15, 0, WHITE, 0, { back: 0.08 });
+      k.stand(a.crown ?? 'madonna', 0, foot + 0.42, 0.62, 2.0, 0, WHITE, 0, { back: 0.08 });
     }
     const n = e1 - 0.32;
     const plan: V2[] = [[-B - 0.02, -0.3], [-B - 0.02, 0.8], [-(e2 - 0.3), 0.8], [-(e2 - 0.3), 1], [-n, 1], [-n, 0.42], [n, 0.42], [n, 1], [e2 - 0.3, 1], [e2 - 0.3, 0.8], [B + 0.02, 0.8], [B + 0.02, -0.3]];
@@ -225,76 +229,204 @@ export function altar(k: InKit, a: Altar) {
       k.stand(id, x, foot - 0.4, 0.34, 1.95, -s * 0.15, WHITE, 0, { wide: 0.31 });
     });
     // garlands and shells of white stone
-    k.at(0, cap + 0.12, 0.56, 0, () => { k.slab(WHITE, outline({ x: 0, y: -0.28, w: 0.46, h: 0.62, top: 'oval' }), 0, 0.09); k.bars(GOLD, [{ p: [...outline({ x: 0, y: -0.22, w: 0.34, h: 0.5, top: 'oval' }), [0.17, 0.03]], w: 0.03, d: 0.04 }], 0, 0, 0.08); k.fine(() => { for (const s of [-1, 1]) for (let i = 0; i < 7; i++) k.ball(WHITE, [s * (0.28 + i * 0.09), 0.1 - 0.2 * Math.sin((i / 6) * Math.PI * 0.9), 0.05], 0.055 - i * 0.004, 6); }); });
+    cartouche(k, WHITE, 0, cap - 0.3, 0.5, 0.52, 0.72, 'skin:#c8bfae', a.star ? 0 : 1);
+    for (const s of [-1, 1]) festoon(k, WHITE, [s * 0.34, cap + 0.04, 0.55], [s * (n - 0.05), cap + 0.02, 0.5], 0.17, 0.06, s + 5);
     // on the table
     crucifix(k, 0, Y + 1.14, 1.0, 0.8, a.star ? SILVER : BRASS);
     for (const x of [-1.02, -0.62, 0.62, 1.02]) candlestick(k, x, Y + 1.14, 0.98 + (Math.abs(x) > 1 ? 0.06 : 0), 0.62 + (Math.abs(x) > 1 ? 0 : 0.08), a.star ? SILVER : BRASS, 0.42);
     k.box(a.t, -1.25, 1.25, Y + 0.93, Y + 1.14, 0.8, 1.15);
     for (const s of [-1, 1]) flowers(k, s * 1.24, Y + 0.935, 1.35, 0.52, s < 0 ? 'cloth:#efe9dc' : 'cloth:#e8dfcf');
-    k.light([0, Y + 1.8, 1.35], WARM, 5);
+    k.light([0, Y + 2.1, 2.1], WARM, 6);
     k.light([0, 7.4, 6.2], SPOT, 130, [0, foot + h * 0.62, 0.3], 0.93);
     k.block(-B - 0.75, B + 0.75, -0.4, 1.95);
   });
 }
 
-/** Black marble altar of the choir with the stoning of the patron, white saints and a second picture above; as high as the windows. */
+/** gilt candlestick of the high altar with leaves round its foot and knots, y its foot */
+function grand(k: InKit, x: number, y: number, z: number, h: number) {
+  k.one('candlestick', () => k.at(x, y, z, 0, () => {
+    k.lathe(GOLD, [[0.1, 0.03], [0.1, 0.05], [0.085, 0.08], [0.05, 0.14], [0.03, 0.2], [0.024, 0.24], [0.045, 0.27], [0.052, 0.3], [0.04, 0.33], [0.02, 0.36], [0.024, 0.4], [0.05, 0.48], [0.056, 0.54], [0.04, 0.6], [0.02, 0.66], [0.018, 0.74], [0.034, 0.77], [0.036, 0.8], [0.02, 0.83], [0.03, 0.88], [0.072, 0.93], [0.08, 0.95], [0.078, 0.965], [0.02, 0.97]].map(([r, v]): V2 => [r, v * h]), 0, 0, 20);
+    k.fine(() => {
+      k.ring(3, 0.1, () => { k.ball(GOLD, [0, 0.022, 0], [0.026, 0.022, 0.03], 9); k.volute(GOLD, 0, 0.05, 0.03, -0.012, 0.012, 1, 1.4); });
+      k.ring(6, 0.04, () => leaf(k, GOLD, 0, h * 0.4, 0, 0.05, h * 0.13, 0.035));
+      k.ring(6, 0.03, () => leaf(k, GOLD, 0, h * 0.84, 0, 0.045, h * 0.09, 0.04), 0.3);
+      k.ring(6, 0.07, () => leaf(k, GOLD, 0, h * 0.06, 0, 0.05, h * 0.1, -0.02), 0.2);
+    });
+    candle(k, 0, h * 0.965, 0, 0.42, 0.026);
+  }));
+}
+/** potted plant with red blossoms */
+function potted(k: InKit, x: number, y: number, z: number, s: number, seed: number) {
+  k.one('flowers', () => k.at(x, y, z, seed, () => {
+    k.lathe('plain:#5d6b58', [[0.07, 0], [0.1, 0.13], [0.108, 0.14], [0.108, 0.165], [0.09, 0.165], [0.001, 0.15]].map(([r, v]): V2 => [r * s, v * s]), 0, 0, 16);
+    for (let i = 0; i < 46; i++) {
+      const a = i * 2.4 + seed, u = Math.sqrt((i + 0.5) / 46), l = s * (0.1 + 0.05 * k.rnd()), c: V3 = [Math.cos(a) * u * s * 0.17, s * (0.17 + (1 - u * u) * 0.2 + 0.05 * k.rnd()), Math.sin(a) * u * s * 0.17];
+      k.at(...c, -a + Math.PI / 2, () => {
+        if (i % 6 === 0) for (let q = 0; q < 6; q++) k.at(0, s * 0.03, 0, q * 1.047, () => k.tri('cloth:#c22b2f', [-0.016 * s, 0, 0.01], [0.016 * s, 0, 0.01], [0, 0.02 * s, 0.05 * s]));
+        else { const t: Tint = i % 3 ? 'leaf:#35602c' : 'leaf:#47763a'; k.tri(t, [-0.032 * s, 0, l * 0.5], [0, 0.03 * s, 0], [0, 0.025 * s, l * 0.55]); k.tri(t, [0, 0.025 * s, l * 0.55], [0, 0.03 * s, 0], [0.032 * s, 0, l * 0.5]); k.tri(t, [-0.032 * s, 0, l * 0.5], [0, 0.025 * s, l * 0.55], [0, -0.02 * s, l]); k.tri(t, [0.032 * s, 0, l * 0.5], [0, -0.02 * s, l], [0, 0.025 * s, l * 0.55]); }
+      });
+    }
+  }));
+}
+
+/**
+ * Black marble altar of the choir by Johann Jakob and Tobias Pock, 1641-47: the stoning of the patron between two pillars, four saints before
+ * them, a low gable, the crowning of the Virgin between angels, and she herself in rays on top. After "Wien - Stephansdom, Hochalter", Commons.
+ */
 export function highAltar(k: InKit, y: number) {
   k.one('high altar', () => {
+    const PALE_: Tint = 'skin:#a39684', DULL: Tint = 'marble:#605b55', SHINE: Tint = 'marble:#262b2f';
     const w = 3.5, cut = SHEET.stephanus, h = (w * (cut[3] - cut[1]) * RATIO) / (cut[2] - cut[0]);
-    const foot = y + 2.1, cap = foot + h + 0.5, E = 1.05, up = cap + E;
+    const foot = y + 2.3, cap = foot + h + 0.32, E = 0.95, up = cap + E, X = 3.12, B = 3.92;
     for (let i = 0; i < 3; i++) k.box(i % 2 ? PINK : RED, -4.3 + i * 0.2, 4.3 - i * 0.2, y + i * 0.15 - 0.02, y + (i + 1) * 0.15, -0.6, 4.1 - i * 0.4);
     const Y = y + 0.45;
+    // table: an open front with gilt ironwork
     k.at(0, 0, 0.9, 0, () => {
-      mensa(k, 1.9, 0.7, 1.7, { t: RED, field: PINK, inlay: 'skin:#d8cdbd', y: Y, h: 0.98 });
-      linen(k, 1.98, Y + 0.985, 0.72, 1.78, 0.26);
-      k.box(RED, -1.85, 1.85, Y + 0.98, Y + 1.24, 0.7, 1.12);
-      for (let i = 0; i < 6; i++) candlestick(k, (i - 2.5) * 0.56 + Math.sign(i - 2.5) * 0.14, Y + 1.24, 0.92, 0.9, GOLD, 0.6);
-      crucifix(k, 0, Y + 1.24, 1.06, 1.35, GOLD);
-      for (const s of [-1, 1]) flowers(k, s * 1.72, Y + 0.99, 1.3, 0.75);
+      k.box(BLACK, -1.72, 1.72, Y, Y + 0.12, 0.7, 1.66);
+      k.box('plain:#1a1512', -1.6, 1.6, Y + 0.1, Y + 0.9, 0.7, 1.42);
+      for (const s of [-1, 1]) for (const v of [0, 1]) k.lathe(BLACK, [[0.11, Y + 0.12], [0.11, Y + 0.17], [0.06, Y + 0.22], [0.055, Y + 0.3], [0.1, Y + 0.5], [0.085, Y + 0.62], [0.05, Y + 0.72], [0.1, Y + 0.8], [0.11, Y + 0.9]], s * (1.58 - v * 0.0), v ? 0.84 : 1.54, 16);
+      k.fine(() => {
+        for (const c of [-0.98, 0, 0.98]) {
+          const R = 0.34, cy = Y + 0.5;
+          for (const q of [R, R * 0.86]) k.tube('gilt:#e0ab4a', Array.from({ length: 37 }, (_, i): V3 => { const a = (i / 36) * Math.PI * 2; return [c + Math.cos(a) * q, cy + Math.sin(a) * q, 1.46]; }), 0.011, 7);
+          for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; for (const v of [-1, 1]) k.tube('gilt:#e0ab4a', Array.from({ length: 16 }, (_, j): V3 => { const u = j / 15, e = a + v * 0.36 * Math.sin(u * Math.PI * 0.9), q = R * (0.1 + 0.72 * u); return [c + Math.cos(e) * q, cy + Math.sin(e) * q, 1.46 + 0.012 * Math.sin(u * 3)]; }), 0.008, 6); k.ball(GOLD, [c + Math.cos(a) * R * 0.8, cy + Math.sin(a) * R * 0.8, 1.465], 0.02, 7); }
+          k.ball(GOLD, [c, cy, 1.47], [0.05, 0.05, 0.025], 12);
+          for (const s of [-1, 1]) for (const v of [-1, 1]) k.volute('gilt:#e0ab4a', c + s * 0.4, cy + v * 0.29, 0.07, 1.44, 1.462, s * v, 1.8);
+        }
+        for (const v of [Y + 0.14, Y + 0.86]) k.box('gilt:#e0ab4a', -1.5, 1.5, v - 0.012, v + 0.012, 1.45, 1.47);
+      });
+      k.box(RED, -1.86, 1.86, Y + 0.9, Y + 0.98, 0.66, 1.74);
+      k.mould(RED, [[-1.8, 0.7], [-1.8, 1.68], [1.8, 1.68], [1.8, 0.7]], [[0, Y + 0.84], [0.03, Y + 0.86], [0.05, Y + 0.9], [0, Y + 0.905]]);
+      linen(k, 1.88, Y + 0.982, 0.72, 1.75, 0.16);
+      k.box(BLACK, -1.86, 1.86, Y + 0.98, Y + 1.12, 0.5, 1.08);
+      for (let i = 0; i < 7; i++) grand(k, (i - 3) * 0.56, Y + 1.12, 0.9, 0.86);
+      for (let i = 0; i < 7; i++) potted(k, (i - 3) * 0.5 + 0.03 * (i % 2), Y + 0.99, 1.24, 1.05, i * 1.7);
     });
-    // tabernacle
-    k.box(GOLD, -0.42, 0.42, Y + 1.2, foot + 0.1, 1.2, 1.62);
-    const e1 = w / 2 + 0.72, e2 = e1 + 1.0, B = e2 + 0.42;
-    k.box(BLACK, -B, B, Y - 0.1, foot - 0.12, -0.5, 0.8);
-    k.slab(BLACK, [[-B, foot - 0.12], [B, foot - 0.12], [B, cap + 0.2], [-B, cap + 0.2]], -0.5, 0.3);
+    // carved board behind the candles
+    k.box(BLACK, -2.2, 2.2, Y + 0.9, foot - 0.02, -0.4, 0.95);
+    k.mould(BLACK, [[-2.2, 0.95], [2.2, 0.95]], [[0, foot - 0.2], [0.05, foot - 0.16], [0.08, foot - 0.08], [0.08, foot - 0.02], [0, foot]]);
+    k.sheet('marble:#3a3733', [[-1.9, Y + 1.0], [1.9, Y + 1.0], [1.9, foot - 0.24], [-1.9, foot - 0.24]], [], 0.956);
+    for (const s of [-1, 1]) { festoon(k, PALE_, [s * 0.16, foot - 0.32, 0.99], [s * 0.98, foot - 0.32, 0.99], 0.2, 0.07, 3 + s); festoon(k, PALE_, [s * 0.98, foot - 0.32, 0.99], [s * 1.8, foot - 0.32, 0.99], 0.2, 0.07, 8 + s); }
+    k.stand('mask', 0, foot - 0.72, 1.0, 0.44, 0, PALE_, 0, { back: 0.02 });
+    // plinth with coats of arms
+    k.box(BLACK, -B - 0.9, B + 0.9, Y - 0.02, foot - 0.1, -0.55, 0.85);
+    k.mould(BLACK, [[-B - 0.9, -0.55], [-B - 0.9, 0.85], [B + 0.9, 0.85], [B + 0.9, -0.55]], [[0.09, Y - 0.02], [0.09, Y + 0.2], [0.03, Y + 0.28], [0, Y + 0.3]]);
     for (const s of [-1, 1]) {
-      for (const [x, z] of [[e1, 1.05], [e2, 0.75]]) {
-        k.box(BLACK, s * x - 0.4, s * x + 0.4, Y - 0.1, foot - 0.14, 0, z + 0.4);
-        k.mould(BLACK, [[s * x - 0.4, 0], [s * x - 0.4, z + 0.4], [s * x + 0.4, z + 0.4], [s * x + 0.4, 0]], [[0, foot - 0.36], [0.07, foot - 0.28], [0.1, foot - 0.18], [0.1, foot - 0.03], [0, foot]]);
-        k.column(BLACK, s * x, z, foot - 0.02, cap, 0.27, 'corinth', 26, 'marble:#8d8779');
-      }
-      // before the gap between the columns
-      const g = (s * (e1 + e2)) / 2;
-      k.stand(s < 0 ? 'peter-petrus' : 'peter-paulus', g, Y + 1.0, 1.8, 2.05, -s * 0.1, WHITE, 0, { back: 0.3, wide: 0.42 });
-      k.box(BLACK, g - 0.4, g + 0.4, Y, Y + 1.0, 1.46, 2.2);
-      k.box(BLACK, s * (B + 0.5) - 0.45, s * (B + 0.5) + 0.45, y - 0.02, foot - 0.4, -0.1, 0.8);
-      k.stand(s < 0 ? 'jesuiten-ruestung' : 'schotten-chorrock', s * (B + 0.5), foot - 0.4, 0.35, 2.5, -s * 0.15, WHITE, 0, { wide: 0.43 });
-      k.stand(s < 0 ? 'peter-hoffnung' : 'peter-glaube', s * (B - 0.42), up, 0.45, 2.0, -s * 0.1, WHITE);
+      const c = s * X;
+      k.box(BLACK, c - 0.86, c + 0.86, Y, foot - 0.1, 0.4, 1.5);
+      const path: V2[] = [[c - 0.86, 0.7], [c - 0.86, 1.5], [c + 0.86, 1.5], [c + 0.86, 0.7]];
+      k.mould(BLACK, path, [[0.08, Y], [0.08, Y + 0.18], [0.03, Y + 0.25], [0, Y + 0.27]]);
+      k.mould(BLACK, path, [[0, foot - 0.36], [0.04, foot - 0.32], [0.06, foot - 0.24], [0.13, foot - 0.18], [0.13, foot - 0.08], [0.16, foot - 0.04], [0.16, foot], [-0.2, foot]]);
+      k.bars(BLACK, [{ p: [[c - 0.72, Y + 0.38], [c + 0.72, Y + 0.38], [c + 0.72, foot - 0.46], [c - 0.72, foot - 0.46], [c - 0.72, Y + 0.38]], w: 0.05, d: 0.05 }], 0, 0, 1.5);
+      cartouche(k, PALE_, c, Y + 0.34, 1.52, 0.86, foot - Y - 0.82, 'skin:#b5a996', s < 0 ? 0 : 1);
+      // pillar of black marble, its lowest part carved with twining leaves
+      const Z = 1.02, R = 0.3, z0 = foot, mid = foot + 1.62;
+      k.lathe(PALE_, [[R * 1.5, z0], [R * 1.5, z0 + 0.08], [R * 1.42, z0 + 0.13], [R * 1.2, z0 + 0.17], [R * 1.18, z0 + 0.21], [R * 1.3, z0 + 0.26], [R * 1.2, z0 + 0.31], [R * 1.04, z0 + 0.33]], c, Z, 36);
+      k.lathe(SHINE, [[R, z0 + 0.32], [R, z0 + 0.92], [R * 1.06, z0 + 0.94], [R * 1.06, z0 + 0.98], [R, z0 + 1.0], [R, mid], [R * 1.06, mid + 0.02], [R * 1.06, mid + 0.06], [R, mid + 0.08], [R * 0.99, mid + 1], [R * 0.88, cap - 0.74], [R * 0.98, cap - 0.72], [R * 0.98, cap - 0.66], [R * 0.86, cap - 0.64]], c, Z, 48);
+      k.fine(() => k.at(c, 0, Z, 0, () => {
+        for (const q of [0, 1]) {
+          const at = (u: number, d = 0): V3 => { const a = u * Math.PI * 4 + q * Math.PI; return [Math.sin(a) * (R + 0.008 + d), z0 + 1.03 + u * (mid - z0 - 1.06), Math.cos(a) * (R + 0.008 + d)]; };
+          k.tube('marble:#3b3f42', Array.from({ length: 70 }, (_, i) => at(i / 69)), 0.02, 7);
+          for (let i = 1; i < 26; i++) { const e = at(i / 26, 0.006); k.at(e[0], e[1], e[2], Math.atan2(e[0], e[2]), () => { leaf(k, 'marble:#3b3f42', (i % 2 ? 1 : -1) * 0.03, i % 2 ? 0.01 : -0.11, 0, 0.09, 0.11, 0.02); k.ball('marble:#3b3f42', [(i % 2 ? -1 : 1) * 0.035, 0, 0.012], 0.018, 7); }); }
+        }
+      }));
+      // its pale capital, borrowed from the kit's column
+      k.column(PALE_, c, Z, cap - 0.72, cap, R * 0.98, 'corinth', 24, PALE_);
+      // grey pilasters behind
+      for (const [q, d] of [[2.34, 0.42], [3.62, 0.3]]) { k.box(DULL, s * q - 0.3, s * q + 0.3, foot, cap - 0.62, 0, d); k.pilaster(DULL, s * q, foot, cap, 0.56, d, 0.06, 'corinth', PALE_); }
     }
-    painting(k, 'stephanus', foot + 0.2, w, 'round', 0.3, { band: BLACK });
-    const n = e1 - 0.5;
-    const plan: V2[] = [[-B, -0.5], [-B, 1.2], [-(e2 - 0.44), 1.2], [-(e2 - 0.44), 1.5], [-n, 1.5], [-n, 0.6], [n, 0.6], [n, 1.5], [e2 - 0.44, 1.5], [e2 - 0.44, 1.2], [B, 1.2], [B, -0.5]];
-    k.mould(BLACK, plan, ENTABLATURE(cap, E, 1.5));
-    k.deck(BLACK, plan, up - 0.01);
-    k.fine(() => { for (let i = 0; i < 30; i++) { const x = -n + 0.1 + (i * (2 * n - 0.2)) / 29; k.box(BLACK, x - 0.04, x + 0.04, cap + E * 0.64, cap + E * 0.76, 0.7, 0.8); } });
-    // white festoons over the arch of the picture
-    for (const s of [-1, 1]) k.either(() => { for (let i = 0; i < 22; i++) { const u = i / 21; k.ball(WHITE, [s * (0.3 + u * 1.75), cap - 0.1 - 0.62 * u * u - 0.18 * Math.sin(u * Math.PI * 2.5), 0.5], [0.11 + 0.05 * Math.sin(i * 2.1), 0.1, 0.09], 7); } }, () => k.limb(WHITE, [s * 0.3, cap - 0.1, 0.5], [s * 2, cap - 0.7, 0.5], 0.1, 0.08, 4));
-    // storey of the crowning of the Virgin, statues on both sides of it
-    const t0 = up + 0.3, kc = SHEET.kroenung, W2 = 2.7, H2 = (W2 * (kc[3] - kc[1]) * RATIO) / (kc[2] - kc[0]), T = H2 + 0.8;
-    k.box(BLACK, -2.05, 2.05, up - 0.02, t0 + 0.12, -0.4, 0.75);
-    k.slab(BLACK, [[-1.95, t0], [1.95, t0], [1.95, t0 + T], [-1.95, t0 + T]], -0.4, 0.4);
-    painting(k, 'kroenung', t0 + 0.4, W2, 'flat', 0.4, { band: BLACK });
+    // body
+    k.slab(BLACK, [[-B, foot - 0.12], [B, foot - 0.12], [B, cap + 0.2], [-B, cap + 0.2]], -0.5, 0.26);
+    const arch = outline({ x: 0, y: foot - 0.02, w: w + 0.62, h: h + 0.36, top: 'round' });
+    k.slab(BLACK, arch, 0.2, 0.34);
+    k.bars(BLACK, [{ p: [...outline({ x: 0, y: foot, w: w + 0.44, h: h + 0.27, top: 'round' }).slice(1), [-(w + 0.44) / 2, foot]], w: 0.2, d: 0.2 }, { p: [...outline({ x: 0, y: foot, w: w + 0.2, h: h + 0.16, top: 'round' }).slice(1), [-(w + 0.2) / 2, foot]], w: 0.09, d: 0.12 }], 0, 0, 0.33);
+    painting(k, 'stephanus', foot + 0.02, w, 'round', 0.34, { band: BLACK });
+    // carved leaves in the corners over the arch, a winged head between them
+    k.stand('mask', 0, cap - 0.22, 0.62, 0.78, 0, PALE_, 0, { back: 0.05 });
     for (const s of [-1, 1]) {
-      k.stand('peter-engel', s * 2.5, up, 0.9, 1.7, 0, WHITE);
-      k.at(s * 2.15, t0 + 0.1, 0, 0, () => k.volute(BLACK, 0, 0.12, 0.34, -0.25, 0.2, -s));
-      k.stand(s < 0 ? 'annexe-putto-l' : 'annexe-putto-r', s * 1.55, t0 + T + 0.45, 0.2, 1.05, 0, WHITE);
+      festoon(k, PALE_, [s * 0.34, cap + 0.28, 0.62], [s * 1.62, cap - 0.36, 0.64], 0.2, 0.11, 20 + s);
+      k.volute(PALE_, s * 1.76, cap - 0.44, 0.13, 0.4, 0.52, s);
+      k.fine(() => { for (let i = 0; i < 4; i++) k.at(s * (1.78 + i * 0.02), cap - 0.72 - i * 0.17, 0.44, 0, () => leaf(k, PALE_, 0, 0, 0, 0.2 - i * 0.02, -0.22, 0.05)); });
     }
-    k.mould(BLACK, [[-1.98, -0.4], [-1.98, 0.62], [-1.2, 0.62], [-1.2, 0.48], [1.2, 0.48], [1.2, 0.62], [1.98, 0.62], [1.98, -0.4]], ENTABLATURE(t0 + T - 0.05, 0.5));
-    k.slab(BLACK, [[-1.3, t0 + T + 0.44], [1.3, t0 + T + 0.44], [0.5, t0 + T + 0.95], [-0.5, t0 + T + 0.95]], -0.2, 0.4);
-    k.ball(GOLD, [0, t0 + T + 1.2, 0.1], 0.27, 14);
-    k.stand('schotten-madonna', 0, t0 + T + 1.42, 0.1, 1.75, 0, WHITE);
+    // over the pillars pieces of the beam, each with its half of a gable; a low whole one before them
+    const D = 1.42;
+    for (const s of [-1, 1]) {
+      const plan: V2[] = [[s * 2.0, 0.5], [s * 2.0, D], [s * 4.12, D], [s * 4.12, -0.5]];
+      if (s < 0) plan.reverse();
+      k.box(BLACK, s * 2.0, s * 4.12, cap, up - 0.02, -0.5, D);
+      k.mould(BLACK, plan, ENTABLATURE(cap, E * 0.86, 0.9));
+      k.deck(BLACK, s > 0 ? [[2, -0.5], [2, D + 0.2], [4.3, D + 0.2], [4.3, -0.5]] : [[-4.3, -0.5], [-4.3, D + 0.2], [-2, D + 0.2], [-2, -0.5]], cap + E * 0.86 - 0.005);
+      const y0 = cap + E * 0.86;
+      k.slab(BLACK, s > 0 ? [[2.1, y0 - 0.02], [4.2, y0 - 0.02], [2.1, y0 + 0.62]] : [[-4.2, y0 - 0.02], [-2.1, y0 - 0.02], [-2.1, y0 + 0.62]], -0.3, D - 0.06);
+      k.bars(BLACK, [{ p: s > 0 ? [[2.0, y0 + 0.72], [4.4, y0 + 0.02]] : [[-4.4, y0 + 0.02], [-2.0, y0 + 0.72]], w: 0.16, d: 0.34 }], 0, 0, D - 0.12);
+      k.fine(() => {
+        for (let i = 0; i < 9; i++) k.box(PALE_, s * (2.12 + i * 0.235) - 0.045, s * (2.12 + i * 0.235) + 0.045, cap + E * 0.5, cap + E * 0.62, D, D + 0.14);
+        for (let i = 0; i < 9; i++) { const u = (i + 0.6) / 9.4, x = s * (2.05 + u * 2.25), v = y0 + 0.6 - u * 0.66; if (v > y0 + 0.02) k.box(PALE_, x - 0.04, x + 0.04, v - 0.06, v + 0.03, D - 0.05, D + 0.1); }
+        for (const q of [2.5, 3.72]) { k.stand('cherub', s * q, cap + 0.06, D + 0.13, 0.36, 0, PALE_, 0, { back: 0.04 }); }
+        festoon(k, PALE_, [s * 2.7, cap + 0.36, D + 0.07], [s * 3.5, cap + 0.36, D + 0.07], 0.14, 0.055, 30 + s);
+      });
+    }
+    const T0 = cap + 0.42, T1 = up + 0.62;
+    k.slab(BLACK, [[-2.12, T0 - 0.1], [-1.9, T0 - 0.24], [0, T1 - 0.42], [1.9, T0 - 0.24], [2.12, T0 - 0.1], [2.12, T0 + 0.1], [0, T1], [-2.12, T0 + 0.1]].map(([a, b]): V2 => [a, b]), 0.2, 0.86);
+    k.slab(BLACK, [[-2.05, cap - 0.1], [2.05, cap - 0.1], [2.05, up + 0.3], [-2.05, up + 0.3]], -0.5, 0.3);
+    for (const [o, wide, d] of [[0.1, 0.12, 0.42], [-0.02, 0.1, 0.3], [-0.2, 0.06, 0.16]]) k.bars(BLACK, [{ p: [[-2.22, T0 + o - 0.02], [0, T1 + o], [2.22, T0 + o - 0.02]], w: wide, d }], 0, 0, 0.84);
+    k.fine(() => { for (let i = 0; i < 19; i++) { const x = -1.98 + i * 0.22, v = T1 - (Math.abs(x) / 2.12) * (T1 - T0 - 0.1) - 0.13; k.box(PALE_, x - 0.045, x + 0.045, v - 0.05, v + 0.05, 0.84, 1.04); } });
+    // upper storey: the crowning of the Virgin between angels
+    const t0 = up + 0.5, kc = SHEET.kroenung, W2 = 2.5, H2 = (W2 * (kc[3] - kc[1]) * RATIO) / (kc[2] - kc[0]), T = H2 + 0.62, M = 2.26;
+    k.box(BLACK, -M - 0.06, M + 0.06, up - 0.05, t0 + 0.02, -0.45, 0.52);
+    k.slab(BLACK, [[-M, t0], [M, t0], [M, t0 + T], [-M, t0 + T]], -0.45, 0.36);
+    painting(k, 'kroenung', t0 + 0.36, W2, 'flat', 0.38, { band: BLACK });
+    for (const s of [-1, 1]) {
+      const c = s * 1.9;
+      k.box(BLACK, c - 0.32, c + 0.32, up - 0.02, t0 + 0.12, 0.3, 1.12);
+      k.mould(BLACK, [[c - 0.32, 0.3], [c - 0.32, 1.12], [c + 0.32, 1.12], [c + 0.32, 0.3]], [[0, t0], [0.05, t0 + 0.04], [0.06, t0 + 0.12], [0, t0 + 0.13]]);
+      k.fine(() => { for (const [a, b] of [[0, 0.09], [0, -0.09], [0.07, 0], [-0.07, 0]]) k.at(c + a, (up + t0) / 2 + b, 1.12, 0, () => k.ball(PALE_, [0, 0, 0], [0.045, 0.05, 0.02], 8)); });
+      k.stand(s < 0 ? 'angel' : 'gazing', c, t0 + 0.13, 0.74, 1.7, -s * 0.08, PALE_, 0, { back: 0.3, wide: 0.4 });
+      // the volute each carries
+      k.volute(PALE_, c - s * 0.13, t0 + T - 0.2, 0.15, 0.36, 0.72, s); k.volute(PALE_, c + s * 0.17, t0 + T - 0.23, 0.12, 0.36, 0.7, -s);
+      // bishops further out, on pedestals over the half gables
+      const b = s * 3.16;
+      k.box(BLACK, b - 0.42, b + 0.42, cap + E * 0.7, up + 0.78, 0.1, 1.0);
+      k.mould(BLACK, [[b - 0.42, 0.1], [b - 0.42, 1.0], [b + 0.42, 1.0], [b + 0.42, 0.1]], [[0, up + 0.6], [0.04, up + 0.64], [0.08, up + 0.7], [0.08, up + 0.78], [-0.2, up + 0.785]]);
+      k.fine(() => { for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2 + 0.3; k.ball(PALE_, [b + Math.cos(a) * 0.075, up + 0.4 + Math.sin(a) * 0.075, 1.0], [0.045, 0.045, 0.02], 8); } });
+      k.stand(s < 0 ? 'stanislaus' : 'bishop', b, up + 0.785, 0.56, 2.15, -s * 0.12, PALE_);
+      // black vase on the corner
+      k.at(s * 4.02, cap + E * 0.86, 0.9, 0, () => k.lathe(SHINE, [[0.13, 0], [0.13, 0.1], [0.05, 0.16], [0.05, 0.24], [0.2, 0.36], [0.22, 0.48], [0.12, 0.6], [0.08, 0.66], [0.12, 0.7], [0.03, 0.78], [0.05, 0.84], [0.001, 0.9]], 0, 0, 24));
+    }
+    const t1 = t0 + T;
+    k.mould(BLACK, [[-M, -0.45], [-M, 0.98], [-1.36, 0.98], [-1.36, 0.44], [1.36, 0.44], [1.36, 0.98], [M, 0.98], [M, -0.45]], ENTABLATURE(t1 - 0.04, 0.62, 1.1));
+    k.deck(BLACK, [[-M, -0.45], [-M, 0.98], [-1.36, 0.98], [-1.36, 0.44], [1.36, 0.44], [1.36, 0.98], [M, 0.98], [M, -0.45]], t1 + 0.57);
+    k.box(BLACK, -M, M, t1 - 0.05, t1 + 0.56, -0.4, 0.4);
+    // winged head on the frieze
+    k.stand('cherub', 0, t1 + 0.02, 0.7, 0.46, 0, PALE_, 0, { back: 0.05 });
+    for (const s of [-1, 1]) {
+      k.fine(() => { for (let i = 0; i < 7; i++) k.at(s * 0.1, t1 + 0.34 - i * 0.03, 0.5, 0, () => k.tube(PALE_, [[0, 0, 0], [s * 0.34, 0.05 - i * 0.02, 0.05], [s * (0.95 - i * 0.09), 0.06 - i * 0.045, 0.02]], 0.028 - i * 0.0015, 7)); });
+      festoon(k, PALE_, [s * 1.45, t1 + 0.36, 1.02], [s * 2.1, t1 + 0.36, 1.02], 0.1, 0.05, 40 + s);
+      // the two halves of a round gable
+      const c: V2[] = Array.from({ length: 17 }, (_, i): V2 => { const u = i / 16; return [s * (2.3 - u * 1.05), t1 + 0.6 + 0.56 * Math.sin(u * 1.5)]; });
+      k.slab(BLACK, s > 0 ? [[c[16][0], t1 + 0.56], [2.3, t1 + 0.56], ...c] : [...[...c].reverse(), [-2.3, t1 + 0.56], [c[16][0], t1 + 0.56]], -0.1, 0.92);
+      k.bars(BLACK, [{ p: s > 0 ? [...c].reverse() : c, w: 0.13, d: 0.2 }], 0, 0.04, 0.9);
+      k.volute(BLACK, c[16][0] + s * 0.02, c[16][1] - 0.13, 0.19, -0.1, 1.06, s);
+      k.at(s * 1.86, t1 + 1.02, 0.45, 0, () => k.lathe(SHINE, [[0.14, 0], [0.14, 0.12], [0.05, 0.18], [0.05, 0.24], [0.17, 0.34], [0.19, 0.44], [0.1, 0.56], [0.06, 0.6], [0.1, 0.64], [0.02, 0.7], [0.04, 0.78], [0.001, 0.82]], 0, 0, 24));
+      // angels kneel at her feet
+      k.box(BLACK, s * 0.79 - 0.27, s * 0.79 + 0.27, t1 + 0.4, t1 + 0.74, 0.2, 0.96);
+      k.stand(s < 0 ? 'winged' : 'gabriel', s * 0.79, t1 + 0.74, 0.68, 1.2, -s * 0.3, PALE_, 0, { wide: 0.5, back: 0.3 });
+    }
+    k.box(BLACK, -0.42, 0.42, t1 + 0.5, t1 + 1.12, -0.1, 0.72);
+    k.fine(() => { for (const [a, b] of [[0, 0.1], [0, -0.1], [0.09, 0], [-0.09, 0]]) k.ball(PALE_, [a, t1 + 0.86 + b, 0.72], [0.055, 0.06, 0.025], 8); });
+    clouds(k, PALE_, (u) => [(u - 0.5) * 2.3, t1 + 0.72 + 0.34 * Math.cos((u - 0.5) * 3.4), 0.12], (u) => 0.13 + 0.11 * Math.sin(u * Math.PI), 2.3, 12);
+    k.at(0, t1 + 2.35, -0.02, 0, () => rays(k, GOLD, 1.12, 0.36, 17, 6));
+    k.stand('immaculata', 0, t1 + 1.12, 0.46, 2.3, 0, 'gilt:#c79a4e');
+
+    // the saints of the land before the pillars
+    k.stand('leopold', -2.2, foot, 1.2, 2.45, 0.1, PALE_, 0, { wide: 0.44 });
+    k.stand('florian', 2.2, foot, 1.2, 2.5, -0.1, PALE_, 0, { wide: 0.46 });
+    k.stand('resurrected', -4.3, foot, 0.74, 2.45, 0.22, PALE_, 0, { wide: 0.42 });
+    k.stand('mark', 4.36, foot, 0.76, 2.35, -0.22, PALE_, 0, { wide: 0.42 });
+    for (const s of [-1, 1]) k.box(BLACK, s * (X + 0.6), s * (B + 0.86), foot - 0.12, foot, -0.3, 1.18);
     for (const s of [-1, 1]) k.light([s * 2.4, 9, 9], SPOT, 330, [0, foot + h * 0.55, 0.3], 0.93);
-    k.light([0, Y + 2.6, 2.6], WARM, 12);
+    k.light([0, 13.4, 8.5], SPOT, 230, [0, t0 + 1.6, 0.5], 0.95);
+    k.light([0, Y + 2.6, 2.9], WARM, 12);
     k.block(-B - 0.95, B + 0.95, -1, 2.75);
   });
 }

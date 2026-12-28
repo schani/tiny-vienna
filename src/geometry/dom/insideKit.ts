@@ -1,6 +1,8 @@
-import { DomKit, type Level } from '../heroes/domKit';
+import { DomKit, type Glazed, type Level } from '../heroes/domKit';
 import { AXIS } from '../heroes/domRoof';
-import { Kit, type Tint, type V2, type V3 } from '../heroes/churchKit';
+import { Kit, outline, type Tint, type V2, type V3 } from '../heroes/churchKit';
+import { lightFoot, windowHead } from '../heroes/domTracery';
+import { SHEET, type Sheet } from './sheet';
 
 /**
  * Kit for the inside of the cathedral. The part of a tint before the colon says what a thing is made of, see `STUFF`; the renderer,
@@ -110,6 +112,52 @@ export class InKit extends DomKit {
     const p = outline ?? [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
     for (let i = 1; i + 1 < p.length; i++) this.tri(t, [...p[0], z], [...p[i], z], [...p[i + 1], z], 1, [uv(p[0]), uv(p[i]), uv(p[i + 1])]);
   }
+  /** a rim behind each pane, so that no daylight slips past it */
+  pierced(t: Tint, x0: number, x1: number, y0: number, y1: number, z: number, wins: Glazed[], outer?: V2[]) {
+    super.pierced(t, x0, x1, y0, y1, z, wins, outer);
+    if (this.far) return;
+    for (const o of wins) {
+      if (o.fill === null) continue;
+      const [a, b] = [outline(o, -0.015), outline(o, 0.55)], d = z - (o.deep ?? 0.8) - 0.012;
+      a.forEach((p, i) => { const j = (i + 1) % a.length; this.quad('plain:#4a4238', [...p, d], [...b[i], d], [...b[j], d], [...a[j], d]); this.quad('plain:#4a4238', [...a[j], d], [...b[j], d], [...b[i], d], [...p, d]); });
+    }
+  }
+  /** stained glass comes off the sheet of pictures: a scene in each pane of a light, flowers in the foils of the tracery */
+  pane(o: Glazed, z: number) {
+    if (!o.tint?.startsWith('stained')) return super.pane(o, z);
+    const n = o.lights ?? 2, H = o.w / 2, spring = o.y + o.h - H * Math.sqrt(3), l = o.w / n, hw = l / 2, head = o.head ?? 'four', t = o.tint;
+    const foot = spring + lightFoot(head, n) * H, tracery = windowHead(o.w, o.h, n, head), no = this.windows++;
+    const low = foot - 0.02, size = Math.max(o.w, H * Math.sqrt(3) + 0.3);
+    this.picture(t, o.x - H, o.x - H + size, low, low + size, z, SHEET.ground, [[o.x - H, low], [o.x + H, low], ...outline(o).filter(([, y]) => y > low + 0.01)]);
+    for (let i = 0; i < n; i++) {
+      const c = o.x - H + l * (i + 0.5), top = foot + hw * Math.sqrt(3);
+      const light = outline({ x: c, y: o.y, w: l, h: top - o.y, top: 'gothic' });
+      const show = (what: Sheet, y0: number, y1: number, d = 0) => {
+        const cut = [(p: V2) => p[1] - y0, (p: V2) => y1 - p[1]].reduce((q: V2[], f) => q.flatMap((a, k): V2[] => {
+          const b = q[(k + 1) % q.length], [u, v] = [f(a), f(b)], s = u / (u - v);
+          return [...(u >= 0 ? [a] : []), ...(u >= 0 !== v >= 0 ? [[a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s] as V2] : [])];
+        }), light);
+        if (cut.length > 2) this.picture(t, c - hw, c + hw, y0, y1, z + 0.012 + d, SHEET[what], cut);
+      };
+      if (o.show === 'design') show(`light${i % 4}` as Sheet, o.y, top);
+      else if (o.show !== 'ground') {
+        const m = Math.max(1, Math.round((top - o.y) / (l * 2))), h = (top - o.y) / m;
+        for (let j = 0; j < m; j++) {
+          show(`glass${(no * 7 + (m - 1 - j) * n + i) % 17}` as Sheet, o.y + j * h, o.y + (j + 1) * h);
+          // the iron that carries it
+          if (j) this.box('#26262a', c - hw, c + hw, o.y + j * h - 0.018, o.y + j * h + 0.018, z + 0.01, z + 0.045);
+        }
+      } else show('ground', o.y, o.y + size);
+    }
+    tracery.eyes.forEach(([x, y, r, f, turn], i) => {
+      const [u0, v0, u1, v1] = SHEET[f === 3 ? 'rose_leaf' : r < H * 0.28 && Math.abs(x) < 0.01 ? 'rose_red' : i % 2 ? 'rose_blue' : 'rose_green'], a = turn - Math.PI / 2, q = Math.PI / 12;
+      const p = (e: number): V3 => [o.x + x + Math.cos(e) * r, spring + y + Math.sin(e) * r, z + 0.024];
+      const uv = (e: number): V2 => [(u0 + u1) / 2 + (Math.cos(e - a) * (u1 - u0)) / 2, (v0 + v1) / 2 + (Math.sin(e - a) * (v1 - v0)) / 2];
+      for (let k = 0; k < 24; k++) this.tri(t, [o.x + x, spring + y, z + 0.024], p(k * q), p((k + 1) * q), 1, [[(u0 + u1) / 2, (v0 + v1) / 2], uv(k * q), uv((k + 1) * q)]);
+    });
+    this.bars(STONE, tracery.bars, o.x, spring, z);
+  }
+  private windows = 0;
   /** surface over a grid of points, smooth; `p(i, j)` for i to n and j to m, seen from the side where i, j, normal are right-handed */
   net(t: Tint, n: number, m: number, p: (i: number, j: number) => V3, flip = false, light = 1) {
     const at: V3[][] = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => p(i, j)));

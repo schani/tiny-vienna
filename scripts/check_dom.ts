@@ -20,7 +20,12 @@ const MASONRY = /^(wall|pier|arcade|shafts|bench|sill|arches)$/, FINE: Array<[Re
   [/^(pier|wall)$/, /^grille$/, Infinity], [/^bench$/, /^arches$/, 400],
   // carved into it, or leaning out of its windows
   [/^epitaph$/, /^epitaph\/=/, Infinity], [/^stalls$/, /^stalls\/=(prophet|scroll):/, Infinity], [/^pulpit/, /^pulpit\/=/, 400],
+  // one piece of stucco: heads among clouds and rays; a scan with its cross in a larger one
+  [/\/glory/, /\/glory\/=/, Infinity], [/^crucified$/, /^crucified\/=/, Infinity], [/^wall$/, /^jambs$/, Infinity],
+  // outside, behind it all
+  [/./, /^cover$/, Infinity],
   // pieces that are joined
+  [/\/festoon$/, /\/festoon$/, 120],
   [/^grille$/, /^grille$/, 1500], [/rail$/, /rail$/, 400], [/^pew$/, /^pew$/, 40],
 ];
 const root = process.env.ROOT!, all = process.argv.includes('all');

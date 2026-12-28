@@ -29,6 +29,8 @@ export class Shape {
   readonly seen: Uint32Array;
   /** where the groups without anything coarser begin and end */
   readonly roots: number;
+  /** pages that stay for good: without the coarsest shape there would be a hole, and nothing would show that something is missing */
+  readonly firm: Uint8Array;
 
   constructor(readonly base: string, head: ArrayBuffer) {
     const f = new Float32Array(head), u = new Uint32Array(head);
@@ -55,6 +57,9 @@ export class Shape {
     this.used = new Float64Array(np);
     this.kids = new Uint16Array(np);
     this.seen = new Uint32Array(ng);
+    this.firm = new Uint8Array(np);
+    const hold = (p: number) => { if (this.firm[p]) return; this.firm[p] = 1; for (const n of this.needs[p]) hold(n); };
+    for (let g = 0; g < roots; g++) hold(this.pageOf[g]);
   }
 }
 
@@ -98,6 +103,8 @@ export interface View { clip: THREE.Matrix4; eye: THREE.Vector3 | null; pixels: 
 class Row {
   private free: Array<[number, number]>;
   constructor(readonly size: number) { this.free = [[0, size]]; }
+  /** how much of it is free */
+  get share(): number { return this.free.reduce((s, [, l]) => s + l, 0) / this.size; }
   take(n: number): number {
     const i = this.free.findIndex(([, l]) => l >= n);
     if (i < 0) return -1;
@@ -127,7 +134,7 @@ export class Clusters {
   private readonly vao: WebGLVertexArrayObject;
   private readonly multi: Multi | null;
   private readonly workers: Worker[] = [];
-  private wants = new Map<number, { shape: Shape; page: number; worth: number }>();
+  private wants = new Map<number, { shape: Shape; page: number; worth: number; /** for what one looks at; the rest gets only room that is free anyway */ first: boolean }>();
   private readonly jobs = new Map<number, { shape: Shape; page: number; vertex: number; index: number }>();
   private arrived: PageData[] = [];
   private busy = 0;
@@ -136,8 +143,11 @@ export class Clusters {
   /** rises when something has arrived or gone */
   version = 0;
   private gone = false;
+  /** above 1 while there is no room for all that would be good to have: everything gets a little coarser then, instead of some things a lot */
+  tight = 1;
+  private calm = 0;
 
-  constructor(private readonly gl: WebGL2RenderingContext, corners = 3.2e6, index = 9.6e6) {
+  constructor(private readonly gl: WebGL2RenderingContext, corners = 5e6, index = 15e6) {
     this.corners = new Row(corners);
     this.index = new Row(index);
     this.multi = gl.getExtension('WEBGL_multi_draw') as Multi | null;
@@ -159,7 +169,7 @@ export class Clusters {
       w.onmessage = ({ data }: MessageEvent<{ pages: PageData[] } | { failed: number[] }>) => {
         this.busy--;
         if ('pages' in data) this.arrived.push(...data.pages);
-        else for (const id of data.failed) { const j = this.jobs.get(id)!; this.drop(j.shape.pages[j.page], j); j.shape.state[j.page] = 0; this.jobs.delete(id); }
+        else for (const id of data.failed) { const j = this.jobs.get(id)!; this.drop(j.shape.pages[j.page], j); j.shape.state[j.page] = 0; for (const n of j.shape.needs[j.page]) j.shape.kids[n]--; this.jobs.delete(id); }
       };
       this.workers.push(w);
     }
@@ -185,13 +195,14 @@ export class Clusters {
     for (let g = 0; g < s.pageOf.length; g++) if (s.groups[g * 5 + 4] > error && s.state[s.pageOf[g]] !== 2) return false;
     return true;
   }
-  private ask(s: Shape, page: number, worth: number): void {
+  private ask(s: Shape, page: number, worth: number, first = true): void {
+    if (s.state[page] === 2) return;
+    // what it refines comes first, also if it is itself on its way
+    for (const n of s.needs[page]) if (s.state[n] !== 2) this.ask(s, n, worth * 1.01, first);
     if (s.state[page]) return;
-    // what it refines comes first
-    for (const n of s.needs[page]) if (s.state[n] === 0) this.ask(s, n, worth * 1.01);
     const key = this.shapes.indexOf(s) * 65536 + page, had = this.wants.get(key);
-    if (!had) this.wants.set(key, { shape: s, page, worth });
-    else had.worth = Math.max(had.worth, worth);
+    if (!had) this.wants.set(key, { shape: s, page, worth, first });
+    else { had.worth = Math.max(had.worth, worth); had.first ||= first; }
   }
 
   /** the clusters that a view needs */
@@ -204,6 +215,8 @@ export class Clusters {
       planes[i].divideScalar(Math.hypot(planes[i].x, planes[i].y, planes[i].z) || 1);
     }
     const now = performance.now(), eye = new THREE.Vector3(), least = view.near ?? 0.12, worth = view.worth ?? 1;
+    // lamps and mirror images look everywhere all the time: what only they see need not stay
+    const first = !!view.ask && worth >= 0.3;
     const P = new Float64Array(24), stack: number[] = [];
     for (const it of setups) {
       if (planes.some((p) => p.x * it.mid.x + p.y * it.mid.y + p.z * it.mid.z + p.w < -it.radius)) continue;
@@ -216,7 +229,7 @@ export class Clusters {
         for (let a = 0; a < 4; a++) P[i * 4 + a] /= scale;
       });
       const [ex, ey, ez] = [eye.x, eye.y, eye.z], near = least / scale, flat = !view.eye;
-      const limit = view.slack / view.pixels / (flat ? scale : 1);
+      const limit = (view.slack * this.tight) / view.pixels / (flat ? scale : 1);
       const out = (x: number, y: number, z: number, r: number) => {
         for (let i = 0; i < 24; i += 4) if (P[i] * x + P[i + 1] * y + P[i + 2] * z + P[i + 3] < -r) return true;
         return false;
@@ -224,10 +237,10 @@ export class Clusters {
       const stamp = (this.stamp += 2);
       const from = list.n;
       stack.length = 0;
-      for (let g = 0; g < s.roots; g++) if (there[pageOf[g]]) stack.push(g);
+      for (let g = 0; g < s.roots; g++) if (there[pageOf[g]]) stack.push(g); else { list.missing++; this.ask(s, pageOf[g], 1e9); }
       while (stack.length) {
         const g = stack.pop()!, page = pageOf[g], r = there[page]!, k = g - s.pages[page].first;
-        s.used[page] = now;
+        if (first) s.used[page] = now;
         const { spheres: S, parts: Q } = r;
         for (let c = r.starts[k]; c < r.starts[k + 1]; c++) {
           const f = Q[c * 3];
@@ -241,7 +254,7 @@ export class Clusters {
                 const q = G[o + 4] / d;
                 if (q > limit) {
                   const p = pageOf[f];
-                  if (there[p]) { seen[f] = stamp; stack.push(f); } else { list.missing++; if (view.ask) this.ask(s, p, (q / limit) * worth); }
+                  if (there[p]) { seen[f] = stamp; stack.push(f); } else { list.missing++; if (view.ask) this.ask(s, p, (q / limit) * worth, first); }
                 }
               }
             }
@@ -274,7 +287,7 @@ export class Clusters {
       if (vertex >= 0) this.corners.give(vertex, p.corners);
       // the page not looked at for the longest time goes, unless finer ones build on it
       let old = now - 700, who: [Shape, number] | null = null;
-      for (const s of this.shapes) for (let i = 0; i < s.pages.length; i++) if (s.there[i] && !s.kids[i] && s.used[i] < old) { old = s.used[i]; who = [s, i]; }
+      for (const s of this.shapes) for (let i = 0; i < s.pages.length; i++) if (s.there[i] && !s.firm[i] && !s.kids[i] && s.used[i] < old) { old = s.used[i]; who = [s, i]; }
       if (!who) return null;
       const [s, i] = who;
       this.drop(s.pages[i], s.there[i]!);
@@ -303,7 +316,6 @@ export class Clusters {
         j.shape.there[j.page] = { spheres: new Float32Array(d.spheres), parts: new Int32Array(d.parts), starts: new Uint32Array(d.starts), vertex: j.vertex, index: j.index };
         j.shape.state[j.page] = 2;
         j.shape.used[j.page] = now;
-        for (const n of j.shape.needs[j.page]) j.shape.kids[n]++;
         this.jobs.delete(d.id);
         this.version++;
         return false;
@@ -312,11 +324,12 @@ export class Clusters {
       gl.bindBuffer(gl.COPY_WRITE_BUFFER, null);
     }
     if (this.wants.size && this.busy < 10) {
-      const list = [...this.wants.values()].sort((a, b) => b.worth - a.worth);
-      let sent = 0;
+      const list = [...this.wants.values()].sort((a, b) => Number(b.first) - Number(a.first) || b.worth - a.worth);
+      let sent = 0, full = false;
       while (list.length && this.busy < 10 && sent < 40) {
-        const { shape: s, page } = list.shift()!;
+        const { shape: s, page, first } = list.shift()!;
         if (s.state[page]) continue;
+        if (!first && (this.index.share < 0.15 || this.corners.share < 0.15)) break;
         // its neighbours in the file come along when they are wanted, too
         const run = [page];
         const wanted = (i: number) => i >= 0 && i < s.pages.length && !s.state[i] && s.pages[i].part === s.pages[page].part && this.wants.has(this.shapes.indexOf(s) * 65536 + i);
@@ -325,11 +338,13 @@ export class Clusters {
         const pages: PageJob[] = [];
         for (const i of run) {
           const p = s.pages[i], at = this.room(p, now);
-          // all in use: the picture stays a little coarser
-          if (!at) break;
+          // all in use
+          if (!at) { full = true; break; }
           const id = this.next++;
           this.jobs.set(id, { shape: s, page: i, ...at });
           s.state[i] = 1;
+          // from now on, or what it refines could go before it is here, and it would wait for ever
+          for (const n of s.needs[i]) s.kids[n]++;
           pages.push({ id, at: p.at, bytes: p.bytes, corners: p.corners, indices: p.indices, clusters: p.clusters, groups: p.groups, base: at.vertex });
           sent++;
         }
@@ -337,7 +352,10 @@ export class Clusters {
         this.busy++;
         this.workers[this.busy % this.workers.length].postMessage({ url: `${s.base}.${s.pages[page].part}.bin`, step: s.step, pages } satisfies Ask);
       }
+      if (full) { this.tight = Math.min(5, this.tight * 1.03); this.calm = now + 3000; }
     }
+    // try finer again after a while; what is not looked at makes room
+    if (this.tight > 1 && now > this.calm) this.tight = Math.max(1, this.tight * 0.997);
     this.wants.clear();
     return !this.busy && !this.arrived.length;
   }

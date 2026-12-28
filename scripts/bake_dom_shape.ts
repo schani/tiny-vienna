@@ -16,7 +16,7 @@ type Parts = ReturnType<InKit['layers']>[number]['parts'];
 const out = join(process.env.ROOT!, 'public/data/dom');
 mkdirSync(out, { recursive: true });
 const temp = mkdtempSync(join(tmpdir(), 'dom-raw-'));
-const PICTURES = new Set(['paint', 'script']), PANES = new Set(['glass', 'stained']);
+const PICTURES = new Set(['paint', 'script', 'stained']), PANES = new Set(['glass']);
 
 /** corners that are the same become one */
 function clusters(name: string, parts: Parts) {

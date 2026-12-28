@@ -4,8 +4,11 @@ import type { V2 } from './churchKit';
 
 export interface Bar { p: V2[]; w: number; /** how far it stands out of the glass */ d: number }
 
+let finer = 1;
+/** curves of so many times as many pieces from now on: for what is drawn by scripts and seen from near */
+export const smooth = (n: number) => { finer = n; };
 /** fewest straight pieces that still look curved close up */
-const steps = (r: number, a: number) => Math.max(2, Math.ceil((Math.abs(a) / (Math.PI * 2)) * Math.max(7, 19 * Math.sqrt(r))));
+const steps = (r: number, a: number) => Math.max(2, Math.ceil((Math.abs(a) / (Math.PI * 2)) * Math.max(7, 19 * Math.sqrt(r)) * finer));
 const curve = (cx: number, cy: number, r: number, a0: number, a1: number): V2[] => {
   const n = steps(r, a1 - a0);
   return Array.from({ length: n + 1 }, (_, i): V2 => { const a = a0 + ((a1 - a0) * i) / n; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
@@ -15,6 +18,8 @@ const UP = Math.PI / 2;
 
 export class Tracery {
   readonly bars: Bar[] = [];
+  /** round openings: middle, radius, number of foils and where the first points */
+  readonly eyes: Array<[number, number, number, number, number]> = [];
   /** @param w width of the main bars */
   constructor(private w: number) {}
 
@@ -40,6 +45,7 @@ export class Tracery {
     return this;
   }
   foiled(cx: number, cy: number, r: number, n: number, turn = UP, size = 0.6) {
+    this.eyes.push([cx, cy, r, n, turn]);
     return this.ring(cx, cy, r, size).foils(cx, cy, r * 0.96, n, turn, size * 0.72);
   }
   /** pointed arch on two centres */
@@ -97,6 +103,7 @@ export class Tracery {
     if (kind === 'five') { round(5, 0.63, 0.34, 4); this.foiled(cx, cy, r * 0.27, 4); }
     if (kind === 'six') { round(6, 0.645, 0.315, 4); this.foiled(cx, cy, r * 0.25, 4); }
     if (kind === 'seven') { round(6, 0.66, 0.31, 3); this.foiled(cx, cy, r * 0.32, 4); }
+    if (kind === 'one') this.eyes.push([cx, cy, r, 4, Math.PI / 4]);
     if (kind === 'one') this.foils(cx, cy, r * 0.95, 4, Math.PI / 4, 0.6);
     if (kind === 'fish') {
       // four bladders chasing each other
@@ -119,7 +126,8 @@ const FOOT: Partial<Record<Head, number>> = { chapel3: -0.36, upper: -0.12, porc
 export const lightFoot = (h: Head, n: number) => (n < 3 ? -0.1 : (FOOT[h] ?? -0.04));
 
 /** tracery of a window w wide, h high to its point, with n lights */
-export function windowTracery(w: number, h: number, n: number, head: Head, open = false): Bar[] {
+export const windowTracery = (w: number, h: number, n: number, head: Head, open = false): Bar[] => windowHead(w, h, n, head, open).bars;
+export function windowHead(w: number, h: number, n: number, head: Head, open = false): Tracery {
   const H = w / 2;
   const t = new Tracery(Math.max(0.075, 0.042 * Math.min(w, 3)));
   const spring = h - H * Math.sqrt(3);
@@ -157,7 +165,7 @@ export function windowTracery(w: number, h: number, n: number, head: Head, open 
     } else t.wheel(0, 1.118 * H, 0.485 * H, head as Wheel);
     if (!open) t.foils(0, 1.665 * H, 0.05 * H, 3, UP, 0.3);
   }
-  return t.bars;
+  return t;
 }
 
 /** great round window of the west chapels; "St. Stephen's Cathedral - Vienna - rose window", Commons. Centre at the origin. */

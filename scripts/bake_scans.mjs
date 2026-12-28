@@ -2,10 +2,12 @@
  * Turns the statues of the cathedral's inside from scans into clusters (scripts/clusters/cluster.cpp); writes public/data/scans/.
  *   CLUSTER=<the built cluster.cpp> SCANS=<folder with the .stl files> node scripts/bake_scans.mjs [name ...]
  * They are plaster casts of the Royal Cast Collection, scanned by Statens Museum for Kunst (SMK Open) and given to the public domain (CC0);
- * the files are on Wikimedia Commons in the category "3D models from Statens Museum for Kunst".
+ * the files are on Wikimedia Commons in the category "3D models from Statens Museum for Kunst". The others, with a fourth entry, are statues from
+ * churches, squares and museums that their makers gave away under CC0 or CC BY 4.0, kept by Zenodo; scripts/glb_stl.py makes their files fit.
+ * Their sizes go into src/geometry/dom/scans.ts.
  */
 import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** name: inventory number, what it is, how the scan lies */
@@ -37,7 +39,43 @@ export const SCANS = {
   tondo: ['KAS2202', 'Michelangelo, Pitti Tondo', 'up=y'],
   singers: ['KAS2042', 'Boys singing from a choir book', 'up=z'],
   magi: ['KAS2032', 'Adoration of the kings', 'up=z'],
+  priestess: ['KAS1313', 'Priestess of Isis', 'up=z'],
   temple: ['KAS2033', 'Presentation in the temple and flight to Egypt', 'up=z'],
+  bishop: ['z10319161', 'Bishop saint', 'up=y front=0', 'geoffreymarchal, CC BY 4.0, doi.org/10.5281/zenodo.10319161'],
+  catherine: ['z10346904', 'Heilige Catharina', 'up=y front=0', 'stedelijk_museum_breda, CC BY 4.0, doi.org/10.5281/zenodo.10346904'],
+  barbara: ['z10357622', 'Santa Bárbara', 'up=y front=0', 'museodbm, CC BY 4.0, doi.org/10.5281/zenodo.10357622'],
+  longinus: ['z21377153', 'Saint Longinus', 'up=y front=0', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21377153'],
+  peter: ['z21490248', 'Saint Peter', 'up=y front=270', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21490248'],
+  zechariah: ['z21527419', 'Saint Zechariah', 'up=y front=0', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21527419'],
+  veronica: ['z21647323', 'Saint Veronica', 'up=y front=90', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21647323'],
+  saviour: ['z21568699', 'Christ blessing', 'up=y front=270', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21568699'],
+  resurrected: ['z21355075', 'Christ Resurrected', 'up=y front=0', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21355075'],
+  michael: ['z10347329', 'San Miguel', 'up=y front=0', 'tatomaffini, CC BY 4.0, doi.org/10.5281/zenodo.10347329'],
+  immaculata: ['z10304734', 'Immaculate Conception', 'up=y front=0', 'murtiyoso.arnadi, CC BY 4.0, doi.org/10.5281/zenodo.10304734'],
+  paul: ['z21492463', 'Saint Paul the Apostle', 'up=y front=0', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21492463'],
+  florian: ['z21370278', 'Hl. Florian', 'up=y front=0', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21370278'],
+  nepomuk: ['z21489345', 'Hl. Nepomuk', 'up=y front=0 low=0.03', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21489345'],
+  abbot: ['z21492193', 'Saint Anthony the Abbot', 'up=y front=0', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21492193'],
+  david: ['z21488400', 'King David?', 'up=y front=0', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21488400'],
+  crucified: ['z21567941', 'Crucified Christ from St. Jadwiga’s hospital', 'up=y front=0', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21567941'],
+  sorrows: ['z21353527', 'Our Lady of Sorrows', 'up=y front=0 low=0.045', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21353527'],
+  cherub: ['z21376314', 'Putto head', 'up=y front=0', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21376314'],
+  mask: ['z21488501', 'Putto head', 'up=y front=0', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21488501'],
+  nicholas: ['z21291593', 'St. Nicholas', 'up=y front=0', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21291593'],
+  stanislaus: ['z21291624', 'St. Stanislaus', 'up=y front=0', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21291624'],
+  leopold: ['z21290844', 'Hl. Leopold', 'up=y front=0 low=0.465', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21290844'],
+  donatus: ['z21530473', 'Hl. Donatus', 'up=y front=0', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21530473'],
+  matthew: ['z21369856', 'Hl. Matthäus', 'up=y front=0', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21369856'],
+  mark: ['z21490611', 'Hl. Markus', 'up=y front=0', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21490611'],
+  luke: ['z21354753', 'Hl. Lukas', 'up=y front=0', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21354753'],
+  angel: ['z21492152', 'Angel', 'up=y front=0 low=0.275', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21492152'],
+  winged: ['z21568716', 'Angel, his wings spread', 'up=y front=0', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21568716'],
+  gazing: ['z21375127', 'Angel looking up', 'up=y front=0', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21375127'],
+  brigitta: ['z21370292', 'Hl. Brigitta', 'up=y front=0', 'www.noe-3d.at, CC0, doi.org/10.5281/zenodo.21370292'],
+  ludwig: ['z21488200', 'Hl. Ludwig', 'up=y front=0 low=0.062', 'www.noe-3d.at, CC0, doi.org/10.5281/zenodo.21488200'],
+  antonius: ['z21492171', 'Hl. Antonius', 'up=y front=0', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21492171'],
+  simeon: ['z21530934', 'The Prophet Simeon', 'up=y front=0', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21530934'],
+  rest: ['z21353317', 'Christus in der Rast', 'up=y front=0', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21353317'],
 };
 const out = join(import.meta.dirname, '../public/data/scans');
 mkdirSync(out, { recursive: true });
@@ -51,4 +89,7 @@ await Promise.all([0, 1, 2].map(async () => {
       .on('close', (c) => (c ? fail(new Error(`${n} did not finish`)) : done())).stderr.on('data', (d) => String(d).includes('groups') && process.stdout.write(String(d).replace(/^.*\//, ''))));
   }
 }));
-writeFileSync(join(out, 'credits.json'), JSON.stringify(Object.fromEntries(Object.entries(SCANS).map(([k, [id, what]]) => [k, `${what}. Cast ${id}, Statens Museum for Kunst, public domain`])), null, 1));
+writeFileSync(join(out, 'credits.json'), JSON.stringify(Object.fromEntries(Object.entries(SCANS).map(([k, [id, what, , by]]) => [k, by ? `${what}. ${by}` : `${what}. Cast ${id}, Statens Museum for Kunst, public domain`])), null, 1));
+// half as wide and half as deep as they are high
+const half = Object.keys(SCANS).sort().map((n) => { const f = readFileSync(join(out, `${n}.twg`)), v = (i) => f.readFloatLE(i * 4); return `  ${n}: [${((v(9) - v(6)) / 2).toFixed(3)}, ${((v(11) - v(8)) / 2).toFixed(3)}],`; });
+writeFileSync(join(import.meta.dirname, '../src/geometry/dom/scans.ts'), `/** Half as wide and half as deep as the scans are, of their height; written by scripts/bake_scans.mjs. */\nexport const HALF: Record<string, [number, number]> = {\n${half.join('\n')}\n};\n`);

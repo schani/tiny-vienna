@@ -1,6 +1,6 @@
 /**
  * Bakes how daylight, lamps and the sun fill the inside of the cathedral, by following rays through its model; writes public/data/dom-light.bin.
- *   node scripts/bake_dom_light.mjs [quick] [lamps]      lamps: only these anew, the rest stays as it is in the file
+ *   node scripts/bake_dom_light.mjs [quick] [lamps] [holes]      holes: only lists where one can see out;  lamps: only these anew, the rest stays as it is in the file
  * Of the lamps only what walls throw back: their own light is reckoned on the spot, see LIGHT in naveShader.ts.
  * After scripts/bake_dom_shape.mjs, when walls, windows or lamps have moved.
  */
@@ -59,7 +59,7 @@ async function gather(root: string): Promise<Scene> {
     const stuff = STUFF[tint ? tint.w : s.col[s.index[i] * 4 + 3]];
     for (let a = 0; a < 3; a++) {
       nor[t * 3 + a] = m[a] / l;
-      col[t * 3 + a] = stuff === 'floor' ? (c[0] > 0.5 ? FLOOR_COLOR : CHOIR_COLOR)[a] : stuff === 'glass' ? [0.62, 0.68, 0.69][a] : stuff === 'stained' ? [0.30, 0.17, 0.20][a] : stuff === 'flame' || stuff === 'lamp' ? 0 : Math.min(0.9, c[a] * (BACK[stuff] ?? 0.85));
+      col[t * 3 + a] = stuff === 'floor' ? (c[0] > 0.5 ? FLOOR_COLOR : CHOIR_COLOR)[a] : stuff === 'glass' ? [0.62, 0.68, 0.69][a] : stuff === 'stained' ? [0.20, 0.13, 0.15][a] : stuff === 'flame' || stuff === 'lamp' ? 0 : Math.min(0.9, c[a] * (BACK[stuff] ?? 0.85));
     }
     open[t] = stuff === 'glass' || stuff === 'stained' ? 1 : 0;
   }
@@ -154,6 +154,40 @@ function tracer({ tri, open, box, kid, order }: Scene) {
     return best;
   };
   return { cast, far: () => far };
+}
+
+/** Looks through the walls from many places inside and lists where one can see out other than through glass: x, y, d, share of rays, wideness in metres. */
+function holes(scene: Scene): number {
+  const { cast, far } = tracer(scene), found = new Map<string, { n: number; at: number[]; lo: number[]; hi: number[] }>();
+  let seed = 7, rays = 0, out = 0;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  const eyes: number[][] = [];
+  for (const x of [-26, -20, -15.5, -8, -3.6, 4, 10, 16, 22, 25.5, 31, 38, 44, 51, 57, 62]) for (const d of [-26, -12, 0, 12, 26]) for (const y of [2, 7, 12, 17]) eyes.push([x + rnd(), y, 0.8 + d + rnd()]);
+  for (const [x, y, z] of eyes) {
+    // only from places with a floor and a vault
+    if (cast(x, y, z, 0.001, -1, 0.001, 200, true) < 0 || cast(x, y, z, 0.001, 1, 0.001, 200, true) < 0) continue;
+    const miss: number[][] = [];
+    for (let i = 0; i < 40000; i++) {
+      const c = 1 - 2 * ((i + rnd()) / 40000), a = i * GOLD, r = Math.sqrt(1 - c * c), v = [Math.cos(a) * r, c, Math.sin(a) * r];
+      rays++;
+      if (cast(x, y, z, v[0], v[1], v[2], 200, true) < 0) miss.push(v);
+    }
+    if (miss.length > 4000) continue; // stands outside
+    for (const v of miss) {
+      // the open door
+      const t = (-30.6 - x) / v[0];
+      if (t > 0 && Math.abs(z + v[2] * t - 0.8) < 1.3 && y + v[1] * t < 5.6) continue;
+      out++;
+      const near: number[] = [];
+      for (let q = 1; q < 25; q++) { const e = 0.004 * q, w = v.map((b) => b + (rnd() - 0.5) * e); if (cast(x, y, z, w[0], w[1], w[2], 200, true) >= 0) near.push(far()); }
+      const l = near.sort((a, b) => a - b)[near.length >> 1] ?? 0, p = [x + v[0] * l, y + v[1] * l, z + v[2] * l - 0.8], key = p.map((b) => Math.round(b / 1.5)).join();
+      const h = found.get(key);
+      if (h) { h.n++; p.forEach((b, e) => { h.lo[e] = Math.min(h.lo[e], b); h.hi[e] = Math.max(h.hi[e], b); h.at[e] += b; }); } else found.set(key, { n: 1, at: [...p], lo: [...p], hi: [...p] });
+    }
+  }
+  for (const h of [...found.values()].sort((a, b) => b.n - a.n).slice(0, 80)) console.log(`${String(h.n).padStart(6)}  x ${h.lo[0].toFixed(2)}…${h.hi[0].toFixed(2)}  y ${h.lo[1].toFixed(2)}…${h.hi[1].toFixed(2)}  d ${h.lo[2].toFixed(2)}…${h.hi[2].toFixed(2)}`);
+  console.log(`${out} of ${rays} rays get out, at ${found.size} places`);
+  return out;
 }
 
 /** mean light per place and the way it comes from, as `fall` in naveShader.ts reads it */
@@ -296,6 +330,7 @@ if (!isMainThread) {
   const say = (s: string) => console.log(`${((performance.now() - t0) / 1000).toFixed(0)} s  ${s}`);
   const scene = await gather(root);
   say(`${scene.open.length} faces, ${scene.lights.length} lamps`);
+  if (process.argv.includes('holes')) { holes(scene); process.exit(); }
   const crew = Array.from({ length: Math.max(2, availableParallelism() - 2) }, () => new Worker(file, { workerData: { scene } }));
   const pass = (t: Omit<Task, 'scene' | 'from' | 'to' | 'seed'>) => {
     const all = t.n[0] * t.n[1] * t.n[2], size = 1500;

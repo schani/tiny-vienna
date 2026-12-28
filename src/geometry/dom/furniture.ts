@@ -5,7 +5,8 @@ import { half } from './statues';
 import { DEEPER, FLOOR, type InKit, STONE, against } from './insideKit';
 import { BLACK, BRASS, GOLD, GREY, LINEN, PINK, RED, SILVER, WARM, WAX, WHITE, altar, candlestick, crest, facing, flowers, highAltar, painting, wingedAltar } from './altars';
 import { SHEET, RATIO, type Sheet } from './sheet';
-import { CHOIR_PIERS, CROSSING, doors, GATE, NAVE, PIER, PIERS, STEPS, WALL, WEST_END } from './shell';
+import { doors } from './ornament';
+import { CHOIR_PIERS, CROSSING, GATE, NAVE, PIER, PIERS, STEPS, WALL, WEST_END } from './shell';
 
 /**
  * What stands, hangs and leans in the cathedral, from the same photographs as the altars and "Pilgram-kanzel-stefansdom-totale", "Stephansdom Kanzel 1",
@@ -90,7 +91,7 @@ function pulpit(k: InKit, x: number, d: number) {
             k.box('plain:#6b6053', -w, w, y + 0.1, y + T - 0.1, -0.07, -0.05);
             k.box(CARVED, -w, w, y + 0.12, y + 0.36, -0.05, 0.1);
             if (front) {
-              k.stand(fathers[i - 1], 0, y - 0.93, 0.14, 1.98, (i - 2.5) * 0.12, CARVED, 1.24);
+              k.stand(fathers[i - 1], 0, y - 0.93, 0.14, 1.98, (i - 2.5) * 0.12, CARVED, 1.24, { wide: 0.33 });
               k.mould(CARVED, [[-w - 0.02, 0.1], [-w * 0.86, 0.3], [w * 0.86, 0.3], [w + 0.02, 0.1]], [[-0.16, y + 0.12], [-0.04, y + 0.2], [0.0, y + 0.29], [0.04, y + 0.31], [0.04, y + 0.36], [-0.3, y + 0.38]]);
               crest(k, CARVED, 0, y + T - 0.08, 0.1, w * 0.86, 0.2, 0.03);
             } else k.fine(() => k.bars(CARVED, [{ p: outline({ x: 0, y: y + 0.5, w: w * 1.4, h: 0.5, top: 'gothic' }), w: 0.05, d: 0.06 }], 0, 0, -0.04));
@@ -310,24 +311,61 @@ function stalls(k: InKit, x0: number, x1: number, s: number, y: number) {
 
 // ---------------------------------------------------------------- lamps
 
-/** brass chandelier with two tiers of arms on a rope from the vault */
+/** brass chandelier: a great ball at the foot, arms in three tiers, an eagle on top; the steel rope from the vault has gilt balls on it */
 function chandelier(k: InKit, x: number, d: number, y: number, top: number, s = 1, arms = 8) {
   k.one('chandelier', () => {
     k.at(x, y, AXIS + d, 0, () => {
-      k.limb('cloth:#4a3524', [0, 1.25 * s, 0], [0, top - y, 0], 0.012, 0.012, 5);
-      k.lathe(BRASS, [[0.001, -0.42], [0.05, -0.4], [0.03, -0.34], [0.06, -0.3], [0.21, -0.2], [0.27, -0.04], [0.21, 0.12], [0.07, 0.2], [0.05, 0.3], [0.1, 0.38], [0.06, 0.46], [0.05, 0.62], [0.12, 0.72], [0.12, 0.8], [0.04, 0.9], [0.03, 1.1], [0.055, 1.16], [0.001, 1.26]].map(([r, h]): V2 => [r * s, h * s]), 0, 0, 22);
-      k.fine(() => k.tube(BRASS, circle(12, (a) => [Math.cos(a) * 0.05 * s, 1.3 * s + Math.sin(a) * 0.05 * s, 0]), 0.008 * s, 5));
-      for (const [n, h, r, turn] of [[arms, 0.24, 0.86, 0], [Math.max(5, arms - 2), 0.74, 0.55, 0.3]]) k.ring(n, 0, () => {
-        const p = (u: number): V3 => [0, (h - 0.2 * Math.sin(u * Math.PI * 1.15) + 0.12 * u * u) * s, (0.06 + r * u) * s];
-        k.either(() => { k.tube(BRASS, Array.from({ length: 15 }, (_, i) => p(i / 14)), 0.013 * s, 6); k.tube(BRASS, circle(12, (a) => { const q = p(0.42); return [0, q[1] + (0.09 + Math.sin(a) * 0.06) * s, q[2] + Math.cos(a) * 0.06 * s]; }, 0, 4.6), 0.008 * s, 5); }, () => k.tube(BRASS, [p(0), p(0.35), p(0.7), p(1)], 0.018 * s, 3));
-        const e = p(1);
-        k.lathe(BRASS, [[0.012, e[1]], [0.075 * s, e[1] + 0.02], [0.08 * s, e[1] + 0.03], [0.02, e[1] + 0.035], [0.024, e[1] + 0.07]], 0, e[2], 10);
-        k.lathe(WAX, [[0.014, e[1] + 0.05], [0.014, e[1] + 0.2]], 0, e[2], 6);
-        k.flame(0, e[1] + 0.2, e[2], 0.062);
+      k.limb('iron:#77726a', [0, 1.62 * s, 0], [0, top - y, 0], 0.009, 0.009, 7);
+      for (let i = 1; i < 4; i++) k.ball(BRASS, [0, 1.62 * s + ((top - y - 1.62 * s) * i) / 4, 0], 0.075, 14);
+      k.lathe(BRASS, [[0.001, -0.5], [0.028, -0.485], [0.034, -0.46], [0.016, -0.43], [0.03, -0.41], [0.06, -0.395], [0.03, -0.37], [0.1, -0.345], [0.175, -0.28], [0.21, -0.19], [0.21, -0.13], [0.175, -0.04], [0.1, 0.025], [0.045, 0.045], [0.04, 0.07], [0.075, 0.09], [0.085, 0.115], [0.085, 0.2], [0.07, 0.22], [0.035, 0.25], [0.03, 0.3], [0.07, 0.36], [0.085, 0.42], [0.07, 0.48], [0.035, 0.52], [0.075, 0.55], [0.08, 0.58], [0.08, 0.65], [0.065, 0.67], [0.03, 0.7], [0.06, 0.77], [0.07, 0.83], [0.05, 0.9], [0.06, 0.93], [0.062, 1.0], [0.03, 1.03], [0.05, 1.1], [0.055, 1.14], [0.03, 1.19], [0.065, 1.21], [0.02, 1.24]].map(([r, h]): V2 => [r * s, h * s]), 0, 0, 28);
+      // the eagle, wings open
+      k.at(0, 1.24 * s, 0, 0, () => {
+        k.ball(BRASS, [0, 0.13, 0], [0.05, 0.1, 0.045], 12); k.ball(BRASS, [0, 0.25, 0.01], [0.028, 0.034, 0.034], 10); k.limb(BRASS, [0, 0.245, 0.03], [0, 0.228, 0.072], 0.011, 0.002, 6);
+        for (const e of [-1, 1]) {
+          for (let i = 0; i < 7; i++) k.limb(BRASS, [e * 0.035, 0.18 - i * 0.012, -0.005], [e * (0.2 - i * 0.017), 0.36 - i * 0.052, -0.02], 0.016, 0.006, 6);
+          k.limb(BRASS, [e * 0.02, 0.06, 0.01], [e * 0.03, 0, 0.02], 0.014, 0.008, 6);
+          for (let i = 0; i < 3; i++) k.limb(BRASS, [0, 0.05, -0.02], [e * i * 0.022, -0.05, -0.05], 0.014, 0.008, 6);
+        }
+        k.tube(BRASS, circle(16, (a) => [Math.cos(a) * 0.04, 0.35 + Math.sin(a) * 0.04, 0]), 0.008, 6);
+        k.limb(BRASS, [0, 0.27, 0], [0, 0.31, 0], 0.008);
+        k.limb(BRASS, [0, 0.38, 0], [0, 0.42, 0], 0.01);
+      }, s);
+      for (const [n, h, r, turn] of [[arms, 0.16, 0.86, 0], [arms, 0.615, 0.66, Math.PI / arms], [Math.max(5, arms - 3), 0.965, 0.44, 0.3]]) k.ring(n, 0, () => {
+        // a swung S: down from the stem, out, up to the pan, its beginning rolled in
+        const p = (u: number): V3 => [0, (h - 0.17 * Math.sin(u * Math.PI * 1.18) * (0.6 + 0.4 * r) + 0.13 * u ** 2.4) * s, (0.07 + r * (u - 0.07 * Math.sin(u * Math.PI * 2))) * s];
+        const curl = (c: V3, q: number, from: number, turns: number, w: number) => k.tube(BRASS, Array.from({ length: 22 }, (_, i): V3 => { const u = i / 21, e = from + u * turns; return [0, c[1] + Math.sin(e) * q * (1 - 0.75 * u) * s, c[2] + Math.cos(e) * q * (1 - 0.75 * u) * s]; }), w * s, 7);
+        k.tube(BRASS, Array.from({ length: 25 }, (_, i) => p(i / 24)), 0.0125 * s, 9);
+        const a = p(0.36), b = p(0.72), e = p(1);
+        curl([0, a[1] + 0.074 * s, a[2]], 0.074, -Math.PI / 2, -6.2, 0.0085);
+        curl([0, b[1] - 0.05 * s, b[2] + 0.004 * s], 0.05, Math.PI / 2, -6, 0.007);
+        k.ball(BRASS, p(0.52), 0.021 * s, 10);
+        k.lathe(BRASS, [[0.001, -0.05], [0.014, -0.045], [0.009, -0.03], [0.016, -0.02], [0.03, -0.005], [0.074, 0.012], [0.086, 0.028], [0.084, 0.032], [0.03, 0.02], [0.016, 0.03], [0.018, 0.045], [0.026, 0.05], [0.026, 0.085], [0.019, 0.09]].map(([q, v]): V2 => [q * s, e[1] + v * s]), 0, e[2], 18);
+        k.lathe(WAX, [[0.0155 * s, e[1] + 0.07 * s], [0.0155 * s, e[1] + 0.29 * s], [0.004, e[1] + 0.296 * s]], 0, e[2], 10);
+        k.flame(0, e[1] + 0.296 * s, e[2], 0.066);
       }, turn);
-      k.light([0, 0.5 * s, 0], WARM, 42 * s);
+      k.light([0, 0.62 * s, 0], WARM, 46 * s);
     });
   });
+}
+/** wrought wreath of iron leaves with tall candles in two rings round a gilt ball, over the crossing of the choir */
+function wreath(k: InKit, x: number, d: number, y: number, top: number) {
+  k.one('wreath', () => k.at(x, y, AXIS + d, 0, () => {
+    k.limb(IRON, [0, 0.2, 0], [0, top - y, 0], 0.02, 0.02, 8);
+    for (let i = 1; i < 6; i++) k.ball('gilt:#c08c3a', [0, 1.9 + i * 0.9, 0], 0.07, 12);
+    k.ball('gilt:#b98435', [0, -0.35, 0], 0.4, 36);
+    k.lathe(IRON, [[0.001, -0.95], [0.03, -0.92], [0.02, -0.85], [0.06, -0.8], [0.05, -0.74]], 0, 0, 14);
+    for (const [R, h, n] of [[1.3, 0.3, 12], [0.78, 1.35, 8]]) {
+      k.tube(IRON, circle(48, (a) => [Math.cos(a) * R, h, Math.sin(a) * R]), 0.026, 9);
+      k.tube(IRON, circle(48, (a) => [Math.cos(a) * R * 0.97, h + 0.14 + 0.03 * Math.sin(a * n * 2), Math.sin(a) * R * 0.97]), 0.014, 7);
+      k.ring(4, 0, () => { k.tube(IRON, Array.from({ length: 14 }, (_, i): V3 => { const u = i / 13; return [0, h + 0.5 * (1 - u) ** 2, u * R]; }), 0.018, 7); });
+      k.ring(n, R, () => {
+        k.fine(() => { for (const e of [-1, 0, 1]) k.at(e * 0.1, h - 0.03, 0.015, e * 0.35, () => { k.at(0, 0, 0, 0, () => k.leaf(IRON, 0, 0, 0, 0.32, 0.4, 0.3), 0.55); k.at(0, 0.02, 0, 0, () => k.leaf(IRON, 0, -0.38, 0, 0.3, 0.36, 0.2), 0.5); }); });
+        k.tube(IRON, Array.from({ length: 16 }, (_, i): V3 => { const u = i / 15; return [0, h + 0.02 - 0.2 * Math.sin(u * 3), u * 0.26]; }), 0.012, 7);
+        k.lathe(IRON, [[0.01, h - 0.04], [0.07, h - 0.01], [0.085, h + 0.03], [0.03, h + 0.03], [0.03, h + 0.1]], 0, 0.26, 14);
+        k.lathe(WAX, [[0.024, h + 0.06], [0.024, h + 0.68], [0.006, h + 0.69]], 0, 0.26, 12);
+      });
+    }
+  }));
 }
 /** plain metal lamp of the last century */
 function pendant(k: InKit, x: number, d: number, y: number, top: number) {
@@ -463,10 +501,11 @@ function baldachin(k: InKit, x: number, d: number, icon: boolean) {
     k.at(x, 0, AXIS + d, Math.PI / 2, () => {
       const a = 1.55, y = 4.6;
       for (const [u, v] of [[-a, -a], [a, -a], [a, a], [-a, a]]) {
-        k.lathe(STONE, [[0.34, FLOOR], [0.34, 0.6], [0.24, 0.72], [0.17, 0.8], [0.14, 1], [0.14, y - 0.3], [0.2, y - 0.2], [0.24, y]], u, v, 8);
-        for (let i = 0; i < 4; i++) k.lathe(STONE, [[0.05, 0.8], [0.045, y - 0.25]], u + Math.cos(i * 1.57 + 0.785) * 0.15, v + Math.sin(i * 1.57 + 0.785) * 0.15, 6);
+        k.mould(STONE, Array.from({ length: 9 }, (_, i): V2 => [u + 0.29 * Math.cos(-i * 0.7854 + 0.3927), v + 0.29 * Math.sin(-i * 0.7854 + 0.3927)]), [[0.07, FLOOR], [0.07, 0.36], [0.05, 0.4], [0, 0.44], [0, 0.7], [-0.03, 0.73], [-0.12, 0.735]]);
+        k.lathe(STONE, [[0.24, 0.72], [0.26, 0.75], [0.25, 0.79], [0.22, 0.8], [0.235, 0.84], [0.215, 0.88], [0.17, 0.9], [0.14, 0.95], [0.14, y - 0.3], [0.15, y - 0.29], [0.17, y - 0.27], [0.15, y - 0.25], [0.19, y - 0.1], [0.24, y - 0.06], [0.24, y]], u, v, 24);
+        for (let i = 0; i < 4; i++) k.lathe(STONE, [[0.07, 0.88], [0.07, 0.93], [0.05, 0.96], [0.045, 1], [0.045, y - 0.3], [0.06, y - 0.27], [0.05, y - 0.25], [0.075, y - 0.12]], u + Math.cos(i * 1.57 + 0.785) * 0.15, v + Math.sin(i * 1.57 + 0.785) * 0.15, 14);
         k.pinnacle(STONE, u, y, v, 3.2, 0.32, 0, 7, 0.36);
-        k.at(u, 0, v, Math.atan2(u, v), () => k.stand(u > 0 ? 'dom-heilige-buch' : 'dom-heilige-koenig', 0, 2.3, 0.3, 1.05, 0, CARVED, 0, { back: 0.08 }));
+        k.at(u, 0, v, Math.atan2(u, v), () => k.stand(u > 0 ? 'dom-heilige-buch' : 'dom-heilige-koenig', 0, 2.3, 0.34, 1.05, 0, CARVED, 0, { back: 0.08, wide: 0.19 }));
         k.at(u, 0, v, Math.atan2(u, v), () => k.lathe(CARVED, [[0.02, 1.95], [0.08, 2.05], [0.1, 2.14], [0.22, 2.22], [0.25, 2.3], [0.001, 2.31]], 0, 0.34, 12));
         k.block(u - 0.3, u + 0.3, v - 0.3, v + 0.3);
       }
@@ -544,53 +583,28 @@ function stand(k: InKit, x: number, d: number, turn: number) {
   });
 }
 
-/** crucifix, 4.6 m high: a plain beam cross and a body of carved wood */
-function crucified(k: InKit) {
+/** the great crucifix: a cross of light beams, an old carved body, h high from its foot */
+function crucified(k: InKit, h: number) {
   k.one('crucified', () => {
-    const W: Tint = 'wood:#5d3a22', B: Tint = 'skin:#a88a68', C: Tint = 'gilt:#b98b3a';
-    k.box(W, -0.13, 0.13, 0, 4.6, -0.16, 0);
-    k.box(W, -1.75, 1.75, 3.2, 3.46, -0.15, 0.01);
-    k.box('cloth:#d8caa8', -0.26, 0.26, 3.95, 4.18, 0, 0.03);
-    k.at(0, 0, 0.05, 0, () => {
-      // body: half widths and depths from the hips up, leaning a little
-      const rows: number[][] = [[1.62, 0.17, 0.11, 0.03], [1.78, 0.2, 0.12, 0.02], [1.94, 0.165, 0.1, 0.0], [2.1, 0.17, 0.105, -0.02], [2.28, 0.21, 0.13, -0.02], [2.46, 0.245, 0.135, -0.01], [2.6, 0.24, 0.115, 0.0], [2.7, 0.13, 0.085, 0.02], [2.78, 0.062, 0.062, 0.03]];
-      k.net(B, 28, rows.length - 1, (i, j) => {
-        const a = (i / 28) * TAU, [y, w, d, o] = rows[j], f = Math.max(0, Math.sin(a));
-        // ribs and the hollow of the belly
-        const deep = 1 + f * (y > 2.1 && y < 2.5 ? 0.05 * Math.sin(y * 46) : 0) - f * (y > 1.85 && y < 2.12 ? 0.14 : 0);
-        return [o + Math.cos(a) * w, y, 0.13 + Math.sin(a) * d * deep];
-      }, true);
-      k.ball(B, [0.07, 2.96, 0.2], [0.095, 0.13, 0.115], 14);
-      k.fine(() => { k.ball('wood:#3a2618', [0.06, 3.0, 0.16], [0.115, 0.13, 0.115], 12); k.ball('wood:#3a2618', [0.085, 2.85, 0.28], [0.05, 0.075, 0.045], 8); k.ball(B, [0.085, 2.95, 0.315], [0.017, 0.03, 0.024], 6); k.tube('wood:#2b1b10', circle(18, (a) => [0.065 + Math.cos(a) * 0.12, 3.05 + 0.015 * Math.sin(a * 5), 0.19 + Math.sin(a) * 0.125]), 0.016, 6); });
-      for (const s of [-1, 1]) {
-        k.limb(B, [s * 0.2, 2.62, 0.11], [s * 0.78, 2.93, 0.07], 0.068, 0.05, 12);
-        k.limb(B, [s * 0.78, 2.93, 0.07], [s * 1.38, 3.27, 0.03], 0.052, 0.034, 12);
-        k.ball(B, [s * 0.78, 2.93, 0.07], 0.053, 10); k.ball(B, [s * 0.21, 2.62, 0.11], 0.078, 10);
-        k.ball(B, [s * 1.45, 3.32, 0.03], [0.075, 0.05, 0.028], 8);
-        k.fine(() => { for (let i = 0; i < 4; i++) k.limb(B, [s * 1.48, 3.31 + i * 0.022, 0.03], [s * 1.57, 3.29 + i * 0.03, 0.06], 0.012, 0.008, 5); k.ball(IRON, [s * 1.44, 3.32, 0.06], 0.018, 6); });
-        // legs, one foot over the other
-        k.limb(B, [s * 0.095, 1.7, 0.13], [s * 0.085 + 0.05, 1.0, 0.27], 0.1, 0.066, 12);
-        k.ball(B, [s * 0.085 + 0.05, 1.0, 0.27], 0.07, 10);
-        k.limb(B, [s * 0.085 + 0.05, 1.0, 0.27], [s * 0.035, 0.34, 0.09 + (s > 0 ? 0.06 : 0)], 0.07, 0.04, 12);
-        k.limb(B, [s * 0.035, 0.34, 0.09 + (s > 0 ? 0.06 : 0)], [s * 0.02, 0.14, 0.17 + (s > 0 ? 0.05 : 0)], 0.045, 0.034, 9);
-      }
-      // cloth round the hips
-      k.net(C, 30, 5, (i, j) => { const a = (i / 30) * TAU, v = j / 5; return [0.02 + Math.cos(a) * (0.2 + 0.018 * Math.sin(i * 1.7 + j)), 1.42 + v * 0.36 - 0.05 * Math.cos(a), 0.14 + Math.sin(a) * (0.145 + 0.016 * Math.sin(i * 2.3))]; }, true);
-      k.net(C, 6, 5, (i, j) => [0.2 + i * 0.02 + 0.02 * Math.sin(j * 2), 1.72 - j * 0.12, 0.16 + 0.04 * Math.sin(i * 2 + j)], true);
-    });
+    const W: Tint = 'wood:#cf9455', at = (v: number) => v * h;
+    // the scan has a small cross of its own, which disappears in this one
+    k.box(W, -0.05 * h, 0.05 * h, at(-0.1), at(1.1), -0.108 * h, -0.06 * h);
+    k.box(W, -0.42 * h, 0.42 * h, at(0.805), at(0.91), -0.106 * h, -0.058 * h);
+    k.box('cloth:#d8caa8', -0.06 * h, 0.06 * h, at(0.965), at(1.02), -0.06 * h, -0.052 * h);
+    k.stand('crucified', 0, 0, 0, h, 0, 'wood:#4a2f1d');
   });
 }
 export function furniture(k: InKit) {
   const front = 1.2;
   // altars at the piers, facing west
   const N = -PIER, S = PIER;
-  facing(k, CROSSING - 1.5, N + 0.35, 180, () => altar(k, { pic: 'frauen', kind: 'flat', w: 1.75, t: RED, body: 'marble:#7d655a', shafts: PINK, top: 'niche', crown: 'schotten-madonna', saints: ['peter-engel', 'schotten-betend'], attic: ['peter-hoffnung', 'hof-engel-a'] }));
-  facing(k, CROSSING - 1.5, S - 0.35, 180, () => altar(k, { pic: 'josef', kind: 'flat', w: 1.7, t: RED, body: 'marble:#7d655a', shafts: PINK, top: 'glory', saints: ['hof-engel-a', 'hof-engel-b'], attic: ['franz-engel', 'schotten-engel'] }));
-  facing(k, PIERS[2] - front, N, 180, () => altar(k, { pic: 'geburt', kind: 'neck', neck: 0.68, w: 1.9, t: 'marble:#9c6a5f', body: GREY, shafts: 'marble:#8d4a3e', top: 'niche', crown: 'hof-maria', saints: ['peter-simon', 'peter-thaddaeus'], attic: ['peter-glaube', 'hof-engel-b'], star: true }));
-  facing(k, PIERS[2] - front, S, 180, () => altar(k, { pic: 'katharina', kind: 'round', w: 2.0, t: RED, body: 'marble:#8a5546', shafts: PINK, top: 'picture', crown: 'peter-engel', saints: ['peter-petrus', 'franz-hieronymus'], attic: ['jesuiten-engel', 'peter-hoffnung'] }));
-  facing(k, PIERS[1] - front, S, 180, () => altar(k, { w: 1.9, t: BLACK, body: 'marble:#6d4a40', shafts: 'marble:#7b3a30', top: 'glory', saints: ['jesuiten-prediger', 'franz-franziskus'], attic: ['hof-engel-b', 'hof-engel-c'] }));
-  facing(k, PIERS[0] - front, S, 180, () => altar(k, { pic: 'karl', kind: 'neck', neck: 0.76, w: 1.8, t: RED, body: PINK, shafts: PINK, top: 'oval', saints: ['schotten-benedikt', 'schotten-umhang'], attic: ['peter-glaube', 'peter-hoffnung'] }));
-  facing(k, PIERS[0] - front, N, 180, () => altar(k, { w: 1.8, t: RED, body: GREY, shafts: BLACK, top: 'niche', crown: 'hof-ignatius', saints: ['hof-jesuit', 'jesuiten-prediger'], attic: ['hof-engel-a', 'peter-glaube'] }));
+  facing(k, CROSSING - 1.5, N + 0.35, 180, () => altar(k, { pic: 'frauen', kind: 'flat', w: 1.75, t: RED, body: 'marble:#7d655a', shafts: PINK, top: 'niche', crown: 'schotten-madonna', saints: ['catherine', 'barbara'], attic: ['peter-hoffnung', 'hof-engel-a'] }));
+  facing(k, CROSSING - 1.5, S - 0.35, 180, () => altar(k, { pic: 'josef', kind: 'flat', w: 1.7, t: RED, body: 'marble:#7d655a', shafts: PINK, top: 'glory', saints: ['zechariah', 'veronica'], attic: ['franz-engel', 'schotten-engel'] }));
+  facing(k, PIERS[2] - front, N, 180, () => altar(k, { pic: 'geburt', kind: 'neck', neck: 0.68, w: 1.9, t: 'marble:#9c6a5f', body: GREY, shafts: 'marble:#8d4a3e', top: 'niche', crown: 'immaculata', saints: ['luke', 'matthew'], attic: ['peter-glaube', 'hof-engel-b'], star: true }));
+  facing(k, PIERS[2] - front, S, 180, () => altar(k, { pic: 'katharina', kind: 'round', w: 2.0, t: RED, body: 'marble:#8a5546', shafts: PINK, top: 'picture', crown: 'peter-engel', saints: ['peter', 'paul'], attic: ['jesuiten-engel', 'peter-hoffnung'] }));
+  facing(k, PIERS[1] - front, S, 180, () => altar(k, { w: 1.9, t: BLACK, body: 'marble:#6d4a40', shafts: 'marble:#7b3a30', top: 'glory', crown: 'madonna', saints: ['antonius', 'francis'], attic: ['hof-engel-b', 'hof-engel-c'] }));
+  facing(k, PIERS[0] - front, S, 180, () => altar(k, { pic: 'karl', kind: 'neck', neck: 0.76, w: 1.8, t: RED, body: PINK, shafts: PINK, top: 'oval', saints: ['nepomuk', 'donatus'], attic: ['peter-glaube', 'peter-hoffnung'] }));
+  facing(k, PIERS[0] - front, N, 180, () => altar(k, { w: 1.8, t: RED, body: GREY, shafts: BLACK, top: 'niche', crown: 'saviour', saints: ['abbot', 'brigitta'], attic: ['hof-engel-a', 'peter-glaube'] }));
   pulpit(k, PIERS[1], N);
 
   // choir
@@ -598,14 +612,22 @@ export function furniture(k: InKit) {
   k.at(0, y - FLOOR, 0, 0, () => facing(k, 67.2, 0, 180, () => highAltar(k, FLOOR)));
   for (const s of [-1, 1]) {
     stalls(k, CROSSING + 6.6, CHOIR_PIERS[2] - 0.6, s, y);
-    k.at(0, y - FLOOR, 0, 0, () => facing(k, 60.2, s * 4.7, 180 + s * 14, () => k.at(0, 0, 0, 0, () => altar(k, { pic: 'karl', kind: 'neck', neck: 0.76, w: 1.6, t: RED, body: PINK, shafts: PINK, top: 'oval', saints: s < 0 ? ['peter-petrus', 'peter-paulus'] : ['peter-simon', 'peter-thaddaeus'] }), 0.82)));
+    k.at(0, y - FLOOR, 0, 0, () => facing(k, 60.2, s * 4.7, 180 + s * 14, () => k.at(0, 0, 0, 0, () => altar(k, { ...(s < 0 ? { pic: 'geburt' as const, neck: 0.68 } : { pic: 'karl' as const, neck: 0.76 }), kind: 'neck', w: 1.6, t: RED, body: PINK, shafts: PINK, top: s < 0 ? 'picture' : 'oval', saints: s < 0 ? ['longinus', 'polyhymnia'] : ['simeon', 'priestess'] }), 0.82)));
     chandelier(k, 57.2, s * 2.6, 6.2, 21, 1.15, 10);
   }
-  for (const x of [40.5, 47.8]) chandelier(k, x, 0, 7.6, 21.5, 1.1, 10);
+  chandelier(k, 49.4, 0, 6.9, 21.5, 1.2, 10);
+  wreath(k, 38.6, 0, 9.3, 21.4);
+  // floodlights on the capitals and on the altar, turned up to the vault
+  const FLOOD: V3 = [1, 0.92, 0.78];
+  for (const s of [-1, 1]) {
+    for (const [a, b] of [[36.2, 37.6], [47.8, 47.8], [55.6, 57]]) k.light([a, 13.2, AXIS + s * 4.4], FLOOD, 135, [b, 21, AXIS - s * 1.6], 0.45);
+    k.light([64.6, 13.6, AXIS + s * 4.7], FLOOD, 230, [68.4, 20.4, AXIS - s * 1.2], 0.4);
+    k.light([58.6, 13.4, AXIS + s * 3.4], FLOOD, 150, [68.4, 10.5, AXIS + s * 1.4], 0.9);
+  }
   // side choirs
   facing(k, 62.4, -10.4, 180, () => wingedAltar(k));
   tomb(k, 55.2, 11.9);
-  facing(k, 62.5, 10.4, 180, () => { k.at(0, 0, 0, 0, () => altar(k, { w: 1.7, t: RED, body: GREY, shafts: PINK, top: 'glory', saints: ['minorit-johannes-ev', 'minorit-philippus'] }), 0.9); });
+  facing(k, 62.5, 10.4, 180, () => { k.at(0, 0, 0, 0, () => altar(k, { w: 1.7, t: RED, body: GREY, shafts: PINK, top: 'glory', crown: 'sorrows', saints: ['david', 'ludwig'] }), 0.9); });
 
   // middle of the church: the table of today, the reading desk, the great crucifix over them
   k.at(28.6, 0, AXIS, -Math.PI / 2, () => {
@@ -619,8 +641,8 @@ export function furniture(k: InKit) {
     k.at(-3.0, FLOOR + 0.3, 1.5, 0.35, () => { k.slab('marble:#d2c8b8', [[-0.32, 0], [0.32, 0], [0.38, 1.05], [-0.38, 1.05]], -0.2, 0.2); k.quad(BRASS, [-0.36, 1.06, 0.24], [0.36, 1.06, 0.24], [0.36, 1.24, -0.2], [-0.36, 1.24, -0.2]); k.quad('cloth:#efe8da', [-0.24, 1.09, 0.2], [0.24, 1.09, 0.2], [0.24, 1.25, -0.14], [-0.24, 1.25, -0.14]); });
     k.block(-1.4, 1.4, -0.75, 0.75);
     k.block(-3.45, -2.6, 1.2, 1.8);
-    k.at(0, 9.2, -3.2, 0, () => crucified(k));
-    for (const s of [-1, 1]) k.limb(IRON, [s * 1.3, 12.62, -3.3], [s * 1.6, 21.5, -3.3], 0.01, 0.01, 4);
+    k.at(0, 9.0, -3.2, 0, () => crucified(k, 3.9));
+    for (const s of [-1, 1]) k.limb(IRON, [s * 1.3, 12.5, -3.52], [s * 1.6, 21.5, -3.52], 0.01, 0.01, 4);
     for (const s of [-1, 1]) k.light([s * 3.4, 12, 9], [1, 0.86, 0.68], 150, [0, 1.4, 0], 0.9);
     k.light([0, 6, 5], [1, 0.84, 0.64], 80, [0, 11.4, -3.2], 0.93);
   });
@@ -683,7 +705,7 @@ export function furniture(k: InKit) {
   // the entrance hall
   for (const s of [-1, 1]) {
     k.at(-25.2, 0, AXIS + s * NAVE, s > 0 ? Math.PI : 0, () => {
-      doors(k, 0, FLOOR, 1.5, 2.8, 0.1);
+      doors(k, 0, FLOOR, 1.5, 4.1, 0.08, true);
       k.surround(STONE, { x: 0, y: FLOOR, w: 1.56, h: 3.9, top: 'gothic' }, 0.2, 0, 0.16, true);
       tablet(k, s > 0 ? 'slab4' : 'slab5', s > 0 ? 3.25 : -3.25, 1.9, s > 0 ? 1.25 : 0.95, RED, 2);
       k.lathe(PINK, [[0.3, FLOOR], [0.3, 0.36], [0.14, 0.46], [0.11, 0.9], [0.2, 1.0], [0.38, 1.12], [0.4, 1.2], [0.33, 1.2], [0.24, 1.12], [0.01, 1.1]], s * -2.75, 1.0, 22);

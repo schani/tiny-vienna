@@ -58,6 +58,8 @@ Measure with `scripts/check_traffic.mjs`, `scripts/check_walkers.mjs` and `scrip
 - [ ] Measure the pulpit, the side altars and the pews against a plan; their places are estimated from photographs.
 - [ ] Replace the invented inscriptions on the tablets and tombstones by the real ones; the scans of casts on the piers and altars stand in for the real figures.
 - [ ] Visitors and Mass: nobody is in the church.
+- [ ] High altar: Sebastian and Rochus are missing (no free scans found); a risen Christ and Mark stand in their places.
+- [ ] The figures in the windows are panes from other Austrian churches, and the plain windows of nave and aisles are invented; draw the real ones.
 
 ## Statues
 
