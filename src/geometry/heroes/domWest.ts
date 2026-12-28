@@ -353,10 +353,9 @@ function northSlabs(k: DomKit) {
   k.box('#8d8068', -11.6, -10.4, 2.75, 4.95, 0, 0.045);
   k.box(SLAB, -11.43, -10.57, 4.18, 4.28, 0.04, 0.2);
   k.slab(SLAB, [[-11.7, 2.45], [-11.45, 2.25], [-10.55, 2.25], [-10.3, 2.45]], 0, 0.2);
-  k.box(HOLE, -9.25, -9.11, 3.05, 3.7, 0, 0.01);
   k.box(SLAB, -8.75, -7.05, 0.9, 3.55, 0, 0.14);
   k.box('#8d6e63', -8.4, -7.4, 0.95, 2.35, 0.14, 0.17);
-  k.box('#7c5d53', -8.28, -7.52, 1.05, 2.22, 0.17, 0.175);
+  k.inscribe({ lines: ['ANNO · DOMINI · MDXXIII', 'STARB · DIE · ERBAR', 'FRAW · MARGRET', 'DES · CASPAR · STRAVBEN', 'BVRGER · ZV · WIENN', 'EELICHE · HAVSFRAW', 'DER · SELE · GOT', 'GNEDIG · SEY · AMEN'], x: -7.9, y: 1.81, z: 0.174, w: 0.86, h: 1.02, stone: '#7c5d53', over: 'cross' });
   k.box(SLAB, -8.46, -7.34, 2.35, 2.45, 0.14, 0.26);
   k.arc('#a49679', -7.9, 2.5, 0, 0.5, 0.14, 0.17, 0, Math.PI, 16);
   k.arc(SLAB, -7.9, 2.5, 0.5, 0.6, 0.14, 0.24, 0, Math.PI, 16);
@@ -369,7 +368,7 @@ function southSlabs(k: DomKit) {
   const [PALEST, LEAD, RED, BLACK] = ['#cfc6b2', '#4c5450', '#96796c', '#5f574a'];
   k.box(PALEST, 7.43, 8.19, 2.45, 3.62, 0, 0.1);
   k.box('#ded6c4', 7.52, 8.10, 2.55, 3.46, 0.1, 0.115);
-  for (let i = 0; i < 9; i++) k.box('#a59c8b', 7.58, 8.04 - (i % 3) * 0.05, 3.38 - i * 0.09, 3.387 - i * 0.09, 0.115, 0.117);
+  k.inscribe({ lines: ['D · O · M', 'HIC · IACET', 'IOANNES · CASPARVS', 'NEVBÖCK', 'IVR · VTR · DOCTOR', 'VIENNENSIS', 'QVI · OBIIT · ANNO', 'MDXCIV', 'XV · CAL · SEPT', 'R · I · P'], x: 7.81, y: 3.005, z: 0.117, w: 0.56, h: 0.89, stone: '#ded6c4' });
   k.box(PALEST, 7.38, 8.24, 3.62, 3.7, 0, 0.16);
   k.slab(PALEST, [[7.40, 3.7], [8.22, 3.7], [7.81, 3.92]], 0, 0.13);
   for (const s of [-1, 1]) k.bars(LEAD, [line([[7.81, 3.96], [7.81 + s * 0.52, 3.69]], 0.05, 0.22)], 0, 0, 0);
@@ -383,19 +382,20 @@ function southSlabs(k: DomKit) {
   k.slab('#a39482', outline(1), 0, 0.12);
   const ring = (q: number) => line([...outline(q), outline(q)[0]], 0.055, 0.07);
   k.bars('#b3a48f', [ring(0.94), ring(0.72)], 0, 0, 0.11);
-  k.arc(RED, C, 3.14, 0, 0.27, 0.1, 0.13, 0, TAU, 24);
+  k.arc(RED, C, 3.14, 0, 0.29, 0.1, 0.13, 0, TAU, 32);
+  k.inscribe({ lines: ['STA · VIATOR', 'ET · LEGE', 'MARIA · ELISABETHA', 'NATA · WEISSIN', 'VIXIT · ANNOS · XLI', 'OBIIT · DIE · IV', 'MARTII · MDCCXIII'], x: C, y: 3.14, z: 0.132, w: 0.56, h: 0.56, stone: '#8d6e61', ink: 'rgba(222,186,104,.95)', shape: 'oval' });
   k.box('#b5a88f', C - 0.2, C + 0.2, 2.42, 2.66, 0.1, 0.14);
+  k.inscribe({ lines: ['REQVIESCAT', 'IN · PACE'], x: C, y: 2.54, z: 0.142, w: 0.38, h: 0.22, stone: '#b5a88f' });
   k.bars(LEAD, [line([[C - 0.5, 3.4], [C - 0.42, 3.56], [C - 0.2, 3.74], [C - 0.13, 3.92], [C, 3.99], [C + 0.13, 3.92], [C + 0.2, 3.74], [C + 0.42, 3.56], [C + 0.5, 3.4]], 0.05, 0.24)], 0, 0, 0);
   for (const s of [-1, 1])
     for (const [x, y, r] of [[0.37, 3.36, 0.1], [0.36, 2.74, 0.09]])
       k.bars('#b3a48f', [line(Array.from({ length: 12 }, (_, i): V2 => { const a = i * 0.55; return [C + s * (x - Math.cos(a) * r * (1 - i * 0.06)), y + Math.sin(a) * r * (1 - i * 0.06)]; }), 0.045, 0.06)], 0, 0, 0.11);
-  k.box(HOLE, 10.05, 10.2, 3.05, 3.6, 0, 0.01);
   k.box(RED, 9.95, 10.72, 1.2, 2.86, 0, 0.12);
-  k.box('#8a6c60', 10.03, 10.64, 1.3, 2.74, 0.12, 0.125);
+  k.inscribe({ lines: ['Hie ligt begraben', 'der ersam vnd weis', 'Hanns Rechperger', 'des Rats vnd Burger', 'zu Wienn · der gestorben', 'ist am Mitichen vor', 'Sannd Jorigen tag', 'Anno Domini', 'M · CCCC · LXXXXVIII', 'dem got genad'], x: 10.335, y: 2.02, z: 0.124, w: 0.63, h: 1.48, stone: '#8a6c60', over: 'arms' });
   k.box('#5d8478', 9.9, 10.77, 2.86, 2.93, 0, 0.22);
   // pilasters, entablature and a segment over the dark slab
   k.box(BLACK, 10.84, 12.12, 1.2, 3.42, 0, 0.1);
-  k.box('#4b463f', 11.12, 11.84, 1.35, 3.2, 0.1, 0.12);
+  k.inscribe({ lines: ['MEMENTO · MORI', 'SISTE · GRADVM', 'QVISQVIS · ES', 'HOC · SVB · LAPIDE', 'EXPECTAT', 'BEATAM · RESVRRECTIONEM', 'FRANCISCVS · ANTONIVS', 'KIRCHMAYR', 'CANONICVS · AD · S · STEPH', 'AETATIS · SVAE · LXVI', 'A · D · MDCCXXXIV', 'ORATE · PRO · EO'], x: 11.48, y: 2.275, z: 0.121, w: 0.72, h: 1.85, stone: '#4b463f', ink: 'rgba(216,190,128,.92)', over: 'skull' });
   for (const x of [10.97, 11.99]) {
     k.box(BLACK, x - 0.1, x + 0.1, 1.2, 3.3, 0.1, 0.2);
     k.box('#6d6455', x - 0.13, x + 0.13, 3.3, 3.42, 0, 0.24);

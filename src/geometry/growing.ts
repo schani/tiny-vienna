@@ -72,6 +72,12 @@ export class Growing {
   }
 }
 
+/** What the façade shader has to know about a wall: size of a cell in metres (width 0: solid stone, whose mouldings are no picture), and the line from which distances are taken. */
+export interface Frame { w: number; h: number; x: number; z: number; dx: number; dz: number; /** windows stand between these metres along the wall */ lo: number; hi: number }
+/** distances are stored in steps of 3 mm from here on */
+export const AWAY = 20, NOTCH = 0.003;
+const short = (v: number) => Math.max(0, Math.min(65535, Math.round(v)));
+
 const to16 = (v: number) => (v >= 1 ? 65535 : v * 65535 + 0.5);
 
 /** Corners of triangles, kept as small as the graphics card gets them. */
@@ -81,7 +87,14 @@ export class Corners {
   private readonly tex = new Growing(Float32Array);
   private readonly col = new Growing(Uint16Array);
   private readonly bld = new Growing(Uint16Array);
+  private readonly wall: Growing | null;
+  /** of the wall being built */
+  frame: Frame | null = null;
   count = 0;
+  /** `framed`: walls with drawn façades */
+  constructor(framed = false) {
+    this.wall = framed ? new Growing(Uint16Array) : null;
+  }
 
   /** `building`: its number + 1 */
   add(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, r: number, g: number, b: number, building = 0): void {
@@ -90,6 +103,14 @@ export class Corners {
     this.tex.two(u, v);
     this.col.three(to16(r), to16(g), to16(b));
     this.bld.one(building);
+    if (this.wall) {
+      const f = this.frame;
+      if (!f) this.wall.four(0, 0, 0, 0);
+      else {
+        const s = (x - f.x) * f.dx + (z - f.z) * f.dz;
+        this.wall.four(short(f.w * 1000), short(f.h * 1000), short((s - f.lo + AWAY) / NOTCH), short((f.hi - s + AWAY) / NOTCH));
+      }
+    }
     this.count++;
   }
   /** another colour for one of the last corners */
@@ -107,6 +128,7 @@ export class Corners {
     g.setAttribute('color', new THREE.BufferAttribute(this.col.take(), 3, true));
     const ids = this.bld.take();
     if (tagged) g.setAttribute('aBld', new THREE.BufferAttribute(ids, 1));
+    if (this.wall) g.setAttribute('aWall', new THREE.BufferAttribute(this.wall.take(), 4));
     this.count = 0;
     return g;
   }

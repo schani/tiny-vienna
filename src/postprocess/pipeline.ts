@@ -183,6 +183,8 @@ export class Pipeline {
         uClip: { value: new THREE.Matrix4() },
         uEye: { value: new THREE.Vector3() },
         uReach: { value: new THREE.Vector2(0.1, 2500) },
+        /** half the width and height of the view, one metre off */
+        uLens: { value: new THREE.Vector2(1, 1) },
         uZenith: { value: new THREE.Color() },
       },
       fragmentShader: /* glsl */ `
@@ -206,7 +208,7 @@ export class Pipeline {
         uniform mat4 uWorld, uClip;
         uniform float uFoot;
         uniform vec3 uEye, uZenith;
-        uniform vec2 uReach;
+        uniform vec2 uReach, uLens;
 
         varying vec2 vUv;
 
@@ -312,6 +314,56 @@ export class Pipeline {
           return tonemapColor(mix(uHorizon, uZenith, sqrt(max(0.0, d.y))) * (1.0 - 0.7 * uNightFactor));
         }
 
+        /** where something is, seen from the eye */
+        vec3 spot(vec2 q, float d) { return vec3((q / uResolution * 2.0 - 1.0) * uLens, -1.0) * metres(d); }
+        /**
+         * Nothing real has an edge like a knife. Light turns round it over some centimetres, so what both sides get is mixed there;
+         * where nothing lies behind, the surface turns away from the viewer.
+         */
+        vec3 rounded(vec2 q, Pixel p, vec3 col) {
+          vec3 here = spot(q, p.depth);
+          float wide = -here.z * 2.0 * uLens.y / uResolution.y;
+          vec4 w = uWorld * vec4(vec3(q / uResolution, p.depth) * 2.0 - 1.0, 1.0);
+          w.xyz /= w.w;
+          float radius = 0.036 * (0.6 + 0.8 * patches(vec2(w.x + 0.62 * w.z, w.y + 0.45 * w.z - 0.3 * w.x) * 2.3));
+          float reach = min(radius / wide, 15.0 * uRatio);
+          if (reach < 1.2) return col;
+          float mine = max(luma(col), 0.01), sum = mine, count = 1.0, open = 0.0, all = 0.0;
+          vec2 away = vec2(0.0);
+          bool edge = false;
+          for (int k = 0; k < 22; k++) {
+            if (k == 8 && !edge) return col;
+            float r = k < 8 ? 1.0 : sqrt((float(k) - 7.5) / 14.0) * 0.92, a = (k < 8 ? float(k) * 0.7854 : float(k) * 2.39996);
+            vec2 o = r * reach * vec2(cos(a), sin(a));
+            ivec2 i = clamp(ivec2(q + o), ivec2(0), ivec2(uResolution) - 1);
+            float d = depthAt(i);
+            vec3 to = spot(vec2(i) + 0.5, d) - here;
+            float off = dot(to, p.normal);
+            all += 1.0;
+            if (length(to) > 5.0 * radius) {
+              if (to.z < 0.0) { open += 1.0; away += o / reach; edge = true; }
+              continue;
+            }
+            vec3 n = normalize(texelFetch(tNormal, i * uSamples, 0).rgb * 2.0 - 1.0);
+            if (dot(n, p.normal) > 0.94 || off > 0.35 * radius) continue;
+            edge = true;
+            vec3 c = tonemapColor(texelFetch(tColor, i * uSamples, 0).rgb);
+            // another paint is no other light
+            vec3 tint = abs(c / max(luma(c), 0.01) - col / mine);
+            float ratio = luma(c) / mine;
+            if (tint.r + tint.g + tint.b > 0.5 || ratio > 3.2 || ratio < 0.3) continue;
+            sum += luma(c);
+            count += 1.0;
+          }
+          col *= mix(1.0, sum / count / mine, smoothstep(1.2, 3.0, reach));
+          if (open > 0.0) {
+            vec3 bent = normalize(p.normal + vec3(away / all * 2.4, 0.0));
+            float was = 0.45 + 0.55 * max(0.0, dot(p.normal, uSun)), now = 0.45 + 0.55 * max(0.0, dot(bent, uSun));
+            col *= mix(1.0, clamp(now / was, 0.55, 1.35) * (1.0 - 0.22 * open / all), smoothstep(1.2, 4.0, reach) * (1.0 - 0.6 * uNightFactor));
+          }
+          return col;
+        }
+
         void main() {
           vec2 place = vUv * uResolution;
           ivec2 at = ivec2(floor(place));
@@ -319,6 +371,7 @@ export class Pipeline {
           Pixel pC = pixel(at);
           vec3 raw = colorAt(at);
           vec3 col = raw;
+          if (uFoot > 0.5 && pC.depth < 1.0 && uOutlineStrength > 0.0) col = rounded(place, pC, col);
 
           if (uWet > 0.0 && pC.gloss > 0.04 && (pC.depth < 0.9995 || uFoot > 0.5 && pC.depth < 1.0)) {
             // slow ripples
@@ -527,6 +580,7 @@ export class Pipeline {
     this.before = (this.before ?? new THREE.Matrix4()).copy(u.uClip.value);
     u.uEye.value.copy(camera.position);
     u.uReach.value.set(camera.near, camera.far);
+    u.uLens.value.set(1 / camera.projectionMatrix.elements[0], 1 / camera.projectionMatrix.elements[5]);
     u.uZenith.value.copy(zenith);
     // rain and snow stay behind when one looks round
     const css = this.grid.h / this.grid.ratio / THREE.MathUtils.degToRad(camera.fov);

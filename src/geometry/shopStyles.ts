@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { DisplayTile } from './shopGoods';
+import type { DisplayTile } from './shopRooms';
 import type { Face, Setting } from './shopLetters';
 import type { Icon } from './shopTextures';
 import type { ShopPoi } from './shopfronts';

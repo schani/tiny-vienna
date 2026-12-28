@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Pt2 } from '../types';
+import { around, type Bend, stepsOf } from './corners';
 import { type OutlineEdge, type RoofFace, RoofMaterial, type WallSpan } from './roofModel';
 
 type V3 = [number, number, number];
@@ -13,8 +14,8 @@ const GUTTER = new THREE.Color('#7f8788');
 const CHANNEL = new THREE.Color('#666d6e');
 
 /** cornice from the wall up: metres out as a share of its reach, height as a share of its own */
-const PROFILE: Array<[number, number]> = [[0, 0], [0.2, 0.34], [0.95, 0.68], [1, 1]];
-const FLAT_PROFILE: Array<[number, number]> = [[1, 0], [1, 1]];
+const PROFILE: Array<[number, number]> = [[0, 0], [0.1, 0.03], [0.13, 0.16], [0.22, 0.3], [0.3, 0.33], [0.68, 0.5], [0.72, 0.56], [0.86, 0.6], [0.96, 0.71], [1, 0.86], [0.985, 0.97], [0.95, 1]];
+const FLAT_PROFILE: Array<[number, number]> = [[0.6, 0], [0.92, 0.03], [1, 0.12], [1, 0.88], [0.94, 0.99], [0.86, 1]];
 
 export interface Eave {
   /** metres out of the wall, and height */
@@ -46,7 +47,7 @@ function hasCornice(ring: Pt2[], outline: OutlineEdge[], e: number, s: WallSpan)
 }
 
 /** Cornice, ledge and gutter along the level eaves; ends without a neighbour are closed. */
-export function addEaves(quad: Quad, fine: Quad, ring: Pt2[], outline: OutlineEdge[], skip: (edge: number) => boolean, wall: THREE.Color, eave: Eave): void {
+export function addEaves(quad: Quad, fine: Quad, ring: Pt2[], outline: OutlineEdge[], skip: (edge: number) => boolean, wall: THREE.Color, eave: Eave, bends: Array<Bend | null> = []): void {
   const n = ring.length;
   const has = (e: number, s: WallSpan) => !skip(e) && hasCornice(ring, outline, e, s);
   const unit = (e: number): Pt2 => {
@@ -76,7 +77,8 @@ export function addEaves(quad: Quad, fine: Quad, ring: Pt2[], outline: OutlineEd
       };
       const [t0, t1] = [turn(true), turn(false)];
       const at = (end: 0 | 1, out: number, y: number): V3 => {
-        const along = L * (end ? s.b : s.a) + ((end ? t1 : t0) ?? 0) * out;
+        const bend = (end ? s.b > 0.9999 : s.a < 1e-4) ? bends[end ? (e + 1) % n : e] : null;
+        const along = bend && (end ? t1 : t0) !== null ? (end ? L - bend.cut : bend.cut) : L * (end ? s.b : s.a) + ((end ? t1 : t0) ?? 0) * out;
         return [p[0] + dx * along + dz * out, y, p[1] + dz * along - dx * out];
       };
       const top = (end: 0 | 1) => (end ? s.yb : s.ya);
@@ -85,13 +87,38 @@ export function addEaves(quad: Quad, fine: Quad, ring: Pt2[], outline: OutlineEd
         const [[o0, h0], [o1, h1]] = [steps[i], steps[i + 1]];
         strip(o0 * eave.reach, (h0 - 1) * eave.height, o1 * eave.reach, (h1 - 1) * eave.height, o1 - o0 > h1 - h0 ? under : rim);
       }
-      strip(eave.reach, 0, 0, 0.03, ZINC);
+      const last = steps[steps.length - 1][0] * eave.reach;
+      strip(last, 0, 0, 0.03, ZINC);
+      const round = t1 !== null && s.b > 0.9999 ? bends[(e + 1) % n] : null;
+      if (round) {
+        // the same mouldings round the corner
+        const count = stepsOf(round, round.r + eave.reach);
+        const on = (k: number, out: number, y: number): V3 => {
+          const [x, z] = around(round, k / count);
+          return [round.c[0] + x * (round.r + out), s.yb + y, round.c[1] + z * (round.r + out)];
+        };
+        for (let k = 0; k < count; k++) {
+          for (let i = 0; i + 1 < steps.length; i++) {
+            const [[o0, h0], [o1, h1]] = [steps[i], steps[i + 1]];
+            quad(on(k, o0 * eave.reach, (h0 - 1) * eave.height), on(k, o1 * eave.reach, (h1 - 1) * eave.height), on(k + 1, o1 * eave.reach, (h1 - 1) * eave.height), on(k + 1, o0 * eave.reach, (h0 - 1) * eave.height), o1 - o0 > h1 - h0 ? under : rim);
+          }
+          if (eave.gutter(e, s)) {
+            const g = 0.085, m = eave.reach + g * 0.35;
+            fine(on(k, m + g * 0.9, 0.05 - g), on(k, m + g, 0.05), on(k + 1, m + g, 0.05), on(k + 1, m + g * 0.9, 0.05 - g), GUTTER);
+            fine(on(k, m + g, 0.05), on(k, m - g, 0.006), on(k + 1, m - g, 0.006), on(k + 1, m + g, 0.05), CHANNEL);
+          }
+          quad(on(k, last, 0), on(k, -round.r * 0.9, 0.03), on(k + 1, -round.r * 0.9, 0.03), on(k + 1, last, 0), ZINC);
+        }
+      }
       const closed = ([[0, t0], [1, t1]] as Array<[0 | 1, number | null]>).filter(([, t]) => t === null).map(([end]) => end);
       for (const end of closed) {
-        const [o, h] = steps[steps.length - 2];
-        const pts: [V3, V3, V3, V3] = [at(end, 0, top(end) - eave.height), at(end, 0, top(end)), at(end, eave.reach, top(end)), at(end, o * eave.reach, top(end) + (h - 1) * eave.height)];
-        if (end) quad(pts[3], pts[2], pts[1], pts[0], rim);
-        else quad(...pts, rim);
+        const tip = at(end, 0, top(end));
+        for (let i = 0; i + 1 < steps.length; i++) {
+          const [a, b] = [steps[i], steps[i + 1]].map(([o, h]) => at(end, o * eave.reach, top(end) + (h - 1) * eave.height));
+          const back = at(end, 0, top(end) + (steps[i][1] - 1) * eave.height);
+          if (end) quad(back, a, b, tip, rim);
+          else quad(back, tip, b, a, rim);
+        }
       }
       if (!eave.gutter(e, s)) continue;
       const r = 0.085;

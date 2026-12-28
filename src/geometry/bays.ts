@@ -3,9 +3,9 @@ import type { Pt2 } from '../types';
 /** Window axes along the walls of a house. */
 
 /** places for a bend in a bay */
-const STEPS = 20;
+const STEPS = 25;
 /** half the width of a pier, in bays */
-const PIER = 0.2;
+const PIER = 0.24;
 
 /** edges of a ring grouped by the corners between them */
 export function straightRuns(ring: Pt2[]): number[][] {
@@ -33,7 +33,7 @@ function strain(from: number, to: number, n: number): number {
 
 const inPier = (u: number) => Math.abs(u - Math.round(u)) <= PIER + 1e-6;
 /** what it costs to bend the wall by `turn` radians at `u` bays */
-const fold = (u: number, turn: number) => (inPier(u) ? 0 : 0.2 * (turn / 0.087) ** 3);
+const fold = (u: number, turn: number) => (inPier(u) ? 0 : turn < 0.055 ? 0.1 : 3 + 0.2 * (turn / 0.087) ** 3);
 
 /** Bays at the start and end of every stretch of a run, the bends between windows. */
 function spread(lengths: number[], turns: number[], bay: number): number[] {

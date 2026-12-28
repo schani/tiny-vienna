@@ -252,6 +252,11 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
         a += Math.PI / 2;
       }
     }
+    // the pedestrian streets are paved from wall to wall since 2009; what the survey still calls poured asphalt there is long gone
+    if (key === 'guss') {
+      const street = Math.hypot(cx - STEFFL[0], cz - STEFFL[1]) < 95 ? 'steffl' : namedStreetAt(cx, cz);
+      if (street) key = street;
+    }
     surfs.push({ t, m, y, ang: a, outer, holes: holeFlats.map(unflat), bb: [x0, z0, x1, z1], key });
   }
   const index = new SurfaceIndex(surfs);
@@ -449,17 +454,19 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
       const h = low + 0.004 + (kind === 0 ? Math.min(0, Math.max(-(low - lo) * 0.3, sunk(x, z))) : 0);
       const at = (inset: number, y: number) => [x + m[0] * inset, y, z + m[1] * inset];
       // the worn edge
-      const r = kind === 0 ? Math.min(0.03, Math.max(0, h - lo) * 0.5) : 0;
+      const r = kind === 0 ? Math.min(0.036, Math.max(0, h - lo) * 0.6) : 0;
       const profile = [at(-out, lo), at(-out, h - r)];
-      if (kind === 0) profile.push(at(-out + r * 0.3, h - r * 0.3), at(-out + r, h));
+      // a quarter turn, as worn by a century of soles
+      const turns = [0.25, 0.5, 0.75, 1].map((t) => (t * Math.PI) / 2);
+      if (kind === 0) for (const t of turns) profile.push(at(-out + r * (1 - Math.cos(t)), h - r + r * Math.sin(t)));
       if (top) {
         const [ix, , iz] = at(w, 0);
         profile.push([ix, lowered(ix, iz, hi) + (low < hi ? 0.014 : 0.004), iz]);
       }
       if (from) {
-        const side = [-inx, 0, -inz], up = [0, 1, 0], slant = [-inx * 0.7071, 0.7071, -inz * 0.7071];
-        const v = kind === 2 ? [0.99, 1, 1.3] : [-(h - r - lo), -r, 0, r, w];
-        const nor = kind === 0 ? [side, side, slant, up, up] : [side, side, up];
+        const side = [-inx, 0, -inz], up = [0, 1, 0], turned = turns.map((t) => [-inx * Math.cos(t), Math.sin(t), -inz * Math.cos(t)]);
+        const v = kind === 2 ? [0.99, 1, 1.3] : [-(h - r - lo) - r, -r, -r * 0.5, 0, r * 0.5, r, w];
+        const nor = kind === 0 ? [side, side, ...turned, up] : [side, side, up];
         strip(from, profile, nor, v, u, stones + L * t, kind === 2 ? gutter : granite);
       }
       u = stones + L * t;

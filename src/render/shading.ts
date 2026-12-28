@@ -264,7 +264,7 @@ void gRender( inout vec3 c, vec2 at, vec3 n, float above, float under ) {
   float close = 1.0 - smoothstep( 0.05, 0.14, gPixel );
   vec4 stroke = texture( gGrain, vec2( at.x * 0.29 + at.y * 0.07, at.y * 0.41 ) );
   vec4 sand = texture( gGrain, at * 2.3 );
-  vec2 slope = ( texture( gGrain, at * vec2( 0.043, 0.037 ) + 0.2 ).ba - 0.5 ) * ( 0.16 + 0.2 * gWorn ) + ( texture( gGrain, at * vec2( 0.017, 0.014 ) + 0.6 ).ba - 0.5 ) * 0.22 + ( ( stroke.ba - 0.5 ) * 0.24 + ( grit.ba - 0.5 ) * 0.2 ) * close + ( sand.ba - 0.5 ) * 0.34 * ( 1.0 - smoothstep( 0.012, 0.04, gPixel ) );
+  vec2 slope = ( texture( gGrain, at * vec2( 0.043, 0.037 ) + 0.2 ).ba - 0.5 ) * ( 0.16 + 0.2 * gWorn ) + ( texture( gGrain, at * vec2( 0.017, 0.014 ) + 0.6 ).ba - 0.5 ) * 0.22 + ( ( stroke.ba - 0.5 ) * 0.055 + ( grit.ba - 0.5 ) * 0.075 ) * close + ( sand.ba - 0.5 ) * 0.13 * ( 1.0 - smoothstep( 0.012, 0.04, gPixel ) );
   slope += ( grit.ba - 0.5 ) * 1.6 * rim * close;
   gLean = - ( abs( n.x ) > abs( n.z ) ? vec3( 0.0, slope.y, slope.x ) : vec3( slope.x, slope.y, 0.0 ) );
 }
@@ -329,7 +329,7 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
         vec4 wave = texture( gGrain, vec2( side, w.y ) * vec2( 0.043, 0.037 ) + 0.2 );
         vec4 stroke = texture( gGrain, vec2( side * 0.29 + w.y * 0.07, w.y * 0.41 ) );
         vec4 sand = texture( gGrain, vec2( side, w.y ) * 2.3 );
-        vec2 slope = ( wave.ba - 0.5 ) * 0.16 + ( stroke.ba - 0.5 ) * 0.24 * close + ( grit.ba - 0.5 ) * 0.2 * close + ( sand.ba - 0.5 ) * 0.34 * ( 1.0 - smoothstep( 0.012, 0.04, gPixel ) );
+        vec2 slope = ( wave.ba - 0.5 ) * 0.1 + ( stroke.ba - 0.5 ) * 0.05 * close + ( grit.ba - 0.5 ) * 0.08 * close + ( sand.ba - 0.5 ) * 0.14 * ( 1.0 - smoothstep( 0.012, 0.04, gPixel ) );
         gLean = - ( alongZ ? vec3( 0.0, slope.y, slope.x ) : vec3( slope.x, slope.y, 0.0 ) );
       }
 #endif

@@ -75,6 +75,7 @@ function centre(k: Kit, door: Opening, lunette: Opening) {
 
   // inscription
   k.box(TABLET, -1.35, 1.35, 7.35, 8.15, 0, 0.1);
+  k.inscribe({ lines: ['DIVO · IOANNI · BAPTISTAE', 'SACRVM', 'ORDO · HIEROSOLYMITANVS', 'RESTAVRAVIT · MDCCCVIII'], x: 0, y: 7.75, z: 0.103, w: 2.66, h: 0.76, stone: TABLET, ink: 'rgba(228,190,110,.95)' });
   k.box('#8d5247', -1.42, 1.42, 8.15, 8.27, 0, 0.18);
   for (const s of [-1, 1]) k.box('#8d5247', s * 1.1 - 0.24, s * 1.1 + 0.24, 7.27, 7.35, 0, 0.1);
   k.surround(STONE, lunette, 0.24, 0, 0.14, true);

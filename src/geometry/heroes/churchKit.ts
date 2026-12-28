@@ -1,5 +1,6 @@
 import { romanRing } from './hoop';
 import * as THREE from 'three';
+import { writing, type Epitaph, type Written } from './epitaphs';
 import { Growing } from '../growing';
 import earcut from 'earcut';
 import { laidByHand } from '../roofSheets';
@@ -86,6 +87,12 @@ export class Kit {
     this.soft = Math.cos((deg * Math.PI) / 180);
     draw();
     this.soft = keep;
+  }
+
+  private readonly written: Written[] = [];
+  /** a slab with writing on it */
+  inscribe(e: Epitaph) {
+    this.written.push({ ...e, at: this.m.clone() });
   }
 
   /** repeatable value in 0..1 */
@@ -600,7 +607,8 @@ export class Kit {
 
   /** Empties the kit. */
   meshes(mats: Record<Finish, THREE.Material>): THREE.Mesh[] {
-    return FINISHES.filter((f) => this.buf[f]?.pos.length).map((f) => {
+    const slabs = this.written.splice(0);
+    return [...(slabs.length ? [writing(slabs)] : []), ...FINISHES.filter((f) => this.buf[f]?.pos.length).map((f) => {
       const { pos, col, uv, nor, soft } = this.buf[f]!;
       const g = new THREE.BufferGeometry();
       const at = pos.take();
@@ -611,7 +619,7 @@ export class Kit {
       const m = new THREE.Mesh(g, mats[f]);
       m.castShadow = m.receiveShadow = true;
       return m;
-    });
+    })];
   }
 }
 

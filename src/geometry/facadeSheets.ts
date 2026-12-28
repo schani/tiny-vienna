@@ -19,6 +19,10 @@ export interface Sheet {
   /** how far the mouldings stand out at most, metres */
   tall: number;
   frame: string;
+  /** a place across the cell where only the wall and the mouldings that run on are seen */
+  pier: number;
+  /** the wall there, storey by storey: share of the height, metres out */
+  profile: Array<Array<[number, number]>>;
 }
 
 /** the relief spans this many metres; walls lie at WALL_LEVEL */
@@ -245,11 +249,49 @@ interface Spec {
   rows: Array<{ window: Opening; draw: (k: Cell, o: Opening, col: number) => void }>;
 }
 
+/** points of a line that stray more than `off` from it */
+function simpler(p: Array<[number, number]>, off: number, tall: number): Array<[number, number]> {
+  if (p.length < 3) return p;
+  const [[y0, x0], [y1, x1]] = [p[0], p[p.length - 1]];
+  let far = off, at = 0;
+  for (let i = 1; i < p.length - 1; i++) {
+    const l = Math.hypot((y1 - y0) * tall, x1 - x0) || 1;
+    const d = Math.abs((p[i][0] - y0) * tall * (x1 - x0) - (p[i][1] - x0) * (y1 - y0) * tall) / l;
+    if (d > far) [far, at] = [d, i];
+  }
+  return at ? [...simpler(p.slice(0, at + 1), off, tall), ...simpler(p.slice(at), off, tall).slice(1)] : [p[0], p[p.length - 1]];
+}
+
+/** Looks for the plainest place between two windows and reads off the mouldings there. */
+function readPier(c: CanvasRenderingContext2D, cw: number, ch: number, rows: number, openings: THREE.Vector4[], storey: number): Pick<Sheet, 'pier' | 'profile'> {
+  const { data, width, height } = c.getImageData(0, 0, Math.round(cw), Math.round(ch * rows));
+  const out = (x: number, y: number) => (data[(y * width + x) * 4] / 255 - WALL_LEVEL) * RELIEF;
+  let [pier, least] = [0.02, Infinity];
+  const inner = Math.min(...openings.map((o) => o.x));
+  for (let k = 0; k < 24; k++) {
+    const at = 0.012 + (inner * 0.8 * k) / 24, x = Math.min(width - 1, Math.round(at * width));
+    let sum = 0;
+    for (let y = 0; y < height; y += 2) sum += Math.abs(out(x, y));
+    if (sum < least * 0.93) [pier, least] = [at, sum];
+  }
+  const x = Math.min(width - 1, Math.round(pier * width));
+  const profile = Array.from({ length: rows }, (_, r) => {
+    const line = Array.from({ length: Math.round(ch) }, (_, i): [number, number] => {
+      const o = out(x, Math.min(height - 1, height - 1 - Math.round(r * ch) - i));
+      return [(i + 0.5) / ch, Math.abs(o) < 0.006 ? 0 : o];
+    });
+    line[0][0] = 0;
+    line[line.length - 1][0] = 1;
+    return simpler(line, 0.011, storey);
+  });
+  return { pier, profile };
+}
+
 function sheet({ axis, storey, across, size: units, rows, perUnit = 2, arch = 0, recess = 0.2, frame = '#efebe2' }: Spec): Sheet {
   const canvas = document.createElement('canvas');
   const size = units.map((n) => n * SHARP);
   [canvas.width, canvas.height] = size;
-  const c = canvas.getContext('2d')!;
+  const c = canvas.getContext('2d', { willReadFrequently: true })!;
   tallest = 0;
   c.fillStyle = ink({});
   c.fillRect(0, 0, size[0], size[1]);
@@ -272,7 +314,7 @@ function sheet({ axis, storey, across, size: units, rows, perUnit = 2, arch = 0,
     const o = rows[Math.min(i, rows.length - 1)].window;
     return new THREE.Vector4(0.5 - o.half / axis, o.y0 / storey, 0.5 + o.half / axis, o.y1 / storey);
   });
-  return { map, grid: [across, rows.length, perUnit], openings, arch: arch / storey, recess, tall: tallest, frame };
+  return { map, grid: [across, rows.length, perUnit], openings, arch: arch / storey, recess, tall: tallest, frame, ...readPier(c, cw, ch, rows.length, openings, storey) };
 }
 
 const TALL: [number, number] = [512, 1024];

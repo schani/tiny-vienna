@@ -16,6 +16,9 @@ export interface Paving {
   worn: number;
   round: number;
   crown: number;
+  /** how deep the joints are, and how far a stone may have sunk below its neighbours, in metres */
+  deep: number;
+  sunk: number;
   /** most a stone leans, as a slope, and how far the courses wander in metres */
   lean: number;
   wander: number;
@@ -33,21 +36,21 @@ export interface Paving {
 
 export const PAVING = {
   /** Großsteinpflaster */
-  sett: { course: 0.18, length: 0.2, stray: [0.1, 0.24], joint: 0.013, worn: 0.05, round: 0.075, crown: 0.032, lean: 0.08, wander: 0.05, tones: ['#8e8981', '#a09a90', '#7f7a73', '#9b9388', '#898785', '#a0988a', '#77736e', '#948c82'], bed: '#4f4a42', moss: 0.45, dirt: 0.6 },
+  sett: { course: 0.18, length: 0.2, stray: [0.1, 0.24], joint: 0.013, worn: 0.05, round: 0.075, crown: 0.032, deep: 0.034, sunk: 0.012, lean: 0.08, wander: 0.05, tones: ['#8e8981', '#a09a90', '#7f7a73', '#9b9388', '#898785', '#a0988a', '#77736e', '#948c82'], bed: '#4f4a42', moss: 0.45, dirt: 0.6 },
   /** Josefsplatz: large setts of grey, beige and brownish granite (reference/streets/josefsplatz/1.jpg) */
-  josef: { course: 0.195, length: 0.22, stray: [0.1, 0.27], joint: 0.015, worn: 0.055, round: 0.08, crown: 0.035, lean: 0.09, wander: 0.07, tones: ['#a8a198', '#b0a594', '#a58f7c', '#908e8c', '#b3ada3', '#b19f86', '#96897b', '#bab0a1'], bed: '#544d42', moss: 0.75, dirt: 0.5 },
+  josef: { course: 0.195, length: 0.22, stray: [0.1, 0.27], joint: 0.015, worn: 0.055, round: 0.08, crown: 0.035, deep: 0.036, sunk: 0.013, lean: 0.09, wander: 0.07, tones: ['#a8a198', '#b0a594', '#a58f7c', '#908e8c', '#b3ada3', '#b19f86', '#96897b', '#bab0a1'], bed: '#544d42', moss: 0.75, dirt: 0.5 },
   /** Kleinsteinpflaster in segmental arcs (reference/streets/annagasse/1.jpg) */
-  smallsett: { course: 0.097, length: 0.1, stray: [0.12, 0.22], joint: 0.007, worn: 0.024, round: 0.036, crown: 0.015, lean: 0.08, wander: 0.025, arcs: [1.4, 0.28], tones: ['#8f897f', '#7c776f', '#a19a8d', '#86827c', '#97907f', '#74706a', '#8a8885', '#9f988d'], bed: '#4d4841', moss: 0.3, dirt: 0.6 },
+  smallsett: { course: 0.097, length: 0.1, stray: [0.12, 0.22], joint: 0.007, worn: 0.024, round: 0.036, crown: 0.015, deep: 0.02, sunk: 0.007, lean: 0.08, wander: 0.025, arcs: [1.4, 0.28], tones: ['#8f897f', '#7c776f', '#a19a8d', '#86827c', '#97907f', '#74706a', '#8a8885', '#9f988d'], bed: '#4d4841', moss: 0.3, dirt: 0.6 },
   /** sidewalk slabs */
-  granite: { course: 0.5, length: 0.85, stray: [0.17, 0.36], joint: 0.009, worn: 0.022, round: 0.026, crown: 0.006, lean: 0.016, wander: 0.022, tones: ['#8a8882', '#7f7d77', '#918f89', '#7a7872', '#878580', '#95938c', '#827f79', '#8d8b85'], bed: '#56524b', moss: 0.4, old: 1, dirt: 1 },
+  granite: { course: 0.5, length: 0.85, stray: [0.17, 0.36], joint: 0.009, worn: 0.022, round: 0.026, crown: 0.006, deep: 0.026, sunk: 0.013, lean: 0.016, wander: 0.022, tones: ['#8a8882', '#7f7d77', '#918f89', '#7a7872', '#878580', '#95938c', '#827f79', '#8d8b85'], bed: '#56524b', moss: 0.4, old: 1, dirt: 1 },
   /** Graben: mid-grey slabs in transverse courses (reference/streets/graben/11,15,16.jpg) */
-  graben: { course: 0.52, length: 0.95, stray: [0.15, 0.36], joint: 0.007, worn: 0.016, round: 0.022, crown: 0.005, lean: 0.011, wander: 0.014, tones: ['#7f7e79', '#76756f', '#84837e', '#706f6a', '#7c7b75', '#787771', '#878680', '#7b7a74'], bed: '#4f4c47', moss: 0.16, old: 0.6, dirt: 1 },
+  graben: { course: 0.52, length: 0.95, stray: [0.15, 0.36], joint: 0.007, worn: 0.016, round: 0.022, crown: 0.005, deep: 0.022, sunk: 0.01, lean: 0.011, wander: 0.014, tones: ['#7f7e79', '#76756f', '#84837e', '#706f6a', '#7c7b75', '#787771', '#878680', '#7b7a74'], bed: '#4f4c47', moss: 0.16, old: 0.6, dirt: 1 },
   /** Kärntner Straße: patchwork of light and dark granite (reference/streets/kaerntner-strasse/4-6.jpg) */
-  kaerntner: { course: 0.57, length: 0.95, stray: [0.2, 0.42], joint: 0.007, worn: 0.016, round: 0.022, crown: 0.005, lean: 0.011, wander: 0.014, tones: ['#8d8b85', '#888680', '#8b8983', '#83817b', '#777570', '#7d7b76', '#66645f', '#908e87'], bed: '#4b4844', moss: 0.12, old: 0.6, dirt: 1 },
+  kaerntner: { course: 0.57, length: 0.95, stray: [0.2, 0.42], joint: 0.007, worn: 0.016, round: 0.022, crown: 0.005, deep: 0.022, sunk: 0.01, lean: 0.011, wander: 0.014, tones: ['#8d8b85', '#888680', '#8b8983', '#83817b', '#777570', '#7d7b76', '#66645f', '#908e87'], bed: '#4b4844', moss: 0.12, old: 0.6, dirt: 1 },
   /** Stephansplatz: light granite sprinkled with darker slabs (reference/streets/stephansplatz/3.jpg) */
-  steffl: { course: 0.56, length: 0.7, stray: [0.2, 0.33], joint: 0.007, worn: 0.015, round: 0.021, crown: 0.005, lean: 0.01, wander: 0.013, tones: ['#83837e', '#7f7f7a', '#868680', '#7c7c77', '#6f6e6b', '#82827c', '#625f5c', '#7e7e78'], bed: '#6a6762', moss: 0.14, old: 0.6, dirt: 1 },
+  steffl: { course: 0.56, length: 0.7, stray: [0.2, 0.33], joint: 0.007, worn: 0.015, round: 0.021, crown: 0.005, deep: 0.022, sunk: 0.01, lean: 0.01, wander: 0.013, tones: ['#83837e', '#7f7f7a', '#868680', '#7c7c77', '#6f6e6b', '#82827c', '#625f5c', '#7e7e78'], bed: '#6a6762', moss: 0.14, old: 0.6, dirt: 1 },
   /** concrete pavers */
-  paver: { course: 0.2, length: 0.4, stray: [0.03, 0.05], joint: 0.006, worn: 0.014, round: 0.016, crown: 0.005, lean: 0.022, wander: 0.014, tones: ['#aba69d', '#a19d94', '#b0aba2', '#a39e95', '#a8a39a', '#9b978e', '#ada89f', '#a6a299'], bed: '#5f5b53', moss: 0.45, old: 0.5, dirt: 0.8 },
+  paver: { course: 0.2, length: 0.4, stray: [0.03, 0.05], joint: 0.006, worn: 0.014, round: 0.016, crown: 0.005, deep: 0.013, sunk: 0.006, lean: 0.022, wander: 0.014, tones: ['#aba69d', '#a19d94', '#b0aba2', '#a39e95', '#a8a39a', '#9b978e', '#ada89f', '#a6a299'], bed: '#5f5b53', moss: 0.45, old: 0.5, dirt: 0.8 },
 } satisfies Record<string, Paving>;
 
 /** mended patches, cracks and sealed seams, chippings */
@@ -64,6 +67,12 @@ uniform vec3 pTones[ 8 ], pBed, pMean;
 uniform vec4 pStone, pEdge, pLay, pArc;
 /** wear and dirt */
 uniform vec2 pAge;
+/** depth of the joints, how far stones have sunk */
+uniform vec2 pDepth;
+/** where the sight line runs through the ground: metres along the texture coordinates per metre of depth */
+vec2 pSight = vec2( 0.0 );
+/** share of the sunlight that gets down here */
+float pSun = 1.0;
 float pRough = 0.9;
 /** slope of the surface along the texture coordinates */
 vec2 pSlope = vec2( 0.0 );
@@ -140,47 +149,115 @@ vec2 pCracks( vec2 p, float size ) {
 `;
 
 const STONES = /* glsl */ `
-vec3 pave( vec2 at ) {
-  float fine = max( length( dFdx( at ) ), length( dFdy( at ) ) );
-  vec4 broad = texture( gGrain, at * 0.021 );
-  vec4 grit = texture( gGrain, at * 1.7 );
-  vec4 wide = texture( gGrain, at * 0.16 );
-  vec2 p = at + pLay.w * ( vec2( broad.b, broad.a ) - 0.5 + 2.0 * ( wide.rg - 0.5 ) * vec2( 0.4, 1.0 ) );
-  float slant = 0.0;
+struct Stone {
+  /** from the middle of the stone, its half size, which way its nearest edge faces */
+  vec2 q, half_, out_;
+  /** below 0 on the stone */
+  float d, slant;
+  vec4 h, k, fate;
+};
+vec4 pChips, pWide;
+/** how full of dirt the joints are, where the march ended, how much relief is left at this distance */
+float pFill = 0.0, pLow = 0.0, pRelief = 0.0;
+vec2 pAt, pWarp;
+Stone pStoneAt( vec2 p ) {
+  Stone s;
+  s.slant = 0.0;
   if ( pArc.x > 0.0 ) {
     float t = fract( p.x / pArc.x );
     p.y += pArc.y * 4.0 * t * ( 1.0 - t );
-    slant = pArc.y * 4.0 * ( 1.0 - 2.0 * t ) / pArc.x;
+    s.slant = pArc.y * 4.0 * ( 1.0 - 2.0 * t ) / pArc.x;
   }
   vec3 row = pCell( p.y / pStone.x, pLay.x, 3.7 );
-  vec4 r = pHash( vec2( row.z, 11.0 ) );
-  vec3 col = pCell( p.x / pStone.y + r.x * 9.0, pLay.y, row.z * 1.37 );
-  vec4 h = pHash( vec2( col.z, row.z ) + 0.5 );
+  float shift = pHash( vec2( row.z, 11.0 ) ).x * 9.0;
+  vec3 col = pCell( p.x / pStone.y + shift, pLay.y, row.z * 1.37 );
+  s.h = pHash( vec2( col.z, row.z ) + 0.5 );
   vec2 size = vec2( ( col.y - col.x ) * pStone.y, ( row.y - row.x ) * pStone.x );
-  vec2 q = vec2( ( p.x / pStone.y + r.x * 9.0 - col.x ) * pStone.y, p.y - row.x * pStone.x ) - size * 0.5;
+  vec2 q = vec2( ( p.x / pStone.y + shift - col.x ) * pStone.y, p.y - row.x * pStone.x ) - size * 0.5;
   // no two stones are cut alike
-  float turn = ( h.x - 0.5 ) * pLay.z * 1.2;
-  q += vec2( - q.y, q.x ) * turn;
-  vec4 k = pHash( vec2( row.z, col.z ) + 7.5 );
-  float corner = pStone.w * ( 0.5 + k.x );
-  vec4 chips = texture( gGrain, at * 1.13 + 0.4 );
+  q += vec2( - q.y, q.x ) * ( s.h.x - 0.5 ) * pLay.z * 1.2;
+  s.k = pHash( vec2( row.z, col.z ) + 7.5 );
+  s.q = q;
+  float corner = pStone.w * ( 0.5 + s.k.x );
   // joints are as wide as they came out, and edges get knocked off
-  vec2 half_ = size * 0.5 - pStone.z * ( 0.3 + 1.5 * k.yz * k.yz + 0.5 * k.zw ) - pStone.w * 0.1 * ( wide.rg - 0.5 );
-  half_ -= pAge.x * ( 0.011 * ( chips.r - 0.5 ) + 0.02 * smoothstep( 0.6, 0.78, chips.r ) );
-  vec2 e = abs( q ) - half_ + corner;
-  float d = length( max( e, 0.0 ) ) + min( max( e.x, e.y ), 0.0 ) - corner;
-  vec2 out_ = ( e.x > 0.0 && e.y > 0.0 ? normalize( e ) : e.x > e.y ? vec2( 1.0, 0.0 ) : vec2( 0.0, 1.0 ) ) * sign( q );
-  vec4 fate = pHash( vec2( col.z, row.z ) * 1.7 + 31.3 );
-  if ( pAge.x > 0.0 && fate.x < 0.2 * pAge.x ) {
+  s.half_ = size * 0.5 - pStone.z * ( 0.3 + 1.5 * s.k.yz * s.k.yz + 0.5 * s.k.zw ) - pStone.w * 0.1 * ( pWide.rg - 0.5 );
+  s.half_ -= pAge.x * ( 0.011 * ( pChips.r - 0.5 ) + 0.02 * smoothstep( 0.6, 0.78, pChips.r ) );
+  vec2 e = abs( q ) - s.half_ + corner;
+  s.d = length( max( e, 0.0 ) ) + min( max( e.x, e.y ), 0.0 ) - corner;
+  s.out_ = ( e.x > 0.0 && e.y > 0.0 ? normalize( e ) : e.x > e.y ? vec2( 1.0, 0.0 ) : vec2( 0.0, 1.0 ) ) * sign( q );
+  s.fate = pHash( vec2( col.z, row.z ) * 1.7 + 31.3 );
+  if ( pAge.x > 0.0 && s.fate.x < 0.2 * pAge.x ) {
     // a corner has come off
-    vec2 which = vec2( fate.y < 0.5 ? - 1.0 : 1.0, fract( fate.y * 2.0 ) < 0.5 ? - 1.0 : 1.0 );
-    float off = dot( q * which - half_, normalize( vec2( 0.6 + fate.z, 0.6 + fate.w ) ) ) + 0.02 + 0.07 * fate.z * fate.w + 0.03 * ( chips.r - 0.5 );
-    if ( off > d ) { d = off; out_ = which * 0.7; }
+    vec2 which = vec2( s.fate.y < 0.5 ? - 1.0 : 1.0, fract( s.fate.y * 2.0 ) < 0.5 ? - 1.0 : 1.0 );
+    float off = dot( q * which - s.half_, normalize( vec2( 0.6 + s.fate.z, 0.6 + s.fate.w ) ) ) + 0.02 + 0.07 * s.fate.z * s.fate.w + 0.03 * ( pChips.r - 0.5 );
+    if ( off > s.d ) { s.d = off; s.out_ = which * 0.7; }
   }
+  return s;
+}
+float pRim( Stone s ) { return clamp( 1.0 + s.d / ( pEdge.x * ( 0.6 + 0.9 * pChips.g ) ), 0.0, 1.0 ); }
+/** metres below the highest stones */
+float pBelow( Stone s ) {
+  float rim = pRim( s );
+  // some have sunk, all lie a little askew
+  float top = pDepth.y * s.k.w * s.k.w + pEdge.y * rim * rim + dot( s.half_, vec2( pEdge.z ) ) * 0.5 - dot( s.q, pEdge.z * ( s.k.xw * 2.0 - 1.0 ) ) * 0.5;
+  float bed = pDepth.x * ( 1.0 - 0.82 * pFill ) + pDepth.y * 0.4;
+  return mix( max( bed, top + 0.001 ), max( top, 0.0 ), smoothstep( 0.0035, - 0.0025, s.d ) );
+}
+/** follows the sight line down to the stone it meets */
+void pMarch( inout vec2 at, float fine ) {
+  pRelief = 1.0 - smoothstep( 0.015, 0.045, fine );
+  if ( pRelief <= 0.0 ) return;
+  vec2 way = pSight * pRelief;
+  float steep = length( way ), most = pDepth.x + pDepth.y * 1.4;
+  way *= min( 1.0, 9.0 / max( steep, 1e-4 ) );
+  float count = ceil( mix( 7.0, 18.0, clamp( steep / 7.0, 0.0, 1.0 ) ) ), stride = most / count;
+  float t = 0.0, last = 0.0, over = 0.0, before = 0.0;
+  for ( float i = 0.0; i < count + 0.5; i ++ ) {
+    t = i * stride;
+    over = pBelow( pStoneAt( pWarp + way * t ) ) - t;
+    if ( over <= 0.0 ) break;
+    last = t; before = over;
+  }
+  if ( t > 0.0 && over <= 0.0 ) {
+    float a = last, b = t;
+    for ( int i = 0; i < 4; i ++ ) {
+      float m = 0.5 * ( a + b );
+      if ( pBelow( pStoneAt( pWarp + way * m ) ) > m ) a = m; else b = m;
+    }
+    t = b;
+  }
+  at += way * t;
+  pWarp += way * t;
+}
+/** \`to\`: metres along the texture coordinates per metre up, towards the sun */
+void pShade( vec2 to ) {
+  if ( pRelief <= 0.0 || pLow < 0.002 ) return;
+  to *= min( 1.0, 6.0 / max( length( to ), 1e-4 ) );
+  float blocked = 0.0;
+  for ( float i = 1.0; i < 7.5; i ++ ) {
+    float up = pLow * i / 8.0;
+    blocked = max( blocked, ( pLow - up - pBelow( pStoneAt( pWarp + to * up ) ) ) / ( 0.0012 + 0.12 * up ) );
+  }
+  pSun = 1.0 - pRelief * clamp( blocked, 0.0, 1.0 );
+}
+vec3 pave( vec2 at ) {
+  float fine = max( length( dFdx( at ) ), length( dFdy( at ) ) );
+  vec4 broad = texture( gGrain, at * 0.021 );
+  pWide = texture( gGrain, at * 0.16 );
+  pChips = texture( gGrain, at * 1.13 + 0.4 );
+  // joints swept full of dirt are nearly level with the stones
+  pFill = smoothstep( 0.5, 0.74, texture( gGrain, at * 0.31 + 0.8 ).r );
+  pWarp = at + pLay.w * ( vec2( broad.b, broad.a ) - 0.5 + 2.0 * ( pWide.rg - 0.5 ) * vec2( 0.4, 1.0 ) );
+  pMarch( at, fine );
+  Stone s = pStoneAt( pWarp );
+  pLow = pBelow( s );
+  vec4 grit = texture( gGrain, at * 1.7 ), wide = pWide, chips = pChips, h = s.h, k = s.k, fate = s.fate;
+  vec2 q = s.q, out_ = s.out_, size = s.half_ * 2.0;
+  float d = s.d, slant = s.slant;
   // edges are worn round, not cut with a knife
   float soft = fine * 0.7 + mix( 0.0006, 0.0032, min( 1.0, pAge.x * 1.5 ) );
   float on = smoothstep( soft, - soft, d );
-  float rim = clamp( 1.0 + d / ( pEdge.x * ( 0.6 + 0.9 * chips.g ) ), 0.0, 1.0 );
+  float rim = pRim( s );
 
   vec4 deep = texture( gGrain, at * 0.6 + h.xy );
   vec3 tone = pTones[ int( h.y * 7.99 ) ];
@@ -205,12 +282,15 @@ vec3 pave( vec2 at ) {
   bed = mix( bed, vec3( 0.075, 0.088, 0.036 ) * ( 0.6 + 0.9 * grit.g ), moss );
   // moss creeps over the edges
   on *= 1.0 - moss * 0.3 * smoothstep( 0.65, 1.0, rim ) * smoothstep( 0.45, 0.6, grit.r );
-  // joints swept full of dirt are level with the stones and hardly show
-  on = mix( on, 1.0, 0.6 * pAge.x * smoothstep( 0.52, 0.7, texture( gGrain, at * 0.31 + 0.8 ).r ) );
-  vec3 color = mix( bed * 0.72, tone, on );
+  on = mix( on, 1.0, 0.45 * pAge.x * pFill );
+  // little light gets down into a joint, and stones that have sunk are framed by their neighbours
+  float pit = smoothstep( 0.002, pDepth.x, pLow );
+  vec3 color = mix( bed * mix( 0.8, 0.42, pit * pRelief ), tone * ( 1.0 - 0.3 * pRelief * pit * rim ), on );
 
   pSlope = out_ * ( - 2.0 * rim * pEdge.y / pEdge.x ) + pEdge.z * ( k.xw * 2.0 - 1.0 );
-  pSlope = pSlope * on + ( grit.ba - 0.5 ) * 0.3 + pAge.x * ( ( deep.ba - 0.5 ) * 0.1 + ( wide.ba - 0.5 ) * 0.05 );
+  // the flank of a stone falls away into the joint
+  pSlope -= out_ * 1.1 * pRelief * ( 1.0 - pFill ) * smoothstep( - 0.007, - 0.001, d ) * smoothstep( 0.006, 0.001, d );
+  pSlope = pSlope * mix( on, 1.0, pRelief * 0.5 ) + ( grit.ba - 0.5 ) * 0.3 + pAge.x * ( ( deep.ba - 0.5 ) * 0.1 + ( wide.ba - 0.5 ) * 0.05 );
   pSlope.x += pSlope.y * slant;
   pRough = mix( 0.97, 0.74 + 0.16 * h.w, on );
   if ( pAge.x > 0.9 ) {
@@ -258,7 +338,7 @@ vec3 pave( vec2 at ) {
     float d = max( e.x, e.y );
     color *= mix( 1.0, 0.8 + 0.34 * h.y, smoothstep( fine, - fine, d ) );
     color *= 1.0 - 0.5 * smoothstep( 0.5, 0.62, fray.r * 0.6 + mid.g * 0.4 + 0.2 * h.y ) * smoothstep( 0.024 + fine, 0.006, abs( d ) ) * min( 1.0, 0.03 / max( fine, 1e-4 ) );
-    pSlope = - 0.25 * smoothstep( 0.03, 0.0, abs( d ) ) * sign( q ) * ( e.x > e.y ? vec2( 1.0, 0.0 ) : vec2( 0.0, 1.0 ) );
+    pSlope = - 0.7 * smoothstep( 0.022, 0.0, abs( d ) ) * sign( q ) * ( e.x > e.y ? vec2( 1.0, 0.0 ) : vec2( 0.0, 1.0 ) );
   }
   // seams between the lengths that were laid in one go
   if ( pAge.x > 0.0 ) {
@@ -272,9 +352,15 @@ vec3 pave( vec2 at ) {
     float tar = step( 0.87, c.y ), open = step( c.y, 0.5 );
     float line = smoothstep( mix( 0.0045, 0.022, tar ) + fine * 0.6, mix( 0.001, 0.014, tar ), c.x ) * max( open, tar );
     line *= min( 1.0, mix( 0.007, 0.03, tar ) / max( fine, 1e-4 ) );
-    color *= 1.0 - mix( 0.55, 0.45, tar ) * pArc.z * weak * line;
+    color *= 1.0 - mix( 0.72, 0.45, tar ) * pArc.z * weak * line;
+    // the edges of a crack crumble and sink
+    if ( fine < 0.02 ) pSlope += ( texture( gGrain, at * 0.71 + 0.5 ).rg - 0.5 ) * 0.8 * weak * smoothstep( 0.03, 0.0, c.x );
   }
-  pSlope += ( grit.ba - 0.5 ) * 0.45 * ( 1.0 - smoothstep( 0.01, 0.03, fine ) );
+  // it was spread by hand and has given way since: broad hollows, ruts, coarse chippings
+  vec4 lie = texture( gGrain, at * 0.037 + 0.4 ), rough = texture( gGrain, at * 0.71 );
+  pSlope += ( lie.ba - 0.5 ) * 0.2 + ( mid.ba - 0.5 ) * 0.17 + ( rough.ba - 0.5 ) * 0.2 * ( 1.0 - smoothstep( 0.02, 0.08, fine ) );
+  color *= 1.0 - 0.13 * smoothstep( 0.5, 0.75, lie.r );
+  pSlope += ( grit.ba - 0.5 ) * 0.7 * ( 1.0 - smoothstep( 0.01, 0.03, fine ) );
   pRough = 0.86 + 0.1 * grit.g;
   return pPatina( color, at, fine, pRough );
 }
@@ -297,7 +383,17 @@ vec3 pave( vec2 at ) {
   on = mix( 1.0, on, min( 1.0, 0.03 / max( fine, 1e-4 ) ) );
   tone *= 1.0 - 0.25 * smoothstep( 0.05, 0.0, d );
   pSlope = ( grit.ba - 0.5 ) * 0.4 + ( chips.ba - 0.5 ) * 0.25 + 0.03 * ( h.zw * 2.0 - 1.0 );
-  pSlope.x += 0.35 * smoothstep( 0.02, 0.0, d ) * sign( at.x / len - 0.5 * ( cell.x + cell.y ) );
+  // every stone sits a little higher or lower than the next, its ends rounded off
+  pSlope += 0.05 * ( h.zw * 2.0 - 1.0 );
+  pSlope.x -= 1.5 * smoothstep( 0.026, 0.002, d ) * ( 1.0 - smoothstep( 0.012, 0.03, fine ) ) * sign( at.x / len - 0.5 * ( cell.x + cell.y ) );
+  if ( gutter ) {
+    // dished, and the water leaves its dirt at the bottom
+    float across = clamp( y / 0.3, 0.0, 1.0 );
+    pSlope.y += 0.3 * sin( ( across - 0.5 ) * 6.2832 * 0.8 );
+    float bottom = smoothstep( 0.42, 0.05, abs( across - 0.5 ) + 0.3 * ( mid.r - 0.5 ) );
+    tone *= 1.0 - vec3( 0.34, 0.36, 0.4 ) * bottom;
+    tone *= 1.0 - 0.45 * smoothstep( 0.012, 0.002, min( y, 0.3 - y ) );
+  }
   if ( ! gutter ) {
     // the edge is polished by soles and knocked off by wheels
     float rim = smoothstep( 0.05, 0.0, abs( y - 0.012 ) );
@@ -316,18 +412,31 @@ vec3 pave( vec2 at ) {
 }
 `;
 
-const COLOR = /* glsl */ `diffuseColor.rgb *= pave( vUv );`;
-const NORMAL = /* glsl */ `
+const COLOR = /* glsl */ `
+/** the texture coordinates' directions in the picture, per metre */
+vec3 pU = vec3( 0.0 ), pV = vec3( 0.0 );
 {
   vec3 ax = dFdx( vViewPosition ), ay = dFdy( vViewPosition );
   vec2 tx = dFdx( vUv ), ty = dFdy( vUv );
   float det = tx.x * ty.y - tx.y * ty.x;
   if ( abs( det ) > 1e-12 ) {
     // vViewPosition points at the camera
-    vec3 alongU = - ( ax * ty.y - ay * tx.y ) / det, alongV = - ( ay * tx.x - ax * ty.x ) / det;
-    normal = normalize( normal - pSlope.x * alongU - pSlope.y * alongV );
+    pU = - ( ax * ty.y - ay * tx.y ) / det;
+    pV = - ( ay * tx.x - ax * ty.x ) / det;
+    vec3 eye = isOrthographic ? vec3( 0.0, 0.0, 1.0 ) : normalize( vViewPosition ), up = normalize( vNormal );
+    pSight = - vec2( dot( eye, pU ) / dot( pU, pU ), dot( eye, pV ) / dot( pV, pV ) ) / max( 0.05, dot( eye, up ) );
   }
 }
+diffuseColor.rgb *= pave( vUv );`;
+const NORMAL = /* glsl */ `
+#if defined( P_STONES ) && NUM_DIR_LIGHTS > 0
+if ( dot( pU, pU ) > 0.0 ) {
+  vec3 sun = directionalLights[ 0 ].direction;
+  float high = dot( sun, normal );
+  if ( high > 0.0 ) pShade( vec2( dot( sun, pU ) / dot( pU, pU ), dot( sun, pV ) / dot( pV, pV ) ) / max( 0.05, high ) );
+}
+#endif
+normal = normalize( normal - pSlope.x * pU - pSlope.y * pV );
 `;
 
 function hook(uniforms: Record<string, THREE.IUniform>, body: string, shader: THREE.WebGLProgramParametersWithUniforms): void {
@@ -336,7 +445,8 @@ function hook(uniforms: Record<string, THREE.IUniform>, body: string, shader: TH
     .replace('#include <common>', `#include <common>\n${COMMON}${body}`)
     .replace('#include <map_fragment>', COLOR)
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = pRough;')
-    .replace('#include <normal_fragment_maps>', NORMAL);
+    .replace('#include <normal_fragment_maps>', NORMAL)
+    .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('gCloud( gW.xz );', 'gCloud( gW.xz ) * pSun;'));
 }
 
 const tones = (list: string[]) => Array.from({ length: 8 }, (_, i) => new THREE.Color(list[i % list.length]));
@@ -382,7 +492,9 @@ function make(kind: Kind): THREE.MeshStandardMaterial {
     pLay: { value: new THREE.Vector4(...p.stray, p.lean, p.wander) },
     pArc: { value: new THREE.Vector4(...(p.arcs ?? [0, 0]), 0, 0) },
     pAge: { value: new THREE.Vector2(p.old ?? 0, p.dirt ?? 0) },
+    pDepth: { value: new THREE.Vector2(p.deep, p.sunk) },
   };
+  mat.defines.P_STONES = '';
   mat.onBeforeCompile = (shader) => hook(uniforms, STONES, shader);
   return mat;
 }

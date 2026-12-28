@@ -709,4 +709,7 @@ body {
     backdrop-filter: none !important;
   }
 }
-#walk-street:empty { display: none; }
+#walk-street:empty,
+.on-foot.looking .walk-bar:has(#walk-street:empty) {
+  display: none;
+}

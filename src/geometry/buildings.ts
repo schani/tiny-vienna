@@ -19,6 +19,7 @@ import {
 } from '../palette';
 import { indexFootprints } from './footprints';
 import { Corners } from './growing';
+import { addRound, type Bend, bendsOf, type Screen, frameOf, reachOf, type Zone } from './corners';
 import { isStand } from './stands';
 import { buildWallClutter, type ClutterWall } from './wallClutter';
 import { patch } from './cutaway';
@@ -33,6 +34,8 @@ type UpperStyle = BuildingArchetype | NonNullable<FacadeRecord['win']>;
 
 type MeshBuilder = Corners;
 const createBuilder = () => new Corners();
+/** for walls with drawn façades */
+const createFront = () => new Corners(true);
 
 function signedAreaXZ(ring: Pt2[]): number {
   let a = 0;
@@ -247,17 +250,27 @@ function addWallRing(
   vScale: number,
   bays?: Array<[number, number]>,
   edgeMask?: (edge: number) => boolean,
-  vStart = 0
+  vStart = 0,
+  /** what is drawn on it, for fronts; their corners are round */
+  sheet?: Sheet
 ) {
   if (y1 - y0 < 0.05) return;
   let uAcc = 0;
-  for (let i = 0; i < ring.length; i++) {
-    const [x1, z1] = ring[i];
-    const [x2, z2] = ring[(i + 1) % ring.length];
-    const segLen = Math.hypot(x2 - x1, z2 - z1);
+  const n = ring.length;
+  const bends = sheet ? bendsOf(ring, (e) => !edgeMask || edgeMask(e)) : null;
+  const reach = sheet ? reachOf(ring) : null;
+  for (let i = 0; i < n; i++) {
+    const [cx1, cz1] = ring[i];
+    const [cx2, cz2] = ring[(i + 1) % n];
+    const segLen = Math.hypot(cx2 - cx1, cz2 - cz1);
     if (segLen < 0.02) continue;
-    const u0 = bays ? bays[i][0] : uAcc / uScale;
-    const u1 = u0 + segLen * (bays ? bays[i][1] : 1 / uScale);
+    const [c0, c1] = [bends?.[i]?.cut ?? 0, bends?.[(i + 1) % n]?.cut ?? 0];
+    const [ex, ez] = [(cx2 - cx1) / segLen, (cz2 - cz1) / segLen];
+    const [x1, z1, x2, z2] = [cx1 + ex * c0, cz1 + ez * c0, cx2 - ex * c1, cz2 - ez * c1];
+    const perMetre = bays ? bays[i][1] : 1 / uScale;
+    const uAt = bays ? bays[i][0] : uAcc / uScale;
+    const u0 = uAt + c0 * perMetre;
+    const u1 = uAt + (segLen - c1) * perMetre;
     const v0 = vStart;
     const v1 = v0 + (y1 - y0) / vScale;
     uAcc += segLen;
@@ -269,12 +282,23 @@ function addWallRing(
     const nz = -dx;
     const shade = 0.92 + 0.08 * (nx * 0.55 - nz * 0.83);
     const faceCol = col.clone().multiplyScalar(shade);
+    if (sheet && reach) {
+      const [cols, , perUnit] = sheet.grid;
+      mb.frame = perMetre ? frameOf([cx1, cz1], [cx2, cz2], 1 / (perMetre * cols), vScale / perUnit, -reach[i][0], segLen + reach[i][1]) : frameOf([cx1, cz1], [cx2, cz2], 3, vScale / perUnit, 0, -9);
+      const bend = bends![(i + 1) % n];
+      if (bend) {
+        const { frame } = mb;
+        addRound(bend, { mb, sheet, y0, y1, v0, vScale, u: u1, col }, bIdx);
+        mb.frame = frame;
+      }
+    }
 
     for (const [a, b] of storeysOf(y0, y1)) {
       const [va, vb] = [v0 + ((a - y0) / (y1 - y0)) * (v1 - v0), v0 + ((b - y0) / (y1 - y0)) * (v1 - v0)];
       pushTri(mb, [x1, a, z1], [x1, b, z1], [x2, b, z2], [u0, va], [u0, vb], [u1, vb], faceCol, bIdx);
       pushTri(mb, [x1, a, z1], [x2, b, z2], [x2, a, z2], [u0, va], [u1, vb], [u1, va], faceCol, bIdx);
     }
+    mb.frame = null;
   }
 }
 
@@ -312,10 +336,25 @@ interface FeatureSite {
   /** window bay in metres, bays across the texture, height of the texture */
   grid: (style: UpperStyle) => [number, number, number];
   walls: Record<UpperStyle, MeshBuilder>;
+  sheets: Record<UpperStyle, Sheet>;
   trim: MeshBuilder;
   roof: MeshBuilder;
   dome: MeshBuilder;
   finials: RoofPropPlacement[];
+}
+
+/** What bay windows and the like hide of the walls behind them: by edge, from storey to storey. */
+function coversOf(site: Pick<FeatureSite, 'ring' | 'yStorey'>, f: FacadeFeature): Array<[number, Screen]> {
+  if (f.type === 'gable' || f.type === 'balcony') return [];
+  const { ring } = site;
+  return ring.flatMap(([ax, az], e): Array<[number, Screen]> => {
+    const [bx, bz] = ring[(e + 1) % ring.length], L = Math.hypot(bx - ax, bz - az);
+    if (L < 0.5) return [];
+    const s = ((f.at[0] - ax) * (bx - ax) + (f.at[1] - az) * (bz - az)) / L;
+    const off = Math.abs((f.at[0] - ax) * (bz - az) - (f.at[1] - az) * (bx - ax)) / L;
+    if (off > 2.5 || s < -f.w / 2 || s > L + f.w / 2) return [];
+    return [[e, { a: s - f.w / 2, b: s + f.w / 2, y0: site.yStorey(f.from), y1: site.yStorey(f.to + 1) }]];
+  });
 }
 
 /** Bay windows and corner turrets, gables and balconies named in facades.json. */
@@ -437,7 +476,7 @@ function addFacadeFeature(site: FeatureSite, f: FacadeFeature) {
     // a face too narrow for a window shows the pier between two of them
     return [0, l < 0.9 ? 0 : Math.max(1, Math.round(l / bay)) / l / cols];
   });
-  addWallRing(site.walls[style], plan, y0, y1, col, idx, bay * cols, height, bays, corner === undefined ? (e) => e < 3 : undefined, (y0 - site.foot) / height);
+  addWallRing(site.walls[style], plan, y0, y1, col, idx, bay * cols, height, bays, corner === undefined ? (e) => e < 3 : undefined, (y0 - site.foot) / height, site.sheets[style]);
   if (f.depth !== undefined && f.depth <= 0.5) {
     triangulateFlatPolygon(site.trim, plan, [], y1, col, idx);
     return;
@@ -451,14 +490,18 @@ function addFacadeFeature(site: FeatureSite, f: FacadeFeature) {
 }
 
 /** Street-facing plinth zone of one edge, its texture axes aligned with the storefront grid. */
-function addPlinthEdge(mb: MeshBuilder, ring: Pt2[], i: number, y0: number, y1: number, col: THREE.Color, bIdx: number) {
-  const [x1, z1] = ring[i];
-  const [x2, z2] = ring[(i + 1) % ring.length];
-  const L = Math.hypot(x2 - x1, z2 - z1);
+function addPlinthEdge(mb: MeshBuilder, ring: Pt2[], i: number, y0: number, y1: number, col: THREE.Color, bIdx: number, [c0, c1]: [number, number] = [0, 0]) {
+  const [px1, pz1] = ring[i];
+  const [px2, pz2] = ring[(i + 1) % ring.length];
+  const L = Math.hypot(px2 - px1, pz2 - pz1);
   if (L < 0.02 || y1 - y0 < 0.05) return;
   const grid = axisLayout(L);
-  const u0 = grid ? (L - grid.margin) / grid.w : L / 3.2;
-  const u1 = grid ? -grid.margin / grid.w : 0;
+  const w = grid?.w ?? 3.2;
+  const u0 = (grid ? (L - grid.margin) / grid.w : L / 3.2) - c0 / w;
+  const u1 = (grid ? -grid.margin / grid.w : 0) + c1 / w;
+  const [ex, ez] = [(px2 - px1) / L, (pz2 - pz1) / L];
+  const [x1, z1, x2, z2] = [px1 + ex * c0, pz1 + ez * c0, px2 - ex * c1, pz2 - ez * c1];
+  mb.frame = frameOf([px1, pz1], [px2, pz2], w, PLINTH_TEX_HEIGHT, 0, L);
   const nx = (z2 - z1) / L;
   const nz = -(x2 - x1) / L;
   const faceCol = col.clone().multiplyScalar(0.92 + 0.08 * (nx * 0.55 - nz * 0.83));
@@ -472,6 +515,7 @@ function addPlinthEdge(mb: MeshBuilder, ring: Pt2[], i: number, y0: number, y1: 
   const [low, high, v] = [y1 - 0.05, y1 + 0.05, (y1 - 0.02) / PLINTH_TEX_HEIGHT];
   pushTri(mb, [bx1, low, bz1], [bx1, high, bz1], [bx2, high, bz2], [u0, v], [u0, v], [u1, v], faceCol, bIdx);
   pushTri(mb, [bx1, low, bz1], [bx2, high, bz2], [bx2, low, bz2], [u0, v], [u1, v], [u1, v], faceCol, bIdx);
+  mb.frame = null;
 }
 
 /**
@@ -1393,14 +1437,21 @@ function addProfiledWall(
   vScale: number,
   vStart = 0,
   /** window axes across the sheet; 0: no windows */
-  cols = 0
+  cols = 0,
+  /** metres cut off at both ends, how far the plane goes on beyond them, and what stands before it */
+  { cut: [c0, c1] = [0, 0], reach = [0, 0], covers = [] }: { cut?: [number, number]; reach?: [number, number]; covers?: Screen[] } = {}
 ) {
   const L = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
   if (L < 0.02) return;
+  const [from, to] = [c0 / L, 1 - c1 / L];
+  const height = (s: OutlineEdge['spans'][number], t: number) => s.ya + ((s.yb - s.ya) * (t - s.a)) / (s.b - s.a || 1);
   const dx = (p2[0] - p1[0]) / L;
   const dz = (p2[1] - p1[1]) / L;
   const c = col.clone().multiplyScalar(0.92 + 0.08 * (dz * 0.55 + dx * 0.83));
-  for (const s of edge.spans) {
+  for (const whole of edge.spans) {
+    const [sa, sb] = [Math.max(from, whole.a), Math.min(to, whole.b)];
+    if (sb - sa < 1e-5) continue;
+    const s = { a: sa, b: sb, ya: height(whole, sa), yb: height(whole, sb) };
     if (Math.max(s.ya, s.yb) - y0 < 0.05) continue;
     const ax = p1[0] + dx * L * s.a;
     const az = p1[1] + dz * L * s.a;
@@ -1414,6 +1465,12 @@ function addProfiledWall(
     // under a slope every axis has its own number of storeys
     const cuts = [0, 1];
     if (cols && Math.abs(yb - ya) > vScale * 0.1) for (let axis = Math.ceil(u0 * cols + 0.01); axis < u1 * cols - 0.01; axis++) cuts.push((axis / cols - u0) / (u1 - u0));
+    // on either side of a bay window or a neighbour windows keep clear of it
+    const near = cols ? covers.filter((c) => c.b > s.a * L && c.a < s.b * L && c.y1 > y0 + 0.5) : [];
+    for (const c of near) {
+      const t = ((c.a + c.b) / 2 / L - s.a) / (s.b - s.a);
+      if (t > 0.001 && t < 0.999) cuts.push(t);
+    }
     cuts.sort((p, q) => p - q);
     for (let i = 0; i + 1 < cuts.length; i++) {
       const [t0, t1] = [cuts[i], cuts[i + 1]];
@@ -1421,11 +1478,26 @@ function addProfiledWall(
       // only storeys that fit under it have windows
       const whole = Math.floor(v(Math.min(h0, h1)) * 2 + 0.14) / 2;
       const band: [number, number] = cols ? [-Infinity, y0 + (whole - vStart) * vScale] : [-Infinity, Infinity];
-      const parts = storeysOf(y0, Math.min(h0, h1));
+      const lines = near.flatMap((c) => [c.y0, c.y1]).map((y) => y0 + (Math.round((y - y0) / (vScale / 2)) * vScale) / 2).filter((y) => y > y0 + 0.1 && y < Math.min(h0, h1) - 0.1);
+      const parts = storeysOf(y0, Math.min(h0, h1)).flatMap(([low, high]) => {
+        const at = [low, ...[...new Set(lines)].filter((y) => y > low + 0.05 && y < high - 0.05).sort((p, q) => p - q), high];
+        return at.slice(1).map((y, k): [number, number] => [at[k], y]);
+      });
+      const middle = (s.a + ((t0 + t1) / 2) * (s.b - s.a)) * L;
       parts.forEach(([low, high], k) => {
         const top = k === parts.length - 1 ? [h0, h1] : [high, high];
+        if (cols) {
+          let [lo, hi] = [-reach[0], L + reach[1]];
+          for (const c of near) {
+            if (Math.min(c.y1, high) - Math.max(c.y0, low) < vScale * 0.1) continue;
+            if ((c.a + c.b) / 2 < middle) lo = Math.max(lo, c.b);
+            else hi = Math.min(hi, c.a);
+          }
+          mb.frame = frameOf(p1, p2, 1 / (perMetre * cols), vScale / 2, lo, hi);
+        }
         pushBanded(mb, [[t0, low], [t0, top[0]], [t1, top[1]], [t1, low]], (t, y) => [ax + (bx - ax) * t, y, az + (bz - az) * t], (t, y) => [u0 + (u1 - u0) * t, v(y)], band, c, bIdx);
       });
+      mb.frame = null;
     }
   }
 }
@@ -1660,7 +1732,9 @@ function addModelledRoof(batches: RoofBatches, facadeMb: MeshBuilder, model: Roo
     const storey = vScale / 2;
     const low = high - Math.floor((high - Math.max(s.bottomP, s.bottomQ)) / storey + 0.2) * storey;
     const axes = Math.round((L * cols) / uScale);
+    mb.frame = axes ? frameOf(s.p, s.q, L / axes, storey, 0, L) : null;
     pushBanded(mb, shape, place, (t, y) => [((bIdx % 61) * 3 + (axes || 0.3) * t) / cols, PLAIN + 20 + (y - high) / vScale], axes ? [low, high] : [0, 0], c, bIdx);
+    mb.frame = null;
   }
 }
 
@@ -1668,9 +1742,14 @@ function finalizeGeometry(mb: MeshBuilder, trims?: Map<number, THREE.Color>): TH
   const geom = mb.geometry();
   if (trims) {
     const ids = geom.getAttribute('aBld').array;
-    const aTrim = new Float32Array(ids.length * 3);
-    for (let i = 0; i < ids.length; i++) trims.get(ids[i] - 1)?.toArray(aTrim, i * 3);
-    geom.setAttribute('aTrim', new THREE.BufferAttribute(aTrim, 3));
+    // dark tones need the finer steps: roots are stored
+    const bytes = new Map([...trims].map(([i, c]) => [i, c.toArray().map((v) => Math.max(1, Math.round(Math.sqrt(Math.min(1, v)) * 255)))]));
+    const aTrim = new Uint8Array(ids.length * 4);
+    for (let i = 0; i < ids.length; i++) {
+      const c = bytes.get(ids[i] - 1);
+      if (c) aTrim.set(c, i * 4);
+    }
+    geom.setAttribute('aTrim', new THREE.BufferAttribute(aTrim, 4, true));
   }
   geom.computeBoundingSphere();
   return geom;
@@ -1825,22 +1904,35 @@ export function buildBuildings(
   };
 
   // Ground-floor batches
-  const groundCommercialMb = createBuilder();
-  const groundPalaisMb = createBuilder();
-  const groundModernMb = createBuilder();
+  const groundCommercialMb = createFront();
+  const groundPalaisMb = createFront();
+  const groundModernMb = createFront();
 
   // Upper-Facade Batches
   const upperBuilders: Record<UpperStyle, MeshBuilder> = {
-    gruenderzeit: createBuilder(),
-    palais: createBuilder(),
-    biedermeier: createBuilder(),
-    jugendstil: createBuilder(),
-    modern: createBuilder(),
-    historic_stone: createBuilder(),
-    shutters: createBuilder(),
-    ribbon: createBuilder(),
-    french: createBuilder(),
+    gruenderzeit: createFront(),
+    palais: createFront(),
+    biedermeier: createFront(),
+    jugendstil: createFront(),
+    modern: createFront(),
+    historic_stone: createFront(),
+    shutters: createFront(),
+    ribbon: createFront(),
+    french: createFront(),
   };
+
+  const sheets: Record<UpperStyle, Sheet> = {
+    gruenderzeit: gruenderzeitSheet(),
+    palais: palaisSheet(),
+    biedermeier: biedermeierSheet(),
+    jugendstil: jugendstilSheet(),
+    modern: modernSheet(),
+    historic_stone: monumentalSheet(),
+    shutters: biedermeierSheet(true),
+    ribbon: ribbonSheet(),
+    french: frenchSheet(),
+  };
+  const plinthSheets = { commercial: plinthSheet('commercial'), palais: plinthSheet('palais'), modern: plinthSheet('modern') };
 
   // Architectural trim, roofs, 2-tier mansards
   const corniceMb = createBuilder();
@@ -1851,7 +1943,7 @@ export function buildBuildings(
   const mansardSkirtMb = createBuilder();
   const slateMb = createBuilder();
   const gravelMb = createBuilder();
-  const dormerMb = createBuilder();
+  const dormerMb = createFront();
 
   const chimneys: RoofPropPlacement[] = [];
   const deck: DeckItem[] = [];
@@ -1965,6 +2057,8 @@ export function buildBuildings(
     const baseRows = hasPlinth ? Math.max(0, (facade?.baseRows ?? 0) - (mezzanine ? 2 : 1)) : 0;
     const yBase = foot + (baseRows * vScale) / 2;
 
+    /** what stands before the walls, by edge */
+    const screens: Array<Screen[] | undefined> = [];
     if (facade?.features) {
       const groundRows = hasPlinth ? (mezzanine ? 2 : 1) : 0;
       const site: FeatureSite = {
@@ -1981,12 +2075,16 @@ export function buildBuildings(
         style: upperStyle,
         grid: (style) => [style === upperStyle ? bay : upperGrid[style][0], upperGrid[style][1], vScale],
         walls: upperBuilders,
+        sheets,
         trim: corniceMb,
         roof: roofMb,
         dome: mansardSkirtMb,
         finials,
       };
-      for (const f of facade.features) addFacadeFeature(site, f);
+      for (const f of facade.features) {
+        for (const [e, c] of coversOf(site, f)) (screens[e] ??= []).push(c);
+        addFacadeFeature(site, f);
+      }
     }
 
     // a wall on the same plane as that of a taller building would flicker against it
@@ -2012,7 +2110,32 @@ export function buildBuildings(
       if (shared[0].some((i) => shared.every((l) => l.includes(i)))) doubled.add(e);
     }
 
+    // neighbours that stand before a part of a front
+    outer.forEach(([ax, az], e) => {
+      const [bx, bz] = outer[(e + 1) % nRing], L = Math.hypot(bx - ax, bz - az);
+      if (L < 1.2) return;
+      const n = Math.ceil(L / 0.35);
+      let open: { b: number; a: number; top: number } | null = null;
+      for (let k = 0; k <= n + 1; k++) {
+        const t = k / n, s = t * L;
+        // out of the wall by a hand and by a foot: thin buttresses count, the next house in line does not
+        const tops = k > n ? [] : footprints.at(ax + (bx - ax) * t + ((bz - az) / L) * 0.4, az + (bz - az) * t - ((bx - ax) / L) * 0.4).filter((i) => i !== idx && !buildings[i].minH).map((i) => buildings[i].h - (buildings[i].roofH || 0));
+        const top = Math.max(0, ...tops);
+        if (open && Math.abs(top - open.top) > 1.5) {
+          if (open.top > 3) (screens[e] ??= []).push({ a: open.a <= 0.35 ? -9 : open.a - 0.35, b: k > n ? L + 9 : s, y0: -9, y1: open.top });
+          open = null;
+        }
+        if (!open && k <= n) open = { a: s, b: s, top };
+      }
+    });
+    const isFront = (e: number) => !doubled.has(e) && (!outline || (outline[e].spans.length > 0 && (!outline[e].party || streetEdges.has(e))));
+    const bends = bendsOf(outer, isFront, archetype === 'modern' ? 0.07 : 0.17);
+    const reaches = reachOf(outer);
+    const cutsOf = (e: number): [number, number] => [bends[e]?.cut ?? 0, bends[(e + 1) % nRing]?.cut ?? 0];
+
     if (model && outline) {
+      const plinthSheetHere = archetype === 'palais' ? plinthSheets.palais : archetype === 'modern' ? plinthSheets.modern : plinthSheets.commercial;
+      const zonesAt = new Map<number, Zone[]>();
       const plinthMb = archetype === 'palais' ? groundPalaisMb : archetype === 'modern' ? groundModernMb : groundCommercialMb;
       const blank = wallCol.clone().lerp(new THREE.Color('#b9b3a8'), 0.5);
       const scales = fitStoreys(outer, outline, foot, vScale);
@@ -2021,7 +2144,14 @@ export function buildBuildings(
         const edge = outline[e];
         if (doubled.has(e) || !edge.spans.length) return;
         const plinth = archetype !== 'historic_stone' && streetEdges.has(e) && yMin < gfTop - 0.2 && edge.spans.every((s) => Math.min(s.ya, s.yb) >= gfTop);
-        if (plinth) addPlinthEdge(plinthMb, outer, e, yMin, gfTop, baseCol, idx);
+        const more = { cut: cutsOf(e), reach: reaches[e], covers: screens[e] };
+        const zones: Zone[] = [];
+        zonesAt.set(e, zones);
+        const uEnd = bays[e][0] + Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) * bays[e][1];
+        if (plinth) {
+          addPlinthEdge(plinthMb, outer, e, yMin, gfTop, baseCol, idx, more.cut);
+          zones.push({ mb: plinthMb, sheet: plinthSheetHere, y0: yMin, y1: gfTop, v0: yMin / PLINTH_TEX_HEIGHT, vScale: PLINTH_TEX_HEIGHT, u: 0, col: baseCol });
+        }
         if (!streetEdges.has(e) && !b.isPart && yMin < 1 && !facade?.features?.length) {
           const [main] = [...edge.spans].sort((p, q) => q.b - q.a - (p.b - p.a));
           if (main.b - main.a > 0.9) clutter.push({ p: p1, q: p2, y0: yMin, y1: Math.min(main.ya, main.yb), building: idx, axes: edge.party ? null : [bays[e][0] * cols, bays[e][1] * cols] });
@@ -2032,10 +2162,21 @@ export function buildBuildings(
           const yTone = foot + (baseRows * scale) / 2;
           if (plinth && baseRows && edge.spans.every((s) => Math.min(s.ya, s.yb) >= yTone)) {
             const band = { ...edge, spans: edge.spans.map((s) => ({ ...s, ya: yTone, yb: yTone })) };
-            addProfiledWall(upperMb, p1, p2, gfTop, band, baseCol, idx, bays[e], scale, 0, cols);
-            addProfiledWall(upperMb, p1, p2, yTone, edge, wallCol, idx, bays[e], scale, baseRows / 2, cols);
-          } else addProfiledWall(upperMb, p1, p2, plinth ? gfTop : yMin, edge, wallCol, idx, bays[e], scale, plinth ? 0 : PLAIN + (yMin - foot) / scale, cols);
+            addProfiledWall(upperMb, p1, p2, gfTop, band, baseCol, idx, bays[e], scale, 0, cols, more);
+            addProfiledWall(upperMb, p1, p2, yTone, edge, wallCol, idx, bays[e], scale, baseRows / 2, cols, more);
+            zones.push({ mb: upperMb, sheet: sheets[upperStyle], y0: gfTop, y1: yTone, v0: 0, vScale: scale, u: uEnd, col: baseCol });
+            zones.push({ mb: upperMb, sheet: sheets[upperStyle], y0: yTone, y1: Infinity, v0: baseRows / 2, vScale: scale, u: uEnd, col: wallCol });
+          } else {
+            addProfiledWall(upperMb, p1, p2, plinth ? gfTop : yMin, edge, wallCol, idx, bays[e], scale, plinth ? 0 : PLAIN + (yMin - foot) / scale, cols, more);
+            zones.push({ mb: upperMb, sheet: sheets[upperStyle], y0: plinth ? gfTop : yMin, y1: Infinity, v0: plinth ? 0 : PLAIN + (yMin - foot) / scale, vScale: scale, u: uEnd, col: wallCol });
+          }
         }
+      });
+      bends.forEach((bend, i) => {
+        if (!bend) return;
+        const e = (i + nRing - 1) % nRing;
+        const top = Math.min(outline[e].spans.at(-1)!.yb, outline[i].spans[0].ya);
+        for (const z of zonesAt.get(e) ?? []) addRound(bend, { ...z, y1: Math.min(z.y1, top) }, idx);
       });
       const moulded = archetype !== 'modern';
       const reach = !moulded ? 0.16 : archetype === 'palais' || archetype === 'gruenderzeit' ? 0.5 : 0.36;
@@ -2053,7 +2194,7 @@ export function buildBuildings(
         const [x, z] = [p[0] + (q[0] - p[0]) * m - ((q[1] - p[1]) / L) * 0.3, p[1] + (q[1] - p[1]) * m + ((q[0] - p[0]) / L) * 0.3];
         return model.faces.find((f) => f.pitch > 0.14 && Math.abs(f.y(x, z) - (s.ya + s.yb) / 2) < 0.3 + f.pitch * 0.4 && pointInRing(x, z, f.rings[0]));
       };
-      addEaves(trimQuad, fineQuad, outer, outline, skipped, wallCol, { reach, height: moulded ? 0.62 : 0.3, moulded, gutter: (e, s) => !!slopeAt(e, s) });
+      addEaves(trimQuad, fineQuad, outer, outline, skipped, wallCol, { reach, height: moulded ? 0.62 : 0.3, moulded, gutter: (e, s) => !!slopeAt(e, s) }, bends);
       const paint = roofs?.ridges?.[keys[idx]];
       const painted = paint && new THREE.Color().setRGB(paint[0] / 255, paint[1] / 255, paint[2] / 255, THREE.SRGBColorSpace);
       addVerges(trimQuad, outer, outline, skipped, painted ?? VERGE, idx);
@@ -2080,12 +2221,13 @@ export function buildBuildings(
       for (const { ring, tops, reversed: turned } of courts) {
         const edges = turned ? reverseOutline(tops) : tops;
         const courtBays = fitBays(ring, bay, cols, shift);
+        const courtReach = reachOf(ring);
         const courtScales = fitStoreys(ring, edges, foot, vScale);
         ring.forEach((p1, e) => {
           const p2 = ring[(e + 1) % ring.length];
           const tops = edges[e].spans.map((s) => Math.min(s.ya, s.yb));
           if (tops.length && yMin < 1) clutter.push({ p: p1, q: p2, y0: yMin, y1: Math.min(...tops), building: idx, axes: [courtBays[e][0] * cols, courtBays[e][1] * cols] });
-          addProfiledWall(upperMb, p1, p2, yMin, edges[e], wallCol.clone().multiplyScalar(0.9), idx, courtBays[e], courtScales[e], PLAIN + (yMin - foot) / courtScales[e], cols);
+          addProfiledWall(upperMb, p1, p2, yMin, edges[e], wallCol.clone().multiplyScalar(0.9), idx, courtBays[e], courtScales[e], PLAIN + (yMin - foot) / courtScales[e], cols, { reach: courtReach[e] });
         });
         addEaves(trimQuad, fineQuad, ring, edges, () => false, wallCol.clone().multiplyScalar(0.95), { reach: 0.14, height: 0.14, moulded: false, gutter: () => true });
         addVerges(trimQuad, ring, edges, () => false, VERGE, idx);
@@ -2104,7 +2246,7 @@ export function buildBuildings(
     // 1. Multi-Zone Archetype Wall Extrusion
     if (yWallTop > yMin + 0.2) {
       if (archetype === 'historic_stone') {
-        addWallRing(upperMb, outer, yMin, yWallTop, wallCol, idx, uScale, vScale, bays);
+        addWallRing(upperMb, outer, yMin, yWallTop, wallCol, idx, uScale, vScale, bays, undefined, 0, sheets[upperStyle]);
         if (yMin < 1.0 && yWallTop >= 3.5 && poisByBuilding.has(b.id)) {
           collectShopJobs(b, idx, outer, streetEdges, toRing, archetype, gfTop, bHash, baseCol);
         }
@@ -2117,13 +2259,13 @@ export function buildBuildings(
         if (yMin < gfTop - 0.2) {
           const plinthMb = archetype === 'palais' ? groundPalaisMb : archetype === 'modern' ? groundModernMb : groundCommercialMb;
           for (const e of streetEdges.keys()) if (isStreet(e)) addPlinthEdge(plinthMb, outer, e, yMin, gfTop, baseCol, idx);
-          addWallRing(upperMb, outer, yMin, yWallTop, wallCol, idx, uScale, vScale, bays, (e) => !isStreet(e) && !doubled.has(e), vAtGround);
+          addWallRing(upperMb, outer, yMin, yWallTop, wallCol, idx, uScale, vScale, bays, (e) => !isStreet(e) && !doubled.has(e), vAtGround, sheets[upperStyle]);
           if (yWallTop > upperStart + 0.2) {
-            addWallRing(upperMb, outer, upperStart, yBase, baseCol, idx, uScale, vScale, bays, isStreet);
-            addWallRing(upperMb, outer, yBase, yWallTop, wallCol, idx, uScale, vScale, bays, isStreet, baseRows / 2);
+            addWallRing(upperMb, outer, upperStart, yBase, baseCol, idx, uScale, vScale, bays, isStreet, 0, sheets[upperStyle]);
+            addWallRing(upperMb, outer, yBase, yWallTop, wallCol, idx, uScale, vScale, bays, isStreet, baseRows / 2, sheets[upperStyle]);
           }
         } else if (yWallTop > upperStart + 0.2) {
-          addWallRing(upperMb, outer, upperStart, yWallTop, wallCol, idx, uScale, vScale, bays, (e) => !doubled.has(e));
+          addWallRing(upperMb, outer, upperStart, yWallTop, wallCol, idx, uScale, vScale, bays, (e) => !doubled.has(e), 0, sheets[upperStyle]);
         }
 
         if (yMin < 1.0 && yWallTop >= 3.5 && streetEdges.size) {
@@ -2276,21 +2418,21 @@ export function buildBuildings(
 
   const rooms = roomsTexture();
   const walls = (sheet: Sheet, accent?: string) => facadeMaterial(sheet, rooms, accent);
-  const groundCommercialMat = walls(plinthSheet('commercial'));
-  const groundPalaisMat = walls(plinthSheet('palais'));
-  const groundModernMat = walls(plinthSheet('modern'));
+  const groundCommercialMat = walls(plinthSheets.commercial);
+  const groundPalaisMat = walls(plinthSheets.palais);
+  const groundModernMat = walls(plinthSheets.modern);
   const dormerMat = walls(dormerSheet());
 
   const upperMats: Record<UpperStyle, THREE.MeshStandardMaterial> = {
-    gruenderzeit: walls(gruenderzeitSheet()),
-    palais: walls(palaisSheet()),
-    biedermeier: walls(biedermeierSheet()),
-    jugendstil: walls(jugendstilSheet()),
-    modern: walls(modernSheet()),
-    historic_stone: walls(monumentalSheet()),
-    shutters: walls(biedermeierSheet(true), '#3f5f4a'),
-    ribbon: walls(ribbonSheet()),
-    french: walls(frenchSheet()),
+    gruenderzeit: walls(sheets.gruenderzeit),
+    palais: walls(sheets.palais),
+    biedermeier: walls(sheets.biedermeier),
+    jugendstil: walls(sheets.jugendstil),
+    modern: walls(sheets.modern),
+    historic_stone: walls(sheets.historic_stone),
+    shutters: walls(sheets.shutters, '#3f5f4a'),
+    ribbon: walls(sheets.ribbon),
+    french: walls(sheets.french),
   };
 
   const corniceMat = new THREE.MeshStandardMaterial({
@@ -2331,8 +2473,10 @@ export function buildBuildings(
     }, (corners, color, building, axes) => {
       const u = (building * 5) % 61;
       const [a, b, c, d] = corners;
+      dormerMb.frame = frameOf([a[0], a[2]], [b[0], b[2]], Math.hypot(b[0] - a[0], b[2] - a[2]) / axes, Math.abs(c[1] - b[1]) || 1.7, -1, 99);
       pushTri(dormerMb, a, b, c, [u, 0], [u + axes, 0], [u + axes, 1], color, building);
       pushTri(dormerMb, a, c, d, [u, 0], [u + axes, 1], [u, 1], color, building);
+      dormerMb.frame = null;
     })
   );
   group.add(buildPipes(pipes));

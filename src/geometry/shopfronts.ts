@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Corners, Extra } from './growing';
 import type { BuildingArchetype } from '../palette';
-import { roomMaterial, roomOf, type DisplayTile } from './shopGoods';
+import { roomMaterial, roomOf, type DisplayTile, type Unit } from './shopRooms';
 import { createLetterAtlas, letterMaterial, measure, trimEnd, type Setting } from './shopLetters';
 import { createGlowTexture, createIconAtlas, createTrimAtlas, OPEN_ICONS, type Icon, type Trim, type UvRect } from './shopTextures';
 import { resolveShopStyle, type Partial2, type ShopStyle } from './shopStyles';
@@ -125,9 +125,10 @@ let curFoot: [number, number] | null = null;
 class Batch {
   readonly corners = new Corners();
   private readonly foot = new Extra();
-  /** window panes: size, contents and turn, see roomOf */
+  /** window panes: what lies behind them, see roomOf */
   private readonly room = new Extra();
-  pane: [number, number, number, number] | null = null;
+  private readonly shop = new Extra();
+  pane: ReturnType<typeof roomOf> | null = null;
 
   quad(p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, r: UvRect, c: THREE.Color, out?: Vec3) {
     // p0 bottom-left, p1 bottom-right, p2 top-right, p3 top-left as seen from the front
@@ -151,7 +152,10 @@ class Batch {
     for (const [p, t] of [[a, ua], [b, ub], [cc, uc], [a, ua], [cc, uc], [d, ud]] as Array<[Vec3, [number, number]]>) {
       this.corners.add(p[0], p[1], p[2], nx, ny, nz, t[0], t[1], c.r, c.g, c.b, curBld);
       this.foot.two(curFoot?.[0] ?? p[0], curFoot?.[1] ?? p[2]);
-      if (this.pane) this.room.four(...this.pane);
+      if (this.pane) {
+        this.room.four(...this.pane.room);
+        this.shop.four(...this.pane.shop);
+      }
     }
   }
 
@@ -159,14 +163,20 @@ class Batch {
     p.forEach((q, i) => {
       this.corners.add(q[0], q[1], q[2], n[0], n[1], n[2], uv[i][0], uv[i][1], c.r, c.g, c.b, curBld);
       this.foot.two(curFoot?.[0] ?? q[0], curFoot?.[1] ?? q[2]);
-      if (this.pane) this.room.four(...this.pane);
+      if (this.pane) {
+        this.room.four(...this.pane.room);
+        this.shop.four(...this.pane.shop);
+      }
     });
   }
 
   geometry(): THREE.BufferGeometry {
     const g = this.corners.geometry();
     g.setAttribute('aFoot', this.foot.take(2));
-    if (this.room.length) g.setAttribute('aRoom', this.room.take(4));
+    if (this.room.length) {
+      g.setAttribute('aRoom', this.room.take(4));
+      g.setAttribute('aShop', this.shop.take(4));
+    }
     g.computeBoundingSphere();
     return g;
   }
@@ -340,14 +350,16 @@ export function buildShopfronts(
   };
   const PLAIN: Setting = { face: 'grotesk' };
 
-  /** panes of the shop being built */
-  let turn = 0;
-  /** a glazed opening with a lit room behind; the colour is that of its frame */
-  const pane = (F: Frame, s0: number, s1: number, y0: number, y1: number, o: number, kind: DisplayTile, frame: THREE.Color, door = false) => {
-    if (kind === 'vacant') return face(trimB, F, s0, s1, y0, y1, o, R('vacant'), WHITE);
+  /** the shop being built: all its panes look into the same room */
+  let unit: Unit = { from: 0, width: 4, seed: 0 };
+  const enter = (F: Frame, s0: number, s1: number) => {
     const [x, , z] = F.p(s0, 0, 0);
-    const seed = Math.imul(Math.round(x * 53) ^ Math.imul(Math.round(z * 97), 31), 0x9e3779b1) >>> 9;
-    glassB.pane = roomOf(kind, s1 - s0, y1 - y0, seed, door ? 0 : turn++, door);
+    unit = { from: s0, width: s1 - s0, seed: ((Math.imul(Math.round(x * 53) ^ Math.imul(Math.round(z * 97), 31), 0x9e3779b1) >>> 9) % 9973) / 9973 };
+  };
+  /** a glazed opening with a lit room behind; the colour is that of its frame; `floor`: how high the room lies above the street */
+  const pane = (F: Frame, s0: number, s1: number, y0: number, y1: number, o: number, kind: DisplayTile, frame: THREE.Color, door = false, run: [number, number] = [s0, s1], floor = 0) => {
+    if (kind === 'vacant') return face(trimB, F, s0, s1, y0, y1, o, R('vacant'), WHITE);
+    glassB.pane = roomOf(kind, s1 - s0, y1 - y0, s0 - unit.from, y0 - floor, unit, [run[0] - unit.from, run[1] - unit.from], door);
     face(glassB, F, s0, s1, y0, y1, o, { u0: 0, u1: 1, v0: 0, v1: 1 }, frame);
     glassB.pane = null;
   };
@@ -476,6 +488,7 @@ export function buildShopfronts(
     if (job.archetype === 'modern') {
       const hw = Math.min(1.2, (s1 - s0) / 2 - 0.3);
       const steel = new THREE.Color('#3a3c40');
+      enter(F, mid - hw - 1.2, mid + hw + 1.2);
       pane(F, mid - hw, mid, 0, 2.8, 0.04, 'hotel', steel, true);
       pane(F, mid, mid + hw, 0, 2.8, 0.04, 'hotel', steel, true);
       box(trimB, F, mid - hw - 0.4, mid + hw + 0.4, 2.85, 3.0, 0, 1.2, R('plain'), steel);
@@ -497,10 +510,12 @@ export function buildShopfronts(
     box(trimB, F, mid - hw, mid + hw, spring - 0.07, spring + 0.05, 0.02, 0.09, R('plain'), wood);
     for (const k of [-1, 1]) box(trimB, F, mid + k * 0.09 - 0.02, mid + k * 0.09 + 0.02, 1.05, 1.17, 0.03, 0.09, R('gilt'), brass);
     if (arched) {
-      fanlight(F, mid, spring + 0.05, hw, wood);
+      enter(F, mid - hw - 0.4, mid + hw + 0.4);
+      fanlight(F, mid, spring + 0.05, hw, wood, 'hotel');
       ring(trimB, F, mid, spring, hw, hw + jamb, 0, 0.15, 0, Math.PI, 12, R('stone'), sc);
       box(trimB, F, mid - 0.19, mid + 0.19, h - 0.08, h + 0.42, 0, 0.22, R('stone'), stone);
     } else {
+      enter(F, mid - hw - 0.4, mid + hw + 0.4);
       pane(F, mid - hw, mid + hw, spring + 0.05, h, 0.03, 'lace', wood);
       box(trimB, F, mid - hw - jamb, mid + hw + jamb, h, h + 0.22, 0, 0.16, R('stone'), sc);
       box(trimB, F, mid - hw - jamb - 0.12, mid + hw + jamb + 0.12, h + 0.22, h + 0.36, 0, 0.26, R('stone'), stone);
@@ -523,11 +538,10 @@ export function buildShopfronts(
   }
 
   /** half-round glazing with radiating bars */
-  function fanlight(F: Frame, s: number, y: number, r: number, frame: THREE.Color) {
+  function fanlight(F: Frame, s: number, y: number, r: number, frame: THREE.Color, kind: Exclude<DisplayTile, 'vacant'>) {
     const n = 12;
     const c = frame.clone().multiplyScalar(0.8);
-    const [x, , z] = F.p(s, y, 0);
-    glassB.pane = roomOf('lace', 2 * r, 3 * r, Math.abs(Math.round(x * 53 + z * 97)));
+    glassB.pane = roomOf(kind, 2 * r, 3 * r, s - r - unit.from, y - 0.18 * r, unit, [0, 0], false, true);
     for (let k = 0; k < n; k++) {
       const p = (t: number): [number, number] => [-Math.cos((t * Math.PI) / n) * r, Math.sin((t * Math.PI) / n) * r];
       const uv = ([a, b]: [number, number]): [number, number] => [0.5 + a / (2 * r), 0.06 + b / (3 * r)];
@@ -555,7 +569,8 @@ export function buildShopfronts(
     for (let k = 0; k < n; k++) {
       const [a, b] = [k * w + pil, (k + 1) * w - pil];
       const parts = Math.max(1, Math.round((b - a) / 0.85));
-      for (let j = 0; j < parts; j++) pane(F, a + ((b - a) * j) / parts, a + ((b - a) * (j + 1)) / parts, m.y0 + 0.12, m.y1 - 0.1, m.o + 0.02, 'ribbon', frame);
+      enter(F, k * w, (k + 1) * w);
+      for (let j = 0; j < parts; j++) pane(F, a + ((b - a) * j) / parts, a + ((b - a) * (j + 1)) / parts, m.y0 + 0.12, m.y1 - 0.1, m.o + 0.02, 'ribbon', frame, false, [a, b], m.y0 - 0.5);
     }
     if (m.pilasters) {
       const yc = (m.y0 + m.y1) / 2;
@@ -618,6 +633,7 @@ export function buildShopfronts(
     const modern = job.archetype === 'modern' || h % 3 === 0;
     const frameCols = ['#2b2420', '#1f2a24', '#3a2a20', '#25272b', '#4a1f1f'];
     if (job.ribbon) {
+      enter(F, s0, s1);
       pane(F, s0 + 0.1, s1 - 0.1, 0.12, 3.3, 0.03, tiles[h], new THREE.Color('#1e2226'));
       return;
     }
@@ -642,13 +658,13 @@ export function buildShopfronts(
   /** panes no wider than sheets of glass are made */
   function glaze(F: Frame, s0: number, s1: number, y0: number, y1: number, o: number, kind: DisplayTile, frame: THREE.Color, door = false) {
     const n = door ? (s1 - s0 > 1.5 ? 2 : 1) : Math.max(1, Math.round((s1 - s0) / 2.4));
-    for (let k = 0; k < n; k++) pane(F, s0 + ((s1 - s0) * k) / n, s0 + ((s1 - s0) * (k + 1)) / n, y0, y1, o, kind, frame, door);
+    for (let k = 0; k < n; k++) pane(F, s0 + ((s1 - s0) * k) / n, s0 + ((s1 - s0) * (k + 1)) / n, y0, y1, o, kind, frame, door, [s0, s1]);
   }
 
   function buildShop(F: Frame, s0: number, s1: number, nb: number, st: ShopStyle, shopTop: number, job: StreetEdgeJob, vordach = false) {
-    turn = Math.floor(Math.abs(s0) + job.hash) % 5;
     const a = s0 + 0.14;
     const b = s1 - 0.14;
+    enter(F, a, b);
     const bw = (b - a) / nb;
     const doorBay = Math.floor((nb - 1) / 2);
     const fc = st.frameCol;
@@ -753,7 +769,7 @@ export function buildShopfronts(
         if (label && st.letters === 'sill') writeText(lettersTarget, F, label, st.setting, (x0 + gx1) / 2, 0.6, o1 - 0.01, gx1 - x0 - 0.1, 0.5, st.letterCol, 0.2);
         glaze(F, x0, gx1, riser, glassTop, 0.08, st.display, fc);
         if (arched) {
-          archFanlight(F, x0, x1, open ? shopTop : shopTop + 0.1, job);
+          archFanlight(F, x0, x1, open ? shopTop : shopTop + 0.1, job, st.display === 'vacant' ? 'hotel' : st.display);
         }
       }
       if (signed && st.letters === 'wall' && st.canopy) {
@@ -921,11 +937,11 @@ export function buildShopfronts(
   }
 
   /** Glazed semicircular fanlight with a stepped stone archivolt above an arched shop bay. */
-  function archFanlight(F: Frame, x0: number, x1: number, yS: number, job: StreetEdgeJob) {
+  function archFanlight(F: Frame, x0: number, x1: number, yS: number, job: StreetEdgeJob, kind: Exclude<DisplayTile, 'vacant'>) {
     const r = Math.min((x1 - x0) / 2, job.gfTop - 0.35 - yS);
     if (r < 0.55) return;
     const m = (x0 + x1) / 2;
-    fanlight(F, m, yS, r, new THREE.Color('#2e2925'));
+    fanlight(F, m, yS, r, new THREE.Color('#2e2925'), kind);
     const sc = stone.clone().lerp(job.wallCol, 0.35);
     ring(trimB, F, m, yS, r, r + 0.24, 0, 0.1, 0, Math.PI, 12, R('stone'), sc);
     box(trimB, F, m - 0.16, m + 0.16, yS + r - 0.05, yS + r + 0.32, 0, 0.16, R('stone'), sc.clone().multiplyScalar(1.05));

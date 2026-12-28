@@ -42,7 +42,7 @@ function square(p: Part, len: number) {
     p.box(OCHRE, door.x + s * 1.2 - 0.25, door.x + s * 1.2 + 0.25, 0.2, 3.7, 0, 0.18);
   }
   p.box('#c98f76', door.x - 1.15, door.x + 1.15, 3.7, 4.55, 0, 0.1);
-  for (const y of [3.85, 4.05, 4.25]) p.box('#6d4a3c', door.x - 0.75, door.x + 0.75, y, y + 0.09, 0.1, 0.11);
+  ['COLLEGIVM · ACADEMICVM', 'SOCIETATIS · IESV', 'ANNO · MDCXXIV'].forEach((t, i) => p.text('#5a3a2e', t, door.x, 4.3 - i * 0.22, 0.125, 0.1, 0.012));
   p.hood(OCHRE, door.x, 1.6, 4.5, 0, 1, 0.45, 0.85);
   for (let i = 0; i < 2; i++) p.box('#b9b2a4', door.x - 1.4, door.x + 1.4, 0.2, 0.5 - i * 0.15, 0, 0.4 + i * 0.35);
   p.box(OCHRE, 0, len, F1 - 0.2, F1 + 0.12, 0, 0.14);

@@ -38,11 +38,11 @@ function westChapel(k: DomKit, s: number) {
       k.box('#8b8577', -26, -25.1, 2, 4.7, 1.5, 1.72);
       k.box('#a39c8c', -26.08, -25.02, 4.7, 4.85, 1.5, 1.86);
       k.box('#a39c8c', -26.08, -25.02, 1.86, 2, 1.5, 1.86);
-      k.box('#46574f', -25.9, -25.2, 2.45, 4.35, 1.72, 1.735);
+      k.inscribe({ lines: ['ZVM · GEDENKEN', 'AN · DIE · MEISTER', 'DER · DOMBAVHVTTE', 'DIE · DIESES · HAVS', 'ERBAVTEN', 'VND · NACH · DEM · BRANDE', 'VOM · APRIL · 1945', 'WIEDER · ERRICHTETEN', 'MCMLII'], x: -25.55, y: 3.4, z: 1.735, w: 0.72, h: 1.9, stone: '#46574f', ink: 'rgba(196,206,180,.95)', over: 'cross' });
       const RED = '#6e5048';
       k.box(RED, -22, -20.5, 0.4, 2.85, 0.22, 0.32);
       for (const [a, b, c, d] of [[-22.08, -21.88, 0.3, 2.9], [-20.62, -20.42, 0.3, 2.9], [-22.08, -20.42, 2.75, 2.95], [-22.08, -20.42, 0.3, 0.48]]) k.box('#7b5c52', a, b, c, d, 0.22, 0.42);
-      k.bars('#80635a', [{ p: [[-21.25, 0.6], [-21.25, 2.6]], w: 0.1, d: 0.06 }, { p: [[-21.7, 2.2], [-20.8, 2.2]], w: 0.1, d: 0.06 }], 0, 0, 0.32);
+      k.inscribe({ lines: ['Anno · dni · M · CCCC · LXXI', 'an sand Augustins tag', 'ist gestorben der edl', 'vnd vest ritter', 'her Wolfgang Holczer', 'dem got genedig sey', 'vnd allen gelaubigen', 'selen · Amen'], x: -21.25, y: 1.62, z: 0.322, w: 1.26, h: 2.26, stone: '#6e5048', over: 'cross' });
     }
     for (const x of [-31.2, -25.55, -19.5]) k.at(X(x), 0, 0, 0, () => buttress(k, 1.45, 1.5, { head: 20.4, pin: 29.6, saint: 9, blind: true }));
   });
@@ -347,6 +347,8 @@ function adlertor(k: DomKit) {
   const WHITE = '#dcd8cf';
   k.box(WHITE, -6.85, -5.4, 1.25, 3.55, 0, 0.16);
   k.box('#a9826c', -6.56, -5.69, 1.5, 3.3, 0.16, 0.19);
+  // what Konrad Celtis had written for himself, 1508
+  k.inscribe({ lines: ['DEO · OPT · MAX', 'CON · CELTI · PROTVCIO', 'POE · OSTROFRANCO', 'EX · TESTAMENTO', 'PIE · POSITVM', 'OB · AN · CHRI · MDVIII', 'II · NO · FEB · VIXIT', 'ANNOS · XLVIIII', 'DIES · III', 'VI · VO'], x: -6.125, y: 2.4, z: 0.192, w: 0.84, h: 1.72, stone: '#a9826c', over: 'wreath' });
   for (const x of [-6.72, -5.53]) k.box(WHITE, x - 0.1, x + 0.1, 1.45, 3.5, 0.16, 0.28);
   k.box(WHITE, -6.95, -5.3, 3.55, 3.72, 0, 0.38);
   k.box(WHITE, -6.95, -5.3, 1.25, 1.42, 0, 0.34);
@@ -354,13 +356,16 @@ function adlertor(k: DomKit) {
   const PALE = '#bdb3a2';
   k.box(PALE, 5.4, 6.85, 2.95, 4.65, 0, 0.16);
   k.box('#cfc8ba', 5.68, 6.57, 3.1, 4.4, 0.16, 0.19);
+  k.inscribe({ lines: ['MEMORIAE', 'GEORGII · PRANTNER', 'CAES · MAIEST · CONSIL', 'ET · VXORIS · ANNAE', 'FILII · MOESTISSIMI', 'POSVERVNT', 'MDCVII'], x: 6.125, y: 3.75, z: 0.192, w: 0.86, h: 1.26, stone: '#cfc8ba', over: 'ihs' });
   k.box(PALE, 5.3, 6.95, 4.65, 4.8, 0, 0.34);
   k.sheet(PALE, [[5.3, 4.8], [6.95, 4.8], [6.125, 5.18]], [], 0.28);
   k.box(PALE, 5.3, 6.95, 2.8, 2.95, 0, 0.32);
   k.slab(PALE, [[5.45, 2.8], [5.7, 2.4], [6.55, 2.4], [6.8, 2.8]], 0, 0.2);
   k.box('#d6d1c6', 5.65, 6.6, 1.4, 2.3, 0, 0.1);
+  k.inscribe({ lines: ['Hier ruhet in Gott', 'Herr Joseph Wagner', 'bürgerl. Steinmetzmeister', 'gest. den 9ten May 1782', 'im 58sten Jahre', 'seines Alters'], x: 6.125, y: 1.85, z: 0.102, w: 0.92, h: 0.87, stone: '#d6d1c6', italic: true });
   // red slab on the set-back wall further left
   k.box('#b08a70', -10.16, -9.44, 1.5, 3.3, -3.4, -3.16);
+  k.inscribe({ lines: ['HIC · SEPVLTVS · EST', 'VENERABILIS · VIR', 'MAGISTER', 'NICOLAVS · KRENBERGER', 'DE · WIENNA', 'QVI · OBIIT · A · D', 'M · CCCC · LXIII', 'IN · DIE · S · LVCIE', 'ORATE · PRO · EO'], x: -9.8, y: 2.4, z: -3.158, w: 0.7, h: 1.76, stone: '#b08a70', over: 'cross' });
 }
 
 /** foot of the south tower below its buttress tiers, on the surveyed plan */
