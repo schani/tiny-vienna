@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Flame, Light } from '../geometry/dom/insideKit';
 import { Clusters, List, setup, type Setup, type Shape, type View } from './clusters';
 import { type Glimpse, Lamps } from './candles';
-import { grainTexture, reliefTexture } from './grain';
+import { roughness } from './grain';
 import { ATLAS, BOX, DEPTH_FRAGMENT, GLASS_FRAGMENT, GLASS_VERTEX, LIGHT, PICTURE_FRAGMENT, PICTURE_VERTEX, SHAPE_FRAGMENT, SHAPE_VERTEX } from './naveShader';
 import { AO, BLUR, BRIGHT, DUST, FLAME_FRAGMENT, FLAME_VERTEX, GATHER, HAND, MOTE_FRAGMENT, MOTE_VERTEX, SETTLE, SPREAD, WHOLE_VERTEX, WRAP } from './navePasses';
 
@@ -26,6 +26,8 @@ const COARSE = 0.2;
 /** places that mirror images are taken from; the nearest two count */
 const PLACES = [[-13.9, 0.8], [-4.3, 0.8], [5.6, 0.8], [15.5, 0.8], [-13.9, -11.4], [0.6, -11.4], [12, -11.4], [-13.9, 13], [0.6, 13], [12, 13], [27, -20], [27, 21.6], [27, 0.8], [44, 0.8], [44, -11.4], [44, 13]];
 const FACE = 128;
+/** the kinds of pictures a program can look at, by their numbers in WebGL 2 */
+const SAMPLERS = new Set([0x8b5e, 0x8b5f, 0x8b60, 0x8b62, 0x8dc1, 0x8dc4, 0x8dc5, 0x8dca, 0x8dcb, 0x8dcc, 0x8dcf, 0x8dd2, 0x8dd3, 0x8dd4, 0x8dd7]);
 
 type U = Record<string, { value: unknown }>;
 const v = (x: unknown) => ({ value: x });
@@ -91,7 +93,6 @@ export class Nave {
   private readonly look: { g: THREE.WebGLRenderTarget; lit: THREE.WebGLRenderTarget; room: THREE.WebGLRenderTarget; done: number };
   private pictures: { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; count: number; sheet: THREE.Texture } | null = null;
   private shadeFor = '';
-  private suns: THREE.Data3DTexture[] = [];
   private towards: THREE.Vector3[] = [];
   private readonly passes: Record<'light' | 'mirror' | 'ao' | 'blur' | 'dust' | 'settle' | 'gather' | 'bright' | 'spread' | 'hand' | 'wrap' | 'flame' | 'mote', THREE.RawShaderMaterial>;
   private readonly inv = new THREE.Matrix4();
@@ -149,8 +150,8 @@ export class Nave {
     this.uniforms = {
       tBase: v(null), tNor: v(null), tDepth: v(null), uWorld: v(new THREE.Matrix4()),
       uClip: v(new THREE.Matrix4()), uLook: v(new THREE.Matrix3()), uEye: v(new THREE.Vector3()), uPixels: v(new THREE.Vector2(1, 1)), uWide: v(0.001), uFrame: v(0),
-      uSkyL: v(blank(80)), uSkyD: v(blank(128)), uLampL: v(blank(60)), uLampD: v(blank(128)), uSunA: v(blank(128)), uSunB: v(blank(128)), uSunMix: v(0), uDust: v(null), uBaked: v(0),
-      uGrain: v(grainTexture()), uRelief: v(reliefTexture()), uGlow: v(this.shade.texture), uShade: v(depth), uShadeAt: v(new THREE.Matrix4()), uAo: v(white), uUnder: v(white),
+      uBath: v(blank(80)), uSuns: v(blank(128)), uSunAt: v(new THREE.Vector3(0, 0, 1)), uSunMix: v(0), uDust: v(null), uBaked: v(0),
+      uGrain: v(roughness()), uGlow: v(this.shade.texture), uShade: v(depth), uShadeAt: v(new THREE.Matrix4()), uAo: v(white), uUnder: v(white),
       uLights: v(null), uReach: v(null), uLampShade: v(lampShade), uRoom: v(white), uRooms: v(0),
       uSun: v(new THREE.Vector3(0, 1, 0)), uSunLight: v(new THREE.Color()), uZenith: v(new THREE.Color()), uHorizon: v(new THREE.Color()),
       uLamps: v(1), uTime: v(0), uDay: v(1), uGain: v(1),
@@ -158,7 +159,7 @@ export class Nave {
     const u = this.uniforms;
     const pass = (fragmentShader: string, own: U = {}, more: THREE.ShaderMaterialParameters = {}) =>
       new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: WHOLE_VERTEX, fragmentShader, depthTest: false, depthWrite: false, uniforms: own as THREE.ShaderMaterialParameters['uniforms'], ...more });
-    const { tNor, tDepth, uWorld, uLook, uFrame, uTime, uLamps, uEye, uShade, uGlow, uShadeAt, uSun, uSunLight, uGrain, uSkyL, uLampL, uClip, uPixels } = u;
+    const { tNor, tDepth, uWorld, uLook, uFrame, uTime, uLamps, uEye, uShade, uGlow, uShadeAt, uSun, uSunLight, uGrain, uBath, uClip, uPixels } = u;
     const uReach = v(new THREE.Vector2(NEAR, FAR)), vec2 = () => v(new THREE.Vector2());
     const add: THREE.ShaderMaterialParameters = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true, side: THREE.DoubleSide };
     this.passes = {
@@ -166,7 +167,7 @@ export class Nave {
       mirror: pass(LIGHT, { ...u, uAo: v(null), uDust: v(null), uUnder: v(null), uRoom: v(null), uRooms: v(0) }, { defines: { TAPS: 2, SOFT: 1, MIRROR: 1 } }),
       ao: pass(AO, { tDepth, tNor, uLook, uFrame, uReach, uPixels: vec2(), uLens: vec2(), uShift: vec2() }),
       blur: pass(BLUR, { tPicture: v(null), tDepth, uWay: vec2(), uReach }),
-      dust: pass(DUST, { tDepth, uWorld, uShadeAt, uShade, uGlow, uGrain, uSkyL, uLampL, uEye, uSun, uSunLight, uDaylight: v(new THREE.Color()), uTime, uFrame, uLamps }),
+      dust: pass(DUST, { tDepth, uWorld, uShadeAt, uShade, uGlow, uGrain, uBath, uEye, uSun, uSunLight, uDaylight: v(new THREE.Color()), uTime, uFrame, uLamps }),
       settle: pass(SETTLE, { tPicture: v(null), uWay: vec2() }),
       gather: pass(GATHER, { tNow: v(null), tBefore: v(null), tDepth, uBefore: v(new THREE.Matrix4()), uInner: vec2(), uOuter: vec2(), uJitter: vec2(), uFresh: v(1), uExposure: v(1), uLoose: v(1.2) }),
       bright: pass(BRIGHT, { tPicture: v(null), uPixels: vec2(), uExposure: v(1) }),
@@ -174,7 +175,7 @@ export class Nave {
       hand: pass(HAND, { tPicture: v(null), tMore: v(null), tDepth, tNor, uLook, uCity: vec2(), uOuter: vec2(), uMore: v(0.16), uGain: u.uGain, uSharp: v(0.3), uExposure: v(1), uReach }, { depthTest: true, depthWrite: true, depthFunc: THREE.LessEqualDepth, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }),
       wrap: pass(WRAP, { tPicture: v(null) }),
       flame: pass(FLAME_FRAGMENT, { uClip, uEye, uTime, tDepth, uPixels, uReach, uBright: v(9) }, { ...add, vertexShader: FLAME_VERTEX }),
-      mote: pass(MOTE_FRAGMENT, { uClip, uEye, uTime, tDepth, uPixels, uReach, uShadeAt, uShade, uGlow, uSun, uSunLight, uLampL, uLamps, uFar: v(1) }, { ...add, vertexShader: MOTE_VERTEX }),
+      mote: pass(MOTE_FRAGMENT, { uClip, uEye, uTime, tDepth, uPixels, uReach, uShadeAt, uShade, uGlow, uSun, uSunLight, uBath, uLamps, uFar: v(1) }, { ...add, vertexShader: MOTE_VERTEX }),
     };
     const g = this.canvases(FACE * 3, FACE * 2);
     this.look = {
@@ -258,12 +259,14 @@ export class Nave {
       return t;
     };
     const u = this.uniforms;
-    u.uSkyL.value = grid(b.sky.light, BOX.cells);
-    u.uSkyD.value = grid(b.sky.dir, BOX.cells);
-    u.uLampL.value = grid(b.lamps.light, BOX.cells);
-    u.uLampD.value = grid(b.lamps.dir, BOX.cells);
-    const m = b.suns.length / b.towards.length;
-    this.suns = b.towards.map((_, i) => grid(b.suns.subarray(i * m, (i + 1) * m), BOX.coarse));
+    const half = Uint16Array.from({ length: 256 }, (_, i) => THREE.DataUtils.toHalfFloat(i / 255));
+    const all = [b.sky.light, b.lamps.light, b.sky.dir, b.lamps.dir], n = b.sky.light.length, bath = new Uint16Array(4 * n);
+    all.forEach((a, k) => { if (a instanceof Uint16Array) bath.set(a, k * n); else for (let i = 0; i < n; i++) bath[k * n + i] = half[a[i]]; });
+    const [w, h, d] = BOX.cells, [cw, ch, cd] = BOX.coarse;
+    (u.uBath.value as THREE.Texture).dispose();
+    (u.uSuns.value as THREE.Texture).dispose();
+    u.uBath.value = grid(bath, [w, h, 4 * d]);
+    u.uSuns.value = grid(b.suns, [cw, ch, cd * b.towards.length]);
     this.towards = b.towards.map((d) => new THREE.Vector3().fromArray(d));
     u.uBaked.value = 1;
   }
@@ -286,12 +289,11 @@ export class Nave {
     u.uLamps.value = lamps;
     this.lamps?.flicker(m.time % 3600);
     (this.passes.dust.uniforms.uDaylight.value as THREE.Color).copy(m.zenith).lerp(m.horizon, 0.55).multiplyScalar(u.uDay.value as number);
-    if (this.suns.length) {
+    if (this.towards.length) {
       // the two baked directions closest to the sun
       const near = this.towards.map((d, i): [number, number] => [Math.acos(Math.min(1, d.dot(sun))), i]).sort((a, b) => a[0] - b[0]);
       const [a, b] = near[0][1] < near[1][1] ? [near[0], near[1]] : [near[1], near[0]];
-      u.uSunA.value = this.suns[a[1]];
-      u.uSunB.value = this.suns[b[1]];
+      (u.uSunAt.value as THREE.Vector3).set(a[1], b[1], this.towards.length);
       u.uSunMix.value = a[0] / Math.max(1e-4, a[0] + b[0]);
     }
   }
@@ -518,6 +520,16 @@ export class Nave {
     this.renderer.setRenderTarget(keep);
     await Promise.all(jobs);
     for (const p of Object.values(this.programs)) p.check();
+    // three.js only grumbles where a program did not come out, and draws nothing with it
+    const gl = this.gl;
+    for (const [name, m] of Object.entries(this.passes)) {
+      const p = (this.renderer.properties.get(m) as { currentProgram?: { program: WebGLProgram } }).currentProgram?.program;
+      if (!p || !gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`the pass "${name}" cannot be had here: ${p ? gl.getProgramInfoLog(p) : ''}`);
+      // some devices allow more, a Mac does not: better that it fails everywhere than only there
+      let pictures = 0;
+      for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const { type, size } = gl.getActiveUniform(p, i)!; if (SAMPLERS.has(type)) pictures += size; }
+      if (pictures > 16) throw new Error(`the pass "${name}" looks at ${pictures} pictures, and 16 are allowed`);
+    }
   }
   dispose(): void {
     this.release();
@@ -529,8 +541,7 @@ export class Nave {
     gl.deleteTexture(this.atlas.depth);
     if (this.pictures) { gl.deleteVertexArray(this.pictures.vao); gl.deleteBuffer(this.pictures.buffer); this.pictures.sheet.dispose(); }
     for (const t of [this.shade, this.look.g, this.look.lit, this.look.room]) { t.depthTexture?.dispose(); t.dispose(); }
-    for (const k of ['uSkyL', 'uSkyD', 'uLampL', 'uLampD', 'uGrain', 'uRelief']) (this.uniforms[k].value as THREE.Texture | null)?.dispose();
-    for (const t of this.suns) t.dispose();
+    for (const k of ['uBath', 'uSuns', 'uGrain']) (this.uniforms[k].value as THREE.Texture | null)?.dispose();
     for (const m of Object.values(this.passes)) m.dispose();
     for (const m of this.air.children) (m as THREE.Mesh).geometry.dispose();
     this.renderer.resetState();

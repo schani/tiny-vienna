@@ -12,6 +12,17 @@ const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 const vec = (v: readonly number[]) => `vec3( ${v.map(f).join(', ')} )`;
 const WHAT = STUFF.map((s, i) => `const int ${s.toUpperCase()} = ${i};`).join('\n');
 
+/** Looks up the baked light. A Mac allows a program 16 pictures and no more, so those that belong together lie in one, one behind the other. */
+export const BATH = /* glsl */ `
+precision highp sampler3D;
+uniform sampler3D uBath;
+/** k: 0 light of the sky, 1 of the lamps, 2 and 3 where they come from */
+vec4 bathed( vec3 c, float k ) { return texture( uBath, vec3( c.xy, ( clamp( c.z, ${0.5}/${BOX.cells[2]}.0, 1.0 - 0.5/${BOX.cells[2]}.0 ) + k ) * 0.25 ) ); }`;
+/** noise in layer 0, repeated twice each way, relief in layer 1 */
+export const GRAIN = /* glsl */ `
+precision highp sampler2DArray;
+uniform sampler2DArray uGrain;`;
+
 export const NOISE = /* glsl */ `
 float hash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
 vec3 hash3( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * vec3( 0.1031, 0.1030, 0.0973 ) ); q += dot( q, q.yxz + 33.33 ); return fract( ( q.xxy + q.yzz ) * q.zyx ); }
@@ -184,9 +195,12 @@ uniform sampler2D tBase;
 uniform usampler2D tNor;
 uniform highp sampler2D tDepth;
 uniform mat4 uWorld;
-uniform sampler3D uSkyL, uSkyD, uLampL, uLampD, uSunA, uSunB;
+${BATH}
+${GRAIN}
+uniform sampler3D uSuns;
+uniform vec3 uSunAt;
 uniform float uSunMix, uBaked;
-uniform sampler2D uGrain, uRelief, uGlow, uAo, uUnder, uDust, uLights, uRoom;
+uniform sampler2D uGlow, uAo, uUnder, uDust, uLights, uRoom;
 uniform usampler3D uReach;
 uniform sampler2DShadow uShade, uLampShade;
 uniform mat4 uShadeAt;
@@ -213,9 +227,10 @@ struct Bath { vec3 light; vec3 dir; };
 /** light from the grid: how much passes, and the way most of it comes; of the lamps only what walls throw back */
 Bath bath( vec3 p ) {
   vec3 c = cell( p );
-  vec3 a = texture( uSkyL, c ).rgb, b = texture( uLampL, c ).rgb;
-  vec3 d = texture( uSkyD, c ).rgb * 2.0 - 1.0, e = texture( uLampD, c ).rgb * 2.0 - 1.0;
-  vec4 s = mix( texture( uSunA, c ), texture( uSunB, c ), uSunMix );
+  vec3 a = bathed( c, 0.0 ).rgb, b = bathed( c, 1.0 ).rgb;
+  vec3 d = bathed( c, 2.0 ).rgb * 2.0 - 1.0, e = bathed( c, 3.0 ).rgb * 2.0 - 1.0;
+  float deep = clamp( c.z, 0.5/${BOX.coarse[2]}.0, 1.0 - 0.5/${BOX.coarse[2]}.0 );
+  vec4 s = mix( texture( uSuns, vec3( c.xy, ( deep + uSunAt.x ) / uSunAt.z ) ), texture( uSuns, vec3( c.xy, ( deep + uSunAt.y ) / uSunAt.z ) ), uSunMix );
   vec3 day = ( uZenith * 0.45 + uHorizon * 0.55 ) * uDay;
   vec3 A = a * day, B = b * uLamps, C = s.a * s.a / 16.0 * uSunLight * vec3( 1.0, 0.93, 0.80 );
   vec3 w = vec3( 0.3, 0.6, 0.1 );
@@ -230,7 +245,7 @@ Bath bath( vec3 p ) {
 vec3 fall( Bath b, vec3 n ) {
   float l = min( length( b.dir ), 0.98 ), c = l > 1e-4 ? dot( n, b.dir ) / l : 0.0;
   // sharper than a cosine where the light is of one direction; the mean over all n stays the same
-  float q = 0.5 + 0.5 * c, p = 1.0 + 2.0 * l, a = ( 1.0 - l ) / ( 1.0 + l );
+  float q = max( 0.0, 0.5 + 0.5 * c ), p = 1.0 + 2.0 * l, a = ( 1.0 - l ) / ( 1.0 + l );
   return b.light * ( a + ( 1.0 - a ) * ( p + 1.0 ) * pow( q, p ) );
 }
 
@@ -241,10 +256,10 @@ int side_;
 int sideOf( vec3 n ) { vec3 a = n * n; a *= a; a *= a; float r = dice( 1.0 ) * ( a.x + a.y + a.z ); return r < a.x ? 0 : r < a.x + a.y ? 1 : 2; }
 vec2 onto( vec3 p ) { return side_ == 0 ? p.zy : side_ == 1 ? p.xz : p.xy; }
 vec3 back( vec2 g ) { return side_ == 0 ? vec3( 0.0, g.y, g.x ) : side_ == 1 ? vec3( g.x, 0.0, g.y ) : vec3( g, 0.0 ); }
-vec4 grit( vec3 p, float s ) { return textureGrad( uGrain, onto( p ) * s, onto( stepX ) * s, onto( stepY ) * s ); }
-vec4 flatGrain( vec2 q, vec2 dx, vec2 dy ) { return textureGrad( uGrain, q, dx, dy ); }
+vec4 grit( vec3 p, float s ) { s *= 0.5; return textureGrad( uGrain, vec3( onto( p ) * s, 0.0 ), onto( stepX ) * s, onto( stepY ) * s ); }
+vec4 flatGrain( vec2 q, vec2 dx, vec2 dy ) { return textureGrad( uGrain, vec3( q * 0.5, 0.0 ), dx * 0.5, dy * 0.5 ); }
 /** height and slope of rough ground, tiling every 1 / s metres */
-vec4 rough_( vec3 p, float s ) { vec4 r = textureGrad( uRelief, onto( p ) * s, onto( stepX ) * s, onto( stepY ) * s ); return vec4( r.r - 0.5, ( r.gb - 0.5 ) * 2.0, r.a - 0.5 ); }
+vec4 rough_( vec3 p, float s ) { vec4 r = textureGrad( uGrain, vec3( onto( p ) * s, 1.0 ), onto( stepX ) * s, onto( stepY ) * s ); return vec4( r.r - 0.5, ( r.gb - 0.5 ) * 2.0, r.a - 0.5 ); }
 
 struct Stuff_ { vec3 base; float rough, metal, polish; vec3 slope; vec3 glow; float wax, thick, soil, under, sheen; };
 
@@ -797,5 +812,5 @@ void main() {
   }
 #endif
   if ( any( isnan( c ) ) || any( isinf( c ) ) ) c = vec3( 0.0 );
-  outColor = vec4( min( c, vec3( 400.0 ) ), 1.0 );
+  outColor = vec4( clamp( c, 0.0, 400.0 ), 1.0 );
 }`;

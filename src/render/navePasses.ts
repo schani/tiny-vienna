@@ -1,4 +1,4 @@
-import { BOX, NOISE, WHOLE } from './naveShader';
+import { BATH, BOX, GRAIN, NOISE, WHOLE } from './naveShader';
 
 /** Passages over the whole picture of the cathedral's inside, and what floats in its air; see nave.ts. */
 
@@ -90,8 +90,9 @@ out vec4 outColor;
 uniform highp sampler2D tDepth;
 uniform mat4 uWorld, uShadeAt;
 uniform sampler2DShadow uShade;
-uniform sampler2D uGlow, uGrain;
-uniform sampler3D uSkyL, uLampL;
+uniform sampler2D uGlow;
+${BATH}
+${GRAIN}
 uniform vec3 uEye, uSun, uSunLight, uDaylight;
 uniform float uTime, uFrame, uLamps;
 vec3 inside( vec3 p ) { return step( vec3( - 30.6, 0.2, - 31.0 ), p ) * step( p, vec3( 72.2, 28.0, 33.0 ) ); }
@@ -114,14 +115,14 @@ void main() {
     float v = texture( uShade, vec3( s.xy, s.z - 0.0002 ) );
     if ( v <= 0.0 ) continue;
     vec3 g = texture( uGlow, s.xy ).rgb;
-    float thick = 0.45 + 1.1 * texture( uGrain, p.xz * 0.021 + vec2( p.y * 0.017 + uTime * 0.0022, uTime * 0.0013 ) ).r;
+    float thick = 0.45 + 1.1 * texture( uGrain, vec3( 0.5 * ( p.xz * 0.021 + vec2( p.y * 0.017 + uTime * 0.0022, uTime * 0.0013 ) ), 0.0 ) ).r;
     sum += g * g * v * thick * dt;
   }
   sum *= uSunLight * phase * 0.0001;
   // haze of the room itself
   for ( int i = 0; i < 3; i ++ ) {
     vec3 p = ( uEye + way * len * ( float( i ) + shift ) / 3.0 - vec3( ${BOX.from.map((v) => v.toFixed(1)).join(', ')} ) ) / vec3( ${BOX.size.map((v) => v.toFixed(1)).join(', ')} );
-    sum += ( texture( uSkyL, p ).rgb * uDaylight * 0.00005 + texture( uLampL, p ).rgb * uLamps * 0.0003 ) * len / 3.0;
+    sum += ( bathed( p, 0.0 ).rgb * uDaylight * 0.00005 + bathed( p, 1.0 ).rgb * uLamps * 0.0003 ) * len / 3.0;
   }
   outColor = vec4( sum, length( h.xyz / h.w - uEye ) );
 }`;
@@ -346,7 +347,7 @@ uniform float uTime, uLamps, uFar;
 uniform vec2 uPixels;
 uniform sampler2DShadow uShade;
 uniform sampler2D uGlow;
-uniform sampler3D uLampL;
+${BATH}
 out vec2 vAt;
 out vec3 vC;
 out float vZ;
@@ -360,7 +361,7 @@ void main() {
   vec3 g = textureLod( uGlow, s.xy, 0.0 ).rgb;
   vec3 look = at - uEye; float d = length( look );
   float phase = 0.35 + 1.6 * pow( max( 0.0, 0.5 + 0.5 * dot( look / d, uSun ) ), 4.0 );
-  vec3 l = texture( uLampL, ( at - vec3( ${BOX.from.map((n) => n.toFixed(1)).join(', ')} ) ) / vec3( ${BOX.size.map((n) => n.toFixed(1)).join(', ')} ) ).rgb * uLamps;
+  vec3 l = bathed( ( at - vec3( ${BOX.from.map((n) => n.toFixed(1)).join(', ')} ) ) / vec3( ${BOX.size.map((n) => n.toFixed(1)).join(', ')} ), 1.0 ).rgb * uLamps;
   vec4 c = uClip * vec4( at, 1.0 );
   // smaller than a pixel it is only fainter
   float size = 0.0011 * ( 0.5 + aMote.w ), px = size / max( c.w, 0.05 ) * uFar * uPixels.y, big = max( px, 0.9 );

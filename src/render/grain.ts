@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 
-const N = 256;
+const N = 256, M = 512;
 
 /** Tiling noise in four layers. r: clouds a quarter of the tile wide and smaller, g: grit from texel to texel, b, a: slope of both. */
-export function grainTexture(): THREE.DataTexture {
+function grain(): Uint8Array {
   let s = 5;
   const random = () => {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
@@ -34,29 +34,21 @@ export function grainTexture(): THREE.DataTexture {
   const fine = layer([[64, 0.7], [128, 0.8], [256, 0.5]]);
   const px = new Uint8Array(N * N * 4);
   const byte = (v: number) => Math.max(0, Math.min(255, 127.5 + v * 127.5));
-  const M = N - 1;
+  const Q = N - 1;
   for (let y = 0; y < N; y++)
     for (let x = 0; x < N; x++) {
       const i = y * N + x;
-      const at = (dx: number, dy: number) => soft[((y + dy) & M) * N + ((x + dx) & M)] * 2 + fine[((y + dy) & M) * N + ((x + dx) & M)] * 0.7;
+      const at = (dx: number, dy: number) => soft[((y + dy) & Q) * N + ((x + dx) & Q)] * 2 + fine[((y + dy) & Q) * N + ((x + dx) & Q)] * 0.7;
       px.set([byte(soft[i] * 1.5), byte(fine[i] * 1.4), byte((at(1, 0) - at(-1, 0)) * 1.2), byte((at(0, 1) - at(0, -1)) * 1.2)], i * 4);
     }
-  const t = new THREE.DataTexture(px, N, N);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.magFilter = THREE.LinearFilter;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.generateMipmaps = true;
-  t.anisotropy = 4;
-  t.needsUpdate = true;
-  return t;
+  return px;
 }
 
 /**
  * Tiling rough ground whose slopes are equally strong at every size, for detail that goes on however near one comes.
  * r: height, g, b: its slope along x and y, a: another height that has nothing to do with it.
  */
-export function reliefTexture(): THREE.DataTexture {
-  const M = 512;
+function relief(): Uint8Array {
   let s = 77;
   const random = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
   const ground = (from: number): Float32Array => {
@@ -80,7 +72,10 @@ export function reliefTexture(): THREE.DataTexture {
     const dx = high[y * M + ((x + 1) & q)] - high[y * M + ((x - 1) & q)], dy = high[((y + 1) & q) * M + x] - high[((y - 1) & q) * M + x];
     px.set([byte(high[i] * 0.9), byte(dx * 9), byte(dy * 9), byte(other[i] * 0.9)], i * 4);
   }
-  const t = new THREE.DataTexture(px, M, M);
+  return px;
+}
+
+function tiling<T extends THREE.Texture>(t: T): T {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter;
   t.minFilter = THREE.LinearMipmapLinearFilter;
@@ -88,4 +83,19 @@ export function reliefTexture(): THREE.DataTexture {
   t.anisotropy = 4;
   t.needsUpdate = true;
   return t;
+}
+
+/** Both in one picture of two layers; the noise is repeated twice each way to be as large as the relief. */
+export function roughness(): THREE.DataArrayTexture {
+  const small = grain(), px = new Uint8Array(M * M * 4 * 2);
+  for (let y = 0; y < M; y++) for (const x of [0, N]) px.set(small.subarray((y % N) * N * 4, ((y % N) + 1) * N * 4), (y * M + x) * 4);
+  px.set(relief(), M * M * 4);
+  const t = new THREE.DataArrayTexture(px, M, M, 2);
+  return tiling(t);
+}
+
+/** The noise alone. */
+export function grainTexture(): THREE.DataTexture {
+  const t = new THREE.DataTexture(grain(), N, N);
+  return tiling(t);
 }
