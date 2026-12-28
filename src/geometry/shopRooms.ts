@@ -1169,7 +1169,7 @@ if ( open > 0.0 ) {
   // on the map a pane is a few dots: what is seen of the room is spread over it
   float cone_ = isOrthographic ? px * 0.35 : px * vFacing / max( 0.4, length( vViewPosition ) );
   // the lamps are set for the evening; by day the street is far brighter than they are
-  float power = isOrthographic ? 0.75 + 0.55 * emissive.r : 0.23 + 0.44 * emissive.r;
+  float power = isOrthographic ? 0.3 + 0.45 * emissive.r : 0.23 + 0.44 * emissive.r;
   sOut = sRun.y > sRun.x + 0.1 ? vec4( sRun.x, vShop.x, sRun.y, vShop.x + size.y ) : vec4( 0.0, vShop.x, sBox.x, vShop.x + size.y );
   sDay = vec3( 0.0 ); sSun = vec3( 0.0, 1.0, 0.0 ); sSunLight = vec3( 0.0 );
   vec3 at_ = cameraPosition + ( - vViewPosition ) * mat3( viewMatrix );
