@@ -82,7 +82,7 @@ class Outside {
       ao: pass(AO_OUT, { tDepth, tNor, uLook, uFrame, uReach, uPixels: vec2(), uLens: vec2(), uShift: vec2() }),
       blur: pass(BLUR, { tPicture: v(null), tDepth, uWay: vec2(), uReach }),
       gather: pass(GATHER, { tNow: v(null), tBefore: v(null), tDepth, uBefore: v(new THREE.Matrix4()), uInner: vec2(), uOuter: vec2(), uJitter: vec2(), uFresh: v(1), uExposure: v(1), uLoose: v(1.2) }),
-      hand: pass(HAND_OUT, { tPicture: v(null), tDepth, tNor, uLook, uCity: vec2(), uOuter: vec2(), uGain: v(1), uSharp: v(0.35), uExposure: v(1), uReach }, { depthTest: true, depthWrite: true, depthFunc: THREE.LessEqualDepth, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }),
+      hand: pass(HAND_OUT, { tPicture: v(null), tDepth, tNor, uLook, uCity: vec2(), uOuter: vec2(), uGain: v(1), uSharp: v(0.7), uExposure: v(1), uReach }, { depthTest: true, depthWrite: true, depthFunc: THREE.LessEqualDepth, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }),
     };
     this.quad.frustumCulled = false;
     this.flat.add(this.quad);
@@ -320,6 +320,7 @@ export class Facade {
   private state: 'out' | 'coming' | 'warming' | 'ready' = 'out';
   private run = 0;
   private thrift = 1;
+  private since = 0;
   private readonly inv: THREE.Matrix4;
 
   constructor(private readonly renderer: THREE.WebGLRenderer, private readonly place: THREE.Matrix4, private readonly target: () => THREE.WebGLRenderTarget) {
@@ -356,11 +357,13 @@ export class Facade {
       this.state = 'out';
       return;
     }
-    if (this.state === 'warming' && this.self!.warm(8)) this.state = 'ready';
+    if (this.state === 'warming' && this.self!.warm(8)) { this.state = 'ready'; this.since = performance.now(); }
   }
   /** draws it with fewer dots, for slow devices; false if they are few already */
   coarser(): boolean {
-    if (!this.self || this.thrift < 0.55) return false;
+    // while its shapes arrive pictures take longer than they will
+    if (performance.now() - this.since < 9000) return true;
+    if (!this.self || this.thrift < 0.75) return false;
     this.thrift *= 0.8;
     return true;
   }

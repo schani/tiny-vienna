@@ -82,7 +82,9 @@ float sooted( vec3 p ) {
   if ( p.x > 36.0 ) s = 0.24;
   if ( p.z > 16.0 && p.x > 14.0 && p.x < 37.0 ) s = 0.46 + 0.14 * smoothstep( 30.0, 95.0, p.y );
   if ( p.z < - 16.0 && p.x > 14.0 && p.x < 37.0 ) s = p.y > 43.4 ? 0.2 : 0.9 - 0.4 * smoothstep( 28.0, 43.0, p.y );
-  if ( p.x < - 18.0 ) s = 0.26;
+  if ( p.x < - 18.0 ) s = 0.20;
+  // the great portal has been cleaned with lasers
+  if ( p.x < - 28.0 && abs( p.z - 0.8 ) < 7.0 && p.y < 12.0 ) s = 0.0;
   return s;
 }
 
@@ -163,12 +165,12 @@ void main() {
       tone *= mix( 0.91, 1.07, l.stone.x ) * ( l.stone.z > 0.94 ? vec3( 0.85, 0.83, 0.80 ) : l.stone.z < 0.05 ? vec3( 1.11, 1.08, 1.03 ) : vec3( 1.0 ) );
       s.base *= tone * ( 1.0 + 0.30 * ( patch_.r - 0.5 ) + 0.26 * ( grit( P + 9.0 * l.stone, 1.3 ).r - 0.5 ) );
       float ragged = l.joint + 0.0045 * ( grit( P, 4.0 ).r - 0.5 ) + 0.005 * ( grit( P, 17.0 ).g - 0.5 ) + 0.004 * ( grit( P, 53.0 ).b - 0.5 ), soft = max( wide * 0.7, 0.0008 );
-      float gap = ( 1.0 - smoothstep( 0.0042 - soft, 0.0042 + soft, ragged ) ) * clamp( 0.0084 / soft, 0.0, 1.0 ), brink = 1.0 - smoothstep( 0.0, 0.022, ragged );
+      float gap = ( 1.0 - smoothstep( 0.0042 - soft, 0.0042 + soft, ragged ) ) * clamp( max( 0.0084 / soft, 0.8 * smoothstep( 110.0, 25.0, away ) ), 0.0, 1.0 ), brink = 1.0 - smoothstep( 0.0, max( 0.022, 1.3 * wide ), ragged );
       vec2 e = - l.way * brink * ( 1.0 - gap ) * 0.6 * clamp( 0.02 / wide, 0.0, 1.0 );
       s.slope += across * e.x + vec3( 0.0, e.y, 0.0 );
       // each stone lies a little otherwise than the next
       s.slope += ( across * ( l.stone.y - 0.5 ) + vec3( 0.0, l.stone.z - 0.5, 0.0 ) ) * 0.07;
-      s.base = mix( s.base, s.base * vec3( 0.50, 0.47, 0.44 ), gap * 0.7 );
+      s.base = mix( s.base * ( 1.0 + 0.10 * brink * ( 1.0 - gap ) ), s.base * vec3( 0.42, 0.40, 0.38 ), gap * 0.8 );
     } else {
       s.base *= 1.0 + 0.30 * ( patch_.r - 0.5 );
       if ( ! scan ) {
@@ -179,20 +181,23 @@ void main() {
         vec3 b = hash3( vec2( r, floor( ( P.x + P.z ) * 0.9 ) ) );
         s.base *= mix( vec3( 0.96, 0.97, 1.0 ), vec3( 1.04, 1.0, 0.94 ), b.y ) * mix( 0.90, 1.08, b.x );
         float j = min( q.y - y0, y1 - q.y ) + 0.004 * ( grit( P, 11.0 ).r - 0.5 ), soft = max( wide * 0.7, 0.0008 );
-        s.base *= 1.0 - 0.4 * ( 1.0 - smoothstep( 0.0025 - soft, 0.0025 + soft, j ) ) * clamp( 0.005 / soft, 0.0, 1.0 ) * step( abs( even.y ), 0.6 );
+        s.base *= 1.0 - 0.4 * ( 1.0 - smoothstep( 0.0025 - soft, 0.0025 + soft, j ) ) * clamp( max( 0.005 / soft, 0.5 * smoothstep( 60.0, 15.0, away ) ), 0.0, 1.0 ) * step( abs( even.y ), 0.6 );
       }
     }
-    s.base *= vec3( 0.70, 0.695, 0.72 );
+    s.base = mix( vec3( dot( s.base, vec3( 0.3, 0.55, 0.15 ) ) ), s.base, 0.78 ) * vec3( 0.92, 0.915, 0.925 );
     // Rain runs down in long fingers and keeps clean what it washes; where none gets, coal smoke has made black crusts, thickest in the hollows
     float finger = 0.50 * RUN( vec2( 0.47, 0.021 ) ).r + 0.30 * RUN( vec2( 1.9, 0.052 ) ).r + 0.20 * RUN( vec2( 6.3, 0.17 ) ).r - 0.5;
     finger *= smoothstep( 0.95, 0.5, abs( even.y ) );
     float soot = sooted( P ), hollow = 1.0 - ao;
     float wet_ = clamp( 0.35 + 0.65 * even.y, 0.0, 1.0 ) * ( 0.4 + 0.6 * open );
     float crust = smoothstep( 0.30, 1.0, hollow * 0.95 + 0.55 * soot - 0.55 * wet_ + 1.5 * finger + 0.55 * ( cloud.r - 0.5 ) + 0.25 * ( patch_.g - 0.5 ) + 0.34 * smoothstep( - 0.25, - 0.8, even.y ) );
+    // cleaned, and light from the square's bright paving finds its way in
+    bool portal = P.x < - 24.0 && abs( P.z - 0.8 ) < 5.0 && P.y < 12.0;
+    if ( portal ) { crust *= 0.3; ao = 0.45 + 0.55 * ao; s.glow += s.base * ao * uSkyLight * 0.16 * smoothstep( - 30.6, - 28.0, P.x ); }
     float grey = dot( s.base, vec3( 0.3, 0.55, 0.15 ) );
     float trail = smoothstep( 0.03, 0.19, finger );
     s.base *= mix( vec3( 1.0 ), vec3( 0.60, 0.565, 0.52 ), trail * ( 0.35 + 0.6 * soot ) );
-    s.base = mix( s.base, vec3( grey ) * vec3( 0.30, 0.275, 0.245 ), crust * ( 0.62 + 0.3 * soot ) );
+    s.base = mix( s.base, vec3( grey ) * vec3( 0.30, 0.275, 0.245 ), crust * ( 0.40 + 0.6 * soot ) );
     s.base *= 1.0 + 0.24 * smoothstep( - 0.02, - 0.2, finger ) * wet_ * ( 1.0 - crust );
     if ( scan ) s.base *= mix( vec3( 0.95 ), vec3( 0.46, 0.43, 0.39 ), clamp( - crest.x * 0.55 - crest.y * 0.45, 0.0, 1.0 ) ) * ( 1.0 + 0.22 * clamp( crest.x * 0.6 + crest.y * 0.3, 0.0, 1.0 ) );
     // the street splashes knee-high, hands and shoulders polish; lichen where it stays damp
@@ -290,7 +295,7 @@ void main() {
     // one lamp, then the next: brighter and darker along the wall near the ground
     float cone = 0.5 + 0.5 * sin( ( P.x + P.z ) * 0.52 + 0.8 * cloud.r );
     lamps *= mix( 1.0, 0.45 + 0.75 * cone, exp( - max( above, 0.0 ) / 9.0 ) ) * smoothstep( - 1.5, 5.0, above );
-    soft += gFlood * mix( vec3( 1.0, 0.90, 0.70 ), vec3( 0.80, 0.92, 0.94 ), smoothstep( 6.0, 40.0, above ) ) / PI * ( 3.4 * lamps * smoothstep( 0.1, 0.75, ao ) + 0.22 ) * ( 0.3 + 0.7 * exp( - max( above, 0.0 ) / 40.0 ) );
+    soft += gFlood * mix( vec3( 1.0, 0.90, 0.70 ), vec3( 0.80, 0.92, 0.94 ), smoothstep( 6.0, 40.0, above ) ) / PI * ( 2.7 * lamps * smoothstep( 0.1, 0.75, ao ) + 0.22 ) * ( 0.3 + 0.7 * exp( - max( above, 0.0 ) / 40.0 ) );
   }
   vec3 diffuse = s.base * ( 1.0 - s.metal );
   vec3 many = max( vec3( ao ), ( ( ( ao * ( 2.0404 * diffuse - 0.3324 ) ) + ( - 4.7951 * diffuse + 0.6417 ) ) * ao + ( 2.7552 * diffuse + 0.6903 ) ) * ao );
