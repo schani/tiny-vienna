@@ -48,6 +48,8 @@ uniform highp sampler2D tDepth;
 uniform mat4 uBefore;
 uniform float uOpen;
 uniform int uSamples;
+/** the picture has no stairs already */
+uniform bool uClean;
 uniform sampler2D tPicture;
 uniform vec2 uTexel;
 varying vec2 vUv;
@@ -77,6 +79,7 @@ bool streak() {
 void main() {
   if ( streak() ) return;
   vec3 mid = at( vec2( 0.0 ) );
+  if ( uClean ) { gl_FragColor = vec4( mid, 1.0 ); return; }
   float m = luma( mid );
   float n = luma( at( vec2( 0.0, 1.0 ) ) ), s = luma( at( vec2( 0.0, - 1.0 ) ) ), e = luma( at( vec2( 1.0, 0.0 ) ) ), w = luma( at( vec2( - 1.0, 0.0 ) ) );
   float hi = max( m, max( max( n, s ), max( e, w ) ) ), lo = min( m, min( min( n, s ), min( e, w ) ) );
@@ -142,7 +145,7 @@ export class Pipeline {
 
   constructor(private renderer: THREE.WebGLRenderer) {
     const over = { vertexShader, depthTest: false, depthWrite: false, toneMapped: false } as const;
-    this.smoothMat = new THREE.ShaderMaterial({ ...over, uniforms: { tPicture: { value: null }, uTexel: { value: new THREE.Vector2() }, tDepth: { value: null }, uBefore: { value: new THREE.Matrix4() }, uOpen: { value: 0 }, uSamples: { value: 1 } }, fragmentShader: SMOOTH });
+    this.smoothMat = new THREE.ShaderMaterial({ ...over, uniforms: { uClean: { value: false }, tPicture: { value: null }, uTexel: { value: new THREE.Vector2() }, tDepth: { value: null }, uBefore: { value: new THREE.Matrix4() }, uOpen: { value: 0 }, uSamples: { value: 1 } }, fragmentShader: SMOOTH });
     this.probeMat = new THREE.ShaderMaterial({ ...over, uniforms: { tDepth: { value: null }, uAt: { value: new THREE.Vector2() }, uStep: { value: 1 } }, fragmentShader: DEPTHS });
     this.postMat = new THREE.ShaderMaterial({
       ...over,
@@ -331,7 +334,9 @@ export class Pipeline {
           w.xyz /= w.w;
           float radius = 0.036 * (0.6 + 0.8 * patches(vec2(w.x + 0.62 * w.z, w.y + 0.45 * w.z - 0.3 * w.x) * 2.3));
           float reach = min(radius / wide, 15.0 * uRatio);
-          if (reach < 1.2) return col;
+          // close by the round of an edge is wide enough to be seen for the drawn line it is
+          float near = 1.0 - smoothstep(5.0, 11.0, radius / wide / uRatio);
+          if (reach < 1.2 || near <= 0.0) return col;
           float mine = max(luma(col), 0.01), sum = mine, count = 1.0, open = 0.0, all = 0.0;
           vec2 away = vec2(0.0);
           bool edge = false;
@@ -359,11 +364,11 @@ export class Pipeline {
             sum += luma(c);
             count += 1.0;
           }
-          col *= mix(1.0, sum / count / mine, smoothstep(1.2, 3.0, reach));
+          col *= mix(1.0, sum / count / mine, near * smoothstep(1.2, 3.0, reach));
           if (open > 0.0) {
             vec3 bent = normalize(p.normal + vec3(away / all * 2.4, 0.0));
             float was = 0.45 + 0.55 * max(0.0, dot(p.normal, uSun)), now = 0.45 + 0.55 * max(0.0, dot(bent, uSun));
-            col *= mix(1.0, clamp(now / was, 0.55, 1.35) * (1.0 - 0.22 * open / all), smoothstep(1.2, 4.0, reach) * (1.0 - 0.6 * uNightFactor));
+            col *= mix(1.0, clamp(now / was, 0.55, 1.35) * (1.0 - 0.22 * open / all), near * smoothstep(1.2, 4.0, reach) * (1.0 - 0.6 * uNightFactor));
           }
           return col;
         }
@@ -375,7 +380,8 @@ export class Pipeline {
           Pixel pC = pixel(at);
           vec3 raw = colorAt(at);
           vec3 col = raw;
-          if (uFoot > 0.5 && pC.depth < 1.0 && uOutlineStrength > 0.0) col = rounded(place, pC, col);
+          // the church has real edges, and gets its pictures smoothed over time
+          if (uFoot > 0.5 && uInside < 0.5 && pC.depth < 1.0 && uOutlineStrength > 0.0) col = rounded(place, pC, col);
 
           if (uWet > 0.0 && uInside < 0.5 && pC.gloss > 0.04 && (pC.depth < 0.9995 || uFoot > 0.5 && pC.depth < 1.0)) {
             // slow ripples
@@ -596,6 +602,7 @@ export class Pipeline {
   setEyes(exposure: number, inside: number) {
     this.postMat.uniforms.uExposure.value = exposure;
     this.postMat.uniforms.uInside.value = inside;
+    this.smoothMat.uniforms.uClean.value = inside > 0.5;
   }
 
   /** Fits the picture to a page of this size in CSS pixels on a screen of `density` pixels each. */

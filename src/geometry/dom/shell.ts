@@ -86,32 +86,36 @@ function skin(k: InKit, t: Tint, p: V2[], rows: V2[], soft = 48) {
 }
 
 /** bundle pier with its plinth; the saints on it stand under canopies */
-export function pier(k: InKit, x: number, d: number, top: number, o: { a?: number; b?: number; saints?: number[]; plain?: boolean } = {}) {
-  const [a, b] = [o.a ?? 1.14, o.b ?? 1.1];
-  k.at(x, 0, AXIS + d, 0, () => {
-    k.either(
-      () => skin(k, STONE, outline(a, b, 240), [[1, 1.24], [1, top]]),
-      () => skin(k, STONE, outline(a, b, k.which === 'mid' ? 96 : 36), [[1, 1.24], [1, top]], 70),
-    );
-    const base = outline(a, b, 48, 1.12);
-    skin(k, STONE, base, [[1.14, FLOOR - 0.05], [1.14, 0.62], [1.1, 0.68], [1.08, 0.7], [1.08, 1.08], [1.02, 1.14], [1.04, 1.18], [1, 1.24], [0.86, 1.3]], 35);
-    k.solid(base.filter((_, i) => i % 4 === 0).map(([p, q]): V2 => [p * 1.14, q * 1.14]));
-    for (const th of o.saints ?? []) saintOn(k, th, (a * b) / Math.hypot(b * Math.cos(th), a * Math.sin(th)) * (Math.abs(Math.sin(2 * th)) > 0.5 ? 0.86 : 1), Math.round(x * 7 + d * 3 + th * 5));
+export function pier(k: InKit, x: number, d: number, top: number, o: { a?: number; b?: number; saints?: number[]; /** height of their feet, about */ up?: number } = {}) {
+  k.one('pier', () => {
+    const [a, b] = [o.a ?? 1.14, o.b ?? 1.1];
+    k.at(x, 0, AXIS + d, 0, () => {
+      k.either(
+        () => skin(k, STONE, outline(a, b, 240), [[1, 1.24], [1, top]]),
+        () => skin(k, STONE, outline(a, b, k.which === 'mid' ? 96 : 36), [[1, 1.24], [1, top]], 70),
+      );
+      const base = outline(a, b, 48, 1.12);
+      skin(k, STONE, base, [[1.14, FLOOR - 0.05], [1.14, 0.62], [1.1, 0.68], [1.08, 0.7], [1.08, 1.08], [1.02, 1.14], [1.04, 1.18], [1, 1.24], [0.86, 1.3]], 35);
+      k.solid(base.filter((_, i) => i % 4 === 0).map(([p, q]): V2 => [p * 1.14, q * 1.14]));
+      for (const th of o.saints ?? []) saintOn(k, th, (a * b) / Math.hypot(b * Math.cos(th), a * Math.sin(th)) * (Math.abs(Math.sin(2 * th)) > 0.5 ? 0.86 : 1), Math.round(x * 7 + d * 3 + th * 5), o.up ?? 5.6, o.saints!.length > 2 ? 0.3 : 0.4);
+    });
   });
 }
 
 const SAINTS = ['dom-heilige-buch', 'dom-heilige-heilige', 'dom-heilige-bischof', 'dom-heilige-schwert', 'dom-heilige-koenig', 'dom-heilige-moench', 'dom-laurentius', 'dom-stephanus', 'dom-michael', 'dom-figur-spruchband'];
 /** saint on a console at a pier, a tall openwork canopy hanging over it */
-function saintOn(k: InKit, th: number, r: number, seed: number) {
-  const y = 5.6 + (Math.abs(seed) % 3) * 0.28;
-  k.at(Math.cos(th) * (r - 0.06), y, Math.sin(th) * (r - 0.06), Math.PI / 2 - th, () => {
-    k.saint(0, 0, 0, 1.95, false);
-    canopy(k, 2.22, 0.5, 3.9);
-    k.stand(SAINTS[Math.abs(seed) % SAINTS.length], 0, 0.02, 0.33, 1.86, 0, 'plain:#b0a28e');
-    // leaves under the console, on a mask or a coat of arms
-    k.fine(() => {
-      for (const [q, h] of [[-1, 0], [0, 0.05], [1, 0]]) k.at(q * 0.2, -0.52 + h, 0.3 - Math.abs(q) * 0.08, q * 0.5, () => k.bud(STONE, 0, 0, 0, 0.24));
-      k.slab(PALE, [[-0.15, -0.95], [0, -1.12], [0.15, -0.95], [0.15, -0.7], [-0.15, -0.7]], 0.12, 0.2);
+function saintOn(k: InKit, th: number, r: number, seed: number, up: number, wide: number) {
+  k.one('saint', () => {
+    const y = up + (Math.abs(seed) % 3) * 0.28;
+    k.at(Math.cos(th) * (r - 0.06), y, Math.sin(th) * (r - 0.06), Math.PI / 2 - th, () => {
+      k.lathe(STONE, [[0.02, -0.46], [0.07, -0.42], [0.07, -0.35], [0.12, -0.32], [0.12, -0.26], [0.19, -0.22], [0.17, -0.17], [0.17, -0.07], [0.23, -0.03], [0.23, 0], [0.01, 0.005]].map(([r, y]): V2 => [r * 1.95, y * 1.95]), 0, 0.31, 12);
+      canopy(k, 2.22, wide, 3.9);
+      k.stand(SAINTS[Math.abs(seed) % SAINTS.length], 0, 0.02, 0.33, 1.86, 0, 'plain:#b0a28e', 0, { back: 0.17, wide: 0.38 });
+      // leaves under the console, on a mask or a coat of arms
+      k.fine(() => {
+        for (const [q, h] of [[-1, 0], [0, 0.05], [1, 0]]) k.at(q * 0.2, -0.52 + h, 0.3 - Math.abs(q) * 0.08, q * 0.5, () => k.bud(STONE, 0, 0, 0, 0.24));
+        k.slab(PALE, [[-0.15, -0.95], [0, -1.12], [0.15, -0.95], [0.15, -0.7], [-0.15, -0.7]], 0.12, 0.2);
+      });
     });
   });
 }
@@ -129,7 +133,7 @@ export function canopy(k: InKit, y: number, r: number, h: number, t: Tint = STON
         k.gable(0, h * 0.13, 0, w * 0.5, h * 0.14, { fill: 'none', cope: 0.035, thick: 0.06, step: 0.12, finial: h * 0.06 });
       });
     }
-    for (const a of [-1.57, -0.52, 0.52, 1.57]) k.pinnacle(t, Math.sin(a) * r * 1.02, -0.22, Math.max(0.04, Math.cos(a) * r * 1.02), h * 0.46, 0.09, a, 4, 0.45);
+    for (const a of r < 0.35 ? [-0.52, 0.52] : [-1.57, -0.52, 0.52, 1.57]) k.pinnacle(t, Math.sin(a) * r * 1.02, -0.22, Math.max(0.04, Math.cos(a) * r * 1.02), h * 0.46, 0.09, a, 4, 0.45);
     for (const a of [-1.05, 0, 1.05]) k.pinnacle(t, Math.sin(a) * r * 0.55, h * 0.24, 0.05 + Math.cos(a) * r * 0.5, h * 0.44, 0.075, a, 4, 0.45);
     k.pinnacle(t, 0, h * 0.18, r * 0.36, h * 0.82, r * 0.5, 0, 9, 0.38);
     // ribbed vault over the head
@@ -143,29 +147,31 @@ export function canopy(k: InKit, y: number, r: number, h: number, t: Tint = STON
 const SOFFIT: V2[] = [[0.72, -1], [0.62, -0.93], [0.6, -0.86], [0.66, -0.78], [0.56, -0.7], [0.42, -0.68], [0.34, -0.6], [0.4, -0.5], [0.3, -0.43], [0.18, -0.42], [0.1, -0.33], [0.13, -0.22], [0.02, -0.17], [0, -0.06]];
 /** arch between two piers, the walls over it on both faces up to the vaults */
 function arcade(k: InKit, c: Ceiling, x0: number, x1: number, s: number, foot = 14.4, apex = 20.2) {
-  const [hw, mid] = [(x1 - x0) / 2 - 1.18, (x0 + x1) / 2];
-  const rise = apex - foot;
-  const line = (b: number, n: number): V2[] => {
-    const f = pointed(hw + b, rise + b * 1.05);
-    return Array.from({ length: n + 1 }, (_, i): V2 => { const x = (hw + b) * Math.sin(((i / n) * 2 - 1) * (Math.PI / 2)); return [mid + x, foot + f(x)]; });
-  };
-  const half = (AISLE - NAVE) / 2;
-  const prof = [...SOFFIT, ...[...SOFFIT].reverse().map(([a, b]): V2 => [a, -b])];
-  const arch = (n: number, list: V2[]) => {
-    const rows = list.map(([b, z]) => line(b, n).map(([x, y]): V3 => [x, y, AXIS + s * PIER + z * half]));
-    k.smooth(() => {
-      for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i < n; i++) k.quad(STONE, rows[j][i], rows[j + 1][i], rows[j + 1][i + 1], rows[j][i + 1]);
-    }, 55);
-  };
-  k.either(() => arch(36, prof), () => arch(36, prof.filter((_, i) => i % 3 === 0 || i === prof.length - 1)));
-  // the walls above
-  for (const e of [-1, 1]) {
-    const inner = line(SOFFIT[0][0], 36).filter(([, y]) => y > foot - 0.01);
-    const d = s * PIER + e * half;
-    const tops = Array.from({ length: 41 }, (_, i): V2 => { const x = x1 + ((x0 - x1) * i) / 40; return [x, c.at(x, d + e * 0.02) + 0.12]; });
-    k.at(0, 0, AXIS + d, e > 0 ? 0 : Math.PI, () => k.sheet(ASHLAR, [[x0, foot], ...inner, [x1, foot], ...tops].map(([x, y]): V2 => [e > 0 ? x : -x, y]), [], 0));
-  }
-  k.quad(STONE, [x0, foot, AXIS + s * NAVE], [x0, foot, AXIS + s * AISLE], [mid - hw, foot, AXIS + s * AISLE], [mid - hw, foot, AXIS + s * NAVE]);
+  k.one('arcade', () => {
+    const [hw, mid] = [(x1 - x0) / 2 - 1.18, (x0 + x1) / 2];
+    const rise = apex - foot;
+    const line = (b: number, n: number): V2[] => {
+      const f = pointed(hw + b, rise + b * 1.05);
+      return Array.from({ length: n + 1 }, (_, i): V2 => { const x = (hw + b) * Math.sin(((i / n) * 2 - 1) * (Math.PI / 2)); return [mid + x, foot + f(x)]; });
+    };
+    const half = (AISLE - NAVE) / 2;
+    const prof = [...SOFFIT, ...[...SOFFIT].reverse().map(([a, b]): V2 => [a, -b])];
+    const arch = (n: number, list: V2[]) => {
+      const rows = list.map(([b, z]) => line(b, n).map(([x, y]): V3 => [x, y, AXIS + s * PIER + z * half]));
+      k.smooth(() => {
+        for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i < n; i++) k.quad(STONE, rows[j][i], rows[j + 1][i], rows[j + 1][i + 1], rows[j][i + 1]);
+      }, 55);
+    };
+    k.either(() => arch(36, prof), () => arch(36, prof.filter((_, i) => i % 3 === 0 || i === prof.length - 1)));
+    // the walls above
+    for (const e of [-1, 1]) {
+      const inner = line(SOFFIT[0][0], 36).filter(([, y]) => y > foot - 0.01);
+      const d = s * PIER + e * half;
+      const tops = Array.from({ length: 41 }, (_, i): V2 => { const x = x1 + ((x0 - x1) * i) / 40; return [x, c.at(x, d + e * 0.02) + 0.12]; });
+      k.at(0, 0, AXIS + d, e > 0 ? 0 : Math.PI, () => k.sheet(ASHLAR, [[x0, foot], ...inner, [x1, foot], ...tops].map(([x, y]): V2 => [e > 0 ? x : -x, y]), [], 0));
+    }
+    k.quad(STONE, [x0, foot, AXIS + s * NAVE], [x0, foot, AXIS + s * AISLE], [mid - hw, foot, AXIS + s * AISLE], [mid - hw, foot, AXIS + s * NAVE]);
+  });
 }
 
 // ---------------------------------------------------------------- walls
@@ -174,8 +180,26 @@ function arcade(k: InKit, c: Ceiling, x0: number, x1: number, s: number, foot = 
 const CLEAR: Tint = 'glass:#ffffff', FIGURES: Tint = 'stained:#ffffff';
 export const gothic = (x: number, w: number, lights: number, head: Head, more: Partial<Glazed> = {}): Glazed => ({ x, y: 6, w, h: 13, top: 'gothic', lights, head, splay: 0.42, deep: 0.62, tint: CLEAR, jamb: PALE, hood: true, ...more });
 
+/** profile along a wall l long that steps forward round the bundles of shafts at xs, `out` by how much and how far to each side */
+function round(l: V2, xs: number[], out: V2[]): V2[] {
+  const p: V2[] = [];
+  const add = (q: V2) => { const z = p[p.length - 1]; if (q[0] >= l[0] - 1e-6 && q[0] <= l[1] + 1e-6 && !(z && Math.hypot(z[0] - q[0], z[1] - q[1]) < 0.01)) p.push(q); };
+  const near = (x: number) => xs.find((v) => Math.abs(v - x) < 0.01);
+  if (near(l[0]) === undefined) add([l[0], 0]);
+  for (const x of [...xs].sort((a, b) => a - b)) {
+    for (const [o, z] of [...out].reverse()) add([x - o, z]);
+    if (near(l[0]) === x || near(l[1]) === x) add([x, out[0][1]]);
+    for (const [o, z] of out) add([x + o, z]);
+  }
+  if (near(l[1]) === undefined) add([l[1], 0]);
+  return p;
+}
+const ROUND_FOOT: V2[] = [[0.66, 0.2], [0.68, 0]], ROUND_SILL: V2[] = [[0.17, 0.42], [0.4, 0.24], [0.58, 0.12], [0.6, 0]];
+/** bundles of shafts drawn already; walls that meet share one */
+const done = new Set<string>();
+
 /** wall from a to b (x, d); one who stands in the room sees it running to the right. Openings count from its middle. */
-export function wall(k: InKit, c: Ceiling, a: V2, b: V2, wins: Glazed[], o: { dado?: boolean; t?: Tint; high?: number; sill?: number; foot?: number; shafts?: number[] } = {}) {
+export function wall(k: InKit, c: Ceiling, a: V2, b: V2, wins: Glazed[], o: { dado?: boolean; t?: Tint; high?: number; sill?: number; foot?: number; /** where shafts rise, and from what height if not from the bench; their top */ shafts?: Array<number | V2>; top?: number; /** no bench and no blind arches here */ gaps?: V2[]; /** no blind arches here */ bare?: V2[] } = {}) {
   k.edges([[a[0], AXIS + a[1]], [b[0], AXIS + b[1]]], false, (l) => {
     const n = Math.max(2, Math.round(l / 0.3));
     const top = Array.from({ length: n + 1 }, (_, i): V2 => {
@@ -183,45 +207,77 @@ export function wall(k: InKit, c: Ceiling, a: V2, b: V2, wins: Glazed[], o: { da
       return [(u - 0.5) * l, o.high ?? c.at(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u) + 0.12];
     });
     const y0 = o.foot ?? FLOOR - 0.04;
-    k.pierced(o.t ?? ASHLAR, -l / 2, l / 2, y0, 22, 0, wins, [[-l / 2, y0], [l / 2, y0], ...top]);
-    const doors = wins.filter((w) => w.y < 1).map((w): V2 => [w.x - w.w / 2 - 0.5, w.x + w.w / 2 + 0.5]).sort((p, q) => p[0] - q[0]);
-    const runs: V2[] = [];
-    let from = -l / 2;
-    for (const [p, q] of doors) { if (p > from) runs.push([from, p]); from = Math.max(from, q); }
-    if (from < l / 2) runs.push([from, l / 2]);
-    for (const [p, q] of runs) {
-      // bench along the foot of the wall, then blind arches
-      k.mould(STONE, [[p, 0], [q, 0]], [[0.42, y0], [0.42, 0.62], [0.46, 0.66], [0.46, 0.72], [0.1, 0.72], [0.1, 0.9], [0, 0.98]]);
-      if (o.dado) blindArches(k, p, q, 0.98, 3.3);
+    k.one('wall', () => k.pierced(o.t ?? ASHLAR, -l / 2, l / 2, y0, 22, 0, wins, [[-l / 2, y0], [l / 2, y0], ...top]));
+    const doors = [...wins.filter((w) => w.y < 1).map((w): V2 => [w.x - w.w / 2 - 0.5, w.x + w.w / 2 + 0.5]), ...(o.gaps ?? [])];
+    /** what is left of a stretch without some others */
+    const without = (all: V2, gaps: V2[]) => {
+      const runs: V2[] = [];
+      let from = all[0];
+      for (const [p, q] of [...gaps].sort((p, q) => p[0] - q[0])) { if (p > from) runs.push([from, Math.min(p, all[1])]); from = Math.max(from, q); }
+      if (from < all[1]) runs.push([from, all[1]]);
+      return runs.filter(([p, q]) => q - p > 0.02);
+    };
+    const shafts = (o.shafts ?? [-l / 2, l / 2]).map((v): V2 => (typeof v === 'number' ? [v, 0.72] : v));
+    const low = shafts.filter(([, y]) => y < 1).map(([x]) => x);
+    for (const [p, q] of without([-l / 2, l / 2], doors)) {
+      const here = low.filter((x) => x > p - 0.3 && x < q + 0.3);
+      // bench along the foot of the wall, the shafts stand on it; then blind arches
+      k.one('bench', () => k.mould(STONE, round([p, q], here, ROUND_FOOT), [[0.42, y0], [0.42, 0.62], [0.46, 0.66], [0.46, 0.72], [-0.2, 0.72]]));
+      for (const [u, v] of without([p, q], here.map((x): V2 => [x - 0.6, x + 0.6]))) k.one('bench', () => k.mould(STONE, [[u, 0], [v, 0]], [[0.1, 0.72], [0.1, 0.9], [0, 0.98]]));
     }
+    if (o.dado) for (const [p, q] of without([-l / 2 + 0.62, l / 2 - 0.62], [...doors, ...(o.bare ?? []), ...low.map((x): V2 => [x - 0.7, x + 0.7])])) if (q - p > 0.75) blindArches(k, p + 0.05, q - 0.05, 0.98, 3.3);
     const sill = o.sill ?? 5.35;
-    if (sill > 0) k.mould(STONE, [[-l / 2, 0], [l / 2, 0]], [[0, sill - 0.22], [0.1, sill - 0.14], [0.2, sill - 0.02], [0.2, sill + 0.08], [0, sill + 0.34]]);
-    for (const x of o.shafts ?? [-l / 2, l / 2]) wallShafts(k, x, 14.8);
+    if (sill > 0) for (const run of without([-l / 2, l / 2], shafts.filter(([, y]) => y > sill).map(([x]): V2 => [x - 0.62, x + 0.62]))) k.one('sill', () => k.mould(STONE, round(run, shafts.filter(([, y]) => y < sill).map(([x]) => x), ROUND_SILL), [[0, sill - 0.22], [0.1, sill - 0.14], [0.2, sill - 0.02], [0.2, sill + 0.08], [0, sill + 0.34]]));
+    for (const [x, foot] of shafts) {
+      const at = k.place([x, 0, 0]), key = `${at[0].toFixed(1)} ${at[2].toFixed(1)}`;
+      if (done.has(key)) continue;
+      done.add(key);
+      wallShafts(k, x, o.top ?? 14.8, foot);
+    }
   });
 }
 /** gables on slim columns, as round Friedrich's tomb */
 function blindArches(k: InKit, x0: number, x1: number, y0: number, y1: number) {
-  const n = Math.max(1, Math.round((x1 - x0) / 1.05)), w = (x1 - x0) / n, h = y1 - y0;
-  k.either(
-    () => {
-      for (let i = 0; i <= n; i++) k.lathe(STONE, [[0.1, y0], [0.1, y0 + 0.12], [0.06, y0 + 0.18], [0.05, y1 - w * 0.95], [0.06, y1 - w * 0.93], [0.11, y1 - w * 0.78], [0.12, y1 - w * 0.72]], x0 + i * w, 0.09, 8);
-      const arch = new Tracery(0.07).light(0, w * 0.44, h - w * 0.85, 1).bars;
-      for (let i = 0; i < n; i++) {
-        const c = x0 + (i + 0.5) * w;
-        k.bars(STONE, arch, c, y0, 0, 1.6);
-        k.bars(PALE, [{ p: [[c - w / 2, y1 - w * 0.72], [c, y1 + w * 0.36], [c + w / 2, y1 - w * 0.72]], w: 0.11, d: 0.14 }], 0, 0, 0);
-        k.at(c, y1 + w * 0.32, 0.08, 0, () => k.bud(STONE, 0, 0, 0, 0.22));
-      }
-    },
-    () => { for (let i = 0; i < n; i++) k.bars(PALE, [{ p: [[x0 + i * w, y1 - w * 0.72], [x0 + (i + 0.5) * w, y1 + w * 0.36], [x0 + (i + 1) * w, y1 - w * 0.72]], w: 0.16, d: 0.14 }], 0, 0, 0); for (let i = 0; i <= n; i++) k.quad(STONE, [x0 + i * w - 0.07, y0, 0.1], [x0 + i * w + 0.07, y0, 0.1], [x0 + i * w + 0.07, y1 - w * 0.6, 0.1], [x0 + i * w - 0.07, y1 - w * 0.6, 0.1]); },
-  );
+  k.one('arches', () => {
+    const n = Math.max(1, Math.round((x1 - x0) / 1.05)), w = (x1 - x0) / n, h = y1 - y0;
+    k.either(
+      () => {
+        for (let i = 0; i <= n; i++) k.lathe(STONE, [[0.12, y0 - 0.27], [0.12, y0 - 0.1], [0.1, y0 - 0.06], [0.1, y0 + 0.03], [0.06, y0 + 0.09], [0.05, y1 - w * 0.95], [0.06, y1 - w * 0.93], [0.11, y1 - w * 0.78], [0.12, y1 - w * 0.72]], x0 + i * w, 0.09, 8);
+        const arch = new Tracery(0.07).light(0, w * 0.44, h - w * 0.85, 1).bars;
+        for (let i = 0; i < n; i++) {
+          const c = x0 + (i + 0.5) * w;
+          k.bars(STONE, arch, c, y0, 0, 1.6);
+          k.bars(PALE, [{ p: [[c - w / 2, y1 - w * 0.72], [c, y1 + w * 0.36], [c + w / 2, y1 - w * 0.72]], w: 0.11, d: 0.14 }], 0, 0, 0);
+          k.at(c, y1 + w * 0.32, 0.08, 0, () => k.bud(STONE, 0, 0, 0, 0.22));
+        }
+      },
+      () => { for (let i = 0; i < n; i++) k.bars(PALE, [{ p: [[x0 + i * w, y1 - w * 0.72], [x0 + (i + 0.5) * w, y1 + w * 0.36], [x0 + (i + 1) * w, y1 - w * 0.72]], w: 0.16, d: 0.14 }], 0, 0, 0); for (let i = 0; i <= n; i++) k.quad(STONE, [x0 + i * w - 0.07, y0, 0.1], [x0 + i * w + 0.07, y0, 0.1], [x0 + i * w + 0.07, y1 - w * 0.6, 0.1], [x0 + i * w - 0.07, y1 - w * 0.6, 0.1]); },
+    );
+  });
 }
 /** bundle of shafts that carries the ribs down the wall, with a saint under a canopy between the windows */
-function wallShafts(k: InKit, x: number, top: number) {
-  for (const [q, z, r] of [[0, 0.3, 0.17], [-0.26, 0.17, 0.1], [0.26, 0.17, 0.1], [-0.46, 0.06, 0.08], [0.46, 0.06, 0.08]])
-    k.lathe(STONE, [[r * 1.5, FLOOR], [r * 1.5, 0.9], [r * 1.2, 1], [r * 1.25, 1.06], [r, 1.14], [r, top + 1]], x + q, z, 10);
-  k.box(STONE, x - 0.55, x + 0.55, FLOOR, top + 1, -0.05, 0.12);
+function wallShafts(k: InKit, x: number, top: number, foot = 0.72) {
+  k.one('shafts', () => {
+    for (const [q, z, r] of [[0, 0.3, 0.17], [-0.26, 0.17, 0.1], [0.26, 0.17, 0.1], [-0.46, 0.06, 0.08], [0.46, 0.06, 0.08]])
+      k.lathe(STONE, [[r * 1.5, foot - 0.02], [r * 1.5, foot + 0.2], [r * 1.2, foot + 0.3], [r * 1.25, foot + 0.36], [r, foot + 0.44], [r, top + 1]], x + q, z, 10);
+    k.box(STONE, x - 0.55, x + 0.55, foot - 0.02, top + 1, -0.05, 0.12);
+  });
 }
+
+/** what stands or hangs at the walls of the aisles: place, half its width, what; by side, south first. There are no blind arches behind it. */
+export type Hung = [x: number, half: number, what: string];
+export const HUNG: [Hung[], Hung[]] = [
+  [
+    [-16.3, 1.05, 'slab0'], [-10.6, 0.75, 'prophet'], [-7.3, 1.05, 'slab3'], [-4.3, 1.15, 'magi'], [-1.3, 1.05, 'slab1'], [2.5, 0.85, 'slab'], [5.6, 1.7, 'confessional'], [8.7, 1.05, 'slab5'],
+    [12.5, 1.05, 'slab4'], [15.6, 1.7, 'confessional'], [18.6, 0.85, 'singers'], [35.0, 1.05, 'slab2'], [38.0, 0.75, 'scroll'], [42.2, 1.05, 'slab0'], [45.9, 0.85, 'slab'], [49.9, 1.05, 'slab3'], [53.5, 1.05, 'slab1'],
+  ],
+  [
+    [-16.3, 1.05, 'slab2'], [-10.6, 0.75, 'scroll'], [-7.3, 1.05, 'slab5'], [-4.3, 1.7, 'confessional'], [-1.3, 0.85, 'slab'], [2.5, 1.05, 'slab1'], [5.8, 1.1, 'temple'], [14.0, 1.05, 'slab0'],
+    [17.2, 1.7, 'confessional'], [35.0, 0.85, 'singers'], [38.0, 1.05, 'slab3'], [42.2, 1.0, 'tondo'], [45.9, 1.05, 'slab4'], [49.9, 1.05, 'slab2'], [53.5, 0.75, 'prophet'],
+  ],
+];
+/** Pilgram's organ foot takes the place of the shafts at this pier of the north wall, up to its deck */
+export const ORGAN_DECK = 8.72;
 
 // ---------------------------------------------------------------- the whole
 
@@ -240,8 +296,8 @@ function apse(k: InKit, c: Ceiling) {
     // from b to a one sees the wall run to the right
     k.edges([[b[0], AXIS + b[1]], [a[0], AXIS + a[1]]], false, () => {
       k.pierced(ASHLAR, -l / 2, l / 2, FLOOR + 0.4, 22, 0, [win], [[-l / 2, FLOOR], [l / 2, FLOOR], ...wallTop]);
-      k.mould(STONE, [[-l / 2, 0], [l / 2, 0]], [[0, 5.05], [0.1, 5.15], [0.2, 5.27], [0.2, 5.37], [0, 5.6]]);
-      blindArches(k, -l / 2, l / 2, 1.4, 3.7);
+      k.one('sill', () => k.mould(STONE, round([-l / 2, l / 2], [-l / 2, l / 2], ROUND_SILL), [[0, 5.05], [0.1, 5.15], [0.2, 5.27], [0.2, 5.37], [0, 5.6]]));
+      blindArches(k, -l / 2 + 0.72, l / 2 - 0.72, 1.4, 3.7);
       wallShafts(k, l / 2, foot);
     });
     const g = pointed(l / 2, top - foot);
@@ -281,7 +337,7 @@ function westEnd(k: InKit, c: Ceiling) {
     for (const s of [-1, 1]) k.slab(STONE, [[s * 1.05, DOOR_TOP - 0.5], [s * 0.98, DOOR_TOP - 0.25], [s * 0.8, DOOR_TOP - 0.1], [s * 0.8, DOOR_TOP], [s * 1.05, DOOR_TOP]], -0.25, -0.02);
   });
   // closed sides beside the towers
-  for (const s of [-1, 1]) wall(k, c, s > 0 ? [WEST_END - 0.6, s * NAVE] : [-30.2, s * NAVE], s > 0 ? [-30.2, s * NAVE] : [WEST_END - 0.6, s * NAVE], [], { shafts: [0], sill: 0 });
+  for (const s of [-1, 1]) wall(k, c, s > 0 ? [WEST_END - 0.6, s * NAVE] : [-30.2, s * NAVE], s > 0 ? [-30.2, s * NAVE] : [WEST_END - 0.6, s * NAVE], [], { shafts: s > 0 ? [2.1, -1.1] : [-2.1, 1.1], sill: 0, top: 4.4, gaps: [s > 0 ? [-0.55, 1.55] : [-1.55, 0.55]] });
   // vault of the hall, and the arch before it: three times as wide as high
   const x = [-30.2, -20.4];
   const f = (d: number) => deck - 0.75 - 2.5 * (1 - Math.sqrt(Math.max(0, 1 - (d / (NAVE + 0.02)) ** 2)));
@@ -307,6 +363,7 @@ function westEnd(k: InKit, c: Ceiling) {
 
 /** all stone that carries, and the floor */
 export function shell(k: InKit): Ceiling {
+  done.clear();
   const c = ceiling();
   for (const v of c.list) vault(k, v, v.foot > 16 ? 'plaster:#b9ad95' : undefined);
   const H = Math.PI / 2;
@@ -316,12 +373,16 @@ export function shell(k: InKit): Ceiling {
     arcade(k, c, GATE, CROSSING, s, 14.4, 20.4);
     const choir = [CROSSING, ...CHOIR_PIERS, 64.1];
     for (let i = 0; i + 1 < choir.length; i++) arcade(k, c, choir[i], choir[i + 1], s, 14.4, 20.2);
-    for (const x of PIERS) pier(k, x, s * PIER, 19.6, { saints: [0, H, 2 * H, 3 * H, H / 2, 1.5 * H, 2.5 * H, 3.5 * H] });
+    for (const x of PIERS) {
+      // an altar stands at the west side of all but the pulpit's pier: no saints there
+      const altar = !(s < 0 && x === PIERS[1]);
+      pier(k, x, s * PIER, 19.6, { saints: [0, H, 3 * H, H / 2, 3.5 * H, ...(altar ? [] : [2 * H, 1.5 * H, 2.5 * H])] });
+    }
     pier(k, WEST_END, s * PIER, 19.6, { a: 1.35, b: 1.25, saints: [0, s * -H, -s * 0.5 * H] });
     // the towers' piers are heavier
     pier(k, GATE, s * PIER, 19.6, { a: 1.6, b: 1.4, saints: [2 * H, -s * H, (s > 0 ? 2.5 : 1.5) * H, (s > 0 ? 1.5 : 2.5) * H] });
-    pier(k, CROSSING, s * PIER, 15.4, { a: 1.45, b: 1.3, saints: [2 * H, -s * H] });
-    for (const x of CHOIR_PIERS) pier(k, x, s * PIER, 15.4, { a: 1.05, b: 1.02, saints: [-s * H, s * H] });
+    pier(k, CROSSING, s * PIER, 15.4, { a: 1.45, b: 1.3, saints: [-s * H, s * H] });
+    for (const x of CHOIR_PIERS) pier(k, x, s * PIER, 15.4, { a: 1.05, b: 1.02, up: 6.2, saints: [-s * H, s * H] });
     pier(k, 63.9, s * PIER, 15.4, { a: 0.9, b: 1.2 });
     // shafts that go on up the nave above the arcades
     for (const x of [WEST_END, ...PIERS, GATE]) for (const [q, r] of [[0, 0.24], [-0.36, 0.13], [0.36, 0.13], [-0.62, 0.09], [0.62, 0.09]]) k.lathe(STONE, [[r, 14], [r, 19.8]], x + q, AXIS + s * (NAVE - (q ? 0.02 : 0.1) + Math.abs(q) * 0.1), 10);
@@ -330,7 +391,10 @@ export function shell(k: InKit): Ceiling {
     const run = (x0: number, x1: number, wins: Array<[number, number, number, Head]>, o: Parameters<typeof wall>[5] = {}, more: Glazed[] = []) => {
       const m = (x0 + x1) / 2;
       const X = (x: number) => (s > 0 ? m - x : x - m);
-      wall(k, c, s > 0 ? [x1, WALL] : [x0, -WALL], s > 0 ? [x0, WALL] : [x1, -WALL], [...wins.map(([x, w, n, h]) => gothic(X(x), w, n, h)), ...more.map((g) => ({ ...g, x: X(g.x) }))], o);
+      wall(k, c, s > 0 ? [x1, WALL] : [x0, -WALL], s > 0 ? [x0, WALL] : [x1, -WALL], [...wins.map(([x, w, n, h]) => gothic(X(x), w, n, h)), ...more.map((g) => ({ ...g, x: X(g.x) }))], {
+        shafts: [x0, x1].map((x): V2 => [X(x), s < 0 && x === PIERS[2] ? ORGAN_DECK : 0.72]),
+        bare: HUNG[s > 0 ? 0 : 1].filter(([x]) => x > x0 && x < x1).map(([x, h]): V2 => [X(x) - h, X(x) + h]), ...o,
+      });
     };
     const bays = [WEST_END, ...PIERS, GATE];
     for (let i = 0; i + 1 < bays.length; i++) {
@@ -346,17 +410,17 @@ export function shell(k: InKit): Ceiling {
     });
     // tower halls behind a high arch
     const [h0, h1] = TOWER_HALL.x;
-    run(GATE, h0, [], { shafts: [] });
-    run(h1, CROSSING + 0.7, [], { shafts: [] });
+    run(GATE, h0, [], { shafts: [s * (h0 - GATE) / 2] });
+    run(h1, CROSSING + 0.7, [], { shafts: [-s * (CROSSING + 0.7 - h1) / 2] });
     hall(k, c, s, h0, h1);
     run(CROSSING + 0.7, CHOIR_PIERS[0], [[38.3, 1.6, 2, 'five']], { dado: true });
     run(CHOIR_PIERS[0], CHOIR_PIERS[1], [[44, 3, 4, 'five']], { dado: true });
     run(CHOIR_PIERS[1], CHOIR_PIERS[2], [[51.6, 3, 4, 'three']], { dado: true });
     run(CHOIR_PIERS[2], 59.6, [[57.75, 2.2, 3, 'three']], { dado: true });
     // three-sided end of the side choir
-    const e = (a: V2, b: V2, g: Glazed) => wall(k, c, s > 0 ? b : [a[0], -a[1]], s > 0 ? a : [b[0], -b[1]], [g], { dado: true });
+    const e = (a: V2, b: V2, g: Glazed, more = {}) => wall(k, c, s > 0 ? b : [a[0], -a[1]], s > 0 ? a : [b[0], -b[1]], [g], { dado: true, ...more });
     e([59.6, WALL], [EAST, 13.9], gothic(0, 2.7, 3, 'five'));
-    e([EAST, 13.9], [EAST, AISLE], gothic(0, 3, 4, 'four'));
+    e([EAST, 13.9], [EAST, AISLE], gothic(0, 3, 4, 'four'), { shafts: [], bare: s > 0 ? [[-9, -2.9]] : [[2.9, 9]] });
 
     // west end of the aisle: wall with the gate of the chapel
     const g: Glazed = { x: s > 0 ? -3.2 : 3.2, y: 0.2, w: 2.3, h: 5.4, top: 'gothic', fill: null, splay: 0.4, deep: 0.8, hood: true, jamb: PALE };
@@ -415,21 +479,23 @@ function chapel(k: InKit, s: number) {
 
 /** pair of oak doors with iron straps, w wide in all, at z */
 export function doors(k: InKit, x: number, y: number, w: number, h: number, z: number) {
-  const OAK = 'wood:#4a3222';
-  for (const s of [-1, 1]) {
-    const c = x + (s * w) / 4, hw = w / 4 - 0.015;
-    k.box(OAK, c - hw, c + hw, y, y + h, z - 0.06, z);
-    k.fine(() => {
-      for (let i = 0; i < 5; i++) k.box('wood:#3d291b', c - hw + ((i + 0.5) * 2 * hw) / 5 - 0.006, c - hw + ((i + 0.5) * 2 * hw) / 5 + 0.006, y, y + h, z, z + 0.004);
-      for (const v of [0.14, 0.5, 0.84]) {
-        k.box('iron:#26231f', c - hw, c + hw, y + h * v - 0.03, y + h * v + 0.03, z, z + 0.014);
-        for (let i = 0; i < 6; i++) k.ball('iron:#2c2924', [c - hw + ((i + 0.5) * 2 * hw) / 6, y + h * v, z + 0.016], 0.016, 5);
-      }
-      for (const [u, v] of [[-0.55, 0.32], [0.55, 0.32], [-0.55, 0.67], [0.55, 0.67]]) k.at(c + u * hw, y + h * v, z, 0, () => k.lathe('iron:#26231f', [[0.03, 0], [0, 0.03]], 0, 0, 5));
-    });
-    k.at(x + s * 0.09, y + 1.05, z + 0.03, 0, () => { k.limb('brass:#a8843c', [0, 0, -0.03], [0, 0, 0.05], 0.018); k.limb('brass:#a8843c', [0, 0, 0.05], [s * 0.12, 0, 0.05], 0.013); });
-  }
-  if (y + h < 4.2) k.sheet('glass:#d9d2b4', [[x - w / 2, y + h], [x + w / 2, y + h], [x + w * 0.32, y + h + w * 0.42], [x, y + h + w * 0.62], [x - w * 0.32, y + h + w * 0.42]], [], z - 0.02);
+  k.one('door', () => {
+    const OAK = 'wood:#4a3222';
+    for (const s of [-1, 1]) {
+      const c = x + (s * w) / 4, hw = w / 4 - 0.015;
+      k.box(OAK, c - hw, c + hw, y, y + h, z - 0.06, z);
+      k.fine(() => {
+        for (let i = 0; i < 5; i++) k.box('wood:#3d291b', c - hw + ((i + 0.5) * 2 * hw) / 5 - 0.006, c - hw + ((i + 0.5) * 2 * hw) / 5 + 0.006, y, y + h, z, z + 0.004);
+        for (const v of [0.14, 0.5, 0.84]) {
+          k.box('iron:#26231f', c - hw, c + hw, y + h * v - 0.03, y + h * v + 0.03, z, z + 0.014);
+          for (let i = 0; i < 6; i++) k.ball('iron:#2c2924', [c - hw + ((i + 0.5) * 2 * hw) / 6, y + h * v, z + 0.016], 0.016, 5);
+        }
+        for (const [u, v] of [[-0.55, 0.32], [0.55, 0.32], [-0.55, 0.67], [0.55, 0.67]]) k.at(c + u * hw, y + h * v, z, 0, () => k.lathe('iron:#26231f', [[0.03, 0], [0, 0.03]], 0, 0, 5));
+      });
+      k.at(x + s * 0.09, y + 1.05, z + 0.03, 0, () => { k.limb('brass:#a8843c', [0, 0, -0.03], [0, 0, 0.05], 0.018); k.limb('brass:#a8843c', [0, 0, 0.05], [s * 0.12, 0, 0.05], 0.013); });
+    }
+    if (y + h < 4.2) k.sheet('glass:#d9d2b4', [[x - w / 2, y + h], [x + w / 2, y + h], [x + w * 0.32, y + h + w * 0.42], [x, y + h + w * 0.62], [x - w * 0.32, y + h + w * 0.42]], [], z - 0.02);
+  });
 }
 
 /** chequers of red and white marble; black and white in the high choir, which lies three steps higher */

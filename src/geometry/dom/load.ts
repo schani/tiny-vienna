@@ -1,16 +1,5 @@
 import type { Baked } from '../../render/nave';
 import { BOX } from '../../render/naveShader';
-import type { Works } from './figures';
-
-/** What the inside of the cathedral needs from the server. `base` ends in a slash. */
-
-let records: Promise<Works['records']> | undefined;
-/** near shapes of works of the sculpture kit */
-export async function loadWorks(ids: string[], base: string): Promise<Works> {
-  records ??= fetch(`${base}statues.json`).then((r) => r.json());
-  const files = new Map(await Promise.all(ids.map(async (id): Promise<[string, ArrayBuffer]> => [id, await (await fetch(`${base}statues/${id}.bin`)).arrayBuffer()])));
-  return { records: await records, read: (id) => files.get(id)! };
-}
 
 /** the baked light, see scripts/bake_dom_light.ts */
 export async function loadLight(base: string): Promise<Baked> {

@@ -335,6 +335,23 @@ function raiseMesh(mesh: THREE.Mesh, lift: Lift, span: number, reach = Infinity)
   const like = (n: number, size: number) => new (attrs[n].array.constructor as new (size: number) => THREE.TypedArray)(size);
   const extra = attrs.map((a, n) => like(n, a.itemSize * 3 * 256));
   const stride = attrs.reduce((n, a) => n + a.itemSize, 2);
+  // stones of a wall that goes down to the ground keep their courses: the picture goes on below, it does not stretch
+  const map = (mesh.material as THREE.MeshStandardMaterial).map;
+  const tiled = ids && map && map.wrapT === THREE.RepeatWrapping && map.repeat.y !== 1 ? names.indexOf('uv') + 1 : 0;
+  const uvAt = tiled && attrs.slice(0, tiled).reduce((n, a) => n + a.itemSize, 2);
+  const down = [0, 0];
+  const slope = (t: number) => {
+    const uv = attrs[tiled].array, p = t * 3, q = t * 2;
+    const [ax, ay, az] = [pos[p + 3] - pos[p], pos[p + 4] - pos[p + 1], pos[p + 5] - pos[p + 2]];
+    const [bx, by, bz] = [pos[p + 6] - pos[p], pos[p + 7] - pos[p + 1], pos[p + 8] - pos[p + 2]];
+    const aa = ax * ax + ay * ay + az * az, ab = ax * bx + ay * by + az * bz, bb = bx * bx + by * by + bz * bz;
+    const det = aa * bb - ab * ab;
+    const level = az * bx - ax * bz;
+    down[0] = down[1] = 0;
+    if (det < 1e-10 || level * level > 0.25 * det) return;
+    const [m, n] = [(ay * bb - by * ab) / det, (by * aa - ay * ab) / det];
+    for (let k = 0; k < 2; k++) down[k] = m * (uv[q + 2 + k] - uv[q + k]) + n * (uv[q + 4 + k] - uv[q + k]);
+  };
   let added = 0;
   const groups = g.groups.slice();
   for (let t = 0; t < attrs[0].count; t += 3) {
@@ -353,10 +370,13 @@ function raiseMesh(mesh: THREE.Mesh, lift: Lift, span: number, reach = Infinity)
     const i = Math.floor(lu + 1e-4), j = Math.floor(lv + 1e-4);
     const da = ua - va, db = ub - vb, dc = uc - vc;
     const within = hu <= i + 1.0001 && hv <= j + 1.0001 && (Math.min(da, db, dc) >= i - j - 1e-4 || Math.max(da, db, dc) <= i - j + 1e-4);
+    if (tiled && b >= 0) slope(t);
     if (within || foot || Math.max(hu - lu, hv - lv) * step <= span) {
       for (let k = p; k < p + 9; k += 3) {
         const q = (k / 3) * 2;
-        pos[k + 1] += foot ? lift(foot[q], pos[k + 1], foot[q + 1], b) : lift(pos[k], pos[k + 1], pos[k + 2], b);
+        const rise = foot ? lift(foot[q], pos[k + 1], foot[q + 1], b) : lift(pos[k], pos[k + 1], pos[k + 2], b);
+        pos[k + 1] += rise;
+        if (tiled && b >= 0) for (let n = 0; n < 2; n++) attrs[tiled].array[q + n] += down[n] * (rise - bases[b]);
       }
       continue;
     }
@@ -385,13 +405,14 @@ function raiseMesh(mesh: THREE.Mesh, lift: Lift, span: number, reach = Infinity)
           });
         for (let m = 0; m < 3; m++) {
           const c = m ? k + (m - 2) * stride : start;
-          const y = v[c + 3] + lift(v[c + 2], v[c + 3], v[c + 4], b);
+          const rise = lift(v[c + 2], v[c + 3], v[c + 4], b);
+          const y = v[c + 3] + rise;
           let o = 2;
           for (let n = 0; n < attrs.length; n++) {
             const { itemSize, array } = attrs[n];
             const to = first ? array : extra[n];
             const at = ((first ? t : added) + m) * itemSize;
-            for (let s = 0; s < itemSize; s++, o++) to[at + s] = o === 3 ? y : v[c + o];
+            for (let s = 0; s < itemSize; s++, o++) to[at + s] = o === 3 ? y : tiled && b >= 0 && (o === uvAt || o === uvAt + 1) ? v[c + o] + down[o - uvAt] * (rise - bases[b]) : v[c + o];
           }
         }
         if (!first) added += 3;

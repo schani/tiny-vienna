@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { Doors } from '../geometry/dom/doors';
-import type { Delivery } from '../geometry/dom/inside.worker';
+import { loadLight } from '../geometry/dom/load';
+import type { Figure, Flame, Light } from '../geometry/dom/insideKit';
 import { Plan } from '../geometry/dom/plan';
+import type { Solid } from '../geometry/dom/insideKit';
 import { DOOR_TOP } from '../geometry/dom/shell';
+import { stands } from '../geometry/dom/statues';
 import { AXIS } from '../geometry/heroes/domRoof';
 import { Nave, type Moment } from './nave';
 
@@ -10,6 +13,8 @@ import { Nave, type Moment } from './nave';
 const FETCH = 150, FORGET = 330;
 /** where the leaves begin to open, and how long they take */
 const NEAR = 20, SWING = 1.15;
+/** dots the church is drawn with at most */
+const MOST = 2.6e6;
 /** one stands inside from here on, along the church */
 const SILL = -30.62;
 
@@ -38,6 +43,24 @@ export async function loadPictures(base: string): Promise<THREE.Texture> {
   return t;
 }
 
+/** what scripts/bake_dom_shape.ts writes beside the shapes */
+interface Scene { lights: Light[]; figures: Figure[]; flames: Flame[]; solids: Solid[]; pictures: number[] }
+
+/** Fetches the cathedral's inside, but for its shapes, which come as they are looked at. Null when `wanted` no longer holds; else what stands in one's way. */
+export async function furnishNave(nave: Nave, base: string, target: () => THREE.WebGLRenderTarget, wanted: () => boolean): Promise<Solid[] | null> {
+  const shape = (name: string) => nave.clusters.load(`${base}dom/${name}.twg`);
+  const [scene, light, sheet, stone, panes, door, shell] = await Promise.all([
+    fetch(`${base}dom/scene.json`).then((r) => r.json() as Promise<Scene>), loadLight(base), loadPictures(base), shape('stone'), shape('panes'), shape('door'), shape('shell'),
+  ]);
+  if (!wanted()) { sheet.dispose(); return null; }
+  nave.furnish({ stone, panes, door, shell }, scene.lights, scene.flames, new Float32Array(scene.pictures), sheet);
+  const who = stands(scene.figures), shapes = new Map(await Promise.all([...new Set(who.map((s) => s.scan))].map(async (n) => [n, await nave.clusters.load(`${base}scans/${n}.twg`)] as const)));
+  for (const s of who) nave.stand(shapes.get(s.scan)!, s.place, s.tint, s.cut);
+  nave.light(light);
+  await nave.compile(target());
+  return wanted() ? scene.solids : null;
+}
+
 /** The inside of the cathedral as part of the city: fetched when somebody comes near on foot, seen through the west door, left again without a break. */
 export class Indoors {
   readonly doors: Doors;
@@ -46,6 +69,7 @@ export class Indoors {
   private state: 'out' | 'coming' | 'warming' | 'ready' = 'out';
   private run = 0;
   private open = 0;
+  private thrift = 1;
   /** what the eyes have got used to: 1 in the open */
   exposure = 1;
   /** 0 outside .. 1 inside */
@@ -54,7 +78,7 @@ export class Indoors {
   private readonly inv: THREE.Matrix4;
 
   /** `place`: from the cathedral's axes to the world, its floor level with the square before the door */
-  constructor(private readonly renderer: THREE.WebGLRenderer, place: THREE.Matrix4, private readonly target: () => THREE.WebGLRenderTarget) {
+  constructor(private readonly renderer: THREE.WebGLRenderer, place: THREE.Matrix4, private readonly target: () => THREE.WebGLRenderTarget, private readonly grid: () => { w: number; h: number }) {
     this.place = place;
     this.inv = place.clone().invert();
     this.doors = new Doors(place);
@@ -72,30 +96,17 @@ export class Indoors {
     const run = ++this.run;
     this.state = 'coming';
     const base = new URL('./data/', document.baseURI).href;
-    const worker = new Worker(new URL('../geometry/dom/inside.worker.ts', import.meta.url), { type: 'module' });
+    const nave = new Nave(this.renderer, this.place);
+    nave.grid = this.grid;
     try {
-      const [{ inside, light }, sheet] = await Promise.all([
-        new Promise<Delivery>((done, fail) => {
-          worker.onmessage = (e: MessageEvent<Delivery | { failed: string }>) => ('failed' in e.data ? fail(new Error(e.data.failed)) : done(e.data));
-          worker.onerror = (e) => fail(new Error(e.message));
-          worker.postMessage(base);
-        }),
-        loadPictures(base),
-      ]);
-      if (run !== this.run) return sheet.dispose();
-      const nave = new Nave(this.renderer, this.place);
-      nave.add(inside.pieces);
-      nave.sheet(sheet);
-      nave.light(light);
+      const solids = await furnishNave(nave, base, this.target, () => run === this.run);
+      if (!solids) return nave.dispose();
       this.nave = nave;
-      this.plan = new Plan(inside.solids);
-      await nave.compile(this.target());
-      if (run === this.run) this.state = 'warming';
+      this.plan = new Plan(solids);
+      this.state = 'warming';
     } catch (e) {
       console.error('the inside of the cathedral did not arrive', e);
-      if (run === this.run) this.state = 'coming';
-    } finally {
-      worker.terminate();
+      nave.dispose();
     }
   }
   private forget(): void {
@@ -118,7 +129,7 @@ export class Indoors {
       return;
     }
     if (far > FORGET) return this.forget();
-    if (this.state === 'warming' && this.nave!.warm(7)) this.state = 'ready';
+    if (this.state === 'warming' && this.nave!.warm(6)) this.state = 'ready';
     if (!this.ready || !p) return;
     const inside = this.inRoom(p);
     const want = inside || Math.hypot(p.x + 33, p.z - AXIS) < NEAR ? 1 : 0;
@@ -141,6 +152,12 @@ export class Indoors {
     n.uniforms.uGain.value = 1 + 1.6 * Math.max(0, 1 - (this.exposure - 1) / (dark - 1 + 1e-3));
   }
 
+  /** draws the church with fewer pixels, for slow devices; false if they are few already */
+  coarser(): boolean {
+    if (!this.nave || this.thrift < 0.55) return false;
+    this.thrift *= 0.8;
+    return true;
+  }
   private inRoom(p: THREE.Vector3): boolean {
     return p.y < 28 && Plan.covers(p.x, p.z);
   }
@@ -190,6 +207,22 @@ export class Indoors {
     const cut = (v: number, n: number, up: boolean) => (up ? Math.ceil : Math.floor)((THREE.MathUtils.clamp(v, -1, 1) * 0.5 + 0.5) * n);
     const [x0, y0, x1, y1] = [cut(lo[0], w, false), cut(lo[1], h, false), cut(hi[0], w, true), cut(hi[1], h, true)];
     return x1 - x0 > 1 && y1 - y0 > 1 ? new THREE.Vector4(x0, y0, x1 - x0, y1 - y0) : null;
+  }
+  /** what of the city, on the plan, can be seen through the door from within `slack` metres of a place inside */
+  outlook(from: THREE.Vector3, slack: number): (x: number, z: number, r: number) => boolean {
+    const eye = this.local(from.x, from.y, from.z);
+    const [door, half] = [-30.5, 2.2];
+    const deep = eye.x - slack - door;
+    const p = new THREE.Vector3();
+    return (x, z, r) => {
+      p.copy(this.local(x, 0, z));
+      const out = door - p.x;
+      if (out < -r) return false;
+      if (deep < 0.5) return true;
+      const [a, b] = [-1, 1].map((s) => s * half + ((s * half - (eye.z - AXIS) + s * slack) / deep) * Math.max(0, out + r));
+      const d = p.z - AXIS;
+      return d > a - r && d < b + r;
+    };
   }
   /** metres straight ahead to the nearest part of the doorway; whatever the city has before it belongs to walls one is within */
   reach(camera: THREE.PerspectiveCamera): number {
@@ -242,6 +275,10 @@ export class Indoors {
     return (this.rest.uniforms.uStone.value as THREE.Color).setRGB(0.3, 0.25, 0.19).multiplyScalar(1 / this.exposure);
   }
   render(target: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera, door: THREE.Vector4 | null): void {
-    this.nave?.render(target, camera, door);
+    if (!this.nave) return;
+    // several pictures make one, so that a large screen need not be drawn dot by dot
+    const { w, h } = this.grid(), fine = Math.min(1, Math.sqrt(MOST / (w * h))) * this.thrift;
+    if (Math.abs(this.nave.fine - fine) > 0.02) this.nave.fine = fine;
+    this.nave.render(target, camera, door);
   }
 }

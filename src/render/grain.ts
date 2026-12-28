@@ -50,3 +50,42 @@ export function grainTexture(): THREE.DataTexture {
   t.needsUpdate = true;
   return t;
 }
+
+/**
+ * Tiling rough ground whose slopes are equally strong at every size, for detail that goes on however near one comes.
+ * r: height, g, b: its slope along x and y, a: another height that has nothing to do with it.
+ */
+export function reliefTexture(): THREE.DataTexture {
+  const M = 512;
+  let s = 77;
+  const random = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+  const ground = (from: number): Float32Array => {
+    const v = new Float32Array(M * M);
+    for (let cells = from; cells <= 256; cells *= 2) {
+      const g = Float32Array.from({ length: cells * cells }, () => random() - 0.5), step = M / cells;
+      const at = new Int32Array(M), to = new Int32Array(M), f = new Float32Array(M);
+      for (let i = 0; i < M; i++) { at[i] = (i / step) | 0; to[i] = (at[i] + 1) % cells; const u = i / step - at[i]; f[i] = u * u * u * (u * (u * 6 - 15) + 10); }
+      for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) {
+        const a = g[at[y] * cells + at[x]] * (1 - f[x]) + g[at[y] * cells + to[x]] * f[x], b = g[to[y] * cells + at[x]] * (1 - f[x]) + g[to[y] * cells + to[x]] * f[x];
+        v[y * M + x] += ((a * (1 - f[y]) + b * f[y]) * 6) / cells;
+      }
+    }
+    return v;
+  };
+  const high = ground(6), other = ground(6);
+  const px = new Uint8Array(M * M * 4);
+  const byte = (v: number) => Math.max(0, Math.min(255, Math.round(127.5 + v * 127.5)));
+  for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) {
+    const i = y * M + x, q = M - 1;
+    const dx = high[y * M + ((x + 1) & q)] - high[y * M + ((x - 1) & q)], dy = high[((y + 1) & q) * M + x] - high[((y - 1) & q) * M + x];
+    px.set([byte(high[i] * 0.9), byte(dx * 9), byte(dy * 9), byte(other[i] * 0.9)], i * 4);
+  }
+  const t = new THREE.DataTexture(px, M, M);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 4;
+  t.needsUpdate = true;
+  return t;
+}

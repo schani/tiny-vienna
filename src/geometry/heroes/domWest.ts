@@ -266,6 +266,12 @@ export function westFront(k: DomKit) {
     for (const x of [-4.2, 0, 4.2]) k.pinnacle(TRIM, x, 30.4, 0.2, 4.6, 0.54, 0, 5, 0.6);
     riesentor(k);
     porch(k);
+    // solid stone behind the faces, so that no sky shows where two of them do not quite meet
+    for (const s of [-1, 1]) {
+      const thick = (t: string, a: number, b: number, top: number, back: number, front: number) => k.box(t, Math.min(s * a, s * b), Math.max(s * a, s * b), 0.2, top, back, front);
+      thick(PALE, 3.4, 13.4, 9.4, -6, -1.2);
+      thick(PORCH, 3.4, 5.42, 9.5, -1.2, 1.62);
+    }
 
     for (const s of [-1, 1]) {
       const X = (v: number) => s * v;
@@ -403,7 +409,8 @@ function southSlabs(k: DomKit) {
 /** double chapel at the outer end */
 function chapel(k: DomKit, s: number) {
   const X = (v: number) => s * v;
-  const [c, d] = [Math.min(X(13.7), X(21.4)), Math.max(X(13.7), X(21.4))];
+  // it goes on for a bit behind the wall of the tower, which stands forward
+  const [c, d] = [Math.min(X(13.2), X(21.4)), Math.max(X(13.2), X(21.4))];
   const upper: Glazed = { x: X(17.2), y: 15.3, w: 1.75, h: 5.1, top: 'gothic', lights: 3, pane: 'blue', head: 'upper', splay: 0.45 };
   k.pierced(PALE, c, d, 0.2, 21.4, -0.05, [{ x: X(17.2), y: 7.2, w: 3.3, h: 3.3, top: 'oval', splay: 0.35, deep: 0.6, hood: false }, upper]);
   k.at(X(17.55), 0, 0, 0, () => {

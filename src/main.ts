@@ -293,7 +293,7 @@ async function init() {
   const cathedral = new THREE.Matrix4().makeRotationY(THREE.MathUtils.degToRad(-35)).setPosition(219.82, 0, -275.37);
   const threshold = new THREE.Vector3(-34.5, 0, 0.8).applyMatrix4(cathedral);
   cathedral.elements[13] = groundHeight(threshold.x, threshold.z);
-  const indoors = new Indoors(renderer, cathedral, () => pipeline.sceneTarget);
+  const indoors = new Indoors(renderer, cathedral, () => pipeline.sceneTarget, () => pipeline.grid);
   const painter = (stage = new Stage(
     renderer,
     scene,
@@ -849,7 +849,9 @@ async function init() {
     lately.push(gap);
     if (lately.length === 50) {
       const usual = lately.sort((a, b) => a - b)[25];
-      if (usual > 21 && thrift < 3) {
+      // in the church a coarser drawing, put together over several pictures, costs least
+      if (usual > 21 && indoors.within > 0.5 && indoors.coarser()) { /* seen to */ }
+      else if (usual > 21 && thrift < 3) {
         thrift++;
         fit();
       }

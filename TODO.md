@@ -57,7 +57,7 @@ Measure with `scripts/check_traffic.mjs` and `scripts/check_walkers.mjs`.
 
 - [ ] Still shut: the catacombs, the Barbara-, Eligius- and Tirnakapelle, both towers, the gallery of the great organ.
 - [ ] Measure the pulpit, the side altars and the pews against a plan; their places are estimated from photographs.
-- [ ] Replace the invented inscriptions on the tablets and tombstones by the real ones; the saints on the piers and altars stand in for the real figures.
+- [ ] Replace the invented inscriptions on the tablets and tombstones by the real ones; the scans of casts on the piers and altars stand in for the real figures.
 - [ ] Visitors and Mass: nobody is in the church.
 
 ## Statues

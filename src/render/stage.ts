@@ -6,6 +6,7 @@ import type { Cutaway } from '../geometry/cutaway';
 import { blank, Layer, newWarp, ranging, type Rect, setLayer, shifted, underlay, warpTo } from './layer';
 import { heaven } from './heaven';
 import type { Indoors } from './indoors';
+import { handful } from './handful';
 import { partOf } from './nave';
 import { G } from './shading';
 import type { Grid } from '../postprocess/pipeline';
@@ -745,10 +746,12 @@ export class Stage {
     live.updateMatrixWorld();
     this.castShadows(all.light, this.parts.moving, false);
 
-    const key = `${spot.x} ${spot.z} ${turn.toFixed(2)} ${this.shape} ${detail.arrived()}`;
+    const key = `${spot.x} ${spot.z} ${turn.toFixed(2)} ${this.shape} ${detail.arrived()} ${within}`;
     if (key !== me.key) {
       me.key = key;
-      const inside = this.streetArea(spot, Math.sin(turn), Math.cos(turn));
+      const ahead = this.streetArea(spot, Math.sin(turn), Math.cos(turn));
+      const through = within ? indoors.outlook(spot, 4.5) : ALL;
+      const inside: Area = (x, z, r) => ahead(x, z, r) && through(x, z, r);
       const nearby = (d: number, within: boolean): Area => (x, z, r) => inside(x, z, r) && Math.hypot(x - spot.x, z - spot.z) < d === within;
       this.settle({ zoom: 7.9, azimuth: Math.atan2(e[8], e[10]), elevation: 0.3, target: spot });
       detail.select({ zoom: 12, sharpness: 60, key, inside });
@@ -764,9 +767,17 @@ export class Stage {
       };
       const away = new Map<THREE.Object3D, number>();
       const masses = (list: THREE.Mesh[]) => list.filter((m) => !(m as THREE.InstancedMesh).isInstancedMesh && (reach(m), inside(ball.center.x, ball.center.z, ball.radius)));
-      me.small = seen.filter((m) => (m as THREE.InstancedMesh).isInstancedMesh && !isClear(m));
+      // of things that stand about in numbers only those ahead, as long as they are some pixels wide; lights carry further
+      const worth = (glow: boolean): Area => (x, z, r) => {
+        const dx = x - spot.x, dz = z - spot.z, d = Math.hypot(dx, dz);
+        if (d - r > 14 && (dx * Math.sin(turn) + dz * Math.cos(turn) < 0.42 * d - r * 1.3 || d > (glow ? 500 : 60) + 900 * r)) return false;
+        return through(x, z, r);
+      };
+      const glows = (m: THREE.Mesh) => [m.material].flat().some((q) => (q as THREE.MeshStandardMaterial).emissive?.getHex() || (q as THREE.Material).blending !== THREE.NormalBlending || !(q as THREE.MeshStandardMaterial).isMeshStandardMaterial);
+      const few = (list: THREE.Mesh[]) => list.flatMap((m) => ((m as THREE.InstancedMesh).isInstancedMesh ? (handful(m as THREE.InstancedMesh, worth(glows(m))) ?? []) : [m]));
+      me.small = few(seen.filter((m) => (m as THREE.InstancedMesh).isInstancedMesh && !isClear(m)));
       me.near = masses(seen).filter((m) => (away.set(m, reach(m)), away.get(m)! - ball.radius < NEAR + 6));
-      me.clear = seen.filter((m) => isClear(m) && ((m as THREE.InstancedMesh).isInstancedMesh || me.near.includes(m)));
+      me.clear = few(seen.filter((m) => isClear(m) && ((m as THREE.InstancedMesh).isInstancedMesh || me.near.includes(m))));
       me.near = me.near.filter((m) => !isClear(m)).sort((a, b) => away.get(a)! - away.get(b)!);
       detail.select({ zoom: 1, sharpness: 9, key, inside, massesOnly: true });
       me.far = masses(this.gather(20, null)).filter((m) => {
@@ -817,7 +828,7 @@ export class Stage {
     renderer.setOpaqueSort(inOrder);
     // through the door one sees little of it
     const frame = within ? new THREE.Frustum().setFromProjectionMatrix(partOf(door!, target.width, target.height).multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse)) : null;
-    const seen = (list: THREE.Mesh[]) => (frame ? list.filter((m) => (m as THREE.InstancedMesh).isInstancedMesh || frame.intersectsObject(m)) : list);
+    const seen = (list: THREE.Mesh[]) => (frame ? list.filter((m) => frame.intersectsObject(m)) : list);
     gl.depthRange(brim, cut);
     if (start < NEAR * 0.89) draw(all, seen(me.near), close);
     gl.depthRange(cut, 1);

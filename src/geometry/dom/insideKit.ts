@@ -33,17 +33,43 @@ const INSIDE = new Map<Tint, Tint>([
 /** something lit by itself: place, colour in linear light, strength in candela-like units, how far it is from being a point */
 export interface Light { at: V3; color: V3; power: number; /** where a spot shines, and the cosine of half its cone */ aim?: V3; cone?: number }
 /** a work of the sculpture kit standing here */
-export interface Figure { id: string; at: V3; turn: number; h: number; /** what is lower than this above its foot is left out */ cut: number; /** stuff and colour of all of it; none: as it was sculpted */ tint?: Tint }
+export interface Figure { id: string; at: V3; turn: number; /** the part of it that is not its frame's */ own: number; h: number; /** what is lower than this above its foot is left out */ cut: number; /** stuff and colour of all of it; none: as it was sculpted */ tint?: Tint; /** room behind the middle and to each side; it moves forward or shrinks to keep to it */ back?: number; wide?: number; /** the thing it belongs to */ of?: string }
 /** what one cannot walk through: outlines in x, z */
 export type Solid = V2[];
+
+/** a burning candle */
+export interface Flame { at: V3; h: number }
 
 export class InKit extends DomKit {
   readonly lights: Light[] = [];
   readonly figures: Figure[] = [];
   readonly solids: Solid[] = [];
+  readonly flames: Flame[] = [];
+  /** heard for every triangle, with the name of the thing it belongs to; for scripts/check_dom.ts */
+  heed: ((thing: string, a: V3, b: V3, c: V3) => void) | null = null;
+  private thing = '';
+  private things = 0;
+
+  /** what is drawn within is one thing, which must not run into others */
+  one<T>(name: string, draw: () => T): T {
+    const keep = this.thing;
+    this.thing = `${keep ? `${keep}/` : ''}${name}#${++this.things}`;
+    const got = draw();
+    this.thing = keep;
+    return got;
+  }
+  get name() {
+    return this.thing;
+  }
+  /** a flame h high whose foot is at a place */
+  flame(x: number, y: number, z: number, h = 0.055) {
+    if (this.level && this.level !== 'near') return;
+    this.flames.push({ at: this.place([x, y, z]), h });
+  }
 
   tri(t: Tint, a: V3, b: V3, c: V3, light = 1, uv?: [V2, V2, V2], nor?: [V3, V3, V3]) {
     super.tri(INSIDE.get(t) ?? t, a, b, c, light, uv, nor);
+    if (this.heed && this.thing && (!this.level || this.level === 'near')) this.heed(this.thing, this.place(a), this.place(b), this.place(c));
   }
   /** with seven numbers an acanthus leaf w wide and h tall, its tip curling out; else a flat one, as outside */
   leaf(t: Tint, x: number, y: number, z: number, w: number, h: number, out?: number) {
@@ -66,10 +92,10 @@ export class InKit extends DomKit {
     this.lights.push({ at: this.place(at), color, power, aim: aim && this.place(aim), cone: aim && cone });
   }
   /** `h`: height it gets, whatever it was sculpted for */
-  stand(id: string, x: number, y: number, z: number, h: number, turn = 0, tint?: Tint, cut = 0) {
+  stand(id: string, x: number, y: number, z: number, h: number, turn = 0, tint?: Tint, cut = 0, room: { back?: number; wide?: number } = {}) {
     if (this.level && this.level !== 'near') return;
     const e = this.frame();
-    this.figures.push({ id, cut: cut * Math.hypot(e[4], e[5], e[6]), at: this.place([x, y, z]), turn: turn + Math.atan2(-e[2], e[0]), h: h * Math.hypot(e[4], e[5], e[6]), tint });
+    this.figures.push({ id, cut: cut * Math.hypot(e[4], e[5], e[6]), at: this.place([x, y, z]), turn: turn + Math.atan2(-e[2], e[0]), h: h * Math.hypot(e[4], e[5], e[6]), tint, of: this.thing, back: room.back === undefined ? undefined : room.back * Math.hypot(e[4], e[5], e[6]), wide: room.wide === undefined ? undefined : room.wide * Math.hypot(e[4], e[5], e[6]), own: turn });
   }
   solid(p: V2[]) {
     if (this.level && this.level !== 'near') return;
