@@ -82,7 +82,7 @@ export class Crew {
     this.coaches = Array.from({ length: coaches }, (_, c) => onCoach.map((p) => sit(p, c)));
     const row = (k: Ridden) => Array.from({ length: ridden[k] }, (_, n) => sit(ON[k], n));
     this.riders = { bike: row('bike'), scooter: row('scooter'), moto: row('moto') };
-    this.meshes = { man: new BodyMesh(shapes.man, many.man, 'riders-man'), woman: new BodyMesh(shapes.woman, many.woman, 'riders-woman') };
+    this.meshes = { man: new BodyMesh(shapes.man, many.man, 'riders-man', undefined, 'man'), woman: new BodyMesh(shapes.woman, many.woman, 'riders-woman', undefined, 'woman') };
     for (const k of ['man', 'woman'] as const) {
       while (this.meshes[k].alloc() >= 0);
       this.group.add(this.meshes[k].mesh);
@@ -96,7 +96,8 @@ export class Crew {
       look.mask &= NOT_SEATED;
       if (!r.posture.pack) look.mask &= ~wears(WEAR.BACKPACK);
       if (r.posture.helmet) look.mask &= ~wears(WEAR.CAP, WEAR.BEANIE, WEAR.SHORT_HAIR);
-      this.meshes[r.kind].dress(r.slot, look);
+      // under a helmet there is no room for a real head of hair
+      this.meshes[r.kind].dress(r.slot, look, r.posture.helmet);
     }
   }
 

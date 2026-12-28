@@ -27,6 +27,7 @@ import { getStreetscapeData, setStreetscapeData, setStreetscapeSurfaces, type St
 import { setLifeView } from './geometry/life/kit';
 import { peopleFrom } from './geometry/life/bodyMesh';
 import { rideView } from './geometry/life/ride';
+import { dressCitizens, loadCitizens } from './geometry/life/citizens';
 import { loadDogs } from './geometry/life/dogs';
 import { buildLivingCity, type FollowMode } from './geometry/living';
 import { buildTrees } from './geometry/trees';
@@ -80,6 +81,7 @@ async function init() {
       .catch(() => null),
     fetch('./data/facades.json').then((r) => r.json() as Promise<Record<string, FacadeRecord>>),
     loadDogs('./data/'),
+    loadCitizens('./data/'),
     loadTerrain(),
     loadCover().catch(() => undefined),
   ]);
@@ -737,7 +739,7 @@ async function init() {
     }
     return best;
   };
-  const outside = () => ({ sun: atmosphere.light, sunLight: G.gSunLight.value, zenith: G.gZenith.value, horizon: G.gHorizon.value, night: atmosphere.look.night, time: atmosphere.time });
+  const outside = () => ({ sun: atmosphere.light, sunLight: G.gSunLight.value.clone().multiplyScalar(1 / atmosphere.glare), zenith: G.gZenith.value, horizon: G.gHorizon.value, night: atmosphere.look.night, time: atmosphere.time });
   let cutOnMap = false;
   const setWalk = (on: boolean, x = controller.view.x, z = controller.view.z, azimuth = controller.view.azimuth) => {
     if (on === walk.on) return;
@@ -885,6 +887,7 @@ async function init() {
     setLifeView(painter.streetArea(camera.position, -e[8] / flat, -e[10] / flat), false, 13);
     rideView.zoom = 9;
     pipeline.setStreet(camera, G.gZenith.value, azimuth, walk.tilt, atmosphere.time, gap / 1000);
+    dressCitizens(renderer, './data/');
     peopleFrom(camera.position);
     indoors.update(camera.position, outside(), dt);
     facade.update(camera.position);
@@ -894,7 +897,7 @@ async function init() {
     const used = THREE.MathUtils.lerp(shade, 1, Math.max(atmosphere.look.night, indoors.within));
     eyes *= (used / eyes) ** (1 - Math.exp(-dt * (used > eyes ? 1.6 : 3)));
     G.gLift.value = 1;
-    pipeline.setEyes(indoors.exposure * eyes, indoors.within);
+    pipeline.setEyes(indoors.exposure * eyes * THREE.MathUtils.lerp(atmosphere.glare ** -0.4, 1, indoors.within), indoors.within);
     pipeline.render((target) => painter.walk(target, camera, atmosphere.look.night, indoors, facade, atmosphere.look.windows));
     air.density = clear;
     G.gMist.value.x = over;

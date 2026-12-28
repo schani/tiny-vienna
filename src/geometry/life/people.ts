@@ -130,15 +130,15 @@ export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers
   const shapes = bodyShapes();
   const caps: Record<BodyKind, number> = { man: total * 0.62, woman: total * 0.62, child: total * 0.1, costume: 40, lady: 30 };
   const meshes = Object.fromEntries((Object.keys(caps) as BodyKind[]).map((k) => {
-    const m = new BodyMesh(shapes[k], Math.ceil(caps[k]), `people-${k}`);
+    const m = new BodyMesh(shapes[k], Math.ceil(caps[k]), `people-${k}`, undefined, k);
     group.add(m.mesh);
     return [k, m];
   })) as Record<BodyKind, BodyMesh>;
   const dogMeshes = breeds().map((b) => {
-    const mesh = new BodyMesh(b.shapes, 12, `dogs-${b.breed}`, b.kind);
+    const mesh = new BodyMesh(b.shapes, 30, `dogs-${b.breed}`, b.kind);
     group.add(mesh.mesh);
     // their steps are shorter than those of people with legs as long
-    return { mesh, legs: { hip: b.hip * 0.6, hipX: 0, knee: b.hip * 0.3, ankle: b.hip * 0.04 } };
+    return { mesh, breed: b.breed, legs: { hip: b.hip * 0.6, hipX: 0, knee: b.hip * 0.3, ankle: b.hip * 0.04 } };
   });
 
   // ---- ways ----
@@ -430,14 +430,14 @@ export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers
     ag.night = R() < 0.16;
     drop(ag);
     if (R() >= 0.025 || kind === 'child' || !dogMeshes.length) continue;
-    const { mesh, legs } = pick(R, dogMeshes), slot = mesh.alloc();
+    const { mesh, legs, breed } = pick(R, dogMeshes), slot = mesh.alloc();
     if (slot < 0) continue;
-    const dog: Dog = { mesh, legs, slot, size: 0.92 + R() * 0.14, feet: newFeet(R), settled: false, glides: false, glide: newGlide(), gaze: 0, clock: R() * 60, x: ag.w.x, z: ag.w.z, yaw: ag.w.yaw, speed: ag.w.speed, turn: 0 };
+    const dog: Dog = { mesh, legs, slot, size: 0.86 + R() * 0.24, feet: newFeet(R), settled: false, glides: false, glide: newGlide(), gaze: 0, clock: R() * 60, x: ag.w.x, z: ag.w.z, yaw: ag.w.yaw, speed: ag.w.speed, turn: 0 };
     dog.feet.stance = [0.02, -0.02];
     dog.feet.out = 0;
     ag.dog = dogs.push(dog) - 1;
-    // coat, chest and muzzle, ears, feet; ears hang; long-haired
-    mesh.dress(slot, { top: Math.floor(R() * 0xffffff), bottom: 0, skin: 0, hair: 0, accent: hex(pick(R, LEATHER)), shoes: 0, coat: 0, mask: 0, girth: 0.24, wide: 0 });
+    // `top` decides on the coat, `accent` is the collar
+    mesh.dress(slot, { top: breed === 'beagle' ? 0 : Math.floor(R() * 8), bottom: 0, skin: 0, hair: 0, accent: hex(pick(R, LEATHER)), shoes: 0, coat: 0, mask: 0, girth: 0.24, wide: 0 });
     counts.dogs = dogs.length;
   }
 
@@ -644,6 +644,29 @@ export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers
     else [w.x, w.z] = [x, z];
     w.speed = Math.min(w.speed, Math.hypot(w.x - x, w.z - z) / Math.max(dt, 1e-3));
   };
+  /** nobody stands inside somebody else: a small step away from each other */
+  const apart = (i: number, dt: number): void => {
+    const { w } = agents[i], c0 = cellOf(w.x, w.z);
+    if (c0 < 0) return;
+    let mx = 0, mz = 0;
+    for (let dj = -HW; dj <= HW; dj += HW)
+      for (let di = -1; di <= 1; di++)
+        for (let j = head[c0 + dj + di]; j >= 0; j = next[j]) {
+          if (j === i) continue;
+          const o = agents[j].w, dx = w.x - o.x, dz = w.z - o.z, d = Math.hypot(dx, dz);
+          if (d >= ELBOWS || o.here <= 0) continue;
+          // exactly in one place: each their own way
+          const [ux, uz] = d > 0.02 ? [dx / d, dz / d] : [Math.sin(i), Math.cos(i)], k = o.seat ? 1 : 0.5;
+          mx += ux * (ELBOWS - d) * k;
+          mz += uz * (ELBOWS - d) * k;
+        }
+    const m = Math.hypot(mx, mz);
+    if (m < 0.01) return;
+    const k = Math.min(1, (0.9 * dt) / m), x = w.x + mx * k, z = w.z + mz * k;
+    if (grid.free(x, z, SOLID) && !wheels?.on(x, z)) [w.x, w.z] = [x, z];
+  };
+  /** metres between the middles of two people side by side */
+  const ELBOWS = 0.56;
   const DETOURS = [0.35, 0.7, 1.1, 1.55, 2.1, 2.7];
 
   /** Sets out towards (tx, tz): round people and furniture, no faster than `pace`. `stop`: come to rest there. */
@@ -1189,6 +1212,7 @@ export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers
       }
       if (!w.seat) {
         if (!moved) move(ag, frame);
+        apart(i, frame);
         if (ag.clear < 9) ag.clear = Math.max(0, ag.clear - w.speed * frame);
         px[i] = w.x;
         pz[i] = w.z;

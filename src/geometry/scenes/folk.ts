@@ -82,7 +82,7 @@ export function buildFolk(data: CityData): Folk {
   const shapes = bodyShapes();
   const cast = Object.fromEntries(
     (Object.keys(CAPACITY) as BodyKind[]).map((k) => {
-      const m = new BodyMesh(shapes[k], CAPACITY[k], `folk-${k}`);
+      const m = new BodyMesh(shapes[k], CAPACITY[k], `folk-${k}`, undefined, k);
       group.add(m.mesh);
       return [k, m];
     })

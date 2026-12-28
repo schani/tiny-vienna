@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { mark } from '../../render/shading';
-import { bodyClock, SKELETON, type Kind, type Shapes } from './bodyMesh';
+import { bodyClock, lampShade, SKELETON, type Kind, type Shapes } from './bodyMesh';
 
 /**
- * Dogs of six breeds, made out of real models by scripts/bake_dogs.py. The feet come from the same steps as those of people, two that
+ * Two breeds of dogs with several coats, made out of real models by scripts/bake_dogs.py. The feet come from the same steps as those of people, two that
  * stand for the pairs of paws across from each other; shoulder, elbow and wrist, hip, stifle and hock follow, each breed with its own.
  */
 
@@ -72,11 +72,15 @@ void dPose( inout vec3 p, inout vec3 n ) {
     n = m * n;
   }
   if ( head > 0.0 ) {
-    float y = bTurn.z * 0.8 * head, l = ( bTurn.w * 0.8 + 0.05 * open * open ) * head;
-    vec3 o = vec3( 0.0, uNeck.y - sink, uNeck.x );
-    mat3 m = mat3( cos( y ), 0.0, - sin( y ), 0.0, 1.0, 0.0, sin( y ), 0.0, cos( y ) ) * mat3( 1.0, 0.0, 0.0, 0.0, cos( l ), sin( l ), 0.0, - sin( l ), cos( l ) );
-    p = o + m * ( p - o );
-    n = m * n;
+    // half of it in the neck, bent all along, and half where the skull sits on it
+    for ( int k = 0; k < 2; k ++ ) {
+      float w = k == 0 ? smoothstep( 0.5, 0.98, head ) : smoothstep( 0.0, 0.8, head );
+      float y = bTurn.z * 0.42 * w, l = bTurn.w * 0.45 * w + ( k == 1 ? 0.04 * open * open * w : 0.0 );
+      vec3 o = k == 0 ? vec3( 0.0, uNeck.w - sink, uNeck.z ) : vec3( 0.0, uNeck.y - sink, uNeck.x );
+      mat3 m = mat3( cos( y ), 0.0, - sin( y ), 0.0, 1.0, 0.0, sin( y ), 0.0, cos( y ) ) * mat3( 1.0, 0.0, 0.0, 0.0, cos( l ), sin( l ), 0.0, - sin( l ), cos( l ) );
+      p = o + m * ( p - o );
+      n = m * n;
+    }
   }
   mat3 turn = mat3( bTurn.y, 0.0, - bTurn.x, 0.0, 1.0, 0.0, bTurn.x, 0.0, bTurn.y );
   p = bPlace.xyz + turn * p * bPlace.w;
@@ -93,12 +97,12 @@ function kind(b: Breed, coat: THREE.Texture): Kind {
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, own);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${SKELETON}${POSE}varying vec2 vDog;\nvarying vec3 vCollar;`)
-      .replace('#include <beginnormal_vertex>', 'vec3 bP = position, objectNormal = normal;\ndPose( bP, objectNormal );\nvDog = vec2( bBody.w, aLimb.y > 0.5 ? 0.0 : aLimb.z / 255.0 );\nvCollar = vec3( float( ( iLookB.x >> 16 ) & 255u ), float( ( iLookB.x >> 8 ) & 255u ), float( iLookB.x & 255u ) ) / 255.0;\nvCollar *= vCollar;')
+      .replace('#include <common>', `#include <common>\n${SKELETON}${POSE}varying vec3 vDog;\nvarying vec3 vCollar;`)
+      .replace('#include <beginnormal_vertex>', 'vec3 bP = position, objectNormal = normal;\ndPose( bP, objectNormal );\nvDog = vec3( bBody.w, aLimb.y > 0.5 ? 0.0 : aLimb.z / 255.0, float( iLookA.x & 7u ) );\nvCollar = vec3( float( ( iLookB.x >> 16 ) & 255u ), float( ( iLookB.x >> 8 ) & 255u ), float( iLookB.x & 255u ) ) / 255.0;\nvCollar *= vCollar;')
       .replace('#include <begin_vertex>', 'vec3 transformed = bP;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vDog;\nvarying vec3 vCollar;')
-      .replace('#include <color_fragment>', 'if ( vDog.x > 0.0 && fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) ) < vDog.x ) discard;\n{ float w = max( fwidth( vDog.y ), 1e-4 ), k = smoothstep( 0.34 - w, 0.34 + w, vDog.y ) * smoothstep( 0.44 + w, 0.44 - w, vDog.y ); diffuseColor.rgb = mix( diffuseColor.rgb, vCollar, k ); }');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vDog;\nvarying vec3 vCollar;')
+      .replace('#include <color_fragment>', 'if ( vDog.x > 0.0 && fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) ) < vDog.x ) discard;\n{ float l = dot( diffuseColor.rgb, vec3( 0.3, 0.6, 0.1 ) ); // as photographed; nearly black; sandy; a warmer brown\n  if ( vDog.z > 6.5 ) diffuseColor.rgb = vec3( 0.95, 0.9, 0.86 ) * ( l * 0.3 + 0.004 ); else if ( vDog.z > 5.5 ) diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.86, 0.66, 0.44 ) * ( 0.12 + l * 0.9 ), 0.7 ); else if ( vDog.z > 4.5 ) diffuseColor.rgb *= vec3( 1.1, 0.82, 0.66 ); }\n{ float w = max( fwidth( vDog.y ), 1e-4 ), k = smoothstep( 0.42 - w, 0.42 + w, vDog.y ) * smoothstep( 0.52 + w, 0.52 - w, vDog.y ); diffuseColor.rgb = mix( diffuseColor.rgb, vCollar, k ); }');
   };
   m.customProgramCacheKey = () => 'tiny-wien-dog';
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
@@ -109,7 +113,7 @@ function kind(b: Breed, coat: THREE.Texture): Kind {
       .replace('#include <begin_vertex>', 'vec3 transformed = position, bN = vec3( 0.0, 1.0, 0.0 );\ndPose( transformed, bN );');
   };
   depth.customProgramCacheKey = () => 'tiny-wien-dog-depth';
-  return { material: m, depth };
+  return { material: m, depth, shade: lampShade('dogs', SKELETON + POSE, 'dPose( p, n );', own) };
 }
 
 /** To be called before the crowd is built; without the file nobody has a dog. */

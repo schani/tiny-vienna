@@ -1,7 +1,8 @@
+import { FLOODS } from './floods';
 import * as THREE from 'three';
 import { OUTSIDE } from '../geometry/dom/outside';
 import { Clusters, List, setup, type Setup, type View } from './clusters';
-import { AO_OUT, FACADE, HAND_OUT } from './facadeShader';
+import { AO_OUT, FACADE, HAND_OUT, LAMP_ROW, LAMPS } from './facadeShader';
 import { roughness } from './grain';
 import { halton, heed, Program } from './nave';
 import { BLUR, GATHER, WHOLE_VERTEX } from './navePasses';
@@ -25,6 +26,8 @@ const MOST = 2.6e6;
 const SHADE = 4096;
 /** what the sun has to reach: from, to */
 const BODY = [[-36, -2, -33], [64, 138, 40]] as const;
+
+const TILE = 1024;
 
 export interface Scan { name: string; place: number[]; tint?: number }
 interface Part { pieces: Array<{ name: string; places: number[][] }>; niches: Array<{ place: number[]; h: number }> }
@@ -54,6 +57,11 @@ class Outside {
   private shadeFor = '';
   private shadeOf = -1;
   private cast = 0;
+  private lampShade: THREE.WebGLRenderTarget | null = null;
+  /** which shapes were there when the map of each lamp was drawn */
+  private readonly lampOf = new Array<number>(LAMPS).fill(-1);
+  private readonly lampClip: THREE.Matrix4[];
+  private lampNext = 0;
   fine = 1;
   readonly count = { triangles: 0, draws: 0, casts: 0 };
 
@@ -73,6 +81,19 @@ class Outside {
       tBase: v(null), tNor: v(null), tDepth: v(null), uWorld: v(new THREE.Matrix4()), uClip: v(new THREE.Matrix4()), uPlace: v(place), uLook: v(new THREE.Matrix3()),
       uEye: v(new THREE.Vector3()), uPixels: v(new THREE.Vector2(1, 1)), uWide: v(0.001), uFrame: v(0), uAo: v(null), uGrain: v(roughness()), uShade: v(depth), uShadeAt: v(new THREE.Matrix4()), uTexel: v(0.03),
       uSun: v(new THREE.Vector3(0, 1, 0)), uFillTo: v(new THREE.Vector3(0, 1, 0)), uFill: v(new THREE.Color()), uSkyLight: v(new THREE.Color()), uGroundLight: v(new THREE.Color()), uFogColor: v(new THREE.Color()), uFog: v(0), uWindows: v(0), uNight: v(0),
+    });
+    this.lampClip = FLOODS.map(([from, to, wide]) => {
+      const c = new THREE.PerspectiveCamera(wide, 1, 14, 220);
+      c.position.set(...from);
+      c.lookAt(...to);
+      c.updateMatrixWorld();
+      return new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
+    });
+    Object.assign(u, {
+      uLampShade: v(depth), uLampsLit: v(0), uLampAt: v(this.lampClip),
+      uLampFrom: v(FLOODS.map(([p]) => new THREE.Vector4(...p, 0))),
+      // as bright as given where the beam meets the wall
+      uLampHue: v(FLOODS.map(([p, q, , bright, hue]) => { const c = new THREE.Color(hue); return new THREE.Vector4(c.r, c.g, c.b, 1.55 * bright * new THREE.Vector3(...p).distanceToSquared(new THREE.Vector3(...q))); })),
     });
     const pass = (fragmentShader: string, own: U, more: THREE.ShaderMaterialParameters = {}) =>
       new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: WHOLE_VERTEX, fragmentShader, depthTest: false, depthWrite: false, uniforms: own as THREE.ShaderMaterialParameters['uniforms'], ...more });
@@ -217,6 +238,48 @@ class Outside {
     renderer.setRenderTarget(null);
     renderer.autoClear = auto;
   }
+  /** Shadow maps of the floodlights: neither they nor the cathedral move, so each is drawn once, and again when finer shapes have come; one a picture. */
+  private castFloods(on: number): void {
+    const { uniforms: u, renderer, lampOf } = this;
+    u.uLampsLit.value = 0;
+    if (on <= 0) return;
+    if (!this.lampShade) {
+      const [w, h] = [TILE * LAMP_ROW, (TILE * LAMPS) / LAMP_ROW], depth = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
+      depth.compareFunction = THREE.LessEqualCompare;
+      depth.minFilter = depth.magFilter = THREE.LinearFilter;
+      this.lampShade = new THREE.WebGLRenderTarget(w, h, { type: THREE.UnsignedByteType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: depth });
+      u.uLampShade.value = depth;
+      lampOf.fill(-1);
+    }
+    const now = performance.now(), fresh = lampOf.indexOf(-1);
+    let i = fresh;
+    if (i < 0 && now > this.lampNext) { i = lampOf.findIndex((v) => v !== this.clusters.version); if (i >= 0) this.lampNext = now + 160; }
+    if (i >= 0) {
+      lampOf[i] = this.clusters.version;
+      renderer.resetState();
+      renderer.setRenderTarget(this.lampShade);
+      const gl = this.begin(), clip = this.lampClip[i], p = this.programs.depth, x = (i % LAMP_ROW) * TILE, y = Math.floor(i / LAMP_ROW) * TILE;
+      gl.viewport(x, y, TILE, TILE);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(x, y, TILE, TILE);
+      gl.colorMask(false, false, false, false);
+      gl.clearBufferfv(gl.DEPTH, 0, [1]);
+      gl.enable(gl.POLYGON_OFFSET_FILL);
+      gl.polygonOffset(1.3, 3);
+      const eye = new THREE.Vector3(...FLOODS[i][0]);
+      this.clusters.select(this.other.clear(), this.setups, { clip, eye, pixels: TILE / 2 / Math.tan((FLOODS[i][2] * Math.PI) / 360), slack: 1.2 });
+      gl.useProgram(p.program);
+      p.matrix('uClip', clip);
+      this.clusters.draw(this.other, (o) => p.matrix('uPlace', o.place));
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+      gl.disable(gl.SCISSOR_TEST);
+      gl.colorMask(true, true, true, true);
+      this.count.casts++;
+      renderer.resetState();
+      renderer.setRenderTarget(null);
+    }
+    if (lampOf.indexOf(-1) < 0) u.uLampsLit.value = on;
+  }
   private readonly sunEye = Object.assign(new THREE.OrthographicCamera(), { matrixAutoUpdate: false, matrixWorldAutoUpdate: false });
   private readonly houses = Object.assign(new THREE.Scene(), { matrixWorldAutoUpdate: false, overrideMaterial: new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }) });
 
@@ -228,6 +291,7 @@ class Outside {
     renderer.autoClear = false;
     this.frame++;
     clusters.step(2.5);
+    this.castFloods(G.gFlood.value);
     renderer.resetState();
     (u.uFillTo.value as THREE.Vector3).copy(around.fill.position).transformDirection(this.inv);
     (u.uFill.value as THREE.Color).copy(around.fill.color).multiplyScalar(around.fill.intensity);
@@ -308,6 +372,8 @@ class Outside {
     for (const p of Object.values(this.programs)) this.gl.deleteProgram(p.program);
     this.shade.depthTexture!.dispose();
     this.shade.dispose();
+    this.lampShade?.depthTexture?.dispose();
+    this.lampShade?.dispose();
     (this.uniforms.uGrain.value as THREE.Texture).dispose();
     for (const m of Object.values(this.passes)) m.dispose();
     this.renderer.resetState();

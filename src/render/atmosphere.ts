@@ -47,6 +47,9 @@ export class Atmosphere {
     return this.weather === 'rain' ? 1.1 : this.weather === 'fog' ? 0.08 : this.season === 'autumn' ? 0.7 : 0.4;
   }
 
+  /** how much stronger than on the map the sun is */
+  glare = 1;
+
   /** `jump`: no gentle change of weather */
   update(dt: number, camera: THREE.Camera, zoom: number, flattened: boolean, jump = false): void {
     this.time += dt;
@@ -67,7 +70,9 @@ export class Atmosphere {
 
     const { sun, sky, fill } = this.lights;
     sun.color.copy(l.sun);
-    sun.intensity = l.sunPower;
+    // on foot the sun stands out against its shade as it does in life, about four to one; the map is gentler
+    this.glare = 1 + 0.55 * G.gLift.value * (1 - l.night) * (1 - Math.max(now.rain, now.snow, now.fog));
+    sun.intensity = l.sunPower * this.glare;
     sky.color.copy(l.skyLight);
     sky.groundColor.copy(l.groundLight);
     sky.intensity = l.skyPower;
@@ -76,7 +81,7 @@ export class Atmosphere {
     (this.scene.fog as THREE.FogExp2).color.copy(l.horizon).lerp(l.background, 0.5);
 
     this.grid.setSun(this.light);
-    G.gSunLight.value.copy(l.sun).multiplyScalar(l.sunPower);
+    G.gSunLight.value.copy(l.sun).multiplyScalar(l.sunPower * this.glare);
     G.gZenith.value.copy(l.zenith);
     G.gHorizon.value.copy(l.horizon);
     G.gEarth.value.copy(l.groundLight).multiplyScalar(0.55);

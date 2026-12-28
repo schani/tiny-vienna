@@ -57,6 +57,13 @@ export const G = {
   gCoverBox: { value: new THREE.Vector4() },
 };
 
+/** where in the grid a place is; needs `gGround` and `gBox` */
+export const GRID_CELL = /* glsl */ `float gStreet( vec2 xz ) { return texture( gGround, ( xz - gBox.xy ) / gBox.zw ).r; }
+vec3 gCell( vec3 w ) {
+  return vec3( ( w.xz - gBox.xy ) / gBox.zw, pow( clamp( ( w.y - gStreet( w.xz ) ) / ${GRID_TOP.toFixed(1)}, 0.0, 1.0 ), ${(1 / GRID_CURVE).toFixed(4)} ) );
+}
+`;
+
 /** needs `gTime` and `gClouds` */
 export const SKY_NOISE = /* glsl */ `float gHash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
 float gNoise( vec2 p ) {
@@ -91,11 +98,7 @@ vec3 gSunPart = vec3( 0.0 );
 // how far what is seen lies behind the surface that is drawn, along the sight line in metres
 float gBehind = 0.0;
 
-${SKY_NOISE}float gStreet( vec2 xz ) { return texture( gGround, ( xz - gBox.xy ) / gBox.zw ).r; }
-vec3 gCell( vec3 w ) {
-  return vec3( ( w.xz - gBox.xy ) / gBox.zw, pow( clamp( ( w.y - gStreet( w.xz ) ) / ${GRID_TOP.toFixed(1)}, 0.0, 1.0 ), ${(1 / GRID_CURVE).toFixed(4)} ) );
-}
-/** xyz: where the open sky lies, w: how much of it there is */
+${SKY_NOISE}${GRID_CELL}/** xyz: where the open sky lies, w: how much of it there is */
 vec4 gOpenSky( vec3 w ) {
   vec4 s = texture( gSky, gCell( w ) );
   return mix( vec4( 0.0, 0.25, 0.0, 0.5 ), vec4( ( s.rgb - 0.5 ) * 0.5, s.a * 0.5 ), gOn );
@@ -115,7 +118,7 @@ vec3 gIndirect( vec3 w, vec3 n, vec4 sky, vec3 skyColor, vec3 groundColor ) {
   // light that has been round a yard is paler than the walls it came from
   vec3 warm = sunB * sunB;
   warm = mix( vec3( dot( warm, vec3( 0.3, 0.6, 0.1 ) ) ), warm, 0.55 );
-  vec3 e = skyColor * mix( seen, pow( seen, 0.74 ), gLift ) + shut * ( 1.0 + 0.7 * gLift ) * ( skyB * skyB * skyColor + warm * 1.3 * gSunLight );
+  vec3 e = skyColor * mix( seen, pow( seen, 0.74 ), gLift ) + shut * ( 1.0 + 0.1 * gLift ) * ( skyB * skyB * skyColor + warm * 1.3 * gSunLight );
   if ( gLampOn > 0.0 ) {
     c = gCell( w + n * 0.9 );
     vec3 l = texture( gLamps, c ).rgb;

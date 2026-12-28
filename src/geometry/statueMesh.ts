@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { FLOODS } from '../render/floods';
 import { mark } from '../render/shading';
 
 export interface StatueLod {
@@ -41,18 +42,44 @@ outgoingLight = max( outgoingLight, diffuseColor.rgb * ( 0.16 + 0.95 * key * key
 };
 shownStatueMaterial.customProgramCacheKey = () => 'statue-shown';
 
+/** the floodlights as the figures on its walls get them: from the front, but without anything in the way */
+const flooded = (() => {
+  const f = (x: number) => x.toFixed(3), a = THREE.MathUtils.degToRad(-35);
+  const lamps = FLOODS.map(([p, q, , bright, hue]) => {
+    const at = new THREE.Vector3(...p).applyAxisAngle(new THREE.Vector3(0, 1, 0), a), c = new THREE.Color(hue);
+    const to = new THREE.Vector3(...q).applyAxisAngle(new THREE.Vector3(0, 1, 0), a);
+    return `lamp( vec3( ${f(at.x + 219.82)}, ${f(at.y - 7.1)}, ${f(at.z - 275.37)} ), vec3( ${f(to.x + 219.82)}, ${f(to.y - 7.1)}, ${f(to.z - 275.37)} ), vec3( ${f(c.r * bright)}, ${f(c.g * bright)}, ${f(c.b * bright)} ), n );`;
+  });
+  return `varying vec3 vWorldN, vWorldP;
+vec3 lamp( vec3 from, vec3 at, vec3 hue, vec3 n ) {
+  vec3 to = from - vWorldP, aim = at - from;
+  float d2 = dot( to, to ), l2 = dot( aim, aim );
+  return hue * ( max( 0.0, dot( n, to ) ) * inversesqrt( d2 ) * min( l2 / d2, 3.0 ) * smoothstep( 0.80, 0.94, - dot( to, aim ) * inversesqrt( d2 * l2 ) ) );
+}
+vec3 flooded() {
+  vec3 n = normalize( vWorldN );
+  return ${lamps.map((l) => l.replace(/;$/, '')).join('\n    + ')};
+}`;
+})();
+
 /** Figures on the walls of the cathedral as one sees them on foot: smoke has blackened what the rain does not reach. */
 export const sootyStatueMaterial = statueMaterial.clone();
 mark(sootyStatueMaterial, 'G_STATUE');
 sootyStatueMaterial.onBeforeCompile = (shader, renderer) => {
   statueMaterial.onBeforeCompile(shader, renderer);
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying float vUp;')
-    .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvUp = objectNormal.y;');
-  // lit by the same cool lamps as the walls behind it
+    .replace('#include <common>', '#include <common>\nvarying float vUp;\nvarying vec3 vWorldN, vWorldP;')
+    .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvUp = objectNormal.y;')
+    .replace('#include <project_vertex>', `#include <project_vertex>
+{ mat4 m = modelMatrix;
+#ifdef USE_INSTANCING
+  m = m * instanceMatrix;
+#endif
+  vWorldN = mat3( m ) * objectNormal; vWorldP = ( m * vec4( transformed, 1.0 ) ).xyz; }`);
+  // lit by the same lamps as the walls behind it
   shader.fragmentShader = shader.fragmentShader
-    .replace('vec3(1.0, 0.74, 0.42) * uGlow', 'vec3( 0.98, 0.90, 0.74 ) * ( 1.6 - 0.9 * vUp ) * uGlow')
-    .replace('#include <common>', '#include <common>\nvarying float vUp;')
+    .replace('vec3(1.0, 0.74, 0.42) * uGlow', '( flooded() * 0.9 + vec3( 0.16, 0.14, 0.11 ) ) * uGlow')
+    .replace('#include <common>', `#include <common>\nvarying float vUp;\n${flooded}`)
     .replace('#include <color_fragment>', `#include <color_fragment>
 { float pale = dot( diffuseColor.rgb, vec3( 0.3, 0.55, 0.15 ) );
   diffuseColor.rgb *= mix( vec3( 0.38, 0.355, 0.32 ), vec3( 0.66, 0.62, 0.57 ), smoothstep( - 0.7, 0.75, vUp ) ) * mix( 1.5, 1.0, smoothstep( 0.12, 0.45, pale ) ); }`);

@@ -14,6 +14,8 @@ export const HAND_OUT = HAND.replace('float d = textureLod( tDepth, vAt, 0.0 ).r
   { ivec2 e = textureSize( tDepth, 0 ), o = ivec2( vAt * vec2( e ) ); for ( int y = - 1; y <= 1; y ++ ) for ( int x = - 1; x <= 1; x ++ ) d = min( d, texelFetch( tDepth, clamp( o + ivec2( x, y ), ivec2( 0 ), e - 1 ), 0 ).r ); }
   float z = metres( d );`).replace(', tMore;', ';').replace('col = ( col + textureLod( tMore, vAt, 0.0 ).rgb * uMore ) * uGain;', 'col *= uGain;');
 
+/** floodlights round the cathedral, see facade.ts; tiles of their shadow map in a row */
+export const LAMPS = 12, LAMP_ROW = 4;
 export const FACADE = /* glsl */ `precision highp float;
 precision highp int;
 precision highp sampler3D;
@@ -30,6 +32,10 @@ uniform mat3 uLook;
 uniform sampler2D uAo;
 uniform sampler2DShadow uShade;
 uniform mat4 uShadeAt;
+uniform sampler2DShadow uLampShade;
+uniform mat4 uLampAt[ ${LAMPS} ];
+uniform vec4 uLampFrom[ ${LAMPS} ], uLampHue[ ${LAMPS} ];
+uniform float uLampsLit;
 uniform vec3 uEye, uSun, uFillTo, uFill, uSkyLight, uGroundLight, uFogColor;
 uniform float uFrame, uWide, uWindows, uFog, uNight, uTexel;
 uniform vec2 uPixels;
@@ -74,6 +80,52 @@ float sunny( vec3 even ) {
     if ( d > 0.006 + 0.0015 * away && d < 0.12 + 0.6 * t ) { hit = 1.0; break; }
   }
   return sum * ( 1.0 - hit );
+}
+
+/** light of the floodlights that arrives, with the shades of all that stands before it */
+vec3 flooded( vec3 even, vec3 n ) {
+  vec3 sum = vec3( 0.0 );
+  vec3 at = P + even * ( 0.05 + 0.0006 * away );
+  float turn = 6.283 * dice( 5.0 ), most = 0.0;
+  vec3 best = vec3( 0.0 );
+  int who = - 1;
+  for ( int i = 0; i < ${LAMPS}; i ++ ) {
+    vec3 to = uLampFrom[ i ].xyz - P;
+    float d2 = dot( to, to );
+    to *= inversesqrt( d2 );
+    float c = dot( n, to ), flat_ = dot( even, to );
+    if ( c <= 0.0 || flat_ <= 0.0 ) continue;
+    vec4 q = uLampAt[ i ] * vec4( at + even * 0.10 * ( 1.0 - flat_ ), 1.0 );
+    if ( q.w <= 0.0 ) continue;
+    vec3 u = q.xyz / q.w;
+    float rim = length( u.xy );
+    if ( rim > 0.98 || u.z > 1.0 ) continue;
+    vec2 tile = vec2( float( i % ${LAMP_ROW} ), float( i / ${LAMP_ROW} ) );
+    float lit = 0.0;
+    for ( int k = 0; k < 6; k ++ ) {
+      float a = turn + float( k ) * 2.39996, r = sqrt( ( float( k ) + dice( 6.0 ) ) / 6.0 ) * 0.0032;
+      vec2 o = clamp( ( u.xy + vec2( cos( a ), sin( a ) ) * r ) * 0.5 + 0.5, 0.002, 0.998 );
+      lit += texture( uLampShade, vec3( ( tile + o ) / vec2( ${LAMP_ROW}.0, ${LAMPS / LAMP_ROW}.0 ), u.z * 0.5 + 0.5 ) );
+    }
+    vec3 e = uLampHue[ i ].rgb * ( uLampHue[ i ].a / d2 * c * lit / 6.0 * smoothstep( 0.98, 0.55, rim ) );
+    sum += e;
+    if ( e.g > most ) { most = e.g; best = e; who = i; }
+  }
+  if ( who >= 0 && most > 0.02 ) {
+    // what is finer than that map, for the brightest of them
+    vec3 to = normalize( uLampFrom[ who ].xyz - P );
+    float reach = min( 0.6, 0.014 * away + 0.08 );
+    for ( int i = 0; i < 7; i ++ ) {
+      float t = reach * ( float( i ) + dice( 8.0 ) ) / 7.0;
+      vec4 q = uClip * vec4( P + even * ( 0.004 + 0.0012 * away ) + to * t, 1.0 );
+      vec3 u = q.xyz / q.w * 0.5 + 0.5;
+      if ( any( lessThan( u.xy, vec2( 0.0 ) ) ) || any( greaterThan( u.xy, vec2( 1.0 ) ) ) ) break;
+      vec4 b = uWorld * vec4( vec3( u.xy, textureLod( tDepth, u.xy, 0.0 ).r ) * 2.0 - 1.0, 1.0 );
+      float d = distance( uEye, P + to * t ) - distance( uEye, b.xyz / b.w );
+      if ( d > 0.006 + 0.0015 * away && d < 0.12 + 0.6 * t ) { sum -= best * 0.9; break; }
+    }
+  }
+  return sum;
 }
 
 /** how far centuries of coal smoke have blackened the stone: the north tower was never cleaned, the west front has been */
@@ -286,17 +338,13 @@ void main() {
   vec3 toward = normalize( mix( n, bent + ( n - even ), 0.55 * ( 1.0 - ao ) + 0.15 ) );
   vec3 soft = gIndirect( W, turn * toward, sky, uSkyLight, uGroundLight ) / PI;
   soft += uFill * max( 0.0, dot( n, uFillTo ) ) / PI;
-  if ( gFlood > 0.0 ) {
-    // floodlights at the foot of every side shine up along the walls, a little aslant, so that all that stands out throws its shade upward
-    const vec3 from[4] = vec3[4]( vec3( - 0.72, - 0.52, 0.46 ), vec3( 0.40, - 0.52, 0.75 ), vec3( 0.70, - 0.52, - 0.48 ), vec3( - 0.42, - 0.52, - 0.74 ) );
-    const vec4 power = vec4( 1.0, 1.05, 0.7, 0.6 );
-    float lamps = 0.0;
-    for ( int i = 0; i < 4; i ++ ) lamps += power[ i ] * pow( max( 0.0, dot( n, from[ i ] ) ), 1.2 );
-    // one lamp, then the next: brighter and darker along the wall near the ground
-    float cone = 0.5 + 0.5 * sin( ( P.x + P.z ) * 0.52 + 0.8 * cloud.r );
-    lamps *= mix( 1.0, 0.45 + 0.75 * cone, exp( - max( above, 0.0 ) / 9.0 ) ) * smoothstep( - 1.5, 5.0, above );
-    soft += gFlood * mix( vec3( 1.0, 0.90, 0.70 ), vec3( 0.80, 0.92, 0.94 ), smoothstep( 6.0, 40.0, above ) ) / PI * ( 2.7 * lamps * smoothstep( 0.1, 0.75, ao ) + 0.22 ) * ( 0.3 + 0.7 * exp( - max( above, 0.0 ) / 40.0 ) );
+  if ( uLampsLit > 0.0 ) {
+    vec3 e = flooded( even, n ) * uLampsLit;
+    // and what the bright paving and the houses across throw back
+    e += vec3( 1.0, 0.92, 0.76 ) * uLampsLit * 0.16 * ( 0.55 - 0.45 * n.y ) * exp( - max( above, 0.0 ) / 26.0 );
+    soft += e / PI;
   }
+
   vec3 diffuse = s.base * ( 1.0 - s.metal );
   vec3 many = max( vec3( ao ), ( ( ( ao * ( 2.0404 * diffuse - 0.3324 ) ) + ( - 4.7951 * diffuse + 0.6417 ) ) * ao + ( 2.7552 * diffuse + 0.6903 ) ) * ao );
   vec3 f0 = mix( vec3( s.polish ), s.base, s.metal );
