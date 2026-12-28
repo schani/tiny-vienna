@@ -35,6 +35,7 @@ function clusters(name: string, parts: Parts) {
       for (let c = 0; c < 3; c++) {
         const o = t + c * 3;
         for (let a = 0; a < 3; a++) { f[a] = Math.round(p.pos[o + a] * 8192) / 8192; f[3 + a] = Math.round(p.nor[o + a] * 1000) / 1000 + 0; }
+        if (!f.subarray(0, 6).every(Number.isFinite)) throw new Error('a corner that is nowhere; node scripts/check_dom.mjs all says whose');
         for (let a = 0; a < 3; a++) b[24 + a] = Math.round(Math.sqrt(Math.min(1, p.col[o + a])) * 255);
         b[27] = stuff;
         let h = 0;

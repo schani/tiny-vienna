@@ -122,10 +122,10 @@ export class InKit extends DomKit {
       a.forEach((p, i) => { const j = (i + 1) % a.length; this.quad('plain:#4a4238', [...p, d], [...b[i], d], [...b[j], d], [...a[j], d]); this.quad('plain:#4a4238', [...a[j], d], [...b[j], d], [...b[i], d], [...p, d]); });
     }
   }
-  /** stained glass comes off the sheet of pictures: a scene in each pane of a light, flowers in the foils of the tracery */
+  /** Stained glass comes off the sheet of pictures: a scene in each pane of a light, flowers in the foils of the tracery. The windows of the aisles have colour only up there; below, clear panes with the arms of a town that gave money for them after the war. */
   pane(o: Glazed, z: number) {
-    if (!o.tint?.startsWith('stained')) return super.pane(o, z);
-    const n = o.lights ?? 2, H = o.w / 2, spring = o.y + o.h - H * Math.sqrt(3), l = o.w / n, hw = l / 2, head = o.head ?? 'four', t = o.tint;
+    if (o.top !== 'gothic' || !o.tint) return super.pane(o, z);
+    const n = o.lights ?? 2, H = o.w / 2, spring = o.y + o.h - H * Math.sqrt(3), l = o.w / n, hw = l / 2, head = o.head ?? 'four', t: Tint = 'stained:#ffffff', clear = o.tint.startsWith('glass');
     const foot = spring + lightFoot(head, n) * H, tracery = windowHead(o.w, o.h, n, head), no = this.windows++;
     const low = foot - 0.02, size = Math.max(o.w, H * Math.sqrt(3) + 0.3);
     this.picture(t, o.x - H, o.x - H + size, low, low + size, z, SHEET.ground, [[o.x - H, low], [o.x + H, low], ...outline(o).filter(([, y]) => y > low + 0.01)]);
@@ -139,7 +139,12 @@ export class InKit extends DomKit {
         }), light);
         if (cut.length > 2) this.picture(t, c - hw, c + hw, y0, y1, z + 0.012 + d, SHEET[what], cut);
       };
-      if (o.show === 'design') show(`light${i % 4}` as Sheet, o.y, top);
+      if (clear) {
+        this.sheet(o.tint, light, [], z + 0.012);
+        const m = Math.max(1, Math.round((top - o.y) / 1.08)), h = (top - o.y) / m;
+        for (let j = 1; j < m; j++) this.box('#26262a', c - hw, c + hw, o.y + j * h - 0.012, o.y + j * h + 0.012, z + 0.012, z + 0.036);
+        if (i === (n > 3 ? 1 + (no % 2) : n >> 1) && o.y > 5) coat(this, no, c, o.y + 1.75 + (no % 3) * 0.27, z + 0.02, Math.min(0.46, l * 0.66));
+      } else if (o.show === 'design') show(`light${i % 4}` as Sheet, o.y, top);
       else if (o.show !== 'ground') {
         const m = Math.max(1, Math.round((top - o.y) / (l * 2))), h = (top - o.y) / m;
         for (let j = 0; j < m; j++) {
@@ -177,6 +182,27 @@ export class InKit extends DomKit {
         this.tri(t, P(a), P(c), P(d), light, undefined, [N(a), N(c), N(d)]);
       }
   }
+  /** Moulded bar along `line` on a surface: `at(u, v, out)` is a place on it, `out` metres before it. `w` wide, standing out by `d` both ways, with a narrow face between two hollows. */
+  rib(t: Tint, line: V2[], at: (u: number, v: number, out: number) => V3, w: number, d: number) {
+    const n = line.length - 1;
+    if (n < 1) return;
+    const shut = n > 2 && Math.hypot(line[0][0] - line[n][0], line[0][1] - line[n][1]) < 1e-6;
+    if (this.far) return this.tube(t, line.map(([u, v]) => at(u, v, 0)), w * 0.45, 3);
+    const way = (i: number): V2 => { const a = line[i], b = line[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+    const side = line.map((_, i): V2 => {
+      const a = way(i ? i - 1 : shut ? n - 1 : 0), b = way(i < n ? i : shut ? 0 : n - 1), k = Math.max(0.45, 1 + a[0] * b[0] + a[1] * b[1]);
+      return [-(a[1] + b[1]) / k, (a[0] + b[0]) / k];
+    });
+    // half of the section, from the back over one flank to the face
+    const S: V2[] = [[0.16, -1], [0.24, -0.94], [0.28, -0.6], [0.42, -0.3], [0.5, -0.12], [0.5, 0.12], [0.42, 0.3], [0.28, 0.6], [0.24, 0.94], [0.16, 1]];
+    const ring = [...S, ...[...S].reverse().map(([x, y]): V2 => [-x, y])];
+    const p = (i: number, j: number): V3 => { const [x, y] = ring[j % ring.length], [u, v] = line[i]; return at(u + side[i][0] * x * w, v + side[i][1] * x * w, y * d); };
+    const [a, b, c, m] = [p(0, 4), p(1, 4), p(0, 5), at(...line[0], 0)];
+    const [q, r, o] = [[0, 1, 2].map((e) => b[e] - a[e]), [0, 1, 2].map((e) => c[e] - a[e]), [0, 1, 2].map((e) => a[e] - m[e])];
+    const out = (q[1] * r[2] - q[2] * r[1]) * o[0] + (q[2] * r[0] - q[0] * r[2]) * o[1] + (q[0] * r[1] - q[1] * r[0]) * o[2];
+    this.net(t, n, ring.length, p, out < 0);
+    if (!shut) for (const i of [0, n]) for (let j = 1; j + 1 < ring.length; j++) i ? this.tri(t, p(n, 0), p(n, j), p(n, j + 1)) : this.tri(t, p(0, 0), p(0, j + 1), p(0, j));
+  }
   /** round bar through points, its ends open */
   tube(t: Tint, p: V3[], r: number, seg = 6) {
     const far = this.level === 'far' ? 3 : this.level === 'mid' ? 4 : seg;
@@ -184,6 +210,80 @@ export class InKit extends DomKit {
   }
 }
 
+/** letters of a few strokes on a field 4 wide and 6 high */
+const STROKES: Record<string, V2[][]> = {
+  A: [[[0, 0], [2, 6], [4, 0]], [[0.8, 2.2], [3.2, 2.2]]], B: [[[0, 0], [0, 6], [2.6, 6], [3.4, 5.2], [3.4, 4], [2.6, 3.2], [0, 3.2]], [[2.6, 3.2], [3.9, 2.3], [3.9, 0.9], [2.9, 0], [0, 0]]], C: [[[3.9, 5], [3, 6], [1.2, 6], [0, 4.6], [0, 1.4], [1.2, 0], [3, 0], [3.9, 1]]],
+  D: [[[0, 0], [0, 6], [2.4, 6], [4, 4.3], [4, 1.7], [2.4, 0], [0, 0]]], E: [[[3.7, 6], [0, 6], [0, 0], [3.7, 0]], [[0, 3.1], [2.9, 3.1]]], G: [[[3.9, 5], [3, 6], [1.2, 6], [0, 4.6], [0, 1.4], [1.2, 0], [3, 0], [3.9, 1], [3.9, 2.7], [2.3, 2.7]]], H: [[[0, 0], [0, 6]], [[4, 0], [4, 6]], [[0, 3], [4, 3]]],
+  I: [[[2, 0], [2, 6]]], K: [[[0, 0], [0, 6]], [[3.9, 6], [0, 2.6]], [[1.5, 3.9], [4, 0]]], L: [[[0, 6], [0, 0], [3.6, 0]]], N: [[[0, 0], [0, 6], [4, 0], [4, 6]]], R: [[[0, 0], [0, 6], [2.8, 6], [3.8, 5.1], [3.8, 3.9], [2.8, 3], [0, 3]], [[2, 3], [4, 0]]],
+  S: [[[3.7, 5.2], [2.8, 6], [1, 6], [0.1, 5.1], [0.1, 4.1], [1, 3.3], [3, 2.7], [3.9, 1.9], [3.9, 0.9], [3, 0], [1, 0], [0.1, 0.8]]], T: [[[2, 0], [2, 6]], [[0, 6], [4, 6]]], U: [[[0, 6], [0, 1.3], [1.1, 0], [2.9, 0], [4, 1.3], [4, 6]]], W: [[[0, 6], [1, 0], [2, 4], [3, 0], [4, 6]]],
+  F: [[[3.7, 6], [0, 6], [0, 0]], [[0, 3.1], [2.9, 3.1]]], J: [[[3.4, 6], [3.4, 1.4], [2.4, 0], [1, 0], [0.1, 1.2]]], M: [[[0, 0], [0.3, 6], [2, 1.4], [3.7, 6], [4, 0]]], O: [[[1.2, 0], [0, 1.4], [0, 4.6], [1.2, 6], [2.8, 6], [4, 4.6], [4, 1.4], [2.8, 0], [1.2, 0]]], P: [[[0, 0], [0, 6], [2.8, 6], [3.8, 5.1], [3.8, 3.7], [2.8, 2.8], [0, 2.8]]],
+  V: [[[0, 6], [2, 0], [4, 6]]], X: [[[0, 0], [4, 6]], [[0, 6], [4, 0]]], Y: [[[0, 6], [2, 3], [4, 6]], [[2, 3], [2, 0]]], Z: [[[0, 6], [4, 6], [0, 0], [4, 0]]], '.': [[[0.1, 0], [0.1, 0.5]]],
+  0: [[[1.2, 0], [0.2, 1.4], [0.2, 4.6], [1.2, 6], [2.8, 6], [3.8, 4.6], [3.8, 1.4], [2.8, 0], [1.2, 0]]], 1: [[[0.8, 4.8], [2.2, 6], [2.2, 0]]], 3: [[[0.3, 5.2], [1.3, 6], [2.8, 6], [3.6, 5.1], [3.6, 4], [2.6, 3.2], [1.6, 3.2]], [[2.6, 3.2], [3.8, 2.2], [3.8, 1], [2.8, 0], [1.2, 0], [0.1, 0.9]]], 4: [[[3, 0], [3, 6], [0, 1.9], [4, 1.9]]],
+  5: [[[3.5, 6], [0.6, 6], [0.3, 3.3], [2.4, 3.7], [3.8, 2.6], [3.8, 1.2], [2.6, 0], [1.1, 0], [0.1, 0.8]]], 6: [[[3.4, 5.6], [2.2, 6], [0.7, 4.7], [0.1, 2.4], [0.4, 0.8], [1.5, 0], [2.7, 0], [3.8, 1.1], [3.8, 2.3], [2.7, 3.5], [1.4, 3.3], [0.2, 2.2]]], 7: [[[0, 6], [4, 6], [1.5, 0]]],
+};
+/** A line of capitals from x on, `size` high, on the surface `at`: how far along, how far up. Drawn among the pictures, with a bare spot of a tablet, as shapes this small vanish from the clusters a few steps away. */
+export function letters(k: InKit, t: Tint, text: string, x: number, y: number, size: number, at: (u: number, v: number) => V3) {
+  const s = size / 6, h = 0.36 * s;
+  [...text].forEach((c, i) => {
+    for (const line of STROKES[c] ?? []) for (let j = 0; j + 1 < line.length; j++) {
+      const [a, b] = [line[j], line[j + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), [dx, dy] = [((b[0] - a[0]) / l) * h, ((b[1] - a[1]) / l) * h];
+      const p = ([u, v]: V2, e: number, f: number): V3 => at(x + (i * 5.4 + u) * s + dx * e - dy * f, y + v * s + dy * e + dx * f);
+      const uv: [V2, V2, V2] = [[0.45801, 0.7246], [0.45801, 0.7246], [0.45801, 0.7246]], q = [p(a, -0.7, -1), p(b, 0.7, -1), p(b, 0.7, 1), p(a, -0.7, 1)];
+      k.tri(t, q[0], q[1], q[2], 1, uv);
+      k.tri(t, q[0], q[2], q[3], 1, uv);
+    }
+  });
+}
+/** coat of arms of a town in leaded glass, w wide, its name on a ribbon over it; "Innsbruck", "Rattenberg" and "Hall" are in the cathedral */
+function coat(k: InKit, no: number, x: number, y: number, z: number, w: number) {
+  const RED: Tint = 'glass:#b01019', WHITE: Tint = 'glass:#d9d6cc', BLUE: Tint = 'glass:#1d6a74', GOLD: Tint = 'glass:#d99a10', GREEN: Tint = 'glass:#1f9a55', LEADS: Tint = '#141416', h = w * 1.16;
+  const kind = no % 4, name = ['INNSBRUCK', 'RATTENBERG', 'WIEN', 'HALL'][kind];
+  k.at(x, y, z, 0, () => {
+    // half as wide as this at a height
+    const half = (v: number) => (w / 2) * (v > h * 0.5 ? 1 : Math.sqrt(Math.max(0, 1 - (1 - v / (h * 0.5)) ** 2.1)));
+    const round = (a: number, b: number, n = 14): V2[] => { const r = Array.from({ length: n + 1 }, (_, i): V2 => { const v = a + ((b - a) * i) / n; return [half(v), v]; }); return [...r, ...[...r].reverse().map(([u, v]): V2 => [-u, v])].filter(([u, v], i, all) => { const q = all[(i + 1) % all.length]; return Math.hypot(u - q[0], v - q[1]) > 1e-4; }); };
+    let up = 0;
+    const field = (t: Tint, p: V2[], lead = 0.009) => { k.sheet(t, p, [], ++up * 0.0012); k.bars(LEADS, [{ p: [...p, p[0]], w: lead, d: 0.006 }], 0, 0, up * 0.0012); };
+    const disc = (t: Tint, u: number, v: number, r: number, n = 24) => field(t, Array.from({ length: n }, (_, i): V2 => [u + r * Math.cos((i / n) * 2 * Math.PI), v + r * Math.sin((i / n) * 2 * Math.PI)]));
+    const q = w / 10;
+    field(kind === 1 ? WHITE : RED, round(0, h), 0.014);
+    if (kind === 0) {
+      // the bridge over the Inn from above, its two piers with their boats
+      for (const e of [-1, 1]) {
+        field(WHITE, [[e * 2.1 * q - 1.1 * q, 7.2 * q], [e * 2.1 * q + 1.1 * q, 7.2 * q], [e * 2.1 * q + 1.1 * q, 8.3 * q], [e * 2.1 * q, 9.6 * q], [e * 2.1 * q - 1.1 * q, 8.3 * q]]);
+        field(WHITE, [[e * 2.1 * q - 0.8 * q, 3.7 * q], [e * 2.1 * q + 0.8 * q, 3.7 * q], [e * 2.1 * q + 1.0 * q, 5.2 * q], [e * 2.1 * q - 1.0 * q, 5.2 * q]]);
+      }
+      for (let i = 0; i < 10; i++) field(WHITE, [[(-4.8 + i * 0.97) * q, 5.2 * q], [(-3.9 + i * 0.97) * q, 5.2 * q], [(-3.9 + i * 0.97) * q, 7.2 * q], [(-4.8 + i * 0.97) * q, 7.2 * q]], 0.006);
+    } else if (kind === 1) {
+      // a wheel over three hills
+      field(GREEN, round(0, 3 * q, 8).filter(([, v]) => v < 3.01 * q));
+      disc(GREEN, 0, 2.6 * q, 1.9 * q);
+      k.bars('glass:#5d6b70', [{ p: Array.from({ length: 33 }, (_, i): V2 => [3.1 * q * Math.cos((i / 32) * 2 * Math.PI), 7.6 * q + 3.1 * q * Math.sin((i / 32) * 2 * Math.PI)]), w: 0.75 * q, d: 0.004 }], 0, 0, 0.009);
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * 2 * Math.PI; k.bars('glass:#5d6b70', [{ p: [[0.5 * q * Math.cos(a), 7.6 * q + 0.5 * q * Math.sin(a)], [2.8 * q * Math.cos(a), 7.6 * q + 2.8 * q * Math.sin(a)]], w: 0.42 * q, d: 0.004 }], 0, 0, 0.009); }
+      disc('glass:#5d6b70', 0, 7.6 * q, 0.75 * q, 16);
+      for (const r of [2.72, 3.5]) k.bars(LEADS, [{ p: Array.from({ length: 33 }, (_, i): V2 => [r * q * Math.cos((i / 32) * 2 * Math.PI), 7.6 * q + r * q * Math.sin((i / 32) * 2 * Math.PI)]), w: 0.008, d: 0.007 }], 0, 0, 0.009);
+    } else if (kind === 2) {
+      // the white cross of Vienna
+      const c = 5.8 * q, a = 0.95 * q;
+      field(WHITE, [...round(0, c - a, 9).filter(([u]) => Math.abs(u) < 1e-9), [-a, 0.16 * q], [a, 0.16 * q], [a, c - a], [half(c - a), c - a], [half(c + a), c + a], [a, c + a], [a, h], [-a, h], [-a, c + a], [-half(c + a), c + a], [-half(c - a), c - a], [-a, c - a]].filter(([, v]) => v > 0.1 * q) as V2[]);
+    } else {
+      // a salt tub between two golden bars that stand for its lions
+      field(WHITE, [[-1.25 * q, 2.6 * q], [1.25 * q, 2.6 * q], [1.6 * q, 9.8 * q], [-1.6 * q, 9.8 * q]]);
+      for (const v of [4, 6.2, 8.4]) field(GOLD, [[-1.62 * q, v * q], [1.62 * q, v * q], [1.62 * q, (v + 0.55) * q], [-1.62 * q, (v + 0.55) * q]]);
+      for (const e of [-1, 1]) {
+        const lion: V2[] = [[2.0, 9.9], [2.5, 10.8], [3.3, 11], [4.1, 10.3], [4.3, 9.1], [3.9, 7.9], [4.2, 6.6], [3.9, 5], [3.5, 3.9], [2.9, 2.6], [2.0, 2.2], [2.5, 3.6], [2.6, 5], [2.1, 6.1], [1.7, 6.9], [2.5, 7.2], [2.4, 8.2], [1.6, 8.7], [2.2, 9.1]];
+        field(GOLD, e > 0 ? lion.map(([u, v]): V2 => [u * q, v * q]) : lion.map(([u, v]): V2 => [-u * q, v * q]).reverse());
+      }
+    }
+    // ribbon: rises to the middle, its ends fold back and hang
+    const R = (u: number) => h + 1.5 * q + 0.9 * q * Math.cos((u / 6.2) * 1.5), T = 1.7 * q;
+    for (const e of [-1, 1]) { const p: V2[] = [[5.4, 1.0], [7.2, 1.7], [7.3, -1.8], [6.3, -1.1], [5.4, -1.9]].map(([u, v]): V2 => [e * u * q, h + v * q]); field(BLUE, e > 0 ? [...p].reverse() : p); }
+    const arc = Array.from({ length: 17 }, (_, i) => -6 + (i * 12) / 16);
+    field('glass:#2b8a90', [...arc.map((u): V2 => [u * q, R(u) - T / 2]), ...[...arc].reverse().map((u): V2 => [u * q, R(u) + T / 2])]);
+    const s = Math.min(0.2 * q, (10.6 * q) / (name.length * 5.2)), wide = name.length * 5.2 * s;
+    [...name].forEach((c, i) => { const u = -wide / 2 + (i * 5.2 + 0.6) * s; for (const line of STROKES[c]) k.bars('glass:#c9f0e4', [{ p: line.map(([a, b]): V2 => [u + a * s, R((u + a * s) / q) + (b - 3) * s * 0.95]), w: 0.75 * s, d: 0.003 }], 0, 0, up * 0.0012 + 0.001); });
+  });
+}
 /** draws against the inner face of a side wall, `d` metres from the middle; +z of the frame into the room; X turns places along the nave into the frame's x */
 export const against = (k: InKit, s: number, d: number, draw: (X: (v: number) => number) => void) => k.at(0, 0, AXIS + s * d, s > 0 ? Math.PI : 0, () => draw((v) => (s > 0 ? -v : v)));
 

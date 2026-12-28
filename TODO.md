@@ -56,10 +56,10 @@ Measure with `scripts/check_traffic.mjs`, `scripts/check_walkers.mjs` and `scrip
 
 - [ ] Still shut: the catacombs, the Barbara-, Eligius- and Tirnakapelle, both towers, the gallery of the great organ.
 - [ ] Measure the pulpit, the side altars and the pews against a plan; their places are estimated from photographs.
-- [ ] Replace the invented inscriptions on the tablets and tombstones by the real ones; the scans of casts on the piers and altars stand in for the real figures.
+- [ ] Replace the invented inscriptions on the tablets by the real ones; the scans of casts on the piers and altars stand in for the real figures. Six tombs are real, their places in the aisles are estimated.
 - [ ] Visitors and Mass: nobody is in the church.
 - [ ] High altar: Sebastian and Rochus are missing (no free scans found); a risen Christ and Mark stand in their places.
-- [ ] The figures in the windows are panes from other Austrian churches, and the plain windows of nave and aisles are invented; draw the real ones.
+- [ ] The figures in the windows are panes from other Austrian churches; draw the real ones. Coloured tops and town arms of the aisle windows are proven for some and assumed for the rest; the arms of Hall and Wien are simplified.
 
 ## Statues
 

@@ -32,19 +32,23 @@ const STAIN = /* glsl */ `
 vec3 stain( vec3 c ) { float l = dot( c, vec3( 0.3, 0.55, 0.15 ) ); return pow( max( mix( vec3( l ), c, 1.12 ), 0.0 ), vec3( 1.55 ) ) * 1.15; }
 `;
 export const PANES = /* glsl */ `
-/** colour of the leaded glass at a place on the wall; w: 1 in the panes, 0 on the leads */
-vec4 mosaic( vec2 q, float wide ) {
-  vec2 s = vec2( 0.168, 0.205 );
+/** Colour of the leaded glass at a place on the wall; w: 1 in the panes, 0 on the leads. Clear antique panes with a cool or a warm breath, now and then a deep blue, yellow, violet or green one; more of them in some windows. Glass with a colour of its own is one piece. */
+vec4 mosaic( vec2 q, float wide, vec3 paint ) {
+  if ( min( paint.r, min( paint.g, paint.b ) ) < 0.9 ) return vec4( paint * 0.8, 1.0 );
+  vec2 s = vec2( 0.196, 0.262 );
   vec2 c = q / s, i = floor( c ), g = ( c - i ) * s;
   vec3 h = hash3( i + 31.0 );
+  float b = q.x / 7.8, k = floor( b ), rich = mix( hash( vec2( k, 5.0 ) ), hash( vec2( k + 1.0, 5.0 ) ), smoothstep( 0.4, 0.6, b - k ) );
+  float deep = mix( 0.10, 0.34, rich * rich );
   // some panes are cut in two
-  if ( h.z > 0.82 ) { float m = step( s.y * 0.5, g.y ); h = hash3( i * 2.0 + vec2( m, 77.0 ) ); g.y = mod( g.y, s.y * 0.5 ); s.y *= 0.5; }
-  vec3 pale = vec3( 0.80, 0.86, 0.86 );
-  vec3 tint = h.x < 0.40 ? pale : h.x < 0.58 ? vec3( 0.62, 0.74, 0.90 ) : h.x < 0.70 ? vec3( 0.66, 0.62, 0.86 ) : h.x < 0.82 ? vec3( 0.92, 0.84, 0.58 ) : h.x < 0.90 ? vec3( 0.68, 0.84, 0.74 ) : h.x < 0.96 ? vec3( 0.44, 0.58, 0.86 ) : vec3( 0.88, 0.62, 0.60 );
-  tint *= 0.78 + 0.34 * h.y;
+  if ( h.z > 0.86 ) { float m = step( s.y * 0.5, g.y ); h = hash3( i * 2.0 + vec2( m, 77.0 ) ); g.y = mod( g.y, s.y * 0.5 ); s.y *= 0.5; }
+  float t = h.x / deep;
+  vec3 tint = t < 0.30 ? vec3( 0.40, 0.55, 0.88 ) : t < 0.46 ? vec3( 0.52, 0.42, 0.80 ) : t < 0.66 ? vec3( 0.92, 0.74, 0.30 ) : t < 0.80 ? vec3( 0.42, 0.76, 0.66 ) : t < 0.90 ? vec3( 0.80, 0.52, 0.56 ) : t < 1.0 ? vec3( 0.30, 0.38, 0.78 )
+    : mix( vec3( 0.80, 0.89, 0.90 ), h.y < 0.55 ? vec3( 0.86, 0.90, 0.95 ) : h.y < 0.8 ? vec3( 0.90, 0.90, 0.82 ) : vec3( 0.84, 0.82, 0.92 ), 0.8 );
+  tint *= 0.84 + 0.22 * h.z + 0.10 * ( g.x / s.x - 0.5 ) * ( h.y - 0.5 );
   vec2 e = min( g, s - g );
-  float lead = smoothstep( 0.004, 0.004 + max( 0.004, wide ), min( e.x, e.y ) );
-  return vec4( tint * sqrt( tint ), mix( 0.9, lead, clamp( 0.05 / max( wide, 1e-4 ), 0.0, 1.0 ) ) );
+  float lead = smoothstep( 0.0035, 0.0035 + max( 0.004, wide ), min( e.x, e.y ) );
+  return vec4( tint * sqrt( tint ), mix( 0.93, lead, clamp( 0.05 / max( wide, 1e-4 ), 0.0, 1.0 ) ) );
 }
 `;
 
@@ -156,8 +160,8 @@ ${PANES}
 void main() {
   vec3 n = normalize( vN );
   vec2 q = vec2( dot( vP.xz, normalize( vec2( - n.z, n.x ) + 1e-5 ) ), vP.y );
-  vec4 c = mosaic( q, 0.03 );
-  outColor = vec4( sqrt( c.rgb * vC.rgb * vC.rgb * c.w ), 1.0 );
+  vec4 c = mosaic( q, 0.03, vC.rgb * vC.rgb );
+  outColor = vec4( sqrt( min( c.rgb * c.w, 1.0 ) ), 1.0 );
 }`;
 
 /** a passage over the whole picture */
@@ -488,7 +492,7 @@ void main() {
 
   if ( stuff == GLASS || stuff == STAINED ) {
     // the colours of a stained window are its picture
-    vec4 c = stuff == GLASS ? mosaic( q, wide ) : vec4( 1.0 );
+    vec4 c = stuff == GLASS ? mosaic( q, wide, paint ) : vec4( 1.0 );
     // bright sky above, houses below; the sun behind it makes the glass burn
     vec3 out_ = - V;
     vec3 sky = mix( uHorizon, uZenith, 0.25 + 0.5 * clamp( out_.y, 0.0, 1.0 ) ) * uDay;
@@ -498,7 +502,7 @@ void main() {
     // old panes are uneven, blown and full of streaks
     vec4 w = grit( P, 1.9 ), w2 = grit( P * vec3( 1.0, 0.2, 1.0 ), 9.0 );
     float ripple = 0.80 + 0.25 * w.r + 0.16 * w2.g;
-    vec3 glow = ( stuff == STAINED ? stain( paint ) : c.rgb * 0.62 ) * ripple * sky * c.w;
+    vec3 glow = ( stuff == STAINED ? stain( paint ) : c.rgb * 0.52 ) * ripple * sky * c.w;
     outColor = vec4( glow + fall( bath( P + even * 0.7 ), even ) * ( 0.03 + 0.04 * c.rgb ) + around( P, reflect( - V, normalize( even + 0.05 * back( w.ba - 0.5 ) ) ), 0.1 ) * 0.05, 1.0 );
     return;
   }
@@ -591,7 +595,7 @@ void main() {
     s.base *= 0.92 + 0.3 * ( patch_.r - 0.5 );
     if ( stuff == GILT || stuff == LEAF ) {
       // gold leaf on red clay, worn through on the ridges, cracked with the chalk under it
-      float worn = smoothstep( 0.66, 0.80, g.r + 0.25 * ( patch_.r - 0.5 ) + 0.35 * crest.x );
+      float worn = smoothstep( 0.80, 0.93, g.r + 0.25 * ( patch_.r - 0.5 ) + 0.5 * crest.x );
       s.base = mix( s.base, vec3( 0.20, 0.062, 0.032 ), worn * 0.75 );
       s.metal = 1.0 - 0.8 * worn;
       s.rough = mix( s.rough, 0.7, worn );

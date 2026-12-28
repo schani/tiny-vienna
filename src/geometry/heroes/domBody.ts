@@ -26,25 +26,36 @@ function westChapel(k: DomKit, s: number) {
     }
     const [a, b] = [Math.min(X(-32), X(-18.6)), Math.max(X(-32), X(-18.6))];
     k.pierced(WALL, a, b, 0.2, 21.4, 0, wins);
-    k.box(TRIM, a, b, 0.2, 1.7, 0, 0.22);
+    // "Exterior of St. Stephen's Cathedral, Vienna (2)", Commons: moulded foot, uneven ashlar, a steep sill all along
+    k.plinth([[a, 0], [b, 0]], 0.95, 0.16);
+    k.masonry(a, b, 1.1, 3.12, 0);
     k.at((a + b) / 2, 0, 0, 0, () => {
+      k.mould(TRIM, [[-6.7, 0], [6.7, 0]], [[0, 3.02], [0.05, 3.1], [0.1, 3.12], [0.13, 3.17], [0.2, 3.2], [0.24, 3.24], [0.24, 3.29], [0.21, 3.34], [0.02, 3.7]]);
       k.mould(TRIM, [[-6.7, 0], [6.7, 0]], [[0, 13.1], [0.28, 13.25], [0.28, 13.4], [0, 13.7]]);
       k.leafCornice(13.4, 21.4, 0, 0.42);
       k.parapet(-6.7, 6.7, 21.6, 1.4, 0.12);
     });
     if (s > 0) {
-      // slender canopy, bronze tablet on the pier, red marble epitaph; Panoramax 76a721e3
-      k.pinnacle(TRIM, -27.2, 0.2, 0.25, 6.6, 0.42, 0, 7, 0.42);
+      // slim shaft with an empty tabernacle beside the pier, bronze tablet on it, red marble epitaph under a stone roof; Panoramax 76a721e3
+      k.lathe(TRIM, [[0.17, 0.2], [0.17, 1.02], [0.15, 1.1], [0.1, 1.2], [0.1, 2.72], [0.13, 2.78], [0.1, 2.86], [0.1, 3.0]], -27.05, 0.2, 8);
+      k.saint(-27.05, 3.5, 0.04, 1.02);
       k.box('#8b8577', -26, -25.1, 2, 4.7, 1.5, 1.72);
       k.box('#a39c8c', -26.08, -25.02, 4.7, 4.85, 1.5, 1.86);
       k.box('#a39c8c', -26.08, -25.02, 1.86, 2, 1.5, 1.86);
       k.inscribe({ lines: ['ZVM · GEDENKEN', 'AN · DIE · MEISTER', 'DER · DOMBAVHVTTE', 'DIE · DIESES · HAVS', 'ERBAVTEN', 'VND · NACH · DEM · BRANDE', 'VOM · APRIL · 1945', 'WIEDER · ERRICHTETEN', 'MCMLII'], x: -25.55, y: 3.4, z: 1.735, w: 0.72, h: 1.9, stone: '#46574f', ink: 'rgba(196,206,180,.95)', over: 'cross' });
       const RED = '#6e5048';
-      k.box(RED, -22, -20.5, 0.4, 2.85, 0.22, 0.32);
-      for (const [a, b, c, d] of [[-22.08, -21.88, 0.3, 2.9], [-20.62, -20.42, 0.3, 2.9], [-22.08, -20.42, 2.75, 2.95], [-22.08, -20.42, 0.3, 0.48]]) k.box('#7b5c52', a, b, c, d, 0.22, 0.42);
-      k.inscribe({ lines: ['Anno · dni · M · CCCC · LXXI', 'an sand Augustins tag', 'ist gestorben der edl', 'vnd vest ritter', 'her Wolfgang Holczer', 'dem got genedig sey', 'vnd allen gelaubigen', 'selen · Amen'], x: -21.25, y: 1.62, z: 0.322, w: 1.26, h: 2.26, stone: '#6e5048', over: 'cross' });
+      const e = -21.07;
+      k.box(RED, e - 0.5, e + 0.5, 1.3, 2.86, 0.02, 0.1);
+      k.inscribe({ lines: ['Anno · dni · M · CCCC · LXXI', 'an sand Augustins tag', 'ist gestorben der edl', 'vnd vest ritter', 'her Wolfgang Holczer', 'dem got genedig sey', 'vnd allen gelaubigen', 'selen · Amen'], x: e, y: 2.08, z: 0.102, w: 0.92, h: 1.5, stone: '#6e5048', over: 'cross' });
+      const FRAME = '#8d8375';
+      for (const s of [-1, 1]) {
+        k.lathe(FRAME, [[0.09, 1.24], [0.09, 1.32], [0.075, 1.35], [0.085, 1.39], [0.06, 1.43], [0.055, 2.66], [0.075, 2.7], [0.06, 2.74], [0.1, 2.85], [0.1, 2.9]], e + s * 0.52, 0.12, 12);
+        k.volute(FRAME, e + s * 0.36, 1.02, 0.1, 0.02, 0.2, s);
+      }
+      k.mould(FRAME, [[e - 0.62, 0.06], [e + 0.62, 0.06]], [[0.02, 1.1], [0.1, 1.13], [0.14, 1.18], [0.12, 1.24], [0, 1.26]]);
+      k.mould(FRAME, [[e - 0.62, 0.06], [e + 0.62, 0.06]], [[0.02, 2.88], [0.1, 2.91], [0.12, 2.96], [0.18, 3], [0.2, 3.05], [0, 3.1]]);
     }
-    for (const x of [-31.2, -25.55, -19.5]) k.at(X(x), 0, 0, 0, () => buttress(k, 1.45, 1.5, { head: 20.4, pin: 29.6, saint: 9, blind: true }));
+    for (const x of [-31.2, -25.55, -19.5]) k.at(X(x), 0, 0, 0, () => buttress(k, 1.45, 1.5, { head: 20.4, pin: 29.6, saint: 9, blind: true, free: s > 0 && x === -25.55 ? [-0.53, 0.53, 1.86, 4.86] : undefined }));
   });
   k.at(-18.6, 0, (z + (s > 0 ? SOUTH : NORTH)) / 2, HALF, () => k.quad(WALL, [-1.6, 0.2, 0], [1.6, 0.2, 0], [1.6, 21.6, 0], [-1.6, 21.6, 0]));
 }
@@ -58,6 +69,8 @@ function naveSide(k: DomKit, s: number) {
       const [a, b] = [Math.min(X(p), X(q)), Math.max(X(p), X(q))];
       const heads: Head[] = i % 2 ? ['lozenge', 'four'] : ['four', 'lozenge'];
       k.pierced(WALL, a, b, 0.2, 21, 0, [-1.95, 1.95].map((e, j) => gothic(X(c + e), 6, 2.75, 13.1, 4, { splay: 0.5, deep: 1.1, head: heads[j] })));
+      k.plinth([[a, 0], [b, 0]], 1.05, 0.16);
+      k.masonry(a, b, 1.2, 4.95, 0);
       k.at(X(c), 0, 0, 0, () => {
         k.lathe(TRIM, [[0.2, 6], [0.1, 6.4], [0.1, 16], [0.2, 16.5]], 0, 0.02, 6);
         k.bars(TRIM, new Tracery(0.12).foiled(0, 18.9, 0.88, 4, 0, 0.9).foils(0, 18.9, 0.4, 4, Math.PI / 4, 0.4).bars, 0, 0, 0);
@@ -174,7 +187,8 @@ function choir(k: DomKit) {
   const crown = (l: number) => {
     k.leafCornice(l, 21.6, 0, 0.4);
     k.arcade(-l / 2, l / 2, 21.7, 1.85, 0.12);
-    k.box(TRIM, -l / 2, l / 2, 0.2, 1.6, 0, 0.24);
+    k.plinth([[-l / 2 - 0.16, 0], [l / 2 + 0.16, 0]], 1.35, 0.18);
+    k.masonry(-l / 2, l / 2, 1.5, 5, 0);
     k.mould(TRIM, [[-l / 2, 0], [l / 2, 0]], [[0, 5], [0.24, 5.15], [0.24, 5.3], [0, 5.7]]);
   };
   for (const s of [-1, 1])
@@ -204,7 +218,8 @@ function annexe(k: DomKit, p: V2[], h: number, o: { wall?: string; win?: V2; sil
     const n = Math.floor(l / (w * 2.9));
     k.wall(o.wall ?? WALL, -l / 2, l / 2, 0.2, h, 0, Array.from({ length: n }, (_, j): Opening => ({ x: ((j + 0.5) / n - 0.5) * l, y: o.sill ?? 1.7, w, h: hw, top: 'seg', fill: 'glass:#4a5358', bars: [3, 5], bar: '#5d564c', deep: 0.35 })));
     if (l > 1.5) {
-      k.box(DEEP, -l / 2, l / 2, 0.2, 0.9, 0, 0.12);
+      k.plinth([[-l / 2 - 0.08, 0], [l / 2 + 0.08, 0]], 0.7, 0.1);
+      if (!o.wall) k.masonry(-l / 2, l / 2, 0.86, h - 0.32, 0, { ends: [true, true], skip: Array.from({ length: n }, (_, j) => { const x = ((j + 0.5) / n - 0.5) * l; return [x - w * 0.7, x + w * 0.7, (o.sill ?? 1.7) - 0.2, (o.sill ?? 1.7) + hw + 0.1]; }) });
       k.box(TRIM, -l / 2 - 0.2, l / 2 + 0.2, h - 0.3, h, 0, 0.26);
       for (let j = 0; j < n; j++) {
         const x = ((j + 0.5) / n - 0.5) * l;
@@ -274,7 +289,8 @@ function towerChapel(k: DomKit, p: V2[], h: number, outside: (x: number, z: numb
     k.pierced(WALL, -l / 2, l / 2, 0.2, h, 0, [gothic(0, 3, w, h - 5.4, 2, { splay: 0.35 })]);
     k.gable(0, h - 3.6, 0.35, Math.min(1.5, l * 0.42), 3.2, { fill: 'none', step: 0.5, finial: 0.9, cope: 0.15 });
     k.parapet(-l / 2, l / 2, h + 0.1, 1.2, 0.05, TRIM, 0.85);
-    k.box(TRIM, -l / 2, l / 2, 0.2, 1.8, 0, 0.18);
+    k.plinth([[-l / 2 - 0.14, 0], [l / 2 + 0.14, 0]], 1.6, 0.16);
+    k.masonry(-l / 2, l / 2, 1.75, 2.6, 0);
   });
   k.course(p, h, 0.4, 0.3);
   k.deck(DEEP, p, h + 0.05);
@@ -392,10 +408,11 @@ function towerFoot(k: DomKit, p: V2[], h: number) {
     if (l < 1.1) return k.quad(TRIM, [-l / 2, 0.2, 0], [l / 2, 0.2, 0], [l / 2, h, 0], [-l / 2, h, 0], 0.92);
     k.quad(WALL, [-l / 2, 0.2, 0], [l / 2, 0.2, 0], [l / 2, 7, 0], [-l / 2, 7, 0]);
     k.blind(-l / 2, l / 2, 7, h, 0, Math.max(1, Math.round(l / 0.95)));
+    k.plinth([[-l / 2 - 0.14, 0], [l / 2 + 0.14, 0]], 1.35, 0.16);
+    k.masonry(-l / 2, l / 2, 1.5, 6.95, 0, { ends: [true, true] });
   });
   k.course(p, h, 0.45, 0.28);
   k.course(p, 7, 0.25, 0.12);
-  k.course(p, 1.7, 0.2, 0.08);
   k.deck(DEEP, p, h);
   for (const [x, z, a] of corners(p, 0.2)) {
     if (hidden(x, z)) continue;

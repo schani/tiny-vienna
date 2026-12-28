@@ -14,6 +14,8 @@ export const HOLE: Tint = '#26262a';
 const LEAF: Tint = '#877d6f';
 /** foliage of the great finials */
 const FOIL: Tint = '#827d75';
+/** single stones of the lower walls: limestone and sandstone of eight centuries, old and new ones side by side */
+const MASONRY: Tint[] = ['#aeaaa1', '#a8a39a', '#b3afa7', '#a59d8f', '#aaa498', '#b8b1a2', '#9c968c', '#b0a48f', '#a7a5a0', '#938d83'];
 const HALF = Math.PI / 2;
 /** what lies behind openwork */
 export const GLOOM: Tint = '#3a3631';
@@ -117,6 +119,8 @@ function blocks(m: THREE.Mesh, [side, height]: V2): Array<[string, THREE.Mesh]> 
 /** Kit with the cathedral's tracery and its recurring stonework */
 export class DomKit extends Kit {
   private readonly twins: Record<Level, ReturnType<typeof blank>> = { near: blank(), mid: blank(), far: blank() };
+  /** what goes on below the street and keeps its shape there */
+  private readonly deepest = blank();
   protected level: Level | null = null;
   private get stray() {
     return STRAY[this.level!];
@@ -138,13 +142,25 @@ export class DomKit extends Kit {
   fine(draw: () => void) {
     this.either(draw, () => {});
   }
+  /** stonework for a close view that starts well below y 0.2: where the street is lower more of it shows, and nothing is stretched down to it */
+  sunk(draw: () => void) {
+    if (this.level && this.level !== 'near') return;
+    const { buf, level } = this;
+    this.buf = this.deepest;
+    this.level = 'near';
+    draw();
+    this.buf = buf;
+    this.level = level;
+  }
   meshes(mats: Parameters<Kit['meshes']>[0]): THREE.Mesh[] {
     const whole = this.buf;
     const list = super.meshes(mats);
-    for (const level of ['near', 'mid', 'far'] as const) {
-      this.buf = this.twins[level];
-      for (const m of super.meshes(mats)) for (const [block, part] of blocks(m, BLOCKS[level])) {
-        part.userData.lod = { ...LEVELS[level], block };
+    for (const level of ['near', 'mid', 'far', 'deepest'] as const) {
+      this.buf = level === 'deepest' ? this.deepest : this.twins[level];
+      const as = level === 'deepest' ? 'near' : level;
+      for (const m of super.meshes(mats)) for (const [block, part] of blocks(m, BLOCKS[as])) {
+        part.userData.lod = { ...LEVELS[as], block };
+        if (level === 'deepest') part.userData.rigid = true;
         list.push(part);
       }
     }
@@ -278,6 +294,79 @@ export class DomKit extends Kit {
         this.finial(TRIM, c, a - 0.05, z + 0.05, l * 0.75);
       }
     }
+  }
+  /**
+   * Courses of ashlar laid before the wall at z, every stone by itself: uneven in length, colour and depth, its edges worn round.
+   * `skip`: [x0, x1, y0, y1] that stay free. `ends`: whether the stones turn a corner on the left and on the right.
+   */
+  masonry(x0: number, x1: number, y0: number, y1: number, z: number, o: { skip?: Array<[number, number, number, number]>; ends?: [boolean, boolean]; course?: number } = {}) {
+    const { skip = [], ends = [false, false], course = 0.34 } = o;
+    const e = this.frame();
+    const seed = Math.round(e[12] * 7 + e[14] * 13 + z * 3 + x0 * 5);
+    const chance = (i: number, j: number, k: number) => { const v = Math.sin((seed + i * 57.3 + j * 131.7 + k * 23.9) * 12.9898) * 43758.5453; return v - Math.floor(v); };
+    this.sunk(() => {
+      for (let y = y0, row = 0; y < y1 - 0.02; row++) {
+        let top = y + course * (0.72 + 0.6 * chance(row, 0, 1));
+        if (y1 - top < course * 0.6) top = y1;
+        // what of the course is free
+        let free: V2[] = [[x0, x1]];
+        for (const [a, b, c, d] of skip) if (c < top - 0.01 && d > y + 0.01) free = free.flatMap(([u, v]): V2[] => [[u, Math.min(v, a)], [Math.max(u, b), v]].filter(([p, q]) => q - p > 0.03) as V2[]);
+        for (const [from, to] of free) {
+          let x = from;
+          for (let i = Math.round(from * 3); x < to - 0.01; i++) {
+            let end = x + course * (1.1 + 2 * chance(row, i, 2));
+            if (to - end < course * 0.9) end = to;
+            const c = chance(row, i, 3);
+            const out = 0.019 + 0.011 * chance(row, i, 4) - (c > 0.94 ? 0.01 : 0);
+            this.stone(MASONRY[Math.floor(chance(row, i, 5) * MASONRY.length)], x, end, y, top, z, out, 0.86 + 0.2 * c, x === x0 && ends[0], end === x1 && ends[1], (k) => chance(row, i, 6 + k));
+            x = end;
+          }
+        }
+        y = top;
+      }
+    });
+  }
+  /** one stone standing out from the plane z; its corners are knocked off a little, each differently */
+  private stone(t: Tint, x0: number, x1: number, y0: number, y1: number, z: number, out: number, light: number, left: boolean, right: boolean, chance: (k: number) => number) {
+    const j = 0.003;
+    const [l, r] = [left ? x0 - 0.02 : x0 + j, right ? x1 + 0.02 : x1 - j];
+    const w = (k: number) => 0.008 + 0.014 * chance(k);
+    /** outlines at the joint, on the shoulder and on the face; round corners */
+    const ring = (g: number, d: number): V3[] => {
+      const [a, b, c, e] = [l + g * (left ? 1.2 : w(0) * 50), r - g * (right ? 1.2 : w(1) * 50), y0 + j + g * w(2) * 50, y1 - j - g * w(3) * 50];
+      const q = Math.min(0.02, (e - c) * 0.2) * (0.5 + chance(4));
+      return ([[a + q, c], [b - q, c], [b, c + q], [b, e - q], [b - q, e], [a + q, e], [a, e - q], [a, c + q]] as V2[]).map(([x, y]): V3 => [x, y, z + d]);
+    };
+    const rings = [ring(0, 0.004), ring(0.004, out * 0.75), ring(0.018, out)];
+    this.smooth(() => {
+      for (let i = 0; i < 2; i++) rings[i].forEach((a, k) => { const n = (k + 1) % 8; this.quad(t, a, rings[i][n], rings[i + 1][n], rings[i + 1][k], light); });
+      const f = rings[2];
+      this.quad(t, f[0], f[1], f[2], f[7], light);
+      this.quad(t, f[7], f[2], f[3], f[6], light);
+      this.quad(t, f[6], f[3], f[4], f[5], light);
+    }, 50);
+  }
+  /** moulded foot of a wall along a plan path, `h` high and standing out by `o` */
+  plinth(path: V2[], h: number, o: number, closed = false) {
+    const y = 0.2 + h;
+    // two set-offs, each a steep weathering over a roll and a hollow
+    const roll = (at: number, out: number, r: number): V2[] => [0, 1, 2, 3, 4].map((i): V2 => { const a = -Math.PI / 2 + (i / 4) * Math.PI; return [out + r * Math.cos(a), at + r * Math.sin(a)]; });
+    const prof: V2[] = [[o + 0.05, y - h * 0.5], ...roll(y - h * 0.4, o + 0.02, 0.035), [o - 0.02, y - h * 0.3], [o * 0.72, y - h * 0.24], [o * 0.66, y - 0.2], ...roll(y - 0.14, o * 0.66, 0.04), [o * 0.5, y - 0.08], [o * 0.2, y - 0.02], [0.02, y + 0.05]];
+    if (!this.level) return this.either(...both(() => this.plinth(path, h, o, closed)));
+    if (this.level !== 'near') return this.mould(TRIM, path, [[o + 0.04, 0.2], [o + 0.04, y - h * 0.35], [o * 0.66, y - h * 0.24], [o * 0.66, y - 0.1], [0, y + 0.05]], closed);
+    this.sunk(() => {
+      this.mould(TRIM, path, prof, closed);
+      const wide = path.map((p) => [...p] as V2);
+      this.edges(wide, closed, (l, i) => {
+        const [a, b] = [closed || i > 0, closed || i < path.length - 2];
+        // a stretch of a convex plan grows by what stands out before it
+        const grow = o + 0.02;
+        const turn = (at: boolean) => (at ? grow * 0.98 : 0);
+        this.masonry(-l / 2 - turn(a), l / 2 + turn(b), -1.5, y - h * 0.5, grow, { course: 0.4, ends: [a, b] });
+        this.quad(DEEP, [-l / 2 - turn(a), -1.5, grow], [l / 2 + turn(b), -1.5, grow], [l / 2 + turn(b), y - h * 0.5, grow], [-l / 2 - turn(a), y - h * 0.5, grow]);
+        this.quad(TRIM, [-l / 2 - turn(a), y - h * 0.5, grow + 0.05], [l / 2 + turn(b), y - h * 0.5, grow + 0.05], [l / 2 + turn(b), y - h * 0.5, 0], [-l / 2 - turn(a), y - h * 0.5, 0]);
+      });
+    });
   }
   /** wall front at z with splayed tracery windows let into it */
   pierced(t: Tint, x0: number, x1: number, y0: number, y1: number, z: number, wins: Glazed[], outer?: V2[]) {

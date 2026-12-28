@@ -21,7 +21,7 @@ export function mergeStatic(root: THREE.Object3D): void {
     if ((m as THREE.InstancedMesh).isInstancedMesh || Array.isArray(m.material) || !m.visible) return;
     if (m.geometry.morphAttributes.position) return;
     const attrs = Object.keys(m.geometry.attributes).sort().join(',');
-    const key = `${m.material.uuid}|${m.castShadow}|${m.receiveShadow}|${attrs}|${JSON.stringify(m.userData.lod)}|${m.userData.fine}`;
+    const key = `${m.material.uuid}|${m.castShadow}|${m.receiveShadow}|${attrs}|${JSON.stringify(m.userData.lod)}|${m.userData.fine}|${m.userData.rigid}`;
     const b = buckets.get(key);
     if (b) b.list.push(m);
     else buckets.set(key, { first: m, list: [m] });
@@ -33,6 +33,7 @@ export function mergeStatic(root: THREE.Object3D): void {
     if (first.userData.lod) mesh.userData.lod = first.userData.lod;
     mesh.castShadow = first.castShadow;
     mesh.receiveShadow = first.receiveShadow;
+    if (first.userData.rigid) mesh.userData.rigid = true;
     if (first.userData.fine) mesh.userData.fine = first.userData.fine;
     mesh.matrixAutoUpdate = false;
     root.add(mesh);

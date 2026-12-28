@@ -443,11 +443,17 @@ export function heathenTower(k: DomKit, height: number, south: boolean) {
 }
 
 /** buttress of the choir and nave: steps back twice, gabled head, pinnacle through the parapet; frame at the wall, +z outward */
-export function buttress(k: DomKit, w: number, depth: number, o: { y0?: number; head: number; pin: number; saint?: number; thin?: boolean; blind?: boolean }) {
+export function buttress(k: DomKit, w: number, depth: number, o: { y0?: number; head: number; pin: number; saint?: number; thin?: boolean; blind?: boolean; /** x0, x1, y0, y1 on the front where something hangs */ free?: [number, number, number, number] }) {
   const r = w / 2;
   const y0 = o.y0 ?? 0.2;
   const steps: V2[] = [[depth, y0], [depth, o.head * 0.38], [depth * 0.86, o.head * 0.42], [depth * 0.86, o.head * 0.68], [depth * 0.72, o.head * 0.73], [depth * 0.72, o.head]];
-  k.box(WALL, -r - 0.12, r + 0.12, y0, y0 + 1.3, 0, depth + 0.14);
+  const low = o.y0 === undefined;
+  if (low) {
+    k.plinth([[-r, 0], [-r, depth], [r, depth], [r, 0]], 1.15, 0.16);
+    const up = steps[1][1] - 0.18;
+    k.masonry(-r, r, 1.35, up, depth, { ends: [true, true], skip: o.free ? [o.free] : [] });
+    for (const s of [-1, 1]) k.at(s * r, 0, depth / 2, s * HALF, () => k.masonry(-depth / 2, depth / 2, 1.35, up, 0, { ends: [s > 0, s < 0] }));
+  } else k.box(WALL, -r - 0.12, r + 0.12, y0, y0 + 1.3, 0, depth + 0.14);
   for (let i = 0; i + 1 < steps.length; i++) {
     const [[d0, a], [d1, b]] = [steps[i], steps[i + 1]];
     const t = d0 === d1 ? WALL : TRIM;

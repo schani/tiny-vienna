@@ -108,6 +108,7 @@ export interface Crowd {
   setRain: (rain: boolean) => void;
   addStatic: (kind: StaticKind, x: number, z: number, yaw: number, opts?: { night?: boolean; /** height of the floor under a café chair, relief left out */ floor?: number }) => void;
   counts: () => Record<string, number>;
+  dogs: () => ReadonlyArray<{ x: number; z: number; yaw: number; size: number }>;
   occupied: (x: number, z: number, r: number, t?: number) => boolean;
   /** everyone, for checks */
   people: () => ReadonlyArray<{ w: Walker; mode: Mode; shown: boolean }>;
@@ -116,6 +117,13 @@ export interface Crowd {
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** `movers` adds what drives at the moment to a list; `wheels` knows the ground vehicles are about to need. */
+/** coat, chest and muzzle, ears, feet; whether the ears hang and the coat is long: retriever, black labrador, beagle, vizsla, collie, terrier, husky, pointer, golden, shepherd */
+const DOGS: Array<[string, string, string, string, boolean, boolean]> = [
+  ['#b98e58', '#cdaa7c', '#a67c49', '#b98e58', true, false], ['#1d1b1b', '#262322', '#181616', '#1f1c1b', true, false], ['#7b4c2a', '#e2d8c8', '#6b3f22', '#d8ccba', true, false],
+  ['#7d563c', '#86603f', '#6f4a33', '#7d563c', true, false], ['#201d1c', '#e6e0d6', '#201d1c', '#d9d2c6', false, true], ['#c9bda8', '#d8cfbe', '#a98f6c', '#c9bda8', false, true],
+  ['#55555a', '#d6d3cd', '#45454a', '#c9c5bd', false, true], ['#4a3324', '#8d7a69', '#3f2a1d', '#6d5646', true, false], ['#c08f55', '#d9b888', '#b07f47', '#c79a63', true, true], ['#5b4430', '#a07a4e', '#2e2520', '#9a744a', false, false],
+];
+
 export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers: (out: Mover[]) => void, wheels?: Pick<Road, 'bars' | 'aside' | 'on'>): Crowd {
   const group = new THREE.Group();
   group.name = 'crowd';
@@ -424,8 +432,9 @@ export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers
     dog.feet.stance = [0.02, -0.02];
     dog.feet.out = 0;
     ag.dog = dogs.push(dog) - 1;
-    const coat = pick(R, [['#8a6240', '#c9b08a'], ['#1d1a19', '#4a3a2c'], ['#d9cfbc', '#e4ddcf'], ['#b08a5a', '#d8c7a5'], ['#3c2c22', '#3c2c22'], ['#77716a', '#d2ccc1'], ['#a05f34', '#e2d9c8']]);
-    dogMesh.dress(slot, { top: hex(coat[0]), bottom: hex(coat[1]), skin: 0, hair: 0, accent: 0, shoes: 0, coat: 0, mask: 1 << (R() < 0.6 ? WEAR.SHORT_HAIR : WEAR.LONG_HAIR), girth: 0.24, wide: 0 });
+    // coat, chest and muzzle, ears, feet; ears hang; long-haired
+    const [coat, chest, ears, paws, hang, long] = pick(R, DOGS);
+    dogMesh.dress(slot, { top: hex(coat), bottom: hex(chest), skin: 0, hair: hex(ears), accent: hex(pick(R, ['#8e2f2a', '#26314a', '#2b2826', '#6b4a2c', '#3d5a45'])), shoes: hex(paws), coat: 0, mask: (1 << (hang ? WEAR.SHORT_HAIR : WEAR.LONG_HAIR)) | (long ? 1 << WEAR.VEIL : 0), girth: 0.24, wide: 0 });
     counts.dogs = dogs.length;
   }
 
@@ -1223,6 +1232,7 @@ export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers
     },
     addStatic,
     counts: () => ({ ...counts, total: agents.length }),
+    dogs: () => dogs,
     people: () => agents.map((a) => ({ w: a.w, mode: a.mode, shown: visible(a) })),
     occupied: (x, z, r, t = 0) => {
       const c0 = cellOf(x, z), reach = t > 1 ? 2 : 1;

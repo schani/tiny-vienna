@@ -19,9 +19,9 @@ const MASONRY = /^(wall|pier|arcade|shafts|bench|sill|arches)$/, FINE: Array<[Re
   [/^wall$/, /^(tablet|epitaph|door|grille|confessional|altar|organ foot|winged altar)$/, Infinity], [/^pier$/, /^(altar|pulpit)$/, Infinity], [/^bench$/, /^(tablet|epitaph)$/, 0],
   [/^(pier|wall)$/, /^grille$/, Infinity], [/^bench$/, /^arches$/, 400],
   // carved into it, or leaning out of its windows
-  [/^epitaph$/, /^epitaph\/=/, Infinity], [/^stalls$/, /^stalls\/=(prophet|scroll):/, Infinity], [/^pulpit/, /^pulpit\/=/, 400],
+  [/^epitaph$/, /^epitaph\/=/, Infinity], [/^stalls$/, /^stalls\/=(prophet|scroll):/, Infinity], [/^pulpit$/, /^pulpit\/=(ambrose|gregory|jerome|augustine):/, Infinity], [/^pulpit/, /^pulpit\/=/, 400],
   // one piece of stucco: heads among clouds and rays; a scan with its cross in a larger one
-  [/\/glory/, /\/glory\/=/, Infinity], [/^crucified$/, /^crucified\/=/, Infinity], [/^wall$/, /^jambs$/, Infinity],
+  [/\/glory/, /\/glory\/=/, Infinity], [/^crucified$/, /^crucified\/=/, Infinity], [/\/crucifix$/, /\/crucifix\/=/, Infinity], [/^arches$/, /^arches\/=/, Infinity], [/^wall$/, /^jambs$/, Infinity],
   // outside, behind it all
   [/./, /^cover$/, Infinity],
   // pieces that are joined
@@ -79,7 +79,10 @@ function fill(thing: number, l: ArrayLike<number>, t: number) {
   }
 }
 const k = new FineKit(), soup: number[][] = [];
+const broken = new Set<string>();
 k.heed = (thing, a, b, c) => {
+  // a corner that is nowhere, or a normal that is none, stops the bake
+  if (![...a, ...b, ...c].every(Number.isFinite)) { if (!broken.has(thing)) console.log(`no such place in ${thing}: ${[a, b, c].map((p) => p.map((v) => v.toFixed(2)).join(' ')).join(', ')}`, new Error().stack?.split('\n').slice(2, 8).join('\n')); broken.add(thing); process.exitCode = 1; return; }
   const i = id(thing), l = (soup[i] ??= []);
   l.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
 };

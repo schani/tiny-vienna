@@ -5,9 +5,9 @@ import { HALF } from './scans';
 /** Which scan stands where. The names are those of scripts/bake_scans.mjs. */
 export interface Stand { scan: string; place: THREE.Matrix4; /** colour in linear light, and stuff */ tint: THREE.Vector4; /** what lies lower, as a share of the height, is not there */ cut: number }
 
-const WOMEN = ['catherine', 'barbara', 'veronica', 'ecclesia', 'brigitta', 'kunigunde', 'synagoga', 'pudicitia', 'polyhymnia', 'priestess', 'sorrows'];
-const APOSTLES = ['matthew', 'mark', 'luke', 'peter', 'paul', 'baptist', 'simeon', 'abbot', 'zechariah', 'saviour'], KINGS = ['leopold', 'ludwig', 'david'];
-const BISHOPS = ['bishop', 'nicholas', 'stanislaus', 'adalbert'], MONKS = ['antonius', 'nepomuk', 'abbot', 'francis', 'simeon'], ANGELS = ['angel', 'winged', 'gazing', 'gabriel'];
+const WOMEN = ['catherine', 'veronica', 'ecclesia', 'brigitta', 'kunigunde', 'synagoga', 'pudicitia', 'polyhymnia', 'priestess', 'sorrows'];
+const APOSTLES = ['matthew', 'mark', 'luke', 'peter', 'paul', 'baptist', 'simeon', 'abbot', 'zechariah'], KINGS = ['leopold', 'ludwig', 'david'];
+const BISHOPS = ['bishop', 'stanislaus', 'adalbert'], MONKS = ['antonius', 'nepomuk', 'abbot', 'francis', 'simeon'], ANGELS = ['angel', 'winged', 'gazing'];
 /** what a figure is, by the names the plan gives them; first match counts. A number: of what the plan says, so tall it is */
 const CAST: Array<[RegExp, string[], number?]> = [
   [/kopf-baertig/, ['cleric']],
@@ -21,12 +21,12 @@ const CAST: Array<[RegExp, string[], number?]> = [
   [/moench|franziskus|benedikt|umhang|prediger|ignatius|jesuit/, MONKS],
   [/hieronymus|petrus|paulus|simon|thaddaeus|johannes|philippus|spruchband|laurentius|stephanus|betend/, APOSTLES],
   [/schwert/, ['paul', 'catherine', 'longinus', 'donatus', 'florian']],
-  [/koenig/, [...KINGS, 'kunigunde', 'barbara']],
+  [/koenig/, [...KINGS, 'kunigunde', 'catherine']],
   [/buch/, [...APOSTLES, 'brigitta', 'nepomuk']],
   [/./, WOMEN],
 ];
 /** what must not be seen from behind: hollow, or without a back */
-const HOLLOW = new Set(['adalbert', 'nicholas', 'barbara', 'stanislaus', 'peter', 'zechariah', 'longinus', 'veronica', 'saviour', 'paul']);
+const HOLLOW = new Set(['adalbert', 'stanislaus', 'peter', 'zechariah', 'longinus', 'veronica', 'paul']);
 
 export const half = (scan: string) => HALF[scan];
 

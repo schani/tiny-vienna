@@ -176,7 +176,7 @@ function arcade(k: InKit, c: Ceiling, x0: number, x1: number, s: number, foot = 
 
 // ---------------------------------------------------------------- walls
 
-/** what fills the windows: pale mosaic glass, or figures in deep colours */
+/** what fills the windows: clear panes with single coloured ones between them, or figures in deep colours */
 const CLEAR: Tint = 'glass:#ffffff', FIGURES: Tint = 'stained:#ffffff';
 export const gothic = (x: number, w: number, lights: number, head: Head, more: Partial<Glazed> = {}): Glazed => ({ x, y: 6, w, h: 13, top: 'gothic', lights, head, splay: 0.42, deep: 0.62, tint: CLEAR, jamb: PALE, hood: true, ...more });
 
@@ -199,7 +199,7 @@ const ROUND_FOOT: V2[] = [[0.66, 0.2], [0.68, 0]], ROUND_SILL: V2[] = [[0.17, 0.
 const done = new Set<string>();
 
 /** wall from a to b (x, d); one who stands in the room sees it running to the right. Openings count from its middle. */
-export function wall(k: InKit, c: Ceiling, a: V2, b: V2, wins: Glazed[], o: { dado?: boolean; t?: Tint; high?: number; sill?: number; foot?: number; /** where shafts rise, and from what height if not from the bench; their top */ shafts?: Array<number | V2>; top?: number; /** no bench and no blind arches here */ gaps?: V2[]; /** no blind arches here */ bare?: V2[] } = {}) {
+export function wall(k: InKit, c: Ceiling, a: V2, b: V2, wins: Glazed[], o: { /** arches hanging under the sill, or low ones with gables near the floor */ dado?: 'hung' | 'low'; t?: Tint; high?: number; sill?: number; foot?: number; /** where shafts rise, and from what height if not from the bench; their top */ shafts?: Array<number | V2>; top?: number; /** no bench and no blind arches here */ gaps?: V2[]; /** something tall stands here, under no arch */ bare?: V2[] } = {}) {
   k.edges([[a[0], AXIS + a[1]], [b[0], AXIS + b[1]]], false, (l) => {
     const n = Math.max(2, Math.round(l / 0.3));
     const top = Array.from({ length: n + 1 }, (_, i): V2 => {
@@ -225,7 +225,8 @@ export function wall(k: InKit, c: Ceiling, a: V2, b: V2, wins: Glazed[], o: { da
       k.one('bench', () => k.mould(STONE, round([p, q], here, ROUND_FOOT), [[0.42, y0], [0.42, 0.62], [0.46, 0.66], [0.46, 0.72], [-0.2, 0.72]]));
       for (const [u, v] of without([p, q], here.map((x): V2 => [x - 0.6, x + 0.6]))) k.one('bench', () => k.mould(STONE, [[u, 0], [v, 0]], [[0.1, 0.72], [0.1, 0.9], [0, 0.98]]));
     }
-    if (o.dado) for (const [p, q] of without([-l / 2 + 0.62, l / 2 - 0.62], [...doors, ...(o.bare ?? []), ...low.map((x): V2 => [x - 0.7, x + 0.7])])) if (q - p > 0.75) blindArches(k, p + 0.05, q - 0.05, 0.98, 3.3);
+    if (o.dado === 'low') { for (const [p, q] of without([-l / 2 + 0.72, l / 2 - 0.72], [...doors, ...low.map((x): V2 => [x - 0.72, x + 0.72])])) if (q - p > 0.7) lowArches(k, p, q, 0.98, 2.85); }
+    else if (o.dado) for (const [p, q] of without([-l / 2 + 0.62, l / 2 - 0.62], [...doors, ...(o.bare ?? []), ...low.map((x): V2 => [x - 0.7, x + 0.7])])) if (q - p > 1) hungArches(k, p + 0.07, q - 0.07, 4.1);
     const sill = o.sill ?? 5.35;
     if (sill > 0) for (const run of without([-l / 2, l / 2], shafts.filter(([, y]) => y > sill).map(([x]): V2 => [x - 0.62, x + 0.62]))) k.one('sill', () => k.mould(STONE, round(run, shafts.filter(([, y]) => y < sill).map(([x]) => x), ROUND_SILL), [[0, sill - 0.22], [0.1, sill - 0.14], [0.2, sill - 0.02], [0.2, sill + 0.08], [0, sill + 0.34]]));
     for (const [x, foot] of shafts) {
@@ -236,23 +237,56 @@ export function wall(k: InKit, c: Ceiling, a: V2, b: V2, wins: Glazed[], o: { da
     }
   });
 }
-/** gables on slim columns, as round Friedrich's tomb */
-function blindArches(k: InKit, x0: number, x1: number, y0: number, y1: number) {
+/** where the lines of an arch lie: from its left foot over the top to the right one */
+const over = (hw: number, rise: number, n = 28): V2[] => { const f = pointed(hw, rise); return Array.from({ length: n + 1 }, (_, i): V2 => { const x = hw * Math.sin(((i / n) * 2 - 1) * (Math.PI / 2)); return [x, i % n ? f(x) : 0]; }); };
+/** Flat blind arches with gables side by side near the floor, as in the ends of the choirs: nothing stands in them */
+function lowArches(k: InKit, x0: number, x1: number, y0: number, y1: number) {
   k.one('arches', () => {
-    const n = Math.max(1, Math.round((x1 - x0) / 1.05)), w = (x1 - x0) / n, h = y1 - y0;
-    k.either(
-      () => {
-        for (let i = 0; i <= n; i++) k.lathe(STONE, [[0.12, y0 - 0.27], [0.12, y0 - 0.1], [0.1, y0 - 0.06], [0.1, y0 + 0.03], [0.06, y0 + 0.09], [0.05, y1 - w * 0.95], [0.06, y1 - w * 0.93], [0.11, y1 - w * 0.78], [0.12, y1 - w * 0.72]], x0 + i * w, 0.09, 8);
-        const arch = new Tracery(0.07).light(0, w * 0.44, h - w * 0.85, 1).bars;
-        for (let i = 0; i < n; i++) {
-          const c = x0 + (i + 0.5) * w;
-          k.bars(STONE, arch, c, y0, 0, 1.6);
-          k.bars(PALE, [{ p: [[c - w / 2, y1 - w * 0.72], [c, y1 + w * 0.36], [c + w / 2, y1 - w * 0.72]], w: 0.11, d: 0.14 }], 0, 0, 0);
-          k.at(c, y1 + w * 0.32, 0.08, 0, () => k.bud(STONE, 0, 0, 0, 0.22));
-        }
-      },
-      () => { for (let i = 0; i < n; i++) k.bars(PALE, [{ p: [[x0 + i * w, y1 - w * 0.72], [x0 + (i + 0.5) * w, y1 + w * 0.36], [x0 + (i + 1) * w, y1 - w * 0.72]], w: 0.16, d: 0.14 }], 0, 0, 0); for (let i = 0; i <= n; i++) k.quad(STONE, [x0 + i * w - 0.07, y0, 0.1], [x0 + i * w + 0.07, y0, 0.1], [x0 + i * w + 0.07, y1 - w * 0.6, 0.1], [x0 + i * w - 0.07, y1 - w * 0.6, 0.1]); },
-    );
+    const n = Math.max(1, Math.round((x1 - x0) / 0.86)), w = (x1 - x0) / n, foot = y1 - w * 1.32;
+    const flat = (u: number, v: number, out: number): V3 => [u, v, 0.012 + out];
+    for (let i = 0; i <= n; i++) k.rib(STONE, [[x0 + i * w, y0 - 0.02], [x0 + i * w, foot + 0.05]], flat, 0.11, 0.05);
+    for (let i = 0; i < n; i++) {
+      const c = x0 + (i + 0.5) * w, move = (p: V2[]): V2[] => p.map(([x, y]) => [c + x, foot + y]);
+      k.rib(STONE, move(over(w / 2 - 0.03, w * 0.84)), flat, 0.09, 0.05);
+      k.rib(STONE, [[c - w / 2 + 0.1, y0 - 0.02], ...move(over(w / 2 - 0.1, w * 0.72)), [c + w / 2 - 0.1, y0 - 0.02]], flat, 0.05, 0.03);
+      k.rib(PALE, move([[-w / 2, w * 0.22], [0, w * 1.24], [w / 2, w * 0.22]]), flat, 0.075, 0.065);
+      k.fine(() => k.bud(PALE, c, foot + w * 1.27, 0.04, 0.12));
+    }
+  });
+}
+/** Cusped arches under the sills of the aisles that hang on corbels, high over the tombs; "Stephansdom Wien 2009 14", Gryffindor, Commons */
+function hungArches(k: InKit, x0: number, x1: number, y: number) {
+  k.one('arches', () => {
+    const n = Math.max(1, Math.round((x1 - x0) / 1.18)), w = (x1 - x0) / n, hw = w / 2 - 0.05, rise = 0.66;
+    const at = (z: number) => (u: number, v: number, out: number): V3 => [u, v, z + out];
+    for (let i = 0; i < n; i++) {
+      const c = x0 + (i + 0.5) * w, move = (p: V2[]): V2[] => p.map(([u, v]) => [c + u, y + v]);
+      // two rolls with a hollow between them, then the foils
+      k.rib(STONE, move(over(hw, rise + 0.05)), at(0.1), 0.12, 0.12);
+      k.rib(STONE, move(over(hw - 0.085, rise - 0.045)), at(0.06), 0.07, 0.08);
+      const foils = new Tracery(0.05).light(0, hw - 0.12, 0, 1).bars.slice(1), q = (rise - 0.09) / ((hw - 0.12) * Math.sqrt(3));
+      for (const b of foils) k.rib(STONE, move(b.p.map(([u, v]): V2 => [u, v * q])), at(0.045), 0.055, 0.07);
+      // the crest swings up into a stem with a flower, leaves creep along it
+      const crest = Array.from({ length: 13 }, (_, j): V2 => { const u = j / 12; return [-(hw + 0.02) * (1 - u) ** 1.25 , 0.1 + rise * (0.3 + 0.83 * u ** 1.5 * (1.25 - 0.25 * u)) - 0.2 * (1 - u) ** 3 * rise]; });
+      const both = [...crest, ...[...crest].reverse().slice(1).map(([u, v]): V2 => [-u, v])];
+      k.rib(PALE, move(both), at(0.13), 0.05, 0.08);
+      const top = crest[12][1];
+      k.fine(() => {
+        for (const e of [-1, 1]) for (const j of [3, 5, 7, 9]) k.at(c + e * crest[j][0], y + crest[j][1] + 0.02, 0.15, -e * 0.3, () => k.bud(PALE, 0, 0, 0, 0.13));
+        k.at(c, y + top + 0.1, 0.13, 0, () => { for (let e = 0; e < 4; e++) k.at(0, 0, 0, (e * Math.PI) / 2, () => k.bud(PALE, 0, 0, 0.02, 0.13)); k.bud(PALE, 0, 0.09, -0.02, 0.1); });
+      });
+      k.lathe(PALE, [[0.028, y + top - 0.02], [0.024, y + top + 0.06], [0.05, y + top + 0.075], [0.05, y + top + 0.09], [0.02, y + top + 0.1], [0.001, y + top + 0.2]], c, 0.13, 12);
+    }
+    for (let i = 0; i <= n; i++) {
+      const x = x0 + i * w, z = 0.1;
+      // corbel: a slab, a bell in two wreaths of leaves, a head looking out below
+      k.lathe(STONE, [[0.001, y - 0.46], [0.04, y - 0.44], [0.055, y - 0.38], [0.05, y - 0.35], [0.075, y - 0.32], [0.08, y - 0.29], [0.07, y - 0.27], [0.085, y - 0.16], [0.13, y - 0.07], [0.15, y - 0.055], [0.15, y - 0.02], [0.13, y + 0.005], [0.12, y + 0.04], [0.001, y + 0.05]], x, z - 0.03, 16);
+      k.fine(() => {
+        for (const [v, r, s, m] of [[-0.25, 0.085, 0.12, 5], [-0.13, 0.115, 0.14, 5]]) for (let j = 0; j < m; j++) { const e = ((j + (v < -0.2 ? 0 : 0.5)) / m - 0.5) * 3; if (Math.abs(e) < 1.5) k.at(x + Math.sin(e) * r, y + v, z - 0.03 + Math.cos(e) * r, e, () => k.bud(STONE, 0, 0, -0.02, s)); }
+      });
+      k.stand(['mask', 'cleric', 'cherub'][(i + Math.round(Math.abs(x0) * 3)) % 3], x, y - 0.6, z - 0.01, 0.25, 0, STONE.includes(':') ? STONE : `plain:${STONE}`, 0, { back: 0.05 });
+      k.pinnacle(PALE, x, y + 0.03, 0.12, 0.98, 0.1, 0, 5, 0.42);
+    }
   });
 }
 /** bundle of shafts that carries the ribs down the wall, with a saint under a canopy between the windows */
@@ -267,12 +301,12 @@ function wallShafts(k: InKit, x: number, top: number, foot = 0.72) {
 export type Hung = [x: number, half: number, what: string];
 export const HUNG: [Hung[], Hung[]] = [
   [
-    [-16.3, 1.05, 'slab0'], [-10.6, 0.75, 'prophet'], [-7.3, 1.05, 'slab3'], [-4.3, 1.15, 'magi'], [-1.3, 1.05, 'slab1'], [2.5, 0.85, 'slab'], [5.6, 1.7, 'confessional'], [8.7, 1.05, 'slab5'],
-    [12.5, 1.05, 'slab4'], [15.6, 1.7, 'confessional'], [18.6, 0.85, 'singers'], [35.0, 1.05, 'slab2'], [38.0, 0.75, 'scroll'], [42.2, 1.05, 'slab0'], [45.9, 0.95, 'slab'], [49.9, 1.05, 'slab3'], [53.5, 1.05, 'slab1'],
+    [-16.3, 1.05, 'slab0'], [-10.6, 0.75, 'prophet'], [-7.3, 1.05, 'baroque'], [-4.3, 1.15, 'magi'], [-1.3, 1.05, 'slab1'], [2.5, 0.85, 'slab'], [5.6, 1.7, 'confessional'], [8.7, 1.05, 'slab5'],
+    [12.5, 0.9, 'kneeler'], [15.6, 1.7, 'confessional'], [18.6, 0.85, 'singers'], [35.0, 1.05, 'slab2'], [38.0, 0.75, 'scroll'], [42.2, 0.75, 'ensign'], [45.9, 0.95, 'slab'], [49.9, 1.05, 'slab3'], [53.5, 1.05, 'slab1'],
   ],
   [
-    [-16.3, 1.05, 'slab2'], [-10.6, 0.75, 'scroll'], [-7.3, 1.05, 'slab5'], [-4.3, 1.7, 'confessional'], [-1.3, 0.85, 'slab'], [2.5, 1.05, 'slab1'], [5.8, 1.1, 'temple'], [14.0, 1.05, 'slab0'],
-    [17.2, 1.7, 'confessional'], [35.0, 0.85, 'singers'], [38.0, 1.05, 'slab3'], [42.2, 1.0, 'tondo'], [45.9, 1.05, 'slab4'], [49.9, 1.05, 'slab2'], [53.5, 0.75, 'prophet'],
+    [-16.3, 1.05, 'slab2'], [-10.6, 0.75, 'scroll'], [-7.3, 1.05, 'slab4'], [-4.3, 1.7, 'confessional'], [-1.3, 0.85, 'slab'], [2.5, 1.05, 'slab1'], [5.8, 1.1, 'temple'], [14.0, 1.05, 'slab0'],
+    [17.2, 1.7, 'confessional'], [35.0, 0.85, 'singers'], [37.6, 0.75, 'provost'], [42.2, 1.0, 'tondo'], [44.3, 0.75, 'arms'], [46.2, 1.05, 'slab5'], [49.9, 1.05, 'fabri'], [53.5, 0.75, 'prophet'],
   ],
 ];
 /** Pilgram's organ foot takes the place of the shafts at this pier of the north wall, up to its deck */
@@ -303,7 +337,7 @@ function apse(k: InKit, c: Ceiling) {
     k.edges([[b[0], AXIS + b[1]], [a[0], AXIS + a[1]]], false, () => {
       k.pierced(ASHLAR, -l / 2, l / 2, FLOOR + 0.4, 22, 0, [win], [[-l / 2, FLOOR], [l / 2, FLOOR], ...wallTop]);
       k.one('sill', () => k.mould(STONE, round([-l / 2, l / 2], [-l / 2, l / 2], ROUND_SILL), [[0, 5.05], [0.1, 5.15], [0.2, 5.27], [0.2, 5.37], [0, 5.6]]));
-      blindArches(k, -l / 2 + 0.72, l / 2 - 0.72, 1.4, 3.7);
+      lowArches(k, -l / 2 + 0.76, l / 2 - 0.76, FLOOR + 0.48, 2.95);
       wallShafts(k, l / 2, foot);
     });
     field(a, b, (u) => f((u - 0.5) * l) / (top - foot));
@@ -394,13 +428,13 @@ export function shell(k: InKit): Ceiling {
       const X = (x: number) => (s > 0 ? m - x : x - m);
       wall(k, c, s > 0 ? [x1, WALL] : [x0, -WALL], s > 0 ? [x0, WALL] : [x1, -WALL], [...wins.map(([x, w, n, h]) => gothic(X(x), w, n, h)), ...more.map((g) => ({ ...g, x: X(g.x) }))], {
         shafts: [x0, x1].map((x): V2 => [X(x), s < 0 && x === PIERS[2] ? ORGAN_DECK : 0.72]),
-        bare: HUNG[s > 0 ? 0 : 1].filter(([x]) => x > x0 && x < x1).map(([x, h]): V2 => [X(x) - h, X(x) + h]), ...o,
+...o,
       });
     };
     const bays = [WEST_END, ...PIERS, GATE];
     for (let i = 0; i + 1 < bays.length; i++) {
       const heads: Head[] = i % 2 ? ['lozenge', 'four'] : ['four', 'lozenge'];
-      run(bays[i], bays[i + 1], [[GABLES[i] - 1.95, 2.75, 4, heads[s > 0 ? 0 : 1]], [GABLES[i] + 1.95, 2.75, 4, heads[s > 0 ? 1 : 0]]], { dado: true }, i === 0 ? [{ x: -12.9, y: 0.2, w: 1.9, h: 4.0, top: 'gothic', fill: null, splay: 0.52, deep: 0.8, hood: true, jamb: STONE }] : []);
+      run(bays[i], bays[i + 1], [[GABLES[i] - 1.95, 2.75, 4, heads[s > 0 ? 0 : 1]], [GABLES[i] + 1.95, 2.75, 4, heads[s > 0 ? 1 : 0]]], { dado: 'hung' }, i === 0 ? [{ x: -12.9, y: 0.2, w: 1.9, h: 4.0, top: 'gothic', fill: null, splay: 0.52, deep: 0.8, hood: true, jamb: STONE }] : []);
     }
     // doors to the porches on both sides
     k.at(0, 0, AXIS + s * WALL, s > 0 ? Math.PI : 0, () => {
@@ -413,12 +447,12 @@ export function shell(k: InKit): Ceiling {
     run(GATE, h0, [], { shafts: [s * (h0 - GATE) / 2] });
     run(h1, CROSSING + 0.7, [], { shafts: [-s * (CROSSING + 0.7 - h1) / 2] });
     hall(k, c, s, h0, h1);
-    run(CROSSING + 0.7, CHOIR_PIERS[0], [[38.3, 1.6, 2, 'five']], { dado: true });
-    run(CHOIR_PIERS[0], CHOIR_PIERS[1], [[44, 3, 4, 'five']], { dado: true });
-    run(CHOIR_PIERS[1], CHOIR_PIERS[2], [[51.6, 3, 4, 'three']], { dado: true });
-    run(CHOIR_PIERS[2], 59.6, [[57.75, 2.2, 3, 'three']], { dado: true });
+    run(CROSSING + 0.7, CHOIR_PIERS[0], [[38.3, 1.6, 2, 'five']]);
+    run(CHOIR_PIERS[0], CHOIR_PIERS[1], [[44, 3, 4, 'five']]);
+    run(CHOIR_PIERS[1], CHOIR_PIERS[2], [[51.6, 3, 4, 'three']]);
+    run(CHOIR_PIERS[2], 59.6, [[57.75, 2.2, 3, 'three']]);
     // three-sided end of the side choir
-    const e = (a: V2, b: V2, g: Glazed, more = {}) => wall(k, c, s > 0 ? b : [a[0], -a[1]], s > 0 ? a : [b[0], -b[1]], [g], { dado: true, ...more });
+    const e = (a: V2, b: V2, g: Glazed, more = {}) => wall(k, c, s > 0 ? b : [a[0], -a[1]], s > 0 ? a : [b[0], -b[1]], [g], { dado: 'low', ...more });
     e([59.6, WALL], [EAST, 13.9], gothic(0, 2.7, 3, 'five', { tint: FIGURES }));
     e([EAST, 13.9], [EAST, AISLE], gothic(0, 3, 4, 'four', { tint: FIGURES }), { shafts: [], bare: s > 0 ? [[-9, -2.9]] : [[2.9, 9]] });
 

@@ -210,7 +210,7 @@ function buildingLift(i: number, kind: Kind, x: number, y: number, z: number, le
   if (i === terrace) return y >= TOP ? base : base + (groundHeight(x, z) - base) * Math.min(1, (TOP - y) / (TOP - FOOT));
   if (y >= (kind === 'house' ? FLOOR_TOP : FOOT + 0.01)) return base;
   const d = groundHeight(x, z) - base;
-  if (kind === 'landmark') return base + Math.min(0, d);
+  if (kind === 'landmark') return base + Math.min(0, d) * Math.min(1, Math.max(0, (FOOT + 0.01 - y) / (FOOT - 0.19)));
   if (d < 0 && level === FOOT) return base + (y <= FOOT ? d : (d * Math.max(0, PLINTH - y)) / (PLINTH - FOOT));
   return base + Math.min(MAX_RISE, d) * (y <= level ? 1 : (FLOOR_TOP - y) / (FLOOR_TOP - level));
 }
@@ -317,11 +317,44 @@ function slice(stride: number, axis: 0 | 1 | 2): void {
   [whole, cut] = [cut, whole];
 }
 
+/** Splits the pieces at the height `y`. */
+function sever(stride: number, y: number): void {
+  cut.clear();
+  let start = 0;
+  for (const end of whole.ends) {
+    above.clear();
+    const below = cut.used;
+    for (let a = start; a < end; a += stride) {
+      const v = whole.corners;
+      const b = a + stride < end ? a + stride : start;
+      const da = v[a + 3] - y;
+      const db = v[b + 3] - y;
+      if (da <= 0) cut.push(v, a, stride);
+      if (da >= 0) above.push(v, a, stride);
+      if (da * db < 0) {
+        const t = da / (da - db);
+        for (let n = 0; n < stride; n++) crossing[n] = v[a + n] + (v[b + n] - v[a + n]) * t;
+        crossing[3] = y;
+        cut.push(crossing, 0, stride);
+        above.push(crossing, 0, stride);
+      }
+    }
+    start = end;
+    if (cut.used - below > 2 * stride) cut.ends.push(cut.used);
+    else cut.used = below;
+    if (above.used <= 2 * stride) continue;
+    for (let o = 0; o < above.used; o += stride) cut.push(above.corners, o, stride);
+    cut.ends.push(cut.used);
+  }
+  [whole, cut] = [cut, whole];
+}
+
 /**
  * Raises a mesh in world space; triangles longer than `span` are first split along the grid triangles.
- * What lies above `reach` belongs to a building and rises with its base.
+ * What lies above `reach` belongs to a building and rises with its base. With `bend`, walls are split there too: long
+ * triangles that share an edge, but not all the points on it, would else gape where one half of it rises and one stays.
  */
-function raiseMesh(mesh: THREE.Mesh, lift: Lift, span: number, reach = Infinity): void {
+function raiseMesh(mesh: THREE.Mesh, lift: Lift, span: number, reach = Infinity, bend = false): void {
   const g = mesh.geometry;
   const moved = !mesh.matrixWorld.equals(new THREE.Matrix4());
   if (moved) g.applyMatrix4(mesh.matrixWorld);
@@ -371,7 +404,9 @@ function raiseMesh(mesh: THREE.Mesh, lift: Lift, span: number, reach = Infinity)
     const da = ua - va, db = ub - vb, dc = uc - vc;
     const within = hu <= i + 1.0001 && hv <= j + 1.0001 && (Math.min(da, db, dc) >= i - j - 1e-4 || Math.max(da, db, dc) <= i - j + 1e-4);
     if (tiled && b >= 0) slope(t);
-    if (within || foot || Math.max(hu - lu, hv - lv) * step <= span) {
+    const bent = bend && b >= 0 && b !== terrace && !foot && Math.min(pos[p + 1], pos[p + 4], pos[p + 7]) < reach - 0.02 && Math.max(pos[p + 1], pos[p + 4], pos[p + 7]) > reach + 0.02;
+    const small = within || Math.max(hu - lu, hv - lv) * step <= span;
+    if (foot || (small && !bent)) {
       for (let k = p; k < p + 9; k += 3) {
         const q = (k / 3) * 2;
         const rise = foot ? lift(foot[q], pos[k + 1], foot[q + 1], b) : lift(pos[k], pos[k + 1], pos[k + 2], b);
@@ -389,9 +424,8 @@ function raiseMesh(mesh: THREE.Mesh, lift: Lift, span: number, reach = Infinity)
       whole.push(crossing, 0, stride);
     }
     whole.ends.push(whole.used);
-    slice(stride, 0);
-    slice(stride, 1);
-    slice(stride, 2);
+    if (bent) sever(stride, reach);
+    if (!small) for (const axis of [0, 1, 2] as const) slice(stride, axis);
     let first = true;
     let start = 0;
     const v = whole.corners;
@@ -562,8 +596,10 @@ export function raiseBuildings(root: THREE.Object3D, kind: Kind, done?: (mesh: T
     const inst = mesh as THREE.InstancedMesh;
     if (inst.isInstancedMesh) raiseInstances(inst, lift);
     else {
-      if (mesh.userData.buried) raiseMesh(mesh, buried, 3, FOOT + 0.01);
-      else raiseMesh(mesh, mesh.geometry.getAttribute('aFoot') ? stepped : lift, 3, reach);
+      // stonework that goes on below the street
+      if (mesh.userData.rigid) raiseMesh(mesh, (_x, _y, _z, b) => buildingBase(b), Infinity, -Infinity);
+      else if (mesh.userData.buried) raiseMesh(mesh, buried, 3, FOOT + 0.01, true);
+      else raiseMesh(mesh, mesh.geometry.getAttribute('aFoot') ? stepped : lift, 3, reach, kind === 'landmark');
       supple(mesh.geometry, mesh.userData.span);
       done?.(mesh);
     }

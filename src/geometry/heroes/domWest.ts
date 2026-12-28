@@ -312,8 +312,8 @@ export function westFront(k: DomKit) {
           dentils(k, p, q, y - 0.17, 0);
           k.mould(TRIM, [[p, 0], [q, 0]], [[0, y], [0.2, y + 0.04], [0.26, y + 0.18], [0, y + 0.3]]);
         }
-      k.box(TRIM, a, b, 0.2, 1.1, 0, 0.24);
-      k.quad(TRIM, [a, 1.1, 0.24], [b, 1.1, 0.24], [b, 1.25, 0], [a, 1.25, 0]);
+      k.plinth([[a, 0], [b, 0]], 1.05, 0.2);
+      k.masonry(...span(7.15, 12.2), 1.2, 7.62, 0, { course: 0.52 });
       k.quad(PALE, [a, 19.4, 0], [b, 19.4, 0], [b, 24, -1.6], [a, 24, -1.6]);
       if (s < 0) northSlabs(k);
       else southSlabs(k);
@@ -414,7 +414,8 @@ function chapel(k: DomKit, s: number) {
   const upper: Glazed = { x: X(17.2), y: 15.3, w: 1.75, h: 5.1, top: 'gothic', lights: 3, pane: 'blue', head: 'upper', splay: 0.45 };
   k.pierced(PALE, c, d, 0.2, 21.4, -0.05, [{ x: X(17.2), y: 7.2, w: 3.3, h: 3.3, top: 'oval', splay: 0.35, deep: 0.6, hood: false }, upper]);
   k.at(X(17.55), 0, 0, 0, () => {
-    k.box(TRIM, -3.8, 3.8, 0.2, 1.7, -0.05, 0.2);
+    k.plinth([[-3.8, 0], [3.8, 0]], 1.45, 0.16);
+    k.masonry(-3.8, 3.8, 1.6, 4.6, -0.04, { course: 0.42 });
     k.mould(TRIM, [[-3.8, 0], [3.8, 0]], [[0, 13.1], [0.25, 13.25], [0.25, 13.4], [0, 13.7]]);
     k.leafCornice(7.6, 21.4, 0, 0.4);
     k.parapet(-3.8, 3.8, 21.6, 1.35, 0.12);

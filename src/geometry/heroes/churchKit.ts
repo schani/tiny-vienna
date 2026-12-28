@@ -258,6 +258,8 @@ export class Kit {
     }));
   }
 
+  /** degrees up to which the faces of a moulding turn softly into each other */
+  protected fold = 13;
   /** profile of (projection, height) points, bottom to top, swept with mitred corners along a plan path (x, z) */
   mould(t: Tint, path: V2[], prof: V2[], closed = false, light = 1) {
     const p = closed && area(path) > 0 ? [...path].reverse() : path;
@@ -277,7 +279,7 @@ export class Kit {
     this.smooth(() => {
       for (let i = 0; i < N - (closed ? 0 : 1); i++)
         for (let j = 0; j + 1 < prof.length; j++) this.quad(t, q(i, j), q((i + 1) % N, j), q((i + 1) % N, j + 1), q(i, j + 1), light);
-    }, 13);
+    }, this.fold);
     if (closed) return;
     for (let j = 1; j + 1 < prof.length; j++) {
       this.tri(t, q(0, 0), q(0, j), q(0, j + 1), light);

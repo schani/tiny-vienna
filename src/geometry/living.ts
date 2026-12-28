@@ -45,6 +45,7 @@ export interface LivingCitySystem {
   /** somebody else on foot, for whom drivers brake */
   walker: { x: number; z: number } | null;
   people: () => ReturnType<Crowd['people']>;
+  dogs: () => ReturnType<Crowd['dogs']>;
   /** adds everything that drives */
   movers: (out: Mover[]) => void;
 }
@@ -226,6 +227,7 @@ export function buildLivingCity(
     debugTraffic: () => traffic?.debug() ?? [],
     counts: () => traffic?.counts() ?? {},
     people: () => crowd?.people() ?? [],
+    dogs: () => crowd?.dogs() ?? [],
     grid: () => walkGrid,
     walker: null,
     movers: (out) => {
