@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { note } from '../render/recipes';
 
 /** Lays a covering by hand: courses wander by up to `stray` times 4 cm, and each of the `cols` by `rows` tiles of a drawing has its own tone and tilt; `cols` 0: long sheets, they only wander. */
 export function laidByHand(mat: THREE.MeshStandardMaterial, cols: number, rows: number, stray = 1): THREE.MeshStandardMaterial {
@@ -22,7 +23,7 @@ diffuseColor *= texture2D( map, lay );
 ${cols ? tiles : ''}`
     );
   };
-  mat.userData.laid = [cols, rows, stray];
+  note(mat, 'laid', cols, rows, stray);
   mat.customProgramCacheKey = () => `laid|${cols}|${rows}|${stray}`;
   return mat;
 }
@@ -51,6 +52,7 @@ if ( near > 0.0 ) {
 }`
     );
   };
+  note(mat, 'strewn');
   mat.customProgramCacheKey = () => 'strewn';
   return mat;
 }

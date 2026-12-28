@@ -401,38 +401,72 @@ body {
 .loader {
   position: fixed;
   inset: 0;
-  z-index: 30;
-  display: grid;
-  place-items: center;
-  background: #ebe2d1;
-  transition: opacity 0.35s ease;
+  z-index: 5;
+  overflow: hidden;
+  background: #d9d7d3;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
 }
 
 .loader.hidden {
   opacity: 0;
-  pointer-events: none;
+}
+
+/* as large as the city behind it in the opening view: see src/poster.ts */
+#poster {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: calc(100vh * 1000 / 611.11);
+  max-width: none;
+  transform: translate(-50%, -50%);
+  will-change: transform;
 }
 
 .loader-card {
+  position: absolute;
+  left: 50%;
+  bottom: 118px;
+  transform: translateX(-50%);
+  width: min(280px, 70vw);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 20px 30px;
-  border-radius: 14px;
+  gap: 8px;
+  padding: 11px 16px 13px;
+  border-radius: 12px;
   border: 1.5px solid var(--ink);
   background: var(--paper-solid);
   box-shadow: var(--shadow);
-}
-
-.loader-card strong {
-  font-family: var(--serif);
-  font-size: 28px;
+  text-align: center;
 }
 
 .loader-card span {
   font-size: 12.5px;
-  color: var(--muted);
+  color: var(--ink);
+}
+
+.load-track {
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgba(60, 45, 30, 0.16);
+}
+
+#load-bar {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: #c8312f;
+  transform: scaleX(0);
+  transform-origin: 0 0;
+  transition: transform 0.4s ease-out;
+}
+
+/* they work once the city is there */
+.loading .badge :is(button, input),
+.loading .controls button {
+  opacity: 0.45;
+  pointer-events: none;
 }
 
 .satellite-sheet {

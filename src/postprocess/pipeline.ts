@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { request, requestShadows } from '../render/programs';
+import { request } from '../render/programs';
 
 /** What the last pass has to know about the moment. */
 export interface Mood {
@@ -672,16 +672,11 @@ export class Pipeline {
 
   /** asks for the shader programs of the scene and of the passes over it */
   prepare(scene: THREE.Scene, camera: THREE.Camera) {
-    request(this.renderer, scene, camera, this.sceneTarget);
-    requestShadows(this.renderer, scene, camera, this.sceneTarget);
-    this.quad.material = this.postMat;
-    request(this.renderer, this.postScene, this.postCamera, this.pictureTarget);
-    this.quad.material = this.probeMat;
-    request(this.renderer, this.postScene, this.postCamera, this.probe);
-    this.quad.material = this.meterMat;
-    request(this.renderer, this.postScene, this.postCamera, this.meter);
-    this.quad.material = this.smoothMat;
-    request(this.renderer, this.postScene, this.postCamera, null);
+    request(this.renderer, scene, camera, this.sceneTarget, true);
+    for (const [mat, target] of [[this.postMat, this.pictureTarget], [this.probeMat, this.probe], [this.meterMat, this.meter], [this.smoothMat, null]] as const) {
+      this.quad.material = mat;
+      request(this.renderer, this.postScene, this.postCamera, target);
+    }
   }
 
   /** Depth (0..1) of most of what was last drawn within `reach` CSS pixels of a place (-1..1); null for the background. Waits for the graphics card. */

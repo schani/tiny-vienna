@@ -201,6 +201,8 @@ export const setShapes = (mesh: THREE.InstancedMesh, near: THREE.BufferGeometry,
   reshape(mesh, near);
 };
 
+export const shapesIn = (mesh: THREE.Object3D) => shapes.get(mesh as THREE.InstancedMesh);
+
 /** Shows the instances and shapes that `v` needs. */
 function choose(swarm: Swarm, v: DetailView, mesh = swarm.mesh): void {
   const isFar = v.zoom < FAR_ZOOM;

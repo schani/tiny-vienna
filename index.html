@@ -12,7 +12,7 @@
       rel="stylesheet"
     />
   </head>
-  <body>
+  <body class="loading">
     <div id="canvas-wrap">
       <canvas id="scene"></canvas>
     </div>
@@ -121,9 +121,14 @@
     </footer>
 
     <div class="loader" id="loader">
+      <!-- the opening view, until the city itself is built; other views and times of day do without -->
+      <script>
+        if (!/[?&](view|statue|x|walk|satellite|clock|now|mood|season|weather|az)\b/.test(location.search))
+          document.currentScript.insertAdjacentHTML('afterend', '<img id="poster" src="./poster.webp" alt="" fetchpriority="high" draggable="false" />');
+      </script>
       <div class="loader-card">
-        <strong>Tiny Wien</strong>
-        <span>Crafting 1. Bezirk in 3D…</span>
+        <span id="load-text">Fetching the map…</span>
+        <div class="load-track" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i id="load-bar"></i></div>
       </div>
     </div>
 

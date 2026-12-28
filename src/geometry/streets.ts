@@ -1,6 +1,7 @@
 import { mark } from '../render/shading';
 import { bend } from './life/path';
 import * as THREE from 'three';
+import { breath, due } from '../render/breath';
 import { Corners } from './growing';
 import earcut from 'earcut';
 import type { CityData, Pt2 } from '../types';
@@ -195,7 +196,7 @@ function matKey(t: string, m: string, cx: number, cz: number): string {
   }
 }
 
-export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult {
+export async function buildStreets(detail: RoadsDetail, data: CityData): Promise<StreetsResult> {
   const group = new THREE.Group();
   group.name = 'streets';
   const roadY = detail.roadY;
@@ -205,6 +206,7 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
   // Graben and Kärntner Straße have their own slab patterns (transverse courses)
   const axes: Array<[string, Pt2[]]> = [];
   for (const r of data.roads) {
+    if (due()) await breath();
     if (r.kind !== 'pedestrian') continue;
     if (r.name === 'Graben') axes.push(['graben', r.pts]);
     else if (r.name === 'Kärntner Straße') axes.push(['kaerntner', r.pts]);
@@ -224,9 +226,11 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
   const ringAxes = data.roads.filter((r) => r.name === 'Opernring' || r.name === 'Kärntner Ring').map((r) => r.pts);
   const onRing = (x: number, z: number) => ringAxes.some((pts) => pts.some((p, i) => i > 0 && segDist(x, z, pts[i - 1], p) < 30));
 
+  if (due()) await breath();
   // ---- surfaces
   const surfs: Surf[] = [];
   for (const rec of detail.surfaces) {
+    if (due()) await breath();
     const [t, m, y, ang, outerFlat, ...holeFlats] = rec;
     const outer = unflat(outerFlat);
     let x0 = Infinity,
@@ -330,6 +334,7 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
 
   const tmpC = new THREE.Color();
   for (const s of surfs) {
+    if (due()) await breath();
     // plants grow on it
     if (s.key === 'flower' || s.key === 'shrub') s.key = 'soil';
     const metres = isPaving(s.key) ? 1 : surfTex(s.key).metres;
@@ -369,6 +374,7 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
     }
   }
   for (const [k, b] of buckets) {
+    if (due()) await breath();
     const mat = isPaving(k)
       ? pavingMaterial(k)
       : new THREE.MeshStandardMaterial({
@@ -384,6 +390,7 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
     }
   }
 
+  if (due()) await breath();
   // ---- curbs & steps between height levels
   const curb = new Bucket();
   const granite = new THREE.Color('#ffffff');
@@ -440,6 +447,7 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
     }
   };
   for (const [ax, az, bx, bz, lo, hi, kind] of wallList) {
+    if (due()) await breath();
     const L = Math.hypot(bx - ax, bz - az);
     if (L < 1e-3) continue;
     const dx = (bx - ax) / L,
@@ -495,6 +503,7 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
     group.add(cm);
   }
 
+  if (due()) await breath();
   // ---- paint
   const white = new Bucket();
   const red = new Bucket();
@@ -841,6 +850,7 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
     }
   }
 
+  if (due()) await breath();
   const paintMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
   mark(paintMat, 'G_WORN');
   for (const [b, name] of [
@@ -854,12 +864,14 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
     }
   }
 
+  if (due()) await breath();
   // ---- tram rails: two grooved rails per OSM track, 1435 mm gauge
   const steel = new Bucket();
   const groove = new Bucket();
   const STEEL = new THREE.Color('#a19f9a');
   const GROOVE = new THREE.Color('#3a3836');
   for (const tr of detail.trams) {
+    if (due()) await breath();
     const pts = bend(unflat(tr)) as Pt2[];
     const offs = (o: number): Pt2[] =>
       pts.map((p, i) => {
@@ -891,6 +903,7 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
     group.add(gm);
   }
 
+  if (due()) await breath();
   // ---- speed thresholds (FMZK Fahrbahnschwelle): low granite-sett humps
   const humpTop = new Bucket();
   const humpSide = new Bucket();
@@ -927,6 +940,7 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
   const hs = humpSide.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }));
   if (hs) group.add(hs);
 
+  if (due()) await breath();
   // ---- cast iron: gullies along curbs, manholes on carriageways, covers in pedestrian zones, tree grates
   const iron = new Bucket();
   const IRON = new THREE.Color('#ffffff');
@@ -974,6 +988,7 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
   }
   const carKinds = new Set(['primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street', 'service']);
   for (const r of data.roads) {
+    if (due()) await breath();
     const ped = r.kind === 'pedestrian';
     if (!carKinds.has(r.kind) && !ped) continue;
     let acc = 6 + hash(r.pts[0][0], r.pts[0][1]) * 20;
@@ -1009,6 +1024,7 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
     group.add(im);
   }
 
+  if (due()) await breath();
   const flow = getStreetscapeData();
   group.add(
     buildGrime({
@@ -1025,6 +1041,7 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
     })
   );
 
+  if (due()) await breath();
   if (excavation) group.add(buildExcavation(excavation, heightAt, detail.features));
   if (detail.features.ramps) group.add(buildRamps(detail.features.ramps));
 

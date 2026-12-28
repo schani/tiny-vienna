@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { breath, due } from '../render/breath';
 import earcut from 'earcut';
 import type { AreaRecord, BuildingRecord, CityData, Pt2, RoadRecord } from '../types';
 import { edgeDepth, OUTLINE, OUTLINE_BOX, outlineAt } from '../outline';
@@ -272,10 +273,10 @@ function createLampPoolTexture(): THREE.CanvasTexture {
   return smooth(c, false);
 }
 
-function buildStreetFurniture(
+async function buildStreetFurniture(
   data: CityData,
   isClear: (x: number, z: number) => boolean
-): GroundBuildResult {
+): Promise<GroundBuildResult> {
   const group = new THREE.Group();
   const lampGlobeMat = new THREE.MeshStandardMaterial({
     color: '#fff6de',
@@ -293,7 +294,7 @@ function buildStreetFurniture(
 
   // Real street furniture from OSM + Stadt Wien OGD (public/data/streetscape.json)
   const streetscape = getStreetscapeData();
-  const props = streetscape && buildStreetscape(streetscape, isClear, lampGlobeMat, lampHaloMat);
+  const props = streetscape && await buildStreetscape(streetscape, isClear, lampGlobeMat, lampHaloMat);
   if (props) group.add(props.group);
 
   // ---------------------------------------------------------------------------
@@ -354,14 +355,14 @@ function isParkWalkway(pts: Pt2[]): boolean {
   return inBurggarten || inSchillerpark;
 }
 
-export function buildGround(
+export async function buildGround(
   data: CityData,
   statueClearings: Array<{ x: number; z: number; r: number }> = [],
   detail: RoadsDetail | null = null
-): GroundBuildResult {
+): Promise<GroundBuildResult> {
   const group = new THREE.Group();
   group.name = 'ground';
-  const streets = detail ? buildStreets(detail, data) : null;
+  const streets = detail ? await buildStreets(detail, data) : null;
   if (streets) group.add(streets.group);
   const covered = (pts: Pt2[], frac: number) => {
     if (!streets) return false;
@@ -403,6 +404,7 @@ export function buildGround(
   const plinthW = OUTLINE_BOX.x1 - OUTLINE_BOX.x0;
   const plinthD = OUTLINE_BOX.z1 - OUTLINE_BOX.z0;
 
+  if (due()) await breath();
   // 1. Tactile miniature diorama plinth with cobblestone base
   const sideMat = new THREE.MeshStandardMaterial({ color: '#c4b49a', roughness: 0.92 });
   const pits = streets?.pits ?? [];
@@ -458,6 +460,7 @@ export function buildGround(
   ledgeMesh.position.y = -1.5;
   group.add(ledgeMesh);
 
+  if (due()) await breath();
   // 2. Parks and lawns
   const lawn = shared(grassTex);
   const parkPos: number[] = [],
@@ -475,6 +478,7 @@ export function buildGround(
   if (parkPos.length) group.add(makeFlatMesh(parkPos, parkUv, '#f0f5e4', 0.93, 0, lawn.tex));
   if (grassPos.length) group.add(makeFlatMesh(grassPos, grassUv, '#e6eed8', 0.93, 0, lawn.tex));
 
+  if (due()) await breath();
   // 3. Squares
   const plazaPos: number[] = [],
     plazaUv: number[] = [];
@@ -483,6 +487,7 @@ export function buildGround(
     addPolygonMesh(plazaPos, plazaUv, pl.outer, 0.182, 1);
   }
 
+  if (due()) await breath();
   // 5. Streets that the surveyed surfaces leave out
   const curbPos: number[] = [],
     curbUv: number[] = [];
@@ -532,6 +537,7 @@ export function buildGround(
   if (cyclePos.length) group.add(paved(cyclePos, cycleUv, bikeGreenTex));
   if (majorRoadPos.length) group.add(laid(majorRoadPos, majorRoadUv, 'asphalt'));
 
+  if (due()) await breath();
   // 6. Steel Ringstraße tram rails + track bed
   const railBedPos: number[] = [],
     railBedUv: number[] = [];
@@ -544,18 +550,21 @@ export function buildGround(
   if (railBedPos.length) group.add(makeFlatMesh(railBedPos, railBedUv, '#958e83', 0.85));
   if (railPos.length) group.add(makeFlatMesh(railPos, railUv, '#6e6a64', 0.48, 0.45));
 
+  if (due()) await breath();
   // 7. Keep street furniture off monuments and the pond
   const blockedCircles: Array<{ x: number; z: number; r: number }> = [
     ...statueClearings,
     { x: -309.9, z: 189.2, r: 16 }, // Burggarten pond
   ];
 
+  if (due()) await breath();
   // 8. Burggarten red-flower treble clef and flower parterres
   group.add(buildBurggartenHighlights());
 
+  if (due()) await breath();
   // 11. Rich Viennese Street Furniture & Micro-Props (collision-verified!)
   const isClear = buildClearanceTester(data.buildings, blockedCircles);
-  const { group: furnitureGroup, lampGlobeMat, lampHaloMat, seats, chairs } = buildStreetFurniture(data, isClear);
+  const { group: furnitureGroup, lampGlobeMat, lampHaloMat, seats, chairs } = await buildStreetFurniture(data, isClear);
   group.add(furnitureGroup);
 
   return { group, lampGlobeMat, lampHaloMat, seats, chairs, beds: streets?.beds };

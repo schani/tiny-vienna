@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { breath, due } from '../render/breath';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bush, hedge, plantMat } from './trees';
 import { setShapes } from '../render/detail';
@@ -183,30 +184,43 @@ export interface StreetscapeResult {
   chairs: Xf[];
 }
 
-export function buildStreetscape(
+export async function buildStreetscape(
   data: StreetscapeData,
   isClear: (x: number, z: number) => boolean,
   lampGlobeMat: THREE.MeshStandardMaterial,
   lampHaloMat: THREE.MeshBasicMaterial
-): StreetscapeResult {
+): Promise<StreetscapeResult> {
   const group = new THREE.Group();
   group.name = 'streetscape';
 
+  if (due()) await breath();
   buildLamps(group, data, isClear, lampGlobeMat, lampHaloMat);
+  if (due()) await breath();
   buildSeatingAndBins(group, data, isClear);
+  if (due()) await breath();
   buildBollardsAndBikes(group, data, isClear);
+  if (due()) await breath();
   buildAdvertising(group, data, isClear, lampGlobeMat);
+  if (due()) await breath();
   buildUtilities(group, data, isClear, lampGlobeMat);
+  if (due()) await breath();
   buildStairwells(group, data, lampGlobeMat);
+  if (due()) await breath();
   buildTransit(group, data, isClear, lampGlobeMat);
+  if (due()) await breath();
   buildPavilions(group, data, lampGlobeMat);
+  if (due()) await breath();
   buildGreenery(group, data);
   const cafes = new THREE.Group();
   cafes.name = 'cafe-gardens';
+  if (due()) await breath();
   const chairs = buildSchanigarten(cafes, data, isClear);
   group.add(cafes);
+  if (due()) await breath();
   buildFences(group, data, lampGlobeMat);
+  if (due()) await breath();
   buildNamePlates(group, data);
+  if (due()) await breath();
   buildClock(group);
   const seats = data.benches.filter(([x, z, , v]) => v !== 'stone' && isClear(x, z)).map(([x, z, yaw]): [number, number, number] => [x, z, yaw]);
   return { group, seats, chairs };

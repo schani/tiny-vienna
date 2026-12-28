@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { note } from '../render/recipes';
 import { Corners, Extra } from './growing';
 import type { BuildingArchetype } from '../palette';
 import { roomMaterial, roomOf, type DisplayTile, type Unit } from './shopRooms';
@@ -284,6 +285,28 @@ export interface ShopfrontStats {
   dropped: number;
   generic: number;
   portals: number;
+}
+
+/** A lit sign shines in the colours of its corners. */
+export function ownGlow(mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= vColor;');
+  };
+  note(mat, 'ownGlow');
+  mat.customProgramCacheKey = () => 'own-glow';
+  return mat;
+}
+
+/** The valance of an awning flaps inwards, never over its lettering. */
+export function flapping(mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float gTime, gWind;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+  if ( abs( normal.y ) < 0.3 ) transformed += normal * gWind * 0.05 * ( sin( gTime * 4.3 + ( position.x + position.z ) * 1.6 ) - 1.0 );`);
+  };
+  note(mat, 'flap');
+  return mat;
 }
 
 export function buildShopfronts(
@@ -1011,12 +1034,7 @@ export function buildShopfronts(
   const glassMat = roomMaterial();
   const letterMat = letterMaterial(letters.texture, '#5a4a30', 0.35);
   const litLetterMat = letterMaterial(letters.texture, '#fff2d0', 0.1);
-  const ownGlow: THREE.Material['onBeforeCompile'] = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= vColor;');
-  };
-  const lightboxMat = new THREE.MeshStandardMaterial({ map: trim.map, vertexColors: true, roughness: 0.6, emissive: new THREE.Color('#8f897c'), emissiveIntensity: 0 });
-  lightboxMat.onBeforeCompile = ownGlow;
-  lightboxMat.customProgramCacheKey = () => 'own-glow';
+  const lightboxMat = ownGlow(new THREE.MeshStandardMaterial({ map: trim.map, vertexColors: true, roughness: 0.6, emissive: new THREE.Color('#8f897c'), emissiveIntensity: 0 }));
   const signMat = new THREE.MeshStandardMaterial({
     map: icons.map,
     emissiveMap: icons.map,
@@ -1026,7 +1044,7 @@ export function buildShopfronts(
     roughness: 0.7,
     alphaTest: 0.5,
   });
-  const awningMat = new THREE.MeshStandardMaterial({ map: trim.map, vertexColors: true, side: THREE.DoubleSide, roughness: 0.85 });
+  const awningMat = flapping(new THREE.MeshStandardMaterial({ map: trim.map, vertexColors: true, side: THREE.DoubleSide, roughness: 0.85 }));
   const glowMat = new THREE.MeshLambertMaterial({
     color: '#000000',
     emissive: new THREE.Color('#9a6a34'),
@@ -1045,13 +1063,6 @@ export function buildShopfronts(
   add(litLetterB, litLetterMat, false);
   add(lightboxB, lightboxMat);
   add(signB, signMat);
-  // the valance flaps inwards, never over its lettering
-  awningMat.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float gTime, gWind;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-  if ( abs( normal.y ) < 0.3 ) transformed += normal * gWind * 0.05 * ( sin( gTime * 4.3 + ( position.x + position.z ) * 1.6 ) - 1.0 );`);
-  };
   // drawn together, else the moving cloth covers its lettering; smaller than a pixel from further away
   const still = group.children.length;
   add(awnB, awningMat);

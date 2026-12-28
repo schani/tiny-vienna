@@ -2,7 +2,15 @@ import * as THREE from 'three';
 import { free } from '../render/free';
 import { shapesOf } from '../render/shapes';
 import { memoryOf, type Result } from '../render/weld';
-import { laidByHand } from './roofSheets';
+import { setShapes, shapesIn } from '../render/detail';
+import { recipesOf, stock, type Recipe, type RecipeName } from '../render/recipes';
+import { covered } from './cover';
+import { glazed, type Glazing } from './facadeMaterial';
+import { laidByHand, strewn } from './roofSheets';
+import { flapping, ownGlow } from './shopfronts';
+import { lettered } from './shopLetters';
+import { furnished } from './shopRooms';
+import { leafTexture } from './trees';
 
 /**
  * Sends finished meshes from a worker to the page. Corner data moves without a copy;
@@ -12,8 +20,9 @@ import { laidByHand } from './roofSheets';
 type Buffered = THREE.TypedArray;
 interface PackedAttribute { array: Buffered; size: number; normalized: boolean; per: number }
 interface PackedGeometry { attributes: Record<string, PackedAttribute>; index: PackedAttribute | null; groups: THREE.BufferGeometry['groups']; sphere: number[] | null }
-interface PackedTexture { width: number; height: number; data: Uint8ClampedArray | Uint8Array; props: Record<string, unknown>; offset: number[]; repeat: number[]; center: number[] }
-interface PackedMaterial { type: string; props: Record<string, unknown>; colors: Record<string, number[]>; textures: Record<string, number>; defines?: Record<string, unknown> }
+/** without `data`: a picture that comes from elsewhere, by its name */
+interface PackedTexture { width: number; height: number; data: Uint8ClampedArray | Uint8Array | null; props: Record<string, unknown>; offset: number[]; repeat: number[]; center: number[] }
+interface PackedMaterial { type: string; props: Record<string, unknown>; colors: Record<string, number[]>; textures: Record<string, number>; defines?: Record<string, unknown>; /** a picture among what one was given: `{ texture }`, its number */ recipes: Recipe[] }
 interface PackedMesh {
   name: string;
   matrix: number[];
@@ -23,16 +32,22 @@ interface PackedMesh {
   flags: { castShadow: boolean; receiveShadow: boolean; renderOrder: number; visible: boolean; frustumCulled: boolean };
   userData: Record<string, unknown>;
   instances?: { count: number; matrix: Float32Array; color: Float32Array | null };
+  /** other shapes for other zooms, see `setShapes` */
+  twins?: { near: number; far: number; mid: number; close: number };
 }
 export interface Parcel { name: string; matrix: number[]; geometries: PackedGeometry[]; textures: PackedTexture[]; materials: PackedMaterial[]; meshes: PackedMesh[] }
 
 const TYPES = { MeshStandardMaterial: THREE.MeshStandardMaterial, MeshBasicMaterial: THREE.MeshBasicMaterial, MeshLambertMaterial: THREE.MeshLambertMaterial, MeshPhysicalMaterial: THREE.MeshPhysicalMaterial } as const;
-const TEXTURE_PROPS = ['name', 'mapping', 'channel', 'wrapS', 'wrapT', 'magFilter', 'minFilter', 'anisotropy', 'colorSpace', 'flipY', 'generateMipmaps', 'premultiplyAlpha', 'unpackAlignment', 'rotation'] as const;
+const TEXTURE_PROPS = ['name', 'mapping', 'channel', 'wrapS', 'wrapT', 'magFilter', 'minFilter', 'anisotropy', 'colorSpace', 'flipY', 'generateMipmaps', 'premultiplyAlpha', 'unpackAlignment', 'rotation', 'format', 'type'] as const;
+const COOKS: Record<RecipeName, (m: THREE.MeshStandardMaterial, ...args: any[]) => unknown> = {
+  laid: laidByHand, strewn, covered, letters: lettered, rooms: furnished, ownGlow, flap: flapping,
+  facade: (m, rooms: THREE.Texture, of: Glazing) => glazed(m, rooms, of),
+};
 /** set by the constructor or by three while drawing */
 const SKIP = new Set(['uuid', 'type', 'version', 'defines', '_listeners', 'onBeforeCompile', 'customProgramCacheKey']);
 
-/** `extra`: materials to send even if no mesh shows them; the result gives their numbers. */
-export function pack(root: THREE.Object3D, extra: THREE.Material[] = []): { parcel: Parcel; extra: number[]; moved: Transferable[] } {
+/** `extra`: materials to send even if no mesh shows them; the result gives their numbers. `stocks`: whether to send the pictures in stock, or only their names. */
+export function pack(root: THREE.Object3D, extra: THREE.Material[] = [], stocks = true): { parcel: Parcel; extra: number[]; moved: Transferable[] } {
   root.updateMatrixWorld(true);
   const out: Parcel = { name: root.name, matrix: root.matrixWorld.toArray(), geometries: [], textures: [], materials: [], meshes: [] };
   const moved = new Set<Transferable>();
@@ -61,15 +76,16 @@ export function pack(root: THREE.Object3D, extra: THREE.Material[] = []): { parc
   };
   const texture = (t: THREE.Texture): PackedTexture => {
     const { width, height, data } = t.image as { width: number; height: number; data?: Uint8Array };
-    const pixels = data ?? (t.image as OffscreenCanvas).getContext('2d')!.getImageData(0, 0, width, height).data;
-    return { width, height, data: array(pixels), props: Object.fromEntries(TEXTURE_PROPS.map((p) => [p, t[p]])), offset: t.offset.toArray(), repeat: t.repeat.toArray(), center: t.center.toArray() };
+    const elsewhere = t.name === 'leaves' || (!stocks && stock.has(t.name));
+    const pixels = elsewhere ? null : data ?? (t.image as OffscreenCanvas).getContext('2d')!.getImageData(0, 0, width, height).data;
+    return { width, height, data: pixels && array(pixels), props: Object.fromEntries(TEXTURE_PROPS.map((p) => [p, t[p]])), offset: t.offset.toArray(), repeat: t.repeat.toArray(), center: t.center.toArray() };
   };
   const material = (m: THREE.Material): PackedMaterial => {
     const type = m.type as keyof typeof TYPES;
-    const { laid } = m.userData;
-    if (!TYPES[type] || (m.customProgramCacheKey() && !laid)) throw new Error(`material ${m.type} ${m.name} cannot be sent`);
+    const recipes = recipesOf(m).map(([name, ...args]): Recipe => [name, ...args.map((a) => (a instanceof THREE.Texture ? { texture: once(a, out.textures, texture) } : a))]);
+    if (!TYPES[type] || (m.customProgramCacheKey() && !recipes.length)) throw new Error(`material ${m.type} ${m.name} cannot be sent`);
     const plain = new TYPES[type]() as unknown as Record<string, unknown>;
-    const p: PackedMaterial = { type, props: {}, colors: {}, textures: {}, defines: m.defines };
+    const p: PackedMaterial = { type, props: {}, colors: {}, textures: {}, defines: m.defines, recipes };
     for (const [k, v] of Object.entries(m)) {
       if (SKIP.has(k)) continue;
       if (v instanceof THREE.Color) p.colors[k] = v.toArray();
@@ -84,6 +100,8 @@ export function pack(root: THREE.Object3D, extra: THREE.Material[] = []): { parc
     if (!m.isMesh) return;
     const shape = m.userData.shape as Result | undefined;
     if (shape) for (const a of memoryOf(shape)) moved.add(a);
+    const twins = shapesIn(m);
+    const shapeOf = (g: THREE.BufferGeometry) => once(g, out.geometries, geometry);
     out.meshes.push({
       name: m.name,
       matrix: m.matrixWorld.toArray(),
@@ -92,14 +110,16 @@ export function pack(root: THREE.Object3D, extra: THREE.Material[] = []): { parc
       flags: { castShadow: m.castShadow, receiveShadow: m.receiveShadow, renderOrder: m.renderOrder, visible: m.visible, frustumCulled: m.frustumCulled },
       userData: m.userData,
       instances: m.isInstancedMesh ? { count: m.count, matrix: array(m.instanceMatrix.array as Float32Array), color: m.instanceColor ? array(m.instanceColor.array as Float32Array) : null } : undefined,
+      twins: twins && { near: shapeOf(twins.near), far: shapeOf(twins.far), mid: shapeOf(twins.mid), close: twins.close },
     });
   });
   const wanted = extra.map(mat);
+  if (stocks) for (const t of stock.values()) once(t, out.textures, texture);
   return { parcel: out, extra: wanted, moved: [...moved] };
 }
 
 /** drawings that several landmarks use, by name */
-const shared = new Map<string, THREE.DataTexture>();
+const shared = new Map<string, THREE.Texture>();
 
 /** `materials`: by the numbers `pack` gave them */
 export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Material[] } {
@@ -114,8 +134,9 @@ export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Materi
   });
   const textures = p.textures.map((t) => {
     const name = String(t.props.name ?? '');
-    const known = shared.get(name);
+    const known = name === 'leaves' ? leafTexture() : shared.get(name);
     if (known) return known;
+    if (!t.data) throw new Error(`${name} is not in stock`);
     const tex = new THREE.DataTexture(new Uint8Array(t.data.buffer as ArrayBuffer), t.width, t.height);
     Object.assign(tex, t.props);
     tex.offset.fromArray(t.offset);
@@ -127,7 +148,7 @@ export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Materi
       free(tex.image.data as Uint8Array);
       (tex.image as { data: unknown }).data = null;
     };
-    if (name.startsWith('kit-')) shared.set(name, tex);
+    if (/^(kit|stock)-/.test(name)) shared.set(name, tex);
     return tex;
   });
   const materials = p.materials.map((m) => {
@@ -137,7 +158,7 @@ export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Materi
     const slots = mat as unknown as Record<string, unknown>;
     for (const [k, c] of Object.entries(m.colors)) (slots[k] as THREE.Color).fromArray(c);
     for (const [k, t] of Object.entries(m.textures)) slots[k] = textures[t];
-    if (mat.userData.laid) laidByHand(mat as THREE.MeshStandardMaterial, ...(mat.userData.laid as [number, number, number]));
+    for (const [name, ...args] of m.recipes) COOKS[name](mat as THREE.MeshStandardMaterial, ...args.map((a) => ((a as { texture?: number } | null)?.texture !== undefined ? textures[(a as { texture: number }).texture] : a)));
     return mat as THREE.Material;
   });
   const group = new THREE.Group();
@@ -151,6 +172,7 @@ export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Materi
       inst.count = m.instances.count;
       inst.instanceMatrix = new THREE.InstancedBufferAttribute(m.instances.matrix, 16);
       if (m.instances.color) inst.instanceColor = new THREE.InstancedBufferAttribute(m.instances.color, 3);
+      if (m.twins) setShapes(inst, geometries[m.twins.near], geometries[m.twins.far], m.twins.close, geometries[m.twins.mid]);
       mesh = inst;
     } else mesh = new THREE.Mesh(m.geometry < 0 ? shapesOf((m.userData.shape as Result).near!, m.userData.shape as Result, false)[0] : geometries[m.geometry], own);
     mesh.name = m.name;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { note } from '../render/recipes';
 import { canvas, type UvRect } from './shopTextures';
 
 export type Face =
@@ -13,7 +14,7 @@ export interface Setting {
 }
 
 /** Fonts that come with the common systems, the closest first. */
-const FONTS: Record<Face, string> = {
+export const FONTS: Record<Face, string> = {
   grotesk: '500 # "Helvetica Neue", Helvetica, Arial, "Liberation Sans", Roboto, sans-serif',
   bold: '700 # "Helvetica Neue", Helvetica, Arial, "Liberation Sans", Roboto, sans-serif',
   light: '300 # "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif',
@@ -235,6 +236,11 @@ export function letterMaterial(texture: THREE.Texture, glow: string, metalness: 
     emissive: new THREE.Color(glow),
     emissiveIntensity: 0,
   });
+  return lettered(mat);
+}
+
+/** Sharp edges from the distances in the texture. */
+export function lettered(mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
   mat.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -246,6 +252,7 @@ if ( diffuseColor.a < 0.02 ) discard;`,
       )
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor;');
   };
+  note(mat, 'letters');
   mat.customProgramCacheKey = () => 'letters';
   return mat;
 }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { note } from '../render/recipes';
 
 /**
  * What lies behind the shop windows. Every shop is one room of its own size, with its own floor, ceiling, walls, lamps and furniture,
@@ -1196,8 +1197,9 @@ vec3 lit = room * open;
 `;
 
 /** Window panes: behind each lies a furnished room, computed in the shader. The vertex colour is that of the frame. */
-export function roomMaterial(): THREE.MeshStandardMaterial {
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0 });
+export const roomMaterial = (): THREE.MeshStandardMaterial => furnished(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0 }));
+/** Puts the shop behind the pane. */
+export function furnished(mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
@@ -1217,6 +1219,7 @@ vOut = normalize( vec3( normal.x, 0.0, normal.z ) );`);
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( 0.26, isOrthographic ? 0.3 : 0.06, open );')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance = lit;');
   };
+  note(mat, 'rooms');
   mat.customProgramCacheKey = () => 'shop-room';
   return mat;
 }

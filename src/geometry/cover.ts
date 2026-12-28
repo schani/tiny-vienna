@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { note } from '../render/recipes';
 import { G } from '../render/shading';
 
 /**
@@ -25,10 +26,13 @@ export enum Ground {
 /** warm and pale: slabs or boards of a terrace */
 const kindOf = (r: number, g: number, b: number, i: number): Ground => (i === 1 ? Ground.Leaves : r > 112 && r - b > 9 && r - g > 3 && r - g < 21 && r - b < 58 ? Ground.Paving : Ground.Plain);
 
-export async function loadCover(): Promise<void> {
-  const res = await fetch('./data/cover.bin');
-  if (!res.ok) return;
-  const packed = await res.arrayBuffer();
+/** as it comes, to hand on to workers as well */
+export async function fetchCover(): Promise<ArrayBuffer | null> {
+  const res = await fetch('./data/cover.bin').catch(() => null);
+  return res?.ok ? res.arrayBuffer() : null;
+}
+export async function openCover(packed: ArrayBuffer | null): Promise<void> {
+  if (!packed) return;
   // some servers unpack it on the way
   const raw = new Uint8Array(packed, 0, 2)[0] === 0x1f ? await new Response(new Response(packed).body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : packed;
   const head = new DataView(raw);
@@ -185,6 +189,7 @@ export function covered<T extends THREE.MeshStandardMaterial>(mat: T, deck?: num
     own.call(mat, shader, renderer);
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', PARS).replace('#include <color_fragment>', COLOR);
   };
+  note(mat, 'covered', deck);
   mat.customProgramCacheKey = () => `${key} covered`;
   if (deck) mat.defines = { ...mat.defines, G_DECK: deck.toFixed(3) };
   return mat;

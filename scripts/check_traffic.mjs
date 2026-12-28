@@ -216,3 +216,5 @@ if (process.env.CLEAR) {
   await writeFile(join(root, 'public/data/traffic.json'), JSON.stringify(T));
   console.log('cleared', before - T.parkedCars.length);
 }
+// the page's code leaves a message channel open
+process.exit();

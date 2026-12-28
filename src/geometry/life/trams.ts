@@ -96,10 +96,10 @@ export function buildTrams(T: TrafficData): Trams {
       const [ax, az] = pts[k], dx = pts[k + 1][0] - ax, dz = pts[k + 1][1] - az, l = Math.hypot(dx, dz) || 1;
       for (const { a, b, lights } of road.streets) {
         const ux = b[0] - a[0], uz = b[1] - a[1], det = dx * uz - dz * ux;
-        const slant = Math.abs(det) / (l * Math.hypot(ux, uz) || 1);
-        if (slant < 0.15) continue;
         const t = ((a[0] - ax) * uz - (a[1] - az) * ux) / det, u = ((a[0] - ax) * dz - (a[1] - az) * dx) / det;
         if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+        const slant = Math.abs(det) / (l * Math.hypot(ux, uz) || 1);
+        if (slant < 0.15) continue;
         meets.push([d + t * l, 2 + 3 / slant]);
         if (lights && slant > 0.5) crossings.push([d + t * l, Math.atan2(dx, dz)]);
       }

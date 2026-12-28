@@ -57,48 +57,91 @@ export function unify(root: THREE.Object3D, squash: (m: THREE.Material) => void,
   }
 }
 
-/** Asks the driver for all programs `scene` needs when drawn to `target`, without waiting for them. */
-export function request(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, target: THREE.WebGLRenderTarget | null): void {
-  const old = renderer.getRenderTarget();
-  renderer.setRenderTarget(target);
-  renderer.compile(scene, camera);
-  renderer.setRenderTarget(old);
+const waiting: Array<() => void> = [];
+/** how many programs the driver gets at once: it compiles one after the other, and all that is drawn meanwhile waits behind them */
+const AT_ONCE = 6;
+/** passed as soon as the driver has worked off the last lot; asking the programs themselves would hold up the page */
+let fence: WebGLSync | null = null;
+let looking = false;
+
+function look(renderer: THREE.WebGLRenderer): void {
+  const gl = renderer.getContext() as WebGL2RenderingContext;
+  if (fence && gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.SIGNALED) {
+    gl.deleteSync(fence);
+    fence = null;
+  }
+  if (!fence && waiting.length) {
+    const programs = renderer.info.programs!, before = programs.length;
+    while (waiting.length && programs.length < before + AT_ONCE) waiting.shift()!();
+    fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+  }
+  looking = !!fence;
+  if (looking) setTimeout(() => look(renderer), 4);
 }
 
-/** The same for the shadow pass. */
-export function requestShadows(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, target: THREE.WebGLRenderTarget): void {
-  const stage = new THREE.Scene();
-  const seen = new Set<string>();
+const asked = new WeakMap<THREE.Material, Set<string>>();
+/** whether a mesh needs a program that none asked for yet */
+function isNew(material: THREE.Material, o: THREE.Object3D, target: THREE.WebGLRenderTarget | null): boolean {
+  const g = (o as THREE.Mesh).geometry, inst = o as THREE.InstancedMesh;
+  const key = [material.customProgramCacheKey().length, target?.texture.id, o.type, !!inst.isInstancedMesh, !!inst.instanceColor, !!inst.morphTexture, ...['uv', 'uv1', 'color', 'normal', 'tangent'].map((a) => g.getAttribute(a)?.itemSize)].join();
+  let keys = asked.get(material);
+  if (!keys) asked.set(material, (keys = new Set()));
+  if (keys.has(key)) return false;
+  keys.add(key);
+  return true;
+}
+
+/** Has the driver compile all programs `scene` needs when drawn to `target`, a few at a time, without waiting for them. */
+export function request(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, target: THREE.WebGLRenderTarget | null, shadows = false): void {
   scene.traverse((o) => {
     const m = o as THREE.Mesh;
-    const key = `${m.customDepthMaterial?.uuid}${(m as THREE.InstancedMesh).isInstancedMesh}`;
-    if (!m.isMesh || !m.castShadow || !m.customDepthMaterial || seen.has(key)) return;
-    seen.add(key);
-    const twin = (m as THREE.InstancedMesh).isInstancedMesh ? new THREE.InstancedMesh(m.geometry, m.customDepthMaterial, 1) : new THREE.Mesh(m.geometry, m.customDepthMaterial);
-    if ((twin as THREE.InstancedMesh).isInstancedMesh && (m as THREE.InstancedMesh).instanceColor) (twin as THREE.InstancedMesh).instanceColor = TINT;
-    const side = Array.isArray(m.material) ? m.material[0].side : m.material.side;
-    // as three turns it round when drawing shadows
-    m.customDepthMaterial.side = side === THREE.FrontSide ? THREE.BackSide : side === THREE.BackSide ? THREE.FrontSide : side;
-    stage.add(twin);
+    if (!m.isMesh && !(o as THREE.Points).isPoints && !(o as THREE.Line).isLine && !(o as THREE.Sprite).isSprite) return;
+    for (const material of Array.isArray(m.material) ? m.material : [m.material]) {
+      if (isNew(material, o, target)) waiting.push(() => compile(renderer, twin(o, material), scene, camera, target));
+      const depth = m.customDepthMaterial;
+      if (!shadows || !m.castShadow || !depth) continue;
+      const side = material.shadowSide ?? (material.side === THREE.FrontSide ? THREE.BackSide : material.side === THREE.BackSide ? THREE.FrontSide : material.side);
+      const map = (material as THREE.MeshStandardMaterial).map ?? null;
+      const alphaMap = (material as THREE.MeshStandardMaterial).alphaMap ?? null;
+      const key = `${depth.uuid}${side}${!!map}${!!alphaMap}${material.alphaTest > 0}${(o as THREE.InstancedMesh).isInstancedMesh}`;
+      if (askedDepth.has(key)) continue;
+      askedDepth.add(key);
+      waiting.push(() => {
+        // as three sets it up when drawing shadows
+        Object.assign(depth, { side, map, alphaMap, alphaTest: material.alphaTest });
+        const { fog } = scene;
+        scene.fog = null;
+        compile(renderer, twin(o, depth), scene, camera, target);
+        scene.fog = fog;
+      });
+    }
   });
+  if (!looking) look(renderer);
+}
+const askedDepth = new Set<string>();
+
+/** a mesh of the same kind, alone */
+function twin(o: THREE.Object3D, material: THREE.Material): THREE.Object3D {
+  const t = Object.create(o) as THREE.Mesh;
+  return Object.assign(t, { material, children: [] });
+}
+
+function compile(renderer: THREE.WebGLRenderer, o: THREE.Object3D, scene: THREE.Scene, camera: THREE.Camera, target: THREE.WebGLRenderTarget | null): void {
   const old = renderer.getRenderTarget();
-  const { fog } = scene;
-  scene.fog = null;
   renderer.setRenderTarget(target);
-  renderer.compile(stage, camera, scene);
+  renderer.compile(o, camera, scene);
   renderer.setRenderTarget(old);
-  scene.fog = fog;
 }
 
 /** Resolves when the graphics driver has finished all programs asked for so far. */
-export function compiled(renderer: THREE.WebGLRenderer): Promise<void> {
-  const open = new Set(renderer.info.programs as unknown as Array<{ isReady: () => boolean }>);
-  return new Promise((done) => {
-    const look = () => {
-      for (const p of open) if (p.isReady()) open.delete(p);
-      if (open.size) setTimeout(look, 10);
+export const compiled = (renderer: THREE.WebGLRenderer): Promise<void> =>
+  new Promise((done) => {
+    let open: Array<{ isReady: () => boolean }> | null = null;
+    const wait = () => {
+      if (!looking) open = (open ?? (renderer.info.programs as unknown as Array<{ isReady: () => boolean }>)).filter((p) => !p.isReady());
+      if (looking || open?.length) setTimeout(wait, 4);
       else done();
     };
-    look();
+    wait();
   });
-}

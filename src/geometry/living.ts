@@ -1,3 +1,4 @@
+import { breath } from '../render/breath';
 import * as THREE from 'three';
 import type { CityData } from '../types';
 import { BLOCK, PARKED, type WalkGrid } from './life/grid';
@@ -26,6 +27,8 @@ export interface LivingCitySystem {
   /** chooses their shapes for a view */
   settleParked: (zoom: number, at: { x: number; z: number }) => void;
   update: (dt: number) => void;
+  /** where steam and smoke come from */
+  rise: (steam: SmokeSource[], chimneys: SmokeSource[]) => void;
   setNightMode: (night: boolean) => void;
   setFrozen: (frozen: boolean) => void;
   /** what people wear */
@@ -62,10 +65,10 @@ export interface LivingCitySystem {
  */
 export function buildLivingCity(
   data: CityData,
-  steam: SmokeSource[],
-  chimneys: SmokeSource[],
-  seats: Array<[number, number, number]>,
-  chairs: Xf[],
+  /** the models of people and dogs */
+  figures: Promise<unknown>,
+  /** where people sit, once the ground is laid */
+  ground: Promise<{ seats: Array<[number, number, number]>; chairs: Xf[] }>,
   /** parked vehicles have come or gone */
   onParked: () => void
 ): LivingCitySystem {
@@ -83,17 +86,21 @@ export function buildLivingCity(
   let rain = false;
 
   const j = (u: string) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  Promise.all([j('./data/traffic.json'), j('./data/statues.json'), j('./data/streetscape.json'), j('./data/roads-detail.json')]).then(([T, statues, ss, rd]) => {
+  Promise.all([j('./data/traffic.json'), j('./data/statues.json'), j('./data/streetscape.json'), j('./data/roads-detail.json'), figures, ground]).then(async ([T, statues, ss, rd, , { seats, chairs }]) => {
     if (!T) return;
     const grid = (walkGrid = buildWalkMap(data, T as TrafficData, (statues ?? []) as StatueLite[], ss as StreetscapeLite | null, rd as RoadsDetailLite | null));
+    await breath();
     traffic = buildTraffic(T, grid);
+    await breath();
     for (const { x, z, r } of Object.values(SCENE_SPOTS).flat()) grid.stampCircle(x, z, r, BLOCK);
     traffic.fence(grid);
+    await breath();
     crowd = buildCrowd(T, grid, 4800, (out) => {
       traffic?.movers(out);
       trams?.movers(out);
     }, road);
     for (const d of traffic.drivers) crowd.addStatic('driver', d.x, d.z, d.yaw);
+    await breath();
     const R = rng(99);
     for (const [x, z, yaw] of seats) {
       if (R() > 0.55) continue;
@@ -108,9 +115,11 @@ export function buildLivingCity(
     }
     crowd.setSeason(season);
     crowd.setRain(rain);
+    await breath();
     trams = buildTrams(T);
     const { occupied } = crowd;
     road.people = (x, z, r, t) => occupied(x, z, r, t) || (!!system.walker && Math.hypot(system.walker.x - x, system.walker.z - z) < r + 0.7);
+    await breath();
     pigeons = buildPigeons(group, grid, crowd);
     group.add(traffic.group, crowd.group, trams.group);
     crowd.setBusy(busy);
@@ -142,8 +151,11 @@ export function buildLivingCity(
   for (let i = 0; i < birdCount; i++) plumage(birds, birds.alloc(), i * 0.07, SPREAD);
   group.add(birds.mesh);
 
-  const smoke = buildPlumes([...steam.map((s) => ({ ...s, kind: 'vent' as const })), ...chimneys.map((s) => ({ ...s, kind: 'chimney' as const }))]);
-  group.add(smoke.mesh);
+  let smoke: ReturnType<typeof buildPlumes> | null = null;
+  const rise = (steam: SmokeSource[], chimneys: SmokeSource[]) => {
+    smoke = buildPlumes([...steam.map((s) => ({ ...s, kind: 'vent' as const })), ...chimneys.map((s) => ({ ...s, kind: 'chimney' as const }))]);
+    group.add(smoke.mesh);
+  };
 
   let elapsed = 0;
   const lead = { x: 0, z: 0, fx: 0, fz: 1, speed: 12 };
@@ -155,7 +167,7 @@ export function buildLivingCity(
     crowd?.update(dt);
     trams?.update(dt);
     pigeons?.update(dt);
-    smoke.update();
+    smoke?.update();
 
     for (let i = 0; i < duckCount; i++) {
       const ang = elapsed * (0.26 + i * 0.04) + i * 1.3;
@@ -203,6 +215,7 @@ export function buildLivingCity(
     parked,
     settleParked: (zoom, at) => traffic?.settle(zoom, at.x, at.z),
     update,
+    rise,
     setNightMode,
     setFrozen: (frozen) => {
       ducks.mesh.visible = !frozen;
@@ -223,7 +236,7 @@ export function buildLivingCity(
     getFollowTarget,
     startle: (x, z, reach) => pigeons?.startle(x, z, reach) ?? false,
     // on mild days few stoves are lit
-    setHeating: (share) => smoke.setShare({ chimney: share * share }),
+    setHeating: (share) => smoke?.setShare({ chimney: share * share }),
     debugTraffic: () => traffic?.debug() ?? [],
     counts: () => traffic?.counts() ?? {},
     people: () => crowd?.people() ?? [],

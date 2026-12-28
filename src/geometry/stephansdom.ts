@@ -53,13 +53,24 @@ export function domStone(parts: BuildingRecord[]): Array<[Soot, (k: DomKit) => v
  * St. Stephen's Cathedral on its surveyed plan (OpenStreetMap), with roof levels from the city's LOD2.1 model.
  * South tower 136.4 m, north tower 68.3 m, Heidentürme 65.6 and 66.3 m.
  */
-export function buildStephansdom(parts: BuildingRecord[]): { group: THREE.Group; lit: THREE.MeshStandardMaterial[] } {
+export type DomShare = 'towers' | 'choir' | 'nave';
+/** what several workers draw at the same time, about as much for each */
+const SHARES: Record<DomShare, string[]> = { towers: ['south', 'roofs'], choir: ['north', 'west', 'front', 'ridge', 'choir'], nave: ['nave', 'foot'] };
+
+export function buildStephansdom(parts: BuildingRecord[], share: DomShare): { group: THREE.Group; lit: THREE.MeshStandardMaterial[] } {
+  const mine = SHARES[share];
   const root = new THREE.Group();
   root.name = 'stephansdom-hero';
   root.position.copy(ORIGIN);
   root.rotation.y = TURN;
   /** [part, how far soot has blackened it at a height] */
-  const stone = domStone(parts).map(([soot, draw]): [DomKit, Soot] => { const k = new DomKit(); draw(k); return [k, soot]; });
+  const stone = domStone(parts).flatMap(([soot, , named]) => {
+    const draws = Object.entries(named).filter(([name]) => mine.includes(name));
+    if (!draws.length) return [];
+    const k = new DomKit();
+    for (const [, draw] of draws) draw(k);
+    return [[k, soot] as [DomKit, Soot]];
+  });
   const mats = domMaterials();
   const stones = new Set([mats.finishes.plain, mats.finishes.block, mats.finishes.joint]);
   for (const [k, soot] of stone)
@@ -67,6 +78,6 @@ export function buildStephansdom(parts: BuildingRecord[]): { group: THREE.Group;
       if (stones.has(m.material as THREE.Material)) weather(m.geometry, soot, m.material === mats.finishes.block ? 0.015 : 0.7, m.userData.lod?.over === 0 ? 1.7 : 2.5);
       root.add(m);
     }
-  root.add(buildDomRoofs());
+  if (mine.includes('roofs')) root.add(buildDomRoofs());
   return { group: root, lit: mats.lit };
 }

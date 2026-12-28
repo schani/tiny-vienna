@@ -292,7 +292,7 @@ const SOLID: [number, number] = [1 - 14 / (COLS * 512), 14 / (ROWS * 512)];
 
 let leaves: THREE.CanvasTexture | undefined;
 /** Sprigs, pale grey to be multiplied with the crown colour. */
-function leafTexture(): THREE.CanvasTexture {
+export function leafTexture(): THREE.CanvasTexture {
   if (leaves) return leaves;
   const c = document.createElement('canvas');
   c.width = COLS * CELL;
@@ -409,6 +409,7 @@ function leafTexture(): THREE.CanvasTexture {
   t.anisotropy = 4;
   t.generateMipmaps = false;
   t.mipmaps = denseMips(c);
+  t.name = 'leaves';
   return (leaves = t);
 }
 

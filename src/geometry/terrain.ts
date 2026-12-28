@@ -1,3 +1,4 @@
+import { breath, due } from '../render/breath';
 import { free } from '../render/free';
 import * as THREE from 'three';
 import type { BuildingRecord, Pt2 } from '../types';
@@ -425,7 +426,11 @@ function raiseMesh(mesh: THREE.Mesh, lift: Lift, span: number, reach = Infinity,
     }
     whole.ends.push(whole.used);
     if (bent) sever(stride, reach);
-    if (!small) for (const axis of [0, 1, 2] as const) slice(stride, axis);
+    if (!small) {
+      slice(stride, 0);
+      slice(stride, 1);
+      slice(stride, 2);
+    }
     let first = true;
     let start = 0;
     const v = whole.corners;
@@ -475,7 +480,23 @@ function raiseMesh(mesh: THREE.Mesh, lift: Lift, span: number, reach = Infinity,
   g.deleteAttribute('aFoot');
   if (moved) g.applyMatrix4(mesh.matrixWorld.clone().invert());
   g.boundingBox = null;
-  g.computeBoundingSphere();
+  bound(g);
+}
+
+/** what three's `computeBoundingSphere` does, many times faster: straight from the numbers */
+function bound(g: THREE.BufferGeometry): void {
+  const { array: v } = g.getAttribute('position') as THREE.BufferAttribute;
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < v.length; i += 3)
+    for (let k = 0; k < 3; k++) {
+      const w = v[i + k];
+      if (w < lo[k]) lo[k] = w;
+      if (w > hi[k]) hi[k] = w;
+    }
+  const [x, y, z] = lo.map((l, k) => (l + hi[k]) / 2);
+  let far = 0;
+  for (let i = 0; i < v.length; i += 3) far = Math.max(far, (v[i] - x) ** 2 + (v[i + 1] - y) ** 2 + (v[i + 2] - z) ** 2);
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, y, z), Math.sqrt(far));
 }
 
 /** Raises instances one by one; wide ones lean with the ground, upright lines stay upright. */
@@ -566,15 +587,18 @@ const meshesOf = (root: THREE.Object3D): THREE.Mesh[] => {
 // =============================================================================
 
 /** Lays ground layers and street furniture under `root` on the relief; meshes marked `userData.level` are left alone. */
-export function drape(root: THREE.Object3D, done?: (mesh: THREE.Mesh) => void): void {
+export async function drape(root: THREE.Object3D, done?: (mesh: THREE.Mesh) => void): Promise<void> {
   if (!heights) return;
   const lift: Lift = (x, y, z, b) => (b >= 0 ? buildingLift(b, 'landmark', x, y, z) : standingLift(x, y, z));
   for (const each of meshesOf(root)) {
+    if (due()) await breath();
     const mesh = (each as THREE.InstancedMesh).isInstancedMesh && isFlat(each) ? unroll(each as THREE.InstancedMesh) : each;
     const inst = mesh as THREE.InstancedMesh;
     if (inst.isInstancedMesh) raiseInstances(inst, lift);
     else {
-      const box = new THREE.Box3().setFromObject(mesh);
+      bound(mesh.geometry);
+      // only what may be that high needs a closer look
+      const box = mesh.geometry.boundingSphere!.radius * mesh.matrixWorld.getMaxScaleOnAxis() > 6 ? new THREE.Box3().setFromObject(mesh) : new THREE.Box3();
       raiseMesh(mesh, box.max.y - box.min.y > 12 ? blockLift(box) : (x, _y, z) => groundHeight(x, z), 0);
       done?.(mesh);
     }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { note } from '../render/recipes';
 import { mark } from '../render/shading';
 import { RELIEF, WALL_LEVEL, type Sheet } from './facadeSheets';
 import { AWAY, NOTCH } from './growing';
@@ -249,14 +250,26 @@ if ( near > 0.0 && ! blank && ! solid ) {
 
 export function facadeMaterial(sheet: Sheet, rooms: THREE.Texture, accent?: string): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({ map: sheet.map, emissive: new THREE.Color('#ffc46b'), emissiveIntensity: 0, vertexColors: true, roughness: 0.9, metalness: 0.02 });
+  mark(mat, 'G_PLASTER');
+  return glazed(mat, rooms, {
+    grid: sheet.grid, pier: sheet.pier, openings: sheet.openings.map((o) => o.toArray()), deep: [sheet.recess, sheet.arch, sheet.tall],
+    frame: sheet.frame, accent: accent ? [...new THREE.Color(accent).toArray(), 1] : [0, 0, 0, 0],
+  });
+}
+
+/** the numbers of a sheet that the shader needs */
+export interface Glazing { grid: [number, number, number]; pier: Sheet['pier']; openings: number[][]; deep: number[]; frame: string; accent: number[] }
+
+/** Gives a wall windows with depth and rooms behind them. */
+export function glazed(mat: THREE.MeshStandardMaterial, rooms: THREE.Texture, of: Glazing): THREE.MeshStandardMaterial {
   const uniforms = {
     uRooms: { value: rooms },
-    uGrid: { value: new THREE.Vector3(...sheet.grid) },
-    uPier: { value: sheet.pier },
-    uOpening: { value: sheet.openings },
-    uDeep: { value: new THREE.Vector3(sheet.recess, sheet.arch, sheet.tall) },
-    uFrame: { value: new THREE.Color(sheet.frame) },
-    uAccent: { value: accent ? new THREE.Vector4(...new THREE.Color(accent).toArray(), 1) : new THREE.Vector4(0, 0, 0, 0) },
+    uGrid: { value: new THREE.Vector3(...of.grid) },
+    uPier: { value: of.pier },
+    uOpening: { value: of.openings.map((o) => new THREE.Vector4(...o)) },
+    uDeep: { value: new THREE.Vector3(...of.deep) },
+    uFrame: { value: new THREE.Color(of.frame) },
+    uAccent: { value: new THREE.Vector4(...of.accent) },
   };
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -280,7 +293,7 @@ vCells.x -= vCells.z * ${COLUMN_AXES.toFixed(1)};`);
       // ink lines follow the wall, not its mouldings
       .replace('#include <dithering_fragment>', 'gEven = fFlat;\ngBehind = ( within * uDeep.x * near - high ) / max( 0.12, dot( eye, fFlat ) );\n#include <dithering_fragment>');
   };
-  mark(mat, 'G_PLASTER');
+  note(mat, 'facade', rooms, of);
   mat.customProgramCacheKey = () => 'facade';
   return mat;
 }

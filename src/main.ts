@@ -3,23 +3,24 @@ import { G } from './render/shading';
 import './style.css';
 import type { BuildingRecord, CityData, FacadeRecord, LandmarkRecord, Mood } from './types';
 import { IsometricCameraController } from './camera';
-import { loadCover, showCover } from './geometry/cover';
+import { fetchCover, openCover, showCover } from './geometry/cover';
 import { ROAD, TRACK } from './geometry/life/grid';
 import { Minimap } from './minimap';
+import { Loading } from './poster';
 import { Walk } from './walk';
 import { Facade } from './render/facade';
 import { Indoors } from './render/indoors';
 import { Satellite } from './satellite';
 import { ontoMap, OUTLINE_BOX } from './outline';
 import { groupBuildings, landmarkOf } from './landmarks';
-import { buildBuildings } from './geometry/buildings';
-import { buildHeroShopfronts } from './geometry/heroShopfronts';
+import { createHighlighter } from './geometry/buildings';
+import { receiveHouses } from './geometry/houses';
+import { openRoofs, recordsOf, shareOut, type BuiltHouses } from './geometry/houseWorks';
 import type { ShopData } from './geometry/shopfronts';
-import { buildGround } from './geometry/ground';
-import { correct, isOpen, levelRoofs } from './geometry/corrections';
-import { contextRecords } from './geometry/context';
-import { parseRoofs, withRealHeights } from './geometry/roofModel';
-import { buildStands, isStand } from './geometry/stands';
+import { buildGround, type GroundBuildResult } from './geometry/ground';
+import { correct } from './geometry/corrections';
+import type { Roofs } from './geometry/roofModel';
+import { isStand } from './geometry/stands';
 import { createCutaway, depthFor, patch, tagMesh } from './geometry/cutaway';
 import { indexFootprints } from './geometry/footprints';
 import type { RoadsDetail } from './geometry/streets';
@@ -31,12 +32,13 @@ import { dressCitizens, loadCitizens } from './geometry/life/citizens';
 import { loadDogs } from './geometry/life/dogs';
 import { buildLivingCity, type FollowMode } from './geometry/living';
 import { buildTrees } from './geometry/trees';
-import { hireHeroBuilders } from './geometry/heroes';
+import { HERO_JOBS, receiveHeroes } from './geometry/heroes';
+import { Builders, type Job } from './geometry/builders';
+import type { BuiltHero } from './geometry/heroWorks';
 import replaced from './geometry/replaced.json';
 import { buildScenes } from './geometry/scenes';
 import { buildChristmas, type Christmas } from './geometry/christmas';
-import { buildingBase, drape, getRelief, fixedLift, groundHeight, layFoundations, levelUnder, loadTerrain, raiseBuildings, raisedRecords, standingLift } from './geometry/terrain';
-import { statueMaterial } from './geometry/statueMesh';
+import { buildingBase, drape, getRelief, fixedLift, groundHeight, layFoundations, levelUnder, loadTerrain, raisedRecords, standingLift } from './geometry/terrain';
 import { bestView, buildStatues, loadStatueModels, loadStatueRecords, statueExtent, type StatueRecord } from './geometry/statues';
 import { Pipeline } from './postprocess/pipeline';
 import { Atmosphere } from './render/atmosphere';
@@ -49,16 +51,19 @@ import type { Mover } from './geometry/life/types';
 import { createLightGrid } from './render/lightGrid';
 import { compiled, isConstant, unify } from './render/programs';
 import { createMirror } from './render/mirror';
+import { sampleMaterials } from './render/samples';
+import { breath, due } from './render/breath';
 import { cityLamps } from './render/lamps';
 import { eveningAt, seasonOf, type Season, type Weather } from './render/sky';
 import { resolveWallColor } from './palette';
 import { Tour } from './tour';
 
 async function init() {
-  const buildHeroes = hireHeroBuilders();
+  const builders = new Builders();
   const shaper = new Shaper();
   const canvas = document.getElementById('scene') as HTMLCanvasElement;
-  const loader = document.getElementById('loader')!;
+  const controller = new IsometricCameraController(canvas, ontoMap, groundHeight);
+  const loading = new Loading(controller);
   const landmarksEl = document.getElementById('landmarks')!;
   const inspectorEl = document.getElementById('inspector')!;
   const inspKicker = document.getElementById('insp-kicker')!;
@@ -66,25 +71,32 @@ async function init() {
   const inspDesc = document.getElementById('insp-desc')!;
   const inspMeta = document.getElementById('insp-meta')!;
 
-  const [data, statueRecords, shops, , roadsDetail, contextMeta, views, roofs, facades] = await Promise.all([
-    fetch('./data/innere-stadt.json').then((r) => r.json() as Promise<CityData>),
+  // the statues are the largest file, and nothing waits for them
+  const statueModels = loadStatueModels();
+  statueModels.catch(() => undefined);
+  const figures = Promise.all([loadDogs('./data/'), loadCitizens('./data/')]);
+  /** a file more is there */
+  const got = <T,>(file: Promise<T>): Promise<T> => file.finally(() => loading.add(0.02));
+  const [data, statueRecords, shops, , roadsDetail, contextMeta, views, roofsBin, ridges, facades, , coverBin] = await Promise.all([
+    got(fetch('./data/innere-stadt.json').then((r) => r.json() as Promise<CityData>)),
     loadStatueRecords(),
-    fetch('./data/shops.json').then((r) => r.json() as Promise<ShopData>),
+    got(fetch('./data/shops.json').then((r) => r.json() as Promise<ShopData>)),
     fetch('./data/streetscape.json')
       .then((r) => r.json() as Promise<StreetscapeData>)
       .then(setStreetscapeData, () => setStreetscapeData(null)),
-    fetch('./data/roads-detail.json').then((r) => r.json() as Promise<RoadsDetail>, () => null),
+    got(fetch('./data/roads-detail.json').then((r) => r.json() as Promise<RoadsDetail>, () => null)),
     fetch('./data/context-meta.json').then((r) => r.json() as Promise<Array<[string, string]>>),
     fetch('./data/statue-views.json').then((r) => r.json() as Promise<Record<string, [number, number]>>),
-    Promise.all([fetch('./data/roofs.bin').then((r) => r.arrayBuffer()), fetch('./data/ridges.json').then((r) => r.json(), () => ({}))])
-      .then(([bin, ridges]) => ({ ...parseRoofs(bin), ridges }))
-      .catch(() => null),
+    got(fetch('./data/roofs.bin').then((r) => r.arrayBuffer()).catch(() => null)),
+    fetch('./data/ridges.json').then((r) => r.json() as Promise<Roofs['ridges']>).catch(() => ({})),
     fetch('./data/facades.json').then((r) => r.json() as Promise<Record<string, FacadeRecord>>),
-    loadDogs('./data/'),
-    loadCitizens('./data/'),
     loadTerrain(),
-    loadCover().catch(() => undefined),
+    got(fetchCover()),
+    builders.awake,
   ]);
+  const roofs = openRoofs(roofsBin, ridges);
+  await openCover(coverBin);
+  loading.add(0, 'Building the city…');
   correct(data, roadsDetail);
   {
     // for checks on small machines: only the houses within so many metres of the view, ?x=…&z=…&around=200
@@ -118,17 +130,9 @@ async function init() {
 
   // the driver compiles the common shader programs while the city is being built
   const samples = new THREE.Scene();
-  for (const inst of [false, true])
-    for (const side of [THREE.FrontSide, THREE.DoubleSide])
-      for (const transparent of [false, true]) {
-        const mat = new THREE.MeshStandardMaterial({ side, transparent });
-        const box = new THREE.BoxGeometry();
-        const mesh = inst ? new THREE.InstancedMesh(box, mat, 1) : new THREE.Mesh(box, mat);
-        mesh.castShadow = !transparent;
-        samples.add(mesh);
-      }
-  samples.add(new THREE.Mesh(new THREE.BoxGeometry(), statueMaterial));
+  samples.add(sampleMaterials());
   unify(samples, patch, depthFor);
+  samples.traverse((o) => o.userData.tagged && patch((o as THREE.Mesh).material as THREE.Material));
   scene.add(samples);
   pipeline.prepare(scene, new THREE.OrthographicCamera());
   scene.remove(samples);
@@ -142,25 +146,35 @@ async function init() {
   };
 
   // the city model's buildings, then the blocks at the map edge
-  const records = [...data.buildings, ...contextRecords(roadsDetail?.context ?? [], contextMeta).filter((b) => !isOpen(b))];
-  levelRoofs(records, roofs);
-  const allBuildings = withRealHeights(records, roofs);
+  const { records, buildings: allBuildings } = recordsOf(data, roadsDetail?.context, contextMeta, roofs);
   const footprints = indexFootprints(allBuildings);
   const groupOf = groupBuildings(allBuildings, footprints.at);
   const onGround = statueRecords.filter((r) => !r.fixed && !r.wall && (r.y ?? 0) < 2);
   levelUnder(onGround.map((r) => ({ x: r.x, z: r.z, r: statueExtent(r).width / 2 })));
   layFoundations(allBuildings, footprints, groupOf);
-  const heroes = buildHeroes({ data, buildings: allBuildings, relief: getRelief(), cell: coarseness() });
+
+  // the ordinary houses; OSM plinth stubs under statues are left out, the sculpted pedestals replace them
+  const isStatuePlinth = (b: BuildingRecord) => {
+    if (b.name === 'Mahnmal gegen Krieg und Faschismus') return true;
+    if (b.h > 4) return false;
+    const xs = b.outer.map((p) => p[0]);
+    const zs = b.outer.map((p) => p[1]);
+    if (Math.max(...xs) - Math.min(...xs) > 4 || Math.max(...zs) - Math.min(...zs) > 4) return false;
+    return statueRecords.some((r) => r.x > Math.min(...xs) - 1 && r.x < Math.max(...xs) + 1 && r.z > Math.min(...zs) - 1 && r.z < Math.max(...zs) + 1);
+  };
+  const heroSkipIds = new Set(replaced);
+  const skip = new Set(records.flatMap((b, i) => (heroSkipIds.has(b.id) || isStatuePlinth(b) || facades[b.id]?.copyOf || isStand(b) ? [i] : [])));
+  const shares = shareOut(records, skip, 3);
+  const jobs: Job[] = [...shares, ...HERO_JOBS];
+  const built = builders.start(jobs, { data, buildings: allBuildings, relief: getRelief(), cell: coarseness() }, {
+    data, context: roadsDetail?.context, contextMeta, roofs: roofsBin, ridges, shops, facades, cover: coverBin, streetscape: getStreetscapeData(), relief: getRelief(), landmarks: replaced, skip, cell: coarseness(),
+  });
+  for (const b of built) void b.then(() => loading.add(0.55 / jobs.length), () => undefined);
   // messages only reach a new worker once the page has been idle for a moment
   await new Promise((r) => setTimeout(r));
   const raisedBuildings = raisedRecords(allBuildings);
 
-  // 1. Ground, patterned plazas, treble clef, tram shelter & courtyards
   const clearings = statueRecords.filter((r) => r.clear).map((r) => ({ x: r.x, z: r.z, r: r.clear! }));
-  const groundRes = buildGround(data, clearings, roadsDetail);
-  scene.add(groundRes.group);
-  freezeStatic(groundRes.group);
-
   // statues on or against a facade go with their building
   const wallOf = new Map(statueRecords.map((r) => [r, r.wall ? allBuildings.findIndex((b) => b.id === r.wall) : footprints.nearest(r.x, r.z, 2.5)]));
   for (const r of statueRecords) {
@@ -170,47 +184,8 @@ async function init() {
     r.y = y + (host >= 0 ? fixedLift(host, r.x, y, r.z) : standingLift(r.x, y, r.z));
   }
 
-  // 2. Build all remaining Viennese Palais & Gründerzeit/Altstadt buildings (6 archetypes) and the edge blocks
-  // OSM plinth stubs under statues; the sculpted pedestals replace them
-  const isStatuePlinth = (b: BuildingRecord) => {
-    if (b.name === 'Mahnmal gegen Krieg und Faschismus') return true;
-    if (b.h > 4) return false;
-    const xs = b.outer.map((p) => p[0]);
-    const zs = b.outer.map((p) => p[1]);
-    if (Math.max(...xs) - Math.min(...xs) > 4 || Math.max(...zs) - Math.min(...zs) > 4) return false;
-    return statueRecords.some((r) => r.x > Math.min(...xs) - 1 && r.x < Math.max(...xs) + 1 && r.z > Math.min(...zs) - 1 && r.z < Math.max(...zs) + 1);
-  };
-  const shouldSkipBuilding = (b: BuildingRecord): boolean => {
-    return heroSkipIds.has(b.id) || isStatuePlinth(b) || !!facades[b.id]?.copyOf || isStand(b);
-  };
-
-  const heroSkipIds = new Set(replaced);
-  const heroEmissiveMats: THREE.MeshStandardMaterial[] = [];
-  const buildingsRes = buildBuildings(records, shouldSkipBuilding, shops, roofs, facades);
-  buildingsRes.group.add(buildStands(records, shops, buildingsRes.emissiveMaterials));
-  scene.add(buildingsRes.group);
-  freezeStatic(buildingsRes.group);
-  const heroShops = buildHeroShopfronts(data.buildings, shops, (b) => heroSkipIds.has(b.id), heroEmissiveMats);
-  scene.add(heroShops);
-
   // buildings that hide the street squash flat; props and leftovers find their building by position
   const cutaway = createCutaway(allBuildings, footprints, groupOf, (i) => allBuildings[i].name.startsWith('Stephansdom') || isStand(allBuildings[i]), (i) => floodlight(allBuildings[i]), (i) => (allBuildings[i].name.startsWith('Stephansdom') ? 0 : heroSkipIds.has(allBuildings[i].id) ? 0.5 : 1));
-  buildingsRes.group.updateMatrixWorld(true);
-  const builtIdx = new Set(records.flatMap((b, i) => (shouldSkipBuilding(b) ? [] : [i])));
-  buildingsRes.group.traverse((o) => {
-    if ((o as THREE.Mesh).isMesh) tagMesh(o as THREE.Mesh, (x, z) => footprints.nearest(x, z, 6, builtIdx));
-  });
-  groundRes.group.traverse((o) => {
-    if (o.name === 'lamps-wall') tagMesh(o as THREE.Mesh, (x, z) => footprints.nearest(x, z, 2));
-  });
-  for (const g of [buildingsRes.group, heroShops, groundRes.group]) cutaway.adopt(g, true);
-  // finished shapes leave the page at once; the lights are still to be read from the shops' glow
-  const send = (m: THREE.Mesh) => {
-    if (isDense(m) && m.name !== 'shop-glow') m.userData.shape = shaper.shape(m, coarseness(), 'sole');
-  };
-  raiseBuildings(buildingsRes.group, 'house', send);
-  raiseBuildings(heroShops, 'landmark', send);
-  drape(groundRes.group, send);
   const scenes = buildScenes(data, getStreetscapeData(), statueRecords);
   scene.add(scenes.group);
   let shownStatue: StatueRecord | null = null;
@@ -218,7 +193,7 @@ async function init() {
   const fountainHidden = (r: StatueRecord) => !statues.here(r) || statueHidden(r);
 
   let stage: Stage | null = null;
-  // 3. Trees
+  // 1. What needs little time, trees first; the driver compiles its programs meanwhile
   const trees = buildTrees(data.trees.filter((tr) => !clearings.some((c) => Math.hypot(tr.x - c.x, tr.z - c.z) < c.r)), (t) =>
     t.y ? buildingBase(footprints.nearest(t.x, t.z, 24)) : groundHeight(t.x, t.z)
   );
@@ -226,31 +201,64 @@ async function init() {
   freezeStatic(trees.group);
 
   let early: THREE.Mesh[] = [];
-  const statues = buildStatues(statueRecords, loadStatueModels(), (far = []) => (stage ? stage.welcome(far) : (early = early.concat(far))));
+  const statues = buildStatues(statueRecords, statueModels, (far = []) => (stage ? stage.welcome(far) : (early = early.concat(far))));
   scene.add(statues.group);
 
+  // 2. Living Vienna (trams, Fiakers, cars, pedestrians, pond ducks, pigeons, chimney smoke)
+  let laid!: (g: GroundBuildResult) => void;
+  const ground = new Promise<GroundBuildResult>((done) => (laid = done));
+  const living = buildLivingCity(data, figures, ground, () => stage?.touch('shape'));
+  scene.add(living.group);
+
   cutaway.adopt(scene);
-  pipeline.prepare(scene, new THREE.OrthographicCamera());
-  // 4. The landmarks arrive from their workers
-  const { stephansdom, ...others } = await heroes;
-  const heroModules = [stephansdom, ...Object.values(others)];
+  if (due()) await breath();
+  pipeline.prepare(scene, controller.camera);
+  await breath();
+
+  // 3. Ground, patterned plazas, treble clef, tram shelter & courtyards
+  const groundRes = await buildGround(data, clearings, roadsDetail);
+  laid(groundRes);
+  loading.add(0.12);
+  scene.add(groundRes.group);
+  freezeStatic(groundRes.group);
+
+  groundRes.group.traverse((o) => {
+    if (o.name === 'lamps-wall') tagMesh(o as THREE.Mesh, (x, z) => footprints.nearest(x, z, 2));
+  });
+  cutaway.adopt(groundRes.group, true);
+  // finished shapes leave the page at once
+  const send = (m: THREE.Mesh) => {
+    if (isDense(m)) m.userData.shape = shaper.shape(m, coarseness(), 'sole');
+  };
+  await drape(groundRes.group, send);
+  loading.add(0.08);
+
+  // 4. The houses and the landmarks arrive from their workers
+  const city = receiveHouses((await Promise.all(built.slice(0, shares.length))) as BuiltHouses[]);
+  scene.add(city.houses, city.shops);
+  const createHighlight = createHighlighter(records);
+  // the driver compiles what the houses need while the landmarks are still being built
+  cutaway.adopt(city.houses);
+  cutaway.adopt(city.shops);
+  await breath();
+  pipeline.prepare(scene, controller.camera);
+  const { stephansdom, others } = receiveHeroes((await Promise.all(built.slice(shares.length))).map((b, i) => [HERO_JOBS[i], b as BuiltHero]));
+  const heroModules = [stephansdom, ...others];
   for (const { group } of heroModules) scene.add(group);
-  const skipped = new Set(Object.values(others).flatMap((h) => h.skipIds));
+  const skipped = new Set(others.flatMap((h) => h.skipIds));
   if (skipped.size !== heroSkipIds.size || replaced.some((id) => !skipped.has(id))) console.error('src/geometry/replaced.json is out of date, needs:', JSON.stringify([...skipped].sort()));
-  heroEmissiveMats.push(...heroModules.flatMap((h) => h.glowing));
+  const heroEmissiveMats = [...city.shopsGlowing, ...heroModules.flatMap((h) => h.glowing)];
   const heroSteamPoints = heroModules.flatMap((h) => h.steamPoints);
 
-  // 5. Living Vienna (trams, Fiakers, cars, pedestrians, pond ducks, pigeons, chimney smoke)
   const steam = heroSteamPoints.map((p) => ({ ...p, y: p.y + buildingBase(footprints.nearest(p.x, p.z, 24)) }));
-  const chimneys = buildingsRes.chimneyTops.map((c) => {
+  const chimneys = city.chimneyTops.map((c) => {
     const b = footprints.nearest(c.x, c.z, 3);
     return { ...c, y: c.y + buildingBase(b), hidden: () => cutaway.isFlat(b) };
   });
-  const living = buildLivingCity(data, steam, chimneys, groundRes.seats, groundRes.chairs, () => stage?.touch('shape'));
-  scene.add(living.group);
+  living.rise(steam, chimneys);
 
   const { x0, z0, x1, z1 } = OUTLINE_BOX;
-  const masses = [...heroModules.map((m) => m.group), buildingsRes.group, heroShops];
+  const masses = [...heroModules.map((m) => m.group), city.houses, city.shops];
   const grid = createLightGrid(renderer, scene, {
     box: new THREE.Vector4(x0 - 12, z0 - 12, x1 - x0 + 24, z1 - z0 + 24),
     solid: masses,
@@ -258,7 +266,7 @@ async function init() {
     ground: groundHeight,
     walls: allBuildings.map((b) => ({ outer: b.outer, color: facades[b.id]?.wall ?? `#${resolveWallColor(b).getHexString()}` })),
   });
-  const lamps = cityLamps(groundRes.group, groundRes.lampGlobeMat, [buildingsRes.group, heroShops], groundHeight);
+  const lamps = cityLamps(groundRes.group, groundRes.lampGlobeMat, [city.houses, city.shops], groundHeight);
   grid.setLamps(lamps);
   let christmas: Christmas | null = null;
   const mirror = createMirror(renderer, scene, stephansdom.group, new THREE.Vector3(122, groundHeight(122, -238) + 24, -240));
@@ -268,12 +276,10 @@ async function init() {
   // most of the city lies only on the graphics card
   canvas.addEventListener('webglcontextrestored', () => location.reload());
 
-  // Camera controller
-  const controller = new IsometricCameraController(canvas, ontoMap, groundHeight);
   controller.depthAt = (x, y) => pipeline.depthAt(x, y);
 
   const atmosphere = new Atmosphere(scene, { sun, sky: skyLight, fill }, grid, pipeline, (l, a) => {
-    for (const m of buildingsRes.emissiveMaterials) m.emissiveIntensity = l.windows;
+    for (const m of city.glowing) m.emissiveIntensity = l.windows;
     for (const m of heroEmissiveMats) m.emissiveIntensity = l.windows * 0.9 * (m.userData.share ?? 1);
     groundRes.lampGlobeMat.emissiveIntensity = l.lamps;
     groundRes.lampHaloMat.opacity = l.lamps > 0.3 ? 0.07 : 0;
@@ -356,7 +362,7 @@ async function init() {
     hideStatueParts();
     const lm = landmarkOf(b);
     const lit = lm ? raisedBuildings.flatMap((o, i) => (landmarkOf(o) === lm ? [i] : [])) : [bIdx];
-    activeHighlight = buildingsRes.createHighlight(lit.map((i) => raisedBuildings[i]), lit);
+    activeHighlight = createHighlight(lit.map((i) => raisedBuildings[i]), lit);
     highlights.add(activeHighlight);
     if (lm) {
       inspKicker.textContent = lm.kicker;
@@ -845,11 +851,15 @@ async function init() {
 
   (window as unknown as Record<string, unknown>).__tinyWien = { scenes, controller, cutaway, living, applyMood, setClock, setSeason, setWeather, atmosphere, grid, stage, satellite, G, pipeline, data, scene, renderer, tour, walk, setWalk, indoors, facade };
 
+  loading.add(0, 'Turning on the light…');
+  await breath();
   pipeline.prepare(scene, controller.camera);
   await Promise.all([compiled(renderer), painter.ready]);
   grid.step(0);
+  await breath();
   painter.finish();
-  loader.remove();
+  loading.end();
+
   canvases.collect(scene);
 
   let prev = performance.now();
@@ -957,8 +967,6 @@ async function init() {
 
 init().catch((err) => {
   console.error('Failed to initialize Tiny Wien POC:', err);
-  const loader = document.getElementById('loader');
-  if (loader) {
-    loader.innerHTML = `<div class="loader-card"><strong>Error</strong><span>${String(err)}</span></div>`;
-  }
+  const text = document.getElementById('load-text');
+  if (text) text.textContent = `This did not work: ${String(err)}`;
 });

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { stocked } from '../render/recipes';
 import { SHARP } from '../render/sharp';
 
 export interface UvRect {
@@ -236,7 +237,7 @@ export function createTrimAtlas() {
     ctx.restore();
   }
   trimAtlas = {
-    map: smooth(c),
+    map: stocked('trim', smooth(c)),
     rect: (k) => {
       const [x, y, w, h] = TRIMS[k];
       const e = w === 128 && h === 128 ? 5 : 1.5;
@@ -270,7 +271,7 @@ export function createIconAtlas() {
     drawIcon(name, ctx);
     ctx.restore();
   });
-  const map = smooth(c);
+  const map = stocked('icons', smooth(c));
   map.premultiplyAlpha = false;
   iconAtlas = {
     map,
@@ -525,7 +526,7 @@ export function createGlowTexture(): THREE.CanvasTexture {
   g.addColorStop(1, 'rgba(0,0,0,1)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 32, 32);
-  const t = new THREE.CanvasTexture(c);
+  const t = stocked('glow', new THREE.CanvasTexture(c));
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }

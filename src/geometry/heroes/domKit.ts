@@ -966,6 +966,11 @@ export function domMaterials(): DomMaterials {
     gilt: make({ roughness: 0.3, metalness: 0.35 }),
   };
   // somebody in the street sees all this from other shapes, see render/facade.ts
-  for (const m of Object.values(finishes)) m.userData.carved = true;
+  for (const [name, m] of Object.entries(finishes)) {
+    m.userData.carved = true;
+    // several workers draw them; the page keeps one of each
+    if (m.map) m.map.name = `kit-dom-${name}`;
+    if (m.emissiveMap && m.emissiveMap !== m.map) m.emissiveMap.name = `kit-dom-${name}-glow`;
+  }
   return { finishes, lit: [windows, ...stones] };
 }

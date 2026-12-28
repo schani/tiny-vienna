@@ -24,6 +24,7 @@ import { isStand } from './stands';
 import { buildWallClutter, type ClutterWall } from './wallClutter';
 import { patch } from './cutaway';
 import { LEVEL, supple } from '../render/crooked';
+import { stocked } from '../render/recipes';
 import { mark } from '../render/shading';
 import { PLINTH } from './terrain';
 import { type OutlineEdge, PieceKind, type RoofFace, type RoofModel, type RoofPiece, RoofMaterial, type Roofs, reverseOutline, roofKeys } from './roofModel';
@@ -1811,7 +1812,6 @@ export interface BuildingsBuildResult {
   group: THREE.Group;
   emissiveMaterials: THREE.MeshStandardMaterial[];
   chimneyTops: Array<{ x: number; y: number; z: number }>;
-  createHighlight: (records: BuildingRecord[], at: number[]) => THREE.Mesh;
 }
 
 export function buildBuildings(
@@ -1921,18 +1921,22 @@ export function buildBuildings(
     french: createFront(),
   };
 
-  const sheets: Record<UpperStyle, Sheet> = {
-    gruenderzeit: gruenderzeitSheet(),
-    palais: palaisSheet(),
-    biedermeier: biedermeierSheet(),
-    jugendstil: jugendstilSheet(),
-    modern: modernSheet(),
-    historic_stone: monumentalSheet(),
-    shutters: biedermeierSheet(true),
-    ribbon: ribbonSheet(),
-    french: frenchSheet(),
+  const named = (name: string, s: Sheet) => {
+    stocked(name, s.map);
+    return s;
   };
-  const plinthSheets = { commercial: plinthSheet('commercial'), palais: plinthSheet('palais'), modern: plinthSheet('modern') };
+  const sheets: Record<UpperStyle, Sheet> = {
+    gruenderzeit: named('gruenderzeit', gruenderzeitSheet()),
+    palais: named('palais', palaisSheet()),
+    biedermeier: named('biedermeier', biedermeierSheet()),
+    jugendstil: named('jugendstil', jugendstilSheet()),
+    modern: named('modern', modernSheet()),
+    historic_stone: named('monumental', monumentalSheet()),
+    shutters: named('shutters', biedermeierSheet(true)),
+    ribbon: named('ribbon', ribbonSheet()),
+    french: named('french', frenchSheet()),
+  };
+  const plinthSheets = { commercial: named('plinth-commercial', plinthSheet('commercial')), palais: named('plinth-palais', plinthSheet('palais')), modern: named('plinth-modern', plinthSheet('modern')) };
 
   // Architectural trim, roofs, 2-tier mansards
   const corniceMb = createBuilder();
@@ -2416,12 +2420,12 @@ export function buildBuildings(
     place(idx);
   }
 
-  const rooms = roomsTexture();
+  const rooms = stocked('rooms', roomsTexture());
   const walls = (sheet: Sheet, accent?: string) => facadeMaterial(sheet, rooms, accent);
   const groundCommercialMat = walls(plinthSheets.commercial);
   const groundPalaisMat = walls(plinthSheets.palais);
   const groundModernMat = walls(plinthSheets.modern);
-  const dormerMat = walls(dormerSheet());
+  const dormerMat = walls(named('dormer', dormerSheet()));
 
   const upperMats: Record<UpperStyle, THREE.MeshStandardMaterial> = {
     gruenderzeit: walls(sheets.gruenderzeit),
@@ -2441,12 +2445,12 @@ export function buildBuildings(
     metalness: 0.02,
   });
 
-  const roofMaterial = covered(laidByHand(new THREE.MeshStandardMaterial({ map: tileTexture(), vertexColors: true, roughness: 0.8, metalness: 0.05 }), 16, 18));
+  const roofMaterial = covered(laidByHand(new THREE.MeshStandardMaterial({ map: stocked('tile', tileTexture()), vertexColors: true, roughness: 0.8, metalness: 0.05 }), 16, 18));
 
-  const mansardMaterial = covered(laidByHand(new THREE.MeshStandardMaterial({ map: seamTexture(), vertexColors: true, roughness: 0.68, metalness: 0.16 }), 0, 0, 0.6));
+  const mansardMaterial = covered(laidByHand(new THREE.MeshStandardMaterial({ map: stocked('seam', seamTexture()), vertexColors: true, roughness: 0.68, metalness: 0.16 }), 0, 0, 0.6));
 
-  const slateMaterial = covered(laidByHand(new THREE.MeshStandardMaterial({ map: slateTexture(), vertexColors: true, roughness: 0.62, metalness: 0.04 }), 8, 12));
-  const gravelMaterial = covered(strewn(new THREE.MeshStandardMaterial({ map: gravelTexture(), vertexColors: true, roughness: 0.95 })), ROOF_SPAN.gravel);
+  const slateMaterial = covered(laidByHand(new THREE.MeshStandardMaterial({ map: stocked('slate', slateTexture()), vertexColors: true, roughness: 0.62, metalness: 0.04 }), 8, 12));
+  const gravelMaterial = covered(strewn(new THREE.MeshStandardMaterial({ map: stocked('gravel', gravelTexture()), vertexColors: true, roughness: 0.95 })), ROOF_SPAN.gravel);
 
   const group = new THREE.Group();
   group.name = 'buildings';
@@ -2484,7 +2488,7 @@ export function buildBuildings(
 
   addBatched(dormerMb, dormerMat);
   addBatched(pieceMbs.render, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }));
-  addBatched(pieceMbs.brick, laidByHand(new THREE.MeshStandardMaterial({ map: brickTexture(), vertexColors: true, roughness: 0.92 }), 8, 26, 0.3));
+  addBatched(pieceMbs.brick, laidByHand(new THREE.MeshStandardMaterial({ map: stocked('brick', brickTexture()), vertexColors: true, roughness: 0.92 }), 8, 26, 0.3));
   addBatched(pieceMbs.sheet, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.12 }));
   const panes = addBatched(pieceMbs.glass, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.05, envMapIntensity: 0.7 }));
   if (panes) panes.castShadow = false;
@@ -2525,7 +2529,13 @@ export function buildBuildings(
   if (shops) group.add(buildShopfronts(shopJobs, emissiveMaterials).group);
 
   const stacks = pieces.filter(({ piece }) => piece.kind === PieceKind.Chimney && piece.h > 1.2);
-  const chimneyTops = Array.from({ length: Math.min(140, stacks.length) }, (_, i, n = Math.min(140, stacks.length)) => stacks[Math.floor(((i + 0.5) * stacks.length) / n)].piece).map((c) => ({ x: c.x, y: c.y + c.h + 0.5, z: c.z }));
+  const chimneyTops = stacks.map(({ piece: c }) => ({ x: c.x, y: c.y + c.h + 0.5, z: c.z }));
+
+  return { group, emissiveMaterials, chimneyTops };
+}
+
+export type Highlighter = (records: BuildingRecord[], at: number[]) => THREE.Mesh;
+export function createHighlighter(buildings: BuildingRecord[]): Highlighter {
 
   const glow = [
     // the stencil counts how often a line of sight that ends on something is still within the shell
@@ -2540,7 +2550,7 @@ export function buildBuildings(
    * Tints all that lies within the outlines of buildings, whatever its shape: roofs, chimneys and mouldings, but not the street behind a ridge.
    * `at`: their places in the list of all buildings; the shell leans and sinks with their walls.
    */
-  const createHighlight = (records: BuildingRecord[], at: number[]): THREE.Mesh => {
+  return (records, at) => {
     const pos: number[] = [];
     const ids: number[] = [];
     records.forEach((b, i) => {
@@ -2584,12 +2594,5 @@ export function buildBuildings(
     });
     tint.add(back, front);
     return tint;
-  };
-
-  return {
-    group,
-    emissiveMaterials,
-    chimneyTops,
-    createHighlight,
   };
 }
