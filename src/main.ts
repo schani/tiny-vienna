@@ -635,6 +635,7 @@ async function init() {
     living.setSeason(s);
     living.setHeating({ winter: 1, autumn: 0.45, spring: 0.25, summer: 0 }[s]);
     for (const n of ['cafe-gardens', 'flower-clef']) groundRes.group.getObjectByName(n)!.visible = s !== 'winter';
+    groundRes.beds?.setSeason(s);
     painter.regrow();
     const advent = s === 'winter';
     if (advent === !!christmas?.group.visible) return;
@@ -750,6 +751,7 @@ async function init() {
       pipeline.setStreet(null, G.gZenith.value, 0, 0, 0, 0);
       indoors.update(null, outside(), 0);
       peopleFrom(null);
+      G.gLift.value = 0;
       pipeline.setEyes(1, 0);
       thrift = 0;
       fit();
@@ -877,13 +879,22 @@ async function init() {
     pipeline.setStreet(camera, G.gZenith.value, azimuth, walk.tilt, atmosphere.time, gap / 1000);
     peopleFrom(camera.position);
     indoors.update(camera.position, outside(), dt);
-    pipeline.setEyes(indoors.exposure, indoors.within);
+    // by day eyes get used to the shade of a narrow street, and faster to the light at its end
+    if (frameCount % 5 === 0 && !indoors.within) pipeline.measure();
+    const shade = pipeline.brightness ? THREE.MathUtils.clamp((SHADE / pipeline.brightness) ** 0.8, 1, 2.6) : 1;
+    const used = THREE.MathUtils.lerp(shade, 1, Math.max(atmosphere.look.night, indoors.within));
+    eyes *= (used / eyes) ** (1 - Math.exp(-dt * (used > eyes ? 1.6 : 3)));
+    G.gLift.value = 1;
+    pipeline.setEyes(indoors.exposure * eyes, indoors.within);
     pipeline.render((target) => painter.walk(target, camera, atmosphere.look.night, indoors));
     air.density = clear;
     G.gMist.value.x = over;
     minimap.draw(at.x, at.z, azimuth, walk.dash, dt, living.movers);
     if (frameCount % 15 === 0) streetSign.textContent = indoors.holds(camera.position) ? 'Stephansdom' : streetName(at.x, at.z);
   };
+  /** brightness of a view that needs no getting used to */
+  const SHADE = 0.12;
+  let eyes = 1;
   const animate = (now: number) => {
     requestAnimationFrame(animate);
     const gap = now - prev;

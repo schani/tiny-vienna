@@ -116,7 +116,7 @@ export interface Crowd {
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** `movers` adds what drives at the moment to a list; `wheels` knows the ground vehicles are about to need. */
-export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers: (out: Mover[]) => void, wheels?: Pick<Road, 'bars' | 'aside'>): Crowd {
+export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers: (out: Mover[]) => void, wheels?: Pick<Road, 'bars' | 'aside' | 'on'>): Crowd {
   const group = new THREE.Group();
   group.name = 'crowd';
   const R = rng(20251221);
@@ -604,11 +604,48 @@ export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers
     for (let d = 0.3; d <= max; d += 0.3) if (!grid.free(x + fx * d, z + fz * d, mask)) return d - 0.3;
     return max;
   };
+  /** the nearest place to stand for someone who is in the midst of something */
+  const wayOut = (x: number, z: number): Pt2 | null => {
+    for (let r = 0.5; r <= 4; r += 0.5)
+      for (let k = 0; k < 16; k++) {
+        const a = (k * Math.PI) / 8, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
+        if (grid.free(px, pz, SOLID)) return [px + Math.sin(a) * 0.4, pz + Math.cos(a) * 0.4];
+      }
+    return null;
+  };
+  /** a step; whatever is solid stops it, or lets it slide along */
+  const move = (ag: Agent, dt: number): void => {
+    const { w } = ag, { x, z } = w;
+    w.move(ag.toYaw, ag.want, ag.clear, dt);
+    if (wheels?.on(x, z)) {
+      // the tail of something long has swung out to here: quickly out of its way
+      const away = wheels.aside(x, z);
+      if (away === null) return;
+      const m = 2.4 * dt, ox = x + Math.sin(away) * m, oz = z + Math.cos(away) * m;
+      if (grid.free(ox, oz, SOLID)) [w.x, w.z] = [ox, oz];
+      return;
+    }
+    const open = (px: number, pz: number) => grid.free(px, pz, SOLID) && !wheels?.on(px, pz);
+    if (open(w.x, w.z) || !grid.free(x, z, SOLID)) return;
+    if (open(w.x, z)) w.z = z;
+    else if (open(x, w.z)) w.x = x;
+    else [w.x, w.z] = [x, z];
+    w.speed = Math.min(w.speed, Math.hypot(w.x - x, w.z - z) / Math.max(dt, 1e-3));
+  };
   const DETOURS = [0.35, 0.7, 1.1, 1.55, 2.1, 2.7];
 
   /** Sets out towards (tx, tz): round people and furniture, no faster than `pace`. `stop`: come to rest there. */
   const steer = (i: number, tx: number, tz: number, pace: number, stop: boolean, mask: number, dt: number): void => {
     const ag = agents[i], { w } = ag;
+    // on a carriageway already: whatever stands there is in the way all the same
+    if (mask !== SOLID && !grid.free(w.x, w.z, mask)) mask = SOLID;
+    if (!grid.free(w.x, w.z, SOLID)) {
+      const out = wayOut(w.x, w.z);
+      if (out) {
+        [tx, tz] = out;
+        stop = false;
+      }
+    }
     const dx = tx - w.x, dz = tz - w.z, d = Math.hypot(dx, dz);
     let yaw = d > 0.05 ? Math.atan2(dx, dz) : w.yaw;
     let want = stop ? Math.min(pace, Math.sqrt(1.1 * Math.max(0, d - 0.12))) : pace;
@@ -1096,7 +1133,7 @@ export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers
             if (!unseen(ag, dt)) {
               for (let k = 0; k < 5; k++) {
                 think(i, dt / 5);
-                w.move(ag.toYaw, ag.want, ag.clear, dt / 5);
+                move(ag, dt / 5);
               }
             }
             if (ag.role === 'guide') leave(ag);
@@ -1124,7 +1161,7 @@ export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers
         const dt = now - acted[i];
         if (!busyFeet[i] || dt < (lifeView.far ? 0.024 : 1e-6)) continue;
         acted[i] = now;
-        w.move(ag.toYaw, ag.want, ag.clear, dt);
+        move(ag, dt);
         if (ag.clear < 9) ag.clear = Math.max(0, ag.clear - w.speed * dt);
         w.show(dt, heightFor(w));
         w.mesh.put(w.slot);
@@ -1142,7 +1179,7 @@ export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers
         if (ag.role === 'guide') leave(ag);
       }
       if (!w.seat) {
-        if (!moved) w.move(ag.toYaw, ag.want, ag.clear, frame);
+        if (!moved) move(ag, frame);
         if (ag.clear < 9) ag.clear = Math.max(0, ag.clear - w.speed * frame);
         px[i] = w.x;
         pz[i] = w.z;

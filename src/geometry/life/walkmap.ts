@@ -82,13 +82,13 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
   for (const p of data.parks) if (p.kind === 'grass') grid.fillPoly(p.outer, GRASS);
   if (rd) {
     // largest first so islands and kerbs inside win
-    const surfs = rd.surfaces.map(([t, , y, , ...rings]) => {
+    const surfs = rd.surfaces.map(([t, m, y, , ...rings]) => {
       const rs = rings.map(unflat);
       let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
       for (const [x, z] of rs[0] ?? []) {
         x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z);
       }
-      return { road: CARRIAGEWAY.has(t), code: SURF.indexOf(t) + 1, h: Math.round(y * 100), rs, area: (x1 - x0) * (z1 - z0) };
+      return { road: CARRIAGEWAY.has(t), bed: m === 'BL' || m === 'ST', code: SURF.indexOf(t) + 1, h: Math.round(y * 100), rs, area: (x1 - x0) * (z1 - z0) };
     });
     surfs.sort((a, b) => b.area - a.area);
     for (const sf of surfs) {
@@ -96,6 +96,8 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
         grid.heights[i] = sf.h;
         grid.surf[i] = sf.code;
         grid.cells[i] = sf.road ? grid.cells[i] | ROAD : grid.cells[i] & ~ROAD;
+        // nobody treads on flowers
+        if (sf.bed) grid.cells[i] |= GRASS;
       });
     }
     for (const c of rd.context ?? []) solid(unflat(c.slice(2) as number[]));

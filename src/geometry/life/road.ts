@@ -89,6 +89,11 @@ export class Road {
     const c = cellOf(ax, az), o = this.owner(c), b = o ? this.bodies.get(o) : undefined;
     return !!b && (b.under().has(c) || (b.v > 0.3 && this.owner(cellOf(x, z)) !== o));
   }
+  /** is a vehicle right here? */
+  on(x: number, z: number): boolean {
+    const c = cellOf(x, z), o = this.owner(c);
+    return !!o && !!this.bodies.get(o)?.under().has(c);
+  }
   /** which way to step for someone in the way of a vehicle; null where nothing comes */
   aside(x: number, z: number): number | null {
     const c = cellOf(x, z), o = this.owner(c), b = o ? this.bodies.get(o) : undefined;

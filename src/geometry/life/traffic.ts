@@ -8,7 +8,7 @@ import { terraceWay } from '../terrace';
 import { Driver, STEP } from './drive';
 import { Crew, type Ridden } from './crew';
 import { COACH_BASE, coachShapes, horseShapes, PAIR, POLE } from './fiaker';
-import { BLOCK, ROAD, TRACK, WATER, WalkGrid, polyline, sampleAt, type Polyline } from './grid';
+import { BLOCK, PARKED, ROAD, TRACK, WATER, WalkGrid, polyline, sampleAt, type Polyline } from './grid';
 import { lifeView, unseen, pick, rng } from './kit';
 import { Path, smoothAt, Trail, type Halt, type PathStyle } from './path';
 import { DESTS } from './rideAtlas';
@@ -122,6 +122,8 @@ export interface Traffic {
   drivers: Array<{ x: number; z: number; yaw: number }>;
   debug: () => unknown[];
   parked: Array<{ kind: string; x: number; z: number; yaw: number }>;
+  /** marks the ground under them, and room for a shoulder around, as closed to people */
+  fence: (grid: WalkGrid) => void;
   /** what stands still, painted with the city */
   still: THREE.Group;
   /** chooses shapes for a view of it */
@@ -1123,6 +1125,12 @@ export function buildTraffic(T: TrafficData, grid: WalkGrid): Traffic {
     },
     drivers,
     parked: parkedSpots,
+    fence: (g) => {
+      for (const { kind, x, z, yaw } of parkedSpots) {
+        const v = VEHICLES[kind as VehicleKind], on = (v.front - v.rear) / 2;
+        g.stampBox(x + Math.sin(yaw) * on, z + Math.cos(yaw) * on, yaw, (v.front + v.rear) / 2 + 0.2, v.half + 0.2, PARKED);
+      }
+    },
     still,
     settle: (zoom, x, z) => {
       const reach = zoom < 4 ? Infinity : Math.ceil(1650 / zoom / 50) * 50 + 60;

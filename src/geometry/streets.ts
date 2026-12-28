@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Corners } from './growing';
 import earcut from 'earcut';
 import type { CityData, Pt2 } from '../types';
+import { buildFlowerBeds, type FlowerBeds } from './flowerbeds';
 import { buildGrime } from './grime';
 import { isPaving, pavingMaterial } from './paving';
 import { buildRamps, rampAt, type Ramp } from './ramps';
@@ -14,12 +15,10 @@ import {
   castIronAtlas,
   concreteSlabTex,
   concreteTex,
-  flowerTex,
   gravelTex,
   grassTex,
   IRON_ROWS,
   shared,
-  shrubTex,
   smooth,
   soilTex,
   tactileTex,
@@ -62,18 +61,19 @@ export interface RoadsDetail {
 export interface StreetsResult {
   group: THREE.Group;
   covered: (x: number, z: number) => boolean;
+  beds: FlowerBeds;
   /** outlines of everything open below street level */
   pits: Pt2[][];
 }
 
 const CARRIAGEWAY = new Set(['FF', 'NN', 'TR', 'TS', 'PA', 'OG']);
-const SOFT = new Set(['grass', 'flower', 'shrub', 'soil']);
+const SOFT = new Set(['grass', 'soil']);
 /** middle of the Haas-Haus */
 const HAAS: Pt2 = [112, -249];
 const STEFFL: Pt2 = [222, -262];
 const JOSEFSPLATZ: Pt2 = [-214, -40];
 const FREYUNG: Pt2 = [-365, -628];
-const LIFT: Record<string, number> = { asphalt: 1.08, guss: 1.3, grass: 0.95, flower: 1.0, shrub: 1.0, soil: 1.1, bikegreen: 1.0, josef: 1.0, gravel: 1.02 };
+const LIFT: Record<string, number> = { asphalt: 1.08, guss: 1.3, grass: 0.95, soil: 1.1, bikegreen: 1.0, josef: 1.0, gravel: 1.02 };
 
 function unflat(a: number[]): Pt2[] {
   const out: Pt2[] = [];
@@ -309,8 +309,6 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
     concrete: concreteTex,
     slab: concreteSlabTex,
     grass: grassTex,
-    flower: flowerTex,
-    shrub: shrubTex,
     soil: soilTex,
     tactile: tactileTex,
   };
@@ -327,8 +325,13 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
     return b;
   };
 
+  const beds = buildFlowerBeds(surfs.filter((s) => s.key === 'flower' || s.key === 'shrub').map((s) => ({ outer: s.outer, holes: s.holes, y: s.y, shrubs: s.key === 'shrub' })), surfTex('soil').tex);
+  group.add(beds.group);
+
   const tmpC = new THREE.Color();
   for (const s of surfs) {
+    // plants grow on it
+    if (s.key === 'flower' || s.key === 'shrub') s.key = 'soil';
     const metres = isPaving(s.key) ? 1 : surfTex(s.key).metres;
     const ca = Math.cos(s.ang);
     const sa = Math.sin(s.ang);
@@ -1025,7 +1028,7 @@ export function buildStreets(detail: RoadsDetail, data: CityData): StreetsResult
   if (excavation) group.add(buildExcavation(excavation, heightAt, detail.features));
   if (detail.features.ramps) group.add(buildRamps(detail.features.ramps));
 
-  return { group, covered: (x, z) => index.at(x, z) !== null || rampAt(detail.features.ramps ?? [], x, z) !== undefined, pits: [...(excavation ? [excavation] : []), ...(detail.features.rampHoles ?? []).map(unflat)] };
+  return { group, beds, covered: (x, z) => index.at(x, z) !== null || rampAt(detail.features.ramps ?? [], x, z) !== undefined, pits: [...(excavation ? [excavation] : []), ...(detail.features.rampHoles ?? []).map(unflat)] };
 }
 
 // Michaelerplatz: open Roman and medieval excavation (Hans Hollein, 1991): granite-clad pit with a rounded

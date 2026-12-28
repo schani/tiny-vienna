@@ -7,9 +7,9 @@ export const ROAD = 2;
 export const TRACK = 4;
 export const GRASS = 8;
 export const WATER = 16;
-/** a parked vehicle; only people crossing the road mind it */
+/** a parked vehicle and a shoulder's width around it; only people mind it */
 export const PARKED = 32;
-export const KEEP_OUT = BLOCK | ROAD | TRACK | GRASS | WATER;
+export const KEEP_OUT = BLOCK | ROAD | TRACK | GRASS | WATER | PARKED;
 
 /** 0.5 m occupancy raster of the street level: buildings, carriageways, tracks, lawns, water, monuments. */
 export class WalkGrid {
@@ -151,6 +151,18 @@ export class WalkGrid {
 
   stampCircle(x: number, z: number, r: number, flag: number): void {
     this.stampLine([[x, z], [x, z + 1e-3]], r * 2, flag);
+  }
+
+  /** the squares a rectangle touches: `half` long and `side` wide each way from its middle, turned to `yaw` */
+  stampBox(x: number, z: number, yaw: number, half: number, side: number, flag: number): void {
+    const s = Math.sin(yaw), c = Math.cos(yaw), step = this.res / 2;
+    const n = Math.ceil(half / step), m = Math.ceil(side / step);
+    for (let i = -n; i <= n; i++)
+      for (let j = -m; j <= m; j++) {
+        const a = (half * i) / n, b = (side * j) / m;
+        const u = Math.floor((x + s * a + c * b - this.ox) / this.res), v = Math.floor((z + c * a - s * b - this.oz) / this.res);
+        if (u >= 0 && v >= 0 && u < this.w && v < this.h) this.cells[v * this.w + u] |= flag;
+      }
   }
 
   clear(flag: number, pts: Pt2[], width: number): void {

@@ -652,9 +652,9 @@ float sCeiling( vec3 p ) {
   return d;
 }
 /** middle of the lamp nearest to a place */
+vec2 sLampGrid() { return max( vec2( 1.0 ), floor( sBox.xz / ( sLamps == 4 ? 3.4 : sLamps == 3 ? 2.4 : sLamps == 0 ? 1.45 : 1.9 ) + 0.35 ) ); }
 vec3 sLampAt( vec3 p ) {
-  float g = sLamps == 4 ? 3.4 : sLamps == 3 ? 2.4 : 1.9;
-  vec2 n = max( vec2( 1.0 ), floor( sBox.xz / g + 0.35 ) ), c = sBox.xz / n;
+  vec2 n = sLampGrid(), c = sBox.xz / n;
   vec2 at = ( clamp( floor( p.xz / c ), vec2( 0.0 ), n - 1.0 ) + 0.5 ) * c;
   float drop = sLamps == 1 ? 1.05 + 0.35 * sA.w : sLamps == 2 ? 0.75 : sLamps == 4 ? 1.0 : 0.06;
   return vec3( at.x, max( 2.05, sBox.y - drop ), at.y );
@@ -966,7 +966,7 @@ vec4 sLook( vec3 p, vec3 n, float id, vec4 at, out float shine ) {
     if ( sLamps == 0 || sLamps == 3 ) {
       vec3 l = sLampAt( p );
       if ( sLamps == 3 ) { vec2 q = abs( p.xz - l.xz ) - vec2( 0.58, 0.14 ); if ( max( q.x, q.y ) < 0.0 ) return vec4( vec3( 1.0, 0.95, 0.86 ), 2.6 ); }
-      else { vec2 q = ( fract( p.xz / 0.95 ) - 0.5 ) * 0.95; float r = length( q ); if ( r < 0.05 ) return vec4( vec3( 1.0, 0.9, 0.72 ), 3.2 ); if ( r < 0.062 ) c *= 0.5; }
+      else { vec2 q = p.xz - l.xz; float r = length( q ); if ( r < 0.05 ) return vec4( vec3( 1.0, 0.9, 0.72 ), 3.2 ); if ( r < 0.062 ) c *= 0.5; }
     }
     return vec4( c * ( 0.92 + 0.16 * grain.r ), 0.0 );
   }
@@ -982,14 +982,63 @@ vec4 sLook( vec3 p, vec3 n, float id, vec4 at, out float shine ) {
   else if ( sA.y < 0.6 ) { vec2 d = fract( vec2( q.x / 0.3 + 0.5 * mod( floor( q.y / 0.3 ), 2.0 ), q.y / 0.3 ) ) - 0.5; paint *= 1.0 + 0.35 * smoothstep( 0.02, 0.0, abs( length( d * vec2( 1.3, 1.0 ) ) - 0.25 + 0.06 * sin( atan( d.x, d.y ) * 6.0 ) ) - 0.03 ); }
   return vec4( paint * ( 0.9 + 0.2 * grain.r ), 0.0 );
 }
+/** how much a lamp sends along \`d\`, a unit vector away from it: spots a cone, shaded ones a pool below, globes the same everywhere */
+float sBeam( vec3 l, vec3 d ) {
+  float down = - d.y;
+  if ( sLamps == 0 ) return 17.0 * smoothstep( 0.68, 0.96, down ) + 0.5 * max( 0.0, down );
+  if ( sLamps == 1 ) return sB.y > 0.33 ? 10.0 * smoothstep( 0.18, 0.72, down ) + 0.5 : 5.0 + 4.0 * smoothstep( 0.2, 0.8, down );
+  if ( sLamps == 2 ) return 4.6;
+  if ( sLamps == 3 ) return 9.0 * max( 0.0, down );
+  if ( sLamps == 4 ) return 8.0 + 3.0 * d.y;
+  return 13.0 * smoothstep( 0.62, 0.95, dot( d, vec3( l.x > sBox.x * 0.5 ? 0.48 : - 0.48, - 0.877, 0.0 ) ) ) + 0.35;
+}
+/** light of all lamps around on a surface; \`best\`: the one that gives most, xyz its place, w what it gives */
+float sLamplight( vec3 p, vec3 n, out vec4 best ) {
+  vec2 many = sLampGrid(), c = sBox.xz / many, mid = floor( p.xz / c );
+  float sum = 0.0;
+  best = vec4( p + vec3( 0.0, 1.0, 0.0 ), 0.0 );
+  vec3 one = sLampAt( p );
+  for ( int k = 0; k < 9; k ++ ) {
+    vec2 i = mid + vec2( float( k % 3 ) - 1.0, float( k / 3 ) - 1.0 );
+    if ( any( lessThan( i, vec2( 0.0 ) ) ) || any( greaterThanEqual( i, many ) ) ) continue;
+    vec3 l = vec3( ( i.x + 0.5 ) * c.x, one.y, ( i.y + 0.5 ) * c.y ), v = l - p;
+    float d2 = dot( v, v );
+    v /= sqrt( d2 );
+    float e = max( 0.0, dot( n, v ) ) * sBeam( l, - v ) / ( d2 + 0.35 );
+    if ( e > best.w ) best = vec4( l, e );
+    sum += e;
+  }
+  return sum;
+}
+/** one edge of a window as seen from a place, for the light that comes in through all of it */
+float sEdge( vec3 a, vec3 b, vec3 n ) {
+  a = normalize( a ); b = normalize( b );
+  vec3 c = cross( a, b );
+  float s = length( c );
+  return s < 1e-5 ? 0.0 : dot( c / s, n ) * atan( s, dot( a, b ) );
+}
+/** the panes the shop looks out through: left, foot, right, top; the light that falls on them from outside, but for the sun; way to the sun and its light */
+vec4 sOut;
+vec3 sDay, sSun, sSunLight;
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+#define S_SUN
+uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];
+/** is the sun on the glass, so many metres right of and above the pixel that is drawn? */
+float sSunny( vec2 off ) {
+  vec3 w = vec3( vOut.z, 0.0, - vOut.x ) * off.x + vec3( 0.0, off.y, 0.0 ) + vOut * 0.12;
+  DirectionalLightShadow s = directionalLightShadows[ 0 ];
+  return getShadow( directionalShadowMap[ 0 ], s.shadowMapSize, s.shadowIntensity, s.shadowBias, s.shadowRadius, vDirectionalShadowCoord[ 0 ] + directionalShadowMatrix[ 0 ] * vec4( w, 0.0 ) );
+}
+#endif
 /** what one sees from \`eye\` along \`way\`, both in the room; px: metres across a pixel at one metre */
-vec3 sSee( vec3 from, vec3 way, float px, float dayLight ) {
+vec3 sSee( vec3 from, vec3 way, float px, float power ) {
   // One loop for everything, as the room must be written into the program only once: first along the line of sight, then four steps for
   // the slope, two for the corners, the rest towards the lamp.
   int most = px > 0.012 ? 60 : 200, stage = 0, step_ = 0;
   float t = 0.0, id = 0.0, dark = 0.0, hidden = 1.0, s = 0.05, e = 0.001, far_ = 1.0;
   vec3 p = from, n = vec3( 0.0 ), at3 = from, k = vec3( 0.0 ), to = vec3( 0.0, 1.0, 0.0 );
-  vec4 at = vec4( 0.0 );
+  vec4 at = vec4( 0.0 ), key = vec4( 0.0 );
+  float lamps = 0.0, sunny = 0.0;
   for ( int i = 0; i < 222; i ++ ) {
     float d = sMap( at3 );
     if ( stage == 0 ) {
@@ -1009,9 +1058,20 @@ vec3 sSee( vec3 from, vec3 way, float px, float dayLight ) {
       at3 = p + k * e;
       if ( step_ == 4 ) {
         n = length( n ) > 1e-6 ? normalize( n ) : - way;
-        to = sLampAt( p ) - p;
+        lamps = sLamplight( p, n, key );
+        to = key.xyz - p;
         far_ = length( to );
         to /= far_;
+#ifdef S_SUN
+        if ( sSun.z < - 0.02 && dot( n, sSun ) > 0.0 ) {
+          float back = - p.z / sSun.z;
+          vec2 q = p.xy + sSun.xy * back, e2 = min( q - sOut.xy, sOut.zw - q );
+          if ( min( e2.x, e2.y ) > 0.0 ) {
+            sunny = smoothstep( 0.0, 0.02 + 0.012 * back, min( e2.x, e2.y ) ) * sSunny( q - from.xy );
+            if ( sunny > 0.02 ) { to = sSun; far_ = back + 0.35; }
+          }
+        }
+#endif
         if ( px > 0.03 ) break;
         stage = 2;
         at3 = p + n * 0.09;
@@ -1040,13 +1100,38 @@ vec3 sSee( vec3 from, vec3 way, float px, float dayLight ) {
   float ao = 1.0 / ( 1.0 + 1.6 * dark );
   vec3 warm = sLamps == 3 || sLamps == 5 ? vec3( 1.0, 0.93, 0.83 ) : sLamps == 0 ? vec3( 1.0, 0.86, 0.68 ) : vec3( 1.0, 0.78, 0.54 );
   vec3 h = normalize( to - way );
-  float lit = max( 0.0, dot( n, to ) ) * hidden * 3.1 / ( 0.9 + far_ * far_ ), glint = pow( max( 0.0, dot( n, h ) ), 60.0 ) * hidden;
-  // light that has been round the room, and day coming in through the glass
-  vec3 light = warm * ( lit + ao * ( 0.3 + 0.1 * n.y ) );
-  float window = ao * ( 0.35 + 0.65 * max( 0.0, - n.z ) ) * exp( - p.z * 0.42 );
-  light += vec3( 0.86, 0.95, 1.1 ) * dayLight * window;
-  vec3 c = look.rgb * light + shine * warm * ( 0.9 * glint + 0.06 * ao * pow( 1.0 - max( 0.0, - dot( n, way ) ), 3.0 ) );
-  return mix( c, look.rgb * look.w, step( 0.2, look.w ) ) + look.rgb * look.w * step( look.w, 0.2 );
+  float glint = pow( max( 0.0, dot( n, h ) ), 60.0 ) * hidden;
+  // the lamp that gives most throws a shadow, unless the sun does; what the others give is lost in nooks
+  float lit = sunny > 0.02 ? lamps * ao : ( key.w * hidden + ( lamps - key.w ) * ao );
+  // what has been round the room fades into its corners and takes on the colour of the floor
+  vec3 wall = vec3( min( p.x, sBox.x - p.x ), min( p.y, sBox.y - p.y ), sBox.z - p.z );
+  vec3 nook = 1.0 - vec3( 0.34, 0.3, 0.34 ) * exp( - max( wall, 0.0 ) / 0.45 );
+  float round_ = ao * nook.x * nook.y * nook.z;
+  vec3 floor_ = mix( vec3( 1.0 ), sWood( sA.z ) * 2.4, 0.4 );
+  vec3 light = warm * ( lit + round_ * ( 0.17 + 0.05 * n.y ) * mix( vec3( 1.0 ), floor_, 0.5 - 0.5 * n.y ) ) * power;
+  // day, through all of the window, and what of it the room throws back
+  vec3 a = vec3( sOut.xy, 0.0 ) - p, c2 = vec3( sOut.zw, 0.0 ) - p, b = vec3( c2.x, a.y, a.z ), d2 = vec3( a.x, c2.y, a.z );
+  float window = max( 0.0, abs( p.z ) < 0.02 ? 0.0 : - ( sEdge( a, b, n ) + sEdge( b, c2, n ) + sEdge( c2, d2, n ) + sEdge( d2, a, n ) ) * 0.15915 );
+  light += sDay * ( window * ao + 0.13 * round_ * exp( - p.z * 0.25 ) ) + sSunLight * ( sunny * hidden * max( 0.0, dot( n, sSun ) ) );
+  vec3 c = look.rgb * light + shine * warm * power * ( 0.9 * glint * ( sunny > 0.02 ? 2.0 : min( 1.0, key.w ) ) + 0.06 * ao * pow( 1.0 - max( 0.0, - dot( n, way ) ), 3.0 ) );
+  // lamps shine by day as well, screens and cards are only as bright as the rest
+  float own = look.w > 1.0 ? max( power, 0.8 ) : power;
+  c = mix( c, look.rgb * look.w * own, step( 0.2, look.w ) ) + look.rgb * look.w * own * step( look.w, 0.2 );
+  // a halo around every lamp in sight
+  if ( sLamps != 3 && px < 0.03 ) {
+    vec2 many = sLampGrid(), cell = sBox.xz / many;
+    float high = sLampAt( from ).y - ( sLamps == 1 ? 0.06 : 0.0 ), size = sLamps == 0 || sLamps == 5 ? 0.0006 : 0.0022, glow = 0.0;
+    for ( int k = 0; k < 40; k ++ ) {
+      vec2 i = vec2( mod( float( k ), many.x ), floor( float( k ) / many.x ) );
+      if ( i.y >= many.y ) break;
+      vec3 l = vec3( ( i.x + 0.5 ) * cell.x, high, ( i.y + 0.5 ) * cell.y ) - from;
+      float along = dot( l, way );
+      vec3 off = l - way * along;
+      glow += step( 0.0, along ) * smoothstep( - 0.25, 0.1, t - along ) * size / ( dot( off, off ) + size * 1.6 );
+    }
+    c += warm * glow * max( power, 0.55 );
+  }
+  return c;
 }
 `;
 
@@ -1083,8 +1168,20 @@ vec3 room = vec3( 0.0 );
 if ( open > 0.0 ) {
   // on the map a pane is a few dots: what is seen of the room is spread over it
   float cone_ = isOrthographic ? px * 0.35 : px * vFacing / max( 0.4, length( vViewPosition ) );
-  float day = isOrthographic ? 0.55 : 0.42;
-  room = sSee( seenAt, normalize( into ), isOrthographic ? max( cone_, 0.004 ) : cone_, day );
+  // the lamps are set for the evening; by day the street is far brighter than they are
+  float power = isOrthographic ? 0.75 + 0.55 * emissive.r : 0.23 + 0.44 * emissive.r;
+  sOut = sRun.y > sRun.x + 0.1 ? vec4( sRun.x, vShop.x, sRun.y, vShop.x + size.y ) : vec4( 0.0, vShop.x, sBox.x, vShop.x + size.y );
+  sDay = vec3( 0.0 ); sSun = vec3( 0.0, 1.0, 0.0 ); sSunLight = vec3( 0.0 );
+  vec3 at_ = cameraPosition + ( - vViewPosition ) * mat3( viewMatrix );
+#if NUM_HEMI_LIGHTS > 0
+  sDay = 0.85 * RECIPROCAL_PI * gIndirect( at_, vOut, gOpenSky( at_ + vOut * 1.3 ), hemisphereLights[ 0 ].skyColor, hemisphereLights[ 0 ].groundColor );
+#endif
+#if NUM_DIR_LIGHTS > 0
+  vec3 sunAt = directionalLights[ 0 ].direction * mat3( viewMatrix );
+  sSun = vec3( dot( sunAt, vec3( vOut.z, 0.0, - vOut.x ) ), sunAt.y, - dot( sunAt, vOut ) );
+  sSunLight = directionalLights[ 0 ].color * gCloud( at_.xz ) * 0.8 * RECIPROCAL_PI;
+#endif
+  room = sSee( seenAt, normalize( into ), isOrthographic ? max( cone_, 0.004 ) : cone_, power );
 }
 float sheen = isOrthographic ? 0.05 : 0.02;
 vec3 frameCol = vColor * ( inner < 0.012 ? 0.7 : 1.0 );
@@ -1114,11 +1211,11 @@ vShop = aShop;
 vPane = uv * aRoom.xy;
 vOut = normalize( vec3( normal.x, 0.0, normal.z ) );`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${ROOM}`)
+      .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${ROOM}`)
       .replace('#include <color_fragment>', PANE)
       // the glass is clean and mirrors the street and the sky, the frame is painted
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( 0.26, isOrthographic ? 0.3 : 0.06, open );')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance = lit * ( 0.75 + 0.55 * totalEmissiveRadiance );');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance = lit;');
   };
   mat.customProgramCacheKey = () => 'shop-room';
   return mat;

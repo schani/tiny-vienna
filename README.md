@@ -62,12 +62,14 @@ Coordinates are metres from 48.2061° N, 16.37° E: x east, y up, z south.
 - `src/geometry/heroes.ts`, `heroes.worker.ts`, `heroWorks.ts`, `parcel.ts`: build the landmarks in up to five workers at start. A module sees only its own copy of the city, so changes to the records belong in `corrections.ts`. `replaced.json` lists the records all landmarks replace; the console says so when it is out of date
 - `src/geometry/ground.ts`, `paving.ts`, `streets.ts`, `ramps.ts`, `streetscape.ts`, `trees.ts`: ground and street
 - `src/geometry/terrain.ts`: lifts everything, modelled on a level street, onto the relief; hills are drawn three times as high (`RELIEF`), kerbs, walls and steps true to size
-- `src/geometry/life/`: people, traffic, trams, smoke; `node scripts/check_traffic.mjs` and `check_walkers.mjs` report speeds, overlaps and waits
+- `src/geometry/shopRooms.ts`: the rooms behind shop windows with their lamps and daylight; `flowerbeds.ts`: beds and shrubs, plant by plant
+- `src/geometry/life/`: people, traffic, trams, smoke; `node scripts/check_traffic.mjs` and `check_walkers.mjs` report speeds, overlaps and waits; `node scripts/check_through.mjs 40 x,z,r` must find nobody inside a vehicle
 - `src/geometry/christmas/`, `scenes/`: Advent; flags, pond, steam and small groups of people
 - `src/render/shading.ts`: what all lit materials share, patched into three's shader chunks: stored light, sky reflections, wet, snow, mist
 - `src/render/lightGrid.ts`, `lamps.ts`, `floodlights.ts`: 3D grids of skylight, bounced light and lamplight, computed on the graphics card at start and when the sun moves
 - `src/render/sky.ts`, `atmosphere.ts`: sun path, colours by sun height, weather
 - `src/geometry/dom/`: the inside of the Stephansdom, drawn once by scripts and stored, not by the page. `shell.ts` and `vaults.ts` build walls, piers and net vaults, `furniture.ts` and `altars.ts` what stands in it, `statues.ts` which scan stands where, `plan.ts` where one can walk. After a change:
+  - No shader may use more than 16 pictures: Macs allow no more, Linux often does
   - `node scripts/check_dom.mjs all` (seconds) lists everything that runs into something else; it must find nothing
   - `CLUSTER=<path> node scripts/bake_dom_shape.mjs` (seconds) writes the shapes to `public/data/dom/`; `CLUSTER` is the built `scripts/clusters/cluster.cpp`, which needs the sources of [meshoptimizer](https://github.com/zeux/meshoptimizer)
   - `node scripts/bake_dom_light.mjs` (some minutes) traces skylight, the lamps' bounced light and 17 positions of the sun from wall to wall; only when walls, windows, lamps or large furniture have moved

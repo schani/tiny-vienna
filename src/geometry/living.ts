@@ -87,8 +87,7 @@ export function buildLivingCity(
     const grid = (walkGrid = buildWalkMap(data, T as TrafficData, (statues ?? []) as StatueLite[], ss as StreetscapeLite | null, rd as RoadsDetailLite | null));
     traffic = buildTraffic(T, grid);
     for (const { x, z, r } of Object.values(SCENE_SPOTS).flat()) grid.stampCircle(x, z, r, BLOCK);
-    // cars stand on 1.8 by 4.4 m
-    for (const { x, z, yaw } of traffic.parked) for (const k of [-1.5, 0, 1.5]) grid.stampCircle(x + Math.sin(yaw) * k, z + Math.cos(yaw) * k, 1, PARKED);
+    traffic.fence(grid);
     crowd = buildCrowd(T, grid, 4800, (out) => {
       traffic?.movers(out);
       trams?.movers(out);

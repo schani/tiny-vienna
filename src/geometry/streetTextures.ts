@@ -243,26 +243,6 @@ export function grassTex(): SurfaceTex {
   return finish(c, 4.8);
 }
 
-export function flowerTex(): SurfaceTex {
-  const S = 512;
-  const r = rng(101);
-  const { c, ctx } = ground(S, '#5d7a48');
-  mottle(ctx, false, 2, 0.2);
-  blades(ctx, S, 1800, 14, 4, ['#4f6b3d', '#6f8d56', '#7f9c63', '#58763f'], r);
-  dots(ctx, S, 900, 6, ['#cf4a42', '#e8bf48', '#dd7fa6', '#efe9da', '#9468bd'], r);
-  dots(ctx, S, 500, 2, ['#f3d873', '#7a4a2c'], r);
-  return finish(c, 3.2);
-}
-
-export function shrubTex(): SurfaceTex {
-  const S = 512;
-  const r = rng(111);
-  const { c, ctx } = ground(S, '#40572f');
-  mottle(ctx, false, 2, 0.3);
-  blades(ctx, S, 3600, 9, 7, ['#3f5633', '#4c6641', '#5d774b', '#6d8758', '#536d44'], r);
-  return finish(c, 3.2);
-}
-
 /** Bare tree pits and unpaved strips: compacted soil with gravel. */
 export function soilTex(): SurfaceTex {
   const S = 512;

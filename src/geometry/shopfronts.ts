@@ -238,6 +238,9 @@ function box(b: Batch, F: Frame, s0: number, s1: number, y0: number, y1: number,
   const R: Vec3 = [F.dx, 0, F.dz];
   b.quad(F.p(s0, y0, o0), F.p(s0, y0, o1), F.p(s0, y1, o1), F.p(s0, y1, o0), r, side, L);
   b.quad(F.p(s1, y0, o1), F.p(s1, y0, o0), F.p(s1, y1, o0), F.p(s1, y1, o1), r, side, R);
+  // whoever stands under it sees its underside, and its back where it stands off the wall
+  if (y0 > 0.25 && o1 - o0 > 0.015) b.quad(F.p(s0, y0, o0), F.p(s1, y0, o0), F.p(s1, y0, o1), F.p(s0, y0, o1), r, c.clone().multiplyScalar(0.8), [0, -1, 0]);
+  if (o0 > 0.12) b.quad(F.p(s1, y0, o0), F.p(s0, y0, o0), F.p(s0, y1, o0), F.p(s1, y1, o0), r, side, [-F.nx, 0, -F.nz]);
 }
 
 /** Stretch of a ring standing on the facade, its middle at s, y: front and, unless flat, the rims seen from above. */

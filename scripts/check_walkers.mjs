@@ -24,7 +24,7 @@ const [data, T, statues, ss, rd] = await Promise.all(['innere-stadt.json', 'traf
 await M.loadTerrain();
 const grid = M.buildWalkMap(data, T, statues, ss, rd);
 const traffic = M.buildTraffic(T, grid);
-for (const { x, z, yaw } of traffic.parked) for (const k of [-1.5, 0, 1.5]) grid.stampCircle(x + Math.sin(yaw) * k, z + Math.cos(yaw) * k, 1, 32);
+traffic.fence(grid);
 for (const { x, z, r } of Object.values(M.SCENE_SPOTS).flat()) grid.stampCircle(x, z, r, 1);
 const t0 = performance.now();
 const crowd = M.buildCrowd(T, grid, +people, (o) => traffic.movers(o));

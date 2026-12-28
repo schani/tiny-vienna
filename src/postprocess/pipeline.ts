@@ -124,6 +124,24 @@ void main() {
   gl_FragColor = vec4( floor( d / 65536.0 ), mod( floor( d / 256.0 ), 256.0 ), mod( d, 256.0 ), 255.0 ) / 255.0;
 }`;
 
+/** how bright the scene is, in so many places each way: the logarithm, and whether it is more than sky */
+const METER = 24;
+const BRIGHT = /* glsl */ `
+uniform highp sampler2D tDepth, tColor;
+void main() {
+  vec2 size = vec2( textureSize( tColor, 0 ) );
+  float sum = 0.0, n = 0.0;
+  for ( int k = 0; k < 9; k ++ ) {
+    vec2 at = ( floor( gl_FragCoord.xy ) + ( vec2( float( k % 3 ), float( k / 3 ) ) + 0.5 ) / 3.0 ) / ${METER.toFixed(1)};
+    ivec2 p = ivec2( at * size );
+    if ( texelFetch( tDepth, p, 0 ).r > 0.99999 ) continue;
+    vec3 c = min( texelFetch( tColor, p, 0 ).rgb, vec3( 4.0 ) );
+    sum += log2( max( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ), 0.001 ) );
+    n += 1.0;
+  }
+  gl_FragColor = vec4( n > 0.0 ? ( sum / n + 10.0 ) / 12.0 : 0.0, n / 9.0, 0.0, 1.0 );
+}`;
+
 /**
  * From the drawn scene to the screen:
  *  1. The scene is drawn with linear HDR colour and view-space normals, at least twice as fine as CSS pixels
@@ -141,12 +159,19 @@ export class Pipeline {
   private smoothMat: THREE.ShaderMaterial;
   private readonly probeMat: THREE.ShaderMaterial;
   private readonly probe = new THREE.WebGLRenderTarget(PROBE, PROBE, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+  private readonly meterMat: THREE.ShaderMaterial;
+  private readonly meter = new THREE.WebGLRenderTarget(METER, METER, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+  private readonly metered = new Uint8Array(METER * METER * 4);
+  private metering = false;
+  /** mean brightness of what is in view on foot, without the sky; 0 while unknown */
+  brightness = 0;
   readonly grid: Grid = { w: 1, h: 1, samples: 1, ratio: 1 };
 
   constructor(private renderer: THREE.WebGLRenderer) {
     const over = { vertexShader, depthTest: false, depthWrite: false, toneMapped: false } as const;
     this.smoothMat = new THREE.ShaderMaterial({ ...over, uniforms: { uClean: { value: false }, tPicture: { value: null }, uTexel: { value: new THREE.Vector2() }, tDepth: { value: null }, uBefore: { value: new THREE.Matrix4() }, uOpen: { value: 0 }, uSamples: { value: 1 } }, fragmentShader: SMOOTH });
     this.probeMat = new THREE.ShaderMaterial({ ...over, uniforms: { tDepth: { value: null }, uAt: { value: new THREE.Vector2() }, uStep: { value: 1 } }, fragmentShader: DEPTHS });
+    this.meterMat = new THREE.ShaderMaterial({ ...over, uniforms: { tDepth: { value: null }, tColor: { value: null } }, fragmentShader: BRIGHT });
     this.postMat = new THREE.ShaderMaterial({
       ...over,
       uniforms: {
@@ -636,6 +661,8 @@ export class Pipeline {
     u.tNormal.value = this.sceneTarget.textures[1];
     u.tDepth.value = this.probeMat.uniforms.tDepth.value = this.smoothMat.uniforms.tDepth.value = depthTexture;
     this.smoothMat.uniforms.uSamples.value = samples;
+    this.meterMat.uniforms.tDepth.value = depthTexture;
+    this.meterMat.uniforms.tColor.value = this.sceneTarget.textures[0];
     u.uResolution.value.set(w, h);
     u.uSamples.value = samples;
     u.uRatio.value = ratio;
@@ -651,6 +678,8 @@ export class Pipeline {
     request(this.renderer, this.postScene, this.postCamera, this.pictureTarget);
     this.quad.material = this.probeMat;
     request(this.renderer, this.postScene, this.postCamera, this.probe);
+    this.quad.material = this.meterMat;
+    request(this.renderer, this.postScene, this.postCamera, this.meter);
     this.quad.material = this.smoothMat;
     request(this.renderer, this.postScene, this.postCamera, null);
   }
@@ -671,6 +700,26 @@ export class Pipeline {
       .filter((d) => d > 0 && d < 0.9999)
       .sort((a, b) => a - b);
     return depths.length > (PROBE * PROBE) / 3 ? depths[depths.length >> 1] : null;
+  }
+
+  /** Measures what was drawn last; the answer comes some frames later, so that nothing waits for the graphics card. */
+  measure(): void {
+    if (this.metering) return;
+    this.metering = true;
+    this.quad.material = this.meterMat;
+    this.renderer.setRenderTarget(this.meter);
+    this.renderer.render(this.postScene, this.postCamera);
+    this.renderer.setRenderTarget(null);
+    const done = () => (this.metering = false);
+    this.renderer.readRenderTargetPixelsAsync(this.meter, 0, 0, METER, METER, this.metered).then(() => {
+      let sum = 0, all = 0;
+      for (let i = 0; i < this.metered.length; i += 4) {
+        sum += this.metered[i] * this.metered[i + 1];
+        all += this.metered[i + 1];
+      }
+      if (all > 255 * 12) this.brightness = 2 ** ((sum / all / 255) * 12 - 10);
+      done();
+    }, done);
   }
 
   /** `draw` paints the scene into the target it gets */
