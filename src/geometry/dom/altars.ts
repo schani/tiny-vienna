@@ -114,18 +114,45 @@ function behind(k: InKit, t: Tint, field: Tint, x0: number, x1: number, y0: numb
     k.bars(t, [{ p: [...r, r[0]], w: 0.025, d: 0.016 }], 0, 0, 0.003);
   });
 }
-/** white cloth with a lace edge over a table */
-function linen(k: InKit, hw: number, y: number, z0: number, z1: number, drop = 0.2) {
-  k.box(LINEN, -hw, hw, y, y + 0.008, z0, z1 + 0.012);
-  const lace = (l: number, z: number) => {
-    const n = Math.round((l * 2) / 0.09), p: V2[] = [[l, y + 0.008], [-l, y + 0.008]];
-    k.either(() => {
-      for (let i = 0; i < n; i++) for (const [u, v] of [[0, 0.02], [0.25, 0.006], [0.5, 0], [0.75, 0.006]]) p.push([-l + ((i + u) * 2 * l) / n, y - drop + v]);
-      k.sheet(LINEN, [...p, [l, y - drop + 0.02]].reverse() as V2[], Array.from({ length: n }, (_, i): V2[] => { const c = -l + ((i + 0.5) * 2 * l) / n; return [[c - 0.012, y - drop + 0.05], [c, y - drop + 0.034], [c + 0.012, y - drop + 0.05], [c, y - drop + 0.066]]; }), z);
-    }, () => k.quad(LINEN, [-l, y - drop, z], [l, y - drop, z], [l, y, z], [-l, y, z]));
+/** white cloth over a table, its top at y: it bends over the edge, hangs in soft waves down three sides and ends in lace */
+export function linen(k: InKit, hw: number, y: number, z0: number, z1: number, drop = 0.2) {
+  k.box(LINEN, -hw + 0.012, hw - 0.012, y, y + 0.008, z0, z1 - 0.012);
+  // the edge of the table from behind on the left round the front to behind on the right: place and direction outward
+  const R = 0.035, edge: { p: V2; o: V2; s: number }[] = [];
+  const side = z1 - R - z0, front = 2 * (hw - R), turn = (Math.PI / 2) * R, a = Math.round(side / 0.03), b = Math.round(front / 0.03);
+  for (let i = 0; i < a; i++) edge.push({ p: [-hw, z0 + (side * i) / a], o: [-1, 0], s: (side * i) / a });
+  for (let i = 0; i < 6; i++) { const t = (i / 6) * (Math.PI / 2), o: V2 = [-Math.cos(t), Math.sin(t)]; edge.push({ p: [-hw + R + o[0] * R, z1 - R + o[1] * R], o, s: side + (turn * i) / 6 }); }
+  for (let i = 0; i < b; i++) edge.push({ p: [-hw + R + (front * i) / b, z1], o: [0, 1], s: side + turn + (front * i) / b });
+  for (let i = 0; i < 6; i++) { const t = (i / 6) * (Math.PI / 2), o: V2 = [Math.sin(t), Math.cos(t)]; edge.push({ p: [hw - R + o[0] * R, z1 - R + o[1] * R], o, s: side + turn + front + (turn * i) / 6 }); }
+  for (let i = 0; i <= a; i++) edge.push({ p: [hw, z1 - R - (side * i) / a], o: [1, 0], s: side + 2 * turn + front + (side * i) / a });
+  const all = edge[edge.length - 1].s, corners = [side + turn / 2, side + turn * 1.5 + front];
+  /** point of the hanging cloth: u along the edge, v from the edge (0) to the hem (1) */
+  const at = (u: number, v: number): V3 => {
+    const f = Math.min(Math.max(u, 0), 1) * (edge.length - 1), i = Math.min(Math.floor(f), edge.length - 2), t = f - i, [e, g] = [edge[i], edge[i + 1]];
+    const mix = (p: number, q: number) => p + (q - p) * t, s = mix(e.s, g.s);
+    // most cloth hangs loose at the corners
+    const loose = Math.max(...corners.map((c) => Math.exp(-(((s - c) / 0.09) ** 2))));
+    const out = v * (0.004 + 0.0035 * (1 + Math.sin(s * 17 + 2 * Math.sin(s * 3.1))) + 0.03 * loose);
+    const bend = Math.min(v * drop, 0.012) / 0.012;
+    const lie = -0.012 * (1 - Math.sin((bend * Math.PI) / 2)) + out;
+    return [mix(e.p[0], g.p[0]) + mix(e.o[0], g.o[0]) * lie, y + 0.008 - 0.012 * (1 - Math.cos((bend * Math.PI) / 2)) - Math.max(0, v * drop - 0.012), mix(e.p[1], g.p[1]) + mix(e.o[1], g.o[1]) * lie];
   };
-  lace(hw, z1 + 0.014);
-  for (const s of [-1, 1]) k.at(s * hw, 0, (z0 + z1) / 2, (s * Math.PI) / 2, () => lace((z1 - z0) / 2, 0.006));
+  const rows = [0, 0.02, 0.04, 0.06, 0.2, 0.4, 0.6, 0.8];
+  const hang = (n: number, v: number[]) => k.net(LINEN, n, v.length - 1, (i, j) => at(i / n, v[j]), true);
+  k.either(() => {
+    hang(edge.length - 1, rows);
+    // lace: a row of small rings and a row of bows with a knot at each tip
+    const n = Math.round(all / 0.05), h = 0.2;
+    for (let i = 0; i < n; i++) {
+      const bow = (from: number, w: number, top: number, deep: number, seg: number) => k.tube(LINEN, Array.from({ length: seg + 1 }, (_, j): V3 => at((i + from + (w * j) / seg) / n, top + deep * Math.sin((j / seg) * Math.PI))), 0.0016, 4);
+      bow(0, 0.5, 0.8, h * 0.42, 5);
+      bow(0.5, 0.5, 0.8, h * 0.42, 5);
+      bow(0.25, 0.5, 0.8 + h * 0.4, h * 0.2, 4);
+      bow(0, 1, 0.8 + h * 0.1, h * 0.82, 8);
+      for (const u of [0.18, 0.5, 0.82]) k.limb(LINEN, at((i + u) / n, 0.8 + h * (u === 0.5 ? 0.6 : 0.3)), at((i + u) / n, 0.8 + h * (0.1 + 0.82 * Math.sin(u * Math.PI))), 0.0013, 0.0013, 4);
+      k.ball(LINEN, at((i + 0.5) / n, 0.8 + h * 0.95), 0.0032, 5);
+    }
+  }, () => hang(Math.round(edge.length / 4), [0, 0.06, 0.95]));
 }
 /** table with an inlaid front */
 export function mensa(k: InKit, hw: number, z0: number, z1: number, o: { t: Tint; field: Tint; inlay: Tint; star?: boolean; y?: number; h?: number }) {
@@ -135,14 +162,40 @@ export function mensa(k: InKit, hw: number, z0: number, z1: number, o: { t: Tint
   k.mould(o.t, [[-hw, z0], [-hw, z1], [hw, z1], [hw, z0]], [[0, y + h - 0.14], [0.03, y + h - 0.1], [0.05, y + h - 0.06], [0.09, y + h - 0.05], [0.09, y + h], [0, y + h]]);
   k.sheet(o.field, [[-hw + 0.14, y + 0.2], [hw - 0.14, y + 0.2], [hw - 0.14, y + h - 0.2], [-hw + 0.14, y + h - 0.2]], [], z1 + 0.004);
   k.bars(o.inlay, [{ p: [[-hw + 0.14, y + 0.2], [hw - 0.14, y + 0.2], [hw - 0.14, y + h - 0.2], [-hw + 0.14, y + h - 0.2], [-hw + 0.14, y + 0.2]], w: 0.03, d: 0.02 }], 0, 0, z1 + 0.002);
-  const R = h * 0.29;
+  // the ends have a field of their own
+  for (const s of [-1, 1]) k.at(s * hw, 0, (z0 + z1) / 2, (s * Math.PI) / 2, () => {
+    const d = (z1 - z0) / 2 - 0.13, p: V2[] = [[-d, y + 0.2], [d, y + 0.2], [d, y + h - 0.2], [-d, y + h - 0.2]];
+    k.sheet(o.field, p, [], 0.004);
+    k.bars(o.inlay, [{ p: [...p, p[0]], w: 0.03, d: 0.02 }], 0, 0, 0.002);
+  });
+  const R = h * 0.22;
   k.fine(() => {
     k.arc(o.inlay, 0, c, R, R + 0.05, z1, z1 + 0.014, 0, Math.PI * 2, 36);
     for (const s of [-1, 1]) k.arc(o.inlay, s * (hw * 0.62), c, R * 0.6, R * 0.6 + 0.035, z1, z1 + 0.012, 0, Math.PI * 2, 26);
     if (o.star) {
       k.sheet(BLACK, Array.from({ length: 30 }, (_, i): V2 => [Math.cos(i * 0.2094) * R, c + Math.sin(i * 0.2094) * R]), [], z1 + 0.007);
       for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, p = (r: number, b: number): V3 => [Math.cos(a + b) * r, c + Math.sin(a + b) * r, z1 + 0.01]; k.tri('skin:#e6dfd0', p(0, 0), p(R * 0.42, -0.39), p(R * 0.95, 0)); k.tri('marble:#c9b9a4', p(0, 0), p(R * 0.95, 0), p(R * 0.42, 0.39)); }
-    } else for (let i = 0; i < 3; i++) k.at(0, c - R * 0.7 + i * R * 0.42, z1 + 0.012, 0, () => { for (const s of [-1, 1]) k.leaf(o.inlay, s * R * (0.55 - i * 0.12), 0, 0, R * 0.4, R * 0.62, 0.02); });
+    } else {
+      // the name of Jesus in a wreath of flames, a cross over it and three nails under it
+      const z = z1 + 0.004, line = (...p: V2[]) => k.bars(GOLD, [{ p: p.map(([x, v]): V2 => [x * R, c + v * R]), w: R * 0.075, d: 0.016 }], 0, 0, z);
+      k.sheet(o.t, Array.from({ length: 36 }, (_, i): V2 => [Math.cos((i / 36) * Math.PI * 2) * R, c + Math.sin((i / 36) * Math.PI * 2) * R]), [], z1 + 0.006);
+      line([-0.42, -0.22], [-0.42, 0.24]);
+      line([-0.16, -0.22], [-0.16, 0.24]);
+      line([0.16, -0.22], [0.16, 0.24]);
+      line([-0.16, 0.02], [0.16, 0.02]);
+      line([0, 0.02], [0, 0.46]);
+      line([-0.1, 0.33], [0.1, 0.33]);
+      line(...Array.from({ length: 17 }, (_, i): V2 => [0.43 + 0.1 * Math.sin(Math.PI * (0.7 + i * 0.1625)), 0.24 - (0.46 * i) / 16]));
+      for (const x of [-0.42, -0.16, 0.16]) for (const v of [-0.22, 0.24]) line([x - 0.055, v], [x + 0.055, v]);
+      for (const a of [-0.34, 0, 0.34]) { k.limb(GOLD, [Math.sin(a) * R * 0.36, c - R * 0.32, z + 0.01], [Math.sin(a) * R * 0.1, c - R * 0.62, z + 0.01], 0.006, 0.002, 6); k.ball(GOLD, [Math.sin(a) * R * 0.36, c - R * 0.32, z + 0.01], 0.009, 7); }
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2, long = i % 2 ? 0.93 : 0.84, wave = i % 2 ? 0.05 : 0;
+        const p = (r: number, e: number): V3 => [Math.cos(a + e) * r * R, c + Math.sin(a + e) * r * R, z + 0.004];
+        const m = (r: number, e: number): V3 => { const q = p(r, e); return [q[0], q[1], z + 0.012]; };
+        k.tri(GOLD, p(0.68, -0.06), m(0.76, wave), m(0.68, 0)); k.tri(GOLD, p(0.68, -0.06), p(long, 0), m(0.76, wave));
+        k.tri(GOLD, m(0.68, 0), m(0.76, wave), p(0.68, 0.06)); k.tri(GOLD, m(0.76, wave), p(long, 0), p(0.68, 0.06));
+      }
+    }
   });
 }
 /** sunburst with heads of angels in a wreath of clouds, or only rays behind a figure */
@@ -216,7 +269,7 @@ export function altar(k: InKit, a: Altar) {
     k.box(a.t, -B - 0.7, B + 0.7, FLOOR - 0.02, Y, -0.4, 2.35);
     k.mould(a.t, [[-B - 0.7, -0.4], [-B - 0.7, 2.35], [B + 0.7, 2.35], [B + 0.7, -0.4]], [[0.004, Y - 0.065], [0.02, Y - 0.055], [0.034, Y - 0.04], [0.036, Y - 0.022], [0.026, Y - 0.006], [0.01, Y], [-0.05, Y]]);
     mensa(k, 1.35, 0.7, 1.62, { t: a.t, field: a.star ? RED : PINK, inlay: a.star ? 'skin:#dccfb8' : 'skin:#d8cdbd', star: a.star });
-    linen(k, 1.43, Y + 0.93, 0.72, 1.7);
+    linen(k, 1.452, Y + 0.922, 0.72, 1.722);
     // pedestals of the columns, and what carries the painting
     socle(k, a.body, a.t, -B, B, Y, foot, -0.38, 0.55, { back: true });
     socle(k, a.t, a.t, -1.2, 1.2, Y + 0.9, foot - 0.2, 0.5, 0.86, { out: 0.05, field: a.body });
@@ -352,7 +405,7 @@ export function highAltar(k: InKit, y: number) {
       });
       k.box(RED, -1.86, 1.86, Y + 0.9, Y + 0.98, 0.66, 1.74);
       k.mould(RED, [[-1.8, 0.7], [-1.8, 1.68], [1.8, 1.68], [1.8, 0.7]], [[0, Y + 0.84], [0.03, Y + 0.86], [0.05, Y + 0.9], [0, Y + 0.905]]);
-      linen(k, 1.88, Y + 0.982, 0.72, 1.75, 0.16);
+      linen(k, 1.872, Y + 0.981, 0.72, 1.752, 0.16);
       k.box(BLACK, -1.86, 1.86, Y + 0.98, Y + 1.12, 0.5, 1.08);
       for (let i = 0; i < 7; i++) grand(k, (i - 3) * 0.56, Y + 1.12, 0.9, 0.86);
       for (let i = 0; i < 7; i++) potted(k, (i - 3) * 0.5 + 0.03 * (i % 2), Y + 0.99, 1.24, 1.05, i * 1.7);
@@ -494,7 +547,7 @@ export function wingedAltar(k: InKit) {
     k.box('marble:#97856f', -1.9, 1.9, FLOOR - 0.02, Y, -0.3, 2.1);
     k.mould('marble:#97856f', [[-1.9, -0.3], [-1.9, 2.1], [1.9, 2.1], [1.9, -0.3]], [[0.004, Y - 0.065], [0.02, Y - 0.055], [0.034, Y - 0.04], [0.036, Y - 0.022], [0.026, Y - 0.006], [0.01, Y], [-0.05, Y]]);
     mensa(k, 1.55, 0.1, 1.1, { t: 'marble:#a4927c', field: 'marble:#b7a68e', inlay: 'marble:#8e7d68' });
-    linen(k, 1.62, Y + 0.93, 0.12, 1.16, 0.24);
+    linen(k, 1.652, Y + 0.922, 0.12, 1.202, 0.24);
     // predella and reliquaries
     k.box(FRAME, -1.35, 1.35, 1.24, 1.62, 0.08, 0.62);
     k.mould(LEAF, [[-1.35, 0.08], [-1.35, 0.62], [1.35, 0.62], [1.35, 0.08]], [[0, 1.27], [0.03, 1.275], [0.03, 1.3], [0.012, 1.315], [0, 1.33]]);

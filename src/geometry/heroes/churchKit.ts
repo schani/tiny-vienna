@@ -77,10 +77,10 @@ export interface Raw { pos: Float32Array; col: Float32Array; uv: Float32Array; n
 /** Collects coloured triangles, written in nested frames, into one mesh per finish. */
 export class Kit {
   protected buf = blank();
-  private m = new THREE.Matrix4();
-  private flip = false;
+  protected m = new THREE.Matrix4();
+  protected flip = false;
   private n = 0;
-  private soft = 0;
+  protected soft = 0;
 
   /** faces drawn inside that meet at less than `deg` degrees share their shading */
   smooth(draw: () => void, deg = 40) {

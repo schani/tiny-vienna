@@ -52,6 +52,10 @@ export class InKit extends DomKit {
   private thing = '';
   private things = 0;
 
+  /** the stone in here has another colour than the drawings, which come from outside, say */
+  protected tinted(t: Tint): Tint {
+    return INSIDE.get(t) ?? t;
+  }
   /** what is drawn within is one thing, which must not run into others */
   one<T>(name: string, draw: () => T): T {
     const keep = this.thing;
@@ -70,7 +74,7 @@ export class InKit extends DomKit {
   }
 
   tri(t: Tint, a: V3, b: V3, c: V3, light = 1, uv?: [V2, V2, V2], nor?: [V3, V3, V3]) {
-    super.tri(INSIDE.get(t) ?? t, a, b, c, light, uv, nor);
+    super.tri(this.tinted(t), a, b, c, light, uv, nor);
     if (this.heed && this.thing && (!this.level || this.level === 'near')) this.heed(this.thing, this.place(a), this.place(b), this.place(c));
   }
   /** with seven numbers an acanthus leaf w wide and h tall, its tip curling out; else a flat one, as outside */

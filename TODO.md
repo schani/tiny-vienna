@@ -52,6 +52,13 @@ Measure with `scripts/check_traffic.mjs`, `scripts/check_walkers.mjs` and `scrip
 - [ ] Street stands all follow the one at Seilergasse; no photos found of the two in Kupferschmiedgasse.
 - [ ] Hochhaus Herrengasse lacks the black "Post 1014 Wien" band.
 
+## Stephansdom outside
+
+- [ ] The saints in the tabernacles are scans of other works; which saint stands where is not known here.
+- [ ] Vestibule of the south tower: vault, panels and the figure on the middle pillar are assumed, no photo of it was at hand.
+- [ ] The walls stand 1.2 m higher than the floor within; the foot of the west portal is stretched to make up for it.
+- [ ] Not yet tried on a Mac or a phone.
+
 ## Stephansdom inside
 
 - [ ] Still shut: the catacombs, the Barbara-, Eligius- and Tirnakapelle, both towers, the gallery of the great organ.

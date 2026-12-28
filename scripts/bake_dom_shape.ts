@@ -3,59 +3,19 @@
  * moves, shines or stands in the way; writes public/data/dom/.
  *   CLUSTER=<the built cluster.cpp> node scripts/bake_dom_shape.mjs
  */
-import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { FineKit } from '../src/geometry/dom/fineKit';
-import { type InKit, STUFF } from '../src/geometry/dom/insideKit';
+import { STUFF } from '../src/geometry/dom/insideKit';
 import { layout } from '../src/geometry/dom/inside';
 import { leaves, OPEN } from '../src/geometry/dom/doors';
+import { clusters as give, type Parts } from './clusters/give';
 
-type Parts = ReturnType<InKit['layers']>[number]['parts'];
 const out = join(process.env.ROOT!, 'public/data/dom');
 mkdirSync(out, { recursive: true });
-const temp = mkdtempSync(join(tmpdir(), 'dom-raw-'));
 const PICTURES = new Set(['paint', 'script', 'stained']), PANES = new Set(['glass']);
 
-/** corners that are the same become one */
-function clusters(name: string, parts: Parts) {
-  let most = 0;
-  for (const p of parts) most += p.pos.length / 3;
-  const corner = new DataView(new ArrayBuffer(most * 28)), index = new Uint32Array(most);
-  const size = 1 << Math.ceil(Math.log2(most * 1.5 + 2)), head = new Int32Array(size).fill(-1), next = new Int32Array(most);
-  const words = new Int32Array(corner.buffer);
-  let n = 0, m = 0;
-  const f = new Float32Array(7), w = new Int32Array(f.buffer), b = new Uint8Array(f.buffer);
-  for (const p of parts) {
-    const stuff = STUFF.indexOf(p.finish as never);
-    if (stuff < 0) throw new Error(`no such stuff: ${p.finish}`);
-    for (let t = 0; t < p.pos.length; t += 9) {
-      const three: number[] = [];
-      for (let c = 0; c < 3; c++) {
-        const o = t + c * 3;
-        for (let a = 0; a < 3; a++) { f[a] = Math.round(p.pos[o + a] * 8192) / 8192; f[3 + a] = Math.round(p.nor[o + a] * 1000) / 1000 + 0; }
-        if (!f.subarray(0, 6).every(Number.isFinite)) throw new Error('a corner that is nowhere; node scripts/check_dom.mjs all says whose');
-        for (let a = 0; a < 3; a++) b[24 + a] = Math.round(Math.sqrt(Math.min(1, p.col[o + a])) * 255);
-        b[27] = stuff;
-        let h = 0;
-        for (let a = 0; a < 7; a++) h = Math.imul(h ^ w[a], 16777619) ^ (h >>> 13);
-        h = (h ^ (h >>> 15)) & (size - 1);
-        let e = head[h];
-        find: for (; e >= 0; e = next[e]) { for (let a = 0; a < 7; a++) if (words[e * 7 + a] !== w[a]) continue find; break; }
-        if (e < 0) { e = n; words.set(w, n * 7); next[n] = head[h]; head[h] = n++; }
-        three.push(e);
-      }
-      if (three[0] !== three[1] && three[1] !== three[2] && three[0] !== three[2]) for (const e of three) index[m++] = e;
-    }
-  }
-  const raw = join(temp, `${name}.raw`);
-  writeFileSync(raw, new Uint8Array(new Uint32Array([n, m]).buffer));
-  writeFileSync(raw, new Uint8Array(corner.buffer, 0, n * 28), { flag: 'a' });
-  writeFileSync(raw, new Uint8Array(index.buffer, 0, m * 4), { flag: 'a' });
-  const { status } = spawnSync(process.env.CLUSTER ?? 'cluster', ['raw', raw, join(out, `${name}.twg`), 'keep=0.0005'], { stdio: 'inherit' });
-  if (status !== 0) throw new Error(`cluster did not finish: ${name}`);
-}
+const clusters = (name: string, parts: Parts) => give(out, name, parts, STUFF);
 
 const k = new FineKit();
 layout(k);
@@ -109,4 +69,3 @@ writeFileSync(join(out, 'scene.json'), JSON.stringify(
   { lights: k.lights, flames: k.flames, figures: k.figures, solids: k.solids, pictures: flat },
   (_, v) => (typeof v === 'number' ? near(v) : v),
 ));
-if (!process.env.KEEP) rmSync(temp, { recursive: true });

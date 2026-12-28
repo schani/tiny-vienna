@@ -210,7 +210,7 @@ export function writing(list: Written[]): THREE.Mesh {
       return [[0, 0], [1, 0], [1, 1], [0, 1]][k] as [number, number];
     });
     for (let k = 1; k + 1 < n; k++) for (const [a, b] of flip > 0 ? [rim[0], rim[k], rim[k + 1]] : [rim[0], rim[k + 1], rim[k]]) {
-      v.set(e.x + (a - 0.5) * e.w, e.y + (b - 0.5) * e.h, e.z).applyMatrix4(e.at);
+      v.set(e.x + (a - 0.5) * e.w, e.y + (b - 0.5) * e.h, e.z + 0.022).applyMatrix4(e.at);
       pos.push(v.x, v.y, v.z);
       nor.push(way.x, way.y, way.z);
       // writing in a mirrored frame is still read from left to right

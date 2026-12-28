@@ -71,7 +71,7 @@ float gCloud( vec2 xz ) {
 }
 `;
 
-const PARS = /* glsl */ `
+export const PARS = /* glsl */ `
 uniform highp sampler3D gSky, gSkyBounce, gSunBounceA, gSunBounceB, gLamps, gLampDir;
 uniform sampler2D gGround;
 #ifndef G_PAVED

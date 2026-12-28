@@ -27,7 +27,7 @@ const COARSE = 0.2;
 const PLACES = [[-13.9, 0.8], [-4.3, 0.8], [5.6, 0.8], [15.5, 0.8], [-13.9, -11.4], [0.6, -11.4], [12, -11.4], [-13.9, 13], [0.6, 13], [12, 13], [27, -20], [27, 21.6], [27, 0.8], [44, 0.8], [44, -11.4], [44, 13]];
 const FACE = 128;
 /** the kinds of pictures a program can look at, by their numbers in WebGL 2 */
-const SAMPLERS = new Set([0x8b5e, 0x8b5f, 0x8b60, 0x8b62, 0x8dc1, 0x8dc4, 0x8dc5, 0x8dca, 0x8dcb, 0x8dcc, 0x8dcf, 0x8dd2, 0x8dd3, 0x8dd4, 0x8dd7]);
+export const SAMPLERS = new Set([0x8b5e, 0x8b5f, 0x8b60, 0x8b62, 0x8dc1, 0x8dc4, 0x8dc5, 0x8dca, 0x8dcb, 0x8dcc, 0x8dcf, 0x8dd2, 0x8dd3, 0x8dd4, 0x8dd7]);
 
 type U = Record<string, { value: unknown }>;
 const v = (x: unknown) => ({ value: x });
@@ -39,7 +39,7 @@ export function partOf(p: THREE.Vector4, w: number, h: number): THREE.Matrix4 {
 }
 
 /** a program drawn with past three.js */
-class Program {
+export class Program {
   private readonly at = new Map<string, WebGLUniformLocation | null>();
   readonly program: WebGLProgram;
   constructor(private readonly gl: WebGL2RenderingContext, vertex: string, fragment: string) {
@@ -65,7 +65,18 @@ class Program {
   matrix(name: string, m: THREE.Matrix4): void { this.gl.uniformMatrix4fv(this.of(name), false, m.elements); }
 }
 
-const halton = (i: number, b: number) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r; };
+/** complains when a pass did not come out, or would not on a Mac */
+export function heed(renderer: THREE.WebGLRenderer, name: string, m: THREE.Material): void {
+  const gl = renderer.getContext() as WebGL2RenderingContext;
+  const p = (renderer.properties.get(m) as { currentProgram?: { program: WebGLProgram } }).currentProgram?.program;
+  if (!p || !gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`the pass "${name}" cannot be had here: ${p ? gl.getProgramInfoLog(p) : ''}`);
+  // some devices allow more, a Mac does not: better that it fails everywhere than only there
+  let pictures = 0;
+  for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const { type, size } = gl.getActiveUniform(p, i)!; if (SAMPLERS.has(type)) pictures += size; }
+  if (pictures > 16) throw new Error(`the pass "${name}" looks at ${pictures} pictures, and 16 are allowed`);
+}
+
+export const halton = (i: number, b: number) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r; };
 
 export class Nave {
   readonly uniforms: U;
@@ -527,14 +538,8 @@ export class Nave {
     await Promise.all(jobs);
     for (const p of Object.values(this.programs)) p.check();
     // three.js only grumbles where a program did not come out, and draws nothing with it
-    const gl = this.gl;
     for (const [name, m] of Object.entries(this.passes)) {
-      const p = (this.renderer.properties.get(m) as { currentProgram?: { program: WebGLProgram } }).currentProgram?.program;
-      if (!p || !gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`the pass "${name}" cannot be had here: ${p ? gl.getProgramInfoLog(p) : ''}`);
-      // some devices allow more, a Mac does not: better that it fails everywhere than only there
-      let pictures = 0;
-      for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const { type, size } = gl.getActiveUniform(p, i)!; if (SAMPLERS.has(type)) pictures += size; }
-      if (pictures > 16) throw new Error(`the pass "${name}" looks at ${pictures} pictures, and 16 are allowed`);
+      heed(this.renderer, name, m);
     }
   }
   dispose(): void {

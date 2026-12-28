@@ -138,7 +138,25 @@ export class DomKit extends Kit {
     this.level = null;
     this.buf = whole;
   }
+  /** what stands in several places in the same way: for whoever keeps it only once, scripts/bake_dom_out.ts */
+  again(_key: string, draw: () => void) {
+    draw();
+  }
   /** carvings that only a close view shows */
+  /** what stands on the foot of a buttress; from near it is drawn otherwise, see geometry/dom/outKit.ts */
+  shaft(_w: number, _depth: number, _o: { head: number; pin: number; saint?: number; extra?: [number, number, number, number] }, draw: () => void) {
+    draw();
+  }
+  /** draws rooms behind openings, see `hall` */
+  readonly hollow: boolean = false;
+  /** what one sees through the three arches of a porch half as wide as `w`, their points at `top`; from afar darkness and boards */
+  hall(w: number, top: number, _leaves: () => void) {
+    const g = (w * 2) / 3;
+    for (const i of [-1, 0, 1]) {
+      this.box(HOLE, i * g - g * 0.32, i * g + g * 0.32, 0.2, top - 0.2, -1.58, -1.5);
+      this.box('#4a3a2c', i * g - g * 0.26, i * g + g * 0.26, 0.2, 3.4, -1.5, -1.42);
+    }
+  }
   fine(draw: () => void) {
     this.either(draw, () => {});
   }
@@ -369,6 +387,14 @@ export class DomKit extends Kit {
     });
   }
   /** wall front at z with splayed tracery windows let into it */
+  /** hollows and rolls of a jamb from the wall to the glass: [share of the splay, share of the depth] */
+  protected jambs(size: number, far: boolean): V2[] {
+    return far
+      ? [[1, 0], [0.72, 0.12], [0.45, 0.42], [0.18, 0.55], [0, 1]]
+      : size > 0.3
+      ? [[1, 0], [0.9, 0.07], [0.8, 0.05], [0.74, 0.2], [0.6, 0.27], [0.5, 0.25], [0.45, 0.42], [0.3, 0.5], [0.2, 0.48], [0.16, 0.7], [0, 1]]
+      : [[1, 0], [0.74, 0.12], [0.6, 0.12], [0.5, 0.5], [0.24, 0.55], [0, 1]];
+  }
   pierced(t: Tint, x0: number, x1: number, y0: number, y1: number, z: number, wins: Glazed[], outer?: V2[]) {
     if (!this.level) return this.either(...both(() => this.pierced(t, x0, x1, y0, y1, z, wins, outer)));
     const far = this.level !== 'near';
@@ -380,11 +406,7 @@ export class DomKit extends Kit {
       const deep = o.deep ?? 0.8;
       const jamb = o.jamb ?? TRIM;
       // hollows and rolls of the jamb: [share of the splay, share of the depth]
-      const steps: V2[] = far
-        ? [[1, 0], [0.72, 0.12], [0.45, 0.42], [0.18, 0.55], [0, 1]]
-        : sp * deep > 0.3
-        ? [[1, 0], [0.9, 0.07], [0.8, 0.05], [0.74, 0.2], [0.6, 0.27], [0.5, 0.25], [0.45, 0.42], [0.3, 0.5], [0.2, 0.48], [0.16, 0.7], [0, 1]]
-        : [[1, 0], [0.74, 0.12], [0.6, 0.12], [0.5, 0.5], [0.24, 0.55], [0, 1]];
+      const steps = this.jambs(sp * deep, far);
       const rings = steps.map(([a, b]): [V2[], number] => [line(o, sp * a), z - deep * b]);
       for (let r = 0; r + 1 < rings.length; r++) {
         const [[a, za], [b, zb]] = [rings[r], rings[r + 1]];
@@ -929,16 +951,16 @@ export function domMaterials(): DomMaterials {
   const stones = [flood(pattern(512, (c, s) => { mottle(c, s, s, 5, 5, 0.06, 1); mottle(c, s, s, 22, 13, 0.06, 2); mottle(c, s, s, 180, 180, 0.09, 3); }, 4)), flood(stoneTexture())];
   const windows = make({ map: windowMap, emissive: new THREE.Color('#ffba58'), emissiveMap: windowGlow, emissiveIntensity: 0, roughness: 0.4 });
   for (const m of stones) m.userData.share = 0.1;
-  return {
-    finishes: {
-      plain: stones[0],
-      block: stones[1],
-      joint: stones[1],
-      tile: make({ roughness: 0.6 }),
-      sheet: laidByHand(make({ map: pattern(512, (c, s) => seams(c, s, 8), 5), roughness: 0.65 }), 0, 0, 0.5),
-      glass: windows,
-      gilt: make({ roughness: 0.3, metalness: 0.35 }),
-    },
-    lit: [windows, ...stones],
+  const finishes = {
+    plain: stones[0],
+    block: stones[1],
+    joint: stones[1],
+    tile: make({ roughness: 0.6 }),
+    sheet: laidByHand(make({ map: pattern(512, (c, s) => seams(c, s, 8), 5), roughness: 0.65 }), 0, 0, 0.5),
+    glass: windows,
+    gilt: make({ roughness: 0.3, metalness: 0.35 }),
   };
+  // somebody in the street sees all this from other shapes, see render/facade.ts
+  for (const m of Object.values(finishes)) m.userData.carved = true;
+  return { finishes, lit: [windows, ...stones] };
 }

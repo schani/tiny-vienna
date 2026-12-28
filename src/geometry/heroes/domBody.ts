@@ -71,7 +71,7 @@ function naveSide(k: DomKit, s: number) {
       k.pierced(WALL, a, b, 0.2, 21, 0, [-1.95, 1.95].map((e, j) => gothic(X(c + e), 6, 2.75, 13.1, 4, { splay: 0.5, deep: 1.1, head: heads[j] })));
       k.plinth([[a, 0], [b, 0]], 1.05, 0.16);
       k.masonry(a, b, 1.2, 4.95, 0);
-      k.at(X(c), 0, 0, 0, () => {
+      k.at(X(c), 0, 0, 0, () => k.again(`bay ${i % 2} ${s}`, () => {
         k.lathe(TRIM, [[0.2, 6], [0.1, 6.4], [0.1, 16], [0.2, 16.5]], 0, 0.02, 6);
         k.bars(TRIM, new Tracery(0.12).foiled(0, 18.9, 0.88, 4, 0, 0.9).foils(0, 18.9, 0.4, 4, Math.PI / 4, 0.4).bars, 0, 0, 0);
         for (const x of [-3.95, 3.95]) k.bars(TRIM, new Tracery(0.1).foiled(x, 18.95, 0.5, 4, 0, 0.9).bars, 0, 0, 0);
@@ -96,12 +96,11 @@ function naveSide(k: DomKit, s: number) {
         k.box(TRIM, -4.45, 4.45, foot - 0.05, foot + 0.12, 0, 0.75);
         for (const x of [-1.55, 1.55]) k.pinnacle(TRIM, x, foot, 0.62, 9.6, 0.36, 0, 5, 0.62);
         for (const x of [-4.5, 4.5]) k.pinnacle(TRIM, x, foot, 0.5, 8.6, 0.4, 0, 5, 0.6);
-      });
+      }));
     });
     for (const x of [-9.25, 0.65, 10.6]) {
       k.at(X(x), 0, 0, 0, () => {
-        buttress(k, 1.65, 3.6, { head: 20.2, pin: 31.8, saint: 12.6, blind: true });
-        k.pinnacle(TRIM, 0, 14.6, 3, 9.6, 0.95, 0, 6, 0.4);
+        buttress(k, 1.65, 3.6, { head: 20.2, pin: 31.8, saint: 12.6, blind: true, extra: [14.6, 3, 9.6, 0.95] });
       });
     }
   });
@@ -145,7 +144,7 @@ function oakLeaves(k: DomKit, w: number, top: number) {
 function porch(k: DomKit, s: number) {
   flank(k, s, s > 0 ? SOUTH : NORTH, (X) => {
     const plan: V2[] = [[-2.5, 0], [-2.5, 3.2], [-1.5, 4.9], [1.5, 4.9], [2.5, 3.2], [2.5, 0]];
-    k.at(X(-12.9), 0, 0, 0, () => {
+    k.at(X(-12.9), 0, 0, 0, () => k.again('porch', () => {
       k.edges(plan, false, (l, i) => {
         const mid = i === 2;
         k.pierced(WALL, -l / 2, l / 2, 0.2, 9, 0, [mid ? gothic(0, 4, 2.1, 3.9, 4, { splay: 0.3, head: 'porch' }) : gothic(0, i === 0 || i === 4 ? 2 : 3.6, Math.min(1.7, l * 0.55), i === 0 || i === 4 ? 5.4 : 4, 2, { splay: 0.25 })]);
@@ -163,7 +162,7 @@ function porch(k: DomKit, s: number) {
         k.pinnacle(TRIM, x, 0.2, z, 13.6, 0.62, Math.PI / 4, 7, 0.66);
         k.at(x, 0, z, Math.atan2(x, z), () => k.saint(0, 4.4, 0.3, 1.5));
       }
-    });
+    }));
   });
 }
 
@@ -294,16 +293,15 @@ function towerChapel(k: DomKit, p: V2[], h: number, outside: (x: number, z: numb
   });
   k.course(p, h, 0.4, 0.3);
   k.deck(DEEP, p, h + 0.05);
-  for (const [x, z, a] of corners(p, 0.1)) if (outside(x, z)) k.pinnacle(TRIM, x, 1.4, z, h + 1.8, 0.55, a, 5, 0.72);
+  for (const [x, z, a] of corners(p, 0.1)) if (outside(x, z)) k.at(x, 0, z, a, () => k.again(`chapel corner ${h}`, () => k.pinnacle(TRIM, 0, 1.4, 0, h + 1.8, 0.55, 0, 5, 0.72)));
 }
 
 /** three pointed portals between the buttresses of a tower, half width w; +z outward */
 function portal(k: DomKit, w: number, h: number) {
   const g = (w * 2) / 3;
+  k.hall(w, h * 0.66 + 0.2, () => oakLeaves(k, 0.86, 3.5));
   k.pierced(WALL, -w, w, 0.2, h, 0, [-1, 0, 1].map((i) => ({ x: i * g, y: 0.2, w: g * 0.62, h: h * 0.66, top: 'gothic' as const, fill: null, splay: 0.42, deep: 1.6, lights: 2, hood: true })));
   for (const i of [-1, 0, 1]) {
-    k.box(HOLE, i * g - g * 0.32, i * g + g * 0.32, 0.2, h * 0.66, -1.58, -1.5);
-    k.box('#4a3a2c', i * g - g * 0.26, i * g + g * 0.26, 0.2, 3.4, -1.5, -1.42);
     k.gable(i * g, h * 0.6, 0.3, g * 0.46, h * 0.3, { fill: 'none', step: 0.5, finial: 1 });
   }
   for (const i of [-1.5, -0.5, 0.5, 1.5]) {
@@ -406,6 +404,9 @@ function towerFoot(k: DomKit, p: V2[], h: number) {
   walls(k, p, (l, mx, mz) => {
     if (hidden(mx, mz)) return;
     if (l < 1.1) return k.quad(TRIM, [-l / 2, 0.2, 0], [l / 2, 0.2, 0], [l / 2, h, 0], [-l / 2, h, 0], 0.92);
+    // the vestibule lies behind this side
+    const open = k.hollow && mz > 31 && Math.abs(mx - 25.4) < 2 && l > 5, foot = open ? 8.2 : 7;
+    if (open) return k.blind(-l / 2, l / 2, foot, h, 0, Math.max(1, Math.round(l / 0.95)));
     k.quad(WALL, [-l / 2, 0.2, 0], [l / 2, 0.2, 0], [l / 2, 7, 0], [-l / 2, 7, 0]);
     k.blind(-l / 2, l / 2, 7, h, 0, Math.max(1, Math.round(l / 0.95)));
     k.plinth([[-l / 2 - 0.14, 0], [l / 2 + 0.14, 0]], 1.35, 0.16);
@@ -417,7 +418,7 @@ function towerFoot(k: DomKit, p: V2[], h: number) {
   for (const [x, z, a] of corners(p, 0.2)) {
     if (hidden(x, z)) continue;
     k.at(x, 0, z, a, () => k.saint(0, 8, 0.1, 1.8));
-    k.pinnacle(TRIM, x, 10.8, z, 10.5, 0.66, a, 5, 0.5);
+    k.at(x, 0, z, a, () => k.again('foot corner', () => k.pinnacle(TRIM, 0, 10.8, 0, 10.5, 0.66, 0, 5, 0.5)));
   }
 }
 
@@ -487,26 +488,36 @@ function roofTrim(k: DomKit) {
   k.finial(TRIM, 32.4, NAVE_RIDGE, AXIS, 2.6);
 }
 
+/** the body in parts that can be drawn one by one */
+export const bodyParts = (survey: DomSurvey): Record<'front' | 'nave' | 'choir' | 'foot' | 'ridge', (k: DomKit) => void> => ({
+  front: westFront,
+  nave: (k) => {
+    for (const s of [-1, 1]) {
+      westChapel(k, s);
+      naveSide(k, s);
+      porch(k, s);
+    }
+  },
+  choir,
+  foot: (k) => {
+    annexes(k, survey);
+    towerFoot(k, survey.outline('w485310800'), 15);
+    towerChapel(k, survey.outline('w665004859'), 12.6, (x, z) => x > 36.8 && z > 19.2);
+    towerChapel(k, survey.outline('w664680636'), 14.4, (x, z) => x > 36.8 && z < -17.4);
+    k.at(25.4, 0, 35.8, 0, () => portal(k, 4.5, 10.8));
+    k.quad(DEEP, [20.9, 10.9, 35.8], [29.9, 10.9, 35.8], [29.9, 14.7, 32.8], [20.9, 14.7, 32.8]);
+    k.at(25.85, 0, -34.1, Math.PI, () => adlertor(k));
+    k.quad(DEEP, [30.35, 11.1, -34.1], [21.35, 11.1, -34.1], [21.35, 14.4, -31.4], [30.35, 14.4, -31.4]);
+  },
+  ridge: (k) => {
+    roofTrim(k);
+    // attic floors under the roofs
+    k.deck(DARK, [[-29, SOUTH - 0.4], [36.9, SOUTH - 0.4], [36.9, NORTH + 0.4], [-29, NORTH + 0.4]], 20.9);
+    k.deck(DARK, [[35, 19], [60, 19], [64.7, 15.4], [64.7, 8], [69.7, 8], [73.3, 4], [73.3, -1.7], [69.7, -6], [64.7, -6], [64.7, -13.3], [60.1, -17], [35, -17]], 21.4);
+    // the end wall of the nave above the choir
+    k.quad(WALL, [36.2, 0.2, SOUTH], [36.2, 0.2, NORTH], [36.2, 22, NORTH], [36.2, 22, SOUTH]);
+  },
+});
 export function buildDomBody(k: DomKit, survey: DomSurvey) {
-  westFront(k);
-  for (const s of [-1, 1]) {
-    westChapel(k, s);
-    naveSide(k, s);
-    porch(k, s);
-  }
-  choir(k);
-  annexes(k, survey);
-  towerFoot(k, survey.outline('w485310800'), 15);
-  towerChapel(k, survey.outline('w665004859'), 12.6, (x, z) => x > 36.8 && z > 19.2);
-  towerChapel(k, survey.outline('w664680636'), 14.4, (x, z) => x > 36.8 && z < -17.4);
-  k.at(25.4, 0, 35.8, 0, () => portal(k, 4.5, 10.8));
-  k.quad(DEEP, [20.9, 10.9, 35.8], [29.9, 10.9, 35.8], [29.9, 14.7, 32.8], [20.9, 14.7, 32.8]);
-  k.at(25.85, 0, -34.1, Math.PI, () => adlertor(k));
-  k.quad(DEEP, [30.35, 11.1, -34.1], [21.35, 11.1, -34.1], [21.35, 14.4, -31.4], [30.35, 14.4, -31.4]);
-  roofTrim(k);
-  // attic floors under the roofs
-  k.deck(DARK, [[-29, SOUTH - 0.4], [36.9, SOUTH - 0.4], [36.9, NORTH + 0.4], [-29, NORTH + 0.4]], 20.9);
-  k.deck(DARK, [[35, 19], [60, 19], [64.7, 15.4], [64.7, 8], [69.7, 8], [73.3, 4], [73.3, -1.7], [69.7, -6], [64.7, -6], [64.7, -13.3], [60.1, -17], [35, -17]], 21.4);
-  // the end wall of the nave above the choir
-  k.quad(WALL, [36.2, 0.2, SOUTH], [36.2, 0.2, NORTH], [36.2, 22, NORTH], [36.2, 22, SOUTH]);
+  for (const draw of Object.values(bodyParts(survey))) draw(k);
 }

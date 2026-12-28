@@ -152,8 +152,8 @@ export function createCutaway(
   groupOf: (building: number) => number,
   exempt: (building: number) => boolean,
   floodlit: (building: number) => number,
-  /** of dressed stone, which stays straighter than render */
-  dressed: (building: number) => boolean
+  /** how far it may be out of true: dressed stone stays straighter than render */
+  crooked: (building: number) => number
 ): Cutaway {
   const n = buildings.length + 1;
   const k = new Float32Array(n).fill(1);
@@ -184,7 +184,7 @@ export function createCutaway(
   let heldNow = true;
   uSquash.value = tex;
   const houses = new Float32Array(n * 4);
-  buildings.forEach((b, i) => houses.set([b.h + buildingBase(i), dressed(i) ? 0.5 : 1], (i + 1) * 4));
+  buildings.forEach((b, i) => houses.set([b.h + buildingBase(i), crooked(i)], (i + 1) * 4));
   houses[1] = 1;
   uEaves.value = texture(houses);
 

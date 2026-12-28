@@ -57,7 +57,7 @@ export const LAMPS = { cells: [36, 10, 24], most: 12 } as const;
 /** pixels of the picture that holds the shadows of the lamps */
 export const ATLAS = 4096;
 
-const FROM_CORNER = /* glsl */ `
+export const FROM_CORNER = /* glsl */ `
 vec3 unfold( vec2 o ) { vec3 v = vec3( o, 1.0 - abs( o.x ) - abs( o.y ) ); if ( v.z < 0.0 ) v.xy = ( 1.0 - abs( v.yx ) ) * vec2( v.x < 0.0 ? - 1.0 : 1.0, v.y < 0.0 ? - 1.0 : 1.0 ); return normalize( v ); }
 vec2 fold( vec3 n ) { vec2 p = n.xy / ( abs( n.x ) + abs( n.y ) + abs( n.z ) ); return n.z < 0.0 ? ( 1.0 - abs( p.yx ) ) * vec2( p.x < 0.0 ? - 1.0 : 1.0, p.y < 0.0 ? - 1.0 : 1.0 ) : p; }
 `;
@@ -170,6 +170,82 @@ in vec3 position;
 out vec2 vAt;
 void main() { vAt = position.xy * 0.5 + 0.5; gl_Position = vec4( position.xy, 0.0, 1.0 ); }`;
 
+/** grain without end, squared stones; needs P, wide, stepX, stepY and dice */
+export const RELIEF = /* glsl */ `
+// ---------------------------------------------------------------- surfaces
+
+/** the two axes along which a face is painted; where it lies between, chance decides from pixel to pixel */
+int side_;
+int sideOf( vec3 n ) { vec3 a = n * n; a *= a; a *= a; float r = dice( 1.0 ) * ( a.x + a.y + a.z ); return r < a.x ? 0 : r < a.x + a.y ? 1 : 2; }
+vec2 onto( vec3 p ) { return side_ == 0 ? p.zy : side_ == 1 ? p.xz : p.xy; }
+vec3 back( vec2 g ) { return side_ == 0 ? vec3( 0.0, g.y, g.x ) : side_ == 1 ? vec3( g.x, 0.0, g.y ) : vec3( g, 0.0 ); }
+vec4 grit( vec3 p, float s ) { s *= 0.5; return textureGrad( uGrain, vec3( onto( p ) * s, 0.0 ), onto( stepX ) * s, onto( stepY ) * s ); }
+vec4 flatGrain( vec2 q, vec2 dx, vec2 dy ) { return textureGrad( uGrain, vec3( q * 0.5, 0.0 ), dx * 0.5, dy * 0.5 ); }
+/** height and slope of rough ground, tiling every 1 / s metres */
+vec4 rough_( vec3 p, float s ) { vec4 r = textureGrad( uGrain, vec3( onto( p ) * s, 1.0 ), onto( stepX ) * s, onto( stepY ) * s ); return vec4( r.r - 0.5, ( r.gb - 0.5 ) * 2.0, r.a - 0.5 ); }
+
+struct Stuff_ { vec3 base; float rough, metal, polish; vec3 slope; vec3 glow; float wax, thick, soil, under, sheen; };
+
+/** Detail that never ends: whatever the distance, there is grain a few pixels wide, and the one before it, each fading over into the next.
+ *  Slopes stay the same from one size to the next, as with broken stone. */
+void endless( inout Stuff_ s, float strong, float tone, float from ) {
+  float k = log2( 1.0 / max( wide * 90.0, 1e-5 ) ), i = floor( k ), f = k - i;
+  vec4 a = vec4( 0.0 );
+  for ( int q = 0; q < 3; q ++ ) {
+    float o = i - float( q ), size = exp2( o );
+    if ( size < from ) break;
+    float w = q == 0 ? f : q == 2 ? 1.0 - f : 1.0;
+    a += rough_( P + 3.7 * mod( o, 7.0 ), size ) * w;
+  }
+  s.slope += back( a.yz ) * strong;
+  s.base *= max( 0.0, 1.0 + a.x * tone );
+  s.rough = clamp( s.rough + a.w * tone * 0.35, 0.03, 1.0 );
+}
+
+/** A wall of squared stones in rows of uneven height, no two joints above each other. x: to the nearest joint, y: number of the stone */
+struct Laid { float joint; vec3 stone; vec2 in_; vec2 way; };
+float course( float i ) { return 0.31 * i + 0.075 * ( hash( vec2( i, 3.7 ) ) - 0.5 ); }
+Laid laid( vec2 q ) {
+  float r = floor( q.y / 0.31 );
+  if ( q.y < course( r ) ) r -= 1.0; else if ( q.y >= course( r + 1.0 ) ) r += 1.0;
+  float y0 = course( r ), y1 = course( r + 1.0 );
+  // each row has stones of a length of its own; a joint may move by a third of that, so that the one meant is this or a neighbour
+  float len = mix( 0.46, 0.86, hash( vec2( r, 11.0 ) ) ), x = q.x / len + 7.31 * hash( vec2( r, 5.0 ) ), c = floor( x );
+  #define EDGE( k ) ( ( k ) + 0.62 * ( hash( vec2( k, r ) ) - 0.5 ) )
+  if ( x < EDGE( c ) ) c -= 1.0; else if ( x >= EDGE( c + 1.0 ) ) c += 1.0;
+  float x0 = EDGE( c ), x1 = EDGE( c + 1.0 );
+  vec4 d = vec4( ( x - x0 ) * len, ( x1 - x ) * len, q.y - y0, y1 - q.y );
+  Laid l;
+  l.joint = min( min( d.x, d.y ), min( d.z, d.w ) );
+  l.stone = hash3( vec2( c, r + 57.0 ) );
+  l.in_ = d.xz;
+  l.way = l.joint == d.x ? vec2( 1.0, 0.0 ) : l.joint == d.y ? vec2( - 1.0, 0.0 ) : l.joint == d.z ? vec2( 0.0, 1.0 ) : vec2( 0.0, - 1.0 );
+  return l;
+}
+`;
+
+export const SHINE = /* glsl */ `
+vec3 lit, shine;
+/** light of one direction on the surface; c is what falls on a face turned to it, over pi */
+void shineOn( Stuff_ s, vec3 n, vec3 l, vec3 c, float size, vec3 f0 ) {
+  float nl = dot( n, l );
+  // through wax and skin light comes round the edge
+  float around_ = s.wax * 0.5;
+  float d = max( 0.0, ( nl + around_ ) / ( ( 1.0 + around_ ) * ( 1.0 + around_ ) ) );
+  lit += c * d * mix( vec3( 1.0 ), vec3( 1.0, 0.72, 0.42 ) * 1.2, s.wax * ( 1.0 - max( 0.0, nl ) ) );
+  if ( nl <= 0.0 ) return;
+  vec3 h = normalize( l + V );
+  float a = max( 0.0016, s.rough * s.rough ), wider = clamp( a + size * 0.5, 0.0, 1.0 ), a2 = wider * wider;
+  float nh = max( 0.0, dot( n, h ) ), nv = max( 0.02, dot( n, V ) ), q = nh * nh * ( a2 - 1.0 ) + 1.0;
+  float keep = a / wider;
+  float D = a2 / ( PI * q * q ) * keep * keep;
+  float k = ( s.rough + 1.0 ) * ( s.rough + 1.0 ) / 8.0;
+  float G = 1.0 / ( ( nl * ( 1.0 - k ) + k ) * ( nv * ( 1.0 - k ) + k ) );
+  float f = pow( 1.0 - max( 0.0, dot( h, V ) ), 5.0 );
+  shine += c * PI * nl * min( D * G * 0.25, 60.0 ) * ( f0 + ( 1.0 - f0 ) * f );
+}
+`;
+
 export const LIGHT = /* glsl */ `
 precision highp float;
 precision highp int;
@@ -239,57 +315,7 @@ vec3 fall( Bath b, vec3 n ) {
   return b.light * ( a + ( 1.0 - a ) * ( p + 1.0 ) * pow( q, p ) );
 }
 
-// ---------------------------------------------------------------- surfaces
-
-/** the two axes along which a face is painted; where it lies between, chance decides from pixel to pixel */
-int side_;
-int sideOf( vec3 n ) { vec3 a = n * n; a *= a; a *= a; float r = dice( 1.0 ) * ( a.x + a.y + a.z ); return r < a.x ? 0 : r < a.x + a.y ? 1 : 2; }
-vec2 onto( vec3 p ) { return side_ == 0 ? p.zy : side_ == 1 ? p.xz : p.xy; }
-vec3 back( vec2 g ) { return side_ == 0 ? vec3( 0.0, g.y, g.x ) : side_ == 1 ? vec3( g.x, 0.0, g.y ) : vec3( g, 0.0 ); }
-vec4 grit( vec3 p, float s ) { s *= 0.5; return textureGrad( uGrain, vec3( onto( p ) * s, 0.0 ), onto( stepX ) * s, onto( stepY ) * s ); }
-vec4 flatGrain( vec2 q, vec2 dx, vec2 dy ) { return textureGrad( uGrain, vec3( q * 0.5, 0.0 ), dx * 0.5, dy * 0.5 ); }
-/** height and slope of rough ground, tiling every 1 / s metres */
-vec4 rough_( vec3 p, float s ) { vec4 r = textureGrad( uGrain, vec3( onto( p ) * s, 1.0 ), onto( stepX ) * s, onto( stepY ) * s ); return vec4( r.r - 0.5, ( r.gb - 0.5 ) * 2.0, r.a - 0.5 ); }
-
-struct Stuff_ { vec3 base; float rough, metal, polish; vec3 slope; vec3 glow; float wax, thick, soil, under, sheen; };
-
-/** Detail that never ends: whatever the distance, there is grain a few pixels wide, and the one before it, each fading over into the next.
- *  Slopes stay the same from one size to the next, as with broken stone. */
-void endless( inout Stuff_ s, float strong, float tone, float from ) {
-  float k = log2( 1.0 / max( wide * 90.0, 1e-5 ) ), i = floor( k ), f = k - i;
-  vec4 a = vec4( 0.0 );
-  for ( int q = 0; q < 3; q ++ ) {
-    float o = i - float( q ), size = exp2( o );
-    if ( size < from ) break;
-    float w = q == 0 ? f : q == 2 ? 1.0 - f : 1.0;
-    a += rough_( P + 3.7 * mod( o, 7.0 ), size ) * w;
-  }
-  s.slope += back( a.yz ) * strong;
-  s.base *= max( 0.0, 1.0 + a.x * tone );
-  s.rough = clamp( s.rough + a.w * tone * 0.35, 0.03, 1.0 );
-}
-
-/** A wall of squared stones in rows of uneven height, no two joints above each other. x: to the nearest joint, y: number of the stone */
-struct Laid { float joint; vec3 stone; vec2 in_; vec2 way; };
-float course( float i ) { return 0.31 * i + 0.075 * ( hash( vec2( i, 3.7 ) ) - 0.5 ); }
-Laid laid( vec2 q ) {
-  float r = floor( q.y / 0.31 );
-  if ( q.y < course( r ) ) r -= 1.0; else if ( q.y >= course( r + 1.0 ) ) r += 1.0;
-  float y0 = course( r ), y1 = course( r + 1.0 );
-  // each row has stones of a length of its own; a joint may move by a third of that, so that the one meant is this or a neighbour
-  float len = mix( 0.46, 0.86, hash( vec2( r, 11.0 ) ) ), x = q.x / len + 7.31 * hash( vec2( r, 5.0 ) ), c = floor( x );
-  #define EDGE( k ) ( ( k ) + 0.62 * ( hash( vec2( k, r ) ) - 0.5 ) )
-  if ( x < EDGE( c ) ) c -= 1.0; else if ( x >= EDGE( c + 1.0 ) ) c += 1.0;
-  float x0 = EDGE( c ), x1 = EDGE( c + 1.0 );
-  vec4 d = vec4( ( x - x0 ) * len, ( x1 - x ) * len, q.y - y0, y1 - q.y );
-  Laid l;
-  l.joint = min( min( d.x, d.y ), min( d.z, d.w ) );
-  l.stone = hash3( vec2( c, r + 57.0 ) );
-  l.in_ = d.xz;
-  l.way = l.joint == d.x ? vec2( 1.0, 0.0 ) : l.joint == d.y ? vec2( - 1.0, 0.0 ) : l.joint == d.z ? vec2( 0.0, 1.0 ) : vec2( 0.0, - 1.0 );
-  return l;
-}
-
+${RELIEF}
 /** the sun through the glass: colour, with an edge as soft as the way is long */
 vec3 sunlight( vec3 p, vec3 n, int taps ) {
   float c = dot( n, uSun );
@@ -386,25 +412,7 @@ float lampShade( vec4 tile, vec3 lamp, vec3 aim, float near, vec3 p, float soft 
   return sum / float( SOFT );
 }
 
-vec3 lit, shine;
-/** light of one direction on the surface; c is what falls on a face turned to it, over pi */
-void shineOn( Stuff_ s, vec3 n, vec3 l, vec3 c, float size, vec3 f0 ) {
-  float nl = dot( n, l );
-  // through wax and skin light comes round the edge
-  float around_ = s.wax * 0.5;
-  float d = max( 0.0, ( nl + around_ ) / ( ( 1.0 + around_ ) * ( 1.0 + around_ ) ) );
-  lit += c * d * mix( vec3( 1.0 ), vec3( 1.0, 0.72, 0.42 ) * 1.2, s.wax * ( 1.0 - max( 0.0, nl ) ) );
-  if ( nl <= 0.0 ) return;
-  vec3 h = normalize( l + V );
-  float a = max( 0.0016, s.rough * s.rough ), wider = clamp( a + size * 0.5, 0.0, 1.0 ), a2 = wider * wider;
-  float nh = max( 0.0, dot( n, h ) ), nv = max( 0.02, dot( n, V ) ), q = nh * nh * ( a2 - 1.0 ) + 1.0;
-  float keep = a / wider;
-  float D = a2 / ( PI * q * q ) * keep * keep;
-  float k = ( s.rough + 1.0 ) * ( s.rough + 1.0 ) / 8.0;
-  float G = 1.0 / ( ( nl * ( 1.0 - k ) + k ) * ( nv * ( 1.0 - k ) + k ) );
-  float f = pow( 1.0 - max( 0.0, dot( h, V ) ), 5.0 );
-  shine += c * PI * nl * min( D * G * 0.25, 60.0 ) * ( f0 + ( 1.0 - f0 ) * f );
-}
+${SHINE}
 void lamps( Stuff_ s, vec3 n, vec3 even, vec3 f0, float ao ) {
   vec3 g = cell( P );
   if ( any( lessThan( g, vec3( 0.0 ) ) ) || any( greaterThanEqual( g, vec3( 1.0 ) ) ) ) return;
@@ -512,11 +520,19 @@ void main() {
   float dirt = smoothstep( 0.35, 0.85, cloud.r + 0.35 * ( patch_.r - 0.5 ) );
   float near_ = smoothstep( 6.0, 1.0, away );
 
+  // damp has run down for centuries and taken the dust along, in long fingers that begin and end softly
+  float finger = 0.0;
+  if ( ( stuff == BLOCK || stuff == PLAIN ) && ! scan ) {
+    vec2 qx = vec2( dot( stepX, across ), stepX.y ), qy = vec2( dot( stepY, across ), stepY.y ), a = vec2( 0.47, 0.021 ), b = vec2( 1.9, 0.052 ), c = vec2( 6.3, 0.17 );
+    finger = ( 0.50 * flatGrain( q * a, qx * a, qy * a ).r + 0.30 * flatGrain( q * b, qx * b, qy * b ).r + 0.20 * flatGrain( q * c, qx * c, qy * c ).r - 0.5 ) * smoothstep( 0.95, 0.5, abs( even.y ) );
+  }
+
   if ( stuff == BLOCK ) {
-    Laid l = laid( q );
+    Laid l = laid( q / 1.18 );
+    l.joint *= 1.18;
     // stones from several quarries and seven centuries: grey, ochre, a few nearly brown
     vec3 tone = mix( vec3( 0.93, 0.95, 0.97 ), vec3( 1.06, 0.99, 0.88 ), l.stone.y );
-    tone *= mix( 0.82, 1.14, l.stone.x ) * ( l.stone.z > 0.93 ? vec3( 0.84, 0.78, 0.70 ) : vec3( 1.0 ) );
+    tone *= mix( 0.87, 1.10, l.stone.x ) * ( l.stone.z > 0.94 ? vec3( 0.84, 0.78, 0.70 ) : vec3( 1.0 ) );
     s.base *= tone * ( 1.0 + 0.30 * ( patch_.r - 0.5 ) + 0.22 * ( grit( P + 9.0 * l.stone, 1.3 ).r - 0.5 ) );
     // tooled by hand: strokes of the chisel slanting over each stone, another way on the next
     float a = ( l.stone.z - 0.5 ) * 1.6 + 0.8, ca = cos( a ), sa = sin( a );
@@ -527,17 +543,24 @@ void main() {
     vec2 sl = vec2( strokes.b - 0.5, 0.0 ) * 0.34 * tooled; sl = vec2( ca * sl.x, sa * sl.x );
     s.slope += across * sl.x + vec3( 0.0, sl.y, 0.0 );
     // edges a little rounded and chipped, the joint thin, filled with lime
-    float ragged = l.joint + 0.006 * ( grit( P, 5.0 ).r - 0.5 ) + 0.003 * ( grit( P, 17.0 ).g - 0.5 );
+    float ragged = l.joint + 0.009 * ( grit( P, 4.0 ).r - 0.5 ) + 0.004 * ( grit( P, 17.0 ).g - 0.5 );
     float soft = max( wide * 0.7, 0.0006 );
-    float gap = ( 1.0 - smoothstep( 0.0026 - soft, 0.0026 + soft, ragged ) ) * clamp( 0.0052 / soft, 0.0, 1.0 );
-    float brink = 1.0 - smoothstep( 0.0, 0.011, ragged );
-    vec2 e = - l.way * brink * ( 1.0 - gap ) * 0.55 * clamp( 0.012 / wide, 0.0, 1.0 );
+    float gap = ( 1.0 - smoothstep( 0.0038 - soft, 0.0038 + soft, ragged ) ) * clamp( 0.0076 / soft, 0.0, 1.0 );
+    float brink = 1.0 - smoothstep( 0.0, 0.020, ragged );
+    vec2 e = - l.way * brink * ( 1.0 - gap ) * 0.62 * clamp( 0.02 / wide, 0.0, 1.0 );
     s.slope += across * e.x + vec3( 0.0, e.y, 0.0 );
-    s.base = mix( s.base, vec3( 0.30, 0.27, 0.225 ) * ( 0.75 + 0.5 * patch_.g ), gap * 0.62 );
+    // each stone lies a little otherwise than the next
+    s.slope += ( across * ( l.stone.y - 0.5 ) + vec3( 0.0, l.stone.z - 0.5, 0.0 ) ) * 0.08;
+    // most joints have lost their lime
+    s.base = mix( s.base, mix( s.base * vec3( 0.46, 0.43, 0.39 ), vec3( 0.34, 0.31, 0.26 ), smoothstep( 0.55, 0.7, patch_.g ) ), gap * 0.72 );
     s.base *= 1.0 - 0.10 * brink;
     s.base *= mix( 1.0, 0.68, dirt * 0.75 );
+    s.base *= mix( vec3( 1.0 ), vec3( 0.66, 0.61, 0.54 ), smoothstep( 0.03, 0.19, finger ) * 0.62 ) * ( 1.0 + 0.16 * smoothstep( - 0.02, - 0.2, finger ) );
+    // where the skin of a stone has come off
+    float scaled = smoothstep( 0.60, 0.68, grit( P + 5.7, 0.73 ).r * 0.6 + patch_.g * 0.4 );
+    s.base *= 1.0 + 0.15 * scaled;
     s.rough = 0.90 - 0.10 * l.stone.z;
-    endless( s, 0.30, 0.34, 3.0 );
+    endless( s, 0.28, 0.40, 0.5 );
   } else if ( stuff == PLAIN ) {
     s.base *= 1.0 + 0.42 * ( cloud.r - 0.5 ) + 0.28 * ( patch_.r - 0.5 );
     s.base = mix( s.base, s.base * vec3( 1.09, 0.99, 0.84 ), smoothstep( 0.4, 0.7, cloud.g ) );
@@ -547,11 +570,13 @@ void main() {
       if ( q.y < r * 0.83 + 0.2 * hash( vec2( r, 9.0 ) ) ) r -= 1.0;
       float y0 = r * 0.83 + 0.2 * hash( vec2( r, 9.0 ) ), y1 = ( r + 1.0 ) * 0.83 + 0.2 * hash( vec2( r + 1.0, 9.0 ) );
       float j = min( q.y - y0, y1 - q.y ) + 0.003 * ( grit( P, 11.0 ).r - 0.5 ), soft = max( wide * 0.7, 0.0005 );
-      s.base *= 0.90 + 0.20 * hash( vec2( r, 21.0 ) );
-      s.base *= 1.0 - 0.34 * ( 1.0 - smoothstep( 0.0016 - soft, 0.0016 + soft, j ) ) * clamp( 0.0032 / soft, 0.0, 1.0 ) * step( abs( even.y ), 0.6 );
+      vec3 b = hash3( vec2( r, floor( ( P.x + P.z ) * 0.9 ) ) );
+      s.base *= mix( vec3( 0.95, 0.97, 1.0 ), vec3( 1.05, 1.0, 0.93 ), b.y ) * ( 0.90 + 0.20 * hash( vec2( r, 21.0 ) ) ) * mix( 0.95, 1.05, b.x );
+      s.base *= mix( vec3( 1.0 ), vec3( 0.68, 0.63, 0.56 ), smoothstep( 0.05, 0.22, finger ) * 0.24 );
+      s.base *= 1.0 - 0.45 * ( 1.0 - smoothstep( 0.0024 - soft, 0.0024 + soft, j ) ) * clamp( 0.0048 / soft, 0.0, 1.0 ) * step( abs( even.y ), 0.6 );
     }
     s.base *= mix( 1.0, 0.70, dirt * 0.7 );
-    endless( s, 0.24, 0.30, 3.0 );
+    endless( s, 0.24, 0.36, scan ? 3.0 : 0.5 );
     s.rough = 0.86;
   } else if ( stuff == PLASTER ) {
     s.base *= 1.0 + 0.20 * ( patch_.r - 0.5 ) + 0.10 * ( cloud.r - 0.5 );

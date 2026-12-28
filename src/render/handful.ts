@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isConstant } from './programs';
 
 type Area = (x: number, z: number, r: number) => boolean;
 type Many = THREE.InstancedMesh;
@@ -19,6 +20,8 @@ class Handful {
     for (const { start, count, materialIndex } of geometry.groups) g.addGroup(start, count, materialIndex);
     g.setDrawRange(geometry.drawRange.start, geometry.drawRange.count);
     const twin = (a: THREE.InstancedBufferAttribute) => {
+      // one value for all of them
+      if (isConstant(a)) return a;
       const to = new THREE.InstancedBufferAttribute(new (a.array.constructor as new (n: number) => THREE.TypedArray)(a.array.length), a.itemSize, a.normalized, a.meshPerAttribute);
       this.pairs.push([a, to]);
       return to;

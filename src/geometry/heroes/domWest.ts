@@ -6,7 +6,7 @@ import { buttress } from './domTowers';
 
 /** West front and Riesentor, after "Wien Stephansdom Heidentuerme", "Wien - Riesentor 1" to "11" and "Stephansdom Heiligenfiguren Westfassade", Commons */
 
-const WEST = -32;
+export const WEST = -32;
 const TAU = Math.PI * 2;
 /** cleaned stone of the west front, brown stone of the porch, its carvings, its blue-grey sheet */
 const [PALE, PORCH, CARVED, DIM, LEAD] = ['block:#b7b3ac', 'block:#968d80', '#a0978a', '#8a8175', 'sheet:#5d6b75'];

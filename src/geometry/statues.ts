@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { BuildingRecord } from '../types';
-import { shownStatueMaterial, statueMaterial, statueMesh, statueGlow, type StatueLod } from './statueMesh';
+import { shownStatueMaterial, sootyStatueMaterial, statueMaterial, statueMesh, statueGlow, type StatueLod } from './statueMesh';
 
 export interface StatueRecord {
   id: string;
@@ -43,7 +43,7 @@ export const loadStatueModels = async (): Promise<ArrayBuffer> => (await fetch('
 export interface Statues {
   group: THREE.Group;
   /** picks near or far shapes for a view */
-  select: (view: { zoom: number; target: THREE.Vector3; azimuth: number; elevation: number }, hidden: (r: StatueRecord) => boolean, shown: StatueRecord | null) => void;
+  select: (view: { zoom: number; target: THREE.Vector3; azimuth: number; elevation: number }, hidden: (r: StatueRecord) => boolean, shown: StatueRecord | null, fine?: boolean) => void;
   /** whether its shape has arrived */
   here: (r: StatueRecord) => boolean;
   setNight: (glow: number) => void;
@@ -101,21 +101,23 @@ export function buildStatues(records: StatueRecord[], models: Promise<ArrayBuffe
       })
       .catch(() => (slot.loading = false));
   };
-  const select: Statues['select'] = ({ zoom, target, azimuth, elevation }, hidden, shown) => {
+  const select: Statues['select'] = ({ zoom, target, azimuth, elevation }, hidden, shown, fine = false) => {
     const close = zoom >= NEAR_ZOOM;
     // generous half view width in metres at this zoom
     const reach = 700 / zoom + 30;
     const back = new THREE.Vector3().setFromSphericalCoords(1, Math.PI / 2 - elevation, azimuth);
     const from = new THREE.Vector3();
     for (const slot of slots) {
-      slot.g.visible = !hidden(slot.r);
+      // the finer shapes of the cathedral come with saints of their own; what else is on it is as dark as they are
+      const { id } = slot.r, dom = fine && id.startsWith('dom-');
+      slot.g.visible = !hidden(slot.r) && !(dom && id.startsWith('dom-heilige-'));
       // as seen on the screen: what is high up may stand far behind
       const inReach = close && from.copy(slot.g.position).sub(target).projectOnPlane(back).length() < reach;
       if (inReach && !slot.near && !slot.loading) loadNear(slot);
       const showNear = inReach && !!slot.near;
       if (slot.near) slot.near.visible = showNear;
       if (slot.far) slot.far.visible = !showNear;
-      for (const m of [slot.far, slot.near]) if (m) m.material = slot.r === shown ? shownStatueMaterial : statueMaterial;
+      for (const m of [slot.far, slot.near]) if (m) m.material = slot.r === shown ? shownStatueMaterial : dom ? sootyStatueMaterial : statueMaterial;
     }
   };
 

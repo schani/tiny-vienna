@@ -75,8 +75,8 @@ function bellStage(k: DomKit, z: number, hw: number, y: number, top: number, w: 
 /** high south tower on its square base, turning into an octagon at 62 m; the origin is its axis on the ground */
 export function southTower(k: DomKit) {
   for (let i = 0; i < 4; i++) {
-    k.at(0, 0, 0, (i + 0.5) * (Math.PI / 2), () => pier(k, PIER, 3));
-    k.at(0, 0, 0, (i * Math.PI) / 2, () => {
+    k.at(0, 0, 0, (i + 0.5) * (Math.PI / 2), () => k.again('pier', () => pier(k, PIER, 3)));
+    k.at(0, 0, 0, (i * Math.PI) / 2, () => k.again('tower side', () => {
       // storey of narrow windows
       const c = 6.7;
       k.pierced(WALL, -4.9, 4.9, 15, 24.6, c, [-1, 1].map((s) => ({ x: s * 1.75, y: 16.6, w: 1.7, h: 6.6, top: 'gothic' as const, lights: 2, splay: 0.45 })));
@@ -111,7 +111,7 @@ export function southTower(k: DomKit) {
       k.blind(-1.5, 1.5, 78, 83.6, 5.3, 3);
       k.course(box2(3.6, 0, 5.5), 73.4, 0.4, 0.25);
       k.at(0, 0, 0, 0, () => k.parapet(-1.9, 1.9, 78.6, 1.9, 5.4, TRIM, 1.25));
-    });
+    }));
   }
   k.lathe(WALL, [[5.55, 73.4], [5.2, 84]], 0, 0, 8, [1, 1], Math.PI / 8);
   k.lathe(DEEP, [[7.2, 73.2], [5.2, 73.6]], 0, 0, 8, [1, 1], Math.PI / 8);
@@ -151,7 +151,7 @@ function spire(k: DomKit) {
   }
   net.line([[0, SPLIT + 0.4], [0, 125.4]], 1.2).foiled(0, 114.2, half(114) * 0.42, 3);
   for (let i = 0; i < 8; i++)
-    k.at(0, 0, 0, (i * Math.PI) / 4, () => {
+    k.at(0, 0, 0, (i * Math.PI) / 4, () => k.again('spire side', () => {
       for (let j = 1; j < HELM.length; j++) {
         const [y0, y1] = [HELM[j - 1][1], HELM[j][1]];
         k.quad('#46413b', [-half(y0), y0, face(y0) - 0.12], [half(y0), y0, face(y0) - 0.12], [half(y1), y1, face(y1) - 0.12], [-half(y1), y1, face(y1) - 0.12]);
@@ -170,16 +170,16 @@ function spire(k: DomKit) {
       k.box(TRIM, -half(FOOT), half(FOOT), FOOT - 0.2, FOOT + 0.05, face(FOOT) - 0.1, face(FOOT) + 0.16);
       // gables around the foot
       k.gable(0, 84, 4.55, 1.55, 5.6, { fill: 'open', step: 0.55, finial: 1.5 });
-    });
+    }));
   for (let i = 0; i < 8; i++)
-    k.at(0, 0, 0, ((i + 0.5) * Math.PI) / 4, () => {
+    k.at(0, 0, 0, ((i + 0.5) * Math.PI) / 4, () => k.again('spire edge', () => {
       k.pinnacle(TRIM, 0, 82.6, 4.75, 8.4, 0.62, 0, 5, 0.5);
       for (let j = 1; j < HELM.length; j++) k.limb(TRIM, [0, HELM[j - 1][1], HELM[j - 1][0]], [0, HELM[j][1], HELM[j][0]], 0.24 - j * 0.014, 0.23 - j * 0.014, 5);
       for (let y = 91.6; y < 125.6; y += 1.6) {
         const s = 1.02 - (y - 91) * 0.0085;
         k.bud(y % 3 < 1.4 ? DARK : TRIM, 0, y - s * 0.3, helm(y) + 0.1, s);
       }
-    });
+    }));
   k.lathe(TRIM, [[3.55, 90.2], [3.95, 90.45], [3.95, 90.75], [3.5, 91]], 0, 0, 8, [1, 1], Math.PI / 8);
   // collar with its railing, leaf crown, ball, eagle and cross; "Turmspitze Stephansdom", Commons
   k.lathe(TRIM, [[0.95, 125.6], [1.05, 126.1], [1.32, 126.5], [1.32, 126.95], [0.7, 127.1], [0.55, 129.2], [0.62, 129.4], [0.44, 130.8], [0.4, 131.4], [0.44, 131.45], [0.44, 131.55], [0.38, 131.6], [0.35, 133]], 0, 0, 8, [1, 1], Math.PI / 8);
@@ -286,8 +286,10 @@ export function northTower(k: DomKit, tiers: Array<{ p: V2[]; y0: number; y1: nu
       k.course(p, m, 0.22, 0.12);
       for (const [x, z, turn] of corners(p)) {
         k.at(x, 0, z, turn, () => {
-          k.pinnacle(TRIM, 0, m - 1, 0.05, (b - m) * 1.15, 0.5, 0, 4, 0.5);
-          if (b < 42) k.pinnacle(TRIM, 0, b - 0.4, -0.55, (b - a) * 0.72, 0.62, 0, 4, 0.5);
+          k.again(`corner ${a} ${b}`, () => {
+            k.pinnacle(TRIM, 0, m - 1, 0.05, (b - m) * 1.15, 0.5, 0, 4, 0.5);
+            if (b < 42) k.pinnacle(TRIM, 0, b - 0.4, -0.55, (b - a) * 0.72, 0.62, 0, 4, 0.5);
+          });
         });
       }
     }
@@ -370,7 +372,7 @@ export function heathenTower(k: DomKit, height: number, south: boolean) {
   const S = [19.5, 23.6, 28, 32.4, 36.8, 40.9];
   /** foot of the gables */
   const G = 42.6;
-  k.ring(8, 0, () => {
+  k.ring(8, 0, () => k.again('heathen side', () => {
     for (let i = 0; i + 1 < S.length; i++) {
       const [a, b] = [S[i], S[i + 1]];
       const o = { x: 0, y: a + 0.95, w: 1.3, h: 2.4, top: i % 2 ? ('gothic' as const) : ('round' as const) };
@@ -400,7 +402,7 @@ export function heathenTower(k: DomKit, height: number, south: boolean) {
       for (let q = 0; q < 5; q++) stairs.push([s * (1.22 - q * 0.235), G + 0.4 + q * 0.6], [s * (1.22 - q * 0.235), G + 1 + q * 0.6]);
       k.bars(TRIM, [{ p: stairs, w: 0.13, d: 0.11 }], 0, 0, r - 0.05);
     }
-  });
+  }));
   k.lathe(HOLE, [[3.3, S[0]], [3.3, G]], 0, 0, 8, [1, 1], Math.PI / 8);
   for (const y of S.slice(1)) k.course(ngon(8, r), y, 0.35, 0.28);
   k.course(ngon(8, r), G, 0.3, 0.24);
@@ -410,14 +412,14 @@ export function heathenTower(k: DomKit, height: number, south: boolean) {
   k.ring(8, 0, () => {
     for (let q = 0; q < 6; q++) k.bud(TRIM, 0, 45.4 + q * 1.25, 3.36 - q * 0.222, 0.4);
   });
-  k.ring(8, 0, () => {
+  k.ring(8, 0, () => k.again('heathen edge', () => {
     for (let q = 0; q < 9; q++) k.bud(TRIM, 0, 45.2 + q * 0.86, 3.7 - q * 0.19, 0.41);
     k.pinnacle(TRIM, 0, 53.6, 2.7, 4.6, 0.42, 0, 4, 0.36);
-  }, Math.PI / 8);
+  }), Math.PI / 8);
   // corbelled gallery
   k.lathe(TRIM, [[2.02 * c, 52.4], [2.15 * c, 52.9], [2.15 * c, 53.2]], 0, 0, 8, [1, 1], Math.PI / 8);
   k.lathe(DARK, [[2 * c, 53], [2.4 * c, 53.9]], 0, 0, 8, [1, 1], Math.PI / 8);
-  k.ring(8, 0, () => {
+  k.ring(8, 0, () => k.again('heathen gallery', () => {
     const w = 1.03;
     // curved brackets with cusped arches between them
     for (const x of [-1, -0.34, 0.34]) k.at(x, 0, 0, -HALF, () => k.slab(TRIM, [[2, 52.75], [2.12, 52.7], [2.24, 52.85], [2.28, 53.1], [2.4, 53.2], [2.52, 53.42], [2.54, 53.9], [2, 53.9]], -0.08, 0.08, true));
@@ -425,7 +427,7 @@ export function heathenTower(k: DomKit, height: number, south: boolean) {
     for (const x of [-0.67, 0, 0.67]) small.light(x, 0.3, 53.32, 1);
     k.bars(TRIM, small.bars, 0, 0, 2.42);
     k.parapet(-w, w, 54, 1.25, 2.5, TRIM, 1);
-  });
+  }));
   k.lathe(TRIM, [[2.4 * c, 53.85], [2.68 * c, 53.95], [2.68 * c, 54.12], [1.5, 54.15]], 0, 0, 8, [1, 1], Math.PI / 8);
   const top = height - 2.3;
   k.lathe(PALE, [[1.72 * c, 54.1], [0.34, top - 1.1]], 0, 0, 8, [1, 1], Math.PI / 8);
@@ -443,7 +445,7 @@ export function heathenTower(k: DomKit, height: number, south: boolean) {
 }
 
 /** buttress of the choir and nave: steps back twice, gabled head, pinnacle through the parapet; frame at the wall, +z outward */
-export function buttress(k: DomKit, w: number, depth: number, o: { y0?: number; head: number; pin: number; saint?: number; thin?: boolean; blind?: boolean; /** x0, x1, y0, y1 on the front where something hangs */ free?: [number, number, number, number] }) {
+export function buttress(k: DomKit, w: number, depth: number, o: { y0?: number; head: number; pin: number; saint?: number; thin?: boolean; blind?: boolean; /** a pinnacle nearer the front: foot, z, height, width */ extra?: [number, number, number, number]; /** x0, x1, y0, y1 on the front where something hangs */ free?: [number, number, number, number] }) {
   const r = w / 2;
   const y0 = o.y0 ?? 0.2;
   const steps: V2[] = [[depth, y0], [depth, o.head * 0.38], [depth * 0.86, o.head * 0.42], [depth * 0.86, o.head * 0.68], [depth * 0.72, o.head * 0.73], [depth * 0.72, o.head]];
@@ -454,6 +456,7 @@ export function buttress(k: DomKit, w: number, depth: number, o: { y0?: number; 
     k.masonry(-r, r, 1.35, up, depth, { ends: [true, true], skip: o.free ? [o.free] : [] });
     for (const s of [-1, 1]) k.at(s * r, 0, depth / 2, s * HALF, () => k.masonry(-depth / 2, depth / 2, 1.35, up, 0, { ends: [s > 0, s < 0] }));
   } else k.box(WALL, -r - 0.12, r + 0.12, y0, y0 + 1.3, 0, depth + 0.14);
+  k.again(`buttress ${JSON.stringify([w, depth, o.y0, o.head, o.pin, o.saint, o.blind])}`, () => k.shaft(w, depth, o, () => {
   for (let i = 0; i + 1 < steps.length; i++) {
     const [[d0, a], [d1, b]] = [steps[i], steps[i + 1]];
     const t = d0 === d1 ? WALL : TRIM;
@@ -478,4 +481,6 @@ export function buttress(k: DomKit, w: number, depth: number, o: { y0?: number; 
   k.quad(DEEP, [-r, o.head, 0], [-r, o.head, d], [0, o.head + g, d], [0, o.head + g, 0]);
   if (o.saint) k.saint(0, o.saint, depth * (o.saint > o.head * 0.7 ? 0.72 : 0.86), 2.1);
   k.pinnacle(TRIM, 0, o.head + g * 0.4, d * 0.32, o.pin - o.head - g * 0.4, Math.min(1.05, w * 0.72), 0, 6, 0.5);
+  if (o.extra) k.pinnacle(TRIM, 0, o.extra[0], o.extra[1], o.extra[2], o.extra[3], 0, 6, 0.4);
+  }));
 }

@@ -7,6 +7,7 @@ import { loadCover, showCover } from './geometry/cover';
 import { ROAD, TRACK } from './geometry/life/grid';
 import { Minimap } from './minimap';
 import { Walk } from './walk';
+import { Facade } from './render/facade';
 import { Indoors } from './render/indoors';
 import { Satellite } from './satellite';
 import { ontoMap, OUTLINE_BOX } from './outline';
@@ -191,7 +192,7 @@ async function init() {
   scene.add(heroShops);
 
   // buildings that hide the street squash flat; props and leftovers find their building by position
-  const cutaway = createCutaway(allBuildings, footprints, groupOf, (i) => allBuildings[i].name.startsWith('Stephansdom') || isStand(allBuildings[i]), (i) => floodlight(allBuildings[i]), (i) => heroSkipIds.has(allBuildings[i].id));
+  const cutaway = createCutaway(allBuildings, footprints, groupOf, (i) => allBuildings[i].name.startsWith('Stephansdom') || isStand(allBuildings[i]), (i) => floodlight(allBuildings[i]), (i) => (allBuildings[i].name.startsWith('Stephansdom') ? 0 : heroSkipIds.has(allBuildings[i].id) ? 0.5 : 1));
   buildingsRes.group.updateMatrixWorld(true);
   const builtIdx = new Set(records.flatMap((b, i) => (shouldSkipBuilding(b) ? [] : [i])));
   buildingsRes.group.traverse((o) => {
@@ -296,6 +297,10 @@ async function init() {
   const threshold = new THREE.Vector3(-34.5, 0, 0.8).applyMatrix4(cathedral);
   cathedral.elements[13] = groundHeight(threshold.x, threshold.z);
   const indoors = new Indoors(renderer, cathedral, () => pipeline.sceneTarget, () => pipeline.grid);
+  // the walls stand as high as on the map; the floor within lies lower, level with the pavement at the west door
+  const walls = cathedral.clone();
+  walls.elements[13] = buildingBase(allBuildings.findIndex((b) => b.name.startsWith('Stephansdom')));
+  const facade = new Facade(renderer, walls, () => pipeline.sceneTarget);
   const painter = (stage = new Stage(
     renderer,
     scene,
@@ -303,8 +308,8 @@ async function init() {
     { still: [...masses, groundRes.group, statues.group, trees.litter, seasonal, living.parked], grove: trees.group, moving: [living.group, scenes.group, highlights, indoors.doors.group] },
     controller,
     () => pipeline.grid,
-    (v) => {
-      statues.select(walk.on ? { ...v, zoom: 28 } : v, statueHidden, shownStatue);
+    (v, fine) => {
+      statues.select(walk.on ? { ...v, zoom: 28 } : v, statueHidden, shownStatue, fine);
       living.settleParked(v.zoom, v.target);
     },
     cutaway,
@@ -752,6 +757,7 @@ async function init() {
       living.walker = null;
       pipeline.setStreet(null, G.gZenith.value, 0, 0, 0, 0);
       indoors.update(null, outside(), 0);
+      facade.update(null);
       peopleFrom(null);
       G.gLift.value = 0;
       pipeline.setEyes(1, 0);
@@ -835,7 +841,7 @@ async function init() {
   if (params.has('satellite')) setSatellite(true);
   atmosphere.update(0, controller.camera, controller.zoom, false, true);
 
-  (window as unknown as Record<string, unknown>).__tinyWien = { scenes, controller, cutaway, living, applyMood, setClock, setSeason, setWeather, atmosphere, grid, stage, satellite, G, pipeline, data, scene, renderer, tour, walk, setWalk, indoors };
+  (window as unknown as Record<string, unknown>).__tinyWien = { scenes, controller, cutaway, living, applyMood, setClock, setSeason, setWeather, atmosphere, grid, stage, satellite, G, pipeline, data, scene, renderer, tour, walk, setWalk, indoors, facade };
 
   pipeline.prepare(scene, controller.camera);
   await Promise.all([compiled(renderer), painter.ready]);
@@ -854,7 +860,7 @@ async function init() {
     if (lately.length === 50) {
       const usual = lately.sort((a, b) => a - b)[25];
       // in the church a coarser drawing, put together over several pictures, costs least
-      if (usual > 21 && indoors.within > 0.5 && indoors.coarser()) { /* seen to */ }
+      if (usual > 21 && (indoors.within > 0.5 ? indoors.coarser() : facade.ready && facade.coarser())) { /* seen to */ }
       else if (usual > 21 && thrift < 3) {
         thrift++;
         fit();
@@ -881,6 +887,7 @@ async function init() {
     pipeline.setStreet(camera, G.gZenith.value, azimuth, walk.tilt, atmosphere.time, gap / 1000);
     peopleFrom(camera.position);
     indoors.update(camera.position, outside(), dt);
+    facade.update(camera.position);
     // by day eyes get used to the shade of a narrow street, and faster to the light at its end
     if (frameCount % 5 === 0 && !indoors.within) pipeline.measure();
     const shade = pipeline.brightness ? THREE.MathUtils.clamp((SHADE / pipeline.brightness) ** 0.8, 1, 2.6) : 1;
@@ -888,7 +895,7 @@ async function init() {
     eyes *= (used / eyes) ** (1 - Math.exp(-dt * (used > eyes ? 1.6 : 3)));
     G.gLift.value = 1;
     pipeline.setEyes(indoors.exposure * eyes, indoors.within);
-    pipeline.render((target) => painter.walk(target, camera, atmosphere.look.night, indoors));
+    pipeline.render((target) => painter.walk(target, camera, atmosphere.look.night, indoors, facade, atmosphere.look.windows));
     air.density = clear;
     G.gMist.value.x = over;
     minimap.draw(at.x, at.z, azimuth, walk.dash, dt, living.movers);

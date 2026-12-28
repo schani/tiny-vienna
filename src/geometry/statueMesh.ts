@@ -41,6 +41,24 @@ outgoingLight = max( outgoingLight, diffuseColor.rgb * ( 0.16 + 0.95 * key * key
 };
 shownStatueMaterial.customProgramCacheKey = () => 'statue-shown';
 
+/** Figures on the walls of the cathedral as one sees them on foot: smoke has blackened what the rain does not reach. */
+export const sootyStatueMaterial = statueMaterial.clone();
+mark(sootyStatueMaterial, 'G_STATUE');
+sootyStatueMaterial.onBeforeCompile = (shader, renderer) => {
+  statueMaterial.onBeforeCompile(shader, renderer);
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying float vUp;')
+    .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvUp = objectNormal.y;');
+  // lit by the same cool lamps as the walls behind it
+  shader.fragmentShader = shader.fragmentShader
+    .replace('vec3(1.0, 0.74, 0.42) * uGlow', 'vec3( 0.98, 0.90, 0.74 ) * ( 1.6 - 0.9 * vUp ) * uGlow')
+    .replace('#include <common>', '#include <common>\nvarying float vUp;')
+    .replace('#include <color_fragment>', `#include <color_fragment>
+{ float pale = dot( diffuseColor.rgb, vec3( 0.3, 0.55, 0.15 ) );
+  diffuseColor.rgb *= mix( vec3( 0.38, 0.355, 0.32 ), vec3( 0.66, 0.62, 0.57 ), smoothstep( - 0.7, 0.75, vUp ) ) * mix( 1.5, 1.0, smoothstep( 0.12, 0.45, pale ) ); }`);
+};
+sootyStatueMaterial.customProgramCacheKey = () => 'statue-sooty';
+
 /** 0 to 1: how surely a baked colour (sRGB, 0..255) is bronze: a dull green, darker ones even with a trace of it */
 function bronze(r: number, g: number, b: number): number {
   if (g < b || b < r * 0.8 || (g - Math.min(r, b)) / g > 0.45) return 0;

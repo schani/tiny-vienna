@@ -5,6 +5,7 @@ import { createDetail, createGrove, FAR_ZOOM, type Area, type DetailView } from 
 import type { Cutaway } from '../geometry/cutaway';
 import { blank, Layer, newWarp, ranging, type Rect, setLayer, shifted, underlay, warpTo } from './layer';
 import { heaven } from './heaven';
+import type { Facade } from './facade';
 import type { Indoors } from './indoors';
 import { handful } from './handful';
 import { partOf } from './nave';
@@ -137,7 +138,8 @@ export class Stage {
     private readonly controller: IsometricCameraController,
     private readonly grid: () => Grid,
     /** called before the still picture is painted for a view: things that follow the view but are not drawn live */
-    private readonly settle: (view: CameraState) => void,
+    /** `fine`: the cathedral is drawn by its finer shapes */
+    private readonly settle: (view: CameraState, fine?: boolean) => void,
     private readonly cutaway: Pick<Cutaway, 'hold' | 'show'>,
     shaper: Shaper
   ) {
@@ -686,7 +688,7 @@ export class Stage {
    * Draws the city as seen from the street, all of it anew in every frame: full shapes up to `NEAR` metres, coarse ones behind,
    * both into the same range of depths. The shadows of what stands still are cast once every few steps.
    */
-  walk(target: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera, night: number, indoors: Indoors): void {
+  walk(target: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera, night: number, indoors: Indoors, facade: Facade, windows: number): void {
     const { renderer, lights, live, detail, grove, onFoot: me, close, beyond } = this;
     this.job = null;
     this.frame++;
@@ -746,14 +748,22 @@ export class Stage {
     live.updateMatrixWorld();
     this.castShadows(all.light, this.parts.moving, false);
 
-    const key = `${spot.x} ${spot.z} ${turn.toFixed(2)} ${this.shape} ${detail.arrived()} ${within}`;
+    // the cathedral by its finer shapes, in the shade of what stands round it
+    const finer = facade.ready && !within;
+    const carved = (m: THREE.Mesh) => [m.material].flat().some((q) => q.userData.carved);
+    if (finer) facade.castSun(lights.direction, () => {
+      detail.select({ zoom: 1, shade: true, sharpness: 1.2, key: 'facade', inside: ALL });
+      me.key = '';
+      return this.gather(-1, null).filter((m) => m.castShadow && !carved(m));
+    });
+    const key = `${spot.x} ${spot.z} ${turn.toFixed(2)} ${this.shape} ${detail.arrived()} ${within} ${finer}`;
     if (key !== me.key) {
       me.key = key;
       const ahead = this.streetArea(spot, Math.sin(turn), Math.cos(turn));
       const through = within ? indoors.outlook(spot, 4.5) : ALL;
       const inside: Area = (x, z, r) => ahead(x, z, r) && through(x, z, r);
       const nearby = (d: number, within: boolean): Area => (x, z, r) => inside(x, z, r) && Math.hypot(x - spot.x, z - spot.z) < d === within;
-      this.settle({ zoom: 7.9, azimuth: Math.atan2(e[8], e[10]), elevation: 0.3, target: spot });
+      this.settle({ zoom: 7.9, azimuth: Math.atan2(e[8], e[10]), elevation: 0.3, target: spot }, finer);
       detail.select({ zoom: 12, sharpness: 60, key, inside });
       const loose = new Set<THREE.Mesh>();
       const seen = this.gather(20, loose);
@@ -786,6 +796,7 @@ export class Stage {
         // roofs hide what is low and far
         return d + ball.radius > NEAR && (d - ball.radius < 480 || ball.center.y + ball.radius > 95);
       });
+      if (finer) for (const k of ['near', 'far', 'clear'] as const) me[k] = me[k].filter((m) => !carved(m));
       // so that what is drawn next finds everything visible
       for (const m of [...me.near, ...me.clear]) m.visible = true;
       grove.select({ zoom: 5, sharpness: 9, key: `${key} far`, inside: nearby(38, false) });
@@ -849,6 +860,7 @@ export class Stage {
     if (night > 0.95) s.uCover.value = 0.4;
     s.uNight.value = night;
     this.stamp(this.heaven, target);
+    if (finer) facade.render(target, camera, { sky: lights.sky, fill: lights.fill, fog: this.scene.fog as THREE.FogExp2, night, windows });
 
     if (door && !within) {
       target.scissorTest = true;
