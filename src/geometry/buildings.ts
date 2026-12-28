@@ -24,7 +24,7 @@ import { isStand } from './stands';
 import { buildWallClutter, type ClutterWall } from './wallClutter';
 import { patch } from './cutaway';
 import { LEVEL, supple } from '../render/crooked';
-import { stocked } from '../render/recipes';
+import { once, stocked } from '../render/recipes';
 import { mark } from '../render/shading';
 import { PLINTH } from './terrain';
 import { type OutlineEdge, PieceKind, type RoofFace, type RoofModel, type RoofPiece, RoofMaterial, type Roofs, reverseOutline, roofKeys } from './roofModel';
@@ -1921,22 +1921,24 @@ export function buildBuildings(
     french: createFront(),
   };
 
-  const named = (name: string, s: Sheet) => {
-    stocked(name, s.map);
-    return s;
-  };
+  const named = (name: string, draw: () => Sheet) =>
+    once(name, () => {
+      const s = draw();
+      stocked(name, s.map);
+      return s;
+    });
   const sheets: Record<UpperStyle, Sheet> = {
-    gruenderzeit: named('gruenderzeit', gruenderzeitSheet()),
-    palais: named('palais', palaisSheet()),
-    biedermeier: named('biedermeier', biedermeierSheet()),
-    jugendstil: named('jugendstil', jugendstilSheet()),
-    modern: named('modern', modernSheet()),
-    historic_stone: named('monumental', monumentalSheet()),
-    shutters: named('shutters', biedermeierSheet(true)),
-    ribbon: named('ribbon', ribbonSheet()),
-    french: named('french', frenchSheet()),
+    gruenderzeit: named('gruenderzeit', () => gruenderzeitSheet()),
+    palais: named('palais', () => palaisSheet()),
+    biedermeier: named('biedermeier', () => biedermeierSheet()),
+    jugendstil: named('jugendstil', () => jugendstilSheet()),
+    modern: named('modern', () => modernSheet()),
+    historic_stone: named('monumental', () => monumentalSheet()),
+    shutters: named('shutters', () => biedermeierSheet(true)),
+    ribbon: named('ribbon', () => ribbonSheet()),
+    french: named('french', () => frenchSheet()),
   };
-  const plinthSheets = { commercial: named('plinth-commercial', plinthSheet('commercial')), palais: named('plinth-palais', plinthSheet('palais')), modern: named('plinth-modern', plinthSheet('modern')) };
+  const plinthSheets = { commercial: named('plinth-commercial', () => plinthSheet('commercial')), palais: named('plinth-palais', () => plinthSheet('palais')), modern: named('plinth-modern', () => plinthSheet('modern')) };
 
   // Architectural trim, roofs, 2-tier mansards
   const corniceMb = createBuilder();
@@ -2420,12 +2422,12 @@ export function buildBuildings(
     place(idx);
   }
 
-  const rooms = stocked('rooms', roomsTexture());
+  const rooms = once('rooms', () => stocked('rooms', roomsTexture()));
   const walls = (sheet: Sheet, accent?: string) => facadeMaterial(sheet, rooms, accent);
   const groundCommercialMat = walls(plinthSheets.commercial);
   const groundPalaisMat = walls(plinthSheets.palais);
   const groundModernMat = walls(plinthSheets.modern);
-  const dormerMat = walls(named('dormer', dormerSheet()));
+  const dormerMat = walls(named('dormer', () => dormerSheet()));
 
   const upperMats: Record<UpperStyle, THREE.MeshStandardMaterial> = {
     gruenderzeit: walls(sheets.gruenderzeit),
@@ -2445,12 +2447,12 @@ export function buildBuildings(
     metalness: 0.02,
   });
 
-  const roofMaterial = covered(laidByHand(new THREE.MeshStandardMaterial({ map: stocked('tile', tileTexture()), vertexColors: true, roughness: 0.8, metalness: 0.05 }), 16, 18));
+  const roofMaterial = covered(laidByHand(new THREE.MeshStandardMaterial({ map: once('tile', () => stocked('tile', tileTexture())), vertexColors: true, roughness: 0.8, metalness: 0.05 }), 16, 18));
 
-  const mansardMaterial = covered(laidByHand(new THREE.MeshStandardMaterial({ map: stocked('seam', seamTexture()), vertexColors: true, roughness: 0.68, metalness: 0.16 }), 0, 0, 0.6));
+  const mansardMaterial = covered(laidByHand(new THREE.MeshStandardMaterial({ map: once('seam', () => stocked('seam', seamTexture())), vertexColors: true, roughness: 0.68, metalness: 0.16 }), 0, 0, 0.6));
 
-  const slateMaterial = covered(laidByHand(new THREE.MeshStandardMaterial({ map: stocked('slate', slateTexture()), vertexColors: true, roughness: 0.62, metalness: 0.04 }), 8, 12));
-  const gravelMaterial = covered(strewn(new THREE.MeshStandardMaterial({ map: stocked('gravel', gravelTexture()), vertexColors: true, roughness: 0.95 })), ROOF_SPAN.gravel);
+  const slateMaterial = covered(laidByHand(new THREE.MeshStandardMaterial({ map: once('slate', () => stocked('slate', slateTexture())), vertexColors: true, roughness: 0.62, metalness: 0.04 }), 8, 12));
+  const gravelMaterial = covered(strewn(new THREE.MeshStandardMaterial({ map: once('gravel', () => stocked('gravel', gravelTexture())), vertexColors: true, roughness: 0.95 })), ROOF_SPAN.gravel);
 
   const group = new THREE.Group();
   group.name = 'buildings';
@@ -2488,7 +2490,7 @@ export function buildBuildings(
 
   addBatched(dormerMb, dormerMat);
   addBatched(pieceMbs.render, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }));
-  addBatched(pieceMbs.brick, laidByHand(new THREE.MeshStandardMaterial({ map: stocked('brick', brickTexture()), vertexColors: true, roughness: 0.92 }), 8, 26, 0.3));
+  addBatched(pieceMbs.brick, laidByHand(new THREE.MeshStandardMaterial({ map: once('brick', () => stocked('brick', brickTexture())), vertexColors: true, roughness: 0.92 }), 8, 26, 0.3));
   addBatched(pieceMbs.sheet, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.12 }));
   const panes = addBatched(pieceMbs.glass, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.05, envMapIntensity: 0.7 }));
   if (panes) panes.castShadow = false;

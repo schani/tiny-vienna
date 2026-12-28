@@ -27,7 +27,13 @@ export interface Footprints {
 
 const CELL = 24;
 
+const known = new WeakMap<BuildingRecord[], Footprints>();
 export function indexFootprints(buildings: BuildingRecord[]): Footprints {
+  let f = known.get(buildings);
+  if (!f) known.set(buildings, (f = index(buildings)));
+  return f;
+}
+function index(buildings: BuildingRecord[]): Footprints {
   const grid = new Map<string, number[]>();
   buildings.forEach((b, i) => {
     const xs = b.outer.map((p) => p[0]);

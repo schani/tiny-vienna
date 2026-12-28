@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { free } from '../render/free';
-import { shapesOf } from '../render/shapes';
+import { sketch } from '../render/shapes';
 import { memoryOf, type Result } from '../render/weld';
 import { setShapes, shapesIn } from '../render/detail';
 import { recipesOf, stock, type Recipe, type RecipeName } from '../render/recipes';
+import { dirty } from './grime';
+import { laidWith } from './paving';
 import { covered } from './cover';
 import { glazed, type Glazing } from './facadeMaterial';
 import { laidByHand, strewn } from './roofSheets';
@@ -20,8 +22,8 @@ import { leafTexture } from './trees';
 type Buffered = THREE.TypedArray;
 interface PackedAttribute { array: Buffered; size: number; normalized: boolean; per: number }
 interface PackedGeometry { attributes: Record<string, PackedAttribute>; index: PackedAttribute | null; groups: THREE.BufferGeometry['groups']; sphere: number[] | null }
-/** without `data`: a picture that comes from elsewhere, by its name */
-interface PackedTexture { width: number; height: number; data: Uint8ClampedArray | Uint8Array | null; props: Record<string, unknown>; offset: number[]; repeat: number[]; center: number[] }
+/** without `data`: a picture that the page has already, by its name or by its `mark` */
+interface PackedTexture { width: number; height: number; data: Uint8ClampedArray | Uint8Array | null; mark: string; props: Record<string, unknown>; offset: number[]; repeat: number[]; center: number[] }
 interface PackedMaterial { type: string; props: Record<string, unknown>; colors: Record<string, number[]>; textures: Record<string, number>; defines?: Record<string, unknown>; /** a picture among what one was given: `{ texture }`, its number */ recipes: Recipe[] }
 interface PackedMesh {
   name: string;
@@ -39,15 +41,31 @@ export interface Parcel { name: string; matrix: number[]; geometries: PackedGeom
 
 const TYPES = { MeshStandardMaterial: THREE.MeshStandardMaterial, MeshBasicMaterial: THREE.MeshBasicMaterial, MeshLambertMaterial: THREE.MeshLambertMaterial, MeshPhysicalMaterial: THREE.MeshPhysicalMaterial } as const;
 const TEXTURE_PROPS = ['name', 'mapping', 'channel', 'wrapS', 'wrapT', 'magFilter', 'minFilter', 'anisotropy', 'colorSpace', 'flipY', 'generateMipmaps', 'premultiplyAlpha', 'unpackAlignment', 'rotation', 'format', 'type'] as const;
+/** what tells two pictures of the same pixels apart on the graphics card */
+const ON_CARD = ['wrapS', 'wrapT', 'magFilter', 'minFilter', 'anisotropy', 'colorSpace', 'flipY', 'generateMipmaps', 'premultiplyAlpha', 'format', 'type'] as const;
 const COOKS: Record<RecipeName, (m: THREE.MeshStandardMaterial, ...args: any[]) => unknown> = {
-  laid: laidByHand, strewn, covered, letters: lettered, rooms: furnished, ownGlow, flap: flapping,
+  laid: laidByHand, strewn, covered, letters: lettered, rooms: furnished, ownGlow, flap: flapping, paved: laidWith, dirty,
   facade: (m, rooms: THREE.Texture, of: Glazing) => glazed(m, rooms, of),
 };
 /** set by the constructor or by three while drawing */
 const SKIP = new Set(['uuid', 'type', 'version', 'defines', '_listeners', 'onBeforeCompile', 'customProgramCacheKey']);
 
-/** `extra`: materials to send even if no mesh shows them; the result gives their numbers. `stocks`: whether to send the pictures in stock, or only their names. */
-export function pack(root: THREE.Object3D, extra: THREE.Material[] = [], stocks = true): { parcel: Parcel; extra: number[]; moved: Transferable[] } {
+/** changes with every pixel */
+function markOf(pixels: Uint8Array | Uint8ClampedArray, width: number): string {
+  const words = pixels.byteOffset % 4 || pixels.length % 4 ? pixels : new Uint32Array(pixels.buffer, pixels.byteOffset, pixels.length >> 2);
+  let a = 0x811c9dc5, b = pixels.length;
+  for (let i = 0; i < words.length; i++) {
+    a = Math.imul(a ^ words[i], 0x01000193);
+    b = Math.imul(b ^ (words[i] >>> 7), 0x85ebca77) + a;
+  }
+  return `${width}-${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
+}
+
+/**
+ * `extra`: materials to send even if no mesh shows them; the result gives their numbers. `stocks`: whether to send the pictures in stock,
+ * or only their names. `have`: marks of pictures that need not be sent again.
+ */
+export function pack(root: THREE.Object3D, extra: THREE.Material[] = [], stocks = true, have: ReadonlySet<string> = new Set()): { parcel: Parcel; extra: number[]; moved: Transferable[] } {
   root.updateMatrixWorld(true);
   const out: Parcel = { name: root.name, matrix: root.matrixWorld.toArray(), geometries: [], textures: [], materials: [], meshes: [] };
   const moved = new Set<Transferable>();
@@ -78,7 +96,8 @@ export function pack(root: THREE.Object3D, extra: THREE.Material[] = [], stocks 
     const { width, height, data } = t.image as { width: number; height: number; data?: Uint8Array };
     const elsewhere = t.name === 'leaves' || (!stocks && stock.has(t.name));
     const pixels = elsewhere ? null : data ?? (t.image as OffscreenCanvas).getContext('2d')!.getImageData(0, 0, width, height).data;
-    return { width, height, data: pixels && array(pixels), props: Object.fromEntries(TEXTURE_PROPS.map((p) => [p, t[p]])), offset: t.offset.toArray(), repeat: t.repeat.toArray(), center: t.center.toArray() };
+    const mark = pixels ? `${markOf(pixels, width)} ${ON_CARD.map((p) => t[p]).join(' ')}` : '';
+    return { width, height, mark, data: pixels && !have.has(mark) ? array(pixels) : null, props: Object.fromEntries(TEXTURE_PROPS.map((p) => [p, t[p]])), offset: t.offset.toArray(), repeat: t.repeat.toArray(), center: t.center.toArray() };
   };
   const material = (m: THREE.Material): PackedMaterial => {
     const type = m.type as keyof typeof TYPES;
@@ -118,8 +137,20 @@ export function pack(root: THREE.Object3D, extra: THREE.Material[] = [], stocks 
   return { parcel: out, extra: wanted, moved: [...moved] };
 }
 
-/** drawings that several landmarks use, by name */
+/** pictures that several parts of the city use, by name or mark and by how they lie on a surface */
 const shared = new Map<string, THREE.Texture>();
+/** marks of the pictures the page has */
+export const pictures = new Set<string>();
+/** surfaces that several parts of the city have in common */
+const surfaces = new Map<string, THREE.Material>();
+
+function lay(tex: THREE.Texture, t: PackedTexture): THREE.Texture {
+  Object.assign(tex, t.props);
+  tex.offset.fromArray(t.offset);
+  tex.repeat.fromArray(t.repeat);
+  tex.center.fromArray(t.center);
+  return tex;
+}
 
 /** `materials`: by the numbers `pack` gave them */
 export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Material[] } {
@@ -134,24 +165,37 @@ export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Materi
   });
   const textures = p.textures.map((t) => {
     const name = String(t.props.name ?? '');
-    const known = name === 'leaves' ? leafTexture() : shared.get(name);
+    const id = /^stock-/.test(name) ? name : t.mark;
+    const laid = `${id}|${JSON.stringify([t.props, t.offset, t.repeat, t.center])}`;
+    const known = name === 'leaves' ? leafTexture() : shared.get(laid);
     if (known) return known;
-    if (!t.data) throw new Error(`${name} is not in stock`);
+    // the same picture laid out in another way
+    const twin = shared.get(id);
+    if (twin) {
+      const tex = lay(twin.clone(), t);
+      // no new upload: the pixels are gone from the page
+      tex.version = 1;
+      shared.set(laid, tex);
+      return tex;
+    }
+    if (!t.data) throw new Error(`${name || t.mark} is not in stock`);
     const tex = new THREE.DataTexture(new Uint8Array(t.data.buffer as ArrayBuffer), t.width, t.height);
-    Object.assign(tex, t.props);
-    tex.offset.fromArray(t.offset);
-    tex.repeat.fromArray(t.repeat);
-    tex.center.fromArray(t.center);
+    lay(tex, t);
     tex.needsUpdate = true;
     // only the graphics card needs the pixels
     tex.onUpdate = () => {
       free(tex.image.data as Uint8Array);
       (tex.image as { data: unknown }).data = null;
     };
-    if (/^(kit|stock)-/.test(name)) shared.set(name, tex);
+    shared.set(laid, tex);
+    shared.set(id, tex);
+    if (t.mark) pictures.add(t.mark);
     return tex;
   });
   const materials = p.materials.map((m) => {
+    const key = JSON.stringify([m.type, m.props, m.colors, Object.entries(m.textures).map(([k, t]) => [k, textures[t].uuid]), m.defines, m.recipes.map((r) => r.map((a) => ((a as { texture?: number } | null)?.texture !== undefined ? textures[(a as { texture: number }).texture].uuid : a)))]);
+    const known = surfaces.get(key);
+    if (known) return known;
     const mat = new TYPES[m.type as keyof typeof TYPES]();
     Object.assign(mat, m.props);
     if (m.defines) mat.defines = m.defines as typeof mat.defines;
@@ -159,6 +203,7 @@ export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Materi
     for (const [k, c] of Object.entries(m.colors)) (slots[k] as THREE.Color).fromArray(c);
     for (const [k, t] of Object.entries(m.textures)) slots[k] = textures[t];
     for (const [name, ...args] of m.recipes) COOKS[name](mat as THREE.MeshStandardMaterial, ...args.map((a) => ((a as { texture?: number } | null)?.texture !== undefined ? textures[(a as { texture: number }).texture] : a)));
+    surfaces.set(key, mat as THREE.Material);
     return mat as THREE.Material;
   });
   const group = new THREE.Group();
@@ -174,7 +219,7 @@ export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Materi
       if (m.instances.color) inst.instanceColor = new THREE.InstancedBufferAttribute(m.instances.color, 3);
       if (m.twins) setShapes(inst, geometries[m.twins.near], geometries[m.twins.far], m.twins.close, geometries[m.twins.mid]);
       mesh = inst;
-    } else mesh = new THREE.Mesh(m.geometry < 0 ? shapesOf((m.userData.shape as Result).near!, m.userData.shape as Result, false)[0] : geometries[m.geometry], own);
+    } else mesh = new THREE.Mesh(m.geometry < 0 ? sketch(m.userData.shape as Result) : geometries[m.geometry], own);
     mesh.name = m.name;
     mesh.matrix.fromArray(m.matrix);
     mesh.matrix.decompose(mesh.position, mesh.quaternion, mesh.scale);

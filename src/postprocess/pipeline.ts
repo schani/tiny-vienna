@@ -671,8 +671,9 @@ export class Pipeline {
   }
 
   /** asks for the shader programs of the scene and of the passes over it */
-  prepare(scene: THREE.Scene, camera: THREE.Camera) {
-    request(this.renderer, scene, camera, this.sceneTarget, true);
+  prepare(scene: THREE.Scene, camera: THREE.Camera, part: THREE.Object3D = scene) {
+    request(this.renderer, scene, camera, this.sceneTarget, true, part);
+    if (part !== scene) return;
     for (const [mat, target] of [[this.postMat, this.pictureTarget], [this.probeMat, this.probe], [this.meterMat, this.meter], [this.smoothMat, null]] as const) {
       this.quad.material = mat;
       request(this.renderer, this.postScene, this.postCamera, target);

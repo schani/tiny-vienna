@@ -163,6 +163,10 @@ export class IsometricCameraController {
   get target(): THREE.Vector3 {
     return this.current.target;
   }
+  /** where it is moving to */
+  get heading(): Readonly<CameraState> {
+    return this.goal;
+  }
   get state(): Readonly<CameraState> {
     return this.current;
   }

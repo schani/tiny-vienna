@@ -152,8 +152,12 @@ export function buildLivingCity(
   group.add(birds.mesh);
 
   let smoke: ReturnType<typeof buildPlumes> | null = null;
+  let share: Parameters<ReturnType<typeof buildPlumes>['setShare']>[0] = {};
   const rise = (steam: SmokeSource[], chimneys: SmokeSource[]) => {
+    smoke?.mesh.removeFromParent();
+    smoke?.mesh.geometry.dispose();
     smoke = buildPlumes([...steam.map((s) => ({ ...s, kind: 'vent' as const })), ...chimneys.map((s) => ({ ...s, kind: 'chimney' as const }))]);
+    smoke.setShare(share);
     group.add(smoke.mesh);
   };
 
@@ -236,7 +240,10 @@ export function buildLivingCity(
     getFollowTarget,
     startle: (x, z, reach) => pigeons?.startle(x, z, reach) ?? false,
     // on mild days few stoves are lit
-    setHeating: (share) => smoke?.setShare({ chimney: share * share }),
+    setHeating: (to) => {
+      share = { chimney: to * to };
+      smoke?.setShare(share);
+    },
     debugTraffic: () => traffic?.debug() ?? [],
     counts: () => traffic?.counts() ?? {},
     people: () => crowd?.people() ?? [],

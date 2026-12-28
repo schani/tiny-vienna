@@ -92,9 +92,9 @@ function isNew(material: THREE.Material, o: THREE.Object3D, target: THREE.WebGLR
   return true;
 }
 
-/** Has the driver compile all programs `scene` needs when drawn to `target`, a few at a time, without waiting for them. */
-export function request(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, target: THREE.WebGLRenderTarget | null, shadows = false): void {
-  scene.traverse((o) => {
+/** Has the driver compile all programs `scene`, or a part of it, needs when drawn to `target`, a few at a time, without waiting for them. */
+export function request(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, target: THREE.WebGLRenderTarget | null, shadows = false, part: THREE.Object3D = scene): void {
+  part.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh && !(o as THREE.Points).isPoints && !(o as THREE.Line).isLine && !(o as THREE.Sprite).isSprite) return;
     for (const material of Array.isArray(m.material) ? m.material : [m.material]) {

@@ -1,3 +1,4 @@
+import { note } from '../render/recipes';
 import * as THREE from 'three';
 import { Corners } from './growing';
 import { mark } from '../render/shading';
@@ -279,12 +280,7 @@ export function buildGrime(site: GrimeSite): THREE.Group {
         if (here && !here.soft && chance() < 0.3) patch(px, pz, here.y + 0.007, 0.3 + chance() * 0.3, Mark.Oil);
       }
 
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-  mat.defines = { ...mat.defines, USE_UV: '' };
-  mark(mat, 'G_CLEAN');
-  mat.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', PAINT);
-  };
+  const mat = dirty(new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
   group.add(strips.mesh(mat));
 
   const matte = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
@@ -292,4 +288,15 @@ export function buildGrime(site: GrimeSite): THREE.Group {
   const kinds = { ...litterKinds(chance), weed: weed(chance, false), dandelion: weed(chance, true) } as Record<string, Kit>;
   for (const [name, at] of Object.entries(things)) instanced(group, kinds[name], matte, at, false, `litter-${name}`);
   return group;
+}
+
+/** Makes a plain material show the marks of gutters, tyres and pigeons. */
+export function dirty(mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  mat.defines = { ...mat.defines, USE_UV: '' };
+  mark(mat, 'G_CLEAN');
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', PAINT);
+  };
+  note(mat, 'dirty');
+  return mat;
 }

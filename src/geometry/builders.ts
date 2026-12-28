@@ -1,54 +1,129 @@
-import type { BuiltHero, City, HeroName } from './heroWorks';
-import type { BuiltHouses, Houses, Share } from './houseWorks';
+import { breath } from '../render/breath';
+import { pictures } from './parcel';
+import type { Built, Files, Fine, Site, Work, Workshop } from './works';
 
-/** Workers that build the houses and the landmarks, each job as soon as one of them is free. */
+/** Workers that build the city and bring back the shapes the page has let go of. What is needed most is handed out first, one job more than a worker is at. */
 
-export type Job = HeroName | Share;
-export interface Order { jobs: Job[]; city: City; houses: Houses; /** of this page alone */ key: string }
-export type Built = BuiltHero | BuiltHouses;
+export type Ask =
+  | { do: 'open'; files: Files; around: number[] | null; landmarks: string[] }
+  | { do: 'site'; site: Site }
+  | { do: 'build'; n: number; work: Work; have: string[] }
+  | { do: 'fine'; n: number; work: string; key: string; blob: Blob | null };
+export type Answer = { n: number; built: Built } | { n: number; fine: Fine | null } | { n: number; kept: Record<string, Blob> } | 'awake';
 
 /** Half of the cores of many machines are slow, and all share the memory: with a worker for each it takes longer. */
 const crew = (): number => {
   const cores = navigator.hardwareConcurrency || 4;
   return cores >= 8 ? Math.min(8, Math.ceil(cores * 0.55)) : Math.max(2, cores - 2);
 };
+/** workers that stay once the city is built */
+const STAY = 2;
+
+interface Job { ask: Ask & { n: number }; /** the lowest goes first */ order: () => number; done: (r: never) => void; fail: (e: Error) => void }
 
 export class Builders {
-  private readonly list: Worker[];
+  /** each with the jobs it is at */
+  private readonly list: Array<{ worker: Worker; at: Set<number> }>;
+  private readonly waiting: Job[] = [];
+  private readonly under = new Map<number, Job>();
+  private readonly kept = new Map<number, (blobs: Record<string, Blob>) => void>();
+  private count = 0;
+  private bench: Promise<Workshop> | null = null;
+  private readonly told: Ask[] = [];
   /** they can work even while the page is busy */
   readonly awake: Promise<unknown>;
 
   constructor() {
-    const able = typeof OffscreenCanvas !== 'undefined' && !!navigator.locks;
-    this.list = able ? Array.from({ length: crew() }, () => new Worker(new URL('./builder.worker.ts', import.meta.url), { type: 'module' })) : [];
-    this.awake = Promise.all(this.list.map((w) => new Promise((done) => { w.onmessage = done; w.onerror = done; })));
+    this.list = typeof OffscreenCanvas !== 'undefined' ? Array.from({ length: crew() }, () => ({ worker: new Worker(new URL('./builder.worker.ts', import.meta.url), { type: 'module' }), at: new Set<number>() })) : [];
+    this.awake = Promise.all(this.list.map((w) => new Promise<void>((done) => {
+      w.worker.onmessage = ({ data }: MessageEvent<Answer>) => (data === 'awake' ? done() : this.take(w.at, data));
+      w.worker.onerror = (e) => {
+        done();
+        const error = new Error(`builders: ${e.message}`);
+        for (const j of [...this.under.values(), ...this.waiting]) j.fail(error);
+      };
+    })));
   }
 
-  /** The results in the order of the jobs, which should begin with the longest. */
-  start(jobs: Job[], city: City, houses: Houses): Array<Promise<Built>> {
-    const settle: Array<{ done: (b: Built) => void; fail: (e: Error) => void }> = [];
-    const results = jobs.map(() => new Promise<Built>((done, fail) => settle.push({ done, fail })));
-    if (!this.list.length) void this.here(jobs, city, houses, settle);
-    const order: Order = { jobs, city, houses, key: crypto.randomUUID() };
-    for (const w of this.list) {
-      w.onerror = (e) => settle.forEach(({ fail }) => fail(new Error(`builders: ${e.message}`)));
-      w.onmessage = ({ data }: MessageEvent<{ job: number; built: Built }>) => settle[data.job].done(data.built);
-      w.postMessage(order);
+  /** for all of them, before the first job: the files, and what the page has made of them */
+  tell(ask: Ask & { do: 'open' | 'site' }): void {
+    for (const { worker } of this.list) worker.postMessage(ask);
+    if (!this.list.length) this.told.push(ask);
+  }
+
+  /** `kept` resolves once the fine shapes are put away, with those the storage did not take. */
+  build(work: Work, order: () => number): { built: Promise<Built>; kept: Promise<Record<string, Blob>> } {
+    const n = this.count++;
+    const kept = new Promise<Record<string, Blob>>((go) => this.kept.set(n, go));
+    return { kept, built: this.ask({ do: 'build', n, work, have: [] }, order) };
+  }
+
+  fine(work: string, key: string, blob: Blob | null, order: () => number): Promise<Fine | null> {
+    return this.ask({ do: 'fine', n: this.count++, work, key, blob }, order);
+  }
+
+  /** All is built: most of the workers go, and what they hold in memory. */
+  dismiss(): void {
+    for (const w of this.list.splice(STAY)) w.worker.terminate();
+  }
+
+  private ask<T>(ask: Job['ask'], order: () => number): Promise<T> {
+    return new Promise<T>((done, fail) => {
+      this.waiting.push({ ask, order, done, fail });
+      queueMicrotask(() => this.hand());
+    });
+  }
+
+  private hand(): void {
+    const { waiting, list } = this;
+    if (!list.length) return void this.here();
+    while (waiting.length) {
+      const free = list.reduce((a, b) => (b.at.size < a.at.size ? b : a));
+      if (free.at.size > 1) return;
+      const orders = waiting.map((j) => j.order());
+      const [job] = waiting.splice(orders.indexOf(Math.min(...orders)), 1);
+      const { ask } = job;
+      if (ask.do === 'build') ask.have = [...pictures];
+      this.under.set(ask.n, job);
+      free.at.add(ask.n);
+      free.worker.postMessage(ask);
     }
-    // all at once: the locks on its jobs go with a worker, and another would do them again
-    void Promise.allSettled(results).then(() => this.list.forEach((w) => w.terminate()));
-    return results;
+  }
+
+  private take(at: Set<number>, answer: Exclude<Answer, 'awake'>): void {
+    if ('kept' in answer) {
+      this.kept.get(answer.n)?.(answer.kept);
+      this.kept.delete(answer.n);
+      return;
+    }
+    at.delete(answer.n);
+    const job = this.under.get(answer.n)!;
+    this.under.delete(answer.n);
+    job.done(('built' in answer ? answer.built : answer.fine) as never);
+    this.hand();
   }
 
   /** Where canvases cannot be used in workers the page does it all. */
-  private async here(jobs: Job[], city: City, houses: Houses, settle: Array<{ done: (b: Built) => void; fail: (e: Error) => void }>): Promise<void> {
-    const [{ heroWorks }, { houseWorks }] = await Promise.all([import('./heroWorks'), import('./houseWorks')]);
-    const build = heroWorks(city);
-    for (const [i, job] of jobs.entries())
+  private async here(): Promise<void> {
+    if (this.bench) return;
+    this.bench = import('./works').then(({ Workshop }) => {
+      const [open, site] = this.told as [Ask & { do: 'open' }, Ask & { do: 'site' }];
+      const shop = new Workshop(open.files, open.around, open.landmarks);
+      shop.setSite(site.site);
+      return shop;
+    });
+    const shop = await this.bench;
+    for (;;) {
+      while (!this.waiting.length) await new Promise((go) => setTimeout(go, 30));
+      const orders = this.waiting.map((j) => j.order());
+      const [{ ask, done, fail }] = this.waiting.splice(orders.indexOf(Math.min(...orders)), 1);
+      await breath();
       try {
-        settle[i].done(typeof job === 'string' ? build(job).hero : (await houseWorks(houses, job)).built);
+        if (ask.do === 'build') done((await shop.build(ask.work, pictures, (blobs) => this.kept.get(ask.n)?.(blobs))).built as never);
+        else if (ask.do === 'fine') done((await shop.fine(ask.work, ask.key, ask.blob)) as never);
       } catch (e) {
-        settle[i].fail(e as Error);
+        fail(e as Error);
       }
+    }
   }
 }

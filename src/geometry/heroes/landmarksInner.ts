@@ -28,7 +28,8 @@ const PORTALS: Array<[string, (b: BuildingRecord) => Part]> = [
   ['r1615597', buildFuerstenbergPortal],
 ];
 
-export function buildLandmarksInner(data: CityData): HeroModuleResult {
+/** `only`: one of them, by the first of its records */
+export function buildLandmarksInner(data: CityData, only?: string): HeroModuleResult {
   const group = new THREE.Group();
   group.name = 'hero-landmarks-inner';
   const skipIds: string[] = [];
@@ -37,11 +38,11 @@ export function buildLandmarksInner(data: CityData): HeroModuleResult {
     const records = ids.flatMap((id) => byId.get(id) ?? []);
     if (records.length < ids.length) continue;
     skipIds.push(...ids);
-    group.add(...meshes(build(...records), data, ids[0]));
+    if (!only || ids[0] === only) group.add(...meshes(build(...records), data, ids[0]));
   }
   for (const [id, build] of PORTALS) {
     const b = byId.get(id);
-    if (b) group.add(...meshes(build(b), data, id));
+    if (b && (!only || id === only)) group.add(...meshes(build(b), data, id));
   }
   return { group, emissiveMaterials: litSkins(), skipIds };
 }

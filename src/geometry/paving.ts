@@ -1,3 +1,4 @@
+import { note } from '../render/recipes';
 import * as THREE from 'three';
 import { mark } from '../render/shading';
 
@@ -455,13 +456,14 @@ type Kind = keyof typeof PAVING | keyof typeof ASPHALT | 'kerb';
 const made = new Map<Kind, THREE.MeshStandardMaterial>();
 /** needs `uv` in metres */
 export function pavingMaterial(kind: Kind): THREE.MeshStandardMaterial {
-  const mat = made.get(kind) ?? make(kind);
+  const mat = made.get(kind) ?? laidWith(new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: true }), kind);
   made.set(kind, mat);
   return mat;
 }
 
-function make(kind: Kind): THREE.MeshStandardMaterial {
-  const mat = new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: true });
+/** Makes a plain material show paving. */
+export function laidWith(mat: THREE.MeshStandardMaterial, kind: Kind): THREE.MeshStandardMaterial {
+  note(mat, 'paved', kind);
   mat.defines = { ...mat.defines, USE_UV: '' };
   mark(mat, 'G_PAVED');
   if (kind === 'kerb') {

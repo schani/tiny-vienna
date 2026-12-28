@@ -1,0 +1,271 @@
+import * as THREE from 'three';
+import { breath, due } from '../render/breath';
+import type { Area } from '../render/detail';
+import type { BuildingRecord } from '../types';
+import { resolveRoofColor, resolveWallColor } from '../palette';
+import earcut from 'earcut';
+import type { Builders } from './builders';
+import { unpack } from './parcel';
+import { buildingBase } from './terrain';
+import { SQUARE, type Built, type Fine, type PieceNote, type Work } from './works';
+
+/**
+ * The parts the city is built in: squares of houses, landmarks, and the ground. What is in view is built first; plain blocks stand
+ * where a part is still to come. Of finished parts the page holds the coarse shapes all the time, and the fine ones of the pieces
+ * around the view.
+ */
+export interface Section {
+  work: Work;
+  /** where it stands, and its radius */
+  x: number;
+  z: number;
+  reach: number;
+  /** its houses, by number */
+  records: number[];
+}
+
+/** Squares of houses, by the middle of each house. */
+export function squares(records: BuildingRecord[], skip: Set<number>): Section[] {
+  const of = new Map<string, number[]>();
+  records.forEach((b, i) => {
+    if (skip.has(i)) return;
+    const [x, z] = middle(b);
+    const key = `houses ${Math.floor(x / SQUARE)} ${Math.floor(z / SQUARE)}`;
+    const list = of.get(key);
+    if (list) list.push(i);
+    else of.set(key, [i]);
+  });
+  return [...of].map(([id, list]) => ({ work: { kind: 'houses', id, records: list }, records: list, ...round(list.flatMap((i) => records[i].outer)) }));
+}
+
+const middle = (b: BuildingRecord) => [0, 1].map((k) => b.outer.reduce((s, p) => s + p[k], 0) / b.outer.length);
+function round(points: Array<[number, number]>): { x: number; z: number; reach: number } {
+  let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, z] of points) [x0, z0, x1, z1] = [Math.min(x0, x), Math.min(z0, z), Math.max(x1, x), Math.max(z1, z)];
+  const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
+  return { x, z, reach: points.reduce((r, p) => Math.max(r, Math.hypot(p[0] - x, p[1] - z)), 0) };
+}
+
+/** What the sections ask of the page. */
+export interface Host {
+  /** puts a part in its place */
+  land: (section: Section, built: Built, group: THREE.Group, materials: THREE.Material[]) => void;
+  furnish: (piece: string, fine: Fine, seen: boolean) => void;
+  strip: (piece: string) => void;
+  /** the view, and where it is heading */
+  views: () => View[];
+}
+/** `near`: fine shapes are shown there; `area`: what is seen */
+export interface View { x: number; z: number; near: boolean; area: Area }
+
+type State = 'away' | 'coming' | 'here' | 'lost';
+interface Piece { key: string; section: Section; note: PieceNote; x: number; z: number; r: number; state: State; blob: Blob | null; /** once it lies in the storage */ kept: boolean; /** when it was last wanted */ last: number }
+
+export class Sections {
+  private readonly pieces: Piece[] = [];
+  private held = 0;
+  private clock = 0;
+  private readonly landing: Array<() => void> = [];
+  private busy = false;
+  private left: number;
+  /** resolves when all parts stand */
+  readonly complete: Promise<void>;
+  private finished!: () => void;
+  private readonly arrived = new Set<Section>();
+
+  constructor(private readonly builders: Builders, readonly list: Section[], private readonly host: Host, /** bytes of fine shapes to hold at most, if the view does not need more */ private readonly budget: number) {
+    this.left = list.length;
+    this.complete = new Promise((done) => (this.finished = done));
+  }
+
+  /** `open`: the page can take the parts; `done`: another one stands */
+  start(open: Promise<void>, done: (section: Section) => void): void {
+    let pictures!: () => void;
+    const drawn = new Promise<void>((go) => (pictures = go));
+    for (const section of this.list) {
+      const { built, kept } = this.builders.build(section.work, () => this.order(section));
+      const shared = section.work.kind === 'shops';
+      void built.then(async (b) => {
+        await open;
+        // the houses show the pictures that come with the shops
+        if (section.work.kind === 'houses') await drawn;
+        await this.turn();
+        const { group, materials } = unpack(b.parcel);
+        for (const note of b.pieces) {
+          const [x0, z0, x1, z1] = note.box;
+          this.pieces.push({ key: note.key, section, note, x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2, state: 'away', blob: null, kept: false, last: 0 });
+        }
+        this.host.land(section, b, group, materials);
+        this.arrived.add(section);
+        if (shared) pictures();
+        void kept.then((blobs) => {
+          for (const p of this.pieces) if (p.section === section) [p.blob, p.kept] = [blobs[p.key] ?? null, true];
+        });
+        done(section);
+        if (!--this.left) {
+          this.finished();
+          void kept.then(() => this.builders.dismiss());
+        }
+      }).catch((e) => {
+        console.error(`${section.work.id}:`, e);
+        if (!--this.left) this.finished();
+      });
+    }
+  }
+
+  /** one after the other, with a frame between if they take long */
+  private turn(): Promise<void> {
+    return new Promise((go) => {
+      this.landing.push(go);
+      if (!this.busy) void this.work();
+    });
+  }
+  private async work(): Promise<void> {
+    this.busy = true;
+    while (this.landing.length) {
+      if (due()) await breath();
+      this.landing.shift()!();
+      // lets it land before the next one
+      await breath();
+    }
+    this.busy = false;
+  }
+
+  /** what is in view first, from the middle outwards; then the rest */
+  private order(s: Section): number {
+    if (s.work.kind === 'shops') return -2;
+    if (s.work.kind === 'ground') return -1;
+    const [now, ...next] = this.host.views();
+    const far = Math.hypot(s.x - now.x, s.z - now.z);
+    if (now.area(s.x, s.z, s.reach)) return far;
+    return next.some((v) => v.area(s.x, s.z, s.reach)) ? 2000 + far : 5000 + far;
+  }
+
+  get whole(): boolean {
+    return !this.left;
+  }
+  /** whether all that is in view stands */
+  get ready(): boolean {
+    const [now] = this.host.views();
+    return this.list.every((s) => this.arrived.has(s) || ((s.work.kind === 'houses' || s.work.kind === 'landmark') && !now.area(s.x, s.z, s.reach)));
+  }
+  /** and in its fine shapes, if the view shows those */
+  get fine(): boolean {
+    const [now] = this.host.views();
+    return this.ready && (!now.near || this.pieces.every((p) => p.state === 'here' || p.state === 'lost' || !now.area(p.x, p.z, p.r)));
+  }
+
+  /** Call now and then: fetches the fine shapes the views need, and lets go of others when there are too many. */
+  look(): void {
+    const views = this.host.views();
+    this.clock++;
+    for (const [k, v] of views.entries()) {
+      if (!v.near) continue;
+      for (const p of this.pieces) {
+        if (!v.area(p.x, p.z, p.r)) continue;
+        p.last = this.clock;
+        if (p.state === 'away' && p.kept) void this.fetch(p, k);
+      }
+    }
+    if (this.held <= this.budget) return;
+    const idle = this.pieces.filter((p) => p.state === 'here' && p.last < this.clock).sort((a, b) => a.last - b.last);
+    for (const p of idle) {
+      if (this.held <= this.budget) break;
+      p.state = 'away';
+      this.held -= p.note.bytes;
+      this.host.strip(p.key);
+    }
+  }
+
+  private async fetch(p: Piece, rank: number): Promise<void> {
+    p.state = 'coming';
+    this.held += p.note.bytes;
+    const fine = await this.builders.fine(p.section.work.id, p.key, p.blob, () => {
+      const [now] = this.host.views();
+      return rank * 1000 - 5000 + Math.hypot(p.x - now.x, p.z - now.z) - p.r;
+    }).catch(() => null);
+    if (!fine) {
+      // the browser has cleared its storage: built once more
+      this.held -= p.note.bytes;
+      p.state = 'lost';
+      this.rebuild(p.section);
+      return;
+    }
+    await this.turn();
+    p.state = 'here';
+    this.host.furnish(p.key, fine, this.host.views()[0].area(p.x, p.z, p.r));
+  }
+
+  private readonly again = new Set<Section>();
+  private rebuild(section: Section): void {
+    if (this.again.has(section)) return;
+    this.again.add(section);
+    const { built, kept } = this.builders.build(section.work, () => -1);
+    void Promise.all([built, kept]).then(([, blobs]) => {
+      for (const p of this.pieces) if (p.section === section) Object.assign(p, { blob: blobs[p.key] ?? null, state: p.state === 'lost' ? 'away' : p.state });
+      this.again.delete(section);
+    }, () => undefined);
+  }
+
+  /** a plain block for each house that is still to come */
+  async standIns(buildings: BuildingRecord[], roofs: (i: number) => string | undefined): Promise<Map<Section, THREE.Mesh>> {
+    const out = new Map<Section, THREE.Mesh>();
+    const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+    for (const s of this.list) {
+      if (!s.records.length || this.arrived.has(s)) continue;
+      if (due()) await breath();
+      out.set(s, new THREE.Mesh(blocks(s.records, buildings, roofs), material));
+    }
+    return out;
+  }
+}
+
+/** Upright walls and a flat top. */
+function blocks(list: number[], buildings: BuildingRecord[], roofs: (i: number) => string | undefined): THREE.BufferGeometry {
+  const pos: number[] = [], nor: number[] = [], col: number[] = [], ids: number[] = [];
+  const put = (x: number, y: number, z: number, n: readonly [number, number, number], c: THREE.Color, id: number) => {
+    pos.push(x, y, z);
+    nor.push(...n);
+    col.push(c.r, c.g, c.b);
+    ids.push(id);
+  };
+  for (const i of list) {
+    const b = buildings[i], base = buildingBase(i);
+    if (b.outer.length < 3) continue;
+    // a little lower than the eaves and ridges would be
+    const top = base + b.h - (b.roofShape === 'flat' ? 0 : Math.min(3, b.h * 0.15)), foot = b.minH > 2 ? base + b.minH : base - 4;
+    const wall = resolveWallColor(b), roof = resolveRoofColor(b, undefined, roofs(i));
+    for (const ring of [b.outer, ...b.holes]) {
+      const turn = Math.sign(ring.reduce((s, [x, z], k) => s + x * ring[(k + 1) % ring.length][1] - ring[(k + 1) % ring.length][0] * z, 0)) * (ring === b.outer ? 1 : -1);
+      ring.forEach(([ax, az], k) => {
+        let [bx, bz] = ring[(k + 1) % ring.length], [cx, cz] = [ax, az];
+        if (turn < 0) [bx, bz, cx, cz] = [cx, cz, bx, bz];
+        const len = Math.hypot(bx - cx, bz - cz) || 1, n = [(bz - cz) / len, 0, (cx - bx) / len] as const;
+        for (const [x, y, z] of [[cx, foot, cz], [bx, top, bz], [bx, foot, bz], [cx, foot, cz], [cx, top, cz], [bx, top, bz]]) put(x, y, z, n, wall, i + 1);
+      });
+    }
+    const flat = [b.outer, ...b.holes].flat(), starts = b.holes.map((_, k) => b.outer.length + b.holes.slice(0, k).reduce((n, h) => n + h.length, 0));
+    const tris = earcut(flat.flat(), starts.length ? starts : undefined, 2);
+    for (let t = 0; t < tris.length; t += 3) {
+      const [p, q, r] = [flat[tris[t]], flat[tris[t + 1]], flat[tris[t + 2]]];
+      const up = (q[1] - p[1]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[1] - p[1]) > 0;
+      for (const [x, z] of up ? [p, q, r] : [p, r, q]) put(x, top, z, [0, 1, 0], roof, i + 1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('aBld', new THREE.Float32BufferAttribute(ids, 1));
+  return g;
+}
+
+/** the part of a landmark's houses for each of them that is still to come: the nearest landmark takes a house that none names */
+export function share(landmarks: Section[], records: BuildingRecord[], replaced: number[]): void {
+  const named = new Map(landmarks.flatMap((s) => (s.work.kind === 'landmark' ? s.work.replaces.map((id) => [id, s] as const) : [])));
+  for (const i of replaced) {
+    const [x, z] = middle(records[i]);
+    const own = named.get(records[i].id) ?? landmarks.reduce((a, b) => (Math.hypot(b.x - x, b.z - z) - b.reach < Math.hypot(a.x - x, a.z - z) - a.reach ? b : a));
+    own.records.push(i);
+  }
+}

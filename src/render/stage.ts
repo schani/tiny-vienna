@@ -9,6 +9,7 @@ import type { Facade } from './facade';
 import type { Indoors } from './indoors';
 import { handful } from './handful';
 import { partOf } from './nave';
+import type { Welded } from './weld';
 import { G } from './shading';
 import type { Grid } from '../postprocess/pipeline';
 
@@ -111,6 +112,8 @@ export class Stage {
   private shape = 0;
   /** buildings that sink to show a street, seen only from close by */
   private cut = 0;
+  /** fine shapes that have come into view */
+  private fine = 0;
   private readonly seen: number[] = [];
 
   private readonly slices = new THREE.Scene();
@@ -178,8 +181,25 @@ export class Stage {
     this.touch('shape');
   }
 
+  /** Another part of the city, already in place among what stands still; `instead` goes. */
+  join(part: THREE.Object3D, instead?: THREE.Mesh): void {
+    this.detail.take(part);
+    if (instead) this.detail.discard(instead);
+    this.touch('shape');
+  }
+
+  /** The fine shapes of a piece have come. `seen`: it is in view. */
+  furnish(piece: string, fine: Welded[], seen: boolean): void {
+    this.detail.furnish(piece, fine);
+    if (seen) this.fine++;
+  }
+
+  strip(piece: string): void {
+    this.detail.strip(piece);
+  }
+
   private state(far: boolean): string {
-    return `${this.look}|${this.shape}|${far ? '' : this.cut}`;
+    return `${this.look}|${this.shape}|${far ? '' : `${this.cut} ${this.fine}`}`;
   }
 
   /** the trees have changed */
@@ -254,6 +274,7 @@ export class Stage {
     // the first frames show how quickly they follow each other
     if (this.frame < 24) return;
     if (this.job && this.lost()) this.job = null;
+    if (!this.job) this.detail.sweep();
     if (!this.job) this.plan();
     if (this.job) {
       this.rest = 0;
@@ -417,7 +438,7 @@ export class Stage {
     const need = Math.hypot(halfW, halfH) + 25;
     const r = layer.far || need > 330 ? WHOLE : 35 * 2 ** (Math.ceil(Math.log2((need * 1.12) / 35) * 2) / 2);
     const whole = r === WHOLE;
-    const state = `${this.shape}|${layer.far}|${whole && layer.far ? '' : this.cut}|${this.lights.direction.toArray().map((v) => v.toFixed(3))}`;
+    const state = `${this.shape}|${layer.far}|${whole && layer.far ? '' : `${this.cut} ${this.fine}`}|${this.lights.direction.toArray().map((v) => v.toFixed(3))}`;
     const { x, y, z } = view.target;
     const covers = (sun: Sun) => sun.state === state && sun.r === r && (whole || Math.hypot(x - sun.x, z - sun.z) + need <= r);
     const [a, b, map] = this.suns;
@@ -801,6 +822,7 @@ export class Stage {
       for (const m of [...me.near, ...me.clear]) m.visible = true;
       grove.select({ zoom: 5, sharpness: 9, key: `${key} far`, inside: nearby(38, false) });
       grove.shades.select({ zoom: 20, sharpness: 60, key: `${key} near`, inside: nearby(38, true) });
+      detail.sweep();
     }
 
     const { near: n, far: f } = camera;
@@ -1038,6 +1060,9 @@ function inRegion(layer: Layer, region: { x: number; y: number; w: number; h: nu
     return x > region.x - r * across && x < region.x + region.w + r * across && y > region.y - r * upright && y < region.y + region.h + r * upright;
   };
 }
+
+/** What a view shows, `slack` metres more on all sides. */
+export const seenFrom = (v: CameraState, aspect: number, slack: number): Area => groundArea(v, 0, 0, (330 / v.zoom) * aspect, 330 / v.zoom, 60, null, slack);
 
 /** The ground under part of the view, given in metres around its centre, widened by what may lean or cast a shadow into it. */
 function groundArea(v: CameraState, midX: number, midY: number, halfW: number, halfH: number, tall: number, sun: THREE.Vector3 | null, slack: number): Area {

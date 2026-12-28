@@ -215,6 +215,7 @@ export async function buildStreetscape(
   cafes.name = 'cafe-gardens';
   if (due()) await breath();
   const chairs = buildSchanigarten(cafes, data, isClear);
+  cafes.traverse((o) => (o.userData.seasons = ['spring', 'summer', 'autumn']));
   group.add(cafes);
   if (due()) await breath();
   buildFences(group, data, lampGlobeMat);
@@ -755,7 +756,7 @@ function buildAdvertising(group: THREE.Group, data: StreetscapeData, isClear: (x
     .cyl(0.63, 0.63, 2.7, '#e8e6df', 0, 1.8, 0);
   instanced(group, litShell, bodyMat, lit, true, 'litfass');
   const litFaces = new Kit().wrap('museum', 0.64, 2.5, 1.8, 0, 2.02).wrap('holbein', 0.64, 2.5, 1.8, 2.1, 4.12).wrap('jubilee', 0.64, 2.5, 1.8, 4.2, 6.22).printed()!;
-  const glowing = [instanced(group, litFaces, backlit, lit, false)];
+  instanced(group, litFaces, backlit, lit, false);
 
   // City Light: freestanding backlit poster case, two faces
   const cl: Xf[] = [];
@@ -765,14 +766,11 @@ function buildAdvertising(group: THREE.Group, data: StreetscapeData, isClear: (x
   const shows: Print[] = ['museum', 'jubilee', 'holbein', 'concert'];
   shows.forEach((name, i) => {
     const faces = new Kit().print(name, 1.18, 1.8, 0, 1.47, 0.106).print(shows[(i + 1) % 4], 1.18, 1.8, 0, 1.47, -0.106, Math.PI).printed()!;
-    glowing.push(instanced(group, faces, backlit, cl.filter(([x, , z]) => Math.floor(hash(x, z) * 4) === i), false));
+    instanced(group, faces, backlit, cl.filter(([x, , z]) => Math.floor(hash(x, z) * 4) === i), false);
   });
 
   // backlit posters follow the lamp glow of the current mood
-  const sync = () => {
-    backlit.emissiveIntensity = 0.05 + Math.min(1, glow.emissiveIntensity / 2.6);
-  };
-  for (const m of glowing) if (m) m.onBeforeRender = sync;
+  backlit.userData.poster = true;
 }
 
 // -----------------------------------------------------------------------------

@@ -1,9 +1,9 @@
-import type { BuildingRecord } from '../types';
+import type { BuildingRecord, Pt2 } from '../types';
 
 export const contextId = (i: number): string => `context-${i}`;
 
-/** Building records for the blocks, so clicks and the cut-away treat them like any other building; `meta` is [name, address]. */
-export const contextRecords = (context: Array<Array<number | string>>, meta: Array<[string, string]>): BuildingRecord[] =>
+/** Building records for the blocks, so clicks and the cut-away treat them like any other building; `meta` is [name, address, courtyards]. */
+export const contextRecords = (context: Array<Array<number | string>>, meta: Array<[string, string, Pt2[][]?]>): BuildingRecord[] =>
   context.map((rec, i) => ({
     id: contextId(i),
     name: meta[i]?.[0] ?? '',
@@ -22,5 +22,5 @@ export const contextRecords = (context: Array<Array<number | string>>, meta: Arr
     wallMat: '',
     isPart: false,
     outer: Array.from({ length: (rec.length - 2) >> 1 }, (_, k) => [rec[2 + k * 2], rec[3 + k * 2]] as [number, number]),
-    holes: [],
+    holes: meta[i]?.[2] ?? [],
   }));

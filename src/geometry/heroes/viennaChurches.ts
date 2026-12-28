@@ -88,12 +88,14 @@ export const CHURCHES: Array<[string, number, number, number, (k: Kit) => void]>
   ['reformierte-stadtkirche', -94, -90, 55.6, buildReformierteStadtkirche],
 ];
 
-export function buildViennaChurches(_data: CityData): HeroModuleResult {
+/** `only`: one of them, by its name in the list */
+export function buildViennaChurches(_data: CityData, only?: string): HeroModuleResult {
   const group = new THREE.Group();
   group.name = 'vienna-historic-churches-hero';
 
   const finishes = churchFinishes();
   for (const [name, x, z, turn, build] of CHURCHES) {
+    if (only && name !== only) continue;
     const kit = new Kit();
     build(kit);
     const root = new THREE.Group();

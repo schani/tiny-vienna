@@ -185,6 +185,8 @@ export interface LightGrid {
   /** re-bakes the sun's bounce for a new direction (towards the sun) */
   setSun: (dir: THREE.Vector3) => void;
   setLamps: (lamps: GridLamp[]) => void;
+  /** more of the city stands: looks at it again; the lamps have to be set anew */
+  renew: () => void;
   /** does a share of the waiting work; `all` finishes it */
   step: (dt: number, all?: boolean) => void;
   readonly busy: boolean;
@@ -194,7 +196,7 @@ export interface GridSource {
   /** min x, min z, width, depth */
   box: THREE.Vector4;
   /** what blocks light */
-  solid: THREE.Object3D[];
+  solid: THREE.Object3D;
   /** seen from above for its colour only */
   floor: THREE.Object3D;
   ground: (x: number, z: number) => number;
@@ -280,7 +282,7 @@ void main() {
 
   const shot = () => {
     const solid = new Set<THREE.Object3D>();
-    for (const o of src.solid) o.traverse((c) => solid.add(c));
+    src.solid.traverse((c) => solid.add(c));
     const paving = new Set<THREE.Object3D>();
     src.floor.traverse((c) => !(c as THREE.InstancedMesh).isInstancedMesh && paving.add(c));
     const hidden: THREE.Object3D[] = [];
@@ -463,7 +465,7 @@ void main() {
     );
   };
 
-  jobs.push(
+  const look = () => jobs.push(
     shot,
     ...layers(sky, skyMat, () => {}),
     ...layers(skyBounce[1], bounceMat, () => {
@@ -475,6 +477,7 @@ void main() {
       bounceMat.uniforms.uFromSun.value = false;
     })
   );
+  look();
 
   G.gBox.value.copy(box);
   G.gGround.value = ground;
@@ -495,6 +498,10 @@ void main() {
   return {
     setSun,
     setLamps,
+    renew() {
+      look();
+      wanted ??= lastSun.clone();
+    },
     get busy() {
       return jobs.length > 0 || !!wanted;
     },

@@ -30,11 +30,12 @@ const terrace = (b: BuildingRecord) => b.address === 'Coburgbastei' && b.h < 5;
 
 const RONACHER = ['w33720936', 'w1039514308', 'w1039514309', 'w1039514310', 'w1039514311'];
 
-export function buildLandmarksEast(data: CityData): HeroModuleResult {
+/** `only`: one of them, by its name in the list */
+export function buildLandmarksEast(data: CityData, only?: string): HeroModuleResult {
   const root = new THREE.Group();
   root.name = 'hero-landmarks-east';
-  for (const [, build] of BUILDINGS) root.add(...meshes(build(), data));
-  root.add(...meshes(buildRonacher(), data, RONACHER[0]));
+  for (const [name, build] of BUILDINGS) if (!only || name === only) root.add(...meshes(build(), data));
+  if (!only || only === 'Ronacher') root.add(...meshes(buildRonacher(), data, RONACHER[0]));
   const names = new Set(BUILDINGS.map(([name]) => name));
   return { group: root, emissiveMaterials: litSkins(), skipIds: RONACHER, skipPredicate: (b) => names.has(b.name) || b.name === 'Ronacher' || terrace(b) };
 }

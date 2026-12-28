@@ -1,0 +1,70 @@
+/**
+ * Keeps what the workers have built in the browser's storage: shapes that the page let go of come back from there, and so does the
+ * whole city on the next visit. Every version of the site has a drawer of its own; those of older ones are thrown away.
+ * Where there is no storage, or no room, the caller gets the bytes back as a `Blob` and keeps them itself.
+ */
+
+const NAME = 'tiny-wien-';
+/** bytes at most, and part of what the browser would give us */
+const MOST = 1.6e9, SHARE = 0.4;
+
+let drawer: Promise<Cache | null> | undefined;
+const open = () =>
+  (drawer ??= (async () => {
+    // while the site is being worked on every build is a new one
+    if (typeof caches === 'undefined' || !__BUILD__) return null;
+    try {
+      return await caches.open(NAME + __BUILD__);
+    } catch {
+      return null;
+    }
+  })());
+const address = (key: string) => `https://tiny-wien.invalid/${encodeURIComponent(key)}`;
+
+/** Throws away what older versions have left. Call once. */
+export async function tidy(): Promise<void> {
+  if (typeof caches === 'undefined') return;
+  try {
+    for (const k of await caches.keys()) if (k.startsWith(NAME) && k !== NAME + __BUILD__) await caches.delete(k);
+  } catch { /* no storage, nothing to tidy */ }
+}
+
+let room: Promise<number> | undefined;
+/** what this worker may still write */
+const left = () =>
+  (room ??= (async () => {
+    try {
+      const { quota = 0, usage = 0 } = await navigator.storage.estimate();
+      return Math.min(MOST, quota * SHARE) - usage;
+    } catch {
+      return 0;
+    }
+  })());
+let written = 0;
+/** then we ask again what the others have written */
+const LOOK = 5e7;
+
+/** null if it is kept */
+export async function keep(key: string, bytes: Uint8Array): Promise<Blob | null> {
+  const blob = new Blob([bytes as BlobPart]);
+  const cache = await open();
+  if (written > LOOK) [room, written] = [undefined, 0];
+  if (!cache || (written += bytes.length) > (await left())) return blob;
+  try {
+    await cache.put(address(key), new Response(blob));
+    return null;
+  } catch {
+    // full after all
+    [room, written] = [Promise.resolve(0), 0];
+    return blob;
+  }
+}
+
+export async function fetchKept(key: string): Promise<ArrayBuffer | null> {
+  try {
+    const found = await (await open())?.match(address(key));
+    return found ? await found.arrayBuffer() : null;
+  } catch {
+    return null;
+  }
+}

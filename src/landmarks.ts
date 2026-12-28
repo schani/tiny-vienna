@@ -1,3 +1,4 @@
+import { LANDMARK_FILES } from './geometry/heroes';
 import type { BuildingRecord } from './types';
 
 export interface Landmark {
@@ -116,6 +117,7 @@ export const LANDMARKS: Landmark[] = [
     about: 'Built from 1862 to 1865 by Arnold Zenetti as the palace of Duke Philipp of Württemberg, and a hotel since the World’s Fair of 1873.' },
   { name: 'Palais Coburg', kicker: 'Palais · Coburgbastei 4', ids: 'Palais Coburg',
     about: 'Designed by Karl Schleps in 1839 and finished in 1845 on the Braunbastei, a remnant of the city walls. The nuclear agreement with Iran was negotiated here in 2015.' },
+  ...LANDMARK_FILES.map(([, f]) => ({ name: f.title, kicker: f.kicker, about: f.about, ids: f.replaces })),
 ];
 
 function range(from: number, to: number): string[] {

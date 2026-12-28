@@ -6,7 +6,6 @@ import { edgeDepth, OUTLINE, OUTLINE_BOX, outlineAt } from '../outline';
 import { setShapes } from '../render/detail';
 import { CLOSE, instanced, type Xf } from './kit';
 import { buildStreetscape, buildTableFor, getStreetscapeData, type StreetscapeResult } from './streetscape';
-import type { FlowerBeds } from './flowerbeds';
 import { buildStreets, type RoadsDetail } from './streets';
 import { bikeGreenTex, grassTex, gravelTex, shared, smooth, type SurfaceTex } from './streetTextures';
 import { pavingMaterial } from './paving';
@@ -18,7 +17,6 @@ export interface GroundBuildResult {
   lampHaloMat: THREE.MeshBasicMaterial;
   seats: StreetscapeResult['seats'];
   chairs: StreetscapeResult['chairs'];
-  beds?: FlowerBeds;
 }
 
 // =============================================================================
@@ -240,6 +238,7 @@ function buildBurggartenHighlights(): THREE.Group {
       setShapes(im, im.geometry, bush('ovate', red, 61 + i, 5, 1.8), CLOSE);
     });
 
+    mg.traverse((o) => (o.userData.seasons = ['spring', 'summer', 'autumn']));
     group.add(mg);
   }
 
@@ -567,5 +566,5 @@ export async function buildGround(
   const { group: furnitureGroup, lampGlobeMat, lampHaloMat, seats, chairs } = await buildStreetFurniture(data, isClear);
   group.add(furnitureGroup);
 
-  return { group, lampGlobeMat, lampHaloMat, seats, chairs, beds: streets?.beds };
+  return { group, lampGlobeMat, lampHaloMat, seats, chairs };
 }

@@ -5,7 +5,7 @@ import { breath, due } from '../render/breath';
 import { Corners } from './growing';
 import earcut from 'earcut';
 import type { CityData, Pt2 } from '../types';
-import { buildFlowerBeds, type FlowerBeds } from './flowerbeds';
+import { buildFlowerBeds } from './flowerbeds';
 import { buildGrime } from './grime';
 import { isPaving, pavingMaterial } from './paving';
 import { buildRamps, rampAt, type Ramp } from './ramps';
@@ -62,7 +62,6 @@ export interface RoadsDetail {
 export interface StreetsResult {
   group: THREE.Group;
   covered: (x: number, z: number) => boolean;
-  beds: FlowerBeds;
   /** outlines of everything open below street level */
   pits: Pt2[][];
 }
@@ -329,8 +328,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
     return b;
   };
 
-  const beds = buildFlowerBeds(surfs.filter((s) => s.key === 'flower' || s.key === 'shrub').map((s) => ({ outer: s.outer, holes: s.holes, y: s.y, shrubs: s.key === 'shrub' })), surfTex('soil').tex);
-  group.add(beds.group);
+  group.add(buildFlowerBeds(surfs.filter((s) => s.key === 'flower' || s.key === 'shrub').map((s) => ({ outer: s.outer, holes: s.holes, y: s.y, shrubs: s.key === 'shrub' })), surfTex('soil').tex));
 
   const tmpC = new THREE.Color();
   for (const s of surfs) {
@@ -1045,7 +1043,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
   if (excavation) group.add(buildExcavation(excavation, heightAt, detail.features));
   if (detail.features.ramps) group.add(buildRamps(detail.features.ramps));
 
-  return { group, beds, covered: (x, z) => index.at(x, z) !== null || rampAt(detail.features.ramps ?? [], x, z) !== undefined, pits: [...(excavation ? [excavation] : []), ...(detail.features.rampHoles ?? []).map(unflat)] };
+  return { group, covered: (x, z) => index.at(x, z) !== null || rampAt(detail.features.ramps ?? [], x, z) !== undefined, pits: [...(excavation ? [excavation] : []), ...(detail.features.rampHoles ?? []).map(unflat)] };
 }
 
 // Michaelerplatz: open Roman and medieval excavation (Hans Hollein, 1991): granite-clad pit with a rounded

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Lod } from '../geometry/mergeStatic';
 import { compact, countUses } from './compact';
-import { isDense, shapesOf, type Shaper } from './shapes';
+import { isDense, shapesOf, sketch, type Shaper } from './shapes';
 import type { Result, Welded } from './weld';
 import { isConstant, reshape } from './programs';
 
@@ -35,6 +35,16 @@ export interface DetailView {
 export interface Detail {
   /** Leaves visible what `v` needs. */
   select: (v: DetailView) => void;
+  /** Another part of the city, in place: its shapes are finished, and the fine ones may still be to come. */
+  take: (root: THREE.Object3D) => void;
+  /** The fine shapes of a piece have come, in the order of its meshes. */
+  furnish: (piece: string, fine: Welded[]) => void;
+  /** Lets go of the fine shapes of a piece; the coarse ones stand in for them. */
+  strip: (piece: string) => void;
+  /** Takes a mesh away for good. */
+  discard: (mesh: THREE.Mesh) => void;
+  /** Gives back the memory of what was let go; not while a picture is being painted. */
+  sweep: () => void;
   /** A late mesh: instanced ones join the rest, others are shown and hidden by their owner and get a coarse twin from afar. */
   adopt: (mesh: THREE.Mesh) => void;
   /** how many shapes have come from the workers so far */
@@ -50,6 +60,8 @@ interface Split {
   far: THREE.Mesh[];
   guest?: boolean;
   lod?: Lod;
+  /** what is needed to show the fine shape once it comes */
+  plan?: Result;
 }
 
 /** metres that the coarse twin of a statue may leave out */
@@ -269,21 +281,25 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
     compacted.add(mesh.geometry);
   }
   let arrivals = 0;
-  const arrive = (s: Split, result: Result) => {
-    arrivals++;
-    const old = s.mesh.geometry;
-    const made = (w: Welded | null) => {
-      const shapes = w ? shapesOf(w, result) : [];
-      for (const [name, a] of Object.entries(old.attributes)) if (isConstant(a)) for (const g of shapes) g.setAttribute(name, a);
-      return shapes;
-    };
-    s.far = made(result.coarse).map((g) => twin(s.mesh, g));
-    for (const m of s.far) m.visible = false;
-    const [first, ...more] = made(result.near);
+  const made = (s: Split, w: Welded | null, result: Result) => {
+    const shapes = w ? shapesOf(w, result) : [];
+    for (const [name, a] of Object.entries(s.mesh.geometry.attributes)) if (isConstant(a)) for (const g of shapes) g.setAttribute(name, a);
+    return shapes;
+  };
+  const show = (s: Split, [first, ...more]: THREE.BufferGeometry[]) => {
     if (!first) return;
     s.mesh.geometry = first;
     s.near = [s.mesh, ...more.map((g) => twin(s.mesh, g))];
   };
+  const arrive = (s: Split, result: Result) => {
+    arrivals++;
+    s.far = made(s, result.coarse, result).map((g) => twin(s.mesh, g));
+    for (const m of s.far) m.visible = false;
+    show(s, made(s, result.near, result));
+  };
+  /** the meshes of a piece, by their number in it */
+  const pieces = new Map<string, Split[]>();
+  const trash: THREE.BufferGeometry[] = [];
   const size = ({ mesh }: Split) => mesh.geometry.getAttribute('position').count;
   const ready = Promise.all(
     splits.sort((a, b) => size(b) - size(a)).map(async (s) => {
@@ -297,6 +313,63 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
   return {
     ready,
     arrived: () => arrivals,
+    take(root) {
+      countUses(root);
+      const list: THREE.Mesh[] = [];
+      root.traverse((o) => (o as THREE.Mesh).isMesh && list.push(o as THREE.Mesh));
+      for (const mesh of list) {
+        if ((mesh as THREE.InstancedMesh).isInstancedMesh) {
+          if ((mesh as THREE.InstancedMesh).count && mesh.userData.moves !== 0) flock.push(new Swarm(mesh as THREE.InstancedMesh));
+          continue;
+        }
+        const { shape, piece } = mesh.userData as { shape?: Result; piece?: [string, number] };
+        if (!shape) {
+          compact(mesh.geometry);
+          continue;
+        }
+        const s: Split = { mesh, near: piece ? [] : [mesh], far: [], lod: mesh.userData.lod };
+        delete mesh.userData.shape;
+        if (piece) {
+          const own = pieces.get(piece[0]) ?? [];
+          own[piece[1]] = s;
+          pieces.set(piece[0], own);
+          s.plan = { ...shape, near: null, coarse: null };
+          mesh.visible = false;
+        }
+        arrive(s, shape);
+        splits.push(s);
+      }
+    },
+    furnish(piece, fine) {
+      arrivals++;
+      pieces.get(piece)?.forEach((s, i) => !s.near.length && show(s, made(s, fine[i], s.plan!)));
+    },
+    strip(piece) {
+      arrivals++;
+      for (const s of pieces.get(piece) ?? []) {
+        if (!s.near.length) continue;
+        const [first, ...more] = s.near.map((m) => m.geometry);
+        trash.push(first, ...more);
+        const none = sketch(s.plan!);
+        for (const [name, a] of Object.entries(first.attributes)) if (isConstant(a)) none.setAttribute(name, a);
+        // a finished picture may still have them on its list of what moves
+        for (const m of s.near) m.geometry = none;
+        for (const m of s.near.slice(1)) m.removeFromParent();
+        s.mesh.visible = false;
+        s.near = [];
+      }
+    },
+    discard(mesh) {
+      mesh.removeFromParent();
+      trash.push(mesh.geometry);
+    },
+    sweep() {
+      for (const g of trash.splice(0)) {
+        // the constants belong to others as well
+        for (const [name, a] of Object.entries(g.attributes)) if (isConstant(a)) g.deleteAttribute(name);
+        g.dispose();
+      }
+    },
     adopt(mesh) {
       if ((mesh as THREE.InstancedMesh).isInstancedMesh) return void flock.push(new Swarm(mesh as THREE.InstancedMesh));
       const s = { mesh, near: [], far: [], guest: true };
@@ -308,9 +381,10 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       for (const s of splits) {
         const pixel = v.shade ? Infinity : 1 / v.sharpness;
         const fine = s.mesh.userData.fine * v.sharpness < 1 || (!!s.lod && (pixel <= s.lod.over || pixel > (s.lod.upTo ?? Infinity)));
-        const far = isFar && !!s.far.length;
-        for (const m of s.far) m.visible = far && !fine && (!s.guest || s.mesh.visible);
-        if (!s.guest) for (const m of s.near) m.visible = !fine && !far;
+        const { off } = s.mesh.userData;
+        const far = (isFar || !s.near.length) && !!s.far.length;
+        for (const m of s.far) m.visible = far && !fine && !off && (!s.guest || s.mesh.visible);
+        if (!s.guest) for (const m of s.near) m.visible = !fine && !far && !off;
         else if (far) s.mesh.visible = false;
       }
       if (!v.massesOnly) for (const swarm of flock) choose(swarm, v);

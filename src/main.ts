@@ -3,7 +3,7 @@ import { G } from './render/shading';
 import './style.css';
 import type { BuildingRecord, CityData, FacadeRecord, LandmarkRecord, Mood } from './types';
 import { IsometricCameraController } from './camera';
-import { fetchCover, openCover, showCover } from './geometry/cover';
+import { openCover, showCover } from './geometry/cover';
 import { ROAD, TRACK } from './geometry/life/grid';
 import { Minimap } from './minimap';
 import { Loading } from './poster';
@@ -14,14 +14,11 @@ import { Satellite } from './satellite';
 import { ontoMap, OUTLINE_BOX } from './outline';
 import { groupBuildings, landmarkOf } from './landmarks';
 import { createHighlighter } from './geometry/buildings';
-import { receiveHouses } from './geometry/houses';
-import { openRoofs, recordsOf, shareOut, type BuiltHouses } from './geometry/houseWorks';
+import { openRoofs, recordsOf, type ContextMeta } from './geometry/houseWorks';
 import type { ShopData } from './geometry/shopfronts';
-import { buildGround, type GroundBuildResult } from './geometry/ground';
-import { correct } from './geometry/corrections';
-import type { Roofs } from './geometry/roofModel';
+import { roofKeys, type Roofs } from './geometry/roofModel';
 import { isStand } from './geometry/stands';
-import { createCutaway, depthFor, patch, tagMesh } from './geometry/cutaway';
+import { createCutaway, depthFor, patch } from './geometry/cutaway';
 import { indexFootprints } from './geometry/footprints';
 import type { RoadsDetail } from './geometry/streets';
 import { getStreetscapeData, setStreetscapeData, setStreetscapeSurfaces, type StreetscapeData } from './geometry/streetscape';
@@ -32,31 +29,36 @@ import { dressCitizens, loadCitizens } from './geometry/life/citizens';
 import { loadDogs } from './geometry/life/dogs';
 import { buildLivingCity, type FollowMode } from './geometry/living';
 import { buildTrees } from './geometry/trees';
-import { HERO_JOBS, receiveHeroes } from './geometry/heroes';
-import { Builders, type Job } from './geometry/builders';
-import type { BuiltHero } from './geometry/heroWorks';
+import { LANDMARK_FILES, landmarkSections, REPLACED } from './geometry/heroes';
+import { Builders } from './geometry/builders';
+import { Sections, share, squares, type Host, type Section, type View } from './geometry/sections';
+import { tidy } from './geometry/store';
+import { prepare, type Built, type FileName, type Files } from './geometry/works';
 import replaced from './geometry/replaced.json';
 import { buildScenes } from './geometry/scenes';
 import { buildChristmas, type Christmas } from './geometry/christmas';
-import { buildingBase, drape, getRelief, fixedLift, groundHeight, layFoundations, levelUnder, loadTerrain, raisedRecords, standingLift } from './geometry/terrain';
+import { buildingBase, getRelief, fixedLift, groundHeight, layFoundations, levelUnder, loadTerrain, raisedRecords, standingLift } from './geometry/terrain';
 import { bestView, buildStatues, loadStatueModels, loadStatueRecords, statueExtent, type StatueRecord } from './geometry/statues';
 import { Pipeline } from './postprocess/pipeline';
 import { Atmosphere } from './render/atmosphere';
 import { FAR_ZOOM } from './render/detail';
 import { Canvases } from './render/canvases';
-import { coarseness, isDense, Shaper } from './render/shapes';
-import { Stage } from './render/stage';
+import { coarseness, Shaper } from './render/shapes';
+import { seenFrom, Stage } from './render/stage';
 import { floodlight } from './render/floodlights';
 import type { Mover } from './geometry/life/types';
 import { createLightGrid } from './render/lightGrid';
 import { compiled, isConstant, unify } from './render/programs';
-import { createMirror } from './render/mirror';
+import { createMirror, type Mirror } from './render/mirror';
 import { sampleMaterials } from './render/samples';
 import { breath, due } from './render/breath';
-import { cityLamps } from './render/lamps';
+import type { GridLamp } from './render/lightGrid';
 import { eveningAt, seasonOf, type Season, type Weather } from './render/sky';
 import { resolveWallColor } from './palette';
 import { Tour } from './tour';
+
+/** stacks that smoke */
+const SMOKING = 140;
 
 async function init() {
   const builders = new Builders();
@@ -75,33 +77,37 @@ async function init() {
   const statueModels = loadStatueModels();
   statueModels.catch(() => undefined);
   const figures = Promise.all([loadDogs('./data/'), loadCitizens('./data/')]);
-  /** a file more is there */
-  const got = <T,>(file: Promise<T>): Promise<T> => file.finally(() => loading.add(0.02));
-  const [data, statueRecords, shops, , roadsDetail, contextMeta, views, roofsBin, ridges, facades, , coverBin] = await Promise.all([
-    got(fetch('./data/innere-stadt.json').then((r) => r.json() as Promise<CityData>)),
-    loadStatueRecords(),
-    got(fetch('./data/shops.json').then((r) => r.json() as Promise<ShopData>)),
-    fetch('./data/streetscape.json')
-      .then((r) => r.json() as Promise<StreetscapeData>)
-      .then(setStreetscapeData, () => setStreetscapeData(null)),
-    got(fetch('./data/roads-detail.json').then((r) => r.json() as Promise<RoadsDetail>, () => null)),
-    fetch('./data/context-meta.json').then((r) => r.json() as Promise<Array<[string, string]>>),
+  // the workers read the files themselves: as text they need no copying
+  const names: Record<FileName, string> = { city: 'innere-stadt.json', shops: 'shops.json', streetscape: 'streetscape.json', roads: 'roads-detail.json', meta: 'context-meta.json', facades: 'facades.json', roofs: 'roofs.bin', ridges: 'ridges.json', cover: 'cover.bin' };
+  const files = Object.fromEntries(await Promise.all(Object.entries(names).map(async ([k, f]) => {
+    const file = await fetch(`./data/${f}`).then((r) => (r.ok ? r.blob() : null), () => null);
+    loading.add(0.012);
+    return [k, file];
+  }))) as Files;
+  // for checks on small machines: only the houses within so many metres of the view, ?x=…&z=…&around=200
+  const around = ['x', 'z', 'around'].map((k) => Number(new URLSearchParams(location.search).get(k)));
+  const near = around[2] ? around : null;
+  builders.tell({ do: 'open', files, around: near, landmarks: REPLACED });
+  const read = async <T,>(f: FileName, none: T): Promise<T> => (files[f] ? (JSON.parse(await files[f].text()) as T) : none);
+  const data = await read<CityData>('city', null!);
+  await breath();
+  const roadsDetail = await read<RoadsDetail | null>('roads', null);
+  await breath();
+  const [statueRecords, shops, contextMeta, views, ridges, facades, streetscape] = await Promise.all([
+    loadStatueRecords(), read<ShopData>('shops', null!), read<ContextMeta>('meta', []),
     fetch('./data/statue-views.json').then((r) => r.json() as Promise<Record<string, [number, number]>>),
-    got(fetch('./data/roofs.bin').then((r) => r.arrayBuffer()).catch(() => null)),
-    fetch('./data/ridges.json').then((r) => r.json() as Promise<Roofs['ridges']>).catch(() => ({})),
-    fetch('./data/facades.json').then((r) => r.json() as Promise<Record<string, FacadeRecord>>),
+    read<Roofs['ridges']>('ridges', {}), read<Record<string, FacadeRecord>>('facades', {}), read<StreetscapeData | null>('streetscape', null),
     loadTerrain(),
-    got(fetchCover()),
-    builders.awake,
   ]);
-  const roofs = openRoofs(roofsBin, ridges);
-  await openCover(coverBin);
+  setStreetscapeData(streetscape);
+  const roofs = openRoofs((await files.roofs?.arrayBuffer()) ?? null, ridges);
+  await openCover((await files.cover?.arrayBuffer()) ?? null);
   loading.add(0, 'Building the city…');
-  correct(data, roadsDetail);
-  {
-    // for checks on small machines: only the houses within so many metres of the view, ?x=…&z=…&around=200
-    const q = new URLSearchParams(location.search), [x, z, r] = ['x', 'z', 'around'].map((k) => Number(q.get(k)));
-    if (r) data.buildings = data.buildings.filter((b) => replaced.includes(b.id) || b.outer.some((p) => Math.hypot(p[0] - x, p[1] - z) < r));
+  prepare(data, roadsDetail, near, REPLACED);
+  // the landmarks with a file of their own are listed like the others
+  for (const [id, f] of LANDMARK_FILES) {
+    const { lat, lon } = data.meta.center, [x, z] = f.at;
+    data.landmarks.push({ id, name: f.title, subtitle: f.kicker, description: f.about, x, z, view: f.view, lat: lat - z / 111320, lon: lon + x / (111320 * Math.cos((lat * Math.PI) / 180)) });
   }
   setStreetscapeSurfaces(roadsDetail, data.parks);
 
@@ -162,19 +168,20 @@ async function init() {
     if (Math.max(...xs) - Math.min(...xs) > 4 || Math.max(...zs) - Math.min(...zs) > 4) return false;
     return statueRecords.some((r) => r.x > Math.min(...xs) - 1 && r.x < Math.max(...xs) + 1 && r.z > Math.min(...zs) - 1 && r.z < Math.max(...zs) + 1);
   };
-  const heroSkipIds = new Set(replaced);
+  const heroSkipIds = new Set(REPLACED);
   const skip = new Set(records.flatMap((b, i) => (heroSkipIds.has(b.id) || isStatuePlinth(b) || facades[b.id]?.copyOf || isStand(b) ? [i] : [])));
-  const shares = shareOut(records, skip, 3);
-  const jobs: Job[] = [...shares, ...HERO_JOBS];
-  const built = builders.start(jobs, { data, buildings: allBuildings, relief: getRelief(), cell: coarseness() }, {
-    data, context: roadsDetail?.context, contextMeta, roofs: roofsBin, ridges, shops, facades, cover: coverBin, streetscape: getStreetscapeData(), relief: getRelief(), landmarks: replaced, skip, cell: coarseness(),
-  });
-  for (const b of built) void b.then(() => loading.add(0.55 / jobs.length), () => undefined);
+  const clearings = statueRecords.filter((r) => r.clear).map((r) => ({ x: r.x, z: r.z, r: r.clear! }));
+  const landmarks = landmarkSections();
+  share(landmarks, records, records.flatMap((b, i) => (heroSkipIds.has(b.id) ? [i] : [])));
+  const everywhere = { x: 0, z: 0, reach: 1e4, records: [] };
+  const list: Section[] = [{ work: { kind: 'shops', id: 'shops' }, ...everywhere }, { work: { kind: 'ground', id: 'ground' }, ...everywhere }, ...squares(records, skip), ...landmarks];
+  const cell = coarseness();
+  builders.tell({ do: 'site', site: { relief: getRelief(), skip, replaced: REPLACED, clearings, cell, mark: `${cell} ${near ?? ''}` } });
+  void tidy();
   // messages only reach a new worker once the page has been idle for a moment
   await new Promise((r) => setTimeout(r));
   const raisedBuildings = raisedRecords(allBuildings);
 
-  const clearings = statueRecords.filter((r) => r.clear).map((r) => ({ x: r.x, z: r.z, r: r.clear! }));
   // statues on or against a facade go with their building
   const wallOf = new Map(statueRecords.map((r) => [r, r.wall ? allBuildings.findIndex((b) => b.id === r.wall) : footprints.nearest(r.x, r.z, 2.5)]));
   for (const r of statueRecords) {
@@ -205,8 +212,8 @@ async function init() {
   scene.add(statues.group);
 
   // 2. Living Vienna (trams, Fiakers, cars, pedestrians, pond ducks, pigeons, chimney smoke)
-  let laid!: (g: GroundBuildResult) => void;
-  const ground = new Promise<GroundBuildResult>((done) => (laid = done));
+  let laid!: (g: Pick<Built, 'seats' | 'chairs'>) => void;
+  const ground = new Promise<Pick<Built, 'seats' | 'chairs'>>((done) => (laid = done));
   const living = buildLivingCity(data, figures, ground, () => stage?.touch('shape'));
   scene.add(living.group);
 
@@ -215,62 +222,32 @@ async function init() {
   pipeline.prepare(scene, controller.camera);
   await breath();
 
-  // 3. Ground, patterned plazas, treble clef, tram shelter & courtyards
-  const groundRes = await buildGround(data, clearings, roadsDetail);
-  laid(groundRes);
-  loading.add(0.12);
-  scene.add(groundRes.group);
-  freezeStatic(groundRes.group);
-
-  groundRes.group.traverse((o) => {
-    if (o.name === 'lamps-wall') tagMesh(o as THREE.Mesh, (x, z) => footprints.nearest(x, z, 2));
-  });
-  cutaway.adopt(groundRes.group, true);
-  // finished shapes leave the page at once
-  const send = (m: THREE.Mesh) => {
-    if (isDense(m)) m.userData.shape = shaper.shape(m, coarseness(), 'sole');
-  };
-  await drape(groundRes.group, send);
-  loading.add(0.08);
-
-  // 4. The houses and the landmarks arrive from their workers
-  const city = receiveHouses((await Promise.all(built.slice(0, shares.length))) as BuiltHouses[]);
-  scene.add(city.houses, city.shops);
+  // 3. The houses, the landmarks and the ground arrive from the workers, part by part
+  /** what blocks light: houses and landmarks */
+  const masses = new THREE.Group();
+  const paving = new THREE.Group();
+  const dom = new THREE.Group();
+  masses.add(dom);
+  scene.add(masses, paving);
   const createHighlight = createHighlighter(records);
-  // the driver compiles what the houses need while the landmarks are still being built
-  cutaway.adopt(city.houses);
-  cutaway.adopt(city.shops);
-  await breath();
-  pipeline.prepare(scene, controller.camera);
-  const { stephansdom, others } = receiveHeroes((await Promise.all(built.slice(shares.length))).map((b, i) => [HERO_JOBS[i], b as BuiltHero]));
-  const heroModules = [stephansdom, ...others];
-  for (const { group } of heroModules) scene.add(group);
-  const skipped = new Set(others.flatMap((h) => h.skipIds));
-  if (skipped.size !== heroSkipIds.size || replaced.some((id) => !skipped.has(id))) console.error('src/geometry/replaced.json is out of date, needs:', JSON.stringify([...skipped].sort()));
-  const heroEmissiveMats = [...city.shopsGlowing, ...heroModules.flatMap((h) => h.glowing)];
-  const heroSteamPoints = heroModules.flatMap((h) => h.steamPoints);
-
-  const steam = heroSteamPoints.map((p) => ({ ...p, y: p.y + buildingBase(footprints.nearest(p.x, p.z, 24)) }));
-  const chimneys = city.chimneyTops.map((c) => {
-    const b = footprints.nearest(c.x, c.z, 3);
-    return { ...c, y: c.y + buildingBase(b), hidden: () => cutaway.isFlat(b) };
-  });
-  living.rise(steam, chimneys);
+  /** what lights up in the evening */
+  const lit = { windows: new Set<THREE.MeshStandardMaterial>(), hero: new Set<THREE.MeshStandardMaterial>(), globes: new Set<THREE.MeshStandardMaterial>(), halos: new Set<THREE.MeshBasicMaterial>(), posters: new Set<THREE.MeshStandardMaterial>(), nightly: new Set<THREE.MeshStandardMaterial>() };
+  /** what comes and goes with the year */
+  const dressed: THREE.Mesh[] = [];
+  const lamps: GridLamp[] = [];
+  const steam: Built['steam'] = [], chimneys: Built['chimneys'] = [];
+  const skipped = new Set<string>();
 
   const { x0, z0, x1, z1 } = OUTLINE_BOX;
-  const masses = [...heroModules.map((m) => m.group), city.houses, city.shops];
   const grid = createLightGrid(renderer, scene, {
     box: new THREE.Vector4(x0 - 12, z0 - 12, x1 - x0 + 24, z1 - z0 + 24),
     solid: masses,
-    floor: groundRes.group,
+    floor: paving,
     ground: groundHeight,
     walls: allBuildings.map((b) => ({ outer: b.outer, color: facades[b.id]?.wall ?? `#${resolveWallColor(b).getHexString()}` })),
   });
-  const lamps = cityLamps(groundRes.group, groundRes.lampGlobeMat, [city.houses, city.shops], groundHeight);
-  grid.setLamps(lamps);
   let christmas: Christmas | null = null;
-  const mirror = createMirror(renderer, scene, stephansdom.group, new THREE.Vector3(122, groundHeight(122, -238) + 24, -240));
-  cutaway.adopt(scene);
+  let mirror: Mirror | null = null;
 
   renderer.shadowMap.autoUpdate = false;
   // most of the city lies only on the graphics card
@@ -278,11 +255,18 @@ async function init() {
 
   controller.depthAt = (x, y) => pipeline.depthAt(x, y);
 
+  let isDark: boolean | null = null;
+  /** sets everything that glows to the light of the hour */
+  const shine = (l: { windows: number; lamps: number; night: number }) => {
+    for (const m of lit.nightly) m.emissiveIntensity = m.userData.night[l.night > 0.4 ? 1 : 0];
+    for (const m of lit.windows) m.emissiveIntensity = l.windows;
+    for (const m of lit.hero) m.emissiveIntensity = l.windows * 0.9 * (m.userData.share ?? 1);
+    for (const m of lit.globes) m.emissiveIntensity = l.lamps;
+    for (const m of lit.posters) m.emissiveIntensity = 0.05 + Math.min(1, l.lamps / 2.6);
+    for (const m of lit.halos) m.opacity = l.lamps > 0.3 ? 0.07 : 0;
+  };
   const atmosphere = new Atmosphere(scene, { sun, sky: skyLight, fill }, grid, pipeline, (l, a) => {
-    for (const m of city.glowing) m.emissiveIntensity = l.windows;
-    for (const m of heroEmissiveMats) m.emissiveIntensity = l.windows * 0.9 * (m.userData.share ?? 1);
-    groundRes.lampGlobeMat.emissiveIntensity = l.lamps;
-    groundRes.lampHaloMat.opacity = l.lamps > 0.3 ? 0.07 : 0;
+    shine(l);
     statues.setNight(l.statues);
     living.setHour(a.clock);
     scenes.set({ night: l.night, hour: a.clock, season: a.season, weather: a.weather, wind: a.wind });
@@ -290,10 +274,8 @@ async function init() {
     const dark = l.night > 0.4;
     if (dark === isDark) return;
     isDark = dark;
-    for (const mod of heroModules) mod.setNightMode(dark);
     living.setNightMode(dark);
   });
-  let isDark: boolean | null = null;
   const canvases = new Canvases(renderer);
 
   const highlights = new THREE.Group();
@@ -313,7 +295,7 @@ async function init() {
     renderer,
     scene,
     { sun, sky: skyLight, fill, direction: atmosphere.light },
-    { still: [...masses, groundRes.group, statues.group, trees.litter, seasonal, living.parked], grove: trees.group, moving: [living.group, scenes.group, highlights, indoors.doors.group] },
+    { still: [masses, paving, statues.group, trees.litter, seasonal, living.parked], grove: trees.group, moving: [living.group, scenes.group, highlights, indoors.doors.group] },
     controller,
     () => pipeline.grid,
     (v, fine) => {
@@ -324,6 +306,65 @@ async function init() {
     shaper
   ));
   painter.welcome(early);
+
+  const wear = (m: THREE.Mesh) => {
+    m.userData.off = !m.userData.seasons.includes(atmosphere.season);
+    m.visible = !m.userData.off;
+  };
+  /** SMOKING of the stacks smoke, spread over the city */
+  const rise = () => {
+    const n = Math.min(SMOKING, chimneys.length);
+    living.rise(steam, Array.from({ length: n }, (_, i) => chimneys[Math.floor(((i + 0.5) * chimneys.length) / n)]).map((c) => ({ ...c, hidden: () => cutaway.isFlat(c.building) })));
+  };
+  let stands: Map<Section, THREE.Mesh> | null = null;
+  let shown = false;
+  const canvasSize = () => window.innerWidth / Math.max(1, window.innerHeight);
+  const host: Host = {
+    land: ({ work }, b, group, materials) => {
+      const put = (to: Set<never>, from: number[]) => from.forEach((i) => to.add(materials[i] as never));
+      put(lit.windows as Set<never>, b.windows);
+      put(lit.hero as Set<never>, b.hero);
+      put(lit.globes as Set<never>, b.globes);
+      put(lit.halos as Set<never>, b.halos);
+      for (const m of materials as THREE.MeshStandardMaterial[]) {
+        if (m.userData.night) lit.nightly.add(m);
+        if (m.userData.poster) lit.posters.add(m);
+      }
+      cutaway.adopt(group);
+      group.traverse((o) => {
+        if (!o.userData.seasons) return;
+        dressed.push(o as THREE.Mesh);
+        wear(o as THREE.Mesh);
+      });
+      (work.kind === 'ground' ? paving : work.id.startsWith('stephansdom/') ? dom : masses).add(group);
+      group.updateMatrixWorld(true);
+      const section = list.find((s) => s.work === work)!;
+      painter.join(group, stands?.get(section));
+      stands?.delete(section);
+      lamps.push(...b.lamps);
+      steam.push(...b.steam);
+      chimneys.push(...b.chimneys);
+      b.replaced.forEach((id) => skipped.add(id));
+      if (work.kind === 'ground') laid(b);
+      if (dom.children.length === 3) mirror ??= createMirror(renderer, scene, dom, new THREE.Vector3(122, groundHeight(122, -238) + 24, -240));
+      if (shown) shine(atmosphere.look);
+      pipeline.prepare(scene, controller.camera, group);
+    },
+    furnish: (piece, fine, seen) => painter.furnish(piece, fine, seen),
+    strip: (piece) => painter.strip(piece),
+    views: (): View[] => {
+      if (walk.on) {
+        const { x, z } = walk.at, disc = (reach: number) => (px: number, pz: number, r: number) => Math.hypot(px - x, pz - z) < reach + r;
+        return [{ x, z, near: true, area: disc(150) }, { x, z, near: true, area: disc(330) }];
+      }
+      const look = (s: typeof controller.state, slack: number): View => ({ x: s.target.x, z: s.target.z, near: s.zoom > FAR_ZOOM * 0.85, area: seenFrom(s, canvasSize(), slack) });
+      return [look(controller.state, 20), look(controller.heading, 20), look(controller.heading, 160)];
+    },
+  };
+  const sections = new Sections(builders, list, host, Math.min(window.innerWidth, window.innerHeight) < 600 ? 1.5e8 : 4e8);
+  let go!: () => void;
+  const open = new Promise<void>((done) => (go = done));
+  sections.start(open, () => loading.add(0.7 / list.length));
   let followMode: FollowMode = 'none';
   const clearFollow = () => {
     followMode = 'none';
@@ -649,8 +690,7 @@ async function init() {
     living.setFrozen(s === 'winter');
     living.setSeason(s);
     living.setHeating({ winter: 1, autumn: 0.45, spring: 0.25, summer: 0 }[s]);
-    for (const n of ['cafe-gardens', 'flower-clef']) groundRes.group.getObjectByName(n)!.visible = s !== 'winter';
-    groundRes.beds?.setSeason(s);
+    dressed.forEach(wear);
     painter.regrow();
     const advent = s === 'winter';
     if (advent === !!christmas?.group.visible) return;
@@ -660,8 +700,9 @@ async function init() {
       canvases.collect(christmas.group);
     }
     christmas.group.visible = advent;
-    grid.setLamps(advent ? [...lamps, ...christmas.lights.map((l) => ({ ...l, power: l.power * 4 }))] : lamps);
+    if (shown) grid.setLamps(shining());
   };
+  const shining = () => (christmas?.group.visible ? [...lamps, ...christmas.lights.map((l) => ({ ...l, power: l.power * 4 }))] : lamps);
   const setSeason = (s: Season) => {
     atmosphere.season = s;
     choose('season-btn', (b) => b.dataset.season === s);
@@ -851,7 +892,30 @@ async function init() {
 
   (window as unknown as Record<string, unknown>).__tinyWien = { scenes, controller, cutaway, living, applyMood, setClock, setSeason, setWeather, atmosphere, grid, stage, satellite, G, pipeline, data, scene, renderer, tour, walk, setWalk, indoors, facade };
 
+  // the parts may come in now; what is in view has to stand before the picture gives way to the city
+  pipeline.prepare(scene, controller.camera);
+  go();
+  await new Promise<void>((done) => {
+    const look = () => {
+      sections.look();
+      if (sections.fine) done();
+      else setTimeout(look, 30);
+    };
+    look();
+  });
   loading.add(0, 'Turning on the light…');
+  if (!sections.whole) {
+    stands = await sections.standIns(allBuildings, ((keys) => (i: number) => roofs?.colors.get(keys[i]))(roofKeys(allBuildings)));
+    for (const [, m] of stands) {
+      cutaway.adopt(m);
+      m.castShadow = m.receiveShadow = true;
+      masses.add(m);
+    }
+  }
+  rise();
+  grid.setLamps(shining());
+  shown = true;
+  shine(atmosphere.look);
   await breath();
   pipeline.prepare(scene, controller.camera);
   await Promise.all([compiled(renderer), painter.ready]);
@@ -861,6 +925,15 @@ async function init() {
   loading.end();
 
   canvases.collect(scene);
+  void sections.complete.then(async () => {
+    // the parts that came late take part in the light, and smoke
+    rise();
+    grid.renew();
+    grid.setLamps(shining());
+    const known = new Set(replaced);
+    const missing = [...skipped].filter((id) => !known.has(id) && !LANDMARK_FILES.some(([, f]) => f.replaces.includes(id)));
+    if (missing.length || replaced.some((id) => !skipped.has(id))) console.error('src/geometry/replaced.json is out of date, needs:', JSON.stringify([...skipped].sort()));
+  });
 
   let prev = performance.now();
   let frameCount = 0;
@@ -927,6 +1000,7 @@ async function init() {
       setWalk(true);
     }
     if (frameCount % 120 === 60) canvases.release();
+    if (frameCount % 6 === 0) sections.look();
     living.update(dt);
     christmas?.update(dt);
     scenes.update(dt, controller.view, fountainHidden);
@@ -950,7 +1024,7 @@ async function init() {
     controller.update(dt);
     atmosphere.update(dt, controller.camera, controller.zoom, cutaway.open);
     const v = controller.view;
-    if (mirror.update(atmosphere.light, atmosphere.look.night, frameCount > 2 && v.zoom > FAR_ZOOM && Math.hypot(v.x - 125, v.z + 255) < 700 / v.zoom)) painter.touch('look');
+    if (mirror?.update(atmosphere.light, atmosphere.look.night, frameCount > 2 && v.zoom > FAR_ZOOM && Math.hypot(v.x - 125, v.z + 255) < 700 / v.zoom)) painter.touch('look');
     // the light grid fills up bit by bit
     if (grid.busy && frameCount % 20 === 0) painter.touch('look');
     grid.step(dt);

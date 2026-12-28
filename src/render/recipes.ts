@@ -4,7 +4,7 @@ import type * as THREE from 'three';
  * Code patched into a material cannot travel from a worker to the page. What patched it does: its name and what it was given,
  * noted here in the order of the patches; geometry/parcel.ts applies them anew on arrival.
  */
-export type RecipeName = 'laid' | 'strewn' | 'covered' | 'facade' | 'letters' | 'rooms' | 'ownGlow' | 'flap';
+export type RecipeName = 'laid' | 'strewn' | 'covered' | 'facade' | 'letters' | 'rooms' | 'ownGlow' | 'flap' | 'paved' | 'dirty';
 export type Recipe = [name: RecipeName, ...args: unknown[]];
 
 const notes = new WeakMap<THREE.Material, Recipe[]>();
@@ -17,4 +17,11 @@ export function stocked<T extends THREE.Texture>(name: string, t: T): T {
   t.name = `stock-${name}`;
   stock.set(t.name, t);
   return t;
+}
+
+const drawn = new Map<string, unknown>();
+/** Draws a picture the first time it is asked for: a worker builds many parts of the city that share it. */
+export function once<T>(name: string, draw: () => T): T {
+  if (!drawn.has(name)) drawn.set(name, draw());
+  return drawn.get(name) as T;
 }

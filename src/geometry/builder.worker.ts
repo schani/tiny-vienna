@@ -1,9 +1,8 @@
-import { heroWorks, type BuiltHero } from './heroWorks';
-import type { Order } from './builders';
+import type { Answer, Ask } from './builders';
 import { FONTS } from './shopLetters';
-import { houseWorks, type BuiltHouses } from './houseWorks';
+import { Workshop } from './works';
 
-const worker = self as unknown as { document: unknown; onmessage: (e: MessageEvent<Order>) => void; postMessage: (m: { job: number; built: BuiltHero | BuiltHouses } | 'awake', t?: Transferable[]) => void };
+const worker = self as unknown as { document: unknown; onmessage: (e: MessageEvent<Ask>) => void; postMessage: (m: Answer, t?: Transferable[]) => void };
 
 // The landmarks draw their textures on canvases, and all are read back: they stay off the graphics card, whose answers would come by way of the busy page.
 const context = OffscreenCanvas.prototype.getContext as (kind: string, o?: object) => OffscreenCanvasRenderingContext2D;
@@ -33,17 +32,19 @@ const FACES = [
 }
 worker.postMessage('awake');
 
-worker.onmessage = async ({ data: { jobs, city, houses, key } }) => {
-  let build: ReturnType<typeof heroWorks> | undefined;
-  for (const [n, job] of jobs.entries()) {
-    if (!(await mine(`${key}-${n}`))) continue;
-    if (typeof job === 'string') {
-      const { hero, moved } = (build ??= heroWorks(city))(job);
-      worker.postMessage({ job: n, built: hero }, moved);
-    } else {
-      const { built, moved } = await houseWorks(houses, job);
-      worker.postMessage({ job: n, built }, moved);
-    }
+let shop: Workshop;
+let last: Promise<unknown> = Promise.resolve();
+worker.onmessage = ({ data }) => {
+  if (data.do === 'open') shop = new Workshop(data.files, data.around, data.landmarks);
+  else if (data.do === 'site') shop.setSite(data.site);
+  else if (data.do === 'fine') void shop.fine(data.work, data.key, data.blob).then((fine) => worker.postMessage({ n: data.n, fine }, fine?.flatMap((w) => [...w.arrays, w.index].map((a) => a.buffer as ArrayBuffer))));
+  else {
+    const { n, work, have } = data;
+    // one after the other: they share what they draw with
+    last = last.then(async () => {
+      const { built, moved } = await shop.build(work, new Set(have), (kept) => worker.postMessage({ n, kept }));
+      worker.postMessage({ n, built }, moved);
+    });
   }
 };
 /** An error in here must reach the page like any other. */
@@ -51,11 +52,3 @@ self.addEventListener('unhandledrejection', (e) => {
   e.preventDefault();
   setTimeout(() => { throw (e as PromiseRejectionEvent).reason; });
 });
-/** Whoever is free takes the next job: cores are not equally fast, and the page is too busy to hand on work. A lock stays with its worker for as long as that lives. */
-const mine = (name: string) =>
-  new Promise<boolean>((got) => {
-    void navigator.locks.request(name, { ifAvailable: true }, (lock) => {
-      got(!!lock);
-      return lock ? new Promise(() => undefined) : undefined;
-    });
-  });

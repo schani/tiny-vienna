@@ -147,12 +147,7 @@ const within = (x: number, z: number, r: Pt2[]) => {
 /** without points that lie on each other */
 const tidy = (r: Pt2[]) => r.filter(([x, z], i) => { const [a, b] = r[(i + r.length - 1) % r.length]; return Math.hypot(x - a, z - b) > 0.04; });
 
-export interface FlowerBeds {
-  group: THREE.Group;
-  setSeason: (s: Time) => void;
-}
-
-export function buildFlowerBeds(beds: Bed[], soil: THREE.Texture): FlowerBeds {
+export function buildFlowerBeds(beds: Bed[], soil: THREE.Texture): THREE.Group {
   const group = new THREE.Group();
   group.name = 'flower-beds';
   const pos: number[][] = [[], []], nrm: number[][] = [[], []], uv: number[][] = [[], []], col: number[][] = [[], []];
@@ -307,7 +302,6 @@ export function buildFlowerBeds(beds: Bed[], soil: THREE.Texture): FlowerBeds {
     ...LEAVES.map((c, i) => [`shrub${i}`, bush('ovate', c, 71 + i, 64, 0.42), bush('ovate', c, 71 + i, 12, 1.0), plantMat(), null] as (typeof kinds)[number]),
     ['box', bush('ovate', '#3d5a2c', 81, 26, 0.6), bush('ovate', '#3d5a2c', 81, 7, 1.2), plantMat(), ['winter']],
   ];
-  const seasonal: Array<[THREE.InstancedMesh, Time[]]> = [];
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), tint = new THREE.Color(), R = rng(5);
   for (const [name, near, far, mat, times] of kinds) {
     const list = grown.get(name);
@@ -323,11 +317,7 @@ export function buildFlowerBeds(beds: Bed[], soil: THREE.Texture): FlowerBeds {
     mesh.castShadow = mesh.receiveShadow = true;
     setShapes(mesh, near, far, 6);
     group.add(mesh);
-    if (times) seasonal.push([mesh, times]);
+    if (times) mesh.userData.seasons = times;
   }
-  const setSeason = (s: Time) => {
-    for (const [mesh, times] of seasonal) mesh.userData.off = !times.includes(s);
-  };
-  setSeason('spring');
-  return { group, setSeason };
+  return group;
 }

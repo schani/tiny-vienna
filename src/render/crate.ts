@@ -1,0 +1,88 @@
+import type { TypedArray } from 'three';
+import { MeshoptDecoder } from 'meshoptimizer/decoder';
+import { MeshoptEncoder } from 'meshoptimizer/encoder';
+
+/**
+ * Turns what a worker has built into one row of bytes and back, so that the browser can keep it: numbers and texts as JSON,
+ * the arrays behind it, corners and indices in the lossless code of meshoptimizer. Runs in workers.
+ */
+
+const KINDS = { Int8Array, Uint8Array, Uint8ClampedArray, Int16Array, Uint16Array, Int32Array, Uint32Array, Float32Array, Float64Array } as const;
+type Kind = keyof typeof KINDS;
+/** how an array lies in the crate */
+interface Note { $: Kind; from: number; bytes: number; length: number; /** bytes per corner if packed */ per?: number; /** corners of triangles */ index?: true; zip?: true }
+
+/** below this many bytes packing is not worth it */
+const SMALL = 2048;
+/** pictures of that many bytes and more are zipped */
+const PICTURE = 16384;
+
+/** to be waited for before the first `crate` */
+export const cratesReady = Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
+
+/** Reads the arrays before it returns: they may be moved on at once. `per`: bytes per corner of those that hold corners; 0 for an index. */
+export function crate(value: unknown, per: Map<TypedArray, number>): Promise<Uint8Array> {
+  const parts: Array<Uint8Array | Promise<Uint8Array>> = [];
+  const notes: Note[] = [];
+  const seen = new Map<object, number>();
+  const text = JSON.stringify(value, (_k, v: unknown) => {
+    if (typeof v === 'number' && !Number.isFinite(v)) return { $n: String(v) };
+    if (!ArrayBuffer.isView(v)) return v;
+    const known = seen.get(v);
+    if (known !== undefined) return { $at: known };
+    const a = v as TypedArray, raw = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+    const note: Note = { $: a.constructor.name as Kind, from: 0, bytes: 0, length: a.length };
+    const size = per.get(a);
+    if (raw.length >= SMALL && size === 0 && a.length % 3 === 0) {
+      note.index = true;
+      parts.push(MeshoptEncoder.encodeIndexBuffer(raw, a.length, a.BYTES_PER_ELEMENT));
+    } else if (raw.length >= SMALL && size && size % 4 === 0 && size <= 256) {
+      note.per = size;
+      parts.push(MeshoptEncoder.encodeVertexBuffer(raw, raw.length / size, size));
+    } else if (raw.length >= PICTURE) {
+      note.zip = true;
+      parts.push(through(raw, new CompressionStream('deflate-raw')));
+    } else parts.push(raw.slice());
+    seen.set(v, notes.push(note) - 1);
+    return { $at: notes.length - 1 };
+  });
+  return join(parts, notes, text);
+}
+
+async function join(parts: Array<Uint8Array | Promise<Uint8Array>>, notes: Note[], text: string): Promise<Uint8Array> {
+  const packed = await Promise.all(parts);
+  let at = 0;
+  packed.forEach((p, i) => {
+    Object.assign(notes[i], { from: at, bytes: p.length });
+    at += (p.length + 7) & ~7;
+  });
+  const head = new TextEncoder().encode(JSON.stringify([notes, text]));
+  const start = (8 + head.length + 7) & ~7;
+  const out = new Uint8Array(start + at);
+  new DataView(out.buffer).setUint32(0, head.length, true);
+  out.set(head, 8);
+  packed.forEach((p, i) => out.set(p, start + notes[i].from));
+  return out;
+}
+
+export async function uncrate<T>(buffer: ArrayBuffer): Promise<T> {
+  await cratesReady;
+  const length = new DataView(buffer).getUint32(0, true), start = (8 + length + 7) & ~7;
+  const [notes, text] = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 8, length))) as [Note[], string];
+  const arrays = await Promise.all(
+    notes.map(async ({ $, from, bytes, length: n, per, index, zip }) => {
+      const raw = new Uint8Array(buffer, start + from, bytes), Of = KINDS[$];
+      if (zip) return new Of((await through(raw, new DecompressionStream('deflate-raw'))).buffer as ArrayBuffer);
+      const out = new Of(n), into = new Uint8Array(out.buffer);
+      if (index) MeshoptDecoder.decodeIndexBuffer(into, n, Of.BYTES_PER_ELEMENT, raw);
+      else if (per) MeshoptDecoder.decodeVertexBuffer(into, into.length / per, per, raw);
+      else into.set(raw);
+      return out;
+    })
+  );
+  return JSON.parse(text, (_k, v) => (v && typeof v === 'object' ? ('$at' in v ? arrays[v.$at] : '$n' in v ? Number(v.$n) : v) : v)) as T;
+}
+
+async function through(raw: Uint8Array, way: CompressionStream | DecompressionStream): Promise<Uint8Array> {
+  return new Uint8Array(await new Response(new Blob([raw as BlobPart]).stream().pipeThrough(way as unknown as ReadableWritablePair<Uint8Array, Uint8Array>)).arrayBuffer());
+}

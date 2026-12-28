@@ -33,11 +33,12 @@ const OFFICE = 'r3934517';
 /** bell tower of the Schottenkirche, which bears the name of the abbey */
 const belfry = (b: BuildingRecord) => b.name === 'Schottenstift' && b.h > 30;
 
-export function buildLandmarksWest(data: CityData): HeroModuleResult {
+/** `only`: one of them, by its name in the list */
+export function buildLandmarksWest(data: CityData, only?: string): HeroModuleResult {
   const root = new THREE.Group();
   root.name = 'hero-landmarks-west';
-  for (const [, build] of BLOCKS) root.add(...meshes(build(), data));
-  root.add(...meshes(buildOffice(), data, OFFICE));
+  for (const [name, build] of BLOCKS) if (!only || name === only) root.add(...meshes(build(), data));
+  if (!only || only === 'office') root.add(...meshes(buildOffice(), data, OFFICE));
   const names = new Set(BLOCKS.map(([name]) => name));
   return { group: root, emissiveMaterials: litSkins(), skipIds: [OFFICE], skipPredicate: (b) => names.has(b.name) || belfry(b) };
 }

@@ -14,7 +14,18 @@ export const coarseness = (): number => (Math.min(window.innerWidth, window.inne
 export const isPlain = ({ geometry: g, material }: THREE.Mesh): boolean =>
   !Array.isArray(material) && !g.index && !Object.keys(g.morphAttributes).length && !(g.getAttribute('position') as unknown as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute;
 /** whether a mesh is worth it */
-export const isDense = (m: THREE.Mesh): boolean => isPlain(m) && m.geometry.getAttribute('position').count > (m.userData.lod ? 0 : DENSE);
+export const isDense = (m: THREE.Mesh, dense = DENSE): boolean => isPlain(m) && m.geometry.getAttribute('position').count > (m.userData.lod ? 0 : dense);
+
+/** Stands for a mesh whose shapes are still to come: one empty triangle with everything their corners have. */
+export function sketch({ layout, constants }: Result): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  for (const { name, size, normalized } of layout) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(size * 3), size, normalized));
+  for (const { name, value } of constants) g.setAttribute(name, constant(...value));
+  // it lies nowhere
+  g.boundingBox = new THREE.Box3();
+  g.boundingSphere = new THREE.Sphere();
+  return g;
+}
 
 /** `sole`: no other mesh has any of its arrays; `keep`: it is still used as it is, and only wants a twin */
 export type Rights = 'sole' | 'shared' | 'keep';
