@@ -1,3 +1,4 @@
+import { need } from '../need';
 import type { Floor } from './below';
 import { baseOf, groundHeight } from './terrain';
 
@@ -18,7 +19,7 @@ export interface Steps {
 const STREET = 1, WALL = 2, CM = 10, DATUM = 20;
 
 export async function loadSteps(): Promise<Steps[]> {
-  const file = new Uint8Array(await (await fetch('./data/steps.bin')).arrayBuffer());
+  const file = new Uint8Array(await need('./data/steps.bin', (r) => r.arrayBuffer()));
   const size = new DataView(file.buffer).getUint32(0, true);
   const heads: Head[] = JSON.parse(new TextDecoder().decode(file.subarray(4, 4 + size)));
   const raw = await new Response(new Blob([file.subarray(4 + size)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
