@@ -39,10 +39,10 @@ worker.onmessage = ({ data }) => {
   else if (data.do === 'site') shop.setSite(data.site);
   else if (data.do === 'fine') void shop.fine(data.work, data.key, data.blob).then((fine) => worker.postMessage({ n: data.n, fine }, fine?.flatMap((w) => [...w.arrays, w.index].map((a) => a.buffer as ArrayBuffer))));
   else {
-    const { n, work, have } = data;
+    const { n, work, have, cover } = data;
     // one after the other: they share what they draw with, and what is not put away yet takes up memory
     last = last.then(async () => {
-      const { built, moved, kept } = await shop.build(work, new Set(have));
+      const { built, moved, kept } = await shop.build(work, new Set(have), cover);
       worker.postMessage({ n, built }, moved);
       worker.postMessage({ n, kept: await kept });
     });

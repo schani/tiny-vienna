@@ -1,4 +1,5 @@
 import { breath } from '../render/breath';
+import { cutCover, layCover, type Cover } from './cover';
 import { pictures } from './parcel';
 import type { Built, Files, Fine, Site, Work, Workshop } from './works';
 
@@ -7,7 +8,7 @@ import type { Built, Files, Fine, Site, Work, Workshop } from './works';
 export type Ask =
   | { do: 'open'; files: Files; around: number[] | null; landmarks: string[]; /** reads the files at once, not when the first job needs them */ now: boolean }
   | { do: 'site'; site: Site }
-  | { do: 'build'; n: number; work: Work; have: string[] }
+  | { do: 'build'; n: number; work: Work; have: string[]; cover: Cover | null }
   | { do: 'fine'; n: number; work: string; key: string; blob: Blob | null };
 export type Answer = { n: number; built: Built } | { n: number; fine: Fine | null } | { n: number; kept: Record<string, Blob> } | 'awake';
 
@@ -63,7 +64,7 @@ export class Builders {
   build(work: Work, order: () => number): { built: Promise<Built>; kept: Promise<Record<string, Blob>> } {
     const n = this.count++;
     const kept = new Promise<Record<string, Blob>>((go) => this.kept.set(n, go));
-    return { kept, built: this.ask({ do: 'build', n, work, have: [] }, order) };
+    return { kept, built: this.ask({ do: 'build', n, work, have: [], cover: null }, order) };
   }
 
   fine(work: string, key: string, blob: Blob | null, order: () => number): Promise<Fine | null> {
@@ -97,10 +98,17 @@ export class Builders {
       const orders = waiting.map((j) => j.order());
       const [job] = waiting.splice(orders.indexOf(Math.min(...orders)), 1);
       const { ask } = job;
-      if (ask.do === 'build') ask.have = [...pictures];
+      if (ask.do === 'build') {
+        ask.have = [...pictures];
+        if (ask.work.kind === 'houses') ask.cover = cutCover(ask.work.box);
+      }
       this.under.set(ask.n, job);
       free.at.add(ask.n);
       free.worker.postMessage(ask);
+      if (ask.do !== 'build') continue;
+      ask.cover = null;
+      // every square has its own
+      if (!waiting.some(({ ask: a }) => a.do === 'build' && a.work.kind === 'houses')) layCover(null);
     }
   }
 

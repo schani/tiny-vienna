@@ -119,7 +119,7 @@ async function init() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   if (due()) await breath();
-  showCover(renderer);
+  await showCover(renderer);
 
   const pipeline = new Pipeline(renderer);
   /** on foot everything is drawn anew in each frame: slower devices then get a coarser picture */

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { breath, due } from '../render/breath';
 import { note } from '../render/recipes';
 import { G } from '../render/shading';
 
@@ -6,12 +7,16 @@ import { G } from '../render/shading';
  * What the roofs are covered with, in patches of clean outline: scripts/build_cover.py found them on the orthophoto.
  * The roof materials take their colour from it wherever it knows one.
  */
-interface Cover {
+export type Box = [x0: number, z0: number, x1: number, z1: number];
+export interface Cover {
   w: number;
   h: number;
   x0: number;
   z0: number;
   step: number;
+  /** where a piece cut out of it begins */
+  left: number;
+  top: number;
   /** sRGB, 3 per entry */
   palette: Uint8Array;
   cells: Uint8Array;
@@ -26,23 +31,32 @@ export enum Ground {
 /** warm and pale: slabs or boards of a terrace */
 const kindOf = (r: number, g: number, b: number, i: number): Ground => (i === 1 ? Ground.Leaves : r > 112 && r - b > 9 && r - g > 3 && r - g < 21 && r - b < 58 ? Ground.Paving : Ground.Plain);
 
-/** as it comes, to hand on to workers as well */
-export async function fetchCover(): Promise<ArrayBuffer | null> {
-  const res = await fetch('./data/cover.bin').catch(() => null);
-  return res?.ok ? res.arrayBuffer() : null;
-}
-export async function openCover(packed: ArrayBuffer | null): Promise<void> {
-  if (!packed) return;
-  // some servers unpack it on the way
+/** Some servers unpack the file on the way. */
+async function read(packed: ArrayBuffer): Promise<Cover> {
   const raw = new Uint8Array(packed, 0, 2)[0] === 0x1f ? await new Response(new Response(packed).body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : packed;
   const head = new DataView(raw);
   const [w, h] = [head.getUint16(0, true), head.getUint16(2, true)];
-  cover = { w, h, x0: head.getFloat32(4, true), z0: head.getFloat32(8, true), step: head.getFloat32(12, true), palette: new Uint8Array(raw, 16, 768), cells: new Uint8Array(raw, 784, w * h) };
+  return { w, h, x0: head.getFloat32(4, true), z0: head.getFloat32(8, true), step: head.getFloat32(12, true), left: 0, top: 0, palette: new Uint8Array(raw, 16, 768), cells: new Uint8Array(raw, 784, w * h) };
 }
+export async function openCover(packed: ArrayBuffer | null): Promise<void> {
+  cover = packed && (await read(packed));
+}
+/** All of it takes up over a hundred megabytes: the workers get only what lies around their houses, and once they all have it the page lets go. */
+export function cutCover([x0, z0, x1, z1]: Box, of = cover): Cover | null {
+  if (!of) return null;
+  const clamp = (v: number, most: number) => Math.max(0, Math.min(most, v));
+  const [i0, i1] = [x0 - 3, x1 + 3].map((x) => clamp(Math.floor((x - of.x0) / of.step), of.w));
+  const [j0, j1] = [z0 - 3, z1 + 3].map((z) => clamp(Math.floor((z - of.z0) / of.step), of.h));
+  const cells = new Uint8Array((i1 - i0) * (j1 - j0));
+  for (let j = j0; j < j1; j++) cells.set(of.cells.subarray(j * of.w + i0, j * of.w + i1), (j - j0) * (i1 - i0));
+  return { w: i1 - i0, h: j1 - j0, x0: of.x0, z0: of.z0, step: of.step, left: i0, top: j0, palette: of.palette.slice(), cells };
+}
+export const layCover = (c: Cover | null): void => void (cover = c);
+export const readCover = async (file: Blob | null, box: Box): Promise<Cover | null> => file && cutCover(box, await read(await file.arrayBuffer()));
 
 const at = (x: number, z: number): number => {
   if (!cover) return 0;
-  const i = Math.floor((x - cover.x0) / cover.step), j = Math.floor((z - cover.z0) / cover.step);
+  const i = Math.floor((x - cover.x0) / cover.step) - cover.left, j = Math.floor((z - cover.z0) / cover.step) - cover.top;
   return i < 0 || j < 0 || i >= cover.w || j >= cover.h ? 0 : cover.cells[j * cover.w + i];
 };
 /** colour of the roof at a place, null where it is not known */
@@ -62,13 +76,24 @@ export function coverKind(x: number, z: number): Ground {
 /** pixels of the patches in one of the soft picture for afar */
 const COARSE = 8;
 
+/** Every second cell, or fewer, where the graphics card does not take so large a picture. */
+function coarser(c: Cover, most: number): Cover {
+  const n = Math.ceil(Math.max(c.w, c.h) / most);
+  if (n === 1) return c;
+  const [w, h] = [Math.floor(c.w / n), Math.floor(c.h / n)], cells = new Uint8Array(w * h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) cells[j * w + i] = c.cells[j * n * c.w + i * n];
+  return { ...c, w, h, step: c.step * n, cells };
+}
+
 /** Hands the patches to the graphics card. */
-export function showCover(renderer: THREE.WebGLRenderer): void {
-  if (!cover || Math.max(cover.w, cover.h) > renderer.capabilities.maxTextureSize) return;
-  const { w, h, palette, cells, x0, z0, step } = cover;
+export async function showCover(renderer: THREE.WebGLRenderer): Promise<void> {
+  if (!cover) return;
+  const { w, h, palette, cells, x0, z0, step } = coarser(cover, renderer.capabilities.maxTextureSize);
   const fine = new THREE.DataTexture(cells, w, h, THREE.RedFormat, THREE.UnsignedByteType);
   fine.unpackAlignment = 1;
   fine.needsUpdate = true;
+  // only the graphics card needs it from then on
+  fine.onUpdate = () => void ((fine.image as { data: unknown }).data = null);
 
   const linear = new Float32Array(256 * 4);
   const c = new THREE.Color();
@@ -82,7 +107,8 @@ export function showCover(renderer: THREE.WebGLRenderer): void {
 
   const [fw, fh] = [Math.floor(w / COARSE), Math.floor(h / COARSE)];
   const soft = new Uint8Array(fw * fh * 4);
-  for (let j = 0; j < fh; j++)
+  for (let j = 0; j < fh; j++) {
+    if (due()) await breath();
     for (let i = 0; i < fw; i++) {
       let r = 0, g = 0, b = 0, n = 0;
       for (let v = 1; v < COARSE; v += 2)
@@ -96,15 +122,18 @@ export function showCover(renderer: THREE.WebGLRenderer): void {
         }
       if (n) soft.set([r / n, g / n, b / n, 255], (j * fw + i) * 4);
     }
+  }
   // colour runs over the eaves, or streets would darken them in the smaller pictures
   for (let round = 0; round < 6; round++) {
     const had = soft.slice();
-    for (let j = 1; j < fh - 1; j++)
+    for (let j = 1; j < fh - 1; j++) {
+      if (due()) await breath();
       for (let i = 1; i < fw - 1; i++) {
         const o = (j * fw + i) * 4;
         if (had[o + 3]) continue;
         for (const q of [o - 4, o + 4, o - fw * 4, o + fw * 4]) if (had[q + 3]) soft.set(had.subarray(q, q + 4), o);
       }
+    }
   }
   const far = new THREE.DataTexture(soft, fw, fh, THREE.RGBAFormat, THREE.UnsignedByteType);
   far.colorSpace = THREE.SRGBColorSpace;

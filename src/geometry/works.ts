@@ -9,7 +9,7 @@ import { memoryOf, shape, type Result, type Welded } from '../render/weld';
 import type { BuildingRecord, CityData, FacadeRecord } from '../types';
 import { buildBuildings } from './buildings';
 import { correct } from './corrections';
-import { openCover } from './cover';
+import { layCover, readCover, type Box, type Cover } from './cover';
 import { tagMesh } from './cutaway';
 import { indexFootprints, type Footprints } from './footprints';
 import { buildFurniture, buildGround } from './ground';
@@ -53,7 +53,7 @@ export interface Site {
 }
 /** `landmark`: a module in heroes/ or landmarks/, `replaces`: the ids of its records if known */
 export type Work =
-  | { kind: 'houses'; id: string; records: number[] }
+  | { kind: 'houses'; id: string; records: number[]; /** where they stand */ box: Box }
   | { kind: 'landmark'; id: string; replaces: string[] }
   /** the pictures all houses share, the stands and the shops in landmarks */
   | { kind: 'shops'; id: string }
@@ -64,7 +64,7 @@ export type Work =
   | { kind: 'walk'; id: string };
 
 /** Part of the city whose fine shapes come and go together. */
-export interface PieceNote { key: string; box: [x0: number, z0: number, x1: number, z1: number]; bytes: number }
+export interface PieceNote { key: string; box: Box; bytes: number }
 export interface Built {
   parcel: Parcel;
   pieces: PieceNote[];
@@ -114,12 +114,11 @@ export class Workshop {
   private async open({ files, around, landmarks }: typeof this.given): Promise<Open> {
     const json = async <T>(f: FileName, none: T): Promise<T> => (files[f] ? (JSON.parse(await files[f].text()) as T) : none);
     const bin = async (f: FileName) => (await files[f]?.arrayBuffer()) ?? null;
-    const [data, shops, streetscape, roads, meta, facades, ridges, roofsBin, cover] = await Promise.all([
+    const [data, shops, streetscape, roads, meta, facades, ridges, roofsBin] = await Promise.all([
       json<CityData>('city', null!), json<ShopData>('shops', null!), json<StreetscapeData | null>('streetscape', null), json<RoadsDetail | null>('roads', null),
-      json<ContextMeta>('meta', []), json<Record<string, FacadeRecord>>('facades', {}), json<Roofs['ridges']>('ridges', {}), bin('roofs'), bin('cover'),
+      json<ContextMeta>('meta', []), json<Record<string, FacadeRecord>>('facades', {}), json<Roofs['ridges']>('ridges', {}), bin('roofs'),
     ]);
     setStreetscapeData(streetscape);
-    await openCover(cover);
     await cratesReady;
     const roofs = openRoofs(roofsBin, ridges);
     prepare(data, roads, around, landmarks);
@@ -127,14 +126,16 @@ export class Workshop {
     return { data, records, buildings, footprints: indexFootprints(buildings), roofs, roads, shops, facades, number: new Map(records.map((b, i) => [b, i])) };
   }
 
-  /** `have`: marks of pictures the page has; `kept`: what the page must hold on to itself, once all is put away */
-  async build(work: Work, have: ReadonlySet<string>): Promise<{ built: Built; moved: Transferable[]; kept: Promise<Record<string, Blob>> }> {
+  /** `have`: marks of pictures the page has; `cover`: of the roofs around, if the page has it; `kept`: what the page must hold on to itself, once all is put away */
+  async build(work: Work, have: ReadonlySet<string>, cover?: Cover | null): Promise<{ built: Built; moved: Transferable[]; kept: Promise<Record<string, Blob>> }> {
     await this.told;
     const drawer = `${this.site.mark}/${work.id}`;
     const old = await this.recall(drawer, have);
     if (old) return { built: old, moved: movable(old), kept: Promise.resolve({}) };
     const city = await (this.city ??= this.open(this.given));
     if (work.kind === 'shops') redraw();
+    // on the page all of it is there
+    if (work.kind === 'houses' && typeof window === 'undefined') layCover(cover ?? (await readCover(this.given.files.cover, work.box)));
     const fine = new Map<string, Fine>();
     const made = work.kind === 'houses' ? this.houses(city, work.records, work.id, fine) : work.kind === 'shops' ? this.shops(city, fine) : work.kind === 'ground' ? await this.ground(city, fine) : work.kind === 'furniture' ? await this.furniture(city, fine) : work.kind === 'walk' ? await this.walk(city) : await this.landmark(city, work, fine);
     const { group, extra, ...rest } = made;

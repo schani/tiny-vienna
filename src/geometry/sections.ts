@@ -5,6 +5,7 @@ import type { BuildingRecord } from '../types';
 import { resolveRoofColor, resolveWallColor } from '../palette';
 import earcut from 'earcut';
 import type { Builders } from './builders';
+import type { Box } from './cover';
 import { unpack } from './parcel';
 import { buildingBase } from './terrain';
 import { SQUARE, type Built, type Fine, type PieceNote, type Work } from './works';
@@ -35,13 +36,20 @@ export function squares(records: BuildingRecord[], skip: Set<number>): Section[]
     if (list) list.push(i);
     else of.set(key, [i]);
   });
-  return [...of].map(([id, list]) => ({ work: { kind: 'houses', id, records: list }, records: list, ...round(list.flatMap((i) => records[i].outer)) }));
+  return [...of].map(([id, list]) => {
+    const points = list.flatMap((i) => records[i].outer);
+    return { work: { kind: 'houses', id, records: list, box: boxOf(points) }, records: list, ...round(points) };
+  });
 }
 
 const middle = (b: BuildingRecord) => [0, 1].map((k) => b.outer.reduce((s, p) => s + p[k], 0) / b.outer.length);
+function boxOf(points: Array<[number, number]>): Box {
+  const box: Box = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, z] of points) box.splice(0, 4, Math.min(box[0], x), Math.min(box[1], z), Math.max(box[2], x), Math.max(box[3], z));
+  return box;
+}
 function round(points: Array<[number, number]>): { x: number; z: number; reach: number } {
-  let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const [x, z] of points) [x0, z0, x1, z1] = [Math.min(x0, x), Math.min(z0, z), Math.max(x1, x), Math.max(z1, z)];
+  const [x0, z0, x1, z1] = boxOf(points);
   const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
   return { x, z, reach: points.reduce((r, p) => Math.max(r, Math.hypot(p[0] - x, p[1] - z)), 0) };
 }

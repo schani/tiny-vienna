@@ -297,6 +297,7 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
   };
   const taxiSlots: Array<{ x: number; z: number; yaw: number; day: boolean; night: boolean }> = [];
   for (const rank of T.taxiRanks) {
+    if (due()) await breath();
     const line = polyline(rank.pts);
     const ne = nearestCarEdge(rank.pts[0][0], rank.pts[0][1]);
     const n = Math.min(rank.n, Math.floor(line.len / 5.3) + 1);
@@ -572,29 +573,43 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
   };
   /** cheapest way from the end of a street onto one of `goals`, never turning round */
   const wayTo = (from: number, goals: Set<number>, cost: (e: Edge) => number): number[] | null => {
-    const dist = new Map<number, number>([[from, 0]]);
-    const prev = new Map<number, number>();
-    const open = [from], done = new Set<number>();
+    const dist = new Float64Array(edges.length).fill(Infinity), prev = new Int32Array(edges.length), done = new Uint8Array(edges.length);
+    /** a heap, the nearest first */
+    const open: Array<[number, number]> = [[0, from]];
+    dist[from] = 0;
+    const add = (it: [number, number]) => {
+      let k = open.push(it) - 1;
+      for (let up; k && open[(up = (k - 1) >> 1)][0] > it[0]; k = up) [open[up], open[k]] = [it, open[up]];
+    };
+    const next = (): number => {
+      const [, u] = open[0], it = open.pop()!;
+      if (!open.length) return u;
+      let k = 0;
+      for (let c = 1; c < open.length; k = c, c = 2 * k + 1) {
+        if (c + 1 < open.length && open[c + 1][0] < open[c][0]) c++;
+        if (open[c][0] >= it[0]) break;
+        open[k] = open[c];
+      }
+      open[k] = it;
+      return u;
+    };
     while (open.length) {
-      let bi = 0;
-      for (let k = 1; k < open.length; k++) if (dist.get(open[k])! < dist.get(open[bi])!) bi = k;
-      const u = open.splice(bi, 1)[0];
-      if (done.has(u)) continue;
-      done.add(u);
+      const u = next();
+      if (done[u]) continue;
+      done[u] = 1;
       if (goals.has(u) && u !== from) {
         const way = [u];
-        while (prev.get(way[0]) !== from) way.unshift(prev.get(way[0])!);
+        while (prev[way[0]] !== from) way.unshift(prev[way[0]]);
         return way;
       }
       for (const j of outE[edges[u].to]) {
         const e = edges[j];
         if (e.to === edges[u].from) continue;
-        const c = dist.get(u)! + (goals.has(j) ? 1 : cost(e)) + (Math.abs(turnAt(edges[u], e)) > 2.4 ? 400 : 0);
-        if (c < (dist.get(j) ?? Infinity)) {
-          dist.set(j, c);
-          prev.set(j, u);
-          open.push(j);
-        }
+        const c = dist[u] + (goals.has(j) ? 1 : cost(e)) + (Math.abs(turnAt(edges[u], e)) > 2.4 ? 400 : 0);
+        if (c >= dist[j]) continue;
+        dist[j] = c;
+        prev[j] = u;
+        add([c, j]);
       }
     }
     return null;

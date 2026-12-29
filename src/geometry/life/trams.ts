@@ -95,7 +95,9 @@ export async function buildTrams(T: TrafficData): Promise<Trams> {
     let d = 0;
     for (let k = 0; k + 1 < pts.length; k++) {
       const [ax, az] = pts[k], dx = pts[k + 1][0] - ax, dz = pts[k + 1][1] - az, l = Math.hypot(dx, dz) || 1;
+      const [x0, x1, z0, z1] = [Math.min(ax, ax + dx), Math.max(ax, ax + dx), Math.min(az, az + dz), Math.max(az, az + dz)];
       for (const { a, b, lights } of road.streets) {
+        if ((a[0] < x0 && b[0] < x0) || (a[0] > x1 && b[0] > x1) || (a[1] < z0 && b[1] < z0) || (a[1] > z1 && b[1] > z1)) continue;
         const ux = b[0] - a[0], uz = b[1] - a[1], det = dx * uz - dz * ux;
         const t = ((a[0] - ax) * uz - (a[1] - az) * ux) / det, u = ((a[0] - ax) * dz - (a[1] - az) * dx) / det;
         if (t < 0 || t > 1 || u < 0 || u > 1) continue;
