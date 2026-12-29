@@ -101,7 +101,7 @@ const N5: FrontPlan = {
   ],
 };
 pieces.lugeckArch5 = figlArch;
-pieces.lugeckWall5 = figlGround(L5, 4.8, 1.6);
+pieces.lugeckWall5 = figlGround(L5, 4.92, 1.6);
 pieces.lugeckRings5 = ringBand(0, L5, 8.45, '#665448', X5);
 
 // ---------------------------------------------------------------- Bäckerstraße 2, Zeltschneiderisches Haus

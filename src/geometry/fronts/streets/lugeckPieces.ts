@@ -284,7 +284,9 @@ export const figlArch: Draw = (p, { x0: x }) => {
   const r = 1.12, spring = 3.05, stone = '#a09789', z = -0.42, green = '#1f3b30';
   for (let i = 0; i < 11; i++) { const [a, b] = [Math.PI * (i / 11) + 0.012, Math.PI * ((i + 1) / 11) - 0.012]; p.arc(stone, x, spring, r, r + 0.36 + (i % 2) * 0.05, -0.1, 0.08 + chance(i) * 0.03, a, b, 3); }
   for (const s of [-1, 1]) for (let k = 0; k < 5; k++) { const w = 0.36 + (k % 2) * 0.08, [u, v] = s > 0 ? [r, r + w] : [-r - w, -r]; p.box(stone, x + u, x + v, k * 0.61, (k + 1) * 0.61 - 0.025, -0.1, 0.08 + chance(k, s + 4) * 0.03); }
-  p.arc('#2b2724', x, spring, 0, r, z - 0.02, z, 0, Math.PI, 16);
+  // jambs and vault behind the stones, so that no light comes through their joints
+  p.arc('#4b423e', x, spring, r + 0.005, r + 0.24, z - 0.02, -0.005, 0, Math.PI, 16); for (const k of [-1, 1]) p.box('#4b423e', x + (k > 0 ? r + 0.005 : -r - 0.24), x + (k > 0 ? r + 0.24 : -r - 0.005), 0, spring, z - 0.02, -0.005);
+  p.arc('#2b2724', x, spring, 0, r + 0.1, z - 0.02, z, 0, Math.PI, 16);
   // cream board of the lunette, cut round at the top, and the name on a green ribbon with folded ends
   p.arc('#d8d1bf', x, spring - 0.12, 0, r * 0.93, z, z + 0.05, 0.12, Math.PI - 0.12, 14); p.box(green, x - r, x + r, 2.7, 2.86, z, -0.1, true);
   for (let i = 0; i < 8; i++) { const [u, v] = [-1 + i / 4, -1 + (i + 1) / 4], at = (t: number): number => 2.8 + 0.05 * (1 - t * t); p.quad(green, [x + u * 0.98, at(u), -0.05], [x + v * 0.98, at(v), -0.05], [x + v * 0.98, at(v) + 0.29, -0.05], [x + u * 0.98, at(u) + 0.29, -0.05]); p.quad('#2c5042', [x + u * 0.98, at(u) + 0.29, -0.05], [x + v * 0.98, at(v) + 0.29, -0.05], [x + v * 0.98, at(v) + 0.29, -0.16], [x + u * 0.98, at(u) + 0.29, -0.16]); }
