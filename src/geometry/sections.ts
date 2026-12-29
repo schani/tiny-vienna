@@ -70,6 +70,8 @@ export class Sections {
   private left: number;
   /** resolves when all parts stand */
   readonly complete: Promise<void>;
+  /** and when all are put away: true if the storage took everything */
+  stored: Promise<boolean> = Promise.resolve(false);
   private finished!: () => void;
   private readonly arrived = new Set<Section>();
 
@@ -82,7 +84,7 @@ export class Sections {
   start(open: Promise<void>, done: (section: Section) => void): void {
     let pictures!: () => void;
     const drawn = new Promise<void>((go) => (pictures = go));
-    const stored: Array<Promise<unknown>> = [];
+    const stored: Array<Promise<Record<string, Blob>>> = [];
     for (const section of this.list) {
       const { built, kept } = this.builders.build(section.work, () => this.order(section));
       const shared = section.work.kind === 'shops';
@@ -110,7 +112,10 @@ export class Sections {
         if (!--this.left) this.finished();
       });
     }
-    void Promise.all([this.complete, ...stored]).then(() => this.builders.dismiss());
+    this.stored = Promise.all([this.complete, ...stored]).then(([, ...rest]) => {
+      this.builders.dismiss();
+      return rest.every((blobs) => !Object.keys(blobs).length);
+    });
   }
 
   /** one after the other, with a frame between if they take long */

@@ -59,7 +59,9 @@ Coordinates are metres from 48.2061° N, 16.37° E: x east, y up, z south.
 - `src/geometry/corrections.ts`: what the records get wrong: colours, things that are no buildings, and heights measured in the block model and the laser survey where the roof model has the level of the houses around a small yard
 - `src/geometry/stands.ts`: snack stands and lifts on the street, which the laser model takes for houses
 - `src/geometry/heroes/`: landmarks; each module returns its meshes and the building records it replaces
-- `src/geometry/heroes.ts`, `heroes.worker.ts`, `heroWorks.ts`, `parcel.ts`: build the landmarks in up to five workers at start. A module sees only its own copy of the city, so changes to the records belong in `corrections.ts`. `replaced.json` lists the records all landmarks replace; the console says so when it is out of date
+- `src/geometry/sections.ts`, `works.ts`, `builders.ts`: the city is built in parts, each a job for a worker (`Work`): squares of 256 m of houses, landmarks, the paving, the furniture in the streets, the pictures all shops share, the map of where one can walk. What is in view goes first; plain blocks stand in for houses that are still to come (`standIns`). A worker sees only its own copy of the city, so changes to the records belong in `corrections.ts`. `src/geometry/replaced.json` lists the records the landmarks in `heroes/` replace; the console says so when it is out of date
+- `src/geometry/store.ts`, `src/render/crate.ts`: of far parts the page holds only the coarse shapes. The fine ones lie in the browser's cache storage and come back when the view gets near (`Sections.look`); the next visit takes the whole city from there. Every build of the site has its own drawer (`__BUILD__`, see `vite.config.ts`), at most 1.6 GB; without storage they stay with the page as compressed blobs. The dev server stores nothing
+- `src/geometry/parcel.ts`: how a finished part travels from a worker to the page; pictures and materials that another part has brought already are shared
 - `src/geometry/ground.ts`, `paving.ts`, `streets.ts`, `ramps.ts`, `streetscape.ts`, `trees.ts`: ground and street
 - `src/geometry/terrain.ts`: lifts everything, modelled on a level street, onto the relief; hills are drawn three times as high (`RELIEF`), kerbs, walls and steps true to size
 - `src/geometry/shopRooms.ts`: the rooms behind shop windows with their lamps and daylight; `flowerbeds.ts`: beds and shrubs, plant by plant
@@ -88,7 +90,7 @@ Coordinates are metres from 48.2061° N, 16.37° E: x east, y up, z south.
 - `src/render/stage.ts`, `layer.ts`: everything that stands still is painted once into a picture larger than the screen; each frame lays it under what moves. New pictures are painted in portions over several frames, as many triangles at a time as the device can take; `Stage.time` measures at start how many that is
 - `src/minimap.ts`: the map in the corner while on foot
 - `src/render/detail.ts`: map tiles close up, simplified meshes from afar
-- `src/render/weld.ts`, `shapes.ts`, `detail.worker.ts`: workers join equal corners and cut the tiles; only their small result reaches the graphics card. Landmarks go through this in the workers that build them
+- `src/render/weld.ts`, `shapes.ts`, `detail.worker.ts`: workers join equal corners and cut the tiles; only their small result reaches the graphics card. Everything from the workers has gone through this already
 - `src/geometry/growing.ts`: number lists for the builders; plain ones take several times the memory
 - `src/render/canvases.ts`: lets go of drawn textures once they are on the graphics card
 - `src/render/compact.ts`: stores the corners of small meshes in less memory. The page keeps none: a click reads the depth of the picture and looks up the footprint there
@@ -101,6 +103,15 @@ Coordinates are metres from 48.2061° N, 16.37° E: x east, y up, z south.
 [docs/rendering-techniques.md](docs/rendering-techniques.md) judges some 340 rendering techniques for this map.
 
 URL parameters: `clock` (0–24), `season`, `weather` (`clear`, `rain`, `snow`, `fog`), `now`, `view`, `x`, `z`, `zoom`, `az`, `el`, `statue`, `cut=0`, `walk`. For checks on small machines `around=200` builds only the houses within 200 m of `x`, `z`.
+
+### Adding a landmark
+
+Two files in `src/geometry/landmarks/`, nothing to register:
+
+- `<key>.json`: `{ "title", "kicker", "about", "at": [x, z], "reach": radius in metres, "replaces": [ids of the records it stands for], "view": { "x", "z", "zoom", "azimuth", "tilt" } }`. The page reads all of them at the start: for the card, the list of landmarks and the tour, and to leave the records out of the ordinary houses
+- `<key>.ts`: `export default (data: CityData): HeroModuleResult => …`, see `heroes/heroTypes.ts`. It is loaded and built in a worker when its turn comes, by `at`. `data.buildings` holds all records, also the `context-…` ones. Model it on level ground; the relief is added afterwards. Helpers go into a folder beside it
+
+`npx tsc --noEmit` checks it, the console names whatever fails. The older modules in `heroes/` are listed with their places in `PLACES` in `src/geometry/heroes.ts`.
 
 ## Known gaps
 

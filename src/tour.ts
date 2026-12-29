@@ -1,4 +1,5 @@
 import type { IsometricCameraController } from './camera';
+import { LANDMARK_FILES } from './geometry/heroes';
 import type { Pt2 } from './types';
 
 interface Stop {
@@ -20,8 +21,16 @@ const STOPS: Stop[] = [
   { at: [-65, 325], zoom: 2.8, azimuth: 20 },
   { at: [70, 60], zoom: 4.5, azimuth: 0 },
   { at: [325, -20], zoom: 4.5, azimuth: -35 },
-  { at: [60, -45], zoom: 1.08, azimuth: -38 },
 ];
+{
+  // then round the landmarks that bring their own view, always on to the nearest, and at last the whole
+  const left = LANDMARK_FILES.map(([, { view: v }]): Stop => ({ at: [v.x, v.z], zoom: v.zoom, azimuth: v.azimuth, tilt: v.tilt }));
+  while (left.length) {
+    const [x, z] = STOPS[STOPS.length - 1].at, far = left.map(({ at }) => Math.hypot(at[0] - x, at[1] - z));
+    STOPS.push(...left.splice(far.indexOf(Math.min(...far)), 1));
+  }
+  STOPS.push({ at: [60, -45], zoom: 1.08, azimuth: -38 });
+}
 const STAY = 16;
 const TURN = 0.9;
 /** seconds without a touch before the tour starts by itself */

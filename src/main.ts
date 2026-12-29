@@ -32,7 +32,7 @@ import { buildTrees } from './geometry/trees';
 import { LANDMARK_FILES, landmarkSections, REPLACED } from './geometry/heroes';
 import { Builders } from './geometry/builders';
 import { Sections, share, squares, type Host, type Section, type View } from './geometry/sections';
-import { tidy } from './geometry/store';
+import { fetchKept, keep, tidy } from './geometry/store';
 import { prepare, type Built, type FileName, type Files, type Work } from './geometry/works';
 import replaced from './geometry/replaced.json';
 import { buildScenes } from './geometry/scenes';
@@ -87,7 +87,10 @@ async function init() {
   // for checks on small machines: only the houses within so many metres of the view, ?x=…&z=…&around=200
   const around = ['x', 'z', 'around'].map((k) => Number(new URLSearchParams(location.search).get(k)));
   const near = around[2] ? around : null;
-  builders.tell({ do: 'open', files, around: near, landmarks: REPLACED, now: true });
+  const cell = coarseness();
+  // after an earlier visit the workers find all their work done, and need not read the files
+  const again = !!(await fetchKept(`whole ${cell}`));
+  builders.tell({ do: 'open', files, around: near, landmarks: REPLACED, now: !again });
   const read = async <T,>(f: FileName, none: T): Promise<T> => (files[f] ? (JSON.parse(await files[f].text()) as T) : none);
   const data = await read<CityData>('city', null!);
   await breath();
@@ -175,7 +178,6 @@ async function init() {
   share(landmarks, records, records.flatMap((b, i) => (heroSkipIds.has(b.id) ? [i] : [])));
   const everywhere = { x: 0, z: 0, reach: 1e4, records: [] };
   const list: Section[] = [{ work: { kind: 'shops', id: 'shops' }, ...everywhere }, { work: { kind: 'ground', id: 'ground' }, ...everywhere }, { work: { kind: 'furniture', id: 'furniture' }, ...everywhere }, { work: { kind: 'walk', id: 'walk' }, ...everywhere }, ...squares(records, skip), ...landmarks];
-  const cell = coarseness();
   builders.tell({ do: 'site', site: { relief: getRelief(), skip, replaced: REPLACED, clearings, cell, mark: `${cell} ${near ?? ''}` } });
   void tidy();
   // messages only reach a new worker once the page has been idle for a moment
@@ -908,7 +910,8 @@ async function init() {
     look();
   });
   loading.add(0, 'Turning on the light…');
-  if (!sections.whole) {
+  const late = !sections.whole;
+  if (late) {
     stands = await sections.standIns(allBuildings, ((keys) => (i: number) => roofs?.colors.get(keys[i]))(roofKeys(allBuildings)));
     for (const [, m] of stands) {
       cutaway.adopt(m);
@@ -929,11 +932,14 @@ async function init() {
   loading.end();
 
   canvases.collect(scene);
+  void sections.stored.then((all) => all && !near && void keep(`whole ${cell}`, new Uint8Array(1)));
   void sections.complete.then(async () => {
     // the parts that came late take part in the light, and smoke
-    rise();
-    grid.renew();
-    grid.setLamps(shining());
+    if (late) {
+      rise();
+      grid.renew();
+      grid.setLamps(shining());
+    }
     const known = new Set(replaced);
     const missing = [...skipped].filter((id) => !known.has(id) && !LANDMARK_FILES.some(([, f]) => f.replaces.includes(id)));
     if (missing.length || replaced.some((id) => !skipped.has(id))) console.error('src/geometry/replaced.json is out of date, needs:', JSON.stringify([...skipped].sort()));

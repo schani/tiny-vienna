@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { edgeDepth, OUTLINE_BOX } from '../../outline';
+import { edgeDepth, GROWTH, OUTLINE_BOX } from '../../outline';
 import { breath, due } from '../../render/breath';
 import type { Pt2 } from '../../types';
 import { groundHeight, standingLift } from '../terrain';
@@ -22,7 +22,9 @@ const STEP = 3;
 /** how far ahead on their way people look, metres */
 const LOOK = 2.2;
 /** seconds between two looks round of people close up, from afar, a pixel tall, and out of the picture */
-const THINK = 0.1, GLANCE = 0.3, SPECK = 0.5, UNSEEN = 1;
+const THINK = 0.1, GLANCE = 0.3;
+/** the same for specks and for those out of the picture; the more there are, the more seldom each has its turn */
+const SPECK = 0.5 * Math.min(2, GROWTH), UNSEEN = Math.min(2, GROWTH);
 
 interface WEdge {
   a: number;
@@ -1107,7 +1109,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   const step = (i: number, ahead: number): void => {
     const ag = agents[i], { w } = ag;
     if (steps[i] === now) return;
-    const dt = Math.min(1, now - last[i]);
+    const dt = Math.min(2, now - last[i]);
     last[i] = steps[i] = now;
     w.catchUp();
     think(i, dt);
