@@ -899,12 +899,24 @@ type Goods = 'dresses' | 'bags' | 'cakes' | 'jewels' | 'books' | 'glasses' | 'no
 function dummy(p: Part, x: number, y: number, z: number, h: number, a: number, cloth: Mat, lower: Mat): void {
   const q = new Part(), skin = '#cfc6bb';
   q.lathe('#2a2a2c', [[0.16, 0], [0.16, 0.02], [0, 0.03]], 0, 0, 12);
-  for (const s of [-1, 1]) q.limb(skin, [s * 0.05, 0.02, s * 0.03], [s * 0.055, 0.5, 0], 0.028, 0.05, 7);
-  q.lathe(lower, [[0.15, 0.26], [0.13, 0.42], [0.105, 0.53], [0.085, 0.6]], 0, 0, 12); q.lathe(cloth, [[0.09, 0.58], [0.085, 0.63], [0.105, 0.74], [0.1, 0.8], [0.05, 0.845], [0.03, 0.86]], 0, 0, 12);
+  const kind = Math.floor(Math.abs(Math.sin(x * 57.3 + z * 11.1)) * 3);
+  if (kind === 1) { for (const s of [-1, 1]) { q.limb(lower, [s * 0.055, 0.06, s * 0.035], [s * 0.05, 0.54, 0], 0.045, 0.062, 8); q.ball('#241f1d', [s * 0.055, 0.03, s * 0.035 + 0.02], [0.03, 0.03, 0.055], 6); } q.lathe(lower, [[0.1, 0.5], [0.095, 0.6]], 0, 0, 12); }
+  else {
+    for (const s of [-1, 1]) q.limb(skin, [s * 0.05, 0.02, s * 0.03], [s * 0.055, 0.5, 0], 0.028, 0.05, 7);
+    // a skirt, or a coat that reaches down to the shins
+    if (kind) q.lathe(cloth, [[0.17, 0.2], [0.14, 0.4], [0.11, 0.53], [0.09, 0.6]], 0, 0, 12); else q.lathe(lower, [[0.15, 0.26], [0.13, 0.42], [0.105, 0.53], [0.085, 0.6]], 0, 0, 12);
+  }
+ q.lathe(cloth, [[0.09, 0.58], [0.085, 0.63], [0.105, 0.74], [0.1, 0.8], [0.05, 0.845], [0.03, 0.86]], 0, 0, 12);
   q.limb(skin, [0, 0.85, 0], [0, 0.9, 0], 0.027, 0.025, 6); q.ball(skin, [0, 0.95, 0.008], [0.044, 0.06, 0.052], 8);
   q.limb(cloth, [0.1, 0.8, 0], [0.15, 0.64, 0.02], 0.034, 0.026, 6); q.limb(skin, [0.15, 0.64, 0.02], [0.13, 0.49, 0.1], 0.022, 0.016, 6);
   q.limb(cloth, [-0.1, 0.8, 0], [-0.16, 0.65, -0.02], 0.034, 0.026, 6); q.limb(skin, [-0.16, 0.65, -0.02], [-0.1, 0.57, 0.1], 0.022, 0.016, 6);
   p.add(q, x, y, z, a, h);
+}
+
+/** walls and ceiling of a doorway that lies back from z0 to z1 */
+function porch(p: Part, m: Mat, x0: number, x1: number, y1: number, z0: number, z1: number): void {
+  p.quad(m, [x0, -1, z0], [x0, -1, z1], [x0, y1, z1], [x0, y1, z0], 0.85); p.quad(m, [x1, -1, z1], [x1, -1, z0], [x1, y1, z0], [x1, y1, z1], 0.85);
+  p.quad(m, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], 0.7); p.quad('#8a8478', [x0, 0.01, z0], [x1, 0.01, z0], [x1, 0.01, z1], [x0, 0.01, z1]);
 }
 
 /** Room of a shop window, open to the street: floor at y0, ceiling at y1, `deep` metres back from the plane z. Its things differ from window to window. */
@@ -1104,11 +1116,40 @@ export function ground2(p: Part, { x0 }: Place): void {
   sign(q, 'metal#cfd0cc', 'BURBERRY', 3.9, 3.42, 0.42, 0.07, true);
   open.forEach(([a, b], i) => {
     show(q, a, b, i === 2 ? 0.01 : 0.12, T, i === 2 ? -1.0 : -0.16, i === 2 ? 1.6 : 1.1, i === 2 ? 'bags' : 'dresses', i + 21, i % 2 ? '#c9b48e' : '#b9b2a4', '#7d7468');
-    if (i === 2) { q.quad(black, [a, -1, 0], [a, -1, -1], [a, T, -1], [a, T, 0], 0.9); q.quad(black, [b, -1, -1], [b, -1, 0], [b, T, 0], [b, T, -1], 0.9); q.quad('#d8d2c4', [a, T, -1], [b, T, -1], [b, T, 0], [a, T, 0], 0.8); q.quad('#8a8478', [a, 0.01, 0], [b, 0.01, 0], [b, 0.01, -1], [a, 0.01, -1]); }
+    if (i === 2) { porch(q, black, a, b, T, 0, -1); }
   });
   for (const x of [0.52, 1.75, 2.95, 4.65, 5.9, 7.12]) q.box(black, x - 0.05, x + 0.05, -1, T, -0.18, 0.05, true);
   q.box(black, 0.5, 2.95, 2.42, 2.5, -0.16, 0.02); q.box(black, 4.65, 7.1, 2.42, 2.5, -0.16, 0.02); q.box(black, 0.5, 2.95, -1, 0.12, -0.16, 0.03); q.box(black, 4.65, 7.1, -1, 0.12, -0.16, 0.03);
   // narrow show case at the right, granite at the left
   q.box(black, 7.3, 8.85, -1, 0.35, 0, 0.12, true); panel(q, 'metal#3a3c40', 7.3, 8.85, 0.35, 2.95, 0, 0.09, 0.12); q.box('lamp#b9ab96', 7.4, 8.75, 0.45, 2.85, 0, 0.03); dummy(q, 8.05, 0.5, 0.06, 2.0, -0.4, '#a8845a', '#a8845a');
+  p.add(q, x0, 0, 0);
+}
+
+// ---------------------------------------------------------------- ground floor of no. 5
+
+/** Pale stone, a brown door, two dark shops and a wide front of brown wood under the wooden storey. 27.1 m wide, 4.7 m high. */
+export function ground5(p: Part, { x0 }: Place): void {
+  const q = new Part(), L = 27.1, stone = '#d2cabb', brown = 'sash#6b4028', dark = 'sash#232021', H = 4.72;
+  const holes = [{ x: 1.85, w: 2.5, lo: 0.3, hi: 3.4 }, { x: 4.95, w: 2.5, lo: -1, hi: 3.4 }, { x: 8.3, w: 2.9, lo: -1, hi: 4.2 }, { x: 12.1, w: 3.9, lo: -1, hi: 4.35 }, { x: 16.45, w: 4.4, lo: -1, hi: 4.35 }, { x: 22.95, w: 7.9, lo: -1, hi: 4.5 }];
+  q.wall(stone, 0, L, -1, H, holes, 0, 0.3); q.run([[0, 0], [L, 0]], [[0, 4.42], [0.3, 4.5], [0.36, 4.56], [0.36, 4.62], [0, 4.72]], 'metal#6f6a64');
+  // the two openings in stone
+  sign(q, '#2a2826', 'FENDI', 3.4, 3.72, 0.34, 0.0);
+  show(q, 0.6, 3.1, 0.3, 3.4, -0.3, 1, 'dresses', 31, '#d6cdbd'); show(q, 3.7, 6.2, 0.02, 3.4, -0.3, 1.2, 'bags', 33, '#d6cdbd', '#b9ae9b'); for (const [a, b] of [[0.6, 3.1], [3.7, 6.2]]) panel(q, 'metal#8c8375', a, b, a < 1 ? 0.3 : 0, 3.4, -0.32, 0.06, 0.1); for (const x of [4.45, 5.45]) q.box('metal#8c8375', x - 0.03, x + 0.03, 0, 3.4, -0.32, -0.24);
+  // house door in panels of brown wood
+  q.box(brown, 6.85, 9.75, 3.3, 4.2, -0.3, -0.06); panel(q, brown, 7.0, 9.6, 3.42, 4.08, -0.06, 0.08, 0.05); for (const [a, b] of [[6.85, 7.3], [9.3, 9.75]]) { q.box(brown, a, b, -1, 3.3, -0.3, -0.06); panel(q, brown, a + 0.07, b - 0.07, 0.3, 1.5, -0.06, 0.05, 0.03); panel(q, brown, a + 0.07, b - 0.07, 1.7, 3.1, -0.06, 0.05, 0.03); }
+  q.box(brown, 7.3, 9.3, -1, 3.3, -0.75, -0.7); for (const s of [-1, 1]) for (const [a, b] of [[0.2, 0.95], [1.15, 2.95]]) panel(q, brown, 8.3 + s * 0.5 - 0.4, 8.3 + s * 0.5 + 0.4, a, b, -0.7, 0.08, 0.05); q.ball(GOLD2, [8.42, 1.05, -0.62], 0.04, 6); q.box('#26315c', 8.17, 8.43, 3.02, 3.2, -0.7, -0.68);
+  for (const u of [7.3, 9.3]) { if (u < 8) q.quad(brown, [u, -1, -0.1], [u, -1, -0.7], [u, 3.3, -0.7], [u, 3.3, -0.1], 0.8); else q.quad(brown, [u, -1, -0.7], [u, -1, -0.1], [u, 3.3, -0.1], [u, 3.3, -0.7], 0.8); }
+  // two shops behind dark boards
+  for (const [a, b, name, goods, k] of [[10.15, 14.05, 'WORLD OF ACCESSORIES', 'bags', 35], [14.25, 18.65, '', 'bags', 38]] as Array<[number, number, string, Goods, number]>) {
+    q.box(dark, a, b, 3.15, 4.35, -0.3, -0.02); q.box('#26292c', a + 0.12, b - 0.12, 3.25, 3.88, -0.02, 0.02); if (name) sign(q, '#e6e3da', name, (a + b) / 2, 3.46, 0.24, 0.02);
+    const c = a + (b - a) * 0.6; show(q, a, c, 0.45, 3.15, -0.3, 0.9, goods, k, k > 36 ? '#8a7f74' : '#cbb890'); show(q, c, b, 0.02, 3.15, -0.9, 1, 'dresses', k + 1, '#a89a84'); q.box(dark, a, c, -1, 0.45, -0.3, -0.02);
+    for (const x of [a + 0.05, a + (c - a) / 2, c, b - 0.05]) q.box(dark, x - 0.05, x + 0.05, -1, 3.15, -0.32, 0, true); q.box(dark, c, b, 2.4, 2.48, -0.9, -0.8); porch(q, dark, c, b, 3.15, 0, -0.9);
+    if (k > 36) for (const s of [0.4, 0.7]) q.box(dark, a, b, 3.88 + s * 0.4, 3.9 + s * 0.4, -0.02, 0.02);
+  }
+  // wide front of brown wood: board of black glass, three windows between posts, the door in the second
+  const [a, b] = [19.0, 26.9]; q.box(brown, a, b, 3.62, 4.5, -0.3, 0.1); q.box('#1a1614', a + 0.35, b - 0.35, 3.86, 4.3, 0.1, 0.12); sign(q, 'metal#8e6f3a', 'GUCCI', a + 2.4, 3.96, 0.26, 0.12, true); q.run([[a, 0.1], [b, 0.1]], [[0, 4.32], [0.05, 4.34], [0.1, 4.44], [0.1, 4.5], [-0.1, 4.52]], brown);
+  const posts = [a + 0.14, 21.3, 23.3, b - 0.14]; for (const x of posts) { q.box(brown, x - 0.14, x + 0.14, -1, 3.62, -0.3, 0.1, true); panel(q, brown, x - 0.1, x + 0.1, 0.5, 3.4, 0.1, 0.03, 0.02); }
+  show(q, posts[0] + 0.14, posts[1] - 0.14, 0.25, 3.5, -0.2, 1.0, 'bags', 41, '#d9d3c6'); show(q, posts[2] + 0.14, posts[3] - 0.14, 0.25, 3.5, -0.2, 1.1, 'dresses', 44, '#7a4d33', '#5a3524'); show(q, posts[1] + 0.14, posts[2] - 0.14, 0.02, 3.5, -0.9, 1.4, 'bags', 47, '#8a6a4a', '#4a2e22');
+  for (const [u, v] of [[posts[0], posts[1]], [posts[2], posts[3]]]) q.box(brown, u, v, -1, 0.25, -0.3, 0.06); q.box('metal#b08d45', posts[1] + 0.14, posts[2] - 0.14, 2.5, 2.56, -0.9, -0.84); porch(q, brown, posts[1] + 0.14, posts[2] - 0.14, 3.5, 0, -0.9); q.box('metal#b08d45', 22.28, 22.32, 0, 2.5, -0.9, -0.84);
   p.add(q, x0, 0, 0);
 }
