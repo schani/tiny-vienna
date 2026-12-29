@@ -37,7 +37,7 @@ const N6: FrontPlan = {
     { is: 'piece', name: 'stephansplatzSeams6', at: -1, y: 0 }, { is: 'piece', name: 'stephansplatzArcade6', at: -1, y: 0 },
     { is: 'awning', at: [2], w: 2.2, y: 3.36, z: 0.46, awning: { m: '#2b2b2d', d: 1.15, valance: 0.22 } }, { is: 'awning', at: [6], w: 2.2, y: 3.36, z: 0.46, awning: { m: '#a5a6a4', d: 1.05, valance: 0.24, s: 'LUXARDO', ink: '#55575a' } },
     // it hangs from a mast on the island within the ramp of the garage
-    { is: 'piece', name: 'stephansplatzMast6', at: -1, y: 0 }, { is: 'banner', at: [k6(34.08)], y: 8.72, z: 10.86, banner: { m: '#aaa9b8', w: 0.98, h: 5.3, gap: 0.02, flat: true, s: 'DOM MUSEUM WIEN', ink: '#3b3a55' } },
+    { is: 'piece', name: 'stephansplatzMast6', at: -1, y: 0 }, { is: 'banner', at: [k6(34.08)], y: 8.72, z: 10.86, banner: { m: '#aaa9b8', w: 0.98, h: 5.3, gap: 0.02, flat: true, s: 'DOM MUSEUM WIEN', ink: '#3b3a55', way: 'down' } },
   ],
 };
 pieces.stephansplatzSeams6 = (p, at) => N6.rows.slice(0, 4).forEach((r) => {

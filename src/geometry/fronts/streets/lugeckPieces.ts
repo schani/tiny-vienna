@@ -1,5 +1,5 @@
 import { Part, type Mat, type V3, type Win } from '../../heroes/iconicKit';
-import { festoon, leaf, mask, rosette, vase } from '../../heroes/ringOrnament';
+import { leaf, mask, vase } from '../../heroes/ringOrnament';
 import { shield } from '../../landmarks/arkaden/house';
 import { joints, tendril } from '../../landmarks/arkaden/kit';
 import type { Place } from '../plan';
@@ -368,6 +368,93 @@ export const zeltGround = (long: number, top: number): Draw => (p, at) => {
   }
   for (const c of [17.35, 20.55, 23.45]) { p.box('#4a443c', c - 0.26, c + 0.26, 1.0, 2.05, 0, 0.16); p.flat('glow#d8c7a0', c - 0.21, c + 0.21, 1.06, 2.0, 0.165); p.quad('metal#b7b6b0', [c - 0.36, 2.1, 0.42], [c + 0.36, 2.1, 0.42], [c + 0.2, 2.42, 0.02], [c - 0.2, 2.42, 0.02]); for (const e of [-1, 1]) p.tri('metal#a5a49e', ...((e > 0 ? [[c + 0.36, 2.1, 0.42], [c + 0.3, 2.1, 0], [c + 0.2, 2.42, 0.02]] : [[c - 0.3, 2.1, 0], [c - 0.36, 2.1, 0.42], [c - 0.2, 2.42, 0.02]]) as [V3, V3, V3])); p.detail(0.1, () => { for (let k = 0; k < 5; k++) p.box(['#5d2f28', '#2f3b46', '#a58a5a'][k % 3], c - 0.17 + (k % 2) * 0.18, c - 0.03 + (k % 2) * 0.18, 1.12 + Math.floor(k / 2) * 0.28, 1.32 + Math.floor(k / 2) * 0.28, 0.165, 0.2); }); }
 };
-void rosette; void vase; void festoon; void joints;
 /** posts of the wall between the two halves of a pair: [middle, sill, head], `w` wide */
 export const mullions = (list: Array<[number, number, number]>, w: number, m: Mat, trim: Mat): Draw => (p) => { for (const [x, lo, hi] of list) { p.box(m, x - w / 2, x + w / 2, lo, hi, -0.26, 0.0); p.box(trim, x - w / 2, x + w / 2, lo, hi, 0, 0.05); p.box(trim, x - w / 2 - 0.03, x + w / 2 + 0.03, hi - 0.1, hi, 0, 0.08); } };
+
+/** strips of wall in raised bands: [from, to] over the heights [from, to] */
+export const banded = (strips: Pt[], spans: Pt[], h: number, m: Mat, d = 0.06): Draw => (p) => { for (const [a, b] of strips) for (const [u, v] of spans) p.courses(m, a, b, u, v, 0, d, h, [], 0, 0.09); };
+
+// ---------------------------------------------------------------- B\u00e4ckerstra\u00dfe 3
+/** ground floor in wide flat courses: [middle, width, foot, head, what]; round the portal nothing */
+export const flatCourses = (long: number, top: number, holes: Array<[number, number, number, number, 'door' | 'shop']>, m: Mat, dark: Mat): Draw => (p) => {
+  const wins = holes.map(([x, w, lo, hi]): Win => ({ x, w, lo, hi }));
+  p.wall(m, 0, long, 0, top, wins, 0, 0.3); p.courses(m, 0, long, 0.62, top - 0.1, 0, 0.03, 0.62, wins, 0, 0.035);
+  for (const [x, w, lo, hi, what] of holes) {
+    const [a, b] = [x - w / 2, x + w / 2]; if (w > 2.4) continue;
+    if (what === 'door') { p.flat('#8e9490', a, b, 0, hi, -0.75); for (const [u, i, o] of [[a, 0, -0.75], [b, -0.75, 0]]) p.quad('#a9aca6', [u, 0, i], [u, 0, o], [u, hi, o], [u, hi, i]); p.box('sash#33302d', a + 0.3, b - 0.1, 0, hi - 0.15, -0.74, -0.68); continue; }
+    p.shop('fashion', a + 0.05, b - 0.05, lo + 0.05, hi - 0.05, -0.12, { frame: 'sash#25211f', unit: [a, b] });
+    for (const [c, d, e, g] of [[a, a + 0.07, lo, hi], [b - 0.07, b, lo, hi], [a, b, lo, lo + 0.07], [a, b, hi - 0.07, hi]]) p.box('sash#25211f', c, d, e, g, -0.16, 0.05, true);
+    // the stones over an opening fan out
+    for (const [u, t] of [[-0.42, -0.62], [0.42, 0.62]]) { const [c, d] = [x + u * w, x + t * w]; p.quad(dark, [Math.min(c, c + 0.03), hi + 0.02, 0.032], [Math.max(c, c + 0.03), hi + 0.02, 0.032], [d + 0.03, Math.min(top - 0.12, hi + 0.62), 0.032], [d, Math.min(top - 0.12, hi + 0.62), 0.032]); }
+  }
+};
+/** gate between two pilasters set at an angle, each with a vase; between them a bowed balcony with a rail of scrolls */
+export const vaseGate = (m: Mat, wood: Mat): Draw => (p, { x0: x }) => {
+  const r = 1.45, spring = 3.05, rise = 0.82, top = 4.72, n = 12, z = 0.2, arch = (t: number): number => spring + rise * Math.sqrt(Math.max(0, 1 - t * t));
+  for (let i = 0; i < n; i++) { const [a, b] = [-Math.cos((Math.PI * i) / n), -Math.cos((Math.PI * (i + 1)) / n)]; p.quad(m, [x + a * r, arch(a), z], [x + b * r, arch(b), z], [x + b * r, top, z], [x + a * r, top, z]); p.quad(m, [x + a * r, arch(a), -0.35], [x + b * r, arch(b), -0.35], [x + b * r, arch(b), z], [x + a * r, arch(a), z], 0.8); }
+  for (const s of [-1, 1]) { p.quad(m, ...((s < 0 ? [[x - r, 0, z], [x - r, 0, -0.35], [x - r, spring, -0.35], [x - r, spring, z]] : [[x + r, 0, -0.35], [x + r, 0, z], [x + r, spring, z], [x + r, spring, -0.35]]) as [V3, V3, V3, V3]), 0.9); p.box(m, Math.min(x + s * r, x + s * 1.75), Math.max(x + s * r, x + s * 1.75), 0, top, 0, z); }
+  coping(p, m, Array.from({ length: 13 }, (_, i): Pt => { const t = -Math.cos((Math.PI * i) / 12); return [x + t * (r + 0.06), arch(t) + 0.05]; }), 0.12, z, z + 0.07); p.box(m, x - 0.17, x + 0.17, spring + rise - 0.02, top, z, z + 0.12);
+  // leaves of the gate with pyramids in their fields
+  p.flat(wood, x - r, x + r, 0, spring + rise, -0.33); p.box(wood, x - r, x + r, spring - 0.08, spring + 0.06, -0.33, -0.2, true); p.box(wood, x - 0.05, x + 0.05, 0, spring, -0.33, -0.2); p.box('metal#b39a55', x + 0.12, x + 0.32, 1.35, 1.41, -0.27, -0.2);
+  for (const s of [-1, 1]) for (const [c, d] of [[0.2, 0.85], [1.0, 2.1], [2.22, 2.88]]) { const [a, b] = [x + s * 0.74 - 0.56, x + s * 0.74 + 0.56], [u, v] = [(a + b) / 2, (c + d) / 2]; p.box(wood, a, b, c, d, -0.33, -0.28); for (const [e, g] of [[[a, c], [b, c]], [[b, c], [b, d]], [[b, d], [a, d]], [[a, d], [a, c]]] as Array<[Pt, Pt]>) p.tri(wood, [e[0], e[1], -0.28], [g[0], g[1], -0.28], [u, v, -0.17]); }
+  for (const s of [-1, 1]) {
+    const q = new Part();
+    q.box(m, -0.36, 0.36, 0, 0.72, -0.4, 0.4); q.box(m, -0.3, 0.3, 0.72, 0.84, -0.4, 0.34, true); q.box(m, -0.24, 0.24, 0.84, 4.2, -0.4, 0.24); q.box(m, -0.17, 0.17, 1.05, 4.0, 0.24, 0.27); q.box(m, -0.3, 0.3, 4.2, 4.42, -0.4, 0.32, true);
+    q.box(m, -0.25, 0.25, 4.42, 5.2, -0.4, 0.26); q.detail(0.08, () => { for (const u of [-0.14, 0, 0.14]) q.box('#aaa69c', u - 0.035, u + 0.035, 4.6, 5.05, 0.26, 0.263); });
+    q.run([[-0.25, 0.26], [0.25, 0.26]], [[0, 5.2], [0.12, 5.28], [0.12, 5.36], [0.34, 5.52], [0.4, 5.62], [0.4, 5.72], [0, 5.78]], m); q.box(m, -0.62, 0.62, 5.5, 5.72, -0.4, 0.34, true);
+    q.curve(() => vase(q, '#dedcd4', 0, 5.72, 0.12, 1.25)); p.add(q, x + s * 2.02, 0, 0.12, s * 0.5);
+    p.run(s < 0 ? [[x - 2.0, 0.2], [x - 1.2, 0.34]] : [[x + 1.2, 0.34], [x + 2.0, 0.2]], [[0, 5.2], [0.1, 5.3], [0.26, 5.5], [0.3, 5.7], [0, 5.76]], m);
+  }
+  // balcony
+  const g = 20, bow = (i: number, grow = 0): Pt => { const a = Math.PI * (1 - i / g); return [x + Math.cos(a) * (1.52 + grow), 0.18 + Math.sin(a) * (0.92 + grow)]; }, shape: Pt[] = [[-1.3, 4.45], [-0.75, 4.5], [-0.12, 4.66], [0, 4.76], [0.06, 4.8], [0.06, 4.94], [0, 4.97]];
+  p.curve(() => { for (let k = 0; k + 1 < shape.length; k++) for (let i = 0; i < g; i++) { const w = (j: number, e: number): Pt => { const [u, v] = bow(j); const t = 1 + e / 1.52; return [x + (u - x) * t, v * t]; }, [a, b, c, d] = [w(i, shape[k][0]), w(i + 1, shape[k][0]), w(i + 1, shape[k + 1][0]), w(i, shape[k + 1][0])]; p.quad(m, [a[0], shape[k][1], a[1]], [b[0], shape[k][1], b[1]], [c[0], shape[k + 1][1], c[1]], [d[0], shape[k + 1][1], d[1]]); } });
+  for (let i = 0; i < g; i++) p.quad(m, [bow(i)[0], 4.97, 0], [bow(i)[0], 4.97, bow(i)[1]], [bow(i + 1)[0], 4.97, bow(i + 1)[1]], [bow(i + 1)[0], 4.97, 0]);
+  const iron = 'iron#1f2123';
+  for (let i = 0; i < g; i += 2) p.on(bow(i, -0.06), bow(i + 2, -0.06), (q, long) => {
+    for (const y of [5.02, 5.92]) q.box(iron, 0, long, y, y + 0.045, -0.02, 0.025, true); q.box(iron, -0.012, 0.012, 5.02, 5.95, -0.012, 0.012);
+    q.detail(0.05, () => { for (const [u, y, e] of [[0.27, 5.25, 0.13], [0.73, 5.68, 0.13], [0.73, 5.25, 0.1], [0.27, 5.68, 0.1]]) { q.arc(iron, long * u, y, e - 0.022, e, -0.008, 0.012, 0, Math.PI * 1.7, 8); q.arc(iron, long * u + 0.02, y, e * 0.45, e * 0.45 + 0.02, -0.008, 0.012, 0.5, Math.PI * 1.9, 6); } q.limb(iron, [long * 0.5, 5.06, 0], [long * 0.5, 5.92, 0], 0.012, 0.012, 4); });
+  });
+  p.curve(() => p.ball('metal#c49a3a', [bow(5)[0], 5.62, bow(5)[1] + 0.03], [0.1, 0.12, 0.05], 7));
+  for (const [s, t] of [[-1, 'N\u00ba'], [1, '3']] as Array<[number, string]>) { p.box('sash#e6e3da', x + s * 2.0 - 0.15, x + s * 2.0 + 0.15, 3.78, 4.1, 0.38, 0.42); p.text('#26282a', t, x + s * 2.0, 3.85, 0.19, 0.421, 0.004); }
+};
+
+// ---------------------------------------------------------------- Wollzeile 6-8
+/** dress of the first floor over the shops: flat arches in the windows, frames with a head, pilaster strips with carved capitals and triglyphs under the ledge. `strips`: where strips stand */
+export const mezzanine = (axes: number[], strips: number[], w: number, m: Mat, wall: Mat): Draw => (p) => {
+  axes.forEach((x) => {
+    flatArch(p, wall, x, w, 6.7, 0.3, -0.28, 0, 6);
+    const line = (g: number): Pt[] => [[x - w / 2 - g, 5.7], ...Array.from({ length: 9 }, (_, i): Pt => { const t = i / 4 - 1; return [x + t * (w / 2 + g), 6.7 + g - 0.3 * t * t]; }), [x + w / 2 + g, 5.7]];
+    coping(p, m, line(0.06).slice(1, -1), 0.1, 0, 0.07); coping(p, m, line(0.2).slice(1, -1), 0.08, 0, 0.13); for (const s of [-1, 1]) { p.box(m, x + s * (w / 2 + 0.11) - 0.05, x + s * (w / 2 + 0.11) + 0.05, 5.0, 6.46, 0, 0.07); p.box(m, x + s * (w / 2 + 0.24) - 0.05, x + s * (w / 2 + 0.24) + 0.05, 5.0, 6.56, 0, 0.12); }
+    mask(p, m, x, 7.12, 0.08, 0.39); p.box(m, x - w / 2 - 0.45, x + w / 2 + 0.45, 4.84, 5.0, 0, 0.16, true); p.box(m, x - w / 2 - 0.38, x + w / 2 + 0.38, 4.7, 4.84, 0, 0.09);
+  });
+  for (const x of strips) {
+    p.box(m, x - 0.27, x + 0.27, 3.85, 6.2, 0, 0.1); p.box(m, x - 0.33, x + 0.33, 6.62, 6.74, 0, 0.24, true); p.box(m, x - 0.29, x + 0.29, 6.2, 6.27, 0, 0.15); p.curve(() => { p.ball(m, [x, 6.44, 0.1], [0.27, 0.17, 0.12], 6); for (const s of [-1, 1]) p.ball(m, [x + s * 0.21, 6.52, 0.14], [0.1, 0.09, 0.09], 5); });
+    p.box(m, x - 0.25, x + 0.25, 6.74, 7.5, 0, 0.12); p.detail(0.09, () => { for (const u of [-0.14, 0, 0.14]) p.box(wall, x + u - 0.02, x + u + 0.02, 6.86, 7.42, 0.12, 0.15); });
+  }
+};
+/** pairs of fluted brackets that carry the great cornice between the small windows */
+export const bracketPairs = (xs: number[], y0: number, y1: number, m: Mat): Draw => (p) => { for (const x of xs) for (const s of [-1, 1]) { const [a, b] = [x + s * 0.24 - 0.15, x + s * 0.24 + 0.15], h = y1 - y0; p.box(m, a, b, y0, y0 + h * 0.55, 0, 0.12); p.quad(m, [a, y0 + h * 0.4, 0.12], [b, y0 + h * 0.4, 0.12], [b, y0 + h * 0.85, 0.38], [a, y0 + h * 0.85, 0.38]); p.box(m, a, b, y0 + h * 0.85, y1, 0, 0.4); for (const [u, e] of [[a, -1], [b, 1]]) p.tri(m, ...((e < 0 ? [[u, y0 + h * 0.4, 0], [u, y0 + h * 0.4, 0.12], [u, y0 + h * 0.85, 0.38]] : [[u, y0 + h * 0.4, 0.12], [u, y0 + h * 0.4, 0], [u, y0 + h * 0.85, 0.38]]) as [V3, V3, V3])); p.detail(0.09, () => { for (const u of [-0.05, 0.05]) p.box(m, (a + b) / 2 + u - 0.018, (a + b) / 2 + u + 0.018, y0 + 0.1, y0 + h * 0.5, 0.12, 0.145); }); } };
+/** round balcony of stone with a closed parapet over a bell, `half` wide, the floor at y */
+export const stoneBow = (half: number, d: number, m: Mat): Draw => (p, { x0: x, y }) => {
+  const n = 20, at = (t: number, i: number): Pt => { const a = Math.PI * (1 - i / n); return [x + Math.cos(a) * half * t, Math.sin(a) * d * t]; };
+  const shape: Pt[] = [[0.3, -1.35], [0.42, -1.1], [0.72, -0.72], [0.95, -0.46], [1.1, -0.36], [1.1, -0.16], [1.0, -0.1], [0.96, -0.04], [0.96, 0.78], [1.06, 0.84], [1.06, 0.98], [0.88, 1.0]];
+  p.curve(() => { for (let k = 0; k + 1 < shape.length; k++) for (let i = 0; i < n; i++) { const [[s, a], [t, b]] = [shape[k], shape[k + 1]], [e, f, g, h] = [at(s, i), at(s, i + 1), at(t, i + 1), at(t, i)]; p.quad(m, [e[0], y + a, e[1]], [f[0], y + a, f[1]], [g[0], y + b, g[1]], [h[0], y + b, h[1]]); } });
+  for (const s of [-1, 1]) { const u = x + s * (half + 0.12); p.box(m, u - 0.26, u + 0.26, y - 0.16, y + 1.0, 0, 0.42, true); p.box(m, u - 0.32, u + 0.32, y - 0.4, y - 0.14, 0, 0.5, true); p.curve(() => { p.ball(m, [u, y - 0.62, 0.2], [0.2, 0.3, 0.24], 8); p.ball(m, [u, y - 1.05, 0.12], [0.16, 0.3, 0.14], 7); }); }
+};
+/** the watchmaker's clock on its arrow, standing out over the street */
+export const watchSign = (name: string): Draw => (p, { x0: x, y }) => {
+  const red = '#7f2a30', gilt = 'metal#c8a55c';
+  for (const s of [-1, 1]) {
+    const q = new Part(), e = s > 0 ? 1 : -1, at = (u: number): number => e * u; // u: metres from the wall
+    const line = (m: Mat, pts: Pt[], z: number): void => { const c = pts.map(([u, v]): V3 => [at(u), v, z]), o = e > 0 ? c : [...c].reverse(); for (let i = 1; i + 1 < o.length; i++) q.tri(m, o[0], o[i], o[i + 1]); };
+    line(red, [[0.15, -0.35], [2.35, -0.35], [2.75, 0.0], [2.35, 0.4], [0.15, 0.4]], 0.14); line(red, [[0.75, -0.95], [2.15, -0.95], [2.15, -0.35], [0.75, -0.35]], 0.12);
+    q.text(gilt, name, at(1.25), -0.16, 0.36, 0.141, 0.03); q.text(gilt, 'UHREN', at(1.45), -0.84, 0.36, 0.121, 0.03);
+    q.arc('#e4e4df', at(1.9), 1.05, 0, 0.62, 0.0, 0.2, 0, Math.PI * 2, 22); q.arc(red, at(1.9), 1.05, 0.62, 0.7, 0.0, 0.24, 0, Math.PI * 2, 22);
+    for (let k = 0; k < 12; k++) { const a = (k * Math.PI) / 6; q.limb(red, [at(1.9) + Math.sin(a) * 0.45, 1.05 + Math.cos(a) * 0.45, 0.205], [at(1.9) + Math.sin(a) * 0.58, 1.05 + Math.cos(a) * 0.58, 0.205], 0.02, 0.035, 4); }
+    q.limb(red, [at(1.9), 1.05, 0.215], [at(1.9) + 0.3, 1.0, 0.215], 0.04, 0.03, 4); q.limb(red, [at(1.9), 1.05, 0.215], [at(1.9) + 0.16, 0.58, 0.215], 0.035, 0.025, 4);
+    p.add(q, x, y, 0, s > 0 ? -Math.PI / 2 : Math.PI / 2);
+  }
+  // edges
+  p.box(red, x - 0.14, x + 0.14, y + 0.38, y + 0.4, 0.15, 2.35, true); p.box(red, x - 0.14, x + 0.14, y - 0.36, y - 0.34, 0.15, 2.35, true); p.box(red, x - 0.12, x + 0.12, y - 0.95, y - 0.35, 0.75, 2.15, true); for (const [v, w] of [[-0.35, 0.0], [0.0, 0.4]]) p.quad(red, [x - 0.14, y + v, v < 0 ? 2.35 : 2.75], [x + 0.14, y + v, v < 0 ? 2.35 : 2.75], [x + 0.14, y + w, v < 0 ? 2.75 : 2.35], [x - 0.14, y + w, v < 0 ? 2.75 : 2.35]);
+  for (const v of [-0.2, 0.25]) p.box('iron#2b2c2e', x - 0.05, x + 0.05, y + v, y + v + 0.08, 0, 0.3);
+};

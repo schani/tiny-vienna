@@ -1,5 +1,5 @@
 import { type FrontMember, type FrontPlan, type FrontRow, type Pieces, spot } from '../plan';
-import { cases, diamonds, dress6, figlArch, flatArcade, hofBack, hofFront, madonna, mullions, passage, ringBand, taverns, zeltGround, zeltStucco } from './lugeckPieces';
+import { banded, bracketPairs, cases, diamonds, dress6, figlArch, flatArcade, flatCourses, hofBack, hofFront, madonna, mezzanine, mullions, passage, ringBand, stoneBow, taverns, vaseGate, watchSign, zeltGround, zeltStucco } from './lugeckPieces';
 
 /** Lugeck and the beginnings of Wollzeile and Bäckerstraße, house by house after photographs; how the plans are written: ../README.md */
 export const pieces: Pieces = {};
@@ -12,9 +12,9 @@ const HOF: FrontPlan = {
   house: 'w109296057', photos: ['pmx:d5c6b5f3-9e7f-4f3c-a1b8-013c1d971d51', 'commons:Lugeck.jpg', 'commons:Lugeck 2.jpg', 'commons:Regensburger Hof from above.jpg', 'commons:Wien 01 Lugeck a.jpg'],
   shop: -1, open: true, bare: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 25, 26, 27, 28, 29, 30, 31], top: 25.3, clear: 24, wall: '#d9d6d0', trim: '#dedbd5', rough: '#d3d0ca', sashes: 'sash#4a2f27',
   lines: [
-    { edges: [11], n: 7, pad: [1.7, 1.7] }, { edges: [10], n: 1, pad: [1.6, 1.9] }, { edges: [9, 8, 7, 6, 5, 4, 3], at: [], out: [[-1, 0, -0.9]] },
+    { edges: [11], n: 7, pad: [1.7, 1.7] }, { edges: [10], n: 1, pad: [1.6, 1.9] }, { edges: [9, 8, 7, 6, 5, 4, 3], at: [] },
     { edges: [2, 1, 0], at: [3.3 / 13.26, 9.94 / 13.26], out: [[-1, 2, -1.2]], rows: { 0: null, 1: null } },
-    { edges: [31, 30, 29, 28, 27, 26, 25], at: [], out: [[-1, 0, -0.9]] }, { edges: [24], n: 1, pad: [1.9, 1.6] }, { edges: [23], n: 7, pad: [1.7, 1.7] },
+    { edges: [31, 30, 29, 28, 27, 26, 25], at: [] }, { edges: [24], n: 1, pad: [1.9, 1.6] }, { edges: [23], n: 7, pad: [1.7, 1.7] },
   ],
   rows: [
     { y: [-1, -0.9], at: [] },
@@ -126,4 +126,71 @@ const ZELT: FrontPlan = {
 pieces.lugeckZeltGround = zeltGround(LZ, 4.2); pieces.lugeckZeltStucco = (p, at) => { zeltStucco(XZ.map(([x, w]) => [x, w / 2]), LZ)(p, at); mullions(XZ.slice(0, 4).flatMap(([x]): Array<[number, number, number]> => [[x, 4.6, 6.6], [x, 8.5, 10.25], [x, 12.35, 13.85]]), 0.26, '#c8bc9f', '#cbbfa3')(p, at); }; pieces.lugeckMadonna = madonna;
 pieces.lugeckZeltBlocks = diamonds([[0, 0.5], [LZ - 0.6, LZ]], 0.6, 14.0, '#c9c2b2', '#a89c84');
 
-export const fronts: FrontPlan[] = [HOF, N6, N3, N5, ZELT];
+// ---------------------------------------------------------------- Köllnerhofgasse 2, the ochre house opposite; its twin is Lugeck 3
+const LK = 14.3, OCHRE = '#cbbd9c', OCHRET = '#c2b18a';
+const K2: FrontPlan = {
+  house: 'w109138044', photos: ['pmx:70738618-5a33-4ba2-b396-66a49cce0f5c', 'commons:Die Köllnerhofgasse zwischen Lugeck und Fleischmarkt in der Wiener Innenstadt - panoramio.jpg'],
+  shop: 4.7, top: 20.4, base: '#c4b592', wall: OCHRE, trim: OCHRET, sashes: PALE,
+  lines: [{ edges: [10], n: 10, pad: [1.7, 2.9] }, { edges: [11], at: shares(LK, [2.2, 5.35, 8.55, 11.8]) }],
+  rows: [
+    { y: [4.7, 9.05], w: 1.2, lo: 5.85, hi: 7.95, frame: 0.13, sill: true, apron: 'panel', head: 'slab', frieze: 0.32, out: 0.36, sash: [2, 3] },
+    { y: [9.05, 12.6], w: 1.2, lo: 9.8, hi: 11.85, frame: 0.13, sill: true, apron: 'panel', sash: [2, 3] },
+    { y: [12.6, 16.95], w: 1.15, lo: 14.0, hi: 15.8, frame: 0.13, sill: true, head: 'slab', frieze: 0.2, out: 0.32, sash: [2, 2] },
+    { y: [16.95, 20.4], w: 1.1, lo: 17.55, hi: 18.95, frame: 0.13, sill: true, sash: [2, 2] },
+  ],
+  members: [{ is: 'belt', y: [4.7, 4.98], d: 0.18 }, { is: 'belt', y: [12.6, 12.95], d: 0.28 }, { is: 'cornice', y: [19.5, 20.4], d: 0.6, under: 'none', roof: 'tile#7d4a3a' }],
+};
+
+// ---------------------------------------------------------------- Bäckerstraße 3
+const LB = 21.8, XB = [1.5, 4.8, 7.55, 10.9, 14.25, 17.0, 20.3], CREAM = '#d5cfc3', YOLK = '#c2a062', STONE = '#b3a89c';
+const swung: Partial<FrontRow> = { head: 'swung', frieze: 0.42, rise: 0.62, out: 0.34 };
+const B3: FrontPlan = {
+  house: 'r1549888', photos: ['commons:Bäckerstraße 3.jpg'],
+  shop: -1, open: true, bare: [8], top: 17.7, wall: CREAM, trim: YOLK, sashes: 'sash#3a2822',
+  lines: [{ edges: [8], at: shares(LB, XB) }],
+  rows: [
+    { y: [-1, -0.9], at: [] },
+    { y: [4.55, 9.95], w: 1.4, lo: 5.6, hi: 8.25, frame: 0.2, sill: true, apron: 'panel', head: 'slab', frieze: 0.42, out: 0.3, sash: [2, 4], bays: { 2: swung, 3: { ...swung, lo: 4.98, sill: false, rise: 0.75 }, 4: swung } },
+    { y: [9.95, 13.75], w: 1.4, lo: 10.4, hi: 12.3, frame: 0.2, sill: true, head: 'slab', frieze: 0.28, out: 0.3, sash: [2, 3], bays: { 2: { head: 'segment', rise: 0.42 }, 3: { head: 'gable', rise: 0.45 }, 4: { head: 'segment', rise: 0.42 } } },
+    { y: [13.75, 17.7], w: 1.4, lo: 14.05, hi: 15.75, frame: 0.18, sill: true, sash: [2, 3] },
+  ],
+  members: [
+    { is: 'piece', name: 'lugeckGround3B', at: -1, y: 0 }, { is: 'piece', name: 'lugeckGate3B', at: 3, y: 0 }, { is: 'piece', name: 'lugeckStrips3B', at: -1, y: 0 },
+    { is: 'belt', y: [4.4, 4.62], d: 0.16, m: STONE }, { is: 'belt', y: [15.98, 16.1], d: 0.08 }, { is: 'cornice', y: [16.25, 17.7], d: 0.75, under: 'none', roof: 'tile#5f544c' },
+    { is: 'panel', at: [0, 1, 5, 6], w: 1.5, y: [13.42, 13.75], d: 0.04 },
+  ],
+};
+pieces.lugeckGround3B = flatCourses(LB, 4.45, [[1.5, 1.7, 0.85, 3.4, 'shop'], [4.4, 1.7, 0, 3.4, 'door'], [7.25, 1.75, 0.85, 3.4, 'shop'], [10.9, 3.4, 0, 3.9, 'door'], [14.4, 1.8, 0.55, 3.45, 'shop'], [17.2, 1.75, 0.55, 3.45, 'shop'], [20.2, 1.7, 0.55, 3.45, 'shop']], STONE, '#92887d');
+pieces.lugeckGate3B = vaseGate('#cbc7bc', 'sash#40302a');
+pieces.lugeckStrips3B = banded([[0.1, 0.55], [2.75, 3.6], [6.05, 6.5], [15.3, 15.75], [18.2, 19.05], [21.25, 21.7]], [[4.75, 9.9], [10.0, 15.9]], 0.82, CREAM, 0.035);
+
+// ---------------------------------------------------------------- Wollzeile 6-8, the corner of Strobelgasse
+const LW = 30.1, LS = 41.5, XW = Array.from({ length: 10 }, (_, i) => 2.75 + i * 2.733), XS = [3.7, ...Array.from({ length: 9 }, (_, i) => 9.0 + i * 2.94), 37.8];
+const CLOUD = '#d2d4d5', CLOUDT = '#d8dadb', between = (xs: number[]): number[] => xs.slice(1).map((x, i) => (x + xs[i]) / 2);
+const W6: FrontPlan = {
+  house: 'r2468793', photos: ['commons:Wollzeile 6-8.jpg', 'commons:Wollzeile Wien 2022-08-08 01.jpg', 'commons:Wien, die Straße Wollzeile.jpg'],
+  shop: 3.8, top: 24.7, base: '#c8cacb', wall: CLOUD, trim: CLOUDT, rough: '#cccecf', sashes: 'sash#49302d',
+  lines: [{ edges: [1], at: shares(LS, XS) }, { edges: [2], at: shares(LW, XW) }],
+  rows: [
+    { y: [3.8, 7.6], w: 1.12, lo: 5.02, hi: 6.7, frame: 0, sill: false, sash: [2, 2] },
+    { y: [7.6, 12.3], w: 1.15, lo: 8.95, hi: 11.15, frame: 0.2, posts: 'columns', sill: false, head: 'slab', frieze: 0.32, out: 0.3, apron: 'balusters', sash: [2, 2] },
+    { y: [12.3, 17.0], w: 1.15, lo: 13.25, hi: 15.35, frame: 0.2, sill: false, head: 'segment', frieze: 0.42, rise: 0.72, out: 0.42, carved: true, apron: 'balusters', sash: [2, 2], face: 'joints', course: 0.42, len: 40 },
+    { y: [17.0, 20.45], w: 1.12, lo: 17.6, hi: 19.2, frame: 0.18, sill: true, head: 'slab', frieze: 0.1, out: 0.28, sash: [2, 2], face: 'joints', course: 0.42, len: 40 },
+    { y: [20.45, 24.7], w: 1.0, lo: 21.3, hi: 22.5, frame: 0.12, sill: false, sash: [2, 2] },
+  ],
+  members: [
+    ...[0, 1].flatMap((line): FrontMember[] => [
+      { is: 'piece', name: `lugeckWollMezz${line}`, line, at: -1, y: 0 }, { is: 'piece', name: `lugeckWollPairs${line}`, line, at: -1, y: 0 }, { is: 'piece', name: `lugeckWollBands${line}`, line, at: -1, y: 0 },
+      { is: 'cornice', line, y: [7.55, 8.55], d: 0.55, under: 'blocks', step: 0.62 }, { is: 'belt', line, y: [12.15, 12.45], d: 0.36 }, { is: 'belt', line, y: [13.02, 13.2], d: 0.16 }, { is: 'belt', line, y: [20.3, 20.62], d: 0.24, teeth: true }, { is: 'cornice', line, y: [22.85, 24.7], d: 1.0, under: 'corbels', step: 0.9, roof: 'metal#7f8a88' },
+    ]),
+    { is: 'piece', name: 'lugeckWollBow', line: 1, at: 1, y: 8.75 }, { is: 'piece', name: 'lugeckWollBow', line: 1, at: 8, y: 8.75 }, { is: 'piece', name: 'lugeckWollClock', line: 1, at: spot(shares(LW, XW), 0.75 / LW), y: 5.35 },
+  ],
+};
+pieces.lugeckWollMezz0 = mezzanine(XS, [1.95, 5.45, ...between(XS.slice(1, 10)), 36.05, 39.55], 1.12, CLOUDT, CLOUD); pieces.lugeckWollMezz1 = mezzanine(XW, [1.45, ...between(XW), 28.65], 1.12, CLOUDT, CLOUD);
+pieces.lugeckWollPairs0 = bracketPairs([0.6, 2.3, 5.1, 7.4, ...between(XS.slice(1, 10)), 34.1, 36.4, 39.2, 40.9], 20.75, 22.95, CLOUDT); pieces.lugeckWollPairs1 = bracketPairs([0.55, ...between(XW), 29.55], 20.75, 22.95, CLOUDT);
+const floors: Array<[number, number]> = [[8.95, 12.1], [13.25, 20.25]];
+pieces.lugeckWollBands0 = (p, at) => { banded([[0, 1.45], [5.95, 7.55], [33.95, 35.55], [LS - 1.45, LS]], floors, 0.36, CLOUD)(p, at); banded([[0, 1.45], [LS - 1.45, LS]], [[4.9, 7.5]], 0.62, CLOUD)(p, at); };
+pieces.lugeckWollBands1 = (p, at) => { banded([[0, 1.2], [LW - 1.2, LW]], floors, 0.36, CLOUD)(p, at); banded([[0, 1.1], [LW - 1.1, LW]], [[4.9, 7.5]], 0.62, CLOUD)(p, at); };
+pieces.lugeckWollBow = stoneBow(1.3, 1.05, CLOUDT); pieces.lugeckWollClock = watchSign('E. Arnold');
+
+export const fronts: FrontPlan[] = [HOF, N6, N3, N5, ZELT, K2, B3, W6];
