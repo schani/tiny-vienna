@@ -1,0 +1,42 @@
+[
+ {
+  "file": "court.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Volksgarten_Cortisches_Kaffeehaus.jpg",
+  "title": "Volksgarten Cortisches Kaffeehaus.jpg",
+  "author": "Thomas Ledl",
+  "licence": "CC BY-SA 3.0 at",
+  "source": "Wikimedia Commons"
+ },
+ {
+  "file": "pavilion.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Volksgartencafe.jpg",
+  "title": "Volksgartencafe.jpg",
+  "author": "Clemens",
+  "licence": "CC BY-SA 3.0 at",
+  "source": "Wikimedia Commons"
+ },
+ {
+  "file": "canopy.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_hofburg_01.03.2013_10-31-44.JPG",
+  "title": "Wien hofburg 01.03.2013 10-31-44.JPG",
+  "author": "Dirk Ingo Franke",
+  "licence": "CC BY 3.0",
+  "source": "Wikimedia Commons"
+ },
+ {
+  "file": "tables-a.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Volksgarten_Pavillon_Wien_2018-08-24_a.jpg",
+  "title": "Volksgarten Pavillon Wien 2018-08-24 a.jpg",
+  "author": "Manfred Werner (Tsui)",
+  "licence": "CC BY-SA 4.0",
+  "source": "Wikimedia Commons"
+ },
+ {
+  "file": "tables-b.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Volksgarten_Pavillon_Wien_2018-08-24_b.jpg",
+  "title": "Volksgarten Pavillon Wien 2018-08-24 b.jpg",
+  "author": "Manfred Werner (Tsui)",
+  "licence": "CC BY-SA 4.0",
+  "source": "Wikimedia Commons"
+ }
+]

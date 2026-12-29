@@ -1,0 +1,9 @@
+{
+  "title": "Theseustempel",
+  "kicker": "Volksgarten · 1819–1823",
+  "about": "A temple in the Doric order, built by Peter von Nobile after the Hephaisteion in Athens to house Antonio Canova's marble group of Theseus slaying the centaur, which has stood on the staircase of the Kunsthistorisches Museum since 1890. The museum has shown single works of contemporary art here since the temple was restored in 2011.",
+  "at": [-616, -257],
+  "reach": 20,
+  "replaces": ["context-1452"],
+  "view": { "x": -616, "z": -257, "zoom": 6, "azimuth": 150, "tilt": 55 }
+}

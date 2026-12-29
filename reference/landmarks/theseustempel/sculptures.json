@@ -1,0 +1,19 @@
+[
+ {
+  "id": "athlete",
+  "subject": "Young athlete (Jugendlicher Athlet), nude, standing, weight on his left leg, right leg set out to the side, head turned sharply to his right, both arms hanging a little away from the body",
+  "sculptor": "Josef Müllner",
+  "x": -618.38,
+  "z": -241.11,
+  "y": 1.18,
+  "yaw": 10.7,
+  "height": 2.62,
+  "material": "bronze, dark brown with green streaks on shoulders, chest and thighs",
+  "photos": [
+   "athlete.jpg",
+   "south.jpg",
+   "south-west.jpg"
+  ],
+  "note": "on the granite block (modelled) before the left corner of the temple; height includes the 0.2 m bronze plate under his feet"
+ }
+]

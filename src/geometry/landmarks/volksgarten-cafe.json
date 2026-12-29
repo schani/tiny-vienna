@@ -1,0 +1,9 @@
+{
+  "title": "Volksgarten Café and Club",
+  "kicker": "Volksgarten · 1823 / 1950s",
+  "about": "Peter von Nobile built the curved hall of columns as Corti's coffee house in 1820–23; Johann Strauss the elder and Joseph Lanner played for its guests. After the war Oswald Haerdtl turned it into a dance café and added the pavilion with its neon script at the garden gate. Today the halls behind the columns are a club.",
+  "at": [-672, -92],
+  "reach": 50,
+  "replaces": ["context-1400", "context-1405", "context-1403", "context-378", "context-1399", "context-1401", "context-1404", "context-1402"],
+  "view": { "x": -664, "z": -100, "zoom": 3.4, "azimuth": 60, "tilt": 50 }
+}
