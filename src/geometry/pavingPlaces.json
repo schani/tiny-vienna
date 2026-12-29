@@ -1,0 +1,9 @@
+[
+  { "place": "round the Haas-Haus lie the slabs of the square", "at": [112, -249], "within": 26, "belag": ["KL", "GM", "GO"], "key": "steffl", "seen": "stephansplatz/3" },
+  { "place": "Stephansplatz", "at": [222, -262], "within": 95, "road": true, "belag": ["GP", "SB"], "key": "steffl", "seen": "stephansplatz/3" },
+  { "place": "Freyung: old setts where the survey says poured asphalt", "at": [-365, -628], "within": 45, "belag": ["GA"], "key": "sett", "seen": "schottenkirche" },
+  { "place": "Josefsplatz: large setts in rows from wall to wall where the survey says slabs", "at": [-214, -40], "within": 70, "type": ["FZ"], "belag": ["GP", "GM", "GO"], "key": "josef", "seen": "josefsplatz/1, 2, 3" },
+  { "place": "Josefsplatz, the roads across it", "at": [-214, -40], "within": 48, "road": true, "belag": ["GM", "GO"], "key": "josef", "seen": "josefsplatz/1" },
+  { "place": "Michaelerplatz: carriageway and cab stand of large setts where the survey says concrete", "at": [-262, -212], "within": 60, "road": true, "belag": ["ZB"], "key": "sett", "seen": "michaelerplatz" },
+  { "place": "Kohlmarkt: slabs of pale granite where the survey says bricks of concrete", "at": [-185, -305], "within": 75, "belag": ["HS"], "key": "granite", "seen": "kohlmarkt" }
+]

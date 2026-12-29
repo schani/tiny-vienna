@@ -218,7 +218,8 @@ vec3 behind = textureGrad( uRooms, ( vec2( mod( room, 8.0 ), floor( room / 8.0 )
 float leaf = pane.x < 0.5 ? 0.0 : 1.0;
 float tilt = fHash( cell + leaf * 3.1 + 7.3 );
 float sheen = smoothstep( 0.15, 0.95, pane.y * 0.75 + ( tilt - 0.5 ) * 0.9 + 0.22 * gNoise( pane * vec2( 1.3, 2.1 ) + tilt * 40.0 ) );
-vec3 glass = behind * 0.62 + mix( vec3( 0.012, 0.016, 0.02 ), vec3( 0.13, 0.17, 0.21 ), sheen );
+// from afar the sky in them is painted, from close by it is looked up, see gAcross
+vec3 glass = mix( behind * 0.62 + mix( vec3( 0.012, 0.016, 0.02 ), vec3( 0.13, 0.17, 0.21 ), sheen ), behind * 0.45 + 0.004, near );
 vec3 sash = uFrame * deep.g * ( 0.96 + 0.06 * other );
 float isGlass = deep.b * beyond;
 vec3 opening = mix( sash, glass, deep.b );
@@ -232,6 +233,15 @@ opening = mix( trim * jamb, opening, beyond );
 opening *= 1.0 - near * 0.3 * smoothstep( - 0.16, 0.0, fEdge( seen, hole, size ) ) * beyond;
 diffuseColor.rgb = mix( plaster, opening, within );
 fGloss = isGlass * within;
+if ( fGloss * near > 0.01 ) {
+  gPane = fGloss * near;
+  // drawn glass is wavy, and no casement hangs quite straight
+  vec2 q = ( cell + seen ) * size * vec2( 3.1, 1.7 ) + tilt * 57.0;
+  float here = gNoise( q ) + 0.4 * gNoise( q * 2.7 );
+  vec2 wave = vec2( gNoise( q + vec2( 0.15, 0.0 ) ) + 0.4 * gNoise( q * 2.7 + vec2( 0.4, 0.0 ) ), gNoise( q + vec2( 0.0, 0.15 ) ) + 0.4 * gNoise( q * 2.7 + vec2( 0.0, 0.4 ) ) ) - here;
+  vec2 lean = 0.05 * ( vec2( tilt, fHash( cell + leaf * 5.7 + 2.9 ) ) - 0.5 ) + 0.07 * wave;
+  gPaneTo = normalize( fFlat + normalize( T ) * lean.x + normalize( B ) * lean.y );
+}
 gWall = 1.0 - within;
 float lit = step( 0.52, fHash( cell + 41.3 ) );
 vec3 lamp = mix( vec3( 1.0, 0.8, 0.52 ), vec3( 1.0, 0.92, 0.78 ), other );
@@ -265,6 +275,7 @@ export interface Glazing { grid: [number, number, number]; pier: Sheet['pier']; 
 /** Gives a wall windows with depth and rooms behind them. */
 export function glazed(mat: THREE.MeshStandardMaterial, rooms: THREE.Texture, of: Glazing): THREE.MeshStandardMaterial {
   const sheet = (mat.map?.userData.whole ?? mat.map?.image ?? { width: 1024, height: 1024 }) as { width: number; height: number };
+  mark(mat, 'G_PANES');
   const uniforms = {
     uSheet: { value: new THREE.Vector2(sheet.width, sheet.height) },
     uRooms: { value: rooms },

@@ -371,6 +371,20 @@ void main() {
   Object.assign(ground, flat);
   ground.needsUpdate = true;
 
+  // the street and what stands on it, metre by metre in one picture: windows look up in it what is across from them
+  const heights = new THREE.WebGLRenderTarget(w, h, { ...flat, format: THREE.RGFormat, type: THREE.HalfFloatType, depthBuffer: false });
+  const heightsMat = new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3,
+    vertexShader: VERT,
+    fragmentShader: `in vec2 vUv;
+layout( location = 0 ) out vec4 result;
+uniform sampler2D tTop, tGround;
+void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop, vec2( vUv.x, 1.0 - vUv.y ), 0.0 ).r, 0.0, 1.0 ); }`,
+    uniforms: { tTop: { value: top.texture }, tGround: { value: ground } },
+    depthTest: false,
+    depthWrite: false,
+  });
+
   const paint = document.createElement('canvas');
   paint.width = w;
   paint.height = h;
@@ -515,6 +529,12 @@ void main() {
 
   const look = () => jobs.push(
     shot,
+    () => {
+      quad.material = heightsMat;
+      renderer.setRenderTarget(heights);
+      renderer.render(stage, camera);
+      G.gGround.value = heights.texture;
+    },
     ...layers(() => sky, skyMat, () => {}),
     ...bounce(false, () => skyBounce, () => spare),
     ...bounce(false, () => spare, () => skyBounce)
@@ -528,7 +548,7 @@ void main() {
   G.gSunBounceA.value = sunBounce[0].texture;
   G.gSunBounceB.value = sunBounce[1].texture;
 
-  for (const m of [skyMat, bounceMat, packMat]) {
+  for (const m of [skyMat, bounceMat, packMat, heightsMat]) {
     quad.material = m;
     request(renderer, stage, camera, roof);
   }

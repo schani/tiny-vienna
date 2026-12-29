@@ -1,3 +1,4 @@
+import places from './pavingPlaces.json';
 import { mark } from '../render/shading';
 import { bend } from './life/path';
 import * as THREE from 'three';
@@ -67,10 +68,7 @@ export interface RoadsDetail {
 const CARRIAGEWAY = new Set(['FF', 'NN', 'TR', 'TS', 'PA', 'OG']);
 const SOFT = new Set(['grass', 'soil']);
 /** middle of the Haas-Haus */
-const HAAS: Pt2 = [112, -249];
 const STEFFL: Pt2 = [222, -262];
-const JOSEFSPLATZ: Pt2 = [-214, -40];
-const FREYUNG: Pt2 = [-365, -628];
 const LIFT: Record<string, number> = { asphalt: 1.08, guss: 1.3, grass: 0.95, soil: 1.1, bikegreen: 1.0, josef: 1.0, gravel: 1.02 };
 
 function unflat(a: number[]): Pt2[] {
@@ -151,11 +149,13 @@ class Bucket {
   }
 }
 
+/** Where photographs show another paving than the city's survey, or a finer kind of it. `road`: also the carriageways; `seen`: in reference/streets. The first that fits counts. */
+const PLACES: Array<{ at: number[]; within: number; road?: boolean; type?: string[]; belag: string[]; key: string }> = places;
+
 function matKey(t: string, m: string, cx: number, cz: number): string {
   if (t === 'BL') return 'tactile';
   const road = CARRIAGEWAY.has(t);
-  // round the Haas-Haus lie the slabs of the square
-  if (!road && Math.hypot(cx - HAAS[0], cz - HAAS[1]) < 26 && (m === 'KL' || m === 'GM' || m === 'GO')) return 'steffl';
+  for (const p of PLACES) if (p.belag.includes(m) && (p.type ? p.type.includes(t) : p.road || !road) && Math.hypot(cx - p.at[0], cz - p.at[1]) < p.within) return p.key;
   switch (m) {
     case 'AB':
     case 'RA':
@@ -164,14 +164,13 @@ function matKey(t: string, m: string, cx: number, cz: number): string {
     case 'MO':
       return 'asphalt';
     case 'GA':
-      if (!road && Math.hypot(cx - FREYUNG[0], cz - FREYUNG[1]) < 45) return 'sett';
       return road ? 'asphalt' : 'guss';
     case 'GP':
     case 'SB':
-      return Math.hypot(cx - STEFFL[0], cz - STEFFL[1]) < 95 ? 'steffl' : 'granite';
+      return 'granite';
     case 'GM':
     case 'GO':
-      return Math.hypot(cx - JOSEFSPLATZ[0], cz - JOSEFSPLATZ[1]) < 48 ? 'josef' : 'sett';
+      return 'sett';
     case 'KS':
       return 'gravel';
     case 'KL':
