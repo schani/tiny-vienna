@@ -1,3 +1,4 @@
+import { need } from '../need';
 import { breath, due } from '../render/breath';
 import { free } from '../render/free';
 import * as THREE from 'three';
@@ -41,7 +42,7 @@ function mean(from: Float32Array, n: number, by: number, next: number): Float32A
 }
 
 export async function loadTerrain(): Promise<void> {
-  const buf = await (await fetch('./data/terrain.bin')).arrayBuffer();
+  const buf = await (await need('./data/terrain.bin')).arrayBuffer();
   [x0, z0, step, nx, nz] = new Float32Array(buf, 0, 6);
   heights = Float32Array.from(new Int16Array(buf, 24), (mm) => mm / 1000);
   swell = heights;

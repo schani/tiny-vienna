@@ -18,7 +18,7 @@ The whole 1st district, 292 ha inside the Ring, the Danube Canal, the Wien and t
 - **Streets:** surfaces, kerbs, paint, crossings, tram tracks, garage ramps, lamps, signals, benches, bollards, café gardens and shops at mapped positions.
 - **Roof coverings:** what lies where on the roofs (tiles, copper, gravel, terraces, planting) in patches traced from the 2025 orthophoto; so are red ridge tiles, parked cars, umbrellas and tents.
 - **On foot:** 🚶 or `G` puts you on the pavement: mouse to look, `W` `A` `S` `D` to run as fast as in Doom, Shift to stroll, Space to jump, Esc to go back up. Fast movement blurs, and a minimap turns with you.
-- **Statues:** 119 monuments on the tour and 322 works on façades and roofs, modelled from photographs with a signed-distance kit, see [sculpture/README.md](sculpture/README.md).
+- **Statues:** 189 monuments on the tour and 887 works on façades and roofs, modelled from photographs with a signed-distance kit, see [sculpture/README.md](sculpture/README.md).
 - **Life:** pedestrians, cars, buses, trams, taxis and Fiakers on the mapped network.
 - **Light and weather:** the sun follows Vienna's sky for any hour and season; *Now* takes both from the clock. Rain, snow, fog, bare and autumn trees.
 - **Advent:** street lights and the markets on Stephansplatz, Am Hof and Freyung, modelled on the 2025/26 season. Winter shows them until spring.

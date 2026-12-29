@@ -1,3 +1,4 @@
+import { need } from '../../need';
 import * as THREE from 'three';
 import { mark } from '../../render/shading';
 import type { BodyKind } from './figures';
@@ -171,7 +172,7 @@ const gridOf = (data: Uint32Array | Uint16Array, step: number): THREE.DataTextur
 /** To be called before the crowd is built; without the file everybody stays a plain figure. */
 export async function loadCitizens(base: string): Promise<void> {
   try {
-    const data = await fetch(`${base}people/people.bin`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))));
+    const data = await need(`${base}people/people.bin`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))));
     const n = new Uint32Array(data, 0, 1)[0], table = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, n))) as { corners: number; indices: number; people: Person[] };
     const corners = new Uint32Array(data, 4 + n, table.corners * 4), rows = new Uint16Array(data, 4 + n + table.corners * 16, table.indices), head = table.people.length * HEAD;
     const all = new Uint32Array((head + table.corners) * 4), real = new Float32Array(all.buffer);

@@ -1,3 +1,4 @@
+import { need } from '../need';
 import * as THREE from 'three';
 import { breath, due } from '../render/breath';
 import type { Area } from '../render/detail';
@@ -37,7 +38,7 @@ const STREET_Y = 0.2;
 const NEAR_ZOOM = 3.2;
 
 export const loadStatueRecords = async (): Promise<StatueRecord[]> => {
-  const records: StatueRecord[] = await (await fetch('./data/statues.json')).json();
+  const records: StatueRecord[] = await (await need('./data/statues.json')).json();
   return records.flatMap((r) => [r, ...(r.also ?? []).map((place) => ({ ...r, y: undefined, scale: undefined, ...place }))]);
 };
 
