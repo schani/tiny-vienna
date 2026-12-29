@@ -1,6 +1,291 @@
-import type { FrontPlan, Pieces } from '../plan';
+import type { V3 } from '../../heroes/iconicKit';
+import { caryatid, scroll } from '../../heroes/palaceKit';
+import { spot, type FrontMember, type FrontPlan, type Pieces } from '../plan';
+import { attic4, balcony6, bay3, black2, crown2, demelArch, demelPutti, demelScrolls, dome16, dome6, drops4, eye5, foot6, gable12, gable3, gilded2, head5, leaves16, pair16, pair8, pavilion16, portal12, roof16, roof5, round3, small8, wide8, wood5 } from './kohlmarktPieces';
 
-/** The houses on Kohlmarkt, read off photographs storey by storey; see ../README.md. */
-export const fronts: FrontPlan[] = [];
+/**
+ * The houses on Kohlmarkt, read off photographs storey by storey; see ../README.md. `photos`: files of Wikimedia Commons, `pmx:` pictures
+ * of Panoramax, or paths under reference/streets; all with their authors in kohlmarkt.photos.md.
+ */
 
-export const pieces: Pieces = {};
+/** for houses whose side walls are lines too, so that a tower of the roof model can be cut off there: storeys and mouldings only on line `k`, plain walls up to `top` beside it */
+const street = (p: FrontPlan, k: number, top: number): FrontPlan => ({
+  ...p,
+  rows: [...p.rows.map((r) => ({ lines: [k], ...r })), { y: [p.shop, top], lines: p.lines.map((_, i) => i).filter((i) => i !== k) }],
+  members: p.members.map((m) => ({ line: k, ...m })),
+});
+
+// ---------------------------------------------------------------- north-west side, from the Graben up
+
+const BLACK2 = 'sash#23262b', WHITE2 = 'sash#eceae2';
+/** Kohlmarkt 2: tower of black granite, gilded front over the shop, windows over the whole width, red eaves between seated women */
+const N2: FrontPlan = {
+  house: 'w107954493', photos: ['commons:Vienna buildings 97.JPG', 'commons:Haus-Kohlmarkt 2-01.jpg', 'commons:Kohlmarkt 2010.jpg'],
+  shop: 4.2, top: 28.4, clear: 29.6, base: '#26282b', wall: '#a59893', trim: '#a59893', sashes: WHITE2,
+  lines: [{ edges: [8], at: [0.5] }],
+  rows: [
+    { y: [4.2, 8.25], w: 8.0, lo: 4.35, hi: 7.3, wall: 'metal#a88f58', frame: 0, sash: [1, 0], sashes: 'metal#a88f58' },
+    { y: [8.25, 11.9], w: 7.2, lo: 8.55, hi: 11.4, wall: BLACK2, frame: 0, sash: [9, 0], sill: false },
+    { y: [11.9, 16.7], w: 7.2, lo: 12.75, hi: 16.05, wall: BLACK2, frame: 0, sash: [9, 0], sill: false },
+    { y: [16.7, 21.1], at: [0.215, 0.5, 0.785], w: 1.95, lo: 17.25, hi: 20.2, arch: true, wall: BLACK2, frame: 0, sash: [3, 2], sill: false, bays: { 1: { w: 2.5, hi: 20.5 } } },
+    { y: [21.1, 28.35], at: [0.215, 0.5, 0.785], w: 1.86, parts: 2, post: 0.32, lo: 21.95, hi: 25.3, arch: true, frame: 0, sash: [1, 0], sill: false },
+  ],
+  members: [
+    { is: 'piece', name: 'kohlmarktGilded', at: -1, y: 4.2 },
+    { is: 'belt', y: [11.75, 12.4], d: 0.2, m: 'metal#6a5747' },
+    { is: 'piece', name: 'kohlmarktBlackArch', at: 0, y: 14.3, m: BLACK2 },
+    { is: 'piece', name: 'kohlmarktRail', at: 0, y: 8.6 }, { is: 'piece', name: 'kohlmarktRail', at: 0, y: 12.8 },
+    { is: 'piece', name: 'kohlmarktRails3', at: -1, y: 17.3 },
+    { is: 'piece', name: 'kohlmarktCrown', at: -1, y: 21.95 },
+  ],
+};
+
+/** Kohlmarkt 4: smooth and pale grey, six uneven axes, white casements; the attic storey leans back behind sharp glazed bays */
+const A4 = [0.082, 0.258, 0.467, 0.667, 0.796, 0.923];
+const N4: FrontPlan = {
+  house: 'r1534836', photos: ['commons:Kohlmarkt 4-IMG 2879.JPG', 'commons:Kohlmarkt 4-IMG 2882.JPG', 'commons:Vienna buildings 97.JPG'],
+  shop: 4.85, top: 24.6, wall: '#dcdcd8', trim: '#e2e2df', sashes: 'sash#efeeea',
+  lines: [{ edges: [8], at: A4 }],
+  rows: [
+    { y: [4.85, 9.0], w: 1.3, lo: 5.35, hi: 7.85, frame: 0.17, sash: [2, 4] },
+    { y: [9.0, 13.3], w: 1.15, lo: 9.85, hi: 11.75, frame: 0.17, head: 'slab', frieze: 0.26, out: 0.2, sash: [2, 4], apron: 'panel' },
+    { y: [13.3, 18.5], w: 1.15, lo: 14.55, hi: 16.6, frame: 0.17, head: 'slab', frieze: 0.26, out: 0.2, sash: [2, 4], apron: 'panel' },
+    { y: [18.5, 23.3], w: 1.15, lo: 19.7, hi: 21.35, frame: 0.17, sash: [2, 3] },
+  ],
+  members: [
+    { is: 'belt', y: [4.7, 4.95], d: 0.1 },
+    { is: 'panel', at: [0.5, 1.5, 2.5], w: 1.35, y: [5.35, 7.95], d: 0.03 }, { is: 'panel', at: [3.5, 4.5], w: 0.5, y: [5.35, 7.95], d: 0.03 },
+    { is: 'belt', y: [8.75, 9.02], d: 0.16 }, { is: 'belt', y: [13.1, 13.35], d: 0.14 }, { is: 'belt', y: [18.3, 18.55], d: 0.14 },
+    ...A4.flatMap((_, k): FrontMember[] => [{ is: 'piece', name: 'kohlmarktDrops', at: k, y: 9.0 + 3.13 }, { is: 'piece', name: 'kohlmarktDrops', at: k, y: 16.98 }]),
+    { is: 'belt', y: [22.9, 23.1], d: 0.08 },
+    { is: 'cornice', y: [23.4, 24.6], d: 0.62, under: 'none' },
+    { is: 'piece', name: 'kohlmarktAttic', at: -1, y: 24.65, m: '#dedfdc' },
+  ],
+};
+
+const S6 = 54.6, A6w = [3.4, 9.2, 14.1, 19.0, 23.9, 29.7, 35.6, 40.5, 45.4, 51.2].map((x) => x / S6), w6 = (x: number) => spot(A6w, x / S6);
+const A6 = [2.95, 7.4, 10.8, 14.2, 18.65].map((x) => x / 21.6), k6 = (x: number) => spot(A6, x / 21.6);
+/** Kohlmarkt 6: sand-coloured stone, fluted giant pilasters over wreaths, arched windows, balconies on heavy scrolls; an attic storey over the lower cornice */
+const N6: FrontPlan = {
+  house: 'r1484847', photos: ['commons:Vienna buildings 99.JPG', 'pmx:1b905ece-4e5f-4736-9aae-cadf55b64538', 'commons:Kohlmarkt 4-IMG 2879.JPG', 'commons:Wien - Kohlmarkt - View SW towards Hofburg.jpg'],
+  shop: 4.4, top: 29.8, wall: '#d3c5b3', trim: '#d9cdbd', rough: '#cfc0ad', sashes: 'sash#e4e0d8',
+  lines: [{ edges: [15, 14, 13], at: A6w }, { edges: [12], at: A6 }],
+  rows: [
+    { y: [4.4, 7.7], w: 1.7, lo: 4.9, hi: 7.0, frame: 0.12, face: 'rough', course: 0.46, len: 1.2, deep: 0.07, sill: false, bays: {} },
+    { y: [7.7, 12.8], w: 1.35, lo: 8.95, hi: 11.8, frame: 0.18, face: 'joints', course: 0.55 },
+    { y: [12.8, 19.6], w: 1.5, lo: 14.2, hi: 17.1, arch: true, frame: 0.24, head: 'slab', frieze: 0.36, out: 0.36, face: 'joints', course: 0.55, apron: 'balusters', bays: { 0: { head: 'gable', rise: 0.7, carved: true }, 2: { head: 'gable', rise: 0.7, carved: true }, 5: { head: 'gable', rise: 0.7, carved: true }, 7: { head: 'gable', rise: 0.7, carved: true }, 9: { head: 'gable', rise: 0.7, carved: true }, 4: {} } },
+    { y: [19.6, 24.2], w: 1.35, lo: 20.2, hi: 22.5, frame: 0.16, frieze: 0.2, carved: true, face: 'joints', course: 0.55 },
+    { y: [24.2, 29.7], w: 1.3, lo: 26.1, hi: 27.8, frame: 0.12, face: 'joints', course: 0.5 },
+  ],
+  members: [
+    { is: 'belt', y: [4.3, 4.6], d: 0.16 },
+    { is: 'cornice', y: [7.55, 8.35], d: 0.42, under: 'teeth' }, { is: 'belt', y: [12.55, 12.9], d: 0.24 },
+    ...([[0, w6, [0.7, 6.3, 26.5, 32.9, 48.1, 53.9]], [1, k6, [0.62, 5.35, 16.25, 20.98]]] as Array<[number, (x: number) => number, number[]]>).flatMap(([line, at, xs]): FrontMember[] => [
+      { is: 'pilaster', line, at: xs.map(at), w: 0.86, y: [15.6, 23.9], d: 0.24, order: 'fluted' },
+      ...xs.map((x): FrontMember => ({ is: 'piece', name: 'kohlmarktFoot6', line, at: at(x), y: 12.75 })),
+      { is: 'shield', line, at: xs.map(at), y: 26.9, w: 0.7, h: 1.0 },
+    ]),
+    { is: 'pilaster', line: 1, at: [1.5, 2.5], w: 0.42, y: [12.9, 23.9], d: 0.1, order: 'plain' }, { is: 'pilaster', line: 0, at: [1.5, 2.5, 5.5 + 1, 7.5], w: 0.42, y: [12.9, 23.9], d: 0.1, order: 'plain' },
+    { is: 'shield', line: 1, at: [1.5, 2.5], y: 26.9, w: 0.8, h: 0.7 }, { is: 'shield', line: 0, at: [1.5, 2.5, 3.5, 6.5, 7.5], y: 26.9, w: 0.8, h: 0.7 },
+    { is: 'piece', name: 'kohlmarktBalcony6', line: 1, at: 0, y: 8.55 }, { is: 'piece', name: 'kohlmarktBalcony6', line: 1, at: 4, y: 8.55 },
+    { is: 'balcony', line: 1, at: [2], w: 3.1, y: 13.0, d: 1.15, rail: 'stone', drop: 1.35, step: 1.3 }, { is: 'balcony', line: 0, at: [7], w: 3.6, y: 13.0, d: 1.15, rail: 'stone', drop: 1.35, step: 1.6 },
+    { is: 'cornice', y: [23.9, 25.45], d: 0.75, under: 'teeth' },
+    { is: 'cornice', y: [28.4, 29.8], d: 0.9, under: 'blocks', step: 0.5 },
+    { is: 'piece', name: 'kohlmarktDome6', line: 1, at: 0, y: 29.8 }, { is: 'piece', name: 'kohlmarktDome6', line: 1, at: 4, y: 29.8 },
+  ],
+};
+
+const A8 = [1.6, 4.4, 7.2, 10.0, 12.8, 16.8, 20.7, 23.8, 26.9, 30.0, 33.9].map((x) => x / 38.2), k8 = (x: number) => spot(A8, x / 38.2);
+const A8w = [2.6, 6.2, 8.7, 11.2, 13.8, 16.4, 19.7, 22.4, 25.2, 28.0, 30.8, 33.9].map((x) => x / 36.6), w8 = (x: number) => spot(A8w, x / 36.6);
+const PAIR = { w: 2.3, parts: 2, post: 0.34 };
+/** Kohlmarkt 8 and 10, two houses with one front: glazed shops of two storeys, pairs of windows behind columns and shell balconies, gables, deep cornice on scrolls */
+const N8: FrontPlan = {
+  house: 'r1527364', photos: ['commons:Kohlmarkt 8-10 Gesamt.jpg', 'commons:Kohlmarkt 8-10.jpg', 'commons:Kohlmarkt 12-IMG 2662.JPG', 'pmx:1b905ece-4e5f-4736-9aae-cadf55b64538'],
+  shop: 4.4, top: 25.0, wall: '#d8d0c4', trim: '#dfd8cd', rough: '#d8d0c4', sashes: 'sash#e9e6de',
+  lines: [{ edges: [8], at: A8 }, { edges: [7], at: A8w }],
+  rows: [
+    { y: [4.4, 6.75], lines: [0], at: [2.0, 5.6, 9.2, 12.8, 16.8, 20.9, 24.8, 28.7, 33.6].map((x) => x / 38.2), w: 2.75, lo: 4.5, hi: 6.3, frame: 0.06, trim: 'sash#1f2224', sashes: 'sash#24282a', sash: [4, 3], sill: false },
+    { y: [4.4, 6.75], lines: [1], at: [3.0, 7.0, 10.9, 14.6, 19.0, 23.6, 28.2, 32.8].map((x) => x / 36.6), w: 2.9, lo: 4.5, hi: 6.3, frame: 0.06, trim: 'sash#1f2224', sashes: 'sash#24282a', sash: [2, 0], sill: false },
+    { y: [6.75, 10.4], w: 1.15, lo: 7.4, hi: 9.6, frame: 0.17, face: 'joints', course: 0.4, bays: { 5: { ...PAIR, lo: 7.1, posts: 'columns', sill: false }, 10: { ...PAIR, lo: 7.1, posts: 'columns', sill: false }, 0: { lo: 7.1 }, 4: { lo: 7.1 } } },
+    { y: [10.4, 14.95], w: 1.15, lo: 11.0, hi: 13.0, frame: 0.15, head: 'gable', frieze: 0.16, rise: 0.46, out: 0.34, face: 'joints', course: 0.4, apron: 'panel', bays: { 0: { head: 'segment', carved: true, lo: 10.55 }, 4: { head: 'segment', carved: true, lo: 10.55 }, 5: { ...PAIR, lo: 10.6, head: 'none', posts: 'pilasters', sill: false }, 10: { ...PAIR, lo: 10.6, head: 'none', posts: 'pilasters', sill: false } } },
+    { y: [14.95, 18.5], w: 1.12, lo: 15.35, hi: 17.15, frame: 0.15, head: 'slab', frieze: 0.12, out: 0.24, face: 'joints', course: 0.4, bays: { 5: { ...PAIR, frame: 0.17 }, 10: { ...PAIR, frame: 0.17 } } },
+    { y: [18.5, 24.9], w: 1.05, lo: 19.75, hi: 21.4, frame: 0.13, bays: { 5: { ...PAIR, w: 2.1 }, 10: { ...PAIR, w: 2.1 } } },
+  ],
+  members: [
+    { is: 'belt', y: [6.45, 6.95], d: 0.3 }, { is: 'belt', y: [10.0, 10.4], d: 0.24 }, { is: 'belt', y: [14.75, 14.98], d: 0.12 },
+    { is: 'balcony', over: [k8(18.95), k8(31.7)], y: 7.05, d: 0.85, rail: 'scroll', drop: 0.55, step: 3.1 },
+    { is: 'balcony', at: [5], w: 4.1, y: 7.05, d: 1.25, rail: 'scroll', drop: 1.0, step: 3.5 }, { is: 'balcony', at: [10], w: 4.1, y: 7.05, d: 1.25, rail: 'scroll', drop: 1.0, step: 3.5 },
+    { is: 'balcony', at: [0, 4], w: 2.5, y: 7.05, d: 1.1, rail: 'stone', drop: 1.0, step: 1.9 },
+    { is: 'balcony', line: 1, over: [w8(0.6), w8(6.9)], y: 7.05, d: 1.1, rail: 'scroll', drop: 0.95, step: 5.6 },
+    ...([[0, [5, 10], [0, 4]], [1, [0], []]] as Array<[number, number[], number[]]>).flatMap(([line, pairs, ones]): FrontMember[] => [
+      ...pairs.flatMap((at): FrontMember[] => [{ is: 'piece', name: 'kohlmarktWide8', line, at, y: 10.5 }, { is: 'piece', name: 'kohlmarktPair8', line, at, y: 13.15 }]),
+      ...ones.map((at): FrontMember => ({ is: 'piece', name: 'kohlmarktSmall8', line, at, y: 10.45 })),
+    ]),
+    // strips of blocks beside the pairs and at the corner, with shields
+    { is: 'pilaster', at: [k8(14.7), k8(18.8), k8(31.95), k8(35.95)], w: 0.55, y: [10.45, 18.45], d: 0.12, order: 'corinthian' }, { is: 'pilaster', line: 1, at: [w8(4.6)], w: 0.55, y: [10.45, 18.45], d: 0.12, order: 'corinthian' },
+    { is: 'pilaster', at: [k8(37.55)], w: 1.2, y: [7.0, 18.45], d: 0.1, order: 'banded' }, { is: 'pilaster', line: 1, at: [w8(0.55)], w: 1.0, y: [7.0, 18.45], d: 0.1, order: 'banded' },
+    { is: 'shield', at: [k8(37.4)], y: 12.4, w: 0.8, h: 1.0, z: 0.18 }, { is: 'shield', line: 1, at: [w8(0.65)], y: 12.4, w: 0.8, h: 1.0, z: 0.18 },
+    { is: 'pilaster', line: 1, at: [w8(18.05)], w: 0.3, y: [7.0, 22.4], d: 0.05, order: 'plain' }, { is: 'pilaster', at: [k8(14.72)], w: 0.3, y: [18.6, 22.4], d: 0.05, order: 'plain' },
+    { is: 'cornice', y: [18.4, 19.3], d: 0.36, under: 'teeth' },
+    { is: 'frieze', y: [21.75, 22.25], motif: 'panels', step: 1.4 },
+    { is: 'cornice', y: [22.45, 25.0], d: 1.05, under: 'corbels', step: 0.78 }, { is: 'belt', y: [23.75, 23.95], d: 0.3, teeth: true },
+  ],
+};
+// round the corner: a pair first, then single windows under gables
+N8.lines[1].rows = {
+  2: { bays: { 0: { ...PAIR, lo: 7.1, posts: 'columns', sill: false } } },
+  3: { bays: { 0: { ...PAIR, lo: 10.6, head: 'none', posts: 'pilasters', sill: false }, 1: { carved: true, rise: 0.56 } } },
+  4: { bays: { 0: { ...PAIR, frame: 0.17 } } },
+  5: { bays: { 0: { ...PAIR, w: 2.1 } } },
+};
+
+/** Kohlmarkt 12: narrow, pale stone round bands of windows, over a portal of black marble with gilded capitals; gable with curved shoulders */
+const N12: FrontPlan = {
+  house: 'w107970918', photos: ['commons:Kohlmarkt 12-IMG 2662.JPG', 'commons:Vienna buildings 106.JPG', 'commons:Wien-Kohlmarkt-12-Nr 4-Chegini-2009-gje.jpg'],
+  shop: 4.05, top: 21.3, clear: 22, base: '#26282a', wall: '#d3cfc3', trim: '#dcd8cd', sashes: 'sash#eceae4',
+  lines: [{ edges: [6], at: [0.165, 0.5, 0.835] }, { edges: [7], n: 0 }],
+  rows: [
+    { y: [4.05, 7.25], at: [0.5], w: 5.3, lo: 4.55, hi: 6.5, wall: 'sash#1d1f21', frame: 0, sill: false, sash: [1, 0], sashes: 'metal#7d6238' },
+    { y: [7.25, 10.5], w: 1.05, lo: 7.7, hi: 9.8, frame: 0.05, bays: { 1: { w: 3.15, parts: 3, post: 0.14 } } },
+    { y: [10.5, 14.0], w: 1.05, lo: 11.2, hi: 13.25, frame: 0.05, bays: { 1: { w: 3.15, parts: 3, post: 0.14 } } },
+    { y: [14.0, 18.3], w: 1.05, lo: 14.7, hi: 17.05, frame: 0.05, bays: { 1: { w: 3.15, parts: 3, post: 0.14 } } },
+    { y: [18.3, 21.3], at: [0.14, 0.32, 0.5, 0.68, 0.86], w: 0.98, lo: 18.95, hi: 20.5, frame: 0.06 },
+  ],
+  members: [
+    { is: 'piece', name: 'kohlmarktPortal', at: -1, y: 4.05 },
+    { is: 'belt', y: [10.35, 10.5], d: 0.07 }, { is: 'belt', y: [13.85, 14.0], d: 0.07 },
+    { is: 'canopy', y: [18.0, 18.3], d: 0.62 }, { is: 'piece', name: 'kohlmarktLedge', at: -1, y: 18.34 },
+    { is: 'canopy', y: [21.05, 21.25], d: 0.34 },
+    { is: 'piece', name: 'kohlmarktGable', at: -1, y: 21.3, m: 'metal#6f9484' },
+  ],
+};
+
+/** Kohlmarkt 14, Demel: white-grey, brown sashes, giant pilasters, leafy arches over the windows, tall scrolls under the eaves */
+const N14: FrontPlan = {
+  house: 'r1535350', photos: ['commons:Vienna buildings 106.JPG', 'commons:Kohlmarkt 14 2.jpg', 'commons:Kohlmarkt 16.jpg'],
+  shop: 4.4, top: 21.0, clear: 29.8, wall: '#d9d8d3', trim: '#e3e2dd', rough: '#d9d8d3', sashes: 'sash#6a3f27',
+  lines: [{ edges: [5, 6], n: 0 }, { edges: [7], n: 7 }],
+  rows: [
+    { y: [4.4, 7.5], w: 1.5, lo: 4.7, hi: 7.2, frame: 0, face: 'bands', course: 0.4, deep: 0.08, sash: [2, 3], sill: false },
+    { y: [7.5, 12.9], w: 1.35, lo: 9.1, hi: 11.55, frame: 0.08, sash: [2, 3], sill: false },
+    { y: [12.9, 17.0], w: 1.3, lo: 13.6, hi: 15.5, frame: 0.1, sash: [2, 3] },
+    { y: [17.0, 20.9], w: 1.25, lo: 18.35, hi: 19.75, frame: 0.05, sash: [2, 3], sill: false },
+  ],
+  members: [
+    { is: 'cornice', y: [7.45, 8.25], d: 0.42, under: 'blocks', step: 0.62 },
+    { is: 'pilaster', at: [-0.6, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.6], w: 0.8, y: [8.28, 16.95], d: 0.2, order: 'corinthian' },
+    { is: 'piece', name: 'kohlmarktSill', at: -1, y: 8.28 },
+    ...[0, 1, 2, 3, 4, 5, 6].flatMap((k): FrontMember[] => [{ is: 'piece', name: 'kohlmarktDemelArch', at: k, y: 11.6 }, { is: 'piece', name: 'kohlmarktPutti', at: k, y: 15.95 }]),
+    { is: 'cornice', y: [16.95, 17.75], d: 0.42, under: 'none' },
+    ...[-0.6, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.6].map((k): FrontMember => ({ is: 'piece', name: 'kohlmarktDemelScrolls', at: k, y: 18.15 })),
+    { is: 'cornice', y: [19.95, 21.0], d: 0.85, under: 'none', roof: 'metal#4a4038' },
+    { is: 'piece', name: 'kohlmarktGableEnd', at: -1, y: 21.0, m: '#c9c6be' },
+  ],
+};
+
+const A16 = [0.1036, 0.2657, 0.3829, 0.5, 0.6171, 0.7343, 0.8964];
+const k16 = (t: number) => spot(A16, t);
+/** Kohlmarkt 16: white stone, free columns and shell balconies on the pavilions at either end, two slate domes, figures on every cornice */
+const N16: FrontPlan = {
+  house: 'r1535259', photos: ['commons:Kohlmarkt 16 Gesamtansicht.jpg', 'commons:Kohlmarkt 16.jpg', 'commons:Vienna buildings 107.JPG', 'commons:Kohlmarkt 16-IMG 2846.JPG', 'commons:Kohlmarkt 16-IMG 2850.JPG'],
+  shop: 4.3, top: 25.4, clear: 27.75, wall: '#d8d6cf', trim: '#e0ded8', rough: '#d8d6cf', sashes: 'sash#ba9650',
+  lines: [{ edges: [24], n: 0 }, { edges: [23], at: A16 }, { edges: [22], n: 0 }],
+  rows: [
+    { y: [4.3, 8.4], w: 1.7, lo: 4.6, hi: 6.55, frame: 0.12, rail: true, sill: false, bays: { 0: { w: 2.9, parts: 2, post: 0.32, hi: 6.9, arch: true }, 6: { w: 2.9, parts: 2, post: 0.32, hi: 6.9, arch: true } } },
+    { y: [8.4, 13.4], w: 1.3, lo: 9.55, hi: 12.1, arch: true, frame: 0.2, head: 'slab', frieze: 0.3, out: 0.34, face: 'joints', course: 0.42, sash: [2, 0], apron: 'balusters', bays: { 0: { w: 2.9, parts: 2, post: 0.36, posts: 'columns', head: 'none', lo: 9.0, apron: undefined, sill: false }, 6: { w: 2.9, parts: 2, post: 0.36, posts: 'columns', head: 'none', lo: 9.0, apron: undefined, sill: false } } },
+    { y: [13.4, 17.2], w: 1.2, lo: 14.35, hi: 16.25, frame: 0.16, frieze: 0.24, carved: true, face: 'joints', course: 0.42, bays: { 0: { w: 2.6, parts: 2, post: 0.32, posts: 'pilasters', lo: 13.75, sill: false }, 6: { w: 2.6, parts: 2, post: 0.32, posts: 'pilasters', lo: 13.75, sill: false } } },
+    { y: [17.2, 21.0], w: 1.15, lo: 18.6, hi: 20.15, frame: 0.17, head: 'key', face: 'joints', course: 0.42, sill: false, bays: { 0: { w: 2.5, parts: 2, post: 0.42, head: 'none', frame: 0.08 }, 6: { w: 2.5, parts: 2, post: 0.42, head: 'none', frame: 0.08 } } },
+    { y: [21.0, 25.3], w: 1.0, lo: 21.65, hi: 23.4, arch: true, frame: 0.17, sash: [2, 0], bays: { 0: { w: 2.3, parts: 2, post: 0.42, arch: true }, 6: { w: 2.3, parts: 2, post: 0.42, arch: true } } },
+  ],
+  members: [
+    { is: 'belt', y: [4.2, 4.45], d: 0.12 }, { is: 'belt', y: [6.85, 7.0], d: 0.1 },
+    ...[1.5, 2.5, 3.5, 4.5].map((k): FrontMember => ({ is: 'piece', name: 'kohlmarktPair', at: k, y: 7.15 })),
+    { is: 'cornice', y: [7.75, 8.5], d: 0.42, under: 'none' },
+    { is: 'pilaster', at: [k16(0.212), 1.5, 2.5, 3.5, 4.5, k16(0.788)], w: 0.62, y: [9.45, 17.2], d: 0.17, order: 'corinthian' },
+    { is: 'wall', over: [1.36, 1.64], y: [8.5, 9.45], d: 0.3 }, { is: 'wall', over: [2.36, 2.64], y: [8.5, 9.45], d: 0.3 }, { is: 'wall', over: [3.36, 3.64], y: [8.5, 9.45], d: 0.3 }, { is: 'wall', over: [4.36, 4.64], y: [8.5, 9.45], d: 0.3 },
+    ...[1.5, 2.5, 3.5, 4.5].map((k): FrontMember => ({ is: 'piece', name: 'kohlmarktLeaves', at: k, y: 9.95 })),
+    { is: 'cornice', y: [17.15, 18.35], d: 0.68, under: 'blocks', step: 0.5 },
+    { is: 'seated', at: [1.5, 2.5, 3.5, 4.5], y: 18.4, h: 1.5, z: 0.38 },
+    { is: 'cornice', y: [20.75, 21.3], d: 0.36, under: 'none' },
+    { is: 'piece', name: 'kohlmarktHerm', at: 0.5, y: 21.35 }, ...[1.5, 2.5, 3.5, 4.5, 5.5].map((k): FrontMember => ({ is: 'piece', name: 'kohlmarktHerm', at: k, y: 21.35 })),
+    { is: 'frieze', y: [23.78, 24.2], motif: 'tendril' },
+    { is: 'cornice', y: [24.2, 25.45], d: 0.95, under: 'corbels', step: 0.62 },
+    { is: 'piece', name: 'kohlmarktPavilion', at: 0, y: 0 }, { is: 'piece', name: 'kohlmarktPavilion', at: 6, y: 0 },
+    { is: 'piece', name: 'kohlmarktDome', at: 0, y: 25.45 }, { is: 'piece', name: 'kohlmarktDome', at: 6, y: 25.45 },
+    { is: 'piece', name: 'kohlmarktRoof', at: -1, y: 25.4 },
+  ],
+};
+
+// ---------------------------------------------------------------- south-east side, from the Graben up
+
+const A3 = [2.15, 5.95, 8.6, 11.25, 15.05].map((x) => x / 17.2);
+/** Kohlmarkt 3: cream-white and swelling, a bay of three axes on curved ribs, half-round balconies on either side, gable before a dark steep roof */
+const N3: FrontPlan = {
+  house: 'w107970441', photos: ['commons:Kohlmarkt 3.jpg', 'commons:Haus-Kohlmarkt 3-01.jpg', 'commons:Wien - Kohlmarkt - View SW towards Hofburg.jpg'],
+  shop: 4.3, top: 26.5, wall: '#d9cfc5', trim: '#ded6cd', rough: '#d9cfc5', sashes: 'sash#eae8e3',
+  lines: [{ edges: [0], at: A3 }],
+  rows: [
+    { y: [4.3, 7.4], w: 1.75, lo: 4.65, hi: 6.75, arch: true, frame: 0.14, sash: [3, 0], bays: { 0: { w: 2.3, hi: 6.9 }, 4: { w: 2.3, hi: 6.9 } } },
+    { y: [7.4, 11.95], w: 1.45, lo: 8.05, hi: 10.75, frame: 0.18, sill: false, bays: { 1: null, 2: null, 3: null } },
+    { y: [11.95, 15.95], w: 1.45, lo: 12.15, hi: 14.75, frame: 0.18, sill: false, frieze: 0.24, carved: true, bays: { 1: null, 2: null, 3: null } },
+    { y: [15.95, 20.0], w: 1.4, lo: 16.15, hi: 18.65, frame: 0.16, sill: false, frieze: 0.24, carved: true, bays: { 1: null, 2: null, 3: null } },
+    { y: [20.0, 26.4], w: 1.35, lo: 20.9, hi: 22.75, frame: 0.17, head: 'key', bays: { 1: null, 2: null, 3: null } },
+  ],
+  members: [
+    { is: 'belt', y: [4.2, 4.5], d: 0.3 },
+    { is: 'belt', y: [7.3, 7.65], d: 0.2 }, { is: 'belt', y: [11.6, 11.95], d: 0.22 }, { is: 'belt', y: [15.6, 15.95], d: 0.22 }, { is: 'belt', y: [19.75, 20.05], d: 0.24 },
+    ...[8.05, 12.15, 16.15].flatMap((y): FrontMember[] => [{ is: 'piece', name: 'kohlmarktRound3', at: 0, y }, { is: 'piece', name: 'kohlmarktRound3', at: 4, y }]),
+    { is: 'pilaster', at: [-0.8, 4.8], w: 0.62, y: [7.7, 15.6], d: 0.1, order: 'panel' }, { is: 'pilaster', at: [-0.8, 4.8], w: 0.62, y: [16, 24.6], d: 0.1, order: 'panel' },
+    { is: 'shield', at: [-0.8, 4.8], y: 14.7, w: 0.6, h: 0.75, z: 0.11 }, { is: 'shield', at: [-0.8, 4.8], y: 18.9, w: 0.6, h: 0.75, z: 0.11 }, { is: 'shield', at: [-0.8, 4.8], y: 23.7, w: 0.6, h: 0.75, z: 0.11 },
+    { is: 'piece', name: 'kohlmarktHalf3', at: -0.8, y: 5.4 }, { is: 'piece', name: 'kohlmarktHalf3', at: 4.8, y: 5.4 },
+    { is: 'piece', name: 'kohlmarktBay3', at: -1, y: 0 },
+    { is: 'frieze', y: [23.5, 24.2], motif: 'tendril' }, { is: 'frieze', over: [1, 3], y: [22.0, 23.2], motif: 'panels', step: 1.35 },
+    { is: 'cornice', y: [24.6, 26.5], d: 0.8, under: 'blocks', step: 0.6 },
+    { is: 'balustrade', over: [-1, 0.72], y: 26.55, h: 0.8, z: 0.35 }, { is: 'balustrade', over: [3.4, 5], y: 26.55, h: 0.8, z: 0.35 },
+    { is: 'piece', name: 'kohlmarktGable3', at: 2, y: 26.55 },
+  ],
+};
+
+/** Kohlmarkt 5: cream, heavy key stones and raised blocks, richer second and sixth axes between giant pilasters, brown wooden front over the shops */
+const N5: FrontPlan = {
+  house: 'w107970446', photos: ['commons:Haus-Kohlmarkt 5-01.jpg', 'commons:Kohlmarkt 5.jpg'],
+  shop: 4.7, top: 28.0, wall: '#d9cdbc', trim: '#ddd3c4', rough: '#d6c9b7', sashes: 'sash#e8e5df',
+  lines: [{ edges: [4], n: 7, out: [[2.5, 3.5, 0.14]] }],
+  rows: [
+    { y: [4.7, 8.6], w: 2.5, lo: 5.05, hi: 7.15, wall: 'sash#55302a', frame: 0, sash: [1, 0], sashes: 'metal#8d7a4a', sill: false },
+    { y: [8.6, 12.4], w: 1.25, lo: 9.4, hi: 11.45, frame: 0.14, head: 'key', face: 'rough', course: 0.52, len: 1.1, deep: 0.09, rail: true },
+    { y: [12.4, 17.0], w: 1.25, lo: 13.75, hi: 16.0, frame: 0.18, head: 'key', apron: 'balusters', bays: { 1: { head: 'segment', carved: true, rise: 0.6, frieze: 0.1, hi: 15.75 }, 5: { head: 'segment', carved: true, rise: 0.6, frieze: 0.1, hi: 15.75 }, 3: { head: 'crest', rise: 1.0, frieze: 0.06, hi: 15.75, lo: 12.75, apron: undefined, sill: false } } },
+    { y: [17.0, 21.2], w: 1.2, lo: 18.0, hi: 20.0, frame: 0.18, apron: 'panel', head: 'slab', frieze: 0.06, out: 0.16 },
+    { y: [21.2, 27.9], w: 1.2, lo: 22.6, hi: 24.75, arch: true, frame: 0.18, head: 'key' },
+  ],
+  members: [
+    { is: 'piece', name: 'kohlmarktWood5', at: -1, y: 4.7 },
+    { is: 'belt', y: [12.1, 12.45], d: 0.24 },
+    { is: 'balcony', at: [3], w: 3.5, y: 12.65, d: 1.15, rail: 'stone', drop: 1.7, step: 2.7 },
+    { is: 'pilaster', at: [0.5, 1.5, 4.5, 5.5], w: 0.95, y: [12.5, 21.1], d: 0.16, order: 'banded' },
+    ...[0.5, 1.5, 4.5, 5.5].flatMap((at): FrontMember[] => [{ is: 'piece', name: 'kohlmarktHead5', at, y: 19.7 }, { is: 'piece', name: 'kohlmarktEye5', at, y: 16.6 }]),
+    { is: 'quoins', at: [-1, 7], y: [12.5, 21.1], w: 0.8, h: 0.52 },
+    { is: 'cornice', y: [21.0, 21.75], d: 0.38, under: 'none' },
+    { is: 'panel', at: [2.5, 3.5], w: 1.4, y: [22.9, 24.6] },
+    { is: 'frieze', y: [25.5, 26.0], motif: 'panels', step: 1.9 },
+    { is: 'cornice', y: [26.1, 28.0], d: 1.0, under: 'corbels', step: 0.86 },
+    { is: 'piece', name: 'kohlmarktRoof5', at: -1, y: 28.0 },
+  ],
+};
+
+export const fronts: FrontPlan[] = [N2, N3, N4, N5, N6, N8, street(N12, 0, 24.2), street(N14, 1, 21), street(N16, 1, 25.4)];
+
+export const pieces: Pieces = {
+  kohlmarktBay3: bay3, kohlmarktRound3: round3, kohlmarktGable3: gable3, kohlmarktHalf3: (p, { x0, y, m }) => scroll(p, m, x0, y, y + 1.85, 0, 0.42, 0.52),
+  kohlmarktWood5: wood5, kohlmarktHead5: head5, kohlmarktEye5: eye5, kohlmarktRoof5: roof5,
+  kohlmarktFoot6: foot6, kohlmarktDome6: dome6, kohlmarktBalcony6: balcony6, kohlmarktWide8: wide8, kohlmarktSmall8: small8, kohlmarktPair8: pair8,
+  kohlmarktGilded: gilded2, kohlmarktBlackArch: black2, kohlmarktCrown: crown2, kohlmarktRail: (p, { x0, y }) => p.railing('iron#5c5148', x0 - 3.6, x0 + 3.6, y, 0.95, 0.03, 0.13, 0.022),
+  kohlmarktRails3: (p, { y }) => { for (const [x, w] of [[1.935, 1.95], [4.5, 2.5], [7.065, 1.95]]) p.railing('iron#5c5148', x - w / 2, x + w / 2, y, 0.95, -0.03, 0.13, 0.022); },
+  kohlmarktAttic: attic4, kohlmarktDrops: drops4,
+  kohlmarktPortal: portal12, kohlmarktGable: gable12, kohlmarktLedge: (p, { y }) => p.railing('iron#6f746f', 0.15, 6.75, y, 0.55, 0.55, 0.16, 0.022),
+  kohlmarktDemelArch: demelArch, kohlmarktPutti: demelPutti, kohlmarktDemelScrolls: demelScrolls,
+  kohlmarktGableEnd: (p, { y, m }) => { for (const [a, b, c] of [[[0, y - 0.3, -0.1], [0.6, y - 0.3, -7.1], [0.6, y + 6.85, -7.1]], [[0.6, y - 0.3, -7.1], [0, y - 0.3, -0.1], [0.6, y + 6.85, -7.1]]] as V3[][]) p.tri(m, a, b, c); },
+  kohlmarktSill: (p, { y, m }) => { for (let k = 0; k < 7; k++) { const x = 18.3 * ((k + 0.5) / 7); p.balustrade(m, x - 0.72, x + 0.72, y, 0.8, 0.16, 0.22, 0.2); } },
+  kohlmarktPavilion: pavilion16, kohlmarktPair: pair16, kohlmarktLeaves: leaves16, kohlmarktDome: dome16, kohlmarktRoof: roof16,
+  kohlmarktHerm: (p, { x0, y, m }) => { p.box(m, x0 - 0.24, x0 + 0.24, y, y + 0.4, 0, 0.34); p.box(m, x0 - 0.2, x0 + 0.2, y + 0.4, y + 2.5, 0, 0.08); caryatid(p, m, x0, y + 0.4, 0.2, 1.95, 0, 1); },
+};
