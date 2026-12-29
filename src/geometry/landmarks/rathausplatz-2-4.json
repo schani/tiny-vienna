@@ -1,0 +1,9 @@
+{
+  "title": "Arcade houses, Rathausplatz 2–4",
+  "kicker": "Felderstraße",
+  "about": "Part of the tenement palaces laid out round the City Hall after a concept by Franz von Neumann, 1880–83, with a covered walk for everyone along the square. No. 2 was bombed in the Second World War and rebuilt in 1964 by Erich Boltenstern above the surviving arcade.",
+  "at": [-876, -662],
+  "reach": 52,
+  "replaces": ["context-1211", "context-1212", "context-1213", "context-1214", "context-1215", "context-1324", "context-1325", "context-1326", "context-1327", "context-1328", "context-1329", "context-1330", "context-1290", "context-1291", "context-1259"],
+  "view": { "x": -868, "z": -650, "zoom": 4, "azimuth": 128, "tilt": 34 }
+}

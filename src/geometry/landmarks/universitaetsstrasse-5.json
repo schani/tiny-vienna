@@ -1,0 +1,9 @@
+{
+  "title": "Universitätsstraße 5",
+  "kicker": "Corner of Ebendorferstraße",
+  "about": "Tenement palace of the Ringstrasse years between the university and the City Hall. Four atlantes carry a bay window over two storeys at the corner; the entrance at the other end stands between banded columns below a broken gable.",
+  "at": [-853, -867],
+  "reach": 28,
+  "replaces": ["context-1315", "context-1316", "context-1317", "context-1318", "context-1319", "context-1320"],
+  "view": { "x": -856, "z": -878, "zoom": 4.4, "azimuth": 330, "tilt": 48 }
+}

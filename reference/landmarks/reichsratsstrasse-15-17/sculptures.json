@@ -1,0 +1,87 @@
+[
+ {
+  "id": "console-1",
+  "subject": "Standing figure on a console between the windows of the first floor",
+  "sculptor": "not established",
+  "x": -818.86,
+  "z": -817.42,
+  "y": 9.2,
+  "yaw": 78.8,
+  "height": 1.95,
+  "material": "ochre stone",
+  "photos": [
+   "5e43b52c.jpg",
+   "baee092a.jpg",
+   "c30853fd.jpg"
+  ],
+  "note": "console and canopy are built; stands over every second arch, vases over the others; subjects not established"
+ },
+ {
+  "id": "console-2",
+  "subject": "Standing figure on a console between the windows of the first floor",
+  "sculptor": "not established",
+  "x": -816.36,
+  "z": -830.0,
+  "y": 9.2,
+  "yaw": 78.8,
+  "height": 1.95,
+  "material": "ochre stone",
+  "photos": [
+   "5e43b52c.jpg",
+   "baee092a.jpg",
+   "c30853fd.jpg"
+  ],
+  "note": "console and canopy are built; stands over every second arch, vases over the others; subjects not established"
+ },
+ {
+  "id": "console-3",
+  "subject": "Standing figure on a console between the windows of the first floor",
+  "sculptor": "not established",
+  "x": -813.86,
+  "z": -842.57,
+  "y": 9.2,
+  "yaw": 78.8,
+  "height": 1.95,
+  "material": "ochre stone",
+  "photos": [
+   "5e43b52c.jpg",
+   "baee092a.jpg",
+   "c30853fd.jpg"
+  ],
+  "note": "console and canopy are built; stands over every second arch, vases over the others; subjects not established"
+ },
+ {
+  "id": "console-4",
+  "subject": "Standing figure on a console between the windows of the first floor",
+  "sculptor": "not established",
+  "x": -811.37,
+  "z": -855.09,
+  "y": 9.2,
+  "yaw": 78.8,
+  "height": 1.95,
+  "material": "ochre stone",
+  "photos": [
+   "5e43b52c.jpg",
+   "baee092a.jpg",
+   "c30853fd.jpg"
+  ],
+  "note": "console and canopy are built; stands over every second arch, vases over the others; subjects not established"
+ },
+ {
+  "id": "console-5",
+  "subject": "Standing figure on a console between the windows of the first floor",
+  "sculptor": "not established",
+  "x": -808.88,
+  "z": -867.59,
+  "y": 9.2,
+  "yaw": 78.8,
+  "height": 1.95,
+  "material": "ochre stone",
+  "photos": [
+   "5e43b52c.jpg",
+   "baee092a.jpg",
+   "c30853fd.jpg"
+  ],
+  "note": "console and canopy are built; stands over every second arch, vases over the others; subjects not established"
+ }
+]

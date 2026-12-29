@@ -1,0 +1,9 @@
+{
+  "title": "Arcade houses, Lichtenfelsgasse 5–7",
+  "kicker": "South of the City Hall",
+  "about": "Two houses of the 1880s share this front opposite the City Hall. Between the round-arched windows above the covered walk, red figures are painted on golden ground.",
+  "at": [-996, -423],
+  "reach": 38,
+  "replaces": ["context-1169", "context-1170", "context-1171", "context-1172"],
+  "view": { "x": -992, "z": -432, "zoom": 4.2, "azimuth": 30, "tilt": 30 }
+}

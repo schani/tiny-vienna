@@ -1,0 +1,9 @@
+{
+  "title": "Police headquarters",
+  "kicker": "Schottenring 7–9",
+  "about": "Head office of the Vienna police. Deep frames of pale precast concrete stand in six rows over a ground floor of dark granite, and a further storey lies set back behind the edge of the roof, with a landing place for helicopters on top.",
+  "at": [-456, -1004],
+  "reach": 48,
+  "replaces": ["context-1539", "context-1540", "context-1541", "context-1542", "context-1543", "context-1544"],
+  "view": { "x": -452, "z": -994, "zoom": 4, "azimuth": 150, "tilt": 38 }
+}

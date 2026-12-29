@@ -1,0 +1,9 @@
+{
+  "title": "Arcade houses, Reichsratsstraße 5–9",
+  "kicker": "Behind the Parliament",
+  "about": "Three houses of the first building years round the City Hall, joined into one front with a dome on either corner. The covered walk passes below all three and turns the corner into Lichtenfelsgasse under white vaults.",
+  "at": [-928, -378],
+  "reach": 55,
+  "replaces": ["context-1163", "context-1164", "context-1165", "context-1166", "context-1167", "context-1168", "context-1173", "context-1174", "context-1175", "context-1176", "context-1182", "context-1183", "context-1185"],
+  "view": { "x": -915, "z": -372, "zoom": 3.6, "azimuth": 128, "tilt": 30 }
+}

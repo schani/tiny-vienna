@@ -1,0 +1,9 @@
+{
+  "title": "Former Telegraph Office",
+  "kicker": "Börseplatz 1",
+  "about": "Built in the early 1870s as the central telegraph office of the monarchy, in the forms of the Italian Renaissance. The post office used it until the 1990s; the house has since been turned into flats and the radio tower on its roof was taken down.",
+  "at": [-274, -873],
+  "reach": 38,
+  "replaces": ["context-2090"],
+  "view": { "x": -262, "z": -880, "zoom": 4.4, "azimuth": 50, "tilt": 36 }
+}

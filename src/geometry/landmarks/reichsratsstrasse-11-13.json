@@ -1,0 +1,9 @@
+{
+  "title": "Arcade houses, Reichsratsstraße 11–13",
+  "kicker": "University quarter",
+  "about": "Two houses of 1883–87 behind one front, with a tower at each end and statues in the niches of the main floor. Like the other arcade houses round the City Hall they leave their ground floor open to everyone as a covered walk.",
+  "at": [-842, -757],
+  "reach": 40,
+  "replaces": ["context-1303", "context-1304", "context-1305", "context-1306", "context-1307", "context-1308", "context-1309"],
+  "view": { "x": -838, "z": -750, "zoom": 4, "azimuth": 118, "tilt": 30 }
+}

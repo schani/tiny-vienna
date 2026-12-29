@@ -1,0 +1,9 @@
+{
+  "title": "Palais Obentraut",
+  "kicker": "Friedrich-Schmidt-Platz 8–9",
+  "about": "Arcade house of 1882–83 behind the City Hall, with a round tower on either corner. Its covered walk continues the arcades that surround the City Hall on both sides.",
+  "at": [-1016, -661],
+  "reach": 28,
+  "replaces": ["context-1331", "context-1332", "context-1333"],
+  "view": { "x": -1014, "z": -656, "zoom": 4.6, "azimuth": 150, "tilt": 28 }
+}

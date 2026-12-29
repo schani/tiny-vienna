@@ -1,0 +1,9 @@
+{
+  "title": "Arcade house, Friedrich-Schmidt-Platz 2",
+  "kicker": "Opposite the City Hall",
+  "about": "The house of 1882, known as the Amerika Haus, closes the row of arcade houses at the south-western corner of the City Hall. Heavy pillow-shaped blocks frame its corners below two round turrets.",
+  "at": [-1057, -430],
+  "reach": 28,
+  "replaces": ["context-1180"],
+  "view": { "x": -1060, "z": -438, "zoom": 4.6, "azimuth": 330, "tilt": 28 }
+}

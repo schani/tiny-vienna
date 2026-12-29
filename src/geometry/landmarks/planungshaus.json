@@ -1,0 +1,9 @@
+{
+  "title": "Planungshaus",
+  "kicker": "Felderstraße 6-8",
+  "about": "Office building of the City of Vienna next to the City Hall, begun in 1913. Split sandstone, stout columns and steep arches carry storeys of small brown bricks under a roof of green copper; the open arcade on the Felderstraße leads to the MUSA. In the corner stands the Wehrmann in Eisen, a figure of 1914 into which people hammered nails for a donation to widows and orphans of the war.",
+  "at": [-952, -657],
+  "reach": 40,
+  "replaces": ["context-1336", "context-1226", "context-1334", "context-1337"],
+  "view": { "x": -958, "z": -650, "zoom": 3.6, "azimuth": 215, "tilt": 52 }
+}

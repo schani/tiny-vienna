@@ -1,0 +1,9 @@
+{
+  "title": "Arcade houses, Reichsratsstraße 15–17",
+  "kicker": "University quarter",
+  "about": "Built in the 1880s as the northern end of the arcade houses round the City Hall. Under the cream-coloured vaults of the covered walk a café sets its tables; figures and vases stand between the windows of the floor above.",
+  "at": [-826, -842],
+  "reach": 40,
+  "replaces": ["context-1310", "context-1311", "context-1312", "context-1313", "context-1314"],
+  "view": { "x": -820, "z": -850, "zoom": 4, "azimuth": 50, "tilt": 30 }
+}
