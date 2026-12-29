@@ -366,7 +366,7 @@ vec3 pave( vec2 at ) {
   float near = 1.0 - smoothstep( 0.35, 0.95, fine / min( pStone.x, pStone.y ) );
   // but light and dark stones never lie quite evenly: a patch of them is still a little lighter than the next
   vec4 mixed = texture( gGrain, at / ( 128.0 * vec2( pStone.y, pStone.x ) ) + 0.17 );
-  vec3 far = pMean * ( 1.0 + 1.1 * ( mixed.r - 0.5 ) + 0.5 * ( wide.r - 0.5 ) ) * mix( vec3( 1.04, 1.0, 0.94 ), vec3( 0.97, 1.0, 1.05 ), mixed.g );
+  vec3 far = pMean * ( 1.0 + 0.4 * ( mixed.r - 0.5 ) + 0.16 * ( wide.r - 0.5 ) ) * mix( vec3( 1.04, 1.0, 0.94 ), vec3( 0.97, 1.0, 1.05 ), mixed.g );
   pSlope *= near;
   pRough = mix( 0.9, pRough, near );
   return pPatina( mix( far, color, near ), at, fine, pRough );
