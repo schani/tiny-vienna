@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { DetailView } from '../../render/detail';
 import { WIDE } from './format';
 import type { Grown, Lists } from './flora.worker';
-import { FEW, FEW_SHADED, flora, share, type Skin } from './materials';
+import { AMBIENT_FRAGMENT, FEW, FEW_SHADED, flora, share, type Skin } from './materials';
 
 /**
  * All grown trees as one: their shoots and branches lie in textures, once for every model, and the shaders fetch them by their number. For every
@@ -121,8 +121,35 @@ class Pass {
   }
 }
 
+/** the light around every tree, see `AMBIENT_FRAGMENT` */
+class Ambient {
+  private readonly target: THREE.WebGLRenderTarget;
+  private readonly scene = new THREE.Scene();
+  private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private readonly material = new THREE.ShaderMaterial({ name: 'light around the trees', vertexShader: 'void main() { gl_Position = vec4( position.xy, 0.0, 1.0 ); }', fragmentShader: AMBIENT_FRAGMENT, depthTest: false, depthWrite: false, uniforms: { uTrees: flora.uTrees, uAbove: { value: new THREE.Color() }, uBelow: { value: new THREE.Color() } } });
+  constructor(trees: number) {
+    this.target = new THREE.WebGLRenderTarget(WIDE, Math.max(1, Math.ceil(trees / (WIDE / 4))), { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false, generateMipmaps: false });
+    flora.uAmbient.value = this.target.texture;
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material);
+    quad.frustumCulled = false;
+    this.scene.add(quad);
+    this.scene.matrixWorldAutoUpdate = false;
+  }
+  /** `scene`: the one that is being drawn, for its sky */
+  update(renderer: THREE.WebGLRenderer, scene: THREE.Object3D): void {
+    const sky = scene.children.find((o) => (o as THREE.HemisphereLight).isHemisphereLight) as THREE.HemisphereLight | undefined;
+    if (!sky) return;
+    this.material.uniforms.uAbove.value.copy(sky.color).multiplyScalar(sky.intensity);
+    this.material.uniforms.uBelow.value.copy(sky.groundColor).multiplyScalar(sky.intensity);
+    const old = renderer.getRenderTarget();
+    renderer.setRenderTarget(this.target);
+    renderer.render(this.scene, this.camera);
+    renderer.setRenderTarget(old);
+  }
+}
+
 /** Where a tree stands. `reach`: metres its crown goes out from there, `scale`: how much it is stretched, up and across */
-export interface Stand { model: number; matrix: THREE.Matrix4; reach: number; top: number; scale: number; falls: boolean; bark: number; barkTone: number }
+export interface Stand { model: number; matrix: THREE.Matrix4; reach: number; top: number; scale: number; falls: boolean; bark: number; barkTone: number; /** of its trunk, against the model */ girth: number; /** height of the lowest limbs, metres of the model */ clear: number }
 
 /** The trees stand in this; three asks it before it draws (as it asks a `LOD`), and it chooses what they need. */
 export class Field extends THREE.LOD {
@@ -138,6 +165,8 @@ export class Field extends THREE.LOD {
   private version = 0;
   private drawn = '';
   private cast = '';
+  private readonly ambient: Ambient;
+  private stale = false;
   private readonly frustum = new THREE.Frustum();
   private readonly looks = new THREE.Matrix4();
   private readonly ball = new THREE.Sphere();
@@ -145,10 +174,10 @@ export class Field extends THREE.LOD {
   private readonly bins: Uint16Array;
   private readonly away: Float32Array;
 
-  constructor(private readonly stands: Stand[], private readonly measures: Array<{ r: number; size: number }>, leaf: Skin, wood: Skin, private readonly bare: { value: number }) {
+  constructor(private readonly stands: Stand[], private readonly measures: Array<{ h: number; r: number; size: number; clear: number }>, leaf: Skin, wood: Skin, private readonly bare: { value: number }) {
     super();
     this.name = 'grown trees';
-    const n = stands.length, rows = Math.ceil(n / Math.floor(WIDE / 6));
+    const n = stands.length, rows = Math.ceil(n / Math.floor(WIDE / 7));
     this.data = new Float32Array(Math.max(1, rows) * WIDE * 4);
     this.trees = new THREE.DataTexture(this.data, WIDE, Math.max(1, rows), THREE.RGBAFormat, THREE.FloatType);
     flora.uTrees.value = this.trees;
@@ -158,23 +187,32 @@ export class Field extends THREE.LOD {
     this.away = new Float32Array(n);
     this.live = new Pass(leaf, wood, FEW, leaf.live);
     this.shade = new Pass(leaf, wood, FEW_SHADED, leaf.cast);
+    this.ambient = new Ambient(n);
     this.add(...this.live.leaves, ...this.live.wood);
+    // whichever is drawn first sees to it, as a mirror would
+    for (const m of this.children) m.onBeforeRender = (r, scene) => {
+      if (!this.stale) return;
+      this.stale = false;
+      this.ambient.update(r, scene);
+    };
     this.shades.add(...this.shade.leaves, ...this.shade.wood);
-    stands.forEach(({ matrix: { elements: e }, model, falls, bark, barkTone }, i) => {
-      const at = this.placeOf(i), { r, size } = measures[model];
+    stands.forEach(({ matrix: { elements: e }, model, falls, bark, barkTone, girth, clear }, i) => {
+      const at = this.placeOf(i), { h, r, size, clear: low } = measures[model];
       for (let k = 0; k < 3; k++) this.data.set([e[k], e[k + 4], e[k + 8], e[k + 12]], at + k * 4);
       this.data.set([0, 0, r, size], at + 16);
-      this.data.set([0, barkTone, bark, falls ? 1 : 0], at + 20);
+      this.data.set([0, bark + (falls ? 32 : 0) + Math.min(0.99, barkTone / 2), girth, 0, low, clear, h, 0], at + 20);
     });
   }
   private placeOf(i: number): number {
-    const each = Math.floor(WIDE / 6);
-    return (Math.floor(i / each) * WIDE + (i % each) * 6) * 4;
+    const each = Math.floor(WIDE / 7);
+    return (Math.floor(i / each) * WIDE + (i % each) * 7) * 4;
   }
 
-  /** `gone`: leaves it has lost, 0 to 1 */
-  paint(i: number, c: THREE.Color, leaf: number, gone: number): void {
-    this.data.set([c.r, c.g, c.b, leaf + Math.min(0.99, gone)], this.placeOf(i) + 12);
+  /** `gone`: leaves it has lost, 0 to 1; `candles`: 1 white, 2 red */
+  paint(i: number, c: THREE.Color, leaf: number, gone: number, candles = 0): void {
+    const at = this.placeOf(i);
+    this.data.set([c.r, c.g, c.b, leaf + Math.min(0.99, gone)], at + 12);
+    this.data[at + 23] = candles;
     this.trees.needsUpdate = true;
   }
   hide(i: number, yes: boolean): void {
@@ -212,11 +250,11 @@ export class Field extends THREE.LOD {
 
   /** what a tree needs where a metre has `dense` pixels */
   private need(pass: Pass, i: number, dense: number, few: number, least: number): void {
-    const { model, scale } = this.stands[i], { r, size } = this.measures[model], { shoots, points } = this.models![model];
+    const { model, scale, girth } = this.stands[i], { r, size } = this.measures[model], { shoots, points } = this.models![model];
     const n = Math.ceil(Math.min(1, share(dense * scale, size, r, few) * 1.25) * shoots.count);
     pass.add(few === FEW && dense * scale * size > BEND ? BENT : FLAT, false, i, 0, n);
     // boughs that are too thin to be seen are left out, sooner where leaves hide them
-    const { steps, trunks } = points, wide = 2 * dense * scale, upTo = (px: number) => {
+    const { steps, trunks } = points, wide = 2 * dense * scale * Math.max(1, girth), upTo = (px: number) => {
       let lo = 0, hi = steps.length / 2;
       while (lo < hi) {
         const mid = (lo + hi) >> 1;
@@ -235,6 +273,7 @@ export class Field extends THREE.LOD {
   override update(camera: THREE.Camera): void {
     const { renderer, live, stands, order, bins, away } = this;
     if (!renderer || !this.models) return;
+    this.stale = true;
     const tall = renderer.getRenderTarget()?.height ?? renderer.domElement.height;
     this.looks.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     const key = `${this.version} ${tall} ${this.bare.value} ${this.looks.elements.join()}`;

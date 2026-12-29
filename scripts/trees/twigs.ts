@@ -22,7 +22,7 @@ export interface Spray {
   scans: Scan[];
   /** width and height of the square that shows one shoot, metres */
   span: number;
-  order: 'alternate' | 'opposite' | 'tuft';
+  order: 'alternate' | 'opposite' | 'tuft' | 'candle';
   /** side twigs, and metres between leaves */
   twigs: number;
   gap: number;
@@ -279,7 +279,7 @@ export function drawSpray(s: Spray, side: number, seed: number, bare: boolean, c
     const scale = length / l, flip = R() < 0.5 ? -1 : 1;
     const f = unit(add(face, along, -dot(face, along))), across = cross(along, f);
     const W = 8, H = 10, corners: Array<{ p: V3; uv: [number, number] }> = [];
-    const bend = s.droop * (0.5 + R()), fold = s.fold * (0.4 + 1.2 * R()), curl = spread() * 0.5 * s.fold;
+    const bend = s.droop * (0.4 + 1.5 * R() ** 1.5), fold = s.fold * (0.5 + 1.7 * R()), curl = spread() * 0.9 * s.fold;
     for (let j = 0; j <= H; j++)
       for (let i = 0; i <= W; i++) {
         const u = i / W, v = j / H, dx = (u - leaf.base[0]) * scale, dy = (v - leaf.base[1]) * (leaf.h / leaf.w) * scale;
@@ -312,15 +312,16 @@ export function drawSpray(s: Spray, side: number, seed: number, bare: boolean, c
   /** a leaf, or what stands for one, from `at` on the twig */
   const leaf = (at: V3, way: V3, share = 1) => {
     if (bare) return;
-    const size = (s.blade[0] + (s.blade[1] - s.blade[0]) * R()) * share;
-    const tone = lying ? 0.4 + 0.95 * R() : 0.86 + 0.28 * R(), warm = gauss() * (lying ? 0.12 : 0.05);
+    const size = (s.blade[0] + (s.blade[1] - s.blade[0]) * R() ** 1.3) * share;
+    const tone = lying ? 0.4 + 0.95 * R() : 0.74 + 0.5 * R(), warm = gauss() * (lying ? 0.12 : 0.08);
     // what would be cut off by the edge of the picture is left out
     if (!cushion && !lying && (Math.abs(at[0] + way[0] * (s.stalk + size)) > S * 0.5 || at[1] + way[1] * (s.stalk + size) > S || Math.abs(at[0]) > S * 0.46)) return;
-    const face = unit([gauss() * s.tilt * 0.6, gauss() * s.tilt * 0.6, 1]);
+    // on the twig hardly two lie the same way: some hang on edge, some show their back
+    const turn = cushion || lying ? 0.6 : 1.5, face = unit([gauss() * s.tilt * turn, gauss() * s.tilt * turn, 1]);
     const out = unit(add(way, [spread() * 0.25, spread() * 0.25, 0.2 + spread() * 0.3]));
     const foot = add(at, out, s.stalk * (0.7 + 0.6 * R()) * share);
     if (s.stalk > 0.008) c.stick(at, foot, 0.0011, 0.0009, stalkColor);
-    const lie = unit([way[0] + spread() * 0.45, way[1] + spread() * 0.45, -0.12 + gauss() * s.tilt * 0.4]);
+    const lie = unit([way[0] + spread() * 0.45, way[1] + spread() * 0.45, -0.12 + gauss() * s.tilt * (cushion || lying ? 0.4 : 1)]);
     if (!s.compound) return blade(foot, lie, face, size, tone, warm);
     const f = unit(add(face, lie, -dot(face, lie))), across = cross(lie, f);
     if (s.compound.kind === 'flower') {
@@ -413,6 +414,24 @@ export function drawSpray(s: Spray, side: number, seed: number, bare: boolean, c
       // those in the middle lie across it
       const back = Math.max(0, 1 - q / (reach * S)) * s.blade[1] * 0.8;
       leaf([Math.cos(a) * q - Math.cos(b) * back, S / 2 + Math.sin(a) * q - Math.sin(b) * back, (i / cushion) * 0.12 * S - (q * q) / S], unit([Math.cos(b), Math.sin(b), spread() * 0.3]));
+    }
+    return c.finish();
+  }
+  if (s.order === 'candle') {
+    // a spike of flowers all round its stem, the lowest the longest open
+    const n = Math.round((S * 0.86) / s.gap);
+    c.stick([0, 0, 0], [0, S * 0.93, 0], s.thick, s.thick * 0.4, wood);
+    for (let i = 0; i < n * 4; i++) {
+      const t = ((i + R()) / (n * 4)) ** 1.1, a = i * 2.39996, wide = S * (0.05 + 0.17 * (1 - t) ** 0.75) * (0.55 + 0.6 * R()), out: V3 = [Math.cos(a), 0.3, Math.sin(a)];
+      if (out[2] < -0.35) continue;
+      const at: V3 = [out[0] * wide, S * (0.12 + 0.82 * t) + spread() * 0.006, out[2] * wide];
+      // buds at the top, open flowers below, with a spot in the middle
+      const f = unit(add(out, [gauss() * 0.6, gauss() * 0.6 + 0.2, gauss() * 0.6])), x = unit(cross(f, [0.01, 1, 0])), y = cross(f, x), size = (s.blade[0] + (s.blade[1] - s.blade[0]) * R()) * (1.2 - 0.75 * t), k0 = R() * 6.283, tone = 0.72 + 0.4 * R();
+      for (let k = 0; k < 5; k++) {
+        const b = k0 + k * 1.2566;
+        blade(at, unit(add([x[0] * Math.cos(b) + y[0] * Math.sin(b), x[1] * Math.cos(b) + y[1] * Math.sin(b), x[2] * Math.cos(b) + y[2] * Math.sin(b)], f, 0.45)), f, size * (0.8 + 0.4 * R()), tone, 0.02);
+      }
+      c.stick(add(at, f, 0.002), add(at, f, 0.004), 0.0014, 0.0014, [0.55, 0.32, 0.12]);
     }
     return c.finish();
   }

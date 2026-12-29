@@ -20,6 +20,8 @@ export interface Model {
   r: number;
   /** height of the lowest limbs */
   clear: number;
+  /** radius of the trunk */
+  girth: number;
   /** mean width of a shoot, metres */
   size: number;
   shoots: number;

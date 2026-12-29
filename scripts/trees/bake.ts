@@ -13,7 +13,7 @@ import { Worker } from 'node:worker_threads';
 import { MeshoptEncoder } from 'meshoptimizer/encoder';
 import { POINT, SHOOT, type Head, type Model } from '../../src/geometry/flora/format.ts';
 import type { One } from './growOne.ts';
-import { BARKS, LITTER, MODELS, SPRAYS, TUFTS } from './species.ts';
+import { BARKS, LITTER, LYING, MODELS, SPRAYS, TUFTS } from './species.ts';
 import { drawSpray, type Scan, type Spray } from './twigs.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, '../..'), OUT = join(ROOT, 'public/data/trees'), FROM = process.env.TREES ?? join(ROOT, 'reference/trees');
@@ -21,7 +21,7 @@ const words = process.argv.slice(2), jobs = words.filter((w) => ['trees', 'leave
 const doing = (w: string) => !jobs.length || jobs.includes(w);
 mkdirSync(OUT, { recursive: true });
 await MeshoptEncoder.ready;
-const LAYERS = Object.entries(SPRAYS).map(([name, { span, needles, scans }]) => ({ name, span, bare: needles || name === 'taxus' || name === 'bloom' || !scans.length ? 0 : 1 }));
+const LAYERS = Object.entries(SPRAYS).filter(([name]) => !LYING.includes(name)).map(([name, { span, needles, scans }]) => ({ name, span, bare: needles || name === 'taxus' || name === 'bloom' || name === 'candle' || !scans.length ? 0 : 1 }));
 
 if (doing('trees')) {
   const models: Model[] = [], parts: Uint8Array[] = [];
@@ -56,7 +56,7 @@ if (doing('trees')) {
   }));
   for (const { m, one } of queue) {
     const { shoots, points, branches } = one!, n = shoots.length / SHOOT, k = points.length / POINT, a = pack(shoots, n, SHOOT), b = pack(points, k, POINT);
-    models.push({ kind: m.kind, h: m.habit.h, r: m.habit.r, clear: m.habit.clear, size: m.habit.shoot, shoots: n, points: k, branches, at: [...a, ...b] });
+    models.push({ kind: m.kind, h: m.habit.h, r: m.habit.r, clear: m.habit.clear, girth: m.habit.girth, size: m.habit.shoot, shoots: n, points: k, branches, at: [...a, ...b] });
     console.log(m.kind.padEnd(9), m.habit.h, m.habit.r, 'shoots', n, 'points', k, 'kB', ((a[1] + b[1]) / 1e3).toFixed(0));
   }
   const barks = Object.entries(BARKS).map(([name, { size }]) => ({ name, size }));
@@ -74,7 +74,7 @@ const found = (s: Spray): Scan[] => s.scans.map((q) => ({ ...q, file: ['fan', 'p
 const SIDE = 1024;
 if (doing('leaves'))
   for (const [name, spray] of Object.entries(SPRAYS)) {
-    if (only.length && !only.includes(name)) continue;
+    if (LYING.includes(name) || (only.length && !only.includes(name))) continue;
     const s = { ...spray, scans: found(spray) };
     const W = SIDE * 2.5, d = new Uint8Array(W * SIDE * 3), H = SIDE / 2, Q = H / 2;
     for (let i = 0; i < 4; i++) {
@@ -153,7 +153,7 @@ function spread(a: Uint8Array, n: number, gaps = a): Uint8Array {
 const BARK = 512;
 if (doing('barks'))
   for (const [name, b] of Object.entries(BARKS)) {
-    if (only.length && !only.includes(name)) continue;
+    if (LYING.includes(name) || (only.length && !only.includes(name))) continue;
     const read = (file: string) => {
       const args = [join(FROM, 'bark', file)];
       if (b.crop) args.push('-crop', b.crop, '+repage');
