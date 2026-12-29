@@ -876,6 +876,7 @@ async function init() {
       painter.enterStreet();
     } else {
       walk.leave();
+      G.gVeil.value.w = 0;
       living.walker = null;
       pipeline.setStreet(null, G.gZenith.value, 0, 0, 0, 0);
       indoors.update(null, outside(), 0);

@@ -35,7 +35,7 @@ const HOLE = (at: string, more: THREE.ShaderMaterialParameters, stone = false) =
   });
 
 export async function loadPictures(base: string): Promise<THREE.Texture> {
-  const t = new THREE.Texture(await createImageBitmap(await need(`${base}dom-pictures.jpg`, (r) => r.blob()), { imageOrientation: 'flipY' }));
+  const t = new THREE.Texture(await need(`${base}dom-pictures.jpg`, async (r) => createImageBitmap(await r.blob(), { imageOrientation: 'flipY' })));
   t.flipY = false;
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;

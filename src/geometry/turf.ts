@@ -113,6 +113,7 @@ uniform vec4 uRing;
 uniform vec3 uLook;
 uniform float gWind, gTime, gSnow;
 uniform float gClouds;
+uniform vec4 gVeil;
 varying float vTip;
 ${SKY_NOISE}${LAWN}`)
       // lit like the lawn they stand on

@@ -41,6 +41,8 @@ export const G = {
   gTime: { value: 0 },
   gWind: { value: 0.35 },
   gClouds: { value: 0 },
+  /** on foot: how much sun the clouds let through at 0, 0, and how that changes by the metre eastwards and southwards; w: whether it counts */
+  gVeil: { value: new THREE.Vector4(1, 0, 0, 0) },
   gSnow: { value: 0 },
   gWet: { value: 0 },
   /** density per metre, top of the layer above the street */
@@ -69,7 +71,7 @@ vec3 gCell( vec3 w ) {
 }
 `;
 
-/** needs `gTime` and `gClouds` */
+/** needs `gTime`, `gClouds` and `gVeil` */
 export const SKY_NOISE = /* glsl */ `float gHash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
 float gNoise( vec2 p ) {
   vec2 i = floor( p ), f = fract( p );
@@ -78,6 +80,8 @@ float gNoise( vec2 p ) {
 }
 /** soft patches drifting with the wind */
 float gCloud( vec2 xz ) {
+  // on foot what the clouds one sees do to the sun
+  if ( gVeil.w > 0.5 ) return clamp( gVeil.x + dot( gVeil.yz, xz ), 0.3, 1.0 );
   vec2 p = xz / 210.0 + vec2( gTime * 0.011, gTime * 0.004 );
   return 1.0 - gClouds * smoothstep( 0.5, 0.72, gNoise( p ) * 0.68 + gNoise( p * 2.7 + 7.0 ) * 0.32 );
 }
@@ -105,7 +109,7 @@ uniform sampler2D gGround;
 #ifndef G_PAVED
 uniform sampler2D gGrain;
 #endif
-uniform vec4 gBox;
+uniform vec4 gBox, gVeil;
 uniform vec3 gSunLight, gZenith, gHorizon, gEarth;
 uniform vec2 gMist, gDome;
 #ifdef G_MIRROR

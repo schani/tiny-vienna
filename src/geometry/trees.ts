@@ -216,7 +216,7 @@ export function leafTexture(): THREE.CanvasTexture {
 let picture: Promise<void> | undefined;
 /** Fetches the leaves of bushes, hedges and creepers. */
 const leafPicture = (base: string): Promise<void> => (picture ??= (async () => {
-  const t = leafTexture(), map = await createImageBitmap(await need(`${base}trees/tufts.webp`, (r) => r.blob())), c = document.createElement('canvas');
+  const t = leafTexture(), map = await need(`${base}trees/tufts.webp`, async (r) => createImageBitmap(await r.blob())), c = document.createElement('canvas');
   c.width = COLS * CELL;
   c.height = ROWS * CELL;
   c.getContext('2d', { willReadFrequently: true })!.drawImage(map, 0, 0);

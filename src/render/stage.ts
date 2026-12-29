@@ -6,6 +6,7 @@ import { createDetail, createGrove, FAR_ZOOM, type Area, type DetailView } from 
 import type { Cutaway } from '../geometry/cutaway';
 import { blank, Layer, newWarp, ranging, type Rect, setLayer, shifted, underlay, warpTo } from './layer';
 import { heaven } from './heaven';
+import { Cumulus, veil } from './cumulus';
 import { costOf, cutUp } from './slices';
 import type { Facade } from './facade';
 import type { Indoors } from './indoors';
@@ -399,7 +400,7 @@ export class Stage {
   /** the light changes with the clock, the weather and the lamps */
   private noticeLight(): void {
     const { sky, fill, sun, direction } = this.lights;
-    const { gTime: _t, gWind: _w, gClouds: _c, gClose: _n, gHaze: _h, ...steady } = G;
+    const { gTime: _t, gWind: _w, gClouds: _c, gVeil: _v, gClose: _n, gHaze: _h, ...steady } = G;
     let i = 0, changed = false;
     const see = (v: number) => {
       if (!(Math.abs(v - this.seen[i]) < 0.004)) {
@@ -549,6 +550,7 @@ export class Stage {
       const v = u.value as { isColor?: boolean; isVector2?: boolean; isVector3?: boolean; clone: () => unknown };
       this.held.set(u, v && (v.isColor || v.isVector2 || v.isVector3) ? v.clone() : v);
     }
+    this.held.set(G.gVeil, new THREE.Vector4(1, 0, 0, 0));
     this.held.set(G.gClouds, 0);
     this.held.set(G.gHaze, 0);
     this.held.set(G.gClose, THREE.MathUtils.smoothstep(view.zoom, 2.5, 6));
@@ -823,6 +825,8 @@ export class Stage {
   // ---------- on foot ----------
 
   private readonly heaven = heaven();
+  private clouds: Cumulus | null = null;
+  private cloudsAt = 0;
   private readonly close = new THREE.PerspectiveCamera();
   private readonly beyond = new THREE.PerspectiveCamera();
   private readonly outlook = new THREE.PerspectiveCamera();
@@ -1042,6 +1046,13 @@ export class Stage {
     s.uCover.value = 1 - G.gClouds.value / Math.max(0.05, 0.42 * (1 - night)) * 0.86;
     if (night > 0.95) s.uCover.value = 0.4;
     s.uNight.value = night;
+    this.clouds ??= new Cumulus(renderer, './data/');
+    const now = performance.now();
+    this.clouds.step(lights.direction, (now - this.cloudsAt) / 1000, eye);
+    this.cloudsAt = now;
+    // under a closed cover, or while they are not here yet, the sun is as it was
+    const fair = s.uHeapsHere.value * (1 - THREE.MathUtils.smoothstep(s.uCover.value, 0.2, 0.7)), v = 0.35 + 0.65 * veil.x;
+    G.gVeil.value.set(1 + (v - 0.65 * (veil.y * eye.x + veil.z * eye.z) - 1) * fair, 0.65 * veil.y * fair, 0.65 * veil.z * fair, fair > 0 ? 1 : 0);
     this.stamp(this.heaven, target);
     if (finer) facade.render(target, camera, { sky: lights.sky, fill: lights.fill, fog: this.scene.fog as THREE.FogExp2, night, windows });
 

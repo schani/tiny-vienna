@@ -165,7 +165,12 @@ self.onmessage = async ({ data: q }: MessageEvent<Ask>) => {
       lines.set(points);
       return post({ shoots, points: lines, models, bytes: buf.byteLength }, [shoots.buffer, lines.buffer]);
     }
-    const blob = await need(url, (r) => r.blob()), map = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    let bytes = 0;
+    const map = await need(url, async (r) => {
+      const blob = await r.blob();
+      bytes = blob.size;
+      return createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    });
     const cut = (x: number, y: number, size: number, side: number) => {
       const c = new OffscreenCanvas(side, side), g = c.getContext('2d', { willReadFrequently: true })!;
       g.imageSmoothingQuality = 'high';
@@ -189,7 +194,7 @@ self.onmessage = async ({ data: q }: MessageEvent<Ask>) => {
         return { look: sizes(a, N * 2, q.blocks, [true, true, !bare, !bare]), form: sizes(f, N, q.blocks) };
       });
       map.close();
-      return post({ boughs, bytes: blob.size }, boughs.flatMap((b) => [...b.look, ...b.form].map((a) => a.buffer)));
+      return post({ boughs, bytes }, boughs.flatMap((b) => [...b.look, ...b.form].map((a) => a.buffer)));
     }
     let look: Uint8Array[], form: Uint8Array[];
     if ('leaf' in q) {
@@ -206,7 +211,7 @@ self.onmessage = async ({ data: q }: MessageEvent<Ask>) => {
       [look, form] = [sizes(a, q.side, q.blocks), sizes(f, q.side, q.blocks)];
     }
     map.close();
-    post({ look, form, bytes: blob.size }, [...look, ...form].map((a) => a.buffer));
+    post({ look, form, bytes }, [...look, ...form].map((a) => a.buffer));
   } catch (e) {
     post({ error: String(e) }, []);
   }
