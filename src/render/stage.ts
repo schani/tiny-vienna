@@ -62,7 +62,8 @@ interface Job {
   frames: number;
 }
 const SHOW = -1;
-
+/** frames without anything to paint after which memory is given back */
+const IDLE = 300;
 
 /** triangles drawn in one go, and what a draw call costs in triangles */
 const SLICE = 50000;
@@ -339,10 +340,13 @@ export class Stage {
       this.job.frames++;
       this.painted = true;
       // on a busy computer frames are late whatever is painted: a picture that takes long gets more and more of the time
-      const { frames } = this.job;
-      this.work(this.speed * this.share * this.pace * Math.min(6, 1 + frames / 12), this.pace * 0.35 * Math.min(3, 1 + frames / 24));
-    } else {
-      this.rest++;
+      const { frames, layer } = this.job;
+      if (layer.draft) this.work(4e6, 40);
+      else this.work(this.speed * this.share * this.pace * Math.min(6, 1 + frames / 12), this.pace * 0.35 * Math.min(3, 1 + frames / 24));
+    } else if (++this.rest === IDLE && this.spare) {
+      // nobody moves: the second picture is made anew when it is needed
+      this.spare.dispose();
+      this.spare = null;
     }
   }
 
@@ -418,7 +422,10 @@ export class Stage {
     if (layer === this.wideSpare) return !!this.stale(this.foreseen(0));
     // only the margin is missing
     if (layer === this.front) return !!this.stale(this.foreseen(0));
-    return frames > 4 && this.drift(this.controller.camera, layer) > 1.6 && this.job!.view.zoom === this.controller.zoom;
+    const { view, layer: { draft } } = this.job!, now = this.controller.state;
+    // a flight has left it behind
+    if (!draft && (now.zoom > view.zoom * 2.5 || Math.hypot(now.target.x - view.target.x, now.target.z - view.target.z) > 400 / Math.min(now.zoom, view.zoom))) return true;
+    return frames > 4 && this.drift(this.controller.camera, layer) > 1.6 && view.zoom === now.zoom;
   }
 
   private readonly next = new THREE.OrthographicCamera();
@@ -430,7 +437,7 @@ export class Stage {
   private stale(view: CameraState): 'moved' | 'other' | 'dated' | '' {
     const { front, frontView: v } = this;
     const [w, h] = this.size();
-    if (!front || !v || front.w !== w || front.h !== h) return 'other';
+    if (!front || !v || front.draft || front.w !== w || front.h !== h) return 'other';
     if (v.zoom !== view.zoom || v.azimuth !== view.azimuth || v.elevation !== view.elevation) return 'other';
     if (this.frontState !== this.state(front.far)) return this.drift(this.next, front) > 0.4 ? 'other' : 'dated';
     return this.drift(this.next, front) > (front.painted!.w === w && front.painted!.h === h ? 0.4 : RIM / 2 / MARGIN) ? 'moved' : '';
@@ -470,11 +477,20 @@ export class Stage {
     const [w, h] = this.size();
     const layer = (this.spare = this.fresh(this.spare, w, h));
     const view = this.foreseen(this.margin, layer.camera);
+    layer.draft = !slide && this.blurred(view);
     this.begin(layer, view, this.sharpness(view.zoom), slide ? this.front : null, false);
+  }
+  /** After a long flight all there is to show would be magnified beyond recognition. */
+  private blurred(view: CameraState): boolean {
+    const { front, frontView, wide } = this;
+    if (!front || !frontView) return false;
+    const here = Math.hypot(view.target.x - frontView.target.x, view.target.z - frontView.target.z) < 200 / frontView.zoom;
+    const has = here ? frontView.zoom : wide ? (330 * 2) / (wide.camera.top - wide.camera.bottom) : 0;
+    return view.zoom > has * 2.5;
   }
 
   /** Pixels per metre that shapes are chosen for. */
-  private sharpness(zoom: number): number {
+  sharpness(zoom: number): number {
     const { h, samples, ratio } = this.grid();
     return ((h / ratio) * Math.min(1.4, samples * ratio) * zoom) / 660;
   }
@@ -514,8 +530,9 @@ export class Stage {
     const covers = (sun: Sun) => sun.state === state && sun.r === r && (whole || Math.hypot(x - sun.x, z - sun.z) + need <= r);
     const [a, b, map] = this.suns;
     const pair = this.frontSun === a ? [a, b] : [b, a];
-    const own = whole ? map : (pair.find(covers) ?? pair[1]);
-    const shadow = covers(own) ? null : { x, y, z, r, state };
+    // a draft makes do with the shadows on the map of the whole city
+    const own = whole || (layer.draft && map.state) ? map : (pair.find(covers) ?? pair[1]);
+    const shadow = covers(own) || (own === map && !whole) ? null : { x, y, z, r, state };
     this.job = { layer, view, sun: own, frames: 0, state: wide ? this.wideKey(view) : this.state(layer.far), steps: this.paint(layer, view, sharpness, slideFrom, own, shadow, wide) };
   }
 
@@ -561,7 +578,7 @@ export class Stage {
     const loose = new Set(slideFrom?.loose);
     const clip = layer.camera.matrixWorldInverse.elements.map((v) => v.toFixed(2)).join();
     const fill = function* (this: Stage, region: Rect): Generator<number, void> {
-      const seen: DetailView = { zoom: view.zoom, sharpness, key: `${region.x} ${region.y} ${region.w} ${region.h} ${clip} ${layer.camera.zoom}`, inside: areaOf(layer, region, view) };
+      const seen: DetailView = { zoom: layer.draft ? Math.min(view.zoom, FAR_ZOOM * 0.99) : view.zoom, sharpness, key: `${layer.draft} ${region.x} ${region.y} ${region.w} ${region.h} ${clip} ${layer.camera.zoom}`, inside: areaOf(layer, region, view) };
       this.settle(view);
       detail.select(seen);
       const list = this.gather(view.zoom, loose).filter(inRegion(layer, region));
@@ -587,6 +604,7 @@ export class Stage {
     layer.loose = [...loose];
     layer.painted = done = have && covering(have, core) ? have : core;
     yield SHOW;
+    if (layer.draft) return;
     for (const region of around(all, done, have ?? core)) {
       yield* fill(region);
       layer.loose = [...loose];
@@ -632,7 +650,8 @@ export class Stage {
 
   private present(job: Job): void {
     if (job.layer === this.wideSpare) {
-      [this.wide, this.wideSpare] = [job.layer, this.wide];
+      this.wide?.dispose();
+      [this.wide, this.wideSpare] = [job.layer, null];
       this.wideFor = job.state;
       return;
     }
@@ -677,7 +696,17 @@ export class Stage {
 
   /** `first`: on an empty map */
   private castShadows(light: THREE.DirectionalLight, meshes: THREE.Object3D[], first: boolean): void {
-    const { renderer, casting, casters } = this;
+    const { renderer, casting, casters } = this, { shadow } = light;
+    let map = this.maps.get(light);
+    if (!map) {
+      // three packs the depths into a picture of colours and sorts by others of 24 bits: here the 16 bits it sorts by are read as well, a third of the memory
+      const { x, y } = shadow.mapSize, depths = new THREE.DepthTexture(x, y, THREE.UnsignedShortType);
+      depths.minFilter = depths.magFilter = THREE.NearestFilter;
+      map = new THREE.WebGLRenderTarget(x, y, { format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: depths });
+      this.maps.set(light, map);
+      shadow.camera.updateProjectionMatrix();
+    }
+    shadow.map = map;
     casters.children = meshes;
     // three draws shadows only while it draws a scene
     casting.onAfterRender = () => {
@@ -689,7 +718,10 @@ export class Stage {
     };
     renderer.render(casting, this.coverCamera);
     casters.children = [];
+    // what the materials ask for
+    shadow.map = { texture: map.depthTexture } as unknown as THREE.WebGLRenderTarget;
   }
+  private readonly maps = new Map<THREE.DirectionalLight, THREE.WebGLRenderTarget>();
 
   /** measures the depths of a picture anew once more of it is painted */
   private range(layer: Layer): void {
@@ -990,8 +1022,8 @@ export class Stage {
   private copyShadows(from: THREE.DirectionalLight, to: THREE.DirectionalLight, eye: THREE.Vector3): void {
     const { renderer } = this;
     const gl = renderer.getContext() as WebGL2RenderingContext;
-    const frame = (l: THREE.DirectionalLight) => (renderer.properties.get(l.shadow.map!) as { __webglFramebuffer: WebGLFramebuffer }).__webglFramebuffer;
-    const size = from.shadow.map!.width;
+    const frame = (l: THREE.DirectionalLight) => (renderer.properties.get(this.maps.get(l)!) as { __webglFramebuffer: WebGLFramebuffer }).__webglFramebuffer;
+    const size = from.shadow.mapSize.x;
     const at = eye.clone().applyMatrix4(from.shadow.matrix);
     const half = Math.ceil((62 / (2 * SHADED)) * size);
     const [x, y] = [at.x, at.y].map((v) => Math.round(v * size));

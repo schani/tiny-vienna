@@ -64,6 +64,8 @@ interface Split {
   lod?: Lod;
   /** what is needed to show the fine shape once it comes */
   plan?: Result;
+  /** the block whose levels stand in for each other */
+  steps?: string;
 }
 
 /** metres that the coarse twin of a statue may leave out */
@@ -303,6 +305,8 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
     for (const m of s.far) m.visible = false;
     show(s, made(s, result.near, result));
   };
+  /** those for close views that come and go, the finest first */
+  const levels: Split[] = [];
   /** the meshes of a piece, by their number in it */
   const pieces = new Map<string, Split[]>();
   const trash: THREE.BufferGeometry[] = [];
@@ -335,7 +339,7 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
           compact(mesh.geometry);
           continue;
         }
-        const s: Split = { mesh, near: piece ? [] : [mesh], far: [], lod: mesh.userData.lod };
+        const s: Split = { mesh, near: piece ? [] : [mesh], far: [], lod: mesh.userData.lod, steps: mesh.userData.steps };
         delete mesh.userData.shape;
         if (piece) {
           const own = pieces.get(piece[0]) ?? [];
@@ -343,6 +347,7 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
           pieces.set(piece[0], own);
           s.plan = { ...shape, near: null, coarse: null };
           mesh.visible = false;
+          if (s.lod?.upTo) levels.push(s);
         }
         arrive(s, shape);
         splits.push(s);
@@ -398,9 +403,15 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       meshes.forEach((m) => this.discard(m));
     },
     select(v) {
-      const isFar = v.zoom < FAR_ZOOM;
+      const isFar = v.zoom < FAR_ZOOM, width = v.shade ? Infinity : 1 / v.sharpness;
+      // where a level is still to come its block shows the next one
+      const instead = new Map<string, number>();
+      for (const { lod, near, steps } of levels.sort((a, b) => a.lod!.over - b.lod!.over)) {
+        const now = instead.get(steps!) ?? width;
+        if (!near.length && now > lod!.over && now <= lod!.upTo!) instead.set(steps!, lod!.upTo! * 1.0001);
+      }
       for (const s of splits) {
-        const pixel = v.shade ? Infinity : 1 / v.sharpness;
+        const pixel = (s.steps && instead.get(s.steps)) || width;
         const fine = s.mesh.userData.fine * v.sharpness < 1 || (!!s.lod && (pixel <= s.lod.over || pixel > (s.lod.upTo ?? Infinity)));
         const { off } = s.mesh.userData;
         const far = (isFar || !s.near.length) && !!s.far.length;

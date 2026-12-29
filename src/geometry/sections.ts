@@ -115,11 +115,14 @@ export interface Host {
   /** the view, and where it is heading */
   views: () => View[];
 }
-/** `near`: fine shapes are shown there; `area`: what is seen */
-export interface View { x: number; z: number; near: boolean; area: Area }
+/** `near`: fine shapes are shown there; `area`: what is seen; `pixel`: its width in metres */
+export interface View { x: number; z: number; near: boolean; area: Area; pixel: number }
 
 type State = 'away' | 'coming' | 'here' | 'lost';
-interface Piece { key: string; section: Section; note: PieceNote; x: number; z: number; r: number; state: State; blob: Blob | null; /** once it lies in the storage */ kept: boolean; /** when it was last wanted */ last: number }
+interface Piece { key: string; section: Section; note: PieceNote; x: number; z: number; r: number; /** its quarters: a circle around all of it reaches far into the neighbours */ spots: Spot[]; state: State; blob: Blob | null; /** once it lies in the storage */ kept: boolean; /** when it was last wanted */ last: number }
+
+/** whether a view shows the fine shapes of a piece */
+const needs = (v: View, p: Piece): boolean => v.near && v.pixel <= p.note.upTo && p.spots.some((s) => v.area(...s));
 
 export class Sections {
   private readonly pieces: Piece[] = [];
@@ -160,7 +163,8 @@ export class Sections {
           const { group, materials } = unpack(b.parcel);
           for (const note of b.pieces) {
             const [x0, z0, x1, z1] = note.box;
-            this.pieces.push({ key: note.key, section, note, x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2, state: 'away', blob: null, kept: false, last: 0 });
+            const [w, d] = [(x1 - x0) / 4, (z1 - z0) / 4], r = Math.hypot(w, d);
+            this.pieces.push({ key: note.key, section, note, x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: 2 * r, spots: [1, 3].flatMap((i) => [1, 3].map((j): Spot => [x0 + i * w, z0 + j * d, r, note.top])), state: 'away', blob: null, kept: false, last: 0 });
           }
           this.host.land(section, b, group, materials);
         });
@@ -232,9 +236,9 @@ export class Sections {
   }
   /** the same for an area */
   stands(area: Area): boolean {
-    const { near } = this.host.views()[0];
+    const [now] = this.host.views();
     return this.list.every((s) => this.arrived.has(s) || this.failed.has(s) || s.work.kind === 'walk' || !shows(area, s))
-      && (!near || this.pieces.every((p) => p.state === 'here' || p.state === 'lost' || !area(p.x, p.z, p.r)));
+      && this.pieces.every((p) => p.state === 'here' || p.state === 'lost' || !needs({ ...now, area }, p));
   }
 
   /** share of the parts in view that stand */
@@ -250,7 +254,7 @@ export class Sections {
     for (const v of views) {
       if (!v.near) continue;
       for (const p of this.pieces) {
-        if (!v.area(p.x, p.z, p.r)) continue;
+        if (!needs(v, p)) continue;
         p.last = this.clock;
         if (p.state === 'away' && p.kept) void this.fetch(p);
       }
@@ -267,7 +271,7 @@ export class Sections {
 
   /** before all parts that are still to be built; those the view has left meanwhile after them */
   private rank(p: Piece): number {
-    const views = this.host.views(), k = views.findIndex((v) => v.near && v.area(p.x, p.z, p.r));
+    const views = this.host.views(), k = views.findIndex((v) => needs(v, p));
     return (k < 0 ? 15 : k) * 1000 - 5000 + Math.hypot(p.x - views[0].x, p.z - views[0].z) - p.r;
   }
 
@@ -283,7 +287,7 @@ export class Sections {
       return;
     }
     await this.put(() => this.rank(p), async () => {
-      await this.host.furnish(p.key, fine, () => this.host.views()[0].area(p.x, p.z, p.r));
+      await this.host.furnish(p.key, fine, () => needs(this.host.views()[0], p));
       p.state = 'here';
     });
   }

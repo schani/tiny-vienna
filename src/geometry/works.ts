@@ -17,7 +17,7 @@ import { buildHeroShopfronts } from './heroShopfronts';
 import { openRoofs, prepare, recordsOf, SQUARE, type ContextMeta } from './houseWorks';
 import type { WalkCells } from './life/grid';
 import { buildWalkMap, type RoadsDetailLite } from './life/walkmap';
-import { mergeStatic } from './mergeStatic';
+import { mergeStatic, type Lod } from './mergeStatic';
 import { pack, type Parcel } from './parcel';
 import type { Roofs } from './roofModel';
 import type { ShopData } from './shopfronts';
@@ -64,7 +64,7 @@ export type Work =
   | { kind: 'walk'; id: string };
 
 /** Part of the city whose fine shapes come and go together. */
-export interface PieceNote { key: string; box: Box; bytes: number }
+export interface PieceNote { key: string; box: Box; /** height above the ground */ top: number; bytes: number; /** only for views in which a pixel is at most so many metres wide */ upTo: number }
 export interface Built {
   parcel: Parcel;
   pieces: PieceNote[];
@@ -85,6 +85,7 @@ export interface Built {
 }
 /** the fine shapes of a piece, in the order of the meshes that name it */
 export type Fine = Welded[];
+type Pieces = Map<string, { list: Fine; upTo: number; /** on the map */ around: THREE.Box3 }>;
 
 /** corners above which a mesh is shown coarsely from afar */
 const DENSE = 700;
@@ -134,7 +135,7 @@ export class Workshop {
     if (work.kind === 'shops') redraw();
     // on the page all of it is there
     if (work.kind === 'houses' && typeof window === 'undefined') layCover(cover ?? (await readCover(this.given.files.cover, work.box)));
-    const fine = new Map<string, Fine>();
+    const fine: Pieces = new Map();
     const made = work.kind === 'houses' ? this.houses(city, work.records, work.id, fine) : work.kind === 'shops' ? this.shops(city, fine) : work.kind === 'ground' ? await this.ground(city, work, fine) : work.kind === 'furniture' ? await this.furniture(city, fine) : work.kind === 'walk' ? await this.walk(city) : await this.landmark(city, work, fine);
     const { group, extra, ...rest } = made;
     const lists = { windows: [], hero: [], globes: [], halos: [], ...extra } as Record<'windows' | 'hero' | 'globes' | 'halos', THREE.Material[]>;
@@ -144,7 +145,7 @@ export class Workshop {
     if (work.kind === 'houses' && typeof window === 'undefined') wipe(drawn);
     let from = 0;
     const by = Object.fromEntries(names.map((n) => [n, numbers.slice(from, (from += lists[n].length))])) as Record<keyof typeof lists, number[]>;
-    const pieces = [...fine].map(([key, list]): PieceNote => ({ key, box: around(list), bytes: list.reduce((sum, w) => sum + w.index.byteLength + w.arrays.reduce((s, a) => s + a.byteLength, 0), 0) }));
+    const pieces = [...fine].map(([key, { list, upTo, around: { min, max } }]): PieceNote => ({ key, upTo, box: [min.x, min.z, max.x, max.z], top: max.y - groundHeight((min.x + max.x) / 2, (min.z + max.z) / 2) + 5, bytes: list.reduce((sum, w) => sum + w.index.byteLength + w.arrays.reduce((s, a) => s + a.byteLength, 0), 0) }));
     const built: Built = { parcel, pieces, ...by, lamps: [], chimneys: [], steam: [], seats: [], chairs: [], replaced: [], walk: null, ...rest };
     if (built.walk) moved.push(...movable({ ...built, parcel: { ...parcel, geometries: [], meshes: [], textures: [] } }));
     return { built, moved, kept: this.putAway(drawer, built, fine) };
@@ -172,13 +173,13 @@ export class Workshop {
     return pictures.every(Boolean) ? built : null;
   }
 
-  private async putAway(drawer: string, built: Built, fine: Map<string, Fine>): Promise<Record<string, Blob>> {
+  private async putAway(drawer: string, built: Built, fine: Pieces): Promise<Record<string, Blob>> {
     const { textures } = built.parcel;
     // each picture lies in a drawer of its own, for other parts of the city show it as well
     const pictures = textures.filter((t) => t.data && t.mark).map((t) => [`${this.site.mark}/picture ${t.mark}`, crate(t.data, new Map())] as const);
     const main = crate({ ...built, parcel: { ...built.parcel, textures: textures.map((t) => (t.mark ? { ...t, data: null } : t)) } }, strides(built));
     const shapes: Array<readonly [string, Promise<Uint8Array>]> = [];
-    for (const [key, list] of fine) {
+    for (const [key, { list }] of fine) {
       const per = new Map<THREE.TypedArray, number>();
       for (const w of list) corners(w, per);
       shapes.push([key, crate(list, per)]);
@@ -200,7 +201,7 @@ export class Workshop {
 
   // ---------- the parts of the city ----------
 
-  private houses({ records, number, shops, roofs, facades, footprints }: Open, wanted: number[], id: string, fine: Map<string, Fine>) {
+  private houses({ records, number, shops, roofs, facades, footprints }: Open, wanted: number[], id: string, fine: Pieces) {
     const mine = new Set(wanted);
     const { group, emissiveMaterials, chimneyTops } = buildBuildings(records, (b) => !mine.has(number.get(b)!), shops, roofs, facades);
     this.raise(group, footprints, new Set(wanted), 'house', (m) => put(m, id, fine, this.site.cell, 'sole'));
@@ -211,7 +212,7 @@ export class Workshop {
     return { group, extra: { windows: emissiveMaterials }, lamps: cityLamps(new THREE.Group(), null, [group], groundHeight), chimneys };
   }
 
-  private shops({ data, records, shops, roofs, facades, footprints }: Open, fine: Map<string, Fine>) {
+  private shops({ data, records, shops, roofs, facades, footprints }: Open, fine: Pieces) {
     const lit: THREE.MeshStandardMaterial[] = [];
     // nothing but its pictures
     const { emissiveMaterials } = buildBuildings(records, () => true, shops, roofs, facades);
@@ -236,7 +237,7 @@ export class Workshop {
     raiseBuildings(group, kind, finish);
   }
 
-  private async landmark({ data, buildings, footprints }: Open, work: Work & { kind: 'landmark' }, fine: Map<string, Fine>) {
+  private async landmark({ data, buildings, footprints }: Open, work: Work & { kind: 'landmark' }, fine: Pieces) {
     const { hero, own: mine } = await buildHero(work.id, data, buildings, work.replaces);
     const { group } = hero;
     // each mesh learns which building it belongs to: one of the module's own if close, else any neighbour
@@ -275,13 +276,13 @@ export class Workshop {
     };
   }
 
-  private async ground({ data, roads }: Open, { id, tile }: Work & { kind: 'ground' }, fine: Map<string, Fine>) {
+  private async ground({ data, roads }: Open, { id, tile }: Work & { kind: 'ground' }, fine: Pieces) {
     const group = tile ? await buildStreets(roads!, data, tile) : await buildGround(data, roads);
     await this.lay(group, id, fine, tile);
     return { group, extra: {} };
   }
 
-  private async furniture({ data, roads, records, footprints }: Open, fine: Map<string, Fine>) {
+  private async furniture({ data, roads, records, footprints }: Open, fine: Pieces) {
     setStreetscapeSurfaces(roads, data.parks);
     const { group, lampGlobeMat, lampHaloMat, seats, chairs } = await buildFurniture(data, (x, z) => footprints.at(x, z).some((i) => records[i].h >= 1), this.site.clearings);
     group.updateMatrixWorld(true);
@@ -292,7 +293,7 @@ export class Workshop {
     return { group, extra: { globes: [lampGlobeMat], halos: [lampHaloMat] }, lamps: cityLamps(group, lampGlobeMat, [], groundHeight), seats, chairs };
   }
 
-  private async lay(group: THREE.Group, name: string, fine: Map<string, Fine>, tile: Tile | null = null): Promise<void> {
+  private async lay(group: THREE.Group, name: string, fine: Pieces, tile: Tile | null = null): Promise<void> {
     group.updateMatrixWorld(true);
     await drape(group, (m) => quarter(m, tile).forEach((q) => put(q, `${name} ${squareOf(q, tile)}`, fine, this.site.cell, 'sole')));
     group.updateMatrixWorld(true);
@@ -306,19 +307,23 @@ export class Workshop {
 }
 
 /** Makes a finished mesh small, and puts its fine shape to those of its piece. */
-function put(m: THREE.Mesh, piece: string, fine: Map<string, Fine>, cell: number, rights: Rights): void {
+function put(m: THREE.Mesh, piece: string, fine: Pieces, cell: number, rights: Rights): void {
   if (!isDense(m, DENSE) || m.name === 'shop-glow') return;
   const mat = m.material as THREE.Material;
   if (!recipesOf(mat).length && !Object.values(mat).some((v) => (v as THREE.Texture | null)?.isTexture)) m.geometry.deleteAttribute('uv');
   m.updateMatrixWorld(true);
   const result: Result = shape(taskFor(m, 0, cell, rights));
   m.userData.shape = result;
-  // what has no twin stays with the page
-  if (!result.near || !result.coarse?.chunks.length) return;
-  const list = fine.get(piece) ?? [];
-  m.userData.piece = [piece, list.push(result.near) - 1];
+  const lod = m.userData.lod as Lod | undefined;
+  if (lod) m.userData.steps = `${piece}/${lod.block ?? ''}`;
+  // what has no twin stays with the page, unless a coarser level of the same block stands in for it
+  if (!result.near || (!result.coarse?.chunks.length && !lod?.upTo)) return;
+  const upTo = lod?.upTo ?? Infinity, key = lod?.upTo ? `${m.userData.steps} ${upTo}` : piece;
+  const own = fine.get(key) ?? { list: [], upTo, around: new THREE.Box3() };
+  for (const { box } of result.near.chunks) own.around.union(new THREE.Box3().setFromArray(box).applyMatrix4(m.matrixWorld));
+  m.userData.piece = [key, own.list.push(result.near) - 1];
   result.near = null;
-  fine.set(piece, list);
+  fine.set(key, own);
 }
 
 /** `tile`: what reaches over its edge stays with the squares in it, or each neighbour would get a sliver */
@@ -364,12 +369,6 @@ function quarter(m: THREE.Mesh, tile: Tile | null = null): THREE.Mesh[] {
   });
   m.removeFromParent();
   return parts;
-}
-
-function around(list: Fine): PieceNote['box'] {
-  const box: PieceNote['box'] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const { chunks } of list) for (const { box: b } of chunks) [box[0], box[1], box[2], box[3]] = [Math.min(box[0], b[0]), Math.min(box[1], b[2]), Math.max(box[2], b[3]), Math.max(box[3], b[5])];
-  return box;
 }
 
 /** notes how many bytes each corner takes */

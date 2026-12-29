@@ -479,6 +479,8 @@ const swap = (name: string, from: string, to: string) => {
   chunk[name] = chunk[name].replace(from, to);
 };
 
+// see `Stage.castShadows`
+swap('shadowmap_pars_fragment', 'unpackRGBAToDepth( texture2D( depths, uv ) )', 'texture2D( depths, uv ).r');
 chunk.dithering_pars_fragment += '\nlayout( location = 1 ) out highp vec4 gNormalOut;\nlayout( location = 2 ) out highp vec4 gSunOut;\n';
 chunk.dithering_fragment += NORMAL_OUT;
 chunk.lights_pars_begin += PARS + PATINA;

@@ -20,6 +20,8 @@ export class Layer {
   readonly camera = new THREE.OrthographicCamera();
   /** simplified shapes */
   far = false;
+  /** only a sketch from the simplified shapes, until the real picture is painted */
+  draft = false;
   /** what is finished so far: at first what was in view, then the margin as well */
   painted: Rect | null = null;
   /** drawn live while this picture is shown */
@@ -341,7 +343,7 @@ ${SURFACE}
 ${read(0)}
 ${ROUND}
 ${read(1)}
-float lit( vec2 uv, float d ) { return step( d, unpackRGBAToDepth( texture( uShade, uv ) ) ); }
+float lit( vec2 uv, float d ) { return step( d, texture( uShade, uv ).r ); }
 float shade( vec3 w ) {
   vec3 s = ( uShadeMatrix * vec4( w + normalize( normal.rgb * 2.0 - 1.0 ) * mat3( uView ) * uShadeBias.y, 1.0 ) ).xyz;
   if ( any( lessThan( s, vec3( 0.0 ) ) ) || any( greaterThan( s, vec3( 1.0 ) ) ) ) return 1.0;

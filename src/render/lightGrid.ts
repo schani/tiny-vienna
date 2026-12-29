@@ -315,6 +315,7 @@ void main() {
     renderer.setRenderTarget(top);
     renderer.clear();
     // where nothing stands the ground counts, and that lies below zero down by the canal
+    renderer.autoClear = false;
     const gl = renderer.getContext() as WebGL2RenderingContext;
     gl.clearBufferfv(gl.COLOR, 0, [-500, 0, 0, 1]);
     renderer.render(scene, above);
@@ -431,7 +432,16 @@ void main() {
   const lampStage = new THREE.Scene();
   lampStage.add(lampMesh);
 
+  /** the lamps, while it is too bright for them: their two grids are a tenth of the memory of the whole city */
+  let unlit: GridLamp[] | null = null;
   const setLamps = (lamps: GridLamp[]) => {
+    if (!G.gLampOn.value) {
+      unlit = lamps;
+      return;
+    }
+    unlit = null;
+    G.gLamps.value = lampLight.texture;
+    G.gLampDir.value = lampDir.texture;
     const at = new Float32Array(lamps.length * 4);
     const col = new Float32Array(lamps.length * 4);
     const c = new THREE.Color();
@@ -480,8 +490,6 @@ void main() {
   G.gSkyBounce.value = skyBounce[0].texture;
   G.gSunBounceA.value = sunBounce[0].texture;
   G.gSunBounceB.value = sunBounce[1].texture;
-  G.gLamps.value = lampLight.texture;
-  G.gLampDir.value = lampDir.texture;
 
   for (const m of [skyMat, bounceMat, packMat]) {
     quad.material = m;
@@ -501,6 +509,7 @@ void main() {
       return jobs.length > 0 || !!wanted;
     },
     step(dt, all = false) {
+      if (unlit && G.gLampOn.value) setLamps(unlit);
       if (!jobs.length && !sunBusy && wanted) {
         const dir = wanted;
         wanted = null;

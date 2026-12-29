@@ -73,43 +73,78 @@ export function coverKind(x: number, z: number): Ground {
   return kindOf(p[i * 3], p[i * 3 + 1], p[i * 3 + 2], i);
 }
 
-/** rows that go to the graphics card at once */
-const STRIP = 256;
+/** rows of tiles that go to the graphics card at once */
+const STRIP = 16;
 /** pixels of the patches in one of the soft picture for afar */
 const COARSE = 8;
 
-/** Every second cell, or fewer, where the graphics card does not take so large a picture. */
-function coarser(c: Cover, most: number): Cover {
-  const n = Math.ceil(Math.max(c.w, c.h) / most);
-  if (n === 1) return c;
-  const [w, h] = [Math.floor(c.w / n), Math.floor(c.h / n)], cells = new Uint8Array(w * h);
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) cells[j * w + i] = c.cells[j * n * c.w + i * n];
-  return { ...c, w, h, step: c.step * n, cells };
+/** cells along a tile of the picture, and tiles in a row of it */
+const TILE = 16, ROW = 256;
+/** Most of the city is street or one large roof: only tiles with a border in them are kept, and one of each plain kind. `where`: the tiles in their places */
+async function tiled({ w, h, cells }: Cover): Promise<{ tiles: Uint8Array; count: number; where: Uint32Array; across: number; down: number }> {
+  const [across, down] = [Math.ceil(w / TILE), Math.ceil(h / TILE)], where = new Uint32Array(across * down), plain = new Map<number, number>();
+  let tiles = new Uint8Array(TILE * TILE * 4096), count = 0;
+  const add = (): number => {
+    if ((count + 1) * TILE * TILE > tiles.length) {
+      const more = new Uint8Array(tiles.length * 2);
+      more.set(tiles);
+      tiles = more;
+    }
+    return count++;
+  };
+  // the first is empty: whatever lies outside
+  plain.set(0, add());
+  for (let j = 0; j < down; j++) {
+    if (due()) await breath();
+    for (let i = 0; i < across; i++) {
+      const from = j * TILE * w + i * TILE, wide = Math.min(TILE, w - i * TILE), high = Math.min(TILE, h - j * TILE), first = cells[from];
+      let same = wide === TILE && high === TILE;
+      for (let v = 0; same && v < high; v++) for (let u = 0; u < wide; u++) if (cells[from + v * w + u] !== first) { same = false; break; }
+      let n = same ? plain.get(first) : undefined;
+      if (n === undefined) {
+        n = add();
+        for (let v = 0; v < high; v++) tiles.set(cells.subarray(from + v * w, from + v * w + wide), (n * TILE + v) * TILE);
+        if (same) plain.set(first, n);
+      }
+      where[j * across + i] = n;
+    }
+  }
+  return { tiles, count, where, across, down };
 }
 
 /** Hands the patches to the graphics card. */
 export async function showCover(renderer: THREE.WebGLRenderer): Promise<void> {
   if (!cover) return;
-  const { w, h, palette, cells, x0, z0, step } = coarser(cover, renderer.capabilities.maxTextureSize);
-  // over a hundred megabytes in one go would hold up the page
-  const store = new THREE.WebGLRenderTarget(w, h, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+  const { w, h, palette, cells, x0, z0, step } = cover, { tiles, count, where, across, down } = await tiled(cover);
+  // tens of megabytes in one go would hold up the page
+  const store = new THREE.WebGLRenderTarget(ROW * TILE, Math.ceil(count / ROW) * TILE, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
   renderer.initRenderTarget(store);
   const fine = store.texture;
-  fine.unpackAlignment = 1;
-  for (let j = 0; j < h; j += STRIP) {
-    const n = Math.min(STRIP, h - j), strip = new THREE.DataTexture(cells.subarray(j * w, (j + n) * w), w, n, THREE.RedFormat, THREE.UnsignedByteType);
-    renderer.copyTextureToTexture(strip, fine, null, new THREE.Vector2(0, j));
+  for (let n = 0; n < count; n += ROW * STRIP) {
+    const high = Math.min(STRIP, Math.ceil((count - n) / ROW)), row = ROW * TILE, picture = new Uint8Array(row * high * TILE);
+    for (let k = n; k < Math.min(count, n + ROW * high); k++) {
+      const to = (((k - n) / ROW) | 0) * TILE * row + (k % ROW) * TILE;
+      for (let v = 0; v < TILE; v++) picture.set(tiles.subarray((k * TILE + v) * TILE, (k * TILE + v + 1) * TILE), to + v * row);
+    }
+    renderer.copyTextureToTexture(new THREE.DataTexture(picture, row, high * TILE, THREE.RedFormat, THREE.UnsignedByteType), fine, null, new THREE.Vector2(0, (n / ROW) * TILE));
     if (due()) await breath();
   }
 
-  const linear = new Float32Array(256 * 4);
+  // the colours in the first row, below them column and row of the tile for each place
+  const wide = Math.max(256, across), table = new Uint16Array(wide * (down + 1) * 4), half = THREE.DataUtils.toHalfFloat;
   const c = new THREE.Color();
   for (let i = 0; i < 256; i++) {
     const [r, g, b] = [palette[i * 3], palette[i * 3 + 1], palette[i * 3 + 2]];
     c.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
-    linear.set([c.r, c.g, c.b, kindOf(r, g, b, i)], i * 4);
+    table.set([c.r, c.g, c.b, kindOf(r, g, b, i)].map(half), i * 4);
   }
-  const colors = new THREE.DataTexture(linear, 256, 1, THREE.RGBAFormat, THREE.FloatType);
+  const small = Array.from({ length: Math.max(ROW, Math.ceil(count / ROW)) }, (_, i) => half(i));
+  where.forEach((n, i) => {
+    const o = (((i / across) | 0) + 1) * wide + (i % across);
+    table[o * 4] = small[n % ROW];
+    table[o * 4 + 1] = small[(n / ROW) | 0];
+  });
+  const colors = new THREE.DataTexture(table, wide, down + 1, THREE.RGBAFormat, THREE.HalfFloatType);
   colors.needsUpdate = true;
 
   const [fw, fh] = [Math.floor(w / COARSE), Math.floor(h / COARSE)];
@@ -168,17 +203,17 @@ if ( gCoverBox.z > 0.0 && ( normalize( vNormal ) * mat3( viewMatrix ) ).y > 0.25
   if ( near > 0.0 ) {
     // nobody laid them along a grid: the borders waver by a finger's breadth
     vec2 q = ( w.xz - gCoverBox.xy + 0.02 * vec2( sin( w.z * 2.3 + sin( w.x * 1.7 ) ), sin( w.x * 2.1 + sin( w.z * 1.9 ) ) ) ) / gCoverBox.z - 0.5;
-    ivec2 i = ivec2( floor( q ) ), last = textureSize( gCover, 0 ) - 1;
+    ivec2 i = ivec2( floor( q ) ), last = ( textureSize( gCoverColors, 0 ) - ivec2( 0, 1 ) ) * ${TILE} - 1;
     vec2 f = q - floor( q );
     // the covering with the most of the surroundings wins, so that borders run straight between the pixels
     vec4 k, s = vec4( 0.0 );
-    for ( int n = 0; n < 4; n ++ ) k[ n ] = floor( texelFetch( gCover, clamp( i + ivec2( n & 1, n >> 1 ), ivec2( 0 ), last ), 0 ).r * 255.0 + 0.5 );
+    for ( int n = 0; n < 4; n ++ ) k[ n ] = coverAt( clamp( i + ivec2( n & 1, n >> 1 ), ivec2( 0 ), last ) );
     float best = k.x, second = 0.0, most = 1.0;
     if ( any( notEqual( k, k.xxxx ) ) ) {
       for ( int n = 0; n < 16; n ++ ) {
         ivec2 o = ivec2( n & 3, n >> 2 ) - 1;
         vec2 d = vec2( o ) - f;
-        float at = n == 5 ? k.x : n == 6 ? k.y : n == 9 ? k.z : n == 10 ? k.w : floor( texelFetch( gCover, clamp( i + o, ivec2( 0 ), last ), 0 ).r * 255.0 + 0.5 );
+        float at = n == 5 ? k.x : n == 6 ? k.y : n == 9 ? k.z : n == 10 ? k.w : coverAt( clamp( i + o, ivec2( 0 ), last ) );
         s += exp( - 0.8 * dot( d, d ) ) * vec4( equal( k, vec4( at ) ) );
       }
       s *= step( 0.5, k );
@@ -215,6 +250,10 @@ const PARS = /* glsl */ `
 uniform sampler2D gCover, gCoverFar;
 uniform highp sampler2D gCoverColors;
 uniform vec4 gCoverBox;
+float coverAt( ivec2 p ) {
+  ivec2 tile = ivec2( texelFetch( gCoverColors, p / ${TILE} + ivec2( 0, 1 ), 0 ).xy + 0.5 );
+  return floor( texelFetch( gCover, tile * ${TILE} + p % ${TILE}, 0 ).r * 255.0 + 0.5 );
+}
 `;
 
 /** Makes a roof material take its colour from the patches. `deck`: metres per repeat of its picture, where terraces can lie on it. */

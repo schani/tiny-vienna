@@ -380,13 +380,14 @@ async function init() {
     views: (): View[] => {
       if (walk.on) {
         const { x, z } = walk.at, disc = (reach: number) => (px: number, pz: number, r: number) => Math.hypot(px - x, pz - z) < reach + r;
-        return [{ x, z, near: true, area: disc(150) }, { x, z, near: true, area: disc(330) }];
+        return [{ x, z, near: true, area: disc(150), pixel: 0 }, { x, z, near: true, area: disc(330), pixel: 0.1 }];
       }
-      const look = (s: typeof controller.state, slack: number): View => ({ x: s.target.x, z: s.target.z, near: s.zoom > FAR_ZOOM * 0.85, area: seenFrom(s, canvasSize(), slack) });
-      return [look(controller.state, 20), look(controller.heading, 20), look(controller.heading, 160)];
+      const look = (s: typeof controller.state, slack: number): View => ({ x: s.target.x, z: s.target.z, near: s.zoom > FAR_ZOOM * 0.85, area: seenFrom(s, canvasSize(), slack), pixel: 1 / painter.sharpness(s.zoom) });
+      // whoever looks from further up pans further, but would hardly see the fine shapes come in at the edge
+      return [look(controller.state, 20), look(controller.heading, 20), look(controller.heading, THREE.MathUtils.clamp(25 * controller.heading.zoom, 50, 160))];
     },
   };
-  const sections = new Sections(builders, list, host, Math.min(window.innerWidth, window.innerHeight) < 600 ? 1.5e8 : 4e8);
+  const sections = new Sections(builders, list, host, Math.min(window.innerWidth, window.innerHeight) < 600 ? 1e8 : 1.6e8);
   let go!: () => void;
   const open = new Promise<void>((done) => (go = done));
   sections.start(open, () => loading.add(0.7 / list.length));
