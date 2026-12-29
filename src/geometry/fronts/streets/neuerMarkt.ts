@@ -241,16 +241,21 @@ const N8: FrontPlan = {
 };
 
 /** number 8a: concrete grid with bronze window boxes */
+const T8A = 9.9, B8A = [1.05, 3.0, 4.95, 6.9, 8.85];
 const L8A = 20.7, A8A = [1.56, 3.86, 6.66, 8.86, 11.66, 13.86, 16.66, 18.9];
 const N8A: FrontPlan = {
-  house: 'w108563163', photos: ['commons:Neuer Markt 8.jpg', 'commons:Haus-Neuer Markt 8 und 8a-01.jpg'],
-  shop: 7.0, open: true, bare: [0], top: 26.4, wall: '#b9b8b3', trim: '#b9b8b3', base: '#b9b8b3', sashes: 'sash#3d2c25',
-  lines: [{ edges: [0], at: part(L8A, A8A) }],
+  house: 'w108563163', photos: ['commons:Neuer Markt 8.jpg', 'commons:Haus-Neuer Markt 8 und 8a-01.jpg', 'commons:Wien, Fiaker in der Tegetthoffstraße.JPG'],
+  shop: 7.0, open: true, bare: [0, 7, 6, 5, 4], top: 26.4, wall: '#b9b8b3', trim: '#b9b8b3', base: '#b9b8b3', sashes: 'sash#3d2c25',
+  lines: [
+    { edges: [0], at: part(L8A, A8A) }, { edges: [7, 6], at: [], rows: { 0: null } }, { edges: [5], at: [0.5], rows: { 0: null, 1: { w: 0.7, sash: [1, 1] }, 2: { w: 0.7, sash: [1, 1] }, 3: { w: 0.7, sash: [1, 1] }, 4: { w: 0.7, sash: [1, 1] } } },
+    { edges: [4], at: part(T8A, B8A), rows: { 0: { at: part(T8A, [1.83, 4.88, 7.93]), w: 2.2, sash: [2, 1] }, 1: { w: 1.83 }, 2: { w: 1.83 }, 3: { w: 1.83 }, 4: { w: 1.83 } } },
+  ],
   rows: [
     { y: [7.0, 11.4], at: part(L8A, [2.7, 7.75, 12.75, 17.8]), w: 4.15, lo: 7.35, hi: 10.5, frame: 0, sill: false, sash: [4, 1] },
     ...([[11.4, 14.7, 11.9, 14.2], [14.7, 18.8, 15.8, 18.1], [18.8, 22.3, 19.5, 21.55], [22.3, 26.4, 23.1, 25.1]] as const).map(([a, b, lo, hi]) => ({ y: [a, b] as [number, number], w: 1.65, lo, hi, frame: 0, sill: false, sash: [3, 1] as [number, number] })),
   ],
-  members: [{ is: 'piece', name: 'market8a', at: -1, y: 0 }, { is: 'piece', name: 'market8aground', at: -1, y: 0 }],
+  members: [{ is: 'piece', name: 'market8a', at: -1, y: 0 }, { is: 'piece', name: 'market8aground', at: -1, y: 0 },
+    { is: 'piece', name: 'market8ablank', line: 1, at: -1, y: 0 }, { is: 'piece', name: 'market8anarrow', line: 2, at: -1, y: 0 }, { is: 'piece', name: 'market8abands', line: 3, at: -1, y: 0 }],
 };
 
 export const fronts: FrontPlan[] = [N6, N8, N8A, N9, N10, N12, N13, N14, N15, N16, N17];
@@ -260,7 +265,7 @@ export const pieces: Pieces = {
   market6side: (p) => { own.market6(p, S6, [0.55, 5.8, 10.55, 13.0, 17.7, 22.9], [3.1, 20.0], [[6.95, 8.95], [14.0, 16.0]], [], [[-1.05, 6.3], [17.2, S6 - 0.05]]); own.niche6(p, 11.78); },
   market6ground: (p) => { own.ground6(p, L6, [{ x: 2.4, w: 1.4, lo: 0, hi: 7.7 }, { x: 6.05, w: 3.9, lo: 0, hi: 7.7 }, { x: 10.9, w: 3.8, lo: 0, hi: 7.7 }, { x: 14.6, w: 1.4, lo: 0, hi: 7.7 }, { x: 17.95, w: 3.3, lo: 0, hi: 7.7 }], ['frost', 'box', 'store', 'frost', 'store'], false); own.sign6(p, 17.95); },
   market6groundside: (p) => { own.ground6(p, S6, [{ x: 3.15, w: 3.7, lo: 0, hi: 7.7 }, { x: 8.2, w: 3.7, lo: 0, hi: 7.7 }, { x: 11.78, w: 1.3, lo: 0, hi: 7.7 }, { x: 15.35, w: 3.6, lo: 0, hi: 7.7 }, { x: 20.35, w: 3.9, lo: 0, hi: 7.7 }], ['store', 'box', 'frost', 'store', 'store'], true); own.sign6(p, 20.35); },
-  market8: own.market8, market8gable: own.gable8, market8ground: own.ground8, market8a: own.market8a, market8aground: own.ground8a,
+  market8: own.market8, market8gable: own.gable8, market8ground: own.ground8, market8a: own.market8a, market8aground: own.ground8a, market8ablank: (p) => own.blank8a(p, 12.1), market8anarrow: (p) => own.bands8a(p, 1.08, [0.54], true), market8abands: (p) => own.bands8a(p, T8A, B8A, false),
   market9: (p) => own.market9(p, L9, A9), market10: own.market10, market10roof: own.roof10, market10ground: own.ground10,
   market12: (p) => own.market12(p, L12, A12, 0.54, 0, 7.56, false), market12side: (p) => { own.market12(p, P12, B12, 1.3, 1.12, P12, true); own.side12n(p, B12.slice(0, 3)); }, market12tower: own.turret12,
   market12roof: own.roof12, market12ground: own.ground12, market12groundside: own.groundP12, market12groundcorner: own.groundCorner12,

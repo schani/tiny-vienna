@@ -14,6 +14,8 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Gluckgasse 02.JPG](https://commons.wikimedia.org/wiki/File:Gluckgasse_02.JPG) | Buchhändler | CC BY-SA 4.0 |
 | [Gluckgasse 03.JPG](https://commons.wikimedia.org/wiki/File:Gluckgasse_03.JPG) | Buchhändler | CC BY-SA 4.0 |
 | [Gluckgasse 04.JPG](https://commons.wikimedia.org/wiki/File:Gluckgasse_04.JPG) | Buchhändler | CC BY-SA 4.0 |
+| [Gluckgasse 05.JPG](https://commons.wikimedia.org/wiki/File:Gluckgasse_05.JPG) | Buchhändler | CC BY-SA 4.0 |
+| [Gluckgasse 06.JPG](https://commons.wikimedia.org/wiki/File:Gluckgasse_06.JPG) | Buchhändler | CC BY-SA 4.0 |
 | [Gluckgasse 07.JPG](https://commons.wikimedia.org/wiki/File:Gluckgasse_07.JPG) | Buchhändler | CC BY-SA 4.0 |
 | [Lobkowitzplatz 1 - Vienna.jpg](https://commons.wikimedia.org/wiki/File:Lobkowitzplatz_1_-_Vienna.jpg) | MrPanyGoff | CC BY-SA 3.0 |
 | [Lobkowitzplatz 1 in Vienna, 2022-02-20, 165028A.jpg](https://commons.wikimedia.org/wiki/File:Lobkowitzplatz_1_in_Vienna,_2022-02-20,_165028A.jpg) | Base | CC BY-SA 4.0 |

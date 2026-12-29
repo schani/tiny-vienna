@@ -2,6 +2,7 @@ import { type FrontPlan, type Pieces } from '../plan';
 import * as east from './albertinaplatzEast';
 import * as north from './albertinaplatzNorth';
 import * as own from './albertinaplatzPieces';
+import { house3g } from './albertinaplatzSouth';
 
 /** The houses round Albertinaplatz, in Führichgasse, Tegetthoffstraße and Gluckgasse that have no model of their own, read off photographs; see ../README.md. */
 
@@ -187,7 +188,25 @@ const G4N: FrontPlan = {
   lines: [{ edges: [41], at: [] }, { edges: [37], at: [] }], rows: [{ y: [-1, -0.9], at: [] }], members: [{ is: 'piece', name: 'apl4w', at: -1, y: 0 }, { is: 'piece', name: 'apl4e', line: 1, at: -1, y: 0 }],
 };
 
-export const fronts: FrontPlan[] = [T7N, F8N, F10N, L12N, T5N, F4N, G1N, G2N, T1N, G4N];
+/** Gluckgasse 3, built 1884: brown brick in stone frames below, rose plaster above; in the middle a curved balcony, two giants and the year */
+const L3 = 18.8, X3 = [2.1, 4.37, 6.64, 9.4, 12.16, 14.43, 16.7];
+const G3N: FrontPlan = {
+  house: 'w108594019', photos: ['commons:Gluckgasse 06.JPG', 'commons:Gluckgasse 05.JPG'],
+  shop: -1, open: true, bare: [3], top: 27.5, wall: '#ceb6aa', trim: '#cbc4b7', base: '#b8b0a2', sashes: 'sash#3a2c2b',
+  lines: [{ edges: [3], at: part(L3, X3) }],
+  rows: [
+    { y: [-1, -0.9], at: [] },
+    { y: [4.6, 8.0], w: 1.12, lo: 4.9, hi: 7.0, frame: 0.12, sill: true, wall: '#b8b0a2', trim: '#b8b0a2', sash: [2, 2], bays: { 3: { w: 1.0, frame: 0.16 } } },
+    { y: [8.0, 12.9], w: 1.02, lo: 8.84, hi: 11.35, arch: true, frame: 0, sill: true, wall: '#b8b0a2', trim: '#b8b0a2', sash: [2, 2], bays: { 3: { w: 1.26, lo: 8.3, hi: 11.5, sill: false } } },
+    { y: [12.9, 17.7], w: 1.0, lo: 13.5, hi: 15.78, arch: true, head: 'segment', frieze: 0.62, rise: 0.42, out: 0.42, frame: 0.2, sill: true, sash: [2, 2], bays: { 3: { w: 1.05, lo: 13.55, hi: 15.85, head: 'none', frame: 0 } } },
+    { y: [17.7, 22.0], w: 0.86, lo: 18.0, hi: 19.9, head: 'slab', frieze: 0.82, out: 0.34, frame: 0.2, sill: true, sash: [2, 2], bays: { 3: { w: 0.95, lo: 18.3, hi: 20.0, head: 'segment', frieze: 0.75, rise: 0.36 } } },
+    { y: [22.0, 27.45], w: 0.92, lo: 22.42, hi: 23.95, frame: 0.12, sill: true, sash: [2, 2] },
+  ],
+  members: [{ is: 'cornice', y: [7.55, 8.05], d: 0.3, under: 'none', m: '#b8b0a2' }, { is: 'cornice', y: [12.38, 12.92], d: 0.34, under: 'none', m: '#b8b0a2' }, { is: 'belt', y: [22.0, 22.32], d: 0.14 }, { is: 'cornice', y: [26.2, 27.5], d: 0.85, under: 'teeth' }, { is: 'piece', name: 'apl3g', at: -1, y: 0 },
+    { is: 'sign', at: 6.75, y: 4.55, z: 0.1, sign: { w: 1.15, h: 1.15, s: ['SCHÜTZ', 'FINE ART'], m: '#1f2022', ink: '#c0573a' } }],
+};
+
+export const fronts: FrontPlan[] = [T7N, F8N, F10N, L12N, T5N, F4N, G1N, G2N, T1N, G4N, G3N];
 
 export const pieces: Pieces = {
   apl7f: (p) => {
@@ -234,7 +253,7 @@ export const pieces: Pieces = {
   apl2e: (p) => { east.bank2(p, E2, [0.3, 4.1, 8.75, 13.5, 17.4], [2]); east.name2(p, 11.1); east.storeys2(p, E2, EX2, [[EX2[0], 3.6, 0], [EX2[4], 3.7, 0]]); },
   apl2c: (p) => east.corner2(p, 2.45), apl1t: (p) => east.house1t(p, L1, X1E, X1M),
   apl4w: (p) => east.block4(p, W4, [2.0, 5.4], []), apl4e: (p) => { east.block4(p, B4, [2.0, 5.2], [1]); p.on([-Y4, 0.05], [0, 0], (q) => east.yard4(q, Y4)); },
-  apl7corner: own.corner7,
+  apl3g: (p) => house3g(p, L3, X3), apl7corner: own.corner7,
   apl7m: (p) => {
     own.side7(p, M7, MX7, 0.05, M7 - 0.1); own.parapet7(p, -0.4, M7, [0, 5.4, 10.9, 16.4, 21.9, 27.4, M7 - 0.3]); own.sheets7(p, -1.6, M7, 0, 0, [7, 13, 19, 25, 30]);
     own.shops7(p, M7, [{ a: 0.4, b: 11.6, shop: { kind: 'gift', from: 0.4, width: 11.2, seed: 0.9 }, board: '#5b6660', panes: 6 }, { a: 12.3, b: 20.8, shop: { kind: 'tins', from: 12.3, width: 8.5, seed: 0.25 }, board: '#7f1f22', s: 'SOUVENIR OUTLET' }, { a: 21.5, b: 32.7, shop: { kind: 'fashion', from: 21.5, width: 11.2, seed: 0.4 }, board: '#2d2c2a', panes: 6 }]);
