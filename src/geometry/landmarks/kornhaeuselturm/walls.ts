@@ -52,7 +52,7 @@ export function column(p: Part, x0: number, x1: number, y0: number, y1: number, 
     if (h.kind === 'o') return oval(p, h);
     if (h.kind === 's') {
       p.box('#2f2c28', h.x - h.w / 2, h.x + h.w / 2, w.lo, w.hi, -0.5, -0.45);
-      p.box(WORN, h.x - h.w / 2 - 0.05, h.x + h.w / 2 + 0.05, w.lo - 0.06, w.lo, -0.1, 0.03);
+      p.box(WORN, h.x - h.w / 2 - 0.05, h.x + h.w / 2 + 0.05, w.lo - 0.06, w.lo, -0.1, 0.03, true);
       return;
     }
     p.pane(w, -0.2, SASH, h.w > 0.7 ? 2 : 1, h.h > 1.2 ? 2 : 0, 0.07);

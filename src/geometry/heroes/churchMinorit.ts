@@ -376,7 +376,7 @@ function arcade(k: Kit) {
       k.surround(STONE, { x: 0, y: 7.3, w: 1.4, h: 2, top: 'seg' }, 0.16, 0.8, 0.95);
       k.box(STONE, -0.04, 0.04, 7.3, 9.3, 0.84, 0.9);
       k.quad(LEAD, [-1.7, 10.1, 1], [1.7, 10.1, 1], [1.7, 10.8, 0], [-1.7, 10.8, 0]);
-    } else k.wall(WALL, -l / 2, l / 2, 0.2, 10.9, 0, [pointed(0, 0.2, 2.4, 5, '#4b4338', 2)]);
+    } else k.wall(WALL, -l / 2, l / 2, 0.2, 10.9, 0, [pointed(0, 0.2, 2.4, 5, '#4b4338', 1.8)]);
     k.box(EDGE, -l / 2, l / 2, 6.3, 6.5, 0, 0.12);
   });
   k.at(22.6, 0, -24, Math.PI / 2 + Math.PI / 4, () => buttress(k, 0, 0.9, 0.9, 0.2, 8.7, false));

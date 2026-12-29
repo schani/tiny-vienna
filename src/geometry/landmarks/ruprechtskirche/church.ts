@@ -445,6 +445,9 @@ function chamber(k: RubbleKit) {
   k.limb(LEAD, [s[0], s[1], s[2]], e[2], 0.05, 0.05, 6);
   for (const [a, b] of [[e[0], e[1]], [e[1], e[2]]]) { k.limb(LEAD, [a[0], a[1] - 0.05, a[2]], [b[0], b[1] - 0.05, b[2]], 0.06, 0.06, 8); }
   k.deck('#5d5346', e.map(([x, , z]): V2 => [x, z]), E - 0.02);
+  // boards under the eaves, seen from the square
+  const [e0, e1, e2, e3] = e.map(([x, , z]): V3 => [x, E - 0.03, z]);
+  k.quad('#8d8578', e3, e2, e1, e0);
 }
 const bench2 = (k: RubbleKit, len: number) => bench(k, 0, len, 0.5, 0.72);
 function cornice(k: RubbleKit, len: number) {

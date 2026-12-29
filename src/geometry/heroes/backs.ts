@@ -2,8 +2,8 @@ import * as THREE from 'three';
 
 /** what is thinner than this is a sheet, a board or a pane with two sides of its own, or two houses sharing one wall */
 const THIN = 0.6;
-/** how far behind its face a back lies, so that it throws no shadow on its own front */
-const DEEP = 0.03;
+/** how far behind its face a back lies: more would open slits along free edges, and steep roofs would come out through their other slope; only one of the two is ever drawn */
+const DEEP = 0.01;
 /** narrower strips, such as seams and mouldings, are left as they are */
 const NARROW = 0.12;
 /** size of the cells that faces are looked up in */
@@ -58,9 +58,10 @@ class Lookup {
 
 /**
  * Fronts, roofs and gables are drawn from outside only, so that one looks through them wherever nothing stands behind: over a lower neighbour, into a yard, out of an
- * arch. Here every flat face larger than `over` square metres gets a back. Costs a few triangles in a hundred.
+ * arch. Here every flat face larger than `over` square metres gets a back. Costs a few triangles in a hundred. The backs are meshes of their own that cast no
+ * shadow: in the shadow map they would lie just behind the sunlit fronts and draw stripes on them, and the fronts cast all that is needed.
  */
-export function backs<M extends THREE.Mesh>(list: M[], over = 0.35): M[] {
+export function backs(list: THREE.Mesh[], over = 0.35): THREE.Mesh[] {
   const solid = list.filter((mesh) => !(mesh as unknown as THREE.InstancedMesh).isInstancedMesh && mesh.geometry.getAttribute('position') && ![mesh.material].flat().some((m) => m.side !== THREE.FrontSide || m.transparent));
   const faces = new Lookup();
   const large = solid.map((mesh) => {
@@ -77,6 +78,7 @@ export function backs<M extends THREE.Mesh>(list: M[], over = 0.35): M[] {
     }
     return out;
   });
+  const rears: THREE.Mesh[] = [];
   solid.forEach((mesh, m) => {
     const g = mesh.geometry;
     const back = large[m].filter(([f]) => {
@@ -85,19 +87,25 @@ export function backs<M extends THREE.Mesh>(list: M[], over = 0.35): M[] {
       return ![mid, ...[f.a, f.b, f.c].map((v) => mid.clone().lerp(v, 0.8))].every((p) => faces.backed(p, f.n));
     });
     if (!back.length) return;
-    const from = g.getAttribute('position').count;
+    const own = new THREE.BufferGeometry();
     for (const [key, old] of Object.entries(g.attributes) as Array<[string, THREE.BufferAttribute]>) {
       const w = old.itemSize;
-      const out = new (old.array.constructor as new (n: number) => THREE.TypedArray)((from + back.length * 3) * w);
-      out.set(old.array);
-      let at = from * w;
+      const out = new (old.array.constructor as new (n: number) => THREE.TypedArray)(back.length * 3 * w);
+      let at = 0;
       for (const [f, ...corners] of back) for (const i of corners) for (let k = 0; k < w; k++) {
         const q = old.array[i * w + k];
         out[at++] = key === 'position' ? q - f.n.getComponent(k) * DEEP : key === 'normal' && k < 3 ? -q : q;
       }
-      g.setAttribute(key, new THREE.BufferAttribute(out, w, old.normalized));
+      own.setAttribute(key, new THREE.BufferAttribute(out, w, old.normalized));
     }
-    if (g.index) g.setIndex([...g.index.array, ...Array.from({ length: back.length * 3 }, (_, i) => from + i)]);
+    const rear = new THREE.Mesh(own, mesh.material);
+    rear.name = mesh.name;
+    rear.receiveShadow = mesh.receiveShadow;
+    rear.userData = { ...mesh.userData };
+    rear.matrixAutoUpdate = mesh.matrixAutoUpdate;
+    rear.matrix.copy(mesh.matrix);
+    rear.position.copy(mesh.position), rear.quaternion.copy(mesh.quaternion), rear.scale.copy(mesh.scale);
+    rears.push(rear);
   });
-  return list;
+  return [...list, ...rears];
 }

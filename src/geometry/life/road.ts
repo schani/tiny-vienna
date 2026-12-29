@@ -24,6 +24,8 @@ export interface Body {
   path: Path;
   /** seconds it has been standing */
   wait: number;
+  /** what holds it up */
+  why: string;
   /** the squares its body takes here and as far as it has claimed */
   solid: () => Set<number>;
   /** the squares its body takes here */
@@ -101,7 +103,7 @@ export class Road {
   /** which way to step for someone in the way of a vehicle; null where nothing comes */
   aside(x: number, z: number): number | null {
     const c = cellOf(x, z), o = this.owner(c), b = o ? this.bodies.get(o) : undefined;
-    if (!b || b.wait > 20) return null;
+    if (!b || (b.wait > 20 && b.why !== 'person')) return null;
     const { path } = b, j = Math.min(this.sample(c), path.n - 1), fx = path.fx[j], fz = path.fz[j];
     const left = (x - path.x[j]) * fz - (z - path.z[j]) * fx > 0 ? 1 : -1;
     return Math.atan2(left * fz, -left * fx);

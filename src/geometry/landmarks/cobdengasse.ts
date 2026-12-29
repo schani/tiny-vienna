@@ -80,6 +80,7 @@ function far(p: Part): void {
   p.wall(PLASTER, X1, L, 4.42, EAVES, [win], 0, 0.55);
   p.pane(win, -0.5, '#575d5f', 4, 1, 0.06); p.box('#4c4f50', win.x - 2.4, win.x + 2.4, win.lo - 0.09, win.lo, -0.5, 0.06);
   p.quad(PLASTER, [X1, 4.42, -0.16], [L, 4.42, -0.16], [L, 4.42, 0], [X1, 4.42, 0], 0.6);
+  p.quad(PLASTER, [X1, -0.4, 0], [X1, -0.4, -0.16], [X1, 4.42, -0.16], [X1, 4.42, 0]);
   const small: Win = { x: 41.9, w: 1.0, lo: 1.85, hi: 3.25 };
   const gate: Win = { x: 45.0, w: 2.6, lo: 0.1, hi: 3.05 };
   p.wall(SHADE, X1, L, -0.4, 4.42, [small, gate], -0.16, 0.3);

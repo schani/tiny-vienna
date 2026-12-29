@@ -80,9 +80,11 @@ function inside(m, o) {
       const qx = sy * az - sz * ay, qy = sz * ax - sx * az, qz = sx * ay - sy * ax, v = (d[0] * qx + d[1] * qy + d[2] * qz) / a, t = (bx * qx + by * qy + bz * qz) / a;
       if (v >= 0 && u + v <= 1 && t > 1e-3) hits.push([t, i, a < 0 && !m.both[i / 9]]);
     }
-    // backs.ts puts a back three centimetres behind a face, later in the list
+    // backs.ts puts a back a centimetre behind a face, later in the list
     const [one, two] = hits.sort((p, q) => p[0] - q[0]);
-    if (one && (one[2] || (two?.[2] && two[0] - one[0] < 0.06 && one[1] > two[1]))) backs++;
+    // the nose at a wall, which the picture would cut open
+    if (one?.[0] < 0.35 && !d[1]) return true;
+    if (one && (one[2] || (two?.[2] && two[0] - one[0] < 0.03 && one[1] > two[1]))) backs++;
   }
   return backs >= 3;
 }

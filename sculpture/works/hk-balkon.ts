@@ -1,5 +1,4 @@
 import { works, type Work } from '../lib/work.ts';
-import { eagle } from '../lib/animals.ts';
 import { add, bearing, coif, crisp, figure, hipCloth, lerp, mul, norm, spline, strand, sub, toes, headOf, SIDES, type Fig, type Pose, type Sculpt, type V3 } from './alt-lib.ts';
 import { hang, swath, tubeCloth } from './alt-robe.ts';
 import { boss, festoon } from '../ornament.ts';
@@ -76,7 +75,6 @@ export function rechts(s: Sculpt) {
   });
   garland(s, [[830, 163, 0.33], [842, 176, 0.35], [860, 207, 0.355], [888, 242, 0.355], [922, 265, 0.355], [958, 274, 0.34], [995, 263, 0.31], [1030, 249, 0.29], [1052, 240, 0.28], [1070, 238, 0.24], [1082, 233, 0.13], [1094, 230, 0.04], [1110, 235, 0.0], [1130, 238, 0.06], [1146, 232, 0.12], [1155, 226, 0.14], [1163, 236, 0.15], [1163, 264, 0.16], [1161, 300, 0.16]]);
 }
-export function adler(s: Sculpt) { s.tone = 'bronzeDark'; s.nearTris = 7000; s.farTris = 260; s.at({ pos: [0, 0.03, 0.0], scale: 0.115 }, () => eagle(s, { spread: 1 })); }
 void hipCloth;
 const n: V3 = [0.98414, 0, 0.17738], u: V3 = [0.17738, 0, -0.98414], M: V3 = add([892.37, 0, -384.16], mul(u, 3.805));
 const work = (id: string, name: string, about: string, build: Work['build'], x = 0, y = 7.62, z = 0): Work => { const p = add(M, add(mul(u, x), mul(n, z))); return { id, name, place: 'Stubenring 8-10', artist: 'not established', year: '1907', about, x: +p[0].toFixed(3), z: +p[2].toFixed(3), y, facing: bearing(79.78), photo: 'handelskammer-figuren', fixed: true, build }; };

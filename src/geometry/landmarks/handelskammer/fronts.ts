@@ -295,8 +295,9 @@ export function porch(p: Part, l: number, back: number): void {
   });
   // stone with the name, pedestals for the bronzes
   p.box('#bdb5a8', -0.1, l + 0.1, 7.5, 7.66, 0.0, 0.36);
-  const o: Pt2[] = [[c - 1.95, 7.66], [c + 1.95, 7.66], [c + 1.95, 8.55], ...Array.from({ length: 9 }, (_, i): Pt2 => { const a = 1 - i * 0.25; return [c + a * 1.5, 8.62 + 0.3 * (1 - a * a)]; }), [c - 1.95, 8.55]];
-  p.prism('#c9c2b6', o, 0.05, 0.3); p.text('#3b3733', 'KAMMER', c, 8.42, 0.17, 0.3, 0.012); p.text('#3b3733', 'DER', c, 8.28, 0.08, 0.3, 0.012); p.text('#3b3733', 'GEWERBLICHEN WIRTSCHAFT', c, 8.07, 0.14, 0.3, 0.012); p.text('#3b3733', 'FÜR', c, 7.94, 0.08, 0.3, 0.012); p.text('#3b3733', 'WIEN', c, 7.74, 0.15, 0.3, 0.012);
+  // 3 m wide, 4.3 mm to a pixel in "Stubenring 8 Eingang"; the bronzes stand beside it
+  const o: Pt2[] = [[c - 1.5, 7.76], [c + 1.5, 7.76], ...Array.from({ length: 13 }, (_, i): Pt2 => { const a = 1 - i / 6; return [c + a * 1.5, 8.62 - 0.26 * a * a]; })];
+  p.prism('#c9c2b6', o, 0.05, 0.3); p.box('#c9c2b6', c - 1.04, c + 1.04, 7.62, 7.76, 0.05, 0.3); p.box('#b3ab9e', c - 1.5, c + 1.5, 7.62, 7.76, 0.05, 0.24); p.text('#3b3733', 'KAMMER', c, 8.225, 0.118, 0.3, 0.012, 8, true); p.text('#3b3733', 'DER', c, 8.13, 0.068, 0.3, 0.012, 8, true); p.text('#3b3733', 'GEWERBLICHEN WIRTSCHAFT', c, 7.993, 0.114, 0.3, 0.012, 7.4, true); p.text('#3b3733', 'FÜR', c, 7.9, 0.068, 0.3, 0.012, 8, true); p.text('#3b3733', 'WIEN', c, 7.765, 0.114, 0.3, 0.012, 8, true);
   for (const s of [-1, 1]) { const [a, b] = s > 0 ? [l - 0.35, l + 0.1] : [-0.1, 0.35]; p.box('#bdb5a8', a, b, 7.66, 8.6, -0.2, 0.36); p.box('#bdb5a8', s > 0 ? l : -0.1, s > 0 ? l + 0.1 : 0, 7.5, 8.45, back, 0.3); }
 }
 /** back door in the Biberstraße between two lead reliefs, under a cornice on grooved blocks */

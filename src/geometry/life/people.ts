@@ -1376,7 +1376,10 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
             const o = agents[j].w, dx = o.x - x, dz = o.z - z;
             if (agents[j].low) continue;
             if (t ? Math.hypot(dx, dz) < r : Math.abs(dx) < r && Math.abs(dz) < r) return true;
-            if (!t || o.speed < 0.2 || Math.hypot(dx, dz) > r + 0.25 + o.speed * t || (agents[j].cross !== 2 && grid.free(o.x, o.z))) continue;
+            if (!t || Math.hypot(dx, dz) > r + 0.25 + o.speed * t || (agents[j].cross !== 2 && grid.free(o.x, o.z))) continue;
+            // those who stand on the road have shoulders too
+            if (Math.hypot(dx, dz) < r + 0.25) return true;
+            if (o.speed < 0.2) continue;
             const vx = Math.sin(o.yaw) * o.speed, vz = Math.cos(o.yaw) * o.speed;
             const k = Math.max(0, Math.min(t, -(dx * vx + dz * vz) / (o.speed * o.speed)));
             if (Math.hypot(dx + vx * k, dz + vz * k) < r + 0.25) return true;

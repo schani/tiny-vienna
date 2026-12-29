@@ -47,6 +47,9 @@ function lights(p: Part) {
       const lay = (m: string, u0: number, u1: number, v0: number, v1: number, y: number) => { const v = [spot(u0, v0, y), spot(u1, v0, y), spot(u1, v1, y), spot(u0, v1, y)]; p.up(m, v[0], v[1], v[2]); p.up(m, v[0], v[2], v[3]); };
       lay('#7b8581', -0.09, 1.09, -0.045, 1.045, 0.17);
       for (const [u, v, r] of [[0, 0, 0], [1, 0, 1], [1, 1, 2], [0, 1, 3]]) { const o = [[1, 0], [1, 1], [0, 1], [0, 0]][r]; p.limb('#4f5957', spot(u, v, 0.2), spot(o[0], o[1], 0.2), 0.05, 0.05, 4); }
+      // sides of the frame down to the tiles
+      const c = [spot(-0.09, -0.045, 0), spot(1.09, -0.045, 0), spot(1.09, 1.045, 0), spot(-0.09, 1.045, 0)];
+      c.forEach((a, j) => { const b = c[(j + 1) % 4]; const [s, t]: V3[] = [[a[0], a[1] + 0.17, a[2]], [b[0], b[1] + 0.17, b[2]]]; p.quad('#7b8581', a, b, t, s, 0.85); p.quad('#7b8581', b, a, s, t, 0.85); });
       const cut = end > d0 + 2 ? 0.36 : 0;
       lay('sky#4c6472', 0.04, 0.96, 0.02, cut || 0.98, 0.2);
       if (cut) { lay('sky#3b4f5f', 0.04, 0.96, cut + 0.03, 0.98, 0.2); p.limb('#4f5957', spot(0, cut + 0.015, 0.2), spot(1, cut + 0.015, 0.2), 0.045, 0.045, 4); }

@@ -195,6 +195,8 @@ function parapet(k: Kit) {
   const p = breaks(0.2, 0.68);
   k.mould(BUFF, p, [[0, 24.38], [0.05, 24.4], [0.08, 24.52], [0.2, 24.62], [0.28, 24.76], [0.28, ATTIC - 0.04], [-0.5, ATTIC]]);
   k.mould(LEAD, p, [[0.3, ATTIC - 0.06], [0.3, ATTIC], [-0.75, ATTIC + 0.03]]);
+  // the wall goes on behind the cornice, seen from the roofs
+  k.at(0, 0, -0.7, Math.PI, () => k.wall(WHITE, -W, W, 24.4, ATTIC + 0.02, 0));
 }
 
 /** gable between scrolls, the name of Jesus in a wreath of rays on top */
@@ -227,6 +229,7 @@ function gable(k: Kit) {
   }
   const plan: V2[] = [[-3.55, back], [-3.55, 0], ...[-2.9, 2.9].flatMap((x): V2[] => [[x - 0.62, 0], [x - 0.62, 0.24], [x + 0.62, 0.24], [x + 0.62, 0]]), [3.55, 0], [3.55, back]];
   k.mould(BUFF, plan, cornice(0.5, y1, 32.2));
+  k.at(0, 0, back, Math.PI, () => k.wall(WHITE, -3.55, 3.55, y1, 32.2, 0));
   k.pediment(BUFF, WHITE, -4.15, 4.15, 32.05, 2.05, 0.05, 0.72, 0.24);
   k.slab(WHITE, [[-3.9, 32.1], [3.9, 32.1], [0, 33.9]], back, 0, true);
   for (const s of [-1, 1]) k.slab(LEAD, [[0, 34.1], [s * 4.2, 32.29], [s * 4.2, 32.35], [0, 34.17]], back - 0.05, 0.78, true);

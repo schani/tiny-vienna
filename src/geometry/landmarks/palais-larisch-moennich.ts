@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CityData, Pt2 } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
+import { backs } from '../heroes/backs';
 import { litSkins, meshes, Part, type Win } from '../heroes/iconicKit';
 import { waves } from '../heroes/palaceKit';
 import { joints, tendril } from './arkaden/kit';
@@ -203,6 +204,6 @@ export default (data: CityData): HeroModuleResult => {
   for (const s of [4, 14]) { const [x, z] = at(L, C, s, 6.4); stack(p, plan, x, z, 1.3, 4, turn(L, C)); }
   for (const s of [9.5, 19.5]) { const [x, z] = at(C, E, s, 6.6); stack(p, plan, x, z, 1.3, 4, turn(C, E)); }
   for (const s of [6.5, 10, 17]) skylight(p, plan, at(L, C, s, 3.2), dir(L, C), 0.9, 1.3);
-  group.add(...meshes(p, data, 'context-2449'));
+  group.add(...backs(meshes(p, data, 'context-2449'), 0.15));
   return { group, emissiveMaterials: litSkins(), skipIds: [] };
 };

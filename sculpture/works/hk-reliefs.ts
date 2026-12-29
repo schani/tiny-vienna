@@ -320,6 +320,7 @@ const LIST: Array<[string, string, string, Work['build']]> = [
 ];
 // thirteen windows from the square to the canal, the door in the place of the seventh; the two reliefs nobody photographed are filled with repeats
 const A: V3 = [844.86, 0, -416.06], u: V3 = [-0.1697, 0, 0.9855], L = 40.18;
-const mids = Array.from({ length: 13 }, (_, i) => 0.6 + ((L - 1.0) * (i + 0.5)) / 13).filter((_, i) => i !== 6);
+const mid = 0.6 + (L - 1) / 2, end = (6 * (L - 1)) / 13; // as in src/geometry/landmarks/handelskammer.ts: 3.55 m from the middle of the door, then even
+const mids = [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6].map((i) => mid + Math.sign(i) * (3.55 + ((Math.abs(i) - 1) * (end - 3.55)) / 5));
 const n: V3 = [-0.9855, 0, -0.1697], at = (c: number) => ({ x: +(A[0] + u[0] * c + n[0] * 0.092).toFixed(3), z: +(A[2] + u[2] * c + n[2] * 0.092).toFixed(3), y: 2.0, facing: bearing(260.23) });
 export default works(...LIST.map(([id, name, about, build], i): Work => { const o = at(mids[i]); return { id: `handelskammer-relief-${id}`, name, place: 'Biberstraße', artist: 'Franz Seifert', year: '1907', about: `${about} Lead relief over a basement window of the Chamber of Commerce.`, ...o, also: i < 2 ? [at(mids[i + 10])] : undefined, photo: 'handelskammer-reliefs', fixed: true, build }; }));
