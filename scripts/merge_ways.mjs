@@ -14,11 +14,17 @@ await build({
 const { belowAt, loadBelow } = await import(out);
 await loadBelow();
 const T = JSON.parse(await readFile(file, 'utf8'));
-if (!T.waysMerged) {
-  const { length: nodes } = T.walkNodes, gone = new Set();
-  for (const key of ['schottentor', 'donaukanal']) {
+// each set is written for the network as those before it leave it: the first for that of build_traffic.py
+const SETS = [['schottentor', 'donaukanal'], ['arkaden']];
+/** what is in it already */
+const merged = (T.waysMerged = T.waysMerged === true ? [...SETS[0]] : (T.waysMerged ?? []));
+for (const set of SETS) {
+  const { length: nodes } = T.walkNodes, { length: edges } = T.walkEdges, gone = new Set();
+  for (const key of set) {
+    if (merged.includes(key)) continue;
     const w = JSON.parse(await readFile(join(root, 'reference/landmarks', key, 'walk.json')));
-    // written for the network as build_traffic.py leaves it, each on its own
+    // the numbers count from the set before, each on its own
+    if (w.base && set.length === 1 && (w.base.nodes !== nodes || w.base.edges !== edges)) throw new Error(`${key}: made for a network of ${w.base.nodes} nodes and ${w.base.edges} ways, this one has ${nodes} and ${edges}`);
     const by = T.walkNodes.length - nodes, at = (n) => (n >= nodes ? n + by : n);
     (w.removed ?? []).forEach(([a, b], i) => {
       const e = T.walkEdges[w.remove[i]];
@@ -27,9 +33,9 @@ if (!T.waysMerged) {
     w.remove.forEach((i) => gone.add(i));
     T.walkNodes.push(...w.nodes);
     T.walkEdges.push(...w.edges.map(([a, b, ...rest]) => [at(a), at(b), ...rest]));
+    merged.push(key);
   }
   T.walkEdges = T.walkEdges.filter((_, i) => !gone.has(i));
-  T.waysMerged = true;
 }
 // without the relief the street is at 0.2 everywhere
 const off = (x, z) => { const at = belowAt(x, z); return at && Math.abs(at.y - 0.2) > 0.9; };

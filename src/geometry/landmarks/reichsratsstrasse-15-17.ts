@@ -120,9 +120,9 @@ function passage(p: Part): void {
     for (const [a, b] of [[0.02, 0.8], [L - 0.8, L - 0.02]]) q.box(STONE.smooth, a, b, 0.1, 8, -5.8, -5.3, true);
     paving(q, 0, 52, 0, 5.7, EAST.map((v) => (v.x0 + v.x1) / 2).filter((x) => x < 52), '#c9c0ae', '#8d8478');
     // chequered floor of the café
-    q.box('#8f959b', 52, L, 0, 0.222, -5.7, 0);
+    q.box('#8f959b', 52, L, 0, 0.292, -5.7, 0);
     const t = 0.33;
-    q.detail(0.1, () => { for (let i = 0; i * t < L - 52; i++) for (let j = 0; j * t < 5.6; j++) if ((i + j) % 2) q.quad('#5a5f66', [52 + i * t, 0.226, -j * t], [Math.min(L, 52 + (i + 1) * t), 0.226, -j * t], [Math.min(L, 52 + (i + 1) * t), 0.226, -(j + 1) * t], [52 + i * t, 0.226, -(j + 1) * t]); });
+    q.detail(0.1, () => { for (let i = 0; i * t < L - 52; i++) for (let j = 0; j * t < 5.6; j++) if ((i + j) % 2) q.quad('#5a5f66', [52 + i * t, 0.296, -j * t], [Math.min(L, 52 + (i + 1) * t), 0.296, -j * t], [Math.min(L, 52 + (i + 1) * t), 0.296, -(j + 1) * t], [52 + i * t, 0.296, -(j + 1) * t]); });
   });
 }
 

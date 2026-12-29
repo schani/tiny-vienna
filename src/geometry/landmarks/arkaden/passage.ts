@@ -313,15 +313,15 @@ function small(p: Part, s: Stone, x: number, w: number, y1: number): void {
 /** paving inside: pale slabs, darker band along both sides and across at every pier; y a finger above the pavement */
 export function paving(p: Part, x0: number, x1: number, d0: number, d1: number, cross: number[] = [], pale: Mat = '#d3c8b4', dark: Mat = '#9a7464'): void {
   const flat = (m: Mat, a: number, b: number, c: number, d: number, y: number) => p.quad(m, [a, y, -c], [b, y, -c], [b, y, -d], [a, y, -d]);
-  p.box('#b9b1a2', x0, x1, 0.0, 0.215, -d1, -d0);
-  flat(pale, x0, x1, d0 + 0.02, d1, 0.22);
+  p.box('#b9b1a2', x0, x1, 0.0, 0.285, -d1, -d0);
+  flat(pale, x0, x1, d0 + 0.02, d1, 0.29);
   p.detail(0.05, () => {
-    for (const d of [d0 + 0.95, d1 - 0.75]) flat(dark, x0, x1, d, d + 0.26, 0.226);
-    for (const x of cross) flat(dark, x - 0.16, x + 0.16, d0 + 1.2, d1 - 0.75, 0.226);
+    for (const d of [d0 + 0.95, d1 - 0.75]) flat(dark, x0, x1, d, d + 0.26, 0.296);
+    for (const x of cross) flat(dark, x - 0.16, x + 0.16, d0 + 1.2, d1 - 0.75, 0.296);
   });
   p.detail(0.02, () => {
     const n = Math.round((x1 - x0) / 0.8);
-    for (let i = 1; i < n; i++) flat('#a89d8a', x0 + ((x1 - x0) * i) / n - 0.006, x0 + ((x1 - x0) * i) / n + 0.006, d0 + 0.1, d1, 0.224);
-    for (let d = d0 + 0.8; d < d1; d += 0.8) flat('#a89d8a', x0, x1, d - 0.006, d + 0.006, 0.224);
+    for (let i = 1; i < n; i++) flat('#a89d8a', x0 + ((x1 - x0) * i) / n - 0.006, x0 + ((x1 - x0) * i) / n + 0.006, d0 + 0.1, d1, 0.294);
+    for (let d = d0 + 0.8; d < d1; d += 0.8) flat('#a89d8a', x0, x1, d - 0.006, d + 0.006, 0.294);
   });
 }

@@ -139,9 +139,9 @@ function passage(p: Part): void {
   p.on(S(-10.2), S(LS), (q) => {
     const x = (s: number) => s + 10.2;
     // floor
-    q.box('#a49b8c', x(P0 + 0.1), x(LS - 0.1), 0, 0.22, -DEEP, -2.2, true); q.box('#a49b8c', 0.2, x(P0 + 0.2), 0, 0.22, -DEEP, -CUT - 0.1, true); q.box('#a49b8c', x(2.75), x(33.1), 0, 0.22, -2.3, -BACK - 0.05, true);
-    for (const [a, b] of [[-3.1, 0], [35.9, 39.05]]) q.box('#a49b8c', x(a), x(b), 0, 0.22, -2.3, -0.05, true);
-    q.detail(0.02, () => { for (let s = 0.9; s < x(LS); s += 0.9) q.quad('#857c6e', [s, 0.224, -2.25], [s + 0.012, 0.224, -2.25], [s + 0.012, 0.224, -DEEP], [s, 0.224, -DEEP]); for (let d = 2.9; d < DEEP; d += 0.75) q.quad('#857c6e', [0.3, 0.224, -d], [x(LS - 0.2), 0.224, -d], [x(LS - 0.2), 0.224, -d - 0.012], [0.3, 0.224, -d - 0.012]); });
+    q.box('#a49b8c', x(P0 + 0.1), x(LS - 0.1), 0, 0.29, -DEEP, -2.2, true); q.box('#a49b8c', 0.2, x(P0 + 0.2), 0, 0.29, -DEEP, -CUT - 0.1, true); q.box('#a49b8c', x(2.75), x(33.1), 0, 0.29, -2.3, -BACK - 0.05, true);
+    for (const [a, b] of [[-3.1, 0], [35.9, 39.05]]) q.box('#a49b8c', x(a), x(b), 0, 0.29, -2.3, -0.05, true);
+    q.detail(0.02, () => { for (let s = 0.9; s < x(LS); s += 0.9) q.quad('#857c6e', [s, 0.294, -2.25], [s + 0.012, 0.294, -2.25], [s + 0.012, 0.294, -DEEP], [s, 0.294, -DEEP]); for (let d = 2.9; d < DEEP; d += 0.75) q.quad('#857c6e', [0.3, 0.294, -d], [x(LS - 0.2), 0.294, -d], [x(LS - 0.2), 0.294, -d - 0.012], [0.3, 0.294, -d - 0.012]); });
     // vaults
     const beam = (s: number, z0: number, w: number) => { q.on([x(s), z0], [x(s), -DEEP], (g, len) => { const m = new Part(); crossArch(m, paint.arch, len / 2 - 0.12, SPRING, 2.2, 0.75, -w, w, null, null); g.add(m, len / 2, 0, 0); }); };
     AXES.forEach((a, i) => { groin(q, paint, x(a - 1.784 + (i ? 0.2 : 0)), x(a + 1.784 - (i < 7 ? 0.2 : 0)), -DEEP, -2.2, SPRING, 3.02); if (i % 2) lantern(q, x(a), SPRING + 2.9, -3.8); });

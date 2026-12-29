@@ -9,6 +9,8 @@ import { HUTS } from '../christmas/sites';
 
 export interface StatueLite {
   x: number;
+  /** height of its feet */
+  y?: number;
   z: number;
   clear?: number;
   lods: Array<{ lo: number[]; hi: number[] }>;
@@ -40,6 +42,16 @@ export interface RoadsDetailLite {
   context?: Array<Array<number | string>>;
 }
 
+/** Ground floor of a landmark that stands open to the street: rings [[x, z], …] on the map. */
+export interface Walks {
+  /** height of its paving */
+  y: number;
+  /** floor that somebody's middle may be over: up to 0.3 m from the walls, and out over the kerb of the building; a ring in a ring is a hole */
+  open: Pt2[][];
+  /** piers, columns and other things standing on it */
+  piers: Pt2[][];
+}
+
 /** Stadt Wien SIS surface types (SISBELAGOGD TYPE); index + 1 is stored in WalkGrid.surf. */
 export const SURF = ['FF', 'NN', 'TR', 'TS', 'PA', 'OG', 'GG', 'FZ', 'HH', 'UN', 'BL', 'IS', 'EE', 'ST', 'AS', 'RW', 'PH', 'FW'];
 const CARRIAGEWAY = new Set(['FF', 'NN', 'TR', 'TS', 'PA', 'OG']);
@@ -67,7 +79,7 @@ export const deckGrates = (ss: StreetscapeLite) =>
 export const isYoungBedTree = (t: { x: number; z: number }) => t.x > -272 && t.x < -218 && t.z > -236 && t.z < -186;
 
 /** Rasterise everything a pedestrian must not walk through, plus surface types, heights and the carriageway. */
-export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite[], ss: StreetscapeLite | null, rd: RoadsDetailLite | null): WalkGrid {
+export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite[], ss: StreetscapeLite | null, rd: RoadsDetailLite | null, walks: Walks[] = []): WalkGrid {
   const { x0, z0, x1, z1 } = OUTLINE_BOX;
   const grid = new WalkGrid({ x0, z0, x1, z1 });
   // nothing walks beyond the map edge
@@ -111,11 +123,20 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
     const carKinds = new Set(['primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'service']);
     for (const r of data.roads) if (carKinds.has(r.kind)) grid.stampLine(r.pts, r.width, ROAD);
   }
+  // arcades and passages: first all floors, as those of neighbours run into one another, then what stands on them
+  const floors = new Set<number>();
+  for (const { open, y } of walks) grid.fillRings(open, (i) => (floors.add(i), (grid.cells[i] &= ~BLOCK), (grid.heights[i] = Math.round(y * 100))));
+  for (const ring of walks.flatMap((w) => w.piers)) {
+    grid.fillPoly(ring, BLOCK);
+    grid.stampLine([...ring, ring[0]], 0.6, BLOCK);
+  }
   for (const ring of NEUE_BURG_STEPS) solid(ring);
   for (const t of data.tramLines) grid.stampLine(t, 2.8, TRACK);
   for (const t of data.trees) grid.stampCircle(t.x, t.z, 0.45, BLOCK);
   for (const t of data.trees) if (isYoungBedTree(t)) grid.stampCircle(t.x, t.z, 1.8, BLOCK);
   for (const s of statues) {
+    // on a floor over the arcade
+    if ((s.y ?? 0) > 3 && floors.has(grid.index(s.x, s.z))) continue;
     const lo = s.lods[0]?.lo ?? [-1, 0, -1], hi = s.lods[0]?.hi ?? [1, 0, 1];
     const r = Math.max(Math.abs(lo[0]), hi[0], Math.abs(lo[2]), hi[2], 0.8);
     grid.stampCircle(s.x, s.z, r + 0.3, BLOCK);

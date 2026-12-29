@@ -1,5 +1,7 @@
 import type { Section } from './sections';
+import type { Walks } from './life/walkmap';
 import replaced from './replaced.json';
+import heroWalks from './heroes/walks.json';
 
 /**
  * Where the landmarks stand. The modules in heroes/ are listed here, `x, z, radius`; those in landmarks/ bring a file with their place,
@@ -81,11 +83,16 @@ export interface LandmarkFile {
   base?: number;
   /** ground that the model brings itself: holes in the street (scripts/ramps.py) */
   cuts?: Array<Array<[number, number]>>;
+  /** covered walks at street level, for life/walkmap.ts; written by scripts/build_walks.mjs */
+  walks?: Walks;
   /** floodlight after dusk: strength, negative where the light is cool white */
   lit?: number;
   view: { x: number; z: number; zoom: number; azimuth: number; tilt: number };
 }
 export const LANDMARK_FILES: Array<[key: string, file: LandmarkFile]> = Object.entries(import.meta.glob<LandmarkFile>('./landmarks/*.json', { eager: true, import: 'default' })).map(([path, file]) => [path.slice(12, -5), file]);
+
+/** arcades and passages of all landmarks */
+export const WALKS = [...Object.values(heroWalks), ...LANDMARK_FILES.flatMap(([, f]) => f.walks ?? [])] as Walks[];
 
 /** all records that a landmark replaces */
 export const REPLACED: string[] = [...replaced, ...LANDMARK_FILES.flatMap(([, f]) => f.replaces)];
