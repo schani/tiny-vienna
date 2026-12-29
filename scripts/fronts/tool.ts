@@ -20,6 +20,7 @@ function laid(o: P[]) {
   const n = o.length, back = area(o) < 0;
   return { ring: back ? [...o].reverse() : o, toRing: (e: number) => (back ? (((n - 2 - e) % n) + n) % n : e), back };
 }
+/** `e`: edge of the record, whose order the roof model keeps; only the builder turns it round */
 const tops = (i: number, e: number) => (roofs.models.get(keys[i])?.outline[0][e].spans ?? []).map((s) => (Math.abs(s.ya - s.yb) < 0.3 ? s.ya.toFixed(1) : `${s.ya.toFixed(1)}/${s.yb.toFixed(1)}`));
 
 function houses(street: string): boolean {
@@ -48,7 +49,7 @@ function houses(street: string): boolean {
       if (long < 0.8) continue;
       // the street lies to the right of the way from left to right as the map shows it
       const [ux, uz] = [(z[0] - a[0]) / long, (z[1] - a[1]) / long], [nx, nz] = [-uz, ux], [mx, mz] = [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2];
-      console.log(`  edges [${l.join(', ')}]  ${long.toFixed(1)} m  wall tops ${l.map((e) => tops(i, toRing(e)).join(' ')).join(' | ')}  look from x ${(mx + nx * 14).toFixed(0)} z ${(mz + nz * 14).toFixed(0)} az ${((Math.atan2(nx, nz) * 180) / Math.PI).toFixed(0)}`);
+      console.log(`  edges [${l.join(', ')}]  ${long.toFixed(1)} m  wall tops ${l.map((e) => tops(i, e).join(' ')).join(' | ')}  look from x ${(mx + nx * 14).toFixed(0)} z ${(mz + nz * 14).toFixed(0)} az ${((Math.atan2(nx, nz) * 180) / Math.PI).toFixed(0)}`);
     }
   });
   if (!any) console.log(`No house on "${street}". Streets here: ${[...new Set(Object.values(shops.facades as Record<string, Array<[number, string]>>).flatMap((l) => l.map((f) => f[1])))].sort().join(', ')}`);
@@ -61,7 +62,7 @@ function heights(name: string): boolean {
     console.log(`\n${plan.house}  ${plan.photos[0]}  top ${plan.top}${plan.clear ? ` clear ${plan.clear}` : ''}`);
     layLines(plan, ring, toRing).forEach((l, k) => {
       const [ux, uz] = [(l.b[0] - l.a[0]) / l.length, (l.b[1] - l.a[1]) / l.length];
-      console.log(`  line ${k}  ${l.length.toFixed(1)} m  wall tops ${plan.lines[k].edges.map((e) => tops(i, toRing(e)).join(' ')).join(' | ')}`);
+      console.log(`  line ${k}  ${l.length.toFixed(1)} m  wall tops ${plan.lines[k].edges.map((e) => tops(i, e).join(' ')).join(' | ')}`);
       if (l.length > 6) for (const f of m.faces) {
         const s = f.rings[0].map((p) => (p[0] - l.a[0]) * ux + (p[1] - l.a[1]) * uz), t = f.rings[0].map((p) => Math.abs((p[0] - l.a[0]) * uz - (p[1] - l.a[1]) * ux)), y = f.rings[0].map((p) => f.y(p[0], p[1]));
         if (Math.min(...t) < 3 && Math.max(...s) > 0 && Math.min(...s) < l.length && Math.max(...y) > plan.top + 1.2) console.log(`    behind: ${RoofMaterial[f.material]} from ${Math.min(...s).toFixed(1)} to ${Math.max(...s).toFixed(1)} m along, ${Math.min(...t).toFixed(1)} to ${Math.max(...t).toFixed(1)} m back, ${Math.min(...y).toFixed(1)} to ${Math.max(...y).toFixed(1)} m high`);
@@ -81,7 +82,7 @@ function faults(plan: FrontPlan, home: string): string[] {
   const { ring, toRing } = laid(data.buildings[i].outer as P[]), n = ring.length;
   for (const [k, l] of plan.lines.entries()) {
     if (l.edges.some((e) => e < 0 || e >= n)) return [...out, `line ${k}: the outline has only edges 0 to ${n - 1}`];
-    const top = Math.max(...l.edges.flatMap((e) => roofs.models.get(keys[i])!.outline[0][toRing(e)].spans.flatMap((s) => [s.ya, s.yb])));
+    const top = Math.max(...l.edges.flatMap((e) => roofs.models.get(keys[i])!.outline[0][e].spans.flatMap((s) => [s.ya, s.yb])));
     if (top - plan.top > 2.5 && !plan.clear) out.push(`? line ${k}: walls of the roof model go on to ${top.toFixed(1)}, ${(top - plan.top).toFixed(1)} m above top`);
     if (plan.top - top > 2.5) out.push(`? line ${k}: top is ${(plan.top - top).toFixed(1)} m above the walls of the roof model (${top.toFixed(1)}): nothing behind it`);
   }
