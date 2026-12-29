@@ -25,7 +25,7 @@ gone = binary_dilation(gone, iterations=12) & ~binary_dilation((part > 0) & ~gon
 field[np.repeat(gone[384:768, None, 384:768], 128, 1)] = 0
 # nor shreds of what has gone
 part, _ = label(np.tile(field.max(1) > 20, (3, 3)), np.ones((3, 3)))
-small = np.bincount(part.ravel()) < 90
+small = np.bincount(part.ravel()) < 270
 field[np.repeat(small[part][384:768, None, 384:768], 128, 1)] = 0
 print('covered', (field.max(1) > 90).mean())
 raw = field.tobytes() + read('detail') + read('probes0')[::4] + read('shape')
