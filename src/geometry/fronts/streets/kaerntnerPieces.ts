@@ -1,6 +1,6 @@
 import type { Pt2 } from '../../../types';
 import { bend, pilaster, statue } from '../../heroes/eastKit';
-import { Part, type Mat, type V3, type Win } from '../../heroes/iconicKit';
+import { Part, textWidth, type Mat, type V3, type Win } from '../../heroes/iconicKit';
 import { mask, rosette } from '../../heroes/ringOrnament';
 import { frame, scrollwork } from '../../heroes/palaceKit';
 import { shield } from '../../landmarks/arkaden/house';
@@ -212,7 +212,7 @@ export function house7(p: Part, { m }: Place): void {
     p.box('#3f3b36', x - 0.62, x + 0.62, 6.42, 6.62, 0.2, 0.48);
     // single leaves, thick at the box, few at the tips of the shoots
     const luck = (n: number) => { const v = Math.sin(n * 12.9898 + i * 78.233) * 43758.5453; return v - Math.floor(v); };
-    for (let k = 0; k < 150; k++) {
+    for (let k = 0; k < 118; k++) {
       const shoot = Math.floor(luck(k) * 17), long = 0.25 + luck(shoot + 500) * 0.75, t = luck(k + 900) ** 1.3, u = x - 0.64 + shoot * 0.08 + (luck(k + 50) - 0.5) * 0.14;
       const [v, z] = [6.74 - t * long * 0.95 + luck(k + 70) * 0.06, 0.5 + Math.sin(Math.min(1, t * 3) * 1.57) * 0.09 + (luck(k + 120) - 0.5) * 0.08], a = luck(k + 200) * 6.28, r = 0.035 + luck(k + 300) * 0.035, tilt = (luck(k + 400) - 0.5) * 0.08;
       const at = (e: number, q: number): V3 => [u + Math.cos(a + e) * r * q, v + Math.sin(a + e) * r * q, z + Math.sin(e) * tilt];
@@ -229,6 +229,8 @@ export function house7(p: Part, { m }: Place): void {
       ledge(q, m, -0.31, 0.31, 0.18, [[0, 15.44], [0.06, 15.5], [0.06, 15.6], [0, 15.64]]);
     });
   }
+  // running waves over the second storey
+  p.detail(0.09, () => { const n = 54, w = L / n; for (let i = 0; i < n; i++) { const c = (i + 0.5) * w, at = (t: number, r: number): V3 => [c + 0.02 + Math.cos(t) * r, 16.27 + Math.sin(t) * r, 0.05]; for (let k = 0; k < 8; k++) { const [a, b] = [-2.6 + k * 0.72, -1.88 + k * 0.72], [u, v] = [0.125 - k * 0.011, 0.114 - k * 0.011], e = 0.042 - k * 0.002; p.quad(m, at(a, u - e), at(a, u), at(b, v), at(b, v - e)); } p.quad(m, [c - w * 0.6, 16.14, 0.05], [c + 0.05, 16.14, 0.05], [c + 0.0, 16.18, 0.05], [c - w * 0.5, 16.18, 0.05]); } p.box(m, 0, L, 16.12, 16.15, 0, 0.05); p.box(m, 0, L, 16.4, 16.43, 0, 0.05); });
   // large consoles stand over the pilasters
   for (let i = 0; i <= n; i++) { const x = Math.max(0.42, Math.min(L - 0.42, x0 + (i - 0.5) * step)); stamp(p, `k7 console${m}`, x, 0, 0, (q) => { bracket(q, m, 0, 23.75, 25.2, 0.02, 0.72, 0.36); ledge(q, m, -0.24, 0.24, 0.1, [[0, 23.5], [0.06, 23.56], [0.06, 23.68], [0, 23.74]]); }); }
   p.detail(0.09, () => along(p, [[0, 0], [L, 0]], 0.3, `k7 beads${m}`, 20.16, 0.02, (q) => q.ball(m, [0, 0, 0.03], 0.055, 5)));
@@ -301,7 +303,7 @@ export function corner9(p: Part, { m }: Place): void {
   f.run([[-h, 0], [h, 0]], [[0, 23.29], [0.09, 23.35], [0.09, 23.45], [0.045, 23.48], [0.24, 24.0], [0.48, 24.08], [0.48, 24.27], [0.54, 24.4], [0.6, 24.52], [0.6, 24.6], [0.64, 24.63], [-1.2, 24.7]], m);
   f.detail(0.12, () => { for (let i = 0; i < 9; i++) f.box(m, -h + 0.12 + i * 0.42, -h + 0.32 + i * 0.42, 23.8, 24.02, 0.03, 0.22); });
   f.run([[-h, 0], [h, 0]], [[-0.6, 4.9], [0, 4.9]], '#c9c8c4');
-  bend(p, f, chord / 2, sag - r, r, 0, 0.6);
+  bend(p, f, chord / 2, sag - r, r, 0, 0.8);
 }
 
 /** number 11: carved piers in the attic storey, scrolls of iron before the panes, a steep slope of slate on top */
@@ -360,7 +362,7 @@ export function tower11(p: Part, { m }: Place): void {
     f.detail(0.1, () => { rosette(f, m, x, 22.75, 0.09, 0.13); for (let k = 0; k < 4; k++) for (const s of [-1, 1]) f.limb(m, [x, 21.2 + k * 0.33, 0.1], [x + s * 0.13, 21.42 + k * 0.33, 0.11], 0.045, 0.02, 5); });
   }
   for (let i = -5; i <= 5; i++) { const x = i * 18.5 * deg; bracket(f, m, x, 23.7, 24.5, 0.03, 0.55, 0.2); f.box(m, x - 0.13, x + 0.13, 24.45, 24.5, 0.03, 0.6); }
-  bend(p, f, cx, cz, r, 0, 0.34);
+  bend(p, f, cx, cz, r, 0, 0.8);
   const ring = (mat: Mat, prof: Pt2[]) => p.lathe(mat, prof.map(([d, y]): Pt2 => [r + d, y]), cx, cz, 30, -Math.PI * 0.56, Math.PI * 0.56);
   // it swells out of the wall over a ledge of grey metal
   ring('metal#8f9496', [[-0.9, 7.45], [-0.1, 7.6], [0.28, 7.75], [0.3, 8.05], [0.05, 8.15]]);
@@ -749,11 +751,11 @@ function roof39(p: Part, m: Mat, L: number, panes: Pt2[], obelisks: number[], ga
     const n = Math.max(1, Math.round((b - a) / 2.6)), s = (b - a) / n;
     for (let i = 0; i <= n; i++) { const x = Math.min(b - 0.18, Math.max(a + 0.18, a + i * s)); p.box(m, x - 0.18, x + 0.18, 26.25, 27.1, 0.12, 0.46); if (i < n) rails(p, m, a + i * s + 0.18, a + (i + 1) * s - 0.18, 26.25, 0.85, 0.29, 0.3, 0.17); }
   }
-  for (const x of obelisks) { p.box(m, x - 0.24, x + 0.24, 27.1, 27.45, 0.05, 0.53, true); for (const s of [-1, 1]) p.arc(m, x + s * 0.2, 27.55, 0.03, 0.13, 0.1, 0.5, 0, Math.PI * 2, 9); const [y0, y1] = [27.45, 29.0], z = 0.29; const at = (k: number, y: number, r: number): [number, number, number] => [x + [-r, r, r, -r][k % 4], y, z + [r, r, -r, -r][k % 4]]; for (let k = 0; k < 4; k++) p.quad(m, at(k, y0, 0.18), at(k + 1, y0, 0.18), at(k + 1, y1, 0.05), at(k, y1, 0.05)); }
+  for (const x of obelisks) { p.box(m, x - 0.24, x + 0.24, 27.1, 27.45, 0.05, 0.53, true); for (const s of [-1, 1]) p.arc(m, x + s * 0.2, 27.55, 0.03, 0.13, 0.1, 0.5, 0, Math.PI * 2, 7); const [y0, y1] = [27.45, 29.0], z = 0.29; const at = (k: number, y: number, r: number): [number, number, number] => [x + [-r, r, r, -r][k % 4], y, z + [r, r, -r, -r][k % 4]]; for (let k = 0; k < 4; k++) p.quad(m, at(k, y0, 0.18), at(k + 1, y0, 0.18), at(k + 1, y1, 0.05), at(k, y1, 0.05)); }
   slope(p, 0, L, 26.3, 0.1, 31.0, 0.05);
   for (const [x, w] of panes) { p.box('metal#343a3d', x - w / 2 - 0.12, x + w / 2 + 0.12, 26.6, 30.2, 0, 0.2, true); for (let k = 0; k < 3; k++) for (const [a, b] of [[26.75, 28.6], [28.68, 30.05]]) p.flat('glass#2c353b', x - w / 2 + (k * w) / 3 + 0.05, x - w / 2 + ((k + 1) * w) / 3 - 0.05, a, b, 0.21); }
   p.run([[0, 0], [L, 0]], [[0.05, 30.7], [0.3, 30.8], [0.34, 31.05], [0.1, 31.15], [-0.6, 31.2]], 'metal#56605f');
-  p.detail(0.08, () => { const n = Math.round(L / 0.55); p.box(IRON, 0, L, 31.42, 31.45, 0.08, 0.11); for (let i = 0; i <= n; i++) { const x = (i * L) / n; p.limb(IRON, [x, 31.1, 0.1], [x, i % 3 ? 31.5 : 31.85, 0.1], 0.02, 0.012, 4); if (i < n) p.arc(IRON, x + L / n / 2, 31.3, 0.1, 0.125, 0.09, 0.11, 0, Math.PI * 2, 10); } });
+  p.detail(0.08, () => { const n = Math.round(L / 0.55); p.box(IRON, 0, L, 31.42, 31.45, 0.08, 0.11); for (let i = 0; i <= n; i++) { const x = (i * L) / n; p.limb(IRON, [x, 31.1, 0.1], [x, i % 3 ? 31.5 : 31.85, 0.1], 0.02, 0.012, 4); if (i < n) loop(p, IRON, x + L / n / 2, 31.3, 0.1, 0.125, 0.09, 0.11, 0, Math.PI * 2, 8); } });
 }
 /** number 39 to Annagasse */
 export function side39(p: Part, { m }: Place): void {
@@ -802,10 +804,10 @@ export function house41(p: Part, { m }: Place): void {
         const c = (k + 0.5) * w, z0 = -0.095, z1 = -0.075;
         if ((k + i) % 3 === 1) {
           // sun of loops round a gilt flower
-          for (let t = 0; t < 8; t++) { const e = (t * Math.PI) / 4; q.arc(iron, c + Math.cos(e) * 0.2, 4.65 + Math.sin(e) * 0.2, 0.075, 0.092, z0, z1, 0, Math.PI * 2, 9); }
+          for (let t = 0; t < 8; t++) { const e = (t * Math.PI) / 4; loop(q, iron, c + Math.cos(e) * 0.2, 4.65 + Math.sin(e) * 0.2, 0.075, 0.092, z0, z1, 0, Math.PI * 2, 7); }
           rosette(q, gilt, c, 4.65, z1, 0.07);
         } else for (const s of [-1, 1]) {
-          q.arc(iron, c + s * 0.13, 4.86, 0.1, 0.12, z0, z1, 0, Math.PI, 8); q.arc(iron, c + s * 0.13, 4.42, 0.1, 0.12, z0, z1, Math.PI, Math.PI * 2, 8);
+          loop(q, iron, c + s * 0.13, 4.86, 0.1, 0.12, z0, z1, 0, Math.PI, 6); loop(q, iron, c + s * 0.13, 4.42, 0.1, 0.12, z0, z1, Math.PI, Math.PI * 2, 6);
           q.box(iron, c + s * 0.24 - 0.01, c + s * 0.24 + 0.01, 4.42, 4.86, z0, z1); q.box(iron, c + s * 0.03 - 0.01, c + s * 0.03 + 0.01, 4.42, 4.86, z0, z1);
           q.ball(gilt, [c + s * 0.13, 4.64, z1], 0.028, 5);
         }
@@ -1074,7 +1076,7 @@ export function corner49(p: Part, { m }: Place): void {
   for (const a of [-75, -24, 24, 75]) {
     const x = a * deg;
     for (const [y0, y1] of [[7.75, 11.15], [12.95, 16.1]]) { f.box(m, x - 0.26, x + 0.26, y0 - 1.0, y0, 0, 0.42); ledge(f, m, x - 0.26, x + 0.26, 0.42, [[0, y0 - 0.1], [0.05, y0 - 0.05], [0.05, y0], [-0.2, y0 + 0.02]]); post(f, m, x, 0.2, y0, y1, 0.18, 8, 0.36); }
-    pilaster(f, m, x, 0.4, 17.95, 20.95, 0, 0.12, 'corinthian'); f.box(m, x - 0.24, x + 0.24, 17.05, 17.95, 0, 0.34);
+    f.box(m, x - 0.2, x + 0.2, 17.95, 20.95, 0, 0.1); ledge(f, m, x - 0.2, x + 0.2, 0.1, [[0, 20.4], [0.03, 20.43], [0.03, 20.5], [0.01, 20.54], [0.1, 20.8], [0.1, 20.95]]); f.box(m, x - 0.24, x + 0.24, 17.05, 17.95, 0, 0.34);
   }
   // rails between the storeys
   for (const y of [12.05, 17.1]) for (const [a, b] of [[-75, -24], [-24, 24], [24, 75]]) rails(f, m, a * deg + 0.26, b * deg - 0.26, y, 0.85, 0.24, 0.24, 0.17);
@@ -1083,7 +1085,7 @@ export function corner49(p: Part, { m }: Place): void {
   f.arc('#6f6b63', 0, 6.85, 0, 0.46, 0.02, 0.05, 0, Math.PI, 12); f.box(m, -0.95, -0.46, 6.72, 7.62, 0, 0.14); f.box(m, 0.46, 0.95, 6.72, 7.62, 0, 0.14); f.arc(m, 0, 6.85, 0.44, 0.58, 0, 0.18, 0, Math.PI, 12); f.box(m, -0.95, 0.95, 7.42, 7.62, 0, 0.16);
   f.ball('#a39e92', [0, 7.0, 0.16], [0.26, 0.16, 0.14], 8); f.ball('#a39e92', [0.03, 7.24, 0.24], [0.1, 0.13, 0.11], 9); f.ball('#a39e92', [0.03, 7.35, 0.22], [0.13, 0.05, 0.13], 8); f.limb('#a39e92', [-0.28, 6.96, 0.2], [0.1, 6.88, 0.32], 0.07, 0.05, 6); f.limb('#a39e92', [0.28, 6.96, 0.2], [-0.05, 6.86, 0.33], 0.07, 0.05, 6);
   for (const s of [-1, 1]) f.prism(m, s > 0 ? [[1.05, 7.64], [1.05, 7.76], [0.3, 8.06], [0.3, 7.94]] : [[-0.3, 7.94], [-0.3, 8.06], [-1.05, 7.76], [-1.05, 7.64]], 0, 0.32);
-  bend(p, f, cx, cz, r, 0, 0.4);
+  bend(p, f, cx, cz, r, 0, 0.8);
   const ring = (prof: Pt2[], mat: Mat = m) => p.lathe(mat, prof.map(([d, y]): Pt2 => [r + d, y]), cx, cz, 26, -Math.PI * 0.52, Math.PI * 0.52);
   ring([[-2.2, 5.05], [-1.2, 5.3], [-0.45, 5.75], [-0.1, 6.2], [0.02, 6.3], [0.24, 6.42], [0.26, 6.6], [0.42, 6.72], [-0.1, 6.8]]);
   ring([[0, 11.1], [0.1, 11.14], [0.1, 11.4], [0.18, 11.46], [0.42, 11.75], [0.46, 11.98], [-0.1, 12.08]]);
@@ -1104,9 +1106,9 @@ function parapet49(p: Part, m: Mat, L: number): void {
 export function side49(p: Part, { m }: Place, L: number, axes: number[], cols: number[], flat: number[], sign: [number, number] | null): void {
   for (const [y0, y1] of [[7.75, 11.15], [12.95, 16.1]]) for (const x of cols) { p.box(m, x - 0.27, x + 0.27, y0 - 1.0, y0, 0, 0.32); ledge(p, m, x - 0.27, x + 0.27, 0.32, [[0, y0 - 0.1], [0.05, y0 - 0.05], [0.05, y0], [-0.2, y0 + 0.02]]); post(p, m, x, 0.1, y0, y1, 0.18, 8, 0.36); }
   for (const [y0, y1] of [[7.75, 11.15], [12.95, 16.1]]) for (const x of flat) { p.box(m, x - 0.27, x + 0.27, y0 - 1.0, y0, 0, 0.16); pilaster(p, m, x, 0.42, y0, y1, 0, 0.12, 'ionic'); }
-  for (const x of axes) for (const y of [9.8, 14.8]) { const c = y + 0.375; archivolt(p, m, x, c, [[0.625, 0.74, 0.05], [0.74, 0.82, 0.1]]); p.detail(0.1, () => { p.prism(m, [[x - 0.09, c + 0.58], [x + 0.09, c + 0.58], [x + 0.14, c + 0.95], [x - 0.14, c + 0.95]], 0, 0.16); p.ball(m, [x, c + 0.8, 0.16], [0.08, 0.1, 0.06], 6); for (const s of [-1, 1]) { p.box(m, x + s * 0.82 - 0.14, x + s * 0.82 + 0.14, y + 0.22, y + 0.38, 0, 0.1); for (const [u, v] of [[0.62, 0.72], [0.82, 0.55]]) p.limb(m, [x + s * (u - 0.1), c + v + 0.03, 0.02], [x + s * (u + 0.1), c + v - 0.03, 0.02], 0.07, 0.04, 4); } }); }
+  for (const x of axes) for (const y of [9.8, 14.8]) { const c = y + 0.375; archivolt(p, m, x, c, [[0.625, 0.74, 0.05], [0.74, 0.82, 0.1]], 0, 0, Math.PI, 10); p.detail(0.1, () => { p.prism(m, [[x - 0.09, c + 0.58], [x + 0.09, c + 0.58], [x + 0.14, c + 0.95], [x - 0.14, c + 0.95]], 0, 0.16); p.ball(m, [x, c + 0.8, 0.16], [0.08, 0.1, 0.06], 6); for (const s of [-1, 1]) { p.box(m, x + s * 0.82 - 0.14, x + s * 0.82 + 0.14, y + 0.22, y + 0.38, 0, 0.1); for (const [u, v] of [[0.62, 0.72], [0.82, 0.55]]) p.limb(m, [x + s * (u - 0.1), c + v + 0.03, 0.02], [x + s * (u + 0.1), c + v - 0.03, 0.02], 0.07, 0.04, 4); } }); }
   for (const x of axes) p.arc(m, x, 7.2, 0.14, 0.23, 0, 0.05, 0, Math.PI * 2, 12);
-  for (const x of cols) if (x > 0.3 && x < L - 0.3) pilaster(p, m, x, 0.4, 17.95, 20.6, 0, 0.1, 'ionic');
+  for (const x of cols) if (x > 0.3 && x < L - 0.3) { p.box(m, x - 0.2, x + 0.2, 17.95, 20.35, 0, 0.09); ledge(p, m, x - 0.2, x + 0.2, 0.09, [[0, 20.12], [0.03, 20.15], [0.03, 20.2], [0, 20.23]]); ledge(p, m, x - 0.2, x + 0.2, 0.09, [[0, 20.33], [0.08, 20.42], [0.08, 20.6], [-0.09, 20.62]]); }
   parapet49(p, m, L);
   if (!sign) return;
   const [a, b] = sign, green: Mat = '#3f7566';
@@ -1183,13 +1185,13 @@ const rails = (p: Part, m: Mat, x0: number, x1: number, y0: number, h: number, z
 };
 /** column before a wall: fewer mouldings than the shared one, and open behind, where nobody sees it */
 const post = (p: Part, m: Mat, x: number, z: number, y0: number, y1: number, r: number, seg = 10, cap = r * 2): void => {
-  p.lathe(m, [[r * 1.36, y0], [r * 1.36, y0 + r * 0.24], [r * 1.12, y0 + r * 0.42], [r * 1.18, y0 + r * 0.62], [r, y0 + r * 0.82], [r * 0.95, y0 + (y1 - y0) * 0.65], [r * 0.86, y1 - cap], [r * 0.97, y1 - cap + r * 0.08], [r * 0.87, y1 - cap + r * 0.2], [r * 0.87, y1 - r * 0.85], [r * 1.26, y1 - r * 0.4]], x, z, Math.max(5, Math.round(seg * 0.62)), -Math.PI * 0.62, Math.PI * 0.62);
+  p.lathe(m, [[r * 1.36, y0], [r * 1.36, y0 + r * 0.24], [r * 1.1, y0 + r * 0.5], [r, y0 + r * 0.82], [r * 0.87, y1 - cap], [r * 0.98, y1 - cap + r * 0.12], [r * 0.87, y1 - r * 0.85], [r * 1.26, y1 - r * 0.4]], x, z, Math.max(5, Math.round(seg * 0.62)), -Math.PI * 0.62, Math.PI * 0.62);
   p.box(m, x - r * 1.35, x + r * 1.35, y1 - r * 0.4, y1, z - r * 1.35, z + r * 1.35, true);
 };
 /** flat arch over a window, closed inside */
 function arch43(p: Part, m: Mat, x: number, y: number, half: number, rise: number, d: number): void {
   const r = (half * half + rise * rise) / (2 * rise), t = Math.asin(half / r), c = y + rise - r;
-  p.arc(m, x, c, r - 0.02, r + 0.1, 0, d * 0.8, Math.PI / 2 - t, Math.PI / 2 + t, 12); p.arc(m, x, c, r + 0.1, r + 0.18, 0, d, Math.PI / 2 - t, Math.PI / 2 + t, 12);
+  p.arc(m, x, c, r - 0.02, r + 0.1, 0, d * 0.8, Math.PI / 2 - t, Math.PI / 2 + t, 9); p.arc(m, x, c, r + 0.1, r + 0.18, 0, d, Math.PI / 2 - t, Math.PI / 2 + t, 9);
   p.prism(m, [[x + half, y], ...bow(x, c, r, 90 - (t * 180) / Math.PI, 90 + (t * 180) / Math.PI, 10)], 0, d * 0.3);
 }
 
@@ -1274,7 +1276,7 @@ export function corner10(p: Part, { m }: Place): void {
   // balcony: slab and a rail of scrolls between posts
   f.run([[-h + 0.05, 0], [-h + 0.05, 0.75], [h - 0.05, 0.75], [h - 0.05, 0]], [[-0.7, 13.95], [-0.12, 14.0], [0, 14.1], [0.07, 14.2], [0.07, 14.34], [-0.75, 14.37]], m);
   sole(p, wall, cx, cz, r, h, 4.41);
-  bend(p, f, cx, cz, r, 0, 0.5);
+  bend(p, f, cx, cz, r, 0, 0.8);
   const R = r + 0.72, a0 = (h - 0.05) / r, n = 8;
   for (let i = 0; i < n; i++) { const e = (k: number): Pt2 => { const t = -a0 + (2 * a0 * k) / n; return [cx + Math.sin(t) * R, cz + Math.cos(t) * R]; }; p.on(e(i), e(i + 1), (q, w) => { scrollwork(q, IRON, 0, w, 14.37, 15.35, 0, 0.8); q.box(IRON, 0, w, 15.35, 15.4, -0.03, 0.03); q.box(IRON, -0.03, 0.03, 14.37, i % 2 ? 15.4 : 15.62, -0.03, 0.03); if (i % 2 === 0) q.arc(IRON, 0, 15.62, 0.05, 0.12, -0.015, 0.015, 0, Math.PI * 2, 8); }); }
   // drum of glass under a ring of sheet metal
@@ -1423,7 +1425,7 @@ export function corner20(p: Part, { m }: Place): void {
   for (const s of [-1, 1]) bracket(f, m, s * 1.72, 10.9, 12.4, 0, 0.8, 0.36);
   for (const s of [-1, 1]) { pilaster(f, m, s * 3.12, 0.55, 12.5, 21.0, 0, 0.1, 'corinthian'); }
   sole(p, wall, cx, cz, r, h, 4.41);
-  bend(p, f, cx, cz, r, 0, 0.5);
+  bend(p, f, cx, cz, r, 0, 0.8);
   const ring = (prof: Pt2[], mat: Mat = m) => p.lathe(mat, prof.map(([d, y]): Pt2 => [r + d, y]), cx, cz, 24, -0.998, 0.998);
   ring([[0, 7.95], [0.1, 8.0], [0.12, 8.3], [0.36, 8.5], [0.4, 8.7], [-0.1, 8.76]]); ring([[0, 12.0], [0.06, 12.04], [0.06, 12.2], [0.16, 12.3], [0.18, 12.45], [-0.1, 12.48]]);
   // the bay: a broad side and two narrow ones, its foot a shelf on consoles
@@ -1803,5 +1805,231 @@ export function corner8(p: Part, o: Place): void {
   f.run([[-h, 0], [h, 0]], [[0, 24.0], [0.08, 24.05], [0.08, 24.5], [0.62, 24.95], [0.62, 25.1], [0.74, 25.2], [0.78, 25.4], [-1.2, 25.5]], m);
   for (let i = 0; i < 9; i++) { const x = -h + 0.35 + (i * (l - 0.7)) / 8; f.box(m, x - 0.12, x + 0.12, 24.45, 24.95, 0.05, 0.5); }
   sole(p, 'metal#74797c', cx, cz, r, h, 4.21);
-  bend(p, f, cx, cz, r, 0, 0.4);
+  bend(p, f, cx, cz, r, 0, 0.8);
+}
+
+// ---------------------------------------------------------------- ground floors of 41, 7, 49 and 28, drawn from the pavement up
+
+/** opening in a wall on the ground; `rise`: height of its arch, half its width makes it round */
+interface Gap { x: number; w: number; lo: number; hi: number; rise?: number }
+/** the arch from its left foot to its right one, e further out */
+const vault = (o: Gap, e = 0, n = 12): Pt2[] => { const r = o.rise ?? 0; return Array.from({ length: n + 1 }, (_, i): Pt2 => { const a = (i * Math.PI) / n; return [o.x - Math.cos(a) * (o.w / 2 + e), o.hi - r + Math.sin(a) * (r + e)]; }); };
+/** wall with openings that may be round, flat or straight at the top */
+function pierced(p: Part, m: Mat, x0: number, x1: number, y0: number, y1: number, gaps: Gap[], deep: number): void {
+  let x = x0;
+  for (const o of [...gaps].sort((a, b) => a.x - b.x)) {
+    const [l, r, foot] = [o.x - o.w / 2, o.x + o.w / 2, o.hi - (o.rise ?? 0)], lo = Math.max(o.lo, y0);
+    p.flat(m, x, l, y0, y1, 0); if (lo > y0) { p.flat(m, l, r, y0, lo, 0); p.quad(m, [l, lo, 0], [r, lo, 0], [r, lo, -deep], [l, lo, -deep]); }
+    p.quad(m, [l, lo, 0], [l, lo, -deep], [l, foot, -deep], [l, foot, 0], 0.8); p.quad(m, [r, lo, -deep], [r, lo, 0], [r, foot, 0], [r, foot, -deep], 0.8);
+    if (o.rise) {
+      const c = vault(o); for (let i = 0; i + 1 < c.length; i++) p.quad(m, [...c[i], 0], [...c[i + 1], 0], [c[i + 1][0], y1, 0], [c[i][0], y1, 0]);
+      p.curve(() => { for (let i = 0; i + 1 < c.length; i++) p.quad(m, [...c[i], -deep], [...c[i + 1], -deep], [...c[i + 1], 0], [...c[i], 0], 0.72); });
+    } else { p.flat(m, l, r, o.hi, y1, 0); p.quad(m, [l, o.hi, -deep], [r, o.hi, -deep], [r, o.hi, 0], [l, o.hi, 0], 0.72); }
+    x = r;
+  }
+  p.flat(m, x, x1, y0, y1, 0);
+}
+/** moulding round an arch between the distances a and b from its edge, d thick */
+function hem(p: Part, m: Mat, o: Gap, a: number, b: number, d: number): void {
+  const [u, v] = [vault(o, a), vault(o, b)];
+  for (let i = 0; i + 1 < u.length; i++) { p.quad(m, [...u[i], d], [...u[i + 1], d], [...v[i + 1], d], [...v[i], d]); p.quad(m, [...v[i], d], [...v[i + 1], d], [...v[i + 1], 0], [...v[i], 0]); if (a > 0.01) p.quad(m, [...u[i], 0], [...u[i + 1], 0], [...u[i + 1], d], [...u[i], d], 0.8); }
+}
+/** what fills an arch above the height y */
+function lunette(p: Part, m: Mat, o: Gap, y: number, z: number): void {
+  const foot = o.hi - (o.rise ?? 0), c = vault(o).filter(([, v]) => v >= y - 1e-6); if (y < foot) p.flat(m, o.x - o.w / 2, o.x + o.w / 2, y, foot, z);
+  const base = Math.max(y, foot); for (let i = 0; i + 1 < c.length; i++) p.quad(m, [c[i][0], base, z], [c[i + 1][0], base, z], [...c[i + 1], z], [...c[i], z]);
+}
+type Goods = 'jewels' | 'clothes' | 'home' | 'none';
+/** a lit window of a shop: a room d deep behind the wall with goods in it, thin bars where the glass is */
+function vitrine(p: Part, o: Gap, deep: number, goods: Goods, back: Mat, bar: Mat = 'metal#2b2a29', lights = 1, d = 1.0): void {
+  const [l, r] = [o.x - o.w / 2, o.x + o.w / 2], [z, y] = [-deep - d, Math.max(o.lo, 0.03)], side: Mat = '#d9cdb8', floor = y + (o.lo < 0.3 ? 0 : 0.02);
+  p.flat(back, l, r, y, o.hi, z, 1.1); p.quad(side, [l, y, -deep], [l, y, z], [l, o.hi, z], [l, o.hi, -deep]); p.quad(side, [r, y, z], [r, y, -deep], [r, o.hi, -deep], [r, o.hi, z]);
+  p.quad('#a48f74', [l, floor, -deep], [r, floor, -deep], [r, floor, z], [l, floor, z]); p.quad('#efe9dc', [l, o.hi, z], [r, o.hi, z], [r, o.hi, -deep], [l, o.hi, -deep]);
+  const top = o.hi - (o.rise ?? 0), bars = (x: number, w: number) => p.box(bar, x - w / 2, x + w / 2, y, top, -deep, -deep + 0.05);
+  bars(l + 0.025, 0.05); bars(r - 0.025, 0.05); for (let i = 1; i < lights; i++) bars(l + (o.w * i) / lights, 0.04);
+  p.box(bar, l, r, y, y + 0.06, -deep, -deep + 0.05); p.box(bar, l, r, top - 0.05, top, -deep, -deep + 0.05);
+  p.detail(0.07, () => {
+    for (let i = 0, n = Math.max(1, Math.round(o.w / 0.8)); i < n; i++) p.lathe('lamp#fff3dc', [[0.0, o.hi - 0.09], [0.05, o.hi - 0.09], [0.05, o.hi - 0.01]], l + ((i + 0.5) * o.w) / n, -deep - 0.3, 6);
+    const c = (z - deep) / 2;
+    if (goods === 'jewels') {
+      // counter with busts and rings, a shelf behind it
+      const h = Math.max(0.85, y + 0.32); p.box('#ede4d2', l + 0.08, r - 0.08, floor, h, c - 0.2, c + 0.26, true); p.box('#e2d6bf', l + 0.05, r - 0.05, h + 0.62, h + 0.65, z, z + 0.24, true);
+      for (let i = 0, n = Math.max(2, Math.round(o.w / 0.52)); i < n; i++) { const x = l + ((i + 0.5) * o.w) / n; p.lathe(i % 3 === 1 ? '#7c2a2c' : '#f3eee2', [[0.07, h], [0.05, h + 0.05], [0.085, h + 0.17], [0.05, h + 0.24], [0.03, h + 0.27]], x, c + (i % 2) * 0.1, 7); loop(p, 'metal#d8b45c', x, h + 0.17, 0.045, 0.062, c + (i % 2) * 0.1 + 0.07, c + (i % 2) * 0.1 + 0.095, 0, Math.PI * 2, 6); if (i % 2) p.box('#3b2a22', x - 0.07, x + 0.07, h + 0.65, h + 0.83, z + 0.05, z + 0.18, true); else p.ball('metal#cfd2d4', [x, h + 0.73, z + 0.12], 0.06, 6); }
+    } else if (goods === 'clothes') {
+      for (let i = 0, n = Math.max(1, Math.round(o.w / 1.05)); i < n; i++) {
+        const x = l + ((i + 0.5) * o.w) / n, k = Math.floor(Math.abs(Math.sin(o.x * 7.1 + i * 3.3)) * 5), skirt: Mat = ['#2c2d33', '#a7332f', '#d8cfbd', '#3d5a63', '#7d6a4f'][k], coat: Mat = ['#c9b18a', '#26262a', '#5c6b4a', '#e6e1d6', '#8f3a3a'][k];
+        p.lathe('#e8e2d8', [[0.05, floor + 0.02], [0.05, floor + 0.5]], x - 0.06, c, 5); p.lathe('#e8e2d8', [[0.05, floor + 0.02], [0.05, floor + 0.5]], x + 0.08, c + 0.04, 5);
+        p.lathe(skirt, [[0.19, floor + 0.48], [0.15, floor + 0.86], [0.12, floor + 1.0]], x, c, 8); p.lathe(coat, [[0.17, floor + 0.88], [0.125, floor + 1.06], [0.17, floor + 1.3], [0.16, floor + 1.42], [0.05, floor + 1.49]], x, c, 8);
+        for (const s of [-1, 1]) p.limb(coat, [x + s * 0.17, floor + 1.4, c], [x + s * 0.24, floor + 0.96, c + 0.06], 0.05, 0.035, 5); p.limb('#e8e2d8', [x, floor + 1.47, c], [x, floor + 1.56, c], 0.035, 0.035, 5); p.ball('#e8e2d8', [x, floor + 1.66, c + 0.01], [0.075, 0.105, 0.09], 7);
+      }
+      if (o.hi > 2.9) { p.box('metal#8b8a86', l + 0.15, r - 0.15, floor + 1.95, floor + 1.98, z + 0.2, z + 0.23); for (let i = 0, n = Math.floor(o.w / 0.23) - 1; i < n; i++) p.box(['#3b4654', '#b9a27c', '#8c3b37', '#e3ddd0', '#2b2b2e', '#6a7358'][Math.floor((i + o.x) / 2.6) % 6], l + 0.22 + i * 0.23, l + 0.31 + i * 0.23, floor + 1.0 + (i % 3) * 0.08, floor + 1.92, z + 0.03, z + 0.4); }
+    } else if (goods === 'home') {
+      const h = floor + 0.72, k = Math.abs(Math.sin(o.x * 5.3)); p.box('#b99a72', o.x - o.w * 0.34, o.x + o.w * 0.34, h - 0.05, h, c - 0.25, c + 0.25, true); for (const s of [-1, 1]) p.box('#8b6f4e', o.x + s * o.w * 0.3 - 0.03, o.x + s * o.w * 0.3 + 0.03, floor, h - 0.05, c - 0.2, c + 0.2);
+      const white: Mat = k > 0.5 ? '#e9e4da' : '#8ba0a3'; p.lathe(white, [[0.07, h], [0.13, h + 0.12], [0.1, h + 0.26], [0.05, h + 0.32], [0.06, h + 0.36]], o.x - o.w * 0.2, c, 8); for (let i = 0; i < 6; i++) p.limb('#66753f', [o.x - o.w * 0.2, h + 0.34, c], [o.x - o.w * 0.2 + Math.cos(i * 1.9) * 0.2, h + 0.66 + (i % 3) * 0.09, c + Math.sin(i * 1.9) * 0.14], 0.012, 0.03, 4);
+      p.lathe('#d8c8ae', [[0.09, h], [0.12, h + 0.05], [0.12, h + 0.09], [0, h + 0.09]], o.x + o.w * 0.1, c + 0.05, 8); p.ball(k > 0.4 ? '#b5543c' : '#5d7a86', [o.x + o.w * 0.22, h + 0.16, c - 0.08], [0.2, 0.17, 0.08], 7); p.lathe('#e7dcc6', [[0.05, o.hi - 0.7], [0.22, o.hi - 1.0], [0.2, o.hi - 1.02]], o.x + o.w * 0.08, c, 8);
+    }
+  });
+}
+/** letters with the small o, p and g the kit does not have drawn as a low capital */
+function written(p: Part, m: Mat, s: string, x: number, y: number, h: number, z: number, d: number): void {
+  const parts = [...s], size = (c: string) => (c === 'o' ? textWidth('O', h * 0.76) : textWidth(c, h)) + h * 0.13, all = parts.reduce((a, c) => a + size(c), 0);
+  let at = x - all / 2; for (const c of parts) { const w = size(c); if (c !== ' ') p.text(m, c === 'o' ? 'O' : c, at + w / 2, y, c === 'o' ? h * 0.76 : h, z, d); at += w; }
+}
+/** stone foot along the pavement, left open where a door is */
+function plinth(p: Part, m: Mat, x0: number, x1: number, y: number, d: number, gaps: Gap[]): void {
+  let x = x0; for (const o of [...gaps.filter((g) => g.lo < y - 0.05).sort((a, b) => a.x - b.x), { x: x1 + 1, w: 2, lo: 0, hi: 0 }]) { const e = Math.min(x1, o.x - o.w / 2); if (e - x > 0.02) { p.box(m, x, e, -0.5, y, 0, d); p.quad(m, [x, y, d], [e, y, d], [e, y + 0.04, 0], [x, y + 0.04, 0]); } x = o.x + o.w / 2; }
+}
+/** stone round a corner of the house in high courses, long and short in turn */
+function corner41(p: Part, m: Mat, x0: number, x1: number, y0: number, y1: number): void {
+  const n = Math.round((y1 - y0) / 0.42), h = (y1 - y0) / n; for (let i = 0; i < n; i++) { const [a, b] = [y0 + i * h + 0.02, y0 + (i + 1) * h - 0.02]; p.box(m, x0, x1, a, b, 0, 0.07); p.box(m, x0 + 0.1, x1 - 0.1, a + 0.08, b - 0.08, 0.07, 0.1); }
+}
+/** thin flat ring or part of one, seen from both sides */
+function loop(p: Part, m: Mat, x: number, y: number, r0: number, r1: number, z0: number, z1: number, a0: number, a1: number, n: number): void {
+  const at = (i: number, r: number, z: number): V3 => { const a = a0 + ((a1 - a0) * i) / n; return [x + Math.cos(a) * r, y + Math.sin(a) * r, z]; };
+  for (let i = 0; i < n; i++) { p.quad(m, at(i, r0, z1), at(i, r1, z1), at(i + 1, r1, z1), at(i + 1, r0, z1)); p.quad(m, at(i + 1, r0, z0), at(i + 1, r1, z0), at(i, r1, z0), at(i, r0, z0)); }
+}
+/** three steps of stone over a straight opening */
+function key41(p: Part, m: Mat, o: Gap): void { p.box(m, o.x - o.w / 2 - 0.13, o.x + o.w / 2 + 0.13, o.hi + 0.02, o.hi + 0.24, 0, 0.05); p.box(m, o.x - 0.5, o.x + 0.5, o.hi + 0.24, o.hi + 0.42, 0, 0.055); p.prism(m, [[o.x - 0.2, o.hi + 0.02], [o.x + 0.2, o.hi + 0.02], [o.x + 0.28, o.hi + 0.6], [o.x - 0.28, o.hi + 0.6]], 0, 0.09); }
+
+/** number 41 on the ground: Wempe's openings at the left, three flat arches under the balcony with the casino in the middle, two doors at the right */
+export function ground41(p: Part): void {
+  const L = 29.1, wall: Mat = '#d9d6cc', key: Mat = '#c3c0b8', stone: Mat = '#aca79c', blue: Mat = 'sash#8d9fa9', dark: Mat = '#1a1b1d', gold: Mat = 'metal#c9a65c';
+  const shop: Gap[] = [{ x: 2.6, w: 1.5, lo: 0, hi: 3.0 }, { x: 6.55, w: 1.5, lo: 0, hi: 3.0 }], show: Gap = { x: 4.58, w: 0.95, lo: 0.66, hi: 2.62 }, doors: Gap[] = [{ x: 22.45, w: 1.3, lo: 0, hi: 2.95 }, { x: 26.4, w: 1.35, lo: 0, hi: 2.95 }], small: Gap = { x: 24.42, w: 0.85, lo: 0.8, hi: 2.5 };
+  const [a, gate, c]: Gap[] = [{ x: 10.42, w: 2.85, lo: 0.6, hi: 3.36, rise: 0.8 }, { x: 14.5, w: 2.95, lo: 0, hi: 3.42, rise: 0.85 }, { x: 18.55, w: 2.75, lo: 0.42, hi: 3.36, rise: 0.8 }];
+  const left = [...shop, show], right = [...doors, small];
+  pierced(p, wall, 0, 7.95, -0.5, 3.8, left, 0.3); pierced(p, wall, 7.95, 21.05, -0.5, 3.8, [a, gate, c], 0.4); pierced(p, wall, 21.05, L, -0.5, 3.8, right, 0.3);
+  p.courses(wall, 1.0, 7.95, 0.7, 3.72, 0, 0.035, 0.43, left.map((o) => ({ ...o, w: o.w + 0.02 })), 0, 0.05); p.courses(wall, 21.05, L - 1.05, 0.7, 3.72, 0, 0.035, 0.43, right.map((o) => ({ ...o, w: o.w + 0.02 })), 0, 0.05);
+  corner41(p, wall, 0, 0.98, 0.7, 3.72); corner41(p, wall, L - 1.03, L, 0.7, 3.72); plinth(p, stone, 0, L, 0.62, 0.06, [...left, ...right, a, gate, c]);
+  for (const o of [...shop, ...doors]) key41(p, key, o);
+  // the jeweller's: two open doors, a dark show window between them, gilt letters
+  for (const o of shop) { vitrine(p, { ...o, hi: 2.62 }, 0.3, 'jewels', 'glow#e2b878', gold, 2, 1.3); p.box('sash#a3a9ab', o.x - 0.75, o.x + 0.75, 2.62, 3.0, -0.3, -0.16); p.text(gold, 'A. LANGE & SÖHNE', o.x, 2.76, 0.1, -0.15, 0); }
+  p.box('#2a211d', show.x - 0.48, show.x + 0.48, 0.66, 2.62, -0.2, -0.12); frame(p, blue, show.x - 0.52, show.x + 0.52, 0.62, 2.66, -0.12, 0.07, 0.15); p.text('#e8e2d4', 'Cartier', show.x, 2.2, 0.12, -0.11, 0); p.box('glow#7f96ad', show.x - 0.22, show.x + 0.22, 1.2, 1.75, -0.12, -0.105);
+  p.text(gold, 'WEMPE', show.x, 3.02, 0.36, 0.08, 0.07, 7.4);
+  vitrine(p, { ...a, hi: 2.36, rise: 0 }, 0.4, 'jewels', 'glow#e6c184', gold, 3, 1.2); p.box('#8d1f24', a.x + 0.5, a.x + 0.85, 1.6, 2.3, -1.55, -1.5);
+  lunette(p, dark, a, 2.36, -0.22); p.box(gold, a.x - 1.42, a.x + 1.42, 2.33, 2.38, -0.4, -0.2); p.text('glow#f2f2ee', 'WEMPE', a.x, 2.74, 0.25, -0.2, 0, 7.4); p.text(gold, 'FEINE UHREN & JUWELEN', a.x, 2.52, 0.075, -0.2, 0);
+  // way into the casino: dark panels, glass doors far back
+  const [l, r] = [gate.x - 1.475, gate.x + 1.475]; p.flat('#141516', l, r, 0, 3.4, -2.2); p.quad('#1b1c1d', [l, 0, -0.4], [l, 0, -2.2], [l, 3.4, -2.2], [l, 3.4, -0.4]); p.quad('#1b1c1d', [r, 0, -2.2], [r, 0, -0.4], [r, 3.4, -0.4], [r, 3.4, -2.2]); p.quad('#3a3936', [l, 0.03, 0], [r, 0.03, 0], [r, 0.03, -2.2], [l, 0.03, -2.2]); p.quad('#222120', [l, 2.52, -2.2], [r, 2.52, -2.2], [r, 2.52, -0.4], [l, 2.52, -0.4]);
+  lunette(p, '#202122', gate, 2.52, -0.36); for (const y of [2.5, 2.62, 2.86, 3.06]) p.box('#2c2d2f', gate.x - (y > 2.9 ? 0.9 : 1.3), gate.x + (y > 2.9 ? 0.9 : 1.3), y, y + 0.035, -0.36, -0.31);
+  for (let i = 0; i < 4; i++) { const x = l + 0.1 + ((i + 0.5) * (r - l - 0.2)) / 4; p.pane({ x, w: 0.66, lo: 0.06, hi: 2.44 }, -1.5, 'metal#4a4b4c', 1, 1, 0.035, '#54483a'); } for (const x of [l + 0.6, gate.x, r - 0.6]) p.lathe('lamp#ffe2b0', [[0, 2.49], [0.06, 2.49], [0.06, 2.52]], x, -0.9, 7); p.box('#262524', l + 0.3, r - 0.3, 0.03, 0.045, -1.2, 0.7);
+  vitrine(p, { ...c, hi: 2.5, rise: 0 }, 0.4, 'none', '#23262b', '#2c2d2f', 2, 0.5); lunette(p, dark, c, 2.5, -0.22); p.text(gold, 'CASINO WIEN', c.x, 2.76, 0.17, -0.2, 0, 6.4); p.box('glow#a6242a', c.x - 1.1, c.x - 0.15, 0.8, 2.15, -0.8, -0.76); p.box('glow#d9cba6', c.x + 0.15, c.x + 1.1, 0.8, 2.15, -0.8, -0.76);
+  for (const o of [a, gate, c]) { hem(p, wall, o, 0.0, 0.1, 0.05); hem(p, wall, o, 0.1, 0.2, 0.1); for (const s of [-1, 1]) { const x = o.x + s * (o.w / 2 + 0.1); p.box(wall, x - 0.1, x + 0.1, 0.62, o.hi - (o.rise ?? 0), 0, 0.075); } }
+  // large letters on a bar under the balcony, small ones on the pier
+  const bar: Mat = '#1b1b1d'; p.box(bar, gate.x - 1.95, gate.x + 1.95, 3.66, 3.71, 1.16, 1.21); for (const s of [-1, 0, 1]) p.box(bar, gate.x + s * 1.3 - 0.025, gate.x + s * 1.3 + 0.025, 3.68, 3.86, 1.16, 1.21); p.text('glow#fff0d2', 'CASINO WIEN', gate.x, 3.15, 0.5, 1.14, 0.1, 6.6, true);
+  for (const [t, y] of [['CASINO', 2.18], ['WIEN', 1.92]] as Array<[string, number]>) { p.text('#6d5a4c', t, 12.442, y - 0.014, 0.18, 0.012, 0, 6.4); p.text('#f6f3ea', t, 12.43, y, 0.18, 0.04, 0, 6.4); }
+  // gilt show cases
+  for (const x of [1.42, 8.3, 20.62]) { p.box(gold, x - 0.31, x + 0.31, 1.05, 2.12, 0, 0.16); p.box('glow#efe1c0', x - 0.24, x + 0.24, 1.13, 2.04, 0.16, 0.165); p.box('#5b3f2d', x - 0.12, x + 0.12, 1.3, 1.75, 0.165, 0.17); p.box('#2f4038', x - 0.25, x + 0.25, 2.16, 2.32, 0, 0.12); for (const y of [1.02, 2.13]) p.lathe(gold, [[0.05, y - 0.03], [0.05, y + 0.03]], x, 0.12, 6); }
+  // the two doors at the right
+  for (const o of doors) { const z = -0.42; p.quad(wall, [o.x - o.w / 2, 0, -0.3], [o.x - o.w / 2, 0, z], [o.x - o.w / 2, o.hi, z], [o.x - o.w / 2, o.hi, -0.3], 0.8); p.quad(wall, [o.x + o.w / 2, 0, z], [o.x + o.w / 2, 0, -0.3], [o.x + o.w / 2, o.hi, -0.3], [o.x + o.w / 2, o.hi, z], 0.8); p.flat(blue, o.x - o.w / 2, o.x + o.w / 2, 0, o.hi, z); p.quad(wall, [o.x - o.w / 2, o.hi, z], [o.x + o.w / 2, o.hi, z], [o.x + o.w / 2, o.hi, -0.3], [o.x - o.w / 2, o.hi, -0.3], 0.7); p.pane({ x: o.x, w: o.w - 0.1, lo: 2.38, hi: 2.88 }, z + 0.01, blue, 3, 1, 0.04, PANE); p.box(blue, o.x - o.w / 2, o.x + o.w / 2, 2.24, 2.36, z, z + 0.08); for (const s of [-1, 1]) for (const [u, v] of [[0.12, 0.8], [0.92, 1.35], [1.47, 2.14]]) frame(p, blue, o.x + s * o.w * 0.25 - 0.25, o.x + s * o.w * 0.25 + 0.25, u, v, z, 0.05, 0.03); p.ball(gold, [o.x + 0.06, 1.05, z + 0.06], 0.035, 6); }
+  vitrine(p, small, 0.3, 'none', '#30302f', '#5e2f2c', 1, 0.3); p.box('glow#8b99a3', small.x - 0.3, small.x + 0.3, 1.1, 2.1, -0.56, -0.54);
+  // iron vases with box trees beside the way in
+  for (const x of [13.0, 16.02]) stamp(p, 'k41 box', x, 0, 0.78, (q) => { const rust: Mat = '#4d3f37'; q.box(rust, -0.29, 0.29, 0, 0.1, -0.29, 0.29); q.box(rust, -0.23, 0.23, 0.1, 0.5, -0.23, 0.23); q.box(rust, -0.28, 0.28, 0.5, 0.57, -0.28, 0.28, true); q.lathe(rust, [[0.18, 0.57], [0.08, 0.66], [0.07, 0.72], [0.2, 0.8], [0.24, 1.02], [0.33, 1.12], [0.33, 1.15], [0.2, 1.15]], 0, 0, 12); for (let i = 0; i < 44; i++) { const t = i * 2.4, u = 1 - (1.6 * (i + 0.5)) / 44, w = Math.sqrt(1 - u * u) * 0.33, at: V3 = [Math.cos(t) * w, 1.36 + u * 0.3, Math.sin(t) * w]; q.ball(['#3c5230', '#486038', '#334728'][i % 3], at, 0.072, 4); } });
+}
+/** the same along Annagasse: shop windows with a board in their head as far as the photographs show, a door, plain ones behind */
+export function groundSide41(p: Part): void {
+  const L = 44.25, wall: Mat = '#d9d6cc', blue: Mat = 'sash#8d9fa9', stone: Mat = '#aca79c', key: Mat = '#c3c0b8', door = 9, gaps = SIDE41.map((x, i): Gap => (i === door ? { x, w: 1.1, lo: 0, hi: 2.75 } : { x, w: 1.15, lo: 0.78, hi: 2.75 }));
+  pierced(p, wall, 0, L, -0.5, 3.8, gaps, 0.3); plinth(p, stone, 0, L, 0.7, 0.06, gaps);
+  const bands = (a: number, b: number) => p.courses(wall, a, b, 0.76, 3.72, 0, 0.035, 0.43, gaps.map((o) => ({ ...o, w: o.w + 0.02 })), 0, 0.05); bands(0, 35.8); bands(36.7, L - 1.0); corner41(p, wall, 35.8, 36.7, 0.76, 3.72); corner41(p, wall, L - 0.98, L, 0.76, 3.72);
+  gaps.forEach((o, i) => {
+    key41(p, key, o); if (i !== door) p.detail(0.07, () => { p.box('#6f6d68', o.x - 0.35, o.x + 0.35, 0.2, 0.52, 0.06, 0.075); for (const y of [0.25, 0.32, 0.39, 0.46]) p.box('#8f8d88', o.x - 0.35, o.x + 0.35, y, y + 0.03, 0.075, 0.09); });
+    if (i === door) { p.flat('#46505a', o.x - 0.55, o.x + 0.55, 0, 2.75, -0.3); p.pane({ x: o.x, w: 1.0, lo: 2.2, hi: 2.7 }, -0.29, blue, 2, 1, 0.04, PANE); for (const [u, v] of [[0.15, 1.0], [1.12, 2.08]]) for (const s of [-1, 1]) frame(p, '#3d4650', o.x + s * 0.27 - 0.22, o.x + s * 0.27 + 0.22, u, v, -0.3, 0.05, 0.03); return; }
+    if (i < 7) { p.pane({ x: o.x, w: 1.15, lo: 0.78, hi: 2.75 }, -0.28, blue, 2, 1, 0.07, PANE); return; }
+    vitrine(p, { ...o, hi: 2.34 }, 0.28, i > 10 ? 'jewels' : i < 9 ? 'clothes' : 'none', i > 10 ? 'glow#e0ac62' : i < 9 ? 'glow#c98a3c' : '#6d6a66', blue, 1, 0.8); p.box(blue, o.x - 0.575, o.x + 0.575, 2.34, 2.75, -0.28, -0.14); if (i > 10) p.text('#e9ecec', 'WEMPE', o.x, 2.5, 0.12, -0.135, 0, 7.4);
+  });
+}
+
+/** number 7 on the ground: five round arches between rough blocks */
+export function ground7(p: Part, rough: Mat): void {
+  const L = 16.35, gaps = Array.from({ length: 5 }, (_, i): Gap => ({ x: 1.775 + i * 3.2, w: 2.06, lo: 0, hi: 5.0, rise: 1.03 })), iron: Mat = '#2a2523';
+  pierced(p, rough, 0, L, -0.5, 6.05, gaps, 0.5); plinth(p, rough, 0, L, 0.75, 0.13, gaps);
+  p.courses(rough, 0, L, 0.8, 5.9, 0, 0.09, 0.42, gaps.map((o) => ({ x: o.x, w: o.w + 0.74, lo: 0, hi: o.hi + 0.37, arch: true })), 0.8, 0.045);
+  gaps.forEach((o, i) => {
+    // jambs of long and short blocks, wedges round the arch
+    for (let k = 0; k < 8; k++) for (const s of [-1, 1]) { const w = k % 2 ? 0.37 : 0.3, y = 0.8 + k * 0.395; p.box(rough, s > 0 ? o.x + 1.03 : o.x - 1.03 - w, s > 0 ? o.x + 1.03 + w : o.x - 1.03, y, y + 0.35, 0, 0.11); }
+    for (let k = 0; k < 11; k++) { const [a, b] = [k * Math.PI / 11 + 0.018, (k + 1) * Math.PI / 11 - 0.018], out = k === 5 ? 0.62 : k % 2 ? 0.42 : 0.36, at = (t: number, r: number): Pt2 => [o.x - Math.cos(t) * r, 3.97 + Math.sin(t) * r]; p.prism(rough, [at(b, 1.03), at(a, 1.03), at(a, 1.03 + out), at(b, 1.03 + out)].reverse(), 0, k === 5 ? 0.2 : 0.12); }
+    if (i === 4) {
+      p.flat('#1d1a18', o.x - 1.03, o.x + 1.03, 0, 5.0, -0.9); for (const s of [-1, 1]) p.box(iron, o.x + s * 1.0 - 0.03, o.x + s * 1.0 + 0.03, 0, 4.0, -0.45, -0.38);
+      for (let k = 0; k <= 14; k++) { const x = o.x - 0.98 + k * 0.14; p.box(iron, x - 0.013, x + 0.013, 0.05, 3.97 + Math.sqrt(Math.max(0, 1.03 ** 2 - (x - o.x) ** 2)), -0.43, -0.4); } for (const y of [0.1, 1.0, 2.55, 3.97]) p.box(iron, o.x - 1.0, o.x + 1.0, y - 0.03, y + 0.03, -0.44, -0.39);
+      p.detail(0.05, () => { for (let k = 0; k < 7; k++) for (const y of [1.25, 2.8]) p.arc(iron, o.x - 0.84 + k * 0.28, y, 0.09, 0.11, -0.42, -0.4, 0, Math.PI * 2, 8); }); return;
+    }
+    vitrine(p, o, 0.5, 'clothes', i % 2 ? 'glow#e8cfa4' : 'glow#ead8b6', iron, i === 2 ? 2 : 1, 1.4); p.box(iron, o.x - 1.03, o.x + 1.03, 3.16, 3.24, -0.5, -0.43); p.box(iron, o.x - 1.03, o.x + 1.03, 3.94, 4.0, -0.5, -0.43);
+  });
+  written(p, '#f1efe9', '& Other Stories', 8.4, 5.62, 0.3, 0.12, 0.06);
+}
+
+/** arcade of number 49: painted white, a moulding along the feet of its arches, a grey foot */
+function arcade49(p: Part, x0: number, x1: number, y1: number, xs: number[], w: number, fill: (o: Gap, i: number) => void): void {
+  const white: Mat = '#dfded9', gaps = xs.map((x): Gap => ({ x, w, lo: 0.0, hi: 4.02, rise: w / 2 })), foot = 4.02 - w / 2;
+  pierced(p, white, x0, x1, -0.5, y1, gaps, 0.42); plinth(p, '#8f8c85', x0, x1, 0.62, 0.05, gaps);
+  let x = x0; for (const o of [...gaps, { x: x1 + w / 2, w } as Gap]) { const e = o.x - w / 2; if (e > x + 0.02) p.run([[x, -0.4], [x, 0], [e, 0], [e, -0.4]], [[0, foot - 0.26], [0.03, foot - 0.24], [0.03, foot - 0.14], [0.09, foot - 0.08], [0.09, foot], [0, foot + 0.02]], white); x = o.x + w / 2; }
+  gaps.forEach((o, i) => { hem(p, white, o, 0.03, 0.17, 0.045); hem(p, white, o, 0.17, 0.26, 0.09); p.prism(white, [[o.x - 0.1, 4.0], [o.x + 0.1, 4.0], [o.x + 0.15, 4.42], [o.x - 0.15, 4.42]], 0, 0.15); fill(o, i); });
+}
+const window49 = (p: Part, door: number) => (o: Gap, i: number): void => { vitrine(p, o, 0.42, 'home', ['glow#e5d3b1', 'glow#ddc79f', 'glow#ead9bd'][i % 3], 'metal#3a3733', i === door ? 2 : 1, 1.2); p.box('metal#3a3733', o.x - o.w / 2, o.x + o.w / 2, 3.02, 3.16, -0.42, -0.36); p.text('#dcd8cc', 'ZARA HOME', o.x, 3.05, 0.08, -0.355, 0); };
+const NAME49 = (p: Part, x: number): void => p.text('metal#a08a45', 'ZARA HOME', x, 4.72, 0.34, 0.03, 0.05, 7.6);
+/** Kärntner Straße; the ground floor runs on under the round bay to a sharp corner */
+export function ground49(p: Part): void { arcade49(p, 0, 16.35, 6.2, [2.2, 4.95, 7.7, 10.45, 13.95], 1.84, window49(p, 3)); NAME49(p, 9.1); }
+export function groundCorner49(p: Part): void {
+  const tip: Pt2 = [2.15, 2.369];
+  p.on([0, 0], tip, (q, l) => arcade49(q, 0, l, 6.25, [0.62], 1.84, window49(q, -1))); p.on(tip, [4.72, 0], (q, l) => arcade49(q, 0, l, 6.25, [2.55], 1.84, window49(q, -1)));
+}
+export function groundSide49(p: Part): void {
+  const end = 17.3, L = 24.7, grey: Mat = '#8f8d87', trim: Mat = '#9c9992';
+  arcade49(p, 0, end, 6.2, [2.35, 5.65, 8.95, 12.25, 15.55], 1.84, window49(p, 1)); NAME49(p, 5.2);
+  const gaps: Gap[] = [{ x: 19.3, w: 2.2, lo: 0.35, hi: 4.5 }, { x: 22.3, w: 1.9, lo: 0, hi: 4.5 }]; pierced(p, grey, end, L, -0.5, 6.2, gaps, 0.3);
+  vitrine(p, gaps[0], 0.3, 'jewels', 'glow#d9d6cf', 'metal#3a3b3c', 1, 1.2); p.flat('#242526', 21.35, 23.25, 0, 4.5, -0.3); p.pane({ x: 22.3, w: 1.1, lo: 0.05, hi: 2.4 }, -0.28, 'metal#4a4b4c', 1, 1, 0.06, PANE);
+  for (const x of [17.75, 20.85, 23.95]) p.box(trim, x - 0.3, x + 0.3, 0, 5.1, 0, 0.09); p.run([[end, 0], [L, 0]], [[0, 5.1], [0.1, 5.14], [0.1, 5.3], [0, 5.36]], trim);
+}
+/** the last stretch towards number 1a: older stone, one shop window and the door */
+export function groundEnd49(p: Part, { m }: Place): void {
+  const gaps: Gap[] = [{ x: 1.65, w: 2.3, lo: 0.6, hi: 3.7 }, { x: 3.85, w: 1.1, lo: 0, hi: 3.0 }]; pierced(p, '#cfccc3', 0, 4.7, -0.5, 6.2, gaps, 0.3); plinth(p, '#a5a198', 0, 4.7, 0.55, 0.06, gaps); p.courses('#cfccc3', 0, 4.7, 0.6, 5.1, 0, 0.035, 0.45, gaps, 0, 0.05);
+  vitrine(p, gaps[0], 0.3, 'clothes', 'glow#d8cdb8', 'metal#3a3b3c', 2, 1.0); p.flat('#4a3c32', 3.3, 4.4, 0, 3.0, -0.3); p.pane({ x: 3.85, w: 1.0, lo: 2.3, hi: 2.95 }, -0.28, 'sash#4a3c32', 2, 1, 0.04, PANE); for (const s of [-1, 1]) for (const [u, v] of [[0.15, 1.0], [1.12, 2.15]]) frame(p, '#5a4a3e', 3.85 + s * 0.27 - 0.22, 3.85 + s * 0.27 + 0.22, u, v, -0.3, 0.05, 0.03);
+  ledge(p, m, 0, 4.7, 0, [[0, 5.1], [0.1, 5.14], [0.1, 5.3], [0, 5.36]]);
+}
+/** number 28 on the ground: the grey piers go down to the pavement, glass between them */
+export function ground28(p: Part): void {
+  const L = 19.2, stone: Mat = '#948f89', gaps: Gap[] = [[1.6, 1.2], [5.18, 3.3], [9.72, 3.3], [14.3, 3.3], [17.93, 1.25]].map(([x, w]) => ({ x, w, lo: 0, hi: 4.24 }));
+  pierced(p, stone, 0, L, -0.5, 4.24, gaps, 0.24); plinth(p, '#827d77', 0, L, 0.12, 0.03, gaps);
+  p.courses(stone, 0, L, 0.14, 4.24, 0, 0.03, 0.62, gaps.map((o) => ({ ...o, hi: 5 })), 0, 0.035);
+  gaps.forEach((o, i) => { const steel: Mat = 'metal#77797a'; vitrine(p, i === 2 ? o : { ...o, lo: 0.42 }, 0.24, 'clothes', i % 2 ? 'glow#e6dfd0' : 'glow#d9d0c0', steel, i === 2 ? 3 : 1, 1.6); if (i !== 2) for (const y of [0.04, 0.13, 0.22, 0.31]) p.box('#6f6d69', o.x - o.w / 2, o.x + o.w / 2, y, y + 0.06, -0.24, -0.2); p.box(steel, o.x - o.w / 2, o.x + o.w / 2, 2.72, 2.78, -0.24, -0.17); });
+  p.text('glow#d3262c', 'H&M', 9.72, 4.34, 0.95, -0.1, 0.1, 6.2);
+}
+
+// ---------------------------------------------------------------- two signs that are no boards
+
+/** a disc with something drawn on both its faces, r in radius, on two arms; `draw` works round (0, 0) */
+function disc(p: Part, x: number, y: number, z: number, r: number, m: Mat, draw: (q: Part, side: 1 | -1) => void): void {
+  const [a, b] = [z + 0.2, z + 0.2 + 2 * r];
+  for (const s of [1, -1] as const) p.on(s > 0 ? [x + 0.05, b] : [x - 0.05, a], s > 0 ? [x + 0.05, a] : [x - 0.05, b], (q) => { const g = new Part(); g.arc(m, 0, 0, 0, r, -0.05, 0, 0, Math.PI * 2, 22); draw(g, s); q.add(g, r, y, 0); });
+  for (const s of [-0.5, 0.5]) p.limb(IRON, [x, y + s * r, z - 0.2], [x, y + s * r, a + r * 0.2], 0.025, 0.025, 5);
+}
+/** letters on a circle from the angle a to b */
+function round(p: Part, m: Mat, s: string, r: number, h: number, a: number, b: number, z: number): void {
+  [...s].forEach((c, i) => { const g = new Part(), t = a + ((b - a) * (i + 0.5)) / s.length, foot = b < a ? r : -r - h, turn = b < a ? t - Math.PI / 2 : t + Math.PI / 2, [u, v] = [Math.cos(turn), Math.sin(turn)]; for (const k of [-0.03, 0.03]) g.text(m, c, k * h, foot, h, z, 0); for (let k = 0; k < g.pos.length; k += 3) [g.pos[k], g.pos[k + 1]] = [g.pos[k] * u - g.pos[k + 1] * v, g.pos[k] * v + g.pos[k + 1] * u]; p.add(g, 0, 0, 0); });
+}
+/** round sign of the souvenir shop at number 30 */
+export function planet(p: Part, x: number, y: number, z: number, r: number): void {
+  disc(p, x, y, z, r, '#bd4430', (q) => { const full = Math.PI * 2, dark: Mat = '#232c3b'; q.arc(dark, 0, 0, 0, r * 0.93, 0, 0.008, 0, full, 28); q.arc('#ece6d8', 0, 0, 0, r * 0.86, 0, 0.014, 0, full, 28); q.arc(dark, 0, 0, 0, r * 0.47, 0, 0.018, 0, full, 22); q.arc('#9db4c6', 0, 0, 0, r * 0.43, 0, 0.022, 0, full, 22); round(q, dark, 'PLANET', r * 0.56, r * 0.22, 2.75, 0.39, 0.018); round(q, dark, 'VIENNA', r * 0.56, r * 0.22, 3.5, 5.92, 0.018); });
+}
+/** sign of the bag shop at number 37: a yellow bolt, a red disc before it and a board towards the wall */
+export function mayr(p: Part, x: number, y: number, z: number): void {
+  const r = 0.55, red: Mat = '#c23b2a', white: Mat = '#efece4', yellow: Mat = '#d9b92c', out = z + 1.15;
+  disc(p, x, y, out - 0.2, r, '#1f1f1f', (q, s) => {
+    q.arc(red, 0, 0, 0, r * 0.95, 0, 0.012, 0, Math.PI * 2, 22); for (const k of [-0.02, 0, 0.02]) q.text(white, 'MF', k, -0.17, 0.34, 0.016, 0);
+    const bolt = (pts: Pt2[]) => q.prism(yellow, s > 0 ? pts : pts.map(([a, b]): Pt2 => [-a, b]).reverse(), -0.045, -0.01); bolt([[-0.36, 0.3], [-0.1, 0.42], [-0.42, 1.3], [-0.64, 1.3]]); bolt([[-0.1, -0.45], [0.16, -1.5], [0.26, -0.42]]);
+  });
+  for (const s of [1, -1]) p.on(s > 0 ? [x + 0.04, out] : [x - 0.04, z + 0.12], s > 0 ? [x + 0.04, z + 0.12] : [x - 0.04, out], (q, l) => { q.box(red, 0, l, y - 0.27, y + 0.27, -0.04, 0); q.text(white, 'MAYR &', l / 2, y + 0.05, 0.15, 0.01, 0); q.text(white, 'FESSLER', l / 2, y - 0.19, 0.15, 0.01, 0); });
+}
+
+/** number 6 on the ground: glass between piers of granite and bundles of steel, at the right the passage behind a sheet of glass */
+export function ground6(p: Part): void {
+  const L = 12.6, granite: Mat = '#9b9187', steel: Mat = 'metal#8b8f91', gaps: Gap[] = [{ x: 3.485, w: 3.73, lo: 0.3, hi: 3.5 }, { x: 6.58, w: 2.06, lo: 0.3, hi: 3.5 }, { x: 8.7, w: 2.06, lo: 0.3, hi: 3.5 }, { x: 10.8, w: 1.9, lo: 0, hi: 3.1 }];
+  p.flat(granite, 0, 1.6, -0.5, 3.55, 0); p.flat(granite, 11.75, L, -0.5, 3.55, 0); for (const y of [0.9, 1.8, 2.7]) for (const [a, b] of [[0, 1.6], [11.75, L]]) p.flat('#7f766d', a, b, y - 0.008, y + 0.008, 0.004);
+  p.quad(granite, [1.6, -0.5, 0], [1.6, -0.5, -0.3], [1.6, 3.55, -0.3], [1.6, 3.55, 0], 0.8); p.box('#8d857c', 1.6, 9.75, -0.5, 0.3, -0.3, 0.02);
+  gaps.slice(0, 3).forEach((o, i) => vitrine(p, o, 0.06, i === 1 ? 'home' : 'jewels', ['glow#c9b79a', 'glow#9d8a72', 'glow#cbb795'][i], steel, 1, 1.6));
+  // posters and a table of glassware
+  p.box('#4b4a86', 4.1, 5.0, 0.9, 2.5, -1.4, -1.36); p.box('#b99a4e', 4.3, 4.8, 1.2, 2.2, -1.36, -1.35); p.box('#7c8f52', 7.05, 7.4, 0.5, 2.1, -0.9, -0.87); p.ball('#c4703c', [7.22, 2.2, -0.88], [0.17, 0.17, 0.02], 8);
+  for (const [x, w] of [[1.64, 0.1], [5.35, 0.34], [7.64, 0.06], [9.76, 0.3]]) { p.box(steel, x - w / 2, x + w / 2, 0, 3.55, -0.06, 0.06); if (w > 0.2) for (const k of [-0.12, 0, 0.12]) p.box(steel, x + k - 0.03, x + k + 0.03, 0, 3.55, 0.06, 0.2); }
+  p.box(steel, 1.6, 9.7, 2.52, 2.56, -0.05, 0.03); for (const x of [5.35, 7.64]) for (const s of [-1, 1]) p.limb('metal#a9acad', [x - 0.13, 2.54 - s * 0.13, 0.2], [x + 0.13, 2.54 + s * 0.13, 0.2], 0.018, 0.018, 4);
+  // the passage: granite walls, lamps in its ceiling, a dark end
+  const [l, r, e, h] = [9.93, 11.75, -4.2, 3.1]; p.quad('#8a8178', [r, -0.1, e], [r, -0.1, 0], [r, h, 0], [r, h, e]); p.quad('#5f6a68', [l, -0.1, 0], [l, -0.1, e], [l, h, e], [l, h, 0]); p.flat('#2f2d2b', l, r, -0.1, h, e); p.quad('#8f8a80', [l, 0.03, 0], [r, 0.03, 0], [r, 0.03, e], [l, 0.03, e]); p.quad('#c9c6be', [l, h, e], [r, h, e], [r, h, 0], [l, h, 0]); p.box('metal#b4c1bc', l, r, h, 3.55, -0.02, 0.05);
+  for (const z of [-0.7, -1.9, -3.1]) for (const x of [10.4, 11.3]) p.lathe('lamp#fff1d6', [[0, h - 0.02], [0.06, h - 0.02], [0.06, h]], x, z, 6); p.box('glow#d8c49c', 10.2, 10.9, 0.8, 2.2, e, e + 0.05); p.box('metal#b9cfca', 9.62, 9.9, 0, 2.95, 0.0, 0.42);
 }

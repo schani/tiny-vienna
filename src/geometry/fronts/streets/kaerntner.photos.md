@@ -30,6 +30,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Kärntner Straße 9, Wien.JPG](https://commons.wikimedia.org/wiki/File:K%C3%A4rntner_Stra%C3%9Fe_9,_Wien.JPG) | böhringer friedrich | CC BY-SA 3.0 at |
 | [Kärntner Straße Palais Esterhazy.JPG](https://commons.wikimedia.org/wiki/File:K%C3%A4rntner_Stra%C3%9Fe_Palais_Esterhazy.JPG) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Kärntner Straße Wien 2022-08-08 01.jpg](https://commons.wikimedia.org/wiki/File:K%C3%A4rntner_Stra%C3%9Fe_Wien_2022-08-08_01.jpg) | Leonhard Lenz | CC0 |
+| [Kärntner Straße Wien 2022-08-08 03.jpg](https://commons.wikimedia.org/wiki/File:K%C3%A4rntner_Stra%C3%9Fe_Wien_2022-08-08_03.jpg) | Leonhard Lenz | CC0 |
 | [Kärntner Straße, Vienna.jpg](https://commons.wikimedia.org/wiki/File:K%C3%A4rntner_Stra%C3%9Fe,_Vienna.jpg) | Sandor Somkuti | CC BY-SA 4.0 |
 | [Kärntnerstr3.JPG](https://commons.wikimedia.org/wiki/File:K%C3%A4rntnerstr3.JPG) | Mary2605 | CC BY-SA 3.0 |
 | [Kärntnerstr4.JPG](https://commons.wikimedia.org/wiki/File:K%C3%A4rntnerstr4.JPG) | Mary2605 | CC BY-SA 3.0 |
