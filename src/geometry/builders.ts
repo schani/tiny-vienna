@@ -182,6 +182,7 @@ export class Builders {
           this.kept.get(ask.n)?.(await kept);
         }
         else if (ask.do === 'fine') done((await shop.fine(ask.work, ask.key, ask.blob)) as never);
+        else if (ask.do === 'picture') done((await shop.picture(ask.key, ask.blob, ask.small)) as never);
       } catch (e) {
         fail(e as Error);
       }
