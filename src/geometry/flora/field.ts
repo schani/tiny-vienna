@@ -25,15 +25,15 @@ const grid = (across: number, up: number, most: number, steps: number, ratio: nu
 const FLAT = grid(1, 1, 1024, 13, 0.7), BENT = grid(2, 2, 512, 5, 0.5), RIBBON = FLAT, LIMB = grid(8, 2, 192, 4, 0.5), TRUNK = grid(20, 3, 32, 1, 1);
 /** sprigs to a shoot */
 const KIDS = 5;
-const SPRIG: Pattern = { ...BENT, kids: KIDS };
-const PATTERNS = [FLAT, BENT, SPRIG, LIMB, TRUNK];
+const SPRIG: Pattern = { ...BENT, kids: KIDS }, SPRIG_FLAT: Pattern = { ...FLAT, kids: KIDS };
+const PATTERNS = [FLAT, BENT, SPRIG, SPRIG_FLAT, LIMB, TRUNK];
 let indices: THREE.BufferAttribute | undefined;
 const indexOf = (): THREE.BufferAttribute => {
   if (indices) return indices;
   const all: number[] = [];
   for (const p of PATTERNS) {
-    if (p === SPRIG) {
-      p.from = BENT.from;
+    if (p.kids) {
+      p.from = (p === SPRIG ? BENT : FLAT).from;
       continue;
     }
     p.from = all.length;
@@ -44,8 +44,8 @@ const indexOf = (): THREE.BufferAttribute => {
 
 /** corners in one draw at most; see render/meter.ts */
 const LOT = 1.5e6;
-/** drawn width of a shoot in pixels from which it is bent, and from which it is drawn as its sprigs */
-const BEND = 30, NEAR = 46;
+/** drawn width of a shoot in pixels from which it is bent, from which it is drawn as its sprigs, and from which those are bent too */
+const BEND = 30, NEAR = 46, CURL = 115;
 /** drawn thickness from which a bough and a trunk are round; thinner ones are ribbons that face the eye */
 const ROUND = 7, STOUT = 16;
 const LEAVES = 40, WOOD = 28;
@@ -68,11 +68,12 @@ class Pass {
   private readonly all: Array<[Map<Pattern, number[][]>, THREE.Mesh[]]> = [[this.lots, this.leaves], [this.boughs, this.wood], [this.twigs, this.hazeLeaves], [this.thin, this.hazeWood]];
 
   constructor(leaf: Skin, wood: Skin, private few: number, private readonly list: { value: THREE.DataTexture | null }) {
-    for (const p of [SPRIG, BENT, FLAT]) this.lots.set(p, p.sizes.map(() => []));
+    for (const p of [SPRIG, SPRIG_FLAT, BENT, FLAT]) this.lots.set(p, p.sizes.map(() => []));
     for (const p of [TRUNK, LIMB, RIBBON]) this.boughs.set(p, p.sizes.map(() => []));
     this.twigs.set(FLAT, FLAT.sizes.map(() => []));
     this.twigs.set(BENT, BENT.sizes.map(() => []));
     this.twigs.set(SPRIG, SPRIG.sizes.map(() => []));
+    this.twigs.set(SPRIG_FLAT, SPRIG_FLAT.sizes.map(() => []));
     this.thin.set(RIBBON, RIBBON.sizes.map(() => []));
     const mesh = (mat: THREE.Material, shadow: THREE.Material, name: string) => {
       const g = new THREE.InstancedBufferGeometry();
@@ -305,7 +306,7 @@ export class Field extends THREE.LOD {
     const { model, scale, girth, falls } = this.stands[i], haze = fine > 0 && falls && this.bare.value > 0, { r, size } = this.measures[model], { shoots, points } = this.models![model];
     const n = Math.ceil(Math.min(1, share(dense * scale, size, r, few) * 1.25) * shoots.count);
     const wide_ = fine > 0 ? (dense * scale * size) / fine : 0;
-    if (wide_ > NEAR) pass.add(SPRIG, false, i, slot, 0, n * KIDS, haze);
+    if (wide_ > NEAR) pass.add(wide_ > CURL ? SPRIG : SPRIG_FLAT, false, i, slot, 0, n * KIDS, haze);
     else pass.add(wide_ > BEND ? BENT : FLAT, false, i, slot, 0, n, haze);
     // boughs that are too thin to be seen are left out, sooner where leaves hide them
     const { steps, trunks } = points, wide = 2 * dense * scale * Math.max(1, girth), upTo = (px: number) => {
