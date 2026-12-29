@@ -103,7 +103,7 @@ const wilczek = from((q) => {
   q.detail(0.08, () => { for (let i = 3; i < 12; i += 2) q.ball('#a83440', [b[i][0], 6.6, b[i][1] - 0.05], [0.13, 0.09, 0.09], 5); for (let i = 2; i < 13; i += 2) q.ball('#4d6a3c', [b[i][0], 6.54, b[i][1] - 0.05], [0.18, 0.1, 0.1], 5); });
   // ---- upper floors: shafts of the piers, block capitals with slits
   for (const p of PIERS) {
-    onPier(q, m, p, 7.08, 7.9, 0.1, 0.08); onPier(q, m, p, 7.9, 8.12, 0.05, 0.05); onPier(q, W.wall, p, 8.1, 18.35, 0);
+    onPier(q, m, p, 7.08, 7.26, 0.17, 0.12); onPier(q, m, p, 7.26, 7.74, 0.11, 0.08); onPier(q, m, p, 7.74, 7.88, 0.17, 0.13); onPier(q, m, p, 7.88, 7.98, 0.1, 0.08); onPier(q, m, p, 7.98, 8.1, 0.13, 0.1); onPier(q, m, p, 8.1, 8.18, 0.05, 0.05); onPier(q, W.wall, p, 8.1, 18.35, 0);
     onPier(q, m, p, 18.3, 18.46, 0.07, 0.07); onPier(q, m, p, 18.46, 19.42, 0.03, 0.03);
     q.detail(0.08, () => { const [a, c] = p; for (let i = 0; i < 6; i++) { const t = (i + 0.5) / 6, x = a[0] + (c[0] - a[0]) * t, z = a[1] + (c[1] - a[1]) * t + 0.03; q.box(m, x - 0.045, x + 0.045, 18.56, 19.36, z - 0.08, z + 0.06); } });
   }

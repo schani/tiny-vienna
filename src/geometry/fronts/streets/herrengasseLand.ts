@@ -190,8 +190,15 @@ function govPorch(q: Part, x: number, s: number): void {
   const doors = [-1, 0, 1].map((k): Hole => ({ x: 1.5 * s + k * s * 0.94, w: k ? 1.1 : 2.3, lo: -1, hi: k ? 3.6 : 4.95, arch: true, as: k ? 'none' : 'way', ring: 0.3, out: 0.1, deep: 8, light: 'glass', m: 'sash#2f2a27' }));
   const p = new Part(), L = b - a;
   p.wall(G.wall, 0, L, -1, 5.65, doors.filter((d) => d.as === 'way'), 0, 0.3); for (const d of doors) if (d.as === 'way') opening(p, d, m);
-  // blind arches with ribbed frames beside the gate
-  for (const d of doors) if (d.as === 'none') { const r = d.w / 2, c = d.hi - r; p.flat('#5f564b', d.x - r, d.x + r, 0.4, c, 0.012); p.arc('#5f564b', d.x, c, 0, r, 0, 0.012, 0, Math.PI, 12); p.arc(m, d.x, c, r, r + 0.16, 0, 0.1, 0, Math.PI, 14); for (const e of [-1, 1]) for (let i = 0; i < 12; i++) p.box(m, d.x + (e < 0 ? -r - 0.16 : r), d.x + (e < 0 ? -r : r + 0.16), 0.4 + (i * (c - 0.4)) / 12 + 0.02, 0.4 + ((i + 1) * (c - 0.4)) / 12 - 0.02, 0, 0.1); }
+  // doors under round heads with ribbed frames beside the gate, one step up
+  for (const d of doors) if (d.as === 'none') {
+    const r = d.w / 2, c = d.hi - r, M = 'sash#4b2f26', lo = 0.3;
+    p.flat(M, d.x - r, d.x + r, lo, c, 0.012); p.arc(M, d.x, c, 0, r, 0, 0.012, 0, Math.PI, 14); p.box(G.foot, d.x - r - 0.34, d.x + r + 0.34, -1, lo, 0, 0.3, true);
+    for (const [y0, y1] of [[lo + 0.12, 1.05], [1.17, 2.0], [2.12, c - 0.04]]) panel(p, M, d.x - r + 0.1, d.x + r - 0.1, y0, y1, 0.012, 0.07, 0.04); p.arc(M, d.x, c + 0.06, r - 0.22, r - 0.13, 0.012, 0.05, 0.1, Math.PI - 0.1, 12); p.box(M, d.x - 0.03, d.x + 0.03, c, c + r - 0.14, 0.012, 0.05); p.detail(0.05, () => p.ball('metal#a8905a', [d.x + r - 0.08, 1.25, 0.07], 0.04, 6));
+    for (const [u, v, w] of [[0, 0.08, 0.13], [0.24, 0.32, 0.13]]) { p.arc(m, d.x, c, r + u, r + v, 0, w, 0, Math.PI, 16); for (const e of [-1, 1]) p.box(m, d.x + (e < 0 ? -r - v : r + u), d.x + (e < 0 ? -r - u : r + v), lo, c, 0, w); }
+    p.arc(m, d.x, c, r + 0.08, r + 0.24, 0, 0.05, 0, Math.PI, 16); for (const e of [-1, 1]) p.box(m, d.x + (e < 0 ? -r - 0.24 : r + 0.08), d.x + (e < 0 ? -r - 0.08 : r + 0.24), lo, c, 0, 0.05);
+    p.detail(0.07, () => { for (const e of [-1, 1]) for (let y = lo + 0.06; y < c; y += 0.13) p.box(m, d.x + (e < 0 ? -r - 0.23 : r + 0.09), d.x + (e < 0 ? -r - 0.09 : r + 0.23), y, y + 0.075, 0.05, 0.1); for (let k = 0; k < 17; k++) { const t = (k * Math.PI) / 17 + 0.05; p.arc(m, d.x, c, r + 0.09, r + 0.23, 0.05, 0.1, t, t + 0.09, 1); } });
+  }
   q.add(p, a, 0, z);
   for (const [u, back] of [[a, false], [b, true]] as const) { const c: V3[] = [[u, -1, z], [u, -1, 0], [u, 5.65, 0], [u, 5.65, z]]; q.quad(G.wall, ...((back ? c.reverse() : c) as [V3, V3, V3, V3]), 0.8); }
   q.quad(G.wall, [a, 5.36, z], [b, 5.36, z], [b, 5.36, 0.75], [a, 5.36, 0.75], 0.6);

@@ -9,6 +9,7 @@ import { mask, rosette, wreath } from '../heroes/ringOrnament';
 import { balcony, broken, post, shield } from '../landmarks/arkaden/house';
 import { archivolt, fluted, frame, hooded, joints, keystone, lesene, lights, tendril } from '../landmarks/arkaden/kit';
 import { along, bevel, blocks, bracket, clearStamps, hash, stamp, teeth } from '../landmarks/palais-ephrussi/kit';
+import { FOOT, PLINTH } from '../terrain';
 import { awning, banner, flag } from './cloth';
 import type { FrontLine, FrontMember, FrontPlan, FrontRow, FrontWindow } from './plan';
 import { PIECES } from './pieces';
@@ -448,8 +449,8 @@ export function drawFront(plan: FrontPlan, ring: Pt2[], toRing: (e: number) => n
 
 /** draws out all that lies below `top` so that what stood at 0 comes to `drop` metres below it */
 function reachDown(p: Part, drop: number, top: number): void {
-  // terrain.ts lets the foot of a front go down with the pavement by itself: all of it below 0.2, less and less up to 0.36
-  const [foot, bend] = [0.36, 0.16], k = drop / bend;
+  // terrain.ts lets the foot of a house go down with the pavement by itself: all of it up to FOOT, less and less up to PLINTH
+  const foot = PLINTH, bend = PLINTH - FOOT, k = drop / bend;
   for (let i = 1; i < p.pos.length; i += 3) {
     const y = p.pos[i];
     if (y >= top) continue;
