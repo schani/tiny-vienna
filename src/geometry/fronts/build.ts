@@ -9,6 +9,7 @@ import { mask, rosette, wreath } from '../heroes/ringOrnament';
 import { balcony, broken, post, shield } from '../landmarks/arkaden/house';
 import { archivolt, fluted, frame, hooded, joints, keystone, lesene, lights, tendril } from '../landmarks/arkaden/kit';
 import { along, bevel, blocks, bracket, clearStamps, stamp, teeth } from '../landmarks/palais-ephrussi/kit';
+import { awning, banner, flag } from './cloth';
 import type { FrontLine, FrontMember, FrontPlan, FrontRow, FrontWindow } from './plan';
 import { PIECES } from './pieces';
 import { hang } from './signs';
@@ -359,6 +360,14 @@ function onLine(q: Part, plan: FrontPlan, l: Line, o: FrontMember, m: Mat): void
       return;
     }
     case 'sign': { const x = X(o.at); hang(q, o.sign, x, o.y, D(x) + (o.z ?? 0)); return; }
+    case 'awning': {
+      const one = (x0: number, x1: number) => awning(q, o.awning, x0, x1, o.y, D((x0 + x1) / 2) + (o.z ?? 0));
+      if (o.over) one(X(o.over[0]), X(o.over[1]));
+      for (const k of o.at ?? []) one(X(k) - (o.w ?? 2) / 2, X(k) + (o.w ?? 2) / 2);
+      return;
+    }
+    case 'flag': for (const k of o.at) { const x = X(k); flag(q, o.flag, x, o.y, D(x) + (o.z ?? 0)); } return;
+    case 'banner': for (const k of o.at) { const x = X(k); banner(q, o.banner, x, o.y, D(x) + (o.z ?? 0)); } return;
     case 'shield': case 'rosette': case 'mask': case 'wreath':
       for (const k of o.at) {
         const x = X(k), z = D(x) + (o.z ?? 0.02);
