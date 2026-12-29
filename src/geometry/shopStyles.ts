@@ -369,6 +369,8 @@ export const SHOP_OVERRIDES: Record<string, Partial2> = {
   ),
   // commons: Generalihof 64121 in A-1010 Wien.jpg — Graben 13: white wall with gilt letters, black windows in reddish stone frames
   'Anton Heldwein': { label: 'Heldwein', frame: 'stone', frameCol: '#e9e5dd', letters: 'wall', letterCol: '#a8843c', display: 'jewelry', noBlade: true, awningCol: undefined, arched: false, maxSpan: 2 },
+  // commons: E. Braun & Co. Am Graben 8 Spiegelgasse in Wien.JPG — the portal of the old outfitter: green-black marble, bronze frames
+  n2773679894: { frame: 'stone', frameCol: '#2b3732', fasciaCol: '#232d2a', letterCol: '#c9a04c', display: 'fashion', noBlade: true, awningCol: undefined, arched: false, maxSpan: 5 },
   // commons: Generalihof 64121 in A-1010 Wien.jpg — pale grey stone front, dark letters
   Coccinelle: { frame: 'stone', frameCol: '#c9ccce', fasciaCol: '#c9ccce', letterCol: '#2b2b2b', display: 'bags', noBlade: true, awningCol: undefined, arched: false, maxSpan: 1 },
   // commons: Wien 01 Bognergasse b.jpg — tall black openings in grey stone, white letters

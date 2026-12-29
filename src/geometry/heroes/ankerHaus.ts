@@ -2,6 +2,7 @@ import type { BuildingRecord, Pt2 } from '../../types';
 import { area, Part, type V3, type Win } from './iconicKit';
 import { bands, plainRows, roof, roofAt, scroll, swag } from './palaceKit';
 import { ANKER } from './palaceRoofs';
+import { hang } from '../fronts/signs';
 
 /**
  * Anker-Haus, Graben 10 (Otto Wagner, 1895), with the photographer's glass studio on the roof.
@@ -188,6 +189,11 @@ export function buildAnkerHaus(b: BuildingRecord): Part {
     upper(q, len, [-4.55, -1.85, 0, 1.85, 4.55].map((d): Column => [c + d, 1.15]));
     balcony(q, len, [0.15, 2.4, len - 2.4, len - 0.15]);
     studio(q, len);
+    // what one finds round the corner, read off a photograph of 2024
+    hang(q, { w: 2.5, h: 3.1, s: ['DISCOTHEQUE', 'FLEDERMAUS', 'BAR'], m: '#2b1f22', ink: 'glow#e0525c', shape: 'bolt', gap: 0.2 }, 2.4, 12.2, 0.85);
+    hang(q, { w: 2.7, h: 1.9, s: ['TRZEŚNIEWSKI', 'BUFFET'], m: '#2c3336', ink: '#e9e8e2', shape: 'arch', arrow: -1, gap: 0.15 }, len - 0.4, 12.75, 0.85);
+    hang(q, { w: 2.1, h: 1.35, s: ['KÖÖ'], m: '#1c2742', ink: 'glow#e8606c', shape: 'neon', gap: 0.15 }, len - 0.4, 11.0, 0.85);
+    hang(q, { w: 1.5, h: 1.0, s: ['HANNELORE', 'BAR & LIVING ROOM'], m: '#2b2d2c', ink: '#dedcd4', fill: 0.4, gap: 0.3 }, len - 0.4, 9.75, 0.85);
   });
 
   p.run([far, east, west, end], [[0, 25], [0.75, 25.12], [0.8, 25.4], [1.15, 25.55], [1.25, 25.95], [1.3, 26], [1.3, 26.12], [-0.4, 26.55]],
