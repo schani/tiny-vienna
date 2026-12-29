@@ -138,6 +138,8 @@ vec4 gOpenSky( vec3 w ) {
 }
 float gSeen( vec4 sky, vec3 n ) {
   float v = clamp( sky.w + 2.0 * dot( n, sky.xyz ), 0.0, 1.0 );
+  // what lies level gets cos² of the height of the roofs around, which is what the grid holds; the sum above gives a street a fifth too little
+  v = mix( v, min( 4.0 * sky.y, 1.0 ), smoothstep( 0.6, 1.0, n.y ) );
   return mix( v, max( v, 0.3 + 0.35 * n.y ), gOpen );
 }
 /**
@@ -687,16 +689,33 @@ vec3 gEven = normal;
   if ( gSnow > 0.0 ) {
     float street = smoothstep( 0.9, 0.3, gAbove ) * step( 0.9, gN.y );
     float patchy = gNoise( gW.xz * 0.6 ) * 0.6 + gNoise( gW.xz * 2.3 ) * 0.4;
-    float lie = smoothstep( 0.52, 0.76, up ) * smoothstep( 0.12, 0.5, open );
+    float lie = smoothstep( 0.52, 0.76, up ) * smoothstep( 0.02, 0.2, open );
 #ifdef G_ROAD
-    lie *= mix( 0.12, 0.85, smoothstep( 0.55, 0.72, patchy ) );
+    // driven on: a film of slush, and snow left in between
+    float left = smoothstep( 0.44, 0.62, patchy + 0.16 * ( gNoise( gW.xz * 7.0 ) - 0.5 ) + 0.1 * ( gNoise( gW.xz * 23.0 ) - 0.5 ) );
+    lie *= mix( 0.26, 0.9, left );
 #else
     lie *= mix( 1.0, smoothstep( 0.2, 0.5, patchy ) * 0.9, street );
 #endif
     float cover = lie * smoothstep( 1.0 - gSnow, 1.35 - gSnow, lie * 0.85 + patchy * 0.35 );
     // steep roofs keep only a dusting
     cover = max( cover, gSnow * smoothstep( 0.2, 0.55, gN.y ) * open * mix( 0.3, 0.55 * smoothstep( 0.5, 0.75, patchy ), gClose ) );
+#ifdef G_ROAD
+    diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.5, 0.52, 0.55 ), vec3( 0.88, 0.92, 1.0 ), left ), cover );
+#else
     diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.88, 0.92, 1.0 ), cover );
+#endif
+  }
+#endif
+#ifdef G_STAIN
+  // Marks of water on a wall, vUv.y from 0 at the top to 1 below. Red: a run from the end of a sill, else a veil under a ledge; green: chance
+  {
+    vec2 at = vec2( abs( gN.x ) > abs( gN.z ) ? gW.z : gW.x, gW.y );
+    float strand = 0.6 * texture( gGrain, vec2( at.x * 0.9, at.y * 0.05 + vColor.g ) ).r + 0.4 * texture( gGrain, vec2( at.x * 3.1, at.y * 0.13 ) ).r;
+    float cloud = texture( gGrain, at * 0.19 ).g, down = vUv.y, thick;
+    if ( vColor.r > 0.5 ) thick = smoothstep( 1.0 - 0.45 * down, 0.05, abs( vUv.x * 2.0 - 1.0 ) + 0.9 * ( strand - 0.5 ) ) * ( 0.35 + 0.8 * vColor.g ) * ( 1.0 - down );
+    else thick = exp( - down * mix( 7.0, 1.6, smoothstep( 0.36, 0.66, strand ) ) ) * ( 0.45 + 0.7 * cloud ) * ( 1.0 - down );
+    diffuseColor = vec4( 0.085, 0.074, 0.06, 0.46 * thick );
   }
 #endif
 }
@@ -854,6 +873,6 @@ THREE.Material.prototype.customProgramCacheKey = function (this: THREE.Material)
 };
 
 /** Paving cleared of snow, things kept clean, and so on. */
-export function mark(mat: THREE.Material, ...flags: Array<'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_PANES' | 'G_PANE' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE' | 'G_SHARP'>): void {
+export function mark(mat: THREE.Material, ...flags: Array<'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_PANES' | 'G_PANE' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE' | 'G_SHARP' | 'G_STAIN'>): void {
   mat.defines = { ...mat.defines, ...Object.fromEntries(flags.map((f) => [f, ''])) };
 }

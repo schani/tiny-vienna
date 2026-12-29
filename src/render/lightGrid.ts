@@ -140,6 +140,8 @@ void main() {
       s *= 1.44;
     }
   }
+  // deep in a house the light is that above its roof: a passage gets as much through its gates, but not the colour of the copper or tiles
+  if ( p.y > centre().y + 1.0 ) sum = vec3( dot( sum, vec3( 0.3, 0.6, 0.1 ) ) );
   result = uWay ? vec4( way / max( weight, 1e-4 ) * 0.5 + 0.5, 1.0 ) : vec4( sqrt( min( sum / float( N ) / ( uFromSun ? ${SUN_MOST.toFixed(2)} : 1.0 ), 1.0 ) ), 1.0 );
 }`;
 
@@ -298,13 +300,13 @@ void main() {
   white.needsUpdate = true;
   /** the bare colour of a material; the real ones would each compile a second program just for this picture */
   const flatOf = (m: THREE.Material) => {
-    const { color, map, vertexColors, side, defines, userData } = m as THREE.MeshStandardMaterial;
+    const { color, map, vertexColors, defines, userData } = m as THREE.MeshStandardMaterial;
     map?.updateMatrix();
     // what the shaders make of it later
     const own = (color ?? new THREE.Color(1, 1, 1)).clone(), k = Object.keys(LAID).find((f) => defines && f in defines);
     if (userData.mean) own.multiply(userData.mean as THREE.Color);
     else if (k) own.multiply(LAID[k]);
-    return new THREE.ShaderMaterial({ vertexShader: flatVertex, fragmentShader: flatFragment, uniforms: { tMap: { value: map ?? white }, uMap: { value: map?.matrix ?? new THREE.Matrix3() }, uColor: { value: own } }, vertexColors, side });
+    return new THREE.ShaderMaterial({ vertexShader: flatVertex, fragmentShader: flatFragment, uniforms: { tMap: { value: map ?? white }, uMap: { value: map?.matrix ?? new THREE.Matrix3() }, uColor: { value: own } }, vertexColors, side: THREE.DoubleSide });
   };
 
   /** a few meshes at a time, where they stand */
@@ -353,7 +355,9 @@ void main() {
     for (const [o, v] of shown) o.visible = v;
     // how many instances there are changes with the view: they go first
     const order = (list: THREE.Mesh[]) => list.sort((a, b) => Number(!!(b as THREE.InstancedMesh).isInstancedMesh) - Number(!!(a as THREE.InstancedMesh).isInstancedMesh));
-    jobs.unshift(...([[roof, order([...solid, ...floor])], [top, order(solid)]] as const).flatMap(([target, list]) => {
+    // dirt and glass let through what is below; the colours of the dirt are numbers for its shader, and looked orange
+    const covers = (m: THREE.Mesh) => [m.material].flat().some((k) => !k.transparent || k.depthWrite);
+    jobs.unshift(...([[roof, order([...solid, ...floor].filter(covers))], [top, order(solid)]] as const).flatMap(([target, list]) => {
       const parts = list.length ? cutUp(list, SHARE) : [{ meshes: [] }];
       return parts.map(({ meshes }, i) => () => drawAbove(target, meshes, !i, i === parts.length - 1));
     }));
@@ -389,7 +393,7 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
   paint.width = w;
   paint.height = h;
   const ctx = paint.getContext('2d')!;
-  ctx.fillStyle = '#d9cdb6';
+  ctx.fillStyle = '#cdc8bd';
   ctx.fillRect(0, 0, w, h);
   for (const { outer, color } of src.walls) {
     ctx.fillStyle = ctx.strokeStyle = color;
@@ -563,6 +567,15 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
     request(renderer, stage, camera, roof);
   }
   request(renderer, lampStage, camera, roof);
+  // the four programs of the picture from above, which only live as long as somebody uses them
+  const kinds = new THREE.Scene(), box1 = new THREE.BoxGeometry();
+  box1.setAttribute('color', new THREE.BufferAttribute(new Float32Array(box1.getAttribute('position').count * 3), 3));
+  for (const vertexColors of [false, true]) for (const many of [false, true]) {
+    const m = flatOf(new THREE.MeshBasicMaterial({ vertexColors })), o = many ? new THREE.InstancedMesh(box1, m, 1) : new THREE.Mesh(box1, m);
+    if (many) (o as THREE.InstancedMesh).setColorAt(0, new THREE.Color());
+    kinds.add(o);
+  }
+  request(renderer, kinds, camera, roof);
 
   return {
     setSun,

@@ -9,7 +9,7 @@ One rule above all: write what the photograph shows, house by house. Two neighbo
 | File | Who |
 | --- | --- |
 | `streets/<street>.ts`, `streets/<street>Pieces.ts`, `streets/<street>.photos.md` | the one who does this street, and nobody else |
-| `plan.ts`, `build.ts`, `pieces.ts`, `index.ts`, `streets/index.ts`, this file, `scripts/fronts/` | one person for all streets. Not at the same time as somebody else |
+| `plan.ts`, `build.ts`, `pieces.ts`, `signs.ts`, `index.ts`, `streets/index.ts`, this file, `scripts/fronts/` | one person for all streets. Not at the same time as somebody else |
 | `src/geometry/buildings.ts`, `src/geometry/works.ts`, `src/geometry/shopfronts.ts`, `src/render/*`, `public/data/facades.json` | not for a street |
 
 - The files of the next streets are there already, empty and registered: `kaerntner`, `kohlmarkt`, `stephansplatz`, `rotenturm`, `neuerMarkt`, `josefsplatz`. For any other one, whoever keeps `streets/index.ts` adds it first.
@@ -21,7 +21,7 @@ One rule above all: write what the photograph shows, house by house. Two neighbo
 1. `node scripts/fronts/run.mjs houses "Kohlmarkt"` lists the houses on a street: number, height, edges from left to right as seen from the street, wall tops of the roof model, and a place to look from. A house marked LANDMARK has a model of its own and cannot have a front. For the side round the corner run it with the name of the side street.
 2. Collect photographs: one straight view of each house, one along the street in each direction, one of the roof line. Wikimedia Commons and Panoramax, no NC or ND. Note file, author and licence in `streets/<street>.photos.md` at once, not at the end.
 3. Read the photograph (below) and write the plan.
-4. `node scripts/fronts/run.mjs check kohlmarkt`: under a second. Lines with `!` are mistakes. Lines with `?` may be meant so, for instance where an attic stands back.
+4. `node scripts/fronts/run.mjs check kohlmarkt`: under a second. Lines with `!` are mistakes. Lines with `?` may be meant so, for instance where an attic stands back. It also says where consoles, piers or lamps of a front stand in the sign of a shop that the shop builder sets below `shop`: take that stretch out with `bare` and draw the shop yourself (`kohlmarktShop7`).
 5. `node scripts/fronts/run.mjs roofs kohlmarkt`: what the roof model has behind your cornice. A tower or a gable that you draw yourself has to be cut off there with `clear`.
 6. `npm run build` runs the type check.
 7. Look at it beside the photograph: `scripts/fronts/look.mjs`, its head says how. Same place, same light. Judge three distances: across the street, 40 m along it, and the whole street.
@@ -37,6 +37,51 @@ All of them stand in `plan.ts` with their meaning. What one has to know:
 - **out** in a line: stretches that stand out (`[from axis, to axis, metres]`). Belts and cornices follow round them by themselves.
 - **members** are all the rest. Belts, cornices and canopies run along all lines unless `line` says otherwise; everything else stands on line 0 unless told otherwise.
 - **Colours**: `'#d5c19a'` is plaster or stone and gets weather; `'sash#…'` paint, `'metal#…'`, `'iron#…'`, `'sky#…'` glass that mirrors.
+
+### Shop windows of your own
+
+The glass and the furnished rooms of `shopfronts.ts`, for frames that you draw. In a plan (`over` by axis, `y` in metres), or in a piece (all in metres):
+
+```ts
+{ is: 'shop', kind: 'books', over: [0.1, 1.4], y: [0.6, 3.1], z: 0.05, frame: '#3a2016', unit: [0.1, 2.6] },
+q.shop('books', x0, x1, y0, y1, z, { frame: 'sash#3a2016', unit: [from, to], door: false, arch: 0.8 });
+```
+
+- `kind` is a `DisplayTile` of `shopRooms.ts`: `fashion men shoes bags luxury jewelry watches books art antiques cafe restaurant bar sweets chocolate food pharmacy optician florist tobacco hotel …`. It decides on goods, furniture and lamps; `seed` (0 to 1) picks among them if the first throw does not suit.
+- The room is worked out in the shader: 2 triangles a sheet, no goods to draw, and it needs no space behind. Never put anything of yours behind the pane: it hides it. Width comes from `unit` (give all panes of a shop the same one, then they look into one room), height from the pane, depth cannot be chosen: 4 to 9 m by the seed.
+- Sheets wider than 2.4 m are divided, each has a narrow frame in the colour `frame`. `door: true`: wider frame, kick plate and handle, two leaves from 1.5 m on. `arch`: rise of a round top, one sheet.
+- Heights count from the pavement: goods stand on a bench at the foot of the pane. A pane that begins at the pavement and is no door shows the floor.
+- z at least 0.03 before the wall of the house. A deeper recess needs `open` (no wall there at all). The glow of the evening comes by itself. There is no clear glass for goods of your own: it would be one more material.
+
+### Signs over the street
+
+A board that stands out from the wall is a member too, read from both sides, with its two iron arms:
+
+```ts
+{ is: 'sign', line: 1, at: 4.5, y: 6.6, z: 0.24, sign: { w: 2.5, h: 0.8, s: ['WIENER STADTBRÄU'], m: '#a8343c', ink: '#f0e8d4', rim: true, fill: 0.5 } },
+```
+
+- `at` is an axis, `y` the middle of the board, `z` how far the wall stands out there (a pilaster, a belt). `w` is how far the board reaches out, `h` how high it is, `gap` the air between wall and board. `s` are its lines, `fill` the share of a line's height that letters take; a line too long for the board gets smaller letters by itself.
+- `m: 'glow#efeee8'` makes a lit box. `rim` draws a line along the edge, `arrow: 1` one that points into the street, `-1` one to the wall.
+- `shape`: `board`, `oval`, `clock` (a cube with a dial on each side, no text), and three made after signs on the Graben: `arch` (two lines), `neon` (one) and `bolt` (three).
+- Letters are drawn, not a texture. There are A to Z with Ä Ö Ü É È À Ś, a to z with ä ö ü ß é è à ś, 0 to 9 and `& - . , : ' / + ( ) ! ·`. A letter that is missing leaves a gap: ask for it, it goes into `GLYPHS` in `heroes/iconicKit.ts`.
+- Shops get a small sign of their own from `shopfronts.ts`. Put yours only where a photograph shows one, above the shop zone, and look whether the two hang in each other.
+- Names as they stand on the photograph, no pictures of logos. About 300 to 1,500 triangles each.
+
+### Awnings, flags and banners
+
+Cloth is a member as well (`cloth.ts`), drawn from both sides, with creases and with lettering that follows them:
+
+```ts
+{ is: 'awning', at: [0, 1], w: 3, y: 3.9, awning: { m: '#7a1f2b', d: 1.6, cut: 'scallops', s: 'DEMEL', ink: '#f0e6d8' } },
+{ is: 'flag', at: [2], y: 7.6, flag: { m: ['#241c22'], pole: 3.2, rise: 48, w: 2.4, h: 3.2, s: 'DOLCE & GABBANA', ink: '#e8e4e0' } },
+{ is: 'banner', at: [3], y: 10.2, banner: { m: '#2a4a8c', w: 1, h: 3.4, s: 'HOFBURG', ink: '#f4f0e4', held: true } },
+```
+
+- `awning`: `y` is its upper edge; one of width `w` at each axis of `at`, or one from axis to axis with `over`. `d` how far it reaches out, `drop` how far it falls, `stripe` a second colour, `valance` and `cut` (`straight`, `scallops`, `points`) the piece in front, `cheeks` cloth at the ends. `shape`: `slope`, `basket` (a round hood, `drop` high) or `shut` (rolled up). Lettering stands on the valance, or with `on: 'slope'` on the cloth above, `oval` draws a line round it.
+- `flag`: `y` is the foot of its pole, `rise` the degrees above level. Several colours in `m` are bands from the wall outwards, with `across` from the top down. `w` along the pole, `h` how deep it hangs at the tip, `inner` next to the wall. `way: 'level'` puts the lettering near the foot instead of up the edge.
+- `banner`: `y` is its upper edge; it stands out from the wall, with `flat` it hangs before it. `held`: a second rod at the foot. `way: 'down'` for lettering that reads from the top to the foot, it climbs otherwise.
+- Shops get awnings from `shopfronts.ts` too: not both at one window. About 200 to 1,500 triangles each, long lettering is the dear part.
 
 The beginning of a house, shortened:
 
@@ -71,8 +116,10 @@ const N7: FrontPlan = {
 ## Mistakes made on the Graben
 
 - **The old mezzanine windows cut in half** between shop and front. The plinth under a front has none now, but `shop` must be the true top of the shop zone, and a mezzanine is a storey of yours.
+- **A ground floor of your own**: `shop: -1`, `open: true`, a first row `{ y: [-1, -0.9], at: [] }`, and pieces that draw everything up to the next storey. With `open`, `check` does not report the hole there: look at the pictures yourself. For a part of a house only: `bare` in the plan keeps the generic shops away, on whole edges (`18`) or on a stretch (`[9, 19.8, 28.9]`: edge, from, to in metres from the left end of that edge as seen from the street; where a line has several edges, count from the end of each). Generic shops fill what is left on both sides, and shops whose place lies in the stretch are left out, so leave no rest under 2.5 m: nothing fits in there. `shop` stays as it is. With `open: true` beside it the city also leaves out its own wall under `shop` on whole bare edges, so that windows and doors can lie deep. Where a line has several edges, the wall below `shop` follows the outline and may stand up to 0.3 m before the straight front, so that it swallows flat pieces: `check` prints its corners, and `q.follow([[21.4, 0.28], …], length)` as the last step of your piece moves all of it out with the wall. Without `bare` their frames and signs stand up to 0.3 m before the wall and come through your panes.
 - **A hole at a corner** (Graben 16), because the shop zone was missing on short edges. Every edge of your lines gets one now, so take over all edges between two lines, however short. Where `houses` does not show one, run it with the side street.
 - **A tower twice** (Graben 8): once from the roof model, once drawn. `clear` cuts off the first.
+- **An attic with nothing behind it** (Graben 18): `check` says so ("nothing behind it"). From the side one looks at the inside of the front. `back` gives those lines a thickness and an inner wall.
 - **A box round a glass thing** (Graben 27): it hid the lanterns behind it. Things of glass and bars need their own shape, see `cage`.
 - **Colours too yellow in the sun**, and Graben 20 too orange. See "Colours" above.
 - **Frame time read while something else was running.** The fronts seemed to cost 20 ms and more; it was another fault, which the old version had as well. Switch the fronts (meshes named `front`) off and on in turn in one page, wait until all shapes have come, and compare the best frames.

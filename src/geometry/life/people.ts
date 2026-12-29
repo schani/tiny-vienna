@@ -14,6 +14,7 @@ import { lifeView, pick, rng } from './kit';
 import type { Road } from './road';
 import type { Mover, TrafficData } from './types';
 import { Under } from './under';
+import { keepWarm } from './citizens';
 import { hex, outfit, UMBRELLAS, type Role, type Season } from './wardrobe';
 import { hands, TOP_SPEED, Walker, type GestureName } from './walker';
 
@@ -1359,6 +1360,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     setSeason: (to) => {
       if (to === season) return;
       season = to;
+      keepWarm(to);
       agents.forEach(dress);
     },
     setRain: (to) => {

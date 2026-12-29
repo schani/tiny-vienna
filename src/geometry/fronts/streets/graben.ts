@@ -10,7 +10,7 @@ import { bee, braun, niche } from './grabenPieces';
 
 /** Graben 7, corner of Seilergasse: ochre, a balcony on heavy brackets over arched shop windows */
 const N7: FrontPlan = {
-  house: 'r2480129', photos: ['graben/furn-3.jpg', 'graben/life-4.jpg'], shop: 6.2, top: 26.1, wall: '#d5c19a', trim: '#dbcaa6', rough: '#c9b389', sashes: 'sash#8b8070',
+  house: 'r2480129', photos: ['graben/furn-3.jpg', 'graben/life-4.jpg'], shop: 6.2, top: 26.1, wall: '#cec2ac', trim: '#d4cbb7', rough: '#c2b49c', sashes: 'sash#8b8070',
   lines: [{ edges: [6], n: 8 }, { edges: [5, 4, 3, 2, 1], at: [0.5] }, { edges: [0], n: 5, out: [[1.5, 2.5, 0.12]] }],
   rows: [
     { y: [6.2, 9.9], w: 1.9, lo: 6.5, hi: 9.3, arch: true, head: 'key', frame: 0.24, face: 'rough', course: 0.46 },
@@ -34,7 +34,7 @@ const N7: FrontPlan = {
 /** Graben 8, E. Braun & Co.: white, atlantes by the windows of the first floor, corinthian giant order, paired round windows, clock tower on the cut corner */
 const N8: FrontPlan = {
   house: 'w160760225', photos: ['commons:Graben 29A, Wien.jpg', 'commons:E. Braun & Co. Am Graben 8 Spiegelgasse in Wien.JPG'],
-  shop: 4.3, top: 25.8, clear: 31.4, base: '#39453f', wall: '#e4ddcc', trim: '#ebe5d6', rough: '#e0d8c6', sashes: 'sash#574c42',
+  shop: 4.3, top: 25.8, clear: 31.4, base: '#3c4440', wall: '#e1ddd5', trim: '#e8e5dd', rough: '#dcd8d0', sashes: 'sash#574c42',
   lines: [{ edges: [6], n: 5 }, { edges: [5], at: [0.5], out: [[-1, 1, 0.35]] }, { edges: [4, 3, 2], n: 5 }],
   rows: [
     { y: [7.4, 12.1], w: 1.25, lo: 8.3, hi: 11.0, head: 'none', frame: 0.16, face: 'rough', course: 0.4, len: 1.3, bays: { 1: { head: 'gable', rise: 0.55, frieze: 0.1, w: 1.35 } } },
@@ -75,7 +75,7 @@ N8.rows[4].bays = { 0: { w: 1.7, parts: 2, post: 0.18, arch: true } };
 /** Graben 11, Palais Bartolotti-Partenfeld: pale yellow baroque, hoods swinging over carved fields, low attic behind the cornice */
 const N11: FrontPlan = {
   house: 'w185894316', photos: ['commons:Wien Palac Bartolotti-Partenfeld.jpg', 'commons:Palais Bartolotti-Partenfeld 2009 stitched.jpg'],
-  shop: 4.8, top: 20.6, wall: '#e3dcbd', trim: '#dcd3b2', sashes: 'sash#d9dcdc',
+  shop: 4.8, top: 20.6, wall: '#dedcd1', trim: '#d6d3c8', sashes: 'sash#d9dcdc',
   lines: [{ edges: [18, 17, 16], n: 10 }, { edges: [15], at: [0.15, 0.37, 0.63, 0.86] }],
   rows: [
     { y: [4.8, 10.1], w: 1.35, lo: 6.0, hi: 8.3, head: 'swung', frieze: 0.34, rise: 0.75, out: 0.34, carved: true, frame: 0.22, apron: 'panel' },
@@ -89,6 +89,10 @@ const N11: FrontPlan = {
     { is: 'cornice', y: [16.8, 17.95], d: 0.75, under: 'corbels', step: 1.33, m: '#cfc5a4' },
     { is: 'cornice', y: [19.95, 20.6], d: 0.4, under: 'none' },
     { is: 'piece', name: 'niche', line: 1, at: 1.5, y: 6.1, m: '#8f8676' },
+    // the corner of Dorotheergasse, one below the other
+    { is: 'sign', line: 1, at: -0.72, y: 7.25, sign: { w: 2.9, h: 0.62, s: ['GALERIE ERNST HILGER', 'SINDBADS REISEN'], m: '#e6e3dc', ink: '#8e2f35', rim: true } },
+    { is: 'sign', line: 1, at: -0.72, y: 6.45, sign: { w: 2.0, h: 0.6, s: ['TRZEŚNIEWSKI'], m: '#ece5cf', ink: '#2a2824', fill: 0.6 } },
+    { is: 'sign', line: 1, at: -0.72, y: 5.5, sign: { w: 0.86, h: 0.86, s: [], m: '#3b3e42', ink: '#2a2824', shape: 'clock' } },
   ],
 };
 
@@ -96,7 +100,7 @@ const A12 = [0.118, 0.285, 0.392, 0.5, 0.608, 0.715, 0.882];
 const k12 = (t: number) => spot(A12, t);
 /** Graben 12: grey-white, a triple window with iron balconies at either side, five axes between, glass pyramids on the roof */
 const N12: FrontPlan = {
-  house: 'r1541447', photos: ['commons:Wien, Graben 12-20160625-001.jpg', 'graben/life-1.jpg'], shop: 5.3, top: 24.6, wall: '#d6cfc1', trim: '#ddd7ca', rough: '#cfc7b7', sashes: 'sash#efece4',
+  house: 'r1541447', photos: ['commons:Wien, Graben 12-20160625-001.jpg', 'graben/life-1.jpg'], shop: 5.3, top: 24.6, wall: '#d3cfc8', trim: '#dbd7d0', rough: '#cbc7c0', sashes: 'sash#efece4',
   lines: [{ edges: [1], at: A12, out: [[-1, k12(0.225), 0.16], [k12(0.775), 7, 0.16]] }],
   rows: [
     { y: [5.3, 8.6], w: 1.45, lo: 5.9, hi: 8.0, frame: 0, face: 'rough', course: 0.44, deep: 0.07, sash: [1, 1], bays: { 0: { w: 3.0 }, 6: { w: 3.0 } } },
@@ -125,7 +129,7 @@ const k13 = (t: number) => spot(A13, t);
 const STONE13 = '#9c8f81';
 /** Graben 13, Generalihof: pink with bands of rough brown stone, gilded pilasters above, gable and statues before the attic */
 const N13: FrontPlan = {
-  house: 'r1541448', photos: ['commons:Generalihof 64121 in A-1010 Wien.jpg'], shop: 5.3, top: 22.9, wall: '#dac8bf', trim: '#d8d1c5', rough: STONE13, sashes: 'sash#eef0f0',
+  house: 'r1541448', photos: ['commons:Generalihof 64121 in A-1010 Wien.jpg'], shop: 5.3, top: 22.9, wall: '#d6c9c3', trim: '#d7d1c7', rough: STONE13, sashes: 'sash#eef0f0',
   lines: [{ edges: [9], at: A13, out: [[k13(0.16), k13(0.84), 0.2]] }, { edges: [8], n: 15 }],
   rows: [
     { y: [5.3, 10.6], w: 1.35, lo: 6.7, hi: 9.0, head: 'segment', frieze: 0.24, rise: 0.36, out: 0.36, carved: true, face: 'stripes', course: 0.55, apron: 'panel', bays: { 0: { head: 'gable', rise: 0.42 }, 6: { head: 'gable', rise: 0.42 }, 3: { arch: true, w: 1.6, lo: 6.4, hi: 9.6, head: 'key' } } },
@@ -135,6 +139,8 @@ const N13: FrontPlan = {
   ],
   members: [
     { is: 'belt', y: [5.2, 5.5], d: 0.2 },
+    { is: 'sign', at: 5.5, y: 9.9, z: 0.2, sign: { w: 2.7, h: 0.78, s: ['Berlitz'], m: '#26378f', ink: '#f2f2ee', fill: 0.62 } },
+    ...[1.5, 3.5, 4.5].map((at): FrontMember => ({ is: 'sign', at, y: 8.4, z: 0.2, sign: { w: 0.8, h: 0.8, s: ['KNIZE'], m: '#e9e6dc', ink: '#23211f', shape: 'oval', gap: 0.2 } })),
     { is: 'pilaster', at: [0.5, 1.5, 2.5, 3.5, 4.5, 5.5], w: 0.95, y: [5.5, 14.25], d: 0.2, order: 'banded', m: '#b2a99d' },
     { is: 'frieze', over: [k13(0.16), k13(0.84)], y: [14.75, 15.35], motif: 'triglyphs', step: 1.4 },
     { is: 'belt', y: [14.25, 14.7], d: 0.18 }, { is: 'belt', y: [15.4, 15.95], d: 0.5, teeth: true },
@@ -155,7 +161,7 @@ const N13: FrontPlan = {
 
 /** Graben 16: cream Jugendstil house whose round corner rises above the wings; grooved walls, arched windows on small balconies */
 const N16: FrontPlan = {
-  house: 'w107971974', photos: ['commons:Graben Vienna Oct. 2006 001.jpg'], shop: 7.2, top: 24.3, wall: '#dac9a6', trim: '#dccdae', rough: '#cfbe9a', sashes: 'sash#efece0',
+  house: 'w107971974', photos: ['commons:Graben Vienna Oct. 2006 001.jpg'], shop: 7.2, top: 24.3, wall: '#d4cab7', trim: '#d6cebc', rough: '#c9bfab', sashes: 'sash#efece0',
   lines: [{ edges: [15], n: 8 }, ...[14, 13, 12, 11].map((e): FrontLine => ({ edges: [e], at: [0.5] })), { edges: [10], at: [0.5] }, { edges: [9], n: 5 }],
   rows: [
     { y: [7.2, 11.9], lines: [0, 6], w: 1.15, lo: 8.4, hi: 10.8, frame: 0.12, head: 'slab', frieze: 0.5, out: 0.24, face: 'bands', course: 0.48, deep: 0.05 },
@@ -210,7 +216,7 @@ const N17: FrontPlan = {
 
 /** Graben 18, Zum Husaren: white stone, wide green triple windows, a round bay on the corner of the Kohlmarkt */
 const N18: FrontPlan = {
-  house: 'w107970448', photos: ['shops/shop-64.jpg', 'kohlmarkt/11.jpg'], shop: 4.6, top: 27.0, wall: '#e3e1d8', trim: '#e8e6de', rough: '#dcd9cf', sashes: 'sash#4d6f66',
+  house: 'w107970448', photos: ['shops/shop-64.jpg', 'kohlmarkt/11.jpg'], shop: 4.6, top: 27.0, back: { line: [2, 3, 4, 5, 6, 7, 8], down: 5.5 }, wall: '#e3e1d8', trim: '#e8e6de', rough: '#dcd9cf', sashes: 'sash#4d6f66',
   lines: [{ edges: [4], n: 3 }, { edges: [5, 6, 7] }, ...[8, 9, 10, 11, 12, 13, 14].map((e): FrontLine => ({ edges: [e], at: [0.5] })), { edges: [15, 16], n: 4 }],
   rows: [
     { y: [4.6, 8.6], w: 2.1, lo: 5.2, hi: 7.8, frame: 0.1, sash: [3, 0] },
@@ -233,8 +239,8 @@ for (const l of bow18) N18.lines[l].rows = Object.fromEntries([0, 1, 2, 3, 4].ma
 
 /** Graben 19: pale pink, plain hoods */
 const N19: FrontPlan = {
-  house: 'r1535239', photos: ['shops/shop-64.jpg', 'shops/shop-1.jpg'], shop: 6.0, top: 24.9, wall: '#e6d3ca', trim: '#e9dfd6', sashes: 'sash#eff0ee',
-  lines: [{ edges: [14], n: 6 }, { edges: [15], n: 1 }],
+  house: 'r1535239', photos: ['shops/shop-64.jpg', 'shops/shop-1.jpg'], shop: 6.0, top: 24.9, wall: '#e2d4cd', trim: '#e8dfd7', sashes: 'sash#eff0ee',
+  lines: [{ edges: [13], n: 1 }, { edges: [14], n: 6 }, { edges: [15], n: 1 }],
   rows: [
     { y: [6.0, 9.3], w: 1.15, lo: 6.6, hi: 8.4, frame: 0.15, face: 'joints', course: 0.5 },
     { y: [9.3, 13.4], w: 1.2, lo: 10.2, hi: 12.3, head: 'slab', frieze: 0.26, frame: 0.17, carved: true },
@@ -249,7 +255,7 @@ const A20 = [0.09, 0.18, 0.29, 0.405, 0.5, 0.595, 0.71, 0.82, 0.91];
 const k20 = (t: number) => spot(A20, t);
 /** Graben 20, Haus Liebig (Julius Meinl): orange, two-storey bay of arches between slim columns, borne by caryatids */
 const N20: FrontPlan = {
-  house: 'r1534838', photos: ['commons:Haus Liebig mit Geschäft Meinl Graben 20 Naglergasse 1, Wien 1.JPG', 'shops/shop-64.jpg'], shop: 5.15, top: 25.7, wall: '#c19a75', trim: '#cba885', rough: '#b78f6c', sashes: 'sash#6b4a34',
+  house: 'r1534838', photos: ['commons:Haus Liebig mit Geschäft Meinl Graben 20 Naglergasse 1, Wien 1.JPG', 'shops/shop-64.jpg'], shop: 5.15, top: 25.7, wall: '#b69d87', trim: '#c0aa97', rough: '#ac927e', sashes: 'sash#6b4a34',
   lines: [{ edges: [5], at: A20, out: [[k20(0.035), k20(0.965), 0.55]] }, { edges: [6], n: 15 }],
   rows: [
     { y: [5.15, 9.4], w: 1.06, lo: 6.2, hi: 8.65, arch: true, frame: 0.12, posts: 'columns', sill: false, sash: [1, 1], bays: { 2: { arch: false, frame: 0.1, posts: undefined }, 6: { arch: false, frame: 0.1, posts: undefined } } },
@@ -298,7 +304,7 @@ const N21: FrontPlan = {
 
 /** Graben 22: yellow, every storey with another hood, heavy cornice; oriel over the Jungferngasse */
 const N22: FrontPlan = {
-  house: 'w107968778', photos: ['commons:Graben 21 Wien.jpg', 'pmx:19f1b859-f7bd-41c7-b95f-b3ad95e73aab'], shop: 6.3, top: 28.0, base: '#cbbd9d', wall: '#d2c5a6', trim: '#d8ccb1', rough: '#c8ba99', sashes: 'sash#f1efe6',
+  house: 'w107968778', photos: ['commons:Graben 21 Wien.jpg', 'pmx:19f1b859-f7bd-41c7-b95f-b3ad95e73aab'], shop: 6.3, top: 28.0, base: '#c2beb4', wall: '#cac6bc', trim: '#d1cdc2', rough: '#bfbbb1', sashes: 'sash#f1efe6',
   lines: [{ edges: [4, 3, 2], n: 8 }, { edges: [1, 0, 19, 18], n: 1 }, { edges: [17, 16, 15], n: 7, out: [[2.5, 4.5, 1.0]] }, { edges: [14], n: 1 }, { edges: [13], n: 6 }],
   rows: [
     { y: [6.3, 8.4], w: 1.15, lo: 6.6, hi: 7.9, frame: 0, posts: 'pilasters', sill: false },
@@ -339,22 +345,26 @@ const palace = (house: string, wall: string, trim: string, lines: FrontLine[], a
 function shadeOf(wall: string): string { return wall === '#e0cfc6' ? '#d2c0b4' : '#d0c4aa'; }
 const lesenes = (at: number[], line?: number): FrontMember => ({ is: 'pilaster', line, at, w: 0.42, y: [21.75, 24.45], d: 0.1, order: 'plain' });
 const PMX = ['pmx:19f1b859-f7bd-41c7-b95f-b3ad95e73aab', 'pmx:b43ecc16-7ef1-4609-a7f0-44b022660558', 'shops/shop-63.jpg'];
-const N26 = palace('w185698024', '#e0cfc6', '#e6dbd2', [{ edges: [8], n: 7 }, { edges: [7], n: 1 }, { edges: [6, 5, 4, 3, 2], n: 7 }, { edges: [1], n: 7 }], [], [
+const N26 = palace('w185698024', '#ddd0c9', '#e5dbd3', [{ edges: [8], n: 7 }, { edges: [7], n: 1 }, { edges: [6, 5, 4, 3, 2], n: 7 }, { edges: [1], n: 7 }], [], [
   lesenes([0.5, 1.5, 2.5, 3.5, 4.5, 5.5], 3), lesenes([0.5, 1.5, 2.5, 3.5, 4.5, 5.5], 2), { is: 'balustrade', y: 25.15, h: 0.95 },
 ], PMX);
 const A27 = [0.12, 0.31, 0.437, 0.563, 0.69, 0.88];
 const k27 = (t: number) => spot(A27, t);
 const TEAL = 'iron#5f8f8a';
-const N27 = palace('r1532200', '#ddd3bb', '#e3dac5', [{ edges: [0], at: A27, out: [[-1, k27(0.24), 0.22], [k27(0.76), 6, 0.22]] }], [0, 5], [
+const N27 = palace('r1532200', '#dad4bf', '#e0dac8', [{ edges: [0], at: A27, out: [[-1, k27(0.24), 0.22], [k27(0.76), 6, 0.22]] }], [0, 5], [
   { is: 'quoins', at: [-1, k27(0.2399)], y: [8.4, 20.1], w: 0.95, h: 0.5, m: RUST }, { is: 'quoins', at: [k27(0.7601), 6], y: [8.4, 20.1], w: 0.95, h: 0.5, m: RUST },
   lesenes([1.5, 2.5, 3.5]), { is: 'column', at: [-0.42, 0.72, 4.28, 5.42], r: 0.2, y: [21.8, 24.4], out: 0.24 },
   { is: 'pediment', over: [-0.9, 0.9], y: 25.4, h: 0.95, d: 0.45 }, { is: 'pediment', over: [4.1, 5.9], y: 25.4, h: 0.95, d: 0.45 },
   { is: 'balustrade', over: [0.95, 4.05], y: 25.15, h: 0.95 },
   { is: 'crystal', cage: true, over: [-0.98, k27(0.331)], y: 25.4, h: 5.1, deep: 6.55, m: TEAL }, { is: 'crystal', cage: true, over: [k27(0.763), 5.98], y: 25.4, h: 5.1, deep: 6.45, m: TEAL },
 ], PMX);
-const N28 = palace('r2480083', '#ddd4bf', '#e4dcc9', [{ edges: [14], n: 8 }], [], [
+const N28 = palace('r2480083', '#d8d4cc', '#e0dcd3', [{ edges: [14], n: 8 }], [], [
   { is: 'quoins', at: [8], y: [8.4, 20.1], w: 0.95, h: 0.5, m: RUST }, lesenes([0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5]), { is: 'balustrade', y: 25.15, h: 0.95 },
-  { is: 'text', s: 'UHRMACHERMEISTER RUDOLF HÜBNER', at: 3.5, y: 7.2, h: 0.5, m: '#e9e6df', z: 0.12 },
+  { is: 'text', s: 'UHRMACHERMEISTER', at: 1.75, y: 7.2, h: 0.5, m: '#e9e6df', z: 0.12 }, { is: 'text', s: 'RUDOLF HÜBNER', at: 5.05, y: 7.2, h: 0.5, m: '#e9e6df', z: 0.12 },
+  { is: 'sign', at: 3.5, y: 7.75, sign: { w: 1.35, h: 1.35, s: [], m: '#8d8f8e', ink: '#26282a', shape: 'clock', gap: 0.5 } },
+  { is: 'sign', at: 3.5, y: 6.5, sign: { w: 2.6, h: 0.62, s: ['HÜBNER'], m: '#54565a', ink: '#eceae4', gap: 0.9, fill: 0.55 } },
+  { is: 'sign', at: -0.7, y: 7.2, sign: { w: 1.9, h: 0.92, s: ['wienerin'], m: '#3c4853', ink: '#d9a441', fill: 0.42 } },
+  { is: 'sign', at: -0.7, y: 6.24, sign: { w: 1.9, h: 0.92, s: ['BRAMO'], m: '#e8e8e4', ink: '#4c5a66', fill: 0.5 } },
 ], PMX);
 
 /** Trattnerhof, two office houses of 1912: flat giant pilasters, close rows of narrow windows, a roof of sheet metal over the shops */
@@ -390,15 +400,21 @@ const giant = (g: ReturnType<typeof groups>, line: number): FrontMember[] => [
   { is: 'pilaster', line, at: g.line.at!.slice(1).map((_, i) => i + 0.5).filter((k) => !g.piers.some((q) => Math.abs(q - k) < 0.2)), w: 0.2, y: [12.9, 21.9], d: 0.1, order: 'plain' },
 ];
 const [G29, G29B, G29C] = [groups([10], 19, [4, 5, 4]), groups([11], 12.9, [4, 4]), groups([13], 39.3, [4, 4, 4, 4, 4, 4, 4])];
-const N29 = trattner('w107803498', '#c9c0ae', 27.6, [G29.line, G29B.line, G29C.line], [...giant(G29, 0), ...giant(G29B, 1), ...giant(G29C, 2)]);
+const N29 = trattner('w107803498', '#c9c0ae', 27.6, [G29.line, G29B.line, G29C.line], [...giant(G29, 0), ...giant(G29B, 1), ...giant(G29C, 2),
+  { is: 'sign', line: 0, at: 0.4, y: 7.3, z: 0.1, sign: { w: 1.9, h: 1.0, s: ['WORSEG', 'WIEN'], m: '#dfe3df', ink: '#3b4a44', shape: 'oval' } },
+]);
 const [G30, G30B, G30C, G30D] = [groups([7], 13.9, [5, 4]), groups([6], 5.2, [3]), groups([5], 6.1, [3]), groups([8], 13.7, [4, 4])];
 const N30 = trattner('w110548897', '#c8c1b1', 26.9, [G30D.line, G30.line, G30B.line, G30C.line], [
   ...giant(G30D, 0), ...giant(G30, 1), ...giant(G30B, 2), ...giant(G30C, 3), { is: 'wall', line: 3, over: [-1, 3], y: [23.4, 26.8], d: -0.45, back: 0.7 },
+  { is: 'sign', line: 1, at: 4.5, y: 7.5, z: 0.24, sign: { w: 2.5, h: 0.52, s: ['GERRY WEBER'], m: '#23272a', ink: '#eceae4', fill: 0.56 } },
+  { is: 'sign', line: 1, at: 4.5, y: 6.6, z: 0.24, sign: { w: 2.5, h: 0.8, s: ['WIENER STADTBRÄU'], m: '#a8343c', ink: '#f0e8d4', rim: true, fill: 0.5 } },
+  { is: 'sign', line: 1, at: -0.75, y: 7.6, z: 0.12, sign: { w: 2.3, h: 0.55, s: ['JANECKA'], m: 'glow#efeee8', ink: '#1d1d1f', fill: 0.62 } },
+  { is: 'sign', line: 1, at: -0.75, y: 6.5, z: 0.12, sign: { w: 2.0, h: 0.52, s: ['LONGINES'], m: '#1f2b45', ink: '#e8e6e0' } },
 ]);
 
 /** Graben 31: smooth pale stone of the fifties, tall windows over the shops, small ones above */
 const N31: FrontPlan = {
-  house: 'w185832579', photos: ['graben/life-4.jpg', 'pmx:60731d5b-c93c-409c-8afa-7024c4d711bc'], shop: 6.4, top: 28.7, wall: '#dbd7cc', trim: '#d2cdc0', sashes: 'sash#5b5650',
+  house: 'w185832579', photos: ['graben/life-4.jpg', 'pmx:60731d5b-c93c-409c-8afa-7024c4d711bc'], shop: 6.4, top: 28.7, wall: '#dbd7cd', trim: '#d1cdc2', sashes: 'sash#5b5650',
   lines: [{ edges: [3], n: 8 }],
   rows: [
     { y: [6.4, 11.4], w: 1.25, lo: 7.4, hi: 10.3, frame: 0.05, sill: false, rail: true, sash: [2, 0] },

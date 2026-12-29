@@ -22,8 +22,8 @@ let nx = 0;
 let nz = 0;
 let heights: Float32Array | null = null;
 
-/** Hills and hollows are drawn this many times as high; kerbs, walls and steps keep their size. */
-const RELIEF = 3;
+/** Hills and hollows are drawn this many times as high; 1: as surveyed, which is what someone on foot expects of doors and sills. */
+const RELIEF = 1;
 /** grid steps over which the ground is averaged to tell a hill from a wall */
 const HILL = 4;
 /** what that adds */

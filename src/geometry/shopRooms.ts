@@ -462,7 +462,9 @@ void sShelves( vec3 p, float half_, float top, float deep, int what, float seed 
   } else {
     vec3 t = c - vec3( 0.0, 0.0, deep * 0.5 );
     t.z = - t.z;
-    if ( sGoods == 13 || sGoods == 5 ) thing( sGoods, t, h, 1.0 ); else if ( sGoods == 4 ) thing( 4, t, h, 1.0 ); else if ( sGoods == 8 || sGoods == 9 ) thing( 8, t, vec4( h.x * 0.4, h.yzw ), 1.0 ); else if ( h.x > 0.8 ) thing( 8, t, vec4( 0.2, h.yzw ), 1.0 ); else thing( 3, t, vec4( h.x * 0.5, h.yzw ), 1.0 );
+    if ( sGoods == 13 || sGoods == 5 ) thing( sGoods, t, h, 1.0 ); else if ( sGoods == 4 ) thing( 4, t, h, 1.0 ); else if ( sGoods == 8 || sGoods == 9 ) thing( 8, t, vec4( h.x * 0.4, h.yzw ), 1.0 ); else if ( sGoods == 6 || sGoods == 10 ) thing( sGoods, t * 1.25, h, 0.8 );
+    else if ( sGoods == 11 ) { t.x -= 0.13 * ( clamp( floor( t.x / 0.13 ), - 1.0, 0.0 ) + 0.5 ); thing( 11, t, h, 1.0 ); sSafe = min( sSafe, within( t.x, 0.065 ) ); }
+    else if ( sGoods == 0 || sGoods > 11 || h.x > 0.8 ) thing( 8, t, vec4( 0.2, h.yzw ), 1.0 ); else thing( 3, t, vec4( h.x * 0.5, h.yzw ), 1.0 );
   }
   sSafe = min( sSafe, max( cell * 0.5 - abs( c.x ), max( all_, 0.0 ) ) + 0.012 );
 }
@@ -532,11 +534,16 @@ void sCounter( vec3 p, float half_, vec4 h ) {
   put( box3( p - vec3( 0.0, H * 0.5, 0.0 ), vec3( half_, H * 0.5, 0.29 ), 0.01 ), 5.0, vec4( sA.z, p.xy, 3.0 ) );
   put( box3( p - vec3( 0.0, H, 0.0 ), vec3( half_ + 0.05, 0.022, 0.35 ), 0.012 ), sB.z > 0.4 ? 17.0 : 5.0, vec4( sA.z, p.xz, 1.0 ) );
   vec3 on = p - vec3( 0.0, H + 0.022, 0.0 );
-  // coffee machine or till, cakes under glass
+  // coffee machine or till
   vec3 m = on - vec3( half_ * ( h.x > 0.5 ? 0.6 : - 0.6 ), 0.0, 0.08 );
   put( min( box3( m - vec3( 0.0, 0.21, 0.05 ), vec3( 0.32, 0.17, 0.16 ), 0.04 ), box3( m - vec3( 0.0, 0.03, 0.0 ), vec3( 0.34, 0.03, 0.22 ), 0.01 ) ), 6.0, vec4( 0.8 ) );
   vec3 c = on - vec3( half_ * ( h.x > 0.5 ? - 0.3 : 0.3 ), 0.0, 0.0 );
-  if ( abs( c.x ) < 0.75 ) { float i = floor( c.x / 0.34 ); thing( 9, c - vec3( ( i + 0.5 ) * 0.34, 0.0, 0.0 ), sHash( vec2( i, h.y * 99.0 ) ), 1.0 ); sSafe = min( sSafe, 0.17 - abs( c.x - ( i + 0.5 ) * 0.34 ) + 0.02 ); }
+  // cakes where there is coffee; elsewhere what the shop sells, or flowers
+  if ( sHall != 1 && sGoods != 9 ) {
+    if ( sGoods == 10 ) thing( 10, c * 1.4, h, 0.714 );
+    else if ( sGoods == 11 ) { float i = clamp( floor( c.x / 0.14 ), - 2.0, 1.0 ); thing( 11, c - vec3( ( i + 0.5 ) * 0.14, 0.0, 0.0 ), sHash( vec2( i, h.y * 99.0 ) ), 1.0 ); sSafe = min( sSafe, within( c.x - ( i + 0.5 ) * 0.14, 0.07 ) ); }
+    else if ( sHall != 3 ) thing( 12, c * 1.3, h, 0.77 );
+  } else if ( abs( c.x ) < 0.75 ) { float i = floor( c.x / 0.34 ); thing( 9, c - vec3( ( i + 0.5 ) * 0.34, 0.0, 0.0 ), sHash( vec2( i, h.y * 99.0 ) ), 1.0 ); sSafe = min( sSafe, 0.17 - abs( c.x - ( i + 0.5 ) * 0.34 ) + 0.02 ); }
   // whoever serves stands behind it
   someone( p - vec3( half_ * ( h.y - 0.5 ), 0.0, 0.62 ), h.wzxy, false );
   if ( sHall == 3 || sHall == 1 && h.z > 0.5 ) {
@@ -594,7 +601,7 @@ void sStand( vec3 p, vec4 h ) {
     float i = clamp( floor( p.x / 0.3 ), - 2.0, 1.0 );
     vec3 on = p - vec3( ( i + 0.5 ) * 0.3, H, 0.0 );
     vec4 k = sHash( vec2( i, h.x * 63.0 ) );
-    if ( sGoods == 9 || sGoods == 10 ) thing( 9, on * 1.15, vec4( 0.0, k.yzw ), 0.87 ); else if ( sGoods == 11 ) thing( 11, on, k, 1.0 ); else thing( 5, on, k, 1.0 );
+    if ( sGoods == 9 ) thing( 9, on * 1.15, vec4( 0.0, k.yzw ), 0.87 ); else if ( sGoods == 10 ) thing( 10, on * 2.1, k, 0.476 ); else if ( sGoods == 11 ) thing( 11, on, k, 1.0 ); else thing( 5, on, k, 1.0 );
     sSafe = min( sSafe, within( on.x, 0.15 ) );
     return;
   }
@@ -660,6 +667,9 @@ vec2 sLampGrid() { return max( vec2( 1.0 ), floor( sBox.xz / ( sLamps == 4 ? 3.4
 vec3 sLampAt( vec3 p ) {
   vec2 n = sLampGrid(), c = sBox.xz / n;
   vec2 at = ( clamp( floor( p.xz / c ), vec2( 0.0 ), n - 1.0 ) + 0.5 ) * c;
+  // between the beams, not across them
+  if ( sCeil == 1 ) at = ( floor( min( at, sBox.xz - 0.6 ) / 1.15 ) + 0.5 ) * 1.15;
+  else if ( sCeil == 3 ) at.x = ( floor( min( at.x, sBox.x - 0.6 ) / 0.95 - 0.25 ) + 0.75 ) * 0.95;
   float drop = sLamps == 1 ? 1.05 + 0.35 * sA.w : sLamps == 2 ? 0.75 : sLamps == 4 ? 1.0 : 0.06;
   return vec3( at.x, max( 2.05, sBox.y - drop ), at.y );
 }
@@ -973,7 +983,7 @@ vec4 sLook( vec3 p, vec3 n, float id, vec4 at, out float shine ) {
     if ( sCeil == 3 && abs( fract( p.x / 0.95 + 0.25 ) - 0.5 ) * 0.95 < 0.088 ) c = sWood( sA.z );
     if ( sLamps == 0 || sLamps == 3 ) {
       vec3 l = sLampAt( p );
-      if ( sLamps == 3 ) { vec2 q = abs( p.xz - l.xz ) - vec2( 0.58, 0.14 ); if ( max( q.x, q.y ) < 0.0 ) return vec4( vec3( 1.0, 0.95, 0.86 ), 2.6 ); }
+      if ( sLamps == 3 ) { vec2 q = abs( p.xz - l.xz ) - ( sCeil == 1 ? vec2( 0.4, 0.26 ) : sCeil == 3 ? vec2( 0.14, 0.58 ) : vec2( 0.58, 0.14 ) ); if ( max( q.x, q.y ) < 0.0 ) return vec4( vec3( 1.0, 0.95, 0.86 ), 2.6 ); }
       else { vec2 q = p.xz - l.xz; float r = length( q ); if ( r < 0.05 ) return vec4( vec3( 1.0, 0.9, 0.72 ), 3.2 ); if ( r < 0.062 ) c *= 0.5; }
     }
     return vec4( c * ( 0.92 + 0.16 * grain.r ), 0.0 );
@@ -1196,6 +1206,8 @@ float vFacing = max( dot( toEye, vOut ), 0.04 );
   int code = int( vRoom.z + 0.5 );
   sGoods = code & 15; sHall = ( code >> 4 ) & 15; sBack = ( code >> 8 ) & 15; sSide = ( code >> 12 ) & 15; sLamps = ( code >> 16 ) & 7; sCeil = ( code >> 19 ) & 3;
   sServes = ( ( code >> 21 ) & 1 ) == 1;
+  // flat panels do not fit into a vault
+  if ( sCeil == 2 && sLamps == 3 ) sLamps = 0;
 }
 bool empty = vRoom.z > 8388607.0, door = mod( vRoom.z, 8388608.0 ) > 4194303.0;
 sSeed = vShop.z;

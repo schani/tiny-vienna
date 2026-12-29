@@ -64,7 +64,7 @@ import { fetchScans, SCANS } from './render/scans';
 import { breath, due } from './render/breath';
 import type { GridLamp } from './render/lightGrid';
 import { eveningAt, seasonOf, type Season, type Weather } from './render/sky';
-import { resolveWallColor } from './palette';
+import { painted, resolveWallColor } from './palette';
 import { Tour } from './tour';
 
 /** stacks that smoke */
@@ -106,7 +106,7 @@ async function init() {
   const [statueRecords, shops, contextMeta, views, ridges, facades, streetscape] = await Promise.all([
     loadStatueRecords(), read<ShopData>('shops', null!), read<ContextMeta>('meta', []),
     need('./data/statue-views.json', (r) => r.json() as Promise<Record<string, [number, number]>>),
-    read<Roofs['ridges']>('ridges', {}), read<Record<string, FacadeRecord>>('facades', {}), read<StreetscapeData | null>('streetscape', null),
+    read<Roofs['ridges']>('ridges', {}), read<Record<string, FacadeRecord>>('facades', {}).then(painted), read<StreetscapeData | null>('streetscape', null),
     loadTerrain(),
   ]);
   setStreetscapeData(streetscape);
@@ -971,7 +971,9 @@ async function init() {
   await covered;
   go();
   const roofOf = roofKeys(allBuildings);
-  const byPlan = (i: number): boolean => !skip.has(i) && !WALKS.some((w) => w.open.some((ring) => ring.some(([x, z]) => footprints.at(x, z).includes(i))));
+  // a house somebody can walk through does not hide what lies behind it
+  const passable = new Set(WALKS.flatMap((w) => w.open.flatMap((ring) => ring.flatMap(([x, z]) => footprints.at(x, z)))));
+  const byPlan = (i: number): boolean => !skip.has(i) && !passable.has(i);
   painter.horizon = params.has('allhouses') ? null : new Horizon(raisedBuildings, byPlan, (i) => roofs?.models.get(roofOf[i])?.outline[0]?.map((e) => buildingBase(i) + Math.min(...e.spans.flatMap((s) => [s.ya, s.yb]))) ?? null);
   const makeStands = (ahead?: Area) => sections.standIns(allBuildings, (i) => ({ wall: facades[allBuildings[i].id]?.wall, roof: roofTone(roofs, roofOf[i]) }), ahead);
   /** What has to stand before the city opens, if a picture covers the rest: metres up the screen from its middle. */
@@ -981,6 +983,8 @@ async function init() {
   /** While the workers build the last parts, all that the first picture needs besides them. */
   const rehearse = async () => {
     await makeStands(middle());
+    await living.peopled.catch(console.error);
+    for (const part of [scene, living.parked, indoors.doors.group]) pipeline.prepare(scene, controller.camera, part);
     await compiled(renderer);
     living.update(0);
     await breath();
@@ -1110,8 +1114,8 @@ async function init() {
     indoors.update(camera.position, outside(), dt);
     facade.update(camera.position);
     mow(indoors.within ? null : { x: at.x, z: at.z, ahead: [-e[8] / flat, -e[10] / flat], pixel: [0, (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / pipeline.grid.h], high: 1 });
-    // by day eyes get used to the shade of a narrow street
-    if (!indoors.within) pipeline.adapt(dt);
+    // by day eyes get used to the shade of a narrow street; under a roof they forget it, or they would be dazzled twice on coming out
+    pipeline.adapt(dt);
     pipeline.setEyes(indoors.exposure * dark(), indoors.within, 1 - Math.max(atmosphere.look.night, indoors.within));
     pipeline.render((target) => painter.walk(target, camera, atmosphere.look.night, indoors, facade, atmosphere.look.windows));
     air.density = clear;

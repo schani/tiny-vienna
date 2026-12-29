@@ -369,6 +369,8 @@ export const SHOP_OVERRIDES: Record<string, Partial2> = {
   ),
   // commons: Generalihof 64121 in A-1010 Wien.jpg — Graben 13: white wall with gilt letters, black windows in reddish stone frames
   'Anton Heldwein': { label: 'Heldwein', frame: 'stone', frameCol: '#e9e5dd', letters: 'wall', letterCol: '#a8843c', display: 'jewelry', noBlade: true, awningCol: undefined, arched: false, maxSpan: 2 },
+  // commons: E. Braun & Co. Am Graben 8 Spiegelgasse in Wien.JPG — the portal of the old outfitter: green-black marble, bronze frames
+  n2773679894: { frame: 'stone', frameCol: '#2b3732', fasciaCol: '#232d2a', letterCol: '#c9a04c', display: 'fashion', noBlade: true, awningCol: undefined, arched: false, maxSpan: 5 },
   // commons: Generalihof 64121 in A-1010 Wien.jpg — pale grey stone front, dark letters
   Coccinelle: { frame: 'stone', frameCol: '#c9ccce', fasciaCol: '#c9ccce', letterCol: '#2b2b2b', display: 'bags', noBlade: true, awningCol: undefined, arched: false, maxSpan: 1 },
   // commons: Wien 01 Bognergasse b.jpg — tall black openings in grey stone, white letters
@@ -546,7 +548,7 @@ export const SHOP_OVERRIDES: Record<string, Partial2> = {
   // commons: Wien-Innenstadt, das südliche Ende der Rotenturmstraße.JPG — violet-blue lit sign with a pair of glasses
   'Ihre Brille - Augenoptik': { label: 'Ihre Brille', frame: 'modern', frameCol: '#2b3358', fasciaCol: '#2d3b8a', letterCol: '#eef0fa', litSign: true, display: 'optician', bladeBg: '#5a6ae0', bladeFg: '#ffffff', bladeLit: true, bladeText: 'Ihre Brille', bladeW: 1.2, bladeH: 1, awningCol: undefined, maxSpan: 1 },
   // commons: Wien-Innenstadt, das südliche Ende der Rotenturmstraße.JPG — dark blade with white letters
-  'Juwelier Arnold': { frame: 'wood', frameCol: '#4a2a1c', letterCol: '#e8d9b8', display: 'watches', bladeBg: '#6a2f1e', bladeFg: '#f2ead8', bladeText: 'E. Arnold UHREN', awningCol: undefined, maxSpan: 1 },
+  'Juwelier Arnold': { frame: 'wood', frameCol: '#4a2a1c', letterCol: '#e8d9b8', display: 'watches', noBlade: true, awningCol: undefined, maxSpan: 1 },
   // commons: Wien, die Straße Wollzeile.jpg — dark red fascia and blade, white letters
   Herder: { frame: 'modern', frameCol: '#2a2a2c', fasciaCol: '#6e1f2c', letterCol: '#f2ecec', display: 'books', bladeBg: '#6e1f2c', bladeFg: '#f2ecec', bladeW: 1.3, bladeH: 0.6, awningCol: undefined, maxSpan: 3 },
   // commons: Wien 01 Köllnerhofgasse a.jpg — dark red front, white triangular board

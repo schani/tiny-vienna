@@ -2,14 +2,15 @@ import type { Pt2 } from '../../types';
 import { area, Part, type V3, type Win } from './iconicKit';
 import { courtWall } from './looshaus';
 import { shrub, volute } from './palaceKit';
+import { hang } from '../fronts/signs';
 
 /**
  * Grabenhof, Graben 14–15 (Otto Wagner and Otto Thienemann, 1876), OSM 'r2480159' and 'r2480162'.
  * Fronts from reference/streets/heroes/grabenhof, roof from the city's LOD2.1 model and the 2025 orthophoto.
  */
-const CREAM = '#ddd0b6';
-const TRIM = '#e4d8c0';
-const RUST = '#cdbb99';
+const CREAM = '#d9d0c1';
+const TRIM = '#e0d8ca';
+const RUST = '#c6bcaa';
 const GREY = 'slab#8b8983';
 const MARBLE = '#a87e70';
 const WOOD = '#54372c';
@@ -195,6 +196,8 @@ export function buildGrabenhof(): Part {
       q.box(col, x - 0.05, x + 0.05, 4.2, 5.1, 0.3, 1.15);
       q.box('#19191a', x - 0.03, x + 0.03, 5.1, 5.16, 0, 1.15);
     }
+    hang(q, { w: 1.7, h: 1.4, s: ['', 'MaxMara'], m: '#1f1e20', ink: '#e8e4da', fill: 0.42, gap: 0.2 }, (GRABEN[0] + GRABEN[1]) / 2, 6.05, 0.3);
+    hang(q, { w: 1.75, h: 1.55, s: ['BB', 'BIJOU BRIGITTE'], m: '#24272b', ink: '#e8e8e4', fill: 0.62, gap: 0.2 }, (GRABEN[2] + GRABEN[3]) / 2, 6.3, 0.3);
     colonnade(q, PAV, 8, bay);
     greyFront(q, 0, PAV, 0.35, [3.75], [1.1, 6.5]);
     greyFront(q, LEN - PAV, LEN - R + 0.1, 0.35, [LEN - 4.1], [LEN - 6.6, LEN - 1.6]);

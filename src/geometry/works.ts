@@ -23,6 +23,7 @@ import { mergeStatic, type Lod } from './mergeStatic';
 import { pack, type Parcel } from './parcel';
 import type { Roofs } from './roofModel';
 import type { ShopData } from './shopfronts';
+import { painted } from '../palette';
 import { buildStands } from './stands';
 import { fetchKept, keep } from './store';
 import { buildStreets, type RoadsDetail, type Tile } from './streets';
@@ -116,10 +117,11 @@ export class Workshop {
   private async open({ files, around, landmarks }: typeof this.given): Promise<Open> {
     const json = async <T>(f: FileName, none: T): Promise<T> => (files[f] ? (JSON.parse(await files[f].text()) as T) : none);
     const bin = async (f: FileName) => (await files[f]?.arrayBuffer()) ?? null;
-    const [data, shops, streetscape, roads, meta, facades, ridges, roofsBin] = await Promise.all([
+    const [data, shops, streetscape, roads, meta, notes, ridges, roofsBin] = await Promise.all([
       json<CityData>('city', null!), json<ShopData>('shops', null!), json<StreetscapeData | null>('streetscape', null), json<RoadsDetail | null>('roads', null),
       json<ContextMeta>('meta', []), json<Record<string, FacadeRecord>>('facades', {}), json<Roofs['ridges']>('ridges', {}), bin('roofs'),
     ]);
+    const facades = painted(notes);
     setStreetscapeData(streetscape);
     await cratesReady;
     const roofs = openRoofs(roofsBin, ridges);

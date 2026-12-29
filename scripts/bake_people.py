@@ -3,7 +3,7 @@
   python scripts/bake_people.py <folder with <name>/<name>.fbx and its textures>
 
 Each stands upright afterwards with the arms hanging, on the legs the walkers have (src/geometry/life/bodies.ts), so the shader that moves
-the crowd moves them too. people.bin: a table, corners and triangles at three finenesses; <name>.webp: body and head side by side;
+the crowd moves them too. people.bin: a table, corners and triangles at three finenesses (then run node scripts/pack_people.mjs); <name>.webp: body and head side by side;
 <name>-hair.webp: strands with their gaps.
 """
 import glob, json, os, subprocess, sys, tempfile
