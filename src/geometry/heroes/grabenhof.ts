@@ -7,9 +7,9 @@ import { shrub, volute } from './palaceKit';
  * Grabenhof, Graben 14–15 (Otto Wagner and Otto Thienemann, 1876), OSM 'r2480159' and 'r2480162'.
  * Fronts from reference/streets/heroes/grabenhof, roof from the city's LOD2.1 model and the 2025 orthophoto.
  */
-const CREAM = '#ddd0b6';
-const TRIM = '#e4d8c0';
-const RUST = '#cdbb99';
+const CREAM = '#d9d0c1';
+const TRIM = '#e0d8ca';
+const RUST = '#c6bcaa';
 const GREY = 'slab#8b8983';
 const MARBLE = '#a87e70';
 const WOOD = '#54372c';

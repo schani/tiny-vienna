@@ -64,7 +64,7 @@ import { fetchScans, SCANS } from './render/scans';
 import { breath, due } from './render/breath';
 import type { GridLamp } from './render/lightGrid';
 import { eveningAt, seasonOf, type Season, type Weather } from './render/sky';
-import { resolveWallColor } from './palette';
+import { painted, resolveWallColor } from './palette';
 import { Tour } from './tour';
 
 /** stacks that smoke */
@@ -106,7 +106,7 @@ async function init() {
   const [statueRecords, shops, contextMeta, views, ridges, facades, streetscape] = await Promise.all([
     loadStatueRecords(), read<ShopData>('shops', null!), read<ContextMeta>('meta', []),
     need('./data/statue-views.json', (r) => r.json() as Promise<Record<string, [number, number]>>),
-    read<Roofs['ridges']>('ridges', {}), read<Record<string, FacadeRecord>>('facades', {}), read<StreetscapeData | null>('streetscape', null),
+    read<Roofs['ridges']>('ridges', {}), read<Record<string, FacadeRecord>>('facades', {}).then(painted), read<StreetscapeData | null>('streetscape', null),
     loadTerrain(),
   ]);
   setStreetscapeData(streetscape);

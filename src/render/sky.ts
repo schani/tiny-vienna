@@ -87,21 +87,32 @@ const clear = (deg: number) => {
   const up = Math.max(0.002, Math.sin(THREE.MathUtils.degToRad(deg)));
   return { sun: 125 * Math.exp(-0.26 / up), sky: 1.2 * (0.8 + 15.5 * Math.sqrt(up)) };
 };
-const DAYLIGHT: Array<{ at: number; unit: number; sun: THREE.Color; zenith: THREE.Color; horizon: THREE.Color }> = (
-  [
-    [8, 6, '#ffc78c', [0.075, 0.18, 0.36], [0.66, 0.5, 0.36]],
-    [17, 11.5, '#ffe3bf', [0.055, 0.155, 0.36], [0.45, 0.46, 0.5]],
-    [30, 14.2, '#fff1dc', [0.052, 0.16, 0.38], [0.34, 0.43, 0.56]],
-    [45, 15.4, '#fff5e2', [0.055, 0.17, 0.4], [0.33, 0.43, 0.58]],
-  ] as Array<[number, number, string, [number, number, number], [number, number, number]]>
-).map(([at, unit, sun, zenith, horizon]) => ({ at, unit, sun: new THREE.Color(sun), zenith: new THREE.Color(...zenith), horizon: new THREE.Color(...horizon) }));
 /** under a closed cover: the sky on open ground, in units of the picture, and how bright the cover is there on the whole */
 const COVERED = { rain: 2.8, snow: 2.9, fog: 2.7 };
 
 const luminance = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-/** what a blue sky sheds, for a camera set to the colour of the sun */
-const BLUE = new THREE.Color(0.5, 0.68, 0.98);
-const [sunHue, zenithHue, horizonHue] = [new THREE.Color(), new THREE.Color(), new THREE.Color()];
+/** what a blue sky sheds */
+const BLUE: [number, number, number] = [0.5, 0.68, 0.98];
+/** Third: how much of the sun's own colour the camera takes for white. Paving in the sun is grey on photographs of the day. */
+const DAYLIGHT: Array<{ at: number; unit: number; sun: THREE.Color; blue: THREE.Color; zenith: THREE.Color; horizon: THREE.Color }> = (
+  [
+    [8, 6, 0.3, '#ffc78c', [0.075, 0.18, 0.36], [0.66, 0.5, 0.36]],
+    [17, 11.5, 0.5, '#ffe3bf', [0.055, 0.155, 0.36], [0.45, 0.46, 0.5]],
+    [30, 14.2, 0.65, '#fff1dc', [0.052, 0.16, 0.38], [0.34, 0.43, 0.56]],
+    [45, 15.4, 0.65, '#fff5e2', [0.055, 0.17, 0.4], [0.33, 0.43, 0.58]],
+  ] as Array<[number, number, number, string, [number, number, number], [number, number, number]]>
+).map(([at, unit, white, sun, zenith, horizon]) => {
+  const light = new THREE.Color(sun), cast = [light.r, light.g, light.b].map((v) => v ** -white);
+  /** the same light as the camera takes it down, no brighter */
+  const seen = (r: number, g: number, b: number) => {
+    const c = new THREE.Color(r, g, b), was = luminance(c);
+    c.setRGB(r * cast[0], g * cast[1], b * cast[2]);
+    return c.multiplyScalar(was / luminance(c));
+  };
+  return { at, unit, sun: seen(light.r, light.g, light.b), blue: seen(...BLUE), zenith: seen(...zenith), horizon: seen(...horizon) };
+});
+
+const [sunHue, blueHue, zenithHue, horizonHue] = [new THREE.Color(), new THREE.Color(), new THREE.Color(), new THREE.Color()];
 
 /** puts the measured day in the place of the painted one; dusk and night stay as they are */
 function measured(deg: number, out: Look): void {
@@ -110,7 +121,7 @@ function measured(deg: number, out: Look): void {
   const i = Math.max(1, DAYLIGHT.findIndex((k) => k.at > deg)), b = DAYLIGHT[deg >= 45 ? 3 : i], a = DAYLIGHT[deg >= 45 ? 3 : i - 1];
   const t = a === b ? 0 : THREE.MathUtils.clamp((deg - a.at) / (b.at - a.at), 0, 1);
   const unit = a.unit + (b.unit - a.unit) * t, { sun, sky } = clear(deg);
-  out.skyLight.lerp(BLUE, share);
+  out.skyLight.lerp(blueHue.lerpColors(a.blue, b.blue, t), share);
   out.sun.lerp(sunHue.lerpColors(a.sun, b.sun, t), share);
   out.zenith.lerp(zenithHue.lerpColors(a.zenith, b.zenith, t), share);
   out.horizon.lerp(horizonHue.lerpColors(a.horizon, b.horizon, t), share);

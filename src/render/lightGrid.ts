@@ -389,7 +389,7 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
   paint.width = w;
   paint.height = h;
   const ctx = paint.getContext('2d')!;
-  ctx.fillStyle = '#d9cdb6';
+  ctx.fillStyle = '#cdc8bd';
   ctx.fillRect(0, 0, w, h);
   for (const { outer, color } of src.walls) {
     ctx.fillStyle = ctx.strokeStyle = color;

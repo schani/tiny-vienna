@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { BuildingRecord } from './types';
+import type { BuildingRecord, FacadeRecord } from './types';
 
 export type BuildingArchetype =
   | 'gruenderzeit'
@@ -262,6 +262,31 @@ export function classifyBuildingArchetype(b: BuildingRecord): BuildingArchetype 
   }
 
   return 'gruenderzeit';
+}
+
+/** Lab chroma of a colour in linear light: 0 grey, 10 cream, 40 the yellow of Schönbrunn */
+function chroma({ r, g, b }: THREE.Color): number {
+  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const [x, y, z] = [f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505), f(0.2126 * r + 0.7152 * g + 0.0722 * b), f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089)];
+  return Math.hypot(500 * (x - y), 200 * (y - z));
+}
+/**
+ * Colours of walls were noted from photographs in the sun, and memory makes cream yellower than it is. Against the same walls on nineteen photographs
+ * whites are right, creams have twice the colour they should, clear yellows half as much again.
+ */
+export function paintOf(noted: string): string {
+  const c = new THREE.Color(noted), was = chroma(c), y = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  if (was <= 5) return noted;
+  const k = (was < 20 ? 5 + 0.42 * (was - 5) : 11.3 + 0.83 * (was - 20)) / was;
+  return `#${c.setRGB(y + (c.r - y) * k, y + (c.g - y) * k, y + (c.b - y) * k).getHexString()}`;
+}
+/** the notes of public/data/facades.json with paint as it is */
+export function painted(notes: Record<string, FacadeRecord>): Record<string, FacadeRecord> {
+  for (const f of Object.values(notes)) {
+    for (const k of ['wall', 'base', 'trim'] as const) if (f[k]) f[k] = paintOf(f[k]);
+    for (const o of f.features ?? []) if (o.type === 'bay' && o.wall) o.wall = paintOf(o.wall);
+  }
+  return notes;
 }
 
 export function resolveWallColor(b: BuildingRecord): THREE.Color {
