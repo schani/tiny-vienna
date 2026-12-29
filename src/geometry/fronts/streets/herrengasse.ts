@@ -1,6 +1,8 @@
 import type { FrontMember, FrontPlan, Pieces } from '../plan';
 import { BAT, POR, barock } from './herrengasseBarock';
 import { BANK, ZIR, ecken } from './herrengasseEcken';
+import { HAR, KUF, TEI, freyung, hardeggSide } from './herrengasseFreyung';
+import { HER, herberstein } from './herrengasseHerberstein';
 import { HOF, STY, hotels } from './herrengasseHotels';
 import { GOV, LAND, gov, land } from './herrengasseLand';
 import { MOL, WIL, palais } from './herrengassePalais';
@@ -239,5 +241,85 @@ const N10: FrontPlan = {
   ],
 };
 
-export const fronts: FrontPlan[] = [N21, N13, N11, N9, N5, N19, N23, N17, N15, N12, N10];
-export const pieces: Pieces = { ...own.trauttmansdorff, ...land, ...gov, ...palais, ...barock, ...ecken, ...hotels };
+// ---------------------------------------------------------------- Palais Herberstein
+
+const four = (L: number, a: number): number[] => Array.from({ length: 4 }, (_, i) => (a + (i * (L - 2 * a)) / 3) / L), step = (edge: number) => ({ edges: [edge], at: [] });
+const perched = { 1: { lo: 10.66 } };
+const HERS: FrontPlan = {
+  house: 'w185412001', photos: ['commons:Wien - Palais Herberstein (2010).jpg', 'commons:Café Griensteidl building Michaelerplatz.jpg', 'commons:Michaelerplatz 2 building in Vienna 2022-02-20 1.jpg', 'commons:Wien - Palais Herberstein, Portal Schauflergasse2.jpg'], shop: -1, open: true, top: 27.3, wall: HER.wall, trim: HER.trim, sashes: HER.sash,
+  lines: [
+    { edges: [1], at: [0.5], rows: perched }, step(2), { edges: [3], at: four(12.22, 1.62) }, step(4), { edges: [5], at: [2.5 / 13.2, 0.5, 10.7 / 13.2], rows: { 1: { bays: { 1: { lo: 10.66 } } } } }, step(6), { edges: [7], at: four(12.55, 1.66) }, step(8), { edges: [9], at: [0.5], rows: perched }, step(10),
+    { edges: [11, 12, 13, 14, 15, 16, 17], at: [] },
+    step(18), { edges: [19, 20, 21, 22, 23], at: [0.5], rows: perched }, step(24), { edges: [25, 26, 27], at: four(13.195, 1.75) }, step(28), { edges: [29, 30, 31, 32, 33, 34, 35], at: [0.5], rows: perched },
+  ],
+  rows: [
+    { y: [-1, 10.3], at: [], lines: [1, 3, 5, 7, 9, 11, 13, 15] },
+    { y: [10.3, 16.9], w: 1.35, lo: 11.3, hi: 14.95, arch: true, frame: 0.17, sill: false },
+    { y: [16.9, 21], w: 1.25, lo: 17.45, hi: 19.8, frame: 0.16, sill: false, sash: [2, 3] },
+    { y: [21, 27.3], w: 1.15, lo: 22.7, hi: 24.4, frame: 0.16, sill: false, sash: [2, 2] },
+  ],
+  members: [
+    ...['A', 'B', 'C', 'D', 'E'].flatMap((k, i) => set(`Her${k}`, i * 2, 0, [-1])), ...set('HerCorner', 10, 0, [-1]), ...['F', 'G', 'H'].flatMap((k, i) => set(`Her${k}`, 12 + i * 2, 0, [-1])),
+    ...[[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [11, 12, 13, 14, 15, 16]].flatMap((line): FrontMember[] => [
+      { is: 'belt', y: [10.28, 10.64], d: 0.26, line }, { is: 'belt', y: [20.7, 21.56], d: 0.4, line }, { is: 'belt', y: [25.66, 25.9], d: 0.14, line },
+      { is: 'cornice', y: [26.3, 27.4], d: 1.0, under: 'blocks', step: 0.82, roof: HER.roof, line },
+    ]),
+    { is: 'flag', line: 8, at: [0.78], y: 11.6, z: 0.3, flag: { m: ['#c0303c'], pole: 4.6, rise: 84, w: 2.6, h: 0.9, s: 'VICTORINOX', ink: '#efe9e4' } },
+  ],
+};
+
+// ---------------------------------------------------------------- Freyung 1, Palais Hardegg
+
+const N1: FrontPlan = {
+  house: 'context-473', photos: ['commons:Palais Hardegg Freyung 1.jpg', 'commons:Wien-Innenstadt, Palais Hardegg.jpg'], shop: -1, open: true, top: 24.9, wall: HAR.wall, trim: HAR.trim, rough: HAR.rough, sashes: HAR.sash,
+  lines: [{ edges: [6], at: hardeggSide.map((x) => x / HAR.side), rows: { 1: { bays: {} }, 2: { bays: {} }, 3: { bays: {} }, 4: { bays: {} } } }, { edges: [7], at: HAR.axes.map((x) => x / HAR.length) }],
+  rows: [
+    none,
+    { y: [5.95, 11.75], w: 1.42, lo: 7.4, hi: 10.1, frame: 0.24, sill: false, head: 'slab', frieze: 0.42, out: 0.34, sash: [2, 3], face: 'joints', course: 0.5, len: 1.5, bays: { 4: { w: 2.6, head: 'none', sash: [4, 3] }, 0: { head: 'none' }, 8: { head: 'none' } } },
+    { y: [11.75, 16.6], w: 1.36, lo: 12.5, hi: 14.75, frame: 0.26, sill: false, head: 'slab', frieze: 0.26, out: 0.3, sash: [2, 3], face: 'joints', course: 0.5, len: 1.5, bays: { 4: { w: 3.0, parts: 2, post: 0.36, sash: undefined, lo: 12.75 } } },
+    { y: [16.6, 19.95], w: 1.3, lo: 17.2, hi: 18.9, frame: 0.24, sill: false, head: 'slab', frieze: 0.16, out: 0.22, sash: [2, 2], face: 'joints', course: 0.5, len: 1.5, bays: { 4: { w: 2.9, parts: 2, post: 0.36, sash: undefined } } },
+    { y: [19.95, 24.9], w: 1.24, lo: 20.35, hi: 21.95, frame: 0.2, sill: false, head: 'segment', frieze: 0.04, rise: 0.2, out: 0.2, sash: [2, 2], face: 'joints', course: 0.5, len: 1.5, bays: { 4: { w: 2.8, parts: 2, post: 0.36, sash: undefined } } },
+  ],
+  members: [
+    ...set('HarSide', 0, 0, [-1]), ...set('HarMain', 1, 0, [-1]), { is: 'belt', y: [5.92, 6.24], d: 0.3 }, { is: 'belt', y: [6.96, 7.16], d: 0.18 }, { is: 'belt', y: [11.72, 11.86], d: 0.1 }, { is: 'belt', y: [12.04, 12.2], d: 0.16 }, { is: 'belt', y: [16.5, 17.0], d: 0.26, teeth: true }, { is: 'belt', y: [22.98, 23.08], d: 0.08 },
+    { is: 'cornice', y: [23.5, 24.95], d: 1.0, under: 'corbels', step: 0.56, roof: 'metal#6d7470' },
+  ],
+};
+
+// ---------------------------------------------------------------- Teinfaltstraße 1, two records
+
+const teiRows: FrontPlan['rows'] = [
+  none,
+  { y: [6.4, 11.4], w: 1.42, lo: 6.95, hi: 9.45, frame: 0.17, sill: false, sash: [2, 0] },
+  { y: [11.4, 16.4], w: 1.22, lo: 11.65, hi: 14.0, frame: 0.17, sill: false, sash: [2, 0] },
+  { y: [16.4, 22.7], w: 1.16, lo: 16.95, hi: 18.95, frame: 0.17, sill: false, sash: [2, 0] },
+];
+const teiMembers: FrontMember[] = [{ is: 'belt', y: [5.95, 6.42], d: 0.32 }, { is: 'belt', y: [14.78, 14.9], d: 0.1 }, { is: 'belt', y: [15.8, 16.45], d: 0.42 }, { is: 'belt', y: [21.05, 21.3], d: 0.14 }];
+const teinfalt = { photos: ['commons:Teinfaltstrasse 1.jpg'], shop: -1, open: true, top: 22.7, wall: TEI.wall, trim: TEI.trim, sashes: TEI.sash, rows: teiRows };
+const TEI1: FrontPlan = { house: 'context-800', ...teinfalt, lines: [{ edges: [11], at: TEI.axes.map((x) => x / TEI.length) }], members: [...set('TeiMain', 0, 0, [-1]), ...teiMembers] };
+const TEI2: FrontPlan = { house: 'context-811', ...teinfalt, lines: [{ edges: [3], at: [1.7 / TEI.corner] }, { edges: [0], at: [] }, { edges: [1], at: [2.1 / TEI.side, 5.6 / TEI.side] }], members: [...set('TeiCorner', 0, 0, [-1]), ...set('TeiRound', 1, 0, [-1]), ...set('TeiSide', 2, 0, [-1]), ...teiMembers, { is: 'cornice', y: [22.3, 22.82], d: 1.0, under: 'none', roof: 'metal#7a7468' }] };
+
+// ---------------------------------------------------------------- Freyung 8
+
+const N8: FrontPlan = {
+  house: 'context-883', photos: ['commons:Wien-Innere Stadt - Verfassungsgerichtshof und Kunstforum.jpg', 'commons:Freyung8.jpg', 'commons:BA-CA Kunstforum (ehem. Österr. Creditanstalt für Handel und Gewerbe).jpg', 'commons:Creditanstalt, Freyung 8, Vienna, 2019.jpg', 'commons:Freyung Banks.jpg'], shop: -1, open: true, top: 26.3, wall: KUF.wall, trim: KUF.trim, sashes: KUF.sash,
+  lines: [
+    { edges: Array.from({ length: 46 }, (_, i) => i), at: KUF.axes.map((x) => x / KUF.length), rows: { 1: { bays: { 0: { w: 1.6, hi: 13.0 }, 6: { w: 1.6, hi: 13.0 } } }, 2: { bays: { 0: { w: 3.9, parts: 3, post: 0.36, sash: undefined, frame: 0.2 }, 6: { w: 3.9, parts: 3, post: 0.36, sash: undefined, frame: 0.2 } } }, 3: { bays: { 0: { w: 3.7, parts: 3, post: 0.34, sash: undefined }, 6: { w: 3.7, parts: 3, post: 0.34, sash: undefined } } } } },
+    { edges: [46, 47], at: KUF.artAxes.map((x) => x / KUF.art) }, { edges: [48], at: KUF.lowAxes.map((x) => x / KUF.low) },
+  ],
+  rows: [
+    none,
+    { y: [7.5, 14.3], w: 1.35, lo: 9.8, hi: 12.8, arch: true, frame: 0, sill: false, sash: [2, 4], face: 'joints', course: 0.6, len: 1.6 },
+    { y: [14.3, 18.7], w: 1.24, lo: 15.05, hi: 17.1, frame: 0, sill: false, sash: [2, 3], face: 'joints', course: 0.6, len: 1.6 },
+    { y: [18.7, 22.2], w: 1.2, lo: 19.3, hi: 21.0, frame: 0.2, sill: false, sash: [2, 3], face: 'joints', course: 0.6, len: 1.6 },
+    { y: [22.2, 26.3], w: 1.1, lo: 22.85, hi: 23.95, frame: 0.1, sill: false, sash: [2, 1] },
+  ],
+  members: [
+    ...set('KufMain', 0, 0, [-1]), ...set('KufArt', 1, 0, [-1]), ...set('KufLow', 2, 0, [-1]), { is: 'belt', y: [18.6, 18.86], d: 0.2 }, { is: 'belt', y: [22.14, 22.42], d: 0.18 },
+    { is: 'cornice', y: [24.98, 26.3], d: 1.75, under: 'none', roof: 'metal#5f5b55' },
+    ...[0.5, 6.4].map((k): FrontMember => ({ is: 'banner', line: 1, at: [k], y: 17.9, z: 0.2, banner: { m: '#e3e2e6', w: 1.35, h: 8, held: true, s: 'Kunstforum Wien', ink: '#2c2b2e', way: 'down' } })),
+  ],
+};
+
+export const fronts: FrontPlan[] = [N21, N13, N11, N9, N5, N19, N23, N17, N15, N12, N10, HERS, N1, TEI1, TEI2, N8];
+export const pieces: Pieces = { ...own.trauttmansdorff, ...land, ...gov, ...palais, ...barock, ...ecken, ...hotels, ...herberstein, ...freyung };
