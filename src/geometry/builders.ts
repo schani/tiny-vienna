@@ -17,14 +17,15 @@ const crew = (): number => {
   const cores = navigator.hardwareConcurrency || 4, memory = (navigator as { deviceMemory?: number }).deviceMemory ?? 8;
   return Math.max(2, Math.min(memory < 8 ? 3 : 5, Math.ceil(cores * 0.55)));
 };
-/** workers that stay once the city is built */
-const STAY = 2;
+/** workers that go on once the first view stands, and that stay once the city is built */
+const REST = 3, STAY = 2;
 
 interface Job { ask: Ask & { n: number }; /** the lowest goes first */ order: () => number; done: (r: never) => void; fail: (e: Error) => void }
 
 export class Builders {
   /** each with the jobs it is at */
-  private list: Array<{ worker: Worker; at: Set<number> }>;
+  private list: Array<{ worker: Worker; at: Set<number>; /** what it has yet to put away */ owes: Set<number> }>;
+  private most = Infinity;
   private readonly waiting: Job[] = [];
   private readonly under = new Map<number, Job>();
   private readonly kept = new Map<number, (blobs: Record<string, Blob>) => void>();
@@ -44,13 +45,18 @@ export class Builders {
 
   private hire(n: number): typeof this.list {
     return Array.from({ length: n }, () => {
-      const worker = new Worker(new URL('./builder.worker.ts', import.meta.url), { type: 'module' }), at = new Set<number>();
-      worker.onmessage = ({ data }: MessageEvent<Answer>) => data !== 'awake' && this.take(at, data);
+      const worker = new Worker(new URL('./builder.worker.ts', import.meta.url), { type: 'module' }), at = new Set<number>(), owes = new Set<number>();
+      worker.onmessage = ({ data }: MessageEvent<Answer>) => {
+        if (data === 'awake') return;
+        if ('kept' in data || 'error' in data) owes.delete(data.n);
+        this.take(at, data);
+        this.thin();
+      };
       worker.onerror = (e) => {
         const error = new Error(`builders: ${e.message}`);
         for (const j of [...this.under.values(), ...this.waiting]) j.fail(error);
       };
-      return { worker, at };
+      return { worker, at, owes };
     });
   }
 
@@ -69,6 +75,20 @@ export class Builders {
 
   fine(work: string, key: string, blob: Blob | null, order: () => number): Promise<Fine | null> {
     return this.ask({ do: 'fine', n: this.count++, work, key, blob }, order);
+  }
+
+  /** What is in view stands: the rest takes less memory, and leaves more of the machine to the page. */
+  ease(): void {
+    this.most = REST;
+    this.thin();
+  }
+  private thin(): void {
+    for (let i = this.list.length - 1; i >= this.most; i--) {
+      const { worker, at, owes } = this.list[i];
+      if (at.size || owes.size) continue;
+      worker.terminate();
+      this.list.splice(i, 1);
+    }
   }
 
   /** All is built and put away: fresh workers take over, which hold nothing of the city until one of its parts has to be built again. */
@@ -93,7 +113,7 @@ export class Builders {
     const { waiting, list } = this;
     if (!list.length) return void this.here();
     while (waiting.length) {
-      const free = list.reduce((a, b) => (b.at.size < a.at.size ? b : a));
+      const free = list.slice(0, this.most).reduce((a, b) => (b.at.size < a.at.size ? b : a));
       if (free.at.size > 1) return;
       const orders = waiting.map((j) => j.order());
       const [job] = waiting.splice(orders.indexOf(Math.min(...orders)), 1);
@@ -104,6 +124,7 @@ export class Builders {
       }
       this.under.set(ask.n, job);
       free.at.add(ask.n);
+      if (ask.do === 'build') free.owes.add(ask.n);
       free.worker.postMessage(ask);
       if (ask.do !== 'build') continue;
       ask.cover = null;

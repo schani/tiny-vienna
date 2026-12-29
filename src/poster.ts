@@ -18,11 +18,15 @@ export class Loading {
   private readonly bar = document.getElementById('load-bar')!;
   private readonly text = document.getElementById('load-text')!;
   private share = 0;
+  private timer = 0;
   private open = true;
   private last = performance.now();
+  /** somebody moves the picture, or tries to */
+  used = false;
 
   constructor(private readonly controller: IsometricCameraController) {
     requestAnimationFrame(this.follow);
+    for (const kind of ['pointerdown', 'wheel', 'keydown']) window.addEventListener(kind, () => (this.used = true), { once: true, passive: true });
   }
 
   private readonly follow = (now: number) => {
@@ -39,9 +43,13 @@ export class Loading {
   /** `share` of all the work is done; `now`: what is being done next */
   add(share: number, now?: string): void {
     this.share = Math.min(1, this.share + share);
-    this.bar.style.transform = `scaleX(${this.share.toFixed(3)})`;
-    this.bar.parentElement!.setAttribute('aria-valuenow', String(Math.round(this.share * 100)));
     if (now) this.text.textContent = now;
+    // each time the browser puts its window together the graphics driver drops the work on the city, which costs it far more than the bar
+    this.timer ||= window.setTimeout(() => {
+      this.timer = 0;
+      this.bar.style.transform = `scaleX(${this.share.toFixed(3)})`;
+      this.bar.parentElement!.setAttribute('aria-valuenow', String(Math.round(this.share * 100)));
+    }, 400);
   }
 
   /** The city itself is there. */

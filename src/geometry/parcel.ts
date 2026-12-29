@@ -175,9 +175,9 @@ export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Materi
     // the same picture laid out in another way
     const twin = shared.get(id);
     if (twin) {
-      const tex = lay(twin.clone(), t);
+      const { version } = twin.source, tex = lay(twin.clone(), t);
       // no new upload: the pixels are gone from the page
-      tex.version = 1;
+      [tex.version, tex.source.version] = [1, version];
       shared.set(laid, tex);
       return tex;
     }

@@ -459,7 +459,6 @@ body {
   background: #c8312f;
   transform: scaleX(0);
   transform-origin: 0 0;
-  transition: transform 0.4s ease-out;
 }
 
 /* they work once the city is there */

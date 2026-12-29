@@ -90,7 +90,8 @@ export class Sections {
   private readonly pieces: Piece[] = [];
   private held = 0;
   private clock = 0;
-  private readonly landing: Array<() => void> = [];
+  /** what has come and waits for its place in the city */
+  private readonly landing: Array<{ order: () => number; land: () => void | Promise<void>; done: () => void; fail: (e: unknown) => void }> = [];
   private busy = false;
   private left: number;
   /** parts that could not be built: blocks stand there for good */
@@ -120,13 +121,14 @@ export class Sections {
         await open;
         // the houses show the pictures that come with the shops
         if (section.work.kind === 'houses') await drawn;
-        await this.turn();
-        const { group, materials } = unpack(b.parcel);
-        for (const note of b.pieces) {
-          const [x0, z0, x1, z1] = note.box;
-          this.pieces.push({ key: note.key, section, note, x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2, state: 'away', blob: null, kept: false, last: 0 });
-        }
-        this.host.land(section, b, group, materials);
+        await this.put(() => this.order(section), () => {
+          const { group, materials } = unpack(b.parcel);
+          for (const note of b.pieces) {
+            const [x0, z0, x1, z1] = note.box;
+            this.pieces.push({ key: note.key, section, note, x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2, state: 'away', blob: null, kept: false, last: 0 });
+          }
+          this.host.land(section, b, group, materials);
+        });
         this.arrived.add(section);
         if (shared) pictures();
         void kept.then((blobs) => {
@@ -148,20 +150,27 @@ export class Sections {
     });
   }
 
-  /** one after the other, with a frame between if they take long */
-  private turn(): Promise<void> {
-    return new Promise((go) => {
-      this.landing.push(go);
+  /** Lands one after the other, what is needed most first. */
+  private put(order: () => number, land: () => void | Promise<void>): Promise<void> {
+    return new Promise((done, fail) => {
+      this.landing.push({ order, land, done, fail });
       if (!this.busy) void this.work();
     });
   }
   private async work(): Promise<void> {
     this.busy = true;
+    // others may be about to come
+    await breath();
     while (this.landing.length) {
       if (due()) await breath();
-      this.landing.shift()!();
-      // lets it land before the next one
-      await breath();
+      const orders = this.landing.map((l) => l.order());
+      const [{ land, done, fail }] = this.landing.splice(orders.indexOf(Math.min(...orders)), 1);
+      try {
+        await land();
+        done();
+      } catch (e) {
+        fail(e);
+      }
     }
     this.busy = false;
   }
@@ -181,27 +190,27 @@ export class Sections {
   get whole(): boolean {
     return !this.left && !this.failed.size;
   }
-  /** whether all that is in view stands */
-  get ready(): boolean {
-    const [now] = this.host.views();
-    return this.list.every((s) => this.arrived.has(s) || this.failed.has(s) || s.work.kind === 'walk' || !now.area(s.x, s.z, s.reach));
-  }
-  /** and in its fine shapes, if the view shows those */
+  /** whether all that is in view stands, and in its fine shapes if the view shows those */
   get fine(): boolean {
-    const [now] = this.host.views();
-    return this.ready && (!now.near || this.pieces.every((p) => p.state === 'here' || p.state === 'lost' || !now.area(p.x, p.z, p.r)));
+    return this.stands(this.host.views()[0].area);
+  }
+  /** the same for an area */
+  stands(area: Area): boolean {
+    const { near } = this.host.views()[0];
+    return this.list.every((s) => this.arrived.has(s) || this.failed.has(s) || s.work.kind === 'walk' || !area(s.x, s.z, s.reach))
+      && (!near || this.pieces.every((p) => p.state === 'here' || p.state === 'lost' || !area(p.x, p.z, p.r)));
   }
 
   /** Call now and then: fetches the fine shapes the views need, and lets go of others when there are too many. */
   look(): void {
     const views = this.host.views();
     this.clock++;
-    for (const [k, v] of views.entries()) {
+    for (const v of views) {
       if (!v.near) continue;
       for (const p of this.pieces) {
         if (!v.area(p.x, p.z, p.r)) continue;
         p.last = this.clock;
-        if (p.state === 'away' && p.kept) void this.fetch(p, k);
+        if (p.state === 'away' && p.kept) void this.fetch(p);
       }
     }
     if (this.held <= this.budget) return;
@@ -214,13 +223,16 @@ export class Sections {
     }
   }
 
-  private async fetch(p: Piece, rank: number): Promise<void> {
+  /** before all parts that are still to be built; those the view has left meanwhile after them */
+  private rank(p: Piece): number {
+    const views = this.host.views(), k = views.findIndex((v) => v.near && v.area(p.x, p.z, p.r));
+    return (k < 0 ? 15 : k) * 1000 - 5000 + Math.hypot(p.x - views[0].x, p.z - views[0].z) - p.r;
+  }
+
+  private async fetch(p: Piece): Promise<void> {
     p.state = 'coming';
     this.held += p.note.bytes;
-    const fine = await this.builders.fine(p.section.work.id, p.key, p.blob, () => {
-      const [now] = this.host.views();
-      return rank * 1000 - 5000 + Math.hypot(p.x - now.x, p.z - now.z) - p.r;
-    }).catch(() => null);
+    const fine = await this.builders.fine(p.section.work.id, p.key, p.blob, () => this.rank(p)).catch(() => null);
     if (!fine) {
       // the browser has cleared its storage: built once more
       this.held -= p.note.bytes;
@@ -228,9 +240,10 @@ export class Sections {
       this.rebuild(p.section);
       return;
     }
-    await this.turn();
-    await this.host.furnish(p.key, fine, () => this.host.views()[0].area(p.x, p.z, p.r));
-    p.state = 'here';
+    await this.put(() => this.rank(p), async () => {
+      await this.host.furnish(p.key, fine, () => this.host.views()[0].area(p.x, p.z, p.r));
+      p.state = 'here';
+    });
   }
 
   private readonly again = new Set<Section>();

@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { breath, due } from './breath';
 import { isConstant } from './programs';
 
-/** bytes between two looks at the clock: the graphics card takes them a little later than they are sent */
-const LOAD = 4e6;
+/** bytes in one go */
+const LOAD = 8e6, FRAME = 16e6;
 
 /**
  * Takes shapes and pictures to the graphics card as soon as they are there, a few at a time. Otherwise three sends each when it is
@@ -15,7 +15,13 @@ export class Courier {
   private readonly target = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
   private readonly plain = new THREE.MeshBasicMaterial();
   private readonly sent = new WeakSet<object>();
+  /** The city is being drawn: a load per frame. To be asked how far it is would then keep the driver from its work. */
+  live = false;
   private last: Promise<void> = Promise.resolve();
+  /** sent since the last pause */
+  private bytes = 0;
+  /** passed when each has arrived */
+  private readonly loads: WebGLSync[] = [];
 
   constructor(private readonly renderer: THREE.WebGLRenderer) {
     this.scene.matrixWorldAutoUpdate = false;
@@ -26,29 +32,55 @@ export class Courier {
     return (this.last = this.last.then(() => this.work(meshes)));
   }
 
+  /** Resolves when the graphics card has worked off all it was given so far. */
+  get idle(): Promise<void> {
+    return this.last.then(() => {
+      this.mark();
+      return this.across(0);
+    });
+  }
+
+  private mark(): void {
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    this.loads.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)!);
+    gl.flush();
+  }
+
+  /** The driver may be busy with shader programs for a while: sending much more would then hold up the page. `most`: loads that may still be on the way */
+  private async across(most: number): Promise<void> {
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    while (this.loads.length > most) {
+      if (gl.isContextLost() || gl.getSyncParameter(this.loads[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(this.loads.shift()!);
+      else await new Promise((go) => setTimeout(go, 4));
+    }
+    if (due()) await breath();
+  }
+
+  /** `more` bytes are on their way: waits if those before them have to get through first */
+  private async rest(more: number): Promise<void> {
+    this.bytes += more;
+    if (this.bytes < (this.live ? FRAME : LOAD)) return due() ? breath() : undefined;
+    this.bytes = 0;
+    if (this.live) return void (await new Promise((go) => requestAnimationFrame(go)));
+    this.mark();
+    await this.across(4);
+  }
+
   private async work(meshes: THREE.Mesh[]): Promise<void> {
-    let bytes = 0;
-    const rest = async (more: number) => {
-      bytes += more;
-      if (bytes < LOAD && !due()) return;
-      bytes = 0;
-      this.renderer.getContext().flush();
-      await breath();
-    };
     for (const mesh of meshes) {
       for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
         if (this.sent.has(m)) continue;
         this.sent.add(m);
         for (const t of Object.values(m) as Array<THREE.Texture | null>) {
-          if (!t?.isTexture || !t.version || this.sent.has(t.source) || !t.image?.width) continue;
+          if (!t?.isTexture || !t.version || this.sent.has(t.source) || !t.image?.width || t.image.data === null) continue;
           this.sent.add(t.source);
           this.renderer.initTexture(t);
-          await rest(t.image.width * t.image.height * 4);
+          await this.rest(t.image.width * t.image.height * 4);
         }
       }
       if (this.sent.has(mesh.geometry)) continue;
       this.sent.add(mesh.geometry);
-      await rest(this.draw(mesh));
+      await this.rest(this.draw(mesh));
     }
   }
 

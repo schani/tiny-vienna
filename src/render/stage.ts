@@ -13,6 +13,7 @@ import { partOf } from './nave';
 import type { Welded } from './weld';
 import { breath } from './breath';
 import { Courier } from './courier';
+import { request } from './programs';
 import { G } from './shading';
 import type { Grid } from '../postprocess/pipeline';
 
@@ -187,6 +188,14 @@ export class Stage {
     this.cover.add(this.quad);
   }
 
+  /** asks for the shader programs that put its pictures together */
+  prepare(target: THREE.WebGLRenderTarget): void {
+    for (const mat of [this.under, this.shift, this.sky, ...this.ranging]) {
+      this.quad.material = mat;
+      request(this.renderer, this.cover, this.coverCamera, target);
+    }
+  }
+
   /** Something still has changed: only how it is lit, its shape and shadow as well, or just the buildings that sink. */
   touch(what: 'look' | 'shape' | 'cut'): void {
     this[what]++;
@@ -229,8 +238,8 @@ export class Stage {
   }
 
   /** Resolves when all shapes are there to be painted. */
-  get ready(): Promise<void> {
-    return this.detail.ready;
+  get ready(): Promise<unknown> {
+    return Promise.all([this.detail.ready, this.courier.idle]);
   }
 
   /** Paints until nothing is left to do. */
@@ -240,6 +249,7 @@ export class Stage {
     await this.workOff();
     await this.time();
     this.warm();
+    this.courier.live = true;
   }
 
   /** In portions: drivers take a busy graphics card for hung when it gets everything at once. */
@@ -267,6 +277,8 @@ export class Stage {
     this.plan();
     // it needs a moment to get up to speed
     this.work(1.5e6, 50);
+    // what else is on its way there does not count
+    await this.courier.idle;
     wait();
     const t0 = performance.now();
     const painted = this.job ? this.work(4e6, 100) : 0;

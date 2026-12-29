@@ -916,15 +916,18 @@ async function init() {
 
   // the parts may come in now; what is in view has to stand before the picture gives way to the city
   pipeline.prepare(scene, controller.camera);
+  painter.prepare(pipeline.sceneTarget);
   go();
   await new Promise<void>((done) => {
     const look = () => {
       sections.look();
-      if (sections.fine) done();
+      // who has begun to look around gets the city as soon as the middle of the view stands, with blocks at its edges
+      if (sections.fine || (loading.used && sections.stands(seenFrom(controller.state, canvasSize(), -140 / controller.state.zoom)))) done();
       else setTimeout(look, 30);
     };
     look();
   });
+  builders.ease();performance.mark('T fine');
   loading.add(0, 'Turning on the light…');
   const late = !sections.whole;
   if (late) {
@@ -941,11 +944,13 @@ async function init() {
   shine(atmosphere.look);
   await breath();
   pipeline.prepare(scene, controller.camera);
-  await Promise.all([compiled(renderer), painter.ready]);
+  // its doors belong to the church and not to the map
+  pipeline.prepare(scene, controller.camera, indoors.doors.group);
+  await Promise.all([compiled(renderer).then(() => performance.mark('T compiled')), painter.ready.then(() => performance.mark('T sent'))]);performance.mark('T both');(window as unknown as Record<string, unknown>).__n0 = renderer.info.programs!.map((q) => (q as unknown as { cacheKey: string }).cacheKey);
   grid.step(0);
   await breath();
   await painter.finish();
-  loading.end();
+  loading.end();performance.mark('T end');
 
   canvases.collect(scene);
   void sections.stored.then((all) => all && !near && void keep(`whole ${cell}`, new Uint8Array(1)));
