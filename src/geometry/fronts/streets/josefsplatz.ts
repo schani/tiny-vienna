@@ -102,7 +102,7 @@ const mid = [2, 3, 4];
 /** green awning between two places of the yellow house, metres from its left end */
 const yellow = (a: number, b: number, y: number, o: { d: number; drop: number; valance: number }): FrontMember[] => {
   const at = own.YELLOW.wins.map((x) => x / own.YELLOW.length), k = (x: number) => spot(at, x / own.YELLOW.length);
-  return [{ is: 'awning', line: 3, over: [k(a), k(b)], y, z: 0.24, awning: { m: '#2c7a5a', cut: 'scallops', ...o } }];
+  return [{ is: 'awning', line: 3, over: [k(a), k(b)], y, z: 0.49, awning: { m: '#2c7a5a', cut: 'scallops', ...o } }];
 };
 const MICHAELER: FrontPlan = {
   house: 'r2498898', photos: ['commons:Michaelerplatz 6-IMG 9150.JPG', 'commons:Wien 01 Reitschulgasse a.jpg', 'commons:Wien-Innenstadt, die Reitschulgasse und Turm der Michaelerkirche.JPG', 'commons:Wien-Habsburggasse.jpg'],

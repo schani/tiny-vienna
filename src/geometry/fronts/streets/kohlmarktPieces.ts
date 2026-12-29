@@ -927,14 +927,14 @@ function show(p: Part, x0: number, x1: number, y0: number, y1: number, z: number
   p.quad(back, [x0, y0, z], [x0, y0, b], [x0, y1, b], [x0, y1, z], 0.85); p.quad(back, [x1, y0, b], [x1, y0, z], [x1, y1, z], [x1, y1, b], 0.85);
   // spots under the ceiling and a bright field at the back
   const spots = Math.max(1, Math.round(w / 0.7));
-  for (let i = 0; i < spots; i++) { const x = x0 + ((i + 0.5) * w) / spots; p.box('lamp#fff3d8', x - 0.06, x + 0.06, y1 - 0.05, y1 - 0.01, z - 0.32, z - 0.2, true); }
+  for (let i = 0; i < spots; i++) { const x = x0 + ((i + 0.5) * w) / spots; p.box('lamp#fff3d8', x - 0.06, x + 0.06, y1 - 0.05, y1 - 0.01, z - Math.min(0.32, deep * 0.9), z - Math.min(0.2, deep * 0.5), true); }
   p.box('lamp#f3e6c8', x0 + 0.05, x1 - 0.05, y1 - 0.16, y1 - 0.1, b, b + 0.05);
   const tones: Mat[] = ['#9c2f3a', '#28364e', '#d9cdb6', '#3f5a4a', '#22211f', '#b98a4a', '#7c8fa6', '#ece8df', '#c56f58', '#6d5a78'], tone = (k: number): Mat => tones[Math.floor(rnd(k) * tones.length)];
   if (goods === 'dresses' || goods === 'suits') {
     const suit = goods === 'suits', sober: Mat[] = ['#2b3342', '#3a3733', '#5b5148', '#6f6a5e', '#23282b', '#7b6a55'], pick = (k: number): Mat => (suit ? sober[Math.floor(rnd(k) * sober.length)] : tone(k));
     const n = Math.max(1, Math.round(w / 1.05));
     for (let i = 0; i < n; i++) dummy(p, x0 + ((i + 0.5 + (rnd(i) - 0.5) * 0.3) * w) / n, y0, z - deep * (0.35 + rnd(i + 9) * 0.25), Math.min(1.78, (y1 - y0) * 0.9), (rnd(i + 20) - 0.5) * 1.1, pick(i + 30), pick(i + 40), suit);
-    if (w > 1.6) p.box(tone(50), x0 + w * 0.42, x0 + w * 0.58, y0, y0 + 0.34, b + 0.1, b + 0.4, true);
+    if (w > 1.6) p.box(tone(50), x0 + w * 0.42, x0 + w * 0.58, y0, y0 + 0.34, b + Math.min(0.1, deep * 0.1), b + Math.min(0.4, deep * 0.9), true);
   }
   if (goods === 'bags' || goods === 'glasses') {
     const rows = Math.max(2, Math.floor((y1 - y0 - 0.3) / 0.5));
@@ -1191,16 +1191,17 @@ export const ground8w = ground8(36.7, [
 
 // ---------------------------------------------------------------- the outfitter at the corner of no. 11
 
-/** Burgundy front of wood round the corner to Michaelerplatz, 7.2 m along the street and the whole short side; it stands before the shop zone. x0: the corner, left end of the short side. */
+/** The shop zone's own frames and signs stand out 0.3 m, so nothing of this lies farther back than that.
+ * Burgundy front of wood round the corner to Michaelerplatz, 7.2 m along the street and the whole short side; it stands before the shop zone. x0: the corner, left end of the short side. */
 export function corner11(p: Part, { x0 }: Place): void {
-  const q = new Part(), red = 'sash#5e1b24', deep = 'sash#4a141b', gold = 'metal#a8894c', Z = 0.42, A = 7.2, B = 10.62, T = 3.36, path: Pt2[] = [[0, -A], [0, 0], [B, 0]];
+  const q = new Part(), red = 'sash#5e1b24', deep = 'sash#4a141b', gold = 'metal#a8894c', Z = 0.52, A = 7.2, B = 10.62, T = 3.36, path: Pt2[] = [[0, -A], [0, 0], [B, 0]];
   q.run(path, [[0, -1], [Z + 0.04, -1], [Z + 0.04, 0.42], [Z, 0.48], [0, 0.5]], deep); q.run(path, [[0, T], [Z, T], [Z + 0.05, T + 0.03], [Z + 0.05, T + 0.12], [Z, T + 0.16], [Z, 4.38], [Z + 0.05, 4.42], [Z + 0.09, 4.52], [Z + 0.22, 4.6], [Z + 0.24, 4.7], [0, 4.76]], red);
   const side = (cuts: number[], door: number, name: string, at: number): ((g: Part) => void) => (g) => {
     for (const x of cuts) { g.box(red, x - 0.09, x + 0.09, 0.45, T, 0.02, Z, true); g.detail(0.05, () => { for (const e of [-0.045, 0, 0.045]) g.box(deep, x + e - 0.012, x + e + 0.012, 0.75, T - 0.4, Z, Z + 0.015); }); g.box(red, x - 0.12, x + 0.12, 0.45, 0.72, 0.02, Z + 0.04, true); g.box(red, x - 0.12, x + 0.12, T - 0.3, T, 0.02, Z + 0.04, true); }
     cuts.slice(1).forEach((b, i) => {
       const a = cuts[i] + 0.09, e = b - 0.09;
-      if (i === door) { g.flat('#241a17', a, e, 0.02, T, 0.06); g.quad('#8a8478', [a, 0.02, Z + 0.05], [e, 0.02, Z + 0.05], [e, 0.02, 0.06], [a, 0.02, 0.06]); for (const s of [0.27, 0.73]) g.pane({ x: a + (e - a) * s, w: (e - a) * 0.42, lo: 0.3, hi: 2.5 }, 0.08, red, 1, 1, 0.08, '#33424a'); return; }
-      show(g, a, e, 0.5, T, Z - 0.05, Z - 0.08, 'suits', i + at * 3, at > 5 ? '#4a2428' : '#d9c79c', '#7a5a40'); g.box(red, a, e, T - 0.62, T - 0.56, Z - 0.09, Z - 0.03);
+      if (i === door) { g.flat('#241a17', a, e, 0.02, T, 0.28); g.quad('#8a8478', [a, 0.02, Z + 0.05], [e, 0.02, Z + 0.05], [e, 0.02, 0.28], [a, 0.02, 0.28]); for (const s of [0.27, 0.73]) g.pane({ x: a + (e - a) * s, w: (e - a) * 0.42, lo: 0.3, hi: 2.5 }, 0.3, red, 1, 1, 0.08, '#33424a'); return; }
+      show(g, a, e, 0.5, T, Z - 0.03, Z - 0.29, 'suits', i + at * 3, at > 5 ? '#4a2428' : '#d9c79c', '#7a5a40'); g.box(red, a, e, T - 0.62, T - 0.56, Z - 0.09, Z - 0.03);
     });
     sign(g, gold, name, at, 3.78, 0.32, Z, true);
   };
@@ -1223,7 +1224,7 @@ function tub(p: Part, m: Mat, x: number, z: number): void {
 
 /** Shop with a board of white glass and a portal of mahogany: pairs of thin columns carry a bowed hood over a deep doorway. 6.4 m wide around x0, before the shop zone. */
 export function hood7(p: Part, { x0 }: Place): void {
-  const q = new Part(), wood = 'sash#5e2c20', dark = 'sash#43211a', glass = '#d3d8d5', stone = '#cfc8ba', steel = 'metal#8d8f8c', Z = 0.36, L = 3.02, W = 1.72, T = 3.0;
+  const q = new Part(), wood = 'sash#5e2c20', dark = 'sash#43211a', glass = '#d3d8d5', stone = '#cfc8ba', steel = 'metal#8d8f8c', Z = 0.52, L = 3.02, W = 1.72, T = 3.0;
   // board, base and end pieces of the shop, windows on both sides
   q.run([[-L, 0], [-L, Z], [L, Z], [L, 0]], [[0, T], [0, 4.72], [0.03, 4.74], [0.07, 4.84], [0.07, 4.9], [-Z, 4.94]], glass); q.box(steel, -L, L, T - 0.04, T, 0.02, Z);
   q.box(steel, -L, L, 4.7, 4.74, Z, Z + 0.02); for (const x of [-2.1, 2.1]) q.box('#aab0ae', x - 0.008, x + 0.008, T, 4.7, Z, Z + 0.004);
@@ -1231,10 +1232,10 @@ export function hood7(p: Part, { x0 }: Place): void {
   for (const s of [-1, 1]) {
     const [a, b] = [s * W, s * (L - 0.12)].sort((u, v) => u - v), [c, d] = [s * (L - 0.12), s * L].sort((u, v) => u - v);
     q.box(stone, a, b, -1, 0.42, 0, Z + 0.03); q.box(glass, c, d, -1, T, 0, Z);
-    show(q, a, b, 0.44, T - 0.04, Z - 0.03, Z - 0.06, 'dresses', 52 + s, '#d8cfc0', '#cfc8ba'); q.box(steel, a, b, 0.42, 0.46, Z - 0.05, Z);
+    show(q, a, b, 0.44, T - 0.04, Z - 0.03, Z - 0.29, 'dresses', 52 + s, '#d8cfc0', '#cfc8ba'); q.box(steel, a, b, 0.42, 0.46, Z - 0.05, Z);
   }
   // doorway: panelled sides, coffers over it, the door in two glazed leaves
-  const D = 0.05, F = 0.52, H = 2.52, half = 0.98;
+  const D = 0.28, F = 0.74, H = 2.52, half = 0.98;
   for (const s of [-1, 1]) {
     const [n, f] = [[s * 1.1, F], [s * half, D]] as Pt2[];
     q.quad(wood, ...(s < 0 ? [[n[0], -1, F], [f[0], -1, D], [f[0], H, D], [n[0], H, F]] : [[f[0], -1, D], [n[0], -1, F], [n[0], H, F], [f[0], H, D]]) as [V3, V3, V3, V3], 0.9);
