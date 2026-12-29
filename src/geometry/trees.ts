@@ -345,7 +345,7 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
     const t = trees[i], { luck } = slots[i];
     if (season === 'autumn' && kinds[i].autumn[0]) {
       const colors = kinds[i].autumn, k = luck * (colors.length - 1), a = Math.floor(k);
-      return c.set(colors[a]).lerp(other.set(colors[Math.min(colors.length - 1, a + 1)]), k - a).multiplyScalar(0.62 + 0.26 * ((luck * 7) % 1)).lerp(other.setScalar((c.r + 2 * c.g + c.b) * 0.25), 0.1);
+      return c.set(colors[a]).lerp(other.set(colors[Math.min(colors.length - 1, a + 1)]), k - a).multiplyScalar(0.8 + 0.3 * ((luck * 7) % 1)).lerp(other.setScalar((c.r + 2 * c.g + c.b) * 0.25), 0.1);
     }
     // the photograph from the air says which trees are paler or darker than others
     c.set(t.col);
