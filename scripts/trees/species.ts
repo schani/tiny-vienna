@@ -81,12 +81,12 @@ const cone = (blunt: number, foot: number) => (t: number) => Math.min(1, t / foo
 
 type Way = Omit<Habit, 'h' | 'r' | 'clear' | 'girth'>;
 /** clouds of leaves on limbs, see grow.ts */
-const cloudy = (size: number, flat: number, apart = 0.86, full = 0.75) => ({ size, flat, apart, each: 1.1, full });
+const cloudy = (size: number, flat: number, apart = 1, full = 0.55) => ({ size: size * 0.92, flat: flat * 0.9, apart, each: 1.25, full });
 const lime: Way = { clouds: cloudy(0.24, 0.66), shape: egg(0.32, 2.2, 1.9), leader: 0.86, limbs: 17, angle: [58, 18], bend: 0.5, wander: 1.3, reach: 0.95, lobes: 38, lobe: 0.33, gap: 0.34, rise: 0.25, shoot: 0.48, dense: 56, flat: 0.55, hang: 0.3, leafage: 0.085 };
 const maple: Way = { ...lime, clouds: cloudy(0.24, 0.64), shape: egg(0.42, 2.6, 2.1), leader: 0.68, limbs: 13, angle: [52, 14], bend: 0.35, wander: 1.7, hang: 0.18, flat: 0.65, lobes: 40, lobe: 0.32 };
-const plane: Way = { ...lime, clouds: cloudy(0.21, 0.64, 0.9, 0.7), shape: egg(0.52, 2.1, 2.4), leader: 0.5, limbs: 11, angle: [62, 14], bend: 0.3, wander: 1.7, reach: 0.98, lobes: 36, lobe: 0.27, uneven: 0.42, flat: 0.4, hang: 0.25, dense: 42, leafage: 0.09 };
-const chestnut: Way = { ...lime, clouds: cloudy(0.25, 0.7, 0.82, 0.85), uneven: 0.18, shape: egg(0.42, 2.8, 2.3), leader: 0.72, limbs: 15, angle: [72, 18], bend: 0.35, wander: 1.4, lobes: 36, lobe: 0.35, flat: 0.75, hang: 0.4, dense: 60 };
-const feather: Way = { ...lime, clouds: cloudy(0.2, 0.55, 0.92, 0.7), shape: egg(0.6, 1.9, 2.6), leader: 0.5, limbs: 11, angle: [56, 12], bend: 0.15, wander: 1.6, reach: 0.95, lobes: 25, lobe: 0.31, uneven: 0.26, flat: 0.75, hang: 0.3, dense: 40, leafage: 0.075 };
+const plane: Way = { ...lime, clouds: cloudy(0.22, 0.68, 0.98, 0.6), shape: egg(0.52, 2.1, 2.4), leader: 0.5, limbs: 11, angle: [62, 14], bend: 0.3, wander: 1.7, reach: 0.98, lobes: 36, lobe: 0.27, uneven: 0.42, flat: 0.4, hang: 0.25, dense: 42, leafage: 0.09 };
+const chestnut: Way = { ...lime, clouds: cloudy(0.25, 0.7, 0.94, 0.7), uneven: 0.18, shape: egg(0.42, 2.8, 2.3), leader: 0.72, limbs: 15, angle: [72, 18], bend: 0.35, wander: 1.4, lobes: 36, lobe: 0.35, flat: 0.75, hang: 0.4, dense: 60 };
+const feather: Way = { ...lime, clouds: cloudy(0.21, 0.6, 1, 0.6), shape: egg(0.6, 1.9, 2.6), leader: 0.5, limbs: 11, angle: [56, 12], bend: 0.15, wander: 1.6, reach: 0.95, lobes: 25, lobe: 0.31, uneven: 0.26, flat: 0.75, hang: 0.3, dense: 40, leafage: 0.075 };
 const vase: Way = { ...lime, clouds: cloudy(0.23, 0.64), uneven: 0.26, shape: egg(0.6, 1.7, 2.3), leader: 0.55, limbs: 13, angle: [46, 12], bend: 0.2, wander: 1.9, lobes: 34, lobe: 0.31, dense: 54, hang: 0.45, flat: 0.6 };
 const young: Way = { ...lime, clouds: undefined, shape: egg(0.4, 1.9, 1.7), leader: 0.94, limbs: 13, angle: [50, 24], wander: 1.4, reach: 0.8, lobes: 20, lobe: 0.42, gap: 0.24, shoot: 0.44, dense: 68, flat: 0.45 };
 const small: Way = { ...lime, clouds: cloudy(0.32, 0.6), uneven: 0.32, shape: egg(0.55, 1.9, 2.3), leader: 0.4, limbs: 8, angle: [58, 18], bend: 0.1, wander: 2.4, reach: 0.7, lobes: 26, lobe: 0.36, gap: 0.27, shoot: 0.44, dense: 56, hang: 0.25 };
@@ -102,7 +102,7 @@ export const MODELS: Growth[] = [
   of('maple', 21, 3, maple, 9.5, 2.6, 2.4, 0.11, { gap: 0.28, lobes: 28, lobe: 0.38 }), of('maple', 22, 3, maple, 13, 4, 2.7, 0.18), of('maple', 23, 3, maple, 19, 6, 3.6, 0.32, { gap: 0.48, lobes: 64, lobe: 0.26, dense: 42, shoot: 0.56 }),
   of('plane', 31, 2, plane, 11, 3, 3, 0.15, { gap: 0.33, lobes: 30, lobe: 0.35, leader: 0.6, limbs: 10, dense: 50 }), of('plane', 32, 3, plane, 16, 5.2, 3.4, 0.28, { gap: 0.44, shoot: 0.52 }), of('plane', 33, 3, plane, 26, 9.5, 5, 0.52, { gap: 0.72, lobes: 58, lobe: 0.21, dense: 32, shoot: 0.62, limbs: 10 }),
   // very old ones, whose trunk parts low down into a few massive stems
-  of('old', 141, 2, { ...plane, leader: 0.16, limbs: 7, angle: [44, 8], bend: 0.15, wander: 1.5, reach: 1, clouds: cloudy(0.2, 0.62, 0.86, 0.95) }, 22, 9, 2.6, 0.62, { gap: 0.72, lobes: 58, lobe: 0.22, dense: 32, shoot: 0.62 }),
+  of('old', 141, 2, { ...plane, leader: 0.16, limbs: 7, angle: [44, 8], bend: 0.15, wander: 1.5, reach: 1, clouds: cloudy(0.2, 0.62, 1, 0.75) }, 22, 9, 2.6, 0.62, { gap: 0.72, lobes: 58, lobe: 0.22, dense: 32, shoot: 0.62 }),
   of('chestnut', 41, 3, chestnut, 9.5, 2.7, 2.3, 0.13, { gap: 0.32, lobes: 26, lobe: 0.4 }), of('chestnut', 42, 3, chestnut, 14.5, 5.2, 2.8, 0.27, { gap: 0.44, dense: 50, shoot: 0.52 }),
   of('feather', 51, 3, feather, 9.5, 2.8, 2.4, 0.11, { gap: 0.3, lobes: 24, lobe: 0.38, dense: 46 }), of('feather', 52, 3, feather, 15, 5, 3.2, 0.24, { gap: 0.44 }), of('feather', 53, 1, feather, 25, 9.5, 4.5, 0.45, { gap: 0.72, lobes: 56, lobe: 0.22, dense: 30, shoot: 0.62, limbs: 10 }),
   of('vase', 61, 3, vase, 8.5, 2.2, 2.2, 0.09, { gap: 0.26, lobes: 26, lobe: 0.4 }), of('vase', 62, 2, vase, 12.5, 4, 2.6, 0.17),

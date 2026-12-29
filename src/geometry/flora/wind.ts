@@ -92,8 +92,8 @@ vec3 gust( vec2 at, float high, float t ) {
     g = max( g, mix( 0.5, 1.0, hash( c * 3.1 + 9.4 ) ) * smoothstep( 0.0, 0.5, u ) * ( 1.0 - smoothstep( l * 0.55, l * 1.4, u ) ) );
   }
   float n = noise( vec2( s * 1.15, side * 0.11 ) ), m = noise( vec2( s * 0.8 + 40.0, side * 0.16 + high * 0.1 ) ), o = noise( vec2( s * 1.0 + 80.0, along * 0.14 + side * 0.09 ) );
-  float v = 0.2 * ( 0.4 + 1.2 * n ) + g * ( 0.5 + 0.75 * n );
-  return v * vec3( 1.0, ( m - 0.5 ) * 1.5, ( o - 0.5 ) * 1.3 );
+  float v = 0.08 * ( 0.4 + 1.2 * n ) + g * ( 0.45 + 0.7 * n + 0.55 * noise( vec2( s * 2.9 + 17.0, side * 0.23 + high * 0.15 ) ) );
+  return v * vec3( 1.0, ( m - 0.5 ) * 1.8, ( o - 0.5 ) * 1.6 );
 }
 void main() {
   ivec2 at = ivec2( gl_FragCoord.xy );
@@ -115,7 +115,7 @@ void main() {
   float size = length( m[ 1 ].xyz ), l = a.w * size, luck = hash2( vec2( float( joint ) * 1.37, float( id ) * 0.71 ) );
   vec3 tip = ( m * vec4( a.xyz, 1.0 ) ).xyz + way * l * 0.8;
   float slender = clamp( l / max( 0.004, r * size ) / 70.0, 0.55, 1.6 );
-  float give = ( level < 0.5 ? 0.05 : level < 1.5 ? 0.24 : level < 2.5 ? 0.42 : 0.62 ) * slender * ( 0.8 + 0.4 * luck ) * mine.z;
+  float give = ( level < 0.5 ? 0.05 : level < 1.5 ? 0.34 : level < 2.5 ? 0.62 : 0.9 ) * slender * ( 0.8 + 0.4 * luck ) * mine.z;
   float beat = 6.2832 * ( level < 0.5 ? 1.15 : level < 1.5 ? 1.05 : level < 2.5 ? 1.2 : 1.35 ) / sqrt( max( 0.5, l ) ) * ( 0.85 + 0.3 * hash( luck * 91.0 ) );
   float damp = level < 0.5 ? 0.1 : level < 1.5 ? 0.13 : level < 2.5 ? 0.17 : 0.21, rate = damp * beat, ring = beat * sqrt( 1.0 - damp * damp );
   float memory = min( 10.0, 2.6 / rate ), dt = memory / 24.0;
@@ -135,7 +135,7 @@ void main() {
   float unit_ = beat * beat / ring * dt;
   vec3 f = ( at.x % 2 == 0 ? now : then_ ) * unit_ * give * min( 1.5, gWind );
   // it gives way ever less
-  f *= 1.0 / ( 1.0 + 0.45 * length( f ) );
+  f *= 1.0 / ( 1.0 + 0.34 * length( f ) );
   vec3 blown = gust( tip.xz, tip.y, gTime - ( at.x % 2 == 0 ? 0.0 : uShutter ) );
   gl_FragColor = vec4( cross( way, WAY ) * f.x + cross( way, ACROSS ) * f.y + cross( way, vec3( 0, 1, 0 ) ) * f.z, length( blown ) * min( 1.5, gWind ) * mine.z );
 }`;

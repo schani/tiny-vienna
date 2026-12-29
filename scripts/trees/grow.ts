@@ -289,7 +289,9 @@ export function grow(h: Habit, seed: number): Grown {
       const b = ball(), l = len(b);
       // most at the skin, more on top than below
       if (R() > 0.25 + 0.75 * l * l || R() > 0.72 + 0.4 * b[1]) continue;
-      goals.push([c[0] + b[0] * r[0], c[1] + b[1] * r[1], c[2] + b[2] * r[2]]);
+      // single shoots reach out of the cloud, so that it has no edge
+      const out = l > 0.6 && R() < 0.22 ? 1.1 + R() * 0.45 : 1;
+      goals.push([c[0] + b[0] * r[0] * out, Math.min(h.h, c[1] + b[1] * r[1] * out), c[2] + b[2] * r[2] * out]);
     }
   }
   if (h.box) {
@@ -523,6 +525,16 @@ export function grow(h: Habit, seed: number): Grown {
     branches.push({ pts, sky, order: q.order, joint });
   }
   for (const b of branches) straighten(b);
+  // rings close to the ground, for the roots that run out there
+  for (const b of branches) if (b.order === 0 && b.pts[1] < 0.05) for (const y of [0.7, 0.25]) {
+    const { pts, sky } = b;
+    let k = 0;
+    while (k * 4 + 5 < pts.length && pts[k * 4 + 5] < y) k++;
+    if (k * 4 + 5 >= pts.length || Math.abs(pts[k * 4 + 1] - y) < 0.1 || Math.abs(pts[k * 4 + 5] - y) < 0.1) continue;
+    const f = (y - pts[k * 4 + 1]) / (pts[k * 4 + 5] - pts[k * 4 + 1]);
+    pts.splice(k * 4 + 4, 0, ...[0, 1, 2, 3].map((c) => pts[k * 4 + c] + f * (pts[k * 4 + 4 + c] - pts[k * 4 + c])));
+    sky.splice(k + 1, 0, sky[k] + f * (sky[k + 1] - sky[k]));
+  }
   branches.sort((a, b) => b.pts[7] - a.pts[7]);
   // any beginning of the list of shoots stands for the whole crown
   for (let i = living.length - 1; i > 0; i--) {
