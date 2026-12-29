@@ -5,6 +5,8 @@ import type { FrontPlan } from '../../src/geometry/fronts/plan';
 import { STREETS } from '../../src/geometry/fronts/streets';
 import { parseRoofs, RoofMaterial, roofKeys } from '../../src/geometry/roofModel';
 import { recordsOf } from '../../src/geometry/houseWorks';
+import { axisLayout, type ShopPoi } from '../../src/geometry/shopfronts';
+import { resolveShopStyle } from '../../src/geometry/shopStyles';
 import type { CityData } from '../../src/types';
 
 type P = [number, number];
@@ -120,6 +122,54 @@ function faults(plan: FrontPlan, home: string): string[] {
   return out;
 }
 
+/** parts of a front that stand in the signs of the shops the shop builder sets below it; the stretches are shared out as in buildShopfronts */
+function hidden(plan: FrontPlan, pos: ArrayLike<number>): string[] {
+  const b = data.buildings.find((q) => q.id === plan.house)!, o = b.outer as P[], n = o.length, { ring, toRing } = laid(o), out: string[] = [];
+  if (plan.shop < 3) return out;
+  const on = (e: number, t: number): P => [0, 1].map((c) => o[e][c] + (o[(e + 1) % n][c] - o[e][c]) * t) as P;
+  layLines(plan, ring, toRing).forEach((l, k) => {
+    const ux = (l.b[0] - l.a[0]) / l.length, uz = (l.b[1] - l.a[1]) / l.length, along = (q: P) => (q[0] - l.a[0]) * ux + (q[1] - l.a[1]) * uz;
+    const signs: Array<{ name: string; x0: number; x1: number; y0: number; y1: number }> = [];
+    for (const e of plan.lines[k].edges) {
+      if (plan.bare?.includes(e)) continue;
+      const [e0, e1] = [along(on(e, 0)), along(on(e, 1))].sort((p, q) => p - q), cuts = (plan.bare ?? []).flatMap((c) => (typeof c !== 'number' && c[0] === e ? [[e0 + c[1], e0 + c[2]]] : [])).sort((p, q) => p[0] - q[0]);
+      [e0, ...cuts.map((c) => c[1])].forEach((from, j) => {
+        const to = [...cuts.map((c) => c[0]), e1][j], grid = axisLayout(to - from);
+        if (!grid) return;
+        const { margin, n: count, w } = grid, owner: number[] = Array(count).fill(-1), bay = (x: number) => Math.min(count - 1, Math.max(0, Math.floor((x - from - margin) / w))), within = (x: number) => x >= from && x <= to;
+        const door = (shops.entrances as Array<{ b: string; e: number; t: number; kind: string }>).find((d) => d.b === b.id && d.e === e && d.kind === 'main' && within(along(on(d.e, d.t))));
+        if (door && w >= 2.2) owner[bay(along(on(door.e, door.t)))] = -2;
+        const pois = (shops.pois as ShopPoi[]).filter((q) => q.b === b.id && q.e === e).map((poi) => ({ poi, x: along(on(poi.e, poi.t)), st: resolveShopStyle(poi, (shops.facades[b.id] ?? []).find((f: [number, string]) => f[0] === e)?.[1] ?? '', 0, 0, undefined) })).filter((q) => within(q.x)).sort((p, q) => p.x - q.x);
+        const span = pois.map(({ x }, i) => { const want = bay(x), got = [want, want - 1, want + 1, want - 2, want + 2].find((c) => owner[c] === -1); if (got === undefined) return 0; owner[got] = i; return 1; });
+        for (let round = 0; round < 3; round++) pois.forEach(({ st }, i) => {
+          if (!span[i] || span[i] >= st.maxSpan) return;
+          const next = [owner.lastIndexOf(i) + 1, owner.indexOf(i) - 1].find((c) => owner[c] === -1);
+          if (next !== undefined) { owner[next] = i; span[i]++; }
+        });
+        const shopTop = Math.min(plan.shop - 0.55, 3.75);
+        pois.forEach(({ poi, st }, i) => {
+          if (!span[i] || !st.label || st.letters === 'none' || st.letters === 'sill') return;
+          const x0 = from + margin + owner.indexOf(i) * w + 0.14, x1 = from + margin + (owner.lastIndexOf(i) + 1) * w - 0.14, low = Math.min(shopTop - 0.45, plan.shop - 0.92);
+          const [y0, y1] = st.frame === 'modern' ? [low + 0.1, low + 0.8] : st.letters === 'wall' ? [shopTop + 0.14, Math.min(plan.shop - 0.08, shopTop + 0.94)] : [shopTop - Math.min(0.9, Math.max(0.55, shopTop * 0.23)), shopTop + 0.1];
+          signs.push({ name: poi.name, x0, x1, y0, y1 });
+        });
+      });
+    }
+    for (const g of signs) {
+      const spots: Array<[number, number]> = [];
+      for (let i = 0; i < pos.length; i += 9) {
+        const c = [0, 3, 6].map((j) => [along([pos[i + j], pos[i + j + 2]]), pos[i + j + 1], (pos[i + j] - l.a[0]) * -uz + (pos[i + j + 2] - l.a[1]) * ux]), lo = [0, 1, 2].map((a) => Math.min(...c.map((q) => q[a]))), hi = [0, 1, 2].map((a) => Math.max(...c.map((q) => q[a])));
+        // 3 cm of overlap do no harm, and what is flat on the wall lies behind the board
+        if (hi[2] > 0.05 && hi[2] < 3 && hi[0] > g.x0 + 0.03 && lo[0] < g.x1 - 0.03 && hi[1] > g.y0 + 0.03 && lo[1] < g.y1 - 0.03) spots.push([Math.max(lo[0], g.x0), Math.min(hi[0], g.x1)]);
+      }
+      const runs: Array<[number, number]> = [];
+      for (const r of spots.sort((p, q) => p[0] - q[0])) { const z = runs[runs.length - 1]; if (z && r[0] < z[1] + 0.05) z[1] = Math.max(z[1], r[1]); else runs.push([...r]); }
+      if (runs.length) out.push(`? line ${k}: the front stands in the sign "${g.name}" (${g.x0.toFixed(1)} to ${g.x1.toFixed(1)} m, ${g.y0.toFixed(1)} to ${g.y1.toFixed(1)} high) at ${runs.map((r) => `${r[0].toFixed(1)}-${r[1].toFixed(1)}`).join(', ')} m`);
+    }
+  });
+  return out;
+}
+
 function check(only?: string): boolean {
   let good = true, all = 0;
   const names = new Map<string, string>();
@@ -133,6 +183,7 @@ function check(only?: string): boolean {
       if (!wrong.some((w) => /no such|no roof|has only|no piece|no line/.test(w))) {
         const { ring, toRing } = laid(data.buildings.find((b) => b.id === plan.house)!.outer as P[]), p = drawFront(plan, ring, toRing);
         if (p.pos.some((v) => !Number.isFinite(v))) wrong.push('corners that are no numbers');
+        wrong.push(...hidden(plan, p.pos));
         sum += p.tint.length;
         note = `${p.tint.length} triangles, ${p.slim.filter((w) => !w || w >= 0.17).length} from afar`;
       }

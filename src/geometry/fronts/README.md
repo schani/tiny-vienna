@@ -21,7 +21,7 @@ One rule above all: write what the photograph shows, house by house. Two neighbo
 1. `node scripts/fronts/run.mjs houses "Kohlmarkt"` lists the houses on a street: number, height, edges from left to right as seen from the street, wall tops of the roof model, and a place to look from. A house marked LANDMARK has a model of its own and cannot have a front. For the side round the corner run it with the name of the side street.
 2. Collect photographs: one straight view of each house, one along the street in each direction, one of the roof line. Wikimedia Commons and Panoramax, no NC or ND. Note file, author and licence in `streets/<street>.photos.md` at once, not at the end.
 3. Read the photograph (below) and write the plan.
-4. `node scripts/fronts/run.mjs check kohlmarkt`: under a second. Lines with `!` are mistakes. Lines with `?` may be meant so, for instance where an attic stands back.
+4. `node scripts/fronts/run.mjs check kohlmarkt`: under a second. Lines with `!` are mistakes. Lines with `?` may be meant so, for instance where an attic stands back. It also says where consoles, piers or lamps of a front stand in the sign of a shop that the shop builder sets below `shop`: take that stretch out with `bare` and draw the shop yourself (`kohlmarktShop7`).
 5. `node scripts/fronts/run.mjs roofs kohlmarkt`: what the roof model has behind your cornice. A tower or a gable that you draw yourself has to be cut off there with `clear`.
 6. `npm run build` runs the type check.
 7. Look at it beside the photograph: `scripts/fronts/look.mjs`, its head says how. Same place, same light. Judge three distances: across the street, 40 m along it, and the whole street.
