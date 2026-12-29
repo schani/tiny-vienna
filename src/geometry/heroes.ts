@@ -77,6 +77,8 @@ export interface LandmarkFile {
   reach: number;
   /** ids of the records it stands for */
   replaces: string[];
+  /** surveyed height of the ground its model stands on, when that is not to be taken from the terrain */
+  base?: number;
   view: { x: number; z: number; zoom: number; azimuth: number; tilt: number };
 }
 export const LANDMARK_FILES: Array<[key: string, file: LandmarkFile]> = Object.entries(import.meta.glob<LandmarkFile>('./landmarks/*.json', { eager: true, import: 'default' })).map(([path, file]) => [path.slice(12, -5), file]);

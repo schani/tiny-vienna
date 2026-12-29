@@ -112,7 +112,7 @@ URL parameters: `clock` (0–24), `season`, `weather` (`clear`, `rain`, `snow`, 
 
 Two files in `src/geometry/landmarks/`, nothing to register:
 
-- `<key>.json`: `{ "title", "kicker", "about", "at": [x, z], "reach": radius in metres, "replaces": [ids of the records it stands for], "view": { "x", "z", "zoom", "azimuth", "tilt" } }`. The page reads all of them at the start: for the card, the list of landmarks and the tour, and to leave the records out of the ordinary houses
+- `<key>.json`: `{ "title", "kicker", "about", "at": [x, z], "reach": radius in metres, "replaces": [ids of the records it stands for], "view": { "x", "z", "zoom", "azimuth", "tilt" } }`. The page reads all of them at the start: for the card, the list of landmarks and the tour, and to leave the records out of the ordinary houses. Optional `base`: surveyed height of the ground the model stands on; under a landmark the hills keep their true slope (`trueGroundUnder` in terrain.ts)
 - `<key>.ts`: `export default (data: CityData): HeroModuleResult => …`, see `heroes/heroTypes.ts`. It is loaded and built in a worker when its turn comes, by `at`. `data.buildings` holds all records, also the `context-…` ones. Model it on level ground; the relief is added afterwards. Helpers go into a folder beside it
 
 `npx tsc --noEmit` checks it, the console names whatever fails. The older modules in `heroes/` are listed with their places in `PLACES` in `src/geometry/heroes.ts`.

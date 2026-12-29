@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { breath, due } from '../render/breath';
+import type { Area } from '../render/detail';
 import type { BuildingRecord } from '../types';
 import { shownStatueMaterial, sootyStatueMaterial, statueMaterial, statueMesh, statueGlow, type StatueLod } from './statueMesh';
 
@@ -37,25 +39,55 @@ export const loadStatueRecords = async (): Promise<StatueRecord[]> => {
   const records: StatueRecord[] = await (await fetch('./data/statues.json')).json();
   return records.flatMap((r) => [r, ...(r.also ?? []).map((place) => ({ ...r, y: undefined, scale: undefined, ...place }))]);
 };
-/** the far meshes of all statues */
-export const loadStatueModels = async (): Promise<ArrayBuffer> => (await fetch('./data/statues.bin')).arrayBuffer();
+
+/** bytes of a shape in its file */
+const bytesOf = (l: StatueLod) => l.n * 16 + l.i * (l.wide ? 4 : 2);
+/** bytes of shapes that are held, on small devices less */
+const HELD = Math.min(window.innerWidth, window.innerHeight) < 600 ? 3e7 : 7e7;
+/** Statues that are fetched together, and unneeded bytes between two that cost less than another request. */
+const TOGETHER = 24, BETWEEN = 6e4;
+
+let whole: Promise<ArrayBuffer> | null = null;
+/** Part of the file with the far meshes. Servers that know no parts send all of it. */
+async function farPart(from: number, to: number): Promise<ArrayBuffer> {
+  if (whole) return (await whole).slice(from, to);
+  const res = await fetch('./data/statues.bin', { headers: { Range: `bytes=${from}-${to - 1}` } });
+  if (!res.ok) throw new Error(`statues.bin: ${res.status}`);
+  if (res.status === 206) return res.arrayBuffer();
+  whole ??= res.arrayBuffer();
+  return (await whole).slice(from, to);
+}
 
 export interface Statues {
   group: THREE.Group;
   /** picks near or far shapes for a view */
   select: (view: { zoom: number; target: THREE.Vector3; azimuth: number; elevation: number }, hidden: (r: StatueRecord) => boolean, shown: StatueRecord | null, fine?: boolean) => void;
+  /** Fetches the shapes that the views need, the first view first, then those around, and lets go of others when they become too many. */
+  look: (views: Array<{ x: number; z: number; area: Area }>, zoom: number) => void;
+  /** nothing is missing in the first two views last looked at */
+  readonly fine: boolean;
   /** whether its shape has arrived */
   here: (r: StatueRecord) => boolean;
   setNight: (glow: number) => void;
   pick: (ray: THREE.Raycaster) => { record: StatueRecord; distance: number } | null;
 }
 
-/** `arrived`: another shape can be shown; `far`: the ones for the view from afar, all at once */
-export function buildStatues(records: StatueRecord[], models: Promise<ArrayBuffer>, arrived: (far?: THREE.Mesh[]) => void): Statues {
+interface Slot {
+  r: StatueRecord;
+  g: THREE.Group;
+  far?: THREE.Mesh;
+  near?: THREE.Mesh;
+  loading?: boolean;
+  /** the far mesh is on its way, or not to be asked for again before this time */
+  asked?: number;
+}
+
+/** `arrived`: other shapes can be shown; `far`: the new ones for the view from afar; `gone`: meshes that were let go */
+export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[], gone: THREE.Mesh[], seen: boolean) => void): Statues {
   const group = new THREE.Group();
   group.name = 'statues';
-  // far meshes arrive in one file; near meshes one file per statue once the camera comes close; until then the far mesh stands in
-  const slots: Array<{ r: StatueRecord; g: THREE.Group; far?: THREE.Mesh; near?: THREE.Mesh; loading?: boolean }> = [];
+  // far meshes lie in one file and are read from it by need; near meshes one file per statue once the camera comes close; until then the far mesh stands in
+  const slots: Slot[] = [];
 
   for (const r of records) {
     const g = new THREE.Group();
@@ -73,31 +105,98 @@ export function buildStatues(records: StatueRecord[], models: Promise<ArrayBuffe
     o.matrixAutoUpdate = false;
   });
 
-  const shapes = new Set<StatueRecord>();
-  const place = (slot: (typeof slots)[number], bin: ArrayBuffer, lod: 0 | 1) => {
-    const m = statueMesh(bin, slot.r.lods[lod], slot.r.id === 'herkules' ? 0.6 : undefined);
+  const standing = new Map(slots.map((slot) => [slot.r, slot]));
+  let held = 0;
+  const place = (slot: Slot, bin: ArrayBuffer, lod: 0 | 1, l = slot.r.lods[lod]) => {
+    const m = statueMesh(bin, l, slot.r.id === 'herkules' ? 0.6 : undefined);
     m.userData.record = slot.r;
     m.updateMatrix();
     m.matrixAutoUpdate = false;
+    m.visible = false;
     slot.g.add(m);
-    shapes.add(slot.r);
     m.updateMatrixWorld();
+    held += bytesOf(l);
     return m;
   };
-  models.then((bin) => {
-    arrived(slots.map((slot) => (slot.far = place(slot, bin, 1))));
-  });
+
+  let busy = false, fine = false, unseen = false;
+  /** the far meshes of some statues, neighbours in the file with one request */
+  const fetchFar = async (some: Slot[], seen: boolean) => {
+    busy = true;
+    for (const slot of some) slot.asked = Infinity;
+    const runs: Array<{ from: number; to: number; slots: Slot[] }> = [];
+    for (const slot of some.sort((a, b) => a.r.lods[1].off - b.r.lods[1].off)) {
+      const l = slot.r.lods[1], last = runs[runs.length - 1], to = l.off + bytesOf(l);
+      if (last && l.off - last.to < BETWEEN) {
+        last.to = Math.max(last.to, to);
+        last.slots.push(slot);
+      } else runs.push({ from: l.off, to, slots: [slot] });
+    }
+    await Promise.all(runs.map(async (run) => {
+      const come: THREE.Mesh[] = [];
+      try {
+        const bin = await farPart(run.from, run.to);
+        for (const slot of run.slots) {
+          if (due()) await breath();
+          const l = slot.r.lods[1], at = l.off - run.from;
+          // a copy of its own, so that it can go on its own
+          come.push((slot.far = place(slot, bin.slice(at, at + bytesOf(l)), 1, { ...l, off: 0 })));
+        }
+      } catch {
+        for (const slot of run.slots) if (!slot.far) slot.asked = performance.now() + 5000;
+      }
+      if (come.length) arrived(come, [], seen);
+    }));
+    busy = false;
+  };
+  const look: Statues['look'] = (views, zoom) => {
+    const now = performance.now();
+    const ranked = slots.map((slot) => {
+      const { position: p } = slot.g, l = slot.r.lods[1], size = Math.max(l.hi[0] - l.lo[0], l.hi[1] - l.lo[1]) * (slot.r.scale ?? 1);
+      // what stands on a roof is seen beside the ground below it
+      const k = size * zoom < 1.2 ? -1 : views.findIndex((v) => v.area(p.x, p.z, size + Math.max(0, p.y)));
+      return { slot, k: k < 0 ? views.length : k, d: Math.hypot(p.x - views[0].x, p.z - views[0].z) };
+    }).sort((a, b) => a.k - b.k || a.d - b.d);
+    const missing = ranked.filter(({ slot }) => !slot.far);
+    fine = !missing.some(({ k }) => k < 2);
+    if (!busy) {
+      const due = missing.filter(({ slot, k }) => (slot.asked ?? 0) < now && (k < views.length || held < HELD * 0.8));
+      const seen = due.length > 0 && due[0].k < views.length;
+      if (due.length) {
+        void fetchFar(due.filter(({ k }) => k < views.length === seen).slice(0, TOGETHER).map(({ slot }) => slot), seen);
+        unseen ||= !seen;
+      } else if (unseen) {
+        // their shadows
+        unseen = false;
+        arrived([], [], true);
+      }
+    }
+    if (held <= HELD) return;
+    const gone: THREE.Mesh[] = [];
+    for (const lod of ['near', 'far'] as const)
+      for (let i = ranked.length - 1; i >= 0 && held > HELD * 0.9 && ranked[i].k === views.length; i--) {
+        const { slot } = ranked[i], mesh = slot[lod];
+        if (!mesh) continue;
+        gone.push(mesh);
+        held -= bytesOf(slot.r.lods[lod === 'near' ? 0 : 1]);
+        slot[lod] = undefined;
+        if (lod === 'near') slot.loading = false;
+        else slot.asked = 0;
+      }
+    if (gone.length) arrived([], gone, false);
+  };
 
   const nearFiles = new Map<string, Promise<ArrayBuffer>>();
   const loadNear = (slot: (typeof slots)[number]) => {
     slot.loading = true;
     const { id } = slot.r;
-    if (!nearFiles.has(id)) nearFiles.set(id, fetch(`./data/statues/${id}.bin`).then((res) => res.arrayBuffer()));
+    // those that stand in several places are asked for by all of them at once
+    if (!nearFiles.has(id)) nearFiles.set(id, fetch(`./data/statues/${id}.bin`).then((res) => res.arrayBuffer()).finally(() => nearFiles.delete(id)));
     nearFiles
       .get(id)!
       .then((buf) => {
         slot.near = place(slot, buf, 0);
-        arrived();
+        arrived([], [], true);
       })
       .catch(() => (slot.loading = false));
   };
@@ -124,7 +223,11 @@ export function buildStatues(records: StatueRecord[], models: Promise<ArrayBuffe
   return {
     group,
     select,
-    here: (r) => shapes.has(r),
+    look,
+    get fine() {
+      return fine;
+    },
+    here: (r) => standing.get(r)!.far !== undefined || standing.get(r)!.near !== undefined,
     setNight: (glow) => void (statueGlow.value = glow),
     pick: (ray) => {
       const shown = slots.filter((slot) => slot.g.visible && !slot.r.fixed).map((slot) => (slot.near?.visible ? slot.near : slot.far)).filter((m) => !!m);

@@ -37,8 +37,8 @@ import type { Built, FileName, Files, Work } from './geometry/works';
 import replaced from './geometry/replaced.json';
 import { buildScenes } from './geometry/scenes';
 import { buildChristmas, type Christmas } from './geometry/christmas';
-import { buildingBase, getRelief, fixedLift, groundHeight, layFoundations, levelUnder, loadTerrain, raisedRecords, standingLift } from './geometry/terrain';
-import { bestView, buildStatues, loadStatueModels, loadStatueRecords, statueExtent, type StatueRecord } from './geometry/statues';
+import { buildingBase, getRelief, fixedLift, groundHeight, layFoundations, levelUnder, loadTerrain, raisedRecords, standingLift, trueGroundUnder } from './geometry/terrain';
+import { bestView, buildStatues, loadStatueRecords, statueExtent, type StatueRecord } from './geometry/statues';
 import { Pipeline } from './postprocess/pipeline';
 import { Atmosphere } from './render/atmosphere';
 import { FAR_ZOOM } from './render/detail';
@@ -73,9 +73,6 @@ async function init() {
   const inspDesc = document.getElementById('insp-desc')!;
   const inspMeta = document.getElementById('insp-meta')!;
 
-  // the statues are the largest file, and nothing waits for them
-  const statueModels = loadStatueModels();
-  statueModels.catch(() => undefined);
   const figures = Promise.all([loadDogs('./data/'), loadCitizens('./data/')]);
   // the workers read the files themselves: as text they need no copying
   const names: Record<FileName, string> = { city: 'innere-stadt.json', shops: 'shops.json', streetscape: 'streetscape.json', roads: 'roads-detail.json', meta: 'context-meta.json', facades: 'facades.json', roofs: 'roofs.bin', ridges: 'ridges.json', cover: 'cover.bin', traffic: 'traffic.json', statues: 'statues.json' };
@@ -163,6 +160,10 @@ async function init() {
   const footprints = indexFootprints(allBuildings);
   if (due()) await breath();
   const groupOf = groupBuildings(allBuildings, footprints.at);
+  // landmarks are modelled on the true ground
+  const byId = new Map(allBuildings.map((b) => [b.id, b]));
+  trueGroundUnder(LANDMARK_FILES.map(([, { replaces, base }]) => ({ records: replaces.flatMap((id) => byId.get(id) ?? []), base })));
+  if (due()) await breath();
   const onGround = statueRecords.filter((r) => !r.fixed && !r.wall && (r.y ?? 0) < 2);
   levelUnder(onGround.map((r) => ({ x: r.x, z: r.z, r: statueExtent(r).width / 2 })));
   if (due()) await breath();
@@ -222,8 +223,10 @@ async function init() {
   freezeStatic(trees.group);
 
   if (due()) await breath();
-  let early: THREE.Mesh[] = [];
-  const statues = buildStatues(statueRecords, statueModels, (far = []) => (stage ? stage.welcome(far) : (early = early.concat(far))));
+  const statues = buildStatues(statueRecords, (far, gone, seen) => {
+    stage?.welcome(far, seen);
+    stage?.release(gone);
+  });
   scene.add(statues.group);
 
   if (due()) await breath();
@@ -324,7 +327,6 @@ async function init() {
     cutaway,
     shaper
   ));
-  painter.welcome(early);
 
   const wear = (m: THREE.Mesh) => {
     m.userData.off = !m.userData.seasons.includes(atmosphere.season);
@@ -921,13 +923,14 @@ async function init() {
   await new Promise<void>((done) => {
     const look = () => {
       sections.look();
+      statues.look(host.views(), controller.zoom);
       // who has begun to look around gets the city as soon as the middle of the view stands, with blocks at its edges
-      if (sections.fine || (loading.used && sections.stands(seenFrom(controller.state, canvasSize(), -140 / controller.state.zoom)))) done();
+      if ((sections.fine && statues.fine) || (loading.used && sections.stands(seenFrom(controller.state, canvasSize(), -140 / controller.state.zoom)))) done();
       else setTimeout(look, 30);
     };
     look();
   });
-  builders.ease();performance.mark('T fine');
+  builders.ease();
   loading.add(0, 'Turning on the light…');
   const late = !sections.whole;
   if (late) {
@@ -946,11 +949,11 @@ async function init() {
   pipeline.prepare(scene, controller.camera);
   // its doors belong to the church and not to the map
   pipeline.prepare(scene, controller.camera, indoors.doors.group);
-  await Promise.all([compiled(renderer).then(() => performance.mark('T compiled')), painter.ready.then(() => performance.mark('T sent'))]);performance.mark('T both');(window as unknown as Record<string, unknown>).__n0 = renderer.info.programs!.map((q) => (q as unknown as { cacheKey: string }).cacheKey);
+  await Promise.all([compiled(renderer), painter.ready]);
   grid.step(0);
   await breath();
   await painter.finish();
-  loading.end();performance.mark('T end');
+  loading.end();
 
   canvases.collect(scene);
   void sections.stored.then((all) => all && !near && void keep(`whole ${cell}`, new Uint8Array(1)));
@@ -1031,7 +1034,10 @@ async function init() {
       setWalk(true);
     }
     if (frameCount % 120 === 60) canvases.release();
-    if (frameCount % 6 === 0) sections.look();
+    if (frameCount % 6 === 0) {
+      sections.look();
+      statues.look(host.views(), walk.on ? 28 : Math.max(controller.zoom, controller.heading.zoom));
+    }
     living.update(dt);
     christmas?.update(dt);
     scenes.update(dt, controller.view, fountainHidden);

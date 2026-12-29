@@ -201,10 +201,15 @@ export class Stage {
     this[what]++;
   }
 
-  /** statues or Christmas huts have arrived */
-  welcome(far: THREE.Mesh[]): void {
+  /** Statues or Christmas huts have arrived; `seen`: they matter to the picture. */
+  welcome(far: THREE.Mesh[], seen = true): void {
     far.forEach(this.detail.adopt);
-    this.touch('shape');
+    if (seen) this.touch('shape');
+  }
+
+  /** Statues out of view are let go. */
+  release(gone: THREE.Mesh[]): void {
+    this.detail.release(gone);
   }
 
   /** Another part of the city, already in place among what stands still; `instead` goes. */

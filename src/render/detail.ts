@@ -43,6 +43,8 @@ export interface Detail {
   strip: (piece: string) => void;
   /** Takes a mesh away for good. */
   discard: (mesh: THREE.Mesh) => void;
+  /** Takes meshes away that came by `adopt` or are none of its own, with their coarse twins. */
+  release: (meshes: THREE.Mesh[]) => void;
   /** Gives back the memory of what was let go; not while a picture is being painted. */
   sweep: () => void;
   /** A late mesh: instanced ones join the rest, others are shown and hidden by their owner and get a coarse twin from afar. */
@@ -263,7 +265,7 @@ export function createGrove(root: THREE.Object3D): Grove {
 
 /** `roots`: everything that never moves, already in place, some with their `userData.shape` or a promise of it; `cell`: metres that coarse twins may leave out. */
 export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shaper): Detail {
-  const splits: Split[] = [];
+  let splits: Split[] = [];
   const flock: Swarm[] = [];
   const found: THREE.Mesh[] = [];
   const compacted = new Set<THREE.BufferGeometry>();
@@ -380,7 +382,16 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       if ((mesh as THREE.InstancedMesh).isInstancedMesh) return void flock.push(new Swarm(mesh as THREE.InstancedMesh));
       const s = { mesh, near: [], far: [], guest: true };
       splits.push(s);
-      void shaper.shape(mesh, Math.min(cell, STATUE), 'keep').then((r) => arrive(s, r));
+      void shaper.shape(mesh, Math.min(cell, STATUE), 'keep').then((r) => splits.includes(s) && arrive(s, r));
+    },
+    release(meshes) {
+      const gone = new Set(meshes);
+      splits = splits.filter((s) => {
+        if (!gone.has(s.mesh)) return true;
+        s.far.forEach((m) => this.discard(m));
+        return false;
+      });
+      meshes.forEach((m) => this.discard(m));
     },
     select(v) {
       const isFar = v.zoom < FAR_ZOOM;
