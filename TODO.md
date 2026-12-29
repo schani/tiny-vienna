@@ -1,6 +1,11 @@
 # TODO
 
-Open issues as of 27 December 2026. Coordinates are map metres (x east, z south).
+Open issues as of 29 December 2026. Coordinates are map metres (x east, z south).
+
+## Looks
+
+- [ ] Statues follow photographs, but many are not close to them. Under way: shapes from the photos themselves (outline, depth and normals, with a generated back).
+- [ ] Trees, vehicles and drawn surfaces (asphalt, stone, plaster, lawn) look like a game. Under way: grown trees with real leaves, new car bodies, photographed materials.
 
 ## Bugs
 
@@ -16,7 +21,7 @@ Open issues as of 27 December 2026. Coordinates are map metres (x east, z south)
 ## Traffic and people
 
 - [ ] Vehicles still jam each other: in 400 s with 4,800 people about 40 stand for more than a minute somewhere in the city. They are taken away once nobody looks at them (30 s), or after 75 s when seen from high up; in a close view they stay.
-- [ ] Two vehicles cut up to 0.6 m into parked cars, near (−410, 290) and (−164, 410).
+- [ ] Now and then a vehicle grazes a parked car or brakes too late.
 - [ ] No prams or dog leads. Brides, evening gowns, musicians' instruments and the horses of the Fiaker are still simple shapes beside the real people.
 - [ ] Post vans are plain yellow.
 
@@ -26,9 +31,9 @@ Measure with `scripts/check_traffic.mjs`, `scripts/check_walkers.mjs` and `scrip
 
 - [ ] Never tested on a real phone. Needs the dev server open to the local network, or a deployed build.
 - [ ] 120 FPS is not reached on every frame: a full redraw of the Graben takes about 11 ms of graphics time on an M2 Max. iPhone Safari normally caps at 60.
-- [ ] Loading takes about 9 s in the test browser. Next step: build ordinary houses and ground in workers too.
+- [ ] The first view stands after about 10 s in the test browser, the whole district after about 40.
 - [ ] No pinch-to-zoom; the panel does not collapse on phones.
-- [ ] The page settles at about 1 GB, plus about 2 GB of shapes and pictures on the graphics card, and needs 3.4 GB for a moment while loading; still too much for most phones. The peak comes while the landmark workers and the ordinary houses overlap.
+- [ ] The page settles at about 1.5 GB, plus 1.2 to 2.7 GB of shapes and pictures on the graphics card, and needs up to 5.6 GB for a moment while loading; still too much for most phones. The peak comes while the landmark workers and the ordinary houses overlap.
 - [ ] Safari and Firefox are untested.
 
 ## Surfaces
@@ -45,7 +50,6 @@ Measure with `scripts/check_traffic.mjs`, `scripts/check_walkers.mjs` and `scrip
 - [ ] About 6 % of the street walls are guessed, and most courtyard and rear walls.
 - [ ] No photo found: north-east side of Palais Erzherzog Ludwig Viktor, Elisabethstraße 17, Akademiehof, Schauflergasse end of the Michaelertrakt, south fronts of Steffl and Kärntnerhof.
 - [ ] Generic fronts on eight notable buildings at the map edge, among them Palais Porcia and the Griechenbeisl.
-- [ ] The map edge cuts through about 20 listed buildings, among them the Schottenstift and Melkerhof.
 - [ ] Simplified ornament: Palais Ferstel, Dorotheum, Ronacher, Künstlerhaus, Kärntnerhof, Michaelertor scrollwork, Winterpalais reliefs, Neue Burg loggia.
 - [ ] Künstlerhaus: odd skylight patch on the roof. Ronacher: plain porch panels.
 - [ ] Shop details: Knize's amber light, Meinl's side logos, violins in the Steinway-Haus, blank glass at Bristol, Sacher and Anker-Haus.

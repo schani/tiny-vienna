@@ -23,7 +23,7 @@ def seg(r,st):
     return o
 dk=[unary_union([q['g'] for q in D if q['b']==b]).minimum_rotated_rectangle for b in('5566786','5567375')]
 out=dict(axis=ax,edge=edge,level=lv,ring=seg(W_.exterior.coords,2.5),island=seg(isl[0].exterior.coords,2.5),decks=[[[r2(a),r2(b)] for a,b in d.exterior.coords[:-1]] for d in dk])
-L='/home/schani/Work/tiny-vienna/src/geometry/landmarks/'
+L='src/geometry/landmarks/'
 json.dump(out,open(L+'stadtpark-teich/plan.json','w'),separators=(',',':'))
 info=dict(title='Stadtparkteich',kicker='Stadtpark · 1862',about='The pond of the Stadtpark, laid out with the park by the painter Josef Selleny and the city gardener Rudolf Siebeck and opened in 1862. Ducks breed on its island; a brook runs from its northern end under two footbridges towards the Wien.',at=[752,120],reach=110,replaces=[],view=dict(x=755,z=112,zoom=4.6,azimuth=20,tilt=50))
 t=json.dumps(info,indent=2,ensure_ascii=False)[:-2]+',\n  "cuts": '+json.dumps([[[r2(a),r2(b)] for a,b in cut.exterior.coords[:-1]]],separators=(',',':'))+'\n}\n'; open(L+'stadtpark-teich.json','w').write(t)

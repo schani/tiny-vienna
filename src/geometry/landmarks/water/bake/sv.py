@@ -1,6 +1,6 @@
 # quick start: laser rasters memory-mapped, own folder for photo tiles that the project lacks
 import sys,os
-sys.path.insert(0,'/home/schani/Work/tiny-vienna/scripts'); os.chdir('/home/schani/Work/tiny-vienna/scripts')
+sys.path.insert(0,'scripts'); os.chdir('scripts')
 import numpy as np
 import build_roofs as roofs
 from roof_survey import Survey as S0, HERE

@@ -1,7 +1,7 @@
 import sys; from b1 import *
 from PIL import Image,ImageDraw
 key=sys.argv[1]
-OUT=Polygon(json.load(open('/home/schani/Work/tiny-vienna/src/outline.json')))
+OUT=Polygon(json.load(open('src/outline.json')))
 R=.5
 # where each landmark lies (clip) and what counts as low ground there (metres over Wiener Null, below the terrain)
 CLIP={'donaukanal':Polygon([(-52,-1372),(-18.7,-1399),(48,-1473),(130,-1440),(300,-1230),(460,-880),(560,-775),(700,-735),(900,-715),(1118,-745),(1118,-604),(1104.2,-586.2),(1071.4,-590.6),(1060,-588),(900,-590),(700,-600),(500,-650),(398,-767),(372,-795),(338,-845),(296,-905),(100,-1210),(-30,-1345)]),

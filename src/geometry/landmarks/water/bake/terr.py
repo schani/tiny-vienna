@@ -1,5 +1,5 @@
 import struct,numpy as np,json
-b=open('/home/schani/Work/tiny-vienna/public/data/terrain.bin','rb').read()
+b=open('public/data/terrain.bin','rb').read()
 x0,z0,step,nx,nz,datum=struct.unpack('6f',b[:24]); nx=int(nx);nz=int(nz)
 h=np.frombuffer(b[24:],'<i2').reshape(nz,nx)/1000
 def mean(a,ax):

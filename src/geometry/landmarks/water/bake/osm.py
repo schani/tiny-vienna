@@ -1,9 +1,9 @@
 import json,sys,os
-sys.path.insert(0,'/home/schani/Work/tiny-vienna/scripts')
+sys.path.insert(0,'scripts')
 import xml.etree.ElementTree as ET, shapely
 from shapely.geometry import LineString,Polygon,Point
 from build_city_data import project
-os.chdir('/home/schani/Work/tiny-vienna/scripts')
+os.chdir('scripts')
 r=ET.parse('raw_osm_wide.xml').getroot()
 N={n.get('id'):project(float(n.get('lon')),float(n.get('lat'))) for n in r.iter('node')}
 d=json.load(open('../public/data/innere-stadt.json'))
