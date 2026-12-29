@@ -17,8 +17,8 @@ const COARSE = 'mix( 1.0, 1.35, smoothstep( 4.0, 14.0, off_ ) ) + 0.6 * smoothst
 export const FEW = 24, FEW_SHADED = 20;
 const HUGE = 0.66;
 /** Shoots of that size, and still smaller in the picture than they should be: they lie a dozen deep in a crown of a few dots, where a few do. */
-const thin = (over: number): number => Math.max(0.28, Math.max(1, over) ** -0.6);
-const THIN = 'max( 0.28, pow( max( 1.0, want / most ), - 0.6 ) )';
+const thin = (over: number): number => Math.max(0.1, Math.max(1, over) ** -0.75);
+const THIN = 'max( 0.1, pow( max( 1.0, want / most ), - 0.75 ) )';
 
 export const flora = {
   uLeafLook: { value: null as THREE.Texture | null },

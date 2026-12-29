@@ -14,7 +14,7 @@ import { AMBIENT_FRAGMENT, coarse, FEW, FEW_SHADED, flora, share, type Skin } fr
  */
 
 /** corners and triangles that repeat for every shoot or piece of a branch, and how many of those are drawn at once at most */
-interface Pattern { corners: number; index: number[]; most: number; from: number; sizes: number[]; /** how many sides and rings it has, for the shader */ form: [number, number]; /** close by a shoot is so many sprigs */ kids?: number }
+interface Pattern { corners: number; index: number[]; most: number; from: number; sizes: number[]; /** how many sides and rings it has, for the shader */ form: [number, number]; /** close by a shoot is so many sprigs */ kids?: number; /** has no depth drawn before it: it spares dots where leaves lie deep, and costs corners */ cuts?: boolean }
 const grid = (across: number, up: number, most: number, steps: number, ratio: number): Pattern => {
   const index: number[] = [], w = across + 1;
   // the diagonals of a leaf meet in its middle, so that both halves bend alike
@@ -27,14 +27,16 @@ const grid = (across: number, up: number, most: number, steps: number, ratio: nu
 const FLAT = grid(1, 1, 1024, 13, 0.7), BENT = grid(2, 2, 512, 5, 0.5), RIBBON = FLAT, LIMB = grid(8, 2, 192, 4, 0.5), TRUNK = grid(20, 3, 32, 1, 1);
 /** sprigs to a shoot */
 const KIDS = 5;
-const SPRIG: Pattern = { ...BENT, kids: KIDS }, SPRIG_FLAT: Pattern = { ...FLAT, kids: KIDS };
-const PATTERNS = [FLAT, BENT, SPRIG, SPRIG_FLAT, LIMB, TRUNK];
+const SPRIG: Pattern = { ...BENT, kids: KIDS, cuts: true }, SPRIG_FLAT: Pattern = { ...FLAT, kids: KIDS, cuts: true };
+/** crowns of a few dots, seen on foot */
+const FAR: Pattern = { ...FLAT, cuts: true };
+const PATTERNS = [FLAT, BENT, SPRIG, SPRIG_FLAT, FAR, LIMB, TRUNK];
 let indices: THREE.BufferAttribute | undefined;
 const indexOf = (): THREE.BufferAttribute => {
   if (indices) return indices;
   const all: number[] = [];
   for (const p of PATTERNS) {
-    if (p.kids) {
+    if (p.cuts) {
       p.from = (p === SPRIG ? BENT : FLAT).from;
       continue;
     }
@@ -72,9 +74,10 @@ class Pass {
   private readonly all: Array<[Map<Pattern, number[][]>, THREE.Mesh[]]> = [[this.lots, this.leaves], [this.boughs, this.wood], [this.twigs, this.hazeLeaves], [this.thin, this.hazeWood]];
 
   constructor(private readonly leaf: Skin, wood: Skin, private few: number, private readonly list: { value: THREE.DataTexture | null }) {
-    for (const p of [SPRIG, SPRIG_FLAT, FLAT]) this.lots.set(p, p.sizes.map(() => []));
+    for (const p of [SPRIG, SPRIG_FLAT, FLAT, FAR]) this.lots.set(p, p.sizes.map(() => []));
     for (const p of [TRUNK, LIMB, RIBBON]) this.boughs.set(p, p.sizes.map(() => []));
     this.twigs.set(FLAT, FLAT.sizes.map(() => []));
+    this.twigs.set(FAR, FAR.sizes.map(() => []));
     this.twigs.set(SPRIG, SPRIG.sizes.map(() => []));
     this.twigs.set(SPRIG_FLAT, SPRIG_FLAT.sizes.map(() => []));
     this.thin.set(RIBBON, RIBBON.sizes.map(() => []));
@@ -147,7 +150,7 @@ class Pass {
           g.instanceCount = Math.min(each, all - from);
           g.setDrawRange(p.from, p.sizes[i] * p.index.length);
           m.visible = true;
-          if (meshes === this.leaves) m.material = p.kids ? this.leaf.cuts : this.leaf.mat;
+          if (meshes === this.leaves) m.material = p.cuts ? this.leaf.cuts : this.leaf.mat;
           // what differs from draw to draw travels in the place of the matrix, which they do not need
           [e[0], e[1], e[2], e[3]] = [at + from, p.form[0], p.form[1], tall];
           [e[4], e[5], e[6]] = [this.few, texels, p.kids ?? 0];
@@ -346,12 +349,12 @@ export class Field extends THREE.LOD {
   }
 
   /** what a tree needs where a metre has `dense` pixels */
-  private need(pass: Pass, i: number, dense: number, few: number, least: number, fine = 0, slot = -1): void {
+  private need(pass: Pass, i: number, dense: number, few: number, least: number, fine = 0, slot = -1, onFoot = false): void {
     const { model, scale, girth, falls } = this.stands[i], haze = fine > 0 && falls && this.bare.value > 0, { r, size } = this.measures[model], { shoots, points } = this.models![model];
     const n = Math.ceil(Math.min(1, share(dense * scale, size, r, few) * 1.25) * shoots.count);
     const wide_ = fine > 0 ? (dense * scale * size) / fine : 0;
     if (wide_ > NEAR) pass.add(wide_ > CURL ? SPRIG : SPRIG_FLAT, false, i, slot, 0, n * KIDS, haze);
-    else pass.add(FLAT, false, i, slot, 0, n, haze);
+    else pass.add(onFoot && dense < 6 * fine ? FAR : FLAT, false, i, slot, 0, n, haze);
     // boughs that are too thin to be seen are left out, sooner where leaves hide them
     const { steps, trunks } = points, wide = 2 * dense * scale * Math.max(1, girth), upTo = (px: number) => {
       let lo = 0, hi = steps.length / 2;
@@ -362,7 +365,7 @@ export class Field extends THREE.LOD {
       }
       return lo ? steps[lo * 2 - 1] : 0;
     };
-    const all = Math.max(trunks, upTo(least)), stout = steps[0] * wide > STOUT * (fine || 1) ? trunks : 0, round = Math.max(stout, upTo(ROUND * (fine || 1)));
+    const all = onFoot && steps[0] * wide < 0.8 * fine ? 0 : Math.max(trunks, upTo(least)), stout = steps[0] * wide > STOUT * (fine || 1) ? trunks : 0, round = Math.max(stout, upTo(ROUND * (fine || 1)));
     if (stout) pass.add(TRUNK, true, i, slot, 0, stout);
     if (round > stout) pass.add(LIMB, true, i, slot, stout, round - stout);
     const solid = haze ? Math.max(round, Math.min(all, upTo(1.6))) : all;
@@ -428,7 +431,7 @@ export class Field extends THREE.LOD {
     for (let k = 0; k < n; k++) {
       const i = order[k], slot = bends ? this.wind.take(i, this.models[stands[i].model].joints.count, flat ? 0 : away[i]) : -1;
       this.slots[i] = slot;
-      this.need(live, i, across / (flat ? 1 : away[i]), FEW * fine * (flat ? 1 : coarse(away[i])), (this.bare.value ? 0.2 : 1.3) * fine, fine, slot);
+      this.need(live, i, across / (flat ? 1 : away[i]), FEW * fine * (flat ? 1 : coarse(away[i])), (this.bare.value ? 0.2 : 1.3) * fine, fine, slot, !flat);
     }
     if (!flat) for (const i of unseen) this.slots[i] = this.wind.take(i, this.models[stands[i].model].joints.count, Math.hypot(stands[i].matrix.elements[12] - e[12], stands[i].matrix.elements[14] - e[14]));
     live.finish(tall);
