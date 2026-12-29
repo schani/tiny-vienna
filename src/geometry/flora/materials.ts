@@ -157,7 +157,7 @@ void main() {
   vFromDown = down * mix( below, 1.0, 0.1 ) + around * vec3( 0.12, 0.17, 0.05 );
   // sun through the crown; sky seen; how far it has turned; luck
   float turned = clamp( uTurn * 1.7 - 0.7 * s.luck - 0.35 * ( 1.0 - sky ), 0.0, 1.0 );
-  vLit = vec4( exp( - before * 0.85 ) * gCloud( s.root.xz ), sky, turned, s.luck );
+  vLit = vec4( exp( - before * 0.68 ) * gCloud( s.root.xz ), sky, turned, s.luck );
   #include <fog_vertex>
 }`;
 
@@ -191,10 +191,10 @@ void main() {
   vec3 green = look.rgb * mix( vTint, vec3( 1.0 ), vLit.z );
   vec3 leaf = mix( green, vTint * ( 0.16 + grey * 3.8 ), smoothstep( 0.0, 1.0, vLit.z * 1.5 - 0.5 * fract( vLit.w * 7.0 + grey * 3.0 ) ) );
   leaf *= 0.86 + 0.28 * fract( vLit.w * 13.0 );
-  leaf = mix( vec3( dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) ) * vec3( 1.06, 1.0, 0.86 ), leaf, 0.76 );
+  leaf = mix( vec3( dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) ) * vec3( 1.06, 1.0, 0.86 ), leaf, 0.8 ) * mix( 1.0, 1.2, vCoarse );
   leaf = mix( leaf, look.rgb, wood );
   // veins that are pale in the light are dark against it
-  float petal = step( abs( vUvw.z - uBloom ), 0.5 ), vein = mix( pow( clamp( grey / 0.082, 0.5, 2.0 ), - 1.7 ), 1.0, petal );
+  float petal = step( abs( vUvw.z - uBloom ), 0.5 ), vein = mix( pow( clamp( grey / 0.105, 0.5, 2.0 ), - 1.5 ), 1.0, petal );
   vec3 through = leaf * vein * mix( mix( vec3( 0.95, 1.1, 0.3 ), vec3( 0.95, 0.85, 0.4 ), vLit.z ), vec3( 0.8, 0.75, 0.75 ), petal ) * ( form.r * form.r ) * 2.0 * ( 1.0 - wood );
   if ( under && petal < 0.5 ) leaf = mix( leaf, dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) * vec3( 1.08, 1.12, 0.92 ), 0.4 * ( 1.0 - wood ) ) * mix( 1.15, 1.0, wood );
   vec4 diffuseColor = vec4( leaf, 1.0 );

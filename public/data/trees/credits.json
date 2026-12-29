@@ -1,5 +1,5 @@
 {
- "licence": "CC BY-SA 4.0 for leaf-tilia, leaf-acer and leaf-platanus, made from scans under CC BY-SA; the other pictures are made from CC0 sources",
+ "licence": "CC BY-SA 4.0 for leaf-tilia, leaf-acer, leaf-platanus and litter, made from scans under CC BY-SA; the other pictures are made from CC0 sources or drawn by the script",
  "made by": "scripts/trees/bake.ts",
  "sources": [
   {
@@ -106,13 +106,6 @@
    "author": "ambientCG",
    "licence": "CC0 1.0",
    "page": "https://ambientcg.com/view?id=LeafSet024"
-  },
-  {
-   "file": "acg/LeafSet029",
-   "title": "LeafSet029",
-   "author": "ambientCG",
-   "licence": "CC0 1.0",
-   "page": "https://ambientcg.com/view?id=LeafSet029"
   },
   {
    "file": "bark/bark_brown_02_*.jpg",
