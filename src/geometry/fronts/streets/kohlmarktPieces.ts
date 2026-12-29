@@ -930,7 +930,7 @@ function show(p: Part, x0: number, x1: number, y0: number, y1: number, z: number
   p.box('lamp#f3e6c8', x0 + 0.05, x1 - 0.05, y1 - 0.16, y1 - 0.1, b, b + 0.05);
   const tones: Mat[] = ['#9c2f3a', '#28364e', '#d9cdb6', '#3f5a4a', '#22211f', '#b98a4a', '#7c8fa6', '#ece8df', '#c56f58', '#6d5a78'], tone = (k: number): Mat => tones[Math.floor(rnd(k) * tones.length)];
   if (goods === 'dresses') {
-    const n = Math.max(1, Math.round(w / 0.85));
+    const n = Math.max(1, Math.round(w / 1.05));
     for (let i = 0; i < n; i++) dummy(p, x0 + ((i + 0.5 + (rnd(i) - 0.5) * 0.3) * w) / n, y0, z - deep * (0.35 + rnd(i + 9) * 0.25), Math.min(1.78, (y1 - y0) * 0.9), (rnd(i + 20) - 0.5) * 1.1, tone(i + 30), tone(i + 40));
     if (w > 1.6) p.box(tone(50), x0 + w * 0.42, x0 + w * 0.58, y0, y0 + 0.34, b + 0.1, b + 0.4, true);
   }
@@ -949,10 +949,10 @@ function show(p: Part, x0: number, x1: number, y0: number, y1: number, z: number
   if (goods === 'jewels') {
     // steps of velvet with small busts and trays
     for (let r = 0; r < 3; r++) p.box('#2c2430', x0 + 0.05, x1 - 0.05, y0, y0 + 0.16 + r * 0.2, b, z - 0.16 - r * 0.2, true);
-    const n = Math.max(2, Math.floor(w / 0.32));
+    const n = Math.max(2, Math.floor(w / 0.42));
     for (let r = 0; r < 3; r++) for (let i = 0; i < n; i++) {
       const x = x0 + ((i + 0.5) * w) / n, y = y0 + 0.16 + r * 0.2, zz = z - 0.26 - r * 0.2;
-      if ((i + r) % 2) { p.lathe('#e6dfd2', [[0.05, y], [0.07, y + 0.08], [0.03, y + 0.17], [0.035, y + 0.2], [0, y + 0.21]], x, zz, 9); p.arc(GOLD2, x, y + 0.13, 0.034, 0.044, zz + 0.05, zz + 0.06, Math.PI, Math.PI * 2, 8); }
+      if ((i + r) % 2) { p.lathe('#e6dfd2', [[0.07, y], [0.08, y + 0.08], [0.03, y + 0.18], [0, y + 0.21]], x, zz, 8); p.arc(GOLD2, x, y + 0.13, 0.034, 0.044, zz + 0.05, zz + 0.06, Math.PI, Math.PI * 2, 8); }
       else { p.box('#efe9dd', x - 0.08, x + 0.08, y, y + 0.025, zz - 0.06, zz + 0.06); p.ball(GOLD2, [x, y + 0.04, zz], 0.022, 6); }
     }
   }
@@ -990,7 +990,7 @@ function bush(p: Part, x: number, y: number, z: number, r: number): void {
 }
 
 /** letters as thick as sign painters make them, around x, their foot at y */
-function sign(p: Part, m: Mat, s: string, x: number, y: number, h: number, z: number, serif = false): void { for (const by of serif ? [0] : [-0.035, 0.035]) p.text(m, s, x + by * h, y, h, z, 0.018, 6.6, serif); }
+function sign(p: Part, m: Mat, s: string, x: number, y: number, h: number, z: number, serif = false, thick = 0.018): void { for (const by of serif ? [0] : [-0.035, 0.035]) p.text(m, s, x + by * h, y, h, z, thick, 6.6, serif); }
 
 // ---------------------------------------------------------------- ground floor of no. 14, the confectioner
 
@@ -1153,3 +1153,36 @@ export function ground5(p: Part, { x0 }: Place): void {
   for (const [u, v] of [[posts[0], posts[1]], [posts[2], posts[3]]]) q.box(brown, u, v, -1, 0.25, -0.3, 0.06); q.box('metal#b08d45', posts[1] + 0.14, posts[2] - 0.14, 2.5, 2.56, -0.9, -0.84); porch(q, brown, posts[1] + 0.14, posts[2] - 0.14, 3.5, 0, -0.9); q.box('metal#b08d45', 22.28, 22.32, 0, 2.5, -0.9, -0.84);
   p.add(q, x0, 0, 0);
 }
+
+// ---------------------------------------------------------------- ground floor of nos. 8 and 10
+
+interface Bay8 { x: number; w?: number; name?: string; board?: Mat; ink?: Mat; goods?: Goods; /** curtains of sea green beside the panes */ drape?: boolean; door?: boolean }
+
+/** Glass fronts of dark steel between pale pillars, the board of the shop at half height; the storey of glass over it belongs to the front. */
+function ground8(length: number, bays: Bay8[]): (p: Part, at: Place) => void {
+  return (p, { x0, m }) => {
+    const q = new Part(), steel = 'sash#1f2224', TOP = 4.42, W = (b: Bay8) => (b.w ?? 2.85) / 2;
+    q.wall(m, 0, length, -1, TOP, bays.map((b) => ({ x: b.x, w: W(b) * 2, lo: -1, hi: TOP })), 0, 0.3);
+    bays.forEach((b, i) => {
+      const [l, r] = [b.x - W(b), b.x + W(b)], board = b.board ?? '#1b1d20';
+      q.box(steel, l, r, 4.24, TOP + 0.08, -0.3, 0.05); q.box(board, l, r, 3.3, 4.24, -0.3, -0.04); q.box(steel, l, r, 3.2, 3.32, -0.3, 0);
+      if (b.name) sign(q, b.ink ?? '#e8e6e0', b.name, b.x, 3.62, Math.min(0.3, 2.1 / (b.name.length * 0.2) * 0.3), -0.032, false, 0);
+      if (b.door) { // way into the house between the shops
+        q.flat('#2a2522', l, r, -1, 3.2, -0.95); porch(q, '#8f887b', l, r, 3.2, -0.3, -0.95); for (const s of [-1, 1]) { q.pane({ x: b.x + s * W(b) * 0.46, w: W(b) * 0.8, lo: 0.25, hi: 2.4 }, -0.9, 'metal#7a6a4c', 1, 2, 0.08, GLASS8); } q.box('metal#7a6a4c', l, r, 2.45, 2.6, -0.95, -0.85); q.box('#26315c', b.x - 0.16, b.x + 0.16, 2.8, 3.0, -0.95, -0.92);
+      } else {
+        const lo = i % 3 === 1 ? 0.02 : 0.3; show(q, l, r, lo, 3.2, -0.3, 0.95, b.goods ?? 'none', i + length, i % 2 ? '#c4b59c' : '#a99c8a', '#7a6c5c'); if (lo > 0.1) q.box(steel, l, r, -1, lo, -0.3, -0.03);
+        for (const x of [l + 0.05, b.x + (i % 2 ? 0.45 : -0.45), r - 0.05]) q.box(steel, x - 0.045, x + 0.045, -1, 3.2, -0.32, -0.05, true); q.box(steel, l, r, 2.5, 2.57, -0.3, -0.12);
+        if (b.drape) for (const s of [-1, 1]) q.curve(() => { const a = b.x + s * (W(b) - 0.36), f = (k: number): V3 => [a + ((k / 10) - 0.5) * 0.5, 0, -0.42 + 0.045 * Math.sin(k * 2.4)]; for (let k = 0; k < 10; k++) { const [u, v] = [f(k), f(k + 1)]; q.quad('#3f9088', [u[0], lo, u[2]], [v[0], lo, v[2]], [v[0], 3.2, v[2]], [u[0], 3.2, u[2]]); } });
+      }
+    });
+    p.add(q, x0, 0, 0);
+  };
+}
+const GLASS8 = '#33424a', KORS = { board: '#d8cdb9', ink: '#2b2622' }, TIFFANY: Partial<Bay8> = { name: 'TIFFANY & CO.', goods: 'jewels', drape: true };
+export const ground8k = ground8(38.2, [
+  { x: 2.0, name: 'HUBLOT', goods: 'jewels' }, { x: 5.6, name: 'HUBLOT', goods: 'jewels' }, { x: 9.2, name: 'ZEGNA', goods: 'dresses' }, { x: 12.8, name: 'ZEGNA', goods: 'dresses' }, { x: 16.8, door: true },
+  { x: 20.9, name: 'MICHAEL KORS', ...KORS, goods: 'bags' }, { x: 24.8, name: 'MICHAEL KORS', ...KORS, goods: 'bags' }, { x: 28.7, ...TIFFANY }, { x: 33.6, ...TIFFANY },
+]);
+export const ground8w = ground8(36.7, [
+  { x: 3.0, ...TIFFANY }, { x: 7.0, name: 'DOLCE & GABBANA', goods: 'dresses' }, { x: 10.9, name: 'DOLCE & GABBANA', goods: 'dresses' }, { x: 14.6, goods: 'none' }, { x: 19.0, door: true }, { x: 23.6, goods: 'none' }, { x: 28.2, goods: 'none' }, { x: 32.8, goods: 'none' },
+]);

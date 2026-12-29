@@ -2,7 +2,7 @@ import type { Pt2 } from '../../../types';
 import type { V3 } from '../../heroes/iconicKit';
 import { caryatid, scroll } from '../../heroes/palaceKit';
 import { spot, type FrontMember, type FrontPlan, type Pieces } from '../plan';
-import { balcony7, bays9, bolts9, circles7, dormer11, eave9, portal9, attic4, balcony6, bay3, black2, corner8, crown2, demelFoot, ground14, ground16, ground2, ground5, ledge16, spectacles16, pillar8, trophy8, demelArch, demelPutti, demelScrolls, dome16, dome6, drops4, eye5, foot6, gable12, gable3, gilded2, head5, leaves16, pair16, pair8, pavilion16, portal12, roof16, roof5, round3, small8, wide8, wood5 } from './kohlmarktPieces';
+import { balcony7, bays9, bolts9, circles7, dormer11, eave9, portal9, attic4, balcony6, bay3, black2, corner8, crown2, demelFoot, ground14, ground16, ground2, ground5, ground8k, ground8w, ledge16, spectacles16, pillar8, trophy8, demelArch, demelPutti, demelScrolls, dome16, dome6, drops4, eye5, foot6, gable12, gable3, gilded2, head5, leaves16, pair16, pair8, pavilion16, portal12, roof16, roof5, round3, small8, wide8, wood5 } from './kohlmarktPieces';
 
 /**
  * The houses on Kohlmarkt, read off photographs storey by storey; see ../README.md. `photos`: files of Wikimedia Commons, `pmx:` pictures
@@ -106,9 +106,10 @@ const PAIR = { w: 2.3, parts: 2, post: 0.34 };
 /** Kohlmarkt 8 and 10, two houses with one front: glazed shops of two storeys, pairs of windows behind columns and shell balconies, gables, deep cornice on scrolls */
 const N8: FrontPlan = {
   house: 'r1527364', photos: ['commons:Kohlmarkt 8-10 Gesamt.jpg', 'commons:Kohlmarkt 8-10.jpg', 'commons:Kohlmarkt 12-IMG 2662.JPG', 'pmx:1b905ece-4e5f-4736-9aae-cadf55b64538'],
-  shop: 4.4, top: 25.0, wall: '#d8d0c4', trim: '#dfd8cd', rough: '#d8d0c4', sashes: 'sash#e9e6de',
+  shop: -1, open: true, top: 25.0, wall: '#d8d0c4', trim: '#dfd8cd', rough: '#d8d0c4', sashes: 'sash#e9e6de',
   lines: [{ edges: [8], at: A8 }, { edges: [7], at: A8w }],
   rows: [
+    { y: [-1, -0.9], at: [] },
     { y: [4.4, 6.75], lines: [0], at: [2.0, 5.6, 9.2, 12.8, 16.8, 20.9, 24.8, 28.7, 33.6].map((x) => x / 38.2), w: 2.75, lo: 4.5, hi: 6.3, frame: 0.06, trim: 'sash#1f2224', sashes: 'sash#24282a', sash: [4, 3], sill: false },
     { y: [4.4, 6.75], lines: [1], at: [3.0, 7.0, 10.9, 14.6, 19.0, 23.6, 28.2, 32.8].map((x) => x / 36.6), w: 2.9, lo: 4.5, hi: 6.3, frame: 0.06, trim: 'sash#1f2224', sashes: 'sash#24282a', sash: [2, 0], sill: false },
     { y: [6.75, 10.4], w: 1.15, lo: 7.4, hi: 9.6, frame: 0.17, face: 'joints', course: 0.4, bays: { 5: { ...PAIR, lo: 7.1, posts: 'columns', sill: false }, 10: { ...PAIR, lo: 7.1, posts: 'columns', sill: false }, 0: { lo: 7.1 }, 4: { lo: 7.1 } } },
@@ -128,6 +129,7 @@ const N8: FrontPlan = {
     ]),
     // strips of blocks beside the pairs and at the corner, with shields
     { is: 'pilaster', at: [k8(14.7), k8(18.8), k8(31.95), k8(35.95)], w: 0.55, y: [10.45, 18.45], d: 0.12, order: 'corinthian' }, { is: 'pilaster', line: 1, at: [w8(4.6)], w: 0.55, y: [10.45, 18.45], d: 0.12, order: 'corinthian' },
+    { is: 'piece', name: 'kohlmarktGround8k', line: 0, at: -1, y: 0, m: '#d2c9bc' }, { is: 'piece', name: 'kohlmarktGround8w', line: 1, at: -1, y: 0, m: '#d2c9bc' },
     // the rounded corner between two pilasters
     { is: 'piece', name: 'kohlmarktCorner8', line: 1, at: -1, y: 0 },
     ...([[0, k8(37.1)], [1, w8(1.08)]] as Pt2[]).flatMap(([line, at]): FrontMember[] => [
@@ -145,10 +147,10 @@ const N8: FrontPlan = {
 };
 // round the corner: a pair first, then single windows under gables
 N8.lines[1].rows = {
-  2: { bays: { 0: { ...PAIR, lo: 7.1, posts: 'columns', sill: false } } },
-  3: { bays: { 0: { ...PAIR, lo: 10.6, head: 'none', posts: 'pilasters', sill: false }, 1: { carved: true, rise: 0.56 } } },
-  4: { bays: { 0: { ...PAIR, frame: 0.17 } } },
-  5: { bays: { 0: { ...PAIR, w: 2.1 } } },
+  3: { bays: { 0: { ...PAIR, lo: 7.1, posts: 'columns', sill: false } } },
+  4: { bays: { 0: { ...PAIR, lo: 10.6, head: 'none', posts: 'pilasters', sill: false }, 1: { carved: true, rise: 0.56 } } },
+  5: { bays: { 0: { ...PAIR, frame: 0.17 } } },
+  6: { bays: { 0: { ...PAIR, w: 2.1 } } },
 };
 
 /** Kohlmarkt 12: narrow, pale stone round bands of windows, over a portal of black marble with gilded capitals; gable with curved shoulders */
@@ -378,7 +380,7 @@ export const pieces: Pieces = {
   kohlmarktRails3: (p, { y }) => { for (const [x, w] of [[1.935, 1.95], [4.5, 2.5], [7.065, 1.95]]) p.railing('iron#5c5148', x - w / 2, x + w / 2, y, 0.95, -0.03, 0.13, 0.022); },
   kohlmarktAttic: attic4, kohlmarktDrops: drops4,
   kohlmarktPortal: portal12, kohlmarktGable: gable12, kohlmarktLedge: (p, { y }) => p.railing('iron#6f746f', 0.15, 6.75, y, 0.55, 0.55, 0.16, 0.022),
-  kohlmarktGround2: ground2, kohlmarktGround5: ground5, kohlmarktGround14: ground14, kohlmarktGround16: ground16, kohlmarktSpectacles: spectacles16, kohlmarktDemelArch: demelArch, kohlmarktDemelFoot: demelFoot, kohlmarktLedge16: ledge16, kohlmarktCorner8: corner8, kohlmarktTrophy8: trophy8, kohlmarktPillar8: pillar8, kohlmarktPutti: demelPutti, kohlmarktDemelScrolls: demelScrolls,
+  kohlmarktGround2: ground2, kohlmarktGround5: ground5, kohlmarktGround8k: ground8k, kohlmarktGround8w: ground8w, kohlmarktGround14: ground14, kohlmarktGround16: ground16, kohlmarktSpectacles: spectacles16, kohlmarktDemelArch: demelArch, kohlmarktDemelFoot: demelFoot, kohlmarktLedge16: ledge16, kohlmarktCorner8: corner8, kohlmarktTrophy8: trophy8, kohlmarktPillar8: pillar8, kohlmarktPutti: demelPutti, kohlmarktDemelScrolls: demelScrolls,
   kohlmarktGableEnd: (p, { y, m }) => { for (const [a, b, c] of [[[0, y - 0.3, -0.1], [0.6, y - 0.3, -7.1], [0.6, y + 6.85, -7.1]], [[0.6, y - 0.3, -7.1], [0, y - 0.3, -0.1], [0.6, y + 6.85, -7.1]]] as V3[][]) p.tri(m, a, b, c); },
   kohlmarktSill: (p, { y, m }) => { for (let k = 0; k < 7; k++) { const x = 18.3 * ((k + 0.5) / 7); p.balustrade(m, x - 0.72, x + 0.72, y, 0.8, 0.24, 0.24, 0.2); } },
   kohlmarktPavilion: pavilion16, kohlmarktPair: pair16, kohlmarktLeaves: leaves16, kohlmarktDome: dome16, kohlmarktRoof: roof16,
