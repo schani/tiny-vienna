@@ -548,7 +548,7 @@ export const SHOP_OVERRIDES: Record<string, Partial2> = {
   // commons: Wien-Innenstadt, das südliche Ende der Rotenturmstraße.JPG — violet-blue lit sign with a pair of glasses
   'Ihre Brille - Augenoptik': { label: 'Ihre Brille', frame: 'modern', frameCol: '#2b3358', fasciaCol: '#2d3b8a', letterCol: '#eef0fa', litSign: true, display: 'optician', bladeBg: '#5a6ae0', bladeFg: '#ffffff', bladeLit: true, bladeText: 'Ihre Brille', bladeW: 1.2, bladeH: 1, awningCol: undefined, maxSpan: 1 },
   // commons: Wien-Innenstadt, das südliche Ende der Rotenturmstraße.JPG — dark blade with white letters
-  'Juwelier Arnold': { frame: 'wood', frameCol: '#4a2a1c', letterCol: '#e8d9b8', display: 'watches', bladeBg: '#6a2f1e', bladeFg: '#f2ead8', bladeText: 'E. Arnold UHREN', awningCol: undefined, maxSpan: 1 },
+  'Juwelier Arnold': { frame: 'wood', frameCol: '#4a2a1c', letterCol: '#e8d9b8', display: 'watches', noBlade: true, awningCol: undefined, maxSpan: 1 },
   // commons: Wien, die Straße Wollzeile.jpg — dark red fascia and blade, white letters
   Herder: { frame: 'modern', frameCol: '#2a2a2c', fasciaCol: '#6e1f2c', letterCol: '#f2ecec', display: 'books', bladeBg: '#6e1f2c', bladeFg: '#f2ecec', bladeW: 1.3, bladeH: 0.6, awningCol: undefined, maxSpan: 3 },
   // commons: Wien 01 Köllnerhofgasse a.jpg — dark red front, white triangular board
