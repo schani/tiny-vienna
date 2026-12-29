@@ -1,6 +1,7 @@
 import type { Awning, Banner, Flag } from './cloth';
 import type { Sign } from './signs';
 import type { Mat, Part } from '../heroes/iconicKit';
+import type { DisplayTile } from '../shopRooms';
 
 /**
  * What photographs show of the front of one house, storey by storey: the data in src/geometry/fronts/streets/<street>.ts; how to write them: README.md.
@@ -82,6 +83,8 @@ export type FrontMember = { line?: number | number[]; m?: string } & (
   | { is: 'atlantes'; at: number[]; w: number; y: Span }
   | { is: 'canopy'; y: Span; d: number; /** a sloping roof with a standing seam at every so many metres */ seams?: number }
   | { is: 'crystal'; over: Span; y: number; h: number; deep: number; cage?: boolean }
+  /** a shop window or glazed door (from axis to axis) with a room of shopRooms.ts behind it; `unit`: from and to of the whole shop, whose panes look into one room */
+  | { is: 'shop'; kind: Exclude<DisplayTile, 'vacant'>; over: Span; y: Span; z?: number; frame?: string; unit?: Span; seed?: number; door?: boolean; arch?: number }
   | { is: 'piece'; name: string; at: number; y: number }
 );
 
@@ -106,8 +109,8 @@ export interface FrontPlan {
   shop: number;
   /** the ground floor is drawn by pieces of this front, `shop` is -1: `check` does not ask for storeys there */
   open?: boolean;
-  /** edges where pieces of this front draw the ground floor: no shops from shopfronts.ts there, the other edges keep theirs */
-  bare?: number[];
+  /** where pieces of this front draw the ground floor, so that shopfronts.ts puts nothing there: whole edges, or stretches [edge, from, to] in metres from the edge's left end as seen from the street; with `open` the city leaves out its wall under `shop` on whole edges too */
+  bare?: Array<number | [number, number, number]>;
   /** its upper end; higher walls of the roof model stay plain */
   top: number;
   /** height above which the roof model shows only a tower that this front brings itself */

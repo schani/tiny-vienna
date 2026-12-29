@@ -58,6 +58,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Wien 01 Kärntner Straße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_K%C3%A4rntner_Stra%C3%9Fe_a.jpg) | Gugerell | CC0 |
 | [Wien 1, Kärntner Str.12-Kupferschmidg.2.jpg](https://commons.wikimedia.org/wiki/File:Wien_1,_K%C3%A4rntner_Str.12-Kupferschmidg.2.jpg) | Szojak | CC BY-SA 4.0 |
 | [Wien DSC 9735 (2620267395).jpg](https://commons.wikimedia.org/wiki/File:Wien_DSC_9735_(2620267395).jpg) | Cha già José from Vienna, Austria | CC BY-SA 2.0 |
+| [Wien Innere Stadt Johannesgasse 2 Malteser Ritterordens 876.jpg](https://commons.wikimedia.org/wiki/File:Wien_Innere_Stadt_Johannesgasse_2_Malteser_Ritterordens_876.jpg) | GFreihalter | CC BY-SA 4.0 |
 | [Wien Innere Stadt Kärntner Straße 26 874.jpg](https://commons.wikimedia.org/wiki/File:Wien_Innere_Stadt_K%C3%A4rntner_Stra%C3%9Fe_26_874.jpg) | GFreihalter | CC BY-SA 4.0 |
 | [Wien Innere Stadt Kärntner Straße Palais Esterházy 871.jpg](https://commons.wikimedia.org/wiki/File:Wien_Innere_Stadt_K%C3%A4rntner_Stra%C3%9Fe_Palais_Esterh%C3%A1zy_871.jpg) | GFreihalter | CC BY-SA 4.0 |
 | [Wien Neuer Markt 1.jpg](https://commons.wikimedia.org/wiki/File:Wien_Neuer_Markt_1.jpg) | Andrzej Otrębski | CC BY-SA 4.0 |

@@ -304,7 +304,7 @@ const N5: FrontPlan = {
 
 const N7: FrontPlan = {
   house: 'r1535404', photos: ['commons:Kohlmarkt 2010.jpg', 'commons:Wien - Kohlmarkt - View SW towards Hofburg.jpg', 'commons:Kohlmarkt 5.jpg', 'commons:Wien - Artaria-Haus (42807076640).jpg', 'kohlmarkt/furn-10.jpg', 'commons:Kohlmarkt 7, barockisierendes Ladenportal.jpg'],
-  shop: 5.0, top: 27.0, wall: '#d0b08f', trim: '#b5aa9b', sashes: 'sash#e9e7e1',
+  shop: 5.0, bare: [[9, 19.76, 28.95]], top: 27.0, wall: '#d0b08f', trim: '#b5aa9b', sashes: 'sash#e9e7e1',
   lines: [{ edges: [10], n: 0 }, { edges: [9], n: 13, pad: [1.85, 1.29] }, { edges: [8], n: 0 }],
   rows: [
     { y: [5.0, 6.6], at: [], wall: '#d8cdb0', lines: [1, 2] },
@@ -355,7 +355,7 @@ const GENT = { m: '#6b1f2a', d: 1.65, drop: 1.0, valance: 0.2, cut: 'scallops', 
 const N11: FrontPlan = {
   house: 'w107974076', photos: ['commons:Wien, Kohlmarkt 11-20160621-001.jpg', 'commons:Groszesmichaelerhausvomplatzaus.jpg', 'commons:Vienna, Austria (38308253026).jpg', 'kohlmarkt/shop-5.jpg'],
   shop: 4.9, top: 21.85, base: '#54282c', wall: '#d0cec6', trim: '#c6a67c', sashes: 'sash#a9aaa6',
-  bare: [18, 19, 20], lines: [{ edges: [15], n: 0, rows: Object.fromEntries([0, 1, 2, 3].map((k) => [k, { wall: '#d3d2ce' }])) }, { edges: [16, 17], n: 13, pad: [2.9, 3.0] }, { edges: [18, 19, 20], at: [0.42, 0.88] }],
+  bare: [[16, 46.13, 53.3], 17, 18, 19, 20], lines: [{ edges: [15], n: 0, rows: Object.fromEntries([0, 1, 2, 3].map((k) => [k, { wall: '#d3d2ce' }])) }, { edges: [16, 17], n: 13, pad: [2.9, 3.0] }, { edges: [18, 19, 20], at: [0.42, 0.88] }],
   rows: [
     { y: [4.9, 8.85], w: 1.35, lo: 5.3, hi: 8.0, frame: 0.2, head: 'swung', frieze: 0.12, rise: 0.36, out: 0.28, carved: true, sash: [2, 3] },
     { y: [8.85, 13.2], w: 1.35, lo: 9.9, hi: 12.7, frame: 0.2, head: 'swung', frieze: 0.06, rise: 0.4, out: 0.3, apron: 'panel', sash: [2, 3] },
@@ -365,8 +365,8 @@ const N11: FrontPlan = {
   members: [
     { is: 'canopy', line: [1, 2], y: [4.72, 4.9], d: 0.62, m: 'metal#7f8a86' },
     { is: 'piece', name: 'kohlmarktCorner11', line: 2, at: -1, y: 0 },
-    { is: 'awning', line: 2, over: [s11(0.5), s11(5.2)], y: 3.44, z: 0.52, awning: GENT }, { is: 'awning', line: 2, over: [s11(5.4), s11(10.1)], y: 3.44, z: 0.52, awning: GENT },
-    { is: 'awning', line: 1, over: [k11(47.1), k11(50.2)], y: 3.44, z: 0.52, awning: GENT }, { is: 'awning', line: 1, over: [k11(50.4), k11(53.5)], y: 3.44, z: 0.52, awning: GENT },
+    { is: 'awning', line: 2, over: [s11(0.5), s11(5.2)], y: 3.44, z: 0.2, awning: GENT }, { is: 'awning', line: 2, over: [s11(5.4), s11(10.1)], y: 3.44, z: 0.2, awning: GENT },
+    { is: 'awning', line: 1, over: [k11(47.1), k11(50.2)], y: 3.44, z: 0.2, awning: GENT }, { is: 'awning', line: 1, over: [k11(50.4), k11(53.5)], y: 3.44, z: 0.2, awning: GENT },
     { is: 'belt', line: [1, 2], y: [13.02, 13.42], d: 0.16 },
     { is: 'cornice', line: [1, 2], y: [20.4, 21.85], d: 0.72, under: 'none', roof: 'metal#4c4a48' },
     ...Array.from({ length: 13 }, (_, k): FrontMember => ({ is: 'piece', line: 1, name: 'kohlmarktDormer', at: k, y: 22.75, m: '#d5d3cc' })),
