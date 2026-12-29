@@ -1,7 +1,7 @@
 import type { Win } from '../../heroes/iconicKit';
 import { spot, type FrontMember, type FrontPlan, type FrontRow, type Pieces } from '../plan';
 import {
-  becherPaint, becherTurret, blinds, cafe, churArms, churBase, churPortal, consoles, curled, dormers, fields, glassBox, glassSlope, goblet, joinSeam, lanterns, lozengeFields, marbleBase, marbles, ordenHall,
+  arcade, becherPaint, becherTurret, blinds, cafe, churArms, churBase, churPortal, consoles, curled, dormers, fields, glassBox, glassSlope, goblet, joinSeam, lanterns, lozengeFields, marbleBase, marbles, mast, ordenHall,
   ordenSkirt, portal, redAttic, seams, shared, slate, strips, terrace,
 } from './stephansplatzPieces';
 
@@ -32,15 +32,21 @@ const N6: FrontPlan = {
     { y: [22.0, 25.1], w: 1.25, lo: 22.35, hi: 24.0, frame: 0.14, sash: [2, 3] },
   ],
   members: [
-    { is: 'belt', y: [5.55, 5.95], d: 0.26 }, { is: 'belt', y: [19.0, 19.24], d: 0.15 }, { is: 'belt', y: [22.0, 22.24], d: 0.15 },
+    { is: 'belt', y: [5.72, 5.95], d: 0.2 }, { is: 'belt', y: [19.0, 19.24], d: 0.15 }, { is: 'belt', y: [22.0, 22.24], d: 0.15 },
     { is: 'cornice', y: [24.35, 25.2], d: 0.62, under: 'none' },
-    { is: 'piece', name: 'stephansplatzSeams6', at: -1, y: 0 },
+    { is: 'piece', name: 'stephansplatzSeams6', at: -1, y: 0 }, { is: 'piece', name: 'stephansplatzArcade6', at: -1, y: 0 },
+    { is: 'awning', at: [2], w: 2.2, y: 3.36, z: 0.46, awning: { m: '#2b2b2d', d: 1.15, valance: 0.22 } }, { is: 'awning', at: [6], w: 2.2, y: 3.36, z: 0.46, awning: { m: '#a5a6a4', d: 1.05, valance: 0.24, s: 'LUXARDO', ink: '#55575a' } },
+    // it hangs from a mast on the island within the ramp of the garage
+    { is: 'piece', name: 'stephansplatzMast6', at: -1, y: 0 }, { is: 'banner', at: [k6(34.08)], y: 8.72, z: 10.86, banner: { m: '#aaa9b8', w: 0.98, h: 5.3, gap: 0.02, flat: true, s: 'DOM MUSEUM WIEN', ink: '#3b3a55' } },
   ],
 };
 pieces.stephansplatzSeams6 = (p, at) => N6.rows.slice(0, 4).forEach((r) => {
   const wins = X6.map((x): Win => ({ x, w: r.w! + 1.0, lo: r.lo! - 0.35, hi: r.hi! + 0.75 }));
   seams(32.4, r.y[0] + 0.25, r.y[1], 0.56, 1.9, '#a3a19a', wins, 0.12)(p, { ...at, x0: 11.5 });
 });
+
+pieces.stephansplatzMast6 = mast(33.5, 11.0, 9, 1.12);
+pieces.stephansplatzArcade6 = arcade(L6, X6, { 3: 'KECKSILBER', 4: 'SEIDENSTICKER', 5: 'VINOTHEK', 6: 'LUXARDO', 11: 'KUNST UND KIRCHE', 12: 'KUNST UND KIRCHE', 13: 'KUNST UND KIRCHE', 14: 'KUNST UND KIRCHE' });
 
 const L5 = 47.1, A5 = Array.from({ length: 13 }, (_, i) => (2.55 + i * 3.46) / L5);
 /** Stephansplatz 5, Domherrenhof: cream, sunk fields with a frieze on the first floor, gables on brackets above, a cornice on long consoles */

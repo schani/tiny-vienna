@@ -1,5 +1,5 @@
 import { offset, Part, type Mat, type V3, type Win } from '../../heroes/iconicKit';
-import { scrollwork } from '../../heroes/palaceKit';
+import { bands, scrollwork } from '../../heroes/palaceKit';
 import { mask } from '../../heroes/ringOrnament';
 import { shield } from '../../landmarks/arkaden/house';
 import { joints, tendril } from '../../landmarks/arkaden/kit';
@@ -163,10 +163,10 @@ export const longBalcony = (long: number, y: number, d: number, side: number, po
 
 // ---------------------------------------------------------------- 13
 
-const SLAB = '#c0b7a6';
 /** over the shops of no. 13: a broad white band of sheets with a blue line, up to `to`; beyond it dark grey slabs. `name`: where the shop's name stands */
-export const whiteBand = (long: number, from: number, to: number, y0: number, y1: number, name: number[]): Draw => (p) => {
-  const z = 0.16, dark = '#6b6964';
+export const whiteBand = (long: number, from: number, to: number, y0: number, y1: number, name: number[], more: Pt = [0, 0]): Draw => (p) => {
+  const z = 0.4, dark = '#6b6964';
+  [from, to, long] = [from - more[0], to + (to === long ? more[1] : 0), long + more[1]];
   p.box('#d9dbda', from, to, y0, y1 - 0.16, 0, z, true); p.box('#2f5f92', from, to, y1 - 0.16, y1, 0, z + 0.02, true);
   p.detail(0.03, () => { for (const x of between(from, to, Math.max(1, Math.round((to - from) / 4)))) p.box('#b3b6b5', x - 0.012, x + 0.012, y0, y1 - 0.16, z, z + 0.006); });
   for (const [a, b] of [[0, from], [to, long]]) if (b - a > 0.2) { p.box(dark, a, b, y0, y1, 0, z - 0.04, true); joints(p, '#4f4d49', a, b, y0, y1, 0.95, [], 1.3, z - 0.04); }
@@ -177,13 +177,15 @@ export const whiteBand = (long: number, from: number, to: number, y0: number, y1
 };
 
 /** strips with fine grooves at both sides of each axis, a baluster in relief at the corners */
-export const grooved = (xs: number[], y0: number, y1: number, half: number, corners: number[], m: Mat = SLAB): Draw => (p) => {
+export const grooved = (xs: number[], y0: number, y1: number, half: number, corners: number[], m: Mat = '#c0b7a6', out = 0): Draw => (q0) => {
+  const p = new Part();
   for (const x of xs) for (const s of [-1, 1]) {
     const c = x + s * half;
     p.box(m, c - 0.2, c + 0.2, y0, y1, 0, 0.05);
     for (const t of [-0.12, 0.12]) p.box(m, c + t - 0.05, c + t + 0.05, y0 + 0.25, y1 - 0.12, 0.05, 0.1);
   }
   for (const c of corners) p.detail(0.1, () => { p.box(m, c - 0.16, c + 0.16, y0, y0 + 1.5, 0, 0.1); for (let y = y0 + 1.55; y < y1; y += 0.17) p.ball(m, [c, y, 0.03], [0.12, 0.095, 0.1], 7); });
+  q0.add(p, 0, 0, out);
 };
 
 /** a tall field between two windows with a vase of fruit in relief; [middle, foot, head] */
@@ -245,22 +247,6 @@ export const paneRoof = (path: Pt[], y: number, d: number): Draw => (p) => {
   }
 };
 
-/** sign of an ice-cream parlour that stands out over the pavement: a white box with blue letters on both sides */
-export const zanoni: Draw = (p, { x0: x, y }) => {
-  p.limb(IRON, [x, y + 0.9, 0], [x, y + 0.9, 2.5], 0.03, 0.03, 5);
-  p.box('#e3e2dd', x - 0.09, x + 0.09, y, y + 0.85, 0.3, 2.5, true); p.box('#a33a34', x - 0.1, x + 0.1, y - 0.06, y, 0.3, 2.5, true);
-  for (const [a, b] of [[[x + 0.09, 2.5], [x + 0.09, 0.3]], [[x - 0.09, 0.3], [x - 0.09, 2.5]]] as Array<[Pt, Pt]>) p.on(a, b, (q, w) => { q.text('#27406e', 'ZANONI', w * 0.42, y + 0.45, 0.25, 0.005, 0.01, 6, true); q.text('#27406e', '& ZANONI', w * 0.54, y + 0.11, 0.25, 0.005, 0.01, 6, true); });
-};
-
-/** sign before the Café Gutenberg */
-export const gutenberg: Draw = (p, { x0: x, y }) => {
-  const cream = '#d2c19a';
-  for (const h of [0.15, 0.8]) p.limb(IRON, [x, y + h, 0], [x, y + h, 0.4], 0.025, 0.025, 5);
-  p.box(cream, x - 0.05, x + 0.05, y, y + 0.95, 0.35, 2.35, true);
-  p.limb(cream, [x - 0.05, y + 1.4, 1.5], [x + 0.05, y + 1.4, 1.5], 0.42, 0.42, 18);
-  for (const [a, b] of [[[x + 0.05, 2.35], [x + 0.05, 0.35]], [[x - 0.05, 0.35], [x - 0.05, 2.35]]] as Array<[Pt, Pt]>) p.on(a, b, (q, w) => { q.text('#2c2620', 'CAFE-RESTAURANT', w / 2, y + 0.62, 0.15, 0.005, 0.01, 6, true); q.text('#2c2620', 'GUTENBERG', w / 2, y + 0.2, 0.27, 0.005, 0.01, 6, true); });
-};
-
 // ---------------------------------------------------------------- 8–10
 
 /** seams and bolts of the glass panels between two rows of ribbon windows; [foot, head] of each strip */
@@ -280,11 +266,62 @@ export const ribbons = (long: number, rows: Array<Pt>, ends: Pt): Draw => (p) =>
     for (let i = 0; x < b - 0.3; i++) {
       let w = widths[(i + r) % widths.length]; if (x + w > b - 0.5) w = b - x;
       const shut = widths[(i + r) % widths.length] < 1;
-      p.flat(shut ? '#2b363d' : 'sky#40525c', x + 0.045, x + w - 0.045, lo + 0.05, hi - 0.05, 0.054);
-      if (!shut && chance(i, r + long) < 0.17) p.flat('#7f8785', x + 0.08, x + w - 0.08, hi - 0.1 - (hi - lo) * (0.25 + chance(i, r + 3) * 0.5), hi - 0.08, 0.057);
-      p.box(frame, x + w - 0.045, x + w + 0.045, lo, hi, 0.05, 0.11);
+      p.flat(shut ? '#2b363d' : 'sky#40525c', x + 0.045, x + w - 0.045, lo + 0.05, hi - 0.05, 0.072);
+      if (!shut && chance(i, r + long) < 0.17) p.flat('#7f8785', x + 0.08, x + w - 0.08, hi - 0.1 - (hi - lo) * (0.25 + chance(i, r + 3) * 0.5), hi - 0.08, 0.09);
+      p.box(frame, x + w - 0.045, x + w + 0.045, lo, hi, 0.05, 0.14);
       x += w;
     }
     p.box(frame, a - 0.05, b + 0.05, lo - 0.09, lo - 0.02, 0, 0.12, true); p.box(frame, a - 0.05, b + 0.05, hi, hi + 0.06, 0, 0.12, true);
   });
+};
+
+// ---------------------------------------------------------------- doors
+
+/** arch of cut stone round the way into a restaurant, as on the Ertlgasse side of no. 11; what stands behind shows through it. `half`: of the whole piece, `r`: of the opening */
+export const stoneArch = (half: number, top: number, r: number, spring: number, m: Mat): Draw => (p, { x0: x }) => {
+  const z = 0.36, o: Win = { x, w: r * 2, lo: 0, hi: spring + r, arch: true };
+  p.wall(m, x - half, x + half, 0, top, [o], z, 0.34);
+  bands(p, m, x - half, x + half, 0.6, top, z, 0.06, 0.55, [{ ...o, w: r * 2 + 0.5, hi: o.hi + 0.25 }], 0.045);
+  p.arc(m, x, spring, r, r + 0.26, z, z + 0.08, 0, Math.PI, 18); bracket(p, m, x, spring + r - 0.05, spring + r + 0.42, z, 0.26, 0.28);
+  for (const s of [-1, 1]) { p.quad(m, [x + s * half, 0, s > 0 ? z : 0], [x + s * half, 0, s > 0 ? 0 : z], [x + s * half, top, s > 0 ? 0 : z], [x + s * half, top, s > 0 ? z : 0]); p.box(m, x + s * (r + 0.13) - 0.13, x + s * (r + 0.13) + 0.13, 0, spring, z, z + 0.08); }
+  p.quad(m, [x - half, top, z], [x + half, top, z], [x + half, top, 0], [x - half, top, 0]);
+  // lamps beside it
+  for (const s of [-1, 1]) { const u = x + s * (half - 0.13); p.box(IRON, u - 0.03, u + 0.03, 2.75, 3.1, z + 0.06, z + 0.2); p.box('glow#e9d6a8', u - 0.07, u + 0.07, 2.5, 2.8, z + 0.08, z + 0.22, true); }
+};
+
+/** house door at one end of no. 12, between pilasters of dark stone: two leaves with panels under a fanlight */
+export const stoneDoor = (half: number, top: number, m: Mat): Draw => (p, { x0: x }) => {
+  const [z, w, wood] = [0.4, half - 0.52, 'sash#3b2a22'];
+  p.wall(m, x - half, x + half, 0, top, [{ x, w: w * 2, lo: 0, hi: 3.7 }], z, 0.16);
+  for (const s of [-1, 1]) {
+    p.quad(m, [x + s * half, 0, s > 0 ? z : 0], [x + s * half, 0, s > 0 ? 0 : z], [x + s * half, top, s > 0 ? 0 : z], [x + s * half, top, s > 0 ? z : 0]);
+    const u = x + s * (half - 0.26);
+    p.box(m, u - 0.2, u + 0.2, 0.8, top - 0.6, z, z + 0.08); p.box(m, u - 0.25, u + 0.25, 0, 0.8, z, z + 0.14); p.box(m, u - 0.25, u + 0.25, top - 0.6, top - 0.42, z, z + 0.15);
+  }
+  p.quad(m, [x - half, top, z], [x + half, top, z], [x + half, top, 0], [x - half, top, 0]);
+  const d = z - 0.14;
+  p.flat(wood, x - w, x + w, 0, 2.85, d); p.flat('sky#46535a', x - w, x + w, 2.95, 3.7, d);
+  p.box(wood, x - w, x + w, 2.8, 2.98, d, d + 0.08); p.box('sash#2a1d17', x - 0.025, x + 0.025, 0, 2.8, d, d + 0.03);
+  for (const t of [-0.5, 0, 0.5]) p.box(wood, x + t * w - 0.025, x + t * w + 0.025, 2.95, 3.7, d, d + 0.05);
+  for (const s of [-1, 1]) for (const [a, b] of [[0.2, 0.9], [1.05, 2.6]]) { p.box(wood, x + s * w * 0.5 - w * 0.38, x + s * w * 0.5 + w * 0.38, a, b, d, d + 0.04); p.box('sash#4a362c', x + s * w * 0.5 - w * 0.26, x + s * w * 0.5 + w * 0.26, a + 0.12, b - 0.12, d + 0.04, d + 0.065); }
+  p.box('metal#b59a5c', x + 0.07, x + 0.1, 1.05, 1.4, d + 0.04, d + 0.1, true);
+};
+
+const WARES = ['#6f3b33', '#d9d3c2', '#4d5f4b', '#a98448', '#3c4a5c', '#8a8378', '#5b4636'];
+/** shop between two pilasters of dark stone in the middle of no. 12: a glass door between two lit windows, a wide pane under a louvre above */
+export const shopBay = (half: number, top: number, m: Mat): Draw => (p, { x0: x }) => {
+  const [z, w, dark] = [0.44, half - 0.34, 'sash#2b2826'];
+  p.wall(m, x - half, x + half, 0, top, [{ x, w: w * 2, lo: 0, hi: 4.2 }], z, 0.12);
+  for (const s of [-1, 1]) { p.quad(m, [x + s * half, 0, s > 0 ? z : 0], [x + s * half, 0, s > 0 ? 0 : z], [x + s * half, top, s > 0 ? 0 : z], [x + s * half, top, s > 0 ? z : 0]); const u = x + s * (half - 0.17); p.box(m, u - 0.17, u + 0.17, 0, 0.8, z, z + 0.08); p.box(m, u - 0.14, u + 0.14, 0.8, top - 0.2, z, z + 0.05); }
+  p.quad(m, [x - half, top, z], [x + half, top, z], [x + half, top, 0], [x - half, top, 0]);
+  p.flat('#a98f70', x - w, x + w, 0, 2.95, 0.335);
+  for (const s of [-1, 1]) {
+    const [a, b] = [x + (s > 0 ? 0.55 : -w), x + (s > 0 ? w : -0.55)];
+    p.box('#4d4037', a, b, 0, 0.45, 0.3, z - 0.05, true); p.box('#6b5846', a, b, 1.5, 1.54, 0.33, z - 0.03, true);
+    p.detail(0.08, () => { for (let k = 0; k < 8; k++) { const u = a + 0.14 + ((k % 4) * (b - a - 0.28)) / 3, foot = k > 3 ? 1.54 : 0.45, h = 0.25 + chance(k, s + 4) * 0.5, g = 0.05 + chance(k, s + 7) * 0.05; p.box(WARES[Math.floor(chance(k, s + 9) * 7)], u - g, u + g, foot, foot + h, 0.337, 0.39); } });
+  }
+  p.flat('sky#46535a', x - 0.52, x + 0.52, 0.12, 2.6, z - 0.07);
+  for (const u of [-w + 0.04, -0.55, 0, 0.55, w - 0.04]) p.box(dark, x + u - 0.04, x + u + 0.04, 0, 2.95, z - 0.1, z - 0.02);
+  p.box(dark, x - w, x + w, 2.9, 3.2, z - 0.1, z); p.box(dark, x - w, x + w, 4.12, 4.2, z - 0.1, z); p.flat('sky#46535a', x - w, x + w, 3.2, 3.75, z - 0.08);
+  for (let y = 3.78; y < 4.1; y += 0.07) p.box('metal#77736c', x - w, x + w, y, y + 0.035, z - 0.09, z - 0.03, true);
 };

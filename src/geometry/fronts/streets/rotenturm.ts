@@ -1,5 +1,5 @@
 import { spot, type FrontMember, type FrontPlan, type FrontRow, type Pieces } from '../plan';
-import { arcGable, bowl, grooved, gutenberg, hangers, hats, herms, ledges, lions, longBalcony, paneRoof, panes, parapets, penthouse, ribbons, slats, vases, vault, whiteBand, zanoni } from './rotenturmPieces';
+import { arcGable, bowl, grooved, hangers, hats, herms, ledges, lions, longBalcony, paneRoof, panes, parapets, penthouse, ribbons, shopBay, slats, stoneArch, stoneDoor, vases, vault, whiteBand } from './rotenturmPieces';
 import { curled } from './stephansplatzPieces';
 
 /**
@@ -30,6 +30,7 @@ const R1: FrontPlan = {
     { is: 'piece', name: 'rotenturmParapets1B', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmParapets1', line: 1, at: -1, y: 0 },
     { is: 'piece', name: 'rotenturmLedges1B', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmLedges1', line: 1, at: -1, y: 0 },
     { is: 'piece', name: 'rotenturmTop1', line: 1, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmTop1B', line: 0, at: -1, y: 0 },
+    { is: 'flag', line: 0, at: [8.5], y: 6.75, z: 0.12, flag: { m: ['#a8332f', '#e4e1da', '#a8332f'], pole: 2.2, rise: 40, w: 1.5, h: 1.1 } },
     { is: 'text', line: 1, s: 'J. F. KENNEDY', at: spot(shares(LK, XK), 1.14 / LK), y: 8.35, h: 0.2, z: 0.03, m: '#2b2b2b' },
     { is: 'text', line: 1, s: 'HAUS', at: spot(shares(LK, XK), 1.14 / LK), y: 8.0, h: 0.2, z: 0.03, m: '#2b2b2b' },
   ],
@@ -56,6 +57,7 @@ const R5: FrontPlan = {
     { is: 'belt', y: [21.62, 21.98], d: 0.42 },
     { is: 'pilaster', at: evenly(20, 0.5, 1), w: 0.42, y: [4.85, 21.6], d: 0.09, order: 'plain' },
     { is: 'cornice', y: [25.2, 25.9], d: 0.95, under: 'none', roof: 'metal#8a8f90' },
+    { is: 'sign', at: 13.5, y: 7.7, z: 0.1, sign: { w: 1.6, h: 1.6, s: ['THE', 'BODY', 'SHOP'], m: '#2f6b4c', ink: '#e8ede6', rim: true, fill: 0.55 } },
     { is: 'piece', name: 'rotenturmGlass5', at: -1, y: 0 }, { is: 'piece', name: 'rotenturmVault5', at: -1, y: 0 },
   ],
 };
@@ -101,6 +103,7 @@ const R11: FrontPlan = {
     { is: 'piece', name: 'rotenturmHerms11', line: 1, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmHerms11S', line: 0, at: -1, y: 0 },
     { is: 'piece', name: 'rotenturmBowl11', line: 1, at: 0, y: 18.25 }, { is: 'piece', name: 'rotenturmBowl11', line: 0, at: 0, y: 18.25 }, { is: 'piece', name: 'rotenturmBowl11', line: 0, at: 4, y: 18.25 },
     { is: 'wreath', line: 1, at: [0, 1, 2, 3, 4, 5, 6], y: 21.2, w: 0.4, h: 0.4, z: 0.02 },
+    { is: 'piece', name: 'rotenturmArch11', line: 1, at: kF(19.52), y: 0 },
     // the balcony over the middle of the narrow side, on two great scrolls
     { is: 'balcony', line: 0, at: [2], w: 3.3, y: 13.5, d: 1.15, rail: 'scroll', drop: 1.6, step: 2.75 },
   ],
@@ -109,6 +112,7 @@ pieces.rotenturmHangers11 = hangers([0.6, 4.05, 7.0, 9.55, 12.15, 14.75, 17.6, 2
 pieces.rotenturmHangers11S = hangers([0.5, 3.75, 13.15, 16.35], 12.75, 1.55, 0.74, '#c4c2bc');
 pieces.rotenturmHerms11 = herms([[0.6, 0], [3.68, 0], [4.42, 0], [7.0, 1.0], [9.55, 1.0], [12.15, 1.0], [14.75, 1.0], [17.25, 0], [17.95, 0], [21.35, 0]], 22.78, 24.44, '#c4c2bc');
 pieces.rotenturmHerms11S = herms([[16.3, 0]], 22.78, 24.44, '#c4c2bc');
+pieces.rotenturmArch11 = stoneArch(1.52, 4.4, 1.02, 1.95, '#a59a84');
 pieces.rotenturmBowl11 = bowl(2.5, 1.0, '#cbc9c4');
 
 // 13
@@ -134,23 +138,24 @@ const R13: FrontPlan = {
     { y: [20.1, 25.6], w: 1.08, lo: 21.1, hi: 22.95, frame: 0.1, face: 'joints', course: 0.6, len: 1.9, rail: true, sill: false, sash: [2, 3] },
   ],
   members: [
-    { is: 'belt', y: [9.3, 9.62], d: 0.3, m: '#a39b8d' }, { is: 'belt', y: [6.72, 6.84], d: 0.14, m: 'metal#9aa09f' }, { is: 'belt', y: [9.0, 9.1], d: 0.14, m: 'metal#9aa09f' },
+    { is: 'belt', y: [9.3, 9.62], d: 0.3, m: '#a39b8d' }, { is: 'belt', y: [6.72, 6.84], d: 0.44, m: 'metal#9aa09f' }, { is: 'belt', y: [9.0, 9.1], d: 0.14, m: 'metal#9aa09f' },
     { is: 'cornice', y: [19.95, 21.0], d: 0.72, under: 'blocks', step: 0.62 },
     { is: 'cornice', y: [24.1, 25.6], d: 0.95, under: 'teeth', roof: 'metal#77807d' },
     ...([[2, R, 0], [0, E, 0], [1, [0.5], 0]] as Array<[number, number[], number]>).map(([line, at]): FrontMember => ({ is: 'panel', line, at: at.map((_, k) => k), w: 1.3, y: [9.75, 11.1], d: 0.05 })),
     { is: 'piece', name: 'rotenturmBase13E', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmBase13C', line: 1, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmBase13', line: 2, at: -1, y: 0 },
-    { is: 'piece', name: 'rotenturmGrooves13E', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmGrooves13C', line: 1, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmGrooves13', line: 2, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmGrooves13M', line: 2, at: 4.5, y: 0 },
+    { is: 'piece', name: 'rotenturmGrooves13E', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmGrooves13C', line: 1, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmGrooves13', line: 2, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmGrooves13M', line: 2, at: -1, y: 0 },
     { is: 'piece', name: 'rotenturmVases13E', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmVases13C', line: 1, at: 0, y: 0 }, { is: 'piece', name: 'rotenturmVases13', line: 2, at: -1, y: 0 },
     { is: 'piece', name: 'rotenturmSlats13', line: 0, at: 2, y: 0 },
     { is: 'piece', name: 'rotenturmHats13', line: 2, at: -1, y: 0 },
+    { is: 'flag', line: 2, at: [kR(10.2)], y: 13.9, flag: { m: ['#c6c6cf'], pole: 4.6, rise: 46, w: 2.6, h: 2.3 } }, { is: 'flag', line: 2, at: [kR(23.3)], y: 13.9, flag: { m: ['#a8332f', '#e4e1da', '#a8332f'], pole: 4.6, rise: 46, w: 2.6, h: 2.3 } },
   ],
 };
 R13.members.push(...[[2, [0, 1, 2, 7, 8, 9]], [0, [0, 5]], [1, [0]]].flatMap(([line, at]): FrontMember[] => [{ is: 'panel', line: line as number, at: at as number[], w: 1.12, y: [18.95, 19.85], d: 0.05 }, { is: 'wreath', line: line as number, at: at as number[], y: 19.4, w: 0.62, h: 0.62, z: 0.04 }]));
-pieces.rotenturmBase13E = whiteBand(LE, 5.0, LE, 4.62, 6.75, [16.0]);
-pieces.rotenturmBase13C = whiteBand(LC, 0, LC, 4.62, 6.75, []);
-pieces.rotenturmBase13 = whiteBand(LR, 0, 25.6, 4.62, 6.75, [8.3, 21.0]);
+pieces.rotenturmBase13E = whiteBand(LE, 5.0, LE, 4.62, 6.75, [16.0], [0, 0.16]);
+pieces.rotenturmBase13C = whiteBand(LC, 0, LC, 4.62, 6.75, [], [0.16, 0.16]);
+pieces.rotenturmBase13 = whiteBand(LR, 0, 25.6, 4.62, 6.75, [17.2], [0.16, 0]);
 pieces.rotenturmGrooves13 = grooved([XR[0], XR[1], XR[2], XR[7], XR[8], XR[9]], 9.7, 19.9, 0.86, [0.3, LR - 0.3]);
-pieces.rotenturmGrooves13M = (p, at) => grooved(XR.slice(3, 7).map((x) => x - 16.5), 9.7, 19.9, 0.82, [])(p, at);
+pieces.rotenturmGrooves13M = grooved(XR.slice(3, 7), 9.7, 19.9, 0.82, [], '#c0b7a6', 0.3);
 pieces.rotenturmGrooves13E = grooved([XE[0], XE[5]], 9.7, 19.9, 0.86, [0.3, LE - 0.3]);
 pieces.rotenturmGrooves13C = grooved([LC / 2], 9.7, 19.9, 0.86, [0.3, LC - 0.3]);
 pieces.rotenturmVases13 = vases([0, 1, 2, 7, 8, 9].map((k) => [XR[k], 14.12, 16.05]), 1.05, '#bbb1a2');
@@ -168,6 +173,8 @@ const west = (long: number): FrontPlan => {
   pieces.rotenturmLions12 = lions([0.4, 2.45, 6.65, 8.25, 11.66, 13.25, 17.3, 19.4].map((x) => x * k), 6.1, 8.75, stone);
   pieces.rotenturmBalcony12 = longBalcony(long, 9.78, 0.95, 2.95 * k, [6.4, 8.45, 11.4, 13.35].map((x) => x * k), '#b3a994');
   pieces.rotenturmCurls12 = curled(X.map((x): [number, number] => [x, 18.98]), 0.78, '#b9af9c');
+  pieces.rotenturmBay12 = shopBay(1.81, 4.6, stone);
+  pieces.rotenturmDoor12 = stoneDoor(1.12, 4.6, stone);
   pieces.rotenturmGables12 = arcGable(1.3, 0.62, stone);
   return {
     house: 'w109302526', photos: ['commons:Rotenturmstrasse 12.jpg', 'commons:Wien, Haus Rotenturmstraße 12.jpg'],
@@ -184,6 +191,8 @@ const west = (long: number): FrontPlan => {
       { is: 'frieze', y: [8.95, 9.28], motif: 'panels', step: 0.82, m: '#a49880' },
       { is: 'pilaster', at: [2.45, 6.65, 8.25, 11.66, 13.25, 17.3].map(t), w: 0.46, y: [4.95, 6.1], d: 0.14, order: 'panel', m: stone },
       { is: 'piece', name: 'rotenturmLions12', at: -1, y: 0 }, { is: 'piece', name: 'rotenturmBalcony12', at: -1, y: 0 },
+      { is: 'piece', name: 'rotenturmBay12', at: 3, y: 0 }, { is: 'piece', name: 'rotenturmDoor12', at: 0, y: 0 }, { is: 'piece', name: 'rotenturmDoor12', at: 6, y: 0 },
+      { is: 'sign', at: 5.62, y: 4.05, z: 0.12, sign: { w: 1.9, h: 0.95, s: ['WIENER KÜCHE', 'LINDENKELLER', 'RESTAURANT'], m: '#6a2430', ink: '#eee6d6', rim: true, fill: 0.55 } },
       { is: 'piece', name: 'rotenturmGables12', at: 0, y: 5.35 }, { is: 'piece', name: 'rotenturmGables12', at: 6, y: 5.35 },
       { is: 'belt', y: [21.05, 21.7], d: 0.16 }, { is: 'cornice', y: [21.75, 23.4], d: 1.0, under: 'corbels', step: 0.72, roof: 'metal#848a8b' },
       { is: 'piece', name: 'rotenturmCurls12', at: -1, y: 0 },
@@ -210,13 +219,13 @@ const R6: FrontPlan = {
     { is: 'belt', y: [4.85, 5.2], d: 0.24 }, { is: 'belt', y: [10.1, 10.32], d: 0.14 }, { is: 'belt', y: [14.5, 14.72], d: 0.14 }, { is: 'belt', y: [18.6, 18.8], d: 0.13 }, { is: 'belt', y: [22.2, 22.42], d: 0.2 },
     { is: 'frieze', y: [21.72, 22.12], motif: 'panels', step: 1.45 }, { is: 'frieze', y: [18.24, 18.54], motif: 'panels', step: 1.45 },
     { is: 'cornice', y: [25.0, 25.5], d: 0.55, under: 'none', roof: 'metal#6f7678' },
-    { is: 'piece', name: 'rotenturmPaneRoof6', line: 3, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmZanoni', line: 3, at: 0, y: 5.4 }, { is: 'piece', name: 'rotenturmGutenberg', line: 2, at: 0.5, y: 5.6 },
+    { is: 'piece', name: 'rotenturmPaneRoof6', line: 3, at: -1, y: 0 }, ...[[3, 0.6], [4, 0.45]].map(([line, at]): FrontMember => ({ is: 'sign', line, at, y: 6.0, z: 0.1, sign: { w: 2.2, h: 0.95, s: ['ZANONI', '& ZANONI'], m: 'glow#ecebe5', ink: '#27406e', fill: 0.62 } })),
+    { is: 'sign', line: 2, at: 0.5, y: 6.1, sign: { w: 2.0, h: 0.9, s: ['CAFE-RESTAURANT', 'GUTENBERG'], m: '#d2c19a', ink: '#2c2620', rim: true, fill: 0.5 } },
+    { is: 'sign', line: 2, at: 0.5, y: 6.98, sign: { w: 0.85, h: 0.8, gap: 0.95, s: ['CAFE'], m: '#d2c19a', ink: '#2c2620', shape: 'oval', fill: 0.3 } },
   ],
 };
 const C6 = 4.2;
 pieces.rotenturmPaneRoof6 = paneRoof([[-4.6, -3.9], [0, 0], [C6, 0], [C6 + 2.9, -2.45]], 4.8, 2.0);
-pieces.rotenturmZanoni = zanoni;
-pieces.rotenturmGutenberg = gutenberg;
 
 // 8–10
 const bandsOf = evenly(7, 4.4, 3.02), windows8 = bandsOf.map((y): [number, number] => [y + 0.55, y + 2.1]);
