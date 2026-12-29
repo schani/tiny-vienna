@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import catalogue from './models.json';
 import { mark } from '../../render/shading';
-import { BLOW, wind, WRITE_SPEED } from './wind';
+import { BLOW, BLURRED, wind, WRITE_SPEED } from './wind';
 import { LONGEST, REACH, TAU, THICKEST, WIDE } from './format';
 
 /**
@@ -16,6 +16,9 @@ const COARSE = 'mix( 1.0, 1.35, smoothstep( 4.0, 14.0, off_ ) ) + 0.6 * smoothst
 /** drawn width in pixels below which shoots begin to stand for one another, in the picture and in the finer shadows, and how large one may get against its crown */
 export const FEW = 24, FEW_SHADED = 13;
 const HUGE = 0.66;
+/** Shoots of that size, and still smaller in the picture than they should be: they lie a dozen deep in a crown of a few dots, where a few do. */
+const thin = (over: number): number => Math.max(0.28, Math.max(1, over) ** -0.6);
+const THIN = 'max( 0.28, pow( max( 1.0, want / most ), - 0.6 ) )';
 
 export const flora = {
   uLeafLook: { value: null as THREE.Texture | null },
@@ -179,7 +182,8 @@ Shoot shoot() {
   Bent bent_ = blow( t, jointOf( raw.xy ), s.root, s.along, s.face );
 #ifdef SPEEDS
   s.was = vec3( 0.0 );
-  if ( t.slot >= 0 ) {
+  // further off nothing moves by a dot while the shutter is open
+  if ( t.slot >= 0 && projectionMatrix[ 2 ][ 3 ] != 0.0 && distance( s.root, cameraPosition ) < ${BLURRED.toFixed(1)} ) {
     past = 1;
     Bent then_ = blow( t, jointOf( raw.xy ), s.root, s.along, s.face );
     past = 0;
@@ -212,10 +216,10 @@ Shoot shoot() {
   if ( candle ) mine *= 0.5;
   float few = modelMatrix[ 1 ][ 0 ], off_ = distance( m[ 3 ].xz, cameraPosition.xz ) - t.own.x * room;
   if ( modelMatrix[ 1 ][ 1 ] <= 0.0 && projectionMatrix[ 2 ][ 3 ] != 0.0 ) few *= ${COARSE};
-  float more = clamp( few / ( t.own.y * room * dense ), 1.0, max( 1.0, ${HUGE} * t.own.x / t.own.y ) );
+  float want = few / ( t.own.y * room * dense ), most = max( 1.0, ${HUGE} * t.own.x / t.own.y ), more = clamp( want, 1.0, most );
   // one that stands for others stays where its middle was
   s.root -= s.along * mine * ( more - 1.0 ) * 0.5;
-  float keep = 1.18 * pow( more, - 1.8 ) * uLeft * hung;
+  float keep = 1.18 * pow( more, - 1.8 ) * ${THIN} * uLeft * hung;
   s.wide = mine * more * uGrown * ( 1.0 - smoothstep( keep * 0.85, keep, ( float( id ) + 0.5 ) / t.list.y ) );
   // over a roadway they are cut to one height
   if ( t.raise.y > t.raise.x * 1.02 ) s.wide *= smoothstep( t.raise.y * 0.9, t.raise.y, at.y + s.along.y * mine * 0.5 );
@@ -283,14 +287,14 @@ Shoot shoot() {
 }`;
 
 /** shadows: close by from the map, just off the leaf itself; where its dots are coarse, from outside the crown, whose own shade is known */
-const SHADE_AT = /* glsl */ `
+const shadeAt = (coarse: string, at: string) => /* glsl */ `
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
   mat4 sm = directionalShadowMatrix[ 0 ];
   float dot_ = 1.0 / max( 1e-6, length( vec3( sm[ 0 ][ 0 ], sm[ 1 ][ 0 ], sm[ 2 ][ 0 ] ) ) * directionalLightShadows[ 0 ].shadowMapSize.x );
-  vCoarse = smoothstep( 0.07, 0.26, dot_ );
-  vDirectionalShadowCoord[ 0 ] = sm * vec4( place + sunward * mix( off + dot_ * 1.2, wayOut, vCoarse ), 1.0 );
+  ${coarse} = smoothstep( 0.07, 0.26, dot_ );
+  ${at} = sm * vec4( place + sunward * mix( off + dot_ * 1.2, wayOut, ${coarse} ), 1.0 );
 #else
-  vCoarse = 1.0;
+  ${coarse} = 1.0;
 #endif`;
 
 const LEAF_VERTEX = /* glsl */ `
@@ -298,9 +302,9 @@ invariant gl_Position;
 #define FACES
 #define SPEEDS
 varying vec2 vSpeed;
-varying vec3 vViewPosition, vUvw, vAcross, vAlong, vFace, vTint, vFromUp, vFromDown;
-varying vec4 vLit;
-varying float vCoarse;
+varying vec3 vViewPosition, vUvw, vAcross, vAlong, vTint, vFromUp, vFromDown;
+/** place in the shadow map; how coarse that is, and 2 more where the picture is mirrored */
+varying vec4 vLit, vShadow;
 #include <common>
 #include <fog_pars_vertex>
 #include <lights_pars_begin>
@@ -324,7 +328,6 @@ void main() {
   mat3 eye = mat3( viewMatrix );
   vAcross = eye * s.across;
   vAlong = eye * s.along;
-  vFace = eye * s.face;
   vTint = s.tint;
   vec3 place = s.p, sunward = normalize( directionalLights[ 0 ].direction * eye );
   float leaves = uLeft * mix( 1.0, 0.25, uBare * s.own.z );
@@ -332,7 +335,10 @@ void main() {
   vec3 inTree = sunward * s.turn;
   float before = max( 0.0, tau.x + dot( tau.yzw, inTree ) );
   float wayOut = before * 0.9 + 0.5, off = 0.1;
-  ${SHADE_AT}
+  float coarse_;
+  vec4 at_ = vec4( 0.0 );
+  ${shadeAt('coarse_', 'at_')}
+  vShadow = vec4( at_.xyz, coarse_ + ( dot( cross( s.across, s.along ), s.face ) < 0.0 ? 2.0 : 0.0 ) );
   // the ground below lies in the shade of the crown itself
   float sky = pow( s.sky, leaves * 1.15 ), below = exp( - max( 0.0, tau.x - tau.z ) * 0.7 ) * mix( 1.0, 0.45, leaves );
   vec3 up, down;
@@ -359,9 +365,8 @@ const LEAF_FRAGMENT = /* glsl */ `
 #define CUT 0.5
 #endif
 varying vec2 vSpeed;
-varying vec3 vUvw, vAcross, vAlong, vFace, vTint, vFromUp, vFromDown;
-varying vec4 vLit;
-varying float vCoarse;
+varying vec3 vUvw, vAcross, vAlong, vTint, vFromUp, vFromDown;
+varying vec4 vLit, vShadow;
 uniform highp sampler2DArray uLeafLook, uLeafForm;
 uniform float uBare, uBloom;
 #include <common>
@@ -378,6 +383,8 @@ void main() {
   if ( look.a < CUT ) discard;
   form = texture( uLeafForm, vUvw );
   float kind = mod( vUvw.z + 0.5, ${catalogue.leaves.length}.0 ) - 0.5;
+  float mirrored = step( 1.5, vShadow.w ), vCoarse = vShadow.w - 2.0 * mirrored;
+  vec3 vFace = cross( vAcross, vAlong ) * ( 1.0 - 2.0 * mirrored );
   vec2 lean = vec2( form.a, form.g ) * 2.0 - 1.0;
   vec3 viewDir = normalize( vViewPosition );
   vec3 normal = normalize( vAcross * lean.x + vAlong * lean.y + vFace * sqrt( max( 0.04, 1.0 - dot( lean, lean ) ) ) );
@@ -409,7 +416,7 @@ void main() {
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
   DirectionalLightShadow q = directionalLightShadows[ 0 ];
   // four dots of the map, blended, are enough on leaves: a wider and dearer filter is not to be seen there
-  vec3 at = vDirectionalShadowCoord[ 0 ].xyz / vDirectionalShadowCoord[ 0 ].w;
+  vec3 at = vShadow.xyz;
   if ( at.x > 0.0 && at.x < 1.0 && at.y > 0.0 && at.y < 1.0 && at.z < 1.0 ) {
     vec2 dot_ = at.xy * q.shadowMapSize - 0.5, part = fract( dot_ );
     ivec2 o = ivec2( floor( dot_ ) ), i = ivec2( 1, 0 );
@@ -543,7 +550,7 @@ bool bough( out Bough b ) {
   Bent hung = blow( t, a.joint, ( m * vec4( at, 1.0 ) ).xyz, normalize( mat3( m ) * along ), normalize( mat3( m ) * u ) );
 #ifdef SPEEDS
   b.was = vec3( 0.0 );
-  if ( t.slot >= 0 ) {
+  if ( t.slot >= 0 && projectionMatrix[ 2 ][ 3 ] != 0.0 && distance( hung.p, cameraPosition ) < ${BLURRED.toFixed(1)} ) {
     past = 1;
     Bent then_ = blow( t, a.joint, ( m * vec4( at, 1.0 ) ).xyz, normalize( mat3( m ) * along ), normalize( mat3( m ) * u ) );
     past = 0;
@@ -625,7 +632,7 @@ void main() {
   float leaves = uLeft * mix( 1.0, 0.2, uBare * b.own.z ), sky = pow( max( 0.02, b.sky ), leaves );
   float wayOut = b.own.x * ( 1.0 - sky ) + 0.4, off = 0.03 + skin.z * 0.1;
   place += n * 0.03;
-  ${SHADE_AT}
+  ${shadeAt('vCoarse', 'vDirectionalShadowCoord[ 0 ]')}
   vec3 up, down;
   ambient( b.tree, b.high, up, down );
   // of the light from the sides a bough gets one half, and more or less as it leans
@@ -742,6 +749,6 @@ export const skins = (year: Year): { leaf: Skin; wood: Skin } => {
 
 /** share of the shoots that can be seen where a metre has so many pixels */
 export const share = (dense: number, size: number, crown: number, few = FEW): number => {
-  const more = Math.min(Math.max(1, few / (size * dense)), Math.max(1, (HUGE * crown) / size));
-  return Math.min(1, 1.18 * more ** -1.8);
+  const want = few / (size * dense), most = Math.max(1, (HUGE * crown) / size), more = Math.min(Math.max(1, want), most);
+  return Math.min(1, 1.18 * more ** -1.8 * thin(want / most));
 };

@@ -15,6 +15,8 @@ export const SLOTS = 128;
 const JOINTS = 256, ROWS = SLOTS / 2;
 /** metres from the eye within which they bend in full, and where it has faded to nothing */
 const NEAR = 70, FAR = 120;
+/** metres from the eye within which what moves is blurred */
+export const BLURRED = 26;
 
 export const wind = {
   uJoints: { value: null as THREE.DataTexture | null },
@@ -76,10 +78,8 @@ Bent blow( Tree t, int joint, vec3 p, vec3 x, vec3 y ) {
   return b;
 }`;
 
-const BENDS = /* glsl */ `
-precision highp float;
-uniform highp sampler2D uJoints, uTrees, uSlots;
-uniform float gTime, gWind, uShutter;
+/** the wind at any place and moment; needs `gWind` */
+export const GUST = /* glsl */ `
 #define WAY vec3( ${WAY.x.toFixed(4)}, 0.0, ${WAY.z.toFixed(4)} )
 #define ACROSS vec3( ${(-WAY.z).toFixed(4)}, 0.0, ${WAY.x.toFixed(4)} )
 float hash( float n ) { return fract( sin( n * 12.9898 ) * 43758.5453 ); }
@@ -104,12 +104,19 @@ vec3 gust( vec2 at, float high, float t ) {
   float n = noise( vec2( s * 1.15, side * 0.11 ) ), m = noise( vec2( s * 1.5 + 40.0, side * 0.16 + high * 0.1 ) ), o = noise( vec2( s * 1.8 + 80.0, along * 0.14 + side * 0.09 ) );
   float v = 0.08 * ( 0.4 + 1.2 * n ) + g * ( 0.3 + 0.55 * n + 1.15 * noise( vec2( s * 2.6 + 17.0, side * 0.27 + high * 0.17 ) ) );
   return v * vec3( 1.0, ( m - 0.5 ) * 2.4, ( o - 0.5 ) * 2.2 );
-}
+}`;
+
+const BENDS = /* glsl */ `
+precision highp float;
+uniform highp sampler2D uJoints, uTrees, uSlots;
+uniform float gTime, gWind, uShutter;
+${GUST}
 void main() {
   ivec2 at = ivec2( gl_FragCoord.xy );
   int slot = at.y * 2 + at.x / ${JOINTS * 2}, joint = ( at.x % ${JOINTS * 2} ) / 2;
   vec4 mine = texelFetch( uSlots, ivec2( slot, 0 ), 0 );
-  if ( joint >= int( mine.y ) ) discard;
+  // how it was when the shutter opened is asked only close by
+  if ( joint >= int( mine.y ) || ( at.x % 2 == 1 && mine.w < 0.5 ) ) discard;
   int id = int( mine.x );
   ivec2 q = ivec2( ( id % ${Math.floor(WIDE / 7)} ) * 7, id / ${Math.floor(WIDE / 7)} );
   mat4 m = transpose( mat4( texelFetch( uTrees, q, 0 ), texelFetch( uTrees, q + ivec2( 1, 0 ), 0 ), texelFetch( uTrees, q + ivec2( 2, 0 ), 0 ), vec4( 0, 0, 0, 1 ) ) );
@@ -128,7 +135,7 @@ void main() {
   float give = ( level < 0.5 ? 0.05 : level < 1.5 ? 0.42 : level < 2.5 ? 0.78 : 1.1 ) * slender * ( 0.8 + 0.4 * luck ) * mine.z;
   float beat = 6.2832 * ( level < 0.5 ? 1.15 : level < 1.5 ? 1.05 : level < 2.5 ? 1.2 : 1.35 ) / sqrt( max( 0.5, l ) ) * ( 0.85 + 0.3 * hash( luck * 91.0 ) );
   float damp = level < 0.5 ? 0.1 : level < 1.5 ? 0.13 : level < 2.5 ? 0.17 : 0.21, rate = damp * beat, ring = beat * sqrt( 1.0 - damp * damp );
-  float memory = min( 10.0, 2.6 / rate ), dt = max( memory / 44.0, min( memory / 18.0, 0.16 ) );
+  float memory = min( 10.0, 2.6 / rate ), dt = mine.w < 0.5 ? memory / 22.0 : max( memory / 44.0, min( memory / 18.0, 0.16 ) );
   // one of the two places is for now, the other for when the shutter opened
   float moment_ = gTime - ( at.x % 2 == 0 ? 0.0 : uShutter );
   vec3 now = vec3( 0.0 );
@@ -145,7 +152,7 @@ void main() {
   }
   float unit_ = beat * beat / ring * dt;
   // the force of the wind goes nearly with its square, so that a fine day is gentle
-  vec3 f = now * unit_ * give * min( 1.6, pow( gWind, 1.8 ) );
+  vec3 f = now * unit_ * give * min( 1.6, pow( gWind, 2.3 ) );
   // it gives way ever less
   f *= 1.0 / ( 1.0 + 0.34 * length( f ) );
   vec3 blown = gust( tip.xz, tip.y, moment_ );
@@ -161,6 +168,8 @@ export class Wind {
   private readonly slots = new THREE.DataTexture(this.list, SLOTS, 1, THREE.RGBAFormat, THREE.FloatType);
   /** how many trees bend */
   count = 0;
+  /** whether one is near enough for a blur */
+  private near = false;
   constructor(trees: { value: THREE.Texture | null }) {
     wind.uBends.value = this.target.texture;
     const quad = new THREE.Mesh(
@@ -173,16 +182,19 @@ export class Wind {
   }
   clear(): void {
     this.count = 0;
+    this.near = false;
   }
   /** Gives a tree its place among those that bend, or -1. `away`: metres from the eye, 0 on the map. */
   take(tree: number, joints: number, away: number): number {
     if (this.count >= SLOTS || away >= FAR || !joints) return -1;
-    this.list.set([tree, joints, 1 - THREE.MathUtils.smoothstep(away, NEAR, FAR), 0], this.count * 4);
+    const blurs = away > 0 && away < BLURRED + 1;
+    this.near ||= blurs;
+    this.list.set([tree, joints, 1 - THREE.MathUtils.smoothstep(away, NEAR, FAR), blurs ? 1 : 0], this.count * 4);
     this.slots.needsUpdate = true;
     return this.count++;
   }
   update(renderer: THREE.WebGLRenderer): void {
-    wind.uMoving.value = this.count > 0 && G.gWind.value > 0.05;
+    wind.uMoving.value = this.near && G.gWind.value > 0.05;
     if (!this.count || !wind.uJoints.value) return;
     const old = renderer.getRenderTarget(), { target } = this;
     target.scissorTest = true;

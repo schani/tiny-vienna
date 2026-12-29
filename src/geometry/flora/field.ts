@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { Area, DetailView, Ring } from '../../render/detail';
 import { WIDE } from './format';
 import type { Grown, Lists } from './flora.worker';
+import { Torn } from './torn';
+import { G } from '../../render/shading';
 import { Wind, wind } from './wind';
 import { AMBIENT_FRAGMENT, coarse, FEW, FEW_SHADED, flora, share, type Skin } from './materials';
 
@@ -188,6 +190,8 @@ class Ambient {
   }
 }
 
+const scaleOf = (m: ArrayLike<number>): number => Math.hypot(m[4], m[5], m[6]);
+
 /** Where a tree stands. `reach`: metres its crown goes out from there, `scale`: how much it is stretched, up and across */
 export interface Stand { model: number; matrix: THREE.Matrix4; reach: number; top: number; scale: number; falls: boolean; bark: number; barkTone: number; /** of its trunk, against the model */ girth: number; /** height of the lowest limbs, metres of the model */ clear: number }
 
@@ -196,6 +200,7 @@ export class Field extends THREE.LOD {
   /** what casts the shadows into the still picture */
   readonly shades = new THREE.Group();
   private readonly live: Pass;
+  private readonly torn: Torn;
   private readonly shade: Pass;
   private readonly trees: THREE.DataTexture;
   private readonly data: Float32Array;
@@ -218,7 +223,7 @@ export class Field extends THREE.LOD {
   private readonly bins: Uint16Array;
   private readonly away: Float32Array;
 
-  constructor(private readonly stands: Stand[], private readonly measures: Array<{ h: number; r: number; size: number; clear: number }>, leaf: Skin, wood: Skin, private readonly bare: { value: number }) {
+  constructor(private readonly stands: Stand[], private readonly measures: Array<{ h: number; r: number; size: number; clear: number }>, leaf: Skin, wood: Skin, private readonly bare: { value: number }, turn: { value: number }) {
     super();
     this.name = 'grown trees';
     const n = stands.length, rows = Math.ceil(n / Math.floor(WIDE / 7));
@@ -234,8 +239,10 @@ export class Field extends THREE.LOD {
     this.shade = new Pass(leaf, wood, FEW_SHADED, leaf.cast);
     this.ambient = new Ambient(n);
     this.add(...this.live.veils, ...this.live.leaves, ...this.live.wood);
+    this.torn = new Torn(turn);
+    this.add(this.torn);
     // whichever is drawn first sees to it, as a mirror would
-    for (const m of [...this.children, ...this.live.hazeLeaves, ...this.live.hazeWood]) m.onBeforeRender = (r, scene) => {
+    for (const m of [...this.live.veils, ...this.live.leaves, ...this.live.wood, ...this.live.hazeLeaves, ...this.live.hazeWood]) m.onBeforeRender = (r, scene) => {
       if (!this.stale) return;
       this.stale = false;
       this.ambient.update(r, scene);
@@ -339,6 +346,7 @@ export class Field extends THREE.LOD {
   override update(camera: THREE.Camera): void {
     const { renderer, live, stands, order, bins, away } = this;
     if (!renderer || !this.models) return;
+    this.torn.visible = this.torn.geometry.instanceCount > 0 && G.gWind.value > 0.5;
     this.stale = true;
     const tall = renderer.getRenderTarget()?.height ?? renderer.domElement.height;
     this.looks.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -384,6 +392,10 @@ export class Field extends THREE.LOD {
     }
     if (!flat) for (const i of unseen) this.slots[i] = this.wind.take(i, this.models[stands[i].model].joints.count, Math.hypot(stands[i].matrix.elements[12] - e[12], stands[i].matrix.elements[14] - e[14]));
     live.finish(tall);
+    this.torn.from(flat || this.bare.value ? [] : [...order.subarray(0, Math.min(n, Torn.TREES))].filter((i) => away[i] < 45 && stands[i].falls && stands[i].reach > 2), (i) => {
+      const { matrix: { elements: m }, top, reach } = stands[i], foot = m[13] + this.stands[i].clear * scaleOf(m), at = this.placeOf(i);
+      return { crown: [m[12], (top + foot) / 2, m[14], reach / 1.15], tint: [this.data[at + 12], this.data[at + 13], this.data[at + 14], (top - foot) / 2] };
+    });
     if (before.some((s, i) => s !== this.slots[i])) this.moves++;
   }
 
