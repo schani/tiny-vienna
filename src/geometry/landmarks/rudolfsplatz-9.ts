@@ -4,9 +4,9 @@ import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, meshes, Part, type V3, type Win } from '../heroes/iconicKit';
 import { bracket, clearStamps, stamp } from './palais-ephrussi/kit';
 import { archivolt } from './arkaden/kit';
-import { body, skylight, stack, turn } from './einzelhaus/kit';
+import { body, bricks, skylight, stack, turn } from './einzelhaus/kit';
 import * as survey from './rudolfsplatz-9/survey';
-import { aedicule, arches, attic, attop, axis, bands, BRICK, crown, DEEP, dormer, frames, gable, IRON, low, PALE, RUST, shop, SHOP, SLATE, STONE, ZINC } from './rudolfsplatz-9/parts';
+import { aedicule, arches, attic, attop, axis, bands, BRICK, crown, DEEP, dormer, frames, gable, IRON, JOINT, low, lowPost, PALE, ROWS, RUST, shop, SHOP, SLATE, STONE, ZINC } from './rudolfsplatz-9/parts';
 
 /**
  * Rudolfsplatz 9. Fronts measured in the photo "Rudolfsplatz 9", made square with a camera fitted to the survey, compared with
@@ -37,11 +37,22 @@ function brick(q: Part, x0: number, x1: number, y1: number, wins: Win[], free: n
     const rows = [[10.8, 15.2], [15.2, 20.6], [20.6, y1]].filter(([u, v]) => v > u + 0.1);
     for (const [u, v] of rows) q.wall(BRICK, a, b, u, v, mine.filter((o) => o.lo > u && o.hi < v), 0, 0.3);
   }
-  bands(q, x0, x1, field === null ? free : [...free, [field - 1.34, field + 1.34, 10.8, 20.7], [field - 1.5, field + 1.5, 14.9, 15.5], [field - 1.52, field + 1.52, 20, 20.7]]);
+  const all = field === null ? free : [...free, [field - 1.34, field + 1.34, 10.8, 20.7], [field - 1.5, field + 1.5, 14.9, 15.5], [field - 1.52, field + 1.52, 20, 20.7]];
+  bands(q, x0, x1, all);
+  courses(q, x0, x1, 10.98, y1 - 0.3, all);
+}
+
+/** courses of the brick, left out behind frames and bands */
+function courses(q: Part, x0: number, x1: number, y0: number, y1: number, free: number[][]): void {
+  const holes = [...free.map(([a, b, c, d]): Win => ({ x: (a + b) / 2, w: b - a, lo: c, hi: d })), ...ROWS.map((y): Win => ({ x: (x0 + x1) / 2, w: x1 - x0 + 1, lo: y - 0.02, hi: y + 0.34 }))];
+  bricks(q, BRICK, JOINT, x0, x1, y0, y1, 0, holes);
 }
 
 const upper = (x: number, balcony: boolean): Win[] => [{ x, w: 1.12, lo: balcony ? 10.98 : 11.82, hi: 14.06 }, { x, w: 1.1, lo: 16.5, hi: 18.92 }, { x, w: 1.08, lo: 21.36, hi: 23.36 }];
-const first = (q: Part, x0: number, x1: number, xs: number[], w: number): void => q.wall(BRICK, x0, x1, 6.7, 10.8, xs.map((x): Win => ({ x, w, lo: 6.86, hi: 9.26 })), 0, 0.3);
+function first(q: Part, x0: number, x1: number, xs: number[], w: number): void {
+  q.wall(BRICK, x0, x1, 6.7, 10.8, xs.map((x): Win => ({ x, w, lo: 6.86, hi: 9.26 })), 0, 0.3);
+  courses(q, x0, x1, 6.75, 10.3, [...xs.map((x) => [x - w / 2 - 0.36, x + w / 2 + 0.36, 6.7, 9.5]), [x0, x1, 9.5, 9.8]]);
+}
 
 /** front to the lane: carriage entrance, three axes */
 function lane(q: Part, l: number): void {
@@ -71,10 +82,10 @@ function flank(q: Part, l: number): void {
   const o: Win = { x: c, w: 2.36, lo: 0.2, hi: 4.86, arch: true };
   arches(q, 0, l, [o]); shop(q, o); sign(q, c, 3.5, 0.62); q.text('#4fa9a6', 'VITURA', c, 1.95, 0.3, -0.3, 0.01);
   first(q, 0, l, [c - 0.88, c + 0.88], 1.02);
-  for (const s of [-1, 1]) low(q, c + s * 0.88, 1.02, s < 0 ? [-1, 1] : [1], s < 0);
+  for (const s of [-1, 1]) low(q, c + s * 0.88, 1.02, [s as -1 | 1], true);
   brick(q, 0, l, 20.96, [], [[c - 1.75, c + 1.75, 7.2, 9.6]], c);
   bands(q, 0, l, [], [20.46]);
-  aedicule(q, c, false);
+  lowPost(q, c, 0.72, true); aedicule(q, c, false);
   attic(q, c, 0, l);
 }
 
@@ -90,15 +101,15 @@ function square(q: Part, l: number): void {
   q.box('#f2f0e8', 0.16, 0.44, 5.0, 5.22, 0.1, 0.13); q.text('#22262c', '9', 0.3, 5.05, 0.13, 0.13, 0.005);
   q.box('#20294a', 0.12, 0.98, 3.42, 3.66, 0.1, 0.13); q.text('#eceae0', '1., RUDOLFSPLATZ', 0.55, 3.51, 0.066, 0.13, 0.005);
   first(q, 0, l, [c - 0.88, c + 0.88, ...AXES], 1.06);
-  for (const s of [-1, 1]) low(q, c + s * 0.88, 1.06, s < 0 ? [-1, 1] : [1], false);
+  for (const s of [-1, 1]) low(q, c + s * 0.88, 1.06, [s as -1 | 1], false);
   for (const x of AXES) low(q, x, 1.12, [-1, 1], false);
   brick(q, 0, CORNER, 20.96, [], [[c - 1.75, c + 1.75, 7.2, 9.6]], c); bands(q, 0, CORNER, [], [20.46]);
   brick(q, CORNER, l, 24.1, AXES.flatMap((x) => upper(x, true)), AXES.flatMap(frames), null);
-  aedicule(q, c, true);
+  lowPost(q, c, 0.68, false); aedicule(q, c, true);
   attic(q, c, 0, CORNER);
   q.quad(STONE, [CORNER, 20.95, 0], [CORNER, 20.95, -0.3], [CORNER, 24.1, -0.3], [CORNER, 24.1, 0]);
   for (const x of AXES) { axis(q, x, true); dormer(q, x, -0.55); }
-  balcony(q, 0.95, l + 0.3);
+  balcony(q, 0.95, l + 0.25, CORNER + 0.05, [3.55]);
 }
 
 /** end of the front, the corner part once more */
@@ -107,14 +118,15 @@ function end(q: Part, l: number): void {
   const o: Win = { x: c, w: 2.2, lo: 0.2, hi: 4.86, arch: true };
   arches(q, 0, l, [o]); shop(q, o, true);
   first(q, 0, l, [c - 0.9, c + 0.9], 1.06);
-  for (const s of [-1, 1]) low(q, c + s * 0.9, 1.06, s < 0 ? [-1, 1] : [1], false);
+  for (const s of [-1, 1]) low(q, c + s * 0.9, 1.06, [s as -1 | 1], false);
   brick(q, 0, l, 20.96, [], [[c - 1.77, c + 1.77, 7.2, 9.6]], c); bands(q, 0, l, [], [20.46]);
-  aedicule(q, c, true);
+  lowPost(q, c, 0.72, false); aedicule(q, c, true);
   attic(q, c, 0, l);
+  balcony(q, 0.3, l - 0.35, l - 0.3, [2.0, 3.6]);
 }
 
 /** slab on carved consoles; stone balusters round the corner window, wrought iron along the axes */
-function balcony(q: Part, x0: number, x1: number): void {
+function balcony(q: Part, x0: number, x1: number, s0: number, posts: number[]): void {
   const out = 1.18;
   const n = Math.round((x1 - x0) / 0.97);
   for (let i = 0; i <= n; i++) stamp(q, 'prop', x0 + 0.2 + (i * (x1 - x0 - 0.4)) / n, 0, 0, (c) => {
@@ -124,15 +136,16 @@ function balcony(q: Part, x0: number, x1: number): void {
     for (let k = 0; k + 2 < o.length; k++) { const [a, b] = [o[k], o[k + 1]]; c.quad(PALE, [-0.14, a[1], a[0]], [0.14, a[1], a[0]], [0.14, b[1], b[0]], [-0.14, b[1], b[0]].reverse().reverse() as V3, 0.9); }
     c.detail(0.05, () => { c.ball(PALE, [0, 9.98, 0.56], [0.09, 0.09, 0.05], 8); for (const u of [-0.09, 0.09]) c.limb(PALE, [u, 9.62, 0.31], [u, 10.1, 0.74], 0.025, 0.025, 5); c.box(PALE, -0.18, 0.18, 10.4, 10.48, 0, 1.08); });
   });
-  const s0 = CORNER + 0.05;
   const rim: Pt2[] = [[x0, 0], [x0, out], [x1, out], [x1, 0]];
   q.run(rim, [[-0.1, 10.46], [0, 10.48], [0.03, 10.56], [0.03, 10.66], [0.09, 10.7], [0.1, 10.82], [0.02, 10.86]], PALE);
   q.quad(DEEP, [x0, 10.47, 0], [x1, 10.47, 0], [x1, 10.47, out], [x0, 10.47, out], 0.75); q.quad(PALE, [x0 - 0.03, 10.86, out + 0.03], [x1, 10.86, out + 0.03], [x1, 10.86, 0], [x0 - 0.03, 10.86, 0]);
   // stone part
   const post = (x: number): void => { q.box(STONE, x - 0.2, x + 0.2, 10.86, 11.66, out - 0.34, out); q.box(PALE, x - 0.24, x + 0.24, 11.66, 11.8, out - 0.38, out + 0.04, true); q.box(PALE, x - 0.12, x + 0.12, 11.0, 11.52, out, out + 0.02); };
-  for (const x of [x0 + 0.2, 3.55, s0 - 0.2]) post(x);
-  for (const [a, b] of [[x0 + 0.4, 3.35], [3.75, s0 - 0.4]]) { q.box(PALE, a, b, 11.66, 11.78, out - 0.32, out - 0.02, true); q.box(PALE, a, b, 10.86, 10.96, out - 0.3, out - 0.04); const k = Math.round((b - a) / 0.27); for (let i = 0; i < k; i++) q.baluster(PALE, a + ((i + 0.5) * (b - a)) / k, out - 0.17, 10.96, 11.66, 0.1); }
+  const line = [x0 + 0.2, ...posts, s0 - 0.2];
+  line.forEach(post);
+  for (const [a, b] of line.slice(1).map((x, i): Pt2 => [line[i] + 0.2, x - 0.2])) { q.box(PALE, a, b, 11.66, 11.78, out - 0.32, out - 0.02, true); q.box(PALE, a, b, 10.86, 10.96, out - 0.3, out - 0.04); const k = Math.round((b - a) / 0.27); for (let i = 0; i < k; i++) q.baluster(PALE, a + ((i + 0.5) * (b - a)) / k, out - 0.17, 10.96, 11.66, 0.1); }
   for (const z of [0.2, 0.47, 0.72]) q.baluster(PALE, x0 + 0.2, z, 10.96, 11.66, 0.1); q.box(PALE, x0 + 0.05, x0 + 0.35, 11.66, 11.78, 0, out - 0.3, true);
+  if (s0 > x1 - 0.5) { for (const z of [0.2, 0.47, 0.72]) q.baluster(PALE, x1 - 0.25, z, 10.96, 11.66, 0.1); q.box(PALE, x1 - 0.4, x1 - 0.1, 11.66, 11.78, 0, out - 0.3, true); return; }
   // iron part: rails, bars, two rows of scrolls
   const z = out - 0.08;
   for (const [y, r] of [[10.98, 0.018], [11.2, 0.012], [11.82, 0.028], [11.68, 0.012]]) { q.limb(IRON, [s0, y, z], [x1 - 0.05, y, z], r, r, 5); q.limb(IRON, [x1 - 0.05, y, z], [x1 - 0.05, y, 0], r, r, 5); }
@@ -176,7 +189,7 @@ function helmet(p: Part, o: Pt2, a: Pt2, b: Pt2, tall: boolean): void {
   const t = at(0.5, 0.5, 0); p.lathe(ZINC, [[0.1, 33.0], [0.07, 33.15], [0.02, 33.2], [0.02, 33.5], [0, 33.52]], t[0], t[2], 8);
 }
 
-const plan = { RING: survey.RING, COURTS: survey.COURTS, WALLS: survey.WALLS.map((w) => [...w.slice(0, 4), Math.min(w[4] || 30.1, 30.1), w[5]]), FACES: survey.FACES.filter((f) => !f.some((v) => v[2] > 32)) };
+const plan = { RING: survey.RING, COURTS: survey.COURTS, WALLS: survey.WALLS.map((w) => [...w.slice(0, 4), Math.min(w[4] || 30.1, 30.1), w[5]]), FACES: survey.FACES.filter((f) => !f.some((v) => v[2] > 32)).filter((f) => !f.every((v) => v[2] === 26.17)).map((f) => f.map((v): V3 => (v[2] !== 26.17 ? v : v[0] > 150 ? [152.68, -830.51, 25.2] : [144.67, -836.07, 25.2]))) };
 
 export default (data: CityData): HeroModuleResult => {
   clearStamps();

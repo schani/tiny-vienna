@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CityData, Pt2 } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, meshes, offset, Part, type Mat, type V3, type Win } from '../heroes/iconicKit';
-import { shrub, swag } from '../heroes/palaceKit';
+import { roofAt, shrub, swag } from '../heroes/palaceKit';
 import { mask, rosette } from '../heroes/ringOrnament';
 import { archivolt, keystone, spot } from './arkaden/kit';
 import { body, dir, escutcheon, number, skylight, stack, turn } from './einzelhaus/kit';
@@ -212,9 +212,21 @@ function loft(p: Part): void {
   strip(C1, F1, 0, b, Y.eave, 28.32, -0.4, inner[2]); strip(C1, F1, b, c, Y.low, 27.36, 0); strip(C1, F1, c, le, Y.eave, 28.13, -0.4);
   // ends of the blocks over the lower roofs
   for (const [q, r, s, e] of [[W0, C0, a, 1], [C1, F1, b, -1], [C1, F1, c, 1]] as Array<[Pt2, Pt2, number, number]>) p.on(spot(q, r, s, 0), spot(q, r, s + 1, 0), (o) => { const [x0, x1] = e > 0 ? [0.02, 0.3] : [-0.3, -0.02]; o.box(WALL, x0, x1, 24, Y.top, -2.6, -0.3, true); o.box(SHEET, x0 - 0.04, x1 + 0.04, Y.top, Y.top + 0.06, -2.64, -0.26, true); });
-  // long roof lights in the white skin over the streets
-  const lie = (q: Pt2, r: Pt2, list: Array<[number, number]>, d: number, w: number): void => { for (const [s, l] of list) skylight(p, { ...survey, FACES: faces }, spot(q, r, s, -d), dir(q, r), l, w); };
-  lie(W0, C0, [[3.0, 1.6], [6.2, 1.6], [9.4, 1.6], [18.5, 2.6]], 4.0, 1.5); lie(C1, F1, [[4.5, 2.2], [15.5, 2.2], [19.5, 1.2], [25.5, 1.9], [27.8, 1.2]], 4.6, 1.5); lie(C1, F1, [[39.0, 1.8], [42.0, 2.4], [45.0, 1.8]], 3.6, 1.6);
+  // white skin of the loft along both streets, long roof lights in it
+  const skin = (q: Pt2, r: Pt2, s0: number, s1: number, d0: number, d1: number): void => {
+    const n = Math.max(1, Math.round((s1 - s0) / 1.3));
+    const at = (i: number, d: number): V3 => { const o = spot(q, r, s0 + ((s1 - s0) * i) / n, -d); return [o[0], roofAt(faces, o[0], o[1]) + 0.07, o[1]]; };
+    const m = 3;
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+      const [u, v] = [d0 + ((d1 - d0) * j) / m, d0 + ((d1 - d0) * (j + 1)) / m];
+      const o: [V3, V3, V3, V3] = [at(i, u), at(i + 1, u), at(i + 1, v), at(i, v)];
+      const y = o.map((c) => c[1]);
+      if (Math.min(...y) > 24 && Math.max(...y) - Math.min(...y) < 1.0) p.quad('#dfe0dc', ...o);
+    }
+  };
+  skin(W0, C0, 0.3, lw - 1.2, 2.3, 5.6); skin(C1, F1, 1.2, b, 2.0, 5.4); skin(C1, F1, b + 0.3, c - 0.3, 2.1, 5.4); skin(C1, F1, c, le - 0.3, 2.0, 5.2);
+  const lie = (q: Pt2, r: Pt2, list: Array<[number, number]>, d: number, w: number): void => { for (const [s, l] of list) skylight(p, { ...survey, FACES: faces.map((f) => f.map((v): V3 => [v[0], v[1], v[2] + 0.07])) }, spot(q, r, s, -d), dir(q, r), l, w); };
+  lie(W0, C0, [[3.0, 1.6], [6.2, 1.6], [9.4, 1.6], [18.5, 2.6], [22.0, 2.0]], 4.1, 1.5); lie(C1, F1, [[4.5, 2.2], [8.0, 2.2], [15.0, 1.6], [18.4, 1.2], [20.8, 1.2], [31.5, 1.9]], 3.8, 1.5); lie(C1, F1, [[39.0, 1.8], [42.0, 2.4], [45.0, 1.8]], 3.6, 1.6);
   // chimneys, plants on the terraces
   const [tw, te] = [turn(W0, C0), turn(C1, F1)];
   for (const [x, z, n, r] of [[-39.5, -1003.2, 5, te], [-52.6, -994.8, 6, te], [-24.2, -998.5, 5, tw], [-45.6, -988.0, 4, tw], [-62.0, -988.4, 5, te], [-30.6, -986.4, 4, te]] as Array<[number, number, number, number]>) stack(p, { ...survey, FACES: faces }, x, z, 1.1, n, r);

@@ -9,7 +9,8 @@ export const STONE = '#c6bca4';
 export const PALE = '#cdc4ae';
 export const DEEP = '#b0a68f';
 export const RUST = '#bfb59d';
-export const BRICK = 'brick#c98f6b';
+export const BRICK = '#cb9c7a';
+export const JOINT = '#a98a70';
 export const SASH = '#49372e';
 export const SHOP = '#626a6e';
 export const IRON = 'metal#26282a';
@@ -17,7 +18,7 @@ export const ZINC = 'metal#8d979b';
 export const SLATE = 'scale#5d6267';
 
 /** lowest edges of the stone bands in the brick of the upper floors */
-const BANDS = [...Array.from({ length: 9 }, (_, i) => 11.95 + i * 1.06), 21.95, 22.98];
+const BANDS = [...Array.from({ length: 8 }, (_, i) => 11.95 + i * 1.06), 21.95, 22.98];
 const LOW = [7.45, 8.56];
 
 /** lines the reveal of an opening in the brick with stone */
@@ -28,7 +29,8 @@ function lined(q: Part, o: Win, depth = 0.3): void {
 }
 
 /** stone bands, left out where frames stand: `free` are the frames [x0, x1, y0, y1] */
-export function bands(q: Part, x0: number, x1: number, free: number[][], ys = [...LOW, ...BANDS]): void {
+export const ROWS = [...LOW, ...BANDS];
+export function bands(q: Part, x0: number, x1: number, free: number[][], ys = ROWS): void {
   for (const y of ys) {
     let runs: Pt2[] = [[x0, x1]];
     for (const [a, b, c, d] of free) if (y + 0.32 > c && y < d) runs = runs.flatMap(([u, v]): Pt2[] => (b <= u || a >= v ? [[u, v]] : [[u, a], [b, v]])).filter(([u, v]) => v - u > 0.05);
@@ -77,10 +79,16 @@ export function low(q: Part, x: number, w: number, sides: Array<-1 | 1>, crossed
   const o: Win = { x, w, lo: 6.86, hi: 9.26 };
   q.pane(o, -0.24, SASH, 2, 0, 0.09); lined(q, o);
   q.box(STONE, x - w / 2 - 0.02, x + w / 2 + 0.02, 9.26, 9.5, 0, 0.07);
-  for (const s of sides) stamp(q, `low${crossed}`, x + s * (w / 2 + 0.17), 0, 0, (c) => {
-    c.box(STONE, -0.16, 0.16, 6.78, 9.5, 0, 0.09); c.box(PALE, -0.18, 0.18, 6.78, 7.38, 0, 0.13); c.box(PALE, -0.19, 0.19, 9.3, 9.36, 0, 0.14); c.box(PALE, -0.2, 0.2, 9.42, 9.5, 0, 0.16);
+  for (const s of sides) lowPost(q, x + s * (w / 2 + 0.17), 0.32, crossed);
+}
+
+/** fluted pilaster of the first floor, `w` wide */
+export function lowPost(q: Part, x: number, w: number, crossed: boolean): void {
+  const h = w / 2;
+  stamp(q, `low${crossed}${w}`, x, 0, 0, (c) => {
+    c.box(STONE, -h, h, 6.78, 9.5, 0, 0.09); c.box(PALE, -h - 0.02, h + 0.02, 6.78, 7.38, 0, 0.13); c.box(PALE, -h - 0.03, h + 0.03, 9.3, 9.36, 0, 0.14); c.box(PALE, -h - 0.04, h + 0.04, 9.42, 9.5, 0, 0.16);
     c.detail(0.04, () => { for (const u of [-0.085, 0, 0.085]) c.box(DEEP, u - 0.02, u + 0.02, 7.45, 9.22, 0.088, 0.093); scroll(c, 0, 7.16, 0.075, 1, 0.13, 0.03); scroll(c, 0, 6.98, 0.06, -1, 0.13, 0.03); });
-    if (crossed) for (const y of LOW) c.prism(STONE, [[-0.21, y - 0.02], [0.21, y - 0.02], [0.21, y + 0.34], [-0.21, y + 0.34]], 0, 0.17);
+    if (crossed) for (const y of LOW) c.box(STONE, -h - 0.05, h + 0.05, y - 0.02, y + 0.34, 0, 0.17);
   });
 }
 
@@ -153,16 +161,16 @@ export function aedicule(q: Part, x: number, balcony: boolean): void {
   for (const s of [-1, 1]) q.quad(STONE, ...((s < 0 ? [[x - 1.32, 10.9, 0], [x - 1.32, 10.9, 0.07], [x - 1.32, 20.4, 0.07], [x - 1.32, 20.4, 0]] : [[x + 1.32, 10.9, 0.07], [x + 1.32, 10.9, 0], [x + 1.32, 20.4, 0], [x + 1.32, 20.4, 0.07]]) as [V3, V3, V3, V3]));
   for (const o of [a, b]) { const y = o.hi - 0.7; q.pane({ x, w: 1.4, lo: o.lo, hi: y - 0.05 }, -0.24, SASH, 2, 1, 0.09); q.pane({ ...o, lo: y - 0.05 }, -0.24, SASH, 2, 1, 0.09); q.box(SASH, x - 0.7, x + 0.7, y - 0.1, y + 0.04, -0.26, -0.15); }
   stamp(q, `aedicule${balcony}`, x, 0, 0.07, (p) => {
-    for (const [y, top, foot] of [[13.54, 15.0, 10.9], [18.46, 20.12, 15.5]]) {
+    for (const [y, top, foot, head] of [[13.54, 15.0, 10.9, 0.42], [18.46, 20.12, 15.5, 0.75]]) {
       archivolt(p, STONE, 0, y, [[0.7, 0.86, 0.05], [0.86, 0.94, 0.09]]);
       for (const s of [-1, 1]) {
         p.box(STONE, s * 0.79 - 0.09, s * 0.79 + 0.09, foot, y - 0.12, 0, 0.05); p.box(PALE, s * 0.8 - 0.12, s * 0.8 + 0.12, y - 0.12, y, 0, 0.09);
         p.detail(0.04, () => { p.arc(PALE, s * 0.76, y + 0.76, 0.05, 0.13, 0, 0.05, 0, Math.PI * 2, 14); p.ball(PALE, [s * 0.76, y + 0.76, 0.03], 0.045, 7); leaf(p, STONE, [s * 0.6, y + 0.82], [s * 0.22, y + 0.92], 0.12, 0, 0.06, s * 0.02); });
         const u = s * 1.1;
-        p.box(STONE, u - 0.19, u + 0.19, foot, y + 0.42, 0, 0.12); p.box(PALE, u - 0.13, u + 0.13, y - 1.2, y + 0.34, 0.12, 0.14); p.box(PALE, u - 0.22, u + 0.22, foot, foot + 0.85, 0, 0.17); p.box(PALE, u - 0.23, u + 0.23, foot + 0.85, foot + 0.93, 0, 0.2);
-        ionic(p, u, y + 0.42, 0.38, 0.12);
-        p.box(STONE, u - 0.2, u + 0.2, y + 0.71, top + 0.02, 0, 0.18);
-        p.detail(0.04, () => { for (const v of [-0.09, 0, 0.09]) p.box(PALE, u + v - 0.03, u + v + 0.03, y + 0.92, top - 0.08, 0.18, 0.22); for (const v of [-0.12, -0.06, 0, 0.06, 0.12]) p.box(PALE, u + v - 0.018, u + v + 0.018, y + 0.8, y + 0.86, 0.18, 0.21); });
+        p.box(STONE, u - 0.19, u + 0.19, foot, y + head, 0, 0.12); p.box(PALE, u - 0.13, u + 0.13, y - 1.2, y + head - 0.08, 0.12, 0.14); p.box(PALE, u - 0.22, u + 0.22, foot, foot + 0.85, 0, 0.17); p.box(PALE, u - 0.23, u + 0.23, foot + 0.85, foot + 0.93, 0, 0.2);
+        ionic(p, u, y + head, 0.38, 0.12);
+        p.box(STONE, u - 0.2, u + 0.2, y + head + 0.29, top + 0.02, 0, 0.18);
+        p.detail(0.04, () => { for (const v of [-0.09, 0, 0.09]) p.box(PALE, u + v - 0.03, u + v + 0.03, y + head + 0.42, top - 0.06, 0.18, 0.22); for (const v of [-0.12, -0.06, 0, 0.06, 0.12]) p.box(PALE, u + v - 0.018, u + v + 0.018, y + head + 0.34, y + head + 0.38, 0.18, 0.21); });
       }
       p.box(PALE, -0.08, 0.08, y + 0.72, y + 1.0, 0, 0.16); p.detail(0.05, () => p.ball(PALE, [0, y + 0.86, 0.17], [0.07, 0.08, 0.05], 8));
       p.box(STONE, -0.88, 0.88, y + 1.02, top + 0.02, 0, 0.04); p.box(PALE, -0.66, 0.66, y + 1.14, top - 0.1, 0.04, 0.08); p.box(PALE, -0.34, 0.34, y + 1.08, y + 1.16, 0.04, 0.09); p.box(PALE, -0.34, 0.34, top - 0.12, top - 0.04, 0.04, 0.09);
@@ -191,14 +199,15 @@ export function attic(q: Part, x: number, x0: number, x1: number): void {
   const wins = [-1, 1].map((s): Win => ({ x: x + s * 0.62, w: 0.76, lo: 21.4, hi: 23.2 }));
   q.wall(STONE, x0, x1, 20.95, 24.1, wins, 0, 0.3);
   for (const o of wins) q.pane(o, -0.24, SASH, 1, 0, 0.085);
-  const p2 = (c: number, w: number): void => { q.box(STONE, c - w / 2, c + w / 2, 21.24, 23.66, 0, 0.09); q.box(PALE, c - w / 2 - 0.03, c + w / 2 + 0.03, 23.5, 23.56, 0, 0.12); q.box(PALE, c - w / 2 - 0.05, c + w / 2 + 0.05, 23.6, 23.68, 0, 0.15); q.box(PALE, c - w / 2 - 0.03, c + w / 2 + 0.03, 21.24, 21.4, 0, 0.12); };
+  const p2 = (c: number, w: number): void => { q.box(STONE, c - w / 2, c + w / 2, 21.24, 23.66, 0, 0.15); q.box(PALE, c - w / 2 - 0.03, c + w / 2 + 0.03, 23.5, 23.56, 0, 0.19); q.box(PALE, c - w / 2 - 0.05, c + w / 2 + 0.05, 23.6, 23.68, 0, 0.22); q.box(PALE, c - w / 2 - 0.03, c + w / 2 + 0.03, 21.24, 21.4, 0, 0.19); };
   for (const u of [-1.2, 0, 1.2]) p2(x + u, 0.34);
   for (const u of [-2.18, 2.18]) p2(x + u, 0.24);
   for (const c of [x0 + 0.2, x1 - 0.2]) p2(c, 0.36);
   for (const s of [-1, 1]) {
     foliage(q, x + s * 0.62 - 0.34, x + s * 0.62 + 0.34, 23.4, 0.28, 0.01); foliage(q, x + s * 1.7 - 0.3, x + s * 1.7 + 0.3, 23.4, 0.28, 0.01);
     stamp(q, 'trophy', x + s * 1.7, 22.28, 0, (c) => {
-      c.box(PALE, -0.33, 0.33, -0.86, 0.9, 0, 0.03);
+      for (const [a, b, d, e] of [[-0.36, 0.36, -0.94, -0.9], [-0.36, 0.36, 0.9, 0.94], [-0.36, -0.32, -0.9, 0.9], [0.32, 0.36, -0.9, 0.9]]) c.box(PALE, a, b, d, e, 0, 0.05);
+      c.box(DEEP, -0.32, 0.32, -0.9, 0.9, 0, 0.012);
       c.prism(STONE, [[-0.18, -0.2], [0.18, -0.2], [0, 0.34]], 0.03, 0.1); c.box(STONE, -0.22, 0.22, -0.5, -0.24, 0.03, 0.09); c.ball(STONE, [0, -0.02, 0.1], [0.05, 0.08, 0.04], 7);
       c.detail(0.04, () => { for (const v of [-1, 1]) { scroll(c, v * 0.2, 0.42, 0.09, v, 0.03, 0.06); scroll(c, v * 0.22, -0.62, 0.09, -v, 0.03, 0.06); scroll(c, v * 0.25, 0.02, 0.07, v, 0.03, 0.05); leaf(c, STONE, [v * 0.1, 0.42], [v * 0.24, 0.66], 0.12, 0.03, 0.06); leaf(c, STONE, [v * 0.06, -0.6], [v * 0.16, -0.8], 0.1, 0.03, 0.05); } palmette(c, STONE, 0, 0.42, 0.03, 0.22, 0.24, 0.07, 5); });
     });
@@ -227,7 +236,7 @@ export function arches(q: Part, x0: number, x1: number, wins: Win[], depth: numb
 /** shop glass in grey metal under a round arch, with a vent strip at half height; `door` with a leaf in the middle */
 export function shop(q: Part, o: Win, door = false): void {
   const [l, r, y] = [o.x - o.w / 2, o.x + o.w / 2, o.hi - o.w / 2];
-  q.pane({ ...o, lo: 0.3, hi: 2.92 }, -0.34, SHOP, door ? 3 : 1, 1, 0.08, '#4a5d60'); q.box(SHOP, l, r, 2.92, 3.16, -0.38, -0.24); q.box(SHOP, l, r, 0.2, 0.34, -0.4, -0.2);
+  q.pane({ x: o.x, w: o.w, lo: 0.3, hi: 2.92 }, -0.34, SHOP, door ? 3 : 1, 1, 0.08, '#4a5d60'); q.box(SHOP, l, r, 2.92, 3.16, -0.38, -0.24); q.box(SHOP, l, r, 0.2, 0.34, -0.4, -0.2);
   q.pane({ x: o.x, w: o.w, lo: 3.16, hi: y }, -0.34, SHOP, 1, 1, 0.08, '#4a5d60'); q.pane({ ...o, lo: y }, -0.34, SHOP, 1, 1, 0.08, '#4a5d60');
   q.detail(0.03, () => { for (const s of [-1, 1]) for (let i = 0; i < 4; i++) q.box('#484f53', o.x + s * (o.w / 2 - 0.36) - 0.2, o.x + s * (o.w / 2 - 0.36) + 0.2, 2.96 + i * 0.045, 2.98 + i * 0.045, -0.24, -0.23); });
   if (door) { q.box(SHOP, o.x - 0.5, o.x + 0.5, 2.28, 2.36, -0.36, -0.27); q.limb('metal#c4c8c9', [o.x + 0.3, 1.0, -0.22], [o.x + 0.3, 1.6, -0.22], 0.016, 0.016, 6); }
@@ -261,7 +270,7 @@ export function dormer(q: Part, x: number, z: number): void {
 }
 
 /** stone dormer of the corner parts: twin round-headed windows, side scrolls, broken gable with a round eye and shell */
-export function gable(q: Part, x: number, z: number, back = -2.8): void {
+export function gable(q: Part, x: number, z: number, back = -1.7): void {
   const wins = [-1, 1].map((s): Win => ({ x: x + s * 0.64, w: 0.68, lo: 25.98, hi: 27.62, arch: true }));
   q.wall(STONE, x - 1.42, x + 1.42, 25.0, 28.4, wins, z, 0.26);
   for (const o of wins) { q.pane({ ...o, hi: 27.28 }, z - 0.2, '#e6e4dc', 2, 1, 0.06); q.pane({ ...o, lo: 27.28 }, z - 0.2, '#e6e4dc', 1, 1, 0.06); }

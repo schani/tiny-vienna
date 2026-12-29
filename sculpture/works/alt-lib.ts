@@ -51,12 +51,16 @@ export function stone(s: Sculpt, p: V3, r: V3, seed = 1, o: { k?: number; rough?
 
 /** thick waved hair combed back from a parting over the ears to a knot, as on figures in the antique taste; over hair: 'bun' */
 export function coif(c: Fig, o: { vol?: number; rows?: number; band?: boolean; curl?: Side } = {}) {
-  const { s } = c, H = headOf(c), v = o.vol ?? 1, R = o.rows ?? 4;
+  const { s } = c, H = headOf(c), v = o.vol ?? 1;
   crisp(s, 0.0085, () => {
-    for (const e of SIDES) for (let r = 0; r < R; r++) {
-      const q = r / (R - 1), P: V3[] = Array.from({ length: 13 }, (_, i) => { const t = i / 12, a = 0.06 + t * 2.75, w = 0.0075 * Math.sin(t * 19 + r * 1.9), drop = 0.066 * Math.sqrt(Math.min(1, a / 1.25)) * (1 - 0.35 * q) + (a > 1.25 ? 0.012 * (a - 1.25) : 0), rad = 0.09 + 0.012 * v * Math.min(1, a) - q * q * 0.05; return H(e * Math.sin(a) * rad, 0.098 + q * 0.068 - drop + w, Math.cos(a) * rad * 1.17 - 0.012 + 0.3 * w); });
-      s.tube(P, P.map((_, i) => (0.0095 + 0.005 * Math.sin((Math.PI * i) / 12)) * v), { k: 0.0012, folds: { n: 2, amp: 0.0018, twist: 9 } });
-    }
+    // one mass of hair with a rolled edge, waves carved into it that run from the parting to the knot
+    const o0 = c.j.head, line = (a: number) => a < 0.95 ? 0.108 - 0.062 * (a / 0.95) ** 1.15 : a < 1.75 ? 0.046 - 0.044 * ((a - 0.95) / 0.8) : 0.002 - 0.05 * Math.min(1, (a - 1.75) / 1.2);
+    s.shape((x, y, z) => {
+      const d: V3 = [x - o0[0], y - o0[1], z - o0[2]], X = d[0] * H.x[0] + d[1] * H.x[1] + d[2] * H.x[2], Y = d[0] * H.u[0] + d[1] * H.u[1] + d[2] * H.u[2], Z = d[0] * H.f[0] + d[1] * H.f[1] + d[2] * H.f[2] + 0.014;
+      const a = Math.abs(Math.atan2(X, Z)), e = Y - line(a), top = Math.max(0, Y - 0.06), n = Math.hypot(X / 0.093, (Y - 0.052) / 0.104, Z / 0.113), body = (n - 1) * 0.096;
+      const u = e - 0.0045 * Math.sin(a * 11), roll = 0.013 * v * Math.exp(-(((e - 0.02) / 0.022) ** 2)) * Math.min(1, 0.45 + a), ph = (u / (0.0165 + 0.02 * Math.min(1, top * 9))) * Math.PI * 2, wave = 0.0036 * Math.cos(ph) + 0.0024 * Math.sin(a * 11 + u * 30), part = 0.012 * Math.exp(-((X / 0.006) ** 2)) * (Z > -0.02 ? 1 : 0);
+      return Math.max(body - 0.004 * v - roll - wave + part, (-e + 0.002 * Math.cos(a * 11)) * 0.8, 0.86 - n) * 0.7;
+    }, H(0, 0.05, -0.01), 0.17, { k: 0.003 });
     for (let i = 0; i < 5; i++) { const a = (i * TAU) / 5; s.tube([H(0.012 * Math.cos(a), 0.035 + 0.02 * Math.sin(a), -0.115), H(0.04 * Math.cos(a), 0.035 + 0.04 * Math.sin(a), -0.15), H(0.02 * Math.cos(a + 1), 0.035 + 0.02 * Math.sin(a + 1), -0.175)], [0.018, 0.021, 0.012], { k: 0.004 }); }
     if (o.band) for (let i = 0; i < 14; i++) { const a = -1.6 + (i / 13) * 3.2; s.ball(H(Math.sin(a) * 0.092, 0.133 - 0.028 * a * a * 0.4, Math.cos(a) * 0.092), 0.0085, { k: 0.004 }); }
     if (o.curl) { const e = o.curl; s.tube([H(e * 0.06, -0.03, -0.09), H(e * 0.085, -0.1, -0.06), H(e * 0.07, -0.16, -0.035), H(e * 0.095, -0.23, 0.0), H(e * 0.08, -0.28, 0.03)], [0.016, 0.02, 0.018, 0.015, 0.005], { k: 0.005, folds: { n: 3, amp: 0.003, twist: 12 } }); }

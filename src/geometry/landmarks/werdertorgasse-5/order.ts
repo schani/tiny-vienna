@@ -10,7 +10,7 @@ import { bevel, blocks, bracket, capital, hash, headKey, stamp, teeth } from '..
 /** Members of the fronts of Werdertorgasse 5 and 7, floor by floor. Heights over the street were read in two photographs of the corner with cameras fitted to the plan. */
 
 export const [STONE, WALL, TRIM, CREAM]: Mat[] = ['#cfc9bc', '#dcd7cd', '#e2ded5', '#e0cfae'];
-export const [SASH, BRONZE, OAK, RED, IRON, SHEET]: Mat[] = ['#eeebe3', '#3b3027', '#6b4128', '#74351f', 'metal#2a2b2d', 'metal#7e888b'];
+export const [SASH, BRONZE, OAK, RED, IRON, SHEET]: Mat[] = ['#eeebe3', '#3b3027', '#5e3a26', '#5c2a1b', 'metal#2a2b2d', 'metal#7e888b'];
 export const GLASS = '#47545b';
 export const Y = { plinth: 1.0, spring: 3.3, ledge: 4.95, mezz: 5.8, belt: 9.3, floor: 10.2, rail: 11.05, beam: 13.66, gable: 14.3, sill2: 15.72, key: 20.05, attic: 20.44, spring4: 22.2, cap: 23.83, frieze: 24.3, soffit: 25.46, eave: 26.47, top: 28.1, low: 24.75 };
 /** sills and heads: mezzanine, first and second floor */
