@@ -113,6 +113,8 @@ export interface FrontPlan {
   bare?: Array<number | [number, number, number]>;
   /** its upper end; higher walls of the roof model stay plain */
   top: number;
+  /** on a slope: metres that the pavement lies below the foot of the house, and the height up to which the front is drawn out for it; heights in the plan count from the pavement */
+  drop?: Span;
   /** height above which the roof model shows only a tower that this front brings itself */
   clear?: number;
   /** where the attic stands free above the roof behind: its lines, and how many metres of wall its back needs */

@@ -1,6 +1,7 @@
 import type { FrontMember, FrontPlan, Pieces } from '../plan';
 import { BAT, POR, barock } from './herrengasseBarock';
 import { BANK, ZIR, ecken } from './herrengasseEcken';
+import { HOF, STY, hotels } from './herrengasseHotels';
 import { GOV, LAND, gov, land } from './herrengasseLand';
 import { MOL, WIL, palais } from './herrengassePalais';
 import * as own from './herrengassePieces';
@@ -14,7 +15,7 @@ const none: FrontPlan['rows'][number] = { y: [-1, -0.9], at: [] };
 
 const T = own.TRAUT;
 const N21: FrontPlan = {
-  house: 'context-200', photos: ['herrengasse/furn-3.jpg'], shop: -1, open: true, top: 15.25, wall: T.wall, trim: T.trim, rough: T.rough, sashes: T.sash,
+  house: 'context-200', photos: ['herrengasse/furn-3.jpg'], shop: -1, open: true, drop: [0.87, 4.7], top: 15.25, wall: T.wall, trim: T.trim, rough: T.rough, sashes: T.sash,
   lines: [{ edges: [9], at: [...T.left] }, { edges: [10], n: 0 }, { edges: [11], n: 1, rows: { 1: { y: [5.7, 10.6], face: 'bands', apron: undefined }, 2: { face: 'bands' } } }, { edges: [12], n: 0 }, { edges: [13], at: [...T.right] }],
   rows: [
     none,
@@ -37,7 +38,7 @@ const N21: FrontPlan = {
 const flat3 = { 1: { at: [] }, 2: { at: [] }, 3: { at: [] } };
 const flag = (at: number, m: string, ink: string, s: string): FrontMember => ({ is: 'flag', line: 4, at: [at], y: 7.9, z: 0.1, flag: { m: [m], pole: 3.4, rise: 42, w: 1.3, h: 3.4, inner: 2.6, s, ink } });
 const N13: FrontPlan = {
-  house: 'r150043', photos: ['commons:Herrengasse 13.jpg', 'herrengasse/4.jpg', 'commons:GuentherZ 2014-09-13 (11) Wien01 Herrengasse Niederoesterreichisches Landhaus.JPG'], shop: -1, open: true, top: 25.35, wall: LAND.wall, trim: LAND.trim, rough: LAND.rough, sashes: LAND.sash,
+  house: 'r150043', photos: ['commons:Herrengasse 13.jpg', 'herrengasse/4.jpg', 'commons:GuentherZ 2014-09-13 (11) Wien01 Herrengasse Niederoesterreichisches Landhaus.JPG'], shop: -1, open: true, drop: [0.88, 7], top: 25.35, wall: LAND.wall, trim: LAND.trim, rough: LAND.rough, sashes: LAND.sash,
   lines: [{ edges: [5], at: [0.1, 0.3, 0.5, 0.7, 0.89] }, { edges: [6], n: 0, rows: flat3 }, { edges: [7, 8], at: [...LAND.left] }, { edges: [9], n: 0 }, { edges: [10, 11], n: 7 }, { edges: [12], n: 0 }, { edges: [13], at: [...LAND.right] }],
   rows: [
     none,
@@ -59,7 +60,7 @@ const N13: FrontPlan = {
 // ---------------------------------------------------------------- no. 11, Statthalterei
 
 const N11: FrontPlan = {
-  house: 'r2471425', photos: ['commons:Herrengasse 11.jpg', 'commons:Haus-Herrengasse 11-01.jpg', 'commons:Herrengasse 13.jpg'], shop: -1, open: true, top: 24, wall: GOV.wall, trim: GOV.trim, sashes: GOV.sash,
+  house: 'r2471425', photos: ['commons:Herrengasse 11.jpg', 'commons:Haus-Herrengasse 11-01.jpg', 'commons:Herrengasse 13.jpg'], shop: -1, open: true, drop: [0.8, 5.6], top: 24, wall: GOV.wall, trim: GOV.trim, sashes: GOV.sash,
   lines: [{ edges: [9], n: 13, pad: [GOV.pad, GOV.pad] }, { edges: [8, 7, 6], n: 5, pad: [2.6, 2.4] }],
   rows: [
     none,
@@ -118,7 +119,7 @@ const N9: FrontPlan = {
 
 const mothwurf = { m: '#dddbd4', d: 0.95, drop: 0.62, valance: 0.24, s: 'Mothwurf', ink: '#3a3733' } as const, trenker = { ...mothwurf, s: 'Luis Trenker' } as const;
 const N19: FrontPlan = {
-  house: 'context-495', photos: ['commons:Herrengasse 19.jpg', 'commons:Batthyány Palais Portal, Herrengasse 19.jpg', 'commons:Batthyány Palais, Herrengasse 19.jpg', 'commons:Palais Orsini-Rosenberg Vienna Sept 2006 006.jpg'], shop: -1, open: true, top: 19.2, wall: BAT.wall, trim: BAT.trim, sashes: BAT.sash,
+  house: 'context-495', photos: ['commons:Herrengasse 19.jpg', 'commons:Batthyány Palais Portal, Herrengasse 19.jpg', 'commons:Batthyány Palais, Herrengasse 19.jpg', 'commons:Palais Orsini-Rosenberg Vienna Sept 2006 006.jpg'], shop: -1, open: true, drop: [0.45, 4.85], top: 19.2, wall: BAT.wall, trim: BAT.trim, sashes: BAT.sash,
   lines: [{ edges: [7], n: 6, pad: [BAT.pad, BAT.pad] }, { edges: [8, 9, 10, 11, 12], at: BAT.axes.map((x) => x / BAT.length), rows: { 1: { bays: { 2: null } }, 2: { head: 'gable', carved: true, frieze: 0.42, bays: { 5: { head: 'slab', carved: false }, 6: { head: 'slab', carved: false } } } } }],
   rows: [
     none,
@@ -154,7 +155,7 @@ const N23: FrontPlan = {
 
 const blank = (k: number[]) => Object.fromEntries(k.map((i) => [i, { hi: 10.02, frame: 0.14 }]));
 const N17: FrontPlan = {
-  house: 'context-531', photos: ['commons:AT 30537 ehemalige Österreichische Nationalbank, Herrengasse 17.jpg', 'commons:Haus-Herrengasse 17-01.jpg', 'commons:Wien 01 Galerie Artziwna a.jpg'], shop: -1, open: true, top: 22, wall: BANK.wall, trim: BANK.trim, sashes: BANK.sash,
+  house: 'context-531', photos: ['commons:AT 30537 ehemalige Österreichische Nationalbank, Herrengasse 17.jpg', 'commons:Haus-Herrengasse 17-01.jpg', 'commons:Wien 01 Galerie Artziwna a.jpg'], shop: -1, open: true, drop: [0.55, 6.5], top: 22, wall: BANK.wall, trim: BANK.trim, sashes: BANK.sash,
   lines: [{ edges: [25, 26, 27, 28, 29, 0], at: BANK.axes.map((x) => x / BANK.length), out: [[2.41, 5.653, BANK.out]] }, { edges: [1], at: BANK.sideAxes.map((x) => x / BANK.side), rows: { 1: { bays: {} }, 2: { bays: {} } } }],
   rows: [
     none,
@@ -188,5 +189,55 @@ const N15: FrontPlan = {
   ],
 };
 
-export const fronts: FrontPlan[] = [N21, N13, N11, N9, N5, N19, N23, N17, N15];
-export const pieces: Pieces = { ...own.trauttmansdorff, ...land, ...gov, ...palais, ...barock, ...ecken };
+// ---------------------------------------------------------------- no. 12, the hotel with the reliefs
+
+const styAt = (X: readonly number[], L: number) => X.map((x) => x / L);
+const N12: FrontPlan = {
+  house: 'w35392543', photos: ['commons:Herrengasse 12 - Ansicht 1.jpg', 'commons:Herrengasse 12 - Ansicht 3.jpg', 'commons:Herrengasse 12 - Ansicht 4.jpg', 'commons:Haus-Herrengasse 12-01.jpg', 'commons:Herrengasse 12 - relief 01, Vienna.jpg'], shop: -1, open: true, top: 25.1, wall: STY.wall, trim: STY.trim, sashes: STY.sash,
+  lines: [
+    { edges: [0], at: styAt(STY.left, STY.strauch), rows: Object.fromEntries([1, 2, 3, 4, 5].map((k) => [k, { w: 1.35, bays: { 3: k > 1 && k < 5 ? null : { w: 1.0 }, 4: k > 1 && k < 5 ? null : { w: 1.0 }, 6: { w: 1.9, parts: 2, post: 0.06 } } }])) },
+    { edges: [11], at: styAt(STY.axes, STY.main), rows: { 1: { at: styAt(STY.low, STY.main) } } }, { edges: [10], at: styAt(STY.right, STY.figl) }],
+  rows: [
+    none,
+    { y: [4.1, 8.5], w: 1.02, lo: 5.6, hi: 7.35, frame: 0, sill: false, sash: [2, 2] },
+    { y: [8.5, 12.7], w: 1.0, lo: 9.3, hi: 11.65, frame: 0, sash: [2, 3] },
+    { y: [12.7, 16.9], w: 1.0, lo: 13.5, hi: 15.6, frame: 0, sash: [2, 3] },
+    { y: [16.9, 21.2], w: 1.0, lo: 17.6, hi: 19.72, frame: 0, sash: [2, 3] },
+    { y: [21.2, 25.1], w: 1.0, lo: 21.95, hi: 23.5, frame: 0, sash: [2, 2] },
+  ],
+  members: [
+    ...set('StyLeft', 0, 0, [-1]), ...set('StyMain', 1, 0, [-1]), ...set('StyRight', 2, 0, [-1]),
+    { is: 'belt', y: [8.12, 8.26], d: 0.06 }, { is: 'belt', y: [8.5, 8.94], d: 0.26 }, { is: 'belt', y: [24.3, 24.75], d: 0.2, teeth: true },
+    { is: 'cornice', y: [24.75, 25.35], d: 1.9, under: 'none', roof: 'metal#8db09f' },
+  ],
+};
+
+// ---------------------------------------------------------------- no. 10, Hotel Herrenhof
+
+const hofFlags = (at: number, z: number, a: string[], b: string[]): FrontMember[] => [{ is: 'flag', at: [at - 0.045], y: 7.6, z, flag: { m: a, pole: 2.1, rise: 62, w: 1.0, h: 1.9 } }, { is: 'flag', at: [at + 0.045], y: 7.6, z, flag: { m: b, pole: 2.1, rise: 38, w: 1.0, h: 1.9 } }];
+const RED = '#c43a3a', WHITE = '#e8e6e0', side10 = (edges: number[], at: number[], rows?: FrontPlan['lines'][number]['rows']) => ({ edges, at, rows });
+const twin = { 1: { w: 1.3 }, 2: { w: 1.5 }, 3: { w: 1.5 }, 4: { w: 2.3, parts: 3, post: 0.16 } }, joint = { 1: { at: [] }, 2: { at: [] }, 3: { at: [] }, 4: { at: [] } };
+const N10: FrontPlan = {
+  house: 'r151792', photos: ['commons:Wien - Herrengasse 10.JPG', 'commons:Haus-Herrengasse 10-01.jpg', 'commons:Wien 01 Herrengasse b.jpg'], shop: -1, open: true, top: 28.7, wall: HOF.wall, trim: HOF.trim, sashes: HOF.sash,
+  lines: [
+    { edges: [26, 25, 24, 23, 22], at: HOF.axes.map((x) => x / HOF.length), out: [[4.45, 7.59, HOF.out]], rows: { 1: { bays: { 0: { w: 1.3 }, 12: { w: 1.3 } } }, 2: { bays: { 0: { w: 1.5 }, 12: { w: 1.5 } } }, 3: { bays: { 0: { w: 1.5 }, 12: { w: 1.5 } } }, 4: { bays: { 0: { w: 2.3, parts: 3, post: 0.16 }, 12: { w: 2.3, parts: 3, post: 0.16 } } } } },
+    side10([21], [3.7 / 6.47], twin), side10([20], [], joint), side10([19], [1.6 / 8.12, 0.5, 6.5 / 8.12]), side10([18], [], joint), side10([17], [2.1 / 12.16, 0.5, 10.06 / 12.16]), side10([16], [], joint), side10([15], [1.6 / 8.24, 0.5, 6.6 / 8.24]), side10([14], [], joint), side10([13], [0.5], twin),
+  ],
+  rows: [
+    { y: [-1, 9.7], at: [], wall: HOF.marble, lines: [2, 4, 6, 8] }, 
+    { y: [9.7, 14.3], w: 1.12, lo: 10.9, hi: 13.2, frame: 0.05, face: 'bands', course: 0.92, deep: 0.05, sash: [2, 3] },
+    { y: [14.3, 19.4], w: 1.16, lo: 15.45, hi: 18.3, frame: 0.12, sill: true, sash: [2, 3] },
+    { y: [19.4, 23.5], w: 1.16, lo: 20.15, hi: 22.5, frame: 0.12, sash: [2, 3] },
+    { y: [23.5, 28.7], w: 1.12, lo: 24.2, hi: 26.6, frame: 0.12, sash: [2, 3] },
+  ],
+  members: [
+    ...set('HofMain', 0, 0, [-1]), ...[1, 3, 5, 7, 9].flatMap((line, i) => set(`HofSide${i + 1}`, line, 0, [-1])),
+    { is: 'belt', y: [9.6, 10.2], d: 0.34, m: HOF.marble }, { is: 'belt', y: [14.0, 14.42], d: 0.2 }, { is: 'belt', y: [26.75, 26.92], d: 0.08 },
+    { is: 'cornice', y: [27.5, 28.72], d: 0.95, under: 'teeth', roof: 'metal#8a9296' },
+    ...hofFlags(3.5, 0.12, [RED, WHITE, RED], ['#27418c']), ...hofFlags(8.55, 0.12, ['#27418c'], [RED, WHITE, RED]), ...hofFlags(0.42, 0.12, ['#c9552f'], ['#2b5a3c', WHITE, RED]), ...hofFlags(11.6, 0.12, ['#c9552f'], [RED, WHITE, RED]),
+    ...[4.62, 7.44].map((k): FrontMember => ({ is: 'banner', at: [k], y: 26.2, z: 0.25, banner: { m: '#b94a38', w: 1.05, h: 10.2, flat: true, held: true, gap: 0.35, s: 'STEIGENBERGER', ink: '#e8ddd2', way: 'down' } })),
+  ],
+};
+
+export const fronts: FrontPlan[] = [N21, N13, N11, N9, N5, N19, N23, N17, N15, N12, N10];
+export const pieces: Pieces = { ...own.trauttmansdorff, ...land, ...gov, ...palais, ...barock, ...ecken, ...hotels };

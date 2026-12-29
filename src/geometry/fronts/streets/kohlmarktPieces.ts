@@ -1212,7 +1212,7 @@ export function hood7(p: Part, { x0 }: Place): void {
   // board, base and end pieces of the shop, windows on both sides
   q.run([[-L, 0], [-L, Z], [E, Z], [E, 0]], [[0, T], [0, 4.72], [0.03, 4.74], [0.07, 4.84], [0.07, 4.9], [-Z, 4.94]], glass); q.box(steel, -N, E, T - 0.04, T, 0.02, Z);
   q.box(steel, -L, E, 4.7, 4.74, Z, Z + 0.02); for (const x of [-2.1, 2.1]) q.box('#aab0ae', x - 0.008, x + 0.008, T, 4.7, Z, Z + 0.004);
-  sign(q, '#2b2a28', 'HÄMMERLE', -2.3, 4.3, 0.17, Z, false, 0.012);
+  sign(q, '#2b2a28', 'HÄMMERLE', 2.95, 3.36, 0.2, Z, false, 0.012);
   // under the consoles of the balcony the front goes on, lower
   q.run([[-N, 0], [-N, Z], [-L, Z]], [[0, T], [0, 3.56], [0.03, 3.58], [0.03, 3.64], [-Z, 3.66]], glass);
   for (const [a, b, c, d] of [[-L, -W, -L - 0.12, -L], [W, E - 0.12, E - 0.12, E], [-N + 0.12, -L - 0.12, -N, -N + 0.12]]) {
@@ -1233,7 +1233,7 @@ export function hood7(p: Part, { x0 }: Place): void {
   q.box('#7a2a27', -1.02, 1.02, 0.012, 0.024, D, F + 0.42); q.box(stone, -1.7, 1.7, -1, 0.012, 0, F + 0.46);
   // frieze of three panels under the bow
   const spring = 3.34, bowed = (x: number): number => spring + 0.44 * (1 - (x / 1.9) ** 2), xs = Array.from({ length: 21 }, (_, i) => -1.9 + (3.8 * i) / 20);
-  q.box(wood, -1.12, 1.12, H, H + 0.1, 0, F + 0.03); for (const x of [-0.72, 0, 0.72]) panel(q, wood, x - 0.31, x + 0.31, H + 0.18, H + 0.56, F - 0.06, 0.07, 0.055);
+  q.box(wood, -1.12, 1.12, H, H + 0.1, 0, F + 0.03); for (const x of [-0.72, 0, 0.72]) { q.box(dark, x - 0.3, x + 0.3, H + 0.2, H + 0.52, F - 0.06, F - 0.05); q.box(wood, x - 0.25, x + 0.25, H + 0.25, H + 0.47, F - 0.05, F - 0.03); }
   q.prism(wood, [[-1.12, H + 0.1], [1.12, H + 0.1], ...xs.filter((x) => Math.abs(x) < 1.15).reverse().map((x): Pt2 => [x, bowed(x) + 0.04])], 0, F - 0.06);
   for (const s of [-1, 1]) {
     // stone foot, panelled ground, pair of columns, block over their heads

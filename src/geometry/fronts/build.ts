@@ -442,7 +442,20 @@ export function drawFront(plan: FrontPlan, ring: Pt2[], toRing: (e: number) => n
   // where the attic stands free above the house it has a thickness and a back
   if (plan.back) for (const path of paths(lines, plan.back.line)) p.run(path, [[0, plan.top], [-0.45, plan.top], [-0.45, plan.top - plan.back.down]], plan.wall);
   for (const o of plan.members) member(p, plan, lines, o);
+  if (plan.drop) reachDown(p, ...plan.drop);
   return p;
+}
+
+/** draws out all that lies below `top` so that what stood at 0 comes to `drop` metres below it */
+function reachDown(p: Part, drop: number, top: number): void {
+  // terrain.ts lets the foot of a front go down with the pavement by itself: all of it below 0.2, less and less up to 0.36
+  const [foot, bend] = [0.36, 0.16], k = drop / bend;
+  for (let i = 1; i < p.pos.length; i += 3) {
+    const y = p.pos[i];
+    if (y >= top) continue;
+    const to = y > 0 ? y * (1 + drop / top) - drop : y - drop;
+    p.pos[i] = to >= foot ? to : to > foot - bend - drop ? (to + k * foot) / (1 + k) : to + drop;
+  }
 }
 
 const skins = new Map<string, THREE.MeshStandardMaterial>();
