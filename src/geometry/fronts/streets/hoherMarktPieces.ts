@@ -33,17 +33,17 @@ export const redHeads = (list: Array<[number, number, number]>, poster: Mat): Dr
   for (const v of [0.87, hi - 0.4, hi - 0.05]) p.box(black, a, b, v - 0.04, v + 0.04, z - 0.05, z + 0.05);
 });
 
-/** wide openings of a restaurant in the shade of its awning: folding panes in dark wood, lamps and the bar behind */
-export const tavern = (list: Array<[number, number, number]>, wood: Mat): Draw => (p) => list.forEach(([x, w, hi], i) => {
-  const [a, b, z] = [x - w / 2, x + w / 2, -0.24];
-  p.flat('#5b4836', a, b, 0.05, hi, z - 0.9); p.box('#3b2e24', a, b, 0, 0.05, z - 0.9, z); p.box('glow#e4b878', a + 0.2, b - 0.2, hi - 0.24, hi - 0.18, z - 0.6, z - 0.4);
-  for (const [u, s] of [[a, 1], [b, -1]]) p.quad('#4c3c2e', [u, 0, s > 0 ? z : z - 0.9], [u, 0, s > 0 ? z - 0.9 : z], [u, hi, s > 0 ? z - 0.9 : z], [u, hi, s > 0 ? z : z - 0.9]);
-  p.box('#6d5138', a, b, 1.05, 1.13, z - 0.88, z - 0.55, true);
-  p.detail(0.1, () => { for (let k = 0; k < 11; k++) { const u = a + 0.15 + k * (w - 0.3) / 10, h = 0.16 + chance(k, i) * 0.2; p.box(['#7d8f6a', '#8a4a34', '#c9b98f', '#4f5f5a'][Math.floor(chance(k, i + 4) * 4)], u - 0.035, u + 0.035, 1.55, 1.55 + h, z - 0.86, z - 0.79); } p.box('#6d5138', a, b, 1.5, 1.55, z - 0.88, z - 0.7, true); });
-  for (const u of [a + 0.05, a + w / 3, b - w / 3, b - 0.05]) p.box(wood, u - 0.05, u + 0.05, 0, hi, z - 0.04, z + 0.05);
-  for (const v of [0.12, 2.65, hi - 0.06]) p.box(wood, a, b, v - 0.06, v + 0.06, z - 0.04, z + 0.05);
-  for (const t of [1 / 6, 0.5, 5 / 6]) p.ball('glow#f1cd8f', [a + w * t, 2.3, z - 0.45], 0.09, 6);
-});
+/** wide openings of a restaurant in the shade of its awning: folding panes in dark wood before the room; all openings of one restaurant follow each other */
+export const tavern = (list: Array<[number, number, number]>, wood: Mat): Draw => (p) => {
+  const unit: Pt = [list[0][0] - list[0][1] / 2, list[list.length - 1][0] + list[list.length - 1][1] / 2];
+  list.forEach(([x, w, hi], i) => {
+    const [a, b, z] = [x - w / 2, x + w / 2, -0.24], cuts = [a, a + w / 3, b - w / 3, b], frame = `sash${String(wood).replace(/^[^#]*/, '')}`;
+    for (let k = 0; k < 3; k++) p.shop('restaurant', cuts[k], cuts[k + 1], 0.06, hi, z, { frame, unit, door: k === 1 && i === 1, seed: 0.35 });
+    p.box('#4a4640', a, b, 0, 0.07, z - 0.1, 0.02, true);
+    for (const u of [a + 0.05, a + w / 3, b - w / 3, b - 0.05]) p.box(wood, u - 0.05, u + 0.05, 0, hi, z - 0.04, z + 0.05);
+    for (const v of [0.12, 2.65, hi - 0.06]) p.box(wood, a, b, v - 0.06, v + 0.06, z - 0.04, z + 0.05);
+  });
+};
 
 /** half column with flutes before the wall, on a round base, under a head of two scrolls; `r` across the shaft */
 export const flutedColumns = (xs: number[], r: number, y0: number, y1: number, m: Mat): Draw => (p) => {
@@ -170,9 +170,8 @@ export const anchorGate = (half: number, d: number, m: Mat, iron: Mat, pale: Mat
 /** name of the insurance over its shops: dark letters and a folded letter A in violet, red and green */
 export const helvetia: Draw = (p, { x0: x, y }) => {
   const [m, h, z] = ['metal#5b5b5e', 0.62, 0.16];
-  p.box('metal#6b6b6e', x - 1.7, x + 2.2, y + 0.22, y + 0.28, 0.03, z);
-  p.text(m, 'hel', x - 1.05, y, h, z, 0.1, 6.0); p.text(m, 'etia', x + 0.62, y, h, z, 0.1, 6.0);
-  for (const s of [-1, 1]) p.limb(m, [x - 0.27, y + 0.04, z + 0.05], [x - 0.27 + s * 0.16, y + 0.42, z + 0.05], 0.05, 0.05, 4);
+  for (const v of [0.08, 0.46]) p.box('#bab5aa', x - 1.15, x + 1.2, y + v, y + v + 0.03, 0.0, z - 0.02);
+  p.text(m, 'helvetia', x, y, h, z, 0.1, 6.0);
   const u = x + 1.45;
   p.quad('sash#7a5aa8', [u, y, z + 0.1], [u + 0.2, y, z + 0.1], [u + 0.5, y + 0.95, z + 0.1], [u + 0.3, y + 0.72, z + 0.1]); p.quad('sash#c23a45', [u + 0.5, y + 0.95, z + 0.1], [u + 0.42, y + 0.45, z + 0.1], [u + 0.62, y, z + 0.1], [u + 0.86, y, z + 0.1]); p.quad('sash#3f9d97', [u, y, z + 0.11], [u + 0.6, y, z + 0.11], [u + 0.46, y + 0.26, z + 0.11], [u + 0.14, y + 0.26, z + 0.11]);
 };
@@ -249,7 +248,7 @@ export const flushWall = (a: number, b: number, y0: number, y1: number, holes: A
   const wins = holes.map(([x, w, lo, hi]): Win => ({ x, w, lo, hi }));
   p.wall(m, a, b, y0, y1, wins, 0, 0.26);
   p.box(m, a, b, y1 - 0.02, y1, -1.1, 0, true);
-  for (const o of wins) { glazing(p, sash, GLASS, o.x - o.w / 2, o.x + o.w / 2, o.lo, o.hi, -0.2, [o.x], [], 0.08); p.box('#a9a498', o.x - o.w / 2 - 0.04, o.x + o.w / 2 + 0.04, o.lo - 0.05, o.lo, -0.02, 0.07); }
+  for (const o of wins) { p.casement(o, -0.18, sash, 2, 0, PANE); p.box('#a9a498', o.x - o.w / 2 - 0.04, o.x + o.w / 2 + 0.04, o.lo - 0.05, o.lo, -0.02, 0.07); }
 };
 
 /** low white grilles across the foot of tall windows: [middle, width, sill] */
@@ -361,13 +360,11 @@ export const giltAwnings = (axes: number[], half: number): Draw => (p) => axes.f
 });
 /** dark shopfronts set into deep openings: [middle, width, head] */
 export const darkShops = (list: Array<[number, number, number]>): Draw => (p) => list.forEach(([x, w, hi], i) => {
-  const [a, b, z] = [x - w / 2, x + w / 2, -0.28], m = 'metal#2b2c2e', door = i % 3 === 1;
-  p.flat('#4d4a45', a, b, 0.05, hi, z - 0.7); p.box('glow#e0d3b8', a + 0.1, b - 0.1, hi - 0.14, hi - 0.09, z - 0.5, z - 0.35);
-  for (const [u, s, e] of [[a, z, z - 0.7], [b, z - 0.7, z]]) p.quad('#3c3a37', [u, 0, s], [u, 0, e], [u, hi, e], [u, hi, s]);
-  p.box('#55524c', a, b, 0, 0.06, z - 0.7, z, true);
-  p.detail(0.1, () => { for (let k = 0; k < 8; k++) { const u = a + 0.3 + (k * (w - 0.6)) / 7, h = 0.5 + chance(k, i) * 0.9; p.box(['#8b7f6c', '#a39a88', '#5f6a6c', '#77604f'][Math.floor(chance(k, i + 5) * 4)], u - 0.11, u + 0.11, 0.35, 0.35 + h, z - 0.6, z - 0.4); } });
-  if (!door) p.box(m, a, b, 0, 0.34, z - 0.04, z + 0.04);
-  for (const u of [a + 0.04, ...(door ? [x - 0.55, x + 0.55] : [x]), b - 0.04]) p.box(m, u - 0.04, u + 0.04, 0, hi, z - 0.04, z + 0.05);
+  const [a, b, z] = [x - w / 2, x + w / 2, -0.28], m = 'metal#2b2c2e', door = i % 3 === 1, first = list[i - (i % 3)], last = list[Math.min(list.length - 1, i - (i % 3) + 2)];
+  const cuts = door ? [a, x - 0.55, x + 0.55, b] : [a, x, b], unit = [Math.min(first[0], last[0]) - w / 2, Math.max(first[0], last[0]) + w / 2] as Pt;
+  for (let k = 0; k + 1 < cuts.length; k++) p.shop('fashion', cuts[k], cuts[k + 1], door ? 0.06 : 0.34, hi, z, { frame: 'sash#2b2c2e', unit, door: door && k === 1 });
+  p.box('#55524c', a, b, 0, 0.06, z - 0.1, 0.0, true); if (!door) p.box(m, a, b, 0, 0.34, z - 0.04, z + 0.04);
+  for (const u of [a + 0.04, ...cuts.slice(1, -1), b - 0.04]) p.box(m, u - 0.04, u + 0.04, 0, hi, z - 0.04, z + 0.05);
   for (const v of [2.75, hi - 0.05]) p.box(m, a, b, v - 0.05, v + 0.05, z - 0.04, z + 0.05);
 });
 
