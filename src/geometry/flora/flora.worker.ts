@@ -85,10 +85,10 @@ function woodOf(d: Uint8Array, branches: number[]): Wood {
     }
     // the foot of the trunk spreads into its roots
     if (trunk) {
-      const y0 = line[0].p[1], more = [0, 0.05, 0.12, 0.22, 0.36, 0.55, 0.8].map((y) => ({ ...line[0], p: [line[0].p[0] + ((line[1].p[0] - line[0].p[0]) * y) / Math.max(0.1, line[1].p[1] - y0), y0 + y, line[0].p[2]] as V3 }));
+      const y0 = line[0].p[1], more = [-0.4, 0, 0.05, 0.12, 0.22, 0.36, 0.55, 0.8].map((y) => ({ ...line[0], p: [line[0].p[0] + ((line[1].p[0] - line[0].p[0]) * Math.max(0, y)) / Math.max(0.1, line[1].p[1] - y0), y0 + y, line[0].p[2]] as V3 }));
       line = [...more, ...line.filter((q) => q.p[1] > y0 + 0.95)];
     }
-    const n = line.length, sides = trunk ? 18 : thick > 0.09 ? 10 : thick > 0.045 ? 7 : thick > 0.014 ? 5 : 3;
+    const n = line.length, sides = trunk ? 26 : thick > 0.09 ? 10 : thick > 0.045 ? 7 : thick > 0.014 ? 5 : 3;
     const base = at.length / 4, rootings = trunk ? 4 + ((branches.length + count) % 3) : 0, turn = (b * 1.7) % 6.283;
     let u: V3 = [1, 0, 0], along = 0;
     for (let k = 0; k < n; k++) {
@@ -99,12 +99,12 @@ function woodOf(d: Uint8Array, branches: number[]): Wood {
       u = unit([u[0] - d[0] * s, u[1] - d[1] * s, u[2] - d[2] * s]);
       const w = cross(d, u);
       if (k) along += Math.hypot(p.p[0] - line[k - 1].p[0], p.p[1] - line[k - 1].p[1], p.p[2] - line[k - 1].p[2]);
-      const y = p.p[1], swell = trunk ? Math.exp(-y / (0.16 + thick * 0.55)) : 0;
+      const y = p.p[1], swell = trunk ? Math.exp(-Math.max(0, y) / (0.14 + thick * 0.6)) : 0;
       for (let i = 0; i <= sides; i++) {
         const q = (i / sides) * 6.28318, lobe = trunk ? 0.5 + 0.5 * Math.cos(q * rootings + turn + 0.7 * Math.sin(q * 2 + turn)) : 0;
         // old trunks are not round
         const uneven = trunk || thick > 0.09 ? 1 + 0.045 * Math.sin(q * 3 + turn + along * 0.7) + 0.03 * Math.sin(q * 5 + along * 1.9) : 1;
-        const r = p.r * uneven * (1 + swell * (0.28 + 0.75 * lobe * lobe));
+        const r = p.r * uneven * (1 + swell * (0.3 + 0.42 * lobe));
         const m: V3 = [u[0] * Math.cos(q) + w[0] * Math.sin(q), u[1] * Math.cos(q) + w[1] * Math.sin(q), u[2] * Math.cos(q) + w[2] * Math.sin(q)];
         for (let c = 0; c < 3; c++) at.push(((p.p[c] + m[c] * r) / REACH) * 32767);
         at.push((b / branches.length) * 32767);
@@ -116,7 +116,7 @@ function woodOf(d: Uint8Array, branches: number[]): Wood {
     for (let k = 0; k + 1 < n; k++)
       for (let i = 0; i < sides; i++) {
         const [a, c] = [base + k * (sides + 1) + i, base + (k + 1) * (sides + 1) + i];
-        index.push(a, c, c + 1, a, c + 1, a + 1);
+        index.push(a, c + 1, c, a, a + 1, c + 1);
       }
     steps.push(thick, index.length);
   });

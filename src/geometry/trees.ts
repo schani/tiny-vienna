@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import type { TreeRecord } from '../types';
 import { isYoungBedTree } from './life/walkmap';
 import type { Focus } from './cutaway';
-import { mottle, smooth } from './streetTextures';
 import { groundHeight } from './terrain';
 import { moveInstance, setShapes, tintInstance } from '../render/detail';
 import { mark } from '../render/shading';
@@ -48,30 +47,6 @@ const toGeometry = (s: Soup) => {
   return g;
 };
 
-/** Tapered round branch through the points; `tone`: colour of each corner. */
-function branch(s: Soup, pts: THREE.Vector3[], r0: number, r1: number, sides: number, tone: [number, number, number]) {
-  const along = new THREE.Vector3(), u = new THREE.Vector3(), v = new THREE.Vector3();
-  const rings = pts.map((p, i) => {
-    along.subVectors(pts[Math.min(i + 1, pts.length - 1)], pts[Math.max(i - 1, 0)]).normalize();
-    u.set(along.z, 0.3, -along.x).cross(along).normalize();
-    v.crossVectors(along, u);
-    const r = THREE.MathUtils.lerp(r0, r1, i / (pts.length - 1));
-    return Array.from({ length: sides + 1 }, (_, k) => {
-      const a = (k / sides) * Math.PI * 2;
-      const n = u.clone().multiplyScalar(Math.cos(a)).addScaledVector(v, Math.sin(a));
-      return { p: p.clone().addScaledVector(n, r), n };
-    });
-  });
-  for (let i = 1; i < rings.length; i++)
-    for (let k = 0; k < sides; k++)
-      for (const q of [rings[i - 1][k], rings[i][k], rings[i][k + 1], rings[i - 1][k], rings[i][k + 1], rings[i - 1][k + 1]]) {
-        s.pos.push(q.p.x, q.p.y, q.p.z);
-        s.nrm.push(q.n.x, q.n.y, q.n.z);
-        s.uv.push(...SOLID);
-        s.col.push(...tone);
-      }
-}
-
 /** Flat sprig of a cell of the leaf texture, lit as part of the crown. */
 function sprig(s: Soup, at: THREE.Vector3, face: THREE.Vector3, up: THREE.Vector3, light: THREE.Vector3, w: number, h: number, leaf: Leaf, shade: number, warm: number) {
   const x = new THREE.Vector3().crossVectors(up, face).normalize().multiplyScalar(w / 2);
@@ -95,11 +70,6 @@ interface Habit {
   profile: (y: number) => number;
   /** radius of a clump */
   clump: number;
-  limbs: number;
-  /** closed dark heart, for crowns of few sprigs */
-  heart?: boolean;
-  /** share of the sprigs that is drawn, from the outside */
-  outer?: number;
 }
 /** egg, widest at `at`; `low`, `high`: how full it is below and above */
 const egg = (at: number, low: number, high: number) => (y: number) => {
@@ -136,37 +106,9 @@ function leafyCrown(h: Habit, seed: number): THREE.BufferGeometry {
       const warm = (R() - 0.35) * 0.14 * deep;
       list.push({ d: far, draw: (o) => sprig(o, at, face, hang, light, size, size, h.leaf, shade, warm) });
     }
-  if (h.heart) for (const { c, r, tint } of heads.filter((_, i) => i % 4 === 3)) heart(s, c, r * 1.1, tint);
   // outer leaves first: they hide the inner ones, which then cost nothing
-  list.sort((a, b) => b.d - a.d).slice(0, Math.ceil(list.length * (h.outer ?? 1))).forEach(({ draw }) => draw(s));
-  limbs(s, heads.filter((_, i) => h.limbs && i % Math.max(1, Math.floor(heads.length / h.limbs)) === 0).map(({ c }) => c), 0.034, [0.58, 0.29, 0.95], R);
+  list.sort((a, b) => b.d - a.d).forEach(({ draw }) => draw(s));
   return toGeometry(s);
-}
-
-/** Eight-sided body in the shade of the leaves around it. */
-function heart(s: Soup, c: THREE.Vector3, r: number, tint: number) {
-  const g = new THREE.OctahedronGeometry(r);
-  const at = g.getAttribute('position'), v = new THREE.Vector3();
-  for (let i = 0; i < at.count; i++) {
-    v.fromBufferAttribute(at, i);
-    const shade = tint * THREE.MathUtils.lerp(0.26, 0.5, (c.y + v.y + 1) / 2);
-    s.nrm.push(...v.clone().normalize().toArray());
-    s.pos.push(...v.add(c).toArray());
-    s.uv.push(...SOLID);
-    s.col.push(shade, shade, shade);
-  }
-}
-
-const FOOT = new THREE.Vector3(0, -0.98, 0);
-/** Limbs from the trunk to `tips`, bent like boughs. */
-function limbs(s: Soup, tips: THREE.Vector3[], girth: number, tone: [number, number, number], R: () => number, coarse = false) {
-  if (!tips.length) return;
-  for (const tip of tips) {
-    const from = FOOT.clone().lerp(new THREE.Vector3(0, tip.y, 0), 0.1 + R() * 0.45);
-    const knee = from.clone().lerp(tip, 0.5).add(new THREE.Vector3((R() - 0.5) * 0.14 - tip.x * 0.08, 0.08, (R() - 0.5) * 0.14 - tip.z * 0.08));
-    branch(s, coarse ? [from, tip] : [from, knee, tip], girth, girth * 0.14, coarse ? 3 : 5, tone);
-  }
-  branch(s, [FOOT, new THREE.Vector3(0.02, -0.2, -0.02), new THREE.Vector3(-0.03, 0.7, 0.02)], girth * 1.9, girth * 0.12, coarse ? 4 : 6, tone);
 }
 
 let green: THREE.MeshStandardMaterial | undefined;
@@ -180,13 +122,19 @@ export function plantMat(): THREE.MeshStandardMaterial {
 
 /** Round leafy bush within the unit ball; `bloom`: flowers among the leaves. */
 export function bush(leaf: Leaf, color: string, seed: number, sprigs = 90, size = 0.5, bloom = ''): THREE.BufferGeometry {
-  const g = leafyCrown({ leaf, clumps: 5, sprigs, size, profile: egg(-0.1, 3, 2.4), clump: 0.62, limbs: 0 }, seed);
-  const col = g.getAttribute('color'), c = new THREE.Color();
-  const R = random(seed + 3);
+  // seen from close by it has many small tufts, from afar few large ones
+  const fine = sprigs > 30 ? 0.72 : 1;
+  const g = leafyCrown({ leaf, clumps: sprigs > 30 ? 9 : 5, sprigs: Math.round(sprigs / fine ** 2), size: size * fine, profile: egg(-0.1, 3, 2.4), clump: 0.62 }, seed);
+  const col = g.getAttribute('color'), uv = g.getAttribute('uv'), c = new THREE.Color();
+  const R = random(seed + 3), [u0, v0] = cellOf(leaf), [u1, v1] = cellOf('blossom');
   for (let i = 0; i < col.count; i += 6) {
-    c.set(bloom && R() < 0.3 ? bloom : color);
-    const gain = bloom && R() < 0.3 ? 1.1 : 1;
-    for (let k = i; k < i + 6; k++) col.setXYZ(k, col.getX(k) * c.r * gain, col.getY(k) * c.g * gain, col.getZ(k) * c.b * gain);
+    const flower = !!bloom && R() < 0.3;
+    c.set(flower ? bloom : color);
+    const gain = flower ? 1.1 : 1;
+    for (let k = i; k < i + 6; k++) {
+      col.setXYZ(k, col.getX(k) * c.r * gain, col.getY(k) * c.g * gain, col.getZ(k) * c.b * gain);
+      if (flower) uv.setXY(k, uv.getX(k) + u1 - u0, uv.getY(k) + v1 - v0);
+    }
   }
   return g;
 }
@@ -209,7 +157,7 @@ export function hedge(w: number, h: number, d: number, color: string, seed: numb
       const face = out.clone().add(new THREE.Vector3(R() - 0.5, R() - 0.3, R() - 0.5).multiplyScalar(0.9)).normalize();
       const up = new THREE.Vector3(R() - 0.5, R() + 0.2, R() - 0.5).normalize();
       const from = s.col.length;
-      sprig(s, at, face, up, out.clone().setY(out.y + 0.35).normalize(), size, size, 'ovate', (0.75 + R() * 0.4) * (0.62 + 0.42 * (at.y / h)), (R() - 0.4) * 0.12);
+      sprig(s, at, face, up, out.clone().setY(out.y + 0.35).normalize(), size, size, 'small', (0.75 + R() * 0.4) * (0.62 + 0.42 * (at.y / h)), (R() - 0.4) * 0.12);
       for (let k = from; k < s.col.length; k += 3) {
         s.col[k] *= c.r;
         s.col[k + 1] *= c.g;
@@ -236,197 +184,22 @@ export function curtain(leaf: Leaf, color: string, seed: number, sprigs: number,
   return toGeometry(s);
 }
 
-/** Crown clipped to a cube, within -1 to 1. */
-function clippedCrown(sprigs: number, size: number, seed: number): THREE.BufferGeometry {
-  const R = random(seed);
-  const s = soup();
-  const sides = [[0, 1, 0], [1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 0, -1]].map((n) => new THREE.Vector3(...(n as P3)));
-  for (let i = 0; i < sprigs; i++) {
-    const out = sides[i % 5];
-    const at = new THREE.Vector3(R() * 2 - 1, R() * 2 - 1, R() * 2 - 1).multiplyScalar(1 - size * 0.3);
-    at.addScaledVector(out, 0.98 - (R() * 0.06 + at.dot(out)));
-    const face = out.clone().add(new THREE.Vector3(R() - 0.5, R() - 0.4, R() - 0.5).multiplyScalar(0.5)).normalize();
-    const light = out.clone().addScaledVector(at, 0.25).setY(out.y + 0.25).normalize();
-    sprig(s, at, face, new THREE.Vector3(R() - 0.5, 0.3 + R(), R() - 0.5).normalize(), light, size, size, 'ovate', (0.8 + R() * 0.3) * THREE.MathUtils.lerp(0.72, 1.06, (at.y + 1) / 2), (R() - 0.4) * 0.1);
-  }
-  return toGeometry(s);
-}
-
-/** Black pine: flat plates of needles on bare limbs; yew and spruce: dense tiers down to the ground. */
-function coniferCrown(plates: boolean, seed: number, TIERS = plates ? 15 : 46, EACH = plates ? 36 : 14, big = 0.24): THREE.BufferGeometry {
-  const R = random(seed);
-  const s = soup();
-  const tips: THREE.Vector3[] = [];
-  const list: Array<{ d: number; draw: () => void }> = [];
-  for (let t = 0; t < TIERS; t++) {
-    const k = (t + 0.5) / TIERS;
-    const y = plates ? -0.45 + 1.35 * k : -0.95 + 1.85 * k;
-    const reach = plates ? 0.72 * Math.sqrt(1 - (0.9 * k) ** 2) : 0.86 * (1 - k) ** 0.8;
-    const a = t * 2.39996;
-    const c = new THREE.Vector3(Math.cos(a) * reach, y, Math.sin(a) * reach);
-    tips.push(c);
-    for (let i = 0; i < EACH; i++) {
-      const b = R() * 6.283, q = Math.sqrt(R()) * (plates ? 0.36 : 0.26);
-      const at = c.clone().add(new THREE.Vector3(Math.cos(b) * q, (R() - 0.4) * (plates ? 0.14 : 0.2), Math.sin(b) * q));
-      if (!plates && i % 3 === 0) at.multiplyScalar(0.7).setY(at.y);
-      const face = new THREE.Vector3(Math.cos(b) * 0.7, 0.5 + R(), Math.sin(b) * 0.7).normalize();
-      const light = new THREE.Vector3(at.x, 0.7, at.z).normalize();
-      const shade = (0.8 + R() * 0.35) * THREE.MathUtils.lerp(0.5, 1.05, THREE.MathUtils.smoothstep(Math.hypot(at.x, at.z), 0.05, 0.8 * reach + 0.2)) * (at.y > c.y ? 1.05 : 0.75);
-      const size = big * (0.8 + R() * 0.4);
-      list.push({ d: at.length(), draw: () => sprig(s, at, face, new THREE.Vector3(at.x, 0.4, at.z).normalize(), light, size, size * 1.1, 'needles', shade, 0) });
-    }
-  }
-  list.sort((a, b) => b.d - a.d).forEach(({ draw }) => draw());
-  if (plates && EACH > 9) limbs(s, tips, 0.03, [0.9, 0.42, 0.62], R);
-  return toGeometry(s);
-}
-
-/** Leafless crown: limbs, boughs and sprays of fine twigs. */
-function bareCrown(h: Habit, seed: number, EACH = 13, big = 1): THREE.BufferGeometry {
-  const R = random(seed);
-  const s = soup();
-  const N = 15, tips: THREE.Vector3[] = [];
-  for (let i = 0; i < N; i++) {
-    const y = 0.86 - (1.35 * (i + 0.5)) / N, a = i * 2.39996 + R() * 0.5, q = h.profile(y) * 0.8;
-    tips.push(new THREE.Vector3(Math.cos(a) * q, y * 0.9, Math.sin(a) * q));
-  }
-  limbs(s, tips, 0.03 * big, [0.95, 0.95, 0.95], R, big > 1);
-  for (const tip of tips)
-    for (let k = 0; k < EACH; k++) {
-      const from = FOOT.clone().lerp(tip, 0.55 + 0.42 * R());
-      const out = tip.clone().sub(FOOT).normalize().add(new THREE.Vector3(R() - 0.5, R() * 0.5, R() - 0.5).multiplyScalar(1.5)).normalize();
-      if (k < 3 && big === 1) branch(s, [from, from.clone().addScaledVector(out, 0.3)], 0.01, 0.003, 3, [1, 1, 1]);
-      const size = 0.36 * big * (0.8 + R() * 0.5);
-      const at = from.clone().addScaledVector(out, size * 0.46);
-      if (at.length() > 1.02) at.setLength(1.02);
-      const face = new THREE.Vector3(R() - 0.5, R() * 0.8, R() - 0.5).cross(out).normalize();
-      sprig(s, at, face, out, out.clone().setY(Math.abs(out.y) + 0.5).normalize(), size, size, 'twigs', 0.95 + R() * 0.2, 0);
-    }
-  return toGeometry(s);
-}
-
 const COLS = 3, ROWS = 2, CELL = 384;
-const LEAVES = ['ovate', 'lobed', 'fan', 'feather', 'needles', 'twigs'] as const;
+/** as in scripts/trees/species.ts */
+const LEAVES = ['ovate', 'lobed', 'fan', 'feather', 'blossom', 'small'] as const;
 type Leaf = (typeof LEAVES)[number];
 const cellOf = (l: Leaf): [number, number, number, number] => {
   const i = LEAVES.indexOf(l), x = i % COLS, y = Math.floor(i / COLS), e = 3 / CELL;
   return [(x + e) / COLS, 1 - (y + 1 - e) / ROWS, (x + 1 - e) / COLS, 1 - (y + e) / ROWS];
 };
-/** a white spot without holes, in the corner of the twigs */
-const SOLID: [number, number] = [1 - 14 / (COLS * 512), 14 / (ROWS * 512)];
-
 let leaves: THREE.CanvasTexture | undefined;
-/** Sprigs, pale grey to be multiplied with the crown colour. */
+/** Tufts of leaves, pale to be multiplied with the colour of the plant; empty until their picture has come (`leafPicture`). */
 export function leafTexture(): THREE.CanvasTexture {
   if (leaves) return leaves;
   const c = document.createElement('canvas');
   c.width = COLS * CELL;
   c.height = ROWS * CELL;
-  const x = c.getContext('2d', { willReadFrequently: true })!;
-  const R = random(77);
-  const grey = (v: number) => `rgb(${v},${v},${Math.round(v * 0.96)})`;
-  /** outline of a leaf of length 1 along +x, stalk at the origin */
-  const blade: Record<string, () => void> = {
-    ovate: () => {
-      x.moveTo(0, 0);
-      x.bezierCurveTo(0.1, -0.42, 0.62, -0.42, 1, 0);
-      x.bezierCurveTo(0.62, 0.42, 0.1, 0.42, 0, 0);
-    },
-    lobed: () => {
-      x.moveTo(0, 0);
-      for (const [px, py] of [[0.05, -0.34], [0.3, -0.24], [0.42, -0.5], [0.58, -0.2], [1, 0], [0.58, 0.2], [0.42, 0.5], [0.3, 0.24], [0.05, 0.34]]) x.lineTo(px, py);
-      x.closePath();
-    },
-    slim: () => {
-      x.moveTo(0, 0);
-      x.quadraticCurveTo(0.6, -0.34, 1, 0);
-      x.quadraticCurveTo(0.6, 0.34, 0, 0);
-    },
-  };
-  const leaf = (kind: string, px: number, py: number, a: number, size: number, v: number, vein = true) => {
-    x.save();
-    x.translate(px, py);
-    x.rotate(a);
-    x.scale(size, size);
-    x.fillStyle = grey(v);
-    x.beginPath();
-    blade[kind]();
-    x.fill();
-    if (!vein) return x.restore();
-    x.strokeStyle = 'rgba(255,255,240,0.5)';
-    x.lineWidth = 0.035;
-    x.beginPath();
-    x.moveTo(0.06, 0);
-    x.lineTo(0.9, 0);
-    x.stroke();
-    x.restore();
-  };
-  LEAVES.forEach((kind, i) => {
-    x.save();
-    x.translate((i % COLS) * CELL + CELL / 2, Math.floor(i / COLS) * CELL + CELL / 2);
-    // cells are drawn as if 512 wide
-    x.scale(CELL / 512, CELL / 512);
-    const spot = (reach: number) => {
-      const a = R() * 6.283, q = Math.sqrt(R()) * reach;
-      return [Math.cos(a) * q, Math.sin(a) * q, a] as const;
-    };
-    if (kind === 'ovate' || kind === 'lobed')
-      for (let k = 0; k < 64; k++) {
-        const [px, py, a] = spot(186);
-        leaf(kind, px, py, a + (R() - 0.5) * 1.8, kind === 'lobed' ? 74 : 62, 140 + (k / 64) * 70 + R() * 45);
-      }
-    if (kind === 'fan')
-      for (let k = 0; k < 30; k++) {
-        const [px, py, a] = spot(180);
-        const v = 150 + R() * 70;
-        for (let j = -3; j <= 3; j++) leaf('slim', px, py, a + j * 0.42, 64 - Math.abs(j) * 8, v + R() * 26);
-      }
-    if (kind === 'feather')
-      for (let k = 0; k < 34; k++) {
-        const [px, py, a] = spot(165);
-        x.save();
-        x.translate(px, py);
-        x.rotate(a + (R() - 0.5));
-        const v = 150 + R() * 70;
-        for (let j = 0; j < 7; j++) for (const side of [-1, 1]) leaf('ovate', j * 11, 0, side * 1.1, 24 - j, v + R() * 30, false);
-        leaf('ovate', 7 * 11, 0, 0, 20, v + 20, false);
-        x.restore();
-      }
-    if (kind === 'needles')
-      for (let k = 0; k < 26; k++) {
-        const [px, py, a] = spot(170);
-        for (let j = 0; j < 20; j++) {
-          const b = a + (j / 20 - 0.5) * 3.4, l = 58 + R() * 18, v = 130 + R() * 110;
-          x.strokeStyle = grey(v);
-          x.lineWidth = 4.2;
-          x.beginPath();
-          x.moveTo(px, py);
-          x.lineTo(px + Math.cos(b) * l, py + Math.sin(b) * l);
-          x.stroke();
-        }
-      }
-    if (kind === 'twigs') {
-      const twig = (px: number, py: number, a: number, l: number, w: number, depth: number) => {
-        const qx = px + Math.cos(a) * l, qy = py + Math.sin(a) * l;
-        x.strokeStyle = grey(190 + depth * 14);
-        x.lineWidth = w;
-        x.lineCap = 'round';
-        x.beginPath();
-        x.moveTo(px, py);
-        x.quadraticCurveTo((px + qx) / 2 + (R() - 0.5) * l * 0.2, (py + qy) / 2, qx, qy);
-        x.stroke();
-        if (!depth) return;
-        for (let j = 0; j < 4; j++) {
-          const t = 0.3 + 0.7 * (j / 3);
-          twig(px + (qx - px) * t, py + (qy - py) * t, a + (j % 2 ? 1 : -1) * (0.35 + R() * 0.45), l * (0.5 + R() * 0.16), Math.max(3.2, w * 0.62), depth - 1);
-        }
-      };
-      twig(0, 236, -Math.PI / 2, 236, 11, 3);
-      x.fillStyle = '#fff';
-      x.fillRect(228, 228, 28, 28);
-    }
-    x.restore();
-  });
+  c.getContext('2d', { willReadFrequently: true });
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.minFilter = THREE.LinearMipmapLinearFilter;
@@ -437,6 +210,20 @@ export function leafTexture(): THREE.CanvasTexture {
   t.name = 'leaves';
   return (leaves = t);
 }
+let picture: Promise<void> | undefined;
+/** Fetches the leaves of bushes, hedges and creepers. */
+const leafPicture = (base: string): Promise<void> => (picture ??= (async () => {
+  const t = leafTexture(), r = await fetch(`${base}trees/tufts.webp`);
+  if (!r.ok) throw new Error(`${r.status} for ${r.url}`);
+  const map = await createImageBitmap(await r.blob()), c = document.createElement('canvas');
+  c.width = COLS * CELL;
+  c.height = ROWS * CELL;
+  c.getContext('2d', { willReadFrequently: true })!.drawImage(map, 0, 0);
+  map.close();
+  t.image = c;
+  t.mipmaps = denseMips(c);
+  t.needsUpdate = true;
+})());
 
 /** Smaller copies in which as much of every cell passes the alpha test as in the full picture, so that crowns stay full from afar. */
 function denseMips(full: HTMLCanvasElement): HTMLCanvasElement[] {
@@ -482,88 +269,8 @@ function denseMips(full: HTMLCanvasElement): HTMLCanvasElement[] {
   return out;
 }
 
-/** Bark with long furrows. */
-function barkTexture(): THREE.CanvasTexture {
-  const S = 256;
-  const c = document.createElement('canvas');
-  c.width = c.height = S;
-  const x = c.getContext('2d')!;
-  x.fillStyle = '#c9c5bd';
-  x.fillRect(0, 0, S, S);
-  mottle(x, false, 1, 0.25);
-  const R = random(5);
-  for (let i = 0; i < 120; i++) {
-    const px = R() * S, py = R() * S, l = 24 + R() * 60, w = 2 + R() * 4;
-    x.strokeStyle = i % 3 ? `rgba(60,50,40,${0.18 + R() * 0.25})` : 'rgba(255,250,240,0.25)';
-    x.lineWidth = w;
-    x.lineCap = 'round';
-    for (const ox of [0, px < S / 2 ? S : -S])
-      for (const oy of [0, py < S / 2 ? S : -S]) {
-        x.beginPath();
-        x.moveTo(px + ox, py + oy);
-        x.quadraticCurveTo(px + ox + (R() - 0.5) * 10, py + oy + l / 2, px + ox, py + oy + l);
-        x.stroke();
-      }
-  }
-  return smooth(c);
-}
-
-/** Unit-high trunk with a flared foot, thinning towards the crown. */
-function trunk(sides: number): THREE.BufferGeometry {
-  const profile = [[0.66, 0], [0.5, 0.035], [0.42, 0.1], [0.37, 0.45], [0.3, 0.85], [0.2, 1.08]].map(([r, y]) => new THREE.Vector2(r, y));
-  const g = new THREE.LatheGeometry(sides > 5 ? profile : profile.filter((_, i) => i % 3 !== 1), sides);
-  const at = g.getAttribute('position'), uv = g.getAttribute('uv');
-  for (let i = 0; i < at.count; i++) uv.setXY(i, uv.getX(i) * 2, at.getY(i) * 3);
-  return g;
-}
-
-/** The kinds of crown, by genus. */
-const HABITS = {
-  lime: { leaf: 'ovate', clumps: 30, sprigs: 760, size: 0.2, profile: egg(-0.25, 2.4, 1.7), clump: 0.3, limbs: 7 },
-  maple: { leaf: 'lobed', clumps: 26, sprigs: 740, size: 0.21, profile: egg(0, 2.2, 2.2), clump: 0.33, limbs: 7 },
-  plane: { leaf: 'lobed', clumps: 24, sprigs: 780, size: 0.18, profile: egg(0.15, 2, 2.6), clump: 0.31, limbs: 9 },
-  chestnut: { leaf: 'fan', clumps: 28, sprigs: 720, size: 0.23, profile: egg(-0.1, 3, 2.4), clump: 0.31, limbs: 6 },
-  airy: { leaf: 'feather', clumps: 19, sprigs: 700, size: 0.2, profile: egg(0.3, 1.5, 3), clump: 0.3, limbs: 10 },
-  small: { leaf: 'ovate', clumps: 13, sprigs: 400, size: 0.32, profile: egg(0.05, 1.8, 2.2), clump: 0.4, limbs: 6 },
-} satisfies Record<string, Habit>;
-type Kindred = keyof typeof HABITS;
-const GENUS: Record<string, Kindred> = {
-  tilia: 'lime', fagus: 'lime', davidia: 'lime', pyrus: 'lime', betula: 'lime', ulmus: 'lime', celtis: 'lime', acer: 'maple', liriodendron: 'maple', catalpa: 'maple', paulownia: 'maple', quercus: 'maple',
-  platanus: 'plane', aesculus: 'chestnut', juglans: 'chestnut', sophora: 'airy', robinia: 'airy', gleditsia: 'airy', koelreuteria: 'airy', gymnocladus: 'airy', ailanthus: 'airy',
-  fraxinus: 'airy', pterocarya: 'airy', magnolia: 'small', cercis: 'small', crataegus: 'small', prunus: 'small', hibiscus: 'small', malus: 'small', elaeagnus: 'small',
-};
-
-/** how the leaves of a genus differ from the average green: hue, saturation, lightness */
-const GREENS: Record<string, P3> = {
-  tilia: [-0.015, 0.02, 0.02], acer: [0, 0, 0], platanus: [-0.02, -0.08, 0.05], aesculus: [0.02, 0.03, -0.06], celtis: [0.015, -0.06, -0.02], ulmus: [0.01, 0, -0.05], sophora: [0.03, -0.05, 0.02],
-  robinia: [-0.03, 0.02, 0.06], koelreuteria: [-0.03, 0, 0.04], betula: [-0.025, 0.02, 0.05], quercus: [0.01, -0.02, -0.05], pinus: [0.03, 0.06, 0.07], taxus: [0.03, 0.08, 0.02],
-};
 /** heading of the limes on the Albertina terrace */
 const TERRACE = -Math.atan2(4.56, 3.73);
-
-/** Looks up the light of the surroundings at the corners: a sprig is small, and many lie over one another in every pixel. */
-function lightAtCorners(shader: { vertexShader: string; fragmentShader: string }): void {
-  const VARYINGS = 'varying vec4 vOpenSky, vAround;\nvarying float vAbove;\nvarying vec3 vSheen;';
-  const chunk = THREE.ShaderChunk;
-  const cloud = (glsl: string) => glsl.replaceAll('gCloud( gW.xz )', 'vAround.w');
-  shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', `#include <common>\n${VARYINGS}`)
-    .replace('#include <shadowmap_pars_vertex>', '#include <lights_pars_begin>\n#include <shadowmap_pars_vertex>')
-    .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
-  vec3 gW = cameraPosition + mvPosition.xyz * mat3( viewMatrix );
-  vec3 gN = normalize( transformedNormal * mat3( viewMatrix ) );
-  vOpenSky = gOpenSky( gW + gN * 1.3 );
-  vAround = vec4( gIndirect( gW, gN, vOpenSky, hemisphereLights[ 0 ].skyColor, hemisphereLights[ 0 ].groundColor ), gCloud( gW.xz ) );
-  vAbove = gW.y - gStreet( gW.xz );
-  vec3 gR = reflect( vec3( 0.0, 0.0, - 1.0 ), normalize( transformedNormal ) ) * mat3( viewMatrix );
-  vSheen = vec3( 0.035, 0.031, 0.028 ) * gSkyImage( gR, 0.9 ) * mix( 0.2, 1.0, gSeen( vOpenSky, gR ) );`);
-  shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', `#include <common>\n${VARYINGS}`)
-    .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vSheen;')
-    .replace('#include <lights_lambert_fragment>', chunk.lights_lambert_fragment.replace('gOpenSky( gW + gN * 1.3 )', 'vOpenSky').replace('gW.y - gStreet( gW.xz )', 'vAbove'))
-    .replace('#include <lights_fragment_begin>', cloud(chunk.lights_fragment_begin).replace(/gIndirect\( gW.*groundColor \)/, 'vAround.rgb'))
-    .replace('#include <lights_fragment_maps>', cloud(chunk.lights_fragment_maps));
-}
 
 const STUMP = new THREE.Matrix4(), NONE = new THREE.Matrix4().makeScale(0, 0, 0);
 
@@ -689,7 +396,7 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
   addTreeBeds(group, trees.filter(isYoungBedTree));
 
   const load = async (renderer: THREE.WebGLRenderer, base: string): Promise<void> => {
-    await fetchFlora(renderer, base, (parts) => {
+    await Promise.all([leafPicture(base), fetchFlora(renderer, base, (parts) => {
       stands.forEach(({ model, shapes }, k) => {
         if (!shapes.crown.length) return;
         const { crown, wood } = parts[k];
@@ -702,7 +409,7 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
           return steps[n * 2 + 1];
         });
       });
-    });
+    })]);
   };
 
   let cut = new Set<number>();

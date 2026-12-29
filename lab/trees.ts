@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildTrees, type Trees } from '../src/geometry/trees';
+import { buildTrees, bush, curtain, hedge, plantMat, type Trees } from '../src/geometry/trees';
 import type { TreeRecord } from '../src/types';
 import { Pipeline } from '../src/postprocess/pipeline';
 import { createGrove, type Grove } from '../src/render/detail';
@@ -29,6 +29,8 @@ export interface View {
   wall?: number;
   lamps?: Array<[number, number, number]>;
   bare?: boolean;
+  /** bushes, a hedge and a creeper on the wall */
+  plants?: boolean;
   time?: number;
 }
 
@@ -97,6 +99,24 @@ person.castShadow = person.receiveShadow = true;
 props.add(wall, person);
 scene.add(props);
 
+const plants = new THREE.Group();
+const grew = (g: THREE.BufferGeometry, x: number, y: number, z: number, s: number, turn = 0) => {
+  const m = new THREE.Mesh(g, plantMat());
+  m.position.set(x, y, z);
+  m.scale.setScalar(s);
+  m.rotation.y = turn;
+  m.castShadow = m.receiveShadow = true;
+  plants.add(m);
+};
+grew(bush('ovate', '#4c6b3a', 31, 70, 0.6), -2.6, 0.7, 1, 0.8);
+grew(bush('fan', '#57714a', 33, 70, 0.6, '#c9567a'), -0.8, 0.7, 1.4, 0.8);
+grew(bush('ovate', '#647a45', 32, 70, 0.6), 1, 0.7, 1, 0.8);
+grew(bush('ovate', '#4c6b3a', 41, 260, 0.34), 2.6, 0.6, 1.2, 0.58);
+grew(hedge(5, 0.9, 0.6, '#4c6b3a', 51), 0, 0, -0.6, 1);
+for (let k = 0; k < 90; k++) grew(curtain('lobed', '#7f9155', 61 + (k % 5), 16, 0.32), -3.98, 0.4 + ((k * 0.618) % 1) * 5, -3 + ((k * 0.381) % 1) * 5, 1, Math.PI / 2);
+plants.visible = false;
+props.add(plants);
+
 let trees: Trees | null = null, grove: Grove | null = null, what = '';
 const still = new THREE.Scene();
 const backdrop = heaven();
@@ -143,6 +163,7 @@ const look = async (v: View) => {
   wall.position.set((v.wall ?? 0) + (v.wall! < 0 ? -5 : 5), 9, 0);
   person.position.set(to.x + 1.2, 0, to.z + 1.2);
   person.visible = !v.bare;
+  plants.visible = !!v.plants;
 
   let camera: THREE.PerspectiveCamera | THREE.OrthographicCamera;
   const zoom = v.zoom ?? 8;

@@ -1,6 +1,6 @@
 /**
  * Grows the trees of the district and draws their leaves and bark -> public/data/trees/. Run with node, from anywhere:
- *   node scripts/trees/bake.ts [trees] [leaves] [barks] [species …]     without a word: all of it
+ *   node scripts/trees/bake.ts [trees] [leaves] [barks] [tufts] [species …]     without a word: all of it
  * Needs ImageMagick. The scans it draws from lie in reference/trees (see credits.json there); TREES names another folder.
  */
 import { execFileSync } from 'node:child_process';
@@ -13,11 +13,11 @@ import { Worker } from 'node:worker_threads';
 import { MeshoptEncoder } from 'meshoptimizer/encoder';
 import { POINT, SHOOT, type Head, type Model } from '../../src/geometry/flora/format.ts';
 import type { One } from './growOne.ts';
-import { BARKS, MODELS, SPRAYS } from './species.ts';
+import { BARKS, MODELS, SPRAYS, TUFTS } from './species.ts';
 import { drawSpray } from './twigs.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, '../..'), OUT = join(ROOT, 'public/data/trees'), FROM = process.env.TREES ?? join(ROOT, 'reference/trees');
-const words = process.argv.slice(2), jobs = words.filter((w) => ['trees', 'leaves', 'barks'].includes(w)), only = words.filter((w) => !jobs.includes(w));
+const words = process.argv.slice(2), jobs = words.filter((w) => ['trees', 'leaves', 'barks', 'tufts'].includes(w)), only = words.filter((w) => !jobs.includes(w));
 const doing = (w: string) => !jobs.length || jobs.includes(w);
 mkdirSync(OUT, { recursive: true });
 await MeshoptEncoder.ready;
@@ -99,6 +99,22 @@ if (doing('leaves'))
     console.log(file, (readFileSync(file).length / 1e3).toFixed(0), 'kB');
   }
 
+/** three beside each other, two rows; the shade between the leaves is in the colour, for the page lights a tuft as a whole */
+if (doing('tufts')) {
+  const N = 384, d = new Uint8Array(N * 3 * N * 2 * 4);
+  TUFTS.forEach(([, many, spray], i) => {
+    const { look, form } = drawSpray({ ...spray, scans: spray.scans.map((q) => ({ ...q, file: q.file === 'petal' ? q.file : join(FROM, q.file), mask: q.mask && join(FROM, q.mask) })) }, N, 31 + i, false, many), rgb = spread(look, N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const o = (y * N + x) * 4, at = ((y + (i > 2 ? N : 0)) * N * 3 + x + (i % 3) * N) * 4, shade = look[o + 3] ? 0.45 + (0.6 * form[o + 2]) / 255 : 0.8;
+      for (let k = 0; k < 3; k++) d[at + k] = Math.min(255, rgb[o + k] * shade);
+      d[at + 3] = look[o + 3];
+    }
+  });
+  const file = join(OUT, 'tufts.webp');
+  execFileSync('magick', ['-size', `${N * 3}x${N * 2}`, '-depth', '8', 'rgba:-', '-quality', '78', '-define', 'webp:method=6', '-define', 'webp:alpha-quality=80', '-define', 'webp:exact=true', file], { input: d });
+  console.log(file, (readFileSync(file).length / 1e3).toFixed(0), 'kB');
+}
+
 /** fills the gaps with what lies next to them */
 function spread(a: Uint8Array, n: number, gaps = a): Uint8Array {
   const levels: Array<{ n: number; c: Float32Array; w: Float32Array }> = [];
@@ -140,12 +156,21 @@ if (doing('barks'))
       return execFileSync('magick', [...args, '-resize', `${BARK}x${BARK}!`, '-colorspace', 'sRGB', '-depth', '8', 'rgb:-'], { maxBuffer: 1 << 27 });
     };
     const diff = read(`${b.from}_diff.jpg`), nor = read(`${b.from}_nor_gl.jpg`), disp = read(`${b.from}_disp.jpg`), d = new Uint8Array(BARK * BARK * 6);
-    // the photograph gives the pattern, the species its mean colour
-    const mean = [0, 1, 2].map((k) => { let s = 0; for (let i = k; i < diff.length; i += 3) s += diff[i]; return s / (BARK * BARK); });
+    const broad = execFileSync('magick', ['-size', `${BARK}x${BARK}`, '-depth', '8', 'rgb:-', '-virtual-pixel', 'tile', '-blur', '0x28', 'rgb:-'], { input: diff, maxBuffer: 1 << 27 });
+    // the photograph gives the pattern, the species its mean colour; broad stripes of light, moss or lichen would show where the picture repeats
+    const mean = [0, 1, 2].map((k) => { let s = 0; for (let i = k; i < diff.length; i += 3) s += diff[i]; return s / (BARK * BARK); }), even = b.even ?? 0.85;
     for (let i = 0; i < BARK * BARK; i++) {
-      const grey = (diff[i * 3] / mean[0] + diff[i * 3 + 1] / mean[1] + diff[i * 3 + 2] / mean[2]) / 3;
-      for (let k = 0; k < 3; k++) d[i * 3 + k] = Math.min(255, b.tone[k] * (b.keep * (diff[i * 3 + k] / mean[k]) + (1 - b.keep) * grey) ** (b.contrast ?? 1));
+      const c = [0, 1, 2].map((k) => (diff[i * 3 + k] / mean[k]) * (mean[k] / Math.max(8, broad[i * 3 + k])) ** even), grey = (c[0] + c[1] + c[2]) / 3;
+      for (let k = 0; k < 3; k++) d[i * 3 + k] = Math.min(255, b.tone[k] * (b.keep * c[k] + (1 - b.keep) * grey) ** (b.contrast ?? 1));
       d.set([nor[i * 3], nor[i * 3 + 1], disp[i * 3]], (BARK * BARK + i) * 3);
+    }
+    // a knot that comes back every metre betrays the picture: something plain is laid over it
+    for (const [x, y, r, fx, fy] of b.mend ?? []) {
+      const was = d.slice(), R = Math.round(r * BARK), wrap = (v: number) => ((Math.round(v) % BARK) + BARK) % BARK;
+      for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
+        const w = Math.min(1, Math.max(0, (1 - Math.hypot(i, j * 0.8) / R) * 3)), to = (wrap(y * BARK + j) * BARK + wrap(x * BARK + i)) * 3, from = (wrap(fy * BARK + j) * BARK + wrap(fx * BARK + i)) * 3;
+        for (const half of [0, BARK * BARK * 3]) for (let k = 0; k < 3; k++) d[half + to + k] = was[half + to + k] * (1 - w) + was[half + from + k] * w;
+      }
     }
     const file = join(OUT, `bark-${name}.webp`);
     webp(file, BARK, BARK * 2, d, 78);

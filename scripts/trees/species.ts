@@ -42,15 +42,26 @@ export const SPRAYS: Record<string, Spray> = {
   vitis: { ...base, scans: SHARP, span: 0.5, twigs: 3, gap: 0.05, blade: [0.08, 0.13], stalk: 0.06, tilt: 0.5, droop: 0.5, green: [68, 92, 40], thick: 0.003 },
 };
 
-export const BARKS: Record<string, { from: string; /** metres across and up */ size: P2; tone: [number, number, number]; /** how much of the photograph's own colours stay */ keep: number; contrast?: number; crop?: string }> = {
-  furrowed: { from: 'bark_brown_02', size: [0.75, 0.75], tone: [98, 90, 80], keep: 0.35 },
-  plane: { from: 'japanese_sycamore', size: [1.3, 1.3], tone: [146, 140, 118], keep: 0.8 },
-  smooth: { from: 'japanese_hackberry_bark', size: [1.1, 1.1], tone: [116, 112, 104], keep: 0.3 },
+/** Tufts for bushes, hedges and creepers, whose colour comes from the plant; the names are those of the cells in src/geometry/trees.ts. Sizes as shares of a tuft. */
+const tuft = { ...base, span: 1, twigs: 0, gap: 1, stalk: 0.03, tilt: 0.7, green: [186, 190, 176] as [number, number, number], thick: 0.004 };
+export const TUFTS: Array<[string, number, Spray]> = [
+  ['ovate', 120, { ...tuft, scans: OVAL, slim: 0.72, blade: [0.11, 0.17] }],
+  ['lobed', 70, { ...tuft, scans: SHARP, blade: [0.15, 0.23] }],
+  ['fan', 90, { ...tuft, scans: TOOTHED, slim: 0.95, blade: [0.14, 0.21] }],
+  ['feather', 26, { ...tuft, scans: OVAL, slim: 0.72, blade: [0.07, 0.1], compound: { kind: 'feather', leaflets: 11, rib: 0.26 } }],
+  ['blossom', 46, { ...tuft, scans: [{ file: 'petal', base: [0.5, 0.98], tip: [0.5, 0.03] }], blade: [0.045, 0.075], fold: 0.1, droop: 0.15, compound: { kind: 'flower', leaflets: 5, rib: 0 }, green: [225, 222, 218] }],
+  ['small', 90, { ...tuft, scans: BOX, blade: [0.15, 0.24], stalk: 0.0 }],
+];
+
+export const BARKS: Record<string, { from: string; /** metres across and up */ size: P2; tone: [number, number, number]; /** how much of the photograph's own colours stay */ keep: number; contrast?: number; /** 0: broad changes of light stay, 1: none */ even?: number; /** knots to be covered: x, y, radius, and the place that covers them */ mend?: Array<[number, number, number, number, number]>; crop?: string }> = {
+  furrowed: { from: 'bark_brown_02', size: [0.8, 0.8], tone: [92, 84, 75], keep: 0.35, contrast: 1.15, mend: [[0.17, 0.38, 0.1, 0.36, 0.42], [0.1, 0.74, 0.14, 0.36, 0.68], [0.64, 0.58, 0.14, 0.4, 0.4], [0.84, 0.51, 0.13, 0.38, 0.72], [0.92, 0.89, 0.13, 0.36, 0.25], [0.51, 0.25, 0.08, 0.36, 0.36], [0.63, 0.12, 0.08, 0.36, 0.55]] },
+  plane: { from: 'japanese_sycamore', size: [0.75, 1.5], tone: [152, 146, 124], keep: 0.9, even: 0.4, contrast: 1.25 },
+  smooth: { from: 'japanese_hackberry_bark', size: [0.6, 1.2], tone: [112, 107, 98], keep: 0.3, even: 0.6 },
   plates: { from: 'japanese_zelkova_bark', size: [1, 1], tone: [104, 92, 80], keep: 0.5 },
   cherry: { from: 'sakura_bark', size: [0.8, 0.8], tone: [94, 78, 70], keep: 0.5 },
   birch: { from: 'sakura_bark', size: [0.8, 0.8], tone: [186, 182, 174], keep: 0.1, contrast: 1.5 },
   pine: { from: 'pine_bark', size: [1.1, 1.1], tone: [104, 90, 80], keep: 0.5 },
-  oak: { from: 'jolcham_oak_bark_01', size: [0.9, 0.9], tone: [100, 92, 82], keep: 0.4 },
+  oak: { from: 'jolcham_oak_bark_01', size: [0.55, 1.1], tone: [94, 86, 77], keep: 0.35, contrast: 1.2 },
 };
 
 export interface Growth { kind: string; seed: number; variants: number; habit: Habit }

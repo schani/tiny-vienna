@@ -172,6 +172,7 @@ void main() {
   vec3 green = look.rgb * mix( vTint, vec3( 1.0 ), vLit.z );
   vec3 leaf = mix( green, vTint * ( 0.16 + grey * 3.8 ), smoothstep( 0.0, 1.0, vLit.z * 1.5 - 0.5 * fract( vLit.w * 7.0 + grey * 3.0 ) ) );
   leaf *= 0.86 + 0.28 * fract( vLit.w * 13.0 );
+  leaf = mix( vec3( dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) ), leaf, 0.9 );
   leaf = mix( leaf, look.rgb, wood );
   vec3 through = leaf * mix( vec3( 0.95, 1.1, 0.3 ), vec3( 0.95, 0.85, 0.4 ), vLit.z ) * ( form.r * form.r ) * 2.0 * ( 1.0 - wood );
   if ( under ) leaf = mix( leaf, dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) * vec3( 1.08, 1.12, 0.92 ), 0.4 * ( 1.0 - wood ) ) * mix( 1.15, 1.0, wood );
@@ -275,8 +276,8 @@ void main() {
   ${SHADE_AT}
   vec4 openSky = gOpenSky( place + n * 1.3 );
   vec3 skyC = hemisphereLights[ 0 ].skyColor, earthC = hemisphereLights[ 0 ].groundColor;
-  vFromUp = gIndirect( place, normalize( n + vec3( 0.0, 0.6, 0.0 ) ), openSky, skyC, earthC ) * mix( 0.1, 1.0, sky );
-  vFromDown = gIndirect( place, normalize( n - vec3( 0.0, 0.6, 0.0 ) ), openSky, skyC, earthC ) * mix( 0.35, 1.0, sky );
+  vFromUp = gIndirect( place, normalize( n + vec3( 0.0, 0.6, 0.0 ) ), openSky, skyC, earthC ) * mix( 0.26, 1.0, sky );
+  vFromDown = gIndirect( place, normalize( n - vec3( 0.0, 0.6, 0.0 ) ), openSky, skyC, earthC ) * mix( 0.6, 1.0, sky );
   vLit = vec4( mix( sky, 1.0, 0.1 ) * gCloud( place.xz ), sky, 0.0, 0.0 );
   vSide = n.y;
   #include <fog_vertex>

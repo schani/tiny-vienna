@@ -191,7 +191,7 @@ export function grow(h: Habit, seed: number): Grown {
   let last = put([0, 0, 0], -1, true), way: V3 = unit(add([0, 1, 0], lean));
   const stem = [last];
   while (nodes[last].p[1] < trunkTop) {
-    const y = nodes[last].p[1], loose = y < h.clear ? 0.25 : 1;
+    const y = nodes[last].p[1], loose = y < h.clear ? 0.1 : 1;
     way = unit([way[0] * 0.93 + spread() * 0.09 * h.wander * loose, 1, way[2] * 0.93 + spread() * 0.09 * h.wander * loose]);
     last = put(add(nodes[last].p, way, step), last, true);
     stem.push(last);

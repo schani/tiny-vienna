@@ -29,7 +29,7 @@ export interface Spray {
   /** length of a blade from … to, and of its stalk, metres */
   blade: [number, number];
   stalk: number;
-  compound?: { kind: 'palm' | 'feather'; leaflets: number; /** length of the rib of a feathered leaf */ rib: number };
+  compound?: { kind: 'palm' | 'feather' | 'flower'; leaflets: number; /** length of the rib of a feathered leaf */ rib: number };
   /** needles: length, how many in a tuft */
   needles?: { length: number; many: number; each: 'tuft' | 'comb' };
   /** narrower than the scan, and widest nearer to the tip (under 1) */
@@ -64,6 +64,7 @@ const picture = (file: string) => cache.get(file) ?? (cache.set(file, pixels(fil
 
 function cutOut(scan: Scan, green: V3): Leaf {
   if (scan.file === 'fan') return fan(green);
+  if (scan.file === 'petal') return petal(green);
   const p = picture(scan.file), m = scan.mask ? picture(scan.mask) : null;
   const [fx, fy, fw, fh] = scan.part ?? [0.005, 0.005, 0.99, 0.965];
   const x0 = Math.round(fx * p.w), y0 = Math.round(fy * p.h), w = Math.round(fw * p.w), h = Math.round(fh * p.h);
@@ -130,6 +131,18 @@ function cutOut(scan: Scan, green: V3): Leaf {
     const o = (y + frame[1]) * w + x + frame[0], q = y * W + x;
     leaf.a[q] = a[o];
     for (let k = 0; k < 3; k++) leaf.rgb[q * 3 + k] = rgb[o * 3 + k];
+  }
+  return leaf;
+}
+
+/** a petal, paler at its edge */
+function petal(tone: V3): Leaf {
+  const w = 120, h = 120, leaf: Leaf = { w, h, rgb: new Float32Array(w * h * 3), a: new Float32Array(w * h), base: [0.5, 0.98], tip: [0.5, 0.03] };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const v = 1 - y / h, wide = 0.47 * Math.sin(Math.PI * Math.min(1, v * 0.86 + 0.06)) ** 0.7, o = y * w + x;
+    leaf.a[o] = Math.abs(x / w - 0.5) < wide && v < 0.97 - 0.05 * Math.cos((x / w - 0.5) * 20) ? 1 : 0;
+    const t = 0.62 + 0.45 * v + 0.05 * Math.cos((x / w - 0.5) * 60);
+    for (let k = 0; k < 3; k++) leaf.rgb[o * 3 + k] = toLinear(tone[k] / 255) * t;
   }
   return leaf;
 }
@@ -244,14 +257,15 @@ class Canvas {
         const o = (y * side + x) * 4;
         if (!have) continue;
         const l = Math.hypot(...m) || 1;
-        look.set([...c.map((v) => Math.round(toDisplay(v / have) * 255)), Math.round((have / FINER ** 2) * 255)], o);
+        look.set([...c.map((v) => Math.min(255, Math.round(toDisplay(v / have) * 255))), Math.round((have / FINER ** 2) * 255)], o);
         form.set([Math.round(Math.sqrt(th / have) * 255), Math.round((m[1] / l) * 127 + 128), Math.round((op / have) * 255), Math.round((m[0] / l) * 127 + 128)], o);
       }
     return { look, form };
   }
 }
 
-export function drawSpray(s: Spray, side: number, seed: number, bare: boolean): { look: Uint8Array; form: Uint8Array } {
+/** `cushion`: so many leaves in a round tuft instead of along a twig, seen from outside a bush */
+export function drawSpray(s: Spray, side: number, seed: number, bare: boolean, cushion = 0): { look: Uint8Array; form: Uint8Array } {
   const R = randomFrom(seed), spread = () => R() * 2 - 1, gauss = () => (R() + R() + R() - 1.5) / 0.75;
   const c = new Canvas(side, s.span), S = s.span;
   const leaves = s.scans.map((q) => cutOut(q, s.green));
@@ -301,7 +315,7 @@ export function drawSpray(s: Spray, side: number, seed: number, bare: boolean): 
     const size = (s.blade[0] + (s.blade[1] - s.blade[0]) * R()) * share;
     const tone = 0.86 + 0.28 * R(), warm = gauss() * 0.05;
     // what would be cut off by the edge of the picture is left out
-    if (Math.abs(at[0] + way[0] * (s.stalk + size)) > S * 0.5 || at[1] + way[1] * (s.stalk + size) > S || Math.abs(at[0]) > S * 0.46) return;
+    if (!cushion && (Math.abs(at[0] + way[0] * (s.stalk + size)) > S * 0.5 || at[1] + way[1] * (s.stalk + size) > S || Math.abs(at[0]) > S * 0.46)) return;
     const face = unit([gauss() * s.tilt * 0.6, gauss() * s.tilt * 0.6, 1]);
     const out = unit(add(way, [spread() * 0.25, spread() * 0.25, 0.2 + spread() * 0.3]));
     const foot = add(at, out, s.stalk * (0.7 + 0.6 * R()) * share);
@@ -309,7 +323,13 @@ export function drawSpray(s: Spray, side: number, seed: number, bare: boolean): 
     const lie = unit([way[0] + spread() * 0.45, way[1] + spread() * 0.45, -0.12 + gauss() * s.tilt * 0.4]);
     if (!s.compound) return blade(foot, lie, face, size, tone, warm);
     const f = unit(add(face, lie, -dot(face, lie))), across = cross(lie, f);
-    if (s.compound.kind === 'palm') {
+    if (s.compound.kind === 'flower') {
+      const n = s.compound.leaflets, turn = R() * 6.283;
+      for (let i = 0; i < n; i++) {
+        const a = turn + (i / n) * 6.283;
+        blade(foot, unit(add([lie[0] * Math.cos(a) + across[0] * Math.sin(a), lie[1] * Math.cos(a) + across[1] * Math.sin(a), lie[2] * Math.cos(a) + across[2] * Math.sin(a)], f, 0.35)), f, size, tone * (0.92 + 0.16 * R()), 0);
+      }
+    } else if (s.compound.kind === 'palm') {
       const n = s.compound.leaflets;
       for (let i = 0; i < n; i++) {
         const a = ((i - (n - 1) / 2) / ((n - 1) / 2)) * 1.95, small = 1 - 0.42 * (Math.abs(a) / 1.95) ** 1.4;
@@ -376,6 +396,16 @@ export function drawSpray(s: Spray, side: number, seed: number, bare: boolean): 
       if (s.compound || s.order === 'opposite') { leaf(p, unit([d[1], -d[0], 0.2]), 0.9); leaf(p, unit([-d[1], d[0], 0.2]), 0.9); }
     }
   };
+  if (cushion) {
+    const reach = Math.max(0.1, 0.49 - (s.stalk + s.blade[1] * (s.compound?.kind === 'flower' ? 1 : 0.95) + (s.compound?.kind === 'feather' ? s.compound.rib : 0)) / S);
+    for (let i = 0; i < cushion; i++) {
+      const a = R() * 6.283, q = Math.sqrt(R()) * reach * S, b = a + gauss() * 0.8;
+      // those in the middle lie across it
+      const back = Math.max(0, 1 - q / (reach * S)) * s.blade[1] * 0.8;
+      leaf([Math.cos(a) * q - Math.cos(b) * back, S / 2 + Math.sin(a) * q - Math.sin(b) * back, (i / cushion) * 0.12 * S - (q * q) / S], unit([Math.cos(b), Math.sin(b), spread() * 0.3]));
+    }
+    return c.finish();
+  }
   twig([0, 0, 0], unit([spread() * 0.12, 1, 0]), Math.max(S * 0.5, S * 0.97 - room), s.thick, 0);
   return c.finish();
 }
