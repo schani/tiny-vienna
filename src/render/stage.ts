@@ -97,6 +97,8 @@ const lowest = ({ target, zoom }: Pick<CameraState, 'target' | 'zoom'>) => targe
 const RIM = 20;
 /** on foot: metres to the coarse shapes, and half width of the shadows around */
 const NEAR = 130, SHADED = 150;
+/** metres round the walker, who goes 32 before the still shadows are cast again, where those of trees move */
+const SWAYING = 56;
 /** the only thing higher than 85 m */
 const DOM = { x: 205, z: -285 };
 const ALL: Area = () => true;
@@ -906,7 +908,7 @@ export class Stage {
     const cast = (sun: Sun, r: number, far: boolean) => {
       this.aimSun(sun, { x: eye.x, y: eye.y - 1.7, z: eye.z, r }, 0);
       const { x, z } = eye;
-      const seen: DetailView = { zoom: far ? 1 : 12, shade: true, sharpness: far ? 1.2 : 12, texels: texelsOf(sun), key: `walk ${x} ${z} ${r}`, inside: far ? ALL : (px, pz, pr) => Math.hypot(px - x, pz - z) < r * 1.42 + pr };
+      const seen: DetailView = { zoom: far ? 1 : 12, shade: true, sharpness: far ? 1.2 : 12, texels: texelsOf(sun), key: `walk ${x} ${z} ${r}`, inside: far ? ALL : (px, pz, pr) => Math.hypot(px - x, pz - z) < r * 1.42 + pr, swaying: far ? undefined : { x, z, r: SWAYING } };
       detail.select(seen);
       grove.shades.select(seen);
       const list = this.gather(-1, null).filter((m) => m.castShadow);
@@ -935,7 +937,9 @@ export class Stage {
     this.copyShadows(still.light, all.light, eye);
     live.children = this.parts.moving;
     live.updateMatrixWorld();
-    this.castShadows(all.light, this.parts.moving, false);
+    const swaying = grove.shades.sway({ x: still.x, z: still.z, r: SWAYING }, texelsOf(still));
+    this.castShadows(all.light, [...this.parts.moving, ...swaying], false);
+    for (const m of swaying) m.visible = false;
 
     // the cathedral by its finer shapes, in the shade of what stands round it
     const finer = facade.ready && !within;

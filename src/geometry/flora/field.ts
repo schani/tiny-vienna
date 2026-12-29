@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { DetailView } from '../../render/detail';
+import type { DetailView, Ring } from '../../render/detail';
 import { WIDE } from './format';
 import type { Grown, Lists } from './flora.worker';
 import { Wind, wind } from './wind';
@@ -340,14 +340,18 @@ export class Field extends THREE.LOD {
     const { elements: e } = camera.matrixWorld, flat = !(camera as THREE.PerspectiveCamera).isPerspectiveCamera, across = (camera.projectionMatrix.elements[5] * tall) / 2;
     // sorted roughly by their distance: what is near hides what is behind it
     let n = 0;
-    const starts = new Uint32Array(130), found = new Uint32Array(stands.length);
+    const unseen: number[] = [], starts = new Uint32Array(130), found = new Uint32Array(stands.length);
     for (let i = 0; i < stands.length; i++) {
       if (this.hidden[i]) continue;
       const { matrix: { elements: m }, top, reach } = stands[i], half = (top - m[13]) / 2;
       this.ball.center.set(m[12], m[13] + half, m[14]);
       this.ball.radius = Math.hypot(half, reach) * 1.05 + 0.5;
-      if (!this.frustum.intersectsSphere(this.ball)) continue;
       const [x, y, z] = [m[12] - e[12], m[13] + half - e[13], m[14] - e[14]];
+      if (!this.frustum.intersectsSphere(this.ball)) {
+        // behind one's back they still move their shadows
+        if (!flat && Math.hypot(x, z) < 45) unseen.push(i);
+        continue;
+      }
       away[i] = flat ? -(x * e[8] + y * e[9] + z * e[10]) : Math.max(0.5, Math.hypot(x, z) - reach);
       bins[i] = flat ? Math.max(0, Math.min(127, Math.floor((away[i] - 1000) / 8))) : Math.min(127, Math.floor(Math.log2(1 + away[i]) * 12.8));
       starts[bins[i] + 1]++;
@@ -368,8 +372,16 @@ export class Field extends THREE.LOD {
       this.slots[i] = slot;
       this.need(live, i, across / (flat ? 1 : away[i]), FEW * fine, (this.bare.value ? 0.2 : 1.3) * fine, fine, slot);
     }
+    if (!flat) for (const i of unseen) this.slots[i] = this.wind.take(i, this.models[stands[i].model].joints.count, Math.hypot(stands[i].matrix.elements[12] - e[12], stands[i].matrix.elements[14] - e[14]));
     live.finish(tall);
     if (before.some((s, i) => s !== this.slots[i])) this.moves++;
+  }
+
+  /** what casts the shadows of the trees in the ring, as they bend at this moment */
+  sway({ x, z, r }: Ring, texels: number): THREE.Mesh[] {
+    if (!this.models) return [];
+    this.select({ zoom: 12, sharpness: 12, shade: true, texels, key: `sway ${x} ${z} ${r}`, inside: (px, pz) => Math.hypot(px - x, pz - z) < r });
+    return [...this.shade.leaves, ...this.shade.wood].filter((m) => m.visible);
   }
 
   /** the trees that cast shadows into a map of so many dots per metre */
@@ -379,12 +391,12 @@ export class Field extends THREE.LOD {
     const shown = [...this.shade.leaves, ...this.shade.wood];
     if (!v.shade) return void shown.forEach((m) => (m.visible = false));
     shown.forEach((m) => (m.visible = (m.geometry as THREE.InstancedBufferGeometry).instanceCount > 0));
-    const key = `${this.version} ${this.moves} ${this.bare.value} ${v.key} ${v.texels}`;
+    const ring = v.swaying, key = `${this.version} ${this.moves} ${this.bare.value} ${v.key} ${v.texels} ${ring?.r}`;
     if (key === this.cast) return;
     this.cast = key;
     this.shade.clear();
     this.stands.forEach(({ matrix: { elements: m }, reach }, i) => {
-      if (!this.hidden[i] && v.inside(m[12], m[14], reach)) this.need(this.shade, i, v.texels ?? 12, FEW_SHADED, 0.6, 0, this.slots[i]);
+      if (!this.hidden[i] && !(ring && Math.hypot(m[12] - ring.x, m[14] - ring.z) < ring.r) && v.inside(m[12], m[14], reach)) this.need(this.shade, i, v.texels ?? 12, FEW_SHADED, 0.6, 0, this.slots[i]);
     });
     this.shade.finish(0, v.texels ?? 12);
   }
