@@ -232,6 +232,50 @@ export const hats = (list: Array<Pt>, front: number, back: number): Draw => (p) 
 };
 
 
+/** gable storey over a projecting middle: a low attic with six small windows between strips, level shoulders, a triangle between them. `out`: how far the middle stands out */
+export const stepGable = (x0: number, x1: number, y: number, out: number, m: Mat, trim: Mat): Draw => (p) => {
+  const w = x1 - x0, c = (x0 + x1) / 2, side = w * 0.17, [eave, peak, deep] = [y + 1.42, y + 2.95, -2.6], z = out + 0.02, top = eave + 0.34;
+  const wins = [x0 + side * 0.56, ...[-1.5, -0.5, 0.5, 1.5].map((k) => c + (k * (w - 2 * side)) / 4.3), x1 - side * 0.56].map((x): Win => ({ x, w: Math.min(1.05, w * 0.078), lo: y + 0.16, hi: y + 0.98 }));
+  p.wall(m, x0, x1, y - 0.1, eave, wins, z, 0.22);
+  for (const o of wins) glazing(p, 'sash#ecebe6', GLASS, o.x - o.w / 2, o.x + o.w / 2, o.lo, o.hi, z - 0.2, [o.x], [], 0.06);
+  // strips between the windows, on them a band
+  const cuts = [x0 + 0.16, ...wins.slice(0, -1).map((o, i) => (o.x + wins[i + 1].x) / 2), x1 - 0.16];
+  for (const x of cuts) { p.box(trim, x - 0.15, x + 0.15, y - 0.1, y + 1.12, z, z + 0.08); p.box(trim, x - 0.19, x + 0.19, y + 1.06, y + 1.16, z, z + 0.12); }
+  // field with a drawn arch in it
+  const [a, b] = [x0 + side, x1 - side];
+  p.tri(m, [a, eave, z], [b, eave, z], [c, peak, z]);
+  p.detail(0.08, () => p.arc(trim, c, eave + 0.18, 0.82, 0.88, z, z + 0.03, 0.15, Math.PI - 0.15, 16));
+  // cornice along the outline: three steps, each further out
+  const line: Pt[] = [[x0 - 0.12, eave], [a, eave], [c, peak], [b, eave], [x1 + 0.12, eave]];
+  for (const [lo, hi, d] of [[0, 0.13, 0.14], [0.13, 0.25, 0.27], [0.25, 0.34, 0.42]]) for (let i = 0; i < 4; i++) {
+    const [[u, f], [v, g]] = [line[i], line[i + 1]], e = z + d;
+    p.quad(trim, [u, f + lo, e], [v, g + lo, e], [v, g + hi, e], [u, f + hi, e]); p.quad(trim, [u, f + hi, e], [v, g + hi, e], [v, g + hi, z - 0.05], [u, f + hi, z - 0.05]); p.quad(trim, [u, f + lo, z], [v, g + lo, z], [v, g + lo, e], [u, f + lo, e], 0.7);
+    if (!i || i === 3) { const x = i ? v : u, r: V3[] = [[x, f + lo, e], [x, f + lo, z - 0.4], [x, f + hi, z - 0.4], [x, f + hi, e]]; if (!i) r.reverse(); p.quad(trim, r[0], r[1], r[2], r[3]); }
+  }
+  // back into the roof: sheet metal on it, plain walls at its sides
+  for (let i = 0; i < 4; i++) { const [[u, f], [v, g]] = [line[i], line[i + 1]]; p.quad('metal#77807d', [u, f + 0.345, z + 0.42], [v, g + 0.345, z + 0.42], [v, g + 0.345, deep], [u, f + 0.345, deep]); }
+  p.quad(m, [x0, y - 0.1, deep], [x0, y - 0.1, z], [x0, top, z], [x0, top, deep]); p.quad(m, [x1, y - 0.1, z], [x1, y - 0.1, deep], [x1, top, deep], [x1, top, z]);
+};
+
+/** steep hood of red tiles over the cut corner: a wide window low in its slope, a three-cornered one under the peak, round tiles along the edges */
+export const redPeak = (long: number, y: number, h: number): Draw => (p) => {
+  const c = long / 2, half = long / 2 - 0.12, front = 0.72, deep = 2.75, tip: V3 = [c, y + h, front - deep], [a, b]: [V3, V3] = [[c - half, y, front], [c + half, y, front]], [e, f]: [V3, V3] = [[c - half - 1.9, y, -4.6], [c + half + 1.9, y, -4.6]];
+  const tile = 'tile#9a4a35', at = (t: number, x: number, lift = 0): V3 => [c + x * half * (1 - t), y + h * t + lift * 0.42, front - deep * t + lift * 0.9];
+  // front slope round its two openings, t up the slope, x from edge to edge
+  const strip = (t0: number, t1: number, x0: number, x1: number, u0 = x0, u1 = x1): void => p.quad(tile, at(t0, x0), at(t0, x1), at(t1, u1), at(t1, u0));
+  strip(0, 0.07, -1, 1); strip(0.07, 0.36, -1, -0.8, -1, -0.66); strip(0.07, 0.36, 0.8, 1, 0.66, 1); strip(0.36, 0.52, -1, 1); strip(0.52, 0.8, -1, -0.6, -1, 0); strip(0.52, 0.8, 0.6, 1, 0, 1);
+  p.tri(tile, at(0.8, -1), at(0.8, 1), tip);
+  const pane = 'sky#66757a', bar = 'metal#8c8f8c';
+  p.quad(pane, at(0.07, -0.8, -0.12), at(0.07, 0.8, -0.12), at(0.36, 0.66, -0.12), at(0.36, -0.66, -0.12)); p.tri(pane, at(0.52, -0.6, -0.12), at(0.52, 0.6, -0.12), at(0.8, 0, -0.12));
+  for (const x of [-1, -0.33, 0.33, 1]) p.limb(bar, at(0.07, x * 0.8), at(0.36, x * 0.66), 0.045, 0.045, 5);
+  for (const [t, x] of [[0.07, 0.8], [0.36, 0.66], [0.52, 0.6]]) p.limb(bar, at(t, -x), at(t, x), 0.05, 0.05, 5);
+  for (const s of [-1, 1]) p.limb(bar, at(0.52, s * 0.6), at(0.8, 0), 0.05, 0.05, 5);
+  p.tri(tile, b, f, tip); p.tri(tile, e, a, tip);
+  // ridge tiles, one over the other
+  for (const q of [a, b]) { const n = 15; for (let i = 0; i < n; i++) { const g = (t: number): V3 => [q[0] + (tip[0] - q[0]) * t, q[1] + (tip[1] - q[1]) * t + 0.03, q[2] + (tip[2] - q[2]) * t]; p.limb('#9c5039', g(i / n), g((i + 1.12) / n), 0.125, 0.1, 7); } }
+  p.ball('#9c5039', [tip[0], tip[1] + 0.05, tip[2]], 0.17, 8);
+};
+
 // ---------------------------------------------------------------- 6
 
 /** roof of green panes on thin steel round a corner, over the tables of an ice-cream parlour. `path`: the wall seen from above; it slopes from y down to the edge `d` before it */
