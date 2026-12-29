@@ -11,6 +11,8 @@ import { SCAN_PARS, SCANS } from './scans';
 /** Height of the light grid above the street; its layers are finer near the ground. */
 export const GRID_TOP = 48;
 export const GRID_CURVE = 1.6;
+/** the most light of the sun that the grid can hold after a bounce, as a share of the sun itself */
+export const SUN_MOST = 1.0;
 
 export const G = {
   gSky: { value: null as THREE.Texture | null },
@@ -28,13 +30,13 @@ export const G = {
   gSunLight: { value: new THREE.Color() },
   /** lightens the shade while buildings are flattened to show the street */
   gOpen: { value: 0 },
-  /** 1 on foot: light goes round a street more often than the grid can follow it */
-  gLift: { value: 0 },
   /** 1 while blades stand on the lawns around the viewer */
   gBlades: { value: 0 },
   gZenith: { value: new THREE.Color('#7fa6d6') },
   gHorizon: { value: new THREE.Color('#e9e3d2') },
   gEarth: { value: new THREE.Color('#8d8272') },
+  /** how the light of the sky is spread, against an even one: on upright walls, and at the bottom of a deep yard that sees only what is overhead */
+  gDome: { value: new THREE.Vector2(1, 1) },
   gSkyPower: { value: 1 },
   gTime: { value: 0 },
   gWind: { value: 0.35 },
@@ -105,13 +107,13 @@ uniform sampler2D gGrain;
 #endif
 uniform vec4 gBox;
 uniform vec3 gSunLight, gZenith, gHorizon, gEarth;
-uniform vec2 gMist;
+uniform vec2 gMist, gDome;
 #ifdef G_MIRROR
 uniform sampler2D gMirror;
 uniform vec3 gMirrorAt;
 uniform vec2 gMirrorAcross;
 #endif
-uniform float gOn, gLampOn, gSunMix, gOpen, gLift, gSkyPower, gTime, gClouds, gSnow, gWet, gClose, gFlood, gBlades;
+uniform float gOn, gLampOn, gSunMix, gOpen, gSkyPower, gTime, gClouds, gSnow, gWet, gClose, gFlood, gBlades;
 /** what the sun itself adds to the colour */
 vec3 gSunPart = vec3( 0.0 );
 // how far what is seen lies behind the surface that is drawn, along the sight line in metres
@@ -126,6 +128,17 @@ float gSeen( vec4 sky, vec3 n ) {
   float v = clamp( sky.w + 2.0 * dot( n, sky.xyz ), 0.0, 1.0 );
   return mix( v, max( v, 0.3 + 0.35 * n.y ), gOpen );
 }
+/**
+ * Light thrown back by walls and paving, on a surface facing n: each grid has the light itself in its lower half and the way it comes from in the upper one.
+ * How it goes round is after Geomerics' formula: all of it arrives, and none is less than nothing.
+ */
+vec3 gBounced( highp sampler3D grid, vec3 c, vec3 n ) {
+  float z = clamp( c.z, 0.03125, 0.96875 ) * 0.5;
+  vec3 light = textureLod( grid, vec3( c.xy, z ), 0.0 ).rgb, way = textureLod( grid, vec3( c.xy, z + 0.5 ), 0.0 ).rgb * 2.0 - 1.0;
+  float side = min( length( way ), 0.95 ), a = ( 1.0 - side ) / ( 1.0 + side ), p = 1.0 + 2.0 * side;
+  float q = 0.5 + 0.5 * dot( n, way ) / max( side, 0.01 );
+  return light * light * ( a + ( 1.0 - a ) * ( p + 1.0 ) * pow( clamp( q, 0.0, 1.0 ), p ) );
+}
 vec3 gIndirect( vec3 w, vec3 n, vec4 sky, vec3 skyColor, vec3 groundColor ) {
   float seen = gSeen( sky, n );
   vec3 plain = mix( groundColor, skyColor, 0.5 * n.y + 0.5 );
@@ -135,13 +148,13 @@ vec3 gIndirect( vec3 w, vec3 n, vec4 sky, vec3 skyColor, vec3 groundColor ) {
 #endif
   if ( gOn <= 0.0 ) return plain;
   vec3 c = gCell( w + n * 2.6 );
-  vec3 sunB = mix( texture( gSunBounceA, c ).rgb, texture( gSunBounceB, c ).rgb, gSunMix );
-  vec3 skyB = texture( gSkyBounce, c ).rgb;
-  float shut = ( 1.0 - seen ) / max( 0.2, 1.0 - sky.w );
-  // light that has been round a yard is paler than the walls it came from
-  vec3 warm = sunB * sunB;
-  warm = mix( vec3( dot( warm, vec3( 0.3, 0.6, 0.1 ) ) ), warm, 0.55 );
-  vec3 e = skyColor * mix( seen, pow( seen, 0.74 ), gLift ) + shut * ( 1.0 + 0.1 * gLift ) * ( skyB * skyB * skyColor + warm * 1.3 * gSunLight );
+  vec3 warm = gSunMix < 1.0 ? gBounced( gSunBounceA, c, n ) : vec3( 0.0 );
+  if ( gSunMix > 0.0 ) warm = mix( warm, gBounced( gSunBounceB, c, n ), gSunMix );
+  // the colours of the houses are those of their paint; panes, dirt and stone in between are greyer
+  warm = mix( vec3( dot( warm, vec3( 0.3, 0.6, 0.1 ) ) ), warm, 0.75 );
+  // 1 where the sky is seen down to the horizon, 0 where only the zenith is
+  float wide = clamp( 2.0 - 2.0 * sky.y / max( sky.w, 0.02 ), 0.0, 1.0 );
+  vec3 e = skyColor * seen * mix( gDome.y, 1.0, wide ) * mix( gDome.x, 1.0, clamp( n.y, 0.0, 1.0 ) ) + gBounced( gSkyBounce, c, n ) * skyColor + warm * ${SUN_MOST.toFixed(2)} * gSunLight;
   if ( gLampOn > 0.0 ) {
     c = gCell( w + n * 0.9 );
     vec3 l = texture( gLamps, c ).rgb;
@@ -258,7 +271,7 @@ void gPhotographed( inout vec3 c, vec2 at, vec3 n, float above, float under ) {
   float dry = smoothstep( 1.9, - 0.6, eaves - 0.9 - 3.4 * run - 1.6 * ( roam.b - 0.5 ) ) * step( - 1.0, eaves );
   float low = smoothstep( 8.0, 0.4, above - 5.0 * ( stain - 0.3 ) );
   float rain = clamp( 0.45 - 0.55 * dot( n.xz, vec2( 0.83, 0.55 ) ), 0.0, 1.0 ) * ( 1.0 - under );
-  float soot = 0.05 + 0.42 * dry * ( 0.45 + 0.75 * run ) + 0.3 * low * stain * ( 1.0 - 0.4 * rain ) + 0.22 * under * ( 0.4 + 0.8 * stain );
+  float soot = 0.05 + 0.42 * dry * ( 0.45 + 0.75 * run ) + 0.3 * low * stain * ( 1.0 - 0.4 * rain ) + 0.12 * under * ( 0.4 + 0.8 * stain );
   soot += ( 0.2 + 0.34 * gBack ) * run * smoothstep( 0.35, 0.65, roam.a ) + 0.2 * gBack * stain;
   soot *= 0.12 + gWorn;
   float splash = smoothstep( 0.9, 0.06, above - 0.55 * ( stain - 0.35 ) - 0.3 * ( roam.g - 0.5 ) );
@@ -379,6 +392,8 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
 #endif
     gRender( c, vec2( side, w.y ), n, above, smoothstep( 0.55, 0.15, seen ) );
     c = mix( clean * ( 1.0 - 0.1 * gWorn ), c, gWall );
+    // the whitest lime is off-white after a year in the street
+    c *= 1.0 - 0.18 * smoothstep( 0.45, 0.8, dot( c, vec3( 0.3, 0.6, 0.1 ) ) );
     gLean *= gWall;
     return;
   }
@@ -426,7 +441,7 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
       Scan foul = gScan( S_MOSSY, at * 0.55, ax * 0.55, ay * 0.55, fract( roam.r + 0.4 ) );
       float stain = smoothstep( 1.05, 0.25, dot( foul.tone, vec3( 0.3, 0.55, 0.15 ) ) ), run = smoothstep( 1.12, 0.55, runs.tone.g );
       c *= mix( vec3( 1.0 ), face.tone * mix( vec3( 1.0 ), pits.tone, 0.3 + 0.3 * age ), bare );
-      float dirt = ( 0.12 + 0.22 * age ) * stain + ( 0.16 + 0.24 * age ) * run * smoothstep( 0.03, 0.2, seen ) * smoothstep( 0.3, 0.6, roam.a ) + 0.2 * under * ( 0.4 + 0.8 * stain ) + 0.25 * smoothstep( - 0.2, - 0.7, n.y );
+      float dirt = ( 0.12 + 0.22 * age ) * stain + ( 0.16 + 0.24 * age ) * run * smoothstep( 0.03, 0.2, seen ) * smoothstep( 0.3, 0.6, roam.a ) + 0.1 * under * ( 0.4 + 0.8 * stain ) + 0.25 * smoothstep( - 0.2, - 0.7, n.y );
       float damp = smoothstep( 0.25, - 0.45, above - 0.5 * stain - 0.6 * roam.r - 0.25 * age );
       dirt += damp * ( 0.1 + 0.35 * stain );
       c *= mix( vec3( 1.0 ), vec3( 0.4, 0.36, 0.31 ), min( 0.8, dirt ) );
@@ -482,8 +497,6 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
     } else {
 #if defined( G_PAVED )
       if ( gScanOn[ S_GUSS ] > 0.0 ) {
-        // beside a wall in the sun, trodden stone is half as light
-        c *= 0.86 - 0.1 * smoothstep( 0.6, 0.2, seen );
         return;
       }
 #elif defined( USE_MAP ) && ( defined( G_LAWN ) || defined( G_PATH ) || defined( G_SOIL ) || defined( G_CONCRETE ) )
@@ -499,7 +512,8 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
         // from above one sees into the turf, from afar only its tips
         float away = distance( w, cameraPosition );
         s.tone = mix( vec3( 1.0 ), s.tone, 0.85 );
-        c *= vec3( 0.62, 0.66, 0.5 ) * turf.rgb * s.tone * mix( 1.0, 0.62, gBlades * smoothstep( 22.0, 5.0, away ) );
+        // to the eye grass is darker than to a light meter: most of what it throws back is infrared
+        c *= vec3( 0.42, 0.45, 0.33 ) * turf.rgb * s.tone * mix( 1.0, 0.62, gBlades * smoothstep( 22.0, 5.0, away ) );
         s.slope *= 0.35;
         Scan earth = gScan( S_SOIL, p, ax, ay, roam.g );
         float bare = smoothstep( 0.35, 0.75, turf.a + 0.9 * ( 0.5 - s.up ) ) * 0.72;
@@ -521,7 +535,7 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
         c *= vec3( 0.9 ) * s.tone * s.tone;
         s.slope *= 0.6;
 #endif
-        c *= mix( 0.6, 1.0, s.open ) * ( 1.0 - 0.3 * smoothstep( 0.6, 0.2, seen ) );
+        c *= mix( 0.6, 1.0, s.open );
         gLean = - vec3( s.slope.x, 0.0, s.slope.y );
         return;
       }
@@ -615,6 +629,10 @@ const NORMAL_OUT = /* glsl */ `
     gThrough = exp( - gMist.x * through );
     gl_FragColor.rgb = mix( gl_FragColor.rgb, gHorizon * gSkyPower, 1.0 - gThrough );
   }
+#if defined( OPAQUE ) && ! defined( G_LEAF ) && ! defined( G_CROWN )
+  // how much of it comes straight: the rest is weaker in corners, see postprocess/nooks.ts
+  gl_FragColor.a = 1.0 - clamp( dot( reflectedLight.indirectDiffuse, vec3( 0.3, 0.6, 0.1 ) ) * gThrough / max( dot( gl_FragColor.rgb, vec3( 0.3, 0.6, 0.1 ) ), 1e-4 ), 0.0, 1.0 );
+#endif
   vec3 gSunShare = clamp( gSunPart * gThrough / max( gl_FragColor.rgb, vec3( 1e-4 ) ), 0.0, 1.0 );
 #ifdef G_PAVED
   // joints are no edges
@@ -692,7 +710,7 @@ chunk.lights_fragment_maps += /* glsl */ `
 #endif
 #ifdef G_FLOOD
   // floodlights at the foot shine up the walls
-  irradiance += abs( vFlood.x ) * gFlood * ( vFlood.x < 0.0 ? vec3( 0.78, 0.88, 0.92 ) : vec3( 1.0, 0.7, 0.36 ) ) * 2.4 * clamp( 0.62 - 0.5 * gN.y, 0.0, 1.0 ) * ( 0.35 + 0.65 * exp( - max( gAbove, 0.0 ) / 34.0 ) );
+  irradiance += abs( vFlood.x ) * gFlood * ( vFlood.x < 0.0 ? vec3( 0.78, 0.88, 0.92 ) : vec3( 1.0, 0.8, 0.54 ) ) * 1.6 * clamp( 0.62 - 0.5 * gN.y, 0.0, 1.0 ) * ( 0.35 + 0.65 * exp( - max( gAbove, 0.0 ) / 34.0 ) );
 #endif
 #if defined( RE_IndirectSpecular )
   vec3 gR = reflect( - geometryViewDir, geometryNormal ) * mat3( viewMatrix );

@@ -47,10 +47,8 @@ export class Atmosphere {
     return this.weather === 'rain' ? 1.1 : this.weather === 'fog' ? 0.08 : this.season === 'autumn' ? 0.7 : 0.4;
   }
 
-  /** how much stronger than on the map the sun is */
-  glare = 1;
-  /** for walkers in clear weather: how much stronger the sun is, how much weaker the light of the sky, and the exposure of their eyes; judged against photographs of the same streets */
-  readonly foot = { sun: 0.6, shade: 0.22, eyes: 0.87 };
+  /** the sun as the church gets it */
+  readonly churchSun = new THREE.Color();
 
   /** `jump`: no gentle change of weather */
   update(dt: number, camera: THREE.Camera, zoom: number, flattened: boolean, jump = false): void {
@@ -72,22 +70,23 @@ export class Atmosphere {
 
     const { sun, sky, fill } = this.lights;
     sun.color.copy(l.sun);
-    // on foot the sun stands out against its shade as it does in photographs, about six to one; the map is gentler
-    const harsh = G.gLift.value * (1 - l.night) * (1 - Math.max(now.rain, now.snow, now.fog));
-    this.glare = 1 + this.foot.sun * harsh;
-    sun.intensity = l.sunPower * this.glare;
+    sun.intensity = l.sunPower;
+    this.churchSun.copy(l.sun).multiplyScalar(l.churchSun);
     sky.color.copy(l.skyLight);
     sky.groundColor.copy(l.groundLight);
-    sky.intensity = l.skyPower * (1 - this.foot.shade * harsh);
+    sky.intensity = l.skyPower;
     fill.intensity = l.fill;
     (this.scene.background as THREE.Color).copy(l.background);
     (this.scene.fog as THREE.FogExp2).color.copy(l.horizon).lerp(l.background, 0.5);
 
     this.grid.setSun(this.light);
-    G.gSunLight.value.copy(l.sun).multiplyScalar(l.sunPower * this.glare);
+    G.gSunLight.value.copy(l.sun).multiplyScalar(l.sunPower);
     G.gZenith.value.copy(l.zenith);
     G.gHorizon.value.copy(l.horizon);
     G.gEarth.value.copy(l.groundLight).multiplyScalar(0.55);
+    // overcast sky is brightest overhead, blue sky down at the horizon
+    const grey = Math.max(now.rain, now.snow, now.fog), day = THREE.MathUtils.smoothstep(deg, 0, 12);
+    G.gDome.value.set(1 + THREE.MathUtils.lerp(0.1, -0.2, grey) * day, 1 + THREE.MathUtils.lerp(-0.35, 0.28, grey) * day);
     G.gSkyPower.value = 1 - 0.45 * l.night;
     G.gLampOn.value = THREE.MathUtils.clamp((l.lamps - 0.12) / 1.6, 0, 1.4);
     G.gFlood.value = THREE.MathUtils.clamp((l.lamps - 1.2) / 1.2, 0, 1);

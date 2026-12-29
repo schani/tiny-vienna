@@ -502,7 +502,8 @@ type List = { value: THREE.DataTexture | null };
 export interface Skin { mat: THREE.ShaderMaterial; shadow: THREE.ShaderMaterial; live: List; cast: List }
 const skin = (name: string, own: Record<string, { value: unknown }>, [live, cast]: [List, List], vertexShader: string, fragmentShader: string, side: THREE.Side, vertexShadow: string, fragmentShadow: string): Skin => {
   const lists = { uShoots: flora.uShoots, uPoints: flora.uPoints, uTrees: flora.uTrees };
-  const mat = new THREE.ShaderMaterial({ name, vertexShader, fragmentShader, side, lights: true, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...own, ...lists, uDeep: flora.uDeep } });
+  // G_CROWN: shades itself, corners and all
+  const mat = new THREE.ShaderMaterial({ name, defines: { G_CROWN: '' }, vertexShader, fragmentShader, side, lights: true, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...own, ...lists, uDeep: flora.uDeep } });
   const shadow = new THREE.ShaderMaterial({ name: `${name} shadow`, vertexShader: vertexShadow, fragmentShader: fragmentShadow, side: THREE.DoubleSide, uniforms: { ...own, ...lists } });
   // the constructor copies nothing, but these are to be one with the lists
   mat.uniforms.uList = live;

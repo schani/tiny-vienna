@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { request } from './programs';
-import { G, GRID_CURVE, GRID_TOP } from './shading';
+import { G, GRID_CURVE, GRID_TOP, SUN_MOST } from './shading';
 import { cutUp } from './slices';
 
 /**
@@ -81,11 +81,20 @@ void main() {
   result = vec4( lean / float( N ) * 2.0 + 0.5, whole / float( N ) * 2.0 );
 }`;
 
-/** One bounce, gathered over the whole sphere; the former result feeds the next one. */
+/** how much of the light falling on a front its paint, panes and dirt throw back together, beside what the clean paint would */
+const FRONT = 0.78;
+
+/**
+ * One bounce, gathered over the whole sphere; the former result feeds the next one. What comes from a wall in the sun comes from one side:
+ * the upper half of a finished grid holds the way the light comes from, as long as it is one-sided.
+ */
 const BOUNCE = /* glsl */ `${COMMON}
 uniform sampler3D tSky, tBefore;
 uniform vec3 uSun;
-uniform bool uFromSun;
+uniform bool uFromSun, uWay;
+/** height of the colours in the former result */
+uniform float uPart;
+vec3 former( vec3 c ) { vec3 q = textureLod( tBefore, vec3( c.xy, min( c.z, 1.0 - 0.5 / ${LAYERS.toFixed(1)} ) * uPart ), 0.0 ).rgb; return q * q * ( uFromSun ? ${SUN_MOST.toFixed(2)} : 1.0 ); }
 float sunlit( vec3 p ) {
   float s = 1.6;
   for ( int k = 0; k < 13; k ++ ) {
@@ -97,8 +106,9 @@ float sunlit( vec3 p ) {
 }
 void main() {
   vec3 p = outside( centre() );
-  vec3 sum = vec3( 0.0 );
-  const int N = 36;
+  vec3 sum = vec3( 0.0 ), way = vec3( 0.0 );
+  float weight = 0.0;
+  const int N = 48;
   for ( int i = 0; i < N; i ++ ) {
     float y = 1.0 - ( 2.0 * float( i ) + 1.0 ) / float( N );
     float t = float( i ) * 2.39996;
@@ -112,14 +122,17 @@ void main() {
         bool wall = h - before > 2.5 && last.y > before + 0.4;
         vec3 n = wall ? - normalize( vec3( d.x, 0.0, d.z ) + 1e-5 ) : vec3( 0.0, 1.0, 0.0 );
         vec3 hit = wall ? mix( last, q, 0.3 ) : vec3( last.x, h + 0.4, last.z );
-        vec3 own = wall ? textureLod( tWall, at( q.xz ), 0.0 ).rgb : textureLod( tRoof, seen( q.xz ), 2.0 ).rgb;
+        vec3 own = wall ? textureLod( tWall, at( q.xz ), 0.0 ).rgb * ${FRONT} : textureLod( tRoof, seen( q.xz ), 2.0 ).rgb;
         vec4 sky = textureLod( tSky, cell( hit + n ), 0.0 );
         float open = clamp( sky.a * 0.5 + dot( n, sky.rgb - 0.5 ), 0.0, 1.0 );
-        vec3 old = textureLod( tBefore, cell( hit + n ), 0.0 ).rgb;
-        vec3 e = old * old * ( 1.0 - open ) / max( 0.2, 1.0 - sky.a * 0.5 );
+        vec3 e = former( cell( hit + n ) ) * ( 1.0 - open ) / max( 0.2, 1.0 - sky.a * 0.5 );
         if ( uFromSun ) e += max( 0.0, dot( n, uSun ) ) * ( uSun.y > 0.0 ? sunlit( hit + n * 0.6 ) : 0.0 );
         else e += vec3( open );
-        sum += own * e;
+        e *= own;
+        sum += e;
+        float l = dot( e, vec3( 0.3, 0.6, 0.1 ) );
+        way += d * l;
+        weight += l;
         break;
       }
       before = h;
@@ -127,7 +140,7 @@ void main() {
       s *= 1.44;
     }
   }
-  result = vec4( sqrt( min( sum / float( N ) / ( uFromSun ? 1.3 : 1.0 ), 1.0 ) ), 1.0 );
+  result = uWay ? vec4( way / max( weight, 1e-4 ) * 0.5 + 0.5, 1.0 ) : vec4( sqrt( min( sum / float( N ) / ( uFromSun ? ${SUN_MOST.toFixed(2)} : 1.0 ), 1.0 ) ), 1.0 );
 }`;
 
 const LAMP_VERT = /* glsl */ `
@@ -206,6 +219,8 @@ export interface GridSource {
   /** leaves the coarse shapes of the whole city visible */
   coarsen: () => void;
 }
+/** how much of their drawing's brightness lawns and paths have with the scans, see shading.ts */
+const LAID: Record<string, THREE.Color> = { G_LAWN: new THREE.Color(0.38, 0.41, 0.3), G_PATH: new THREE.Color(0.62, 0.59, 0.54), G_SOIL: new THREE.Color(0.7, 0.65, 0.58), G_CONCRETE: new THREE.Color(0.75, 0.75, 0.75) };
 /** triangles seen from above in one go */
 const SHARE = 6e5;
 
@@ -283,9 +298,13 @@ void main() {
   white.needsUpdate = true;
   /** the bare colour of a material; the real ones would each compile a second program just for this picture */
   const flatOf = (m: THREE.Material) => {
-    const { color, map, vertexColors, side } = m as THREE.MeshStandardMaterial;
+    const { color, map, vertexColors, side, defines, userData } = m as THREE.MeshStandardMaterial;
     map?.updateMatrix();
-    return new THREE.ShaderMaterial({ vertexShader: flatVertex, fragmentShader: flatFragment, uniforms: { tMap: { value: map ?? white }, uMap: { value: map?.matrix ?? new THREE.Matrix3() }, uColor: { value: color ?? new THREE.Color(1, 1, 1) } }, vertexColors, side });
+    // what the shaders make of it later
+    const own = (color ?? new THREE.Color(1, 1, 1)).clone(), k = Object.keys(LAID).find((f) => defines && f in defines);
+    if (userData.mean) own.multiply(userData.mean as THREE.Color);
+    else if (k) own.multiply(LAID[k]);
+    return new THREE.ShaderMaterial({ vertexShader: flatVertex, fragmentShader: flatFragment, uniforms: { tMap: { value: map ?? white }, uMap: { value: map?.matrix ?? new THREE.Matrix3() }, uColor: { value: own } }, vertexColors, side });
   };
 
   /** a few meshes at a time, where they stand */
@@ -374,28 +393,32 @@ void main() {
   wall.minFilter = THREE.LinearFilter;
 
   // --- grids ---------------------------------------------------------------------------------------------------------------
-  const grid = (cell: number, type: THREE.TextureDataType = THREE.UnsignedByteType) => {
-    const t = new THREE.WebGL3DRenderTarget(Math.round(w / cell), Math.round(h / cell), LAYERS, { depthBuffer: false });
+  const grid = (cell: number, type: THREE.TextureDataType = THREE.UnsignedByteType, halves = 1) => {
+    const t = new THREE.WebGL3DRenderTarget(Math.round(w / cell), Math.round(h / cell), LAYERS * halves, { depthBuffer: false });
     // three drops texture options for 3D targets
     Object.assign(t.texture, { ...flat, type });
     return t;
   };
   const sky = grid(FINE);
-  const skyBounce = [grid(COARSE), grid(COARSE)];
-  const sunBounce = [grid(COARSE), grid(COARSE), grid(COARSE)];
+  // colours below, the ways the light comes above
+  const twofold = () => grid(COARSE, THREE.UnsignedByteType, 2);
+  const skyBounce = twofold();
+  const sunBounce = [twofold(), twofold()];
+  /** for the bounces before the last one, of the sky and of the sun */
+  const spare = grid(COARSE);
   const lampLight = grid(FINE);
   const lampDir = grid(FINE);
 
   const shared = { tTop: { value: top.texture }, tGround: { value: ground }, tRoof: { value: roof.texture }, tWall: { value: wall }, uBox: { value: box }, uLayer: { value: 0 } };
   const skyMat = material(SKY, shared);
-  const bounceMat = material(BOUNCE, { ...shared, tSky: { value: sky.texture }, tBefore: { value: null }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uFromSun: { value: false } });
+  const bounceMat = material(BOUNCE, { ...shared, tSky: { value: sky.texture }, tBefore: { value: null }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uFromSun: { value: false }, uWay: { value: false }, uPart: { value: 1 } });
   const lampMat = material(LAMP, { ...shared, uDirection: { value: false } }, LAMP_VERT);
   Object.assign(lampMat, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, side: THREE.DoubleSide });
   const packMat = material(PACK, { ...shared, tLight: { value: null }, uDirection: { value: false } });
 
   /** a layer of a large map is drawn in strips, so that no frame waits for the graphics card */
   const strips = Math.max(1, Math.round((w * h) / 2.5e6));
-  const layers = (target: () => THREE.WebGL3DRenderTarget, mat: THREE.ShaderMaterial, set: () => void, what: THREE.Object3D = stage, cut = strips): Job[] =>
+  const layers = (target: () => THREE.WebGL3DRenderTarget, mat: THREE.ShaderMaterial, set: () => void, what: THREE.Object3D = stage, cut = strips, above = 0): Job[] =>
     Array.from({ length: LAYERS * cut }, (_, i) => () => {
       const k = Math.floor(i / cut), to = target();
       set();
@@ -404,7 +427,7 @@ void main() {
       renderer.autoClear = false;
       to.scissorTest = cut > 1;
       if (cut > 1) to.scissor.set(0, Math.floor(((i % cut) * to.height) / cut), to.width, Math.ceil(to.height / cut) + 1);
-      renderer.setRenderTarget(to, k);
+      renderer.setRenderTarget(to, k + above);
       renderer.render(what, camera);
       to.scissorTest = false;
     });
@@ -414,19 +437,26 @@ void main() {
   const lastSun = new THREE.Vector3();
   let front = 0;
   let fading = 0;
-  const spare = () => sunBounce[2];
+
+  /** one bounce into a grid, and with it the ways it comes from if that has room for them */
+  const bounce = (fromSun: boolean, before: () => THREE.WebGL3DRenderTarget, into: () => THREE.WebGL3DRenderTarget): Job[] =>
+    Array.from({ length: into().depth / LAYERS }, (_, half) =>
+      layers(into, bounceMat, () => {
+        const u = bounceMat.uniforms, b = before();
+        u.tBefore.value = b.texture;
+        u.uPart.value = LAYERS / b.depth;
+        u.uSun.value.copy(lastSun);
+        u.uFromSun.value = fromSun;
+        u.uWay.value = half === 1;
+      }, stage, strips, half * LAYERS)
+    ).flat();
 
   const bakeSun = (dir: THREE.Vector3) => {
     sunBusy = true;
     lastSun.copy(dir);
     const back = sunBounce[1 - front];
-    const set = (before: THREE.WebGL3DRenderTarget) => () => {
-      const u = bounceMat.uniforms;
-      u.tBefore.value = before.texture;
-      u.uSun.value.copy(lastSun);
-      u.uFromSun.value = true;
-    };
-    jobs.push(...layers(spare, bounceMat, set(sunBounce[front])), ...layers(() => back, bounceMat, set(spare())), () => {
+    const now = sunBounce[front];
+    jobs.push(...bounce(true, () => now, () => spare), ...bounce(true, () => spare, () => back), () => {
       front = 1 - front;
       fading = front ? 1 : -1;
       sunBusy = false;
@@ -486,21 +516,15 @@ void main() {
   const look = () => jobs.push(
     shot,
     ...layers(() => sky, skyMat, () => {}),
-    ...layers(() => skyBounce[1], bounceMat, () => {
-      bounceMat.uniforms.tBefore.value = skyBounce[0].texture;
-      bounceMat.uniforms.uFromSun.value = false;
-    }),
-    ...layers(() => skyBounce[0], bounceMat, () => {
-      bounceMat.uniforms.tBefore.value = skyBounce[1].texture;
-      bounceMat.uniforms.uFromSun.value = false;
-    })
+    ...bounce(false, () => skyBounce, () => spare),
+    ...bounce(false, () => spare, () => skyBounce)
   );
   look();
 
   G.gBox.value.copy(box);
   G.gGround.value = ground;
   G.gSky.value = sky.texture;
-  G.gSkyBounce.value = skyBounce[0].texture;
+  G.gSkyBounce.value = skyBounce.texture;
   G.gSunBounceA.value = sunBounce[0].texture;
   G.gSunBounceB.value = sunBounce[1].texture;
 
