@@ -152,7 +152,7 @@ export function market16(p: Part): void {
   const L = 22, S: Pt2 = [3.78, 6.99], slim = [2.2, 5.0, 7.9, 10.6, 13.3, 16.1]; storeys16(p, 0, L, slim, 19.9);
   for (const o of LEDGES16) p.run([[0, 0], [L, 0]], o, EDGE16); p.box('metal#8b9290', 0, L + 0.42, 27.6, 27.64, 0, 0.44);
   const ends = [0.25, ...slim.flatMap((x) => [x - 0.52, x + 0.52]), 18.95, 20.75, L], show = [JUG, OX, SOWER, SHEAVES, MOWER, APPLES, CARVER]; p.box(EDGE16, 0, 0.25, 3.3, 7, 0, 0.05);
-  show.forEach((f, i) => graffito(p, ends[i * 2], ends[i * 2 + 1], ...S, 0.13, f())); graffito(p, 20.75, L, ...S, 0.13, LAMBS());
+  show.forEach((f, i) => graffito(p, ends[i * 2], ends[i * 2 + 1], ...S, 0.13, f())); graffito(p, 20.75, L + 0.126, ...S, 0.13, LAMBS());
   for (const x of slim) recess16(p, x - 0.52, x + 0.52, ...S, 1); recess16(p, 18.95, 20.75, ...S, 2);
   // below: white stone, the restaurant in olive frames on the left, the shop for bags at the corner
   const white: Mat = '#d9d8d2', green: Mat = 'metal#59603f', inn: Shop = { kind: 'restaurant', from: 0.6, width: 16, seed: 0.33 }; p.box(white, 0, L, 3.28, 3.78, 0, 0.1);
