@@ -1,13 +1,13 @@
 import type { Pt2 } from '../../../types';
-import { pilaster } from '../../heroes/eastKit';
+import { pilaster, statue } from '../../heroes/eastKit';
 import { frame, scrollwork, shell, swag } from '../../heroes/palaceKit';
-import { Part, type Mat } from '../../heroes/iconicKit';
-import { mask } from '../../heroes/ringOrnament';
+import { Part, type Mat, type V3 } from '../../heroes/iconicKit';
+import { mask, rosette } from '../../heroes/ringOrnament';
 import { shield } from '../../landmarks/arkaden/house';
-import { hooded } from '../../landmarks/arkaden/kit';
+import { hooded, tendril } from '../../landmarks/arkaden/kit';
 import { bracket, stamp } from '../../landmarks/palais-ephrussi/kit';
 import type { Place } from '../plan';
-import { glazed, ledge, pierced, plinth, throat, type Gap, type Shop } from './kaerntnerPieces';
+import { curved, glazed, pierced, plinth, throat, vase, type Gap, type Shop } from './kaerntnerPieces';
 
 /**
  * Things that only one house on Neuer Markt has. A piece that stands at axis -1 and height 0 is drawn in metres of its front:
@@ -166,4 +166,185 @@ export function ground16(p: Part, L: number, x1: number): void {
     else glazed(p, cafe, a, b, 0.3, 2.82, -0.14, black, 2);
   }
   p.ball('metal#c8bf9e', [0.5 + w * 2, 1.75, 0.13], [0.2, 0.32, 0.03], 14); p.text('#3b3a30', 'OBERLAA', 0.5 + w * 2, 1.7, 0.07, 0.165, 0, 6);
+}
+
+// ---------------------------------------------------------------- number 17, Herrnhuterhaus
+
+const YELLOW: Mat = '#ddd3b8', SNOW: Mat = '#deddd8', STEEL: Mat = 'metal#2f3a41', RAIL: Mat = 'iron#4a3b30';
+/** courses of white plaster on yellow, left free round windows */
+function whites(p: Part, x0: number, x1: number, y0: number, y1: number, wins: Array<[number, number, number, number]>): void {
+  const n = Math.round((y1 - y0) / 0.66), h = (y1 - y0) / n;
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [y0 + i * h, y0 + i * h + h * 0.5]; let x = x0;
+    for (const [c, w, lo, hi] of [...wins].sort((s, t) => s[0] - t[0])) { if (hi < a || lo > b) continue; if (c - w > x) p.box(SNOW, x, c - w, a, b, 0, 0.05); x = c + w; }
+    if (x1 > x) p.box(SNOW, x, x1, a, b, 0, 0.05);
+  }
+}
+/** hanging flowers under a head with a crown of roses */
+function flowers(p: Part, x: number, y1: number, y0: number): void {
+  stamp(p, `nm17fl${(y1 - y0).toFixed(1)}`, x, y1, 0, (q) => {
+    q.box(SNOW, -0.3, 0.3, -0.62, 0.1, 0, 0.12); mask(q, SNOW, 0, -0.18, 0.14, 0.55, false);
+    q.detail(0.1, () => {
+      for (let k = 0; k < 7; k++) { const a = Math.PI * (0.06 + (0.88 * k) / 6); rosette(q, SNOW, Math.cos(a) * 0.4, 0.06 + Math.sin(a) * 0.26, 0.16, 0.1); }
+      for (const s of [-1, 1]) q.limb(SNOW, [s * 0.18, -0.3, 0.16], [s * 0.42, -0.72, 0.08], 0.1, 0.05, 6);
+      mask(q, SNOW, 0, -1.0, 0.1, 0.42, true);
+      const n = Math.round((y1 - y0 - 1.3) / 0.2);
+      for (let k = 0; k < n; k++) { const y = -1.35 - k * 0.2, w = 0.26 * (1 - (0.6 * k) / n); for (const s of [-1, 0, 1]) q.ball(SNOW, [s * w * 0.72 + (k % 2 ? 0.03 : -0.03), y + (s ? 0 : 0.08), 0.07], [0.11, 0.1, 0.07], 5); }
+    });
+  });
+}
+/** band of dense white vine */
+function vines(p: Part, x0: number, x1: number, y0: number, y1: number, z: number): void {
+  const h = y1 - y0, y = (y0 + y1) / 2; p.box('#e2dcc8', x0, x1, y0, y1, 0, z);
+  tendril(p, SNOW, x0, x1, y + h * 0.08, h * 0.9, z);
+  p.detail(0.1, () => { const n = Math.round((x1 - x0) / 0.13); for (let i = 0; i < n; i++) { const k = i * 2.399, u = x0 + ((i + 0.5) * (x1 - x0)) / n, v = y + Math.sin(k) * h * 0.38; p.limb(SNOW, [Math.max(x0 + 0.06, u - 0.09), v - Math.cos(k) * 0.07, z + 0.02], [Math.min(x1 - 0.06, u + 0.09), v + Math.cos(k) * 0.07, z + 0.045], 0.05, 0.035, 5); } });
+}
+/** oval window in a hood of sheet metal */
+function oval17(p: Part, x: number, y: number, z: number, back: number): void {
+  const n = 18, at = (i: number, rx: number, ry: number, d: number): [number, number, number] => { const a = (i * Math.PI * 2) / n; return [x + Math.cos(a) * rx, y + Math.sin(a) * ry, d]; }, m: Mat = 'metal#6d7780';
+  p.curve(() => { for (let i = 0; i < n; i++) {
+    p.quad(m, at(i, 0.48, 0.84, z), at(i, 0.72, 1.1, z), at(i + 1, 0.72, 1.1, z), at(i + 1, 0.48, 0.84, z)); p.quad(m, at(i, 0.72, 1.1, z), at(i, 0.78, 1.16, z - back), at(i + 1, 0.78, 1.16, z - back), at(i + 1, 0.72, 1.1, z)); p.quad(SNOW, at(i, 0.48, 0.84, z - 0.18), at(i, 0.48, 0.84, z), at(i + 1, 0.48, 0.84, z), at(i + 1, 0.48, 0.84, z - 0.18), 0.8);
+    p.tri('glass#3b4a54', [x, y, z - 0.16], at(i, 0.48, 0.84, z - 0.16), at(i + 1, 0.48, 0.84, z - 0.16));
+  } });
+  p.box('sash#e2e0da', x - 0.47, x + 0.47, y - 0.03, y + 0.03, z - 0.16, z - 0.1);
+}
+
+/** hood that climbs to a point in the middle */
+function peaked(p: Part, m: Mat, x: number, y: number, half: number, rise: number, out: number): void {
+  const path: Pt2[] = [[-1, 0], [-0.72, 0], [-0.58, 0.16], [-0.36, 0.42], [-0.16, 0.8], [0, 1], [0.16, 0.8], [0.36, 0.42], [0.58, 0.16], [0.72, 0], [1, 0]].map(([u, v]) => [x + u * half, y + v * rise]);
+  for (const [lo, hi, d] of [[-0.02, 0.1, out * 0.72], [0.1, 0.2, out]]) for (let i = 0; i + 1 < path.length; i++) { const [a, b] = [path[i], path[i + 1]]; p.prism(m, [[a[0], a[1] + lo], [b[0], b[1] + lo], [b[0], b[1] + hi], [a[0], a[1] + hi]], 0, d); }
+  for (let i = 0; i + 1 < path.length; i++) { const [a, b] = [path[i], path[i + 1]]; p.quad('metal#7d878c', [a[0], a[1] + 0.205, out], [b[0], b[1] + 0.205, out], [b[0], b[1] + 0.215, 0], [a[0], a[1] + 0.215, 0]); }
+}
+/** person of stone who lies on one arm, w long, the feet towards s; with a winged cap or with loose hair */
+export function lying(p: Part, m: Mat, x: number, y: number, z: number, w: number, s: 1 | -1, cap: boolean): void {
+  stamp(p, `lying${m}${s}${cap}`, x, y, z, (g) => {
+    const q = new Part(), v = (a: number, b: number, c: number): V3 => [s * a, b, c];
+    // seat, belly, chest, turned to the street
+    q.ball(m, v(-0.16, 0.1, 0), [0.115, 0.095, 0.1], 10); q.limb(m, v(-0.17, 0.12, 0), v(-0.225, 0.25, 0.01), 0.085, 0.072, 10); q.limb(m, v(-0.225, 0.25, 0.01), v(-0.265, 0.4, 0.015), 0.074, 0.098, 10); q.ball(m, v(-0.268, 0.4, 0.015), [0.115, 0.065, 0.08], 10);
+    for (const k of [-1, 1]) q.ball(m, v(-0.262 + k * 0.045, 0.385, 0.075), [0.042, 0.034, 0.026], 7);
+    // neck and head, looking along the legs
+    q.limb(m, v(-0.27, 0.43, 0.02), v(-0.262, 0.52, 0.03), 0.036, 0.03, 8); q.ball(m, v(-0.252, 0.572, 0.035), [0.045, 0.058, 0.048], 10); q.limb(m, v(-0.21, 0.572, 0.05), v(-0.198, 0.555, 0.055), 0.01, 0.012, 5);
+    if (cap) { q.ball(m, v(-0.258, 0.605, 0.03), [0.055, 0.034, 0.055], 9); for (const k of [-1, 1]) q.limb(m, v(-0.265, 0.61, 0.03 + k * 0.045), v(-0.335, 0.685, 0.03 + k * 0.06), 0.02, 0.008, 5); }
+    else for (let k = 0; k < 7; k++) q.ball(m, v(-0.29 + (k % 3) * 0.03, 0.555 + (k % 4) * 0.024, -0.005 + (k % 2) * 0.05), 0.028, 6);
+    // the arm that carries the body, the other along the hip with a staff
+    q.limb(m, v(-0.355, 0.42, -0.01), v(-0.43, 0.25, 0.0), 0.038, 0.031, 8); q.limb(m, v(-0.43, 0.25, 0), v(-0.4, 0.035, 0.05), 0.031, 0.022, 8); q.ball(m, v(-0.39, 0.03, 0.06), [0.035, 0.02, 0.03], 6);
+    q.limb(m, v(-0.17, 0.42, 0.05), v(-0.06, 0.32, 0.1), 0.036, 0.03, 8); q.limb(m, v(-0.06, 0.32, 0.1), v(0.075, 0.3, 0.12), 0.029, 0.021, 8); q.ball(m, v(0.09, 0.3, 0.12), 0.026, 6);
+    // one leg drawn up, the other stretched out
+    q.limb(m, v(-0.13, 0.11, 0.05), v(0.13, 0.25, 0.06), 0.078, 0.056, 9); q.ball(m, v(0.13, 0.25, 0.06), 0.056, 8); q.limb(m, v(0.13, 0.25, 0.06), v(0.24, 0.05, 0.05), 0.052, 0.03, 8); q.limb(m, v(0.235, 0.03, 0.05), v(0.31, 0.022, 0.06), 0.028, 0.018, 6);
+    q.limb(m, v(-0.12, 0.085, -0.02), v(0.18, 0.085, 0), 0.076, 0.052, 9); q.limb(m, v(0.18, 0.085, 0), v(0.43, 0.045, 0.03), 0.05, 0.028, 8); q.limb(m, v(0.43, 0.04, 0.03), v(0.485, 0.075, 0.045), 0.025, 0.017, 6);
+    // cloth across the lap and down over the block
+    for (let k = 0; k < 8; k++) q.limb(m, v(-0.2 + k * 0.026, 0.19 - k * 0.006, 0.07), v(-0.12 + k * 0.05, 0.02 - (k % 3) * 0.03, 0.115 + (k % 2) * 0.012), 0.022, 0.017, 5);
+    q.limb(m, v(-0.25, 0.17, -0.06), v(-0.06, 0.2, 0.075), 0.034, 0.03, 7);
+    g.add(q, 0, 0, 0, 0, w);
+  });
+}
+
+/** number 17: striped sides, heads with flowers between the windows, a swung gable with an oval window between lying figures */
+export function market17(p: Part): void {
+  const L = 20.7, axes = [1.7, 5.0, 8.6, 12.1, 15.65, 19.0], mid = axes.slice(1, 5), c = 10.35, [e, f] = [3.4, 17.3];
+  // stripes: all of the storey over the shop, only the sides above it
+  whites(p, 0, L, 9.0, 11.8, axes.map((x, i) => [x, i % 5 ? 1.12 : 0.78, 8.6, 11.9]));
+  for (const [a, b, x] of [[0, e, axes[0]], [f, L, axes[5]]]) {
+    whites(p, a, b, 13.0, 16.4, [[x, 0.78, 12.9, 16.5]]); whites(p, a, b, 16.8, 18.9, [[x, 0.78, 16.6, 19]]);
+    // reliefs between the first two storeys, a tablet over the next window
+    tendril(p, SNOW, a + 0.35, b - 0.3, 12.55, 0.7, 0.03); shield(p, SNOW, x, 12.55, 0.04, 0.7, 0.62);
+    p.box(SNOW, x - 0.52, x + 0.52, 15.62, 16.28, 0, 0.05); frame(p, SNOW, x - 0.42, x + 0.42, 15.7, 16.2, 0.05, 0.05, 0.04);
+    p.box(SNOW, a, a + 0.12, 9, 19, 0, 0.05); p.box(SNOW, b - 0.12, b, 9, 19, 0, 0.05);
+  }
+  p.run([[0, 0], [L, 0]], [[0, 11.86], [0.06, 11.9], [0.1, 12.0], [0.06, 12.04], [0, 12.06]], SNOW);
+  for (const x of mid) {
+    p.box(SNOW, x - 0.95, x + 0.95, 12.42, 12.92, 0, 0.09); for (const s of [-1, 1]) p.arc(SNOW, x + s * 0.86, 12.46, 0, 0.13, 0, 0.12, 0, Math.PI * 2, 10);
+    peaked(p, SNOW, x, 15.88, 1.16, 0.46, 0.4); shell(p, SNOW, x, 15.62, 0.05, 0.34); for (const s of [-1, 1]) { bracket(p, SNOW, x + s * 0.98, 15.36, 15.88, 0, 0.26, 0.22); p.limb(SNOW, [x + s * 0.32, 15.62, 0.06], [x + s * 0.72, 15.5, 0.05], 0.07, 0.03, 5); }
+  }
+  for (let i = 0; i < 3; i++) flowers(p, (mid[i] + mid[i + 1]) / 2, 19.85, 16.75);
+  for (const x of [e + 0.02, f - 0.02]) flowers(p, x, 19.5, 18.0);
+  vines(p, 0.02, L - 0.02, 18.98, 19.9, 0.05);
+  // plaster shells under the eaves
+  p.detail(0.1, () => { for (let i = 0; i < 12; i++) { const x = 0.9 + (i * (L - 1.8)) / 11; frame(p, SNOW, x - 0.6, x + 0.6, 22.92, 23.32, 0, 0.09, 0.05); rosette(p, SNOW, x + 0.86, 23.12, 0.02, 0.17); } });
+  // attic: blocks at the sides, between them the gable
+  for (const [a, b] of [[0, e], [f, L]]) { p.box(YELLOW, a, b, 24.1, 25.72, -0.1, 0.24, true); p.box(SNOW, a - 0.05, b + 0.05, 25.72, 25.84, -0.15, 0.32, true); p.box(SNOW, a + 0.35, b - 0.35, 24.75, 25.45, 0.24, 0.262); }
+  const half: Pt2[] = [[e, 25.73], [4.2, 25.75], [5.0, 25.95], [5.8, 26.3], [6.4, 26.65], [7.2, 27.05], [8.0, 27.4], [8.9, 27.68], [c, 27.85]], arch: Pt2[] = [...half, ...half.slice(0, -1).reverse().map(([x, y]): Pt2 => [2 * c - x, y])];
+  curved(p, SNOW, YELLOW, [[f, 24.1], ...arch.slice().reverse(), [e, 24.1]], -0.1, 0.16, 0.12);
+  for (const s of [-1, 1]) {
+    // white fields that follow the swing
+    const o: Pt2[] = [[3.75, 24.75], [6.35, 24.75], [6.35, 26.25], [5.8, 25.95], [5.0, 25.6], [4.2, 25.42], [3.75, 25.42]].map(([x, y]): Pt2 => [s < 0 ? x : 2 * c - x, y]); p.prism(SNOW, s < 0 ? o : o.reverse(), 0.16, 0.18);
+    // cloth from the urn to bunches of roses, ribbons under them
+    const at = (t: number): [number, number, number] => [c + s * (0.55 + t * 3.0), 27.85 - t * 0.75 - Math.sin(t * Math.PI) * 0.62, 0.26]; const w = (t: number): number => 0.17 + 0.1 * Math.sin(t * Math.PI);
+    for (let k = 0; k < 8; k++) for (const d of [-0.12, 0.1]) p.limb(SNOW, at(k / 8).map((v, i) => v + (i === 1 ? d : 0)) as [number, number, number], at((k + 1) / 8).map((v, i) => v + (i === 1 ? d : 0)) as [number, number, number], w(k / 8), w((k + 1) / 8), 6);
+    for (const [x, y, r] of [[3.55, 27.1, 0.24], [1.75, 27.78, 0.24]]) for (let k = 0; k < 6; k++) { const a = k * 1.05; p.ball(SNOW, [c + s * x + Math.cos(a) * r, y + 0.12 + Math.sin(a) * r * 0.8, 0.2], [0.17, 0.15, 0.15], 6); }
+    p.arc(SNOW, c + s * 3.55, 26.45, 0.1, 0.17, 0.16, 0.24, 0, Math.PI * 2, 12);
+    for (let k = 0; k < 7; k++) { const g = (t: number): [number, number, number] => [c + s * (3.5 - t * 1.15), 25.75 - t * 0.5 + Math.sin(t * 9) * 0.22, 0.19]; p.limb(SNOW, g(k / 7), g((k + 1) / 7), 0.07, 0.07, 5); }
+    p.limb(SNOW, [c + s * 3.55, 26.9, 0.22], [c + s * 3.55, 25.7, 0.2], 0.1, 0.05, 6);
+    lying(p, '#b4aea2', c + s * 8.75, 25.98, 0.02, 2.75, s < 0 ? 1 : -1, s > 0); p.box('#b4aea2', c + s * 8.7 - 1.45, c + s * 8.7 + 1.45, 25.84, 26.0, -0.2, 0.36, true);
+    // carved leaves round the window
+    p.detail(0.1, () => { for (let k = 0; k < 9; k++) { const a = -0.8 + k * 0.29, u = [c + s * Math.cos(a) * 1.46, 25.7 + Math.sin(a) * 1.4], e = 0.2 + 0.16 * (k % 2); for (const t of [-0.7, 0.1, 0.9]) p.limb(SNOW, [u[0], u[1], 0.2], [u[0] + s * Math.cos(a + t) * e, u[1] + Math.sin(a + t) * e, 0.24], 0.075, 0.03, 5); if (k % 3 === 1) rosette(p, SNOW, u[0] + s * Math.cos(a) * 0.2, u[1] + Math.sin(a) * 0.2, 0.22, 0.14); } });
+    oval17(p, c + s * 5.3, 28.05, -0.75, 1.6);
+  }
+  // deep oval window under a curled keystone
+  p.arc(YELLOW, c, 25.72, 0.95, 1.3, 0.16, 0.42, 0, Math.PI * 2, 26); p.arc(SNOW, c, 25.72, 1.24, 1.36, 0.16, 0.48, 0, Math.PI * 2, 26); p.arc('glass#3b4a54', c, 25.62, 0, 0.97, 0.1, 0.18, 0, Math.PI * 2, 24); p.arc(SNOW, c, 25.62, 0.9, 0.98, 0.16, 0.24, 0, Math.PI * 2, 24);
+  for (const x of [-0.14, 0.14]) p.box('sash#e6e4de', c + x - 0.06, c + x + 0.06, 24.72, 26.54, 0.16, 0.24); bracket(p, SNOW, c, 26.55, 27.3, 0.2, 0.42, 0.36); mask(p, SNOW, c, 27.25, 0.4, 0.42, false);
+  // urn with roses
+  p.box(SNOW, c - 0.55, c + 0.55, 27.7, 28.0, -0.2, 0.42, true); p.box(SNOW, c - 0.38, c + 0.38, 28.0, 28.55, -0.15, 0.35, true); vase(p, SNOW, c, 28.55, 0.1, 1.05); for (let k = 0; k < 9; k++) p.ball(SNOW, [c + Math.cos(k * 0.7) * 0.32, 29.65 + (k % 3) * 0.16, 0.1 + Math.sin(k * 0.7) * 0.28], 0.17, 6); p.ball(SNOW, [c, 30.1, 0.1], 0.18, 6);
+  for (const d of [-0.035, 0, 0.035]) p.text('#1f4b9c', 'PENSION NEUER MARKT', c + d, 12.08 + Math.abs(d) * 0.3, 0.66, 0.22, 0.05, 7.7); p.box('metal#5c6062', c - 5.0, c + 5.0, 12.16, 12.19, 0.1, 0.2); p.box('metal#5c6062', c - 5.0, c + 5.0, 12.6, 12.63, 0.1, 0.2);
+  // terrace on the ridge
+  const [u, v] = [c - 4.3, c + 4.3]; p.box('#d9ccaa', u, v, 33.2, 34.35, -8.4, -7.3, true); p.box(SNOW, u - 0.05, v + 0.05, 34.35, 34.45, -8.45, -7.25, true);
+  for (let i = 0; i < 9; i++) { const x = u + 1.0 + (i * (v - u - 2.0)) / 8; p.box(SNOW, x - 0.3, x + 0.3, 33.5, 34.05, -7.3, -7.28); p.arc(SNOW, x, 34.02, 0, 0.3, -7.3, -7.28, 0, Math.PI, 8); }
+  for (const x of [u, v]) { p.box(SNOW, x - 0.5, x + 0.5, 33.0, 34.6, -8.4, -7.1, true); p.box(SNOW, x - 0.32, x + 0.32, 34.6, 35.3, -8.1, -7.4, true); p.lathe(SNOW, [[0.34, 35.3], [0.3, 35.5], [0.1, 36.0], [0, 36.05]], x, -7.75, 8); p.limb('metal#8b9196', [x, 36, -7.75], [x, 39.8, -7.75], 0.04, 0.02, 5); }
+  p.railing('iron#3a4348', u + 0.8, v - 0.8, 34.45, 1.05, -7.6, 0.5, 0.03);
+}
+
+/** picture on yellow cloth, an old engraving: from the street only its greys and hatching can be made out */
+function screen(p: Part, x0: number, x1: number, y0: number, y1: number, z: number, seed: number): void {
+  p.flat('#d0ab38', x0, x1, y0, y1, z); const [w, h] = [x1 - x0, y1 - y0], die = (k: number): number => { const v = Math.sin(k * 12.99 + seed * 78.2) * 43758.5; return v - Math.floor(v); };
+  p.detail(0.06, () => {
+    // figures and trees as uneven patches, wide at the foot
+    for (let k = 0; k < 9; k++) {
+      const c = x0 + ((k + 0.25 + die(k) * 0.5) * w) / 9, r = h * (0.18 + die(k + 20) * 0.12), top = 0.45 + die(k + 30) * 0.45, tone: Mat = (['#b6952f', '#a5872c', '#8c7428'] as const)[k % 3];
+      const o: Pt2[] = [[-1.2, 0], [1.3, 0], [0.9, 0.35], [1.0, 0.55], [0.55, 0.72], [0.4, 0.95], [-0.1, 1], [-0.5, 0.86], [-0.6, 0.62], [-1.0, 0.45], [-0.8, 0.2]].map(([u, v], i): Pt2 => [Math.min(x1 - 0.02, Math.max(x0 + 0.02, c + u * r * (0.8 + die(k * 11 + i) * 0.4))), y0 + 0.02 + v * top * h]);
+      const m: Pt2 = [c, y0 + top * h * 0.45]; for (let i = 0; i < o.length; i++) { const [a, b] = [o[i], o[(i + 1) % o.length]]; p.tri(tone, [m[0], m[1], z + 0.004 + k * 0.0003], [a[0], a[1], z + 0.004 + k * 0.0003], [b[0], b[1], z + 0.004 + k * 0.0003]); }
+      for (let i = 0; i < 9; i++) { const y = y0 + (0.08 + i * 0.1) * top * h, l = r * (0.5 + die(k * 5 + i) * 0.5), u = c + (die(k * 7 + i) - 0.5) * r * 0.5; p.quad('#6a5822', [Math.max(x0, u - l), y, z + 0.009], [Math.min(x1, u + l), y + 0.05, z + 0.009], [Math.min(x1, u + l), y + 0.066, z + 0.009], [Math.max(x0, u - l), y + 0.022, z + 0.009]); }
+    }
+    for (let k = 0; k < 22; k++) { const a = x0 + die(k + 50) * w * 0.85, y = y0 + (0.6 + die(k + 90) * 0.36) * h, l = 0.2 + die(k + 130) * w * 0.12; p.quad('#ac8d2e', [a, y, z + 0.003], [Math.min(x1, a + l), y + 0.03, z + 0.003], [Math.min(x1, a + l), y + 0.048, z + 0.003], [a, y + 0.014, z + 0.003]); }
+  });
+}
+/** number 17, ground floor to the square: a glass hall two storeys high before the house, a balcony on its roof */
+export function ground17(p: Part): void {
+  const L = 20.7, foot: Pt2[] = [[2.1, 0], [2.3, 1.3], [3.5, 2.3], [15.7, 2.0], [16.5, 1.0], [16.62, 0]], low: Shop = { kind: 'supermarket', from: 0, width: 13, seed: 0.44 }, high: Shop = { kind: 'food', from: 0, width: 13, seed: 0.71, floor: 4.3 };
+  for (let i = 0; i + 1 < foot.length; i++) p.on(foot[i], foot[i + 1], (q, l) => {
+    const front = i === 2, n = front ? 8 : 1; q.box(STEEL, 0, l, -0.4, 0.12, -0.2, 0.02);
+    for (const [a, b] of [[1.85, 2.1], [4.05, 4.62], [5.72, 6.1], [7.72, 8.5]]) q.box(STEEL, -0.02, l + 0.02, a, b, -0.25, 0.05); q.box('metal#8c9192', -0.02, l + 0.02, 5.68, 5.72, 0, 0.08); q.box('metal#8c9192', -0.02, l + 0.02, 4.03, 4.06, 0, 0.08);
+    for (let k = 0; k <= n; k++) { const x = Math.min(l - 0.05, Math.max(0.05, (k * l) / n)); q.box(STEEL, x - (front && k === 4 ? 0.22 : 0.05), x + (front && k === 4 ? 0.22 : 0.05), 0, 8.5, -0.2, 0.04); }
+    glazed(q, low, 0.05, l - 0.05, 0.1, 1.86, -0.08, STEEL, n, front ? [3, 4] : []); glazed(q, high, 0.05, l - 0.05, 4.62, 5.72, -0.08, STEEL, n); q.flat('glass#27323a', 0.05, l - 0.05, 2.1, 4.05, -0.08); q.flat('glass#27323a', 0.05, l - 0.05, 6.1, 7.72, -0.08);
+    if (front) for (const [a, b, s] of [[0.5, l / 2 - 0.24, 0.3], [l / 2 + 0.24, l - 0.5, 0.8]]) { screen(q, a, b, 6.12, 7.7, 0.02, s); screen(q, a, b, 2.12, 4.03, 0.02, s + 0.1); }
+    if (front) { q.text('#2f2a1c', 'CORSO', l - 1.45, 7.05, 0.3, 0.03, 0, 6.6, true); q.box('#b5301f', l - 1.62, l - 1.28, 7.42, 7.54, 0.03, 0.04); }
+    // balcony over it: a slab of stone, rails with rings of iron
+    q.box('#8f8c84', -0.12, l + 0.12, 8.5, 8.62, -0.4, 0.2, true); q.box('#9c9990', -0.16, l + 0.16, 8.62, 8.68, -0.4, 0.26, true);
+    for (const y of [8.78, 9.2, 9.36, 9.6]) q.box(RAIL, -0.04, l + 0.04, y, y + 0.03, 0.08, 0.11); const m = Math.max(2, Math.round(l / 0.26));
+    q.detail(0.03, () => { for (let k = 0; k <= m; k++) { const x = (k * l) / m; q.box(RAIL, x - 0.01, x + 0.01, 8.68, 9.62, 0.085, 0.105); if (k < m) { q.arc(RAIL, x + l / m / 2, 9.29, 0.045, 0.07, 0.085, 0.105, 0, Math.PI * 2, 8); q.quad(RAIL, [x + 0.05, 9.0, 0.1], [x + l / m / 2, 8.8, 0.1], [x + l / m - 0.05, 9.0, 0.1], [x + l / m / 2, 9.12, 0.1]); } } });
+    q.box(RAIL, -0.02, 0.03, 8.68, 9.72, 0.06, 0.12); q.ball(RAIL, [0, 9.76, 0.09], 0.05, 6);
+  });
+  // stone piers beside it with tall panes in green steel
+  for (const [a, b, x, w] of [[0, 2.1, 1.22, 1.15], [16.62, L, 18.95, 1.8]]) {
+    const o: Gap = { x, w, lo: 0, hi: 7.4 }, green: Mat = 'metal#5e7a74'; pierced(p, '#d8d6cf', a, b, -0.5, 8.55, [o], 0.36); p.courses('#d8d6cf', a, b, 0.6, 7.3, 0, 0.03, 0.6, [{ ...o, w: w + 0.1 }], 0, 0.045); plinth(p, '#a8a59c', a, b, 0.5, 0.06, [o]);
+    glazed(p, { ...low, seed: 0.2 }, x - w / 2, x + w / 2, 0.05, 2.6, -0.3, green, 1, [0], 0.09); glazed(p, { ...high, seed: 0.33 }, x - w / 2, x + w / 2, 3.1, 5.6, -0.3, green, 1, [], 0.09); p.flat('glass#33454a', x - w / 2, x + w / 2, 5.6, 7.4, -0.3); for (const y of [2.6, 5.6]) p.box(green, x - w / 2, x + w / 2, y, y + (y < 3 ? 0.5 : 0.12), -0.32, -0.2);
+    for (const s of [-1, 1]) bracket(p, SNOW, x + s * (w / 2 + 0.02), 7.5, 8.0, 0, 0.26, 0.2); p.box(SNOW, x - w / 2 - 0.2, x + w / 2 + 0.2, 8.0, 8.16, 0, 0.34); p.box(SNOW, x - w / 2, x + w / 2, 7.45, 7.95, 0, 0.05);
+    p.run([[a, 0], [b, 0]], [[0, 8.3], [0.1, 8.36], [0.16, 8.5], [0.16, 8.6], [0, 8.64]], SNOW);
+  }
+}
+/** number 17, the round corner: curved glass and a cream band below, a balcony of iron, a statue in a niche */
+export function round17(p: Part, l: number, i: number): void {
+  const shop: Shop = { kind: 'cafe', from: -1, width: 4, seed: 0.3 + i * 0.01 }, cream: Mat = 'metal#cfc4ab';
+  p.box(STEEL, -0.02, l + 0.02, -0.5, 0.25, -0.1, 0.02); glazed(p, shop, 0, l, 0.25, 4.3, 0.0, STEEL, 1, [], 0.05); p.box(cream, -0.02, l + 0.02, 4.3, 5.5, 0, 0.22); p.box(STEEL, -0.02, l + 0.02, 5.5, 5.58, 0, 0.25);
+  glazed(p, { ...shop, kind: 'food', floor: 5.4 }, 0, l, 5.58, 7.5, 0.03, STEEL, 1, [], 0.05); p.box(STEEL, -0.02, l + 0.02, 7.5, 8.4, 0, 0.16); p.box('metal#8c9192', -0.02, l + 0.02, 8.4, 8.6, -0.05, 0.24);
+  const word = ({ 5: 'HERRN', 6: 'HUTER', 7: 'HAUS' } as Record<number, string>)[i]; if (word) p.text('metal#c9c6bc', word, l / 2, 7.8, 0.32, 0.17, 0.04, 6.4);
+  if (i === 6) p.text('#5b2c22', 'CORSO', l / 2, 4.66, 0.42, 0.23, 0.05, 6);
+  if (i > 2 && i < 8) {
+    const z = 0.86; for (const y of [12.4, 12.95, 13.26]) p.box(RAIL, -0.06, l + 0.06, y, y + 0.03, z - 0.015, z + 0.015);
+    p.detail(0.03, () => { const n = Math.round(l / 0.13); for (let k = 0; k <= n; k++) p.box(RAIL, (k * l) / n - 0.009, (k * l) / n + 0.009, 12.34, 13.28, z - 0.01, z + 0.01); for (let k = 0; k < 4; k++) p.arc(RAIL, ((k + 0.5) * l) / 4, 12.68, 0.09, 0.115, z - 0.01, z + 0.012, 0, Math.PI * 2, 10); });
+    p.limb(RAIL, [0, 11.3, 0.03], [0, 12.08, 0.72], 0.035, 0.03, 6); p.limb(RAIL, [0, 11.3, 0.03], [0, 12.08, 0.03], 0.035, 0.03, 6);
+  }
+  if (i === 6) { p.box('#8d8672', l / 2 - 0.42, l / 2 + 0.42, 9.3, 11.2, 0.0, 0.02); p.arc('#8d8672', l / 2, 11.2, 0, 0.42, 0, 0.02, 0, Math.PI, 12); p.arc(SNOW, l / 2, 11.2, 0.42, 0.56, 0, 0.14, 0, Math.PI, 12); for (const s of [-1, 1]) p.box(SNOW, l / 2 + s * 0.49 - 0.07, l / 2 + s * 0.49 + 0.07, 9.3, 11.2, 0, 0.14); p.box(SNOW, l / 2 - 0.6, l / 2 + 0.6, 9.12, 9.3, 0, 0.36); statue(p, '#a39d90', l / 2, 9.3, 0.16, 1.9, 3); }
+  whites(p, 0, l, 9.0, 11.8, i % 2 ? [] : [[l / 2, 0.64, 8.6, 11.95]]);
+  vines(p, 0, l, 19.05, 19.8, 0.03);
+  if (i === 4 || i === 7) { p.box(SNOW, l / 2 - 0.3, l / 2 + 0.3, 26.2, 26.4, -0.4, 0.2, true); vase(p, SNOW, l / 2, 26.4, -0.1, 0.9); for (let k = 0; k < 6; k++) p.ball(SNOW, [l / 2 + Math.cos(k) * 0.24, 27.35 + (k % 2) * 0.16, -0.1 + Math.sin(k) * 0.2], 0.15, 6); }
 }

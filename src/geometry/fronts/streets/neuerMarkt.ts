@@ -94,10 +94,46 @@ const N16: FrontPlan = {
   ],
 };
 
-export const fronts: FrontPlan[] = [N13, N14, N15, N16];
+// ---------------------------------------------------------------- north side
+
+/** number 17, Herrnhuterhaus: cream and white, a swung gable full of garlands, a round corner to Seilergasse, a glass hall before the lower storeys */
+const L17 = 20.7, A17 = [1.7, 5.0, 8.6, 12.1, 15.65, 19.0], ROUND17 = [1.13, 1.61, 1.33, 1.3, 1.5, 1.37, 1.49, 1.06, 1.9];
+const single17 = { 0: { w: 0.95, parts: 1, head: 'none' }, 5: { w: 0.95, parts: 1, head: 'none' } } as const;
+const N17: FrontPlan = {
+  house: 'r2480064', photos: ['commons:Pension Neuer Markt.jpg', 'commons:Neuer Markt, Wien (54520578367).jpg', 'commons:Wien 01 Neuer Markt a.jpg'],
+  shop: 8.55, open: true, bare: range(16, 5), top: 26.5, wall: '#ddd3b8', trim: '#deddd8', rough: '#deddd8', sashes: 'sash#e4e2dc',
+  lines: [
+    ...ROUND17.map((_, i) => ({ edges: [5 + i], at: i % 2 ? [] : [0.5], rows: i === 6 ? { 0: { at: [] } } : undefined })),
+    { edges: range(7, 14), at: part(L17, A17) },
+  ],
+  rows: [
+    { y: [8.55, 12.95], w: 1.65, lo: 8.75, hi: 11.4, frame: 0.24, head: 'key', sill: false, sash: [3, 0], bays: { 0: { w: 0.95, lo: 9.43, sash: [2, 0] }, 5: { w: 0.95, lo: 9.43, sash: [2, 0] } } },
+    { y: [12.95, 16.6], w: 1.65, lo: 13.3, hi: 15.15, frame: 0.2, sash: [3, 0], bays: { 0: { w: 0.95, sash: [2, 0] }, 5: { w: 0.95, sash: [2, 0] } } },
+    { y: [16.6, 20.0], w: 1.65, lo: 16.85, hi: 18.6, frame: 0.22, head: 'key', sash: [3, 0], bays: { 0: { w: 0.95, sash: [2, 0] }, 5: { w: 0.95, sash: [2, 0] } } },
+    { y: [20.0, 24.1], w: 2.1, parts: 2, post: 0.42, lo: 20.42, hi: 22.3, frame: 0.18, sill: false, bays: single17 },
+  ],
+  members: [
+    { is: 'belt', y: [8.45, 8.75], d: 0.12, line: 9 },
+    { is: 'belt', y: [19.95, 20.35], d: 0.26, m: 'wall' },
+    { is: 'cornice', y: [23.42, 24.12], d: 0.62, under: 'teeth', roof: 'metal#8a8f90' },
+    { is: 'belt', y: [12.05, 12.35], d: 0.95, line: [3, 4, 5, 6, 7], m: '#8f8c84' },
+    { is: 'belt', y: [26.02, 26.22], d: 0.16, line: range(9) },
+    ...ROUND17.map((_, i) => ({ is: 'piece', name: `market17r${i}`, line: i, at: -1, y: 0 }) as const),
+    { is: 'piece', name: 'market17', line: 9, at: -1, y: 0 }, { is: 'piece', name: 'market17ground', line: 9, at: -1, y: 0 },
+  ],
+};
+// the round corner has narrow windows, low ones over the eaves; behind the gable stands the foot of the roof
+N17.rows = [
+  ...N17.rows.map((r) => ({ ...r, lines: [9] })), { y: [24.1, 26.5], lines: [9], at: [], wall: '#6b6967' },
+  ...N17.rows.map((r) => ({ ...r, bays: undefined, lines: range(9), w: 0.86, parts: 1, sash: [2, 0] as [number, number], lo: r.lo === 8.75 ? 9.43 : r.lo, frame: 0.16 })), { y: [24.1, 26.1], lines: range(9), w: 0.95, lo: 24.75, hi: 25.35, frame: 0.05, sill: false, sash: [2, 1] },
+];
+N17.lines[6].rows = { 5: { at: [] } };
+
+export const fronts: FrontPlan[] = [N13, N14, N15, N16, N17];
 
 export const pieces: Pieces = {
   market13: (p) => own.market13(p, L13, A13), market13side: (p) => own.side13(p, S13, B13), market13ground: own.ground13,
   market14: own.market14, market15: own.market15, market15ground: own.ground15,
+  ...Object.fromEntries(ROUND17.map((l, i): [string, Pieces[string]] => [`market17r${i}`, (p) => own.round17(p, l, i)])), market17: own.market17, market17ground: own.ground17,
   market16roof: own.roof16, market16ground: (p) => own.ground16(p, L16, 13.8),
 };
