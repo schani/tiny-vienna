@@ -145,7 +145,7 @@ const innitzer = (house: string, wall: string, lines: FrontPlan['lines'], low: P
   members: [{ is: 'belt', y: [7.95, 8.25], d: 0.2, m: '#9f998d' }, { is: 'cornice', y: [24.45, 25.4], d: 1.0, under: 'none', m: wall === '#dddbd4' ? '#cfccc3' : '#b7b0a5', roof: 'metal#7d8488' }, ...members],
 });
 const N8A = innitzer('w93793263', '#dddbd4', [{ edges: [4, 5, 6], n: 7, pad: [2.4, 4.1] }, { edges: [7, 8], n: 5, pad: [3.2, 1.85] }], {}, [
-  { is: 'piece', name: 'stephansplatzMosaic', line: 1, at: 4.86, y: 11.7 },
+  { is: 'piece', name: 'stephansplatzMosaic', line: 1, at: 4.86, y: 11.9 },
 ]);
 const N8 = innitzer('w185832580', '#c2bbb0', [{ edges: [0], n: 5, pad: [1.75, 3.15] }, { edges: [1], n: 8, pad: [1.85, 1.85], rows: { 0: { at: undefined, w: 2.3, lo: 4.6, hi: 7.5, bays: {} } } }], { at: [0.27, 0.62, 0.86], bays: { 0: { w: 7.6, parts: 4, lo: 4.6, hi: 7.5 }, 1: { w: 2.5, lo: 4.6, hi: 7.5 }, 2: { w: 2.5, lo: 4.6, hi: 7.5 } } }, [{ is: 'piece', name: 'stephansplatzSeam8', at: -1, y: 0 }]);
 // the records leave 0.28 m between the two houses
@@ -183,7 +183,6 @@ const N3: FrontPlan = {
     { is: 'pilaster', line: 3, at: [spot(shares(LM, XM), 0.62 / LM), 0.5, spot(shares(LM, XM), 8.05 / LM)], w: 0.95, y: [21.66, 24.4], d: 0.08, order: 'plain' },
     { is: 'piece', name: 'stephansplatzBase3', line: 1, at: -1, y: 0 }, { is: 'piece', name: 'stephansplatzBase3m', line: 3, at: -1, y: 0 },
     { is: 'piece', name: 'stephansplatzPortalChur', line: 1, at: 4, y: 0 },
-    { is: 'seated', line: 1, at: [3.66, 4.34], y: 7.6, h: 2.0, z: 0.85, m: '#9a958a' },
     { is: 'piece', name: 'stephansplatzArms', line: 3, at: 1, y: 11.85 },
     { is: 'piece', name: 'stephansplatzCurls3s', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'stephansplatzCurls3', line: 1, at: -1, y: 0 }, { is: 'piece', name: 'stephansplatzCurls3m', line: 3, at: -1, y: 0 },
     { is: 'piece', name: 'stephansplatzDormers3', line: 1, at: -1, y: 0 }, { is: 'piece', name: 'stephansplatzDormers3m', line: 3, at: -1, y: 0 },
@@ -215,7 +214,6 @@ const N3A: FrontPlan = {
     { is: 'pilaster', line: 0, at: [spot(shares(3.51, X1), 2.65 / 3.51)], w: 0.95, y: [21.66, 24.4], d: 0.08, order: 'plain' },
     { is: 'piece', name: 'stephansplatzBase3w', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'stephansplatzBase3A', line: 2, at: -1, y: 0 },
     { is: 'piece', name: 'stephansplatzPortalChur', line: 2, at: 1, y: 0 },
-    { is: 'seated', line: 2, at: [0.65, 1.34], y: 7.6, h: 2.0, z: 0.85, m: '#9a958a' },
     { is: 'piece', name: 'stephansplatzCurls3w', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'stephansplatzCurls3A', line: 2, at: -1, y: 0 },
     { is: 'piece', name: 'stephansplatzDormers3A', line: 2, at: -1, y: 0 },
   ],
@@ -253,7 +251,7 @@ pieces.stephansplatzDormers4 = dormers([[3.0, 20.0], [13.9, 20.0], [17.6, 20.0]]
 
 // the outline of the two painted houses in the measures of their fronts: x along the front, z out of it
 const PATHB: Array<[number, number]> = [[0, 0], [12.03, 0], [12.67, 0.64], [13.67, 0.87], [14.64, 0.42], [15.31, -0.06], [15.73, -1.14], [15.42, -2.3], [14.65, -3.08], [15.27, -18.52]];
-const LB = 12.03, XB = [1.5, 4.5, 6.0, 7.5, 10.5], OCHRE = '#c4b398', MARBLE = '#a5786c';
+const LB = 12.03, XB = [1.5, 4.5, 6.0, 7.5, 10.5], OCHRE = '#bda486', MARBLE = '#a5786c';
 const LW = 15.45, XW = [1.75, 4.7, 7.65, 10.6, 13.55];
 const facet = (w: number): FrontPlan['lines'][number]['rows'] => ({
   0: null, 1: { w, lo: 10.62, hi: 13.32, frame: 0.1, sill: false, bays: {} }, 2: { w, lo: 15.1, hi: 17.22, frame: 0.1, sill: false, bays: {}, wall: OCHRE },
@@ -262,7 +260,7 @@ const facet = (w: number): FrontPlan['lines'][number]['rows'] => ({
 /** Stock-im-Eisen-Platz 2 / Singerstraße 1, Zum goldenen Becher: ochre stone with faded paintings, a round corner under a lantern, a balcony all along the top floor */
 const NB: FrontPlan = {
   house: 'w185195996', photos: ['commons:Stock im Eisen square - Vienna.jpg', 'commons:Wien - Stefansplatz (42807086240).jpg', 'stephansplatz/furn-13.jpg'],
-  shop: 4.9, top: 25.6, base: '#8f7f6e', wall: OCHRE, trim: '#c9b99f', rough: '#b3a288', sashes: 'sash#5b322d',
+  shop: 4.9, top: 25.6, base: '#8f7f6e', wall: OCHRE, trim: '#c3aa8c', rough: '#a58d72', sashes: 'sash#5b322d',
   lines: [
     { edges: [22, 21], at: shares(LB, XB) },
     { edges: [20], at: [], rows: { 0: null, 1: null, 2: null, 3: null, 4: null } },
@@ -273,7 +271,7 @@ const NB: FrontPlan = {
   rows: [
     { y: [4.9, 9.7], at: shares(LB, [2.2, 5.95, 10.0]), w: 3.7, lo: 5.35, hi: 8.05, parts: 3, post: 0.1, frame: 0, sill: false, wall: '#cfc8ba', trim: 'metal#e3e3df', sashes: 'metal#d4d4d0', bays: { 0: { w: 2.2, parts: 2 } } },
     { y: [9.7, 14.3], w: 1.12, lo: 10.62, hi: 13.4, arch: true, frame: 0.26, sash: [2, 0] },
-    { y: [14.3, 18.45], w: 1.12, lo: 15.05, hi: 17.22, arch: true, frame: 0.26, head: 'key', sash: [2, 0], wall: '#8d847b', bays: { 2: null } },
+    { y: [14.3, 18.45], w: 1.12, lo: 15.05, hi: 17.22, arch: true, frame: 0.26, head: 'key', sash: [2, 0], wall: '#8c7565', bays: { 2: null } },
     { y: [18.45, 21.5], w: 1.05, lo: 18.78, hi: 20.52, frame: 0.14, sill: false, sash: [2, 0], bays: { 2: null } },
     { y: [21.5, 25.1], w: 1.42, lo: 21.92, hi: 24.3, arch: true, parts: 2, post: 0.18, frame: 0.12, sill: false, sash: [1, 0], bays: { 2: null } },
   ],
@@ -291,11 +289,11 @@ const beside = (xs: number[], d: number) => xs.flatMap((x) => [x - d, x + d]);
 pieces.stephansplatzBecherCafe = cafe(LB, [[1.1, 3.3, 2], [4.1, 7.8, 3], [8.15, 11.85, 3]], 5.35, 8.05);
 pieces.stephansplatzBecherPaint = becherPaint([3.0, 9.0], [0.32, 3.0, 6.0, 9.0, 11.7], [3.0, 6.0, 9.0], LB);
 pieces.stephansplatzBecherPaintW = becherPaint(XW.slice(1).map((x) => x - 1.475), XW.slice(1).map((x) => x - 1.475), XW.slice(1).map((x) => x - 1.475), LW, false);
-pieces.stephansplatzBecherConsoles = consoles(beside([1.5, 4.5, 7.5, 10.5], 0.86), 20.0, 21.44, 0.86, '#c0af93', '#c9b99f', 18.64);
-pieces.stephansplatzBecherConsolesW = consoles(beside(XW, 0.86), 20.0, 21.44, 0.86, '#c0af93', '#c9b99f', 18.64);
-pieces.stephansplatzBecherMarbles = marbles([[5.25, 10.95, 12.78], [6.75, 10.95, 12.78], [5.25, 15.05, 16.6], [6.75, 15.05, 16.6]], MARBLE, '#c9b99f');
-pieces.stephansplatzBecherTerrace = terrace(PATHB, 21.85, 1.0, '#c4b398');
-pieces.stephansplatzBecherTurret = becherTurret(PATHB, '#c4b398', MARBLE);
+pieces.stephansplatzBecherConsoles = consoles(beside([1.5, 4.5, 7.5, 10.5], 0.86), 20.0, 21.44, 0.86, '#b89e80', '#c3aa8c', 18.64);
+pieces.stephansplatzBecherConsolesW = consoles(beside(XW, 0.86), 20.0, 21.44, 0.86, '#b89e80', '#c3aa8c', 18.64);
+pieces.stephansplatzBecherMarbles = marbles([[5.25, 10.95, 12.78], [6.75, 10.95, 12.78], [5.25, 15.05, 16.6], [6.75, 15.05, 16.6]], MARBLE, '#c3aa8c');
+pieces.stephansplatzBecherTerrace = terrace(PATHB, 21.85, 1.0, '#bda486');
+pieces.stephansplatzBecherTurret = becherTurret(PATHB, '#bda486', MARBLE);
 pieces.stephansplatzBecherAttic = redAttic(0.1, 11.7, 25.68, 26.95, -0.45, 9);
 pieces.stephansplatzBecherLanterns = lanterns([4.05, 7.95], 10.32, 0.86);
 pieces.stephansplatzGoblet = goblet;
