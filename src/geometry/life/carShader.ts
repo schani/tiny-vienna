@@ -318,6 +318,8 @@ const CLEAR_OUT = /* glsl */ `
   float back = smoothstep( 0.0, 0.15, uWheel.x - 1.7 - vAt.z ) * step( 0.55, fract( vState.x * 5.13 ) );
   float through = cKind == 3 ? 0.96 : mix( 0.7, 0.2, back );
   through *= pow( max( 0.05, faced ), 0.12 ) * ( 1.0 - 1.6 * f * ( 1.0 - f * 0.4 ) );
+  // the next fineness has dark panes: they are dark by the time it comes
+  if ( ! isOrthographic ) through *= 1.0 - 0.9 * smoothstep( 16.0, 33.0, length( vViewPosition ) );
   float veil = ( 1.0 - cClear ) * 0.0 + diffuseColor.a * gSnow;
   float a = clamp( 1.0 - through, 0.03, 1.0 );
   vec3 dust = ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse );

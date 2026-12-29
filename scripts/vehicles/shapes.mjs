@@ -17,7 +17,7 @@ const SIZE = 20, PAINT = 1, GLASS = 2, COVER = 3, SHADE = 10, BEAM = 13, HEAD = 
 const LODS = [
   { most: 34000, error: 0.0008, inner: 0.3, slack: 0.006 },
   { most: 7000, error: 0.005, inner: 0.16, slack: 0.03 },
-  { most: 1700, error: 0.02, inner: 0, slack: 1, closed: true },
+  { most: 2200, error: 0.014, inner: 0, slack: 1, closed: true },
   { most: 420, error: 0.07, inner: 0, slack: 1, closed: true },
 ];
 const bytes = (f) => { const b = readFileSync(WORK + f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
@@ -63,7 +63,16 @@ const pick = (index, test) => { const out = []; for (let t = 0; t < index.length
 
 function lod(m, { most, error, inner, slack, closed }) {
   const clear = (i) => m.kind[i] === GLASS || (m.kind[i] === COVER && !closed);
-  if (closed) m = { ...m, index: pick(m.index, (_t, i) => m.kind[i] !== COVER), inside: m.inside.filter((_v, t) => m.kind[m.index[t * 3]] !== COVER) };
+  if (closed) {
+    // covers in front are left out, those behind become the lamps under them
+    const raw = m.raw.slice(), kind = m.kind.slice(), att = m.att.slice();
+    for (let i = 0; i < m.n; i++) if (kind[i] === COVER && m.pos[i * 3 + 2] < 0) {
+      kind[i] = raw[i * SIZE + 7] = TAIL;
+      [92, 14, 18, 255, 40, 0].forEach((v, k) => { raw[i * SIZE + 12 + k] = v; if (k < 4) att[i * 8 + 3 + k] = v / 255; });
+      att[i * 8 + 7] = TAIL;
+    }
+    m = { ...m, raw, kind, att, index: pick(m.index, (_t, i) => kind[i] !== COVER), inside: m.inside.filter((_v, t) => kind[m.index[t * 3]] !== COVER) };
+  }
   const own = [
     pick(m.index, (t, i) => !m.inside[t] && !clear(i)),
     pick(m.index, (t, i) => m.inside[t] && !clear(i)),
@@ -76,9 +85,36 @@ function lod(m, { most, error, inner, slack, closed }) {
   const outer = join(thin(m, rest, Math.max(most * 0.3, most * (1 - inner) * 0.94 - lamps.length / 3), error), lamps), within = inner ? thin(m, own[1], most * inner, slack) : new Uint32Array(0), panes = thin(m, own[2], most * 0.06 + 60, error);
   // far away the panes are part of the body
   const solid = join(outer, within, ...(closed ? [panes] : [])), glass = closed ? new Uint32Array(0) : panes;
-  return finish(m, solid, glass, shade(m.head.shade, closed ? 2 : 1, m));
+  return finish(m, solid, glass, shade(m.head.shade, closed ? 2 : 1, m), closed ? core(m, most > 1000 ? 14 : 6) : null);
 }
 const join = (...all) => { const out = new Uint32Array(all.reduce((s, a) => s + a.length, 0)); let at = 0; for (const a of all) { out.set(a, at); at += a.length; } return out; };
+
+/** Something dark inside the body: skins this coarse gape at the edges, and nobody may see the street through them. */
+function core(m, parts) {
+  if (m.head.half < 0.3) return null;
+  const { lo, hi, track, R, front, rear } = m.head, z0 = lo[2] + 0.16, z1 = hi[2] - 0.16, corners = [], index = [];
+  const among = (test, of, none) => { let best = -9; for (let i = 0; i < m.n; i++) if (!m.raw[i * SIZE + 6] && test(m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2])) best = Math.max(best, of(m.pos[i * 3], m.pos[i * 3 + 1])); return best < -8 ? none : best; };
+  for (let k = 0; k < parts; k++) {
+    const z = z0 + ((z1 - z0) * k) / (parts - 1), arch = Math.min(Math.abs(z - front), Math.abs(z - rear)) < R + 0.12;
+    const slices = [-0.1, 0, 0.1].map((d) => z + d);
+    const top = Math.min(...slices.flatMap((c) => [0, 0.2, 0.4, 0.6].map((at) => among((x, _y, q) => Math.abs(Math.abs(x) - at) < 0.1 && Math.abs(q - c) < 0.09, (_x, y) => y, 0.7)))) - 0.09;
+    const wide = (y) => Math.max(0.05, Math.min(...slices.map((c) => among((x, h, q) => Math.abs(q - c) < 0.09 && Math.abs(h - y) < 0.1 && Math.abs(x) < m.head.half, (x) => Math.abs(x), 0.5))) - 0.06);
+    const belt = Math.min(0.86, top - 0.05), wheel = 2 * R + 0.06;
+    const ring = [[0.24, 0], [Math.min(wheel, belt - 0.04), 0], [Math.min(wheel, belt - 0.04) + 0.02, 1], [belt, 1], [top, 1]].map(([y, over], n) => [n === 4 ? Math.max(0.05, wide(y - 0.03) - 0.16) : arch && !over ? Math.min(wide(y), track - 0.16) : wide(y), y]);
+    for (const [w, y] of [...ring, ...ring.map(([w, y]) => [-w, y]).reverse()]) {
+      const b = new DataView(new ArrayBuffer(SIZE));
+      [w, y, z].forEach((v, a) => b.setInt16(a * 2, Math.round(v * 1e4), true));
+      b.setInt16(10, 32752, true);
+      [5, 5, 6, 30, 230].forEach((v, a) => b.setUint8(12 + a, v));
+      corners.push(new Uint8Array(b.buffer));
+    }
+  }
+  const N = 10;
+  for (let k = 0; k + 1 < parts; k++) for (let a = 0; a < N; a++) { const p = k * N + a, q = k * N + ((a + 1) % N); index.push(p, q, q + N, p, q + N, p + N); }
+  for (const k of [0, parts - 1]) for (let a = 1; a + 1 < N; a++) index.push(k * N, k * N + (k ? a : a + 1), k * N + (k ? a + 1 : a));
+  // seen from outside whichever way round they are
+  return { corners, index };
+}
 
 /** The dark on the road under a car: a grid of corners, `step` of the baked ones apart; those where nothing is dark are left out. */
 function shade({ x, z, nx, nz, open }, step, m) {
@@ -133,18 +169,22 @@ function shade({ x, z, nx, nz, open }, step, m) {
 }
 
 /** corners in the order of their first use, solid triangles before the clear ones */
-function finish(m, solid, glass, under) {
+function finish(m, solid, glass, under, inner) {
   const a = join(solid, glass), order = new Map(), index = new Uint32Array(a.length);
   // triangles in an order that suits the cache, both parts by themselves
   const tidy = (part) => { if (!part.length) return part; const copy = new Uint32Array(part), [remap] = E.reorderMesh(copy, true, true), back = new Uint32Array(m.n).fill(0xffffffff); part.forEach((v) => { if (remap[v] !== 0xffffffff) back[remap[v]] = v; }); return copy.map((v) => back[v]); };
   const s = tidy(solid), g = tidy(glass), all = join(s, g);
   all.forEach((v, k) => { if (!order.has(v)) order.set(v, order.size); index[k] = order.get(v); });
-  const n = order.size, count = n + under.corners.length, corners = new Uint8Array(count * SIZE);
+  const n = order.size, kern = inner?.corners ?? [], count = n + under.corners.length + kern.length, corners = new Uint8Array(count * SIZE);
   for (const [v, k] of order) corners.set(m.raw.subarray(v * SIZE, v * SIZE + SIZE), k * SIZE);
   under.corners.forEach((c, k) => corners.set(c, (n + k) * SIZE));
+  kern.forEach((c, k) => corners.set(c, (n + under.corners.length + k) * SIZE));
+  // spokes that ran into one are as dark as they were with the gaps between them
+  if (inner) for (let k = 0; k < n; k++) { const o = k * SIZE; if ((corners[o + 6] === 1 || corners[o + 6] === 2) && corners[o + 17] > 60) { for (let c = 12; c < 15; c++) corners[o + c] *= 0.6; corners[o + 16] = Math.max(corners[o + 16], 110); corners[o + 17] = 90; } }
+  const first = n + under.corners.length, black = new Uint32Array((inner?.index ?? []).map((k) => k + first));
   // the road comes before the panes
-  const full = join(index.subarray(0, s.length), new Uint32Array(under.index.map((k) => k + n)), index.subarray(s.length));
-  return { corners, index: count < 65536 ? new Uint16Array(full) : full, count, solid: s.length, glass: g.length + under.index.length };
+  const full = join(index.subarray(0, s.length), black, new Uint32Array(under.index.map((k) => k + n)), index.subarray(s.length));
+  return { corners, index: count < 65536 ? new Uint16Array(full) : full, count, solid: s.length + black.length, glass: g.length + under.index.length };
 }
 
 function pack(file, parts) {
