@@ -415,7 +415,84 @@ const N49: FrontPlan = {
   ],
 };
 
-export const fronts: FrontPlan[] = [N3, N5, N7, N9, N11, N13, N17, N21, N25, N27, N35, N37, N39, N41, N43, N45, N47, N49];
+// ---------------------------------------------------------------- west side
+
+/** number 12, built for the brothers Thonet: rough grey-rose plaster over two storeys of glass; axes in metres from the left */
+const X12 = range(10).map((i) => 2.17 + i * 2.507), K12 = [2.28, 5.08, 8.58, 11.41, 14.94, 17.77, 21.27, 24.07];
+const bays12 = (xs: number[]): Array<[number, number]> => range(xs.length / 2).map((i) => [xs[i * 2] - 0.95, xs[i * 2 + 1] + 0.95]);
+const wide12 = (l: number, xs: number[]) => ({ at: part(l, bays12(xs).map(([a, b]) => (a + b) / 2)), bays: Object.fromEntries(bays12(xs).map(([a, b], i) => [i, { w: b - a - 0.06 }])) });
+const N12: FrontPlan = {
+  house: 'r2480065', photos: ['commons:Wien 1, Kärntner Str.12-Kupferschmidg.2.jpg', 'commons:Wien Zentrum ed 2009 PD a 20091007 032.JPG', 'commons:Thonet-Haus Kaerntner Strasse 3894.jpg'],
+  shop: 4.4, top: 27.2, wall: '#b9aea4', trim: '#c3bcb0', base: '#55534d', sashes: 'sash#4a3a36',
+  lines: [
+    { edges: range(13, 14), at: part(26.35, K12), rows: { 0: wide12(26.35, K12), 1: wide12(26.35, K12) } },
+    { edges: [27], at: part(26.9, X12), rows: { 0: wide12(26.9, X12), 1: wide12(26.9, X12) } },
+  ],
+  rows: [
+    { y: [4.4, 7.55], at: [0.5], w: 3.4, lo: 4.5, hi: 7.2, frame: 0, sill: false, sash: [3, 0], sashes: 'sash#4c4f50', wall: '#55534d' },
+    { y: [7.55, 12.05], at: [0.5], w: 3.4, lo: 7.95, hi: 11.1, frame: 0, sill: false, sash: [3, 1], sashes: 'sash#4c4f50', wall: '#8b867b' },
+    { y: [12.05, 17.6], w: 1.12, lo: 13.35, hi: 15.75, frame: 0.05, sash: [2, 1], sill: false },
+    { y: [17.6, 22.35], w: 1.1, lo: 18.35, hi: 20.5, frame: 0.15, sash: [2, 1] },
+    { y: [22.35, 27.15], w: 1.0, lo: 22.95, hi: 24.75, frame: 0.14, sash: [2, 1] },
+  ],
+  members: [
+    { is: 'cornice', y: [11.5, 12.46], d: 0.4, under: 'none' }, { is: 'belt', y: [17.45, 17.65], d: 0.08 }, { is: 'belt', y: [22.25, 22.42], d: 0.1 },
+    { is: 'quoins', at: [-1], y: [12.6, 25.2], w: 0.95, h: 0.42, d: 0.09 }, { is: 'quoins', at: [8], y: [12.6, 25.2], w: 0.95, h: 0.42, d: 0.09 },
+    { is: 'quoins', line: 1, at: [-1], y: [12.6, 25.2], w: 0.95, h: 0.42, d: 0.09 }, { is: 'quoins', line: 1, at: [10], y: [12.6, 25.2], w: 0.95, h: 0.42, d: 0.09 },
+    { is: 'cornice', y: [25.2, 27.2], d: 1.0, under: 'corbels', step: 0.86 },
+    { is: 'piece', name: 'kaerntner12side', at: -1, y: 0 }, { is: 'piece', name: 'kaerntner12', line: 1, at: -1, y: 0 },
+  ],
+};
+
+/** number 10: white, two axes and a round corner into Kärntner Durchgang; the windows along the passage are seen only at a sharp angle */
+const N10: FrontPlan = {
+  house: 'w109567415', photos: ['commons:Wien Zentrum ed 2009 PD a 20091007 032.JPG', 'commons:Good morning, Vienna (22165574842).jpg'],
+  shop: 4.4, top: 27.4, wall: '#d6d4cd', trim: '#dad8d1', rough: '#d3d1ca', base: '#c9c6be', sashes: 'sash#d9d8d2',
+  lines: [
+    { edges: [16], at: part(6.8, [2.2, 5.05]) }, { edges: [17], at: [] },
+    { edges: [18, 19, 20, 21], at: [0.5], rows: { 0: { y: [4.4, 4.42], bays: { 0: null } }, 1: null, 2: null, 3: null, 4: null } },
+    { edges: [22], n: 13, pad: [1.6, 1.6], rows: { 0: { w: 1.3, sash: [2, 1] }, 2: { apron: 'panel', carved: false }, 3: { carved: false } } },
+  ],
+  rows: [
+    { y: [4.4, 10.1], w: 2.0, lo: 6.15, hi: 9.2, frame: 0.12, sash: [3, 1], sashes: 'sash#b9b7ae' },
+    { y: [10.1, 14.1], w: 1.55, lo: 11.05, hi: 13.3, frame: 0.05, sash: [2, 1], sill: true, face: 'bands', course: 0.55, deep: 0.035 },
+    { y: [14.1, 19.35], w: 1.25, lo: 15.3, hi: 17.65, frame: 0.12, head: 'segment', frieze: 0.72, rise: 0.4, out: 0.34, carved: true, apron: 'carved', sash: [2, 1], face: 'joints', course: 0.42, len: 1.3 },
+    { y: [19.35, 22.75], w: 1.22, lo: 19.5, hi: 21.4, frame: 0.14, head: 'slab', frieze: 0.42, out: 0.2, carved: true, sill: false, sash: [2, 1], face: 'joints', course: 0.42, len: 1.3 },
+    { y: [22.75, 27.3], w: 1.2, lo: 23.35, hi: 25.2, frame: 0.12, sash: [2, 1] },
+  ],
+  members: [
+    { is: 'belt', line: [0, 1, 3], y: [5.6, 5.95], d: 0.12 }, { is: 'cornice', line: [0, 1, 3], y: [9.85, 10.35], d: 0.24, under: 'none' }, { is: 'belt', line: [0, 1, 3], y: [13.95, 14.35], d: 0.16 },
+    { is: 'belt', line: [0, 1, 3], y: [22.7, 23.2], d: 0.24, teeth: true }, { is: 'cornice', line: [0, 1, 3], y: [25.75, 27.4], d: 0.78, under: 'blocks', step: 0.8 },
+    { is: 'piece', name: 'kaerntner10', line: 2, at: -1, y: 0 },
+  ],
+};
+
+/** number 26 with the glass shop of Lobmeyr: white, columns over two storeys, dark window fronts of iron, a tower on the corner of Marco-d'Aviano-Gasse */
+const X26 = [2.95, 7.05, 11.15, 15.2], W26 = [2.6, 6.75, 10.9, 15.05, 19.2];
+const N26: FrontPlan = {
+  house: 'w108563180', photos: ['commons:Kärntner Straße 26, Vienna.jpg', "commons:Marco d'Aviano gasse.jpg", 'commons:Wien Innere Stadt Kärntner Straße 26 874.jpg', 'commons:J. und L. Lobmeyer Wien 2009 PD.jpg'],
+  shop: 4.4, top: 24.7, wall: '#dbd9d3', trim: '#dfddd7', base: '#d6d4ce', sashes: 'sash#4b3a34',
+  lines: [
+    { edges: [1, 2], at: part(17.19, X26) },
+    { edges: [3, 4, 5, 6, 7], at: [0.5], rows: { 0: { y: [4.4, 4.42] }, 1: null, 2: null, 3: null, 4: null, 5: null } },
+    { edges: [8], at: part(22.8, W26) },
+  ],
+  rows: [
+    { y: [4.4, 5.55], at: [] },
+    { y: [5.55, 9.3], w: 3.05, lo: 5.75, hi: 8.62, frame: 0, sill: false, sash: [3, 1], face: 'joints', course: 0.45, len: 9 },
+    { y: [9.3, 12.95], w: 2.95, lo: 9.55, hi: 11.95, frame: 0.08, sill: false, sash: [4, 1], sashes: 'sash#4a382c' },
+    { y: [12.95, 17.95], w: 2.35, parts: 2, post: 0.3, lo: 13.75, hi: 16.1, frame: 0.12, head: 'gable', frieze: 0.24, rise: 0.55, out: 0.42, sash: [2, 1] },
+    { y: [17.95, 21.6], w: 2.3, parts: 2, post: 0.3, lo: 18.25, hi: 20.2, frame: 0.1, sash: [2, 1] },
+    { y: [21.6, 24.6], w: 2.15, parts: 2, post: 0.25, lo: 21.95, hi: 23.28, arch: true, frame: 0, sash: [2, 1], sill: false },
+  ],
+  members: [
+    { is: 'cornice', line: [0, 2], y: [5.0, 5.5], d: 0.4, under: 'none' }, { is: 'cornice', line: [0, 2], y: [12.45, 12.95], d: 0.3, under: 'none' },
+    { is: 'cornice', line: [0, 2], y: [23.85, 24.7], d: 0.62, under: 'teeth' },
+    { is: 'piece', name: 'kaerntner26', at: -1, y: 0 }, { is: 'piece', name: 'kaerntner26tower', line: 1, at: -1, y: 0 }, { is: 'piece', name: 'kaerntner26side', line: 2, at: -1, y: 0 },
+  ],
+};
+
+export const fronts: FrontPlan[] = [N3, N5, N7, N9, N11, N13, N17, N21, N25, N27, N35, N37, N39, N41, N43, N45, N47, N49, N12, N10, N26];
 
 export const pieces: Pieces = {
   kaerntner3a: (p) => own.rails3(p, 31.2, 11), kaerntner3b: (p) => own.rails3(p, 3.4, 1, 2.6), kaerntner3c: (p) => own.rails3(p, 22.9, 8),
@@ -426,6 +503,9 @@ export const pieces: Pieces = {
   kaerntner11tower: own.tower11,
   kaerntner13: own.house13, kaerntner17: own.house17,
   kaerntner21: own.house21, kaerntner25a: (p) => own.house25(p, 7.9, 0.6), kaerntner25b: (p) => own.house25(p, 28.5, 0),
+  kaerntner12side: (p, o) => own.side12(p, o, 26.35, K12, bays12(K12)), kaerntner12: (p, o) => own.house12(p, o, 26.9, X12, bays12(X12), true), kaerntner10: own.corner10,
+  kaerntner26: (p, o) => { own.house26(p, o, 17.19, X26, [7.05, 15.2], [0.45, 5.0, 9.1, 13.18], [15.2, 11.15, 7.05, 2.95]); own.lobmeyr(p, 7.05); }, kaerntner26tower: own.tower26,
+  kaerntner26side: (p, o) => own.house26(p, o, 22.8, W26, [2.6, 10.9, 19.2], [4.68, 8.83, 12.98, 17.13, 21.3], [2.6, 6.75, 10.9, 15.05]),
   kaerntner27side: own.weltstadtSide, kaerntner27: own.weltstadt, kaerntner27south: own.weltstadtSouth,
   kaerntner37: own.house37, kaerntner39: own.house39, kaerntner39side: own.side39,
   kaerntner41: own.house41, kaerntner41side: own.side41, kaerntner43: own.house43, kaerntner45: own.house45, kaerntner45side: own.side45, kaerntner47: own.house47,
