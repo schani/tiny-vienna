@@ -32,7 +32,7 @@ interface Ground {
 }
 
 /** wall that closes the corners of a square opening to a flat arch */
-function flatArch(p: Part, m: Mat, x: number, half: number, top: number, rise: number, z0: number, z1: number): void {
+export function flatArch(p: Part, m: Mat, x: number, half: number, top: number, rise: number, z0: number, z1: number): void {
   const n = 10, r = (half * half + rise * rise) / (2 * rise), at = (i: number): Pt2 => { const u = -half + (2 * half * i) / n; return [x + u, top - r + Math.sqrt(r * r - u * u)]; };
   for (let i = 0; i < n; i++) {
     const [a, b] = [at(i), at(i + 1)];
