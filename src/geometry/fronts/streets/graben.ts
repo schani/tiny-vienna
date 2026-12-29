@@ -89,6 +89,10 @@ const N11: FrontPlan = {
     { is: 'cornice', y: [16.8, 17.95], d: 0.75, under: 'corbels', step: 1.33, m: '#cfc5a4' },
     { is: 'cornice', y: [19.95, 20.6], d: 0.4, under: 'none' },
     { is: 'piece', name: 'niche', line: 1, at: 1.5, y: 6.1, m: '#8f8676' },
+    // the corner of Dorotheergasse, one below the other
+    { is: 'sign', line: 1, at: -0.72, y: 7.25, sign: { w: 2.9, h: 0.62, s: ['GALERIE ERNST HILGER', 'SINDBADS REISEN'], m: '#e6e3dc', ink: '#8e2f35', rim: true } },
+    { is: 'sign', line: 1, at: -0.72, y: 6.45, sign: { w: 2.0, h: 0.6, s: ['TRZEŚNIEWSKI'], m: '#ece5cf', ink: '#2a2824', fill: 0.6 } },
+    { is: 'sign', line: 1, at: -0.72, y: 5.5, sign: { w: 0.86, h: 0.86, s: [], m: '#3b3e42', ink: '#2a2824', shape: 'clock' } },
   ],
 };
 
@@ -135,6 +139,8 @@ const N13: FrontPlan = {
   ],
   members: [
     { is: 'belt', y: [5.2, 5.5], d: 0.2 },
+    { is: 'sign', at: 5.5, y: 9.9, z: 0.2, sign: { w: 2.7, h: 0.78, s: ['Berlitz'], m: '#26378f', ink: '#f2f2ee', fill: 0.62 } },
+    ...[1.5, 3.5, 4.5].map((at): FrontMember => ({ is: 'sign', at, y: 8.4, z: 0.2, sign: { w: 0.8, h: 0.8, s: ['KNIZE'], m: '#e9e6dc', ink: '#23211f', shape: 'oval', gap: 0.2 } })),
     { is: 'pilaster', at: [0.5, 1.5, 2.5, 3.5, 4.5, 5.5], w: 0.95, y: [5.5, 14.25], d: 0.2, order: 'banded', m: '#b2a99d' },
     { is: 'frieze', over: [k13(0.16), k13(0.84)], y: [14.75, 15.35], motif: 'triglyphs', step: 1.4 },
     { is: 'belt', y: [14.25, 14.7], d: 0.18 }, { is: 'belt', y: [15.4, 15.95], d: 0.5, teeth: true },
@@ -234,7 +240,7 @@ for (const l of bow18) N18.lines[l].rows = Object.fromEntries([0, 1, 2, 3, 4].ma
 /** Graben 19: pale pink, plain hoods */
 const N19: FrontPlan = {
   house: 'r1535239', photos: ['shops/shop-64.jpg', 'shops/shop-1.jpg'], shop: 6.0, top: 24.9, wall: '#e2d4cd', trim: '#e8dfd7', sashes: 'sash#eff0ee',
-  lines: [{ edges: [14], n: 6 }, { edges: [15], n: 1 }],
+  lines: [{ edges: [13], n: 1 }, { edges: [14], n: 6 }, { edges: [15], n: 1 }],
   rows: [
     { y: [6.0, 9.3], w: 1.15, lo: 6.6, hi: 8.4, frame: 0.15, face: 'joints', course: 0.5 },
     { y: [9.3, 13.4], w: 1.2, lo: 10.2, hi: 12.3, head: 'slab', frieze: 0.26, frame: 0.17, carved: true },
@@ -354,7 +360,11 @@ const N27 = palace('r1532200', '#dad4bf', '#e0dac8', [{ edges: [0], at: A27, out
 ], PMX);
 const N28 = palace('r2480083', '#d8d4cc', '#e0dcd3', [{ edges: [14], n: 8 }], [], [
   { is: 'quoins', at: [8], y: [8.4, 20.1], w: 0.95, h: 0.5, m: RUST }, lesenes([0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5]), { is: 'balustrade', y: 25.15, h: 0.95 },
-  { is: 'text', s: 'UHRMACHERMEISTER RUDOLF HÜBNER', at: 3.5, y: 7.2, h: 0.5, m: '#e9e6df', z: 0.12 },
+  { is: 'text', s: 'UHRMACHERMEISTER', at: 1.75, y: 7.2, h: 0.5, m: '#e9e6df', z: 0.12 }, { is: 'text', s: 'RUDOLF HÜBNER', at: 5.05, y: 7.2, h: 0.5, m: '#e9e6df', z: 0.12 },
+  { is: 'sign', at: 3.5, y: 7.75, sign: { w: 1.35, h: 1.35, s: [], m: '#8d8f8e', ink: '#26282a', shape: 'clock', gap: 0.5 } },
+  { is: 'sign', at: 3.5, y: 6.5, sign: { w: 2.6, h: 0.62, s: ['HÜBNER'], m: '#54565a', ink: '#eceae4', gap: 0.9, fill: 0.55 } },
+  { is: 'sign', at: -0.7, y: 7.2, sign: { w: 1.9, h: 0.92, s: ['wienerin'], m: '#3c4853', ink: '#d9a441', fill: 0.42 } },
+  { is: 'sign', at: -0.7, y: 6.24, sign: { w: 1.9, h: 0.92, s: ['BRAMO'], m: '#e8e8e4', ink: '#4c5a66', fill: 0.5 } },
 ], PMX);
 
 /** Trattnerhof, two office houses of 1912: flat giant pilasters, close rows of narrow windows, a roof of sheet metal over the shops */
@@ -390,10 +400,16 @@ const giant = (g: ReturnType<typeof groups>, line: number): FrontMember[] => [
   { is: 'pilaster', line, at: g.line.at!.slice(1).map((_, i) => i + 0.5).filter((k) => !g.piers.some((q) => Math.abs(q - k) < 0.2)), w: 0.2, y: [12.9, 21.9], d: 0.1, order: 'plain' },
 ];
 const [G29, G29B, G29C] = [groups([10], 19, [4, 5, 4]), groups([11], 12.9, [4, 4]), groups([13], 39.3, [4, 4, 4, 4, 4, 4, 4])];
-const N29 = trattner('w107803498', '#c9c0ae', 27.6, [G29.line, G29B.line, G29C.line], [...giant(G29, 0), ...giant(G29B, 1), ...giant(G29C, 2)]);
+const N29 = trattner('w107803498', '#c9c0ae', 27.6, [G29.line, G29B.line, G29C.line], [...giant(G29, 0), ...giant(G29B, 1), ...giant(G29C, 2),
+  { is: 'sign', line: 0, at: 0.4, y: 7.3, z: 0.1, sign: { w: 1.9, h: 1.0, s: ['WORSEG', 'WIEN'], m: '#dfe3df', ink: '#3b4a44', shape: 'oval' } },
+]);
 const [G30, G30B, G30C, G30D] = [groups([7], 13.9, [5, 4]), groups([6], 5.2, [3]), groups([5], 6.1, [3]), groups([8], 13.7, [4, 4])];
 const N30 = trattner('w110548897', '#c8c1b1', 26.9, [G30D.line, G30.line, G30B.line, G30C.line], [
   ...giant(G30D, 0), ...giant(G30, 1), ...giant(G30B, 2), ...giant(G30C, 3), { is: 'wall', line: 3, over: [-1, 3], y: [23.4, 26.8], d: -0.45, back: 0.7 },
+  { is: 'sign', line: 1, at: 4.5, y: 7.5, z: 0.24, sign: { w: 2.5, h: 0.52, s: ['GERRY WEBER'], m: '#23272a', ink: '#eceae4', fill: 0.56 } },
+  { is: 'sign', line: 1, at: 4.5, y: 6.6, z: 0.24, sign: { w: 2.5, h: 0.8, s: ['WIENER STADTBRÄU'], m: '#a8343c', ink: '#f0e8d4', rim: true, fill: 0.5 } },
+  { is: 'sign', line: 1, at: -0.75, y: 7.6, z: 0.12, sign: { w: 2.3, h: 0.55, s: ['JANECKA'], m: 'glow#efeee8', ink: '#1d1d1f', fill: 0.62 } },
+  { is: 'sign', line: 1, at: -0.75, y: 6.5, z: 0.12, sign: { w: 2.0, h: 0.52, s: ['LONGINES'], m: '#1f2b45', ink: '#e8e6e0' } },
 ]);
 
 /** Graben 31: smooth pale stone of the fifties, tall windows over the shops, small ones above */
