@@ -7,7 +7,8 @@ import { crownedShield } from '../heroes/edgeKit';
 import { scrollwork, spiral, strip, waves } from '../heroes/palaceKit';
 import { leaf, mask, palmette, rosette } from '../heroes/ringOrnament';
 import { archivolt } from './arkaden/kit';
-import { arabesque, body, number, reveal, stack, turn } from './einzelhaus/kit';
+import { arabesque, number, reveal, stack, turn } from './einzelhaus/kit';
+import { snug } from './einzelhaus/snug';
 import { bevel, blocks, bracket, clearStamps, hash, stamp } from './palais-ephrussi/kit';
 import * as survey from './schottenring-23/survey';
 
@@ -303,7 +304,7 @@ export default (data: CityData): HeroModuleResult => {
   const p = new Part();
   const [a, b]: Pt2[] = [[-195.49, -1156.27], [-172.4, -1172.23]];
   p.on(a, b, front);
-  body(p, survey, [7], [[1.4, 3.2], [5.6, 7.7], [9.8, 12.4], [14.2, 16.6], [18.4, 20.8], [21.9, 23.4]], { wall: '#d6cdb9', trim: '#e2dac8', sash: '#e6e2d6', tile: 'seam#a7b5b1', flat: 'seam#a7b5b1', side: '#d6cdb9' }, 24.95);
+  snug(p, survey, [7], [[1.4, 3.2], [5.6, 7.7], [9.8, 12.4], [14.2, 16.6], [18.4, 20.8], [21.9, 23.4]], { wall: '#d6cdb9', trim: '#e2dac8', sash: '#e6e2d6', tile: 'seam#a7b5b1', flat: 'seam#a7b5b1', side: '#d6cdb9' }, 24.95);
   // rows of clay pots along the ridge
   const ry = turn(a, b);
   for (const [x, z] of [[-199.4, -1164.0], [-196.2, -1166.0], [-193.2, -1168.2], [-190.4, -1170.1], [-187.1, -1172.2], [-184.2, -1174.3], [-181.1, -1176.3], [-178.2, -1178.7]]) stack(p, survey, x, z, 0.75, 3, ry);

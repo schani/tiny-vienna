@@ -1,0 +1,9 @@
+{
+  "title": "Umspannwerk Zedlitzhalle",
+  "kicker": "Transformer station of 1969 and 1970",
+  "about": "A transformer station of the city's power company between Cobdengasse and Stubenbastei, closed by blind white walls. Its two long fronts are grids of metal plates and white fins, and an open concrete frame runs along the roof terrace. The name recalls the Zedlitzhalle, a former market hall where artists of the Hagenbund showed their work.",
+  "at": [592, -20],
+  "reach": 32,
+  "replaces": ["context-2539", "context-2540", "context-2541"],
+  "view": { "x": 599, "z": -10, "zoom": 3.8, "azimuth": 120, "tilt": 30 }
+}

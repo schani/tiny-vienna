@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import type { CityData, Pt2 } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, meshes, Part, type Mat, type V3 } from '../heroes/iconicKit';
-import { roof, shrub } from '../heroes/palaceKit';
-import { rears } from './arkaden/block';
+import { shrub } from '../heroes/palaceKit';
 import { spot } from './arkaden/kit';
 import { dir, number, turn } from './einzelhaus/kit';
+import { snug } from './einzelhaus/snug';
 import { rounded } from './juridicum/skin';
 import { ALU, BRONZE, DARK, fin, GAP, type Item, layers, RAIL, RAILS, WOOD } from './neutorgasse-8/shutters';
 import * as survey from './neutorgasse-8/survey';
@@ -112,7 +112,7 @@ export default (data: CityData): HeroModuleResult => {
       q.flat(WOOD[r % 3], 0, l, y0 - 0.1, y1 - 0.1, 0);
     });
     // side walls, floor and ceiling
-    for (const [a, b] of [[west(N1), west(N1, -2.9)], [west(N0, -2.9), west(N0)]]) p.on(a, b, (q, l) => q.flat(WOOD[(r + 1) % 3], 0, l, y0 - 0.1, y1 - 0.1, 0, 0.9));
+    for (const [a, b] of [[west(N1), west(N1, -2.9)], [west(N0, -2.9), west(N0)], [west(N1, -2.9), west(N1)], [west(N0), west(N0, -2.9)]]) p.on(a, b, (q, l) => q.flat(WOOD[(r + 1) % 3], 0, l, y0 - 0.1, y1 - 0.1, 0, 0.9));
     const floor = [west(N1), west(N1, -2.9), west(N0, -2.9), west(N0)];
     const o = [west(N1), notch[1], notch[2], notch[3], west(N0, -2.9), west(N1, -2.9)];
     void floor;
@@ -271,9 +271,18 @@ export default (data: CityData): HeroModuleResult => {
   // ---- the parts round the courts: walls and roofs as surveyed
   const skip = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 33, 34, 35, 36, 37]);
   const floors: Pt2[] = [[1.1, 3.1], [5.0, 7.0], [8.8, 10.7], [12.6, 14.5], [16.1, 17.9], [19.3, 21.1], [22.6, 24.4]];
-  rears(p, survey.WALLS.filter((_, i) => !skip.has(i)), floors, PLASTER, ZINC, 'metal#50565a');
   const mine = new Set([0, 2, 6, 7, 8, 9]);
-  roof(p, survey.FACES.filter((_, i) => !mine.has(i)), 24.4, 'rub#a39e93', 'rub#a39e93', '#b6b8b6', [survey.RING]);
+  // the survey lets the roof over the passage stand out 1.7 m; the orthophoto shows a planted ledge there, so the roof ends over the wall
+  const jut = [[-18.83, -920.97], [-17.19, -919.29], [-16.36, -918.11], [-15.08, -919.02], [-7.95, -908.58], [-9.38, -907.61]].map(([x, z]): V3 => [x, z, 31.66]);
+  const faces = survey.FACES.map((f, i) => (i === 10 ? [...f.slice(1, 6), f[6], ...jut] : f));
+  // the glazed storey stands in for the planes left out
+  const stand: V3[][] = [attic.map(([x, z]): V3 => [x, z, SHELF])];
+  snug(p, { ...survey, FACES: faces.filter((_, i) => !mine.has(i)) }, [...skip], floors, { wall: PLASTER, trim: ZINC, sash: 'metal#50565a', tile: 'rub#a39e93', flat: 'rub#a39e93', side: '#b6b8b6' }, 24.4, stand);
+  for (let k = 0; k < 7; k++) { const c = spot([-15.08, -919.02], [-7.95, -908.58], 0.9 + k * 1.8, 0.75); shrub(p, ['#77893d', '#5f7a36', '#8b8f45'][k % 3], [c[0], 28.45, c[1]], [0.55, 0.4 + 0.2 * hash(k, 5), 0.55]); }
+  p.on([-15.08, -919.02], [-7.95, -908.58], (q, l) => { q.box(PLASTER, 0, l, 27.7, 28.2, 0, 1.4, true); q.box(ZINC, -0.02, l + 0.02, 28.2, 28.26, 1.25, 1.44, true); });
+  // both street fronts end at the neighbours: a wall as thick as the shutters are deep, from both sides
+  const close = (a: Pt2, b: Pt2, y: number): void => { for (const [c, d] of [[a, b], [b, a]]) p.on(c, d, (q, l) => q.flat(PLASTER, 0, l, 0, y, 0.01)); };
+  close([-21.98, -957.38], spot(W, I, 0.02, 0.1), 25.1); close(spot(E, SIDE, LS, 0.1), spot(E, SIDE, LS, -2.4), 25.1);
   for (const [x, z, c, r] of [[-7.6, -921.6, 4, 2], [-5.0, -917.2, 4, 2]]) p.plant(x, z, 32.76, 5.4, 2.8, ry + Math.PI / 2, c, r, 1.5);
 
   // ---- plants on the terraces, two flagpoles held by wires

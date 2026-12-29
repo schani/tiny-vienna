@@ -7,7 +7,7 @@ import { plume, raptor, talon, wing } from './rest-tiere.ts';
 
 /** Eagle, arms and garlands over the middle of the former War Ministry (Wilhelm Hejda, 1911-13); origin at the foot of the hanging garlands on the face of the parapet, whose top is at 2.15 m. */
 function eagle(s: Sculpt) {
-  s.nearTris = 78000; s.farTris = 5200; s.tone = 'bronze';
+  s.nearTris = 78000; s.farTris = 5200; s.piece(() => s.ball([0, 4.6, 0.7], 0.02), 0.1); /* a grain that sets a coarse grid for the far skin */ s.tone = 'bronze';
   s.piece(() => {
     for (const e of SIDES) {
       wing(s, [[e * 0.5, 4.95, 0.9], [e * 2.0, 5.6, 0.75], [e * 3.55, 6.12, 0.9], [e * 3.95, 6.2, 1.05]], [[e * 1, 0.4, 0.15], [e * 0.85, -0.62, 0.05], [e * 0.3, -1, 0.0]], [0, -0.12, 1], { lp: 2.25, ls: 2.0, np: 9, nsec: 13, r: 0.2, bend: [e * 0.45, 0.1, 0] });
@@ -37,7 +37,7 @@ function garland(s: Sculpt, pts: V3[], r: (t: number) => number, o: { ribbons?: 
   for (const q of o.ribbons ?? []) { const i = Math.round(q * n), d = norm(sub(c[Math.min(n, i + 1)], c[Math.max(0, i - 1)])); for (const h of [-0.11, 0.02]) s.ring(add(c[i], mul(d, h)), r(q) * 0.98, 0.055, norm(add(d, [0.15, 0.1, 0])), { k: 0.03 }); }
 }
 function arms(s: Sculpt) {
-  s.nearTris = 84000; s.farTris = 6800; s.tone = 'bronze';
+  s.nearTris = 84000; s.farTris = 6800; s.piece(() => s.ball([0, 2.35, 0.45], 0.02), 0.1); /* a grain that sets a coarse grid for the far skin */ s.tone = 'bronze';
   s.piece(() => {
     garland(s, [[-0.75, 2.05, 0.75], [0, 1.72, 0.8], [0.75, 2.05, 0.75]], () => 0.42);
     s.tube([[-1.5, 2.3, 0.5], [0, 2.4, 0.45], [1.5, 2.3, 0.5]], 0.4, { k: 0.1 });

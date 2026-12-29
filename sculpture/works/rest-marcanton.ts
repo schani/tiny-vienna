@@ -5,7 +5,7 @@ import type { Sculpt } from '../lib/sculpt.ts';
 import { works } from '../lib/work.ts';
 import { cable, scroll } from '../ornament.ts';
 import { SIDES, TAU, arc, man, mass, ribbonWall, sleeve, type V2 } from './park-lib.ts';
-import { curls, throwOver } from './rest-lib.ts';
+import { onlyNear, curls, throwOver } from './rest-lib.ts';
 import { cat } from './rest-tiere.ts';
 
 /** Mark Antony in his chariot, three lions in the yoke and one walking beside it (Arthur Strasser), on the white block beside the Secession. */
@@ -17,7 +17,7 @@ function group(s: Sculpt) {
     for (const [x, y, z] of [[-0.2, 1.07, 1.0], [0.44, 1.09, 0.99]]) { s.tube([[x, y, z - 0.18], [x, y + 0.01, z]], [0.035, 0.05], { k: 0.01 }); s.ell([x, y - 0.01, z + 0.05], [0.045, 0.04, 0.06], { k: 0.012 }); for (const e of SIDES) s.tube(Array.from({ length: 9 }, (_, i): V3 => { const a = i * 0.7, r = 0.045 - i * 0.003; return [x + e * (0.03 + i * 0.004), y + 0.02 + Math.cos(a) * r, z - 0.02 - Math.sin(a) * r]; }), 0.014, { k: 0.004 }); }
     s.tube([[0.12, 0.62, -0.2], [0.12, 0.8, 0.3], [0.12, 1.08, 0.8]], [0.05, 0.04, 0.035], { k: 0.01 });
   }, 0.015);
-  s.nearOnly(() => { for (const [a, b, sag] of [[[-0.18, 1.04, 1.04], [0.0, 0.98, 1.05], 0.05], [[0.42, 1.06, 1.03], [0.66, 0.98, 0.98], 0.07], [[-0.4, 0.9, 0.86], [-0.2, 1.02, 0.96], 0.06]] as [V3, V3, number][]) for (let i = 0; i < 9; i++) { const t = (i + 0.5) / 9, p = add(lerp(a, b, t), [0, -sag * 4 * t * (1 - t), 0]), d = norm(sub(b, a)), u: V3 = i % 2 ? [0, 1, 0] : [0, 0, 1]; cable(s, Array.from({ length: 9 }, (_, k): V3 => { const g = (k / 8) * TAU; return add(p, add(mul(d, Math.cos(g) * 0.021), mul(u, Math.sin(g) * 0.013))); }), 0.005, { n: 4, front: null }); } });
+  onlyNear(s, () => { for (const [a, b, sag] of [[[-0.18, 1.04, 1.04], [0.0, 0.98, 1.05], 0.05], [[0.42, 1.06, 1.03], [0.66, 0.98, 0.98], 0.07], [[-0.4, 0.9, 0.86], [-0.2, 1.02, 0.96], 0.06]] as [V3, V3, number][]) for (let i = 0; i < 9; i++) { const t = (i + 0.5) / 9, p = add(lerp(a, b, t), [0, -sag * 4 * t * (1 - t), 0]), d = norm(sub(b, a)), u: V3 = i % 2 ? [0, 1, 0] : [0, 0, 1]; cable(s, Array.from({ length: 9 }, (_, k): V3 => { const g = (k / 8) * TAU; return add(p, add(mul(d, Math.cos(g) * 0.021), mul(u, Math.sin(g) * 0.013))); }), 0.005, { n: 4, front: null }); } });
   chariot(s);
   antony(s);
 }

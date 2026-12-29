@@ -4,7 +4,8 @@ import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, meshes, Part, type Win } from '../heroes/iconicKit';
 import { crest } from '../heroes/edgeKit';
 import { corbels, spot } from './arkaden/kit';
-import { arabesque, body, dir, escutcheon, pecked, skylight, stack, turn } from './einzelhaus/kit';
+import { arabesque, dir, escutcheon, pecked, skylight, stack, turn } from './einzelhaus/kit';
+import { snug } from './einzelhaus/snug';
 import { bevel, clearStamps, hash, stamp, teeth } from './palais-ephrussi/kit';
 import { fan, field, fourth, frieze, glazing, HW, LIGHT, LOW, P, pier, ROWS, rough, second, stud, third, top, TRIM, WALL, win } from './rathausstrasse-15-17/order';
 import { cloth, oriel, portal } from './rathausstrasse-15-17/parts';
@@ -224,9 +225,9 @@ export default (data: CityData): HeroModuleResult => {
     const inner = o.map((q): Pt2 => q); void inner;
     for (const [q, r, s] of [[o[0], o[1], 0.35], [o[3], o[2], 0.35]] as Array<[Pt2, Pt2, number]>) { const [x, z] = spot(q, r, s, q === o[0] ? 0.24 : -0.24); const b2 = new Part(); b2.box(TRIM, -0.4, 0.4, 26.1, 27.2, -0.36, 0.36, true); b2.box(TRIM, -0.48, 0.48, 27.18, 27.32, -0.44, 0.44, true); p.add(b2, x, 0, z, turn(q, r)); }
   }
-  body(p, survey, [7, 8, 9, 10, ...Array.from({ length: 35 }, (_, i) => 11 + i)], [[1.4, 2.8], [4.4, 6.4], [8.8, 10.8], [13.4, 15.6], [18.2, 20.2], [22.8, 24.2]], { wall: '#d9d3c4', trim: '#e2dccd', sash: '#e6e2d6', tile: 'seam#6d7272', flat: '#8f8c84', side: 'seam#6d7272' }, 26.2);
+  snug(p, survey, [7, 8, 9, 10, ...Array.from({ length: 35 }, (_, i) => 11 + i)], [[1.4, 2.8], [4.4, 6.4], [8.8, 10.8], [13.4, 15.6], [18.2, 20.2], [22.8, 24.2]], { wall: '#d9d3c4', trim: '#e2dccd', sash: '#e6e2d6', tile: 'seam#6d7272', flat: '#8f8c84', side: 'seam#6d7272' }, 26.2);
   // cooling plant on the raised roof over the stairs
-  for (const [x, z] of [[-980.6, -812.5], [-979.9, -808.6], [-978.9, -803.6]]) p.plant(x, z, 31.7, 1.8, 2.6, turn(E0, NE), 1, 2, 1.1);
+  for (const [x, z] of [[-977.4, -802.1], [-976.7, -805.9], [-975.9, -809.8]]) p.plant(x, z, 31.24, 1.8, 2.6, turn(E0, NE), 1, 2, 1.1);
   // floor of the small terrace cut into the roof at the north corner
   p.volume([[-968.0, -814.81], [-971.73, -815.52], [-971.37, -817.44], [-967.64, -816.74]], 24.7, 24.8, '#8a7258', null);
   // roof lights as they lie in the photograph from the air

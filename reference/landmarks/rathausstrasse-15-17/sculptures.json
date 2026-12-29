@@ -1,0 +1,160 @@
+[
+ {
+  "id": "atlas-south-left",
+  "subject": "Half-figure atlas bent under the scroll, an arm raised beside the head, cloth round the body, growing out of a fluted tapering foot",
+  "sculptor": "not established",
+  "x": -983.64,
+  "z": -746.91,
+  "y": 5.56,
+  "yaw": -11.2,
+  "height": 1.95,
+  "material": "cream limestone",
+  "photos": [
+   "Rathausstrasse_15-17_-_1.jpg",
+   "Rathausstrasse_15-17_-_2.jpg"
+  ],
+  "note": "carries the scroll under the oriel (underside y 7.5); foot and scroll are modelled"
+ },
+ {
+  "id": "atlas-south-right",
+  "subject": "Half-figure atlas bent under the scroll, an arm raised beside the head, cloth round the body, growing out of a fluted tapering foot",
+  "sculptor": "not established",
+  "x": -981.05,
+  "z": -746.4,
+  "y": 5.56,
+  "yaw": -11.2,
+  "height": 1.95,
+  "material": "cream limestone",
+  "photos": [
+   "Rathausstrasse_15-17_-_1.jpg",
+   "Rathausstrasse_15-17_-_2.jpg"
+  ],
+  "note": "carries the scroll under the oriel (underside y 7.5); foot and scroll are modelled"
+ },
+ {
+  "id": "atlas-east-1-left",
+  "subject": "Half-figure atlas bent under the scroll, an arm raised beside the head, cloth round the body, growing out of a fluted tapering foot",
+  "sculptor": "not established",
+  "x": -976.91,
+  "z": -749.01,
+  "y": 5.56,
+  "yaw": 78.9,
+  "height": 1.95,
+  "material": "cream limestone",
+  "photos": [
+   "Rathausstrasse_15-17_-_1.jpg",
+   "Rathausstrasse_15-17_-_2.jpg"
+  ],
+  "note": "carries the scroll under the oriel (underside y 7.5); foot and scroll are modelled"
+ },
+ {
+  "id": "atlas-east-1-right",
+  "subject": "Half-figure atlas bent under the scroll, an arm raised beside the head, cloth round the body, growing out of a fluted tapering foot",
+  "sculptor": "not established",
+  "x": -976.4,
+  "z": -751.6,
+  "y": 5.56,
+  "yaw": 78.9,
+  "height": 1.95,
+  "material": "cream limestone",
+  "photos": [
+   "Rathausstrasse_15-17_-_1.jpg",
+   "Rathausstrasse_15-17_-_2.jpg"
+  ],
+  "note": "carries the scroll under the oriel (underside y 7.5); foot and scroll are modelled"
+ },
+ {
+  "id": "atlas-east-2-left",
+  "subject": "Half-figure atlas bent under the scroll, an arm raised beside the head, cloth round the body, growing out of a fluted tapering foot",
+  "sculptor": "not established",
+  "x": -964.63,
+  "z": -811.56,
+  "y": 5.56,
+  "yaw": 78.9,
+  "height": 1.95,
+  "material": "cream limestone",
+  "photos": [
+   "Rathausstrasse_15-17_-_1.jpg",
+   "Rathausstrasse_15-17_-_2.jpg"
+  ],
+  "note": "carries the scroll under the oriel (underside y 7.5); foot and scroll are modelled"
+ },
+ {
+  "id": "atlas-east-2-right",
+  "subject": "Half-figure atlas bent under the scroll, an arm raised beside the head, cloth round the body, growing out of a fluted tapering foot",
+  "sculptor": "not established",
+  "x": -964.12,
+  "z": -814.15,
+  "y": 5.56,
+  "yaw": 78.9,
+  "height": 1.95,
+  "material": "cream limestone",
+  "photos": [
+   "Rathausstrasse_15-17_-_1.jpg",
+   "Rathausstrasse_15-17_-_2.jpg"
+  ],
+  "note": "carries the scroll under the oriel (underside y 7.5); foot and scroll are modelled"
+ },
+ {
+  "id": "atlas-north-left",
+  "subject": "Half-figure atlas bent under the scroll, an arm raised beside the head, cloth round the body, growing out of a fluted tapering foot",
+  "sculptor": "not established",
+  "x": -966.91,
+  "z": -818.22,
+  "y": 5.56,
+  "yaw": 169.8,
+  "height": 1.95,
+  "material": "cream limestone",
+  "photos": [
+   "Rathausstrasse_15-17_-_1.jpg",
+   "Rathausstrasse_15-17_-_2.jpg"
+  ],
+  "note": "carries the scroll under the oriel (underside y 7.5); foot and scroll are modelled"
+ },
+ {
+  "id": "atlas-north-right",
+  "subject": "Half-figure atlas bent under the scroll, an arm raised beside the head, cloth round the body, growing out of a fluted tapering foot",
+  "sculptor": "not established",
+  "x": -969.51,
+  "z": -818.68,
+  "y": 5.56,
+  "yaw": 169.8,
+  "height": 1.95,
+  "material": "cream limestone",
+  "photos": [
+   "Rathausstrasse_15-17_-_1.jpg",
+   "Rathausstrasse_15-17_-_2.jpg"
+  ],
+  "note": "carries the scroll under the oriel (underside y 7.5); foot and scroll are modelled"
+ },
+ {
+  "id": "door-group-left",
+  "subject": "Carved group over the arch, relief; subject not readable in the photos",
+  "sculptor": "not established",
+  "x": -973.9,
+  "z": -767.62,
+  "y": 5.9,
+  "yaw": 78.9,
+  "height": 1.1,
+  "material": "cream limestone",
+  "photos": [
+   "Rathausstrasse_15-17_-_1.jpg"
+  ],
+  "note": "over the arch behind the columns, about 2 m broad; the model has a shield with leaves there, take that as the ground of the relief"
+ },
+ {
+  "id": "door-group-right",
+  "subject": "Carved group over the arch, relief; subject not readable in the photos",
+  "sculptor": "not established",
+  "x": -968.37,
+  "z": -795.78,
+  "y": 5.9,
+  "yaw": 78.9,
+  "height": 1.1,
+  "material": "cream limestone",
+  "photos": [
+   "Rathausstrasse_15-17_-_1.jpg"
+  ],
+  "note": "over the arch behind the columns, about 2 m broad; the model has a shield with leaves there, take that as the ground of the relief"
+ }
+]

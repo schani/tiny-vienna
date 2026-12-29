@@ -5,7 +5,8 @@ import { litSkins, meshes, offset, Part, type Mat, type V3, type Win } from '../
 import { roofAt, shrub, swag } from '../heroes/palaceKit';
 import { mask, rosette } from '../heroes/ringOrnament';
 import { archivolt, keystone, spot } from './arkaden/kit';
-import { body, dir, escutcheon, number, skylight, stack, turn } from './einzelhaus/kit';
+import { dir, escutcheon, number, skylight, stack, turn } from './einzelhaus/kit';
+import { snug } from './einzelhaus/snug';
 import { bracket, clearStamps, hash, stamp, teeth } from './palais-ephrussi/kit';
 import { ashlar, balcony, bandsOf, belt, column, crown, door, entablature, glazed, herm, ledge, low, lowCrown, meander, MEZ, noble, OAK, ONE, pilaster, plainRound, post, quoins, rail, RED, round, SASH, SHEET, shops, shopWindow, STONE, TRIM, TWO, upper, vine, WALL, win, Y } from './werdertorgasse-5/order';
 import * as survey from './werdertorgasse-5/survey';
@@ -170,7 +171,7 @@ function corner(p: Part, l: number): void {
 
 /** joins of the blocks with the lower stretches */
 function side(p: Part, a: Pt2, b: Pt2): void {
-  p.on(a, b, (q, l) => { q.wall(STONE, 0, l, 0, Y.belt + 0.4, []); q.wall(WALL, 0, l, Y.belt + 0.4, Y.top, []); });
+  p.on(a, b, (q, l) => { q.wall(STONE, 0, l, 0, Y.belt + 0.4, []); q.wall(WALL, 0, l, Y.belt + 0.4, Y.eave, []); });
 }
 
 /** roof edge set back behind the parapets, body of the loft, roof lights */
@@ -197,12 +198,14 @@ function loft(p: Part): void {
   const fronts = survey.WALLS.map((w, i) => (mine.some((q) => Math.hypot(w[0] - q[0], w[1] - q[1]) < 0.3) ? i : -1)).filter((i) => i >= 0);
   // small steps in the outline belong to the fronts as well
   survey.WALLS.forEach((w, i) => { if (!fronts.includes(i) && Math.hypot(w[2] - w[0], w[3] - w[1]) < 0.6) fronts.push(i); });
-  body(p, { ...survey, FACES: faces }, fronts, floors, { wall: '#d3cdc0', trim: '#dcd7cc', sash: '#e8e4da', tile: (_, s) => (s > 0.1 ? 'seam#9aa4a7' : undefined), flat: '#b1a898', side: 'metal#8a9498' }, 25.6);
+  snug(p, { ...survey, FACES: faces }, fronts, floors, { wall: '#d3cdc0', trim: '#dcd7cc', sash: '#e8e4da', tile: (_, s) => (s > 0.1 ? 'seam#9aa4a7' : undefined), flat: '#b1a898', side: 'metal#8a9498' }, 25.6);
   // dark slope from the gutter up to the roof edge
   const strip = (a: Pt2, b: Pt2, s0: number, s1: number, y0: number, y1: number, out: number, i0?: Pt2, i1?: Pt2): void => {
     const [o0, o1] = [spot(a, b, s0, out), spot(a, b, s1, out)];
     const [n0, n1] = [i0 ?? spot(a, b, s0, -D), i1 ?? spot(a, b, s1, -D)];
     p.quad('seam#6e787c', [o0[0], y0, o0[1]], [o1[0], y0, o1[1]], [n1[0], y1, n1[1]], [n0[0], y1, n0[1]]);
+    // its back towards the flat roof
+    p.quad('metal#7e888b', [n1[0], y1 - 1.6, n1[1]], [n0[0], y1 - 1.6, n0[1]], [n0[0], y1, n0[1]], [n1[0], y1, n1[1]], 0.9);
     p.limb('metal#7e888b', [n0[0], y1, n0[1]], [n1[0], y1, n1[1]], 0.07, 0.07, 6);
   };
   const [lw, le] = [len([W0, C0]), len([C1, F1])];

@@ -136,7 +136,6 @@ const guard = (s: Sculpt) => warrior(s, {
 const Z = { place: 'Stubenring 1', year: '1913', facing: 279.9, y: 10.27, fixed: true, photo: 'stubenring-krieger', about: 'One of the warriors on the broken gables over the portals of the former War Ministry.' };
 export default works(
   { ...Z, id: 'stubenring-krieger-veteran', name: 'Seated warrior with a lion’s skin', x: 956.14, z: -438.39, build: veteran },
-  { ...Z, id: 'stubenring-krieger-schild', name: 'Seated warrior with a round shield', x: 955.25, z: -433.27, build: guard },
-  { ...Z, id: 'stubenring-krieger-bart', name: 'Seated warrior', x: 952.49, z: -417.51, build: (s) => young(s, true) },
-  { ...Z, id: 'stubenring-krieger-jung', name: 'Seated warrior with an oval shield', x: 951.59, z: -412.39, build: (s) => young(s, false) },
+  { ...Z, id: 'stubenring-krieger-schild', name: 'Seated warrior with a round shield', x: 955.25, z: -433.27, also: [{ x: 951.59, z: -412.39, facing: 279.9 }], build: guard },
+  { ...Z, id: 'stubenring-krieger-jung', name: 'Seated warrior with an oval shield', x: 952.49, z: -417.51, build: (s) => young(s, false) },
 );

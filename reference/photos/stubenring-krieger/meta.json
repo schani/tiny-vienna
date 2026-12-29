@@ -1,16 +1,16 @@
 [
  {
-  "file": "reference/photos/stubenring-krieger/0.jpg",
-  "title": "Wien 01 Kriegsministerium g.jpg",
+  "title": "File:Wien 01 Kriegsministerium g.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Wien_01_Kriegsministerium_g.jpg",
-  "author": "Gugerell",
-  "licence": "CC0"
+  "artist": "Gugerell",
+  "license": "CC0",
+  "file": "reference/photos/stubenring-krieger/0.jpg"
  },
  {
-  "file": "reference/photos/stubenring-krieger/1.jpg",
-  "title": "Wien-Stubenring-12-Nr1-Regierungsgebaeude-2009-gje.jpg",
+  "title": "File:Wien-Stubenring-12-Nr1-Regierungsgebaeude-2009-gje.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Wien-Stubenring-12-Nr1-Regierungsgebaeude-2009-gje.jpg",
-  "author": "Gerd Eichmann",
-  "licence": "CC BY-SA 4.0"
+  "artist": "Gerd Eichmann",
+  "license": "CC BY-SA 4.0",
+  "file": "reference/photos/stubenring-krieger/1.jpg"
  }
 ]

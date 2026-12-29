@@ -1,7 +1,8 @@
 import type { Pt2 } from '../../../types';
 import { Part, type V3, type Win } from '../../heroes/iconicKit';
+import { bend } from '../../heroes/eastKit';
 import { leaf as acanthus, spiral, strip } from '../../heroes/palaceKit';
-import { festoon, leaf, palmette, rosette } from '../../heroes/ringOrnament';
+import { festoon, leaf, mask, palmette, rosette } from '../../heroes/ringOrnament';
 import { frame } from '../arkaden/kit';
 import { ironWing } from '../laenderbank/kit';
 import { bevel, bracket, hash, stamp, teeth } from '../palais-ephrussi/kit';
@@ -12,7 +13,7 @@ export const TRIM = '#e4e0d4';
 export const ROUGH = '#d2cbba';
 export const SHADE = '#bdb6a6';
 export const SASH = '#2b2a2a';
-export const BRONZE = 'metal#8c7844';
+export const BRONZE = 'metal#6f5f3a';
 export const GREEN = 'metal#5fa08e';
 export const GOLD = 'metal#d0a03a';
 export const ZINC = 'metal#7f908b';
@@ -47,6 +48,8 @@ export function fret(q: Part, x0: number, x1: number, y0: number, y1: number, z:
   const n = Math.max(1, Math.round((x1 - x0) / (h * 1.5)));
   const w = (x1 - x0) / n;
   const t = h * 0.13;
+  // the ground of the pattern lies in the shade
+  q.flat('#c6bfb0', x0, x1, y0, y1, z + 0.003);
   q.detail(0.045, () => {
     for (let i = 0; i < n; i++) {
       const x = x0 + i * w;
@@ -88,10 +91,10 @@ export const KEYBAND: Pt2[] = [[0, 6.26], [0.05, 6.3], [0.12, 6.34], [0.12, 6.7]
 export const BELT: Pt2[] = [[0, 10.16], [0.05, 10.18], [0.08, 10.28], [0.08, 10.36], [0.2, 10.4], [0.24, 10.52], [0.36, 10.56], [0.38, 10.72], [0.45, 10.8], [0.45, 10.88], [0, 10.98]];
 export const STRING: Pt2[] = [[0, 17.7], [0.04, 17.72], [0.04, 17.93], [0.08, 17.95], [0.08, 18.14], [0.13, 18.17], [0.14, 18.3], [0.14, 18.52], [0.24, 18.55], [0.29, 18.65], [0.29, 18.7], [0, 18.76]];
 export const CORNICE: Pt2[] = [[0, 21.1], [0.05, 21.12], [0.05, 21.26], [0.1, 21.29], [0.1, 21.34], [0.02, 21.38], [0.02, 21.5], [0.1, 21.52], [0.12, 21.68], [0.18, 21.7], [0.18, 21.98], [0.7, 22.0], [0.72, 22.24], [0.78, 22.28], [0.88, 22.48], [0.9, 22.6]];
-export const GUTTER: Pt2[] = [[0.9, 22.58], [0.94, 22.62], [0.94, 22.66], [0, 22.8]];
+export const GUTTER: Pt2[] = [[0.9, 22.6], [0.925, 22.61], [0.925, 22.64], [0, 22.8]];
 
 /** square bracket under the main cornice, foot of it at y = 21.72 */
-export const modillion = (c: Part): void => { c.box(TRIM, -0.14, 0.14, 21.74, 21.96, 0.16, 0.62); c.box(TRIM, -0.17, 0.17, 21.95, 22.0, 0.16, 0.66); c.detail(0.05, () => c.box(SHADE, -0.08, 0.08, 21.79, 21.91, 0.62, 0.624)); };
+export const modillion = (c: Part): void => { c.box(TRIM, -0.12, 0.12, 21.76, 21.96, 0.16, 0.62); c.box(TRIM, -0.145, 0.145, 21.94, 22.0, 0.16, 0.66); };
 
 /** all that crowns a line of the front: architrave, teeth, brackets, slab */
 export function crown(p: Part, path: Pt2[]): void {
@@ -101,14 +104,14 @@ export function crown(p: Part, path: Pt2[]): void {
 }
 
 /** pilaster of the top floor with a small scrolled head */
-export function pilaster(q: Part, x: number, w: number, y0: number, y1: number, d: number, z = 0): void {
+export function pilaster(q: Part, x: number, w: number, y0: number, y1: number, d: number, z = 0, flutes = true): void {
   q.box(TRIM, x - w / 2, x + w / 2, y0, y1, z, z + d);
   q.box(TRIM, x - w / 2 - 0.03, x + w / 2 + 0.03, y0, y0 + 0.16, z, z + d + 0.035);
   q.box(TRIM, x - w / 2 - 0.045, x + w / 2 + 0.045, y1 - 0.07, y1, z, z + d + 0.07);
   q.detail(0.05, () => {
     q.box(TRIM, x - w / 2 - 0.02, x + w / 2 + 0.02, y1 - 0.3, y1 - 0.26, z, z + d + 0.03);
     for (const s of [-1, 1]) q.arc(TRIM, x + s * (w / 2 - 0.03), y1 - 0.14, 0, 0.075, z, z + d + 0.055, 0, Math.PI * 2, 10);
-    const n = 4; for (let i = 0; i < n; i++) { const u = x - w / 2 + (w * (i + 0.5)) / n; q.box(SHADE, u - w * 0.055, u + w * 0.055, y0 + 0.26, y1 - 0.36, z + d, z + d + 0.003); }
+    const n = flutes ? 4 : 0; for (let i = 0; i < n; i++) { const u = x - w / 2 + (w * (i + 0.5)) / n; q.box(SHADE, u - w * 0.055, u + w * 0.055, y0 + 0.26, y1 - 0.36, z + d, z + d + 0.003); }
   });
 }
 
@@ -121,7 +124,7 @@ export function panel(q: Part, x0: number, x1: number, y0: number, y1: number, z
 /** upright panel filled with candelabra leaves */
 export function candelabra(q: Part, x: number, w: number, y0: number, y1: number, z: number): void {
   panel(q, x - w / 2, x + w / 2, y0, y1, z, 0.03, 0.035);
-  const [e, h] = [w * 0.34, w * 0.95];
+  const [e, h] = [w * 0.42, w * 0.8];
   const n = Math.max(1, Math.round((y1 - y0 - 0.16) / h));
   const s = (y1 - y0 - 0.16) / n;
   q.detail(0.05, () => {
@@ -129,7 +132,7 @@ export function candelabra(q: Part, x: number, w: number, y0: number, y1: number
     for (let i = 0; i < n; i++) {
       const y = y0 + 0.08 + i * s;
       if (i % 3 === 2) { rosette(q, TRIM, x, y + s * 0.5, z + 0.01, e * 0.9, 0.05); continue; }
-      for (const k of [-1, 1]) { leaf(q, TRIM, [x, y + s * 0.08], [x + k * e, y + s * 0.62], 0.42, z, 0.045, k * 0.25, true); leaf(q, TRIM, [x, y + s * 0.4], [x + k * e * 0.8, y + s * 0.95], 0.4, z, 0.04, k * -0.25, true); }
+      for (const k of [-1, 1]) { leaf(q, TRIM, [x, y + s * 0.08], [x + k * e, y + s * 0.62], 0.52, z, 0.05, k * 0.25, true); leaf(q, TRIM, [x, y + s * 0.4], [x + k * e * 0.8, y + s * 0.95], 0.5, z, 0.045, k * -0.25, true); }
       leaf(q, TRIM, [x, y + s * 0.45], [x, y + s], 0.36, z, 0.05, 0, true);
     }
   });
@@ -181,7 +184,7 @@ export function great(q: Part, x: number): void {
       c.detail(0.05, () => { leaf(c, TRIM, [u, 16.2], [u, 15.62], 0.4, 0.34, 0.09); leaf(c, TRIM, [u, 15.4], [u, 14.86], 0.36, 0.06, 0.09); c.arc(TRIM, u, 16.24, 0, 0.11, 0.06, 0.5, 0, Math.PI * 2, 10); });
     }
     const [r, a] = [1.92, 0.515]; const y = 17.72 - r;
-    c.arc(TRIM, 0, y, r - 0.3, r - 0.12, 0, 0.42, a, Math.PI - a, 16); c.arc(TRIM, 0, y, r - 0.12, r - 0.02, 0, 0.56, a, Math.PI - a, 16); c.arc(ZINC, 0, y, r - 0.02, r, 0, 0.58, a, Math.PI - a, 16);
+    c.arc(TRIM, 0, y, r - 0.3, r - 0.12, 0, 0.42, a, Math.PI - a, 16); c.arc(TRIM, 0, y, r - 0.12, r - 0.02, 0, 0.56, a, Math.PI - a, 16); c.arc(TRIM, 0, y, r - 0.02, r, 0, 0.58, a, Math.PI - a, 16);
     arms(c, 0, 16.42, 0.02, 1.06, 1.25);
   });
 }
@@ -206,7 +209,12 @@ export function column(q: Part, x: number, z: number, y0: number, y1: number): v
     c.box(TRIM, -0.5, 0.5, y0, y0 + 0.12, -0.5, 0.5, true);
     c.lathe(TRIM, [[0.48, y0 + 0.12], [0.5, y0 + 0.18], [0.47, y0 + 0.25], [0.41, y0 + 0.28], [0.41, y0 + 0.33], [0.45, y0 + 0.38], [0.4, y0 + 0.45], [0.39, y0 + 0.5], [0.4, y0 + 0.9], [0.39, 13.6], [0.44, 13.64], [0.45, 13.72], [0.4, 13.78], [r, 13.82]], 0, 0, 24);
     // carved sleeve
-    c.detail(0.05, () => { for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; for (const [y, h] of [[y0 + 0.5, 0.55], [y0 + 1.1, 0.5]]) { acanthus(c, TRIM, 0, y, 0.39, 0.34, h, 0.1, a, 0, 0); } const k = a + Math.PI / 6; c.ball(TRIM, [Math.sin(k) * 0.4, y0 + 0.98, Math.cos(k) * 0.4], [0.08, 0.1, 0.08], 6); c.ball(TRIM, [Math.sin(k) * 0.4, y0 + 1.42, Math.cos(k) * 0.4], [0.06, 0.12, 0.06], 6); } });
+    c.detail(0.05, () => { for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; acanthus(c, TRIM, 0, y0 + 0.5, 0.39, 0.3, 0.34, 0.07, a, 0, 0); }
+      // heads, scrolls and garlands wrapped round the sleeve
+      const s = new Part(); const g = (Math.PI * 2 * 0.4) / 4;
+      for (let i = 0; i < 4; i++) { const u = (i - 1.5) * g; mask(s, TRIM, u, y0 + 1.12, 0, 0.3); palmette(s, TRIM, u, y0 + 1.32, 0, 0.34, 0.28, 0.06, 5); festoon(s, TRIM, u + 0.08, u + g - 0.08, y0 + 1.5, 0.02, 0.2, 0.05); for (const k of [-1, 1]) { const o = spiral(u + k * 0.17, y0 + 0.98, 0.09, k > 0 ? 0.5 : 0, k * 1.3); strip(s, TRIM, o, o.map((_, j) => 0.045 - (0.02 * j) / o.length), 0, 0.045); leaf(s, TRIM, [u + k * 0.06, y0 + 0.96], [u + k * 0.24, y0 + 0.68], 0.5, 0, 0.05, k * 0.15); } rosette(s, TRIM, u + g / 2, y0 + 1.05, 0, 0.09, 0.04); }
+      bend(c, s, 0, 0, 0.4, Math.PI / 4, 0.2);
+    });
     // flutes
     const n = 20; const [a0, a1] = [13.82, y1 - 0.98];
     const at = (k: number, d: number, y: number): V3 => { const a = (k / n) * Math.PI * 2; const s = r - (y > 14 ? 0.045 : 0) - d; return [Math.sin(a) * s, y, Math.cos(a) * s]; };

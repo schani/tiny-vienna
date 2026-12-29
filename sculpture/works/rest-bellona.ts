@@ -4,7 +4,7 @@ import type { Sculpt } from '../lib/sculpt.ts';
 import { works } from '../lib/work.ts';
 import { cable, leaf } from '../ornament.ts';
 import { D2R, SIDES, TAU, ctxOf, pose, ribbonWall, type V2 } from './park-lib.ts';
-import { throwOver } from './rest-lib.ts';
+import { onlyNear, throwOver } from './rest-lib.ts';
 import { catFace } from './rest-tiere.ts';
 
 /** Wall fountain in the yard of the old arsenal: Bellona, goddess of war, on a barrel over a lion's skin. The niche is built out in front of the wall, as the model's wall has no hollow. */
@@ -18,7 +18,7 @@ function build(s: Sculpt) {
   ribbonWall(s, arch(1.075, 0.6, ys), arch(1.085, 0.6, ys), 0, FZ - 0.01, NI);
   ribbonWall(s, arch(1.07, 0.6, ys), arch(1.365, 0.6, ys, 24, 1.02), FZ, FZ + 0.05, ST);
   for (const [a, b] of [[1.08, 1.115], [1.31, 1.375]]) ribbonWall(s, arch(a, 0.6, ys), arch(b, 0.6, ys, 24, 1.01), FZ + 0.05, FZ + 0.085, ST);
-  s.nearOnly(() => {
+  onlyNear(s, () => {
     const line = arch(1.21, 0.66, ys, 60), L: V3[] = []; const dense = line.flatMap((p, i) => (i === 0 || i === line.length - 2 ? Array.from({ length: 24 }, (_, k): V2 => { const q = line[i + 1]; return [p[0] + (q[0] - p[0]) * (k / 24), p[1] + (q[1] - p[1]) * (k / 24)]; }) : [p]));
     dense.forEach((p, i) => { const a = dense[Math.max(0, i - 1)], b = dense[Math.min(dense.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = 0.055 * Math.sin(i * 0.5); L.push([p[0] - ((b[1] - a[1]) / l) * w, p[1] + ((b[0] - a[0]) / l) * w, FZ + 0.052 + 0.012 * Math.cos(i * 0.5)]); });
     L.forEach((q, i) => { if (i % 6 === 3 && i > 3 && i < L.length - 4) { const d = norm(sub(L[i + 2], L[i - 2])), sg = i % 12 === 3 ? 1 : -1; leaf(s, q, add(d, mul([-d[1], d[0], 0], 0.45 * sg)), [0, 0, 1], 0.15, 0.036, { m: ST }); } });

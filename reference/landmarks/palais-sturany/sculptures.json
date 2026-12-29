@@ -1,0 +1,156 @@
+[
+ {
+  "id": "atlas-left",
+  "subject": "Bearded atlas, standing barefoot, bent deeply under the oriel with head down and both arms towards the arch, cloth over back and hips",
+  "sculptor": "not established",
+  "x": -208.56,
+  "z": -1146.85,
+  "y": 3.2,
+  "yaw": 49.7,
+  "height": 2.5,
+  "material": "pale sandstone",
+  "photos": [
+   "Schottenring_21_Palais_Sturany_Portal.jpg",
+   "Schottenring_21_Palais_Sturany_02.jpg"
+  ],
+  "note": "beside the gate, on the fluted pedestal that is modelled; carries the bottom of the oriel (y 5.8)"
+ },
+ {
+  "id": "atlas-right",
+  "subject": "Bearded atlas, standing barefoot, bent deeply under the oriel with head down and both arms towards the arch, cloth over back and hips",
+  "sculptor": "not established",
+  "x": -205.37,
+  "z": -1149.05,
+  "y": 3.2,
+  "yaw": 19.7,
+  "height": 2.5,
+  "material": "pale sandstone",
+  "photos": [
+   "Schottenring_21_Palais_Sturany_Portal.jpg",
+   "Schottenring_21_Palais_Sturany_02.jpg"
+  ],
+  "note": "beside the gate, on the fluted pedestal that is modelled; carries the bottom of the oriel (y 5.8)"
+ },
+ {
+  "id": "oriel-figure-left",
+  "subject": "Half figure growing out of a tapering shaft, arms over the head",
+  "sculptor": "not established",
+  "x": -207.4,
+  "z": -1146.61,
+  "y": 7.72,
+  "yaw": 34.7,
+  "height": 2.2,
+  "material": "pale sandstone",
+  "photos": [
+   "Schottenring_21_Palais_Sturany_Portal.jpg",
+   "Schottenring_21_Palais_Sturany_02.jpg"
+  ],
+  "note": "on the small pedestal beside the main window of the oriel; the capital over the head (y 9.96) and the broken gable are modelled"
+ },
+ {
+  "id": "oriel-figure-right",
+  "subject": "Half figure growing out of a tapering shaft, arms over the head",
+  "sculptor": "not established",
+  "x": -205.56,
+  "z": -1147.89,
+  "y": 7.72,
+  "yaw": 34.7,
+  "height": 2.2,
+  "material": "pale sandstone",
+  "photos": [
+   "Schottenring_21_Palais_Sturany_Portal.jpg",
+   "Schottenring_21_Palais_Sturany_02.jpg"
+  ],
+  "note": "on the small pedestal beside the main window of the oriel; the capital over the head (y 9.96) and the broken gable are modelled"
+ },
+ {
+  "id": "putti-1",
+  "subject": "Two putti, relief",
+  "sculptor": "not established",
+  "x": -216.66,
+  "z": -1141.66,
+  "y": 10.0,
+  "yaw": 34.7,
+  "height": 0.7,
+  "material": "pale sandstone",
+  "photos": [
+   "Schottenring_21_Palais_Sturany.jpg"
+  ],
+  "note": "relief in the lunette over a first-floor window, about 1.5 m broad"
+ },
+ {
+  "id": "putti-2",
+  "subject": "Two putti, relief",
+  "sculptor": "not established",
+  "x": -213.49,
+  "z": -1143.85,
+  "y": 10.0,
+  "yaw": 34.7,
+  "height": 0.7,
+  "material": "pale sandstone",
+  "photos": [
+   "Schottenring_21_Palais_Sturany.jpg"
+  ],
+  "note": "relief in the lunette over a first-floor window, about 1.5 m broad"
+ },
+ {
+  "id": "putti-3",
+  "subject": "Two putti, relief",
+  "sculptor": "not established",
+  "x": -210.33,
+  "z": -1146.05,
+  "y": 10.0,
+  "yaw": 34.7,
+  "height": 0.7,
+  "material": "pale sandstone",
+  "photos": [
+   "Schottenring_21_Palais_Sturany.jpg"
+  ],
+  "note": "relief in the lunette over a first-floor window, about 1.5 m broad"
+ },
+ {
+  "id": "putti-4",
+  "subject": "Two putti, relief",
+  "sculptor": "not established",
+  "x": -204.0,
+  "z": -1150.43,
+  "y": 10.0,
+  "yaw": 34.7,
+  "height": 0.7,
+  "material": "pale sandstone",
+  "photos": [
+   "Schottenring_21_Palais_Sturany.jpg"
+  ],
+  "note": "relief in the lunette over a first-floor window, about 1.5 m broad"
+ },
+ {
+  "id": "putti-5",
+  "subject": "Two putti, relief",
+  "sculptor": "not established",
+  "x": -200.83,
+  "z": -1152.62,
+  "y": 10.0,
+  "yaw": 34.7,
+  "height": 0.7,
+  "material": "pale sandstone",
+  "photos": [
+   "Schottenring_21_Palais_Sturany.jpg"
+  ],
+  "note": "relief in the lunette over a first-floor window, about 1.5 m broad"
+ },
+ {
+  "id": "putti-6",
+  "subject": "Two putti, relief",
+  "sculptor": "not established",
+  "x": -197.67,
+  "z": -1154.81,
+  "y": 10.0,
+  "yaw": 34.7,
+  "height": 0.7,
+  "material": "pale sandstone",
+  "photos": [
+   "Schottenring_21_Palais_Sturany.jpg"
+  ],
+  "note": "relief in the lunette over a first-floor window, about 1.5 m broad"
+ }
+]

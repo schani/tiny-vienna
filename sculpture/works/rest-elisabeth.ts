@@ -5,7 +5,7 @@ import type { Sculpt } from '../lib/sculpt.ts';
 import { works } from '../lib/work.ts';
 import { boss, cable, leaf, moulding, scroll, turned, type P2 } from '../ornament.ts';
 import { SIDES, D2R, TAU, arc, headOf, man, mass, pose, ribbonWall, ring2, rise, say, sleeve, tress, veil, type V2 } from './park-lib.ts';
-import { archLine, strip } from './rest-lib.ts';
+import { onlyNear, archLine, strip } from './rest-lib.ts';
 
 /** Garden of the Empress Elisabeth in the Volksgarten: statue by Hans Bitterlich, architecture by Friedrich Ohmann, 1907. */
 const L = '#d9d0c1', M = 'marble', B = '#8f9aa0', O = { x: -604.6, z: -368.7 }, F = 150;
@@ -82,7 +82,7 @@ function monument(s: Sculpt) {
   const wall = back(R - 0.25);
   const band = (d0: number, d1: number, y0: number, y1: number, m = L) => strip(s, back(R - d0), back(R - d1), y0, y1, m);
   band(0, 0.4, 0, 1.75); band(-0.05, 0.47, 1.75, 1.87); band(0.35, 0.46, 0.3, 0.6); band(0.38, 0.43, 1.68, 1.75);
-  s.nearOnly(() => { for (let i = 0; i < wall.length - 1; i++) { const a = (-100 + (200 * (i + 0.5)) / 22) * D2R; if (Math.abs(a) < 0.16) continue; s.at({ pos: [Math.sin(a) * (R - 0.41), 0, 5.2 - Math.cos(a) * (R - 0.41)], ry: -a / D2R }, () => { const w = (i * 7) % 3; cable(s, [[-0.45, 1.42 - w * 0.03, 0.01], [-0.15, 1.52, 0.02], [0.15, 1.4 + w * 0.03, 0.02], [0.45, 1.5, 0.01]], 0.012, { m: L, n: 5 }); rose(s, [-0.2 + w * 0.05, 1.47, 0.02], [0.1, 0.1, 1], 0.085, L); rose(s, [0.24, 1.5 - w * 0.03, 0.02], [-0.1, 0, 1], 0.07, L); for (const [x, y, u, v] of [[-0.33, 1.42, -1, -0.7], [-0.05, 1.55, 0.4, 1], [0.05, 1.42, 0.6, -1], [0.38, 1.46, 1, 0.4], [-0.32, 1.52, -0.8, 0.8], [0.36, 1.4, 0.7, -0.9]]) leaf(s, [x, y, 0.015], norm([u, v, 0]), [0, 0, 1], 0.15, 0.042, { m: L }); }); } });
+  onlyNear(s, () => { for (let i = 0; i < wall.length - 1; i++) { const a = (-100 + (200 * (i + 0.5)) / 22) * D2R; if (Math.abs(a) < 0.16) continue; s.at({ pos: [Math.sin(a) * (R - 0.41), 0, 5.2 - Math.cos(a) * (R - 0.41)], ry: -a / D2R }, () => { const w = (i * 7) % 3; cable(s, [[-0.45, 1.42 - w * 0.03, 0.01], [-0.15, 1.52, 0.02], [0.15, 1.4 + w * 0.03, 0.02], [0.45, 1.5, 0.01]], 0.012, { m: L, n: 5 }); rose(s, [-0.2 + w * 0.05, 1.47, 0.02], [0.1, 0.1, 1], 0.085, L); rose(s, [0.24, 1.5 - w * 0.03, 0.02], [-0.1, 0, 1], 0.07, L); for (const [x, y, u, v] of [[-0.33, 1.42, -1, -0.7], [-0.05, 1.55, 0.4, 1], [0.05, 1.42, 0.6, -1], [0.38, 1.46, 1, 0.4], [-0.32, 1.52, -0.8, 0.8], [0.36, 1.4, 0.7, -0.9]]) leaf(s, [x, y, 0.015], norm([u, v, 0]), [0, 0, 1], 0.15, 0.042, { m: L }); }); } });
   // pedestal
   s.at({ pos: [0, 0.45, 0] }, () => {
     s.frustum(ring2(1.55, 28).map(([x, z]): V2 => [x, z + 0.35]), ring2(1.55, 28).map(([x, z]): V2 => [x, z + 0.35]), 0, 0.16, L);
@@ -179,19 +179,17 @@ function child(s: Sculpt, q: 1 | -1) {
 
 /** round basin with gadroons on a six-sided shaft, standing in the pool */
 function bowl(s: Sculpt) {
-  s.farTris = 1400;
   const m = '#9a948a', y = 1.32, n = 24;
   s.stack([{ w: 0.95, d: 0.95, h: 0.22, m }, { w: 0.8, d: 0.8, h: 0.12, m }, { w: 0.66, d: 0.66, h: 0.1, m }], 0.0);
   rise(s, (g) => ring2(g, 8), [[0.44, 0.24], [0.52, 0.19], [1.2, 0.165], [1.26, 0.24], [1.32, 0.24]], m);
   s.lathe([[0.2, y], [0.46, y + 0.05], [0.7, y + 0.18], [0.8, y + 0.32], [0.82, y + 0.4], [0.87, y + 0.41], [0.88, y + 0.47], [0.84, y + 0.48], [0.8, y + 0.42]], m, 40);
-  s.nearOnly(() => { for (let i = 0; i < n; i++) { const a = (i / n) * TAU, P = (r: number, h: number, e: number): V3 => [Math.sin(a + e / r) * r, y + h, Math.cos(a + e / r) * r]; const o = norm([Math.sin(a) * 0.8, -0.6, Math.cos(a) * 0.8]); for (const [r, h, w, l] of [[0.79, 0.27, 0.072, 0.1], [0.66, 0.14, 0.06, 0.11], [0.46, 0.045, 0.042, 0.13]]) boss(s, P(r, h, 0), [Math.cos(a), 0, -Math.sin(a)], norm([Math.sin(a) * 0.6, 0.8, Math.cos(a) * 0.6]), o, [w, l, 0.028], { m, n: 8, front: null }); } });
+  onlyNear(s, () => { for (let i = 0; i < n; i++) { const a = (i / n) * TAU, P = (r: number, h: number, e: number): V3 => [Math.sin(a + e / r) * r, y + h, Math.cos(a + e / r) * r]; const o = norm([Math.sin(a) * 0.8, -0.6, Math.cos(a) * 0.8]); for (const [r, h, w, l] of [[0.79, 0.27, 0.072, 0.1], [0.66, 0.14, 0.06, 0.11], [0.46, 0.045, 0.042, 0.13]]) boss(s, P(r, h, 0), [Math.cos(a), 0, -Math.sin(a)], norm([Math.sin(a) * 0.6, 0.8, Math.cos(a) * 0.6]), o, [w, l, 0.028], { m, n: 8, front: null }); } });
   s.water(0.81, y + 0.44);
   s.lathe([[0.02, y + 0.4], [0.025, y + 0.6], [0.012, y + 0.66]], '#4a4338', 8);
 }
 
 /** tall column with an Ionic capital and covered vase */
 function pillar(s: Sculpt) {
-  s.farTris = 1200;
   const m = '#cfcac0';
   s.stack([{ w: 1.0, d: 1.0, h: 0.3, m: L }, { w: 0.9, d: 0.9, h: 0.75, m: L }, { w: 1.0, d: 1.0, h: 0.1, m: L }, { w: 0.86, d: 0.86, h: 0.12, m: L }], 0);
   s.lathe([[0.42, 1.27], [0.43, 1.34], [0.36, 1.4], [0.35, 1.46], [0.38, 1.52], [0.33, 1.58], [0.325, 3.2], [0.28, 6.55], [0.32, 6.58], [0.32, 6.64]], m, 28);
@@ -203,17 +201,16 @@ function pillar(s: Sculpt) {
     const v = (o: P2[]) => turned(s, [0, 0.31, 0], o, 28, { m, far: true, front: null });
     s.block([0, 0.36, 0], [0.5, 0.1, 0.5], m);
     v([[0.2, 0.08], [0.22, 0.14], [0.13, 0.2], [0.14, 0.26], [0.25, 0.42], [0.34, 0.72], [0.37, 1.02], [0.33, 1.2], [0.24, 1.3], [0.27, 1.34], [0.27, 1.38], [0.16, 1.46], [0.13, 1.5], [0.05, 1.56], [0.06, 1.62], [0.02, 1.7]]);
-    s.nearOnly(() => { for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU, o: V3 = [Math.sin(a), 0, Math.cos(a)]; leaf(s, [o[0] * 0.15, 0.57, o[2] * 0.15], norm([o[0] * 0.5, 1, o[2] * 0.5]), o, 0.42, 0.055, { m, front: null, lift: 0.05 }); } for (const q of SIDES) cable(s, spline([[q * 0.33, 1.5, 0], [q * 0.45, 1.45, 0], [q * 0.44, 1.3, 0], [q * 0.36, 1.22, 0]], 4), 0.022, { m, n: 6, front: null }); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; rose(s, [Math.sin(a) * 0.35, 1.44, Math.cos(a) * 0.35], [Math.sin(a), 0, Math.cos(a)], 0.055, m); } });
+    onlyNear(s, () => { for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU, o: V3 = [Math.sin(a), 0, Math.cos(a)]; leaf(s, [o[0] * 0.15, 0.57, o[2] * 0.15], norm([o[0] * 0.5, 1, o[2] * 0.5]), o, 0.42, 0.055, { m, front: null, lift: 0.05 }); } for (const q of SIDES) cable(s, spline([[q * 0.33, 1.5, 0], [q * 0.45, 1.45, 0], [q * 0.44, 1.3, 0], [q * 0.36, 1.22, 0]], 4), 0.022, { m, n: 6, front: null }); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; rose(s, [Math.sin(a) * 0.35, 1.44, Math.cos(a) * 0.35], [Math.sin(a), 0, Math.cos(a)], 0.055, m); } });
   });
 }
 
 /** round-headed slab with a rose in its medallion */
 function stele(s: Sculpt) {
-  s.farTris = 400;
   const w = 0.42, y = 1.02, o = (r: number, n = 12): V2[] => archLine(r, y, n), foot = (r: number): V2[] => o(r).map(([x]) => [x, 0]);
   ribbonWall(s, foot(w), o(w), -0.13, 0.13, L);
   for (const f of [0, 180]) s.at({ ry: f, pos: [0, 0, 0] }, () => {
-    moulding(s, [[0.36, 0.5], [0.36, y], ...o(0.36), [-0.36, y], [-0.36, 0.5]] as P2[], 0.13, [[0.03, 0], [0.02, 0.012], [0, 0.0]], { m: L, front: null });
+    moulding(s, [[0.36, 0.5], ...o(0.36), [-0.36, 0.5]] as P2[], 0.13, [[0.03, 0], [0.02, 0.012], [0, 0.0]], { m: L, front: null });
     for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; cable(s, Array.from({ length: 5 }, (_, k): V3 => [Math.cos(a + k * 0.09) * 0.245, y + 0.02 + Math.sin(a + k * 0.09) * 0.245, 0.135]), 0.017, { m: L, n: 5, front: null }); }
     rose(s, [0.02, y + 0.09, 0.135], [0, 0.1, 1], 0.1, L);
     cable(s, spline([[0, y, 0.14], [0.0, y - 0.09, 0.145], [-0.09, y - 0.15, 0.14], [-0.2, y - 0.11, 0.135]], 4), 0.013, { m: L, n: 5, front: null });
@@ -225,11 +222,10 @@ function stele(s: Sculpt) {
 
 /** flower basin with garlands, on its step of the ramp */
 function planter(s: Sculpt) {
-  s.farTris = 500;
   s.block([0, 0.24, 0], [0.75, 0.48, 0.75], L); s.block([0, 0.51, 0], [0.82, 0.06, 0.82], L);
   s.lathe([[0.25, 0.54], [0.26, 0.6], [0.2, 0.64], [0.3, 0.74], [0.37, 0.92], [0.38, 1.02], [0.46, 1.08], [0.47, 1.14], [0.4, 1.14], [0.38, 1.08]], L, 24);
   s.lathe([[0.385, 1.09], [0.2, 1.13], [0.0, 1.14]], 'hedge', 14);
-  s.nearOnly(() => { for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU; cable(s, Array.from({ length: 9 }, (_, k): V3 => { const t = k / 8, b = a + (t * TAU) / 4, r = 0.375 - 0.05 * Math.sin(t * Math.PI); return [Math.sin(b) * r, 1.0 - 0.13 * Math.sin(t * Math.PI), Math.cos(b) * r]; }), (t) => 0.014 + 0.022 * Math.sin(t * Math.PI), { m: L, n: 6, front: null, ridge: { n: 4, amp: 0.3, turn: 20 } }); rose(s, [Math.sin(a) * 0.38, 1.0, Math.cos(a) * 0.38], [Math.sin(a), 0, Math.cos(a)], 0.045, L); } });
+  onlyNear(s, () => { for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU; cable(s, Array.from({ length: 9 }, (_, k): V3 => { const t = k / 8, b = a + (t * TAU) / 4, r = 0.39 - 0.03 * Math.sin(t * Math.PI); return [Math.sin(b) * r, 1.0 - 0.13 * Math.sin(t * Math.PI), Math.cos(b) * r]; }), (t) => 0.014 + 0.022 * Math.sin(t * Math.PI), { m: L, n: 6, front: null, ridge: { n: 4, amp: 0.3, turn: 20 } }); rose(s, [Math.sin(a) * 0.38, 1.0, Math.cos(a) * 0.38], [Math.sin(a), 0, Math.cos(a)], 0.045, L); } });
 }
 
 const all = { place: 'Volksgarten', artist: 'Hans Bitterlich, Friedrich Ohmann', year: '1907', photo: 'elisabeth' };

@@ -5,7 +5,7 @@ import { works } from '../lib/work.ts';
 import { boss, cable, festoon, leaf, moulding, plate, scroll } from '../ornament.ts';
 import { SIDES, bodice, buttons, coat, cord, crease, face, man, mass, pulls, revers, rise, say, shoe, sleeve, stud, tress, trousers, vest, type Ctx, type V2 } from './park-lib.ts';
 import { inscribe, letter } from '../letters.ts';
-import { dotted, throwOver } from './rest-lib.ts';
+import { onlyNear, dotted, throwOver } from './rest-lib.ts';
 
 /** Men in bronze on their pedestals. */
 const B = 'bronze', STONE = '#a9ab9d';
@@ -29,7 +29,7 @@ function schmidt(s: Sculpt) {
   const sq = (g: number): V2[] => [[-g / 2, g / 2], [g / 2, g / 2], [g / 2, -g / 2], [-g / 2, -g / 2]];
   s.stack([{ w: 4.1, d: 4.1, h: 0.26, m: STONE }, { w: 3.1, d: 3.1, h: 0.28, m: STONE }], 0);
   rise(s, sq, [[0.54, 1.98], [0.86, 1.98], [0.9, 2.08], [0.98, 2.08], [1.0, 1.98], [1.1, 1.86], [1.16, 1.86], [1.24, 1.68], [1.42, 1.5], [1.46, 1.42], [2.98, 1.14], [3.0, 1.2], [3.06, 1.2], [3.08, 1.14], [3.2, 1.16], [3.24, 1.28], [3.36, 1.3], [3.4, 1.2]], STONE);
-  s.nearOnly(() => { for (let r = 0; r < 4; r++) s.at({ ry: r * 90 }, () => { for (let i = 0; i < 11; i++) boss(s, [(i - 5) * 0.108, 3.15, 0.585], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0.042, 0.06, 0.035], { m: STONE, n: 8, front: null }); }); });
+  onlyNear(s, () => { for (let r = 0; r < 4; r++) s.at({ ry: r * 90 }, () => { for (let i = 0; i < 11; i++) boss(s, [(i - 5) * 0.108, 3.15, 0.585], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0.042, 0.06, 0.035], { m: STONE, n: 8, front: null }); }); });
   // dark tablet, slanting with the pedestal
   s.at({ pos: [0, 2.24, 0.655], rx: -5.3 }, () => {
     s.block([0, 0, 0], [0.86, 1.12, 0.05], STONE); s.block([0, 0, 0.02], [0.72, 0.98, 0.03], '#3a3128');
@@ -43,7 +43,7 @@ function schmidt(s: Sculpt) {
     // gothic pier under his left hand, foliage on its capital
     s.at({ pos: [0.36, 0, -0.16] }, () => {
       rise(s, (g) => [[-g, g * 0.5], [-g * 0.5, g], [g * 0.5, g], [g, g * 0.5], [g, -g * 0.5], [g * 0.5, -g], [-g * 0.5, -g], [-g, -g * 0.5]], [[0, 0.1], [0.08, 0.1], [0.12, 0.07], [0.62, 0.062], [0.66, 0.08], [0.69, 0.065], [0.78, 0.095], [0.8, 0.115], [0.86, 0.12]], B);
-      s.nearOnly(() => { for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283, o: V3 = [Math.sin(a), 0, Math.cos(a)]; leaf(s, [o[0] * 0.08, 0.68, o[2] * 0.08], norm([o[0] * 0.5, 1, o[2] * 0.5]), o, 0.13, 0.03, { m: B, front: null, lift: 0.6 }); } });
+      onlyNear(s, () => { for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283, o: V3 = [Math.sin(a), 0, Math.cos(a)]; leaf(s, [o[0] * 0.08, 0.68, o[2] * 0.08], norm([o[0] * 0.5, 1, o[2] * 0.5]), o, 0.13, 0.03, { m: B, front: null, lift: 0.6 }); } });
     });
     man(s, 1, {
       muscle: 0, hair: 'none', headScale: 1.04, pelvis: [-0.02, 0.95, -0.02], lean: -1, twist: 4, age: 0.75, girth: 1.02,
@@ -92,7 +92,7 @@ function bust(s: Sculpt, y0: number, K: number, o: Parameters<typeof man>[2], cu
     const c: Ctx = { ...c0, f: (fn: () => void) => s.detail(fn, 0.0048 * s.scale, 0.8), p: (fn: () => void) => s.detail(fn, 0.0088 * s.scale, 0.7) };
     dress(c);
     const a = Math.atan2(half - foot, (half - foot) * slope), L = 0.8, d: V3 = [Math.sin(a), Math.cos(a), 0], n: V3 = [Math.cos(a), -Math.sin(a), 0], y = 0.96 + cut;
-    s.slab([0, y - 0.5, 0], [3, 1, 2], 0.003, { cut: true, k: 0.003 });
+    s.slab([0, y - 1.3, 0], [3, 2.6, 2], 0.003, { cut: true, k: 0.003 });
     for (const q of SIDES) {
       const c0: V3 = [q * (foot + d[0] * (L / 2 - 0.1) + n[0] * 0.5), y + d[1] * (L / 2 - 0.1) + n[1] * 0.5, 0];
       s.slab(c0, [1, L, 2], 0.004, { cut: true, k: 0.004, basis: [[n[0] * q, n[1], 0], [d[0] * q, d[1], 0], [0, 0, 1]] });
@@ -111,9 +111,9 @@ function hansen(s: Sculpt) {
   // gilt moulding of eggs above the base
   for (const [w0, w1, y0, y1, n] of [[0.9, 0.79, 0.83, 0.93, 17], [0.86, 0.9, 2.21, 2.265, 28]] as const) {
     box(w0, w1, y0, y1, A); const up = w1 > w0;
-    s.nearOnly(() => { for (const [ry, w, d, k] of [[0, w0, w0 * 0.78, n], [90, w0 * 0.78, w0, Math.round(n * 0.78)], [-90, w0 * 0.78, w0, Math.round(n * 0.78)]] as const) for (let i = 0; i < k; i++) s.at({ pos: [0, 0, zb], ry }, () => { const x = ((i + 0.5) / k - 0.5) * (up ? w : w * 0.93), t = d / 2 + (w1 - w0) * (ry ? 0.5 : 0.39) * 0.5; boss(s, [x, (y0 + y1) / 2 - 0.004, t], [1, 0, 0], [0, 1, 0], [0, 0, 1], [w / k * 0.36, (y1 - y0) * 0.36, 0.014], { m: A, n: 8 }); cable(s, [[x - w / k * 0.44, y1 - 0.012, t + (up ? 0.012 : -0.012)], [x - w / k * 0.38, y0 + 0.022, t], [x, y0 + 0.008, t + 0.006], [x + w / k * 0.38, y0 + 0.022, t], [x + w / k * 0.44, y1 - 0.012, t + (up ? 0.012 : -0.012)]], 0.005, { m: A, n: 4 }); }); });
+    onlyNear(s, () => { for (const [ry, w, d, k] of [[0, w0, w0 * 0.78, n], [90, w0 * 0.78, w0, Math.round(n * 0.78)], [-90, w0 * 0.78, w0, Math.round(n * 0.78)]] as const) for (let i = 0; i < k; i++) s.at({ pos: [0, 0, zb], ry }, () => { const x = ((i + 0.5) / k - 0.5) * (up ? w : w * 0.93), t = d / 2 + (w1 - w0) * (ry ? 0.5 : 0.39) * 0.5; boss(s, [x, (y0 + y1) / 2 - 0.004, t], [1, 0, 0], [0, 1, 0], [0, 0, 1], [w / k * 0.36, (y1 - y0) * 0.36, 0.014], { m: A, n: 8 }); cable(s, [[x - w / k * 0.44, y1 - 0.012, t + (up ? 0.012 : -0.012)], [x - w / k * 0.38, y0 + 0.022, t], [x, y0 + 0.008, t + 0.006], [x + w / k * 0.38, y0 + 0.022, t], [x + w / k * 0.44, y1 - 0.012, t + (up ? 0.012 : -0.012)]], 0.005, { m: A, n: 4 }); }); });
   }
-  s.nearOnly(() => { inscribe(s, [['THEOPHIL HANSEN', 0.058, 1.755, -0.6], ['MDCCCXIII–MDCCCXCI', 0.048, 1.615, -0.54]], 0.301 + zb - 0.0, '#c8a99b', { face: 'roman', bend: undefined, on: (_x, y) => (1.99 - y) * 0.039 + -0.038 }); });
+  onlyNear(s, () => { inscribe(s, [['THEOPHIL HANSEN', 0.058, 1.755, -0.6], ['MDCCCXIII–MDCCCXCI', 0.048, 1.615, -0.54]], 0.301 + zb - 0.0, '#c8a99b', { face: 'roman', bend: undefined, on: (_x, y) => (1.99 - y) * 0.039 + -0.038 }); });
   // frieze with its two narrow gilt bands, cornice slab
   box(0.72, 0.72, 1.985, 2.005, G); box(0.62, 0.62, 2.0, 2.14, G); box(0.64, 0.66, 2.1, 2.13, A); box(0.84, 0.86, 2.13, 2.21, G);
   // block behind the palmettes, stepped foot of the bust
@@ -123,7 +123,7 @@ function hansen(s: Sculpt) {
   // acroteria standing over the corners, seen from the side: pointed shell with a rim, palmette in it
   for (const q of SIDES) s.at({ pos: [q * 0.345, y0, zb + 0.13], ry: q * 80 }, () => {
     const out = arcs(0.115, 0.26); plate(s, out, -0.014, 0.012, { m: A, front: null }); moulding(s, out, 0.012, [[0, 0], [0.004, 0.012], [-0.012, 0.014], [-0.018, 0]], { m: A });
-    s.nearOnly(() => { for (let i = -4; i <= 4; i++) { const a = i * 0.27, l = 0.165 - Math.abs(i) * 0.012; cable(s, spline([[Math.sin(a) * 0.02, 0.06, 0.016], [Math.sin(a) * l * 0.55, 0.06 + Math.cos(a) * l * 0.6, 0.022], [Math.sin(a) * l * 0.72 + Math.sign(i) * 0.012, 0.06 + Math.cos(a) * l, 0.016]], 4), (t) => 0.005 + 0.006 * t, { m: A, n: 5 }); } for (const e of SIDES) { scroll(s, [e * 0.05, 0.045, 0.014], [e, 0, 0], [0, 1, 0], 0.026, 1, F); leaf(s, [e * 0.02, 0.01, 0.018], [e * 0.6, 0.8, 0.1], [0, 0, 1], 0.075, 0.035, F); } boss(s, [0, 0.215, 0.016], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0.013, 0.013, 0.01], F); });
+    onlyNear(s, () => { for (let i = -4; i <= 4; i++) { const a = i * 0.27, l = 0.165 - Math.abs(i) * 0.012; cable(s, spline([[Math.sin(a) * 0.02, 0.06, 0.016], [Math.sin(a) * l * 0.55, 0.06 + Math.cos(a) * l * 0.6, 0.022], [Math.sin(a) * l * 0.72 + Math.sign(i) * 0.012, 0.06 + Math.cos(a) * l, 0.016]], 4), (t) => 0.005 + 0.006 * t, { m: A, n: 5 }); } for (const e of SIDES) { scroll(s, [e * 0.05, 0.045, 0.014], [e, 0, 0], [0, 1, 0], 0.026, 1, F); leaf(s, [e * 0.02, 0.01, 0.018], [e * 0.6, 0.8, 0.1], [0, 0, 1], 0.075, 0.035, F); } boss(s, [0, 0.215, 0.016], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0.013, 0.013, 0.01], F); });
   });
   // fan leaves on the corners, flower with tendrils between
   for (const q of SIDES) for (let i = 0; i < 9; i++) { const a = (-62 + i * 15.5) * Math.PI / 180; leaf(s, [q * 0.225, y0 + 0.02, z1 + 0.03], [Math.sin(a) * 0.9 - q * 0.05, Math.cos(a), 0.28], [0, 0, 1], 0.2 - Math.abs(i - 4) * 0.012, 0.027, { ...F, front: null, far: true, lift: 0.02 }); }
@@ -179,10 +179,10 @@ const grownMass = (c: Ctx, g: number, o: Parameters<typeof mass>[1]) => mass({ .
 function labor(s: Sculpt) {
   s.nearTris = 48000; s.farTris = 1500; const m = '#979083', P = (w: number): V2[] => [[-w / 2, w / 2], [w / 2, w / 2], [w / 2, -w / 2], [-w / 2, -w / 2]];
   for (const [w0, w1, y0, y1] of [[0.86, 0.86, 0, 0.12], [0.82, 0.83, 0.12, 0.31], [0.83, 0.78, 0.31, 0.34], [0.76, 0.68, 0.34, 0.42], [0.6, 0.545, 0.42, 0.79], [0.545, 0.5, 0.79, 0.81]] as const) s.frustum(P(w0), P(w1), y0, y1, m);
-  s.nearOnly(() => { for (let r = 0; r < 4; r++) s.at({ ry: r * 90 }, () => { for (let i = 0; i < 40; i++) { const h = (k: number) => { const v = Math.sin(i * 91.7 + k * 47.3 + r * 13) * 9973; return v - Math.floor(v); }; boss(s, [(h(1) - 0.5) * 0.72, 0.15 + h(2) * 0.13, 0.412], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0.03 + 0.03 * h(3), 0.018 + 0.015 * h(4), 0.007], { m, n: 6, front: null }); } }); });
+  onlyNear(s, () => { for (let r = 0; r < 4; r++) s.at({ ry: r * 90 }, () => { for (let i = 0; i < 40; i++) { const h = (k: number) => { const v = Math.sin(i * 91.7 + k * 47.3 + r * 13) * 9973; return v - Math.floor(v); }; boss(s, [(h(1) - 0.5) * 0.72, 0.15 + h(2) * 0.13, 0.412], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0.03 + 0.03 * h(3), 0.018 + 0.015 * h(4), 0.007], { m, n: 6, front: null }); } }); });
   const w = (y: number) => 0.5 - (y - 0.81) * 0.103; s.frustum(P(w(0.81)), P(w(2.13)), 0.81, 2.13, m); s.frustum(P(w(2.13) + 0.012), P(w(2.13) + 0.004), 2.105, 2.145, m);
   // laurel with berries round the head of the pillar, hanging from the corners
-  s.nearOnly(() => { for (const ry of [0, 90, 180, 270]) s.at({ ry }, () => { const z = w(2.05) / 2 + 0.003, F = { m, front: null };
+  onlyNear(s, () => { for (const ry of [0, 90, 180, 270]) s.at({ ry }, () => { const z = w(2.05) / 2 + 0.003, F = { m, front: null };
     for (const q of SIDES) { const p = spline([[q * 0.012, 1.99, z], [q * 0.07, 1.995, z], [q * 0.125, 2.035, z], [q * 0.165, 2.085, z - 0.002]], 5); cable(s, p, 0.006, { ...F, n: 5 }); p.forEach((a, i) => { if (i % 2 === 0) for (const e of SIDES) { const l = Math.min(0.062, (0.186 - Math.abs(a[0])) * 1.5); if (l > 0.02) leaf(s, a, [q * 0.75, 0.35 + e * 0.6, 0.06], [0, 0, 1], l, 0.017, { ...F, lift: 0.006 }); } }); }
     for (let i = 0; i < 9; i++) boss(s, [((i % 3) - 1) * 0.017 + (i > 5 ? 0.007 : 0), 1.98 + Math.floor(i / 3) * 0.015, z], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0.01, 0.01, 0.012], F);
     cable(s, spline([[-0.175, 2.0, z + 0.002], [-0.1, 1.965, z], [0, 1.945, z], [0.1, 1.965, z], [0.175, 2.0, z + 0.002]], 4), 0.004, { ...F, n: 5 }); }); });
@@ -240,14 +240,14 @@ function franko(s: Sculpt) {
   s.lathe([[0.17, 0], [0.17, 0.06], [R, 0.07], [R, Y]], m, 40); s.lathe([[R + 0.003, Y], [R + 0.003, Y + 0.13], [0.1, Y + 0.13]], B, 40);
   s.tone = B;
   // IBAH ФРАНКО round the ring: the bar of the Ф stands across an O
-  letter(s, 'IBAH', [-0.077, Y + 0.063, R + 0.003], 0.075, 0.105, B, { face: 'sans', depth: 0.004, bend: R + 0.003 }); letter(s, 'OPAHKO', [0.062, Y + 0.063, R + 0.003], 0.075, 0.15, B, { face: 'sans', depth: 0.004, bend: R + 0.003 }); s.nearOnly(() => cable(s, [on(-0.02, Y + 0.02, R + 0.005), on(-0.02, Y + 0.108, R + 0.005)], 0.0045, { m: B, n: 5, front: null }));
+  letter(s, 'IBAH', [-0.077, Y + 0.063, R + 0.003], 0.075, 0.105, B, { face: 'sans', depth: 0.004, bend: R + 0.003 }); letter(s, 'OPAHKO', [0.062, Y + 0.063, R + 0.003], 0.075, 0.15, B, { face: 'sans', depth: 0.004, bend: R + 0.003 }); onlyNear(s, () => cable(s, [on(-0.02, Y + 0.02, R + 0.005), on(-0.02, Y + 0.108, R + 0.005)], 0.0045, { m: B, n: 5, front: null }));
   // cartouche: shield bent round the column, laurel up both sides
   const yc = 1.52, half = (v: number) => (v > 0.13 ? 0.72 - (v - 0.13) * 1.4 : v < -0.1 ? 0.78 * Math.sqrt(Math.max(0.02, 1 - ((-0.1 - v) / 0.1) ** 2)) : 0.78 - 0.4 * Math.abs(v));
   s.detail(() => {
     s.sheet(Array.from({ length: 13 }, (_, k) => { const v = 0.17 - k * 0.0305; return Array.from({ length: 11 }, (_, i) => on(((i - 5) / 5) * half(v), yc + v, R + 0.006 + 0.004 * Math.cos((i - 5) / 3.2))); }), 0.02, { k: 0.004 });
     for (const q of SIDES) { s.tube(spline([on(q * 0.1, yc - 0.185, R + 0.018), on(q * 0.5, yc - 0.15, R + 0.018), on(q * 0.78, yc - 0.06, R + 0.016), on(q * 0.74, yc + 0.06, R + 0.016), on(q * 0.66, yc + 0.15, R + 0.018)], 5), 0.0055, { k: 0.004 }); s.ball(on(q * 0.68, yc + 0.18, R + 0.014), 0.017, { k: 0.008 }); }
   }, 0.0055, 0.85);
-  s.nearOnly(() => { const F = { m: B, front: null, lift: 0.007 }; for (const q of SIDES) for (let i = 0; i < 7; i++) { const v = -0.17 + i * 0.045, a = q * (half(v) * 0.93), t: V3 = [Math.cos(a) * q * 0.25, 1, -Math.sin(a) * q * 0.25], n: V3 = [Math.sin(a), 0, Math.cos(a)]; leaf(s, on(a, yc + v, R + 0.02), t, n, 0.062, 0.017, F); leaf(s, on(a, yc + v, R + 0.02), [-t[0] * 2.4, 0.7, 0], n, 0.04, 0.012, F); } for (const e of [-1, 0, 1]) leaf(s, [0, yc - 0.18, R + 0.02], [e * 0.8, e ? -0.3 : -1, 0], [0, 0, 1], 0.06, 0.018, F); });
+  onlyNear(s, () => { const F = { m: B, front: null, lift: 0.007 }; for (const q of SIDES) for (let i = 0; i < 7; i++) { const v = -0.17 + i * 0.045, a = q * (half(v) * 0.93), t: V3 = [Math.cos(a) * q * 0.25, 1, -Math.sin(a) * q * 0.25], n: V3 = [Math.sin(a), 0, Math.cos(a)]; leaf(s, on(a, yc + v, R + 0.02), t, n, 0.062, 0.017, F); leaf(s, on(a, yc + v, R + 0.02), [-t[0] * 2.4, 0.7, 0], n, 0.04, 0.012, F); } for (const e of [-1, 0, 1]) leaf(s, [0, yc - 0.18, R + 0.02], [e * 0.8, e ? -0.3 : -1, 0], [0, 0, 1], 0.06, 0.018, F); });
   ([['IWAN', 0.027, 0.09, 0.145], ['FRANKO', 0.029, 0.13, 0.105], ['UKRAINISCHER', 0.018, 0.15, 0.06], ['SCHRIFTSTELLER', 0.018, 0.155, 0.03], ['UND PHILOSOPH', 0.018, 0.15, 0.0], ['1856–1916', 0.018, 0.11, -0.03]] as const).forEach(([t, h, w, v]) => letter(s, t, [0, yc + v, R + 0.02], h, w, '#77746a', { face: 'sans', depth: 0.005, bend: R + 0.02 }));
   bust(s, Y + 0.13, 1.36, { muscle: 0, age: 0.22, girth: 1.06, headScale: 1.27, neck: -0.004, head: { yaw: 0, pitch: -5 }, traits: { nose: 1.05, long: 1.02, jaw: 1.02, chin: 1.0, brow: 1.1, hollow: 0.1, frown: 0.3, eyes: 1.05, smile: -0.3 } }, 0.325, 0.212, 0.108, (c) => {
     const { T } = c; vest(c, { w: 0.185, low: 0.02 }); for (const e of SIDES) sleeve(c, e, 0.082, { amp: 0.004, folds: 4, end: 1.2 });

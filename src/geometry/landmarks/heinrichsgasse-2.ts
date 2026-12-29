@@ -5,7 +5,8 @@ import { litSkins, meshes, Part, type V3, type Win } from '../heroes/iconicKit';
 import { roofAt } from '../heroes/palaceKit';
 import { leaf } from '../heroes/ringOrnament';
 import { archivolt, corbels, frame, hooded, keystone } from './arkaden/kit';
-import { body, number, pecked, skylight, swung } from './einzelhaus/kit';
+import { number, pecked, skylight, swung } from './einzelhaus/kit';
+import { snug } from './einzelhaus/snug';
 import { BALCONY, beard, BELT, cave, console2, EAVE, FIRST, FOOT, fourth, FOURTH, FRIEZE, giant, GLASS, glazed, IRON, LIP, MEZZ, PLINTH, pillows, plaster, quoins, SASH, second, SECOND, SHOP, shopWindow, SMOOTH, SPRING, strip4, TEETH, third, THIRD, TRIM, WALL, win, wreathed } from './heinrichsgasse-2/order';
 import * as survey from './heinrichsgasse-2/survey';
 import { bevel, bracket, clearStamps, hash, stamp } from './palais-ephrussi/kit';
@@ -281,7 +282,7 @@ export default (data: CityData): HeroModuleResult => {
   // ---- roofs: without the domes of the survey, which are drawn as they are
   const near = (f: V3[]): boolean => DOMES.some(([x, z, y]) => f.some((v) => Math.abs(v[0] - x) < 0.05 && Math.abs(v[1] - z) < 0.05 && Math.abs(v[2] - y) < 0.2));
   const faces = survey.FACES.filter((f) => !near(f));
-  body(p, { ...survey, FACES: faces }, [0, 2, 3, 4, 5, 6, 7, 8, 10], [[1.2, 3.2], [6.4, 8.2], [10.2, 12.3], [14.6, 16.6], [18.6, 20.5], [22.4, 24.0]], { wall: '#d0c7b4', trim: '#dbd3c2', sash: '#d8d3c7', tile: 'tile#79736a', flat: 'seam#9aa79c', side: '#c9bfab' }, 24.5);
+  snug(p, { ...survey, FACES: faces }, [0, 2, 3, 4, 5, 6, 7, 8, 10], [[1.2, 3.2], [6.4, 8.2], [10.2, 12.3], [14.6, 16.6], [18.6, 20.5], [22.4, 24.0]], { wall: '#d0c7b4', trim: '#dbd3c2', sash: '#d8d3c7', tile: 'tile#79736a', flat: 'seam#9aa79c', side: '#c9bfab' }, 24.5);
   for (const [x, z, y] of DOMES) { const q = new Part(); dome(q, 0); const ry = x < 23 ? -0.755 : 0.37; p.add(q, x + (x < 23 ? 0.32 : 0.12), y - 31.05, z + (x < 23 ? -0.05 : -0.3), ry); }
   // light well beside the ridge
   p.on([32.2, -855.75], [34.0, -853.95], (q, l) => { const y = roofAt(faces, 33.4, -855.0); q.box('#b9ad97', -0.1, l + 0.1, y - 2, y + 0.6, -2.55, -0.05, true); q.box('#22272b', 0.12, l - 0.12, y + 0.6, y + 0.62, -2.3, -0.3, true); q.box('metal#8c968f', -0.16, l + 0.16, y + 0.52, y + 0.6, -2.61, 0.01, true); });
