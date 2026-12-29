@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { deserialize, serialize } from 'node:v8';
 import { Worker } from 'node:worker_threads';
 import { MeshoptEncoder } from 'meshoptimizer/encoder';
-import { POINT, SHOOT, type Head, type Model } from '../../src/geometry/flora/format.ts';
+import { JOINT, POINT, SHOOT, type Head, type Model } from '../../src/geometry/flora/format.ts';
 import type { One } from './growOne.ts';
 import { BARKS, LITTER, LYING, MODELS, SPRAYS, TUFTS } from './species.ts';
 import { drawSpray, type Scan, type Spray } from './twigs.ts';
@@ -55,9 +55,9 @@ if (doing('trees')) {
     await w.terminate();
   }));
   for (const { m, one } of queue) {
-    const { shoots, points, branches } = one!, n = shoots.length / SHOOT, k = points.length / POINT, a = pack(shoots, n, SHOOT), b = pack(points, k, POINT);
-    models.push({ kind: m.kind, h: m.habit.h, r: m.habit.r, clear: m.habit.clear, girth: m.habit.girth, size: m.habit.shoot, shoots: n, points: k, branches, at: [...a, ...b] });
-    console.log(m.kind.padEnd(9), m.habit.h, m.habit.r, 'shoots', n, 'points', k, 'kB', ((a[1] + b[1]) / 1e3).toFixed(0));
+    const { shoots, points, joints, branches } = one!, n = shoots.length / SHOOT, k = points.length / POINT, j = joints.length / JOINT, a = pack(shoots, n, SHOOT), b = pack(points, k, POINT), c = pack(joints, j, JOINT);
+    models.push({ kind: m.kind, h: m.habit.h, r: m.habit.r, clear: m.habit.clear, girth: m.habit.girth, size: m.habit.shoot, shoots: n, points: k, joints: j, branches, at: [...a, ...b, ...c] });
+    console.log(m.kind.padEnd(9), m.habit.h, m.habit.r, 'shoots', n, 'points', k, 'joints', j, 'kB', ((a[1] + b[1]) / 1e3).toFixed(0));
   }
   const barks = Object.entries(BARKS).map(([name, { size }]) => ({ name, size }));
   writeFileSync(join(OUT, 'trees.bin'), Buffer.concat(parts));
@@ -71,7 +71,7 @@ const webp = (file: string, w: number, h: number, d: Uint8Array, quality: number
 
 const found = (s: Spray): Scan[] => s.scans.map((q) => ({ ...q, file: ['fan', 'petal'].includes(q.file) ? q.file : join(FROM, q.file), mask: q.mask && join(FROM, q.mask) }));
 /** four shoots to a picture, the last one bare; beside the colour the gaps, then smaller: light through and the way they face, depth */
-const SIDE = 1024;
+const SIDE = 512;
 if (doing('leaves'))
   for (const [name, spray] of Object.entries(SPRAYS)) {
     if (LYING.includes(name) || (only.length && !only.includes(name))) continue;
@@ -102,12 +102,12 @@ if (doing('leaves'))
 
 /** For afar, where one picture stands for many shoots: a row for each kind with boughs of two and of four shoots' width, then the same bare; colour, gaps, form, depth beside each other. */
 if (doing('boughs')) {
-  const N = 128, W = N * 16, d = new Uint8Array(W * N * LAYERS.length * 3);
+  const N = 256, W = N * 16, d = new Uint8Array(W * N * LAYERS.length * 3);
   LAYERS.forEach(({ name, bare }, row) => {
     const s = { ...SPRAYS[name], scans: found(SPRAYS[name]) };
     for (let i = 0; i < 4; i++) {
       // drawn finer, then made smaller
-      const F = 2, { look, form } = drawSpray(s, N * F, 107 + i * 13, i > 1 && !!bare, 0, 0, name === 'candle' ? 1 : i % 2 ? 4 : 2), rgb = spread(look, N * F), rest = spread(form, N * F, look);
+      const F = 1, { look, form } = drawSpray(s, N * F, 107 + i * 13, i > 1 && !!bare, 0, 0, name === 'candle' ? 1 : i % 2 ? 4 : 2), rgb = spread(look, N * F), rest = spread(form, N * F, look);
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
         const mean = (a: Uint8Array, k: number) => { let m = 0; for (let v = 0; v < F; v++) for (let u = 0; u < F; u++) m += a[((y * F + v) * N * F + x * F + u) * 4 + k]; return m / F ** 2; };
         const put = (part: number, v: number[]) => d.set(v, ((row * N + y) * W + (part * 4 + i) * N + x) * 3);

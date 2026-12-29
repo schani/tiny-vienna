@@ -6,7 +6,7 @@ import { flora } from './materials';
 
 /** Fetches the grown trees and the pictures of their leaves and bark; a few workers unpack them. */
 
-const LEAF = 1024, BARK = 512;
+const LEAF = 512, BOUGH = 512, BARK = 512;
 let once: Promise<Lists> | undefined;
 
 function fetchAll(renderer: THREE.WebGLRenderer, base: string) {
@@ -14,7 +14,7 @@ function fetchAll(renderer: THREE.WebGLRenderer, base: string) {
   const blocks = renderer.extensions.has('WEBGL_compressed_texture_s3tc') && renderer.extensions.has('WEBGL_compressed_texture_s3tc_srgb'), less = blocks ? 1 : 2;
   const root = new URL(`${base}trees/`, location.href).href;
   barks.forEach(({ size }, i) => flora.uBarkSize.value[i].set(...size));
-  leaves.forEach(({ span, bare }, i) => flora.uLeafKind.value[i].set(span / 0.5, bare));
+  leaves.forEach(({ span, bare }, i) => flora.uLeafKind.value[i].set((2 * span) / 0.5, bare));
   flora.uBloom.value = leaves.findIndex((l) => l.name === 'bloom');
   type Job = { ask: Ask; done: (a: Answer) => void };
   const jobs: Job[] = [];
@@ -55,8 +55,8 @@ function fetchAll(renderer: THREE.WebGLRenderer, base: string) {
   };
   const pictures = Promise.all([
     afar.then(({ boughs }) => {
-      flora.uBoughLook.value = stack(boughs.map((p) => p.look), 256, true, false);
-      flora.uBoughForm.value = stack(boughs.map((p) => p.form), 128, false, false);
+      flora.uBoughLook.value = stack(boughs.map((p) => p.look), BOUGH, true, false);
+      flora.uBoughForm.value = stack(boughs.map((p) => p.form), BOUGH / 2, false, false);
     }),
     Promise.all(leafy).then((a) => {
       flora.uLeafLook.value = stack(a.map((p) => p.look), LEAF / less, true, false);

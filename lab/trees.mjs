@@ -1,6 +1,6 @@
 /**
  * Pictures of trees, without the city around them. Needs a dev server (`npx vite --port 5420`).
- *   node lab/trees.mjs out-dir views.json [name …]     views.json: { "name": View, … }, see lab/trees.ts; "w", "h", "dpr" in a view set the picture's size
+ *   node lab/trees.mjs out-dir views.json [name …]     views.json: { "name": View, … }, see lab/trees.ts; "w", "h" in a view set the picture's size, "frames" makes a film of so many pictures of 1/30 s each
  * LAB: address of the server. PLAYWRIGHT: folder with node_modules/playwright-core. CHROMIUM: browser. TIME=1 also measures milliseconds a frame.
  */
 import { createRequire } from 'node:module';
@@ -21,6 +21,15 @@ try {
   for (const [name, view] of Object.entries(views)) {
     if (only.length && !only.some((o) => name.startsWith(o))) continue;
     await page.setViewportSize({ width: view.w ?? 1000, height: view.h ?? 700 });
+    if (view.frames) {
+      mkdirSync(`${dir}/${name}`, { recursive: true });
+      for (let i = 0; i < view.frames; i++) {
+        await page.evaluate((v) => window.look(v), { ...view, time: (view.time ?? 0) + i / 30 });
+        await page.screenshot({ path: `${dir}/${name}/${String(i).padStart(4, '0')}.jpg`, quality: 92 });
+      }
+      console.log(name, view.frames, 'pictures');
+      continue;
+    }
     console.log(name, JSON.stringify(await page.evaluate((v) => window.look(v), view)), process.env.TIME ? `${(await page.evaluate((v) => window.time(v), view)).toFixed(1)} ms` : '');
     await page.screenshot({ path: `${dir}/${name}.png` });
   }

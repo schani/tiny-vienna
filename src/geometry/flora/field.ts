@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { DetailView } from '../../render/detail';
 import { WIDE } from './format';
 import type { Grown, Lists } from './flora.worker';
+import { Wind, wind } from './wind';
 import { AMBIENT_FRAGMENT, FEW, FEW_SHADED, flora, share, type Skin } from './materials';
 
 /**
@@ -11,7 +12,7 @@ import { AMBIENT_FRAGMENT, FEW, FEW_SHADED, flora, share, type Skin } from './ma
  */
 
 /** corners and triangles that repeat for every shoot or piece of a branch, and how many of those are drawn at once at most */
-interface Pattern { corners: number; index: number[]; most: number; from: number; sizes: number[]; /** how many sides and rings it has, for the shader */ form: [number, number] }
+interface Pattern { corners: number; index: number[]; most: number; from: number; sizes: number[]; /** how many sides and rings it has, for the shader */ form: [number, number]; /** close by a shoot is so many sprigs */ kids?: number }
 const grid = (across: number, up: number, most: number, steps: number, ratio: number): Pattern => {
   const index: number[] = [], w = across + 1;
   // the diagonals of a leaf meet in its middle, so that both halves bend alike
@@ -22,12 +23,19 @@ const grid = (across: number, up: number, most: number, steps: number, ratio: nu
   return { corners: w * (up + 1), index, most, from: 0, sizes: Array.from({ length: steps }, (_, i) => Math.round(most * ratio ** i)), form: [across, up] };
 };
 const FLAT = grid(1, 1, 1024, 13, 0.7), BENT = grid(2, 2, 512, 5, 0.5), RIBBON = FLAT, LIMB = grid(8, 2, 192, 4, 0.5), TRUNK = grid(20, 3, 32, 1, 1);
-const PATTERNS = [FLAT, BENT, LIMB, TRUNK];
+/** sprigs to a shoot */
+const KIDS = 5;
+const SPRIG: Pattern = { ...BENT, kids: KIDS };
+const PATTERNS = [FLAT, BENT, SPRIG, LIMB, TRUNK];
 let indices: THREE.BufferAttribute | undefined;
 const indexOf = (): THREE.BufferAttribute => {
   if (indices) return indices;
   const all: number[] = [];
   for (const p of PATTERNS) {
+    if (p === SPRIG) {
+      p.from = BENT.from;
+      continue;
+    }
     p.from = all.length;
     for (let i = 0; i < p.most; i++) for (const c of p.index) all.push(i * p.corners + c);
   }
@@ -36,8 +44,8 @@ const indexOf = (): THREE.BufferAttribute => {
 
 /** corners in one draw at most; see render/meter.ts */
 const LOT = 1.5e6;
-/** drawn width of a shoot in pixels from which it is bent */
-const BEND = 46;
+/** drawn width of a shoot in pixels from which it is bent, and from which it is drawn as its sprigs */
+const BEND = 30, NEAR = 46;
 /** drawn thickness from which a bough and a trunk are round; thinner ones are ribbons that face the eye */
 const ROUND = 7, STOUT = 16;
 const LEAVES = 40, WOOD = 28;
@@ -60,10 +68,11 @@ class Pass {
   private readonly all: Array<[Map<Pattern, number[][]>, THREE.Mesh[]]> = [[this.lots, this.leaves], [this.boughs, this.wood], [this.twigs, this.hazeLeaves], [this.thin, this.hazeWood]];
 
   constructor(leaf: Skin, wood: Skin, private few: number, private readonly list: { value: THREE.DataTexture | null }) {
-    for (const p of [FLAT, BENT]) this.lots.set(p, p.sizes.map(() => []));
+    for (const p of [SPRIG, BENT, FLAT]) this.lots.set(p, p.sizes.map(() => []));
     for (const p of [TRUNK, LIMB, RIBBON]) this.boughs.set(p, p.sizes.map(() => []));
     this.twigs.set(FLAT, FLAT.sizes.map(() => []));
     this.twigs.set(BENT, BENT.sizes.map(() => []));
+    this.twigs.set(SPRIG, SPRIG.sizes.map(() => []));
     this.thin.set(RIBBON, RIBBON.sizes.map(() => []));
     const mesh = (mat: THREE.Material, shadow: THREE.Material, name: string) => {
       const g = new THREE.InstancedBufferGeometry();
@@ -93,13 +102,13 @@ class Pass {
   }
 
   /** `count` pieces of a tree from number `first` on */
-  add(pattern: Pattern, wood: boolean, tree: number, first: number, count: number, haze = false): void {
+  add(pattern: Pattern, wood: boolean, tree: number, slot: number, first: number, count: number, haze = false): void {
     const sizes = (haze ? (wood ? this.thin : this.twigs) : wood ? this.boughs : this.lots).get(pattern)!;
-    for (; count >= pattern.most; count -= pattern.most, first += pattern.most) sizes[0].push(tree, first, pattern.most);
+    for (; count >= pattern.most; count -= pattern.most, first += pattern.most) sizes[0].push(tree, first, pattern.most, slot);
     if (count <= 0) return;
     let k = pattern.sizes.length - 1;
     while (pattern.sizes[k] < count) k--;
-    sizes[k].push(tree, first, count);
+    sizes[k].push(tree, first, count, slot);
   }
 
   /** the drawn width of shoots, on a screen of fine dots more of these */
@@ -110,7 +119,7 @@ class Pass {
   /** `tall`: height of the picture in pixels, `texels`: or dots of a shadow map per metre */
   finish(tall: number, texels = 0): void {
     let n = 0;
-    for (const [lots] of this.all) for (const sizes of lots.values()) for (const l of sizes) n += l.length / 3;
+    for (const [lots] of this.all) for (const sizes of lots.values()) for (const l of sizes) n += l.length / 4;
     if (n > this.rows * WIDE) {
       this.rows = Math.ceil((n * 1.3) / WIDE);
       this.data = new Float32Array(this.rows * WIDE * 4);
@@ -123,10 +132,10 @@ class Pass {
       if (!meshes.length) continue;
       // should there be more portions than meshes, they grow
       let lot = LOT, k = 0;
-      const count = () => [...lots].reduce((sum, [p, sizes]) => sum + sizes.reduce((s, l, i) => s + Math.ceil(l.length / 3 / Math.max(1, Math.floor(lot / (p.sizes[i] * p.index.length)))), 0), 0);
+      const count = () => [...lots].reduce((sum, [p, sizes]) => sum + sizes.reduce((s, l, i) => s + Math.ceil(l.length / 4 / Math.max(1, Math.floor(lot / (p.sizes[i] * p.index.length)))), 0), 0);
       while (count() > meshes.length) lot *= 1.5;
       for (const [p, sizes] of lots) sizes.forEach((l, i) => {
-        const all = l.length / 3, each = Math.max(1, Math.floor(lot / (p.sizes[i] * p.index.length)));
+        const all = l.length / 4, each = Math.max(1, Math.floor(lot / (p.sizes[i] * p.index.length)));
         for (let from = 0; from < all; from += each) {
           const m = meshes[k++], g = m.geometry as THREE.InstancedBufferGeometry, e = m.matrixWorld.elements;
           g.instanceCount = Math.min(each, all - from);
@@ -134,9 +143,9 @@ class Pass {
           m.visible = true;
           // what differs from draw to draw travels in the place of the matrix, which they do not need
           [e[0], e[1], e[2], e[3]] = [at + from, p.form[0], p.form[1], tall];
-          [e[4], e[5]] = [this.few, texels];
+          [e[4], e[5], e[6]] = [this.few, texels, p.kids ?? 0];
         }
-        for (let q = 0; q < all; q++, at++) for (let c = 0; c < 3; c++) this.data[at * 4 + c] = l[q * 3 + c];
+        for (let q = 0; q < all; q++, at++) for (let c = 0; c < 4; c++) this.data[at * 4 + c] = l[q * 4 + c];
       });
       for (; k < meshes.length; k++) {
         meshes[k].visible = false;
@@ -193,6 +202,10 @@ export class Field extends THREE.LOD {
   private drawn = '';
   private cast = '';
   private readonly ambient: Ambient;
+  private readonly wind = new Wind(flora.uTrees);
+  /** the place of every tree among those that bend, or -1, and how often they have changed places */
+  private readonly slots: Int16Array;
+  private moves = 0;
   private stale = false;
   private readonly frustum = new THREE.Frustum();
   private readonly looks = new THREE.Matrix4();
@@ -209,6 +222,7 @@ export class Field extends THREE.LOD {
     this.trees = new THREE.DataTexture(this.data, WIDE, Math.max(1, rows), THREE.RGBAFormat, THREE.FloatType);
     flora.uTrees.value = this.trees;
     this.hidden = new Uint8Array(n);
+    this.slots = new Int16Array(n).fill(-1);
     this.order = new Uint32Array(n);
     this.bins = new Uint16Array(n);
     this.away = new Float32Array(n);
@@ -221,6 +235,7 @@ export class Field extends THREE.LOD {
       if (!this.stale) return;
       this.stale = false;
       this.ambient.update(r, scene);
+      this.wind.update(r);
     };
     this.shades.add(...this.shade.leaves, ...this.shade.wood);
     stands.forEach(({ matrix: { elements: e }, model, falls, bark, barkTone, girth, clear }, i) => {
@@ -258,7 +273,7 @@ export class Field extends THREE.LOD {
     this.version++;
   }
 
-  grown(renderer: THREE.WebGLRenderer, { shoots, points, models }: Lists): void {
+  grown(renderer: THREE.WebGLRenderer, { shoots, points, joints, models }: Lists): void {
     const texture = (data: Uint32Array) => {
       const t = new THREE.DataTexture(data, WIDE, data.length / 4 / WIDE, THREE.RGBAIntegerFormat, THREE.UnsignedIntType);
       t.internalFormat = 'RGBA32UI';
@@ -270,8 +285,11 @@ export class Field extends THREE.LOD {
     };
     flora.uShoots.value = texture(shoots);
     flora.uPoints.value = texture(points);
+    wind.uJoints.value = new THREE.DataTexture(joints, WIDE, joints.length / 4 / WIDE, THREE.RGBAFormat, THREE.FloatType);
+    wind.uJoints.value.needsUpdate = true;
     this.stands.forEach(({ model }, i) => {
-      const at = this.placeOf(i), { shoots: s, points: p } = models[model];
+      const at = this.placeOf(i), { shoots: s, points: p, joints: j } = models[model];
+      this.data[at + 27] = j.from;
       this.data[at + 16] = s.from;
       this.data[at + 17] = s.count;
       this.data[at + 20] = p.from;
@@ -283,10 +301,12 @@ export class Field extends THREE.LOD {
   }
 
   /** what a tree needs where a metre has `dense` pixels */
-  private need(pass: Pass, i: number, dense: number, few: number, least: number, fine = 0): void {
+  private need(pass: Pass, i: number, dense: number, few: number, least: number, fine = 0, slot = -1): void {
     const { model, scale, girth, falls } = this.stands[i], haze = fine > 0 && falls && this.bare.value > 0, { r, size } = this.measures[model], { shoots, points } = this.models![model];
     const n = Math.ceil(Math.min(1, share(dense * scale, size, r, few) * 1.25) * shoots.count);
-    pass.add(fine > 0 && dense * scale * size > BEND * fine ? BENT : FLAT, false, i, 0, n, haze);
+    const wide_ = fine > 0 ? (dense * scale * size) / fine : 0;
+    if (wide_ > NEAR) pass.add(SPRIG, false, i, slot, 0, n * KIDS, haze);
+    else pass.add(wide_ > BEND ? BENT : FLAT, false, i, slot, 0, n, haze);
     // boughs that are too thin to be seen are left out, sooner where leaves hide them
     const { steps, trunks } = points, wide = 2 * dense * scale * Math.max(1, girth), upTo = (px: number) => {
       let lo = 0, hi = steps.length / 2;
@@ -298,11 +318,11 @@ export class Field extends THREE.LOD {
       return lo ? steps[lo * 2 - 1] : 0;
     };
     const all = Math.max(trunks, upTo(least)), stout = steps[0] * wide > STOUT * (fine || 1) ? trunks : 0, round = Math.max(stout, upTo(ROUND * (fine || 1)));
-    if (stout) pass.add(TRUNK, true, i, 0, stout);
-    if (round > stout) pass.add(LIMB, true, i, stout, round - stout);
+    if (stout) pass.add(TRUNK, true, i, slot, 0, stout);
+    if (round > stout) pass.add(LIMB, true, i, slot, stout, round - stout);
     const solid = haze ? Math.max(round, Math.min(all, upTo(1.6))) : all;
-    if (solid > round) pass.add(RIBBON, true, i, round, solid - round);
-    if (all > solid) pass.add(RIBBON, true, i, solid, all - solid, true);
+    if (solid > round) pass.add(RIBBON, true, i, slot, round, solid - round);
+    if (all > solid) pass.add(RIBBON, true, i, slot, solid, all - solid, true);
   }
 
   /** before a picture of the living trees */
@@ -338,8 +358,17 @@ export class Field extends THREE.LOD {
     const fine = Math.min(3, Math.max(1, tall / Math.max(1, window.innerHeight))) ** 0.6;
     live.fine(FEW * fine);
     live.clear();
-    for (let k = 0; k < n; k++) this.need(live, order[k], across / (flat ? 1 : away[order[k]]), FEW * fine, (this.bare.value ? 0.2 : 1.3) * fine, fine);
+    this.wind.clear();
+    // from high up nobody sees a limb bend
+    const bends = !flat || across > 5 * fine, before = this.slots.slice();
+    this.slots.fill(-1);
+    for (let k = 0; k < n; k++) {
+      const i = order[k], slot = bends ? this.wind.take(i, this.models[stands[i].model].joints.count, flat ? 0 : away[i]) : -1;
+      this.slots[i] = slot;
+      this.need(live, i, across / (flat ? 1 : away[i]), FEW * fine, (this.bare.value ? 0.2 : 1.3) * fine, fine, slot);
+    }
     live.finish(tall);
+    if (before.some((s, i) => s !== this.slots[i])) this.moves++;
   }
 
   /** the trees that cast shadows into a map of so many dots per metre */
@@ -349,12 +378,12 @@ export class Field extends THREE.LOD {
     const shown = [...this.shade.leaves, ...this.shade.wood];
     if (!v.shade) return void shown.forEach((m) => (m.visible = false));
     shown.forEach((m) => (m.visible = (m.geometry as THREE.InstancedBufferGeometry).instanceCount > 0));
-    const key = `${this.version} ${this.bare.value} ${v.key} ${v.texels}`;
+    const key = `${this.version} ${this.moves} ${this.bare.value} ${v.key} ${v.texels}`;
     if (key === this.cast) return;
     this.cast = key;
     this.shade.clear();
     this.stands.forEach(({ matrix: { elements: m }, reach }, i) => {
-      if (!this.hidden[i] && v.inside(m[12], m[14], reach)) this.need(this.shade, i, v.texels ?? 12, FEW_SHADED, 0.6);
+      if (!this.hidden[i] && v.inside(m[12], m[14], reach)) this.need(this.shade, i, v.texels ?? 12, FEW_SHADED, 0.6, 0, this.slots[i]);
     });
     this.shade.finish(0, v.texels ?? 12);
   }

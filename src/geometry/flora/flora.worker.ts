@@ -1,7 +1,7 @@
 import { need } from '../../need';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { half, squeeze } from '../../render/squeeze';
-import { fold, LONGEST, POINT, REACH, SHOOT, THICKEST, WIDE, type Model } from './format';
+import { fold, JOINT, LONGEST, packJoints, POINT, REACH, SHOOT, THICKEST, WIDE, type Model } from './format';
 
 /** Unpacks the grown trees into lists that the shaders read, and their pictures into blocks for the graphics card. */
 
@@ -11,9 +11,10 @@ export interface Grown {
   shoots: { from: number; count: number };
   /** the points of its trunks come first; `steps`: thickness in metres and the number of points up to the last branch that is so thick */
   points: { from: number; trunks: number; steps: number[] };
+  joints: { from: number; count: number };
 }
 /** Four whole numbers to a shoot and to a point of a branch, as the shaders read them, see `materials.ts`. */
-export interface Lists { shoots: Uint32Array; points: Uint32Array; models: Grown[] }
+export interface Lists { shoots: Uint32Array; points: Uint32Array; joints: Float32Array; models: Grown[] }
 export type Answer =
   | (Lists & { bytes: number })
   | { look: Uint8Array[]; form: Uint8Array[]; bytes: number }
@@ -38,8 +39,10 @@ function packShoots(d: Uint8Array, n: number, to: Uint32Array): void {
   }
   for (let i = 0; i < n; i++) {
     const o = order[i] * SHOOT;
-    to[i * 4] = v.getUint32(o, true);
-    to[i * 4 + 1] = (v.getUint16(o + 4, true) | (v.getUint8(o + 6) << 16) | (v.getUint8(o + 16) << 24)) >>> 0;
+    // the joint it hangs on lies in the lowest bits of its place and size
+    const j = v.getUint8(o + 17);
+    to[i * 4] = (v.getUint32(o, true) & 0xfffcfffc | (j & 3) | (((j >> 2) & 3) << 16)) >>> 0;
+    to[i * 4 + 1] = ((v.getUint16(o + 4, true) & 0xfffc) | ((j >> 4) & 3) | (((v.getUint8(o + 6) & 0xfc) | (j >> 6)) << 16) | (v.getUint8(o + 16) << 24)) >>> 0;
     to[i * 4 + 2] = v.getUint32(o + 8, true);
     to[i * 4 + 3] = v.getUint32(o + 12, true);
   }
@@ -57,7 +60,7 @@ function packPoints(d: Uint8Array, branches: number[], to: number[]): Grown['poi
       const o = (first + k) * POINT, s = REACH / 32767;
       return { p: [v.getInt16(o, true) * s, v.getInt16(o + 2, true) * s, v.getInt16(o + 4, true) * s] as V3, r: (v.getUint16(o + 6, true) / 65535) * THICKEST, sky: v.getUint8(o + 8) / 255 };
     });
-    const trunk = v.getUint8(first * POINT + 9) === 0, thick = line[Math.min(1, count - 1)].r;
+    const trunk = v.getUint8(first * POINT + 9) === 0, j = v.getUint8(first * POINT + 10), thick = line[Math.min(1, count - 1)].r;
     first += count;
     // the foot of the trunk spreads into its roots
     if (trunk) {
@@ -76,8 +79,8 @@ function packPoints(d: Uint8Array, branches: number[], to: number[]): Grown['poi
       if (k) along += Math.hypot(q.p[0] - a[0], q.p[1] - a[1], q.p[2] - a[2]);
       const [x, y, h] = q.p.map((m) => Math.round((m / REACH) * 32767)), last = k === line.length - 1 ? 1 : 0;
       to.push(
-        two(x, y),
-        two(h, Math.round(Math.min(1, q.r / THICKEST) * 65535)),
+        two((x & ~3) | (j & 3), (y & ~3) | ((j >> 2) & 3)),
+        two((h & ~3) | ((j >> 4) & 3), (Math.round(Math.min(1, q.r / THICKEST) * 65535) & ~3) | (j >> 6)),
         (Math.round(Math.min(1, along / LONGEST) * 16383) | (Math.round(Math.sqrt(Math.min(1, thick / THICKEST)) * 511) << 14) | (Math.round(q.sky * 127) << 23) | (last << 30) | ((trunk ? 1 : 0) << 31)) >>> 0,
         four(...(([...fold(t), ...fold(u)].map((m) => Math.round(m * 127))) as [number, number, number, number]))
       );
@@ -151,19 +154,22 @@ self.onmessage = async ({ data: q }: MessageEvent<Ask>) => {
       const buf = await need(url, (r) => r.arrayBuffer());
       // whole rows of the textures they go into
       const rows = (n: number) => Math.ceil(n / WIDE) * WIDE * 4;
-      const shoots = new Uint32Array(rows(q.models.reduce((n, m) => n + m.shoots, 0))), points: number[] = [], models: Grown[] = [];
-      let from = 0;
+      const shoots = new Uint32Array(rows(q.models.reduce((n, m) => n + m.shoots, 0))), points: number[] = [], models: Grown[] = [], joints = new Float32Array(rows(q.models.reduce((n, m) => n + m.joints * 2, 0)));
+      let from = 0, hung = 0;
       for (const m of q.models) {
-        const s = new Uint8Array(m.shoots * SHOOT), p = new Uint8Array(m.points * POINT);
+        const s = new Uint8Array(m.shoots * SHOOT), p = new Uint8Array(m.points * POINT), j = new Uint8Array(m.joints * JOINT);
         MeshoptDecoder.decodeVertexBuffer(s, m.shoots, SHOOT, new Uint8Array(buf, m.at[0], m.at[1]));
         MeshoptDecoder.decodeVertexBuffer(p, m.points, POINT, new Uint8Array(buf, m.at[2], m.at[3]));
+        MeshoptDecoder.decodeVertexBuffer(j, m.joints, JOINT, new Uint8Array(buf, m.at[4], m.at[5]));
+        packJoints(new DataView(j.buffer), m.joints, joints, hung);
         packShoots(s, m.shoots, shoots.subarray(from * 4));
-        models.push({ shoots: { from, count: m.shoots }, points: packPoints(p, m.branches, points) });
+        models.push({ shoots: { from, count: m.shoots }, points: packPoints(p, m.branches, points), joints: { from: hung, count: m.joints } });
         from += m.shoots;
+        hung += m.joints;
       }
       const lines = new Uint32Array(rows(points.length / 4));
       lines.set(points);
-      return post({ shoots, points: lines, models, bytes: buf.byteLength }, [shoots.buffer, lines.buffer]);
+      return post({ shoots, points: lines, joints, models, bytes: buf.byteLength }, [shoots.buffer, lines.buffer, joints.buffer]);
     }
     const blob = await need(url, (r) => r.blob()), map = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
     const cut = (x: number, y: number, size: number, side: number) => {
