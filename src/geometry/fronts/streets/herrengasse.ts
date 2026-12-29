@@ -1,4 +1,6 @@
 import type { FrontMember, FrontPlan, Pieces } from '../plan';
+import { BAT, POR, barock } from './herrengasseBarock';
+import { BANK, ZIR, ecken } from './herrengasseEcken';
 import { GOV, LAND, gov, land } from './herrengasseLand';
 import { MOL, WIL, palais } from './herrengassePalais';
 import * as own from './herrengassePieces';
@@ -112,5 +114,79 @@ const N9: FrontPlan = {
   ],
 };
 
-export const fronts: FrontPlan[] = [N21, N13, N11, N9, N5];
-export const pieces: Pieces = { ...own.trauttmansdorff, ...land, ...gov, ...palais };
+// ---------------------------------------------------------------- no. 19, Palais Batthyány
+
+const mothwurf = { m: '#dddbd4', d: 0.95, drop: 0.62, valance: 0.24, s: 'Mothwurf', ink: '#3a3733' } as const, trenker = { ...mothwurf, s: 'Luis Trenker' } as const;
+const N19: FrontPlan = {
+  house: 'context-495', photos: ['commons:Herrengasse 19.jpg', 'commons:Batthyány Palais Portal, Herrengasse 19.jpg', 'commons:Batthyány Palais, Herrengasse 19.jpg', 'commons:Palais Orsini-Rosenberg Vienna Sept 2006 006.jpg'], shop: -1, open: true, top: 19.2, wall: BAT.wall, trim: BAT.trim, sashes: BAT.sash,
+  lines: [{ edges: [7], n: 6, pad: [BAT.pad, BAT.pad] }, { edges: [8, 9, 10, 11, 12], at: BAT.axes.map((x) => x / BAT.length), rows: { 1: { bays: { 2: null } }, 2: { head: 'gable', carved: true, frieze: 0.42, bays: { 5: { head: 'slab', carved: false }, 6: { head: 'slab', carved: false } } } } }],
+  rows: [
+    none,
+    { y: [4.9, 7.75], w: 1.24, lo: 5.78, hi: 7.4, frame: 0.18, sill: false, sash: [2, 4], face: 'bands', course: 0.47, deep: 0.045 },
+    { y: [7.75, 13.95], w: 1.26, lo: 9.24, hi: 12.2, frame: 0.18, sill: false, head: 'slab', frieze: 0.36, rise: 0.46, out: 0.34, sash: [2, 5] },
+    { y: [13.95, 19.2], w: 1.26, lo: 15.0, hi: 17.1, frame: 0.16, sash: [2, 4] },
+  ],
+  members: [
+    ...set('BatSide', 0, 0, [-1]), ...set('BatMain', 1, 0, [-1]),
+    { is: 'belt', y: [7.72, 8.12], d: 0.2 }, { is: 'belt', y: [17.86, 18.0], d: 0.07 }, { is: 'cornice', y: [18.3, 19.22], d: 0.78, under: 'none', roof: 'metal#4d5a56' },
+    { is: 'awning', line: 0, at: [2, 3, 4], w: 1.5, y: 3.68, z: 0.12, awning: mothwurf }, { is: 'awning', line: 1, at: [0, 1], w: 1.5, y: 3.68, z: 0.12, awning: mothwurf }, { is: 'awning', line: 1, at: [3, 4, 5, 6], w: 1.5, y: 3.68, z: 0.12, awning: trenker },
+    ...set('TrautLantern', 0, 4.75, [1.5, 5.6]), ...set('TrautLantern', 1, 4.75, [0.5, 3.5, 5.5]),
+  ],
+};
+
+// ---------------------------------------------------------------- no. 23, Palais Porcia
+
+const N23: FrontPlan = {
+  house: 'context-795', photos: ['commons:Herrengasse 23.jpg', 'commons:Herrengasse 23 - Portal.jpg'], shop: -1, open: true, top: 13.35, wall: POR.yellow, trim: POR.trim, sashes: POR.sash,
+  lines: [{ edges: [10, 11, 12, 13, 14], at: POR.axes.map((x) => x / POR.length) }],
+  rows: [
+    none,
+    { y: [4.0, 8.62], w: 1.54, lo: 4.98, hi: 7.12, parts: 2, post: 0.1, frame: 0.2, sill: false, head: 'gable', frieze: 0.24, rise: 0.56, out: 0.36, sash: [2, 3], bays: { 3: null } },
+    { y: [8.62, 13.35], w: 1.54, lo: 9.36, hi: 11.36, parts: 2, post: 0.1, frame: 0.2, sill: false, head: 'broken', frieze: 0.22, rise: 0.34, out: 0.3, sash: [2, 3] },
+  ],
+  members: [
+    ...set('Porcia', 0, 0, [-1]),
+    { is: 'cornice', y: [13.0, 13.38], d: 0.95, under: 'none', roof: 'metal#4e5355' },
+  ],
+};
+
+// ---------------------------------------------------------------- no. 17, corner of the Bankgasse
+
+const blank = (k: number[]) => Object.fromEntries(k.map((i) => [i, { hi: 10.02, frame: 0.14 }]));
+const N17: FrontPlan = {
+  house: 'context-531', photos: ['commons:AT 30537 ehemalige Österreichische Nationalbank, Herrengasse 17.jpg', 'commons:Haus-Herrengasse 17-01.jpg', 'commons:Wien 01 Galerie Artziwna a.jpg'], shop: -1, open: true, top: 22, wall: BANK.wall, trim: BANK.trim, sashes: BANK.sash,
+  lines: [{ edges: [25, 26, 27, 28, 29, 0], at: BANK.axes.map((x) => x / BANK.length), out: [[2.41, 5.653, BANK.out]] }, { edges: [1], at: BANK.sideAxes.map((x) => x / BANK.side), rows: { 1: { bays: {} }, 2: { bays: {} } } }],
+  rows: [
+    none,
+    { y: [6.65, 13.1], w: 1.24, lo: 7.72, hi: 10.7, frame: 0.05, sill: false, sash: [2, 4], bays: blank([3, 4, 5]) },
+    { y: [13.1, 17.3], w: 1.24, lo: 13.55, hi: 16.2, frame: 0.15, sill: false, sash: [2, 4], bays: { 3: { hi: 15.7 }, 4: { hi: 15.7 }, 5: { hi: 15.7 } } },
+    { y: [17.3, 22], w: 1.14, lo: 19.62, hi: 21.2, frame: 0.14, sill: false, sash: [2, 3] },
+  ],
+  members: [
+    ...set('Bank', 0, 0, [-1]), ...set('BankSide', 1, 0, [-1]),
+    { is: 'belt', y: [6.58, 6.98], d: 0.24 }, { is: 'belt', y: [7.52, 7.7], d: 0.12 }, { is: 'belt', y: [13.08, 13.4], d: 0.18 }, { is: 'belt', y: [17.22, 17.46], d: 0.1 },
+    { is: 'cornice', y: [18.3, 19.4], d: 0.62, under: 'teeth', roof: 'metal#6f7672' }, { is: 'cornice', y: [21.5, 22.02], d: 0.4, under: 'none', roof: 'metal#4e6a60' },
+  ],
+};
+
+// ---------------------------------------------------------------- no. 15, corner of the Landhausgasse
+
+const N15: FrontPlan = {
+  house: 'context-506', photos: ['commons:Landhausgasse 2-IMG 9105.JPG', 'commons:Landhausgasse 2-IMG 9107.JPG'], shop: -1, open: true, top: 24.4, wall: ZIR.wall, trim: ZIR.trim, rough: ZIR.rough, sashes: ZIR.sash,
+  lines: [{ edges: [12], at: ZIR.side.map((x) => x / ZIR.long), rows: { 2: { bays: { 16: { head: 'none' } } } } }, { edges: [13], at: ZIR.axes.map((x) => x / ZIR.length), rows: { 2: { bays: { 0: { head: 'none' }, 4: { head: 'none' } } } } }],
+  rows: [
+    none,
+    { y: [7.4, 12.7], w: 1.3, lo: 8.75, hi: 11.9, frame: 0.17, face: 'rough', course: 0.44, len: 1.15, deep: 0.05, sash: [2, 3] },
+    { y: [12.7, 17.75], w: 1.26, lo: 14.16, hi: 16.7, frame: 0.16, sill: false, head: 'slab', frieze: 0.24, out: 0.3, sash: [2, 3] },
+    { y: [17.75, 21.0], w: 1.22, lo: 18.3, hi: 20.4, frame: 0.14, head: 'slab', frieze: 0.06, out: 0.2, sash: [2, 3] },
+    { y: [21.0, 24.4], w: 1.16, lo: 21.3, hi: 22.72, frame: 0.12, sash: [2, 2] },
+  ],
+  members: [
+    ...set('ZirkusLong', 0, 0, [-1]), ...set('Zirkus', 1, 0, [-1]),
+    { is: 'belt', y: [12.66, 13.14], d: 0.32 }, { is: 'belt', y: [13.96, 14.12], d: 0.12 }, { is: 'belt', y: [22.94, 23.08], d: 0.07 },
+    { is: 'cornice', y: [23.3, 24.42], d: 0.92, under: 'corbels', step: 0.78, roof: 'metal#50565a' },
+  ],
+};
+
+export const fronts: FrontPlan[] = [N21, N13, N11, N9, N5, N19, N23, N17, N15];
+export const pieces: Pieces = { ...own.trauttmansdorff, ...land, ...gov, ...palais, ...barock, ...ecken };
