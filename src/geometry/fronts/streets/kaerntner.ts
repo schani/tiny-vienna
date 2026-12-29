@@ -550,7 +550,94 @@ const N16: FrontPlan = {
   members: [{ is: 'cornice', y: [27.2, 27.9], d: 0.5, under: 'none' }, { is: 'piece', name: 'kaerntner16', at: -1, y: 0 }],
 };
 
-export const fronts: FrontPlan[] = [N3, N5, N7, N9, N11, N13, N17, N21, N25, N27, N35, N37, N39, N41, N43, N45, N47, N49, N12, N10, N26, N20, N22, N16];
+/** number 14: plain wall of the time after the war, five axes between flat strips, dark glass over the shops; Kupferschmiedgasse is seen only at a sharp angle */
+const N14: FrontPlan = {
+  house: 'w185696190', photos: ['commons:Wien 01 Kärntner Straße a.jpg', 'commons:Wien - Kärntner Straße - View West into Kupferschmiedgasse.jpg', 'commons:Wien 01 Kupferschmiedgasse a.jpg'],
+  shop: 4.2, top: 28.3, wall: '#cdc8bd', trim: '#d1ccc1', base: '#c5c0b5', sashes: 'sash#d9d9d5',
+  lines: [
+    { edges: [0], at: part(21.8, [3.18, 7.75, 10.9, 14.05, 18.62]), rows: { 0: { at: part(21.8, [3.18, 10.9, 18.62]), bays: { 1: { w: 8.4, sash: [5, 0] } } } } },
+    { edges: [1], at: part(26.8, [3.3, 7.5, 11.4, 15.4, 19.3, 23.5]), rows: { 0: { w: 2.5 } } },
+  ],
+  rows: [
+    { y: [4.2, 7.3], w: 2.7, lo: 4.6, hi: 6.75, frame: 0, sill: false, sash: [3, 0], sashes: 'sash#4b4a48' },
+    { y: [7.3, 12.1], w: 1.4, lo: 8.35, hi: 11.0, frame: 0.17, sash: [3, 1], sill: true, apron: 'panel' },
+    { y: [12.1, 16.5], w: 1.15, lo: 13.1, hi: 15.6, frame: 0, sash: [2, 1], sill: true },
+    { y: [16.5, 20.6], w: 1.15, lo: 17.3, hi: 19.7, frame: 0, sash: [2, 1], sill: true },
+    { y: [20.6, 24.5], w: 1.15, lo: 21.4, hi: 23.65, frame: 0, sash: [2, 1], sill: true },
+    { y: [24.5, 28.2], w: 1.15, lo: 25.15, hi: 26.95, frame: 0, sash: [2, 1], sill: true },
+  ],
+  members: [
+    { is: 'cornice', line: [0, 1], y: [6.95, 7.3], d: 0.34, under: 'none' }, { is: 'cornice', line: [0, 1], y: [27.55, 28.3], d: 0.55, under: 'none' },
+    { is: 'pilaster', line: 0, at: [-0.88, 0.5, 3.5, 4.88], w: 0.55, y: [7.3, 27.6], d: 0.1, order: 'plain' }, { is: 'pilaster', line: 1, at: [-0.9, 0.5, 2.5, 4.5, 5.9], w: 0.55, y: [7.3, 27.6], d: 0.1, order: 'plain' },
+  ],
+};
+
+/** number 18, Hotel Europa: plaster over grey stone, red granite on the corner of Donnergasse; the axes towards number 16 follow those to Neuer Markt */
+const N18: FrontPlan = {
+  house: 'w170277887', photos: ['commons:Wien 01 Donnergasse a.jpg', 'commons:Donnergasse 02.JPG', 'commons:Wien Neuer Markt 1.jpg', 'commons:Kärntnerstr4.JPG'],
+  shop: 4.2, top: 27.8, wall: '#cbc3b8', trim: '#c2bbb1', base: '#8d9190', sashes: 'sash#85898a',
+  lines: [
+    { edges: [11], at: part(20.8, [2.4, 5.8, 8.87, 11.93, 15.0, 18.4]), rows: { ...Object.fromEntries(range(6, 1).map((i) => [i, { bays: { 0: null, 5: null } }])), 7: { y: [25.0, 25.02], at: [] } } },
+    { edges: [12], at: [0.5], rows: { 0: { y: [4.2, 4.22], bays: { 0: null } }, ...Object.fromEntries(range(7, 1).map((i) => [i, null])) } },
+    { edges: [13], at: part(24.3, [2.9, 6.6, 9.75, 12.9, 16.05, 19.2, 22.35]), rows: Object.fromEntries(range(7, 1).map((i) => [i, { bays: { 0: null } }])) },
+  ],
+  rows: [
+    { y: [4.2, 7.3], w: 2.5, lo: 4.4, hi: 6.5, frame: 0, sill: false, sash: [3, 0], sashes: 'sash#4a4d4e', wall: '#8d9190' },
+    ...range(6).map((i) => ({ y: [7.3 + i * 2.95, 10.25 + i * 2.95] as [number, number], w: 1.02, lo: 7.72 + i * 2.95, hi: 9.78 + i * 2.95, frame: 0.05, sash: [2, 0] as [number, number], sill: false })),
+    { y: [25.0, 27.7], w: 1.02, lo: 25.45, hi: 27.1, frame: 0.05, sash: [2, 0], sill: false },
+  ],
+  members: [
+    { is: 'belt', line: [0, 2], y: [7.2, 7.36], d: 0.05 }, { is: 'belt', line: 2, y: [24.88, 25.06], d: 0.12 }, { is: 'cornice', line: 2, y: [27.4, 27.8], d: 0.4, under: 'none' },
+    { is: 'piece', name: 'kaerntner18side', at: -1, y: 0 }, { is: 'piece', name: 'kaerntner18corner', line: 1, at: -1, y: 0 }, { is: 'piece', name: 'kaerntner18', line: 2, at: -1, y: 0 },
+  ],
+};
+
+/** number 28: white like 26 and of the same kind, broad windows between consoles over grey piers */
+const N28: FrontPlan = {
+  house: 'r2498393', photos: ['commons:Kärntner Straße 28 Wien, H&M.JPG', 'commons:Kärntner Straße 26, Vienna.jpg', "commons:Marco d'Aviano gasse.jpg"],
+  shop: 4.2, top: 24.7, wall: '#d9d7d1', trim: '#dedcd6', base: '#8f8a84', sashes: 'sash#4b3a34',
+  lines: [{ edges: [3], at: part(19.2, [2.1, 5.35, 9.7, 14.05, 17.3]) }],
+  rows: [
+    { y: [4.2, 9.05], w: 3.3, lo: 4.25, hi: 8.0, frame: 0, sill: false, sash: [1, 0], sashes: 'sash#6f777b', wall: '#948f89', face: 'joints', course: 0.62, len: 9, at: part(19.2, [1.6, 5.18, 9.72, 14.3, 17.93]), bays: { 0: { w: 1.2 }, 4: { w: 1.25 } } },
+    { y: [9.05, 12.95], w: 3.3, lo: 9.3, hi: 11.4, frame: 0, sill: false, sash: [3, 0], sashes: 'sash#2f2d2b', bays: { 0: { w: 1.15, sash: [1, 0] }, 4: { w: 1.15, sash: [1, 0] } } },
+    { y: [12.95, 17.95], w: 2.35, parts: 2, post: 0.3, lo: 13.75, hi: 16.1, frame: 0.12, head: 'gable', frieze: 0.24, rise: 0.55, out: 0.42, sash: [2, 1], bays: { 0: { parts: 1, w: 1.1, rise: 0.42 }, 4: { parts: 1, w: 1.1, rise: 0.42 } } },
+    { y: [17.95, 21.6], w: 2.3, parts: 2, post: 0.3, lo: 18.25, hi: 20.2, frame: 0.1, sash: [2, 1], bays: { 0: { parts: 1, w: 1.05 }, 4: { parts: 1, w: 1.05 } } },
+    { y: [21.6, 24.6], w: 2.15, parts: 2, post: 0.25, lo: 21.95, hi: 23.28, arch: true, frame: 0, sash: [2, 1], sill: false, bays: { 0: { parts: 1, w: 0.98 }, 4: { parts: 1, w: 0.98 } } },
+  ],
+  members: [
+    { is: 'belt', y: [8.05, 8.3], d: 0.14, m: '#948f89' }, { is: 'cornice', y: [8.8, 9.2], d: 0.24, under: 'none' }, { is: 'cornice', y: [12.45, 12.95], d: 0.3, under: 'none' }, { is: 'cornice', y: [23.85, 24.7], d: 0.62, under: 'teeth' },
+    { is: 'piece', name: 'kaerntner28', at: -1, y: 0 },
+  ],
+};
+
+/** number 30 on the corner of Führichgasse: rusticated first storey, gables over the second, round hoods in the end axes; seen are the side street and the axis next to 28, the rest of the front follows them */
+const ROWS30 = (ends: number[]) => ({ 2: { bays: Object.fromEntries(ends.map((i) => [i, { head: 'segment' as const, rise: 0.5, out: 0.5 }])) } });
+const N30: FrontPlan = {
+  house: 'r2498394', photos: ['commons:Führichgasse 02.jpg', 'commons:Kärntner Straße 28 Wien, H&M.JPG'],
+  shop: 4.2, top: 25.9, wall: '#cfcbc1', trim: '#d5d1c8', rough: '#cac6bc', base: '#b9b4aa', sashes: 'sash#5a4a42',
+  lines: [
+    { edges: [4], at: part(22.5, [1.6, 4.65, 7.7, 10.75, 13.8, 16.85, 20.35]), out: [[5.32, 7, 0.12]], rows: ROWS30([6]) },
+    { edges: [3], at: [] },
+    { edges: [2], at: [0.5], rows: ROWS30([0]) },
+    { edges: [1], at: [] },
+    { edges: [0], at: part(17.2, [1.9, 5.0, 8.1, 11.2, 14.95]), out: [[3.36, 5, 0.12]], rows: ROWS30([4]) },
+  ],
+  rows: [
+    { y: [4.2, 7.75], w: 2.1, lo: 4.4, hi: 6.7, frame: 0, sill: false, sash: [3, 0], sashes: 'sash#3b3735', face: 'bands', course: 0.45, deep: 0.05 },
+    { y: [7.75, 11.45], w: 1.2, lo: 8.25, hi: 10.5, frame: 0, sill: true, sash: [2, 1], face: 'bands', course: 0.42, deep: 0.06 },
+    { y: [11.45, 16.2], w: 1.2, lo: 12.2, hi: 14.5, frame: 0.15, head: 'gable', frieze: 0.36, rise: 0.55, out: 0.44, sash: [2, 1], sill: true, apron: 'panel', face: 'joints', course: 0.5, len: 1.3 },
+    { y: [16.2, 20.6], w: 1.15, lo: 16.85, hi: 19.0, frame: 0.14, head: 'slab', frieze: 0.16, out: 0.24, sash: [2, 1], sill: true, face: 'joints', course: 0.5, len: 1.3 },
+    { y: [20.6, 25.8], w: 1.1, lo: 21.15, hi: 22.95, frame: 0.13, sash: [2, 1] },
+  ],
+  members: [
+    { is: 'cornice', line: [0, 1, 2, 3, 4], y: [7.05, 7.8], d: 0.42, under: 'none' }, { is: 'cornice', line: [0, 1, 2, 3, 4], y: [10.85, 11.5], d: 0.4, under: 'none' }, { is: 'cornice', line: [0, 1, 2, 3, 4], y: [19.85, 20.65], d: 0.46, under: 'none' },
+    { is: 'cornice', line: [0, 1, 2, 3, 4], y: [24.0, 25.9], d: 0.9, under: 'corbels', step: 0.72 },
+    { is: 'quoins', line: 0, at: [5.44, 6.81], y: [11.5, 19.8], w: 0.8, h: 0.5, d: 0.1 }, { is: 'quoins', line: 4, at: [3.47, 4.82], y: [11.5, 19.8], w: 0.8, h: 0.5, d: 0.1 }, { is: 'quoins', line: 2, at: [-0.84, 0.84], y: [11.5, 19.8], w: 0.8, h: 0.5, d: 0.1 },
+    { is: 'piece', name: 'kaerntner30side', at: -1, y: 0 }, { is: 'piece', name: 'kaerntner30corner', line: 2, at: -1, y: 0 }, { is: 'piece', name: 'kaerntner30', line: 4, at: -1, y: 0 },
+  ],
+};
+
+export const fronts: FrontPlan[] = [N3, N5, N7, N9, N11, N13, N17, N21, N25, N27, N35, N37, N39, N41, N43, N45, N47, N49, N12, N10, N26, N20, N22, N16, N14, N18, N28, N30];
 
 export const pieces: Pieces = {
   kaerntner3a: (p) => own.rails3(p, 31.2, 11), kaerntner3b: (p) => own.rails3(p, 3.4, 1, 2.6), kaerntner3c: (p) => own.rails3(p, 22.9, 8),
@@ -566,6 +653,8 @@ export const pieces: Pieces = {
   kaerntner26side: (p, o) => own.house26(p, o, 22.8, W26, [2.6, 10.9, 19.2], [4.68, 8.83, 12.98, 17.13, 21.3], [2.6, 6.75, 10.9, 15.05]),
   kaerntner20west: (p, o) => own.side20(p, o, 6.9, [[5.5, 1.75]], [2.05, 5.5], 1), kaerntner20: own.corner20, kaerntner20side: (p, o) => own.side20(p, o, 18.9, [[1.8, 1.75], [17.1, 1.75]], W20, -1), kaerntner20end: (p, o) => own.side20(p, o, 12.2, [[3.4, 2.7]], [3.4, 8.05, 10.75], 0),
   kaerntner22: own.house22, kaerntner16: own.house16,
+  kaerntner18side: (p, o) => own.side18(p, o, 20.8, [2.4, 18.4], [5.8, 8.87, 11.93, 15.0], true), kaerntner18corner: own.corner18, kaerntner18: (p, o) => own.side18(p, o, 24.3, [2.9], [6.6, 9.75, 12.9, 16.05, 19.2, 22.35], false),
+  kaerntner28: own.house28, kaerntner30side: (p, o) => own.side30(p, o, 22.5, [1.6, 4.65, 7.7, 10.75, 13.8, 16.85, 20.35], [20.35]), kaerntner30corner: (p, o) => own.side30(p, o, 5.8, [2.9], [2.9]), kaerntner30: (p, o) => own.side30(p, o, 17.2, [1.9, 5.0, 8.1, 11.2, 14.95], [14.95]),
   kaerntner27side: own.weltstadtSide, kaerntner27: own.weltstadt, kaerntner27south: own.weltstadtSouth,
   kaerntner37: own.house37, kaerntner39: own.house39, kaerntner39side: own.side39,
   kaerntner41: own.house41, kaerntner41side: own.side41, kaerntner43: own.house43, kaerntner45: own.house45, kaerntner45side: own.side45, kaerntner47: own.house47,

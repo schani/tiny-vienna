@@ -1279,9 +1279,9 @@ function iron26(p: Part, x0: number, x1: number, y0: number, y1: number, m: Mat 
   for (const x of [x0 + 0.14, x1 - 0.14]) { p.lathe(m, [[0.12, y0], [0.12, y0 + 0.2], [0.075, y0 + 0.24], [0.075, y0 + 1.0], [0.09, y0 + 1.05], [0.065, y0 + 1.1], [0.065, y1 - 1.0], [0.14, y1 - 0.72], [0.14, y1 - 0.62]], x, 0.14, 8, -Math.PI / 2, Math.PI / 2); bracket(p, m, x, y1 - 0.6, y1 - 0.12, 0.2, 0.2, 0.18); }
 }
 /** number 26 along one street: axes of two windows, columns over two storeys between them, balconies with a shell under them */
-export function house26(p: Part, { m }: Place, L: number, axes: number[], balconies: number[], cols: number[], dormers: number[]): void {
+export function house26(p: Part, { m }: Place, L: number, axes: number[], balconies: Array<number | Pt2>, cols: number[], dormers: number[], iron = true): void {
   for (const x of axes) {
-    iron26(p, x - 1.72, x + 1.72, 5.75, 9.25);
+    if (iron) iron26(p, x - 1.72, x + 1.72, 5.75, 9.25);
     p.column(m, x, 0.04, 13.7, 16.1, 0.12, 8, 0.24); p.column(m, x, 0.04, 18.25, 20.2, 0.11, 8, 0.22); p.column(m, x, 0.04, 21.95, 22.95, 0.09, 8, 0.18);
     for (const s of [-1, 1]) archivolt(p, m, x + s * 0.6, 22.8, [[0.48, 0.6, 0.08]]);
     p.prism(m, [[x - 0.14, 23.2], [x + 0.14, 23.2], [x + 0.2, 23.6], [x - 0.2, 23.6]], 0, 0.16);
@@ -1295,24 +1295,27 @@ export function house26(p: Part, { m }: Place, L: number, axes: number[], balcon
   const spans: Array<[number, number, number]> = []; let from = 0;
   for (const x of cols) { if (x - 0.48 > from) spans.push([from, x - 0.48, 0.05]); spans.push([Math.max(0, x - 0.48), Math.min(L, x + 0.48), 0.4]); from = Math.min(L, x + 0.48); } if (from < L - 0.02) spans.push([from, L, 0.05]);
   steps(p, m, spans, 20.55, 21.65, 0.38);
-  for (const x of balconies) {
-    const [a, b] = [x - 1.95, x + 1.95];
+  for (const v of balconies) {
+    const [x, half] = Array.isArray(v) ? v : [v, 1.95], [a, b] = [x - half, x + half];
     p.run([[a, 0], [a, 1.15], [b, 1.15], [b, 0]], [[-1.15, 12.5], [-0.12, 12.55], [0, 12.65], [0.08, 12.78], [0.08, 12.95], [-1.15, 12.98]], m);
-    for (const s of [-1, 1]) { const u = x + s * 1.62; bracket(p, m, u, 11.35, 12.55, 0, 1.0, 0.36); bracket(p, m, u, 10.2, 11.4, 0, 0.5, 0.32); mask(p, m, u, 10.75, 0.42, 0.32, false); p.box(m, x + s * 1.8 - 0.17, x + s * 1.8 + 0.17, 12.95, 13.85, 0.78, 1.15); p.box('#4d4a45', x + s * 1.8 - 0.2, x + s * 1.8 + 0.2, 13.85, 13.92, 0.74, 1.19, true); }
+    for (const s of [-1, 1]) { const u = x + s * (half - 0.33); bracket(p, m, u, 11.35, 12.55, 0, 1.0, 0.36); bracket(p, m, u, 10.2, 11.4, 0, 0.5, 0.32); mask(p, m, u, 10.75, 0.42, 0.32, false); p.box(m, x + s * (half - 0.15) - 0.17, x + s * (half - 0.15) + 0.17, 12.95, 13.85, 0.78, 1.15); p.box('#4d4a45', x + s * (half - 0.15) - 0.2, x + s * (half - 0.15) + 0.2, 13.85, 13.92, 0.74, 1.19, true); }
+    if (half > 1.5) {
     // shell with a head between festoons under the slab
     p.lathe(m, [[0.05, 11.75], [0.45, 11.95], [0.85, 12.25], [1.05, 12.5]], x, 0, 16, -Math.PI / 2, Math.PI / 2);
     p.detail(0.1, () => { for (let k = 0; k < 9; k++) { const t = -1.35 + k * 0.34; p.limb(m, [x + Math.sin(t) * 0.12, 11.78, Math.cos(t) * 0.12], [x + Math.sin(t) * 1.02, 12.46, Math.cos(t) * 1.02], 0.03, 0.06, 4); } }); mask(p, m, x, 12.15, 0.85, 0.3, false);
+    }
     scrollwork(p, IRON, a + 0.32, b - 0.32, 12.98, 13.75, 1.02, 0.7); p.box(IRON, a + 0.3, b - 0.3, 13.75, 13.8, 0.98, 1.06);
     for (const u of [a + 0.06, b - 0.06]) p.on(u < x ? [u, 0] : [u, 0.8], u < x ? [u, 0.8] : [u, 0], (q, l) => scrollwork(q, IRON, 0, l, 12.98, 13.75, 0, 0.7));
   }
-  // low wall over the eaves with dormers under gables
-  p.box(m, 0, L, 24.7, 25.15, -0.5, -0.05, true); for (const x of cols) p.box(m, Math.max(0, x - 0.35), Math.min(L, x + 0.35), 24.7, 25.3, -0.5, 0.05, true);
+  // steep slate behind a low wall over the eaves, dormers under gables
+  slope(p, 0, L, 24.7, 0.3, 28.42, 0.06, '#5b626a'); p.run([[0, 0], [L, 0]], [[0.03, 28.25], [0.18, 28.3], [0.24, 28.45], [-0.4, 28.52]], 'metal#4c5458');
+  p.box(m, 0, L, 24.7, 25.15, 0.2, 0.44, true); for (const x of cols) p.box(m, Math.max(0, x - 0.35), Math.min(L, x + 0.35), 24.7, 25.3, 0.2, 0.52, true);
   dormers.forEach((x, i) => {
-    const big = i === 0, w = big ? 1.15 : 0.85, h = big ? 2.35 : 1.9, y = 24.72;
-    p.wall(m, x - w, x + w, y, y + h, [{ x, w: 1.0, lo: y + 0.45, hi: y + h - 0.25, arch: true }], 0.02, 0.25); p.pane({ x, w: 1.0, lo: y + 0.45, hi: y + h - 0.25, arch: true }, -0.2, 'sash#4b3a34', 2, 1, 0.05, PANE); archivolt(p, m, x, y + h - 0.75, [[0.5, 0.62, 0.1]]);
-    p.box(m, x - w, x - w + 0.1, y, y + h, -2.6, 0.02, true); p.box(m, x + w - 0.1, x + w, y, y + h, -2.6, 0.02, true);
-    crown(p, m, x - w - 0.05, x + w + 0.05, y + h - 0.05, y + h + 0.25, 0.05, 0.2); p.prism(m, [[x - w - 0.2, y + h + 0.24], [x + w + 0.2, y + h + 0.24], [x, y + h + 0.95]], -2.6, 0.2);
-    if (big) for (const s of [-1, 1]) { p.arc(m, x + s * (w + 0.35), y + 0.75, 0.1, 0.36, -0.3, 0.06, 0, Math.PI * 2, 12); p.prism(m, s > 0 ? [[x + w, y], [x + w + 0.8, y], [x + w + 0.35, y + 0.6], [x + w, y + 1.5]] : [[x - w - 0.8, y], [x - w, y], [x - w, y + 1.5], [x - w - 0.35, y + 0.6]], -0.3, 0); }
+    const big = i === 0, w = big ? 1.15 : 0.85, h = big ? 2.35 : 1.9, y = 24.72, f = 0.56, win: Win = { x, w: 1.0, lo: y + 0.45, hi: y + h - 0.25, arch: true };
+    const q = new Part(); q.wall(m, x - w, x + w, y, y + h, [win], 0, 0.2); q.pane(win, -0.16, 'sash#4b3a34', 2, 1, 0.05, PANE); archivolt(q, m, x, y + h - 0.75, [[0.5, 0.62, 0.1]]); crown(q, m, x - w - 0.05, x + w + 0.05, y + h - 0.05, y + h + 0.25, 0.03, 0.2); p.add(q, 0, 0, f);
+    for (const s of [-1, 1]) p.box(m, Math.min(x + s * w, x + s * (w - 0.1)), Math.max(x + s * w, x + s * (w - 0.1)), y, y + h, 0, f, true);
+    p.prism(m, [[x - w - 0.2, y + h + 0.24], [x + w + 0.2, y + h + 0.24], [x, y + h + 0.95]], 0, f + 0.2);
+    if (big) for (const s of [-1, 1]) { p.arc(m, x + s * (w + 0.35), y + 0.75, 0.1, 0.36, 0.2, f, 0, Math.PI * 2, 12); p.prism(m, s > 0 ? [[x + w, y], [x + w + 0.8, y], [x + w + 0.35, y + 0.6], [x + w, y + 1.5]] : [[x - w - 0.8, y], [x - w, y], [x - w, y + 1.5], [x - w - 0.35, y + 0.6]], 0.2, f - 0.05); }
   });
 }
 /** the glass shop of Lobmeyr: a front of cast iron in red and gold with two figures over its door */
@@ -1615,4 +1618,60 @@ export function house16(p: Part): void {
   high(p, cream, 0, L, 12.4, 27.4, over, 0.22); glaze(p, 'sash#d9dad7', over, 2, 1, 0.16);
   for (const w of over) { frame(p, '#c4c2ba', w.x - 0.65, w.x + 0.65, w.lo - 0.12, w.hi + 0.13, 0, 0.13, 0.035); p.box('metal#8b9290', w.x - 0.62, w.x + 0.62, w.lo - 0.05, w.lo, -0.1, 0.07, true); }
   for (const x of [6.35, 11.55, 16.75]) { p.box('#4a4b4a', x - 0.5, x + 0.5, 12.72, 13.0, 0, 0.05); }
+}
+
+const PINK18: Mat = '#a87f73', GREY18: Mat = '#8d9190', STEEL18: Mat = 'metal#a3a7a7';
+/** number 18, Hotel Europa: windows as boxes of glass at these axes, small rails before the plain ones; 3 lights in every box */
+export function side18(p: Part, { m }: Place, L: number, boxes: number[], plain: number[], terrace: boolean): void {
+  for (let i = 0; i < 6; i++) {
+    const y = 7.72 + i * 2.95;
+    for (const x of boxes) stamp(p, 'k18box', x, y, 0, (q) => {
+      q.box('#3f4a45', -1.25, 1.25, 0.05, 1.95, 0, 0.44); q.box(STEEL18, -1.32, 1.32, 1.95, 2.03, 0, 0.6, true); q.box(STEEL18, -1.32, 1.32, 0, 0.07, 0, 0.6, true);
+      q.prism('#6d706f', [[-1.28, -0.14], [1.28, -0.14], [1.32, 0], [-1.32, 0]], 0, 0.5);
+      q.flat('glass#53675c', -1.27, 1.27, 0.07, 1.95, 0.55); for (const s of [-1, 1]) q.on(s > 0 ? [1.28, 0.55] : [-1.28, 0], s > 0 ? [1.28, 0] : [-1.28, 0.55], (g, l) => g.flat('glass#53675c', 0, l, 0.07, 1.95, 0));
+      for (const u of [-1.28, -0.43, 0.43, 1.28]) q.box(STEEL18, u - 0.035, u + 0.035, 0.05, 1.97, 0.5, 0.6); q.box(STEEL18, -1.28, 1.28, 0.6, 0.65, 0.53, 0.59);
+      // folds of the curtains behind the glass
+      q.detail(0.1, () => { for (let k = 0; k < 17; k++) if (k % 6 > 1) q.box('#74877b', -1.2 + k * 0.145, -1.14 + k * 0.145, 0.1, 1.9, 0.552, 0.556); });
+    });
+    for (const x of plain) { p.railing('metal#6f7574', x - 0.5, x + 0.5, y + 0.02, 0.42, 0.05, 0.5, 0.02); p.box('metal#6f7574', x - 0.5, x + 0.5, y + 0.2, y + 0.22, 0.04, 0.06); }
+  }
+  for (const x of [...boxes, ...plain]) for (const y of [4.62, 4.78, 4.94]) p.box(STEEL18, x - 1.25, x + 1.25, y, y + 0.03, 0.05, 0.08);
+  // courses of the stone base
+  p.detail(0.08, () => { for (const y of [4.88, 5.5, 6.12, 6.74]) p.box('#777b7a', 0, L, y, y + 0.02, 0, 0.004); });
+  if (terrace) { p.box(m, 0, L, 24.85, 25.05, -0.4, 0.14, true); p.railing(STEEL18, 0.1, L - 0.1, 25.05, 0.95, 0.0, 0.9, 0.03); for (const y of [25.3, 25.55, 25.8]) p.box(STEEL18, 0.1, L - 0.1, y, y + 0.025, -0.02, 0.01); }
+}
+/** its corner to Donnergasse: a slanting strip of red granite with bands of grey below, before it the name of the hotel on a frame of steel */
+export function corner18(p: Part): void {
+  const l = 2.2, h = 0.62;
+  for (let k = 0; k * h + 7.3 < 25; k++) { const a = 7.3 + k * h, b = Math.min(25, a + h); p.box(PINK18, 0, l, a + 0.012, b, -0.2, 0.01); }
+  p.box('#8a665c', 0, l, 7.3, 25, -0.2, 0);
+  for (let k = 0; k < 5; k++) { const a = 7.3 - (k + 1) * h; p.box(k % 2 ? GREY18 : PINK18, 0, l, Math.max(4.2, a) + 0.012, a + h, -0.2, 0.01); }
+  p.box('#6f7372', 0, l, 4.2, 7.3, -0.2, 0);
+  p.box('#8d9190', 0, l, 25, 25.2, -0.5, 0.1, true);
+  const [y0, y1, z] = [10.7, 22.2, 0.75];
+  for (const x of [0.2, l - 0.2]) { p.limb(STEEL18, [x, y0, z], [x, y1, z], 0.07, 0.07, 6); for (let y = y0 + 0.4; y < y1; y += 1.92) p.limb(STEEL18, [x, y, z], [x, y, 0], 0.035, 0.035, 5); }
+  p.box('#5d4a48', 0.3, l - 0.3, y0 + 0.15, y1 - 0.15, z - 0.03, z + 0.03);
+  for (let y = y0 + 0.4; y < y1; y += 1.92) p.box(STEEL18, 0.2, l - 0.2, y - 0.02, y + 0.02, z - 0.06, z + 0.05);
+  const white: Mat = '#dedcd6', step = 0.86; [...'HOTEL'].forEach((c, i) => p.text(white, c, l / 2, y1 - 0.95 - i * step, 0.6, z + 0.04, 0.05, 6, true)); [...'EUROPA'].forEach((c, i) => p.text(white, c, l / 2, y1 - 0.95 - (i + 6.1) * step, 0.6, z + 0.04, 0.05, 6, true));
+  p.prism(white, [[l / 2 - 0.42, y1 - 0.95 - 5 * step + 0.06], [l / 2 + 0.42, y1 - 0.95 - 5 * step + 0.06], [l / 2 + 0.05, y1 - 0.95 - 5 * step + 0.55]], z + 0.03, z + 0.08);
+}
+
+/** number 28: as 26 over it, with one narrow axis at each end; below piers of grey stone, over them broad windows between consoles */
+export function house28(p: Part, o: Place): void {
+  const m = o.m, L = 19.2, N = [2.1, 17.3], P28 = [5.35, 9.7, 14.05];
+  house26(p, o, L, P28, [[2.1, 1.65], 9.7, [17.3, 1.6]], [0.32, 3.5, 7.5, 11.85, 15.9, L - 0.32], [2.1, 9.7, 17.3], false);
+  for (const x of N) { archivolt(p, m, x, 22.79, [[0.49, 0.61, 0.08]]); p.arc(m, x, 11.45, 0.66, 0.86, 0, 0.42, Math.PI * 0.12, Math.PI * 0.88, 10); mask(p, m, x, 11.75, 0.04, 0.42, false); for (const s of [-1, 1]) p.box(m, x + s * 0.72 - 0.1, x + s * 0.72 + 0.1, 9.25, 11.7, 0, 0.12); }
+  for (const x of P28) for (const s of [-1, 1]) { const u = x + s * 1.52; p.detail(0.1, () => { p.arc(m, u, 11.2, 0.05, 0.17, 0, 0.16, 0, Math.PI * 2, 10); p.limb(m, [u, 11.05, 0.08], [u + s * 0.12, 10.7, 0.05], 0.08, 0.03, 5); }); }
+  // glass over two storeys between the piers, a dark band at its middle
+  for (const [a, b] of [[1.0, 2.2], [3.55, 6.8], [8.05, 11.4], [12.65, 15.95], [17.3, 18.55]]) { p.box('#1d1c1c', a, b, 4.25, 5.35, -0.24, -0.1); p.box('metal#77797a', a, b, 5.35, 5.4, -0.24, -0.06); }
+  for (const x of [0.5, 2.87, 7.42, 12.02, 16.62, 18.87]) p.lathe('metal#77797a', [[0.0, 4.5], [0.1, 4.5], [0.1, 5.15], [0, 5.15]], x, 0.14, 10);
+}
+/** number 30: heads over the windows of the first storey, consoles with drops under the hoods, reliefs between the windows under the eaves */
+export function side30(p: Part, { m }: Place, L: number, axes: number[], ends: number[]): void {
+  for (const x of axes) {
+    p.detail(0.1, () => { for (const k of [-0.3, 0, 0.3]) p.prism(m, [[x + k - 0.08, 10.55], [x + k + 0.08, 10.55], [x + k * 1.25 + 0.11, 11.0], [x + k * 1.25 - 0.11, 11.0]], 0, k ? 0.1 : 0.17); });
+    for (const s of [-1, 1]) { bracket(p, m, x + s * 0.86, 14.25, 14.98, 0, 0.3, 0.2); p.detail(0.09, () => { p.limb(m, [x + s * 0.86, 14.2, 0.1], [x + s * 0.86, 13.6, 0.05], 0.1, 0.035, 5); p.ball(m, [x + s * 0.86, 14.1, 0.11], [0.12, 0.1, 0.09], 6); }); }
+    p.detail(0.1, () => { p.arc(m, x, 23.35, 0.06, 0.17, 0, 0.12, 0, Math.PI * 2, 10); for (const s of [-1, 1]) p.limb(m, [x + s * 0.2, 23.33, 0.05], [x + s * 0.5, 23.25, 0.04], 0.07, 0.03, 4); });
+  }
+  for (const x of ends) { mask(p, m, x, 15.42, 0.16, 0.36, false); for (const s of [-1, 1]) p.column(m, x + s * 1.02, 0.16, 12.05, 14.95, 0.13, 8, 0.24); }
 }
