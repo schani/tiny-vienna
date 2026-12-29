@@ -1,9 +1,12 @@
 # Photographs the fronts on Josefsplatz were read off
 
-Nothing of these pictures is in the app: they were looked at to count axes and storeys and to judge heights, members and colours. `commons:` in the data is Wikimedia Commons, anything else a path under `reference/streets`, whose credits lie beside the pictures.
+Nothing of these pictures is in the app: they were looked at to count axes and storeys and to judge heights, members and colours. `commons:` in the data is Wikimedia Commons, `pmx:` a picture of [Panoramax](https://panoramax.xyz), anything else a path under `reference/streets`, whose credits lie beside the pictures.
 
 | Photograph | By | Licence |
 | --- | --- | --- |
+| [Bräunerstraße 23.JPG](https://commons.wikimedia.org/wiki/File:Br%C3%A4unerstra%C3%9Fe_23.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Bräunerstraße 24.JPG](https://commons.wikimedia.org/wiki/File:Br%C3%A4unerstra%C3%9Fe_24.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Bräunerstraße 25.JPG](https://commons.wikimedia.org/wiki/File:Br%C3%A4unerstra%C3%9Fe_25.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Hofburg Spanische Hofreitschule Josefsplatz Wien Austria - panoramio.jpg](https://commons.wikimedia.org/wiki/File:Hofburg_Spanische_Hofreitschule_Josefsplatz_Wien_Austria_-_panoramio.jpg) | Hiroki Ogawa | CC BY 3.0 |
 | [Josefsplatz Wien 2022-08-08 01.jpg](https://commons.wikimedia.org/wiki/File:Josefsplatz_Wien_2022-08-08_01.jpg) | Leonhard Lenz | CC0 |
 | [Josefsplatz Wien 2022-08-08 03.jpg](https://commons.wikimedia.org/wiki/File:Josefsplatz_Wien_2022-08-08_03.jpg) | Leonhard Lenz | CC0 |
@@ -22,3 +25,5 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Wien 01 Reitschulgasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Reitschulgasse_a.jpg) | Gugerell | CC0 |
 | [Wien-Innenstadt, die Reitschulgasse und Turm der Michaelerkirche.JPG](https://commons.wikimedia.org/wiki/File:Wien-Innenstadt,_die_Reitschulgasse_und_Turm_der_Michaelerkirche.JPG) | Dguendel | CC BY 4.0 |
 | [Вена. ул. Райшульгассе (Reitschulgasse) - panoramio.jpg](https://commons.wikimedia.org/wiki/File:%D0%92%D0%B5%D0%BD%D0%B0._%D1%83%D0%BB._%D0%A0%D0%B0%D0%B9%D1%88%D1%83%D0%BB%D1%8C%D0%B3%D0%B0%D1%81%D1%81%D0%B5_(Reitschulgasse)_-_panoramio.jpg) | tiger rus | CC BY 3.0 |
+| [Panoramax 42dcdbff-52a4-400c-986a-893edd175b47](https://api.panoramax.xyz/?pic=42dcdbff-52a4-400c-986a-893edd175b47) | the contributor named on the page | CC BY-SA 4.0 |
+| [Panoramax 575d25c3-cc41-4275-8b37-3d2740e1e88b](https://api.panoramax.xyz/?pic=575d25c3-cc41-4275-8b37-3d2740e1e88b) | the contributor named on the page | CC BY-SA 4.0 |

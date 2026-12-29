@@ -119,7 +119,58 @@ const MICHAELER: FrontPlan = {
   ],
 };
 
-export const fronts: FrontPlan[] = [REDOUTE, AUGUSTINER, STALLBURG, MICHAELER];
+// ---------------------------------------------------------------- the two houses of Count Fries
+
+const F = own.FRIES;
+/** storeys and mouldings that both houses share */
+const fries = (): Pick<FrontPlan, 'shop' | 'top' | 'wall' | 'trim' | 'sashes' | 'rows'> => ({
+  shop: -1, top: 18.2, wall: F.wall, trim: F.trim, sashes: F.sash,
+  rows: [
+    { y: [-1, -0.9], at: [] },
+    { y: [5.8, 9.35], w: 1.2, lo: 6.55, hi: 8.5, frame: 0.17, sill: false, sash: [2, 3] },
+    { y: [9.35, 14], w: 1.25, lo: 10.05, hi: 12.8, frame: 0.17, head: 'slab', frieze: 0.42, out: 0.34, sill: false, sash: [2, 3] },
+    { y: [14, 18.2], w: 1.2, lo: 14.72, hi: 16.5, frame: 0.17, sash: [2, 2] },
+  ],
+});
+const friesBelts: FrontMember[] = [{ is: 'belt', y: [5.78, 6.36], d: 0.24, m: F.low }, { is: 'cornice', y: [17.1, 18.2], d: 0.72, under: 'none', roof: 'metal#7f9a86' }];
+const FRIES11: FrontPlan = {
+  house: 'r1541404', photos: ['commons:Bräunerstraße 23.JPG', 'commons:Bräunerstraße 24.JPG', 'commons:Bräunerstraße 25.JPG'], ...fries(),
+  lines: [{ edges: [1], at: own.FRIESAT.gasse }, { edges: [0], at: own.FRIESAT.braeuner }],
+  members: [
+    ...friesBelts, ...set('josefsplatzFries3', 0, 0, [-1]), ...set('josefsplatzFries11', 1, 0, [-1]),
+    ...set('josefsplatzFriesSill', 0, 10.05, up(5)), ...set('josefsplatzFriesSill', 1, 10.05, up(7)), ...set('josefsplatzRoundSign', 1, 3.7, [6.6]),
+  ],
+};
+
+const FRIES11A: FrontPlan = {
+  house: 'r1541402', photos: ['commons:Bräunerstraße 24.JPG'], ...fries(), lines: [{ edges: [7], n: 7, pad: [1.7, 1.7] }],
+  members: [...friesBelts, ...set('josefsplatzFries11a', 0, 0, [-1]), ...set('josefsplatzFriesSill', 0, 10.05, up(7))],
+};
+
+// ---------------------------------------------------------------- college of the Barnabites at the Habsburgergasse, one front over two records
+
+const B = own.BARNABITES;
+const college = (house: string, photo: string, edge: number, at: number[], portal: number, piece: string): FrontPlan => {
+  const pair = (lo: number, hi: number) => ({ [portal]: { w: 2.62, parts: 2, post: 0.22, lo, hi } }), rest = up(at.length).filter((k) => k !== portal);
+  return {
+    house, photos: [photo], shop: -1, top: 19.1, wall: B.wall, trim: B.trim, sashes: B.sash, lines: [{ edges: [edge], at }],
+    rows: [
+      { y: [-1, -0.9], at: [] },
+      { y: [6.15, 11.2], w: 1.36, lo: 8.06, hi: 10.08, frame: 0.2, sill: false, sash: [2, 3], bays: { [portal]: { w: 2.62, parts: 2, post: 0.22, lo: 8.06, hi: 10.0, frame: 0 } } },
+      { y: [11.2, 15.1], w: 1.36, lo: 12.7, hi: 14.45, frame: 0.18, sill: false, sash: [2, 3], bays: pair(12.7, 14.45) },
+      { y: [15.1, 19.1], w: 1.32, lo: 16.45, hi: 17.95, frame: 0.16, sill: false, sash: [2, 2], bays: pair(16.45, 17.95) },
+    ],
+    members: [
+      ...[6.15, 11.2, 15.1].flatMap((y): FrontMember[] => [{ is: 'belt', y: [y - 0.07, y + 0.05], d: 0.06, m: B.wall }]), { is: 'belt', y: [18.1, 18.2], d: 0.05, m: B.wall },
+      { is: 'cornice', y: [18.4, 19.1], d: 0.6, under: 'none', m: B.wall, roof: 'metal#6b6259' }, ...set(piece, 0, 0, [-1]),
+      ...set('josefsplatzShelf', 0, 8.06, rest), ...[12.7, 16.45].flatMap((y) => [...set('josefsplatzShelf', 0, y, rest), ...set('josefsplatzShelfWide', 0, y, [portal])]),
+    ],
+  };
+};
+const COLLEGE = college('w107974070', 'pmx:42dcdbff-52a4-400c-986a-893edd175b47', 7, own.COLLEGE.south, 1, 'josefsplatzCollege');
+const COLLEGENORTH = college('w107974063', 'pmx:575d25c3-cc41-4275-8b37-3d2740e1e88b', 4, own.COLLEGE.north, 4, 'josefsplatzCollegeNorth');
+
+export const fronts: FrontPlan[] = [REDOUTE, AUGUSTINER, STALLBURG, MICHAELER, FRIES11, FRIES11A, COLLEGE, COLLEGENORTH];
 
 const long = (draw: typeof own.josefsplatzAttic, length: number): Pieces[string] => (p, at) => draw(p, { ...at, x1: length });
 export const pieces: Pieces = {
@@ -132,5 +183,7 @@ export const pieces: Pieces = {
   josefsplatzStallHood: own.josefsplatzStallHood, josefsplatzStallPlatz: own.josefsplatzStallPlatz, josefsplatzStallBraeuner: own.josefsplatzStallBraeuner, josefsplatzStallGasse: own.josefsplatzStallGasse, josefsplatzStallCorner: own.josefsplatzStallCorner, josefsplatzStallHabsburger: own.josefsplatzStallHabsburger, josefsplatzStallReit: own.josefsplatzStallReit,
   josefsplatzHoodGable: own.josefsplatzHood('gable'), josefsplatzHoodFlat: own.josefsplatzHood('flat'), josefsplatzHoodBow: own.josefsplatzHood('bow'), josefsplatzHoodShell: own.josefsplatzHood('shell'), josefsplatzSill: own.josefsplatzSill, josefsplatzFlowers: own.josefsplatzFlowers,
   josefsplatzStrip: own.josefsplatzStrip, josefsplatzStripEnd: (p, at) => own.josefsplatzStrip(p, { ...at, x0: at.x0 - 1.36 }),
+  josefsplatzFries3: own.josefsplatzFries3, josefsplatzFries11: own.josefsplatzFries11, josefsplatzFries11a: own.josefsplatzFries11a, josefsplatzFriesSill: own.josefsplatzFriesSill, josefsplatzRoundSign: own.josefsplatzRoundSign,
+  josefsplatzCollege: own.josefsplatzCollege, josefsplatzCollegeNorth: own.josefsplatzCollegeNorth, josefsplatzShelf: own.josefsplatzShelf, josefsplatzShelfWide: own.josefsplatzShelfWide,
   josefsplatzUrn: own.josefsplatzUrn, josefsplatzDormer: own.josefsplatzDormer, josefsplatzDormerSmall: own.josefsplatzDormerSmall,
 };

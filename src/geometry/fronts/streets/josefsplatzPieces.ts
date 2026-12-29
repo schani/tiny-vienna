@@ -1,6 +1,7 @@
 import type { Pt2 } from '../../../types';
 import { Part, type Mat, type V3, type Win } from '../../heroes/iconicKit';
 import { frame as panel, lattice, scroll, swag, volute } from '../../heroes/palaceKit';
+import { statue } from '../../heroes/eastKit';
 import { festoon, leaf, rosette } from '../../heroes/ringOrnament';
 import { shield } from '../../landmarks/arkaden/house';
 import { bevel, blocks, stamp, voussoirs } from '../../landmarks/palais-ephrussi/kit';
@@ -521,3 +522,224 @@ export function josefsplatzFlowers(p: Part, { x0, y }: Place): void {
 }
 /** joints of a corner strip */
 export const josefsplatzStrip = (p: Part, { x0, m }: Place): void => blocks(p, m, x0, x0 + 1.35, 5.75, 19.7, 0.62, 0, 0.035, { len: 99 });
+
+// ---------------------------------------------------------------- the two houses of Count Fries, Bräunerstraße 11 and 11a
+
+export const FRIES = { wall: '#d1cabb', trim: '#a49c8a', low: '#c9c4b6', sash: 'sash#dcdad3' } as const;
+const { low: LOW } = FRIES;
+interface Fries { length: number; /** openings; a shop reaches to the pavement */ list: Array<{ x: number; is: 'shop' | 'way' | 'window' | 'blind' }>; gate?: number; /** sunken fields under the belt */ fields: Pt2[]; /** corner strips */ strips?: Pt2[]; wood?: Mat }
+function fries(p: Part, { length: L, list, gate, fields, strips = [], wood = 'sash#4a372c' }: Fries): void {
+  const TOP = 5.8, R = 1.36, S = 3.25, size = (is: string): [number, number, number] => (is === 'window' ? [1.2, 1.5, 3.55] : is === 'way' ? [1.25, -1, 3.35] : [1.45, 0.42, 3.55]);
+  const wins: Win[] = list.filter((o) => o.is !== 'blind').map(({ x, is }) => { const [w, lo, hi] = size(is); return { x, w, lo, hi }; });
+  if (gate !== undefined) wins.push({ x: gate, w: R * 2, lo: -1, hi: S + R, arch: true });
+  p.wall(LOW, 0, L, -1, TOP, wins, 0, 0.34);
+  for (const { x, is } of list) {
+    const [w, lo, hi] = size(is), o: Win = { x, w, lo, hi };
+    if (is === 'shop') {
+      p.pane(o, -0.2, wood, 2, 0, 0.07, '#2c363a');
+      p.box(wood, x - w / 2, x + w / 2, 2.72, 2.84, -0.2, -0.08); p.box(wood, x - w / 2, x + w / 2, lo, lo + 0.5, -0.2, -0.12);
+      p.detail(0.1, () => { for (let i = 0; i < 9; i++) p.box('#8f8a7e', x - 0.24, x + 0.24, -0.42 + i * 0.08, -0.38 + i * 0.08, 0, 0.09); });
+    }
+    if (is === 'way') { p.flat(wood, x - w / 2, x + w / 2, -1, 2.55, -0.32); p.pane({ ...o, lo: 2.55 }, -0.32, wood, 2, 1, 0.06, GLASS); for (const s of [-1, 1]) for (const [a, b] of [[0.25, 1.05], [1.2, 2.35]]) panel(p, wood, x + s * 0.31 - 0.22, x + s * 0.31 + 0.22, a, b, -0.32, 0.06, 0.03); }
+    if (is === 'window') {
+      p.pane(o, -0.17, FRIES.sash, 2, 3, 0.06, GLASS);
+      p.surround(LOW, o, 0, 0.13, 0.05, 0);
+      p.run([[x - 0.82, 0], [x + 0.82, 0]], [[0, 1.33], [0.1, 1.36], [0.15, 1.46], [0.15, 1.5], [0, 1.53]], LOW);
+      // cellar window behind bars
+      p.box('#2a2826', x - 0.42, x + 0.42, 0.12, 0.52, 0, 0.075); p.detail(0.08, () => { for (let i = 0; i < 6; i++) p.box(IRON, x - 0.36 + i * 0.144 - 0.012, x - 0.36 + i * 0.144 + 0.012, 0.12, 0.52, 0.07, 0.1); });
+    }
+  }
+  if (gate !== undefined) {
+    // deep passage with an oak gate far inside
+    const d = -1.5, way = '#b9b3a4', n = 14;
+    p.quad(way, [gate - R, -1, -0.34], [gate - R, -1, d], [gate - R, S, d], [gate - R, S, -0.34], 0.7); p.quad(way, [gate + R, -1, d], [gate + R, -1, -0.34], [gate + R, S, -0.34], [gate + R, S, d], 0.7);
+    for (let i = 0; i < n; i++) { const [a, b] = [i, i + 1].map((k): Pt2 => [gate + Math.cos((Math.PI * k) / n) * R, S + Math.sin((Math.PI * k) / n) * R]); p.quad(way, [a[0], a[1], d], [b[0], b[1], d], [b[0], b[1], -0.34], [a[0], a[1], -0.34], 0.6); }
+    p.arc(wood, gate, S, 0, R, d - 0.02, d, 0, Math.PI, n); p.flat(wood, gate - R, gate + R, -1, S, d);
+    p.box(wood, gate - R, gate + R, S - 0.1, S + 0.08, d, d + 0.1); p.box(wood, gate - 0.07, gate + 0.07, -1, S + R, d, d + 0.08);
+    for (const s of [-1, 1]) for (const [a, b] of [[0.2, 1.1], [1.25, 3.0]]) panel(p, wood, gate + s * 0.7 - 0.48, gate + s * 0.7 + 0.48, a, b, d, 0.09, 0.05);
+    // arch on imposts, with a wedge at its crown, and stones that keep wheels off
+    p.arc(LOW, gate, S, R, R + 0.2, 0, 0.07, 0, Math.PI, 20); p.arc(LOW, gate, S, R + 0.2, R + 0.29, 0, 0.12, 0, Math.PI, 20);
+    bevel(p, LOW, [[gate - 0.13, S + R - 0.04], [gate + 0.13, S + R - 0.04], [gate + 0.2, TOP - 0.42], [gate - 0.2, TOP - 0.42]], 0, 0.2, 0.03);
+    for (const s of [-1, 1]) {
+      const [a, b] = [gate + s * R, gate + s * (R + 0.46)].sort((u, v) => u - v);
+      p.box(LOW, a, b, -1, S - 0.16, 0, 0.07);
+      p.run([[a - 0.02, 0], [b + 0.02, 0]], [[0, S - 0.18], [0.09, S - 0.17], [0.1, S - 0.09], [0.17, S - 0.04], [0.17, S + 0.02], [0, S + 0.03]], LOW);
+      p.lathe('#a9a396', [[0.23, -1], [0.22, 0.5], [0.17, 0.78], [0.07, 0.9], [0, 0.92]], gate + s * (R + 0.2), 0.2, 9);
+    }
+  }
+  // sunken fields: their edge stands round them
+  for (const [a, b] of fields) { panel(p, LOW, a, b, 4.0, 5.12, 0, 0.07, 0.035); panel(p, LOW, a + 0.12, b - 0.12, 4.12, 5.0, 0, 0.035, 0.018); }
+  for (const [a, b] of strips) {
+    p.box(LOW, a, b, -1, 5.42, 0, 0.09); p.box(LOW, a, b, -1, 0.62, 0, 0.14);
+    for (const [u, v] of [[0.95, 3.5], [3.85, 5.05]]) panel(p, LOW, a + 0.18, b - 0.18, u, v, 0.09, 0.07, 0.035);
+  }
+  p.run([[0, 0], [L, 0]], [[0, 5.38], [0.1, 5.4], [0.1, 5.5], [0.16, 5.56], [0.16, 5.62], [0, 5.66]], LOW);
+  const gaps = [...list.filter((o) => o.is === 'way').map(({ x }): Pt2 => [x - 0.63, x + 0.63]), ...(gate === undefined ? [] : [[gate - R - 0.46, gate + R + 0.46] as Pt2]), [L, L] as Pt2].sort((a, b) => a[0] - b[0]);
+  let s = 0;
+  for (const [a, b] of gaps) { if (a - s > 0.05) p.box('#aaa598', s, a, -1, 0.4, 0, 0.06); s = b; }
+}
+export const FRIESAT = { braeuner: [0.105, 0.243, 0.381, 0.519, 0.657, 0.795, 0.93], gasse: [0.18, 0.415, 0.57, 0.718, 0.866] };
+const B11 = FRIESAT.braeuner.map((t) => t * 22.78), G11 = FRIESAT.gasse.map((t) => t * 20.94);
+export const josefsplatzFries11 = (p: Part): void => fries(p, { length: 22.78, gate: B11[3], list: B11.flatMap((x, k) => (k === 3 ? [] : [{ x, is: k === 5 ? 'way' as const : 'shop' as const }])), fields: [[B11[0] - 0.8, B11[2] + 0.75], [B11[4] - 0.75, B11[6] + 0.8]], strips: [[0.05, 1.35]] });
+export const josefsplatzFries3 = (p: Part): void => fries(p, { length: 20.94, list: G11.map((x, k) => ({ x, is: k === 3 ? 'way' as const : 'shop' as const })), fields: [[1.75, G11[4] + 0.8]], strips: [[20.94 - 1.35, 20.89], [0.05, 1.35]] });
+const A11 = axes(21.8, 7, [1.7, 1.7]);
+/** quieter: windows with sills over barred cellar lights */
+export const josefsplatzFries11a = (p: Part): void => fries(p, { length: 21.8, gate: A11(2), list: [0, 1, 3, 4, 5, 6].map((k) => ({ x: A11(k), is: 'window' as const })), fields: [0, 1, 3, 4, 5, 6].map((k): Pt2 => [A11(k) - 0.72, A11(k) + 0.72]) });
+/** round shop sign on an arm across the pavement */
+export function josefsplatzRoundSign(p: Part, { x0: x, y }: Place): void {
+  p.limb(IRON, [x, y + 0.72, 0], [x, y + 0.72, 1.25], 0.025, 0.025, 6);
+  for (const s of [-1, 1]) for (const [r, d, m] of [[0.56, 0.05, '#e4e3dc'], [0.62, 0.04, IRON]] as Array<[number, number, Mat]>) for (let i = 0; i < 20; i++) {
+    const [a, b] = [i, i + 1].map((k) => (k / 20) * Math.PI * 2), u = x + s * d, q: V3[] = [[u, y, 0.72], [u, y + Math.cos(a) * r, 0.72 + Math.sin(a) * r], [u, y + Math.cos(b) * r, 0.72 + Math.sin(b) * r]];
+    if (s > 0) p.tri(m, q[0], q[1], q[2]); else p.tri(m, q[0], q[2], q[1]);
+  }
+}
+/** sill on two small consoles */
+export function josefsplatzFriesSill(p: Part, { x0, y, m }: Place): void {
+  stamp(p, `jfs${m}`, x0, y, 0, (q) => {
+    q.run([[-0.92, 0], [0.92, 0]], [[0, -0.17], [0.1, -0.15], [0.19, -0.06], [0.19, 0], [0, 0.03]], m);
+    for (const s of [-1, 1]) q.box(m, s * 0.76 - 0.09, s * 0.76 + 0.09, -0.42, -0.16, 0, 0.12);
+  });
+}
+
+// ---------------------------------------------------------------- college of the Barnabites, Habsburgergasse 12 and 10a
+
+export const BARNABITES = { wall: '#d1c8b6', trim: '#ab9e88', low: '#cbc1ac', stone: '#aca59b', sash: 'sash#c9cac6' } as const;
+const { stone: PORTAL, low: CLAY } = BARNABITES;
+
+/** mouldings swept along a line that rises, falls and steps forward */
+function sweep(p: Part, m: Mat, path: V3[], profile: Pt2[]): void {
+  for (let i = 0; i + 1 < path.length; i++) for (let k = 0; k + 1 < profile.length; k++) {
+    const at = (s: V3, [d, v]: Pt2): V3 => [s[0], s[1] + v, s[2] + d], [a, b] = [path[i], path[i + 1]];
+    p.quad(m, at(a, profile[k]), at(b, profile[k]), at(b, profile[k + 1]), at(a, profile[k + 1]));
+  }
+  // cheeks at both ends
+  for (const [s, e] of [[path[0], -1], [path[path.length - 1], 1]] as Array<[V3, number]>) for (let k = 0; k + 1 < profile.length; k++) {
+    const c: V3 = [s[0], s[1] + profile[profile.length - 1][1], 0], u: V3 = [s[0], s[1] + profile[k][1], s[2] + profile[k][0]], v: V3 = [s[0], s[1] + profile[k + 1][1], s[2] + profile[k + 1][0]];
+    if (e < 0) p.tri(m, c, u, v); else p.tri(m, c, v, u);
+  }
+}
+/** child that sits on a scroll and looks to the middle; s: side it sits on */
+function putto(p: Part, x: number, y: number, z: number, s: 1 | -1): void {
+  const m = PORTAL;
+  p.limb(m, [x, y + 0.14, z], [x - s * 0.03, y + 0.5, z + 0.02], 0.15, 0.125, 8); p.ball(m, [x - s * 0.05, y + 0.7, z + 0.05], [0.115, 0.13, 0.12], 8);
+  p.limb(m, [x - s * 0.04, y + 0.52, z + 0.02], [x - s * 0.05, y + 0.62, z + 0.04], 0.06, 0.06, 6);
+  for (const k of [-1, 1]) {
+    const a = z + 0.04 + k * 0.08;
+    p.limb(m, [x, y + 0.16, a], [x - s * 0.3, y + 0.2 + k * 0.05, a + 0.1], 0.095, 0.075, 7); p.limb(m, [x - s * 0.3, y + 0.2 + k * 0.05, a + 0.1], [x - s * 0.38, y - 0.12, a + 0.1], 0.07, 0.045, 6);
+    p.limb(m, [x + k * 0.1, y + 0.48, z + 0.03], [x - s * 0.12 + k * 0.14, y + 0.3, z + 0.17], 0.05, 0.045, 6); p.limb(m, [x - s * 0.12 + k * 0.14, y + 0.3, z + 0.17], [x - s * 0.25, y + 0.42, z + 0.2], 0.043, 0.034, 6);
+  }
+  // wing
+  p.limb(m, [x + s * 0.08, y + 0.5, z - 0.08], [x + s * 0.34, y + 0.62, z - 0.06], 0.07, 0.02, 5);
+}
+/** portal round the arch: pilasters, a cornice that swings up over the keystone, a saint between two children, window with gable. y: pavement */
+function barnabitePortal(p: Part, x: number): void {
+  stamp(p, 'barnabite', x, 0, 0, (q) => {
+    const m = PORTAL;
+    for (const s of [-1, 1]) {
+      const bar = (a: number, b: number, y0: number, y1: number, d: number, z = 0) => q.box(m, Math.min(s * a, s * b), Math.max(s * a, s * b), y0, y1, z, z + d);
+      bar(1.58, 2.02, -1, 5.1, 0.2); bar(1.7, 1.9, 1.5, 4.95, 0.05, 0.2); bar(1.42, 1.58, -1, 5.1, 0.1);
+      bar(1.52, 2.08, -1, 1.15, 0.3); q.run([[s < 0 ? -2.1 : 1.5, 0], [s < 0 ? -1.5 : 2.1, 0]], [[0.3, 1.15], [0.33, 1.2], [0.33, 1.27], [0.2, 1.36], [0, 1.36]], m);
+      // consoles that carry the arch
+      scroll(q, m, s * 1.5, 2.95, 3.72, 0.06, 0.26, 0.2);
+      // scroll that leans on the panel above, with an eye at its foot
+      volute(q, m, s * 1.84, 6.16, 0.06, 0.26, s < 0 ? -1 : 1, 0.14);
+      const o = Array.from({ length: 11 }, (_, i): Pt2 => { const t = i / 10; return [s * (1.5 + 0.52 * (1 - t) ** 2.2 - 0.05 * Math.sin(t * Math.PI)), 6.2 + t * 1.5]; });
+      for (let i = 0; i < 10; i++) {
+        const [a, b] = [o[i], o[i + 1]], c: V3[] = [[s * 1.36, a[1], 0.18], [a[0], a[1], 0.18], [b[0], b[1], 0.18], [s * 1.36, b[1], 0.18]];
+        if (s > 0) q.quad(m, c[0], c[1], c[2], c[3]); else q.quad(m, c[1], c[0], c[3], c[2]);
+        const e: V3[] = [[a[0], a[1], 0.18], [a[0], a[1], 0], [b[0], b[1], 0], [b[0], b[1], 0.18]];
+        if (s > 0) q.quad(m, e[0], e[1], e[2], e[3]); else q.quad(m, e[1], e[0], e[3], e[2]);
+      }
+      // children on scrolls
+      volute(q, m, s * 0.62, 6.44, 0.18, 0.2, s < 0 ? 1 : -1, 0.24);
+      q.prism(m, s < 0 ? [[-1.42, 5.75], [-0.5, 6.1], [-0.52, 6.42], [-0.9, 6.36], [-1.4, 6.02]] : [[0.5, 6.1], [1.42, 5.75], [1.4, 6.02], [0.9, 6.36], [0.52, 6.42]], 0.1, 0.42);
+      putto(q, s * 0.98, 6.32, 0.28, s as 1 | -1);
+      // strips beside the window with hanging leaves
+      bar(1.36, 1.66, 7.98, 10.05, 0.16); bar(1.42, 1.6, 8.1, 9.5, 0.04, 0.16);
+      q.detail(0.08, () => { for (const k of [0, 1, 2]) leaf(q, m, [s * 1.51, 9.92 - k * 0.17], [s * 1.51, 9.66 - k * 0.17], 0.2 - k * 0.045, 0.2, 0.09, 0, true); });
+      bar(1.3, 1.74, 10.05, 10.3, 0.24);
+      // broken gable: level ends, then it climbs
+      sweep(q, m, s < 0 ? [[-2.0, 10.3, 0.12], [-1.38, 10.3, 0.12], [-1.38, 10.46, 0.02], [0, 11.36, 0.02]] : [[0, 11.36, 0.02], [1.38, 10.46, 0.02], [1.38, 10.3, 0.12], [2.0, 10.3, 0.12]], [[0, 0], [0.12, 0.02], [0.14, 0.12], [0.3, 0.17], [0.38, 0.24], [0.38, 0.33], [0, 0.4]]);
+    }
+    q.prism(m, [[-1.38, 10.05], [1.38, 10.05], [1.38, 10.5], [0, 11.4], [-1.38, 10.5]], 0, 0.1);
+    q.box(m, -1.4, 1.4, 10.02, 10.2, 0, 0.18); q.box(m, -0.1, 0.1, 7.98, 10.05, 0, 0.13);
+    // arms with a cross, among scrolls
+    shield(q, m, 0, 10.62, 0.16, 0.95, 1.1); q.box('metal#b79a56', -0.025, 0.025, 10.42, 10.9, 0.3, 0.34); q.box('metal#b79a56', -0.13, 0.13, 10.7, 10.75, 0.3, 0.34);
+    q.detail(0.1, () => { for (const s of [-1, 1]) for (const [a, b, c, d, w] of [[0.36, 10.45, 0.72, 10.66, 0.2], [0.42, 10.3, 0.95, 10.36, 0.2], [0.3, 10.95, 0.55, 11.02, 0.16], [0.8, 10.28, 1.18, 10.24, 0.12]]) leaf(q, m, [s * a, b], [s * c, d], w, 0.16, 0.12, s * 0.06, true); });
+    // arch
+    q.arc(m, 0, 3.4, 1.35, 1.47, 0, 0.12, 0, Math.PI, 20); q.arc(m, 0, 3.4, 1.47, 1.6, 0, 0.17, 0, Math.PI, 20);
+    q.wall(m, -1.58, 1.58, 3.4, 5.2, [{ x: 0, w: 2.7, lo: 2, hi: 4.75, arch: true }], 0.05, 0.1);
+    // cornice: level at the ends, swinging up and out in the middle
+    const line = (u: number): V3 => { const t = Math.min(1, Math.max(0, (1.75 - Math.abs(u)) / 1.2)), k = t * t * (3 - 2 * t); return [u, 5.06 + 0.62 * k, 0.14 + (Math.abs(u) < 0.56 ? 0.3 : 0.12 * k)]; };
+    const path = [-2.12, -1.9, -1.75, -1.55, -1.35, -1.15, -0.95, -0.75, -0.561, -0.559, -0.3, 0, 0.3, 0.559, 0.561, 0.75, 0.95, 1.15, 1.35, 1.55, 1.75, 1.9, 2.12].map(line);
+    sweep(q, m, path, [[-0.14, 0], [0.06, 0.02], [0.08, 0.14], [0.16, 0.18], [0.3, 0.28], [0.34, 0.34], [0.34, 0.43], [0.4, 0.47], [0.4, 0.53], [-0.14, 0.58]]);
+    q.prism(m, [[-1.58, 5.19], [1.58, 5.19], ...path.filter((v) => Math.abs(v[0]) < 1.6 && Math.abs(v[0]) !== 0.559).map((v): Pt2 => [v[0], v[1] + 0.1]).reverse()], 0, 0.05);
+    scroll(q, m, 0, 4.42, 5.72, 0.1, 0.42, 0.42);
+    // panel behind the saint and the sill of the window
+    q.box(m, -1.42, 1.42, 5.6, 7.72, 0, 0.1); panel(q, m, -1.3, 1.3, 6.35, 7.6, 0.1, 0.07, 0.04);
+    q.run([[-1.86, 0], [-1.36, 0], [-1.36, -0.0801], [1.36, -0.0801], [1.36, 0], [1.86, 0]].map(([a, b]): Pt2 => [a, b]), [[0.08, 7.68], [0.2, 7.72], [0.22, 7.8], [0.36, 7.87], [0.36, 7.95], [0.08, 8.0]], m);
+    q.box(m, -0.46, 0.46, 6.2, 6.58, 0.05, 0.62); q.run([[-0.46, -0.62], [0.46, -0.62]], [[0, 6.5], [0.06, 6.54], [0.06, 6.62], [-0.5, 6.64]], m);
+    statue(q, '#b8b1a6', 0, 6.62, 0.36, 1.95, 0);
+  });
+}
+
+const DARKOAK = 'sash#2f2721';
+/** x, half width and head of the entrances; `steps`: a small door behind a splayed niche, up four steps */
+interface Entrance { x: number; steps: boolean }
+interface College { length: number; grilles: number[]; shops: Array<{ x: number; w: number; hi: number; glass: boolean }>; portal: Entrance }
+function college(p: Part, { length: L, grilles, shops, portal: { x, steps } }: College): void {
+  const R = 1.35, S = 3.4, TOP = 6.15, low = grilles.map((g) => ({ x: g, w: 1.0, lo: 0.0, hi: 0.72 }));
+  // openings lie over each other: two walls, one above the other
+  p.wall(CLAY, 0, L, -1, 1.5, [...low, ...shops.map((o) => ({ x: o.x, w: o.w, lo: -1, hi: 1.5 })), { x, w: R * 2, lo: -1, hi: 1.5 }], 0, 0.36);
+  p.wall(CLAY, 0, L, 1.5, TOP, [...grilles.map((g) => ({ x: g, w: 1.42, lo: 2.42, hi: 4.62 })), ...shops.map((o) => ({ x: o.x, w: o.w, lo: 1.5, hi: o.hi })), { x, w: R * 2, lo: 1.5, hi: S + R, arch: true }], 0, 0.36);
+  for (const g of grilles) {
+    p.pane({ x: g, w: 1.42, lo: 2.42, hi: 4.62 }, -0.3, 'sash#54483c', 2, 3, 0.06, '#23292c'); diamonds(p, g - 0.71, g + 0.71, 2.42, 4.62, -0.12, 5);
+    p.surround(CLAY, { x: g, w: 1.42, lo: 2.42, hi: 4.62 }, 0, 0.2, 0.045, 0);
+    p.run([[g - 1.0, 0], [g + 1.0, 0]], [[0, 2.24], [0.12, 2.27], [0.17, 2.36], [0.17, 2.41], [0, 2.44]], CLAY);
+    p.flat('#1f1d1b', g - 0.5, g + 0.5, 0, 0.72, -0.34); p.detail(0.1, () => { for (let i = 0; i < 7; i++) p.box(IRON, g - 0.44 + i * 0.147 - 0.013, g - 0.44 + i * 0.147 + 0.013, 0, 0.72, -0.16, -0.13); });
+  }
+  for (const { x: a, w, hi, glass } of shops) {
+    const h = w / 2, bar = hi - 1.0;
+    p.pane({ x: a, w, lo: bar, hi }, -0.24, DARKOAK, 2, 1, 0.08, GLASS); p.box(DARKOAK, a - h, a + h, bar - 0.09, bar + 0.05, -0.24, -0.1);
+    if (glass) { p.pane({ x: a, w, lo: 0.1, hi: bar }, -0.24, DARKOAK, 2, 0, 0.1, '#2c363a'); p.box(DARKOAK, a - h, a + h, -1, 0.45, -0.24, -0.17); }
+    else { p.pane({ x: a, w, lo: -1, hi: bar }, -0.5, DARKOAK, 2, 0, 0.1, '#2c363a'); for (const s of [-1, 1]) p.box(DARKOAK, a + (s < 0 ? -h : h - 0.09), a + (s < 0 ? -h + 0.09 : h), -1, hi, -0.5, -0.04); }
+    for (const s of [-1, 1]) p.box(DARKOAK, a + (s < 0 ? -h - 0.1 : h), a + (s < 0 ? -h : h + 0.1), -1, hi + 0.1, 0, 0.035); p.box(DARKOAK, a - h, a + h, hi, hi + 0.1, 0, 0.035);
+  }
+  const ring = (r: number, spring: number, foot: number, n = 16): Pt2[] => [[x + r, foot], ...Array.from({ length: n + 1 }, (_, i): Pt2 => [x + Math.cos((Math.PI * i) / n) * r, spring + Math.sin((Math.PI * i) / n) * r]), [x - r, foot]];
+  const leaf2 = (r: number, foot: number, spring: number, z: number) => {
+    p.flat(DARKOAK, x - r, x + r, foot, spring, z); p.arc(DARKOAK, x, spring, 0, r, z - 0.02, z, 0, Math.PI, 16);
+    p.box(DARKOAK, x - 0.05, x + 0.05, foot, spring + r * 0.98, z, z + 0.05); p.box(DARKOAK, x - r, x + r, spring - 0.05, spring + 0.07, z, z + 0.08);
+    const h = spring - foot;
+    for (const s of [-1, 1]) for (const [a, b] of [[0.05, 0.34], [0.39, 0.62], [0.67, 0.95]]) { const c = x + s * r * 0.52; panel(p, DARKOAK, c - r * 0.38, c + r * 0.38, foot + a * h, foot + b * h, z, 0.07, 0.04); }
+    p.detail(0.06, () => p.ball('metal#a8905a', [x + 0.14, foot + 1.05, z + 0.08], 0.045, 6));
+  };
+  if (steps) {
+    // splayed niche, the small door at its back
+    const r = 0.92, foot = 0.98, z0 = -0.3, z1 = -0.95, A = ring(R, S, 0.5), B = ring(r, 3.2, foot);
+    for (let i = 0; i + 1 < A.length; i++) p.quad(PORTAL, [A[i][0], A[i][1], z0], [A[i + 1][0], A[i + 1][1], z0], [B[i + 1][0], B[i + 1][1], z1], [B[i][0], B[i][1], z1], 0.9);
+    for (const s of [-1, 1]) { const [a, b, c] = [x + s * R, x + s * r, foot]; const o: V3[] = [[a, -1, z0], [b, -1, z1], [b, c, z1], [a, c, z0]]; if (s > 0) p.quad(PORTAL, o[1], o[0], o[3], o[2], 0.85); else p.quad(PORTAL, o[0], o[1], o[2], o[3], 0.85); }
+    leaf2(r, foot, 3.2, z1);
+    for (let k = 0; k < 4; k++) { const out = 0.98 - k * 0.34, half = k < 2 ? 1.72 - k * 0.12 : R, y = 0.245 * (k + 1); p.box('#aca08c', x - half, x + half, -1, y - 0.05, k < 2 ? 0 : -0.95, out, true); p.box('#b3a793', x - half - 0.03, x + half + 0.03, y - 0.05, y, k < 2 ? 0 : -0.95, out + 0.04, true); }
+    for (const s of [-1, 1]) p.limb(IRON, [x + s * 1.22, 2.0, -0.42], [x + s * 1.42, 1.25, 0.62], 0.025, 0.025, 6);
+    for (const [s, t] of [[-1, 'N'], [1, '1']] as Array<[number, string]>) { p.box('#2d2b2a', x + s * 1.28 - 0.17, x + s * 1.28 + 0.17, 4.72, 5.02, 0.05, 0.08); p.text('#cfcabd', t, x + s * 1.28 - (s > 0 ? 0.05 : 0), 4.79, 0.17, 0.08, 0.01, 6.4, true); }
+    // the type has no 2
+    p.detail(0.03, () => { const o: Pt2[] = [[0.02, 0.13], [0.05, 0.165], [0.09, 0.165], [0.11, 0.13], [0.1, 0.09], [0.02, 0.01], [0.12, 0.01]]; for (let i = 0; i + 1 < o.length; i++) p.limb('#cfcabd', [x + 1.28 + o[i][0], 4.79 + o[i][1], 0.085], [x + 1.28 + o[i + 1][0], 4.79 + o[i + 1][1], 0.085], 0.011, 0.011, 4); });
+  } else leaf2(R, -1, S, -0.32);
+  barnabitePortal(p, x);
+  // smooth foot of the wall, a little proud
+  const gaps = [...grilles.map((g): Pt2 => [g - 0.5, g + 0.5]), ...shops.map((o): Pt2 => [o.x - o.w / 2 - 0.1, o.x + o.w / 2 + 0.1]), [x - 2.08, x + 2.08] as Pt2, [L, L] as Pt2].sort((a, b) => a[0] - b[0]);
+  let s = 0;
+  for (const [a, b] of gaps) { if (a - s > 0.05) p.box(CLAY, s, a, -1, 0.95, 0, 0.035); s = b; }
+}
+const STEP = 4.507;
+const col = (from: number) => (k: number): number => from + STEP * k;
+const C12 = col(STEP / 2), C10 = col(7.5 * STEP - 31.3);
+export const COLLEGE = { south: [0, 1, 2, 3, 4, 5, 6].map((k) => C12(k) / 31.3), north: [0, 1, 2, 3, 4, 5].map((k) => C10(k) / 27.3) };
+export const josefsplatzCollege = (p: Part): void => college(p, { length: 31.3, grilles: [2, 3, 4, 5, 6].map(C12), shops: [{ x: C12(0), w: 1.9, hi: 4.45, glass: true }], portal: { x: C12(1), steps: true } });
+export function josefsplatzCollegeNorth(p: Part): void {
+  college(p, { length: 27.3, grilles: [0, 1, 2, 3].map(C10), shops: [{ x: C10(5) + 0.1, w: 1.75, hi: 4.9, glass: false }], portal: { x: C10(4), steps: false } });
+  p.box('#2d2b2a', C10(4) + 2.32, C10(4) + 2.6, 3.35, 3.6, 0, 0.03); p.text('#cfcabd', '10A', C10(4) + 2.46, 3.42, 0.12, 0.03, 0.01, 6.4, true);
+}
+/** thin moulded shelf under a window */
+export function josefsplatzShelf(p: Part, { x0, y, m }: Place): void { stamp(p, `jsh${m}`, x0, y, 0, (q) => q.run([[-0.98, 0], [0.98, 0]], [[0, -0.2], [0.07, -0.18], [0.15, -0.08], [0.15, -0.01], [0, 0.02]], m)); }
+export function josefsplatzShelfWide(p: Part, { x0, y, m }: Place): void { stamp(p, `jshw${m}`, x0, y, 0, (q) => q.run([[-1.6, 0], [1.6, 0]], [[0, -0.2], [0.07, -0.18], [0.15, -0.08], [0.15, -0.01], [0, 0.02]], m)); }
