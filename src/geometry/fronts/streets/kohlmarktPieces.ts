@@ -1139,7 +1139,7 @@ export const ground8w = ground8(36.7, [
 
 /** Burgundy front of wood round the corner to Michaelerplatz, 8 m along the street and the whole short side, see `bare` there. x0: the corner, left end of the short side. */
 export function corner11(p: Part, { x0 }: Place): void {
-  const q = new Part(), red = 'sash#5e1b24', deep = 'sash#4a141b', gold = 'metal#a8894c', Z = 0.2, A = 8.05, B = 10.62, T = 3.36, path: Pt2[] = [[0, -A], [0, 0], [B, 0]];
+  const q = new Part(), red = 'sash#5e1b24', deep = 'sash#4a141b', gold = 'metal#a8894c', Z = 0.2, A = 8.05, B = 10.62, T = 3.36, bent: Pt2[] = [[5.9, 0.263], [8.72, -0.031]], path: Pt2[] = [[0, -A], [0, 0], ...bent, [B, 0]];
   q.run(path, [[0, -1], [Z + 0.04, -1], [Z + 0.04, 0.42], [Z, 0.48], [0, 0.5]], deep); q.run(path, [[0, T], [Z, T], [Z + 0.05, T + 0.03], [Z + 0.05, T + 0.12], [Z, T + 0.16], [Z, 4.38], [Z + 0.05, 4.42], [Z + 0.09, 4.52], [Z + 0.22, 4.6], [Z + 0.24, 4.7], [0, 4.76]], red);
   const side = (cuts: number[], door: number, name: string, at: number): ((g: Part) => void) => (g) => {
     for (const x of cuts) { g.box(red, x - 0.09, x + 0.09, 0.45, T, 0.02, Z, true); g.detail(0.05, () => { for (const e of [-0.045, 0, 0.045]) g.box(deep, x + e - 0.012, x + e + 0.012, 0.75, T - 0.4, Z, Z + 0.015); }); g.box(red, x - 0.12, x + 0.12, 0.45, 0.72, 0.02, Z + 0.04, true); g.box(red, x - 0.12, x + 0.12, T - 0.3, T, 0.02, Z + 0.04, true); }
@@ -1151,9 +1151,10 @@ export function corner11(p: Part, { x0 }: Place): void {
     sign(g, gold, name, at, 3.78, 0.32, Z, true);
   };
   q.on([0, -A], [0, 0], side([0.1, 1.95, 3.95, 5.95, 7.9], 0, 'HOUSE OF GENTLEMEN', 4.0));
-  q.on([0, 0], [B, 0], side([0.15, 1.9, 3.65, 5.4, 7.15, 8.9, 10.5], 9, 'HOUSE OF GENTLEMEN', 5.3));
+  // the wall on this side is bent, see `follow`
+  q.on([0, 0], [B, 0], (g) => { side([0.15, 1.9, 3.65, 5.4, 7.15, 8.9, 10.5], 9, 'HOUSE OF GENTLEMEN', 5.3)(g); g.follow(bent, B); });
   // brass lamps on arms over the board
-  for (const x of [1.6, 3.4, 6.9, 8.7]) { q.limb(gold, [x, 4.4, Z], [x, 4.55, Z + 0.42], 0.012, 0.012, 5); q.limb(gold, [x, 4.56, Z + 0.4], [x, 4.46, Z + 0.46], 0.03, 0.055, 8); }
+  for (const [x, z] of [[1.6, 0.07], [3.4, 0.15], [6.9, 0.16], [8.7, -0.03]]) { q.limb(gold, [x, 4.4, Z + z], [x, 4.55, Z + z + 0.42], 0.012, 0.012, 5); q.limb(gold, [x, 4.56, Z + z + 0.4], [x, 4.46, Z + z + 0.46], 0.03, 0.055, 8); }
   p.add(q, x0, 0, 0);
 }
 

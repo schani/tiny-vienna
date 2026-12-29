@@ -365,7 +365,7 @@ const N11: FrontPlan = {
   members: [
     { is: 'canopy', line: [1, 2], y: [4.72, 4.9], d: 0.62, m: 'metal#7f8a86' },
     { is: 'piece', name: 'kohlmarktCorner11', line: 2, at: -1, y: 0 },
-    { is: 'awning', line: 2, over: [s11(0.5), s11(5.2)], y: 3.44, z: 0.2, awning: GENT }, { is: 'awning', line: 2, over: [s11(5.4), s11(10.1)], y: 3.44, z: 0.2, awning: GENT },
+    { is: 'awning', line: 2, over: [s11(0.5), s11(5.2)], y: 3.44, z: 0.33, awning: GENT }, { is: 'awning', line: 2, over: [s11(5.4), s11(10.1)], y: 3.44, z: 0.33, awning: GENT },
     { is: 'awning', line: 1, over: [k11(47.1), k11(50.2)], y: 3.44, z: 0.2, awning: GENT }, { is: 'awning', line: 1, over: [k11(50.4), k11(53.5)], y: 3.44, z: 0.2, awning: GENT },
     { is: 'belt', line: [1, 2], y: [13.02, 13.42], d: 0.16 },
     { is: 'cornice', line: [1, 2], y: [20.4, 21.85], d: 0.72, under: 'none', roof: 'metal#4c4a48' },

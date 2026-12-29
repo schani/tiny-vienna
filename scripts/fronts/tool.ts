@@ -91,6 +91,13 @@ function faults(plan: FrontPlan, home: string): string[] {
   }
   const lines = layLines(plan, ring, toRing);
   lines.slice(1).forEach((l, k) => { const gap = Math.hypot(l.a[0] - lines[k].b[0], l.a[1] - lines[k].b[1]); if (gap > 0.6) out.push(`lines ${k} and ${k + 1} are ${gap.toFixed(1)} m apart: wrong order, or an edge is missing`); });
+  // below `shop` the wall follows the outline, the front runs straight from end to end
+  lines.forEach((l, k) => {
+    const edges = plan.lines[k].edges, ux = (l.b[0] - l.a[0]) / l.length, uz = (l.b[1] - l.a[1]) / l.length;
+    if (!plan.bare?.some((e) => edges.includes(typeof e === 'number' ? e : e[0]))) return;
+    const bends = [...new Set(edges.flatMap((e) => [ring[toRing(e)], ring[(toRing(e) + 1) % n]]))].map((q) => [q[0] - l.a[0], q[1] - l.a[1]]).map(([x, z]) => [x * ux + z * uz, z * ux - x * uz]).filter(([, z]) => Math.abs(z) > 0.04).sort((a, b) => a[0] - b[0]);
+    if (bends.length) out.push(`? line ${k}: on the ground the wall does not run straight, [x, z] of its corners: ${bends.map(([x, z]) => `[${x.toFixed(2)}, ${z.toFixed(2)}]`).join(', ')}; see "follow" in README.md`);
+  });
   lines.forEach((l, k) => {
     plan.rows.forEach((r, j) => {
       if (l.rows?.[j] === null || (r.lines && !r.lines.includes(k))) return;
