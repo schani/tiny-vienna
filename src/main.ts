@@ -1089,7 +1089,11 @@ async function init() {
     indoors.update(camera.position, outside(), dt);
     facade.update(camera.position);
     // by day eyes get used to the shade of a narrow street, and faster to the light at its end
-    if (frameCount % 5 === 0 && !indoors.within) pipeline.measure();
+    if (!indoors.within && performance.now() - measured > 900) {
+      // reading back makes the processor wait for the graphics card, so not all the time
+      measured = performance.now();
+      pipeline.measure();
+    }
     const shade = pipeline.brightness ? THREE.MathUtils.clamp((SHADE / pipeline.brightness) ** 0.6, 1, 1.25) : 1;
     const used = THREE.MathUtils.lerp(shade, 1, Math.max(atmosphere.look.night, indoors.within));
     eyes *= (used / eyes) ** (1 - Math.exp(-dt * (used > eyes ? 1.6 : 3)));
@@ -1103,7 +1107,7 @@ async function init() {
   };
   /** brightness of a view that needs no getting used to */
   const SHADE = 0.15;
-  let eyes = 1;
+  let eyes = 1, measured = 0;
   /** by night both views are taken with the lens open wider */
   const dark = () => 1 + 0.35 * atmosphere.look.night;
   /** `open`: it can be used; `ready`: all in view is there as well */

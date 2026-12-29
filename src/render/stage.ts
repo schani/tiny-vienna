@@ -54,6 +54,8 @@ interface Sun {
   state: string;
   /** shapes and light it was cast with, as far as they matter from afar */
   cast: string;
+  /** when that was, on foot */
+  at?: number;
 }
 
 interface Job {
@@ -906,11 +908,17 @@ export class Stage {
       }
       sun.state = state;
       sun.cast = this.castNow;
+      sun.at = performance.now();
       me.key = '';
     };
+    // while statues arrive one after the other their shadows may come a little later, many together
+    const due = (sun: Sun, had: string, wants: string, pause: number) => {
+      const bare = (v: string) => v.replace(/\d+/, '');
+      return had !== wants && (bare(had) !== bare(wants) || performance.now() - (sun.at ?? 0) > pause);
+    };
     // tens of millions of triangles in one frame: the one on the map will do, and not every breath of the sun counts
-    if (map.cast !== this.castNow || map.r !== WHOLE) cast(map, WHOLE, true);
-    if (still.state !== state || still.r !== SHADED || Math.hypot(still.x - eye.x, still.z - eye.z) > 32) cast(still, SHADED, false);
+    if (map.r !== WHOLE || due(map, map.cast, this.castNow, 8000)) cast(map, WHOLE, true);
+    if (still.r !== SHADED || due(still, still.state, state, 1500) || Math.hypot(still.x - eye.x, still.z - eye.z) > 32) cast(still, SHADED, false);
     // who moves throws a shadow onto a copy of that
     this.aimSun(all, { x: still.x, y: still.light.target.position.y, z: still.z, r: SHADED }, 0);
     if (!all.light.shadow.map) this.castShadows(all.light, [], true);
