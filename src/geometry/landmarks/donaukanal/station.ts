@@ -1,6 +1,6 @@
 import type { Pt2 } from '../../../types';
 import { offset, Part, type Mat, type V3 } from '../../heroes/iconicKit';
-import { DECK, FLOOR, HALL } from './afloat';
+import { DECK, ENTRY, FLOOR, HALL } from './afloat';
 import { bars, glazing } from './ships';
 
 /**
@@ -28,6 +28,7 @@ const slab = (p: Part, ring: Pt2[], y: (q: Pt2, i: number) => number, d: number,
 export function station(p: Part, quay: number) {
   // hull: deck of planks in a white band
   p.volume(DECK, FLOOR - 1.25, FLOOR, WOOD, WHITE);
+  p.volume(ENTRY, FLOOR + 0.01 - 0.35, FLOOR + 0.01, '#8d8981', WHITE);
   p.volume(offset(DECK, -0.25, true), FLOOR - 1.27, FLOOR - 1.26, '#4c5154', null);
   // planks run across: thin shadows
   const north = DECK.slice(0, 5);
@@ -75,7 +76,8 @@ export function station(p: Part, quay: number) {
   // slanting steel rail with netting along the water
   const edge = DECK.slice(0, 5).map(([x, z]): V3 => [x, FLOOR, z]);
   bars(p, edge, 1.12, RAIL, 1.6, 4);
-  bars(p, [[519.6, FLOOR, -682.4], [524.8, FLOOR, -678.3]], 1.12, RAIL, 1.6, 4);
+  bars(p, [[519.6, FLOOR, -682.4], [520.2, FLOOR, -681.93]], 1.12, RAIL, 1.6, 4);
+  bars(p, [[521.8, FLOOR, -680.67], [524.8, FLOOR, -678.3]], 1.12, RAIL, 1.6, 4);
   // tables on the deck
   p.detail(0.16, () => {
     for (let i = 0; i < 34; i++) {

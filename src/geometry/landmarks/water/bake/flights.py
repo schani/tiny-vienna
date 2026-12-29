@@ -2,7 +2,7 @@
 
 At the top of nine flights the laser met railings or lamps, so that they climbed up to 0.8 m above the street. Such a flight keeps its foot
 and is made less steep. One that stops 0.8 m below it is made steeper. A single tread that high lies on the quay (kerb below a tree).
-Parapets along the stairs that the survey has in one piece per tread: their tops follow a line instead of the scatter of the laser.
+Single treads that took the height of a wall go on from their neighbours. Parapets along the stairs that the survey has in one piece per tread: their tops follow a line instead of the scatter of the laser.
 A second run changes nothing.
 """
 import json, math, statistics, sys
@@ -41,6 +41,17 @@ for name in ('donaukanal', 'wienfluss'):
         else:
             for s in own: s[0] = round(foot + (s[0] - foot) * (head - foot) / (top - foot))
         print(name, [round(v) for v in whole.centroid.coords[0]], 'treads', len(own), 'top', top / 100, 'now', max(s[0] for s in own) / 100)
+    # a tread that took the height of the wall beside it: next to neighbours that agree with one another
+    spot = [(s, g, g.centroid) for s, g in treads]
+    for s, g, c in spot:
+        beside = [(t, h, e) for t, h, e in spot if t is not s and g.distance(h) < .05 and g.buffer(.05).intersection(h).area > .02]
+        if not beside or len(beside) > 2 or min(abs(t[0] - s[0]) for t, _, _ in beside) < 45: continue
+        t, h, e = max(beside, key=lambda b: g.buffer(.05).intersection(b[1]).area)
+        on = [u for u, k, _ in spot if u is not s and u is not t and h.buffer(.05).intersection(k).area > .02]
+        if not on or abs(t[0] - on[0][0]) > 25: continue
+        rise = max(-20, min(20, t[0] - on[0][0]))
+        print(name, [round(v, 1) for v in c.coords[0]], 'tread', s[0] / 100, 'now', (t[0] + rise) / 100)
+        s[0] = t[0] + rise
     small = [(w, Polygon([q[:2] for q in undo(w[2], 3)]).buffer(0)) for w in plan['walls'] if len(w[2]) <= 18]
     small = [(w, g) for w, g in small if g.area < .16]
     rows = unary_union([g.buffer(.02, join_style=2) for _, g in small])

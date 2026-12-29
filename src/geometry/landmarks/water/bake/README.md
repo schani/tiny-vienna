@@ -8,3 +8,8 @@ The scripts run in `~/.cache/tw-scratch/water` (copy them there), with the raw d
 4. Copy `<key>.json` to `../../<key>/plan.json`; `info.py` writes the texts and cuts to `../../<key>.json`.
 5. `pond.py`: everything of the Stadtpark pond.
 6. `landings.py <checkout>`: the landings halfway down the stairs of the Donaukanal, which the ground model has at street level.
+7. `climbs.py donaukanal <checkout>` (from the scratch directory): two ramps completed up to the street.
+8. `heads.py <checkout>`: ground at the ends of the footbridges over the Wien; no cut across the ends of the street bridges.
+9. `lower.py`, `rings.py`, `upper.py`, `flights.py`, `rim.py`, each `<checkout>`, in this order: ramps and landings beside the boat stairs, the curved stairs over the portal, two missing flights, heads of the stairs level with the street, earth held up to the street.
+
+Steps 6 to 9 change plan.json and the cuts in the checkout; a second run of each changes nothing. After them: `scripts/settle_water.py`, and `scripts/build_roads.py` where cuts have changed.

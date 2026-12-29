@@ -37,7 +37,9 @@ for d in plan['decks']:
             if json.dumps(f) in floors: continue
             plan['floors'].append(f); n += 1; print(d['id'], s, 'm2', round(g.area, 1), 'length', round(far - e, 2), 'from', round(y(at(e, 0)), 2))
 slit = box(1099.5, -584.4, 1106, -556)
-new = [p for c in cuts for p in (polys(c.difference(slit)) if c.area < 100 else [c]) if p.area > 3]
+# across the end of the Marxer Brücke, and of the bridge at the Stubentor side, where the deck meets the street
+ends = unary_union([Polygon([(1023.2, -239.35), (1033.0, -258.4), (1036, -258.4), (1026.2, -239.35)]), Polygon([(942.9, -71.8), (944.6, -71.8), (941.6, -65.8), (939.6, -65.8)])])
+new = [p for c in cuts for p in (polys(c.difference(slit)) if c.area < 100 else polys(c.difference(ends)) if c.intersection(ends).area > .5 else [c]) if p.area > 3]
 if len(new) != len(cuts) or abs(sum(c.area for c in new) - sum(c.area for c in cuts)) > .01:
     n += 1; print('cuts', len(cuts), '->', len(new), 'less', round(sum(c.area for c in cuts) - sum(c.area for c in new), 1), 'm2')
 if n:
