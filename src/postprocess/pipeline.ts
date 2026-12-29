@@ -128,9 +128,9 @@ void main() {
 /** how bright the scene is, in so many places each way: the logarithm, and whether it is more than sky */
 const METER = 16;
 /** brightness of a view that needs no getting used to */
-const SHADE = 0.16;
+const SHADE = 0.2;
 /** how far they open at most, by day and at dusk, which has to stay dark. Fitted to 71 photographs of these streets: walls and paving come to L 41 on them, to 29 on the darkest tenth */
-const WIDEST = [1.25, 4];
+const WIDEST = [1.25, 7];
 /**
  * Eyes that get used to the shade of a narrow street: how much wider they open for what was drawn last, without the sky.
  * Laid thinly over what they were, in one pixel of its own, so that nothing has to come back from the graphics card.
@@ -148,7 +148,7 @@ void main() {
     sum += log2( max( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ), 0.001 ) );
     n += 1.0;
   }
-  float wide = n < ${(METER * METER * 0.02).toFixed(1)} ? 1.0 : clamp( pow( ${SHADE} / exp2( sum / n ), 0.7 ), 1.0, uMost );
+  float wide = n < ${(METER * METER * 0.02).toFixed(1)} ? 1.0 : clamp( pow( ${SHADE} / exp2( sum / n ), 0.8 ), 1.0, uMost );
   gl_FragColor = vec4( wide, 0.0, 0.0, uShare );
 }`;
 
