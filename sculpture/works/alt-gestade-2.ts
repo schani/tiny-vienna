@@ -150,5 +150,5 @@ export default works(
   part('engel-rechts', 'Angel with a scroll', 'Kneeling angel in the niche of the right corner pier.', 10.18, -755.16, 20.9, -100, pierAngel(-1)),
   ...([['h1', 'Saint with a branch of lilies', 42.81, -743.91], ['h2', 'Priest in surplice and stole', 43.29, -744.34], ['h3', 'Veiled woman with a vessel', 43.77, -744.77], ['h4', 'Bishop with a book', 44.25, -745.2]] as const).map(([k, n, x, z]) => part(`halle-${k[1]}`, n, 'One of the four statues in the hall before the south portal.', x, z, 2.67, 41.8, (s: Sculpt) => saint(s, ...hall[k], 1.55, 18000), 'unknown', 'about 1900')),
   part('halle-relief', 'Three figures joining hands', 'Relief over the four saints of the south hall.', 43.42, -744.69, 5.29, 41.8, trio, 'unknown', 'about 1900'),
-  part('weisse-figur', 'White winged figure', 'White half figure holding out two wings, on the garden wall beside the stairs.', -14.25, -771.35, -0.09, 200, white, 'unknown', ''),
+  part('weisse-figur', 'White winged figure', 'White half figure holding out two wings, on the garden wall beside the stairs.', -13.98, -771.88, -0.09, 153, white, 'unknown', ''),
 );
