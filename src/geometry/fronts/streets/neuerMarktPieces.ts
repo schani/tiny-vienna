@@ -42,7 +42,7 @@ export function side13(p: Part, L: number, axes: number[]): void {
 }
 /** number 13, ground floor to the square: three flat arches for the goldsmith, two black shops */
 export function ground13(p: Part): void {
-  const L = 16.3, wall: Mat = '#d5ccb4', key: Mat = '#c9b27f', dark: Mat = 'metal#1d1d1f', gold: Shop = { kind: 'jewelry', from: 0.6, width: 9, seed: 0.41 };
+  const L = 16.3, wall: Mat = '#d5ccb4', key: Mat = '#cfc4a6', dark: Mat = 'metal#1d1d1f', gold: Shop = { kind: 'jewelry', from: 0.6, width: 9, seed: 0.41 };
   const gaps = [2.1, 5.2, 8.2].map((x): Gap => ({ x, w: 1.85, lo: 0, hi: 2.95, rise: 0.4 }));
   pierced(p, wall, 0, 9.65, -0.5, 4.15, gaps, 0.34); plinth(p, '#a9a294', 0, 9.65, 0.55, 0.05, gaps);
   p.courses(wall, 0, 9.65, 0.6, 3.8, 0, 0.02, 0.52, gaps.map((o) => ({ ...o, w: o.w + 0.1 })), 1.4, 0.02);
@@ -50,7 +50,6 @@ export function ground13(p: Part): void {
     const [l, r] = [o.x - o.w / 2, o.x + o.w / 2];
     glazed(p, gold, l, r, 0.04, 2.5, -0.3, dark, 2, i ? [] : [0, 1]); p.flat('glass#39444a', l, r, 2.45, 3.0, -0.31); p.box(dark, l, r, 2.45, 2.55, -0.32, -0.24);
     p.prism(key, [[o.x - 0.17, 2.88], [o.x + 0.17, 2.88], [o.x + 0.24, 3.42], [o.x - 0.24, 3.42]], 0, 0.1);
-    for (let k = 0; k < 7; k++) { const a = 0.35 + (k * (Math.PI - 0.7)) / 6; if (k !== 3) p.box(key, o.x + Math.cos(a) * 1.12 - 0.05, o.x + Math.cos(a) * 1.12 + 0.05, 2.55 + Math.sin(a) * 0.62 - 0.12, 2.55 + Math.sin(a) * 0.62 + 0.12, 0, 0.03); }
     glassHood(p, o.x, 2.3, 2.62, 0.85);
     for (const s of [-1, 1]) { p.box('metal#c9c7c0', o.x + s * 1.35 - 0.06, o.x + s * 1.35 + 0.06, 3.42, 3.5, 0, 0.42); p.box('lamp#ffe9c4', o.x + s * 1.35 - 0.05, o.x + s * 1.35 + 0.05, 3.405, 3.42, 0.2, 0.4, true); }
   });

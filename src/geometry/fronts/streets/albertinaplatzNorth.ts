@@ -23,7 +23,7 @@ export function script(p: Part, strokes: Pt2[][], x: number, y: number, k: numbe
 
 // ---------------------------------------------------------------- Führichgasse 8, Café Tirolerhof
 
-const OCHRE: Mat = '#c5ab80', OTRIM: Mat = '#c9b088', PLAIN: Mat = '#bca377', GREY8: Mat = '#9c9c98', RED8: Mat = 'sash#5f2a24', IRON8: Mat = 'iron#23211f';
+const OCHRE: Mat = '#c3ac86', OTRIM: Mat = '#c7b18d', PLAIN: Mat = '#b9a47d', GREY8: Mat = '#9c9c98', RED8: Mat = 'sash#5f2a24', IRON8: Mat = 'iron#23211f';
 const five = (s: string, dx: number, dy: number, k: number): Pt2[] => s.split(' ').map((q): Pt2 => { const [a, b] = q.split(',').map(Number); return [dx + a / k, dy + b / k]; });
 const T5 = (s: string): Pt2[] => five(s, 170 - 342, 155 - 227, 5), T4 = (s: string): Pt2[] => five(s, 200 - 342, 175 - 227, 4), TIROLERHOF: Pt2[][] = [
   T5('135,210 90,218 50,200 33,165 45,120 85,80 150,62 230,62 310,75 390,80 440,78 500,62'), T5('275,110 245,150 220,230 190,310 150,355 110,368 70,355 38,325'),
@@ -132,7 +132,7 @@ export function guest10(p: Part, L: number, axes: number[]): void {
 
 // ---------------------------------------------------------------- Lobkowitzplatz 1, corner of Führichgasse and Gluckgasse: Grazer Wechselseitige
 
-const HONEY: Mat = '#ceae7c', HTRIM: Mat = '#d1b384', HDARK: Mat = '#bd9d6c', VERDE: Mat = 'metal#7f9f8c', IRONV: Mat = 'iron#5d8570', SLATE12: Mat = 'metal#4c4140', GREENW: Mat = 'sash#6f8b80';
+const HONEY: Mat = '#ccb088', HTRIM: Mat = '#cfb48f', HDARK: Mat = '#bb9f79', VERDE: Mat = 'metal#7f9f8c', IRONV: Mat = 'iron#5d8570', SLATE12: Mat = 'metal#4c4140', GREENW: Mat = 'sash#6f8b80';
 /** stucco between the windows of the top storey: winged children with a garland, or a shield with ribbons */
 function relief12(p: Part, x: number, w: number, kind: number): void {
   p.box(HTRIM, x - w / 2, x + w / 2, 20.95, 22.6, 0, 0.03);
@@ -191,7 +191,7 @@ export function long12(p: Part, L: number, axes: number[]): void {
   const bays: Array<Bay12 | null> = [{ shop: 'art' }, { shop: 'art', board: 'Galerie Otto', m: '#d9a13a', ink: '#33261a' }, { shop: 'books', board: 'KLEINE ZEITUNG', m: '#a8342f' }, { shop: 'antiques', board: 'ANTIQUITÄTEN', m: '#2c3f70' }, { shop: 'antiques' }, null, { shop: 'jewelry', board: 'SCHMUCK', m: '#24262a' }, { shop: 'art' }, { shop: 'art', board: 'GEMÄLDE', m: '#dcdad2', ink: '#33322f' }, { shop: 'art', board: 'GALERIE GRAF' }, { shop: 'art' }];
   gaps.forEach((o, i) => { const c = bays[i]; p.detail(0.09, () => { for (let k = 0; k < 5; k++) p.arc(HTRIM, o.x - 0.9 + k * 0.45, 5.45, 0, 0.13, 0, 0.05, 0, Math.PI * 2, 7); }); ledge(p, HTRIM, o.x - 1.2, o.x + 1.2, 0, [[0, 4.66], [0.1, 4.74], [0.14, 4.94], [0, 5.02]]); if (c) return fill12(p, o, c, i);
     // the gate of the house with the plate of green iron over it
-    p.box(HONEY, o.x - w / 2, o.x + w / 2, 3.1, 4.5, -0.3, -0.02); glazed(p, { kind: 'hotel', from: o.x - 1, width: 2, seed: 0.5 }, o.x - w / 2, o.x + w / 2, 0.02, 3.1, -0.3, 'sash#54292a', 2, [0, 1], 0.16); p.box(IRONV, o.x - 0.95, o.x + 0.95, 3.45, 3.98, 0.0, 0.05); p.box('#cfae7a', o.x - 0.55, o.x + 0.55, 3.52, 3.91, 0.05, 0.06); for (const s of [-1, 1]) p.box('#e6e5df', o.x + s * 0.76 - 0.15, o.x + s * 0.76 + 0.15, 3.56, 3.87, 0.05, 0.07); p.text('#2a2b2a', 'No', o.x - 0.76, 3.65, 0.14, 0.071); p.text('#2a2b2a', '1', o.x + 0.76, 3.65, 0.16, 0.071); p.text('#3f6b55', 'Lobkowitz Platz', o.x, 3.65, 0.12, 0.061); });
+    p.box(HONEY, o.x - w / 2, o.x + w / 2, 3.1, 4.5, -0.3, -0.02); glazed(p, { kind: 'hotel', from: o.x - 1, width: 2, seed: 0.5 }, o.x - w / 2, o.x + w / 2, 0.02, 3.1, -0.3, 'sash#54292a', 2, [0, 1], 0.16); p.box(IRONV, o.x - 0.95, o.x + 0.95, 3.45, 3.98, 0.0, 0.05); p.box('#ccb088', o.x - 0.55, o.x + 0.55, 3.52, 3.91, 0.05, 0.06); for (const s of [-1, 1]) p.box('#e6e5df', o.x + s * 0.76 - 0.15, o.x + s * 0.76 + 0.15, 3.56, 3.87, 0.05, 0.07); p.text('#2a2b2a', 'No', o.x - 0.76, 3.65, 0.14, 0.071); p.text('#2a2b2a', '1', o.x + 0.76, 3.65, 0.16, 0.071); p.text('#3f6b55', 'Lobkowitz Platz', o.x, 3.65, 0.12, 0.061); });
   frieze12(p, a - 0.55, b + 0.55, 9.17, 9.85); ledge(p, HTRIM, a - 0.6, b + 0.6, 0.1, [[0, 9.8], [0.12, 9.9], [0.14, 10.0], [0.9, 10.06], [0.98, 10.2], [0.98, 10.34], [-0.1, 10.42]]); for (let x = a - 0.4; x < b + 0.5; x += 0.72) p.box(HTRIM, x - 0.13, x + 0.13, 9.86, 10.06, 0.1, 0.85);
   rail12(p, a - 0.35, b + 0.35, 0.92); for (const u of [a - 0.35, b + 0.35]) p.box(IRONV, u - 0.02, u + 0.02, 10.42, 11.36, 0, 0.95); for (const x of [axes[1] + 1, axes[4] + 1.3, axes[8] - 0.9, axes[9] + 1.6, axes[10] + 0.4]) for (let k = 0; k < 7; k++) p.ball('#56724a', [x + (k % 4) * 0.16 - 0.24, 11.35 + (k % 3) * 0.13, 0.8 + (k % 2) * 0.12], 0.13, 5);
   for (const x of axes) { brow(p, x, 1.15, 14.55, 11.0); brow(p, x, 1.15, 19.3, 16.0); ears(p, x, 1.0); } axes.slice(1).forEach((x, i) => relief12(p, x - step / 2, 1.75, i % 2)); roofEdge(p, 0, L);

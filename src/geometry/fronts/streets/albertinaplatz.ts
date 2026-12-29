@@ -1,4 +1,5 @@
 import { type FrontPlan, type Pieces } from '../plan';
+import * as east from './albertinaplatzEast';
 import * as north from './albertinaplatzNorth';
 import * as own from './albertinaplatzPieces';
 
@@ -36,7 +37,7 @@ const T7N: FrontPlan = {
 const F8 = 21.6, E8 = 15.0, FX8 = [1.6, 4.75, 7.75, 10.75, 13.75, 16.75, 19.8], EX8 = [1.75, 4.8, 7.7, 10.6, 13.4];
 const F8N: FrontPlan = {
   house: 'r2480042', photos: ['commons:Führichgasse 10.jpg', 'commons:Wien Café Tirolerhof.jpg', 'commons:Tirolerhof Café.jpg', 'commons:Wien 01 Tegetthoffstraße a.jpg'],
-  shop: -1, open: true, bare: [6, 7, 8], top: 25.5, wall: '#c5ab80', trim: '#c9b088', rough: '#c3a97f', base: '#bca377', sashes: 'sash#5f2a24',
+  shop: -1, open: true, bare: [6, 7, 8], top: 25.5, wall: '#c3ac86', trim: '#c7b18d', rough: '#c1aa84', base: '#b9a47d', sashes: 'sash#5f2a24',
   lines: [
     { edges: [8], at: part(F8, FX8), rows: { 3: { bays: { 0: { head: 'swung' }, 6: { head: 'swung' } } } } },
     { edges: [7], at: [0.5], out: [[-1, 1, 0.22]], rows: {
@@ -78,7 +79,7 @@ const F10N: FrontPlan = {
 const G12 = 25.5, L12 = 43.2, F12 = 25.0, GX12 = range(8).map((i) => 2.45 + i * 2.94), LX12 = range(11).map((i) => 3.85 + i * 3.55), FX12 = range(8).map((i) => 2.3 + i * 2.92);
 const L12N: FrontPlan = {
   house: 'r1541999', photos: ['commons:Lobkowitzplatz 1 - Vienna.jpg', 'commons:Lobkowitzplatz 1 in Vienna, 2022-02-20, 165028A.jpg', 'commons:Lobkowitzplatz1.jpg', 'commons:Führichgasse 12.jpg', 'commons:Wohn- und Geschäftshaus (40773) IMG 1445.jpg', 'commons:Gluckgasse 02.JPG', 'commons:Door Lobkowitzplatz 1, Vienna 01.jpg'],
-  shop: -1, open: true, bare: range(15, 3), top: 25.1, clear: 27.7, wall: '#ceae7c', trim: '#d1b384', rough: '#cbab79', base: '#ceae7c', sashes: 'sash#6f8b80',
+  shop: -1, open: true, bare: range(15, 3), top: 25.1, clear: 27.7, wall: '#ccb088', trim: '#cfb48f', rough: '#c9ad85', base: '#ccb088', sashes: 'sash#6f8b80',
   lines: [
     { edges: [3], at: part(G12, GX12) }, { edges: [4], at: part(L12, LX12), rows: { 1: { w: 1.4 }, 2: { lo: 10.75, w: 1.15, apron: undefined }, 3: { w: 1.15, apron: undefined } } },
     { edges: range(12, 5), at: [] }, { edges: [17], at: part(F12, FX12) },
@@ -99,7 +100,94 @@ const L12N: FrontPlan = {
   ],
 };
 
-export const fronts: FrontPlan[] = [T7N, F8N, F10N, L12N];
+/** Tegetthoffstraße 3 and 5 with the corner of Führichgasse: white, double columns between round hoods; Führichgasse 4 next to it is by the same builder, in ochre with flat pilasters */
+const rows35 = (white: boolean): FrontPlan['rows'] => [
+  { y: [-1, -0.9], at: [] },
+  { y: [6.4, 10.5], w: 1.1, lo: 7.2, hi: 9.3, frame: 0.08, sill: true, face: 'rough', course: 0.41, len: 0.78, deep: 0.07, sash: [2, 1] },
+  { y: [10.5, 15.4], w: 1.2, lo: 11.3, hi: 13.85, head: 'segment', frieze: 0.4, rise: 0.5, out: 0.5, frame: 0.14, sill: true, sash: [2, 2] },
+  { y: [15.4, 19.6], w: 1.12, lo: 15.95, hi: 18.05, head: 'slab', frieze: 0.26, out: 0.3, frame: 0.18, sill: true, face: white ? 'joints' : 'plain', course: 0.55, len: 1.4, sash: [2, 2] },
+  { y: [19.6, 24.7], w: 1.05, lo: 20.3, hi: 21.95, frame: 0.17, sill: false, sash: [2, 1] },
+];
+const members35 = (line: number[], teeth: number): FrontPlan['members'] => [
+  { is: 'cornice', line, y: [9.95, 10.75], d: 0.5, under: 'none' }, { is: 'cornice', line, y: [19.25, 19.95], d: 0.36, under: 'none' }, { is: 'cornice', line, y: [23.3, 24.7], d: 0.95, under: 'blocks', step: teeth },
+];
+const E5 = 28.5, S5 = 30.6, EX5 = [2.3, 5.9, 8.8, 11.7, 14.6, 17.5, 20.4, 24.2], SX5 = range(9).map((i) => 4.1 + i * 3.02);
+const T5N: FrontPlan = {
+  house: 'r1541577', photos: ['commons:Wien Tegetthoffstraße Baustelle November 2019-4723.jpg', 'commons:Führichgasse 09.jpg', 'commons:Wien 01 Tegetthoffstraße a.jpg', 'commons:Wien, Fiaker in der Tegetthoffstraße.JPG', 'commons:Führichgasse 02.jpg'],
+  shop: -1, open: true, bare: [14, 15, 0], top: 24.7, wall: '#cfcabe', trim: '#d3cfc4', rough: '#cdc8bc', base: '#cfcabe', sashes: 'sash#4a382f',
+  lines: [{ edges: [14], at: part(E5, EX5) }, { edges: [15], at: [] }, { edges: [0], at: part(S5, SX5) }], rows: rows35(true),
+  members: [...members35([0, 2], 0.62), { is: 'piece', name: 'apl5e', at: -1, y: 0 }, { is: 'piece', name: 'apl5c', line: 1, at: -1, y: 0 }, { is: 'piece', name: 'apl5s', line: 2, at: -1, y: 0 },
+    { is: 'sign', line: 2, at: 0.62, y: 5.3, z: 0.1, sign: { w: 1.9, h: 0.95, s: ['FÜHRICH', 'RESTAURANT'], m: '#8c2a26', ink: '#efe9dc', rim: true } }, { is: 'sign', line: 2, at: 4.5, y: 5.0, z: 0.1, sign: { w: 1.5, h: 0.8, s: ['LUDWIG', 'REITER'], m: '#2f4035', ink: '#e8e2d0' } }, { is: 'sign', line: 0, at: 0.5, y: 4.4, z: 0.1, sign: { w: 1.3, h: 1.3, s: ['APOTHEKE'], m: 'glow#e9efe9', ink: '#2f7a4c', rim: true } },
+    ...[1, 2].map((i) => ({ is: 'awning' as const, line: 2, at: [i], w: 2.3, y: 3.75, z: 0.1, awning: { m: '#7e2a26', d: 1.5, drop: 0.8, valance: 0.25, s: 'RESTAURANT FÜHRICH', ink: '#ece2cf' } })), { is: 'awning', line: 0, at: [4], w: 2.5, y: 3.3, z: 0.1, awning: { m: '#d8d2c4', d: 1.2, drop: 0.45, valance: 0.2 } },
+  ],
+};
+const L4 = 21.9, X4 = range(7).map((i) => 1.75 + i * 3.06);
+const F4N: FrontPlan = {
+  house: 'r2498392', photos: ['commons:Führichgasse 08.jpg', 'commons:Führichgasse 09.jpg', 'commons:Führichgasse 02.jpg'],
+  shop: -1, open: true, bare: [5], top: 24.9, wall: '#c9bb9d', trim: '#ccc0a4', rough: '#c6b899', base: '#c9bb9d', sashes: 'sash#453229',
+  lines: [{ edges: [5], at: part(L4, X4) }], rows: rows35(false),
+  members: [...members35([0], 0.55), { is: 'piece', name: 'apl4', at: -1, y: 0 }, { is: 'awning', at: [2], w: 2.2, y: 5.1, z: 0.1, awning: { m: '#ddd6c4', d: 1.5, drop: 2.0, valance: 0.2 } }, { is: 'sign', at: 4.95, y: 5.2, z: 0.12, sign: { w: 1.6, h: 1.0, s: ['BLING', 'MY PHONE'], m: '#26272b', ink: '#eceae4' } }, { is: 'sign', at: 0.5, y: 4.9, z: 0.12, sign: { w: 1.5, h: 0.7, s: ['MAZBANI'], m: '#4a2a22', ink: '#e4c98a' } }],
+};
+
+/** Gluckgasse 1, corner of Tegetthoffstraße 6: pale grey, giant pilasters in courses, the tailor Höllwarth on the ground floor */
+const E1 = 17.5, N1 = 25.1, EX1 = [2.45, 5.6, 8.75, 11.9, 15.05], NX1 = [2.45, 6.5, 9.52, 12.55, 15.58, 18.6, 22.65];
+const row1 = { frame: 0.14, sill: true } as const;
+const G1N: FrontPlan = {
+  house: 'r2480043', photos: ['commons:Gluckgasse 03.JPG', 'commons:Wien 01 Gluckgasse a.jpg', 'commons:Wien Tegetthoffstraße Baustelle November 2019-4723.jpg'],
+  shop: -1, open: true, bare: [5, 6], top: 25.3, wall: '#cfccc3', trim: '#d3d0c8', rough: '#cbc8bf', base: '#cfccc3', sashes: 'sash#d5d3cc',
+  lines: [{ edges: [6], at: part(E1, EX1), rows: { 2: { bays: { 2: { w: 1.35, hi: 11.75, head: 'none' } } } } }, { edges: [5], at: part(N1, NX1) }],
+  rows: [
+    { y: [-1, -0.9], at: [] },
+    { y: [4.3, 8.5], w: 0.95, lo: 5.6, hi: 7.15, ...row1, face: 'bands', course: 0.47, sash: [2, 1] },
+    { y: [8.5, 12.9], w: 1.15, lo: 9.3, hi: 11.55, arch: true, head: 'slab', frieze: 0.3, out: 0.36, ...row1, sash: [2, 1] },
+    { y: [12.9, 17.2], w: 1.05, lo: 13.35, hi: 15.05, ...row1, sash: [2, 1] },
+    { y: [17.2, 20.3], w: 0.98, lo: 17.55, hi: 19.0, arch: true, head: 'slab', frieze: 0.22, out: 0.26, ...row1, sash: [2, 1] },
+    { y: [20.3, 25.25], w: 1.0, lo: 20.6, hi: 22.1, frame: 0.12, sill: false, sash: [2, 1] },
+  ],
+  members: [
+    { is: 'cornice', y: [8.02, 8.76], d: 0.45, under: 'none' }, { is: 'cornice', y: [16.6, 17.36], d: 0.42, under: 'blocks', step: 0.48 }, { is: 'cornice', y: [23.7, 25.3], d: 0.85, under: 'blocks', step: 0.55 },
+    { is: 'balcony', line: 0, at: [2], w: 4.0, y: 8.78, d: 1.1, rail: 'scroll' }, { is: 'piece', name: 'apl1e', at: -1, y: 0 }, { is: 'piece', name: 'apl1n', line: 1, at: -1, y: 0 },
+    ...[0, 1, 3, 4].map((i) => ({ is: 'awning' as const, line: 0, at: [i], w: i % 4 ? 2.0 : 2.5, y: 3.95, z: 0.1, awning: { m: '#c6cace', d: 1.35, drop: 1.15, valance: 0.22, s: i === 4 ? 'HÖLLWARTH' : undefined, ink: '#2f4438' } as const })), ...[0, 1, 2, 3, 4, 5].map((i) => ({ is: 'awning' as const, line: 1, at: [i], w: i ? 1.8 : 2.6, y: 3.95, z: 0.1, awning: { m: '#c6cace', d: 1.3, drop: 1.1, valance: 0.22, s: i ? undefined : 'HÖLLWARTH', ink: '#2f4438' } as const })),
+    { is: 'flag', line: 0, at: [1.55], y: 9.6, z: 0.2, flag: { m: ['#dcdad4'], pole: 2.6, rise: 40, w: 1.8, h: 1.7, inner: 1.2 } },
+  ],
+};
+
+/** Gluckgasse 2, corner of Tegetthoffstraße 4: pale green with white, round corner; two storeys of black glass of a bank under it */
+const N2 = 20.8, E2 = 17.7, NX2 = [2.3, 6.2, 9.0, 11.8, 14.6, 18.55], EX2 = [2.25, 5.9, 8.75, 11.6, 15.35];
+const G2N: FrontPlan = {
+  house: 'w108670398', photos: ['commons:Gluckgasse 04.JPG', 'commons:Gluckgasse 03.JPG', 'commons:Wien 01 Gluckgasse a.jpg', 'commons:Gluckgasse 07.JPG'],
+  shop: -1, open: true, bare: range(4, 9), top: 28.1, wall: '#b7bfb0', trim: '#d2d1c8', base: '#b7bfb0', sashes: 'sash#3a322c',
+  lines: [{ edges: [12], at: part(N2, NX2) }, { edges: [11, 10], at: [] }, { edges: [9], at: part(E2, EX2) }],
+  rows: [
+    { y: [-1, -0.9], at: [] }, { y: [8.8, 12.9], w: 1.3, lo: 9.4, hi: 11.9, arch: true, frame: 0, sill: true, face: 'bands', course: 0.52, sash: [2, 1] },
+    { y: [12.9, 16.7], w: 1.2, lo: 13.55, hi: 15.75, frame: 0, sill: false, sash: [2, 1] }, { y: [16.7, 20.3], w: 1.2, lo: 17.35, hi: 19.55, frame: 0, sill: false, sash: [2, 1] }, { y: [20.3, 28.0], w: 1.2, lo: 21.15, hi: 23.45, frame: 0, sill: false, sash: [2, 1] },
+  ],
+  members: [{ is: 'cornice', line: [0, 2], y: [26.3, 28.1], d: 0.9, under: 'none' }, { is: 'piece', name: 'apl2n', at: -1, y: 0 }, { is: 'piece', name: 'apl2c', line: 1, at: -1, y: 0 }, { is: 'piece', name: 'apl2e', line: 2, at: -1, y: 0 }],
+};
+
+/** Tegetthoffstraße 1: white, columns over two storeys beside the outer windows, balconies on rolled consoles, twin windows between */
+const L1 = 16.1, X1E = [2.0, 14.1], X1M = [6.0, 10.1], X1 = [2.0, 6.0, 10.1, 14.1], ends1 = (o: object): Record<string, object> => ({ 0: o, 3: o });
+const T1N: FrontPlan = {
+  house: 'w108563178', photos: ['commons:Wien Tegetthoffstraße Baustelle November 2019-4723.jpg', 'commons:Wien, Fiaker in der Tegetthoffstraße.JPG'],
+  shop: -1, open: true, bare: [2], top: 25.4, wall: '#d0cdc6', trim: '#d4d1cb', base: '#d0cdc6', sashes: 'sash#4b362c',
+  lines: [{ edges: [2], at: part(L1, X1) }],
+  rows: [
+    { y: [-1, -0.9], at: [] }, { y: [3.9, 6.9], at: part(L1, [1.45, 2.75, 5.0, 7.0, 9.1, 11.1, 13.35, 14.65]), w: 0.95, lo: 4.4, hi: 6.35, frame: 0.1, sill: true, sash: [2, 1] },
+    { y: [6.9, 10.3], w: 2.6, lo: 7.2, hi: 9.75, frame: 0.12, sill: false, sash: [4, 1], bays: ends1({ w: 0.85, lo: 7.35, hi: 9.4, sash: [2, 1] }) },
+    { y: [10.3, 15.0], w: 2.4, parts: 2, post: 0.3, lo: 11.6, hi: 13.8, frame: 0.14, sill: true, sash: [2, 1], bays: ends1({ w: 0.95, parts: 1, lo: 10.6 }) }, { y: [15.0, 19.2], w: 2.4, parts: 2, post: 0.3, lo: 15.6, hi: 17.8, frame: 0.14, sill: true, sash: [2, 1], bays: ends1({ w: 0.95, parts: 1 }) },
+    { y: [19.2, 25.35], w: 2.3, parts: 2, post: 0.28, lo: 20.35, hi: 22.35, arch: true, frame: 0.14, sill: true, sash: [2, 1], bays: ends1({ w: 0.95, parts: 1 }) },
+  ],
+  members: [{ is: 'cornice', y: [19.2, 20.0], d: 0.5, under: 'none' }, { is: 'cornice', y: [23.35, 24.2], d: 0.6, under: 'teeth' }, { is: 'belt', y: [25.1, 25.4], d: 0.16 }, { is: 'piece', name: 'apl1t', at: -1, y: 0 }],
+};
+
+/** Gluckgasse 4, back of the Capuchins' monastery: two blocks of grey plaster and between them the wall of the yard, which the city's data leave open */
+const W4 = 7.4, B4 = 7.16, Y4 = 14.55;
+const G4N: FrontPlan = {
+  house: 'w108670402', photos: ['commons:Gluckgasse 07.JPG', 'commons:Wien 01 Gluckgasse a.jpg'], shop: -1, open: true, bare: [41, 37], top: 12.55, wall: '#aaa79f', trim: '#b3a88c', base: '#aaa79f',
+  lines: [{ edges: [41], at: [] }, { edges: [37], at: [] }], rows: [{ y: [-1, -0.9], at: [] }], members: [{ is: 'piece', name: 'apl4w', at: -1, y: 0 }, { is: 'piece', name: 'apl4e', line: 1, at: -1, y: 0 }],
+};
+
+export const fronts: FrontPlan[] = [T7N, F8N, F10N, L12N, T5N, F4N, G1N, G2N, T1N, G4N];
 
 export const pieces: Pieces = {
   apl7f: (p) => {
@@ -119,6 +207,33 @@ export const pieces: Pieces = {
   apl10: (p) => north.guest10(p, F10, FX10), apl12t: north.tower12, apl12l: (p) => north.long12(p, L12, LX12),
   apl12g: (p) => { north.side12(p, G12, GX12); north.ground12f(p, G12, GX12, 1.6, [{ shop: 'restaurant' }, { shop: 'restaurant' }, { shop: 'restaurant' }, { shop: 'hotel' }, { shop: 'art' }, { shop: 'art' }, { shop: 'art' }, { shop: 'art' }]); },
   apl12f: (p) => { north.side12(p, F12, FX12); north.sign12(p, 5.2, 14.6); north.court12(p); north.ground12f(p, F12, FX12, 1.62, [{ shop: 'jewelry' }, { shop: 'jewelry' }, { shop: 'jewelry' }, { shop: 'jewelry', board: 'Carat', m: '#d9d8d2', ink: '#3b3a37' }, { shop: 'jewelry', board: 'Fine jewellery', m: '#d9d8d2', ink: '#3b3a37' }, { shop: 'jewelry', board: 'GEMMA', m: '#a5332e' }, { shop: 'gift' }, { shop: 'gift' }]); },
+  apl5e: (p) => {
+    east.storeys35(p, E5, EX5, east.T35, 0, E5 + 0.2, [0.45, 4.1, 22.3]);
+    east.ground35(p, E5, east.T35, [{ x: 2.3, w: 2.4, hi: 5.4, top: 3.0, shop: 'pharmacy', panes: 2, door: 0 }, { x: 5.9, w: 2.2, hi: 5.4, top: 3.0, shop: 'pharmacy' }, { x: 11.7, w: 2.5, hi: 5.4, top: 3.0, shop: 'fashion', panes: 2 }, { x: 14.6, w: 2.5, hi: 5.4, top: 3.0, shop: 'fashion', panes: 2, door: 1 }, { x: 17.5, w: 2.5, hi: 5.4, top: 3.0, shop: 'fashion', panes: 2 }, { x: 20.6, w: 2.7, hi: 5.4, top: 3.0, shop: 'fashion2', panes: 2 }, { x: 25.9, w: 3.2, hi: 3.0, shop: 'music', panes: 2, board: 'VIENNA WORLD', at: 3.05, m: '#1f1f21' }], [8.8], [22.6, E5]);
+    p.box('#dcd9d0', 13.4, 15.9, 5.5, 6.0, 0.1, 0.2, true); p.text('#4b93b5', 'pelze', 14.65, 5.62, 0.34, 0.2, 0.03, 6.2);
+  },
+  apl5c: (p) => east.corner35(p, 1.43),
+  apl5s: (p) => {
+    east.storeys35(p, S5, SX5, east.T35, -0.2, S5, [2.3, 5.6, 29.9]);
+    east.ground35(p, S5, east.T35, [{ x: 1.7, w: 2.6, hi: 3.0, shop: 'music', panes: 2, door: 0, board: 'VIENNA WORLD', at: 3.05, m: '#1f1f21' }, { x: 4.6, w: 1.8, lo: 0.5, hi: 5.5, top: 3.1, shop: 'gift', panes: 1 }, { x: 7.12, w: 2.2, hi: 5.3, top: 3.8, shop: 'restaurant', panes: 2, bar: 'sash#3a2a26' }, { x: 10.14, w: 2.2, hi: 5.3, top: 3.8, shop: 'restaurant', panes: 2, door: 0, bar: 'sash#3a2a26' }, { x: 16.18, w: 2.2, hi: 5.0, top: 3.5, shop: 'shoes', panes: 2, bar: 'sash#2f4035' }, { x: 19.2, w: 2.0, hi: 4.4, rise: 1.0, shop: 'antiques', panes: 2, top: 3.2 }, { x: 22.22, w: 2.2, hi: 4.8, top: 3.2, shop: 'art', panes: 2 }, { x: 25.24, w: 2.2, hi: 4.8, top: 3.2, shop: 'art', panes: 2, door: 1 }, { x: 28.26, w: 2.0, hi: 4.4, rise: 1.0, shop: 'antiques', panes: 2, top: 3.2 }], [13.16], [0, 5.8]);
+  },
+  apl4: (p) => {
+    east.storeys35(p, L4, X4, east.F4C, 0, L4, []);
+    east.ground35(p, L4, east.F4C, [{ x: X4[0], w: 2.3, hi: 5.2, top: 3.4, shop: 'antiques', panes: 2, door: 0 }, { x: X4[1], w: 1.5, hi: 4.6, rise: 0.75, shop: 'antiques', panes: 1, top: 3.2 }, { x: X4[2], w: 2.2, hi: 5.2, top: 3.4, shop: 'fashion', panes: 2 }, { x: (X4[4] + X4[5]) / 2, w: 4.6, hi: 5.4, top: 3.3, shop: 'tech', panes: 4, door: 1, bar: 'metal#8f9698' }, { x: X4[6], w: 2.3, hi: 5.0, rise: 1.15, shop: 'tech', panes: 2, top: 3.3, bar: 'metal#8f9698' }], [X4[3]], null);
+    p.box('metal#b9bdbd', X4[6] - 1.35, X4[6] + 1.4, 3.05, 3.65, 0.12, 0.3, true); p.text('#33363a', 'Bling my Phone', X4[6], 3.2, 0.26, 0.301, 0.02, 6.2);
+  },
+  apl1e: (p) => {
+    east.storeys1(p, E1, EX1, [0.6, 4.1, 7.0, 10.5, 13.4, 16.9]); east.middle1(p, EX1[2]); east.box1(p, 12.6); for (const x of [EX1[0], EX1[4]]) east.hood1(p, x, 2.2);
+    east.ground1(p, E1, [{ x: EX1[0], w: 2.3, hi: 3.85, shop: 'men', panes: 2 }, { x: EX1[1], w: 1.8, hi: 3.85, shop: 'men', panes: 1 }, { x: EX1[2], w: 1.9, hi: 3.7, shop: 'hotel', panes: 2, door: 0, bar: 'sash#3a2c26' }, { x: EX1[3], w: 1.8, hi: 3.85, shop: 'men', panes: 1 }, { x: EX1[4], w: 2.3, hi: 3.85, shop: 'men', panes: 2, door: 0 }]);
+  },
+  apl1n: (p) => {
+    east.storeys1(p, N1, NX1, [0.6, 4.35, 20.75, 24.5]); for (const x of [NX1[0], NX1[6]]) east.hood1(p, x, 2.3);
+    east.ground1(p, N1, NX1.map((x, i) => ({ x, w: i % 6 ? 1.6 : 2.4, hi: 3.85, shop: i === 6 ? 'cafe' as const : 'men' as const, panes: i % 6 ? 1 : 2 })));
+  },
+  apl2n: (p) => { east.bank2(p, N2, [0.3, 4.3, 10.4, 16.5, 20.5], [1]); east.name2(p, 13.4); east.storeys2(p, N2, NX2, [[NX2[0], 3.7, 0], [NX2[5], 3.7, 0]]); },
+  apl2e: (p) => { east.bank2(p, E2, [0.3, 4.1, 8.75, 13.5, 17.4], [2]); east.name2(p, 11.1); east.storeys2(p, E2, EX2, [[EX2[0], 3.6, 0], [EX2[4], 3.7, 0]]); },
+  apl2c: (p) => east.corner2(p, 2.45), apl1t: (p) => east.house1t(p, L1, X1E, X1M),
+  apl4w: (p) => east.block4(p, W4, [2.0, 5.4], []), apl4e: (p) => { east.block4(p, B4, [2.0, 5.2], [1]); p.on([-Y4, 0.05], [0, 0], (q) => east.yard4(q, Y4)); },
   apl7corner: own.corner7,
   apl7m: (p) => {
     own.side7(p, M7, MX7, 0.05, M7 - 0.1); own.parapet7(p, -0.4, M7, [0, 5.4, 10.9, 16.4, 21.9, 27.4, M7 - 0.3]); own.sheets7(p, -1.6, M7, 0, 0, [7, 13, 19, 25, 30]);
