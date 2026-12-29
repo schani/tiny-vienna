@@ -217,6 +217,10 @@ export class Solid {
   build(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry();
     const put = (name: string, a: number[], size: number) => g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(a), size));
+    // corners without a joint say how far forward the windscreen reaches: the cab is laid out from there
+    let nose = -1e3;
+    for (let k = 0; k < this.corners; k++) if (this.map[k * 2] >= 0 && this.nor[k * 3 + 2] > 0.5 && Math.abs(this.pos[k * 3]) < 0.6 && this.pos[k * 3 + 1] > 1.1 && this.pos[k * 3 + 1] < 2.3) nose = Math.max(nose, this.pos[k * 3 + 2]);
+    if (nose > -1e3) for (let k = 0; k < this.corners; k++) if (this.joint[k * 4 + 3] === 0) this.joint[k * 4] = nose;
     put('position', this.pos, 3);
     put('normal', this.nor, 3);
     put('aTint', this.tint, 4);

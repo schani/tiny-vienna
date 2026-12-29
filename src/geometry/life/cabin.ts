@@ -4,48 +4,149 @@
  */
 export const CABIN = /* glsl */ `
 float bHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
-/** something flat and round; how much its edge shows */
-float bBlob( vec2 q, vec2 r ) { return dot( q / r, q / r ); }
-
 struct Cabin { vec3 tone; vec3 glow; float open; float far; };
 
-/** somebody whose breast is at at; turned to whoever looks, as wide as a body is */
-void bPerson( inout Cabin c, vec3 p, vec3 d, float l, vec3 at, float seed, bool stands ) {
-  vec2 o = at.xz - p.xz;
-  float t = dot( o, d.xz ) / ( l * l );
-  if ( t < 0.08 || t > c.far ) return;
-  vec2 q = vec2( ( o.x * d.z - o.y * d.x ) / l, p.y + d.y * t - at.y - 0.09 * ( fract( seed * 9.1 ) - 0.5 ) );
-  if ( abs( q.x ) > 0.26 || q.y > 0.72 ) return;
-  // shoulders are broader than a chest is deep
-  float broad = mix( 0.15, 0.225, abs( d.z ) / l ), hip = stands ? - 0.72 : - 0.32;
-  float head = bBlob( q - vec2( 0.0, 0.54 ), vec2( 0.082, 0.115 ) );
-  float chest = max( abs( q.x ) - broad + 0.5 * pow( max( 0.0, q.y - 0.22 ), 1.6 ), max( q.y - 0.41, hip - q.y ) );
-  bool neck = abs( q.x ) < 0.052 && q.y > 0.3 && q.y < 0.5;
-  if ( head > 1.0 && ! neck && chest > 0.0 ) return;
-  c.far = t;
+/** where the line o + r t meets a ball stretched by s; -1 nowhere */
+float bBall( vec3 o, vec3 r, vec3 s ) {
+  vec3 a = o / s, b = r / s;
+  float A = dot( b, b ), B = dot( a, b ), h = B * B - A * ( dot( a, a ) - 1.0 );
+  return h < 0.0 ? - 1.0 : ( - B - sqrt( h ) ) / A;
+}
+/** a limb from a to b; k: how far along it was met */
+float bLimb( vec3 o, vec3 r, vec3 a, vec3 b, float w, out float k ) {
+  vec3 ba = b - a, oa = o - a;
+  float bb = dot( ba, ba ), bd = dot( ba, r ), bo = dot( ba, oa ), rr = dot( r, r );
+  float A = bb * rr - bd * bd, B = bb * dot( oa, r ) - bo * bd, C = bb * dot( oa, oa ) - bo * bo - w * w * bb, h = B * B - A * C;
+  k = 0.0;
+  if ( h < 0.0 ) return - 1.0;
+  float t = ( - B - sqrt( h ) ) / A;
+  k = ( bo + t * bd ) / bb;
+  if ( k > 0.0 && k < 1.0 ) return t;
+  k = clamp( k, 0.0, 1.0 );
+  oa = o - a - ba * k;
+  B = dot( r, oa );
+  h = B * B - rr * ( dot( oa, oa ) - w * w );
+  return h < 0.0 ? - 1.0 : ( - B - sqrt( h ) ) / rr;
+}
+
+/** somebody whose breast is at at; pose: 0 sits, 1 stands, 2 drives */
+void bPerson( inout Cabin c, vec3 p, vec3 d, float l, vec3 at, float seed, int pose ) {
+  vec2 gap = at.xz - p.xz;
+  float reach = pose == 2 ? 0.52 : 0.4, past = dot( gap, d.xz ) / ( l * l );
+  if ( past < 0.02 || past > c.far + 0.4 || abs( gap.x * d.z - gap.y * d.x ) / l > reach ) return;
+  vec3 o = p - at, r = d;
+  o.y -= 0.09 * ( fract( seed * 9.1 ) - 0.5 );
+  float y = o.y + d.y * past;
+  if ( y > 0.8 + 0.4 * abs( d.y / l ) ) return;
+  // who stands looks anywhere, who sits may look aside
+  float turn = pose == 1 ? seed * 40.0 : pose == 0 ? 0.5 * ( fract( seed * 6.3 ) - 0.5 ) : 0.0, co = cos( turn ), si = sin( turn );
+  mat2 spin = mat2( co, si, - si, co );
+  o.xz = spin * o.xz;
+  r.xz = spin * r.xz;
+  float best = c.far, t, k, big = 0.94 + 0.12 * fract( seed * 2.9 );
+  vec3 n = vec3( 0.0 ), tone = vec3( 0.0 );
+  vec3 skin = mix( vec3( 0.52, 0.31, 0.22 ), vec3( 0.17, 0.09, 0.055 ), step( 0.8, fract( seed * 7.7 ) ) );
+  vec3 hair = mix( vec3( 0.025, 0.017, 0.012 ), vec3( 0.3, 0.19, 0.09 ), pow( fract( seed * 3.3 ), 3.0 ) );
+  float pick = pose == 2 ? 0.4 : fract( seed * 5.1 );
+  vec3 cloth = pick < 0.3 ? vec3( 0.03, 0.032, 0.04 ) : pick < 0.5 ? vec3( 0.03, 0.045, 0.09 ) : pick < 0.65 ? vec3( 0.2, 0.19, 0.17 ) : pick < 0.75 ? vec3( 0.28, 0.05, 0.05 ) : pick < 0.87 ? vec3( 0.42, 0.41, 0.38 ) : vec3( 0.09, 0.12, 0.07 );
+  bool woman = pose != 2 && fract( seed * 4.7 ) > 0.5, bare = fract( seed * 8.3 ) > 0.6;
+  vec3 shirt = pick < 0.5 ? vec3( 0.45, 0.48, 0.55 ) : cloth;
+  // trunk and shoulders
+  float wide = ( woman ? 0.155 : 0.18 ) * big;
+  t = bBall( o - vec3( 0.0, 0.05, 0.0 ), r, vec3( wide, 0.42, 0.125 ) );
+  if ( t > 0.0 && t < best ) {
+    vec3 h = o + r * t;
+    best = t;
+    n = ( h - vec3( 0.0, 0.05, 0.0 ) ) / vec3( wide * wide, 0.176, 0.0156 );
+    // what is worn under the jacket shows at the neck
+    bool open = h.z > 0.0 && abs( h.x ) < ( h.y - 0.1 ) * 0.28;
+    tone = open ? ( abs( h.x ) < 0.017 && pose == 2 ? vec3( 0.25, 0.02, 0.02 ) : shirt ) : cloth;
+  }
+  t = bLimb( o, r, vec3( - wide + 0.045, 0.285, - 0.01 ), vec3( wide - 0.045, 0.285, - 0.01 ), 0.068, k );
+  if ( t > 0.0 && t < best ) {
+    vec3 h = o + r * t;
+    best = t;
+    n = vec3( ( k - 0.5 ) * 0.03, h.y - 0.285, h.z + 0.01 );
+    tone = h.z > 0.0 && abs( h.x ) < ( h.y - 0.1 ) * 0.28 ? shirt : cloth;
+  }
+  t = bLimb( o, r, vec3( 0.0, 0.3, - 0.01 ), vec3( 0.0, 0.48, 0.012 ), 0.053, k );
+  if ( t > 0.0 && t < best ) {
+    vec3 h = o + r * t;
+    best = t;
+    n = vec3( h.x, 0.0, h.z );
+    tone = skin * 0.7;
+  }
+  // arms: on the lap, on a pole, on the wheel; legs
+  for ( int j = 0; j < 2; j ++ ) {
+    float s = j == 0 ? 1.0 : - 1.0;
+    vec3 a = vec3( s * ( wide + 0.012 ), 0.275, - 0.01 ), e, h;
+    if ( pose == 2 ) { e = vec3( s * 0.265, 0.03, 0.13 ); h = vec3( s * 0.17, 0.02, 0.39 ); }
+    else if ( pose == 1 && ( j == 0 ) ) { e = vec3( s * 0.27, 0.36, 0.2 ); h = vec3( s * 0.2, 0.6, 0.27 ); }
+    else if ( pose == 1 ) { e = vec3( s * 0.225, - 0.01, - 0.02 ); h = vec3( s * 0.215, - 0.25, 0.05 ); }
+    else { e = vec3( s * 0.22, 0.0, 0.04 ); h = vec3( s * 0.06, - 0.12, 0.25 ); }
+    t = bLimb( o, r, a, e, 0.05, k );
+    if ( t > 0.0 && t < best ) { best = t; n = o + r * t - mix( a, e, k ); tone = cloth; }
+    t = bLimb( o, r, e, h, 0.037, k );
+    if ( t > 0.0 && t < best ) { best = t; n = o + r * t - mix( e, h, k ); tone = k > 0.8 || bare ? skin : cloth; }
+    if ( y < - 0.1 ) {
+      a = vec3( s * 0.085, - 0.3, 0.0 );
+      t = bLimb( o, r, a, pose == 1 ? vec3( s * 0.1, - 1.0, 0.0 ) : vec3( s * 0.1, - 0.27, 0.4 ), 0.078, k );
+      if ( t > 0.0 && t < best ) { best = t; n = o + r * t - mix( a, pose == 1 ? vec3( s * 0.1, - 1.0, 0.0 ) : vec3( s * 0.1, - 0.27, 0.4 ), k ); tone = vec3( 0.03, 0.036, 0.055 ); }
+    }
+  }
+  if ( y > 0.3 ) {
+    vec3 mid = vec3( 0.0, 0.555, 0.022 ), size = vec3( 0.074, 0.112, 0.094 );
+    t = bBall( o - mid, r, size );
+    if ( t > 0.0 && t < best ) {
+      vec3 e = ( o + r * t - mid ) / size;
+      best = t;
+      n = e / size;
+      // hollows of the eyes, brows, the shadow under the nose, lips
+      float front = smoothstep( 0.2, 0.6, e.z );
+      vec2 g = vec2( abs( e.x ) - 0.38, e.y - 0.06 );
+      float dark = 0.62 * smoothstep( 1.0, 0.3, length( g / vec2( 0.24, 0.13 ) ) ) + 0.6 * smoothstep( 1.0, 0.4, length( ( g - vec2( 0.02, 0.2 ) ) / vec2( 0.26, 0.055 ) ) ) + 0.35 * smoothstep( 1.0, 0.3, length( ( e.xy + vec2( 0.0, 0.3 ) ) / vec2( 0.2, 0.06 ) ) );
+      tone = skin * ( 1.0 - front * min( 0.85, dark ) );
+      tone = mix( tone, vec3( 0.3, 0.09, 0.08 ) * ( skin.r + 0.4 ), front * 0.8 * smoothstep( 1.0, 0.5, length( ( e.xy + vec2( 0.0, 0.5 ) ) / vec2( 0.3, 0.065 ) ) ) );
+    }
+    t = bBall( o - vec3( 0.0, 0.535, 0.117 ), r, vec3( 0.013, 0.027, 0.019 ) );
+    if ( t > 0.0 && t < best ) { best = t; n = vec3( ( o.x + r.x * t ) * 40.0, 0.2, 1.0 ); tone = skin * 1.05; }
+    if ( ! woman ) {
+      // the ear on the side one sees
+      float ear = - sign( r.x );
+      t = bBall( vec3( o.x * ear - 0.075, o.y - 0.545, o.z + 0.004 ), vec3( r.x * ear, r.yz ), vec3( 0.012, 0.03, 0.019 ) );
+      if ( t > 0.0 && t < best ) { best = t; n = vec3( o.x + r.x * t, 0.0, - 0.02 ); tone = skin * 0.9; }
+    }
+    // hair lies round the head and leaves the face free
+    mid = vec3( 0.0, 0.572, 0.0 );
+    size = woman ? vec3( 0.084, 0.112, 0.108 ) : vec3( 0.079, 0.104, 0.103 );
+    t = bBall( o - mid, r, size );
+    if ( t > 0.0 && t < best ) {
+      vec3 e = ( o + r * t - mid ) / size;
+      float strand = 0.018 * sin( e.x * 43.0 + seed * 50.0 ) + 0.012 * sin( e.x * 97.0 ), part = ( fract( seed * 12.7 ) - 0.5 ) * 0.9;
+      bool face = e.z > 0.1 + 0.25 * max( 0.0, e.y ) && e.y < 0.6 + strand - 0.3 * ( e.x - part ) * ( e.x - part );
+      if ( ! face && e.y > ( woman ? - 1.0 : - 0.62 + 0.75 * smoothstep( - 0.75, 0.05, e.z ) + strand ) ) { best = t; n = e / size; tone = hair * ( 0.8 + 9.0 * abs( strand ) ); }
+    }
+    if ( woman ) {
+      t = bBall( o - vec3( 0.0, 0.47, - 0.045 ), r, vec3( 0.088, 0.165, 0.06 ) );
+      if ( t > 0.0 && t < best ) { best = t; n = ( o + r * t - vec3( 0.0, 0.47, - 0.045 ) ) * vec3( 1.0, 0.3, 1.6 ); tone = hair * ( 0.8 + 0.4 * sin( ( o.x + r.x * t ) * 400.0 ) ); }
+    }
+  }
+  if ( best >= c.far ) return;
+  vec3 h = o + r * best;
+  n = normalize( n );
+  float fold = textureLod( gGrain, vec2( h.x + h.z, h.y * 0.7 ) * 1.3 + seed * 9.0, 2.0 ).r;
+  // daylight comes from the panes on both sides, a little from above
+  n.xz = n.xz * spin;
+  c.far = best;
   c.open = 0.0;
   c.glow = vec3( 0.0 );
-  vec3 skin = mix( vec3( 0.5, 0.31, 0.22 ), vec3( 0.2, 0.11, 0.07 ), step( 0.8, fract( seed * 7.7 ) ) );
-  if ( head < 1.0 ) {
-    // seen from the side hair covers the back of the head, long hair the neck as well
-    float back = q.x * sign( d.x ) * abs( d.x ) / l, hair = max( step( 0.575, q.y + 0.25 * abs( q.x ) ), step( 0.012, back ) * step( 0.5, q.y ) );
-    if ( d.z > 0.0 ) hair = max( hair, step( 0.47, q.y ) * step( abs( d.x ) / l, 0.7 ) );
-    c.tone = mix( skin, mix( vec3( 0.03, 0.02, 0.015 ), vec3( 0.32, 0.2, 0.09 ), pow( fract( seed * 3.3 ), 3.0 ) ), hair ) * ( 1.0 - 0.5 * head );
-  } else if ( chest > 0.0 ) c.tone = skin * 0.45;
-  else {
-    float k = fract( seed * 5.1 );
-    vec3 cloth = k < 0.3 ? vec3( 0.03, 0.032, 0.04 ) : k < 0.5 ? vec3( 0.05, 0.075, 0.14 ) : k < 0.65 ? vec3( 0.2, 0.19, 0.17 ) : k < 0.75 ? vec3( 0.28, 0.05, 0.05 ) : k < 0.87 ? vec3( 0.42, 0.41, 0.38 ) : vec3( 0.09, 0.12, 0.07 );
-    if ( stands && q.y < - 0.3 ) cloth = vec3( 0.03, 0.036, 0.055 );
-    // an arm in front of the body
-    float arm = smoothstep( 0.012, 0.0, abs( abs( q.x ) - broad * 0.62 ) ) * step( q.y, 0.2 );
-    c.tone = cloth * ( 1.0 - 0.55 * pow( abs( q.x ) / broad, 2.0 ) ) * ( 1.0 - 0.4 * arm );
-  }
+  c.tone = tone * ( 0.3 + 0.55 * abs( n.x ) + 0.35 * max( 0.0, n.y ) + ( pose == 2 ? 0.55 : 0.2 ) * max( 0.0, n.z ) ) * ( 0.8 + 0.45 * fold );
 }
 
 /**
- * p on the pane, d into the room. nose: 0 a window in the side, 1 the windscreen of a bus, 2 that of a tram (whoever drives sits in the middle).
+ * p on the pane, d into the room, front: where the windscreen ends. nose: 0 a window in the side, 1 the windscreen of a bus, 2 that of a tram (whoever drives sits in the middle).
  */
-Cabin bLook( vec3 p, vec3 d, float nose, float full, float night ) {
+Cabin bLook( vec3 p, vec3 d, float nose, float front, float full, float night ) {
   bool above = p.y > 2.75;
   float fl = above ? 2.4 : 0.36, ce = above ? 3.92 : 2.52, W = 1.12;
   d += vec3( 1e-5 );
@@ -68,17 +169,17 @@ Cabin bLook( vec3 p, vec3 d, float nose, float full, float night ) {
   // rows of seats, with somebody on some of them, people standing between
   float PITCH = 0.76, l = length( d.xz ), step_ = d.z > 0.0 ? 1.0 : - 1.0, row = floor( p.z / PITCH + 0.5 ) - step_;
   // behind the windscreen is the place of whoever drives
-  float from = nose > 0.5 ? 1.9 : - 1.0;
+  float edge = nose > 0.5 ? front - 2.1 : 1e3;
   vec3 di = 1.0 / d;
   for ( int k = 0; k < 9; k ++ ) {
     float z = row * PITCH, first = ( z - step_ * 0.55 - p.z ) * di.z;
     if ( k > 1 && first > c.far ) break;
-    if ( abs( z - p.z ) > from ) for ( int j = 0; j < 2; j ++ ) {
+    if ( z < edge ) for ( int j = 0; j < 2; j ++ ) {
       float s = j == 0 ? 1.0 : - 1.0;
       vec2 key = vec2( row, s );
       if ( bHash( key ) < 0.2 ) {
         // room for a pram; somebody stands there
-        if ( ! above && bHash( key + 0.7 ) < full ) bPerson( c, p, d, l, vec3( s * 0.55, fl + 1.06, z ), bHash( key + 0.9 ), true );
+        if ( ! above && bHash( key + 0.7 ) < 0.6 * full ) bPerson( c, p, d, l, vec3( s * 0.55, fl + 1.06, z ), bHash( key + 0.9 ), 1 );
         continue;
       }
       // a bench for two: seat, back, and the leg it stands on
@@ -99,10 +200,10 @@ Cabin bLook( vec3 p, vec3 d, float nose, float full, float night ) {
       }
       for ( int seat = 0; seat < 2; seat ++ ) {
         vec2 who = key * 3.0 + float( seat ) * 17.0;
-        if ( bHash( who + 0.5 ) < 0.5 * full ) bPerson( c, p, d, l, vec3( s * ( seat == 0 ? 0.87 : 0.51 ), fl + 0.76, z + 0.17 ), bHash( who + 2.0 ), false );
+        if ( bHash( who + 0.5 ) < 0.5 * full ) bPerson( c, p, d, l, vec3( s * ( seat == 0 ? 0.87 : 0.51 ), fl + 0.76, z + 0.17 ), bHash( who + 2.0 ), 0 );
       }
     }
-    if ( ! above && abs( z - p.z ) > from && bHash( vec2( row, 1.7 ) ) < 0.4 * full ) bPerson( c, p, d, l, vec3( 0.34 * ( bHash( vec2( row, 4.0 ) ) - 0.5 ), fl + 1.06, z + 0.4 ), bHash( vec2( row, 9.0 ) ), true );
+    if ( ! above && z < edge && bHash( vec2( row, 1.7 ) ) < 0.22 * full ) bPerson( c, p, d, l, vec3( 0.34 * ( bHash( vec2( row, 4.0 ) ) - 0.5 ), fl + 1.06, z + 0.4 ), bHash( vec2( row, 9.0 ) ), 1 );
     row += step_;
   }
   // yellow poles, upright at the aisle and along the ceiling
@@ -111,7 +212,7 @@ Cabin bLook( vec3 p, vec3 d, float nose, float full, float night ) {
     float x = side * 0.3, along = p.z + d.z * ( x - p.x ) / d.x, z = ( floor( along / 1.52 ) + float( k - ( k > 2 ? 3 : 1 ) ) + 0.15 ) * 1.52;
     vec2 o = vec2( x, z ) - p.xz;
     float t = dot( o, d.xz ) / ( l * l ), off = abs( o.x * d.z - o.y * d.x ) / l;
-    if ( t > 0.05 && t < c.far && off < 0.017 && ( nose < 0.5 || abs( z - p.z ) > 1.2 ) ) {
+    if ( t > 0.05 && t < c.far && off < 0.017 && ( nose < 0.5 || z < front - 1.7 ) ) {
       c.far = t;
       c.open = 0.0;
       c.tone = vec3( 0.75, 0.5, 0.02 ) * ( 1.0 - 0.6 * off / 0.017 );
@@ -127,22 +228,30 @@ Cabin bLook( vec3 p, vec3 d, float nose, float full, float night ) {
     // board, wheel, and who sits there
     float t = ( fl + 0.86 - p.y ) / d.y;
     vec3 h = p + d * t;
-    if ( t > 0.0 && t < c.far && abs( h.z - p.z ) < 0.55 ) {
+    if ( t > 0.0 && t < c.far && h.z > front - 0.72 + 0.2 * smoothstep( 0.3, 0.0, abs( h.x - at ) ) ) {
       c.far = t;
       c.open = 0.0;
       c.tone = vec3( 0.028 ) * ( 0.7 + 0.6 * bHash( floor( h.xz * 40.0 ) ) );
       float lamp = step( 0.985, bHash( floor( h.xz * 26.0 ) + 3.0 ) );
       c.glow = lamp * mix( vec3( 0.1, 0.7, 0.2 ), vec3( 0.9, 0.3, 0.05 ), step( 0.5, bHash( floor( h.xz * 26.0 ) + 7.0 ) ) ) * 0.5;
     }
-    t = ( d.z > 0.0 ? 0.62 : - 0.62 ) / d.z;
-    h = p + d * t;
-    float ring = length( ( h.xy - vec2( at, fl + 0.98 ) ) * vec2( 1.0, 1.35 ) );
-    if ( nose < 1.5 && t < c.far && abs( ring - 0.215 ) < 0.016 ) { c.far = t; c.open = 0.0; c.tone = vec3( 0.025 ); }
-    bPerson( c, p, d, l, vec3( at, fl + 1.02, p.z - 1.0 ), 0.31, false );
+    // the wheel leans towards who holds it: rim, hub and three spokes
+    if ( nose < 1.5 ) {
+      vec3 hub = vec3( at, fl + 1.03, front - 0.86 ), out_ = vec3( 0.0, 0.88, - 0.475 );
+      for ( int k = 0; k < 2; k ++ ) {
+        t = dot( hub - out_ * 0.02 * float( k ) - p, out_ ) / dot( d, out_ );
+        h = p + d * t - hub;
+        vec2 u = vec2( h.x, dot( h, vec3( 0.0, 0.475, 0.88 ) ) );
+        float ring = length( u );
+        bool spoke = ring < 0.225 && ( abs( u.y + 0.02 ) < 0.018 || abs( u.x ) < 0.018 && u.y < 0.0 );
+        if ( t > 0.0 && t < c.far && ( abs( ring - 0.225 ) < 0.016 || ring < 0.065 || spoke ) ) { c.far = t; c.open = 0.0; c.glow = vec3( 0.0 ); c.tone = vec3( k == 0 ? 0.04 : 0.015 ); }
+      }
+    }
+    bPerson( c, p, d, l, vec3( at, fl + 1.02, front - 1.26 ), 0.31, 2 );
     // the wall behind the cab, with its glass
-    t = ( d.z > 0.0 ? 1.55 : - 1.55 ) / d.z;
+    t = ( front - 1.75 - p.z ) / d.z;
     h = p + d * t;
-    if ( t < c.far && ( h.y < fl + 1.0 || abs( h.x - at ) < 0.62 && ( abs( abs( h.x - at ) - 0.6 ) < 0.025 ) ) && ( nose > 1.5 || h.x > - 0.2 ) ) { c.far = t; c.open = 0.0; c.tone = vec3( 0.11, 0.115, 0.12 ); }
+    if ( t > 0.0 && t < c.far && ( h.y < fl + 1.0 || abs( h.x - at ) < 0.62 && ( abs( abs( h.x - at ) - 0.6 ) < 0.025 ) ) && ( nose > 1.5 || h.x > - 0.2 ) ) { c.far = t; c.open = 0.0; c.tone = vec3( 0.11, 0.115, 0.12 ); }
   }
   return c;
 }

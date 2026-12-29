@@ -85,6 +85,8 @@ uniform vec4 uWheel;
 ${VARYINGS}
 /** share of the light that dirt and hollows leave to mirror images */
 float cClear = 1.0;
+/** light that reaches into hollows */
+float cShut = 1.0;
 int cKind = 0;
 `;
 
@@ -92,6 +94,9 @@ int cKind = 0;
 const SURFACE = /* glsl */ `
 {
   cKind = int( vKind + 0.5 );
+  // a shut line thinner than a pixel is a soft line, not a row of black dots
+  float thin = smoothstep( 0.12, 0.45, fwidth( vTone.a ) );
+  cShut = cKind == 1 ? mix( vTone.a, max( vTone.a, 0.42 ), thin ) : vTone.a;
   if ( vState.w > 0.0 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < vState.w ) discard;
   vec3 base = vTone.rgb, eye = normalize( vViewPosition ), lie = normalize( normal * mat3( viewMatrix ) );
   float rough = vFin.x, metal = vFin.y, seed = vState.x, pixel = length( fwidth( vAt ) );
@@ -295,7 +300,7 @@ export const MAPS = /* glsl */ `
 
 const OCCLUSION = /* glsl */ `
 {
-  float shut = vTone.a;
+  float shut = cShut;
   reflectedLight.indirectDiffuse *= shut;
   float mirrors = smoothstep( 0.05, 0.55, shut ) * cClear;
   reflectedLight.indirectSpecular *= mirrors;

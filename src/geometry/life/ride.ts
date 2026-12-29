@@ -149,6 +149,8 @@ varying vec4 vLamp;
 /** place on the vehicle, and the line of sight, both along its own axes; the last of the first: a number of its own */
 varying vec4 vIn;
 varying vec3 vRay;
+/** where the windscreen ends */
+varying float vNose;
 `;
 
 const COLOURS = /* glsl */ `
@@ -167,6 +169,7 @@ const COLOURS = /* glsl */ `
   float tail = uNight * 0.8 + brake * 1.6, head = 0.12 + uNight * 1.9;
   vLamp = vec4( head, tail, ( position.x > 0.0 ? left : right ) * 2.2, floor( iMove.w * 0.5 ) * 0.01 );
   vIn = vec4( transformed, iA.a );
+  vNose = aJoint.x;
   mat3 turned = mat3( modelMatrix ) * mat3( instanceMatrix );
   vRay = ( isOrthographic ? - vec3( viewMatrix[ 0 ][ 2 ], viewMatrix[ 1 ][ 2 ], viewMatrix[ 2 ][ 2 ] ) : ( modelMatrix * instanceMatrix * vec4( transformed, 1.0 ) ).xyz - cameraPosition ) * turned;
   vGlow = vec3( 0.0 );
@@ -222,14 +225,15 @@ if ( rPane > 0.01 ) {
   vec3 look = normalize( gW - cameraPosition );
   if ( isOrthographic ) look = - vec3( viewMatrix[ 0 ][ 2 ], viewMatrix[ 1 ][ 2 ], viewMatrix[ 2 ][ 2 ] );
   vec3 p = vIn.xyz;
-  p.z += 1.52 * floor( vIn.w * 57.0 );
-  Cabin c = bLook( p, normalize( vRay ), rNose, 0.75, uNight );
+  float other = 1.52 * floor( vIn.w * 57.0 );
+  p.z += other;
+  Cabin c = bLook( p, normalize( vRay ), rNose, vNose + other, 0.75, uNight );
   vec3 up = hemisphereLights[ 0 ].skyColor, down = hemisphereLights[ 0 ].groundColor;
-  vec3 light = gIndirect( gW, normalize( gN + vec3( 0.0, 0.3, 0.0 ) ), gS, up, down ) * 0.5 * ( 0.35 + 0.65 * exp( - c.far * 0.35 ) ) + vec3( 1.0, 0.93, 0.8 ) * 1.5 * uNight;
+  vec3 light = gIndirect( gW, normalize( gN + vec3( 0.0, 0.3, 0.0 ) ), gS, up, down ) * 0.3 * ( 0.35 + 0.65 * exp( - c.far * 0.35 ) ) + vec3( 1.0, 0.93, 0.8 ) * 1.5 * uNight;
   vec3 seen = c.tone * light * RECIPROCAL_PI + c.glow;
   if ( c.open > 0.5 ) {
     cPlain = length( vViewPosition ) > 40.0;
-    seen = cWorld( gW + look * ( c.far + 0.4 ), look, gS ) * 0.62;
+    seen = cWorld( gW + look * ( c.far + 0.4 ), look, gS ) * 0.45;
   }
   outgoingLight += seen * 0.68 * rPane;
 }
