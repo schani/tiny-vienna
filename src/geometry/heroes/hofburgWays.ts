@@ -19,6 +19,10 @@ const wing = (x: number, z: number): Pt2 => [-379.86 + x * 0.74571 + z * 0.66628
 
 export const MICHAELERTOR: Passage = { a: [-281.19, -183.54], b: [-289.57, -175.31], hw: 3.35, spring: 9.45 };
 export const REICHSKANZLEI: Passage = { a: wing(197.4, -124.2), b: wing(215.25, -124.2), hw: 2.8, spring: 6.9 };
+/** gate between the two northern groups of Hercules: a vaulted hall, behind it a low room whose way out to the Schauflergasse lies to the left */
+export const SCHAUFLERTOR: Passage = { a: wing(198.4, -207.9), b: wing(215.85, -207.9), hw: 2.8, spring: 6.9 };
+/** in metres from its axis (+ to the right on the way in) and from the front: the low room and the way out of it */
+export const SCHAUFLER = { room: { x0: -4.5, x1: 2.7, from: 7.9, to: 17.0, top: 5.3 }, exit: { x0: -4.35, x1: -1.75, top: 4.6 } } as const;
 export const LEOPOLD: Passage[] = [
   { a: wing(134, -123), b: wing(112.4, -123), hw: 1.9, spring: 2.4 },
   { a: wing(134, -130.4), b: wing(112.4, -130.4), hw: 1.3, spring: 2.3 },
@@ -45,7 +49,7 @@ const hole = (p: Passage, top = p.spring + p.hw, before = 1.5, after = 1.5): Hol
 };
 export const HOFBURG_HOLES: Record<string, Hole[]> = {
   w1108356918: [hole(MICHAELERTOR, 13), hole(REICHSKANZLEI, 11.6)],
-  w1108356919: [hole(REICHSKANZLEI, 10)],
+  w1108356919: [hole(REICHSKANZLEI, 10), { a: wing(195.9, -207.9), b: wing(200.5, -207.9), hw: 2.84, top: 9.7 }, { a: wing(214.4, -210.95), b: wing(217.4, -210.95), hw: 1.3, top: 4.6 }],
   w293340853: [hole(LEOPOLD[0], 5.4)],
   w1105055550: LEOPOLD.map((p) => hole(p)),
   w293340846: [hole(SCHWEIZERTOR), hole(HOFDURCHGANG)],
@@ -90,6 +94,7 @@ export function hofburgWalks(): Record<string, { y: number; open: Pt2[][]; piers
     'leopold-1': strip(LEOPOLD[0]),
     'leopold-2': strip(LEOPOLD[1]),
     schweizerhof: [yard[0], side(s, sl, 1), side(s, -OUT, 1), side(s, -OUT, -1), side(s, sl, -1), yard[1], yard[2], side(h, -0.5, -1), side(h, hl, -1), side(h, hl, 1), side(h, -0.5, 1), ...yard.slice(3)],
+    schauflertor: ([[196.2, -209.3], [196.2, -206.5], [199.6, -206.5], [199.6, -205.45], [214.95, -205.6], [214.95, -210], [217, -210], [217, -211.9], [206.2, -212], [206.2, -210.35], [199.6, -210.35], [199.6, -209.3]] as Pt2[]).map(([x, z]) => wing(x, z)),
     bibliothek: strip(BIBLIOTHEK),
   };
   const cm = ([x, z]: Pt2): Pt2 => [+x.toFixed(2), +z.toFixed(2)];

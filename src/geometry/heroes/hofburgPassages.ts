@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { CityData, Pt2 } from '../../types';
 import { drawn } from './hofburgSkins';
-import { garland, shell } from './hofburgOrnament';
-import { BIBLIOTHEK, FLOOR, HOFDURCHGANG, lengthOf, LEOPOLD, MICHAELERTOR, type Passage, REICHSKANZLEI, ROTUNDA, SCHWEIZERTOR } from './hofburgWays';
+import { garland, scroll, shell } from './hofburgOrnament';
+import { BIBLIOTHEK, FLOOR, HOFDURCHGANG, lengthOf, LEOPOLD, MICHAELERTOR, type Passage, REICHSKANZLEI, ROTUNDA, SCHAUFLER, SCHAUFLERTOR, SCHWEIZERTOR } from './hofburgWays';
 import { Part, partMaterials, partMeshes, STREET, type Tint } from './neueBurg';
 
 /** Insides of the ways through the Hofburg, see hofburgWays.ts: the domed hall of the Michaelertor and the vaulted passages. */
@@ -80,6 +80,41 @@ function portal(p: Part, m: Tint, hw: number, spring: number, z: number, back = 
     p.box(m, s * (hw + 0.16) - 0.31, s * (hw + 0.16) + 0.31, spring - 0.16, spring, z, z + 0.19);
     p.box(m, s * (hw + 0.16) - 0.31, s * (hw + 0.16) + 0.31, STREET, 0.75, z, z + 0.17);
   }
+}
+
+/** Way from In der Burg to the Schauflergasse between the groups of Hercules, after photographs on Commons (Wien, Hofburg, Reichskanzleitrakt-20160625-002.jpg). */
+function schauflertor(): Part {
+  const p = new Part(), { hw, spring } = SCHAUFLERTOR, { room, exit } = SCHAUFLER, z1 = -room.from, z2 = -room.to, OUT = -lengthOf(SCHAUFLERTOR), n = 18;
+  vault(p, hw, spring, -0.1, z1, { wall: 'lining', vault: 'chalk', rib: 'white', bay: 4, lamps: 2 });
+  // end of the vault over the low room, a wreath with a shield on it
+  const at = (i: number): Pt2 => [Math.cos((Math.PI * i) / n) * hw, spring + Math.sin((Math.PI * i) / n) * hw], back: P3 = [0, 6, 0];
+  for (let i = 0; i < n; i++) { const [a, b] = [at(i), at(i + 1)]; face(p, 'chalk', [[a[0], room.top, z1], [b[0], room.top, z1], [...b, z1], [...a, z1]], back); }
+  p.box('white', -hw, hw, room.top - 0.3, room.top + 0.12, z1 - 0.3, z1 + 0.16, true);
+  p.strands('white', [...garland(0, 7.35, 1.15, z1 + 0.06, 0.12, 0, Math.PI * 2, 26), ...shell(0, 8.45, z1 + 0.1, 0.5, 7), ...[-1, 1].flatMap((s) => [scroll(s * 0.42, 7.75, z1 + 0.06, 0.34, s > 0 ? Math.PI : 0, -s * 1.3, 0.06), scroll(s * 0.36, 6.95, z1 + 0.06, 0.26, s > 0 ? Math.PI : 0, s * 1.2, 0.05)])]);
+  // low room
+  const eye: P3 = [(room.x0 + room.x1) / 2, 2.5, (z1 + z2) / 2], { x0, x1, top } = room;
+  for (const x of [x0, x1]) { face(p, 'lining', [[x, STREET, z1], [x, STREET, z2], [x, top, z2], [x, top, z1]], eye); face(p, 'white', [[x, top - 0.35, z1], [x, top - 0.35, z2], [x + (x < 0 ? 0.14 : -0.14), top - 0.05, z2], [x + (x < 0 ? 0.14 : -0.14), top - 0.05, z1]], eye); }
+  face(p, 'chalk', [[x0, top, z1], [x1, top, z1], [x1, top, z2], [x0, top, z2]], eye);
+  face(p, 'lining', [[x0, STREET, z1], [-hw, STREET, z1], [-hw, top, z1], [x0, top, z1]], eye);
+  p.box('lining', x0, exit.x0, STREET, top, OUT, z2, true); p.box('lining', exit.x1, x1, STREET, top, OUT, z2, true); p.box('lining', exit.x0, exit.x1, exit.top, top, OUT, z2, true);
+  p.quad('white', [exit.x0, exit.top, z2], [exit.x0, exit.top, OUT], [exit.x1, exit.top, OUT], [exit.x1, exit.top, z2], 0.9);
+  for (const x of [-1.5, 0.05, 1.6]) { p.box('white', x, x + 0.6, STREET, 4.7, z2, z2 + 0.12); p.box('white', x - 0.06, x + 0.66, 4.55, 4.75, z2, z2 + 0.2); p.box('white', x - 0.05, x + 0.65, STREET, 0.8, z2, z2 + 0.18); }
+  p.box('wood', 0.75, 1.55, STREET, 2.75, z2, z2 + 0.05); p.box('white', 0.68, 1.6, 2.75, 2.9, z2, z2 + 0.1);
+  lantern(p, -0.9, (z1 + z2) / 2, top, 3.4, 1);
+  // stone frame on the Schauflergasse
+  for (const x of [exit.x0, exit.x1]) p.box('sandLight', Math.min(x, x + (x === exit.x0 ? -0.4 : 0.4)), Math.max(x, x + (x === exit.x0 ? -0.4 : 0.4)), STREET, exit.top + 0.4, OUT - 0.14, OUT + 0.05, true);
+  p.box('sandLight', exit.x0 - 0.4, exit.x1 + 0.4, exit.top, exit.top + 0.4, OUT - 0.14, OUT + 0.05, true); p.box('sandLight', exit.x0 - 0.5, exit.x1 + 0.5, exit.top + 0.4, exit.top + 0.55, OUT - 0.28, OUT + 0.05, true);
+  // iron gate: fixed sides, both leaves folded back into the hall
+  const g = new Part(), W = 0.92, TOP = 5.7;
+  g.box('iron', 0, W, STREET + 0.06, 1.05, -0.03, 0.03, true);
+  for (const y of [1.05, 1.42, 3.4, 5.25]) g.box('iron', 0, W, y, y + 0.06, -0.035, 0.035, true);
+  for (let i = 0; i < 8; i++) { const x = 0.05 + (i * (W - 0.1)) / 7, h = TOP + (i % 2 ? 0.22 : 0); g.limb('iron', [x, 1.05, 0], [x, h, 0], 0.016, 0.016, 5); g.lathe('iron', [[0.018, h], [0.045, h + 0.07], [0, h + 0.26]], x, 0, 5); }
+  for (const s of [-1, 1]) {
+    p.add(g, s > 0 ? hw - 0.04 - W : -hw + 0.04, 0, -0.62);
+    const hinge = s * (hw - 0.08 - W); p.box('iron', hinge - 0.06, hinge + 0.06, STREET, 6.1, -0.68, -0.56, true); p.ball('iron', [hinge, 6.18, -0.62], 0.1, 8);
+    for (const k of [0, 1]) p.add(g, hinge, 0, -0.72 - k * W, Math.PI / 2);
+  }
+  return p;
 }
 
 /** Round hall, its middle at 0, the Michaelerplatz toward +z; `back` is where the way to In der Burg leaves. */
@@ -290,6 +325,9 @@ export function buildHofburgPassages(data: CityData, emissive: THREE.MeshStandar
     put(k, REICHSKANZLEI, 'w1108356919');
     pave(MICHAELERTOR, 0.3, 1.1);
     pave(REICHSKANZLEI, 0.5, 1.1);
+    put(schauflertor(), SCHAUFLERTOR, 'w1108356919');
+    const { a, b } = SCHAUFLERTOR, len = lengthOf(SCHAUFLERTOR), d = [(b[0] - a[0]) / len, (b[1] - a[1]) / len], on = (t: number, s: number): Pt2 => [a[0] + d[0] * t - d[1] * s, a[1] + d[1] * t + d[0] * s], { room, exit } = SCHAUFLER;
+    for (const [t0, t1, s0, s1] of [[-0.5, room.from, -SCHAUFLERTOR.hw, SCHAUFLERTOR.hw], [room.from, room.to, room.x0, room.x1], [room.to, len + 0.6, exit.x0, exit.x1]]) floor.add([on(t0, s0), on(t0, s1), on(t1, s1), on(t1, s0)], Math.atan2(d[1], d[0]) + Math.PI / 2);
     floor.add(Array.from({ length: 48 }, (_, i): Pt2 => [c[0] + Math.sin((i * Math.PI) / 24) * (ROTUNDA.r + 0.05), c[1] + Math.cos((i * Math.PI) / 24) * (ROTUNDA.r + 0.05)]), turn(MICHAELERTOR));
   }
   // Leopoldinischer Trakt: the fronts have arches of their own
