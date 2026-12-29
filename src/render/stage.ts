@@ -257,13 +257,23 @@ export class Stage {
     return Promise.all([this.detail.ready, this.courier.idle]);
   }
 
-  /** Paints until nothing is left to do. */
-  async finish(): Promise<void> {
+  /** Paints what stands so far, for nobody to see: programs and pictures are then in place when the rest has come. */
+  async rehearse(target: THREE.WebGLRenderTarget): Promise<void> {
     this.noticeLight();
     this.plan();
     await this.workOff();
-    await this.time();
     this.warm();
+    this.draw(target, this.controller.camera);
+    this.renderer.setRenderTarget(null);
+    this.frontView = null;
+  }
+
+  /** Paints what is in view; the whole city comes with the first frames. */
+  async finish(): Promise<void> {
+    this.noticeLight();
+    this.plan();
+    await this.time();
+    await this.workOff();
     this.courier.live = true;
   }
 
@@ -288,8 +298,6 @@ export class Stage {
       renderer.setRenderTarget(null);
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     };
-    this.touch('look');
-    this.plan();
     // it needs a moment to get up to speed
     this.work(1.5e6, 50);
     // what else is on its way there does not count
@@ -299,7 +307,6 @@ export class Stage {
     const painted = this.job ? this.work(4e6, 100) : 0;
     wait();
     if (painted) this.speed = THREE.MathUtils.clamp(painted / Math.max(1, performance.now() - t0), 8000, 400000);
-    await this.workOff();
   }
 
   /** Has the driver ready for what the first view does not need, so that no movement waits for it. */
@@ -1140,7 +1147,7 @@ export const seenFrom = (v: CameraState, aspect: number, slack: number): Area =>
 function groundArea(v: CameraState, midX: number, midY: number, halfW: number, halfH: number, tall: number, sun: THREE.Vector3 | null, slack: number): Area {
   const [rx, rz, fx, fz] = [Math.cos(v.azimuth), -Math.sin(v.azimuth), -Math.sin(v.azimuth), -Math.cos(v.azimuth)];
   const steep = Math.max(0.3, Math.sin(v.elevation));
-  const lean = tall / Math.tan(v.elevation);
+  const slope = 1 / Math.tan(v.elevation);
   let sr = 0, sf = 0;
   if (sun) {
     const shade = Math.min(70, tall / Math.max(0.2, Math.tan(Math.asin(Math.max(0.05, sun.y)))));
@@ -1149,12 +1156,12 @@ function groundArea(v: CameraState, midX: number, midY: number, halfW: number, h
     sf = ((sun.x * fx + sun.z * fz) / flat) * shade;
   }
   const [r0, r1] = [midX - halfW + Math.min(0, sr) - slack, midX + halfW + Math.max(0, sr) + slack];
-  const [f0, f1] = [(midY - halfH) / steep - lean + Math.min(0, sf) - slack, (midY + halfH) / steep + Math.max(0, sf) + slack];
+  const [f0, f1] = [(midY - halfH) / steep + Math.min(0, sf) - slack, (midY + halfH) / steep + Math.max(0, sf) + slack];
   const { x: vx, z: vz } = v.target;
-  return (x, z, r) => {
+  return (x, z, r, top = tall) => {
     const dx = x - vx, dz = z - vz;
     const a = dx * rx + dz * rz, b = dx * fx + dz * fz;
-    return a > r0 - r && a < r1 + r && b > f0 - r && b < f1 + r;
+    return a > r0 - r && a < r1 + r && b > f0 - top * slope - r && b < f1 + r;
   };
 }
 

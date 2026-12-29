@@ -344,7 +344,8 @@ function quarter(m: THREE.Mesh, tile: Tile | null = null): THREE.Mesh[] {
     const part = new THREE.BufferGeometry();
     for (const [name, a] of Object.entries(g.attributes) as Array<[string, THREE.BufferAttribute]>) {
       const s = a.itemSize * 3, to = new (a.array.constructor as new (n: number) => THREE.TypedArray)(list.length * s);
-      list.forEach((t, k) => to.set(a.array.subarray(t * s, (t + 1) * s), k * s));
+      const from = a.array;
+      for (let k = 0, o = 0; k < list.length; k++) for (let i = list[k] * s, end = i + s; i < end; i++) to[o++] = from[i];
       part.setAttribute(name, new THREE.BufferAttribute(to, a.itemSize, a.normalized));
     }
     const mesh = m.clone(false);

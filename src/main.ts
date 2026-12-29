@@ -920,10 +920,22 @@ async function init() {
   pipeline.prepare(scene, controller.camera);
   painter.prepare(pipeline.sceneTarget);
   go();
+  const makeStands = (ahead?: boolean) => sections.standIns(allBuildings, ((keys) => (i: number) => roofs?.colors.get(keys[i]))(roofKeys(allBuildings)), ahead);
+  /** While the workers build the last parts, all that the first picture needs besides them. */
+  const rehearse = async () => {
+    await makeStands(true);
+    await compiled(renderer);
+    living.update(0);
+    await breath();
+    setLifeView(painter.liveArea(), controller.zoom < FAR_ZOOM, controller.zoom);
+    await painter.rehearse(pipeline.sceneTarget);
+  };
+  let rehearsal: Promise<void> | null = null;
   await new Promise<void>((done) => {
     const look = () => {
       sections.look();
       statues.look(host.views(), controller.zoom);
+      if (streets.furniture && streets.walk && sections.share > 0.6) rehearsal ??= rehearse();
       // who has begun to look around gets the city as soon as the middle of the view stands, with blocks at its edges
       if ((sections.fine && statues.fine) || (loading.used && sections.stands(seenFrom(controller.state, canvasSize(), -140 / controller.state.zoom)))) done();
       else setTimeout(look, 30);
@@ -932,9 +944,10 @@ async function init() {
   });
   builders.ease();
   loading.add(0, 'Turning on the light…');
+  await rehearsal;
   const late = !sections.whole;
   if (late) {
-    stands = await sections.standIns(allBuildings, ((keys) => (i: number) => roofs?.colors.get(keys[i]))(roofKeys(allBuildings)));
+    stands = await makeStands();
     for (const [, m] of stands) {
       cutaway.adopt(m);
       m.castShadow = m.receiveShadow = true;

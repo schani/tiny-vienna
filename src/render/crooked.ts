@@ -106,10 +106,10 @@ export function supple(g: THREE.BufferGeometry, span = SPAN): void {
     const size = a.itemSize;
     const to = new (a.array.constructor as new (n: number) => THREE.TypedArray)((n + corners - long.length * 3) * size);
     to.set(a.array);
-    for (let i = 0; i < corners; i++) {
-      const at = i < long.length * 3 ? long[Math.floor(i / 3)] + (i % 3) : n + i - long.length * 3;
-      for (let s = 0; s < size; s++) to[at * size + s] = done[i * width + from + s];
-    }
+    // the first ones take the place of the long triangles
+    const first = long.length * 3;
+    for (let i = 0; i < first; i++) for (let s = 0, at = (long[(i / 3) | 0] + (i % 3)) * size; s < size; s++) to[at + s] = done[i * width + from + s];
+    for (let i = first, at = n * size; i < corners; i++) for (let s = 0; s < size; s++) to[at++] = done[i * width + from + s];
     from += size;
     free(a.array);
     g.setAttribute(names[k], new THREE.BufferAttribute(to, size, a.normalized));

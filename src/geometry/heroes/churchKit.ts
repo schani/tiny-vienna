@@ -778,13 +778,14 @@ const grey = (v: number, a = 1) => `rgba(${v},${v},${v},${a})`;
 export function mottle(c: CanvasRenderingContext2D, w: number, h: number, n: number, m: number, depth: number, seed = 1) {
   const s = document.createElement('canvas');
   [s.width, s.height] = [n + 2, m + 2];
-  const g = s.getContext('2d') as CanvasRenderingContext2D;
-  for (let j = 0; j < m + 2; j++)
-    for (let i = 0; i < n + 2; i++) {
+  const g = s.getContext('2d') as CanvasRenderingContext2D, all = g.createImageData(n + 2, m + 2);
+  for (let j = 0, k = 0; j < m + 2; j++)
+    for (let i = 0; i < n + 2; i++, k += 4) {
       const v = chance(((i + n - 1) % n) + seed * 17, ((j + m - 1) % m) + seed * 5) * 2 - 1;
-      g.fillStyle = v < 0 ? grey(0, -v * depth) : grey(255, v * depth);
-      g.fillRect(i, j, 1, 1);
+      all.data[k] = all.data[k + 1] = all.data[k + 2] = v < 0 ? 0 : 255;
+      all.data[k + 3] = Math.abs(v) * depth * 255;
     }
+  g.putImageData(all, 0, 0);
   c.imageSmoothingEnabled = true;
   c.drawImage(s, -w / n, -h / m, w + (2 * w) / n, h + (2 * h) / m);
 }

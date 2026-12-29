@@ -16,8 +16,8 @@ const CELL = 48;
 /** below this zoom the whole map is roughly in view */
 export const FAR_ZOOM = 2.1;
 
-/** Part of the map, as a test for things standing at x, z with radius r. */
-export type Area = (x: number, z: number, r: number) => boolean;
+/** Part of the map, as a test for things standing at x, z with radius r; `top`: their height, if it is known. */
+export type Area = (x: number, z: number, r: number, top?: number) => boolean;
 
 export interface DetailView {
   zoom: number;

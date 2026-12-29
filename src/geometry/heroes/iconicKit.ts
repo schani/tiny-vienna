@@ -883,15 +883,15 @@ function normals({ pos, soft }: Part): Float32Array {
   const out = new Float32Array(pos.length);
   const face = new Float32Array(pos.length / 3);
   for (let i = 0, o = 0; i < pos.length; i += 9, o += 3) {
-    const [ax, ay, az] = [pos[i], pos[i + 1], pos[i + 2]];
-    const [ux, uy, uz] = [pos[i + 3] - ax, pos[i + 4] - ay, pos[i + 5] - az];
-    const [vx, vy, vz] = [pos[i + 6] - ax, pos[i + 7] - ay, pos[i + 8] - az];
-    const [nx, ny, nz] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+    const ax = pos[i], ay = pos[i + 1], az = pos[i + 2];
+    const ux = pos[i + 3] - ax, uy = pos[i + 4] - ay, uz = pos[i + 5] - az;
+    const vx = pos[i + 6] - ax, vy = pos[i + 7] - ay, vz = pos[i + 8] - az;
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
     face[o] = nx / l;
     face[o + 1] = ny / l;
     face[o + 2] = nz / l;
-    for (let k = 0; k < 9; k += 3) out.set([face[o], face[o + 1], face[o + 2]], i + k);
+    for (let k = 0; k < 9; k++) out[i + k] = face[o + (k % 3)];
   }
   if (soft.length * 9 !== pos.length) return out;
   const heads = new Map<number, number>();

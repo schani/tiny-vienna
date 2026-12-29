@@ -136,8 +136,11 @@ function sortByTile(p: Float32Array, tile: number): { order: Uint32Array; starts
   return { order, starts };
 }
 
+// one after the other uses these: thousands of meshes would otherwise ask for megabytes each
 const table = new Int32Array(1 << 17);
 const scratchIndex = new Uint16Array(MOST_INDEX);
+let scratchRows = new Uint32Array(0);
+const row = new Uint32Array(64);
 
 /**
  * Joins corners that are alike in everything. `pos`: x, y, z of each corner of each triangle; `others`: the rest, one array per buffer;
@@ -151,14 +154,25 @@ function weld(pos: Float32Array, others: Array<{ array: THREE.TypedArray; stride
   const posWords = new Uint32Array(pos.buffer, pos.byteOffset, pos.length);
   const words = others.map(({ array: a }) => new Uint32Array(a.buffer as ArrayBuffer, a.byteOffset, a.byteLength >> 2));
   const per = others.map(({ array, stride }) => (stride * array.BYTES_PER_ELEMENT) >> 2);
-  const outPos = new Uint32Array((MOST + 1) * 3);
-  const out = per.map((n) => new Uint32Array((MOST + 1) * n));
   const m = others.length;
+  /** words of a corner, all of its attributes in a row */
+  const wide = per.reduce((s, n) => s + n, 3);
+  const most = Math.min(MOST + 1, pos.length / 3 + 3);
+  if (scratchRows.length < most * wide) scratchRows = new Uint32Array(most * wide);
+  const rows = scratchRows;
+  let size = 256;
+  while (size < most * 1.5 && size < table.length) size *= 2;
+  const mask = size - 1;
   let corners = 0, count = 0;
   let box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
   const flush = () => {
     if (count) {
-      [outPos, ...out].forEach((o, b) => pieces[b].push(o.slice(0, corners * (b ? per[b - 1] : 3))));
+      for (let b = 0, from = 0; b <= m; b++) {
+        const n = b ? per[b - 1] : 3, o = new Uint32Array(corners * n);
+        for (let k = 0, at = from, to = 0; k < corners; k++, at += wide) for (let q = 0; q < n; q++) o[to++] = rows[at + q];
+        pieces[b].push(o);
+        from += n;
+      }
       pieces[m + 1].push(scratchIndex.slice(0, count));
       chunks.push({ corner: allCorners, from: allIndex, count, box });
       allCorners += corners;
@@ -166,40 +180,35 @@ function weld(pos: Float32Array, others: Array<{ array: THREE.TypedArray; stride
     }
     corners = count = 0;
     box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
-    table.fill(-1);
+    table.fill(-1, 0, size);
   };
   flush();
-  const mask = table.length - 1;
   const three = [0, 0, 0];
   const add = (t: number) => {
     if (corners > MOST - 3 || count > MOST_INDEX - 3) flush();
     for (let c = 0; c < 3; c++) {
       const i = t * 3 + c, p = i * 3, s = source ? source[i] : i;
-      let h = Math.imul(posWords[p], 0x9e3779b1) ^ Math.imul(posWords[p + 1], 0x85ebca77) ^ Math.imul(posWords[p + 2], 0xc2b2ae3d);
-      for (let b = 0; b < m; b++) {
-        const w = words[b], n = per[b];
-        for (let k = 0, at = s * n; k < n; k++) h = Math.imul(h ^ (h >>> 15) ^ w[at + k], 0x27d4eb2f);
-      }
+      row[0] = posWords[p];
+      row[1] = posWords[p + 1];
+      row[2] = posWords[p + 2];
+      for (let b = 0, to = 3; b < m; b++) for (let w = words[b], n = per[b], at = s * n, end = at + n; at < end; at++) row[to++] = w[at];
+      let h = 0;
+      for (let k = 0; k < wide; k++) h = Math.imul(h ^ (h >>> 15) ^ row[k], 0x27d4eb2f);
       h = (h ^ (h >>> 13)) & mask;
       let found = -1;
       search: for (let k = table[h]; k >= 0; h = (h + 1) & mask, k = table[h]) {
-        if (outPos[k * 3] !== posWords[p] || outPos[k * 3 + 1] !== posWords[p + 1] || outPos[k * 3 + 2] !== posWords[p + 2]) continue;
-        for (let b = 0; b < m; b++) {
-          const w = words[b], o = out[b], n = per[b];
-          for (let q = 0; q < n; q++) if (o[k * n + q] !== w[s * n + q]) continue search;
-        }
+        for (let q = 0, at = k * wide; q < wide; q++) if (rows[at + q] !== row[q]) continue search;
         found = k;
         break;
       }
       if (found < 0) {
         found = table[h] = corners++;
+        for (let q = 0, at = found * wide; q < wide; q++) rows[at + q] = row[q];
         for (let a = 0; a < 3; a++) {
-          outPos[found * 3 + a] = posWords[p + a];
           const v = pos[p + a];
           if (v < box[a]) box[a] = v;
           if (v > box[a + 3]) box[a + 3] = v;
         }
-        for (let b = 0; b < m; b++) for (let q = 0, w = words[b], o = out[b], n = per[b]; q < n; q++) o[found * n + q] = w[s * n + q];
       }
       three[c] = found;
     }

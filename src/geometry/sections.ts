@@ -26,7 +26,11 @@ export interface Section {
   reach: number;
   /** its houses, by number */
   records: number[];
+  /** x, z, radius and height of what is in it: much of a circle around all of it is empty */
+  spots?: Array<[x: number, z: number, r: number, top: number]>;
 }
+/** whether an area shows something of a part */
+const shows = (area: Area, { spots, x, z, reach }: Section): boolean => (spots ? spots.some((s) => area(...s)) : area(x, z, reach));
 
 /** houses above which a square is cut into four: less is built for a view that only shows its corner */
 const CROWDED = 80;
@@ -46,20 +50,46 @@ export function squares(records: BuildingRecord[], skip: Set<number>): Section[]
     .flatMap(([key, list]) => (list.length > CROWDED ? sort(list, SQUARE / 2).map(([part, few]) => [`${key} / ${part}`, few] as const) : [[key, list] as const]))
     .map(([key, list]) => {
       const points = list.flatMap((i) => records[i].outer);
-      return { work: { kind: 'houses', id: `houses ${key}`, records: list, box: boxOf(points) }, records: list, ...round(points) };
+      return { work: { kind: 'houses', id: `houses ${key}`, records: list, box: boxOf(points) }, records: list, ...round(points), spots: list.map((i) => spotAt(records[i], 0)) };
     });
 }
 
 /** metres along the sides of the tiles the streets are laid in: whole squares */
 const TILE = 2 * SQUARE;
+/** and of the cells that tell which part of a tile has streets */
+const CELL = TILE / 8;
+type Spot = NonNullable<Section['spots']>[number];
+/** notes the cells that a ring goes through */
+function cellsAlong(ring: number[], cells: Set<string>): void {
+  for (let i = 0; i < ring.length; i += 2) {
+    const [ax, az, bx, bz] = [ring[i], ring[i + 1], ring[(i + 2) % ring.length], ring[(i + 3) % ring.length]], n = Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(bz - az)) / CELL);
+    for (let k = 0; k <= n; k++) cells.add(`${Math.floor((ax + ((bx - ax) * k) / (n || 1)) / CELL)} ${Math.floor((az + ((bz - az) * k) / (n || 1)) / CELL)}`);
+  }
+}
+const spotOf = (cell: string, more: number, top: number): Spot => {
+  const [i, j] = cell.split(' ').map(Number);
+  return [(i + 0.5) * CELL, (j + 0.5) * CELL, CELL * Math.SQRT1_2 + more, top];
+};
+/** a house; `more` for what a landmark has around it and on its roof */
+const spotAt = (b: BuildingRecord, more: number): Spot => {
+  const { x, z, reach } = round(b.outer);
+  return [x, z, reach + more, b.h + 12 + more];
+};
+
 /** The base of the map, then the streets tile by tile. */
 export function grounds(roads: RoadsDetail | null): Section[] {
-  const { x, z, r } = MIDDLE, used = new Set((roads?.surfaces ?? []).map(([, , , , ring]) => `${Math.floor(ring[0] / TILE)} ${Math.floor(ring[1] / TILE)}`));
+  const { x, z, r } = MIDDLE, used = new Map<string, Set<string>>();
+  for (const [, , , , ring] of roads?.surfaces ?? []) {
+    const key = `${Math.floor(ring[0] / TILE)} ${Math.floor(ring[1] / TILE)}`;
+    let cells = used.get(key);
+    if (!cells) used.set(key, (cells = new Set()));
+    cellsAlong(ring, cells);
+  }
   return [
     { work: { kind: 'ground', id: 'ground', tile: null }, x, z, reach: r, records: [] },
-    ...[...used].map((key): Section => {
+    ...[...used].map(([key, cells]): Section => {
       const [x0, z0] = key.split(' ').map((v) => +v * TILE);
-      return { work: { kind: 'ground', id: `ground ${key}`, tile: [x0, z0, x0 + TILE, z0 + TILE] }, x: x0 + TILE / 2, z: z0 + TILE / 2, reach: TILE * Math.SQRT1_2, records: [] };
+      return { work: { kind: 'ground', id: `ground ${key}`, tile: [x0, z0, x0 + TILE, z0 + TILE] }, x: x0 + TILE / 2, z: z0 + TILE / 2, reach: TILE * Math.SQRT1_2, records: [], spots: [...cells].map((c) => spotOf(c, 0, 0)) };
     }),
   ];
 }
@@ -188,8 +218,9 @@ export class Sections {
     if (s.work.kind === 'walk') return 0;
     const [now, ...next] = this.host.views();
     const far = Math.hypot(s.x - now.x, s.z - now.z);
-    if (now.area(s.x, s.z, s.reach)) return far;
-    return next.some((v) => v.area(s.x, s.z, s.reach)) ? 2000 + far : 5000 + far;
+    // landmarks take longest: the last ones must not keep the first view waiting alone
+    if (shows(now.area, s)) return s.work.kind === 'landmark' ? far / 2 : far;
+    return next.some((v) => shows(v.area, s)) ? 2000 + far : 5000 + far;
   }
 
   get whole(): boolean {
@@ -202,8 +233,14 @@ export class Sections {
   /** the same for an area */
   stands(area: Area): boolean {
     const { near } = this.host.views()[0];
-    return this.list.every((s) => this.arrived.has(s) || this.failed.has(s) || s.work.kind === 'walk' || !area(s.x, s.z, s.reach))
+    return this.list.every((s) => this.arrived.has(s) || this.failed.has(s) || s.work.kind === 'walk' || !shows(area, s))
       && (!near || this.pieces.every((p) => p.state === 'here' || p.state === 'lost' || !area(p.x, p.z, p.r)));
+  }
+
+  /** share of the parts in view that stand */
+  get share(): number {
+    const { area } = this.host.views()[0], seen = this.list.filter((s) => shows(area, s));
+    return seen.filter((s) => this.arrived.has(s)).length / seen.length;
   }
 
   /** Call now and then: fetches the fine shapes the views need, and lets go of others when there are too many. */
@@ -262,15 +299,18 @@ export class Sections {
     }, () => undefined);
   }
 
-  /** a plain block for each house that is still to come */
-  async standIns(buildings: BuildingRecord[], roofs: (i: number) => string | undefined): Promise<Map<Section, THREE.Mesh>> {
-    const out = new Map<Section, THREE.Mesh>();
-    const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+  private readonly plain = new Map<Section, THREE.Mesh>();
+  private readonly rough = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+  /** A plain block for each house that is still to come. `ahead`: made before they are needed, for the parts out of view */
+  async standIns(buildings: BuildingRecord[], roofs: (i: number) => string | undefined, ahead = false): Promise<Map<Section, THREE.Mesh>> {
+    const { area } = this.host.views()[0];
     for (const s of this.list) {
-      if (!s.records.length || this.arrived.has(s)) continue;
+      if (!s.records.length || this.arrived.has(s) || this.plain.has(s) || (ahead && shows(area, s))) continue;
       if (due()) await breath();
-      out.set(s, new THREE.Mesh(blocks(s.records, buildings, roofs), material));
+      this.plain.set(s, new THREE.Mesh(blocks(s.records, buildings, roofs), this.rough));
     }
+    const out = new Map([...this.plain].filter(([s]) => !this.arrived.has(s)));
+    if (!ahead) this.plain.clear();
     return out;
   }
 }
@@ -323,4 +363,11 @@ export function share(landmarks: Section[], records: BuildingRecord[], replaced:
     const own = named.get(records[i].id) ?? landmarks.reduce((a, b) => (Math.hypot(b.x - x, b.z - z) - b.reach < Math.hypot(a.x - x, a.z - z) - a.reach ? b : a));
     own.records.push(i);
   }
+  for (const s of landmarks) if (s.records.length || s.spots) s.spots = [...(s.spots ?? []), ...s.records.map((i) => spotAt(records[i], 15))];
+}
+/** what of a landmark lies along rings of its own: a river */
+export function along(rings: Array<Array<[number, number]>>): Spot[] {
+  const cells = new Set<string>();
+  for (const ring of rings) cellsAlong(ring.flat(), cells);
+  return [...cells].map((c) => spotOf(c, 40, 20));
 }

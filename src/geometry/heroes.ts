@@ -1,4 +1,4 @@
-import type { Section } from './sections';
+import { along, type Section } from './sections';
 import replaced from './replaced.json';
 
 /**
@@ -79,6 +79,8 @@ export interface LandmarkFile {
   replaces: string[];
   /** surveyed height of the ground its model stands on, when that is not to be taken from the terrain */
   base?: number;
+  /** rings that are cut out of the ground for it */
+  cuts?: Array<Array<[number, number]>>;
   view: { x: number; z: number; zoom: number; azimuth: number; tilt: number };
 }
 export const LANDMARK_FILES: Array<[key: string, file: LandmarkFile]> = Object.entries(import.meta.glob<LandmarkFile>('./landmarks/*.json', { eager: true, import: 'default' })).map(([path, file]) => [path.slice(12, -5), file]);
@@ -88,5 +90,5 @@ export const REPLACED: string[] = [...replaced, ...LANDMARK_FILES.flatMap(([, f]
 
 export const landmarkSections = (): Section[] => [
   ...Object.entries(PLACES).map(([id, [x, z, reach]]): Section => ({ work: { kind: 'landmark', id, replaces: [] }, x, z, reach, records: [] })),
-  ...LANDMARK_FILES.map(([key, { at: [x, z], reach, replaces }]): Section => ({ work: { kind: 'landmark', id: `landmarks/${key}`, replaces }, x, z, reach, records: [] })),
+  ...LANDMARK_FILES.map(([key, { at: [x, z], reach, replaces, cuts }]): Section => ({ work: { kind: 'landmark', id: `landmarks/${key}`, replaces }, x, z, reach, records: [], spots: cuts && along(cuts) })),
 ];
