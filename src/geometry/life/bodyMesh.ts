@@ -480,6 +480,18 @@ const PLAIN = wears(WEAR.VEIL, WEAR.GOWN);
 const SUIT = wears(WEAR.SHIRTFRONT, WEAR.MOZART, WEAR.BOWLER);
 const NOT_REAL = wears(WEAR.SKIRT, WEAR.TIGHTS, WEAR.BARE_SHINS, WEAR.COAT, WEAR.JACKET, WEAR.SHIRTFRONT, WEAR.CAP, WEAR.BEANIE, WEAR.SUNHAT, WEAR.SCARF, WEAR.BEARD, WEAR.BARE_ARMS, WEAR.BARE_FOREARMS);
 
+/** Of a figure only what somebody carries, over the same corners: a tenth of the triangles. */
+const carriedOf = (g: THREE.BufferGeometry): THREE.BufferGeometry => {
+  const out = new THREE.BufferGeometry(), index = g.index!, bone = g.getAttribute('aBone'), kept: number[] = [];
+  for (const [n, a] of Object.entries(g.attributes)) out.setAttribute(n, a);
+  for (let i = 0; i < index.count; i += 3) {
+    const wear = Math.round(bone.getX(index.getX(i))) >> 4;
+    if (wear && (CARRIED >>> wear) & 1) kept.push(index.getX(i), index.getX(i + 1), index.getX(i + 2));
+  }
+  out.setIndex(kept);
+  return out;
+};
+
 /** Everyone of one build, drawn in one go. `p` holds POSE floats per person. */
 export class BodyMesh {
   readonly mesh: THREE.Mesh;
@@ -488,6 +500,8 @@ export class BodyMesh {
   count = 0;
   private readonly shapes: THREE.InstancedBufferGeometry[];
   private readonly plain: THREE.BufferGeometry[];
+  /** see carriedOf */
+  private readonly things: THREE.BufferGeometry[];
   private readonly poses: THREE.InstancedInterleavedBuffer;
   private readonly looks: THREE.InstancedInterleavedBuffer;
   /** who each instance is, and which instance each person is, -1 for nobody */
@@ -513,6 +527,7 @@ export class BodyMesh {
     this.poses.setUsage(THREE.DynamicDrawUsage);
     this.looks = new THREE.InstancedInterleavedBuffer(new Uint32Array(capacity * 8), 8, 1);
     this.plain = [shapes.near, shapes.mid, shapes.far];
+    this.things = real ? this.plain.map(carriedOf) : [];
     this.shapes = this.plain.map((g) => BodyMesh.dressed(g, this.poses, this.looks));
     this.mesh = this.drawnAs(this.shapes[lifeView.lod], name);
     bodies.push(this);
@@ -557,12 +572,12 @@ export class BodyMesh {
     const { parent } = this.mesh;
     if (!parent) return;
     const real = this.real && citizensReady() ? realLooks() : null;
-    this.groups ??= [...this.plain, ...(real ? [0, 1, 2].map(citizenShape) : [])].map((shape, i) => {
+    this.groups ??= [...this.plain, ...(real ? [...[0, 1, 2].map(citizenShape), ...this.things] : [])].map((shape, i) => {
       const poses = new THREE.InstancedInterleavedBuffer(new Float32Array(this.capacity * POSE), POSE, 1);
       const looks = new THREE.InstancedInterleavedBuffer(new Uint32Array(this.capacity * 8), 8, 1);
       poses.setUsage(THREE.DynamicDrawUsage);
       looks.setUsage(THREE.DynamicDrawUsage);
-      const g = BodyMesh.dressed(shape, poses, looks), kind = i < 3 ? this.kind : real![i - 3];
+      const g = BodyMesh.dressed(shape, poses, looks), kind = real && i > 2 && i < 6 ? real[i - 3] : this.kind;
       const mesh = this.drawnAs(g, `${this.mesh.name} ${i}`, kind);
       parent.add(mesh);
       let shade: THREE.Mesh | null = null;
@@ -579,7 +594,7 @@ export class BodyMesh {
     const { p, look, drawn, groups } = this;
     for (let k = 0; k < this.n; k++) {
       const i = drawn[k], o = i * POSE, l = i * 8;
-      const d = Math.hypot(p[o] - eye.x, p[o + 2] - eye.z), plain = groups[d < STEPS_OFF[0] ? 0 : d < STEPS_OFF[1] ? 1 : 2];
+      const d = Math.hypot(p[o] - eye.x, p[o + 2] - eye.z), step = d < STEPS_OFF[0] ? 0 : d < STEPS_OFF[1] ? 1 : 2, plain = groups[step];
       // from within somebody one would see their inside
       if (d < 0.8 && Math.abs(p[o + 1] - eye.y + 1.2) < 1.5) continue;
       const who = groups.length > 3 && d < REAL_OFF[2] ? look[l + 2] >>> 24 : 0;
@@ -589,7 +604,7 @@ export class BodyMesh {
       }
       BodyMesh.copy(groups[d < REAL_OFF[0] ? 3 : d < REAL_OFF[1] ? 4 : 5], p, o, look, l, look[l + 7]);
       const carried = (look[l + 7] & CARRIED) >>> 0;
-      if (carried) BodyMesh.copy(plain, p, o, look, l, carried | 1);
+      if (carried) BodyMesh.copy(groups[6 + step], p, o, look, l, carried | 1);
     }
     for (const g of this.groups) {
       g.mesh.visible = g.n > 0;
