@@ -14,11 +14,11 @@ import { BLOCK, PARKED, ROAD, TRACK, WATER, WalkGrid, polyline, sampleAt, type P
 import { lifeView, unseen, pick, rng } from './kit';
 import { Path, smoothAt, Trail, type Halt, type PathStyle } from './path';
 import { DESTS } from './rideAtlas';
-import { buildAhead, RideMesh } from './ride';
+import { buildAhead, rideView, RideMesh, type Fleet } from './ride';
 import { cover, MARGIN, road, sunk } from './road';
 import type { Mover, TrafficData } from './types';
 import type { Season } from './wardrobe';
-import { BONNETS, COACHES, FIAKER, FIAKER_LEN, HORSES, lengthOf, VEHICLES, type VehicleKind } from './vehicles';
+import { BONNETS, COACHES, FIAKER, FIAKER_LEN, fleetOf, HORSES, lengthOf, VEHICLES, type VehicleKind } from './vehicles';
 import { PARKABLE, SURF } from './walkmap';
 
 export const ROAD_Y = 0.21;
@@ -130,6 +130,8 @@ export interface Traffic {
   still: THREE.Group;
   /** chooses shapes for a view of it */
   settle: (zoom: number, x: number, z: number) => boolean;
+  /** shapes of cars have come */
+  reshape: () => void;
   /** for tests */
   rides: () => ReadonlyArray<Ride>;
   horses: RideMesh;
@@ -147,9 +149,9 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
   const still = new THREE.Group();
   still.name = 'parked';
   const paving = (x: number, z: number) => grid.paving(x, z) + ROAD_Y - 0.2;
-  const parkedMeshes = {} as Record<VehicleKind, RideMesh>;
-  const parkedOf = (k: VehicleKind): RideMesh => {
-    if (!parkedMeshes[k]) still.add((parkedMeshes[k] = new RideMesh(VEHICLES[k].shapes, Math.round(1100 * GROWTH), `parked-${k}`, paving)).mesh);
+  const parkedMeshes = {} as Record<VehicleKind, Fleet>;
+  const parkedOf = (k: VehicleKind): Fleet => {
+    if (!parkedMeshes[k]) still.add((parkedMeshes[k] = fleetOf(k, Math.round(1100 * GROWTH), `parked-${k}`, paving, false)).mesh);
     return parkedMeshes[k];
   };
   const counts: Record<string, number> = {};
@@ -265,7 +267,7 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
       bump('parked: kept free');
       continue;
     }
-    const kinds: VehicleKind[] = tall >= 21 ? ['van'] : tall >= 19 ? ['bussy'] : tall >= 16 ? ['suv', 'suv', 'suv', 'combi'] : tall >= 14 ? ['golf', 'golf', 'combi', 'sedan', 'suv'] : ['golf', 'sedan', 'sedan', 'combi', 'fiat'];
+    const kinds: VehicleKind[] = tall >= 21 ? ['van'] : tall >= 19 ? ['bussy'] : tall >= 16 ? ['suv', 'suv', 'suv', 'combi'] : tall >= 14 ? ['golf', 'leon', 'small', 'combi', 'combi', 'electric', 'suv'] : ['golf', 'leon', 'sedan', 'sedan', 'coupe', 'electric', 'combi', 'fiat'];
     let kind = pick(own, kinds);
     // both ways round are as common, except that people reverse into slanted bays rarely
     const way = yaw + (own() < 0.5 ? Math.PI : 0);
@@ -703,9 +705,9 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
 
   // ---------- on the road ----------
   const rides: Ride[] = [];
-  const meshes = {} as Record<VehicleKind, RideMesh>;
-  const meshOf = (k: VehicleKind): RideMesh => {
-    if (!meshes[k]) group.add((meshes[k] = new RideMesh(VEHICLES[k].shapes, manyOf(k), k, paving)).mesh);
+  const meshes = {} as Record<VehicleKind, Fleet>;
+  const meshOf = (k: VehicleKind): Fleet => {
+    if (!meshes[k]) group.add((meshes[k] = fleetOf(k, manyOf(k), k, paving)).mesh);
     return meshes[k];
   };
   const manyOf = (k: VehicleKind) => Math.ceil(VEHICLES[k].many * GROWTH);
@@ -790,6 +792,7 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
     } else {
       meshes[r.kind].drop(r.slots[0]);
       if (ridden(r.kind)) crew.dismount(r.kind, r.slots[0]);
+      if (VEHICLES[r.kind].seat) crew.getOut(r.d.id);
     }
     rides.splice(rides.indexOf(r), 1);
   };
@@ -807,7 +810,7 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
   const big = (e: Edge) => e.kind === 'secondary' || e.kind === 'primary';
   const pickEntry = weighted(entries, (e) => (big(e) ? e.lanes : e.kind === 'residential' || mouths.has(e.from) ? 0.18 : 0.06));
   const pickStreet = weighted(edges.filter((e) => forCars(e) && leadsOut.has(e.i) && !onRamp.has(e.i)), (e) => e.line.len * (big(e) ? e.lanes * 1.2 : e.kind === 'residential' ? 0.5 : 0.12));
-  const carMix: VehicleKind[] = ['golf', 'golf', 'golf', 'combi', 'combi', 'combi', 'sedan', 'suv', 'suv', 'suv', 'fiat', 'taxi', 'taxi', 'taxi', 'bussy', 'van', 'van', 'moto'];
+  const carMix: VehicleKind[] = ['golf', 'leon', 'small', 'combi', 'combi', 'combi', 'sedan', 'coupe', 'electric', 'suv', 'suv', 'suv', 'fiat', 'taxi', 'taxi', 'taxi', 'bussy', 'van', 'van', 'moto'];
   const carKind = (e: Edge): VehicleKind => {
     const t = R();
     if (!big(e) && t < 0.4) return t < 0.18 ? 'bike' : t < 0.26 ? 'scooter' : t < 0.35 ? 'taxi' : t < 0.38 ? 'van' : 'post';
@@ -1010,7 +1013,7 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
 
   const at = { x: 0, z: 0, fx: 0, fz: 0 };
   /** horses and their coach, on the street or on that below a bridge */
-  const onStreet = (m: RideMesh, slot: number, x: number, z: number, yaw: number, low: boolean) =>
+  const onStreet = (m: Fleet, slot: number, x: number, z: number, yaw: number, low: boolean) =>
     low && [3, 0, -3].some((o) => covered(x + Math.sin(yaw) * o, z + Math.cos(yaw) * o))
       ? m.pose(slot, x, covered(x, z) ? laneFloor(x, z) + ROAD_Y - 0.2 : ROAD_Y + standingLift(x, ROAD_Y, z), z, yaw, 1, false)
       : m.pose(slot, x, ROAD_Y, z, yaw);
@@ -1029,6 +1032,7 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
           crew.leave(r.slots[2]);
         }
         if (ridden(r.kind)) crew.dismount(r.kind, r.slots[0]);
+        if (r.kind !== 'fiaker' && VEHICLES[r.kind].seat) crew.getOut(r.d.id);
         continue;
       }
       const s = d.was + (d.s - d.was) * part;
@@ -1090,6 +1094,7 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
         m.pose(r.slots[0], r.x, (f + b) / 2, r.z, yaw, 1, false, (f - b) / spec.base);
       } else m.pose(r.slots[0], r.x, ROAD_Y, r.z, yaw);
       m.move(r.slots[0], s, steer, d.doors * 0.99 + 2 * blink, d.a < -0.35 || d.v < 0.1 ? 1 : 0, hidden);
+      if (spec.seat) crew.steer(d.id, m, r.slots[0], spec.seat, yaw, hidden, Math.hypot(r.x - rideView.near.x, r.z - rideView.near.z) < rideView.near.r);
       if (ridden(r.kind)) crew.ride(r.kind, r.slots[0], m, yaw, hidden, s);
     }
     for (const m of Object.values(meshes)) m.commit();
@@ -1180,11 +1185,15 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
     settle: (zoom, x, z) => {
       const reach = zoom < 4 ? Infinity : Math.ceil(1650 / zoom / 50) * 50 + 60;
       const cx = reach === Infinity ? 0 : Math.round(x / 40) * 40, cz = reach === Infinity ? 0 : Math.round(z / 40) * 40;
-      const key = `${zoom < 2.1 ? 0 : zoom < 8 ? 1 : 2} ${reach} ${cx} ${cz}`;
+      const eye = rideView.eye && { x, z };
+      const key = `${zoom < 3.2 ? 0 : zoom < 7 ? 1 : zoom < 22 ? 2 : 3} ${reach} ${cx} ${cz} ${eye ? `${x} ${z}` : ''}`;
       if (key === settled) return false;
       settled = key;
-      for (const m of Object.values(parkedMeshes)) m.commit(zoom, (px, pz, r) => Math.abs(px - cx) < reach + r + 20 && Math.abs(pz - cz) < reach + r + 20);
+      for (const m of Object.values(parkedMeshes)) m.commit(zoom, (px, pz, r) => Math.abs(px - cx) < reach + r + 20 && Math.abs(pz - cz) < reach + r + 20, eye);
       return true;
+    },
+    reshape: () => {
+      settled = '';
     },
     rides: () => rides,
     horses,

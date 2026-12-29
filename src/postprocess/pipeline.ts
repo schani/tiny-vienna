@@ -264,12 +264,14 @@ export class Pipeline {
           vec3 normal;
           float depth;
           float gloss;
+          // of sheet metal and glass: no worn edges
+          bool sharp;
         };
 
         /** nearest surface in a pixel */
         Pixel pixel(ivec2 p) {
           p = clamp(p, ivec2(0), ivec2(uResolution) - 1) * uSamples;
-          Pixel o = Pixel(vec3(0.0), 2.0, 0.0);
+          Pixel o = Pixel(vec3(0.0), 2.0, 0.0, false);
           ivec2 at = p;
           for (int y = 0; y < uSamples; y++)
             for (int x = 0; x < uSamples; x++) {
@@ -280,8 +282,11 @@ export class Pipeline {
               }
             }
           vec4 n = texelFetch(tNormal, at, 0);
-          o.normal = normalize(n.rgb * 2.0 - 1.0);
+          vec3 way = n.rgb * 2.0 - 1.0;
+          o.normal = normalize(way);
           o.gloss = 1.0 - n.a;
+          // see G_SHARP in render/shading.ts
+          o.sharp = dot(way, way) < 0.8;
           return o;
         }
         vec3 colorAt(ivec2 p) {
@@ -378,7 +383,9 @@ export class Pipeline {
               if (to.z < 0.0) { open += 1.0; away += o / reach; edge = true; }
               continue;
             }
-            vec3 n = normalize(texelFetch(tNormal, i * uSamples, 0).rgb * 2.0 - 1.0);
+            vec3 n = texelFetch(tNormal, i * uSamples, 0).rgb * 2.0 - 1.0;
+            if (dot(n, n) < 0.8) continue;
+            n = normalize(n);
             if (dot(n, p.normal) > 0.94 || off > 0.35 * radius) continue;
             edge = true;
             vec3 c = tonemapColor(texelFetch(tColor, i * uSamples, 0).rgb);
@@ -406,7 +413,7 @@ export class Pipeline {
           vec3 raw = colorAt(at);
           vec3 col = raw;
           // the church has real edges, and gets its pictures smoothed over time
-          if (uFoot > 0.5 && uInside < 0.5 && pC.depth < 1.0 && uOutlineStrength > 0.0) col = rounded(place, pC, col);
+          if (uFoot > 0.5 && uInside < 0.5 && pC.depth < 1.0 && !pC.sharp && uOutlineStrength > 0.0) col = rounded(place, pC, col);
 
           if (uWet > 0.0 && uInside < 0.5 && pC.gloss > 0.04 && (pC.depth < 0.9995 || uFoot > 0.5 && pC.depth < 1.0)) {
             // slow ripples

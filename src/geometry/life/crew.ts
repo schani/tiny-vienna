@@ -3,7 +3,7 @@ import { BodyMesh, P, POSE, WEAR, wears } from './bodyMesh';
 import { bodyShapes, SKELETONS } from './figures';
 import { lifeUniforms, rng } from './kit';
 import { SEATS } from './fiaker';
-import { RIDER, type RideMesh } from './ride';
+import { RIDER, type Fleet } from './ride';
 import { outfit, type Role, type Season } from './wardrobe';
 
 /** What nobody wears over bent legs or carries on a ride. */
@@ -41,6 +41,9 @@ const ON = {
   moto: { role: 'street', kinds: ['man'], at: [0, 0.335, -0.27], hip: 0.6, feet: [0.42, 0.42, 0.13], lean: 0.1, hands: [0.31, 0.71, 0.61], looks: 0.1, helmet: true },
 } satisfies Record<string, Posture>;
 export type Ridden = keyof typeof ON;
+/** behind the wheel of a car: seen from close by only, and then by those few that are near */
+const WHEEL: Posture = { role: 'street', kinds: ['man', 'woman', 'man', 'woman', 'man'], at: [0, 0, 0], hip: 0.34, feet: [0.6, 0.66, 0.1], lean: -0.2, hands: [0.16, 0.66, 0.42], looks: 0.35 };
+const DRIVERS = 14;
 
 /** shoulder forwards, elbow, inwards, so that the fists meet `hands` */
 function arms({ hands: [hx, hy, hz], lean }: Posture, hip: number, kind: Kind, size: number): [number, number, number] {
@@ -69,6 +72,7 @@ export class Crew {
   private readonly meshes: Record<Kind, BodyMesh>;
   private readonly coaches: Rider[][];
   private readonly riders: Record<Ridden, Rider[]>;
+  private readonly drivers: Array<Rider & { by: number }>;
 
   /** as many as there are places in the meshes of the vehicles */
   constructor(coaches: number, ridden: Record<Ridden, number>) {
@@ -82,6 +86,7 @@ export class Crew {
     this.coaches = Array.from({ length: coaches }, (_, c) => onCoach.map((p) => sit(p, c)));
     const row = (k: Ridden) => Array.from({ length: ridden[k] }, (_, n) => sit(ON[k], n));
     this.riders = { bike: row('bike'), scooter: row('scooter'), moto: row('moto') };
+    this.drivers = Array.from({ length: DRIVERS }, (_, n) => ({ ...sit(WHEEL, n), by: -1 }));
     this.meshes = { man: new BodyMesh(shapes.man, many.man, 'riders-man', undefined, 'man'), woman: new BodyMesh(shapes.woman, many.woman, 'riders-woman', undefined, 'woman') };
     for (const k of ['man', 'woman'] as const) {
       while (this.meshes[k].alloc() >= 0);
@@ -91,10 +96,11 @@ export class Crew {
   }
 
   setSeason(season: Season): void {
-    for (const r of [...this.coaches, ...Object.values(this.riders)].flat()) {
+    for (const r of [...this.coaches, ...Object.values(this.riders), this.drivers].flat()) {
       const look = outfit(rng(r.seed), r.kind, r.posture.role, season);
       look.mask &= NOT_SEATED;
       if (!r.posture.pack) look.mask &= ~wears(WEAR.BACKPACK);
+      if (r.posture === WHEEL) look.mask &= ~wears(WEAR.CAP, WEAR.BEANIE);
       if (r.posture.helmet) look.mask &= ~wears(WEAR.CAP, WEAR.BEANIE, WEAR.SHORT_HAIR);
       // under a helmet there is no room for a real head of hair
       this.meshes[r.kind].dress(r.slot, look, r.posture.helmet);
@@ -102,15 +108,15 @@ export class Crew {
   }
 
   /** seats them on coach `c`; the guests are `away` 0..1 */
-  drive(c: number, coaches: RideMesh, yaw: number, hidden: number, away: number): void {
+  drive(c: number, coaches: Fleet, yaw: number, hidden: number, away: number): void {
     for (const r of this.coaches[c]) this.pose(r, coaches, c, yaw, r.posture.role === 'driver' ? hidden : Math.max(hidden, away), 0);
   }
   /** seats rider `i` on vehicle `i` that has rolled `s` metres */
-  ride(kind: Ridden, i: number, on: RideMesh, yaw: number, hidden: number, s: number): void {
+  ride(kind: Ridden, i: number, on: Fleet, yaw: number, hidden: number, s: number): void {
     this.pose(this.riders[kind][i], on, i, yaw, hidden, s);
   }
 
-  private pose({ kind, slot, posture: q, seed, size, hip, arms: [a, e, inwards] }: Rider, on: RideMesh, i: number, yaw: number, fade: number, s: number): void {
+  private pose({ kind, slot, posture: q, seed, size, hip, arms: [a, e, inwards] }: Rider, on: Fleet, i: number, yaw: number, fade: number, s: number): void {
     if (fade >= 0.99) return this.meshes[kind].hide(slot);
     const { p } = this.meshes[kind], o = slot * POSE, l = SKELETONS[kind], time = lifeUniforms.uTime.value;
     on.toWorld(i, q.at[0], q.at[1], q.at[2], p, o);
@@ -147,8 +153,26 @@ export class Crew {
     p[o + P.HEAD_PITCH] = 0.05 - q.lean;
   }
 
+  /** Who sits in the car number `id`, whose hip belongs at `seat`; nobody in one that is far off. */
+  steer(id: number, on: Fleet, i: number, seat: [number, number, number], yaw: number, hidden: number, near: boolean): void {
+    let r = this.drivers.find((d) => d.by === id);
+    if (!near) {
+      if (r) this.getOut(id);
+      return;
+    }
+    // the same one whenever there is a choice
+    if (!r) for (let k = 0; k < DRIVERS && !r; k++) if (this.drivers[(id * 5 + k) % DRIVERS].by < 0) r = this.drivers[(id * 5 + k) % DRIVERS];
+    if (!r) return;
+    r.by = id;
+    r.posture = { ...WHEEL, at: [seat[0], seat[1] - WHEEL.hip!, seat[2]] };
+    this.pose(r, on, i, yaw, hidden, 0);
+  }
+
   leave(c: number): void {
     for (const r of this.coaches[c]) this.meshes[r.kind].hide(r.slot);
+  }
+  getOut(id: number): void {
+    for (const r of this.drivers) if (r.by === id) this.meshes[r.kind].hide(r.slot), (r.by = -1);
   }
   dismount(kind: Ridden, i: number): void {
     const r = this.riders[kind][i];

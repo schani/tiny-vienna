@@ -215,7 +215,7 @@ function materials(): [THREE.MeshStandardMaterial, THREE.MeshDepthMaterial] {
   rideUniforms.uAtlas.value = color;
   rideUniforms.uAtlasKind.value = kind;
   material = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
-  mark(material, 'G_CLEAN', 'G_NO_SNOW');
+  mark(material, 'G_CLEAN', 'G_NO_SNOW', 'G_SHARP');
   // the underbody alone is so close to the road that the bias of the shadow lets stripes of sun through
   material.shadowSide = THREE.DoubleSide;
   material.onBeforeCompile = (shader) => {
@@ -239,8 +239,9 @@ function materials(): [THREE.MeshStandardMaterial, THREE.MeshDepthMaterial] {
 
 /** from this zoom on every bolt is drawn */
 const NEAR_ZOOM = 8;
-/** zoom of the view, for the choice of shapes */
-export const rideView = { zoom: 1 };
+export interface Eye { x: number; z: number }
+/** zoom of the view, for the choice of shapes, where somebody stands in the street, and where one sees into cars */
+export const rideView = { zoom: 1, eye: null as Eye | null, near: { x: 0, z: 0, r: 0 } };
 
 /** 0 close, 1 across a square, 2 from high above; built when first wanted */
 export type Shapes = (lod: number) => THREE.BufferGeometry;
@@ -259,52 +260,23 @@ export function buildAhead(): void {
   }
 }
 
-/** All vehicles, horses or carriage parts of one shape. */
-export class RideMesh {
-  readonly mesh: THREE.InstancedMesh;
-  private readonly shapes: THREE.BufferGeometry[] = [];
-  private readonly m: Float32Array;
-  private readonly looks: Float32Array[];
-  private readonly moves: Float32Array;
-  private readonly attrs: THREE.InstancedBufferAttribute[];
+/** Where many vehicles of a kind are, what they look like and how they move. */
+export abstract class Fleet {
+  abstract readonly mesh: THREE.Object3D;
+  protected readonly m: Float32Array;
+  protected readonly looks: Float32Array[];
+  protected readonly moves: Float32Array;
   private readonly free: number[] = [];
-  private readonly size: number;
-  /** z of the axles, between which it lies on the slope */
-  private readonly axles: [number, number];
-  private count = 0;
+  protected count = 0;
 
-  /** `floor`: height of the paving, relief left out; without it that is the `y` of each pose */
-  constructor(private readonly source: Shapes, readonly capacity: number, name: string, private readonly floor?: (x: number, z: number) => number, axles?: [number, number]) {
-    const attribute = (size: number) => new THREE.InstancedBufferAttribute(new Float32Array(capacity * size), size).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
-    this.attrs = [0, 1, 2, 3].map(() => attribute(4));
-    for (const l of later) l.add(source);
-    const box = source(2).boundingBox!;
-    this.size = box.min.distanceTo(box.max);
-    const reach = Math.min(Math.abs(box.max.z), Math.abs(box.min.z)) * 0.65;
-    this.axles = axles ?? [reach, -reach];
+  /** `floor`: height of the paving, relief left out; without it that is the `y` of each pose. `axles`: their z, between which it lies on the slope */
+  constructor(readonly capacity: number, protected readonly size: number, private readonly axles: [number, number], private readonly floor?: (x: number, z: number) => number) {
     this.m = new Float32Array(capacity * 16);
     this.looks = [0, 1, 2].map(() => new Float32Array(capacity * 4).fill(1));
     this.moves = new Float32Array(capacity * 4);
-    const [mat, deep] = materials();
-    this.mesh = new THREE.InstancedMesh(this.shape(2), mat, capacity);
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.mesh.name = name;
-    this.mesh.frustumCulled = false;
-    this.mesh.castShadow = true;
-    this.mesh.customDepthMaterial = deep;
-    this.mesh.count = 0;
   }
 
-  private shape(lod: number): THREE.BufferGeometry {
-    if (this.shapes[lod]) return this.shapes[lod];
-    const g = this.source(lod), s = new THREE.BufferGeometry();
-    s.setIndex(g.index);
-    for (const [n, a] of Object.entries(g.attributes)) s.setAttribute(n, a);
-    ['iA', 'iB', 'iC', 'iMove'].forEach((n, i) => s.setAttribute(n, this.attrs[i]));
-    s.boundingSphere = g.boundingSphere;
-    s.boundingBox = g.boundingBox;
-    return (this.shapes[lod] = s);
-  }
+  abstract commit(zoom?: number, inside?: Area, eye?: Eye | null): void;
 
   take(): number {
     const i = this.free.pop() ?? (this.count < this.capacity ? this.count++ : -1);
@@ -324,7 +296,7 @@ export class RideMesh {
   /** instance colours, and a number that shifts plates (second) or destinations (third) */
   dress(i: number, colors: THREE.ColorRepresentation[], plate = 0, dest = 0): void {
     colors.forEach((c, k) => tint.set(c).toArray(this.looks[k], i * 4));
-    this.looks[0][i * 4 + 3] = ((i * 0.618) % 1);
+    this.looks[0][i * 4 + 3] = (i * 0.618 + this.size * 7.3) % 1;
     this.looks[1][i * 4 + 3] = plate;
     this.looks[2][i * 4 + 3] = dest;
   }
@@ -364,6 +336,40 @@ export class RideMesh {
     g[o + 1] = b;
     g[o + 2] = c;
     g[o + 3] = d + 2 * Math.round(hidden * 100);
+  }
+}
+
+/** All vehicles, horses or carriage parts of one shape. */
+export class RideMesh extends Fleet {
+  readonly mesh: THREE.InstancedMesh;
+  private readonly shapes: THREE.BufferGeometry[] = [];
+  private readonly attrs: THREE.InstancedBufferAttribute[];
+
+  constructor(private readonly source: Shapes, capacity: number, name: string, floor?: (x: number, z: number) => number, axles?: [number, number]) {
+    const box = source(2).boundingBox!, reach = Math.min(Math.abs(box.max.z), Math.abs(box.min.z)) * 0.65;
+    super(capacity, box.min.distanceTo(box.max), axles ?? [reach, -reach], floor);
+    const attribute = (size: number) => new THREE.InstancedBufferAttribute(new Float32Array(capacity * size), size).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
+    this.attrs = [0, 1, 2, 3].map(() => attribute(4));
+    for (const l of later) l.add(source);
+    const [mat, deep] = materials();
+    this.mesh = new THREE.InstancedMesh(this.shape(2), mat, capacity);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.name = name;
+    this.mesh.frustumCulled = false;
+    this.mesh.castShadow = true;
+    this.mesh.customDepthMaterial = deep;
+    this.mesh.count = 0;
+  }
+
+  private shape(lod: number): THREE.BufferGeometry {
+    if (this.shapes[lod]) return this.shapes[lod];
+    const g = this.source(lod), s = new THREE.BufferGeometry();
+    s.setIndex(g.index);
+    for (const [n, a] of Object.entries(g.attributes)) s.setAttribute(n, a);
+    ['iA', 'iB', 'iC', 'iMove'].forEach((n, i) => s.setAttribute(n, this.attrs[i]));
+    s.boundingSphere = g.boundingSphere;
+    s.boundingBox = g.boundingBox;
+    return (this.shapes[lod] = s);
   }
 
   /** Hands what is in view to the graphics card. */

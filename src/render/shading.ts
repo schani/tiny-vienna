@@ -21,6 +21,9 @@ export const G = {
   gLampDir: { value: null as THREE.Texture | null },
   gGround: { value: null as THREE.Texture | null },
   gBox: { value: new THREE.Vector4(0, 0, 1, 1) },
+  /** heights of the city seen from above, north on top, and the colours of its walls: for what cars mirror */
+  gTop: { value: null as THREE.Texture | null },
+  gWalls: { value: null as THREE.Texture | null },
   /** 0 until the grid is baked */
   gOn: { value: 0 },
   gLampOn: { value: 0 },
@@ -456,6 +459,10 @@ const NORMAL_OUT = /* glsl */ `
 #else
   vec3 gNo = normalize( gEven ) * 0.5 + 0.5;
 #endif
+#ifdef G_SHARP
+  // a shorter normal tells the pass over the picture to leave the edges as they are
+  gNo = ( gNo - 0.5 ) * 0.78 + 0.5;
+#endif
 #else
   vec3 gNo = vec3( 0.5, 0.5, 1.0 );
   vec3 gSunShare = vec3( 0.0 );
@@ -549,6 +556,6 @@ THREE.Material.prototype.customProgramCacheKey = function (this: THREE.Material)
 };
 
 /** Paving cleared of snow, things kept clean, and so on. */
-export function mark(mat: THREE.Material, ...flags: Array<'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG'>): void {
+export function mark(mat: THREE.Material, ...flags: Array<'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_SHARP'>): void {
   mat.defines = { ...mat.defines, ...Object.fromEntries(flags.map((f) => [f, ''])) };
 }

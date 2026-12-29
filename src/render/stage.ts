@@ -247,6 +247,12 @@ export class Stage {
     if (seen()) this.fine++;
   }
 
+  /** Things that stand still have got finer shapes, which cast much the same shadows. */
+  refined(): void {
+    this.fine++;
+    this.onFoot.key = '';
+  }
+
   strip(piece: string): void {
     this.detail.strip(piece);
   }

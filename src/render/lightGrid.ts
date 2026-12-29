@@ -499,6 +499,8 @@ void main() {
 
   G.gBox.value.copy(box);
   G.gGround.value = ground;
+  G.gTop.value = top.texture;
+  G.gWalls.value = wall;
   G.gSky.value = sky.texture;
   G.gSkyBounce.value = skyBounce[0].texture;
   G.gSunBounceA.value = sunBounce[0].texture;
