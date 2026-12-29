@@ -90,7 +90,7 @@ function faults(plan: FrontPlan, home: string): string[] {
     if (plan.top - top > 2.5 && !(plan.back && [plan.back.line].flat().includes(k) && plan.back.down > plan.top - top)) out.push(`? line ${k}: top is ${(plan.top - top).toFixed(1)} m above the walls of the roof model (${top.toFixed(1)}): nothing behind it`);
   }
   const lines = layLines(plan, ring, toRing);
-  lines.slice(1).forEach((l, k) => { const gap = Math.hypot(l.a[0] - lines[k].b[0], l.a[1] - lines[k].b[1]); if (gap > 0.6) out.push(`lines ${k} and ${k + 1} are ${gap.toFixed(1)} m apart: wrong order, or an edge is missing`); });
+  lines.slice(1).forEach((l, k) => { const gap = Math.hypot(l.a[0] - lines[k].b[0], l.a[1] - lines[k].b[1]); if (gap > 0.6) out.push(`${lines.some((o) => Math.hypot(o.a[0] - lines[k].b[0], o.a[1] - lines[k].b[1]) < 0.6) ? '' : '? '}lines ${k} and ${k + 1} are ${gap.toFixed(1)} m apart: wrong order, or an edge is missing (a house with fronts on two streets may have such a gap)`); });
   lines.forEach((l, k) => {
     plan.rows.forEach((r, j) => {
       if (l.rows?.[j] === null || (r.lines && !r.lines.includes(k))) return;
