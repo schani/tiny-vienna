@@ -235,6 +235,7 @@ export class Field extends THREE.LOD {
     this.trees = new THREE.DataTexture(this.data, WIDE, Math.max(1, rows), THREE.RGBAFormat, THREE.FloatType);
     flora.uTrees.value = this.trees;
     this.hidden = new Uint8Array(n);
+    this.shown = new Uint8Array(n);
     this.slots = new Int16Array(n).fill(-1);
     this.order = new Uint32Array(n);
     this.bins = new Uint16Array(n);
@@ -283,10 +284,25 @@ export class Field extends THREE.LOD {
   }
   /** see `Grove.behold` */
   behold(see: Area | null): void {
+    if (!see && !this.see) return;
     this.see = see;
-    this.version++;
+    this.shown.fill(0);
+    // the picture is chosen anew; the shadows stay as they are, for what is hidden still casts its own
+    this.drawn = '';
   }
   private see: Area | null = null;
+  /** what `see` has said of every tree: 0 not asked yet, 1 it shows, 2 it does not */
+  private readonly shown: Uint8Array;
+  /** asked once for every place where one stands, as to look past the houses takes a while */
+  private covered(i: number): boolean {
+    if (!this.see) return false;
+    if (!this.shown[i]) {
+      const { matrix: { elements: m }, reach, top } = this.stands[i];
+      // the wind lifts a crown, and from afar its shoots are drawn larger than they are
+      this.shown[i] = this.see(m[12], m[14], reach + 1, top + 1.5) ? 1 : 2;
+    }
+    return this.shown[i] === 2;
+  }
   /** everything has to be chosen anew */
   stir(): void {
     this.version++;
@@ -373,12 +389,12 @@ export class Field extends THREE.LOD {
     const unseen: number[] = [], starts = new Uint32Array(130), found = new Uint32Array(stands.length);
     for (let i = 0; i < stands.length; i++) {
       const { matrix: { elements: m }, top, reach } = stands[i], half = (top - m[13]) / 2;
-      if (this.hidden[i] || (this.see && !this.see(m[12], m[14], reach, top))) continue;
+      if (this.hidden[i]) continue;
       this.ball.center.set(m[12], m[13] + half, m[14]);
       this.ball.radius = Math.hypot(half, reach) * 1.05 + 0.5;
       const [x, y, z] = [m[12] - e[12], m[13] + half - e[13], m[14] - e[14]];
-      if (!this.frustum.intersectsSphere(this.ball)) {
-        // behind one's back they still move their shadows
+      if (!this.frustum.intersectsSphere(this.ball) || this.covered(i)) {
+        // behind one's back and behind houses they still move their shadows
         if (!flat && Math.hypot(x, z) < 45) unseen.push(i);
         continue;
       }
