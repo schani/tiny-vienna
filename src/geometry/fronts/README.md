@@ -65,7 +65,7 @@ Cloth is a member as well (`cloth.ts`), drawn from both sides, with creases and 
 
 - `awning`: `y` is its upper edge; one of width `w` at each axis of `at`, or one from axis to axis with `over`. `d` how far it reaches out, `drop` how far it falls, `stripe` a second colour, `valance` and `cut` (`straight`, `scallops`, `points`) the piece in front, `cheeks` cloth at the ends. `shape`: `slope`, `basket` (a round hood, `drop` high) or `shut` (rolled up). Lettering stands on the valance, or with `on: 'slope'` on the cloth above, `oval` draws a line round it.
 - `flag`: `y` is the foot of its pole, `rise` the degrees above level. Several colours in `m` are bands from the wall outwards, with `across` from the top down. `w` along the pole, `h` how deep it hangs at the tip, `inner` next to the wall. `way: 'level'` puts the lettering near the foot instead of up the edge.
-- `banner`: `y` is its upper edge; it stands out from the wall, with `flat` it hangs before it. `held`: a second rod at the foot.
+- `banner`: `y` is its upper edge; it stands out from the wall, with `flat` it hangs before it. `held`: a second rod at the foot. `way: 'down'` for lettering that reads from the top to the foot, it climbs otherwise.
 - Shops get awnings from `shopfronts.ts` too: not both at one window. About 200 to 1,500 triangles each, long lettering is the dear part.
 
 The beginning of a house, shortened:
@@ -101,7 +101,7 @@ const N7: FrontPlan = {
 ## Mistakes made on the Graben
 
 - **The old mezzanine windows cut in half** between shop and front. The plinth under a front has none now, but `shop` must be the true top of the shop zone, and a mezzanine is a storey of yours.
-- **A ground floor of your own**: `shop: -1`, `open: true`, a first row `{ y: [-1, -0.9], at: [] }`, and pieces that draw everything up to the next storey. With `open`, `check` does not report the hole there: look at the pictures yourself.
+- **A ground floor of your own**: `shop: -1`, `open: true`, a first row `{ y: [-1, -0.9], at: [] }`, and pieces that draw everything up to the next storey. With `open`, `check` does not report the hole there: look at the pictures yourself. For one side of a house only: `bare: [edges]` in the plan leaves out the generic shops there. Without it their frames and signs stand up to 0.3 m before the wall and come through your panes.
 - **A hole at a corner** (Graben 16), because the shop zone was missing on short edges. Every edge of your lines gets one now, so take over all edges between two lines, however short. Where `houses` does not show one, run it with the side street.
 - **A tower twice** (Graben 8): once from the roof model, once drawn. `clear` cuts off the first.
 - **An attic with nothing behind it** (Graben 18): `check` says so ("nothing behind it"). From the side one looks at the inside of the front. `back` gives those lines a thickness and an inner wall.

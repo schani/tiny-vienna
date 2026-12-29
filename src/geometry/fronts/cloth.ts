@@ -52,7 +52,8 @@ export interface Banner extends Lettered {
   flat?: boolean;
   /** a second rod at the foot holds it straight */
   held?: boolean;
-  way?: 'up' | 'level';
+  /** lettering reads from the foot to the top (`up`), from the top to the foot (`down`) or stands level */
+  way?: 'up' | 'down' | 'level';
   size?: number;
 }
 
@@ -95,13 +96,13 @@ function lay(p: Part, t: Part, f: Skin, w: number, h: number, side: 1 | -1, nu: 
   t.tint.forEach((m, i) => { p.tri(m, at(i * 9), at(i * 9 + 3), at(i * 9 + 6)); p.like(t, i); });
 }
 
-/** bold letters around (x, y), `up`: climbing */
-function letters(ink: Mat, s: string, x: number, y: number, size: number, room: number, climb = false): Part {
+/** bold letters around (x, y), `climb`: from bottom to top, `sink`: from top to bottom */
+function letters(ink: Mat, s: string, x: number, y: number, size: number, room: number, climb = false, sink = false): Part {
   const c = Math.min(size, (size * room) / textWidth(s, size)), t = new Part();
   for (const by of [-0.04, 0.04]) t.text(ink, s, by * c, -c / 2, c, 0, 0);
   for (let k = 0; k < t.pos.length; k += 3) {
     const [a, b] = [t.pos[k], t.pos[k + 1]];
-    [t.pos[k], t.pos[k + 1]] = climb ? [x - b, y + a] : [x + a, y + b];
+    [t.pos[k], t.pos[k + 1]] = sink ? [x + b, y - a] : climb ? [x - b, y + a] : [x + a, y + b];
   }
   return t;
 }
@@ -205,5 +206,5 @@ export function banner(p: Part, o: Banner, x: number, y: number, z: number): voi
   sheet(p, f, 10, 10, () => o.m);
   if (!o.s) return;
   const climb = o.way !== 'level', size = o.size ?? o.w * (climb ? 0.42 : 0.24);
-  for (const side of o.flat ? [1] as const : [1, -1] as const) lay(p, letters(o.ink ?? CASE, o.s, o.w / 2, o.h / 2, size, climb ? o.h * 0.84 : o.w * 0.84, climb), f, o.w, o.h, side, 10, 10);
+  for (const side of o.flat ? [1] as const : [1, -1] as const) lay(p, letters(o.ink ?? CASE, o.s, o.w / 2, o.h / 2, size, climb ? o.h * 0.84 : o.w * 0.84, climb, o.way === 'down'), f, o.w, o.h, side, 10, 10);
 }
