@@ -1,0 +1,9 @@
+{
+  "title": "Kursalon",
+  "kicker": "Johann Garben, 1865–1867",
+  "about": "Pavilion on the edge of the Stadtpark, built from 1865 to 1867 by Johann Garben as a house for taking the waters. Johann Strauss gave his first concert here in 1868, and it has been a place for music and balls ever since.",
+  "at": [593, 302],
+  "reach": 50,
+  "replaces": ["context-2492", "context-2493", "context-2494", "context-2495", "context-2496", "context-2497", "context-2498", "context-2499"],
+  "view": { "x": 594, "z": 301, "zoom": 3.4, "azimuth": 243, "tilt": 32 }
+}

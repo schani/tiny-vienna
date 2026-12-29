@@ -1,0 +1,9 @@
+{
+  "title": "Musikverein",
+  "kicker": "Theophil Hansen, 1867–1870",
+  "about": "House of the Society of Friends of Music in Vienna, built by Theophil Hansen from 1867 to 1870. Its Great Hall, the Golden Hall, is the home of the Vienna Philharmonic and of the New Year's Concert.",
+  "at": [204, 623],
+  "reach": 48,
+  "replaces": ["context-2444", "context-1653", "context-1654", "context-1655", "context-2445", "context-2446", "context-2447"],
+  "view": { "x": 196, "z": 622, "zoom": 3.6, "azimuth": 218, "tilt": 32 }
+}

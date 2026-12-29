@@ -1,0 +1,9 @@
+{
+  "title": "Palaces on Parkring",
+  "kicker": "Five town palaces, 1863–1872",
+  "about": "Facing the Stadtpark stand, from north to south, Palais Dumba, Palais Colloredo-Mansfeld, the palace of Archduke Wilhelm by Theophil Hansen, Palais Henckel von Donnersmarck and Palais Leitenberger. Hansen built the archduke's palace with free Ionic columns before the main floor and statues on the attic; it later served the Teutonic Order and today houses the OPEC Fund. The Henckel and Leitenberger palaces were turned into one hotel.",
+  "at": [600, 80],
+  "reach": 215,
+  "replaces": ["context-2518", "context-2519", "context-2520", "context-2521", "context-2522", "context-2523", "context-2524", "context-2525", "context-2526", "context-2527", "context-2528", "context-2529", "context-2530", "context-2531", "context-2532", "context-2533", "context-2534", "context-2535", "context-2542", "context-2874", "context-2547", "context-2875", "context-2876", "context-2877", "context-77", "context-314", "context-315", "context-316"],
+  "view": { "x": 664, "z": -4, "zoom": 3.6, "azimuth": 118, "tilt": 30 }
+}

@@ -1,0 +1,541 @@
+[
+ {
+  "id": "loggia-north",
+  "subject": "Standing woman in long robe with a wind instrument and a sheet of music",
+  "sculptor": "not established",
+  "x": 178.56,
+  "z": 609.45,
+  "y": 10.6,
+  "yaw": 251.8,
+  "height": 2.25,
+  "material": "white marble",
+  "photos": [
+   "6af3a4c4.jpg",
+   "af47d541.jpg",
+   "7fee6fe7.jpg"
+  ],
+  "note": "on the marble pedestal in the balustrade of the loggia, in front of the arch"
+ },
+ {
+  "id": "loggia-middle",
+  "subject": "Standing laurel-crowned figure with a lyre",
+  "sculptor": "not established",
+  "x": 177.01,
+  "z": 614.17,
+  "y": 10.6,
+  "yaw": 251.8,
+  "height": 2.25,
+  "material": "white marble",
+  "photos": [
+   "6af3a4c4.jpg",
+   "af47d541.jpg",
+   "7fee6fe7.jpg"
+  ],
+  "note": "on the marble pedestal in the balustrade of the loggia, in front of the arch"
+ },
+ {
+  "id": "loggia-south",
+  "subject": "Standing woman in long robe with a lyre",
+  "sculptor": "not established",
+  "x": 175.45,
+  "z": 618.89,
+  "y": 10.6,
+  "yaw": 251.8,
+  "height": 2.25,
+  "material": "white marble",
+  "photos": [
+   "6af3a4c4.jpg",
+   "af47d541.jpg",
+   "7fee6fe7.jpg"
+  ],
+  "note": "on the marble pedestal in the balustrade of the loggia, in front of the arch"
+ },
+ {
+  "id": "gable-top",
+  "subject": "Lyre with ornament, a child leaning on either side",
+  "sculptor": "not established",
+  "x": 176.31,
+  "z": 613.94,
+  "y": 29.8,
+  "yaw": 251.8,
+  "height": 1.7,
+  "material": "terracotta-coloured cast stone",
+  "photos": [
+   "7a5bc2ca.jpg",
+   "af47d541.jpg"
+  ],
+  "note": "group on the peak of the gable; stands on the verge sheet"
+ },
+ {
+  "id": "gable-corner-north",
+  "subject": "Winged child riding a swan-like creature",
+  "sculptor": "not established",
+  "x": 180.08,
+  "z": 602.66,
+  "y": 26.9,
+  "yaw": 251.8,
+  "height": 1.5,
+  "material": "terracotta-coloured cast stone",
+  "photos": [
+   "7a5bc2ca.jpg",
+   "af47d541.jpg"
+  ],
+  "note": "corner of the gable; mirror image of the one at the other end"
+ },
+ {
+  "id": "gable-corner-south",
+  "subject": "Winged child riding a swan-like creature",
+  "sculptor": "not established",
+  "x": 172.64,
+  "z": 625.26,
+  "y": 26.9,
+  "yaw": 251.8,
+  "height": 1.5,
+  "material": "terracotta-coloured cast stone",
+  "photos": [
+   "7a5bc2ca.jpg",
+   "af47d541.jpg"
+  ],
+  "note": "corner of the gable; mirror image of the one at the other end"
+ },
+ {
+  "id": "west-north-putto-1",
+  "subject": "Naked child making music (flute)",
+  "sculptor": "not established",
+  "x": 187.19,
+  "z": 601.21,
+  "y": 20.4,
+  "yaw": 251.8,
+  "height": 1.4,
+  "material": "terracotta-coloured cast stone",
+  "photos": [
+   "af47d541.jpg",
+   "7a5478a5.jpg"
+  ],
+  "note": "on a pedestal of the parapet; the instruments cannot be read on the photographs and may be varied"
+ },
+ {
+  "id": "west-north-putto-2",
+  "subject": "Naked child making music (violin)",
+  "sculptor": "not established",
+  "x": 188.29,
+  "z": 597.88,
+  "y": 20.4,
+  "yaw": 251.8,
+  "height": 1.4,
+  "material": "terracotta-coloured cast stone",
+  "photos": [
+   "af47d541.jpg",
+   "7a5478a5.jpg"
+  ],
+  "note": "on a pedestal of the parapet; the instruments cannot be read on the photographs and may be varied"
+ },
+ {
+  "id": "west-north-putto-3",
+  "subject": "Naked child making music (lute)",
+  "sculptor": "not established",
+  "x": 189.36,
+  "z": 594.6,
+  "y": 20.4,
+  "yaw": 251.8,
+  "height": 1.4,
+  "material": "terracotta-coloured cast stone",
+  "photos": [
+   "af47d541.jpg",
+   "7a5478a5.jpg"
+  ],
+  "note": "on a pedestal of the parapet; the instruments cannot be read on the photographs and may be varied"
+ },
+ {
+  "id": "west-north-putto-4",
+  "subject": "Naked child making music (cymbals)",
+  "sculptor": "not established",
+  "x": 190.44,
+  "z": 591.33,
+  "y": 20.4,
+  "yaw": 251.8,
+  "height": 1.4,
+  "material": "terracotta-coloured cast stone",
+  "photos": [
+   "af47d541.jpg",
+   "7a5478a5.jpg"
+  ],
+  "note": "on a pedestal of the parapet; the instruments cannot be read on the photographs and may be varied"
+ },
+ {
+  "id": "west-south-putto-1",
+  "subject": "Naked child making music (flute)",
+  "sculptor": "not established",
+  "x": 177.5,
+  "z": 630.65,
+  "y": 20.4,
+  "yaw": 251.8,
+  "height": 1.4,
+  "material": "terracotta-coloured cast stone",
+  "photos": [
+   "af47d541.jpg",
+   "7a5478a5.jpg"
+  ],
+  "note": "on a pedestal of the parapet; the instruments cannot be read on the photographs and may be varied"
+ },
+ {
+  "id": "west-south-putto-2",
+  "subject": "Naked child making music (violin)",
+  "sculptor": "not established",
+  "x": 176.4,
+  "z": 633.98,
+  "y": 20.4,
+  "yaw": 251.8,
+  "height": 1.4,
+  "material": "terracotta-coloured cast stone",
+  "photos": [
+   "af47d541.jpg",
+   "7a5478a5.jpg"
+  ],
+  "note": "on a pedestal of the parapet; the instruments cannot be read on the photographs and may be varied"
+ },
+ {
+  "id": "west-south-putto-3",
+  "subject": "Naked child making music (lute)",
+  "sculptor": "not established",
+  "x": 175.33,
+  "z": 637.25,
+  "y": 20.4,
+  "yaw": 251.8,
+  "height": 1.4,
+  "material": "terracotta-coloured cast stone",
+  "photos": [
+   "af47d541.jpg",
+   "7a5478a5.jpg"
+  ],
+  "note": "on a pedestal of the parapet; the instruments cannot be read on the photographs and may be varied"
+ },
+ {
+  "id": "west-south-putto-4",
+  "subject": "Naked child making music (cymbals)",
+  "sculptor": "not established",
+  "x": 174.25,
+  "z": 640.53,
+  "y": 20.4,
+  "yaw": 251.8,
+  "height": 1.4,
+  "material": "terracotta-coloured cast stone",
+  "photos": [
+   "af47d541.jpg",
+   "7a5478a5.jpg"
+  ],
+  "note": "on a pedestal of the parapet; the instruments cannot be read on the photographs and may be varied"
+ },
+ {
+  "id": "south-woman-front",
+  "subject": "Standing woman in long robe",
+  "sculptor": "not established",
+  "x": 178.9,
+  "z": 646.7,
+  "y": 20.4,
+  "yaw": 341.8,
+  "height": 2.4,
+  "material": "white stone",
+  "photos": [
+   "af47d541.jpg",
+   "7a5478a5.jpg"
+  ],
+  "note": "on a pedestal of the parapet"
+ },
+ {
+  "id": "south-putto-1",
+  "subject": "Naked child making music (flute)",
+  "sculptor": "not established",
+  "x": 183.51,
+  "z": 648.21,
+  "y": 20.4,
+  "yaw": 341.8,
+  "height": 1.4,
+  "material": "terracotta-coloured cast stone",
+  "photos": [
+   "af47d541.jpg",
+   "7a5478a5.jpg"
+  ],
+  "note": "on a pedestal of the parapet"
+ },
+ {
+  "id": "south-putto-2",
+  "subject": "Naked child making music (violin)",
+  "sculptor": "not established",
+  "x": 188.12,
+  "z": 649.73,
+  "y": 20.4,
+  "yaw": 341.8,
+  "height": 1.4,
+  "material": "terracotta-coloured cast stone",
+  "photos": [
+   "af47d541.jpg",
+   "7a5478a5.jpg"
+  ],
+  "note": "on a pedestal of the parapet"
+ },
+ {
+  "id": "south-putto-3",
+  "subject": "Naked child making music (lute)",
+  "sculptor": "not established",
+  "x": 192.72,
+  "z": 651.24,
+  "y": 20.4,
+  "yaw": 341.8,
+  "height": 1.4,
+  "material": "terracotta-coloured cast stone",
+  "photos": [
+   "af47d541.jpg",
+   "7a5478a5.jpg"
+  ],
+  "note": "on a pedestal of the parapet"
+ },
+ {
+  "id": "south-putto-4",
+  "subject": "Naked child making music (cymbals)",
+  "sculptor": "not established",
+  "x": 197.28,
+  "z": 652.75,
+  "y": 20.4,
+  "yaw": 341.8,
+  "height": 1.4,
+  "material": "terracotta-coloured cast stone",
+  "photos": [
+   "af47d541.jpg",
+   "7a5478a5.jpg"
+  ],
+  "note": "on a pedestal of the parapet"
+ },
+ {
+  "id": "south-putto-5",
+  "subject": "Naked child making music (horn)",
+  "sculptor": "not established",
+  "x": 201.89,
+  "z": 654.26,
+  "y": 20.4,
+  "yaw": 341.8,
+  "height": 1.4,
+  "material": "terracotta-coloured cast stone",
+  "photos": [
+   "af47d541.jpg",
+   "7a5478a5.jpg"
+  ],
+  "note": "on a pedestal of the parapet"
+ },
+ {
+  "id": "south-putto-6",
+  "subject": "Naked child making music (tambourine)",
+  "sculptor": "not established",
+  "x": 206.5,
+  "z": 655.78,
+  "y": 20.4,
+  "yaw": 341.8,
+  "height": 1.4,
+  "material": "terracotta-coloured cast stone",
+  "photos": [
+   "af47d541.jpg",
+   "7a5478a5.jpg"
+  ],
+  "note": "on a pedestal of the parapet"
+ },
+ {
+  "id": "south-woman-back",
+  "subject": "Standing woman in long robe",
+  "sculptor": "not established",
+  "x": 211.1,
+  "z": 657.3,
+  "y": 20.4,
+  "yaw": 341.8,
+  "height": 2.4,
+  "material": "white stone",
+  "photos": [
+   "af47d541.jpg",
+   "7a5478a5.jpg"
+  ],
+  "note": "on a pedestal of the parapet"
+ },
+ {
+  "id": "corner-south-front",
+  "subject": "Winged woman raising a wreath",
+  "sculptor": "not established",
+  "x": 172.95,
+  "z": 644.63,
+  "y": 20.4,
+  "yaw": 296.8,
+  "height": 2.6,
+  "material": "white stone",
+  "photos": [
+   "af47d541.jpg",
+   "7a5478a5.jpg"
+  ],
+  "note": "on the corner pedestal of the parapet"
+ },
+ {
+  "id": "corner-south-back",
+  "subject": "Standing woman in long robe, one arm raised",
+  "sculptor": "not established",
+  "x": 217.31,
+  "z": 659.23,
+  "y": 20.4,
+  "yaw": 26.8,
+  "height": 2.6,
+  "material": "white stone",
+  "photos": [
+   "af47d541.jpg",
+   "7a5478a5.jpg"
+  ],
+  "note": "on the corner pedestal of the parapet; seen on no photograph, supposed to match the front corners"
+ },
+ {
+  "id": "north-woman-front",
+  "subject": "Standing woman in long robe",
+  "sculptor": "not established",
+  "x": 197.65,
+  "z": 589.75,
+  "y": 20.4,
+  "yaw": 161.8,
+  "height": 2.4,
+  "material": "white stone",
+  "photos": [
+   "7a5478a5.jpg"
+  ],
+  "note": "on a pedestal of the parapet; north side supposed to match the south side"
+ },
+ {
+  "id": "north-putto-1",
+  "subject": "Naked child making music (flute)",
+  "sculptor": "not established",
+  "x": 202.25,
+  "z": 591.27,
+  "y": 20.4,
+  "yaw": 161.8,
+  "height": 1.4,
+  "material": "terracotta-coloured cast stone",
+  "photos": [
+   "7a5478a5.jpg"
+  ],
+  "note": "on a pedestal of the parapet; north side supposed to match the south side"
+ },
+ {
+  "id": "north-putto-2",
+  "subject": "Naked child making music (violin)",
+  "sculptor": "not established",
+  "x": 206.86,
+  "z": 592.78,
+  "y": 20.4,
+  "yaw": 161.8,
+  "height": 1.4,
+  "material": "terracotta-coloured cast stone",
+  "photos": [
+   "7a5478a5.jpg"
+  ],
+  "note": "on a pedestal of the parapet; north side supposed to match the south side"
+ },
+ {
+  "id": "north-putto-3",
+  "subject": "Naked child making music (lute)",
+  "sculptor": "not established",
+  "x": 211.47,
+  "z": 594.3,
+  "y": 20.4,
+  "yaw": 161.8,
+  "height": 1.4,
+  "material": "terracotta-coloured cast stone",
+  "photos": [
+   "7a5478a5.jpg"
+  ],
+  "note": "on a pedestal of the parapet; north side supposed to match the south side"
+ },
+ {
+  "id": "north-putto-4",
+  "subject": "Naked child making music (cymbals)",
+  "sculptor": "not established",
+  "x": 216.03,
+  "z": 595.8,
+  "y": 20.4,
+  "yaw": 161.8,
+  "height": 1.4,
+  "material": "terracotta-coloured cast stone",
+  "photos": [
+   "7a5478a5.jpg"
+  ],
+  "note": "on a pedestal of the parapet; north side supposed to match the south side"
+ },
+ {
+  "id": "north-putto-5",
+  "subject": "Naked child making music (horn)",
+  "sculptor": "not established",
+  "x": 220.63,
+  "z": 597.32,
+  "y": 20.4,
+  "yaw": 161.8,
+  "height": 1.4,
+  "material": "terracotta-coloured cast stone",
+  "photos": [
+   "7a5478a5.jpg"
+  ],
+  "note": "on a pedestal of the parapet; north side supposed to match the south side"
+ },
+ {
+  "id": "north-putto-6",
+  "subject": "Naked child making music (tambourine)",
+  "sculptor": "not established",
+  "x": 225.24,
+  "z": 598.83,
+  "y": 20.4,
+  "yaw": 161.8,
+  "height": 1.4,
+  "material": "terracotta-coloured cast stone",
+  "photos": [
+   "7a5478a5.jpg"
+  ],
+  "note": "on a pedestal of the parapet; north side supposed to match the south side"
+ },
+ {
+  "id": "north-woman-back",
+  "subject": "Standing woman in long robe",
+  "sculptor": "not established",
+  "x": 229.85,
+  "z": 600.35,
+  "y": 20.4,
+  "yaw": 161.8,
+  "height": 2.4,
+  "material": "white stone",
+  "photos": [
+   "7a5478a5.jpg"
+  ],
+  "note": "on a pedestal of the parapet; north side supposed to match the south side"
+ },
+ {
+  "id": "corner-north-front",
+  "subject": "Standing woman in long robe, one arm raised",
+  "sculptor": "not established",
+  "x": 191.63,
+  "z": 587.88,
+  "y": 20.4,
+  "yaw": 206.8,
+  "height": 2.6,
+  "material": "white stone",
+  "photos": [
+   "af47d541.jpg",
+   "7a5478a5.jpg"
+  ],
+  "note": "on the corner pedestal of the parapet"
+ },
+ {
+  "id": "corner-north-back",
+  "subject": "Standing woman in long robe, one arm raised",
+  "sculptor": "not established",
+  "x": 235.99,
+  "z": 602.48,
+  "y": 20.4,
+  "yaw": 116.8,
+  "height": 2.6,
+  "material": "white stone",
+  "photos": [
+   "af47d541.jpg",
+   "7a5478a5.jpg"
+  ],
+  "note": "on the corner pedestal of the parapet; seen on no photograph, supposed to match the front corners"
+ }
+]
