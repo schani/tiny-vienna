@@ -338,18 +338,14 @@ export const ordenHall = (axes: number[], long: number): Draw => (p) => {
     for (const s of [-1, 1]) { q.box(m, x + s * 1.17 - 0.012, x + s * 1.17 + 0.012, 2.77, 3.02, 0, 0.27); swag(q, shade, x + s * 0.56 - 0.3, x + s * 0.56 + 0.3, 2.74, 0.06, 0.14, 0.045, 1); }
     shield(q, shade, x, 2.56, 0.08, 0.42, 0.5);
     // glass in dark frames, a lit window behind it
-    q.flat('sash#24302e', x - r, x + r, 0, spring + r, -0.17);
-    const warm = ['#c9a878', '#b99467', '#d3b98f', '#c4a27a', '#cdb083'][i];
-    q.flat(warm, x - r + 0.1, x + r - 0.1, 0.35, spring + 0.35, -0.165);
-    q.detail(0.1, () => { for (let k = 0; k < 9; k++) { const u = x - 0.62 + (k % 5) * 0.31, v = 0.36 + (k > 4 ? 0.75 : 0), h = 0.2 + chance(k + i * 9) * 0.4; q.flat(['#6f3b33', '#e4dfd0', '#4d5f4b', '#a98448', '#3c4a5c'][(k * 3 + i) % 5], u - 0.1, u + 0.1, v, v + h, -0.162); } });
-    q.flat('sash#24302e', x - r + 0.1, x + r - 0.1, 1.06, 1.1, -0.158);
+    q.shop((['gift', 'cafe', 'gift', 'food', 'gift'] as const)[i], x - r, x + r, 0.3, spring + r, -0.17, { frame: 'sash#24302e', arch: r, seed: chance(i, 5) });
     for (const u of [x - r + 0.05, x, x + r - 0.05]) q.box('sash#24302e', u - 0.03, u + 0.03, 0, spring + (u === x ? r : 0.3), -0.17, -0.1);
     q.box('sash#24302e', x - r, x + r, 0, 0.3, -0.17, -0.1); q.box('sash#24302e', x - r, x + r, spring - 0.03, spring + 0.05, -0.17, -0.1);
   });
   // shopfront of dark green wood in the corner, a curved roof of sheet metal over it
   const [a, b, g] = [21.75, long - 0.35, 'sash#22312f'], w = b - a;
   q.box(g, a, b, 0, 3.15, 0, 0.5);
-  q.flat(GLASS, a + 0.3, a + w * 0.3, 0.1, 2.35, 0.505); q.flat('#c4a27a', a + w * 0.34, a + w * 0.46, 0.7, 2.35, 0.505); q.flat('sash#3d403d', a + w * 0.52, b - 0.25, 0.1, 2.35, 0.505);
+  q.shop('cafe', a + 0.2, a + w * 0.31, 0.05, 2.42, 0.505, { frame: g, unit: [a, a + w * 0.48], door: true }); q.shop('cafe', a + w * 0.34, a + w * 0.47, 0.5, 2.42, 0.505, { frame: g, unit: [a, a + w * 0.48] }); q.flat('sash#3d403d', a + w * 0.52, b - 0.25, 0.1, 2.35, 0.505);
   q.detail(0.05, () => { for (let y = 0.2; y < 2.3; y += 0.14) q.flat('#1a2220', a + w * 0.52, b - 0.25, y, y + 0.02, 0.508); for (let x = a + w * 0.52; x < b - 0.25; x += 0.14) q.flat('#1a2220', x, x + 0.02, 0.1, 2.35, 0.508); });
   for (const u of [a + 0.12, a + w * 0.32, a + w * 0.49, b - 0.12]) q.box(g, u - 0.09, u + 0.09, 0, 2.5, 0.5, 0.58);
   q.box(g, a, b, 2.42, 3.05, 0.5, 0.6); q.box('metal#c9a24a', a + 0.3, a + w * 0.47, 2.52, 2.93, 0.6, 0.62); q.text('sash#4a2f1e', 'HAAS & HAAS', a + 0.3 + (w * 0.47 - 0.3) / 2, 2.63, 0.17, 0.62, 0.008, 5.6, true); q.text('sash#c8b88c', 'CLUB STEPHANSPLATZ 4', a + w * 0.74, 2.68, 0.11, 0.6, 0.008, 5.6);
@@ -631,21 +627,6 @@ export const glassSlope = (path: Path, y0: number, y1: number, front: number, ba
 
 // ---------------------------------------------------------------- 6, Zwettlhof
 
-const WARES = ['#5a3a33', '#a39a87', '#4a5247', '#8a7048', '#3f4650', '#6f695f', '#4c3e33', '#7d5a45'];
-/** what stands in a shop window: a lit back wall and things on two shelves, in the depth between the wall and an opening `z` before it */
-const display = (p: Part, x: number, half: number, top: number, z: number, seed: number): void => {
-  const back = ['#8f6f48', '#75614c', '#987a55', '#6b5a48'][seed % 4];
-  p.flat(back, x - half, x + half, 0.4, top, 0.335); p.box('glow#e6cfa0', x - half, x + half, top - 0.05, top, 0.335, z - 0.12);
-  // boards at the back, so that the wall is not one plain field
-  p.detail(0.1, () => { for (let k = 1; k < 5; k++) p.box('#5d4a37', x - half + (k * half * 2) / 5 - 0.015, x - half + (k * half * 2) / 5 + 0.015, 0.42, top - 0.05, 0.335, 0.345); });
-  p.box('#5a4a3c', x - half, x + half, 0, 0.42, 0, z - 0.06, true);
-  for (const y of [1.42, 2.01]) p.box('#6b5846', x - half, x + half, y, y + 0.04, 0.33, z - 0.06, true);
-  p.detail(0.08, () => { for (let k = 0; k < 26; k++) {
-    const row = Math.floor(k / 9), foot = [0.42, 1.46, 2.05][row], h = [0.3, 0.16, 0.14][row] + chance(k, seed) * [0.5, 0.36, 0.3][row], w = 0.035 + chance(k, seed + 3) * 0.06, u = x - half + 0.14 + ((k % 9) + chance(k, seed + 7) * 0.6) * ((half * 2 - 0.28) / 9);
-    if (u > x + half - 0.1 || chance(k, seed + 9) < 0.18) continue;
-    p.box(WARES[Math.floor(chance(k, seed + 5) * 8)], u - w, u + w, foot, foot + h, 0.337, 0.37 + chance(k, seed + 11) * 0.03);
-  } });
-};
 /** arcade of the Zwettlhof, before the wall: a round arch with a shop under every window, two high gates in brown stone, between them the glass front of the Dom Museum. `names`: over the shops, by axis */
 export const arcade = (long: number, axes: number[], names: Record<number, string>): Draw => (p) => {
   const [z, top, r, spring] = [0.44, 5.62, 1.02, 3.5], wall = '#cac9c5', brown = '#988f7f', dark = 'sash#25302e', gates = [7, 10], box = [8, 9];
@@ -664,7 +645,10 @@ export const arcade = (long: number, axes: number[], names: Record<number, strin
     const x = axes[i], kirche = i > 10;
     p.arc(wall, x, spring, r, r + 0.24, z, z + 0.045, 0, Math.PI, 20); p.box('#b8b6b0', x - 0.13, x + 0.13, spring + r - 0.02, spring + r + 0.34, z, z + 0.1);
     for (const s of [-1, 1]) p.box('#b8b6b0', x + s * (r + 0.1) - 0.14, x + s * (r + 0.1) + 0.14, spring - 0.08, spring + 0.04, z, z + 0.07);
-    display(p, x, r, 2.9, z, i);
+    // shop: two panes, or a door between two narrow ones
+    const kind = kirche ? 'books' : (({ 3: 'jewelry', 4: 'men', 5: 'bar', 6: 'men' }) as const)[i as 3 | 4 | 5 | 6] ?? 'gift', o = { frame: dark, unit: [x - r, x + r] as [number, number], seed: chance(i, 2) }, pane = z - 0.1;
+    if (i % 2) { p.shop(kind, x - r, x - 0.42, 0.42, 2.96, pane, o); p.shop(kind, x - 0.42, x + 0.42, 0.04, 2.96, pane, { ...o, door: true }); p.shop(kind, x + 0.42, x + r, 0.42, 2.96, pane, o); } else p.shop(kind, x - r, x + r, 0.42, 2.96, pane, o);
+    for (const [u, v] of i % 2 ? [[-r, -0.42], [0.42, r]] : [[-r, r]]) p.box('#4c443b', x + u, x + v, 0, 0.42, z - 0.12, z - 0.05, true);
     // fanlight over a board with the name, a door in every second shop
     const f = z - 0.09, back = z - 0.1;
     p.arc('sky#7d8583', x, spring, 0, r, back - 0.01, back, 0, Math.PI, 20); p.flat('sky#7d8583', x - r, x + r, 3.3, spring, back);
@@ -672,8 +656,8 @@ export const arcade = (long: number, axes: number[], names: Record<number, strin
     p.arc(dark, x, spring, r - 0.07, r, f - 0.02, f + 0.03, 0, Math.PI, 20);
     p.box(kirche ? '#24443a' : '#33302d', x - r, x + r, 2.86, 3.34, back - 0.02, z + (kirche ? 0.1 : -0.02));
     if (names[i]) p.text('sash#e6e1d2', names[i], x, 3.02, Math.min(0.18, 1.75 / (names[i].length * 0.75)), z + (kirche ? 0.1 : -0.02), 0.012, 6);
-    for (const u of [-r + 0.04, i % 2 ? -0.42 : 0, ...(i % 2 ? [0.42] : []), r - 0.04]) p.box(dark, x + u - 0.035, x + u + 0.035, 0, 2.86, z - 0.12, z - 0.05);
-    if (i % 2) { p.box(dark, x - 0.42, x + 0.42, 0, 0.16, z - 0.12, z - 0.06); p.box(dark, x - 0.42, x + 0.42, 2.2, 2.27, z - 0.12, z - 0.06); p.box('metal#b9a06a', x + 0.3, x + 0.33, 0.95, 1.5, z - 0.05, z, true); }
+    for (const u of [-r + 0.04, i % 2 ? -0.42 : 0, ...(i % 2 ? [0.42] : []), r - 0.04]) p.box(dark, x + u - 0.035, x + u + 0.035, Math.abs(u) > 0.5 || i % 2 ? 0 : 0.42, 2.86, z - 0.12, z - 0.05);
+    if (i % 2) p.box(dark, x - 0.42, x + 0.42, 2.2, 2.27, z - 0.12, z - 0.06);
   });
   for (const i of gates) {
     const x = axes[i], h = 1.25, c = 3.7, wood = 'sash#3d2c24';
