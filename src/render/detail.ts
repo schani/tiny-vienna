@@ -111,6 +111,8 @@ class Swarm {
       this.size = source.size;
       this.girth = source.girth;
       this.parts.push({ attr: mesh.instanceMatrix, all: source.parts[0].all, size: 16 });
+      const color = source.parts.find((p) => p.attr === source.mesh.instanceColor);
+      if (color && mesh.instanceColor) this.parts.push({ attr: mesh.instanceColor, all: color.all, size: 3 });
       return;
     }
     this.total = mesh.count;
@@ -251,7 +253,8 @@ export function createGrove(root: THREE.Object3D): Grove {
     swarms.set(mesh, live);
     if (!mesh.castShadow) return void pairs.push({ live });
     const twin = new THREE.InstancedMesh(mesh.geometry, mesh.material, mesh.count);
-    twin.instanceColor = mesh.instanceColor;
+    // packed by itself, as its matrices are
+    twin.instanceColor = mesh.instanceColor && new THREE.InstancedBufferAttribute((mesh.instanceColor.array as Float32Array).slice(), 3);
     twin.castShadow = true;
     twin.customDepthMaterial = mesh.customDepthMaterial;
     twin.onBeforeShadow = mesh.onBeforeShadow;

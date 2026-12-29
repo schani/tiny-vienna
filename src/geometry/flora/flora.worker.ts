@@ -28,8 +28,16 @@ const post = (a: Answer, t: Transferable[]) => (self as unknown as Worker).postM
 function crownOf(d: Uint8Array, n: number): Crown {
   const v = new DataView(d.buffer, d.byteOffset, d.byteLength);
   const at = new Int16Array(n * 16), frame = new Int8Array(n * 16), look = new Uint8Array(n * 16), tau = new Int8Array(n * 16);
+  // any beginning of the list stands for the whole crown
+  const order = Uint32Array.from({ length: n }, (_, i) => i);
+  let seed = n;
+  for (let i = n - 1; i > 0; i--) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const j = Math.floor((seed / 4294967296) * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
   for (let i = 0; i < n; i++) {
-    const o = i * SHOOT;
+    const o = order[i] * SHOOT;
     for (let c = 0; c < 4; c++) {
       const q = (i * 4 + c) * 4;
       for (let k = 0; k < 3; k++) at[q + k] = v.getInt16(o + k * 2, true);

@@ -14,12 +14,13 @@ function fetchAll(renderer: THREE.WebGLRenderer, base: string) {
   const blocks = renderer.extensions.has('WEBGL_compressed_texture_s3tc') && renderer.extensions.has('WEBGL_compressed_texture_s3tc_srgb'), less = blocks ? 1 : 2;
   const root = new URL(`${base}trees/`, location.href).href;
   barks.forEach(({ size }, i) => flora.uBarkSize.value[i].set(...size));
+  leaves.forEach(({ span, bare }, i) => flora.uLeafKind.value[i].set(span / 0.5, bare));
   type Job = { ask: Ask; done: (a: Answer) => void };
   const jobs: Job[] = [];
   const ask = <T extends Answer>(q: Ask) => new Promise<T>((done, fail) => jobs.push({ ask: q, done: (a) => ('error' in a ? fail(new Error(a.error)) : done(a as T)) }));
   type Picture = Extract<Answer, { look: unknown }>;
   const grown = ask<Extract<Answer, { models: unknown }>>({ trees: `${root}trees.bin`, models });
-  const leafy = leaves.map((n) => ask<Picture>({ leaf: `${root}leaf-${n}.webp`, side: LEAF / less, blocks }));
+  const leafy = leaves.map(({ name }) => ask<Picture>({ leaf: `${root}leaf-${name}.webp`, side: LEAF / less, blocks }));
   const barky = barks.map(({ name }) => ask<Picture>({ bark: `${root}bark-${name}.webp`, side: BARK / less, blocks }));
   for (let i = 0; i < Math.min(3, jobs.length); i++) {
     const w = new Worker(new URL('./flora.worker.ts', import.meta.url), { type: 'module' });

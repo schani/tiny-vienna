@@ -10,9 +10,8 @@ export const TAU = 5;
 export const SHOOT = 20, POINT = 12;
 
 export interface Model {
-  /** species as in `kinds.ts`, and whether it is a slim or otherwise special form of it */
+  /** how it grows, see scripts/trees/species.ts */
   kind: string;
-  form?: string;
   h: number;
   r: number;
   /** height of the lowest limbs */
@@ -29,7 +28,7 @@ export interface Model {
 export interface Head {
   models: Model[];
   /** pictures of leaves and of bark, in the order of the layers */
-  leaves: string[];
+  leaves: Array<{ name: string; /** metres its picture shows */ span: number; /** 1: it has a picture without leaves */ bare: number }>;
   barks: Array<{ name: string; /** metres it shows across and up */ size: [number, number] }>;
 }
 

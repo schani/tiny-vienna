@@ -4,21 +4,24 @@
  * Needs ImageMagick. The scans it draws from lie in reference/trees (see credits.json there); TREES names another folder.
  */
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { deserialize, serialize } from 'node:v8';
+import { Worker } from 'node:worker_threads';
 import { MeshoptEncoder } from 'meshoptimizer/encoder';
-import { fold, POINT, REACH, SHOOT, TAU, THICKEST, type Head, type Model } from '../../src/geometry/flora/format.ts';
-import { grow } from './grow.ts';
+import { POINT, SHOOT, type Head, type Model } from '../../src/geometry/flora/format.ts';
+import type { One } from './growOne.ts';
 import { BARKS, MODELS, SPRAYS } from './species.ts';
 import { drawSpray } from './twigs.ts';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..'), OUT = join(ROOT, 'public/data/trees'), FROM = process.env.TREES ?? join(ROOT, 'reference/trees');
+const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, '../..'), OUT = join(ROOT, 'public/data/trees'), FROM = process.env.TREES ?? join(ROOT, 'reference/trees');
 const words = process.argv.slice(2), jobs = words.filter((w) => ['trees', 'leaves', 'barks'].includes(w)), only = words.filter((w) => !jobs.includes(w));
 const doing = (w: string) => !jobs.length || jobs.includes(w);
 mkdirSync(OUT, { recursive: true });
 await MeshoptEncoder.ready;
-const LAYERS = Object.keys(SPRAYS);
+const LAYERS = Object.entries(SPRAYS).map(([name, { span, needles, scans }]) => ({ name, span, bare: needles || name === 'taxus' || name === 'buxus' || name === 'hedera' || !scans.length ? 0 : 1 }));
 
 if (doing('trees')) {
   const models: Model[] = [], parts: Uint8Array[] = [];
@@ -30,35 +33,32 @@ if (doing('trees')) {
     at += pad.length;
     return [at - pad.length, out.length];
   };
-  const short = (v: number) => Math.max(-32767, Math.min(32767, Math.round((v / REACH) * 32767)));
-  const byte = (v: number) => Math.max(-127, Math.min(127, Math.round(v * 127))), share = (v: number) => Math.max(0, Math.min(255, Math.round(v * 255)));
-  for (const m of MODELS)
-    for (let v = 0; v < m.variants; v++) {
-      const { branches, shoots } = grow(m.habit, m.seed + v * 101);
-      const s = new Uint8Array(shoots.length * SHOOT), sv = new DataView(s.buffer);
-      shoots.forEach((q, i) => {
-        const o = i * SHOOT, a = fold(q.along), f = fold(q.face);
-        q.at.forEach((p, k) => sv.setInt16(o + k * 2, short(p), true));
-        sv.setUint8(o + 6, share(q.size / 2));
-        sv.setUint8(o + 7, (i * 7919) % 251);
-        [...a, ...f].forEach((p, k) => sv.setInt8(o + 8 + k, byte(p)));
-        q.tau.forEach((p, k) => sv.setInt8(o + 12 + k, byte(p / TAU)));
-        sv.setUint8(o + 16, share(q.sky));
-      });
-      const n = branches.reduce((sum, b) => sum + b.sky.length, 0), p = new Uint8Array(n * POINT), pv = new DataView(p.buffer);
-      let i = 0;
-      for (const b of branches)
-        b.sky.forEach((sky, k) => {
-          const o = i++ * POINT;
-          for (let a = 0; a < 3; a++) pv.setInt16(o + a * 2, short(b.pts[k * 4 + a]), true);
-          pv.setUint16(o + 6, Math.min(65535, Math.round((b.pts[k * 4 + 3] / THICKEST) * 65535)), true);
-          pv.setUint8(o + 8, share(sky));
-          pv.setUint8(o + 9, b.order);
-        });
-      const a = pack(s, shoots.length, SHOOT), b = pack(p, n, POINT);
-      models.push({ kind: m.kind, form: m.form, h: m.habit.h, r: m.habit.r, clear: m.habit.clear, size: m.habit.shoot, shoots: shoots.length, points: n, branches: branches.map((q) => q.sky.length), at: [...a, ...b] });
-      console.log(m.kind, m.form ?? '', m.habit.h, m.habit.r, 'shoots', shoots.length, 'points', n);
+  // a tree whose recipe is the same as last time is not grown again
+  const KEPT = join(ROOT, 'node_modules/.cache/trees'), recipe = readFileSync(join(HERE, 'grow.ts'), 'utf8') + readFileSync(join(HERE, 'growOne.ts'), 'utf8');
+  mkdirSync(KEPT, { recursive: true });
+  const queue = MODELS.flatMap((m, k) => Array.from({ length: m.variants }, (_, v) => {
+    const hash = createHash('md5').update(recipe + JSON.stringify([m.seed, v, m.habit, Array.from({ length: 21 }, (_, i) => m.habit.shape(i / 20))])).digest('hex');
+    return { m, k, v, file: join(KEPT, hash), one: null as One | null };
+  }));
+  const left = queue.filter((q) => {
+    if (existsSync(q.file)) q.one = deserialize(readFileSync(q.file)) as One;
+    return !q.one;
+  }).sort((a, b) => b.m.habit.r - a.m.habit.r);
+  await Promise.all(Array.from({ length: Math.min(4, left.length) }, async () => {
+    const w = new Worker(join(HERE, 'growOne.ts'));
+    for (let q; (q = left.shift()); ) {
+      const { k, v } = q;
+      q.one = await new Promise<One>((done, fail) => (w.once('message', done), w.once('error', fail), w.postMessage([k, v])));
+      writeFileSync(q.file, serialize(q.one));
+      w.removeAllListeners('error');
     }
+    await w.terminate();
+  }));
+  for (const { m, one } of queue) {
+    const { shoots, points, branches } = one!, n = shoots.length / SHOOT, k = points.length / POINT, a = pack(shoots, n, SHOOT), b = pack(points, k, POINT);
+    models.push({ kind: m.kind, h: m.habit.h, r: m.habit.r, clear: m.habit.clear, size: m.habit.shoot, shoots: n, points: k, branches, at: [...a, ...b] });
+    console.log(m.kind.padEnd(9), m.habit.h, m.habit.r, 'shoots', n, 'points', k, 'kB', ((a[1] + b[1]) / 1e3).toFixed(0));
+  }
   const barks = Object.entries(BARKS).map(([name, { size }]) => ({ name, size }));
   writeFileSync(join(OUT, 'trees.bin'), Buffer.concat(parts));
   // the page has to know which trees there are before their shapes have come
@@ -74,10 +74,10 @@ const SIDE = 1024;
 if (doing('leaves'))
   for (const [name, spray] of Object.entries(SPRAYS)) {
     if (only.length && !only.includes(name)) continue;
-    const s = { ...spray, scans: spray.scans.map((q) => ({ ...q, file: join(FROM, q.file), mask: q.mask && join(FROM, q.mask) })) };
+    const s = { ...spray, scans: spray.scans.map((q) => ({ ...q, file: q.file === 'fan' ? q.file : join(FROM, q.file), mask: q.mask && join(FROM, q.mask) })) };
     const W = SIDE * 2.5, d = new Uint8Array(W * SIDE * 3), H = SIDE / 2, Q = H / 2;
     for (let i = 0; i < 4; i++) {
-      const { look, form } = drawSpray(s, H, 7 + i * 13, i === 3 && !s.needles), cx = (i % 2) * H, cy = (i >> 1) * H;
+      const { look, form } = drawSpray(s, H, 7 + i * 13, i === 3 && !!LAYERS.find((l) => l.name === name)!.bare), cx = (i % 2) * H, cy = (i >> 1) * H;
       // under the gaps the colour goes on, so that no edge gets a rim
       const rgb = spread(look, H), rest = spread(form.map((v, k) => (k % 4 === 3 ? v : v)), H, look);
       for (let y = 0; y < H; y++)
@@ -95,7 +95,7 @@ if (doing('leaves'))
         }
     }
     const file = join(OUT, `leaf-${name}.webp`);
-    webp(file, W, SIDE, d, 82);
+    webp(file, W, SIDE, d, spray.needles ? 62 : 82);
     console.log(file, (readFileSync(file).length / 1e3).toFixed(0), 'kB');
   }
 

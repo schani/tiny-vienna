@@ -39,6 +39,12 @@ export interface Habit {
   hang: number;
   /** square metres of leaf on a shoot */
   leafage: number;
+  /** how far the outline strays from the shape, 0..1 */
+  uneven?: number;
+  /** lobes this much flatter than usual */
+  squash?: number;
+  /** cut to a block */
+  box?: boolean;
   /** none grow towards the wall: 0..1 */
   lopsided?: number;
 }
@@ -91,6 +97,29 @@ const AROUND: V3[] = Array.from({ length: 48 }, (_, i) => {
   return [Math.cos(a) * q, y, Math.sin(a) * q];
 });
 
+/** leaves out points that lie on the way between their neighbours */
+function straighten(b: Branch): void {
+  const at = (i: number): V3 => [b.pts[i * 4], b.pts[i * 4 + 1], b.pts[i * 4 + 2]], keep = new Set([0, 1, b.sky.length - 1]);
+  const look = (from: number, to: number) => {
+    const a = at(from), d = sub(at(to), a), l = len(d) || 1;
+    let worst = 0, k = -1;
+    for (let i = from + 1; i < to; i++) {
+      const q = sub(at(i), a), off = len(cross(q, d)) / l, least = 0.012 + b.pts[i * 4 + 3] * 0.35, thin = Math.abs(b.pts[i * 4 + 3] - (b.pts[from * 4 + 3] + ((b.pts[to * 4 + 3] - b.pts[from * 4 + 3]) * (i - from)) / (to - from))) * 0.7;
+      const w = Math.max(off, thin) / least;
+      if (w > worst) [worst, k] = [w, i];
+    }
+    if (worst > 1) {
+      keep.add(k);
+      look(from, k);
+      look(k, to);
+    }
+  };
+  look(Math.min(1, b.sky.length - 1), b.sky.length - 1);
+  const list = [...keep].filter((i) => i >= 0).sort((x, y) => x - y);
+  b.pts = list.flatMap((i) => b.pts.slice(i * 4, i * 4 + 4));
+  b.sky = list.map((i) => b.sky[i]);
+}
+
 interface Node { p: V3; up: number; d: V3; kids: number[]; r: number; stem: boolean; len: number }
 
 export function grow(h: Habit, seed: number): Grown {
@@ -99,10 +128,21 @@ export function grow(h: Habit, seed: number): Grown {
   const deep = h.h - h.clear * 0.86, floor = h.clear * 0.86;
   const lean: V3 = [spread() * 0.035, 0, spread() * 0.035];
   const side: V3 = [1, 0, 0], away = h.lopsided ?? 0;
+  // no crown is round: it bulges to the light, and here and there a limb was lost or sawn off
+  const odd = h.box ? 0 : h.uneven ?? 0.2, waves = [1, 2, 3, 5].map((n) => [n, R() * 6.283, (0.6 + R() * 0.8) / Math.sqrt(n), (R() - 0.5) * 5] as const);
+  const hurt = [R() * 6.283, 0.25 + R() * 0.55, 0.5 + R()] as const;
+  const stray = (t: number, a: number) => {
+    let s = 0;
+    for (const [n, at, big, turn] of waves) s += big * Math.sin(n * a + at + turn * t);
+    const d = Math.hypot(((a - hurt[0] + 9.425) % 6.283) - 3.1416, (t - hurt[1]) * 5);
+    return Math.max(0.45, 1 + odd * 0.62 * s - odd * 1.5 * hurt[2] * Math.exp(-d * d * 1.6)) * (1 - odd * 0.12);
+  };
   /** half-width of the crown at a height, towards an angle */
-  const wide = (y: number, a: number) => {
+  const wide = (y: number, a_: number) => {
+    const a = ((a_ % 6.283) + 6.283) % 6.283;
     const t = (y - floor) / deep;
-    return t <= 0 || t >= 1 ? 0 : h.r * h.shape(t) * (1 - away * 0.75 * Math.max(0, Math.cos(a)));
+    if (h.box) return t <= 0 || t >= 1 ? 0 : h.r * 0.9;
+    return t <= 0 || t >= 1 ? 0 : h.r * h.shape(t) * stray(t, a) * (1 - away * 0.75 * Math.max(0, Math.cos(a)));
   };
 
   // ---- what the crown reaches for: lobes near its edge, a little between them
@@ -112,7 +152,7 @@ export function grow(h: Habit, seed: number): Grown {
     const t = clamp((i + 0.5 + spread() * 0.35) / h.lobes, 0.04, 0.97), a = phase + i * 2.399963 + spread() * 0.5;
     const y = floor + deep * (0.06 + 0.88 * t), w = wide(y, a), s = h.lobe * h.r * (0.72 + R() * 0.56) * (0.72 + 0.28 * h.shape(clamp(t, 0.05, 0.95)));
     const out = Math.max(0, w * (0.97 + spread() * 0.13) - s * 0.85);
-    lobes.push({ c: [Math.cos(a) * out, clamp(y, floor + s * 0.4, h.h - s * 0.62), Math.sin(a) * out], r: [s, s * (0.62 + R() * 0.2), s] });
+    lobes.push({ c: [Math.cos(a) * out, clamp(y, floor + s * 0.4, h.h - s * 0.62), Math.sin(a) * out], r: [s, s * (0.62 + R() * 0.2) * (h.squash ?? 1), s] });
   }
   const key = (x: number, y: number, z: number) => (x + 512) * 1048576 + (y + 512) * 1024 + (z + 512);
   const goals: V3[] = [];
@@ -126,7 +166,14 @@ export function grow(h: Habit, seed: number): Grown {
       goals.push([c[0] + b[0] * r[0], c[1] + b[1] * r[1], c[2] + b[2] * r[2]]);
     }
   }
-  const fill = Math.round(((h.r * h.r * deep) / gap ** 3) * 0.13);
+  if (h.box) {
+    const n = Math.round(((4 * h.r * h.r * deep) / gap ** 3) * 2.2);
+    for (let k = 0; k < n; k++) {
+      const x = spread() * 0.93, y = R(), z = spread() * 0.93, skin = Math.max(Math.abs(x), Math.abs(z), y);
+      if (R() < 0.15 + skin ** 4) goals.push([x * h.r, floor + deep * (0.03 + y * 0.93), z * h.r]);
+    }
+  }
+  const fill = h.box ? 0 : Math.round(((h.r * h.r * deep) / gap ** 3) * 0.13);
   for (let k = 0; k < fill; k++) {
     const y = floor + deep * R(), a = R() * 6.283, q = Math.sqrt(R()) * wide(y, a) * 0.9;
     goals.push([Math.cos(a) * q, y, Math.sin(a) * q]);
@@ -290,6 +337,15 @@ export function grow(h: Habit, seed: number): Grown {
     }
   }
 
+  // shears take what stands out
+  if (h.box)
+    for (const s of shoots) {
+      const tip = add(s.at, s.along, s.size), cut = [Math.max(-h.r, Math.min(h.r, tip[0])), Math.min(h.h, Math.max(floor, tip[1])), Math.max(-h.r, Math.min(h.r, tip[2]))] as V3, d = sub(cut, s.at);
+      s.along = unit(add(d, s.along, 0.02));
+      s.size = Math.max(0.16, Math.min(s.size, len(d) * 1.15));
+      s.face = unit(add(s.face, s.along, -dot(s.face, s.along)));
+    }
+
   // ---- light: leaf area in cubes, looked through in all directions; shoots in the dark die
   const C = 0.36;
   let living = shoots;
@@ -371,6 +427,7 @@ export function grow(h: Habit, seed: number): Grown {
     }
     branches.push({ pts, sky, order: q.order });
   }
+  for (const b of branches) straighten(b);
   branches.sort((a, b) => b.pts[7] - a.pts[7]);
   // any beginning of the list of shoots stands for the whole crown
   for (let i = living.length - 1; i > 0; i--) {

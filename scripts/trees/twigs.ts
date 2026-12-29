@@ -12,6 +12,9 @@ export interface Scan {
   tip: [number, number];
   /** part of the picture: x, y, width, height as shares; without it all but the ruler */
   part?: [number, number, number, number];
+  /** only the leaf that lies half-way between foot and tip; `inPart`: these are shares of its own frame */
+  pick?: boolean;
+  inPart?: boolean;
   /** picture of what is leaf; without it whatever is not the white of the paper */
   mask?: string;
 }
@@ -29,6 +32,9 @@ export interface Spray {
   compound?: { kind: 'palm' | 'feather'; leaflets: number; /** length of the rib of a feathered leaf */ rib: number };
   /** needles: length, how many in a tuft */
   needles?: { length: number; many: number; each: 'tuft' | 'comb' };
+  /** narrower than the scan, and widest nearer to the tip (under 1) */
+  slim?: number;
+  late?: number;
   /** how unevenly leaves lie (radians), how far they bend down along their length and fold along the midrib */
   tilt: number;
   droop: number;
@@ -57,29 +63,50 @@ const cache = new Map<string, ReturnType<typeof pixels>>();
 const picture = (file: string) => cache.get(file) ?? (cache.set(file, pixels(file, 1024)), cache.get(file)!);
 
 function cutOut(scan: Scan, green: V3): Leaf {
+  if (scan.file === 'fan') return fan(green);
   const p = picture(scan.file), m = scan.mask ? picture(scan.mask) : null;
   const [fx, fy, fw, fh] = scan.part ?? [0.005, 0.005, 0.99, 0.965];
   const x0 = Math.round(fx * p.w), y0 = Math.round(fy * p.h), w = Math.round(fw * p.w), h = Math.round(fh * p.h);
   const rgb = new Float32Array(w * h * 3), a = new Float32Array(w * h), mean = [0, 0, 0];
-  let n = 0;
+  let n = 0, frame = [0, 0, w, h];
+  const only = scan.pick ? new Uint8Array(w * h) : null;
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const i = ((y + y0) * p.w + x + x0) * 3, o = y * w + x, c = [p.d[i], p.d[i + 1], p.d[i + 2]];
       const hi = Math.max(...c), lo = Math.min(...c);
       a[o] = m ? smooth(90, 165, m.d[(Math.min(m.h - 1, Math.round(((y + y0) / p.h) * m.h)) * m.w + Math.min(m.w - 1, Math.round(((x + x0) / p.w) * m.w))) * 3]) : smooth(0.2, 0.34, (hi - lo) / Math.max(40, hi));
-      for (let k = 0; k < 3; k++) {
-        rgb[o * 3 + k] = toLinear(c[k] / 255);
-        if (a[o] > 0.9) mean[k] += rgb[o * 3 + k];
-      }
-      if (a[o] > 0.9) n++;
+      for (let k = 0; k < 3; k++) rgb[o * 3 + k] = toLinear(c[k] / 255);
     }
+  if (only) {
+    const mid = scan.inPart ? [0.5, 0.45] : [(scan.base[0] + scan.tip[0]) / 2, (scan.base[1] + scan.tip[1]) / 2];
+    const start = Math.round((mid[1] - (scan.inPart ? 0 : fy)) * (scan.inPart ? h : p.h)) * w + Math.round((mid[0] - (scan.inPart ? 0 : fx)) * (scan.inPart ? w : p.w)), list = [start];
+    only[start] = 1;
+    frame = [w, h, 0, 0];
+    for (let o; (o = list.pop()) !== undefined; ) {
+      const x = o % w, y = (o - x) / w;
+      frame = [Math.min(frame[0], x), Math.min(frame[1], y), Math.max(frame[2], x + 1), Math.max(frame[3], y + 1)];
+      for (const [q, ok] of [[o - 1, x > 0], [o + 1, x + 1 < w], [o - w, y > 0], [o + w, y + 1 < h]] as const) if (ok && !only[q] && a[q] > 0.3) {
+        only[q] = 1;
+        list.push(q);
+      }
+    }
+    for (let o = 0; o < w * h; o++) if (!only[o]) a[o] = 0;
+    if (list.length === 0 && frame[2] - frame[0] < 20) throw new Error(`no leaf at the middle of ${scan.file} ${scan.base}`);
+  }
+  for (let o = 0; o < w * h; o++) if (a[o] > 0.9) {
+    n++;
+    for (let k = 0; k < 3; k++) mean[k] += rgb[o * 3 + k];
+  }
   // the scan has its own light; the leaf gets the brightness and colour it has on the tree, and keeps its veins and blotches
   const want = green.map((v) => toLinear(v / 255)), gain = want.map((v, k) => v / Math.max(1e-4, mean[k] / Math.max(1, n)));
-  for (let o = 0; o < w * h; o++) for (let k = 0; k < 3; k++) rgb[o * 3 + k] = Math.min(1, want[k] * (rgb[o * 3 + k] * gain[k] / want[k]) ** 1.15);
+  for (let o = 0; o < w * h; o++) {
+    const all = [0, 1, 2].map((k) => (rgb[o * 3 + k] * gain[k]) / want[k]), light = all[0] * 0.3 + all[1] * 0.6 + all[2] * 0.1;
+    for (let k = 0; k < 3; k++) rgb[o * 3 + k] = Math.min(1, want[k] * Math.min(1.9, light) ** 1.1 * Math.max(0.6, Math.min(1.6, all[k] / Math.max(1e-4, light))) ** 0.45);
+  }
   // the rim has some of the paper in it: it takes the colour of the leaf next to it, and the last dot goes
   let good = a.map((v) => (v > 0.97 ? 1 : 0));
-  for (let k = 0; k < 3; k++) good = good.map((v, o) => (v && good[o - 1] && good[o + 1] && good[o - w] && good[o + w] ? 1 : 0));
-  for (let k = 0; k < 7; k++) {
+  for (let k = 0; k < (scan.mask ? 3 : 6); k++) good = good.map((v, o) => (v && good[o - 1] && good[o + 1] && good[o - w] && good[o + w] ? 1 : 0));
+  for (let k = 0; k < 13; k++) {
     const now = good.slice();
     for (let y = 1; y + 1 < h; y++) for (let x = 1; x + 1 < w; x++) {
       const o = y * w + x;
@@ -93,8 +120,31 @@ function cutOut(scan: Scan, green: V3): Leaf {
     }
     good = now;
   }
-  const inside = ([x, y]: [number, number]): [number, number] => (scan.part ? [(x - fx) / fw, (y - fy) / fh] : [(x - fx) / fw, (y - fy) / fh]);
-  return { w, h, rgb, a, base: inside(scan.base), tip: inside(scan.tip) };
+  const inside = ([x, y]: [number, number]): [number, number] => {
+    if (scan.inPart) return [x, y];
+    return [((x - fx) * p.w - frame[0]) / (frame[2] - frame[0]), ((y - fy) * p.h - frame[1]) / (frame[3] - frame[1])];
+  };
+  // only its own frame
+  const [W, H] = [frame[2] - frame[0], frame[3] - frame[1]], leaf: Leaf = { w: W, h: H, rgb: new Float32Array(W * H * 3), a: new Float32Array(W * H), base: inside(scan.base), tip: inside(scan.tip) };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const o = (y + frame[1]) * w + x + frame[0], q = y * W + x;
+    leaf.a[q] = a[o];
+    for (let k = 0; k < 3; k++) leaf.rgb[q * 3 + k] = rgb[o * 3 + k];
+  }
+  return leaf;
+}
+
+/** the leaf of the ginkgo: ribs that fan out from the stalk, a notch in the middle */
+function fan(green: V3): Leaf {
+  const w = 300, h = 240, leaf: Leaf = { w, h, rgb: new Float32Array(w * h * 3), a: new Float32Array(w * h), base: [0.5, 0.98], tip: [0.5, 0.05] };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const dx = (x - w / 2) / (h * 0.93), dy = (h * 0.98 - y) / (h * 0.93), a = Math.atan2(dx, dy), r = Math.hypot(dx, dy), o = y * w + x;
+    const edge = (0.86 + 0.05 * Math.sin(a * 9) + 0.02 * Math.sin(a * 31)) * (1 - 0.45 * Math.exp(-((a / 0.05) ** 2)));
+    leaf.a[o] = r < edge && Math.abs(a) < 1.08 - 0.25 * r ? 1 : 0;
+    const rib = 0.9 + 0.16 * Math.cos(a * 90) + 0.1 * (1 - r);
+    for (let k = 0; k < 3; k++) leaf.rgb[o * 3 + k] = toLinear(green[k] / 255) * rib;
+  }
+  return leaf;
 }
 
 /** four times as many dots as in the picture */
@@ -219,10 +269,11 @@ export function drawSpray(s: Spray, side: number, seed: number, bare: boolean): 
     for (let j = 0; j <= H; j++)
       for (let i = 0; i <= W; i++) {
         const u = i / W, v = j / H, dx = (u - leaf.base[0]) * scale, dy = (v - leaf.base[1]) * (leaf.h / leaf.w) * scale;
-        const t = (dx * ax + dy * ay) / l, q = ((-dx * ay + dy * ax) / l) * flip;
+        const t0 = (dx * ax + dy * ay) / l, q = ((-dx * ay + dy * ax) / l) * flip * (s.slim ?? 1);
+        const t = s.late && t0 > 0 && t0 < length ? length * (t0 / length) ** s.late : t0;
         const k = t / length;
         const lift = Math.abs(q) * fold - bend * length * k * Math.abs(k) + curl * q * k;
-        let p = add(add(add(at, along, t * (1 - 0.12 * bend * bend * k * k)), across, q * (1 - fold * fold * 0.4)), f, lift);
+        const p = add(add(add(at, along, t * (1 - 0.12 * bend * bend * k * k)), across, q * (1 - fold * fold * 0.4)), f, lift);
         corners.push({ p, uv: [u, v] });
       }
     const at_ = (i: number, j: number) => corners[j * (W + 1) + i].p;
@@ -249,6 +300,8 @@ export function drawSpray(s: Spray, side: number, seed: number, bare: boolean): 
     if (bare) return;
     const size = (s.blade[0] + (s.blade[1] - s.blade[0]) * R()) * share;
     const tone = 0.86 + 0.28 * R(), warm = gauss() * 0.05;
+    // what would be cut off by the edge of the picture is left out
+    if (Math.abs(at[0] + way[0] * (s.stalk + size)) > S * 0.5 || at[1] + way[1] * (s.stalk + size) > S || Math.abs(at[0]) > S * 0.46) return;
     const face = unit([gauss() * s.tilt * 0.6, gauss() * s.tilt * 0.6, 1]);
     const out = unit(add(way, [spread() * 0.25, spread() * 0.25, 0.2 + spread() * 0.3]));
     const foot = add(at, out, s.stalk * (0.7 + 0.6 * R()) * share);
@@ -286,6 +339,8 @@ export function drawSpray(s: Spray, side: number, seed: number, bare: boolean): 
     }
   };
 
+  const room = Math.max(0.04, s.needles ? s.needles.length * 0.6 : s.compound?.kind === 'feather' ? s.compound.rib * 0.8 : s.stalk + s.blade[1] * 0.8);
+
   /** a twig from `at` along `way`; its side twigs share its plane */
   const twig = (at: V3, way: V3, length: number, thick: number, level: number) => {
     const n = Math.max(2, Math.round(length / s.gap));
@@ -304,7 +359,11 @@ export function drawSpray(s: Spray, side: number, seed: number, bare: boolean): 
         const side = made % 2 ? 1 : -1, w2 = Math.abs(a);
         const branch = sides && i < n && ((i * sides) / n) % 1 < sides / n;
         if (branch) made++;
-        if (branch) twig(q, s.order === 'opposite' ? w : unit([d[0] * Math.cos(side * w2) - d[1] * Math.sin(side * w2), d[0] * Math.sin(side * w2) + d[1] * Math.cos(side * w2), 0]), length * (0.62 - 0.36 * u) * (0.8 + 0.4 * R()), thick * 0.55, level + 1);
+        if (branch) {
+          const go = s.order === 'opposite' ? w : unit([d[0] * Math.cos(side * w2) - d[1] * Math.sin(side * w2), d[0] * Math.sin(side * w2) + d[1] * Math.cos(side * w2), 0]);
+          const free = (S * 0.5 - (bare ? 0.02 : room * 0.75) - q[0] * Math.sign(go[0])) / Math.max(0.05, Math.abs(go[0]));
+          twig(q, go, Math.max(s.gap * 1.5, Math.min(free, length * (0.62 - 0.36 * u) * (0.8 + 0.4 * R()))), thick * 0.55, level + 1);
+        }
         else if (s.needles) needles(q, d);
         else leaf(q, w, i === 1 && !level ? 0.7 : 1);
         if (bare) c.stick(q, add(q, w, Math.min(0.009, S * 0.014)), 0.0022, 0.0012, wood);
@@ -317,7 +376,6 @@ export function drawSpray(s: Spray, side: number, seed: number, bare: boolean): 
       if (s.compound || s.order === 'opposite') { leaf(p, unit([d[1], -d[0], 0.2]), 0.9); leaf(p, unit([-d[1], d[0], 0.2]), 0.9); }
     }
   };
-  const room = Math.max(0.04, s.needles ? s.needles.length * 0.6 : s.compound?.kind === 'feather' ? s.compound.rib * 0.8 : s.stalk + s.blade[1] * 0.8);
   twig([0, 0, 0], unit([spread() * 0.12, 1, 0]), Math.max(S * 0.5, S * 0.97 - room), s.thick, 0);
   return c.finish();
 }

@@ -9,6 +9,7 @@ import { mark } from '../render/shading';
 import { constant } from '../render/programs';
 import catalogue from './flora/models.json';
 import type { Head, Model } from './flora/format';
+import { kindsOf } from './flora/kinds';
 import { fetchFlora } from './flora/load';
 import { leafSkin, newYear, share, woodSkin, type Skin } from './flora/materials';
 import type { P3 } from './kit';
@@ -564,15 +565,6 @@ function lightAtCorners(shader: { vertexShader: string; fragmentShader: string }
     .replace('#include <lights_fragment_maps>', cloud(chunk.lights_fragment_maps));
 }
 
-/** genera, and which grown tree stands for them */
-const KIN: Record<string, string> = {
-  tilia: 'tilia', acer: 'acer', celtis: 'celtis', aesculus: 'aesculus', platanus: 'platanus', sophora: 'sophora', koelreuteria: 'sophora', robinia: 'robinia', gleditsia: 'robinia', ulmus: 'ulmus',
-};
-/** what a genus looks like in autumn (sRGB), and how much of it is left in October */
-const AUTUMN: Record<string, [colors: string[], left: number]> = {
-  tilia: [['#c9a532', '#b8962f', '#a8a03c'], 0.7],
-};
-
 const STUMP = new THREE.Matrix4(), NONE = new THREE.Matrix4().makeScale(0, 0, 0);
 
 export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number = (t) => groundHeight(t.x, t.z)): Trees {
@@ -587,10 +579,11 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
   const stands: Stand[] = models.map((model) => ({ model, list: [], shapes: { crown: [], wood: [] } }));
   const byKind = new Map<string, number[]>();
   models.forEach((m, i) => byKind.set(m.kind, [...(byKind.get(m.kind) ?? []), i]));
-  const kindOf = (t: TreeRecord): string => {
-    const kin = KIN[t.s ?? ''] ?? 'tilia';
-    return byKind.has(kin) ? kin : models[0].kind;
+  const chance = (t: TreeRecord, n = 0) => {
+    const R = random(1 + (Math.floor(Math.abs(t.x * 7919 + t.z * 104729 + n * 31)) % 2147483000));
+    return R(), R();
   };
+  const kinds = kindsOf(trees, chance), leafAt = (name: string) => Math.max(0, catalogue.leaves.findIndex((l) => l.name === name)), barkAt = (name: string) => Math.max(0, catalogue.barks.findIndex((b) => b.name === name));
 
   const o = new THREE.Object3D(), col = new THREE.Color(), other = new THREE.Color();
   const slots: Array<{ stand: Stand; at: number; place: THREE.Matrix4; r: number; top: number; luck: number; stump: number }> = [];
@@ -601,7 +594,9 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
     const r = young ? 1.1 + R() * 0.2 : t.r, h = young ? 4.4 : t.h;
     // the one of its kind that has to be stretched least; among equals chance decides
     let best = -1, least = Infinity;
-    for (const k of byKind.get(kindOf(t))!) {
+    // slim ones are of the kinds that grow so
+    const ways = r < h * 0.12 && r > 1.4 && kinds[i].grows[0] !== 'clipped' && !kinds[i].grows.includes('column') ? [...kinds[i].grows, 'column'] : kinds[i].grows;
+    for (const k of ways.flatMap((w) => byKind.get(w) ?? [])) {
       const m = models[k], up = Math.log(h / m.h), wide = Math.log(r / m.r);
       const d = Math.abs(up) + Math.abs(wide) + 0.8 * Math.abs(up - wide) + R() * 0.35;
       if (d < least) [best, least] = [k, d];
@@ -611,15 +606,19 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
     o.position.set(t.x, base, t.z);
     o.rotation.set((R() - 0.5) * 0.05, R() * Math.PI * 2, (R() - 0.5) * 0.05);
     o.scale.set(sx * (0.94 + R() * 0.12), sy, sx * (0.94 + R() * 0.12));
+    if (model.kind === 'clipped') {
+      o.rotation.set(0, TERRACE + (Math.floor(R() * 4) * Math.PI) / 2, 0);
+      o.scale.set(sx, sy, sx);
+    }
     o.updateMatrix();
     slots.push({ stand: stands[best], at: list.push(i) - 1, place: o.matrix.clone(), r: sx * model.r, top: base + h, luck: R(), stump: 0.12 * sx * Math.sqrt(model.r) });
   });
 
   const tint = (i: number, season: Season, c: THREE.Color) => {
     const t = trees[i], { luck } = slots[i];
-    if (season === 'autumn' && !t.conifer) {
-      const [colors] = AUTUMN[t.s ?? ''] ?? AUTUMN.tilia, k = luck * (colors.length - 1), a = Math.floor(k);
-      return c.set(colors[a]).lerp(other.set(colors[Math.min(colors.length - 1, a + 1)]), k - a).multiplyScalar(0.85 + 0.3 * ((luck * 7) % 1));
+    if (season === 'autumn' && kinds[i].autumn[0]) {
+      const colors = kinds[i].autumn, k = luck * (colors.length - 1), a = Math.floor(k);
+      return c.set(colors[a]).lerp(other.set(colors[Math.min(colors.length - 1, a + 1)]), k - a).multiplyScalar(0.62 + 0.26 * ((luck * 7) % 1)).lerp(other.setScalar((c.r + 2 * c.g + c.b) * 0.25), 0.1);
     }
     // the photograph from the air says which trees are paler or darker than others
     c.set(t.col);
@@ -629,6 +628,10 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
     if (season === 'spring') c.multiply(other.setRGB(1.35, 1.25, 0.9));
     return c;
   };
+
+  /** the picture of its leaves or bark goes with the colour */
+  const withLayer = (c: THREE.Color, layer: number) => ((c.r += 4 * layer), c);
+  const crownTone = (i: number, season: Season, c: THREE.Color) => withLayer(tint(i, season, c), leafAt(kinds[i].leaf));
 
   /** pixels a metre of what is being drawn, before a mesh is */
   const notice = (geometry: THREE.BufferGeometry, camera: THREE.Camera, tall: number) => {
@@ -650,8 +653,7 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
   for (const stand of stands) {
     const { model, list, shapes } = stand;
     if (!list.length) continue;
-    const falls = !['pinus', 'taxus', 'picea'].includes(model.kind), skin = skins[falls ? 0 : 1];
-    const layer = Math.max(0, catalogue.leaves.indexOf(model.kind));
+    const falls = !['pine', 'yew', 'fir'].includes(model.kind), skin = skins[falls ? 0 : 1];
     const about = (r: number, y0: number, y1: number, tree: number[]) => {
       const g = new THREE.BufferGeometry();
       g.boundingBox = new THREE.Box3(new THREE.Vector3(-r, y0, -r), new THREE.Vector3(r, y1, r));
@@ -669,14 +671,14 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
       m.customDepthMaterial = shadow;
       list.forEach((i, at) => {
         m.setMatrixAt(at, slots[i].place);
-        m.setColorAt(at, kind === 'crown' ? tint(i, 'summer', col) : col.setScalar(0.85 + 0.3 * slots[i].luck));
+        m.setColorAt(at, kind === 'crown' ? crownTone(i, 'summer', col) : withLayer(col.setScalar(0.85 + 0.3 * slots[i].luck), barkAt(kinds[i].bark)));
       });
       m.castShadow = m.receiveShadow = true;
       m.onBeforeShadow = (_r: unknown, _o: unknown, _c: unknown, camera: THREE.Camera, geometry: THREE.BufferGeometry) => notice(geometry, camera, 4096);
       group.add(m);
       return m;
     };
-    stand.crown = mesh('crown', [model.r, layer, model.size, falls ? 1 : 0], skin.leaf);
+    stand.crown = mesh('crown', [model.r, 0, model.size, falls ? 1 : 0], skin.leaf);
     stand.wood = mesh('wood', [model.r, 0, model.size, falls ? 1 : 0], skin.wood);
   }
   // what is left of a tree that was cut down for the view
@@ -734,13 +736,13 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
   const litter = new THREE.Group();
   const setSeason: Trees['setSeason'] = (season) => {
     if (season === 'autumn' && !litter.children.length)
-      litter.add(...fallenLeaves(trees.flatMap((t, i) => (t.conifer || isYoungBedTree(t) ? [] : [{ t, r: slots[i].r, top: slots[i].top, base: (t.y ?? 0.12) + rise(t), color: tint(i, 'autumn', col).clone() }]))));
+      litter.add(...fallenLeaves(trees.flatMap((t, i) => (!kinds[i].autumn[0] || isYoungBedTree(t) ? [] : [{ t, r: slots[i].r, top: slots[i].top, base: (t.y ?? 0.12) + rise(t), color: tint(i, 'autumn', col).clone() }]))));
     litter.visible = season === 'autumn';
     year.uTurn.value = season === 'autumn' ? 1 : 0;
     year.uLeft.value = { spring: 0.8, summer: 1, autumn: 0.72, winter: 1 }[season];
     year.uGrown.value = season === 'spring' ? 0.86 : 1;
     year.uBare.value = season === 'winter' ? 1 : 0;
-    slots.forEach(({ stand, at }, i) => tintInstance(stand.crown!, at, tint(i, season, col)));
+    slots.forEach(({ stand, at }, i) => tintInstance(stand.crown!, at, crownTone(i, season, col)));
   };
   return { group, litter, keepClear, setSeason, load };
 }
