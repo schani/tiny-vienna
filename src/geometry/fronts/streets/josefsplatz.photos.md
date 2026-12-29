@@ -1,0 +1,24 @@
+# Photographs the fronts on Josefsplatz were read off
+
+Nothing of these pictures is in the app: they were looked at to count axes and storeys and to judge heights, members and colours. `commons:` in the data is Wikimedia Commons, anything else a path under `reference/streets`, whose credits lie beside the pictures.
+
+| Photograph | By | Licence |
+| --- | --- | --- |
+| [Hofburg Spanische Hofreitschule Josefsplatz Wien Austria - panoramio.jpg](https://commons.wikimedia.org/wiki/File:Hofburg_Spanische_Hofreitschule_Josefsplatz_Wien_Austria_-_panoramio.jpg) | Hiroki Ogawa | CC BY 3.0 |
+| [Josefsplatz Wien 2022-08-08 01.jpg](https://commons.wikimedia.org/wiki/File:Josefsplatz_Wien_2022-08-08_01.jpg) | Leonhard Lenz | CC0 |
+| [Josefsplatz Wien 2022-08-08 03.jpg](https://commons.wikimedia.org/wiki/File:Josefsplatz_Wien_2022-08-08_03.jpg) | Leonhard Lenz | CC0 |
+| [Josefsplatz Wien 2022-08-08 04.jpg](https://commons.wikimedia.org/wiki/File:Josefsplatz_Wien_2022-08-08_04.jpg) | Leonhard Lenz | CC0 |
+| [Josefsplatz Wien.jpg](https://commons.wikimedia.org/wiki/File:Josefsplatz_Wien.jpg) | UrLunkwill | CC BY 2.5 |
+| [Josefsplatz, Vienna (4).jpg](https://commons.wikimedia.org/wiki/File:Josefsplatz,_Vienna_(4).jpg) | Michał Bulsa | CC BY-SA 4.0 |
+| [Michaelerplatz 6-IMG 9150.JPG](https://commons.wikimedia.org/wiki/File:Michaelerplatz_6-IMG_9150.JPG) | PictureObelix (talk) | CC BY 3.0 |
+| [Redouten Hofburg Vienna Sept. 2006 001.jpg](https://commons.wikimedia.org/wiki/File:Redouten_Hofburg_Vienna_Sept._2006_001.jpg) | Gryffindor | CC BY-SA 2.5 |
+| [Redouten Hofburg Vienna Sept. 2006 002.jpg](https://commons.wikimedia.org/wiki/File:Redouten_Hofburg_Vienna_Sept._2006_002.jpg) | Gryffindor | CC BY-SA 2.5 |
+| [Spanische Hofreitschule Josefsplatz Wien Austria - panoramio (1).jpg](https://commons.wikimedia.org/wiki/File:Spanische_Hofreitschule_Josefsplatz_Wien_Austria_-_panoramio_(1).jpg) | Hiroki Ogawa | CC BY 3.0 |
+| [Stallburg - Vienna.jpg](https://commons.wikimedia.org/wiki/File:Stallburg_-_Vienna.jpg) | MrPanyGoff | CC BY-SA 3.0 |
+| [Stallburg.Josefsplatz.jpg](https://commons.wikimedia.org/wiki/File:Stallburg.Josefsplatz.jpg) | Anna reg | CC BY-SA 3.0 |
+| [Stallburg071029.jpg](https://commons.wikimedia.org/wiki/File:Stallburg071029.jpg) | Extrawurst | CC BY-SA 3.0 |
+| [Vienna buildings 10.JPG](https://commons.wikimedia.org/wiki/File:Vienna_buildings_10.JPG) | Хомелка | CC BY-SA 3.0 |
+| [Wien - Josefplatz - View SE along Hofburg 'Hofbibliothek' towards Hofburg 'Augustinertrakt'.jpg](https://commons.wikimedia.org/wiki/File:Wien_-_Josefplatz_-_View_SE_along_Hofburg_%27Hofbibliothek%27_towards_Hofburg_%27Augustinertrakt%27.jpg) | Txllxt TxllxT | CC BY-SA 4.0 |
+| [Wien 01 Reitschulgasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Reitschulgasse_a.jpg) | Gugerell | CC0 |
+| [Wien-Innenstadt, die Reitschulgasse und Turm der Michaelerkirche.JPG](https://commons.wikimedia.org/wiki/File:Wien-Innenstadt,_die_Reitschulgasse_und_Turm_der_Michaelerkirche.JPG) | Dguendel | CC BY 4.0 |
+| [Вена. ул. Райшульгассе (Reitschulgasse) - panoramio.jpg](https://commons.wikimedia.org/wiki/File:%D0%92%D0%B5%D0%BD%D0%B0._%D1%83%D0%BB._%D0%A0%D0%B0%D0%B9%D1%88%D1%83%D0%BB%D1%8C%D0%B3%D0%B0%D1%81%D1%81%D0%B5_(Reitschulgasse)_-_panoramio.jpg) | tiger rus | CC BY 3.0 |

@@ -321,7 +321,7 @@ const N9: FrontPlan = {
 
 const N11: FrontPlan = {
   house: 'w107974076', photos: ['commons:Wien, Kohlmarkt 11-20160621-001.jpg', 'commons:Groszesmichaelerhausvomplatzaus.jpg', 'commons:Vienna, Austria (38308253026).jpg', 'kohlmarkt/shop-5.jpg'],
-  shop: 4.9, top: 21.85, wall: '#d0cec6', trim: '#c6a67c', sashes: 'sash#a9aaa6',
+  shop: 4.9, top: 21.85, base: '#54282c', wall: '#d0cec6', trim: '#c6a67c', sashes: 'sash#a9aaa6',
   lines: [{ edges: [15], n: 0, rows: Object.fromEntries([0, 1, 2, 3].map((k) => [k, { wall: '#d3d2ce' }])) }, { edges: [16, 17], n: 13, pad: [2.9, 3.0] }, { edges: [18, 19, 20], at: [0.42, 0.88] }],
   rows: [
     { y: [4.9, 8.85], w: 1.35, lo: 5.3, hi: 8.0, frame: 0.2, head: 'swung', frieze: 0.12, rise: 0.36, out: 0.28, carved: true, sash: [2, 3] },

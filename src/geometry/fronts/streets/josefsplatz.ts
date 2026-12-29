@@ -1,6 +1,136 @@
-import type { FrontPlan, Pieces } from '../plan';
+import type { FrontMember, FrontPlan, FrontRow, Pieces } from '../plan';
+import { spot } from '../plan';
+import * as own from './josefsplatzPieces';
 
 /** The houses on Josefsplatz, read off photographs storey by storey; see ../README.md. */
-export const fronts: FrontPlan[] = [];
 
-export const pieces: Pieces = {};
+/** one member `piece` for each axis */
+const set = (name: string, line: number, y: number, at: number[], m?: string): FrontMember[] => at.map((k) => ({ is: 'piece', name, at: k, y, line, ...(m ? { m } : {}) }));
+const nine = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+
+// ---------------------------------------------------------------- the two wings of the Hofburg, heights as in the model of the library between them
+
+const MID = [0.206, 0.5, 0.794];
+const plain: Record<string, Partial<FrontRow>> = { 1: { face: 'plain' }, 2: { face: 'plain' } };
+const wing = (front: number[], high = front): FrontRow[] => [
+  { y: [-1, -0.9], at: [] },
+  { y: [8.5, 16], w: 1.6, lo: 9.82, hi: 13.45, frame: 0, sill: false, sash: [4, 7], face: 'bands', course: 0.62, deep: 0.055, lines: front },
+  { y: [16, 22.6], w: 1.6, lo: 16.3, hi: 19.95, frame: 0, sill: false, sash: [4, 7], face: 'bands', course: 0.62, deep: 0.055, lines: front },
+  { y: [22.6, 28.1], at: [], lines: high },
+];
+/** mouldings of the wings on the lines `on` */
+const mouldings = (on: number[], high: number[], ledge: string, sheet: string): FrontMember[] => [
+  { is: 'belt', y: [8.48, 8.82], d: 0.3, line: on }, { is: 'belt', y: [15.74, 16.0], d: 0.17, line: on }, { is: 'belt', y: [22.44, 22.86], d: 0.2, line: on },
+  { is: 'cornice', y: [23.72, 24.9], d: 0.95, under: 'blocks', step: 0.95, roof: ledge, line: on },
+  { is: 'cornice', y: [27.7, 28.12], d: 0.2, under: 'none', roof: sheet, hood: 1.25, line: high },
+];
+const middle = (line: number): FrontMember[] => [
+  ...set('josefsplatzBayRich', line, 0, [0, 1, 2]), ...set('josefsplatzPilaster', line, 0, [0.059, 0.353, 0.647, 0.941].map((t) => spot(MID, t))),
+  { is: 'balcony', at: [1], w: 5.2, y: 8.88, d: 1.35, rail: 'stone', drop: 0.2, step: 9, line },
+  ...set('josefsplatzConsoles', line, 8.68, [1]), ...set('josefsplatzDormer', line, 28.75, [1]), ...set('josefsplatzUrn', line, 28.1, [0.06, 0.94].map((t) => spot(MID, t))),
+];
+
+const REDOUTE: FrontPlan = {
+  house: 'w293340845', photos: ['commons:Redouten Hofburg Vienna Sept. 2006 001.jpg', 'commons:Redouten Hofburg Vienna Sept. 2006 002.jpg', 'commons:Vienna buildings 10.JPG', 'commons:Josefsplatz Wien 2022-08-08 03.jpg', 'josefsplatz/3.jpg'],
+  shop: -1, top: 28.1, wall: own.HOFBURG.wall, trim: own.HOFBURG.trim, sashes: own.HOFBURG.sash,
+  lines: [
+    { edges: [16, 15], n: 9, pad: own.PADS.left }, { edges: [14], n: 0, rows: plain }, { edges: [13], at: MID, rows: plain }, { edges: [12], n: 0, rows: plain },
+    { edges: [11, 10, 9, 8], n: 9, pad: own.PADS.right }, { edges: [7], n: 0 }, { edges: [6, 5, 4], n: 0 },
+  ],
+  rows: [...wing([0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4]), { y: [8.5, 25.1], at: [], lines: [6], wall: '#d3cfc2' }],
+  members: [
+    ...mouldings([0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4], 'metal#8b9290', 'metal#6b6f70'),
+    ...set('josefsplatzGroundLeft', 0, 0, [-1]), ...set('josefsplatzGroundMiddle', 2, 0, [-1]), ...set('josefsplatzGroundRight', 4, 0, [-1]), ...[1, 3].flatMap((l) => set('josefsplatzGroundCheek', l, 0, [-1])),
+    ...set('josefsplatzBay', 0, 0, nine), ...set('josefsplatzBay', 4, 0, nine), ...set('josefsplatzCaps0', 0, 0, [-1]), ...set('josefsplatzCaps1', 4, 0, [-1]), ...middle(2),
+    ...set('josefsplatzAtticLeft', 0, 0, [-1]), ...set('josefsplatzAtticMiddle', 2, 0, [-1]), ...set('josefsplatzAtticRight', 4, 0, [-1]),
+    ...set('josefsplatzVase', 0, 28.1, [2.75, 5.65]), ...set('josefsplatzDormerSmall', 0, 28.85, [4.15]), ...set('josefsplatzVase', 4, 28.1, [2.48, 5.5]), ...set('josefsplatzDormerSmall', 4, 28.85, [4.03]),
+    ...set('josefsplatzAtticEnd', 5, 0, [-1]),
+    // side to the Reitschulgasse
+    ...set('josefsplatzGateBack', 6, 0, [-1]), { is: 'belt', y: [8.46, 8.86], d: 0.24, line: 6, m: '#d3cfc2' }, { is: 'belt', y: [22.3, 22.6], d: 0.14, line: 6, m: '#d3cfc2' }, { is: 'cornice', y: [23.75, 25.05], d: 0.85, under: 'blocks', step: 0.8, line: 6, m: '#d3cfc2' },
+  ],
+};
+
+const AUGUSTINER: FrontPlan = {
+  house: 'w293340834', photos: ['josefsplatz/1.jpg', 'commons:Josefsplatz Wien 2022-08-08 01.jpg', "commons:Wien - Josefplatz - View SE along Hofburg 'Hofbibliothek' towards Hofburg 'Augustinertrakt'.jpg", 'augustinerstrasse/1.jpg'],
+  shop: -1, top: 28.1, wall: own.HOFBURG.wall, trim: own.HOFBURG.trim, sashes: own.HOFBURG.sash,
+  lines: [{ edges: [9], at: [0.945], rows: { 1: { bays: { 0: null } }, 2: { bays: { 0: null } } } }, { edges: [8, 7, 6], at: MID, rows: plain }, { edges: [5], n: 0, rows: plain }, { edges: [4, 3], n: 9, pad: own.PADS.south }],
+  rows: wing([0, 1, 2, 3]),
+  members: [
+    ...mouldings([0, 1, 2, 3], [0, 1, 2, 3], 'metal#9db5a7', 'metal#7f9388'),
+    ...set('josefsplatzGroundEnd', 0, 0, [-1]), ...set('josefsplatzGroundMiddleSouth', 1, 0, [-1]), ...set('josefsplatzGroundCheek', 2, 0, [-1]), ...set('josefsplatzGroundSouth', 3, 0, [-1]),
+    ...set('josefsplatzPilaster', 0, 0, [0]), ...middle(1), ...set('josefsplatzBay', 3, 0, nine), ...set('josefsplatzCaps2', 3, 0, [-1]),
+    ...set('josefsplatzAtticSouthMiddle', 1, 0, [-1]), ...set('josefsplatzAtticSouth', 3, 0, [-1]),
+    ...set('josefsplatzVase', 3, 28.1, [2.45, 5.5]), ...set('josefsplatzDormerSmall', 3, 28.85, [4]),
+  ],
+};
+
+// ---------------------------------------------------------------- Stallburg
+
+const up = (n: number) => Array.from({ length: n }, (_, k) => k);
+const S = own.STALLBURG;
+/** lines of the Stallburg with the number of their windows */
+const stalls: Array<[number, number]> = [[0, 2], [1, 15], [2, 13], [4, 14], [5, 5]];
+const quoins = (line: number, at: number[]): FrontMember[] => ([[[0, 5.86], 1.9], [[6.1, 10.92], 1.68], [[11.16, 14.75], 1.45]] as Array<[[number, number], number]>).map(([y, w]) => ({ is: 'quoins', at, y, w, d: 0.1, h: 0.49, m: S.quoin, line }));
+
+const STALLBURG: FrontPlan = {
+  house: 'r1360517', photos: ['commons:Stallburg - Vienna.jpg', 'commons:Stallburg.Josefsplatz.jpg', 'commons:Stallburg071029.jpg', 'commons:Вена. ул. Райшульгассе (Reitschulgasse) - panoramio.jpg', 'habsburgergasse/furn-1.jpg'],
+  shop: -1, top: 16, clear: 17.6, wall: S.wall, trim: S.frame, sashes: S.sash,
+  lines: [
+    { edges: [2], at: [0.097, 0.594] }, { edges: [3, 4], n: 15, pad: [3, 3] }, { edges: [5], n: 13, pad: [3, 3] }, { edges: [6], n: 0 }, { edges: [7, 8], n: 14, pad: [3, 3] }, { edges: [0], at: own.STALLREIT },
+  ],
+  rows: [
+    { y: [-1, -0.9], at: [] },
+    { y: [5.9, 11], w: 1.3, lo: 6.12, hi: 8.65, frame: 0.27, sill: false, sash: [2, 3] },
+    { y: [11, 16], w: 1.3, lo: 11.18, hi: 13.4, frame: 0.27, sill: false, sash: [2, 3] },
+  ],
+  members: [
+    ...['Platz', 'Braeuner', 'Gasse', 'Corner', 'Habsburger', 'Reit'].flatMap((n, l) => set(`josefsplatzStall${n}`, l, 0, [-1])),
+    ...stalls.flatMap(([l, n]) => [...set('josefsplatzStallHood', l, 8.92, up(n)), ...set('josefsplatzStallHood', l, 13.67, up(n))]),
+    { is: 'belt', y: [5.84, 6.12], d: 0.17 }, { is: 'belt', y: [10.9, 11.18], d: 0.17 },
+    { is: 'cornice', y: [14.78, 16], d: 0.72, under: 'corbels', step: 0.5, m: S.cornice, roof: 'metal#6b6f70' },
+    ...quoins(0, [2]), ...quoins(1, [-1, 15]), ...quoins(2, [-1, 13]), ...quoins(4, [-1, 14]), ...quoins(5, [-1]),
+  ],
+};
+
+// ---------------------------------------------------------------- Kleines Michaelerhaus
+
+const front = [0.071, 0.216, 0.348, 0.489, 0.631, 0.765, 0.905];
+/** the three middle axes of the front on Michaelerplatz have richer hoods */
+const mid = [2, 3, 4];
+const MICHAELER: FrontPlan = {
+  house: 'r2498898', photos: ['commons:Michaelerplatz 6-IMG 9150.JPG', 'commons:Wien 01 Reitschulgasse a.jpg', 'commons:Wien-Innenstadt, die Reitschulgasse und Turm der Michaelerkirche.JPG'],
+  shop: 5.35, top: 20.6, base: '#d9d6cd', wall: '#cdc1a4', trim: '#a8a190', rough: '#cbbfa2', sashes: 'sash#e2e2dd',
+  lines: [{ edges: [4, 5], at: front, out: [[1.5, 4.5, 0.06]] }, { edges: [6], n: 9, pad: [2.15, 1.87] }, { edges: [7], n: 9, pad: [2.6, 2.15] }],
+  rows: [
+    { y: [5.35, 9.1], w: 1.2, lo: 5.68, hi: 7.72, frame: 0.2, sill: false, sash: [2, 3] },
+    { y: [9.1, 12.9], w: 1.2, lo: 9.68, hi: 11.68, frame: 0.2, sill: false, sash: [2, 3] },
+    { y: [12.9, 16.4], w: 1.2, lo: 13.45, hi: 15.25, frame: 0.18, sill: false, sash: [2, 3] },
+    { y: [16.4, 20.6], w: 1.12, lo: 16.98, hi: 18.6, frame: 0.13, sash: [2, 3] },
+  ],
+  members: [
+    { is: 'belt', y: [5.35, 5.66], d: 0.2 }, { is: 'belt', y: [16.42, 16.68], d: 0.13 },
+    { is: 'cornice', y: [19.55, 20.6], d: 0.62, under: 'none', m: '#cfc5ad' },
+    ...[0, 1, 2].flatMap((l) => {
+      const all = up(l ? 9 : 7), some = l ? [] : mid, rest = all.filter((k) => !some.includes(k));
+      return [...set('josefsplatzHoodGable', l, 7.92, rest), ...set('josefsplatzHoodShell', l, 7.92, some), ...set('josefsplatzHoodFlat', l, 11.88, rest), ...set('josefsplatzHoodBow', l, 11.88, some), ...set('josefsplatzHoodFlat', l, 15.43, all), ...set('josefsplatzSill', l, 9.68, all), ...set('josefsplatzSill', l, 13.45, all)];
+    }),
+    ...set('josefsplatzFlowers', 0, 5.68, up(7)), ...set('josefsplatzFlowers', 1, 9.7, [6, 7, 8]), ...set('josefsplatzFlowers', 1, 5.68, [0]),
+    ...set('josefsplatzStrip', 1, 0, [-0.99], 'rough'), ...set('josefsplatzStrip', 2, 0, [-0.99], 'rough'), ...set('josefsplatzStripEnd', 0, 0, [7], 'rough'), ...set('josefsplatzStripEnd', 1, 0, [9], 'rough'),
+  ],
+};
+
+export const fronts: FrontPlan[] = [REDOUTE, AUGUSTINER, STALLBURG, MICHAELER];
+
+const long = (draw: typeof own.josefsplatzAttic, length: number): Pieces[string] => (p, at) => draw(p, { ...at, x1: length });
+export const pieces: Pieces = {
+  josefsplatzLamp: own.josefsplatzLamp, josefsplatzGroundLeft: own.josefsplatzGroundLeft, josefsplatzGroundMiddle: own.josefsplatzGroundMiddle, josefsplatzGroundMiddleSouth: own.josefsplatzGroundMiddleSouth,
+  josefsplatzGroundRight: own.josefsplatzGroundRight, josefsplatzGroundSouth: own.josefsplatzGroundSouth, josefsplatzGroundEnd: own.josefsplatzGroundEnd, josefsplatzGroundCheek: long(own.josefsplatzGroundCheek, 0.9),
+  josefsplatzGateBack: own.josefsplatzGateBack, josefsplatzBay: own.josefsplatzBay, josefsplatzBayRich: own.josefsplatzBayRich, josefsplatzPilaster: own.josefsplatzPilaster, josefsplatzConsoles: own.josefsplatzConsoles,
+  josefsplatzAtticLeft: long(own.josefsplatzAttic, 33.79), josefsplatzAtticRight: long(own.josefsplatzAttic, 33.49), josefsplatzAtticSouth: long(own.josefsplatzAttic, 32.43),
+  josefsplatzAtticMiddle: long(own.josefsplatzAtticMiddle, 17.94), josefsplatzAtticSouthMiddle: long(own.josefsplatzAtticMiddle, 16.96),
+  josefsplatzAtticEnd: own.josefsplatzAtticEnd, josefsplatzVase: own.josefsplatzVase, josefsplatzCaps0: long(own.josefsplatzCaps, 0), josefsplatzCaps1: long(own.josefsplatzCaps, 1), josefsplatzCaps2: long(own.josefsplatzCaps, 2),
+  josefsplatzStallHood: own.josefsplatzStallHood, josefsplatzStallPlatz: own.josefsplatzStallPlatz, josefsplatzStallBraeuner: own.josefsplatzStallBraeuner, josefsplatzStallGasse: own.josefsplatzStallGasse, josefsplatzStallCorner: own.josefsplatzStallCorner, josefsplatzStallHabsburger: own.josefsplatzStallHabsburger, josefsplatzStallReit: own.josefsplatzStallReit,
+  josefsplatzHoodGable: own.josefsplatzHood('gable'), josefsplatzHoodFlat: own.josefsplatzHood('flat'), josefsplatzHoodBow: own.josefsplatzHood('bow'), josefsplatzHoodShell: own.josefsplatzHood('shell'), josefsplatzSill: own.josefsplatzSill, josefsplatzFlowers: own.josefsplatzFlowers,
+  josefsplatzStrip: own.josefsplatzStrip, josefsplatzStripEnd: (p, at) => own.josefsplatzStrip(p, { ...at, x0: at.x0 - 1.36 }),
+  josefsplatzUrn: own.josefsplatzUrn, josefsplatzDormer: own.josefsplatzDormer, josefsplatzDormerSmall: own.josefsplatzDormerSmall,
+};
