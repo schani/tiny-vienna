@@ -1,0 +1,9 @@
+How the plan.json files of the three waters are made from open data of the City of Vienna (multi-purpose map, ground model, laser scan; CC BY 4.0) and OpenStreetMap.
+
+The scripts run in `~/.cache/tw-scratch/water` (copy them there), with the raw data that `scripts/` already uses. In order:
+
+1. `fm.py`, `osm.py`: surfaces of the multi-purpose map and OpenStreetMap features near the water.
+2. `b4.py donaukanal`, `b4.py wienfluss` (they load `b1` areas, `b2` low ground, `b3` heights): floors, stairs, walls, railings, bridges, cuts.
+3. `wet.py <key> <n>` with the number of filled gaps that `b4.py` prints; `rails.py <key>`: railings back on their walls.
+4. Copy `<key>.json` to `../../<key>/plan.json`; `info.py` writes the texts and cuts to `../../<key>.json`.
+5. `pond.py`: everything of the Stadtpark pond.

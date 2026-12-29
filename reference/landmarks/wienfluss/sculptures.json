@@ -1,0 +1,191 @@
+[
+ {
+  "id": "vase-west-pavilion",
+  "subject": "Tall fluted vase on the end pier of a balustrade, a small putto clasping it from the river side, garland of leaves below",
+  "sculptor": "workshop of Friedrich Ohmann's portal; sculptor not established",
+  "x": 650.9,
+  "z": 358.6,
+  "y": 1.25,
+  "yaw": 75,
+  "height": 2.1,
+  "material": "pale limestone",
+  "photos": [
+   "portal-06.jpg",
+   "portal-bed4.jpg",
+   "portal-a.jpg"
+  ],
+  "note": "end of the plastered wall next to the west pavilion; place read from portal-bed4 and pavilion.jpg, +-1 m"
+ },
+ {
+  "id": "vase-west-arcade",
+  "subject": "Tall fluted vase on the end pier of a balustrade, a small putto clasping it from the river side, garland of leaves below",
+  "sculptor": "workshop of Friedrich Ohmann's portal; sculptor not established",
+  "x": 673.9,
+  "z": 328.1,
+  "y": 0.8,
+  "yaw": 130,
+  "height": 2.1,
+  "material": "pale limestone",
+  "photos": [
+   "portal-06.jpg",
+   "portal-bed4.jpg",
+   "portal-a.jpg"
+  ],
+  "note": "pier of the survey where the plastered wall ends and the arcade begins"
+ },
+ {
+  "id": "vase-east-pavilion",
+  "subject": "Tall fluted vase on the end pier of a balustrade, a small putto clasping it from the river side, garland of leaves below",
+  "sculptor": "workshop of Friedrich Ohmann's portal; sculptor not established",
+  "x": 676.0,
+  "z": 381.0,
+  "y": 1.25,
+  "yaw": 232,
+  "height": 2.1,
+  "material": "pale limestone",
+  "photos": [
+   "portal-06.jpg",
+   "portal-bed4.jpg",
+   "portal-a.jpg"
+  ],
+  "note": "pier of the survey next to the east pavilion"
+ },
+ {
+  "id": "vase-east-stairs",
+  "subject": "Tall fluted vase on the end pier of a balustrade, a small putto clasping it from the river side, garland of leaves below",
+  "sculptor": "workshop of Friedrich Ohmann's portal; sculptor not established",
+  "x": 702.0,
+  "z": 349.3,
+  "y": 1.25,
+  "yaw": 232,
+  "height": 2.1,
+  "material": "pale limestone",
+  "photos": [
+   "portal-06.jpg",
+   "portal-bed4.jpg",
+   "portal-a.jpg"
+  ],
+  "note": "pier of the survey at the stairs on the right bank"
+ },
+ {
+  "id": "pier-putti-east",
+  "subject": "Two crouching children with a shell behind them on the volute that climbs the granite pier, drapery running down into the parapet",
+  "sculptor": "workshop of Friedrich Ohmann's portal; sculptor not established",
+  "x": 669.4,
+  "z": 382.0,
+  "y": -1.1,
+  "yaw": 315,
+  "height": 1.0,
+  "material": "grey-pink granite",
+  "photos": [
+   "portal-02.jpg"
+  ],
+  "note": "on the upstream side of the block pier with the bronze frieze, right bank; yaw estimated"
+ },
+ {
+  "id": "pier-putti-west",
+  "subject": "Counterpart of pier-putti-east on the left bank",
+  "sculptor": "workshop of Friedrich Ohmann's portal; sculptor not established",
+  "x": 649.4,
+  "z": 369.6,
+  "y": -1.1,
+  "yaw": 195,
+  "height": 1.0,
+  "material": "grey-pink granite",
+  "photos": [
+   "portal-overview.jpg",
+   "portal-02.jpg"
+  ],
+  "note": "only its outline is seen on the photographs"
+ },
+ {
+  "id": "herm-leaves",
+  "subject": "Relief of a standing woman before a pillar, long pleated robe, head framed by an arch of large leaves and berries, left arm raised into them",
+  "sculptor": "workshop of Friedrich Ohmann's portal; sculptor not established",
+  "x": 652.8,
+  "z": 394.6,
+  "y": 0.2,
+  "yaw": 205,
+  "height": 3.4,
+  "material": "pale limestone",
+  "photos": [
+   "portal-1985.jpg"
+  ],
+  "note": "one of the pillars in the railing round the head of the stairs; the place is a guess, the photograph shows no surroundings"
+ },
+ {
+  "id": "lion-mask-west",
+  "subject": "Lion's mask as keystone over the barred window of the pavilion's lower storey",
+  "sculptor": "workshop of Friedrich Ohmann's portal; sculptor not established",
+  "x": 647.4,
+  "z": 364.0,
+  "y": -1.0,
+  "yaw": 52,
+  "height": 0.8,
+  "material": "pale limestone",
+  "photos": [
+   "wiental.jpg"
+  ],
+  "note": "relief on the river side of the west pavilion; the east one alike"
+ },
+ {
+  "id": "lemur-1",
+  "subject": "\"Lemurenkopf\": tall lumpy white head, narrower at the neck",
+  "sculptor": "Franz West, 2001",
+  "x": 916.4,
+  "z": -83.8,
+  "y": 2.15,
+  "yaw": 245,
+  "height": 2.4,
+  "material": "white painted, smooth and lumpy",
+  "photos": [
+   "stuben-a.jpg"
+  ],
+  "note": "on the post of Stubenbrücke, city side, downstream; the photograph shows the outlines of all four from upstream only, faces and yaw are not known from it, name of artist and year still to be checked; the posts are modelled without the heads. Work in copyright"
+ },
+ {
+  "id": "lemur-2",
+  "subject": "\"Lemurenkopf\": tall lumpy white head, narrower at the neck",
+  "sculptor": "Franz West, 2001",
+  "x": 903.4,
+  "z": -56.8,
+  "y": 2.15,
+  "yaw": 245,
+  "height": 2.4,
+  "material": "white painted, smooth and lumpy",
+  "photos": [
+   "stuben-a.jpg"
+  ],
+  "note": "on the post of Stubenbrücke, city side, upstream; the photograph shows the outlines of all four from upstream only, faces and yaw are not known from it, name of artist and year still to be checked; the posts are modelled without the heads. Work in copyright"
+ },
+ {
+  "id": "lemur-3",
+  "subject": "\"Lemurenkopf\": tall lumpy white head, narrower at the neck",
+  "sculptor": "Franz West, 2001",
+  "x": 942.7,
+  "z": -71.1,
+  "y": 2.15,
+  "yaw": 65,
+  "height": 2.4,
+  "material": "white painted, smooth and lumpy",
+  "photos": [
+   "stuben-a.jpg"
+  ],
+  "note": "on the post of Stubenbrücke, 3rd district side, downstream; the photograph shows the outlines of all four from upstream only, faces and yaw are not known from it, name of artist and year still to be checked; the posts are modelled without the heads. Work in copyright"
+ },
+ {
+  "id": "lemur-4",
+  "subject": "\"Lemurenkopf\": tall lumpy white head, narrower at the neck",
+  "sculptor": "Franz West, 2001",
+  "x": 929.7,
+  "z": -44.1,
+  "y": 2.15,
+  "yaw": 65,
+  "height": 2.4,
+  "material": "white painted, smooth and lumpy",
+  "photos": [
+   "stuben-a.jpg"
+  ],
+  "note": "on the post of Stubenbrücke, 3rd district side, upstream; the photograph shows the outlines of all four from upstream only, faces and yaw are not known from it, name of artist and year still to be checked; the posts are modelled without the heads. Work in copyright"
+ }
+]
