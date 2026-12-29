@@ -88,15 +88,18 @@ function spandrels(p: Part, m: Mat, x: number, y: number, half: number, rise: nu
 /** round field with a shell and leaves over a window, a garland of leaves round it; y: top of the window */
 export function demelArch(p: Part, { x0, y, m }: Place): void {
   stamp(p, `demel${m}`, x0, y, 0, (q) => {
-    const r = 0.74;
-    q.run([[-r - 0.16, 0], [r + 0.16, 0]], [[0, 0.02], [0.1, 0.04], [0.16, 0.12], [0.16, 0.17], [0, 0.19]], m);
-    q.arc(m, 0, 0.19, r - 0.05, r + 0.05, 0, 0.1, 0, Math.PI, 16);
-    q.arc(m, 0, 0.19, r + 0.05, r + 0.2, 0, 0.05, 0, Math.PI, 16);
+    const r = 0.74, Y = 0.21;
+    // posts beside the window carry a slab; from it springs a deep arch with a hollow behind the leaves
+    for (const s of [-1, 1]) q.box(m, s * 0.83 - 0.09, s * 0.83 + 0.09, -2.5, 0, 0, 0.14);
+    q.run([[-r - 0.2, 0], [r + 0.2, 0]], [[0, -0.02], [0.18, 0], [0.24, 0.07], [0.3, 0.14], [0.3, 0.19], [0, 0.21]], m);
+    q.arc(m, 0, Y, r - 0.02, r + 0.07, 0, 0.3, 0, Math.PI, 18); q.arc(m, 0, Y, r + 0.07, r + 0.15, 0, 0.24, 0, Math.PI, 18); q.arc(m, 0, Y, r + 0.15, r + 0.24, 0, 0.1, 0, Math.PI, 18);
+    // the soffit of the arch, seen from below
+    q.curve(() => { for (let i = 0; i < 14; i++) { const [c, d] = [i, i + 1].map((k) => (Math.PI * k) / 14), at = (t: number, z: number): V3 => [Math.cos(t) * (r - 0.02), Y + Math.sin(t) * (r - 0.02), z]; q.quad(m, at(d, 0), at(c, 0), at(c, 0.3), at(d, 0.3), 0.72); } });
     q.detail(0.12, () => {
-      for (let i = 0; i < 17; i++) { const a = (Math.PI * (i + 0.5)) / 17, s = i < 8 ? -1 : 1; const [u, v] = [Math.cos(a), Math.sin(a)]; leaf(q, m, [u * (r + 0.04), 0.19 + v * (r + 0.04)], [u * (r + 0.27) + s * v * -0.06, 0.19 + v * (r + 0.27) + 0.03], 0.16, 0.04, 0.09, 0.1, true); }
-      palmette(q, m, 0, 0.22, 0.01, 0.62, 0.62, 0.1, 7);
-      for (const s of [-1, 1]) { q.arc(m, s * 0.46, 0.36, 0.05, 0.13, 0, 0.08, 0, Math.PI * 2, 9); leaf(q, m, [s * 0.34, 0.3], [s * 0.42, 0.7], 0.2, 0.01, 0.08, s * 0.1, true); }
-      rosette(q, m, 0, 0.19 + r + 0.13, 0.08, 0.16);
+      for (let i = 0; i < 17; i++) { const a = (Math.PI * (i + 0.5)) / 17, s = i < 8 ? -1 : 1; const [u, v] = [Math.cos(a), Math.sin(a)]; leaf(q, m, [u * (r + 0.06), Y + v * (r + 0.06)], [u * (r + 0.3) + s * v * -0.06, Y + v * (r + 0.3) + 0.03], 0.18, 0.2, 0.13, s * 0.06, true); }
+      palmette(q, m, 0, Y + 0.03, 0.06, 0.6, 0.6, 0.18, 7);
+      for (const s of [-1, 1]) { q.arc(m, s * 0.46, 0.38, 0.05, 0.13, 0, 0.17, 0, Math.PI * 2, 9); leaf(q, m, [s * 0.34, 0.32], [s * 0.42, 0.7], 0.22, 0.05, 0.15, s * 0.1, true); q.arc(m, s * 0.24, 0.62, 0.03, 0.09, 0, 0.14, 0, Math.PI * 2, 8); }
+      q.ball(m, [0, Y + r + 0.17, 0.24], [0.13, 0.15, 0.12], 8); for (const s of [-1, 1]) leaf(q, m, [0, Y + r + 0.1], [s * 0.3, Y + r + 0.16], 0.2, 0.22, 0.12, s * 0.05, true);
     });
   });
 }
@@ -104,7 +107,7 @@ export function demelArch(p: Part, { x0, y, m }: Place): void {
 /** children with a garland between the capitals */
 export function demelPutti(p: Part, { x0, y, m }: Place): void {
   stamp(p, `putti${m}`, x0, y, 0, (q) => q.detail(0.1, () => {
-    festoon(q, m, -0.62, 0.62, 0.36, 0.06, 0.16, 0.07);
+    festoon(q, m, -0.62, 0.62, 0.36, 0.1, 0.16, 0.1);
     for (const s of [-1, 1]) {
       q.ball(m, [s * 0.4, 0.5, 0.08], 0.08, 6);
       q.limb(m, [s * 0.4, 0.42, 0.06], [s * 0.3, 0.18, 0.07], 0.09, 0.07, 6);
@@ -818,3 +821,71 @@ export function eave9(p: Part, { y, m }: Place): void {
 
 /** small gabled dormers with white cheeks in the tiled roof, one over each axis */
 export const dormer11 = (p: Part, { x0, y, m }: Place): void => stamp(p, `dormer11${m}`, x0, y, -1.0, (q) => { q.box(m, -0.55, 0.55, -0.3, 1.45, -1.7, 0); q.pane({ x: 0, w: 0.72, lo: 0.25, hi: 1.35 }, 0.02, 'sash#d6d3ca', 2, 2, 0.05); q.tri(m, [-0.55, 1.45, 0], [0.55, 1.45, 0], [0, 1.98, 0]); for (const s of [-1, 1]) { const o: V3[] = [[s * 0.72, 1.34, 0.12], [s * 0.72, 1.34, -1.8], [0, 2.04, -2.2], [0, 2.04, 0.12]]; if (s > 0) q.quad('#8a6552', o[0], o[1], o[2], o[3]); else q.quad('#8a6552', o[1], o[0], o[3], o[2]); q.limb(m, [s * 0.7, 1.33, 0.1], [0, 2.0, 0.1], 0.05, 0.05, 4); } });
+
+/** pedestal of a giant pilaster at no. 14. y: foot */
+export function demelFoot(p: Part, { x0, y, m }: Place): void {
+  stamp(p, `demelfoot${m}`, x0, y, 0, (q) => {
+    const z = 0.46, ring = (d: number): Pt2[] => [[-0.56 - d, 0], [-0.56 - d, z + d], [0.56 + d, z + d], [0.56 + d, 0]];
+    q.box(m, -0.56, 0.56, 0, 0.8, 0, z);
+    q.run(ring(0), [[0.05, 0], [0.05, 0.1], [0, 0.14], [0, 0.66], [0.04, 0.7], [0.09, 0.78], [0.09, 0.84], [-0.2, 0.86]], m);
+    q.run([[-0.45, 0], [-0.45, 0.32], [0.45, 0.32], [0.45, 0]], [[0.08, 0.84], [0.08, 0.93], [0.03, 0.96], [0.05, 1.02], [0, 1.08]], m);
+  });
+}
+
+/** ledge on two brackets under a window of the second floor of no. 16. y: its upper edge */
+export function ledge16(p: Part, { x0, y, m }: Place): void {
+  stamp(p, `ledge16${m}`, x0, y, 0, (q) => {
+    q.run([[-0.92, 0], [0.92, 0]], [[0, -0.22], [0.36, -0.2], [0.44, -0.1], [0.5, -0.06], [0.5, 0], [0, 0.03]], m);
+    for (const s of [-1, 1]) bracket(q, m, s * 0.66, -0.75, -0.21, 0, 0.36, 0.22);
+    q.detail(0.1, () => festoon(q, m, -0.5, 0.5, -0.32, 0.06, 0.16, 0.07));
+  });
+}
+
+// ---------------------------------------------------------------- the corner of nos. 8 and 10
+
+/** Three-quarter column that rounds off the corner from the pavement to the main cornice; it stands at the left end of the front in the side street. */
+export function corner8(p: Part, { x0, m }: Place): void {
+  const c = 0.3, r = 0.54, q = new Part(), from = -2.75, to = 1.2;
+  const turn = (mat: Mat, prof: Pt2[]) => q.lathe(mat, prof, 0, 0, 22, from, to);
+  // tube of milky glass between two rings of steel, then the black drum with the name
+  turn('#b9b1a4', [[r + 0.1, -1], [r + 0.1, 0.42], [r + 0.02, 0.5], [r, 0.5]]);
+  turn('lamp#b9dcd6', [[r, 0.5], [r, 2.44]]); turn('lamp#b9dcd6', [[r, 2.54], [r, 4.62]]);
+  for (const y of [0.5, 2.44, 4.56]) turn('metal#b9bcbb', [[r, y], [r + 0.035, y], [r + 0.035, y + 0.1], [r, y + 0.1]]);
+  turn('sash#17181a', [[r, 4.66], [r + 0.02, 4.68], [r + 0.02, 5.72], [r, 5.74]]);
+  const word = (s: string, y: number, h: number) => {
+    const t = new Part(); for (const by of [-0.04, 0.04]) t.text('#eceae4', s, by * h, y, h, 0, 0);
+    for (let k = 0; k < t.pos.length; k += 3) { const a = -Math.PI / 4 + t.pos[k] / (r + 0.03), R = r + 0.03; t.pos[k] = Math.sin(a) * R; t.pos[k + 2] = Math.cos(a) * R; }
+    q.add(t, 0, 0, 0);
+  };
+  word('DOLCE', 5.34, 0.2); word('&', 5.14, 0.12); word('GABBANA', 4.86, 0.2);
+  // slab of the balconies runs round it, with a parapet of stone
+  turn(m, [[r, 5.74], [r + 0.06, 5.78], [r + 0.08, 6.4], [r + 0.16, 6.5], [r + 0.2, 6.72], [r + 0.36, 6.8], [r + 0.4, 6.98], [r + 0.4, 7.06], [r + 0.1, 7.08]]);
+  turn(m, [[r + 0.26, 7.06], [r + 0.26, 7.2], [r + 0.2, 7.24], [r + 0.2, 7.76], [r + 0.27, 7.82], [r + 0.3, 7.96], [r, 8.0]]);
+  // courses with open joints, two shafts one above the other
+  const shaft = (R: number, a: number, b: number) => { const n = Math.round((b - a) / 0.4), h = (b - a) / n, prof: Pt2[] = []; for (let i = 0; i < n; i++) prof.push([R, a + i * h], [R, a + (i + 1) * h - 0.035], [R - 0.03, a + (i + 1) * h - 0.035], [R - 0.03, a + (i + 1) * h]); turn(m, prof); };
+  shaft(r, 8.0, 9.9);
+  turn(m, [[r, 9.9], [r + 0.08, 9.94], [r + 0.1, 10.1], [r + 0.26, 10.24], [r + 0.34, 10.3], [r + 0.34, 10.42], [r + 0.1, 10.5], [r + 0.1, 10.75], [r + 0.02, 10.84], [r, 10.9]]);
+  shaft(r - 0.02, 10.9, 17.5);
+  turn(m, [[r, 17.5], [r + 0.05, 17.52], [r + 0.05, 17.62], [r, 17.66], [r, 18.1], [r + 0.08, 18.14], [r + 0.1, 18.3], [r, 18.34], [r + 0.12, 18.5], [r + 0.2, 18.72], [r + 0.34, 18.86], [r + 0.4, 19.1], [r + 0.4, 19.26], [r, 19.36]]);
+  shaft(r - 0.08, 19.36, 22.4);
+  p.add(q, x0 + c, 0, -c);
+}
+
+/** plate with scrolls and a helm on the pedestal beside the corner of no. 8. y: foot of the pedestal */
+export function trophy8(p: Part, { x0, y, m }: Place): void {
+  stamp(p, `trophy8${m}`, x0, y, 0, (q) => {
+    q.box(m, -0.36, 0.36, 0, 1.0, 0, 0.24); q.run([[-0.36, 0], [-0.36, 0.24], [0.36, 0.24], [0.36, 0]], [[0.05, 0], [0.05, 0.1], [0, 0.14], [0, 0.82], [0.08, 0.92], [0.12, 1.0], [0.12, 1.06], [-0.2, 1.08]], m);
+    q.detail(0.1, () => { q.ball(m, [0, 1.42, 0.2], [0.16, 0.2, 0.14], 8); for (const s of [-1, 1]) { volute(q, m, s * 0.22, 1.24, 0.2, 0.12, s as 1 | -1, 0.07); leaf(q, m, [s * 0.1, 1.5], [s * 0.3, 1.68], 0.2, 0.16, 0.1, s * 0.05, true); } leaf(q, m, [0, 1.56], [0, 1.86], 0.22, 0.16, 0.12, 0, true); });
+  });
+}
+
+/** fluted pillar of pale stone between the glass fronts of nos. 8 and 10. y: its top */
+export function pillar8(p: Part, { x0, y, m }: Place): void {
+  stamp(p, `pillar8${m}${y}`, x0, 0, 0, (q) => {
+    const w = 0.3, z = 0.3;
+    q.box(m, -w, w, -1, y, 0, z, true);
+    q.detail(0.05, () => { for (let i = -3; i <= 3; i++) q.box(m, i * 0.08 - 0.024, i * 0.08 + 0.024, 0.62, y - 0.5, z, z + 0.03); });
+    q.run([[-w, 0], [-w, z], [w, z], [w, 0]], [[0.06, -1], [0.06, 0.4], [0, 0.5]], m);
+    q.run([[-w, 0], [-w, z], [w, z], [w, 0]], [[0, y - 0.42], [0.05, y - 0.38], [0.05, y - 0.26], [0.1, y - 0.12], [0.14, y - 0.08], [0.14, y], [-0.2, y + 0.01]], m);
+  });
+}
