@@ -85,13 +85,15 @@ export function pack(root: THREE.Object3D, extra: THREE.Material[] = [], stocks 
     moved.add(own.buffer as ArrayBuffer);
     return own;
   };
-  const attribute = (a: THREE.BufferAttribute): PackedAttribute => ({ array: array(a.array), size: a.itemSize, normalized: a.normalized, per: (a as THREE.InstancedBufferAttribute).isInstancedBufferAttribute ? (a as THREE.InstancedBufferAttribute).meshPerAttribute : 0 });
-  const geometry = (g: THREE.BufferGeometry): PackedGeometry => {
+  /** `stock`: a module may keep the shape for its next model */
+  const attribute = (a: THREE.BufferAttribute, stock: boolean): PackedAttribute => ({ array: array(stock ? a.array.slice() : a.array), size: a.itemSize, normalized: a.normalized, per: (a as THREE.InstancedBufferAttribute).isInstancedBufferAttribute ? (a as THREE.InstancedBufferAttribute).meshPerAttribute : 0 });
+  const geometry = (g: THREE.BufferGeometry, stock: boolean): PackedGeometry => {
+    if (Object.values(g.attributes).some((a) => a.count && !a.array.length)) throw new Error('the memory of a shape went with another part of the city');
     if (Object.keys(g.morphAttributes).length) throw new Error('morph targets cannot be sent');
     if (!g.boundingSphere) g.computeBoundingSphere();
     if (!g.boundingBox) g.computeBoundingBox();
     const s = g.boundingSphere!, b = g.boundingBox!;
-    return { attributes: Object.fromEntries(Object.entries(g.attributes).map(([n, a]) => [n, attribute(a as THREE.BufferAttribute)])), index: g.index ? attribute(g.index) : null, groups: g.groups, sphere: [...s.center.toArray(), s.radius], box: [...b.min.toArray(), ...b.max.toArray()] };
+    return { attributes: Object.fromEntries(Object.entries(g.attributes).map(([n, a]) => [n, attribute(a as THREE.BufferAttribute, stock)])), index: g.index ? attribute(g.index, stock) : null, groups: g.groups, sphere: [...s.center.toArray(), s.radius], box: [...b.min.toArray(), ...b.max.toArray()] };
   };
   const texture = (t: THREE.Texture): PackedTexture => {
     const { width, height, data } = t.image as { width: number; height: number; data?: Uint8Array };
@@ -123,11 +125,11 @@ export function pack(root: THREE.Object3D, extra: THREE.Material[] = [], stocks 
     const shape = m.userData.shape as Result | undefined;
     if (shape) for (const a of memoryOf(shape)) moved.add(a);
     const twins = shapesIn(m);
-    const shapeOf = (g: THREE.BufferGeometry) => once(g, out.geometries, geometry);
+    const shapeOf = (g: THREE.BufferGeometry) => once(g, out.geometries, (h) => geometry(h, m.isInstancedMesh));
     out.meshes.push({
       name: m.name,
       matrix: m.matrixWorld.toArray(),
-      geometry: shape ? -1 : once(m.geometry, out.geometries, geometry),
+      geometry: shape ? -1 : shapeOf(m.geometry),
       material: Array.isArray(m.material) ? m.material.map(mat) : mat(m.material),
       flags: { castShadow: m.castShadow, receiveShadow: m.receiveShadow, renderOrder: m.renderOrder, visible: m.visible, frustumCulled: m.frustumCulled },
       userData: m.userData,

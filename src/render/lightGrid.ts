@@ -314,6 +314,9 @@ void main() {
     scene.overrideMaterial = heightMat;
     renderer.setRenderTarget(top);
     renderer.clear();
+    // where nothing stands the ground counts, and that lies below zero down by the canal
+    const gl = renderer.getContext() as WebGL2RenderingContext;
+    gl.clearBufferfv(gl.COLOR, 0, [-500, 0, 0, 1]);
     renderer.render(scene, above);
     Object.assign(scene, { background, fog, overrideMaterial });
     for (const o of hidden) o.visible = true;

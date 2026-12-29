@@ -16,7 +16,7 @@ import { groupBuildings, landmarkOf } from './landmarks';
 import { createHighlighter } from './geometry/buildings';
 import { openRoofs, prepare, recordsOf, type ContextMeta } from './geometry/houseWorks';
 import type { ShopData } from './geometry/shopfronts';
-import { roofKeys, type Roofs } from './geometry/roofModel';
+import { roofKeys, roofTone, type Roofs } from './geometry/roofModel';
 import { isStand } from './geometry/stands';
 import { createCutaway, depthFor, patch } from './geometry/cutaway';
 import { indexFootprints } from './geometry/footprints';
@@ -924,7 +924,8 @@ async function init() {
   pipeline.prepare(scene, controller.camera);
   painter.prepare(pipeline.sceneTarget);
   go();
-  const makeStands = (ahead?: boolean) => sections.standIns(allBuildings, ((keys) => (i: number) => roofs?.colors.get(keys[i]))(roofKeys(allBuildings)), ahead);
+  const roofOf = roofKeys(allBuildings);
+  const makeStands = (ahead?: boolean) => sections.standIns(allBuildings, (i) => ({ wall: facades[allBuildings[i].id]?.wall, roof: roofTone(roofs, roofOf[i]) }), ahead);
   /** While the workers build the last parts, all that the first picture needs besides them. */
   const rehearse = async () => {
     await makeStands(true);

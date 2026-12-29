@@ -302,12 +302,12 @@ export class Sections {
   private readonly plain = new Map<Section, THREE.Mesh>();
   private readonly rough = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
   /** A plain block for each house that is still to come. `ahead`: made before they are needed, for the parts out of view */
-  async standIns(buildings: BuildingRecord[], roofs: (i: number) => string | undefined, ahead = false): Promise<Map<Section, THREE.Mesh>> {
+  async standIns(buildings: BuildingRecord[], colors: Colors, ahead = false): Promise<Map<Section, THREE.Mesh>> {
     const { area } = this.host.views()[0];
     for (const s of this.list) {
       if (!s.records.length || this.arrived.has(s) || this.plain.has(s) || (ahead && shows(area, s))) continue;
       if (due()) await breath();
-      this.plain.set(s, new THREE.Mesh(blocks(s.records, buildings, roofs), this.rough));
+      this.plain.set(s, new THREE.Mesh(blocks(s.records, buildings, colors), this.rough));
     }
     const out = new Map([...this.plain].filter(([s]) => !this.arrived.has(s)));
     if (!ahead) this.plain.clear();
@@ -315,8 +315,15 @@ export class Sections {
   }
 }
 
+/** measured colours of a house, if there are any */
+export type Colors = (i: number) => { wall?: string; roof?: THREE.Color };
+/** A block has no windows, no slopes in the shade and none of the pictures of tiles and render, all of which make a house darker and greyer than its paint. */
+const dull = (c: THREE.Color, light: number, grey: number): THREE.Color => {
+  const l = (c.r * 0.3 + c.g * 0.55 + c.b * 0.15) * light;
+  return c.multiplyScalar(light).lerp(new THREE.Color(l, l, l), grey);
+};
 /** Upright walls and a flat top. */
-function blocks(list: number[], buildings: BuildingRecord[], roofs: (i: number) => string | undefined): THREE.BufferGeometry {
+function blocks(list: number[], buildings: BuildingRecord[], colors: Colors): THREE.BufferGeometry {
   const pos: number[] = [], nor: number[] = [], col: number[] = [], ids: number[] = [];
   const put = (x: number, y: number, z: number, n: readonly [number, number, number], c: THREE.Color, id: number) => {
     pos.push(x, y, z);
@@ -329,7 +336,7 @@ function blocks(list: number[], buildings: BuildingRecord[], roofs: (i: number) 
     if (b.outer.length < 3) continue;
     // a little lower than the eaves and ridges would be
     const top = base + b.h - (b.roofShape === 'flat' ? 0 : Math.min(3, b.h * 0.15)), foot = b.minH > 2 ? base + b.minH : base - 4;
-    const wall = resolveWallColor(b), roof = resolveRoofColor(b, undefined, roofs(i));
+    const known = colors(i), wall = dull(known.wall ? new THREE.Color(known.wall) : resolveWallColor(b), 0.75, 0.1), roof = dull(known.roof ?? resolveRoofColor(b), 0.65, 0.2);
     for (const ring of [b.outer, ...b.holes]) {
       const turn = Math.sign(ring.reduce((s, [x, z], k) => s + x * ring[(k + 1) % ring.length][1] - ring[(k + 1) % ring.length][0] * z, 0)) * (ring === b.outer ? 1 : -1);
       ring.forEach(([ax, az], k) => {

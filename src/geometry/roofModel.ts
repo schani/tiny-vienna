@@ -185,6 +185,20 @@ export const reverseOutline = (edges: OutlineEdge[]): OutlineEdge[] =>
 
 export const ringArea = (ring: Pt2[]) => Math.abs(ring.reduce((s, [x, z], i) => s + x * ring[(i + 1) % ring.length][1] - ring[(i + 1) % ring.length][0] * z, 0)) / 2;
 
+/** what a roof looks like from afar: the mean of its faces */
+export function roofTone(roofs: Roofs | null, key: string): THREE.Color | undefined {
+  const flat = roofs?.colors.get(key), faces = roofs?.models.get(key)?.faces;
+  if (!faces?.length) return flat ? new THREE.Color(flat) : undefined;
+  const sum = new THREE.Color(0, 0, 0);
+  let all = 0;
+  for (const f of faces) {
+    const area = ringArea(f.rings[0]);
+    sum.add(f.color.clone().multiplyScalar(area));
+    all += area;
+  }
+  return all ? sum.multiplyScalar(1 / all) : undefined;
+}
+
 /** records with the height and kind of roof the model shows */
 export function withRealHeights(buildings: BuildingRecord[], roofs: Roofs | null): BuildingRecord[] {
   const keys = roofKeys(buildings);
