@@ -438,6 +438,7 @@ export function frontMeshes(parts: Array<{ part: Part; index: number }>): { list
   clearStamps();
   const list = [...lots.values()].map(({ mat, fine, shadow, geos }) => {
     const mesh = new THREE.Mesh(geos.length > 1 ? mergeGeometries(geos) : geos[0], mat);
+    mesh.name = 'front';
     mesh.castShadow = shadow;
     mesh.receiveShadow = true;
     if (fine) mesh.userData.fine = fine;
