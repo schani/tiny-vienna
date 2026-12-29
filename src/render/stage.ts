@@ -1028,7 +1028,7 @@ export class Stage {
     s.gHorizon.value.copy(G.gHorizon.value);
     s.uPower.value = G.gSkyPower.value;
     s.uTime.value = G.gTime.value;
-    s.uCover.value = 1 - G.gClouds.value / Math.max(0.05, 0.42 * (1 - night)) * 0.72;
+    s.uCover.value = 1 - G.gClouds.value / Math.max(0.05, 0.42 * (1 - night)) * 0.86;
     if (night > 0.95) s.uCover.value = 0.4;
     s.uNight.value = night;
     this.stamp(this.heaven, target);

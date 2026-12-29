@@ -45,7 +45,9 @@ void main() {
   vec4 far = uWorld * vec4( vAt, 1.0, 1.0 );
   vec3 d = normalize( far.xyz / far.w - uEye );
   float up = max( d.y, 0.0 );
-  vec3 c = mix( gHorizon, gZenith, pow( up, 0.5 ) );
+  // clear air is a deep blue overhead, and whitish only along the roofs
+  float blue = ( 1.0 - uNight ) * ( 1.0 - uCover ) * smoothstep( 0.05, 0.3, uTowards.y );
+  vec3 c = mix( mix( gHorizon, gZenith, 0.55 * blue ), mix( gZenith, gZenith * gZenith * vec3( 1.3, 1.25, 1.1 ), 0.75 * blue ), pow( up, mix( 0.5, 0.42, blue ) ) );
   float near = max( dot( d, uTowards ), 0.0 );
   float day = 1.0 - uNight;
   c += uSunColor * ( 0.05 * pow( near, 8.0 ) + 0.16 * pow( near, 90.0 ) ) * day * ( 1.0 - 0.8 * uCover );

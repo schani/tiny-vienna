@@ -57,7 +57,7 @@ import type { Gaze, Turf } from './geometry/turf';
 import { compiled, isConstant, unify } from './render/programs';
 import { createMirror, type Mirror } from './render/mirror';
 import { sampleMaterials } from './render/samples';
-import { fetchScans } from './render/scans';
+import { fetchScans, SCANS } from './render/scans';
 import { breath, due } from './render/breath';
 import type { GridLamp } from './render/lightGrid';
 import { eveningAt, seasonOf, type Season, type Weather } from './render/sky';
@@ -958,7 +958,7 @@ async function init() {
   if (params.has('satellite')) setSatellite(true);
   atmosphere.update(0, controller.camera, controller.zoom, false, true);
 
-  (window as unknown as Record<string, unknown>).__tinyWien = { sections, scenes, controller, cutaway, living, applyMood, setClock, setSeason, setWeather, atmosphere, grid, stage, satellite, G, pipeline, data, scene, renderer, tour, walk, setWalk, indoors, facade };
+  (window as unknown as Record<string, unknown>).__tinyWien = { sections, scenes, controller, cutaway, living, applyMood, setClock, setSeason, setWeather, atmosphere, grid, stage, satellite, G, SCANS, pipeline, data, scene, renderer, tour, walk, setWalk, indoors, facade };
 
   // the parts may come in now; what is in view has to stand before the picture gives way to the city
   pipeline.prepare(scene, controller.camera);
@@ -1089,12 +1089,12 @@ async function init() {
     facade.update(camera.position);
     // by day eyes get used to the shade of a narrow street, and faster to the light at its end
     if (frameCount % 5 === 0 && !indoors.within) pipeline.measure();
-    const shade = pipeline.brightness ? THREE.MathUtils.clamp((SHADE / pipeline.brightness) ** 0.8, 1, 2.6) : 1;
+    const shade = pipeline.brightness ? THREE.MathUtils.clamp((SHADE / pipeline.brightness) ** 0.6, 1, 2) : 1;
     const used = THREE.MathUtils.lerp(shade, 1, Math.max(atmosphere.look.night, indoors.within));
     eyes *= (used / eyes) ** (1 - Math.exp(-dt * (used > eyes ? 1.6 : 3)));
     mow(indoors.within ? null : { x: at.x, z: at.z, ahead: [-e[8] / flat, -e[10] / flat], pixel: [0, (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / pipeline.grid.h], high: 1 });
     G.gLift.value = 1;
-    pipeline.setEyes(indoors.exposure * eyes * THREE.MathUtils.lerp(atmosphere.glare ** -0.4, 1, indoors.within), indoors.within);
+    pipeline.setEyes(indoors.exposure * eyes * THREE.MathUtils.lerp(atmosphere.glare ** -0.4 * THREE.MathUtils.lerp(atmosphere.foot.eyes, 1, atmosphere.look.night), 1, indoors.within), indoors.within);
     pipeline.render((target) => painter.walk(target, camera, atmosphere.look.night, indoors, facade, atmosphere.look.windows));
     air.density = clear;
     G.gMist.value.x = over;

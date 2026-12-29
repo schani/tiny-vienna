@@ -49,6 +49,8 @@ export class Atmosphere {
 
   /** how much stronger than on the map the sun is */
   glare = 1;
+  /** for walkers in clear weather: how much stronger the sun is, how much weaker the light of the sky, and the exposure of their eyes; judged against photographs of the same streets */
+  readonly foot = { sun: 0.6, shade: 0.22, eyes: 0.87 };
 
   /** `jump`: no gentle change of weather */
   update(dt: number, camera: THREE.Camera, zoom: number, flattened: boolean, jump = false): void {
@@ -70,12 +72,13 @@ export class Atmosphere {
 
     const { sun, sky, fill } = this.lights;
     sun.color.copy(l.sun);
-    // on foot the sun stands out against its shade as it does in life, about four to one; the map is gentler
-    this.glare = 1 + 0.55 * G.gLift.value * (1 - l.night) * (1 - Math.max(now.rain, now.snow, now.fog));
+    // on foot the sun stands out against its shade as it does in photographs, about six to one; the map is gentler
+    const harsh = G.gLift.value * (1 - l.night) * (1 - Math.max(now.rain, now.snow, now.fog));
+    this.glare = 1 + this.foot.sun * harsh;
     sun.intensity = l.sunPower * this.glare;
     sky.color.copy(l.skyLight);
     sky.groundColor.copy(l.groundLight);
-    sky.intensity = l.skyPower;
+    sky.intensity = l.skyPower * (1 - this.foot.shade * harsh);
     fill.intensity = l.fill;
     (this.scene.background as THREE.Color).copy(l.background);
     (this.scene.fog as THREE.FogExp2).color.copy(l.horizon).lerp(l.background, 0.5);

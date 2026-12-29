@@ -483,7 +483,7 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
 #if defined( G_PAVED )
       if ( gScanOn[ S_GUSS ] > 0.0 ) {
         // beside a wall in the sun, trodden stone is half as light
-        c *= 0.8 - 0.26 * smoothstep( 0.6, 0.2, seen );
+        c *= 0.86 - 0.1 * smoothstep( 0.6, 0.2, seen );
         return;
       }
 #elif defined( USE_MAP ) && ( defined( G_LAWN ) || defined( G_PATH ) || defined( G_SOIL ) || defined( G_CONCRETE ) )
