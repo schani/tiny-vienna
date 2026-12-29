@@ -1,0 +1,1392 @@
+[
+ {
+  "id": "rathausmann",
+  "subject": "Rathausmann: standard-bearer in the armour of Emperor Maximilian I, holding a flag on a lance",
+  "sculptor": "Alexander Nehr (metalwork), after a model by Franz Gastell",
+  "x": -871.07,
+  "z": -513.66,
+  "y": 92.9,
+  "yaw": 78.9,
+  "height": 3.4,
+  "material": "copper sheet over an iron frame, green",
+  "photos": [
+   "rathausmann-back.jpg",
+   "tower.jpg",
+   "from-the-south.jpg"
+  ],
+  "note": "Figure 3.4 m, with its standard about 5.4 m; stands on the lead cap that is modelled"
+ },
+ {
+  "id": "portal-left",
+  "subject": "Strength (Stärke), allegorical figure beside the main portal",
+  "sculptor": "Franz Gastell",
+  "x": -868.21,
+  "z": -505.35,
+  "y": 5.36,
+  "yaw": 78.9,
+  "height": 3.1,
+  "material": "sandstone",
+  "photos": [
+   "front-distance.jpg",
+   "front-left.jpg"
+  ],
+  "note": "On the tall pedestal that is modelled; which of the two stands left is not certain"
+ },
+ {
+  "id": "portal-right",
+  "subject": "Justice (Gerechtigkeit), allegorical figure beside the main portal",
+  "sculptor": "Franz Gastell",
+  "x": -865.29,
+  "z": -520.27,
+  "y": 5.36,
+  "yaw": 78.9,
+  "height": 3.1,
+  "material": "sandstone",
+  "photos": [
+   "front-distance.jpg",
+   "front-left.jpg"
+  ],
+  "note": "On the tall pedestal that is modelled; which of the two stands left is not certain"
+ },
+ {
+  "id": "tower-rider-front",
+  "subject": "Mounted ruler, high relief",
+  "sculptor": "unknown",
+  "x": -866.55,
+  "z": -512.77,
+  "y": 10.7,
+  "yaw": 78.9,
+  "height": 2.6,
+  "material": "sandstone (relief)",
+  "photos": [
+   "front.jpg",
+   "front-left.jpg"
+  ],
+  "note": "Fills the sunk panel 4.3 m wide and 2.7 m high over the portal arch; x/z is the middle of its back plane. Subject and the two side panels to be checked"
+ },
+ {
+  "id": "tower-front-niche-1",
+  "subject": "Shield-bearer in armour",
+  "sculptor": "unknown",
+  "x": -866.2,
+  "z": -511.04,
+  "y": 30.85,
+  "yaw": 78.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "front.jpg",
+   "front-left.jpg",
+   "detail-a.jpg"
+  ],
+  "note": "Under a gabled canopy; canopy starts 3.0 m above the base"
+ },
+ {
+  "id": "tower-front-niche-2",
+  "subject": "Shield-bearer in armour",
+  "sculptor": "unknown",
+  "x": -865.89,
+  "z": -512.64,
+  "y": 30.85,
+  "yaw": 78.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "front.jpg",
+   "front-left.jpg",
+   "detail-a.jpg"
+  ],
+  "note": "Under a gabled canopy; canopy starts 3.0 m above the base"
+ },
+ {
+  "id": "tower-front-niche-3",
+  "subject": "Shield-bearer in armour",
+  "sculptor": "unknown",
+  "x": -865.57,
+  "z": -514.24,
+  "y": 30.85,
+  "yaw": 78.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "front.jpg",
+   "front-left.jpg",
+   "detail-a.jpg"
+  ],
+  "note": "Under a gabled canopy; canopy starts 3.0 m above the base"
+ },
+ {
+  "id": "tower-front-buttress-left",
+  "subject": "Standing man in historical dress",
+  "sculptor": "unknown",
+  "x": -865.3,
+  "z": -508.86,
+  "y": 31.2,
+  "yaw": 78.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "front.jpg",
+   "front-left.jpg"
+  ],
+  "note": "On the buttress, under a gabled canopy"
+ },
+ {
+  "id": "tower-front-buttress-right",
+  "subject": "Standing man in historical dress",
+  "sculptor": "unknown",
+  "x": -863.92,
+  "z": -515.92,
+  "y": 31.2,
+  "yaw": 78.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "front.jpg",
+   "front-left.jpg"
+  ],
+  "note": "On the buttress, under a gabled canopy"
+ },
+ {
+  "id": "tower-rider-north",
+  "subject": "Mounted ruler, high relief",
+  "sculptor": "unknown",
+  "x": -870.18,
+  "z": -518.17,
+  "y": 10.7,
+  "yaw": 168.9,
+  "height": 2.6,
+  "material": "sandstone (relief)",
+  "photos": [
+   "front.jpg",
+   "front-left.jpg"
+  ],
+  "note": "Fills the sunk panel 4.3 m wide and 2.7 m high over the portal arch; x/z is the middle of its back plane. Subject and the two side panels to be checked"
+ },
+ {
+  "id": "tower-north-niche-1",
+  "subject": "Shield-bearer in armour",
+  "sculptor": "unknown",
+  "x": -868.45,
+  "z": -518.52,
+  "y": 30.85,
+  "yaw": 168.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "front.jpg",
+   "front-left.jpg",
+   "detail-a.jpg"
+  ],
+  "note": "Under a gabled canopy; canopy starts 3.0 m above the base"
+ },
+ {
+  "id": "tower-north-niche-2",
+  "subject": "Shield-bearer in armour",
+  "sculptor": "unknown",
+  "x": -870.05,
+  "z": -518.84,
+  "y": 30.85,
+  "yaw": 168.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "front.jpg",
+   "front-left.jpg",
+   "detail-a.jpg"
+  ],
+  "note": "Under a gabled canopy; canopy starts 3.0 m above the base"
+ },
+ {
+  "id": "tower-north-niche-3",
+  "subject": "Shield-bearer in armour",
+  "sculptor": "unknown",
+  "x": -871.65,
+  "z": -519.15,
+  "y": 30.85,
+  "yaw": 168.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "front.jpg",
+   "front-left.jpg",
+   "detail-a.jpg"
+  ],
+  "note": "Under a gabled canopy; canopy starts 3.0 m above the base"
+ },
+ {
+  "id": "tower-north-buttress-left",
+  "subject": "Standing man in historical dress",
+  "sculptor": "unknown",
+  "x": -866.27,
+  "z": -519.42,
+  "y": 31.2,
+  "yaw": 168.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "front.jpg",
+   "front-left.jpg"
+  ],
+  "note": "On the buttress, under a gabled canopy"
+ },
+ {
+  "id": "tower-north-buttress-right",
+  "subject": "Standing man in historical dress",
+  "sculptor": "unknown",
+  "x": -873.34,
+  "z": -520.81,
+  "y": 31.2,
+  "yaw": 168.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "front.jpg",
+   "front-left.jpg"
+  ],
+  "note": "On the buttress, under a gabled canopy"
+ },
+ {
+  "id": "tower-rider-south",
+  "subject": "Mounted ruler, high relief",
+  "sculptor": "unknown",
+  "x": -871.95,
+  "z": -509.14,
+  "y": 10.7,
+  "yaw": 348.9,
+  "height": 2.6,
+  "material": "sandstone (relief)",
+  "photos": [
+   "front.jpg",
+   "front-left.jpg"
+  ],
+  "note": "Fills the sunk panel 4.3 m wide and 2.7 m high over the portal arch; x/z is the middle of its back plane. Subject and the two side panels to be checked"
+ },
+ {
+  "id": "tower-south-niche-1",
+  "subject": "Shield-bearer in armour",
+  "sculptor": "unknown",
+  "x": -873.68,
+  "z": -508.79,
+  "y": 30.85,
+  "yaw": 348.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "front.jpg",
+   "front-left.jpg",
+   "detail-a.jpg"
+  ],
+  "note": "Under a gabled canopy; canopy starts 3.0 m above the base"
+ },
+ {
+  "id": "tower-south-niche-2",
+  "subject": "Shield-bearer in armour",
+  "sculptor": "unknown",
+  "x": -872.08,
+  "z": -508.47,
+  "y": 30.85,
+  "yaw": 348.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "front.jpg",
+   "front-left.jpg",
+   "detail-a.jpg"
+  ],
+  "note": "Under a gabled canopy; canopy starts 3.0 m above the base"
+ },
+ {
+  "id": "tower-south-niche-3",
+  "subject": "Shield-bearer in armour",
+  "sculptor": "unknown",
+  "x": -870.48,
+  "z": -508.16,
+  "y": 30.85,
+  "yaw": 348.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "front.jpg",
+   "front-left.jpg",
+   "detail-a.jpg"
+  ],
+  "note": "Under a gabled canopy; canopy starts 3.0 m above the base"
+ },
+ {
+  "id": "tower-south-buttress-left",
+  "subject": "Standing man in historical dress",
+  "sculptor": "unknown",
+  "x": -875.86,
+  "z": -507.89,
+  "y": 31.2,
+  "yaw": 348.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "front.jpg",
+   "front-left.jpg"
+  ],
+  "note": "On the buttress, under a gabled canopy"
+ },
+ {
+  "id": "tower-south-buttress-right",
+  "subject": "Standing man in historical dress",
+  "sculptor": "unknown",
+  "x": -868.8,
+  "z": -506.51,
+  "y": 31.2,
+  "yaw": 348.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "front.jpg",
+   "front-left.jpg"
+  ],
+  "note": "On the buttress, under a gabled canopy"
+ },
+ {
+  "id": "small-tower-1-front-left",
+  "subject": "Standing figure in the dress of a citizen or guild, not identified",
+  "sculptor": "unknown",
+  "x": -882.12,
+  "z": -474.22,
+  "y": 30.85,
+  "yaw": 78.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "small-tower.jpg",
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "Corner of the open storey, under a gabled canopy; towers counted from the left"
+ },
+ {
+  "id": "small-tower-1-front-right",
+  "subject": "Standing figure in the dress of a citizen or guild, not identified",
+  "sculptor": "unknown",
+  "x": -881.3,
+  "z": -478.4,
+  "y": 30.85,
+  "yaw": 78.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "small-tower.jpg",
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "Corner of the open storey, under a gabled canopy; towers counted from the left"
+ },
+ {
+  "id": "small-tower-1-north-left",
+  "subject": "Standing figure in the dress of a citizen or guild, not identified",
+  "sculptor": "unknown",
+  "x": -882.09,
+  "z": -479.57,
+  "y": 30.85,
+  "yaw": 168.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "small-tower.jpg",
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "Corner of the open storey, under a gabled canopy; towers counted from the left"
+ },
+ {
+  "id": "small-tower-1-north-right",
+  "subject": "Standing figure in the dress of a citizen or guild, not identified",
+  "sculptor": "unknown",
+  "x": -886.27,
+  "z": -480.39,
+  "y": 30.85,
+  "yaw": 168.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "small-tower.jpg",
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "Corner of the open storey, under a gabled canopy; towers counted from the left"
+ },
+ {
+  "id": "small-tower-1-south-left",
+  "subject": "Standing figure in the dress of a citizen or guild, not identified",
+  "sculptor": "unknown",
+  "x": -887.48,
+  "z": -474.25,
+  "y": 30.85,
+  "yaw": 348.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "small-tower.jpg",
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "Corner of the open storey, under a gabled canopy; towers counted from the left"
+ },
+ {
+  "id": "small-tower-1-south-right",
+  "subject": "Standing figure in the dress of a citizen or guild, not identified",
+  "sculptor": "unknown",
+  "x": -883.3,
+  "z": -473.43,
+  "y": 30.85,
+  "yaw": 348.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "small-tower.jpg",
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "Corner of the open storey, under a gabled canopy; towers counted from the left"
+ },
+ {
+  "id": "small-tower-2-front-left",
+  "subject": "Standing figure in the dress of a citizen or guild, not identified",
+  "sculptor": "unknown",
+  "x": -878.61,
+  "z": -492.17,
+  "y": 30.85,
+  "yaw": 78.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "small-tower.jpg",
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "Corner of the open storey, under a gabled canopy; towers counted from the left"
+ },
+ {
+  "id": "small-tower-2-front-right",
+  "subject": "Standing figure in the dress of a citizen or guild, not identified",
+  "sculptor": "unknown",
+  "x": -877.79,
+  "z": -496.36,
+  "y": 30.85,
+  "yaw": 78.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "small-tower.jpg",
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "Corner of the open storey, under a gabled canopy; towers counted from the left"
+ },
+ {
+  "id": "small-tower-2-north-left",
+  "subject": "Standing figure in the dress of a citizen or guild, not identified",
+  "sculptor": "unknown",
+  "x": -878.58,
+  "z": -497.53,
+  "y": 30.85,
+  "yaw": 168.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "small-tower.jpg",
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "Corner of the open storey, under a gabled canopy; towers counted from the left"
+ },
+ {
+  "id": "small-tower-2-north-right",
+  "subject": "Standing figure in the dress of a citizen or guild, not identified",
+  "sculptor": "unknown",
+  "x": -882.76,
+  "z": -498.35,
+  "y": 30.85,
+  "yaw": 168.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "small-tower.jpg",
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "Corner of the open storey, under a gabled canopy; towers counted from the left"
+ },
+ {
+  "id": "small-tower-2-south-left",
+  "subject": "Standing figure in the dress of a citizen or guild, not identified",
+  "sculptor": "unknown",
+  "x": -883.96,
+  "z": -492.2,
+  "y": 30.85,
+  "yaw": 348.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "small-tower.jpg",
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "Corner of the open storey, under a gabled canopy; towers counted from the left"
+ },
+ {
+  "id": "small-tower-2-south-right",
+  "subject": "Standing figure in the dress of a citizen or guild, not identified",
+  "sculptor": "unknown",
+  "x": -879.78,
+  "z": -491.39,
+  "y": 30.85,
+  "yaw": 348.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "small-tower.jpg",
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "Corner of the open storey, under a gabled canopy; towers counted from the left"
+ },
+ {
+  "id": "small-tower-3-front-left",
+  "subject": "Standing figure in the dress of a citizen or guild, not identified",
+  "sculptor": "unknown",
+  "x": -870.77,
+  "z": -532.21,
+  "y": 30.85,
+  "yaw": 78.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "small-tower.jpg",
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "Corner of the open storey, under a gabled canopy; towers counted from the left"
+ },
+ {
+  "id": "small-tower-3-front-right",
+  "subject": "Standing figure in the dress of a citizen or guild, not identified",
+  "sculptor": "unknown",
+  "x": -869.95,
+  "z": -536.39,
+  "y": 30.85,
+  "yaw": 78.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "small-tower.jpg",
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "Corner of the open storey, under a gabled canopy; towers counted from the left"
+ },
+ {
+  "id": "small-tower-3-north-left",
+  "subject": "Standing figure in the dress of a citizen or guild, not identified",
+  "sculptor": "unknown",
+  "x": -870.74,
+  "z": -537.57,
+  "y": 30.85,
+  "yaw": 168.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "small-tower.jpg",
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "Corner of the open storey, under a gabled canopy; towers counted from the left"
+ },
+ {
+  "id": "small-tower-3-north-right",
+  "subject": "Standing figure in the dress of a citizen or guild, not identified",
+  "sculptor": "unknown",
+  "x": -874.92,
+  "z": -538.39,
+  "y": 30.85,
+  "yaw": 168.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "small-tower.jpg",
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "Corner of the open storey, under a gabled canopy; towers counted from the left"
+ },
+ {
+  "id": "small-tower-3-south-left",
+  "subject": "Standing figure in the dress of a citizen or guild, not identified",
+  "sculptor": "unknown",
+  "x": -876.12,
+  "z": -532.24,
+  "y": 30.85,
+  "yaw": 348.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "small-tower.jpg",
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "Corner of the open storey, under a gabled canopy; towers counted from the left"
+ },
+ {
+  "id": "small-tower-3-south-right",
+  "subject": "Standing figure in the dress of a citizen or guild, not identified",
+  "sculptor": "unknown",
+  "x": -871.94,
+  "z": -531.43,
+  "y": 30.85,
+  "yaw": 348.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "small-tower.jpg",
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "Corner of the open storey, under a gabled canopy; towers counted from the left"
+ },
+ {
+  "id": "small-tower-4-front-left",
+  "subject": "Standing figure in the dress of a citizen or guild, not identified",
+  "sculptor": "unknown",
+  "x": -867.25,
+  "z": -550.17,
+  "y": 30.85,
+  "yaw": 78.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "small-tower.jpg",
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "Corner of the open storey, under a gabled canopy; towers counted from the left"
+ },
+ {
+  "id": "small-tower-4-front-right",
+  "subject": "Standing figure in the dress of a citizen or guild, not identified",
+  "sculptor": "unknown",
+  "x": -866.43,
+  "z": -554.35,
+  "y": 30.85,
+  "yaw": 78.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "small-tower.jpg",
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "Corner of the open storey, under a gabled canopy; towers counted from the left"
+ },
+ {
+  "id": "small-tower-4-north-left",
+  "subject": "Standing figure in the dress of a citizen or guild, not identified",
+  "sculptor": "unknown",
+  "x": -867.22,
+  "z": -555.53,
+  "y": 30.85,
+  "yaw": 168.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "small-tower.jpg",
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "Corner of the open storey, under a gabled canopy; towers counted from the left"
+ },
+ {
+  "id": "small-tower-4-north-right",
+  "subject": "Standing figure in the dress of a citizen or guild, not identified",
+  "sculptor": "unknown",
+  "x": -871.4,
+  "z": -556.35,
+  "y": 30.85,
+  "yaw": 168.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "small-tower.jpg",
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "Corner of the open storey, under a gabled canopy; towers counted from the left"
+ },
+ {
+  "id": "small-tower-4-south-left",
+  "subject": "Standing figure in the dress of a citizen or guild, not identified",
+  "sculptor": "unknown",
+  "x": -872.6,
+  "z": -550.2,
+  "y": 30.85,
+  "yaw": 348.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "small-tower.jpg",
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "Corner of the open storey, under a gabled canopy; towers counted from the left"
+ },
+ {
+  "id": "small-tower-4-south-right",
+  "subject": "Standing figure in the dress of a citizen or guild, not identified",
+  "sculptor": "unknown",
+  "x": -868.42,
+  "z": -549.38,
+  "y": 30.85,
+  "yaw": 348.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "small-tower.jpg",
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "Corner of the open storey, under a gabled canopy; towers counted from the left"
+ },
+ {
+  "id": "loggia-1",
+  "subject": "Standing draped figure, not identified",
+  "sculptor": "unknown",
+  "x": -880.93,
+  "z": -483.45,
+  "y": 30.55,
+  "yaw": 78.9,
+  "height": 2.3,
+  "material": "sandstone",
+  "photos": [
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "On the pedestal in the balustrade over the loggia, counted from the left"
+ },
+ {
+  "id": "loggia-2",
+  "subject": "Standing draped figure, not identified",
+  "sculptor": "unknown",
+  "x": -880.16,
+  "z": -487.35,
+  "y": 30.55,
+  "yaw": 78.9,
+  "height": 2.3,
+  "material": "sandstone",
+  "photos": [
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "On the pedestal in the balustrade over the loggia, counted from the left"
+ },
+ {
+  "id": "loggia-3",
+  "subject": "Standing draped figure, not identified",
+  "sculptor": "unknown",
+  "x": -877.47,
+  "z": -501.12,
+  "y": 30.55,
+  "yaw": 78.9,
+  "height": 2.3,
+  "material": "sandstone",
+  "photos": [
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "On the pedestal in the balustrade over the loggia, counted from the left"
+ },
+ {
+  "id": "loggia-4",
+  "subject": "Standing draped figure, not identified",
+  "sculptor": "unknown",
+  "x": -876.76,
+  "z": -504.72,
+  "y": 30.55,
+  "yaw": 78.9,
+  "height": 2.3,
+  "material": "sandstone",
+  "photos": [
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "On the pedestal in the balustrade over the loggia, counted from the left"
+ },
+ {
+  "id": "loggia-5",
+  "subject": "Standing draped figure, not identified",
+  "sculptor": "unknown",
+  "x": -872.97,
+  "z": -524.08,
+  "y": 30.55,
+  "yaw": 78.9,
+  "height": 2.3,
+  "material": "sandstone",
+  "photos": [
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "On the pedestal in the balustrade over the loggia, counted from the left"
+ },
+ {
+  "id": "loggia-6",
+  "subject": "Standing draped figure, not identified",
+  "sculptor": "unknown",
+  "x": -872.26,
+  "z": -527.68,
+  "y": 30.55,
+  "yaw": 78.9,
+  "height": 2.3,
+  "material": "sandstone",
+  "photos": [
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "On the pedestal in the balustrade over the loggia, counted from the left"
+ },
+ {
+  "id": "loggia-7",
+  "subject": "Standing draped figure, not identified",
+  "sculptor": "unknown",
+  "x": -869.57,
+  "z": -541.45,
+  "y": 30.55,
+  "yaw": 78.9,
+  "height": 2.3,
+  "material": "sandstone",
+  "photos": [
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "On the pedestal in the balustrade over the loggia, counted from the left"
+ },
+ {
+  "id": "loggia-8",
+  "subject": "Standing draped figure, not identified",
+  "sculptor": "unknown",
+  "x": -868.81,
+  "z": -545.35,
+  "y": 30.55,
+  "yaw": 78.9,
+  "height": 2.3,
+  "material": "sandstone",
+  "photos": [
+   "front-left.jpg",
+   "front.jpg"
+  ],
+  "note": "On the pedestal in the balustrade over the loggia, counted from the left"
+ },
+ {
+  "id": "west-1",
+  "subject": "Draped woman, arm across the chest",
+  "sculptor": "unknown",
+  "x": -1003.01,
+  "z": -547.34,
+  "y": 31.5,
+  "yaw": 258.9,
+  "height": 2.3,
+  "material": "sandstone",
+  "photos": [
+   "west-upper.jpg",
+   "west.jpg"
+  ],
+  "note": "Balustrade over the hall windows of the west front, counted from the left as seen from the square; attributes read from the photograph"
+ },
+ {
+  "id": "west-2",
+  "subject": "Draped woman with a book or tablet",
+  "sculptor": "unknown",
+  "x": -1003.75,
+  "z": -543.56,
+  "y": 31.5,
+  "yaw": 258.9,
+  "height": 2.3,
+  "material": "sandstone",
+  "photos": [
+   "west-upper.jpg",
+   "west.jpg"
+  ],
+  "note": "Balustrade over the hall windows of the west front, counted from the left as seen from the square; attributes read from the photograph"
+ },
+ {
+  "id": "west-3",
+  "subject": "Crowned woman with sceptre and shield",
+  "sculptor": "unknown",
+  "x": -1004.49,
+  "z": -539.79,
+  "y": 31.5,
+  "yaw": 258.9,
+  "height": 2.3,
+  "material": "sandstone",
+  "photos": [
+   "west-upper.jpg",
+   "west.jpg"
+  ],
+  "note": "Balustrade over the hall windows of the west front, counted from the left as seen from the square; attributes read from the photograph"
+ },
+ {
+  "id": "west-4",
+  "subject": "Draped woman seen in three-quarter view",
+  "sculptor": "unknown",
+  "x": -1005.23,
+  "z": -536.01,
+  "y": 31.5,
+  "yaw": 258.9,
+  "height": 2.3,
+  "material": "sandstone",
+  "photos": [
+   "west-upper.jpg",
+   "west.jpg"
+  ],
+  "note": "Balustrade over the hall windows of the west front, counted from the left as seen from the square; attributes read from the photograph"
+ },
+ {
+  "id": "west-5",
+  "subject": "Draped woman with raised arm",
+  "sculptor": "unknown",
+  "x": -1005.97,
+  "z": -532.23,
+  "y": 31.5,
+  "yaw": 258.9,
+  "height": 2.3,
+  "material": "sandstone",
+  "photos": [
+   "west-upper.jpg",
+   "west.jpg"
+  ],
+  "note": "Balustrade over the hall windows of the west front, counted from the left as seen from the square; attributes read from the photograph"
+ },
+ {
+  "id": "north-left",
+  "subject": "Man in historical dress",
+  "sculptor": "unknown",
+  "x": -922.45,
+  "z": -602.75,
+  "y": 30.35,
+  "yaw": 168.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "north-side.jpg"
+  ],
+  "note": "Balustrade in the middle of the side front; no clear photograph, assumed like the south front"
+ },
+ {
+  "id": "north-right",
+  "subject": "Man in historical dress",
+  "sculptor": "unknown",
+  "x": -927.16,
+  "z": -603.67,
+  "y": 30.35,
+  "yaw": 168.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "north-side.jpg"
+  ],
+  "note": "Balustrade in the middle of the side front; no clear photograph, assumed like the south front"
+ },
+ {
+  "id": "south-left",
+  "subject": "Man in historical dress",
+  "sculptor": "unknown",
+  "x": -956.97,
+  "z": -451.45,
+  "y": 30.35,
+  "yaw": 348.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "side-front.jpg"
+  ],
+  "note": "Balustrade in the middle of the side front"
+ },
+ {
+  "id": "south-right",
+  "subject": "Man in historical dress",
+  "sculptor": "unknown",
+  "x": -952.26,
+  "z": -450.52,
+  "y": 30.35,
+  "yaw": 348.9,
+  "height": 2.4,
+  "material": "sandstone",
+  "photos": [
+   "side-front.jpg"
+  ],
+  "note": "Balustrade in the middle of the side front"
+ },
+ {
+  "id": "west-tower-north-left",
+  "subject": "Man in armour or historical dress",
+  "sculptor": "unknown",
+  "x": -1002.61,
+  "z": -558.37,
+  "y": 33.45,
+  "yaw": 258.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "west-upper.jpg",
+   "west.jpg"
+  ],
+  "note": "Corner of the statue storey, under a gabled canopy; subject not identified"
+ },
+ {
+  "id": "west-tower-north-right",
+  "subject": "Draped woman",
+  "sculptor": "unknown",
+  "x": -1003.84,
+  "z": -552.09,
+  "y": 33.45,
+  "yaw": 258.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "west-upper.jpg",
+   "west.jpg"
+  ],
+  "note": "Corner of the statue storey, under a gabled canopy; subject not identified"
+ },
+ {
+  "id": "west-tower-north-right-side",
+  "subject": "Standing figure",
+  "sculptor": "unknown",
+  "x": -1003.05,
+  "z": -550.91,
+  "y": 33.45,
+  "yaw": 348.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "west-upper.jpg",
+   "west.jpg"
+  ],
+  "note": "Corner of the statue storey, under a gabled canopy; subject not identified"
+ },
+ {
+  "id": "west-tower-north-left-side",
+  "subject": "Standing figure",
+  "sculptor": "unknown",
+  "x": -1001.43,
+  "z": -559.16,
+  "y": 33.45,
+  "yaw": 168.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "west-upper.jpg",
+   "west.jpg"
+  ],
+  "note": "Corner of the statue storey, under a gabled canopy; subject not identified"
+ },
+ {
+  "id": "west-tower-south-left",
+  "subject": "Man in armour or historical dress",
+  "sculptor": "unknown",
+  "x": -1008.53,
+  "z": -528.14,
+  "y": 33.45,
+  "yaw": 258.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "west-upper.jpg",
+   "west.jpg"
+  ],
+  "note": "Corner of the statue storey, under a gabled canopy; subject not identified"
+ },
+ {
+  "id": "west-tower-south-right",
+  "subject": "Draped woman",
+  "sculptor": "unknown",
+  "x": -1009.76,
+  "z": -521.86,
+  "y": 33.45,
+  "yaw": 258.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "west-upper.jpg",
+   "west.jpg"
+  ],
+  "note": "Corner of the statue storey, under a gabled canopy; subject not identified"
+ },
+ {
+  "id": "west-tower-south-right-side",
+  "subject": "Standing figure",
+  "sculptor": "unknown",
+  "x": -1008.97,
+  "z": -520.69,
+  "y": 33.45,
+  "yaw": 348.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "west-upper.jpg",
+   "west.jpg"
+  ],
+  "note": "Corner of the statue storey, under a gabled canopy; subject not identified"
+ },
+ {
+  "id": "west-tower-south-left-side",
+  "subject": "Standing figure",
+  "sculptor": "unknown",
+  "x": -1007.35,
+  "z": -528.93,
+  "y": 33.45,
+  "yaw": 168.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "west-upper.jpg",
+   "west.jpg"
+  ],
+  "note": "Corner of the statue storey, under a gabled canopy; subject not identified"
+ },
+ {
+  "id": "north-tower-east-left",
+  "subject": "Man in armour or historical dress",
+  "sculptor": "unknown",
+  "x": -910.25,
+  "z": -601.3,
+  "y": 33.45,
+  "yaw": 168.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "side-front.jpg"
+  ],
+  "note": "Corner of the statue storey, under a gabled canopy; subject not identified"
+ },
+ {
+  "id": "north-tower-east-right",
+  "subject": "Draped woman",
+  "sculptor": "unknown",
+  "x": -916.53,
+  "z": -602.53,
+  "y": 33.45,
+  "yaw": 168.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "side-front.jpg"
+  ],
+  "note": "Corner of the statue storey, under a gabled canopy; subject not identified"
+ },
+ {
+  "id": "north-tower-east-right-side",
+  "subject": "Standing figure",
+  "sculptor": "unknown",
+  "x": -917.71,
+  "z": -601.74,
+  "y": 33.45,
+  "yaw": 258.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "side-front.jpg"
+  ],
+  "note": "Corner of the statue storey, under a gabled canopy; subject not identified"
+ },
+ {
+  "id": "north-tower-east-left-side",
+  "subject": "Standing figure",
+  "sculptor": "unknown",
+  "x": -909.47,
+  "z": -600.13,
+  "y": 33.45,
+  "yaw": 78.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "side-front.jpg"
+  ],
+  "note": "Corner of the statue storey, under a gabled canopy; subject not identified"
+ },
+ {
+  "id": "north-tower-west-left",
+  "subject": "Man in armour or historical dress",
+  "sculptor": "unknown",
+  "x": -932.73,
+  "z": -605.7,
+  "y": 33.45,
+  "yaw": 168.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "side-front.jpg"
+  ],
+  "note": "Corner of the statue storey, under a gabled canopy; subject not identified"
+ },
+ {
+  "id": "north-tower-west-right",
+  "subject": "Draped woman",
+  "sculptor": "unknown",
+  "x": -939.01,
+  "z": -606.93,
+  "y": 33.45,
+  "yaw": 168.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "side-front.jpg"
+  ],
+  "note": "Corner of the statue storey, under a gabled canopy; subject not identified"
+ },
+ {
+  "id": "north-tower-west-right-side",
+  "subject": "Standing figure",
+  "sculptor": "unknown",
+  "x": -940.18,
+  "z": -606.14,
+  "y": 33.45,
+  "yaw": 258.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "side-front.jpg"
+  ],
+  "note": "Corner of the statue storey, under a gabled canopy; subject not identified"
+ },
+ {
+  "id": "north-tower-west-left-side",
+  "subject": "Standing figure",
+  "sculptor": "unknown",
+  "x": -931.94,
+  "z": -604.53,
+  "y": 33.45,
+  "yaw": 78.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "side-front.jpg"
+  ],
+  "note": "Corner of the statue storey, under a gabled canopy; subject not identified"
+ },
+ {
+  "id": "south-tower-east-left",
+  "subject": "Man in armour or historical dress",
+  "sculptor": "unknown",
+  "x": -946.7,
+  "z": -448.5,
+  "y": 33.45,
+  "yaw": 348.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "side-front.jpg"
+  ],
+  "note": "Corner of the statue storey, under a gabled canopy; subject not identified"
+ },
+ {
+  "id": "south-tower-east-right",
+  "subject": "Draped woman",
+  "sculptor": "unknown",
+  "x": -940.42,
+  "z": -447.27,
+  "y": 33.45,
+  "yaw": 348.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "side-front.jpg"
+  ],
+  "note": "Corner of the statue storey, under a gabled canopy; subject not identified"
+ },
+ {
+  "id": "south-tower-east-right-side",
+  "subject": "Standing figure",
+  "sculptor": "unknown",
+  "x": -939.25,
+  "z": -448.06,
+  "y": 33.45,
+  "yaw": 78.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "side-front.jpg"
+  ],
+  "note": "Corner of the statue storey, under a gabled canopy; subject not identified"
+ },
+ {
+  "id": "south-tower-east-left-side",
+  "subject": "Standing figure",
+  "sculptor": "unknown",
+  "x": -947.49,
+  "z": -449.67,
+  "y": 33.45,
+  "yaw": 258.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "side-front.jpg"
+  ],
+  "note": "Corner of the statue storey, under a gabled canopy; subject not identified"
+ },
+ {
+  "id": "south-tower-west-left",
+  "subject": "Man in armour or historical dress",
+  "sculptor": "unknown",
+  "x": -969.17,
+  "z": -452.9,
+  "y": 33.45,
+  "yaw": 348.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "side-front.jpg"
+  ],
+  "note": "Corner of the statue storey, under a gabled canopy; subject not identified"
+ },
+ {
+  "id": "south-tower-west-right",
+  "subject": "Draped woman",
+  "sculptor": "unknown",
+  "x": -962.89,
+  "z": -451.67,
+  "y": 33.45,
+  "yaw": 348.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "side-front.jpg"
+  ],
+  "note": "Corner of the statue storey, under a gabled canopy; subject not identified"
+ },
+ {
+  "id": "south-tower-west-right-side",
+  "subject": "Standing figure",
+  "sculptor": "unknown",
+  "x": -961.72,
+  "z": -452.46,
+  "y": 33.45,
+  "yaw": 78.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "side-front.jpg"
+  ],
+  "note": "Corner of the statue storey, under a gabled canopy; subject not identified"
+ },
+ {
+  "id": "south-tower-west-left-side",
+  "subject": "Standing figure",
+  "sculptor": "unknown",
+  "x": -969.96,
+  "z": -454.07,
+  "y": 33.45,
+  "yaw": 258.9,
+  "height": 2.5,
+  "material": "sandstone",
+  "photos": [
+   "side-front.jpg"
+  ],
+  "note": "Corner of the statue storey, under a gabled canopy; subject not identified"
+ }
+]
