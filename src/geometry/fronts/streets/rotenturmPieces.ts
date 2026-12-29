@@ -453,7 +453,7 @@ export const swietenGate = (m: Mat, dark: Mat): Draw => (p, { x0: x }) => {
   p.box(IRON, x - r, x + r, spring - 0.06, spring + 0.08, b0, z, true); p.box(IRON, x - 0.05, x + 0.05, 0, spring, b0, z); for (const s of [-1, 1]) {
     const c = x + s * r * 0.5; p.box(IRON, c - 0.55, c + 0.55, 0.08, 0.85, b0, b0 + 0.04); p.box('iron#303136', c - 0.42, c + 0.42, 0.2, 0.73, b0 + 0.04, b0 + 0.055); p.box(IRON, x + (s > 0 ? r - 0.06 : -r), x + (s > 0 ? r : -r + 0.06), 0, spring, b0, z); p.box(IRON, c - 0.55, c + 0.55, 1.98, 2.03, b0, z - 0.02);
     p.detail(0.05, () => { for (let k = 0; k < 6; k++) p.box(IRON, c - 0.45 + k * 0.18 - 0.011, c - 0.45 + k * 0.18 + 0.011, 0.85, spring - 0.06, b0 + 0.02, b0 + 0.042); });
-    for (const [v, q] of [[1.2, 0.17], [1.62, 0.17], [2.32, 0.2]]) for (const h of [-1, 1]) curl(p, IRON, c + h * 0.23, v, q, -h, b0 + 0.02, b0 + 0.055);
+    for (const [v, q] of [[1.42, 0.21], [2.32, 0.2]]) for (const h of [-1, 1]) curl(p, IRON, c + h * 0.23, v, q, -h, b0 + 0.02, b0 + 0.055);
   }
   for (const s of [-1, 1]) { curl(p, IRON, x + s * 0.3, spring + 0.36, 0.24, s, b0 + 0.02, b0 + 0.055); curl(p, IRON, x + s * 0.76, spring + 0.32, 0.2, -s, b0 + 0.02, b0 + 0.055); curl(p, IRON, x + s * 0.48, spring + 0.77, 0.19, s, b0 + 0.02, b0 + 0.055); } p.box(IRON, x - 0.018, x + 0.018, spring, spring + r, b0 + 0.02, b0 + 0.05);
   p.box('#22366f', x - 0.16, x + 0.16, spring - 0.12, spring + 0.12, z, z + 0.02); p.text('#e8e8e4', '19', x, spring - 0.04, 0.13, z + 0.022, 0.004);
@@ -467,7 +467,7 @@ export const swietenGate = (m: Mat, dark: Mat): Draw => (p, { x0: x }) => {
   for (const s of [-1, 1]) {
     const pts = Array.from({ length: 9 }, (_, i): Pt => { const t = i / 8; return [x + s * (2.45 - t * 1.45), 4.64 + Math.sin(t * Math.PI * 0.55) * 1.0]; });
     for (let i = 0; i < 8; i++) { const [a, b] = s < 0 ? [pts[i], pts[i + 1]] : [pts[i + 1], pts[i]]; p.quad(m, [a[0], a[1], 0.6], [b[0], b[1], 0.6], [b[0], b[1] + 0.2, 0.68], [a[0], a[1] + 0.2, 0.68]); p.quad(m, [a[0], a[1] + 0.2, 0.68], [b[0], b[1] + 0.2, 0.68], [b[0], b[1] + 0.2, 0], [a[0], a[1] + 0.2, 0]); p.quad(m, [a[0], a[1], 0.1], [b[0], b[1], 0.1], [b[0], b[1], 0.6], [a[0], a[1], 0.6], 0.7); p.quad(m, [a[0], 4.6, 0.12], [b[0], 4.6, 0.12], [b[0], b[1], 0.12], [a[0], a[1], 0.12]); }
-    curl(p, m, x + s * 0.98, 5.62, 0.26, s, 0, 0.68); p.detail(0.1, () => { for (let k = 0; k < 7; k++) { const a = (k / 6) * Math.PI; p.limb(m, [x + s * 1.75, 4.72, 0.2], [x + s * 1.75 + Math.cos(a) * 0.42, 4.72 + Math.sin(a) * 0.42, 0.34], 0.03, 0.07, 5); } });
+    curl(p, m, x + s * 0.98, 5.62, 0.26, s, 0, 0.68); p.detail(0.1, () => { for (let k = 0; k < 6; k++) { const a = (k / 5) * Math.PI; p.limb(m, [x + s * 1.75, 4.72, 0.2], [x + s * 1.75 + Math.cos(a) * 0.42, 4.72 + Math.sin(a) * 0.42, 0.34], 0.03, 0.07, 5); } });
   }
   // window over the gate, tablet
   p.box(m, x - 0.95, x - 0.72, 5.0, 7.05, 0, 0.16); p.box(m, x + 0.72, x + 0.95, 5.0, 7.05, 0, 0.16);
@@ -492,14 +492,14 @@ export const swietenRoof = (domes: number[], c: number): Draw => (p) => {
   p.quad(COPPER, [30.5, 25.4, -23.0], [1.5, 25.4, -23.7], [1.9, 29.5, -17.0], [30.5, 29.5, -17.0]); p.quad(COPPER, [57.7, 26.9, -20.8], [30.5, 26.9, -21.5], [30.5, 29.5, -17.0], [58.6, 29.5, -17.0]); p.quad(COPPER, [57.4, 23.4, -22.4], [30.5, 23.4, -23.0], [30.5, 26.9, -21.5], [57.7, 26.9, -20.8]);
   p.quad('#a49c90', [1.5, 25.4, -23.7], [1.9, 25.4, -17.0], [1.9, 29.5, -17.0], [1.9, 29.5, -17.0]); p.tri('#a49c90', [58.6, 26.0, -17.0], [57.5, 24.0, -22.0], [58.6, 29.5, -17.0]); p.tri('#a49c90', [57.5, 24.0, -22.0], [57.7, 26.9, -20.8], [58.6, 29.5, -17.0]); p.quad('#a49c90', [30.5, 23.4, -23.0], [30.5, 25.4, -23.0], [30.5, 27.6, -20.2], [30.5, 26.9, -21.5]);
   // seams of the copper, a rail on the edge
-  p.detail(0.05, () => { for (let x = 0.6; x < 60; x += 0.75) p.limb('metal#7da894', [x, 27.12, -2.1], [x * 0.985, 29.52, -6.9], 0.022, 0.022, 3); });
+  p.detail(0.05, () => { for (let x = 0.6; x < 60; x += 0.95) p.limb('metal#7da894', [x, 27.12, -2.1], [x * 0.985, 29.52, -6.9], 0.022, 0.022, 3); });
   const dome = (x: number, z: number, r: number, y: number, h: number, ribs: number): void => {
     const N = r > 2 ? 8 : 6, prof = Array.from({ length: N + 1 }, (_, i): Pt => { const a = (i / N) * Math.PI * 0.5; return [Math.max(0.05, Math.cos(a) * r), y + Math.sin(a) * h]; });
-    p.lathe(COPPER, [[r + 0.16, y - 0.24], [r + 0.2, y - 0.1], [r + 0.06, y], ...prof], x, z, 18);
+    p.lathe(COPPER, [[r + 0.16, y - 0.24], [r + 0.2, y - 0.1], [r + 0.06, y], ...prof], x, z, r > 2 ? 18 : 16);
     p.detail(0.06, () => { for (let k = 0; k < ribs; k++) { const a = (k / ribs) * Math.PI * 2; for (let i = 0; i < N; i += 2) { const [u, v] = [prof[i], prof[i + 2]]; p.limb('metal#83ad98', [x + Math.sin(a) * u[0], u[1], z + Math.cos(a) * u[0]], [x + Math.sin(a) * v[0], v[1], z + Math.cos(a) * v[0]], 0.05, 0.05, 3); } } });
   };
   for (const x of domes) {
-    const z = -1.75; p.box(DUST, x - 1.7, x + 1.7, 23.2, 24.7, z - 1.6, z + 1.55); p.box(DUST, x - 1.82, x + 1.82, 24.7, 24.88, z - 1.7, z + 1.7, true); dome(x, z, 1.62, 25.1, 1.75, 10); p.lathe(COPPER, [[1.6, 24.86], [1.6, 25.1]], x, z, 24); p.curve(() => p.ball(COPPER, [x, 27.0, z], [0.22, 0.26, 0.22], 8));
+    const z = -1.75; p.box(DUST, x - 1.7, x + 1.7, 23.2, 24.7, z - 1.6, z + 1.55); p.box(DUST, x - 1.82, x + 1.82, 24.7, 24.88, z - 1.7, z + 1.7, true); dome(x, z, 1.62, 25.1, 1.75, 8); p.lathe(COPPER, [[1.6, 24.86], [1.6, 25.1]], x, z, 16); p.curve(() => p.ball(COPPER, [x, 27.0, z], [0.22, 0.26, 0.22], 8));
     // little curved gable with an urn at each side
     p.arc(DUST, x, 24.3, 0, 1.0, z + 1.5, z + 1.72, 0, Math.PI, 12); p.arc(DUST, x, 24.3, 0.95, 1.14, z + 1.5, z + 1.86, 0, Math.PI, 12); shield(p, DUST, x, 24.72, z + 1.72, 0.7, 0.62); p.box(DUST, x - 1.8, x + 1.8, 24.18, 24.34, z + 1.5, z + 1.8, true);
     for (const s of [-1, 1]) p.curve(() => pot(p, DUST, x + s * 1.5, 24.34, z + 1.66, 0.8));
@@ -507,12 +507,12 @@ export const swietenRoof = (domes: number[], c: number): Draw => (p) => {
   // the temple: three openings between columns on a parapet, corners set back, a beam, gables and urns, the dome and the figure
   const z = -0.08, w = 2.1; p.box(DUST, c - w, c + w, 23.2, 24.5, z - 3.4, z); p.box(DUST, c - w - 0.1, c + w + 0.1, 24.42, 24.56, z - 3.5, z + 0.1, true);
   p.box('#4c4a47', c - w + 0.45, c + w - 0.45, 24.5, 26.7, z - 3.1, z - 0.72);
-  for (const u of [-1.85, -0.72, 0.72, 1.85]) for (const [e, f] of [[u, -0.24], [u, -3.1]] as Pt[]) p.lathe(DUST, [[0.25, 24.55], [0.18, 24.72], [0.145, 26.45], [0.25, 26.7]], c + e, z + f, 10);
+  for (const u of [-1.85, -0.72, 0.72, 1.85]) for (const [e, f] of [[u, -0.24], [u, -3.1]] as Pt[]) p.lathe(DUST, [[0.25, 24.55], [0.18, 24.72], [0.145, 26.45], [0.25, 26.7]], c + e, z + f, 9);
   for (const f of [-1.2, -2.15]) for (const s of [-1, 1]) p.lathe(DUST, [[0.2, 24.55], [0.145, 26.45], [0.24, 26.7]], c + s * 1.85, z + f, 9);
   p.box(DUST, c - w - 0.05, c + w + 0.05, 26.68, 27.02, z - 3.4, z + 0.05); p.box(DUST, c - w - 0.25, c + w + 0.25, 27.02, 27.22, z - 3.6, z + 0.26, true);
   p.arc(DUST, c, 27.2, 0, 0.95, z - 0.2, z + 0.06, 0, Math.PI, 12); p.arc(DUST, c, 27.2, 0.9, 1.08, z - 0.2, z + 0.22, 0, Math.PI, 12); shield(p, DUST, c, 27.62, z + 0.06, 0.66, 0.6);
   for (const s of [-1, 1]) for (const f of [-0.1, -3.2]) p.curve(() => pot(p, DUST, c + s * 1.95, 27.2, z + f, 1.05));
-  p.lathe(DUST, [[2.25, 27.2], [2.25, 27.55], [2.42, 27.6], [2.42, 27.72]], c, z - 1.7, 28); dome(c, z - 1.7, 2.35, 27.85, 2.35, 16);
+  p.lathe(DUST, [[2.25, 27.2], [2.25, 27.55], [2.42, 27.6], [2.42, 27.72]], c, z - 1.7, 24); dome(c, z - 1.7, 2.35, 27.85, 2.35, 14);
   p.lathe(COPPER, [[0.62, 30.1], [0.5, 30.3], [0.26, 30.5], [0.3, 30.7], [0.2, 30.8]], c, z - 1.7, 12); p.curve(() => p.ball(COPPER, [c, 31.05, z - 1.7], 0.32, 12)); sitting(p, 'hygieia', 'metal#7ea893', c - 0.1, 31.3, z - 1.7, 1.12);
   p.limb('metal#7ea893', [c + 0.72, 32.5, z - 1.6], [c + 0.62, 33.9, z - 1.6], 0.035, 0.03, 5);
 };
