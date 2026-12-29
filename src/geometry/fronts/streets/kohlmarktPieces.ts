@@ -1192,9 +1192,9 @@ export const ground8w = ground8(36.7, [
 // ---------------------------------------------------------------- the outfitter at the corner of no. 11
 
 /** The shop zone's own frames and signs stand out 0.3 m, so nothing of this lies farther back than that.
- * Burgundy front of wood round the corner to Michaelerplatz, 7.2 m along the street and the whole short side; it stands before the shop zone. x0: the corner, left end of the short side. */
+ * Burgundy front of wood round the corner to Michaelerplatz, 8 m along the street and the whole short side; it stands before the shop zone. x0: the corner, left end of the short side. */
 export function corner11(p: Part, { x0 }: Place): void {
-  const q = new Part(), red = 'sash#5e1b24', deep = 'sash#4a141b', gold = 'metal#a8894c', Z = 0.52, A = 7.2, B = 10.62, T = 3.36, path: Pt2[] = [[0, -A], [0, 0], [B, 0]];
+  const q = new Part(), red = 'sash#5e1b24', deep = 'sash#4a141b', gold = 'metal#a8894c', Z = 0.52, A = 8.05, B = 10.62, T = 3.36, path: Pt2[] = [[0, -A], [0, 0], [B, 0]];
   q.run(path, [[0, -1], [Z + 0.04, -1], [Z + 0.04, 0.42], [Z, 0.48], [0, 0.5]], deep); q.run(path, [[0, T], [Z, T], [Z + 0.05, T + 0.03], [Z + 0.05, T + 0.12], [Z, T + 0.16], [Z, 4.38], [Z + 0.05, 4.42], [Z + 0.09, 4.52], [Z + 0.22, 4.6], [Z + 0.24, 4.7], [0, 4.76]], red);
   const side = (cuts: number[], door: number, name: string, at: number): ((g: Part) => void) => (g) => {
     for (const x of cuts) { g.box(red, x - 0.09, x + 0.09, 0.45, T, 0.02, Z, true); g.detail(0.05, () => { for (const e of [-0.045, 0, 0.045]) g.box(deep, x + e - 0.012, x + e + 0.012, 0.75, T - 0.4, Z, Z + 0.015); }); g.box(red, x - 0.12, x + 0.12, 0.45, 0.72, 0.02, Z + 0.04, true); g.box(red, x - 0.12, x + 0.12, T - 0.3, T, 0.02, Z + 0.04, true); }
@@ -1205,7 +1205,7 @@ export function corner11(p: Part, { x0 }: Place): void {
     });
     sign(g, gold, name, at, 3.78, 0.32, Z, true);
   };
-  q.on([0, -A], [0, 0], side([0.1, 1.75, 3.5, 5.25, 7.05], 0, 'HOUSE OF GENTLEMEN', 3.6));
+  q.on([0, -A], [0, 0], side([0.1, 1.95, 3.95, 5.95, 7.9], 0, 'HOUSE OF GENTLEMEN', 4.0));
   q.on([0, 0], [B, 0], side([0.15, 1.9, 3.65, 5.4, 7.15, 8.9, 10.5], 9, 'HOUSE OF GENTLEMEN', 5.3));
   // brass lamps on arms over the board
   for (const x of [1.6, 3.4, 6.9, 8.7]) { q.limb(gold, [x, 4.4, Z], [x, 4.55, Z + 0.42], 0.012, 0.012, 5); q.limb(gold, [x, 4.56, Z + 0.4], [x, 4.46, Z + 0.46], 0.03, 0.055, 8); }
@@ -1224,15 +1224,16 @@ function tub(p: Part, m: Mat, x: number, z: number): void {
 
 /** Shop with a board of white glass and a portal of mahogany: pairs of thin columns carry a bowed hood over a deep doorway. 6.4 m wide around x0, before the shop zone. */
 export function hood7(p: Part, { x0 }: Place): void {
-  const q = new Part(), wood = 'sash#5e2c20', dark = 'sash#43211a', glass = '#d3d8d5', stone = '#cfc8ba', steel = 'metal#8d8f8c', Z = 0.52, L = 3.02, W = 1.72, T = 3.0;
+  const q = new Part(), wood = 'sash#5e2c20', dark = 'sash#43211a', glass = '#d3d8d5', stone = '#cfc8ba', steel = 'metal#8d8f8c', Z = 0.52, L = 3.02, E = 3.85, N = 5.25, W = 1.72, T = 3.0;
   // board, base and end pieces of the shop, windows on both sides
-  q.run([[-L, 0], [-L, Z], [L, Z], [L, 0]], [[0, T], [0, 4.72], [0.03, 4.74], [0.07, 4.84], [0.07, 4.9], [-Z, 4.94]], glass); q.box(steel, -L, L, T - 0.04, T, 0.02, Z);
-  q.box(steel, -L, L, 4.7, 4.74, Z, Z + 0.02); for (const x of [-2.1, 2.1]) q.box('#aab0ae', x - 0.008, x + 0.008, T, 4.7, Z, Z + 0.004);
+  q.run([[-L, 0], [-L, Z], [E, Z], [E, 0]], [[0, T], [0, 4.72], [0.03, 4.74], [0.07, 4.84], [0.07, 4.9], [-Z, 4.94]], glass); q.box(steel, -N, E, T - 0.04, T, 0.02, Z);
+  q.box(steel, -L, E, 4.7, 4.74, Z, Z + 0.02); for (const x of [-2.1, 2.1]) q.box('#aab0ae', x - 0.008, x + 0.008, T, 4.7, Z, Z + 0.004);
   sign(q, '#2b2a28', 'HÄMMERLE', -2.3, 4.3, 0.17, Z, false, 0.012);
-  for (const s of [-1, 1]) {
-    const [a, b] = [s * W, s * (L - 0.12)].sort((u, v) => u - v), [c, d] = [s * (L - 0.12), s * L].sort((u, v) => u - v);
+  // under the consoles of the balcony the front goes on, lower
+  q.run([[-N, 0], [-N, Z], [-L, Z]], [[0, T], [0, 3.36], [0.03, 3.38], [0.03, 3.44], [-Z, 3.46]], glass);
+  for (const [a, b, c, d] of [[-L, -W, -L - 0.12, -L], [W, E - 0.12, E - 0.12, E], [-N + 0.12, -L - 0.12, -N, -N + 0.12]]) {
     q.box(stone, a, b, -1, 0.42, 0, Z + 0.03); q.box(glass, c, d, -1, T, 0, Z);
-    show(q, a, b, 0.44, T - 0.04, Z - 0.03, Z - 0.29, 'dresses', 52 + s, '#d8cfc0', '#cfc8ba'); q.box(steel, a, b, 0.42, 0.46, Z - 0.05, Z);
+    show(q, a, b, 0.44, T - 0.04, Z - 0.03, Z - 0.29, 'dresses', 52 + Math.round(a), '#d8cfc0', '#cfc8ba'); q.box(steel, a, b, 0.42, 0.46, Z - 0.05, Z);
   }
   // doorway: panelled sides, coffers over it, the door in two glazed leaves
   const D = 0.28, F = 0.74, H = 2.52, half = 0.98;
