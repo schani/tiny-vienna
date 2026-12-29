@@ -1224,7 +1224,7 @@ function tub(p: Part, m: Mat, x: number, z: number): void {
 
 /** Shop with a board of white glass and a portal of mahogany: pairs of thin columns carry a bowed hood over a deep doorway. 6.4 m wide around x0, before the shop zone. */
 export function hood7(p: Part, { x0 }: Place): void {
-  const q = new Part(), wood = 'sash#5e2c20', dark = 'sash#43211a', glass = '#d3d8d5', stone = '#cfc8ba', steel = 'metal#8d8f8c', Z = 0.52, L = 3.02, E = 3.85, N = 5.25, W = 1.72, T = 3.0;
+  const q = new Part(), wood = 'sash#643e33', dark = 'sash#4a3029', glass = '#d3d8d5', stone = '#cfc8ba', steel = 'metal#8d8f8c', Z = 0.52, L = 3.02, E = 3.85, N = 5.25, W = 1.72, T = 3.0;
   // board, base and end pieces of the shop, windows on both sides
   q.run([[-L, 0], [-L, Z], [E, Z], [E, 0]], [[0, T], [0, 4.72], [0.03, 4.74], [0.07, 4.84], [0.07, 4.9], [-Z, 4.94]], glass); q.box(steel, -N, E, T - 0.04, T, 0.02, Z);
   q.box(steel, -L, E, 4.7, 4.74, Z, Z + 0.02); for (const x of [-2.1, 2.1]) q.box('#aab0ae', x - 0.008, x + 0.008, T, 4.7, Z, Z + 0.004);
