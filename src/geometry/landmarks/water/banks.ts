@@ -1,7 +1,7 @@
-import earcut from 'earcut';
 import type { Pt2 } from '../../../types';
 import { Part, type Mat, type V3 } from '../../heroes/iconicKit';
-import { flat2, flat3, noise, row, waterAt, type Plan } from './plan';
+import { triangles } from './floor';
+import { flat2, flat3, flat4, noise, row, waterAt, type Plan } from './plan';
 
 export interface Look {
   /** asphalt path, paving, green */
@@ -15,25 +15,27 @@ export interface Look {
   mend?: (x: number, z: number, y: number) => number;
 }
 
-/** lower edge of the map's side in ground.ts */
-const EDGE = -24;
-
 /** ground of the quays, stairs and walls, as surveyed */
 export function banks(p: Part, plan: Plan, look: Look, skip: (x: number, z: number, kind: string, low?: number) => boolean = () => false, foot?: (x: number, z: number, y: number) => number | undefined) {
   const level = waterAt(plan);
-  for (const [kind, ...rings] of plan.floors) {
-    const rs = (rings as number[][]).map((r) => flat3(r).map(([x, y, z]): V3 => [x, look.mend?.(x, z, y) ?? y, z]));
-    const [cx, cz] = [0, 2].map((k) => rs[0].reduce((s, q) => s + q[k] / rs[0].length, 0));
-    if (skip(cx, cz, 'f', Math.min(...rs[0].map((q) => q[1])))) continue;
-    sloped(p, rs, look.floors[kind]);
+  const floors = plan.floors.map(([kind, ...rings]) => ({ kind, rs: (rings as number[][]).map((r) => flat3(r).map(([x, y, z]): V3 => [x, look.mend?.(x, z, y) ?? y, z])) })).filter(({ rs: [r] }) => {
+    const [cx, cz] = [0, 2].map((k) => r.reduce((s, q) => s + q[k] / r.length, 0));
+    return !skip(cx, cz, 'f', Math.min(...r.map((q) => q[1])));
+  });
+  // where two of them meet at one height there is no wall below: its upper edge would shine through as a dotted line
+  const met = new Map<string, number>();
+  const edge = (a: V3, b: V3) => [a, b].map((q) => q.map((c) => Math.round(c * 100)).join()).sort().join(' ');
+  for (const { rs } of floors) for (const r of rs.map(finer)) r.forEach((a, i) => { const k = edge(a, r[(i + 1) % r.length]); met.set(k, (met.get(k) ?? 0) + 1); });
+  for (const { kind, rs } of floors) {
+    sloped(p, rs, look.floors[kind], SPAN);
     // every edge goes down below the water: a quay wall, or hidden
     const low = ([x, y, z]: V3) => foot?.(x, z, y) ?? Math.min(level(x, z) - 0.5, y - 0.3);
-    rs.forEach((r, i) => skirt(p, r, low, look.skirt, i > 0));
+    rs.map(finer).forEach((r, i) => skirt(p, r, low, look.skirt, i > 0, (a, b) => met.get(edge(a, b))! > 1));
   }
   for (const rings of plan.cap) {
     const rs = rings.map(flat3);
-    sloped(p, rs, look.floors[1]);
-    rs.forEach((r, i) => skirt(p, r, -4, look.floors[1], i > 0));
+    sloped(p, rs, look.floors[1], SPAN);
+    rs.map(finer).forEach((r, i) => skirt(p, r, ([, y]) => y - 4, look.floors[1], i > 0));
   }
   // where the street is cut open: its earth is held by a wall even where the map has none
   for (const line of plan.face) {
@@ -46,16 +48,7 @@ export function banks(p: Part, plan: Plan, look: Look, skip: (x: number, z: numb
       p.quad(look.wall('s', 6, a[0], a[2], low), [b[0], low, b[2]], [a[0], low, a[2]], a, b);
     }
   }
-  // the side of the model, as the app draws it round the rest of the map
-  for (const line of plan.side) {
-    const r = flat3(line);
-    for (let i = 0; i + 1 < r.length; i++) {
-      const [a, b] = [r[i], r[i + 1]];
-      const q: [V3, V3, V3, V3] = [[a[0], EDGE, a[2]], [b[0], EDGE, b[2]], b, a];
-      p.quad('#c4b49a', ...q);
-      p.quad('#c4b49a', q[1], q[0], q[3], q[2], 0.8);
-    }
-  }
+  for (const line of plan.ends) cut(p, flat4(line));
   // stairs are solid down to the lowest step near by
   const flight = plan.steps.map((s): V3 => { const o = flat2(s.slice(1)); return [o.reduce((a, q) => a + q[0] / o.length, 0), s[0] / 100, o.reduce((a, q) => a + q[1] / o.length, 0)]; });
   plan.steps.forEach((s, i) => {
@@ -73,25 +66,60 @@ export function banks(p: Part, plan: Plan, look: Look, skip: (x: number, z: numb
   }
 }
 
-/** floor with a height at every corner */
-export function sloped(p: Part, rings: V3[][], m: Mat) {
-  const all = rings.flat();
-  const starts: number[] = [];
-  let n = rings[0].length;
-  for (const h of rings.slice(1)) {
-    starts.push(n);
-    n += h.length;
-  }
-  const t = earcut(all.flatMap(([x, , z]) => [x, z]), starts);
-  for (let i = 0; i < t.length; i += 3) p.up(m, all[t[i]], all[t[i + 1]], all[t[i + 2]]);
+/** The river as it is cut at the edge of the map: water over its bed, and the ground below both in the base's own colour (ground.ts). */
+function cut(p: Part, rows: Array<[x: number, z: number, top: number, below: number]>) {
+  const [a, b] = [rows[0], rows[rows.length - 1]];
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  // a finger's breadth in front of the base; the rows run against the clock seen from above, or with it
+  const face = (m: Mat, k: number, i: number, high: (r: typeof a) => number, low: (r: typeof a) => number) => {
+    const [q, r] = [rows[i], rows[i + 1]];
+    if (Math.hypot(r[0] - q[0], r[1] - q[1]) < 0.005) return;
+    const at = (c: typeof a, y: number, s: number): V3 => [c[0] - (s * k * (b[1] - a[1])) / l, y, c[1] + (s * k * (b[0] - a[0])) / l];
+    p.quad(m, at(q, low(q), 1), at(r, low(r), 1), at(r, high(r), 1), at(q, high(q), 1));
+    p.quad(m, at(r, low(r), -1), at(q, low(q), -1), at(q, high(q), -1), at(r, high(r), -1));
+  };
+  rows.slice(1).forEach((_, i) => {
+    face('#8f8674', 0.03, i, (r) => r[3], (r) => r[3] - 0.45);
+    if (rows[i][2] - rows[i][3] + rows[i + 1][2] - rows[i + 1][3] < 0.1) return;
+    const deep = (t: number) => (r: typeof a) => r[2] + (r[3] - r[2]) * t;
+    ['#7f9c8c', '#668577', '#506e63'].forEach((m, k) => face(m, 0.04, i, deep(k / 3), deep((k + 1) / 3)));
+  });
 }
+
+/** floor with a height at every corner */
+export function sloped(p: Part, rings: V3[][], m: Mat, span = Infinity) {
+  const t = triangles(rings);
+  for (let i = 0; i < t.length; i += 3) lay(p, m, [t[i], t[i + 1], t[i + 2]], span);
+}
+/**
+ * Ground is raised with the relief at its corners only: triangles as long as a quay would cut through its rise and fall and leave
+ * folds. So edges longer than this are halved until they are not, each by itself: what shares an edge gets the same corners.
+ */
+const SPAN = 16;
+const far = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+const mid = (a: V3, b: V3): V3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+function lay(p: Part, m: Mat, t: [V3, V3, V3], span: number): void {
+  const long = [far(t[0], t[1]), far(t[1], t[2]), far(t[2], t[0])];
+  const k = long.indexOf(Math.max(...long));
+  if (long[k] <= span) return p.up(m, ...t);
+  const [a, b, c] = [t[k], t[(k + 1) % 3], t[(k + 2) % 3]];
+  const q = mid(a, b);
+  lay(p, m, [a, q, c], span);
+  lay(p, m, [q, b, c], span);
+}
+/** the corners a ring's ground has along its edges */
+const finer = (r: V3[]): V3[] => {
+  const halved = (a: V3, b: V3): V3[] => (far(a, b) > SPAN ? [...halved(a, mid(a, b)), ...halved(mid(a, b), b)] : [a]);
+  return r.flatMap((a, i) => halved(a, r[(i + 1) % r.length]));
+};
 const turn = (r: V3[]): number => r.reduce((s, a, i) => { const b = r[(i + 1) % r.length]; return s + a[0] * b[2] - b[0] * a[2]; }, 0);
 /** side facing out of the ring; `hole`: into it */
-export function skirt(p: Part, r: V3[], foot: number | ((q: V3) => number), m: Mat, hole = false) {
+export function skirt(p: Part, r: V3[], foot: number | ((q: V3) => number), m: Mat, hole = false, open: (a: V3, b: V3) => boolean = () => false) {
   if (turn(r) > 0 === hole) r = [...r].reverse();
   const low = r.map((q) => (typeof foot === 'number' ? foot : foot(q)));
   r.forEach((a, i) => {
     const b = r[(i + 1) % r.length];
+    if (open(a, b)) return;
     p.quad(m, [b[0], low[(i + 1) % r.length], b[2]], [a[0], low[i], a[2]], a, b);
   });
 }

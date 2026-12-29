@@ -1,0 +1,10 @@
+{
+  "title": "Wipplingerstraße 28",
+  "kicker": "Friedrich Schachner, 1880–1883",
+  "about": "Large block of flats and offices between Wipplingerstraße and Hohenstaufengasse, built by Friedrich Schachner from 1880 to 1883. Red brick stands between white rusticated strips and richly carved window frames, and a round tower with a slate dome turns the pointed corner above the entrance.",
+  "at": [-143, -793],
+  "reach": 34,
+  "replaces": ["context-1882", "context-1883"],
+  "base": -1.05,
+  "view": { "x": -158, "z": -790, "zoom": 4.6, "azimuth": 262, "tilt": 24 }
+}

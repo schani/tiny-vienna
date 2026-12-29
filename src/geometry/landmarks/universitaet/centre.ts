@@ -335,12 +335,12 @@ function parapetAlong(p: Part, m: Mat, line: V3[], posts: number[], h = 1.02): v
   }
 }
 
-/** drive up one side of the stairs: [u, w] of its inner and its outer rail, read off the aerial photograph */
-const INNER: Pt2[] = [[57.4, 9.9], [57.4, 16], [57.4, 22], [57.6, 24], [58.2, 26.2], [59.2, 28.6], [60.6, 30.8], [62.4, 32.6], [64.4, 33.9], [66.4, 34.6], [68.2, 35.1], [69.5, 36], [70.3, 37.3], [70.7, 38.6]];
-const OUTER: Pt2[] = [[62.6, 9.9], [62.6, 16], [62.6, 22], [62.8, 23.4], [63.4, 24.8], [64.4, 25.9], [65.7, 26.6], [66.9, 26.7], [68.1, 26.3], [69.2, 25.4], [70, 24.2], [70.5, 22.7]];
+/** drive up one side of the stairs, to the arch at the side of the portico: [u, w] of its inner and its outer rail, read off the aerial photograph */
+const INNER: Pt2[] = [[57.4, 7.86], [57.4, 16], [57.4, 22], [57.6, 24], [58.2, 26.2], [59.2, 28.6], [60.6, 30.8], [62.4, 32.6], [64.4, 33.9], [66.4, 34.6], [68.2, 35.1], [69.5, 36], [70.3, 37.3], [70.7, 38.6]];
+const OUTER: Pt2[] = [[62.6, 7.86], [62.6, 16], [62.6, 22], [62.8, 23.4], [63.4, 24.8], [64.4, 25.9], [65.7, 26.6], [66.9, 26.7], [68.1, 26.3], [69.2, 25.4], [70, 24.2], [70.5, 22.7]];
 const measure = (o: Pt2[]): number[] => { const out = [0]; for (let i = 1; i < o.length; i++) out.push(out[i - 1] + Math.hypot(o[i][0] - o[i - 1][0], o[i][1] - o[i - 1][1])); return out; };
 /** height of the drive `s` metres from its upper end */
-const slope = (s: number): number => Math.max(FOOT + 0.02, HALL - 0.12 - Math.max(0, s - 1) * 0.085);
+const slope = (s: number): number => Math.max(FOOT + 0.02, HALL - 0.12 - Math.max(0, s - 3) * 0.085);
 
 export function ramps(p: Part, north: boolean): void {
   const set = (o: Pt2[]): Pt2[] => (north ? o.map(mir) : o);
@@ -364,7 +364,7 @@ export function ramps(p: Part, north: boolean): void {
   // retaining walls: smooth towards the area, squared granite towards the forecourt
   for (let i = 0; i + 1 < a.length; i++) beam(p, S, a[i], a[i + 1], 0.42, -99, 0, i + 2 === a.length);
   for (let i = 0; i + 1 < b.length; i++) beam(p, S, b[i], b[i + 1], 0.42, -99, 0, i + 2 === b.length);
-  const [f, g]: Pt2[] = north ? [mir([62.82, 22]), mir([62.82, 9.4])] : [[62.82, 22], [62.82, 9.4]];
+  const [f, g]: Pt2[] = north ? [mir([62.82, 22]), mir([62.82, 7.9])] : [[62.82, 22], [62.82, 7.9]];
   const [l, r] = north ? [g, f] : [f, g];
   p.on(l, r, (q, len) => {
     const high = (x: number) => slope(north ? x + 0.4 : len - x + 0.4);

@@ -1,7 +1,7 @@
 import type { Pt2 } from '../../../types';
 import { Part, type Mat, type V3 } from '../../heroes/iconicKit';
 import { paced, span } from '../water/banks';
-import { bush } from '../water/green';
+import type { Shrub } from '../water/shrubs';
 
 /** Balustrades and the arcade with its trellis along the promenades of the Stadtpark, 1903-06; from photographs. */
 const PALE: Mat = '#d5cfc1', TUB: Mat = '#d6d4c6', GREEN: Mat = '#5c8f83', TRELLIS: Mat = '#7f9a83';
@@ -18,7 +18,7 @@ const BALUSTER = (() => {
 })();
 
 /** turned balusters between pedestals; every third pedestal carries a tub with flowers */
-export function balustrade(p: Part, line: V3[]) {
+export function balustrade(p: Part, line: V3[], green: Shrub[]) {
   const at = paced(line, 4.4);
   at.forEach((a, i) => {
     const b = at[i + 1];
@@ -32,7 +32,7 @@ export function balustrade(p: Part, line: V3[]) {
       q.box(TUB, -0.42, 0.42, 1.14, 1.72, -0.27, 0.27, true);
       for (const x of [-0.42, 0.42]) for (const z of [-0.27, 0.27]) q.box(GREEN, x - 0.045, x + 0.045, 1.08, 1.82, z - 0.045, z + 0.045, true);
       for (const y of [1.2, 1.62]) q.box(GREEN, -0.43, 0.43, y, y + 0.03, -0.28, 0.28, true);
-      bush(q, 0, 1.6, 0, 0.45, 0.55, 16, ['#5d7a35', '#6d8c3f', '#c25a6c', '#4e6a30'], 0.16);
+      green.push({ x: a[0], y: a[1] + 1.6, z: a[2], r: 0.45, h: 0.6, bloom: true });
     }
     p.add(q, a[0], a[1], a[2], ry);
     if (!b) return;

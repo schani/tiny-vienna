@@ -1,0 +1,9 @@
+{
+  "title": "Residenzpalast",
+  "kicker": "Fleischmarkt 1, Orendihof",
+  "about": "Arthur Baron built this office and theatre house in 1909 and 1910. Three glazed storeys under gilt studs carry three storeys in patterned tiles, and the Kammerspiele theatre has its entrance at the back. The green copper terraces and round towers on the roof are a later addition.",
+  "at": [442, -545],
+  "reach": 34,
+  "replaces": ["context-740", "context-741", "context-742", "context-46", "context-47", "context-49", "context-50", "context-51", "context-52", "context-738"],
+  "view": { "x": 436, "z": -541, "zoom": 5, "azimuth": 235, "tilt": 45 }
+}

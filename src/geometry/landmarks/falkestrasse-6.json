@@ -1,0 +1,9 @@
+{
+  "title": "Rooftop Falkestraße 6",
+  "kicker": "Coop Himmelb(l)au, 1983–88",
+  "about": "On a house from the turn of the century the architects Coop Himmelb(l)au built a law firm's meeting room of steel and glass. Its taut arc and the truss that reaches over the eaves made it a key work of deconstructivist architecture.",
+  "at": [789, -243],
+  "reach": 24,
+  "replaces": ["context-3039", "context-3038"],
+  "view": { "x": 790, "z": -249, "zoom": 6, "azimuth": 320, "tilt": 38 }
+}

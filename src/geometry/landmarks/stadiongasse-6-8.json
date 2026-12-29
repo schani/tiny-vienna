@@ -1,0 +1,9 @@
+{
+  "title": "Stadiongasse 6–8",
+  "kicker": "Otto Wagner, 1882–1883",
+  "about": "Block of flats in the forms of the Roman Renaissance, which Otto Wagner built as architect and client in one. Two banded storeys carry the smooth wall of the upper ones; four playful stone children sit on the balcony over the entrance.",
+  "at": [-1007, -365],
+  "reach": 40,
+  "replaces": ["context-1232", "context-1233"],
+  "view": { "x": -1010, "z": -358, "zoom": 4.2, "azimuth": 200, "tilt": 32 }
+}

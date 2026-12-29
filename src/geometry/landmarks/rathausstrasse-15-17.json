@@ -1,0 +1,9 @@
+{
+  "title": "Rathausstraße 15–17",
+  "kicker": "Twin palaces, 1880s",
+  "about": "Two tenement palaces behind one front of seventy metres, mirrored about its middle: two portals with six columns each, and oriels carried by atlantes beside rounded corners. No. 17 is a hotel.",
+  "at": [-974, -782],
+  "reach": 44,
+  "replaces": ["context-1294", "context-1342", "context-1292"],
+  "view": { "x": -966, "z": -780, "zoom": 3.6, "azimuth": 70, "tilt": 30 }
+}

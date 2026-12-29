@@ -1,0 +1,9 @@
+{
+  "title": "Rockhgasse 4",
+  "kicker": "Emil von Förster, 1880–1883",
+  "about": "Narrow house that closes the bend of the Rockhgasse with a front folded inwards in three parts. Rough blocks frame a high round gate below, pairs of round-arched windows stand in smooth stone above a balcony on two heavy brackets, and a gallery of small arches runs under the eaves.",
+  "at": [-305, -797],
+  "reach": 13,
+  "replaces": ["context-2131", "context-2130", "context-1584"],
+  "view": { "x": -306, "z": -803, "zoom": 5.4, "azimuth": 8, "tilt": 22 }
+}

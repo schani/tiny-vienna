@@ -7,7 +7,8 @@ import { duck, jet, reeds } from './stadtpark-teich/life';
 import json from './stadtpark-teich/plan.json';
 import info from './stadtpark-teich.json';
 import { barField, fence, sloped } from './water/banks';
-import { blob, bush } from './water/green';
+import { blob } from './water/green';
+import { shrubs, type Shrub } from './water/shrubs';
 import { liftOf, settle, settled } from './water/lift';
 import { along, between, noise, within } from './water/plan';
 import { sheet } from './water/sheet';
@@ -59,7 +60,8 @@ function shore(p: Part) {
     }
   });
 }
-function island(p: Part) {
+function island(p: Part): Shrub[] {
+  const green: Shrub[] = [];
   const r = PLAN.island;
   const { y, c, rows } = islandRows(r, PLAN.level[0]);
   for (let j = 0; j < 3; j++) r.forEach((_, i) => {
@@ -70,8 +72,9 @@ function island(p: Part) {
   sloped(p, [rows[3]], GRASS);
   r.forEach(([x, z], i) => {
     if (noise(i, 3) > 0.45) p.ball(STONE, [x, y + 0.03, z], [0.3 + 0.2 * noise(i, 4), 0.16, 0.26], 6);
-    if (noise(i, 5) > 0.3) bush(p, c[0] + (x - c[0]) * (0.72 + 0.2 * noise(i, 8)), y + 0.15, c[1] + (z - c[1]) * (0.72 + 0.2 * noise(i, 8)), 0.75 + 0.7 * noise(i, 6), 1 + 1.3 * noise(i, 7), 300, undefined, 0.27);
+    if (noise(i, 5) > 0.3) green.push({ x: c[0] + (x - c[0]) * (0.72 + 0.2 * noise(i, 8)), y: y + 0.15, z: c[1] + (z - c[1]) * (0.72 + 0.2 * noise(i, 8)), r: 0.75 + 0.7 * noise(i, 6), h: 1 + 1.3 * noise(i, 7) });
   });
+  return green;
 }
 /** slim bars with a knob and a collar on each, as on the Elfriede-Gerstl-Steg */
 const beadField: typeof barField = (iron, solid, a, b, m, last) => {
@@ -111,7 +114,7 @@ export default (data: CityData): HeroModuleResult => {
   const lift = liftOf(PLAN.axis, PLAN.edge, 0.2);
   const [solid, iron] = [new Part(), new Part()];
   shore(solid);
-  island(solid);
+  const green = island(solid);
   for (const d of PLAN.decks) steg(solid, iron, d);
   const y = PLAN.level[0];
   // tall grasses on the west shore, lower ones here and there
@@ -141,7 +144,7 @@ export default (data: CityData): HeroModuleResult => {
   for (let k = 0; k < 4; k++) jet(solid, [741, y, 152], [Math.cos(0.7 + (k * Math.PI) / 2), Math.sin(0.7 + (k * Math.PI) / 2)], 1.9, 3.4, k);
   jet(solid, [757.4, y, 121], [-0.45, 0.9], 2.6, 9.5, 9);
   jet(solid, [757.4, y, 121], [-0.45, 0.9], 2.1, 7.5, 12);
-  group.add(...settled(solid, data, lift), ...settled(iron, data, lift, true));
+  group.add(...settled(solid, data, lift), ...settled(iron, data, lift, true), ...shrubs(green, lift));
   group.add(settle(sheet({ rings: [r, PLAN.island], y: level, deep: '#40552f', shore: '#59653c', reach: 2.5, lively: 0.12, cell: 9 }), lift));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };

@@ -54,6 +54,7 @@ const COLORS = {
   pane: '#8fb0ac', patch: '#93a98c', red: '#c8313a', gold: '#e6b23c', glass: '#33434f', tile: '#a2604c', blue: '#2f56a5', green: '#2f7d4a', brick: '#6b5444',
   cream: '#ece4c6', creamShade: '#ddd4b4', plaster: '#e6e3dc', chalk: '#ebe7db', putty: '#d5d0bf', tileBrown: '#6f5b4e', sand: '#c9bb9f', sandLight: '#dccfb6', grey: '#c6c1b0', sash: '#5b4032', oak: '#8f5a2c', bronze: '#3c4f47', dial: '#7d8a96',
   gateRed: '#b8543f', gateDark: '#57504e', gateRoof: '#414a45',
+  marble: '#c49a88', lining: '#e3dcca',
 } as const;
 export type Tint = keyof typeof COLORS;
 type V3 = [number, number, number];

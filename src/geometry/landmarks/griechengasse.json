@@ -1,0 +1,10 @@
+{
+  "title": "Flying arches of the Griechengasse",
+  "kicker": "Griechengasse 6-9",
+  "about": "Two flying arches brace the old houses on both sides of the narrow upper Griechengasse, and worn kerb stones still guard the walls against cart wheels. No. 9 hides a Gothic tower house and belongs to the Griechenbeisl, an inn linked with the ballad singer Augustin.",
+  "at": [527, -532],
+  "reach": 34,
+  "base": -4.63,
+  "replaces": ["context-45", "context-48", "context-102", "context-111", "context-984"],
+  "view": { "x": 532, "z": -530, "zoom": 6, "azimuth": 200, "tilt": 45 }
+}

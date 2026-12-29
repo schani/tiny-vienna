@@ -2,8 +2,9 @@ import { NEUE_BURG_STEPS } from '../heroes/neueBurg';
 import { OUTLINE, OUTLINE_BOX } from '../../outline';
 import type { CityData, Pt2 } from '../../types';
 import type { Ramp } from '../ramps';
+import { FENCES, PAVING } from '../landmarks/hohe-bruecke/level';
 import { BALCONY, CAFE, meetsWall, TERRACE_WALLS, terraceWay } from '../terrace';
-import { BLOCK, GRASS, ROAD, TRACK, WATER, WalkGrid } from './grid';
+import { BLOCK, GRASS, PARKED, ROAD, TRACK, WATER, WalkGrid } from './grid';
 import type { TrafficData } from './types';
 import { HUTS } from '../christmas/sites';
 
@@ -50,6 +51,8 @@ export interface Walks {
   open: Pt2[][];
   /** piers, columns and other things standing on it */
   piers: Pt2[][];
+  /** stairs, ramps and terraces with the walls around them: another level than the street, see steps.ts */
+  raised?: Pt2[][];
 }
 
 /** Stadt Wien SIS surface types (SISBELAGOGD TYPE); index + 1 is stored in WalkGrid.surf. */
@@ -112,6 +115,13 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
         if (sf.bed) grid.cells[i] |= GRASS;
       });
     }
+    // both streets of the Hohe Brücke, which are not in the survey's; its railings stop only people
+    for (const [t, y, ring] of PAVING) grid.fillRings([ring], (i) => {
+      grid.heights[i] = Math.round(y * 100);
+      grid.surf[i] = SURF.indexOf(t) + 1;
+      grid.cells[i] = t === 'FF' ? grid.cells[i] | ROAD : grid.cells[i] & ~ROAD;
+    });
+    for (const ring of FENCES) grid.fillPoly(ring, PARKED);
     for (const c of rd.context ?? []) if (c[0]) solid(unflat(c.slice(2) as number[]));
     if (rd.features.michaelerExcavation) solid(unflat(rd.features.michaelerExcavation));
     for (const r of rd.features.ramps ?? []) {
@@ -130,14 +140,15 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
     grid.fillPoly(ring, BLOCK);
     grid.stampLine([...ring, ring[0]], 0.6, BLOCK);
   }
+  for (const { raised } of walks) if (raised) grid.fillRings(raised, (i) => (grid.cells[i] |= BLOCK));
   for (const ring of NEUE_BURG_STEPS) solid(ring);
   for (const t of data.tramLines) grid.stampLine(t, 2.8, TRACK);
   for (const t of data.trees) grid.stampCircle(t.x, t.z, 0.45, BLOCK);
   for (const t of data.trees) if (isYoungBedTree(t)) grid.stampCircle(t.x, t.z, 1.8, BLOCK);
   for (const s of statues) {
-    // on a floor over the arcade
-    if ((s.y ?? 0) > 3 && floors.has(grid.index(s.x, s.z))) continue;
     const lo = s.lods[0]?.lo ?? [-1, 0, -1], hi = s.lods[0]?.hi ?? [1, 0, 1];
+    // on a floor over the arcade
+    if ((s.y ?? 0) + lo[1] > 3 && floors.has(grid.index(s.x, s.z))) continue;
     const r = Math.max(Math.abs(lo[0]), hi[0], Math.abs(lo[2]), hi[2], 0.8);
     grid.stampCircle(s.x, s.z, r + 0.3, BLOCK);
   }

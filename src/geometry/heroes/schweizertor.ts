@@ -40,57 +40,6 @@ const inscription = () => drawn(1024, 512, (c) => {
   }));
 });
 
-/** what shows through the arch: walls of the passage, its painted ceiling in the dark, the far arch and the Schweizerhof */
-const view = () => drawn(512, 760, (c) => {
-  const g = c.createLinearGradient(0, 0, 0, 760);
-  g.addColorStop(0, '#1d1b1b');
-  g.addColorStop(0.2, '#3a3836');
-  g.addColorStop(0.24, '#a7a8a5');
-  g.addColorStop(1, '#8f908d');
-  c.fillStyle = g;
-  c.fillRect(0, 0, 512, 760);
-  const floor = c.createLinearGradient(0, 560, 0, 760);
-  floor.addColorStop(0, '#8b8983');
-  floor.addColorStop(1, '#5f5e5b');
-  c.fillStyle = floor;
-  c.beginPath();
-  c.moveTo(108, 560);
-  c.lineTo(404, 560);
-  c.lineTo(512, 760);
-  c.lineTo(0, 760);
-  c.fill();
-  // far arch: dark rim, yellow court, its paving
-  const arch = (r: number, foot: number) => {
-    c.beginPath();
-    c.moveTo(256 - r, foot);
-    c.lineTo(256 - r, 300);
-    c.arc(256, 300, r, Math.PI, 0);
-    c.lineTo(256 + r, foot);
-    c.closePath();
-  };
-  c.fillStyle = '#2c2827';
-  arch(156, 566);
-  c.fill();
-  c.save();
-  arch(138, 566);
-  c.clip();
-  c.fillStyle = '#dccb93';
-  c.fillRect(0, 100, 512, 400);
-  c.fillStyle = '#c9bb98';
-  for (const x of [150, 330]) c.fillRect(x, 150, 34, 320);
-  for (const x of [214, 372]) for (const [y, h] of [[215, 80], [380, 66]]) {
-    c.fillStyle = '#c3b48f';
-    c.fillRect(x - 10, y - 10, 68, h + 20);
-    c.fillStyle = '#f1eee6';
-    c.fillRect(x, y, 48, h);
-    c.fillStyle = '#59636a';
-    for (const u of [0, 1]) for (const v of [0, 1]) c.fillRect(x + 4 + u * 22, y + 4 + (v * h) / 2, 18, h / 2 - 8);
-  }
-  c.fillStyle = '#9a958a';
-  c.fillRect(0, 470, 512, 100);
-  c.restore();
-});
-
 /** triglyph running into the bracket that carries the cornice */
 function bracket(p: Part, x: number) {
   p.box('gateRed', x - 0.22, x + 0.22, 5.42, 6.02, 0, 0.36);
@@ -208,15 +157,5 @@ export function buildSchweizertor(buildingIdx: number): THREE.Group {
     for (let i = 0; i < uv.count; i++) uv.setX(i, (uv.getX(i) + s) / 2);
     plane(letters, geo);
   }
-  const top = SPRING + ARCH;
-  const hole = new THREE.Shape();
-  hole.moveTo(-ARCH, 0.2);
-  hole.lineTo(ARCH, 0.2);
-  hole.absarc(0, SPRING, ARCH, 0, Math.PI, false);
-  const geo = new THREE.ShapeGeometry(hole, 24).translate(0, 0, WALL + 0.3);
-  const [at, uv] = [geo.getAttribute('position'), geo.getAttribute('uv')];
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, at.getX(i) / ARCH / 2 + 0.5, (at.getY(i) - 0.2) / (top - 0.2));
-  const map = view();
-  plane(map, geo, { emissive: new THREE.Color('#ffffff'), emissiveMap: map, emissiveIntensity: 0.1 });
   return g;
 }

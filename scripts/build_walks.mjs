@@ -13,7 +13,7 @@ const PLACES = {
   'friedrich-schmidt-platz-2': null, 'lichtenfelsgasse-5-7': null, planungshaus: null,
   rathaus: null, ringturm: null, melkerhof: null, 'altes-rathaus': null, schottenstift: [[-441.8, -711.2], [-414.4, -674.7]],
   staatsoper: [[-99.5, 280], [-20.7, 305.7], [-84.5, 372.3]], 'west/Burgtor': null,
-  burgtheater: null, 'iconic/w107222887': null, 'iconic/w110548902': null, 'churches/michaelerkirche': null,
+  burgtheater: null, 'iconic/w107222887': null, 'iconic/w110548902': null, 'churches/michaelerkirche': null, hofburg: null,
 };
 /** points in yards that no way leads to in the model, where the way in is from there */
 const YARDS = { rathaus: [[-940, -525]], schottenstift: [[-435, -720]], melkerhof: [[-490, -722], [-470, -697]], 'altes-rathaus': [[88, -655], [112, -636], [65, -669]] };
@@ -25,14 +25,19 @@ const argv = process.argv.slice(2), look = argv[0] === '--look' ? argv.splice(0,
 const root = process.cwd(), keys = argv.length ? argv : Object.keys(PLACES);
 const { model, city } = await openModels(root);
 const out = join(tmpdir(), `walkmap-${process.pid}.mjs`);
-await build({ stdin: { resolveDir: join(root, 'src'), contents: `export { buildWalkMap } from './geometry/life/walkmap';` }, bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error' });
-const { buildWalkMap } = await import(out);
+await build({ stdin: { resolveDir: join(root, 'src'), contents: `export { buildWalkMap } from './geometry/life/walkmap'; export { hofburgWalks } from './geometry/heroes/hofburgWays';` }, bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error' });
+const { buildWalkMap, hofburgWalks } = await import(out);
 const T = JSON.parse(await readFile(join(root, 'public/data/traffic.json'), 'utf8'));
 // as it is without any walks
 const grid = buildWalkMap(city.data, T, [], null, city.roads);
 if (look) await mkdir(look, { recursive: true });
 
 for (const key of keys) {
+  // several buildings with yards between them, and walls of ordinary houses: drawn from their plan
+  if (key === 'hofburg') {
+    if (!look) for (const [name, walks] of Object.entries(hofburgWalks())) await put(join(root, 'src/geometry/heroes/walks.json'), name, walks);
+    continue;
+  }
   const { w, h, x0, z0, RES, wall, cover, floor, others, stand } = await model(key, YARDS[key]);
   const n = w * h, r = (m) => m / RES, solid = new Uint8Array(n);
   for (let k = 0; k < n; k++) solid[k] = grid.get(x0 + ((k % w) + 0.5) * RES, z0 + (Math.floor(k / w) + 0.5) * RES) & 1;

@@ -27,6 +27,8 @@ MOVES = {'signals': (0.4, 0.2), 'bins': (0.45, 0.25), 'info': (0.6, 0.35), 'benc
 # trees of the register without a crown in the orthophoto of 2023
 CROWNLESS = [(-638.13, -469.43), (-917.87, -30.59), (-215.96, 521.34), (-274.09, 501.53)]
 HUNG = {'cable', 'wall', 'span'}
+# lanterns and vault lights of the Hohe Brücke, which its model has itself: middle, direction, half length and half width of the deck
+BRIDGE = (-104, -739, 0.8196, 0.5729, 8.4, 9)
 APART = {'cable': 5, 'wall': 3.5}
 
 shapes = []
@@ -115,10 +117,16 @@ def nearest(x, z, r, edge):
     return None
 
 
+def on_bridge(x, z):
+    ox, oz, c, s, length, width = BRIDGE
+    return abs((x - ox) * c + (z - oz) * s) < length and abs((z - oz) * c - (x - ox) * s) < width
+
+
 def at(kind, e):
     return (1, 2) if kind == 'lamps' else (0, 1)
 
 
+street['lamps'] = [l for l in street['lamps'] if l[0] in HUNG or not on_bridge(l[1], l[2])]
 # the same lamp entered twice
 kept = []
 bins = {(b[0], b[1]) for b in street['bins']}

@@ -30,6 +30,7 @@ import { loadDogs } from './geometry/life/dogs';
 import { buildLivingCity, type FollowMode } from './geometry/living';
 import { buildTrees } from './geometry/trees';
 import { LANDMARK_FILES, landmarkSections, REPLACED } from './geometry/heroes';
+import { covered } from './geometry/landmarks/hohe-bruecke/level';
 import { Builders } from './geometry/builders';
 import { grounds, Sections, share, squares, type Host, type Section, type View } from './geometry/sections';
 import { fetchKept, keep, tidy } from './geometry/store';
@@ -801,6 +802,8 @@ async function init() {
   const walkBar = document.getElementById('walk-bar')!;
   const streetSign = document.getElementById('walk-street')!;
   const streetName = (x: number, z: number): string => {
+    // one street over the other
+    if (covered(x, z)) return walk.at.y < groundHeight(x, z) - 3 ? 'Tiefer Graben' : 'Hohe Brücke';
     let best = '', least = 16;
     for (const road of data.roads) {
       if (!road.name) continue;

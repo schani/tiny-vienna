@@ -1,6 +1,7 @@
 import { belowAt, belowWall } from '../below';
+import { brink } from '../landmarks/hohe-bruecke/level';
 import { groundHeight } from '../terrain';
-import { BLOCK, GRASS, KEEP_OUT, TRACK, WATER, type WalkGrid } from './grid';
+import { BLOCK, GRASS, KEEP_OUT, PARKED, ROAD, TRACK, WATER, type WalkGrid } from './grid';
 
 /** squares of a tile each way */
 const N = 16;
@@ -37,7 +38,7 @@ export class Under {
         const at = low && low.y < top - STOREY ? low : high;
         const k = j * N + i;
         t.heights[k] = at ? at.y : top;
-        t.flags[k] = !at ? street.get(x, z) : at.kind === 'water' ? WATER : at.kind === 'wall' ? BLOCK : at.kind === 'lawn' || at.kind === 'island' ? GRASS : at.kind === 'track' ? TRACK : 0;
+        t.flags[k] = !at ? street.get(x, z) & (brink(x, z) ? ~PARKED : ~0) : at.kind === 'water' ? WATER : at.kind === 'wall' ? BLOCK : at.kind === 'lawn' || at.kind === 'island' ? GRASS : at.kind === 'track' ? TRACK : at.kind === 'road' ? ROAD : 0;
         // what stands on a quay under the open sky is on the map of the streets
         if (at && at === high && at.kind !== 'wall') t.flags[k] |= street.get(x, z) & (high.river ? BLOCK : 0);
         if (belowWall(x, z, t.heights[k], 0.38)) t.flags[k] |= BLOCK;

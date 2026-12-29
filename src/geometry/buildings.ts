@@ -27,6 +27,8 @@ import { LEVEL, supple } from '../render/crooked';
 import { once, stocked } from '../render/recipes';
 import { mark } from '../render/shading';
 import { PLINTH } from './terrain';
+import { holesOf, pierce, stretches } from './openings';
+import type { Hole } from './heroes/hofburgWays';
 import { type OutlineEdge, PieceKind, type RoofFace, type RoofModel, type RoofPiece, RoofMaterial, type Roofs, reverseOutline, roofKeys } from './roofModel';
 import { RIBBON_BASE, type ShopData, type ShopPoi, type StreetEdgeJob, axisLayout, buildShopfronts } from './shopfronts';
 
@@ -172,6 +174,9 @@ function insetEaves(ring: Pt2[], dist: number): Pt2[] | null {
   return out;
 }
 
+/** what the walls of the building in hand leave open */
+let gaps: Hole[] | null = null;
+
 function pushTri(
   mb: MeshBuilder,
   a: [number, number, number],
@@ -183,6 +188,16 @@ function pushTri(
   col: THREE.Color,
   bIdx: number
 ) {
+  if (gaps) {
+    const left = pierce([[...a, ...uvA], [...b, ...uvB], [...c, ...uvC]], gaps);
+    if (left) {
+      const all = gaps;
+      gaps = null;
+      for (const [p, q, r] of left) pushTri(mb, [p[0], p[1], p[2]], [q[0], q[1], q[2]], [r[0], r[1], r[2]], [p[3], p[4]], [q[3], q[4]], [r[3], r[4]], col, bIdx);
+      gaps = all;
+      return;
+    }
+  }
   const ux = b[0] - a[0],
     uy = b[1] - a[1],
     uz = b[2] - a[2];
@@ -1899,6 +1914,7 @@ export function buildBuildings(
         wallCol,
         arched: arch ?? (gfTop >= 6 && (archetype === 'palais' || archetype === 'gruenderzeit') && bHash % 2 === 0),
         ...(b.id === 'r2474079' ? RIBBON_BASE : {}),
+        ...(gaps ? { blocked: stretches(ring[e], ring[(e + 1) % n], gaps) } : {}),
       });
     }
   };
@@ -1988,6 +2004,7 @@ export function buildBuildings(
     const b = buildings[idx];
     if (!b.outer || b.outer.length < 3) continue;
     if ((shouldSkip && shouldSkip(b)) || roofs?.merged.has(keys[idx])) continue;
+    gaps = holesOf(b.id);
 
     // Preserve built-in coarse OSM Stephansdom skip even if caller omits shouldSkip
     const isStephansdom = (b.name || '').toLowerCase().includes('stephansdom');
@@ -2160,7 +2177,7 @@ export function buildBuildings(
         }
         if (!streetEdges.has(e) && !b.isPart && yMin < 1 && !facade?.features?.length) {
           const [main] = [...edge.spans].sort((p, q) => q.b - q.a - (p.b - p.a));
-          if (main.b - main.a > 0.9) clutter.push({ p: p1, q: p2, y0: yMin, y1: Math.min(main.ya, main.yb), building: idx, axes: edge.party ? null : [bays[e][0] * cols, bays[e][1] * cols] });
+          if (main.b - main.a > 0.9) clutter.push({ p: p1, q: p2, y0: yMin, y1: Math.min(main.ya, main.yb), building: idx, axes: edge.party ? null : [bays[e][0] * cols, bays[e][1] * cols], gaps });
         }
         if (edge.party && !streetEdges.has(e)) addProfiledWall(backMb, p1, p2, yMin, edge, blank, idx, [0, 0], 8);
         else {
@@ -2232,7 +2249,7 @@ export function buildBuildings(
         ring.forEach((p1, e) => {
           const p2 = ring[(e + 1) % ring.length];
           const tops = edges[e].spans.map((s) => Math.min(s.ya, s.yb));
-          if (tops.length && yMin < 1) clutter.push({ p: p1, q: p2, y0: yMin, y1: Math.min(...tops), building: idx, axes: [courtBays[e][0] * cols, courtBays[e][1] * cols] });
+          if (tops.length && yMin < 1) clutter.push({ p: p1, q: p2, y0: yMin, y1: Math.min(...tops), building: idx, axes: [courtBays[e][0] * cols, courtBays[e][1] * cols], gaps });
           addProfiledWall(upperMb, p1, p2, yMin, edges[e], wallCol.clone().multiplyScalar(0.9), idx, courtBays[e], courtScales[e], PLAIN + (yMin - foot) / courtScales[e], cols, { reach: courtReach[e] });
         });
         addEaves(trimQuad, fineQuad, ring, edges, () => false, wallCol.clone().multiplyScalar(0.95), { reach: 0.14, height: 0.14, moulded: false, gutter: () => true });
@@ -2453,6 +2470,7 @@ export function buildBuildings(
 
   const slateMaterial = covered(laidByHand(new THREE.MeshStandardMaterial({ map: once('slate', () => stocked('slate', slateTexture())), vertexColors: true, roughness: 0.62, metalness: 0.04 }), 8, 12));
   const gravelMaterial = covered(strewn(new THREE.MeshStandardMaterial({ map: once('gravel', () => stocked('gravel', gravelTexture())), vertexColors: true, roughness: 0.95 })), ROOF_SPAN.gravel);
+  gaps = null;
 
   const group = new THREE.Group();
   group.name = 'buildings';

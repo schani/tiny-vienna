@@ -1,4 +1,5 @@
-import { cellOf, TIGHT, type Body, type Road } from './road';
+import { covered } from '../landmarks/hohe-bruecke/level';
+import { cellOf, sunk, TIGHT, type Body, type Road } from './road';
 import type { Halt, Path } from './path';
 
 /** Somebody at the wheel: keeps to the way, brakes for bends, lights, stops, people and whoever is ahead, and never jerks. */
@@ -252,7 +253,7 @@ export class Driver implements Body {
     for (let j = Math.max(this.claimed, this.i) + 1; j < path.n && path.cum[j] < this.s + far; j++) {
       const fx = path.fx[j], fz = path.fz[j], x = path.x[j] + fx * frame.front, z = path.z[j] + fz * frame.front;
       for (const o of [0, w, -w]) {
-        const cell = cellOf(x + fz * o, z - fx * o), who = road.owner(cell);
+        const top = cellOf(x + fz * o, z - fx * o), cell = path.low?.(j) ? sunk(top) : top, who = road.owner(cell);
         if (!who || who === id) continue;
         const b = road.bodies.get(who);
         if (this.rails && b?.rails && this.passes(b, road.sample(cell), j)) continue;
@@ -270,6 +271,8 @@ export class Driver implements Body {
     if (road.people)
       for (let j = this.i + 1; j < path.n && path.cum[j] < far; j++) {
         const x = path.x[j] + path.fx[j] * frame.front, z = path.z[j] + path.fz[j] * frame.front;
+        // those on the bridge are not in its way
+        if (path.low?.(j) && covered(x, z)) continue;
         if (road.people(x, z, frame.half, Math.min(3, (path.cum[j] - this.s) / Math.max(1, v)))) return path.cum[j] - 0.4;
       }
     return Infinity;

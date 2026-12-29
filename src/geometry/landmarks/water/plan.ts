@@ -23,9 +23,12 @@ export interface Plan {
   walls: Array<[string, number, number[], number[]]>;
   /** 1 on the map's side; depth below; where a railing stands: x, z, street */
   rails: Array<[number, number, number[]]>;
-  /** strip of ground beyond the map's edge: ring and holes, x, z, y; the clean cut round it: x, z, upper edge */
+  /** ground between the bank and the outer edge beyond the map: ring and holes, x, z, y */
   cap: number[][][];
-  side: number[][];
+  /** that edge, from the map's outline and back to it, for scripts/ramps.py: x, z, upper edge, ledge of the base */
+  outer: number[][];
+  /** where the river itself is cut: x, z, surface, ground or bed below it */
+  ends: number[][];
   /** where the cut meets the street: x, z, upper edge */
   face: number[][];
   boats: Array<[number[], number]>;
@@ -49,7 +52,7 @@ export const plan = (json: unknown): Plan => json as Plan;
 
 const undo = (v: number[], k: number): number[] => {
   const out = new Array<number>(v.length);
-  const at = [0, 0, 0];
+  const at = [0, 0, 0, 0];
   for (let i = 0; i < v.length; i++) out[i] = (at[i % k] += v[i]) / 100;
   return out;
 };
@@ -61,6 +64,10 @@ export const flat2 = (v: number[]): Pt2[] => {
 export const flat3 = (v: number[]): V3[] => {
   const q = undo(v, 3);
   return Array.from({ length: q.length / 3 }, (_, i): V3 => [q[i * 3], q[i * 3 + 2], q[i * 3 + 1]]);
+};
+export const flat4 = (v: number[]): Array<[number, number, number, number]> => {
+  const q = undo(v, 4);
+  return Array.from({ length: q.length / 4 }, (_, i): [number, number, number, number] => [q[i * 4], q[i * 4 + 1], q[i * 4 + 2], q[i * 4 + 3]]);
 };
 export const row = (v: number[]): number[] => undo(v, 1);
 

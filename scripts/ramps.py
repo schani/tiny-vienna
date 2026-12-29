@@ -6,11 +6,12 @@ build_roads.py calls cut_ramps(); run alone, it does the same to the existing fi
 import glob
 import itertools
 import json
+import math
 import os
 
 import shapely
 from shapely.geometry import LineString, Point, Polygon
-from shapely.ops import linemerge, unary_union
+from shapely.ops import unary_union
 
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../src")
 LANDMARKS = f"{SRC}/geometry/landmarks/*.json"
@@ -97,28 +98,75 @@ def cut_ramps(out):
     return out
 
 
-def region(plan):
-    """Everything the model of a river covers, also beyond the edge of the map."""
-    x, z = (list(itertools.accumulate(v / 100 for v in plan["region"][k::2])) for k in (0, 1))
-    return Polygon(list(zip(x, z))).buffer(0.05)
+LEDGE = 1.5  # the ledge round the base lies so far below its upper edge
+WIDE = 6.0
+
+
+def edges(plan):
+    """The clean outer edge of a river's model beyond the map (water/bake/outer.py): x, z, upper edge, ledge."""
+    for line in plan.get("outer", []):
+        yield list(zip(*(itertools.accumulate(v / 100 for v in line[k::4]) for k in range(4))))
+
+
+def mitred(ring, by):
+    """The corners of a closed line moved outwards."""
+    n, out = len(ring), []
+    turn = 1 if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ring, ring[1:] + ring[:1])) > 0 else -1
+    def normal(a, b):
+        d = math.hypot(b[0] - a[0], b[1] - a[1])
+        return turn * (b[1] - a[1]) / d, -turn * (b[0] - a[0]) / d
+    for i, p in enumerate(ring):
+        # corners that lie closer together than the ledge is wide turn together
+        a = next(ring[i - k] for k in range(1, n) if math.dist(ring[i - k], p) > 1e-6)
+        b = next(ring[(i + k) % n] for k in range(1, n) if math.dist(ring[(i + k) % n], p) > 1e-6)
+        (x0, z0), (x1, z1) = normal(a, p), normal(p, b)
+        k = by / max(0.45, 1 + x0 * x1 + z0 * z1)
+        out.append((p[0] + (x0 + x1) * k, p[1] + (z0 + z1) * k))
+    return out
 
 
 def plate(pits):
-    """The base of the map without its pits: `sheet` [outer, holes …], `side` where it is cut off, the `rim` round it. Rivers end with a side of their own."""
+    """The base of the map without its pits: `sheet` [outer, holes …]; round it and the rivers' outer banks in one go, in pieces
+    [river or -1, corners …]: `side` where it is cut off (x, z, upper edge) and the ledge `rim` (inner x, z, outer x, z, height);
+    `rivers`: what their level is told from."""
     with open(OUTLINE, encoding="utf-8") as f:
         whole = Polygon(json.load(f))
-    plans = []
+    if whole.exterior.is_ccw:
+        whole = Polygon(whole.exterior.coords[::-1])
+    parts = lambda g, kind: [q for q in getattr(g, "geoms", [g]) if q.geom_type == kind]
+    ring = whole.exterior
+    rivers, lines = [], []
     for path in sorted(glob.glob(PLANS)):
         with open(path, encoding="utf-8") as f:
-            plans.append(json.load(f))
-    rivers = unary_union([region(p) for p in plans if "region" in p])
-    parts = lambda g, kind: [q for q in getattr(g, "geoms", [g]) if q.geom_type == kind]
-    side = linemerge(parts(whole.exterior.difference(rivers.buffer(0.3)), "LineString"))
-    rim = whole.buffer(6, join_style="mitre", mitre_limit=1.5).difference(whole).difference(rivers.buffer(1).union(rivers.difference(whole).buffer(7)))
+            plan = json.load(f)
+        for line in edges(plan):
+            a, b = (ring.project(Point(line[k][:2])) for k in (0, -1))
+            # the way that leaves the river out is the longer one
+            if (b - a) % ring.length > ring.length / 2:
+                a, b, line = b, a, line[::-1]
+            lines.append((a, b, len(rivers), line))
+        if plan.get("outer"):
+            rivers.append({"axis": plan["axis"], "edge": plan["edge"]})
+    lines.sort(key=lambda q: q[0])
+    runs = []
+    for k, (a, b, river, line) in enumerate(lines):
+        runs.append((river, line))
+        to = lines[(k + 1) % len(lines)][0]
+        between = sorted(((ring.project(Point(p)) - b) % ring.length, p) for p in ring.coords[:-1])
+        plain = [p for s, p in between if 0.05 < s < (to - b) % ring.length - 0.05]
+        ends = line[-1][:2], lines[(k + 1) % len(lines)][3][0][:2]
+        runs.append((-1, [(*p, -0.02, -0.02 - LEDGE) for p in (ends[0], *plain, ends[1])]))
+    if not lines:
+        runs = [(-1, [(*p, -0.02, -0.02 - LEDGE) for p in ring.coords])]
+    corners = list(dict.fromkeys((round(x, 2), round(z, 2)) for _, line in runs for x, z, *_ in line))
+    outer = dict(zip(corners, mitred(corners, WIDE)))
+    at = lambda q: outer[round(q[0], 2), round(q[1], 2)]
+    number = lambda *v: [round(float(c), 2) for c in v]
     return {
         "sheet": [[flat(r.coords[:-1]) for r in (q.exterior, *q.interiors)] for q in parts(whole.difference(pits), "Polygon") if q.area > 1],
-        "side": [flat(q.coords) for q in parts(side, "LineString")],
-        "rim": [flat(q.exterior.coords[:-1]) for q in parts(rim, "Polygon") if q.area > 20],
+        "side": [[river, *(c for q in line for c in number(*q[:3]))] for river, line in runs],
+        "rim": [[river, *(c for q in line for c in number(*q[:2], *at(q), q[3]))] for river, line in runs],
+        "rivers": rivers,
     }
 
 

@@ -1,9 +1,11 @@
 {
   "title": "Ruprechtskirche",
   "kicker": "Ruprechtsplatz",
-  "about": "The oldest church of Vienna whose walls still stand: nave and lower tower are of the early 12th century, the choir and the top storey were added after the fire of 1276, the south aisle in the 14th century. It is dedicated to Saint Rupert, patron of the salt boatmen who landed below it.",
+  "about": "The oldest church of Vienna whose walls still stand: nave and lower tower are of the early 12th century, the choir and the top storey were added after the fire of 1276, the south aisle in the 14th century. It is dedicated to Saint Rupert, patron of the salt boatmen who landed below it. The Ruprechtsstiege leads from its terrace down the old bank of the Danube.",
   "at": [327, -655],
-  "reach": 24,
+  "reach": 64,
+  "base": -0.7,
+  "cuts": [[[308, -669], [319.1, -666.25], [323.3, -663.7], [323.9, -664.3], [334.9, -656.4], [340.2, -653], [340.2, -650.5], [343.3, -650.5], [345.5, -654], [342.2, -657.2], [345.9, -661.1], [352.55, -668.4], [344.45, -675.25], [353.62, -687.5], [351.57, -689.67], [348.57, -691.82], [347.17, -689.9], [343.6, -692.5], [342.43, -699.38], [342.2, -700.75], [340.55, -702.91], [337.28, -705.22], [333.2, -708.11], [329.94, -710.43], [328.35, -707.95], [328.15, -707.01], [324.15, -700.77], [319.29, -693.26], [322.2, -691.3], [318.9, -685.31]]],
   "replaces": ["context-2766", "context-2765", "context-2767"],
   "lit": 0.5,
   "view": { "x": 326, "z": -655, "zoom": 4.6, "azimuth": 215, "tilt": 62 }

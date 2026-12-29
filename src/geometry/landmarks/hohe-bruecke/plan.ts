@@ -1,5 +1,4 @@
 import type { Pt2 } from '../../../types';
-import { groundHeight } from '../../terrain';
 import raw from './terrain.json';
 
 /**
@@ -36,8 +35,6 @@ export function survey(x: number, z: number): number {
   const [h0, h1] = [at(i, j), at(i + 1, j + 1)];
   return a >= b ? h0 * (1 - a) + at(i + 1, j) * (a - b) + h1 * b : h0 * (1 - b) + at(i, j + 1) * (b - a) + h1 * a;
 }
-/** what the app adds to that ground; bridge, walls and lower street rise by it as one */
-export const lift = (x: number, z: number): number => { const g = groundHeight(x, z); return g ? g - survey(x, z) : 0; };
 
 const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 /** height of the pavement's bed in the lower street and on the approaches; near the ends it runs out into the app's own ground */
@@ -47,8 +44,9 @@ export function low(x: number, z: number): number {
   return y + (survey(...world(x, z)) + 0.2 - y) * t;
 }
 export function high(x: number, z: number): number {
-  const t = Math.max(ease((ENDS.west + 6 - x) / 5.5), ease((x - ENDS.east + 6) / 5.5));
-  return 0.2 + survey(...world(x, z)) * t;
+  // from the houses at the bridge evenly to the street at the ends of the opening, whose own ground already falls into the ravine here
+  const [end, t] = x < 0 ? [ENDS.west, ease((-8.6 - x) / (-8.6 - ENDS.west))] : [ENDS.east, ease((x - 8.6) / (ENDS.east - 8.6))];
+  return t ? 0.2 + survey(...world(end, z)) * t : 0.2;
 }
 /** opening in the city's ground, map metres */
 export const CUT: Pt2[] = ([[-20, -8.4], [-6.4, -8.6], [-5, -24], [9.75, -24], [8.5, -8.95], [19.5, -9.05], [19.5, 7.75], [7, 7.9], [4.85, 24], [-10.15, 24], [-8.35, 10.6], [-10.7, 8.15], [-20, 8.45]] as Pt2[]).map(([x, z]) => world(x, z));
@@ -72,3 +70,19 @@ export const RAIL_N: Pt2 = [-5.35, 6.55];
 export const RAIL_S: Pt2 = [-6.5, 5.5];
 /** stairs from the lower street up to the pavement in the south-east: middle line, half width, foot and head */
 export const STAIR = { z: 6.8, half: 0.68, foot: 7.55, head: 19.2, open: 14.4 };
+
+export type Line = (t: number) => number;
+/** piecewise line through [along, across] */
+const through = (pts: Pt2[]): Line => (t) => {
+  let i = 0;
+  while (i < pts.length - 2 && t > pts[i + 1][0]) i++;
+  const [a, b] = [pts[i], pts[i + 1]];
+  return a[1] + ((b[1] - a[1]) * (t - a[0])) / (b[0] - a[0]);
+};
+/** Tiefer Graben: x of the kerbs in the west and east by z */
+export const [LOW_WEST, LOW_EAST] = [through([[-24, -2.2], [-13.4, -3.1], [-8.4, -3.6], [7.9, -5.1], [10.2, -5.4], [24, -7.3]]), through([[-24, 7.1], [-13.8, 6.2], [-8.5, 5.8], [7.7, 4.2], [13.8, 3.5], [24, 2.15]])];
+/** Wipplingerstrasse: z of its edges and kerbs by x, first those towards the canal */
+export const NORTH = through([[-20, -8.35], [-6.5, -8.6], [-6.4, NE], [8.4, NE], [8.5, -8.95], [19.5, -9.05]]);
+export const SOUTH = through([[-20, 8.4], [-10.7, 8.12], [-8.3, 9.4], [-8.05, SW], [6.95, SW], [7, 7.85], [19.5, 7.7]]);
+export const KERB_N = through([[-20, -5.55], [-8.75, -5.75], [-8.3, -4.35], [-7.2, -4.1], [7.6, -4.4], [8.9, -4.7], [9.3, -6.2], [19.5, -6.4]]);
+export const KERB_S = through([[-20, 4.5], [-10.4, 3.5], [-9.85, 1.5], [-8.5, 0.4], [7.6, 0.02], [9.1, 0.3], [9.5, 2.8], [19.5, 3.35]]);

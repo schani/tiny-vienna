@@ -1,3 +1,4 @@
+import { PAVING } from './geometry/landmarks/hohe-bruecke/level';
 import type { RoadsDetail } from './geometry/streets';
 import type { CityData, Pt2 } from './types';
 import type { Mover } from './geometry/life/types';
@@ -48,6 +49,8 @@ export class Minimap {
     const order = Object.keys(STREET);
     for (const s of streets?.surfaces ?? []) if (STREET[s[0]]) this.shapes.push(shape(STREET[s[0]], s.slice(4) as number[][]));
     this.shapes.sort((a, b) => order.findIndex((k) => STREET[k] === a.color) - order.findIndex((k) => STREET[k] === b.color));
+    // the bridge brings its paving with it, the deck last
+    this.shapes.push(...PAVING.map(([type, , ring]) => shape(STREET[type], [flat(ring)])));
     this.shapes.unshift(...data.parks.map((p) => shape('#4d6647', [flat(p.outer)])));
     // lawns lie on the paving
     for (const s of streets?.surfaces ?? []) if (s[1] === 'WI') this.shapes.push(shape('#557250', s.slice(4) as number[][]));

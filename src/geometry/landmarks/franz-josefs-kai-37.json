@@ -1,0 +1,9 @@
+{
+  "title": "Franz-Josefs-Kai 37",
+  "kicker": "Brick house in Venetian Gothic",
+  "about": "House of bare brick with stone tracery in the Gothic of Venice. An eight-sided oriel climbs its corner through all upper storeys and ends in a small onion dome. The writer Hermann Broch was born here on 1 November 1886.",
+  "at": [246, -888],
+  "reach": 30,
+  "replaces": ["context-2790"],
+  "view": { "x": 254, "z": -900, "zoom": 4.8, "azimuth": 10, "tilt": 26 }
+}

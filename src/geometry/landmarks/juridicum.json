@@ -1,0 +1,10 @@
+{
+  "title": "Juridicum",
+  "kicker": "Ernst Hiesmayr, 1974–1984",
+  "about": "Law faculty of the University of Vienna. Four storeys of offices hang from steel trusses that ride over the roof and rest on the concrete towers inside, so the glass box floats 14 metres above the pavement on its long and short sides alike. The reading room and the foyer stand between the towers behind glass.",
+  "at": [-366.4, -875],
+  "reach": 44,
+  "base": -1.6,
+  "replaces": ["context-1590", "context-1591", "context-1592", "context-1593", "context-1594", "context-1595", "context-1596", "context-1597"],
+  "view": { "x": -362, "z": -872, "zoom": 3.4, "azimuth": 38, "tilt": 34 }
+}

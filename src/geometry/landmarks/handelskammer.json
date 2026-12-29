@@ -1,0 +1,9 @@
+{
+  "title": "Former Chamber of Commerce",
+  "kicker": "Stubenring 8-10",
+  "about": "Ludwig Baumann built the house of the Lower Austrian Chamber of Commerce and Industry from 1905 to 1907. A ship's prow with golden stem stands over the Ring front, caryatids carry the curved cornices, and lead reliefs by Franz Seifert frame the back door in the Biberstraße.",
+  "at": [868, -392],
+  "reach": 40,
+  "replaces": ["context-3128", "context-3129", "context-3130", "context-3131", "context-3132", "context-3133", "context-3134", "context-3135", "context-3136"],
+  "view": { "x": 886, "z": -402, "zoom": 4, "azimuth": 135, "tilt": 30 }
+}

@@ -1,0 +1,9 @@
+{
+  "title": "Teinfaltstrasse 8",
+  "kicker": "Löwelstrasse 20, late 19th century",
+  "about": "Free-standing bank and office block between Teinfaltstrasse and Oppolzergasse, faced all round with bossed stone like a Florentine palace of the early Renaissance: roughest at the foot, almost smooth under the cornice. Its raised head with an arcade of five windows faces the Burgtheater.",
+  "at": [-568, -606],
+  "reach": 72,
+  "replaces": ["context-1450"],
+  "view": { "x": -600, "z": -582, "zoom": 3.6, "azimuth": 240, "tilt": 30 }
+}

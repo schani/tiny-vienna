@@ -8,14 +8,14 @@ import { join } from 'node:path';
 const root = process.cwd(), file = join(root, 'public/data/traffic.json');
 const out = join(tmpdir(), `ways-${process.pid}.mjs`);
 await build({
-  stdin: { resolveDir: join(root, 'src'), contents: `export { belowAt, loadBelow } from './geometry/below';` },
+  stdin: { resolveDir: join(root, 'src'), contents: `export { belowAt, loadBelow } from './geometry/below'; export { runsUnder } from './geometry/landmarks/hohe-bruecke/level';` },
   bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error',
 });
-const { belowAt, loadBelow } = await import(out);
+const { belowAt, loadBelow, runsUnder } = await import(out);
 await loadBelow();
 const T = JSON.parse(await readFile(file, 'utf8'));
 // each set is written for the network as those before it leave it: the first for that of build_traffic.py
-const SETS = [['schottentor', 'donaukanal'], ['arkaden']];
+const SETS = [['schottentor', 'donaukanal'], ['arkaden'], ['hohe-bruecke'], ['hofburg']];
 /** what is in it already */
 const merged = (T.waysMerged = T.waysMerged === true ? [...SETS[0]] : (T.waysMerged ?? []));
 for (const set of SETS) {
@@ -25,12 +25,18 @@ for (const set of SETS) {
     const w = JSON.parse(await readFile(join(root, 'reference/landmarks', key, 'walk.json')));
     // the numbers count from the set before, each on its own
     if (w.base && set.length === 1 && (w.base.nodes !== nodes || w.base.edges !== edges)) throw new Error(`${key}: made for a network of ${w.base.nodes} nodes and ${w.base.edges} ways, this one has ${nodes} and ${edges}`);
-    const by = T.walkNodes.length - nodes, at = (n) => (n >= nodes ? n + by : n);
+    const by = T.walkNodes.length - nodes, at = (n) => (n < 0 ? nodes + by - 1 - n : n >= nodes ? n + by : n);
+    // ways named by their ends, whatever their number
+    for (const [a, b] of w.cut ?? []) {
+      const i = T.walkEdges.findIndex((e) => e[0] === a && e[1] === b);
+      if (i < 0) throw new Error(`${key}: no way from ${a} to ${b}`);
+      gone.add(i);
+    }
     (w.removed ?? []).forEach(([a, b], i) => {
       const e = T.walkEdges[w.remove[i]];
       if (e[0] !== a || e[1] !== b) throw new Error(`${key}: way ${w.remove[i]} is another one now`);
     });
-    w.remove.forEach((i) => gone.add(i));
+    (w.remove ?? []).forEach((i) => gone.add(i));
     T.walkNodes.push(...w.nodes);
     T.walkEdges.push(...w.edges.map(([a, b, ...rest]) => [at(a), at(b), ...rest]));
     merged.push(key);
@@ -49,7 +55,7 @@ T.walkEdges.forEach((e) => {
     for (let k = 0; k <= m; k++, n++) if (off(a[0] + ((b[0] - a[0]) * k) / m, a[1] + ((b[1] - a[1]) * k) / m)) share++;
   }
   e.length = 6;
-  if (e[2] === 0 && share > 1) e[6] = 1;
+  if (e[2] === 0 && (share > 1 || runsUnder(pts))) e[6] = 1;
   if (e[6]) low++;
   if (e[6]) below.add(e[0]).add(e[1]);
 });

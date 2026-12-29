@@ -1,0 +1,9 @@
+{
+  "title": "Stubenring 18",
+  "kicker": "Corner of Falkestraße",
+  "about": "Corner house from the building of the last section of the Ringstraße around 1900. A round tower grows out of the corner above the entrance, giant columns frame the fronts, and a steep slate roof with iron points stands over the Ring side.",
+  "at": [833, -266],
+  "reach": 24,
+  "replaces": ["context-3063"],
+  "view": { "x": 835, "z": -262, "zoom": 5, "azimuth": 25, "tilt": 32 }
+}

@@ -1,0 +1,9 @@
+{
+  "title": "Länderbank",
+  "kicker": "Otto Wagner, 1882–1884",
+  "about": "Head office of the Austrian Länderbank, with which Otto Wagner won his first great competition. Behind the front in the style of the Florentine Renaissance a round entrance hall leads to the banking hall, whose offices could be divided at will by light walls: an idea far ahead of its time. Today a ministry has its rooms here.",
+  "at": [-262, -762],
+  "reach": 38,
+  "replaces": ["context-2099", "context-2097", "context-2098", "context-2100"],
+  "view": { "x": -252, "z": -775, "zoom": 4.6, "azimuth": 60, "tilt": 30 }
+}

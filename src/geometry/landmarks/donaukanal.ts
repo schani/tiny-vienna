@@ -13,6 +13,7 @@ import { banks, barField, fence, ringField } from './water/banks';
 import { liftOf, settle, settled } from './water/lift';
 import { flat2, flat3, plan, waterAt, within } from './water/plan';
 import { bed, sheet } from './water/sheet';
+import { shrubs } from './water/shrubs';
 
 /**
  * Donaukanal along the 1st district, from the north corner to the mouth of the Wien.
@@ -31,9 +32,9 @@ export default (data: CityData): HeroModuleResult => {
   ships(solid, waterAt(PLAN));
   station(solid, -6.2);
   dress(solid, PLAN);
-  planting(solid, PLAN);
   for (const w of PLAN.water) bed(solid, w.map(flat2), waterAt(PLAN), '#4b5638');
   group.add(...settled(solid, data, lift), ...settled(iron, data, lift, true));
+  group.add(...shrubs(planting(PLAN), lift));
   for (const w of PLAN.water) group.add(settle(sheet({ rings: w.map(flat2), y: waterAt(PLAN), deep: '#4b5638', shore: '#5f6748', reach: 6, lively: 0.22, cell: 15 }), lift));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };

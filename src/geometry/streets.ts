@@ -59,8 +59,8 @@ export interface RoadsDetail {
     disc?: number[];
     ramps?: Ramp[];
     rampHoles?: number[][];
-    /** the base of the map: ground without the holes, sides, rim (scripts/ramps.py) */
-    plate?: { sheet: number[][][]; side: number[][]; rim: number[][] };
+    /** the base of the map: ground without the holes, sides and ledge in pieces with the river they go along, or -1 (scripts/ramps.py) */
+    plate?: { sheet: number[][][]; side: number[][]; rim: number[][]; rivers?: Array<{ axis: Pt2[]; edge: Pt2[][] }> };
   };
 }
 

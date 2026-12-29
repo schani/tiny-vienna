@@ -208,7 +208,7 @@ function frontGarden(p: Part) {
 }
 
 /** shrub: a lumpy dark core inside a coat of single leaves, in flower if a colour is given */
-function bush(p: Part, m: Mat, c: V3, r: V3, seed: number, flower?: Mat) {
+export function bush(p: Part, m: Mat, c: V3, r: V3, seed: number, flower?: Mat) {
   const rnd = (i: number, k: number) => pick(seed * 7.3 + i, k + 31);
   p.curve(() => { for (let i = 0; i < 6; i++) p.ball('#35432a', [c[0] + (rnd(i, 1) - 0.5) * r[0] * 0.6, c[1] + (rnd(i, 2) - 0.5) * r[1] * 0.6, c[2] + (rnd(i, 3) - 0.5) * r[2] * 0.6], [r[0] * 0.5, r[1] * 0.5, r[2] * 0.5], 7); });
   p.detail(0.09, () => {
@@ -305,7 +305,7 @@ function bastion(p: Part) {
   eaves(p, [[671.23, -238.38], [663.89, -227.86], [674.77, -222.58]], 16.3);
   eaves(p, [[676.26, -224.92], [679.45, -222.88], [683.61, -229.59]], 16.3);
   // north-east end beside the sacristy: the wing itself, a lower strip before it, and the porch before that
-  p.on([704.94, -258.63], [691.02, -270.38], (q, len) => plain(q, len, 15.8, [[13.1, 14.5]], 3, { inset: 1.6 }));
+  p.on([704.94, -258.63], [693.89, -267.96], (q, len) => plain(q, len, 15.8, [[13.1, 14.5]], 3, { inset: 1.6 }));
   eaves(p, [[704.94, -258.63], [697.4, -264.99]], 16.3);
   const N: Pt2[] = [[703.63, -256.97], [704.47, -256.31], [706.59, -258.84], [694.65, -268.91], [693.85, -267.99]];
   N.slice(0, -1).forEach((a, i) => p.on(a, N[i + 1], (q, len) => plain(q, len, 10.75, i === 2 ? [[7.2, 9.0]] : [], 3)));
@@ -314,7 +314,7 @@ function bastion(p: Part) {
   p.volume([...N, [704.94, -258.63]], 10, 11.14, 'seam#8b9a92', null);
   const L: Pt2[] = [[706.59, -258.84], [708.06, -260.59], [708.14, -261.61], [701.58, -267.14], [700.62, -267.08], [699.05, -265.19]];
   L.slice(0, -1).forEach((a, i) => p.on(a, L[i + 1], (q, len) => {
-    const o: Win[] = len > 5 ? [1.4, 4.3, 7.2].map((x) => ({ x, w: 1.3, lo: 2.7, hi: 4.4 })) : len > 2.2 ? [{ x: len / 2, w: 1.0, lo: 2.7, hi: 4.4 }] : [];
+    const o: Win[] = len > 5 ? [1.4, 4.3, 7.2].map((x) => ({ x, w: 1.3, lo: 3.65, hi: 5.0 })) : len > 2.2 ? [{ x: len / 2, w: 1.0, lo: 3.65, hi: 5.0 }] : [];
     q.wall(WHITE, 0, len, 0.2, 5.5, o, 0, 0.25);
     lights(q, o);
     foot(q, 0, len);

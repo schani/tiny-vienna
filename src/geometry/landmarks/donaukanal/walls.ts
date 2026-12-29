@@ -1,6 +1,6 @@
 import type { Pt2 } from '../../../types';
 import { Part, type Mat, type V3 } from '../../heroes/iconicKit';
-import { bush } from '../water/green';
+import type { Shrub } from '../water/shrubs';
 import { along, between, flat3, noise, row, within, type Plan } from '../water/plan';
 
 /**
@@ -86,7 +86,8 @@ export function dress(p: Part, plan: Plan) {
 }
 
 /** shrubs on the green of the quays and in the beds of the floating gardens, denser there */
-export function planting(p: Part, plan: Plan) {
+export function planting(plan: Plan): Shrub[] {
+  const out: Shrub[] = [];
   for (const [kind, ring] of plan.floors) {
     if (kind !== 2) continue;
     const r = flat3(ring);
@@ -99,7 +100,8 @@ export function planting(p: Part, plan: Plan) {
       if (!within(u, v, xz) || noise(u, v) > (garden ? 0.8 : 0.42)) continue;
       const y = r.reduce((s, q) => { const k = 1 / (0.2 + (q[0] - u) ** 2 + (q[2] - v) ** 2); return [s[0] + k * q[1], s[1] + k]; }, [0, 0]);
       const k = garden ? 0.45 + 0.4 * noise(u, 3) : 0.6 + 0.7 * noise(u, 3);
-      bush(p, u, y[0] / y[1] - 0.05, v, k, k * 1.5, garden ? 16 : 22, undefined, 0.3);
+      out.push({ x: u, y: y[0] / y[1] - 0.05, z: v, r: k, h: k * 1.5, bloom: noise(v, u) > (garden ? 0.75 : 0.93) });
     }
   }
+  return out;
 }

@@ -1,0 +1,64 @@
+[
+ {
+  "id": "putto-1",
+  "subject": "Standing child with drapery, looking down to the left; seen only small in the photographs",
+  "sculptor": "unknown to me",
+  "x": -1017.28,
+  "z": -352.46,
+  "y": 13.97,
+  "yaw": 348.8,
+  "height": 1.45,
+  "material": "sandstone, warm grey",
+  "photos": [
+   "Stadiongasse_05.jpg",
+   "Stadiongasse_08.jpg"
+  ],
+  "note": "On the small stepped plinth of the balcony pedestals, 0.84 wide and 0.56 deep; back close to the wall."
+ },
+ {
+  "id": "putto-2",
+  "subject": "Child with a kerchief stepping forward, right hand (his) raised to the chest with a chisel, the other holding up a cloth; beside the legs a mask in a hood, fruit and a small bust: Sculpture",
+  "sculptor": "unknown to me",
+  "x": -1012.76,
+  "z": -351.56,
+  "y": 13.97,
+  "yaw": 348.8,
+  "height": 1.45,
+  "material": "sandstone, warm grey",
+  "photos": [
+   "Stadiongasse_07.jpg"
+  ],
+  "note": "On the small stepped plinth of the balcony pedestals, 0.84 wide and 0.56 deep; back close to the wall."
+ },
+ {
+  "id": "putto-3",
+  "subject": "Child with a turban-like cap and a palette or shell in the hand, cloth over a female bust on a basket of fruit, volute and roses on the other side: Painting",
+  "sculptor": "unknown to me",
+  "x": -1008.15,
+  "z": -350.65,
+  "y": 13.97,
+  "yaw": 348.8,
+  "height": 1.45,
+  "material": "sandstone, warm grey",
+  "photos": [
+   "Stadiongasse_06.jpg"
+  ],
+  "note": "On the small stepped plinth of the balcony pedestals, 0.84 wide and 0.56 deep; back close to the wall."
+ },
+ {
+  "id": "putto-4",
+  "subject": "Standing child with a scroll or tablet, drapery round the hips; seen only small in the photographs",
+  "sculptor": "unknown to me",
+  "x": -1003.63,
+  "z": -349.75,
+  "y": 13.97,
+  "yaw": 348.8,
+  "height": 1.45,
+  "material": "sandstone, warm grey",
+  "photos": [
+   "Stadiongasse_05.jpg",
+   "Stadiongasse_08.jpg"
+  ],
+  "note": "On the small stepped plinth of the balcony pedestals, 0.84 wide and 0.56 deep; back close to the wall."
+ }
+]

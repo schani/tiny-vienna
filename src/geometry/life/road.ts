@@ -1,4 +1,5 @@
 import type { Pt2 } from '../../types';
+import { covered } from '../landmarks/hohe-bruecke/level';
 import type { Path } from './path';
 
 /**
@@ -41,6 +42,9 @@ export function cover(out: number[], x: number, z: number, fx: number, fz: numbe
       if (a <= front && a >= -back && Math.abs(b) <= half) out.push((i + 8192) * 16384 + j + 8192);
     }
 }
+
+/** the same square of the street below a bridge */
+export const sunk = (cell: number): number => (covered((Math.floor(cell / 16384) - 8191.5) * CELL, ((cell % 16384) - 8191.5) * CELL) ? cell + 2 ** 28 : cell);
 
 const SPAN = 65536;
 export const CYCLE = 44;

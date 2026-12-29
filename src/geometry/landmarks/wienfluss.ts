@@ -6,6 +6,7 @@ import { banks, fence, wheelField } from './water/banks';
 import { liftOf, settle, settled } from './water/lift';
 import { flat2, flat3, plan, waterAt, within } from './water/plan';
 import { bed, sheet } from './water/sheet';
+import { shrubs, type Shrub } from './water/shrubs';
 import { bridges, curls } from './wienfluss/bridges';
 import json from './wienfluss/plan.json';
 import { HEDGE, mend, RING, unwanted } from './wienfluss/ground';
@@ -24,6 +25,7 @@ export default (data: CityData): HeroModuleResult => {
   const group = new THREE.Group();
   const lift = liftOf(PLAN.axis, PLAN.edge);
   const [solid, iron] = [new Part(), new Part()];
+  const green: Shrub[] = [];
   banks(solid, PLAN, {
     floors: ['#a59f93', '#a39a8a', '#6f8748'],
     skirt: STONE,
@@ -37,19 +39,20 @@ export default (data: CityData): HeroModuleResult => {
     // the stairs of the portal have pillars instead
     const l = flat3(line);
     for (const part of split(l, (x, z) => (within(x, z, RING) || within(x, z, HEDGE) ? 0 : z > 120 ? 1 : z < 40 && z > -265 ? 3 : 2))) {
-      if (part[0] === 1) balustrade(solid, part[1]);
+      if (part[0] === 1) balustrade(solid, part[1], green);
       else if (part[0] === 3) fence(solid, iron, part[1], { pace: 4.2, field: 4, kerb: 0.12, stone: '#b3a797', metal: '#6f9a78', draw: curls, high: 1.4 });
       else if (part[0] === 2) fence(solid, iron, part[1], { pace: 7.6, field: 3.4, kerb: 0.12, stone: '#aba08e', metal: '#6f9a78', draw: wheelField, high: 1.15 });
     }
   }
   bridges(solid, iron, PLAN);
   portal(solid, PLAN);
-  basins(solid);
-  boxes(solid, PLAN);
+  basins(solid, green);
+  boxes(solid, PLAN, green);
   arcadeLine(solid);
   rocks(solid, waterAt(PLAN));
   for (const w of PLAN.water) bed(solid, w.map(flat2), waterAt(PLAN), '#6d634a');
   group.add(...settled(solid, data, lift), ...settled(iron, data, lift, true));
+  group.add(...shrubs(green, lift));
   for (const w of PLAN.water) group.add(settle(sheet({ rings: w.map(flat2), y: waterAt(PLAN), deep: '#4a4631', shore: '#6d634a', reach: 3, lively: 0.2, cell: 14 }), lift));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };

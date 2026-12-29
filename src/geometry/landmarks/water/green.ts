@@ -18,7 +18,6 @@ export function leaves(p: Part, c: V3, r: V3, n: number, tones: Mat[], size = 0.
     }
   });
 }
-export const LEAF: Mat[] = ['#7c8d58', '#8c9c64', '#6d7e4c', '#9ba974'];
 export const CREEPER: Mat[] = ['#7f9055', '#919f5e', '#70814b', '#a2ab6c', '#a27355'];
 /** lumpy body with few faces */
 export function blob(p: Part, m: Mat, [x, y, z]: V3, [a, b, c]: V3) {
@@ -35,11 +34,6 @@ export function blob(p: Part, m: Mat, [x, y, z]: V3, [a, b, c]: V3) {
       p.tri(m, at(i, 3), at(i + 1, 3), at(i, 4), 1.05);
     }
   });
-}
-/** clump with a dark body below its leaves */
-export function bush(p: Part, x: number, y: number, z: number, r: number, h: number, n = 60, tones = LEAF, size = 0.2) {
-  blob(p, '#66754a', [x, y + h * 0.48, z], [r * 0.8, h * 0.48, r * 0.8]);
-  leaves(p, [x, y + h * 0.5, z], [r * 1.04, h * 0.58, r * 1.04], n, tones, size);
 }
 /** creeper that hangs over an edge from a to b, `drop` deep, on the side `out`: a ragged mat with small leaves on it */
 export function creeper(p: Part, a: V3, b: V3, out: [number, number], drop: number, dense = 9, top = true) {

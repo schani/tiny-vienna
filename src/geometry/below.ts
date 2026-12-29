@@ -1,15 +1,18 @@
 import type { Block } from './landmarks/schottentor/faces';
+import { loadSteps } from './steps';
 import { groundHeight, landmarkLift } from './terrain';
 
 /**
  * Ground that is not the street: hall and loop of the Schottentor interchange, the Mölkerbastei, the stairs of Maria am Gestade, quays of the Donaukanal, bed of the Wien,
- * the pond. Loaded with the first steps on foot.
+ * the pond, the Tiefer Graben below the Hohe Brücke, and stairs and ramps of the landmarks. Loaded with the first steps on foot.
  */
 interface Place {
   box: [x0: number, z0: number, x1: number, z1: number];
   /** surface at a place, the highest that somebody whose feet are at `from` can step on */
   level: (x: number, z: number, from?: number) => Floor | undefined;
   river?: boolean;
+  /** is it the street beside stairs? */
+  street?: (x: number, z: number) => boolean;
   /** is there a wall within `r` between feet and head? */
   wall: (x: number, z: number, from: number, r: number) => boolean;
 }
@@ -59,9 +62,10 @@ export function loadBelow(): Promise<void> {
 }
 
 async function read(): Promise<void> {
-  const [pit, bastion, stairs, water, pitFile, bastionFile, stairsFile, canal, wien, pond] = await Promise.all([
+  const [pit, bastion, stairs, water, pitFile, bastionFile, stairsFile, canal, wien, pond, bridge, bridgeFile] = await Promise.all([
     import('./landmarks/schottentor/level'), import('./landmarks/moelkerbastei/level'), import('./landmarks/maria-am-gestade/level'), import('./landmarks/water/level'),
     import('./landmarks/schottentor.json'), import('./landmarks/moelkerbastei.json'), import('./landmarks/maria-am-gestade.json'), import('./landmarks/donaukanal.json'), import('./landmarks/wienfluss.json'), import('./landmarks/stadtpark-teich.json'),
+    import('./landmarks/hohe-bruecke/level'), import('./landmarks/hohe-bruecke.json'),
   ]);
   const rigid = (key: string, cuts: number[][][], { level, blocks }: Pick<typeof pit, 'level' | 'blocks'>, by: number): Place => {
     const lift = landmarkLift(key) ?? 0;
@@ -75,12 +79,17 @@ async function read(): Promise<void> {
     };
   };
   const none = () => false;
+  const steps = await loadSteps().catch(() => []);
   places = [
     // the subways reach out under the streets around
     rigid('schottentor', pitFile.default.cuts, pit, 45),
     rigid('moelkerbastei', bastionFile.default.cuts, bastion, 4),
     rigid('maria-am-gestade', stairsFile.default.cuts, stairs, 4),
+    // only what the deck covers, and the stairs; its heights have the lift in them
+    { box: around(bridgeFile.default.cuts, 1), level: bridge.level, wall: wallsOf(bridge.blocks, landmarkLift('hohe-bruecke') ?? 0) },
     ...[canal, wien, pond].map((f): Place => ({ box: around(f.default.cuts, 40), level: water.bedLevel, wall: none, river: true })),
+    // stairs and ramps of the landmarks
+    ...steps.map((s): Place => ({ ...s, wall: none })),
   ];
 }
 
@@ -112,6 +121,7 @@ export function belowFree(x: number, z: number, from: number): boolean | null {
     const at = p.level(x, z, from);
     if (at) return !NO_WAY.has(at.kind) && at.y > from - DROP && at.y < from + 0.65;
   }
+  if (here.some((p) => p.street?.(x, z))) return from - 0.2 - groundHeight(x, z) < DROP;
   // earth on all sides, and no jumping off the bastion
   return Math.abs(from - 0.2 - groundHeight(x, z)) > UNDER ? false : null;
 }

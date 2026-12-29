@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { Pt2 } from '../types';
+import type { Hole } from './heroes/hofburgWays';
 import { Kit } from './kit';
+import { inHole } from './openings';
 import { Instances } from './roofPieces';
 
 /** What gathers on fire walls and in courtyards: bricked-up windows, wall anchors, vents, cables, air conditioners, dishes, gas pipes. */
@@ -13,6 +15,8 @@ export interface ClutterWall {
   building: number;
   /** a courtyard has windows: texture offset at p and window axes per metre */
   axes: [number, number] | null;
+  /** ways through the building */
+  gaps?: Hole[] | null;
 }
 
 const IRON = '#5b5754';
@@ -54,7 +58,7 @@ export function buildWallClutter(walls: ClutterWall[]): THREE.Group {
   const all = new Map<string, Instances>();
   const base = new THREE.Matrix4();
   const m = new THREE.Matrix4();
-  for (const { p, q, y0, y1, building, axes } of walls) {
+  for (const { p, q, y0, y1, building, axes, gaps } of walls) {
     const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
     if (L < 2.5 || y1 - y0 < 5) continue;
     const [ux, uz] = [(q[0] - p[0]) / L, (q[1] - p[1]) / L];
@@ -65,6 +69,7 @@ export function buildWallClutter(walls: ClutterWall[]): THREE.Group {
     };
     base.set(-ux, 0, uz, p[0], 0, 1, 0, 0, -uz, 0, -ux, p[1], 0, 0, 0, 1);
     const put = (kind: string, along: number, y: number, tint = 0.86 + chance() * 0.22, sx = 1, sy = 1) => {
+      if (gaps?.some((g) => inHole(g, p[0] + ux * along, p[1] + uz * along, y, 0.7))) return;
       let of = all.get(kind);
       if (!of) all.set(kind, (of = new Instances(kinds[kind].shape(), mat)));
       of.add(building, base.clone().multiply(m.makeScale(sx, sy, 1).setPosition(-along, y, 0.01)), new THREE.Color(tint, tint, tint * 0.98));

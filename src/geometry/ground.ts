@@ -4,9 +4,12 @@ import earcut from 'earcut';
 import type { AreaRecord, BuildingRecord, CityData, Pt2, RoadRecord } from '../types';
 import { edgeDepth, OUTLINE, OUTLINE_BOX, outlineAt } from '../outline';
 import { setShapes } from '../render/detail';
+import { mark } from '../render/shading';
 import { CLOSE, instanced, type Xf } from './kit';
 import { LANDMARK_FILES } from './heroes';
 import { buildStreetscape, buildTableFor, getStreetscapeData, type StreetscapeResult } from './streetscape';
+import { liftOf } from './landmarks/water/height';
+import { groundHeight } from './terrain';
 import { surveyed, type RoadsDetail } from './streets';
 import { bikeGreenTex, grassTex, gravelTex, shared, smooth, type SurfaceTex } from './streetTextures';
 import { pavingMaterial } from './paving';
@@ -310,6 +313,9 @@ function isParkWalkway(pts: Pt2[]): boolean {
   return inBurggarten || inSchillerpark;
 }
 
+/** lower edge of the base: below the bed of the rivers where they are cut, with the ground as low as it gets there */
+const FOOT = -47;
+
 export async function buildGround(data: CityData, detail: RoadsDetail | null = null): Promise<THREE.Group> {
   const group = new THREE.Group();
   group.name = 'ground';
@@ -360,25 +366,33 @@ export async function buildGround(data: CityData, detail: RoadsDetail | null = n
   if (due()) await breath();
   // 1. Tactile miniature diorama plinth with cobblestone base
   const sideMat = new THREE.MeshStandardMaterial({ color: '#c4b49a', roughness: 0.92, side: THREE.DoubleSide });
-  const pairs = (f: number[]): Pt2[] => Array.from({ length: f.length >> 1 }, (_, i) => [f[i * 2], f[i * 2 + 1]]);
+  mark(sideMat, 'G_CLEAN');
   const plate = streets?.plate;
-  // vertical faces along a line from y1 down to y0
-  const skirt = (line: Pt2[], y0: number, y1: number, mat: THREE.Material) => {
-    const pos: number[] = [];
-    line.slice(1).forEach(([bx, bz], i) => {
-      const [ax, az] = line[i];
-      pos.push(ax, y0, az, ax, y1, az, bx, y1, bz, ax, y0, az, bx, y1, bz, bx, y0, bz);
-    });
+  const solid = (pos: number[], mat: THREE.Material, level: boolean) => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.computeVertexNormals();
-    return new THREE.Mesh(geo, mat);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.receiveShadow = true;
+    mesh.userData.level = level;
+    group.add(mesh);
   };
-  const closed = (ring: Pt2[]): Pt2[] => [...ring, ring[0]];
-  for (const line of plate?.side.map(pairs) ?? [closed(OUTLINE)]) {
-    const plinth = skirt(line, -24, -0.02, sideMat);
-    plinth.receiveShadow = true;
-    group.add(plinth);
+  // beyond the outline, along a river, the upper edge goes with the banks as the river's model lifts them
+  const lifts = (plate?.rivers ?? []).map((r) => liftOf(r.axis, r.edge));
+  const street = (x: number, _y: number, z: number) => groundHeight(x, z);
+  const fives = (f: number[], n: number) => Array.from({ length: (f.length - 1) / n }, (_, i) => f.slice(1 + i * n, 1 + (i + 1) * n));
+  const closed = <T>(ring: T[]): T[] => [...ring, ring[0]];
+  for (const line of plate?.side ?? [[-1, ...closed(OUTLINE).flatMap(([x, z]) => [x, z, -0.02])]]) {
+    const pos: number[] = [];
+    const lift = lifts[line[0]];
+    fives(line, 3).forEach(([bx, bz, yb], i, all) => {
+      if (!i) return;
+      const [ax, az, ya] = all[i - 1];
+      const [a, b] = lift ? [ya + lift(ax, ya, az), yb + lift(bx, yb, bz)] : [ya, yb];
+      pos.push(ax, FOOT, az, ax, a, az, bx, b, bz, ax, FOOT, az, bx, b, bz, bx, FOOT, bz);
+    });
+    // drape() raises what goes with the streets
+    solid(pos, sideMat, !!lift);
   }
   {
     const pos: number[] = [];
@@ -404,15 +418,25 @@ export async function buildGround(data: CityData, detail: RoadsDetail | null = n
     group.add(makeFlatMesh(pos, uv, '#8d8880', 0.94));
   }
 
+  // the ledge round it all, level from its inner to its outer edge
   const rimMat = new THREE.MeshStandardMaterial({ color: '#b5a387', roughness: 0.9, side: THREE.DoubleSide });
-  const shape = (ring: Pt2[]) => ring.map(([x, z]) => new THREE.Vector2(x, -z));
-  const ledges = plate?.rim.map((r) => new THREE.Shape(shape(pairs(r)))) ?? [new THREE.Shape(shape(outlineAt(6)))];
-  if (!plate) ledges[0].holes.push(new THREE.Path(shape(OUTLINE)));
-  for (const ring of plate?.rim.map(pairs) ?? [outlineAt(6)]) group.add(skirt(closed(ring), -27.5, -1.5, rimMat));
-  const ledgeMesh = new THREE.Mesh(new THREE.ShapeGeometry(ledges), rimMat);
-  ledgeMesh.rotation.x = -Math.PI / 2;
-  ledgeMesh.position.y = -1.5;
-  group.add(ledgeMesh);
+  mark(rimMat, 'G_CLEAN');
+  const wide = outlineAt(6);
+  for (const line of plate?.rim ?? [[-1, ...closed(OUTLINE.map(([x, z], i) => [x, z, ...wide[i], -1.52])).flat()]]) {
+    const pos: number[] = [];
+    const lift = lifts[line[0]] ?? street;
+    const rows = fives(line, 5).flatMap((b, i, all) => {
+      const a = all[i - 1];
+      const n = a ? Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4) || 1 : 1;
+      return Array.from({ length: n }, (_, k) => (a ? b.map((v, c) => a[c] + ((v - a[c]) * (k + 1)) / n) : b));
+    }).map(([x, z, u, v, y]) => [x, z, u, v, y + lift(x, y + 1.5, z)]);
+    rows.slice(1).forEach(([bx, bz, bu, bv, b], i) => {
+      const [ax, az, au, av, a] = rows[i];
+      pos.push(ax, a, az, au, a, av, bu, b, bv, ax, a, az, bu, b, bv, bx, b, bz);
+      pos.push(au, FOOT - 1, av, bu, FOOT - 1, bv, bu, b, bv, au, FOOT - 1, av, bu, b, bv, au, a, av);
+    });
+    solid(pos, rimMat, true);
+  }
 
   if (due()) await breath();
   // 2. Parks and lawns

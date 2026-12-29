@@ -3,6 +3,7 @@ import { free } from '../render/free';
 import * as THREE from 'three';
 import type { BuildingRecord, Pt2 } from '../types';
 import type { Footprints } from './footprints';
+import { seen } from './landmarks/hohe-bruecke/level';
 import { supple } from '../render/crooked';
 import { PALMENHAUS_ID, TOP, terraceLevel } from './terrace';
 
@@ -146,7 +147,9 @@ export function setRelief(r: Relief): void {
 }
 
 /** Height of the ground over the datum: the level street at y 0.2 lies at 0.2 + groundHeight. */
-export const groundHeight = (x: number, z: number): number => (heights ? sample(heights, x, z) : 0);
+export const groundHeight = (x: number, z: number): number => (heights ? seen(x, z) ?? sample(heights, x, z) : 0);
+/** the same from the grid alone, which knows no bridge over a street */
+export const slopeHeight = (x: number, z: number): number => (heights ? sample(heights, x, z) : 0);
 
 function sample(heights: Float32Array, x: number, z: number): number {
   let u = (x - x0) / step;
@@ -187,6 +190,9 @@ const SURVEYED: Record<string, number> = {
 let bases: Float32Array = new Float32Array(0);
 let lows: Float32Array = new Float32Array(0);
 let terrace = -1;
+/** the bases by record */
+const founded = new Map<string, number>();
+export const baseOf = (id: string): number => founded.get(id) ?? 0;
 
 /** Finds the base of every group of buildings from the ground along its open fronts. */
 export async function layFoundations(buildings: BuildingRecord[], footprints: Footprints, groupOf: (i: number) => number): Promise<void> {
@@ -232,6 +238,7 @@ export async function layFoundations(buildings: BuildingRecord[], footprints: Fo
     const [b, low] = base.get(groupOf(i)) ?? [groundHeight(...buildings[i].outer[0]), 0];
     bases[i] = b;
     lows[i] = low;
+    founded.set(buildings[i].id, b);
   });
   // the terrace of the Palmenhaus is level with the Heldenplatz side and the Goethegasse
   const level = Math.max(groundHeight(-268, 66), groundHeight(-172, 184)) + 0.33 - TOP;
@@ -598,6 +605,8 @@ function raiseInstances(mesh: THREE.InstancedMesh, lift: Lift): void {
       for (const { c, ex, ez, half } of axes) {
         if (Math.hypot(ex, ez) < 0.75) continue;
         const [p, q] = [lift(x + ex, y, z + ez, b), lift(x - ex, y, z - ez, b)];
+        // an arm over the edge of a bridge: no slope
+        if (Math.abs(p - q) > 2 * half) continue;
         e[c + 1] += (p - q) / (2 * half);
         rise += (p + q) / 2;
         n++;
