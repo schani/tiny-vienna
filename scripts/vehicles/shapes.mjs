@@ -114,10 +114,10 @@ function shade({ x, z, nx, nz, open }, step, m) {
     last = row;
   }
   // a glow round every lamp: four corners in one place, set apart on the screen
-  for (const [kind, end] of [[HEAD, 1], [TAIL, -1]]) for (const side of [1, -1]) {
+  for (const [kind, end] of [[HEAD, 1], [TAIL, -1]]) for (const side of m.head.half < 0.5 ? [0] : [1, -1]) {
     const at = [0, 0, 0];
     let n = 0;
-    for (let i = 0; i < m.n; i++) if (m.kind[i] === kind && m.pos[i * 3] * side > 0.3 && m.pos[i * 3 + 1] > 0.5 && m.pos[i * 3 + 1] < 1.3 && m.pos[i * 3 + 2] * end > 1.2) { n++; for (let k = 0; k < 3; k++) at[k] += m.pos[i * 3 + k]; }
+    for (let i = 0; i < m.n; i++) if (m.kind[i] === kind && (side ? m.pos[i * 3] * side > 0.3 && m.pos[i * 3 + 1] > 0.5 && m.pos[i * 3 + 1] < 1.3 && m.pos[i * 3 + 2] * end > 1.2 : m.pos[i * 3 + 2] * end > 0.2)) { n++; for (let k = 0; k < 3; k++) at[k] += m.pos[i * 3 + k]; }
     if (!n) { console.log(`${m.head.name}: no lamps of kind ${kind}`); continue; }
     const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => {
       const v = new DataView(new ArrayBuffer(SIZE));

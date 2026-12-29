@@ -4,7 +4,7 @@ import { COACH_BASE, FIAKER_NOSE, FIAKER_TAIL, PAIR, POLE } from './fiaker';
 import { CarMesh } from './carMesh';
 import { sizeOf, type CarModel } from './carModels';
 import { RideMesh, type Fleet, type Shapes } from './ride';
-import { bicycleShapes, motoShapes, scooterShapes } from './twoWheels';
+import { scooterShapes } from './twoWheels';
 
 /** Everything with wheels apart from trams: size, manners, colours. */
 
@@ -47,6 +47,8 @@ const real = (model: CarModel, colors: string[][], many: number, seat: [number, 
   const { front, rear, half, lo, hi } = sizeOf(model);
   return { model, seat, axle: front, base: front - rear, front: hi[2], rear: -lo[2], half, top, accel: 1.7, many, colors };
 };
+/** the same on two wheels; `half` with the rider's elbows */
+const thin = (model: CarModel, colors: string[], half: number, top: number, accel: number, many: number): Vehicle => ({ ...real(model, colors.map((c) => [c]), many, [0, 0, 0], top), seat: undefined, half, accel });
 const two = (shapes: Shapes, axle: number, base: number, front: number, rear: number, half: number, top: number, accel: number, many: number, colors: string[][]): Vehicle => ({ shapes, axle, base, front, rear, half, top, accel, many, colors });
 
 export const VEHICLES: Record<VehicleKind, Vehicle> = {
@@ -66,11 +68,11 @@ export const VEHICLES: Record<VehicleKind, Vehicle> = {
   bus: { shapes: RAMPINI(), axle: 2.02, base: 4.37, front: 4.05, rear: 4.05, half: 1.1, top: 10, accel: 1.1, many: 14, colors: [['#ffffff']] },
   bus12: { shapes: CITARO(), axle: 3.38, base: 5.9, front: 6.04, rear: 6.05, half: 1.28, top: 11, accel: 1.1, many: 8, colors: [['#ffffff']] },
   sight: { shapes: SIGHTSEEING(), axle: 2.9, base: 5.4, front: 5.54, rear: 5.5, half: 1.25, top: 9, accel: 1, many: 4, colors: [['#ffffff']] },
-  moto: two(motoShapes(true), 0.68, 1.28, 0.95, 0.9, 0.36, 12, 1.9, 10, VESPA.map((c) => [c])),
-  motoParked: two(motoShapes(false), 0.68, 1.28, 0.95, 0.9, 0.36, 0, 0, 0, VESPA.map((c) => [c])),
+  moto: thin('vespa', VESPA, 0.4, 12, 1.9, 10),
+  motoParked: thin('vespa', VESPA, 0.4, 0, 0, 0),
   scooter: two(scooterShapes(true), 0.52, 0.98, 0.65, 0.62, 0.3, 5.5, 1.2, 10, HIRED.map((c) => [c])),
   scooterParked: two(scooterShapes(false), 0.52, 0.98, 0.65, 0.62, 0.3, 0, 0, 0, HIRED.map((c) => [c])),
-  bike: two(bicycleShapes(), 0.57, 1.07, 0.92, 0.86, 0.32, 5.6, 1, 22, FRAMES.map((c) => [c])),
+  bike: thin('bike', FRAMES, 0.32, 5.6, 1, 22),
 };
 /** room for `capacity` of a kind; `drives`: with lamps on */
 export const fleetOf = (k: VehicleKind, capacity: number, name: string, floor?: (x: number, z: number) => number, drives = true): Fleet => {

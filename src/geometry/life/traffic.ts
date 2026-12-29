@@ -20,6 +20,7 @@ import type { Mover, TrafficData } from './types';
 import type { Season } from './wardrobe';
 import { BONNETS, COACHES, FIAKER, FIAKER_LEN, fleetOf, HORSES, lengthOf, VEHICLES, type VehicleKind } from './vehicles';
 import { PARKABLE, SURF } from './walkmap';
+import { standingBikes } from '../streetscape';
 
 export const ROAD_Y = 0.21;
 
@@ -151,7 +152,7 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
   const paving = (x: number, z: number) => grid.paving(x, z) + ROAD_Y - 0.2;
   const parkedMeshes = {} as Record<VehicleKind, Fleet>;
   const parkedOf = (k: VehicleKind): Fleet => {
-    if (!parkedMeshes[k]) still.add((parkedMeshes[k] = fleetOf(k, Math.round(1100 * GROWTH), `parked-${k}`, paving, false)).mesh);
+    if (!parkedMeshes[k]) still.add((parkedMeshes[k] = fleetOf(k, k === 'bike' ? standingBikes.length : Math.round(1100 * GROWTH), `parked-${k}`, paving, false)).mesh);
     return parkedMeshes[k];
   };
   const counts: Record<string, number> = {};
@@ -258,6 +259,12 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
     occupy(kind, x, z, yaw);
     return i;
   };
+  standingBikes.forEach(({ x, z, yaw, color }, k) => {
+    const m = parkedOf('bike'), i = m.take();
+    m.dress(i, [color]);
+    m.pose(i, x, ROAD_Y, z, yaw);
+    m.move(i, k * 0.37, ((k * 0.618) % 1 - 0.5) * 0.5, 0, 0);
+  });
   // where the surface model and the orthophoto show them (scripts/build_parking.py); bikes and huts of today go first
   for (const [x, z, yaw, tall = 15, paint] of T.parkedCars ?? []) {
     if (due()) await breath();

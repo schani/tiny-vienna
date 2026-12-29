@@ -590,33 +590,8 @@ function buildSeatingAndBins(group: THREE.Group, data: StreetscapeData, isClear:
 // 3. Bollards, bike racks with bikes, WienMobil stations
 // -----------------------------------------------------------------------------
 
-/** A bicycle along z, front wheel at +z; frame, wheels, bent bars, saddle, cranks, mudguards. */
-function bikeKit(frame: string, k = new Kit()): Kit {
-  const DARK = '#1d1e20', STEEL = '#a9afb3';
-  for (const z of [-0.52, 0.53]) {
-    k.ring(0.325, 0.034, DARK, 0, 0.34, z).ring(0.302, 0.014, STEEL, 0, 0.34, z).cyl(0.022, 0.022, 0.09, STEEL, 0, 0.34, z, 0, Math.PI / 2);
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * Math.PI * 2;
-      k.add(new THREE.BoxGeometry(0.004, 0.3, 0.004).translate(0, 0.15, 0).rotateX(a), STEEL, 0, 0.34, z, 0, 0, 0, 1, 1, 1, null);
-    }
-    k.tube(Array.from({ length: 6 }, (_, i): P3 => {
-      const a = (z < 0 ? -1.25 : -0.45) + (i / 5) * 1.75;
-      return [0, 0.34 + Math.cos(a) * 0.365, z + Math.sin(a) * 0.365];
-    }), 0.03, frame);
-  }
-  const bb: P3 = [0, 0.29, -0.06], seat: P3 = [0, 0.74, -0.2], head: P3 = [0, 0.78, 0.34], neck: P3 = [0, 0.66, 0.385];
-  for (const x of [-0.04, 0.04]) k.bar([x, 0.34, -0.52], [x * 0.4, bb[1], bb[2]], 0.018, frame).bar([x, 0.34, -0.52], [x * 0.4, 0.68, -0.18], 0.016, frame).tube([[x, 0.34, 0.53], [x, 0.44, 0.48], [x * 0.9, 0.62, 0.41], [0, 0.67, 0.38]], 0.02, frame);
-  k.bar(bb, seat, 0.032, frame).bar(bb, neck, 0.036, frame).bar([0, 0.69, -0.185], head, 0.032, frame).bar(neck, [0, 0.86, 0.315], 0.036, frame);
-  k.bar(seat, [0, 0.88, -0.245], 0.026, STEEL).add(new THREE.SphereGeometry(1, 16, 10).scale(0.075, 0.035, 0.13), DARK, 0, 0.9, -0.25, 0.08).add(new THREE.SphereGeometry(1, 12, 8).scale(0.03, 0.025, 0.12), DARK, 0, 0.9, -0.14);
-  k.bar([0, 0.86, 0.315], [0, 0.96, 0.35], 0.026, STEEL)
-    .tube([[-0.28, 0.98, 0.14], [-0.25, 1.0, 0.24], [-0.12, 0.97, 0.36], [0, 0.96, 0.36], [0.12, 0.97, 0.36], [0.25, 1.0, 0.24], [0.28, 0.98, 0.14]], 0.022, STEEL)
-    .bar([-0.285, 0.975, 0.1], [-0.27, 0.99, 0.2], 0.034, DARK)
-    .bar([0.285, 0.975, 0.1], [0.27, 0.99, 0.2], 0.034, DARK);
-  k.ring(0.085, 0.014, STEEL, 0.055, bb[1], bb[2]).bar([0.07, bb[1], bb[2]], [0.08, 0.15, 0.04], 0.018, STEEL).bar([-0.07, bb[1], bb[2]], [-0.08, 0.43, -0.16], 0.018, STEEL);
-  k.box(0.09, 0.02, 0.08, DARK, 0.125, 0.15, 0.04).box(0.09, 0.02, 0.08, DARK, -0.125, 0.43, -0.16);
-  k.cyl(0.035, 0.03, 0.05, '#e9e6dc', 0, 0.8, 0.41, Math.PI / 2).box(0.05, 0.03, 0.012, '#c8202f', 0, 0.62, -0.73);
-  return k;
-}
+/** Bicycles at the racks and the hire stations; the traffic draws them, with those that are ridden. */
+export const standingBikes: Array<{ x: number; z: number; yaw: number; color: string }> = [];
 
 function buildBollardsAndBikes(group: THREE.Group, data: StreetscapeData, isClear: (x: number, z: number) => boolean) {
   const bx: Record<string, Xf[]> = {};
@@ -641,7 +616,7 @@ function buildBollardsAndBikes(group: THREE.Group, data: StreetscapeData, isClea
 
   // Wiener Bügel: galvanised hoops, bikes parked perpendicular to the row
   const hoops: Xf[] = [];
-  const bikes: Record<string, Xf[]> = {};
+  standingBikes.length = 0;
   const frames = ['#2b2f33', '#c8c8c4', '#2f5d8a', '#9c2f2a', '#3f6b4c', '#1f1f22', '#b8873a'];
   for (const [x, z, yaw, n] of data.bikeRacks) {
     if (!isClear(x, z)) continue;
@@ -655,8 +630,7 @@ function buildBollardsAndBikes(group: THREE.Group, data: StreetscapeData, isClea
       hoops.push([hx, gy(hx, hz), hz, yaw + Math.PI / 2]);
       const h = hash(hx, hz);
       if (h < 0.55) {
-        const f = frames[Math.floor(h * 100) % frames.length];
-        (bikes[f] ||= []).push([hx + ux * 0.22, gy(hx + ux * 0.22, hz + uz * 0.22), hz + uz * 0.22, yaw + Math.PI / 2 + (h - 0.27) * 0.2]);
+        standingBikes.push({ x: hx + ux * 0.22, z: hz + uz * 0.22, yaw: yaw + Math.PI / 2 + (h - 0.27) * 0.2, color: frames[Math.floor(h * 100) % frames.length] });
       }
     }
   }
@@ -664,14 +638,6 @@ function buildBollardsAndBikes(group: THREE.Group, data: StreetscapeData, isClea
     .tube([[0, 0, -0.35], [0, 0.35, -0.35], [0, 0.68, -0.35], [0, 0.8, -0.25], [0, 0.82, 0], [0, 0.8, 0.25], [0, 0.68, 0.35], [0, 0.35, 0.35], [0, 0, 0.35]], 0.048, C.steel)
     .cyl(0.06, 0.06, 0.012, C.steel, 0, 0.006, -0.35)
     .cyl(0.06, 0.06, 0.012, C.steel, 0, 0.006, 0.35);
-  const allBikes = Object.values(bikes).flat();
-  const bikeMesh = instanced(group, bikeKit('#ffffff'), bodyMat, allBikes, false, 'bikes');
-  if (bikeMesh) {
-    let i = 0;
-    for (const [f, xfs] of Object.entries(bikes)) for (let k = 0; k < xfs.length; k++) bikeMesh.setColorAt(i++, new THREE.Color(f));
-    bikeMesh.instanceColor!.needsUpdate = true;
-  }
-
   // WienMobil Rad stations (items/wienmobil-rad/furn-1,2.jpg): 3.5 m red stele, anthracite dock bollards
   // with steel caps on a base rail, white bikes with a red-logo basket plate
   const term: Xf[] = [];
@@ -699,9 +665,11 @@ function buildBollardsAndBikes(group: THREE.Group, data: StreetscapeData, isClea
     .cyl(0.075, 0.075, 0.07, '#8f9599', 0, 0.62, 0.79, Math.PI / 2 - 0.5)
     .print('dock', 0.12, 0.12, 0, 0.642, 0.826, 0, -0.5);
   instanced(group, post, bodyMat, docks, false, 'wienmobil');
-  const rental = bikeKit('#e8e8e8');
-  for (const y of [0.78, 0.9, 1.02]) rental.tube([[-0.17, y, 0.42], [0.17, y, 0.42], [0.17, y, 0.68], [-0.17, y, 0.68]], 0.014, '#4d5256', true);
-  rental.pad(0.32, 0.18, 0.02, 0.008, C.white, 0, 0.9, 0.69).cyl(0.045, 0.045, 0.012, '#d9142c', 0, 0.9, 0.702, Math.PI / 2);
+  for (const [x, , z, yaw] of wmBikes) standingBikes.push({ x, z, yaw, color: '#e8e8e8' });
+  // the basket of a hired one
+  const rental = new Kit();
+  for (const y of [0.78, 0.9, 1.02]) rental.tube([[-0.17, y, 0.47], [0.17, y, 0.47], [0.17, y, 0.73], [-0.17, y, 0.73]], 0.014, '#4d5256', true);
+  rental.pad(0.32, 0.18, 0.02, 0.008, C.white, 0, 0.9, 0.74).cyl(0.045, 0.045, 0.012, '#d9142c', 0, 0.9, 0.752, Math.PI / 2);
   instanced(group, rental, bodyMat, wmBikes, false, 'wienmobil');
   const railMs = rails.map(([x, y, z, yaw, len = 1]) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), new THREE.Vector3(1, 1, len)));
   instancedM(group, new THREE.BoxGeometry(0.25, 0.06, 1).translate(0, 0.03, 0), new THREE.MeshStandardMaterial({ color: '#7d8287', roughness: 0.6 }), railMs);

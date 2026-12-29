@@ -7,7 +7,7 @@ export const HUE = { A: 0, B: 1, C: 2, OWN: 3, HEAD: 4, TAIL: 5, LEFT: 6, RIGHT:
  * LEG + 3 * leg + part: horse, legs front left, front right, hind left, hind right; parts upper, cannon, foot.
  * CRANK turns the pedals.
  */
-export const JOINT = { NONE: 0, WHEEL: 1, STEERED: 2, FORK: 3, DOOR_F: 4, DOOR_B: 5, BODY: 6, HEAD: 7, TAIL: 8, CRANK: 9, LEG: 10 } as const;
+export const JOINT = { NONE: 0, WHEEL: 1, STEERED: 2, FORK: 3, DOOR_F: 4, DOOR_B: 5, BODY: 6, HEAD: 7, TAIL: 8, LEG: 10 } as const;
 
 export type P3 = [number, number, number];
 

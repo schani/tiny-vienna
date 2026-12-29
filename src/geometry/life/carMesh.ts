@@ -7,6 +7,8 @@ import { Fleet, rideView } from './ride';
 
 /** metres from the eye up to which a car is drawn in each fineness, for somebody in the street */
 const REACH = [13, 34, 95, Infinity];
+/** what is as thin as a bicycle is lost beyond that, or in so small a map */
+const THIN = 200, TINY = 2.2;
 /** the same from above, by zoom */
 const lodAt = (zoom: number) => (zoom < 3.2 ? 3 : zoom < 7 ? 2 : zoom < 22 ? 1 : 0);
 
@@ -75,14 +77,16 @@ export class CarMesh extends Fleet {
   commit(zoom = rideView.zoom, inside: Area = lifeView.inside, eye = rideView.eye): void {
     const { m, looks: [look], moves, size, count, levels } = this;
     const lists: number[][] = [[], [], [], []];
-    const all = eye ? -1 : lodAt(zoom);
+    const all = eye ? -1 : lodAt(zoom), thin = sizeOf(this.model).half < 0.3;
     for (let i = 0; i < count; i++) {
       const o = i * 16;
       if (m[o + 15] === 0 || !inside(m[o + 12], m[o + 14], size)) continue;
-      if (all >= 0) lists[all].push(i);
+      if (all >= 0) {
+        if (!thin || zoom > TINY) lists[all].push(i);
+      }
       else {
         const d = Math.hypot(m[o + 12] - eye!.x, m[o + 14] - eye!.z);
-        lists[REACH.findIndex((r) => d < r)].push(i);
+        if (!thin || d < THIN) lists[REACH.findIndex((r) => d < r)].push(i);
       }
     }
     if (lists[0].length || lists[1].length) refine(this.model);

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { G, mark } from '../../render/shading';
-import { lifeUniforms } from './kit';
+import { lifeUniforms, RIDER } from './kit';
 import { plates } from './plates';
 
 /**
@@ -24,7 +24,17 @@ uniform float uDrives, uNight;
 vec2 cTurn( vec2 p, float a ) { float c = cos( a ), s = sin( a ); return vec2( p.x * c - p.y * s, p.x * s + p.y * c ); }
 void cJoint( inout vec3 p, inout vec3 n, float j ) {
   if ( j < 0.5 ) return;
-  vec3 at = vec3( sign( p.x ) * uWheel.w, uWheel.z, j < 1.5 ? uWheel.y : uWheel.x );
+  vec3 at = vec3( uWheel.w > 0.2 ? sign( p.x ) * uWheel.w : 0.0, uWheel.z, j < 1.5 ? uWheel.y : uWheel.x );
+  if ( j > 3.5 ) {
+    // pedals
+    vec2 c = vec2( ${RIDER.crank.map((v) => v.toFixed(4)).join(', ')} );
+    float a = iMove.x * ${((Math.PI * 2) / RIDER.turn).toFixed(5)};
+    p.zy = cTurn( p.zy - c, - a ) + c;
+    n.zy = cTurn( n.zy, - a );
+    return;
+  }
+  // forks of two-wheelers lean back
+  float lean = uWheel.w < 0.2 ? 0.4 * ( p.y - uWheel.z ) : 0.0;
   p -= at;
   if ( j < 2.5 ) {
     float a = mod( iMove.x / uWheel.z, 6.2831853 );
@@ -32,8 +42,10 @@ void cJoint( inout vec3 p, inout vec3 n, float j ) {
     n.yz = cTurn( n.yz, a );
   }
   if ( j > 1.5 ) {
+    p.z += lean;
     p.zx = cTurn( p.zx, iMove.y );
     n.zx = cTurn( n.zx, iMove.y );
+    p.z -= lean;
   }
   p += at;
 }
@@ -259,7 +271,8 @@ vec3 cWorld( vec3 w, vec3 r, vec4 open ) {
   float lit = step( 0.62, gHash( floor( cell ) + 3.0 ) );
   c = mix( c, 0.22 * gHorizon * gSkyPower * there.w + 0.1 * light * RECIPROCAL_PI + vec3( 1.0, 0.72, 0.4 ) * 0.9 * uNight * lit, pane * ( 1.0 - roof ) );
   // shops, and what stands along the walls
-  c = mix( c, c * 0.6 + vec3( 1.0, 0.8, 0.55 ) * uNight * step( 0.5, gHash( floor( cell.xx * 0.5 ) ) ) * 0.6, smoothstep( 3.4, 2.6, high ) );
+  float shop = smoothstep( 0.45 + soft * 0.3, 0.4 - soft * 0.3, abs( fract( cell.x * 0.5 ) - 0.5 ) ) * smoothstep( 0.3, 0.7, high ) * smoothstep( 3.1, 2.7, high ) * step( 0.45, gHash( floor( cell.xx * 0.5 ) ) );
+  c = mix( c, c * 0.6 + vec3( 1.0, 0.8, 0.55 ) * uNight * shop * 0.3, smoothstep( 3.4, 2.8, high ) );
   return c;
 }
 `;

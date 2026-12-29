@@ -4,6 +4,9 @@ import { rideView, type Fleet } from '../src/geometry/life/ride';
 import { FLEXITY, ULF, WLB500 } from '../src/geometry/life/rail';
 import { RideMesh } from '../src/geometry/life/ride';
 import { fleetOf, VEHICLES, type VehicleKind } from '../src/geometry/life/vehicles';
+import { dressCitizens, loadCitizens } from '../src/geometry/life/citizens';
+import { peopleFrom } from '../src/geometry/life/bodyMesh';
+import { Crew, type Ridden } from '../src/geometry/life/crew';
 import { held, loadCars, refine } from '../src/geometry/life/carModels';
 import { lifeUniforms } from '../src/geometry/life/kit';
 import { heaven } from '../src/render/heaven';
@@ -67,6 +70,10 @@ const GAP = 6.6, spots: Record<string, number[]> = {};
 await loadCars();
 const moving = q.get('moving') !== null;
 const TRAINS: Record<string, typeof ULF> = { flexity: FLEXITY, ulf: ULF, wlb: WLB500 };
+await loadCitizens('./data/');
+const crew = new Crew(1, { bike: 2, moto: 2, scooter: 2 });
+scene.add(crew.group);
+if (moving) dressCitizens(renderer, './data/');
 cars.forEach((name, k) => {
   if (TRAINS[name]) {
     // the front at z = 12, straight along the street
@@ -97,6 +104,8 @@ cars.forEach((name, k) => {
   fleet.pose(i, -4.2, 0.11, z, 0, 1, false);
   fleet.move(i, 0.4, Number(q.get('steer') ?? 0), 0, moving ? Number(q.get('brake') ?? 0) : 0);
   spots[name] = [-4.2, z];
+  if (moving && ['bike', 'moto', 'scooter'].includes(name)) crew.ride(name as Ridden, i, fleet, 0, 0, 0.4);
+  if (moving && v.seat) crew.steer(k, fleet, i, v.seat, 0, 0, true);
   scene.add(fleet.mesh);
   fleets.push(fleet);
 });
@@ -132,6 +141,8 @@ const look = async (v: View) => {
   renderer.info.autoReset = false;
   rideView.zoom = v.lod === undefined ? 9 : [30, 12, 5, 1][v.lod];
   for (const f of fleets) f.commit(rideView.zoom, () => true);
+  crew.commit();
+  peopleFrom(camera.position);
   Object.assign(s.uniforms.uWorld.value, new THREE.Matrix4().multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse));
   s.uniforms.uEye.value.copy(camera.position);
   s.uniforms.uTowards.value.copy(air.light);
@@ -167,5 +178,5 @@ const look = async (v: View) => {
 Object.assign(window, { look, spots, THREE, scene });
 for (const f of fleets) f.commit(9, () => true, { x: 0, z: 0 });
 for (const m of new Set(cars.map((n) => VEHICLES[n as VehicleKind]?.model).filter(Boolean))) refine(m!);
-await new Promise((r) => setTimeout(r, 600));
+await new Promise((r) => setTimeout(r, moving ? 4000 : 600));
 document.body.dataset.ready = '1';

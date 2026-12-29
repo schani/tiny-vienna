@@ -12,8 +12,6 @@ export const HORSE = {
   fore: { hip: [0.5, 1.18], knee: [0.5, 0.5], fetlock: [0.47, 0.17], toe: [0.56, 0] },
   hind: { hip: [-0.52, 1.22], knee: [-0.78, 0.6], fetlock: [-0.7, 0.17], toe: [-0.62, 0] },
 } as const;
-/** Cyclist: z, y of hip and crank, crank length, metres per turn of the crank. */
-export const RIDER = { hip: [-0.17, 0.98], crank: [0.02, 0.29], arm: 0.17, turn: 4.6 } as const;
 
 const v2 = (p: readonly [number, number] | readonly number[]) => `vec2(${p[0].toFixed(3)}, ${p[1].toFixed(3)})`;
 
@@ -130,20 +128,11 @@ void rJoint( inout vec3 p, inout vec3 n ) {
     p.y += pace * mix( 0.012, 0.03, iMove.z ) * cos( beat );
     return;
   }
-  if ( j < 21.5 && j > 9.5 ) {
-    float l = floor( ( j - 9.5 ) / 3.0 );
-    vec2 a = p.zy, b = n.zy;
-    rLeg( a, b, l, j - 10.0 - l * 3.0 );
-    p.zy = a;
-    n.zy = b;
-    return;
-  }
-  float turn = iMove.x * ${(Math.PI * 2 / RIDER.turn).toFixed(4)};
-  vec2 c = ${v2(RIDER.crank)};
-  vec2 a = p.yz - c.yx, b = n.yz;
-  rTurn( a, b, turn );
-  p.yz = a + c.yx;
-  n.yz = b;
+  float l = floor( ( j - 9.5 ) / 3.0 );
+  vec2 a = p.zy, b = n.zy;
+  rLeg( a, b, l, j - 10.0 - l * 3.0 );
+  p.zy = a;
+  n.zy = b;
 }
 `;
 

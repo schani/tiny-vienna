@@ -15,8 +15,8 @@ from assets import read, sample
 WORK = os.path.expanduser('~/.cache/tw-scratch/vehicles/')
 OWN, PAINT, GLASS, COVER, HEAD, TAIL, BLINK, PLATE, TYRE, MIRROR = range(10)
 SIGN = 12
-#  what turns: nothing, a rear wheel, a front wheel, what only steers
-STILL, ROLLS, STEERS, FORK = range(4)
+#  what turns: nothing, a rear wheel, a front wheel, what only steers, pedals
+STILL, ROLLS, STEERS, FORK, CRANK = range(5)
 CLEAR = (GLASS, COVER)
 rgb = lambda s: np.array([int(s[i:i + 2], 16) for i in (1, 3, 5)]) / 255
 
@@ -137,7 +137,7 @@ def seen(b):
     A = np.concatenate([p, G]); rays.build(A.reshape(-1, 3), np.arange(len(A) * 3).reshape(-1, 3), np.r_[np.where(clear, 2, 1), 1, 1])
     f = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]); f /= np.linalg.norm(f, axis=1, keepdims=True) + 1e-12; open_ = np.zeros(len(b))
     for w in ((1 / 3, 1 / 3, 1 / 3), (.7, .15, .15), (.15, .7, .15), (.15, .15, .7)): open_ = np.maximum(open_, rays.openness(np.einsum('k,fkc->fc', w, p) + f * 1e-3, f, rays=160, far=20.))
-    return b.take((open_ > 0) | clear)
+    return b.take((open_ > 0) | clear | (hasattr(b, 'rounds') & (b.j > 0)))
 
 
 def shade(b):
@@ -147,7 +147,10 @@ def shade(b):
     A = np.concatenate([b.p, G]); rays.build(A.reshape(-1, 3), np.arange(len(A) * 3).reshape(-1, 3), np.r_[np.where(clear, 2, 1), 1, 1])
     # a little inside the triangle, so that a seam does not hide the corner
     q = b.p * .94 + b.p.mean(1, keepdims=True) * .06
-    return rays.openness(q.reshape(-1, 3), b.n.reshape(-1, 3), rays=192, far=2.5).reshape(-1, 3)
+    light = rays.openness(q.reshape(-1, 3), b.n.reshape(-1, 3), rays=192, far=2.5).reshape(-1, 3); turns = np.isin(b.j, (ROLLS, STEERS, CRANK))
+    # what turns has no lower side for long
+    if turns.any(): light[turns] = light[turns] * .4 + light[turns].mean() * .6
+    return light
 
 
 def footprint(b, nx=14, nz=28, edge=.45):
@@ -208,8 +211,9 @@ def lamps_by_colour(b, where):
 
 def finish(name, b, front, rear, plates):
     """`plates`: height and lean of the front and the rear one"""
-    print(name, len(b), 'triangles'); w = b.p[b.kind == TYRE]; R, track = float(w[..., 1].max() / 2), float((np.abs(w[..., 0]).max() + np.abs(w[..., 0]).min()) / 2)
-    b = plate(plate(b, True, *plates[0]), False, *plates[1]); b = finer(smooth(fewer_looks(seen(b)))); print('  seen', len(b)); inside = behind_glass(b); b.r[inside & (b.kind == OWN)] = np.maximum(b.r[inside & (b.kind == OWN)], .55); V, F = pack(b, shade(b)); lo, hi = b.p.reshape(-1, 3).min(0), b.p.reshape(-1, 3).max(0)
+    print(name, len(b), 'triangles'); w = b.p[b.kind == TYRE] if not hasattr(b, 'rounds') else None; R, track = b.rounds if w is None else (float(w[..., 1].max() / 2), float((np.abs(w[..., 0]).max() + np.abs(w[..., 0]).min()) / 2))
+    if plates: b = plate(plate(b, True, *plates[0]), False, *plates[1])
+    b = finer(smooth(fewer_looks(seen(b)))); print('  seen', len(b)); inside = behind_glass(b); b.r[inside & (b.kind == OWN)] = np.maximum(b.r[inside & (b.kind == OWN)], .55); V, F = pack(b, shade(b)); lo, hi = b.p.reshape(-1, 3).min(0), b.p.reshape(-1, 3).max(0)
     V.tofile(WORK + name + '.v'); F.tofile(WORK + name + '.f'); inside.astype('u1').tofile(WORK + name + '.i'); low = b.p[(b.p[..., 1].max(1) < .82) & (b.kind != SIGN)]; out = dict(name=name, half=float(np.abs(low[..., 0]).max()), corners=len(V), triangles=len(F), front=front, rear=rear, R=R, track=track, lo=lo.tolist(), hi=hi.tolist(), shade=footprint(b))
     json.dump(out, open(WORK + name + '.json', 'w')); print('  ', inside.sum(), 'behind glass;', len(V), 'corners', len(F), 'triangles', lo.round(3), hi.round(3), 'R', round(R, 3))
 
@@ -377,7 +381,47 @@ def bussy():
     b.scale(.965, 1, .835); F, R = 1.932 * .835, -1.729 * .835; b.wheels(F, R, .372, .92).round_wheels(F, R, .34); return b, F, R, ((.46, 0), (.72, 0))
 
 
-MODELS = dict(mini=mini, mkz=mkz, taxi=taxi, coupe=coupe, etron=etron, tesla=tesla, leon=leon, c3=c3, estate=estate, hatch=hatch, van=van, bussy=bussy)
+def bike():
+    """a roadster; what the rider holds and treads is in RIDER of src/geometry/life/kit.ts"""
+    b = Body.of(read('LeisureBikeRig')).move(y=-.017); g = b.g; F, R, r = .55, -.5765, .353
+    b.look(g == 'Skyblue', PAINT); b.look(g == 'White', PAINT); b.look(g == 'M_Aluminium', OWN, '#b4b9bd', .28, 1); b.look(g == 'plastiCbLACK', OWN, '#141416', .6, 0)
+    k, lo, hi = b.pieces(); mid = (lo + hi) / 2
+    # handlebar and grips, fork, mudguard, lamp and stays; the head tube stays with the frame
+    front = ((lo[:, 2] > .18) & ~((np.abs(lo[:, 2] - .267) < .01) & (np.abs(hi[:, 2] - .388) < .01))) | (mid[:, 1] > 1.); b.j[front[k]] = FORK
+    for z, joint in ((F, STEERS), (R, ROLLS)):
+        far = np.hypot(b.p[..., 1] - r, b.p[..., 2] - z).max(1); whole = np.zeros(len(lo)); np.maximum.at(whole, k, far); size = (hi - lo)[:, 1:].max(1)
+        on = (whole < r * 1.03) & (np.hypot(mid[:, 1] - r, mid[:, 2] - z) < .06) & (size > .3); b.j[on[k]] = joint; b.look(on[k] & (g == 'plastiCbLACK'), TYRE, '#17171a', .8, 0)
+    b.p[b.j == ROLLS, :, 1] -= .0053
+    tread = (np.hypot(mid[:, 1] - .297, mid[:, 2] + .0915) < .26) & (np.maximum(hi[:, 2] + .0915, -.0915 - lo[:, 2]) < .29) & (np.abs(mid[:, 1] - .297) < .03) & (np.abs(mid[:, 0]) > .02); b.j[tread[k]] = CRANK
+    # its cranks are far too long for legs
+    t = b.j == CRANK; b.p[t, :, 1] = .297 + (b.p[t, :, 1] - .297) * .74; b.p[t, :, 2] = -.0915 + (b.p[t, :, 2] + .0915) * .74
+    chrome = (g == 'White') & front[k] & (b.mid[:, 1] > .85); b.look(chrome, OWN, '#c4c8cb', .2, 1); b.look(chrome & (b.n[:, :, 2].mean(1) > .8), HEAD, '#d9dde0', .1, .5)
+    y = b.p[..., 1]; t = np.clip((y - 1.) / .07, 0, 1); b.p[..., 0] *= 1 + .75 * t; b = b + button(0, .772, -.848, .022, .016); b.rounds = r, 0.; return b, F, R, None
+
+
+def button(x, y, z, w, h, depth=.012, n=14):
+    """a small red lamp that looks back"""
+    a = np.arange(n + 1) / n * 2 * np.pi; ring = lambda k, d: np.stack([x + np.cos(a) * w * k, y + np.sin(a) * h * k, np.full(n + 1, z - d)], 1); rows = [ring(1, -depth), ring(1, 0), ring(.7, depth * .5), ring(1e-3, depth * .7)]; p = []
+    for u, v in zip(rows, rows[1:]):
+        for i in range(n): p += [[u[i], v[i + 1], v[i]], [u[i], u[i + 1], v[i + 1]]]
+    p = np.array(p); m = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]); s = np.where((m * (p.mean(1) - [x, y, z + depth])).sum(1) < 0)[0]; p[s] = p[s][:, ::-1]; o = p - [x, y, z + .5 * depth]; o = o / (np.array([w, h, depth]) ** 2); o /= np.linalg.norm(o, axis=-1, keepdims=True) + 1e-12; k = len(p)
+    return Body(p=p, n=o, uv=np.zeros((k, 3, 2)), kind=np.full(k, TAIL), c=np.full((k, 3), rgb('#b01018') ** 2.2), r=np.full(k, .15), m=np.zeros(k), j=np.zeros(k, int), g=np.array(['lamp'] * k, object))
+
+
+def vespa():
+    b = Body.of(read('VespaRig')); g = b.g; m = b.mid; F, R, r = .6985, -.6115, .215
+    b.look(g == 'VespaBOdy', PAINT); b.look(g == 'VespaMetal', OWN, '#c4c8cb', .18, 1); b.look(g == 'VespaSeat', OWN, '#1a1614', .5, 0); b.look(g == 'VespaWheel', TYRE, '#17171a', .8, 0)
+    b.look(g == 'VespaLight', PAINT); b.look((g == 'VespaLight') & (m[:, 1] > .85) & (b.n[:, :, 2].mean(1) > .55), HEAD, '#d9dde0', .1, .5); b.look((g == 'VespaLight') & (m[:, 2] < -.6), BLINK, '#d86a10', .15, 0)
+    b.look(g == 'VespaLight1', OWN, '#101113', .2, 0); b.look((g == 'VespaLight1') & (m[:, 2] < 0), TAIL, '#b01018', .15, 0)
+    k, lo, hi = b.pieces(); front = (lo[:, 2] > .47) & (hi[:, 1] < .6); b.j[front[k]] = FORK
+    for z, joint in ((F, STEERS), (R, ROLLS)): b.j[(g == 'VespaWheel') & (np.abs(m[:, 2] - z) < .3)] = joint
+    # rims of cast metal in the tyres, and a lamp with a bright middle in a mirror
+    for z in (F, R): b.look((b.j > 0) & (g == 'VespaWheel') & (np.hypot(m[:, 1] - r, m[:, 2] - z) < .132), OWN, '#a9adb0', .32, 1)
+    b.look((b.kind == HEAD) & (np.hypot(m[:, 0], m[:, 1] - 1.073) > .05), OWN, '#c9cdd0', .12, 1)
+    b.rounds = r, 0.; return b, F, R, None
+
+
+MODELS = dict(bike=bike, vespa=vespa, mini=mini, mkz=mkz, taxi=taxi, coupe=coupe, etron=etron, tesla=tesla, leon=leon, c3=c3, estate=estate, hatch=hatch, van=van, bussy=bussy)
 if __name__ == '__main__':
     os.makedirs(WORK, exist_ok=True)
     for name in sys.argv[1:] or MODELS: finish(name, *MODELS[name]())
