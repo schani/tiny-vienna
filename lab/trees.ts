@@ -32,6 +32,8 @@ export interface View {
   /** bushes, a hedge and a creeper on the wall */
   plants?: boolean;
   time?: number;
+  /** leaves the shadows as they are */
+  still?: boolean;
 }
 
 const canvas = document.getElementById('c') as HTMLCanvasElement;
@@ -199,7 +201,7 @@ const look = async (v: View) => {
   sun.shadow.normalBias = 0.04 + r * 0.0004;
   const all = () => true, sharp = ((h / pipeline.grid.ratio) * Math.min(1.4, samples * pipeline.grid.ratio) * zoom) / 660;
   grove!.shades.select(foot ? { zoom: 12, shade: true, sharpness: 12, key: 'a', inside: all } : { zoom, shade: true, sharpness: sharp, key: 'a', inside: all });
-  cast([sun, sky, fill, props, grove!.shades.group]);
+  if (!v.still) cast([sun, sky, fill, props, grove!.shades.group]);
 
   const groups: THREE.Object3D[] = [trees!.group];
   if (foot) {
@@ -261,7 +263,7 @@ const time = async (v: View, n = 40) => {
   for (let i = 0; i < n; i++) {
     await new Promise(requestAnimationFrame);
     const t = performance.now();
-    await look(v);
+    await look({ ...v, still: true });
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
     all.push(performance.now() - t);
   }

@@ -8,8 +8,9 @@ import { REACH, TAU } from './format';
  * first are drawn, larger, and each shrinks away before its turn to go comes, so nothing pops.
  */
 
-/** drawn width in pixels below which shoots begin to stand for one another, and how large one may get against its crown */
-const FEW = 24, HUGE = 0.42;
+/** drawn width in pixels below which shoots begin to stand for one another, in the picture and in the finer shadows, and how large one may get against its crown */
+export const FEW = 38, FEW_SHADED = 13;
+const HUGE = 0.66;
 
 export const flora = {
   uLeafLook: { value: null as THREE.Texture | null },
@@ -36,7 +37,7 @@ const SHOOTS = /* glsl */ `
 attribute vec4 aAt, aFrame, aLook, aTau;
 /** radius of the crown, -, mean width of a shoot, 1: stands bare in winter */
 attribute vec4 aTree;
-uniform float uTall, uLeft, uGrown, uBare;
+uniform float uTall, uFew, uLeft, uGrown, uBare;
 uniform vec2 uLeafKind[ 24 ];
 ${SWAY}
 vec3 open( vec2 f ) {
@@ -72,7 +73,9 @@ Shoot shoot() {
   float away = projectionMatrix[ 2 ][ 3 ] == 0.0 ? 1.0 : max( 0.5, - ( viewMatrix * vec4( s.root, 1.0 ) ).z );
   float dense = projectionMatrix[ 1 ][ 1 ] * uTall * 0.5 / away;
   float room = ( scale.x + scale.z ) * 0.5, mine = kind.x * aLook.x * 2.0 * clamp( sqrt( room ), 0.85, 1.25 );
-  float more = clamp( ${FEW.toFixed(1)} / ( aTree.z * dense ), 1.0, max( 1.0, ${HUGE} * aTree.x * room / aTree.z ) );
+  float more = clamp( uFew / ( aTree.z * dense ), 1.0, max( 1.0, ${HUGE} * aTree.x * room / aTree.z ) );
+  // one that stands for others stays where its middle was
+  s.root -= s.along * mine * ( more - 1.0 ) * 0.5;
   float keep = 1.18 * pow( more, - 1.8 ) * uLeft;
   s.wide = mine * more * uGrown * ( 1.0 - smoothstep( keep * 0.85, keep, aAt.w ) );
   float corner = floor( aLook.w * 3.0 + 0.5 ), x = mod( corner, 2.0 ), y = floor( corner * 0.5 );
@@ -354,8 +357,8 @@ void main() { gl_FragColor = packDepthToRGBA( gl_FragCoord.z ); }`;
 
 export interface Skin { mat: THREE.ShaderMaterial; shadow: THREE.ShaderMaterial }
 const skin = (name: string, own: Record<string, { value: unknown }>, vertexShader: string, fragmentShader: string, side: THREE.Side, vertexShadow: string, fragmentShadow: string): Skin => {
-  const mat = new THREE.ShaderMaterial({ name, vertexShader, fragmentShader, side, lights: true, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...own, uTall: { value: 1000 } } });
-  const shadow = new THREE.ShaderMaterial({ name: `${name} shadow`, vertexShader: vertexShadow, fragmentShader: fragmentShadow, side: THREE.DoubleSide, uniforms: { ...own, uTall: { value: 4096 } } });
+  const mat = new THREE.ShaderMaterial({ name, vertexShader, fragmentShader, side, lights: true, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...own, uTall: { value: 1000 }, uFew: { value: FEW } } });
+  const shadow = new THREE.ShaderMaterial({ name: `${name} shadow`, vertexShader: vertexShadow, fragmentShader: fragmentShadow, side: THREE.DoubleSide, uniforms: { ...own, uTall: { value: 4096 }, uFew: { value: FEW_SHADED } } });
   mark(mat, 'G_CLEAN');
   return { mat, shadow };
 };
@@ -363,7 +366,7 @@ export const leafSkin = (year: Year): Skin => skin('leaves', { ...year, uLeafKin
 export const woodSkin = (year: Year): Skin => skin('bark', { uLeft: year.uLeft, uBare: year.uBare, uBarkLook: flora.uBarkLook, uBarkForm: flora.uBarkForm, uBarkSize: flora.uBarkSize }, WOOD_VERTEX, WOOD_FRAGMENT, THREE.FrontSide, WOOD_SHADOW_VERTEX, WOOD_SHADOW_FRAGMENT);
 
 /** share of the shoots that can be seen where a metre has so many pixels */
-export const share = (dense: number, size: number, crown: number): number => {
-  const more = Math.min(Math.max(1, FEW / (size * dense)), Math.max(1, (HUGE * crown) / size));
+export const share = (dense: number, size: number, crown: number, few = FEW): number => {
+  const more = Math.min(Math.max(1, few / (size * dense)), Math.max(1, (HUGE * crown) / size));
   return Math.min(1, 1.18 * more ** -1.8);
 };

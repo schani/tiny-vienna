@@ -10,7 +10,7 @@ import catalogue from './flora/models.json';
 import type { Head, Model } from './flora/format';
 import { kindsOf } from './flora/kinds';
 import { fetchFlora } from './flora/load';
-import { leafSkin, newYear, share, woodSkin, type Skin } from './flora/materials';
+import { FEW, FEW_SHADED, leafSkin, newYear, share, woodSkin, type Skin } from './flora/materials';
 import type { P3 } from './kit';
 import type { Season } from '../render/sky';
 
@@ -340,21 +340,26 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
   const withLayer = (c: THREE.Color, layer: number) => ((c.r += 4 * layer), c);
   const crownTone = (i: number, season: Season, c: THREE.Color) => withLayer(tint(i, season, c), leafAt(kinds[i].leaf));
 
-  /** pixels a metre of what is being drawn, before a mesh is */
-  const notice = (geometry: THREE.BufferGeometry, camera: THREE.Camera, tall: number) => {
-    const { need, most } = geometry.userData as { need?: (dense: number) => number; most?: number };
+  /** as much of the list as can be seen, before a mesh is drawn; `shaded`: into the shadow map */
+  const notice = (geometry: THREE.BufferGeometry, camera: THREE.Camera, tall: number, mesh: THREE.InstancedMesh | null) => {
+    const { need, reach } = geometry.userData as { need?: Need; reach: number };
     if (!need) return;
-    const e = camera.projectionMatrix.elements;
-    // on foot what stands around is drawn whole, what is further off from 36 m on
-    const dense = (e[5] * tall) / 2 / ((camera as THREE.PerspectiveCamera).isPerspectiveCamera ? (geometry.userData.far ? 36 : 0.5) : 1);
-    geometry.setDrawRange(0, Math.min(most!, need(dense)));
+    let near = 1;
+    if (mesh && (camera as THREE.PerspectiveCamera).isPerspectiveCamera) {
+      const m = mesh.instanceMatrix.array, [x, z] = [camera.matrixWorld.elements[12], camera.matrixWorld.elements[14]];
+      near = Infinity;
+      for (let i = 0; i < mesh.count; i++) near = Math.min(near, Math.hypot(m[i * 16 + 12] - x, m[i * 16 + 14] - z) - reach * Math.hypot(m[i * 16], m[i * 16 + 2]));
+      near = Math.max(0.5, near);
+    }
+    const dense = (camera.projectionMatrix.elements[5] * tall) / 2 / near;
+    geometry.setDrawRange(...need(dense, !mesh));
   };
   for (const { leaf, wood } of skins)
     for (const { mat } of [leaf, wood])
-      mat.onBeforeRender = (renderer, _scene, camera, geometry) => {
+      (mat as unknown as { onBeforeRender: (r: THREE.WebGLRenderer, s: THREE.Scene, c: THREE.Camera, g: THREE.BufferGeometry, o: THREE.Object3D) => void }).onBeforeRender = (renderer, _scene, camera, geometry, mesh) => {
         const tall = renderer.getRenderTarget()?.height ?? renderer.domElement.height;
         mat.uniforms.uTall.value = tall;
-        notice(geometry, camera, tall);
+        notice(geometry, camera, tall, mesh as THREE.InstancedMesh);
       };
 
   for (const stand of stands) {
@@ -381,7 +386,7 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
         m.setColorAt(at, kind === 'crown' ? crownTone(i, 'summer', col) : withLayer(col.setScalar(0.85 + 0.3 * slots[i].luck), barkAt(kinds[i].bark)));
       });
       m.castShadow = m.receiveShadow = true;
-      m.onBeforeShadow = (_r: unknown, _o: unknown, _c: unknown, camera: THREE.Camera, geometry: THREE.BufferGeometry) => notice(geometry, camera, 4096);
+      m.onBeforeShadow = (_r: unknown, _o: unknown, _c: unknown, camera: THREE.Camera, geometry: THREE.BufferGeometry) => notice(geometry, camera, 4096, null);
       group.add(m);
       return m;
     };
@@ -400,13 +405,15 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
       stands.forEach(({ model, shapes }, k) => {
         if (!shapes.crown.length) return;
         const { crown, wood } = parts[k];
-        dress(shapes.crown, { aAt: [crown.at, 4], aFrame: [crown.frame, 4], aLook: [crown.look, 4], aTau: [crown.tau, 4] }, squares(), model.shoots * 6, (dense) => Math.ceil(share(dense, model.size, model.r) * model.shoots * 1.25) * 6);
-        const { steps } = wood;
-        dress(shapes.wood, { aAt: [wood.at, 4], aNormal: [wood.normal, 4], aSkin: [wood.skin, 4] }, new THREE.BufferAttribute(wood.index, 1), wood.index.length, (dense) => {
-          // boughs thinner than a third of a pixel are left out
+        dress(shapes.crown, { aAt: [crown.at, 4], aFrame: [crown.frame, 4], aLook: [crown.look, 4], aTau: [crown.tau, 4] }, squares(), model.shoots * 6, model.r, (dense, shaded) => [0, Math.ceil(Math.min(1, share(dense, model.size, model.r, shaded ? FEW_SHADED : FEW) * 1.25) * model.shoots) * 6]);
+        
+        dress(shapes.wood, { aAt: [wood.at, 4], aNormal: [wood.normal, 4], aSkin: [wood.skin, 4] }, new THREE.BufferAttribute(wood.index, 1), wood.coarse.from, model.r, (dense, shaded) => {
+          // boughs that are too thin to be seen are left out, sooner where leaves hide them
+          const least = shaded ? 0.6 : year.uBare.value ? 0.4 : 1.3;
+          const far = dense < 45, steps = far ? wood.coarse.steps : wood.steps;
           let n = 0;
-          while (n < steps.length / 2 - 1 && steps[n * 2] * 2 * dense > 0.34) n++;
-          return steps[n * 2 + 1];
+          while (n < steps.length / 2 - 1 && steps[n * 2] * 2 * dense > least) n++;
+          return [far ? wood.coarse.from : 0, steps[n * 2 + 1]];
         });
       });
     })]);
@@ -463,16 +470,16 @@ const squares = (): THREE.BufferAttribute => {
   return (pairs = new THREE.BufferAttribute(index, 1));
 };
 
+/** the first index and how many are needed where a metre has so many pixels */
+type Need = (dense: number, shaded: boolean) => [number, number];
 /** The shapes of a tree close by, half-way and from afar are beginnings of the same list. */
-function dress(tiers: THREE.BufferGeometry[], arrays: Record<string, [THREE.TypedArray, number]>, index: THREE.BufferAttribute, all: number, need: (dense: number) => number): void {
+function dress(tiers: THREE.BufferGeometry[], arrays: Record<string, [THREE.TypedArray, number]>, index: THREE.BufferAttribute, all: number, reach: number, need: Need): void {
   const attributes = Object.entries(arrays).map(([name, [a, n]]) => [name, new THREE.BufferAttribute(a, n, !(a instanceof Float32Array))] as const);
   tiers.forEach((g, k) => {
     for (const [name, a] of attributes) g.setAttribute(name, a);
     g.setIndex(index);
-    // pixels a metre at which the next finer one takes over
-    const most = k === 0 ? all : Math.min(all, need(k === 1 ? 60 : 9));
-    g.userData = { need, most, far: k > 0 };
-    g.setDrawRange(0, most);
+    g.userData = { need, reach };
+    g.setDrawRange(0, all);
   });
 }
 

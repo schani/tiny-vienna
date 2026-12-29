@@ -17,6 +17,8 @@ export interface Wood {
   index: Uint32Array;
   /** thickness in metres and the number of indices up to the last branch that is so thick */
   steps: number[];
+  /** the same with rounder boughs drawn by few sides, for afar: where its indices begin, and its steps */
+  coarse: { from: number; steps: number[] };
 }
 export type Answer =
   | { models: Array<{ crown: Crown; wood: Wood }>; bytes: number }
@@ -61,18 +63,18 @@ const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[
 
 function woodOf(d: Uint8Array, branches: number[]): Wood {
   const v = new DataView(d.buffer, d.byteOffset, d.byteLength);
-  const at: number[] = [], normal: number[] = [], skin: number[] = [], index: number[] = [], steps: number[] = [];
+  const at: number[] = [], normal: number[] = [], skin: number[] = [], index: number[] = [], steps: number[] = [], rough: number[] = [], roughSteps: number[] = [];
   let first = 0;
   const read = (i: number) => {
     const o = i * POINT, s = REACH / 32767;
     return { p: [v.getInt16(o, true) * s, v.getInt16(o + 2, true) * s, v.getInt16(o + 4, true) * s] as V3, r: (v.getUint16(o + 6, true) / 65535) * THICKEST, sky: v.getUint8(o + 8) / 255, order: v.getUint8(o + 9) };
   };
-  branches.forEach((count, b) => {
-    let line = Array.from({ length: count }, (_, k) => read(first + k));
-    first += count;
+  const tube = (raw: ReturnType<typeof read>[], b: number, coarse: boolean) => {
+    const count = raw.length;
+    let line = raw;
     const trunk = line[0].order === 0, thick = line[Math.min(1, count - 1)].r;
     // between the points thick wood bends in a curve
-    if (thick > 0.02 && count > 2) {
+    if (!coarse && thick > 0.02 && count > 2) {
       const fine: typeof line = [];
       for (let k = 0; k + 1 < count; k++) {
         const [a, p, q, z] = [line[Math.max(0, k - 1)], line[k], line[k + 1], line[Math.min(count - 1, k + 2)]];
@@ -85,10 +87,10 @@ function woodOf(d: Uint8Array, branches: number[]): Wood {
     }
     // the foot of the trunk spreads into its roots
     if (trunk) {
-      const y0 = line[0].p[1], more = [-0.4, 0, 0.05, 0.12, 0.22, 0.36, 0.55, 0.8].map((y) => ({ ...line[0], p: [line[0].p[0] + ((line[1].p[0] - line[0].p[0]) * Math.max(0, y)) / Math.max(0.1, line[1].p[1] - y0), y0 + y, line[0].p[2]] as V3 }));
+      const y0 = line[0].p[1], more = (coarse ? [-0.4, 0, 0.3, 0.8] : [-0.4, 0, 0.05, 0.12, 0.22, 0.36, 0.55, 0.8]).map((y) => ({ ...line[0], p: [line[0].p[0] + ((line[1].p[0] - line[0].p[0]) * Math.max(0, y)) / Math.max(0.1, line[1].p[1] - y0), y0 + y, line[0].p[2]] as V3 }));
       line = [...more, ...line.filter((q) => q.p[1] > y0 + 0.95)];
     }
-    const n = line.length, sides = trunk ? 26 : thick > 0.09 ? 10 : thick > 0.045 ? 7 : thick > 0.014 ? 5 : 3;
+    const n = line.length, sides = coarse ? (trunk ? 8 : thick > 0.09 ? 5 : 4) : trunk ? 26 : thick > 0.09 ? 10 : thick > 0.045 ? 7 : thick > 0.014 ? 5 : 3;
     const base = at.length / 4, rootings = trunk ? 4 + ((branches.length + count) % 3) : 0, turn = (b * 1.7) % 6.283;
     let u: V3 = [1, 0, 0], along = 0;
     for (let k = 0; k < n; k++) {
@@ -113,14 +115,24 @@ function woodOf(d: Uint8Array, branches: number[]): Wood {
         skin.push(i / sides, along, p.r, thick * 6.283);
       }
     }
+    const list: number[] = [];
     for (let k = 0; k + 1 < n; k++)
       for (let i = 0; i < sides; i++) {
         const [a, c] = [base + k * (sides + 1) + i, base + (k + 1) * (sides + 1) + i];
-        index.push(a, c + 1, c, a, a + 1, c + 1);
+        list.push(a, c + 1, c, a, a + 1, c + 1);
       }
-    steps.push(thick, index.length);
+    return { thick, list };
+  };
+  branches.forEach((count, b) => {
+    const raw = Array.from({ length: count }, (_, k) => read(first + k)), fine = tube(raw, b, false);
+    first += count;
+    index.push(...fine.list);
+    steps.push(fine.thick, index.length);
+    // thin ones are the same in both
+    rough.push(...(fine.thick > 0.014 ? tube(raw, b, true) : fine).list);
+    roughSteps.push(fine.thick, rough.length);
   });
-  return { at: Int16Array.from(at), normal: Int8Array.from(normal), skin: Float32Array.from(skin), index: Uint32Array.from(index), steps };
+  return { at: Int16Array.from(at), normal: Int8Array.from(normal), skin: Float32Array.from(skin), index: Uint32Array.from([...index, ...rough]), steps, coarse: { from: index.length, steps: roughSteps } };
 }
 
 /** from afar as much of every quarter shall be leaf as close by */
