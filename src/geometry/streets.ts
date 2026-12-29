@@ -274,6 +274,9 @@ async function survey(detail: RoadsDetail, data: CityData, tile: Tile | null) {
     covered: (x: number, z: number): boolean => index.at(x, z) !== null || rampAt(ramps, x, z) !== undefined,
   };
 }
+/** surfaces of which there are scans, see render/scans.ts */
+const SCANNED = { grass: 'G_LAWN', gravel: 'G_PATH', soil: 'G_SOIL', concrete: 'G_CONCRETE', slab: 'G_CONCRETE' } as const;
+
 export const surveyed = (detail: RoadsDetail, data: CityData) => survey(detail, data, null);
 
 /** Everything on the ground of the streets whose place lies in `tile`. */
@@ -404,6 +407,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
           roughness: SOFT.has(k) ? 0.95 : 0.9,
         });
     if (['asphalt', 'guss', 'sett'].includes(k)) mark(mat, 'G_ROAD');
+    if (k in SCANNED) mark(mat, SCANNED[k as keyof typeof SCANNED]);
     const mesh = b.mesh(mat);
     if (mesh) {
       mesh.name = `surface-${k}`;

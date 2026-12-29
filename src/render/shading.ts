@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { grainTexture } from './grain';
+import { SCAN_PARS, SCANS } from './scans';
 
 /**
  * What every lit material shares: light from the baked grid, sky reflections, weather and the normals for the ink pass.
@@ -29,6 +30,8 @@ export const G = {
   gOpen: { value: 0 },
   /** 1 on foot: light goes round a street more often than the grid can follow it */
   gLift: { value: 0 },
+  /** 1 while blades stand on the lawns around the viewer */
+  gBlades: { value: 0 },
   gZenith: { value: new THREE.Color('#7fa6d6') },
   gHorizon: { value: new THREE.Color('#e9e3d2') },
   gEarth: { value: new THREE.Color('#8d8272') },
@@ -78,6 +81,22 @@ float gCloud( vec2 xz ) {
 }
 `;
 
+/**
+ * How a mown lawn varies from place to place, for the ground and for the blades that stand on it: rgb the tint, a: how much earth shows.
+ * Needs gNoise.
+ */
+export const LAWN = /* glsl */ `
+vec4 gTurf( vec2 p ) {
+  float wide = gNoise( p * 0.045 + 3.0 ), mid = gNoise( p * 0.21 + 9.0 ), small = gNoise( p * 0.83 ), tuft = gNoise( p * 3.1 + 5.0 );
+  float dry = smoothstep( 0.52, 0.86, wide * 0.5 + mid * 0.35 + small * 0.25 );
+  vec3 tint = mix( vec3( 0.95, 0.97, 0.95 ), vec3( 1.4, 1.16, 1.05 ), dry ) * ( 0.8 + 0.22 * mid + 0.2 * small + 0.16 * tuft );
+  // clover and daisies' leaves keep their green
+  tint *= mix( vec3( 1.0 ), vec3( 0.78, 0.98, 0.86 ), smoothstep( 0.66, 0.74, gNoise( p * 0.55 + 21.0 ) * 0.75 + tuft * 0.25 ) );
+  float worn = smoothstep( 0.76, 1.0, gNoise( p * 0.31 + 40.0 ) * 0.5 + small * 0.25 + tuft * 0.12 + wide * 0.3 );
+  return vec4( tint, worn );
+}
+`;
+
 export const PARS = /* glsl */ `
 uniform highp sampler3D gSky, gSkyBounce, gSunBounceA, gSunBounceB, gLamps, gLampDir;
 uniform sampler2D gGround;
@@ -92,7 +111,7 @@ uniform sampler2D gMirror;
 uniform vec3 gMirrorAt;
 uniform vec2 gMirrorAcross;
 #endif
-uniform float gOn, gLampOn, gSunMix, gOpen, gLift, gSkyPower, gTime, gClouds, gSnow, gWet, gClose, gFlood;
+uniform float gOn, gLampOn, gSunMix, gOpen, gLift, gSkyPower, gTime, gClouds, gSnow, gWet, gClose, gFlood, gBlades;
 /** what the sun itself adds to the colour */
 vec3 gSunPart = vec3( 0.0 );
 // how far what is seen lies behind the surface that is drawn, along the sight line in metres
@@ -214,11 +233,74 @@ float gBack = 1.0;
 #else
 float gBack = 0.0;
 #endif
+/** The same walls, with the marks as they were photographed. */
+void gPhotographed( inout vec3 c, vec2 at, vec3 n, float above, float under ) {
+  vec2 ax = dFdx( at ), ay = dFdy( at );
+  vec4 roam = texture( gGrain, at * vec2( 0.017, 0.013 ) );
+  Scan fine = gScanRaw( S_PLASTER, at, ax, ay );
+  Scan old = gScan( S_AGED, at * 0.62, ax * 0.62, ay * 0.62, roam.r );
+  // light and dark places of a weathered wall, larger than life and as they are
+  Scan runs = gScan( S_RUNS, at * vec2( 0.9, 0.4 ), ax * vec2( 0.9, 0.4 ), ay * vec2( 0.9, 0.4 ), roam.g );
+  Scan foul = gScan( S_MOSSY, at * 0.55, ax * 0.55, ay * 0.55, fract( roam.r + 0.4 ) );
+  float stain = smoothstep( 1.05, 0.25, dot( foul.tone, vec3( 0.3, 0.55, 0.15 ) ) ), run = smoothstep( 1.12, 0.55, runs.tone.g );
+  float grey = dot( c, vec3( 0.3, 0.55, 0.15 ) );
+  c *= mix( vec3( 1.0 ), fine.tone, 0.7 ) * mix( vec3( 1.0 ), old.tone, 0.3 + 0.75 * gWorn );
+  vec2 slope = fine.slope * 0.42 + old.slope * ( 0.35 + 0.65 * gWorn );
+  float open = min( fine.open, old.open );
+  // Render ages by water: soot stays where it is dry, rain washes it down in runs, the foot is splashed and damp
+  float eaves = 40.0;
+#ifdef G_FLOOD
+  eaves = vFlood.w - at.y;
+#endif
+  float dry = smoothstep( 1.9, - 0.6, eaves - 0.9 - 3.4 * run - 1.6 * ( roam.b - 0.5 ) ) * step( - 1.0, eaves );
+  float low = smoothstep( 8.0, 0.4, above - 5.0 * ( stain - 0.3 ) );
+  float rain = clamp( 0.45 - 0.55 * dot( n.xz, vec2( 0.83, 0.55 ) ), 0.0, 1.0 ) * ( 1.0 - under );
+  float soot = 0.05 + 0.42 * dry * ( 0.45 + 0.75 * run ) + 0.3 * low * stain * ( 1.0 - 0.4 * rain ) + 0.22 * under * ( 0.4 + 0.8 * stain );
+  soot += ( 0.2 + 0.34 * gBack ) * run * smoothstep( 0.35, 0.65, roam.a ) + 0.2 * gBack * stain;
+  soot *= 0.12 + gWorn;
+  float splash = smoothstep( 0.9, 0.06, above - 0.55 * ( stain - 0.35 ) - 0.3 * ( roam.g - 0.5 ) );
+  soot += splash * ( 0.14 + 0.3 * gWorn ) * ( 0.45 + 0.9 * stain );
+  c *= mix( vec3( 1.0 ), vec3( 0.36, 0.335, 0.3 ), clamp( soot, 0.0, 0.8 ) );
+  c = mix( c, vec3( dot( c, vec3( 0.3, 0.55, 0.15 ) ) ), 0.2 * gWorn );
+  // damp climbs to an uneven line; green where it never dries
+  float wet = smoothstep( 0.4, 0.8, gWorn );
+  float tide = 0.4 + 1.5 * smoothstep( 0.35, 0.7, roam.r ) + 1.3 * ( stain - 0.4 ) - above;
+  float damp = wet * smoothstep( - 0.3, 0.25, tide );
+  c *= mix( vec3( 1.0 ), foul.tone * vec3( 0.86, 0.87, 0.8 ), damp * 0.85 );
+  c = mix( c, vec3( grey * 1.05 ), 0.2 * wet * smoothstep( - 0.4, - 0.1, tide ) * smoothstep( 0.12, - 0.08, tide ) );
+  slope += foul.slope * damp * 0.8;
+  // where damp sits for decades the paint scales off the undercoat, on backs down to the brick
+  float loose = tide - 0.7 + 1.5 * ( roam.b - 0.5 ) - 1.1 * ( 1.0 - smoothstep( 0.6, 0.95, gWorn ) );
+  float scaly = smoothstep( - 0.25, 0.2, loose ) * step( 0.55, gWorn );
+  if ( scaly > 0.0 ) {
+    Scan scale = gScan( S_FLAKING, at * 0.9, ax * 0.9, ay * 0.9, fract( roam.g + 0.23 ) );
+    float off = smoothstep( 0.9, 0.62, dot( scale.tone, vec3( 0.333 ) ) ) * scaly;
+    c = mix( c * mix( vec3( 1.0 ), scale.tone * 0.9, scaly * 0.6 * ( 1.0 - off ) ), mix( vec3( 0.33, 0.315, 0.285 ), c, 0.35 ) * ( 0.5 + 0.8 * dot( scale.tone, vec3( 0.333 ) ) ), off );
+    slope = mix( slope, scale.slope, scaly );
+    open = min( open, mix( 1.0, scale.open, scaly ) );
+  }
+  float bare = gBack * smoothstep( 0.42, 0.5, loose + 0.6 * ( stain - 0.4 ) ) * gScanOn[ S_BRICK ];
+  if ( bare > 0.0 ) {
+    Scan brick = gScanRaw( S_BRICK, at, ax, ay );
+    vec3 clay = vec3( 0.25, 0.165, 0.125 ) * brick.tone * ( 1.0 - 0.4 * stain );
+    c = mix( c, clay, bare );
+    slope = mix( slope, brick.slope, bare );
+    open = mix( open, brick.open, bare );
+  }
+  // what was drawn by hand is never quite level
+  slope += ( texture( gGrain, at * vec2( 0.043, 0.037 ) + 0.2 ).ba - 0.5 ) * ( 0.03 + 0.06 * gWorn );
+  c *= mix( 0.6, 1.0, open );
+  gLean = - ( abs( n.x ) > abs( n.z ) ? vec3( 0.0, slope.y, slope.x ) : vec3( slope.x, slope.y, 0.0 ) );
+}
 /**
  * Render ages by water. Under the eaves it stays dry and keeps its soot, further down rain washes it in long fingers,
  * at the foot it is splashed from below and damp from within. Only there does the coat come off.
  */
 void gRender( inout vec3 c, vec2 at, vec3 n, float above, float under ) {
+  if ( gScanOn[ S_PLASTER ] * gScanOn[ S_AGED ] * gScanOn[ S_MOSSY ] * gScanOn[ S_FLAKING ] > 0.0 ) {
+    gPhotographed( c, at, n, above, under );
+    return;
+  }
   vec4 broad = texture( gGrain, at * 0.071 );
   vec4 grit = gGrit( at * 0.83 );
   float grey = dot( c, vec3( 0.3, 0.55, 0.15 ) );
@@ -318,6 +400,27 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
       // the battens sag between the rafters
       vec2 sag = ( texture( gGrain, w.xz * 0.031 ).ba - 0.5 ) * 0.42;
       gLean = vec3( ( grit.b - 0.5 ) * 0.3 + sag.x + gLaid.x, 0.0, ( grit.a - 0.5 ) * 0.3 + sag.y + gLaid.y );
+    } else if ( gScanOn[ S_STONE ] * gScanOn[ S_RUNS ] * gScanOn[ S_MOSSY ] > 0.0 ) {
+      float under = smoothstep( 0.55, 0.15, seen );
+      vec2 at = vec2( side, w.y ), ax = dFdx( at ), ay = dFdy( at );
+      vec4 roam = texture( gGrain, at * vec2( 0.017, 0.013 ) );
+      // what has a colour of its own is painted or metal: little shows through that
+      float bare = 1.0 - smoothstep( 0.25, 0.6, ( max( c.r, max( c.g, c.b ) ) - min( c.r, min( c.g, c.b ) ) ) / max( 0.02, max( c.r, max( c.g, c.b ) ) ) ) * 0.7;
+      Scan face = gScan( S_STONE, at, ax, ay, roam.r );
+      Scan pits = gScanRaw( S_AGED, at * 0.8, ax * 0.8, ay * 0.8 );
+      Scan runs = gScan( S_RUNS, at * vec2( 1.2, 0.5 ), ax * vec2( 1.2, 0.5 ), ay * vec2( 1.2, 0.5 ), roam.g );
+      Scan foul = gScan( S_MOSSY, at * 0.55, ax * 0.55, ay * 0.55, fract( roam.r + 0.4 ) );
+      float stain = smoothstep( 1.05, 0.25, dot( foul.tone, vec3( 0.3, 0.55, 0.15 ) ) ), run = smoothstep( 1.12, 0.55, runs.tone.g );
+      c *= mix( vec3( 1.0 ), face.tone * mix( vec3( 1.0 ), pits.tone, 0.45 + 0.4 * age ), bare );
+      float dirt = ( 0.12 + 0.22 * age ) * stain + ( 0.16 + 0.24 * age ) * run * smoothstep( 0.03, 0.2, seen ) * smoothstep( 0.3, 0.6, roam.a ) + 0.2 * under * ( 0.4 + 0.8 * stain ) + 0.25 * smoothstep( - 0.2, - 0.7, n.y );
+      float damp = smoothstep( 0.25, - 0.45, above - 0.5 * stain - 0.6 * roam.r - 0.25 * age );
+      dirt += damp * ( 0.1 + 0.35 * stain );
+      c *= mix( vec3( 1.0 ), vec3( 0.4, 0.36, 0.31 ), min( 0.8, dirt ) );
+      c = mix( c, vec3( grey ), 0.12 * age );
+      c = mix( c, c * mix( foul.tone, vec3( dot( foul.tone, vec3( 0.333 ) ) ), 0.5 ), damp * 0.5 * bare );
+      vec2 slope = ( face.slope * 1.5 + pits.slope * ( 0.6 + 0.4 * age ) ) * bare;
+      c *= mix( 1.0, face.open * pits.open, 0.4 * bare );
+      gLean = - ( alongZ ? vec3( 0.0, slope.y, slope.x ) : vec3( slope.x, slope.y, 0.0 ) ) * ( 1.0 - abs( n.y ) );
     } else {
       float under = smoothstep( 0.55, 0.15, seen );
       float dirt = ( 0.19 + 0.2 * age ) * soot + ( 0.24 + 0.22 * age ) * streak + 0.18 * under * ( 0.4 + 0.6 * broad.r ) + 0.25 * smoothstep( - 0.2, - 0.7, n.y );
@@ -360,6 +463,52 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
       c *= 1.0 - 0.16 * corner;
       c = mix( c, grey * vec3( 0.78, 0.82, 0.6 ), 0.22 * corner * ( 1.0 - copper ) * ( 1.0 - bright ) * smoothstep( 0.35, 0.65, broad.g ) );
     } else {
+#if defined( G_PAVED )
+      if ( gScanOn[ S_GUSS ] > 0.0 ) {
+        // beside a wall in the sun, trodden stone is half as light
+        c *= 0.8 - 0.26 * smoothstep( 0.6, 0.2, seen );
+        return;
+      }
+#elif defined( USE_MAP ) && ( defined( G_LAWN ) || defined( G_PATH ) || defined( G_SOIL ) || defined( G_CONCRETE ) )
+      if ( gScanOn[ S_LAWN ] * gScanOn[ S_PATH ] * gScanOn[ S_SOIL ] * gScanOn[ S_GUSS ] > 0.0 ) {
+        // the drawing gives only its mean
+        c *= textureLod( map, vMapUv, 12.0 ).rgb / max( texture( map, vMapUv ).rgb, vec3( 0.004 ) );
+        vec2 p = w.xz, ax = dFdx( p ), ay = dFdy( p );
+        vec4 roam = texture( gGrain, p * 0.019 );
+        Scan s;
+#if defined( G_LAWN )
+        vec4 turf = gTurf( p );
+        s = gScan( S_LAWN, p, ax, ay, roam.r );
+        // from above one sees into the turf, from afar only its tips
+        float away = distance( w, cameraPosition );
+        s.tone = mix( vec3( 1.0 ), s.tone, 0.85 );
+        c *= vec3( 0.62, 0.66, 0.5 ) * turf.rgb * s.tone * mix( 1.0, 0.62, gBlades * smoothstep( 22.0, 5.0, away ) );
+        s.slope *= 0.35;
+        Scan earth = gScan( S_SOIL, p, ax, ay, roam.g );
+        float bare = smoothstep( 0.35, 0.75, turf.a + 0.9 * ( 0.5 - s.up ) ) * 0.72;
+        c = mix( c, vec3( 0.15, 0.118, 0.085 ) * earth.tone, bare );
+        s = gScanMix( s, earth, bare );
+#elif defined( G_PATH )
+        s = gScan( S_PATH, p, ax, ay, roam.r );
+        Scan loose = gScan( S_GRAVEL, p * 0.8, ax * 0.8, ay * 0.8, roam.g );
+        // walkers push the loose stones to the sides, and rain leaves its marks
+        float lies = smoothstep( 0.5, 0.75, texture( gGrain, p * 0.13 ).r + 0.35 * ( loose.up - 0.5 ) ) * 0.75;
+        s = gScanMix( s, loose, lies );
+        Scan trace = gScan( S_GUSS, p * 0.6, ax * 0.6, ay * 0.6, roam.b );
+        c *= vec3( 0.72, 0.69, 0.63 ) * s.tone * mix( vec3( 1.0 ), trace.tone * trace.tone, 0.7 ) * ( 0.9 + 0.3 * ( roam.r - 0.5 ) );
+#elif defined( G_SOIL )
+        s = gScan( S_SOIL, p, ax, ay, roam.r );
+        c *= vec3( 0.8, 0.74, 0.66 ) * s.tone;
+#else
+        s = gScan( S_GUSS, p, ax, ay, roam.r );
+        c *= vec3( 0.9 ) * s.tone * s.tone;
+        s.slope *= 0.6;
+#endif
+        c *= mix( 0.6, 1.0, s.open ) * ( 1.0 - 0.3 * smoothstep( 0.6, 0.2, seen ) );
+        gLean = - vec3( s.slope.x, 0.0, s.slope.y );
+        return;
+      }
+#endif
       // trodden and driven over: broad stains, spills, chewing gum
       float worn = smoothstep( 0.4, 0.68, broad.r * 0.7 + grit.r * 0.3 );
       c *= 1.0 - 0.24 * worn - 0.16 * smoothstep( 0.52, 0.86, grit.r ) + 0.08 * ( grit.g - 0.5 );
@@ -488,7 +637,14 @@ const swap = (name: string, from: string, to: string) => {
 swap('shadowmap_pars_fragment', 'unpackRGBAToDepth( texture2D( depths, uv ) )', 'texture2D( depths, uv ).r');
 chunk.dithering_pars_fragment += '\nlayout( location = 1 ) out highp vec4 gNormalOut;\nlayout( location = 2 ) out highp vec4 gSunOut;\n';
 chunk.dithering_fragment += NORMAL_OUT;
-chunk.lights_pars_begin += PARS + PATINA;
+chunk.lights_pars_begin += `${PARS}
+#ifndef G_PAVED
+${SCAN_PARS}
+#endif
+#ifdef G_LAWN
+${LAWN}
+#endif
+${PATINA}`;
 chunk.lights_physical_fragment = SURFACE + chunk.lights_physical_fragment;
 chunk.lights_lambert_fragment = SURFACE + chunk.lights_lambert_fragment;
 swap('lights_fragment_begin', 'getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal )', 'gIndirect( gW, gN, gS, hemisphereLights[ i ].skyColor, hemisphereLights[ i ].groundColor )');
@@ -537,7 +693,7 @@ Object.defineProperty(THREE.Material.prototype, 'onBeforeCompile', {
     const own = hooks.get(this);
     return (shader, renderer) => {
       own?.call(this, shader, renderer);
-      Object.assign(shader.uniforms, G);
+      Object.assign(shader.uniforms, G, SCANS);
     };
   },
   set(this: THREE.Material, fn: Hook) {
@@ -549,6 +705,6 @@ THREE.Material.prototype.customProgramCacheKey = function (this: THREE.Material)
 };
 
 /** Paving cleared of snow, things kept clean, and so on. */
-export function mark(mat: THREE.Material, ...flags: Array<'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG'>): void {
+export function mark(mat: THREE.Material, ...flags: Array<'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE'>): void {
   mat.defines = { ...mat.defines, ...Object.fromEntries(flags.map((f) => [f, ''])) };
 }

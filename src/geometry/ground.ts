@@ -453,8 +453,9 @@ export async function buildGround(data: CityData, detail: RoadsDetail | null = n
       addPolygonMesh(parkPos, parkUv, p.outer, 0.1, lawn.metres);
     }
   }
-  if (parkPos.length) group.add(makeFlatMesh(parkPos, parkUv, '#f0f5e4', 0.93, 0, lawn.tex));
-  if (grassPos.length) group.add(makeFlatMesh(grassPos, grassUv, '#e6eed8', 0.93, 0, lawn.tex));
+  const parks = [parkPos.length && makeFlatMesh(parkPos, parkUv, '#f0f5e4', 0.93, 0, lawn.tex), grassPos.length && makeFlatMesh(grassPos, grassUv, '#e6eed8', 0.93, 0, lawn.tex)].filter((m) => !!m);
+  for (const m of parks) mark(m.material as THREE.Material, 'G_LAWN');
+  if (parks.length) group.add(...parks);
 
   if (due()) await breath();
   // 3. Squares
@@ -510,7 +511,11 @@ export async function buildGround(data: CityData, detail: RoadsDetail | null = n
   if (plazaPos.length) group.add(laid(plazaPos, plazaUv, 'granite'));
   if (featuredPedPos.length) group.add(laid(featuredPedPos, featuredPedUv, 'granite'));
   if (alleyPedPos.length) group.add(laid(alleyPedPos, alleyPedUv, 'smallsett'));
-  if (parkGravelPos.length) group.add(paved(parkGravelPos, parkGravelUv, gravelTex));
+  if (parkGravelPos.length) {
+    const paths = paved(parkGravelPos, parkGravelUv, gravelTex);
+    mark(paths.material as THREE.Material, 'G_PATH');
+    group.add(paths);
+  }
   if (minorRoadPos.length) group.add(makeFlatMesh(minorRoadPos, minorRoadUv, '#c8c0b2', 0.9));
   if (cyclePos.length) group.add(paved(cyclePos, cycleUv, bikeGreenTex));
   if (majorRoadPos.length) group.add(laid(majorRoadPos, majorRoadUv, 'asphalt'));
