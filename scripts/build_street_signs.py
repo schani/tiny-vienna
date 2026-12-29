@@ -9,11 +9,13 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+from outline import context_houses
+
 data = Path(sys.argv[1]) / 'public/data'
 city = json.loads((data / 'innere-stadt.json').read_text())
 CELL = 12
 walls = defaultdict(list)
-for b in city['buildings']:
+for b in city['buildings'] + context_houses(json.loads((data / 'roads-detail.json').read_text())):
     # kiosks, station pavilions, shelters carry none
     if b['h'] < 7:
         continue

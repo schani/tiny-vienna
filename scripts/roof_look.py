@@ -10,6 +10,7 @@ import numpy as np
 import shapely
 from scipy import ndimage
 
+import outline
 from roof_check import K, height, polys
 from roof_pieces import AWAY, CHIMNEY, DORMER, JOB, outline_of, shadow_seen
 
@@ -318,10 +319,10 @@ def of_row(score, links):
 
 def study(found, ks):
     """(candidates, {features}) of the buildings `ks`: those among `found` and those of bodies"""
-    with get_context("fork").Pool() as pool:
+    with get_context("fork").Pool(outline.WORKERS) as pool:
         pieces = [p for p in found if p["rec"] in ks] + [p for part in pool.imap(bodies, sorted(ks), 4) for p in part]
     pieces.sort(key=lambda p: p["rec"])
-    with get_context("fork").Pool() as pool:
+    with get_context("fork").Pool(outline.WORKERS) as pool:
         seen = pool.map(look, pieces, 64)
         out = {"own": np.array([s[0] for s in seen], "f4"), "patch": np.array([s[1] for s in seen], "f4"), "sun": np.array([s[2] for s in seen], "f4")}
         out["cuts"] = cuts = np.flatnonzero(np.diff([-1, *(p["rec"] for p in pieces), -1]))

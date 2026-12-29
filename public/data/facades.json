@@ -741,7 +741,6 @@
 "context-800":{"wall":"#dcc89b","kind":"gruenderzeit","storeys":5,"mezz":true,"bay":2.8,"photo":"commons:Teinfaltstrasse 1.jpg"},
 "context-811":{"wall":"#d6caa4","kind":"gruenderzeit","storeys":5,"mezz":true,"bay":2.8,"photo":"commons:Palais Kinsky Wien 1010.JPG"},
 "context-795":{"wall":"#e6d5a2","kind":"palais","storeys":3,"mezz":false,"bay":3.4,"base":"#cfccc4","photo":"commons:Herrengasse 23.jpg","trim":"#dedad0"},
-"context-894":{"wall":"#e6ddd1","kind":"gruenderzeit","storeys":6,"mezz":false,"bay":2.6,"photo":"commons:Wien I Freyung 7 2024-08-01 JM 5D413481.jpg"},
 "context-883":{"wall":"#d3c8b2","kind":"modern","storeys":5,"mezz":false,"bay":4.4,"photo":"commons:Freyung8.JPG"},
 "context-813":{"wall":"#dcd6ca","kind":"gruenderzeit","bay":2.8,"photo":"commons:Schottengasse 1 Freyung.jpg","storeys":5,"mezz":false,"arch":true},
 "context-790":{"wall":"#ece0c8","kind":"palais","storeys":4,"mezz":false,"bay":4.2,"photo":"commons:Wien Stadtpalais Liechtenstein.jpg"},
@@ -770,7 +769,6 @@
 "context-724":{"kind":"gruenderzeit","storeys":6,"photo":"facts:OSM levels"},
 "context-805":{"kind":"gruenderzeit","storeys":6,"photo":"commons:Wien 01 Teinfaltstraße a.jpg","wall":"#d6d6c8","bay":3.0,"arch":true},
 "context-873":{"kind":"modern","storeys":6,"photo":"commons:Tiefer Graben Wien 2022-08-08 01.jpg","wall":"#d6bba0"},
-"context-1":{"kind":"gruenderzeit","storeys":6,"photo":"commons:Wien kamienica Judenpl 3-4.jpg","wall":"#eee4c4","mezz":false,"bay":2.6,"base":"#dfc68e","trim":"#dfc68e","baseRows":2},
 "context-876":{"kind":"modern","storeys":6,"photo":"commons:Tiefer Graben Wien 2022-08-08 01.jpg","wall":"#d6bba0"},
 "context-859":{"kind":"biedermeier","storeys":6,"photo":"commons:Am Hof 07.JPG","wall":"#ab5560","mezz":false,"bay":3.4,"trim":"#e2dad4"},
 "context-645":{"kind":"gruenderzeit","storeys":6,"photo":"commons:Wien 01 Kurrentgasse a.jpg","wall":"#dedbcd","mezz":false,"bay":2.9,"trim":"#cfc5a6","arch":true},
@@ -845,7 +843,6 @@
 "context-349":{"kind":"gruenderzeit","photo":"commons:An der Hülben 03.JPG","wall":"#d9c794","storeys":6,"bay":2.8},
 "context-1005":{"kind":"palais","photo":"facts:Denkmalliste (Wikipedia)"},
 "context-923":{"kind":"biedermeier","photo":"facts:Denkmalliste (Wikipedia)"},
-"context-898":{"wall":"#e4e0da","kind":"modern","storeys":7,"bay":3.0,"win":"french","base":"#d5cdc0","photo":"commons:Wien 01 Pestalozzigasse a.jpg"},
 "context-429":{"wall":"#ddd6c3","kind":"gruenderzeit","storeys":6,"bay":2.8,"photo":"commons:Wien 01 Pestalozzigasse a.jpg","trim":"#d9cdb2"},
 "context-416":{"wall":"#ece6d9","kind":"gruenderzeit","storeys":5,"bay":2.8,"photo":"commons:Wien 01 Kantgasse a.jpg"},
 "context-400":{"wall":"#e9e3d7","kind":"gruenderzeit","storeys":5,"bay":2.8,"photo":"commons:Wien 01 Kantgasse a.jpg"},
@@ -858,4 +855,7 @@
 "context-879":{"wall":"#dfdbc9","kind":"gruenderzeit","bay":2.8,"photo":"commons:Am Hof 07.JPG"},
 "context-839":{"wall":"#d8ccae","kind":"palais","bay":3.0,"photo":"commons:Wien 01 Melker Hof a.jpg","storeys":5,"mezz":false,"trim":"#cbbfa2"},
 "context-875":{"wall":"#c6b498","kind":"modern","storeys":8,"mezz":false,"bay":3.0,"photo":"commons:Tiefer Graben Wien 2022-08-08 02.jpg"},
-"context-890":{"wall":"#c6b498","kind":"modern","storeys":8,"mezz":false,"bay":3.0,"photo":"commons:Tiefer Graben Wien 2022-08-08 02.jpg"}}
+"context-890":{"wall":"#c6b498","kind":"modern","storeys":8,"mezz":false,"bay":3.0,"photo":"commons:Tiefer Graben Wien 2022-08-08 02.jpg"},
+"context-895":{"wall":"#e6ddd1","kind":"gruenderzeit","storeys":6,"mezz":false,"bay":2.6,"photo":"commons:Wien I Freyung 7 2024-08-01 JM 5D413481.jpg"},
+"context-897":{"wall":"#e4e0da","kind":"modern","storeys":7,"bay":3.0,"win":"french","base":"#d5cdc0","photo":"commons:Wien 01 Pestalozzigasse a.jpg"}
+}

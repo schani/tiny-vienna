@@ -1,4 +1,4 @@
-"""Outline of the map in metres (x east, z south), src/outline.json: a rectangle with right-angled bays that take in whole squares."""
+"""Outline of the map in metres (x east, z south), src/outline.json: the border of the 1st district, drawn out by 8 m."""
 import json
 import os
 
@@ -6,6 +6,9 @@ from PIL import Image
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.prepared import prep
 from shapely.validation import make_valid
+
+# forked workers of the slow scripts; each needs up to 500 MB of its own, so fewer (WORKERS=4) when others use the machine
+WORKERS = int(os.environ.get("WORKERS", 0)) or os.cpu_count()
 
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "outline.json"), encoding="utf-8") as _f:
     RING = [tuple(p) for p in json.load(_f)]
@@ -32,11 +35,9 @@ def load_ortho():
     """Orthophoto 2025 of the whole map (z19, Stadt Wien, CC BY 4.0): image, x and z of its corner, pixels per metre in x and z."""
     Image.MAX_IMAGE_PIXELS = None
     folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "reference", "streets", "ortho")
-    wide = Image.open(os.path.join(folder, "wide-z19.jpg")).convert("RGB")
-    core = Image.open(os.path.join(folder, "full-z19.jpg")).convert("RGB")  # x -528..528, z -576..576
-    wide.paste(core, (700, 600))
-    kx, kz = core.width / 1056, core.height / 1152
-    return wide, -528 - 700 / kx, -576 - 600 / kz, kx, kz
+    with open(os.path.join(folder, "district-z19.json"), encoding="utf-8") as f:
+        x0, z0, kx, kz = json.load(f)
+    return Image.open(os.path.join(folder, "district-z19.jpg")).convert("RGB"), x0, z0, kx, kz
 
 
 def polygons(g):
@@ -71,3 +72,10 @@ def clip_line(pts, area=SURFACE):
         return [pts]
     g = line.intersection(area)
     return [list(q.coords) for q in getattr(g, "geoms", [g]) if q.geom_type == "LineString" and len(q.coords) > 1]
+
+
+def context_houses(detail):
+    """The outer blocks of roads-detail.json in the form of the buildings of innere-stadt.json."""
+    pairs = lambda f: [[f[i], f[i + 1]] for i in range(0, len(f), 2)]
+    courts = detail.get("courts", {})
+    return [{"id": f"context-{i}", "h": c[0], "outer": pairs(c[2:]), "holes": [pairs(r) for r in courts.get(str(i), [])]} for i, c in enumerate(detail["context"])]

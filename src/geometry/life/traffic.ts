@@ -912,6 +912,7 @@ export function buildTraffic(T: TrafficData, grid: WalkGrid): Traffic {
     }
   });
 
+  const metres = edges.reduce((sum, e) => sum + e.line.len, 0);
   let night = false;
   let spawnAcc = 0, carriageTimer = 20, sightTimer = 40;
 
@@ -919,7 +920,8 @@ export function buildTraffic(T: TrafficData, grid: WalkGrid): Traffic {
     const dt = STEP;
     road.time += dt;
     const cars = rides.filter((r) => r.way === 'car').length;
-    spawnAcc += dt * (cars < (night ? 45 : 95) ? 2.5 : 0.1);
+    // one car to so many metres of street
+    spawnAcc += dt * (cars < metres / (night ? 690 : 325) ? 2.5 : 0.1);
     if (spawnAcc > 1) {
       spawnAcc = 0;
       driveIn();

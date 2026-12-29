@@ -1,6 +1,6 @@
 # Tiny Wien
 
-A real-time 3D map of the middle of Vienna's 1st district, in the manner of [Tiny Oslo](https://tinyoslo.com/): **[schani.github.io/tiny-vienna](https://schani.github.io/tiny-vienna/)**. Three.js; every mesh is generated from open data or from code written against photographs, except the statues inside the Stephansdom, which are public-domain scans of plaster casts.
+A real-time 3D map of Vienna's 1st district, in the manner of [Tiny Oslo](https://tinyoslo.com/): **[schani.github.io/tiny-vienna](https://schani.github.io/tiny-vienna/)**. Three.js; every mesh is generated from open data or from code written against photographs, except the statues inside the Stephansdom, which are public-domain scans of plaster casts.
 
 ```bash
 npm install
@@ -11,9 +11,9 @@ Every push to `main` puts the built map online (`.github/workflows/deploy.yml`).
 
 ## What it covers
 
-137 ha, from the Burgring to the Stadtpark side of the Ring and from Karlsplatz to the Freyung and Hoher Markt. The edge (`src/outline.json`, used by the app and by `scripts/outline.py`) is a rectangle of 1056 × 1152 m with right-angled bays that take in whole squares and landmarks. The inner 895 × 992 m has the full data; the ring outside it has simpler building records.
+The whole 1st district, 292 ha inside the Ring, the Danube Canal, the Wien and the Zweierlinie. The edge (`src/outline.json`, used by the app and by `scripts/outline.py`) is the border of the district, drawn out by 8 m. The middle 895 × 992 m has building records from OpenStreetMap; the ring round it takes its blocks and courtyards from the city's base map.
 
-- **Buildings:** 763 inner records and 1006 outer blocks. Landmarks are modelled one by one from photographs (`src/geometry/heroes/`). Ordinary façades follow per-building notes taken from photographs (`public/data/facades.json`); walls without a photo get a neutral guess.
+- **Buildings:** 763 inner records and 3158 outer blocks. Landmarks are modelled one by one from photographs (`src/geometry/heroes/`). Ordinary façades follow per-building notes taken from photographs (`public/data/facades.json`); walls without a photo get a neutral guess.
 - **Roofs:** shapes from the city's LOD2.1 roof model, checked against the 2015 laser surface model, which also fills the gaps. Chimneys, dormers and housings are measured from the surface model and the 2025 orthophoto; roof windows, solar panels and colours come from the orthophoto. Shape and covering of dormers, brick or render, pots, moss and wear are invented.
 - **Streets:** surfaces, kerbs, paint, crossings, tram tracks, garage ramps, lamps, signals, benches, bollards, café gardens and shops at mapped positions.
 - **Roof coverings:** what lies where on the roofs (tiles, copper, gravel, terraces, planting) in patches traced from the 2025 orthophoto; so are red ridge tiles, parked cars, umbrellas and tents.
@@ -29,15 +29,17 @@ Run in this order; each script names its sources, inputs and Python packages at 
 
 | Script | Output |
 | --- | --- |
-| `build_city_data.py`, `add_uncovered_outlines.py`, `build_trees.py` | `innere-stadt.json`: buildings, roads, parks, 1811 trees |
+| `fetch_area.py` `osm`, `wfs`, `tiles`, `photo`; `build_photo.py` | raw data for the whole outline, added to what is there: OpenStreetMap, the city's layers (`scripts/ogd`, `scripts/raw_ogd`), roof and block models, orthophoto; `reference/streets/ortho/district-z19.jpg`. Rerun when the outline grows |
+| `build_city_data.py`, `add_uncovered_outlines.py`, `grow_city.py`, `build_trees.py` | `innere-stadt.json`: buildings, roads, parks, 6259 trees. `grow_city.py` adds roads, tram lines, parks, squares, water and courtyards beyond the middle |
 | `build_fmzk_bays.py` | `scripts/ogd/fmzk-bays.json`: city base map for the bays; rerun when the outline grows |
 | `build_ground_fill.py`, `build_roads.py` (with `ramps.py`), `build_paint.py`, `build_roads.py` again | `roads-detail.json`: ground surfaces, paint, ramps, outer blocks |
 | `build_context_meta.py` | `context-meta.json`: names of the outer blocks |
 | `build_roofs.py` (with `roof_survey.py`, `roof_check.py`, `roof_pieces.py`, `roof_look.py`, `roof_learn.py`) | `roofs.bin`; rerun after any change to buildings or outer blocks. `learn` as argument also relearns `roof_trees.json` from the labelled roofs in `roof_labels.json` |
 | `build_cover.py`, `build_ridges.py`, then `fix_roofs.py` | `cover.bin`: coverings of the roofs; `ridges.json`: roofs with red ridges; `roofs.bin` again, with what `scripts/ogd/roof-fixes.json` puts right: false solar panels, missing ones and roof windows |
 | `build_terrain.py` | `terrain.bin`: street heights from the city's 1 m ground model; rerun after any change to streets or buildings |
+| `landmark_facts.py` `<x> <z> <radius> <folder>` | what the data know about one place: records, roof faces, heights, orthophoto; to model a landmark |
 | `pano_views.py` | street-level views cut from the city's Kappazunder panoramas, for reference only |
-| `build_streetscape.py`, `build_shops.py`, `build_traffic.py` | `streetscape.json`, `shops.json`, `traffic.json` |
+| `build_streetscape.py`, `build_shops.py`, `build_traffic.py` | `streetscape.json`, `shops.json`, `traffic.json`. After the outline has grown, `keep_inner.py <commit before>` puts back the street furniture that was settled before |
 | `build_umbrellas.py` | umbrellas, tents and laid tables in `streetscape.json`, from `scripts/ogd/umbrellas.json` |
 | `build_parking.py` | parked cars in `traffic.json`, as on the orthophoto. Then `CLEAR=1 node scripts/check_traffic.mjs 120 4800 150` until nothing is hit: it takes away the cars that stand in the way |
 | `split_crossings.py` | zebra crossings round a whole junction, one per arm, in `roads-detail.json`. Run after `build_roads.py` |
@@ -58,6 +60,7 @@ Coordinates are metres from 48.2061° N, 16.37° E: x east, y up, z south.
 - `src/geometry/facadeSheets.ts`, `facadeMaterial.ts`: window axes drawn as height maps; the shader follows the line of sight over them, so that mouldings hide what lies behind and cast shadows
 - `src/geometry/corrections.ts`: what the records get wrong: colours, things that are no buildings, and heights measured in the block model and the laser survey where the roof model has the level of the houses around a small yard
 - `src/geometry/stands.ts`: snack stands and lifts on the street, which the laser model takes for houses
+- `src/geometry/landmarks/`: landmarks added since the map covers the whole district: `<key>.json` says where and what, `<key>.ts` builds it. `lab/landmark.html?key=<key>` shows one alone, `node lab/look.mjs` takes pictures of it
 - `src/geometry/heroes/`: landmarks; each module returns its meshes and the building records it replaces
 - `src/geometry/heroes.ts`, `heroes.worker.ts`, `heroWorks.ts`, `parcel.ts`: build the landmarks in up to five workers at start. A module sees only its own copy of the city, so changes to the records belong in `corrections.ts`. `replaced.json` lists the records all landmarks replace; the console says so when it is out of date
 - `src/geometry/ground.ts`, `paving.ts`, `streets.ts`, `ramps.ts`, `streetscape.ts`, `trees.ts`: ground and street

@@ -168,7 +168,7 @@ def main():
     for wid, nds in ways.items():
         t = wtags[wid]
         hw = t.get("highway")
-        if t.get("tunnel") == "yes" or t.get("area") == "yes" or int(float(t.get("layer", "0") or 0)) < 0:
+        if t.get("tunnel") == "yes" or t.get("area") == "yes" or int(float((t.get("layer") or "0").split(";")[0])) < 0:
             continue
         if hw == "service" and (t.get("service") in ("parking_aisle", "driveway", "drive-through")
                                 or t.get("covered") == "yes" or t.get("tunnel") == "building_passage"):
@@ -453,7 +453,7 @@ def main():
         hw = t.get("highway")
         if hw not in WALK or t.get("area") == "yes" or t.get("tunnel") in ("yes", "building_passage") and t.get("layer", "0").startswith("-"):
             continue
-        if int(float(t.get("layer", "0") or 0)) < 0 or t.get("indoor") == "yes" or t.get("level", "0").startswith("-"):
+        if int(float((t.get("layer") or "0").split(";")[0])) < 0 or t.get("indoor") == "yes" or t.get("level", "0").startswith("-"):
             continue
         if t.get("foot") == "no" or t.get("access") in ("no", "private") and t.get("foot") not in ("yes", "permissive"):
             continue

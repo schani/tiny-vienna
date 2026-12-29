@@ -1,7 +1,7 @@
 import ring from './outline.json';
 import type { Pt2 } from './types';
 
-/** Edge of the map: a rectangle with right-angled bays, shared with scripts/outline.py. */
+/** Edge of the map: the border of the 1st district, a little outside it; shared with scripts/outline.py. */
 export const OUTLINE = ring as Pt2[];
 const xs = OUTLINE.map((p) => p[0]);
 const zs = OUTLINE.map((p) => p[1]);
@@ -18,15 +18,16 @@ export function edgeDepth(x: number, z: number): number {
   for (let i = 0; i < sides.length; i++) {
     const a = sides[i][0];
     const b = sides[i][1];
-    const px = Math.min(Math.max(x, Math.min(a[0], b[0])), Math.max(a[0], b[0]));
-    const pz = Math.min(Math.max(z, Math.min(a[1], b[1])), Math.max(a[1], b[1]));
+    const u = b[0] - a[0], v = b[1] - a[1];
+    const t = Math.min(1, Math.max(0, ((x - a[0]) * u + (z - a[1]) * v) / (u * u + v * v)));
+    const px = a[0] + u * t, pz = a[1] + v * t;
     const l = (px - x) * (px - x) + (pz - z) * (pz - z);
     if (l < d) {
       d = l;
       near[0] = px;
       near[1] = pz;
     }
-    if (a[1] > z !== b[1] > z && x < a[0]) within = !within;
+    if (a[1] > z !== b[1] > z && x < a[0] + (u * (z - a[1])) / v) within = !within;
   }
   return within ? Math.sqrt(d) : -Math.sqrt(d);
 }
@@ -45,6 +46,7 @@ export function outlineAt(d: number): Pt2[] {
   };
   return OUTLINE.map((p, i) => {
     const [m, n] = [normal(sides[(i + sides.length - 1) % sides.length]), normal(sides[i])];
-    return [p[0] + (m[0] + n[0]) * d, p[1] + (m[1] + n[1]) * d];
+    const k = d / Math.max(0.3, 1 + m[0] * n[0] + m[1] * n[1]);
+    return [p[0] + (m[0] + n[0]) * k, p[1] + (m[1] + n[1]) * k];
   });
 }

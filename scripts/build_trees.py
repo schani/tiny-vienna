@@ -82,13 +82,7 @@ def main():
 
     im, x0, z0, k, _ = load_ortho()
     px = lambda x, z: ((x - x0) * k, (z - z0) * k)
-    a = np.asarray(im).astype(float)
-    R, G, B = a[..., 0], a[..., 1], a[..., 2]
-    # leaves: green over red and blue, rough texture; lawns are smooth, copper roofs bluish
-    green = (G > R * 1.09) & (G > B * 1.09) & (G > 34)
-    g = nd.gaussian_filter(G, 0.8)
-    rough = np.hypot(nd.sobel(g, 0), nd.sobel(g, 1))
-    leafy = nd.uniform_filter((green & (rough > 22)).astype(float), 9) > 0.5
+    a = np.asarray(im)
     solid = Image.new("L", im.size, 0)
     d = ImageDraw.Draw(solid)
     for b in city["buildings"]:
@@ -97,12 +91,26 @@ def main():
             d.polygon([px(*p) for p in h], fill=0)
     for rec in json.load(open(os.path.join(ROOT, "public/data/roads-detail.json")))["context"]:
         d.polygon([px(rec[i], rec[i + 1]) for i in range(2, len(rec) - 1, 2)], fill=1)
+    for ring in (r for rings in json.load(open(os.path.join(ROOT, "public/data/roads-detail.json"))).get("courts", {}).values() for r in rings):
+        d.polygon([px(*p) for p in zip(ring[::2], ring[1::2])], fill=0)
     for t in trees:
         x, y = px(t["x"], t["z"])
         r = (t["r"] + 2) * k
         d.ellipse((x - r, y - r, x + r, y + r), fill=1)
-    leafy &= np.asarray(solid) == 0
-    dist = nd.gaussian_filter(nd.distance_transform_edt(leafy).astype(np.float32), 1.5)
+    solid = np.asarray(solid)
+    # in strips that overlap, the whole picture at once takes too much memory
+    dist = np.zeros(solid.shape, np.float32)
+    strip, lap = 1500, 120
+    for y0 in range(0, len(a), strip):
+        lo, hi = max(0, y0 - lap), min(len(a), y0 + strip + lap)
+        R, G, B = (a[lo:hi, :, c].astype(np.float32) for c in range(3))
+        # leaves: green over red and blue, rough texture; lawns are smooth, copper roofs bluish
+        green = (G > R * 1.09) & (G > B * 1.09) & (G > 34)
+        g = nd.gaussian_filter(G, 0.8)
+        rough = np.hypot(nd.sobel(g, 0), nd.sobel(g, 1))
+        leafy = (nd.uniform_filter((green & (rough > 22)).astype(np.float32), 9) > 0.5) & (solid[lo:hi] == 0)
+        d = nd.gaussian_filter(nd.distance_transform_edt(leafy).astype(np.float32), 1.5)
+        dist[y0 : y0 + strip] = d[y0 - lo : y0 - lo + strip]
     ys, xs = np.nonzero((dist == nd.maximum_filter(dist, 9)) & (dist > 1.4 * k))
     found = []
     for i in np.argsort(-dist[ys, xs]):
@@ -118,7 +126,7 @@ def main():
     for t in trees:
         x, y = px(t["x"], t["z"])
         r = max(2, t["r"] * 0.7 * k)
-        s = a[int(max(0, y - r)) : int(y + r) + 1, int(max(0, x - r)) : int(x + r) + 1].reshape(-1, 3)
+        s = a[int(max(0, y - r)) : int(y + r) + 1, int(max(0, x - r)) : int(x + r) + 1].reshape(-1, 3).astype(float)
         lum = s.sum(1)
         lit.append(np.median(s[lum >= np.quantile(lum, 0.55)], 0))
     lit = np.array(lit)

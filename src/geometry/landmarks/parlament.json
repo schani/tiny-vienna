@@ -1,0 +1,9 @@
+{
+  "title": "Parlament",
+  "kicker": "Theophil Hansen, 1874–1883, renewed 2018–2023",
+  "about": "Seat of the National Council and the Federal Council. Theophil Hansen built it from 1874 to 1883 as a Greek temple for the parliament of the Austrian half of the monarchy, with two chambers on either side of a long hall of columns. After its renovation it reopened in January 2023 with a glass dome over the chamber of the National Council.",
+  "at": [-856, -221],
+  "reach": 100,
+  "replaces": ["context-1131", "context-1139", "context-1126", "context-1114", "context-1093", "context-1125", "context-1424", "context-1124", "context-1097", "context-1110", "context-1136", "context-1101", "context-1130", "context-1425", "context-1132", "context-1123", "context-1096", "context-1128", "context-1118", "context-1109", "context-1119", "context-1102", "context-1100", "context-1116", "context-1127", "context-1098", "context-1111", "context-1112", "context-1113", "context-1090", "context-1091", "context-1121", "context-1106", "context-1134", "context-1094", "context-1099", "context-1103", "context-1137", "context-1105", "context-1122", "context-1135", "context-1104", "context-1108", "context-1120", "context-1010", "context-1107", "context-1133", "context-1092", "context-1115", "context-1138", "context-1095", "context-1129", "context-1009", "context-1089", "context-1117"],
+  "view": { "x": -835, "z": -215, "zoom": 3, "azimuth": 100, "tilt": 32 }
+}

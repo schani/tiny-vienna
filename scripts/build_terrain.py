@@ -31,7 +31,7 @@ RAW = os.path.join(ROOT, "scripts", "raw_dgm")
 DATA = os.path.join(ROOT, "public", "data")
 URL = "https://www.wien.gv.at/ma41datenviewer/downloads/geodaten/dgm_tif/"
 
-HALF = 760.0
+HALF = 1520.0
 STEP = 8.0
 BEND = 0.3
 DATUM = 17.0
@@ -87,7 +87,7 @@ def ground_model():
 
 def grid_to_gk():
     """Quadratic map (x, z) -> Gauß-Krüger easting and northing, from the exact inverse."""
-    e, n = (a.ravel() for a in np.meshgrid(np.linspace(1950, 3750, 14), np.linspace(340000, 341750, 14)))
+    e, n = (a.ravel() for a in np.meshgrid(np.linspace(1600, 4000, 14), np.linspace(340000, 342450, 14)))
     x, z = to_local(e, n)
     a = np.stack([x, z, np.ones_like(x), x * z, x * x, z * z], 1)
     fit = [np.linalg.lstsq(a, v, rcond=None)[0] for v in (e, n)]
@@ -129,7 +129,7 @@ def open_ground():
     r = Raster()
     paved = r.fill([[pairs(q) for q in s[4:]] for s in rd["surfaces"] if s[0] in PAVED]) | r.fill([[p["outer"]] for p in city["parks"]])
     built = r.fill([[b["outer"], *b["holes"]] for b in city["buildings"] if b["minH"] < 1 and b["h"] > 1.5])
-    built |= r.fill([[pairs(c[2:])] for c in rd.get("context", [])])
+    built |= r.fill([[pairs(c[2:]), *map(pairs, rd.get("courts", {}).get(str(i), []))] for i, c in enumerate(rd.get("context", []))])
     known = []
     for f in bkm["features"]:
         g = f["geometry"]
@@ -196,6 +196,11 @@ def main():
     for x0, x1, z0, z1, low, high in HEIGHTS.values():
         off = np.abs(g.reshape(x.shape) + DATUM - (low + high) / 2) > (high - low) / 2
         pits |= binary_dilation((x > x0) & (x < x1) & (z > z0) & (z < z1) & off, iterations=3)
+    # Danube Canal and Wien lie between walls of their own (src/geometry/heroes): the streets beside them run on above them
+    low, _ = label(g.reshape(x.shape) + DATUM < 3.2)
+    size = np.bincount(low.ravel())
+    size[0] = 0
+    pits |= binary_dilation((size > 20000)[low], iterations=12)
     closed = binary_dilation(built) | pits
     pieces, _ = label(paved & ~closed)
     paved &= (np.bincount(pieces.ravel()) >= COURT)[pieces] | closed

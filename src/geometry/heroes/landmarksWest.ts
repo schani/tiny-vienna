@@ -30,8 +30,8 @@ const BLOCKS: Array<[string, () => Part]> = [
   ['Palais Schönborn-Batthyány', buildSchoenborn],
 ];
 const OFFICE = 'r3934517';
-/** bell tower of the Schottenkirche, which bears the name of the abbey */
-const belfry = (b: BuildingRecord) => b.name === 'Schottenstift' && b.h > 30;
+/** bell tower of the Schottenkirche and the sacristy at its foot, which bear the name of the abbey */
+const belfry = (b: BuildingRecord) => b.name === 'Schottenstift' && b.outer.every(([x, z]) => Math.hypot(x + 341, z + 655) < 18);
 
 export function buildLandmarksWest(data: CityData): HeroModuleResult {
   const root = new THREE.Group();

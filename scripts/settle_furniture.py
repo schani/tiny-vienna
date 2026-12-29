@@ -11,8 +11,11 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from outline import context_houses
+
 data = Path(sys.argv[1]) / 'public/data'
-surfaces = json.loads((data / 'roads-detail.json').read_text())['surfaces']
+detail = json.loads((data / 'roads-detail.json').read_text())
+surfaces = detail['surfaces']
 path = data / 'streetscape.json'
 street = json.loads(path.read_text())
 ROAD = {'FF', 'NN', 'TR', 'TS', 'PA', 'OG', 'RW'}
@@ -38,7 +41,8 @@ for s in surfaces:
     shapes.append((s[0], s[2], rings, box))
 houses = defaultdict(list)
 city = json.loads((data / 'innere-stadt.json').read_text())
-for b in city['buildings']:
+blocks = city['buildings'] + context_houses(detail)
+for b in blocks:
     ring = b['outer']
     for gx in range(int(min(p[0] for p in ring) // CELL), int(max(p[0] for p in ring) // CELL) + 1):
         for gz in range(int(min(p[1] for p in ring) // CELL), int(max(p[1] for p in ring) // CELL) + 1):
@@ -96,7 +100,7 @@ def place(x, z, off, r):
 
 def housed(x, z):
     """In a house, courtyards left out."""
-    return any(inside(x, z, h) for h in houses.get((int(x // CELL), int(z // CELL)), ())) and any(b.get('minH', 0) < 2.5 and inside(x, z, b['outer']) and not any(inside(x, z, h) for h in b.get('holes') or []) for b in city['buildings'])
+    return any(inside(x, z, h) for h in houses.get((int(x // CELL), int(z // CELL)), ())) and any(b.get('minH', 0) < 2.5 and inside(x, z, b['outer']) and not any(inside(x, z, h) for h in b.get('holes') or []) for b in blocks)
 
 
 def nearest(x, z, r, edge):
