@@ -11,6 +11,7 @@ import { archivolt, fluted, frame, hooded, joints, keystone, lesene, lights, ten
 import { along, bevel, blocks, bracket, clearStamps, stamp, teeth } from '../landmarks/palais-ephrussi/kit';
 import type { FrontLine, FrontMember, FrontPlan, FrontRow, FrontWindow } from './plan';
 import { PIECES } from './pieces';
+import { hang } from './signs';
 
 /**
  * Builds the front of a house from what photographs show of it (plan.ts): walls with openings as deep as they are, mouldings that run
@@ -357,6 +358,7 @@ function onLine(q: Part, plan: FrontPlan, l: Line, o: FrontMember, m: Mat): void
       q.text(o.m ?? 'metal#d8ab3c', o.s, x, o.y, o.h, z + (o.plate ? 0.06 : 0), 0.05, 6.4, true);
       return;
     }
+    case 'sign': { const x = X(o.at); hang(q, o.sign, x, o.y, D(x) + (o.z ?? 0)); return; }
     case 'shield': case 'rosette': case 'mask': case 'wreath':
       for (const k of o.at) {
         const x = X(k), z = D(x) + (o.z ?? 0.02);
