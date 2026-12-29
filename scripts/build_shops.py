@@ -40,8 +40,8 @@ EXTRA = [
 UPSTAIRS = {"14499887935"}
 
 # Second node of a shop with one front: Five Guys (Graben 30), Haas & Haas (Stephansplatz 4), Mayr & Fessler (Kärntner Straße 37),
-# Heindl (Stephansplatz 11)
-DUPLICATES = {"8622452311", "6167346532", "839051925", "10553924709"}
+# Heindl (Stephansplatz 11), R. Horn (Herrengasse 6-8)
+DUPLICATES = {"8622452311", "6167346532", "839051925", "10553924709", "8576066620"}
 
 # Fronts checked by eye where the nearest edge is the wrong one: OSM id -> building, edge, t
 PINNED = {
