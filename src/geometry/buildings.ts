@@ -2200,6 +2200,7 @@ export function buildBuildings(
       const scales = fitStoreys(outer, outline, foot, vScale);
       /** edges whose wall above the shops is built from photographs, and what rises behind it */
       const planned = new Set(plan?.lines.flatMap((l) => l.edges.map(toRing)));
+      const hollow = plan?.open && plan.bare ? new Set(plan.bare.flatMap((o) => (typeof o === 'number' ? [toRing(o)] : []))) : undefined;
       const behind = outline.map((edge, e) => (planned.has(e) ? { ...edge, spans: edge.spans.filter((s) => Math.min(s.ya, s.yb) > plan!.top + 0.5 && Math.max(s.ya, s.yb) < (plan!.clear ?? Infinity)) } : edge));
       if (plan) fronts.push({ part: drawFront(plan, outer, toRing), index: idx });
       outer.forEach((p1, e) => {
@@ -2211,7 +2212,8 @@ export function buildBuildings(
         const zones: Zone[] = [];
         zonesAt.set(e, zones);
         const uEnd = bays[e][0] + Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) * bays[e][1];
-        if (plinth) {
+        // where a front draws its ground floor itself, with openings deeper than the wall, no wall of ours may stand
+        if (plinth && !hollow?.has(e)) {
           addPlinthEdge(plinthMb, outer, e, yMin, gfTop, baseCol, idx, more.cut, !!plan);
           zones.push({ mb: plinthMb, sheet: plinthSheetHere, y0: yMin, y1: gfTop, v0: yMin / PLINTH_TEX_HEIGHT, vScale: PLINTH_TEX_HEIGHT, u: 0, col: baseCol });
         }

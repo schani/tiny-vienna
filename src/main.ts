@@ -984,7 +984,7 @@ async function init() {
   const rehearse = async () => {
     await makeStands(middle());
     await living.peopled.catch(console.error);
-    pipeline.prepare(scene, controller.camera);
+    for (const part of [scene, living.parked, indoors.doors.group]) pipeline.prepare(scene, controller.camera, part);
     await compiled(renderer);
     living.update(0);
     await breath();
