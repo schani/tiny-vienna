@@ -117,7 +117,7 @@ const SILL: Stop[] = [[0, 0.05, 0.86], [0.35, 0.1, 0.94], [0.42, 0.14, 1], [1, 0
 /** Two casements under a transom light; `bars` are the glazing bars across each lower pane. */
 function sash(k: Cell, o: Opening, { transom = 0.66, bars = [] as number[], leaves = 2, bar = 0.028, crown = 0 } = {}) {
   const { half: a, y0, y1 } = o;
-  const [edge, stile, meet, rail] = [0.045, 0.05, 0.105, 0.085];
+  const [edge, stile, meet, rail] = [0.055, 0.062, 0.13, 0.1];
   k.rect(-a, y0, a, y1, { out: -0.07, shade: 0.93 });
   const inner = 2 * a - 2 * edge;
   const leaf = inner / leaves;

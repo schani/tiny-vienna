@@ -84,11 +84,11 @@
   "source": "polyhaven.com/a/worn_mossy_plasterwall"
  },
  "stone": {
-  "metres": 1.0,
-  "deep": 0.0002,
-  "lean": 0.036,
-  "rough": 0.502,
-  "source": "polyhaven.com/a/marble_01"
+  "metres": 0.5,
+  "deep": 0.0012,
+  "lean": 3.63,
+  "rough": 0.872,
+  "source": "commons.wikimedia.org/wiki/File:Limestone_St_Margarethen_-_austria.jpg"
  },
  "runs": {
   "metres": 2.0,
@@ -96,6 +96,13 @@
   "lean": 0.5098,
   "rough": 0.879,
   "source": "polyhaven.com/a/blue_plaster_weathered"
+ },
+ "wood": {
+  "metres": 0.5,
+  "deep": 0.01,
+  "lean": 2.178,
+  "rough": 0.51,
+  "source": "polyhaven.com/a/rough_wood"
  },
  "brick": {
   "metres": 2.5,

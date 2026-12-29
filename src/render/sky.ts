@@ -70,7 +70,7 @@ type Raw = Omit<{ [K in keyof Look]: Look[K] extends number ? number : string },
 /** Hand-picked looks by height of the sun in degrees. */
 const KEYS: Array<[number, Raw]> = [
   [-9, { background: '#222e49', sun: '#b3c3e0', sunPower: 0.46, skyLight: '#64769c', groundLight: '#3b333a', skyPower: 1.0, zenith: '#1a2440', horizon: '#454f68', fill: 0.12, windows: 1.65, lamps: 2.6, statues: 0.42, night: 0.85, lift: '#0a1022', gain: '#ffffff', contrast: 1.0, saturation: 1.06 }],
-  [-4, { background: '#465274', sun: '#c9a2a8', sunPower: 0.0, skyLight: '#8c9fc6', groundLight: '#4f4c5a', skyPower: 2.3, zenith: '#5a7cae', horizon: '#b9bfc9', fill: 0.16, windows: 1.45, lamps: 2.2, statues: 0.36, night: 0.62, lift: '#0b0d20', gain: '#fffaf6', contrast: 1.0, saturation: 1.08 }],
+  [-4, { background: '#465274', sun: '#c9a2a8', sunPower: 0.0, skyLight: '#a3adbf', groundLight: '#54535a', skyPower: 3.1, zenith: '#6c88b0', horizon: '#c3c7cd', fill: 0.16, windows: 1.45, lamps: 2.2, statues: 0.36, night: 0.62, lift: '#0b0d20', gain: '#fffaf6', contrast: 1.0, saturation: 1.08 }],
   [1, { background: '#b89a94', sun: '#ff8a4a', sunPower: 0.9, skyLight: '#b9a9c4', groundLight: '#7d6470', skyPower: 1.3, zenith: '#5f74a8', horizon: '#f0ae84', fill: 0.2, windows: 0.6, lamps: 1.4, statues: 0.16, night: 0.32, lift: '#120a18', gain: '#fff0e2', contrast: 1.02, saturation: 1.08 }],
   [8, { background: '#e5cab0', sun: '#ffae5e', sunPower: 3.6, skyLight: '#c3bcd2', groundLight: '#8d6c6b', skyPower: 1.15, zenith: '#7f97c4', horizon: '#f6cf9f', fill: 0.2, windows: 0.02, lamps: 0.3, statues: 0.06, night: 0.12, lift: '#120a10', gain: '#fff5e6', contrast: 1.07, saturation: 1.12 }],
   [17, { background: '#eadcc6', sun: '#ffe9c8', sunPower: 3.5, skyLight: '#d2dbee', groundLight: '#c4b7a5', skyPower: 1.3, zenith: '#7ea3d4', horizon: '#ece2cc', fill: 0.18, windows: 0.0, lamps: 0.12, statues: 0, night: 0.0, lift: '#0a0808', gain: '#fffdf8', contrast: 1.07, saturation: 1.07 }],
@@ -153,17 +153,17 @@ export function lookAt(deg: number, weather: { rain: number; snow: number; fog: 
   const grey = Math.min(1, Math.max(weather.rain, weather.snow, weather.fog * 0.9));
   if (grey > 0) {
     const day = 1 - out.night;
-    const cloud = new THREE.Color(weather.rain > weather.snow ? '#a3adb9' : '#ced8e6').multiplyScalar(0.1 + 0.9 * day);
+    const cloud = new THREE.Color(weather.rain > weather.snow ? '#a9aeb6' : '#d2d8e0').multiplyScalar(0.1 + 0.9 * day);
     out.churchSun *= 1 - 0.88 * grey;
     // no shadows under a closed cover, but at night the picture needs some light from the side
     out.sunPower *= 1 - (0.97 - 0.09 * out.night) * grey;
-    out.skyLight.lerp(new THREE.Color('#dde4ee'), 0.8 * grey * day);
+    out.skyLight.lerp(new THREE.Color('#e8e6e2'), 0.8 * grey * day);
     const total = weather.rain + weather.snow + weather.fog, open = (weather.rain * COVERED.rain + weather.snow * COVERED.snow + weather.fog * COVERED.fog) / total;
     const late = THREE.MathUtils.lerp(0.6, 1, THREE.MathUtils.smoothstep(deg, -4, 12));
     out.skyPower = THREE.MathUtils.lerp(out.skyPower, (open / luminance(out.skyLight)) * late, grey * day);
     for (const c of [out.background, out.churchZenith, out.churchHorizon]) c.lerp(cloud, (0.9 - 0.3 * out.night) * grey);
     // half again as bright overhead as in the middle, half as bright at its foot, as clouds are
-    const pale = cloud.clone().multiplyScalar(((open / Math.PI) * late) / luminance(cloud) / (0.1 + 0.9 * day)).lerp(cloud, out.night);
+    const pale = cloud.clone().multiplyScalar(((open / Math.PI) * 0.82 * late) / luminance(cloud) / (0.1 + 0.9 * day)).lerp(cloud, out.night);
     out.zenith.lerp(zenithHue.copy(pale).multiplyScalar(1 + 0.35 * day), (0.9 - 0.3 * out.night) * grey);
     out.horizon.lerp(horizonHue.copy(pale).multiplyScalar(1 - 0.2 * day), (0.9 - 0.3 * out.night) * grey);
     out.gain.lerp(new THREE.Color('#ffffff'), grey);
