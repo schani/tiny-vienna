@@ -28,7 +28,13 @@ statueMaterial.onBeforeCompile = (shader) => {
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMetal = aMetal;');
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\nuniform float uGlow;')
-    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.74, 0.42) * uGlow;');
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+{
+  // three lamps in the pavement around it, one of them stronger than the others
+  vec3 to = inverseTransformDirection( normal, viewMatrix );
+  float lit = 0.05 + 1.5 * max( 0.0, dot( to, vec3( 0.66, - 0.40, 0.63 ) ) ) + 0.7 * max( 0.0, dot( to, vec3( - 0.85, - 0.40, 0.34 ) ) ) + 0.4 * max( 0.0, dot( to, vec3( 0.10, - 0.36, - 0.93 ) ) );
+  totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.74, 0.42) * uGlow * lit;
+}`);
 };
 
 /** The statue being shown: lit from over the viewer's left shoulder where the sun does not reach it. */
@@ -81,7 +87,7 @@ sootyStatueMaterial.onBeforeCompile = (shader, renderer) => {
   vWorldN = mat3( m ) * objectNormal; vWorldP = ( m * vec4( transformed, 1.0 ) ).xyz; }`);
   // lit by the same lamps as the walls behind it
   shader.fragmentShader = shader.fragmentShader
-    .replace('vec3(1.0, 0.74, 0.42) * uGlow', '( flooded() * 0.9 + vec3( 0.16, 0.14, 0.11 ) ) * uGlow')
+    .replace('vec3(1.0, 0.74, 0.42) * uGlow * lit', '( flooded() * 0.9 + vec3( 0.16, 0.14, 0.11 ) ) * uGlow')
     .replace('#include <common>', `#include <common>\nvarying float vUp;\n${flooded}`)
     .replace('#include <color_fragment>', `#include <color_fragment>
 { float pale = dot( diffuseColor.rgb, vec3( 0.3, 0.55, 0.15 ) );
