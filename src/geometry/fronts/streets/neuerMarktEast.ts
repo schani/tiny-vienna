@@ -11,7 +11,7 @@ import { garland } from './neuerMarktPieces';
 
 // ---- number 16: scratched plaster of 1950, eight panels of country people between the windows, traced from a photograph on a field 480 wide and 900 high
 
-const RED = '#7d5a4b', ROSE = '#96705d', INK = '#573d34', OLIVE = '#a39071', STRAW = '#c0af8a', PALE = '#d4c8a9';
+const RED = '#684d41', ROSE = '#826251', INK = '#46322b', OLIVE = '#a39071', STRAW = '#c0af8a', PALE = '#d4c8a9';
 const T = shape, field: Shape = [RED, [[0, 0], [480, 0], [480, 900], [0, 900]]];
 /** strokes of the scratching tool in the ground, slanting one way in each part of a panel; `k`: number of the panel */
 const scratches = (k: number): Shape[] => many(30, (i) => { const x = 20 + ((i * 151 + k * 67) % 400), y = 40 + ((i * 233 + k * 119) % 740), a = ((i + k) % 3 - 1) * 26, h = 50 + ((i * 37) % 70); return strip(i % 4 ? ROSE : INK, x, y, Math.min(470, Math.max(10, x + a)), y + h, 7 + (i % 3) * 3); });
@@ -123,7 +123,7 @@ function graffito(p: Part, x0: number, x1: number, y0: number, y1: number, z: nu
 }
 /** dark window between the panels, over an apron of flutes */
 function recess16(p: Part, x0: number, x1: number, y0: number, y1: number, lights: number): void {
-  const wood: Mat = 'sash#3d2822', c = (x0 + x1) / 2, w = x1 - x0, sill = y0 + 1.02;
+  const wood: Mat = 'sash#2b2320', c = (x0 + x1) / 2, w = x1 - x0, sill = y0 + 1.02;
   p.box('#a6916a', x0, x1, y0, sill, 0, 0.03); p.detail(0.08, () => { const n = Math.round(w / 0.13); for (let i = 0; i < n; i++) { const x = x0 + ((i + 0.5) * w) / n; p.box('#b39e76', x - 0.036, x + 0.036, y0 + 0.02, sill - 0.05, 0.03, 0.055); } });
   p.pane({ x: c, w, lo: sill, hi: y1 }, 0.004, wood, lights, 0, 0.07, '#39444a'); p.box(wood, x0, x1, sill + 0.98, sill + 1.2, 0, 0.055); p.box('#4a3a33', x0, x1, sill - 0.04, sill, 0, 0.13, true); p.detail(0.08, () => p.box('#2a1b17', x0, x1, sill + 1.08, sill + 1.1, 0.055, 0.062));
 }
