@@ -437,10 +437,11 @@ export const wings = (spans: Pt[], rows: Array<[number, number, number, number, 
 
 /** the middle of the front: gate under two bearded men who carry a broken gable, oval with the year, tablet, relief, urn */
 export const swietenGate = (m: Mat, dark: Mat): Draw => (p, { x0: x }) => {
-  const r = 1.2, spring = 2.7, b0 = -0.46, z = b0 + 0.09, n = 14;
+  // the tower over the gate is a house of its own in the city's data and stands down to the ground 0.22 m behind this front: the gate hangs before it
+  const r = 1.2, spring = 2.7, b0 = -0.17, z = b0 + 0.07, n = 14;
   // rough blocks beside, arch, gate
   for (const s of [-1, 1]) p.courses(dark, x + (s < 0 ? -2.2 : 1.25), x + (s < 0 ? -1.25 : 2.2), 0.05, 4.3, 0, 0.16, 0.52, [], 0, 0.05);
-  p.flat('#2b2624', x - r, x + r, 0, spring, b0); p.arc('#2b2624', x, spring, 0, r, b0 - 0.02, b0, 0, Math.PI, 16);
+  p.flat('#1a1817', x - r, x + r, 0, spring, b0); p.arc('#1a1817', x, spring, 0, r, b0 - 0.02, b0, 0, Math.PI, 16);
   for (let i = 0; i < n; i++) { const [a, b] = [Math.PI * (i / n) + 0.01, Math.PI * ((i + 1) / n) - 0.01]; p.arc(dark, x, spring, r, r + 0.3, 0, 0.24, a, b, 2); }
   // bearded giants with folded arms on tapering posts
   for (const s of [-1, 1]) {
@@ -448,9 +449,14 @@ export const swietenGate = (m: Mat, dark: Mat): Draw => (p, { x0: x }) => {
     p.box(m, u - 0.46, u + 0.46, 0, 0.42, 0, 0.62); p.box(m, u - 0.4, u + 0.4, 0.42, 0.52, 0, 0.56, true); post(0.52, 0.27, 1.95, 0.4, 0.46); post(0.7, 0.17, 1.8, 0.27, 0.5); shield(p, m, u, 1.42, 0.5, 0.4, 0.5);
     sitting(p, 'giant', m, u, 1.66, 0.34, 1.5, -s * 0.28, s < 0); p.box(m, u - 0.36, u + 0.36, 3.75, 4.24, 0, 0.36);
   }
-  const wood = 'sash#3b2a21'; p.box(wood, x - r, x + r, spring - 0.06, spring + 0.08, b0, z, true); p.box(wood, x - 0.05, x + 0.05, 0, spring, b0, z);
-  for (const s of [-1, 1]) { p.box(wood, x + s * r * 0.5 - 0.5, x + s * r * 0.5 + 0.5, 0.15, 0.95, b0, b0 + 0.05); p.flat('sky#3d4a50', x + s * r * 0.5 - 0.46, x + s * r * 0.5 + 0.46, 1.1, spring - 0.2, b0 + 0.02); p.detail(0.05, () => { for (let k = 0; k < 5; k++) p.box(IRON, x + s * r * 0.5 - 0.4 + k * 0.2 - 0.012, x + s * r * 0.5 - 0.4 + k * 0.2 + 0.012, 1.1, spring - 0.2, b0 + 0.025, b0 + 0.045); for (const y of [1.5, 2.1]) curl(p, IRON, x + s * r * 0.5, y, 0.14, s, b0 + 0.025, b0 + 0.045); }); }
-  p.detail(0.08, () => { for (let k = 1; k < 7; k++) { const a = (k * Math.PI) / 7; p.limb(IRON, [x, spring + 0.1, b0 + 0.04], [x + Math.cos(a) * r, spring + Math.sin(a) * r, b0 + 0.04], 0.016, 0.016, 4); } });
+  // gate of wrought iron before the dark passage: two leaves with closed foot, bars and scrolls, scrolls in the arch, the blue number
+  p.box(IRON, x - r, x + r, spring - 0.06, spring + 0.08, b0, z, true); p.box(IRON, x - 0.05, x + 0.05, 0, spring, b0, z); for (const s of [-1, 1]) {
+    const c = x + s * r * 0.5; p.box(IRON, c - 0.55, c + 0.55, 0.08, 0.85, b0, b0 + 0.04); p.box('iron#303136', c - 0.42, c + 0.42, 0.2, 0.73, b0 + 0.04, b0 + 0.055); p.box(IRON, x + (s > 0 ? r - 0.06 : -r), x + (s > 0 ? r : -r + 0.06), 0, spring, b0, z); p.box(IRON, c - 0.55, c + 0.55, 1.98, 2.03, b0, z - 0.02);
+    p.detail(0.05, () => { for (let k = 0; k < 6; k++) p.box(IRON, c - 0.45 + k * 0.18 - 0.011, c - 0.45 + k * 0.18 + 0.011, 0.85, spring - 0.06, b0 + 0.02, b0 + 0.042); });
+    for (const [v, q] of [[1.2, 0.17], [1.62, 0.17], [2.32, 0.2]]) for (const h of [-1, 1]) curl(p, IRON, c + h * 0.23, v, q, -h, b0 + 0.02, b0 + 0.055);
+  }
+  for (const s of [-1, 1]) { curl(p, IRON, x + s * 0.3, spring + 0.36, 0.24, s, b0 + 0.02, b0 + 0.055); curl(p, IRON, x + s * 0.76, spring + 0.32, 0.2, -s, b0 + 0.02, b0 + 0.055); curl(p, IRON, x + s * 0.48, spring + 0.77, 0.19, s, b0 + 0.02, b0 + 0.055); } p.box(IRON, x - 0.018, x + 0.018, spring, spring + r, b0 + 0.02, b0 + 0.05);
+  p.box('#22366f', x - 0.16, x + 0.16, spring - 0.12, spring + 0.12, z, z + 0.02); p.text('#e8e8e4', '19', x, spring - 0.04, 0.13, z + 0.022, 0.004);
   // beam on the heads, oval with the year under a mask
   p.box(m, x - 2.35, x + 2.35, 4.22, 4.46, 0, 0.5); p.box(m, x - 2.5, x + 2.5, 4.46, 4.62, 0, 0.72, true);
   // the oval is black with gilt letters; under it a laughing head as the keystone

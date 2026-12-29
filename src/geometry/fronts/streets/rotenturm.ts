@@ -251,11 +251,11 @@ const R8: FrontPlan = {
 [28.0, 19.9, 8.0, 37.4].forEach((long, i) => { pieces[`rotenturmRibbons8${i}`] = ribbons(long, windows8, [0.35, 0.35]); pieces[`rotenturmPanes8${i}`] = panes(long, strips8, 3.9, '#8d9a92'); });
 
 // 14
-const L14 = 33.8, X14 = evenly(11, 1.6, 3.06), S14 = shares(L14, X14), k14 = (x: number): number => spot(S14, x / L14), BRICK = '#b07863', BRICKT = '#ad7561';
+const L14 = 33.8, X14 = evenly(11, 1.6, 3.06), S14 = shares(L14, X14), k14 = (x: number): number => spot(S14, x / L14), BRICK = '#bf8d6f', BRICKT = '#ba8769';
 /** Rotenturmstraße 14, Alpenvereinshaus: long plain house in red plaster, hoods on small scrolls, a band of ornament under the third floor, its name in green letters; in the middle a gate with a balcony */
 const R14: FrontPlan = {
   house: 'context-6', photos: ['commons:Wien-Innenstadt, Haus Rotenturmstraße 14.JPG', 'commons:Rotenturmstraße 14.jpg', 'commons:Wien, Haus Rotenturmstraße 14 (Alpenvereinshaus).jpg', 'pmx:3c65a342-d603-44e7-ac3a-fe500b3b5edf', 'pmx:9e73982e-45b0-49ab-bc05-fdac5216714b'],
-  shop: -1, open: true, top: 21.95, bare: [0, 1, 2, 3], base: '#b9a08f', wall: BRICK, trim: BRICKT, rough: '#a86d58', sashes: 'sash#e9e8e3',
+  shop: -1, open: true, top: 21.95, bare: [0, 1, 2, 3], base: '#b9a08f', wall: BRICK, trim: BRICKT, rough: '#b48064', sashes: 'sash#e9e8e3',
   lines: [{ edges: [0, 1, 2, 3], at: S14, out: [[k14(14.7), k14(18.85), 0.14]] }],
   rows: [
     { y: [-1, -0.9], at: [] },
