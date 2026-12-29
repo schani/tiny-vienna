@@ -1,0 +1,9 @@
+{
+ "title": "Altes Rathaus",
+ "kicker": "Wipplingerstraße 6–8 · 1316, front c. 1700",
+ "about": "Vienna's town hall from 1316 until 1883; the front to Wipplingerstraße dates from about 1700. In the court stands Georg Raphael Donner's Andromeda fountain of 1741, and on Salvatorgasse the chapel of St. Salvator with its Renaissance portal of the 1520s.",
+ "at": [80, -655],
+ "reach": 62,
+ "replaces": ["context-1774", "context-1776", "context-1773", "context-1775", "context-1771", "context-1698", "context-1777", "context-1770", "context-1769", "context-1697", "context-1699", "context-1772", "context-1695", "context-1696"],
+ "view": { "x": 80, "z": -640, "zoom": 3.4, "azimuth": 205, "tilt": 52 }
+}

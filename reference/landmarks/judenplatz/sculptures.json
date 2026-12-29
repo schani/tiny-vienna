@@ -1,0 +1,17 @@
+[
+ {
+  "id": "lessing",
+  "subject": "Gotthold Ephraim Lessing standing, his right foot on a small block, a book under his hands",
+  "sculptor": "Siegfried Charoux",
+  "x": -11.4,
+  "z": -603.3,
+  "y": 3.16,
+  "yaw": -123,
+  "height": 3.5,
+  "material": "bronze, dark green",
+  "photos": [
+   "79a7739f.jpg"
+  ],
+  "note": "y is the top of the bronze plate on the pedestal (model metres, street 0.2). The figure looks west-north-west toward the memorial. Height from the laser survey of 2015 and from the photo."
+ }
+]

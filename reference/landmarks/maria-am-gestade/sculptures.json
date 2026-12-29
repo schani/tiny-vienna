@@ -1,0 +1,410 @@
+[
+ {
+  "id": "porch-paul",
+  "subject": "Saint Paul with sword and book",
+  "sculptor": "Franz Erler and Josef Beyer (outer statues of the porch, 1897–1903)",
+  "x": 10.8,
+  "z": -760.83,
+  "y": 3.35,
+  "yaw": -100,
+  "height": 1.42,
+  "material": "pale sandstone",
+  "photos": [
+   "8d28d255.jpg",
+   "052d30aa.jpg"
+  ],
+  "note": "On the socket before the left end pier, under the lower canopy (its underside at y 4.79)."
+ },
+ {
+  "id": "porch-peter",
+  "subject": "Saint Peter with the keys",
+  "sculptor": "Franz Erler and Josef Beyer (outer statues of the porch, 1897–1903)",
+  "x": 10.27,
+  "z": -757.68,
+  "y": 3.35,
+  "yaw": -100,
+  "height": 1.42,
+  "material": "pale sandstone",
+  "photos": [
+   "8d28d255.jpg",
+   "052d30aa.jpg"
+  ],
+  "note": "On the socket before the right end pier."
+ },
+ {
+  "id": "porch-john-baptist",
+  "subject": "Saint John the Baptist",
+  "sculptor": "Franz Erler and Josef Beyer (outer statues of the porch, 1897–1903)",
+  "x": 11.02,
+  "z": -760.46,
+  "y": 3.33,
+  "yaw": -38,
+  "height": 1.36,
+  "material": "pale sandstone",
+  "photos": [
+   "8d28d255.jpg",
+   "052d30aa.jpg"
+  ],
+  "note": "In the hollow of the left splayed wall, place 1 from the outside; the canopy begins at y 4.7."
+ },
+ {
+  "id": "porch-teresa",
+  "subject": "Saint Teresa of Ávila",
+  "sculptor": "Franz Erler and Josef Beyer (outer statues of the porch, 1897–1903)",
+  "x": 11.41,
+  "z": -760.16,
+  "y": 3.33,
+  "yaw": -38,
+  "height": 1.36,
+  "material": "pale sandstone",
+  "photos": [
+   "8d28d255.jpg",
+   "052d30aa.jpg"
+  ],
+  "note": "In the hollow of the left splayed wall, place 2 from the outside; the canopy begins at y 4.7."
+ },
+ {
+  "id": "porch-jerome",
+  "subject": "Saint Jerome",
+  "sculptor": "Franz Erler and Josef Beyer (outer statues of the porch, 1897–1903)",
+  "x": 11.8,
+  "z": -759.86,
+  "y": 3.33,
+  "yaw": -38,
+  "height": 1.36,
+  "material": "pale sandstone",
+  "photos": [
+   "8d28d255.jpg",
+   "052d30aa.jpg"
+  ],
+  "note": "In the hollow of the left splayed wall, place 3 from the outside; the canopy begins at y 4.7."
+ },
+ {
+  "id": "porch-leopold",
+  "subject": "Saint Leopold, crowned, with a model of a church",
+  "sculptor": "Franz Erler and Josef Beyer (outer statues of the porch, 1897–1903)",
+  "x": 10.6,
+  "z": -757.96,
+  "y": 3.33,
+  "yaw": -161,
+  "height": 1.36,
+  "material": "pale sandstone",
+  "photos": [
+   "8d28d255.jpg",
+   "052d30aa.jpg"
+  ],
+  "note": "In the hollow of the right splayed wall, place 1 from the outside; the canopy begins at y 4.7."
+ },
+ {
+  "id": "porch-anne",
+  "subject": "Saint Anne",
+  "sculptor": "Franz Erler and Josef Beyer (outer statues of the porch, 1897–1903)",
+  "x": 11.07,
+  "z": -758.12,
+  "y": 3.33,
+  "yaw": -161,
+  "height": 1.36,
+  "material": "pale sandstone",
+  "photos": [
+   "8d28d255.jpg",
+   "052d30aa.jpg"
+  ],
+  "note": "In the hollow of the right splayed wall, place 2 from the outside; the canopy begins at y 4.7."
+ },
+ {
+  "id": "porch-joseph",
+  "subject": "Saint Joseph",
+  "sculptor": "Franz Erler and Josef Beyer (outer statues of the porch, 1897–1903)",
+  "x": 11.53,
+  "z": -758.27,
+  "y": 3.33,
+  "yaw": -161,
+  "height": 1.36,
+  "material": "pale sandstone",
+  "photos": [
+   "8d28d255.jpg",
+   "052d30aa.jpg"
+  ],
+  "note": "In the hollow of the right splayed wall, place 3 from the outside; the canopy begins at y 4.7."
+ },
+ {
+  "id": "door-john-left",
+  "subject": "one of the two Saints John, half figure in relief",
+  "sculptor": "unknown, c. 1410",
+  "x": 11.99,
+  "z": -759.44,
+  "y": 4.62,
+  "yaw": -100,
+  "height": 0.62,
+  "material": "pale sandstone",
+  "photos": [
+   "052d30aa.jpg",
+   "8d28d255.jpg"
+  ],
+  "note": "In the sunk panel over the door arch; which John stands left is not certain from the photos."
+ },
+ {
+  "id": "door-john-right",
+  "subject": "the other of the two Saints John, half figure in relief",
+  "sculptor": "unknown, c. 1410",
+  "x": 11.85,
+  "z": -758.61,
+  "y": 4.62,
+  "yaw": -100,
+  "height": 0.62,
+  "material": "pale sandstone",
+  "photos": [
+   "052d30aa.jpg",
+   "8d28d255.jpg"
+  ],
+  "note": "In the sunk panel over the door arch; which John stands left is not certain from the photos."
+ },
+ {
+  "id": "door-angels",
+  "subject": "Four small angels in the cusps of the door arch",
+  "sculptor": "unknown, c. 1410",
+  "x": 11.92,
+  "z": -759.02,
+  "y": 4.1,
+  "yaw": -100,
+  "height": 0.35,
+  "material": "pale sandstone",
+  "photos": [
+   "052d30aa.jpg"
+  ],
+  "note": "One in each of the four openings of the scalloped arch (x −0.58, −0.2, 0.2, 0.58 from the middle)."
+ },
+ {
+  "id": "gable-saint-1",
+  "subject": "Saint standing on a bracket of the gable, not identified",
+  "sculptor": "unknown",
+  "x": 10.96,
+  "z": -759.63,
+  "y": 24.5,
+  "yaw": -100,
+  "height": 1.3,
+  "material": "pale sandstone",
+  "photos": [
+   "9e56ee72.jpg",
+   "74d8ff1b.jpg"
+  ],
+  "note": "Bracket on the west gable; attributes cannot be read in the free photos."
+ },
+ {
+  "id": "gable-saint-2",
+  "subject": "Saint standing on a bracket of the gable, not identified",
+  "sculptor": "unknown",
+  "x": 10.81,
+  "z": -758.76,
+  "y": 24.5,
+  "yaw": -100,
+  "height": 1.3,
+  "material": "pale sandstone",
+  "photos": [
+   "9e56ee72.jpg",
+   "74d8ff1b.jpg"
+  ],
+  "note": "Bracket on the west gable; attributes cannot be read in the free photos."
+ },
+ {
+  "id": "gable-saint-3",
+  "subject": "Saint standing on a bracket of the gable, not identified",
+  "sculptor": "unknown",
+  "x": 11.11,
+  "z": -760.54,
+  "y": 22.95,
+  "yaw": -100,
+  "height": 1.3,
+  "material": "pale sandstone",
+  "photos": [
+   "9e56ee72.jpg",
+   "74d8ff1b.jpg"
+  ],
+  "note": "Bracket on the west gable; attributes cannot be read in the free photos."
+ },
+ {
+  "id": "gable-saint-4",
+  "subject": "Saint standing on a bracket of the gable, not identified",
+  "sculptor": "unknown",
+  "x": 10.66,
+  "z": -757.86,
+  "y": 22.95,
+  "yaw": -100,
+  "height": 1.3,
+  "material": "pale sandstone",
+  "photos": [
+   "9e56ee72.jpg",
+   "74d8ff1b.jpg"
+  ],
+  "note": "Bracket on the west gable; attributes cannot be read in the free photos."
+ },
+ {
+  "id": "gable-saint-5",
+  "subject": "Saint standing on a bracket of the gable, not identified",
+  "sculptor": "unknown",
+  "x": 11.25,
+  "z": -761.37,
+  "y": 21.55,
+  "yaw": -100,
+  "height": 1.3,
+  "material": "pale sandstone",
+  "photos": [
+   "9e56ee72.jpg",
+   "74d8ff1b.jpg"
+  ],
+  "note": "Bracket on the west gable; attributes cannot be read in the free photos."
+ },
+ {
+  "id": "gable-saint-6",
+  "subject": "Saint standing on a bracket of the gable, not identified",
+  "sculptor": "unknown",
+  "x": 10.52,
+  "z": -757.03,
+  "y": 21.55,
+  "yaw": -100,
+  "height": 1.3,
+  "material": "pale sandstone",
+  "photos": [
+   "9e56ee72.jpg",
+   "74d8ff1b.jpg"
+  ],
+  "note": "Bracket on the west gable; attributes cannot be read in the free photos."
+ },
+ {
+  "id": "pier-angel-left",
+  "subject": "Seated angel in the niche of the corner pier",
+  "sculptor": "unknown",
+  "x": 11.54,
+  "z": -763.24,
+  "y": 20.9,
+  "yaw": -100,
+  "height": 0.8,
+  "material": "pale sandstone",
+  "photos": [
+   "9e56ee72.jpg",
+   "74d8ff1b.jpg"
+  ],
+  "note": "Height estimated."
+ },
+ {
+  "id": "pier-angel-right",
+  "subject": "Seated angel in the niche of the corner pier",
+  "sculptor": "unknown",
+  "x": 10.18,
+  "z": -755.16,
+  "y": 20.9,
+  "yaw": -100,
+  "height": 0.8,
+  "material": "pale sandstone",
+  "photos": [
+   "9e56ee72.jpg",
+   "74d8ff1b.jpg"
+  ],
+  "note": "Height estimated."
+ },
+ {
+  "id": "hall-saint-1",
+  "subject": "Saint holding a branch of lilies, head not in the photo, not identified",
+  "sculptor": "unknown",
+  "x": 42.81,
+  "z": -743.91,
+  "y": 2.67,
+  "yaw": 41.8,
+  "height": 1.55,
+  "material": "light limestone or cast stone",
+  "photos": [
+   "dd51d9a1.jpg"
+  ],
+  "note": "On the west wall inside the hall before the south portal of the choir, place 1 from the outside; socket top y 2.67, the canopies hang down to y 4.12."
+ },
+ {
+  "id": "hall-saint-2",
+  "subject": "Priest in surplice and stole, hands folded in prayer, not identified",
+  "sculptor": "unknown",
+  "x": 43.29,
+  "z": -744.34,
+  "y": 2.67,
+  "yaw": 41.8,
+  "height": 1.55,
+  "material": "light limestone or cast stone",
+  "photos": [
+   "dd51d9a1.jpg"
+  ],
+  "note": "On the west wall inside the hall before the south portal of the choir, place 2 from the outside; socket top y 2.67, the canopies hang down to y 4.12."
+ },
+ {
+  "id": "hall-saint-3",
+  "subject": "Veiled woman holding a small vessel, not identified",
+  "sculptor": "unknown",
+  "x": 43.77,
+  "z": -744.77,
+  "y": 2.67,
+  "yaw": 41.8,
+  "height": 1.55,
+  "material": "light limestone or cast stone",
+  "photos": [
+   "dd51d9a1.jpg"
+  ],
+  "note": "On the west wall inside the hall before the south portal of the choir, place 3 from the outside; socket top y 2.67, the canopies hang down to y 4.12."
+ },
+ {
+  "id": "hall-saint-4",
+  "subject": "Bishop with mitre and book, blessing, not identified",
+  "sculptor": "unknown",
+  "x": 44.25,
+  "z": -745.2,
+  "y": 2.67,
+  "yaw": 41.8,
+  "height": 1.55,
+  "material": "light limestone or cast stone",
+  "photos": [
+   "dd51d9a1.jpg"
+  ],
+  "note": "On the west wall inside the hall before the south portal of the choir, place 4 from the outside; socket top y 2.67, the canopies hang down to y 4.12."
+ },
+ {
+  "id": "hall-relief",
+  "subject": "Three seated figures joining hands, relief group, not identified",
+  "sculptor": "unknown",
+  "x": 43.42,
+  "z": -744.69,
+  "y": 5.29,
+  "yaw": 41.8,
+  "height": 0.85,
+  "material": "light limestone or cast stone",
+  "photos": [
+   "dd51d9a1.jpg"
+  ],
+  "note": "About 1.7 m wide, on the ledge over the canopies of the four saints."
+ },
+ {
+  "id": "stairs-white-figure",
+  "subject": "White half figure with two wings held out before it, on the end pier of the garden wall beside the long stairs",
+  "sculptor": null,
+  "x": -14.25,
+  "z": -771.35,
+  "y": -0.09,
+  "yaw": 200,
+  "height": 1.6,
+  "material": "white, plaster or plastic",
+  "photos": [
+   "e7d707a5.jpg"
+  ],
+  "note": "In \"Wien, St. Maria am Gestade (1)\"; not there in \"Wien Maria am Gestade 1\", so it may have stood there only for a time. Size estimated from the wall."
+ },
+ {
+  "id": "stairs-eagle",
+  "subject": "Stone relief on the west wall of the terrace beside the stairs, probably a two-headed eagle",
+  "sculptor": null,
+  "x": -5.26,
+  "z": -775.11,
+  "y": -3.5,
+  "yaw": 231,
+  "height": 1.72,
+  "material": "granite",
+  "photos": [
+   "74d8ff1b.jpg"
+  ],
+  "note": "Built simply in stiege.ts; the photo shows only the outline (broad above, narrow below)."
+ }
+]

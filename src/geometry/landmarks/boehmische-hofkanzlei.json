@@ -1,0 +1,9 @@
+{
+  "title": "Bohemian Court Chancellery",
+  "kicker": "Johann Bernhard Fischer von Erlach, 1708–1714",
+  "about": "Built as the Vienna office that governed Bohemia, to plans by Johann Bernhard Fischer von Erlach. Matthias Gerl doubled it in 1751–1754 by repeating the old fronts in mirror image, so that both long sides show everything twice. Today the Supreme Administrative Court sits here; until 2012 it shared the house with the Constitutional Court.",
+  "at": [34.6, -621.5],
+  "reach": 52,
+  "replaces": ["context-1679", "context-1743", "context-1678"],
+  "view": { "x": 20, "z": -604, "zoom": 5, "azimuth": 210, "tilt": 50 }
+}

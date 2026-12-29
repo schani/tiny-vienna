@@ -1,0 +1,630 @@
+[
+ {
+  "id": "atlas-left-1",
+  "subject": "Atlas as a half figure on a tapering pillar: bearded, head turned out and up, one arm raised under the capital, cloth knotted at the hips",
+  "sculptor": "unknown",
+  "x": 3.3,
+  "z": -610.82,
+  "y": 3.5,
+  "yaw": -30.8,
+  "height": 2.1,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "098203f0.jpg",
+   "dc74dfbd.jpg"
+  ],
+  "note": "portal 11 (left); stands before the pillar, top under the capital."
+ },
+ {
+  "id": "atlas-right-1",
+  "subject": "Atlas as a half figure on a tapering pillar: head bowed, left hand on the brow, right hand on the hip, cloth at the hips",
+  "sculptor": "unknown",
+  "x": 7.81,
+  "z": -608.13,
+  "y": 3.5,
+  "yaw": -30.8,
+  "height": 2.1,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "098203f0.jpg",
+   "dc74dfbd.jpg"
+  ],
+  "note": "portal 11 (left)."
+ },
+ {
+  "id": "seated-left-1",
+  "subject": "Seated woman with a cowl, a gilt vessel in her raised right hand and a gilt sceptre, on the left half of the broken gable",
+  "sculptor": "unknown",
+  "x": 3.49,
+  "z": -610.99,
+  "y": 6.95,
+  "yaw": -30.8,
+  "height": 1.75,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "098203f0.jpg",
+   "dc74dfbd.jpg"
+  ],
+  "note": "portal 11 (left); leans on the scroll of the gable, looks up to the right."
+ },
+ {
+  "id": "seated-right-1",
+  "subject": "Seated Minerva with helmet, gilt spear upright in her right hand, oval gilt shield at her left",
+  "sculptor": "unknown",
+  "x": 7.87,
+  "z": -608.38,
+  "y": 6.95,
+  "yaw": -30.8,
+  "height": 1.85,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "098203f0.jpg",
+   "dc74dfbd.jpg"
+  ],
+  "note": "portal 11 (left)."
+ },
+ {
+  "id": "atlas-left-2",
+  "subject": "Atlas as a half figure on a tapering pillar: bearded, head turned out and up, one arm raised under the capital, cloth knotted at the hips",
+  "sculptor": "unknown",
+  "x": 32.82,
+  "z": -593.23,
+  "y": 3.5,
+  "yaw": -30.8,
+  "height": 2.1,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "098203f0.jpg",
+   "dc74dfbd.jpg",
+   "a18b47b9.jpg"
+  ],
+  "note": "portal (right); stands before the pillar, top under the capital. The photos show the left portal; this one is taken to be alike."
+ },
+ {
+  "id": "atlas-right-2",
+  "subject": "Atlas as a half figure on a tapering pillar: head bowed, left hand on the brow, right hand on the hip, cloth at the hips",
+  "sculptor": "unknown",
+  "x": 37.32,
+  "z": -590.55,
+  "y": 3.5,
+  "yaw": -30.8,
+  "height": 2.1,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "098203f0.jpg",
+   "dc74dfbd.jpg",
+   "a18b47b9.jpg"
+  ],
+  "note": "portal (right). The photos show the left portal; this one is taken to be alike."
+ },
+ {
+  "id": "seated-left-2",
+  "subject": "Seated woman with a cowl, a gilt vessel in her raised right hand and a gilt sceptre, on the left half of the broken gable",
+  "sculptor": "unknown",
+  "x": 33.01,
+  "z": -593.41,
+  "y": 6.95,
+  "yaw": -30.8,
+  "height": 1.75,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "098203f0.jpg",
+   "dc74dfbd.jpg",
+   "a18b47b9.jpg"
+  ],
+  "note": "portal (right); leans on the scroll of the gable, looks up to the right. The photos show the left portal; this one is taken to be alike."
+ },
+ {
+  "id": "seated-right-2",
+  "subject": "Seated Minerva with helmet, gilt spear upright in her right hand, oval gilt shield at her left",
+  "sculptor": "unknown",
+  "x": 37.39,
+  "z": -590.8,
+  "y": 6.95,
+  "yaw": -30.8,
+  "height": 1.85,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "098203f0.jpg",
+   "dc74dfbd.jpg",
+   "a18b47b9.jpg"
+  ],
+  "note": "portal (right). The photos show the left portal; this one is taken to be alike."
+ },
+ {
+  "id": "attic-1",
+  "subject": "Standing figure or trophy on the attic, not identified",
+  "sculptor": "unknown",
+  "x": 12.66,
+  "z": -606.61,
+  "y": 19.95,
+  "yaw": -30.8,
+  "height": 2.1,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "a18b47b9.jpg",
+   "c970bf3d.jpg"
+  ],
+  "note": "On its block over the parapet towards Judenplatz; attributes cannot be read in the free photos."
+ },
+ {
+  "id": "attic-2",
+  "subject": "Standing figure or trophy on the attic, not identified",
+  "sculptor": "unknown",
+  "x": 15.28,
+  "z": -605.05,
+  "y": 19.95,
+  "yaw": -30.8,
+  "height": 2.1,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "a18b47b9.jpg",
+   "c970bf3d.jpg"
+  ],
+  "note": "On its block over the parapet towards Judenplatz; attributes cannot be read in the free photos."
+ },
+ {
+  "id": "attic-3",
+  "subject": "Standing figure or trophy on the attic, not identified",
+  "sculptor": "unknown",
+  "x": 17.95,
+  "z": -603.47,
+  "y": 19.95,
+  "yaw": -30.8,
+  "height": 2.1,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "a18b47b9.jpg",
+   "c970bf3d.jpg"
+  ],
+  "note": "On its block over the parapet towards Judenplatz; attributes cannot be read in the free photos."
+ },
+ {
+  "id": "attic-4",
+  "subject": "Winged figure (genius) in the middle of the attic",
+  "sculptor": "unknown",
+  "x": 20.88,
+  "z": -601.72,
+  "y": 19.95,
+  "yaw": -30.8,
+  "height": 2.1,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "a18b47b9.jpg",
+   "c970bf3d.jpg"
+  ],
+  "note": "On its block over the parapet towards Judenplatz; attributes cannot be read in the free photos."
+ },
+ {
+  "id": "attic-5",
+  "subject": "Standing figure or trophy on the attic, not identified",
+  "sculptor": "unknown",
+  "x": 23.79,
+  "z": -599.99,
+  "y": 19.95,
+  "yaw": -30.8,
+  "height": 2.1,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "a18b47b9.jpg",
+   "c970bf3d.jpg"
+  ],
+  "note": "On its block over the parapet towards Judenplatz; attributes cannot be read in the free photos."
+ },
+ {
+  "id": "attic-6",
+  "subject": "Standing figure or trophy on the attic, not identified",
+  "sculptor": "unknown",
+  "x": 26.45,
+  "z": -598.4,
+  "y": 19.95,
+  "yaw": -30.8,
+  "height": 2.1,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "a18b47b9.jpg",
+   "c970bf3d.jpg"
+  ],
+  "note": "On its block over the parapet towards Judenplatz; attributes cannot be read in the free photos."
+ },
+ {
+  "id": "attic-7",
+  "subject": "Standing figure or trophy on the attic, not identified",
+  "sculptor": "unknown",
+  "x": 29.03,
+  "z": -596.86,
+  "y": 19.95,
+  "yaw": -30.8,
+  "height": 2.1,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "a18b47b9.jpg",
+   "c970bf3d.jpg"
+  ],
+  "note": "On its block over the parapet towards Judenplatz; attributes cannot be read in the free photos."
+ },
+ {
+  "id": "wipp-atlas-11",
+  "subject": "Atlas as a half figure on a pillar, arms raised to the cornice",
+  "sculptor": "unknown",
+  "x": 67.5,
+  "z": -629.9,
+  "y": 3.6,
+  "yaw": 148.7,
+  "height": 2.2,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "d945e179.jpg",
+   "5fed779c.jpg"
+  ],
+  "note": "Front to Wipplingerstraße, projection 1, pier 1 from the left."
+ },
+ {
+  "id": "wipp-statue-11",
+  "subject": "Standing allegorical woman (virtue), not identified",
+  "sculptor": "unknown",
+  "x": 67.5,
+  "z": -629.9,
+  "y": 7.87,
+  "yaw": 148.7,
+  "height": 1.9,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "d945e179.jpg",
+   "5fed779c.jpg"
+  ],
+  "note": "On the pedestal over the atlas."
+ },
+ {
+  "id": "wipp-atlas-12",
+  "subject": "Atlas as a half figure on a pillar, arms raised to the cornice",
+  "sculptor": "unknown",
+  "x": 63.83,
+  "z": -632.14,
+  "y": 3.6,
+  "yaw": 148.7,
+  "height": 2.2,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "d945e179.jpg",
+   "5fed779c.jpg"
+  ],
+  "note": "Front to Wipplingerstraße, projection 1, pier 2 from the left."
+ },
+ {
+  "id": "wipp-statue-12",
+  "subject": "Standing allegorical woman (virtue), not identified",
+  "sculptor": "unknown",
+  "x": 63.83,
+  "z": -632.14,
+  "y": 7.87,
+  "yaw": 148.7,
+  "height": 1.9,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "d945e179.jpg",
+   "5fed779c.jpg"
+  ],
+  "note": "On the pedestal over the atlas."
+ },
+ {
+  "id": "wipp-atlas-13",
+  "subject": "Atlas as a half figure on a pillar, arms raised to the cornice",
+  "sculptor": "unknown",
+  "x": 60.66,
+  "z": -634.06,
+  "y": 3.6,
+  "yaw": 148.7,
+  "height": 2.2,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "d945e179.jpg",
+   "5fed779c.jpg"
+  ],
+  "note": "Front to Wipplingerstraße, projection 1, pier 3 from the left."
+ },
+ {
+  "id": "wipp-statue-13",
+  "subject": "Standing allegorical woman (virtue), not identified",
+  "sculptor": "unknown",
+  "x": 60.66,
+  "z": -634.06,
+  "y": 7.87,
+  "yaw": 148.7,
+  "height": 1.9,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "d945e179.jpg",
+   "5fed779c.jpg"
+  ],
+  "note": "On the pedestal over the atlas."
+ },
+ {
+  "id": "wipp-atlas-14",
+  "subject": "Atlas as a half figure on a pillar, arms raised to the cornice",
+  "sculptor": "unknown",
+  "x": 56.99,
+  "z": -636.29,
+  "y": 3.6,
+  "yaw": 148.7,
+  "height": 2.2,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "d945e179.jpg",
+   "5fed779c.jpg"
+  ],
+  "note": "Front to Wipplingerstraße, projection 1, pier 4 from the left."
+ },
+ {
+  "id": "wipp-statue-14",
+  "subject": "Standing allegorical woman (virtue), not identified",
+  "sculptor": "unknown",
+  "x": 56.99,
+  "z": -636.29,
+  "y": 7.87,
+  "yaw": 148.7,
+  "height": 1.9,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "d945e179.jpg",
+   "5fed779c.jpg"
+  ],
+  "note": "On the pedestal over the atlas."
+ },
+ {
+  "id": "wipp-genius-1-left",
+  "subject": "Winged genius that holds the great arms",
+  "sculptor": "unknown",
+  "x": 62.88,
+  "z": -632.3,
+  "y": 11.4,
+  "yaw": 148.7,
+  "height": 1.5,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "d945e179.jpg",
+   "5fed779c.jpg"
+  ],
+  "note": "Beside the middle shield."
+ },
+ {
+  "id": "wipp-genius-1-right",
+  "subject": "Winged genius that holds the great arms",
+  "sculptor": "unknown",
+  "x": 61.25,
+  "z": -633.29,
+  "y": 11.4,
+  "yaw": 148.7,
+  "height": 1.5,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "d945e179.jpg",
+   "5fed779c.jpg"
+  ],
+  "note": "Beside the middle shield."
+ },
+ {
+  "id": "wipp-gable-1",
+  "subject": "Standing figure on the tip of the gable",
+  "sculptor": "unknown",
+  "x": 61.88,
+  "z": -632.5,
+  "y": 20.6,
+  "yaw": 148.7,
+  "height": 2.0,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "d945e179.jpg",
+   "5fed779c.jpg"
+  ],
+  "note": ""
+ },
+ {
+  "id": "wipp-atlas-21",
+  "subject": "Atlas as a half figure on a pillar, arms raised to the cornice",
+  "sculptor": "unknown",
+  "x": 37.41,
+  "z": -648.17,
+  "y": 3.6,
+  "yaw": 148.7,
+  "height": 2.2,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "d945e179.jpg",
+   "5fed779c.jpg"
+  ],
+  "note": "Front to Wipplingerstraße, projection 2, pier 1 from the left."
+ },
+ {
+  "id": "wipp-statue-21",
+  "subject": "Standing allegorical woman (virtue), not identified",
+  "sculptor": "unknown",
+  "x": 37.41,
+  "z": -648.17,
+  "y": 7.87,
+  "yaw": 148.7,
+  "height": 1.9,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "d945e179.jpg",
+   "5fed779c.jpg"
+  ],
+  "note": "On the pedestal over the atlas."
+ },
+ {
+  "id": "wipp-atlas-22",
+  "subject": "Atlas as a half figure on a pillar, arms raised to the cornice",
+  "sculptor": "unknown",
+  "x": 33.74,
+  "z": -650.4,
+  "y": 3.6,
+  "yaw": 148.7,
+  "height": 2.2,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "d945e179.jpg",
+   "5fed779c.jpg"
+  ],
+  "note": "Front to Wipplingerstraße, projection 2, pier 2 from the left."
+ },
+ {
+  "id": "wipp-statue-22",
+  "subject": "Standing allegorical woman (virtue), not identified",
+  "sculptor": "unknown",
+  "x": 33.74,
+  "z": -650.4,
+  "y": 7.87,
+  "yaw": 148.7,
+  "height": 1.9,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "d945e179.jpg",
+   "5fed779c.jpg"
+  ],
+  "note": "On the pedestal over the atlas."
+ },
+ {
+  "id": "wipp-atlas-23",
+  "subject": "Atlas as a half figure on a pillar, arms raised to the cornice",
+  "sculptor": "unknown",
+  "x": 30.58,
+  "z": -652.32,
+  "y": 3.6,
+  "yaw": 148.7,
+  "height": 2.2,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "d945e179.jpg",
+   "5fed779c.jpg"
+  ],
+  "note": "Front to Wipplingerstraße, projection 2, pier 3 from the left."
+ },
+ {
+  "id": "wipp-statue-23",
+  "subject": "Standing allegorical woman (virtue), not identified",
+  "sculptor": "unknown",
+  "x": 30.58,
+  "z": -652.32,
+  "y": 7.87,
+  "yaw": 148.7,
+  "height": 1.9,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "d945e179.jpg",
+   "5fed779c.jpg"
+  ],
+  "note": "On the pedestal over the atlas."
+ },
+ {
+  "id": "wipp-atlas-24",
+  "subject": "Atlas as a half figure on a pillar, arms raised to the cornice",
+  "sculptor": "unknown",
+  "x": 26.9,
+  "z": -654.56,
+  "y": 3.6,
+  "yaw": 148.7,
+  "height": 2.2,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "d945e179.jpg",
+   "5fed779c.jpg"
+  ],
+  "note": "Front to Wipplingerstraße, projection 2, pier 4 from the left."
+ },
+ {
+  "id": "wipp-statue-24",
+  "subject": "Standing allegorical woman (virtue), not identified",
+  "sculptor": "unknown",
+  "x": 26.9,
+  "z": -654.56,
+  "y": 7.87,
+  "yaw": 148.7,
+  "height": 1.9,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "d945e179.jpg",
+   "5fed779c.jpg"
+  ],
+  "note": "On the pedestal over the atlas."
+ },
+ {
+  "id": "wipp-genius-2-left",
+  "subject": "Winged genius that holds the great arms",
+  "sculptor": "unknown",
+  "x": 32.79,
+  "z": -650.57,
+  "y": 11.4,
+  "yaw": 148.7,
+  "height": 1.5,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "d945e179.jpg",
+   "5fed779c.jpg"
+  ],
+  "note": "Beside the middle shield."
+ },
+ {
+  "id": "wipp-genius-2-right",
+  "subject": "Winged genius that holds the great arms",
+  "sculptor": "unknown",
+  "x": 31.16,
+  "z": -651.56,
+  "y": 11.4,
+  "yaw": 148.7,
+  "height": 1.5,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "d945e179.jpg",
+   "5fed779c.jpg"
+  ],
+  "note": "Beside the middle shield."
+ },
+ {
+  "id": "wipp-gable-2",
+  "subject": "Standing figure on the tip of the gable",
+  "sculptor": "unknown",
+  "x": 31.79,
+  "z": -650.77,
+  "y": 20.6,
+  "yaw": 148.7,
+  "height": 2.0,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "d945e179.jpg",
+   "5fed779c.jpg"
+  ],
+  "note": ""
+ },
+ {
+  "id": "wipp-parapet-1",
+  "subject": "Figure on the end block of the parapet between the projections",
+  "sculptor": "unknown",
+  "x": 53.94,
+  "z": -636.27,
+  "y": 19.95,
+  "yaw": 148.7,
+  "height": 2.0,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "d945e179.jpg",
+   "5fed779c.jpg"
+  ],
+  "note": ""
+ },
+ {
+  "id": "wipp-parapet-2",
+  "subject": "Figure on the end block of the parapet between the projections",
+  "sculptor": "unknown",
+  "x": 38.72,
+  "z": -645.51,
+  "y": 19.95,
+  "yaw": 148.7,
+  "height": 2.0,
+  "material": "painted stone, warm pale grey",
+  "photos": [
+   "d945e179.jpg",
+   "5fed779c.jpg"
+  ],
+  "note": ""
+ }
+]
