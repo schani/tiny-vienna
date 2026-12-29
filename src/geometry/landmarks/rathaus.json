@@ -1,0 +1,9 @@
+{
+  "title": "Rathaus",
+  "kicker": "Vienna City Hall",
+  "about": "Neo-Gothic city hall by Friedrich von Schmidt, built 1872–1883 around seven courtyards. The tower is 98 metres high, and with the iron Rathausmann on its tip about 103. It houses the mayor, the city council and the provincial parliament.",
+  "at": [-939, -527],
+  "reach": 105,
+  "replaces": ["context-1190", "context-1191", "context-1192", "context-1193", "context-1194", "context-1195", "context-1196", "context-1197", "context-1198", "context-1199", "context-1200", "context-1201", "context-1202", "context-1203", "context-1204", "context-1205", "context-1206", "context-1207", "context-1208", "context-1209", "context-1210", "context-1241"],
+  "view": { "x": -915, "z": -522, "zoom": 3, "azimuth": 60, "tilt": 52 }
+}

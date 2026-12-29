@@ -7,6 +7,7 @@ Usage: street_photos.py index                          all photographs in the di
        street_photos.py commons <folder> <file name> …   these files of Commons, longest side 1280, with author and licence
 Commons is asked one request at a time, 1.5 s apart, by however many runs of this script (lock file).
 """
+import base64
 import fcntl
 import io
 import json
@@ -34,9 +35,12 @@ NAME = re.compile(r"[^\w.-]+")
 
 
 def get(url, tries=4):
+    if ".openstreetcam.org/files" in url:
+        # KartaView's own stores are often away, its relay has the pictures
+        url = "https://cdn.kartaview.org/pr:sharp/" + base64.urlsafe_b64encode(url.encode()).decode().rstrip("=")
     for k in range(tries):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=AGENT), timeout=60) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=AGENT), timeout=25) as r:
                 return r.read()
         except urllib.error.HTTPError as e:
             if e.code not in (429, 500, 502, 503, 504) or k == tries - 1:
@@ -76,8 +80,9 @@ def index():
     if os.path.exists(path):
         out = json.load(open(path))
     done = set(out.get("done", []))
-    for n, (x, z) in enumerate(spots):
-        for kind in ("pmx", "kartaview", "commons"):
+    # Commons last: it is slow
+    for n, (x, z), kinds in [(n, s, ("pmx", "kartaview")) for n, s in enumerate(spots)] + [(n, s, ("commons",)) for n, s in enumerate(spots)]:
+        for kind in kinds:
             if f"{kind}{n}" in done:
                 continue
             lon, lat = lonlat(x, z)

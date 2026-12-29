@@ -580,9 +580,9 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
   /** unnamed trees: a guess that keeps to the size */
   const kindOf = (t: TreeRecord, r: number, luck: number): number => {
     if (t.conifer) return t.s === 'pinus' || t.h > 12 ? PINE : YEW;
-    if (t.y !== undefined) return CLIPPED;
     const known = t.s && GENUS[t.s];
     if (known) return names.indexOf(known);
+    if (t.y !== undefined) return CLIPPED;
     if (r < 2) return names.indexOf('small');
     return names.indexOf(luck < 0.3 ? 'maple' : luck < 0.6 ? 'lime' : luck < 0.75 ? 'airy' : r > 5 ? (luck < 0.88 ? 'plane' : 'chestnut') : 'maple');
   };

@@ -1,0 +1,951 @@
+[
+ {
+  "id": "helios",
+  "subject": "Helios, the sun god, nude with rays about the head, right arm raised with a torch whose flame is gilded, cloak over the left arm",
+  "sculptor": "Johannes Benk",
+  "x": -746.13,
+  "z": 107.43,
+  "y": 61.3,
+  "yaw": 41.7,
+  "height": 5,
+  "material": "bronze with blue-green patina",
+  "photos": [
+   "helios.jpg",
+   "dome.jpg",
+   "back-middle.jpg"
+  ],
+  "note": "on the lantern of the dome; over 5 m high according to the literature"
+ },
+ {
+  "id": "tabernacle-1",
+  "subject": "Poseidon, seated",
+  "sculptor": "Johann Silbernagl",
+  "x": -746.98,
+  "z": 124.06,
+  "y": 34.8,
+  "yaw": 41.7,
+  "height": 3,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "tabernacle.jpg",
+   "middle.jpg",
+   "dome.jpg"
+  ],
+  "note": "sits in the open arch of the small dome at this corner; the literature puts Poseidon in the south-east and Urania in the south-west, the other two are not told apart"
+ },
+ {
+  "id": "tabernacle-2",
+  "subject": "Hephaistos or Gaia, seated",
+  "sculptor": "Johann Silbernagl",
+  "x": -729.52,
+  "z": 108.49,
+  "y": 34.8,
+  "yaw": 41.7,
+  "height": 3,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "tabernacle.jpg",
+   "middle.jpg",
+   "dome.jpg"
+  ],
+  "note": "sits in the open arch of the small dome at this corner; the literature puts Poseidon in the south-east and Urania in the south-west, the other two are not told apart"
+ },
+ {
+  "id": "tabernacle-3",
+  "subject": "Urania, seated",
+  "sculptor": "Johann Silbernagl",
+  "x": -762.59,
+  "z": 106.56,
+  "y": 34.8,
+  "yaw": 221.7,
+  "height": 3,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "tabernacle.jpg",
+   "middle.jpg",
+   "dome.jpg"
+  ],
+  "note": "sits in the open arch of the small dome at this corner; the literature puts Poseidon in the south-east and Urania in the south-west, the other two are not told apart"
+ },
+ {
+  "id": "tabernacle-4",
+  "subject": "Hephaistos or Gaia, seated",
+  "sculptor": "Johann Silbernagl",
+  "x": -745.12,
+  "z": 90.99,
+  "y": 34.8,
+  "yaw": 221.7,
+  "height": 3,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "tabernacle.jpg",
+   "middle.jpg",
+   "dome.jpg"
+  ],
+  "note": "sits in the open arch of the small dome at this corner; the literature puts Poseidon in the south-east and Urania in the south-west, the other two are not told apart"
+ },
+ {
+  "id": "victory-1",
+  "subject": "Winged Victory standing with a wreath, wings half open",
+  "sculptor": "Johannes Benk",
+  "x": -744.85,
+  "z": 129.33,
+  "y": 28.9,
+  "yaw": 41.7,
+  "height": 3,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "victories.jpg",
+   "front.jpg",
+   "middle.jpg"
+  ],
+  "note": "on the pedestals beside the shields of the attic, two on each side of the dedication; the pairs turn a little towards each other"
+ },
+ {
+  "id": "victory-2",
+  "subject": "Winged Victory standing with a wreath, wings half open",
+  "sculptor": "Johannes Benk",
+  "x": -741.91,
+  "z": 126.71,
+  "y": 28.9,
+  "yaw": 41.7,
+  "height": 3,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "victories.jpg",
+   "front.jpg",
+   "middle.jpg"
+  ],
+  "note": "on the pedestals beside the shields of the attic, two on each side of the dedication; the pairs turn a little towards each other"
+ },
+ {
+  "id": "victory-3",
+  "subject": "Winged Victory standing with a wreath, wings half open",
+  "sculptor": "Carl Kundmann",
+  "x": -727.46,
+  "z": 113.82,
+  "y": 28.9,
+  "yaw": 41.7,
+  "height": 3,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "victories.jpg",
+   "front.jpg",
+   "middle.jpg"
+  ],
+  "note": "on the pedestals beside the shields of the attic, two on each side of the dedication; the pairs turn a little towards each other"
+ },
+ {
+  "id": "victory-4",
+  "subject": "Winged Victory standing with a wreath, wings half open",
+  "sculptor": "Carl Kundmann",
+  "x": -724.52,
+  "z": 111.2,
+  "y": 28.9,
+  "yaw": 41.7,
+  "height": 3,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "victories.jpg",
+   "front.jpg",
+   "middle.jpg"
+  ],
+  "note": "on the pedestals beside the shields of the attic, two on each side of the dedication; the pairs turn a little towards each other"
+ },
+ {
+  "id": "europa",
+  "subject": "Europa, crowned woman enthroned with a sceptre, a naked boy with a tablet at her right side",
+  "sculptor": "Carl Kundmann",
+  "x": -743.61,
+  "z": 127.76,
+  "y": 5.0,
+  "yaw": 41.7,
+  "height": 3.1,
+  "material": "pale limestone, warm grey",
+  "photos": [
+   "europa.jpg",
+   "front.jpg",
+   "middle.jpg"
+  ],
+  "note": "on the pedestal between the paired rough columns of the ground floor, name in gilt letters on the pedestal"
+ },
+ {
+  "id": "america-australia",
+  "subject": "America as a seated man with feather headdress and cloak, Australia as a woman crouching at his feet with a child or beast behind her",
+  "sculptor": "Carl Kundmann",
+  "x": -726.23,
+  "z": 112.25,
+  "y": 5.0,
+  "yaw": 41.7,
+  "height": 3.1,
+  "material": "pale limestone, warm grey",
+  "photos": [
+   "america-australia.jpg",
+   "front.jpg",
+   "middle.jpg"
+  ],
+  "note": "on the pedestal between the paired rough columns of the ground floor, name in gilt letters on the pedestal"
+ },
+ {
+  "id": "asia",
+  "subject": "Asia, seated woman in a Phrygian cap with a lamp, a naked child with a cross standing before her, an elephant head at her left",
+  "sculptor": "Anton Paul Wagner",
+  "x": -774.62,
+  "z": 58.0,
+  "y": 5.0,
+  "yaw": 221.7,
+  "height": 3.1,
+  "material": "pale limestone, warm grey",
+  "photos": [
+   "asia.jpg",
+   "back-middle.jpg",
+   "middle.jpg"
+  ],
+  "note": "on the pedestal between the paired rough columns of the ground floor, name in gilt letters on the pedestal"
+ },
+ {
+  "id": "africa",
+  "subject": "Africa, seated woman in an Egyptian headcloth, a lion at her right side",
+  "sculptor": "Anton Paul Wagner",
+  "x": -792.0,
+  "z": 73.51,
+  "y": 5.0,
+  "yaw": 221.7,
+  "height": 3.1,
+  "material": "pale limestone, warm grey",
+  "photos": [
+   "africa.jpg",
+   "back-middle.jpg",
+   "middle.jpg"
+  ],
+  "note": "on the pedestal between the paired rough columns of the ground floor, name in gilt letters on the pedestal"
+ },
+ {
+  "id": "niche-inspiration",
+  "subject": "Inspiration resting on Mathematics: a standing veiled woman looking up behind a seated writing man",
+  "sculptor": "Carl Kundmann",
+  "x": -744.21,
+  "z": 127.09,
+  "y": 16.3,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone",
+  "photos": [
+   "inspiration.jpg",
+   "middle.jpg"
+  ],
+  "note": "in the shell niche of the main floor on a round bracket, must stay within 1.3 m width and 2.95 m height, text on the red tablet above"
+ },
+ {
+  "id": "niche-research",
+  "subject": "Research unveiling Nature: a standing woman in a robe lifts the veil from a naked seated woman at her right",
+  "sculptor": "Carl Kundmann",
+  "x": -726.82,
+  "z": 111.58,
+  "y": 16.3,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone",
+  "photos": [
+   "research.jpg",
+   "middle.jpg"
+  ],
+  "note": "in the shell niche of the main floor on a round bracket, must stay within 1.3 m width and 2.95 m height, text on the red tablet above"
+ },
+ {
+  "id": "noah",
+  "subject": "Noah, bearded, a dove on his hand",
+  "sculptor": "not established",
+  "x": -774.02,
+  "z": 58.67,
+  "y": 16.3,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone",
+  "photos": [
+   "back-middle.jpg"
+  ],
+  "note": "in the shell niche of the main floor on a round bracket, must stay within 1.3 m width and 2.95 m height"
+ },
+ {
+  "id": "moses",
+  "subject": "Moses with horns of light, holding the tablets of the law",
+  "sculptor": "not established",
+  "x": -791.41,
+  "z": 74.18,
+  "y": 16.3,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone",
+  "photos": [
+   "back-middle.jpg"
+  ],
+  "note": "in the shell niche of the main floor on a round bracket, must stay within 1.3 m width and 2.95 m height"
+ },
+ {
+  "id": "back-corner-niche-1",
+  "subject": "Jason in armour with a crested helmet",
+  "sculptor": "not established",
+  "x": -720.69,
+  "z": 12.58,
+  "y": 16.3,
+  "yaw": 221.7,
+  "height": 2.7,
+  "material": "pale limestone",
+  "photos": [
+   "back-left.jpg"
+  ],
+  "note": "in the shell niche of the main floor of the corner block, name on the red tablet above"
+ },
+ {
+  "id": "back-corner-niche-2",
+  "subject": "Kolaios of Samos, seafarer shading his eyes with one hand, axe in the other",
+  "sculptor": "not established",
+  "x": -727.59,
+  "z": 18.73,
+  "y": 16.3,
+  "yaw": 221.7,
+  "height": 2.7,
+  "material": "pale limestone",
+  "photos": [
+   "back-left.jpg"
+  ],
+  "note": "in the shell niche of the main floor of the corner block, name on the red tablet above"
+ },
+ {
+  "id": "back-corner-niche-3",
+  "subject": "Alexander the Great in armour with a spear",
+  "sculptor": "not established",
+  "x": -836.37,
+  "z": 115.75,
+  "y": 16.3,
+  "yaw": 221.7,
+  "height": 2.7,
+  "material": "pale limestone",
+  "photos": [
+   "back-right.jpg"
+  ],
+  "note": "in the shell niche of the main floor of the corner block, name on the red tablet above"
+ },
+ {
+  "id": "back-corner-niche-4",
+  "subject": "Julius Caesar in Roman armour with a staff",
+  "sculptor": "not established",
+  "x": -843.26,
+  "z": 121.9,
+  "y": 16.3,
+  "yaw": 221.7,
+  "height": 2.7,
+  "material": "pale limestone",
+  "photos": [
+   "back-right.jpg"
+  ],
+  "note": "in the shell niche of the main floor of the corner block, name on the red tablet above"
+ },
+ {
+  "id": "front-corner-niche-1",
+  "subject": "Christopher Columbus in tunic, cloak and cap, left hand on the hip",
+  "sculptor": "Anton Schmidgruber",
+  "x": -798.33,
+  "z": 172.28,
+  "y": 16.3,
+  "yaw": 41.7,
+  "height": 2.7,
+  "material": "pale limestone",
+  "photos": [
+   "columbus-vasco.jpg",
+   "front.jpg"
+  ],
+  "note": "in the shell niche of the main floor of the corner block; that the pair stands left of the entrance is a guess"
+ },
+ {
+  "id": "front-corner-niche-2",
+  "subject": "Vasco da Gama, long beard, flat cap and long coat, an anchor at his feet",
+  "sculptor": "Anton Schmidgruber",
+  "x": -791.44,
+  "z": 166.13,
+  "y": 16.3,
+  "yaw": 41.7,
+  "height": 2.7,
+  "material": "pale limestone",
+  "photos": [
+   "columbus-vasco.jpg",
+   "front.jpg"
+  ],
+  "note": "in the shell niche of the main floor of the corner block; that the pair stands left of the entrance is a guess"
+ },
+ {
+  "id": "front-corner-niche-3",
+  "subject": "Standing figure, subject not established",
+  "sculptor": "not established",
+  "x": -682.66,
+  "z": 69.11,
+  "y": 16.3,
+  "yaw": 41.7,
+  "height": 2.7,
+  "material": "pale limestone",
+  "photos": [
+   "columbus-vasco.jpg",
+   "front.jpg"
+  ],
+  "note": "in the shell niche of the main floor of the corner block"
+ },
+ {
+  "id": "front-corner-niche-4",
+  "subject": "Standing figure, subject not established",
+  "sculptor": "not established",
+  "x": -675.76,
+  "z": 62.96,
+  "y": 16.3,
+  "yaw": 41.7,
+  "height": 2.7,
+  "material": "pale limestone",
+  "photos": [
+   "columbus-vasco.jpg",
+   "front.jpg"
+  ],
+  "note": "in the shell niche of the main floor of the corner block"
+ },
+ {
+  "id": "attic-back-01",
+  "subject": "Anaxagoras of Klazomenai, bearded, hand at the chin",
+  "sculptor": "Friedrich Beer",
+  "x": -720.07,
+  "z": 11.02,
+  "y": 28.46,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "back-left.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 1 from the left as seen from the street behind, name written on the photo"
+ },
+ {
+  "id": "attic-back-02",
+  "subject": "Empedocles, wrapped in a cloak",
+  "sculptor": "not established",
+  "x": -722.31,
+  "z": 13.02,
+  "y": 28.46,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "back-left.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 2 from the left as seen from the street behind, name written on the photo"
+ },
+ {
+  "id": "attic-back-03",
+  "subject": "Aristotle, one hand held out",
+  "sculptor": "Rössner",
+  "x": -726.97,
+  "z": 17.17,
+  "y": 28.46,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "back-left.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 3 from the left as seen from the street behind, name written on the photo"
+ },
+ {
+  "id": "attic-back-04",
+  "subject": "Herodotus of Halicarnassus, hand on the hip",
+  "sculptor": "Rössner",
+  "x": -729.21,
+  "z": 19.17,
+  "y": 28.46,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "back-left.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 4 from the left as seen from the street behind, name written on the photo"
+ },
+ {
+  "id": "attic-back-05",
+  "subject": "Theophrastus",
+  "sculptor": "not established",
+  "x": -773.58,
+  "z": 56.2,
+  "y": 28.46,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "back-middle.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 5 from the left as seen from the street behind, name written on the photo"
+ },
+ {
+  "id": "attic-back-06",
+  "subject": "Strabo",
+  "sculptor": "not established",
+  "x": -776.52,
+  "z": 58.82,
+  "y": 28.46,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "back-middle.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 6 from the left as seen from the street behind, name written on the photo"
+ },
+ {
+  "id": "attic-back-07",
+  "subject": "Dioscorides Pedanius",
+  "sculptor": "not established",
+  "x": -780.64,
+  "z": 64.24,
+  "y": 28.46,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "back-middle.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 7 from the left as seen from the street behind, name written on the photo"
+ },
+ {
+  "id": "attic-back-08",
+  "subject": "Pliny the Elder in a toga",
+  "sculptor": "not established",
+  "x": -785.12,
+  "z": 68.23,
+  "y": 28.46,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "back-middle.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 8 from the left as seen from the street behind, name written on the photo"
+ },
+ {
+  "id": "attic-back-09",
+  "subject": "Galen of Pergamon",
+  "sculptor": "not established",
+  "x": -790.97,
+  "z": 71.71,
+  "y": 28.46,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "back-middle.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 9 from the left as seen from the street behind, name written on the photo"
+ },
+ {
+  "id": "attic-back-10",
+  "subject": "Claudius Ptolemy with a book",
+  "sculptor": "not established",
+  "x": -793.91,
+  "z": 74.33,
+  "y": 28.46,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "back-middle.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 10 from the left as seen from the street behind, name written on the photo"
+ },
+ {
+  "id": "attic-back-11",
+  "subject": "Oribasius of Pergamon in a long gown and cap, one hand held out",
+  "sculptor": "Karl Lahner",
+  "x": -835.75,
+  "z": 114.2,
+  "y": 28.46,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "back-right.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 11 from the left as seen from the street behind, name written on the photo"
+ },
+ {
+  "id": "attic-back-12",
+  "subject": "Cosmas Indicopleustes, bearded, both hands open",
+  "sculptor": "Robert Weigl",
+  "x": -837.99,
+  "z": 116.19,
+  "y": 28.46,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "back-right.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 12 from the left as seen from the street behind, name written on the photo"
+ },
+ {
+  "id": "attic-back-13",
+  "subject": "Paul of Aegina, half bare chest under a cloak",
+  "sculptor": "Josef Anton Probst",
+  "x": -842.64,
+  "z": 120.35,
+  "y": 28.46,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "back-right.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 13 from the left as seen from the street behind, name written on the photo"
+ },
+ {
+  "id": "attic-back-14",
+  "subject": "Al-Masudi with a headcloth and long coat",
+  "sculptor": "Emmerich Alexius Swoboda",
+  "x": -844.88,
+  "z": 122.34,
+  "y": 28.46,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "back-right.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 14 from the left as seen from the street behind, name written on the photo"
+ },
+ {
+  "id": "attic-museumsplatz-01",
+  "subject": "Albertus Magnus",
+  "sculptor": "not established",
+  "x": -830.91,
+  "z": 141.3,
+  "y": 28.46,
+  "yaw": 311.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "museumsplatz.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; Museumsplatz side; that these stand on this side is known, their order is a guess after the dates of their lives"
+ },
+ {
+  "id": "attic-museumsplatz-02",
+  "subject": "Marco Polo",
+  "sculptor": "not established",
+  "x": -829.64,
+  "z": 142.72,
+  "y": 28.46,
+  "yaw": 311.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "museumsplatz.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; Museumsplatz side; that these stand on this side is known, their order is a guess after the dates of their lives"
+ },
+ {
+  "id": "attic-museumsplatz-03",
+  "subject": "Conrad Gessner",
+  "sculptor": "not established",
+  "x": -825.62,
+  "z": 147.23,
+  "y": 28.46,
+  "yaw": 311.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "museumsplatz.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; Museumsplatz side; that these stand on this side is known, their order is a guess after the dates of their lives"
+ },
+ {
+  "id": "attic-museumsplatz-04",
+  "subject": "Andreas Vesalius",
+  "sculptor": "not established",
+  "x": -821.49,
+  "z": 151.86,
+  "y": 28.46,
+  "yaw": 311.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "museumsplatz.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; Museumsplatz side; that these stand on this side is known, their order is a guess after the dates of their lives"
+ },
+ {
+  "id": "attic-museumsplatz-05",
+  "subject": "Carolus Clusius",
+  "sculptor": "not established",
+  "x": -817.46,
+  "z": 156.38,
+  "y": 28.46,
+  "yaw": 311.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "museumsplatz.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; Museumsplatz side; that these stand on this side is known, their order is a guess after the dates of their lives"
+ },
+ {
+  "id": "attic-museumsplatz-06",
+  "subject": "Galileo Galilei",
+  "sculptor": "not established",
+  "x": -816.2,
+  "z": 157.79,
+  "y": 28.46,
+  "yaw": 311.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "museumsplatz.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; Museumsplatz side; that these stand on this side is known, their order is a guess after the dates of their lives"
+ },
+ {
+  "id": "attic-entrance-07",
+  "subject": "Joseph Pitton de Tournefort",
+  "sculptor": "not established",
+  "x": -798.95,
+  "z": 173.84,
+  "y": 28.46,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "front.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; entrance side; that these stand on this side is known, their order is a guess after the dates of their lives"
+ },
+ {
+  "id": "attic-entrance-08",
+  "subject": "Gottfried Wilhelm Leibniz",
+  "sculptor": "Karl Costenoble",
+  "x": -796.72,
+  "z": 171.84,
+  "y": 28.46,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "front.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; entrance side; that these stand on this side is known, their order is a guess after the dates of their lives"
+ },
+ {
+  "id": "attic-entrance-09",
+  "subject": "Carl Linnaeus",
+  "sculptor": "not established",
+  "x": -792.06,
+  "z": 167.69,
+  "y": 28.46,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "front.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; entrance side; that these stand on this side is known, their order is a guess after the dates of their lives"
+ },
+ {
+  "id": "attic-entrance-10",
+  "subject": "Georges-Louis Buffon",
+  "sculptor": "not established",
+  "x": -789.82,
+  "z": 165.69,
+  "y": 28.46,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "front.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; entrance side; that these stand on this side is known, their order is a guess after the dates of their lives"
+ },
+ {
+  "id": "attic-entrance-11",
+  "subject": "Nikolaus Jacquin",
+  "sculptor": "not established",
+  "x": -683.28,
+  "z": 70.67,
+  "y": 28.46,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "front.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; entrance side; that these stand on this side is known, their order is a guess after the dates of their lives"
+ },
+ {
+  "id": "attic-entrance-12",
+  "subject": "René-Just Haüy",
+  "sculptor": "not established",
+  "x": -681.04,
+  "z": 68.67,
+  "y": 28.46,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "front.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; entrance side; that these stand on this side is known, their order is a guess after the dates of their lives"
+ },
+ {
+  "id": "attic-entrance-13",
+  "subject": "Johann Christian Fabricius",
+  "sculptor": "not established",
+  "x": -676.38,
+  "z": 64.52,
+  "y": 28.46,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "front.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; entrance side; that these stand on this side is known, their order is a guess after the dates of their lives"
+ },
+ {
+  "id": "attic-entrance-14",
+  "subject": "Laurent de Jussieu",
+  "sculptor": "not established",
+  "x": -674.15,
+  "z": 62.52,
+  "y": 28.46,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "front.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; entrance side; that these stand on this side is known, their order is a guess after the dates of their lives"
+ },
+ {
+  "id": "attic-ring-15",
+  "subject": "Naturalist of the years about 1800, name not established",
+  "sculptor": "not established",
+  "x": -688.12,
+  "z": 43.56,
+  "y": 28.46,
+  "yaw": 131.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "ring.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; Ring side"
+ },
+ {
+  "id": "attic-ring-16",
+  "subject": "Naturalist of the years about 1800, name not established",
+  "sculptor": "not established",
+  "x": -689.38,
+  "z": 42.14,
+  "y": 28.46,
+  "yaw": 131.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "ring.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; Ring side"
+ },
+ {
+  "id": "attic-ring-17",
+  "subject": "Naturalist of the years about 1800, name not established",
+  "sculptor": "not established",
+  "x": -693.41,
+  "z": 37.63,
+  "y": 28.46,
+  "yaw": 131.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "ring.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; Ring side"
+ },
+ {
+  "id": "attic-ring-18",
+  "subject": "Naturalist of the years about 1800, name not established",
+  "sculptor": "not established",
+  "x": -697.54,
+  "z": 33.0,
+  "y": 28.46,
+  "yaw": 131.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "ring.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; Ring side"
+ },
+ {
+  "id": "attic-ring-19",
+  "subject": "Naturalist of the years about 1800, name not established",
+  "sculptor": "not established",
+  "x": -701.57,
+  "z": 28.49,
+  "y": 28.46,
+  "yaw": 131.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "ring.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; Ring side"
+ },
+ {
+  "id": "attic-ring-20",
+  "subject": "Naturalist of the years about 1800, name not established",
+  "sculptor": "not established",
+  "x": -702.83,
+  "z": 27.07,
+  "y": 28.46,
+  "yaw": 131.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "ring.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; Ring side"
+ },
+ {
+  "id": "nike-left",
+  "subject": "Nike with spread wings, a wreath held up",
+  "sculptor": "Carl Kundmann",
+  "x": -741.14,
+  "z": 145.79,
+  "y": 7.44,
+  "yaw": 41.7,
+  "height": 2.2,
+  "material": "bronze with blue-green patina",
+  "photos": [
+   "front.jpg",
+   "middle.jpg"
+  ],
+  "note": "on the lamp column at the foot of the ramp"
+ },
+ {
+  "id": "nike-right",
+  "subject": "Nike with spread wings, a wreath held up",
+  "sculptor": "Carl Kundmann",
+  "x": -708.6,
+  "z": 116.76,
+  "y": 7.44,
+  "yaw": 41.7,
+  "height": 2.2,
+  "material": "bronze with blue-green patina",
+  "photos": [
+   "front.jpg",
+   "middle.jpg"
+  ],
+  "note": "on the lamp column at the foot of the ramp"
+ }
+]

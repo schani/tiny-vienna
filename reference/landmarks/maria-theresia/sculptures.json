@@ -1,0 +1,291 @@
+[
+ {
+  "id": "maria-theresa",
+  "subject": "Empress Maria Theresa enthroned, right arm held out over the people, sceptre and the Pragmatic Sanction in the left",
+  "sculptor": "Kaspar von Zumbusch",
+  "x": -684.46,
+  "z": 176.7,
+  "y": 14.16,
+  "yaw": 131.7,
+  "height": 5.3,
+  "material": "bronze, green to brown patina, darker in the folds",
+  "photos": [
+   "empress.jpg",
+   "empress-close.jpg",
+   "throne.jpg",
+   "front.jpg"
+  ],
+  "note": "on top of the pedestal, looks to the Ring; height with the throne"
+ },
+ {
+  "id": "laudon",
+  "subject": "Field marshal Laudon on horseback, looking outward",
+  "sculptor": "Kaspar von Zumbusch",
+  "x": -684.08,
+  "z": 170.01,
+  "y": 4.6,
+  "yaw": 176.7,
+  "height": 4.6,
+  "material": "bronze, green to brown patina, darker in the folds",
+  "photos": [
+   "laudon.jpg",
+   "front.jpg",
+   "above.jpg"
+  ],
+  "note": "equestrian statue on the rounded arm of the platform; height of rider and horse"
+ },
+ {
+  "id": "traun",
+  "subject": "Field marshal Traun on horseback, looking outward",
+  "sculptor": "Kaspar von Zumbusch",
+  "x": -691.15,
+  "z": 176.32,
+  "y": 4.6,
+  "yaw": 266.7,
+  "height": 4.6,
+  "material": "bronze, green to brown patina, darker in the folds",
+  "photos": [
+   "traun.jpg",
+   "front.jpg",
+   "above.jpg"
+  ],
+  "note": "equestrian statue on the rounded arm of the platform; height of rider and horse"
+ },
+ {
+  "id": "khevenhueller",
+  "subject": "Field marshal Khevenhüller on horseback, looking outward",
+  "sculptor": "Kaspar von Zumbusch",
+  "x": -684.84,
+  "z": 183.39,
+  "y": 4.6,
+  "yaw": 356.7,
+  "height": 4.6,
+  "material": "bronze, green to brown patina, darker in the folds",
+  "photos": [
+   "khevenhueller.jpg",
+   "front.jpg",
+   "above.jpg"
+  ],
+  "note": "equestrian statue on the rounded arm of the platform; height of rider and horse"
+ },
+ {
+  "id": "daun",
+  "subject": "Field marshal Daun on horseback, looking outward",
+  "sculptor": "Kaspar von Zumbusch",
+  "x": -677.77,
+  "z": 177.08,
+  "y": 4.6,
+  "yaw": 86.7,
+  "height": 4.6,
+  "material": "bronze, green to brown patina, darker in the folds",
+  "photos": [
+   "daun.jpg",
+   "front.jpg",
+   "above.jpg"
+  ],
+  "note": "equestrian statue on the rounded arm of the platform; height of rider and horse"
+ },
+ {
+  "id": "kaunitz",
+  "subject": "Chancellor Kaunitz standing in court dress",
+  "sculptor": "Kaspar von Zumbusch",
+  "x": -681.7,
+  "z": 174.24,
+  "y": 4.6,
+  "yaw": 131.7,
+  "height": 3,
+  "material": "bronze, green to brown patina, darker in the folds",
+  "photos": [
+   "kaunitz.jpg",
+   "front.jpg"
+  ],
+  "note": "on the block before the niche on this side"
+ },
+ {
+  "id": "van-swieten",
+  "subject": "Physician Gerard van Swieten standing",
+  "sculptor": "Kaspar von Zumbusch",
+  "x": -686.92,
+  "z": 173.94,
+  "y": 4.6,
+  "yaw": 221.7,
+  "height": 3,
+  "material": "bronze, green to brown patina, darker in the folds",
+  "photos": [
+   "front.jpg"
+  ],
+  "note": "on the block before the niche on this side"
+ },
+ {
+  "id": "liechtenstein",
+  "subject": "Prince Joseph Wenzel of Liechtenstein standing",
+  "sculptor": "Kaspar von Zumbusch",
+  "x": -687.22,
+  "z": 179.16,
+  "y": 4.6,
+  "yaw": 311.7,
+  "height": 3,
+  "material": "bronze, green to brown patina, darker in the folds",
+  "photos": [
+   "liechtenstein.jpg",
+   "back.jpg"
+  ],
+  "note": "on the block before the niche on this side"
+ },
+ {
+  "id": "haugwitz",
+  "subject": "Count Haugwitz standing",
+  "sculptor": "Kaspar von Zumbusch",
+  "x": -682.0,
+  "z": 179.46,
+  "y": 4.6,
+  "yaw": 41.7,
+  "height": 3,
+  "material": "bronze, green to brown patina, darker in the folds",
+  "photos": [
+   "haugwitz.jpg",
+   "front.jpg"
+  ],
+  "note": "on the block before the niche on this side"
+ },
+ {
+  "id": "group-front",
+  "subject": "Bartenstein, Starhemberg and Mercy-Argenteau, half round figures",
+  "sculptor": "Kaspar von Zumbusch",
+  "x": -683.15,
+  "z": 175.54,
+  "y": 6.2,
+  "yaw": 131.7,
+  "height": 2.7,
+  "material": "bronze, green to brown patina, darker in the folds",
+  "photos": [
+   "kaunitz.jpg",
+   "front.jpg",
+   "back.jpg",
+   "view-1.jpg"
+  ],
+  "note": "relief group in the arched niche behind the standing man; niche about 2 m wide with a round head at 9.9"
+ },
+ {
+  "id": "group-back",
+  "subject": "Generals Lacy, Hadik and Nádasdy, half round figures",
+  "sculptor": "Kaspar von Zumbusch",
+  "x": -685.77,
+  "z": 177.86,
+  "y": 6.2,
+  "yaw": 311.7,
+  "height": 2.7,
+  "material": "bronze, green to brown patina, darker in the folds",
+  "photos": [
+   "kaunitz.jpg",
+   "front.jpg",
+   "back.jpg",
+   "view-1.jpg"
+  ],
+  "note": "relief group in the arched niche behind the standing man; niche about 2 m wide with a round head at 9.9"
+ },
+ {
+  "id": "group-khm",
+  "subject": "Grassalkovich, Bruckenthal, Riegger and Martini, half round figures",
+  "sculptor": "Kaspar von Zumbusch",
+  "x": -683.3,
+  "z": 178.01,
+  "y": 6.2,
+  "yaw": 41.7,
+  "height": 2.7,
+  "material": "bronze, green to brown patina, darker in the folds",
+  "photos": [
+   "kaunitz.jpg",
+   "front.jpg",
+   "back.jpg",
+   "view-1.jpg"
+  ],
+  "note": "relief group in the arched niche behind the standing man; niche about 2 m wide with a round head at 9.9"
+ },
+ {
+  "id": "group-nhm",
+  "subject": "Eckhel, Pray, Gluck, Haydn and the boy Mozart, half round figures",
+  "sculptor": "Kaspar von Zumbusch",
+  "x": -685.62,
+  "z": 175.39,
+  "y": 6.2,
+  "yaw": 221.7,
+  "height": 2.7,
+  "material": "bronze, green to brown patina, darker in the folds",
+  "photos": [
+   "kaunitz.jpg",
+   "front.jpg",
+   "back.jpg",
+   "view-1.jpg"
+  ],
+  "note": "relief group in the arched niche behind the standing man; niche about 2 m wide with a round head at 9.9"
+ },
+ {
+  "id": "strength",
+  "subject": "Strength, seated woman",
+  "sculptor": "Kaspar von Zumbusch",
+  "x": -684.33,
+  "z": 174.4,
+  "y": 12.52,
+  "yaw": 176.7,
+  "height": 1.9,
+  "material": "bronze, green to brown patina, darker in the folds",
+  "photos": [
+   "empress.jpg",
+   "arms.jpg",
+   "throne.jpg"
+  ],
+  "note": "sits on the cornice against the corner of the top block; the virtues are after the literature, their attributes and corners are not established; on empress.jpg the one at the corner towards the Ring rests her head on her hand"
+ },
+ {
+  "id": "wisdom",
+  "subject": "Wisdom, seated woman",
+  "sculptor": "Kaspar von Zumbusch",
+  "x": -686.76,
+  "z": 176.57,
+  "y": 12.52,
+  "yaw": 266.7,
+  "height": 1.9,
+  "material": "bronze, green to brown patina, darker in the folds",
+  "photos": [
+   "empress.jpg",
+   "arms.jpg",
+   "throne.jpg"
+  ],
+  "note": "sits on the cornice against the corner of the top block; the virtues are after the literature, their attributes and corners are not established; on empress.jpg the one at the corner towards the Ring rests her head on her hand"
+ },
+ {
+  "id": "justice",
+  "subject": "Justice, seated woman",
+  "sculptor": "Kaspar von Zumbusch",
+  "x": -684.59,
+  "z": 179.0,
+  "y": 12.52,
+  "yaw": 356.7,
+  "height": 1.9,
+  "material": "bronze, green to brown patina, darker in the folds",
+  "photos": [
+   "empress.jpg",
+   "arms.jpg",
+   "throne.jpg"
+  ],
+  "note": "sits on the cornice against the corner of the top block; the virtues are after the literature, their attributes and corners are not established; on empress.jpg the one at the corner towards the Ring rests her head on her hand"
+ },
+ {
+  "id": "mildness",
+  "subject": "Mildness, seated woman",
+  "sculptor": "Kaspar von Zumbusch",
+  "x": -682.16,
+  "z": 176.83,
+  "y": 12.52,
+  "yaw": 86.7,
+  "height": 1.9,
+  "material": "bronze, green to brown patina, darker in the folds",
+  "photos": [
+   "empress.jpg",
+   "arms.jpg",
+   "throne.jpg"
+  ],
+  "note": "sits on the cornice against the corner of the top block; the virtues are after the literature, their attributes and corners are not established; on empress.jpg the one at the corner towards the Ring rests her head on her hand"
+ }
+]

@@ -1,0 +1,812 @@
+[
+ {
+  "id": "apollo",
+  "subject": "Apollo seated on a rock, right arm raised, lyre at his left side, cloak over the shoulder",
+  "sculptor": "Carl Kundmann",
+  "x": -671.94,
+  "z": -474.13,
+  "y": 29.3,
+  "yaw": 259.0,
+  "height": 3.6,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "apollo.jpg",
+   "apollo-side.jpg",
+   "front.jpg"
+  ],
+  "note": "on the plinth in the middle of the attic; seated figure, height is the whole group"
+ },
+ {
+  "id": "muse-north",
+  "subject": "Muse of the drama, standing, head bowed, holding a mask before the hip",
+  "sculptor": "Carl Kundmann",
+  "x": -670.55,
+  "z": -483.91,
+  "y": 29.05,
+  "yaw": 259.0,
+  "height": 3.5,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "muse-north.jpg",
+   "front.jpg"
+  ],
+  "note": "Melpomene and Thalia flank Apollo; which is which is not established; the pose is from the photo"
+ },
+ {
+  "id": "muse-south",
+  "subject": "Muse of the drama, standing, wreath in the hair, right arm lowered with a scroll or dagger, left hand on the cloak",
+  "sculptor": "Carl Kundmann",
+  "x": -674.32,
+  "z": -464.55,
+  "y": 29.05,
+  "yaw": 259.0,
+  "height": 3.5,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "muse-south.jpg",
+   "front.jpg"
+  ],
+  "note": "see muse-north"
+ },
+ {
+  "id": "bust-calderon",
+  "subject": "Colossal bust of Pedro Calderón de la Barca",
+  "sculptor": "Viktor Tilgner",
+  "x": -656.07,
+  "z": -498.16,
+  "y": 18.26,
+  "yaw": 215.0,
+  "height": 1.45,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "busts.jpg",
+   "front.jpg"
+  ],
+  "note": "on the small pedestal in the split hood under the main frieze; name on the red tablet below is modelled"
+ },
+ {
+  "id": "bust-shakespeare",
+  "subject": "Colossal bust of William Shakespeare",
+  "sculptor": "Viktor Tilgner",
+  "x": -661.14,
+  "z": -493.9,
+  "y": 18.26,
+  "yaw": 224.9,
+  "height": 1.45,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "busts.jpg",
+   "front.jpg"
+  ],
+  "note": "on the small pedestal in the split hood under the main frieze; name on the red tablet below is modelled"
+ },
+ {
+  "id": "bust-moliere",
+  "subject": "Colossal bust of Molière",
+  "sculptor": "Viktor Tilgner",
+  "x": -665.4,
+  "z": -488.84,
+  "y": 18.26,
+  "yaw": 234.8,
+  "height": 1.45,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "busts.jpg",
+   "front.jpg"
+  ],
+  "note": "on the small pedestal in the split hood under the main frieze; name on the red tablet below is modelled"
+ },
+ {
+  "id": "bust-lessing",
+  "subject": "Colossal bust of Gotthold Ephraim Lessing",
+  "sculptor": "Viktor Tilgner",
+  "x": -671.32,
+  "z": -480.7,
+  "y": 18.26,
+  "yaw": 259.0,
+  "height": 1.45,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "busts.jpg",
+   "front.jpg"
+  ],
+  "note": "on the small pedestal in the split hood under the main frieze; name on the red tablet below is modelled"
+ },
+ {
+  "id": "bust-goethe",
+  "subject": "Colossal bust of Johann Wolfgang von Goethe",
+  "sculptor": "Viktor Tilgner",
+  "x": -672.58,
+  "z": -474.26,
+  "y": 18.26,
+  "yaw": 259.0,
+  "height": 1.45,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "busts.jpg",
+   "front.jpg"
+  ],
+  "note": "on the small pedestal in the split hood under the main frieze; name on the red tablet below is modelled"
+ },
+ {
+  "id": "bust-schiller",
+  "subject": "Colossal bust of Friedrich Schiller",
+  "sculptor": "Viktor Tilgner",
+  "x": -673.84,
+  "z": -467.81,
+  "y": 18.26,
+  "yaw": 259.0,
+  "height": 1.45,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "busts.jpg",
+   "front.jpg"
+  ],
+  "note": "on the small pedestal in the split hood under the main frieze; name on the red tablet below is modelled"
+ },
+ {
+  "id": "bust-hebbel",
+  "subject": "Colossal bust of Friedrich Hebbel",
+  "sculptor": "Viktor Tilgner",
+  "x": -671.4,
+  "z": -458.04,
+  "y": 18.26,
+  "yaw": 283.1,
+  "height": 1.45,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "busts.jpg",
+   "front.jpg"
+  ],
+  "note": "on the small pedestal in the split hood under the main frieze; name on the red tablet below is modelled"
+ },
+ {
+  "id": "bust-grillparzer",
+  "subject": "Colossal bust of Franz Grillparzer",
+  "sculptor": "Viktor Tilgner",
+  "x": -669.35,
+  "z": -451.75,
+  "y": 18.26,
+  "yaw": 293.0,
+  "height": 1.45,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "busts.jpg",
+   "front.jpg"
+  ],
+  "note": "on the small pedestal in the split hood under the main frieze; name on the red tablet below is modelled"
+ },
+ {
+  "id": "bust-halm",
+  "subject": "Colossal bust of Friedrich Halm",
+  "sculptor": "Viktor Tilgner",
+  "x": -666.24,
+  "z": -445.9,
+  "y": 18.26,
+  "yaw": 302.9,
+  "height": 1.45,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "busts.jpg",
+   "front.jpg"
+  ],
+  "note": "on the small pedestal in the split hood under the main frieze; name on the red tablet below is modelled"
+ },
+ {
+  "id": "putto-north-1",
+  "subject": "Child with an attribute of the theatre",
+  "sculptor": "sculptor not established",
+  "x": -667.19,
+  "z": -486.06,
+  "y": 25.15,
+  "yaw": 239.8,
+  "height": 1.7,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "front.jpg",
+   "apollo-side.jpg"
+  ],
+  "note": "on a pedestal of the arc balustrade; single attributes can not be read in the photos"
+ },
+ {
+  "id": "putto-north-2",
+  "subject": "Child with an attribute of the theatre",
+  "sculptor": "sculptor not established",
+  "x": -663.38,
+  "z": -491.47,
+  "y": 25.15,
+  "yaw": 229.9,
+  "height": 1.7,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "front.jpg",
+   "apollo-side.jpg"
+  ],
+  "note": "on a pedestal of the arc balustrade; single attributes can not be read in the photos"
+ },
+ {
+  "id": "putto-north-3",
+  "subject": "Child with an attribute of the theatre",
+  "sculptor": "sculptor not established",
+  "x": -658.69,
+  "z": -496.14,
+  "y": 25.15,
+  "yaw": 220.0,
+  "height": 1.7,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "front.jpg",
+   "apollo-side.jpg"
+  ],
+  "note": "on a pedestal of the arc balustrade; single attributes can not be read in the photos"
+ },
+ {
+  "id": "putto-north-4",
+  "subject": "Child with an attribute of the theatre",
+  "sculptor": "sculptor not established",
+  "x": -653.28,
+  "z": -499.94,
+  "y": 25.15,
+  "yaw": 210.1,
+  "height": 1.7,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "front.jpg",
+   "apollo-side.jpg"
+  ],
+  "note": "on a pedestal of the arc balustrade; single attributes can not be read in the photos"
+ },
+ {
+  "id": "putto-north-5",
+  "subject": "Child with an attribute of the theatre",
+  "sculptor": "sculptor not established",
+  "x": -651.61,
+  "z": -502.67,
+  "y": 25.15,
+  "yaw": 214.0,
+  "height": 1.7,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "north-west.jpg"
+  ],
+  "note": "on the corner pedestal of the balustrade"
+ },
+ {
+  "id": "attic-children-north",
+  "subject": "Pair of children beside the attic",
+  "sculptor": "sculptor not established",
+  "x": -668.72,
+  "z": -485.42,
+  "y": 24.66,
+  "yaw": 259.0,
+  "height": 1.8,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "front.jpg",
+   "apollo-side.jpg"
+  ],
+  "note": "group of two"
+ },
+ {
+  "id": "gable-north-ring-1",
+  "subject": "Seated allegorical group on the gable of a wing pavilion",
+  "sculptor": "sculptor not established",
+  "x": -643.12,
+  "z": -505.45,
+  "y": 18.86,
+  "yaw": 259.0,
+  "height": 2.4,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "north-west.jpg",
+   "south-wing.jpg"
+  ],
+  "note": "theme not established"
+ },
+ {
+  "id": "gable-north-rear-1",
+  "subject": "Seated allegorical group on the gable of a wing pavilion",
+  "sculptor": "sculptor not established",
+  "x": -626.93,
+  "z": -502.3,
+  "y": 18.86,
+  "yaw": 79.0,
+  "height": 2.4,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "wing-end.jpg"
+  ],
+  "note": "back front; assumed like the group on the Ring side"
+ },
+ {
+  "id": "gable-north-ring-2",
+  "subject": "Seated allegorical group on the gable of a wing pavilion",
+  "sculptor": "sculptor not established",
+  "x": -637.59,
+  "z": -533.87,
+  "y": 18.86,
+  "yaw": 259.0,
+  "height": 2.4,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "north-west.jpg",
+   "south-wing.jpg"
+  ],
+  "note": "theme not established"
+ },
+ {
+  "id": "gable-north-rear-2",
+  "subject": "Seated allegorical group on the gable of a wing pavilion",
+  "sculptor": "sculptor not established",
+  "x": -621.4,
+  "z": -530.72,
+  "y": 18.86,
+  "yaw": 79.0,
+  "height": 2.4,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "wing-end.jpg"
+  ],
+  "note": "back front; assumed like the group on the Ring side"
+ },
+ {
+  "id": "arms-north",
+  "subject": "Crowned cartouche between two seated winged women with torches, garlands",
+  "sculptor": "sculptor not established",
+  "x": -628.68,
+  "z": -536.62,
+  "y": 18.8,
+  "yaw": 169.0,
+  "height": 2.9,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "arms-left.jpg",
+   "arms-right.jpg",
+   "wing-end.jpg"
+  ],
+  "note": "about 6.0 m wide, follows the round gable; shield with crown in the middle"
+ },
+ {
+  "id": "corner-north-rear",
+  "subject": "Standing draped figure",
+  "sculptor": "sculptor not established",
+  "x": -623.82,
+  "z": -535.42,
+  "y": 18.75,
+  "yaw": 169.0,
+  "height": 2.7,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "wing-end.jpg",
+   "wing-end-2.jpg"
+  ],
+  "note": "on the column block at the end of the carriage entrance"
+ },
+ {
+  "id": "niche-north-rear",
+  "subject": "Love, allegorical figure (probably a character of the stage)",
+  "sculptor": "sculptor not established",
+  "x": -625.35,
+  "z": -535.15,
+  "y": 10.2,
+  "yaw": 169.0,
+  "height": 2.35,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "niche-left.jpg",
+   "niche-right.jpg",
+   "wing-end.jpg"
+  ],
+  "note": "in the round-headed niche; the tablet above names the theme and is modelled"
+ },
+ {
+  "id": "corner-north-ring",
+  "subject": "Standing draped figure",
+  "sculptor": "sculptor not established",
+  "x": -633.64,
+  "z": -537.33,
+  "y": 18.75,
+  "yaw": 169.0,
+  "height": 2.7,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "wing-end.jpg",
+   "wing-end-2.jpg"
+  ],
+  "note": "on the column block at the end of the carriage entrance"
+ },
+ {
+  "id": "niche-north-ring",
+  "subject": "Hate, allegorical figure (probably a character of the stage)",
+  "sculptor": "sculptor not established",
+  "x": -632.32,
+  "z": -536.51,
+  "y": 10.2,
+  "yaw": 169.0,
+  "height": 2.35,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "niche-left.jpg",
+   "niche-right.jpg",
+   "wing-end.jpg"
+  ],
+  "note": "in the round-headed niche; the tablet above names the theme and is modelled"
+ },
+ {
+  "id": "fountain-north-ring",
+  "subject": "Seated or leaning draped figure in the framed niche of the side aedicula",
+  "sculptor": "sculptor not established",
+  "x": -647.28,
+  "z": -502.14,
+  "y": 2.4,
+  "yaw": 259.0,
+  "height": 2.5,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "side-niche.jpg"
+  ],
+  "note": "high relief, about 1.3 m wide; small relief with dolphins below it is modelled plainly"
+ },
+ {
+  "id": "fountain-north-rear",
+  "subject": "Seated or leaning draped figure in the framed niche of the side aedicula",
+  "sculptor": "sculptor not established",
+  "x": -624.41,
+  "z": -497.68,
+  "y": 2.4,
+  "yaw": 79.0,
+  "height": 2.5,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "side-niche.jpg"
+  ],
+  "note": "high relief, about 1.3 m wide; small relief with dolphins below it is modelled plainly"
+ },
+ {
+  "id": "putto-south-1",
+  "subject": "Child with an attribute of the theatre",
+  "sculptor": "sculptor not established",
+  "x": -672.01,
+  "z": -461.3,
+  "y": 25.15,
+  "yaw": 278.2,
+  "height": 1.7,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "front.jpg",
+   "apollo-side.jpg"
+  ],
+  "note": "on a pedestal of the arc balustrade; single attributes can not be read in the photos"
+ },
+ {
+  "id": "putto-south-2",
+  "subject": "Child with an attribute of the theatre",
+  "sculptor": "sculptor not established",
+  "x": -670.51,
+  "z": -454.85,
+  "y": 25.15,
+  "yaw": 288.1,
+  "height": 1.7,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "front.jpg",
+   "apollo-side.jpg"
+  ],
+  "note": "on a pedestal of the arc balustrade; single attributes can not be read in the photos"
+ },
+ {
+  "id": "putto-south-3",
+  "subject": "Child with an attribute of the theatre",
+  "sculptor": "sculptor not established",
+  "x": -667.92,
+  "z": -448.76,
+  "y": 25.15,
+  "yaw": 298.0,
+  "height": 1.7,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "front.jpg",
+   "apollo-side.jpg"
+  ],
+  "note": "on a pedestal of the arc balustrade; single attributes can not be read in the photos"
+ },
+ {
+  "id": "putto-south-4",
+  "subject": "Child with an attribute of the theatre",
+  "sculptor": "sculptor not established",
+  "x": -664.32,
+  "z": -443.2,
+  "y": 25.15,
+  "yaw": 307.9,
+  "height": 1.7,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "front.jpg",
+   "apollo-side.jpg"
+  ],
+  "note": "on a pedestal of the arc balustrade; single attributes can not be read in the photos"
+ },
+ {
+  "id": "putto-south-5",
+  "subject": "Child with an attribute of the theatre",
+  "sculptor": "sculptor not established",
+  "x": -663.8,
+  "z": -440.05,
+  "y": 25.15,
+  "yaw": 304.0,
+  "height": 1.7,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "north-west.jpg"
+  ],
+  "note": "on the corner pedestal of the balustrade"
+ },
+ {
+  "id": "attic-children-south",
+  "subject": "Pair of children beside the attic",
+  "sculptor": "sculptor not established",
+  "x": -673.2,
+  "z": -462.46,
+  "y": 24.66,
+  "yaw": 259.0,
+  "height": 1.8,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "front.jpg",
+   "apollo-side.jpg"
+  ],
+  "note": "group of two"
+ },
+ {
+  "id": "gable-south-ring-1",
+  "subject": "Seated allegorical group on the gable of a wing pavilion",
+  "sculptor": "sculptor not established",
+  "x": -656.98,
+  "z": -434.29,
+  "y": 18.86,
+  "yaw": 259.0,
+  "height": 2.4,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "north-west.jpg",
+   "south-wing.jpg"
+  ],
+  "note": "theme not established"
+ },
+ {
+  "id": "gable-south-rear-1",
+  "subject": "Seated allegorical group on the gable of a wing pavilion",
+  "sculptor": "sculptor not established",
+  "x": -640.78,
+  "z": -431.13,
+  "y": 18.86,
+  "yaw": 79.0,
+  "height": 2.4,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "wing-end.jpg"
+  ],
+  "note": "back front; assumed like the group on the Ring side"
+ },
+ {
+  "id": "gable-south-ring-2",
+  "subject": "Seated allegorical group on the gable of a wing pavilion",
+  "sculptor": "sculptor not established",
+  "x": -662.51,
+  "z": -405.87,
+  "y": 18.86,
+  "yaw": 259.0,
+  "height": 2.4,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "north-west.jpg",
+   "south-wing.jpg"
+  ],
+  "note": "theme not established"
+ },
+ {
+  "id": "gable-south-rear-2",
+  "subject": "Seated allegorical group on the gable of a wing pavilion",
+  "sculptor": "sculptor not established",
+  "x": -646.32,
+  "z": -402.72,
+  "y": 18.86,
+  "yaw": 79.0,
+  "height": 2.4,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "wing-end.jpg"
+  ],
+  "note": "back front; assumed like the group on the Ring side"
+ },
+ {
+  "id": "arms-south",
+  "subject": "Crowned cartouche between two seated winged women with torches, garlands",
+  "sculptor": "sculptor not established",
+  "x": -655.28,
+  "z": -399.98,
+  "y": 18.8,
+  "yaw": 349.0,
+  "height": 2.9,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "arms-left.jpg",
+   "arms-right.jpg",
+   "wing-end.jpg"
+  ],
+  "note": "about 6.0 m wide, follows the round gable; shield with crown in the middle"
+ },
+ {
+  "id": "corner-south-rear",
+  "subject": "Standing draped figure",
+  "sculptor": "sculptor not established",
+  "x": -650.33,
+  "z": -399.27,
+  "y": 18.75,
+  "yaw": 349.0,
+  "height": 2.7,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "wing-end.jpg",
+   "wing-end-2.jpg"
+  ],
+  "note": "on the column block at the end of the carriage entrance"
+ },
+ {
+  "id": "niche-south-rear",
+  "subject": "Egoism, allegorical figure (probably a character of the stage)",
+  "sculptor": "sculptor not established",
+  "x": -651.65,
+  "z": -400.09,
+  "y": 10.2,
+  "yaw": 349.0,
+  "height": 2.35,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "niche-left.jpg",
+   "niche-right.jpg",
+   "wing-end.jpg"
+  ],
+  "note": "in the round-headed niche; the tablet above names the theme and is modelled"
+ },
+ {
+  "id": "corner-south-ring",
+  "subject": "Standing draped figure",
+  "sculptor": "sculptor not established",
+  "x": -660.14,
+  "z": -401.18,
+  "y": 18.75,
+  "yaw": 349.0,
+  "height": 2.7,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "wing-end.jpg",
+   "wing-end-2.jpg"
+  ],
+  "note": "on the column block at the end of the carriage entrance"
+ },
+ {
+  "id": "niche-south-ring",
+  "subject": "Heroism, allegorical figure (probably a character of the stage)",
+  "sculptor": "sculptor not established",
+  "x": -658.62,
+  "z": -401.44,
+  "y": 10.2,
+  "yaw": 349.0,
+  "height": 2.35,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "niche-left.jpg",
+   "niche-right.jpg",
+   "wing-end.jpg"
+  ],
+  "note": "in the round-headed niche; the tablet above names the theme and is modelled"
+ },
+ {
+  "id": "fountain-south-ring",
+  "subject": "Seated or leaning draped figure in the framed niche of the side aedicula",
+  "sculptor": "sculptor not established",
+  "x": -659.59,
+  "z": -438.92,
+  "y": 2.4,
+  "yaw": 259.0,
+  "height": 2.5,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "side-niche.jpg"
+  ],
+  "note": "high relief, about 1.3 m wide; small relief with dolphins below it is modelled plainly"
+ },
+ {
+  "id": "fountain-south-rear",
+  "subject": "Seated or leaning draped figure in the framed niche of the side aedicula",
+  "sculptor": "sculptor not established",
+  "x": -636.72,
+  "z": -434.47,
+  "y": 2.4,
+  "yaw": 79.0,
+  "height": 2.5,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "side-niche.jpg"
+  ],
+  "note": "high relief, about 1.3 m wide; small relief with dolphins below it is modelled plainly"
+ },
+ {
+  "id": "stage-front",
+  "subject": "Two winged genii holding a wreath above a lyre",
+  "sculptor": "sculptor not established",
+  "x": -627.13,
+  "z": -465.41,
+  "y": 42.95,
+  "yaw": 259.0,
+  "height": 3.6,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "stage-group.jpg",
+   "apollo-side.jpg"
+  ],
+  "note": "on the block at the top of the stage gable"
+ },
+ {
+  "id": "stage-rear",
+  "subject": "Two winged genii holding a wreath above a lyre",
+  "sculptor": "sculptor not established",
+  "x": -600.82,
+  "z": -460.29,
+  "y": 42.95,
+  "yaw": 79.0,
+  "height": 3.6,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "stage-group.jpg",
+   "apollo-side.jpg"
+  ],
+  "note": "on the block at the top of the stage gable"
+ },
+ {
+  "id": "bronze-front",
+  "subject": "Winged bronze group with griffins on the edge of the ring over the auditorium",
+  "sculptor": "sculptor not established",
+  "x": -642.15,
+  "z": -468.33,
+  "y": 39.75,
+  "yaw": 259.0,
+  "height": 2.0,
+  "material": "bronze, green patina",
+  "photos": [
+   "stage-group.jpg"
+  ],
+  "note": "seen only from below, form partly unclear"
+ },
+ {
+  "id": "rear-niche-north",
+  "subject": "Standing figure in a niche of the rear front",
+  "sculptor": "sculptor not established",
+  "x": -589.52,
+  "z": -461.55,
+  "y": 10.5,
+  "yaw": 79.0,
+  "height": 2.3,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "rear.jpg"
+  ],
+  "note": "details not readable in the photo"
+ },
+ {
+  "id": "rear-niche-south",
+  "subject": "Standing figure in a niche of the rear front",
+  "sculptor": "sculptor not established",
+  "x": -590.82,
+  "z": -454.88,
+  "y": 10.5,
+  "yaw": 79.0,
+  "height": 2.3,
+  "material": "pale limestone, slightly weathered",
+  "photos": [
+   "rear.jpg"
+  ],
+  "note": "details not readable in the photo"
+ }
+]

@@ -1,0 +1,9 @@
+{
+  "title": "Palais Ephrussi",
+  "kicker": "Universitätsring 14",
+  "about": "Theophil Hansen built this town palace for the Ephrussi family of bankers in 1872 and 1873. Its corner towers, giant pilasters and terracotta caryatids continue across the house next door in the Schottengasse, so that the block looks like one building.",
+  "at": [-566, -815],
+  "reach": 40,
+  "replaces": ["context-1576", "context-1577", "context-1578", "context-1579", "context-1580", "context-1581"],
+  "view": { "x": -566, "z": -822, "zoom": 5, "azimuth": 325, "tilt": 45 }
+}

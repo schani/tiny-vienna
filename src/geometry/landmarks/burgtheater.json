@@ -1,0 +1,9 @@
+{
+  "title": "Burgtheater",
+  "kicker": "Universitätsring 2 · 1874–1888",
+  "about": "The Austrian national theatre, built by Gottfried Semper and Carl von Hasenauer and opened on 14 October 1888 as the new house of the court theatre founded in 1741. The two long wings hold nothing but the great staircases. The house burnt out in April 1945 and played again from 1955.",
+  "at": [-633, -467],
+  "reach": 85,
+  "replaces": ["context-1426", "context-1427", "context-1428", "context-1429", "context-1430", "context-1431", "context-1432", "context-1433", "context-1434", "context-1435"],
+  "view": { "x": -633, "z": -467, "zoom": 3, "azimuth": 280, "tilt": 55 }
+}

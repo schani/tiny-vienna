@@ -1,0 +1,565 @@
+[
+ {
+  "id": "caryatid-ring-1",
+  "subject": "Caryatid",
+  "sculptor": "unknown",
+  "x": -568.04,
+  "z": -831.3,
+  "y": 21.96,
+  "yaw": 214.5,
+  "height": 2.44,
+  "material": "terracotta",
+  "photos": [
+   "ring-corner.jpg",
+   "caryatids.jpg",
+   "corner-spring.jpg",
+   "ring-1915.jpg"
+  ],
+  "note": "Standing woman carrying the beam on an egg-and-dart cushion; hair in two locks on the shoulders. Three models take turns: mantle drawn across the breast to the left shoulder, left hand holding its end, right arm hanging (order on this front not readable, assumed). Height includes a 0.12 m plinth and the cushion."
+ },
+ {
+  "id": "caryatid-ring-2",
+  "subject": "Caryatid",
+  "sculptor": "unknown",
+  "x": -570.62,
+  "z": -829.52,
+  "y": 21.96,
+  "yaw": 214.5,
+  "height": 2.44,
+  "material": "terracotta",
+  "photos": [
+   "ring-corner.jpg",
+   "caryatids.jpg",
+   "corner-spring.jpg",
+   "ring-1915.jpg"
+  ],
+  "note": "Standing woman carrying the beam on an egg-and-dart cushion; hair in two locks on the shoulders. Three models take turns: girdled chiton with overfold, right hand raised to the right shoulder, left arm hanging (order on this front not readable, assumed). Height includes a 0.12 m plinth and the cushion."
+ },
+ {
+  "id": "caryatid-ring-3",
+  "subject": "Caryatid",
+  "sculptor": "unknown",
+  "x": -573.21,
+  "z": -827.74,
+  "y": 21.96,
+  "yaw": 214.5,
+  "height": 2.44,
+  "material": "terracotta",
+  "photos": [
+   "ring-corner.jpg",
+   "caryatids.jpg",
+   "corner-spring.jpg",
+   "ring-1915.jpg"
+  ],
+  "note": "Standing woman carrying the beam on an egg-and-dart cushion; hair in two locks on the shoulders. Three models take turns: thin girdled dress, both arms lowered, the hands gathering cloth at the hips (order on this front not readable, assumed). Height includes a 0.12 m plinth and the cushion."
+ },
+ {
+  "id": "caryatid-ring-4",
+  "subject": "Caryatid",
+  "sculptor": "unknown",
+  "x": -575.79,
+  "z": -825.97,
+  "y": 21.96,
+  "yaw": 214.5,
+  "height": 2.44,
+  "material": "terracotta",
+  "photos": [
+   "ring-corner.jpg",
+   "caryatids.jpg",
+   "corner-spring.jpg",
+   "ring-1915.jpg"
+  ],
+  "note": "Standing woman carrying the beam on an egg-and-dart cushion; hair in two locks on the shoulders. Three models take turns: mantle drawn across the breast to the left shoulder, left hand holding its end, right arm hanging (order on this front not readable, assumed). Height includes a 0.12 m plinth and the cushion."
+ },
+ {
+  "id": "caryatid-ring-5",
+  "subject": "Caryatid",
+  "sculptor": "unknown",
+  "x": -578.37,
+  "z": -824.19,
+  "y": 21.96,
+  "yaw": 214.5,
+  "height": 2.44,
+  "material": "terracotta",
+  "photos": [
+   "ring-corner.jpg",
+   "caryatids.jpg",
+   "corner-spring.jpg",
+   "ring-1915.jpg"
+  ],
+  "note": "Standing woman carrying the beam on an egg-and-dart cushion; hair in two locks on the shoulders. Three models take turns: girdled chiton with overfold, right hand raised to the right shoulder, left arm hanging (order on this front not readable, assumed). Height includes a 0.12 m plinth and the cushion."
+ },
+ {
+  "id": "caryatid-ring-6",
+  "subject": "Caryatid",
+  "sculptor": "unknown",
+  "x": -580.96,
+  "z": -822.41,
+  "y": 21.96,
+  "yaw": 214.5,
+  "height": 2.44,
+  "material": "terracotta",
+  "photos": [
+   "ring-corner.jpg",
+   "caryatids.jpg",
+   "corner-spring.jpg",
+   "ring-1915.jpg"
+  ],
+  "note": "Standing woman carrying the beam on an egg-and-dart cushion; hair in two locks on the shoulders. Three models take turns: thin girdled dress, both arms lowered, the hands gathering cloth at the hips (order on this front not readable, assumed). Height includes a 0.12 m plinth and the cushion."
+ },
+ {
+  "id": "caryatid-schottengasse-1",
+  "subject": "Caryatid",
+  "sculptor": "unknown",
+  "x": -542.64,
+  "z": -812.22,
+  "y": 21.96,
+  "yaw": 124.5,
+  "height": 2.44,
+  "material": "terracotta",
+  "photos": [
+   "schottengasse.jpg",
+   "caryatids.jpg",
+   "schottengasse-south.jpg"
+  ],
+  "note": "Standing woman carrying the beam on an egg-and-dart cushion; hair in two locks on the shoulders. mantle drawn across the breast to the left shoulder, left hand holding its end, right arm hanging. Counted from the neighbour towards the corner. Height includes a 0.12 m plinth and the cushion."
+ },
+ {
+  "id": "caryatid-schottengasse-2",
+  "subject": "Caryatid",
+  "sculptor": "unknown",
+  "x": -544.41,
+  "z": -814.8,
+  "y": 21.96,
+  "yaw": 124.5,
+  "height": 2.44,
+  "material": "terracotta",
+  "photos": [
+   "schottengasse.jpg",
+   "caryatids.jpg",
+   "schottengasse-south.jpg"
+  ],
+  "note": "Standing woman carrying the beam on an egg-and-dart cushion; hair in two locks on the shoulders. girdled chiton with overfold, right hand raised to the right shoulder, left arm hanging. Counted from the neighbour towards the corner. Height includes a 0.12 m plinth and the cushion."
+ },
+ {
+  "id": "caryatid-schottengasse-3",
+  "subject": "Caryatid",
+  "sculptor": "unknown",
+  "x": -546.18,
+  "z": -817.38,
+  "y": 21.96,
+  "yaw": 124.5,
+  "height": 2.44,
+  "material": "terracotta",
+  "photos": [
+   "schottengasse.jpg",
+   "caryatids.jpg",
+   "schottengasse-south.jpg"
+  ],
+  "note": "Standing woman carrying the beam on an egg-and-dart cushion; hair in two locks on the shoulders. thin girdled dress, both arms lowered, the hands gathering cloth at the hips. Counted from the neighbour towards the corner. Height includes a 0.12 m plinth and the cushion."
+ },
+ {
+  "id": "caryatid-schottengasse-4",
+  "subject": "Caryatid",
+  "sculptor": "unknown",
+  "x": -547.95,
+  "z": -819.95,
+  "y": 21.96,
+  "yaw": 124.5,
+  "height": 2.44,
+  "material": "terracotta",
+  "photos": [
+   "schottengasse.jpg",
+   "caryatids.jpg",
+   "schottengasse-south.jpg"
+  ],
+  "note": "Standing woman carrying the beam on an egg-and-dart cushion; hair in two locks on the shoulders. mantle drawn across the breast to the left shoulder, left hand holding its end, right arm hanging. Counted from the neighbour towards the corner. Height includes a 0.12 m plinth and the cushion."
+ },
+ {
+  "id": "caryatid-schottengasse-5",
+  "subject": "Caryatid",
+  "sculptor": "unknown",
+  "x": -549.73,
+  "z": -822.53,
+  "y": 21.96,
+  "yaw": 124.5,
+  "height": 2.44,
+  "material": "terracotta",
+  "photos": [
+   "schottengasse.jpg",
+   "caryatids.jpg",
+   "schottengasse-south.jpg"
+  ],
+  "note": "Standing woman carrying the beam on an egg-and-dart cushion; hair in two locks on the shoulders. girdled chiton with overfold, right hand raised to the right shoulder, left arm hanging. Counted from the neighbour towards the corner. Height includes a 0.12 m plinth and the cushion."
+ },
+ {
+  "id": "caryatid-schottengasse-6",
+  "subject": "Caryatid",
+  "sculptor": "unknown",
+  "x": -551.5,
+  "z": -825.1,
+  "y": 21.96,
+  "yaw": 124.5,
+  "height": 2.44,
+  "material": "terracotta",
+  "photos": [
+   "schottengasse.jpg",
+   "caryatids.jpg",
+   "schottengasse-south.jpg"
+  ],
+  "note": "Standing woman carrying the beam on an egg-and-dart cushion; hair in two locks on the shoulders. thin girdled dress, both arms lowered, the hands gathering cloth at the hips. Counted from the neighbour towards the corner. Height includes a 0.12 m plinth and the cushion."
+ },
+ {
+  "id": "caryatid-schottengasse-7",
+  "subject": "Caryatid",
+  "sculptor": "unknown",
+  "x": -553.27,
+  "z": -827.68,
+  "y": 21.96,
+  "yaw": 124.5,
+  "height": 2.44,
+  "material": "terracotta",
+  "photos": [
+   "schottengasse.jpg",
+   "caryatids.jpg",
+   "schottengasse-south.jpg"
+  ],
+  "note": "Standing woman carrying the beam on an egg-and-dart cushion; hair in two locks on the shoulders. mantle drawn across the breast to the left shoulder, left hand holding its end, right arm hanging. Counted from the neighbour towards the corner. Height includes a 0.12 m plinth and the cushion."
+ },
+ {
+  "id": "herm-north-ring-left",
+  "subject": "Herm of a woman",
+  "sculptor": "unknown",
+  "x": -561.8,
+  "z": -835.29,
+  "y": 23.0,
+  "yaw": 214.5,
+  "height": 1.02,
+  "material": "terracotta, pale",
+  "photos": [
+   "ring-corner.jpg",
+   "corner-spring.jpg",
+   "ring-1915.jpg"
+  ],
+  "note": "Bust to below the breast with a garland under it and a small cushion on the head, growing out of a tapering shaft that is modelled already; carries the beam beside the tower window."
+ },
+ {
+  "id": "genius-north-ring-left",
+  "subject": "Winged genius, high relief",
+  "sculptor": "unknown",
+  "x": -561.88,
+  "z": -835.32,
+  "y": 26.25,
+  "yaw": 214.5,
+  "height": 1.0,
+  "material": "terracotta",
+  "photos": [
+   "ring-corner.jpg",
+   "corner-spring.jpg",
+   "ring-1915.jpg"
+  ],
+  "note": "Half lying on the arch of the half-round window, about 1.4 m long, feet towards the pilaster, holding the garland above; looks to the right. Relief depth about 0.25 m. Garlands and scrolls round it are modelled."
+ },
+ {
+  "id": "herm-north-ring-right",
+  "subject": "Herm of a woman",
+  "sculptor": "unknown",
+  "x": -563.07,
+  "z": -834.42,
+  "y": 23.0,
+  "yaw": 214.5,
+  "height": 1.02,
+  "material": "terracotta, pale",
+  "photos": [
+   "ring-corner.jpg",
+   "corner-spring.jpg",
+   "ring-1915.jpg"
+  ],
+  "note": "Bust to below the breast with a garland under it and a small cushion on the head, growing out of a tapering shaft that is modelled already; carries the beam beside the tower window."
+ },
+ {
+  "id": "genius-north-ring-right",
+  "subject": "Winged genius, high relief",
+  "sculptor": "unknown",
+  "x": -563.06,
+  "z": -834.5,
+  "y": 26.25,
+  "yaw": 214.5,
+  "height": 1.0,
+  "material": "terracotta",
+  "photos": [
+   "ring-corner.jpg",
+   "corner-spring.jpg",
+   "ring-1915.jpg"
+  ],
+  "note": "Half lying on the arch of the half-round window, about 1.4 m long, feet towards the pilaster, holding the garland above; looks to the left. Relief depth about 0.25 m. Garlands and scrolls round it are modelled."
+ },
+ {
+  "id": "herm-west-ring-left",
+  "subject": "Herm of a woman",
+  "sculptor": "unknown",
+  "x": -585.61,
+  "z": -818.91,
+  "y": 23.0,
+  "yaw": 214.5,
+  "height": 1.02,
+  "material": "terracotta, pale",
+  "photos": [
+   "ring-corner.jpg",
+   "corner-spring.jpg",
+   "ring-1915.jpg"
+  ],
+  "note": "Bust to below the breast with a garland under it and a small cushion on the head, growing out of a tapering shaft that is modelled already; carries the beam beside the tower window."
+ },
+ {
+  "id": "genius-west-ring-left",
+  "subject": "Winged genius, high relief",
+  "sculptor": "unknown",
+  "x": -585.69,
+  "z": -818.94,
+  "y": 26.25,
+  "yaw": 214.5,
+  "height": 1.0,
+  "material": "terracotta",
+  "photos": [
+   "ring-corner.jpg",
+   "corner-spring.jpg",
+   "ring-1915.jpg"
+  ],
+  "note": "Half lying on the arch of the half-round window, about 1.4 m long, feet towards the pilaster, holding the garland above; looks to the right. Relief depth about 0.25 m. Garlands and scrolls round it are modelled."
+ },
+ {
+  "id": "herm-west-ring-right",
+  "subject": "Herm of a woman",
+  "sculptor": "unknown",
+  "x": -586.88,
+  "z": -818.04,
+  "y": 23.0,
+  "yaw": 214.5,
+  "height": 1.02,
+  "material": "terracotta, pale",
+  "photos": [
+   "ring-corner.jpg",
+   "corner-spring.jpg",
+   "ring-1915.jpg"
+  ],
+  "note": "Bust to below the breast with a garland under it and a small cushion on the head, growing out of a tapering shaft that is modelled already; carries the beam beside the tower window."
+ },
+ {
+  "id": "genius-west-ring-right",
+  "subject": "Winged genius, high relief",
+  "sculptor": "unknown",
+  "x": -586.87,
+  "z": -818.12,
+  "y": 26.25,
+  "yaw": 214.5,
+  "height": 1.0,
+  "material": "terracotta",
+  "photos": [
+   "ring-corner.jpg",
+   "corner-spring.jpg",
+   "ring-1915.jpg"
+  ],
+  "note": "Half lying on the arch of the half-round window, about 1.4 m long, feet towards the pilaster, holding the garland above; looks to the left. Relief depth about 0.25 m. Garlands and scrolls round it are modelled."
+ },
+ {
+  "id": "herm-north-schottengasse-left",
+  "subject": "Herm of a woman",
+  "sculptor": "unknown",
+  "x": -557.15,
+  "z": -832.87,
+  "y": 23.0,
+  "yaw": 124.5,
+  "height": 1.02,
+  "material": "terracotta, pale",
+  "photos": [
+   "schottengasse.jpg",
+   "schottengasse-2006.jpg"
+  ],
+  "note": "Bust to below the breast with a garland under it and a small cushion on the head, growing out of a tapering shaft that is modelled already; carries the beam beside the tower window."
+ },
+ {
+  "id": "genius-north-schottengasse-left",
+  "subject": "Winged genius, high relief",
+  "sculptor": "unknown",
+  "x": -557.12,
+  "z": -832.95,
+  "y": 26.25,
+  "yaw": 124.5,
+  "height": 1.0,
+  "material": "terracotta",
+  "photos": [
+   "schottengasse.jpg",
+   "schottengasse-2006.jpg"
+  ],
+  "note": "Half lying on the arch of the half-round window, about 1.4 m long, feet towards the pilaster, holding the garland above; looks to the right. Relief depth about 0.25 m. Garlands and scrolls round it are modelled."
+ },
+ {
+  "id": "herm-north-schottengasse-right",
+  "subject": "Herm of a woman",
+  "sculptor": "unknown",
+  "x": -558.02,
+  "z": -834.14,
+  "y": 23.0,
+  "yaw": 124.5,
+  "height": 1.02,
+  "material": "terracotta, pale",
+  "photos": [
+   "schottengasse.jpg",
+   "schottengasse-2006.jpg"
+  ],
+  "note": "Bust to below the breast with a garland under it and a small cushion on the head, growing out of a tapering shaft that is modelled already; carries the beam beside the tower window."
+ },
+ {
+  "id": "genius-north-schottengasse-right",
+  "subject": "Winged genius, high relief",
+  "sculptor": "unknown",
+  "x": -557.94,
+  "z": -834.14,
+  "y": 26.25,
+  "yaw": 124.5,
+  "height": 1.0,
+  "material": "terracotta",
+  "photos": [
+   "schottengasse.jpg",
+   "schottengasse-2006.jpg"
+  ],
+  "note": "Half lying on the arch of the half-round window, about 1.4 m long, feet towards the pilaster, holding the garland above; looks to the left. Relief depth about 0.25 m. Garlands and scrolls round it are modelled."
+ },
+ {
+  "id": "spandrel-north-ring-left",
+  "subject": "Reclining figure in a spandrel, relief",
+  "sculptor": "unknown",
+  "x": -561.72,
+  "z": -835.63,
+  "y": 4.35,
+  "yaw": 214.5,
+  "height": 0.92,
+  "material": "terracotta",
+  "photos": [
+   "schottengasse.jpg",
+   "ring-corner.jpg",
+   "schottengasse-south.jpg"
+  ],
+  "note": "Nearly nude figure leaning on the archivolt behind the portal columns, about 1.0 m long, legs hanging down outside; relief depth about 0.15 m. Seen only partly in the photos."
+ },
+ {
+  "id": "spandrel-north-ring-right",
+  "subject": "Reclining figure in a spandrel, relief",
+  "sculptor": "unknown",
+  "x": -563.41,
+  "z": -834.47,
+  "y": 4.35,
+  "yaw": 214.5,
+  "height": 0.92,
+  "material": "terracotta",
+  "photos": [
+   "schottengasse.jpg",
+   "ring-corner.jpg",
+   "schottengasse-south.jpg"
+  ],
+  "note": "Nearly nude figure leaning on the archivolt behind the portal columns, about 1.0 m long, legs hanging down outside; relief depth about 0.15 m. Seen only partly in the photos."
+ },
+ {
+  "id": "spandrel-west-ring-left",
+  "subject": "Reclining figure in a spandrel, relief",
+  "sculptor": "unknown",
+  "x": -585.53,
+  "z": -819.25,
+  "y": 4.35,
+  "yaw": 214.5,
+  "height": 0.92,
+  "material": "terracotta",
+  "photos": [
+   "schottengasse.jpg",
+   "ring-corner.jpg",
+   "schottengasse-south.jpg"
+  ],
+  "note": "Nearly nude figure leaning on the archivolt behind the portal columns, about 1.0 m long, legs hanging down outside; relief depth about 0.15 m. Seen only partly in the photos."
+ },
+ {
+  "id": "spandrel-west-ring-right",
+  "subject": "Reclining figure in a spandrel, relief",
+  "sculptor": "unknown",
+  "x": -587.22,
+  "z": -818.09,
+  "y": 4.35,
+  "yaw": 214.5,
+  "height": 0.92,
+  "material": "terracotta",
+  "photos": [
+   "schottengasse.jpg",
+   "ring-corner.jpg",
+   "schottengasse-south.jpg"
+  ],
+  "note": "Nearly nude figure leaning on the archivolt behind the portal columns, about 1.0 m long, legs hanging down outside; relief depth about 0.15 m. Seen only partly in the photos."
+ },
+ {
+  "id": "spandrel-north-schottengasse-left",
+  "subject": "Reclining figure in a spandrel, relief",
+  "sculptor": "unknown",
+  "x": -556.81,
+  "z": -832.8,
+  "y": 4.35,
+  "yaw": 124.5,
+  "height": 0.92,
+  "material": "terracotta",
+  "photos": [
+   "schottengasse.jpg",
+   "ring-corner.jpg",
+   "schottengasse-south.jpg"
+  ],
+  "note": "Nearly nude figure leaning on the archivolt behind the portal columns, about 1.0 m long, legs hanging down outside; relief depth about 0.15 m. Seen only partly in the photos."
+ },
+ {
+  "id": "spandrel-north-schottengasse-right",
+  "subject": "Reclining figure in a spandrel, relief",
+  "sculptor": "unknown",
+  "x": -557.97,
+  "z": -834.49,
+  "y": 4.35,
+  "yaw": 124.5,
+  "height": 0.92,
+  "material": "terracotta",
+  "photos": [
+   "schottengasse.jpg",
+   "ring-corner.jpg",
+   "schottengasse-south.jpg"
+  ],
+  "note": "Nearly nude figure leaning on the archivolt behind the portal columns, about 1.0 m long, legs hanging down outside; relief depth about 0.15 m. Seen only partly in the photos."
+ },
+ {
+  "id": "spandrel-main-left",
+  "subject": "Reclining figure in a spandrel, relief",
+  "sculptor": "unknown",
+  "x": -573.29,
+  "z": -827.26,
+  "y": 4.4,
+  "yaw": 214.5,
+  "height": 0.92,
+  "material": "terracotta",
+  "photos": [
+   "schottengasse.jpg",
+   "ring-corner.jpg",
+   "schottengasse-south.jpg"
+  ],
+  "note": "Nearly nude figure leaning on the archivolt behind the portal columns, about 1.0 m long, legs hanging down outside; relief depth about 0.15 m. Seen only partly in the photos."
+ },
+ {
+  "id": "spandrel-main-right",
+  "subject": "Reclining figure in a spandrel, relief",
+  "sculptor": "unknown",
+  "x": -575.31,
+  "z": -825.87,
+  "y": 4.4,
+  "yaw": 214.5,
+  "height": 0.92,
+  "material": "terracotta",
+  "photos": [
+   "schottengasse.jpg",
+   "ring-corner.jpg",
+   "schottengasse-south.jpg"
+  ],
+  "note": "Nearly nude figure leaning on the archivolt behind the portal columns, about 1.0 m long, legs hanging down outside; relief depth about 0.15 m. Seen only partly in the photos."
+ }
+]

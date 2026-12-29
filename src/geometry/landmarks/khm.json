@@ -1,0 +1,9 @@
+{
+  "title": "Kunsthistorisches Museum",
+  "kicker": "Gottfried Semper and Karl von Hasenauer, 1871–1891",
+  "about": "Art collections of the Habsburgs, from Egypt to Bruegel and Velázquez. Gottfried Semper and Karl von Hasenauer planned it as one of two equal museums facing each other across Maria-Theresien-Platz. Athena, the patron of the arts, stands on the dome; artists and founders of art stand on the parapets.",
+  "at": [-609, 263],
+  "reach": 110,
+  "replaces": ["context-1374", "context-1369", "context-1375", "context-1378", "context-1377", "context-1371", "context-1372", "context-1373", "context-1376", "context-1370"],
+  "view": { "x": -618, "z": 252, "zoom": 2.9, "azimuth": -40, "tilt": 30 }
+}
