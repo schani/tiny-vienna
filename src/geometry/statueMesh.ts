@@ -32,7 +32,7 @@ statueMaterial.onBeforeCompile = (shader) => {
 {
   // three lamps in the pavement around it, one of them stronger than the others
   vec3 to = inverseTransformDirection( normal, viewMatrix );
-  float lit = 0.05 + 1.5 * max( 0.0, dot( to, vec3( 0.66, - 0.40, 0.63 ) ) ) + 0.7 * max( 0.0, dot( to, vec3( - 0.85, - 0.40, 0.34 ) ) ) + 0.4 * max( 0.0, dot( to, vec3( 0.10, - 0.36, - 0.93 ) ) );
+  float lit = 0.04 + 0.95 * max( 0.0, dot( to, vec3( 0.66, - 0.40, 0.63 ) ) ) + 0.42 * max( 0.0, dot( to, vec3( - 0.85, - 0.40, 0.34 ) ) ) + 0.22 * max( 0.0, dot( to, vec3( 0.10, - 0.36, - 0.93 ) ) );
   totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.74, 0.42) * uGlow * lit;
 }`);
 };
