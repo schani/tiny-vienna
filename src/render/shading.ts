@@ -599,7 +599,8 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
         c *= vec3( 0.8, 0.74, 0.66 ) * s.tone;
 #else
         s = gScan( S_GUSS, p, ax, ay, roam.r );
-        c *= vec3( 0.9 ) * s.tone * s.tone;
+        // poured years ago: a third of the light, not the half that fresh concrete throws back
+        c *= vec3( 0.68, 0.665, 0.63 ) * s.tone * s.tone;
         s.slope *= 0.6;
 #endif
         c *= mix( 0.6, 1.0, s.open );

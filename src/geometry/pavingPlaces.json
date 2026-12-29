@@ -7,5 +7,6 @@
   { "place": "In der Burg", "at": [-368, -172], "within": 75, "type": ["FZ"], "belag": ["GP"], "key": "burg", "seen": "in-der-burg/3" },
   { "place": "Michaelerplatz: carriageway and cab stand of large setts where the survey says concrete", "at": [-262, -212], "within": 60, "road": true, "belag": ["ZB"], "key": "sett", "seen": "michaelerplatz" },
   { "place": "Bognergasse: small stones twice as long as wide", "at": [-128, -450], "within": 52, "type": ["FZ"], "belag": ["GP"], "key": "paver", "seen": "bognergasse/1" },
-  { "place": "Kohlmarkt: slabs of pale granite where the survey says bricks of concrete", "at": [-185, -305], "within": 75, "belag": ["HS"], "key": "granite", "seen": "kohlmarkt" }
+  { "place": "Kohlmarkt: slabs of pale granite where the survey says bricks of concrete", "at": [-185, -305], "within": 75, "belag": ["HS"], "key": "granite", "seen": "kohlmarkt" },
+  { "place": "Neuer Markt: slabs of one grey from wall to wall since the garage was built under it", "at": [38, 20], "within": 95, "road": true, "belag": ["GP", "SB", "ZB", "ZP"], "key": "neumarkt", "seen": "neuer-markt/5" }
 ]

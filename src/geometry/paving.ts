@@ -49,6 +49,8 @@ export const PAVING = {
   burg: { course: 0.37, length: 0.58, stray: [0.12, 0.3], joint: 0.011, worn: 0.018, round: 0.024, crown: 0.006, deep: 0.018, sunk: 0.011, lean: 0.013, wander: 0.02, tones: ['#9a938b', '#8c847c', '#a29b93', '#857a71', '#968f88', '#a59d92', '#8f8a86', '#9b9084'], bed: '#8d8678', moss: 0.12, old: 0.8, dirt: 0.9 },
   /** Graben: mid-grey slabs in transverse courses (reference/streets/graben/11,15,16.jpg) */
   graben: { course: 0.52, length: 0.95, stray: [0.15, 0.36], joint: 0.007, worn: 0.016, round: 0.022, crown: 0.005, deep: 0.022, sunk: 0.01, lean: 0.011, wander: 0.014, tones: ['#85827b', '#77746e', '#8e8a83', '#6c6964', '#7f7c75', '#8a857c', '#93908a', '#757069'], bed: '#4f4c47', moss: 0.16, old: 0.6, dirt: 1 },
+  /** Neuer Markt: large, evenly cut slabs of 2022, one grey (reference/streets/neuer-markt/5.jpg) */
+  neumarkt: { course: 0.6, length: 1.05, stray: [0.12, 0.3], joint: 0.006, worn: 0.012, round: 0.017, crown: 0.003, deep: 0.018, sunk: 0.006, lean: 0.008, wander: 0.01, tones: ['#716e6a', '#6d6a66', '#75736f', '#696762', '#73706b', '#6f6d69', '#787571', '#6b6865'], bed: '#4a4743', moss: 0.05, old: 0.25, dirt: 0.8 },
   /** Kärntner Straße: patchwork of light and dark granite (reference/streets/kaerntner-strasse/4-6.jpg) */
   kaerntner: { course: 0.57, length: 0.95, stray: [0.2, 0.42], joint: 0.007, worn: 0.016, round: 0.022, crown: 0.005, deep: 0.022, sunk: 0.01, lean: 0.011, wander: 0.014, tones: ['#918d85', '#858179', '#8e8a83', '#7a766f', '#6a6661', '#86817a', '#5c5955', '#96918a'], bed: '#4b4844', moss: 0.12, old: 0.6, dirt: 1 },
   /** Stephansplatz: light granite sprinkled with darker slabs (reference/streets/stephansplatz/3.jpg) */
@@ -272,6 +274,23 @@ void pShade( vec2 to ) {
   }
   pSun = 1.0 - pRelief * clamp( blocked, 0.0, 1.0 );
 }
+/** one stone stands for as many as lie in 2^l by 2^l of them */
+vec3 pHeap( vec2 p, vec2 l ) {
+  vec2 c = p / exp2( l );
+  c.x += 9.0 * pHash( vec2( floor( c.y ), 3.0 + 7.0 * l.y ) ).x;
+  vec4 h = pHash( floor( c ) + 5.3 * l + 0.5 );
+  return pTones[ int( h.y * 7.99 ) ] * ( 0.86 + 0.28 * h.z );
+}
+/**
+ * Stones too small for a pixel, against their mean: the eye goes on seeing rows and single light and dark ones, where a true mean is
+ * one brown. Seen at a slant a pixel covers many rows but only part of a stone's length, so each way has its own measure.
+ */
+vec3 pHeaps( vec2 p ) {
+  vec2 l = max( vec2( 0.0 ), log2( 1.5 * ( abs( pAx ) + abs( pAy ) ) / pStone.yx ) ), lo = floor( l ), t = smoothstep( 0.0, 1.0, l - lo );
+  p /= pStone.yx;
+  vec3 heap = mix( mix( pHeap( p, lo ), pHeap( p, lo + vec2( 1.0, 0.0 ) ), t.x ), mix( pHeap( p, lo + vec2( 0.0, 1.0 ) ), pHeap( p, lo + 1.0 ), t.x ), t.y );
+  return mix( vec3( 1.0 ), heap / ( pMean * 1.12 ), max( 0.3, 1.0 - 0.14 * ( l.x + l.y ) ) );
+}
 vec3 pave( vec2 at ) {
   pReal = gScanOn[ S_GRANITE ];
   float fine = max( length( dFdx( at ) ), length( dFdy( at ) ) );
@@ -367,6 +386,7 @@ vec3 pave( vec2 at ) {
   // but light and dark stones never lie quite evenly: a patch of them is still a little lighter than the next
   vec4 mixed = texture( gGrain, at / ( 128.0 * vec2( pStone.y, pStone.x ) ) + 0.17 );
   vec3 far = pMean * ( 1.0 + 0.4 * ( mixed.r - 0.5 ) + 0.16 * ( wide.r - 0.5 ) ) * mix( vec3( 1.04, 1.0, 0.94 ), vec3( 0.97, 1.0, 1.05 ), mixed.g );
+  if ( near < 1.0 ) far *= pHeaps( pWarp );
   pSlope *= near;
   pRough = mix( 0.9, pRough, near );
   return pPatina( mix( far, color, near ), at, fine, pRough );
