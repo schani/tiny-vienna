@@ -604,6 +604,15 @@ export class Part {
     p.rooms.forEach((r, i) => (this.rooms[at + i] = r));
     p.wares.forEach((r, i) => (this.wares[at + i] = r));
   }
+  /** what is drawn so far moves out with a wall that does not run straight: [x, z] of its corners, 0 beyond the ends of the front; long faces need a corner there */
+  follow(wall: Pt2[], length: number): this {
+    const line: Pt2[] = [[0, 0], ...wall, [length, 0]];
+    for (let i = 0; i < this.pos.length; i += 3) {
+      const x = this.pos[i], k = line.findIndex(([u]) => u > x);
+      if (k > 0) this.pos[i + 2] += line[k - 1][1] + ((line[k][1] - line[k - 1][1]) * (x - line[k - 1][0])) / (line[k][0] - line[k - 1][0]);
+    }
+    return this;
+  }
   /** front from a to b, left to right seen from outside; the part's x starts at a and its +z points out */
   on(a: Pt2, b: Pt2, draw: (p: Part, length: number) => void) {
     const p = new Part();
