@@ -946,8 +946,11 @@ function normals({ pos, soft }: Part): Float32Array {
 /** detail up to these widths in metres goes to meshes of their own, which are left out once it is thinner than a pixel */
 const FINE = [0.065, 0.11, 0.17];
 
-/** meshes of a part, one per surface, tied to a building for the cutaway; without an id main.ts finds the building by position */
-export function meshes(p: Part, data: CityData, id = ''): THREE.Mesh[] {
+/**
+ * Meshes of a part, one per surface, tied to a building for the cutaway; without an id main.ts finds the building by position.
+ * `dress`: another material for a kind of surface.
+ */
+export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string, usual: () => THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => usual()): THREE.Mesh[] {
   const index = data.buildings.findIndex((b) => b.id === id);
   const rgb = new Map<string, number[]>();
   interface Lot { kind: string; fine: number; pos: Growing; nor: Growing; col: Growing; uv: Growing }
@@ -1002,7 +1005,7 @@ export function meshes(p: Part, data: CityData, id = ''): THREE.Mesh[] {
     geo.setAttribute('normal', new THREE.BufferAttribute(nor.take(), 4, true));
     geo.setAttribute('color', new THREE.BufferAttribute(col.take(), 3));
     if (uv.length) geo.setAttribute('uv', new THREE.BufferAttribute(uv.take(), 2));
-    const mesh = new THREE.Mesh(geo, skin(kind));
+    const mesh = new THREE.Mesh(geo, dress(kind, () => skin(kind)));
     mesh.castShadow = !fine || fine === FINE[2];
     mesh.receiveShadow = true;
     if (fine) mesh.userData.fine = fine;
