@@ -23,7 +23,7 @@ import type { Roofs } from './roofModel';
 import type { ShopData } from './shopfronts';
 import { buildStands } from './stands';
 import { fetchKept, keep } from './store';
-import type { RoadsDetail } from './streets';
+import { buildStreets, type RoadsDetail, type Tile } from './streets';
 import { setStreetscapeData, setStreetscapeSurfaces, type StreetscapeData, type StreetscapeResult } from './streetscape';
 import { buildingBase, drape, groundHeight, raiseBuildings, setRelief, type Relief } from './terrain';
 
@@ -56,7 +56,8 @@ export type Work =
   | { kind: 'landmark'; id: string; replaces: string[] }
   /** the pictures all houses share, the stands and the shops in landmarks */
   | { kind: 'shops'; id: string }
-  | { kind: 'ground'; id: string }
+  /** the base with the lawns; with a `tile`, the streets on it */
+  | { kind: 'ground'; id: string; tile: Tile | null }
   /** what stands in the streets */
   | { kind: 'furniture'; id: string }
   /** where one can walk, see life/walkmap.ts */
@@ -134,7 +135,7 @@ export class Workshop {
     // on the page all of it is there
     if (work.kind === 'houses' && typeof window === 'undefined') layCover(cover ?? (await readCover(this.given.files.cover, work.box)));
     const fine = new Map<string, Fine>();
-    const made = work.kind === 'houses' ? this.houses(city, work.records, work.id, fine) : work.kind === 'shops' ? this.shops(city, fine) : work.kind === 'ground' ? await this.ground(city, fine) : work.kind === 'furniture' ? await this.furniture(city, fine) : work.kind === 'walk' ? await this.walk(city) : await this.landmark(city, work, fine);
+    const made = work.kind === 'houses' ? this.houses(city, work.records, work.id, fine) : work.kind === 'shops' ? this.shops(city, fine) : work.kind === 'ground' ? await this.ground(city, work, fine) : work.kind === 'furniture' ? await this.furniture(city, fine) : work.kind === 'walk' ? await this.walk(city) : await this.landmark(city, work, fine);
     const { group, extra, ...rest } = made;
     const lists = { windows: [], hero: [], globes: [], halos: [], ...extra } as Record<'windows' | 'hero' | 'globes' | 'halos', THREE.Material[]>;
     const names = Object.keys(lists) as Array<keyof typeof lists>;
@@ -267,9 +268,9 @@ export class Workshop {
     };
   }
 
-  private async ground({ data, roads }: Open, fine: Map<string, Fine>) {
-    const group = await buildGround(data, roads);
-    await this.lay(group, 'ground', fine);
+  private async ground({ data, roads }: Open, { id, tile }: Work & { kind: 'ground' }, fine: Map<string, Fine>) {
+    const group = tile ? await buildStreets(roads!, data, tile) : await buildGround(data, roads);
+    await this.lay(group, id, fine, tile);
     return { group, extra: {} };
   }
 
@@ -284,9 +285,9 @@ export class Workshop {
     return { group, extra: { globes: [lampGlobeMat], halos: [lampHaloMat] }, lamps: cityLamps(group, lampGlobeMat, [], groundHeight), seats, chairs };
   }
 
-  private async lay(group: THREE.Group, name: string, fine: Map<string, Fine>): Promise<void> {
+  private async lay(group: THREE.Group, name: string, fine: Map<string, Fine>, tile: Tile | null = null): Promise<void> {
     group.updateMatrixWorld(true);
-    await drape(group, (m) => quarter(m).forEach((q) => put(q, `${name} ${squareOf(q)}`, fine, this.site.cell, 'sole')));
+    await drape(group, (m) => quarter(m, tile).forEach((q) => put(q, `${name} ${squareOf(q, tile)}`, fine, this.site.cell, 'sole')));
     group.updateMatrixWorld(true);
   }
 
@@ -313,22 +314,27 @@ function put(m: THREE.Mesh, piece: string, fine: Map<string, Fine>, cell: number
   fine.set(piece, list);
 }
 
-const squareOf = (m: THREE.Mesh): string => {
+/** `tile`: what reaches over its edge stays with the squares in it, or each neighbour would get a sliver */
+const square = (x: number, z: number, tile: Tile | null): string => {
+  if (tile) [x, z] = [Math.max(tile[0], Math.min(tile[2] - 1, x)), Math.max(tile[1], Math.min(tile[3] - 1, z))];
+  return `${Math.floor(x / SQUARE)} ${Math.floor(z / SQUARE)}`;
+};
+const squareOf = (m: THREE.Mesh, tile: Tile | null = null): string => {
   m.geometry.computeBoundingBox();
   const c = m.geometry.boundingBox!.getCenter(new THREE.Vector3()).applyMatrix4(m.matrixWorld);
-  return `${Math.floor(c.x / SQUARE)} ${Math.floor(c.z / SQUARE)}`;
+  return square(c.x, c.z, tile);
 };
 
 /** corners above which a wide mesh is cut */
 const WIDE = 20000;
 /** Cuts a wide mesh along the squares, triangle by triangle. */
-function quarter(m: THREE.Mesh): THREE.Mesh[] {
+function quarter(m: THREE.Mesh, tile: Tile | null = null): THREE.Mesh[] {
   if (!isDense(m, WIDE)) return [m];
   const { geometry: g } = m, n = g.getAttribute('position').count / 3, p = g.getAttribute('position').array, e = m.matrixWorld.elements;
   const of = new Map<string, number[]>();
   for (let t = 0; t < n; t++) {
     const i = t * 9, x = (p[i] + p[i + 3] + p[i + 6]) / 3, y = (p[i + 1] + p[i + 4] + p[i + 7]) / 3, z = (p[i + 2] + p[i + 5] + p[i + 8]) / 3;
-    const key = `${Math.floor((e[0] * x + e[4] * y + e[8] * z + e[12]) / SQUARE)} ${Math.floor((e[2] * x + e[6] * y + e[10] * z + e[14]) / SQUARE)}`;
+    const key = square(e[0] * x + e[4] * y + e[8] * z + e[12], e[2] * x + e[6] * y + e[10] * z + e[14], tile);
     const list = of.get(key);
     if (list) list.push(t);
     else of.set(key, [t]);

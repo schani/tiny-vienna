@@ -1,6 +1,7 @@
 import { mark } from '../render/shading';
 import { bend } from './life/path';
 import * as THREE from 'three';
+import { once } from '../render/recipes';
 import { breath, due } from '../render/breath';
 import { Corners } from './growing';
 import earcut from 'earcut';
@@ -57,13 +58,6 @@ export interface RoadsDetail {
     ramps?: Ramp[];
     rampHoles?: number[][];
   };
-}
-
-export interface StreetsResult {
-  group: THREE.Group;
-  covered: (x: number, z: number) => boolean;
-  /** outlines of everything open below street level */
-  pits: Pt2[][];
 }
 
 const CARRIAGEWAY = new Set(['FF', 'NN', 'TR', 'TS', 'PA', 'OG']);
@@ -195,11 +189,13 @@ function matKey(t: string, m: string, cx: number, cz: number): string {
   }
 }
 
-export async function buildStreets(detail: RoadsDetail, data: CityData): Promise<StreetsResult> {
-  const group = new THREE.Group();
-  group.name = 'streets';
-  const roadY = detail.roadY;
+/** Square of the map; the street builder makes one after the other, so that several workers can share the work. */
+export type Tile = [x0: number, z0: number, x1: number, z1: number];
+/** as far as anything looks beyond its own tile */
+const AROUND = 45;
 
+/** The surveyed surfaces with their paving, those around `tile` or all. */
+async function survey(detail: RoadsDetail, data: CityData, tile: Tile | null) {
   const excavation = detail.features.michaelerExcavation ? unflat(detail.features.michaelerExcavation) : null;
 
   // Graben and Kärntner Straße have their own slab patterns (transverse courses)
@@ -231,17 +227,19 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
   for (const rec of detail.surfaces) {
     if (due()) await breath();
     const [t, m, y, ang, outerFlat, ...holeFlats] = rec;
-    const outer = unflat(outerFlat);
     let x0 = Infinity,
       z0 = Infinity,
       x1 = -Infinity,
       z1 = -Infinity;
-    for (const [x, z] of outer) {
+    for (let i = 0; i < outerFlat.length; i += 2) {
+      const x = outerFlat[i], z = outerFlat[i + 1];
       if (x < x0) x0 = x;
       if (x > x1) x1 = x;
       if (z < z0) z0 = z;
       if (z > z1) z1 = z;
     }
+    if (tile && (x1 < tile[0] - AROUND || z1 < tile[1] - AROUND || x0 > tile[2] + AROUND || z0 > tile[3] + AROUND)) continue;
+    const outer = unflat(outerFlat);
     const cx = (x0 + x1) / 2;
     const cz = (z0 + z1) / 2;
     if (excavation && pip(cx, cz, excavation)) continue;
@@ -263,7 +261,27 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
     surfs.push({ t, m, y, ang: a, outer, holes: holeFlats.map(unflat), bb: [x0, z0, x1, z1], key });
   }
   const index = new SurfaceIndex(surfs);
+  const ramps = detail.features.ramps ?? [];
+  return {
+    surfs, index, excavation,
+    /** outlines of everything open below street level */
+    pits: [...(excavation ? [excavation] : []), ...(detail.features.rampHoles ?? []).map(unflat)],
+    covered: (x: number, z: number): boolean => index.at(x, z) !== null || rampAt(ramps, x, z) !== undefined,
+  };
+}
+export const surveyed = (detail: RoadsDetail, data: CityData) => survey(detail, data, null);
+
+/** Everything on the ground of the streets whose place lies in `tile`. */
+export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Tile): Promise<THREE.Group> {
+  const group = new THREE.Group();
+  group.name = 'streets';
+  const roadY = detail.roadY;
+  const { surfs, index, excavation } = await survey(detail, data, tile);
   const heightAt = (x: number, z: number) => index.at(x, z)?.y ?? null;
+  const [tx0, tz0, tx1, tz1] = tile;
+  const mine = (x: number, z: number) => x >= tx0 && z >= tz0 && x < tx1 && z < tz1;
+  const near = (x: number, z: number) => x > tx0 - AROUND && z > tz0 - AROUND && x < tx1 + AROUND && z < tz1 + AROUND;
+  const own = surfs.filter(({ bb }) => mine((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2));
 
   // curb cuts: lowered sidewalk surface around each SIS Gehsteigabsenkung point
   const cutCells = new Map<number, number[]>();
@@ -328,13 +346,13 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
     return b;
   };
 
-  group.add(buildFlowerBeds(surfs.filter((s) => s.key === 'flower' || s.key === 'shrub').map((s) => ({ outer: s.outer, holes: s.holes, y: s.y, shrubs: s.key === 'shrub' })), surfTex('soil').tex));
+  group.add(buildFlowerBeds(own.filter((s) => s.key === 'flower' || s.key === 'shrub').map((s) => ({ outer: s.outer, holes: s.holes, y: s.y, shrubs: s.key === 'shrub' })), surfTex('soil').tex));
 
   const tmpC = new THREE.Color();
-  for (const s of surfs) {
+  // plants grow on it
+  for (const s of surfs) if (s.key === 'flower' || s.key === 'shrub') s.key = 'soil';
+  for (const s of own) {
     if (due()) await breath();
-    // plants grow on it
-    if (s.key === 'flower' || s.key === 'shrub') s.key = 'soil';
     const metres = isPaving(s.key) ? 1 : surfTex(s.key).metres;
     const ca = Math.cos(s.ang);
     const sa = Math.sin(s.ang);
@@ -397,18 +415,30 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
   const gullyAt: Array<[number, number, number]> = [];
   let runDist = 0;
   let nextGully = 9;
+  /** metres of kerb so far; counted over the whole city, or the joints would not go on from tile to tile */
+  let stones = 0;
+  /** the last number: `stones` where it begins */
   const wallList: number[][] = [];
   for (let i = 0; i < W.length; i += 7) {
-    const w = W.slice(i, i + 7);
-    const L = Math.hypot(w[2] - w[0], w[3] - w[1]);
-    if (L > 0.6 && (nearCut(w[0], w[1]) || nearCut(w[2], w[3]) || nearCut((w[0] + w[2]) / 2, (w[1] + w[3]) / 2))) {
-      const k = Math.ceil(L / 0.4);
-      for (let j = 0; j < k; j++) {
-        const t0 = j / k,
-          t1 = (j + 1) / k;
-        wallList.push([w[0] + (w[2] - w[0]) * t0, w[1] + (w[3] - w[1]) * t0, w[0] + (w[2] - w[0]) * t1, w[1] + (w[3] - w[1]) * t1, w[4], w[5], w[6]]);
+    const [ax, az, bx, bz, lo, hi, kind] = [W[i], W[i + 1], W[i + 2], W[i + 3], W[i + 4], W[i + 5], W[i + 6]];
+    const L = Math.hypot(bx - ax, bz - az), from = stones;
+    if (L < 1e-3) continue;
+    stones += L;
+    if (kind === 0 && hi - lo > 0.08) {
+      runDist += L;
+      while (runDist > nextGully) {
+        const t = 1 - (runDist - nextGully) / L;
+        const gx = ax + (bx - ax) * t + ((bz - az) / L) * 0.32, gz = az + (bz - az) * t - ((bx - ax) / L) * 0.32;
+        if (t >= 0 && t <= 1 && mine(gx, gz)) gullyAt.push([gx, gz, Math.atan2(bz - az, bx - ax)]);
+        nextGully += 18 + hash(ax, az) * 14;
       }
-    } else wallList.push(w);
+    }
+    if (!near((ax + bx) / 2, (az + bz) / 2)) continue;
+    const k = L > 0.6 && (nearCut(ax, az) || nearCut(bx, bz) || nearCut((ax + bx) / 2, (az + bz) / 2)) ? Math.ceil(L / 0.4) : 1;
+    for (let j = 0; j < k; j++) {
+      const [t0, t1] = [j / k, (j + 1) / k];
+      wallList.push([ax + (bx - ax) * t0, az + (bz - az) * t0, ax + (bx - ax) * t1, az + (bz - az) * t1, lo, hi, kind, from + L * t0]);
+    }
   }
   // inward normals of the walls that meet in a point, for mitred corners
   const corner = (x: number, z: number, kind: number) => `${Math.round(x * 50)}|${Math.round(z * 50)}|${kind}`;
@@ -426,8 +456,6 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
     const q = sx * sx + sz * sz;
     return q < 0.7 ? [n[0] * w, n[1] * w] : [(sx * 2 * w) / q, (sz * 2 * w) / q];
   };
-  /** metres of kerb so far */
-  let stones = 0;
   /** the stones have moved out of line, and sunk, by up to a centimetre */
   const shoved = (x: number, z: number) => 0.016 * hash(x * 1.7, z * 1.3);
   const sunk = (x: number, z: number) => 0.012 * (hash(z * 2.1, x * 0.9) - 0.6);
@@ -444,7 +472,8 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
       curb.tri(a, c, D, [u0, v[k - 1], u1, v[k], ud, vd], col, n[k - 1], n[k], nd);
     }
   };
-  for (const [ax, az, bx, bz, lo, hi, kind] of wallList) {
+  for (const [ax, az, bx, bz, lo, hi, kind, stones] of wallList) {
+    if (!mine((ax + bx) / 2, (az + bz) / 2)) continue;
     if (due()) await breath();
     const L = Math.hypot(bx - ax, bz - az);
     if (L < 1e-3) continue;
@@ -480,19 +509,6 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
       }
       u = stones + L * t;
       from = profile;
-    }
-    stones += L;
-    if (kind === 0 && hi - lo > 0.08) {
-      runDist += L;
-      while (runDist > nextGully) {
-        const t = 1 - (runDist - nextGully) / L;
-        if (t >= 0 && t <= 1) {
-          const gx = ax + (bx - ax) * t - inx * 0.32;
-          const gz = az + (bz - az) * t - inz * 0.32;
-          gullyAt.push([gx, gz, Math.atan2(dz, dx)]);
-        }
-        nextGully += 18 + hash(ax, az) * 14;
-      }
     }
   }
   const cm = curb.mesh(pavingMaterial('kerb'));
@@ -577,7 +593,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
   for (const z of detail.zebras) {
     const r = unflat(z);
     const [cx, cz] = centroid(r);
-    poly(white, r, paintY(cx, cz));
+    if (mine(cx, cz)) poly(white, r, paintY(cx, cz));
   }
 
   // dashed lane lines (3 m line / 3 m gap, as measured on the Ring)
@@ -596,7 +612,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
         if (inDash) {
           const p0: Pt2 = [a[0] + ((b[0] - a[0]) * t) / L, a[1] + ((b[1] - a[1]) * t) / L];
           const p1: Pt2 = [a[0] + ((b[0] - a[0]) * (t + step)) / L, a[1] + ((b[1] - a[1]) * (t + step)) / L];
-          stroke(white, p0, p1, 0.15, paintY(p0[0], p0[1]));
+          if (mine(...p0)) stroke(white, p0, p1, 0.15, paintY(p0[0], p0[1]));
         }
         t += step;
         phase = (phase + step) % 6;
@@ -623,6 +639,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
     [[-0.8, -0.3], [-0.45, -0.85], [-0.1, -0.3]],
   ];
   for (const [x, z, a, kind] of detail.arrows) {
+    if (!mine(x, z)) continue;
     const fx = Math.cos(a),
       fz = Math.sin(a);
     const lx = fz,
@@ -656,6 +673,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
     Z: [[0, 1, 1, 1, 0, 0, 1, 0]],
   };
   for (const [x, z, a, text, w, h] of detail.orthoPaint?.words ?? []) {
+    if (!mine(x, z)) continue;
     const fx = Math.cos(a),
       fz = Math.sin(a);
     const rx = -fz,
@@ -684,6 +702,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
   for (const s of detail.edgeLines ?? []) {
     const a: Pt2 = [s[0], s[1]],
       b: Pt2 = [s[2], s[3]];
+    if (!mine((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) continue;
     const dx = b[0] - a[0],
       dz = b[1] - a[1];
     const L = Math.hypot(dx, dz);
@@ -699,13 +718,13 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
     for (const s of detail.orthoPaint?.[key] ?? []) {
       const mx = (s[0] + s[2]) / 2,
         mz = (s[1] + s[3]) / 2;
-      const sf = index.at(mx, mz);
+      const sf = mine(mx, mz) && index.at(mx, mz);
       if (!sf || !(CARRIAGEWAY.has(sf.t) || sf.key === 'gravel')) continue;
       stroke(b, [s[0], s[1]], [s[2], s[3]], s[4], sf.y + 0.011, col);
     }
   }
 
-  for (const s of detail.stopLines) stroke(white, [s[0], s[1]], [s[2], s[3]], 0.5, paintY((s[0] + s[2]) / 2, (s[1] + s[3]) / 2));
+  for (const s of detail.stopLines) if (mine((s[0] + s[2]) / 2, (s[1] + s[3]) / 2)) stroke(white, [s[0], s[1]], [s[2], s[3]], 0.5, paintY((s[0] + s[2]) / 2, (s[1] + s[3]) / 2));
 
   // bicycle markings
   const bikePicto = (x: number, z: number, a: number, y: number) => {
@@ -733,6 +752,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
   for (const lane of (detail.redBikeLanes ?? []).map(unflat))
     lane.slice(1).forEach((b, i) => {
       const a = lane[i];
+      if (!mine((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) return;
       const y = paintY((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
       stroke(red, a, b, 1.9, y - 0.002, RED);
       if (i % 3 === 1) bikePicto(a[0], a[1], Math.atan2(b[1] - a[1], b[0] - a[0]), y + 0.002);
@@ -747,7 +767,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
         const a = pts[i],
           b = pts[i + 1];
         const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        if (L < 0.2) continue;
+        if (L < 0.2 || !mine((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) continue;
         const dx = (b[0] - a[0]) / L,
           dz = (b[1] - a[1]) / L;
         const nx = -dz,
@@ -781,7 +801,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
         while (acc < L) {
           const x = a[0] + ((b[0] - a[0]) * acc) / L,
             z = a[1] + ((b[1] - a[1]) * acc) / L;
-          const s = index.at(x, z);
+          const s = mine(x, z) ? index.at(x, z) : null;
           if (s?.key === 'bikegreen') {
             const disc: Pt2[] = [];
             for (let k = 0; k < 40; k++) disc.push([x + Math.cos((k / 40) * Math.PI * 2) * 0.95, z + Math.sin((k / 40) * Math.PI * 2) * 0.95]);
@@ -802,7 +822,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
     for (let i = 0; i < r.length; i++) {
       const a = r[i],
         b = r[(i + 1) % r.length];
-      stroke(white, a, b, w, paintY(a[0], a[1]) - 0.006, col);
+      if (mine(...a)) stroke(white, a, b, w, paintY(a[0], a[1]) - 0.006, col);
     }
   };
   outline(detail.features.magdalena, new THREE.Color('#6f6b66'), 0.22);
@@ -811,6 +831,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
   // Stephansplatz: dark Latin crosses inlaid in the granite (former cemetery)
   const CROSS = new THREE.Color('#5c5955');
   for (const [x, z, a] of detail.features.crosses ?? []) {
+    if (!mine(x, z)) continue;
     const fx = Math.cos(a),
       fz = Math.sin(a);
     const y = paintY(x, z) - 0.006;
@@ -819,7 +840,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
   }
 
   // Michaelerplatz: elliptical granite disc with radial joints and a radially laid rim band
-  if (detail.features.disc) {
+  if (detail.features.disc && mine(detail.features.disc[0], detail.features.disc[1])) {
     const [ex, ez, ea, eb] = detail.features.disc;
     const onDisc = (x: number, z: number) => {
       if (excavation && pip(x, z, excavation)) return false;
@@ -884,6 +905,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
       const rail = offs(side);
       const gr = offs(side - Math.sign(side) * 0.06);
       for (let i = 0; i < rail.length - 1; i++) {
+        if (!mine(...pts[i])) continue;
         const y = paintY(rail[i][0], rail[i][1]) - 0.002;
         stroke(steel, rail[i], rail[i + 1], 0.08, y, STEEL);
         stroke(groove, gr[i], gr[i + 1], 0.05, y + 0.001, GROOVE);
@@ -909,6 +931,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
   for (const hf of detail.humps) {
     const r = unflat(hf);
     const [cx, cz] = centroid(r);
+    if (!mine(cx, cz)) continue;
     const base = heightAt(cx, cz) ?? roadY;
     const top = base + 0.05;
     const flat: number[] = [];
@@ -1001,7 +1024,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
         const side = (hash(a[0] + acc, a[1]) - 0.5) * 2.2;
         const x = a[0] + (b[0] - a[0]) * t - dz * side,
           z = a[1] + (b[1] - a[1]) * t + dx * side;
-        const s = index.at(x, z);
+        const s = mine(x, z) ? index.at(x, z) : null;
         if (s && (CARRIAGEWAY.has(s.t) || s.t === 'FZ')) {
           if (ped || s.t === 'FZ') lid(x, z, Math.atan2(dz, dx), 0.62, 0.62, 2, s.y + 0.006);
           else lid(x, z, 0, 0.33, 0, 1, s.y + 0.006, true);
@@ -1012,10 +1035,10 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
     }
   }
   for (const t of data.trees) {
-    const s = index.at(t.x, t.z);
+    const s = mine(t.x, t.z) ? index.at(t.x, t.z) : null;
     if (s && !SOFT.has(s.key) && !CARRIAGEWAY.has(s.t)) lid(t.x, t.z, 0, 1.4, 1.4, 3, s.y + 0.007);
   }
-  const ironMat = new THREE.MeshStandardMaterial({ map: castIronAtlas(), roughness: 0.6, metalness: 0.3 });
+  const ironMat = new THREE.MeshStandardMaterial({ map: once('cast-iron', castIronAtlas), roughness: 0.6, metalness: 0.3 });
   const im = iron.mesh(ironMat);
   if (im) {
     im.name = 'cast-iron';
@@ -1024,26 +1047,28 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
 
   if (due()) await breath();
   const flow = getStreetscapeData();
+  /** whether a line gets into the tile */
+  const passes = (pts: Pt2[]) => pts.some(([x, z], i) => { const [u, v] = pts[Math.max(0, i - 1)]; return Math.max(x, u) > tx0 && Math.min(x, u) < tx1 && Math.max(z, v) > tz0 && Math.min(z, v) < tz1; });
   group.add(
     buildGrime({
       kerbs: wallList.filter(([, , , , lo, hi, kind]) => kind === 0 && hi > lo),
-      roads: data.roads.filter((r) => carKinds.has(r.kind)),
-      houses: data.buildings.filter((b) => b.minH < 1).map((b) => b.outer),
-      trees: data.trees.map((t) => [t.x, t.z]),
+      roads: data.roads.filter((r) => carKinds.has(r.kind) && passes(r.pts)),
+      houses: data.buildings.filter((b) => b.minH < 1 && b.outer.some(([x, z]) => near(x, z))).map((b) => b.outer),
+      trees: data.trees.filter((t) => near(t.x, t.z)).map((t) => [t.x, t.z]),
       bins: (flow?.bins ?? []).map(([x, z]) => [x, z]),
       benches: (flow?.benches ?? []).map(([x, z]) => [x, z]),
       at: (x, z) => {
-        const s = index.at(x, z);
+        const s = mine(x, z) ? index.at(x, z) : null;
         return s && { y: s.y, driven: CARRIAGEWAY.has(s.t), parking: s.t === 'PA', soft: SOFT.has(s.key) };
       },
     })
   );
 
   if (due()) await breath();
-  if (excavation) group.add(buildExcavation(excavation, heightAt, detail.features));
-  if (detail.features.ramps) group.add(buildRamps(detail.features.ramps));
-
-  return { group, covered: (x, z) => index.at(x, z) !== null || rampAt(detail.features.ramps ?? [], x, z) !== undefined, pits: [...(excavation ? [excavation] : []), ...(detail.features.rampHoles ?? []).map(unflat)] };
+  if (excavation && mine(...excavation[0])) group.add(buildExcavation(excavation, heightAt, detail.features));
+  const ramps = (detail.features.ramps ?? []).filter((r) => mine(r.path[0], r.path[1]));
+  if (ramps.length) group.add(buildRamps(ramps));
+  return group;
 }
 
 // Michaelerplatz: open Roman and medieval excavation (Hans Hollein, 1991): granite-clad pit with a rounded

@@ -6,7 +6,7 @@ import { edgeDepth, OUTLINE, OUTLINE_BOX, outlineAt } from '../outline';
 import { setShapes } from '../render/detail';
 import { CLOSE, instanced, type Xf } from './kit';
 import { buildStreetscape, buildTableFor, getStreetscapeData, type StreetscapeResult } from './streetscape';
-import { buildStreets, type RoadsDetail } from './streets';
+import { surveyed, type RoadsDetail } from './streets';
 import { bikeGreenTex, grassTex, gravelTex, shared, smooth, type SurfaceTex } from './streetTextures';
 import { pavingMaterial } from './paving';
 import { bush, plantMat } from './trees';
@@ -312,8 +312,7 @@ function isParkWalkway(pts: Pt2[]): boolean {
 export async function buildGround(data: CityData, detail: RoadsDetail | null = null): Promise<THREE.Group> {
   const group = new THREE.Group();
   group.name = 'ground';
-  const streets = detail ? await buildStreets(detail, data) : null;
-  if (streets) group.add(streets.group);
+  const streets = detail ? await surveyed(detail, data) : null;
   const covered = (pts: Pt2[], frac: number) => {
     if (!streets) return false;
     let n = 0,

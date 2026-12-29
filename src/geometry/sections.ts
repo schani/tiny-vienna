@@ -8,6 +8,8 @@ import type { Builders } from './builders';
 import type { Box } from './cover';
 import { SQUARE } from './houseWorks';
 import { unpack } from './parcel';
+import { MIDDLE } from '../outline';
+import type { RoadsDetail } from './streets';
 import { buildingBase } from './terrain';
 import type { Built, Fine, PieceNote, Work } from './works';
 
@@ -41,6 +43,20 @@ export function squares(records: BuildingRecord[], skip: Set<number>): Section[]
     const points = list.flatMap((i) => records[i].outer);
     return { work: { kind: 'houses', id, records: list, box: boxOf(points) }, records: list, ...round(points) };
   });
+}
+
+/** metres along the sides of the tiles the streets are laid in: whole squares */
+const TILE = 2 * SQUARE;
+/** The base of the map, then the streets tile by tile. */
+export function grounds(roads: RoadsDetail | null): Section[] {
+  const { x, z, r } = MIDDLE, used = new Set((roads?.surfaces ?? []).map(([, , , , ring]) => `${Math.floor(ring[0] / TILE)} ${Math.floor(ring[1] / TILE)}`));
+  return [
+    { work: { kind: 'ground', id: 'ground', tile: null }, x, z, reach: r, records: [] },
+    ...[...used].map((key): Section => {
+      const [x0, z0] = key.split(' ').map((v) => +v * TILE);
+      return { work: { kind: 'ground', id: `ground ${key}`, tile: [x0, z0, x0 + TILE, z0 + TILE] }, x: x0 + TILE / 2, z: z0 + TILE / 2, reach: TILE * Math.SQRT1_2, records: [] };
+    }),
+  ];
 }
 
 const middle = (b: BuildingRecord) => [0, 1].map((k) => b.outer.reduce((s, p) => s + p[k], 0) / b.outer.length);
@@ -153,7 +169,7 @@ export class Sections {
   /** what is in view first, from the middle outwards; then the rest */
   private order(s: Section): number {
     if (s.work.kind === 'shops') return -2;
-    if (s.work.kind === 'ground' || s.work.kind === 'furniture') return -1;
+    if (s.work.id === 'ground' || s.work.kind === 'furniture') return -1;
     // people come once the houses in view stand
     if (s.work.kind === 'walk') return 1500;
     const [now, ...next] = this.host.views();

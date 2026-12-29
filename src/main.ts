@@ -31,7 +31,7 @@ import { buildLivingCity, type FollowMode } from './geometry/living';
 import { buildTrees } from './geometry/trees';
 import { LANDMARK_FILES, landmarkSections, REPLACED } from './geometry/heroes';
 import { Builders } from './geometry/builders';
-import { Sections, share, squares, type Host, type Section, type View } from './geometry/sections';
+import { grounds, Sections, share, squares, type Host, type Section, type View } from './geometry/sections';
 import { fetchKept, keep, tidy } from './geometry/store';
 import type { Built, FileName, Files, Work } from './geometry/works';
 import replaced from './geometry/replaced.json';
@@ -185,7 +185,7 @@ async function init() {
   const landmarks = landmarkSections();
   share(landmarks, records, records.flatMap((b, i) => (heroSkipIds.has(b.id) ? [i] : [])));
   const everywhere = { x: 0, z: 0, reach: 1e4, records: [] };
-  const list: Section[] = [{ work: { kind: 'shops', id: 'shops' }, ...everywhere }, { work: { kind: 'ground', id: 'ground' }, ...everywhere }, { work: { kind: 'furniture', id: 'furniture' }, ...everywhere }, { work: { kind: 'walk', id: 'walk' }, ...everywhere }, ...squares(records, skip), ...landmarks];
+  const list: Section[] = [{ work: { kind: 'shops', id: 'shops' }, ...everywhere }, { work: { kind: 'furniture', id: 'furniture' }, ...everywhere }, { work: { kind: 'walk', id: 'walk' }, ...everywhere }, ...grounds(roadsDetail), ...squares(records, skip), ...landmarks];
   builders.tell({ do: 'site', site: { relief: getRelief(), skip, replaced: REPLACED, clearings, cell, mark: `${cell} ${near ?? ''}` } });
   void tidy();
   // messages only reach a new worker once the page has been idle for a moment
