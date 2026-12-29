@@ -114,12 +114,19 @@ const landing = (b: Body, g: Glide, u: number, side: number): Pt2 => {
   const [tx, tz] = turned(side, AHEAD * g.step, yaw);
   return [x + tx, z + tz];
 };
-/** the shader's bStride: a foot after `age` seconds, and how many steps ago it came down */
+/** the shader's bStride: a foot after `age` seconds, less than four steps, and how many steps ago it came down */
 const footAt = (b: Body, g: Glide, i: 0 | 1, half: number, age: number): [number, number, number] => {
-  const was = (g.phase + i) % 2, u = was + (b.speed * age) / g.step;
-  if (u <= LIFTS) return [g.x[i], g.z[i], u];
-  const [x, z] = landing(b, g, was, i ? half : -half), e = ease(Math.min(1, (u - LIFTS) / SWING));
-  return [g.x[i] + (x - g.x[i]) * e, g.z[i] + (z - g.z[i]) * e, u];
+  const side = i ? half : -half;
+  let was = (g.phase + i) % 2, u = was + (b.speed * age) / g.step, from: Pt2 = [g.x[i], g.z[i]];
+  if (u > 2) {
+    // down by now, and soon up again
+    from = landing(b, g, was, side);
+    was -= 2;
+    u -= 2;
+  }
+  if (u <= LIFTS) return [...from, u];
+  const [x, z] = landing(b, g, was, side), e = ease(Math.min(1, (u - LIFTS) / SWING));
+  return [from[0] + (x - from[0]) * e, from[1] + (z - from[1]) * e, u];
 };
 
 const ageOf = (g: Glide) => (Math.fround(bodyClock.value) - Math.fround(g.since) + CLOCK) % CLOCK;

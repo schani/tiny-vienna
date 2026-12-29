@@ -151,7 +151,7 @@ export const PLACES: Record<string, [number, number, number, number]> = {
   'spandrel-main-left': [-573.29, -827.26, 4.4, 214.5],
   'spandrel-main-right': [-575.31, -825.87, 4.4, 214.5],
   // postsparkasse
-  'attic-south': [829.45, -417.1, 26.05, 88.3],
-  'attic-north': [830.28, -445.55, 26.05, 88.3],
+  'attic-south': [829.3, -417.4, 26.05, 88.3],
+  'attic-north': [830.16, -445.38, 26.05, 88.3],
 };
 export default [];

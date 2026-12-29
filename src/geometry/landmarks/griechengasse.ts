@@ -189,6 +189,6 @@ export default (data: CityData): HeroModuleResult => {
   hull(p, A, (q, l) => q.wall(CREAM, 0, l, 0, 17.2, [], 0, 0), [0, 1]);
   hull(p, H8, (q, l) => plainRows(q, l, { wall: grey, sash: '#e8e6df', bay: 3, rows: [[5, 6.7, 1.1], [8.4, 10.1, 1.1], [11.8, 13.5, 1.1], [15.2, 16.9, 1.1]], top: 20.5 }), [0, 1, 2, 3, 4]);
   hull(p, H6, (q, l) => (l > 4 ? plainRows(q, l, { wall: grey, sash: '#e8e6df', bay: 3, rows: Array.from({ length: 8 }, (_, i): [number, number, number] => [1.4 + i * 3.25, 3.1 + i * 3.25, 1.2]), top: 27.4 }) : q.wall(grey, 0, l, 0, 31.4, [], 0, 0)), [0, 1, 2, 3, 4, 5, 6]);
-  for (const c of COURTS) hull(p, [...c].reverse(), (q, l) => q.wall('#d8c9a4', 0, l, 0, 15.9, [], 0, 0));
-  return done('griechengasse', p, data, 'context-984');
+  for (const c of COURTS) hull(p, c, (q, l) => q.wall('#d8c9a4', 0, l, 0, 15.9, [], 0, 0), undefined, true);
+  return done('griechengasse', p, data, 'context-984', 0.2);
 };

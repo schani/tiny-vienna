@@ -5,8 +5,8 @@ import { spline } from '../lib/head.ts';
 import type { Sculpt } from '../lib/sculpt.ts';
 import { works } from '../lib/work.ts';
 import { boss, cable, festoon, leaf, moulding, net, plate, scroll, type P2 } from '../ornament.ts';
-import { SIDES, D2R, buttons, coat, crease, face, headOf, man, mass, pose, ribbonWall, say, shoe, sleeve, stud, tress, trousers, veil, vest, type Pose, type Posed, type V2 } from './park-lib.ts';
-import { archLine, column, pressedAt, relief, ribbon, strip, sweep } from './rest-lib.ts';
+import { SIDES, D2R, buttons, coat, comb, crease, face, headOf, man, mass, pose, ribbonWall, say, shoe, sleeve, stud, tress, trousers, veil, vest, type Pose, type Posed, type V2 } from './park-lib.ts';
+import { onlyNear, archLine, column, pressedAt, relief, ribbon, strip, sweep } from './rest-lib.ts';
 
 /** Grillparzer monument in the Volksgarten: temple front with the seated poet (Kundmann), curved walls with six reliefs (Weyr), architecture by Hasenauer. */
 const G = '#b9b6b0', L = '#c9c6bf', M = 'marble', X0 = 2.3, R = 4.1, CZ = 4.1;
@@ -42,7 +42,7 @@ function wing(s: Sculpt, q: 1 | -1) {
     const top = archLine(0.46, 3.99, 12), base = top.map(([x]): V2 => [x, 3.83]);
     ribbonWall(s, base, top, -0.45, 0.45, G);
     moulding(s, [[-0.46, 3.84], ...[...top].reverse(), [0.46, 3.84]] as P2[], 0.45, [[0.05, 0], [0.05, 0.05], [0.0, 0.07], [-0.05, 0.05], [-0.06, 0]], { m: G });
-    s.nearOnly(() => { s.at({ pos: [0, 4.12, 0.45], scale: 0.5 }, () => s.piece(() => { s.ell([0, 0, 0], [0.13, 0.18, 0.1], { k: 0.02 }); for (const e of SIDES) { s.ball([e * 0.05, 0.03, 0.09], 0.024, { k: 0.01, cut: true }); s.ell([e * 0.05, 0.03, 0.08], [0.022, 0.012, 0.014], { k: 0.004 }); s.tube([[0, 0.17, 0.05], [e * 0.13, 0.14, 0.04], [e * 0.19, -0.05, 0.03], [e * 0.15, -0.22, 0.02]], [0.05, 0.055, 0.05, 0.03], { k: 0.02 }); } s.limb([0, 0.05, 0.1], [0, -0.03, 0.12], 0.014, 0.022, { k: 0.01 }); s.ell([0, -0.085, 0.09], [0.04, 0.012, 0.02], { k: 0.008 }); s.ball([0, -0.14, 0.06], 0.05, { k: 0.02 }); }, 0.02)); for (const e of SIDES) for (let i = 0; i < 5; i++) { const a = (i * 32 - 10) * D2R; leaf(s, [e * 0.12, 4.0 + 0.03 * i, 0.46], norm([e * Math.cos(a), Math.sin(a), 0]), [0, 0, 1], 0.24, 0.045, { m: G }); } });
+    onlyNear(s, () => { s.at({ pos: [0, 4.12, 0.45], scale: 0.5 }, () => s.piece(() => { s.ell([0, 0, 0], [0.13, 0.18, 0.1], { k: 0.02 }); for (const e of SIDES) { s.ball([e * 0.05, 0.03, 0.09], 0.024, { k: 0.01, cut: true }); s.ell([e * 0.05, 0.03, 0.08], [0.022, 0.012, 0.014], { k: 0.004 }); s.tube([[0, 0.17, 0.05], [e * 0.13, 0.14, 0.04], [e * 0.19, -0.05, 0.03], [e * 0.15, -0.22, 0.02]], [0.05, 0.055, 0.05, 0.03], { k: 0.02 }); } s.limb([0, 0.05, 0.1], [0, -0.03, 0.12], 0.014, 0.022, { k: 0.01 }); s.ell([0, -0.085, 0.09], [0.04, 0.012, 0.02], { k: 0.008 }); s.ball([0, -0.14, 0.06], 0.05, { k: 0.02 }); }, 0.02)); for (const e of SIDES) for (let i = 0; i < 5; i++) { const a = (i * 32 - 10) * D2R; leaf(s, [e * 0.12, 4.0 + 0.03 * i, 0.46], norm([e * Math.cos(a), Math.sin(a), 0]), [0, 0, 1], 0.24, 0.045, { m: G }); } });
     trophy(s, q);
   });
 }
@@ -134,7 +134,7 @@ function putti(s: Sculpt) {
 }
 
 function poet(s: Sculpt) {
-  s.nearTris = 60000; s.farTris = 3500;
+  s.nearTris = 62000; s.farTris = 3500;
   const box = (w: number, z0: number, z1: number, y0: number, y1: number, w1 = w, e = 0, m = G) => s.frustum([[-w / 2, z0], [w / 2, z0], [w / 2, z1], [-w / 2, z1]], [[-w1 / 2, z0], [w1 / 2, z0], [w1 / 2, z1 + e], [-w1 / 2, z1 + e]], y0, y1, m);
   box(1.28, -0.4, 1.36, 0.29, 0.46); box(1.26, -0.4, 1.34, 0.46, 0.56, 1.12, -0.07); box(1.1, -0.4, 1.26, 0.56, 1.36); box(1.1, -0.4, 1.26, 1.36, 1.42, 1.22, 0.06); box(1.24, -0.4, 1.33, 1.42, 1.51); box(1.18, -0.4, 1.3, 1.51, 1.62, 1.08, -0.05); box(1.06, -0.4, 1.24, 1.62, 1.74);
   box(1.0, -0.4, 1.2, 1.74, 2.01, 1.0, 0, M);
@@ -143,11 +143,11 @@ function poet(s: Sculpt) {
   s.at({ pos: [0, 2.01, 0.42], scale: K }, () => {
     // marble seat with carved sides
     s.block([0, 0.045, -0.16], [0.66, 0.09, 0.62], M); s.block([0, 0.255, -0.17], [0.58, 0.33, 0.54], M); s.block([0, 0.445, -0.16], [0.68, 0.06, 0.62], M);
-    for (const q of SIDES) s.at({ pos: [q * 0.29, 0.255, -0.17], ry: q * 90 }, () => { s.nearOnly(() => { for (const [x, y, w, h] of [[0, 0.15, 0.5, 0.02], [0, -0.15, 0.5, 0.02], [0.24, 0, 0.02, 0.3], [-0.24, 0, 0.02, 0.3]]) s.block([x, y, 0.004], [w, h, 0.02], M); }); boss(s, [0, 0.01, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0.045, 0.06, 0.04], { m: M, front: null }); for (const e of SIDES) { scroll(s, [e * 0.13, 0.05, 0.004], [e, 0, 0], [0, 1, 0], 0.06, 1, { m: M, front: null }); scroll(s, [e * 0.13, -0.08, 0.004], [e, 0, 0], [0, -1, 0], 0.05, 1, { m: M, front: null }); } });
+    for (const q of SIDES) s.at({ pos: [q * 0.29, 0.255, -0.17], ry: q * 90 }, () => { onlyNear(s, () => { for (const [x, y, w, h] of [[0, 0.15, 0.5, 0.02], [0, -0.15, 0.5, 0.02], [0.24, 0, 0.02, 0.3], [-0.24, 0, 0.02, 0.3]]) s.block([x, y, 0.004], [w, h, 0.02], M); }); boss(s, [0, 0.01, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0.045, 0.06, 0.04], { m: M, front: null }); for (const e of SIDES) { scroll(s, [e * 0.13, 0.05, 0.004], [e, 0, 0], [0, 1, 0], 0.06, 1, { m: M, front: null }); scroll(s, [e * 0.13, -0.08, 0.004], [e, 0, 0], [0, -1, 0], 0.05, 1, { m: M, front: null }); } });
     s.block([-0.23, 0.035, 0.36], [0.24, 0.07, 0.36], M);
     man(s, 1, {
-      muscle: 0, hair: 'none', headScale: 1.08, pelvis: [0, 0.6, -0.1], lean: 19, side: -2, twist: 6, age: 0.75, girth: 1.0, neck: 0.012,
-      head: { yaw: 22, pitch: 9, tilt: -13 }, traits: { nose: 1.08, hook: 0.12, long: 1.06, jaw: 0.98, chin: 1.05, lips: 0.75, brow: 1.1, hollow: 0.55, frown: 0.45, smile: -0.5 },
+      muscle: 0, hair: 'none', headScale: 1.12, pelvis: [0, 0.6, -0.1], lean: 19, side: -2, twist: 6, age: 0.6, girth: 1.0, neck: -0.006,
+      head: { yaw: 22, pitch: 9, tilt: -13 }, traits: { nose: 1.08, hook: 0.12, long: 1.0, jaw: 1.08, chin: 1.05, lips: 0.85, brow: 1.1, hollow: 0.12, frown: 0.35, smile: -0.45 },
       footR: [-0.23, 0.145, 0.36], kneeR: [-0.35, 0.6, 1], footL: [0.05, 0.075, 0.46], kneeL: [0.25, 0.6, 1], toes: 10, level: 0.95,
       handR: [-0.13, 0.725, 0.27], elbowR: [-1, 0.1, -0.35], palmR: { palm: [0.1, -1, 0.05], dir: [0.45, -0.35, 0.75], curl: 0.45, spread: 0.2 },
       handL: [0.33, 0.64, 0.4], elbowL: [1, 0.1, -0.4], palmL: { palm: [-0.95, 0, -0.2], dir: [-0.1, -0.95, 0.2], curl: 0.4, spread: 0.12 },
@@ -167,8 +167,10 @@ function poet(s: Sculpt) {
         for (const q of SIDES) s.sheet([[T(0, 0.64, -0.082), T(q * 0.062, 0.636, -0.055), T(q * 0.09, 0.61, 0.02), T(q * 0.08, 0.545, 0.105), face(c, q * 0.066, 0.512, 0.02)], [T(0, 0.625, -0.125), T(q * 0.096, 0.622, -0.078), T(q * 0.13, 0.592, 0.022), T(q * 0.125, 0.545, 0.1), face(c, q * 0.108, 0.506, 0.03)], [T(0, 0.565, -0.135), T(q * 0.115, 0.565, -0.08), T(q * 0.162, 0.55, 0.02), T(q * 0.166, 0.525, 0.085), face(c, q * 0.158, 0.505, 0.022)]], 0.024, { k: 0.004 });
         s.ball(T(0, 0.545, 0.115), 0.016, { k: 0.004 });
         for (const q of SIDES) { s.ell(T(q * 0.036, 0.543, 0.11), [0.034, 0.024, 0.016], { k: 0.005, rz: q * 14 }); s.tube([T(q * 0.012, 0.54, 0.115), T(q * 0.034, 0.51, 0.115), T(q * 0.045, 0.485, 0.11)], [0.01, 0.017, 0.013], { k: 0.004 }); }
-        for (const h of [0.565, 0.59, 0.612]) s.ring(T(0, h, 0.004), 0.0615, 0.014, sub(T(0, 1, 0.14), T(0, 0, 0)), { k: 0.006 });
-        for (const q of SIDES) s.sheet([[T(q * 0.045, 0.6, 0.066), T(q * 0.07, 0.6, 0.03)], [T(q * 0.05, 0.645, 0.075), T(q * 0.076, 0.64, 0.03)]], 0.012, { k: 0.004 });
+        // neckcloth wound up to the chin, the points of the shirt collar over it
+        const low = T(0, 0.56, 0.0), top = c.H(0, -0.088, -0.022), ax = sub(top, low);
+        for (let i = 0; i < 6; i++) s.ring(add(low, mul(ax, i / 5)), 0.062 + 0.002 * i, 0.0165, norm(add(mul(norm(ax), 1), [0.1 * Math.sin(i * 2.3), 0, 0.12])), { k: 0.005 });
+        for (const q of SIDES) s.sheet([[c.H(q * 0.036, -0.122, 0.042), c.H(q * 0.066, -0.118, 0.004), c.H(q * 0.07, -0.108, -0.03)], [c.H(q * 0.042, -0.092, 0.05), c.H(q * 0.073, -0.082, 0.004), c.H(q * 0.074, -0.078, -0.03)]], 0.01, { k: 0.003 });
         // V of the waistcoat with its edge, shirt pleats, buttons
         for (const q of SIDES) s.tube([[0.07, 0.5], [0.045, 0.43], [0.004, 0.35]].map(([x, y]) => face(c, q * x, y, 0)), [0.006, 0.008, 0.008], { k: 0.003 });
         s.tube([[0, 0.51], [0, 0.44], [0, 0.37]].map(([x, y]) => face(c, x, y, 0)), 0.004, { k: 0.004, cut: true });
@@ -204,21 +206,32 @@ drape(s, [[[-0.17, 0.74, 0.16], [-0.09, 0.79, 0.15], [0.0, 0.78, 0.15], [0.05, 0
         const g = add(j.handL, [-0.035, -0.115, 0.035]), up: V3 = norm([0.12, 1, -0.25]);
         for (const e of SIDES) { const o: V3 = norm([-0.75 + 0.3 * e, 0, 0.8 + 0.2 * e]); s.sheet([0, 0.5, 1].map((u) => [0, 0.5, 1].map((v): V3 => add(add(g, mul(o, 0.14 * (v - 0.4))), add(mul(up, 0.09 - 0.19 * u), [e * (0.012 + 0.014 * v), 0, e * 0.01])))), 0.013, { k: 0.002 }); }
       });
-      // wavy hair brushed back from a high forehead, thick over the ears
-      c.f(() => {
-        mass(c, { brow: 0.6, temple: 0.62, thick: (t, u) => 0.014 + 0.012 * Math.abs(u) + 0.006 * Math.sin(t * 0.09 + u * 5), strands: 11, fine: 0.002, locks: 4, deep: 0.007, sweep: 0.25, wave: 1.6, nape: -0.9, burns: -0.5 });
-        for (const [u, l, w] of [[-0.55, 0.05, 0.017], [-0.25, 0.02, 0.018], [0.05, 0.03, 0.018], [0.35, 0.05, 0.017], [0.62, 0.04, 0.015]]) { const x = u * 0.075; tress(c, [[x * 0.9, 0.098, 0.066 - Math.abs(u) * 0.02], [x + 0.012, 0.122, 0.064 - Math.abs(u) * 0.02], [x * 1.1 + 0.02, 0.142, 0.03], [x * 1.15 - 0.004, 0.14, -0.012], [x * 1.2 + 0.012, 0.126 - l * 0.3, -0.045]], w, 4, false, 0.5); }
-        for (let i = 0; i < 4; i++) tress(c, [[0.058, 0.09 - i * 0.022, 0.04 - i * 0.02], [0.086, 0.08 - i * 0.022, 0.03 - i * 0.026], [0.097, 0.05 - i * 0.02, 0.002 - i * 0.024], [0.09, 0.03 - i * 0.018, -0.012 - i * 0.022], [0.101, 0.012 - i * 0.016, -0.02 - i * 0.022], [0.09, -0.012 - i * 0.01, -0.014 - i * 0.026]], 0.015, 4, true, 0.45);
+      // wavy hair brushed back from a high forehead: a close cap, thick S-shaped locks from the brow over the crown, curls standing out over the ears
+      const G = 1.12, big = { ...c, H: ((x: number, y: number, z: number) => c.H(x * G, y * G, z * G)) } as typeof c;
+      s.detail(() => {
+        mass({ ...c, H: ((x: number, y: number, z: number) => c.H(x / G, y / G, z / G)) } as typeof c, { brow: 0.68, temple: 0.66, thick: (t) => 0.012 + 0.012 * Math.min(1, Math.max(0, (t - 45) / 30)), strands: 9, fine: 0.001, locks: 4, deep: 0.003, sweep: 0.2, wave: 0.8, nape: -0.95, burns: -0.4 });
+        // [side u, from, to in degrees over the crown, swing, lift, half width]
+        const lock = (P: V3[], r: number, tip: number) => tress(big, P, r, 3, false, tip);
+        for (const [u, t0, t1, w, up, r] of [[-0.84, 44, 104, 0.16, 0.026, 0.0165], [-0.6, 45, 112, -0.2, 0.034, 0.018], [-0.32, 47, 108, 0.22, 0.042, 0.019], [-0.02, 46, 112, -0.22, 0.044, 0.019], [0.28, 47, 108, 0.22, 0.038, 0.018], [0.56, 44, 112, -0.2, 0.034, 0.018], [0.82, 43, 104, 0.16, 0.026, 0.0165], [-0.74, 88, 150, -0.18, 0.03, 0.018], [-0.46, 92, 156, 0.2, 0.034, 0.019], [-0.16, 90, 158, -0.2, 0.036, 0.019], [0.14, 92, 156, 0.2, 0.034, 0.019], [0.44, 90, 158, -0.2, 0.034, 0.019], [0.72, 88, 150, 0.18, 0.03, 0.018], [-0.5, 136, 188, 0.18, 0.026, 0.018], [-0.18, 138, 194, -0.18, 0.028, 0.018], [0.16, 136, 194, 0.18, 0.028, 0.018], [0.48, 138, 188, -0.18, 0.026, 0.018]] as const) {
+          const P: V3[] = []; for (let i = 0; i <= 7; i++) { const k = i / 7, v = Math.max(-0.97, Math.min(0.97, u + w * Math.sin(k * 7.6) * (0.35 + 0.65 * k))); P.push(comb(v, t0 + (t1 - t0) * k, 0.007 + 0.85 * up * Math.sin(Math.min(1, k * 1.1 + 0.06) * Math.PI * 0.85))); }
+          lock(P, r, 0.4);
+        }
+        // sides: bearing from the face, height, both in degrees on the skull; the ends turn up and stand out
+        const at = (e: number, az: number, el: number, off: number): V3 => { const q = Math.cos(el * D2R); return [e * Math.sin(az * D2R) * q * (0.074 + off), 0.035 + Math.sin(el * D2R) * (0.088 + off), -0.018 + Math.cos(az * D2R) * q * (0.094 + off)]; };
+        for (const e of SIDES) for (const [a0, a1, h0, h1, r] of [[46, 92, 48, 30, 0.016], [52, 104, 34, 12, 0.0165], [60, 112, 20, -6, 0.016], [74, 118, 6, -22, 0.014], [92, 138, 38, 14, 0.0175], [100, 150, 16, -8, 0.0175], [108, 152, -4, -28, 0.016], [116, 156, -20, -42, 0.013], [138, 182, 22, 4, 0.0175], [146, 188, 0, -16, 0.017], [150, 186, -20, -38, 0.015]]) {
+          const P: V3[] = []; for (let i = 0; i <= 7; i++) { const k = i / 7, z = (a0 + h0 + (e > 0 ? 40 : 0)) % 7 - 3; P.push(at(e, a0 + (a1 - a0) * k, h0 + (h1 - h0) * k + (14 + z) * Math.sin(k * 7.6 + z * 0.2) * (0.35 + 0.65 * k), 0.007 + 0.027 * Math.sin(Math.min(1, k * 1.05 + 0.06) * Math.PI * 0.8))); }
+          lock(P, r, 0.35);
+        }
         // side whisker
-        tress(c, [[0.071, 0.02, 0.012], [0.073, -0.01, 0.014], [0.069, -0.03, 0.016]], 0.009, 4, true, 0.5);
-      });
+        tress(big, [[0.071, 0.03, 0.01], [0.074, 0.005, 0.014], [0.07, -0.022, 0.016]], 0.009, 3, true, 0.4);
+      }, 0.0046 * s.scale, 0.8);
     });
   });
   s.tone = G;
 }
 
 function monument(s: Sculpt) {
-  s.nearTris = 70000; s.farTris = 6500; s.tone = G;
+  s.nearTris = 70000; s.tone = G;
   // two steps that fill the bay
   for (const [y0, y1, z] of [[0, 0.15, 4.95], [0.15, 0.29, 4.6]]) { const t = [90, 75, 60, 45, 30, 15, 0], w = [...t.map((a) => on(-1, a)), ...t.reverse().map((a) => on(1, a))]; strip(s, w, w.map(([x]): V2 => [x, z]), y0, y1, G); }
   for (const q of SIDES) wing(s, q);
@@ -393,5 +406,5 @@ export default works({
   ...AT, photo: 'grillparzer', fixed: true, build: monument,
 }, ...([['links', 'Die Ahnfrau, Der Traum ein Leben, König Ottokars Glück und Ende', [ahnfrau, traum, ottokar]], ['rechts', 'Sappho, Medea, Des Meeres und der Liebe Wellen', [sappho, medea, meeres]]] as const).map(([k, plays, f]) => ({
   id: `grillparzer-reliefs-${k}`, name: 'Reliefs am Grillparzer-Denkmal', place: 'Volksgarten', artist: 'Rudolf Weyr', year: '1889', about: `Scenes from ${plays}.`,
-  ...AT, photo: 'grillparzer', fixed: true, build: (s: Sculpt) => { s.nearTris = 75000; s.farTris = 3500; f.forEach((g) => g(s)); },
+  ...AT, photo: 'grillparzer', fixed: true, build: (s: Sculpt) => { s.nearTris = 75000; f.forEach((g) => g(s)); },
 })));

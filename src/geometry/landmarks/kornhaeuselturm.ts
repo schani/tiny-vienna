@@ -5,6 +5,7 @@ import { litSkins, meshes, Part, type Mat, type V3 } from '../heroes/iconicKit';
 import { smooth, strip } from '../heroes/palaceKit';
 import { shape } from '../heroes/ringOrnament';
 import info from './kornhaeuselturm.json';
+import { backs } from '../heroes/backs';
 import { buttress, column, hash, NEW, patch, ribs, stub, WALL } from './kornhaeuselturm/walls';
 
 /**
@@ -102,6 +103,8 @@ function neighbours(p: Part) {
       q.quad(TIN, [a, top(a) + 0.02, 0.08], [b, top(b) + 0.02, 0.08], [b, top(b) + 0.02, -0.4], [a, top(a) + 0.02, -0.4]);
       q.quad(TIN, [a, top(a) - 0.05, 0.08], [b, top(b) - 0.05, 0.08], [b, top(b) + 0.02, 0.08], [a, top(a) + 0.02, 0.08]);
     }
+    // its thin end
+    q.quad(WALL, [l, LOW, 0.03], [l, LOW, -0.35], [l, top(l), -0.35], [l, top(l), 0.03]);
     q.box('#2f2c28', l - 0.75, l - 0.4, 15, 15.65, 0.03, 0.034);
     q.box('#2f2c28', l - 0.6, l - 0.42, 23.6, 24.5, 0.03, 0.034);
     patch(q, NEW, l - 0.8, 20.6, 0.6, 0.9, 6, 0.036);
@@ -207,6 +210,6 @@ export default (data: CityData): HeroModuleResult => {
   });
   const group = new THREE.Group();
   group.name = 'kornhaeuselturm';
-  group.add(...meshes(p, data, info.replaces[0]));
+  group.add(...backs(meshes(p, data, info.replaces[0]), 0.12));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };

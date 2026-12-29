@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { edgeDepth, GROWTH, OUTLINE_BOX } from '../../outline';
 import { breath, due } from '../../render/breath';
 import type { Pt2 } from '../../types';
-import { loadBelow } from '../below';
+import { belowAt, loadBelow, pits } from '../below';
 import { groundHeight, standingLift } from '../terrain';
 import { meetsWall, terraceWay } from '../terrace';
 import { BodyMesh, P, POSE, setBodyClock, WEAR, wears } from './bodyMesh';
@@ -23,6 +23,8 @@ const SOLID = BLOCK | WATER | GRASS | PARKED;
 const STEP = 3;
 /** how far ahead on their way people look, metres */
 const LOOK = 2.2;
+/** so far over or under the street the ground of a model is no longer the street with a kerb */
+const OPEN = 0.45;
 /** seconds between two looks round of people close up, from afar, a pixel tall, and out of the picture */
 const THINK = 0.1, GLANCE = 0.3;
 /** the same for specks and for those out of the picture; the more there are, the more seldom each has its turn */
@@ -39,6 +41,8 @@ interface WEdge {
   weight: number;
   /** on a quay, through a subway or over a bastion, stairs included */
   low: boolean;
+  /** and how far along one steps over from the street, and back to it */
+  heads: [number, number];
 }
 
 const HALL: Pt2 = [-608, -876];
@@ -155,6 +159,15 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
 
   // ---- ways ----
   await loadBelow();
+  // stairwells, bastions and pits are no street: there one needs a way of their own
+  for (const [x0, z0, x1, z1] of pits())
+    for (let z = z0; z < z1; z += grid.res) {
+      if (due()) await breath();
+      for (let x = x0; x < x1; x += grid.res) {
+        const i = grid.index(x, z), y = grid.height(x, z), at = i < 0 || grid.cells[i] & BLOCK || y > 1 ? null : belowAt(x, z);
+        if (at && Math.abs(at.y - y - groundHeight(x, z)) > OPEN) grid.cells[i] |= BLOCK;
+      }
+    }
   const under = new Under(grid);
   type Ground = Pick<WalkGrid, 'get' | 'free'>;
   const on = (low: boolean): Ground => (low ? under : grid);
@@ -169,9 +182,15 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     while (d < 14 && grid.get(x + rx * d, z + rz * d) & (ROAD | TRACK)) d += 0.5;
     return d;
   };
+  /** stairs, escalators and quays are narrow: is (x1, z1) on this side of their walls? A post on the middle line does not count. */
+  const beside = (x: number, z: number, x1: number, z1: number): boolean => {
+    const n = Math.ceil(Math.hypot(x1 - x, z1 - z) / 0.25);
+    for (let k = 3; k < n; k++) if (!under.free(x + ((x1 - x) * k) / n, z + ((z1 - z) * k) / n, SOLID)) return false;
+    return true;
+  };
   /** not up or down a terrace wall */
   const level = (low: boolean, x: number, z: number, x1: number, z1: number) =>
-    low ? Math.abs(under.floor(x, z) - under.floor(x1, z1)) < 0.5 : Math.abs(grid.height(x, z) - grid.height(x1, z1)) < 1;
+    low ? Math.abs(under.floor(x, z) - under.floor(x1, z1)) < 0.5 && beside(x, z, x1, z1) : Math.abs(grid.height(x, z) - grid.height(x1, z1)) < 1;
   const firstFree = (low: boolean, x: number, z: number, rx: number, rz: number): number => {
     for (let d = 0; d < 12; d += 0.5) if (on(low).free(x + rx * d, z + rz * d) && level(low, x, z, x + rx * d, z + rz * d)) return d;
     return -1;
@@ -228,10 +247,22 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     const idx = edges.length;
     // everybody changes trams in the hall of the Schottentor
     const rush = low && Math.hypot(pts[0][0] - HALL[0], pts[0][1] - HALL[1]) < 75 ? 3 : 1;
-    edges.push({ a, b, road: kind === 1 && !raised, dens, line, bands, ns, weight: rush * dens * Math.max(1.2, wsum / ns), low });
+    // stairs begin some steps after the end of the way, and below that end there may be a hall
+    const head = (from: number, by: number): number => {
+      for (let d = 0; low && d <= Math.min(line.len, 6); d += 0.25) {
+        sampleAt(line, from + by * d, s);
+        // no hall below: it ends on a terrace, a quay or the pavement itself
+        if (!d && under.floor(s.x, s.z) > under.paving(s.x, s.z) - 1.5) break;
+        if (under.meets(s.x, s.z)) return from + by * d;
+      }
+      return from;
+    };
+    edges.push({ a, b, road: kind === 1 && !raised, dens, line, bands, ns, weight: rush * dens * Math.max(1.2, wsum / ns), low, heads: [head(0, 1), head(line.len, -1)] });
     adj[a].push([idx, 1]);
     adj[b].push([idx, -1]);
   }
+  /** is a way off the streets at `d`? */
+  const lowAt = (e: WEdge, d: number): boolean => e.low && d >= e.heads[0] && d <= e.heads[1];
   const nearBorder = (n: number) => edgeDepth(...T.walkNodes[n]) < 12;
 
   // people per metre go with density and width
@@ -274,14 +305,14 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   };
   /** The point of the route at `ag.dist` into tx, tz; false in the middle of a road or where nobody can stand. */
   const place = (ag: Agent): boolean => {
-    const e = edges[ag.edge];
+    const e = edges[ag.edge], low = lowAt(e, ag.dist);
     sampleAt(e.line, ag.dist, s);
     const lat = lateral(ag, e, ag.dist);
     for (let k = 0; k <= 12; k++) {
       for (const sg of k ? [-1, 1] : [1]) {
         const l = lat + sg * k * 0.5;
         const x = s.x - s.fz * l, z = s.z + s.fx * l;
-        if (on(e.low).free(x, z) && level(e.low, s.x, s.z, x, z)) {
+        if (on(low).free(x, z) && level(low, s.x, s.z, x, z)) {
           ag.tx = x;
           ag.tz = z;
           return true;
@@ -431,7 +462,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       if (!place(ag) || (hidden && lifeView.inside(ag.tx, ag.tz, 4))) continue;
       ag.w.x = ag.tx;
       ag.w.z = ag.tz;
-      ag.low = edges[ag.edge].low;
+      ag.low = lowAt(edges[ag.edge], ag.dist);
       ag.w.yaw = Math.atan2(s.fx * ag.dir, s.fz * ag.dir);
       ag.w.speed = ag.pace * 0.9;
       ag.w.forget();
@@ -811,8 +842,8 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   /** true while on the way */
   const route = (i: number, dt: number): boolean => {
     const ag = agents[i], { w } = ag;
-    // from one level to the other where the stairs end
-    if (edges[ag.edge].low !== ag.low && under.meets(w.x, w.z)) ag.low = !ag.low;
+    // from one level to the other where the stairs end, but not in the wall beside them
+    if (lowAt(edges[ag.edge], ag.dist) !== ag.low && under.meets(w.x, w.z) && on(!ag.low).free(w.x, w.z, SOLID)) ag.low = !ag.low;
     const g = on(ag.low);
     if (ag.pause > 0 && ag.cross === 0) {
       ag.pause -= dt;
@@ -824,17 +855,22 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     if (ag.cross === 0) {
       for (let k = 0; gap < LOOK && k < 160; k++) {
         if (!onward(ag, 0.3)) return true;
-        if (place(ag)) gap = Math.hypot(ag.tx - w.x, ag.tz - w.z);
+        if (!place(ag)) continue;
+        gap = Math.hypot(ag.tx - w.x, ag.tz - w.z);
+        // the next bit of the way: that is headway
+        ag.stuck = 0;
+        ag.best = Infinity;
       }
       if (between(w.x, w.z, ag.tx, ag.tz, g) === 1) {
         ag.cross = 1;
         ag.waited = 0;
       }
     }
-    if (edges[ag.edge].low && !ag.low) {
+    if (!ag.low && lowAt(edges[ag.edge], ag.dist)) {
       // first of all to the top of the stairs
-      const { pts } = edges[ag.edge].line;
-      [ag.tx, ag.tz] = ag.dist < edges[ag.edge].line.len / 2 ? pts[0] : pts[pts.length - 1];
+      const { heads, line } = edges[ag.edge];
+      sampleAt(line, heads[ag.dist < line.len / 2 ? 0 : 1], s);
+      [ag.tx, ag.tz] = [s.x, s.z];
       gap = Math.hypot(ag.tx - w.x, ag.tz - w.z);
     }
     // to the kerb, a look, across
@@ -1081,7 +1117,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     const dx = x - w.x, dz = z - w.z;
     if (dx * dx + dz * dz < 1e-4) return true;
     if (lifeView.inside(x, z, 3)) return false;
-    if (ag.mode === 'route') ag.low = edges[ag.edge].low;
+    if (ag.mode === 'route') ag.low = lowAt(edges[ag.edge], ag.dist);
     w.x = x;
     w.z = z;
     w.yaw = Math.atan2(dx, dz);
@@ -1113,10 +1149,14 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       stand(ag, ag.faceYaw);
     }
     const away = (ag.cross === 2 && ag.want > 0.05) || w.seat || ag.low ? null : wheels?.aside(w.x, w.z) ?? null;
-    if (away !== null && run(w.x, w.z, away, SOLID, 0.6) >= 0.5 && !wheels!.bars(w.x, w.z, w.x + Math.sin(away) * 0.9, w.z + Math.cos(away) * 0.9)) {
-      ag.toYaw = away;
+    // where a wall is behind one: slantwise, or along it
+    if (away !== null) for (const o of [0, 0.8, -0.8, 1.5, -1.5]) {
+      const yaw = away + o;
+      if (run(w.x, w.z, yaw, SOLID, 0.6) < 0.5 || wheels!.bars(w.x, w.z, w.x + Math.sin(yaw) * 0.9, w.z + Math.cos(yaw) * 0.9)) continue;
+      ag.toYaw = wrap(yaw);
       ag.want = 1;
       ag.clear = 9;
+      break;
     }
     if (ag.role === 'guide') w.gesture = !going && ag.talk ? 'talk' : 'flag';
   };
@@ -1149,6 +1189,22 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     return false;
   };
   const heightFor = ({ w, low }: Agent) => (low ? lower(w) : w.y === null ? ground : street);
+  /** a step that `move` would let one take */
+  const openStreet = (_x: number, _z: number, x1: number, z1: number) => grid.free(x1, z1, SOLID);
+  const openBelow = (x: number, z: number, x1: number, z1: number) => under.free(x1, z1, SOLID) && flat(x, z, x1, z1);
+
+  /** The shader's way may touch the corner of a wall by a finger's breadth: back out of it. (x, z): where one came from. */
+  const besideWall = (ag: Agent, x: number, z: number): void => {
+    const { w } = ag, g = on(ag.low);
+    if (w.seat || g.free(w.x, w.z, SOLID) || !g.free(x, z, SOLID)) return;
+    for (const d of [0.02, 0.05, 0.1])
+      for (let k = 0; k < 8; k++) {
+        const x1 = w.x + Math.sin((k * Math.PI) / 4) * d, z1 = w.z + Math.cos((k * Math.PI) / 4) * d;
+        if (!g.free(x1, z1, SOLID) || (ag.low && !flat(x, z, x1, z1))) continue;
+        [w.x, w.z] = [x1, z1];
+        return;
+      }
+  };
 
   /** From afar: catches up with the picture, looks round and leaves the next `ahead` seconds to the shader. */
   const step = (i: number, ahead: number): void => {
@@ -1156,13 +1212,15 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     if (steps[i] === now) return;
     const dt = Math.min(2, now - last[i]);
     last[i] = steps[i] = now;
+    const { x, z } = w;
     w.catchUp();
+    besideWall(ag, x, z);
     think(i, dt);
     px[i] = w.x;
     pz[i] = w.z;
     if (ag.role === 'guide') leave(ag);
     if (!fade(i, dt)) return;
-    const walks = w.walkOn(ag.toYaw, ag.want, ag.clear, ahead, heightFor(ag));
+    const walks = w.walkOn(ag.toYaw, ag.want, ag.clear, ahead, heightFor(ag), ag.low ? openBelow : openStreet);
     busyFeet[i] = walks ? 0 : 1;
     acted[i] = now;
     if (!walks) {
@@ -1196,6 +1254,8 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       movers(driving);
     }
     const { inside } = lifeView, afar = lifeView.lod === 2;
+    // so long the shader walks people alone
+    const every = lifeView.far ? SPECK : GLANCE;
     const wasAfar = asAfar;
     asAfar = afar;
     const cafesEmpty = cafesClosed() && !seen.subarray(Math.min(firstGuest, known), known).includes(1);
@@ -1226,7 +1286,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
         continue;
       }
       // far off, a step this short is a fraction of a pixel
-      const idle = afar && wasAfar && seen[i] && now - last[i] <= SPECK + 0.02 && (!busyFeet[i] || now - acted[i] < (lifeView.far ? 0.07 : 1e-6));
+      const idle = afar && wasAfar && seen[i] && now - last[i] <= every + 0.02 && (!busyFeet[i] || now - acted[i] < (lifeView.far ? 0.06 : 1e-6));
       if (idle) continue;
       const ag = agents[i], { w } = ag;
       if (!seen[i]) {
@@ -1237,12 +1297,12 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
         seen[i] = 1;
         w.here = Math.max(0.01, w.here);
         last[i] = now;
-        if (afar) step(i, GLANCE);
+        if (afar) step(i, every);
         else think(i, 0);
       }
       if (afar) {
         // whoever misses a turn, because places in the mesh moved, would outrun their feet
-        if (!wasAfar || now - last[i] > SPECK + 0.02) step(i, GLANCE);
+        if (!wasAfar || now - last[i] > every + 0.02) step(i, every);
         const dt = now - acted[i];
         if (!busyFeet[i] || dt < 1e-6) continue;
         acted[i] = now;
@@ -1277,7 +1337,6 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     }
     if (afar) {
       // figure after figure, so that their poses lie side by side for the graphics card
-      const every = lifeView.far ? SPECK : GLANCE;
       everyone.forEach((mesh, m) => {
         credits[m] = Math.min(mesh.shown, credits[m] + (mesh.shown * frame) / every);
         for (; credits[m] >= 1; credits[m]--) {
@@ -1321,7 +1380,10 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
             const o = agents[j].w, dx = o.x - x, dz = o.z - z;
             if (agents[j].low) continue;
             if (t ? Math.hypot(dx, dz) < r : Math.abs(dx) < r && Math.abs(dz) < r) return true;
-            if (!t || o.speed < 0.2 || Math.hypot(dx, dz) > r + 0.25 + o.speed * t || (agents[j].cross !== 2 && grid.free(o.x, o.z))) continue;
+            if (!t || Math.hypot(dx, dz) > r + 0.25 + o.speed * t || (agents[j].cross !== 2 && grid.free(o.x, o.z) && (wheels?.aside(o.x, o.z) ?? null) === null)) continue;
+            // those who stand on the road, or where somebody is about to drive, have shoulders too
+            if (Math.hypot(dx, dz) < r + 0.25) return true;
+            if (o.speed < 0.2) continue;
             const vx = Math.sin(o.yaw) * o.speed, vz = Math.cos(o.yaw) * o.speed;
             const k = Math.max(0, Math.min(t, -(dx * vx + dz * vz) / (o.speed * o.speed)));
             if (Math.hypot(dx + vx * k, dz + vz * k) < r + 0.25) return true;

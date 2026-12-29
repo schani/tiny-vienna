@@ -1,6 +1,7 @@
 import type { Pt2 } from '../../../types';
 import { Part, type V3, type Win } from '../../heroes/iconicKit';
 import { festoon, leaf, mask, palmette, rosette } from '../../heroes/ringOrnament';
+import { scroll } from '../../heroes/palaceKit';
 import { archivolt, frame, tendril } from '../arkaden/kit';
 import { bevel, bracket, stamp, teeth } from '../palais-ephrussi/kit';
 import { forged, lyre } from '../laenderbank/kit';
@@ -48,10 +49,10 @@ export function portal(q: Part): void {
     for (const [a, b] of [[1.5, 2.1], [3.42, 3.88], [4.76, 5.26]]) q.box(TRIM, ...(s < 0 ? [-H, -r - 0.42] : [r + 0.42, H]) as Pt2, a, b, 0, 0.09);
     const tilt = 0.42;
     const at = (a: number, d: number): Pt2 => [s * Math.sin(a) * d, spring + Math.cos(a) * d];
-    const o: Pt2[] = [at(tilt - 0.13, r + 0.02), at(tilt + 0.13, r + 0.02), at(tilt + 0.15, r + 0.78), at(tilt - 0.15, r + 0.78)]; bevel(q, TRIM, s < 0 ? o : o.reverse(), 0, 0.22, 0.03);
+    const o: Pt2[] = [at(tilt - 0.13, r + 0.02), at(tilt + 0.13, r + 0.02), at(tilt + 0.15, r + 0.78), at(tilt - 0.15, r + 0.78)]; bevel(q, TRIM, s > 0 ? o : o.reverse(), 0, 0.22, 0.03);
     post(q, s * 2.75);
     // garlands of fruit to both sides of the shield
-    q.detail(0.08, () => { festoon(q, TRIM, Math.min(s * 0.42, s * 1.5), Math.max(s * 0.42, s * 1.5), 8.0, 0.24, 0.26, 0.17); festoon(q, TRIM, Math.min(s * 1.42, s * 2.0), Math.max(s * 1.42, s * 2.0), 7.66, 0.2, 0.2, 0.12); for (const [x, y] of [[0.95, 7.62], [1.28, 7.35], [1.55, 7.0]]) { leaf(q, TRIM, [s * x, y + 0.18], [s * (x + 0.22), y - 0.2], 0.55, 0.14, 0.13, s * 0.1); rosette(q, TRIM, s * (x + 0.1), y + 0.12, 0.2, 0.15); } });
+    q.detail(0.08, () => { festoon(q, TRIM, Math.min(s * 0.42, s * 1.5), Math.max(s * 0.42, s * 1.5), 7.98, 0.3, 0.24, 0.25); festoon(q, TRIM, Math.min(s * 1.42, s * 2.0), Math.max(s * 1.42, s * 2.0), 7.62, 0.26, 0.2, 0.19); for (const [x, y] of [[0.95, 7.62], [1.28, 7.35], [1.55, 7.0]]) { leaf(q, TRIM, [s * x, y + 0.18], [s * (x + 0.22), y - 0.2], 0.55, 0.14, 0.13, s * 0.1); rosette(q, TRIM, s * (x + 0.1), y + 0.12, 0.2, 0.15); } });
   }
   arms(q, 0, 7.72, 0.2, 1.45, 1);
   bevel(q, TRIM, [[-0.24, gate.hi + 0.04], [0.24, gate.hi + 0.04], [0.34, 7.3], [-0.34, 7.3]], 0, 0.3, 0.03);
@@ -83,10 +84,10 @@ export function portal(q: Part): void {
   });
 
   // fluted feet with buttons between the two great consoles of the balcony
-  for (let i = -2; i < 3; i++) stamp(q, 'foot', i * 0.92, 0, 0, (c) => { bracket(c, TRIM, 0, 9.42, 10.3, 0, 0.34, 0.56); c.detail(0.04, () => { for (const u of [-0.17, 0, 0.17]) c.box(SHADE, u - 0.02, u + 0.02, 9.5, 10.2, 0.2, 0.205); }); c.arc(TRIM, 0.46, 9.86, 0, 0.17, 0, 0.09, 0, Math.PI * 2, 16); c.arc(TRIM, 0.46, 9.86, 0.1, 0.14, 0.09, 0.12, 0, Math.PI * 2, 16); });
+  for (let i = -2; i < 3; i++) stamp(q, 'foot', i * 0.92, 0, 0, (c) => { c.prism(TRIM, [[-0.2, 9.44], [0.2, 9.44], [0.3, 10.3], [-0.3, 10.3]], 0, 0.16); c.box(TRIM, -0.33, 0.33, 10.24, 10.42, 0, 0.24); c.detail(0.04, () => { for (const u of [-0.17, 0, 0.17]) c.box(SHADE, u - 0.02, u + 0.02, 9.52, 10.18, 0.16, 0.164); }); c.arc(TRIM, 0.46, 9.86, 0, 0.17, 0, 0.09, 0, Math.PI * 2, 16); c.arc(TRIM, 0.46, 9.86, 0.1, 0.14, 0.09, 0.12, 0, Math.PI * 2, 16); });
   for (const s of [-1, 1]) stamp(q, 'console', s * 2.86, 0, 0, (c) => {
-    c.box(TRIM, -0.36, 0.36, 8.7, 10.4, 0, 0.12); bracket(c, TRIM, 0, 9.3, 10.24, 0.08, 1.2, 0.5); c.box(TRIM, -0.33, 0.33, 10.2, 10.42, 0, 1.38);
-    c.detail(0.06, () => { palmette(c, TRIM, 0, 9.08, 0.12, 0.42, 0.42, 0.14, 7); for (const u of [-0.19, 0.19]) c.box(TRIM, u - 0.03, u + 0.03, 9.86, 10.16, 1.14, 1.24); leaf(c, TRIM, [0, 10.14], [0, 9.74], 0.5, 1.12, 0.14); });
+    c.box(TRIM, -0.3, 0.3, 8.7, 10.4, 0, 0.12); scroll(c, TRIM, 0, 9.2, 10.24, 0.08, 1.12, 0.44); c.box(TRIM, -0.29, 0.29, 10.2, 10.42, 0, 1.36);
+    c.detail(0.06, () => { palmette(c, TRIM, 0, 9.08, 0.12, 0.42, 0.42, 0.14, 7);  });
   });
   // plate and balustrade of the balcony
   const rim: Pt2[] = [[-3.28, 0], [-3.28, 1.5], [3.28, 1.5], [3.28, 0]];
@@ -99,15 +100,15 @@ export function portal(q: Part): void {
 /** first floor behind the balcony and the loggia of the top floor */
 export function noble(q: Part): void {
   const z = 0.25;
-  const wins: Win[] = [{ x: -1.72, w: 1.05, lo: 11.02, hi: 14.86 }, { x: 0, w: 1.26, lo: 11.02, hi: 14.86 }, { x: 1.72, w: 1.05, lo: 11.02, hi: 14.86 }];
+  const wins: Win[] = [{ x: -1.72, w: 1.05, lo: 11.02, hi: 15.04 }, { x: 0, w: 1.26, lo: 11.02, hi: 15.04 }, { x: 1.72, w: 1.05, lo: 11.02, hi: 15.04 }];
   const c = new Part();
   c.wall(WALL, -H, H, 10.9, 17.7, wins, 0, 0.3);
   for (const o of wins) tall(c, o, 0.13);
   for (const [i, x] of [-1.72, 0, 1.72].entries()) {
     const w = i === 1 ? 1.34 : 1.12;
-    panel(c, x - w / 2, x + w / 2, 15.2, 16.42, 0, 0.06, 0.07);
-    if (i === 1) arms(c, x, 15.8, 0.02, 1.0, 1);
-    else c.detail(0.05, () => { c.arc(TRIM, x, 15.76, 0.3, 0.4, 0, 0.07, 0, Math.PI * 2, 20); palmette(c, TRIM, x, 15.56, 0.02, 0.5, 0.36, 0.09, 7); for (const s of [-1, 1]) { leaf(c, TRIM, [x + s * 0.2, 15.36], [x + s * 0.46, 15.62], 0.4, 0, 0.07, s * 0.2); leaf(c, TRIM, [x + s * 0.12, 16.2], [x + s * 0.44, 16.02], 0.4, 0, 0.07, -s * 0.2); } mask(c, TRIM, x, 16.26, 0.02, 0.22); });
+    panel(c, x - w / 2, x + w / 2, 15.32, 16.5, 0, 0.06, 0.07);
+    if (i === 1) arms(c, x, 15.88, 0.02, 1.08, 1.08);
+    else c.detail(0.05, () => { c.arc(TRIM, x, 15.88, 0.34, 0.45, 0, 0.07, 0, Math.PI * 2, 20); palmette(c, TRIM, x, 15.64, 0.02, 0.6, 0.46, 0.1, 7); for (const s of [-1, 1]) { leaf(c, TRIM, [x + s * 0.2, 15.4], [x + s * 0.5, 15.72], 0.4, 0, 0.07, s * 0.2); leaf(c, TRIM, [x + s * 0.12, 16.38], [x + s * 0.48, 16.12], 0.4, 0, 0.07, -s * 0.2); } mask(c, TRIM, x, 16.36, 0.02, 0.24); });
     tendril(c, TRIM, x - w / 2, x + w / 2, 16.88, 0.28, 0);
     c.box(TRIM, x - w / 2 - 0.02, x + w / 2 + 0.02, 16.62, 16.68, 0, 0.05);
   }
@@ -128,11 +129,11 @@ export function noble(q: Part): void {
   q.add(c, 0, 0, z);
 
   // loggia: four pillars before a wall with small windows
-  const small: Win[] = [-3.3, -1.8, 0, 1.8, 3.3].map((x) => ({ x, w: Math.abs(x) > 3 ? 0.6 : 0.82, lo: 18.82, hi: 20.3 }));
+  const small: Win[] = [-3.3, -1.8, 0, 1.8, 3.3].map((x) => ({ x, w: Math.abs(x) > 3 ? 0.62 : 0.92, lo: 18.66, hi: 20.52 }));
   q.wall(WALL, -H, H, 17.7, 21.5, small, 0, 0.22);
   for (const o of small) { q.pane(o, -0.18, SASH, 2, 2, 0.055); frame(q, TRIM, o, 0.1, 0.06, 0, false); }
   q.box(TRIM, -H, H, 18.4, 18.54, 0, 0.62);
-  for (const x of [-2.7, -0.9, 0.9, 2.7]) { const d = new Part(); d.box(TRIM, -0.2, 0.2, 18.54, 20.96, -0.38, 0); pilaster(d, 0, 0.4, 18.54, 20.96, 0.03); q.add(d, x, 0, 0.55); q.box(TRIM, x - 0.17, x + 0.17, 20.7, 20.96, 0, 0.2); }
+  for (const x of [-2.7, -0.9, 0.9, 2.7]) { const d = new Part(); d.box(TRIM, -0.2, 0.2, 18.54, 20.96, -0.38, 0); pilaster(d, 0, 0.4, 18.54, 20.96, 0.03, 0, false); q.add(d, x, 0, 0.55); q.box(TRIM, x - 0.17, x + 0.17, 20.7, 20.96, 0, 0.2); }
   q.box(TRIM, -H, H, 20.96, 21.5, 0, 0.55);
 }
 

@@ -8,6 +8,7 @@ import { C, fence, freyung, helferstorfer, pavilion, schottengasse, yard } from 
 import { belt, cover, doors, mould, outward, pipe, skylight, stacks } from './schottenstift/kit';
 import { HOF_COURT } from './schottenstift/plan';
 import { FACES } from './schottenstift/roofs';
+import { backs } from '../heroes/backs';
 import { STACKS } from './schottenstift/stacks';
 
 /** Heinrich-Jasomirgott-Brunnen in the great court: eight-sided basin with swelling corner piers, bowl on a stem; the duke himself comes from the sculpture kit */
@@ -124,6 +125,6 @@ export default (data: CityData): HeroModuleResult => {
 
   const group = new THREE.Group();
   group.name = 'schottenstift';
-  group.add(...meshes(p, data, info.replaces[0]));
+  group.add(...backs(meshes(p, data, info.replaces[0]), 1.2));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };

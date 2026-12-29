@@ -185,5 +185,5 @@ export default (data: CityData): HeroModuleResult => {
   hull(p, end, (q, l, i) => { if (i === 1) return; plainRows(q, l, { ...plain, rows: [[1.0, 3.2, 1.2], ...plain.rows], bay: 3.9, top: 25.2 }); }); roof(p, small, 25.0, () => TILE, 'slab#a7a59f', '#d9d6cf', [end]);
   for (const [id, y] of [['2638', 4.75]] as const) { hull(p, RINGS[id], (q, l) => plainRows(q, l, { wall: '#c9c5bb', sash: SASH, bay: 3, rows: [[1.0, 3.0, 1.6]], top: y - 0.1 })); p.volume(RINGS[id], y - 0.2, y, 'seam#87908f', '#bdb9b0'); }
   const shed: Pt2[] = [[656.39, -246.41], [653.58, -235.8], [664.95, -229.37], [671.23, -238.38]]; hull(p, shed, (q, l) => q.wall('#c9c5bb', 0, l, 0, 4.6, [], 0, 0)); p.volume(shed, 4.5, 4.65, 'slab#a29f96', '#bdb9b0');
-  return done('dominikanerhof', p, data, 'context-2636');
+  return done('dominikanerhof', p, data, 'context-2636', 0.35);
 };

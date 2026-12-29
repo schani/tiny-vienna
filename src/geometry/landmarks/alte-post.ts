@@ -7,6 +7,7 @@ import { court, plainRows, roof, roofAt, scroll, swag } from '../heroes/palaceKi
 import info from './alte-post.json';
 import { church } from './alte-post/church';
 import { front } from './alte-post/fronts';
+import { backs } from '../heroes/backs';
 import { CHURCH, COURTS, FRONTS, OUTLINE, PALE, RETURNS, ROOF, SASH, SHEET, TRIM, WALL } from './alte-post/plan';
 
 /**
@@ -46,6 +47,9 @@ function lights(p: Part) {
       const lay = (m: string, u0: number, u1: number, v0: number, v1: number, y: number) => { const v = [spot(u0, v0, y), spot(u1, v0, y), spot(u1, v1, y), spot(u0, v1, y)]; p.up(m, v[0], v[1], v[2]); p.up(m, v[0], v[2], v[3]); };
       lay('#7b8581', -0.09, 1.09, -0.045, 1.045, 0.17);
       for (const [u, v, r] of [[0, 0, 0], [1, 0, 1], [1, 1, 2], [0, 1, 3]]) { const o = [[1, 0], [1, 1], [0, 1], [0, 0]][r]; p.limb('#4f5957', spot(u, v, 0.2), spot(o[0], o[1], 0.2), 0.05, 0.05, 4); }
+      // sides of the frame down to the tiles
+      const c = [spot(-0.09, -0.045, 0), spot(1.09, -0.045, 0), spot(1.09, 1.045, 0), spot(-0.09, 1.045, 0)];
+      c.forEach((a, j) => { const b = c[(j + 1) % 4]; const [s, t]: V3[] = [[a[0], a[1] + 0.17, a[2]], [b[0], b[1] + 0.17, b[2]]]; p.quad('#7b8581', a, b, t, s, 0.85); p.quad('#7b8581', b, a, s, t, 0.85); });
       const cut = end > d0 + 2 ? 0.36 : 0;
       lay('sky#4c6472', 0.04, 0.96, 0.02, cut || 0.98, 0.2);
       if (cut) { lay('sky#3b4f5f', 0.04, 0.96, cut + 0.03, 0.98, 0.2); p.limb('#4f5957', spot(0, cut + 0.015, 0.2), spot(1, cut + 0.015, 0.2), 0.045, 0.045, 4); }
@@ -169,8 +173,17 @@ function courts(p: Part) {
   }
 }
 
+/** the survey's roof edges lie up to 4 cm before the front of the church, where the wall below them would show: drawn back under its gable */
+function behindChurch([x, z, y]: V3): V3 {
+  const [[ax, az], [bx, bz]] = CHURCH;
+  const l = Math.hypot(bx - ax, bz - az);
+  const [u, v] = [(bx - ax) / l, (bz - az) / l];
+  const [t, d] = [(x - ax) * u + (z - az) * v, (x - ax) * v - (z - az) * u];
+  return t > -0.3 && t < l + 0.3 && d > -0.6 && d < 0.45 ? [x + v * (0.45 - d), z - u * (0.45 - d), y] : [x, z, y];
+}
+
 function above(p: Part) {
-  roof(p, ROOF, 18.2, (f, s) => (s > 0.1 ? SHEET : '#a9aca6'), '#a9aca6', '#d6d1be', [OUTLINE, ...COURTS.map((c) => c.ring)]);
+  roof(p, ROOF.map((f) => f.map(behindChurch)), 18.2, (f, s) => (s > 0.1 ? SHEET : '#a9aca6'), '#a9aca6', '#d6d1be', [OUTLINE, ...COURTS.map((c) => c.ring)]);
   // floor of the narrow shafts between the wings
   p.volume([[703, -407], [722.7, -407], [722.7, -388], [712, -388], [712, -394], [703, -394]], 17.2, 18.4, '#a2a59f', null);
   lights(p);
@@ -213,18 +226,8 @@ export default (data: CityData): HeroModuleResult => {
   side([666.6, -396.4], [665.35, -396.4]);
   above(p);
   courts(p);
-  // column of red granite for the bust beside the church
-  p.on([668.5, -387.1], [674.2, -354.4], (q) => {
-    const [x, z] = [1.55, 1.15];
-    const R = '#7b594f';
-    q.box(R, x - 0.75, x + 0.75, 0, 0.18, z - 0.6, z + 0.6, true);
-    q.box('#6d4e46', x - 0.42, x + 0.42, 0.18, 0.5, z - 0.42, z + 0.42, true);
-    q.lathe(R, [[0.34, 0.5], [0.36, 0.58], [0.26, 0.7], [0.23, 0.78], [0.2, 2.55], [0.24, 2.6], [0.2, 2.68], [0.3, 2.85], [0.3, 2.95], [0, 2.95]], x, z, 18);
-    q.box(R, x - 1.4, x + 1.4, 0, 0.1, z - 0.1, z + 0.1, true);
-    for (const s of [-1, 1]) q.box(R, x + s * 1.35 - 0.13, x + s * 1.35 + 0.13, 0, 0.28, z - 0.13, z + 0.13, true);
-  });
   const group = new THREE.Group();
   group.name = 'alte-post';
-  group.add(...meshes(p, data, info.replaces[0]));
+  group.add(...backs(meshes(p, data, info.replaces[0])));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };

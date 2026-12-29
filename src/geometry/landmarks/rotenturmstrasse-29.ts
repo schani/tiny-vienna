@@ -180,5 +180,5 @@ export default (data: CityData): HeroModuleResult => {
   // plain walls to courts and neighbours
   const back = { wall: '#c9c4b6', sash: '#e6e3da', rows: [[1.2, 3.2, 1.1], [5.2, 7.2, 1.1], [9.1, 11.2, 1.1], [12.9, 15.0, 1.1], [16.6, 18.7, 1.1], [20.3, 22.4, 1.1], [26.6, 28.6, 1.1]] as Array<[number, number, number]>, top: 30.99, bay: 2.6 };
   hull(p, ring, (q, l, i) => { if ([5, 6, 7, 8].includes(i)) plainRows(q, l, back); else q.wall('#c2bcae', 0, l, -0.6, i === 3 ? 29.4 : 30.9, [], 0, 0); }, [3, 4, 5, 6, 7, 8, 9]);
-  return done('rotenturmstrasse-29', p, data, 'context-2597');
+  return done('rotenturmstrasse-29', p, data, 'context-2597', 0.35);
 };

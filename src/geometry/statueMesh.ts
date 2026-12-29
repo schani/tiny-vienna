@@ -1,9 +1,12 @@
 import * as THREE from 'three';
+import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { FLOODS } from '../render/floods';
 import { mark } from '../render/shading';
 
 export interface StatueLod {
+  /** where it begins in its file, and how long its four parts are there: places, directions, colours, indices */
   off: number;
+  len: [number, number, number, number];
   n: number;
   i: number;
   wide: boolean;
@@ -95,29 +98,28 @@ function bronze(r: number, g: number, b: number): number {
 /** share of bronze above which water from it stains the stone below */
 const STAINS = 0.12;
 
-/** Marks the faces of raised letters: runs of corners with one colour and direction, again and again along a line. */
-function letters(pos: Int16Array, nor: Int8Array, rgb: Uint8Array, scale: number): Array<[number, number]> {
-  const lines = new Map<string, Array<[number, number]>>();
-  const same = (a: number, b: number) => rgb[a] === rgb[b] && rgb[a + 1] === rgb[b + 1] && rgb[a + 2] === rgb[b + 2] && nor[a] === nor[b] && nor[a + 1] === nor[b + 1] && nor[a + 2] === nor[b + 2];
-  for (let i = 0, j = 0; i < pos.length; i = j) {
-    let wide = 0;
-    for (j = i + 4; j < pos.length && same(i, j); j += 4) wide = Math.max(wide, Math.abs(pos[j] - pos[i]), Math.abs(pos[j + 1] - pos[i + 1]), Math.abs(pos[j + 2] - pos[i + 2]));
-    if (j - i < 24 || wide * scale > 0.6) continue;
-    const key = [rgb[i], rgb[i + 1], rgb[i + 2], nor[i], nor[i + 1], nor[i + 2]].join();
-    lines.set(key, [...(lines.get(key) ?? []), [i, j]]);
-  }
-  return [...lines.values()].filter((l) => l.length > 3).flat();
-}
-
 /** the wet stone under the water */
 const FLOOR = [0.26, 0.24, 0.2].map((v) => v * 65535);
 
-/** Wrap one baked LOD (layout in sculpture/bake.ts) without copying it; `sink`: metres from the water, drawn by scenes/fountains.ts, down to the floor. */
+/** One shape as it lies in memory: places, directions, colours, indices one after the other. `coded`: its bytes in the file (sculpture/bake.ts). */
+export function statueBytes(coded: Uint8Array, l: StatueLod): ArrayBuffer {
+  const size = l.wide ? 4 : 2, into = new Uint8Array(l.n * 16 + l.i * size);
+  let from = 0, to = 0;
+  for (const [k, bytes] of [8, 4, 4, size].entries()) {
+    const count = k < 3 ? l.n : l.i, part = coded.subarray(from, (from += l.len[k])), room = into.subarray(to, (to += count * bytes));
+    if (!count) continue;
+    if (k < 3) MeshoptDecoder.decodeVertexBuffer(room, count, bytes, part);
+    else MeshoptDecoder.decodeIndexBuffer(room, count, bytes, part);
+  }
+  return into.buffer;
+}
+
+/** Wrap one shape (statueBytes) without copying it; `sink`: metres from the water, drawn by scenes/fountains.ts, down to the floor. */
 export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08): THREE.Mesh {
   const g = new THREE.BufferGeometry();
   const inter = (arr: Int16Array | Int8Array | Uint8Array, normalized: boolean) =>
     new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(arr, 4), 3, 0, normalized);
-  let o = l.off;
+  let o = 0;
   const pos = new Int16Array(bin, o, l.n * 4);
   g.setAttribute('position', inter(pos, false));
   o += l.n * 8;
@@ -140,7 +142,8 @@ export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08): THREE.M
   for (let i = 0; i < rgb.length; i += 4) metal += (lin[i + 3] = bronze(rgb[i], rgb[i + 1], rgb[i + 2]) * 52428) / 52428;
   const stained = metal > l.n * STAINS ? 0.3 * 65535 : 0;
   for (let i = 3; i < lin.length; i += 4) lin[i] = Math.max(stained, lin[i]);
-  for (const [a, b] of letters(pos, nor, rgb, l.s)) for (let i = a; i < b; i += 4) lin[i + 3] = 65535;
+  // raised letters
+  for (let i = 3; i < lin.length; i += 4) if (!rgb[i]) lin[i] = 65535;
   const paint = new THREE.InterleavedBuffer(lin, 4);
   g.setAttribute('color', new THREE.InterleavedBufferAttribute(paint, 3, 0, true));
   g.setAttribute('aMetal', new THREE.InterleavedBufferAttribute(paint, 1, 3, true));

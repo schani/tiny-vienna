@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CityData, Pt2 } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
+import { backs } from '../heroes/backs';
 import { litSkins, meshes, Part, type Mat } from '../heroes/iconicKit';
 
 import { cheek, face, gate, lid, rears, tent, turn, urn } from './arkaden/block';
@@ -139,7 +140,7 @@ export default (data: CityData): HeroModuleResult => {
   for (const c of COURTS) p.volume(c, 0, 0.24, '#a29c90', null);
   const group = new THREE.Group();
   group.name = 'reichsratsstrasse-15-17';
-  group.add(...meshes(p, data, 'context-1314'));
+  group.add(...backs(meshes(p, data, 'context-1314')));
   clearStamps();
   return { group, emissiveMaterials: litSkins(), skipIds: [] };
 };

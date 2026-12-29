@@ -5,6 +5,7 @@ import { litSkins, meshes, Part } from '../heroes/iconicKit';
 import info from './regierungsgebaeude.json';
 import { forecourt } from './regierungsgebaeude/forecourt';
 import { fronts } from './regierungsgebaeude/fronts';
+import { backs } from '../heroes/backs';
 import { roofs } from './regierungsgebaeude/roofs';
 
 /**
@@ -19,6 +20,6 @@ export default (data: CityData): HeroModuleResult => {
   forecourt(p);
   const group = new THREE.Group();
   group.name = 'regierungsgebaeude';
-  group.add(...meshes(p, data, info.replaces[0]));
+  group.add(...backs(meshes(p, data, info.replaces[0]), 1.2));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };

@@ -4,7 +4,8 @@ import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, meshes, Part, type Mat, type Win } from '../heroes/iconicKit';
 import { shrub } from '../heroes/palaceKit';
 import { frame, spot } from './arkaden/kit';
-import { body, dir, number, skylight, stack, turn } from './einzelhaus/kit';
+import { dir, number, skylight, stack, turn } from './einzelhaus/kit';
+import { snug } from './einzelhaus/snug';
 import { bevel, clearStamps, hash } from './palais-ephrussi/kit';
 import { beam, bosses, BROWN, cornice, fan, gable, GLASS, herm, ionic, IRON, LEDGE, OAK, outer, PALE, parapet, pedestal, portal, RIM, round, SASH, WHITE, Y } from './esslinggasse-18/order';
 import * as survey from './esslinggasse-18/survey';
@@ -81,7 +82,7 @@ function leaves(p: Part, x: number, w: number, i: number): void {
   const [l, r] = [x - w / 2, x + w / 2];
   const n = 18;
   // dark ground of the round head, bar at its foot
-  for (let k = 0; k < n; k++) { const at = (j: number): [number, number, number] => [x + (w / 2) * Math.cos((j * Math.PI) / n), spring + (w / 2) * Math.sin((j * Math.PI) / n), z - 0.04]; p.tri('#17181a', [x, spring, z - 0.04], at(k), at(k + 1)); }
+  for (let k = 0; k < n; k++) { const at = (j: number): [number, number, number] => [x + (w / 2 + 0.07) * Math.cos((j * Math.PI) / n), spring + (w / 2 + 0.07) * Math.sin((j * Math.PI) / n), z - 0.04]; p.tri('#17181a', [x, spring, z - 0.04], at(k), at(k + 1)); }
   p.box(IRON, l, r, spring - 0.12, spring + 0.04, z - 0.04, z + 0.07);
   if (i === 0 || i === 4) p.detail(0.05, () => { for (let y = spring + 0.08; y < TOP - 0.06; y += 0.09) { const h = Math.sqrt((w / 2) ** 2 - (y - spring) ** 2); p.quad('#3a3c40', [x - h, y, z + 0.02], [x + h, y, z + 0.02], [x + h, y + 0.07, z - 0.03], [x - h, y + 0.07, z - 0.03]); } });
   else fan(p, x, spring + 0.04, w / 2 - 0.02, z + 0.02);
@@ -163,6 +164,8 @@ function attic(p: Part): void {
   cornice(p, L, 27);
 }
 
+/** outline as a flat plate; seen from behind when it runs clockwise */
+const p2 = (p: Part, m: Mat, o: Pt2[], z: number): void => { for (let i = 1; i + 1 < o.length; i++) p.tri(m, [...o[0], z], [...o[i], z], [...o[i + 1], z], 0.9); };
 /** loft behind the cornice: concrete rail on short posts, steep slate, dormers with glass cheeks, two roofed-over terraces cut into it */
 function loft(p: Part): void {
   const TILE: Mat = 'scale#59646b';
@@ -179,12 +182,20 @@ function loft(p: Part): void {
     p.box('#a59c8c', a, b, f - 0.1, f, back, d0 + 0.2, true);
     p.quad('#d9d8d2', [a, y0, d0 + 0.2], [b, y0, d0 + 0.2], [b, f + 0.02, d0 + 0.2], [a, f + 0.02, d0 + 0.2]);
     // cheeks, glazed back
-    for (const [x, s] of [[a, 1], [b, -1]]) { const o: Array<[number, number, number]> = [[x, f, d0 - 0.25], [x, y1, d1], [x, top, back], [x, f, back]]; if (s > 0) { p.quad('#cfcfc9', o[3], o[0], o[1], o[2], 0.85); } else p.quad('#cfcfc9', o[0], o[3], o[2], o[1], 0.85); }
+    for (const x of [a, b]) { const o: Array<[number, number, number]> = [[x, f, d0 - 0.25], [x, y1, d1], [x, top, back], [x, f, back]]; for (const q of [o, o.slice().reverse()]) p.quad('#cfcfc9', q[0], q[1], q[2], q[3], 0.85); }
     p.on([a, back], [b, back], (q, l) => { q.box('#d4d4ce', 0, l, f, top, -0.1, 0); for (let i = 0; i < 3; i++) q.pane({ x: ((i + 0.5) * l) / 3, w: l / 3 - 0.06, lo: f + 0.1, hi: top - 0.2 }, 0.02, '#e8e8e4', 1, 0, 0.07, '#52646c'); });
     p.quad('seam#97a3a8', [a, top, back], [b, top, back], [b, y2, d2], [a, y2, d2]);
     p.box('metal#828c90', a, b, top - 0.06, top + 0.05, back - 0.05, back + 0.08);
     for (const x of [a + 0.3, b - 0.3]) { p.box('#8d8579', x - 0.2, x + 0.2, f, f + 0.4, -1.5, -1.1, true); shrub(p, '#4e6b3a', [x, f + 0.68, -1.3], [0.32, 0.4, 0.32]); }
   }
+  // walls towards the neighbours as high as the loft
+  for (const [x, s] of [[0, -1], [L, 1]]) p.on(s < 0 ? [x, d2 - 0.6] : [x, 0], s < 0 ? [x, 0] : [x, d2 - 0.6], (q, l) => {
+    const u = (d: number): number => (s < 0 ? l + d : -d);
+    const o: Pt2[] = [[u(0), 25], [u(0), y0], [u(d0), y0], [u(d1), y1], [u(d2), y2], [u(d2 - 0.6), y2], [u(d2 - 0.6), 25]];
+    q.prism('#d2ccc0', s < 0 ? o : o.slice().reverse(), -0.12, 0);
+    // and its face towards the terrace
+    p2(q, '#d2ccc0', s < 0 ? o.slice().reverse() : o, -0.12);
+  });
   // rail: beam on round posts, closed before the dormers
   const z = -0.3;
   p.box('#dcdcd8', 0, L, 26.62, 26.95, z - 0.14, z + 0.14, true);
@@ -213,6 +224,8 @@ function dormer(p: Part, c: number): void {
   const o: Pt2[] = [];
   for (let i = 0; i <= 8; i++) { const a = -1 + i / 4; o.push([c + a * (w + 0.12), t + 0.02 + 0.2 * (1 - a * a)]); }
   for (let i = 0; i < 8; i++) p.quad('metal#7b868c', [o[i][0], o[i][1], z + 0.22], [o[i + 1][0], o[i + 1][1], z + 0.22], [o[i + 1][0], o[i + 1][1] + 0.12, b], [o[i][0], o[i][1] + 0.12, b]);
+  // the low vault stands a hand over the roof where it ends: closed towards the terrace
+  for (let i = 0; i < 8; i++) p.quad('metal#6d777c', [o[i + 1][0], t - 0.2, b], [o[i][0], t - 0.2, b], [o[i][0], o[i][1] + 0.12, b], [o[i + 1][0], o[i + 1][1] + 0.12, b]);
   p.prism('metal#6d777c', [[c - w - 0.12, t - 0.06], [c + w + 0.12, t - 0.06], ...o.slice().reverse()], z + 0.12, z + 0.22);
 }
 
@@ -243,7 +256,7 @@ export default (data: CityData): HeroModuleResult => {
   const own = survey.FACES.filter((f) => !(f.some((v) => v[2] < 27.7 && Math.hypot(v[0] - N[0], v[1] - N[1]) < 1) || f.every((v) => v[2] > 30.5)));
   const floors: Pt2[] = [[1.2, 3.2], [6.8, 8.9], [11.2, 13.6], [16.3, 18.6], [21.2, 23.1], [25.2, 27.0]];
   const front = survey.WALLS.findIndex((w) => Math.hypot(w[0] - N[0], w[1] - N[1]) < 0.05);
-  body(p, { ...survey, FACES: own }, [front], floors, { wall: '#d2ccc0', trim: '#d9d4c9', sash: '#e6e3da', tile: 'seam#97a3a8', flat: '#a79f92', side: 'metal#8a9498' }, 27.4);
+  snug(p, { ...survey, FACES: own }, [front], floors, { wall: '#d2ccc0', trim: '#d9d4c9', sash: '#e6e3da', tile: 'seam#97a3a8', flat: '#a79f92', side: 'metal#8a9498' }, 27.4);
   const [a, b] = [turn(N, S), turn(N, S) + Math.PI / 2];
   stack(p, survey, 53.6, -1094.8, 1.5, 6, b); stack(p, survey, 75.6, -1107.0, 1.5, 4, a); stack(p, survey, 63.6, -1083.0, 1.4, 6, b);
   for (const [x, z] of [[63.9, -1088.0], [66.3, -1089.6], [68.7, -1091.3], [71.1, -1092.9]]) skylight(p, survey, [x, z], dir(N, S), 1.5, 1.6);

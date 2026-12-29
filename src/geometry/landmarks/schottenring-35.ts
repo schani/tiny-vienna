@@ -5,9 +5,11 @@ import { litSkins, meshes, Part, type Mat, type V3, type Win } from '../heroes/i
 import { leaf, palmette, rosette } from '../heroes/ringOrnament';
 import { archivolt, keystone, spot } from './arkaden/kit';
 import { crest } from './arkaden/roofs';
-import { body, dir, number, skylight, stack, turn } from './einzelhaus/kit';
+import { dir, number, skylight, stack, turn } from './einzelhaus/kit';
+import { snug } from './einzelhaus/snug';
 import { bevel, bracket, clearStamps, stamp } from './palais-ephrussi/kit';
 import { aedicule, band, bays, BEAM, belt, BELT, BUFF, cornice, dado, dormer, EAVE, FIRST, first, FLOOR, FOOT, FOURTH, fourth, gems, GLASS, glazed, GREY, LEDGE, ledge, MEZZ, PALE, PINK, pier, PLINTH, quoins, rose, SECOND, second, shaft, SLATE, STORE, THIRD, third, TOOTH, win, WOOD, ZINC } from './schottenring-35/order';
+import { backs } from '../heroes/backs';
 import * as survey from './schottenring-35/survey';
 
 /**
@@ -222,18 +224,26 @@ export default (data: CityData): HeroModuleResult => {
     const o: V3[] = [C, [C[0] + v[0] * d, C[1] + v[1] * d], tip(L, K, d), [C[0] + u[0] * d, C[1] + u[1] * d]].map((q) => [q[0], y0, q[1]]); p.quad(m, o[0], o[1], o[2], o[3], 0.7); p.quad(m, o[3], o[2], o[1], o[0], 0.7);
   }
 
+  // the capping of the plinth runs round it
+  p.run([spot(L, C, LONG - 0.01, 0), C, spot(C, K, 0.01, 0)], [[0.28, 1.94], [0.36, 1.98], [0.38, 2.08], [0.3, 2.12], [0.2, PLINTH], [0, PLINTH + 0.01]], FOOT);
+
   // ---- slate mansard with dormers, zinc edge and cresting
   const foot = EAVE + 0.06;
-  const slope = (a: Pt2, b: Pt2, xs: number[], s0: number, s1: number): void => p.on(a, b, (q, l) => {
+  // `at` says which end meets the other slope at the corner; the other end is closed towards the neighbour
+  const slope = (a: Pt2, b: Pt2, xs: number[], s0: number, s1: number, at: 0 | 1): void => p.on(a, b, (q, l) => {
     const line: Pt2[] = [[-0.36, foot], [-0.62, foot + 0.55], [-1.2, foot + 1.6], [-1.9, foot + 2.75]];
-    for (let i = 0; i + 1 < line.length; i++) q.quad(SLATE, [0, line[i][1], line[i][0]], [l, line[i][1], line[i][0]], [l, line[i + 1][1], line[i + 1][0]], [0, line[i + 1][1], line[i + 1][0]]);
-    q.run([[0, -1.9], [l, -1.9]], [[0, foot + 2.68], [0.14, foot + 2.72], [0.2, foot + 2.9], [0.2, foot + 3.0], [-0.4, foot + 3.08]], ZINC);
+    const [x0, x1] = [(z: number): number => (at ? 0 : -z), (z: number): number => (at ? l + z : l)];
+    for (let i = 0; i + 1 < line.length; i++) { const [[z, y], [e, h]] = [line[i], line[i + 1]]; q.quad(SLATE, [x0(z), y, z], [x1(z), y, z], [x1(e), h, e], [x0(e), h, e]); }
+    const cap = [...line, [-2.3, foot + 3.08], [-2.3, foot]].map(([z, y]): V3 => [at ? 0.01 : l - 0.01, y, z]);
+    for (let i = 1; i + 1 < cap.length; i++) { q.tri(ZINC, cap[0], cap[i], cap[i + 1], 0.9); q.tri(ZINC, cap[0], cap[i + 1], cap[i], 0.9); }
+    q.run([[x0(-1.9), -1.9], [x1(-1.9), -1.9]], [[0, foot + 2.68], [0.14, foot + 2.72], [0.2, foot + 2.9], [0.2, foot + 3.0], [-0.4, foot + 3.08]], ZINC);
+    q.quad(ZINC, [l, foot + 1.4, -2.3], [0, foot + 1.4, -2.3], [0, foot + 3.08, -2.3], [l, foot + 3.08, -2.3]);
     q.box(ZINC, 0, l, foot - 0.12, foot + 0.02, -0.5, 0.0);
     for (const x of xs) dormer(q, x, foot + 0.32, -0.5);
     const o = new Part(); crest(o, s1 - s0, 0); q.add(o, s0, foot + 3.06, -2.1);
   });
-  slope(L, C, axes, W - 0.6, LONG - W + 0.6);
-  slope(C, K, kai, 6.4, SHORT - 0.1);
+  slope(L, C, axes, W - 0.6, LONG - W + 0.6, 1);
+  slope(C, K, kai, 6.4, SHORT - 0.1, 0);
   // parapets of the end bays with vases, attic windows, pavilions
   const crown = (a: Pt2, b: Pt2, x0: number, w: number, own: boolean): void => p.on(a, b, (q) => {
     const c = x0 + w / 2;
@@ -251,14 +261,14 @@ export default (data: CityData): HeroModuleResult => {
   // ---- body, flat metal roof, chimneys
   const flat = { ...survey, FACES: survey.FACES.filter((_, i) => ![1, 7, 8].includes(i)) };
   const floors: Pt2[] = [[1.2, 3.2], [5.6, 7.6], [10.6, 12.7], [15.3, 17.4], [20.1, 22.1], [24.3, 26.0]];
-  body(p, flat, [10, 11, 12, 13], floors, { wall: '#cbc3b2', trim: '#d5cebe', sash: '#e4e0d5', tile: 'seam#95a1a3', flat: 'seam#95a1a3', side: ZINC }, 28.2);
+  snug(p, flat, [10, 11, 12, 13], floors, { wall: '#cbc3b2', trim: '#d5cebe', sash: '#e4e0d5', tile: 'seam#95a1a3', flat: 'seam#95a1a3', side: ZINC }, 28.2);
   const [ring, side] = [turn(L, C), turn(C, K)];
   for (const [x, z, n, r] of [[-29.4, -1292.6, 7, side], [-35.2, -1276.2, 4, ring], [-42.6, -1271.8, 3, ring], [-26.2, -1280.9, 3, ring]] as Array<[number, number, number, number]>) stack(p, survey, x, z, 1.0, n, r);
   for (const [x, z] of [[-38.2, -1278.8], [-33.0, -1290.0], [-30.2, -1286.9], [-45.3, -1282.6]]) skylight(p, survey, [x, z], dir(L, C), 0.9, 1.2);
 
   const group = new THREE.Group();
   group.name = 'schottenring-35';
-  group.add(...meshes(p, data, 'context-2371'));
+  group.add(...backs(meshes(p, data, 'context-2371')));
   clearStamps();
   return { group, emissiveMaterials: litSkins(), skipIds: [] };
 };

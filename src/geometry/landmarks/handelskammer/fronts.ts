@@ -2,9 +2,8 @@ import type { Pt2 } from '../../../types';
 import { Part, type Mat, type Win } from '../../heroes/iconicKit';
 import { ionic } from '../../heroes/eastKit';
 import { cartouche, carve, garland } from '../../heroes/hofburgOrnament';
-import { bands, caryatid, lattice, spiral, strip } from '../../heroes/palaceKit';
-import { bas, man, type Pose } from '../sonder/bas';
-import { festoon, mask, rosette, shape } from '../../heroes/ringOrnament';
+import { bands, lattice, spiral, strip } from '../../heroes/palaceKit';
+import { mask, rosette, shape } from '../../heroes/ringOrnament';
 import { hash, stamp } from '../palais-ephrussi/kit';
 import { bow, bowl } from '../sonder/bow';
 import { cutWall, railing } from '../sonder/kit';
@@ -18,7 +17,6 @@ export const GREEN = '#6fa595';
 export const PALE = '#8fbcae';
 export const IRON = '#2c5547';
 export const GOLD = 'metal#c9a24a';
-const LEAD = '#6d747b';
 const SASH = '#ebe8e0';
 const DARK = '#4b4743';
 
@@ -97,7 +95,7 @@ export function base(p: Part, l: number, xs: number[], o: { door?: number; extra
     p.box(PLINTH, w.x - w.w / 2 - 0.55, w.x + w.w / 2 + 0.55, w.hi + 0.5, 2.78, 0, 0.09);
     if (i === door) { p.pane({ ...w, lo: 1.5 }, -0.2, '#9a5a2c', 2, 0, 0.1); p.box('#9a5a2c', w.x - w.w / 2, w.x + w.w / 2, 0.2, 1.5, -0.24, -0.16); for (const s of [-1, 1]) p.box('#824a24', w.x + s * 0.3 - 0.2, w.x + s * 0.3 + 0.2, 0.4, 1.35, -0.16, -0.13); p.box(DARK, w.x - 0.4, w.x + 0.4, w.hi + 0.08, w.hi + 0.4, 0, 0.12); return; }
     p.pane(w, -0.22, '#dcd8cd', 2, 0, 0.07);
-    if (lead) leadRelief(p, w.x, w.hi + 0.12, i);
+    if (lead) leadRelief(p, w.x, w.hi + 0.12);
     else p.box(DARK, w.x - 0.4, w.x + 0.4, w.hi + 0.18, w.hi + 0.5, 0, 0.12);
     p.detail(0.05, () => {
       const n = Math.round(w.w / 0.15);
@@ -109,25 +107,13 @@ export function base(p: Part, l: number, xs: number[], o: { door?: number; extra
   // joints, the ledge over the plinth and short grooved blocks under the balcony line
   for (let x = 0; x < l; x += 0.5) if (free(x + 0.25, 0.5)) { p.box(PLINTH, x, Math.min(l, x + 0.5), 2.95, 3.05, 0, 0.05); if (xs.every((c) => Math.abs(c - x - 0.25) > 0.92)) for (const y of [3.95, 5.1, 6.25]) p.flat('#8d8276', x, Math.min(l, x + 0.5), y, y + 0.03, 0.006); p.box(LOWER, x, Math.min(l, x + 0.5), 6.38, 6.46, 0, 0.05); }
 }
-/** the two panels known from photographs: men hauling a stone, men at the harvest; joints in parts of the panel's height */
-const TEAMS: Array<{ men: Pose[]; bars: Array<[Pt2, Pt2, number]> }> = [
-  { men: [{ head: [0.093, 0.851], neck: [0.248, 0.795], hip: [0.348, 0.57], legs: [[[0.331, 0.553], [0.166, 0.387], [0.182, 0.106]], [[0.364, 0.553], [0.43, 0.338], [0.53, 0.046]]], arms: [[[0.225, 0.775], [0.199, 0.675], [0.073, 0.652]]] }, { head: [0.57, 0.927], neck: [0.656, 0.828], hip: [0.702, 0.586], legs: [[[0.679, 0.57], [0.546, 0.371], [0.579, 0.073]], [[0.728, 0.57], [0.778, 0.338], [0.911, 0.046]]], arms: [[[0.745, 0.851], [0.854, 0.768], [0.944, 0.669]], [[0.596, 0.818], [0.497, 0.735], [0.391, 0.828]]] }, { head: [1.265, 0.762], neck: [1.119, 0.719], hip: [0.977, 0.503], legs: [[[0.977, 0.487], [1.175, 0.338], [1.242, 0.056]], [[0.96, 0.47], [0.993, 0.238], [0.944, 0.046]]], arms: [[[1.152, 0.685], [1.258, 0.503], [1.49, 0.387]], [[1.043, 0.795], [0.944, 0.785], [0.993, 0.669]]] }, { head: [1.755, 0.894], neck: [1.887, 0.834], hip: [2.003, 0.669], legs: [[[2.003, 0.652], [1.838, 0.503], [1.821, 0.222]], [[2.02, 0.636], [1.921, 0.454], [1.868, 0.232]]], arms: [[[1.854, 0.795], [1.838, 0.636], [1.722, 0.536]], [[1.97, 0.884], [2.119, 0.96], [2.046, 0.841]]] }], bars: [[[0.265, 0.851], [0.646, 0.874], 0.012], [[1.291, 0.033], [1.656, 0.404], 0.012], [[1.457, 0.596], [1.639, 0.619], 0.03], [[1.54, 0.57], [1.556, 0.338], 0.016], [[1.391, 0.371], [2.02, 0.205], 0.01]] },
-  { men: [{ head: [0.527, 0.878], neck: [0.396, 0.823], hip: [0.238, 0.564], legs: [[[0.229, 0.549], [0.152, 0.305], [0.091, 0.037]], [[0.274, 0.518], [0.381, 0.305], [0.351, 0.037]]], arms: [[[0.412, 0.799], [0.463, 0.61], [0.534, 0.442]], [[0.311, 0.899], [0.159, 0.884], [0.244, 0.762]]] }, { head: [1.03, 0.716], neck: [1.165, 0.625], hip: [1.195, 0.402], legs: [[[1.189, 0.381], [1.128, 0.152], [1.387, 0.128]], [[1.174, 0.366], [1.006, 0.32], [0.976, 0.046]]], arms: [[[1.128, 0.604], [1.128, 0.457], [0.982, 0.39]], [[1.244, 0.64], [1.366, 0.671], [1.28, 0.579]]] }, { head: [1.579, 0.93], neck: [1.524, 0.817], hip: [1.54, 0.61], legs: [[[1.54, 0.595], [1.616, 0.457], [1.662, 0.32]], [[1.524, 0.595], [1.53, 0.335], [1.524, 0.046]]], arms: [[[1.555, 0.829], [1.646, 0.747], [1.768, 0.777]]] }, { head: [1.835, 0.61], neck: [1.988, 0.573], hip: [2.058, 0.381], legs: [[[2.058, 0.381], [1.835, 0.341], [1.957, 0.061]], [[2.043, 0.366], [1.805, 0.32], [1.692, 0.055]]], arms: [[[1.976, 0.564], [2.027, 0.451], [1.799, 0.381]]] }], bars: [[[0.372, 0.549], [0.671, 0.061], 0.014], [[1.768, 0.915], [2.027, 0.817], 0.014], [[2.027, 0.817], [1.915, 0.665], 0.018], [[1.28, 0.259], [1.866, 0.381], 0.016], [[0.671, 0.061], [0.869, 0.046], 0.02]] },
-];
-/** women beside the back door: from, to and both radii in parts of the panel's height, from the middle of its foot */
-const WOMEN: Array<Array<[Pt2, Pt2, number, number]>> = [[[[0.026, 0.937], [0.03, 0.906], 0.037, 0.028], [[0.002, 0.953], [-0.012, 0.916], 0.03, 0.023], [[0.012, 0.878], [-0.007, 0.82], 0.021, 0.028], [[-0.044, 0.808], [0.044, 0.813], 0.037, 0.033], [[-0.007, 0.803], [-0.016, 0.691], 0.059, 0.052], [[-0.016, 0.691], [-0.026, 0.574], 0.054, 0.063], [[-0.044, 0.574], [-0.068, 0.105], 0.047, 0.037], [[-0.012, 0.574], [-0.016, 0.293], 0.047, 0.052], [[0.014, 0.574], [0.026, 0.363], 0.033, 0.033], [[-0.049, 0.785], [-0.077, 0.686], 0.026, 0.021], [[-0.077, 0.686], [0.059, 0.714], 0.021, 0.014], [[0.068, 0.803], [0.129, 0.78], 0.021, 0.014], [[0.124, 0.785], [0.101, 0.386], 0.007, 0.007], [[0.044, 0.232], [0.044, 0.194], 0.054, 0.04], [[0.021, 0.274], [0.073, 0.279], 0.033, 0.023], [[0.04, 0.157], [0.021, 0.105], 0.028, 0.037], [[-0.044, 0.054], [0.101, 0.059], 0.042, 0.042]], [[[-0.06, 0.937], [-0.064, 0.906], 0.037, 0.028], [[-0.036, 0.948], [-0.022, 0.911], 0.03, 0.023], [[-0.046, 0.878], [-0.013, 0.82], 0.021, 0.028], [[-0.05, 0.808], [0.053, 0.808], 0.033, 0.037], [[-0.004, 0.803], [-0.013, 0.691], 0.059, 0.052], [[-0.013, 0.691], [-0.004, 0.574], 0.054, 0.063], [[0.034, 0.574], [0.071, 0.105], 0.047, 0.047], [[-0.008, 0.574], [0.025, 0.152], 0.047, 0.052], [[-0.046, 0.574], [-0.022, 0.316], 0.033, 0.033], [[0.057, 0.785], [0.081, 0.667], 0.026, 0.021], [[0.081, 0.667], [-0.027, 0.738], 0.021, 0.014], [[-0.05, 0.785], [-0.093, 0.597], 0.021, 0.014], [[-0.093, 0.597], [-0.088, 0.527], 0.014, 0.019], [[-0.088, 0.78], [0.085, 0.93], 0.009, 0.009], [[0.057, 0.953], [0.104, 0.902], 0.019, 0.019], [[-0.074, 0.265], [-0.069, 0.241], 0.037, 0.03], [[-0.055, 0.199], [-0.027, 0.094], 0.037, 0.04], [[-0.027, 0.087], [-0.093, 0.129], 0.023, 0.016], [[-0.093, 0.129], [-0.078, 0.03], 0.016, 0.014], [[-0.055, 0.18], [0.001, 0.124], 0.016, 0.014]]];
-/** lead relief with working men over a basement window */
-function leadRelief(p: Part, x: number, y: number, k: number): void {
-  const [w, h] = [1.75, 0.8]; const t = TEAMS[k % 2];
-  p.box('#a39a8f', x - w / 2 - 0.16, x + w / 2 + 0.16, y, y + h + 0.3, 0, 0.1);
-  p.box(LEAD, x - w / 2, x + w / 2, y + 0.13, y + 0.13 + h, 0.09, 0.104);
-  stamp(p, `team${k % 2}`, x - w / 2, y + 0.13, 0.102, (q) => q.detail(0.07, () => { for (const m of t.men) man(q, LEAD, m, 0, 0, h, 0); for (const [a, b, r] of t.bars) bas(q, LEAD, [a[0] * h, a[1] * h], [b[0] * h, b[1] * h], r * h, r * h, 0); if (!(k % 2)) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) q.box(LEAD, 1.5 + j * 0.075 - (i % 2) * 0.02, 1.565 + j * 0.075 - (i % 2) * 0.02, 0.02 + i * 0.055, 0.068 + i * 0.055, 0, 0.02); }));
+/** stone frame of a lead relief over a basement window; the relief is a work of its own (sculpture/works/hk-reliefs.ts) */
+function leadRelief(p: Part, x: number, y: number): void {
+  p.box('#a39a8f', x - 1.035, x + 1.035, y, y + 1.1, 0, 0.08);
 }
-/** standing woman in lead beside the back door */
-export function leadWoman(p: Part, x: number, y0: number, w: number, h: number, s: 1 | -1): void {
+/** stone frame of the lead panel beside the back door; the panel is a work of its own (sculpture/works/hk-tueren.ts) */
+export function leadWoman(p: Part, x: number, y0: number, w: number, h: number): void {
   p.box('#cfc6b7', x - w / 2 - 0.17, x + w / 2 + 0.17, y0 - 0.17, y0 + h + 0.17, 0, 0.1);
-  p.box(LEAD, x - w / 2, x + w / 2, y0, y0 + h, 0.09, 0.114);
-  p.detail(0.09, () => { WOMEN[s > 0 ? 0 : 1].forEach(([a, b, u, v], i) => { const [e, f]: Pt2[] = [[x + a[0] * h, y0 + a[1] * h], [x + b[0] * h, y0 + b[1] * h]]; bas(p, LEAD, e, f, u * h, v * h, 0.112, 0.5); if (i > 4 && i < 9) for (const k of [-0.6, 0, 0.6]) bas(p, LEAD, [e[0] + k * u * h, e[1]], [f[0] + k * v * h, f[1]], 0.016, 0.02, 0.112 + 0.45 * Math.min(u, v) * h * Math.sqrt(1 - k * k), 0.8); }); });
 }
 
 /** seven bays between two corner bays: windows and members from the first floor to the attic */
@@ -239,7 +225,6 @@ function crown(p: Part, l: number, c: number, R: number): void {
   for (const s of [-1, 1]) {
     const m = c + s * 1.6;
     p.box(TRIM, m - 0.85, m + 0.85, 21.3, 21.75, 0, 0.42);
-    for (const k of [-1, 1]) stamp(p, `kary${k}`, m + k * 0.38, 21.75, 0.24, (q) => caryatid(q, '#b5a896', 0, 0, 0, 2.55, 0, k as 1 | -1));
     p.box(TRIM, m - 0.85, m + 0.85, 24.36, 24.5, 0, 0.5); p.box(TRIM, m - 0.8, m + 0.8, 24.5, 24.8, 0, 0.42); p.detail(0.05, () => p.dentils(TRIM, m - 0.8, m + 0.8, 24.66, 24.8, 0.42, 0.5, 0.12));
     // shell and trophies under the falling curve
     p.detail(0.08, () => { for (let i = 0; i < 7; i++) { const t = 0.15 + i * 0.21; const o: Pt2[] = [[c + s * 2.7, 24.55], [c + s * (2.7 + Math.cos(t) * 0.6), 24.55 + Math.sin(t) * 0.55], [c + s * (2.7 + Math.cos(t) * 1.15), 24.55 + Math.sin(t) * 0.95]]; strip(p, TRIM, o, [0.05, 0.1, 0.15], 0, 0.07); } });
@@ -248,10 +233,9 @@ function crown(p: Part, l: number, c: number, R: number): void {
   p.box(TRIM, c - 2.45, c + 2.45, 24.8, 25.55, 0, 0.36); p.box(TRIM, c - 0.75, c + 0.75, 24.36, 24.8, 0, 0.3);
   shape(p, TRIM, [[c - 2.45, 25.55], [c + 2.45, 25.55], ...Array.from({ length: 9 }, (_, i): Pt2 => { const x = c + 2.45 - (i * 4.9) / 8; return [x, 24.92 + rise(x)]; })], 0.36);
   p.flat('#b9b1a2', c - 2.1, c + 2.1, 25.5, 25.56, 0.365); for (const s of [-1, 1]) p.flat('#b9b1a2', c + s * 2.1 - 0.03, c + s * 2.1 + 0.03, 25.0, 25.56, 0.365);
-  // attic with festoons, step for the seated group and the golden globe
+  // attic, step for the seated group (sculpture/works/hk-dach.ts)
   p.box(WALL, 0, l, 25.0, 28.45, -0.5, -0.02, true); p.box(TRIM, 0, l, 28.45, 28.62, -0.55, 0.12, true);
-  p.box(TRIM, c - 2.6, c + 2.6, 28.62, 28.8, -0.5, 0.36); p.ball(GOLD, [c, 29.32, 0], 0.52, 14);
-  p.detail(0.08, () => { for (const s of [-1, 1]) { festoon(p, TRIM, s > 0 ? c + 0.9 : c - 2.9, s > 0 ? c + 2.9 : c - 0.9, 28.5, 0.16, 0.42, 0.16); p.limb(TRIM, [c + s * 2.95, 28.55, 0.2], [c + s * 2.95, 27.65, 0.18], 0.17, 0.05, 7); } });
+  p.box(TRIM, c - 2.6, c + 2.6, 28.62, 28.8, -0.5, 0.36);
 }
 /** canted corner: door windows with balconies over one another, the double eagle and an inscription */
 export function chamfer(p: Part, l: number): void {
@@ -274,21 +258,10 @@ export function chamfer(p: Part, l: number): void {
   p.box(WALL, 0, l, 25.0, 26.9, -0.4, -0.02, true); for (const s of [-1, 1]) { p.box(WALL, s < 0 ? -0.1 : l - 0.55, s < 0 ? 0.55 : l + 0.1, 26.9, 28.4, -0.5, 0.02, true); }
   p.box(TRIM, c - 0.55, c + 0.55, 26.9, 27.3, -0.4, 0.04, true);
 }
-/** the ship of commerce over the middle of the Ring front: hull, golden stem, oars, waves; the children beside it are figures of their own */
+/** ledges for the ship of commerce and the children beside it; the figures are works of their own (sculpture/works/hk-schiff.ts) */
 export function ship(p: Part, x: number, y: number): void {
-  p.box(TRIM, x - 1.9, x + 1.9, y - 0.35, y - 0.2, -0.05, 0.4); p.box(GOLD, x - 1.75, x + 1.75, y - 0.2, y - 0.04, 0, 0.44);
-  p.detail(0.06, () => { for (let i = 0; i < 14; i++) { const o = spiral(x - 1.6 + i * 0.246, y + 0.06, 0.09, 0, 1); strip(p, GOLD, o, o.map(() => 0.05), 0.38, 0.05); } });
-  // hull of seven ribs, broad above
-  const rib = (t: number): Array<[number, number, number]> => Array.from({ length: 9 }, (_, i) => { const a = -1 + i * 0.25; const w = 0.35 + 0.85 * Math.sin(t * 1.9); return [x + a * w, y + t * 1.75, 0.1 + (1 - a * a) * (0.35 + 0.45 * t)]; });
-  p.curve(() => { for (let k = 0; k < 7; k++) { const [a, b] = [rib(k / 7), rib((k + 1) / 7)]; for (let i = 0; i < 8; i++) p.quad('#dcd7cb', a[i], a[i + 1], b[i + 1], b[i]); } });
-  for (let k = 0; k < 7; k++) { const f = (t: number): [number, number, number] => [x, y + t * 2.1, 0.5 + 0.5 * t + 0.12]; p.limb(GOLD, f(k / 7), f((k + 1) / 7), 0.12, 0.13, 7); }
-  const top = rib(1); for (let i = 0; i < 8; i++) p.limb(GOLD, top[i], top[i + 1], 0.06, 0.06, 6);
-  mask(p, GOLD, x, y + 2.35, 1.0, 0.5); p.ball(GOLD, [x, y + 2.35, 0.95], [0.22, 0.3, 0.2], 9); p.box(GOLD, x - 0.16, x + 0.16, y + 2.6, y + 2.85, 0.8, 1.1);
-  for (const s of [-1, 1]) {
-    p.limb(TRIM, [x + s * 0.7, y + 1.3, 0.5], [x + s * 1.35, y + 0.35, 0.3], 0.05, 0.05, 5); p.prism(TRIM, [[x + s * 1.2, y + 0.65], [x + s * 1.75, y + 0.2], [x + s * 1.65, y + 0.02], [x + s * 1.0, y + 0.02]].sort((a, b) => Math.atan2(a[1] - y - 0.25, a[0] - x - s * 1.4) - Math.atan2(b[1] - y - 0.25, b[0] - x - s * 1.4)) as Pt2[], 0.22, 0.34);
-    p.box(TRIM, x + s * 3.05 - 0.85, x + s * 3.05 + 0.85, y - 0.3, y - 0.1, -0.05, 0.4);
-    p.detail(0.08, () => { festoon(p, TRIM, s > 0 ? x + 0.95 : x - 2.3, s > 0 ? x + 2.3 : x - 0.95, y + 1.35, 0.4, 0.45, 0.16); festoon(p, TRIM, s > 0 ? x + 2.4 : x - 3.9, s > 0 ? x + 3.9 : x - 2.4, y + 1.05, 0.3, 0.6, 0.16); p.limb(TRIM, [x + s * 3.95, y + 1.1, 0.3], [x + s * 3.95, y + 0.1, 0.28], 0.16, 0.05, 7); });
-  }
+  p.box(TRIM, x - 1.9, x + 1.9, y - 0.35, y - 0.2, -0.05, 0.4);
+  for (const s of [-1, 1]) p.box(TRIM, x + s * 3.05 - 0.85, x + s * 3.05 + 0.85, y - 0.3, y - 0.1, -0.05, 0.4);
 }
 /** main door on the Ring: columns before a hollow, clock window, inscribed stone on the balcony; plane z = 0 is the front of the porch, `back` the wall */
 export function porch(p: Part, l: number, back: number): void {
@@ -322,15 +295,16 @@ export function porch(p: Part, l: number, back: number): void {
   });
   // stone with the name, pedestals for the bronzes
   p.box('#bdb5a8', -0.1, l + 0.1, 7.5, 7.66, 0.0, 0.36);
-  const o: Pt2[] = [[c - 1.95, 7.66], [c + 1.95, 7.66], [c + 1.95, 8.55], ...Array.from({ length: 9 }, (_, i): Pt2 => { const a = 1 - i * 0.25; return [c + a * 1.5, 8.62 + 0.3 * (1 - a * a)]; }), [c - 1.95, 8.55]];
-  p.prism('#c9c2b6', o, 0.05, 0.3); p.text('#3b3733', 'KAMMER', c, 8.42, 0.17, 0.3, 0.012); p.text('#3b3733', 'DER', c, 8.28, 0.08, 0.3, 0.012); p.text('#3b3733', 'GEWERBLICHEN WIRTSCHAFT', c, 8.07, 0.14, 0.3, 0.012); p.text('#3b3733', 'FÜR', c, 7.94, 0.08, 0.3, 0.012); p.text('#3b3733', 'WIEN', c, 7.74, 0.15, 0.3, 0.012);
+  // 3 m wide, 4.3 mm to a pixel in "Stubenring 8 Eingang"; the bronzes stand beside it
+  const o: Pt2[] = [[c - 1.5, 7.76], [c + 1.5, 7.76], ...Array.from({ length: 13 }, (_, i): Pt2 => { const a = 1 - i / 6; return [c + a * 1.5, 8.62 - 0.26 * a * a]; })];
+  p.prism('#c9c2b6', o, 0.05, 0.3); p.box('#c9c2b6', c - 1.04, c + 1.04, 7.62, 7.76, 0.05, 0.3); p.box('#b3ab9e', c - 1.5, c + 1.5, 7.62, 7.76, 0.05, 0.24); p.text('#3b3733', 'KAMMER', c, 8.225, 0.118, 0.3, 0.012, 8, true); p.text('#3b3733', 'DER', c, 8.13, 0.068, 0.3, 0.012, 8, true); p.text('#3b3733', 'GEWERBLICHEN WIRTSCHAFT', c, 7.993, 0.114, 0.3, 0.012, 7.4, true); p.text('#3b3733', 'FÜR', c, 7.9, 0.068, 0.3, 0.012, 8, true); p.text('#3b3733', 'WIEN', c, 7.765, 0.114, 0.3, 0.012, 8, true);
   for (const s of [-1, 1]) { const [a, b] = s > 0 ? [l - 0.35, l + 0.1] : [-0.1, 0.35]; p.box('#bdb5a8', a, b, 7.66, 8.6, -0.2, 0.36); p.box('#bdb5a8', s > 0 ? l : -0.1, s > 0 ? l + 0.1 : 0, 7.5, 8.45, back, 0.3); }
 }
 /** back door in the Biberstraße between two lead reliefs, under a cornice on grooved blocks */
 export function backDoor(p: Part, x: number): Win {
   const w: Win = { x, w: 2.2, lo: 0.25, hi: 5.0 };
   const G = '#2f6351';
-  for (const s of [-1, 1]) { p.box('#cfc6b7', x + s * 1.3 - 0.2, x + s * 1.3 + 0.2, 2.3, 5.4, 0, 0.12); p.box(PLINTH, x + s * 1.75 - 0.65, x + s * 1.75 + 0.65, 0, 2.3, 0, 0.16); leadWoman(p, x + s * 1.95, 2.55, 0.72, 2.55, s as 1 | -1); }
+  for (const s of [-1, 1]) { p.box('#cfc6b7', x + s * 1.3 - 0.2, x + s * 1.3 + 0.2, 2.3, 5.4, 0, 0.12); p.box(PLINTH, x + s * 1.75 - 0.65, x + s * 1.75 + 0.65, 0, 2.3, 0, 0.16); leadWoman(p, x + s * 1.95, 2.55, 0.72, 2.55); }
   p.box('#cfc6b7', x - 2.5, x + 2.5, 5.0, 5.4, 0, 0.14); p.box('#cfc6b7', x - 2.5, x + 2.5, 5.4, 6.55, 0, 0.1); p.box('#cfc6b7', x - 2.6, x + 2.6, 5.4, 5.5, 0, 0.2);
   for (let i = 0; i < 6; i++) { const c = x - 2.1 + i * 0.84; flutes(p, '#d6cebf', c, 0.36, 5.75, 6.45, 0.1, 0.08); p.box('#d6cebf', c - 0.2, c + 0.2, 6.55, 6.72, 0, 0.5); }
   p.box('#d6cebf', x - 2.7, x + 2.7, 6.72, 6.9, 0, 0.7); p.box('#d6cebf', x - 2.8, x + 2.8, 6.9, 7.08, 0, 0.82);

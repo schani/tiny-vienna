@@ -6,7 +6,8 @@ import { crest } from '../heroes/edgeKit';
 import { roofAt, scrollwork, segHead, smooth, spiral, strip } from '../heroes/palaceKit';
 import { leaf, mask, palmette, rosette, vase } from '../heroes/ringOrnament';
 import { archivolt, fluted, frame, hooded, joints, spot } from './arkaden/kit';
-import { arabesque, body, dir, escutcheon, headed, skylight, swung, turn } from './einzelhaus/kit';
+import { arabesque, dir, escutcheon, headed, skylight, swung, turn } from './einzelhaus/kit';
+import { snug } from './einzelhaus/snug';
 import { bevel, bracket, clearStamps, hash, stamp } from './palais-ephrussi/kit';
 import { gate, oriel, type Tones } from './palais-sturany/oriel';
 import * as survey from './palais-sturany/survey';
@@ -262,7 +263,7 @@ export default (data: CityData): HeroModuleResult => {
   clearStamps();
   const p = new Part();
   p.on(A, B, front);
-  body(p, survey, [4, 5, 6, 7, 8], [[1.4, 3.6], [6.2, 9.2], [12.2, 14.6], [17.6, 20.0], [22.4, 23.8]], { wall: '#d5cfc2', trim: '#e0dacd', sash: '#7d6a5c', tile: 'seam#9ea5a6', flat: '#a8a195', side: '#cfc9bc' }, 25.3);
+  snug(p, survey, [4, 5, 6, 7, 8], [[1.4, 3.6], [6.2, 9.2], [12.2, 14.6], [17.6, 20.0], [22.4, 23.8]], { wall: '#d5cfc2', trim: '#e0dacd', sash: '#7d6a5c', tile: 'seam#9ea5a6', flat: '#a8a195', side: '#cfc9bc' }, 25.3);
   // glass between broad sheets on the street side, vents that stand open
   const u = dir(A, B);
   for (const [a, b, n] of [[2.2, 8.4, 4], [9.6, 18.5, 6], [19.7, 25.9, 4]]) for (let i = 0; i < n; i++) for (const [d, h] of [[2.3, 1.7], [4.25, 1.9]]) skylight(p, survey, spot(A, B, a + ((i + 0.5) * (b - a)) / n, -d), u, (b - a) / n - 0.12, h, hash(i, a + d) < 0.4);

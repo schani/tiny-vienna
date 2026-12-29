@@ -11,6 +11,7 @@ The scripts run in `~/.cache/tw-scratch/water` (copy them there), with the raw d
 7. `climbs.py donaukanal <checkout>` (from the scratch directory): two ramps completed up to the street.
 8. `heads.py <checkout>`: ground at the ends of the footbridges over the Wien; no cut across the ends of the street bridges.
 9. `lower.py`, `rings.py`, `upper.py`, `flights.py`, `rim.py`, each `<checkout>`, in this order: ramps and landings beside the boat stairs, the curved stairs over the portal, two missing flights, heads of the stairs level with the street, earth held up to the street.
+   Then `feet.py <checkout>`: treads that are missing at the foot of four flights, two flights that rise evenly.
 10. `outer.py <checkout>`: the outer edge of the model along the rivers: a calm line round the ragged survey, the ground up to it, the two cuts through the Donaukanal.
 
 Steps 6 to 10 change plan.json and the cuts in the checkout; a second run of each changes nothing. After them: `scripts/settle_water.py`, and `scripts/build_roads.py` where cuts have changed; `scripts/ramps.py` alone after step 10 (it joins the line with the base of the map).

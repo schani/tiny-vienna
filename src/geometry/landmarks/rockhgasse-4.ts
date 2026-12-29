@@ -5,7 +5,8 @@ import { litSkins, meshes, Part, type Mat, type V3, type Win } from '../heroes/i
 import { roofAt, scroll } from '../heroes/palaceKit';
 import { leaf, mask, palmette, rosette } from '../heroes/ringOrnament';
 import { archivolt, spot } from './arkaden/kit';
-import { body, coursed, escutcheon, number, pecked, stack, turn } from './einzelhaus/kit';
+import { coursed, escutcheon, number, pecked, stack, turn } from './einzelhaus/kit';
+import { snug } from './einzelhaus/snug';
 import { bevel, bracket, clearStamps, hash, stamp, teeth, voussoirs } from './palais-ephrussi/kit';
 import * as survey from './rockhgasse-4/survey';
 
@@ -242,7 +243,9 @@ export default (data: CityData): HeroModuleResult => {
   const A: V3[] = [[-298.42, -804.25, 28.11], [-301.67, -802.07, 28.95], [-310.05, -799.96, 29.1], [-313.22, -801.72, 27.54]];
   const xs = [[0.75, 1.75, 2.75], [2.0, 3.15, 4.3, 5.45, 6.6], [0.85, 1.85, 2.85]];
   for (let i = 0; i < 3; i++) p.on([A[i][0], A[i][1]], [A[i + 1][0], A[i + 1][1]], (q, l) => attic(q, l, xs[i], A[i][2], A[i + 1][2]));
-  body(p, survey, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [[1.2, 2.6], [3.8, 5.8], [7.8, 9.6], [11.8, 14.2], [17.0, 19.2], [22.2, 24.0], [25.8, 27.2]], { wall: '#cfc8b6', trim: '#ddd6c5', sash: '#d9d4c7', tile: 'seam#74716b', flat: 'metal#8b9294', side: '#d9d2be' }, 25.55);
+  snug(p, survey, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [[1.2, 2.6], [3.8, 5.8], [7.8, 9.6], [11.8, 14.2], [17.0, 19.2], [22.2, 24.0], [25.8, 27.2]], { wall: '#cfc8b6', trim: '#ddd6c5', sash: '#d9d4c7', tile: 'seam#74716b', flat: 'metal#8b9294', side: '#d9d2be' }, 25.55);
+  // the neighbour on the right is lower: bare wall behind the end of the front
+  p.on(W, [-313.71, -801.99], (q, l) => q.flat('#cfc8b6', 0, l + 0.02, 0, 27.55, 0));
   const ry = turn(M0, M1);
   for (const [x, z, n] of [[-309.9, -797.0, 3], [-296.6, -799.2, 3], [-303.4, -793.2, 2]]) stack(p, survey, x, z, 1.0, n, ry, '#9a6350');
   // glazed box on the roof as seen from the air

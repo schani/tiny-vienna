@@ -1,0 +1,82 @@
+[
+ {
+  "id": "niche-figure",
+  "subject": "Standing woman in a long robe",
+  "sculptor": "not established",
+  "x": 19.65,
+  "z": -847.1,
+  "y": 14.36,
+  "yaw": -74.7,
+  "height": 2.0,
+  "material": "pale plaster stone",
+  "photos": [
+   "Heinrichsgasse_2.jpg",
+   "Concordiaplatz_05.JPG"
+  ],
+  "note": "in the round-headed niche of the first floor, on the block that is modelled"
+ },
+ {
+  "id": "eagle-1",
+  "subject": "Eagle with wings spread wide",
+  "sculptor": "not established",
+  "x": 18.41,
+  "z": -851.37,
+  "y": 27.0,
+  "yaw": -74.7,
+  "height": 0.8,
+  "material": "dark metal",
+  "photos": [
+   "Heinrichsgasse_2.jpg",
+   "Concordiaplatz_02.JPG"
+  ],
+  "note": "on a pedestal of the balustrade over the eaves"
+ },
+ {
+  "id": "eagle-2",
+  "subject": "Eagle with wings spread wide",
+  "sculptor": "not established",
+  "x": 19.19,
+  "z": -848.51,
+  "y": 27.0,
+  "yaw": -74.7,
+  "height": 0.8,
+  "material": "dark metal",
+  "photos": [
+   "Heinrichsgasse_2.jpg",
+   "Concordiaplatz_02.JPG"
+  ],
+  "note": "on a pedestal of the balustrade over the eaves"
+ },
+ {
+  "id": "eagle-3",
+  "subject": "Eagle with wings spread wide",
+  "sculptor": "not established",
+  "x": 19.98,
+  "z": -845.64,
+  "y": 27.0,
+  "yaw": -74.7,
+  "height": 0.8,
+  "material": "dark metal",
+  "photos": [
+   "Heinrichsgasse_2.jpg",
+   "Concordiaplatz_02.JPG"
+  ],
+  "note": "on a pedestal of the balustrade over the eaves"
+ },
+ {
+  "id": "eagle-4",
+  "subject": "Eagle with wings spread wide",
+  "sculptor": "not established",
+  "x": 20.76,
+  "z": -842.77,
+  "y": 27.0,
+  "yaw": -74.7,
+  "height": 0.8,
+  "material": "dark metal",
+  "photos": [
+   "Heinrichsgasse_2.jpg",
+   "Concordiaplatz_02.JPG"
+  ],
+  "note": "on a pedestal of the balustrade over the eaves"
+ }
+]

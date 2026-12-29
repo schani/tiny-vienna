@@ -240,6 +240,8 @@ function middle(k: Kit) {
     }
     portal(k, virgin);
     greatWindow(k, light);
+    // blank rear of the gable wall, above the roof of the nave
+    k.quad(YELLOW, [HALF, 15.4, -1.1], [-HALF, 15.4, -1.1], [-HALF, 26.8, -1.1], [HALF, 26.8, -1.1]);
     rough(k, -1.45, 1.45, 24.0, 24.9, 0);
   });
 }

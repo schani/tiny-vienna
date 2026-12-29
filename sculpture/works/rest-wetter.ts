@@ -4,6 +4,7 @@ import { works } from '../lib/work.ts';
 import { cable, plate, skin, turned } from '../ornament.ts';
 import { letter } from '../letters.ts';
 import { SIDES, TAU, type V2 } from './park-lib.ts';
+import { onlyNear } from './rest-lib.ts';
 
 /** Weather house in the Rathauspark: signs of the zodiac in mosaic by Maria Biljan-Bilger, instruments behind glass under a wide roof */
 const K = '#2b2524', VI = '#8d7391', GR = '#4f8a63', TU = '#3a9cc0', BR = '#73593f', BL = '#3550b4', RE = '#c22b38', YE = '#deb41f', GY = '#74767d', DB = '#51434a', WH = '#e6e2d8', LB = '#7fc0d4';
@@ -23,7 +24,7 @@ function painter(s: Sculpt, M: Map) {
 function joints(s: Sculpt, x0: number, x1: number, y0: number, y1: number, z: number, d = 0.03, m = '#b5aca2') {
   const P: V3[] = [], T: number[] = [], w = 0.0014, quad = (a: number, b: number, c: number, e: number) => { const i = P.length; P.push([a, c, z], [b, c, z], [b, e, z], [a, e, z]); T.push(i, i + 1, i + 2, i, i + 2, i + 3); };
   const n = Math.round((y1 - y0) / d); for (let r = 0; r <= n; r++) { const y = y0 + ((y1 - y0) * r) / n; quad(x0, x1, y - w, y + w); if (r < n) for (let x = x0 + d * (0.3 + 0.5 * ((r * 7) % 5) * 0.2); x < x1; x += d * (0.85 + 0.3 * (((r * 13 + Math.round(x * 97)) % 7) / 7))) quad(x - w, x + w, y, y + (y1 - y0) / n); }
-  s.nearOnly(() => skin(s, P, T, { m, front: null }));
+  onlyNear(s, () => skin(s, P, T, { m, front: null }));
 }
 const front: Map = ([x, y]) => [((x - 382) / 615) * W, Y0 + ((742 - y) / 602) * HM];
 function capricornAndFish(s: Sculpt) {
@@ -77,28 +78,28 @@ function scalesCrabScorpion(s: Sculpt) {
   [[1040, 612, 0.034], [1044, 652, 0.03], [1050, 688, 0.027], [1058, 722, 0.024], [1070, 752, 0.022], [1080, 780, 0.02]].forEach(([x, y, r]) => { disc(K, [x, y], r, 3); disc('#8a6a4a', [x, y], r * 0.6, 4); }); for (const q of SIDES) { line([[1040, 606], [1040 + q * 30, 590 + q * 8], [1040 + q * 40, 570 + q * 8]], 0.012); for (let i = 0; i < 3; i++) line([[1044, 640 + i * 30], [1044 + q * (34 + i * 3), 655 + i * 30 + q * 10], [1044 + q * 42, 690 + i * 28 + q * 10]], 0.009); }
 }
 function build(s: Sculpt) {
-  s.nearTris = 30000; s.farTris = 900; const z = W / 2, ST = '#c4c2ba', ME = '#9a9c98', F = (m: string) => ({ m, front: null });
+  s.nearTris = 30000; const z = W / 2, ST = '#c4c2ba', ME = '#9a9c98', F = (m: string) => ({ m, front: null });
   // slate courses of the foot
-  s.block([0, 0.1, 0], [0.67, 0.2, 0.67], ST); s.nearOnly(() => { for (let r = 0; r < 4; r++) s.at({ ry: r * 90 }, () => { for (let i = 1; i < 9; i++) { cable(s, [[-0.335, i * 0.0225, 0.336], [0.335, i * 0.0225, 0.336]], 0.0018, { m: '#85837c', n: 3, front: null }); for (const x of [-0.2, 0.03, 0.22]) { const q = x + 0.09 * Math.sin(i * 2.4 + r); cable(s, [[q, i * 0.0225, 0.336], [q, i * 0.0225 + 0.0225, 0.336]], 0.0018, { m: '#85837c', n: 3, front: null }); } } }); });
+  s.block([0, 0.1, 0], [0.67, 0.2, 0.67], ST); onlyNear(s, () => { for (let r = 0; r < 4; r++) s.at({ ry: r * 90 }, () => { for (let i = 1; i < 9; i++) { cable(s, [[-0.335, i * 0.0225, 0.336], [0.335, i * 0.0225, 0.336]], 0.0018, { m: '#85837c', n: 3, front: null }); for (const x of [-0.2, 0.03, 0.22]) { const q = x + 0.09 * Math.sin(i * 2.4 + r); cable(s, [[q, i * 0.0225, 0.336], [q, i * 0.0225 + 0.0225, 0.336]], 0.0018, { m: '#85837c', n: 3, front: null }); } } }); });
   s.block([0, Y0 + HM / 2, 0], [W - 0.002, HM, W - 0.002], '#6f6273'); s.block([0, 1.635, 0], [W - 0.03, 1.43, W - 0.03], '#55689f');
   const zu = z - 0.015, strip = (m: string, x0: number, x1: number, y0 = Y0 + HM, y1 = 2.35) => { plate(s, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], zu - 0.002, zu + 0.004, { ...F(m), far: true }); joints(s, x0, x1, y0, y1, zu + 0.0055); }, e = zu;
-  s.nearOnly(() => capricornAndFish(s)); joints(s, -z, z, Y0, Y0 + HM, z + 0.0175);
+  onlyNear(s, () => capricornAndFish(s)); joints(s, -z, z, Y0, Y0 + HM, z + 0.0175);
   strip('#3f55b8', -e, -0.23); strip(VI, 0.23, e);
   // case of the instruments
   s.block([0, 1.62, zu], [0.46, 1.4, 0.05], ME); s.block([0, 1.655, zu + 0.022], [0.385, 1.27, 0.02], '#dedcd4');
   for (const [i, y] of [2.06, 1.74, 1.42].entries()) { const c = zu + 0.034; plate(s, Array.from({ length: 28 }, (_, k): V2 => [Math.cos((k / 28) * TAU) * 0.128, y + Math.sin((k / 28) * TAU) * 0.128]), c - 0.004, c, { ...F('#f4f2ea'), far: true });
-    s.nearOnly(() => { cable(s, Array.from({ length: 29 }, (_, k): V3 => [Math.cos((k / 28) * TAU) * 0.128, y + Math.sin((k / 28) * TAU) * 0.128, c]), 0.0035, { m: '#55544f', n: 4, front: null }); for (let k = 0; k < 41; k++) { const a = -2.2 + (k / 40) * 4.4, r = k % 5 ? 0.108 : 0.1; cable(s, [[Math.sin(a) * r, y + Math.cos(a) * r, c + 0.001], [Math.sin(a) * 0.117, y + Math.cos(a) * 0.117, c + 0.001]], k % 5 ? 0.0009 : 0.0018, { m: '#22211f', n: 3, front: null }); } const a = [1.15, -0.95, 1.5][i]; cable(s, [[-Math.sin(a) * 0.03, y - Math.cos(a) * 0.03, c + 0.004], [Math.sin(a) * 0.09, y + Math.cos(a) * 0.09, c + 0.004]], 0.0028, { m: '#22211f', n: 4, front: null }); });
+    onlyNear(s, () => { cable(s, Array.from({ length: 29 }, (_, k): V3 => [Math.cos((k / 28) * TAU) * 0.128, y + Math.sin((k / 28) * TAU) * 0.128, c]), 0.0035, { m: '#55544f', n: 4, front: null }); for (let k = 0; k < 41; k++) { const a = -2.2 + (k / 40) * 4.4, r = k % 5 ? 0.108 : 0.1; cable(s, [[Math.sin(a) * r, y + Math.cos(a) * r, c + 0.001], [Math.sin(a) * 0.117, y + Math.cos(a) * 0.117, c + 0.001]], k % 5 ? 0.0009 : 0.0018, { m: '#22211f', n: 3, front: null }); } const a = [1.15, -0.95, 1.5][i]; cable(s, [[-Math.sin(a) * 0.03, y - Math.cos(a) * 0.03, c + 0.004], [Math.sin(a) * 0.09, y + Math.cos(a) * 0.09, c + 0.004]], 0.0028, { m: '#22211f', n: 4, front: null }); });
     letter(s, ['Thermometer', 'Barometer', 'Hygrometer'][i], [0, y - 0.075, c + 0.001], 0.011, undefined, '#22211f', { face: 'roman', depth: 0.0005 }); }
   letter(s, 'Giarolli', [0, 1.15, zu + 0.033], 0.034, 0.16, '#33312e', { face: 'sans', depth: 0.0005 }); letter(s, 'AUGENOPTIKER', [0, 1.11, zu + 0.033], 0.016, 0.16, '#33312e', { face: 'sans', depth: 0.0005 });
   for (const x of [-0.21, 0.21]) s.block([x, 1.64, zu + 0.03], [0.022, 1.36, 0.03], ME); for (const y of [0.95, 0.99, 2.31]) s.block([0, y, zu + 0.03], [0.44, 0.024, 0.034], ME);
-  s.nearOnly(() => cable(s, [[-0.3, 2.31, z + 0.1], [0.3, 2.31, z + 0.1]], 0.018, { m: '#f3f1ea', n: 8, front: null })); s.block([0, 2.34, z + 0.1], [0.66, 0.025, 0.07], '#c9c8c2'); for (const x of SIDES) s.block([x * 0.31, 2.315, z + 0.1], [0.03, 0.05, 0.05], '#c9c8c2');
-  s.at({ ry: 90 }, () => { s.nearOnly(() => ramTwinsLion(s)); joints(s, -z, z, Y0, Y0 + HM, z + 0.0175); strip('#4a9fb4', -e, -0.17); strip('#6e5240', 0.24, e); s.block([0.035, 1.64, zu], [0.41, 1.4, 0.016], '#dc9c33'); s.nearOnly(() => { for (let k = 0; k < 9; k++) cable(s, Array.from({ length: 16 }, (_, i): V3 => { const a = i * 0.42 + k; return [0.035 + 0.15 * Math.sin(a * (1 + 0.1 * k)) * (0.5 + 0.05 * k), 1.35 + 0.12 * k * 0.8 + 0.14 * Math.cos(a), zu + 0.009]; }), 0.0012, { m: '#8a5a1e', n: 3, front: null }); }); });
-  s.at({ ry: -90 }, () => { s.nearOnly(() => scalesCrabScorpion(s)); joints(s, -z, z, Y0, Y0 + HM, z + 0.0175); strip(YE, -e, -0.25); strip('#3f55b8', 0.2, e); s.block([-0.025, 1.64, zu], [0.45, 1.4, 0.016], '#2c78b4'); });
+  onlyNear(s, () => cable(s, [[-0.3, 2.31, z + 0.1], [0.3, 2.31, z + 0.1]], 0.018, { m: '#f3f1ea', n: 8, front: null })); s.block([0, 2.34, z + 0.1], [0.66, 0.025, 0.07], '#c9c8c2'); for (const x of SIDES) s.block([x * 0.31, 2.315, z + 0.1], [0.03, 0.05, 0.05], '#c9c8c2');
+  s.at({ ry: 90 }, () => { onlyNear(s, () => ramTwinsLion(s)); joints(s, -z, z, Y0, Y0 + HM, z + 0.0175); strip('#4a9fb4', -e, -0.17); strip('#6e5240', 0.24, e); s.block([0.035, 1.64, zu], [0.41, 1.4, 0.016], '#dc9c33'); onlyNear(s, () => { for (let k = 0; k < 9; k++) cable(s, Array.from({ length: 16 }, (_, i): V3 => { const a = i * 0.42 + k; return [0.035 + 0.15 * Math.sin(a * (1 + 0.1 * k)) * (0.5 + 0.05 * k), 1.35 + 0.12 * k * 0.8 + 0.14 * Math.cos(a), zu + 0.009]; }), 0.0012, { m: '#8a5a1e', n: 3, front: null }); }); });
+  s.at({ ry: -90 }, () => { onlyNear(s, () => scalesCrabScorpion(s)); joints(s, -z, z, Y0, Y0 + HM, z + 0.0175); strip(YE, -e, -0.25); strip('#3f55b8', 0.2, e); s.block([-0.025, 1.64, zu], [0.45, 1.4, 0.016], '#2c78b4'); });
   // the back is on no photograph: plain mosaic
   s.at({ ry: 180 }, () => { plate(s, [[-z, Y0], [z, Y0], [z, Y0 + HM], [-z, Y0 + HM]], z - 0.002, z + 0.002, { ...F(VI), far: true }); joints(s, -z, z, Y0, Y0 + HM, z + 0.004); strip('#3f55b8', -e, e); });
   // roof of sheet metal with raised seams, ball and spike
   const sq = (w: number): V2[] => [[-w, w], [w, w], [w, -w], [-w, -w]]; s.frustum(sq(0.98), sq(1.02), 2.35, 2.36, '#aeada6'); s.frustum(sq(1.02), sq(1.02), 2.36, 2.45, '#cfcec7'); s.frustum(sq(1.05), sq(1.05), 2.45, 2.475, '#8d9190'); s.frustum(sq(1.05), sq(0.12), 2.475, 2.58, '#8d9190');
-  s.nearOnly(() => { for (let r = 0; r < 4; r++) s.at({ ry: r * 90 }, () => { for (const x of [-0.7, -0.35, 0, 0.35, 0.7]) cable(s, [[x, 2.478, 1.05], [x * 0.2, 2.585, 0.12]], 0.011, { m: '#7f8382', n: 4, front: null }); }); });
+  onlyNear(s, () => { for (let r = 0; r < 4; r++) s.at({ ry: r * 90 }, () => { for (const x of [-0.7, -0.35, 0, 0.35, 0.7]) cable(s, [[x, 2.478, 1.05], [x * 0.2, 2.585, 0.12]], 0.011, { m: '#7f8382', n: 4, front: null }); }); });
   turned(s, [0, 2.57, 0], [[0.11, 0], [0.06, 0.05], [0.035, 0.09], [0.05, 0.12], [0.085, 0.17], [0.09, 0.21], [0.07, 0.26], [0.035, 0.29], [0.02, 0.34], [0.004, 0.5]], 14, { m: '#76807c', front: null, far: true });
 }
 export default works({

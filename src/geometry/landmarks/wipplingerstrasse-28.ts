@@ -4,7 +4,8 @@ import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, meshes, Part, type V3, type Win } from '../heroes/iconicKit';
 import { mask, palmette } from '../heroes/ringOrnament';
 import { archivolt, spot } from './arkaden/kit';
-import { arabesque, body, bricks, escutcheon, stack, turn, type Survey } from './einzelhaus/kit';
+import { arabesque, bricks, escutcheon, stack, turn, type Survey } from './einzelhaus/kit';
+import { snug } from './einzelhaus/snug';
 import { bevel, blocks, bracket, clearStamps, stamp, teeth, voussoirs } from './palais-ephrussi/kit';
 import { BELT, BRICK, cellar, DARK, eaves, EAVES, fan, drops, GLASS, glazing, HW, JOINT, leafBand, LEVELS, lining, lowArch, main, quoin, SLATE, STONE, topWin, trophyStrip, TRIM, upper, WHITE, win, ZINC } from './wipplingerstrasse-28/order';
 import { AXIS, mirror, tower } from './wipplingerstrasse-28/tower';
@@ -99,7 +100,7 @@ function attic(p: Part, l: number, f: Front): void {
   const low: Pt2[] = f.high.slice(0, -1).map((h, i): Pt2 => [h[1], f.high[i + 1][0]]);
   for (const [a, b] of low) {
     p.quad(SLATE, [a, y, slope(y)], [b, y, slope(y)], [b, y1, slope(y1)], [a, y1, slope(y1)]);
-    p.box(ZINC, a, b, y - 0.05, y + 0.22, z - 0.4, z + 0.06);
+    p.box(ZINC, a, b, y - 0.8, y + 0.22, z - 0.4, z + 0.06);
     p.run([[a, slope(y1)], [b, slope(y1)]], [[0.02, y1 - 0.16], [0.09, y1 - 0.1], [0.09, y1 + 0.02], [0, y1 + 0.1], [-0.3, y1 + 0.2]], ZINC);
   }
   const inside = (x: number): boolean => f.high.some(([a, b]) => x > a && x < b);
@@ -123,8 +124,8 @@ function attic(p: Part, l: number, f: Front): void {
     });
   }
   for (const [a, b] of f.high) {
-    p.wall(WHITE, a, b, y - 0.1, y1, [], z, 0);
-    const end = (x: number, s: number): void => { const q: V3[] = [[x, y - 0.1, z], [x, y - 0.1, z - 1.2], [x, y1 + 0.3, z - 1.2], [x, y1, z]]; if (s < 0) q.reverse(); p.quad(WHITE, q[0], q[1], q[2], q[3], 0.93); };
+    p.wall(WHITE, a, b, y - 0.8, y1, [], z, 0);
+    const end = (x: number, s: number): void => { const q: V3[] = [[x, y - 0.8, z], [x, y - 0.8, z - 1.2], [x, y1 + 0.3, z - 1.2], [x, y1, z]]; if (s < 0) q.reverse(); p.quad(WHITE, q[0], q[1], q[2], q[3], 0.93); };
     end(a, -1); end(b, 1);
     p.run([[a, z - 0.9], [a, z], [b, z], [b, z - 0.9]], [[0, y1 - 0.5], [0.05, y1 - 0.46], [0.05, y1 - 0.32], [0.16, y1 - 0.24], [0.24, y1 - 0.1], [0.24, y1], [-0.1, y1 + 0.12], [-0.7, y1 + 0.42]], [TRIM, TRIM, TRIM, TRIM, TRIM, TRIM, ZINC]);
     p.box(TRIM, a, b, y, y + 0.3, z, z + 0.08);
@@ -276,7 +277,7 @@ export default (data: CityData): HeroModuleResult => {
   p.volume([[-160.9, -789.5], [-158.62, -789.49], [-156.17, -793.18], [-158.56, -796.63], [-160.9, -796.5]], 23.5, 28.9, 'seam#b9c3c0', '#cfc6b2');
   tower(p);
   const roofs = lifted();
-  body(p, roofs, [...Array.from({ length: 18 }, (_, i) => i), 35, 36, 37], [[1.4, 2.9], [4.0, 6.6], [9.4, 11.8], [14.4, 17.0], [19.5, 21.9], [24.2, 25.9], [28.6, 30.4]], { wall: '#d8d2c3', trim: '#e2ddd0', sash: '#e9e6dd', tile: (f, slope) => (slope > 0.3 ? 'tile#6e6059' : 'seam#a9b4b1'), flat: 'seam#a9b4b1', side: 'tile#5e5853' }, 30.5);
+  snug(p, roofs, [...Array.from({ length: 18 }, (_, i) => i), 35, 36, 37], [[1.4, 2.9], [4.0, 6.6], [9.4, 11.8], [14.4, 17.0], [19.5, 21.9], [24.2, 25.9], [28.6, 30.4]], { wall: '#d8d2c3', trim: '#e2ddd0', sash: '#e9e6dd', tile: (f, slope) => (slope > 0.3 ? 'tile#6e6059' : 'seam#a9b4b1'), flat: 'seam#a9b4b1', side: 'tile#5e5853' }, 30.5);
   const ry = turn(SA, SB);
   for (const [x, z, n] of [[-133.5, -776.8, 4], [-145.6, -784.6, 3], [-139.0, -806.5, 4], [-150.5, -798.6, 3], [-127.5, -773.0, 3]]) stack(p, roofs, x, z, 1.1, n, ry);
   // cooling plant by the court

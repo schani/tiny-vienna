@@ -7,7 +7,7 @@ import { plume, raptor, talon, wing } from './rest-tiere.ts';
 
 /** Eagle, arms and garlands over the middle of the former War Ministry (Wilhelm Hejda, 1911-13); origin at the foot of the hanging garlands on the face of the parapet, whose top is at 2.15 m. */
 function eagle(s: Sculpt) {
-  s.nearTris = 78000; s.farTris = 5200; s.tone = 'bronze';
+  s.nearTris = 78000; s.farTris = 5200; s.piece(() => s.ball([0, 4.6, 0.7], 0.02), 0.1); /* a grain that sets a coarse grid for the far skin */ s.tone = 'bronze';
   s.piece(() => {
     for (const e of SIDES) {
       wing(s, [[e * 0.5, 4.95, 0.9], [e * 2.0, 5.6, 0.75], [e * 3.55, 6.12, 0.9], [e * 3.95, 6.2, 1.05]], [[e * 1, 0.4, 0.15], [e * 0.85, -0.62, 0.05], [e * 0.3, -1, 0.0]], [0, -0.12, 1], { lp: 2.25, ls: 2.0, np: 9, nsec: 13, r: 0.2, bend: [e * 0.45, 0.1, 0] });
@@ -37,7 +37,7 @@ function garland(s: Sculpt, pts: V3[], r: (t: number) => number, o: { ribbons?: 
   for (const q of o.ribbons ?? []) { const i = Math.round(q * n), d = norm(sub(c[Math.min(n, i + 1)], c[Math.max(0, i - 1)])); for (const h of [-0.11, 0.02]) s.ring(add(c[i], mul(d, h)), r(q) * 0.98, 0.055, norm(add(d, [0.15, 0.1, 0])), { k: 0.03 }); }
 }
 function arms(s: Sculpt) {
-  s.nearTris = 84000; s.farTris = 6800; s.tone = 'bronze';
+  s.nearTris = 84000; s.farTris = 6800; s.piece(() => s.ball([0, 2.35, 0.45], 0.02), 0.1); /* a grain that sets a coarse grid for the far skin */ s.tone = 'bronze';
   s.piece(() => {
     garland(s, [[-0.75, 2.05, 0.75], [0, 1.72, 0.8], [0.75, 2.05, 0.75]], () => 0.42);
     s.tube([[-1.5, 2.3, 0.5], [0, 2.4, 0.45], [1.5, 2.3, 0.5]], 0.4, { k: 0.1 });
@@ -119,11 +119,11 @@ const at = { place: 'Regierungsgebäude, Stubenring', year: '1911–1913', fixed
 const facing = 279.9;
 export default works({
   ...at, id: 'stubenring-adler', name: 'Double-headed eagle', artist: 'Wilhelm Hejda', about: 'The bronze eagle above the former War Ministry spreads its wings over eleven metres.',
-  photo: 'stubenring-adler', x: 955.29, z: -425.14, y: 32.35, facing, build: eagle,
+  photo: 'stubenring-adler', x: 955.29, z: -425.14, y: 32.45, scale: 1.11, facing, build: eagle,
 }, {
   ...at, id: 'stubenring-trophaeen', name: 'Arms and colours under the eagle', artist: 'Wilhelm Hejda', about: 'Colours, helmets, fasces, spears and garlands on which the double eagle stands.',
-  photo: 'stubenring-adler', x: 955.29, z: -425.14, y: 32.35, facing, build: arms,
+  photo: 'stubenring-adler', x: 955.29, z: -425.14, y: 32.45, scale: 1.17, facing, build: arms,
 }, {
   ...at, id: 'stubenring-brunnenadler', name: 'Eagle of the fountain', artist: 'unknown', about: 'Crowned double eagle with sword and laurel on the column of the fountain, one on either side of the forecourt.',
-  photo: 'ministerienbrunnen', x: 945.1, z: -456.4, y: 9.0, facing, also: [{ x: 935.9, z: -402.2, facing }], build: fountainEagle,
+  photo: 'ministerienbrunnen', x: 945.1, z: -456.4, y: 9.0, facing, also: [{ x: 935.9, z: -402.2, y: 9, facing }], build: fountainEagle,
 });

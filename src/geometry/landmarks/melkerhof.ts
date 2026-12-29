@@ -7,6 +7,7 @@ import info from './melkerhof.json';
 import { C, creeper, GATES, girdles, nook, north, schottengasse, south, west } from './melkerhof/fronts';
 import { FACES } from './melkerhof/roofs';
 import { STACKS } from './melkerhof/stacks';
+import { backs } from '../heroes/backs';
 import { belt, cover, doors, gablets, mould, pipe, skylight, stacks } from './schottenstift/kit';
 
 /**
@@ -70,6 +71,6 @@ export default (data: CityData): HeroModuleResult => {
 
   const group = new THREE.Group();
   group.name = 'melkerhof';
-  group.add(...meshes(p, data, info.replaces[0]));
+  group.add(...backs(meshes(p, data, info.replaces[0])));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };

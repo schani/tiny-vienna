@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CityData } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
+import { backs } from './backs';
 import { buildBitzinger } from './bitzinger';
 import { buildDorotheum } from './dorotheum';
 import { buildGrabenhof } from './grabenhof';
@@ -11,6 +12,9 @@ import { buildKaerntnerhof } from './kaerntnerhof';
 import { buildLooshaus } from './looshaus';
 import { buildEquitable } from './palaisEquitable';
 import { buildSteffl } from './steffl';
+
+/** houses one looks into from above or through a court, unless their walls have backs */
+const OPEN = new Set(['w110548902', 'w1030675367', 'w185696195', 'r2480159', 'w108526992', 'w110548909']);
 
 /** `only`: one of them, by the record that names it */
 export function buildIconicBuildings(data: CityData, only?: string): HeroModuleResult {
@@ -24,7 +28,7 @@ export function buildIconicBuildings(data: CityData, only?: string): HeroModuleR
 
   const built = (id: string, part: () => Part, ...ids: string[]) => {
     skipIds.push(id, ...ids);
-    if (!only || id === only) root.add(...meshes(part(), data, id));
+    if (!only || id === only) root.add(...(OPEN.has(id) ? backs(meshes(part(), data, id)) : meshes(part(), data, id)));
   };
 
   if (byId.has('w110548902')) built('w110548902', () => buildHaasHaus(), 'w1194026755');

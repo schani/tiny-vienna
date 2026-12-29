@@ -7,6 +7,7 @@ import info from './zeughaus.json';
 import { front } from './zeughaus/front';
 import { AT } from './zeughaus/plan';
 import { station } from './zeughaus/station';
+import { backs } from '../heroes/backs';
 import { wings } from './zeughaus/wings';
 
 /**
@@ -24,6 +25,6 @@ export default (data: CityData): HeroModuleResult => {
   }
   const group = new THREE.Group();
   group.name = 'zeughaus';
-  group.add(...meshes(house, data, info.replaces[0]));
+  group.add(...backs(meshes(house, data, info.replaces[0])));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };

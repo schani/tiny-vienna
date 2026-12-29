@@ -7,6 +7,7 @@ import { BLOCK, GRASS, KEEP_OUT, PARKED, ROAD, TRACK, WATER, type WalkGrid } fro
 const N = 16;
 /** this far below the street is another storey */
 const STOREY = 1.2;
+const STAIRS = new Set(['stairs', 'escalator', 'steps', 'ramp']);
 
 interface Tile { flags: Uint8Array; heights: Float32Array }
 
@@ -19,7 +20,7 @@ export class Under {
 
   constructor(private readonly street: WalkGrid) {}
 
-  private paving(x: number, z: number): number {
+  paving(x: number, z: number): number {
     const y = this.street.height(x, z);
     return y + (y > 1 ? 0 : groundHeight(x, z));
   }
@@ -33,8 +34,8 @@ export class Under {
       for (let i = 0; i < N; i++) {
         const x = ox + (p * N + i + 0.5) * res, z = oz + (q * N + j + 0.5) * res;
         const top = this.paving(x, z), high = belowAt(x, z);
-        // something spans it, or the street does
-        const low = !high || high.y > top - STOREY ? belowAt(x, z, top - 2.5) : null;
+        // something spans it, or the street does; the head of a flight of stairs is no roof for the hall it leads to
+        const low = !high || (high.y > top - STOREY && !STAIRS.has(high.kind)) ? belowAt(x, z, top - 2.5) : null;
         const at = low && low.y < top - STOREY ? low : high;
         const k = j * N + i;
         t.heights[k] = at ? at.y : top;
@@ -71,8 +72,8 @@ export class Under {
     const high = belowAt(x, z);
     return !high || high.y > this.paving(x, z) - 0.5;
   }
-  /** is this place level with the street? */
+  /** can one step over to the street here? A kerb or a tread at most */
   meets(x: number, z: number): boolean {
-    return Math.abs(this.floor(x, z) - this.paving(x, z)) < 0.12;
+    return Math.abs(this.floor(x, z) - this.paving(x, z)) < 0.25;
   }
 }

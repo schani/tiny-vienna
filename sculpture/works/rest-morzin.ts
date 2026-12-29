@@ -3,7 +3,7 @@ import type { Sculpt } from '../lib/sculpt.ts';
 import { works } from '../lib/work.ts';
 import { cable, plate } from '../ornament.ts';
 import { letter } from '../letters.ts';
-import { bows, dotted } from './rest-lib.ts';
+import { onlyNear, bows, dotted } from './rest-lib.ts';
 import { D2R, SIDES, TAU, coat, legOf, man, mass, sleeve, trousers, type V2 } from './park-lib.ts';
 
 /** Memorial to the victims of the Gestapo: blocks of Mauthausen granite with the traces of the drill, a prisoner stepping out between them (Leopold Grausam the younger, 1985) */
@@ -20,7 +20,7 @@ function quarry(s: Sculpt, [x0, x1, y0, y1, z0, z1]: number[], o: Rough = {}) {
   s.frustum(inset(p0, 0.025), p0, y0, y0 + 0.03, m); s.frustum(p0, pm, y0 + 0.03, (y0 + y1) / 2, m); s.frustum(pm, p1, (y0 + y1) / 2, y1 - 0.03, m); s.frustum(p1, inset(p1, 0.03), y1 - 0.03, y1, m);
   const face = (kind: 'v' | 'h' | undefined, w0: number, w1: number, P: (u: number, v: number, d: number) => V3, k: number) => {
     if (!kind) return; const [a0, a1, b0, b1] = kind === 'v' ? [w0, w1, y0, y1] : [y0, y1, w0, w1], c = Math.floor((a1 - a0) / st);
-    s.nearOnly(() => { for (let i = 0; i < c; i++) { const a = a0 + st * (i + 0.5) + (hash(i, k + S) - 0.5) * st * 0.3, l0 = b0 + 0.03 + hash(i, k + S + 3) * 0.05, l1 = b1 - 0.03 - hash(i, k + S + 7) * 0.05 * (i % 4 === 0 ? 4 : 1); const line = [0, 0.33, 0.66, 1].map((t): V3 => { const b = l0 + (l1 - l0) * t, dd = 0.004 + 0.006 * hash(i * 3 + t * 9, k + S); return kind === 'v' ? P(a, b, dd) : P(b, a, dd); }); cable(s, line, st * 0.36, { m, n: 6, front: null, ao: 0.8 }); } });
+    onlyNear(s, () => { for (let i = 0; i < c; i++) { const a = a0 + st * (i + 0.5) + (hash(i, k + S) - 0.5) * st * 0.3, l0 = b0 + 0.03 + hash(i, k + S + 3) * 0.05, l1 = b1 - 0.03 - hash(i, k + S + 7) * 0.05 * (i % 4 === 0 ? 4 : 1); const line = [0, 0.33, 0.66, 1].map((t): V3 => { const b = l0 + (l1 - l0) * t, dd = 0.004 + 0.006 * hash(i * 3 + t * 9, k + S); return kind === 'v' ? P(a, b, dd) : P(b, a, dd); }); cable(s, line, st * 0.36, { m, n: 6, front: null, ao: 0.8 }); } });
   };
   face(o.front, x0 + 0.03, x1 - 0.03, (u, v, d) => [u, v, z1 + d], 1); face(o.back, x0 + 0.03, x1 - 0.03, (u, v, d) => [u, v, z0 - d], 2);
   face(o.side, z0 + 0.03, z1 - 0.03, (u, v, d) => [x1 + d, v, u], 3); face(o.side, z0 + 0.03, z1 - 0.03, (u, v, d) => [x0 - d, v, u], 4);
@@ -33,7 +33,7 @@ function stones(s: Sculpt) {
   quarry(s, [0.7, 1.52, 0.61, 1.4, -0.4, 0.28], { front: 'h', side: 'h', seed: 6, step: 0.085, m: GL }); quarry(s, [0.52, 1.7, 1.41, 2.3, -1.0, 0.42], { front: 'v', back: 'h', side: 'v', seed: 7, step: 0.13, m: GL });
   quarry(s, [-1.38, -0.06, 1.84, 2.22, -1.0, 0.3], { seed: 8, m: GD, skew: 0.07 }); quarry(s, [-1.66, 1.24, 2.24, 2.86, -0.95, 0.52], { seed: 9, skew: 0.07, m: '#807d78' });
   // stumps of the drill holes along the upper edge of the lintel
-  s.nearOnly(() => { for (let i = 0; i < 24; i++) for (const e of SIDES) { const x = -1.56 + i * 0.118, z = e > 0 ? 0.515 : -0.945; cable(s, [[x, 2.85, z - e * 0.012], [x, 2.85 - 0.05 - 0.05 * hash(i, 5 + e), z]], 0.014, { m: '#5d5a56', n: 5, front: null }); } });
+  onlyNear(s, () => { for (let i = 0; i < 24; i++) for (const e of SIDES) { const x = -1.56 + i * 0.118, z = e > 0 ? 0.515 : -0.945; cable(s, [[x, 2.85, z - e * 0.012], [x, 2.85 - 0.05 - 0.05 * hash(i, 5 + e), z]], 0.014, { m: '#5d5a56', n: 5, front: null }); } });
   // tablet with the text, its lower edge rounded off
   const t: V2[] = [[-1.65, 0.62], [-1.62, 0.52], [-1.5, 0.485], [-0.55, 0.48], [-0.38, 0.53], [-0.28, 0.66], [-0.255, 0.8], [-0.26, 1.82], [-0.3, 1.86], [-1.2, 1.87], [-1.62, 1.86], [-1.65, 1.8]];
   plate(s, t, -0.98, 0.5, { m: G, front: null, far: true });
@@ -42,7 +42,7 @@ function stones(s: Sculpt) {
   letter(s, 'NIEMALS VERGESSEN', [-0.2, 2.57, 0.5], 0.13, 1.92, '#4a4038', { face: 'humanist', depth: 0.045 });
   plate(s, [[-1.5, 2.64], [-1.34, 2.64], [-1.42, 2.5]], 0.48, 0.555, { m: '#c8352b', front: null, far: true });
   plate(s, Array.from({ length: 12 }, (_, i): V2 => { const a = (i / 12) * TAU, r = i % 2 ? 0.058 : 0.1; return [0.95 + Math.sin(a) * r, 2.575 + Math.cos(a) * r]; }), 0.48, 0.555, { m: '#d9a92e', front: null, far: true });
-  s.nearOnly(() => { for (let i = 0; i < 10; i++) cable(s, [[-1.655, 0.62 + 0.0 * i, 0.36 - i * 0.135], [-1.655, 1.82 - 0.1 * hash(i, 9), 0.36 - i * 0.135]], 0.03, { m: GL, n: 6, front: null }); });
+  onlyNear(s, () => { for (let i = 0; i < 10; i++) cable(s, [[-1.655, 0.62 + 0.0 * i, 0.36 - i * 0.135], [-1.655, 1.82 - 0.1 * hash(i, 9), 0.36 - i * 0.135]], 0.03, { m: GL, n: 6, front: null }); });
   // two low stones with a hollow cut out of the shoulder, left and right of the way up
   for (const e of SIDES) { const p: V2[] = [[-0.16, 0], [-0.16, 0.45], [-0.1, 0.78], [0.02, 0.8], [0.07, 0.7]]; for (let i = 0; i <= 8; i++) { const a = (100 + i * 20) * D2R; p.push([0.16 + Math.cos(a) * 0.15, 0.55 + Math.sin(a) * 0.15]); } p.push([0.16, 0.4], [0.16, 0]); s.at({ pos: [e * 3.1, 0, 0.8], ry: e < 0 ? 0 : 180 }, () => plate(s, p, -0.13, 0.13, { m: GL, front: null, far: true })); }
 }

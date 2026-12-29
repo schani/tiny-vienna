@@ -24,8 +24,9 @@ function dome(p: Part, x: number, z: number, turn: number): void {
   const q = new Part();
   const ring = (r: number, y: number): V3[] => Array.from({ length: 8 }, (_, i): V3 => { const a = ((i + 0.5) * Math.PI) / 4; return [Math.sin(a) * r, y, Math.cos(a) * r]; });
   const skin = (m: string, a: V3[], b: V3[], light = 1): void => a.forEach((v, i) => q.quad(m, v, a[(i + 1) % 8], b[(i + 1) % 8], b[i], light));
-  const line: Pt2[] = [[5.0, 27.9], [4.45, 30.6], [4.3, 31.9]];
-  for (let i = 0; i < 2; i++) skin(SHEET, ring(...line[i]), ring(...line[i + 1]));
+  // its foot stays behind the attic (28.62)
+  const line: Pt2[] = [[4.55, 27.9], [4.55, 28.62], [4.85, 28.7], [4.45, 30.6], [4.3, 31.9]];
+  for (let i = 0; i < 4; i++) skin(SHEET, ring(...line[i]), ring(...line[i + 1]));
   const eaves: Pt2[] = [[4.3, 31.9], [4.7, 32.05], [4.75, 32.5], [4.9, 32.6], [4.9, 32.75], [4.3, 32.85]];
   for (let i = 0; i < 5; i++) skin(i === 1 ? '#5c666c' : '#7d888e', ring(...eaves[i]), ring(...eaves[i + 1]), i === 0 ? 0.8 : 1);
   const bulge = Array.from({ length: 8 }, (_, i): Pt2 => { const t = (i / 7) * Math.PI * 0.42; return [2.55 + 1.75 * Math.cos(t) ** 0.8 - 0.45 * (i / 7), 32.85 + 1.75 * Math.sin(t)]; });
@@ -74,7 +75,8 @@ export default (data: CityData): HeroModuleResult => {
   for (const [a, b] of [[11, 12], [17, 18], [19, 20], [20, 21], [22, 23], [23, 24], [25, 26], [27, 28], [0, 1], [1, 2], [9, 10], [8, 9]]) p.on(R[a], R[b], (q, l) => { q.box('#918a81', 0, l, -0.6, 2.95, -0.1, 0); q.box('#a99d90', 0, l, 2.95, 7.2, -0.1, 0); q.box(WALL, 0, l, 7.2, 28.2, -0.1, 0); });
   // Biberstraße: thirteen plain bays, door in the seventh
   p.on(R[2], R[3], (q, l) => {
-    const xs = mids(0.6, l - 0.4, 13);
+    // the door with its lead panels needs 2.5 m on either side: the windows next to it stand 3.55 m from its middle, the others share the rest evenly
+    const even = mids(0.6, l - 0.4, 13); const xs = even.map((x, i) => (i === 6 ? x : even[6] + Math.sign(i - 6) * (3.55 + ((Math.abs(i - 6) - 1) * (even[12] - even[6] - 3.55)) / 5)));
     const d = backDoor(q, xs[6]);
     base(q, l, xs.filter((_, i) => i !== 6), { lead: true, extra: [d] });
     plain(q, l, xs, { strips: false });
@@ -108,11 +110,17 @@ export default (data: CityData): HeroModuleResult => {
   // corners of the slopes that lie in the plane of a front go back behind the attic
   const back = (v: V3): V3 => {
     let [x, z] = v;
-    if (v[2] < 27.95) return v;
+    if (v[2] < 27.95) {
+      // the flat roof ends 0.3 m behind the attics of the corner bays, or its edge shows through them
+      for (const k of [10, 18]) { const [c, d] = [R[k], R[k + 1]]; if (![c, d].some((q) => Math.hypot(q[0] - x, q[1] - z) < 0.1)) continue; const l = Math.hypot(d[0] - c[0], d[1] - c[1]); return [x + (0.3 * (d[1] - c[1])) / l, z - (0.3 * (d[0] - c[0])) / l, v[2]]; }
+      return v;
+    }
     for (const [a, b] of [[2, 3], [24, 25], [26, 27], [28, 0]]) { const [c, d] = [R[a], R[b]]; const l = Math.hypot(d[0] - c[0], d[1] - c[1]); const [u, w] = [(d[0] - c[0]) / l, (d[1] - c[1]) / l]; const t = (x - c[0]) * u + (z - c[1]) * w; const e = (x - c[0]) * w - (z - c[1]) * u; if (t > -1 && t < l + 1 && e < 0.8 && e > -1.5) { x += w * (0.8 - e); z -= u * (0.8 - e); } }
     return [x, z, v[2]];
   };
-  const list = (FACES as V3[][]).filter((f) => !f.some((v) => v[2] > 37)).map((f) => f.map(back));
+  // the porch is only 7.5 m high: the flat roof of the model runs out over it and would cut through the ship on the attic
+  const porchEnd = (v: V3): boolean => v[2] < 28 && [R[14], R[15]].some((c) => Math.hypot(v[0] - c[0], v[1] - c[1]) < 0.1);
+  const list = (FACES as V3[][]).filter((f) => !f.some((v) => v[2] > 37)).map((f) => f.filter((v) => !porchEnd(v)).map(back));
   const on = (x: number, z: number): number => roofAt(list, x, z);
   const glassy = (f: V3[]): boolean => { const [x, z, y] = [f.reduce((s, v) => s + v[0], 0) / f.length, f.reduce((s, v) => s + v[1], 0) / f.length, f[0][2]]; return y > 30.9 && ((x > 878 && x < 886.5 && z > -407 && z < -400) || (x > 852 && x < 860 && z > -400 && z < -389)); };
   roof(p, list, 27.8, (f, k) => (glassy(f) ? 'sky#6d8391' : k > 0.05 ? SHEET : undefined), 'slab#aaa9a4', '#a7b0b3', [[...R]]);
@@ -136,5 +144,5 @@ export default (data: CityData): HeroModuleResult => {
     hull(p, RINGS[id], (q, l) => (l > 3 && n ? plainRows(q, l, { ...rows, rows: level(n), top }) : q.wall('#d9d5c9', 0, l, 0, top, [], 0, 0)));
   }
   for (const id of ['3128', '3136']) p.volume(RINGS[id], (id === '3128' ? 7.8 : 5.6), id === '3128' ? 7.9 : 5.7, 'slab#aaa9a4', null);
-  return done('handelskammer', p, data, 'context-3129');
+  return done('handelskammer', p, data, 'context-3129', 0.15);
 };

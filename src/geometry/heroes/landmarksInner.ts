@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { BuildingRecord, CityData } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
+import { backs } from './backs';
 import { litSkins, meshes, type Part } from './iconicKit';
 import { buildAnkerHaus } from './ankerHaus';
 import { buildErzbischof } from './erzbischoeflichesPalais';
@@ -38,7 +39,7 @@ export function buildLandmarksInner(data: CityData, only?: string): HeroModuleRe
     const records = ids.flatMap((id) => byId.get(id) ?? []);
     if (records.length < ids.length) continue;
     skipIds.push(...ids);
-    if (!only || ids[0] === only) group.add(...meshes(build(...records), data, ids[0]));
+    if (!only || ids[0] === only) group.add(...backs(meshes(build(...records), data, ids[0]), ids[0] === 'r1540898' ? 0.12 : undefined));
   }
   for (const [id, build] of PORTALS) {
     const b = byId.get(id);

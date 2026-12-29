@@ -7,6 +7,7 @@ import { face, gate, lid, rears, turn, urn } from './arkaden/block';
 import { balcony, belt, cornice, post, row, segment, shield, type Bay } from './arkaden/house';
 import { bevel, clearStamps, stamp } from './palais-ephrussi/kit';
 import { COURTS, FACES, REAR } from './universitaetsstrasse-5/plan';
+import { backs } from '../heroes/backs';
 import { GLASS, oriel, portal, ROUGH, SASH, TRIM, WALL } from './universitaetsstrasse-5/oriel';
 
 /**
@@ -179,7 +180,7 @@ export default (data: CityData): HeroModuleResult => {
   for (const c of COURTS) p.volume(c, 0, 0.24, '#a29c90', null);
   const group = new THREE.Group();
   group.name = 'universitaetsstrasse-5';
-  group.add(...meshes(p, data, 'context-1318'));
+  group.add(...backs(meshes(p, data, 'context-1318')));
   clearStamps();
   return { group, emissiveMaterials: litSkins(), skipIds: [] };
 };

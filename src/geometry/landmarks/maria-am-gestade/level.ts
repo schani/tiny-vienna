@@ -3,7 +3,7 @@ import type { V3 } from '../../heroes/iconicKit';
 import info from '../maria-am-gestade.json';
 import { CUT, Faces, walls, type Block } from '../schottentor/faces';
 import type { LevelKind } from '../schottentor/level';
-import { along, BROAD, DROP, FOOT, L0, L1, M0, M1, mix, PAVED, REST, street, TERRACE, WALL_TOP, YARD } from './stiege';
+import { along, BROAD, DROP, FOOT, L0, L1, LEAD, M0, M1, mix, PAVED, REST, sloping, street, TERRACE, WALL_TOP, YARD } from './stiege';
 
 /**
  * What one can stand on on the long stairs of Maria am Gestade, in the heights of the model; made like the one of the Mölkerbastei. The model is one rigid
@@ -25,12 +25,7 @@ function build(): Faces {
   };
   f.later(cut, () => {
     f.flat(CUT, cut, 0);
-    f.flat(DECK, PAVED, YARD);
-    f.flat(DECK, TERRACE, YARD);
-    const low = (x: number, z: number): V3 => [x, street(x, z) + 0.13, z];
-    const [p, q]: V3[] = [[-4.8, YARD, -764.9], [-1.7, YARD, -764.7]];
-    f.quad(DECK, p, q, low(-3.3, -760.6), low(-4.2, -761.1));
-    f.tri(DECK, p, low(-4.2, -761.1), low(-6, -761.9));
+    for (const ring of [PAVED, LEAD, TERRACE]) for (const t of sloping(ring)) f.tri(DECK, ...t);
     for (const [a, b, n, y0, y1] of [[L0, L1, 20, YARD, REST], [M0, M1, 13, REST, FOOT]] as Array<[Pt2[], Pt2[], number, number, number]>) {
       const line = (i: number) => (t: number): Pt2 => mix(along(a, t), along(b, t), i / n);
       for (let i = 0; i < n; i++) { const y = y0 - ((y0 - y1) * (i + 1)) / (n + 1); strip(STAIRS, line(i), line(i + 1), y, y); }
@@ -51,8 +46,12 @@ export function level(x: number, z: number, from?: number): { y: number; kind: L
   return { y: f.y, kind: KINDS[f.kind] };
 }
 
+/** kerb of the flower bed beside the broad steps, higher than these at its upper end */
+const BED: Pt2[] = Array.from({ length: 9 }, (_, i) => mix([-20.82, -789.86], [-8.6, -780.22], i / 8));
+
 /** the walls on both sides with the railing of the terrace, and the houses below them */
 export const blocks: Block[] = [
+  ...BED.slice(1).map((b, i): Block => [...BED[i], ...b, -9, street(...b) + 0.05]),
   ...walls([[-7.42, -758.36], [-6.3, -761.1], [-4.8, -764.9], [-4.1, -766.5], [-14.7, -771.88], [-14.42, -771.2]], -8, WALL_TOP),
   ...walls([[-2.2, -769.98], [-6.56, -773.51], [-4.12, -776.5]], -8, YARD + 1.1),
   ...walls([[-14.43, -771.23], [-24.46, -776.28], [-29.6, -778]], -9, 5),

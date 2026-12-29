@@ -210,7 +210,12 @@ export class Part {
         const n = Math.max(8, sides(o.w / 2) >> 1);
         const at = (i: number): Pt2 => [o.x - Math.cos((Math.PI * i) / n) * (o.w / 2), top + Math.sin((Math.PI * i) / n) * (o.w / 2)];
         for (let i = 0; i < n; i++) {
-          const [p, q] = [at(i), at(i + 1)];
+          let [p, q] = [at(i), at(i + 1)];
+          // an arch that reaches into the strip of wall above this one is cut off at the seam
+          if (p[1] >= y1 && q[1] >= y1) continue;
+          const seam = (a: Pt2, b: Pt2): Pt2 => [a[0] + ((b[0] - a[0]) * (y1 - a[1])) / (b[1] - a[1]), y1];
+          if (p[1] > y1) p = seam(q, p);
+          if (q[1] > y1) q = seam(p, q);
           this.quad(m, [...p, z], [...q, z], [q[0], y1, z], [p[0], y1, z]);
         }
         this.curve(() => {

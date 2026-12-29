@@ -9,6 +9,7 @@ import { modern } from './mak/modern';
 import { portals } from './mak/portal';
 import { roofs } from './mak/roofs';
 import { school } from './mak/school';
+import { backs } from '../heroes/backs';
 import { museum } from './mak/museum';
 
 /**
@@ -27,6 +28,6 @@ export default (data: CityData): HeroModuleResult => {
   roofs(p);
   const group = new THREE.Group();
   group.name = 'mak';
-  group.add(...meshes(p, data, info.replaces[0]));
+  group.add(...backs(meshes(p, data, info.replaces[0]), 1.2));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };

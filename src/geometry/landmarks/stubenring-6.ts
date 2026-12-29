@@ -1,4 +1,5 @@
 import type { CityData, Pt2 } from '../../types';
+import { plug, risers } from './einzelhaus/snug';
 import type { HeroModuleResult } from '../heroTypes';
 import { Part, type V3, type Win } from '../heroes/iconicKit';
 import { plainRows, roof, roofAt } from '../heroes/palaceKit';
@@ -46,9 +47,11 @@ export default (data: CityData): HeroModuleResult => {
   ];
   const on = (x: number, z: number): number => roofAt(list, x, z);
   roof(p, list, 27.6, (_, k) => (k > 0.5 ? 'slab#5d5a58' : undefined), 'slab#8e8d8a', '#d9d7d0', [R]);
+  // steps between the roofs, and the strips along the walls that the survey leaves open
+  risers(p, list, list, [R], '#d9d7d0', 27.6); plug(p, [R], 27.5, 'slab#8e8d8a');
   skylight(p, on, R[3], R[4], 6.4, 8.0, 0.3, 0.95); skylight(p, on, R[3], R[4], 9.6, 11.2, 0.3, 0.95);
   for (const [x, z, w, d, h] of [[884.5, -450.6, 2.4, 0.8, 1.3], [893.0, -450.3, 1.6, 0.8, 1.3], [898.4, -458.5, 0.8, 2.4, 1.3], [899.9, -467.0, 0.8, 2.2, 1.3]]) p.chimney(x, z, on(x, z) - 0.4, on(x, z) + h, w, d, 0, '#d2cfc7');
   hull(p, R, (q, l) => plainRows(q, l, { wall: '#d9d6ce', sash: '#e8e6df', bay: 2.8, rows: [[1.2, 3.4, 1.05], [7.1, 9.0, 1.05], [11.2, 13.4, 1.05], [15.5, 17.9, 1.05], [20, 22.2, 1.05], [24.3, 26.3, 1.05]], top: 31 }), [0, 1]);
   hull(p, R, (q, l) => q.wall('#cfccc4', 0, l, 0, 28, [], 0, 0), [2, 13]);
-  return done('stubenring-6', p, data, 'context-2975');
+  return done('stubenring-6', p, data, 'context-2975', 0.35);
 };

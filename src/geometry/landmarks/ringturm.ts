@@ -4,6 +4,7 @@ import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, meshes, Part } from '../heroes/iconicKit';
 import info from './ringturm.json';
 import { tower } from './ringturm/tower';
+import { backs } from '../heroes/backs';
 import { wings } from './ringturm/wings';
 
 /**
@@ -24,6 +25,6 @@ export default (data: CityData): HeroModuleResult => {
   for (const m of lit) m.material = green;
   const group = new THREE.Group();
   group.name = 'ringturm';
-  group.add(...meshes(house, data, info.replaces[0]), ...lit);
+  group.add(...backs(meshes(house, data, info.replaces[0]), 1), ...lit);
   return { group, emissiveMaterials: [...litSkins(), green], skipIds: info.replaces };
 };

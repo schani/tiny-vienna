@@ -9,6 +9,7 @@ import { arches, balcony, belt, post, row, shield, type Bay } from './arkaden/ho
 import { paving, pier, walk, type Paint, type Stone } from './arkaden/passage';
 import { cupola } from './arkaden/roofs';
 import { blocks, bracket, clearStamps, stamp, voussoirs } from './palais-ephrussi/kit';
+import { backs } from '../heroes/backs';
 import { COURTS, FACES, NORTH, REAR } from './lichtenfelsgasse-5-7/plan';
 
 /**
@@ -301,7 +302,7 @@ export default (data: CityData): HeroModuleResult => {
   for (const c of COURTS) p.volume(c, 0, 0.24, '#a29c90', null);
   const group = new THREE.Group();
   group.name = 'lichtenfelsgasse-5-7';
-  group.add(...meshes(p, data, 'context-1169'));
+  group.add(...backs(meshes(p, data, 'context-1169')));
   clearStamps();
   return { group, emissiveMaterials: litSkins(), skipIds: [] };
 };

@@ -4,20 +4,23 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { GROUND, groundFiles, layGround } from './relief.mjs';
 
 const root = process.cwd(), file = join(root, 'public/data/traffic.json');
 const out = join(tmpdir(), `ways-${process.pid}.mjs`);
 await build({
-  stdin: { resolveDir: join(root, 'src'), contents: `export { belowAt, loadBelow } from './geometry/below'; export { runsUnder } from './geometry/landmarks/hohe-bruecke/level';` },
-  bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error',
+  stdin: { resolveDir: join(root, 'src'), contents: `export { belowAt, loadBelow } from './geometry/below'; export { runsUnder } from './geometry/landmarks/hohe-bruecke/level'; ${GROUND}` },
+  bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error', plugins: [await groundFiles(root)],
 });
 // data the models load
 globalThis.fetch = async (u) => new Response(await readFile(join(root, 'public', u)));
-const { belowAt, loadBelow, runsUnder } = await import(out);
+globalThis.window ??= { innerWidth: 1000, innerHeight: 1000 };
+const M = await import(out), { belowAt, loadBelow, runsUnder, groundHeight } = M;
+await layGround(M, root);
 await loadBelow();
 const T = JSON.parse(await readFile(file, 'utf8'));
 // each set is written for the network as those before it leave it: the first for that of build_traffic.py
-const SETS = [['schottentor', 'donaukanal'], ['arkaden'], ['hohe-bruecke'], ['hofburg'], ['steps']];
+const SETS = [['schottentor', 'donaukanal'], ['arkaden'], ['hohe-bruecke'], ['hofburg'], ['steps'], ['below']];
 /** what is in it already */
 const merged = (T.waysMerged = T.waysMerged === true ? [...SETS[0]] : (T.waysMerged ?? []));
 for (const set of SETS) {
@@ -45,8 +48,9 @@ for (const set of SETS) {
   }
   T.walkEdges = T.walkEdges.filter((_, i) => !gone.has(i));
 }
-// without the relief the street is at 0.2 everywhere
-const off = (x, z) => { const at = belowAt(x, z); return at && Math.abs(at.y - 0.2) > 0.9; };
+/** the street there, as the app lays it, and is the ground of the model another? A bridge that carries the street a little higher is not. */
+const street = (x, z) => 0.2 + groundHeight(x, z);
+const off = (x, z) => { const at = belowAt(x, z); const d = at ? at.y - street(x, z) : 0; return Math.abs(d) > 0.45 && !(at.kind === 'bridge' && d > 0 && d < 1.2); };
 /** stairs and ramps are shut on the map of the streets, however low */
 const onSteps = (x, z) => belowAt(x, z)?.kind === 'steps';
 let low = 0;
@@ -63,15 +67,15 @@ T.walkEdges.forEach((e) => {
     }
   }
   e.length = 6;
-  if (e[2] === 0 && (share > 1 || steps || runsUnder(pts))) e[6] = 1;
+  if (e[2] === 0 && (share || steps || runsUnder(pts))) e[6] = 1;
   if (e[6]) low++;
   if (e[6]) below.add(e[0]).add(e[1]);
 });
 // between two of these, and something is below: covered by the street, a subway or the quay under a bridge
 for (const e of T.walkEdges) {
   if (e[6] || e[2] || !below.has(e[0]) || !below.has(e[1])) continue;
-  const mid = belowAt(...e[5][e[5].length >> 1], -2.3);
-  if (!mid || mid.y > -1) continue;
+  const at = e[5][e[5].length >> 1], mid = belowAt(...at, street(...at) - 2.5);
+  if (!mid || mid.y > street(...at) - 1.2) continue;
   e[6] = 1;
   low++;
 }

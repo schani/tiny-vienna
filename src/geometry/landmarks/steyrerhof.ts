@@ -247,5 +247,5 @@ export default (data: CityData): HeroModuleResult => {
     if (l > 4) plainRows(q, l, { ...rows, rows: level([8, 7, 5][k], k === 2 ? 6.6 : 1.4), top });
     else q.wall('#d6d2c6', 0, l, 0, top, [], 0, 0);
   }));
-  return done('steyrerhof', p, data, 'context-132');
+  return done('steyrerhof', p, data, 'context-132', 0.12);
 };

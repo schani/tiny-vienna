@@ -6,6 +6,7 @@ import { litSkins, meshes, Part, type Mat, type V3 } from '../heroes/iconicKit';
 import { foyer, STAIR, stairs, TOWER, tower } from './juridicum/ground';
 import { across, BLUE, CONCRETE, DARK, DECK, LOWER, OFF, rounded, rows, skin, SOFFIT, TERRACE, tie, TIE, TOP, tube } from './juridicum/skin';
 import { PU, PV, top } from './juridicum/top';
+import { backs } from '../heroes/backs';
 import { clearStamps } from './palais-ephrussi/kit';
 
 /**
@@ -140,7 +141,7 @@ export default (data: CityData): HeroModuleResult => {
   house.add(p, AT[0], 0, AT[1], TURN);
   const group = new THREE.Group();
   group.name = 'juridicum';
-  group.add(...meshes(house, data, 'context-1590'));
+  group.add(...backs(meshes(house, data, 'context-1590'), 1));
   clearStamps();
   return { group, emissiveMaterials: litSkins(), skipIds: [] };
 };

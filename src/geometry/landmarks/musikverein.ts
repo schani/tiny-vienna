@@ -3,6 +3,7 @@ import type { CityData } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, meshes, Part } from '../heroes/iconicKit';
 import info from './musikverein.json';
+import { backs } from '../heroes/backs';
 import { middle, nave, steps, wings } from './musikverein/house';
 
 /**
@@ -22,7 +23,7 @@ export default (data: CityData): HeroModuleResult => {
   }
   const group = new THREE.Group();
   group.name = 'musikverein';
-  group.add(...meshes(house, data, info.replaces[0]));
+  group.add(...backs(meshes(house, data, info.replaces[0])));
   const p = new Part();
   steps(p);
   const court = new Part();

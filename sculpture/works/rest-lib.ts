@@ -30,7 +30,7 @@ export function pressedAt(s: Sculpt, p: V3, ry: number, depth: number, fn: (t: S
         seen.set(m, { ...m, c: put(m.c), k: m.k * Math.max(depth, 0.45), f: (X: number, Y: number, Z: number, max = 1e6) => {
           const dx = X - P[0], dz = Z - P[2];
           let x = dx * c - dz * e, z = dx * e + dz * c;
-          if (R) { const w = R - z, r = Math.hypot(x, w); x = Math.atan2(x, w) * R; z = R - r; }
+          if (R) { const g = Math.sign(R), w = R - z, r = g * Math.hypot(x, w); x = Math.atan2(g * x, g * w) * R; z = R - r; }
           return m.f(x, Y - P[1], z / depth, (max + sw) / depth) * depth - sw;
         } });
       }
@@ -153,3 +153,10 @@ export function dotted(s: Sculpt, text: string, [x, y, z]: V3, h: number, w: num
   });
 }
 export default [];
+
+/** Like `s.nearOnly`, but ornaments inside, which are near only by themselves, stay so too (there they would change over to the far mesh). */
+export function onlyNear(s: Sculpt, fn: () => void) {
+  const far = s['hard'];
+  s['hard'] = s['hardFine'];
+  try { fn(); } finally { s['hard'] = far; }
+}

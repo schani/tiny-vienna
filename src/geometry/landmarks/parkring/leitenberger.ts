@@ -155,7 +155,7 @@ export function leitenberger(p: Part): void {
   const party = [2];
   const last = mansard(p, ring, [[0.05, H.top + 0.08, K.stone], [2.75, 30.3, DARK], [2.95, 30.42, HOOD], [6.0, 32.0, 'seam#8f9693']], party, '#cbbfa8', H.top - 0.4);
   const hole: Pt2[] = [[496.58, 188.39], [507.87, 196.15], [502.88, 203.48], [491.57, 195.73]];
-  const yardRing = area(hole) < 0 ? hole : [...hole].reverse();
+  const yardRing = area(hole) > 0 ? hole : [...hole].reverse();
   p.volume(last, 31.6, 32.0, 'seam#9aa09c', null, [yardRing]);
   yard(p, K, yardRing, 14.5, 32.0, [[16.0, 18.2], [19.6, 21.8], [23.0, 25.0], [26.2, 28.0]]);
   glassRoof(p, at(yardRing[0], yardRing[1], 0.2, -4.4), at(yardRing[0], yardRing[1], Math.hypot(yardRing[1][0] - yardRing[0][0], yardRing[1][1] - yardRing[0][1]) - 0.2, -4.4), 4.35, 14.6, 1.5);

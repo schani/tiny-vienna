@@ -4,7 +4,7 @@ import type { Sculpt } from '../lib/sculpt.ts';
 import { works } from '../lib/work.ts';
 import { boss, cable, leaf } from '../ornament.ts';
 import { D2R, SIDES, TAU, ctxOf, pose, type Ctx, type V2 } from './park-lib.ts';
-import { dotted, throwOver } from './rest-lib.ts';
+import { onlyNear, dotted, throwOver } from './rest-lib.ts';
 
 /** Madonna of the Marienbrücke: Mary with the Child on a rock under an arch of roses, a pleading woman at her feet */
 const B = '#5d6360', BD = '#4a504d', GR = '#b39f90', TOP = 2.44;
@@ -26,7 +26,7 @@ function frame(s: Sculpt) {
   const lay = (a: [number, number, number], b: [number, number, number], y0: number, y1: number, m: string) => s.frustum(plan(...a), plan(...b), y0, y1, m);
   lay([0.86, 0.24, 0.24], [0.86, 0.24, 0.24], 0, 0.1, GR); lay([0.86, 0.24, 0.24], [0.68, 0.14, 0.2], 0.1, 0.2, GR); lay([0.63, 0.14, 0.18], [0.63, 0.14, 0.18], 0.2, 0.76, GR);
   for (const [a, b, y0, y1] of [[0.635, 0.65, 0.74, 0.77], [0.65, 0.695, 0.77, 0.9], [0.7, 0.725, 0.9, 0.935], [0.725, 0.725, 0.935, 0.97]] as const) lay([a, 0.14 + (a - 0.63) * 0.8, 0.185], [b, 0.14 + (b - 0.63) * 0.8, 0.19], y0, y1, B);
-  s.nearOnly(() => { for (let i = 0; i < 31; i++) { const a = ((i + 0.5) / 31) * 2 - 1, n = norm([a * 0.62, 0, 1]), z = (y: number) => 0.165 + 0.32 * (y - 0.77) + 0.187 * (1 - a * a); const x = a * 0.655; cable(s, [[x - 0.018, 0.893, z(0.9)], [x - 0.015, 0.82, z(0.82)], [x, 0.785, z(0.785)], [x + 0.015, 0.82, z(0.82)], [x + 0.018, 0.893, z(0.9)]], 0.0045, { m: B, n: 4, front: null }); boss(s, [x, 0.845, z(0.845)], norm([n[2], 0, -n[0]]), [0, 1, 0], n, [0.01, 0.038, 0.01], { m: B, n: 6, front: null }); } });
+  onlyNear(s, () => { for (let i = 0; i < 31; i++) { const a = ((i + 0.5) / 31) * 2 - 1, n = norm([a * 0.62, 0, 1]), z = (y: number) => 0.165 + 0.32 * (y - 0.77) + 0.187 * (1 - a * a); const x = a * 0.655; cable(s, [[x - 0.018, 0.893, z(0.9)], [x - 0.015, 0.82, z(0.82)], [x, 0.785, z(0.785)], [x + 0.015, 0.82, z(0.82)], [x + 0.018, 0.893, z(0.9)]], 0.0045, { m: B, n: 4, front: null }); boss(s, [x, 0.845, z(0.845)], norm([n[2], 0, -n[0]]), [0, 1, 0], n, [0.01, 0.038, 0.01], { m: B, n: 6, front: null }); } });
   // tablet bent over the bow
   const Rb = 0.63 ** 2 / 2 / 0.18 + 0.09; s.detail(() => s.sheet([0.67, 0.6, 0.45, 0.31, 0.26].map((y, i) => Array.from({ length: 9 }, (_, k): V3 => { const w = i === 0 || i === 4 ? 0.36 : 0.42, x = ((k - 4) / 4) * w; return [x, y, 0.33 - (x * x) / 2 / Rb]; })), 0.022, { k: 0.002 }), 0.012, 0.9);
   dotted(s, 'HEILIGE MARIA', [0, 0.545, 0.3425], 0.095, 0.72, '#7c857f', { face: 'sans', depth: 0.006, bend: Rb }); dotted(s, '-BITTE FÜR UNS-', [0, 0.4, 0.3425], 0.075, 0.6, '#7c857f', { face: 'sans', depth: 0.006, bend: Rb });
@@ -35,17 +35,17 @@ function frame(s: Sculpt) {
     s.at({ pos: [e * 0.745, 0, -0.1] }, () => {
       s.block([0, 0.13, 0], [0.34, 0.26, 0.36], BD); s.frustum([[-0.17, 0.18], [0.17, 0.18], [0.17, -0.18], [-0.17, -0.18]], [[-0.13, 0.14], [0.13, 0.14], [0.13, -0.14], [-0.13, -0.14]], 0.26, 0.33, BD);
       s.block([0, 1.2, 0], [0.26, 1.76, 0.26], BD); s.block([0, 1.2, 0.13], [0.11, 1.66, 0.022], BD); s.block([0, 2.1, 0], [0.3, 0.06, 0.3], BD);
-      s.nearOnly(() => { for (const q of SIDES) { for (let i = 0; i < 15; i++) { const y = 0.47 + i * 0.108; boss(s, [q * 0.093, y, 0.132], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0.019, 0.034, 0.016], { m: B, n: 7, front: null }); cable(s, Array.from({ length: 9 }, (_, k): V3 => [q * 0.093 + Math.cos((k / 8) * TAU) * 0.028, y + Math.sin((k / 8) * TAU) * 0.047, 0.133]), 0.0045, { m: B, n: 4, front: null }); } cable(s, [[q * 0.127, 0.35, 0.131], [q * 0.127, 2.05, 0.131]], 0.006, { m: B, n: 4, front: null }); cable(s, [[q * 0.06, 0.35, 0.141], [q * 0.06, 2.05, 0.141]], 0.006, { m: B, n: 4, front: null }); } });
+      onlyNear(s, () => { for (const q of SIDES) { for (let i = 0; i < 15; i++) { const y = 0.47 + i * 0.108; boss(s, [q * 0.093, y, 0.132], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0.019, 0.034, 0.016], { m: B, n: 7, front: null }); cable(s, Array.from({ length: 9 }, (_, k): V3 => [q * 0.093 + Math.cos((k / 8) * TAU) * 0.028, y + Math.sin((k / 8) * TAU) * 0.047, 0.133]), 0.0045, { m: B, n: 4, front: null }); } cable(s, [[q * 0.127, 0.35, 0.131], [q * 0.127, 2.05, 0.131]], 0.006, { m: B, n: 4, front: null }); cable(s, [[q * 0.06, 0.35, 0.141], [q * 0.06, 2.05, 0.141]], 0.006, { m: B, n: 4, front: null }); } });
     });
     // bushes of rose leaves on the piers
     s.detail(() => { s.ell([e * 0.76, 2.21, -0.06], [0.12, 0.13, 0.12], { k: 0.02 }); s.tube([[e * 0.7, 2.28, -0.07], [e * 0.6, 2.44, -0.08]], [0.05, 0.015], { k: 0.02 }); }, 0.03, 0.7);
-    s.nearOnly(() => { for (let i = 0; i < 58; i++) { const y = 0.97 - (i / 58) * 1.75, a = i * 2.39996, r = Math.sqrt(1 - Math.min(0.95, y * y)), n: V3 = norm([Math.cos(a) * r, y, Math.sin(a) * r]); if (n[2] < -0.75) continue; const p: V3 = [e * 0.76 + n[0] * 0.14 - e * Math.max(0, n[1]) * 0.05, 2.21 + n[1] * 0.16, -0.06 + n[2] * 0.14]; foliage(s, p, norm([n[0] * 0.5 + (h(i) - 0.5), -1, n[2] * 0.4]), norm([n[0], n[1] + 0.35, n[2] + 0.2]), 0.1 + 0.03 * h(i, 3)); } });
+    onlyNear(s, () => { for (let i = 0; i < 58; i++) { const y = 0.97 - (i / 58) * 1.75, a = i * 2.39996, r = Math.sqrt(1 - Math.min(0.95, y * y)), n: V3 = norm([Math.cos(a) * r, y, Math.sin(a) * r]); if (n[2] < -0.75) continue; const p: V3 = [e * 0.76 + n[0] * 0.14 - e * Math.max(0, n[1]) * 0.05, 2.21 + n[1] * 0.16, -0.06 + n[2] * 0.14]; foliage(s, p, norm([n[0] * 0.5 + (h(i) - 0.5), -1, n[2] * 0.4]), norm([n[0], n[1] + 0.35, n[2] + 0.2]), 0.1 + 0.03 * h(i, 3)); } });
   }
   // the arch: flat bar, a rose tree winding up each side of it
   const Y0 = 2.1, Y1 = 4.3, A = 0.56, H = 0.52, bar = (t: number): V3 => { if (t < 0) return [0, 0, 0]; const L = Y1 - Y0; if (t < L) return [-A, Y0 + t, -0.1]; const u = (t - L) / 1.74; return [-A * Math.cos(u * Math.PI), Y1 + H * Math.sin(u * Math.PI), -0.1]; };
   const T = 1.74 + (Y1 - Y0), P = Array.from({ length: 41 }, (_, i) => bar((i / 40) * T)), all = [...P, [A, Y0, -0.1] as V3];
   cable(s, all, 0.034, { m: B, n: 4, flat: 0.6, front: null, far: true, up: [0, 0, 1] });
-  s.nearOnly(() => { for (const e of SIDES) {
+  onlyNear(s, () => { for (const e of SIDES) {
     const m = (p: V3): V3 => [p[0] * e, p[1], p[2]], half = (T - 0.87) , W = Array.from({ length: 30 }, (_, i): V3 => { const t = 0.2 + (i / 29) * (half - 0.26), p = bar(t), w = Math.sin(i * 0.85); const out: V3 = p[1] > Y1 ? norm([p[0], p[1] - Y1, 0]) : [-1, 0, 0]; return m(add(add(p, mul(out, 0.045 + 0.04 * w)), [0, 0, 0.03 + 0.03 * Math.cos(i * 0.85)])); });
     cable(s, spline(W, 2), 0.0115, { m: B, n: 5, front: null }); 
     for (let i = 0; i < 9; i++) { const t = 0.42 + i * ((half - 0.5) / 8.2), p = bar(t), out: V3 = p[1] > Y1 ? norm([p[0], p[1] - Y1, 0]) : [i % 2 ? -0.5 : 0.5, 0, 0], q = m(add(p, add(mul(out, 0.03), [0, 0, 0.05]))); rose(s, q, norm([out[0] * e * 0.35, 0.1, 1]), 0.058 + 0.006 * h(i, 9), i * 1.7);
@@ -150,7 +150,7 @@ function madonna(s: Sculpt) {
     }, (q) => { const c = ctxOf(s, q), { H } = c; s.detail(() => { s.ell(H(0, 0.05, -0.03), [0.106, 0.108, 0.122], { k: 0.01 }); for (let i = 0; i < 34; i++) { const u = ((i * 0.618) % 1) * 2 - 1, t = (30 + (i / 34) * 180) * D2R, w = Math.sqrt(1 - u * u * 0.9), p = H(u * 0.112, 0.05 + Math.sin(t) * 0.116 * w, -0.03 + Math.cos(t) * 0.13 * w); s.tube(Array.from({ length: 6 }, (_, k): V3 => add(p, [Math.cos(i + k) * 0.017, Math.sin(i + k) * 0.017, 0.003 * k])), 0.0125, { k: 0.004 }); } }, 0.0052, 0.75); });
   });
 }
-const here = { place: 'Marienbrücke', x: 504.2, z: -737.3, facing: 119, photo: 'marienmadonna', clear: 0 };
+const here = { place: 'Marienbrücke', x: 504.2, z: -737.3, y: 1.31, facing: 119, photo: 'marienmadonna', clear: 0 };
 export default works({
   ...here, id: 'marienbruecke-madonna', name: 'Madonna of the Marienbrücke', about: 'Mary with the Child on the parapet of the bridge.',
   build: (s: Sculpt) => { s.nearTris = 46000; s.farTris = 1300; s.tone = B; madonna(s); },

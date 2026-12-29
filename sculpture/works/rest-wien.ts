@@ -189,7 +189,7 @@ void add; void cable; void leaf; void plate; void crisp;
 const Z = { place: 'Stadtpark', artist: 'Workshop of Friedrich Ohmann', year: '1906', fixed: true, photo: 'wienfluss' };
 export default works(
   { ...Z, id: 'wienportal-vase', name: 'Vase with a child', about: 'One of the vases on the walls where the Wien comes out of its tunnel.', x: 650.9, z: 358.6, y: 1.25, facing: 105, also: [{ x: 673.9, z: 328.1, y: 0.8, facing: 50 }, { x: 676, z: 381, y: 1.25, facing: 308 }, { x: 702, z: 349.3, y: 1.25, facing: 308 }], build: vase },
-  { ...Z, id: 'wienportal-kinder', name: 'Children under a shell', about: 'Granite group on the pier at the mouth of the tunnel of the Wien; the cloth runs down like water.', x: 669.4, z: 382, y: -1.5, facing: 225, also: [{ x: 649.4, z: 369.6, y: -1.5, facing: 345 }], build: putti },
+  { ...Z, id: 'wienportal-kinder', name: 'Children under a shell', about: 'Granite group on the pier at the mouth of the tunnel of the Wien; the cloth runs down like water.', x: 650.15, z: 367.08, y: -1.5, facing: 32.7, also: [{ x: 671.66, z: 379.81, y: -1.5, facing: 40.8 }], build: putti },
   { ...Z, id: 'wienportal-herme', name: 'Herm among leaves', about: 'Pillar of the portal of the Wien, carved from its courses.', x: 652.8, z: 394.6, y: 0.2, facing: 335, build: herm },
   { ...Z, id: 'wienportal-maske', name: 'Mask on a keystone', about: 'Over the barred window in the foot of the pavilion.', x: 647.45, z: 364.05, y: -0.86, facing: 128, wall: 'wienfluss', also: [{ x: 672.85, z: 384.2, y: -0.86, facing: 308 }], build: mask },
 );

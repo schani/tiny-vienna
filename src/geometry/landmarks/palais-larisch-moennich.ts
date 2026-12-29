@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import type { CityData, Pt2 } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
+import { backs } from '../heroes/backs';
 import { litSkins, meshes, Part, type Win } from '../heroes/iconicKit';
 import { waves } from '../heroes/palaceKit';
 import { joints, tendril } from './arkaden/kit';
-import { body, skylight, stack, turn } from './einzelhaus/kit';
+import { skylight, stack, turn } from './einzelhaus/kit';
+import { snug } from './einzelhaus/snug';
 import { clearStamps, teeth } from './palais-ephrussi/kit';
 import * as survey from './palais-larisch-moennich/survey';
 import { BANDS, BELT, cellar, column, crown, FIELDS, field, fret, great, hood, KEYBAND, low, panel, pilaster, quoins, rail, SASH, SHADE, SILL, STRING, tall, TRIM, WALL, worm } from './palais-larisch-moennich/parts';
@@ -115,7 +117,7 @@ function pier(q: Part): void {
     f.flat(TRIM, 0, l, 10.9, 11.86, 0); f.run([[0, 0], [l, 0]], [[0, 11.7], [0.06, 11.74], [0.08, 11.8], [0.08, 11.86], [0, 11.88]], TRIM); f.run([[0, 0], [l, 0]], [[0.06, 10.96], [0.06, 11.12], [0, 11.18]], TRIM);
     // storey under the cornice
     f.flat(WALL, 0, l, 17.5, 21.6, 0);
-    if (front) for (const x of [0.36, l - 0.36]) pilaster(f, x, 0.44, 18.78, 21.12, 0.1); else pilaster(f, l - 0.3, 0.4, 18.78, 21.12, 0.08);
+    if (front) for (const x of [0.36, l - 0.36]) pilaster(f, x, 0.44, 18.78, 21.12, 0.1, 0, false); else pilaster(f, l - 0.3, 0.4, 18.78, 21.12, 0.08, 0, false);
     if (front) panel(f, 0.86, l - 0.86, 18.98, 20.92, 0, 0.05, 0.07); else panel(f, 0.12, l - 0.62, 18.98, 20.92, 0, 0.04);
     if (front) waves(f, TRIM, 0, l, 18.32, 18.52, 0.14, 0.03);
   });
@@ -143,8 +145,9 @@ function parapet(q: Part, x0: number, x1: number, open: number[]): void {
 }
 
 const plate = (q: Part, x: number, y: number, rows: string[]): void => {
-  q.box('#eceae2', x - 0.46, x + 0.46, y - 0.03, y + 0.15 * rows.length + 0.05, 0.06, 0.085); q.box('#1f2f63', x - 0.44, x + 0.44, y - 0.01, y + 0.15 * rows.length + 0.03, 0.085, 0.095);
-  rows.forEach((r, i) => q.text('#f1f0ea', r, x, y + 0.03 + 0.15 * (rows.length - 1 - i), 0.085, 0.095, 0.005));
+  const w = Math.max(...rows.map((r) => r.length)) * 0.0255 + 0.07;
+  q.box('#eceae2', x - w - 0.02, x + w + 0.02, y - 0.03, y + 0.15 * rows.length + 0.05, 0.06, 0.085); q.box('#1f2f63', x - w, x + w, y - 0.01, y + 0.15 * rows.length + 0.03, 0.085, 0.095);
+  rows.forEach((r, i) => q.text('#f1f0ea', r, x, y + 0.03 + 0.15 * (rows.length - 1 - i), 0.065, 0.095, 0.005));
 };
 
 const plan = { RING: survey.RING, COURTS: survey.COURTS, WALLS: survey.WALLS, FACES: survey.FACES };
@@ -171,6 +174,7 @@ export default (data: CityData): HeroModuleResult => {
     const c = new Part();
     portal(c); noble(c); attic(c, (PIER[1][0] + PIER[1][1]) / 2 - MID);
     q.add(c, l / 2, 0, 0);
+    q.box('#8d9693', 0, l, 22.6, 22.79, -0.6, 0.58);
     teeth(q, TRIM, [[l / 2 - H, 0.25], [l / 2 + H, 0.25]], 17.82, 17.92, 0.18, 0.26, 0.14);
   });
   const rest = SHORT - PIER[1][1];
@@ -191,13 +195,15 @@ export default (data: CityData): HeroModuleResult => {
   // strip of the neighbour's white front that the survey counts to this house
   p.on([581.23, 417.16], [582.06, 415.95], (q, l) => { q.flat(NEXT, 0, l, -0.4, 26.1, 0); joints(q, SHADE, 0, l, 0.6, 24.9, 0.46, [], 1.2); q.box(NEXT, 0, l, -0.4, 0.9, 0, 0.08); for (const y of [6.4, 10.4, 17.9]) q.run([[0, 0], [l, 0]], [[0, y], [0.1, y + 0.08], [0.16, y + 0.22], [0.16, y + 0.28], [0, y + 0.34]], NEXT); q.run([[0, 0], [l, 0]], [[0, 24.9], [0.1, 25.0], [0.12, 25.3], [0.5, 25.4], [0.52, 25.7], [0.66, 25.95], [0.66, 26.05], [0, 26.16]], NEXT); });
   p.on([582.06, 415.95], [581.88, 415.81], (q, l) => q.flat(NEXT, 0, l, -0.4, 26.12, 0));
+  // the neighbour's side wall above our lower roof
+  p.on([581.92, 415.78], [578.78, 413.62], (q, l) => q.flat(NEXT, 0, l, 22.6, 26.12, 0));
   const fronts = Array.from({ length: 24 }, (_, i) => 8 + i);
-  body(p, plan, fronts, [[2.7, 5.0], [7.3, 9.2], [11.9, 14.9], [18.9, 20.6]], { wall: '#d8d3c4', trim: '#e2ded1', sash: '#e8e6df', tile: 'tile#6d7073', flat: 'seam#8d9693', side: '#d3cec0' }, 22.7);
+  snug(p, plan, fronts, [[2.7, 5.0], [7.3, 9.2], [11.9, 14.9], [18.9, 20.6]], { wall: '#d8d3c4', trim: '#e2ded1', sash: '#e8e6df', tile: 'tile#6d7073', flat: 'seam#8d9693', side: '#d3cec0' }, 22.7);
   const dir = (a: Pt2, b: Pt2): Pt2 => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
   const at = (a: Pt2, b: Pt2, s: number, d: number): Pt2 => { const u = dir(a, b); return [a[0] + u[0] * s + u[1] * d, a[1] + u[1] * s - u[0] * d]; };
   for (const s of [4, 14]) { const [x, z] = at(L, C, s, 6.4); stack(p, plan, x, z, 1.3, 4, turn(L, C)); }
   for (const s of [9.5, 19.5]) { const [x, z] = at(C, E, s, 6.6); stack(p, plan, x, z, 1.3, 4, turn(C, E)); }
   for (const s of [6.5, 10, 17]) skylight(p, plan, at(L, C, s, 3.2), dir(L, C), 0.9, 1.3);
-  group.add(...meshes(p, data, 'context-2449'));
+  group.add(...backs(meshes(p, data, 'context-2449'), 0.15));
   return { group, emissiveMaterials: litSkins(), skipIds: [] };
 };

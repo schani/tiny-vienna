@@ -6,7 +6,8 @@ import { spiral } from '../heroes/palaceKit';
 import { carve, cartouche } from '../heroes/hofburgOrnament';
 import { leaf, palmette, rosette } from '../heroes/ringOrnament';
 import { archivolt, corbels, frame, joints, keystone, tendril } from './arkaden/kit';
-import { arabesque, body, number, stack } from './einzelhaus/kit';
+import { arabesque, number, stack } from './einzelhaus/kit';
+import { snug } from './einzelhaus/snug';
 import { cage, forged, ironWing, rocky } from './laenderbank/kit';
 import * as survey from './laenderbank/survey';
 import { bevel, blocks, capital, clearStamps, stamp, voussoirs } from './palais-ephrussi/kit';
@@ -285,7 +286,7 @@ export default (data: CityData): HeroModuleResult => {
   const level = (y: number) => (y > 23.3 && y < 24.3 ? 23.78 : y);
   const even = { ...survey, FACES: survey.FACES.map((f) => f.map(([x, z, y]): V3 => [x, z, level(y)])), WALLS: survey.WALLS.map((w) => [...w.slice(0, 4), level(w[4]), w[5]]) };
   p.volume(survey.RING.slice(8, 25), 23.4, 23.74, 'seam#8d918c', null);
-  body(p, even, [28], [[1.3, 3.9], [5.6, 8.0], [9.4, 11.5], [14.2, 17.0], [19.2, 20.9]], { wall: '#d9d4c6', trim: '#e2ddd0', sash: OAK, tile: 'seam#7c8580', flat: 'seam#8d918c', side: '#cfc9bb' }, 23.5);
+  snug(p, even, [28], [[1.3, 3.9], [5.6, 8.0], [9.4, 11.5], [14.2, 17.0], [19.2, 20.9]], { wall: '#d9d4c6', trim: '#e2ddd0', sash: OAK, tile: 'seam#7c8580', flat: 'seam#8d918c', side: '#cfc9bb' }, 23.5);
   for (const [x, z, h, n, ry] of [[-246, -765.5, 1.9, 3, 0.97], [-259.2, -784.6, 1.9, 3, 0.97], [-262.8, -757.4, 1.6, 4, -0.6], [-276, -768, 1.7, 3, 0.97]]) stack(p, survey, x, z, h, n, ry);
   group.add(...meshes(p, data, 'context-2099'));
   return { group, emissiveMaterials: litSkins(), skipIds: [] };

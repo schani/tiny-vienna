@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { backs } from './backs';
 import earcut from 'earcut';
 import type { CityData, Pt2 } from '../../types';
 import { Part, area, meshes, offset, type Mat, type V3, type Win } from './iconicKit';
@@ -762,7 +763,7 @@ function bristol(): Part {
   for (const [x, z] of [[15.2, 369.8], [18.2, 389.8], [30.8, 389.4]]) p.chimney(x, z, 30.5, onRoof(BRISTOL, x, z) + 1.4, 0.8, 0.8, ry, '#d6d0c0');
   // courtyard and party walls
   const court: Pt2[] = [[39.01, 379.01], [25.11, 374.57], [22.42, 383.42], [36.05, 387.85]];
-  for (let i = 0; i < 3; i++) p.on(court[i], court[i + 1], (q, len) => courtWall(q, len, 0.2, 30.6, 3.8, '#e4e0d2'));
+  for (let i = 0; i < 3; i++) p.on(court[i + 1], court[i], (q, len) => courtWall(q, len, 0.2, 30.6, 3.8, '#e4e0d2'));
   for (const [a, b] of [[R1, [36.05, 387.85]], [court[0], E0]] as Pt2[][]) p.on(a, b, (q, len) => {
     q.flat('#d5ccbc', 0, len, 0.2, 29.3, 0);
     q.tri('#d5ccbc', [0, 29.3, 0], [len, 29.3, 0], [len * (a === R1 ? 0.32 : 0.68), 33, 0]);
@@ -1194,6 +1195,6 @@ export function buildOperaNeighbours(data: CityData): THREE.Group {
   for (const [id, p] of [
     ...sacher().map((p) => ['r1541459', p]), ['r156554', todesco()], ['w35336495', bristol()],
     ['w293340844', a.palace], ['r8075617', a.bastion], ['w1039289519', a.deck], ['w1039289518', a.stairs], ['w227023529', a.wing],
-  ] as Array<[string, Part]>) group.add(...meshes(p, data, id));
+  ] as Array<[string, Part]>) group.add(...(id[0] === 'r' && id !== 'r8075617' || id === 'w35336495' ? backs(meshes(p, data, id), 1) : meshes(p, data, id)));
   return group;
 }

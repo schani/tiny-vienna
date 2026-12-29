@@ -1,16 +1,19 @@
 import * as THREE from 'three';
 import type { CityData, Pt2 } from '../../../types';
 import type { HeroModuleResult } from '../../heroTypes';
+import { backs } from '../../heroes/backs';
 import { litSkins, meshes, Part, type Mat, type V3, type Win } from '../../heroes/iconicKit';
 import { clearStamps, stamp } from '../palais-ephrussi/kit';
 
 /** Helpers shared by the single houses of the eastern Inner City (Residenzpalast, Fleischmarkt 3-5, Rotenturmstraße 29 …). */
 
 /** meshes of a finished house */
-export function done(name: string, p: Part, data: CityData, id: string): HeroModuleResult {
+/** `over`: flat faces larger than this many square metres get a back, see backs.ts */
+export function done(name: string, p: Part, data: CityData, id: string, over = 0): HeroModuleResult {
   const group = new THREE.Group();
   group.name = name;
-  group.add(...meshes(p, data, id));
+  const list = meshes(p, data, id);
+  group.add(...(over ? backs(list, over) : list));
   clearStamps();
   return { group, emissiveMaterials: litSkins(), skipIds: [] };
 }
@@ -122,13 +125,13 @@ export const fields = (a: number, b: number, n: number): number[] => Array.from(
 export const mids = (a: number, b: number, n: number): number[] => Array.from({ length: n }, (_, i) => a + ((b - a) * (i + 0.5)) / n);
 
 /** every side of a house's outline, drawn from outside; `draw` gets the length, the side's number in the ring and its ends */
-export function hull(p: Part, ring: Pt2[], draw: (q: Part, l: number, i: number, a: Pt2, b: Pt2) => void, pick?: number[]): void {
+export function hull(p: Part, ring: Pt2[], draw: (q: Part, l: number, i: number, a: Pt2, b: Pt2) => void, pick?: number[], yard = false): void {
   let s = 0;
   ring.forEach(([x, z], i) => { const [u, v] = ring[(i + 1) % ring.length]; s += x * v - u * z; });
   ring.forEach((c, i) => {
     if (pick && !pick.includes(i)) return;
     const d = ring[(i + 1) % ring.length];
-    const [a, b] = s < 0 ? [c, d] : [d, c];
+    const [a, b] = s < 0 !== yard ? [c, d] : [d, c];
     if (Math.hypot(d[0] - c[0], d[1] - c[1]) > 0.05) p.on(a, b, (q, l) => draw(q, l, i, a, b));
   });
 }

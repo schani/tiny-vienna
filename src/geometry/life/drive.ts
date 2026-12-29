@@ -85,7 +85,8 @@ export class Driver implements Body {
     this.i = i;
     this.s = this.was = path.cum[i];
     this.stand(i);
-    if (road.people?.(this.x, this.z, frame.half + 0.6)) return false;
+    // nobody under any part of it
+    if (this.touches(0.6, 0.5)) return false;
     let from = i;
     while (from > 0 && path.cum[from] > this.s - this.hold) from--;
     this.freed = from;
@@ -264,10 +265,22 @@ export class Driver implements Body {
     return null;
   }
 
+  /** is somebody on foot under it, or within `room` of its sides? */
+  private touches(room: number, more = 0): boolean {
+    const { path, road, frame } = this, r = frame.half + room;
+    if (!road.people || path.low?.(this.i)) return false;
+    for (let d = 0.4; d <= frame.front; d += 0.4) if (road.people(this.x + this.fx * d, this.z + this.fz * d, r, 0.01)) return true;
+    // what follows bends with the way
+    for (let j = this.i; j >= 0 && path.cum[j] > this.s - frame.tail - more; j--) if (road.people(path.x[j], path.z[j], r, 0.01)) return true;
+    return false;
+  }
+
   /** how far it may go for people on foot */
   private walkers(): number {
     const { path, road, frame, manner, v } = this;
     const far = this.s + 2.5 + v * 0.8 + (v * v) / (2 * manner.brake);
+    // before it sets off: does somebody lean against its side?
+    if (v < 0.3 && this.touches(0.1)) return this.s;
     if (road.people)
       for (let j = this.i + 1; j < path.n && path.cum[j] < far; j++) {
         const x = path.x[j] + path.fx[j] * frame.front, z = path.z[j] + path.fz[j] * frame.front;

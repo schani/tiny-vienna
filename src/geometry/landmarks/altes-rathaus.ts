@@ -9,6 +9,7 @@ import { lanes } from './altes-rathaus/lanes';
 import { street as along } from './altes-rathaus/plan';
 import { roofs } from './altes-rathaus/roofs';
 import { street } from './altes-rathaus/street';
+import { backs } from '../heroes/backs';
 import { surfaces } from './maria-am-gestade/kit';
 
 /** Old Town Hall between Wipplingerstraße, Stoß im Himmel and Salvatorgasse with St. Salvator. Sources stand with each part; the parts count heights from the pavement, 0.2 in the city. */
@@ -23,7 +24,7 @@ export default (data: CityData): HeroModuleResult => {
   fixed.add(step, 0, 0.2, 0);
   const group = new THREE.Group();
   group.name = 'altes-rathaus';
-  group.add(...meshes(all, data, info.replaces[0]));
+  group.add(...backs(meshes(all, data, info.replaces[0])));
   // the chapel's portal keeps its steps where the lane falls away under it
   for (const m of meshes(fixed, data, info.replaces[0])) { m.userData.rigid = true; group.add(m); }
   const id = data.buildings.findIndex((b) => b.id === info.replaces[0]) + 1;

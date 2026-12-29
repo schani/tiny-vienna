@@ -1,3 +1,4 @@
+import { ShapeUtils, Vector2 } from 'three';
 import type { Pt2 } from '../../../types';
 import { type Mat, Part, type Win, type V3 } from '../../heroes/iconicKit';
 import { shrub } from '../../heroes/palaceKit';
@@ -25,8 +26,9 @@ export function face(p: Part, a: Pt2, b: Pt2, x0: number, draw: (q: Part, l: num
 }
 /** horizontal face seen from below */
 export function under(p: Part, m: Mat, ring: Pt2[], y: number, light = 0.75): void {
-  for (let i = 1; i + 1 < ring.length; i++) {
-    const [a, b, c] = [ring[0], ring[i], ring[i + 1]];
+  // the outlines have notches, so that a fan from one corner would run across them
+  for (const t of ShapeUtils.triangulateShape(ring.map(([x, z]) => new Vector2(x, z)), [])) {
+    const [a, b, c] = [ring[t[0]], ring[t[1]], ring[t[2]]];
     const n = (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]);
     const v = ([x, z]: Pt2): V3 => [x, y, z];
     if (n > 0) p.tri(m, v(a), v(c), v(b), light); else p.tri(m, v(a), v(b), v(c), light);
@@ -55,7 +57,7 @@ export function stone(p: Part, x0: number, x1: number, y0: number, y1: number, h
   }
 }
 
-const bar = (p: Part, m: Mat, x0: number, x1: number, y0: number, y1: number, z: number): void => p.box(m, x0, x1, y0, y1, z - 0.012, z + 0.012);
+const bar = (p: Part, m: Mat, x0: number, x1: number, y0: number, y1: number, z: number): void => { p.box(m, x0, x1, y0, y1, z - 0.012, z + 0.012); p.quad(m, [x1, y0, z - 0.012], [x0, y0, z - 0.012], [x0, y1, z - 0.012], [x1, y1, z - 0.012]); };
 /** railing with nested right angles, the pattern of the house; `gold` gives it a brass hand rail */
 export function fret(p: Part, x0: number, x1: number, y: number, h: number, z: number, gold = true): void {
   const w = x1 - x0;

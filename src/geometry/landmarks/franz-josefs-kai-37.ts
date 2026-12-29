@@ -5,7 +5,8 @@ import { litSkins, meshes, Part, type V3, type Win } from '../heroes/iconicKit';
 import { leaf } from '../heroes/ringOrnament';
 import { strip } from '../heroes/palaceKit';
 import { spot } from './arkaden/kit';
-import { body, bricks, number, stack, turn } from './einzelhaus/kit';
+import { bricks, number, stack, turn } from './einzelhaus/kit';
+import { snug } from './einzelhaus/snug';
 import { bracket, clearStamps, stamp } from './palais-ephrussi/kit';
 import { arcade, arch, bow, fill, foil, loft, pointed, ring, teethed, under } from './franz-josefs-kai-37/gothic';
 import * as survey from './franz-josefs-kai-37/survey';
@@ -431,7 +432,7 @@ export default (data: CityData): HeroModuleResult => {
   // tablet on the quay side of the corner
   p.on(A, C, (q) => { q.box('#dedacf', 19.85, 20.6, 2.0, 2.5, 0, 0.03); q.detail(0.02, () => { for (const [y, w, h] of [[2.38, 0.3, 0.02], [2.29, 0.2, 0.035], [2.2, 0.28, 0.02], [2.07, 0.24, 0.015]]) q.box('#a58a4e', 20.22 - w, 20.22 + w, y - h / 2, y + h / 2, 0.03, 0.033); }); });
   oriel(p);
-  body(p, survey, [15, 0], [[1.6, 3.6], [6.0, 8.6], [11.6, 13.8], [15.6, 17.7], [19.6, 21.6]], { wall: '#cfc4ae', trim: '#ddd6c6', sash: WOOD, tile: 'tile#7d5a4c', flat: 'seam#8d918c', side: '#c9c0ae' }, 23.2);
+  snug(p, survey, [15, 0], [[1.6, 3.6], [6.0, 8.6], [11.6, 13.8], [15.6, 17.7], [19.6, 21.6]], { wall: '#cfc4ae', trim: '#ddd6c6', sash: WOOD, tile: 'tile#7d5a4c', flat: 'seam#8d918c', side: '#c9c0ae' }, 23.2);
   for (const [a, b, s, d, n] of [[A, C, 5, 6.2, 3], [C, E, 9, 6.4, 3], [C, E, 22, 6.4, 4], [C, E, 33, 6, 3]] as Array<[Pt2, Pt2, number, number, number]>) { const [x, z] = spot(a, b, s, -d); stack(p, survey, x, z, 1.5, n, turn(a, b)); }
   group.add(...meshes(p, data, 'context-2790'));
   return { group, emissiveMaterials: litSkins(), skipIds: [] };

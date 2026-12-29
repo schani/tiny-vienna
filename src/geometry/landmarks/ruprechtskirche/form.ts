@@ -1,4 +1,5 @@
 import type { Pt2 } from '../../../types';
+import { groundHeight, landmarkLift } from '../../terrain';
 
 /**
  * Plan of the terrace before the Ruprechtskirche, of the Ruprechtsstiege and of the yard below, from the city's surface map; heights from its laser
@@ -11,26 +12,27 @@ export const [ALLEY, REST, FOOT, SIDE, SHELF, YARD, STREET, COPE] = [0.3, -3.0, 
 const clamp = (v: number): number => Math.max(0, Math.min(1, v));
 export const mix = (a: Pt2, b: Pt2, t: number): Pt2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
-/** where the model meets the ground of the app: points with the height of its paving there */
-type Rim = Array<[x: number, z: number, y: number]>;
-const LOW: Rim = [
+/** where the model meets the ground of the app: how high that is paved, and points with the height of the paving there should the app not know its ground */
+interface Rim { paved: number; at: Array<[x: number, z: number, y: number]> }
+const LOW: Rim = { paved: 0.27, at: [
   [353.62, -687.5, -7.73], [352.6, -688.59, -7.72], [351.57, -689.67, -7.74], [350.07, -690.75, -7.78], [348.57, -691.82, -7.82], [347.87, -690.86, -7.73], [347.17, -689.9, -7.62], [345.98, -690.77, -7.64],
   [344.79, -691.63, -7.66], [343.6, -692.5, -7.65], [343.37, -693.88, -7.74], [343.13, -695.25, -7.83], [342.9, -696.62, -7.9], [342.67, -698, -7.92], [342.43, -699.38, -7.93], [342.2, -700.75, -7.93],
   [341.38, -701.83, -7.9], [340.55, -702.91, -7.87], [339.46, -703.68, -7.82], [338.37, -704.45, -7.79], [337.28, -705.22, -7.77], [335.92, -706.18, -7.76], [334.56, -707.15, -7.78], [333.2, -708.11, -7.79],
   [332.11, -708.88, -7.81], [331.03, -709.66, -7.82], [329.94, -710.43, -7.84], [329.14, -709.19, -7.12], [328.35, -707.95, -6.27],
-];
-const HIGH: Rim = [[308, -669, 0.23], [310.77, -668.31, 0.21], [313.55, -667.62, 0.23], [316.33, -666.94, 0.28], [319.1, -666.25, 0.3]];
-const EAST: Rim = [[340.2, -650.5, -0.23], [341.7, -650.5, -0.5], [343.3, -650.5, -0.82]];
+] };
+const HIGH: Rim = { paved: 0.32, at: [[308, -669, 0.23], [310.77, -668.31, 0.21], [313.55, -667.62, 0.23], [316.33, -666.94, 0.28], [319.1, -666.25, 0.3]] };
+const EAST: Rim = { paved: 0.27, at: [[340.2, -650.5, -0.23], [341.7, -650.5, -0.5], [343.3, -650.5, -0.82]] };
 
 /** height y drawn towards the rim within `reach` of it */
-function towards(rim: Rim, x: number, z: number, y: number, reach: number): number {
+function towards({ paved, at: rim }: Rim, x: number, z: number, y: number, reach: number): number {
+  const lift = landmarkLift('ruprechtskirche');
   let [near, at] = [reach, y];
   for (let i = 0; i + 1 < rim.length; i++) {
     const [a, b] = [rim[i], rim[i + 1]];
     const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
     const t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz));
-    const d = Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z);
-    if (d < near) [near, at] = [d, a[2] + (b[2] - a[2]) * t];
+    const [px, pz] = [a[0] + dx * t, a[1] + dz * t], d = Math.hypot(px - x, pz - z);
+    if (d < near) [near, at] = [d, lift === undefined ? a[2] + (b[2] - a[2]) * t : groundHeight(px, pz) - lift + paved];
   }
   return at + (y - at) * (near / reach);
 }
@@ -74,7 +76,7 @@ export const CORNER: Pt2[] = [[328.4, -707.4], [324.15, -700.77], [326.8, -698.9
 export const YARD_RING: Pt2[] = [[353.1, -686.8], [351.2, -688.36], [346.95, -689.6], [336.0, -697.2], [333, -700], [322.2, -684.3], [323.6, -682.9], [321, -678.9], [329.5, -674.5], [338.9, -668.3], [342.6, -663.4], [345.9, -661.1], [352.6, -668.4], [344.45, -675.25]];
 export const SHELF_RING: Pt2[] = [[329.6, -674.7], [328.34, -672.94], [327.35, -673.61], [326.1, -671.8], [336.12, -664.0], [338.5, -667.3], [339.3, -668.5]];
 /** pavement of the street up to the wall */
-export const PAVEMENT: Pt2[] = [...LOW.slice(2, 6).map(([x, z]): Pt2 => [x, z]), ...LOW.slice(6).map(([x, z]): Pt2 => [x, z]), [331.6, -705.6], [338.8, -700.5], [338.1, -699.42], [336.55, -697.95], [347.45, -690.32], [348.5, -691.7], [351.6, -689.1], [353.62, -687.5], [352.6, -688.59]];
+export const PAVEMENT: Pt2[] = [...LOW.at.slice(2, 6).map(([x, z]): Pt2 => [x, z]), ...LOW.at.slice(6).map(([x, z]): Pt2 => [x, z]), [331.6, -705.6], [338.8, -700.5], [338.1, -699.42], [336.55, -697.95], [347.45, -690.32], [348.5, -691.7], [351.6, -689.1], [353.62, -687.5], [352.6, -688.59]];
 
 /** planted ground: ring, height, how high the shrubs grow and how far they stand apart */
 export interface Bed { ring: Pt2[]; y: number; tall: number; every: number; dark?: number }

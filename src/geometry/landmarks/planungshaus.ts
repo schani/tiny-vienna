@@ -9,6 +9,7 @@ import { clearStamps, stamp } from './palais-ephrussi/kit';
 import { FACES, REAR } from './planungshaus/plan';
 import { corner, memorial } from './planungshaus/corner';
 import { base, BRICK, bricks, COPPER, lower, plinth, storeys } from './planungshaus/storeys';
+import { backs } from '../heroes/backs';
 import { courses, DARK, PALE, pierced, pillar, rays, SMOOTH, TRIM, type Ogive } from './planungshaus/stone';
 
 /**
@@ -221,7 +222,7 @@ export default (data: CityData): HeroModuleResult => {
   rears(p, REAR.slice(2, 9).map((r) => [...r.slice(0, 4), Math.min(r[4], 36.5), 1]), [[1.6, 4.2], [7.4, 9.9], [12.3, 15.0], [17.5, 20.0], [22.2, 24.7], [27.2, 29.6], [32.4, 34.4]], '#c9bfac', '#beb39f', '#8a6238');
   const group = new THREE.Group();
   group.name = 'planungshaus';
-  group.add(...meshes(p, data, 'context-1336'));
+  group.add(...backs(meshes(p, data, 'context-1336')));
   clearStamps();
   return { group, emissiveMaterials: litSkins(), skipIds: [] };
 };

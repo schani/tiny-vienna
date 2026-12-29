@@ -5,6 +5,7 @@ import { litSkins, meshes, Part } from '../heroes/iconicKit';
 import info from './postsparkasse.json';
 import { entrance } from './postsparkasse/entrance';
 import { fronts } from './postsparkasse/fronts';
+import { backs } from '../heroes/backs';
 import { roofs } from './postsparkasse/roofs';
 
 /**
@@ -19,6 +20,6 @@ export default (data: CityData): HeroModuleResult => {
   roofs(p);
   const group = new THREE.Group();
   group.name = 'postsparkasse';
-  group.add(...meshes(p, data, info.replaces[0]));
+  group.add(...backs(meshes(p, data, info.replaces[0]), 1.2));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };

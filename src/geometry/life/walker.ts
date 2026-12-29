@@ -119,8 +119,11 @@ export class Walker implements Body {
     return true;
   }
 
-  /** Leaves the next `dt` seconds to the shader. False for those who stand, set off, stop or turn round: they need `move` and `show`. */
-  walkOn(yaw: number, want: number, free: number, dt: number, ground: (x: number, z: number) => number): boolean {
+  /**
+   * Leaves the next `dt` seconds to the shader. False for those who stand, set off, stop or turn round, and where a step on the way is not `open`:
+   * they need `move` and `show`.
+   */
+  walkOn(yaw: number, want: number, free: number, dt: number, ground: (x: number, z: number) => number, open: (x: number, z: number, x1: number, z1: number) => boolean): boolean {
     const was = this.speed, off = wrap(yaw - this.yaw);
     if (this.seat || Math.abs(off) > 1.3) return false;
     this.pace(want, free, Math.abs(off), dt);
@@ -130,13 +133,23 @@ export class Walker implements Body {
     }
     this.turn = this.spin(want, off);
     if (Math.abs(this.turn * dt) > Math.abs(off)) this.turn = off / dt;
+    // and a hand's breadth further, for the next look may come a little late
+    const long = dt + 0.15 / this.speed;
+    for (let k = 1, n = Math.ceil((this.speed * long) / 0.06), { x, z } = this; k <= n; k++) {
+      const a = this.yaw + (this.turn * long * (k - 0.5)) / n, x1 = x + (Math.sin(a) * this.speed * long) / n, z1 = z + (Math.cos(a) * this.speed * long) / n;
+      if (!open(x, z, x1, z1)) {
+        this.speed = was;
+        return false;
+      }
+      [x, z] = [x1, z1];
+    }
     const { glide, limbs, size: s, mesh: { p }, half } = this, o = this.slot * POSE;
     const step = stepLength(this.speed, limbs.hip * s);
     if (!this.glides) takeFeet(this, glide, this.settled ? this.feet : null, step, half, (this.R() < 0.5 ? 1 : 0) + this.R() * 0.2);
     aim(this, glide, step, half);
     this.glides = this.settled = true;
     const at = (x: number, z: number) => (this.y === null ? ground(x, z) : ground(this.x, this.z) + this.y);
-    const y = at(this.x, this.z), d = this.speed * dt;
+    const y = at(this.x, this.z), d = this.speed * dt, mid = this.yaw + (this.turn * dt) / 2;
     const g = GESTURES[this.gesture], { arms } = this;
     for (let i = 0; i < 9; i++) arms[i] = g[i];
     p[o] = this.x;
@@ -152,7 +165,7 @@ export class Walker implements Body {
       p[o + P.LA + i] = g[i];
       p[o + P.RA + i] = g[3 + i];
     }
-    writeGlide(p, o, this, glide, limbs, (at(this.x + Math.sin(this.yaw) * d, this.z + Math.cos(this.yaw) * d) - y) / d, g[6], g[7]);
+    writeGlide(p, o, this, glide, limbs, (at(this.x + Math.sin(mid) * d, this.z + Math.cos(mid) * d) - y) / d, g[6], g[7]);
     return true;
   }
 

@@ -1,0 +1,162 @@
+[
+ {
+  "id": "atlas-west-left",
+  "subject": "Atlas, half figure bent under the balcony",
+  "sculptor": "not established",
+  "x": -63.06,
+  "z": -965.16,
+  "y": 7.05,
+  "yaw": -55.6,
+  "height": 1.7,
+  "material": "white painted stone",
+  "photos": [
+   "20250503_Werdertorgasse_5_Vienna.jpg",
+   "Werdertorgasse_5.jpg"
+  ],
+  "note": "carries the balcony of the first main storey between scrolls that are modelled"
+ },
+ {
+  "id": "atlas-west-right",
+  "subject": "Atlas, half figure bent under the balcony",
+  "sculptor": "not established",
+  "x": -61.12,
+  "z": -962.32,
+  "y": 7.05,
+  "yaw": -55.6,
+  "height": 1.7,
+  "material": "white painted stone",
+  "photos": [
+   "20250503_Werdertorgasse_5_Vienna.jpg",
+   "Werdertorgasse_5.jpg"
+  ],
+  "note": "carries the balcony of the first main storey between scrolls that are modelled"
+ },
+ {
+  "id": "atlas-corner-left",
+  "subject": "Atlas, half figure bent under the balcony",
+  "sculptor": "not established",
+  "x": -58.14,
+  "z": -958.67,
+  "y": 7.05,
+  "yaw": -9.3,
+  "height": 1.7,
+  "material": "white painted stone",
+  "photos": [
+   "20250503_Werdertorgasse_5_Vienna.jpg",
+   "Werdertorgasse_5.jpg"
+  ],
+  "note": "carries the balcony of the first main storey between scrolls that are modelled"
+ },
+ {
+  "id": "atlas-corner-right",
+  "subject": "Atlas, half figure bent under the balcony",
+  "sculptor": "not established",
+  "x": -54.65,
+  "z": -958.1,
+  "y": 7.05,
+  "yaw": -9.3,
+  "height": 1.7,
+  "material": "white painted stone",
+  "photos": [
+   "20250503_Werdertorgasse_5_Vienna.jpg",
+   "Werdertorgasse_5.jpg"
+  ],
+  "note": "carries the balcony of the first main storey between scrolls that are modelled"
+ },
+ {
+  "id": "atlas-east-1-left",
+  "subject": "Atlas, half figure bent under the balcony",
+  "sculptor": "not established",
+  "x": -50.61,
+  "z": -960.43,
+  "y": 7.05,
+  "yaw": 34.6,
+  "height": 1.7,
+  "material": "white painted stone",
+  "photos": [
+   "20250503_Werdertorgasse_5_Vienna.jpg",
+   "Werdertorgasse_5.jpg"
+  ],
+  "note": "carries the balcony of the first main storey between scrolls that are modelled"
+ },
+ {
+  "id": "atlas-east-1-right",
+  "subject": "Atlas, half figure bent under the balcony",
+  "sculptor": "not established",
+  "x": -47.78,
+  "z": -962.38,
+  "y": 7.05,
+  "yaw": 34.6,
+  "height": 1.7,
+  "material": "white painted stone",
+  "photos": [
+   "20250503_Werdertorgasse_5_Vienna.jpg",
+   "Werdertorgasse_5.jpg"
+  ],
+  "note": "carries the balcony of the first main storey between scrolls that are modelled"
+ },
+ {
+  "id": "atlas-east-2-left",
+  "subject": "Atlas, half figure bent under the balcony",
+  "sculptor": "not established",
+  "x": -20.24,
+  "z": -981.35,
+  "y": 7.05,
+  "yaw": 34.5,
+  "height": 1.7,
+  "material": "white painted stone",
+  "photos": [
+   "20250503_Werdertorgasse_5_Vienna.jpg",
+   "Werdertorgasse_5.jpg"
+  ],
+  "note": "carries the balcony of the first main storey between scrolls that are modelled"
+ },
+ {
+  "id": "atlas-east-2-right",
+  "subject": "Atlas, half figure bent under the balcony",
+  "sculptor": "not established",
+  "x": -17.4,
+  "z": -983.3,
+  "y": 7.05,
+  "yaw": 34.5,
+  "height": 1.7,
+  "material": "white painted stone",
+  "photos": [
+   "20250503_Werdertorgasse_5_Vienna.jpg",
+   "Werdertorgasse_5.jpg"
+  ],
+  "note": "carries the balcony of the first main storey between scrolls that are modelled"
+ },
+ {
+  "id": "herm-first",
+  "subject": "Bust of a herm",
+  "sculptor": "not established",
+  "x": -56.39,
+  "z": -958.44,
+  "y": 12.6,
+  "yaw": -9.3,
+  "height": 1.0,
+  "material": "white painted stone",
+  "photos": [
+   "20250503_Werdertorgasse_5_Vienna.jpg",
+   "Werdertorgasse_5.jpg"
+  ],
+  "note": "between the two arched windows of the corner; shaft and capital are modelled"
+ },
+ {
+  "id": "herm-second",
+  "subject": "Bust of a herm",
+  "sculptor": "not established",
+  "x": -56.39,
+  "z": -958.44,
+  "y": 17.65,
+  "yaw": -9.3,
+  "height": 1.0,
+  "material": "white painted stone",
+  "photos": [
+   "20250503_Werdertorgasse_5_Vienna.jpg",
+   "Werdertorgasse_5.jpg"
+  ],
+  "note": "between the two arched windows of the corner; shaft and capital are modelled"
+ }
+]

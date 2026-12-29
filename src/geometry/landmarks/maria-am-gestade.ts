@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { backs } from '../heroes/backs';
 import type { CityData } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
 import info from './maria-am-gestade.json';
@@ -23,7 +24,7 @@ export default (data: CityData): HeroModuleResult => {
   stairs(low);
   stiege(low);
   for (const [kit, rigid] of [[k, false], [low, true]] as const)
-    for (const m of kit.meshes(surfaces())) {
+    for (const m of backs(kit.meshes(surfaces()))) {
       if (id) m.geometry.setAttribute('aBld', new THREE.BufferAttribute(new Uint16Array(m.geometry.getAttribute('position').count).fill(id), 1));
       if (rigid) m.userData.rigid = true;
       group.add(m);

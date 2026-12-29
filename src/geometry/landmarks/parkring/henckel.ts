@@ -181,7 +181,7 @@ export function henckel(p: Part): void {
   const ring: Pt2[] = [S, N, W, E];
   const last = mansard(p, ring, [[0.05, H.top + 0.07, K.stone], [0.35, 24.4, LEAD], [2.6, 29.05, SLATE], [2.8, 29.18, LEAD], [6.4, 30.35, 'seam#7d878a']], [3], '#cfc7b2', H.top - 0.4);
   const h: Pt2[] = [[508.47, 172.24], [518.57, 179.15], [513.86, 186.07], [503.76, 179.17]];
-  const hole = area(h) < 0 ? h : [...h].reverse();
+  const hole = area(h) > 0 ? h : [...h].reverse();
   p.volume(last, 30.0, 30.4, 'seam#8b9496', null, [hole]);
   yard(p, K, hole, 5.0, 30.4, [[8.0, 10.6], [14.6, 16.8], [19.6, 21.4], [24.6, 26.4]], { step: 3.2 });
   const [c0, c1] = [hole[0], hole[1]];

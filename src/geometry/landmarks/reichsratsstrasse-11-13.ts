@@ -8,6 +8,7 @@ import { cheek, face, lid, rears, street, tent, turn, urn } from './arkaden/bloc
 import { arches, belt, cornice, niche, row, shield, type Bay } from './arkaden/house';
 import { GREY, paving, pier, walk, type Stone } from './arkaden/passage';
 import { clearStamps, stamp } from './palais-ephrussi/kit';
+import { backs } from '../heroes/backs';
 import { COURTS, EAST, FACES, REAR } from './reichsratsstrasse-11-13/plan';
 
 /**
@@ -182,7 +183,7 @@ export default (data: CityData): HeroModuleResult => {
   for (const c of COURTS) p.volume(c, 0, 0.24, '#a29c90', null);
   const group = new THREE.Group();
   group.name = 'reichsratsstrasse-11-13';
-  group.add(...meshes(p, data, 'context-1304'));
+  group.add(...backs(meshes(p, data, 'context-1304')));
   clearStamps();
   return { group, emissiveMaterials: litSkins(), skipIds: [] };
 };

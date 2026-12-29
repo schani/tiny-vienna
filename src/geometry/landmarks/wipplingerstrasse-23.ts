@@ -6,7 +6,8 @@ import { bend } from '../heroes/eastKit';
 import { festoon, leaf, wreath } from '../heroes/ringOrnament';
 import { fluted, joints } from './arkaden/kit';
 import { blocks, bracket, clearStamps, hash, stamp } from './palais-ephrussi/kit';
-import { body, skylight, stack, turn } from './einzelhaus/kit';
+import { skylight, stack, turn } from './einzelhaus/kit';
+import { snug } from './einzelhaus/snug';
 import { roofAt } from '../heroes/palaceKit';
 import * as survey from './wipplingerstrasse-23/survey';
 
@@ -133,13 +134,13 @@ function graben(q: Part, l: number): void {
   // lower storeys beyond the part that the landmark of the bridge draws
   const e = 18.42;
   const n = 5; const b = e / n;
-  const shops = Array.from({ length: n }, (_, i): Win => ({ x: (i + 0.5) * b, w: 2.4, lo: -8.1, hi: -5.05 }));
+  const shops = Array.from({ length: n }, (_, i): Win => ({ x: (i + 0.5) * b, w: 2.4, lo: i === 2 ? -7.22 : -7.4, hi: -4.85 }));
   const mezz = Array.from({ length: n }, (_, i): Win => ({ x: (i + 0.5) * b, w: 2.2, lo: -3.55, hi: -1.45 }));
   q.wall(WALL, 0, e, -9, -4.55, shops, 0.02, 0.3); q.wall(WALL, 0, e, -4.55, -0.3, mezz, 0.02, 0.26);
   blocks(q, WALL, 0, e, -8.0, -4.75, 0.46, 0.02, 0.07, { wins: shops, len: 1.1 });
   blocks(q, WALL, 0, e, -3.6, -1.1, 0.42, 0.02, 0.07, { wins: mezz.map((o) => ({ ...o, w: o.w + 0.3 })), len: 1.1 });
   q.box(TRIM, 0, e, -4.72, -4.6, 0, 0.14); q.run([[0, 0], [e, 0]], [[0.02, -1.05], [0.12, -0.95], [0.08, -0.6], [0.2, -0.5], [0.26, -0.3], [0, -0.28]], TRIM);
-  shops.forEach((o, i) => { if (i === 2) { q.pane({ ...o, lo: o.hi - 0.75 }, -0.2, '#5b4a38', 3, 0, 0.07); q.box('#5b4a38', o.x - 1.2, o.x + 1.2, -8.1, -5.75, -0.26, -0.2); for (const s of [-1, 1]) for (const [u, v] of [[0.15, 0.85], [1.0, 2.1]]) q.box('#6a5743', o.x + s * 0.6 - 0.42, o.x + s * 0.6 + 0.42, o.lo + u, o.lo + v, -0.2, -0.17); } else { q.box('#6d6b63', o.x - 1.2, o.x + 1.2, -8.1, -7.65, -0.26, -0.1); q.pane({ ...o, lo: -7.65 }, -0.18, '#6d6b63', 2, 1, 0.07); q.box('#4c5a57', o.x - 1.2, o.x + 1.2, -5.45, -5.05, -0.17, -0.06); } });
+  shops.forEach((o, i) => { if (i === 2) { q.pane({ ...o, lo: o.hi - 0.35 }, -0.2, '#5b4a38', 3, 1, 0.06); q.box('#5b4a38', o.x - 1.2, o.x + 1.2, o.lo, -5.2, -0.26, -0.2); for (const s of [-1, 1]) for (const [u, v] of [[0.15, 0.75], [0.88, 1.9]]) q.box('#6a5743', o.x + s * 0.6 - 0.42, o.x + s * 0.6 + 0.42, o.lo + u, o.lo + v, -0.2, -0.17); } else { q.box('#6d6b63', o.x - 1.2, o.x + 1.2, o.lo, -6.8, -0.26, -0.1); q.pane({ ...o, lo: -6.8 }, -0.18, '#6d6b63', 2, 1, 0.07); q.box('#4c5a57', o.x - 1.2, o.x + 1.2, -5.2, -4.85, -0.17, -0.06); } });
   for (const o of mezz) { q.pane(o, -0.16, SASH, 3, 1, 0.07); q.surround(TRIM, o, 0.02, 0.14, 0.08, 0.12); }
 }
 
@@ -152,8 +153,8 @@ function street(q: Part, l: number): void {
   mezzanine(q, x0, l, axes, 0.3);
   const xs = axes;
   const wins = xs.map((x, i): Win => ({ x, w: i === 3 ? 2.1 : 1.9, lo: i === 3 ? 0.2 : 0.75, hi: 4.75 }));
-  q.wall(WALL, x0, l, 0.2, 4.96, wins, 0, 0.5);
-  q.box(GRANITE, x0, l, 0.2, 0.62, 0, 0.05);
+  q.wall(WALL, x0, l, -0.6, 4.96, wins, 0, 0.5);
+  q.box(GRANITE, x0, l, -0.6, 0.62, 0, 0.05);
   xs.forEach((x, i) => shop(q, x, wins[i].w, i === 3 ? 'door' : 'window'));
   // name of the shop with the crown on its first letter, beside the door as the piers leave no room above the louvre
   q.text('#3a3230', 'MAX & BENITO', xs[3], 5.02, 0.3, 0.32, 0.05, 6.6);
@@ -236,6 +237,9 @@ const low = {
   WALLS: survey.WALLS.map((w) => [...w.slice(0, 4), w[4] - DOWN, w[5]]),
   FACES: survey.FACES.filter((f) => !dome(f)).map((f) => f.map(([x, z, y]): V3 => [x, z, y - DOWN])),
 };
+/** the Tiefer Graben lies about eight metres lower */
+const DEEP = 9;
+const deep = { ...low, WALLS: low.WALLS.map((w) => [...w.slice(0, 4), w[4] + DEEP, w[5]]), FACES: low.FACES.map((f) => f.map(([x, z, y]): V3 => [x, z, y + DEEP])) };
 
 export default (data: CityData): HeroModuleResult => {
   clearStamps();
@@ -248,14 +252,17 @@ export default (data: CityData): HeroModuleResult => {
   p.on(V0, V1, (q, l) => {
     storeys(q, 0, l, [l / 2], 2); eaves(q, 0, l, [0, 1]); mezzanine(q, 0, l, [l / 2], 0.24);
     const door: Win = { x: l / 2, w: 1.7, lo: 0.2, hi: 4.4 };
-    q.wall(WALL, 0, l, 0.2, 4.96, [door], 0, 0.4);
+    q.wall(WALL, 0, l, -0.6, 4.96, [door], 0, 0.4);
     q.pane({ ...door, lo: 3.0 }, -0.3, '#5b4a38', 2, 1, 0.08); q.box('#5b4a38', door.x - 0.85, door.x + 0.85, 0.24, 3.0, -0.36, -0.3);
     for (const s of [-1, 1]) for (const [a, b] of [[0.45, 1.1], [1.3, 2.75]]) q.box('#6d5944', door.x + s * 0.42 - 0.3, door.x + s * 0.42 + 0.3, a, b, -0.3, -0.26);
-    q.box(GRANITE, 0, l, 0.2, 0.62, -0.02, 0.05);
+    q.box(GRANITE, 0, door.x - 0.85, -0.6, 0.62, -0.02, 0.05); q.box(GRANITE, door.x + 0.85, l, -0.6, 0.62, -0.02, 0.05); q.box(GRANITE, door.x - 0.85, door.x + 0.85, -0.6, 0.24, -0.36, 0.05);
   });
-  p.on(W1, V0, (q, l) => q.flat(WALL, 0, l, 0.2, 25, 0));
+  p.on(W1, V0, (q, l) => q.flat(WALL, 0, l, -0.6, 25, 0));
   tower(p);
-  body(p, low, [7, 8, 9, 10, 11], [[-6.5, -4.6], [-2.6, -0.6], [1.3, 3.4], [5.4, 7.0], [8.3, 10.3], [12.0, 14.0], [15.8, 17.8], [19.5, 21.4], [23, 24.6]], { wall: '#d8d0bc', trim: '#e2dbc9', sash: SASH, tile: 'tile#6e5f57', flat: 'seam#8f9491', side: '#d5ccb8' }, 24.6);
+  // the walls behind reach down to the lower street, so they are drawn from there
+  const rest = new Part();
+  snug(rest, deep, [7, 8, 9, 10, 11], [[-6.5, -4.6], [-2.6, -0.6], [1.3, 3.4], [5.4, 7.0], [8.3, 10.3], [12.0, 14.0], [15.8, 17.8], [19.5, 21.4], [23, 24.6]].map(([a, b]): Pt2 => [a + DEEP, b + DEEP]), { wall: '#d8d0bc', trim: '#e2dbc9', sash: SASH, tile: 'tile#6e5f57', flat: 'seam#8f9491', side: '#d5ccb8' }, 24.6 + DEEP);
+  p.add(rest, 0, -DEEP, 0);
   // the wall to the neighbour follows the steps of the roof
   const [n0, n1] = [survey.WALLS[6], survey.WALLS[12]].map((w): [Pt2, Pt2] => [[w[0], w[1]], [w[2], w[3]]]);
   for (const [a, b] of [n0, n1]) p.on(a, b, (q, l) => {
@@ -271,6 +278,7 @@ export default (data: CityData): HeroModuleResult => {
   const on = (s: number, d: number): Pt2 => [G0[0] + dir[0] * s + dir[1] * d, G0[1] + dir[1] * s - dir[0] * d];
   for (const [s, w] of [[3.4, 1.3], [6.8, 1.3], [16.2, 1.6], [19.8, 1.6]]) skylight(p, low, on(s, 2.6), dir, w, 1.7);
   for (const [s, d, n] of [[9, 6.4, 4], [21, 6.2, 3], [1.4, 5, 3]]) { const [x, z] = on(s, d); stack(p, low, x, z, 1.4, n, turn(G0, G1)); }
-  group.add(...meshes(p, data, 'context-1736'));
+  // two storeys stand below the street of the entrance: the house brings its own foot, the city must not draw it down once more
+  for (const m of meshes(p, data, 'context-1736')) { m.userData.rigid = true; group.add(m); }
   return { group, emissiveMaterials: litSkins(), skipIds: [] };
 };

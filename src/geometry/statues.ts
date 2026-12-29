@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { breath, due } from '../render/breath';
 import type { Area } from '../render/detail';
 import type { BuildingRecord } from '../types';
-import { shownStatueMaterial, sootyStatueMaterial, statueMaterial, statueMesh, statueGlow, type StatueLod } from './statueMesh';
+import { MeshoptDecoder } from 'meshoptimizer/decoder';
+import { shownStatueMaterial, sootyStatueMaterial, statueMaterial, statueBytes, statueMesh, statueGlow, type StatueLod } from './statueMesh';
 
 export interface StatueRecord {
   id: string;
@@ -40,12 +41,13 @@ export const loadStatueRecords = async (): Promise<StatueRecord[]> => {
   return records.flatMap((r) => [r, ...(r.also ?? []).map((place) => ({ ...r, y: undefined, scale: undefined, ...place }))]);
 };
 
-/** bytes of a shape in its file */
+/** bytes of a shape in memory, and in its file */
 const bytesOf = (l: StatueLod) => l.n * 16 + l.i * (l.wide ? 4 : 2);
+const codedOf = (l: StatueLod) => l.len.reduce((a, b) => a + b);
 /** bytes of shapes that are held, on small devices less */
 const HELD = Math.min(window.innerWidth, window.innerHeight) < 600 ? 3e7 : 7e7;
 /** Statues that are fetched together, and unneeded bytes between two that cost less than another request. */
-const TOGETHER = 24, BETWEEN = 6e4;
+const TOGETHER = 24, BETWEEN = 3e4;
 
 let whole: Promise<ArrayBuffer> | null = null;
 /** Part of the file with the far meshes. Servers that know no parts send all of it. */
@@ -107,8 +109,8 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
 
   const standing = new Map(slots.map((slot) => [slot.r, slot]));
   let held = 0;
-  const place = (slot: Slot, bin: ArrayBuffer, lod: 0 | 1, l = slot.r.lods[lod]) => {
-    const m = statueMesh(bin, l, slot.r.id === 'herkules' ? 0.6 : undefined);
+  const place = (slot: Slot, coded: Uint8Array, lod: 0 | 1) => {
+    const l = slot.r.lods[lod], m = statueMesh(statueBytes(coded, l), l, slot.r.id === 'herkules' ? 0.6 : undefined);
     m.userData.record = slot.r;
     m.updateMatrix();
     m.matrixAutoUpdate = false;
@@ -126,7 +128,7 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
     for (const slot of some) slot.asked = Infinity;
     const runs: Array<{ from: number; to: number; slots: Slot[] }> = [];
     for (const slot of some.sort((a, b) => a.r.lods[1].off - b.r.lods[1].off)) {
-      const l = slot.r.lods[1], last = runs[runs.length - 1], to = l.off + bytesOf(l);
+      const l = slot.r.lods[1], last = runs[runs.length - 1], to = l.off + codedOf(l);
       if (last && l.off - last.to < BETWEEN) {
         last.to = Math.max(last.to, to);
         last.slots.push(slot);
@@ -135,12 +137,11 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
     await Promise.all(runs.map(async (run) => {
       const come: THREE.Mesh[] = [];
       try {
-        const bin = await farPart(run.from, run.to);
+        const [bin] = await Promise.all([farPart(run.from, run.to), MeshoptDecoder.ready]);
         for (const slot of run.slots) {
           if (due()) await breath();
           const l = slot.r.lods[1], at = l.off - run.from;
-          // a copy of its own, so that it can go on its own
-          come.push((slot.far = place(slot, bin.slice(at, at + bytesOf(l)), 1, { ...l, off: 0 })));
+          come.push((slot.far = place(slot, new Uint8Array(bin, at, codedOf(l)), 1)));
         }
       } catch {
         for (const slot of run.slots) if (!slot.far) slot.asked = performance.now() + 5000;
@@ -188,12 +189,12 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
   };
 
   let told: ReturnType<typeof setTimeout> | undefined;
-  const nearFiles = new Map<string, Promise<ArrayBuffer>>();
+  const nearFiles = new Map<string, Promise<Uint8Array>>();
   const loadNear = (slot: (typeof slots)[number]) => {
     slot.loading = true;
     const { id } = slot.r;
     // those that stand in several places are asked for by all of them at once
-    if (!nearFiles.has(id)) nearFiles.set(id, fetch(`./data/statues/${id}.bin`).then((res) => res.arrayBuffer()).finally(() => nearFiles.delete(id)));
+    if (!nearFiles.has(id)) nearFiles.set(id, fetch(`./data/statues/${id}.bin`).then(async (res) => (await MeshoptDecoder.ready, new Uint8Array(await res.arrayBuffer()))).finally(() => nearFiles.delete(id)));
     nearFiles
       .get(id)!
       .then((buf) => {

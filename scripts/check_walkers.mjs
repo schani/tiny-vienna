@@ -15,7 +15,7 @@ await build({
   stdin: {
     resolveDir: join(root, 'src'),
     contents: `export * from './geometry/life/people'; export { buildWalkMap } from './geometry/life/walkmap'; export { buildTraffic } from './geometry/life/traffic'; export { poseNow, soleInWorld } from './geometry/life/gait';
-      export { setLifeView } from './geometry/life/kit'; export { bodyClock, G, GLIDES, POSE, P } from './geometry/life/bodyMesh'; export { SCENE_SPOTS } from './geometry/scenes/folk';${GROUND}`,
+      export { setLifeView } from './geometry/life/kit'; export { bodyClock, G, GLIDES, POSE, P } from './geometry/life/bodyMesh'; export { SCENE_SPOTS } from './geometry/scenes/folk'; export { belowAt } from './geometry/below';${GROUND}`,
   },
   bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error', plugins: [await groundFiles(root)],
 });
@@ -37,7 +37,7 @@ console.log('built in', Math.round(performance.now() - t0), 'ms', JSON.stringify
 
 const ARCADES = [[-865, -635, 45, 'Rathausplatz 2–4'], [-825, -770, 50, 'Reichsratsstraße'], [-60, 320, 70, 'Oper'], [-1020, -440, 60, 'Friedrich-Schmidt-Platz'], [-945, -527, 45, 'Arkadenhof'], [-541, 50, 35, 'Burgtor'], [85, -655, 35, 'Altes Rathaus'], [-440, -700, 40, 'Schottenstift'], [-620, -470, 70, 'Burgtheater'], [-244, -246, 25, 'Looshaus'], [131, -248, 25, 'Haas-Haus'], [-325, -140, 65, 'Hofburg'], [-287, -75, 40, 'Schweizerhof']];
 const STEPS = [[-790, -210, 65, 'Parlament'], [-668, -768, 45, 'Universität'], [-735, -782, 45, 'Arkadenhof der Universität'], [-636, 232, 40, 'KHM'], [-732, 122, 40, 'NHM'], [-910, -70, 40, 'Justizpalast'], [-216, -950, 30, 'Börse'], [-350, 484, 35, 'Akademie'], [-400, 60, 45, 'Neue Burg']];
-const views = where === 'arcades' ? ARCADES : where === 'steps' ? STEPS : where === 'below' ? [[-600, -860, 45, 'Schottentor'], [-555, -690, 40, 'Mölkerbastei'], [465, -745, 60, 'Schwedenplatz'], [760, 150, 60, 'Wien'], [860, 30, 50, 'Stadtpark'], [-104, -739, 35, 'Hohe Brücke']] : [[-11, -290, 28, 'Graben'], [60, -40, 28, 'Kärntner Straße'], [195, -290, 28, 'Stephansplatz'], [-60, 335, 28, 'Oper'], [-255, -205, 28, 'Michaelerplatz']];
+const views = where === 'arcades' ? ARCADES : where === 'steps' ? STEPS : where === 'below' ? [[-600, -860, 45, 'Schottentor'], [-555, -690, 40, 'Mölkerbastei'], [465, -745, 60, 'Schwedenplatz'], [760, 150, 60, 'Wien'], [860, 30, 50, 'Stadtpark'], [-104, -739, 35, 'Hohe Brücke'], [332, -680, 40, 'Ruprechtskirche']] : [[-11, -290, 28, 'Graben'], [60, -40, 28, 'Kärntner Straße'], [195, -290, 28, 'Stephansplatz'], [-60, 335, 28, 'Oper'], [-255, -205, 28, 'Michaelerplatz']];
 const inside = (x, z, r) => views.some(([vx, vz, vr]) => Math.hypot(x - vx, z - vz) < vr + r);
 const zoomAt = (t) => (zoomArg === 'sweep' ? 1.2 * 20 ** (0.5 - 0.5 * Math.cos(t * 1.1)) : +zoomArg);
 /** pixels a metre takes up on a phone 852 points high, at two pixels a point */
@@ -51,7 +51,10 @@ let lows = 0;
 /** in which arcade is one? */
 const floors = Object.entries(walks).flatMap(([key, { open }]) => open.map((r) => [key, r, Math.min(...r.map((p) => p[0])), Math.max(...r.map((p) => p[0])), Math.min(...r.map((p) => p[1])), Math.max(...r.map((p) => p[1]))]));
 const under = (x, z) => floors.find(([, r, x0, x1, z0, z1]) => x > x0 && x < x1 && z > z0 && z < z1 && r.reduce((c, a, i) => { const b = r[(i + 1) % r.length]; return a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0] ? !c : c; }, false))?.[0];
-const covered = {};
+const covered = {}, adrift = {};
+let lost = 0;
+/** people of the street where the model of a stairway, a bastion or a pit has its ground elsewhere: in the air or in the earth */
+const offGround = (x, z) => { const at = M.belowAt(x, z), y = grid.height(x, z); return at && !at.river && y < 1 && Math.abs(at.y - y - M.groundHeight(x, z)) > 0.45; };
 for (let n = 0; n < +seconds / dt; n++) {
   const zoom = zoomAt(n * dt), px = pixels(zoom);
   M.setLifeView(inside, zoom < 2.1, zoom);
@@ -74,6 +77,7 @@ for (let n = 0; n < +seconds / dt; n++) {
     now.push(w);
     if (!w.seat && !crowd.open(low, w.x, w.z, 1 | 16 | 32)) inWalls++, (walled[`${low ? 'low' : 'street'} ${Math.round(w.x / 4) * 4} ${Math.round(w.z / 4) * 4}`] ??= 0), walled[`${low ? 'low' : 'street'} ${Math.round(w.x / 4) * 4} ${Math.round(w.z / 4) * 4}`]++;
     if (low) lows++;
+    else if (!w.seat && n % 10 === 0 && offGround(w.x, w.z)) lost += 10, (adrift[`${Math.round(w.x / 4) * 4} ${Math.round(w.z / 4) * 4}`] ??= 0), adrift[`${Math.round(w.x / 4) * 4} ${Math.round(w.z / 4) * 4}`]++;
     else if (n % 30 === 0) { const key = under(w.x, w.z); if (key) covered[key] = (covered[key] ?? 0) + 0.5 / +seconds; }
     const at = w.slot * M.POSE, raw = w.mesh.p;
     const p = M.poseNow(raw, at, w.limbs), [x, z, yaw] = [p[M.P.X], p[M.P.Z], Math.atan2(p[M.P.SIN], p[M.P.COS])];
@@ -141,5 +145,6 @@ console.log(`crowd.update ${(spent / frames).toFixed(2)} ms of processor a frame
 console.log(`off the streets ${((100 * lows) / seen).toFixed(0)} %; up or down over 20 cm a frame: ${leaps.length}`, JSON.stringify(leaps.slice(0, 12)));
 console.log('on average in arcades and passages:', JSON.stringify(Object.fromEntries(Object.entries(covered).map(([k, v]) => [k, +v.toFixed(1)]))));
 console.log('hips over 30 cm too low:', JSON.stringify(Object.entries(sunk).sort((a, b) => b[1][0] - a[1][0]).slice(0, 14)));
+console.log(`in the air or in the earth: ${((100 * lost) / seen).toFixed(3)} % of the time`, JSON.stringify(Object.entries(adrift).sort((a, b) => b[1] - a[1]).slice(0, 8)));
 console.log('most in walls:', JSON.stringify(Object.entries(walled).sort((a, b) => b[1] - a[1]).slice(0, 8)));
 process.exit(0);

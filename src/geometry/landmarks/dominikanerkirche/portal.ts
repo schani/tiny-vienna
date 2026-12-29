@@ -5,7 +5,7 @@ import { boss, leaf as spray, letter, scroll as curl, visage, type Strand } from
 import { shape } from '../../heroes/ringOrnament';
 import type { Pt2 } from '../../../types';
 import { carve } from './chisel';
-import { pedestal, ribboned, string } from './ornament';
+import { ribboned, string } from './ornament';
 import { both } from './plan';
 import { CARVED, FOOT, hollow, IRON, JOINT, pierced, SHADE, STONE } from './skin';
 
@@ -190,7 +190,7 @@ function arms(p: Part, z: number) {
   for (const s of S) ribboned(p, s * 1.06, 0.4, y + 0.24, z + 0.1, 0.36);
 }
 
-/** shrine for the crowned Madonna; her pedestal stands empty */
+/** shrine for the crowned Madonna */
 function shrine(p: Part) {
   const z = WALL;
   const o = SHRINE;
@@ -241,7 +241,8 @@ function shrine(p: Part) {
     p.limb(CARVED, [u, 14.0, c[2]], [u, v, c[2] - 0.02], 0.02, 0.02, 5);
     carve(p, CARVED, [boss(c, 0.03, 0.03), ...Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * 2 * Math.PI; return boss([u + Math.cos(a) * 0.058, v + Math.sin(a) * 0.058, c[2] - 0.01], 0.032, 0.032); })]);
   }
-  pedestal(p, 0, 10.55, z - 0.12, 0.74, 0.22);
+  // low round base with a soft edge; its top takes in the thin slab under her feet
+  p.lathe(STONE, [[0.37, 10.55], [0.395, 10.575], [0.4, 10.64], [0.385, 10.7], [0.375, 10.73], [0.385, 10.76], [0.375, 10.785], [0.36, 10.8], [0, 10.8]], 0, z - 0.12, 32);
 }
 
 // ------------------------------------------------------------ steps

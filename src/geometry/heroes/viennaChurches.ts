@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { BuildingRecord, CityData } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
+import { backs } from './backs';
 import { churchFinishes, Kit } from './churchKit';
 import { buildAnnakirche } from './churchAnna';
 import { buildAugustinerkirche } from './churchAugustin';
@@ -88,6 +89,12 @@ export const CHURCHES: Array<[string, number, number, number, (k: Kit) => void]>
   ['reformierte-stadtkirche', -94, -90, 55.6, buildReformierteStadtkirche],
 ];
 
+/** churches that show nothing of their inside; the walls of the others get backs */
+const CLOSED = new Set(['augustinerkirche', 'malteserkirche', 'ursulinenkirche', 'kapuzinerkirche']);
+
+/** fronts whose gable stands free over the roof behind */
+const FREE = new Set(['jesuitenkirche', 'schottenkirche', 'reformierte-stadtkirche']);
+
 /** `only`: one of them, by its name in the list */
 export function buildViennaChurches(_data: CityData, only?: string): HeroModuleResult {
   const group = new THREE.Group();
@@ -102,7 +109,7 @@ export function buildViennaChurches(_data: CityData, only?: string): HeroModuleR
     root.name = `church-${name}`;
     root.position.set(x, 0, z);
     root.rotation.y = THREE.MathUtils.degToRad(turn);
-    root.add(...kit.meshes(finishes));
+    root.add(...(CLOSED.has(name) ? kit.meshes(finishes) : backs(kit.meshes(finishes), FREE.has(name) ? 0.1 : undefined)));
     group.add(root);
   }
 

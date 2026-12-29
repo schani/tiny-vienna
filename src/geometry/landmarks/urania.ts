@@ -7,6 +7,7 @@ import { ends } from './urania/ends';
 import { fronts } from './urania/fronts';
 import { modern } from './urania/modern';
 import { roofs } from './urania/roofs';
+import { backs } from '../heroes/backs';
 import { cabin, tower } from './urania/tower';
 
 /**
@@ -24,6 +25,6 @@ export default (data: CityData): HeroModuleResult => {
   modern(p);
   const group = new THREE.Group();
   group.name = 'urania';
-  group.add(...meshes(p, data, info.replaces[0]));
+  group.add(...backs(meshes(p, data, info.replaces[0])));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };
