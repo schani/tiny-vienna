@@ -1,11 +1,14 @@
 import type { Pt2 } from '../../../types';
 import { Part, type Mat, type V3 } from '../../heroes/iconicKit';
+import type { Coat, Surface } from './coat';
 import { triangles } from './floor';
 import { flat2, flat3, flat4, noise, row, waterAt, type Plan } from './plan';
 
 export interface Look {
-  /** asphalt path, paving, green */
-  floors: [Mat, Mat, Mat];
+  /** what the survey's asphalt path (0), paving (1) and green (2) are covered with, by their height */
+  floor: (kind: number, y: number) => Surface;
+  /** ground above the vaults, beside the street */
+  cap: Mat;
   skirt: Mat;
   step: Mat;
   /** face of a wall by its kind and height, its coping */
@@ -16,7 +19,7 @@ export interface Look {
 }
 
 /** ground of the quays, stairs and walls, as surveyed */
-export function banks(p: Part, plan: Plan, look: Look, skip: (x: number, z: number, kind: string, low?: number) => boolean = () => false, foot?: (x: number, z: number, y: number) => number | undefined) {
+export function banks(p: Part, coat: Coat, plan: Plan, look: Look, skip: (x: number, z: number, kind: string, low?: number) => boolean = () => false, foot?: (x: number, z: number, y: number) => number | undefined) {
   const level = waterAt(plan);
   const floors = plan.floors.map(([kind, ...rings]) => ({ kind, rs: (rings as number[][]).map((r) => flat3(r).map(([x, y, z]): V3 => [x, look.mend?.(x, z, y) ?? y, z])) })).filter(({ rs: [r] }) => {
     const [cx, cz] = [0, 2].map((k) => r.reduce((s, q) => s + q[k] / r.length, 0));
@@ -27,15 +30,18 @@ export function banks(p: Part, plan: Plan, look: Look, skip: (x: number, z: numb
   const edge = (a: V3, b: V3) => [a, b].map((q) => q.map((c) => Math.round(c * 100)).join()).sort().join(' ');
   for (const { rs } of floors) for (const r of rs.map(finer)) r.forEach((a, i) => { const k = edge(a, r[(i + 1) % r.length]); met.set(k, (met.get(k) ?? 0) + 1); });
   for (const { kind, rs } of floors) {
-    sloped(p, rs, look.floors[kind], SPAN);
+    const s = look.floor(kind, rs[0].reduce((m, q) => m + q[1] / rs[0].length, 0));
+    sloped(coat, rs, s, SPAN);
+    for (const r of rs) coat.edge(s, finer(r));
     // every edge goes down below the water: a quay wall, or hidden
     const low = ([x, y, z]: V3) => foot?.(x, z, y) ?? Math.min(level(x, z) - 0.5, y - 0.3);
     rs.map(finer).forEach((r, i) => skirt(p, r, low, look.skirt, i > 0, (a, b) => met.get(edge(a, b))! > 1));
   }
   for (const rings of plan.cap) {
     const rs = rings.map(flat3);
-    sloped(p, rs, look.floors[1], SPAN);
-    rs.map(finer).forEach((r, i) => skirt(p, r, ([, y]) => y - 4, look.floors[1], i > 0));
+    sloped(coat, rs, 'granite', SPAN);
+    for (const r of rs) coat.edge('granite', finer(r));
+    rs.map(finer).forEach((r, i) => skirt(p, r, ([, y]) => y - 4, look.cap, i > 0));
   }
   // where the street is cut open: its earth is held by a wall even where the map has none
   for (const line of plan.face) {
@@ -87,7 +93,7 @@ function cut(p: Part, rows: Array<[x: number, z: number, top: number, below: num
 }
 
 /** floor with a height at every corner */
-export function sloped(p: Part, rings: V3[][], m: Mat, span = Infinity) {
+export function sloped(p: Pick<Part, 'up'>, rings: V3[][], m: Mat, span = Infinity) {
   const t = triangles(rings);
   for (let i = 0; i < t.length; i += 3) lay(p, m, [t[i], t[i + 1], t[i + 2]], span);
 }
@@ -97,11 +103,13 @@ export function sloped(p: Part, rings: V3[][], m: Mat, span = Infinity) {
  */
 const SPAN = 16;
 const far = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+/** where the ground climbs from the quay to the street, the lift changes within a few steps */
+const most = (a: V3, b: V3, span: number) => (span < Infinity && Math.abs(a[1] - b[1]) > 0.4 ? 1.5 : span);
 const mid = (a: V3, b: V3): V3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
-function lay(p: Part, m: Mat, t: [V3, V3, V3], span: number): void {
-  const long = [far(t[0], t[1]), far(t[1], t[2]), far(t[2], t[0])];
+function lay(p: Pick<Part, 'up'>, m: Mat, t: [V3, V3, V3], span: number): void {
+  const long = [0, 1, 2].map((i) => far(t[i], t[(i + 1) % 3]) / most(t[i], t[(i + 1) % 3], span));
   const k = long.indexOf(Math.max(...long));
-  if (long[k] <= span) return p.up(m, ...t);
+  if (long[k] <= 1) return p.up(m, ...t);
   const [a, b, c] = [t[k], t[(k + 1) % 3], t[(k + 2) % 3]];
   const q = mid(a, b);
   lay(p, m, [a, q, c], span);
@@ -109,7 +117,7 @@ function lay(p: Part, m: Mat, t: [V3, V3, V3], span: number): void {
 }
 /** the corners a ring's ground has along its edges */
 const finer = (r: V3[]): V3[] => {
-  const halved = (a: V3, b: V3): V3[] => (far(a, b) > SPAN ? [...halved(a, mid(a, b)), ...halved(mid(a, b), b)] : [a]);
+  const halved = (a: V3, b: V3): V3[] => (far(a, b) > most(a, b, SPAN) ? [...halved(a, mid(a, b)), ...halved(mid(a, b), b)] : [a]);
   return r.flatMap((a, i) => halved(a, r[(i + 1) % r.length]));
 };
 const turn = (r: V3[]): number => r.reduce((s, a, i) => { const b = r[(i + 1) % r.length]; return s + a[0] * b[2] - b[0] * a[2]; }, 0);

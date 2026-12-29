@@ -7,6 +7,7 @@ import { duck, jet, reeds } from './stadtpark-teich/life';
 import json from './stadtpark-teich/plan.json';
 import info from './stadtpark-teich.json';
 import { barField, fence, sloped } from './water/banks';
+import { Coat, furnished } from './water/coat';
 import { blob } from './water/green';
 import { shrubs, type Shrub } from './water/shrubs';
 import { liftOf, settle, settled } from './water/lift';
@@ -18,12 +19,12 @@ import { sheet } from './water/sheet';
  * city's survey (data.wien.gv.at, CC BY 4.0), the edge of flat stones, grasses, colours and fountains from photographs and the air photograph.
  */
 const PLAN = json as unknown as { axis: Pt2[]; edge: Pt2[][]; level: number[]; ring: Pt2[]; island: Pt2[]; decks: Pt2[][] };
-const [MULCH, GRASS, STONE, IRON]: Mat[] = ['#7d5f4b', '#7b8f52', '#b3ada2', '#6b8a5a'];
+const [STONE, IRON]: Mat[] = ['#b3ada2', '#6b8a5a'];
 const level = (x: number, z: number) => between(PLAN.level, along(PLAN.axis, x, z));
 const TROUGH: Mat = '#9b968a';
 const BROOK = 58;
 
-function shore(p: Part) {
+function shore(p: Part, coat: Coat) {
   const r = PLAN.ring;
   const n = r.length;
   const turn = r.reduce((s, a, i) => { const b = r[(i + 1) % n]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) > 0 ? -1 : 1;
@@ -32,9 +33,9 @@ function shore(p: Part) {
     const j = (i + 1) % n;
     const [b, c, d, e, f] = [r[j], out[j], out[i], low[i], low[j]];
     const [ya, yb] = [level(...a) + 0.07, level(...b) + 0.07];
-    const m = noise(Math.round(a[0] / 9), Math.round(a[1] / 9)) > 0.42 && a[1] > 55 ? MULCH : GRASS;
-    p.up(m, [a[0], ya, a[1]], [b[0], yb, b[1]], [c[0], 0.2, c[1]]);
-    p.up(m, [a[0], ya, a[1]], [c[0], 0.2, c[1]], [d[0], 0.2, d[1]]);
+    const m = noise(Math.round(a[0] / 9), Math.round(a[1] / 9)) > 0.42 && a[1] > 55 ? 'soil' : 'grass';
+    coat.up(m, [a[0], ya, a[1]], [b[0], yb, b[1]], [c[0], 0.2, c[1]]);
+    coat.up(m, [a[0], ya, a[1]], [c[0], 0.2, c[1]], [d[0], 0.2, d[1]]);
     // bed, seen as a dark rim through the water's edge
     p.up('#4b4a35', [a[0], ya, a[1]], [b[0], yb, b[1]], [f[0], yb - 0.5, f[1]]);
     p.up('#4b4a35', [a[0], ya, a[1]], [f[0], yb - 0.5, f[1]], [e[0], ya - 0.5, e[1]]);
@@ -60,16 +61,16 @@ function shore(p: Part) {
     }
   });
 }
-function island(p: Part): Shrub[] {
+function island(p: Part, coat: Coat): Shrub[] {
   const green: Shrub[] = [];
   const r = PLAN.island;
   const { y, c, rows } = islandRows(r, PLAN.level[0]);
   for (let j = 0; j < 3; j++) r.forEach((_, i) => {
     const k = (i + 1) % r.length;
-    p.up(j ? GRASS : MULCH, rows[j][i], rows[j][k], rows[j + 1][k]);
-    p.up(j ? GRASS : MULCH, rows[j][i], rows[j + 1][k], rows[j + 1][i]);
+    coat.up(j ? 'grass' : 'soil', rows[j][i], rows[j][k], rows[j + 1][k]);
+    coat.up(j ? 'grass' : 'soil', rows[j][i], rows[j + 1][k], rows[j + 1][i]);
   });
-  sloped(p, [rows[3]], GRASS);
+  sloped(coat, [rows[3]], 'grass');
   r.forEach(([x, z], i) => {
     if (noise(i, 3) > 0.45) p.ball(STONE, [x, y + 0.03, z], [0.3 + 0.2 * noise(i, 4), 0.16, 0.26], 6);
     if (noise(i, 5) > 0.3) green.push({ x: c[0] + (x - c[0]) * (0.72 + 0.2 * noise(i, 8)), y: y + 0.15, z: c[1] + (z - c[1]) * (0.72 + 0.2 * noise(i, 8)), r: 0.75 + 0.7 * noise(i, 6), h: 1 + 1.3 * noise(i, 7) });
@@ -113,8 +114,9 @@ export default (data: CityData): HeroModuleResult => {
   const group = new THREE.Group();
   const lift = liftOf(PLAN.axis, PLAN.edge, 0.2);
   const [solid, iron] = [new Part(), new Part()];
-  shore(solid);
-  const green = island(solid);
+  const [stones, coat] = [new Part(), new Coat(lift, PLAN.axis, () => false)];
+  shore(solid, coat);
+  const green = island(solid, coat);
   for (const d of PLAN.decks) steg(solid, iron, d);
   const y = PLAN.level[0];
   // tall grasses on the west shore, lower ones here and there
@@ -144,6 +146,7 @@ export default (data: CityData): HeroModuleResult => {
   for (let k = 0; k < 4; k++) jet(solid, [741, y, 152], [Math.cos(0.7 + (k * Math.PI) / 2), Math.sin(0.7 + (k * Math.PI) / 2)], 1.9, 3.4, k);
   jet(solid, [757.4, y, 121], [-0.45, 0.9], 2.6, 9.5, 9);
   jet(solid, [757.4, y, 121], [-0.45, 0.9], 2.1, 7.5, 12);
+  group.add(...coat.finish(stones, furnished(data)));
   group.add(...settled(solid, data, lift), ...settled(iron, data, lift, true), ...shrubs(green, lift));
   group.add(settle(sheet({ rings: [r, PLAN.island], y: level, deep: '#40552f', shore: '#59653c', reach: 2.5, lively: 0.12, cell: 9 }), lift));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };

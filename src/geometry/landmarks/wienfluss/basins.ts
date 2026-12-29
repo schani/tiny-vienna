@@ -1,6 +1,6 @@
 import type { Pt2 } from '../../../types';
 import { Part, type Mat, type V3 } from '../../heroes/iconicKit';
-import { creeper } from '../water/green';
+import type { Vine } from '../water/creepers';
 import type { Shrub } from '../water/shrubs';
 import { flat3, noise, type Plan } from '../water/plan';
 import { BACK, POOL, SILL } from './ground';
@@ -16,7 +16,7 @@ function bollard(p: Part, x: number, y: number, z: number, r: number, foot: numb
   p.lathe(GRANITE, [[r * 0.72, foot], [r * 0.86, foot + 0.12], [r * 0.86, y - 0.34], [r, y - 0.28], [r, y], [r * 0.92, y + 0.06], [r * 0.84, y + 0.08], [r * 0.7, y + 0.24], [r * 0.4, y + 0.36], [0, y + 0.4]], x, z, 16);
 }
 
-export function basins(p: Part, green: Shrub[]) {
+export function basins(p: Part, green: Shrub[], vines: Vine[]) {
   // water between the curved back wall and the sill over the river
   const [y, top] = [POOL, -2.05];
   const ring: Pt2[] = [SILL[0], ...BACK, SILL[1]];
@@ -75,14 +75,14 @@ export function basins(p: Part, green: Shrub[]) {
     const t = (i + 0.5) / 15;
     green.push({ x: a[0] + (b[0] - a[0]) * t + 1.1 * Math.sin(Math.PI * t) * noise(i, 1), y: -2.75, z: a[1] + (b[1] - a[1]) * t + 0.7 * Math.sin(Math.PI * t) * noise(i, 1), r: 0.62 + 0.25 * noise(i, 3), h: 0.75 });
   }
-  creeper(p, [678.9, -2.5, 370.1], [688.6, -2.5, 358.1], [-0.77, -0.63], 1.3, 9);
+  vines.push({ a: [678.9, -2.5, 370.1], b: [688.6, -2.5, 358.1], out: [-0.77, -0.63], drop: 1.5, top: true });
 }
 
 /** arcade below the balustrade of the left bank, where the wall is straight */
 export const arcadeLine = (p: Part) => arcade(p, [675.45, 326.8], [707.35, 286.9], -3.25, 0.22);
 
 /** planted boxes on the river wall: their creepers hang down to the bed */
-export function boxes(p: Part, plan: Plan, green: Shrub[]) {
+export function boxes(plan: Plan, green: Shrub[], vines: Vine[]) {
   for (const [kind, ring, ...holes] of plan.floors) {
     if (kind !== 2 || holes.length) continue;
     const r = flat3(ring);
@@ -102,7 +102,7 @@ export function boxes(p: Part, plan: Plan, green: Shrub[]) {
     const far = Math.max(...r.map((q) => (q[0] - c[0]) * o[0] + (q[2] - c[2]) * o[1]));
     const y = Math.max(...r.map((q) => q[1]));
     const m: Pt2 = [c[0] + o[0] * (far + 0.12), c[2] + o[1] * (far + 0.12)];
-    creeper(p, [m[0] - d[0] * 1.2, y + 0.15, m[1] - d[1] * 1.2], [m[0] + d[0] * 1.2, y + 0.15, m[1] + d[1] * 1.2], o, 1.6 + 2.4 * noise(c[0], c[2]), 6, false);
+    vines.push({ a: [m[0] - d[0] * 1.2, y + 0.15, m[1] - d[1] * 1.2], b: [m[0] + d[0] * 1.2, y + 0.15, m[1] + d[1] * 1.2], out: o, drop: 1.6 + 2.4 * noise(c[0], c[2]) });
     for (const k of [-0.6, 0.6]) green.push({ x: c[0] + d[0] * k, y: y - 0.1, z: c[2] + d[1] * k, r: 0.6, h: 0.6 });
   }
 }
