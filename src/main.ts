@@ -6,7 +6,7 @@ import { IsometricCameraController } from './camera';
 import { openCover, showCover } from './geometry/cover';
 import { ROAD, TRACK } from './geometry/life/grid';
 import { Minimap } from './minimap';
-import { Loading } from './poster';
+import { clearAround, Loading } from './poster';
 import { Walk } from './walk';
 import { Facade } from './render/facade';
 import { Indoors } from './render/indoors';
@@ -45,6 +45,7 @@ import { Atmosphere } from './render/atmosphere';
 import { FAR_ZOOM } from './render/detail';
 import { Canvases } from './render/canvases';
 import { coarseness, Shaper } from './render/shapes';
+import type { Area } from './render/detail';
 import { seenFrom, Stage } from './render/stage';
 import { floodlight } from './render/floodlights';
 import type { Mover, TrafficData } from './geometry/life/types';
@@ -340,6 +341,8 @@ async function init() {
   };
   let stands: Map<Section, THREE.Mesh> | null = null;
   let shown = false;
+  /** when each part came, for the painter */
+  const joined = new Map<Section, number>();
   const canvasSize = () => window.innerWidth / Math.max(1, window.innerHeight);
   const host: Host = {
     land: ({ work }, b, group, materials) => {
@@ -361,7 +364,7 @@ async function init() {
       (work.kind === 'ground' || work.kind === 'furniture' ? paving : work.id.startsWith('stephansdom/') ? dom : masses).add(group);
       group.updateMatrixWorld(true);
       const section = list.find((s) => s.work === work)!;
-      painter.join(group, stands?.get(section));
+      joined.set(section, painter.join(group, stands?.get(section)));
       stands?.delete(section);
       lamps.push(...b.lamps);
       steam.push(...b.steam);
@@ -933,10 +936,14 @@ async function init() {
   painter.prepare(pipeline.sceneTarget);
   go();
   const roofOf = roofKeys(allBuildings);
-  const makeStands = (ahead?: boolean) => sections.standIns(allBuildings, (i) => ({ wall: facades[allBuildings[i].id]?.wall, roof: roofTone(roofs, roofOf[i]) }), ahead);
+  const makeStands = (ahead?: Area) => sections.standIns(allBuildings, (i) => ({ wall: facades[allBuildings[i].id]?.wall, roof: roofTone(roofs, roofOf[i]) }), ahead);
+  /** What has to stand before the city opens, if a picture covers the rest: metres up the screen from its middle. */
+  const ENOUGH = 150;
+  const early = loading.covers && !builders.alone;
+  const middle = () => seenFrom(controller.state, canvasSize(), -140 / controller.state.zoom);
   /** While the workers build the last parts, all that the first picture needs besides them. */
   const rehearse = async () => {
-    await makeStands(true);
+    await makeStands(middle());
     await compiled(renderer);
     living.update(0);
     await breath();
@@ -948,14 +955,14 @@ async function init() {
     const look = () => {
       sections.look();
       statues.look(host.views(), controller.zoom);
-      if (streets.furniture && streets.walk && sections.share > 0.6) rehearsal ??= rehearse();
+      const clear = clearAround(controller.state, sections.missing());
+      if (streets.furniture && streets.walk && clear > ENOUGH / 2) rehearsal ??= rehearse();
       // who has begun to look around gets the city as soon as the middle of the view stands, with blocks at its edges
-      if ((sections.fine && statues.fine) || (loading.used && sections.stands(seenFrom(controller.state, canvasSize(), -140 / controller.state.zoom)))) done();
+      if ((sections.fine && statues.fine) || (early && clear > ENOUGH) || (loading.used && sections.stands(middle()))) done();
       else setTimeout(look, 30);
     };
     look();
   });
-  builders.ease();
   loading.add(0, 'Turning on the light…');
   await rehearsal;
   const late = !sections.whole;
@@ -980,7 +987,20 @@ async function init() {
   grid.step(0);
   await breath();
   await painter.finish();
-  loading.end();
+  loading.open(clearAround(controller.state, sections.missing()));
+  painter.covered = !loading.over;
+  const seenAll = async () => {
+    const from = { ...controller.state, target: controller.state.target.clone() }, painted = (s: Section) => joined.get(s)! <= painter.shown;
+    while (!loading.over) {
+      const whole = sections.fine && statues.fine && !sections.missing(painted, host.views()[0].area).length;
+      loading.clear(whole ? Infinity : clearAround(from, sections.missing(painted)));
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    painter.covered = false;
+    while (!sections.fine) await new Promise((r) => setTimeout(r, 300));
+    builders.ease();
+  };
+  void seenAll();
 
   void (builders.alone ? sections.complete : Promise.resolve()).then(() => canvases.collect(scene));
   void sections.stored.then((all) => all && !near && void keep(`whole ${cell}`, new Uint8Array(1)));
@@ -1052,6 +1072,11 @@ async function init() {
   /** brightness of a view that needs no getting used to */
   const SHADE = 0.12;
   let eyes = 1;
+  /** `open`: it can be used; `ready`: all in view is there as well */
+  const settled = () => {
+    if (++frameCount === 3) document.body.dataset.open = '1';
+    if (frameCount >= 3 && loading.over) document.body.dataset.ready = '1';
+  };
   const animate = (now: number) => {
     requestAnimationFrame(animate);
     const gap = now - prev;
@@ -1073,7 +1098,8 @@ async function init() {
     if (trees.keepClear(cutaway.focus, controller.view)) painter.regrow();
     if (walk.on) {
       stroll(dt, gap);
-      if (++frameCount === 3) document.body.dataset.ready = '1';
+      loading.update(dt);
+      settled();
       return;
     }
     if (followMode !== 'none') {
@@ -1087,6 +1113,7 @@ async function init() {
     tour.update(dt, followMode === 'none' && inspectorEl.hidden && !document.hidden);
     controller.grid = pipeline.grid;
     controller.update(dt);
+    loading.update(dt);
     atmosphere.update(dt, controller.camera, controller.zoom, cutaway.open);
     const v = controller.view;
     if (mirror?.update(atmosphere.light, atmosphere.look.night, frameCount > 2 && v.zoom > FAR_ZOOM && Math.hypot(v.x - 125, v.z + 255) < 700 / v.zoom)) painter.touch('look');
@@ -1099,7 +1126,7 @@ async function init() {
     pipeline.setView(v.zoom, v.elevation, 660 / v.zoom, { x: v.x * Math.cos(v.azimuth) - v.z * Math.sin(v.azimuth), y: (-v.x * Math.sin(v.azimuth) - v.z * Math.cos(v.azimuth)) * Math.sin(v.elevation) }, atmosphere.time, controller.camera);
     pipeline.render((target) => painter.draw(target, controller.camera));
     satellite.update(controller.camera, Number(mix.value) / 100, v.y);
-    if (++frameCount === 3) document.body.dataset.ready = '1';
+    settled();
   };
   requestAnimationFrame(animate);
 }

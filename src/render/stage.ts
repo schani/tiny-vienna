@@ -60,6 +60,8 @@ interface Job {
   /** yields what each slice has cost, `SHOW` when the picture can be used */
   steps: Generator<number, void>;
   state: string;
+  /** parts of the city it shows */
+  joined: number;
   frames: number;
 }
 const SHOW = -1;
@@ -131,6 +133,9 @@ export class Stage {
   private cut = 0;
   /** parts of the city that have come since the start */
   private joined = 0;
+  shown = 0;
+  /** something else covers what the picture does not show yet: better shapes go before the picture of the whole city */
+  covered = false;
   /** fine shapes that have come into view */
   private fine = 0;
   private readonly seen: number[] = [];
@@ -216,15 +221,15 @@ export class Stage {
     this.detail.release(gone);
   }
 
-  /** Another part of the city, already in place among what stands still; `instead` goes. */
-  join(part: THREE.Object3D, instead?: THREE.Mesh): void {
+  /** Another part of the city, already in place among what stands still; `instead` goes. Its number: it is to be seen once `shown` has come that far. */
+  join(part: THREE.Object3D, instead?: THREE.Mesh): number {
     this.detail.take(part);
     const list: THREE.Mesh[] = [];
     part.traverse((o) => (o as THREE.Mesh).isMesh && list.push(o as THREE.Mesh));
     void this.courier.send(list);
     if (instead) this.detail.discard(instead);
-    this.joined++;
     this.touch('shape');
+    return ++this.joined;
   }
 
   /** What moves goes to the graphics card before the first frame needs it. */
@@ -432,7 +437,11 @@ export class Stage {
   /** the picture being painted will not show what the view has turned to */
   private lost(): boolean {
     const { layer, frames } = this.job!;
-    if (layer === this.wideSpare) return !!this.stale(this.foreseen(0));
+    if (layer === this.wideSpare) {
+      // parts keep coming at the start: the first one would never get done
+      const why = this.stale(this.foreseen(0));
+      return !!why && !(why === 'dated' && !this.wide);
+    }
     // only the margin is missing
     if (layer === this.front) return !!this.stale(this.foreseen(0));
     const { view, layer: { draft } } = this.job!, now = this.controller.state;
@@ -461,7 +470,7 @@ export class Stage {
     const view = this.foreseen(0);
     const why = this.stale(view);
     // without a picture of the whole city any quick movement would show bare ground: that one goes before better shapes
-    if (why && !(why === 'dated' && !this.wide)) return this.start(why === 'moved');
+    if (why && !(why === 'dated' && !this.wide && !this.covered)) return this.start(why === 'moved');
     // otherwise once everything is quiet
     const key = this.wideKey(view);
     if (!this.front || (this.wide && this.rest < 12) || key === this.wideFor) return;
@@ -546,7 +555,7 @@ export class Stage {
     // a draft makes do with the shadows on the map of the whole city
     const own = whole || (layer.draft && map.state) ? map : (pair.find(covers) ?? pair[1]);
     const shadow = covers(own) || (own === map && !whole) ? null : { x, y, z, r, state };
-    this.job = { layer, view, sun: own, frames: 0, state: wide ? this.wideKey(view) : this.state(layer.far), steps: this.paint(layer, view, sharpness, slideFrom, own, shadow, wide) };
+    this.job = { layer, view, sun: own, frames: 0, joined: this.joined, state: wide ? this.wideKey(view) : this.state(layer.far), steps: this.paint(layer, view, sharpness, slideFrom, own, shadow, wide) };
   }
 
   private *paint(layer: Layer, view: CameraState, sharpness: number, slideFrom: Layer | null, sun: Sun, shadow: { x: number; y: number; z: number; r: number; state: string } | null, wide: boolean): Generator<number, void> {
@@ -673,6 +682,7 @@ export class Stage {
     this.frontView = job.view;
     this.frontSun = job.sun;
     this.frontState = job.state;
+    this.shown = job.joined;
   }
 
   private enter(job: Job): void {

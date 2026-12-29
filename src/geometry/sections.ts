@@ -59,7 +59,7 @@ export function squares(records: BuildingRecord[], skip: Set<number>): Section[]
 const TILE = 2 * SQUARE;
 /** and of the cells that tell which part of a tile has streets */
 const CELL = TILE / 8;
-type Spot = NonNullable<Section['spots']>[number];
+export type Spot = NonNullable<Section['spots']>[number];
 /** notes the cells that a ring goes through */
 function cellsAlong(ring: number[], cells: Set<string>): void {
   for (let i = 0; i < ring.length; i += 2) {
@@ -226,7 +226,8 @@ export class Sections {
     // people and traffic take the page a while to set up: it has time for that while the houses are built
     if (s.work.kind === 'walk') return 0;
     const [now, ...next] = this.host.views();
-    const far = Math.hypot(s.x - now.x, s.z - now.z);
+    // of a large part only a corner may be close
+    const far = s.spots ? s.spots.reduce((least, [x, z, r]) => Math.min(least, Math.max(0, Math.hypot(x - now.x, z - now.z) - r)), Infinity) : Math.hypot(s.x - now.x, s.z - now.z);
     // landmarks take longest: the last ones must not keep the first view waiting alone
     if (shows(now.area, s)) return s.work.kind === 'landmark' ? far / 2 : far;
     return next.some((v) => shows(v.area, s)) ? 2000 + far : 5000 + far;
@@ -247,10 +248,9 @@ export class Sections {
       && [...this.walls.keys()].every((p) => p.state === 'large' || p.state === 'lost' || !this.tells({ ...now, area }, p));
   }
 
-  /** share of the parts in view that stand */
-  get share(): number {
-    const { area } = this.host.views()[0], seen = this.list.filter((s) => shows(area, s));
-    return seen.filter((s) => this.arrived.has(s)).length / seen.length;
+  /** the places of all that does not stand yet, or that `seen` denies; `area`: only what that shows */
+  missing(seen: (s: Section) => boolean = () => true, area?: Area): Spot[] {
+    return this.list.flatMap((s): Spot[] => (s.work.kind === 'walk' || (area && !shows(area, s)) || this.failed.has(s) || (this.arrived.has(s) && seen(s)) ? [] : s.spots ?? [[s.x, s.z, s.reach, 0]]));
   }
 
   /** Call now and then: fetches the fine shapes the views need, and lets go of others when there are too many. */
@@ -343,11 +343,10 @@ export class Sections {
 
   private readonly plain = new Map<Section, THREE.Mesh>();
   private readonly rough = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
-  /** A plain block for each house that is still to come. `ahead`: made before they are needed, for the parts out of view */
-  async standIns(buildings: BuildingRecord[], colors: Colors, ahead = false): Promise<Map<Section, THREE.Mesh>> {
-    const { area } = this.host.views()[0];
+  /** A plain block for each house that is still to come. `ahead`: made before they are needed, for the parts out of this area */
+  async standIns(buildings: BuildingRecord[], colors: Colors, ahead: Area | null = null): Promise<Map<Section, THREE.Mesh>> {
     for (const s of this.list) {
-      if (!s.records.length || this.arrived.has(s) || this.plain.has(s) || (ahead && shows(area, s))) continue;
+      if (!s.records.length || this.arrived.has(s) || this.plain.has(s) || (ahead && shows(ahead, s))) continue;
       if (due()) await breath();
       this.plain.set(s, new THREE.Mesh(blocks(s.records, buildings, colors), this.rough));
     }

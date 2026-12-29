@@ -412,6 +412,14 @@ body {
   opacity: 0;
 }
 
+/* what is left of the picture hides what is still to come */
+.loader.open {
+  background: none;
+}
+.loader.open .loader-card {
+  display: none;
+}
+
 /* as large as the city behind it in the opening view: see src/poster.ts */
 #poster {
   position: absolute;
