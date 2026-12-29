@@ -571,7 +571,7 @@ export function gable3(p: Part, { x0: x, y, m }: Place): void {
 
 /** front of brown wood over the shops, 27.1 m wide: framed dark panels between the windows, carved fascia; y: its foot */
 export function wood5(p: Part, { y }: Place): void {
-  const wood = 'sash#55302a', dark = 'sash#1f1b1a', w = 27.1, s = w / 7, brass = 'metal#8d7a4a';
+  const wood = 'sash#4e342c', dark = 'sash#1f1b1a', w = 27.1, s = w / 7, brass = 'metal#8d7a4a';
   p.run([[0, 0], [w, 0]], [[0, y - 0.05], [0.55, y - 0.02], [0.55, y + 0.05], [0.1, y + 0.24], [0, y + 0.26]], SHEET);
   for (let k = 0; k <= 7; k++) {
     const x = k * s, [a, b] = [Math.max(0.04, x - 0.62), Math.min(w - 0.04, x + 0.62)];
@@ -587,7 +587,7 @@ export function wood5(p: Part, { y }: Place): void {
   p.box(wood, 0, w, y + 2.52, y + 3.85, 0, 0.06);
   p.run([[0, 0], [w, 0]], [[0.06, y + 3.45], [0.12, y + 3.5], [0.18, y + 3.62], [0.34, y + 3.74], [0.34, y + 3.84], [0, y + 3.95]], wood);
   p.run([[0, 0], [w, 0]], [[0.06, y + 2.5], [0.14, y + 2.54], [0.14, y + 2.64], [0.06, y + 2.7]], wood);
-  for (const [a, b, m] of [[1.4, 6.6, dark], [8.6, 14.6, 'sash#6d2c20'], [16.4, 24.6, dark]] as Array<[number, number, Mat]>) {
+  for (const [a, b, m] of [[1.4, 6.6, dark], [8.6, 14.6, 'sash#593529'], [16.4, 24.6, dark]] as Array<[number, number, Mat]>) {
     p.box(m, a, b, y + 2.8, y + 3.38, 0.06, 0.08); panel(p, wood, a - 0.06, b + 0.06, y + 2.74, y + 3.44, 0.06, 0.05, 0.04);
     for (const [x, e] of [[a - 0.1, -1], [b + 0.1, 1]]) p.detail(0.12, () => { for (const v of [-1, 1]) leaf(p, wood, [x, y + 3.09], [x + e * 0.75, y + 3.09 + v * 0.2], 0.3, 0.06, 0.12, v * 0.06, true); });
   }

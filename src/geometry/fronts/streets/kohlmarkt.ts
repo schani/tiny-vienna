@@ -28,7 +28,7 @@ const N2: FrontPlan = {
     { y: [8.25, 11.9], w: 7.2, lo: 8.55, hi: 11.4, wall: BLACK2, frame: 0, sash: [9, 0], sill: false },
     { y: [11.9, 16.7], w: 7.2, lo: 12.75, hi: 16.05, wall: BLACK2, frame: 0, sash: [9, 0], sill: false },
     { y: [16.7, 21.1], at: [0.215, 0.5, 0.785], w: 1.95, lo: 17.25, hi: 20.2, arch: true, wall: BLACK2, frame: 0, sash: [3, 2], sill: false, bays: { 1: { w: 2.5, hi: 20.5 } } },
-    { y: [21.1, 28.35], at: [0.215, 0.5, 0.785], w: 1.86, parts: 2, post: 0.32, lo: 21.95, hi: 25.3, arch: true, frame: 0, sash: [1, 0], sill: false },
+    { y: [21.1, 28.4], at: [0.215, 0.5, 0.785], w: 1.86, parts: 2, post: 0.32, lo: 21.95, hi: 25.3, arch: true, frame: 0, sash: [1, 0], sill: false },
   ],
   members: [
     { is: 'piece', name: 'kohlmarktGilded', at: -1, y: 4.2 },
@@ -50,7 +50,7 @@ const N4: FrontPlan = {
     { y: [4.85, 9.0], w: 1.3, lo: 5.35, hi: 7.85, frame: 0.17, sash: [2, 4] },
     { y: [9.0, 13.3], w: 1.15, lo: 9.85, hi: 11.75, frame: 0.17, head: 'slab', frieze: 0.26, out: 0.2, sash: [2, 4], apron: 'panel' },
     { y: [13.3, 18.5], w: 1.15, lo: 14.55, hi: 16.6, frame: 0.17, head: 'slab', frieze: 0.26, out: 0.2, sash: [2, 4], apron: 'panel' },
-    { y: [18.5, 23.3], w: 1.15, lo: 19.7, hi: 21.35, frame: 0.17, sash: [2, 3] },
+    { y: [18.5, 24.6], w: 1.15, lo: 19.7, hi: 21.35, frame: 0.17, sash: [2, 3] },
   ],
   members: [
     { is: 'belt', y: [4.7, 4.95], d: 0.1 },
@@ -74,8 +74,8 @@ const N6: FrontPlan = {
     { y: [4.4, 7.7], w: 1.7, lo: 4.9, hi: 7.0, frame: 0.12, face: 'rough', course: 0.46, len: 1.2, deep: 0.07, sill: false, bays: {} },
     { y: [7.7, 12.8], w: 1.35, lo: 8.95, hi: 11.8, frame: 0.18, face: 'joints', course: 0.55 },
     { y: [12.8, 19.6], w: 1.5, lo: 14.2, hi: 17.1, arch: true, frame: 0.24, head: 'slab', frieze: 0.36, out: 0.36, face: 'joints', course: 0.55, apron: 'balusters', bays: { 0: { head: 'gable', rise: 0.7, carved: true }, 2: { head: 'gable', rise: 0.7, carved: true }, 5: { head: 'gable', rise: 0.7, carved: true }, 7: { head: 'gable', rise: 0.7, carved: true }, 9: { head: 'gable', rise: 0.7, carved: true }, 4: {} } },
-    { y: [19.6, 24.2], w: 1.35, lo: 20.2, hi: 22.5, frame: 0.16, frieze: 0.2, carved: true, face: 'joints', course: 0.55 },
-    { y: [24.2, 29.7], w: 1.3, lo: 26.1, hi: 27.8, frame: 0.12, face: 'joints', course: 0.5 },
+    { y: [19.6, 24.2], w: 1.35, lo: 20.2, hi: 22.5, frame: 0.16, face: 'joints', course: 0.55 },
+    { y: [24.2, 29.8], w: 1.3, lo: 26.1, hi: 27.8, frame: 0.12, face: 'joints', course: 0.5 },
   ],
   members: [
     { is: 'belt', y: [4.3, 4.6], d: 0.16 },
@@ -109,7 +109,7 @@ const N8: FrontPlan = {
     { y: [6.75, 10.4], w: 1.15, lo: 7.4, hi: 9.6, frame: 0.17, face: 'joints', course: 0.4, bays: { 5: { ...PAIR, lo: 7.1, posts: 'columns', sill: false }, 10: { ...PAIR, lo: 7.1, posts: 'columns', sill: false }, 0: { lo: 7.1 }, 4: { lo: 7.1 } } },
     { y: [10.4, 14.95], w: 1.15, lo: 11.0, hi: 13.0, frame: 0.15, head: 'gable', frieze: 0.16, rise: 0.46, out: 0.34, face: 'joints', course: 0.4, apron: 'panel', bays: { 0: { head: 'segment', carved: true, lo: 10.55 }, 4: { head: 'segment', carved: true, lo: 10.55 }, 5: { ...PAIR, lo: 10.6, head: 'none', posts: 'pilasters', sill: false }, 10: { ...PAIR, lo: 10.6, head: 'none', posts: 'pilasters', sill: false } } },
     { y: [14.95, 18.5], w: 1.12, lo: 15.35, hi: 17.15, frame: 0.15, head: 'slab', frieze: 0.12, out: 0.24, face: 'joints', course: 0.4, bays: { 5: { ...PAIR, frame: 0.17 }, 10: { ...PAIR, frame: 0.17 } } },
-    { y: [18.5, 24.9], w: 1.05, lo: 19.75, hi: 21.4, frame: 0.13, bays: { 5: { ...PAIR, w: 2.1 }, 10: { ...PAIR, w: 2.1 } } },
+    { y: [18.5, 25.0], w: 1.05, lo: 19.75, hi: 21.4, frame: 0.13, bays: { 5: { ...PAIR, w: 2.1 }, 10: { ...PAIR, w: 2.1 } } },
   ],
   members: [
     { is: 'belt', y: [6.45, 6.95], d: 0.3 }, { is: 'belt', y: [10.0, 10.4], d: 0.24 }, { is: 'belt', y: [14.75, 14.98], d: 0.12 },
@@ -169,7 +169,7 @@ const N14: FrontPlan = {
     { y: [4.4, 7.5], w: 1.5, lo: 4.7, hi: 7.2, frame: 0, face: 'bands', course: 0.4, deep: 0.08, sash: [2, 3], sill: false },
     { y: [7.5, 12.9], w: 1.35, lo: 9.1, hi: 11.55, frame: 0.08, sash: [2, 3], sill: false },
     { y: [12.9, 17.0], w: 1.3, lo: 13.6, hi: 15.5, frame: 0.1, sash: [2, 3] },
-    { y: [17.0, 20.9], w: 1.25, lo: 18.35, hi: 19.75, frame: 0.05, sash: [2, 3], sill: false },
+    { y: [17.0, 21.0], w: 1.25, lo: 18.35, hi: 19.75, frame: 0.05, sash: [2, 3], sill: false },
   ],
   members: [
     { is: 'cornice', y: [7.45, 8.25], d: 0.42, under: 'blocks', step: 0.62 },
@@ -195,7 +195,7 @@ const N16: FrontPlan = {
     { y: [8.4, 13.4], w: 1.3, lo: 9.55, hi: 12.1, arch: true, frame: 0.2, head: 'slab', frieze: 0.3, out: 0.34, face: 'joints', course: 0.42, sash: [2, 0], apron: 'balusters', bays: { 0: { w: 2.9, parts: 2, post: 0.36, posts: 'columns', head: 'none', lo: 9.0, apron: undefined, sill: false }, 6: { w: 2.9, parts: 2, post: 0.36, posts: 'columns', head: 'none', lo: 9.0, apron: undefined, sill: false } } },
     { y: [13.4, 17.2], w: 1.2, lo: 14.35, hi: 16.25, frame: 0.16, frieze: 0.24, carved: true, face: 'joints', course: 0.42, bays: { 0: { w: 2.6, parts: 2, post: 0.32, posts: 'pilasters', lo: 13.75, sill: false }, 6: { w: 2.6, parts: 2, post: 0.32, posts: 'pilasters', lo: 13.75, sill: false } } },
     { y: [17.2, 21.0], w: 1.15, lo: 18.6, hi: 20.15, frame: 0.17, head: 'key', face: 'joints', course: 0.42, sill: false, bays: { 0: { w: 2.5, parts: 2, post: 0.42, head: 'none', frame: 0.08 }, 6: { w: 2.5, parts: 2, post: 0.42, head: 'none', frame: 0.08 } } },
-    { y: [21.0, 25.3], w: 1.0, lo: 21.65, hi: 23.4, arch: true, frame: 0.17, sash: [2, 0], bays: { 0: { w: 2.3, parts: 2, post: 0.42, arch: true }, 6: { w: 2.3, parts: 2, post: 0.42, arch: true } } },
+    { y: [21.0, 25.4], w: 1.0, lo: 21.65, hi: 23.4, arch: true, frame: 0.17, sash: [2, 0], bays: { 0: { w: 2.3, parts: 2, post: 0.42, arch: true }, 6: { w: 2.3, parts: 2, post: 0.42, arch: true } } },
   ],
   members: [
     { is: 'belt', y: [4.2, 4.45], d: 0.12 }, { is: 'belt', y: [6.85, 7.0], d: 0.1 },
@@ -229,7 +229,7 @@ const N3: FrontPlan = {
     { y: [7.4, 11.95], w: 1.45, lo: 8.05, hi: 10.75, frame: 0.18, sill: false, bays: { 1: null, 2: null, 3: null } },
     { y: [11.95, 15.95], w: 1.45, lo: 12.15, hi: 14.75, frame: 0.18, sill: false, frieze: 0.24, carved: true, bays: { 1: null, 2: null, 3: null } },
     { y: [15.95, 20.0], w: 1.4, lo: 16.15, hi: 18.65, frame: 0.16, sill: false, frieze: 0.24, carved: true, bays: { 1: null, 2: null, 3: null } },
-    { y: [20.0, 26.4], w: 1.35, lo: 20.9, hi: 22.75, frame: 0.17, head: 'key', bays: { 1: null, 2: null, 3: null } },
+    { y: [20.0, 26.5], w: 1.35, lo: 20.9, hi: 22.75, frame: 0.17, head: 'key', bays: { 1: null, 2: null, 3: null } },
   ],
   members: [
     { is: 'belt', y: [4.2, 4.5], d: 0.3 },
@@ -252,11 +252,11 @@ const N5: FrontPlan = {
   shop: 4.7, top: 28.0, wall: '#d9cdbc', trim: '#ddd3c4', rough: '#d6c9b7', sashes: 'sash#e8e5df',
   lines: [{ edges: [4], n: 7, out: [[2.5, 3.5, 0.14]] }],
   rows: [
-    { y: [4.7, 8.6], w: 2.5, lo: 5.05, hi: 7.15, wall: 'sash#55302a', frame: 0, sash: [1, 0], sashes: 'metal#8d7a4a', sill: false },
+    { y: [4.7, 8.6], w: 2.5, lo: 5.05, hi: 7.15, wall: 'sash#4e342c', frame: 0, sash: [1, 0], sashes: 'metal#8d7a4a', sill: false },
     { y: [8.6, 12.4], w: 1.25, lo: 9.4, hi: 11.45, frame: 0.14, head: 'key', face: 'rough', course: 0.52, len: 1.1, deep: 0.09, rail: true },
     { y: [12.4, 17.0], w: 1.25, lo: 13.75, hi: 16.0, frame: 0.18, head: 'key', apron: 'balusters', bays: { 1: { head: 'segment', carved: true, rise: 0.6, frieze: 0.1, hi: 15.75 }, 5: { head: 'segment', carved: true, rise: 0.6, frieze: 0.1, hi: 15.75 }, 3: { head: 'crest', rise: 1.0, frieze: 0.06, hi: 15.75, lo: 12.75, apron: undefined, sill: false } } },
     { y: [17.0, 21.2], w: 1.2, lo: 18.0, hi: 20.0, frame: 0.18, apron: 'panel', head: 'slab', frieze: 0.06, out: 0.16 },
-    { y: [21.2, 27.9], w: 1.2, lo: 22.6, hi: 24.75, arch: true, frame: 0.18, head: 'key' },
+    { y: [21.2, 28.0], w: 1.2, lo: 22.6, hi: 24.75, arch: true, frame: 0.18, head: 'key' },
   ],
   members: [
     { is: 'piece', name: 'kohlmarktWood5', at: -1, y: 4.7 },
@@ -285,7 +285,7 @@ const N7: FrontPlan = {
     { y: [16.2, 20.8], w: 1.3, lo: 17.3, hi: 19.85, frame: 0.16, apron: 'panel', sash: [2, 3] },
     { y: [20.8, 24.12], w: 1.3, lo: 21.85, hi: 23.95, frame: 0.12, sash: [2, 3] },
     { y: [24.12, 24.52], at: [], wall: '#d5cebf' },
-    { y: [24.52, 26.9], at: [] },
+    { y: [24.52, 27.0], at: [] },
   ],
   members: [
     { is: 'panel', line: 1, at: [0, 1, 2, 3, 4, 8, 9, 10, 11, 12], w: 1.75, y: [5.3, 6.42], d: 0.06, m: '#dedacd' },
@@ -308,7 +308,7 @@ const N9: FrontPlan = {
     { y: [7.2, 10.9], at: [] },
     { y: [10.9, 14.85], at: [], face: 'joints', rough: '#b9b9b4', course: 1.32, len: 1.75 },
     { y: [14.85, 18.45], at: [], face: 'joints', rough: '#b9b9b4', course: 1.2, len: 1.75 },
-    { y: [18.45, 25.05], at: [], face: 'joints', rough: '#b9b9b4', course: 1.65, len: 1.75 },
+    { y: [18.45, 25.1], at: [], face: 'joints', rough: '#b9b9b4', course: 1.65, len: 1.75 },
   ],
   members: [
     { is: 'piece', name: 'kohlmarktPortal9', at: -1, y: 3.6 },
@@ -327,7 +327,7 @@ const N11: FrontPlan = {
     { y: [4.9, 8.85], w: 1.35, lo: 5.3, hi: 8.0, frame: 0.2, head: 'swung', frieze: 0.12, rise: 0.36, out: 0.28, carved: true, sash: [2, 3] },
     { y: [8.85, 13.2], w: 1.35, lo: 9.9, hi: 12.7, frame: 0.2, head: 'swung', frieze: 0.06, rise: 0.4, out: 0.3, apron: 'panel', sash: [2, 3] },
     { y: [13.2, 17.35], w: 1.3, lo: 14.35, hi: 16.6, frame: 0.2, head: 'slab', frieze: 0.06, out: 0.26, apron: 'panel', sash: [2, 3] },
-    { y: [17.35, 21.8], w: 1.3, lo: 18.3, hi: 19.9, frame: 0.2, apron: 'panel', sash: [2, 2] },
+    { y: [17.35, 21.85], w: 1.3, lo: 18.3, hi: 19.9, frame: 0.2, apron: 'panel', sash: [2, 2] },
   ],
   members: [
     { is: 'canopy', line: [1, 2], y: [4.72, 4.9], d: 0.42, m: 'metal#7f8a86' },
