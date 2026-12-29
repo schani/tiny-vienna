@@ -13,12 +13,14 @@ const LOW = -1.6;
 
 /** outer edge of the drive's parapet on the right: from the lion to the scroll at its end */
 const BOW: Pt2[] = [[8.75, 9.3], [11, 9.3], [13, 9.32], [14.8, 9.55], [16.4, 10.0], [17.7, 10.7], [18.5, 11.6], [18.7, 12.4]];
+/** the drive goes on until the street in the south, a good metre lower, is above it */
+const FOOT = -1.58;
 /** height of the drive by distance from the axis */
-const KNOTS: Pt2[] = [[7, PLATFORM], [10, 1.5], [14, 1.13], [18, 0.62], [22, 0.12], [27, -0.9]];
+const KNOTS: Pt2[] = [[7, PLATFORM], [10, 1.5], [14, 1.13], [18, 0.62], [22, 0.12], [27, -0.9], [30.5, FOOT]];
 const drive = (x: number) => {
   const a = Math.abs(x);
   for (let i = 0; i + 1 < KNOTS.length; i++) if (a < KNOTS[i + 1][0]) return KNOTS[i][1] + (KNOTS[i + 1][1] - KNOTS[i][1]) * Math.max(0, (a - KNOTS[i][0]) / (KNOTS[i + 1][0] - KNOTS[i][0]));
-  return -0.9;
+  return FOOT;
 };
 
 /** wall along a path with a sloping top: both faces, coping */
@@ -70,7 +72,7 @@ export function steps(): Part {
   // platform and drive
   level(p, 'slab#c3bbab', [[-7, 2.5], [7, 2.5], [7, 8.62], [-7, 8.62]], PLATFORM);
   p.flat(STEP, -6.62, 6.62, PLATFORM - 0.2, PLATFORM, 8.62);
-  const xs = [7, 8.5, 10, 12, 14, 16, 18, 20, 22, 24.5, 27];
+  const xs = [7, 8.5, 10, 12, 14, 16, 18, 20, 22, 24.5, 27, 30.5];
   for (const s of [-1, 1]) {
     // outer edge follows the parapet, the inner one swings to the kerb before the trees
     const outer = (x: number) => { if (x > 18.4) return 12.2 - (x - 18.4) * 0.2; let i = 0; while (i + 2 < BOW.length && BOW[i + 1][0] < x) i++; const [a, b] = [BOW[i], BOW[i + 1]]; return a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0]))); };

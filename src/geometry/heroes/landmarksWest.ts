@@ -31,7 +31,7 @@ const BLOCKS: Array<[string, () => Part]> = [
   ['Palais Schönborn-Batthyány', buildSchoenborn],
 ];
 /** where small faces too are seen from behind, through arches and over low roofs */
-const SMALL = new Set(['Palais Ferstel', 'Palais Harrach', 'Schubladkastenhaus']);
+const SMALL = new Set(['Palais Harrach', 'Schubladkastenhaus']);
 const OFFICE = 'r3934517';
 /** bell tower of the Schottenkirche and the sacristy at its foot, which bear the name of the abbey */
 const belfry = (b: BuildingRecord) => b.name === 'Schottenstift' && b.outer.every(([x, z]) => Math.hypot(x + 341, z + 655) < 18);
@@ -40,7 +40,7 @@ const belfry = (b: BuildingRecord) => b.name === 'Schottenstift' && b.outer.ever
 export function buildLandmarksWest(data: CityData, only?: string): HeroModuleResult {
   const root = new THREE.Group();
   root.name = 'hero-landmarks-west';
-  for (const [name, build] of BLOCKS) if (!only || name === only) root.add(...backs(meshes(build(), data), SMALL.has(name) ? 0.12 : undefined));
+  for (const [name, build] of BLOCKS) if (!only || name === only) root.add(...backs(meshes(build(), data), name === 'Palais Ferstel' ? 0.03 : SMALL.has(name) ? 0.12 : undefined));
   if (!only || only === 'office') root.add(...backs(meshes(buildOffice(), data, OFFICE), 1));
   const names = new Set(BLOCKS.map(([name]) => name));
   return { group: root, emissiveMaterials: litSkins(), skipIds: [OFFICE], skipPredicate: (b) => names.has(b.name) || belfry(b) };
