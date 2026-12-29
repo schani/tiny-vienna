@@ -8,7 +8,76 @@ const range = (n: number, from = 0): number[] => Array.from({ length: n }, (_, i
 const part = (l: number, xs: number[]): number[] => xs.map((x) => x / l);
 const metres = (at: number[], l: number, xs: number[]): number[] => xs.map((x) => spot(at, x / l));
 
-// ---------------------------------------------------------------- west side, from Plankengasse to Kupferschmiedgasse
+// ---------------------------------------------------------------- west side, from Kapuzinerkirche to Kupferschmiedgasse
+
+/** number 9: seven even axes, slabs over the windows, a garden with a steel pergola on the flat roof */
+const L9 = 22.2, A9 = [2.34, 5.28, 8.34, 11.4, 14.3, 17.3, 20.3];
+const N9: FrontPlan = {
+  house: 'w170277882', photos: ['commons:Wien-NeuerMarkt 01.JPG', 'commons:Neuer Markt, Wien (54520578367).jpg'],
+  shop: 4.0, top: 25.0, wall: '#d1c9b8', trim: '#d5cebf', base: '#c6beae', sashes: 'sash#e2dfd6',
+  lines: [{ edges: [12], at: part(L9, A9) }],
+  rows: [
+    { y: [4.0, 8.35], w: 1.02, lo: 4.7, hi: 6.7, frame: 0.12, head: 'slab', frieze: 0.42, out: 0.3, sash: [2, 3] },
+    { y: [8.35, 12.45], w: 1.05, lo: 9.05, hi: 11.3, frame: 0.14, apron: 'panel', sash: [2, 3] },
+    { y: [12.45, 17.0], w: 1.05, lo: 13.7, hi: 15.6, frame: 0.14, head: 'slab', frieze: 0.42, out: 0.32, sash: [2, 3] },
+    { y: [17.0, 21.7], w: 1.03, lo: 17.8, hi: 19.7, frame: 0.12, sash: [2, 3] },
+    { y: [21.7, 25.0], w: 1.0, lo: 21.95, hi: 23.2, frame: 0.1, sill: false, sash: [2, 2] },
+  ],
+  members: [
+    { is: 'belt', y: [3.9, 4.3], d: 0.2 }, { is: 'belt', y: [8.2, 8.5], d: 0.14 }, { is: 'belt', y: [12.0, 12.45], d: 0.24 }, { is: 'belt', y: [13.3, 13.48], d: 0.1 }, { is: 'belt', y: [21.45, 21.85], d: 0.24 },
+    { is: 'quoins', at: [-1, 7], y: [4.4, 23.4], w: 0.62, h: 0.46, d: 0.04 },
+    { is: 'piece', name: 'market9', at: -1, y: 0 },
+  ],
+};
+
+/** number 10-11: arches over the shop, oriel with loggia, copper bell and a bronze messenger, a steep gable of stucco */
+const L10 = 12.42;
+const N10: FrontPlan = {
+  house: 'w170277880', photos: ['commons:Wien-NeuerMarkt 01.JPG', 'commons:Neuer Markt, Wien (54520578367).jpg'],
+  shop: 4.7, open: true, bare: [8], top: 25.05, wall: '#d0cabf', trim: '#d6d1c7', base: '#c4bba8', sashes: 'sash#22352f',
+  lines: [{ edges: [8], at: part(L10, [2.12, 10.07]) }],
+  rows: [
+    { y: [4.7, 8.72], at: part(L10, [1.5, 4.55, 7.5, 10.55]), w: 2.08, lo: 5.15, hi: 7.8, arch: true, frame: 0.14, sill: false, wall: '#c4bba8', trim: '#c9c1af', bays: { 0: { w: 1.2 } } },
+    { y: [8.72, 12.7], w: 1.8, parts: 2, post: 0.3, lo: 9.78, hi: 11.7, arch: true, frame: 0.12, sill: false, face: 'joints', course: 0.62, len: 40, bays: { 1: { w: 2.04 } } },
+    { y: [12.7, 16.2], w: 1.9, parts: 2, post: 0.26, lo: 13.62, hi: 15.7, frame: 0.12, bays: { 1: { w: 2.1 } } },
+    { y: [16.2, 20.05], w: 1.9, parts: 2, post: 0.26, lo: 17.35, hi: 19.1, frame: 0.12, sill: false, bays: { 1: { w: 2.1 } } },
+    { y: [20.05, 25.05], at: part(L10, [2.25, 4.7, 7.4, 10.07]), w: 1.74, parts: 2, post: 0.28, lo: 21.1, hi: 22.95, arch: true, frame: 0.13, bays: { 1: { w: 0.92, parts: 1 }, 2: { w: 0.92, parts: 1 } } },
+  ],
+  members: [
+    { is: 'belt', y: [8.55, 8.88], d: 0.2 }, { is: 'belt', y: [12.52, 12.92], d: 0.2, teeth: true }, { is: 'belt', y: [19.92, 20.26], d: 0.24 }, { is: 'belt', y: [20.8, 20.98], d: 0.12 },
+    { is: 'piece', name: 'market10', at: -1, y: 0 }, { is: 'piece', name: 'market10roof', at: -1, y: 0 }, { is: 'piece', name: 'market10ground', at: -1, y: 0 },
+  ],
+};
+
+/** number 12: white with a hint of green, cut stones, masks under the hoods, a round corner with a dark dome; its long side stands on Plankengasse */
+const L12 = 9.33, P12 = 20.87, A12 = [2.0, 4.4, 6.8], B12 = [4.9, 9.85, 14.8, 18.6];
+const hoods12 = (long: boolean, head: 'gable' | 'swung') => Object.fromEntries((long ? B12 : A12).map((_, i) => [i, i === 3 ? { w: 1.05, parts: 1, head: 'none' as const } : head === 'swung' ? {} : { head: i === 1 ? 'segment' as const : 'gable' as const }]));
+const rows12 = (line: 0 | 2): FrontPlan['rows'] => {
+  const long = line === 2, o = { lines: [line], ...(long ? { w: 2.6, parts: 2, post: 0.42 } : { w: 1.08 }) }, single = long ? { 3: { w: 1.05, parts: 1 } } : undefined;
+  return [
+    long ? { y: [4.7, 8.25], lines: [2], at: part(P12, [2.05, ...B12]), w: 1.6, lo: 5.0, hi: 7.5, frame: 0.12, face: 'joints', course: 0.5, len: 1.4, bays: { 0: { w: 1.2 } } } : { y: [4.7, 8.25], lines: [0], w: 1.45, lo: 5.0, hi: 7.5, frame: 0.1, sash: [2, 0], bays: { 1: { w: 1.75 } } },
+    { ...o, y: [8.25, 12.1], lo: 9.3, hi: 11.0, frame: 0.13, sill: false, sash: long ? undefined : [4, 6], bays: single },
+    { ...o, y: [12.1, 17.1], lo: 13.3, hi: 15.45, frame: 0.15, frieze: 0.24, rise: 0.62, out: 0.36, bays: hoods12(long, 'gable') },
+    { ...o, y: [17.1, 21.4], lo: 17.5, hi: 19.45, frame: 0.14, head: 'swung', frieze: 0.26, rise: 0.46, out: 0.34, bays: hoods12(long, 'swung') },
+    { ...o, y: [21.4, 26.0], lo: 21.72, hi: 23.35, frame: 0.12, sill: false, bays: single },
+  ];
+};
+const N12: FrontPlan = {
+  house: 'w139378837', photos: ['commons:Wien-NeuerMarkt 03.JPG', 'commons:Wien-NeuerMarkt 01.JPG', 'commons:Neuer Markt, Wien (54520578367).jpg'],
+  shop: 4.7, open: true, bare: [1, 0], top: 26.0, clear: 27.55, wall: '#cfd4cd', trim: '#d4d8d2', base: '#c6cbc4', sashes: 'sash#e4e4de',
+  // behind the round corner the flat walls stand back
+  lines: [
+    { edges: [1], at: part(L12, A12), out: [[spot(part(L12, A12), 7.56 / L12), 3, -1.5]] },
+    { edges: [0], at: [], out: [[-1, 1, -1.5]] },
+    { edges: [10], at: part(P12, B12), out: [[-1, spot(part(P12, B12), 1.12 / P12), -1.5]] },
+  ],
+  rows: [...rows12(0), ...rows12(2), { y: [4.7, 26.0], lines: [1], at: [] }],
+  members: [
+    { is: 'belt', y: [8.02, 8.4], d: 0.2, line: [0, 2] }, { is: 'belt', y: [8.9, 9.06], d: 0.12, line: [0, 2] }, { is: 'belt', y: [11.9, 12.34], d: 0.26, line: [0, 2] }, { is: 'belt', y: [12.82, 12.98], d: 0.12, line: [0, 2] }, { is: 'belt', y: [21.18, 21.68], d: 0.26, line: [0, 2] },
+    { is: 'piece', name: 'market12', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'market12side', line: 2, at: -1, y: 0 }, { is: 'piece', name: 'market12tower', line: 1, at: -1, y: 0 },
+    { is: 'piece', name: 'market12roof', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'market12ground', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'market12groundside', line: 2, at: -1, y: 0 }, { is: 'piece', name: 'market12groundcorner', line: 1, at: -1, y: 0 },
+  ],
+};
 
 /** number 13, Kupferschmiedhaus: plain yellowish plaster, slabs on consoles over the windows, garlands over the first storey */
 const [S13, L13] = [21.8, 16.3], A13 = [2.2, 5.3, 8.25, 11.4, 14.7], B13 = range(7).map((i) => 2.17 + i * 2.88);
@@ -129,9 +198,12 @@ N17.rows = [
 ];
 N17.lines[6].rows = { 5: { at: [] } };
 
-export const fronts: FrontPlan[] = [N13, N14, N15, N16, N17];
+export const fronts: FrontPlan[] = [N9, N10, N12, N13, N14, N15, N16, N17];
 
 export const pieces: Pieces = {
+  market9: (p) => own.market9(p, L9, A9), market10: own.market10, market10roof: own.roof10, market10ground: own.ground10,
+  market12: (p) => own.market12(p, L12, A12, 0.54, 0, 7.56, false), market12side: (p) => { own.market12(p, P12, B12, 1.3, 1.12, P12, true); own.side12n(p, B12.slice(0, 3)); }, market12tower: own.turret12,
+  market12roof: own.roof12, market12ground: own.ground12, market12groundside: own.groundP12, market12groundcorner: own.groundCorner12,
   market13: (p) => own.market13(p, L13, A13), market13side: (p) => own.side13(p, S13, B13), market13ground: own.ground13,
   market14: own.market14, market15: own.market15, market15ground: own.ground15,
   ...Object.fromEntries(ROUND17.map((l, i): [string, Pieces[string]] => [`market17r${i}`, (p) => own.round17(p, l, i)])), market17: own.market17, market17ground: own.ground17,
