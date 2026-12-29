@@ -997,7 +997,8 @@ async function init() {
     }
     walk.update(dt);
     const { at, camera, azimuth } = walk;
-    living.walker = at;
+    // nobody on the street minds those below it
+    living.walker = Math.abs(at.y - groundHeight(at.x, at.z)) < 2 ? at : null;
     controller.place(at.x, at.y, at.z, azimuth, 14);
     atmosphere.update(dt, camera, 14, false);
     // clear air is not quite clear along a street, and in fog the next corner is gone

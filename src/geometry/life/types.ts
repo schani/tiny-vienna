@@ -22,8 +22,8 @@ export interface TrafficData {
   loadingZones: Array<{ x: number; z: number; angle: number; len: number; from_: string | null; to: string | null; address: string }>;
   zones: Array<{ kind: string; name: string; ring: Pt2[] }>;
   walkNodes: Pt2[];
-  /** [a, b, kind(0 corridor, 1 road with sidewalks), roadWidth, density, pts] */
-  walkEdges: Array<[number, number, number, number, number, Pt2[]]>;
+  /** [a, b, kind(0 corridor, 1 road with sidewalks), roadWidth, density, pts, 1 where it is off the level of the streets] */
+  walkEdges: Array<[number, number, number, number, number, Pt2[], number?]>;
 }
 
 /** Something on the move, for the camera and those on foot; fx, fz is its heading. */

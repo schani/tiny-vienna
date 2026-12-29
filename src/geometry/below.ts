@@ -8,10 +8,13 @@ import { groundHeight, landmarkLift } from './terrain';
 interface Place {
   box: [x0: number, z0: number, x1: number, z1: number];
   /** surface at a place, the highest that somebody whose feet are at `from` can step on */
-  level: (x: number, z: number, from?: number) => { y: number; kind: string } | undefined;
+  level: (x: number, z: number, from?: number) => Floor | undefined;
+  river?: boolean;
   /** is there a wall within `r` between feet and head? */
   wall: (x: number, z: number, from: number, r: number) => boolean;
 }
+
+export interface Floor { y: number; kind: string; /** quay or bed of a river */ river?: boolean }
 
 /** what stops nobody: edges up to here above the feet */
 const LOW = 0.3;
@@ -76,20 +79,27 @@ async function read(): Promise<void> {
     // the subways reach out under the streets around
     rigid('schottentor', pitFile.default.cuts, pit, 45),
     rigid('moelkerbastei', bastionFile.default.cuts, bastion, 4),
-    ...[canal, wien, pond].map((f): Place => ({ box: around(f.default.cuts, 40), level: water.bedLevel, wall: none })),
+    ...[canal, wien, pond].map((f): Place => ({ box: around(f.default.cuts, 40), level: water.bedLevel, wall: none, river: true })),
   ];
 }
 
 const near = (x: number, z: number): Place[] => (places ?? []).filter(({ box: [x0, z0, x1, z1] }) => x > x0 && x < x1 && z > z0 && z < z1);
 const NO_WAY = new Set(['water', 'wall']);
 
-/** What the models of these places have under one's feet at (x, z); null where the street is what one stands on. */
-export function belowFloor(x: number, z: number, from?: number): number | null {
+/** Surface of these models at a place, the highest that somebody with the feet at `from` can step on; null outside. */
+export function belowAt(x: number, z: number, from?: number): Floor | null {
   for (const p of near(x, z)) {
     const at = p.level(x, z, from);
-    if (at) return at.y;
+    if (at) return { y: at.y, kind: at.kind, river: p.river };
   }
   return null;
+}
+/** is there a wall within `r` of somebody with the feet at `from`? */
+export const belowWall = (x: number, z: number, from: number, r: number): boolean => near(x, z).some((p) => p.wall(x, z, from, r));
+
+/** What the models of these places have under one's feet at (x, z); null where the street is what one stands on. */
+export function belowFloor(x: number, z: number, from?: number): number | null {
+  return belowAt(x, z, from)?.y ?? null;
 }
 
 /** Can one go to (x, z) with the feet at `from`? null where the city's own map of ways knows. */
@@ -105,11 +115,14 @@ export function belowFree(x: number, z: number, from: number): boolean | null {
   return Math.abs(from - 0.2 - groundHeight(x, z)) > UNDER ? false : null;
 }
 
-/** Height of a place one can start from, off the streets; null where there is none. */
-export function belowStand(x: number, z: number): number | null {
-  for (const p of near(x, z)) {
-    const at = p.level(x, z);
-    if (at) return NO_WAY.has(at.kind) ? null : at.y;
-  }
+/** A place to start from off the streets, the nearest where there is water; null where the city's own map of ways knows. */
+export function belowStand(x: number, z: number): [x: number, y: number, z: number] | null {
+  if (!belowAt(x, z)) return null;
+  for (let r = 0; r < 80; r += 1)
+    for (let k = 0, n = Math.max(1, Math.round(r * 4)); k < n; k++) {
+      const a = (k / n) * Math.PI * 2, [px, pz] = [x + Math.cos(a) * r, z + Math.sin(a) * r];
+      const at = belowAt(px, pz);
+      if (at && [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]].every(([u, v]) => belowFree(px + u, pz + v, at.y))) return [px, at.y, pz];
+    }
   return null;
 }
