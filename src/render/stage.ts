@@ -818,8 +818,8 @@ export class Stage {
       c.top = Math.min(r, flat + tall * up);
     }
     c.updateProjectionMatrix();
-    light.shadow.bias = whole ? -0.54 / c.far : -0.00008;
-    light.shadow.normalBias = whole ? 0.25 : 0.04 + r * 0.0004;
+    light.shadow.bias = whole ? -0.02 / c.far : -0.00008;
+    light.shadow.normalBias = whole ? 0.03 : 0.04 + r * 0.0004;
   }
 
   /** Where things may be in view or cast a shadow into it. */

@@ -684,14 +684,20 @@ vec3 gEven = normal;
     float patchy = gNoise( gW.xz * 0.6 ) * 0.6 + gNoise( gW.xz * 2.3 ) * 0.4;
     float lie = smoothstep( 0.52, 0.76, up ) * smoothstep( 0.12, 0.5, open );
 #ifdef G_ROAD
-    lie *= mix( 0.12, 0.85, smoothstep( 0.55, 0.72, patchy ) );
+    // driven on: a film of slush, and snow left in between
+    float left = smoothstep( 0.44, 0.62, patchy + 0.12 * ( gNoise( gW.xz * 7.0 ) - 0.5 ) );
+    lie *= mix( 0.26, 0.9, left );
 #else
     lie *= mix( 1.0, smoothstep( 0.2, 0.5, patchy ) * 0.9, street );
 #endif
     float cover = lie * smoothstep( 1.0 - gSnow, 1.35 - gSnow, lie * 0.85 + patchy * 0.35 );
     // steep roofs keep only a dusting
     cover = max( cover, gSnow * smoothstep( 0.2, 0.55, gN.y ) * open * mix( 0.3, 0.55 * smoothstep( 0.5, 0.75, patchy ), gClose ) );
+#ifdef G_ROAD
+    diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.5, 0.52, 0.55 ), vec3( 0.88, 0.92, 1.0 ), left ), cover );
+#else
     diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.88, 0.92, 1.0 ), cover );
+#endif
   }
 #endif
 #ifdef G_STAIN
