@@ -99,8 +99,8 @@ class Body:
         return s
 
 
-def plate(b, front, y, tilt, w=.52, h=.112):
-    """a number plate with its holder, set on the outermost of what lies behind it"""
+def plate(b, front, y, tilt, w=.52, h=.112, lines=False):
+    """a number plate with its holder, set on the outermost of what lies behind it; lines: in two, as on motorcycles; y: where the line through it meets the middle of the vehicle"""
     s = 1 if front else -1; X, Y = np.meshgrid(np.linspace(-w / 2, w / 2, 9), np.linspace(-h / 2, h / 2, 5)); up = np.array([0, np.cos(tilt), -s * np.sin(tilt)]); out = np.array([0, np.sin(tilt), s * np.cos(tilt)])
     o = np.array([0, y, 0]) + X.reshape(-1, 1) * [1, 0, 0] + Y.reshape(-1, 1) * up; q = b.take(~np.isin(b.kind, [])); rays.build(q.p.reshape(-1, 3), np.arange(len(q) * 3).reshape(-1, 3))
     t, i = rays.closest(o + out * 4, np.broadcast_to(-out, o.shape)); at = (4 - t[i >= 0]).max() + .004; parts = []
@@ -111,6 +111,12 @@ def plate(b, front, y, tilt, w=.52, h=.112):
         def quad(v, n, t): parts.append(Body(p=v[[[0, 1, 2], [0, 2, 3]]], n=np.broadcast_to(n, (2, 3, 3)).copy(), uv=t[[[0, 1, 2], [0, 2, 3]]], kind=np.full(2, k), c=np.full((2, 3), col), r=np.full(2, .35), m=np.zeros(2), j=np.zeros(2, int), g=np.array(['plate'] * 2, object)))
         quad(q, out, uv)
         for i0 in range(4): i1 = (i0 + 1) % 4; v = np.array([q[i1], q[i0], back[i0], back[i1]]); n = np.cross(v[1] - v[0], v[2] - v[0]); quad(v, n / np.linalg.norm(n), uv * 0 + .5)
+    if lines:
+        # letters of the town above, the number below; the white under them stays blank
+        for x in parts[5:]: x.look(np.ones(2, bool), OWN, '#e4e6e4', .35, 0)
+        for y0, hh, u0, u1 in ((.225, .4 * h, 0, .285), (-.225, .37 * h, .285, 1)):
+            ww = min(hh * (u1 - u0) * .52 / .112, w * .94); k, col = PLATE, .8
+            quad(np.array([0, y, 0]) + out * (at + .0085) + up * y0 * h + np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]])[:, :1] * [s * ww / 2, 0, 0] + np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]])[:, 1:] * hh / 2 * up, out, np.array([[u0, 0], [u1, 0], [u1, 1], [u0, 1]], float))
     for x in parts: b = b + x
     return b
 
@@ -411,14 +417,16 @@ def button(x, y, z, w, h, depth=.012, n=14):
 def vespa():
     b = Body.of(read('VespaRig')); g = b.g; m = b.mid; F, R, r = .6985, -.6115, .215
     b.look(g == 'VespaBOdy', PAINT); b.look(g == 'VespaMetal', OWN, '#c4c8cb', .18, 1); b.look(g == 'VespaSeat', OWN, '#1a1614', .5, 0); b.look(g == 'VespaWheel', TYRE, '#17171a', .8, 0)
-    b.look(g == 'VespaLight', PAINT); b.look((g == 'VespaLight') & (m[:, 1] > .85) & (b.n[:, :, 2].mean(1) > .55), HEAD, '#d9dde0', .1, .5); b.look((g == 'VespaLight') & (m[:, 2] < -.6), BLINK, '#d86a10', .15, 0)
-    b.look(g == 'VespaLight1', OWN, '#101113', .2, 0); b.look((g == 'VespaLight1') & (m[:, 2] < 0), TAIL, '#b01018', .15, 0)
+    b.look(g == 'VespaLight', PAINT); b.look((g == 'VespaLight') & (m[:, 1] > .85) & (b.n[:, :, 2].mean(1) > .55), HEAD, '#d9dde0', .1, .5); back = (g == 'VespaLight') & (m[:, 2] < -.6); b.look(back, BLINK, '#d86a10', .15, 0)
+    # the lamp in the middle, one indicator on either side, reflectors under them
+    b.look(back & (np.abs(m[:, 0]) < .1), TAIL, '#b01018', .15, 0); b.look(back & (m[:, 1] < .47), OWN, '#d86a10', .2, 0)
+    b.look(g == 'VespaLight1', OWN, '#101113', .2, 0); b.look((g == 'VespaLight1') & (m[:, 2] < 0), OWN, '#141416', .5, 0)
     k, lo, hi = b.pieces(); front = (lo[:, 2] > .47) & (hi[:, 1] < .6); b.j[front[k]] = FORK
     for z, joint in ((F, STEERS), (R, ROLLS)): b.j[(g == 'VespaWheel') & (np.abs(m[:, 2] - z) < .3)] = joint
     # rims of cast metal in the tyres, and a lamp with a bright middle in a mirror
     for z in (F, R): b.look((b.j > 0) & (g == 'VespaWheel') & (np.hypot(m[:, 1] - r, m[:, 2] - z) < .132), OWN, '#a9adb0', .32, 1)
     b.look((b.kind == HEAD) & (np.hypot(m[:, 0], m[:, 1] - 1.073) > .05), OWN, '#c9cdd0', .12, 1)
-    b.rounds = r, 0.; return b, F, R, None
+    b = plate(b, False, .385 - .81 * np.tan(.71), .71, .19, .155, True); b.rounds = r, 0.; return b, F, R, None
 
 
 MODELS = dict(bike=bike, vespa=vespa, mini=mini, mkz=mkz, taxi=taxi, coupe=coupe, etron=etron, tesla=tesla, leon=leon, c3=c3, estate=estate, hatch=hatch, van=van, bussy=bussy)
