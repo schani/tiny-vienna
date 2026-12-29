@@ -1,0 +1,90 @@
+[
+ {
+  "id": "caryatid-1",
+  "subject": "Caryatid of the portal",
+  "sculptor": "Vincenz Pilz",
+  "x": -762.16,
+  "z": -53.27,
+  "y": 2.5,
+  "yaw": 131.5,
+  "height": 2.8,
+  "material": "pale limestone",
+  "photos": [
+   "9a183a44.jpg",
+   "eeca269b.jpg",
+   "8781ed1f.jpg",
+   "4c8decb1.jpg"
+  ],
+  "note": "1 of 4 counted from the left as seen from the Ring; right hand laid on the breast, left arm across the body under the cloak; wavy hair with a knot behind, basket with egg moulding on the head (its slab at y 5.33 is part of the building); foot plate 0.9 x 0.8"
+ },
+ {
+  "id": "caryatid-2",
+  "subject": "Caryatid of the portal",
+  "sculptor": "Vincenz Pilz",
+  "x": -764.06,
+  "z": -55.42,
+  "y": 2.5,
+  "yaw": 131.5,
+  "height": 2.8,
+  "material": "pale limestone",
+  "photos": [
+   "9a183a44.jpg",
+   "eeca269b.jpg",
+   "8781ed1f.jpg",
+   "4c8decb1.jpg"
+  ],
+  "note": "2 of 4 counted from the left as seen from the Ring; right arm raised to the shoulder, left hand gathering the robe; wavy hair with a knot behind, basket with egg moulding on the head (its slab at y 5.33 is part of the building); foot plate 0.9 x 0.8"
+ },
+ {
+  "id": "caryatid-3",
+  "subject": "Caryatid of the portal",
+  "sculptor": "Vincenz Pilz",
+  "x": -766.94,
+  "z": -58.69,
+  "y": 2.5,
+  "yaw": 131.5,
+  "height": 2.8,
+  "material": "pale limestone",
+  "photos": [
+   "9a183a44.jpg",
+   "eeca269b.jpg",
+   "8781ed1f.jpg",
+   "4c8decb1.jpg"
+  ],
+  "note": "3 of 4 counted from the left as seen from the Ring; both arms lowered, hands before the hips, girdled robe; wavy hair with a knot behind, basket with egg moulding on the head (its slab at y 5.33 is part of the building); foot plate 0.9 x 0.8"
+ },
+ {
+  "id": "caryatid-4",
+  "subject": "Caryatid of the portal",
+  "sculptor": "Vincenz Pilz",
+  "x": -768.84,
+  "z": -60.84,
+  "y": 2.5,
+  "yaw": 131.5,
+  "height": 2.8,
+  "material": "pale limestone",
+  "photos": [
+   "9a183a44.jpg",
+   "eeca269b.jpg",
+   "8781ed1f.jpg",
+   "4c8decb1.jpg"
+  ],
+  "note": "4 of 4 counted from the left as seen from the Ring; right hand to the chin, left arm across the waist, cloak over the shoulder; wavy hair with a knot behind, basket with egg moulding on the head (its slab at y 5.33 is part of the building); foot plate 0.9 x 0.8"
+ },
+ {
+  "id": "keystone-boy",
+  "subject": "Standing boy (putto) on the keystone of the entrance",
+  "sculptor": "not established",
+  "x": -765.96,
+  "z": -56.64,
+  "y": 4.74,
+  "yaw": 131.5,
+  "height": 0.6,
+  "material": "terracotta",
+  "photos": [
+   "9a183a44.jpg",
+   "eeca269b.jpg"
+  ],
+  "note": "almost free-standing before the scroll over the arch"
+ }
+]

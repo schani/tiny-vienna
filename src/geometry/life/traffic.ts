@@ -948,7 +948,8 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
   let spawnAcc = 0, carriageTimer = 20, sightTimer = 40;
 
   /** cars on the move by day */
-  const FULL = Math.round(95 * GROWTH);
+  // one car to so many metres of street
+  const FULL = Math.round(edges.reduce((sum, e) => sum + e.line.len, 0) / 325);
   const step = () => {
     const dt = STEP;
     road.time += dt;

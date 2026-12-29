@@ -96,7 +96,7 @@ export function buildLivingCity(
     for (const { x, z, r } of Object.values(SCENE_SPOTS).flat()) grid.stampCircle(x, z, r, BLOCK);
     traffic.fence(grid);
     await breath();
-    crowd = await buildCrowd(T, grid, Math.round(4800 * GROWTH), (out) => {
+    crowd = await buildCrowd(T, grid, 9000, (out) => {
       traffic?.movers(out);
       trams?.movers(out);
     }, road);

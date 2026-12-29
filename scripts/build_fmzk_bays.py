@@ -23,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 RAW = os.path.join(HERE, "raw_fmzk")
 OUT = os.path.join(HERE, "ogd", "fmzk-bays.json")
 SHEETS = ("35_3", "35_4")
-WINDOW = (2050, 340000, 3620, 341700)  # map extent in EPSG:31256, easting and northing
+WINDOW = (1600, 340000, 4000, 342450)  # map extent in EPSG:31256, easting and northing
 
 
 def signed(r):

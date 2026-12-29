@@ -1,7 +1,7 @@
 import ring from './outline.json';
 import type { Pt2 } from './types';
 
-/** Edge of the map: any polygon that does not cross itself, shared with scripts/outline.py. */
+/** Edge of the map: the border of the 1st district, a little outside it; any polygon that does not cross itself will do. Shared with scripts/outline.py. */
 export const OUTLINE = ring as Pt2[];
 const xs = OUTLINE.map((p) => p[0]);
 const zs = OUTLINE.map((p) => p[1]);

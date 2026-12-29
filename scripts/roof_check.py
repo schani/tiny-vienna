@@ -18,6 +18,7 @@ from shapely.geometry import LineString, shape as to_shape
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
+import outline
 from build_city_data import CENTER_LAT, CENTER_LON, METERS_PER_DEG_LAT, METERS_PER_DEG_LON
 from roof_survey import HERE, fit_roof, robust_plane
 
@@ -38,7 +39,8 @@ class Grid:
     """map raster of K cells per metre"""
 
     def __init__(self, bounds):
-        self.x0, self.z0 = bounds[0] - 5, bounds[1] - 5
+        # whole metres: the same cells whatever the outline
+        self.x0, self.z0 = math.floor(bounds[0]) - 5, math.floor(bounds[1]) - 5
         self.shape = (round((bounds[3] + 5 - self.z0) * K), round((bounds[2] + 5 - self.x0) * K))
 
     def rows(self, a, b):
@@ -67,48 +69,68 @@ def rasters(grid, survey, photo):
     """surface model and photo brightness on the grid"""
     JOB.update(grid=grid, survey=survey, photo=photo)
     n = grid.shape[0]
-    with get_context("fork").Pool() as pool:
+    with get_context("fork").Pool(outline.WORKERS) as pool:
         out = [np.concatenate(pool.map(band, [(kind, i, min(n, i + 200)) for i in range(0, n, 200)], 1)) for kind in ("surface", "photo")]
     return out
 
 
-def shade(which):
-    """by how many metres each cell lies under the shadow, and the patch that casts it"""
+def shade(which, a, b):
+    """rows a to b: by how many metres each cell lies under the shadow, and the patch that casts it"""
     top, patch = JOB[which], JOB["patch"]
     dx, dz = math.sin(math.radians(SUN[0])), -math.cos(math.radians(SUN[0]))
     fall = math.tan(math.radians(SUN[1])) / K
-    best, by = np.full(top.shape, -99, np.float32), np.full(top.shape, -1, np.int32)
     h, w = top.shape
+    best, by = np.full((b - a, w), -99, np.float32), np.full((b - a, w), -1, np.int32)
     for n in range(2, int(36 / fall)):
         i, j = round(dz * n), round(dx * n)
-        src = (slice(max(0, i), h + min(0, i)), slice(max(0, j), w + min(0, j)))
-        at = (slice(max(0, -i), h + min(0, -i)), slice(max(0, -j), w + min(0, -j)))
+        r0, r1 = max(a, -i), min(b, h - i)
+        if r0 >= r1:
+            continue
+        src = (slice(r0 + i, r1 + i), slice(max(0, j), w + min(0, j)))
+        at = (slice(r0 - a, r1 - a), slice(max(0, -j), w + min(0, -j)))
         ray = top[src] - np.float32(n * fall)
         more = ray > best[at]
         best[at][more] = ray[more]
         by[at][more] = patch[src][more]
-    return best - top, by
+    return best - top[a:b], by
+
+
+SOME, MORE, MUCH, SUNNY, OPEN = 1, 2, 4, 8, 16  # over 0, 0.3, 0.6 m deep in the shadow; 0.3, 0.6 m clear of it
+
+
+def shade_band(rows):
+    """depth in the shadow of the drawn and of the measured roofs, and who casts it"""
+    a, b = rows
+    deep, by = zip(*(shade(which, a, b) for which in ("drawn", "laser")))
+    flags = [((d > 0) * SOME | (d > 0.3) * MORE | (d > 0.6) * MUCH | (d < -0.3) * SUNNY | (d < -0.6) * OPEN).astype(np.uint8) for d in deep]
+    return *flags, np.where(deep[0] > 0.6, *by)
 
 
 def shadow_votes(count):
     """mean log likelihood ratio and number of cells per patch: [on the patch itself, in its shadow]"""
-    with get_context("fork").Pool(2) as pool:
-        (a, by_a), (b, by_b) = pool.map(shade, ["drawn", "laser"], 1)
-    light = JOB["light"]
+    n, step = JOB["laser"].shape[0], 400
+    bands = [(i, min(n, i + step)) for i in range(0, n, step)]
+    with get_context("fork").Pool(min(6, outline.WORKERS)) as pool:
+        got = pool.map(shade_band, bands, 1)
     bins = np.arange(0, 257, 8)
-    known = light > 0
-    dark = np.histogram(light[(a > 0.3) & (b > 0.3) & known], bins, density=True)[0] + 1e-4
-    lit = np.histogram(light[(a < -0.3) & (b < -0.3) & known], bins, density=True)[0] + 1e-4
-    ratio = np.log(dark / lit)[np.clip(light // 8, 0, 31).astype(int)]
-    differ = known & (((a > 0.6) & (b < -0.6)) | ((b > 0.6) & (a < -0.6)))
-    weight = np.where(a > 0, 1, -1) * ratio
-    on = np.where(np.abs(JOB["drawn"] - JOB["laser"]) > 0.8, JOB["patch"], -1)
-    out = []
-    for who in (on, np.where(on >= 0, -1, np.where(a > 0.6, by_a, by_b))):
-        at = differ & (who >= 0)
-        n = np.bincount(who[at], minlength=count)
-        out.append((np.bincount(who[at], weight[at], minlength=count), n))
-    return out, b > 0
+    dark, lit = np.zeros(32), np.zeros(32)
+    for (i, j), (a, b, _) in zip(bands, got):
+        light = JOB["light"][i:j]
+        known = light > 0
+        dark += np.histogram(light[(a & b & MORE > 0) & known], bins)[0]
+        lit += np.histogram(light[(a & b & SUNNY > 0) & known], bins)[0]
+    ratio = np.log((dark / dark.sum() / 8 + 1e-4) / (lit / lit.sum() / 8 + 1e-4))
+    out = [(np.zeros(count), np.zeros(count, int)) for _ in range(2)]
+    for (i, j), (a, b, by) in zip(bands, got):
+        light = JOB["light"][i:j]
+        weight = np.where(a & SOME, 1, -1) * ratio[np.clip(light // 8, 0, 31).astype(int)]
+        differ = (light > 0) & ((a & MUCH > 0) & (b & OPEN > 0) | (b & MUCH > 0) & (a & OPEN > 0))
+        on = np.where(np.abs(JOB["drawn"][i:j] - JOB["laser"][i:j]) > 0.8, JOB["patch"][i:j], -1)
+        for (total, cells), who in zip(out, (on, np.where(on >= 0, -1, by))):
+            at = differ & (who >= 0)
+            total += np.bincount(who[at], weight[at], minlength=count)
+            cells += np.bincount(who[at], minlength=count)
+    return out, np.concatenate([b & SOME > 0 for _, b, _ in got])
 
 
 def ridges(faces, around):
@@ -261,7 +283,7 @@ def correct(recs, survey, photo, bounds, street):
         p["off"] = float(np.median((laser[rows, cols] - drawn[rows, cols])[m])) if m.any() else 0.0
     JOB.update(drawn=drawn, laser=laser, light=light, patch=mark)
     (own, cast), shaded = shadow_votes(len(patches))
-    with get_context("fork").Pool() as pool:
+    with get_context("fork").Pool(outline.WORKERS) as pool:
         studies = pool.map(study, patches, 4)
     report = []
     for i, (p, (fit, clear, edges, moved), eaves) in enumerate(zip(patches, studies, eaves_votes(patches, grid))):

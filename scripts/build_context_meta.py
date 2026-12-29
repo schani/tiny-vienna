@@ -2,7 +2,7 @@
 """
 Names and addresses for the massing blocks at the map edge (`context` in roads-detail.json), from OpenStreetMap
 (scripts/raw_osm_wide.xml, api.openstreetmap.org /api/0.6/map, 16.3590,48.1995 to 16.3805,48.2125 in strips).
-Without an address the nearest named street stands in. Output: public/data/context-meta.json, one [name, address] per block. Run after build_roads.py; needs shapely.
+Without an address the nearest named street stands in. Output: public/data/context-meta.json, one [name, address, courtyards] per block. Run after build_roads.py; needs shapely.
 """
 import json
 import os
@@ -19,7 +19,8 @@ DATA = os.path.join(HERE, "..", "public", "data")
 
 def main():
     with open(os.path.join(DATA, "roads-detail.json"), encoding="utf-8") as f:
-        context = json.load(f)["context"]
+        rd = json.load(f)
+    context, courts = rd["context"], rd.get("courts", {})
     root = ET.parse(os.path.join(HERE, "raw_osm_wide.xml")).getroot()
     nodes = {n.get("id"): project(float(n.get("lon")), float(n.get("lat"))) for n in root.findall("node")}
     ways = {w.get("id"): [nodes[r.get("ref")] for r in w.findall("nd") if r.get("ref") in nodes] for w in root.findall("way")}
@@ -49,7 +50,7 @@ def main():
     street_tree = STRtree([s[0] for s in streets])
 
     out = []
-    for rec in context:
+    for n, rec in enumerate(context):
         block = Polygon(list(zip(rec[2::2], rec[3::2]))).buffer(0)
         best, name, address = 0, "", ""
         for i in tree.query(block):
@@ -63,10 +64,10 @@ def main():
         if not address:
             i = int(street_tree.nearest(block))
             address = streets[i][1] if streets[i][0].distance(block) < 40 else ""
-        out.append([name, address])
+        out.append([name, address] + ([[list(zip(r[::2], r[1::2])) for r in courts[str(n)]]] if str(n) in courts else []))
     with open(os.path.join(DATA, "context-meta.json"), "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-    print(len(out), "blocks,", sum(1 for n, a in out if a), "with address,", sum(1 for n, a in out if n), "named")
+    print(len(out), "blocks,", sum(1 for _, a, *_ in out if a), "with address,", sum(1 for n, *_ in out if n), "named")
 
 
 if __name__ == "__main__":

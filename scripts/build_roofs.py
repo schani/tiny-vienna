@@ -8,6 +8,7 @@ Buildings modelled by hand (ids in src/geometry/heroes) are left out.
 Output: public/data/roofs.bin, read by src/geometry/roofModel.ts.
 Run after build_roads.py; needs numpy, scipy, shapely, pillow.
 """
+import gc
 import glob
 import json
 import math
@@ -28,7 +29,7 @@ from shapely.strtree import STRtree
 
 import outline
 from build_city_data import CENTER_LAT, CENTER_LON, METERS_PER_DEG_LAT, METERS_PER_DEG_LON
-from roof_check import correct
+from roof_check import JOB as CHECKED, correct
 from roof_learn import learn, rate, settle
 from roof_pieces import find_pieces, place_pieces
 from roof_survey import PHOTO_SHIFT, Survey
@@ -134,7 +135,7 @@ def polys(g, least=0.0):
 
 def load_model():
     faces = []  # [polygon, plane, ground]
-    with get_context("fork").Pool() as pool:
+    with get_context("fork").Pool(outline.WORKERS) as pool:
         for tile in pool.imap(read_tile, tiles()):
             for rings, ground in tile:
                 shape = Polygon(rings[0][:, :2], [r[:, :2] for r in rings[1:] if len(r) > 2]).buffer(0)
@@ -153,7 +154,8 @@ def load_records():
     with open(os.path.join(DATA, "innere-stadt.json"), encoding="utf-8") as f:
         city = json.load(f)["buildings"]
     with open(os.path.join(DATA, "roads-detail.json"), encoding="utf-8") as f:
-        context = json.load(f)["context"]
+        rd = json.load(f)
+    context, courts = rd["context"], rd.get("courts", {})
     sources = "".join(open(p, encoding="utf-8").read() for p in glob.glob(os.path.join(ROOT, "src", "geometry", "heroes", "*.ts")))
     hero_ids = set(re.findall(r"'([rw]\d{5,})'", sources)) - {"w293340846", "w185196000", "r1615597"}  # only a gate or portal of theirs is made by hand
     recs = []
@@ -161,7 +163,7 @@ def load_records():
         hero = b["id"] in hero_ids or b["name"].startswith("Stephansdom") or "staatsoper" in b["name"].lower()
         recs.append({"id": b["id"], "outer": b["outer"], "holes": [h for h in b["holes"] if len(h) > 2], "h": b["h"], "minH": b["minH"], "part": b["isPart"], "hero": hero})
     for i, c in enumerate(context):
-        recs.append({"id": f"context-{i}", "outer": list(zip(c[2::2], c[3::2])), "holes": [], "h": c[0], "minH": 0, "part": False, "hero": False})
+        recs.append({"id": f"context-{i}", "outer": list(zip(c[2::2], c[3::2])), "holes": [list(zip(r[::2], r[1::2])) for r in courts.get(str(i), [])], "h": c[0], "minH": 0, "part": False, "hero": False})
     seen = {}
     for r in recs:
         r["shape"] = Polygon(r["outer"], r["holes"]).buffer(0)
@@ -288,7 +290,7 @@ def geometry(survey, photo):
             continue
         todo.append(i)
     JOB.update(recs=recs, model=model, tree=tree)
-    with get_context("fork").Pool() as pool:
+    with get_context("fork").Pool(outline.WORKERS) as pool:
         for i, faces in zip(todo, pool.imap(cut_one, todo, 8)):
             recs[i]["faces"] = faces
     for r in recs:
@@ -366,7 +368,7 @@ def tidy_one(i):
 def share_edges(recs):
     todo = [i for i, r in enumerate(recs) if r["faces"] and not r["hero"] and r["minH"] <= 1]
     JOB.update(recs=recs)
-    with get_context("fork").Pool() as pool:
+    with get_context("fork").Pool(outline.WORKERS) as pool:
         for i, faces in zip(todo, pool.imap(tidy_one, todo, 8)):
             recs[i]["faces"] = faces
 
@@ -434,7 +436,7 @@ def add_walls(recs):
             shapes.append(f[0])
     tree = STRtree(shapes)
     JOB.update(recs=recs, planes=planes, shapes=shapes, faces=tree, outlines=STRtree([r["shape"] for r in recs]))
-    with get_context("fork").Pool() as pool:
+    with get_context("fork").Pool(outline.WORKERS) as pool:
         for r, walls in zip(recs, pool.imap(walls_of, range(len(recs)), 8)):
             r["steps"], r["tops"], r["party"] = walls
 
@@ -615,13 +617,13 @@ def add_colours(model, recs, img):
     size = img.size
     k = (size[0] / (X1 - X0), size[1] / (Z1 - Z0))
     lin = (np.arange(256) / 255.0) ** 2.2
-    rgb = lin[np.asarray(img)].astype(np.float32)
+    photo = np.asarray(img)
     shaded, built = cast_shadows(model)
     small = np.asarray(img.resize(shaded.shape[::-1], Image.BOX))
     grow = lambda m: m | np.roll(m, 1, 0) | np.roll(m, -1, 0) | np.roll(m, 1, 1) | np.roll(m, -1, 1)
     dark, lit = ~grow(~shaded), ~grow(shaded)
     # haze is the veil over the darkest shadows; sunlit paving is taken as neutral
-    s = lin[small]
+    s = lin.astype(np.float32)[small]
     haze = np.percentile(s[shaded].reshape(-1, 3), 0.5, axis=0)
     green = small[..., 1].astype(int) - np.maximum(small[..., 0], small[..., 2]) > 14
     paving = np.median(s[lit & ~grow(built) & ~green & (small.max(2) > 90)], axis=0) - haze
@@ -637,7 +639,7 @@ def add_colours(model, recs, img):
         if got is None:
             return None, None, 0
         rows, cols, m = got
-        px = np.maximum(rgb[rows, cols] - haze, 1e-4) * white
+        px = np.maximum(lin[photo[rows, cols]] - haze, 1e-4) * white
         med = lambda sel: np.median(px[sel], axis=0) if sel.sum() >= 10 else None
         a, b = m & lit[rows, cols], m & dark[rows, cols]
         return med(a), med(b), a.sum() / max(1, m.sum())
@@ -804,6 +806,8 @@ def main():
     survey = Survey(to_local)
     survey.fetch(WINDOW.buffer(45))
     model, recs, report, laser = geometry(survey, photo_at(img))
+    CHECKED.clear()  # grids of the whole city, a gigabyte
+    gc.collect()
     found = find_pieces(recs, survey, *laser, STREET)
     if "learn" in sys.argv:
         learn(recs, found)

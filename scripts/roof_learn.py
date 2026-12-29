@@ -10,6 +10,7 @@ from multiprocessing import get_context
 import numpy as np
 import shapely
 
+import outline
 from roof_look import around, of_row, prepare, study, tall, twins
 from roof_pieces import CHIMNEY, DORMER, outline_of
 
@@ -96,7 +97,7 @@ def score(trees, x):
 def with_others(pieces, x, first, f):
     """a second look that knows what the first made of the neighbours"""
     spans = list(zip(f["cuts"][:-1], f["cuts"][1:]))
-    with get_context("fork").Pool() as pool:
+    with get_context("fork").Pool(outline.WORKERS) as pool:
         near = pool.starmap(around, [(pieces[a:b], first[a:b]) for a, b in spans], 1)
     return np.hstack([x, first, np.vstack(near), of_row(first, f["links"])]).astype("f4")
 
@@ -121,12 +122,20 @@ def best(pieces, scores):
 def settle(recs, found):
     """[(piece, CHIMNEY or DORMER)] on all buildings"""
     prepare(recs)
-    pieces, f = study(found, {i for i, r in enumerate(recs) if not r["hero"]})
     with open(TREES, encoding="utf-8") as file:
         known = json.load(file)
-    total = 0
-    for x, (first, second) in zip(views(f, [[np.array(e) for e in b] for b in known["basis"]]), known["trees"]):
-        total = total + score(second, with_others(pieces, x, score(first, x), f)) / len(known["trees"])
+    basis = [[np.array(e) for e in b] for b in known["basis"]]
+    pieces, total = [], []
+    # some hundred buildings at a time: the patches of a whole city take gigabytes
+    asked = [i for i, r in enumerate(recs) if not r["hero"]]
+    for a in range(0, len(asked), 600):
+        some, f = study(found, set(asked[a : a + 600]))
+        if not some:
+            continue
+        pieces += some
+        total.append(sum(score(second, with_others(some, x, score(first, x), f)) / len(known["trees"]) for x, (first, second) in zip(views(f, basis), known["trees"])))
+        print("roof pieces:", a + 600, "of", len(asked), "buildings,", len(pieces), "candidates", flush=True)
+    total = np.concatenate(total)
     out = [(p, kind) for p, kind in best(pieces, total) if p["l"] * p["w"] < LARGEST[kind]]
     for p, kind in out:
         if kind == CHIMNEY and "photo" in p:
@@ -184,10 +193,10 @@ def learn(recs, found):
         return out
 
     for x in views(f, basis):
-        with get_context("fork").Pool() as pool:
+        with get_context("fork").Pool(outline.WORKERS) as pool:
             first = unseen(pool, x)
         again = with_others(pieces, x, first, f)
-        with get_context("fork").Pool() as pool:
+        with get_context("fork").Pool(outline.WORKERS) as pool:
             total = total + unseen(pool, again) / 2
             trees.append([fit_both(pool, x, y), fit_both(pool, again, y)])
     print("unseen roofs of the", len(known), "to learn from:", rate([{**p, "kind": k} for p, k in best(pieces, total)], recs, False))

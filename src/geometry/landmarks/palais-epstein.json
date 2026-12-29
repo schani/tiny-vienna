@@ -1,0 +1,9 @@
+{
+  "title": "Palais Epstein",
+  "kicker": "Theophil Hansen, 1868–1871",
+  "about": "Built by Theophil Hansen from 1868 to 1871 for the banker Gustav Epstein, who had to sell it a few years after the stock market crash of 1873. The house later served as an administrative court, the city's school board and, after 1945, the Soviet command post. Since 2005 it has belonged to the parliament next door.",
+  "at": [-777, -47],
+  "reach": 30,
+  "replaces": ["context-1398", "context-1397"],
+  "view": { "x": -768, "z": -52, "zoom": 5, "azimuth": 70, "tilt": 35 }
+}

@@ -14,6 +14,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from shapely.geometry import Polygon
 
+import outline
 from roof_check import K, SUN, height, polys
 from roof_survey import main_angle, robust_plane
 
@@ -169,7 +170,7 @@ def find_pieces(recs, survey, grid, laser, shaded, street):
             faces.append((shape, plane, r["ground"] - street))
             angle.append((i, a))
     JOB.update(faces=faces, grid=grid, laser=laser)
-    with get_context("fork").Pool() as pool:
+    with get_context("fork").Pool(outline.WORKERS) as pool:
         planes = pool.map(fit_face, range(len(faces)), 32)
     ref = np.full(grid.shape, -99, np.float32)
     owner = np.full(grid.shape, -1, np.int32)
@@ -197,21 +198,23 @@ def find_pieces(recs, survey, grid, laser, shaded, street):
     at = ndimage.find_objects(lab)
     JOB.update(above=above, lab=lab, ref=ref, owner=owner, planes=planes, ridge=ridge, angle=[a for _, a in angle], who=[i for i, _ in angle])
     jobs = [(k, s) for k, s in enumerate(at, 1) if s]
-    with get_context("fork").Pool() as pool:
+    with get_context("fork").Pool(outline.WORKERS) as pool:
         out = [p for part in pool.imap(patch_pieces, jobs, 64) for p in part]
     for p in out:
         p["kind"] = kind_of(p)
         p["rec"] = angle[p["n"]][0]
     JOB.update(survey=survey, shaded=ndimage.binary_dilation(shaded, iterations=1))
-    with get_context("fork").Pool() as pool:
+    with get_context("fork").Pool(outline.WORKERS) as pool:
         out = pool.map(verify, out, 64)
     drop_rows(out)
     keep_rows(out)
-    with get_context("fork").Pool() as pool:
+    with get_context("fork").Pool(outline.WORKERS) as pool:
         found = [p for part in pool.imap(photo_pieces, slopes(), 32) for p in part]
     for p in found:
         p["rec"] = angle[p["n"]][0]
     out += found
+    for k in ("above", "lab", "ref", "owner"):  # grids of the whole city
+        del JOB[k]
     return out
 
 

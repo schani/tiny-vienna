@@ -907,6 +907,7 @@ def main():
         "bz": [flat(simplify(q)) for r in bz_polys for q, _ in clip_ring(r)],
         "features": features,
         "context": [[c["h"], c["roof"]] + flat(c["outer"]) for c in fill["context"]],
+        "courts": {str(i): [flat(h) for h in c["holes"]] for i, c in enumerate(fill["context"]) if c.get("holes")},
         "orthoPaint": {k: ortho_paint.get(k, []) for k in ("white", "yellow", "words")},
     }
     cut_ramps(out)

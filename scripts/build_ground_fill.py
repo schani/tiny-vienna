@@ -165,13 +165,16 @@ def keep_numbers(context):
         last = [shp(c["outer"]).buffer(0) for c in json.load(f)["context"]]
     full = [Polygon(g.exterior).buffer(0) for _, g in context]  # the file has no courtyards
     tree = STRtree(full)
-    pairs = sorted(((g.intersection(full[j]).area / g.union(full[j]).area, i, int(j)) for i, g in enumerate(last) for j in tree.query(g)), reverse=True)
+    # a block the old edge cut through is the one that holds what was left of it
+    match = lambda g, f: max(g.intersection(f).area / g.union(f).area, 0.6 * g.intersection(f).area / max(g.area, 0.01))
+    pairs = sorted(((match(g, full[j]), i, int(j)) for i, g in enumerate(last) for j in tree.query(g)), reverse=True)
     slots, used = [None] * len(last), set()
     for share, i, j in pairs:
-        if share > 0.2 and slots[i] is None and j not in used:
+        if share > 0.35 and slots[i] is None and j not in used:
             slots[i] = context[j]
             used.add(j)
     rest = [c for j, c in enumerate(context) if j not in used]
+    print("numbers given to other blocks:", [(i, [round(v) for v in last[i].centroid.coords[0]]) for i, s in enumerate(slots) if not s])
     return [s or rest.pop(0) for s in slots if s or rest] + rest
 
 
@@ -396,7 +399,8 @@ def main():
             if len(sun) > 20:
                 med = np.median(sun, axis=0) * 0.75 + np.array([176, 168, 156]) * 0.25
                 col = "#%02x%02x%02x" % tuple(int(min(255, v)) for v in med)
-        ctx_out.append({"h": h, "roof": col, "outer": ext})
+        ctx_out.append({"h": h, "roof": col, "outer": ext,
+                        "holes": [coords(r) for r in q.simplify(0.2).interiors if Polygon(r).area > 6]})
 
     for k in sorted(stats):
         print(" ", k, stats[k])
