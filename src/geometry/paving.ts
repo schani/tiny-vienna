@@ -293,7 +293,7 @@ vec3 pave( vec2 at ) {
   vec4 deep = texture( gGrain, at * 0.6 + h.xy );
   vec3 tone = pTones[ int( h.y * 7.99 ) ];
   // painted they had to be told apart, the rock itself is greyer
-  tone = mix( tone, vec3( dot( tone, vec3( 0.333 ) ) ), 0.5 * pReal );
+  tone = mix( tone, vec3( dot( tone, vec3( 0.333 ) ) ), 0.25 * pReal );
   // some have been replaced, and are not as grey yet
   if ( fate.z > 1.0 - 0.07 * pAge.x ) tone = tone * 1.14 + vec3( 0.012, 0.008, 0.0 );
   // veins, grain and wear

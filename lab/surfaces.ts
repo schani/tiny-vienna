@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { G, mark } from '../src/render/shading';
-import { arrived, fetchScans } from '../src/render/scans';
+import { arrived, fetchScans, SCANS } from '../src/render/scans';
 import { Pipeline } from '../src/postprocess/pipeline';
 import { Atmosphere } from '../src/render/atmosphere';
 import { pavingMaterial } from '../src/geometry/paving';
@@ -169,6 +169,6 @@ const look = (v: View, frames = 6) => {
   time = (performance.now() - t) / frames;
   return time;
 };
-Object.assign(window, { look, arrived, G, scene });
+Object.assign(window, { look, arrived, G, SCANS, scene });
 if (!q.has('old')) await fetchScans(renderer, '/data/surfaces/');
 document.body.dataset.ready = '1';
