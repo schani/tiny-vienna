@@ -5,7 +5,9 @@ import * as THREE from 'three';
  * red = share of the paint of the instance, white in the first picture; green 0 = matt, 0.35 = gloss, 0.47 = window of a lit room, 0.72 = lit display, 1 = lamp.
  */
 
-const SIZE = 2048;
+const SIZE = 2048, TALL = 3072;
+/** all panels are drawn this much finer than they say */
+const SHARP = 1.2;
 /** pixels between panels, filled with their edge colour */
 const PAD = 5;
 
@@ -51,7 +53,15 @@ export class Pen {
   disc(x: number, y: number, r: number, color: string, stuff: Stuff = 'matt'): this {
     const p = new Path2D();
     p.arc(x, y, r, 0, Math.PI * 2);
+    // a lamp is a bright bowl round its bulb
+    if (stuff === 'lamp' && r > 0.03) return this.fill(p, '#c4cbd0', 'gloss').disc(x, y, r * 0.9, '#23272b', 'gloss').disc(x, y, r * 0.78, color === '#dfe7ee' ? '#8d979e' : color, 'gloss').core(x, y, r * 0.5, color);
     return this.fill(p, color, stuff);
+  }
+
+  private core(x: number, y: number, r: number, color: string): this {
+    const p = new Path2D();
+    p.arc(x, y, r, 0, Math.PI * 2);
+    return this.fill(p, color, 'lamp');
   }
 
   /** `size`: height of the capitals; x, y: middle left, or middle with `mid`; `flip`: to be seen from behind */
@@ -130,7 +140,7 @@ let packed = false;
 
 /** `w`, `h` in metres, `ppm` pixels per metre */
 export function definePanel(id: string, w: number, h: number, ppm: number, draw: (pen: Pen) => void): string {
-  panels.set(id, { w, h, ppm, draw, x: 0, y: 0 });
+  panels.set(id, { w, h, ppm: ppm * SHARP, draw, x: 0, y: 0 });
   packed = false;
   return id;
 }
@@ -150,7 +160,7 @@ function pack(): void {
       for (let i = k; i < sky.length && sky[i].x < x + w; i++) y = Math.max(y, sky[i].y);
       if (y < best.y) best = { x, y };
     });
-    if (best.y + h > SIZE) throw new Error(`no room for ${id} in the vehicle atlas`);
+    if (best.y + h > TALL) throw new Error(`no room for ${id} in the vehicle atlas`);
     [p.x, p.y] = [best.x + PAD, best.y + PAD];
     const end = best.x + w;
     sky = [...sky.flatMap((s) => {
@@ -164,7 +174,7 @@ function pack(): void {
 export function spot(id: string): (x: number, y: number) => [number, number] {
   pack();
   const { x: px, y: py, h, ppm } = panels.get(id)!;
-  return (x, y) => [(px + x * ppm) / SIZE, 1 - (py + (h - y) * ppm) / SIZE];
+  return (x, y) => [(px + x * ppm) / SIZE, 1 - (py + (h - y) * ppm) / TALL];
 }
 export function area(id: string, x = 0, y = 0, w = panels.get(id)!.w, h = panels.get(id)!.h): { u0: number; v0: number; u1: number; v1: number } {
   const at = spot(id);
@@ -209,13 +219,14 @@ export function rideAtlas(): Atlas {
   pack();
   const step = (id: string, w: number, h: number): [number, number] => {
     const { ppm } = panels.get(id)!;
-    return [(w * ppm) / SIZE, (h * ppm) / SIZE];
+    return [(w * ppm) / SIZE, (h * ppm) / TALL];
   };
   const steps = { plate: step('plates', PLATE_W + 0.01, PLATE_H + 0.01), dest: step('dests', DEST_W + 0.02, DEST_H + 0.02) };
   if (typeof Path2D === 'undefined') return { color: null, kind: null, ...steps };
   const [a, b] = [0, 1].map(() => {
     const c = document.createElement('canvas');
-    c.width = c.height = SIZE;
+    c.width = SIZE;
+    c.height = TALL;
     return c.getContext('2d')!;
   });
   const pen = new Pen(a, b);

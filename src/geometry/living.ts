@@ -1,3 +1,5 @@
+import { loadCars, onCars } from './life/carModels';
+import { loadHorses } from './life/horses';
 import { breath } from '../render/breath';
 import { GROWTH } from '../outline';
 import * as THREE from 'three';
@@ -71,8 +73,8 @@ export function buildLivingCity(
   figures: Promise<unknown>,
   /** where people sit, once the ground is laid */
   ground: Promise<{ seats: Array<[number, number, number]>; chairs: Xf[]; walk: WalkCells | null }>,
-  /** parked vehicles have come or gone */
-  onParked: () => void
+  /** parked vehicles have come or gone; `finer`: only their shapes have */
+  onParked: (finer?: boolean) => void
 ): LivingCitySystem {
   const group = new THREE.Group();
   group.name = 'living';
@@ -86,6 +88,11 @@ export function buildLivingCity(
   let busy = 1;
   let season: Season = 'spring';
   let rain = false;
+  void loadCars().then(loadHorses);
+  onCars((coarse) => {
+    traffic?.reshape();
+    if (traffic) onParked(!coarse);
+  });
 
   Promise.all([routes, figures, ground]).then(async ([T, , { seats, chairs, walk }]) => {
     if (!T || !walk) return;

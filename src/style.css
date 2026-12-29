@@ -398,6 +398,11 @@ body {
   border-radius: 6px;
 }
 
+.footer a {
+  color: inherit;
+  pointer-events: auto;
+}
+
 .loader {
   position: fixed;
   inset: 0;
