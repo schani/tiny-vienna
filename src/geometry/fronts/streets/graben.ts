@@ -1,20 +1,10 @@
-import type { FrontLine, FrontMember, FrontPlan, FrontRow } from './plan';
+import { GOLD, spot, type FrontLine, type FrontMember, type FrontPlan, type FrontRow, type Pieces } from '../plan';
+import { bee, braun, niche } from './grabenPieces';
 
 /**
  * The houses on the Graben, read off photographs storey by storey. Heights are fitted to the eaves of the roof model, the rhythm of
  * the axes to the length of each front. `photos`: files of Wikimedia Commons, `pmx:` pictures of Panoramax, or paths under reference/streets.
  */
-
-const GOLD = 'metal#d8ab3c';
-
-/** place of a point, 0 to 1 along a front, counted in window axes that lie at `at` */
-const spot = (at: number[], t: number): number => {
-  const n = at.length;
-  if (t <= at[0]) return t / at[0] - 1;
-  if (t >= at[n - 1]) return n - 1 + (t - at[n - 1]) / (1 - at[n - 1]);
-  const i = at.findIndex((v) => v > t) - 1;
-  return i + (t - at[i]) / (at[i + 1] - at[i]);
-};
 
 // ---------------------------------------------------------------- south side, from Stock im Eisen up
 
@@ -426,4 +416,6 @@ const N32: FrontPlan = {
   members: [{ is: 'belt', y: [5.8, 6.1], d: 0.5 }, { is: 'cornice', y: [25.2, 25.9], d: 0.55, under: 'none' }],
 };
 
-export const GRABEN: FrontPlan[] = [N7, N8, N11, N12, N13, N16, N17, N18, N19, N20, N21, N22, N26, N27, N28, N29, N30, N31, N32];
+export const fronts: FrontPlan[] = [N7, N8, N11, N12, N13, N16, N17, N18, N19, N20, N21, N22, N26, N27, N28, N29, N30, N31, N32];
+
+export const pieces: Pieces = { bee, braun, niche };

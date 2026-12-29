@@ -1,5 +1,7 @@
+import type { Mat, Part } from '../heroes/iconicKit';
+
 /**
- * What photographs show of the front of one house, storey by storey: the data in src/geometry/fronts/<street>.ts.
+ * What photographs show of the front of one house, storey by storey: the data in src/geometry/fronts/streets/<street>.ts; how to write them: README.md.
  * Heights are metres above the pavement, fitted to the eaves of the city's roof model. Along a front things stand by window axis:
  * 0 is the first one from the left, 0.5 the pier between it and the next, -1 the left end of the front and n its right end.
  */
@@ -108,3 +110,19 @@ export interface FrontPlan {
   rows: FrontRow[];
   members: FrontMember[];
 }
+
+/** where a thing of its own stands on the plane z = 0 of its front */
+export interface Place { x0: number; x1: number; y: number; h: number; deep: number; m: Mat }
+/** things drawn by hand, for members `piece`; names are shared by all streets */
+export type Pieces = Record<string, (p: Part, at: Place) => void>;
+
+export const GOLD = 'metal#d8ab3c';
+
+/** place of a point, 0 to 1 along a front, counted in window axes that lie at `at` */
+export const spot = (at: number[], t: number): number => {
+  const n = at.length;
+  if (t <= at[0]) return t / at[0] - 1;
+  if (t >= at[n - 1]) return n - 1 + (t - at[n - 1]) / (1 - at[n - 1]);
+  const i = at.findIndex((v) => v > t) - 1;
+  return i + (t - at[i]) / (at[i + 1] - at[i]);
+};
