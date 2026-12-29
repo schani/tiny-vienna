@@ -27,6 +27,7 @@ import { getStreetscapeData, setStreetscapeData, setStreetscapeSurfaces, type St
 import { setLifeView } from './geometry/life/kit';
 import { peopleFrom } from './geometry/life/bodyMesh';
 import { rideView } from './geometry/life/ride';
+import { dressShopFolk } from './geometry/shopFolk';
 import { dressCitizens, loadCitizens } from './geometry/life/citizens';
 import { loadDogs } from './geometry/life/dogs';
 import { buildLivingCity, type FollowMode } from './geometry/living';
@@ -226,7 +227,8 @@ async function init() {
   // 1. What needs little time, trees first; the driver compiles its programs meanwhile
   const trees = buildTrees(data.trees.filter((tr) => !clearings.some((c) => Math.hypot(tr.x - c.x, tr.z - c.z) < c.r)), (t) =>
     t.y ? buildingBase(footprints.nearest(t.x, t.z, 24)) : groundHeight(t.x, t.z) + (t.off ?? 0),
-    (x, z) => footprints.at(x, z).length > 0
+    (x, z) => footprints.at(x, z).length > 0,
+    data.roads
   );
   scene.add(trees.group, trees.litter);
   const leaves = trees.load(renderer, './data/').catch((e: unknown) => console.warn('no leaves', e));
@@ -244,7 +246,7 @@ async function init() {
   type Streets = Pick<Built, 'seats' | 'chairs' | 'walk'>;
   let laid!: (g: Streets) => void;
   const streets = {} as Partial<Record<Work['kind'], Built>>;
-  const living = buildLivingCity(data, read<TrafficData | null>('traffic', null), figures, new Promise<Streets>((done) => (laid = done)), () => stage?.touch('shape'));
+  const living = buildLivingCity(data, read<TrafficData | null>('traffic', null), figures, new Promise<Streets>((done) => (laid = done)), (finer) => (finer ? stage?.refined() : stage?.touch('shape')));
   scene.add(living.group);
 
   if (due()) await breath();
@@ -874,6 +876,7 @@ async function init() {
       painter.enterStreet();
     } else {
       walk.leave();
+      G.gVeil.value.w = 0;
       living.walker = null;
       pipeline.setStreet(null, G.gZenith.value, 0, 0, 0, 0);
       indoors.update(null, outside(), 0);
@@ -1083,31 +1086,24 @@ async function init() {
     const e = camera.matrixWorld.elements, flat = Math.hypot(e[8], e[10]) || 1;
     setLifeView(painter.streetArea(camera.position, -e[8] / flat, -e[10] / flat), false, 13);
     rideView.zoom = 9;
+    rideView.eye = camera.position;
+    rideView.near = { x: camera.position.x, z: camera.position.z, r: 36 };
     pipeline.setStreet(camera, G.gZenith.value, azimuth, walk.tilt, atmosphere.time, gap / 1000);
     dressCitizens(renderer, './data/');
+    dressShopFolk(renderer, './data/');
     peopleFrom(camera.position);
     indoors.update(camera.position, outside(), dt);
     facade.update(camera.position);
-    // by day eyes get used to the shade of a narrow street, and faster to the light at its end
-    if (!indoors.within && performance.now() - measured > 900) {
-      // reading back makes the processor wait for the graphics card, so not all the time
-      measured = performance.now();
-      pipeline.measure();
-    }
-    const shade = pipeline.brightness ? THREE.MathUtils.clamp((SHADE / pipeline.brightness) ** 0.6, 1, 1.25) : 1;
-    const used = THREE.MathUtils.lerp(shade, 1, Math.max(atmosphere.look.night, indoors.within));
-    eyes *= (used / eyes) ** (1 - Math.exp(-dt * (used > eyes ? 1.6 : 3)));
     mow(indoors.within ? null : { x: at.x, z: at.z, ahead: [-e[8] / flat, -e[10] / flat], pixel: [0, (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / pipeline.grid.h], high: 1 });
-    pipeline.setEyes(indoors.exposure * eyes * dark(), indoors.within);
+    // by day eyes get used to the shade of a narrow street
+    if (!indoors.within) pipeline.adapt(dt);
+    pipeline.setEyes(indoors.exposure * dark(), indoors.within, 1 - Math.max(atmosphere.look.night, indoors.within));
     pipeline.render((target) => painter.walk(target, camera, atmosphere.look.night, indoors, facade, atmosphere.look.windows));
     air.density = clear;
     G.gMist.value.x = over;
     minimap.draw(at.x, at.z, azimuth, walk.dash, dt, living.movers);
     if (frameCount % 15 === 0) streetSign.textContent = indoors.holds(camera.position) ? 'Stephansdom' : streetName(at.x, at.z);
   };
-  /** brightness of a view that needs no getting used to */
-  const SHADE = 0.15;
-  let eyes = 1, measured = 0;
   /** by night both views are taken with the lens open wider */
   const dark = () => 1 + 0.35 * atmosphere.look.night;
   /** `open`: it can be used; `ready`: all in view is there as well */
@@ -1117,7 +1113,11 @@ async function init() {
       // the surfaces as they were photographed, what covers most first
       if (!params.has('plain')) void fetchScans(renderer, 'data/surfaces/', ['asphalt', 'granite', 'guss', 'plaster', 'aged', 'mossy', 'flaking', 'runs', 'stone', 'lawn', 'soil'], () => painter.touch('look'));
     }
-    if (frameCount >= 3 && loading.over) document.body.dataset.ready = '1';
+    if (frameCount >= 3 && loading.over && !document.body.dataset.ready) {
+      document.body.dataset.ready = '1';
+      // for whoever goes for a walk: the clouds lie at hand
+      setTimeout(() => void fetch('./data/sky/cumulus.bin', { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {}), 5000);
+    }
   };
   const animate = (now: number) => {
     requestAnimationFrame(animate);
@@ -1163,6 +1163,8 @@ async function init() {
     grid.step(dt);
     setLifeView(painter.liveArea(), v.zoom < FAR_ZOOM, v.zoom);
     rideView.zoom = v.zoom;
+    rideView.eye = null;
+    rideView.near = { x: v.x, z: v.z, r: v.zoom > 14 ? 660 / v.zoom : 0 };
     mow(v.zoom > 14 ? { x: v.x, z: v.z, pixel: [660 / v.zoom / pipeline.grid.h, 0], high: THREE.MathUtils.smoothstep(v.zoom, 14, 22) } : null);
     painter.advance(gap);
     pipeline.setEyes(dark(), 0);

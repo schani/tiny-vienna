@@ -25,6 +25,8 @@ export interface DetailView {
   shade?: boolean;
   /** drawn pixels per metre */
   sharpness: number;
+  /** dots of the map per metre, if it is for shadows */
+  texels?: number;
   /** changes with the area */
   key: string;
   inside: Area;
@@ -275,6 +277,9 @@ function choose(swarm: Swarm, v: DetailView, mesh = swarm.mesh): void {
   swarm.mesh.visible = swarm.mesh.count > 0;
 }
 
+/** Chooses by itself what a picture needs of it, see geometry/flora/field.ts; `shades` cast its shadows. */
+interface Chooser { shades: THREE.Group; select: (v: DetailView) => void; stir: () => void }
+
 /** Instances that move a little all the time and are drawn live; stand-ins cast their shadows into the still picture. */
 export interface Grove {
   select: (v: DetailView) => void;
@@ -285,8 +290,13 @@ export interface Grove {
 export function createGrove(root: THREE.Object3D): Grove {
   const group = new THREE.Group();
   const pairs: Array<{ live: Swarm; shade?: Swarm }> = [];
+  const fields: Chooser[] = [];
   root.traverse((o) => {
-    const mesh = o as THREE.InstancedMesh;
+    const mesh = o as THREE.InstancedMesh, field = o as unknown as Chooser;
+    if (field.shades) {
+      fields.push(field);
+      group.add(...field.shades.children);
+    }
     if (!mesh.isInstancedMesh || !mesh.count) return;
     const live = new Swarm(mesh);
     swarms.set(mesh, live);
@@ -302,8 +312,17 @@ export function createGrove(root: THREE.Object3D): Grove {
   });
   return {
     select: (v) => pairs.forEach(({ live }) => choose(live, v)),
-    repack: () => pairs.forEach(({ live, shade }) => (live.unpack(), shade?.unpack())),
-    shades: { group, select: (v) => pairs.forEach(({ live, shade }) => shade && choose(shade, v, live.mesh)) },
+    repack() {
+      pairs.forEach(({ live, shade }) => (live.unpack(), shade?.unpack()));
+      fields.forEach((f) => f.stir());
+    },
+    shades: {
+      group,
+      select(v) {
+        pairs.forEach(({ live, shade }) => shade && choose(shade, v, live.mesh));
+        fields.forEach((f) => f.select(v));
+      },
+    },
   };
 }
 

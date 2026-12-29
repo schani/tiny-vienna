@@ -6,8 +6,10 @@ export const REACH = 32;
 export const THICKEST = 1.6;
 /** greatest optical depth of a crown, and of its change with the direction */
 export const TAU = 5;
-/** way round a bough, metres along it, its thickness, metres round it: what 1 stands for in the page's numbers */
-export const SKIN = [1, 32, THICKEST, 8] as const;
+/** longest branch, metres */
+export const LONGEST = 40;
+/** width of the textures the lists of shoots, points and trees lie in */
+export const WIDE = 1024;
 /** bytes of a shoot and of a point of a branch */
 export const SHOOT = 20, POINT = 12;
 
@@ -18,6 +20,8 @@ export interface Model {
   r: number;
   /** height of the lowest limbs */
   clear: number;
+  /** radius of the trunk */
+  girth: number;
   /** mean width of a shoot, metres */
   size: number;
   shoots: number;

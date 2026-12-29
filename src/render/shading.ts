@@ -24,6 +24,9 @@ export const G = {
   gLampDir: { value: null as THREE.Texture | null },
   gGround: { value: null as THREE.Texture | null },
   gBox: { value: new THREE.Vector4(0, 0, 1, 1) },
+  /** heights of the city seen from above, north on top, and the colours of its walls: for what cars mirror */
+  gTop: { value: null as THREE.Texture | null },
+  gWalls: { value: null as THREE.Texture | null },
   /** 0 until the grid is baked */
   gOn: { value: 0 },
   gLampOn: { value: 0 },
@@ -41,6 +44,8 @@ export const G = {
   gTime: { value: 0 },
   gWind: { value: 0.35 },
   gClouds: { value: 0 },
+  /** on foot: how much sun the clouds let through at 0, 0, and how that changes by the metre eastwards and southwards; w: whether it counts */
+  gVeil: { value: new THREE.Vector4(1, 0, 0, 0) },
   gSnow: { value: 0 },
   gWet: { value: 0 },
   /** density per metre, top of the layer above the street */
@@ -69,7 +74,7 @@ vec3 gCell( vec3 w ) {
 }
 `;
 
-/** needs `gTime` and `gClouds` */
+/** needs `gTime`, `gClouds` and `gVeil` */
 export const SKY_NOISE = /* glsl */ `float gHash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
 float gNoise( vec2 p ) {
   vec2 i = floor( p ), f = fract( p );
@@ -78,6 +83,8 @@ float gNoise( vec2 p ) {
 }
 /** soft patches drifting with the wind */
 float gCloud( vec2 xz ) {
+  // on foot what the clouds one sees do to the sun
+  if ( gVeil.w > 0.5 ) return clamp( gVeil.x + dot( gVeil.yz, xz ), 0.3, 1.0 );
   vec2 p = xz / 210.0 + vec2( gTime * 0.011, gTime * 0.004 );
   return 1.0 - gClouds * smoothstep( 0.5, 0.72, gNoise( p ) * 0.68 + gNoise( p * 2.7 + 7.0 ) * 0.32 );
 }
@@ -105,7 +112,7 @@ uniform sampler2D gGround;
 #ifndef G_PAVED
 uniform sampler2D gGrain;
 #endif
-uniform vec4 gBox;
+uniform vec4 gBox, gVeil;
 uniform vec3 gSunLight, gZenith, gHorizon, gEarth;
 uniform vec2 gMist, gDome;
 #ifdef G_MIRROR
@@ -708,6 +715,10 @@ const NORMAL_OUT = /* glsl */ `
 #else
   vec3 gNo = normalize( gEven ) * 0.5 + 0.5;
 #endif
+#ifdef G_SHARP
+  // a shorter normal tells the pass over the picture to leave the edges as they are
+  gNo = ( gNo - 0.5 ) * 0.78 + 0.5;
+#endif
 #else
   vec3 gNo = vec3( 0.5, 0.5, 1.0 );
   vec3 gSunShare = vec3( 0.0 );
@@ -836,6 +847,6 @@ THREE.Material.prototype.customProgramCacheKey = function (this: THREE.Material)
 };
 
 /** Paving cleared of snow, things kept clean, and so on. */
-export function mark(mat: THREE.Material, ...flags: Array<'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_PANES' | 'G_PANE' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE'>): void {
+export function mark(mat: THREE.Material, ...flags: Array<'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_PANES' | 'G_PANE' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE' | 'G_SHARP'>): void {
   mat.defines = { ...mat.defines, ...Object.fromEntries(flags.map((f) => [f, ''])) };
 }

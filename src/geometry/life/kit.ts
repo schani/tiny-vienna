@@ -368,3 +368,6 @@ export function rng(seed: number): () => number {
 }
 
 export const pick = <T,>(r: () => number, arr: readonly T[]): T => arr[Math.floor(r() * arr.length) % arr.length];
+
+/** Cyclist: z, y of hip and crank, crank length, metres per turn of the crank; the left pedal is ahead at first. As scripts/vehicles/bake.py measures the bicycle. */
+export const RIDER = { hip: [-0.27, 1.0], crank: [-0.0915, 0.297], arm: 0.178, turn: 4.6 } as const;

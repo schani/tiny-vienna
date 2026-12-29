@@ -1,17 +1,22 @@
 import type { ColorRepresentation } from 'three';
 import { CITARO, RAMPINI, SIGHTSEEING } from './buses';
-import { BUSSY, COMBI, FIAT, GOLF, postHorn, SEDAN, shapesOf, SPRINTER, SUV, taxiSign, type CarSpec } from './cars';
 import { COACH_BASE, FIAKER_NOSE, FIAKER_TAIL, PAIR, POLE } from './fiaker';
-import type { Shapes } from './ride';
-import { bicycleShapes, motoShapes, scooterShapes } from './twoWheels';
+import { CarMesh } from './carMesh';
+import { sizeOf, type CarModel } from './carModels';
+import { RideMesh, type Fleet, type Shapes } from './ride';
+import { scooterShapes } from './twoWheels';
 
 /** Everything with wheels apart from trams: size, manners, colours. */
 
 export type VehicleKind =
-  | 'golf' | 'combi' | 'sedan' | 'suv' | 'fiat' | 'taxi' | 'bussy' | 'van' | 'post' | 'bus' | 'bus12' | 'sight' | 'moto' | 'motoParked' | 'scooter' | 'scooterParked' | 'bike';
+  | 'golf' | 'leon' | 'small' | 'combi' | 'sedan' | 'coupe' | 'electric' | 'suv' | 'fiat' | 'taxi' | 'bussy' | 'van' | 'post' | 'bus' | 'bus12' | 'sight' | 'moto' | 'motoParked' | 'scooter' | 'scooterParked' | 'bike';
 
 export interface Vehicle {
-  shapes: Shapes;
+  /** what is built here; or the name of a model made elsewhere */
+  shapes?: Shapes;
+  model?: CarModel;
+  /** hip of whoever drives: aside, up, ahead */
+  seat?: [number, number, number];
   /** from the middle to the front axle, its distance to the rear one */
   axle: number;
   base: number;
@@ -26,37 +31,53 @@ export interface Vehicle {
   colors: ColorRepresentation[][];
 }
 
-const PAINT = ['#d9dbdc', '#1e1f22', '#f4f4f2', '#8d9296', '#5c6166', '#2b3e5c', '#7a1f22', '#b7bcc0', '#3e4a3d', '#c3b8a5', '#1d2c48', '#a7a9ac', '#ffffff', '#3a3b3f', '#b5432f'].map((c) => [c]);
-const TAXI = ['#1b1b1d', '#1b1b1d', '#e9eaec', '#b9bdc1', '#1b1b1d', '#2b2c30', '#d4d6d8'].map((c) => [c]);
-const VAN = ['#f4f4f2', '#f4f4f2', '#e9eaec', '#c7cbcf', '#f4f4f2', '#1d2c48'].map((c) => [c]);
+/** as they stand in the streets of Vienna: most of them white, grey or black */
+const MIX: Array<[string, number]> = [['#dadbda', 9], ['#e3e2dd', 4], ['#101113', 8], ['#08090a', 4], ['#4d5156', 6], ['#6f757a', 5], ['#a3a8ac', 6], ['#2b2e32', 5], ['#15223c', 3], ['#22406e', 3], ['#2f5f93', 1], ['#7c1518', 2], ['#a3191b', 2], ['#8b8372', 1], ['#25332b', 1], ['#5b2a22', 1], ['#b9b2a2', 1]];
+// spread out, so that neighbours in the list differ
+const PAINT = MIX.flatMap(([c, n], k) => Array.from({ length: n }, (_, i) => [((i + 0.5) / n + k * 0.0137) % 1, c] as const)).sort((a, b) => a[0] - b[0]).map(([, c]) => [c]);
+const TAXI = ['#0c0d0e', '#0c0d0e', '#dadbda', '#9da2a6', '#0c0d0e', '#2b2e32', '#4d5156'].map((c) => [c]);
+const VAN = ['#dfdfdb', '#dfdfdb', '#d8d9d7', '#b4b8bb', '#dfdfdb', '#15223c', '#2b2e32'].map((c) => [c]);
 // Tier and Bird, as photographed in front of the Burgtor
 const HIRED = ['#1fa99a', '#1fa99a', '#c9ced1'];
 const FRAMES = ['#2b2f33', '#c8c8c4', '#2f5d8a', '#9c2f2a', '#3f6b4c', '#1f1f22'];
 const VESPA = ['#e9e4da', '#7fa3a8', '#9c2f2a', '#1e1f22', '#c3c7c9', '#2f4a3c'];
 
-const car = (s: CarSpec, colors: string[][], many: number, shapes = shapesOf(s), top = 13): Vehicle => ({
-  shapes, axle: s.axles[0], base: s.axles[0] - s.axles[1], front: Math.max(...s.line.map((p) => p[0])), rear: -Math.min(...s.line.map((p) => p[0])), half: s.half, top, accel: 1.7, many, colors,
-});
+/** a car out of a real model */
+const real = (model: CarModel, colors: string[][], many: number, seat: [number, number, number], top = 13): Vehicle => {
+  const { front, rear, half, lo, hi } = sizeOf(model);
+  return { model, seat, axle: front, base: front - rear, front: hi[2], rear: -lo[2], half, top, accel: 1.7, many, colors };
+};
+/** the same on two wheels; `half` with the rider's elbows */
+const thin = (model: CarModel, colors: string[], half: number, top: number, accel: number, many: number): Vehicle => ({ ...real(model, colors.map((c) => [c]), many, [0, 0, 0], top), seat: undefined, half, accel });
 const two = (shapes: Shapes, axle: number, base: number, front: number, rear: number, half: number, top: number, accel: number, many: number, colors: string[][]): Vehicle => ({ shapes, axle, base, front, rear, half, top, accel, many, colors });
 
 export const VEHICLES: Record<VehicleKind, Vehicle> = {
-  golf: car(GOLF, PAINT, 44),
-  combi: car(COMBI, PAINT, 40),
-  sedan: car(SEDAN, PAINT, 36),
-  suv: car(SUV, PAINT, 36),
-  fiat: car(FIAT, PAINT, 20),
-  taxi: car(SEDAN, TAXI, 36, shapesOf(SEDAN, taxiSign(SEDAN))),
-  bussy: car(BUSSY, PAINT, 16),
-  van: car(SPRINTER, VAN, 20, undefined, 12),
-  post: car(SPRINTER, [['#ffcc00']], 10, shapesOf(SPRINTER, postHorn), 12),
+  golf: real('hatch', PAINT, 36, [0.36, 0.6, 0]),
+  leon: real('leon', PAINT, 20, [0.37, 0.58, -0.06]),
+  small: real('c3', PAINT, 16, [0.35, 0.65, 0.02]),
+  combi: real('estate', PAINT, 40, [0.37, 0.6, 0]),
+  sedan: real('mkz', PAINT, 24, [0.38, 0.56, 0.14]),
+  coupe: real('coupe', PAINT, 14, [0.37, 0.53, -0.06]),
+  electric: real('tesla', PAINT, 16, [0.38, 0.55, 0.14]),
+  suv: real('etron', PAINT, 36, [0.37, 0.69, 0]),
+  fiat: real('mini', PAINT, 20, [0.35, 0.47, -0.06]),
+  taxi: real('taxi', TAXI, 36, [0.38, 0.56, 0.14]),
+  bussy: real('bussy', PAINT, 16, [0.47, 0.98, 0.78]),
+  van: real('van', VAN, 20, [0.49, 1.06, 0.93], 12),
+  post: real('van', [['#ffcc00']], 10, [0.49, 1.06, 0.93], 12),
   bus: { shapes: RAMPINI(), axle: 2.02, base: 4.37, front: 4.05, rear: 4.05, half: 1.1, top: 10, accel: 1.1, many: 14, colors: [['#ffffff']] },
   bus12: { shapes: CITARO(), axle: 3.38, base: 5.9, front: 6.04, rear: 6.05, half: 1.28, top: 11, accel: 1.1, many: 8, colors: [['#ffffff']] },
   sight: { shapes: SIGHTSEEING(), axle: 2.9, base: 5.4, front: 5.54, rear: 5.5, half: 1.25, top: 9, accel: 1, many: 4, colors: [['#ffffff']] },
-  moto: two(motoShapes(true), 0.68, 1.28, 0.95, 0.9, 0.36, 12, 1.9, 10, VESPA.map((c) => [c])),
-  motoParked: two(motoShapes(false), 0.68, 1.28, 0.95, 0.9, 0.36, 0, 0, 0, VESPA.map((c) => [c])),
+  moto: thin('vespa', VESPA, 0.4, 12, 1.9, 10),
+  motoParked: thin('vespa', VESPA, 0.4, 0, 0, 0),
   scooter: two(scooterShapes(true), 0.52, 0.98, 0.65, 0.62, 0.3, 5.5, 1.2, 10, HIRED.map((c) => [c])),
   scooterParked: two(scooterShapes(false), 0.52, 0.98, 0.65, 0.62, 0.3, 0, 0, 0, HIRED.map((c) => [c])),
-  bike: two(bicycleShapes(), 0.57, 1.07, 0.92, 0.86, 0.32, 5.6, 1, 22, FRAMES.map((c) => [c])),
+  bike: thin('bike', FRAMES, 0.32, 5.6, 1, 22),
+};
+/** room for `capacity` of a kind; `drives`: with lamps on */
+export const fleetOf = (k: VehicleKind, capacity: number, name: string, floor?: (x: number, z: number) => number, drives = true): Fleet => {
+  const v = VEHICLES[k];
+  return v.model ? new CarMesh(v.model, capacity, name, floor, drives) : new RideMesh(v.shapes!, capacity, name, floor);
 };
 export const lengthOf = (k: VehicleKind) => VEHICLES[k].front + VEHICLES[k].rear;
 

@@ -8,7 +8,7 @@ export interface Answer { url: string; /** [picture][size] */ sizes: Uint8Array[
 
 self.onmessage = async ({ data: q }: MessageEvent<Ask>) => {
   try {
-    const map = await createImageBitmap(await need(q.url, (r) => r.blob()), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    const map = await need(q.url, async (r) => createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
     const sizes: Uint8Array[][] = [];
     for (let i = 0; i < q.many; i++) {
       const c = new OffscreenCanvas(q.side, q.side), x = c.getContext('2d', { willReadFrequently: true })!;
