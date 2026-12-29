@@ -15,6 +15,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); OUT = HERE + '/../public/data
 # triangles at each fineness: body, head, strands of hair
 LODS = ((99999, 99999, 99999), (1500, 1100, 200), (300, 170, 60))
 LEGS = dict(man=(.915, .092, .5, .085), woman=(.865, .088, .475, .08), child=(.6, .066, .325, .06))
+# how much of a picture is hair where spectacles share it
+HAIR_TALL = .75
 TORSO, LEG_L, LEG_R, ARM_L, ARM_R, HEAD = range(6)
 # what may be dyed: t the upper part, b the trousers; s: some of the arms is skin
 F, M = 'woman', 'man'
@@ -113,6 +115,20 @@ def islands(F, n):
         p = q
 
 
+def rooted(im):
+    """the roots of the strands, black in the picture because other hair should hide them, in the colour of the hair beside them"""
+    from scipy.ndimage import distance_transform_edt, gaussian_filter, binary_opening, binary_dilation
+    a = np.asarray(im.convert('RGBA')).astype(float); there = a[..., 3] > 100; light = a[..., :3].max(2)
+    # black hair, and spectacles, are meant to be black
+    if np.median(light[there & (light > 6)]) < 38: return im
+    root = binary_dilation(binary_opening(there & (light < 16), iterations=3), iterations=5) & (light < 40)
+    if not root.any(): return im
+    good = there & ~root & (light > 24); w = gaussian_filter(good.astype(float), 5) + 1e-6
+    soft = np.stack([gaussian_filter(a[..., k] * good, 5) / w for k in range(3)], 2); at = distance_transform_edt(~good, return_distances=False, return_indices=True)
+    near = .5 * soft[at[0], at[1]] + .5 * a[at[0], at[1], :3]
+    a[root, :3] = near[root] * .8; return Image.fromarray(a.round().clip(0, 255).astype('u1'), 'RGBA')
+
+
 def one(src, name, kind, dye):
     d = f'{src}/{name}'; m = f'{d}/m.json'
     if not os.path.exists(m): subprocess.run(['node', HERE + '/read_fbx.mjs', f'{d}/{name}.fbx', m], check=True, capture_output=True)
@@ -122,9 +138,12 @@ def one(src, name, kind, dye):
         if not g['skinned']: continue
         k = len(g['P']) // 3; U.append(np.array(g['uv']).reshape(-1, 2)); l = np.zeros(k, int); idx = np.arange(k) if g['index'] is None else np.array(g['index'])
         for r in g['groups'] or [dict(start=0, count=len(idx), materialIndex=0)]:
-            mat = g['mats'][r['materialIndex']].lower(); l[idx[r['start']:r['start'] + r['count']]] = 2 if 'opacity' in mat else 1 if 'head' in mat else 0
+            mat = g['mats'][r['materialIndex']].lower(); l[idx[r['start']:r['start'] + r['count']]] = 3 if 'glasses' in mat else 2 if 'opacity' in mat else 1 if 'head' in mat else 0
         L.append(l); F.append(idx.reshape(-1, 3) + o); o += k
     U, L, F = map(np.concatenate, (U, L, F)); U = np.stack([U[:, 0], 1 - U[:, 1]], 1); U -= np.floor(U.min(0) * 0)
+    # spectacles have a picture of their own: it lies below that of the hair
+    worn = L == 3; L[worn] = 2
+    if worn.any(): U[(L == 2) & ~worn, 1] *= HAIR_TALL; U[worn] = U[worn] * [.5, 1 - HAIR_TALL] + [0, HAIR_TALL]
     P[:, 1] -= np.quantile(P[:, 1], .002)
     key = np.concatenate([(P * 1e4).round(), (U * 8192).round(), L[:, None]], 1)
     _, i, w = np.unique(key, axis=0, return_index=True, return_inverse=True); w = w.ravel(); N = unit(np.stack([np.bincount(w, N[:, k]) for k in range(3)], 1)); P, U, L, part, u, hand = P[i], U[i], L[i], part[i], u[i], hand[i]; F = w[F]
@@ -164,8 +183,13 @@ def one(src, name, kind, dye):
             if len(t): c = U[t].mean(1); q = a[(c[:, 1] * 1023).astype(int).clip(0, 1023), (c[:, 0] * 1023).astype(int).clip(0, 1023)] / 255.; mean[z] = float(np.median((q ** 2.2) @ [.2126, .7152, .0722]))
     fresh = '--pictures' in sys.argv or not os.path.exists(OUT + name + '.webp')
     if fresh: pair.save(OUT + name + '.webp', quality=82, method=5)
-    hair = glob.glob(f'{d}/*_opacity_color.tga')
-    if fresh and hair and (L == 2).any(): Image.open(hair[0]).convert('RGBA').resize((512, 512), Image.LANCZOS).save(OUT + name + '-hair.webp', quality=80, method=6, exact=True)
+    hair = sorted(glob.glob(f'{d}/*_opacity_color.tga'), key=lambda f: 'glasses' in f)
+    if fresh and hair and (L == 2).any():
+        strands = rooted(Image.open(hair[0])).convert('RGBA')
+        if worn.any():
+            tall = round(512 * HAIR_TALL); both = Image.new('RGBA', (512, 512)); both.paste(strands.resize((512, tall), Image.LANCZOS), (0, 0))
+            both.paste(Image.open(hair[1]).convert('RGBA').resize((256, 512 - tall), Image.LANCZOS), (0, tall)); strands = both
+        strands.resize((512, 512), Image.LANCZOS).save(OUT + name + '-hair.webp', quality=80, method=6, exact=True)
     # colours from afar: the middle of what is seen of each part
     body, head = (np.asarray(pair)[:, k * 1024:(k + 1) * 1024] for k in (0, 1)); far = []
     for mask, a in (((L == 0) & (part >= 3) & ~hand | (L == 0) & (part == 0) & (P[:, 1] > hip * 1.25), body), ((L == 0) & ((part == 1) | (part == 2)) & (P[:, 1] > hip * .25), body), ((L == 1) & (P[:, 2] > np.quantile(P[L == 1, 2], .7)) & (P[:, 1] > joints['neck'][0] + .02), head), ((L == 1) & (P[:, 1] > P[:, 1].max() - .06), head), ((L == 0) & (P[:, 1] < .06), body)):
