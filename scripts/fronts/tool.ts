@@ -84,7 +84,7 @@ function faults(plan: FrontPlan, home: string): string[] {
     if (l.edges.some((e) => e < 0 || e >= n)) return [...out, `line ${k}: the outline has only edges 0 to ${n - 1}`];
     const top = Math.max(...l.edges.flatMap((e) => roofs.models.get(keys[i])!.outline[0][e].spans.flatMap((s) => [s.ya, s.yb])));
     if (top - plan.top > 2.5 && !plan.clear) out.push(`? line ${k}: walls of the roof model go on to ${top.toFixed(1)}, ${(top - plan.top).toFixed(1)} m above top`);
-    if (plan.top - top > 2.5) out.push(`? line ${k}: top is ${(plan.top - top).toFixed(1)} m above the walls of the roof model (${top.toFixed(1)}): nothing behind it`);
+    if (plan.top - top > 2.5 && !(plan.back && [plan.back.line].flat().includes(k) && plan.back.down > plan.top - top)) out.push(`? line ${k}: top is ${(plan.top - top).toFixed(1)} m above the walls of the roof model (${top.toFixed(1)}): nothing behind it`);
   }
   const lines = layLines(plan, ring, toRing);
   lines.slice(1).forEach((l, k) => { const gap = Math.hypot(l.a[0] - lines[k].b[0], l.a[1] - lines[k].b[1]); if (gap > 0.6) out.push(`lines ${k} and ${k + 1} are ${gap.toFixed(1)} m apart: wrong order, or an edge is missing`); });

@@ -1190,8 +1190,7 @@ const arm = new Part();
   lamp.limb(IRON, [0, 0, 0], [0, -0.16, 0], 0.012, 0.012, 4); lamp.lathe(IRON, [[0.24, -0.4], [0.25, -0.36], [0.1, -0.24], [0.1, -0.19], [0.02, -0.14]], 0, 0, ...four); lamp.lathe('glow#c98f3e', [[0.1, -0.9], [0.21, -0.4]], 0, 0, ...four); lamp.lathe(IRON, [[0.01, -1.02], [0.05, -0.96], [0.115, -0.93], [0.115, -0.89]], 0, 0, ...four);
   for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + (i * Math.PI) / 2; lamp.limb(IRON, [Math.sin(a) * 0.105, -0.9, Math.cos(a) * 0.105], [Math.sin(a) * 0.22, -0.39, Math.cos(a) * 0.22], 0.012, 0.012, 4); }
   q.add(lamp, gx + 0.12, 4.96, Z + 1.34);
-  // clear of the shop zone's own frames, which stand out 0.3 m
-  p.add(q, x0, 0, 0.25);
+  p.add(q, x0, 0, 0);
 }
 
 // ---------------------------------------------------------------- the three masts before the left wing of the square

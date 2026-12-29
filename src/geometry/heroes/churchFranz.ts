@@ -7,6 +7,9 @@ const WHITE = '#efede6';
 const LIME = '#f1f0ea';
 const GREY = '#9a9fa8';
 const CREAM = '#e6dcc4';
+/** the portal is a paler, greyer white than the gable (photographs beside the same wall) */
+const PORTAL = '#dedbd2';
+const TRIM = '#d3cec2';
 const STATUE = '#d8cfbb';
 const TILE = 'tile:#7c4a3a';
 const TILE_RED = 'tile:#a8553c';
@@ -120,28 +123,28 @@ function portal(k: Kit) {
   k.box('#b9b2a4', -w - 0.4, w + 0.4, 0.2, 0.36, 0, d + 0.9);
   const door: Opening = { x: 0, y: 0.35, w: 2.7, h: 4.4, top: 'round', fill: '#241f1a', deep: 1.1 };
   k.at(0, 0, d, 0, () => {
-    k.wall(CREAM, -w, w, 0.3, 5.5, 0, [door]);
-    k.surround('#d9ccaa', door, 0.36, 0, 0.16, true);
-    k.box('#d9ccaa', -1.8, -1.3, 3.1, 3.35, -0.2, 0.22);
-    k.box('#d9ccaa', 1.3, 1.8, 3.1, 3.35, -0.2, 0.22);
-    k.slab('#d9ccaa', [[-0.28, 4.6], [0.28, 4.6], [0.4, 5.5], [-0.4, 5.5]], 0, 0.42);
+    k.wall(PORTAL, -w, w, 0.3, 5.5, 0, [door]);
+    k.surround(TRIM, door, 0.36, 0, 0.16, true);
+    k.box(TRIM, -1.8, -1.3, 3.1, 3.35, -0.2, 0.22);
+    k.box(TRIM, 1.3, 1.8, 3.1, 3.35, -0.2, 0.22);
+    k.slab(TRIM, [[-0.28, 4.6], [0.28, 4.6], [0.4, 5.5], [-0.4, 5.5]], 0, 0.42);
     for (const s of [-1, 1]) {
       k.box('#3a332c', s * 1.05 - 0.28, s * 1.05 + 0.28, 0.35, 3.3, -1.1, -0.4);
-      k.pilaster(CREAM, s * 2.5, 0.35, 5.2, 0.72, 0, 0.24, 'tuscan');
+      k.pilaster(PORTAL, s * 2.5, 0.35, 5.2, 0.72, 0, 0.24, 'tuscan');
     }
   });
   const p: V2[] = [[-w, 0], [-w, d], [w, d], [w, 0]];
-  for (const x of [-w, w]) k.at(x, 0, d / 2, x < 0 ? -Math.PI / 2 : Math.PI / 2, () => k.wall(CREAM, -d / 2, d / 2, 0.3, 5.5, 0, []));
-  k.mould(CREAM, p, [[0.26, 5.2], [0.26, 5.4], [0.32, 5.45], [0.2, 5.5], [0.2, 5.85]]);
-  k.edges(p, false, (l) => { for (let x = -l / 2 + 0.2; x < l / 2; x += 0.95) for (const e of [-0.1, 0.05]) k.box(CREAM, x + e, x + e + 0.09, 5.48, 5.8, 0.2, 0.28); });
-  k.mould(CREAM, p, cornice(0.55, 5.85, 6.25));
+  for (const x of [-w, w]) k.at(x, 0, d / 2, x < 0 ? -Math.PI / 2 : Math.PI / 2, () => k.wall(PORTAL, -d / 2, d / 2, 0.3, 5.5, 0, []));
+  k.mould(PORTAL, p, [[0.26, 5.2], [0.26, 5.4], [0.32, 5.45], [0.2, 5.5], [0.2, 5.85]]);
+  k.edges(p, false, (l) => { for (let x = -l / 2 + 0.2; x < l / 2; x += 0.95) for (const e of [-0.1, 0.05]) k.box(PORTAL, x + e, x + e + 0.09, 5.48, 5.8, 0.2, 0.28); });
+  k.mould(PORTAL, p, cornice(0.55, 5.85, 6.25));
   k.deck(COPPER, [[-w - 0.55, -0.1], [-w - 0.55, d + 0.55], [w + 0.55, d + 0.55], [w + 0.55, -0.1]], 6.27);
-  k.pediment(CREAM, CREAM, -w - 0.5, w + 0.5, 6.25, 1.5, d + 0.05, d + 0.6, 0.2);
+  k.pediment(PORTAL, PORTAL, -w - 0.5, w + 0.5, 6.25, 1.5, d + 0.05, d + 0.6, 0.2);
   for (const s of [-1, 1]) {
     k.roof(COPPER, [[s * (w + 0.7), 6.42, d + 0.68], [0, 7.98, d + 0.68], [0, 7.98, 0], [s * (w + 0.7), 6.42, 0]]);
-    k.box(CREAM, s * 2.75 - 0.24, s * 2.75 + 0.24, 6.3, 6.95, d - 0.4, d + 0.2);
+    k.box(PORTAL, s * 2.75 - 0.24, s * 2.75 + 0.24, 6.3, 6.95, d - 0.4, d + 0.2);
   }
-  k.box(CREAM, -0.75, 0.75, 7.8, 8.25, d - 0.6, d + 0.35);
+  k.box(PORTAL, -0.75, 0.75, 7.8, 8.25, d - 0.6, d + 0.35);
 }
 
 function front(k: Kit) {

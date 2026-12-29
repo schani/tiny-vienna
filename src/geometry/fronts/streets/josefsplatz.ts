@@ -102,10 +102,10 @@ const mid = [2, 3, 4];
 /** green awning between two places of the yellow house, metres from its left end */
 const yellow = (a: number, b: number, y: number, o: { d: number; drop: number; valance: number }): FrontMember[] => {
   const at = own.YELLOW.wins.map((x) => x / own.YELLOW.length), k = (x: number) => spot(at, x / own.YELLOW.length);
-  return [{ is: 'awning', line: 3, over: [k(a), k(b)], y, z: 0.49, awning: { m: '#2c7a5a', cut: 'scallops', ...o } }];
+  return [{ is: 'awning', line: 3, over: [k(a), k(b)], y, z: 0.24, awning: { m: '#2c7a5a', cut: 'scallops', ...o } }];
 };
 const MICHAELER: FrontPlan = {
-  house: 'r2498898', photos: ['commons:Michaelerplatz 6-IMG 9150.JPG', 'commons:Wien 01 Reitschulgasse a.jpg', 'commons:Wien-Innenstadt, die Reitschulgasse und Turm der Michaelerkirche.JPG', 'commons:Wien-Habsburggasse.jpg'],
+  house: 'r2498898', bare: [9, 10], photos: ['commons:Michaelerplatz 6-IMG 9150.JPG', 'commons:Wien 01 Reitschulgasse a.jpg', 'commons:Wien-Innenstadt, die Reitschulgasse und Turm der Michaelerkirche.JPG', 'commons:Wien-Habsburggasse.jpg'],
   shop: 5.35, top: 20.6, base: '#d9d6cd', wall: '#cdc1a4', trim: '#a8a190', rough: '#cbbfa2', sashes: 'sash#e2e2dd',
   lines: [{ edges: [4, 5], at: front, out: [[1.5, 4.5, 0.06]] }, { edges: [6], n: 9, pad: [2.15, 1.87] }, { edges: [7], n: 9, pad: [2.6, 2.15] }, { edges: [9, 10], at: own.YELLOW.wins.map((x) => x / own.YELLOW.length) }],
   rows: [

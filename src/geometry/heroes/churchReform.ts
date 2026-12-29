@@ -1,10 +1,11 @@
 import type { Kit, Opening, V2, V3 } from './churchKit';
 import { band, cornice, flags, rect } from './churchKit';
 
-const YELLOW = '#dcb157';
-const GROOVE = '#c1963f';
-const CREAM = '#ead9aa';
-const PALE = '#ecd694';
+// three photographs with a white house in the same shade beside it; the pilasters are only a little paler than the wall
+const YELLOW = '#ddb976';
+const GROOVE = '#c6a05e';
+const CREAM = '#e6d5a9';
+const PALE = '#e2c78c';
 const STONE = '#b9b3a3';
 const BARE = '#cfc3a4';
 const COPPER = '#6d9a80';
@@ -62,8 +63,8 @@ function front(k: Kit) {
   k.box(STONE, -0.2, 0.2, 9.7, 10.7, 0, 0.34);
   // giant Ionic pilasters
   for (const x of [-7.25, -3.35, 3.35, 7.25]) {
-    k.box(CREAM, x - 0.72, x + 0.72, 0.2, 1.5, 0, 0.42);
-    k.pilaster(CREAM, x, 1.5, 11.5, 1.05, 0, 0.3, 'ionic', STONE);
+    k.box(PALE, x - 0.72, x + 0.72, 0.2, 1.5, 0, 0.42);
+    k.pilaster(PALE, x, 1.5, 11.5, 1.05, 0, 0.3, 'ionic', STONE);
     for (const u of [-0.3, 0, 0.3]) k.box(CREAM, x + u - 0.08, x + u + 0.08, 12, 12.35, 0, 0.42);
   }
   k.box(YELLOW, -HALF, HALF, 11.5, 12.7, 0, 0.32);
@@ -184,7 +185,7 @@ function body(k: Kit) {
       k.surround(CREAM, door, 0.22, 0, 0.1, true);
       k.box(IRON, door.x - 0.6, door.x + 0.6, 0.3, 2.8, 0, 0.03);
     }
-    for (const x of s > 0 ? [-4.4, 4.4, 14.3] : [-14.3, -4.4, 4.7]) k.pilaster(CREAM, x, 0.2, 11.6, 0.9, 0, 0.14);
+    for (const x of s > 0 ? [-4.4, 4.4, 14.3] : [-14.3, -4.4, 4.7]) k.pilaster(PALE, x, 0.2, 11.6, 0.9, 0, 0.14);
     k.box(CREAM, a, b, 0.2, 0.9, 0, 0.1);
     k.mould(CREAM, [[a, 0], [b, 0]], cornice(0.35, 11.6, 12.4));
   });

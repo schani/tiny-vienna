@@ -120,13 +120,20 @@ export async function showCover(renderer: THREE.WebGLRenderer): Promise<void> {
   const store = new THREE.WebGLRenderTarget(ROW * TILE, Math.ceil(count / ROW) * TILE, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
   renderer.initRenderTarget(store);
   const fine = store.texture;
+  const gl = renderer.getContext() as WebGL2RenderingContext, raw = (renderer.properties.get(fine) as { __webglTexture: WebGLTexture }).__webglTexture;
   for (let n = 0; n < count; n += ROW * STRIP) {
     const high = Math.min(STRIP, Math.ceil((count - n) / ROW)), row = ROW * TILE, picture = new Uint8Array(row * high * TILE);
     for (let k = n; k < Math.min(count, n + ROW * high); k++) {
       const to = (((k - n) / ROW) | 0) * TILE * row + (k % ROW) * TILE;
       for (let v = 0; v < TILE; v++) picture.set(tiles.subarray((k * TILE + v) * TILE, (k * TILE + v + 1) * TILE), to + v * row);
     }
-    renderer.copyTextureToTexture(new THREE.DataTexture(picture, row, high * TILE, THREE.RedFormat, THREE.UnsignedByteType), fine, null, new THREE.Vector2(0, (n / ROW) * TILE));
+    // not by copyTextureToTexture: it asks the card for its settings and so waits each time until all it was given before is done
+    renderer.state.activeTexture(gl.TEXTURE0);
+    renderer.state.bindTexture(gl.TEXTURE_2D, raw);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, (n / ROW) * TILE, row, high * TILE, gl.RED, gl.UNSIGNED_BYTE, picture);
     if (due()) await breath();
   }
 
