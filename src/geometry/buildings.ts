@@ -2223,7 +2223,7 @@ export function buildBuildings(
         }
         if (!streetEdges.has(e) && !b.isPart && yMin < 1 && !facade?.features?.length) {
           const [main] = [...edge.spans].sort((p, q) => q.b - q.a - (p.b - p.a));
-          if (main.b - main.a > 0.9) clutter.push({ p: p1, q: p2, y0: yMin, y1: Math.min(main.ya, main.yb), building: idx, axes: edge.party ? null : [bays[e][0] * cols, bays[e][1] * cols], gaps });
+          if (main.b - main.a > 0.9) clutter.push({ p: p1, q: p2, y0: yMin, y1: Math.min(main.ya, main.yb), building: idx, axes: edge.party ? null : [bays[e][0] * cols, bays[e][1] * cols], gaps, above: gfTop });
         }
         if (edge.party && !streetEdges.has(e)) addProfiledWall(backMb, p1, p2, yMin, edge, blank, idx, [0, 0], 8);
         else {
@@ -2295,7 +2295,7 @@ export function buildBuildings(
         ring.forEach((p1, e) => {
           const p2 = ring[(e + 1) % ring.length];
           const tops = edges[e].spans.map((s) => Math.min(s.ya, s.yb));
-          if (tops.length && yMin < 1) clutter.push({ p: p1, q: p2, y0: yMin, y1: Math.min(...tops), building: idx, axes: [courtBays[e][0] * cols, courtBays[e][1] * cols], gaps });
+          if (tops.length && yMin < 1) clutter.push({ p: p1, q: p2, y0: yMin, y1: Math.min(...tops), building: idx, axes: [courtBays[e][0] * cols, courtBays[e][1] * cols], gaps, above: gfTop });
           addProfiledWall(upperMb, p1, p2, yMin, edges[e], wallCol.clone().multiplyScalar(0.9), idx, courtBays[e], courtScales[e], PLAIN + (yMin - foot) / courtScales[e], cols, { reach: courtReach[e] });
         });
         addEaves(trimQuad, fineQuad, ring, edges, () => false, wallCol.clone().multiplyScalar(0.95), { reach: 0.14, height: 0.14, moulded: false, gutter: () => true });
