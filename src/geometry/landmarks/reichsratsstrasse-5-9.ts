@@ -9,6 +9,7 @@ import { arches, balcony, belt, cornice, post, row, shield, type Bay } from './a
 import { groin, paving, pier, walk, WHITE, type Paint, type Pier, type Stone } from './arkaden/passage';
 import { blocks, bracket, clearStamps, stamp } from './palais-ephrussi/kit';
 import { crest, cupola } from './arkaden/roofs';
+import { backs } from '../heroes/backs';
 import { COURTS, EAST, FACES, NORTH, REAR } from './reichsratsstrasse-5-9/plan';
 
 /**
@@ -342,7 +343,7 @@ export default (data: CityData): HeroModuleResult => {
   for (const c of COURTS) p.volume(c, 0, 0.24, '#a29c90', null);
   const group = new THREE.Group();
   group.name = 'reichsratsstrasse-5-9';
-  group.add(...meshes(p, data, 'context-1163'));
+  group.add(...backs(meshes(p, data, 'context-1163')));
   clearStamps();
   return { group, emissiveMaterials: litSkins(), skipIds: [] };
 };

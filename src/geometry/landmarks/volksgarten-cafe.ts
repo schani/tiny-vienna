@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { backs } from '../heroes/backs';
 import type { CityData } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, meshes, Part } from '../heroes/iconicKit';
@@ -27,7 +28,7 @@ export function cafe(): Part {
 
 export default (data: CityData): HeroModuleResult => {
   const house = new THREE.Group();
-  const parts = meshes(cafe(), data, 'volksgarten-cafe');
+  const parts = backs(meshes(cafe(), data, 'volksgarten-cafe'));
   keepClean(data);
   // the court lies 0.7 m below the street: keep the walls as they are and let the ground cut them
   for (const m of parts) m.userData.rigid = true;

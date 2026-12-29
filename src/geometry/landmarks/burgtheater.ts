@@ -7,6 +7,7 @@ import { mirror } from './burgtheater/kit';
 import { rear, rearMiddle } from './burgtheater/rear';
 import { auditorium, lowRoofs, stage } from './burgtheater/stage';
 import { lettering, wing } from './burgtheater/wings';
+import { backs } from '../heroes/backs';
 import info from './burgtheater.json';
 
 /**
@@ -33,6 +34,6 @@ export default (data: CityData): HeroModuleResult => {
   const p = new Part();
   p.add(house(), -637.88 + AXIS * c, 0, -467.5 - AXIS * n, Math.atan2(n, c));
   const group = new THREE.Group();
-  group.add(...meshes(p, data, 'burgtheater'));
+  group.add(...backs(meshes(p, data, 'burgtheater'), 1.2));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };

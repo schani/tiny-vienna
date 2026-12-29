@@ -4,6 +4,7 @@ import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, meshes, Part } from '../heroes/iconicKit';
 import info from './palais-hansen.json';
 import { fronts } from './palais-hansen/fronts';
+import { backs } from '../heroes/backs';
 import { roofs } from './palais-hansen/roofs';
 
 /**
@@ -18,6 +19,6 @@ export default (data: CityData): HeroModuleResult => {
   for (const p of [fronts(), roofs()]) house.add(p, ...AT);
   const group = new THREE.Group();
   group.name = 'palais-hansen';
-  group.add(...meshes(house, data, info.replaces[0]));
+  group.add(...backs(meshes(house, data, info.replaces[0]), 1));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };

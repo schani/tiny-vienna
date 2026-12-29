@@ -1,6 +1,7 @@
 import earcut from 'earcut';
 import type { Pt2 } from '../../../types';
 import type { V3 } from '../../heroes/iconicKit';
+import { groundHeight, landmarkLift } from '../../terrain';
 
 /**
  * The bastion's open ground: plan of the city's surface map, heights of its laser ground model (data.wien.gv.at, CC BY 4.0).
@@ -80,7 +81,10 @@ export const LANE: Pt2[][] = [
 export const ROUND: Pt2[][] = [
   [[-591.12, -703.24], [-591.44, -702.6], [-591.63, -701.9], [-591.7, -701.19], [-591.61, -700.44], [-591.33, -699.73], [-590.94, -699.04], [-590.42, -698.41], [-589.58, -697.63], [-587.5, -696.01], [-585.49, -698.51], [-586.11, -699.04], [-586.35, -699.48], [-586.45, -699.94], [-586.45, -700.4], [-586.32, -701.13], [-586.07, -701.76], [-589.68, -704.64], [-590.77, -703.81]],
 ];
+/** foot of the ramp on its east side: here the pavement climbs along with it, up to the houses */
+const RAMP_SIDE: Pt2[] = [[-521.27, -644.92], [-520.87, -646.06], [-520.9, -647.23], [-521.32, -648.29], [-525.31, -654.61], [-526.31, -655.96], [-529.44, -659.03]];
 export const PAVE: Pt2[][] = [
+  [...RAMP_SIDE, [-529.48, -659.21], [-528.61, -660.0], [-526.98, -658.38], [-524.38, -660.32], [-524.19, -660.27], [-523.6, -659.5], [-523.6, -659.42], [-516.45, -649.55], [-520.07, -644.95]],
   [[-565.87, -683.33], [-565.32, -684.02], [-564.77, -684.73], [-567.99, -687.32], [-569.09, -685.91]],
   [[-572.59, -688.71], [-569.09, -685.91], [-568.93, -686.12], [-567.99, -687.32], [-571.47, -690.12]],
   [[-546.89, -713.99], [-545.11, -714.69], [-546.22, -716.95], [-546.6, -717.73], [-547.61, -717.24], [-550.28, -720.26], [-551.54, -719.17]],
@@ -216,6 +220,7 @@ export const WALL = [
 ];
 /** kerbs between flags and cobbles */
 export const KERBS: Pt2[][] = [
+  RAMP_SIDE,
   [[-569.06, -685.94], [-569.09, -685.91], [-565.87, -683.33], [-565.84, -683.37]],
   [[-572.56, -688.74], [-572.59, -688.71], [-569.09, -685.91], [-569.06, -685.94]],
   [[-544.37, -716.04], [-544.34, -715.98], [-543.84, -716.95], [-543.14, -717.81], [-542.59, -718.27], [-541.98, -718.65], [-541.32, -718.94], [-532.88, -723.21], [-532.9, -723.25]],
@@ -236,14 +241,36 @@ export const UNDER: Pt2[] = [[-527.06, -644.95], [-527.03, -644.7], [-527.3, -64
 export const [X0, Z0, STEP] = [-598, -758, 2];
 const H = GRID.map((l) => Array.from({ length: l.length / 2 }, (_, i) => parseInt(l.slice(2 * i, 2 * i + 2), 36) / 100 - 2));
 
-/** height of the open ground on and round the bastion, street at 0.2 */
-export function ground(x: number, z: number): number {
+/** height of the open ground on and round the bastion as surveyed, street at 0.2 */
+function surveyed(x: number, z: number): number {
   const u = Math.max(0, Math.min(H[0].length - 1.001, (x - X0) / STEP));
   const v = Math.max(0, Math.min(H.length - 1.001, (z - Z0) / STEP));
   const [i, j] = [u | 0, v | 0];
   const [a, b] = [u - i, v - j];
   return (H[j][i] * (1 - a) + H[j][i + 1] * a) * (1 - b) + (H[j + 1][i] * (1 - a) + H[j + 1][i + 1] * a) * b;
 }
+/** where the bastion runs out into the street without a wall, and how high that is paved: foot of the slope at the Ring, foot of the ramp */
+const OPEN: Array<{ line: Pt2[]; paved: number }> = [
+  { line: [[-541.47, -756.12], [-575.56, -729.16]], paved: 0.33 },
+  { line: [[-526.15, -644.49], [-524.63, -644.46], [-521.67, -644.39], [-520.07, -644.95]], paved: 0.22 },
+];
+const REACH = 3;
+/** the same, but drawn towards the ground of the app where the two meet */
+export function ground(x: number, z: number): number {
+  const y = surveyed(x, z), lift = landmarkLift('moelkerbastei');
+  if (lift === undefined) return y;
+  let [near, at] = [REACH, y];
+  for (const { line, paved } of OPEN)
+    for (let i = 0; i + 1 < line.length; i++) {
+      const [[ax, az], [bx, bz]] = [line[i], line[i + 1]], [dx, dz] = [bx - ax, bz - az];
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+      const [px, pz] = [ax + dx * t, az + dz * t], d = Math.hypot(px - x, pz - z);
+      if (d < near) [near, at] = [d, groundHeight(px, pz) - lift + paved];
+    }
+  return at + (y - at) * (near / REACH);
+}
+/** end of the slope towards the house beside it: a wall as high as the ground behind it */
+export const SLOPE_END: Pt2[] = [[-534.18, -750.18], [-535.7, -748.7], [-535.93, -748.7], [-541.47, -756.12]];
 
 /** part of a ring on one side of a line parallel to an axis */
 function half(ring: Pt2[], axis: 0 | 1, at: number, above: boolean): Pt2[] {

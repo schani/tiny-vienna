@@ -15,7 +15,7 @@ await build({
   stdin: {
     resolveDir: join(root, 'src'),
     contents: `export * from './geometry/life/people'; export { buildWalkMap } from './geometry/life/walkmap'; export { buildTraffic } from './geometry/life/traffic'; export { poseNow, soleInWorld } from './geometry/life/gait';
-      export { setLifeView } from './geometry/life/kit'; export { bodyClock, G, GLIDES, POSE, P } from './geometry/life/bodyMesh'; export { SCENE_SPOTS } from './geometry/scenes/folk';${GROUND}`,
+      export { setLifeView } from './geometry/life/kit'; export { bodyClock, G, GLIDES, POSE, P } from './geometry/life/bodyMesh'; export { SCENE_SPOTS } from './geometry/scenes/folk'; export { belowAt } from './geometry/below';${GROUND}`,
   },
   bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error', plugins: [await groundFiles(root)],
 });
@@ -51,7 +51,10 @@ let lows = 0;
 /** in which arcade is one? */
 const floors = Object.entries(walks).flatMap(([key, { open }]) => open.map((r) => [key, r, Math.min(...r.map((p) => p[0])), Math.max(...r.map((p) => p[0])), Math.min(...r.map((p) => p[1])), Math.max(...r.map((p) => p[1]))]));
 const under = (x, z) => floors.find(([, r, x0, x1, z0, z1]) => x > x0 && x < x1 && z > z0 && z < z1 && r.reduce((c, a, i) => { const b = r[(i + 1) % r.length]; return a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0] ? !c : c; }, false))?.[0];
-const covered = {};
+const covered = {}, adrift = {};
+let lost = 0;
+/** people of the street where the model of a stairway, a bastion or a pit has its ground elsewhere: in the air or in the earth */
+const offGround = (x, z) => { const at = M.belowAt(x, z), y = grid.height(x, z); return at && !at.river && y < 1 && Math.abs(at.y - y - M.groundHeight(x, z)) > 0.45; };
 for (let n = 0; n < +seconds / dt; n++) {
   const zoom = zoomAt(n * dt), px = pixels(zoom);
   M.setLifeView(inside, zoom < 2.1, zoom);
@@ -74,6 +77,7 @@ for (let n = 0; n < +seconds / dt; n++) {
     now.push(w);
     if (!w.seat && !crowd.open(low, w.x, w.z, 1 | 16 | 32)) inWalls++, (walled[`${low ? 'low' : 'street'} ${Math.round(w.x / 4) * 4} ${Math.round(w.z / 4) * 4}`] ??= 0), walled[`${low ? 'low' : 'street'} ${Math.round(w.x / 4) * 4} ${Math.round(w.z / 4) * 4}`]++;
     if (low) lows++;
+    else if (!w.seat && n % 10 === 0 && offGround(w.x, w.z)) lost += 10, (adrift[`${Math.round(w.x / 4) * 4} ${Math.round(w.z / 4) * 4}`] ??= 0), adrift[`${Math.round(w.x / 4) * 4} ${Math.round(w.z / 4) * 4}`]++;
     else if (n % 30 === 0) { const key = under(w.x, w.z); if (key) covered[key] = (covered[key] ?? 0) + 0.5 / +seconds; }
     const at = w.slot * M.POSE, raw = w.mesh.p;
     const p = M.poseNow(raw, at, w.limbs), [x, z, yaw] = [p[M.P.X], p[M.P.Z], Math.atan2(p[M.P.SIN], p[M.P.COS])];
@@ -141,5 +145,6 @@ console.log(`crowd.update ${(spent / frames).toFixed(2)} ms of processor a frame
 console.log(`off the streets ${((100 * lows) / seen).toFixed(0)} %; up or down over 20 cm a frame: ${leaps.length}`, JSON.stringify(leaps.slice(0, 12)));
 console.log('on average in arcades and passages:', JSON.stringify(Object.fromEntries(Object.entries(covered).map(([k, v]) => [k, +v.toFixed(1)]))));
 console.log('hips over 30 cm too low:', JSON.stringify(Object.entries(sunk).sort((a, b) => b[1][0] - a[1][0]).slice(0, 14)));
+console.log(`in the air or in the earth: ${((100 * lost) / seen).toFixed(3)} % of the time`, JSON.stringify(Object.entries(adrift).sort((a, b) => b[1] - a[1]).slice(0, 8)));
 console.log('most in walls:', JSON.stringify(Object.entries(walled).sort((a, b) => b[1] - a[1]).slice(0, 8)));
 process.exit(0);

@@ -100,5 +100,5 @@ export default (data: CityData): HeroModuleResult => {
   p.limb('#8b8e8d', [-279.9, 16.4, 679.6], [-279.9, 19.4, 679.6], 0.03, 0.02, 5);
   // palms on the terrace
   for (let i = 0; i < 9; i++) { const [x, z] = along(N2, W1, 5.3 + i * 2.7, -0.95); p.lathe('#6a6660', [[0.2, 13.12], [0.26, 13.5], [0.22, 13.5]], x, z, 8); p.limb('#6b5a45', [x, 13.5, z], [x, 14.2, z], 0.05, 0.04, 5); p.detail(0.08, () => { for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2 + i; const g: [number, number, number] = [x + Math.cos(a) * 0.32, 14.5, z + Math.sin(a) * 0.32]; p.limb('#4d6b3a', [x, 14.2, z], g, 0.035, 0.03, 4); p.limb('#4d6b3a', g, [x + Math.cos(a) * 0.62, 14.28, z + Math.sin(a) * 0.62], 0.03, 0.006, 4); } }); }
-  return done('verkehrsbuero', p, data, 'context-1658');
+  return done('verkehrsbuero', p, data, 'context-1658', 0.35);
 };

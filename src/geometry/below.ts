@@ -11,6 +11,8 @@ interface Place {
   /** surface at a place, the highest that somebody whose feet are at `from` can step on */
   level: (x: number, z: number, from?: number) => Floor | undefined;
   river?: boolean;
+  /** boxes of the openings that the model fills in the street */
+  pits?: Array<Place['box']>;
   /** is it the street beside stairs? */
   street?: (x: number, z: number) => boolean;
   /** is there a wall within `r` between feet and head? */
@@ -73,6 +75,7 @@ async function read(): Promise<void> {
     const lift = landmarkLift(key) ?? 0;
     return {
       box: around(cuts, by),
+      pits: cuts.map((c) => around([c], 0.5)),
       level: (x, z, from) => {
         const at = level(x, z, from === undefined ? undefined : from - lift);
         return at && { y: at.y + lift, kind: at.kind };
@@ -96,6 +99,9 @@ async function read(): Promise<void> {
     ...steps.map((s): Place => ({ ...s, wall: none })),
   ];
 }
+
+/** Where models have ground of their own in the place of the street: boxes to look through. */
+export const pits = (): Array<Place['box']> => (places ?? []).flatMap((p) => p.pits ?? []);
 
 const near = (x: number, z: number): Place[] => (places ?? []).filter(({ box: [x0, z0, x1, z1] }) => x > x0 && x < x1 && z > z0 && z < z1);
 const NO_WAY = new Set(['water', 'wall']);

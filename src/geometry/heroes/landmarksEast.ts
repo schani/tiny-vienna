@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { BuildingRecord, CityData } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
 import { buildDomus, buildJesuitenkolleg } from './alteUniversitaet';
+import { backs } from './backs';
 import { buildGriechenkirche } from './griechenkirche';
 import { buildHotelImperial } from './hotelImperial';
 import { litSkins, meshes, type Part } from './iconicKit';
@@ -34,8 +35,8 @@ const RONACHER = ['w33720936', 'w1039514308', 'w1039514309', 'w1039514310', 'w10
 export function buildLandmarksEast(data: CityData, only?: string): HeroModuleResult {
   const root = new THREE.Group();
   root.name = 'hero-landmarks-east';
-  for (const [name, build] of BUILDINGS) if (!only || name === only) root.add(...meshes(build(), data));
-  if (!only || only === 'Ronacher') root.add(...meshes(buildRonacher(), data, RONACHER[0]));
+  for (const [name, build] of BUILDINGS) if (!only || name === only) root.add(...(name === 'Imperial' ? meshes(build(), data) : backs(meshes(build(), data), name === 'Neue Aula' ? 0.12 : undefined)));
+  if (!only || only === 'Ronacher') root.add(...backs(meshes(buildRonacher(), data, RONACHER[0])));
   const names = new Set(BUILDINGS.map(([name]) => name));
   return { group: root, emissiveMaterials: litSkins(), skipIds: RONACHER, skipPredicate: (b) => names.has(b.name) || b.name === 'Ronacher' || terrace(b) };
 }

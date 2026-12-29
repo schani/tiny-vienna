@@ -1,0 +1,52 @@
+{
+  "about": "Ways where models have ground of their own (src/geometry/below.ts), set right after the check `node scripts/check_rims.mjs 0.08 ways`. For the network with all other sets in it. cut: ways taken out, by their ends: through walls and beds, down the wall of the Mölkerbastei, across the Wien, over the gangways of the landing stages. edges: [a, b, kind, roadWidth, density, pts] like walkEdges, negative numbers are the new nodes. uses: what each new edge is.",
+  "base": {"nodes": 6280, "edges": 8608},
+  "nodes": [[348.0, -669.7]],
+  "cut": [
+    [4186,4187],
+    [4187,4216],
+    [4216,4217],
+    [4245,4233],
+    [4218,4219],
+    [4220,4221],
+    [4223,4224],
+    [4855,4856],
+    [5055,4856],
+    [3159,4582],
+    [4582,4583],
+    [3680,6129],
+    [5627,5628],
+    [5628,5630],
+    [5635,5633],
+    [5636,3700],
+    [5631,3696],
+    [4035,4036],
+    [5619,5620],
+    [5275,5620],
+    [4467,4809],
+    [4811,4469],
+    [6076,4811]
+  ],
+  "edges": [
+    [4186,4187,0,0,3.5,[[337.99,-698.72],[337.3,-698.55],[333.5,-701.2],[332.3,-702.2],[331.3,-700.6],[328.14,-696.59]]],
+    [4187,4216,0,0,3.5,[[328.14,-696.59],[324.56,-690.57]]],
+    [4216,4217,0,0,3.5,[[324.56,-690.57],[323.6,-690.7],[319.9,-684.7],[320.58,-684.16]]],
+    [4245,4233,0,0,2.5,[[317.08,-646.64],[334.38,-639.73],[340.07,-646.53],[341.6,-650.5],[341.4,-654.3],[338.0,-658.4],[327.5,-666.4],[319.0,-672.2],[315.09,-673.9]]],
+    [4223,-1,0,0,0.5,[[346.69,-680.87],[343.0,-675.6],[348.0,-669.7]]],
+    [5055,4855,0,0,0.9,[[-583.99,-878.7],[-586.6,-881.6],[-586.6,-886.0],[-583.91,-887.74]]],
+    [4467,4809,0,0,0.9,[[-925.48,-99.78],[-927.2,-91.3],[-925.5,-89.5],[-922.28,-84.62]]],
+    [4811,4469,0,0,0.9,[[-899.38,-57.69],[-893.4,-51.6],[-892.0,-49.8],[-885.9,-50.66]]],
+    [6076,4811,0,0,0.9,[[-872.42,-20.35],[-880.55,-34.3],[-891.6,-49.4],[-893.4,-51.6],[-899.38,-57.69]]]
+  ],
+  "uses": [
+    "Ruprechtsstiege: third and second flight, lower landing",
+    "Ruprechtsstiege: upper landing",
+    "Ruprechtsstiege: first flight",
+    "round the church over the terrace",
+    "yard, to the door of the cellar club",
+    "Schottentor: round the opening of the stairs",
+    "Justizpalast: onto the drive at its foot",
+    "Justizpalast: off the drive at its foot",
+    "Justizpalast: onto the drive at its foot"
+  ]
+}

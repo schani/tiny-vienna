@@ -7,6 +7,7 @@ import { spot } from './arkaden/kit';
 import { rears, top, type Rear } from './arkaden/block';
 import { clearStamps, hash } from './palais-ephrussi/kit';
 import { balconies, band, base, clad, CREAM, DARK, floor, INNER, PANEL, panels, relief, RIM, sash, SLAB, TILE, tiles } from './leopold-figl-hof/parts';
+import { backs } from '../heroes/backs';
 import * as survey from './leopold-figl-hof/survey';
 
 /**
@@ -242,6 +243,6 @@ export default (data: CityData): HeroModuleResult => {
   rears(p, COURT, [[5.9, 7.7], ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map((k): Pt2 => [floor(k) + 0.9, floor(k) + 2.35])], HOUSE, SLAB, '#b9bdbb', 2.6);
   roofs(p);
   terraces(p);
-  group.add(...meshes(p, data, 'context-2813'));
+  group.add(...backs(meshes(p, data, 'context-2813'), 1));
   return { group, emissiveMaterials: litSkins(), skipIds: [] };
 };

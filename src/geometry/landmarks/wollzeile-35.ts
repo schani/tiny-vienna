@@ -112,5 +112,5 @@ export default (data: CityData): HeroModuleResult => {
   for (let i = 0; i + 1 < BACK.length; i++) p.on(BACK[i], BACK[i + 1], (q, l) => { if (l > 3 && ![0, 2, 14].includes(i)) plainRows(q, l, rows); else q.wall('#cbbcab', 0, l, 0, 25.4, [], 0, 0); });
   const low: Pt2[] = [[610.34, -228.12], [605.58, -213.79], [609.86, -212.31], [614.78, -226.64]];
   hull(p, low, (q, l) => plainRows(q, l, { wall: '#cfc4b4', sash: SASH, bay: 3, rows: [[1.1, 3.0, 1.4], [4.6, 6.6, 1.4]], top: 8.9 })); p.volume(low, 8.8, 8.95, 'slab#9a978f', '#bdb6aa');
-  return done('wollzeile-35', p, data, 'context-2573');
+  return done('wollzeile-35', p, data, 'context-2573', 0.35);
 };

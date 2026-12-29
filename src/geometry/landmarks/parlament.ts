@@ -5,6 +5,7 @@ import { litSkins, meshes, Part } from '../heroes/iconicKit';
 import info from './parlament.json';
 import { body } from './parlament/body';
 import { chambers } from './parlament/chambers';
+import { backs } from '../heroes/backs';
 import { ramp } from './parlament/ramp';
 
 /**
@@ -19,7 +20,7 @@ export default (data: CityData): HeroModuleResult => {
   court.add(ramp(), ...AT);
   const group = new THREE.Group();
   group.name = 'parlament';
-  group.add(...meshes(house, data, info.replaces[0]));
+  group.add(...backs(meshes(house, data, info.replaces[0]), 1.2));
   // the ramp and its steps reach below the level street and must not be bent onto the ground
   const low = meshes(court, data, info.replaces[0]);
   for (const m of low) m.userData.rigid = true;

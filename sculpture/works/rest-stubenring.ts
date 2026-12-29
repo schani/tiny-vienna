@@ -119,11 +119,11 @@ const at = { place: 'Regierungsgebäude, Stubenring', year: '1911–1913', fixed
 const facing = 279.9;
 export default works({
   ...at, id: 'stubenring-adler', name: 'Double-headed eagle', artist: 'Wilhelm Hejda', about: 'The bronze eagle above the former War Ministry spreads its wings over eleven metres.',
-  photo: 'stubenring-adler', x: 955.29, z: -425.14, y: 32.35, facing, build: eagle,
+  photo: 'stubenring-adler', x: 955.29, z: -425.14, y: 32.45, scale: 1.11, facing, build: eagle,
 }, {
   ...at, id: 'stubenring-trophaeen', name: 'Arms and colours under the eagle', artist: 'Wilhelm Hejda', about: 'Colours, helmets, fasces, spears and garlands on which the double eagle stands.',
-  photo: 'stubenring-adler', x: 955.29, z: -425.14, y: 32.35, facing, build: arms,
+  photo: 'stubenring-adler', x: 955.29, z: -425.14, y: 32.45, scale: 1.17, facing, build: arms,
 }, {
   ...at, id: 'stubenring-brunnenadler', name: 'Eagle of the fountain', artist: 'unknown', about: 'Crowned double eagle with sword and laurel on the column of the fountain, one on either side of the forecourt.',
-  photo: 'ministerienbrunnen', x: 945.1, z: -456.4, y: 9.0, facing, also: [{ x: 935.9, z: -402.2, facing }], build: fountainEagle,
+  photo: 'ministerienbrunnen', x: 945.1, z: -456.4, y: 9.0, facing, also: [{ x: 935.9, z: -402.2, y: 9, facing }], build: fountainEagle,
 });

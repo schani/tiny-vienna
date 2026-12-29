@@ -1,4 +1,5 @@
 import type { CityData, Pt2 } from '../../types';
+import { plug, risers } from './einzelhaus/snug';
 import type { HeroModuleResult } from '../heroTypes';
 import { Part, type V3, type Win } from '../heroes/iconicKit';
 import { roof, roofAt, plainRows } from '../heroes/palaceKit';
@@ -64,11 +65,13 @@ export default (data: CityData): HeroModuleResult => {
   const list: V3[][] = [...(FACES as V3[][]), ...mansard(S, 1.0, 24.4, 3.6, 22.6, 31.6, 6.4), ...mansard(E, 0.4, 12.0, 2.4, 12.0, 31.6), ...mansard(E, 12.0, 20.4, 13.6, 18.8, 33.9), ...mansard(E, 20.4, 32.05, 20.4, 32.05, 31.6)];
   const on = (x: number, z: number): number => roofAt(list, x, z);
   roof(p, list, 27.0, (_, k) => (k > 0.05 ? 'slab#7d736b' : undefined), 'slab#a8a49b', '#8d847b', [[...R], ...COURTS]);
+  // steps between the roofs, and the strips along the walls that the survey leaves open
+  risers(p, list, list, [R, ...COURTS], '#cfcbc1', 27.0); plug(p, [R, ...COURTS], 27.1, 'slab#a8a49b');
   for (const f of list) if (Math.max(...f.map((v) => v[2])) > 31.5 && Math.min(...f.map((v) => v[2])) < 27.3) f.forEach((a, i) => { const b = f[(i + 1) % f.length]; if (Math.abs(a[2] - b[2]) > 3 && Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.8) p.limb('metal#b98c66', [a[0], a[2] + 0.05, a[1]], [b[0], b[2] + 0.05, b[1]], 0.17, 0.17, 5); });
   parapets(p, list, on, '#cfcbc1', { from: 27, w: 0.28, h: 0.25, least: 1.8 });
   for (const [x, z, w, d, h] of [[758.2, -193.6, 0.9, 2.4, 1.6], [759.9, -192.6, 0.9, 2.4, 1.6], [765.2, -209.0, 1.4, 0.8, 1.4], [762.6, -178.6, 1.8, 1.4, 1.5], [768.6, -178.0, 1.5, 1.1, 1.5], [764.9, -172.8, 1.6, 1.0, 1.4], [781.0, -182.6, 1.4, 1.8, 1.6]]) p.chimney(x, z, on(x, z) - 0.4, on(x, z) + h, w, d, 0.57, '#d6d2c7');
-  for (const c of COURTS) hull(p, [...c].reverse(), (q, l) => (l > 3 ? plainRows(q, l, { wall: '#dcd8cd', sash: '#e8e6df', bay: 3, rows: [2, 7.3, 12, 16.9, 21.4].map((y): [number, number, number] => [y, y + 2, 1.05]), top: 27.4 }) : q.wall('#dcd8cd', 0, l, 0, 27.4, [], 0, 0)));
+  for (const c of COURTS) hull(p, c, (q, l) => (l > 3 ? plainRows(q, l, { wall: '#dcd8cd', sash: '#e8e6df', bay: 3, rows: [2, 7.3, 12, 16.9, 21.4].map((y): [number, number, number] => [y, y + 2, 1.05]), top: 27.4 }) : q.wall('#dcd8cd', 0, l, 0, 27.4, [], 0, 0)), undefined, true);
   for (const [id, y] of [['2998', 31.5], ['3000', 24.0]] as Array<[string, number]>) p.volume(RINGS[id], 0, y, id === '2998' ? 'sky#8a9aa2' : 'slab#a8a49b', '#dcd8cd');
   hull(p, R, (q, l) => q.wall('#cfcbc1', 0, l, 0, 28, [], 0, 0), [19]);
-  return done('prueckel', p, data, 'context-2999');
+  return done('prueckel', p, data, 'context-2999', 0.35);
 };

@@ -61,7 +61,7 @@ export function hall(p: Part) {
   const [w0, w1] = [17.35, 19.35];
   drum.forEach((a, i) => {
     const b = drum[(i + 1) % drum.length];
-    p.on(b, a, (q, l) => {
+    p.on(a, b, (q, l) => {
       const w: Win = { x: l / 2, w: l - 0.18, lo: w0, hi: w1 };
       q.wall(STONE, 0, l, 16.4, 19.6, [w], 0, 0.16); q.pane(w, -0.12, '#7d6d5a', 2, 2, 0.06, '#54616a');
       q.box(LEAD, 0, l, w0 - 0.06, w0, -0.02, 0.1); q.box(STONE, -0.05, 0.07, w0, w1, 0, 0.07, true);
@@ -85,7 +85,7 @@ function decks(p: Part) {
   o.forEach((a, i) => {
     const b = o[(i + 1) % o.length];
     if (i === o.length - 1) return;
-    p.on(b, a, (q, l) => {
+    p.on(a, b, (q, l) => {
       const open = i === 0 || i >= 6;
       const xs = open && l > 3 ? Array.from({ length: Math.round(l / 3) }, (_, k) => ((k + 0.5) * l) / Math.round(l / 3)) : [];
       const rows = [[1.2, 3.4], [4.8, 7.2], [8.6, 12.2]].map(([lo, hi], k) => xs.map((x): Win => ({ x, w: 1.2, lo, hi, arch: k === 2 })));

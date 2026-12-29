@@ -10,6 +10,7 @@ import { joints, spot } from './arkaden/kit';
 import { CREAM, GOLD, groin, lantern, OLIVE, paving, pier, walk, type Pier, type Stone } from './arkaden/passage';
 import { bracket, clearStamps, stamp } from './palais-ephrussi/kit';
 import { A, B, C, COURTS, D, D2, EBENDORFER4, inRing, RIM } from './rathausplatz-2-4/block';
+import { backs } from '../heroes/backs';
 import { EAST, FACES, SOUTH } from './rathausplatz-2-4/plan';
 
 /**
@@ -418,7 +419,7 @@ export default (data: CityData): HeroModuleResult => {
   yards(p);
   const group = new THREE.Group();
   group.name = 'rathausplatz-2-4';
-  group.add(...meshes(p, data, 'context-1212'));
+  group.add(...backs(meshes(p, data, 'context-1212')));
   clearStamps();
   return { group, emissiveMaterials: litSkins(), skipIds: [] };
 };

@@ -9,6 +9,7 @@ import { dir, number, skylight, stack, turn } from './einzelhaus/kit';
 import { snug } from './einzelhaus/snug';
 import { bevel, bracket, clearStamps, stamp } from './palais-ephrussi/kit';
 import { aedicule, band, bays, BEAM, belt, BELT, BUFF, cornice, dado, dormer, EAVE, FIRST, first, FLOOR, FOOT, FOURTH, fourth, gems, GLASS, glazed, GREY, LEDGE, ledge, MEZZ, PALE, PINK, pier, PLINTH, quoins, rose, SECOND, second, shaft, SLATE, STORE, THIRD, third, TOOTH, win, WOOD, ZINC } from './schottenring-35/order';
+import { backs } from '../heroes/backs';
 import * as survey from './schottenring-35/survey';
 
 /**
@@ -267,7 +268,7 @@ export default (data: CityData): HeroModuleResult => {
 
   const group = new THREE.Group();
   group.name = 'schottenring-35';
-  group.add(...meshes(p, data, 'context-2371'));
+  group.add(...backs(meshes(p, data, 'context-2371')));
   clearStamps();
   return { group, emissiveMaterials: litSkins(), skipIds: [] };
 };

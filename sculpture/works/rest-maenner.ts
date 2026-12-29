@@ -280,7 +280,7 @@ export default works({
 }, {
   id: 'hansen-denkmal', name: 'Theophil-Hansen-Denkmal', place: 'Parliament', artist: 'Hugo Haerdtl', year: '1902',
   about: 'The Danish architect of the Parliament, in bronze on red granite with gilt ornaments, stands at the portico of his building.',
-  x: -797.57, z: -221.67, y: 3.0, facing: 100, photo: 'hansen', clear: 0.5, build: hansen,
+  x: -796.49, z: -221.48, y: 4.72, facing: 100, photo: 'hansen', clear: 0.5, build: hansen,
 }, {
   id: 'labor-denkmal', name: 'Josef-Labor-Denkmal', place: 'Park at the Konzerthaus', artist: 'Fritz Hänlein', year: '1928',
   about: 'The blind pianist, organist and composer taught Alma Mahler and Paul Wittgenstein.', x: 493.73, z: 580.23, facing: 0, photo: 'labor', clear: 1.5, build: labor,

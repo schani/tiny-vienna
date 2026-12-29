@@ -136,5 +136,5 @@ export default (data: CityData): HeroModuleResult => {
     hull(p, RINGS[id], (q, l) => (l > 3 && n ? plainRows(q, l, { ...rows, rows: level(n), top }) : q.wall('#d9d5c9', 0, l, 0, top, [], 0, 0)));
   }
   for (const id of ['3128', '3136']) p.volume(RINGS[id], (id === '3128' ? 7.8 : 5.6), id === '3128' ? 7.9 : 5.7, 'slab#aaa9a4', null);
-  return done('handelskammer', p, data, 'context-3129');
+  return done('handelskammer', p, data, 'context-3129', 0.15);
 };

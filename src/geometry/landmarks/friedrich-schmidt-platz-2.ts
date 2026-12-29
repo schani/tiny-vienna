@@ -8,6 +8,7 @@ import { arches, balcony, belt, cornice, post, row, segment, shield, type Bay } 
 import { paving, pier, walk, GREY, type Stone } from './arkaden/passage';
 import { cupola } from './arkaden/roofs';
 import { bevel, blocks, bracket, clearStamps, stamp } from './palais-ephrussi/kit';
+import { backs } from '../heroes/backs';
 import { COURTS, FACES, NORTH, REAR } from './friedrich-schmidt-platz-2/plan';
 
 /**
@@ -211,7 +212,7 @@ export default (data: CityData): HeroModuleResult => {
   for (const c of COURTS) p.volume(c, 0, 0.24, '#a29c90', null);
   const group = new THREE.Group();
   group.name = 'friedrich-schmidt-platz-2';
-  group.add(...meshes(p, data, 'context-1180'));
+  group.add(...backs(meshes(p, data, 'context-1180')));
   clearStamps();
   return { group, emissiveMaterials: litSkins(), skipIds: [] };
 };

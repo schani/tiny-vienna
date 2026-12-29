@@ -5,6 +5,7 @@ import { litSkins, meshes, Part, type Mat, type V3 } from '../heroes/iconicKit';
 import { smooth, strip } from '../heroes/palaceKit';
 import { shape } from '../heroes/ringOrnament';
 import info from './kornhaeuselturm.json';
+import { backs } from '../heroes/backs';
 import { buttress, column, hash, NEW, patch, ribs, stub, WALL } from './kornhaeuselturm/walls';
 
 /**
@@ -207,6 +208,6 @@ export default (data: CityData): HeroModuleResult => {
   });
   const group = new THREE.Group();
   group.name = 'kornhaeuselturm';
-  group.add(...meshes(p, data, info.replaces[0]));
+  group.add(...backs(meshes(p, data, info.replaces[0])));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };

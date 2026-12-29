@@ -235,7 +235,7 @@ function hall(p: Part, len: number, depth: number) {
   }
   // side walls with a barred door each
   for (const [a, b] of [[[0, 0], [0, -end]], [[len, -end], [len, 0]]] as Array<[Pt2, Pt2]>)
-    p.on(b, a, (q, l) => {
+    p.on(a, b, (q, l) => {
       const door: Win = { x: l / 2, w: 2.4, lo: 0.2, hi: 4.6 };
       q.wall(STONE, 0, l, 0.2, CAP, [door], 0, 0.5);
       q.courses(STONE, 0, l, 0.2, CAP - 0.05, 0, 0.05, 0.61, [door], 1.5, 0.045);

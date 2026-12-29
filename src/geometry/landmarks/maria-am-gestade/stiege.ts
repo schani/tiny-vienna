@@ -1,3 +1,5 @@
+import earcut from 'earcut';
+import { groundHeight, landmarkLift } from '../../terrain';
 import type { StoneKit, TRIM, V2, V3 } from './kit';
 
 /**
@@ -37,12 +39,15 @@ export const BROAD: V2[][] = [
 /** height of an edge between two of the broad steps */
 export const DROP = (FOOT - END - 0.05 * 6) / 5;
 
-/** heights of the app's ground every 8 m from (-40, -800), to fit the edges to it */
+/** heights of the ground every 8 m from (-40, -800), to fit the edges to should the app not know its own */
 const SURVEY = [
   [-8.67, -8.37, -8.37, -8.4, -8.46, -8.6, -8.71], [-8.39, -8.32, -8.22, -7.93, -7.64, -7.52, -7.78], [-8.6, -8.29, -7.94, -7.46, -6.54, -5.41, -5.01],
   [-8.05, -7.84, -7.55, -6.96, -5.27, -2.79, -1.85], [-6.86, -6.53, -6.04, -5.1, -3.37, -1.46, -1.39], [-5.23, -4.75, -4.06, -3.03, -1.85, -1.42, -1.37], [-3.46, -2.93, -2.27, -1.6, -1.36, -1.34, -1.26],
 ];
+/** carriageway of the app, in the heights of the model */
 export const street = (x: number, z: number): number => {
+  const lift = landmarkLift('maria-am-gestade');
+  if (lift !== undefined) return groundHeight(x, z) - lift + 0.2;
   const [u, v] = [Math.min(5.99, Math.max(0, (x + 40) / 8)), Math.min(5.99, Math.max(0, (z + 800) / 8))];
   const [i, j] = [Math.floor(u), Math.floor(v)];
   const row = (n: number) => SURVEY[n][i] + (SURVEY[n][i + 1] - SURVEY[n][i]) * (u - i);
@@ -265,21 +270,46 @@ export function stiege(k: StoneKit) {
 }
 
 export const PAVED: V2[] = [[-4.0, -766.3], [-4.8, -764.9], [-1.7, -764.7], [-1.1, -766], [0.43, -768.13], [1.03, -768.82], [1.8, -771.4], [0.28, -772.74], [-1.9, -770.1], [-2.2, -769.95], [-2.8, -769.1], [-3.3, -768.35], [-3.65, -767.4]];
+export const LEAD: V2[] = [[-4.8, -764.9], [-1.7, -764.7], [-3.3, -760.6], [-4.2, -761.1], [-6, -761.9]];
 export const TERRACE: V2[] = [[-2.1, -769.95], [-6.4, -773.45], [-4.05, -776.4], [0.28, -772.74]];
+/** kerb of the yard to the road, from the garden on */
+const KERB: V2[] = [[-3.3, -760.6], [-1.7, -764.7], [-1.1, -766], [0.43, -768.13], [1.03, -768.82], [1.8, -771.4]];
+/** the same with the pavement before and after it: all along here the yard meets the street */
+const MEETS: V2[] = [[-6, -761.9], [-4.2, -761.1], ...KERB, [1.0, -772.1]];
+/** pavement above the stairs: level, but for the last steps to the kerb, which follows the street */
+export function yardAt(x: number, z: number): number {
+  let [near, at] = [2.5, YARD];
+  for (let i = 0; i + 1 < MEETS.length; i++) {
+    const [[ax, az], [bx, bz]] = [MEETS[i], MEETS[i + 1]], [dx, dz] = [bx - ax, bz - az];
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+    const [px, pz] = [ax + dx * t, az + dz * t], d = Math.hypot(px - x, pz - z);
+    if (d < near) [near, at] = [d, street(px, pz) + 0.12];
+  }
+  return at + (YARD - at) * (near / 2.5);
+}
+/** a ring in triangles that follow `yardAt`, cut along lines a metre apart */
+export function sloping(ring: V2[]): Array<[V3, V3, V3]> {
+  const half = (r: V2[], axis: 0 | 1, v: number, above: boolean): V2[] => r.flatMap((a, i) => {
+    const b = r[(i + 1) % r.length], [ia, ib] = [above ? a[axis] >= v : a[axis] <= v, above ? b[axis] >= v : b[axis] <= v];
+    return [...(ia ? [a] : []), ...(ia !== ib ? [mix(a, b, (v - a[axis]) / (b[axis] - a[axis]))] : [])];
+  });
+  const [xs, zs] = [ring.map((q) => q[0]), ring.map((q) => q[1])], out: Array<[V3, V3, V3]> = [];
+  for (let x = Math.floor(Math.min(...xs)); x < Math.max(...xs); x++)
+    for (let z = Math.floor(Math.min(...zs)); z < Math.max(...zs); z++) {
+      const c = half(half(half(half(ring, 0, x, true), 0, x + 1, false), 1, z, true), 1, z + 1, false).map(([u, w]): V3 => [u, yardAt(u, w), w]);
+      const t = c.length < 3 ? [] : earcut(c.flatMap(([u, , w]) => [u, w]));
+      for (let i = 0; i < t.length; i += 3) out.push([c[t[i]], c[t[i + 1]], c[t[i + 2]]]);
+    }
+  return out;
+}
 /** pavement above the stairs, with its kerb to the road */
 function yard(k: StoneKit) {
-  const Y = YARD;
-  k.deck(PITCH, PAVED, Y - 0.012);
   // it runs out into the pavement along the garden
-  const low = (x: number, z: number): V3 => [x, street(x, z) + 0.13, z];
-  const q: V3[] = [[-4.8, Y - 0.012, -764.9], [-1.7, Y - 0.012, -764.7], low(-3.3, -760.6), low(-4.2, -761.1), low(-6, -761.9)];
-  for (let i = 1; i < 4; i++) face(k, PITCH, [q[0], q[i], q[i + 1], q[0]], UP);
-  const kerb: V2[] = [[-3.3, -760.6], [-1.7, -764.7], [-1.1, -766], [0.43, -768.13], [1.03, -768.82], [1.8, -771.4]];
-  kerb.slice(1).forEach((b, i) => k.front(b, kerb[i], (len) => {
+  for (const ring of [PAVED, LEAD]) for (const [u, v, w] of sloping(ring)) face(k, PITCH, [u, v, w, u], UP);
+  KERB.slice(1).forEach((b, i) => k.front(b, KERB[i], (len) => {
     const m = Math.max(1, Math.round(len / 1.1));
-    const e = i ? Y : low(-3.3, -760.6)[1];
     for (let j = 0; j < m; j++) {
-      const y = (t: number) => Y + (e - Y) * t;
+      const y = (t: number) => yardAt(...mix(b, KERB[i], t));
       const [t0, t1] = [j / m, (j + 1) / m];
       const light = 0.95 + 0.2 * k.rnd();
       const [x0, x1] = [t0 * len + 0.004, t1 * len - 0.004];
@@ -288,7 +318,7 @@ function yard(k: StoneKit) {
     }
   }));
   // slabs of the terrace beside the stairs
-  pave(k, [[-2.1, -769.95], [-6.4, -773.45]], [[0.28, -772.74], [-4.05, -776.4]], () => Y, () => Y, 0.5, 0.8, '#8f8c84');
+  pave(k, [[-2.1, -769.95], [-6.4, -773.45]], [[0.28, -772.74], [-4.05, -776.4]], (t) => yardAt(...mix([-2.1, -769.95], [-6.4, -773.45], t)), (t) => yardAt(...mix([0.28, -772.74], [-4.05, -776.4], t)), 0.5, 0.8, '#8f8c84');
 }
 
 /** wall of the garden, higher than the yard, ending in a pier at the white house; a door on the landing */

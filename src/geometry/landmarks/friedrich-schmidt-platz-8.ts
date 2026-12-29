@@ -8,6 +8,7 @@ import { cheek, dormer, face, lid, rears, street, turn } from './arkaden/block';
 import { arches, belt, cornice, row, shield, type Bay } from './arkaden/house';
 import { GREY, paving, pier, walk, type Stone } from './arkaden/passage';
 import { bracket, capital, clearStamps, stamp } from './palais-ephrussi/kit';
+import { backs } from '../heroes/backs';
 import { COURTS, FACES, REAR, SOUTH } from './friedrich-schmidt-platz-8/plan';
 
 /**
@@ -233,7 +234,7 @@ export default (data: CityData): HeroModuleResult => {
   for (const c of COURTS) p.volume(c, 0, 0.24, '#a29c90', null);
   const group = new THREE.Group();
   group.name = 'friedrich-schmidt-platz-8';
-  group.add(...meshes(p, data, 'context-1332'));
+  group.add(...backs(meshes(p, data, 'context-1332')));
   clearStamps();
   return { group, emissiveMaterials: litSkins(), skipIds: [] };
 };

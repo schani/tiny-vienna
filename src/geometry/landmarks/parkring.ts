@@ -7,6 +7,7 @@ import { colloredo } from './parkring/colloredo';
 import { dumba } from './parkring/dumba';
 import { henckel } from './parkring/henckel';
 import { leitenberger } from './parkring/leitenberger';
+import { backs } from '../heroes/backs';
 import { wilhelm } from './parkring/wilhelm';
 
 /**
@@ -20,6 +21,6 @@ export default (data: CityData): HeroModuleResult => {
   group.name = 'parkring';
   const all = new Part();
   for (const draw of [leitenberger, henckel, colloredo, wilhelm, dumba]) draw(all);
-  group.add(...meshes(all, data, info.replaces[0]));
+  group.add(...backs(meshes(all, data, info.replaces[0]), 0.8));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };

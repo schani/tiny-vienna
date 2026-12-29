@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { risers } from './einzelhaus/snug';
 import type { CityData, Pt2 } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, meshes, Part, type V3 } from '../heroes/iconicKit';
@@ -8,6 +9,7 @@ import { archivolt, spot, tendril } from './arkaden/kit';
 import { balcony, belt, cornice, row, shield, type Bay } from './arkaden/house';
 import { blocks, bracket, capital, clearStamps, stamp } from './palais-ephrussi/kit';
 import { A, COURTS, D2, EBENDORFER4, inRing } from './rathausplatz-2-4/block';
+import { backs } from '../heroes/backs';
 import { FACES } from './rathausplatz-2-4/plan';
 
 /**
@@ -119,6 +121,8 @@ function lid(p: Part): void {
   const mine = FACES.filter((f) => inRing(f.reduce((s, v) => s + v[0], 0) / f.length, f.reduce((s, v) => s + v[1], 0) / f.length, EBENDORFER4));
   const [a, b] = [spot(D2, A, 31.45, 0.28), spot(D2, A, 51.01, 0.28)];
   roof(p, mine as V3[][], 25.4, 'slate#5a5552', 'seam#8d8c86', '#a19a8c', [[a, b, ...EBENDORFER4.slice(3)] as Pt2[], ...COURTS]);
+  // walls to the neighbours and the yard, down from every edge of the roof but the one behind the front
+  risers(p, mine as V3[][], mine as V3[][], [[[30.8, 0], [51.7, 0], [51.7, -60], [30.8, -60]].map(([x, d]) => spot(D2, A, x, d))], '#a19a8c', 1);
   p.on(spot(D2, A, 31.45, -0.7), spot(D2, A, 51.01, -0.7), (q) => {
     for (const x of [3.6, MID, L - 3.6]) stamp(q, 'dormer', x, 27.4, 0, (s) => {
       s.box(TRIM, -0.85, 0.85, 0, 1.95, -2.6, 0); s.pane({ x: 0, w: 1.0, lo: 0.5, hi: 1.8 }, 0.02, PALE, 2, 0, 0.06, '#3d4a50');
@@ -140,7 +144,7 @@ export default (data: CityData): HeroModuleResult => {
   lid(p);
   const group = new THREE.Group();
   group.name = 'ebendorferstrasse-4';
-  group.add(...meshes(p, data, 'context-1258'));
+  group.add(...backs(meshes(p, data, 'context-1258')));
   clearStamps();
   return { group, emissiveMaterials: litSkins(), skipIds: [] };
 };

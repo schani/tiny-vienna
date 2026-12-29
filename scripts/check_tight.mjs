@@ -70,7 +70,7 @@ function png(W, H, rgb) {
 function inside(m, o) {
   let backs = 0;
   for (const d of [[0, 1, 0], [1, 0, 0.13], [-1, 0, -0.13], [0.13, 0, -1], [-0.13, 0, 1]]) {
-    let near = Infinity, behind = 0;
+    const hits = [];
     for (let i = 0; i < m.own * 9; i += 9) {
       const p = m.pos, ax = p[i + 3] - p[i], ay = p[i + 4] - p[i + 1], az = p[i + 5] - p[i + 2], bx = p[i + 6] - p[i], by = p[i + 7] - p[i + 1], bz = p[i + 8] - p[i + 2];
       const hx = d[1] * bz - d[2] * by, hy = d[2] * bx - d[0] * bz, hz = d[0] * by - d[1] * bx, a = ax * hx + ay * hy + az * hz;
@@ -78,9 +78,11 @@ function inside(m, o) {
       const sx = o[0] - p[i], sy = o[1] - p[i + 1], sz = o[2] - p[i + 2], u = (sx * hx + sy * hy + sz * hz) / a;
       if (u < 0 || u > 1) continue;
       const qx = sy * az - sz * ay, qy = sz * ax - sx * az, qz = sx * ay - sy * ax, v = (d[0] * qx + d[1] * qy + d[2] * qz) / a, t = (bx * qx + by * qy + bz * qz) / a;
-      if (v >= 0 && u + v <= 1 && t > 1e-3 && t < near) (near = t), (behind = a < 0 && !m.both[i / 9] ? 1 : 0);
+      if (v >= 0 && u + v <= 1 && t > 1e-3) hits.push([t, i, a < 0 && !m.both[i / 9]]);
     }
-    backs += behind;
+    // backs.ts puts a back three centimetres behind a face, later in the list
+    const [one, two] = hits.sort((p, q) => p[0] - q[0]);
+    if (one && (one[2] || (two?.[2] && two[0] - one[0] < 0.06 && one[1] > two[1]))) backs++;
   }
   return backs >= 3;
 }

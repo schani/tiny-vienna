@@ -4,7 +4,7 @@ import info from '../moelkerbastei.json';
 import { CUT, Faces, HOUSE, walls, type Block } from '../schottentor/faces';
 import type { LevelKind } from '../schottentor/level';
 import { CORNER, FLIGHTS, GARDEN, GARDEN_TOP, HOUSES, KERB_LINE, LANDINGS, LOW, PATCH, SETTS, steig, steigY, STEPS, stones, TERRACE_W, TERRACES, WIDTH, YARD } from './form';
-import { COURT, GRAVEL, KERBS, LANE, PATH, PAVE, ROUND, SLOPE, tiles, UNDER, WALL, X0, Z0 } from './ground';
+import { COURT, GRAVEL, ground, KERBS, LANE, PATH, PAVE, ROUND, SLOPE, SLOPE_END, tiles, UNDER, WALL, X0, Z0 } from './ground';
 
 /**
  * What one can stand on on the Mölkerbastei: ramp, lanes, paths, steps and slope, with the very triangles of the model.
@@ -68,6 +68,10 @@ function made(): Block[] {
     const [x, z, fx, fz] = i ? [bx, bz, bfx, bfz] : [ax, az, afx, afz];
     b.push([fx, fz, x + ox, z + oz, Math.min(af, bf), top]);
   }
+  SLOPE_END.slice(1).forEach((e, i) => {
+    const a = SLOPE_END[i], n = Math.ceil(Math.hypot(e[0] - a[0], e[1] - a[1])), at = (k: number): Pt2 => [a[0] + ((e[0] - a[0]) * k) / n, a[1] + ((e[1] - a[1]) * k) / n];
+    for (let k = 0; k < n; k++) b.push([...at(k), ...at(k + 1), -0.6, ground(...at(k)) + 0.16]);
+  });
   // rails and side walls of the steps, a metre at a time; the terraces beside them; the garden's wall
   for (const w of [-0.13, WIDTH + 0.13]) for (let k = 0; k < 12; k++) {
     const [d0, d1] = [k, k + 1].map((v) => v * 0.95 - 0.2);

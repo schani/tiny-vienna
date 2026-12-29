@@ -7,6 +7,7 @@ import { court, plainRows, roof, roofAt, scroll, swag } from '../heroes/palaceKi
 import info from './alte-post.json';
 import { church } from './alte-post/church';
 import { front } from './alte-post/fronts';
+import { backs } from '../heroes/backs';
 import { CHURCH, COURTS, FRONTS, OUTLINE, PALE, RETURNS, ROOF, SASH, SHEET, TRIM, WALL } from './alte-post/plan';
 
 /**
@@ -225,6 +226,6 @@ export default (data: CityData): HeroModuleResult => {
   });
   const group = new THREE.Group();
   group.name = 'alte-post';
-  group.add(...meshes(p, data, info.replaces[0]));
+  group.add(...backs(meshes(p, data, info.replaces[0])));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };

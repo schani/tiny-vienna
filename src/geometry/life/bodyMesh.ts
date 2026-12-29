@@ -84,6 +84,13 @@ vec4 bStride( float u, vec2 from, float side, vec3 now, float age, vec3 build, f
   vec2 at = from;
   float left = 2.0 - u;
   u += iFootL.x * age / stride;
+  if ( u > 2.0 ) {
+    // down by now, and soon up again
+    vec3 w = bWay( left * stride / iFootL.x );
+    at = from = w.xy + bTurned( vec2( side, ${AHEAD} * stride ), w.z );
+    left += 2.0;
+    u -= 2.0;
+  }
   if ( u > ${DOWN} ) {
     vec3 w = bWay( left * stride / iFootL.x );
     at = mix( from, w.xy + bTurned( vec2( side, ${AHEAD} * stride ), w.z ), smoothstep( ${DOWN}, 2.0, u ) );

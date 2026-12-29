@@ -224,6 +224,8 @@ function dormer(p: Part, c: number): void {
   const o: Pt2[] = [];
   for (let i = 0; i <= 8; i++) { const a = -1 + i / 4; o.push([c + a * (w + 0.12), t + 0.02 + 0.2 * (1 - a * a)]); }
   for (let i = 0; i < 8; i++) p.quad('metal#7b868c', [o[i][0], o[i][1], z + 0.22], [o[i + 1][0], o[i + 1][1], z + 0.22], [o[i + 1][0], o[i + 1][1] + 0.12, b], [o[i][0], o[i][1] + 0.12, b]);
+  // the low vault stands a hand over the roof where it ends: closed towards the terrace
+  for (let i = 0; i < 8; i++) p.quad('metal#6d777c', [o[i + 1][0], t - 0.2, b], [o[i][0], t - 0.2, b], [o[i][0], o[i][1] + 0.12, b], [o[i + 1][0], o[i + 1][1] + 0.12, b]);
   p.prism('metal#6d777c', [[c - w - 0.12, t - 0.06], [c + w + 0.12, t - 0.06], ...o.slice().reverse()], z + 0.12, z + 0.22);
 }
 

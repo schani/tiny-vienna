@@ -8,6 +8,7 @@ import { body } from './secession/body';
 import { dome } from './secession/dome';
 import { entrance } from './secession/entrance';
 import { AT } from './secession/plan';
+import { backs } from '../heroes/backs';
 import { roofs } from './secession/roofs';
 
 /**
@@ -25,6 +26,6 @@ export default (data: CityData): HeroModuleResult => {
   }
   const group = new THREE.Group();
   group.name = 'secession';
-  group.add(...meshes(p, data, info.replaces[0]));
+  group.add(...backs(meshes(p, data, info.replaces[0])));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };

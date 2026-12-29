@@ -150,7 +150,7 @@ function madonna(s: Sculpt) {
     }, (q) => { const c = ctxOf(s, q), { H } = c; s.detail(() => { s.ell(H(0, 0.05, -0.03), [0.106, 0.108, 0.122], { k: 0.01 }); for (let i = 0; i < 34; i++) { const u = ((i * 0.618) % 1) * 2 - 1, t = (30 + (i / 34) * 180) * D2R, w = Math.sqrt(1 - u * u * 0.9), p = H(u * 0.112, 0.05 + Math.sin(t) * 0.116 * w, -0.03 + Math.cos(t) * 0.13 * w); s.tube(Array.from({ length: 6 }, (_, k): V3 => add(p, [Math.cos(i + k) * 0.017, Math.sin(i + k) * 0.017, 0.003 * k])), 0.0125, { k: 0.004 }); } }, 0.0052, 0.75); });
   });
 }
-const here = { place: 'Marienbrücke', x: 504.2, z: -737.3, facing: 119, photo: 'marienmadonna', clear: 0 };
+const here = { place: 'Marienbrücke', x: 504.2, z: -737.3, y: 1.31, facing: 119, photo: 'marienmadonna', clear: 0 };
 export default works({
   ...here, id: 'marienbruecke-madonna', name: 'Madonna of the Marienbrücke', about: 'Mary with the Child on the parapet of the bridge.',
   build: (s: Sculpt) => { s.nearTris = 46000; s.farTris = 1300; s.tone = B; madonna(s); },

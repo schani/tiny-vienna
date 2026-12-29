@@ -1,3 +1,4 @@
+import earcut from 'earcut';
 import type { Pt2 } from '../../../types';
 import { type Mat, type Part, type V3 } from '../../heroes/iconicKit';
 import { roof, roofAt } from '../../heroes/palaceKit';
@@ -75,4 +76,16 @@ export function snug(p: Part, s: Survey, fronts: number[], floors: Pt2[], k: Ski
   follow(p, s.WALLS.filter((_, i) => !fronts.includes(i)), [...s.FACES, ...over], floors, k, base);
   roof(p, s.FACES, base, k.tile, k.flat, k.side, [s.RING, ...s.COURTS]);
   risers(p, s.FACES, [...s.FACES, ...over], [s.RING, ...s.COURTS], k.side, base);
+}
+/** level sheet over the whole house below its roof, seen from both sides: closes strips along the walls that no plane of the roof covers; rings[1…] are courts */
+export function plug(p: Part, rings: Pt2[][], y: number, m: Mat): void {
+  const all = rings.flat();
+  const holes: number[] = [];
+  rings.slice(0, -1).reduce((n, r) => { holes.push(n + r.length); return n + r.length; }, 0);
+  const t = earcut(all.flat(), holes);
+  for (let i = 0; i < t.length; i += 3) {
+    const [a, b, c] = [all[t[i]], all[t[i + 1]], all[t[i + 2]]].map(([x, z]): V3 => [x, y, z]);
+    p.tri(m, a, b, c, 0.9);
+    p.tri(m, a, c, b, 0.9);
+  }
 }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CityData, Pt2 } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
+import { backs } from '../heroes/backs';
 import { litSkins, meshes, Part, type V3, type Win } from '../heroes/iconicKit';
 
 /**
@@ -335,6 +336,6 @@ export default (data: CityData): HeroModuleResult => {
   court(p);
   const group = new THREE.Group();
   group.name = 'opec';
-  group.add(...meshes(p, data, 'context-2242'));
+  group.add(...backs(meshes(p, data, 'context-2242'), 1));
   return { group, emissiveMaterials: litSkins(), skipIds: [] };
 };

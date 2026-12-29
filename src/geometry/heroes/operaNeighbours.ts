@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { backs } from './backs';
 import earcut from 'earcut';
 import type { CityData, Pt2 } from '../../types';
 import { Part, area, meshes, offset, type Mat, type V3, type Win } from './iconicKit';
@@ -1194,6 +1195,6 @@ export function buildOperaNeighbours(data: CityData): THREE.Group {
   for (const [id, p] of [
     ...sacher().map((p) => ['r1541459', p]), ['r156554', todesco()], ['w35336495', bristol()],
     ['w293340844', a.palace], ['r8075617', a.bastion], ['w1039289519', a.deck], ['w1039289518', a.stairs], ['w227023529', a.wing],
-  ] as Array<[string, Part]>) group.add(...meshes(p, data, id));
+  ] as Array<[string, Part]>) group.add(...(id === 'w35336495' ? backs(meshes(p, data, id)) : meshes(p, data, id)));
   return group;
 }

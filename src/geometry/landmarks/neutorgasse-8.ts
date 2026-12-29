@@ -9,6 +9,7 @@ import { snug } from './einzelhaus/snug';
 import { rounded } from './juridicum/skin';
 import { ALU, BRONZE, DARK, fin, GAP, type Item, layers, RAIL, RAILS, WOOD } from './neutorgasse-8/shutters';
 import * as survey from './neutorgasse-8/survey';
+import { backs } from '../heroes/backs';
 import { clearStamps, hash } from './palais-ephrussi/kit';
 
 /**
@@ -292,7 +293,7 @@ export default (data: CityData): HeroModuleResult => {
 
   const group = new THREE.Group();
   group.name = 'neutorgasse-8';
-  group.add(...meshes(p, data, 'context-2262'));
+  group.add(...backs(meshes(p, data, 'context-2262'), 0.7));
   clearStamps();
   return { group, emissiveMaterials: litSkins(), skipIds: [] };
 };
