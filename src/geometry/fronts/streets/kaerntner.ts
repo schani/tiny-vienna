@@ -285,8 +285,6 @@ const N39: FrontPlan = {
   members: [
     { is: 'belt', y: [8.3, 8.75], d: 0.28 }, { is: 'belt', y: [12.75, 13.05], d: 0.22 }, { is: 'belt', y: [13.95, 14.2], d: 0.14 }, { is: 'belt', y: [17.4, 17.65], d: 0.1 },
     { is: 'cornice', y: [20.85, 21.75], d: 0.5, step: 0.62 },
-    { is: 'column', at: metres(A39, 21.6, [0.8, 2.75, 3.35, 5.4, 6.45, 8.4, 13.2, 15.15, 16.2, 18.25, 18.85, 20.8]), r: 0.15, y: [21.8, 25.05] },
-    { is: 'column', line: 1, at: range(7).flatMap((i) => [i - 0.33, i + 0.33]).slice(0, 14), r: 0.15, y: [21.8, 25.05] },
     { is: 'cornice', y: [25.05, 26.2], d: 0.42, under: 'teeth' },
     { is: 'piece', name: 'kaerntner39', at: -1, y: 0 }, { is: 'piece', name: 'kaerntner39side', line: 1, at: -1, y: 0 },
   ],
@@ -637,9 +635,74 @@ const N30: FrontPlan = {
   ],
 };
 
-export const fronts: FrontPlan[] = [N3, N5, N7, N9, N11, N13, N17, N21, N25, N27, N35, N37, N39, N41, N43, N45, N47, N49, N12, N10, N26, N20, N22, N16, N14, N18, N28, N30];
+/** number 6: two storeys of glass between granite piers, grey stone over them with columns before the three windows in the middle, dark eaves */
+const N6: FrontPlan = {
+  house: 'w110548895', photos: ['commons:Filiale Österreichische Werkstätten 2009.jpg', 'commons:Good morning, Vienna (22152083356).jpg'],
+  shop: 3.5, top: 25.2, wall: '#a8a197', trim: '#ada69c', rough: '#a39c92', base: '#9b9187', sashes: 'sash#cfccc4',
+  lines: [{ edges: [9], at: part(12.6, [1.9, 5.1, 6.5, 7.9, 10.95]) }],
+  rows: [
+    { y: [3.5, 8.45], w: 3.6, lo: 5.25, hi: 7.15, frame: 0, sill: false, sash: [1, 0], sashes: 'sash#6f7274', wall: '#9b9187', at: part(12.6, [3.4, 6.55, 8.65, 10.8]), bays: { 1: { w: 2.0 }, 2: { w: 1.85 }, 3: { w: 1.75 } } },
+    { y: [8.45, 12.6], w: 1.12, lo: 9.2, hi: 11.4, frame: 0, sill: false, sash: [2, 1], face: 'joints', course: 0.42, len: 9, bays: { 1: { w: 0.85 }, 3: { w: 0.85 } } },
+    { y: [12.6, 17.2], w: 1.12, lo: 13.65, hi: 15.9, frame: 0, sill: false, sash: [2, 1], face: 'joints', course: 0.42, len: 9, bays: { 1: { w: 0.85 }, 3: { w: 0.85 } } },
+    { y: [17.2, 20.9], w: 1.1, lo: 17.75, hi: 19.75, frame: 0.12, sill: true, sash: [2, 1], bays: { 0: { head: 'slab', frieze: 0.2, out: 0.34 }, 1: { w: 0.85 }, 3: { w: 0.85 }, 4: { head: 'slab', frieze: 0.2, out: 0.34 } } },
+    { y: [20.9, 25.1], w: 1.08, lo: 21.45, hi: 23.4, frame: 0.12, sill: true, sash: [2, 1], bays: { 1: { w: 0.85 }, 3: { w: 0.85 } } },
+  ],
+  members: [
+    { is: 'cornice', y: [7.95, 8.5], d: 0.42, under: 'none' }, { is: 'belt', y: [12.4, 12.65], d: 0.12 }, { is: 'belt', y: [17.0, 17.4], d: 0.3, teeth: true }, { is: 'belt', y: [20.9, 21.1], d: 0.1 },
+    { is: 'quoins', at: [-0.83, 4.81], y: [8.5, 24.1], w: 0.62, h: 0.42, d: 0.08 },
+    { is: 'piece', name: 'kaerntner6', at: -1, y: 0 },
+  ],
+};
+
+/** number 4, the house with the blue "Eternit": warm plaster; the axes towards number 2 follow the five that are seen */
+const X4 = range(8).map((i) => 2.15 + i * 1.97);
+const N4: FrontPlan = {
+  house: 'w110548906', photos: ['commons:Good morning, Vienna (22152083356).jpg'],
+  shop: 4.3, top: 26.8, wall: '#cbb9a2', trim: '#d2c5b1', base: '#45423f', sashes: 'sash#cfccc4',
+  lines: [{ edges: [0], at: part(18.1, X4) }],
+  rows: [
+    { y: [4.3, 8.5], w: 1.2, lo: 4.85, hi: 7.1, frame: 0, sill: false, sash: [1, 0], sashes: 'sash#a9a49b' },
+    { y: [8.5, 12.5], w: 1.15, lo: 8.62, hi: 10.95, frame: 0, sill: false, sash: [2, 1] },
+    { y: [12.5, 16.6], w: 1.15, lo: 12.6, hi: 14.95, frame: 0, sill: false, sash: [2, 1] },
+    { y: [16.6, 20.2], w: 1.15, lo: 16.78, hi: 19.05, frame: 0, sill: false, sash: [2, 1] },
+    { y: [20.2, 26.7], w: 1.15, lo: 21.4, hi: 24.0, arch: true, frame: 0, sill: true, sash: [2, 1] },
+  ],
+  members: [
+    { is: 'cornice', y: [19.7, 20.4], d: 0.34, under: 'none' }, { is: 'belt', y: [24.6, 24.8], d: 0.08 }, { is: 'cornice', y: [25.6, 26.8], d: 0.62, under: 'none' },
+    { is: 'piece', name: 'kaerntner4', at: -1, y: 0 },
+  ],
+};
+
+/** number 8 on the corner of Kärntner Durchgang: seen are its two axes on the street and the first on the alley; the round corner follows them */
+const X8 = [2.85, 4.85], W8 = range(13).map((i) => 2.2 + i * 2.68);
+const N8: FrontPlan = {
+  house: 'w110548899', photos: ['commons:Good morning, Vienna (22165574842).jpg', 'commons:Good morning, Vienna (22152083356).jpg', 'commons:Wien Zentrum ed 2009 PD a 20091007 032.JPG'],
+  shop: 4.2, top: 25.4, wall: '#bfbcb5', trim: '#c3c0b9', rough: '#bbb8b1', base: '#a9a69f', sashes: 'sash#d9d8d3',
+  lines: [
+    { edges: [4], at: part(36.6, W8) },
+    { edges: [3, 2, 1], at: [0.5], rows: { 0: { y: [4.2, 4.22], bays: { 0: null } }, ...Object.fromEntries(range(5, 1).map((i) => [i, null])) } },
+    { edges: [0], at: part(6.4, X8), rows: { 0: { at: [], wall: '#8c9092' } } },
+  ],
+  rows: [
+    { y: [4.2, 5.4], at: [] },
+    { y: [5.4, 9.3], w: 1.1, lo: 5.95, hi: 8.2, frame: 0.13, sash: [2, 1], face: 'joints', course: 0.46, len: 9 },
+    { y: [9.3, 13.1], w: 1.1, lo: 9.95, hi: 12.1, frame: 0.13, sash: [2, 1], face: 'joints', course: 0.46, len: 9 },
+    { y: [13.1, 16.8], w: 1.1, lo: 13.75, hi: 15.85, frame: 0.13, sash: [2, 1], face: 'joints', course: 0.46, len: 9 },
+    { y: [16.8, 20.5], w: 1.1, lo: 17.4, hi: 19.5, frame: 0.13, sash: [2, 1] },
+    { y: [20.5, 25.3], w: 1.05, lo: 21.3, hi: 23.3, frame: 0.12, sash: [2, 1] },
+  ],
+  members: [
+    { is: 'cornice', line: [0, 2], y: [4.95, 5.55], d: 0.36, under: 'none' }, { is: 'cornice', line: [0, 2], y: [9.1, 9.5], d: 0.3, under: 'none' }, { is: 'belt', line: [0, 2], y: [12.95, 13.2], d: 0.14 },
+    { is: 'cornice', line: [0, 2], y: [20.35, 20.75], d: 0.3, under: 'none' }, { is: 'cornice', line: [0, 2], y: [24.0, 25.4], d: 0.78, under: 'blocks', step: 0.75 },
+    { is: 'quoins', line: 2, at: [1.86], y: [9.5, 24.0], w: 0.42, h: 0.46, d: 0.06 },
+    { is: 'piece', name: 'kaerntner8alley', at: -1, y: 0 }, { is: 'piece', name: 'kaerntner8corner', line: 1, at: -1, y: 0 }, { is: 'piece', name: 'kaerntner8', line: 2, at: -1, y: 0 },
+  ],
+};
+
+export const fronts: FrontPlan[] = [N3, N5, N7, N9, N11, N13, N17, N21, N25, N27, N35, N37, N39, N41, N43, N45, N47, N49, N12, N10, N26, N20, N22, N16, N14, N18, N28, N30, N4, N6, N8];
 
 export const pieces: Pieces = {
+  kaerntner4: (p, o) => own.house4(p, o, X4), kaerntner6: own.house6, kaerntner8: (p, o) => own.house8(p, o, X8), kaerntner8alley: (p, o) => own.house8(p, o, W8, true), kaerntner8corner: own.corner8,
   kaerntner3a: (p) => own.rails3(p, 31.2, 11), kaerntner3b: (p) => own.rails3(p, 3.4, 1, 2.6), kaerntner3c: (p) => own.rails3(p, 22.9, 8),
   kaerntner5: own.house5, kaerntner7: own.house7,
   kaerntner9: own.house9, kaerntner9corner: own.corner9,

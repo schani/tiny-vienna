@@ -8,7 +8,9 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Donnergasse 02.JPG](https://commons.wikimedia.org/wiki/File:Donnergasse_02.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Fassadenbemalung Kärntner Straße.JPG](https://commons.wikimedia.org/wiki/File:Fassadenbemalung_K%C3%A4rntner_Stra%C3%9Fe.JPG) | Toffel | Public domain |
 | [Fenstergucker-Kärntner Straße 49, Vienna.jpg](https://commons.wikimedia.org/wiki/File:Fenstergucker-K%C3%A4rntner_Stra%C3%9Fe_49,_Vienna.jpg) | Viennpixelart | CC BY-SA 4.0 |
+| [Filiale Österreichische Werkstätten 2009.jpg](https://commons.wikimedia.org/wiki/File:Filiale_%C3%96sterreichische_Werkst%C3%A4tten_2009.jpg) | Österreichische Werkstätten reg. Gen.m.b.H. | CC BY-SA 3.0 |
 | [Führichgasse 02.jpg](https://commons.wikimedia.org/wiki/File:F%C3%BChrichgasse_02.jpg) | Buchhändler | CC BY-SA 3.0 |
+| [Good morning, Vienna (22152083356).jpg](https://commons.wikimedia.org/wiki/File:Good_morning,_Vienna_(22152083356).jpg) | Vlad Podvorny | CC BY 2.0 |
 | [Good morning, Vienna (22165574842).jpg](https://commons.wikimedia.org/wiki/File:Good_morning,_Vienna_(22165574842).jpg) | Vlad Podvorny | CC BY 2.0 |
 | [Haus-Johannesgasse 2-01.jpg](https://commons.wikimedia.org/wiki/File:Haus-Johannesgasse_2-01.jpg) | Priwo | Public domain |
 | [Haus-Kärntner Straße 37-01.jpg](https://commons.wikimedia.org/wiki/File:Haus-K%C3%A4rntner_Stra%C3%9Fe_37-01.jpg) | Priwo | Public domain |
