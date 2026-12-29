@@ -4,7 +4,8 @@ import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, meshes, Part, type Win } from '../heroes/iconicKit';
 import { waves } from '../heroes/palaceKit';
 import { joints, tendril } from './arkaden/kit';
-import { body, skylight, stack, turn } from './einzelhaus/kit';
+import { skylight, stack, turn } from './einzelhaus/kit';
+import { snug } from './einzelhaus/snug';
 import { clearStamps, teeth } from './palais-ephrussi/kit';
 import * as survey from './palais-larisch-moennich/survey';
 import { BANDS, BELT, cellar, column, crown, FIELDS, field, fret, great, hood, KEYBAND, low, panel, pilaster, quoins, rail, SASH, SHADE, SILL, STRING, tall, TRIM, WALL, worm } from './palais-larisch-moennich/parts';
@@ -196,7 +197,7 @@ export default (data: CityData): HeroModuleResult => {
   // the neighbour's side wall above our lower roof
   p.on([581.92, 415.78], [578.78, 413.62], (q, l) => q.flat(NEXT, 0, l, 22.6, 26.12, 0));
   const fronts = Array.from({ length: 24 }, (_, i) => 8 + i);
-  body(p, plan, fronts, [[2.7, 5.0], [7.3, 9.2], [11.9, 14.9], [18.9, 20.6]], { wall: '#d8d3c4', trim: '#e2ded1', sash: '#e8e6df', tile: 'tile#6d7073', flat: 'seam#8d9693', side: '#d3cec0' }, 22.7);
+  snug(p, plan, fronts, [[2.7, 5.0], [7.3, 9.2], [11.9, 14.9], [18.9, 20.6]], { wall: '#d8d3c4', trim: '#e2ded1', sash: '#e8e6df', tile: 'tile#6d7073', flat: 'seam#8d9693', side: '#d3cec0' }, 22.7);
   const dir = (a: Pt2, b: Pt2): Pt2 => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
   const at = (a: Pt2, b: Pt2, s: number, d: number): Pt2 => { const u = dir(a, b); return [a[0] + u[0] * s + u[1] * d, a[1] + u[1] * s - u[0] * d]; };
   for (const s of [4, 14]) { const [x, z] = at(L, C, s, 6.4); stack(p, plan, x, z, 1.3, 4, turn(L, C)); }

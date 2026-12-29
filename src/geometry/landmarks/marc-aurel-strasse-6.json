@@ -4,6 +4,7 @@
   "about": "House of the late 19th century with a round corner under a tall shingle dome that carries an open lantern. In a niche on the third floor stands Marcus Aurelius, the Roman emperor after whom the street is named; he is said to have died in Vindobona in the year 180.",
   "at": [240, -652],
   "reach": 24,
+  "base": -4.4,
   "replaces": ["context-2755", "context-2586", "context-2756"],
   "view": { "x": 236, "z": -652, "zoom": 4.6, "azimuth": 268, "tilt": 30 }
 }

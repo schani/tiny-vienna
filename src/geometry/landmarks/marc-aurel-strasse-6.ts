@@ -5,7 +5,8 @@ import { litSkins, meshes, Part, type V3, type Win } from '../heroes/iconicKit';
 import { festoon, leaf, palmette } from '../heroes/ringOrnament';
 import { archivolt } from './arkaden/kit';
 import { blocks, bracket, clearStamps } from './palais-ephrussi/kit';
-import { body, skylight, stack, turn } from './einzelhaus/kit';
+import { skylight, stack, turn } from './einzelhaus/kit';
+import { snug } from './einzelhaus/snug';
 import * as survey from './marc-aurel-strasse-6/survey';
 import { IRON, PLINTH, SASH, SHADE, SHOP, storeys, TRIM, WALL } from './marc-aurel-strasse-6/parts';
 import { corner, T } from './marc-aurel-strasse-6/corner';
@@ -144,7 +145,8 @@ export default (data: CityData): HeroModuleResult => {
   p.on(S0, S1, lane);
   corner(p);
   const fronts = [0, ...Array.from({ length: 12 }, (_, i) => 13 + i)];
-  body(p, plan, fronts, [[6.6, 8.4], [10.6, 12.5], [14.4, 16.4], [18.2, 20.2], [22.2, 23.8]], { wall: '#d9d5ca', trim: '#e4e0d6', sash: '#e8e6df', tile: 'tile#75726d', flat: 'seam#8d9a92', side: '#d5d1c6' }, 25.1);
+  // walls 2 to 4 are a slit of 12 cm in the outline, closed by the roof
+  snug(p, plan, [...fronts, 2, 3, 4], [[6.6, 8.4], [10.6, 12.5], [14.4, 16.4], [18.2, 20.2], [22.2, 23.8]], { wall: '#d9d5ca', trim: '#e4e0d6', sash: '#e8e6df', tile: 'tile#75726d', flat: 'seam#8d9a92', side: '#d5d1c6' }, 25.1);
   // glass hatch in the roof to the court, a gap in the survey
   const hatch: V3[] = [[239.07, 28.6, -654.76], [240.42, 28.67, -655.95], [242.04, 27.3, -654.09], [240.63, 27.34, -652.95]];
   p.quad('glass#7f99a5', hatch[3], hatch[2], hatch[1], hatch[0]);

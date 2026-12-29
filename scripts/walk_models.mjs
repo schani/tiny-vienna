@@ -38,14 +38,20 @@ export async function openModels(root) {
     data, roads, all,
   };
 
-  /** `yards`: points in yards that no way leads to in the model; `only3d`: nothing but the triangles up to ROOF */
-  async function model(key, yards = [], only3d = false) {
+  /** the group a module makes, and the records it stands for */
+  async function raw(key) {
     const own = existsSync(join(dir, `${key}.ts`));
     const [name, only] = key.split('/'), [file, fn] = own ? [] : HEROES[name].split('#');
     const { make } = await load(own ? key : name, own ? `export { default as make } from './landmarks/${key}';` : `export { ${fn} as make } from './heroes/${file}';`);
     const { group, skipIds, skipPredicate } = make({ ...data, buildings: own ? all : data.buildings }, only);
     const ids = new Set([...skipIds, ...(own ? JSON.parse(await readFile(join(dir, `${key}.json`), 'utf8')).replaces : [])]);
     group.updateMatrixWorld(true);
+    return { group, ids, skipPredicate };
+  }
+
+  /** `yards`: points in yards that no way leads to in the model; `only3d`: nothing but the triangles up to ROOF */
+  async function model(key, yards = [], only3d = false) {
+    const { group, ids, skipPredicate } = await raw(key);
     // triangles that come near the ground, and those over it
     const some = [];
     let part = new Float32Array(9 << 14), used = 0;
@@ -120,7 +126,7 @@ export async function openModels(root) {
     for (let k = 0; k < n; k++) if (wall[k]) reach[k] = 0;
     return { w, h, x0, z0, RES, wall, cover, floor, reach, stand: seen, others, tris };
   }
-  return { model, city };
+  return { model, raw, city };
 }
 
 const mul = (a, b) => Array.from({ length: 16 }, (_, k) => { const [c, r] = [k >> 2, k & 3]; return a[r] * b[c * 4] + a[r + 4] * b[c * 4 + 1] + a[r + 8] * b[c * 4 + 2] + a[r + 12] * b[c * 4 + 3]; });

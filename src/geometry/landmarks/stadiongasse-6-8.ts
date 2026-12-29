@@ -5,7 +5,8 @@ import { litSkins, meshes, Part, type Win } from '../heroes/iconicKit';
 import { shrub } from '../heroes/palaceKit';
 import { palmette, rosette } from '../heroes/ringOrnament';
 import { corbels, joints, spot } from './arkaden/kit';
-import { body, number, stack } from './einzelhaus/kit';
+import { number, stack } from './einzelhaus/kit';
+import { snug } from './einzelhaus/snug';
 import { bevel, blocks, bracket, clearStamps, stamp } from './palais-ephrussi/kit';
 import * as survey from './stadiongasse-6-8/survey';
 
@@ -323,7 +324,7 @@ export default (data: CityData): HeroModuleResult => {
   belts(p);
   // street signs at the corner
   p.on(P1, P2, (q) => { for (const [a, b] of [[0.5, 1.35], [1.45, 2.5]]) { q.box('#24406e', a, b, 5.2, 5.46, 0.09, 0.115); q.detail(0.03, () => q.flat('#eeeee8', a + 0.1, b - 0.1, 5.3, 5.36, 0.118)); } });
-  body(p, survey, [0, 1, 2, 3, 4, 5, 6], [[1.2, 2.6], [3.9, 6.4], [8.9, 10.9], [13, 15.6], [17.6, 19.8], [21.4, 22.7]], { wall: '#d6ceba', trim: '#e0d9c8', sash: '#dcd8cc', tile: 'seam#7f8884', flat: 'seam#8d918c', side: '#cfc8b6' }, 25.3);
+  snug(p, survey, [0, 1, 2, 3, 4, 5, 6], [[1.2, 2.6], [3.9, 6.4], [8.9, 10.9], [13, 15.6], [17.6, 19.8], [21.4, 22.7]], { wall: '#d6ceba', trim: '#e0d9c8', sash: '#dcd8cc', tile: 'seam#7f8884', flat: 'seam#8d918c', side: '#cfc8b6' }, 25.3);
   for (const [s, d, h, n] of [[6, 7, 1.7, 4], [17, 7, 1.7, 4], [35, 7, 1.7, 4], [46, 7, 1.7, 4]]) { const [x, z] = spot(P1, P2, s, -d); stack(p, survey, x, z, h, n, Math.atan2(P1[1] - P2[1], P2[0] - P1[0])); }
   group.add(...meshes(p, data, 'context-1232'));
   return { group, emissiveMaterials: litSkins(), skipIds: [] };

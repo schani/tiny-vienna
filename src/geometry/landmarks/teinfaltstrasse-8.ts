@@ -4,7 +4,8 @@ import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, meshes, Part, type V3, type Win } from '../heroes/iconicKit';
 import { leaf, palmette, rosette } from '../heroes/ringOrnament';
 import { archivolt, corbels, joints, spot } from './arkaden/kit';
-import { arabesque, body, number, stack, turn } from './einzelhaus/kit';
+import { arabesque, number, stack, turn } from './einzelhaus/kit';
+import { snug } from './einzelhaus/snug';
 import { bevel, bracket, clearStamps, stamp, teeth } from './palais-ephrussi/kit';
 import { courses, wedges, type Ring } from './teinfaltstrasse-8/stone';
 import * as survey from './teinfaltstrasse-8/survey';
@@ -410,7 +411,7 @@ export default (data: CityData): HeroModuleResult => {
   cornice(p, ring.slice(0, 13), TOP);
   cornice(p, ring.slice(14, 32), TOP);
   crownOfHead(p, HA, HB);
-  body(p, { ...survey, FACES: [...survey.FACES, ...ROOF] }, Array.from({ length: 31 }, (_, i) => i), [[3.8, 6.2], [9.5, 12], [15.3, 17.8], [20.7, 22.5]], { wall: '#d8d0bc', trim: '#e2dccb', sash: '#e6e2d8', tile: 'seam#6c777d', flat: 'seam#8d918c', side: '#cfc8b6' }, 26.0);
+  snug(p, { ...survey, FACES: [...survey.FACES, ...ROOF] }, Array.from({ length: 31 }, (_, i) => i), [[3.8, 6.2], [9.5, 12], [15.3, 17.8], [20.7, 22.5]], { wall: '#d8d0bc', trim: '#e2dccb', sash: '#e6e2d8', tile: 'seam#6c777d', flat: 'seam#8d918c', side: '#cfc8b6' }, 26.0);
   // chimney heads along the ridges
   for (const [a, b, list] of [[P(22), Q(22), [[4, 7], [14, 7.4], [22, 7]]], [P(26), Q(26), [[5, 7], [16, 7]]], [P(7), Q(7), [[5, 7], [15, 7], [24, 7]]], [P(2), Q(2), [[5, 7], [15, 7]]], [P(30), Q(30), [[8, 6.5]]]] as Array<[Pt2, Pt2, number[][]]>) for (const [s, d] of list) { const [x, z] = spot(a, b, s, -d); stack(p, survey, x, z, 1.5, 4, turn(a, b)); }
   group.add(...meshes(p, data, 'context-1450'));

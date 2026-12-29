@@ -4,7 +4,8 @@ import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, meshes, Part, type V3, type Win } from '../heroes/iconicKit';
 import { bracket, clearStamps, stamp } from './palais-ephrussi/kit';
 import { archivolt } from './arkaden/kit';
-import { body, bricks, skylight, stack, turn } from './einzelhaus/kit';
+import { bricks, skylight, stack, turn } from './einzelhaus/kit';
+import { snug } from './einzelhaus/snug';
 import * as survey from './rudolfsplatz-9/survey';
 import { aedicule, arches, attic, attop, axis, bands, BRICK, crown, DEEP, dormer, frames, gable, IRON, JOINT, low, lowPost, PALE, ROWS, RUST, shop, SHOP, SLATE, STONE, ZINC } from './rudolfsplatz-9/parts';
 
@@ -32,10 +33,12 @@ function sign(q: Part, x: number, y: number, h: number): void {
 /** wall of brick between x0 and x1 with the bands; `field` keeps the stone field of the arched windows free */
 function brick(q: Part, x0: number, x1: number, y1: number, wins: Win[], free: number[][], field: number | null): void {
   const parts: Pt2[] = field === null ? [[x0, x1]] : [[x0, field - 1.32], [field + 1.32, x1]];
-  for (const [a, b] of parts) {
-    const mine = wins.filter((o) => o.x > a && o.x < b);
-    const rows = [[10.8, 15.2], [15.2, 20.6], [20.6, y1]].filter(([u, v]) => v > u + 0.1);
-    for (const [u, v] of rows) q.wall(BRICK, a, b, u, v, mine.filter((o) => o.lo > u && o.hi < v), 0, 0.3);
+  for (const [u, v] of [[10.8, 15.2], [15.2, 20.6], [20.6, y1]].filter(([u, v]) => v > u + 0.1)) {
+    // above the arched window the wall is whole again where no stone attic stands
+    for (const [a, b] of u > 20 && y1 > 21 ? [[x0, x1]] : parts) {
+      const mine = wins.filter((o) => o.x > a && o.x < b);
+      q.wall(BRICK, a, b, u, v, mine.filter((o) => o.lo > u && o.hi < v), 0, 0.3);
+    }
   }
   const all = field === null ? free : [...free, [field - 1.34, field + 1.34, 10.8, 20.7], [field - 1.5, field + 1.5, 14.9, 15.5], [field - 1.52, field + 1.52, 20, 20.7]];
   bands(q, x0, x1, all);
@@ -213,7 +216,7 @@ export default (data: CityData): HeroModuleResult => {
   caps([[0, 10.34], [0.1, 10.38], [0.5, 10.42], [0.62, 10.5], [0.64, 10.62], [0.72, 10.7], [0.74, 10.8], [0.12, 10.9], [0.12, 10.96], [0, 10.98]], PALE);
   caps([[0, 20.72], [0.08, 20.76], [0.12, 20.9], [0.2, 20.96], [0.3, 21.08], [0.32, 21.18], [0, 21.26]], PALE);
   caps([[0, 23.64], [0.06, 23.68], [0.06, 23.8], [0.1, 23.84], [0.14, 23.96], [0, 24.0]], PALE);
-  caps([[0, 24.0], [0, 24.64], [0.3, 24.68], [0.72, 24.7], [0.76, 24.84], [0.82, 24.88], [0.92, 25.02], [0.94, 25.1]], PALE);
+  caps([[0, 24.0], [0, 24.64], [0.3, 24.68], [0.72, 24.7], [0.76, 24.84], [0.82, 24.88], [0.92, 25.02], [0.94, 25.1], [0, 25.12]], PALE);
   caps([[0.92, 25.08], [1.0, 25.1], [1.0, 25.17], [0.6, 25.2], [-0.4, 25.24]], ZINC);
   for (const [a, b] of [[A0, A1], [A2, K], [K, B1], [B2, B3]] as [Pt2, Pt2][]) p.on(a, b, (q, l) => {
     crown(q, 0.1, l - 0.1);
@@ -226,7 +229,12 @@ export default (data: CityData): HeroModuleResult => {
   const [s, t] = [unit(B3, B2), unit(B3, survey.RING[1])];
   helmet(p, B3, [s[0] * 5.5, s[1] * 5.5], [t[0] * 6.2, t[1] * 6.2], false);
   p.on(A2, K, (q, l) => gable(q, l / 2, -0.12)); p.on(K, B1, (q) => gable(q, 2.5, -0.12)); p.on(B2, B3, (q, l) => gable(q, l / 2, -0.12));
-  body(p, plan, [4, 5, 6, 7, 8, 9], [[1.2, 3.4], [6.9, 9.0], [11.8, 13.9], [16.4, 18.6], [21.3, 23.2]], { wall: '#d3cab6', trim: '#ddd6c5', sash: '#e4e1d8', tile: 'scale#6a6d70', flat: 'seam#8b9194', side: '#cdc4b0' }, 25.1);
+  snug(p, plan, [4, 5, 6, 7, 8, 9], [[1.2, 3.4], [6.9, 9.0], [11.8, 13.9], [16.4, 18.6], [21.3, 23.2]], { wall: '#d3cab6', trim: '#ddd6c5', sash: '#e4e1d8', tile: 'scale#6a6d70', flat: 'seam#8b9194', side: '#cdc4b0' }, 25.1);
+  // level sheet under all roofs, seen only between the helmets and the slopes beside them
+  const flat = (r: Pt2[]): THREE.Vector2[] => r.map(([x, z]) => new THREE.Vector2(x, z));
+  const [outer, holes] = [flat(survey.RING), survey.COURTS.map(flat)];
+  const all = [outer, ...holes].flat();
+  for (const f of THREE.ShapeUtils.triangulateShape(outer, holes)) { const [i, j, k] = f.map((n): V3 => [all[n].x, 25.14, all[n].y]); p.tri(ZINC, i, j, k); p.tri(ZINC, i, k, j); }
   const on = (a: Pt2, b: Pt2, x: number, d: number): Pt2 => { const e = unit(a, b); return [a[0] + e[0] * x + e[1] * d, a[1] + e[1] * x - e[0] * d]; };
   for (const [x, d] of [[2.6, 1.7], [4.6, 1.7], [2.6, 3.4], [4.6, 3.4], [8, 1.7], [9.6, 1.7]]) skylight(p, plan, on(A0, A1, x, d), unit(A0, A1), 0.95, 1.15);
   for (const [x, z, n, r] of [[...on(K, B1, 8.5, 5.3), 4, turn(K, B1)], [...on(K, B1, 16, 5.3), 3, turn(K, B1)], [...on(A0, A1, 6.2, 5.2), 3, turn(A0, A1)]]) stack(p, plan, x, z, 1.4, n, r);

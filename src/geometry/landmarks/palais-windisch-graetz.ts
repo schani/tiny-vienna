@@ -5,7 +5,8 @@ import { litSkins, meshes, Part, type Mat, type Win } from '../heroes/iconicKit'
 import { husks, segHead, smooth, spiral, strip } from '../heroes/palaceKit';
 import { festoon, leaf, mask, palmette, rosette } from '../heroes/ringOrnament';
 import { archivolt, joints, spot } from './arkaden/kit';
-import { arabesque, body, number, stack, turn } from './einzelhaus/kit';
+import { arabesque, number, stack, turn } from './einzelhaus/kit';
+import { snug } from './einzelhaus/snug';
 import { bevel, bracket, clearStamps, stamp } from './palais-ephrussi/kit';
 import * as survey from './palais-windisch-graetz/survey';
 
@@ -346,7 +347,7 @@ export default (data: CityData): HeroModuleResult => {
     q.detail(0.03, () => { for (let x = 0.4; x < LEN; x += 1.2) q.box('metal#4a4744', x - 0.012, x + 0.012, 17.1, 17.5, 0.2, 0.22); for (const y of [17.32, 17.47]) q.box('metal#4a4744', 0.3, LEN - 0.3, y, y + 0.02, 0.2, 0.22); });
     portal(q);
   });
-  body(p, survey, [0, 1, 2, 3, 4], [[1.4, 3.6], [7.2, 9.6], [12.4, 14.7]], { wall: '#e6d3b0', trim: '#e9ddc6', sash: WHITE, tile: 'tile#9a5140', flat: 'seam#8d918c', side: '#d9cdb6' }, 16.4);
+  snug(p, survey, [0, 1, 2, 3, 4], [[1.4, 3.6], [7.2, 9.6], [12.4, 14.7]], { wall: '#e6d3b0', trim: '#e9ddc6', sash: WHITE, tile: 'tile#9a5140', flat: 'seam#8d918c', side: '#d9cdb6' }, 16.4);
   const ry = turn(A, B);
   for (const [s, d, h, n] of [[1.2, 6.2, 1.6, 3], [LEN - 1.4, 6.4, 1.6, 3], [6, 9, 1.4, 2]]) { const [x, z] = spot(A, B, s, -d); stack(p, survey, x, z, h, n, ry); }
   group.add(...meshes(p, data, 'context-1718'));
