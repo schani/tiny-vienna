@@ -16,8 +16,8 @@ const CELL = 48;
 /** below this zoom the whole map is roughly in view */
 export const FAR_ZOOM = 2.1;
 
-/** Part of the map, as a test for things standing at x, z with radius r; `top`: their height, if it is known. */
-export type Area = (x: number, z: number, r: number, top?: number) => boolean;
+/** Part of the map, as a test for things standing at x, z with radius r; `top`: their height, if it is known; `cell`: asks whether anything within `r` may lie inside, not for one thing of that size. */
+export type Area = (x: number, z: number, r: number, top?: number, cell?: boolean) => boolean;
 
 export interface DetailView {
   zoom: number;
@@ -115,6 +115,8 @@ class Swarm {
       this.size = source.size;
       this.girth = source.girth;
       this.parts.push({ attr: mesh.instanceMatrix, all: source.parts[0].all, size: 16, to: mesh.instanceMatrix.array, base: 0, stride: 16 });
+      const color = source.parts.find((p) => p.attr === source.mesh.instanceColor), own = mesh.instanceColor;
+      if (color && own) this.parts.push({ attr: own, all: color.all, size: 3, to: own.array, base: 0, stride: 3 });
       return;
     }
     this.total = mesh.count;
@@ -213,7 +215,7 @@ class Swarm {
     this.shown = key;
     let n = 0;
     for (const [x, z, r, from, to] of this.cells) {
-      if (!inside(x, z, r)) continue;
+      if (!inside(x, z, r, undefined, true)) continue;
       for (let i = from; i < to; i++) {
         if (!inside(this.at[i * 3], this.at[i * 3 + 1], this.at[i * 3 + 2])) continue;
         for (const { to, base, stride, all, size } of this.parts) for (let k = 0; k < size; k++) to[base + n * stride + k] = all[i * size + k];
@@ -290,9 +292,11 @@ export function createGrove(root: THREE.Object3D): Grove {
     swarms.set(mesh, live);
     if (!mesh.castShadow) return void pairs.push({ live });
     const twin = new THREE.InstancedMesh(mesh.geometry, mesh.material, mesh.count);
-    twin.instanceColor = mesh.instanceColor;
+    // packed by itself, as its matrices are
+    twin.instanceColor = mesh.instanceColor && new THREE.InstancedBufferAttribute((mesh.instanceColor.array as Float32Array).slice(), 3);
     twin.castShadow = true;
     twin.customDepthMaterial = mesh.customDepthMaterial;
+    twin.onBeforeShadow = mesh.onBeforeShadow;
     group.add(twin);
     pairs.push({ live, shade: new Swarm(twin, live) });
   });
