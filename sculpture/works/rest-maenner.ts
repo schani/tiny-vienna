@@ -289,5 +289,5 @@ export default works({
   about: 'The physicist and philosopher after whom the speed of sound is counted.', x: -745.98, z: -648.97, facing: 0, photo: 'mach', clear: 1.5, build: mach,
 }, {
   id: 'franko-denkmal', name: 'Iwan-Franko-Denkmal', place: 'Postgasse, beside St. Barbara', artist: 'Liubomyr Yaremchuk', year: '1999',
-  about: 'The Ukrainian writer took his doctorate at the University of Vienna in 1893.', x: 667.5, z: -384.6, facing: 257, photo: 'franko', clear: 1, build: franko,
+  about: 'The Ukrainian writer took his doctorate at the University of Vienna in 1893.', x: 667.63, z: -385.38, facing: 260, photo: 'franko', clear: 1, build: franko,
 });

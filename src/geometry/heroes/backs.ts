@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
-/** what is thinner than this is a sheet, a board or a pane with two sides of its own */
-const THIN = 0.3;
+/** what is thinner than this is a sheet, a board or a pane with two sides of its own, or two houses sharing one wall */
+const THIN = 0.6;
 /** how far behind its face a back lies, so that it throws no shadow on its own front */
 const DEEP = 0.03;
 /** narrower strips, such as seams and mouldings, are left as they are */
@@ -40,14 +40,14 @@ class Lookup {
       else this.cells.set(k, [f]);
     }
   }
-  /** is there a face turned the other way close behind (x, y, z) of a face with the normal n? */
+  /** is there a face turned the other way close to the point p of a face with the normal n? */
   backed(p: THREE.Vector3, n: THREE.Vector3): boolean {
     const [q, r, s] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++)
       for (const f of this.cells.get(this.key(p.x + i * CELL, p.y + j * CELL, p.z + k * CELL)) ?? []) {
         if (f.n.dot(n) > -0.97) continue;
         const behind = q.subVectors(p, f.a).dot(n);
-        if (behind < -0.02 || behind > THIN) continue;
+        if (Math.abs(behind) > THIN) continue;
         // foot of the point on the plane of f, inside its three edges
         const inside = ([[f.a, f.b], [f.b, f.c], [f.c, f.a]] as const).every(([a, b]) => r.subVectors(b, a).cross(s.subVectors(p, a)).dot(f.n) > -0.02);
         if (inside) return true;
@@ -79,7 +79,11 @@ export function backs<M extends THREE.Mesh>(list: M[], over = 0.35): M[] {
   });
   solid.forEach((mesh, m) => {
     const g = mesh.geometry;
-    const back = large[m].filter(([f]) => !faces.backed(f.a.clone().add(f.b).add(f.c).divideScalar(3), f.n));
+    const back = large[m].filter(([f]) => {
+      const mid = f.a.clone().add(f.b).add(f.c).divideScalar(3);
+      // its middle and points near its three corners
+      return ![mid, ...[f.a, f.b, f.c].map((v) => mid.clone().lerp(v, 0.8))].every((p) => faces.backed(p, f.n));
+    });
     if (!back.length) return;
     const from = g.getAttribute('position').count;
     for (const [key, old] of Object.entries(g.attributes) as Array<[string, THREE.BufferAttribute]>) {

@@ -387,7 +387,7 @@ export function buildDorotheum(b: BuildingRecord): Part {
 
   // courtyard and party walls
   const yard: Pt2[] = [[-101.2, 9.3], [-95.2, 13], [-88, 1.9], [-92.5, -5.1], [-101.7, -7.4], [-109.6, 3.8]];
-  yard.forEach((a, i) => p.on(a, yard[(i + 1) % yard.length], (q, len) => (len > 5 ? courtWall(q, len, 0.2, 28.6, 4.6) : q.flat('#ddd8c9', 0, len, 0.2, 28.6, 0))));
+  yard.forEach((a, i) => p.on(yard[(i + 1) % yard.length], a, (q, len) => (len > 5 ? courtWall(q, len, 0.2, 28.6, 4.6) : q.flat('#ddd8c9', 0, len, 0.2, 28.6, 0))));
   const rear: Pt2[] = [r[2], r[1], r[0], r[23], r[22], r[20]];
   for (let i = 0; i < 5; i++) p.on(rear[i], rear[i + 1], (q, len) => (i > 0 && i < 4 ? courtWall(q, len, 0.2, 28.8, 4.6) : q.flat('#d3cccd', 0, len, 0.2, 29.6, 0)));
   for (let i = 14; i > 4; i--) p.on(r[i], r[i - 1], (q, len) => q.flat('#d3cccd', 0, len, 0.2, 28.8, 0));

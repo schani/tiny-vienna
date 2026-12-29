@@ -318,7 +318,7 @@ export function wilhelm(p: Part): void {
   // small yard towards the neighbour palace
   const rows: Array<[number, number]> = [[6.4, 8.4], [10.2, 12.8], [15.2, 17.2]];
   const yard: Pt2[] = [[651.68, -43.47], [648.8, -39.14], [665.5, -27.7], [668.55, -32.05]];
-  for (let i = 0; i < 3; i++) plain(p, K, yard[i], yard[i + 1], 5.2, 21.9, rows);
+  for (let i = 0; i < 3; i++) plain(p, K, yard[i + 1], yard[i], 5.2, 21.9, rows);
   p.volume([...yard], 5.2, 5.6, '#8f9a80', null);
   for (const [a, b] of [[[668.55, -32.05], [678.49, -25.25]], [[643.0, -49.62], [651.68, -43.47]]] as Array<[Pt2, Pt2]>) p.on(b, a, (q, l) => q.wall('#cfc8b8', 0, l, 0, 21.9, [], 0));
   // machines beside the hall, chimneys

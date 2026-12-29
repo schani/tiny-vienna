@@ -146,9 +146,13 @@ export function dumba(p: Part): void {
   // walls to the yard and the neighbours
   const rows: Array<[number, number]> = [[6.3, 8.6], [11.1, 13.4], [15.9, 18.0], [20.4, 22.0]];
   const well: Pt2[] = [[703.23, -87.09], [692.2, -94.6], [688.0, -88.39], [698.5, -80.1]];
-  for (let i = 0; i < 4; i++) plain(p, K, well[i], well[(i + 1) % 4], 4.5, 26.2, rows);
+  for (let i = 0; i < 4; i++) plain(p, K, well[(i + 1) % 4], well[i], 4.5, 26.2, rows);
+  // the thin wing behind the court has a blank wall to the neighbours, which stand lower
+  for (const i of [0, 1]) p.on(well[i], well[i + 1], (q, l) => { q.flat('#cfc6ad', -0.4, l + 0.4, 4.5, 26.2, 0.4); q.box('#cfc6ad', -0.4, l + 0.4, 26.1, 26.21, -0.05, 0.42, true); });
   p.volume(well, 4.4, 4.6, '#9aa09c', null);
   const back: Pt2[] = [C, [713.17, -90.96], [711.73, -88.86], [709.28, -90.56], [710.71, -92.65], [704.88, -96.66], [703.53, -94.93], [701.94, -96.08], [703.09, -97.89], [697.18, -101.94], [692.2, -94.6]];
   for (let i = 0; i + 1 < back.length; i++) p.on(back[i], back[i + 1], (q, l) => q.wall('#cfc6ad', 0, l, 0, 26.2, [], 0));
+  // the city's model has no roof between the front and the thin wing
+  p.volume([...back, well[0], well[3], B1], 24.6, 24.85, '#9aa09c', null);
   for (const [x, z] of [[690.4, -77.8], [699.4, -84.6], [712.6, -83.6], [706.2, -91.4]]) { p.box('#c9a58c', x - 0.45, x + 0.45, 27, 31.2, z - 0.4, z + 0.4, true); p.box('#a08772', x - 0.52, x + 0.52, 31.2, 31.34, z - 0.47, z + 0.47, true); }
 }
