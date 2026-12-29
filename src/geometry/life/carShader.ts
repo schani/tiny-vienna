@@ -184,7 +184,9 @@ const SURFACE = /* glsl */ `
 `;
 
 /** What lies in a direction: sky with its clouds, the houses along the street, the road. */
-const WORLD = /* glsl */ `
+export const WORLD = /* glsl */ `
+/** set for what is far off: a street of plain walls will do */
+bool cPlain = false;
 float cTop( vec2 p ) {
   vec2 u = ( p - gBox.xy ) / gBox.zw;
   return textureLod( gTop, vec2( u.x, 1.0 - u.y ), 0.0 ).r;
@@ -203,11 +205,11 @@ vec3 cWorld( vec3 w, vec3 r, vec4 open ) {
   vec3 road = gIndirect( w, vec3( 0.0, - 1.0, 0.0 ), open, up, down ) * RECIPROCAL_PI;
   // the car itself keeps the light from the road beside it
   road *= mix( 0.45, 1.0, smoothstep( 0.0, 2.2, ( w.y - street ) / max( 0.02, - r.y ) * length( r.xz ) ) );
-#ifdef CAR_FAR
+  if ( cPlain ) {
   float rim = clamp( 1.15 - 2.2 * open.w, 0.05, 0.8 );
   vec3 wall = gIndirect( w, normalize( vec3( r.x, 0.0, r.z ) + 1e-4 ), open, up, down ) * RECIPROCAL_PI * 0.55;
   return mix( road, mix( wall, sky, smoothstep( rim - 0.12, rim + 0.12, r.y ) ), smoothstep( - 0.1, 0.02, r.y ) );
-#else
+  }
   float t = 0.7, last = 0.0;
   bool hit = false;
   if ( r.y > - 0.4 ) for ( int k = 0; k < 17; k ++ ) {
@@ -258,17 +260,16 @@ vec3 cWorld( vec3 w, vec3 r, vec4 open ) {
   c = mix( c, 0.22 * gHorizon * gSkyPower * there.w + 0.1 * light * RECIPROCAL_PI + vec3( 1.0, 0.72, 0.4 ) * 0.9 * uNight * lit, pane * ( 1.0 - roof ) );
   // shops, and what stands along the walls
   c = mix( c, c * 0.6 + vec3( 1.0, 0.8, 0.55 ) * uNight * step( 0.5, gHash( floor( cell.xx * 0.5 ) ) ) * 0.6, smoothstep( 3.4, 2.6, high ) );
-  // lamps along the street
   return c;
-#endif
 }
 `;
 
-const MAPS = /* glsl */ `
+export const MAPS = /* glsl */ `
 #if defined( RE_IndirectSpecular )
 {
   vec3 cR = reflect( - geometryViewDir, geometryNormal ) * mat3( viewMatrix );
 #ifdef CAR_FAR
+  cPlain = true;
   radiance += material.roughness > 0.4 ? gSkyImage( cR, material.roughness ) * mix( 0.2, 1.0, gSeen( gS, cR ) ) : cWorld( gW, cR, gS );
 #else
   vec3 dull = gSkyImage( cR, material.roughness ) * mix( 0.2, 1.0, gSeen( gS, cR ) );
@@ -380,6 +381,33 @@ function fragment(code: string): string {
   code = swap(code, '#include <lights_fragment_maps>', MAPS);
   code = swap(code, '#include <aomap_fragment>', OCCLUSION);
   return swap(code, '#include <opaque_fragment>', `${CLEAR_OUT}\n#include <opaque_fragment>`);
+}
+
+/** aside, up, ahead, on both sides; `tail`: a red one behind */
+export interface Lamp { at: [number, number, number]; tail?: boolean }
+/** Halos round lamps and their light on the road, for what is not made of car corners. */
+export function glowOf(lamps: Lamp[]): THREE.BufferGeometry {
+  const at: number[] = [], nor: number[] = [], index: number[] = [];
+  const corner = (x: number, y: number, z: number, kind: number, a = 0, b = 1) => {
+    at.push(x * 1e4, y * 1e4, z * 1e4, kind * 256);
+    nor.push(a, b);
+    return at.length / 4 - 1;
+  };
+  const quad = ([a, b, c, d]: number[]) => index.push(a, b, c, a, c, d);
+  for (const { at: [x, y, z], tail } of lamps) for (const s of x ? [1, -1] : [1]) quad([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => corner(x * s, y, z, KIND.HALO + (tail ? 1 : 0), a, b)));
+  const head = lamps.find((l) => !l.tail);
+  if (head) for (let k = 0, last: number[] = []; k < 6; k++) {
+    const z = (head.at[2] + 20 * (k / 5) ** 1.5) / 7, w = (2.2 + 0.7 * k) / 7, row = [corner(-w, 0.03, z, KIND.BEAM), corner(w, 0.03, z, KIND.BEAM)];
+    if (k) quad([last[0], row[0], row[1], last[1]]);
+    last = row;
+  }
+  const g = new THREE.BufferGeometry(), n = at.length / 4;
+  const of = (v: number[], size: number) => new THREE.BufferAttribute(new Float32Array(v), size);
+  g.setAttribute('aAt', of(at, 4)).setAttribute('position', g.getAttribute('aAt')).setAttribute('aNor', of(nor, 2));
+  g.setAttribute('aTone', of(new Array(n * 4).fill(0), 4)).setAttribute('aFin', of(new Array(n * 4).fill(0), 4));
+  g.setIndex(index);
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 40);
+  return g;
 }
 
 export interface CarLook {

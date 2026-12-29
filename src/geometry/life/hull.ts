@@ -35,13 +35,15 @@ const bow = (t: number, n: number): [number, number] => {
   return [Math.sign(a) * Math.abs(Math.sin(a)) ** (2 / n), Math.cos(a) ** (2 / n)];
 };
 
+/** noses and tails have small things on them: lamps, letters, wipers */
+export const FACE = 2.2;
 /** Pictures of the sides (z from the rear end, y) and the ends (metres from the middle, y); `sides` draws with z = 0 in the middle of the vehicle. */
 export function hullPanels(s: HullSpec, ppm: number, draw: { left: (pen: Pen) => void; right?: (pen: Pen) => void; nose?: (pen: Pen) => void; tail?: (pen: Pen) => void }): void {
   const len = s.front - s.rear;
   definePanel(`${s.id}-left`, len, s.eaves, ppm, (pen) => pen.moved(-s.rear, 0, () => draw.left(pen)));
   if (draw.right) definePanel(`${s.id}-right`, len, s.eaves, ppm, (pen) => pen.moved(-s.rear, 0, () => draw.right!(pen)));
-  if (draw.nose) definePanel(`${s.id}-nose`, s.half * 2, s.eaves, ppm, (pen) => pen.moved(s.half, 0, () => draw.nose!(pen)));
-  if (draw.tail) definePanel(`${s.id}-tail`, s.half * 2, s.eaves, ppm, (pen) => pen.moved(s.half, 0, () => draw.tail!(pen)));
+  if (draw.nose) definePanel(`${s.id}-nose`, s.half * 2, s.eaves, ppm * FACE, (pen) => pen.moved(s.half, 0, () => draw.nose!(pen)));
+  if (draw.tail) definePanel(`${s.id}-tail`, s.half * 2, s.eaves, ppm * FACE, (pen) => pen.moved(s.half, 0, () => draw.tail!(pen)));
 }
 
 const steps = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
@@ -142,5 +144,23 @@ function unrolled(s: HullSpec, prof: number[][] | undefined, n: number): (t: num
 export function leaf(b: Solid, side: number, x: number, z: number, y0: number, w: number, h: number, joint: number, slide: number, uv: { u0: number; v0: number; u1: number; v1: number }): void {
   b.with({ hue: HUE.MAP, joint, pivot: [slide, side * 0.05, 0] }, () => {
     b.decal([side * (x + 0.02), y0 + h / 2, z], [0, 0, (-side * w) / 2], [0, h / 2, 0], uv);
+  });
+}
+
+/** Wipers on the windscreen, each from its pivot to its tip: x, y on the nose. */
+export function wipers(b: Solid, s: HullSpec, arms: Array<[number, number, number, number]>): void {
+  const n = s.square ?? 3;
+  const on = (x: number, y: number, off: number): P3 => {
+    // how far the bow has fallen back at x
+    const u = Math.min(1, Math.abs(x) / wide(s, y)), w = Math.max(0, 1 - u ** n) ** (1 / n);
+    return [x, y, s.front + w * curve(s.nose!, y)[0] + off];
+  };
+  b.with({ color: '#0b0b0c', rough: 0.6 }, () => {
+    for (const [x0, y0, x1, y1] of arms) {
+      const mix = (t: number, off: number) => on(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, off);
+      b.ball([0.028, 0.028, 0.03], ...mix(0, 0.01), 8);
+      b.bar([mix(0, 0.03), mix(0.35, 0.045), mix(0.66, 0.035)], [0.013, 0.01, 0.007], 5);
+      b.bar([mix(0.3, 0.012), mix(0.65, 0.012), mix(1, 0.012)], 0.009, 5);
+    }
   });
 }

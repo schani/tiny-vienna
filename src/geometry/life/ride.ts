@@ -1,8 +1,10 @@
 import * as THREE from 'three';
-import { mark } from '../../render/shading';
+import { G, mark } from '../../render/shading';
 import { FAR_ZOOM, type Area } from '../../render/detail';
 import { standingLift } from '../terrain';
 import { rideAtlas } from './rideAtlas';
+import { CABIN } from './cabin';
+import { carMaterials, glowOf, MAPS, WORLD, type Lamp } from './carShader';
 import { lifeUniforms, lifeView } from './kit';
 
 /** Joints of a standing horse, fore and hind: z, y of knee or hock, fetlock, and where the hoof meets the ground. */
@@ -153,6 +155,9 @@ varying vec3 vGlow;
 varying vec2 vMap;
 /** head, tail + brake, indicators of this side, hidden */
 varying vec4 vLamp;
+/** place on the vehicle, and the line of sight, both along its own axes; the last of the first: a number of its own */
+varying vec4 vIn;
+varying vec3 vRay;
 `;
 
 const COLOURS = /* glsl */ `
@@ -168,6 +173,9 @@ const COLOURS = /* glsl */ `
   float brake = step( 0.5, mod( iMove.w, 2.0 ) );
   float tail = uNight * 0.8 + brake * 1.6, head = 0.12 + uNight * 1.9;
   vLamp = vec4( head, tail, ( position.x > 0.0 ? left : right ) * 2.2, floor( iMove.w * 0.5 ) * 0.01 );
+  vIn = vec4( transformed, iA.a );
+  mat3 turned = mat3( modelMatrix ) * mat3( instanceMatrix );
+  vRay = ( isOrthographic ? - vec3( viewMatrix[ 0 ][ 2 ], viewMatrix[ 1 ][ 2 ], viewMatrix[ 2 ][ 2 ] ) : ( modelMatrix * instanceMatrix * vec4( transformed, 1.0 ) ).xyz - cameraPosition ) * turned;
   vGlow = vec3( 0.0 );
   if ( hue > 3.5 && hue < 8.5 ) vGlow = aTint.rgb * ( hue < 4.5 ? head : hue < 5.5 ? tail : hue < 6.5 ? left * 2.2 : hue < 7.5 ? right * 2.2 : 0.25 + 1.1 * uNight );
 }
@@ -178,6 +186,7 @@ if ( vLamp.w > 0.0 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.0
 vec3 rGlow = vGlow;
 float rRough = vRough;
 vec3 rBase = vTint;
+float rPane = 0.0, rNose = 0.0;
 {
   vec3 c = texture2D( uAtlas, vMap ).rgb;
   vec2 m = texture2D( uAtlasKind, vMap ).rg;
@@ -186,13 +195,45 @@ vec3 rBase = vTint;
     rBase = max( c - paint, 0.0 ) + vPaint * paint * min( vec3( 1.0 ), c / max( paint, 0.01 ) );
     rRough = mix( 0.75, mix( 0.06, 0.3, paint ), shine );
     float lamp = smoothstep( 0.82, 0.96, m.g ), sign = smoothstep( 0.55, 0.68, m.g ) * ( 1.0 - lamp );
-    float pane = smoothstep( 0.4, 0.45, m.g ) * ( 1.0 - smoothstep( 0.5, 0.56, m.g ) );
+    // between gloss and pane the picture is a ramp: cut where it is half way, however close one stands
+    float edge = fwidth( m.g ) * 0.7 + 0.004, pane = smoothstep( 0.41 - edge, 0.41 + edge, m.g ) * ( 1.0 - smoothstep( 0.56 - edge, 0.56 + edge, m.g ) );
+    rPane = pane;
+    // screens are drawn in a colour that says who sits behind
+    rNose = c.r > 0.02 && c.b < 0.01 ? 1.0 : c.b > 0.02 && c.r < 0.01 ? 2.0 : 0.0;
+    rBase *= 1.0 - pane;
+    rRough = mix( rRough, 0.02, pane );
+    // spray and dust, low down above all
+    vec4 spot = texture( gGrain, vec2( vIn.z * 0.31 + vIn.x * 0.4, vIn.y * 0.5 ) + vIn.w * 5.0 ), fine = texture( gGrain, vec2( vIn.z * 1.9 + vIn.x, vIn.y * 1.7 ) );
+    float splash = smoothstep( 1.0, 0.1, vIn.y + 0.7 * ( spot.r - 0.5 ) + 0.3 * ( fine.r - 0.5 ) );
+    float film = clamp( ( 0.04 + 0.35 * fract( vIn.w * 7.3 ) ) * ( splash * splash + 0.16 * spot.g ), 0.0, 0.5 ) * ( 1.0 - lamp ) * ( 1.0 - sign ) * ( 1.0 - 0.6 * gWet );
+    rBase = mix( rBase, vec3( 0.2, 0.183, 0.155 ), film );
+    rRough = mix( rRough, 0.7, film );
     bool red = c.r - c.g > 0.45, amber = c.r - c.b > 0.6 && ! red;
     if ( amber ) rBase *= 1.0 - 0.6 * lamp;
-    rGlow = c * ( lamp * ( red ? vLamp.y : amber ? vLamp.z : vLamp.x ) + sign * 0.9 ) + pane * uNight * ( 0.35 + c * 2.0 ) * vec3( 0.75, 0.62, 0.42 );
+    rGlow = c * ( lamp * ( red ? vLamp.y : amber ? vLamp.z : vLamp.x ) + sign * 0.9 );
   }
 }
 diffuseColor.rgb *= rBase;
+`;
+
+/** the room behind the panes, and through it the other side of the street */
+const THROUGH = /* glsl */ `
+if ( rPane > 0.01 ) {
+  vec3 look = normalize( gW - cameraPosition );
+  if ( isOrthographic ) look = - vec3( viewMatrix[ 0 ][ 2 ], viewMatrix[ 1 ][ 2 ], viewMatrix[ 2 ][ 2 ] );
+  vec3 p = vIn.xyz;
+  p.z += 1.52 * floor( vIn.w * 57.0 );
+  Cabin c = bLook( p, normalize( vRay ), rNose, 0.75, uNight );
+  vec3 up = hemisphereLights[ 0 ].skyColor, down = hemisphereLights[ 0 ].groundColor;
+  vec3 light = gIndirect( gW, normalize( gN + vec3( 0.0, 0.3, 0.0 ) ), gS, up, down ) * 0.5 * ( 0.35 + 0.65 * exp( - c.far * 0.35 ) ) + vec3( 1.0, 0.93, 0.8 ) * 1.5 * uNight;
+  vec3 seen = c.tone * light * RECIPROCAL_PI + c.glow;
+  if ( c.open > 0.5 ) {
+    cPlain = length( vViewPosition ) > 40.0;
+    seen = cWorld( gW + look * ( c.far + 0.4 ), look, gS ) * 0.62;
+  }
+  outgoingLight += seen * 0.68 * rPane;
+}
+#include <opaque_fragment>
 `;
 
 export const rideUniforms = { uAtlas: { value: null as THREE.Texture | null }, uAtlasKind: { value: null as THREE.Texture | null } };
@@ -219,13 +260,16 @@ function materials(): [THREE.MeshStandardMaterial, THREE.MeshDepthMaterial] {
   // the underbody alone is so close to the road that the bias of the shadow lets stripes of sun through
   material.shadowSide = THREE.DoubleSide;
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, lifeUniforms, rideUniforms);
+    Object.assign(shader.uniforms, lifeUniforms, rideUniforms, { gTop: G.gTop, gWalls: G.gWalls });
     shader.vertexShader = vertex(shader.vertexShader, true, plate, dest);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform sampler2D uAtlas, uAtlasKind;\nuniform float uNight;\n${VARYINGS}`)
+      .replace('#include <common>', `#include <common>\nuniform sampler2D uAtlas, uAtlasKind, gTop, gWalls;\nuniform float uNight;\n${VARYINGS}`)
       .replace('#include <color_fragment>', SURFACE)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rRough;')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += rGlow;');
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += rGlow;')
+      .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${WORLD}\n${CABIN}`)
+      .replace('#include <lights_fragment_maps>', `cPlain = length( vViewPosition ) > 60.0;\n${MAPS}\n// both faces of a pane mirror\nradiance *= 1.0 + rPane;`)
+      .replace('#include <opaque_fragment>', THROUGH);
   };
   material.customProgramCacheKey = () => 'tiny-wien-ride';
   depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
@@ -244,10 +288,10 @@ export interface Eye { x: number; z: number }
 export const rideView = { zoom: 1, eye: null as Eye | null, near: { x: 0, z: 0, r: 0 } };
 
 /** 0 close, 1 across a square, 2 from high above; built when first wanted */
-export type Shapes = (lod: number) => THREE.BufferGeometry;
-export function shapes(build: Shapes): Shapes {
+export type Shapes = ((lod: number) => THREE.BufferGeometry) & { lamps?: Lamp[] };
+export function shapes(build: (lod: number) => THREE.BufferGeometry, lamps?: Lamp[]): Shapes {
   const done: THREE.BufferGeometry[] = [];
-  return (lod) => (done[lod] ??= build(lod));
+  return Object.assign((lod: number) => (done[lod] ??= build(lod)), { lamps });
 }
 /** shapes in use that will be wanted closer up */
 const later: Array<Set<Shapes>> = [new Set(), new Set()];
@@ -344,6 +388,7 @@ export class RideMesh extends Fleet {
   readonly mesh: THREE.InstancedMesh;
   private readonly shapes: THREE.BufferGeometry[] = [];
   private readonly attrs: THREE.InstancedBufferAttribute[];
+  private readonly glow: THREE.InstancedMesh | null = null;
 
   constructor(private readonly source: Shapes, capacity: number, name: string, floor?: (x: number, z: number) => number, axles?: [number, number]) {
     const box = source(2).boundingBox!, reach = Math.min(Math.abs(box.max.z), Math.abs(box.min.z)) * 0.65;
@@ -359,6 +404,16 @@ export class RideMesh extends Fleet {
     this.mesh.castShadow = true;
     this.mesh.customDepthMaterial = deep;
     this.mesh.count = 0;
+    if (!source.lamps) return;
+    const g = glowOf(source.lamps), z = source.lamps.find((l) => !l.tail)?.at[2] ?? 0;
+    g.setAttribute('iLook', this.attrs[0]);
+    g.setAttribute('iMove', this.attrs[3]);
+    this.glow = new THREE.InstancedMesh(g, carMaterials({ wheel: new THREE.Vector4(z - 0.9, 0, 0.3, 0.8), drives: 1 }, true).clear, capacity);
+    this.glow.instanceMatrix = this.mesh.instanceMatrix;
+    this.glow.name = `${name}-glow`;
+    this.glow.frustumCulled = false;
+    this.glow.renderOrder = 3;
+    this.mesh.add(this.glow);
   }
 
   private shape(lod: number): THREE.BufferGeometry {
@@ -393,6 +448,10 @@ export class RideMesh extends Fleet {
       n++;
     }
     mesh.count = n;
+    if (this.glow) {
+      this.glow.count = n;
+      this.glow.visible = lifeUniforms.uNight.value > 0.02;
+    }
     mesh.visible = n > 0;
     if (!n) return;
     for (const a of [mesh.instanceMatrix, ...attrs]) {

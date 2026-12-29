@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import '../src/render/shading';
 import { rideView, type Fleet } from '../src/geometry/life/ride';
+import { FLEXITY, ULF, WLB500 } from '../src/geometry/life/rail';
+import { RideMesh } from '../src/geometry/life/ride';
 import { fleetOf, VEHICLES, type VehicleKind } from '../src/geometry/life/vehicles';
 import { held, loadCars, refine } from '../src/geometry/life/carModels';
 import { lifeUniforms } from '../src/geometry/life/kit';
@@ -64,7 +66,30 @@ const cars = (q.get('cars') ?? 'golf').split(','), fleets: Fleet[] = [];
 const GAP = 6.6, spots: Record<string, number[]> = {};
 await loadCars();
 const moving = q.get('moving') !== null;
+const TRAINS: Record<string, typeof ULF> = { flexity: FLEXITY, ulf: ULF, wlb: WLB500 };
 cars.forEach((name, k) => {
+  if (TRAINS[name]) {
+    // the front at z = 12, straight along the street
+    const { modules, bellows } = TRAINS[name], x = Number(q.get('x') ?? 0) + k * 3;
+    let at = 12;
+    modules.forEach((m, n) => {
+      const f = new RideMesh(m.shapes(), 1, `${name}${n}`), mid = m.onRails && name === 'ulf' ? (n ? at : at - m.len) : at - m.len / 2;
+      f.dress(f.take(), [], 0, name === 'wlb' ? 18 : name === 'ulf' ? 14 : 17);
+      f.pose(0, x, 0.11, mid, 0, 1, false);
+      f.move(0, 0, 0, Number(q.get('doors') ?? 0) * 0.99, 0);
+      if (bellows && n) {
+        const b = new RideMesh(bellows(), 1, `fold${n}`);
+        b.dress(b.take(), [], 0, 0);
+        b.pose(0, x, 0.11, at, 0, 1, false);
+        scene.add(b.mesh);
+        fleets.push(b);
+      }
+      at -= m.len;
+      scene.add(f.mesh);
+      fleets.push(f);
+    });
+    return;
+  }
   const v = VEHICLES[name as VehicleKind], fleet = fleetOf(name as VehicleKind, 8, name, undefined, moving);
   const i = fleet.take(), z = (k - (cars.length - 1) / 2) * GAP;
   fleet.dress(i, v.colors[Number(q.get('paint') ?? k * 3) % v.colors.length], k * 3 + 1, 1);
@@ -141,6 +166,6 @@ const look = async (v: View) => {
 };
 Object.assign(window, { look, spots, THREE, scene });
 for (const f of fleets) f.commit(9, () => true, { x: 0, z: 0 });
-for (const m of new Set(cars.map((n) => VEHICLES[n as VehicleKind].model).filter(Boolean))) refine(m!);
+for (const m of new Set(cars.map((n) => VEHICLES[n as VehicleKind]?.model).filter(Boolean))) refine(m!);
 await new Promise((r) => setTimeout(r, 600));
 document.body.dataset.ready = '1';

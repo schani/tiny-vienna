@@ -1,5 +1,5 @@
-import { wheel } from './cars';
-import { hull, hullPanels, leaf, type HullSpec } from './hull';
+import type { Lamp } from './carShader';
+import { hull, hullPanels, leaf, wipers, type HullSpec } from './hull';
 import { logo } from './rail';
 import { area, definePanel, DEST_H, DEST_W, PLATE_H, PLATE_W, round, type Pen } from './rideAtlas';
 import { shapes, type Shapes } from './ride';
@@ -8,28 +8,20 @@ import { HUE, JOINT, Solid, type P3 } from './solid';
 /** Buses after reference/streets/bus and opernring/5: Rampini (lines 1A-3A), Mercedes Citaro (59A), the sightseeing double-decker. */
 
 type Span = [number, number];
-const RED = '#c4242f', WHITE = '#edeeec', BLACK = '#111315', PANE = '#1c2126';
+const RED = '#c4242f', WHITE = '#edeeec', BLACK = '#111315', PANE = '#1c2126', /** the windscreen, see `rNose` */ BUS_CAB = '#300000';
 
-const make = (fn: (b: Solid, lod: number) => void): Shapes => shapes((lod) => { const b = new Solid(); fn(b, lod); return b.build(); });
+const make = (fn: (b: Solid, lod: number) => void, lamps: Lamp[]): Shapes => shapes((lod) => { const b = new Solid(); fn(b, lod); return b.build(); }, lamps);
 
-function glass(pen: Pen, list: Span[], y0: number, y1: number, seed: number): void {
-  list.forEach(([a, b], k) => {
+function glass(pen: Pen, list: Span[], y0: number, y1: number): void {
+  list.forEach(([a, b]) => {
     const p = round([[a, y0], [b, y0], [b, y1], [a, y1]], 0.05);
     pen.fill(p, PANE, 'pane');
-    pen.within(p, () => {
-      for (let i = 0; i < (b - a) * 1.8; i++) {
-        const h = Math.sin(seed * 9.7 + k * 5.3 + i * 3.7) * 43758.5, u = h - Math.floor(h);
-        if (u < 0.45) continue;
-        const x = a + (i + 0.3 + u * 0.4) / 1.8, top = y0 + 0.3 + u * 0.16;
-        pen.disc(x, top, 0.09, '#3b3431', 'pane').rect(x - 0.18, y0 - 0.3, 0.36, top - y0 + 0.2, ['#33383f', '#3d2f33', '#2c3a44', '#46423b'][Math.floor(u * 40) % 4], 'pane', 0.12);
-      }
-    });
     pen.line(p, 0.022, '#2f3336', 'gloss');
   });
 }
-const doorway = (pen: Pen, z: number, w: number, y0: number, h: number) => pen.rect(z - w / 2, y0, w, h, '#4a4d50', 'pane').rect(z - w / 2, y0, w, 0.06, '#c9a227').line([[z - w * 0.4, y0], [z - w * 0.4, y0 + h]], 0.04, '#d2b01e', 'pane');
+const doorway = (pen: Pen, z: number, w: number, y0: number, h: number) => pen.rect(z - w / 2, y0, w, h, PANE, 'pane').rect(z - w / 2, y0, w, 0.06, '#c9a227');
 definePanel('bus-door', 0.62, 2.0, 70, (pen) => {
-  pen.rect(-1, -1, 4, 5, BLACK, 'gloss').rect(0.05, 0.07, 0.52, 1.86, PANE, 'pane', 0.05).line([[0.52, 0.5], [0.52, 1.4]], 0.03, '#c9a227', 'pane').rect(0.6, -1, 0.04, 5, '#08090a');
+  pen.rect(-1, -1, 4, 5, BLACK, 'gloss').rect(0.05, 0.07, 0.52, 1.86, PANE, 'pane', 0.05).line([[0.52, 0.5], [0.52, 1.4]], 0.03, '#c9a227', 'gloss').rect(0.6, -1, 0.04, 5, '#08090a');
 });
 function doors(b: Solid, h: HullSpec, right: number[], y: number, lod: number): void {
   if (lod === 2) return;
@@ -57,9 +49,27 @@ const mirrors = (b: Solid, x: number, y: number, z: number, lod: number, color: 
     b.with({ color: '#8fa0ac', rough: 0.05 }, () => b.block(0.13, drop - 0.08, 0.01, s * (x + 0.1), y - 0.08 - drop / 2, z + 0.094));
   }
 };
+/** a wheel of a lorry: ten nuts round the hub, ten holes in the dish; the origin of x is its outer face */
+function wheel(b: Solid, x: number, r: number, z: number, side: number, lod: number, steered: boolean): void {
+  const w = 0.28, seg = [40, 14][lod] ?? 8, rim = r * 0.6;
+  const part = (color: string, rough: number, p: Array<[number, number]>) => b.with({ color, rough }, () => b.lathe(side > 0 ? p : [...p].reverse().map(([a, d]) => [a, -d]), seg, [x, r, z]));
+  b.with({ joint: steered ? JOINT.STEERED : JOINT.WHEEL, pivot: [x, r, z] }, () => {
+    part('#19191b', 0.86, lod ? [[r * 0.95, -w], [r, -w * 0.85], [r, -w * 0.12], [r * 0.95, 0], [rim, -0.01]] : [[rim, -w], [r * 0.95, -w], [r * 0.99, -w * 0.94], [r, -w * 0.8], [r, -0.05], [r * 0.985, -0.02], [r * 0.95, 0], [r * 0.9, 0.006], [r * 0.8, 0.008], [r * 0.72, 0.002], [rim * 1.04, -0.012]]);
+    // steered wheels bulge outwards, driven ones are deep
+    const deep = steered ? -0.03 : -0.13;
+    part('#7f8386', 0.5, [[rim * 1.05, -0.012], [rim * 1.02, 0.004], [rim * 0.97, 0.002], [rim * 0.93, -0.03], [rim * 0.9, deep - 0.05], [rim * 0.62, deep], [rim * 0.42, deep + 0.005]]);
+    part('#6f7376', 0.55, [[rim * 0.42, deep + 0.004], [rim * 0.36, deep + 0.05], [rim * 0.3, deep + 0.075], [rim * 0.12, deep + 0.08], [0.001, deep + 0.08]]);
+    if (lod) return;
+    for (let k = 0; k < 10; k++) {
+      const a = k * 0.6283, c = Math.cos(a), s = Math.sin(a);
+      b.with({ color: '#c9ccce', rough: 0.35 }, () => b.ball([0.02, 0.014, 0.014], x + side * (deep + 0.012), r + c * rim * 0.52, z + s * rim * 0.52, 5));
+      b.with({ color: '#121314', rough: 0.9 }, () => b.ball([0.006, 0.028, 0.028], x + side * (deep - 0.022), r + Math.cos(a + 0.314) * rim * 0.76, z + Math.sin(a + 0.314) * rim * 0.76, 7));
+    }
+  });
+}
 const axles = (b: Solid, h: HullSpec, r: number, lod: number) => (h.arches ?? []).forEach(([z], k) => {
   for (const s of [1, -1]) {
-    if (lod < 2) wheel(b, s * (h.half - 0.05), r, z, s, lod, 'bus', { steered: k === 0, width: 0.28 });
+    if (lod < 2) wheel(b, s * (h.half - 0.05), r, z, s, lod, k === 0);
     else b.with({ color: '#1a1a1c', rough: 0.88 }, () => b.block(0.26, r * 1.8, r * 1.9, s * (h.half - 0.17), r * 0.92, z));
   }
 });
@@ -83,10 +93,10 @@ function rampiniSide(pen: Pen, right: boolean): void {
   pen.fill([[-3.35, 1.06], [-3.35, 2.36], [-3.9, 2.36], [-3.9, 0.8], [-3.72, 0.8]], '#2c2f33');
   for (let k = 0; k < 9; k++) pen.line([[-3.86, 0.95 + k * 0.15], [-3.4, 1.15 + k * 0.15]], 0.02, '#4b4f54');
   if (right) {
-    glass(pen, [[-3.2, -2.1], [-2.0, -1.05], [0.45, 1.6]], 1.2, 2.26, 3);
+    glass(pen, [[-3.2, -2.1], [-2.0, -1.05], [0.45, 1.6]], 1.2, 2.26);
     for (const z of [3.05, -0.3]) doorway(pen, z, 1.24, 0.32, 2.0);
   } else {
-    glass(pen, [[-3.2, -2.35], [-2.2, -0.75], [-0.6, 0.85], [0.95, 1.7], [2.62, 3.62]], 1.2, 2.26, 4);
+    glass(pen, [[-3.2, -2.35], [-2.2, -0.75], [-0.6, 0.85], [0.95, 1.7], [2.62, 3.62]], 1.2, 2.26);
     pen.rect(1.78, 1.06, 0.68, 1.3, WHITE, 'gloss');
     for (let k = 0; k < 6; k++) pen.line([[1.92, 1.86 + k * 0.06], [2.32, 2.0 + k * 0.06]], 0.02, '#9ea2a5');
     pen.text('8360', 3.05, 1.0, 0.12, '#f4f4f2', 'gloss', { mid: true, flip: true, font: '600 100px "Helvetica Neue", Arial, sans-serif' });
@@ -104,8 +114,7 @@ hullPanels(rampini, 74, {
   nose(pen) {
     pen.rect(-3, -1, 6, 6, WHITE, 'gloss').rect(-3, -1, 6, 1.98, RED, 'gloss');
     pen.fill(round([[-0.98, 0.98], [-0.6, 0.62, 0.2], [0.6, 0.62, 0.2], [0.98, 0.98], [0.98, 1.1], [-0.98, 1.1]], 0.04), WHITE, 'gloss');
-    pen.fill(round([[-1.0, 0.96], [-0.5, 0.88, 0.3], [0.5, 0.88, 0.3], [1.0, 0.96], [1.0, 2.34], [-1.0, 2.34]], 0.08), BLACK, 'gloss').fill(round([[-0.94, 1.12], [0.94, 1.12], [0.94, 2.28], [-0.94, 2.28]], 0.06), PANE, 'gloss');
-    pen.rect(-0.85, 1.13, 1.7, 0.12, '#33393e', 'gloss', 0.04).disc(0.45, 1.6, 0.1, '#4a3d37', 'gloss').rect(0.22, 1.22, 0.46, 0.32, '#2a3040', 'gloss', 0.1).line([[-0.05, 1.0], [-0.72, 1.16]], 0.022, '#08090a').line([[0.05, 1.0], [0.72, 1.16]], 0.022, '#08090a');
+    pen.fill(round([[-1.0, 0.96], [-0.5, 0.88, 0.3], [0.5, 0.88, 0.3], [1.0, 0.96], [1.0, 2.34], [-1.0, 2.34]], 0.08), BLACK, 'gloss').fill(round([[-0.94, 1.12], [0.94, 1.12], [0.94, 2.28], [-0.94, 2.28]], 0.06), BUS_CAB, 'pane');
     pen.fill([[-0.74, 2.42], [0.74, 2.42], [0.66, 2.68], [-0.66, 2.68]], BLACK, 'gloss');
     logo(pen, 0, 0.75, 0.14);
     pen.disc(0, 0.94, 0.06, '#f4f4f2', 'gloss').disc(0, 0.94, 0.035, '#1b1c1e', 'gloss');
@@ -121,6 +130,7 @@ hullPanels(rampini, 74, {
 });
 export const RAMPINI = () => make((b, lod) => {
   hull(b, rampini, lod, { right: true, nose: true, tail: true });
+  if (!lod) wipers(b, rampini, [[-0.05, 1.08, -0.78, 1.3], [0.05, 1.08, 0.78, 1.3]]);
   axles(b, rampini, 0.4, lod);
   doors(b, rampini, [3.05, -0.3], 0.32, lod);
   plates(b, 0.44, 4.05, 0.42, -4.03, lod);
@@ -132,7 +142,7 @@ export const RAMPINI = () => make((b, lod) => {
     b.loft([ring(3.3, 0.04, 0.6), ring(3.0, 0.24, 0.72), ring(2.6, 0.36, 0.78), ring(0.1, 0.36, 0.8), ring(-0.25, 0.18, 0.74)], lod ? 8 : 20);
     b.loft([ring(-0.35, 0.14, 0.7), ring(-0.8, 0.32, 0.8), ring(-2.9, 0.32, 0.8), ring(-3.4, 0.1, 0.7)], lod ? 8 : 20);
   });
-});
+}, [{ at: [0.88, 0.65, 3.98] }, { at: [0.96, 1.1, -4.0], tail: true }]);
 
 // ---------- Mercedes Citaro, 12 m ----------
 const citaro: HullSpec = {
@@ -143,10 +153,10 @@ const citaro: HullSpec = {
 function citaroSide(pen: Pen, right: boolean): void {
   pen.rect(-9, -1, 18, 6, '#e8eae9', 'gloss').rect(-9, -1, 18, 2.02, RED, 'gloss').rect(-5.7, 1.02, 11.6, 1.52, BLACK, 'gloss').rect(4.1, 0.9, 2, 1.64, BLACK, 'gloss');
   if (right) {
-    glass(pen, [[-5.5, -4.95], [-3.55, -2.1], [-2.0, -0.55], [1.0, 2.4], [2.5, 3.95]], 1.16, 2.42, 5);
+    glass(pen, [[-5.5, -4.95], [-3.55, -2.1], [-2.0, -0.55], [1.0, 2.4], [2.5, 3.95]], 1.16, 2.42);
     for (const z of [4.72, 0.25, -4.25]) doorway(pen, z, 1.24, 0.34, 2.0);
   } else {
-    glass(pen, [[-5.5, -4.1], [-4.0, -2.55], [-2.45, -1.0], [-0.9, 0.55], [0.65, 2.1], [2.2, 3.95], [4.2, 5.55]], 1.16, 2.42, 6);
+    glass(pen, [[-5.5, -4.1], [-4.0, -2.55], [-2.45, -1.0], [-0.9, 0.55], [0.65, 2.1], [2.2, 3.95], [4.2, 5.55]], 1.16, 2.42);
     pen.text('8680', 4.75, 0.72, 0.12, '#f4f4f2', 'gloss', { mid: true, flip: true, font: '600 100px "Helvetica Neue", Arial, sans-serif' });
   }
   pen.text('WIENER LINIEN', -1.5, 2.68, 0.12, RED, 'gloss', { mid: true, flip: !right });
@@ -159,8 +169,7 @@ hullPanels(citaro, 58, {
   nose(pen) {
     pen.rect(-3, -1, 6, 6, '#e8eae9', 'gloss').rect(-3, -1, 6, 2.05, RED, 'gloss');
     pen.fill(round([[-0.92, 0.94], [-0.6, 0.62, 0.15], [0.6, 0.62, 0.15], [0.92, 0.94], [0.98, 1.06], [-0.98, 1.06]], 0.04), WHITE, 'gloss');
-    pen.fill(round([[-1.12, 1.06], [-0.5, 0.98, 0.3], [0.5, 0.98, 0.3], [1.12, 1.06], [1.12, 2.84], [-1.12, 2.84]], 0.08), BLACK, 'gloss').fill(round([[-1.06, 1.18], [1.06, 1.18], [1.06, 2.38], [-1.06, 2.38]], 0.05), PANE, 'gloss');
-    pen.rect(-0.95, 1.19, 1.9, 0.14, '#33393e', 'gloss', 0.04).disc(0.55, 1.72, 0.1, '#4a3d37', 'gloss').rect(0.3, 1.3, 0.5, 0.34, '#2a3040', 'gloss', 0.1).line([[-0.1, 1.08], [-0.85, 1.24]], 0.024, '#08090a').line([[0.75, 1.08], [0.05, 1.24]], 0.024, '#08090a');
+    pen.fill(round([[-1.12, 1.06], [-0.5, 0.98, 0.3], [0.5, 0.98, 0.3], [1.12, 1.06], [1.12, 2.84], [-1.12, 2.84]], 0.08), BLACK, 'gloss').fill(round([[-1.06, 1.18], [1.06, 1.18], [1.06, 2.38], [-1.06, 2.38]], 0.05), BUS_CAB, 'pane');
     logo(pen, 0, 0.9, 0.14);
     pen.disc(0, 0.68, 0.09, '#c9cdd0', 'gloss').disc(0, 0.68, 0.07, '#1b1c1e', 'gloss').line([[0, 0.68], [0, 0.75]], 0.012, '#c9cdd0', 'gloss').line([[0, 0.68], [0.06, 0.64]], 0.012, '#c9cdd0', 'gloss').line([[0, 0.68], [-0.06, 0.64]], 0.012, '#c9cdd0', 'gloss');
     for (const s of [-1, 1]) {
@@ -175,13 +184,14 @@ hullPanels(citaro, 58, {
 });
 export const CITARO = () => make((b, lod) => {
   hull(b, citaro, lod, { right: true, nose: true, tail: true });
+  if (!lod) wipers(b, citaro, [[-0.1, 1.14, -0.92, 1.34], [0.8, 1.14, 0.02, 1.34]]);
   axles(b, citaro, 0.47, lod);
   doors(b, citaro, [4.72, 0.25, -4.25], 0.34, lod);
   plates(b, 0.46, 6.02, 0.5, -6.05, lod);
   if (lod < 2) board(b, 2.6, 5.855, 1.75, 0.18);
   mirrors(b, 1.22, 2.6, 5.72, lod, '#e8eae9');
   if (lod < 2) b.with({ color: '#d5d8d7', rough: 0.6 }, () => { b.block(1.7, 0.24, 2.3, 0, 3.1, 1.6, lod ? 0 : 0.08).block(1.6, 0.2, 1.6, 0, 3.08, -3.9, lod ? 0 : 0.08); });
-});
+}, [{ at: [0.98, 0.7, 5.98] }, { at: [1.12, 1.34, -6.0], tail: true }]);
 
 // ---------- hop-on hop-off ----------
 const sight: HullSpec = {
@@ -192,11 +202,11 @@ const sight: HullSpec = {
 const YELLOW = '#f0d21c', GREEN = '#6cb33a';
 function sightSide(pen: Pen, right: boolean): void {
   pen.rect(-9, -1, 18, 6, YELLOW, 'gloss');
-  glass(pen, [[-5.0, -4.0], [-3.9, -2.2], [-2.1, -0.4], [-0.3, 1.4], [1.5, 3.2], [3.5, 5.0]], 3.0, 3.84, 7);
+  glass(pen, [[-5.0, -4.0], [-3.9, -2.2], [-2.1, -0.4], [-0.3, 1.4], [1.5, 3.2], [3.5, 5.0]], 3.0, 3.84);
   const band = round([[-4.6, 1.2], [2.0, 1.2], [2.4, 1.6], [2.1, 2.1], [-4.6, 2.1]], 0.08);
   pen.fill(band, BLACK, 'gloss');
-  glass(pen, right ? [[-4.5, -3.2], [-1.2, 0.2], [0.3, 1.7]] : [[-4.5, -3.0], [-2.9, -1.4], [-1.3, 0.2], [0.3, 1.8]], 1.26, 2.05, 8);
-  if (!right) glass(pen, [[4.0, 5.15]], 1.25, 2.2, 9);
+  glass(pen, right ? [[-4.5, -3.2], [-1.2, 0.2], [0.3, 1.7]] : [[-4.5, -3.0], [-2.9, -1.4], [-1.3, 0.2], [0.3, 1.8]], 1.26, 2.05);
+  if (!right) glass(pen, [[4.0, 5.15]], 1.25, 2.2);
   // skyline: palace, church dome, wheel, spire
   pen.rect(-9, -1, 18, 1.72, GREEN, 'gloss');
   const block = (z: number, w: number, h: number) => pen.rect(z - w / 2, 0.7, w, h, GREEN, 'gloss');
@@ -222,8 +232,8 @@ hullPanels(sight, 48, {
   right: (p) => sightSide(p, true),
   nose(pen) {
     pen.rect(-3, -1, 6, 6, YELLOW, 'gloss').rect(-3, -1, 6, 1.6, GREEN, 'gloss');
-    pen.fill(round([[-1.1, 1.06], [1.1, 1.06], [1.1, 2.4], [-1.1, 2.4]], 0.12), BLACK, 'gloss').fill(round([[-1.04, 1.14], [1.04, 1.14], [1.04, 2.34], [-1.04, 2.34]], 0.1), PANE, 'gloss').fill(round([[-1.1, 3.0], [1.1, 3.0], [1.08, 3.86], [-1.08, 3.86]], 0.1), PANE, 'gloss');
-    pen.disc(0.6, 1.66, 0.1, '#4a3d37', 'gloss').rect(0.36, 1.26, 0.48, 0.32, '#2a3040', 'gloss', 0.1).text('VIENNA SIGHTSEEING', 0, 2.72, 0.15, '#c22a26', 'gloss', { mid: true, wide: 1.9 });
+    pen.fill(round([[-1.1, 1.06], [1.1, 1.06], [1.1, 2.4], [-1.1, 2.4]], 0.12), BLACK, 'gloss').fill(round([[-1.04, 1.14], [1.04, 1.14], [1.04, 2.34], [-1.04, 2.34]], 0.1), BUS_CAB, 'pane').fill(round([[-1.1, 3.0], [1.1, 3.0], [1.08, 3.86], [-1.08, 3.86]], 0.1), PANE, 'pane');
+    pen.text('VIENNA SIGHTSEEING', 0, 2.72, 0.15, '#c22a26', 'gloss', { mid: true, wide: 1.9 });
     for (const s of [-1, 1]) pen.rect(s * 0.98 - 0.16, 0.66, 0.32, 0.22, '#aeb6bc', 'gloss', 0.05).disc(s * 0.93, 0.77, 0.07, '#dfe7ee', 'lamp').disc(s * 1.08, 0.77, 0.045, '#ff8a12', 'lamp');
   },
   tail(pen) {
@@ -233,8 +243,9 @@ hullPanels(sight, 48, {
 });
 export const SIGHTSEEING = () => make((b, lod) => {
   hull(b, sight, lod, { right: true, nose: true, tail: true });
+  if (!lod) wipers(b, sight, [[-0.1, 1.12, -0.9, 1.34], [0.8, 1.12, 0.02, 1.34]]);
   axles(b, sight, 0.48, lod);
   doors(b, sight, [4.45, -2.2], 0.32, lod);
   plates(b, 0.46, 5.51, 0.5, -5.51, lod);
   mirrors(b, 1.2, 2.5, 5.3, lod, '#1b1c1e');
-});
+}, [{ at: [0.94, 0.77, 5.46] }, { at: [1.1, 1.2, -5.5], tail: true }]);
