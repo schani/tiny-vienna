@@ -1,5 +1,5 @@
 import { type FrontMember, type FrontPlan, type FrontRow, type Pieces, spot } from '../plan';
-import { banded, bracketPairs, cases, diamonds, dress6, figlArch, flatArcade, flatCourses, hofBack, hofFront, madonna, mezzanine, mullions, passage, ringBand, stoneBow, taverns, vaseGate, watchSign, zeltGround, zeltStucco } from './lugeckPieces';
+import { banded, bracketPairs, cases, diamonds, dress6, figlArch, figlGround, flatArcade, flatCourses, hofBack, hofFront, madonna, mezzanine, mullions, passage, ringBand, stoneBow, taverns, vaseGate, watchSign, zeltGround, zeltStucco } from './lugeckPieces';
 
 /** Lugeck and the beginnings of Wollzeile and Bäckerstraße, house by house after photographs; how the plans are written: ../README.md */
 export const pieces: Pieces = {};
@@ -101,7 +101,7 @@ const N5: FrontPlan = {
   ],
 };
 pieces.lugeckArch5 = figlArch;
-pieces.lugeckWall5 = (p) => { const [a, b, r] = [0, L5, 1.12], x = 1.6, m = '#5d5046', n = 10; p.flat(m, a, x - r, 0, 4.95, 0); p.flat(m, x + r, b, 0, 4.95, 0); for (let i = 0; i < n; i++) { const [s, t] = [Math.cos(Math.PI * (1 - i / n)), Math.cos(Math.PI * (1 - (i + 1) / n))], y = (c: number): number => 3.05 + r * Math.sqrt(Math.max(0, 1 - c * c)); p.quad(m, [x + s * r, y(s), 0], [x + t * r, y(t), 0], [x + t * r, 4.95, 0], [x + s * r, 4.95, 0]); } };
+pieces.lugeckWall5 = figlGround(L5, 4.8, 1.6);
 pieces.lugeckRings5 = ringBand(0, L5, 8.45, '#665448', X5);
 
 // ---------------------------------------------------------------- Bäckerstraße 2, Zeltschneiderisches Haus

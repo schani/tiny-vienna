@@ -284,17 +284,58 @@ export const figlArch: Draw = (p, { x0: x }) => {
   const r = 1.12, spring = 3.05, stone = '#a09789', z = -0.42, green = '#1f3b30';
   for (let i = 0; i < 11; i++) { const [a, b] = [Math.PI * (i / 11) + 0.012, Math.PI * ((i + 1) / 11) - 0.012]; p.arc(stone, x, spring, r, r + 0.36 + (i % 2) * 0.05, -0.1, 0.08 + chance(i) * 0.03, a, b, 3); }
   for (const s of [-1, 1]) for (let k = 0; k < 5; k++) { const w = 0.36 + (k % 2) * 0.08, [u, v] = s > 0 ? [r, r + w] : [-r - w, -r]; p.box(stone, x + u, x + v, k * 0.61, (k + 1) * 0.61 - 0.025, -0.1, 0.08 + chance(k, s + 4) * 0.03); }
-  p.arc('#3b3630', x, spring, 0, r, z - 0.02, z, 0, Math.PI, 16);
-  p.box(green, x - r, x + r, 2.72, 3.12, z, -0.04, true); p.text('#e9e2cc', 'ZUM FIGLM\u00dcLLER', x, 2.82, 0.2, -0.035, 0.012);
+  p.arc('#2b2724', x, spring, 0, r, z - 0.02, z, 0, Math.PI, 16);
+  // cream board of the lunette, cut round at the top, and the name on a green ribbon with folded ends
+  p.arc('#d8d1bf', x, spring - 0.12, 0, r * 0.93, z, z + 0.05, 0.12, Math.PI - 0.12, 14); p.box(green, x - r, x + r, 2.7, 2.86, z, -0.1, true);
+  for (let i = 0; i < 8; i++) { const [u, v] = [-1 + i / 4, -1 + (i + 1) / 4], at = (t: number): number => 2.8 + 0.05 * (1 - t * t); p.quad(green, [x + u * 0.98, at(u), -0.05], [x + v * 0.98, at(v), -0.05], [x + v * 0.98, at(v) + 0.29, -0.05], [x + u * 0.98, at(u) + 0.29, -0.05]); p.quad('#2c5042', [x + u * 0.98, at(u) + 0.29, -0.05], [x + v * 0.98, at(v) + 0.29, -0.05], [x + v * 0.98, at(v) + 0.29, -0.16], [x + u * 0.98, at(u) + 0.29, -0.16]); }
+  for (const s of [-1, 1]) p.box('#173026', x + (s > 0 ? 0.92 : -r), x + (s > 0 ? r : -0.92), 2.86, 3.13, -0.2, -0.09); p.text('#e9e2cc', 'ZUM FIGLM\u00dcLLER', x, 2.9, 0.2, -0.045, 0.012);
   p.shop('restaurant', x - r, x - 0.1, 0.95, 2.72, -0.2, { frame: 'sash#3d2c20', unit: [x - r, x + r], seed: 0.62 }); p.shop('restaurant', x - 0.05, x + r, 0.05, 2.72, -0.2, { frame: 'sash#3d2c20', unit: [x - r, x + r], door: true, seed: 0.62 });
   p.box('sash#3d2c20', x - r, x - 0.1, 0, 0.95, -0.24, -0.1, true); p.box('sash#3d2c20', x - 0.12, x - 0.03, 0, 2.72, -0.22, -0.1);
-  // a stout man with hat and glass behind the board, sausages and leaves beside him
+  // a stout man with hat and glass leans out of a green window, beside him grapes, leaves and the roast on small shelves
+  for (const [u, v, h, t] of [[-0.43, 0.43, 3.14, 3.2], [-0.4, 0.4, 3.78, 3.84], [-0.41, -0.35, 3.2, 3.78], [0.35, 0.41, 3.2, 3.78]] as Array<[number, number, number, number]>) p.box('sash#2f6a3c', x + u, x + v, h, t, -0.36, -0.22);
+  p.flat('#2a2622', x - 0.36, x + 0.36, 3.19, 3.79, -0.35);
   p.curve(() => {
-    p.ball('#5a2f26', [x, 3.36, -0.2], [0.33, 0.36, 0.2], 10); p.ball('#c79a7c', [x, 3.78, -0.14], [0.13, 0.16, 0.13], 8); p.ball('#d9d2c4', [x, 3.52, -0.03], [0.12, 0.12, 0.05], 6);
-    p.lathe('#2f2a22', [[0.27, 3.86], [0.28, 3.88], [0.15, 3.91], [0.13, 4.03], [0, 4.06]], x, -0.14, 12);
-    for (const s of [-1, 1]) { p.limb('#5a2f26', [x + s * 0.28, 3.5, -0.18], [x + s * 0.42, 3.22, -0.02], 0.1, 0.075, 6); p.ball('#c79a7c', [x + s * 0.4, 3.2, 0.02], 0.07, 6); p.ball('#a8523c', [x + s * 0.72, 3.3, -0.16], [0.09, 0.2, 0.09], 7); p.ball('#4d6a3c', [x + s * 0.74, 3.56, -0.2], [0.17, 0.13, 0.1], 7); }
-    p.lathe('#c9a04a', [[0.05, 3.18], [0.06, 3.38], [0, 3.38]], x - 0.4, 0.06, 7);
+    p.ball('#6a3a32', [x, 3.42, -0.24], [0.28, 0.27, 0.17], 10); p.ball('#3a4a70', [x, 3.4, -0.1], [0.12, 0.2, 0.05], 7); p.ball('#bd9478', [x, 3.77, -0.18], [0.11, 0.14, 0.11], 8); p.ball('#d9d2c4', [x, 3.6, -0.09], [0.11, 0.07, 0.05], 6);
+    p.lathe('#4a4d50', [[0.19, 3.86], [0.2, 3.875], [0.12, 3.9], [0.1, 3.99], [0, 4.01]], x, -0.18, 12);
+    p.limb('#6a3a32', [x - 0.24, 3.52, -0.2], [x - 0.27, 3.29, -0.06], 0.085, 0.065, 6); p.limb('#6a3a32', [x - 0.27, 3.29, -0.06], [x - 0.06, 3.24, 0.02], 0.065, 0.05, 6); p.ball('#bd9478', [x - 0.03, 3.23, 0.03], 0.055, 6);
+    p.limb('#6a3a32', [x + 0.24, 3.52, -0.2], [x + 0.29, 3.32, -0.05], 0.085, 0.065, 6); p.limb('#6a3a32', [x + 0.29, 3.32, -0.05], [x + 0.1, 3.52, 0.0], 0.065, 0.05, 6); p.ball('#bd9478', [x + 0.09, 3.56, 0.0], 0.055, 6); p.lathe('#c9b98a', [[0.03, 3.58], [0.045, 3.72], [0, 3.72]], x + 0.09, 0.01, 7);
+    for (const s of [-1, 1]) {
+      p.box('#d8d1bf', x + s * 0.7 - 0.17, x + s * 0.7 + 0.17, 3.2, 3.225, -0.36, -0.18, true); p.ball(s < 0 ? '#a5685a' : '#b08a68', [x + s * 0.7, 3.28, -0.27], [s < 0 ? 0.1 : 0.15, 0.06, 0.07], 7);
+      for (let k = 0; k < 9; k++) p.ball(s < 0 ? '#84986a' : '#a87a86', [x + s * 0.52 + ((k % 3) - 1) * 0.045 * (1 - k / 14), 3.62 - Math.floor(k / 3) * 0.06, -0.33 + (k % 2) * 0.02], 0.034, 5);
+      for (let k = 0; k < 4; k++) p.ball('#56693f', [x + s * (0.48 + k * 0.035), 3.7 + (k % 2) * 0.07, -0.33], [0.07, 0.05, 0.02], 5);
+    }
   });
+};
+
+/** ground floor of Lugeck 5 from 0 to `long`, `top` high: broad courses with dark joints round the arch at x, smooth field with scrolls above, dark green shop between two showcases */
+export const figlGround = (long: number, top: number, x: number): Draw => (p) => {
+  const plate = '#7c6c64', joint = '#4b423e', green = 'sash#1d4238', r = 1.3, spring = 3.05, n = 12, h = top / n, half = (y: number): number => (y <= spring ? r : Math.sqrt(Math.max(0, r * r - (y - spring) ** 2)));
+  const [s0, s1, high] = [5.7, 7.75, 2.86], field = [3.35, long - 0.12, n * h - 2.12 * h, top - 0.12];
+  // wall behind the joints: beside the arch, over it, and round the shop
+  p.flat(joint, 0, x - r, 0, top, 0); p.wall(joint, x + r, long, 0, top, [{ x: (s0 + s1) / 2, w: s1 - s0, lo: 0, hi: high }], 0, 0.3);
+  for (let i = 0; i < 12; i++) { const [c, d] = [Math.cos(Math.PI * (1 - i / 12)), Math.cos(Math.PI * (1 - (i + 1) / 12))], y = (t: number): number => spring + r * Math.sqrt(Math.max(0, 1 - t * t)); p.quad(joint, [x + c * r, y(c), 0], [x + d * r, y(d), 0], [x + d * r, top, 0], [x + c * r, top, 0]); }
+  const course = (a: number, b: number, y0: number, y1: number): void => { if (b - a > 0.03) p.box(plate, a, b, y0, y1, 0, 0.028); };
+  for (let k = 0; k < n; k++) {
+    const [y0, y1] = [k * h, (k + 1) * h - 0.022], over = y0 >= spring + r;
+    if (over) { course(0, field[0] - 0.04, y0, y1); continue; }
+    for (const s of [-1, 1]) {
+      const m = 4; for (let i = 0; i < m && y1 > spring; i++) { const [u, v] = [y0 + ((y1 - y0) * i) / m, y0 + ((y1 - y0) * (i + 1)) / m], [hu, hv] = [half(u), half(v)]; if (s < 0) p.quad(plate, [x - r, u, 0.028], [x - hu, u, 0.028], [x - hv, v, 0.028], [x - r, v, 0.028]); else p.quad(plate, [x + hu, u, 0.028], [x + r, u, 0.028], [x + r, v, 0.028], [x + hv, v, 0.028]); }
+      if (s < 0) course(0, x - r, y0, y1); else if (y1 > field[2] + 0.05) course(x + r, field[0] - 0.04, y0, y1); else if (y0 < high) { course(x + r, s0 - 0.06, y0, y1); course(s1 + 0.06, long, y0, y1); if (y1 > high) course(s0 - 0.06, s1 + 0.06, high + 0.1, y1); } else course(x + r, long, y0, y1);
+    }
+  }
+  // smooth field with a frame that rolls up in its corners
+  p.box(plate, field[0], long, field[2] + 0.02, top, 0, 0.02); { const [a, b, c, d] = field, m = '#6c5f58'; for (const [u, v, s, t] of [[a + 0.25, b - 0.25, c + 0.06, c + 0.1], [a + 0.25, b - 0.25, d - 0.04, d], [a, a + 0.04, c + 0.28, d - 0.22], [b - 0.04, b, c + 0.28, d - 0.22]]) p.box(m, u, v, s, t, 0.02, 0.05); for (const [u, v] of [[a + 0.13, c + 0.17], [b - 0.13, c + 0.17], [a + 0.13, d - 0.12], [b - 0.13, d - 0.12]]) p.arc(m, u, v, 0.07, 0.12, 0.02, 0.055, 0, Math.PI * 2, 10); }
+  // number plate; showcases of painted wood, light inside
+  p.box('#1f3470', x - 1.52, x - 1.2, 4.18, 4.46, 0.02, 0.05); p.text('#e8e8e4', '5', x - 1.36, 4.27, 0.14, 0.053, 0.005); p.text('#e8e8e4', 'Lugeck', x - 1.36, 4.2, 0.05, 0.053, 0.004);
+  for (const [a, b, pic] of [[x + 1.62, x + 2.95, 0.55], [long - 1.45, long - 0.12, 0.3]]) {
+    p.flat('#d9d5ca', a, b, 0.75, 2.62, 0.04); p.box('glow#efe6d0', a + 0.12, b - 0.12, 2.5, 2.54, 0.05, 0.09);
+    p.box('#4b5148', a + 0.24, a + 0.24 + (b - a - 0.4) * 0.8, 1.15, 1.95, 0.045, 0.06); p.box('#8a7d6c', a + 0.3, a + 0.3 + (b - a) * pic, 1.2, 1.55, 0.06, 0.066); p.arc('metal#a9adad', b - 0.42, 1.42, 0.13, 0.17, 0.05, 0.1, 0, Math.PI * 2, 14);
+    for (const [u, v, s, t] of [[a - 0.09, a, 0.55, 2.74], [b, b + 0.09, 0.55, 2.74], [a, b, 2.62, 2.74], [a, b, 0.55, 0.75]]) p.box(green, u, v, s, t, 0, 0.17);
+    p.box(green, a - 0.12, b + 0.12, 2.74, 2.79, 0, 0.21, true);
+  }
+  // shop with its door on the right
+  p.box(green, s0 - 0.06, s1 + 0.06, high - 0.42, high + 0.08, -0.22, 0.09, true); p.shop('art', s0, s1 - 0.98, 0.5, high - 0.42, -0.18, { frame: green, unit: [s0, s1], seed: 0.31 }); p.shop('art', s1 - 0.92, s1, 0.05, high - 0.42, -0.18, { frame: green, unit: [s0, s1], door: true, seed: 0.31 });
+  p.box(green, s0, s1 - 0.98, 0, 0.5, -0.24, -0.1, true); p.box(green, s1 - 1.0, s1 - 0.9, 0, high - 0.42, -0.22, -0.08); for (const u of [s0 - 0.06, s1 - 0.04]) p.box(green, u, u + 0.1, 0, high - 0.42, -0.22, 0.07);
 };
 
 // ---------------------------------------------------------------- B\u00e4ckerstra\u00dfe 2
