@@ -45,7 +45,8 @@ worker.onmessage = ({ data }) => {
       const { built, moved, kept } = await shop.build(work, new Set(have), cover);
       worker.postMessage({ n, built }, moved);
       worker.postMessage({ n, kept: await kept });
-    });
+      // one part that cannot be built leaves a gap, not an empty city
+    }).catch((e) => worker.postMessage({ n, error: String((e as Error).stack ?? e) }));
   }
 };
 /** An error in here must reach the page like any other. */

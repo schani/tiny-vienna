@@ -76,6 +76,8 @@ export class Sections {
   private readonly landing: Array<() => void> = [];
   private busy = false;
   private left: number;
+  /** a part could not be built */
+  private gaps = false;
   /** resolves when all parts stand */
   readonly complete: Promise<void>;
   /** and when all are put away: true if the storage took everything */
@@ -117,12 +119,13 @@ export class Sections {
         if (!--this.left) this.finished();
       }).catch((e) => {
         console.error(`${section.work.id}:`, e);
+        this.gaps = true;
         if (!--this.left) this.finished();
       });
     }
     this.stored = Promise.all([this.complete, ...stored]).then(([, ...rest]) => {
       this.builders.dismiss();
-      return rest.every((blobs) => !Object.keys(blobs).length);
+      return !this.gaps && rest.every((blobs) => !Object.keys(blobs).length);
     });
   }
 

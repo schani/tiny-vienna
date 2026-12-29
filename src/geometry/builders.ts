@@ -10,7 +10,7 @@ export type Ask =
   | { do: 'site'; site: Site }
   | { do: 'build'; n: number; work: Work; have: string[]; cover: Cover | null }
   | { do: 'fine'; n: number; work: string; key: string; blob: Blob | null };
-export type Answer = { n: number; built: Built } | { n: number; fine: Fine | null } | { n: number; kept: Record<string, Blob> } | 'awake';
+export type Answer = { n: number; built: Built } | { n: number; fine: Fine | null } | { n: number; kept: Record<string, Blob> } | { n: number; error: string } | 'awake';
 
 /** Half of the cores of many machines are slow, and all share the memory: with a worker for each it takes longer. */
 const crew = (): number => {
@@ -119,9 +119,15 @@ export class Builders {
       return;
     }
     at.delete(answer.n);
-    const job = this.under.get(answer.n)!;
+    const job = this.under.get(answer.n);
+    // it had been built, but could not be put away
+    if (!job) return void this.kept.get(answer.n)?.({});
     this.under.delete(answer.n);
-    job.done(('built' in answer ? answer.built : answer.fine) as never);
+    if ('error' in answer) {
+      job.fail(new Error(answer.error));
+      this.kept.get(answer.n)?.({});
+      this.kept.delete(answer.n);
+    } else job.done(('built' in answer ? answer.built : answer.fine) as never);
     this.hand();
   }
 
