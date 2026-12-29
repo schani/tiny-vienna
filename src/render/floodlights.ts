@@ -1,3 +1,4 @@
+import { LANDMARK_FILES } from '../geometry/heroes';
 import { landmarkOf } from '../landmarks';
 import type { BuildingRecord } from '../types';
 
@@ -13,4 +14,7 @@ const LIT: Record<string, number> = {
   Minoritenkirche: 0.7,
 };
 
-export const floodlight = (b: BuildingRecord): number => LIT[landmarkOf(b)?.name ?? ''] ?? 0;
+/** the same for the landmarks that have a file of their own, by record */
+const own = new Map(LANDMARK_FILES.flatMap(([, { replaces, lit }]) => (lit ? replaces.map((id) => [id, lit] as const) : [])));
+
+export const floodlight = (b: BuildingRecord): number => own.get(b.id) ?? LIT[landmarkOf(b)?.name ?? ''] ?? 0;

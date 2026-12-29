@@ -2,6 +2,7 @@ import type { Pt2 } from '../../../types';
 import { Part, type Mat, type V3 } from '../../heroes/iconicKit';
 import { bush, creeper } from '../water/green';
 import { flat3, noise, type Plan } from '../water/plan';
+import { BACK, POOL, SILL } from './ground';
 import { arcade } from './promenade';
 
 /**
@@ -14,12 +15,9 @@ function bollard(p: Part, x: number, y: number, z: number, r: number, foot: numb
   p.lathe(GRANITE, [[r * 0.72, foot], [r * 0.86, foot + 0.12], [r * 0.86, y - 0.34], [r, y - 0.28], [r, y], [r * 0.92, y + 0.06], [r * 0.84, y + 0.08], [r * 0.7, y + 0.24], [r * 0.4, y + 0.36], [0, y + 0.4]], x, z, 16);
 }
 
-const BACK: Pt2[] = [[658.35, 353.7], [658.8, 351.8], [659.4, 350.2], [660.1, 348.7], [660.6, 347.7], [661.6, 346.4], [662.7, 345.1], [663.9, 344], [665.3, 343], [667.1, 341.9], [668.6, 341.3]];
-const SILL: [Pt2, Pt2] = [[659.2, 355.3], [669.9, 342.1]];
-
 export function basins(p: Part) {
   // water between the curved back wall and the sill over the river
-  const [y, top] = [-3.72, -2.05];
+  const [y, top] = [POOL, -2.05];
   const ring: Pt2[] = [SILL[0], ...BACK, SILL[1]];
   p.curve(() => { for (let i = 1; i + 1 < ring.length; i++) p.up('#3d4433', [ring[0][0], y, ring[0][1]], [ring[i][0], y, ring[i][1]], [ring[i + 1][0], y, ring[i + 1][1]]); });
   const long = [0];

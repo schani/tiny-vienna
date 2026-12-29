@@ -1,5 +1,6 @@
 import type { Pt2 } from '../../../types';
 import { offset, Part, type Mat, type V3 } from '../../heroes/iconicKit';
+import { DECK, FLOOR, HALL } from './afloat';
 import { bars, glazing } from './ships';
 
 /**
@@ -8,10 +9,8 @@ import { bars, glazing } from './ships';
  * Plan from the air photograph, heights from photographs (the laser scan is older than the building).
  */
 const WHITE: Mat = '#e2e3df', WOOD: Mat = '#9a8d7c', RAIL: Mat = 'metal#c9cdcd', RED: Mat = '#c62f2c';
-const DECK: Pt2[] = [[519.4, -682.6], [551.1, -685.6], [602.8, -671.1], [621.2, -657.4], [637.3, -639.6], [634.4, -637], [615, -649.2], [600.6, -654.4], [586.1, -661.1], [560.6, -676.7], [550.3, -677.8], [524.8, -678.3]];
 const ROOF: Pt2[] = [[558.1, -678.3], [580.6, -671.9], [603.9, -662.8], [619.4, -654.4], [615, -649.2], [600.6, -654.4], [586.1, -661.1], [560.6, -676.7]];
-const HALL: Pt2[] = [[554, -682.4], [602, -668.8], [618, -656.6], [613.5, -651.6], [600, -656.6], [585.4, -663.4], [560.4, -678.4]];
-const [FLOOR, TOP] = [0.34, 4.3];
+const TOP = 4.3;
 
 /** height of a roof edge: the ramps' roofs fall towards the street */
 const slab = (p: Part, ring: Pt2[], y: (q: Pt2, i: number) => number, d: number, m: Mat) => {

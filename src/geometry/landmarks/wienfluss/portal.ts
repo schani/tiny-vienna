@@ -1,7 +1,8 @@
 import type { Pt2 } from '../../../types';
 import { Part, type Mat, type V3, type Win } from '../../heroes/iconicKit';
 import { creeper, leaves } from '../water/green';
-import { flat2, noise, within, type Plan } from '../water/plan';
+import { noise, type Plan } from '../water/plan';
+import { ground, levels } from './ground';
 
 /**
  * Where the Wien leaves its vault: the curved head wall with its arch, the ring of stairs above it, two pavilions, pillars with balls.
@@ -13,23 +14,6 @@ const GRANITE: Mat = '#bba995', PALE: Mat = '#d5cfc1', BRONZE: Mat = '#6f9c8b', 
 const BED = -8.9;
 /** inner edge of the stairs, from the right bank round the head to the left bank */
 const HEAD: Pt2[] = [[663.2, 388.8], [661.6, 389.05], [659.9, 389.1], [658.1, 389], [655.7, 388.5], [653.6, 387.6], [651.4, 386.3], [648.9, 384.3], [647.6, 382.8], [646.6, 381.1], [645.2, 378.3], [644.7, 376.4]];
-
-/** the stairs and landings at the point of the ring nearest to (x, z) */
-function levels(plan: Plan) {
-  const all = plan.steps.map((s) => {
-    const o = flat2(s.slice(1));
-    return [o.reduce((a, q) => a + q[0] / o.length, 0), o.reduce((a, q) => a + q[1] / o.length, 0), s[0] / 100] as V3;
-  }).filter(([x, z, y]) => x < 676 && z > 361 && y > -3.5);
-  return (x: number, z: number): number => {
-    let [w, y] = [0, 0];
-    for (const [u, v, h] of all) {
-      const k = 1 / (0.3 + (u - x) ** 2 + (v - z) ** 2) ** 3;
-      w += k;
-      y += k * h;
-    }
-    return y / w;
-  };
-}
 
 /** head wall with the arch, its ring of voussoirs, parapet and the vault behind */
 function mouth(p: Part, level: (x: number, z: number) => number) {
@@ -301,15 +285,8 @@ function pillars(p: Part, line: Pt2[], ends: [boolean, boolean]) {
   });
 }
 
-/** the ring of stairs in plan, from its inner wall to a little beyond the pillars */
-const UNDER: Pt2[] = [[651, 366.8], [645.1, 376.6], [646.2, 380], [648, 382.6], [650.6, 385.2], [653.4, 387.2], [656, 388.4], [659, 389.2], [663.4, 389.1], [671.6, 379.6], [676.5, 383.5], [670, 391.5], [665.6, 395.4], [661, 398], [651.6, 398], [645.6, 391.5], [640, 386.6], [637.6, 379.4], [638.8, 372], [643.4, 366], [646.8, 363.6]];
 /** solid ground below the steps: the survey leaves gaps between them */
-function under(p: Part, level: (x: number, z: number) => number) {
-  const W = 0.6;
-  const q = (x: number, z: number): V3 => [x, Math.min(0.12, level(x, z) - 0.15), z];
-  for (let x = 639; x < 677; x += W) for (let z = 363; z < 397; z += W)
-    if (within(x + W / 2, z + W / 2, UNDER)) p.quad('#a59d8f', q(x, z + W), q(x + W, z + W), q(x + W, z), q(x, z), 0.8);
-}
+const under = (p: Part, level: (x: number, z: number) => number) => ground(level, (a, b, c, d) => p.quad('#a59d8f', a, b, c, d, 0.8));
 
 export function portal(p: Part, plan: Plan) {
   const level = levels(plan);

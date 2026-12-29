@@ -1,6 +1,7 @@
+import type { Pt2 } from '../../../types';
 import { Part, type Mat, type V3 } from '../../heroes/iconicKit';
 import { skirt, sloped } from './banks';
-import { deckAt, flat2, type Deck } from './plan';
+import { deckAt, flat2, slices, type Deck } from './plan';
 
 /** colours of a bridge's lanes by the layers of the map */
 const LANES: Record<string, [Mat, number]> = {
@@ -24,32 +25,13 @@ export function lanes(p: Part, d: Deck, keep: (x: number, z: number) => boolean 
     }
   }
 }
-type P2 = [number, number];
-/** a ring cut into strips `w` wide across the crossing */
-function slices(o: P2[], d: Deck, w: number): P2[][] {
-  const t = ([x, z]: P2) => (x - d.o[0]) * d.u[0] + (z - d.o[1]) * d.u[1];
-  const [a, b] = [Math.min(...o.map(t)), Math.max(...o.map(t))];
-  const half = (r: P2[], at: number, s: number): P2[] => r.flatMap((p, i) => {
-    const q = r[(i + 1) % r.length];
-    const [u, v] = [(t(p) - at) * s, (t(q) - at) * s];
-    const cut: P2[] = u > 0 !== v > 0 && Math.abs(u - v) > 1e-9 ? [[p[0] + ((q[0] - p[0]) * u) / (u - v), p[1] + ((q[1] - p[1]) * u) / (u - v)]] : [];
-    return u >= 0 ? [p, ...cut] : cut;
-  });
-  const out: P2[][] = [];
-  for (let at = Math.floor(a / w) * w; at < b; at += w) {
-    const r = half(half(o, at, 1), at + w, -1);
-    if (r.length > 2) out.push(r);
-  }
-  return out;
-}
-
 /** the bridge's own frame: x along the crossing away from the city, z to its right-hand side, y 0 the model's */
 export interface Frame {
   put: (q: Part, into?: Part) => void;
   /** height of the deck at x, z of the frame */
   y: (x: number, z: number) => number;
   /** outline of the deck in the frame */
-  ring: P2[];
+  ring: Pt2[];
 }
 export function frame(p: Part, d: Deck): Frame {
   const at = deckAt(d);

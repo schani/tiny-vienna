@@ -6,5 +6,6 @@
   "reach": 100,
   "base": 1.5,
   "replaces": ["context-1554","context-1555","context-1556","context-1557","context-1558","context-1559","context-1560","context-1561","context-1562","context-1563","context-1564","context-1565","context-1566","context-1567","context-1568","context-1569","context-1570","context-1571","context-1572","context-1573","context-1574","context-1575"],
+  "lit": 0.5,
   "view": { "x": -700, "z": -780, "zoom": 3, "azimuth": 70, "tilt": 50 }
 }

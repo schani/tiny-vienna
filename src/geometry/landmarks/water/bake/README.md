@@ -7,3 +7,4 @@ The scripts run in `~/.cache/tw-scratch/water` (copy them there), with the raw d
 3. `wet.py <key> <n>` with the number of filled gaps that `b4.py` prints; `rails.py <key>`: railings back on their walls.
 4. Copy `<key>.json` to `../../<key>/plan.json`; `info.py` writes the texts and cuts to `../../<key>.json`.
 5. `pond.py`: everything of the Stadtpark pond.
+6. `landings.py <checkout>`: the landings halfway down the stairs of the Donaukanal, which the ground model has at street level.
