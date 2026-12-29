@@ -1,3 +1,4 @@
+import { SHOP_FOLK, shopFolk } from './shopFolk';
 import * as THREE from 'three';
 import { note } from '../render/recipes';
 
@@ -126,6 +127,8 @@ float sNear, sId;
 vec4 sAt;
 /** nothing further away than this is known for sure */
 float sSafe;
+/** people are 0: simple figures, 1: the space somebody takes up, 2: not there */
+int sWho = 0;
 
 vec4 sHash( vec2 p ) {
   vec4 q = fract( vec4( p.xyxy ) * vec4( 0.1031, 0.1030, 0.0973, 0.1099 ) );
@@ -151,7 +154,7 @@ void thing( int kind, vec3 p, vec4 h, float size ) {
 }
 void someone( vec3 p, vec4 h, bool sits ) {
   float d = length( p.xz ), old = length( qWhoAt.xz );
-  if ( qWho ) sSafe = min( sSafe, max( 0.04, max( d, old ) - 0.5 ) );
+  if ( qWho ) sSafe = min( sSafe, max( 0.04, max( d, old ) - 0.72 ) );
   if ( qWho && old < d ) return;
   qWho = true; qWhoAt = p; qWhoHas = h; qSits = sits;
 }
@@ -688,6 +691,8 @@ void sLight( vec3 p ) {
   }
 }
 /** distance from a place in the room to whatever is nearest */
+/** the upright drum somebody is in, in their own frame */
+float sSpace( vec3 a, bool sits ) { return cyl( a - ( sits ? vec3( 0.0, 0.75, - 0.15 ) : vec3( 0.0, 1.295, - 0.12 ) ), 0.5, sits ? 0.75 : 0.575 ); }
 float sMap( vec3 p ) {
   sNear = p.y;
   sId = 0.0;
@@ -782,7 +787,8 @@ float sMap( vec3 p ) {
   }
   if ( qShelf >= 0 ) sShelves( qShelfAt, qShelfHas.x, qShelfHas.y, qShelfHas.z, qShelf, qShelfHas.w );
   if ( qClothes ) sClothes( qClothesAt, qBar.x, qBar.y, qClothesHas );
-  if ( qWho ) sSomeone( qWhoAt, qWhoHas, qSits );
+  if ( qWho && sWho == 0 ) sSomeone( qWhoAt, qWhoHas, qSits );
+  if ( qWho && sWho == 1 ) put( sSpace( qWhoAt, qSits ), 30.0, vec4( 0.0 ) );
   if ( qThing > 0 ) {
     float far_ = length( qThingAt - vec3( 0.0, qThing <= 2 ? 0.9 : 0.2, 0.0 ) ) * qSize - ( qThing <= 2 || qThing == 7 || qThing == 15 ? 1.3 : qThing == 16 ? 1.1 : 0.6 );
     if ( far_ > 0.3 ) put( far_, 0.0, vec4( p, 0.0 ) );
@@ -820,9 +826,10 @@ vec3 sWood( float k ) {
   int i = int( fract( k ) * 6.0 );
   return i == 0 ? vec3( 0.16, 0.075, 0.035 ) : i == 1 ? vec3( 0.34, 0.2, 0.1 ) : i == 2 ? vec3( 0.075, 0.04, 0.026 ) : i == 3 ? vec3( 0.5, 0.36, 0.22 ) : i == 4 ? vec3( 0.62, 0.6, 0.55 ) : vec3( 0.22, 0.12, 0.06 );
 }
-/** colour of what has been met; w: how much it shines of itself, in \`shine\` how glossy it is */
+${SHOP_FOLK}/** colour of what has been met; w: how much it shines of itself, in \`shine\` how glossy it is */
 vec4 sLook( vec3 p, vec3 n, float id, vec4 at, out float shine ) {
   shine = 0.05;
+  if ( id > 30.5 ) { shine = 0.12; return at; }
   vec4 grain = texture( gGrain, ( abs( n.y ) > 0.7 ? p.xz : vec2( p.x + p.z, p.y ) ) * 0.9 );
   float rough = 0.85 + 0.3 * grain.r;
   if ( id < 0.5 ) {
@@ -1039,10 +1046,49 @@ vec3 sSee( vec3 from, vec3 way, float px, float power ) {
   float t = 0.0, id = 0.0, dark = 0.0, hidden = 1.0, s = 0.05, e = 0.001, far_ = 1.0;
   vec3 p = from, n = vec3( 0.0 ), at3 = from, k = vec3( 0.0 ), to = vec3( 0.0, 1.0, 0.0 );
   vec4 at = vec4( 0.0 ), key = vec4( 0.0 );
-  float lamps = 0.0, sunny = 0.0;
+  float lamps = 0.0, sunny = 0.0, last = 1.0;
+  // somebody met on the way: how far, what they look like there; until where nobody else is looked for
+  float met = - 1.0, past = - 1.0;
+  vec3 metCol = vec3( 0.0 ), metN = vec3( 0.0 ), whoAt = vec3( 0.0 );
+  vec4 whoHas = vec4( 0.0 );
+  bool person = false, folk = uShopFolkHere > 0.5;
   for ( int i = 0; i < 222; i ++ ) {
+    sWho = ! folk ? 0 : stage == 0 ? ( t < past || met > 0.0 ? 2 : 1 ) : stage == 5 ? 1 : person ? 2 : 0;
     float d = sMap( at3 );
-    if ( stage == 0 ) {
+    if ( stage == 5 ) {
+      // the step just taken tells which way one looks in their frame
+      vec3 l = ( qWhoAt - whoAt ) / 0.02;
+      stage = 0;
+      past = t + 0.05;
+      if ( qWho && abs( dot( l, l ) - 1.0 ) < 0.1 ) {
+        l = normalize( l );
+        vec3 col, m, c = whoAt - ( qSits ? vec3( 0.0, 0.0, - 0.15 ) : vec3( 0.0, 0.0, - 0.12 ) );
+        float a = max( dot( l.xz, l.xz ), 1e-4 ), b = dot( c.xz, l.xz ), s = sFolk( whoAt, l, whoHas, qSits, px * ( t + 0.3 ), col, m );
+        past = t + max( 0.05, ( - b + sqrt( max( 0.0, b * b - a * ( dot( c.xz, c.xz ) - 0.26 ) ) ) ) / a );
+        if ( s > - 0.3 ) {
+          vec2 x = vec2( dot( l.xz, way.xz ), l.x * way.z - l.z * way.x ) / a;
+          met = t + s; metCol = col;
+          metN = normalize( vec3( m.x * x.x - m.z * x.y, m.y, m.x * x.y + m.z * x.x ) );
+        }
+      }
+      at3 = from + way * t;
+    } else if ( stage == 0 ) {
+      if ( met > 0.0 && t >= met ) {
+        person = true;
+        p = from + way * met;
+        id = 31.0;
+        at = vec4( metCol, 0.0 );
+        stage = 1;
+        step_ = 3;
+        at3 = p;
+        continue;
+      }
+      if ( sId == 30.0 && sNear < 0.004 + px * ( t + 0.3 ) * 0.5 ) {
+        whoAt = qWhoAt; whoHas = qWhoHas;
+        stage = 5;
+        at3 += way * 0.02;
+        continue;
+      }
       if ( sNear < 0.0012 + px * ( t + 0.3 ) * 0.5 || t > 14.0 || i >= most ) {
         p = at3;
         id = sId;
@@ -1058,7 +1104,7 @@ vec3 sSee( vec3 from, vec3 way, float px, float power ) {
       k = step_ == 1 ? vec3( - 1.0, 1.0, - 1.0 ) : step_ == 2 ? vec3( 1.0, - 1.0, - 1.0 ) : vec3( 1.0 );
       at3 = p + k * e;
       if ( step_ == 4 ) {
-        n = length( n ) > 1e-6 ? normalize( n ) : - way;
+        n = person ? metN : length( n ) > 1e-6 ? normalize( n ) : - way;
         lamps = sLamplight( p, n, key );
         to = key.xyz - p;
         far_ = length( to );
@@ -1086,9 +1132,13 @@ vec3 sSee( vec3 from, vec3 way, float px, float power ) {
       if ( px > 0.008 || dot( n, to ) <= 0.0 ) break;
       stage = 4;
       step_ = 0;
+      s = 0.04 + 0.03 * fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) );
       at3 = p + n * 0.01 + to * s;
     } else {
-      hidden = min( hidden, 9.0 * sNear / s );
+      // the nearest the way comes to something lies between two steps, not on one: without that every step shows as a ring
+      float y = step_ == 0 || sNear > last ? 0.0 : sNear * sNear / ( 2.0 * last );
+      hidden = min( hidden, 9.0 * ( sNear < 0.0 ? sNear : sqrt( max( 0.0, sNear * sNear - y * y ) ) ) / max( 0.02, s - y ) );
+      last = max( sNear, 1e-3 );
       s += clamp( sNear, 0.05, 0.4 );
       step_ ++;
       if ( hidden < 0.02 || s > far_ - 0.35 || step_ > 11 ) break;
@@ -1108,6 +1158,8 @@ vec3 sSee( vec3 from, vec3 way, float px, float power ) {
   vec3 wall = vec3( min( p.x, sBox.x - p.x ), min( p.y, sBox.y - p.y ), sBox.z - p.z );
   vec3 nook = 1.0 - vec3( 0.34, 0.3, 0.34 ) * exp( - max( wall, 0.0 ) / 0.45 );
   float round_ = ao * nook.x * nook.y * nook.z;
+  // light goes round and into a face, not round a box
+  if ( person ) round_ *= 1.7;
   vec3 floor_ = mix( vec3( 1.0 ), sWood( sA.z ) * 2.4, 0.4 );
   vec3 light = warm * ( lit + round_ * ( 0.17 + 0.05 * n.y ) * mix( vec3( 1.0 ), floor_, 0.5 - 0.5 * n.y ) ) * power;
   // day, through all of the window, and what of it the room throws back
@@ -1201,6 +1253,7 @@ export const roomMaterial = (): THREE.MeshStandardMaterial => furnished(new THRE
 /** Puts the shop behind the pane. */
 export function furnished(mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
   mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, shopFolk);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec4 aRoom, aShop;

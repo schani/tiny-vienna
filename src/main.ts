@@ -27,6 +27,7 @@ import { getStreetscapeData, setStreetscapeData, setStreetscapeSurfaces, type St
 import { setLifeView } from './geometry/life/kit';
 import { peopleFrom } from './geometry/life/bodyMesh';
 import { rideView } from './geometry/life/ride';
+import { dressShopFolk } from './geometry/shopFolk';
 import { dressCitizens, loadCitizens } from './geometry/life/citizens';
 import { loadDogs } from './geometry/life/dogs';
 import { buildLivingCity, type FollowMode } from './geometry/living';
@@ -1085,6 +1086,7 @@ async function init() {
     rideView.zoom = 9;
     pipeline.setStreet(camera, G.gZenith.value, azimuth, walk.tilt, atmosphere.time, gap / 1000);
     dressCitizens(renderer, './data/');
+    dressShopFolk(renderer, './data/');
     peopleFrom(camera.position);
     indoors.update(camera.position, outside(), dt);
     facade.update(camera.position);
