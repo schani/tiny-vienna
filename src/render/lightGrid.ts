@@ -140,6 +140,8 @@ void main() {
       s *= 1.44;
     }
   }
+  // deep in a house the light is that above its roof: a passage gets as much through its gates, but not the colour of the copper or tiles
+  if ( p.y > centre().y + 1.0 ) sum = vec3( dot( sum, vec3( 0.3, 0.6, 0.1 ) ) );
   result = uWay ? vec4( way / max( weight, 1e-4 ) * 0.5 + 0.5, 1.0 ) : vec4( sqrt( min( sum / float( N ) / ( uFromSun ? ${SUN_MOST.toFixed(2)} : 1.0 ), 1.0 ) ), 1.0 );
 }`;
 
@@ -353,7 +355,9 @@ void main() {
     for (const [o, v] of shown) o.visible = v;
     // how many instances there are changes with the view: they go first
     const order = (list: THREE.Mesh[]) => list.sort((a, b) => Number(!!(b as THREE.InstancedMesh).isInstancedMesh) - Number(!!(a as THREE.InstancedMesh).isInstancedMesh));
-    jobs.unshift(...([[roof, order([...solid, ...floor])], [top, order(solid)]] as const).flatMap(([target, list]) => {
+    // dirt and glass let through what is below; the colours of the dirt are numbers for its shader, and looked orange
+    const covers = (m: THREE.Mesh) => [m.material].flat().some((k) => !k.transparent || k.depthWrite);
+    jobs.unshift(...([[roof, order([...solid, ...floor].filter(covers))], [top, order(solid)]] as const).flatMap(([target, list]) => {
       const parts = list.length ? cutUp(list, SHARE) : [{ meshes: [] }];
       return parts.map(({ meshes }, i) => () => drawAbove(target, meshes, !i, i === parts.length - 1));
     }));
