@@ -316,7 +316,7 @@ const N8: FrontPlan = {
   ],
   members: [
     ...set('KufMain', 0, 0, [-1]), ...set('KufArt', 1, 0, [-1]), ...set('KufLow', 2, 0, [-1]), { is: 'belt', y: [18.6, 18.86], d: 0.2 }, { is: 'belt', y: [22.14, 22.42], d: 0.18 },
-    { is: 'cornice', y: [24.98, 26.3], d: 1.75, under: 'none', roof: 'metal#5f5b55' },
+    { is: 'cornice', y: [24.98, 26.3], d: 1.5, under: 'none', roof: 'metal#5f5b55' },
     ...[0.5, 6.4].map((k): FrontMember => ({ is: 'banner', line: 1, at: [k], y: 17.9, z: 0.2, banner: { m: '#e3e2e6', w: 1.35, h: 8, held: true, s: 'Kunstforum Wien', ink: '#2c2b2e', way: 'down' } })),
   ],
 };

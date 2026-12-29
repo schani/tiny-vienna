@@ -49,6 +49,8 @@ const field = (p: Part, m: Mat, half: number, y0: number, y1: number): void => {
 
 const wilczek = from((q) => {
   const L = W.length, X = [...W.axes], m = W.trim, low = W.low;
+  // it stands 1.1 m before the house on its left: the end of its wall
+  q.box(W.wall, 0, 0.04, -1, 20.9, -1.2, -0.02, true);
   // ---- ground floor
   const small = (x: number): Hole[] => [{ x, w: 1.62, lo: 3.25, hi: 4.75, as: 'sash', m: 'sash#4a4438', ring: 0.1, out: 0.05 }, { x, w: 1.5, lo: 1.1, hi: 2.85, as: 'shop', kind: 'cafe', m: 'sash#d8d6cd', ring: 0.08, out: 0.05, sill: true }];
   const holes: Hole[] = [

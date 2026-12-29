@@ -47,7 +47,7 @@ function stoneBalcony(q: Part, x: number, half: number, y: number, d: number): v
 const harMain = from((q) => {
   const L = D.length, X = D.axes, m = D.trim, c = X[4], shops: Array<[Kind, boolean, string]> = [['bags', true, 'sash#2a2623'], ['bags', false, 'sash#d8d6cf'], ['bags', false, 'sash#d8d6cf'], ['tobacco', true, 'sash#25221f'], ['cafe', false, ''], ['cafe', false, 'sash#3a2a20'], ['cafe', true, 'sash#3a2a20'], ['cafe', false, 'sash#3a2a20'], ['cafe', false, 'sash#3a2a20']];
   harGround(q, L, X, 4, (i) => shops[i]); harBands(q, L, [[X[0] - 1.8, X[0] + 1.8], [c - 2.5, c + 2.5], [X[8] - 1.8, X[8] + 1.8]]);
-  letters(q, GOLD, 'Chic', X[0], 3.6, 0.42, -0.02, 1.7, 0.05); letters(q, 'metal#8f9294', 'LEDERWAREN', (X[1] + X[2]) / 2, 3.6, 0.42, 0.09, 4.6, 0.06, false); letters(q, '#d9d6cd', 'TABAK', X[3], 3.6, 0.44, 0.06, 1.62, 0.07, false); q.box('metal#b89b55', X[6] - 0.9, X[6] + 0.9, 3.3, 3.85, -0.1, 0.07); letters(q, '#3a2f1c', 'STADTCAFÉ', X[6], 3.58, 0.3, 0.07, 1.6, 0.02, false);
+  letters(q, GOLD, 'Chic', X[0], 3.6, 0.42, -0.02, 1.7, 0.05); letters(q, 'metal#8f9294', 'LEDERWAREN', (X[1] + X[2]) / 2, 3.6, 0.42, 0.09, 4.6, 0.06, false); q.box('#dedbd0', X[3] - 0.92, X[3] + 0.92, 3.34, 3.86, -0.1, 0.04); letters(q, '#23211f', 'TABAK', X[3], 3.6, 0.36, 0.04, 1.4, 0.05, false); q.box('metal#b89b55', X[6] - 0.9, X[6] + 0.9, 3.3, 3.85, -0.1, 0.07); letters(q, '#3a2f1c', 'STADTCAFÉ', X[6], 3.58, 0.3, 0.07, 1.6, 0.02, false);
   q.box('#f0ede4', c - 2.1, c - 1.8, 4.75, 5.02, 0.06, 0.1); q.text('#2a2826', '1', c - 1.95, 4.8, 0.18, 0.1, 0, 6.4, true);
   stoneBalcony(q, c, 2.35, 6.12, 1.15); for (const i of [0, 8]) { stoneBalcony(q, X[i], 1.65, 6.12, 1.05); stoneBalcony(q, X[i], 1.5, 11.85, 0.75); }
   // great window over the gate between pilasters, a gable with a head in it
@@ -61,7 +61,7 @@ const harSide = from((q) => { harGround(q, D.side, SIDE, null, (i) => [i % 5 ===
 
 // ---------------------------------------------------------------- Teinfaltstraße 1
 
-export const TEI = { wall: '#cbb995', trim: '#d2c19f', sash: 'sash#5a3028', length: 9.31, axes: [2.2, 5.3, 7.95], corner: 3.82, side: 8.07 } as const;
+export const TEI = { wall: '#c8baa2', trim: '#cfc2ac', sash: 'sash#5a3028', length: 9.31, axes: [2.2, 5.3, 7.95], corner: 3.82, side: 8.07 } as const;
 const T = TEI;
 const corbel = (p: Part): void => { scroll(p, T.trim, 0, 21.4, 22.32, 0.05, 0.66, 0.36); p.box(T.trim, -0.22, 0.22, 22.18, 22.36, 0, 0.74); };
 /** ledge of the roof over a stretch from a to b */
@@ -88,7 +88,7 @@ const teiWindow = (p: Part): void => {
 function palm(p: Part, x: number, y: number, h: number): void { for (let i = -2; i <= 2; i++) leaf(p, T.trim, [x, y], [x + Math.sin(i * 0.5) * h, y + Math.cos(i * 0.5) * h], h * 0.3, 0.14, 0.07, 0, true); }
 function teiShops(q: Part, L: number, X: readonly number[], w = 1.75): void {
   const m = T.wall, black = '#1f1d1b'; q.wall(m, 0, L, -1, 6.4, X.map((x) => ({ x, w, lo: -1, hi: 5.0 })), 0, 0.34);
-  q.detail(0.03, () => { for (let y = 0.8; y < 5.2; y += 0.55) { const e = [0, ...X.flatMap((x) => [x - w / 2, x + w / 2]), L]; for (let i = 0; i < e.length; i += 2) q.box('#a8977a', e[i], e[i + 1], y - 0.012, y + 0.012, 0, 0.004); } });
+  q.detail(0.03, () => { for (let y = 0.8; y < 5.2; y += 0.55) { const e = [0, ...X.flatMap((x) => [x - w / 2, x + w / 2]), L]; for (let i = 0; i < e.length; i += 2) q.box('#a39883', e[i], e[i + 1], y - 0.012, y + 0.012, 0, 0.004); } });
   X.forEach((x, i) => { const [a, b] = [x - w / 2, x + w / 2], door = L === T.corner; q.flat(black, a, b, -1, 5, -0.33); q.shop('beauty', a + 0.05, b - 0.05, door ? 0.04 : 0.6, 2.72, -0.16, { frame: black, door, unit: [0, L] }); if (!door) { q.box(black, a, b, -1, 0.58, -0.3, -0.12); q.detail(0.03, () => { for (let k = 0; k < 6; k++) q.box('metal#4b4845', a + 0.1, b - 0.1, 0.02 + k * 0.09, 0.05 + k * 0.09, -0.12, -0.1); }); } q.box('#262422', a, b, 2.72, 3.2, -0.2, 0.02); letters(q, '#dedcd6', 'bständig', x, 2.96, 0.3, 0.02, w - 0.3, 0.012, false); q.shop('beauty', a + 0.05, b - 0.05, 3.2, 4.95, -0.16, { frame: black, unit: [0, L] }); });
   q.run([[0, 0], [L, 0]], [[0, 5.3], [0.06, 5.32], [0.06, 5.42], [0, 5.44]], T.trim);
 }
