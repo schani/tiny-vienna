@@ -121,7 +121,7 @@ const N9: FrontPlan = {
 
 const mothwurf = { m: '#dddbd4', d: 0.95, drop: 0.62, valance: 0.24, s: 'Mothwurf', ink: '#3a3733' } as const, trenker = { ...mothwurf, s: 'Luis Trenker' } as const;
 const N19: FrontPlan = {
-  house: 'context-495', photos: ['commons:Herrengasse 19.jpg', 'commons:Batthyány Palais Portal, Herrengasse 19.jpg', 'commons:Batthyány Palais, Herrengasse 19.jpg', 'commons:Palais Orsini-Rosenberg Vienna Sept 2006 006.jpg'], shop: -1, open: true, drop: [0.45, 4.85], top: 19.2, wall: BAT.wall, trim: BAT.trim, sashes: BAT.sash,
+  house: 'context-495', photos: ['commons:Herrengasse 19.jpg', 'commons:Batthyány Palais-Portal Herrengasse 19.JPG', 'commons:Batthyány Palais Herrengasse 19.JPG', 'commons:Palais Orsini-Rosenberg Vienna Sept. 2006 006.jpg'], shop: -1, open: true, drop: [0.45, 4.85], top: 19.2, wall: BAT.wall, trim: BAT.trim, sashes: BAT.sash,
   lines: [{ edges: [7], n: 6, pad: [BAT.pad, BAT.pad] }, { edges: [8, 9, 10, 11, 12], at: BAT.axes.map((x) => x / BAT.length), rows: { 1: { bays: { 2: null } }, 2: { head: 'gable', carved: true, frieze: 0.42, bays: { 5: { head: 'slab', carved: false }, 6: { head: 'slab', carved: false } } } } }],
   rows: [
     none,
@@ -140,7 +140,7 @@ const N19: FrontPlan = {
 // ---------------------------------------------------------------- no. 23, Palais Porcia
 
 const N23: FrontPlan = {
-  house: 'context-795', photos: ['commons:Herrengasse 23.jpg', 'commons:Herrengasse 23 - Portal.jpg'], shop: -1, open: true, top: 13.35, wall: POR.yellow, trim: POR.trim, sashes: POR.sash,
+  house: 'context-795', photos: ['commons:Herrengasse 23.jpg', 'commons:Herrengasse 23 Portal.JPG'], shop: -1, open: true, top: 13.35, wall: POR.yellow, trim: POR.trim, sashes: POR.sash,
   lines: [{ edges: [10, 11, 12, 13, 14], at: POR.axes.map((x) => x / POR.length) }],
   rows: [
     none,
@@ -157,7 +157,7 @@ const N23: FrontPlan = {
 
 const blank = (k: number[]) => Object.fromEntries(k.map((i) => [i, { hi: 10.02, frame: 0.14 }]));
 const N17: FrontPlan = {
-  house: 'context-531', photos: ['commons:AT 30537 ehemalige Österreichische Nationalbank, Herrengasse 17.jpg', 'commons:Haus-Herrengasse 17-01.jpg', 'commons:Wien 01 Galerie Artziwna a.jpg'], shop: -1, open: true, drop: [0.55, 6.5], top: 22, wall: BANK.wall, trim: BANK.trim, sashes: BANK.sash,
+  house: 'context-531', photos: ['commons:AT-30537 ehemalige österreichische Nationalbank Herrengasse 17 01.JPG', 'commons:Haus-Herrengasse 17-01.jpg', 'commons:Wien 01 Galerie Artziwna a.jpg'], shop: -1, open: true, drop: [0.55, 6.5], top: 22, wall: BANK.wall, trim: BANK.trim, sashes: BANK.sash,
   lines: [{ edges: [25, 26, 27, 28, 29, 0], at: BANK.axes.map((x) => x / BANK.length), out: [[2.41, 5.653, BANK.out]] }, { edges: [1], at: BANK.sideAxes.map((x) => x / BANK.side), rows: { 1: { bays: {} }, 2: { bays: {} } } }],
   rows: [
     none,
@@ -195,7 +195,7 @@ const N15: FrontPlan = {
 
 const styAt = (X: readonly number[], L: number) => X.map((x) => x / L);
 const N12: FrontPlan = {
-  house: 'w35392543', photos: ['commons:Herrengasse 12 - Ansicht 1.jpg', 'commons:Herrengasse 12 - Ansicht 3.jpg', 'commons:Herrengasse 12 - Ansicht 4.jpg', 'commons:Haus-Herrengasse 12-01.jpg', 'commons:Herrengasse 12 - relief 01, Vienna.jpg'], shop: -1, open: true, top: 25.1, wall: STY.wall, trim: STY.trim, sashes: STY.sash,
+  house: 'w35392543', photos: ['commons:Herrengasse 12 Ansicht 1.jpg', 'commons:Herrengasse 12 Ansicht 3.jpg', 'commons:Herrengasse 12 Ansicht 4.jpg', 'commons:Haus-Herrengasse 12-01.jpg', 'commons:Herrengasse 12 relief 01, Vienna.jpg'], shop: -1, open: true, top: 25.1, wall: STY.wall, trim: STY.trim, sashes: STY.sash,
   lines: [
     { edges: [0], at: styAt(STY.left, STY.strauch), rows: Object.fromEntries([1, 2, 3, 4, 5].map((k) => [k, { w: 1.35, bays: { 3: k > 1 && k < 5 ? null : { w: 1.0 }, 4: k > 1 && k < 5 ? null : { w: 1.0 }, 6: { w: 1.9, parts: 2, post: 0.06 } } }])) },
     { edges: [11], at: styAt(STY.axes, STY.main), rows: { 1: { at: styAt(STY.low, STY.main) } } }, { edges: [10], at: styAt(STY.right, STY.figl) }],
@@ -220,7 +220,7 @@ const hofFlags = (at: number, z: number, a: string[], b: string[]): FrontMember[
 const RED = '#c43a3a', WHITE = '#e8e6e0', side10 = (edges: number[], at: number[], rows?: FrontPlan['lines'][number]['rows']) => ({ edges, at, rows });
 const twin = { 1: { w: 1.3 }, 2: { w: 1.5 }, 3: { w: 1.5 }, 4: { w: 2.3, parts: 3, post: 0.16 } }, joint = { 1: { at: [] }, 2: { at: [] }, 3: { at: [] }, 4: { at: [] } };
 const N10: FrontPlan = {
-  house: 'r151792', photos: ['commons:Wien - Herrengasse 10.JPG', 'commons:Haus-Herrengasse 10-01.jpg', 'commons:Wien 01 Herrengasse b.jpg'], shop: -1, open: true, top: 28.7, wall: HOF.wall, trim: HOF.trim, sashes: HOF.sash,
+  house: 'r151792', photos: ['commons:Wien Herrengasse 10.jpg', 'commons:Haus-Herrengasse 10-01.jpg', 'commons:Wien 01 Herrengasse b.jpg'], shop: -1, open: true, top: 28.7, wall: HOF.wall, trim: HOF.trim, sashes: HOF.sash,
   lines: [
     { edges: [26, 25, 24, 23, 22], at: HOF.axes.map((x) => x / HOF.length), out: [[4.45, 7.59, HOF.out]], rows: { 1: { bays: { 0: { w: 1.3 }, 12: { w: 1.3 } } }, 2: { bays: { 0: { w: 1.5 }, 12: { w: 1.5 } } }, 3: { bays: { 0: { w: 1.5 }, 12: { w: 1.5 } } }, 4: { bays: { 0: { w: 2.3, parts: 3, post: 0.16 }, 12: { w: 2.3, parts: 3, post: 0.16 } } } } },
     side10([21], [3.7 / 6.47], twin), side10([20], [], joint), side10([19], [1.6 / 8.12, 0.5, 6.5 / 8.12]), side10([18], [], joint), side10([17], [2.1 / 12.16, 0.5, 10.06 / 12.16]), side10([16], [], joint), side10([15], [1.6 / 8.24, 0.5, 6.6 / 8.24]), side10([14], [], joint), side10([13], [0.5], twin),
@@ -246,7 +246,7 @@ const N10: FrontPlan = {
 const four = (L: number, a: number): number[] => Array.from({ length: 4 }, (_, i) => (a + (i * (L - 2 * a)) / 3) / L), step = (edge: number) => ({ edges: [edge], at: [] });
 const perched = { 1: { lo: 10.66 } };
 const HERS: FrontPlan = {
-  house: 'w185412001', photos: ['commons:Wien - Palais Herberstein (2010).jpg', 'commons:Café Griensteidl building Michaelerplatz.jpg', 'commons:Michaelerplatz 2 building in Vienna 2022-02-20 1.jpg', 'commons:Wien - Palais Herberstein, Portal Schauflergasse2.jpg'], shop: -1, open: true, top: 27.3, wall: HER.wall, trim: HER.trim, sashes: HER.sash,
+  house: 'w185412001', photos: ['commons:Wien Palais Herberstein 2010.jpg', 'commons:Café Griensteidl building - Michaelerplatz.jpg', 'commons:Michaelerplatz 2 building in Vienna, 2022-02-20 (1).jpg', 'commons:Wien Palais Herberstein Portal Schauflergasse2.jpg'], shop: -1, open: true, top: 27.3, wall: HER.wall, trim: HER.trim, sashes: HER.sash,
   lines: [
     { edges: [1], at: [0.5], rows: perched }, step(2), { edges: [3], at: four(12.22, 1.62) }, step(4), { edges: [5], at: [2.5 / 13.2, 0.5, 10.7 / 13.2], rows: { 1: { bays: { 1: { lo: 10.66 } } } } }, step(6), { edges: [7], at: four(12.55, 1.66) }, step(8), { edges: [9], at: [0.5], rows: perched }, step(10),
     { edges: [11, 12, 13, 14, 15, 16, 17], at: [] },
@@ -271,7 +271,7 @@ const HERS: FrontPlan = {
 // ---------------------------------------------------------------- Freyung 1, Palais Hardegg
 
 const N1: FrontPlan = {
-  house: 'context-473', photos: ['commons:Palais Hardegg Freyung 1.jpg', 'commons:Wien-Innenstadt, Palais Hardegg.jpg'], shop: -1, open: true, top: 24.9, wall: HAR.wall, trim: HAR.trim, rough: HAR.rough, sashes: HAR.sash,
+  house: 'context-473', photos: ['commons:Palais Hardegg- Freyung 1.JPG', 'commons:Wien-Innenstadt, Palais Hardegg.JPG'], shop: -1, open: true, top: 24.9, wall: HAR.wall, trim: HAR.trim, rough: HAR.rough, sashes: HAR.sash,
   lines: [{ edges: [6], at: hardeggSide.map((x) => x / HAR.side), rows: { 1: { bays: {} }, 2: { bays: {} }, 3: { bays: {} }, 4: { bays: {} } } }, { edges: [7], at: HAR.axes.map((x) => x / HAR.length) }],
   rows: [
     none,
@@ -302,7 +302,7 @@ const TEI2: FrontPlan = { house: 'context-811', ...teinfalt, lines: [{ edges: [3
 // ---------------------------------------------------------------- Freyung 8
 
 const N8: FrontPlan = {
-  house: 'context-883', photos: ['commons:Wien-Innere Stadt - Verfassungsgerichtshof und Kunstforum.jpg', 'commons:Freyung8.jpg', 'commons:BA-CA Kunstforum (ehem. Österr. Creditanstalt für Handel und Gewerbe).jpg', 'commons:Creditanstalt, Freyung 8, Vienna, 2019.jpg', 'commons:Freyung Banks.jpg'], shop: -1, open: true, top: 26.3, wall: KUF.wall, trim: KUF.trim, sashes: KUF.sash,
+  house: 'context-883', photos: ['commons:Wien-Innere Stadt - Verfassungsgerichtshof und Kunstforum.jpg', 'commons:Freyung8.JPG', 'commons:BA-CA Kunstforum, ehem. Österr. Creditanstalt für Handel und Gewerbe (90738) stitch IMG 5152 - IMG 5157.jpg', 'commons:Creditanstalt (Freyung 8), Vienna, 2019.jpg', 'commons:Freyung Banks.jpg'], shop: -1, open: true, top: 26.3, wall: KUF.wall, trim: KUF.trim, sashes: KUF.sash,
   lines: [
     { edges: Array.from({ length: 46 }, (_, i) => i), at: KUF.axes.map((x) => x / KUF.length), rows: { 1: { bays: { 0: { w: 1.6, hi: 13.0 }, 6: { w: 1.6, hi: 13.0 } } }, 2: { bays: { 0: { w: 3.9, parts: 3, post: 0.36, sash: undefined, frame: 0.2 }, 6: { w: 3.9, parts: 3, post: 0.36, sash: undefined, frame: 0.2 } } }, 3: { bays: { 0: { w: 3.7, parts: 3, post: 0.34, sash: undefined }, 6: { w: 3.7, parts: 3, post: 0.34, sash: undefined } } } } },
     { edges: [46, 47], at: KUF.artAxes.map((x) => x / KUF.art) }, { edges: [48], at: KUF.lowAxes.map((x) => x / KUF.low) },
