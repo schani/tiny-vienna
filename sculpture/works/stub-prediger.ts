@@ -62,7 +62,7 @@ const turned = (s: Sculpt, p: V3, d: V3, prof: Array<[number, number]>, m?: stri
 };
 
 const friar = (o: Pose): Pose => ({ hair: 'tonsure', locks: { vol: 1.1 }, footL: [0.12, 0.07, 0.0], footR: [-0.13, 0.075, 0.12], ...o });
-const shoes: Do = (c) => { const { s, j } = c; crisp(s, 0.012, () => { for (const [F, e] of [[j.footL, 1], [j.footR, -1]] as const) s.tube([add(F, [0, -0.02, -0.03]), add(F, [e * 0.012, -0.025, 0.06]), add(F, [e * 0.035, -0.04, 0.16])], [0.046, 0.047, 0.032], { k: 0.02 }); }); };
+const shoes: Do = (c) => { const { s, j } = c; crisp(s, 0.012, () => { for (const [F, e] of [[j.footL, 1], [j.footR, -1]] as const) void (s.tube([add(F, [0, -0.02, -0.03]), add(F, [e * 0.012, -0.025, 0.06]), add(F, [e * 0.03, -0.04, 0.13])], [0.046, 0.046, 0.034], { k: 0.02 }), s.ell(add(F, [e * 0.034, -0.044, 0.125]), [0.044, 0.027, 0.075], { k: 0.012 }), s.slab(add(F, [e * 0.026, -0.064, 0.075]), [0.088, 0.014, 0.2], 0.006, { k: 0.004 })); }); };
 
 const figures: Record<string, [Pose, Do]> = {
   // book gripped from above against the hip, left hand lifted open to the side
@@ -74,15 +74,13 @@ const figures: Record<string, [Pose, Do]> = {
     habit(c, C, { seed: 4, cloak: { a: -70, b: 64, eR: 0.05, eL: 0.04, w: 0.35, hemL: -0.06 }, bumps: [arm(-1, 0.03), arm(1, 0.03), [-24, 0.55, 0.13, 0.3, 0.07]], scap: { low: 0.2, seed: 5 }, cape: { low: 1.24, seed: 3 } });
     // mantle thrown over the spread arm, its corner hanging far out; the other side behind the hip
     hang(s, C, add(j.elbowR, [0.0, 0.03, -0.02]), { len: 0.62, w: 0.24, w1: 0.3, ry: -32, seed: 3, amp: 0.03, slant: -0.55, n: 2 });
-    s.detail(() => drape(s, [
-      [[-0.32, 1.06, 0.24], [-0.2, 1.1, 0.29], [-0.08, 1.12, 0.28], [0.02, 1.13, 0.26]],
-      [[-0.32, 0.86, 0.25], [-0.2, 0.92, 0.34], [-0.07, 0.98, 0.33], [0.03, 1.02, 0.3]],
-      [[-0.33, 0.66, 0.24], [-0.21, 0.72, 0.36], [-0.09, 0.82, 0.36], [0.05, 0.9, 0.32]],
-      [[-0.34, 0.42, 0.22], [-0.24, 0.5, 0.35], [-0.12, 0.64, 0.37], [0.03, 0.74, 0.33]],
-    ], { folds: 5, amp: 0.03, top: 0.5, thick: 0.03, seed: 6, clear: 0.004, hem: 0.05 }), C * 0.85, 0.8);
-    for (const [x, y] of [[0.03, 1.08], [0.055, 0.98], [0.045, 0.88], [0.03, 0.78]]) strand(s, [[x - 0.05, y + 0.02, 0.3], [x, y, 0.345], [x + 0.035, y - 0.04, 0.34], [x, y - 0.065, 0.325]], [0.02, 0.026, 0.02, 0.012], { k: 0.014 });
-    s.at({ pos: [0.3, 0.0, 0.2], rz: -10, rx: -8 }, () => { s.detail(() => { s.tube([[0, 0.02, 0], [0, 0.14, 0], [0, 0.24, 0], [0, 0.31, 0]], [0.115, 0.125, 0.09, 0.03], { k: 0.01, squash: [[0, 0, 1], 0.7] }); s.tube([[-0.1, 0.27, 0], [0, 0.21, 0], [0.1, 0.27, 0]], 0.03, { k: 0.02, cut: true }); }, 0.012, 0.8);
-      for (const y of [0.035, 0.085]) cable(s, Array.from({ length: 13 }, (_, i): V3 => { const a = -1.7 + (i / 12) * 3.4, r = 0.122 + 0.05 * y; return [Math.sin(a) * r, y, Math.cos(a) * r * 0.72]; }), 0.0065, { n: 5, m: ST }); cable(s, [[0, 0.09, 0.094], [0, 0.17, 0.092], [0, 0.24, 0.07]], 0.0065, { n: 5, m: ST }); });
+    s.detail(() => drape(s, [1.1, 1.0, 0.94, 0.85, 0.79, 0.7, 0.64, 0.55].map((y, i): V3[] => { const q = i / 7, z = i % 2 ? 0.035 : -0.02; return [[-0.31 - 0.02 * q, y - 0.03 - 0.1 * q, 0.24], [-0.2, y - 0.015 - 0.06 * q, 0.29 + 0.07 * Math.min(1, q * 2)], [-0.08, y + 0.05 * q, 0.285 + 0.075 * Math.min(1, q * 2)], [0.02 + z, y + 0.02 + 0.14 * q, 0.27 + 0.05 * Math.min(1, q * 2) + z * 0.5]]; }), { folds: 5, amp: 0.028, top: 0.5, thick: 0.03, seed: 6, clear: 0.004, hem: 0.05 }), C * 0.75, 0.8);
+    s.at({ pos: [0.29, -0.035, 0.17], rz: -6, rx: -6 }, () => {
+      s.detail(() => { turned(s, [0, 0, 0], [0, 1, 0], [[0, 0.1], [0.05, 0.113], [0.14, 0.116], [0.22, 0.094], [0.29, 0.056], [0.335, 0.012]]); s.tube([[-0.12, 0.33, 0], [0, 0.27, 0], [0.12, 0.33, 0]], 0.03, { k: 0.015, cut: true }); }, 0.012, 0.8);
+      const ringAt = (y: number, r: number) => Array.from({ length: 13 }, (_, i): V3 => { const a = -1.7 + (i / 12) * 3.4; return [Math.sin(a) * r, y, Math.cos(a) * r]; });
+      cable(s, ringAt(0.04, 0.112), 0.007, { n: 5, m: ST }); cable(s, ringAt(0.1, 0.117), 0.007, { n: 5, m: ST }); cable(s, [[0, 0.1, 0.117], [0, 0.17, 0.111], [0, 0.23, 0.092], [0, 0.29, 0.058]], 0.007, { n: 5, m: ST });
+      for (let i = -4; i <= 4; i++) { const a = i * 0.34; cable(s, [[Math.sin(a) * 0.114, 0.045, Math.cos(a) * 0.114], [Math.sin(a + 0.17) * 0.117, 0.07, Math.cos(a + 0.17) * 0.117], [Math.sin(a) * 0.118, 0.095, Math.cos(a) * 0.118]], 0.0045, { n: 4, m: ST }); }
+    });
     crisp(s, 0.014, () => { const b = frame([-0.35, 0.35, 1], [0.35, 1, 0]), p = add(j.handR, [0.055, -0.13, 0.03]); s.slab(p, [0.2, 0.27, 0.05], 0.006, { k: 0.003, basis: b, m: GOLD }); s.slab(add(p, mul(b[0], 0.006)), [0.2, 0.25, 0.034], 0.002, { k: 0.002, basis: b }); });
   }],
   // monstrance like a sun before the breast, the other arm stretched out and down
@@ -219,10 +217,10 @@ function roses(s: Sculpt, g: V3, d: V3, n: number) { crisp(s, 0.0105, () => { co
   for (let i = 0; i < 8; i++) { const a = i * 2.1 + 1, o = add(mul(x, Math.cos(a)), mul(y, Math.sin(a))), h = 0.08 + 0.024 * i, p = add(g, add(mul(d, h), mul(o, 0.02))); s.tube([p, add(p, add(mul(o, 0.03), mul(d, 0.012))), add(p, add(mul(o, 0.06), mul(d, 0.004)))], [0.006, 0.017, 0.003], { k: 0.003, squash: [d, 0.45] }); } }); }
 
 const PH = 'dominikanerkirche', here = 'Dominican Church';
-const W = (key: string, name: string, about: string, x: number, z: number, y: number, h: number, slab: V3, tris = 30000, text?: { t: string[]; h: number; y: number; z: number; w: number }): Work => ({ id: `prediger-${key}`, name, place: here, artist: 'unknown', year: '17th century', about, x, z, y, facing: bearing(231.5), photo: PH, fixed: true, wall: PH, build: (s) => { const [o, f] = figures[key]; stand(s, { tone: ST, h, slab, tris, far: 460 }, { headScale: 1.16, ...o }, f); text?.t.forEach((l, i) => letter(s, l, [0, text.y - i * text.h * 1.45, text.z + i * text.h * 0.25], text.h, -text.w, '#6d6456')); } });
+const W = (key: string, name: string, about: string, x: number, z: number, y: number, h: number, slab: V3, tris = 30000, text?: { t: string[]; h: number; y: number; z: number; w: number }): Work => ({ id: `prediger-${key}`, name, place: here, artist: 'unknown', year: '17th century', about, x, z, y, facing: bearing(231.5), photo: PH, fixed: true, wall: PH, build: (s) => { const [o, f] = figures[key]; stand(s, { tone: ST, h, slab, tris, far: 460 }, { headScale: 1.16, ...o }, f); if (text) s.at({ pos: [0, text.y, text.z], rx: -12.7 }, () => text.t.forEach((l, i) => letter(s, l, [0, ((text.t.length - 1) / 2 - i) * text.h * 1.4, 0], text.h, -text.w, '#6d6456'))); } });
 const at = (key: string, name: string, about: string, x: number, z: number, y: number, yaw: number, build: (s: Sculpt) => void): Work => ({ id: `prediger-${key}`, name, place: here, artist: 'unknown', year: '17th century', about, x, z, y, facing: bearing(yaw), photo: PH, fixed: true, wall: PH, build });
 function queen(s: Sculpt) {
-  stand(s, { tone: ST, h: 1.86, slab: [0.56, 0.44, 0.03], tris: 40000, far: 620 }, woman({
+  stand(s, { tone: ST, h: 1.86, slab: [0.56, 0.44, 0.03], tris: 50000, far: 620 }, woman({
     hair: 'long', locks: { vol: 1.05, wave: 0.014 }, headScale: 1.14, head: { yaw: 6, pitch: 6, tilt: 6 }, traits: { nose: 1.02, chin: 1, hollow: -0.2, lips: 1 }, side: -5, footR: [-0.1, 0.07, 0.03], footL: [0.17, 0.08, 0.13], kneeL: [0.12, 0, 1],
     handR: [-0.42, 1.0, 0.28], elbowR: [-0.8, -0.2, -0.6], palmR: { palm: [0.3, -0.75, 0.3], dir: [-0.5, -0.35, 0.75], curl: 0.7 }, handL: [0.17, 1.12, 0.27], elbowL: [1, -0.5, -0.2], palmL: { palm: [-0.2, 0.95, 0.05], dir: [-0.55, 0.05, 0.8], curl: 0.35 },
   }), (c, C) => {
@@ -231,7 +229,7 @@ function queen(s: Sculpt) {
       headScale: 1.3, head: { yaw: -14, pitch: 4, tilt: -8 }, footL: [0.1, 0.2, 0.12], footR: [-0.06, 0.13, 0.14], kneeL: [0.5, 0.2, 1], kneeR: [-0.2, 0.2, 1], handR: [-0.38, 1.2, 0.08], elbowR: [-0.6, -0.8, 0.3], palmR: { palm: [-0.6, 0, -0.6], dir: [-0.4, 0.9, 0], curl: 0.2 }, handL: [0.42, 0.92, 0.26], elbowL: [0.9, -0.6, 0], palmL: { palm: [-0.2, 0.95, 0.1], dir: [0.4, 0.2, 0.8], curl: 0.6 },
     }, (k) => { crown(s, headOf(k), 0.125, 0.12, 0.13, 6); const g = add(k.j.handL, [0.03, 0.14, 0.05]); crisp(s, 0.02, () => { s.ball(g, 0.1, { k: 0.004, m: GOLD }); s.ring(g, 0.102, 0.012, [0, 1, 0], { k: 0.002, m: GOLD }); s.tube([add(g, [0, 0.09, 0]), add(g, [0, 0.29, 0])], 0.018, { k: 0.003, m: GOLD }); s.tube([add(g, [-0.075, 0.21, 0]), add(g, [0.075, 0.21, 0])], 0.018, { k: 0.003, m: GOLD }); }); });
     // the rosary she offers, gilded
-    const h = add(c.j.handR, [-0.035, -0.045, 0.06]); beads(s, [h, add(h, [-0.05, -0.08, 0.01]), add(h, [-0.045, -0.18, 0.015]), add(h, [0.0, -0.23, 0.02]), add(h, [0.04, -0.17, 0.02]), add(h, [0.035, -0.07, 0.01]), add(h, [0.01, 0.0, 0.01])], 0.0125, { m: GOLD }); beads(s, [add(h, [0, -0.23, 0.02]), add(h, [0.004, -0.29, 0.02])], 0.0125, { m: GOLD, cross: true });
+    const h = add(c.j.handR, [-0.035, -0.045, 0.06]); beads(s, [h, add(h, [-0.05, -0.08, 0.01]), add(h, [-0.045, -0.18, 0.015]), add(h, [0.0, -0.23, 0.02]), add(h, [0.04, -0.17, 0.02]), add(h, [0.035, -0.07, 0.01]), add(h, [0.01, 0.0, 0.01])], 0.0125, { m: GOLD }); beads(s, [add(h, [0, -0.215, 0.02]), add(h, [0.002, -0.25, 0.02]), add(h, [0.004, -0.285, 0.02])], 0.0125, { m: GOLD, cross: true, step: 0.02 });
   });
 }
 const rearMadonna = (s: Sculpt) => { cloud(s, 0.72, 0.26); s.at({ pos: [0, 0.2, 0] }, () => { stand(s, { tone: ST, h: 1.72, slab: [0.36, 0.32, 0.02], tris: 20000, far: 420 }, woman({
@@ -245,10 +243,10 @@ const rearAngel = (s: Sculpt, staffed: boolean) => { cloud(s, 0.6, 0.2); s.at({ 
 export default works(
   W('albertus', 'Saint Albert the Great', 'The Dominican scholar presses a gilded book to his hip.', 667.01, -320.81, 23.0, 2.95, [0.86, 0.72, 0.07]),
   W('thomas', 'Saint Thomas Aquinas', 'Thomas, author of the hymns for Corpus Christi, holds a golden monstrance.', 653.14, -303.35, 23.0, 2.95, [0.86, 0.72, 0.07]),
-  W('hyacinth', 'Saint Hyacinth', 'The apostle of Poland saves the ciborium and a figure of the Virgin from the Tatars.', 663.02, -316.13, 23.46, 2.2, [0.6, 0.5, 0.05], 30000, { t: ['S.HYACINTHVS'], h: 0.056, y: -0.165, z: 0.186, w: 0.44 }),
-  W('vincent', 'Saint Vincent Ferrer', 'The preacher points to heaven, an open book in his hand.', 656.79, -308.31, 23.46, 2.2, [0.6, 0.5, 0.05], 30000, { t: ['S.VINCENTIVS'], h: 0.056, y: -0.165, z: 0.186, w: 0.44 }),
-  W('bertrand', 'Saint Louis Bertrand', 'A snake rises from the chalice in which the missionary was given poison.', 666.16, -319.83, 9.09, 2.65, [0.7, 0.58, 0.06], 30000, { t: ['S.LVDOVICVS', 'BERTRANDVS'], h: 0.05, y: -0.122, z: 0.222, w: 0.5 }),
-  W('rosa', 'Saint Rose of Lima', 'The first saint of the Americas wears a wreath of roses.', 653.9, -304.41, 9.09, 2.65, [0.7, 0.58, 0.06], 30000, { t: ['S.ROSA DE', 'S.MARIA'], h: 0.05, y: -0.122, z: 0.222, w: 0.5 }),
+  W('hyacinth', 'Saint Hyacinth', 'The apostle of Poland saves the ciborium and a figure of the Virgin from the Tatars.', 663.02, -316.13, 23.46, 2.2, [0.6, 0.5, 0.05], 30000, { t: ['S.HYACINTHVS'], h: 0.056, y: -0.16, z: 0.187, w: 0.41 }),
+  W('vincent', 'Saint Vincent Ferrer', 'The preacher points to heaven, an open book in his hand.', 656.79, -308.31, 23.46, 2.2, [0.6, 0.5, 0.05], 30000, { t: ['S.VINCENTIVS'], h: 0.056, y: -0.16, z: 0.187, w: 0.41 }),
+  W('bertrand', 'Saint Louis Bertrand', 'A snake rises from the chalice in which the missionary was given poison.', 666.16, -319.83, 9.09, 2.65, [0.7, 0.58, 0.06], 30000, { t: ['S.LVDOVICVS', 'BERTRANDVS'], h: 0.044, y: -0.151, z: 0.226, w: 0.52 }),
+  W('rosa', 'Saint Rose of Lima', 'The first saint of the Americas wears a wreath of roses.', 653.9, -304.41, 9.09, 2.65, [0.7, 0.58, 0.06], 30000, { t: ['S.ROSA DE', 'S.MARIA'], h: 0.044, y: -0.151, z: 0.226, w: 0.52 }),
   at('madonna', 'Madonna of the Rosary', 'The church is dedicated to the Queen of the Rosary; crowned, she holds out the beads, the Child carries the orb.', 659.67, -312.41, 10.77, 231.5, queen),
   at('nun-north', 'Saint Catherine of Siena', 'Kneeling Dominican nun with a wreath on her veil, one hand on her breast.', 660.29, -314.15, 10.98, 231.5, (s) => kneeling(s, 'catherine')),
   at('nun-south', 'Praying Dominican nun', 'She kneels with folded hands, the mantle drawn over her veil.', 658.11, -311.41, 10.98, 231.5, (s) => kneeling(s, 'folded')),

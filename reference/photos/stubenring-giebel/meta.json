@@ -19,5 +19,21 @@
   "artist": "Andrzej Otrębski",
   "license": "CC BY-SA 4.0",
   "file": "wien-gmach-rzadowy.jpg"
+ },
+ {
+  "title": "Wien Gmach Rzadowy.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Gmach_Rzadowy.jpg",
+  "artist": "Andrzej Otrębski",
+  "license": "CC BY-SA 4.0",
+  "file": "wien-gmach-rzadowy-ausschnitt-sued.jpg",
+  "note": "crop of the original"
+ },
+ {
+  "title": "Regierungsgebäude Vienna June 2006 014.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Regierungsgebäude_Vienna_June_2006_014.jpg",
+  "artist": "Gryffindor",
+  "license": "CC BY 2.5",
+  "file": "regierungsgeb-ude-vienna-june-2006-014-ausschnitt-nord.jpg",
+  "note": "crop of the original"
  }
 ]

@@ -1149,10 +1149,14 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       stand(ag, ag.faceYaw);
     }
     const away = (ag.cross === 2 && ag.want > 0.05) || w.seat || ag.low ? null : wheels?.aside(w.x, w.z) ?? null;
-    if (away !== null && run(w.x, w.z, away, SOLID, 0.6) >= 0.5 && !wheels!.bars(w.x, w.z, w.x + Math.sin(away) * 0.9, w.z + Math.cos(away) * 0.9)) {
-      ag.toYaw = away;
+    // where a wall is behind one: slantwise, or along it
+    if (away !== null) for (const o of [0, 0.8, -0.8, 1.5, -1.5]) {
+      const yaw = away + o;
+      if (run(w.x, w.z, yaw, SOLID, 0.6) < 0.5 || wheels!.bars(w.x, w.z, w.x + Math.sin(yaw) * 0.9, w.z + Math.cos(yaw) * 0.9)) continue;
+      ag.toYaw = wrap(yaw);
       ag.want = 1;
       ag.clear = 9;
+      break;
     }
     if (ag.role === 'guide') w.gesture = !going && ag.talk ? 'talk' : 'flag';
   };
@@ -1376,8 +1380,8 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
             const o = agents[j].w, dx = o.x - x, dz = o.z - z;
             if (agents[j].low) continue;
             if (t ? Math.hypot(dx, dz) < r : Math.abs(dx) < r && Math.abs(dz) < r) return true;
-            if (!t || Math.hypot(dx, dz) > r + 0.25 + o.speed * t || (agents[j].cross !== 2 && grid.free(o.x, o.z))) continue;
-            // those who stand on the road have shoulders too
+            if (!t || Math.hypot(dx, dz) > r + 0.25 + o.speed * t || (agents[j].cross !== 2 && grid.free(o.x, o.z) && (wheels?.aside(o.x, o.z) ?? null) === null)) continue;
+            // those who stand on the road, or where somebody is about to drive, have shoulders too
             if (Math.hypot(dx, dz) < r + 0.25) return true;
             if (o.speed < 0.2) continue;
             const vx = Math.sin(o.yaw) * o.speed, vz = Math.cos(o.yaw) * o.speed;

@@ -2,6 +2,7 @@
 
 Where the lowest treads are missing in the survey one stepped 0.4 to 0.6 m down onto the quay: they are added. The flight down to a landing
 stage went up again halfway, and the flight at the Augartenbrücke ended 0.4 m below the street: their treads rise evenly.
+On the winders at (1016, -617) three risers met within a foot's length: they are spread over the treads above.
 A second run changes nothing.
 """
 import json, math, sys
@@ -19,6 +20,9 @@ EVEN = [
     ((629.12, -652.3), (631.43, -651.53), 9, -646, -731),
     ((312.27, -924.11), (315.03, -918.12), 21, -279, 5),
 ]
+# (middle of a tread, its height); then the treads between two x of that flight, evenly
+WINDERS = [((1016.07, -617.09), -379), ((1015.96, -617.81), -366), ((1015.91, -616.68), -366)]
+ABOVE = (1015.7, 1011.6, -351, -198)
 
 
 def undo(v):
@@ -65,4 +69,10 @@ for a, b, n, first, last in EVEN:
         y = round(first + (last - first) * k / (n - 1))
         if s[0] != y: print('tread', s[0] / 100, 'now', y / 100)
         s[0] = y
+for s, m in mids:
+    x0, x1, y0, y1 = ABOVE
+    own = [y for q, y in WINDERS if math.dist(q, m) < .03]
+    if x1 < m[0] < x0 and -618 < m[1] < -616: own = [round(y0 + (y1 - y0) * (x0 - m[0]) / (x0 - x1))]
+    if own and s[0] != own[0]: print('tread', s[0] / 100, 'now', own[0] / 100)
+    if own: s[0] = own[0]
 file.write_text(json.dumps(plan, separators=(',', ':')) + ('\n' if text.endswith('\n') else ''))
