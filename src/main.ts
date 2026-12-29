@@ -6,6 +6,7 @@ import { IsometricCameraController } from './camera';
 import { openCover, showCover } from './geometry/cover';
 import { ROAD, TRACK } from './geometry/life/grid';
 import { Minimap } from './minimap';
+import { meter } from './render/meter';
 import { clearAround, Loading } from './poster';
 import { Walk } from './walk';
 import { Facade } from './render/facade';
@@ -114,6 +115,7 @@ async function init() {
   setStreetscapeSurfaces(roadsDetail, data.parks);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  meter(renderer);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -267,6 +269,7 @@ async function init() {
     solid: masses,
     floor: paving,
     ground: groundHeight,
+    coarsen: () => stage?.coarsen(),
     walls: allBuildings.map((b) => ({ outer: b.outer, color: facades[b.id]?.wall ?? `#${resolveWallColor(b).getHexString()}` })),
   });
   let christmas: Christmas | null = null;

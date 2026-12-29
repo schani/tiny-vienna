@@ -6,6 +6,7 @@ import { createDetail, createGrove, FAR_ZOOM, type Area, type DetailView } from 
 import type { Cutaway } from '../geometry/cutaway';
 import { blank, Layer, newWarp, ranging, type Rect, setLayer, shifted, underlay, warpTo } from './layer';
 import { heaven } from './heaven';
+import { costOf, cutUp } from './slices';
 import type { Facade } from './facade';
 import type { Indoors } from './indoors';
 import { handful } from './handful';
@@ -51,6 +52,8 @@ interface Sun {
   z: number;
   r: number;
   state: string;
+  /** shapes and light it was cast with, as far as they matter from afar */
+  cast: string;
 }
 
 interface Job {
@@ -68,9 +71,8 @@ const SHOW = -1;
 /** frames without anything to paint after which memory is given back */
 const IDLE = 300;
 
-/** triangles drawn in one go, and what a draw call costs in triangles */
-const SLICE = 50000;
-const CALL = 1200;
+/** triangles, or what costs as much, painted in one frame at most, however fast the device seems */
+const MOST = 3e6;
 /** CSS pixels around the screen */
 const MARGIN = 112;
 /** half width of the area the shadows of the whole map need; they are cast from so far away, others from 620 m */
@@ -180,7 +182,7 @@ export class Stage {
       light.shadow.mapSize.setScalar(size);
       light.shadow.camera.near = 50;
       light.shadow.camera.far = 1400;
-      return { light, x: 0, z: 0, r: 0, state: '' };
+      return { light, x: 0, z: 0, r: 0, state: '', cast: '' };
     };
     this.suns = [newSun(lights.sun), newSun(new THREE.DirectionalLight()), newSun(new THREE.DirectionalLight())];
     this.frontSun = this.suns[0];
@@ -271,6 +273,11 @@ export class Stage {
     this.touch('shape');
   }
 
+  /** Leaves only the coarse shapes visible, of the whole city. */
+  coarsen(): void {
+    this.detail.select({ zoom: 1, sharpness: 3, key: 'above', inside: ALL, massesOnly: true });
+  }
+
   /** Resolves when all shapes are there to be painted. */
   get ready(): Promise<unknown> {
     return Promise.all([this.detail.ready, this.courier.idle]);
@@ -323,7 +330,7 @@ export class Stage {
     await this.courier.idle;
     wait();
     const t0 = performance.now();
-    const painted = this.job ? this.work(4e6, 100) : 0;
+    const painted = this.job ? this.work(MOST, 100) : 0;
     wait();
     if (painted) this.speed = THREE.MathUtils.clamp(painted / Math.max(1, performance.now() - t0), 8000, 400000);
   }
@@ -359,8 +366,8 @@ export class Stage {
       this.painted = true;
       // on a busy computer frames are late whatever is painted: a picture that takes long gets more and more of the time
       const { frames, layer } = this.job;
-      if (layer.draft) this.work(4e6, 40);
-      else this.work(this.speed * this.share * this.pace * Math.min(6, 1 + frames / 12), this.pace * 0.35 * Math.min(3, 1 + frames / 24));
+      if (layer.draft) this.work(MOST, 40);
+      else this.work(Math.min(MOST, this.speed * this.share * this.pace * Math.min(6, 1 + frames / 12)), this.pace * 0.35 * Math.min(3, 1 + frames / 24));
     } else if (++this.rest === IDLE && this.spare) {
       // nobody moves: the second picture is made anew when it is needed
       this.spare.dispose();
@@ -502,13 +509,18 @@ export class Stage {
     layer.draft = !slide && this.blurred(view);
     this.begin(layer, view, this.sharpness(view.zoom), slide ? this.front : null, false);
   }
-  /** After a long flight all there is to show would be magnified beyond recognition. */
+  /** After a long flight all there is to show would be magnified beyond recognition, and after a walk there is nothing. */
   private blurred(view: CameraState): boolean {
     const { front, frontView, wide } = this;
+    if (this.frontState === 'walked') return true;
     if (!front || !frontView) return false;
     const here = Math.hypot(view.target.x - frontView.target.x, view.target.z - frontView.target.z) < 200 / frontView.zoom;
     const has = here ? frontView.zoom : wide ? (330 * 2) / (wide.camera.top - wide.camera.bottom) : 0;
     return view.zoom > has * 2.5;
+  }
+
+  private get castNow(): string {
+    return `${this.shape} ${this.lights.direction.toArray().map((v) => v.toFixed(2))}`;
   }
 
   /** Pixels per metre that shapes are chosen for. */
@@ -577,6 +589,8 @@ export class Stage {
         yield slice.cost;
       }
       sun.state = shadow.state;
+      // closer by some houses may lie flat
+      sun.cast = layer.far ? this.castNow : '';
     }
 
     const { target } = layer;
@@ -767,7 +781,7 @@ export class Stage {
   private aimSun(sun: Sun, to: { x: number; y: number; z: number; r: number }, tall = 0): void {
     const { light } = sun;
     const { r } = to;
-    [sun.x, sun.z, sun.r, sun.state] = [to.x, to.z, r, ''];
+    [sun.x, sun.z, sun.r, sun.state, sun.cast] = [to.x, to.z, r, '', ''];
     light.target.position.set(r === WHOLE ? MIDDLE.x : to.x, r === WHOLE ? 0 : to.y, r === WHOLE ? MIDDLE.z : to.z);
     light.target.updateMatrixWorld();
     const whole = r === WHOLE, away = whole ? HIGH : 620;
@@ -832,7 +846,8 @@ export class Stage {
   leaveStreet(): void {
     this.onFoot.key = '';
     this.frontState = 'walked';
-    for (const s of this.suns) s.state = '';
+    // the shadows of the whole city are good enough for a first picture of coarse shapes
+    for (const s of this.suns) if (s.r !== WHOLE) s.state = '';
     this.wideFor = '';
     this.noticeLight();
     this.plan();
@@ -875,8 +890,7 @@ export class Stage {
 
     // shadows: the houses around, then the whole city for what lies further off
     const [still, all, map] = this.suns;
-    const sunward = this.lights.direction.toArray().map((v) => v.toFixed(3)).join();
-    const state = `walk|${this.shape}|${sunward}`;
+    const state = `walk|${this.shape}|${this.lights.direction.toArray().map((v) => v.toFixed(3))}`;
     const cast = (sun: Sun, r: number, far: boolean) => {
       this.aimSun(sun, { x: eye.x, y: eye.y - 1.7, z: eye.z, r }, 0);
       const { x, z } = eye;
@@ -891,9 +905,11 @@ export class Stage {
         first = false;
       }
       sun.state = state;
+      sun.cast = this.castNow;
       me.key = '';
     };
-    if (map.state !== state || map.r !== WHOLE) cast(map, WHOLE, true);
+    // tens of millions of triangles in one frame: the one on the map will do, and not every breath of the sun counts
+    if (map.cast !== this.castNow || map.r !== WHOLE) cast(map, WHOLE, true);
     if (still.state !== state || still.r !== SHADED || Math.hypot(still.x - eye.x, still.z - eye.z) > 32) cast(still, SHADED, false);
     // who moves throws a shadow onto a copy of that
     this.aimSun(all, { x: still.x, y: still.light.target.position.y, z: still.z, r: SHADED }, 0);
@@ -1082,7 +1098,7 @@ export class Stage {
       const need = Math.hypot((half * target.width) / target.height, half / Math.max(0.3, Math.sin(s.elevation))) + 8;
       const r = Math.min(WHOLE, 10 * 2 ** (Math.ceil(Math.log2(need / 10) * 2) / 2));
       const texel = (2 * r) / this.shade.shadow.mapSize.x;
-      this.aimSun({ light: this.shade, x: 0, z: 0, r: 0, state: '' }, { x: Math.round(s.target.x / texel / 8) * texel * 8, y: s.target.y, z: Math.round(s.target.z / texel / 8) * texel * 8, r });
+      this.aimSun({ light: this.shade, x: 0, z: 0, r: 0, state: '', cast: '' }, { x: Math.round(s.target.x / texel / 8) * texel * 8, y: s.target.y, z: Math.round(s.target.z / texel / 8) * texel * 8, r });
       live.children = this.parts.moving;
       live.updateMatrixWorld();
       this.castShadows(this.shade, this.parts.moving, true);
@@ -1155,25 +1171,6 @@ function around(a: Rect, b: Rect, had: Rect): Rect[] {
 const inOrder = () => 0;
 
 const isClear = (m: THREE.Mesh) => (Array.isArray(m.material) ? m.material.some((x) => x.transparent) : m.material.transparent);
-const trisOf = (m: THREE.Mesh) => (Math.min(m.geometry.drawRange.count, m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3) * ((m as THREE.InstancedMesh).isInstancedMesh ? (m as THREE.InstancedMesh).count : 1);
-const costOf = (list: THREE.Mesh[]) => list.reduce((sum, m) => sum + trisOf(m) + CALL, 0);
-
-/** Portions of about the same size. */
-function cutUp(list: THREE.Mesh[]): Array<{ meshes: THREE.Mesh[]; cost: number }> {
-  const out: Array<{ meshes: THREE.Mesh[]; cost: number }> = [];
-  let now: THREE.Mesh[] = [], cost = 0;
-  for (const m of list) {
-    now.push(m);
-    cost += trisOf(m) + CALL;
-    if (cost < SLICE) continue;
-    out.push({ meshes: now, cost });
-    now = [];
-    cost = 0;
-  }
-  if (now.length) out.push({ meshes: now, cost });
-  return out;
-}
-
 const spheres = new WeakMap<THREE.BufferGeometry, THREE.Sphere>();
 const ball = new THREE.Sphere();
 /** does a mesh touch part of a picture? */

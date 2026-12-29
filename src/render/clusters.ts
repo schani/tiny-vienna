@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { load, MOST } from './meter';
 import type { Ask, PageData, PageJob } from './pages.worker';
 
 /**
@@ -274,7 +275,15 @@ export class Clusters {
     gl.bindVertexArray(this.vao);
     for (const b of list.batches) {
       before(b.setup);
-      if (this.multi) this.multi.multiDrawElementsWEBGL(gl.TRIANGLES, list.counts, b.from, gl.UNSIGNED_INT, list.offsets, b.from, b.count);
+      if (this.multi)
+        for (let from = b.from, i = from, n = 0; i < b.from + b.count; ) {
+          n += list.counts[i++];
+          if (n < MOST / 2 && i < b.from + b.count) continue;
+          load(n);
+          this.multi.multiDrawElementsWEBGL(gl.TRIANGLES, list.counts, from, gl.UNSIGNED_INT, list.offsets, from, i - from);
+          from = i;
+          n = 0;
+        }
       else for (let i = b.from; i < b.from + b.count; i++) gl.drawElements(gl.TRIANGLES, list.counts[i], gl.UNSIGNED_INT, list.offsets[i]);
     }
     gl.bindVertexArray(null);

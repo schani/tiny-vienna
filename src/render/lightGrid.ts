@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { request } from './programs';
 import { G, GRID_CURVE, GRID_TOP } from './shading';
+import { cutUp } from './slices';
 
 /**
  * Light that never changes, or only with the sun, stored in 3D grids over the map: how much sky each point sees and from where,
@@ -202,7 +203,11 @@ export interface GridSource {
   floor: THREE.Object3D;
   ground: (x: number, z: number) => number;
   walls: Array<{ outer: Array<[number, number]>; color: string }>;
+  /** leaves the coarse shapes of the whole city visible */
+  coarsen: () => void;
 }
+/** triangles seen from above in one go */
+const SHARE = 6e5;
 
 export function createLightGrid(renderer: THREE.WebGLRenderer, scene: THREE.Scene, src: GridSource): LightGrid {
   const { box } = src;
@@ -212,6 +217,8 @@ export function createLightGrid(renderer: THREE.WebGLRenderer, scene: THREE.Scen
   const stage = new THREE.Scene();
   stage.add(quad);
 
+  type Job = () => void;
+  const jobs: Job[] = [];
   const quietly = (draw: () => void) => {
     const { autoClear, shadowMap } = renderer;
     const target = renderer.getRenderTarget();
@@ -281,48 +288,56 @@ void main() {
     return new THREE.ShaderMaterial({ vertexShader: flatVertex, fragmentShader: flatFragment, uniforms: { tMap: { value: map ?? white }, uMap: { value: map?.matrix ?? new THREE.Matrix3() }, uColor: { value: color ?? new THREE.Color(1, 1, 1) } }, vertexColors, side });
   };
 
-  const shot = () => {
-    const solid = new Set<THREE.Object3D>();
-    src.solid.traverse((c) => solid.add(c));
-    const paving = new Set<THREE.Object3D>();
-    src.floor.traverse((c) => !(c as THREE.InstancedMesh).isInstancedMesh && paving.add(c));
-    const hidden: THREE.Object3D[] = [];
-    const hide = (o: THREE.Object3D) => {
-      o.visible = false;
-      hidden.push(o);
-    };
-    const flats = new Map<THREE.Material, THREE.Material>();
-    const dressed: Array<[THREE.Mesh, THREE.Material | THREE.Material[]]> = [];
-    const bare = (m: THREE.Material) => {
-      if (!flats.has(m)) flats.set(m, flatOf(m));
-      return flats.get(m)!;
-    };
-    scene.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (!m.isMesh || !m.visible) return;
-      if (!solid.has(m) && !paving.has(m)) return hide(m);
-      dressed.push([m, m.material]);
-      m.material = Array.isArray(m.material) ? m.material.map(bare) : bare(m.material);
-    });
-    const { background, fog, overrideMaterial } = scene;
-    scene.background = scene.fog = null;
-    renderer.setClearColor(0x000000, 1);
-    renderer.setRenderTarget(roof);
-    renderer.clear();
-    renderer.render(scene, above);
-    for (const o of paving) if ((o as THREE.Mesh).isMesh && o.visible) hide(o);
-    scene.overrideMaterial = heightMat;
-    renderer.setRenderTarget(top);
-    renderer.clear();
-    // where nothing stands the ground counts, and that lies below zero down by the canal
+  /** a few meshes at a time, where they stand */
+  const tray = new THREE.Scene();
+  tray.matrixWorldAutoUpdate = false;
+  const flats = new Map<THREE.Material, THREE.Material>();
+  const bare = (m: THREE.Material) => {
+    if (!flats.has(m)) flats.set(m, flatOf(m));
+    return flats.get(m)!;
+  };
+  const drawAbove = (target: THREE.WebGLRenderTarget, meshes: THREE.Mesh[], first: boolean, last: boolean) => {
+    const was = meshes.map((m) => [m.material, m.visible] as const), heights = target === top;
+    for (const m of meshes) {
+      m.visible = true;
+      if (!heights) m.material = Array.isArray(m.material) ? m.material.map(bare) : bare(m.material);
+    }
+    tray.children = meshes;
+    tray.overrideMaterial = heights ? heightMat : null;
     renderer.autoClear = false;
-    const gl = renderer.getContext() as WebGL2RenderingContext;
-    gl.clearBufferfv(gl.COLOR, 0, [-500, 0, 0, 1]);
-    renderer.render(scene, above);
-    Object.assign(scene, { background, fog, overrideMaterial });
-    for (const o of hidden) o.visible = true;
-    for (const [m, own] of dressed) m.material = own;
+    renderer.setRenderTarget(target);
+    if (first) {
+      renderer.setClearColor(0x000000, 1);
+      renderer.clear();
+      // where nothing stands the ground counts, and that lies below zero down by the canal
+      if (heights) (renderer.getContext() as WebGL2RenderingContext).clearBufferfv(6144, 0, [-500, 0, 0, 1]);
+    }
+    roof.texture.generateMipmaps = last;
+    renderer.render(tray, above);
+    tray.children = [];
+    meshes.forEach((m, i) => ([m.material, m.visible] = was[i]));
+    if (!last || heights) return;
     for (const f of flats.values()) f.dispose();
+    flats.clear();
+  };
+  /** Colours and heights of the whole city, tens of millions of triangles: a share at a time. */
+  const shot = () => {
+    const shown = new Map<THREE.Object3D, boolean>(), of = (root: THREE.Object3D) => {
+      const out: THREE.Mesh[] = [];
+      root.traverseVisible((o) => (o as THREE.Mesh).isMesh && out.push(o as THREE.Mesh));
+      return out;
+    };
+    for (const r of [src.solid, src.floor]) r.traverse((o) => shown.set(o, o.visible));
+    // the fine ones may be gone again before their turn comes
+    src.coarsen();
+    const solid = of(src.solid), floor = of(src.floor).filter((m) => !(m as THREE.InstancedMesh).isInstancedMesh);
+    for (const [o, v] of shown) o.visible = v;
+    // how many instances there are changes with the view: they go first
+    const order = (list: THREE.Mesh[]) => list.sort((a, b) => Number(!!(b as THREE.InstancedMesh).isInstancedMesh) - Number(!!(a as THREE.InstancedMesh).isInstancedMesh));
+    jobs.unshift(...([[roof, order([...solid, ...floor])], [top, order(solid)]] as const).flatMap(([target, list]) => {
+      const parts = list.length ? cutUp(list, SHARE) : [{ meshes: [] }];
+      return parts.map(({ meshes }, i) => () => drawAbove(target, meshes, !i, i === parts.length - 1));
+    }));
   };
 
   const cells = 4;
@@ -378,8 +393,6 @@ void main() {
   Object.assign(lampMat, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, side: THREE.DoubleSide });
   const packMat = material(PACK, { ...shared, tLight: { value: null }, uDirection: { value: false } });
 
-  type Job = () => void;
-  const jobs: Job[] = [];
   /** a layer of a large map is drawn in strips, so that no frame waits for the graphics card */
   const strips = Math.max(1, Math.round((w * h) / 2.5e6));
   const layers = (target: () => THREE.WebGL3DRenderTarget, mat: THREE.ShaderMaterial, set: () => void, what: THREE.Object3D = stage, cut = strips): Job[] =>
