@@ -929,7 +929,8 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
     };
     const E = (t: number, k: number): Pt2 => [ex + Math.cos(t) * ea * k, ez + Math.sin(t) * eb * k];
     const JOINT = new THREE.Color('#9a968f');
-    const RIM = new THREE.Color('#d9d5cc');
+    const rim = new Bucket();
+    let run = 0;
     const n = 96;
     for (let i = 0; i < n; i++) {
       const t0 = (i / n) * Math.PI * 2,
@@ -939,7 +940,13 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
         b0 = E(t0, 1 - 1.1 / ((ea + eb) / 2)),
         b1 = E(t1, 1 - 1.1 / ((ea + eb) / 2));
       const m = E((t0 + t1) / 2, 0.97);
-      if (onDisc(m[0], m[1])) quad(white, [a0, a1, b1, b0], paintY(m[0], m[1]) - 0.007, RIM);
+      const step = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]), y = paintY(m[0], m[1]) - 0.007;
+      if (onDisc(m[0], m[1])) {
+        // slabs that point to the middle
+        rim.tri([a0[0], y, a0[1]], [b0[0], y, b0[1]], [a1[0], y, a1[1]], [0, run, 1.1, run, 0, run + step], WHITE);
+        rim.tri([a1[0], y, a1[1]], [b0[0], y, b0[1]], [b1[0], y, b1[1]], [0, run + step, 1.1, run, 1.1, run + step], WHITE);
+      }
+      run += step;
       if (i % 2 === 0) {
         for (let k = 0.08; k < 0.92; k += 0.12) {
           const p0 = E(t0, k),
@@ -948,6 +955,8 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
         }
       }
     }
+    const mesh = rim.mesh(pavingMaterial('burg'));
+    if (mesh) group.add(Object.assign(mesh, { name: 'disc-rim' }));
   }
 
   if (due()) await breath();

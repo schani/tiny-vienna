@@ -18,6 +18,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(HERE, 'public/data/surfaces')
 LIST = os.path.join(HERE, 'src/render/scans.json')
 MEAN = 0.214
+SITES = {'ph': 'polyhaven.com/a/', 'acg': 'ambientcg.com/a/'}
 
 # name: source, metres a repeat of the source covers; `even`: share of the wide clouds taken out, or the repeat shows;
 # `grey`: share of the hue taken out; `crops`: rectangles without joints in 0..1 of the source, sewn together to a picture `metres` wide
@@ -34,7 +35,9 @@ SURFACES = {
     'aged': dict(src='ph/red_plaster_weathered', across=2.0, even=0.35, grey=0.75),
     'flaking': dict(src='ph/white_rough_plaster', across=2.0, even=0.2, grey=0.3),
     'mossy': dict(src='ph/worn_mossy_plasterwall', across=1.8, even=0.3, grey=0.0),
-    'stone': dict(src='ph/marble_01', across=1.5, even=0.6, grey=0.4, metres=1.0, crops=[(0.03, 0.02, 0.33, 0.19), (0.36, 0.02, 0.63, 0.19), (0.06, 0.245, 0.45, 0.43), (0.70, 0.245, 0.98, 0.43), (0.03, 0.475, 0.29, 0.66), (0.61, 0.475, 0.89, 0.66), (0.09, 0.715, 0.30, 0.97), (0.34, 0.715, 0.55, 0.97), (0.61, 0.715, 0.80, 0.97)]),
+    # Leithakalk of St. Margarethen, of which the old monuments are built: a slab 10 cm wide in raking light, relief from its shadows
+    # (Wikimedia Commons, Limestone_St_Margarethen_-_austria.jpg, Lysippos, CC0; made into maps by hand)
+    'stone': dict(src='commons/leitha', across=0.1876, even=0.9, grey=0.45, metres=0.5, by='commons.wikimedia.org/wiki/File:Limestone_St_Margarethen_-_austria.jpg', crops=[(0.005, 0.005, 0.495, 0.495), (0.505, 0.005, 0.995, 0.495)]),
     'runs': dict(src='ph/blue_plaster_weathered', across=2.0, even=0.5, grey=1.0),
     'brick': dict(src='ph/red_bricks_04', across=2.5, even=0.7, grey=0.0),
 }
@@ -156,7 +159,7 @@ def bake(name, root, basisu, n=1024):
         r = subprocess.run([basisu, '-max_threads', '1', '-xuastc_ldr_6x6', '-xuastc_arith', '-effort', '3', '-quality', '82' if k == 'c' else '72', '-mipmap', *kind, '-output_file', to, f'{work}/{name}-{k}.png'], capture_output=True, text=True)
         if r.returncode: raise SystemExit(r.stdout[-800:])
         size += os.path.getsize(to)
-    return name, dict(metres=round(metres, 3), deep=round(min(deep, 0.06), 4), lean=round(1 / lean, 4), rough=round(float(rough.mean()), 3), source=('polyhaven.com/a/' if o['src'].startswith('ph') else 'ambientcg.com/a/') + o['src'].split('/')[1]), size
+    return name, dict(metres=round(metres, 3), deep=round(min(deep, 0.06), 4), lean=round(1 / lean, 4), rough=round(float(rough.mean()), 3), source=o.get('by') or SITES[o['src'].split('/')[0]] + o['src'].split('/')[1]), size
 
 
 if __name__ == '__main__':

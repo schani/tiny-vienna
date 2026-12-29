@@ -40,7 +40,7 @@ export const PAVING = {
   /** Großsteinpflaster */
   sett: { course: 0.18, length: 0.2, stray: [0.1, 0.24], joint: 0.013, worn: 0.05, round: 0.075, crown: 0.032, deep: 0.034, sunk: 0.012, lean: 0.08, wander: 0.05, tones: ['#928a80', '#a59c8f', '#7f776e', '#a0958a', '#8d8984', '#a69a87', '#776f67', '#988e80'], bed: '#4f4a42', moss: 0.45, dirt: 0.6 },
   /** Josefsplatz: large setts of grey, beige and brownish granite (reference/streets/josefsplatz/1.jpg) */
-  josef: { course: 0.195, length: 0.22, stray: [0.1, 0.27], joint: 0.015, worn: 0.055, round: 0.08, crown: 0.035, deep: 0.036, sunk: 0.013, lean: 0.09, wander: 0.07, tones: ['#a8a198', '#b0a594', '#a58f7c', '#908e8c', '#b3ada3', '#b19f86', '#96897b', '#bab0a1'], bed: '#544d42', moss: 0.75, dirt: 0.5 },
+  josef: { course: 0.195, length: 0.22, stray: [0.1, 0.27], joint: 0.015, worn: 0.055, round: 0.08, crown: 0.035, deep: 0.036, sunk: 0.013, lean: 0.09, wander: 0.07, tones: ['#a8a198', '#b0a594', '#a58f7c', '#908e8c', '#b3ada3', '#b19f86', '#96897b', '#bab0a1'], bed: '#544d42', moss: 0.3, dirt: 0.5 },
   /** Kleinsteinpflaster in segmental arcs (reference/streets/annagasse/1.jpg) */
   smallsett: { course: 0.097, length: 0.1, stray: [0.12, 0.22], joint: 0.007, worn: 0.024, round: 0.036, crown: 0.015, deep: 0.02, sunk: 0.007, lean: 0.08, wander: 0.025, arcs: [1.4, 0.28], tones: ['#8f897f', '#7c776f', '#a19a8d', '#86827c', '#97907f', '#74706a', '#8a8885', '#9f988d'], bed: '#4d4841', moss: 0.3, dirt: 0.6 },
   /** sidewalk slabs */
@@ -53,8 +53,8 @@ export const PAVING = {
   kaerntner: { course: 0.57, length: 0.95, stray: [0.2, 0.42], joint: 0.007, worn: 0.016, round: 0.022, crown: 0.005, deep: 0.022, sunk: 0.01, lean: 0.011, wander: 0.014, tones: ['#918d85', '#858179', '#8e8a83', '#7a766f', '#6a6661', '#86817a', '#5c5955', '#96918a'], bed: '#4b4844', moss: 0.12, old: 0.6, dirt: 1 },
   /** Stephansplatz: light granite sprinkled with darker slabs (reference/streets/stephansplatz/3.jpg) */
   steffl: { course: 0.56, length: 0.7, stray: [0.2, 0.33], joint: 0.007, worn: 0.015, round: 0.021, crown: 0.005, deep: 0.022, sunk: 0.01, lean: 0.01, wander: 0.013, tones: ['#87847d', '#807d77', '#8c8983', '#7a7771', '#6e6a65', '#858279', '#625e5a', '#827f77'], bed: '#6a6762', moss: 0.14, old: 0.6, dirt: 1 },
-  /** concrete pavers */
-  paver: { course: 0.2, length: 0.4, stray: [0.03, 0.05], joint: 0.006, worn: 0.014, round: 0.016, crown: 0.005, deep: 0.013, sunk: 0.006, lean: 0.022, wander: 0.014, tones: ['#aba69d', '#a19d94', '#b0aba2', '#a39e95', '#a8a39a', '#9b978e', '#ada89f', '#a6a299'], bed: '#5f5b53', moss: 0.45, old: 0.5, dirt: 0.8 },
+  /** Granite cut twice as long as wide, in rows (reference/streets/naglergasse/1.jpg, bognergasse/1.jpg) */
+  paver: { course: 0.2, length: 0.4, stray: [0.06, 0.16], joint: 0.006, worn: 0.014, round: 0.016, crown: 0.005, deep: 0.013, sunk: 0.006, lean: 0.022, wander: 0.014, tones: ['#928b82', '#847d75', '#9a948a', '#7c7771', '#8b857b', '#9d978d', '#868079', '#8f887d'], bed: '#5f5b53', moss: 0.45, old: 0.5, dirt: 0.8 },
   /** slabs of concrete a river runs over, or walkers beside it (reference/landmarks/wienfluss) */
   lining: { course: 2.4, length: 3.5, stray: [0.03, 0.06], joint: 0.016, worn: 0.03, round: 0.03, crown: 0.005, deep: 0.02, sunk: 0.012, lean: 0.006, wander: 0.012, tones: ['#a09a8e', '#98927f', '#a69f92', '#938d80', '#9e9789', '#8e887b', '#a39c8d', '#999284'], bed: '#57523f', moss: 0.8, old: 0.9, dirt: 1 },
 } satisfies Record<string, Paving>;
@@ -363,10 +363,13 @@ vec3 pave( vec2 at ) {
   }
 
   // from afar only the mean is left
-  float near = 1.0 - smoothstep( 0.22, 0.6, fine / min( pStone.x, pStone.y ) );
+  float near = 1.0 - smoothstep( 0.35, 0.95, fine / min( pStone.x, pStone.y ) );
+  // but light and dark stones never lie quite evenly: a patch of them is still a little lighter than the next
+  vec4 mixed = texture( gGrain, at / ( 128.0 * vec2( pStone.y, pStone.x ) ) + 0.17 );
+  vec3 far = pMean * ( 1.0 + 1.1 * ( mixed.r - 0.5 ) + 0.5 * ( wide.r - 0.5 ) ) * mix( vec3( 1.04, 1.0, 0.94 ), vec3( 0.97, 1.0, 1.05 ), mixed.g );
   pSlope *= near;
   pRough = mix( 0.9, pRough, near );
-  return pPatina( mix( pMean, color, near ), at, fine, pRough );
+  return pPatina( mix( far, color, near ), at, fine, pRough );
 }
 `;
 
@@ -512,7 +515,7 @@ pAx = dFdx( vUv ); pAy = dFdy( vUv );
 diffuseColor.rgb *= pave( vUv );
 #ifdef P_STONES
 // dry granite throws back a quarter to a third of the light, with its dirt and joints
-diffuseColor.rgb *= 1.28;
+diffuseColor.rgb *= 1.14;
 #elif defined( P_SEALED )
 diffuseColor.rgb *= 0.8;
 #endif
