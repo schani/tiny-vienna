@@ -53,6 +53,21 @@ A board that stands out from the wall is a member too, read from both sides, wit
 - Shops get a small sign of their own from `shopfronts.ts`. Put yours only where a photograph shows one, above the shop zone, and look whether the two hang in each other.
 - Names as they stand on the photograph, no pictures of logos. About 300 to 1,500 triangles each.
 
+### Awnings, flags and banners
+
+Cloth is a member as well (`cloth.ts`), drawn from both sides, with creases and with lettering that follows them:
+
+```ts
+{ is: 'awning', at: [0, 1], w: 3, y: 3.9, awning: { m: '#7a1f2b', d: 1.6, cut: 'scallops', s: 'DEMEL', ink: '#f0e6d8' } },
+{ is: 'flag', at: [2], y: 7.6, flag: { m: ['#241c22'], pole: 3.2, rise: 48, w: 2.4, h: 3.2, s: 'DOLCE & GABBANA', ink: '#e8e4e0' } },
+{ is: 'banner', at: [3], y: 10.2, banner: { m: '#2a4a8c', w: 1, h: 3.4, s: 'HOFBURG', ink: '#f4f0e4', held: true } },
+```
+
+- `awning`: `y` is its upper edge; one of width `w` at each axis of `at`, or one from axis to axis with `over`. `d` how far it reaches out, `drop` how far it falls, `stripe` a second colour, `valance` and `cut` (`straight`, `scallops`, `points`) the piece in front, `cheeks` cloth at the ends. `shape`: `slope`, `basket` (a round hood, `drop` high) or `shut` (rolled up). Lettering stands on the valance, or with `on: 'slope'` on the cloth above, `oval` draws a line round it.
+- `flag`: `y` is the foot of its pole, `rise` the degrees above level. Several colours in `m` are bands from the wall outwards, with `across` from the top down. `w` along the pole, `h` how deep it hangs at the tip, `inner` next to the wall. `way: 'level'` puts the lettering near the foot instead of up the edge.
+- `banner`: `y` is its upper edge; it stands out from the wall, with `flat` it hangs before it. `held`: a second rod at the foot.
+- Shops get awnings from `shopfronts.ts` too: not both at one window. About 200 to 1,500 triangles each, long lettering is the dear part.
+
 The beginning of a house, shortened:
 
 ```ts
@@ -86,6 +101,7 @@ const N7: FrontPlan = {
 ## Mistakes made on the Graben
 
 - **The old mezzanine windows cut in half** between shop and front. The plinth under a front has none now, but `shop` must be the true top of the shop zone, and a mezzanine is a storey of yours.
+- **A ground floor of your own**: `shop: -1`, `open: true`, a first row `{ y: [-1, -0.9], at: [] }`, and pieces that draw everything up to the next storey. With `open`, `check` does not report the hole there: look at the pictures yourself.
 - **A hole at a corner** (Graben 16), because the shop zone was missing on short edges. Every edge of your lines gets one now, so take over all edges between two lines, however short. Where `houses` does not show one, run it with the side street.
 - **A tower twice** (Graben 8): once from the roof model, once drawn. `clear` cuts off the first.
 - **A box round a glass thing** (Graben 27): it hid the lanterns behind it. Things of glass and bars need their own shape, see `cage`.
