@@ -45,6 +45,8 @@ const REDOUTE: FrontPlan = {
     ...set('josefsplatzAtticLeft', 0, 0, [-1]), ...set('josefsplatzAtticMiddle', 2, 0, [-1]), ...set('josefsplatzAtticRight', 4, 0, [-1]),
     ...set('josefsplatzVase', 0, 28.1, [2.75, 5.65]), ...set('josefsplatzDormerSmall', 0, 28.85, [4.15]), ...set('josefsplatzVase', 4, 28.1, [2.48, 5.5]), ...set('josefsplatzDormerSmall', 4, 28.85, [4.03]),
     ...set('josefsplatzAtticEnd', 5, 0, [-1]),
+    // masts on the pavement, as in the photo of 2022
+    ...set('josefsplatzMastHouse', 0, 0, [4.45]), ...set('josefsplatzMastAustria', 0, 0, [5.6]), ...set('josefsplatzMastEurope', 0, 0, [6.75]),
     // side to the Reitschulgasse
     ...set('josefsplatzGateBack', 6, 0, [-1]), { is: 'belt', y: [8.46, 8.86], d: 0.24, line: 6, m: '#d3cfc2' }, { is: 'belt', y: [22.3, 22.6], d: 0.14, line: 6, m: '#d3cfc2' }, { is: 'cornice', y: [23.75, 25.05], d: 0.85, under: 'blocks', step: 0.8, line: 6, m: '#d3cfc2' },
   ],
@@ -344,7 +346,7 @@ export const pieces: Pieces = {
   josefsplatzGateBack: own.josefsplatzGateBack, josefsplatzBay: own.josefsplatzBay, josefsplatzBayRich: own.josefsplatzBayRich, josefsplatzPilaster: own.josefsplatzPilaster, josefsplatzConsoles: own.josefsplatzConsoles,
   josefsplatzAtticLeft: long(own.josefsplatzAttic, 33.79), josefsplatzAtticRight: long(own.josefsplatzAttic, 33.49), josefsplatzAtticSouth: long(own.josefsplatzAttic, 32.43),
   josefsplatzAtticMiddle: long(own.josefsplatzAtticMiddle, 17.94), josefsplatzAtticSouthMiddle: long(own.josefsplatzAtticMiddle, 16.96),
-  josefsplatzAtticEnd: own.josefsplatzAtticEnd, josefsplatzVase: own.josefsplatzVase, josefsplatzCaps0: long(own.josefsplatzCaps, 0), josefsplatzCaps1: long(own.josefsplatzCaps, 1), josefsplatzCaps2: long(own.josefsplatzCaps, 2),
+  josefsplatzAtticEnd: own.josefsplatzAtticEnd, josefsplatzMastHouse: own.mastHouse, josefsplatzMastAustria: own.mastAustria, josefsplatzMastEurope: own.mastEurope, josefsplatzVase: own.josefsplatzVase, josefsplatzCaps0: long(own.josefsplatzCaps, 0), josefsplatzCaps1: long(own.josefsplatzCaps, 1), josefsplatzCaps2: long(own.josefsplatzCaps, 2),
   josefsplatzStallHood: own.josefsplatzStallHood, josefsplatzStallPlatz: own.josefsplatzStallPlatz, josefsplatzStallBraeuner: own.josefsplatzStallBraeuner, josefsplatzStallGasse: own.josefsplatzStallGasse, josefsplatzStallCorner: own.josefsplatzStallCorner, josefsplatzStallHabsburger: own.josefsplatzStallHabsburger, josefsplatzStallReit: own.josefsplatzStallReit,
   josefsplatzHoodGable: own.josefsplatzHood('gable'), josefsplatzHoodFlat: own.josefsplatzHood('flat'), josefsplatzHoodBow: own.josefsplatzHood('bow'), josefsplatzHoodShell: own.josefsplatzHood('shell'), josefsplatzSill: own.josefsplatzSill, josefsplatzFlowers: own.josefsplatzFlowers,
   josefsplatzStrip: own.josefsplatzStrip, josefsplatzStripEnd: (p, at) => own.josefsplatzStrip(p, { ...at, x0: at.x0 - 1.36 }),

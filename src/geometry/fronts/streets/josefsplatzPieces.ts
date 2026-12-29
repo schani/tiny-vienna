@@ -1191,3 +1191,24 @@ const arm = new Part();
   q.add(lamp, gx + 0.12, 4.96, Z + 1.34);
   p.add(q, x0, 0, 0);
 }
+
+// ---------------------------------------------------------------- the three masts before the left wing of the square
+
+/** Free-standing mast of 12.6 m with a flag that hangs down without wind; `bands` from the top edge down. */
+const mast = (bands: Mat[], stars = false, turn = 0.4) => (p: Part, { x0 }: Place): void => {
+  const z = 2.5, H = 12.6, steel = 'metal#b4b7b8', q = new Part();
+  q.lathe('#b9b2a5', [[0.3, -0.1], [0.3, 0.06], [0.26, 0.09], [0, 0.1]], 0, 0, 14); q.lathe(steel, [[0.1, 0.08], [0.1, 0.3], [0.075, 0.34], [0.07, 4], [0.052, 9], [0.036, H], [0, H]], 0, 0, 10); q.ball(steel, [0, H + 0.05, 0], 0.06, 7);
+  // the free end sinks, its folds grow outwards
+  const at = (u: number, v: number): V3 => {
+    const out = 0.05 + 0.95 * v ** 0.8, fall = 1.75 * v ** 1.25, fold = 0.15 * Math.sin(v * 8.5 + u * 1.7) * Math.min(1, v * 2.2);
+    return [out * Math.cos(turn) - fold * Math.sin(turn), H - 0.25 - u * (1.75 - 0.15 * v) - fall, out * Math.sin(turn) + fold * Math.cos(turn)];
+  };
+  const U = 6, V = 12;
+  for (const side of [1, -1]) q.curve(() => { for (let i = 0; i < U; i++) for (let k = 0; k < V; k++) {
+    const m = bands[Math.floor((i / U) * bands.length)], [a, b, c, d] = [at((i + 1) / U, k / V), at((i + 1) / U, (k + 1) / V), at(i / U, (k + 1) / V), at(i / U, k / V)];
+    if (side > 0) q.quad(m, a, b, c, d); else q.quad(m, b, a, d, c);
+  } });
+  if (stars) q.detail(0.05, () => { for (let k = 0; k < 12; k++) { const t = (k * Math.PI) / 6; q.ball('#e8c62f', at(0.5 + 0.3 * Math.cos(t), 0.5 + 0.2 * Math.sin(t)), 0.05, 5); } });
+  p.add(q, x0, 0, z);
+};
+export const mastHouse = mast(['#e9e8e4'], false, 2.3), mastAustria = mast(['#b5202c', '#ece9e3', '#b5202c'], false, 2.65), mastEurope = mast(['#1f3a86'], true, 2.45);
