@@ -933,7 +933,15 @@ function show(p: Part, x0: number, x1: number, y0: number, y1: number, z: number
   if (goods === 'dresses' || goods === 'suits') {
     const suit = goods === 'suits', sober: Mat[] = ['#2b3342', '#3a3733', '#5b5148', '#6f6a5e', '#23282b', '#7b6a55'], pick = (k: number): Mat => (suit ? sober[Math.floor(rnd(k) * sober.length)] : tone(k));
     const n = Math.max(1, Math.round(w / 1.05));
-    for (let i = 0; i < n; i++) dummy(p, x0 + ((i + 0.5 + (rnd(i) - 0.5) * 0.3) * w) / n, y0, z - deep * (0.35 + rnd(i + 9) * 0.25), Math.min(1.78, (y1 - y0) * 0.9), (rnd(i + 20) - 0.5) * 1.1, pick(i + 30), pick(i + 40), suit);
+    for (let i = 0; i < n; i++) {
+      const x = x0 + ((i + 0.5 + (rnd(i) - 0.5) * 0.3) * w) / n, h = Math.min(1.78, (y1 - y0) * 0.9), a = (rnd(i + 20) - 0.5) * 1.1, wear = [pick(i + 30), pick(i + 40)] as const;
+      if (deep > 0.5) { dummy(p, x, y0, z - deep * (0.35 + rnd(i + 9) * 0.25), h, a, ...wear, suit); continue; }
+      // a shallow window: the figure is as thin as its room, so that nothing comes through the pane
+      const g = new Part(); dummy(g, 0, 0, 0, h, a * 0.4, ...wear, suit);
+      let far = 0; for (let k = 2; k < g.pos.length; k += 3) far = Math.max(far, Math.abs(g.pos[k]));
+      const thin = Math.min(1, (deep * 0.48) / far); for (let k = 2; k < g.pos.length; k += 3) g.pos[k] *= thin;
+      p.add(g, x, y0, z - deep * 0.5);
+    }
     if (w > 1.6) p.box(tone(50), x0 + w * 0.42, x0 + w * 0.58, y0, y0 + 0.34, b + Math.min(0.1, deep * 0.1), b + Math.min(0.4, deep * 0.9), true);
   }
   if (goods === 'bags' || goods === 'glasses') {
