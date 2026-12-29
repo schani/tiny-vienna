@@ -102,6 +102,8 @@ fHy = pixel < SOFT && ! bare ? vec2( 0.0, SOFT / size.y / uGrid.y ) : fDy;
 if ( ! bare && ! solid && pixel < 0.2 ) at += ( vec2( at.y - 0.5, 0.5 - at.x ) * size.yx * 0.006 * ( vec2( fHash( cell + 3.7 ), fHash( cell + 8.9 ) ) - 0.5 ) + 0.008 * ( vec2( gNoise( cells * vec2( 0.61, 0.83 ) + 3.0 ), gNoise( cells * vec2( 0.57, 0.77 ) + 31.0 ) ) - 0.5 ) ) / size;
 vec2 slant = - vec2( dot( eye, T ), dot( eye, B ) ) / max( 0.12, dot( eye, fFlat ) );
 float near = 1.0 - smoothstep( 0.09, 0.2, pixel );
+// across a square mouldings are too small to have a shape, but they still throw shade
+float middling = 1.0 - smoothstep( 0.22, 0.5, pixel );
 bool blank = bare || ( uGrid.y > 1.5 && cell.y > ${(BLANK_STOREY - 10).toFixed(1)} );
 // the eye's ray comes in over the mouldings and ends on the first it meets
 float reach3 = solid ? 0.0 : uDeep.z * near, high = 0.0;
@@ -152,11 +154,15 @@ gBack = blank || cell.y > ${(PLAIN_STOREY - 10).toFixed(1)} ? 1.0 : 0.0;
 gWorn = fHash( vec2( floor( vFlood.z + 0.5 ), 5.0 ) );
 #endif
 gWorn = mix( 0.12 + 0.88 * gWorn, 0.4 + 0.6 * gWorn, gBack );
-if ( ! blank && near > 0.0 ) {
+if ( ! blank && middling > 0.0 ) {
   // corners between wall and mouldings get less of the sky
-  vec2 wide = vec2( 0.11 ) / size;
+  vec2 wide = vec2( max( 0.11, 0.8 * pixel ) ) / size;
   float around = 0.25 * ( fOut( at + vec2( wide.x, 0.0 ), cell.y ) + fOut( at - vec2( wide.x, 0.0 ), cell.y ) + fOut( at + vec2( 0.0, wide.y ), cell.y ) + fOut( at + vec2( 0.0, 2.0 * wide.y ), cell.y ) );
-  plaster *= 1.0 - near * 0.42 * smoothstep( 0.0, 0.13, around - ( face.r - ${WALL_LEVEL.toFixed(2)} ) * ${RELIEF.toFixed(2)} );
+  plaster *= 1.0 - middling * mix( 0.6, 0.45, near ) * smoothstep( 0.0, 0.13, around - ( face.r - ${WALL_LEVEL.toFixed(2)} ) * ${RELIEF.toFixed(2)} );
+  // every field between the mouldings was plastered and painted on another day
+  plaster *= 0.965 + 0.07 * fHash( cell * vec2( 1.0, 3.0 ) + floor( at.y * 2.0 ) * 0.5 ) * middling;
+}
+if ( ! blank && near > 0.0 ) {
   float strand = gNoise( vec2( spread.x * 9.0, spread.y * 0.6 ) );
   float cloud = gNoise( spread * vec2( 1.7, 0.5 ) );
   // no rain gets under what sticks out: soot, thinning downwards; on top lies dust, which rain splashes up the wall
@@ -196,15 +202,16 @@ vec3 toSun = directionalLights[ 0 ].direction;
 float facing = dot( toSun, fFlat );
 vec2 sunward = vec2( dot( toSun, T ), dot( toSun, B ) ) / max( 0.15, facing );
 sunward *= min( 1.0, 1.5 / length( sunward * size ) );
-if ( near > 0.0 && facing > 0.0 && ! blank && ! solid ) {
+if ( middling > 0.0 && facing > 0.0 && ! blank && ! solid ) {
   float dark = 0.0, foot = ( face.r - ${WALL_LEVEL.toFixed(2)} ) * ${RELIEF.toFixed(2)};
-  for ( float i = 1.0; i < 13.0; i ++ ) {
-    float up = uDeep.z * i / 12.0;
+  float looks = near > 0.0 ? 12.0 : 4.0;
+  for ( float i = 1.0; i <= looks; i ++ ) {
+    float up = uDeep.z * i / looks;
     if ( foot + up > uDeep.z ) break;
     dark = max( dark, smoothstep( 0.0, 0.02, fOut( at + sunward * up, cell.y ) - foot - up ) );
   }
   float inner = smoothstep( - 0.03, 0.02, fEdge( seen + sunward * uDeep.x, hole, size ) );
-  fSun = 1.0 - near * mix( dark * 0.95, inner * beyond, within );
+  fSun = 1.0 - mix( middling * dark * 0.95, max( near, 0.7 * middling ) * inner * beyond, within );
 }
 #endif
 float pick = fHash( cell + 0.5 ), other = fHash( cell + 19.7 );
@@ -218,7 +225,8 @@ vec3 behind = textureGrad( uRooms, ( vec2( mod( room, 8.0 ), floor( room / 8.0 )
 float leaf = pane.x < 0.5 ? 0.0 : 1.0;
 float tilt = fHash( cell + leaf * 3.1 + 7.3 );
 float sheen = smoothstep( 0.15, 0.95, pane.y * 0.75 + ( tilt - 0.5 ) * 0.9 + 0.22 * gNoise( pane * vec2( 1.3, 2.1 ) + tilt * 40.0 ) );
-vec3 glass = behind * 0.62 + mix( vec3( 0.012, 0.016, 0.02 ), vec3( 0.13, 0.17, 0.21 ), sheen );
+// from afar the sky in them is painted, from close by it is looked up, see gAcross
+vec3 glass = mix( behind * 0.62 + mix( vec3( 0.012, 0.016, 0.02 ), vec3( 0.13, 0.17, 0.21 ), sheen ), behind * 0.45 + 0.004, near );
 vec3 sash = uFrame * deep.g * ( 0.96 + 0.06 * other );
 float isGlass = deep.b * beyond;
 vec3 opening = mix( sash, glass, deep.b );
@@ -232,6 +240,15 @@ opening = mix( trim * jamb, opening, beyond );
 opening *= 1.0 - near * 0.3 * smoothstep( - 0.16, 0.0, fEdge( seen, hole, size ) ) * beyond;
 diffuseColor.rgb = mix( plaster, opening, within );
 fGloss = isGlass * within;
+if ( fGloss * near > 0.01 ) {
+  gPane = fGloss * near;
+  // drawn glass is wavy, and no casement hangs quite straight
+  vec2 q = ( cell + seen ) * size * vec2( 3.1, 1.7 ) + tilt * 57.0;
+  float here = gNoise( q ) + 0.4 * gNoise( q * 2.7 );
+  vec2 wave = vec2( gNoise( q + vec2( 0.15, 0.0 ) ) + 0.4 * gNoise( q * 2.7 + vec2( 0.4, 0.0 ) ), gNoise( q + vec2( 0.0, 0.15 ) ) + 0.4 * gNoise( q * 2.7 + vec2( 0.0, 0.4 ) ) ) - here;
+  vec2 lean = 0.05 * ( vec2( tilt, fHash( cell + leaf * 5.7 + 2.9 ) ) - 0.5 ) + 0.07 * wave;
+  gPaneTo = normalize( fFlat + normalize( T ) * lean.x + normalize( B ) * lean.y );
+}
 gWall = 1.0 - within;
 float lit = step( 0.52, fHash( cell + 41.3 ) );
 vec3 lamp = mix( vec3( 1.0, 0.8, 0.52 ), vec3( 1.0, 0.92, 0.78 ), other );
@@ -265,6 +282,7 @@ export interface Glazing { grid: [number, number, number]; pier: Sheet['pier']; 
 /** Gives a wall windows with depth and rooms behind them. */
 export function glazed(mat: THREE.MeshStandardMaterial, rooms: THREE.Texture, of: Glazing): THREE.MeshStandardMaterial {
   const sheet = (mat.map?.userData.whole ?? mat.map?.image ?? { width: 1024, height: 1024 }) as { width: number; height: number };
+  mark(mat, 'G_PANES');
   const uniforms = {
     uSheet: { value: new THREE.Vector2(sheet.width, sheet.height) },
     uRooms: { value: rooms },

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import list from './scans.json';
 
 /**
- * Surfaces photographed from life (polyhaven.com, ambientcg.com, all CC0; scripts/bake_surfaces.py): one array of pictures each for colour with
+ * Surfaces photographed from life (polyhaven.com, ambientcg.com, Wikimedia Commons, all CC0; scripts/bake_surfaces.py): one array of pictures each for colour with
  * height and for slope, roughness and hollows, shared by all materials. The colour is that of the scan divided by its mean, so that every wall
  * keeps its own. They come after the first picture stands; until then, and where the graphics card knows neither format, surfaces are drawn as
  * the shaders make them up.

@@ -118,6 +118,11 @@ uniform float gOn, gLampOn, gSunMix, gOpen, gSkyPower, gTime, gClouds, gSnow, gW
 vec3 gSunPart = vec3( 0.0 );
 // how far what is seen lies behind the surface that is drawn, along the sight line in metres
 float gBehind = 0.0;
+#ifdef G_PANES
+/** how much of what is drawn here is a window pane, and which way that leans */
+float gPane = 0.0;
+vec3 gPaneTo = vec3( 0.0, 0.0, 1.0 );
+#endif
 
 ${SKY_NOISE}${GRID_CELL}/** xyz: where the open sky lies, w: how much of it there is */
 vec4 gOpenSky( vec3 w ) {
@@ -170,6 +175,56 @@ vec3 gSkyImage( vec3 r, float rough ) {
   vec3 sky = mix( gHorizon, gZenith, pow( clamp( r.y, 0.0, 1.0 ), 0.55 ) );
   return mix( gEarth, mix( sky, 0.5 * ( gHorizon + gZenith ), rough * 0.6 ), up ) * gSkyPower;
 }
+#ifdef G_PANES
+/**
+ * What a window at w shows along r: sky and clouds above the roofs, or the house across the street, found in the heights of the city.
+ * n: out of the wall it sits in; steps: how carefully to look.
+ */
+vec3 gAcross( vec3 w, vec3 r, vec3 n, float steps ) {
+  float flatway = max( length( r.xz ), 0.05 ), far = 2.2 / flatway, before = 0.8 / flatway, hit = 0.0;
+  float grow = pow( 40.0, 1.0 / steps );
+  for ( float i = 0.0; i < steps; i ++ ) {
+    vec3 p = w + r * far;
+    vec2 at = ( p.xz - gBox.xy ) / gBox.zw;
+    if ( at != clamp( at, 0.0, 1.0 ) ) break;
+    vec2 high = textureLod( gGround, at, 0.0 ).rg;
+    if ( max( high.x, high.y ) > p.y ) { hit = far; break; }
+    before = far;
+    far *= grow;
+  }
+  vec3 sky = mix( gHorizon, gZenith, pow( clamp( r.y, 0.0, 1.0 ), 0.55 ) ) * gSkyPower;
+  if ( r.y > 0.02 ) {
+    vec2 q = r.xz / ( r.y + 0.09 ) * 0.62 + gTime * vec2( 0.0042, 0.0016 );
+    float heap = 0.5 * gNoise( q ) + 0.27 * gNoise( q * 2.07 + 3.1 ) + 0.15 * gNoise( q * 4.3 + 9.0 );
+    sky = mix( sky, 0.8 * gHorizon + 0.16 * gSunLight, 0.8 * smoothstep( 0.52, 0.68, heap ) * step( 0.01, gClouds ) );
+  }
+  if ( hit == 0.0 ) return sky;
+  for ( int i = 0; i < 5; i ++ ) {
+    float half1 = 0.5 * ( before + hit );
+    vec3 p = w + r * half1;
+    vec2 high = textureLod( gGround, ( p.xz - gBox.xy ) / gBox.zw, 0.0 ).rg;
+    if ( max( high.x, high.y ) > p.y ) hit = half1; else before = half1;
+  }
+  vec3 p = w + r * hit, back = vec3( r.x, 0.0, r.z ) / flatway;
+  float street = gStreet( p.xz ), up = p.y - street;
+  // light that comes from there, just outside of it
+  vec3 c = gCell( p - r * min( 2.0, 0.4 * hit ) );
+  vec3 way = up > 1.0 ? back : r;
+  vec3 warm = gSunMix < 1.0 ? gBounced( gSunBounceA, c, way ) : vec3( 0.0 );
+  if ( gSunMix > 0.0 ) warm = mix( warm, gBounced( gSunBounceB, c, way ), gSunMix );
+  vec3 seen = ( warm * gSunLight + gBounced( gSkyBounce, c, way ) * ( gZenith + gHorizon ) * 1.57 * gSkyPower ) * 0.318;
+  if ( gLampOn > 0.0 ) { vec3 l = texture( gLamps, c ).rgb; seen += l * l * 0.5 * gLampOn; }
+  // its windows are dark, its cornice and string courses catch the light
+  if ( up > 1.0 ) {
+    vec2 q = vec2( dot( p.xz, vec2( - n.z, n.x ) ) / 2.9, ( up - 0.9 ) / 3.9 );
+    vec2 f = abs( fract( q ) - 0.5 ), soft = vec2( 0.03 + 0.0022 * hit );
+    vec2 hole = smoothstep( vec2( 0.2, 0.26 ) + soft, vec2( 0.2, 0.26 ) - soft, f );
+    seen *= 1.0 - 0.62 * hole.x * hole.y;
+    seen *= 1.0 + 0.22 * smoothstep( 0.05, 0.0, abs( fract( q.y ) - 0.04 ) ) - 0.2 * smoothstep( 0.07, 0.0, abs( fract( q.y ) - 0.95 ) );
+  }
+  return mix( seen, sky, 0.12 * smoothstep( 40.0, 160.0, hit ) );
+}
+#endif
 `;
 
 /** Soot, streaks, damp, moss, cracks and stains by where a surface is, which way it faces and how much sky it sees. */
@@ -260,8 +315,10 @@ void gPhotographed( inout vec3 c, vec2 at, vec3 n, float above, float under ) {
   Scan foul = gScan( S_MOSSY, at * 0.55, ax * 0.55, ay * 0.55, fract( roam.r + 0.4 ) );
   float stain = smoothstep( 1.05, 0.25, dot( foul.tone, vec3( 0.3, 0.55, 0.15 ) ) ), run = smoothstep( 1.12, 0.55, runs.tone.g );
   float grey = dot( c, vec3( 0.3, 0.55, 0.15 ) );
-  c *= mix( vec3( 1.0 ), fine.tone, 0.7 ) * mix( vec3( 1.0 ), mix( vec3( dot( old.tone, vec3( 0.333 ) ) ), old.tone, 0.45 ), 0.18 + 0.34 * gWorn );
-  vec2 slope = gTile + fine.slope * 0.42 + old.slope * ( 0.35 + 0.65 * gWorn );
+  // a coat of paint is even: it hides the mortar's clouds, but not its grain and the waves the float has left. Blotches make it concrete
+  c *= mix( vec3( 1.0 ), fine.tone, 0.4 ) * mix( vec3( 1.0 ), old.tone, 0.05 + 0.2 * gWorn * gWorn + 0.2 * gBack );
+  c *= mix( vec3( 1.0 ), vec3( 1.03, 1.0, 0.95 ), roam.g );
+  vec2 slope = gTile + fine.slope * 0.5 + old.slope * ( 0.2 + 0.4 * gWorn );
   float open = min( fine.open, old.open );
   // Render ages by water: soot stays where it is dry, rain washes it down in runs, the foot is splashed and damp
   float eaves = 40.0;
@@ -276,8 +333,8 @@ void gPhotographed( inout vec3 c, vec2 at, vec3 n, float above, float under ) {
   soot *= 0.12 + gWorn;
   float splash = smoothstep( 0.9, 0.06, above - 0.55 * ( stain - 0.35 ) - 0.3 * ( roam.g - 0.5 ) );
   soot += splash * ( 0.14 + 0.3 * gWorn ) * ( 0.45 + 0.9 * stain );
-  c *= mix( vec3( 1.0 ), vec3( 0.36, 0.335, 0.3 ), clamp( soot, 0.0, 0.8 ) );
-  c = mix( c, vec3( dot( c, vec3( 0.3, 0.55, 0.15 ) ) ), 0.2 * gWorn );
+  c *= mix( vec3( 1.0 ), vec3( 0.39, 0.345, 0.285 ), clamp( soot, 0.0, 0.8 ) );
+  c = mix( c, vec3( dot( c, vec3( 0.3, 0.55, 0.15 ) ) ), 0.07 * gWorn + 0.12 * gBack );
   // damp climbs to an uneven line; green where it never dries
   float wet = smoothstep( 0.4, 0.8, gWorn );
   float tide = 0.4 + 1.5 * smoothstep( 0.35, 0.7, roam.r ) + 1.3 * ( stain - 0.4 ) - above;
@@ -429,6 +486,16 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
         gLean = gLean * 0.4 - along * gTile.x - rise * gTile.y;
       }
       c *= gGap;
+#if defined( G_TIMBER ) && defined( USE_MAP )
+    } else if ( gScanOn[ S_WOOD ] > 0.0 && vMapUv.x < 0.4375 && vMapUv.y > 0.4375 && ( vMapUv.y < 0.875 || vMapUv.x < 0.375 ) ) {
+      // joinery on the sheet of trims (shopTextures.ts): the grain of the wood under many coats of paint, which wears off where hands and feet get to it
+      vec2 at = vec2( side, w.y ), ax = dFdx( at ), ay = dFdy( at );
+      Scan wood = gScan( S_WOOD, at, ax, ay, texture( gGrain, at * vec2( 0.09, 0.02 ) ).r ), foul = gScan( S_MOSSY, at * 0.8, ax * 0.8, ay * 0.8, 0.3 );
+      float worn = 0.12 + 0.4 * smoothstep( 0.8, 0.0, above ), stain = smoothstep( 1.05, 0.25, dot( foul.tone, vec3( 0.3, 0.55, 0.15 ) ) );
+      c *= mix( vec3( 1.0 ), wood.tone, worn ) * ( 1.0 - 0.45 * stain * smoothstep( 0.7, 0.0, above ) - 0.08 * stain );
+      vec2 slope = wood.slope * ( 0.16 + 0.35 * worn );
+      gLean = - ( alongZ ? vec3( 0.0, slope.y, slope.x ) : vec3( slope.x, slope.y, 0.0 ) ) * ( 1.0 - abs( n.y ) );
+#endif
     } else if ( gScanOn[ S_STONE ] * gScanOn[ S_RUNS ] * gScanOn[ S_MOSSY ] > 0.0 ) {
       float under = smoothstep( 0.55, 0.15, seen );
       vec2 at = vec2( side, w.y ), ax = dFdx( at ), ay = dFdy( at );
@@ -598,8 +665,8 @@ vec3 gEven = normal;
     // lawns drink the rain
     float lawn = smoothstep( 1.04, 1.18, diffuseColor.g / max( 0.01, max( diffuseColor.r, diffuseColor.b ) ) );
     puddle *= 1.0 - lawn;
-    diffuseColor.rgb *= 1.0 - wet * mix( 0.3, 0.5, puddle * up );
-    gGloss = wet * smoothstep( 0.94, 0.99, gN.y ) * smoothstep( 0.8, 0.5, abs( gAbove - 0.1 ) ) * mix( 0.3 - 0.3 * lawn, 1.0, puddle );
+    diffuseColor.rgb *= 1.0 - wet * mix( 0.42, 0.55, puddle * up );
+    gGloss = wet * smoothstep( 0.94, 0.99, gN.y ) * smoothstep( 0.8, 0.5, abs( gAbove - 0.1 ) ) * mix( ( 1.0 - lawn ) * mix( 0.3, 0.62, gClose ), 1.0, puddle );
   }
 #ifndef G_NO_SNOW
   if ( gSnow > 0.0 ) {
@@ -714,7 +781,32 @@ chunk.lights_fragment_maps += /* glsl */ `
 #endif
 #if defined( RE_IndirectSpecular )
   vec3 gR = reflect( - geometryViewDir, geometryNormal ) * mat3( viewMatrix );
-  radiance += gSkyImage( gR, material.roughness ) * mix( 0.2, 1.0, gSeen( gS, gR ) );
+  float gDull = 1.0;
+#ifdef G_PANES
+#ifdef G_PANE
+  // the material is nothing but glass
+  if ( gPixel < 0.2 && abs( gN.y ) < 0.5 ) {
+    vec3 aside = normalize( vec3( - gN.z, 0.0, gN.x ) );
+    vec2 q = vec2( dot( gW, aside ), gW.y ), sash = floor( q / vec2( 0.62, 1.3 ) );
+    q = q * vec2( 3.1, 1.7 ) + 57.0 * gHash( sash );
+    float here = gNoise( q );
+    vec2 lean = 0.04 * ( vec2( gHash( sash + 3.0 ), gHash( sash + 9.0 ) ) - 0.5 ) + 0.08 * ( vec2( gNoise( q + vec2( 0.15, 0.0 ) ), gNoise( q + vec2( 0.0, 0.15 ) ) ) - here );
+    gPane = 1.0 - smoothstep( 0.09, 0.2, gPixel );
+    gPaneTo = normalize( geometryNormal + mat3( viewMatrix ) * ( aside * lean.x + vec3( 0.0, lean.y, 0.0 ) ) );
+  }
+#endif
+  if ( gPane > 0.0 ) {
+    // two casements one behind the other: four surfaces of glass and more
+    vec3 r = reflect( - geometryViewDir, gPaneTo ) * mat3( viewMatrix );
+    float slight = 1.0 - clamp( dot( geometryViewDir, gPaneTo ), 0.0, 1.0 ), f = 0.17 + 0.83 * slight * slight * slight * slight * slight;
+    vec3 out1 = normalize( vec3( gN.x, 0.0, gN.z ) + 1e-4 );
+    if ( dot( r, out1 ) < 0.02 ) r = normalize( r + out1 * ( 0.02 - dot( r, out1 ) ) );
+    totalEmissiveRadiance = totalEmissiveRadiance * ( 1.0 - 0.6 * f * gPane ) + gPane * f * gAcross( gW, r, out1, 16.0 );
+    material.diffuseColor *= 1.0 - f * gPane;
+    gDull = 1.0 - gPane;
+  }
+#endif
+  if ( gDull > 0.0 ) radiance += gDull * gSkyImage( gR, material.roughness ) * mix( 0.2, 1.0, gSeen( gS, gR ) );
 #endif
 `;
 // flat leaves carry the light of the plant they belong to: the same from both sides
@@ -743,6 +835,6 @@ THREE.Material.prototype.customProgramCacheKey = function (this: THREE.Material)
 };
 
 /** Paving cleared of snow, things kept clean, and so on. */
-export function mark(mat: THREE.Material, ...flags: Array<'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE'>): void {
+export function mark(mat: THREE.Material, ...flags: Array<'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_PANES' | 'G_PANE' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE'>): void {
   mat.defines = { ...mat.defines, ...Object.fromEntries(flags.map((f) => [f, ''])) };
 }

@@ -1,3 +1,4 @@
+import places from './pavingPlaces.json';
 import { mark } from '../render/shading';
 import { bend } from './life/path';
 import * as THREE from 'three';
@@ -67,10 +68,7 @@ export interface RoadsDetail {
 const CARRIAGEWAY = new Set(['FF', 'NN', 'TR', 'TS', 'PA', 'OG']);
 const SOFT = new Set(['grass', 'soil']);
 /** middle of the Haas-Haus */
-const HAAS: Pt2 = [112, -249];
 const STEFFL: Pt2 = [222, -262];
-const JOSEFSPLATZ: Pt2 = [-214, -40];
-const FREYUNG: Pt2 = [-365, -628];
 const LIFT: Record<string, number> = { asphalt: 1.08, guss: 1.3, grass: 0.95, soil: 1.1, bikegreen: 1.0, josef: 1.0, gravel: 1.02 };
 
 function unflat(a: number[]): Pt2[] {
@@ -151,11 +149,13 @@ class Bucket {
   }
 }
 
+/** Where photographs show another paving than the city's survey, or a finer kind of it. `road`: also the carriageways; `seen`: in reference/streets. The first that fits counts. */
+const PLACES: Array<{ at: number[]; within: number; road?: boolean; type?: string[]; belag: string[]; key: string }> = places;
+
 function matKey(t: string, m: string, cx: number, cz: number): string {
   if (t === 'BL') return 'tactile';
   const road = CARRIAGEWAY.has(t);
-  // round the Haas-Haus lie the slabs of the square
-  if (!road && Math.hypot(cx - HAAS[0], cz - HAAS[1]) < 26 && (m === 'KL' || m === 'GM' || m === 'GO')) return 'steffl';
+  for (const p of PLACES) if (p.belag.includes(m) && (p.type ? p.type.includes(t) : p.road || !road) && Math.hypot(cx - p.at[0], cz - p.at[1]) < p.within) return p.key;
   switch (m) {
     case 'AB':
     case 'RA':
@@ -164,14 +164,13 @@ function matKey(t: string, m: string, cx: number, cz: number): string {
     case 'MO':
       return 'asphalt';
     case 'GA':
-      if (!road && Math.hypot(cx - FREYUNG[0], cz - FREYUNG[1]) < 45) return 'sett';
       return road ? 'asphalt' : 'guss';
     case 'GP':
     case 'SB':
-      return Math.hypot(cx - STEFFL[0], cz - STEFFL[1]) < 95 ? 'steffl' : 'granite';
+      return 'granite';
     case 'GM':
     case 'GO':
-      return Math.hypot(cx - JOSEFSPLATZ[0], cz - JOSEFSPLATZ[1]) < 48 ? 'josef' : 'sett';
+      return 'sett';
     case 'KS':
       return 'gravel';
     case 'KL':
@@ -930,7 +929,8 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
     };
     const E = (t: number, k: number): Pt2 => [ex + Math.cos(t) * ea * k, ez + Math.sin(t) * eb * k];
     const JOINT = new THREE.Color('#9a968f');
-    const RIM = new THREE.Color('#d9d5cc');
+    const rim = new Bucket();
+    let run = 0;
     const n = 96;
     for (let i = 0; i < n; i++) {
       const t0 = (i / n) * Math.PI * 2,
@@ -940,7 +940,13 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
         b0 = E(t0, 1 - 1.1 / ((ea + eb) / 2)),
         b1 = E(t1, 1 - 1.1 / ((ea + eb) / 2));
       const m = E((t0 + t1) / 2, 0.97);
-      if (onDisc(m[0], m[1])) quad(white, [a0, a1, b1, b0], paintY(m[0], m[1]) - 0.007, RIM);
+      const step = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]), y = paintY(m[0], m[1]) - 0.007;
+      if (onDisc(m[0], m[1])) {
+        // slabs that point to the middle
+        rim.tri([a0[0], y, a0[1]], [b0[0], y, b0[1]], [a1[0], y, a1[1]], [0, run, 1.1, run, 0, run + step], WHITE);
+        rim.tri([a1[0], y, a1[1]], [b0[0], y, b0[1]], [b1[0], y, b1[1]], [0, run + step, 1.1, run, 1.1, run + step], WHITE);
+      }
+      run += step;
       if (i % 2 === 0) {
         for (let k = 0.08; k < 0.92; k += 0.12) {
           const p0 = E(t0, k),
@@ -949,6 +955,8 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
         }
       }
     }
+    const mesh = rim.mesh(pavingMaterial('burg'));
+    if (mesh) group.add(Object.assign(mesh, { name: 'disc-rim' }));
   }
 
   if (due()) await breath();
