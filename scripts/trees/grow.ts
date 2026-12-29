@@ -274,6 +274,8 @@ export function grow(h: Habit, seed: number): Grown {
     for (let i = 0; i < many; i++) {
       const t = 0.1 + (0.86 * ((i * 0.618) % 1)), a = i * 2.399963, y = floor + deep * t, w = wide(y, a) - size * h.r * 0.75, s = size * h.r * (0.7 + 0.5 * R()), c: V3 = [Math.cos(a) * w, Math.min(h.h - s * flat, y), Math.sin(a) * w];
       if (w < 0.1 * h.r && t < 0.8 || R() > full) continue;
+      // and only where wood is at hand to carry it, not on long strings
+      if (!nodes.some((n) => n.p[1] > h.clear * 0.9 && len(sub(n.p, c)) < s * 1.5)) continue;
       if (lobes.every((o) => Math.hypot(c[0] - o.c[0], (c[1] - o.c[1]) / flat, c[2] - o.c[2]) > (s + o.r[0]) * h.clouds!.apart)) {
         lobes.push({ c, r: [s, s * flat, s] });
         owners.push(1000 + i);

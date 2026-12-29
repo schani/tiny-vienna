@@ -17,6 +17,8 @@ import type { Season, Weather } from '../src/render/sky';
 export interface View {
   /** plain dark ground and backdrop */
   studio?: boolean;
+  /** how light the ground and the backdrop of the studio are, 0 to 1 */
+  grey?: number;
   /** instead of that of the weather */
   wind?: number;
   trees?: Array<Partial<TreeRecord>>;
@@ -145,8 +147,16 @@ const plant = async (list: Array<Partial<TreeRecord>>, side?: number) => {
   grove = createGrove(trees.group);
 };
 
+let depths: THREE.WebGLRenderTarget | null = null;
 const cast = (list: THREE.Object3D[]) => {
   still.children = list;
+  // as the stage does it: the depth itself is what the shaders read
+  if (!depths) {
+    const { x, y } = sun.shadow.mapSize, d = new THREE.DepthTexture(x, y, THREE.UnsignedIntType);
+    d.minFilter = d.magFilter = THREE.NearestFilter;
+    depths = new THREE.WebGLRenderTarget(x, y, { format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: d });
+  }
+  sun.shadow.map = depths;
   still.onAfterRender = () => {
     renderer.shadowMap.needsUpdate = true;
     (renderer.shadowMap as unknown as { render: (l: THREE.Light[], s: THREE.Object3D, c: THREE.Camera) => void }).render([sun], still, flat);
@@ -154,6 +164,7 @@ const cast = (list: THREE.Object3D[]) => {
   renderer.shadowMap.autoUpdate = false;
   renderer.setRenderTarget(null);
   renderer.render(still, flat);
+  sun.shadow.map = { texture: depths.depthTexture } as unknown as THREE.WebGLRenderTarget;
 };
 
 const look = async (v: View) => {
@@ -194,6 +205,7 @@ const look = async (v: View) => {
   if (v.wind !== undefined) G.gWind.value = v.wind;
   lines.visible = !!v.studio;
   (ground.material as THREE.MeshStandardMaterial).color.set(v.studio ? '#26282a' : '#9a958b');
+  if (v.studio && v.grey) (ground.material as THREE.MeshStandardMaterial).color.setScalar(v.grey);
   G.gTime.value = v.time ?? 3;
   G.gClouds.value = 0;
   // the stage keeps the mist of its far camera out of the map
@@ -241,7 +253,7 @@ const look = async (v: View) => {
   pipeline.render((target) => {
     renderer.setRenderTarget(target);
     renderer.autoClear = false;
-    renderer.setClearColor(v.studio ? new THREE.Color(0.05, 0.055, 0.06) : (scene.background as THREE.Color), 1);
+    renderer.setClearColor(v.studio ? (v.grey ? new THREE.Color().setScalar(v.grey) : new THREE.Color(0.05, 0.055, 0.06)) : (scene.background as THREE.Color), 1);
     if (v.studio) (scene.fog as THREE.FogExp2).density = 0;
     renderer.clear();
     const { background } = scene;

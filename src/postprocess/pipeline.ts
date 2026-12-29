@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { request } from '../render/programs';
 import { NOOK_AT, Nooks } from './nooks';
+import { SPEED, wind } from '../geometry/flora/wind';
 
 /** What the last pass has to know about the moment. */
 export interface Mood {
@@ -45,6 +46,9 @@ const STREAK = 14;
 const SMOOTH = /* glsl */ `
 precision highp float;
 uniform highp sampler2D tDepth;
+uniform sampler2D tNormal;
+/** whether trees bend in the wind near the eye */
+uniform bool uMoving;
 /** screen now to screen before, and the share of that way the shutter is open for; 0 off the street */
 uniform mat4 uBefore;
 uniform float uOpen;
@@ -77,8 +81,41 @@ bool streak() {
   gl_FragColor = vec4( sqrt( sum / ${STREAK}.0 ), 1.0 );
   return true;
 }
+/** how far a leaf or a bough there has gone while the shutter was open, in pixels; see WRITE_SPEED of the trees */
+vec2 speedAt( vec2 p ) {
+  vec4 n = texelFetch( tNormal, clamp( ivec2( p ), ivec2( 0 ), textureSize( tNormal, 0 ) / uSamples - 1 ) * uSamples, 0 );
+  vec3 v = n.rgb * 2.0 - 1.0;
+  return n.a <= 0.0 || abs( v.z ) > 0.02 || dot( v, v ) > 0.64 ? vec2( 0.0 ) : v.xy * ${SPEED.most} / uTexel;
+}
+/** leaves and boughs smear along their own way, over what stands still behind them, and not over what is in front */
+bool blown() {
+  if ( ! uMoving ) return false;
+  vec2 here = gl_FragCoord.xy, own = speedAt( here ), way = own;
+  float shift = fract( 52.9829189 * fract( dot( here, vec2( 0.06711056, 0.00583715 ) ) ) ), most = dot( own, own );
+  for ( int i = 0; i < 6; i ++ ) {
+    float a = ( float( i ) + shift ) * 1.0472, r = i % 2 == 0 ? 4.0 : 11.0;
+    vec2 v = speedAt( here + r * vec2( cos( a ), sin( a ) ) );
+    float l = dot( v, v );
+    if ( l > most && l > r * r ) { most = l; way = v; }
+  }
+  if ( most < 1.7 ) return false;
+  float mine = length( own ), depth = texelFetch( tDepth, ivec2( here ) * uSamples, 0 ).r, all = 1.0;
+  vec3 c = at( vec2( 0.0 ) ), sum = c * c;
+  for ( int i = 0; i < 10; i ++ ) {
+    vec2 o = way * ( ( float( i ) + shift ) / 10.0 - 0.5 ), v = speedAt( here + o );
+    float far_ = length( o ) - 0.7;
+    // it passed over here, or this pixel passed over it
+    bool passed = length( v ) * 0.5 > far_ && ( mine > 1.0 || texelFetch( tDepth, ivec2( here + o ) * uSamples, 0 ).r < depth );
+    if ( ! passed && mine * 0.5 < far_ ) continue;
+    c = at( o );
+    sum += c * c;
+    all += 1.0;
+  }
+  gl_FragColor = vec4( sqrt( sum / all ), 1.0 );
+  return true;
+}
 void main() {
-  if ( streak() ) return;
+  if ( streak() || blown() ) return;
   vec3 mid = at( vec2( 0.0 ) );
   if ( uClean ) { gl_FragColor = vec4( mid, 1.0 ); return; }
   float m = luma( mid );
@@ -176,7 +213,7 @@ export class Pipeline {
 
   constructor(private renderer: THREE.WebGLRenderer) {
     const over = { vertexShader, depthTest: false, depthWrite: false, toneMapped: false } as const;
-    this.smoothMat = new THREE.ShaderMaterial({ ...over, uniforms: { uClean: { value: false }, tPicture: { value: null }, uTexel: { value: new THREE.Vector2() }, tDepth: { value: null }, uBefore: { value: new THREE.Matrix4() }, uOpen: { value: 0 }, uSamples: { value: 1 } }, fragmentShader: SMOOTH });
+    this.smoothMat = new THREE.ShaderMaterial({ ...over, uniforms: { uClean: { value: false }, tPicture: { value: null }, uTexel: { value: new THREE.Vector2() }, tDepth: { value: null }, uBefore: { value: new THREE.Matrix4() }, uOpen: { value: 0 }, uSamples: { value: 1 }, tNormal: { value: null }, uMoving: wind.uMoving }, fragmentShader: SMOOTH });
     this.probeMat = new THREE.ShaderMaterial({ ...over, uniforms: { tDepth: { value: null }, uAt: { value: new THREE.Vector2() }, uStep: { value: 1 } }, fragmentShader: DEPTHS });
     this.eyesMat = new THREE.ShaderMaterial({ ...over, transparent: true, uniforms: { tDepth: { value: null }, tColor: { value: null }, uShare: { value: 1 } }, fragmentShader: EYES });
     this.postMat = new THREE.ShaderMaterial({
@@ -312,7 +349,9 @@ export class Pipeline {
               }
             }
           vec4 n = texelFetch(tNormal, at, 0);
-          o.leafy = dot(abs(n.rgb - 0.5), vec3(1.0)) < 0.02 && n.a > 0.0;
+          // see WRITE_SPEED of the trees
+          vec3 half_ = n.rgb * 2.0 - 1.0;
+          o.leafy = dot(half_, half_) < 0.64 && n.a > 0.0;
           o.normal = o.leafy ? vec3(0.0, 0.0, 1.0) : normalize(n.rgb * 2.0 - 1.0);
           o.gloss = 1.0 - n.a;
           return o;
@@ -418,7 +457,9 @@ ${NOOK_AT}
               if (to.z < 0.0) { open += 1.0; away += o / reach; edge = true; }
               continue;
             }
-            vec3 n = normalize(texelFetch(tNormal, i * uSamples, 0).rgb * 2.0 - 1.0);
+            vec3 n = texelFetch(tNormal, i * uSamples, 0).rgb * 2.0 - 1.0;
+            if (dot(n, n) < 0.64) continue;
+            n = normalize(n);
             if (dot(n, p.normal) > 0.94 || off > 0.35 * radius) continue;
             edge = true;
             vec3 c = tonemapColor(lightAt(i * uSamples));
@@ -714,7 +755,7 @@ ${NOOK_AT}
 
     const u = this.postMat.uniforms;
     u.tColor.value = this.sceneTarget.textures[0];
-    u.tNormal.value = this.sceneTarget.textures[1];
+    u.tNormal.value = this.smoothMat.uniforms.tNormal.value = this.sceneTarget.textures[1];
     u.tDepth.value = this.probeMat.uniforms.tDepth.value = this.smoothMat.uniforms.tDepth.value = depthTexture;
     this.smoothMat.uniforms.uSamples.value = samples;
     this.eyesMat.uniforms.tDepth.value = depthTexture;

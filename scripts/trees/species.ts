@@ -22,7 +22,7 @@ export const SPRAYS: Record<string, Spray> = {
   tilia: { ...base, scans: [herb('tilia', LIME('003'), [0.523, 0.803], [0.573, 0.02]), herb('tilia', LIME('007'), [0.479, 0.829], [0.489, 0.02]), herb('tilia', LIME('011'), [0.503, 0.768], [0.52, 0.013])], span: 0.28, gap: 0.034, blade: [0.042, 0.075], stalk: 0.022, twigs: 2, green: [73, 89, 42] },
   acer: { ...base, scans: [herb('acer', MAPLE('011'), [0.484, 0.786], [0.513, 0.02]), herb('acer', MAPLE('013'), [0.465, 0.821], [0.423, 0.028])], span: 0.34, order: 'opposite', twigs: 1, gap: 0.07, blade: [0.06, 0.1], stalk: 0.045, tilt: 0.5, droop: 0.4, fold: 0.18, green: [66, 86, 40], thick: 0.004 },
   platanus: { ...base, scans: [{ file: 'platane/Ahornblaettrige_platane.jpg', base: [0.515, 0.735], tip: [0.535, 0], pick: true, inPart: true }, { file: 'platane/Ahornblatt_01_KMJ.jpg', base: [0.506, 0.775], tip: [0.51, 0], pick: true, inPart: true }], span: 0.42, twigs: 1, gap: 0.06, blade: [0.08, 0.135], stalk: 0.035, tilt: 0.7, droop: 0.4, fold: 0.25, green: [78, 95, 46], thick: 0.0045 },
-  celtis: { ...base, scans: TOOTHED, slim: 0.78, span: 0.26, twigs: 2, gap: 0.024, blade: [0.04, 0.075], stalk: 0.012, tilt: 0.5, droop: 0.55, green: [72, 88, 50], thick: 0.0028 },
+  celtis: { ...base, scans: TOOTHED, slim: 0.78, span: 0.34, twigs: 3, gap: 0.021, blade: [0.04, 0.075], stalk: 0.012, tilt: 0.5, droop: 0.55, green: [72, 88, 50], thick: 0.0028 },
   aesculus: { ...base, scans: TOOTHED, slim: 0.56, late: 0.7, span: 0.46, order: 'opposite', twigs: 0, gap: 0.16, blade: [0.09, 0.15], stalk: 0.08, compound: { kind: 'palm', leaflets: 7, rib: 0 }, tilt: 0.45, droop: 0.6, fold: 0.2, green: [60, 82, 38], thick: 0.006 },
   sophora: { ...base, scans: OVAL, slim: 0.72, span: 0.36, twigs: 0, gap: 0.055, blade: [0.028, 0.042], stalk: 0.02, compound: { kind: 'feather', leaflets: 13, rib: 0.14 }, green: [70, 90, 46], thick: 0.0035 },
   robinia: { ...base, scans: OVAL, slim: 0.85, span: 0.6, twigs: 2, gap: 0.09, blade: [0.03, 0.046], stalk: 0.025, compound: { kind: 'feather', leaflets: 15, rib: 0.17 }, droop: 0.5, green: [86, 104, 58], thick: 0.0032 },
@@ -81,10 +81,10 @@ const cone = (blunt: number, foot: number) => (t: number) => Math.min(1, t / foo
 
 type Way = Omit<Habit, 'h' | 'r' | 'clear' | 'girth'>;
 /** clouds of leaves on limbs, see grow.ts */
-const cloudy = (size: number, flat: number, apart = 1, full = 0.55) => ({ size: size * 0.92, flat: flat * 0.9, apart, each: 1.25, full });
+const cloudy = (size: number, flat: number, apart = 1, full = 0.55) => ({ size, flat: flat * 0.95, apart, each: 1.25, full });
 const lime: Way = { clouds: cloudy(0.24, 0.66), shape: egg(0.32, 2.2, 1.9), leader: 0.86, limbs: 17, angle: [58, 18], bend: 0.5, wander: 1.3, reach: 0.95, lobes: 38, lobe: 0.33, gap: 0.34, rise: 0.25, shoot: 0.48, dense: 56, flat: 0.55, hang: 0.3, leafage: 0.085 };
 const maple: Way = { ...lime, clouds: cloudy(0.24, 0.64), shape: egg(0.42, 2.6, 2.1), leader: 0.68, limbs: 13, angle: [52, 14], bend: 0.35, wander: 1.7, hang: 0.18, flat: 0.65, lobes: 40, lobe: 0.32 };
-const plane: Way = { ...lime, clouds: cloudy(0.22, 0.68, 0.98, 0.6), shape: egg(0.52, 2.1, 2.4), leader: 0.5, limbs: 11, angle: [62, 14], bend: 0.3, wander: 1.7, reach: 0.98, lobes: 36, lobe: 0.27, uneven: 0.42, flat: 0.4, hang: 0.25, dense: 42, leafage: 0.09 };
+const plane: Way = { ...lime, clouds: cloudy(0.26, 0.68, 0.9, 0.9), shape: egg(0.52, 2.1, 2.4), leader: 0.5, limbs: 11, angle: [62, 14], bend: 0.3, wander: 1.7, reach: 0.98, lobes: 36, lobe: 0.27, uneven: 0.42, flat: 0.4, hang: 0.25, dense: 42, leafage: 0.09 };
 const chestnut: Way = { ...lime, clouds: cloudy(0.25, 0.7, 0.94, 0.7), uneven: 0.18, shape: egg(0.42, 2.8, 2.3), leader: 0.72, limbs: 15, angle: [72, 18], bend: 0.35, wander: 1.4, lobes: 36, lobe: 0.35, flat: 0.75, hang: 0.4, dense: 60 };
 const feather: Way = { ...lime, clouds: cloudy(0.21, 0.6, 1, 0.6), shape: egg(0.6, 1.9, 2.6), leader: 0.5, limbs: 11, angle: [56, 12], bend: 0.15, wander: 1.6, reach: 0.95, lobes: 25, lobe: 0.31, uneven: 0.26, flat: 0.75, hang: 0.3, dense: 40, leafage: 0.075 };
 const vase: Way = { ...lime, clouds: cloudy(0.23, 0.64), uneven: 0.26, shape: egg(0.6, 1.7, 2.3), leader: 0.55, limbs: 13, angle: [46, 12], bend: 0.2, wander: 1.9, lobes: 34, lobe: 0.31, dense: 54, hang: 0.45, flat: 0.6 };

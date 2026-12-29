@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mark } from '../../render/shading';
-import { BLOW, wind } from './wind';
+import { BLOW, wind, WRITE_SPEED } from './wind';
 import { LONGEST, REACH, TAU, THICKEST, WIDE } from './format';
 
 /**
@@ -149,7 +149,7 @@ uniform vec2 uLeafKind[ 24 ];
 ${BLOW}
 ${SWAY}
 #define AFAR 64.0
-struct Shoot { vec3 root, p, across, along, face, uv, tint; float luck, wide, near, sky; vec4 tau; mat3 turn; vec3 own; Tree tree; float high; };
+struct Shoot { vec3 was, root, p, across, along, face, uv, tint; float luck, wide, near, sky; vec4 tau; mat3 turn; vec3 own; Tree tree; float high; };
 Shoot shoot() {
   Shoot s;
   int id;
@@ -174,6 +174,15 @@ Shoot shoot() {
   s.along = normalize( mat3( m ) * open( frame.xy ) );
   s.face = s.turn * open( frame.zw );
   Bent bent_ = blow( t, jointOf( raw.xy ), s.root, s.along, s.face );
+#ifdef SPEEDS
+  s.was = vec3( 0.0 );
+  if ( t.slot >= 0 ) {
+    past = 1;
+    Bent then_ = blow( t, jointOf( raw.xy ), s.root, s.along, s.face );
+    past = 0;
+    s.was = then_.p - bent_.p + ( then_.x - bent_.x ) * t.own.y * scale.y * 0.6;
+  }
+#endif
   float gust = bent_.gust;
   s.root = bent_.p;
   s.along = bent_.x;
@@ -282,6 +291,8 @@ const SHADE_AT = /* glsl */ `
 const LEAF_VERTEX = /* glsl */ `
 invariant gl_Position;
 #define FACES
+#define SPEEDS
+varying vec2 vSpeed;
 varying vec3 vViewPosition, vUvw, vAcross, vAlong, vFace, vTint, vFromUp, vFromDown;
 varying vec4 vLit;
 varying float vCoarse;
@@ -299,6 +310,10 @@ void main() {
   if ( s.wide <= 0.0 ) { gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 ); return; }
   vec4 mvPosition = viewMatrix * vec4( s.p, 1.0 );
   gl_Position = projectionMatrix * mvPosition;
+  {
+    vec4 was = projectionMatrix * ( mvPosition + vec4( mat3( viewMatrix ) * s.was, 0.0 ) );
+    vSpeed = 0.5 * ( gl_Position.xy / gl_Position.w - was.xy / was.w );
+  }
   vViewPosition = - mvPosition.xyz;
   vUvw = s.uv;
   mat3 eye = mat3( viewMatrix );
@@ -314,18 +329,20 @@ void main() {
   float wayOut = before * 0.9 + 0.5, off = 0.1;
   ${SHADE_AT}
   // the ground below lies in the shade of the crown itself
-  float sky = pow( s.sky, leaves * 1.25 ), below = exp( - max( 0.0, tau.x - tau.z ) * 0.7 ) * mix( 1.0, 0.45, leaves );
+  float sky = pow( s.sky, leaves * 1.15 ), below = exp( - max( 0.0, tau.x - tau.z ) * 0.7 ) * mix( 1.0, 0.45, leaves );
   vec3 up, down;
   ambient( s.tree, s.high, up, down );
   // light that leaves have thrown on to one another is green
   // what falls on leaves in the sun goes on from there, half through them, half back: that is what makes the inside of a crown glow
   float clouds = gCloud( s.root.xz );
   vec3 around = ( up * sky + down * below ) * 0.5 + directionalLights[ 0 ].color * clouds * 0.5 * exp( - before * 0.55 );
-  around *= vec3( 0.085, 0.115, 0.07 ) * mix( vec3( 1.0 ), s.tint * vec3( 1.0, 0.75, 1.0 ), uTurn ) * leaves;
+  around *= vec3( 0.11, 0.155, 0.095 ) * mix( vec3( 1.0 ), s.tint * vec3( 1.0, 0.75, 1.0 ), uTurn ) * leaves;
   vFromUp = up * sky + around;
   vFromDown = down * below + around;
   // sun through the crown; sky seen; how far it has turned; luck
-  float turned = clamp( uTurn * 1.7 - 0.7 * s.luck - 0.35 * ( 1.0 - sky ), 0.0, 1.0 );
+  // every tree has its own time; the tips turn first, and what has lost leaves is further on
+  float late = fract( float( s.tree.id ) * 0.618 ) * ( 1.0 - fract( s.tree.paint.w ) );
+  float turned = clamp( uTurn * ( 1.9 - 1.7 * late * late ) - 0.6 * s.luck - 0.55 * ( 1.0 - sky ), 0.0, 1.0 );
   vLit = vec4( exp( - before * 0.6 ) * clouds, sky, turned, s.luck );
   #include <fog_vertex>
 }`;
@@ -336,6 +353,7 @@ const LEAF_FRAGMENT = /* glsl */ `
 #else
 #define CUT 0.5
 #endif
+varying vec2 vSpeed;
 varying vec3 vUvw, vAcross, vAlong, vFace, vTint, vFromUp, vFromDown;
 varying vec4 vLit;
 varying float vCoarse;
@@ -372,13 +390,13 @@ void main() {
   vec3 leaf = mix( green, vTint * ( 0.16 + grey * 3.8 ), smoothstep( 0.0, 1.0, vLit.z * 1.5 - 0.5 * fract( vLit.w * 7.0 + grey * 3.0 ) ) );
   leaf *= 0.8 + 0.4 * fract( vLit.w * 13.0 );
   // leaves in the shade are dark and bluish, the young ones at the tips yellower
-  leaf *= mix( mix( vec3( 0.62, 0.74, 0.88 ), vec3( 0.9, 0.93, 0.9 ), smoothstep( 0.0, 0.5, vLit.y ) ), vec3( 1.22, 1.08, 0.66 ), smoothstep( 0.45, 0.95, vLit.y ) * smoothstep( 0.55, 0.95, vLit.w ) * ( 1.0 - vLit.z ) );
+  leaf *= mix( mix( vec3( 0.6, 0.84, 0.74 ), vec3( 0.88, 0.98, 0.9 ), smoothstep( 0.0, 0.5, vLit.y ) ), vec3( 1.22, 1.08, 0.66 ), smoothstep( 0.45, 0.95, vLit.y ) * smoothstep( 0.55, 0.95, vLit.w ) * ( 1.0 - vLit.z ) );
   // in photographs of crowns red is 0.5 to 0.8 of green and blue 0.15 to 0.3
-  leaf = mix( vec3( dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) ) * vec3( 1.0, 1.0, 0.82 ), leaf, 0.5 ) * mix( 1.0, 1.1, vCoarse );
+  leaf = mix( vec3( dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) ) * vec3( 0.86, 1.03, 0.76 ), leaf, 0.5 ) * mix( 1.0, 1.1, vCoarse );
   leaf = mix( leaf, look.rgb, wood );
   // veins that are pale in the light are dark against it
   float petal = step( abs( uvw.z - uBloom - 0.5 ), 1.0 ), vein = mix( pow( clamp( grey / 0.105, 0.5, 2.0 ), - 1.5 ), 1.0, petal );
-  vec3 through = leaf * vein * mix( mix( vec3( 1.25, 1.3, 0.75 ), vec3( 1.2, 1.1, 0.5 ), vLit.z ), vec3( 0.8, 0.75, 0.75 ), petal ) * ( form.r * form.r ) * 2.0 * ( 1.0 - wood );
+  vec3 through = leaf * vein * mix( mix( vec3( 1.5, 1.6, 0.9 ), vec3( 1.3, 1.2, 0.55 ), vLit.z ), vec3( 0.8, 0.75, 0.75 ), petal ) * ( form.r * form.r ) * 2.0 * ( 1.0 - wood );
   if ( under && petal < 0.5 ) leaf = mix( leaf, dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) * vec3( 1.08, 1.12, 0.92 ), 0.4 * ( 1.0 - wood ) ) * mix( 1.15, 1.0, wood );
   vec4 diffuseColor = vec4( leaf, 1.0 );
   vec3 totalEmissiveRadiance = vec3( 0.0 );
@@ -412,7 +430,7 @@ void main() {
   #include <fog_fragment>
   #include <dithering_fragment>
   // no ink round leaves
-  gNormalOut.rgb = vec3( 0.5 );
+  ${WRITE_SPEED}
 #ifdef HAZE
   gl_FragColor.a = look.a;
   gNormalOut.a = gSunOut.a = 0.0;
@@ -480,7 +498,7 @@ Point point( int i ) {
   return p;
 }
 /** skin: way round, metres along, thickness, metres round; front: how a ribbon that faces the eye bulges towards it */
-struct Bough { vec3 p, n, front, foot, own; vec2 bark; vec4 skin; float sky, round_, high, solid; Tree tree; };
+struct Bough { vec3 was, p, n, front, foot, own; vec2 bark; vec4 skin; float sky, round_, high, solid; Tree tree; };
 bool bough( out Bough b ) {
   int id;
   vec2 corner;
@@ -518,6 +536,15 @@ bool bough( out Bough b ) {
   b.skin = vec4( 0.0, far, r, a.thick * 6.283 );
   vec3 u = mix( a.side, z.side, s );
   Bent hung = blow( t, a.joint, ( m * vec4( at, 1.0 ) ).xyz, normalize( mat3( m ) * along ), normalize( mat3( m ) * u ) );
+#ifdef SPEEDS
+  b.was = vec3( 0.0 );
+  if ( t.slot >= 0 ) {
+    past = 1;
+    Bent then_ = blow( t, a.joint, ( m * vec4( at, 1.0 ) ).xyz, normalize( mat3( m ) * along ), normalize( mat3( m ) * u ) );
+    past = 0;
+    b.was = then_.p - hung.p;
+  }
+#endif
   if ( t.slot < 0 ) hung.p += sway( at * t.scale, b.foot );
   if ( PATTERN.y < 1.5 ) {
     vec3 p = hung.p, look = lookFrom( p ), side = normalize( cross( hung.x, look ) );
@@ -552,6 +579,8 @@ bool bough( out Bough b ) {
   return true;
 }`;
 const WOOD_VERTEX = /* glsl */ `
+#define SPEEDS
+varying vec2 vSpeed;
 varying vec3 vViewPosition, vNormal, vFront, vFromUp, vFromDown;
 varying vec4 vSkin, vLit;
 varying float vCoarse, vRound, vTone, vLayer, vSolid;
@@ -571,6 +600,10 @@ void main() {
   vec4 skin = b.skin;
   vec4 mvPosition = viewMatrix * vec4( place, 1.0 );
   gl_Position = projectionMatrix * mvPosition;
+  {
+    vec4 was = projectionMatrix * ( mvPosition + vec4( mat3( viewMatrix ) * b.was, 0.0 ) );
+    vSpeed = 0.5 * ( gl_Position.xy / gl_Position.w - was.xy / was.w );
+  }
   vViewPosition = - mvPosition.xyz;
   mat3 eye = mat3( viewMatrix );
   vNormal = eye * b.n;
@@ -597,6 +630,7 @@ void main() {
   #include <fog_vertex>
 }`;
 const WOOD_FRAGMENT = /* glsl */ `
+varying vec2 vSpeed;
 varying vec3 vNormal, vFront, vFromUp, vFromDown;
 varying vec4 vSkin, vLit;
 varying float vCoarse, vRound, vTone, vLayer, vSolid;
@@ -624,9 +658,9 @@ void main() {
     normal = normalize( normal + ( t * s * lean.x - u * s * lean.y ) * mix( 1.15, 0.3, young ) );
   }
   vec3 bark = look.rgb * vTone;
-  bark = mix( bark, vec3( dot( bark, vec3( 0.4, 0.5, 0.1 ) ) ) * vec3( 1.0, 0.86, 0.7 ), 0.6 * young );
+  bark = mix( bark, vec3( dot( bark, vec3( 0.4, 0.5, 0.1 ) ) ) * vec3( 1.0, 0.91, 0.8 ), 0.6 * young );
   // old bark in the city is grey more than brown
-  bark = mix( bark, vec3( dot( bark, vec3( 0.35, 0.55, 0.1 ) ) ) * vec3( 1.12, 1.04, 0.94 ), 0.55 * ( 1.0 - young ) );
+  bark = mix( bark, vec3( dot( bark, vec3( 0.35, 0.55, 0.1 ) ) ) * vec3( 1.06, 1.03, 0.97 ), 0.8 - 0.35 * young );
   vec3 nW0 = nonPerturbedNormal * mat3( viewMatrix );
   // algae on the side away from the sun and low down, a stain from the wet foot
   float damp = smoothstep( 0.1, 0.9, - nW0.z * 0.7 - nW0.x * 0.3 + 0.35 * ( look.a - 0.4 ) ) * smoothstep( 7.0, 0.5, vSkin.w ) * ( 1.0 - young );
@@ -653,7 +687,7 @@ void main() {
   gl_FragColor = vec4( light, 1.0 );
   #include <fog_fragment>
   #include <dithering_fragment>
-  gNormalOut.rgb = vec3( 0.5 );
+  ${WRITE_SPEED}
 #ifdef HAZE
   gl_FragColor.a = vSolid;
   gNormalOut.a = gSunOut.a = 0.0;

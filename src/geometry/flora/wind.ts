@@ -20,8 +20,18 @@ export const wind = {
   uJoints: { value: null as THREE.DataTexture | null },
   uBends: { value: null as THREE.Texture | null },
   /** seconds the shutter is open */
-  uShutter: { value: 1 / 40 },
+  uShutter: { value: 1 / 32 },
+  /** whether anything moves so that it leaves a blur; the finished picture asks for it */
+  uMoving: { value: false },
 };
+
+/** What moves writes its way over the screen while the shutter was open into the picture of the normals, where leaves and wood have no normal to tell: a short vector, as no normal is. */
+export const SPEED = { most: 0.06, longest: 0.7 };
+export const WRITE_SPEED = /* glsl */ `
+  {
+    vec2 far_ = vSpeed / ${SPEED.most};
+    gNormalOut.rgb = vec3( 0.5 + 0.5 * far_ * min( 1.0, ${SPEED.longest} / max( 1e-6, length( far_ ) ) ), 0.5 );
+  }`;
 
 /** where the wind blows to */
 export const WAY = new THREE.Vector3(1, 0, 0.42).normalize();
@@ -115,28 +125,28 @@ void main() {
   float size = length( m[ 1 ].xyz ), l = a.w * size, luck = hash2( vec2( float( joint ) * 1.37, float( id ) * 0.71 ) );
   vec3 tip = ( m * vec4( a.xyz, 1.0 ) ).xyz + way * l * 0.8;
   float slender = clamp( l / max( 0.004, r * size ) / 70.0, 0.55, 1.6 );
-  float give = ( level < 0.5 ? 0.05 : level < 1.5 ? 0.34 : level < 2.5 ? 0.62 : 0.9 ) * slender * ( 0.8 + 0.4 * luck ) * mine.z;
+  float give = ( level < 0.5 ? 0.05 : level < 1.5 ? 0.42 : level < 2.5 ? 0.78 : 1.1 ) * slender * ( 0.8 + 0.4 * luck ) * mine.z;
   float beat = 6.2832 * ( level < 0.5 ? 1.15 : level < 1.5 ? 1.05 : level < 2.5 ? 1.2 : 1.35 ) / sqrt( max( 0.5, l ) ) * ( 0.85 + 0.3 * hash( luck * 91.0 ) );
   float damp = level < 0.5 ? 0.1 : level < 1.5 ? 0.13 : level < 2.5 ? 0.17 : 0.21, rate = damp * beat, ring = beat * sqrt( 1.0 - damp * damp );
   float memory = min( 10.0, 2.6 / rate ), dt = memory / 24.0;
-  vec3 now = vec3( 0.0 ), then_ = vec3( 0.0 );
-  float sum = 0.0, sumThen = 0.0;
+  // one of the two places is for now, the other for when the shutter opened
+  float moment_ = gTime - ( at.x % 2 == 0 ? 0.0 : uShutter );
+  vec3 now = vec3( 0.0 );
   for ( int i = 0; i < 25; i ++ ) {
     float ago = ( float( i ) + 0.5 ) * dt;
-    vec3 v = gust( tip.xz, tip.y, gTime - ago + dt );
+    vec3 v = gust( tip.xz, tip.y, moment_ - ago + dt );
     // drag goes with the square of the speed
     vec3 f = v * ( 0.12 + length( v ) );
-    float x = ago - dt, y = x - uShutter;
+    float x = ago - dt;
     // x: how long ago; what is still to come has no weight
-    float h = x > 0.0 ? exp( - rate * x ) * sin( ring * x ) : 0.0, k = y > 0.0 ? exp( - rate * y ) * sin( ring * y ) : 0.0;
+    float h = x > 0.0 ? exp( - rate * x ) * sin( ring * x ) : 0.0;
     now += f * h;
-    then_ += f * k;
   }
   float unit_ = beat * beat / ring * dt;
-  vec3 f = ( at.x % 2 == 0 ? now : then_ ) * unit_ * give * min( 1.5, gWind );
+  vec3 f = now * unit_ * give * min( 1.5, gWind );
   // it gives way ever less
   f *= 1.0 / ( 1.0 + 0.34 * length( f ) );
-  vec3 blown = gust( tip.xz, tip.y, gTime - ( at.x % 2 == 0 ? 0.0 : uShutter ) );
+  vec3 blown = gust( tip.xz, tip.y, moment_ );
   gl_FragColor = vec4( cross( way, WAY ) * f.x + cross( way, ACROSS ) * f.y + cross( way, vec3( 0, 1, 0 ) ) * f.z, length( blown ) * min( 1.5, gWind ) * mine.z );
 }`;
 
@@ -170,6 +180,7 @@ export class Wind {
     return this.count++;
   }
   update(renderer: THREE.WebGLRenderer): void {
+    wind.uMoving.value = this.count > 0 && G.gWind.value > 0.05;
     if (!this.count || !wind.uJoints.value) return;
     const old = renderer.getRenderTarget(), { target } = this;
     target.scissorTest = true;
