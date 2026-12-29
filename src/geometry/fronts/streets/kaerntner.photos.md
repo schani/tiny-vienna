@@ -4,6 +4,8 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 
 | Photograph | By | Licence |
 | --- | --- | --- |
+| [2004 10 17 Wien 019 (51111845655).jpg](https://commons.wikimedia.org/wiki/File:2004_10_17_Wien_019_(51111845655).jpg) | János Korom Dr. >17 Million views from Wien, Austria | CC BY-SA 2.0 |
+| [Fassadenbemalung Kärntner Straße.JPG](https://commons.wikimedia.org/wiki/File:Fassadenbemalung_K%C3%A4rntner_Stra%C3%9Fe.JPG) | Toffel | Public domain |
 | [Fenstergucker-Kärntner Straße 49, Vienna.jpg](https://commons.wikimedia.org/wiki/File:Fenstergucker-K%C3%A4rntner_Stra%C3%9Fe_49,_Vienna.jpg) | Viennpixelart | CC BY-SA 4.0 |
 | [Good morning, Vienna (22165574842).jpg](https://commons.wikimedia.org/wiki/File:Good_morning,_Vienna_(22165574842).jpg) | Vlad Podvorny | CC BY 2.0 |
 | [Haus-Johannesgasse 2-01.jpg](https://commons.wikimedia.org/wiki/File:Haus-Johannesgasse_2-01.jpg) | Priwo | Public domain |
@@ -11,6 +13,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Haus-Kärntner Straße 45-01.jpg](https://commons.wikimedia.org/wiki/File:Haus-K%C3%A4rntner_Stra%C3%9Fe_45-01.jpg) | Priwo | Public domain |
 | [Haus-Kärntner Straße 47-01.jpg](https://commons.wikimedia.org/wiki/File:Haus-K%C3%A4rntner_Stra%C3%9Fe_47-01.jpg) | Priwo | Public domain |
 | [Haus-Weihburggasse 2-01.jpg](https://commons.wikimedia.org/wiki/File:Haus-Weihburggasse_2-01.jpg) | Priwo | Public domain |
+| [Hotel Ambassador, Vienna.jpg](https://commons.wikimedia.org/wiki/File:Hotel_Ambassador,_Vienna.jpg) | Thomas Ledl | CC BY 4.0 |
 | [J. und L. Lobmeyer Wien 2009 PD.jpg](https://commons.wikimedia.org/wiki/File:J._und_L._Lobmeyer_Wien_2009_PD.jpg) | Politikaner | CC BY-SA 3.0 |
 | [Johannesgasse 2.jpg](https://commons.wikimedia.org/wiki/File:Johannesgasse_2.jpg) | Erich Schmid | CC BY-SA 3.0 |
 | [Kaerntnerstrasse39-IMG 2617.JPG](https://commons.wikimedia.org/wiki/File:Kaerntnerstrasse39-IMG_2617.JPG) | PictureObelix | CC BY-SA 3.0 at |
@@ -23,6 +26,8 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Kärntner Straße Palais Esterhazy.JPG](https://commons.wikimedia.org/wiki/File:K%C3%A4rntner_Stra%C3%9Fe_Palais_Esterhazy.JPG) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Kärntner Straße Wien 2022-08-08 01.jpg](https://commons.wikimedia.org/wiki/File:K%C3%A4rntner_Stra%C3%9Fe_Wien_2022-08-08_01.jpg) | Leonhard Lenz | CC0 |
 | [Kärntner Straße, Vienna.jpg](https://commons.wikimedia.org/wiki/File:K%C3%A4rntner_Stra%C3%9Fe,_Vienna.jpg) | Sandor Somkuti | CC BY-SA 4.0 |
+| [Kärntnerstr3.JPG](https://commons.wikimedia.org/wiki/File:K%C3%A4rntnerstr3.JPG) | Mary2605 | CC BY-SA 3.0 |
+| [Kärntnerstr4.JPG](https://commons.wikimedia.org/wiki/File:K%C3%A4rntnerstr4.JPG) | Mary2605 | CC BY-SA 3.0 |
 | [Kärntnerstraße 27-IMG 1670a.jpg](https://commons.wikimedia.org/wiki/File:K%C3%A4rntnerstra%C3%9Fe_27-IMG_1670a.jpg) | PictureObelix (talk) | CC BY 3.0 |
 | [Kärntnerstraße 37-IMG 9375.JPG](https://commons.wikimedia.org/wiki/File:K%C3%A4rntnerstra%C3%9Fe_37-IMG_9375.JPG) | PictureObelix (talk) | CC BY 3.0 |
 | [Kärntnerstraße 39.JPG](https://commons.wikimedia.org/wiki/File:K%C3%A4rntnerstra%C3%9Fe_39.JPG) | Erich Schmid (talk) | CC BY-SA 3.0 at |
@@ -40,6 +45,8 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Vienna Kärntner Straße (51194838970).jpg](https://commons.wikimedia.org/wiki/File:Vienna_K%C3%A4rntner_Stra%C3%9Fe_(51194838970).jpg) | Jorge Franganillo | CC BY 2.0 |
 | [Weihburggasse 2-IMG 1867a.jpg](https://commons.wikimedia.org/wiki/File:Weihburggasse_2-IMG_1867a.jpg) | PictureObelix (talk) | CC BY 3.0 |
 | [Weltstadthauswien1.jpg](https://commons.wikimedia.org/wiki/File:Weltstadthauswien1.jpg) | Maclemo | CC BY-SA 3.0 |
+| [Wien - Kärntnerstraße 16.jpg](https://commons.wikimedia.org/wiki/File:Wien_-_K%C3%A4rntnerstra%C3%9Fe_16.jpg) | Wolfgang Sauber | CC BY-SA 3.0 |
+| [Wien 01 Kärntner Straße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_K%C3%A4rntner_Stra%C3%9Fe_a.jpg) | Gugerell | CC0 |
 | [Wien 1, Kärntner Str.12-Kupferschmidg.2.jpg](https://commons.wikimedia.org/wiki/File:Wien_1,_K%C3%A4rntner_Str.12-Kupferschmidg.2.jpg) | Szojak | CC BY-SA 4.0 |
 | [Wien DSC 9735 (2620267395).jpg](https://commons.wikimedia.org/wiki/File:Wien_DSC_9735_(2620267395).jpg) | Cha già José from Vienna, Austria | CC BY-SA 2.0 |
 | [Wien Innere Stadt Kärntner Straße 26 874.jpg](https://commons.wikimedia.org/wiki/File:Wien_Innere_Stadt_K%C3%A4rntner_Stra%C3%9Fe_26_874.jpg) | GFreihalter | CC BY-SA 4.0 |

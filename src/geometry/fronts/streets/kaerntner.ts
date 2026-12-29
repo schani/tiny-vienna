@@ -492,7 +492,65 @@ const N26: FrontPlan = {
   ],
 };
 
-export const fronts: FrontPlan[] = [N3, N5, N7, N9, N11, N13, N17, N21, N25, N27, N35, N37, N39, N41, N43, N45, N47, N49, N12, N10, N26];
+/** number 20 on the corner of Donnergasse: cream, a round corner with a bay, quarter gables at both sides of it */
+const W20 = [1.8, 5.4, 8.1, 10.8, 13.5, 17.1];
+const N20: FrontPlan = {
+  house: 'w185696192', photos: ['commons:2004 10 17 Wien 019 (51111845655).jpg', 'commons:Hotel Ambassador, Vienna.jpg', 'commons:Kärntnerstr3.JPG'],
+  shop: 4.4, top: 26.4, wall: '#d3ccbf', trim: '#d6d0c4', base: '#c9c3b8', sashes: 'sash#d9d7d0',
+  lines: [
+    { edges: [15], at: part(6.9, [2.05, 5.5]), rows: { 0: { w: 1.25, sash: [2, 0] } } },
+    { edges: [14, 13, 12], at: [0.5], rows: { 0: { y: [4.4, 4.42], bays: { 0: null } }, 1: null, 2: null, 3: null, 4: null } },
+    { edges: [11], at: part(18.9, W20), rows: { 0: { at: part(18.9, [1.8, 6.75, 10.8, 13.5, 17.1]), bays: { 1: { w: 3.9, sash: [4, 0] } } }, 2: { bays: { 0: { lo: 12.5 }, 5: { lo: 12.5 } } } } },
+    { edges: [10], at: part(12.2, [3.4, 8.05, 10.75]), rows: { 0: { bays: { 0: { w: 3.2, sash: [3, 0] } } }, 1: { bays: { 0: { w: 2.3, sash: [4, 2] }, 1: { w: 1.6 }, 2: { w: 1.6 } } }, 2: { bays: { 0: { lo: 12.5 } } }, 3: { bays: { 0: { w: 2.7, parts: 3, post: 0.22 } } }, 4: { bays: { 0: { w: 2.7, parts: 3, post: 0.22 } } } } },
+  ],
+  rows: [
+    { y: [4.4, 7.95], w: 1.6, lo: 5.15, hi: 7.5, frame: 0, sill: false, sash: [2, 0], sashes: 'sash#8f8d86', face: 'joints', course: 0.55, len: 9 },
+    { y: [7.95, 12.05], w: 1.35, lo: 9.5, hi: 11.7, frame: 0, sill: false, sash: [2, 2], face: 'joints', course: 0.55, len: 9 },
+    { y: [12.05, 17.0], w: 1.15, lo: 13.35, hi: 16.25, arch: true, frame: 0, sash: [2, 1], sill: true },
+    { y: [17.0, 21.3], w: 1.15, lo: 18.0, hi: 20.65, frame: 0.13, sash: [2, 1], sill: true },
+    { y: [21.3, 26.3], w: 1.12, lo: 22.2, hi: 24.35, frame: 0.12, sash: [2, 1], sill: true },
+  ],
+  members: [
+    { is: 'cornice', line: [0, 2, 3], y: [7.95, 8.76], d: 0.4, under: 'none' }, { is: 'belt', line: [0, 2, 3], y: [12.0, 12.45], d: 0.17 },
+    { is: 'pilaster', line: 0, at: [0.63], w: 0.72, y: [12.5, 21.0], d: 0.1, order: 'corinthian' }, { is: 'pilaster', line: 2, at: [-0.72, 0.42, 4.58, 5.72], w: 0.78, y: [12.5, 21.0], d: 0.1, order: 'corinthian' },
+    { is: 'pilaster', line: 3, at: [-0.66, 0.42], w: 0.85, y: [12.5, 21.0], d: 0.1, order: 'corinthian' },
+    { is: 'cornice', line: [0, 2, 3], y: [20.95, 21.86], d: 0.46, under: 'none' }, { is: 'cornice', line: [0, 2, 3], y: [25.0, 26.4], d: 0.74, under: 'corbels', step: 0.78 },
+    { is: 'balustrade', line: 2, over: [0.75, 6], y: 26.38, h: 1.15, z: 0 }, { is: 'balustrade', line: 3, y: 26.38, h: 1.15, z: 0 },
+    { is: 'piece', name: 'kaerntner20west', at: -1, y: 0 }, { is: 'piece', name: 'kaerntner20', line: 1, at: -1, y: 0 },
+    { is: 'piece', name: 'kaerntner20side', line: 2, at: -1, y: 0 }, { is: 'piece', name: 'kaerntner20end', line: 3, at: -1, y: 0 },
+  ],
+};
+
+/** number 22, Hotel Ambassador: grey-white, the five axes in the middle stand out; its side to Neuer Markt is not in this file */
+const X22 = [2.4, 5.65, 9.9, 13.35, 16.8, 20.25, 23.7, 27.35, 30.5];
+const N22: FrontPlan = {
+  house: 'w108559384', photos: ['commons:Kärntnerstr4.JPG', 'commons:2004 10 17 Wien 019 (51111845655).jpg', 'commons:Hotel Ambassador, Vienna.jpg'],
+  shop: 4.4, top: 26.4, wall: '#cbc6bb', trim: '#d0cbc1', rough: '#c6c1b6', base: '#beb8ab', sashes: 'sash#dcdad5',
+  lines: [{ edges: [22, 21, 20, 19, 18], at: part(32.48, X22), out: [[1.7, 6.5, 0.3]] }],
+  rows: [
+    { y: [4.4, 6.75], at: [], wall: '#c4beb1' },
+    { y: [6.75, 10.0], w: 1.22, lo: 7.3, hi: 9.65, frame: 0, sill: false, sash: [2, 1], face: 'bands', course: 0.6, deep: 0.05 },
+    { y: [10.0, 15.8], w: 1.2, lo: 12.0, hi: 14.35, frame: 0.16, head: 'slab', frieze: 0.42, out: 0.32, apron: 'balusters', sash: [2, 1], sill: true, face: 'joints', course: 0.5, len: 1.4, bays: Object.fromEntries([2, 3, 4, 5, 6].map((i) => [i, { head: 'gable' as const, rise: 0.62, frieze: 0.32, out: 0.42, carved: true }])) },
+    { y: [15.8, 19.0], w: 1.15, lo: 16.45, hi: 18.6, frame: 0.12, sash: [2, 1], sill: true, face: 'joints', course: 0.5, len: 1.4 },
+    { y: [19.0, 26.3], w: 1.15, lo: 21.0, hi: 23.3, frame: 0.12, sash: [2, 1], sill: true },
+  ],
+  members: [
+    { is: 'belt', y: [5.05, 5.2], d: 0.07 }, { is: 'cornice', y: [6.35, 6.78], d: 0.22, under: 'none' },
+    { is: 'cornice', y: [10.0, 11.05], d: 0.42, under: 'none' }, { is: 'cornice', y: [19.0, 20.35], d: 0.55, under: 'teeth' }, { is: 'cornice', y: [24.6, 26.4], d: 0.78, under: 'corbels', step: 0.72 },
+    { is: 'piece', name: 'kaerntner22', at: -1, y: 0 },
+  ],
+};
+
+/** number 16, once the hotel Meissl & Schadn: the arcade with the mosaic of the continents, over it a plain wall of the time after the war */
+const N16: FrontPlan = {
+  house: 'w170277894', photos: ["commons:Wien - Kärntner Straße - View West on 'World Continents' Mosaic 1897 by Eduard Veith, Leftover of the legendary Hotel Meissl & Schadn - Secession.jpg", 'commons:Wien - Kärntnerstraße 16.jpg', 'commons:Fassadenbemalung Kärntner Straße.JPG', 'commons:Wien 01 Kärntner Straße a.jpg'],
+  shop: 4.2, top: 27.9, wall: '#d4cfbf', trim: '#d6d2c5', base: '#cfcdc7', sashes: 'sash#dadbd8',
+  lines: [{ edges: [12], at: [0.5] }],
+  rows: [{ y: [4.2, 4.22], at: [] }],
+  members: [{ is: 'cornice', y: [27.2, 27.9], d: 0.5, under: 'none' }, { is: 'piece', name: 'kaerntner16', at: -1, y: 0 }],
+};
+
+export const fronts: FrontPlan[] = [N3, N5, N7, N9, N11, N13, N17, N21, N25, N27, N35, N37, N39, N41, N43, N45, N47, N49, N12, N10, N26, N20, N22, N16];
 
 export const pieces: Pieces = {
   kaerntner3a: (p) => own.rails3(p, 31.2, 11), kaerntner3b: (p) => own.rails3(p, 3.4, 1, 2.6), kaerntner3c: (p) => own.rails3(p, 22.9, 8),
@@ -506,6 +564,8 @@ export const pieces: Pieces = {
   kaerntner12side: (p, o) => own.side12(p, o, 26.35, K12, bays12(K12)), kaerntner12: (p, o) => own.house12(p, o, 26.9, X12, bays12(X12), true), kaerntner10: own.corner10,
   kaerntner26: (p, o) => { own.house26(p, o, 17.19, X26, [7.05, 15.2], [0.45, 5.0, 9.1, 13.18], [15.2, 11.15, 7.05, 2.95]); own.lobmeyr(p, 7.05); }, kaerntner26tower: own.tower26,
   kaerntner26side: (p, o) => own.house26(p, o, 22.8, W26, [2.6, 10.9, 19.2], [4.68, 8.83, 12.98, 17.13, 21.3], [2.6, 6.75, 10.9, 15.05]),
+  kaerntner20west: (p, o) => own.side20(p, o, 6.9, [[5.5, 1.75]], [2.05, 5.5], 1), kaerntner20: own.corner20, kaerntner20side: (p, o) => own.side20(p, o, 18.9, [[1.8, 1.75], [17.1, 1.75]], W20, -1), kaerntner20end: (p, o) => own.side20(p, o, 12.2, [[3.4, 2.7]], [3.4, 8.05, 10.75], 0),
+  kaerntner22: own.house22, kaerntner16: own.house16,
   kaerntner27side: own.weltstadtSide, kaerntner27: own.weltstadt, kaerntner27south: own.weltstadtSouth,
   kaerntner37: own.house37, kaerntner39: own.house39, kaerntner39side: own.side39,
   kaerntner41: own.house41, kaerntner41side: own.side41, kaerntner43: own.house43, kaerntner45: own.house45, kaerntner45side: own.side45, kaerntner47: own.house47,
