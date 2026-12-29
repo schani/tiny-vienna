@@ -18,6 +18,8 @@ export class Courier {
   /** The city is being drawn: a load per frame. To be asked how far it is would then keep the driver from its work. */
   live = false;
   private last: Promise<void> = Promise.resolve();
+  /** when something was last sent */
+  at = 0;
   /** sent since the last pause */
   private bytes = 0;
   /** passed when each has arrived */
@@ -59,6 +61,7 @@ export class Courier {
   /** `more` bytes are on their way: waits if those before them have to get through first */
   private async rest(more: number): Promise<void> {
     this.bytes += more;
+    this.at = performance.now();
     if (this.bytes < (this.live ? FRAME : LOAD)) return due() ? breath() : undefined;
     this.bytes = 0;
     if (this.live) return void (await new Promise((go) => requestAnimationFrame(go)));

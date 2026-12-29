@@ -328,6 +328,8 @@ export class Stage {
     // frames are also late for reasons of the browser or other programs; only what painting adds to that counts
     const when = this.painted ? 'painting' : 'resting';
     late[when] += (Number(gap > this.pace * 1.6) - late[when]) * 0.04;
+    // frames are late as well when much has been sent to the graphics card
+    if (performance.now() - this.courier.at < 150) return;
     if (this.painted) {
       this.share = THREE.MathUtils.clamp(this.share * (late.painting > late.resting + 0.15 ? 0.96 : 1.02), 0.15, 3);
       return;

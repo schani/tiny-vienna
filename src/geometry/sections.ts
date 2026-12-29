@@ -28,21 +28,26 @@ export interface Section {
   records: number[];
 }
 
+/** houses above which a square is cut into four: less is built for a view that only shows its corner */
+const CROWDED = 80;
 /** Squares of houses, by the middle of each house. */
 export function squares(records: BuildingRecord[], skip: Set<number>): Section[] {
-  const of = new Map<string, number[]>();
-  records.forEach((b, i) => {
-    if (skip.has(i)) return;
-    const [x, z] = middle(b);
-    const key = `houses ${Math.floor(x / SQUARE)} ${Math.floor(z / SQUARE)}`;
-    const list = of.get(key);
-    if (list) list.push(i);
-    else of.set(key, [i]);
-  });
-  return [...of].map(([id, list]) => {
-    const points = list.flatMap((i) => records[i].outer);
-    return { work: { kind: 'houses', id, records: list, box: boxOf(points) }, records: list, ...round(points) };
-  });
+  const wanted = records.flatMap((_, i) => (skip.has(i) ? [] : [i])), at = records.map(middle);
+  const sort = (list: number[], side: number): Array<[string, number[]]> => {
+    const of = new Map<string, number[]>();
+    for (const i of list) {
+      const key = `${Math.floor(at[i][0] / side)} ${Math.floor(at[i][1] / side)}`, own = of.get(key);
+      if (own) own.push(i);
+      else of.set(key, [i]);
+    }
+    return [...of];
+  };
+  return sort(wanted, SQUARE)
+    .flatMap(([key, list]) => (list.length > CROWDED ? sort(list, SQUARE / 2).map(([part, few]) => [`${key} / ${part}`, few] as const) : [[key, list] as const]))
+    .map(([key, list]) => {
+      const points = list.flatMap((i) => records[i].outer);
+      return { work: { kind: 'houses', id: `houses ${key}`, records: list, box: boxOf(points) }, records: list, ...round(points) };
+    });
 }
 
 /** metres along the sides of the tiles the streets are laid in: whole squares */
