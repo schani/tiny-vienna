@@ -228,8 +228,8 @@ export class Sections {
     const [now, ...next] = this.host.views();
     // of a large part only a corner may be close
     const far = s.spots ? s.spots.reduce((least, [x, z, r]) => Math.min(least, Math.max(0, Math.hypot(x - now.x, z - now.z) - r)), Infinity) : Math.hypot(s.x - now.x, s.z - now.z);
-    // landmarks take longest: the last ones must not keep the first view waiting alone
-    if (shows(now.area, s)) return s.work.kind === 'landmark' ? far / 2 : far;
+    // landmarks take longest, the cathedral above all: the last ones must not keep the first view waiting alone
+    if (shows(now.area, s)) return s.work.kind !== 'landmark' ? far : far / (s.work.id.startsWith('stephansdom/') ? 8 : 2);
     return next.some((v) => shows(v.area, s)) ? 2000 + far : 5000 + far;
   }
 

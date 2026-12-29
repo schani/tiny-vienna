@@ -118,7 +118,6 @@ async function init() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   if (due()) await breath();
-  await showCover(renderer);
 
   const pipeline = new Pipeline(renderer);
   /** on foot everything is drawn anew in each frame: slower devices then get a coarser picture */
@@ -194,6 +193,7 @@ async function init() {
   // messages only reach a new worker once the page has been idle for a moment
   await new Promise((r) => setTimeout(r));
   if (due()) await breath();
+  const covered = showCover(renderer);
   const raisedBuildings = raisedRecords(allBuildings);
 
   // statues on or against a facade go with their building
@@ -934,11 +934,12 @@ async function init() {
   // the parts may come in now; what is in view has to stand before the picture gives way to the city
   pipeline.prepare(scene, controller.camera);
   painter.prepare(pipeline.sceneTarget);
+  await covered;
   go();
   const roofOf = roofKeys(allBuildings);
   const makeStands = (ahead?: Area) => sections.standIns(allBuildings, (i) => ({ wall: facades[allBuildings[i].id]?.wall, roof: roofTone(roofs, roofOf[i]) }), ahead);
   /** What has to stand before the city opens, if a picture covers the rest: metres up the screen from its middle. */
-  const ENOUGH = 150;
+  const ENOUGH = 110;
   const early = loading.covers && !builders.alone;
   const middle = () => seenFrom(controller.state, canvasSize(), -140 / controller.state.zoom);
   /** While the workers build the last parts, all that the first picture needs besides them. */
@@ -989,6 +990,7 @@ async function init() {
   await painter.finish();
   loading.open(clearAround(controller.state, sections.missing()));
   painter.covered = !loading.over;
+  builders.ease(false);
   const seenAll = async () => {
     const from = { ...controller.state, target: controller.state.target.clone() }, painted = (s: Section) => joined.get(s)! <= painter.shown;
     while (!loading.over) {
@@ -998,7 +1000,7 @@ async function init() {
     }
     painter.covered = false;
     while (!sections.fine) await new Promise((r) => setTimeout(r, 300));
-    builders.ease();
+    builders.ease(true);
   };
   void seenAll();
 
@@ -1113,7 +1115,6 @@ async function init() {
     tour.update(dt, followMode === 'none' && inspectorEl.hidden && !document.hidden);
     controller.grid = pipeline.grid;
     controller.update(dt);
-    loading.update(dt);
     atmosphere.update(dt, controller.camera, controller.zoom, cutaway.open);
     const v = controller.view;
     if (mirror?.update(atmosphere.light, atmosphere.look.night, frameCount > 2 && v.zoom > FAR_ZOOM && Math.hypot(v.x - 125, v.z + 255) < 700 / v.zoom)) painter.touch('look');
@@ -1126,6 +1127,7 @@ async function init() {
     pipeline.setView(v.zoom, v.elevation, 660 / v.zoom, { x: v.x * Math.cos(v.azimuth) - v.z * Math.sin(v.azimuth), y: (-v.x * Math.sin(v.azimuth) - v.z * Math.cos(v.azimuth)) * Math.sin(v.elevation) }, atmosphere.time, controller.camera);
     pipeline.render((target) => painter.draw(target, controller.camera));
     satellite.update(controller.camera, Number(mix.value) / 100, v.y);
+    loading.update(dt);
     settled();
   };
   requestAnimationFrame(animate);

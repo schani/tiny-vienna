@@ -18,8 +18,8 @@ const crew = (): number => {
   const cores = navigator.hardwareConcurrency || 4, memory = (navigator as { deviceMemory?: number }).deviceMemory ?? 8;
   return Math.max(2, Math.min(memory < 8 ? 3 : 5, Math.ceil(cores * 0.55)));
 };
-/** workers that go on once the first view stands, and that stay once the city is built */
-const REST = 3, STAY = 2;
+/** workers that go on once the city can be used, once the first view stands, and that stay once all is built */
+const EDGE = 4, REST = 3, STAY = 2;
 
 interface Job { ask: Ask & { n: number }; /** the lowest goes first */ order: () => number; done: (r: never) => void; fail: (e: Error) => void }
 
@@ -85,9 +85,9 @@ export class Builders {
     return this.ask({ do: 'picture', n: this.count++, key, blob, small }, order);
   }
 
-  /** What is in view stands: the rest takes less memory, and leaves more of the machine to the page. */
-  ease(): void {
-    this.most = REST;
+  /** The city can be used, or `all` that is in view stands: the rest takes less memory, and leaves more of the machine to the page. */
+  ease(all: boolean): void {
+    this.most = all ? REST : EDGE;
     this.thin();
   }
   private thin(): void {
