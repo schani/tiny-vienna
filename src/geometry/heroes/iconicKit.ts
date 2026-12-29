@@ -6,6 +6,7 @@ import { tagMesh } from '../cutaway';
 import { SHARP } from '../../render/sharp';
 import { mark } from '../../render/shading';
 import { roomsTexture } from '../facadeSheets';
+import { roomMaterial, roomOf, type DisplayTile } from '../shopRooms';
 import { laidByHand, ROOF_SPAN, seamTexture, tileTexture } from '../roofSheets';
 
 /**
@@ -45,6 +46,8 @@ export class Part {
   slim: number[] = [];
   /** room behind a pane, by triangle: u and v of its corners */
   rooms: Array<number[] | undefined> = [];
+  /** what the shop behind a pane of `shop` is like, by triangle; see shopRooms.ts */
+  wares: Array<ReturnType<typeof roomOf> | undefined> = [];
   private bent = 0;
   private width = 0;
 
@@ -61,6 +64,7 @@ export class Part {
     this.soft[n] = p.soft[i];
     this.slim[n] = p.slim[i];
     if (p.rooms[i] && !cut) this.rooms[n] = p.rooms[i];
+    if (p.wares[i]) this.wares[n] = p.wares[i];
   }
   /** what is drawn within is one curved piece with soft shading */
   curve(draw: () => void) {
@@ -268,6 +272,26 @@ export class Part {
       }
       for (let i = 1; i < rows; i++) { const y = lo + ((top - lo) * i) / rows; this.flat(frame, l + side, r - side, y - 0.025, y + 0.025, g); }
     });
+  }
+  /**
+   * Shop window or glazed shop door with a furnished room behind it: the glass and the rooms of shopfronts.ts, two triangles a sheet.
+   * The room needs no space, so the pane may lie right before a wall. `frame`: colour of the narrow frame along each sheet.
+   * `unit`: from and to of the whole shop, so that all its panes look into one room; `floor`: height of its floor; `arch`: rise of a round top.
+   */
+  shop(kind: Exclude<DisplayTile, 'vacant'>, x0: number, x1: number, y0: number, y1: number, z: number, o: { frame?: Mat; unit?: Pt2; seed?: number; door?: boolean; floor?: number; arch?: number } = {}) {
+    const [from, to] = o.unit ?? [x0, x1], w = x1 - x0, h = y1 - y0, m = `shop${(o.frame ?? '#2b2420').replace(/^[^#]*/, '')}`;
+    const unit = { from, width: to - from, seed: o.seed ?? hash(from * 1.7 + to * 5.3, h + z * 3) }, rise = Math.min(o.arch ?? 0, w / 2, h);
+    const n = rise ? 1 : o.door ? (w > 1.5 ? 2 : 1) : Math.max(1, Math.round(w / 2.4));
+    for (let k = 0; k < n; k++) {
+      const a = x0 + (w * k) / n, b = x0 + (w * (k + 1)) / n, ware = roomOf(kind, b - a, h, a - from, y0 - (o.floor ?? 0), unit, [x0 - from, x1 - from], !!o.door);
+      const put = (...c: Pt2[]) => { const i = this.tint.length; this.tri(m, [...c[0], z], [...c[1], z], [...c[2], z]); this.wares[i] = ware; this.rooms[i] = c.flatMap(([x, y]) => [(x - a) / (b - a), (y - y0) / h]); };
+      const top = y1 - rise;
+      if (top > y0) { put([a, y0], [b, y0], [b, top]); put([a, y0], [b, top], [a, top]); }
+      if (!rise) continue;
+      const c = (a + b) / 2, r = (w * w) / 8 / rise + rise / 2, half = Math.asin(Math.min(1, w / 2 / r)), steps = Math.max(8, sides(r) >> 1);
+      const at = (i: number): Pt2 => { const t = half - (2 * half * i) / steps; return [c + Math.sin(t) * r, y1 - r + Math.cos(t) * r]; };
+      for (let i = 0; i < steps; i++) put([c, top], at(i), at(i + 1));
+    }
   }
   /** marks of rain on a wall, from y1 down to y0: a run from the end of a sill, or a veil under a ledge; see G_STAIN */
   stain(x0: number, x1: number, y0: number, y1: number, z: number, run: boolean) {
@@ -578,6 +602,7 @@ export class Part {
       this.slim.push((p.slim[i] ?? 0) * s);
     }
     p.rooms.forEach((r, i) => (this.rooms[at + i] = r));
+    p.wares.forEach((r, i) => (this.wares[at + i] = r));
   }
   /** front from a to b, left to right seen from outside; the part's x starts at a and its +z points out */
   on(a: Pt2, b: Pt2, draw: (p: Part, length: number) => void) {
@@ -691,6 +716,10 @@ const GLYPHS: Record<string, Glyph> = (() => {
   const a = [[[0.55, 0], [2.7, 7]], [[4.85, 0], [2.7, 7]], bar(2.2, 1.2, 4.2)];
   const u = [[0.5, 7], [2.6, 2.5, 2.1, 2, 180, 360], [4.7, 7]];
   const dot = (x: number) => [[x, 7.7], [x, 8.7]];
+  const low = (x: number) => [[x, 5.7], [x, 6.7]];
+  const ring = [[2.2, 2.4, 1.7, 1.9, 0, 360]];
+  const cup = [[[0.5, 4.8], [2.05, 2, 1.55, 1.5, 180, 360], [3.6, 2.2]], [[3.6, 0], [3.6, 4.8]]];
+  const bow = [[0.6, 2.5], [3.8, 2.5], [2.2, 2.4, 1.65, 1.9, 10, 315]];
   return {
     ' ': g(2.4), '.': g(1, [[0.5, 0], [0.5, 1]]), '·': g(1, [[0.5, 3], [0.5, 4]]), '-': g(2.4, bar(3, 0.1, 2.3)), '!': g(1, [[0.5, 2.2], [0.5, 7]], [[0.5, 0], [0.5, 1]]),
     A: g(5.4, ...a), Ä: g(5.4, ...a, dot(1.5), dot(3.9)),
@@ -721,13 +750,27 @@ const GLYPHS: Record<string, Glyph> = (() => {
     Y: g(5, [[2.5, 2.8], [0.5, 7]], [[2.5, 2.8], [4.5, 7]], [[2.5, 0], [2.5, 3.2]]),
     Z: g(4.8, bar(6.5, 0.3, 4.6), bar(0.5, 0.2, 4.7), [[0.7, 0.3], [4.1, 6.7]]),
     0: g(4.8, [[2.4, 3.5, 1.9, 3, 0, 360]]), 1: g(2.8, stem(2), [[0.4, 5.3], [2, 6.9]]),
-    // the few small letters a wordmark needs
+    2: g(4.8, [[2.4, 5.05, 1.75, 1.45, 165, -35], [0.8, 0.7]], bar(0.5, 0.3, 4.5)), 3: g(4.6, [[2.2, 5.1, 1.5, 1.4, 150, -90], [1.5, 3.7]], [[1.5, 3.7], [2.3, 2.1, 1.75, 1.6, 90, -150]]),
+    4: g(4.9, [[3.5, 0], [3.5, 7]], [[0.6, 1.6], [3.3, 7]], bar(2, 0.2, 4.7)), 5: g(4.6, bar(6.5, 0.8, 4.1), [[0.85, 3.2], [1.05, 6.9]], [[2.3, 2.25, 1.75, 1.75, 125, -150]]),
+    6: g(4.8, [[2.4, 2.3, 1.85, 1.8, 0, 360]], [[3.2, 2.3, 2.65, 4.2, 180, 80]]), 7: g(4.6, bar(6.5, 0.2, 4.4), [[1.4, 0], [3.9, 6.8]]),
+    8: g(4.8, [[2.4, 5.15, 1.45, 1.35, 0, 360]], [[2.4, 2.1, 1.8, 1.6, 0, 360]]), 9: g(4.8, [[2.4, 4.7, 1.85, 1.8, 0, 360]], [[1.6, 4.7, 2.65, 4.2, 0, -100]]),
+    ',': g(1.2, [[0.3, -1.2], [0.8, 1]]), "'": g(1, [[0.5, 5], [0.5, 7]]), '’': g(1, [[0.5, 5], [0.5, 7]]), ':': g(1, [[0.5, 0], [0.5, 1]], [[0.5, 3.6], [0.5, 4.6]]), '/': g(3.2, [[0.4, -0.4], [2.8, 7.4]]),
+    '+': g(3.8, bar(3.2, 0.2, 3.6), [[1.9, 1.5], [1.9, 4.9]]), '(': g(2, [[2.3, 3.1, 1.8, 4.6, 120, 240]]), ')': g(2, [[-0.3, 3.1, 1.8, 4.6, 60, -60]]),
+    É: g(4.4, stem(), bar(6.5, 0.5, 4.4), bar(3.6, 0.5, 4), bar(0.5, 0.5, 4.4), [[2.1, 7.5], [3.2, 8.7]]), È: g(4.4, stem(), bar(6.5, 0.5, 4.4), bar(3.6, 0.5, 4), bar(0.5, 0.5, 4.4), [[2.7, 7.5], [1.6, 8.7]]), À: g(5.4, ...a, [[3, 7.5], [1.9, 8.7]]),
+    // small letters: 4.8 high, stems 7, tails to -2
     a: g(4.4, [[2.2, 2.4, 1.7, 1.9, 0, 360]], [[3.9, 0], [3.9, 4.8]]), d: g(4.4, [[2.2, 2.4, 1.7, 1.9, 0, 360]], [[3.9, 0], [3.9, 7]]), i: g(1, [[0.5, 0], [0.5, 4.8]], [[0.5, 5.8], [0.5, 6.8]]),
     s: g(3.6, [[1.8, 3.4, 1.25, 0.95, 30, 270], [1.8, 1.45, 1.35, 1, 67.5, -150]]),
     b: g(4.4, stem(), [[2.2, 2.4, 1.7, 1.9, 0, 360]]), c: g(3.6, [[2.2, 2.4, 1.7, 1.9, 45, 315]]), e: g(4.1, [[0.6, 2.5], [3.8, 2.5], [2.2, 2.4, 1.65, 1.9, 10, 315]]),
     h: g(4.1, stem(), [[0.5, 2.6], [2.05, 2.8, 1.55, 1.5, 180, 0], [3.6, 0]]), l: g(1, stem()), n: g(4.1, [[0.5, 0], [0.5, 4.8]], [[0.5, 2.6], [2.05, 2.8, 1.55, 1.5, 180, 0], [3.6, 0]]),
     r: g(2.7, [[0.5, 0], [0.5, 4.8]], [[0.5, 2.6], [2.1, 2.7, 1.6, 1.6, 180, 75]]), t: g(2.8, [[1.2, 0], [1.2, 6.4]], bar(4.3, 0, 2.7)), w: g(5.8, [[1.7, 0], [0.4, 4.8]], [[1.7, 0], [2.9, 4.8]], [[4.1, 0], [2.9, 4.8]], [[4.1, 0], [5.4, 4.8]]),
     x: g(3.8, [[0.5, 0], [3.3, 4.8]], [[3.3, 0], [0.5, 4.8]]), z: g(3.6, bar(4.3, 0.2, 3.4), bar(0.5, 0.1, 3.5), [[0.6, 0.3], [3, 4.5]]), '&': g(5.4, [[4.9, 0], [1.3, 4.6], [2.4, 5.4, 1.2, 1.1, 200, -20], [2.2, 1.8, 1.8, 1.4, 130, 360]]),
+    ś: g(3.6, [[1.8, 3.4, 1.25, 0.95, 30, 270], [1.8, 1.45, 1.35, 1, 67.5, -150]], [[1.6, 5.6], [2.6, 6.8]]),
+    f: g(2.6, [[1.1, 0], [2.5, 5.1, 1.4, 1.4, 180, 75]], bar(4.3, 0, 2.6)), g: g(4.4, ring, [[3.9, 4.8], [2.3, -0.4, 1.6, 1.4, 0, -145]]), j: g(1.6, [[1.1, 4.8], [-0.1, -0.5, 1.2, 1.2, 0, -80]], [[1.1, 5.8], [1.1, 6.8]]),
+    k: g(4, stem(), [[0.8, 1.6], [3.5, 4.8]], [[1.7, 2.7], [3.6, 0]]), m: g(6.4, [[0.5, 0], [0.5, 4.8]], [[0.5, 2.9], [1.85, 3, 1.35, 1.3, 180, 0], [3.2, 0]], [[3.2, 2.9], [4.55, 3, 1.35, 1.3, 180, 0], [5.9, 0]]),
+    o: g(4.4, ring), p: g(4.4, [[0.5, -2], [0.5, 4.8]], ring), q: g(4.4, ring, [[3.9, -2], [3.9, 4.8]]), u: g(4.1, ...cup), v: g(3.9, [[1.95, 0], [0.4, 4.8]], [[1.95, 0], [3.5, 4.8]]), y: g(3.9, [[1.05, -2], [3.5, 4.8]], [[1.95, 0.4], [0.4, 4.8]]),
+    ä: g(4.4, ring, [[3.9, 0], [3.9, 4.8]], low(1.3), low(3.1)), ö: g(4.4, ring, low(1.3), low(3.1)), ü: g(4.1, ...cup, low(1.1), low(3)), à: g(4.4, ring, [[3.9, 0], [3.9, 4.8]], [[2.6, 5.7], [1.5, 6.9]]),
+    ß: g(4.3, [[0.5, 0], [1.95, 5.2, 1.45, 1.3, 180, -90], [1.6, 3.9]], [[1.6, 3.9], [2.1, 2.2, 1.7, 1.7, 90, -110]]),
+    é: g(4.1, bow, [[1.8, 5.7], [2.9, 6.9]]), è: g(4.1, bow, [[2.6, 5.7], [1.5, 6.9]]),
   };
 })();
 
@@ -923,6 +966,8 @@ function skin(kind: string): THREE.MeshStandardMaterial {
   else if (kind === 'dom') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2 })), 'G_MIRROR');
   else if (kind === 'domwarm') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, emissive: new THREE.Color('#ffa440'), emissiveIntensity: 0 })), 'G_MIRROR');
   else if (kind === 'warm') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, map: (rooms ??= panes()), emissive: new THREE.Color('#ffa440'), emissiveIntensity: 0 });
+  // like the shops next door in the evening: the kit's other surfaces shine a tenth less
+  else if (kind === 'shop') (m = roomMaterial()).userData.share = 1 / 0.9;
   else if (kind === 'glow') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.5, emissive: new THREE.Color('#fff0d0'), emissiveIntensity: 0 });
   else if (kind === 'lamp') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.45, emissive: new THREE.Color('#f3f5ff'), emissiveIntensity: 0 })), 'G_CLEAN');
   else if (kind === 'metal') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.38, metalness: 0.4 });
@@ -937,7 +982,7 @@ function skin(kind: string): THREE.MeshStandardMaterial {
 }
 
 /** surfaces whose glow follows the time of day */
-export const litSkins = (): THREE.MeshStandardMaterial[] => ['warm', 'domwarm', 'glow', 'lamp'].map(skin);
+export const litSkins = (): THREE.MeshStandardMaterial[] => ['warm', 'domwarm', 'glow', 'lamp', 'shop'].map(skin);
 
 /** corner normals: flat, or shared where the faces of a curved piece meet at less than 60° */
 function normals({ pos, soft }: Part): Float32Array {
@@ -1009,7 +1054,7 @@ const FINE = [0.065, 0.11, 0.17];
 export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string, usual: () => THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => usual()): THREE.Mesh[] {
   const index = data.buildings.findIndex((b) => b.id === id);
   const rgb = new Map<string, number[]>();
-  interface Lot { kind: string; fine: number; pos: Growing; nor: Growing; col: Growing; uv: Growing }
+  interface Lot { kind: string; fine: number; pos: Growing; nor: Growing; col: Growing; uv: Growing; room: Growing; shop: Growing }
   const lots = new Map<string, Lot>();
   const [a, b, c, n, t, v] = Array.from({ length: 6 }, () => new THREE.Vector3());
   const nor = normals(p);
@@ -1017,19 +1062,19 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
     const at = m.indexOf('#');
     const kind = m.slice(0, at);
     const hex = m.slice(at);
-    const paned = kind === 'glass' || kind === 'warm' || kind === 'stain';
+    const paned = kind === 'glass' || kind === 'warm' || kind === 'stain' || kind === 'shop';
     const w = p.slim[i];
     const fine = (w && !paned && FINE.find((f) => w < f)) || 0;
     const key = `${kind}|${fine}`;
     let lot = lots.get(key);
-    if (!lot) lots.set(key, (lot = { kind, fine, pos: new Growing(Float32Array), nor: new Growing(Int8Array), col: new Growing(Float32Array), uv: new Growing(Float32Array) }));
+    if (!lot) lots.set(key, (lot = { kind, fine, pos: new Growing(Float32Array), nor: new Growing(Int8Array), col: new Growing(Float32Array), uv: new Growing(Float32Array), room: new Growing(Float32Array), shop: new Growing(Float32Array) }));
     const seen = p.rooms[i];
     // a room behind the glass brings its own colours; the tint of the glass only leans on them
-    const shade = `${seen && kind !== 'stain' ? '*' : ''}${hex}`;
+    const tinted = seen && kind !== 'stain' && kind !== 'shop', shade = `${tinted ? '*' : ''}${hex}`;
     let tone = rgb.get(shade);
     if (!tone) {
       const q = new THREE.Color(hex);
-      if (seen && kind !== 'stain') q.multiplyScalar(0.62 / Math.max(q.r, q.g, q.b, 0.02)).lerp(new THREE.Color(1, 1, 1), 0.55);
+      if (tinted) q.multiplyScalar(0.62 / Math.max(q.r, q.g, q.b, 0.02)).lerp(new THREE.Color(1, 1, 1), 0.55);
       rgb.set(shade, (tone = q.toArray()));
     }
     for (let k = i * 9; k < i * 9 + 9; k += 3) {
@@ -1039,6 +1084,7 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
     }
     if (paned) {
       for (let k = 0; k < 6; k += 2) lot.uv.two(seen ? seen[k] : 0.5, seen ? seen[k + 1] : 0.02);
+      if (kind === 'shop') for (let k = 0; k < 3; k++) { lot.room.four(...(p.wares[i]?.room ?? [1, 1, 0, 0])); lot.shop.four(...(p.wares[i]?.shop ?? [0, 4, 0, 0])); }
       return;
     }
     const size = TEXTURES[kind]?.[0];
@@ -1055,14 +1101,18 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
     v.copy(n).cross(t);
     for (const q of [a, b, c]) lot.uv.two(q.dot(t) / size, q.dot(v) / size);
   });
-  return [...lots.values()].map(({ kind, fine, pos, nor, col, uv }) => {
+  return [...lots.values()].map(({ kind, fine, pos, nor, col, uv, room, shop }) => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos.take(), 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(nor.take(), 4, true));
     geo.setAttribute('color', new THREE.BufferAttribute(col.take(), 3));
     if (uv.length) geo.setAttribute('uv', new THREE.BufferAttribute(uv.take(), 2));
+    if (room.length) {
+      geo.setAttribute('aRoom', new THREE.BufferAttribute(room.take(), 4));
+      geo.setAttribute('aShop', new THREE.BufferAttribute(shop.take(), 4));
+    }
     const mesh = new THREE.Mesh(geo, dress(kind, () => skin(kind)));
-    mesh.castShadow = !fine || fine === FINE[2];
+    mesh.castShadow = kind !== 'shop' && (!fine || fine === FINE[2]);
     mesh.receiveShadow = true;
     if (fine) mesh.userData.fine = fine;
     if (index >= 0) tagMesh(mesh, () => index);
