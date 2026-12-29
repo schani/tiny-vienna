@@ -64,7 +64,7 @@ import { fetchScans, SCANS } from './render/scans';
 import { breath, due } from './render/breath';
 import type { GridLamp } from './render/lightGrid';
 import { eveningAt, seasonOf, type Season, type Weather } from './render/sky';
-import { resolveWallColor } from './palette';
+import { painted, resolveWallColor } from './palette';
 import { Tour } from './tour';
 
 /** stacks that smoke */
@@ -106,7 +106,7 @@ async function init() {
   const [statueRecords, shops, contextMeta, views, ridges, facades, streetscape] = await Promise.all([
     loadStatueRecords(), read<ShopData>('shops', null!), read<ContextMeta>('meta', []),
     need('./data/statue-views.json', (r) => r.json() as Promise<Record<string, [number, number]>>),
-    read<Roofs['ridges']>('ridges', {}), read<Record<string, FacadeRecord>>('facades', {}), read<StreetscapeData | null>('streetscape', null),
+    read<Roofs['ridges']>('ridges', {}), read<Record<string, FacadeRecord>>('facades', {}).then(painted), read<StreetscapeData | null>('streetscape', null),
     loadTerrain(),
   ]);
   setStreetscapeData(streetscape);
@@ -1112,8 +1112,8 @@ async function init() {
     indoors.update(camera.position, outside(), dt);
     facade.update(camera.position);
     mow(indoors.within ? null : { x: at.x, z: at.z, ahead: [-e[8] / flat, -e[10] / flat], pixel: [0, (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / pipeline.grid.h], high: 1 });
-    // by day eyes get used to the shade of a narrow street
-    if (!indoors.within) pipeline.adapt(dt);
+    // by day eyes get used to the shade of a narrow street; under a roof they forget it, or they would be dazzled twice on coming out
+    pipeline.adapt(dt);
     pipeline.setEyes(indoors.exposure * dark(), indoors.within, 1 - Math.max(atmosphere.look.night, indoors.within));
     pipeline.render((target) => painter.walk(target, camera, atmosphere.look.night, indoors, facade, atmosphere.look.windows));
     air.density = clear;

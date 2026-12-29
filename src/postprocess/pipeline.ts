@@ -128,14 +128,16 @@ void main() {
 /** how bright the scene is, in so many places each way: the logarithm, and whether it is more than sky */
 const METER = 16;
 /** brightness of a view that needs no getting used to */
-const SHADE = 0.15;
+const SHADE = 0.2;
+/** how far they open at most, by day and at dusk, which has to stay dark. Fitted to 71 photographs of these streets: walls and paving come to L 41 on them, to 29 on the darkest tenth */
+const WIDEST = [1.25, 7];
 /**
  * Eyes that get used to the shade of a narrow street: how much wider they open for what was drawn last, without the sky.
  * Laid thinly over what they were, in one pixel of its own, so that nothing has to come back from the graphics card.
  */
 const EYES = /* glsl */ `
 uniform highp sampler2D tDepth, tColor;
-uniform float uShare;
+uniform float uShare, uMost;
 void main() {
   vec2 size = vec2( textureSize( tColor, 0 ) );
   float sum = 0.0, n = 0.0;
@@ -146,7 +148,7 @@ void main() {
     sum += log2( max( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ), 0.001 ) );
     n += 1.0;
   }
-  float wide = n < ${(METER * METER * 0.02).toFixed(1)} ? 1.0 : clamp( pow( ${SHADE} / exp2( sum / n ), 0.6 ), 1.0, 1.25 );
+  float wide = n < ${(METER * METER * 0.02).toFixed(1)} ? 1.0 : clamp( pow( ${SHADE} / exp2( sum / n ), 0.8 ), 1.0, uMost );
   gl_FragColor = vec4( wide, 0.0, 0.0, uShare );
 }`;
 
@@ -172,16 +174,18 @@ export class Pipeline {
   private readonly eyesMat: THREE.ShaderMaterial;
   private readonly eyes = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
   private opened = false;
+  /** whether the target holds a picture: a new one is black, and eyes would open for that */
+  private drawn = false;
   readonly grid: Grid = { w: 1, h: 1, samples: 1, ratio: 1 };
 
   constructor(private renderer: THREE.WebGLRenderer) {
     const over = { vertexShader, depthTest: false, depthWrite: false, toneMapped: false } as const;
     this.smoothMat = new THREE.ShaderMaterial({ ...over, uniforms: { uClean: { value: false }, tPicture: { value: null }, uTexel: { value: new THREE.Vector2() }, tDepth: { value: null }, uBefore: { value: new THREE.Matrix4() }, uOpen: { value: 0 }, uSamples: { value: 1 } }, fragmentShader: SMOOTH });
     this.probeMat = new THREE.ShaderMaterial({ ...over, uniforms: { tDepth: { value: null }, uAt: { value: new THREE.Vector2() }, uStep: { value: 1 } }, fragmentShader: DEPTHS });
-    this.eyesMat = new THREE.ShaderMaterial({ ...over, transparent: true, uniforms: { tDepth: { value: null }, tColor: { value: null }, uShare: { value: 1 } }, fragmentShader: EYES });
+    this.eyesMat = new THREE.ShaderMaterial({ ...over, transparent: true, uniforms: { tDepth: { value: null }, tColor: { value: null }, uShare: { value: 1 }, uMost: { value: WIDEST[0] } }, fragmentShader: EYES });
     this.postMat = new THREE.ShaderMaterial({
       ...over,
-      vertexShader: 'uniform highp sampler2D tEyes;\nuniform float uExposure, uAdapt;\nvarying float vExposure;\nvarying vec2 vUv;\nvoid main() { vUv = uv; vExposure = uExposure * mix( 1.0, texelFetch( tEyes, ivec2( 0 ), 0 ).r, uAdapt ); gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
+      vertexShader: 'uniform highp sampler2D tEyes;\nuniform float uExposure, uAdapt;\nvarying float vExposure, vOpen;\nvarying vec2 vUv;\nvoid main() { vUv = uv; vExposure = uExposure; vOpen = mix( 1.0, max( 1.0, texelFetch( tEyes, ivec2( 0 ), 0 ).r ), uAdapt ); gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
       uniforms: {
         ...this.nooks.uniforms,
         tColor: { value: null },
@@ -251,7 +255,7 @@ export class Pipeline {
         uniform mat4 uWorld, uClip;
         uniform float uFoot;
         uniform float uInside;
-        varying float vExposure;
+        varying float vExposure, vOpen;
         uniform vec3 uEye, uZenith;
         uniform vec2 uReach, uLens;
 
@@ -285,6 +289,9 @@ export class Pipeline {
 
         // the church has been lit and exposed for a curve of its own
         vec3 tonemapColor(vec3 hdr) {
+          // eyes and cameras draw the shade up and leave walls in the sun and the sky nearly as they are
+          float bright = dot(hdr, vec3(0.2126, 0.7152, 0.0722)) * vExposure;
+          hdr *= vOpen * (bright + 0.25) / (0.25 + vOpen * bright);
           if (uInside >= 1.0) return linearToSRGB(acesFilm(hdr * (1.12 * vExposure)));
           vec3 c = agx(hdr * vExposure);
           return uInside > 0.0 ? mix(c, linearToSRGB(acesFilm(hdr * (1.12 * vExposure))), uInside) : c;
@@ -687,8 +694,11 @@ ${NOOK_AT}
 
   /** `exposure`: how far the eyes have opened; `inside`: 1 under a roof */
   setEyes(exposure: number, inside: number, adapt = 0) {
+    const day = THREE.MathUtils.smoothstep(adapt, 0.76, 0.97);
     this.postMat.uniforms.uAdapt.value = adapt;
-    this.postMat.uniforms.uExposure.value = exposure;
+    this.eyesMat.uniforms.uMost.value = THREE.MathUtils.lerp(WIDEST[0], WIDEST[1], day);
+    // sunlit walls came out a quarter of a stop brighter than on photographs
+    this.postMat.uniforms.uExposure.value = exposure * THREE.MathUtils.lerp(1, 0.86, day);
     this.postMat.uniforms.uInside.value = inside;
     this.smoothMat.uniforms.uClean.value = inside > 0.5;
   }
@@ -732,6 +742,7 @@ ${NOOK_AT}
     this.smoothMat.uniforms.tPicture.value = this.pictureTarget.texture;
     this.smoothMat.uniforms.uTexel.value.set(1 / w, 1 / h);
     this.nooks.resize(this.sceneTarget, w, h, samples);
+    this.drawn = false;
   }
 
   /** asks for the shader programs of the scene and of the passes over it */
@@ -764,6 +775,7 @@ ${NOOK_AT}
 
   /** Lets the eyes get used to what was drawn last. */
   adapt(dt: number): void {
+    if (!this.drawn) return;
     this.eyesMat.uniforms.uShare.value = this.opened ? 1 - Math.exp(-dt * 2.2) : 1;
     this.opened = true;
     this.quad.material = this.eyesMat;
@@ -778,6 +790,7 @@ ${NOOK_AT}
   /** `draw` paints the scene into the target it gets */
   render(draw: (target: THREE.WebGLRenderTarget) => void) {
     draw(this.sceneTarget);
+    this.drawn = true;
 
     if (this.postMat.uniforms.uInside.value < 0.5)
       this.nooks.draw((mat, target) => {
