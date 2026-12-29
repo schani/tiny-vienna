@@ -1,3 +1,4 @@
+import { sitting } from './stephansplatzFigures';
 import { offset, Part, type Mat, type V3, type Win } from '../../heroes/iconicKit';
 import { bands, scrollwork, swag } from '../../heroes/palaceKit';
 import { mask } from '../../heroes/ringOrnament';
@@ -141,19 +142,16 @@ export const slate = (from: number, to: number, axes: number[], rows: Array<[num
   p.box('metal#c9cdcb', from, to, 28.35, 28.6, -1.6, -0.1, true);
 };
 
-/** arms of Cardinal Innitzer in grey stones, set flat into the plaster where his two houses meet */
+/** picture in grey stones, set flat into the plaster where the two houses meet: narrow between the windows, with wings between the storeys, a point at its foot */
 export function mosaic(p: Part, { x0: x, y }: Place): void {
-  const grey = ['#96928b', '#9c9891', '#908c85', '#a29e96'], [n, h] = [18, 3.9];
-  const wide = (t: number) => (t < 0.3 ? 0.4 + t * 1.5 : t < 0.78 ? 0.85 : 0.85 - (t - 0.78) * 1.6);
+  const grey = ['#827e76', '#78756e', '#8b867c', '#6f6c66', '#7f776f'], [n, h] = [30, 4.3];
+  const wide = (t: number) => (t < 0.12 ? 0.08 + t * 3.4 : t < 0.71 ? 0.48 : t < 0.77 ? 1.12 : t < 0.93 ? 1.12 - (t - 0.77) * 4 : 0.4);
   for (let i = 0; i < n; i++) {
-    const v = i / n, half = wide(v), k = Math.round((half * 2) / 0.24);
-    p.box('#8e8a83', x - half, x + half, y + v * h, y + (v + 1 / n) * h, 0, 0.012);
-    p.detail(0.1, () => { for (let j = 0; j < k; j++) { const u = x - half + (2 * half * j) / k; p.flat(grey[Math.floor(chance(i * 17 + j) * 4)], u, u + (2 * half) / k - 0.014, y + v * h, y + (v + 1 / n) * h - 0.014, 0.016); } });
+    const v = i / n, half = wide(v + 0.5 / n), k = Math.max(1, Math.round((half * 2) / 0.2)), [lo, hi] = [y + v * h, y + (v + 1 / n) * h];
+    p.box('#7a766f', x - half, x + half, lo, hi, 0, 0.012);
+    // the figure in the middle is laid in paler and in reddish stones
+    p.detail(0.3, () => { for (let j = 0; j < k; j++) { const u = x - half + (2 * half * j) / k, c = u + half / k - x, mid = Math.abs(c) < (v > 0.71 && v < 0.85 ? 0.42 : 0.2) && v > 0.16 && v < 0.9, luck = chance(i * 17 + j); p.flat(mid ? ['#989184', '#8a7e73', '#9c968a', '#857469'][Math.floor(luck * 4)] : grey[Math.floor(luck * 5)], u, u + (2 * half) / k - 0.012, lo, hi - 0.012, 0.028); } });
   }
-  // shield, cross and hat, a shade darker
-  p.detail(0.05, () => {
-    for (const [a, b, c, d] of [[-0.045, 0.045, 0.3, 0.93], [-0.28, 0.28, 0.8, 0.825], [-0.5, 0.5, 0.52, 0.545], [-0.5, -0.45, 0.28, 0.54], [0.45, 0.5, 0.28, 0.54], [-0.5, 0.5, 0.27, 0.29]]) p.flat('#77736d', x + a, x + b, y + c * h, y + d * h, 0.02);
-  });
 }
 
 /** closes a gap of `w` metres to the house on the left, with base, belt and eaves running through */
@@ -238,6 +236,8 @@ export const churPortal: Draw = (p, { x0: x }) => {
   shield(p, '#99948a', x, 6.55, z + 0.05, 0.95, 1.05);
   tendril(p, '#99948a', x - 1.2, x - 0.55, 6.5, 0.5, z + 0.03); tendril(p, '#99948a', x + 0.55, x + 1.2, 6.5, 0.5, z + 0.03);
   for (const s of [-1, 1]) p.box(m, x + s * 1.35 - 0.42, x + s * 1.35 + 0.42, 6.72, 7.62, 0.1, z + 0.36, true);
+  // two women in pale stone sit on the ends of the hood and turn away from each other
+  sitting(p, 'vessel', '#b5b1a7', x - 1.38, 7.6, 0.78, 1.12, -0.42); sitting(p, 'column', '#b5b1a7', x + 1.38, 7.6, 0.78, 1.12, 0.42);
 };
 
 /** thin aprons with a curled lower edge under windows: [middle, sill] */
@@ -434,8 +434,33 @@ function allegory(p: Part, x: number, y0: number, y1: number, i: number): void {
 }
 
 /** painted storeys of the house Zum goldenen Becher, seen before its plaster. `piers`: middles between the arches */
+const WORN: Mat[] = ['#8c7565', '#917967', '#867062', '#886a5a', '#847564', '#957e69', '#807064', '#8d7a6c', '#83655a', '#8f7a60'];
+/** worn painting: patches of uneven shape and colour between x0 and x1, but not where `free` says so */
+const daub = (p: Part, x0: number, x1: number, y0: number, y1: number, free: (x: number, y: number) => boolean, seed: number, z = 0.006): void => p.detail(0.3, () => {
+  const step = 0.21, [n, k] = [Math.max(1, Math.round((x1 - x0) / step)), Math.max(1, Math.round((y1 - y0) / step))], [w, h] = [(x1 - x0) / n, (y1 - y0) / k];
+  for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) {
+    const [x, y] = [x0 + (i + 0.5) * w, y0 + (j + 0.5) * h], luck = chance(i * 7 + j * 31, seed);
+    if (free(x, y) || luck < 0.3) continue;
+    const at = Array.from({ length: 6 }, (_, q): [number, number] => { const a = (q / 6) * Math.PI * 2, r = 0.55 + chance(i * 13 + j * 5 + q, seed + 1) * 0.55; return [Math.min(x1, Math.max(x0, x + Math.cos(a) * r * w)), Math.min(y1, Math.max(y0, y + Math.sin(a) * r * h))]; });
+    // patches next to each other lie on four planes
+    const d = z + ((i & 1) + (j & 1) * 2) * 0.0015, m = WORN[Math.floor(chance(i * 3 + j * 17, seed + 2) * WORN.length)];
+    for (let q = 1; q < 5; q++) p.tri(m, [...at[0], d], [...at[q], d], [...at[q + 1], d]);
+  }
+});
 export const becherPaint = (piers: number[], heads: number[], axes4: number[], long: number, scrolls = true): Draw => (p) => {
+  // the ground of the painting: worn, now brown, now green or grey; free of the windows
+  const wins = axes4.flatMap((x) => [x - 1.5, x + 1.5]);
+  daub(p, 0.03, long - 0.03, 14.62, 18.2, (x, y) => wins.some((w) => Math.abs(x - w) < 0.86 && y < 17.75) || (scrolls && Math.abs(x - long / 2) < 0.8 && y < 17.6), 3);
   piers.forEach((x, i) => allegory(p, x, 14.75, 17.15, i));
+  // first floor: a painted square with a ring over a plain field, a strip of pattern between them
+  for (const x of heads) {
+    if (scrolls && Math.abs(x - long / 2) < 0.1) continue;
+    const [u, v] = [Math.max(0.06, x - 0.46), Math.min(long - 0.06, x + 0.46)];
+    p.flat('#8f7a69', u, v, 12.72, 13.72, 0.012); p.flat('#7d5a4b', u, v, 12.42, 12.62, 0.012); p.flat('#b79d80', u, v, 10.2, 12.32, 0.01);
+    daub(p, u, v, 12.74, 13.7, () => false, 7, 0.014);
+    p.arc('#a98f6c', x, 13.22, 0.24, 0.29, 0.02, 0.026, 0, Math.PI * 2, 14); p.arc('#7a4f44', x, 13.22, 0, 0.2, 0.02, 0.024, 0, Math.PI * 2, 10);
+    p.detail(0.04, () => { for (const s of [-1, 1]) for (const t of [-1, 1]) curl(p, '#a99a80', x + s * 0.32, 13.22 + t * 0.36, 0.09, 0.035, s > 0 ? -0.6 : Math.PI + 0.6, s > 0 ? 3.8 : Math.PI - 3.8, 0.018); for (let k = 0; k < 5; k++) p.flat('#a98f6c', x - 0.4 + k * 0.17, x - 0.32 + k * 0.17, 12.48, 12.56, 0.016); });
+  }
   // scrolls and flowers under the string course, each side the mirror of the other
   p.detail(0.05, () => {
     const n = Math.round(long / 0.62);
@@ -459,12 +484,12 @@ export const becherPaint = (piers: number[], heads: number[], axes4: number[], l
   }
   // third floor: narrow fields with gilded heads between the windows
   heads.forEach((x, i) => {
-    p.flat('#6a5a57', x - 0.4, x + 0.4, 18.78, 20.7, 0.01);
+    p.flat('#7a6154', x - 0.4, x + 0.4, 18.78, 20.7, 0.01); daub(p, x - 0.39, x + 0.39, 18.8, 20.68, () => false, i + 11, 0.012);
     p.arc('metal#c79a3c', x, 19.8, 0.17, 0.22, 0.01, 0.018, 0, Math.PI * 2, 14);
     p.arc(i % 2 ? '#8f5a4c' : '#59605e', x, 19.8, 0, 0.15, 0.01, 0.02, 0, Math.PI * 2, 10);
     p.detail(0.04, () => { for (const s of [-1, 1]) for (const [y, r] of [[20.35, 0.13], [19.3, 0.14], [19.0, 0.09]]) curl(p, FADED[(i + (y > 20 ? 1 : 3)) % 5], x + s * 0.19, y, r, 0.045, s > 0 ? -0.8 : Math.PI + 0.8, s > 0 ? 4 : Math.PI - 4, 0.014); });
   });
-  axes4.forEach((x) => lozenges(p, x - 0.49, x + 0.49, 22.0, 24.55, 0.01, '#a8906c', '#6c6259'));
+  axes4.forEach((x) => lozenges(p, x - 0.49, x + 0.49, 22.0, 24.55, 0.01, '#9a806a', '#5c4a40'));
 };
 
 /** consoles in pairs beside the windows under the great balcony, pilasters down from them */

@@ -1,5 +1,5 @@
 import { spot, type FrontMember, type FrontPlan, type FrontRow, type Pieces } from '../plan';
-import { arcGable, bowl, grooved, hangers, hats, herms, ledges, lions, longBalcony, paneRoof, panes, parapets, penthouse, ribbons, shopBay, slats, stoneArch, stoneDoor, vases, vault, whiteBand } from './rotenturmPieces';
+import { arcGable, bowl, grooved, hangers, hats, herms, ledges, lions, longBalcony, paneRoof, panes, parapets, penthouse, redPeak, ribbons, shopBay, slats, stepGable, stoneArch, stoneDoor, vases, vault, whiteBand } from './rotenturmPieces';
 import { curled } from './stephansplatzPieces';
 
 /**
@@ -147,6 +147,7 @@ const R13: FrontPlan = {
     { is: 'piece', name: 'rotenturmVases13E', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmVases13C', line: 1, at: 0, y: 0 }, { is: 'piece', name: 'rotenturmVases13', line: 2, at: -1, y: 0 },
     { is: 'piece', name: 'rotenturmSlats13', line: 0, at: 2, y: 0 },
     { is: 'piece', name: 'rotenturmHats13', line: 2, at: -1, y: 0 },
+    { is: 'piece', name: 'rotenturmHats13E', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmGable13', line: 2, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmGable13E', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmPeak13', line: 1, at: -1, y: 0 },
     { is: 'flag', line: 2, at: [kR(10.2)], y: 13.9, flag: { m: ['#c6c6cf'], pole: 4.6, rise: 46, w: 2.6, h: 2.3 } }, { is: 'flag', line: 2, at: [kR(23.3)], y: 13.9, flag: { m: ['#a8332f', '#e4e1da', '#a8332f'], pole: 4.6, rise: 46, w: 2.6, h: 2.3 } },
   ],
 };
@@ -163,6 +164,10 @@ pieces.rotenturmVases13E = vases([0, 5].map((k) => [XE[k], 14.12, 16.05]), 1.05,
 pieces.rotenturmVases13C = (p, at) => vases([[at.x0, 14.12, 16.05]], 1.05, '#bbb1a2')(p, at);
 pieces.rotenturmSlats13 = (p) => slats([1, 2, 3, 4].flatMap((k): Array<[number, number, number, number]> => [[XE[k], 1.06, 11.4, 13.8], [XE[k], 1.06, 16.15, 18.75]]), '#8a5f45')(p, { x0: 0, x1: 0, y: 0, h: 0, deep: 0, m: '' });
 pieces.rotenturmHats13 = hats([[1.9, 25.9], [7.0, 25.9]], 0.7, 1.6);
+pieces.rotenturmHats13E = hats([[18.6, 25.9], [2.6, 25.9]], 0.7, 1.6);
+pieces.rotenturmGable13 = stepGable(9.75, 22.8, 25.6, 0.3, '#cbc2b5', '#c2b8a9');
+pieces.rotenturmGable13E = stepGable(5.1, 15.5, 25.6, 0.14, '#cbc2b5', '#c2b8a9');
+pieces.rotenturmPeak13 = redPeak(LC, 25.62, 5.5);
 
 // ---------------------------------------------------------------- east side
 

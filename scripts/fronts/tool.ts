@@ -4,14 +4,17 @@ import { PIECES } from '../../src/geometry/fronts/pieces';
 import type { FrontPlan } from '../../src/geometry/fronts/plan';
 import { STREETS } from '../../src/geometry/fronts/streets';
 import { parseRoofs, RoofMaterial, roofKeys } from '../../src/geometry/roofModel';
+import { recordsOf } from '../../src/geometry/houseWorks';
 import type { CityData } from '../../src/types';
 
 type P = [number, number];
 const json = (f: string) => JSON.parse(fs.readFileSync(f, 'utf8'));
-const data = json('public/data/innere-stadt.json') as CityData, shops = json('public/data/shops.json'), facades = json('public/data/facades.json');
+const city = json('public/data/innere-stadt.json') as CityData, shops = json('public/data/shops.json'), facades = json('public/data/facades.json');
 const replaced = new Set<string>([...json('src/geometry/replaced.json'), ...fs.readdirSync('src/geometry/landmarks').filter((f) => f.endsWith('.json')).flatMap((f) => json(`src/geometry/landmarks/${f}`).replaces ?? [])]);
-const bin = fs.readFileSync('public/data/roofs.bin'), keys = roofKeys(data.buildings);
+const bin = fs.readFileSync('public/data/roofs.bin');
 const roofs = parseRoofs(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length) as ArrayBuffer);
+// the houses further out lie in a file of their own
+const data = { buildings: recordsOf(city, json('public/data/roads-detail.json').context, json('public/data/context-meta.json'), { ...roofs, ridges: [] } as never).buildings }, keys = roofKeys(data.buildings);
 const homes = new Map(Object.entries(STREETS).flatMap(([s, { fronts }]) => fronts.map((p) => [p.house, s] as const)));
 
 const area = (o: P[]) => o.reduce((a, p, i) => a + p[0] * o[(i + 1) % o.length][1] - o[(i + 1) % o.length][0] * p[1], 0);
