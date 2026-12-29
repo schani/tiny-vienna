@@ -486,6 +486,16 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
         gLean = gLean * 0.4 - along * gTile.x - rise * gTile.y;
       }
       c *= gGap;
+#if defined( G_TIMBER ) && defined( USE_MAP )
+    } else if ( gScanOn[ S_WOOD ] > 0.0 && vMapUv.x < 0.4375 && vMapUv.y > 0.4375 && ( vMapUv.y < 0.875 || vMapUv.x < 0.375 ) ) {
+      // joinery on the sheet of trims (shopTextures.ts): the grain of the wood under many coats of paint, which wears off where hands and feet get to it
+      vec2 at = vec2( side, w.y ), ax = dFdx( at ), ay = dFdy( at );
+      Scan wood = gScan( S_WOOD, at, ax, ay, texture( gGrain, at * vec2( 0.09, 0.02 ) ).r ), foul = gScan( S_MOSSY, at * 0.8, ax * 0.8, ay * 0.8, 0.3 );
+      float worn = 0.12 + 0.4 * smoothstep( 0.8, 0.0, above ), stain = smoothstep( 1.05, 0.25, dot( foul.tone, vec3( 0.3, 0.55, 0.15 ) ) );
+      c *= mix( vec3( 1.0 ), wood.tone, worn ) * ( 1.0 - 0.45 * stain * smoothstep( 0.7, 0.0, above ) - 0.08 * stain );
+      vec2 slope = wood.slope * ( 0.16 + 0.35 * worn );
+      gLean = - ( alongZ ? vec3( 0.0, slope.y, slope.x ) : vec3( slope.x, slope.y, 0.0 ) ) * ( 1.0 - abs( n.y ) );
+#endif
     } else if ( gScanOn[ S_STONE ] * gScanOn[ S_RUNS ] * gScanOn[ S_MOSSY ] > 0.0 ) {
       float under = smoothstep( 0.55, 0.15, seen );
       vec2 at = vec2( side, w.y ), ax = dFdx( at ), ay = dFdy( at );
@@ -825,6 +835,6 @@ THREE.Material.prototype.customProgramCacheKey = function (this: THREE.Material)
 };
 
 /** Paving cleared of snow, things kept clean, and so on. */
-export function mark(mat: THREE.Material, ...flags: Array<'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_PANES' | 'G_PANE' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE'>): void {
+export function mark(mat: THREE.Material, ...flags: Array<'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_PANES' | 'G_PANE' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE'>): void {
   mat.defines = { ...mat.defines, ...Object.fromEntries(flags.map((f) => [f, ''])) };
 }

@@ -6,6 +6,7 @@ import { roomMaterial, roomOf, type DisplayTile, type Unit } from './shopRooms';
 import { createLetterAtlas, letterMaterial, measure, trimEnd, type Setting } from './shopLetters';
 import { createGlowTexture, createIconAtlas, createTrimAtlas, OPEN_ICONS, type Icon, type Trim, type UvRect } from './shopTextures';
 import { resolveShopStyle, type Partial2, type ShopStyle } from './shopStyles';
+import { mark } from '../render/shading';
 
 export interface ShopPoi {
   b: string;
@@ -1030,7 +1031,8 @@ export function buildShopfronts(
     group.add(m);
   };
 
-  const trimMat = new THREE.MeshStandardMaterial({ map: trim.map, vertexColors: true, roughness: 0.23, metalness: 0.05 });
+  const trimMat = new THREE.MeshStandardMaterial({ map: trim.map, vertexColors: true, roughness: 0.32, metalness: 0.05 });
+  mark(trimMat, 'G_TIMBER');
   const glassMat = roomMaterial();
   const letterMat = letterMaterial(letters.texture, '#5a4a30', 0.35);
   const litLetterMat = letterMaterial(letters.texture, '#fff2d0', 0.1);

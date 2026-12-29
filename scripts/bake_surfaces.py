@@ -39,6 +39,7 @@ SURFACES = {
     # (Wikimedia Commons, Limestone_St_Margarethen_-_austria.jpg, Lysippos, CC0; made into maps by hand)
     'stone': dict(src='commons/leitha', across=0.1876, even=0.9, grey=0.45, metres=0.5, by='commons.wikimedia.org/wiki/File:Limestone_St_Margarethen_-_austria.jpg', crops=[(0.005, 0.005, 0.495, 0.495), (0.505, 0.005, 0.995, 0.495)]),
     'runs': dict(src='ph/blue_plaster_weathered', across=2.0, even=0.5, grey=1.0),
+    'wood': dict(src='ph/rough_wood', across=0.50, even=0.8, grey=0.6),
     'brick': dict(src='ph/red_bricks_04', across=2.5, even=0.7, grey=0.0),
 }
 

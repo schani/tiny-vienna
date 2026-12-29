@@ -97,6 +97,13 @@
   "rough": 0.879,
   "source": "polyhaven.com/a/blue_plaster_weathered"
  },
+ "wood": {
+  "metres": 0.5,
+  "deep": 0.01,
+  "lean": 2.178,
+  "rough": 0.51,
+  "source": "polyhaven.com/a/rough_wood"
+ },
  "brick": {
   "metres": 2.5,
   "deep": 0.013,
