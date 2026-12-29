@@ -285,12 +285,14 @@ export class Pipeline {
           vec3 normal;
           float depth;
           float gloss;
+          /** leaves: they lie too thick for ink and round edges */
+          bool leafy;
         };
 
         /** nearest surface in a pixel */
         Pixel pixel(ivec2 p) {
           p = clamp(p, ivec2(0), ivec2(uResolution) - 1) * uSamples;
-          Pixel o = Pixel(vec3(0.0), 2.0, 0.0);
+          Pixel o = Pixel(vec3(0.0), 2.0, 0.0, false);
           ivec2 at = p;
           for (int y = 0; y < uSamples; y++)
             for (int x = 0; x < uSamples; x++) {
@@ -301,7 +303,8 @@ export class Pipeline {
               }
             }
           vec4 n = texelFetch(tNormal, at, 0);
-          o.normal = normalize(n.rgb * 2.0 - 1.0);
+          o.leafy = dot(abs(n.rgb - 0.5), vec3(1.0)) < 0.02 && n.a > 0.0;
+          o.normal = o.leafy ? vec3(0.0, 0.0, 1.0) : normalize(n.rgb * 2.0 - 1.0);
           o.gloss = 1.0 - n.a;
           return o;
         }
@@ -438,7 +441,7 @@ ${NOOK_AT}
           vec3 raw = colorAt(at);
           vec3 col = raw;
           // the church has real edges, and gets its pictures smoothed over time
-          if (uFoot > 0.5 && uInside < 0.5 && pC.depth < 1.0 && uOutlineStrength > 0.0) col = rounded(place, pC, col);
+          if (uFoot > 0.5 && uInside < 0.5 && pC.depth < 1.0 && !pC.leafy && uOutlineStrength > 0.0) col = rounded(place, pC, col);
 
           if (uWet > 0.0 && uInside < 0.5 && pC.gloss > 0.04 && (pC.depth < 0.9995 || uFoot > 0.5 && pC.depth < 1.0)) {
             // slow ripples
@@ -459,7 +462,7 @@ ${NOOK_AT}
           float rawDepth = pC.depth;
           // Depth thresholds below are tuned for city-scale zoom; close-ups amplify depth so metre-scale sculpture gets ink too.
           float dC = rawDepth * uDepthGain;
-          if (rawDepth < 0.9995 && uFoot < 0.5) {
+          if (rawDepth < 0.9995 && uFoot < 0.5 && !pC.leafy) {
             Pixel pN = pixel(at + ivec2(0, 1));
             Pixel pS = pixel(at - ivec2(0, 1));
             Pixel pE = pixel(at + ivec2(1, 0));
