@@ -1,0 +1,43 @@
+{
+  "title": "Regierungsgebäude",
+  "kicker": "Ludwig Baumann, 1909–1913",
+  "about": "Built from 1909 to 1913 to plans by Ludwig Baumann as the Imperial and Royal Ministry of War, with a front of about 250 metres on the Stubenring. The bronze double-headed eagle over the middle is about 16 metres wide; the heads on the keystones show soldiers of many peoples and times. Several ministries work here today, and the equestrian statue of Field Marshal Radetzky by Caspar von Zumbusch, unveiled in 1892, has stood before the building since 1912.",
+  "at": [
+    985,
+    -410
+  ],
+  "reach": 125,
+  "replaces": [
+    "context-2956",
+    "context-2964",
+    "context-2955",
+    "context-2951",
+    "context-2946",
+    "context-2947",
+    "context-2949",
+    "context-2945",
+    "context-2954",
+    "context-2952",
+    "context-2962",
+    "context-2960",
+    "context-2941",
+    "context-2953",
+    "context-2950",
+    "context-2963",
+    "context-2948",
+    "context-2943",
+    "context-2961",
+    "context-2942",
+    "context-2959",
+    "context-2944",
+    "context-2958",
+    "context-2957"
+  ],
+  "view": {
+    "x": 962,
+    "z": -425,
+    "zoom": 2.9,
+    "azimuth": 262,
+    "tilt": 32
+  }
+}

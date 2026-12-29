@@ -1,0 +1,188 @@
+[
+ {
+  "id": "albertus",
+  "subject": "Saint Albert the Great",
+  "sculptor": "unknown (not found)",
+  "x": 667.01,
+  "z": -320.81,
+  "y": 23.0,
+  "yaw": 231.5,
+  "height": 3.0,
+  "material": "sandstone",
+  "photos": [
+   "dominican-church-vienna.jpg",
+   "wien-dominikanerkirche-front.jpg"
+  ],
+  "note": "The pedestal is part of the landmark and stands empty. North pedestal beside the scroll of the upper storey; the plinth is inscribed with his name. Holds a book, one arm stretched out."
+ },
+ {
+  "id": "thomas",
+  "subject": "Saint Thomas Aquinas",
+  "sculptor": "unknown (not found)",
+  "x": 653.14,
+  "z": -303.35,
+  "y": 23.0,
+  "yaw": 231.5,
+  "height": 3.0,
+  "material": "sandstone",
+  "photos": [
+   "dominican-church-vienna.jpg",
+   "wien-dominikanerkirche-front.jpg"
+  ],
+  "note": "The pedestal is part of the landmark and stands empty. South pedestal beside the scroll of the upper storey; the plinth is inscribed with his name."
+ },
+ {
+  "id": "niche-north",
+  "subject": "Saint in the lower north niche",
+  "sculptor": "unknown (not found)",
+  "x": 666.16,
+  "z": -319.83,
+  "y": 9.09,
+  "yaw": 231.5,
+  "height": 2.8,
+  "material": "sandstone",
+  "photos": [
+   "dominican-church-vienna.jpg",
+   "wien-dominikanerkirche-front.jpg"
+  ],
+  "note": "The pedestal is part of the landmark and stands empty. Name of the saint not established."
+ },
+ {
+  "id": "niche-south",
+  "subject": "Saint in the lower south niche",
+  "sculptor": "unknown (not found)",
+  "x": 653.9,
+  "z": -304.41,
+  "y": 9.09,
+  "yaw": 231.5,
+  "height": 2.8,
+  "material": "sandstone",
+  "photos": [
+   "dominican-church-vienna.jpg",
+   "wien-dominikanerkirche-front.jpg"
+  ],
+  "note": "The pedestal is part of the landmark and stands empty. Name of the saint not established."
+ },
+ {
+  "id": "hyacinthus",
+  "subject": "Saint Hyacinth",
+  "sculptor": "unknown (not found)",
+  "x": 663.02,
+  "z": -316.13,
+  "y": 23.46,
+  "yaw": 231.5,
+  "height": 2.3,
+  "material": "sandstone",
+  "photos": [
+   "dominican-church-vienna.jpg",
+   "wien-dominikanerkirche-front.jpg"
+  ],
+  "note": "The pedestal is part of the landmark and stands empty. North niche of the upper storey."
+ },
+ {
+  "id": "vincentius",
+  "subject": "Saint Vincent Ferrer",
+  "sculptor": "unknown (not found)",
+  "x": 656.79,
+  "z": -308.31,
+  "y": 23.46,
+  "yaw": 231.5,
+  "height": 2.3,
+  "material": "sandstone",
+  "photos": [
+   "dominican-church-vienna.jpg",
+   "wien-dominikanerkirche-front.jpg"
+  ],
+  "note": "The pedestal is part of the landmark and stands empty. South niche of the upper storey."
+ },
+ {
+  "id": "madonna",
+  "subject": "Crowned Madonna with the Child",
+  "sculptor": "unknown (not found)",
+  "x": 659.67,
+  "z": -312.41,
+  "y": 10.77,
+  "yaw": 231.5,
+  "height": 2.0,
+  "material": "sandstone",
+  "photos": [
+   "dominikanerkirche-vienna-june-2006-008.jpg"
+  ],
+  "note": "The pedestal is part of the landmark and stands empty. Shrine above the portal; a rosary hangs from her hand."
+ },
+ {
+  "id": "kneeling-north",
+  "subject": "Kneeling Dominican nun, hand on her breast",
+  "sculptor": "unknown (not found)",
+  "x": 660.29,
+  "z": -314.15,
+  "y": 10.98,
+  "yaw": 231.5,
+  "height": 1.6,
+  "material": "sandstone",
+  "photos": [
+   "dominikanerkirche-vienna-june-2006-008.jpg"
+  ],
+  "note": "Kneels on the north half of the broken gable over the portal, turned towards the Madonna; the level base is part of the landmark."
+ },
+ {
+  "id": "kneeling-south",
+  "subject": "Kneeling Dominican nun, hands folded",
+  "sculptor": "unknown (not found)",
+  "x": 658.11,
+  "z": -311.41,
+  "y": 10.98,
+  "yaw": 231.5,
+  "height": 1.6,
+  "material": "sandstone",
+  "photos": [
+   "dominikanerkirche-vienna-june-2006-008.jpg"
+  ],
+  "note": "Kneels on the south half of the broken gable over the portal, turned towards the Madonna; the level base is part of the landmark."
+ },
+ {
+  "id": "rear-middle",
+  "subject": "Saint on the top of the rear gable",
+  "sculptor": "unknown (not found)",
+  "x": 698.16,
+  "z": -281.18,
+  "y": 34.84,
+  "yaw": 51.5,
+  "height": 2.0,
+  "material": "sandstone",
+  "photos": [
+   "dominikanerkirchedominikanerbastei.jpg"
+  ],
+  "note": "The pedestal is part of the landmark and stands empty. Seen only from below and far away; name not established."
+ },
+ {
+  "id": "rear-north",
+  "subject": "Angel on the north end of the rear gable",
+  "sculptor": "unknown (not found)",
+  "x": 700.24,
+  "z": -283.8,
+  "y": 33.12,
+  "yaw": 51.5,
+  "height": 1.7,
+  "material": "sandstone",
+  "photos": [
+   "dominikanerkirchedominikanerbastei.jpg"
+  ],
+  "note": "The pedestal is part of the landmark and stands empty. Seems to be winged; seen only from below and far away."
+ },
+ {
+  "id": "rear-south",
+  "subject": "Angel on the south end of the rear gable",
+  "sculptor": "unknown (not found)",
+  "x": 696.07,
+  "z": -278.56,
+  "y": 33.12,
+  "yaw": 51.5,
+  "height": 1.7,
+  "material": "sandstone",
+  "photos": [
+   "dominikanerkirchedominikanerbastei.jpg"
+  ],
+  "note": "The pedestal is part of the landmark and stands empty. Seems to be winged; seen only from below and far away."
+ }
+]

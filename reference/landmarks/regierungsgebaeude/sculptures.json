@@ -1,0 +1,244 @@
+[
+ {
+  "id": "eagle",
+  "subject": "Double-headed eagle with spread wings over trophies, flags, helmets and a hanging garland",
+  "sculptor": "Wilhelm Hejda",
+  "x": 955.29,
+  "z": -425.14,
+  "y": 31.7,
+  "yaw": 260.1,
+  "height": 9.4,
+  "material": "bronze, dark with green patina",
+  "photos": [
+   "wien-kriegsministerium-5955.jpg",
+   "wien-01-kriegsministerium-b.jpg",
+   "ehemaliges-k-u-k-kriegsministerium-fassadendetai.jpg",
+   "wien-regierungsgebaude-stubenring-1.jpg",
+   "20260417-regierungsgebaude.jpg"
+  ],
+  "note": "Stands against the parapet over the middle of the front (parapet modelled, face at this x/z, top 34.5; copper roof about 3 m behind). Two heads looking outwards, wings raised in a flat V, about 15.3 m from tip to tip; under it draped captured flags, two plumed helmets, axes and wreaths; garland about 19.6 m wide that ends in two hanging tails 3 m long (y 31.7 to 34.7). Feet at about y 34.9, wing tips 41.1."
+ },
+ {
+  "id": "group-north-left",
+  "subject": "Warrior with helmet among captured arms",
+  "sculptor": "unknown (not found)",
+  "x": 961.01,
+  "z": -458.22,
+  "y": 35.15,
+  "yaw": 259.8,
+  "height": 3.5,
+  "material": "bronze, green",
+  "photos": [
+   "wien-01-kriegsministerium-a.jpg",
+   "wien-regierungsgebaude-2.jpg",
+   "wien-regierungsgebaude-stubenring-1.jpg",
+   "regierungsgebaude-panoramio-3.jpg"
+  ],
+  "note": "On the shoulder of the attic beside the gable; standing or striding soldier with weapons, shields and wreaths heaped at the outer side, about 4 m wide."
+ },
+ {
+  "id": "group-north-right",
+  "subject": "Warrior with helmet among captured arms",
+  "sculptor": "unknown (not found)",
+  "x": 958.78,
+  "z": -445.82,
+  "y": 35.15,
+  "yaw": 259.8,
+  "height": 3.5,
+  "material": "bronze, green",
+  "photos": [
+   "wien-01-kriegsministerium-a.jpg",
+   "wien-regierungsgebaude-2.jpg",
+   "wien-regierungsgebaude-stubenring-1.jpg",
+   "regierungsgebaude-panoramio-3.jpg"
+  ],
+  "note": "On the shoulder of the attic beside the gable; standing or striding soldier with weapons, shields and wreaths heaped at the outer side, about 4 m wide."
+ },
+ {
+  "id": "gable-north",
+  "subject": "Relief of fighting and mourning figures round a standing figure",
+  "sculptor": "unknown (not found)",
+  "x": 958.86,
+  "z": -452.2,
+  "y": 30.8,
+  "yaw": 259.8,
+  "height": 4.0,
+  "material": "pale stone or stucco, like the wall",
+  "photos": [
+   "wien-regierungsgebaude-stubenring-1.jpg",
+   "wien-01-kriegsministerium-a.jpg",
+   "regierungsgebaude-panoramio-3.jpg"
+  ],
+  "note": "High relief that fills the triangle of the gable: 13 m wide, 4 m high in the middle, up to about 0.6 m deep. The gable and its cornice are modelled, the field is plain."
+ },
+ {
+  "id": "group-south-left",
+  "subject": "Warrior with helmet among captured arms",
+  "sculptor": "unknown (not found)",
+  "x": 951.46,
+  "z": -404.56,
+  "y": 35.15,
+  "yaw": 260.2,
+  "height": 3.5,
+  "material": "bronze, green",
+  "photos": [
+   "wien-01-kriegsministerium-a.jpg",
+   "wien-regierungsgebaude-2.jpg",
+   "wien-regierungsgebaude-stubenring-1.jpg",
+   "regierungsgebaude-panoramio-3.jpg"
+  ],
+  "note": "On the shoulder of the attic beside the gable; standing or striding soldier with weapons, shields and wreaths heaped at the outer side, about 4 m wide."
+ },
+ {
+  "id": "group-south-right",
+  "subject": "Warrior with helmet among captured arms",
+  "sculptor": "unknown (not found)",
+  "x": 949.32,
+  "z": -392.14,
+  "y": 35.15,
+  "yaw": 260.2,
+  "height": 3.5,
+  "material": "bronze, green",
+  "photos": [
+   "wien-01-kriegsministerium-a.jpg",
+   "wien-regierungsgebaude-2.jpg",
+   "wien-regierungsgebaude-stubenring-1.jpg",
+   "regierungsgebaude-panoramio-3.jpg"
+  ],
+  "note": "On the shoulder of the attic beside the gable; standing or striding soldier with weapons, shields and wreaths heaped at the outer side, about 4 m wide."
+ },
+ {
+  "id": "gable-south",
+  "subject": "Relief of fighting and mourning figures round a standing figure",
+  "sculptor": "unknown (not found)",
+  "x": 949.36,
+  "z": -398.53,
+  "y": 30.8,
+  "yaw": 260.2,
+  "height": 4.0,
+  "material": "pale stone or stucco, like the wall",
+  "photos": [
+   "wien-regierungsgebaude-stubenring-1.jpg",
+   "wien-01-kriegsministerium-a.jpg",
+   "regierungsgebaude-panoramio-3.jpg"
+  ],
+  "note": "High relief that fills the triangle of the gable: 13 m wide, 4 m high in the middle, up to about 0.6 m deep. The gable and its cornice are modelled, the field is plain."
+ },
+ {
+  "id": "portal-north-left",
+  "subject": "Seated warrior with sword",
+  "sculptor": "unknown (not found)",
+  "x": 956.14,
+  "z": -438.39,
+  "y": 10.25,
+  "yaw": 260.1,
+  "height": 2.5,
+  "material": "warm limestone",
+  "photos": [
+   "wien-01-kriegsministerium-g.jpg",
+   "wien-stubenring-12-nr1-regierungsgebaeude-2009-g.jpg",
+   "wien-regierungsgebaude-stubenring-1.jpg"
+  ],
+  "note": "Sits on the outer round piece of the broken gable over the portal, one leg hanging down in front; ancient armour. The two of a portal turn slightly towards each other."
+ },
+ {
+  "id": "portal-north-right",
+  "subject": "Seated warrior with round shield",
+  "sculptor": "unknown (not found)",
+  "x": 955.25,
+  "z": -433.27,
+  "y": 10.25,
+  "yaw": 260.1,
+  "height": 2.5,
+  "material": "warm limestone",
+  "photos": [
+   "wien-01-kriegsministerium-g.jpg",
+   "wien-stubenring-12-nr1-regierungsgebaeude-2009-g.jpg",
+   "wien-regierungsgebaude-stubenring-1.jpg"
+  ],
+  "note": "Sits on the outer round piece of the broken gable over the portal, one leg hanging down in front; ancient armour. The two of a portal turn slightly towards each other."
+ },
+ {
+  "id": "portal-south-left",
+  "subject": "Seated warrior with sword",
+  "sculptor": "unknown (not found)",
+  "x": 952.49,
+  "z": -417.51,
+  "y": 10.25,
+  "yaw": 260.1,
+  "height": 2.5,
+  "material": "warm limestone",
+  "photos": [
+   "wien-01-kriegsministerium-g.jpg",
+   "wien-stubenring-12-nr1-regierungsgebaeude-2009-g.jpg",
+   "wien-regierungsgebaude-stubenring-1.jpg"
+  ],
+  "note": "Sits on the outer round piece of the broken gable over the portal, one leg hanging down in front; ancient armour. The two of a portal turn slightly towards each other."
+ },
+ {
+  "id": "portal-south-right",
+  "subject": "Seated warrior with round shield",
+  "sculptor": "unknown (not found)",
+  "x": 951.59,
+  "z": -412.39,
+  "y": 10.25,
+  "yaw": 260.1,
+  "height": 2.5,
+  "material": "warm limestone",
+  "photos": [
+   "wien-01-kriegsministerium-g.jpg",
+   "wien-stubenring-12-nr1-regierungsgebaeude-2009-g.jpg",
+   "wien-regierungsgebaude-stubenring-1.jpg"
+  ],
+  "note": "Sits on the outer round piece of the broken gable over the portal, one leg hanging down in front; ancient armour. The two of a portal turn slightly towards each other."
+ },
+ {
+  "id": "radetzky",
+  "subject": "Equestrian statue of Field Marshal Radetzky, right arm stretched out",
+  "sculptor": "Caspar von Zumbusch",
+  "x": 940.4,
+  "z": -428.4,
+  "y": 5.85,
+  "yaw": 260.1,
+  "height": 5.0,
+  "material": "bronze, green patina",
+  "photos": [
+   "wien-stubenring-12-nr1-regierungsgebaeude-2009-g.jpg",
+   "wien-regierungsgebaude-1.jpg",
+   "regierungsgebaude-panoramio-3.jpg"
+  ],
+  "note": "Base modelled (plate 5.0 x 2.3 m). Horse stands with all hooves down and looks to the Ring (west); plumed hat, baton arm raised forward to the right."
+ },
+ {
+  "id": "fountain-eagle-north",
+  "subject": "Eagle with raised wings on a capital",
+  "sculptor": "unknown (not found)",
+  "x": 945.1,
+  "z": -456.4,
+  "y": 9.0,
+  "yaw": 260.1,
+  "height": 2.0,
+  "material": "bronze, green",
+  "photos": [
+   "wien-01-kriegsministerium-a.jpg",
+   "regierungsgebaude-panoramio-3.jpg"
+  ],
+  "note": "On the modelled column of the fountain; wings spread upwards, span about 2.6 m."
+ },
+ {
+  "id": "fountain-eagle-south",
+  "subject": "Eagle with raised wings on a capital",
+  "sculptor": "unknown (not found)",
+  "x": 935.9,
+  "z": -402.2,
+  "y": 9.0,
+  "yaw": 260.1,
+  "height": 2.0,
+  "material": "bronze, green",
+  "photos": [
+   "wien-01-kriegsministerium-a.jpg",
+   "regierungsgebaude-panoramio-3.jpg"
+  ],
+  "note": "On the modelled column of the fountain; wings spread upwards, span about 2.6 m."
+ }
+]

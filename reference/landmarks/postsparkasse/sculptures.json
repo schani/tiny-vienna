@@ -1,0 +1,20 @@
+[
+ {
+  "id": "attic-south",
+  "subject": "Winged woman (Victory or guardian figure) holding up two wreaths",
+  "sculptor": "Othmar Schimkowitz",
+  "x": 829.45, "z": -417.1, "y": 26.05, "yaw": 88.3, "height": 4.3,
+  "material": "cast aluminium, weathered dark grey",
+  "photos": ["postsparkasse-otto-wagner-engel-othmar-schimkowi.jpg", "wien-postsparkasse-12-otto-wagner-2009-gje.jpg", "2002-07-wien-postsparkasse-otto-wagner-biberstr.jpg"],
+  "note": "Stands upright on the low block at the left end of the attic (seen from the square), facing the square. Both arms raised, a wreath in each hand; long plaits, fringed cape, robe in straight folds to the feet. The single visible wing lies as a flat relief against the wall towards the middle of the front, about 2.6 m wide; the wall slab behind it is modelled (top 28.35)."
+ },
+ {
+  "id": "attic-north",
+  "subject": "Winged woman (Victory or guardian figure) holding up two wreaths, mirror image of the southern one",
+  "sculptor": "Othmar Schimkowitz",
+  "x": 830.28, "z": -445.55, "y": 26.05, "yaw": 88.3, "height": 4.3,
+  "material": "cast aluminium, weathered dark grey",
+  "photos": ["postsparkasse-otto-wagner-frontansicht-wien-1010.jpg"],
+  "note": "Mirror image of attic-south: wing towards the middle of the front."
+ }
+]

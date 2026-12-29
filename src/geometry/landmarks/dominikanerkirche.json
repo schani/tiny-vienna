@@ -1,0 +1,9 @@
+{
+  "title": "Dominican Church",
+  "kicker": "Early Baroque, 1631–1634",
+  "about": "The Dominican Church of St Maria Rotunda was built from 1631 and consecrated in 1634 close behind the old city wall, whose bastion took the friars' name. The front follows Roman churches of the early Baroque; its inscription names the Virgin of the Rosary. The priory beside it is still home to Dominican friars, who came to Vienna in 1226.",
+  "at": [674, -287],
+  "reach": 62,
+  "replaces": ["context-2646", "context-2935", "context-2931", "context-2644", "context-2645", "context-2934", "context-2933", "context-2647", "context-2932", "context-2641", "context-2930", "context-3157", "context-2929", "context-2640"],
+  "view": { "x": 667, "z": -297, "zoom": 4, "azimuth": 238, "tilt": 24 }
+}
