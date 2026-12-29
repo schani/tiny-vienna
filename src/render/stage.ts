@@ -250,7 +250,8 @@ export class Stage {
   }
 
   strip(piece: string): void {
-    this.detail.strip(piece);
+    const { near, clear } = this.onFoot;
+    if (this.detail.strip(piece).some((m) => near.includes(m) || clear.includes(m))) this.onFoot.key = '';
   }
 
   /** A picture gets other pixels. `seen`: whether the view shows the difference. */
@@ -826,7 +827,7 @@ export class Stage {
   private readonly close = new THREE.PerspectiveCamera();
   private readonly beyond = new THREE.PerspectiveCamera();
   private readonly outlook = new THREE.PerspectiveCamera();
-  private readonly onFoot = { key: '', near: [] as THREE.Mesh[], far: [] as THREE.Mesh[], small: [] as THREE.Mesh[], clear: [] as THREE.Mesh[] };
+  private readonly onFoot = { key: '', arrived: 0, at: 0, near: [] as THREE.Mesh[], far: [] as THREE.Mesh[], small: [] as THREE.Mesh[], clear: [] as THREE.Mesh[] };
 
   /** Everything within reach of somebody at `eye` who looks along (fx, fz): large things further away than small ones. */
   streetArea(eye: THREE.Vector3, fx: number, fz: number): Area {
@@ -935,9 +936,10 @@ export class Stage {
       me.key = '';
       return this.gather(-1, null).filter((m) => m.castShadow && !carved(m));
     });
-    const key = `${spot.x} ${spot.z} ${turn.toFixed(2)} ${this.shape} ${detail.arrived()} ${within} ${finer}`;
-    if (key !== me.key) {
-      me.key = key;
+    const key = `${spot.x} ${spot.z} ${turn.toFixed(2)} ${this.shape} ${within} ${finer}`;
+    // after a start or a turn fine shapes come one per frame for a minute; to list the view anew takes longer than to draw it
+    if (key !== me.key || (detail.arrived() !== me.arrived && performance.now() - me.at > 400)) {
+      Object.assign(me, { key, arrived: detail.arrived(), at: performance.now() });
       const ahead = this.streetArea(spot, Math.sin(turn), Math.cos(turn));
       const through = within ? indoors.outlook(spot, 4.5) : ALL;
       const inside: Area = (x, z, r) => ahead(x, z, r) && through(x, z, r);
