@@ -100,8 +100,8 @@ function faults(plan: FrontPlan, home: string): string[] {
       });
     });
     const rows = plan.rows.filter((r) => !r.lines || r.lines.includes(k)).sort((a, b) => a.y[0] - b.y[0]);
-    if (rows[0].y[0] > plan.shop + 0.05) out.push(`line ${k}: hole between shop (${plan.shop}) and the first storey (${rows[0].y[0]})`);
-    rows.slice(1).forEach((r, j) => { const d = r.y[0] - rows[j].y[1]; if (d > 0.05) out.push(`line ${k}: hole between ${rows[j].y[1]} and ${r.y[0]}`); if (d < -0.05) out.push(`line ${k}: storeys overlap between ${r.y[0]} and ${rows[j].y[1]}`); });
+    if (rows[0].y[0] > plan.shop + 0.05 && !plan.open) out.push(`line ${k}: hole between shop (${plan.shop}) and the first storey (${rows[0].y[0]})`);
+    rows.slice(1).forEach((r, j) => { const d = r.y[0] - rows[j].y[1]; if (d > 0.05 && !(plan.open && !j && rows[0].y[1] <= 0)) out.push(`line ${k}: hole between ${rows[j].y[1]} and ${r.y[0]}`); if (d < -0.05) out.push(`line ${k}: storeys overlap between ${r.y[0]} and ${rows[j].y[1]}`); });
   });
   for (const o of plan.members) {
     if (o.is === 'piece' && !PIECES[o.name]) out.push(`no piece called ${o.name}`);

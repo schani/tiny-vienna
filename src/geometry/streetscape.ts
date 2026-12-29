@@ -3,6 +3,7 @@ import { breath, due } from '../render/breath';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bush, hedge, plantMat } from './trees';
 import { setShapes } from '../render/detail';
+import { mark } from '../render/shading';
 import { CLOSE, instanced, instancedM, Kit, still, type P3, type Xf } from './kit';
 import { namePlates, printMat, printSheet, type Print } from './prints';
 import { terraceLevel } from './terrace';
@@ -118,6 +119,35 @@ function gy(x: number, z: number): number {
 }
 
 const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.12 });
+const linen = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
+mark(linen, 'G_CLEAN');
+/** A square cloth over a table: `half` its width, hanging down by `drop`, in folds and lower at the corners; the top lies at 0. */
+function drape(half: number, drop: number, n: number): THREE.BufferGeometry {
+  const at: number[] = [0, 0, 0], index: number[] = [], fine = n > 12;
+  // out from the edge of the table, down, and how deep the folds are there
+  const rings = fine ? [[-0.006, 0, 0], [0.004, -0.008, 0], [0.012, -0.35, 0.35], [0.02, -0.7, 0.75], [0.026, -1, 1]] : [[0, 0, 0], [0.02, -1, 0]];
+  for (const [out, down, deep] of rings)
+    for (let i = 0; i < n; i++) {
+      const a = ((i + 0.5) / n) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), corner = Math.min(Math.abs(c), Math.abs(s)) / Math.max(Math.abs(c), Math.abs(s));
+      // a square with rounded corners
+      const r = half / Math.max(Math.abs(c), Math.abs(s), (Math.abs(c) + Math.abs(s)) * 0.735);
+      const fold = deep * (0.007 * Math.sin(a * 17 + 1.3) + 0.005 * Math.sin(a * 29) + 0.04 * corner ** 6), h = Math.abs(down) < 0.02 ? down : down * drop * (1 + 0.3 * corner ** 4);
+      at.push(c * (r + out + fold), h, s * (r + out + fold));
+    }
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    index.push(0, 1 + j, 1 + i);
+    for (let k = 0; k + 1 < rings.length; k++) {
+      const p = 1 + k * n + i, q = 1 + k * n + j;
+      index.push(p, q, p + n, q, q + n, p + n);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return g;
+}
 /** open shapes seen from inside */
 const hoodMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.12, side: THREE.DoubleSide });
 const flatMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0.0 });
@@ -1623,10 +1653,10 @@ function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (
   instanced(group, new Kit().turn([[0.21, 0], [0.21, 0.012], [0.08, 0.035], [0.028, 0.06], [0.026, 0.7], [0.07, 0.72]], C.chair).pad(0.68, 0.028, 0.68, 0.012, C.tableTop, 0, 0.735, 0)
     // coffee and a glass of water for two
     .cyl(0.075, 0.05, 0.012, '#f1eee6', -0.2, 0.756, 0.05).cyl(0.04, 0.028, 0.05, '#f1eee6', -0.2, 0.787, 0.05).cyl(0.034, 0.034, 0.004, '#4a2c1a', -0.2, 0.813, 0.05).cyl(0.03, 0.026, 0.1, '#cfdcdf', -0.18, 0.8, -0.1)
-    .cyl(0.075, 0.05, 0.012, '#f1eee6', 0.2, 0.756, -0.05).cyl(0.04, 0.028, 0.05, '#f1eee6', 0.2, 0.787, -0.05).cyl(0.034, 0.034, 0.004, '#4a2c1a', 0.2, 0.813, -0.05).cyl(0.03, 0.026, 0.1, '#cfdcdf', 0.18, 0.8, 0.1), bodyMat, tables, true, 'sg-tables');
-  // white cloth to the knees over a table for four
-  instanced(group, new Kit().pad(0.9, 0.03, 0.9, 0.012, '#f3f1ea', 0, 0.75, 0).box(0.9, 0.24, 0.012, '#e6e3da', 0, 0.63, 0.445).box(0.9, 0.24, 0.012, '#e6e3da', 0, 0.63, -0.445).box(0.012, 0.24, 0.9, '#e6e3da', 0.445, 0.63, 0).box(0.012, 0.24, 0.9, '#e6e3da', -0.445, 0.63, 0)
-    .turn([[0.24, 0], [0.24, 0.02], [0.03, 0.05], [0.03, 0.74]], C.chair).cyl(0.036, 0.026, 0.13, '#cfdcdf', 0.05, 0.83, 0.06).cyl(0.075, 0.05, 0.012, '#d9d5cb', 0.24, 0.772, 0.1).cyl(0.075, 0.05, 0.012, '#d9d5cb', -0.24, 0.772, -0.1), bodyMat, cloths, true, 'sg-cloths');
+    .cyl(0.075, 0.05, 0.012, '#f1eee6', 0.2, 0.756, -0.05).cyl(0.04, 0.028, 0.05, '#f1eee6', 0.2, 0.787, -0.05).cyl(0.034, 0.034, 0.004, '#4a2c1a', 0.2, 0.813, -0.05).cyl(0.03, 0.026, 0.1, '#cfdcdf', 0.18, 0.8, 0.1), linen, tables, true, 'sg-tables');
+  // white cloth to the knees over a table for four, washed every week: no dust of the street on it
+  instanced(group, new Kit().add(drape(0.45, 0.24, 52), '#e9e7e1', 0, 0.765, 0, 0, 0, 0, 1, 1, 1, drape(0.45, 0.24, 8))
+    .turn([[0.24, 0], [0.24, 0.02], [0.03, 0.05], [0.03, 0.74]], C.chair).cyl(0.036, 0.026, 0.13, '#cfdcdf', 0.05, 0.83, 0.06).cyl(0.075, 0.05, 0.012, '#d9d5cb', 0.24, 0.772, 0.1).cyl(0.075, 0.05, 0.012, '#d9d5cb', -0.24, 0.772, -0.1), linen, cloths, true, 'sg-cloths');
   // anthracite metal armchair with a slatted back (kohlmarkt/furn-7.jpg)
   const metal = new Kit().pad(0.43, 0.022, 0.42, 0.01, '#4a4643', 0, 0.45, 0);
   for (const x of [-0.2, 0.2]) {

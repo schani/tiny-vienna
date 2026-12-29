@@ -1,3 +1,4 @@
+import type { Awning, Banner, Flag } from './cloth';
 import type { Sign } from './signs';
 import type { Mat, Part } from '../heroes/iconicKit';
 
@@ -71,6 +72,10 @@ export type FrontMember = { line?: number | number[]; m?: string } & (
   | { is: 'text'; s: string; at: number; y: number; h: number; plate?: string; z?: number }
   /** a board that stands out over the street, its middle at y; see signs.ts */
   | { is: 'sign'; at: number; y: number; z?: number; sign: Sign }
+  /** cloth over the street, see cloth.ts: `y` is the upper edge of an awning or a banner and the foot of a flag's pole */
+  | { is: 'awning'; at?: number[]; w?: number; over?: Span; y: number; z?: number; awning: Awning }
+  | { is: 'flag'; at: number[]; y: number; z?: number; flag: Flag }
+  | { is: 'banner'; at: number[]; y: number; z?: number; banner: Banner }
   | { is: 'shield' | 'rosette' | 'mask' | 'wreath'; at: number[]; y: number; w: number; h: number; z?: number }
   | { is: 'frieze'; y: Span; over?: Span; motif: 'tendril' | 'rosettes' | 'triglyphs' | 'flutes' | 'panels' | 'waves'; step?: number; z?: number }
   | { is: 'panel'; at: number[]; w: number; y: Span; d?: number }
@@ -99,6 +104,10 @@ export interface FrontPlan {
   photos: string[];
   /** top of the shop zone, where this front begins */
   shop: number;
+  /** the ground floor is drawn by pieces of this front, `shop` is -1: `check` does not ask for storeys there */
+  open?: boolean;
+  /** edges where pieces of this front draw the ground floor: no shops from shopfronts.ts there, the other edges keep theirs */
+  bare?: number[];
   /** its upper end; higher walls of the roof model stay plain */
   top: number;
   /** height above which the roof model shows only a tower that this front brings itself */

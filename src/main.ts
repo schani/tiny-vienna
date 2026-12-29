@@ -971,7 +971,9 @@ async function init() {
   await covered;
   go();
   const roofOf = roofKeys(allBuildings);
-  const byPlan = (i: number): boolean => !skip.has(i) && !WALKS.some((w) => w.open.some((ring) => ring.some(([x, z]) => footprints.at(x, z).includes(i))));
+  // a house somebody can walk through does not hide what lies behind it
+  const passable = new Set(WALKS.flatMap((w) => w.open.flatMap((ring) => ring.flatMap(([x, z]) => footprints.at(x, z)))));
+  const byPlan = (i: number): boolean => !skip.has(i) && !passable.has(i);
   painter.horizon = params.has('allhouses') ? null : new Horizon(raisedBuildings, byPlan, (i) => roofs?.models.get(roofOf[i])?.outline[0]?.map((e) => buildingBase(i) + Math.min(...e.spans.flatMap((s) => [s.ya, s.yb]))) ?? null);
   const makeStands = (ahead?: Area) => sections.standIns(allBuildings, (i) => ({ wall: facades[allBuildings[i].id]?.wall, roof: roofTone(roofs, roofOf[i]) }), ahead);
   /** What has to stand before the city opens, if a picture covers the rest: metres up the screen from its middle. */

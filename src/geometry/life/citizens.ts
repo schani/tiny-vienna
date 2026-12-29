@@ -61,6 +61,11 @@ bool folkCorner( out vec3 p, out vec3 n ) {
   // no strands stick out of a powdered wig
   bool wig = ( iLookB.w >> ${WIG} & 1u ) == 1u;
   if ( wig && layer == 2 ) return false;
+#ifdef NO_STRANDS
+  if ( layer == 2 ) return false;
+#endif
+  // strips of hair take the light as one round head of it, not each as a card
+  if ( layer == 2 ) n = normalize( mix( n * sign( dot( n, p - vec3( 0.0, c.y + 0.15, c.z + 0.03 ) ) + 1e-5 ), normalize( p - vec3( 0.0, c.y + 0.15, c.z + 0.03 ) ), 0.85 ) );
   aBone = vec4( float( part ), float( v.w >> 4 & 4095u ) / 1300.0, 0.0, 0.0 );
   // a: hip, half width of hips, knee, ankle; b: shoulder, elbow; c: wrist, neck
   if ( part == 0 ) aChain = vec4( a.x, 0.0, 0.0, 0.0 );
@@ -108,6 +113,8 @@ let made: Looks[] | null = null;
 export function citizenLooks(bones: string, uNow: THREE.IUniform, shade: (name: string, pose: string, call: string, own: Record<string, THREE.IUniform>) => THREE.Material): Looks[] {
   return (made ??= [0, 1, 2].map((fine) => {
     const own = { ...uniforms, uNow, uFine: { value: fine } }, pose = `${bones}`;
+    // strands float over the head and would throw blocks of shade on the hair below; the head throws that of the hair as well
+    const cast = `#define NO_STRANDS\n${pose}`;
     const call = 'vec3 bP, objectNormal;\nif ( folkCorner( bP, objectNormal ) ) bPose( bP, objectNormal ); else bP = vec3( 0.0, -1e4, 0.0 );';
     const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.74, metalness: 0, side: THREE.DoubleSide });
     mark(m, 'G_CLEAN', 'G_NO_SNOW');
@@ -119,16 +126,18 @@ export function citizenLooks(bones: string, uNow: THREE.IUniform, shade: (name: 
         .replace('#include <begin_vertex>', 'vec3 transformed = bP;');
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>\n${LOOKS}varying float vFade;`)
-        .replace('#include <color_fragment>', `if ( vFade > 0.0 && fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) ) < vFade ) discard;\n${DRESSED}`);
+        .replace('#include <color_fragment>', `if ( vFade > 0.0 && fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) ) < vFade ) discard;\n${DRESSED}`)
+        // hair looks out of the head on either side of a strip
+        .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif ( vWho.y > 1.5 ) { normal *= faceDirection; nonPerturbedNormal = normal; }');
     };
     m.customProgramCacheKey = () => 'tiny-wien-citizen';
     const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
     depth.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, own);
-      shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${pose}`).replace('#include <begin_vertex>', `${call}\nvec3 transformed = bP;`);
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${cast}`).replace('#include <begin_vertex>', `${call}\nvec3 transformed = bP;`);
     };
     depth.customProgramCacheKey = () => 'tiny-wien-citizen-depth';
-    return { material: m, depth, shade: shade(`citizens-${fine}`, pose, 'if ( folkCorner( p, n ) ) bPose( p, n ); else p = vec3( 0.0, -1e4, 0.0 );', own) };
+    return { material: m, depth, shade: shade(`citizens-${fine}`, cast, 'if ( folkCorner( p, n ) ) bPose( p, n ); else p = vec3( 0.0, -1e4, 0.0 );', own) };
   }));
 }
 
