@@ -52,6 +52,8 @@ export const PAVING = {
   steffl: { course: 0.56, length: 0.7, stray: [0.2, 0.33], joint: 0.007, worn: 0.015, round: 0.021, crown: 0.005, deep: 0.022, sunk: 0.01, lean: 0.01, wander: 0.013, tones: ['#83837e', '#7f7f7a', '#868680', '#7c7c77', '#6f6e6b', '#82827c', '#625f5c', '#7e7e78'], bed: '#6a6762', moss: 0.14, old: 0.6, dirt: 1 },
   /** concrete pavers */
   paver: { course: 0.2, length: 0.4, stray: [0.03, 0.05], joint: 0.006, worn: 0.014, round: 0.016, crown: 0.005, deep: 0.013, sunk: 0.006, lean: 0.022, wander: 0.014, tones: ['#aba69d', '#a19d94', '#b0aba2', '#a39e95', '#a8a39a', '#9b978e', '#ada89f', '#a6a299'], bed: '#5f5b53', moss: 0.45, old: 0.5, dirt: 0.8 },
+  /** slabs of concrete a river runs over, or walkers beside it (reference/landmarks/wienfluss) */
+  lining: { course: 2.4, length: 3.5, stray: [0.03, 0.06], joint: 0.016, worn: 0.03, round: 0.03, crown: 0.005, deep: 0.02, sunk: 0.012, lean: 0.006, wander: 0.012, tones: ['#a09a8e', '#98927f', '#a69f92', '#938d80', '#9e9789', '#8e887b', '#a39c8d', '#999284'], bed: '#57523f', moss: 0.8, old: 0.9, dirt: 1 },
 } satisfies Record<string, Paving>;
 
 /** mended patches, cracks and sealed seams, chippings */

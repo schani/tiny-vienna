@@ -1,0 +1,9 @@
+{
+  "title": "Kleines Haus der Kunst",
+  "kicker": "Former Austrian Travel Agency, Friedrichstraße 7",
+  "about": "Built in 1922-23 by Heinrich Schmid and Hermann Aichinger, pupils of Otto Wagner, as the head office of the Österreichisches Verkehrsbureau, the state travel agency. Low wings with arched corner porches flank the main block, tall windows between pilasters light the former ticket hall. The old name still runs in raised letters along the front.",
+  "at": [-266, 670],
+  "reach": 28,
+  "replaces": ["context-1656", "context-1657", "context-1658"],
+  "view": { "x": -264, "z": 672, "zoom": 5, "azimuth": 60, "tilt": 30 }
+}

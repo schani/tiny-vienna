@@ -59,8 +59,8 @@ export interface RoadsDetail {
     disc?: number[];
     ramps?: Ramp[];
     rampHoles?: number[][];
-    /** the base of the map: ground without the holes, sides, rim (scripts/ramps.py) */
-    plate?: { sheet: number[][][]; side: number[][]; rim: number[][] };
+    /** the base of the map: ground without the holes, sides and ledge in pieces with the river they go along, or -1 (scripts/ramps.py) */
+    plate?: { sheet: number[][][]; side: number[][]; rim: number[][]; rivers?: Array<{ axis: Pt2[]; edge: Pt2[][] }> };
   };
 }
 
@@ -103,6 +103,8 @@ interface Surf {
   holes: Pt2[][];
   bb: [number, number, number, number];
   key: string;
+  /** its shade hangs on this point */
+  shade: Pt2;
 }
 
 class SurfaceIndex {
@@ -262,7 +264,7 @@ async function survey(detail: RoadsDetail, data: CityData, tile: Tile | null) {
       const street = Math.hypot(cx - STEFFL[0], cz - STEFFL[1]) < 95 ? 'steffl' : namedStreetAt(cx, cz);
       if (street) key = street;
     }
-    surfs.push({ t, m, y, ang: a, outer, holes: holeFlats.map(unflat), bb: [x0, z0, x1, z1], key });
+    surfs.push({ t, m, y, ang: a, outer, holes: holeFlats.map(unflat), bb: [x0, z0, x1, z1], key, shade: (rec as { shade?: Pt2 }).shade ?? outer[0] });
   }
   const index = new SurfaceIndex(surfs);
   const ramps = detail.features.ramps ?? [];
@@ -367,7 +369,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
       for (const [x, z] of eased(h)) flat.push(x, z);
     }
     const idx = earcut(flat, holeIdx.length ? holeIdx : undefined, 2);
-    const h = hash(s.outer[0][0], s.outer[0][1]);
+    const h = hash(...s.shade);
     let tint = (0.95 + h * 0.1) * (LIFT[s.key] ?? 1.04);
     if (s.m === 'RA') tint *= 1.04;
     if (s.key === 'asphalt' && s.t === 'TR') tint *= 0.97;

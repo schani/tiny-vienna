@@ -60,6 +60,13 @@ const MEASURED: Record<string, { h: number; minH?: number; roofH?: number; glass
   [contextId(750)]: { h: 4.5 },
   [contextId(888)]: { h: 6 },
   [contextId(893)]: { h: 4 },
+  // low additions that the model gives the neighbour's roof
+  [contextId(383)]: { h: 8.8 },
+  [contextId(1051)]: { h: 5.3 },
+  [contextId(1282)]: { h: 5.1 },
+  [contextId(1738)]: { h: 7.8 },
+  [contextId(2065)]: { h: 7.4 },
+  [contextId(2169)]: { h: 7.4 },
   w1341301686: { h: 5 },
   w185905036: { h: 4.7 },
   // shops of one storey against the Augustinian church's long side

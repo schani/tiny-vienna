@@ -1,0 +1,9 @@
+{
+  "title": "Orendihof",
+  "kicker": "Fleischmarkt 3 and 5",
+  "about": "Arthur Baron built the Orendihof in 1909 and 1910 together with the Residenzpalast next door. Bronze oriels hang between travertine pillars with carved capitals, under two white storeys and a curved gable. The plain house at Fleischmarkt 5 belongs to the same block.",
+  "at": [485, -534],
+  "reach": 28,
+  "replaces": ["context-110", "context-739", "context-123", "context-124"],
+  "view": { "x": 482, "z": -524, "zoom": 6, "azimuth": 200, "tilt": 35 }
+}

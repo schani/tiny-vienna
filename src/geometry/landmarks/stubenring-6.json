@@ -1,0 +1,9 @@
+{
+  "title": "Stubenring 6",
+  "kicker": "Corner of Georg-Coch-Platz",
+  "about": "White corner house of the years around 1900 with a round corner, tall columns, iron balconies and a zinc dome that ends in an iron crown. The Café Ministerium, named after the former War Ministry across the Ring, is in its ground floor.",
+  "at": [893, -455],
+  "reach": 28,
+  "replaces": ["context-2975"],
+  "view": { "x": 898, "z": -451, "zoom": 5, "azimuth": 35, "tilt": 30 }
+}

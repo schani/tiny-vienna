@@ -216,6 +216,8 @@ function materials(): [THREE.MeshStandardMaterial, THREE.MeshDepthMaterial] {
   rideUniforms.uAtlasKind.value = kind;
   material = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
   mark(material, 'G_CLEAN', 'G_NO_SNOW');
+  // the underbody alone is so close to the road that the bias of the shadow lets stripes of sun through
+  material.shadowSide = THREE.DoubleSide;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, lifeUniforms, rideUniforms);
     shader.vertexShader = vertex(shader.vertexShader, true, plate, dest);

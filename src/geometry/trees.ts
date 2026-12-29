@@ -166,7 +166,7 @@ let green: THREE.MeshStandardMaterial | undefined;
 export function plantMat(): THREE.MeshStandardMaterial {
   if (green) return green;
   green = new THREE.MeshStandardMaterial({ map: leafTexture(), vertexColors: true, roughness: 0.9, alphaTest: 0.5, side: THREE.DoubleSide });
-  mark(green, 'G_CLEAN');
+  mark(green, 'G_CLEAN', 'G_SPRIG');
   return green;
 }
 
@@ -208,6 +208,23 @@ export function hedge(w: number, h: number, d: number, color: string, seed: numb
         s.col[k + 2] *= c.b;
       }
     }
+  return toGeometry(s);
+}
+
+/** Piece of a creeper that hangs on a wall, about half a metre wide and high: the wall behind it, z towards the light. */
+export function curtain(leaf: Leaf, color: string, seed: number, sprigs: number, size: number): THREE.BufferGeometry {
+  const R = random(seed), s = soup(), c = new THREE.Color(color);
+  for (let i = 0; i < sprigs; i++) {
+    const [x, y, z] = [((i * 0.618) % 1) - 0.5, 0.5 - (i + R()) / sprigs, 0.03 + 0.15 * R()];
+    const face = new THREE.Vector3(R() - 0.5, 0.1 + 0.5 * R(), 0.9).normalize(), up = new THREE.Vector3((R() - 0.5) * 1.6, 0.6 + R(), 0).normalize();
+    // leaves deep in the mat get less light
+    sprig(s, new THREE.Vector3(x * 0.56, y * 0.5, z), face, up, new THREE.Vector3(x * 0.8, 0.45, 0.85).normalize(), size, size, leaf, (0.6 + 2.6 * z) * (0.86 + 0.28 * R()), (R() - 0.4) * 0.14);
+  }
+  for (let k = 0; k < s.col.length; k += 3) {
+    s.col[k] *= c.r;
+    s.col[k + 1] *= c.g;
+    s.col[k + 2] *= c.b;
+  }
   return toGeometry(s);
 }
 

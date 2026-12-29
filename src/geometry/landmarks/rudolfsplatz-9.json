@@ -1,0 +1,9 @@
+{
+  "title": "Rudolfsplatz 9",
+  "kicker": "Corner of Gölsdorfgasse",
+  "about": "Corner house of the Ringstrasse era with bands of stone across its brick upper floors, over a ground floor of heavy blocks and round arches. A long balcony on consoles runs along the square, bearded figures carry the gables beside the corner, and a slate helmet with a small open turret stands on top.",
+  "at": [150, -825],
+  "reach": 24,
+  "replaces": ["context-2274"],
+  "view": { "x": 152, "z": -825, "zoom": 4.8, "azimuth": 70, "tilt": 30 }
+}

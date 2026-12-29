@@ -7,6 +7,8 @@ export interface Landmark {
   about: string;
   /** OSM ids of all its footprints, or the start of their OSM name */
   ids: string[] | string;
+  /** footprints that bear another name */
+  also?: string[];
 }
 
 /** The hand-modelled buildings. */
@@ -93,7 +95,7 @@ export const LANDMARKS: Landmark[] = [
     about: 'Built from 1713 to 1719 by Johann Lucas von Hildebrandt for Field Marshal Wirich Philipp Daun. It passed to the Kinsky family in 1790.' },
   { name: 'Palais Harrach', kicker: 'Palais · Freyung 3', ids: 'Palais Harrach',
     about: 'Built around 1690 for Ferdinand Bonaventura Harrach, with Domenico Martinelli among the architects. Bombed in 1944 and rebuilt from 1948 to 1952.' },
-  { name: 'Schottenkirche', kicker: 'Church · Freyung 6', ids: 'Schottenkirche',
+  { name: 'Schottenkirche', kicker: 'Church · Freyung 6', ids: 'Schottenkirche', also: ['context-828', 'context-837'],
     about: 'Church of the Benedictine Schottenstift, founded by Duke Heinrich II Jasomirgott in 1155. The present Baroque church was consecrated in 1648; the duke is buried here.' },
   { name: 'Schubladkastenhaus', kicker: 'Freyung 7', ids: 'Schubladkastenhaus',
     about: 'House by Andreas Zach. The name means “chest-of-drawers house”.' },
@@ -136,12 +138,16 @@ export function groupBuildings(buildings: BuildingRecord[], at: (x: number, z: n
       else first.set(l, i);
     }
   });
-  // blocks at the map edge come in pieces that share a name
+  // blocks at the map edge come in pieces that share a name; two landmarks may share it as well
   const pieces = new Map<string, number>();
-  buildings.forEach((b, i) => {
-    if (!b.name || !b.id.startsWith('context')) return;
-    if (pieces.has(b.name)) parent[find(i)] = find(pieces.get(b.name)!);
-    else pieces.set(b.name, i);
+  const listed = buildings.map((b) => {
+    const l = landmarkOf(b);
+    return typeof l?.ids === 'object' || !!l?.also?.includes(b.id);
+  });
+  for (const own of [true, false]) buildings.forEach((b, i) => {
+    if (!b.name || !b.id.startsWith('context') || listed[i] !== own) return;
+    if (!pieces.has(b.name)) pieces.set(b.name, i);
+    else if (!own) parent[find(i)] = find(pieces.get(b.name)!);
   });
   buildings.forEach((b, i) => {
     if (!b.isPart) return;
@@ -154,4 +160,4 @@ export function groupBuildings(buildings: BuildingRecord[], at: (x: number, z: n
 }
 
 export const landmarkOf = (b: BuildingRecord): Landmark | undefined =>
-  LANDMARKS.find((l) => (typeof l.ids === 'string' ? b.name.startsWith(l.ids) : l.ids.includes(b.id)));
+  LANDMARKS.find((l) => (typeof l.ids === 'string' ? b.name.startsWith(l.ids) || l.also?.includes(b.id) : l.ids.includes(b.id)));

@@ -9,7 +9,7 @@ The sources know no heights, so what they hold may belong to the quay or to the 
 - Lamps of the street stand in the registers up to EDGE metres outside the railing of the Donaukanal, 8 m apart; the quay has its own,
   25 m apart, at the water or 3 m from those of the street. ABOVE and BELOW name those the distance does not tell.
 - What the landmarks draw themselves goes (DRAWN), and a lamp moved onto another.
-- Everything else keeps its place, and nothing outside the cuts is touched. Run after build_trees.py, build_streetscape.py and
+- Everything else keeps its place, and nothing outside the cuts is touched but DRAWN. Run after build_trees.py, build_streetscape.py and
   settle_furniture.py; a second run changes nothing.
 """
 import json
@@ -35,8 +35,8 @@ OUT = {'lamps': 0.25, 'trees': 0.5, 'treeGrates': 0.5}
 ABOVE = {(796.65, -610.82), (342.28, -865.82), (804.48, -610.42), (821.09, -609.53)}
 # those of the quay close to its wall or below the Augartenbrücke, and two on the balustrade of the Wienflussportal
 BELOW = {(664.64, 392.99), (667.8, 382.98), (515.6, -686.52), (2.05, -1370.38), (4.18, -1368.56), (5.26, -1370.93), (6.37, -1372.26), (8.2, -1374.43), (11.15, -1377.94)}
-# corner lamps of the Kleine Ungarbrücke, twice in the register; fountain beside the Wienflussportal
-DRAWN = {(879.36, 58.28), (884.5, 47.5), (854.52, 46.17), (855.68, 46.88), (860.9, 36.07), (663.51, 348.01)}
+# corner lamps of the Kleine Ungarbrücke, twice in the register (the last of them just outside the cut); fountain beside the Wienflussportal
+DRAWN = {(879.36, 58.28), (884.5, 47.5), (854.52, 46.17), (855.68, 46.88), (860.9, 36.07), (663.51, 348.01), (859.69, 35.43)}
 
 
 def undo(v, k):
@@ -146,10 +146,10 @@ def aside(x, z, kinds):
 def settle(kind, x, z):
     """(x, z) to stay or move to, None to go, and the reason"""
     here = level(x, z)
-    if here is None:
-        return (x, z), None
     if (x, z) in DRAWN:
         return None, 'drawn by the landmark'
+    if here is None:
+        return (x, z), None
     if (x, z) in BELOW:
         return (x, z), None
     what, _ = here
@@ -220,7 +220,8 @@ save(path, city)
 path = data / 'streetscape.json'
 street = json.loads(path.read_text())
 for kind, things in street.items():
-    if not isinstance(things, list) or not things:
+    # `off`: heights of the things, not things (settle_off.mjs)
+    if not isinstance(things, list) or not things or kind == 'off':
         continue
     first = things[0]
     if isinstance(first, dict) and 'x' in first:

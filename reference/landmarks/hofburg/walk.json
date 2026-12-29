@@ -1,0 +1,14 @@
+{
+  "about": "Footways through the Hofburg for scripts/merge_ways.mjs, along the middle of the passages in src/geometry/heroes/hofburgWays.ts: the domed hall of the Michaelertor as a way without a carriageway, the middle arch to Heldenplatz, and from the Schweizerhof to Josefsplatz. Form as in ../hohe-bruecke/walk.json.",
+  "nodes": [[-291.6, -81.6], [-276.2, -65.7], [-271.3, -59.7]],
+  "cut": [[1027, 1058], [720, 768], [768, 769], [769, 1113], [1113, 1074], [1074, 1075]],
+  "edges": [
+    [1027, 1058, 0, 0, 3, [[-314.96, -151.38], [-302.09, -163.12], [-295.57, -168.95], [-289.57, -175.31], [-280.67, -184.29]]],
+    [1026, 776, 0, 0, 2, [[-361.77, -108], [-378, -93.79]]],
+    [720, -1, 0, 0, 0.9, [[-324.28, -95.02], [-318, -91.5], [-296, -84], [-291.6, -81.6]]],
+    [-1, -2, 0, 0, 0.9, [[-291.6, -81.6], [-276.2, -65.7]]],
+    [-2, 1113, 0, 0, 0.9, [[-276.2, -65.7], [-273.02, -62.73]]],
+    [1113, -3, 0, 0, 0.9, [[-273.02, -62.73], [-271.3, -59.7]]],
+    [-3, 1075, 0, 0, 0.9, [[-271.3, -59.7], [-262.08, -47.28]]]
+  ]
+}

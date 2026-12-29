@@ -1,0 +1,9 @@
+{
+  "title": "Palais Sturany",
+  "kicker": "Fellner & Helmer, 1874–1880",
+  "about": "Town palace of the master builder Johann Sturany on the Schottenring, by the theatre architects Ferdinand Fellner and Hermann Helmer. Two atlantes carry the curved oriel over the gate, and lions' heads and small eight-sided windows run along under the cornice.",
+  "at": [-213, -1156],
+  "reach": 22,
+  "replaces": ["context-2379", "context-2380", "context-2381", "context-2143", "context-2382"],
+  "view": { "x": -205, "z": -1144, "zoom": 5, "azimuth": 145, "tilt": 28 }
+}

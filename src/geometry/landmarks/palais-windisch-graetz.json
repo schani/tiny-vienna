@@ -1,0 +1,9 @@
+{
+  "title": "Palais Windisch-Graetz",
+  "kicker": "Renngasse 12, early 18th century",
+  "about": "Narrow baroque palace whose front is held together by six giant pilasters. Shells, keel arches and lambrequins crown the windows of the main floor, and a bowed stone balcony rests on the portal.",
+  "at": [-181, -724],
+  "reach": 28,
+  "replaces": ["context-1718"],
+  "view": { "x": -198, "z": -737, "zoom": 5.6, "azimuth": 250, "tilt": 26 }
+}

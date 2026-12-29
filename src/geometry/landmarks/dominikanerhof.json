@@ -1,0 +1,9 @@
+{
+  "title": "Dominikanerhof",
+  "kicker": "Dr.-Karl-Lueger-Platz 4, Wollzeile 37, Postgasse 2",
+  "about": "White residential block of the reconstruction years after the Second World War, between Postgasse, Wollzeile and Dr.-Karl-Lueger-Platz. A small tower with a gilded globe and an ear of corn stands over its tiled roof, a row of shops with a terrace lies before the front on the square.",
+  "at": [657, -208],
+  "reach": 38,
+  "replaces": ["context-2636", "context-2633", "context-2634", "context-2635", "context-2632", "context-2637", "context-2638", "context-2639", "context-2642", "context-2643"],
+  "view": { "x": 662, "z": -198, "zoom": 4.5, "azimuth": 50, "tilt": 32 }
+}

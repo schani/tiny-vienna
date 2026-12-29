@@ -1,0 +1,130 @@
+[
+ {
+  "id": "atlas-lane-left",
+  "subject": "Bearded atlas, bare to the hips, arms folded behind or before him, a knotted cloth hanging from the hips and ending in a tapering shaft; carries the gable on his head",
+  "sculptor": "unknown to me",
+  "x": 151.59,
+  "z": -810.92,
+  "y": 17.1,
+  "yaw": 68.5,
+  "height": 2.1,
+  "material": "stone, warm grey-beige as the frames",
+  "photos": [
+   "Rudolfsplatz_9.jpg",
+   "Gölsdorfgasse_05.jpg"
+  ],
+  "note": "Half figure in front of the pilaster on the third floor, under its capital; back against the pilaster, about 0.4 wide and 0.35 deep. "
+ },
+ {
+  "id": "atlas-lane-right",
+  "subject": "Bearded atlas, bare to the hips, arms folded behind or before him, a knotted cloth hanging from the hips and ending in a tapering shaft; carries the gable on his head",
+  "sculptor": "unknown to me",
+  "x": 152.4,
+  "z": -812.96,
+  "y": 17.1,
+  "yaw": 68.5,
+  "height": 2.1,
+  "material": "stone, warm grey-beige as the frames",
+  "photos": [
+   "Rudolfsplatz_9.jpg",
+   "Gölsdorfgasse_05.jpg"
+  ],
+  "note": "Half figure in front of the pilaster on the third floor, under its capital; back against the pilaster, about 0.4 wide and 0.35 deep. Mirror image of the left one."
+ },
+ {
+  "id": "atlas-corner-lane-left",
+  "subject": "Bearded atlas, bare to the hips, arms folded behind or before him, a knotted cloth hanging from the hips and ending in a tapering shaft; carries the gable on his head",
+  "sculptor": "unknown to me",
+  "x": 156.7,
+  "z": -823.03,
+  "y": 17.1,
+  "yaw": 68.4,
+  "height": 2.1,
+  "material": "stone, warm grey-beige as the frames",
+  "photos": [
+   "Rudolfsplatz_9.jpg",
+   "Gölsdorfgasse_05.jpg"
+  ],
+  "note": "Half figure in front of the pilaster on the third floor, under its capital; back against the pilaster, about 0.4 wide and 0.35 deep. "
+ },
+ {
+  "id": "atlas-corner-lane-right",
+  "subject": "Bearded atlas, bare to the hips, arms folded behind or before him, a knotted cloth hanging from the hips and ending in a tapering shaft; carries the gable on his head",
+  "sculptor": "unknown to me",
+  "x": 157.52,
+  "z": -825.07,
+  "y": 17.1,
+  "yaw": 68.4,
+  "height": 2.1,
+  "material": "stone, warm grey-beige as the frames",
+  "photos": [
+   "Rudolfsplatz_9.jpg",
+   "Gölsdorfgasse_05.jpg"
+  ],
+  "note": "Half figure in front of the pilaster on the third floor, under its capital; back against the pilaster, about 0.4 wide and 0.35 deep. Mirror image of the left one."
+ },
+ {
+  "id": "atlas-corner-square-left",
+  "subject": "Bearded atlas, bare to the hips, arms folded behind or before him, a knotted cloth hanging from the hips and ending in a tapering shaft; carries the gable on his head",
+  "sculptor": "unknown to me",
+  "x": 157.05,
+  "z": -828.05,
+  "y": 17.1,
+  "yaw": 146.1,
+  "height": 2.1,
+  "material": "stone, warm grey-beige as the frames",
+  "photos": [
+   "Rudolfsplatz_9.jpg",
+   "Gölsdorfgasse_05.jpg"
+  ],
+  "note": "Half figure in front of the pilaster on the third floor, under its capital; back against the pilaster, about 0.4 wide and 0.35 deep. "
+ },
+ {
+  "id": "atlas-corner-square-right",
+  "subject": "Bearded atlas, bare to the hips, arms folded behind or before him, a knotted cloth hanging from the hips and ending in a tapering shaft; carries the gable on his head",
+  "sculptor": "unknown to me",
+  "x": 155.22,
+  "z": -829.27,
+  "y": 17.1,
+  "yaw": 146.1,
+  "height": 2.1,
+  "material": "stone, warm grey-beige as the frames",
+  "photos": [
+   "Rudolfsplatz_9.jpg",
+   "Gölsdorfgasse_05.jpg"
+  ],
+  "note": "Half figure in front of the pilaster on the third floor, under its capital; back against the pilaster, about 0.4 wide and 0.35 deep. Mirror image of the left one."
+ },
+ {
+  "id": "atlas-end-square-left",
+  "subject": "Bearded atlas, bare to the hips, arms folded behind or before him, a knotted cloth hanging from the hips and ending in a tapering shaft; carries the gable on his head",
+  "sculptor": "unknown to me",
+  "x": 140.95,
+  "z": -839.29,
+  "y": 17.1,
+  "yaw": 144.8,
+  "height": 2.1,
+  "material": "stone, warm grey-beige as the frames",
+  "photos": [
+   "Rudolfsplatz_9.jpg",
+   "Gölsdorfgasse_05.jpg"
+  ],
+  "note": "Half figure in front of the pilaster on the third floor, under its capital; back against the pilaster, about 0.4 wide and 0.35 deep. "
+ },
+ {
+  "id": "atlas-end-square-right",
+  "subject": "Bearded atlas, bare to the hips, arms folded behind or before him, a knotted cloth hanging from the hips and ending in a tapering shaft; carries the gable on his head",
+  "sculptor": "unknown to me",
+  "x": 139.16,
+  "z": -840.56,
+  "y": 17.1,
+  "yaw": 144.8,
+  "height": 2.1,
+  "material": "stone, warm grey-beige as the frames",
+  "photos": [
+   "Rudolfsplatz_9.jpg",
+   "Gölsdorfgasse_05.jpg"
+  ],
+  "note": "Half figure in front of the pilaster on the third floor, under its capital; back against the pilaster, about 0.4 wide and 0.35 deep. Mirror image of the left one."
+ }
+]

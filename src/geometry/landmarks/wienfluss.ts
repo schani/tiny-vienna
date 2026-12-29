@@ -3,9 +3,12 @@ import type { CityData } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, Part, type V3 } from '../heroes/iconicKit';
 import { banks, fence, wheelField } from './water/banks';
+import { Coat, furnished } from './water/coat';
+import { creepers, type Vine } from './water/creepers';
 import { liftOf, settle, settled } from './water/lift';
 import { flat2, flat3, plan, waterAt, within } from './water/plan';
 import { bed, sheet } from './water/sheet';
+import { shrubs, type Shrub } from './water/shrubs';
 import { bridges, curls } from './wienfluss/bridges';
 import json from './wienfluss/plan.json';
 import { HEDGE, mend, RING, unwanted } from './wienfluss/ground';
@@ -24,8 +27,13 @@ export default (data: CityData): HeroModuleResult => {
   const group = new THREE.Group();
   const lift = liftOf(PLAN.axis, PLAN.edge);
   const [solid, iron] = [new Part(), new Part()];
-  banks(solid, PLAN, {
-    floors: ['#a59f93', '#a39a8a', '#6f8748'],
+  const green: Shrub[] = [], vines: Vine[] = [];
+  const [stones, wet] = [new Part(), PLAN.water.map((w) => w.map(flat2))];
+  const coat = new Coat(lift, PLAN.axis, (x, z) => wet.some(([r, ...holes]) => within(x, z, r) && !holes.some((h) => within(x, z, h))));
+  banks(solid, coat, PLAN, {
+    // the terraces beside the water are slabs of concrete
+    floor: (kind, y) => (kind === 2 ? 'grass' : kind ? (y < -4 ? 'lining' : 'granite') : 'guss'),
+    cap: '#a39a8a',
     skirt: STONE,
     step: '#b3aa9b',
     // in the park the walls above the promenades are rendered
@@ -37,19 +45,21 @@ export default (data: CityData): HeroModuleResult => {
     // the stairs of the portal have pillars instead
     const l = flat3(line);
     for (const part of split(l, (x, z) => (within(x, z, RING) || within(x, z, HEDGE) ? 0 : z > 120 ? 1 : z < 40 && z > -265 ? 3 : 2))) {
-      if (part[0] === 1) balustrade(solid, part[1]);
+      if (part[0] === 1) balustrade(solid, part[1], green);
       else if (part[0] === 3) fence(solid, iron, part[1], { pace: 4.2, field: 4, kerb: 0.12, stone: '#b3a797', metal: '#6f9a78', draw: curls, high: 1.4 });
       else if (part[0] === 2) fence(solid, iron, part[1], { pace: 7.6, field: 3.4, kerb: 0.12, stone: '#aba08e', metal: '#6f9a78', draw: wheelField, high: 1.15 });
     }
   }
   bridges(solid, iron, PLAN);
-  portal(solid, PLAN);
-  basins(solid);
-  boxes(solid, PLAN);
+  portal(solid, PLAN, vines, green);
+  basins(solid, green, vines);
+  boxes(PLAN, green, vines);
   arcadeLine(solid);
   rocks(solid, waterAt(PLAN));
   for (const w of PLAN.water) bed(solid, w.map(flat2), waterAt(PLAN), '#6d634a');
   group.add(...settled(solid, data, lift), ...settled(iron, data, lift, true));
+  group.add(...coat.finish(stones, furnished(data)), ...settled(stones, data, () => 0));
+  group.add(...shrubs(green, lift), ...creepers(vines, lift));
   for (const w of PLAN.water) group.add(settle(sheet({ rings: w.map(flat2), y: waterAt(PLAN), deep: '#4a4631', shore: '#6d634a', reach: 3, lively: 0.2, cell: 14 }), lift));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };

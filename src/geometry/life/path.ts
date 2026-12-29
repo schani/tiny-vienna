@@ -95,6 +95,8 @@ export class Path {
   /** samples from which another destination shows */
   readonly signs: Array<[number, number]> = [];
   closed = false;
+  /** does it go below a bridge at this sample? */
+  low: ((j: number) => boolean) | null = null;
 
   /** as laid: the middle of the street, and beside it the lane */
   private readonly raw = { x: [] as number[], z: [] as number[], lane: [] as number[], lx: [] as number[], lz: [] as number[], pinned: [] as boolean[], top: [] as number[], edge: [] as number[] };

@@ -1,0 +1,9 @@
+{
+  "title": "Rotenturmstraße 29",
+  "kicker": "Corner of Franz-Josefs-Kai",
+  "about": "This Art Nouveau apartment house stands where Rotenturmstraße meets the quay. A round oriel climbs the narrow corner, and each long front has an oriel under a horseshoe-shaped gable, with curved iron balconies on both sides.",
+  "at": [434, -626],
+  "reach": 24,
+  "replaces": ["context-2597", "context-2599"],
+  "view": { "x": 440, "z": -628, "zoom": 6, "azimuth": 65, "tilt": 32 }
+}

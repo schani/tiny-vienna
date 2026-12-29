@@ -38,8 +38,8 @@ export async function openModels(root) {
     data, roads, all,
   };
 
-  /** `yards`: points in yards that no way leads to in the model */
-  async function model(key, yards = []) {
+  /** `yards`: points in yards that no way leads to in the model; `only3d`: nothing but the triangles up to ROOF */
+  async function model(key, yards = [], only3d = false) {
     const own = existsSync(join(dir, `${key}.ts`));
     const [name, only] = key.split('/'), [file, fn] = own ? [] : HEROES[name].split('#');
     const { make } = await load(own ? key : name, own ? `export { default as make } from './landmarks/${key}';` : `export { ${fn} as make } from './heroes/${file}';`);
@@ -76,6 +76,7 @@ export async function openModels(root) {
     const tris = { *[Symbol.iterator]() { for (const p of some) for (let i = 0; i < p.length; i += 9) yield [[p[i], p[i + 1], p[i + 2]], [p[i + 3], p[i + 4], p[i + 5]], [p[i + 6], p[i + 7], p[i + 8]]]; } };
     group.traverse((o) => o.geometry?.dispose());
     (x0 -= 4), (z0 -= 4), (x1 += 4), (z1 += 4);
+    if (only3d) return { x0, z0, x1, z1, tris, ids };
     const w = Math.ceil((x1 - x0) / RES), h = Math.ceil((z1 - z0) / RES), n = w * h;
     const wall = new Uint8Array(n), cover = new Uint8Array(n), floor = new Float32Array(n).fill(STREET);
     // floors first: walls count from the floor there
@@ -117,7 +118,7 @@ export async function openModels(root) {
     spread();
     const reach = grow(seen, w, h, BODY / RES);
     for (let k = 0; k < n; k++) if (wall[k]) reach[k] = 0;
-    return { w, h, x0, z0, RES, wall, cover, floor, reach, stand: seen, others };
+    return { w, h, x0, z0, RES, wall, cover, floor, reach, stand: seen, others, tris };
   }
   return { model, city };
 }

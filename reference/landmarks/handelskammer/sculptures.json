@@ -1,0 +1,182 @@
+[
+ {
+  "id": "commerce-left",
+  "subject": "Seated woman with a spindle, her hand on a globe",
+  "sculptor": "not established",
+  "x": 889.49,
+  "z": -370.0,
+  "y": 28.8,
+  "yaw": 79.9,
+  "height": 2.1,
+  "material": "pale stone",
+  "photos": [
+   "wirtschaftskammer-wien-detail-2.jpg"
+  ],
+  "note": "over the bay of the Ring front; the golden globe (radius 0.52) between the two figures is already modelled"
+ },
+ {
+  "id": "mercury-left",
+  "subject": "Mercury standing with winged hat and staff, a foot on goods",
+  "sculptor": "not established",
+  "x": 889.82,
+  "z": -372.13,
+  "y": 28.8,
+  "yaw": 79.9,
+  "height": 2.6,
+  "material": "pale stone",
+  "photos": [
+   "wirtschaftskammer-wien-detail-2.jpg"
+  ],
+  "note": "to the right of the golden globe; heaped fruit and a sack at his feet"
+ },
+ {
+  "id": "commerce-right",
+  "subject": "Seated woman with a spindle, her hand on a globe",
+  "sculptor": "not established",
+  "x": 895.44,
+  "z": -403.81,
+  "y": 28.8,
+  "yaw": 80.2,
+  "height": 2.1,
+  "material": "pale stone",
+  "photos": [
+   "wirtschaftskammer-wien-detail-2.jpg"
+  ],
+  "note": "over the bay of the Ring front; the golden globe (radius 0.52) between the two figures is already modelled"
+ },
+ {
+  "id": "mercury-right",
+  "subject": "Mercury standing with winged hat and staff, a foot on goods",
+  "sculptor": "not established",
+  "x": 895.76,
+  "z": -405.94,
+  "y": 28.8,
+  "yaw": 80.2,
+  "height": 2.6,
+  "material": "pale stone",
+  "photos": [
+   "wirtschaftskammer-wien-detail-2.jpg"
+  ],
+  "note": "to the right of the golden globe; heaped fruit and a sack at his feet"
+ },
+ {
+  "id": "putto-1",
+  "subject": "Child looking down over a garland",
+  "sculptor": "not established",
+  "x": 891.43,
+  "z": -383.2,
+  "y": 26.58,
+  "yaw": 80.0,
+  "height": 2.0,
+  "material": "pale stone",
+  "photos": [
+   "wirtschaftskammer-wien-detail-1.jpg"
+  ],
+  "note": "beside the ship of commerce on the attic; ledges and garlands are modelled"
+ },
+ {
+  "id": "putto-2",
+  "subject": "Child carrying a garland",
+  "sculptor": "not established",
+  "x": 891.65,
+  "z": -384.43,
+  "y": 26.58,
+  "yaw": 80.0,
+  "height": 2.0,
+  "material": "pale stone",
+  "photos": [
+   "wirtschaftskammer-wien-detail-1.jpg"
+  ],
+  "note": "beside the ship of commerce on the attic; ledges and garlands are modelled"
+ },
+ {
+  "id": "putto-3",
+  "subject": "Child carrying a garland",
+  "sculptor": "not established",
+  "x": 892.93,
+  "z": -391.71,
+  "y": 26.58,
+  "yaw": 80.0,
+  "height": 2.0,
+  "material": "pale stone",
+  "photos": [
+   "wirtschaftskammer-wien-detail-1.jpg"
+  ],
+  "note": "beside the ship of commerce on the attic; ledges and garlands are modelled"
+ },
+ {
+  "id": "putto-4",
+  "subject": "Child drawing a garland away",
+  "sculptor": "not established",
+  "x": 893.15,
+  "z": -392.95,
+  "y": 26.58,
+  "yaw": 80.0,
+  "height": 2.0,
+  "material": "pale stone",
+  "photos": [
+   "wirtschaftskammer-wien-detail-1.jpg"
+  ],
+  "note": "beside the ship of commerce on the attic; ledges and garlands are modelled"
+ },
+ {
+  "id": "porch-1",
+  "subject": "Kneeling youth with a garland",
+  "sculptor": "not established",
+  "x": 892.45,
+  "z": -384.86,
+  "y": 7.66,
+  "yaw": 79.8,
+  "height": 1.15,
+  "material": "dark green bronze",
+  "photos": [
+   "stubenring-8-eingang.jpg"
+  ],
+  "note": "on the balcony over the main door beside the inscribed stone; the bronze garland hangs from the stone to the group and is not modelled"
+ },
+ {
+  "id": "porch-2",
+  "subject": "Standing woman holding a garland",
+  "sculptor": "not established",
+  "x": 892.56,
+  "z": -385.5,
+  "y": 7.66,
+  "yaw": 79.8,
+  "height": 1.75,
+  "material": "dark green bronze",
+  "photos": [
+   "stubenring-8-eingang.jpg"
+  ],
+  "note": "on the balcony over the main door beside the inscribed stone; the bronze garland hangs from the stone to the group and is not modelled"
+ },
+ {
+  "id": "porch-3",
+  "subject": "Standing youth holding a garland",
+  "sculptor": "not established",
+  "x": 893.43,
+  "z": -390.33,
+  "y": 7.66,
+  "yaw": 79.8,
+  "height": 1.75,
+  "material": "dark green bronze",
+  "photos": [
+   "stubenring-8-eingang.jpg"
+  ],
+  "note": "on the balcony over the main door beside the inscribed stone; the bronze garland hangs from the stone to the group and is not modelled"
+ },
+ {
+  "id": "porch-4",
+  "subject": "Kneeling man with a garland",
+  "sculptor": "not established",
+  "x": 893.55,
+  "z": -390.96,
+  "y": 7.66,
+  "yaw": 79.8,
+  "height": 1.15,
+  "material": "dark green bronze",
+  "photos": [
+   "stubenring-8-eingang.jpg"
+  ],
+  "note": "on the balcony over the main door beside the inscribed stone; the bronze garland hangs from the stone to the group and is not modelled"
+ }
+]

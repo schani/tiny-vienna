@@ -1,0 +1,10 @@
+{
+  "title": "Steyrerhof",
+  "kicker": "Griechengasse 4",
+  "about": "The Steyrerhof is one of the oldest houses of the merchants' quarter near the old Danube landing. When its front was restored, builders left the traces of all its centuries in view: Gothic arcades, mullioned windows, Renaissance frames and red painted bands with the year 1611.",
+  "at": [478, -566],
+  "reach": 36,
+  "base": -5.28,
+  "replaces": ["context-125", "context-126", "context-130", "context-132", "context-128", "context-129"],
+  "view": { "x": 482, "z": -576, "zoom": 6, "azimuth": 25, "tilt": 30 }
+}

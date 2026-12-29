@@ -1,0 +1,10 @@
+{
+  "title": "Wipplingerstraße 23",
+  "kicker": "Corner house at the Hohe Brücke",
+  "about": "House in the forms of the Viennese Jugendstil beside the Hohe Brücke. Its round corner tower carries a balcony, a drum with arched windows and a red tiled dome. Towards the Tiefer Graben, eight metres lower, it has two storeys more.",
+  "at": [-130, -731],
+  "reach": 26,
+  "base": 0,
+  "replaces": ["context-1736", "context-1737", "context-1738", "context-1739", "context-1740", "context-1741", "context-1742"],
+  "view": { "x": -122, "z": -734, "zoom": 4.6, "azimuth": 95, "tilt": 26 }
+}

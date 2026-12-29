@@ -753,54 +753,14 @@ export function buildMichaelertrakt(buildingIdx: number, emissiveMaterials: THRE
   }, size, size);
   strands(G, iron, overthrow(-1.5));
 
-  // gate hall under the dome, with the passage to In der Burg
-  const hall = flat('#4a443c');
-  box(G, plinth, 2 * HALF - 1, 0.12, 10, 0, 0.1, -6.2);
+  // behind the side doors; the hall behind the gate is in hofburgPassages.ts
   for (const s of [-1, 1]) {
-    box(G, hall, 0.5, 12, 7, s * 3.6, 0, -5.9);
-    box(G, trim, 0.7, 0.4, 7, s * 3.5, 8.8, -5.9);
-    for (const z of [-3.6, -8.2]) {
-      box(G, trim, 0.3, 8.8, 1.1, s * 3.3, 0, z);
-      ball(G, lamp, 0.2, s * 3.0, 4.6, z);
-    }
     box(G, dark, 0.3, 8, 6, s * 13.2, 0, -5);
+    box(G, dark, 0.3, 8, 6, s * 4.6, 0, -5);
     box(G, dark, 8.6, 8, 0.3, s * 9, 0, -7);
     box(G, dark, 8.6, 0.3, 7, s * 9, 7.6, -4.4);
     box(G, dark, 8.6, 0.05, 7.5, s * 9, 0.2, -3.6);
   }
-  box(G, hall, 7.6, 0.4, 7.4, 0, 12.9, -6);
-  const end = new THREE.Shape([[-3.6, 0], [3.6, 0], [3.6, 13], [-3.6, 13]].map(([x, y]) => new THREE.Vector2(x, y)));
-  end.holes.push(new THREE.Path(opening(4.3, 7.6, 2.15, 0, 0).getPoints(14)));
-  put(hall, new THREE.ExtrudeGeometry(end, { depth: 0.6, bevelEnabled: false }).translate(0, 0, -9.6), G);
-  const view = flat('#ffffff', {
-    map: drawn(384, 640, (c) => {
-      const sky = c.createLinearGradient(0, 0, 0, 500);
-      sky.addColorStop(0, '#c9bfa9');
-      sky.addColorStop(1, '#a89e8a');
-      c.fillStyle = sky;
-      c.fillRect(0, 0, 384, 640);
-      for (const x of [58, 172, 286]) for (const [y, h] of [[40, 110], [210, 130], [390, 80]]) {
-        c.fillStyle = '#d8cfbc';
-        c.fillRect(x - 26, y - 14, 76, h + 24);
-        c.fillStyle = '#4c545b';
-        c.fillRect(x - 14, y, 52, h);
-        c.fillStyle = '#e6dfd0';
-        c.fillRect(x + 10, y, 4, h);
-        c.fillRect(x - 14, y + h * 0.35, 52, 4);
-      }
-      c.fillStyle = '#d2c8b4';
-      for (const y of [180, 366]) c.fillRect(0, y, 384, 10);
-      const ground = c.createLinearGradient(0, 500, 0, 640);
-      ground.addColorStop(0, '#8d8980');
-      ground.addColorStop(1, '#69665f');
-      c.fillStyle = ground;
-      c.fillRect(0, 500, 384, 140);
-    }),
-  });
-  view.emissive = new THREE.Color('#ffffff');
-  view.emissiveMap = view.map;
-  view.emissiveIntensity = 0.1;
-  pane(G, view, 0, 0.2, 4.4, 7.5, 2.15, -9.65);
 
   // attic over the arch, base of Benk's group
   box(G, trim, 12.6, PARAPET - 0.2 - CORNICE, 1.9, 0, CORNICE, 0.0);
@@ -956,7 +916,11 @@ export function buildMichaelertrakt(buildingIdx: number, emissiveMaterials: THRE
   plainWall([SCHOOL[1], [-233.89, -92.8], SCHOOL_REAR[0]], 22.8);
   plainWall(SCHOOL_REAR, 24.5);
   plainWall(REAR, 25.7);
-  plainWall([[-272.9, -160.99], [-301.09, -189.09], [-306.88, -201.89], [-307.8, -208.59], [-319.22, -222.45], [-324.43, -223.58], END_W[0]], 25.6);
+  // open where the way through the Michaelertor goes
+  const gap: UV[] = [[-285.94, -174.04], [-290.82, -178.92]];
+  sweep(gap, [[0, 13], [0, 25.6]], court);
+  plainWall([REAR[2], gap[0]], 25.6);
+  plainWall([gap[1], [-301.09, -189.09], [-306.88, -201.89], [-307.8, -208.59], [-319.22, -222.45], [-324.43, -223.58], END_W[0]], 25.6);
   sweep(SCHOOL_REAR, [[0, 24.2], [0.45, 24.5]], ledge, 0.5);
   sweep(SCHOOL_REAR, [[0.02, BASE], [0.12, BASE + 0.05], [0.12, BASE + 0.3], [0.02, BASE + 0.35]], courtTrim);
   sweep(REAR, [[0, 24.9], [0.5, 25.4], [0.55, 25.7]], courtTrim, 0.6);

@@ -8,6 +8,9 @@ streetscape.json for what is open ground; scripts/ogd/FMZKBKMOGD.json for the bu
 The grid holds metres above DATUM, fitted by least squares so that the piecewise linear surface over its triangles
 (src/geometry/terrain.ts) runs through the open ground; it passes smoothly under buildings, ramps and stairs.
 File: float32 x0, z0, step, columns, rows, datum, then int16 millimetres row by row.
+
+Streets that a landmark has taken out of the map since (the Hohe Brücke) no longer count as open ground, and the models stand on the heights as
+they were. For a change in one place therefore: build_terrain.py --only x0,z0,x1,z1, which leaves everything outside that box as it is.
 """
 import json
 import os
@@ -46,6 +49,7 @@ SOLID = {
     "Neue Burg west ramp": [(-390.9, 75.6), (-396.5, 79.8), (-406.6, 80.8), (-416.2, 79.1), (-424.1, 74.4), (-420.1, 70), (-414, 73.4), (-406.3, 74.8), (-399.5, 73.8), (-395.2, 70.8)],
     "Neue Burg east ramp": [(-376, 62.2), (-371.2, 57.1), (-369.1, 47.2), (-369.7, 37.5), (-373.4, 29.1), (-378.3, 32.6), (-375.5, 39), (-375, 46.8), (-376.8, 53.5), (-380.3, 57.5)],
     "Secession underpass": [(-137, 556), (-110, 542), (-86, 565), (-112, 596)],
+    "Dominican bastion": [(680, -225), (687.6, -217.7), (691.5, -221), (693.9, -221.8), (715.1, -250.7), (720.9, -260.1), (726, -272.2), (722.5, -271), (715, -272), (707, -272), (697, -268), (706, -261), (704, -256)],
 }
 # the same by height: x and z range, lowest and highest open ground in metres over Wiener Null
 HEIGHTS = {"Albertina bastion": (-245, -95, 60, 215, 0, 21.5), "Hofburg moat": (-325, -245, -152, -50, 18.8, 99)}
@@ -220,10 +224,16 @@ def main():
         s = r[street]
         print(f"step {step:.0f}: street error median {np.median(s):.3f}, 95 % {np.percentile(s, 95):.3f}, max {s.max():.2f} m", flush=True)
     grid = np.round(h * 1000).astype("<i2")
-    with open(os.path.join(DATA, "terrain.bin"), "wb") as f:
+    path = os.path.join(DATA, "terrain.bin")
+    if "--only" in sys.argv:
+        x0, z0, x1, z1 = (float(v) for v in sys.argv[sys.argv.index("--only") + 1].split(","))
+        old = np.frombuffer(open(path, "rb").read()[24:], "<i2").reshape(grid.shape)
+        at = np.arange(nx) * STEP - HALF
+        grid = np.where((at >= x0) & (at <= x1) & ((at >= z0) & (at <= z1))[:, None], grid, old).astype("<i2")
+    with open(path, "wb") as f:
         f.write(struct.pack("<6f", -HALF, -HALF, STEP, nx, nx, DATUM) + grid.tobytes())
     print(f"{nx} x {nx}, {grid.min() / 1000} to {grid.max() / 1000} m about {DATUM} m")
-    if len(sys.argv) > 1:
+    if len(sys.argv) == 2:
         np.savez(sys.argv[1], **{n: a.reshape(built.shape) for n, a in dict(g=g, h=(h.ravel()[k] * b).sum(1), street=street, other=other, built=built, pits=pits).items()})
 
 

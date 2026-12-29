@@ -1,0 +1,9 @@
+{
+  "title": "Schottenring 23",
+  "kicker": "Otto Wagner, 1877",
+  "about": "Block of flats that Otto Wagner built for himself as his own client in 1877, long before he turned to the modern style. Over two rusticated storeys the wall is laid with small triangles of dark and white tiles between window frames of red terracotta, and an obelisk stands on either end of the cornice.",
+  "at": [-190, -1173],
+  "reach": 22,
+  "replaces": ["context-2343", "context-2342"],
+  "view": { "x": -181, "z": -1161, "zoom": 5, "azimuth": 145, "tilt": 28 }
+}

@@ -1,0 +1,9 @@
+{
+  "title": "Palais Larisch-Moennich",
+  "kicker": "Johannesgasse 26, by the Stadtpark",
+  "about": "Palace of the 1860s in the forms of the French Renaissance, designed by the architects of the State Opera, Eduard van der Nüll and August Sicard von Sicardsburg. A round oriel with a balcony, a lantern and a small green onion dome marks its corner. It long housed the embassy of Iraq.",
+  "at": [584, 398],
+  "reach": 22,
+  "replaces": ["context-2449"],
+  "view": { "x": 590, "z": 394, "zoom": 4.8, "azimuth": 104, "tilt": 26 }
+}

@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import type { CityData } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, Part, type V3 } from '../heroes/iconicKit';
+import { landmarkLift } from '../terrain';
 import info from './hohe-bruecke.json';
-import { ground } from './hohe-bruecke/ground';
 import { front, iron } from './hohe-bruecke/iron';
-import { AT, lift, low, mid, NF, SF } from './hohe-bruecke/plan';
+import { lift } from './hohe-bruecke/level';
+import { AT, low, mid, NF, SF } from './hohe-bruecke/plan';
 import { rail } from './hohe-bruecke/rail';
 import { stone } from './hohe-bruecke/stone';
 import { vault } from './hohe-bruecke/vault';
@@ -21,7 +22,6 @@ import { moved } from './zeughaus/plan';
 export default (data: CityData): HeroModuleResult => {
   keepClean(data);
   const all = new Part();
-  ground(all, Part);
   iron(all);
   rail(all);
   stone(all);
@@ -35,6 +35,8 @@ export default (data: CityData): HeroModuleResult => {
   city.add(all, ...AT);
   const group = new THREE.Group();
   group.name = 'hohe-bruecke';
-  group.add(...settled(city, data, (x, _y, z) => lift(x, z)));
+  // the city raises it in one piece by its `base`; towards the ends it follows the ground
+  const whole = landmarkLift('hohe-bruecke') ?? 0;
+  group.add(...settled(city, data, (x, _y, z) => lift(x, z) - whole));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };

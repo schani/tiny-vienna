@@ -1,4 +1,3 @@
-import earcut from 'earcut';
 import type { Pt2 } from '../../../types';
 import type { V3 } from '../../heroes/iconicKit';
 import { getRelief, groundHeight } from '../../terrain';
@@ -11,6 +10,7 @@ import pondPlan from '../stadtpark-teich/plan.json';
 import wienInfo from '../wienfluss.json';
 import { BACK, ground, levels, mend, POOL, SILL, UNDER, unwanted } from '../wienfluss/ground';
 import wienPlan from '../wienfluss/plan.json';
+import { triangles } from './floor';
 import { liftOf, type Lift } from './height';
 import { deckAt, flat2, flat3, moved, plan, slices, turned, waterAt, within, type Plan } from './plan';
 
@@ -115,17 +115,7 @@ class Field {
     this.rings(kind, boxOf(rings[0]), () => rings, bent);
   }
   private rings(kind: number, box: number[], of: () => V3[][], bent?: Bent): void {
-    this.piece(kind, box, () => {
-      const rings = of();
-      const all = rings.flat();
-      const starts: number[] = [];
-      let n = rings[0].length;
-      for (const h of rings.slice(1)) {
-        starts.push(n);
-        n += h.length;
-      }
-      return earcut(all.flatMap(([x, , z]) => [x, z]), starts).map((i) => all[i]);
-    }, bent);
+    this.piece(kind, box, () => triangles(of()), bent);
   }
   flat(kind: number, rings: Pt2[][], y: number, bent?: Bent): void {
     this.area(kind, rings.map((r) => r.map(([x, z]): V3 => [x, y, z])), bent);

@@ -1,0 +1,10 @@
+{
+  "title": "Heinrichsgasse 2",
+  "kicker": "Corner house at the Concordiaplatz, 1870s",
+  "about": "Apartment house whose blunt corner looks down the Concordiaplatz. Three shop arches carry a wide balcony with a statue in a niche above it; bronze eagles perch on the balustrade over the eaves, between two small slate domes with wrought-iron tips.",
+  "at": [38, -851],
+  "reach": 30,
+  "base": -8.9,
+  "replaces": ["context-2020", "context-2021"],
+  "view": { "x": 24, "z": -848, "zoom": 4.6, "azimuth": 282, "tilt": 24 }
+}

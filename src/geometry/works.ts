@@ -26,6 +26,7 @@ import type { ShopData } from './shopfronts';
 import { buildStands } from './stands';
 import { fetchKept, keep } from './store';
 import { buildStreets, type RoadsDetail, type Tile } from './streets';
+import { buildCrossing, holdsBridge } from './landmarks/hohe-bruecke/paving';
 import { setStreetscapeData, setStreetscapeSurfaces, type StreetscapeData, type StreetscapeResult } from './streetscape';
 import { buildingBase, drape, groundHeight, landmarkLift, raiseBuildings, setRelief, settle, thingGround, type Relief } from './terrain';
 
@@ -294,6 +295,7 @@ export class Workshop {
 
   private async ground({ data, roads }: Open, { id, tile }: Work & { kind: 'ground' }, fine: Pieces) {
     const group = tile ? await buildStreets(roads!, data, tile) : await buildGround(data, roads);
+    if (tile && holdsBridge(tile)) group.add(await buildCrossing(buildStreets, roads!, data));
     await this.lay(group, id, fine, tile);
     return { group, extra: {} };
   }

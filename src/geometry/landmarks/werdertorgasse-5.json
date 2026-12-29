@@ -1,0 +1,10 @@
+{
+  "title": "Werdertorgasse 5 and 7",
+  "kicker": "Apartment block of the 1870s",
+  "about": "One front of eighty metres round a cut-off corner, with three blocks that stand out like towers. Atlantes carry the balconies, herms part the windows of the corner loggias, and garlands, masks and vine panels fill the walls up to the bracketed cornice.",
+  "at": [-44, -983],
+  "reach": 36,
+  "base": -7.86,
+  "replaces": ["context-2321", "context-2322", "context-2323"],
+  "view": { "x": -52, "z": -966, "zoom": 4.8, "azimuth": 172, "tilt": 20 }
+}

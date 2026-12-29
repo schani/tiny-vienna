@@ -1,6 +1,7 @@
 import type { Pt2 } from '../../../types';
 import { Part, type Mat, type V3, type Win } from '../../heroes/iconicKit';
-import { creeper, leaves } from '../water/green';
+import type { Vine } from '../water/creepers';
+import type { Shrub } from '../water/shrubs';
 import { noise, type Plan } from '../water/plan';
 import { ground, levels } from './ground';
 
@@ -16,7 +17,7 @@ const BED = -8.9;
 const HEAD: Pt2[] = [[663.2, 388.8], [661.6, 389.05], [659.9, 389.1], [658.1, 389], [655.7, 388.5], [653.6, 387.6], [651.4, 386.3], [648.9, 384.3], [647.6, 382.8], [646.6, 381.1], [645.2, 378.3], [644.7, 376.4]];
 
 /** head wall with the arch, its ring of voussoirs, parapet and the vault behind */
-function mouth(p: Part, level: (x: number, z: number) => number) {
+function mouth(p: Part, level: (x: number, z: number) => number, vines: Vine[], green: Shrub[]) {
   const pts: Pt2[] = [];
   for (let i = 0; i + 1 < HEAD.length; i++) for (let k = 0; k < 3; k++) pts.push([HEAD[i][0] + ((HEAD[i + 1][0] - HEAD[i][0]) * k) / 3, HEAD[i][1] + ((HEAD[i + 1][1] - HEAD[i][1]) * k) / 3]);
   pts.push(HEAD[HEAD.length - 1]);
@@ -121,15 +122,14 @@ function mouth(p: Part, level: (x: number, z: number) => number) {
   // creepers, tubs with clipped box
   for (const [t, w, d] of [[L * 0.2, 2, 1.9], [L * 0.34, 1.4, 2.4], [L * 0.7, 1.7, 2.6], [L * 0.9, 1.6, 1.8]]) {
     const [a, b] = [spot(t - w / 2, 0, top(t, ...at(t))), spot(t + w / 2, 0, top(t, ...at(t)))];
-    creeper(p, a, b, out(t), d, 9);
+    vines.push({ a, b, out: out(t), drop: d, top: true });
   }
-  for (const t of [L * 0.12, L * 0.8]) tub(p, spot(t, -0.3, top(t, ...at(t)) - 0.05));
+  for (const t of [L * 0.12, L * 0.8]) tub(p, spot(t, -0.3, top(t, ...at(t)) - 0.05), green);
   return { at, out, L };
 }
-function tub(p: Part, [x, y, z]: V3) {
+function tub(p: Part, [x, y, z]: V3, green: Shrub[]) {
   p.lathe(GRANITE, [[0.42, y], [0.62, y + 0.12], [0.66, y + 0.42], [0.58, y + 0.5], [0.5, y + 0.44]], x, z, 14);
-  p.ball('#5d6d41', [x, y + 0.85, z], [0.48, 0.46, 0.48], 8);
-  leaves(p, [x, y + 0.85, z], [0.55, 0.53, 0.55], 220, ['#6c7d4a', '#7b8c55', '#5d6d41'], 0.11);
+  green.push({ x, y: y + 0.36, z, r: 0.5, h: 0.95 });
 }
 
 /** courses of rough blocks that step back and forth, as on the wing walls; x runs from left to right in the wall */
@@ -288,9 +288,9 @@ function pillars(p: Part, line: Pt2[], ends: [boolean, boolean]) {
 /** solid ground below the steps: the survey leaves gaps between them */
 const under = (p: Part, level: (x: number, z: number) => number) => ground(level, (a, b, c, d) => p.quad('#a59d8f', a, b, c, d, 0.8));
 
-export function portal(p: Part, plan: Plan) {
+export function portal(p: Part, plan: Plan, vines: Vine[], green: Shrub[]) {
   const level = levels(plan);
-  mouth(p, level);
+  mouth(p, level, vines, green);
   under(p, level);
   // the survey leaves a crack between the bed and the left wall
   const foot: V3[] = [[655.2, -7.99, 362.2], [652.2, -8.01, 365.9], [649.8, -8.11, 369.6], [647.3, -8.07, 373.2], [645.5, -8.8, 379]];
@@ -327,7 +327,8 @@ export function portal(p: Part, plan: Plan) {
     blockPier(pier, 2.1, 1.5, -3.4, 0.35);
     pier.box(GRANITE, -1.05, 1.05, BED, -3.4, -1.5, 0, true);
     q.add(pier, at, 0, 0.3);
-    creeper(q, [l * 0.45, top(l * 0.45), 0], [l * 0.45 + 1.2, top(l * 0.45), 0], [0, 1], 2.4, 9);
+    const hang = (x: number): V3 => { const [u, v] = world(x); return [u, top(l * 0.45), v]; };
+    vines.push({ a: hang(l * 0.45), b: hang(l * 0.45 + 1.4), out: [(a[1] - b[1]) / l, (b[0] - a[0]) / l], drop: 2.6, top: true });
   });
   // pavilions, their fronts parallel to the river
   p.add(pavilion(), 645.2, 0, 362.3, Math.atan2(0.79, 0.61));

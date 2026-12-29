@@ -110,6 +110,10 @@ float gSeen( vec4 sky, vec3 n ) {
 vec3 gIndirect( vec3 w, vec3 n, vec4 sky, vec3 skyColor, vec3 groundColor ) {
   float seen = gSeen( sky, n );
   vec3 plain = mix( groundColor, skyColor, 0.5 * n.y + 0.5 );
+#ifdef G_BASE
+  // the base of the map lies beyond the light worked out for the streets
+  return plain;
+#endif
   if ( gOn <= 0.0 ) return plain;
   vec3 c = gCell( w + n * 2.6 );
   vec3 sunB = mix( texture( gSunBounceA, c ).rgb, texture( gSunBounceB, c ).rgb, gSunMix );
@@ -299,7 +303,8 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
     vec4 grit = gGrit( vec2( side, w.y ) * 0.83 );
     // rain runs down: narrow, far-reaching streaks that begin and end softly
     float run = texture( gGrain, vec2( side * 0.61, w.y * 0.021 ) ).r * 0.6 + texture( gGrain, vec2( side * 2.3, w.y * 0.047 + 0.4 ) ).r * 0.4;
-    float streak = smoothstep( 0.48, 0.7, run ) * smoothstep( 0.3, 0.6, broad.r );
+    // none where the sky is out of sight, in passages and arcades
+    float streak = smoothstep( 0.48, 0.7, run ) * smoothstep( 0.3, 0.6, broad.r ) * smoothstep( 0.03, 0.2, seen );
     float soot = smoothstep( 0.42, 0.72, broad.r * 0.75 + grit.r * 0.25 );
     if ( n.y > 0.25 ) {
       // sloping roofs shed most of it: one even film of soot, faint runs down the slope
@@ -518,6 +523,8 @@ chunk.lights_fragment_maps += /* glsl */ `
   radiance += gSkyImage( gR, material.roughness ) * mix( 0.2, 1.0, gSeen( gS, gR ) );
 #endif
 `;
+// flat leaves carry the light of the plant they belong to: the same from both sides
+swap('normal_fragment_begin', 'normal *= faceDirection;', '#ifndef G_SPRIG\n\t\tnormal *= faceDirection;\n\t\t#endif');
 swap('fog_pars_fragment', '#ifdef USE_FOG', '#ifdef USE_FOG\n\tuniform float gHaze;');
 swap('fog_fragment', 'gl_FragColor.rgb = mix(', 'fogFactor = max( fogFactor, gHaze * smoothstep( - 350.0, 900.0, vFogDepth - 720.0 ) );\n\tgl_FragColor.rgb = mix(');
 
@@ -542,6 +549,6 @@ THREE.Material.prototype.customProgramCacheKey = function (this: THREE.Material)
 };
 
 /** Paving cleared of snow, things kept clean, and so on. */
-export function mark(mat: THREE.Material, ...flags: Array<'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN'>): void {
+export function mark(mat: THREE.Material, ...flags: Array<'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG'>): void {
   mat.defines = { ...mat.defines, ...Object.fromEntries(flags.map((f) => [f, ''])) };
 }

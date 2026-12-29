@@ -20,7 +20,7 @@ const around = [[0, 0], ...Array.from({ length: 8 }, (_, a) => [BODY * Math.cos(
 const within = (r, x, z) => { let c = false; r.forEach((a, i) => { const b = r[(i + 1) % r.length]; if (a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0]) c = !c; }); return c; };
 let bad = 0;
 for (const [key, { open }] of Object.entries(all)) {
-  if (keys.length && !keys.includes(key)) continue;
+  if (!open.length || (keys.length && !keys.includes(key))) continue;
   const xs = open.flat().map((p) => p[0]), zs = open.flat().map((p) => p[1]), x0 = Math.min(...xs) - AROUND, z0 = Math.min(...zs) - AROUND;
   const w = Math.ceil((Math.max(...xs) + AROUND - x0) / R), h = Math.ceil((Math.max(...zs) + AROUND - z0) / R), part = new Int32Array(w * h).fill(-1);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (around.every(([a, b]) => grid.free(x0 + i * R + a, z0 + j * R + b, SOLID))) part[j * w + i] = 0;

@@ -1,0 +1,10 @@
+{
+  "title": "Schottenring 35",
+  "kicker": "Haus Schwarzmann, 1870s",
+  "about": "Apartment house at the end of the Ringstrasse, where it meets the Danube Canal. Pink walls between grey stone frames stand on two floors of diamond-cut blocks; a portico of four columns carries a long balcony, and a square pavilion with iron spikes rises over each end of the front.",
+  "at": [-29, -1279],
+  "reach": 30,
+  "base": -8.88,
+  "replaces": ["context-2371"],
+  "view": { "x": -20, "z": -1276, "zoom": 4.6, "azimuth": 62, "tilt": 22 }
+}

@@ -1,0 +1,9 @@
+{
+  "title": "Café Prückel house",
+  "kicker": "Dr.-Karl-Lueger-Platz 6 / Stubenring 24",
+  "about": "Corner house of the turn of the century with round corners, zinc domes and arched gables. The Café Prückel in its ground floor is one of the best known coffee houses of the Ringstraße, with rooms from the 1950s.",
+  "at": [768, -188],
+  "reach": 34,
+  "replaces": ["context-2999", "context-2998", "context-3000"],
+  "view": { "x": 768, "z": -178, "zoom": 4.5, "azimuth": 20, "tilt": 30 }
+}

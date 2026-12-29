@@ -3,6 +3,7 @@ import { free } from '../render/free';
 import * as THREE from 'three';
 import type { BuildingRecord, Pt2 } from '../types';
 import type { Footprints } from './footprints';
+import { seen } from './landmarks/hohe-bruecke/level';
 import { supple } from '../render/crooked';
 import { PALMENHAUS_ID, TOP, terraceLevel } from './terrace';
 
@@ -80,43 +81,88 @@ const brought = new Map<string, number>();
 /** the same by landmark: how far a model that stands on level ground rises as one piece */
 let lifts: Record<string, number> = {};
 export const landmarkLift = (key: string): number | undefined => lifts[key];
+export interface Grounded { key: string; records: BuildingRecord[]; base?: number; cuts?: Pt2[][]; yard?: Pt2[] }
 /** the exaggerated hills start again over this distance from a landmark */
 const RUN_OUT = 80;
+/** two landmarks rise differently by this much for each metre between them, less those next to the walls */
+const BETWEEN = 0.12;
+const LEVEL = 8;
+/** up to here the ground is all a landmark's own; from there to the next one it changes evenly */
+const OWN = 4;
+
+/** points of the grid less than `reach` from a convex outline, and how far they are */
+function around(line: Pt2[], reach: number, found: (k: number, far: number) => void): void {
+  const [xs, zs] = [line.map((p) => p[0]), line.map((p) => p[1])];
+  const [i0, i1] = [Math.max(0, Math.floor((Math.min(...xs) - reach - x0) / step)), Math.min(nx - 1, Math.ceil((Math.max(...xs) + reach - x0) / step))];
+  const [j0, j1] = [Math.max(0, Math.floor((Math.min(...zs) - reach - z0) / step)), Math.min(nz - 1, Math.ceil((Math.max(...zs) + reach - z0) / step))];
+  for (let j = j0; j <= j1; j++)
+    for (let i = i0; i <= i1; i++) {
+      const far = outside(x0 + i * step, z0 + j * step, line);
+      if (far < reach || far === 0) found(j * nx + i, far);
+    }
+}
+
+/** how far the ground within each outline rises as a whole: the mean over it, evened out where the street to the next one is too short for the difference */
+function riseOf(lines: Pt2[][]): number[] {
+  const size: number[] = [];
+  const rises = lines.map((l, i) => {
+    if (!l.length) return 0;
+    let sum = 0;
+    size[i] = 0;
+    around(l, 0, (k) => { sum += swell[k]; size[i]++; });
+    return size[i] ? sum / size[i] : sample(swell, l[0][0], l[0][1]);
+  });
+  const boxes = lines.map((l) => [Math.min(...l.map((p) => p[0])), Math.max(...l.map((p) => p[0])), Math.min(...l.map((p) => p[1])), Math.max(...l.map((p) => p[1]))]);
+  const pairs: Array<[i: number, j: number, most: number]> = [];
+  lines.forEach((l, i) => {
+    for (let j = 0; j < i && l.length; j++) {
+      const [a, b] = [boxes[i], boxes[j]];
+      if (!lines[j].length || a[0] > b[1] + RUN_OUT || b[0] > a[1] + RUN_OUT || a[2] > b[3] + RUN_OUT || b[2] > a[3] + RUN_OUT) continue;
+      const gap = Math.min(...l.map(([x, z]) => outside(x, z, lines[j])), ...lines[j].map(([x, z]) => outside(x, z, l)));
+      if (gap < RUN_OUT) pairs.push([i, j, Math.max(0, gap - LEVEL) * BETWEEN]);
+    }
+  });
+  for (let pass = 0; pass < 200; pass++)
+    for (const [i, j, most] of pairs) {
+      const d = rises[i] - rises[j], over = Math.abs(d) - most;
+      if (over <= 0) continue;
+      const [a, b] = [Math.max(1, size[i]), Math.max(1, size[j])], by = Math.sign(d) * over;
+      rises[i] -= (by * b) / (a + b);
+      rises[j] += (by * a) / (a + b);
+    }
+  return rises;
+}
 
 /**
  * Large landmarks are modelled on the true ground, with their ramps, stairs and terraces. Under and around each of them the hills
- * therefore keep their true slope and only rise as a whole. `base`: surveyed height of the model's datum; `cuts`: ground that such a model
- * brings itself.
+ * therefore keep their true slope and only rise as a whole, those close to each other by nearly the same. `base`: surveyed height of the model's datum; `cuts`: ground that such a model
+ * brings itself; `yard`: outline of the ramps and stairs in front of it, which
+ * the survey took for ground: that is level with the datum there at most.
  */
-export function trueGroundUnder(places: Array<{ key: string; records: BuildingRecord[]; base?: number; cuts?: Pt2[][] }>): void {
+export function trueGroundUnder(places: Grounded[]): void {
   if (!heights) return;
+  const caps: Array<[line: Pt2[], most: number]> = [];
   const pull = new Float32Array(heights.length), weight = new Float32Array(heights.length), most = new Float32Array(heights.length);
-  for (const { key, records, base, cuts } of places) {
-    const area = [...records.flatMap((b) => b.outer), ...(base === undefined ? [] : cuts?.flat() ?? [])];
-    if (!area.length) continue;
-    const line = band(area);
-    const [xs, zs] = [line.map((p) => p[0]), line.map((p) => p[1])];
-    const [i0, i1] = [Math.max(0, Math.floor((Math.min(...xs) - RUN_OUT - x0) / step)), Math.min(nx - 1, Math.ceil((Math.max(...xs) + RUN_OUT - x0) / step))];
-    const [j0, j1] = [Math.max(0, Math.floor((Math.min(...zs) - RUN_OUT - z0) / step)), Math.min(nz - 1, Math.ceil((Math.max(...zs) + RUN_OUT - z0) / step))];
-    const near: Array<[k: number, w: number]> = [];
-    let [sum, count] = [0, 0];
-    for (let j = j0; j <= j1; j++)
-      for (let i = i0; i <= i1; i++) {
-        const far = outside(x0 + i * step, z0 + j * step, line), k = j * nx + i;
-        if (far === 0) [sum, count] = [sum + swell[k], count + 1];
-        if (far < RUN_OUT) near.push([k, 1 - THREE.MathUtils.smoothstep(far, step * 1.5, RUN_OUT)]);
-      }
-    const rise = count ? sum / count : sample(swell, line[0][0], line[0][1]);
-    for (const [k, w] of near) {
-      pull[k] += w * w * rise;
-      weight[k] += w * w;
+  const lines = places.map(({ records, base, cuts, yard = [] }) => band([...yard, ...records.flatMap((b) => b.outer), ...(base === undefined ? [] : cuts?.flat() ?? [])]));
+  const rises = riseOf(lines);
+  for (const [n, { key, records, base, yard = [] }] of places.entries()) {
+    const line = lines[n], rise = rises[n];
+    if (!line.length) continue;
+    around(line, RUN_OUT, (k, far) => {
+      const w = 1 - THREE.MathUtils.smoothstep(far, step * 1.5, RUN_OUT), own = w / (Math.max(0, far - OWN) + 0.3);
+      pull[k] += own * rise;
+      weight[k] += own;
       most[k] = Math.max(most[k], w);
-    }
+    });
     if (base === undefined) continue;
     lifts[key] = base + rise;
+    if (yard.length) caps.push([band(yard), base + rise]);
     for (const b of records) brought.set(b.id, base + rise);
   }
   heights = heights.map((h, k) => h + (weight[k] ? (pull[k] / weight[k] - swell[k]) * most[k] : 0));
+  for (const [line, most] of caps)
+    for (let k = 0; k < heights.length; k++)
+      if (heights[k] > most && outside(x0 + (k % nx) * step, z0 + Math.floor(k / nx) * step, line) === 0) heights[k] = most;
 }
 
 /** Levels the ground under wide bases, `r` metres to each side of (x, z), and lets it run out into the slope around. */
@@ -146,7 +192,9 @@ export function setRelief(r: Relief): void {
 }
 
 /** Height of the ground over the datum: the level street at y 0.2 lies at 0.2 + groundHeight. */
-export const groundHeight = (x: number, z: number): number => (heights ? sample(heights, x, z) : 0);
+export const groundHeight = (x: number, z: number): number => (heights ? seen(x, z) ?? sample(heights, x, z) : 0);
+/** the same from the grid alone, which knows no bridge over a street */
+export const slopeHeight = (x: number, z: number): number => (heights ? sample(heights, x, z) : 0);
 
 function sample(heights: Float32Array, x: number, z: number): number {
   let u = (x - x0) / step;
@@ -178,15 +226,13 @@ const DOOR_TOP = 2.6;
 /** the ground may rise this far up a wall before it buries it */
 const MAX_RISE = 1.3;
 
-/** Bases that follow from a surveyed terrace rather than from the street: metres over the datum. */
-const SURVEYED: Record<string, number> = {
-  w1105055548: 3.9, // Neue Burg: garden terrace at 23.1 m over Wiener Null
-};
-
 /** base of each building over the datum, and its lowest front */
 let bases: Float32Array = new Float32Array(0);
 let lows: Float32Array = new Float32Array(0);
 let terrace = -1;
+/** the bases by record */
+const founded = new Map<string, number>();
+export const baseOf = (id: string): number => founded.get(id) ?? 0;
 
 /** Finds the base of every group of buildings from the ground along its open fronts. */
 export async function layFoundations(buildings: BuildingRecord[], footprints: Footprints, groupOf: (i: number) => number): Promise<void> {
@@ -221,7 +267,7 @@ export async function layFoundations(buildings: BuildingRecord[], footprints: Fo
   }
   const base = new Map<number, [number, number]>();
   const surveyed = new Map(buildings.flatMap((b, i) => {
-    const h = brought.get(b.id) ?? (SURVEYED[b.id] === undefined ? undefined : SURVEYED[b.id] + sample(swell, ...b.outer[0]));
+    const h = brought.get(b.id);
     return h === undefined ? [] : [[groupOf(i), h] as const];
   }));
   for (const [g, all] of around) {
@@ -232,6 +278,7 @@ export async function layFoundations(buildings: BuildingRecord[], footprints: Fo
     const [b, low] = base.get(groupOf(i)) ?? [groundHeight(...buildings[i].outer[0]), 0];
     bases[i] = b;
     lows[i] = low;
+    founded.set(buildings[i].id, b);
   });
   // the terrace of the Palmenhaus is level with the Heldenplatz side and the Goethegasse
   const level = Math.max(groundHeight(-268, 66), groundHeight(-172, 184)) + 0.33 - TOP;
@@ -241,7 +288,7 @@ export async function layFoundations(buildings: BuildingRecord[], footprints: Fo
 }
 
 /** Streets and squares: free ground joined to the map edge; closed courts are not. */
-async function openGround(buildings: BuildingRecord[], footprints: Footprints): Promise<(x: number, z: number) => boolean> {
+export async function openGround(buildings: BuildingRecord[], footprints: Footprints): Promise<(x: number, z: number) => boolean> {
   const cell = 2;
   let [minX, minZ, maxX, maxZ] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const b of buildings)
@@ -598,6 +645,8 @@ function raiseInstances(mesh: THREE.InstancedMesh, lift: Lift): void {
       for (const { c, ex, ez, half } of axes) {
         if (Math.hypot(ex, ez) < 0.75) continue;
         const [p, q] = [lift(x + ex, y, z + ez, b), lift(x - ex, y, z - ez, b)];
+        // an arm over the edge of a bridge: no slope
+        if (Math.abs(p - q) > 2 * half) continue;
         e[c + 1] += (p - q) / (2 * half);
         rise += (p + q) / 2;
         n++;

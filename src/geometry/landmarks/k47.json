@@ -1,0 +1,10 @@
+{
+  "title": "k47",
+  "kicker": "Franz-Josefs-Kai 47, Henke Schreieck, 2003",
+  "about": "Office house behind storey-high blades of frosted glass that the people inside can turn one by one, so its face changes with sun and wind. A long glass box for events lies on top and overlooks the Danube Canal.",
+  "at": [158, -1027],
+  "reach": 30,
+  "base": -9.33,
+  "replaces": ["context-2219", "context-2220", "context-2221", "context-2222"],
+  "view": { "x": 164, "z": -1025, "zoom": 4.6, "azimuth": 62, "tilt": 26 }
+}

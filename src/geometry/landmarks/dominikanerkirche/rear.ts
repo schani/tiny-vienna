@@ -209,8 +209,10 @@ function scrollWing(p: Part, s: 1 | -1, h: number) {
 
 // ------------------------------------------------------------ sacristy
 
-const OCHRE: Mat = '#c69c7f';
-const OCHRE2: Mat = '#bd9073';
+const OCHRE: Mat = '#dbad91';
+const OCHRE2: Mat = '#d2a185';
+const DRIP: Mat = '#6f6058';
+const BROWN: Mat = '#5c443c';
 /** left to right seen from outside, from the convent round the choir to the lane */
 const RING: Pt2[] = [[12.55, -50.55], [13.42, -50.55], [13.51, -54.29], [7.51, -54.55], [3.99, -58.44], [-2.07, -58.72], [-6.17, -55.02], [-11.36, -55.01], [-11.24, -49.95]];
 
@@ -223,28 +225,74 @@ const ROOF: V3[][] = [
   [[7.51, -54.55, 16.32], [3.99, -58.44, 16.36], [0.87, -58.59, 16.36], [0.76, -54.96, 17.88], [0.67, -51.66, 17.88]],
 ];
 
+/** heights of the sacristy's front, measured in the photograph from the street below: string courses, upper windows, ground storey */
+const UPPER = { lo: 11.72, hi: 13.8, w: 0.85 }, GROUND = { lo: 4.7, hi: 7.42, w: 0.9 };
+
 function sacristy(p: Part) {
+  /** how far a moulding must reach past a corner for each metre it stands out, so that it meets its neighbour's */
+  const past = (i: number): number => {
+    const [a, b, c] = [RING[i - 1], RING[i], RING[i + 1]];
+    if (!a || !c) return 0;
+    const t = Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.atan2(c[1] - b[1], c[0] - b[0]);
+    const turn = Math.atan2(Math.sin(t), Math.cos(t));
+    return turn > 0 ? Math.tan(turn / 2) : 0;
+  };
   RING.slice(0, -1).forEach((a, i) => p.on(a, RING[i + 1], (q, len) => {
-    const c = len / 2;
-    const wins: Win[] = [];
-    if (len > 3) for (const e of S) wins.push({ x: c + e * 0.68, w: 0.92, lo: 10.35, hi: 13.05, arch: true }, { x: c + e * 0.68, w: 0.92, lo: 6.0, hi: 8.7, arch: true }, ...(len > 5 ? [{ x: c + e * 0.68, w: 0.8, lo: 3.3, hi: 4.5 }] : []));
-    pierced(q, OCHRE, 0, len, 2.2, 15.75, wins, 0, 0.24);
-    hewn(q, 0, len, 0.2, 2.1, 0.14, 'foot', 0.5, 1);
-    q.run([[0, 0], [len, 0]], [[0.14, 2.1], [0.18, 2.14], [0.18, 2.22], [0, 2.3]], FOOT);
-    // belt below the upper windows, strips at the corners
-    q.run([[0, 0], [len, 0]], [[0, 9.75], [0.06, 9.78], [0.06, 9.9], [0.14, 9.95], [0.14, 10.05], [0, 10.12]], OCHRE2);
-    for (const [l, r] of [[0, 0.42], [len - 0.42, len]]) if (len > 3) q.box(OCHRE, l, r, 2.2, 15.2, 0, 0.1);
-    for (const o of wins) {
-      const top = o.arch ? o.hi - o.w / 2 : o.hi;
-      q.pane(o, -0.22, '#4c4a45', 1, o.arch ? 4 : 2, 0.05, '#4a5559');
-      if (o.arch) {
-        q.arc(OCHRE2, o.x, top, o.w / 2 + 0.02, o.w / 2 + 0.17, 0, 0.09, 0, Math.PI, 14);
-        q.box(OCHRE2, o.x - o.w / 2 - 0.2, o.x + o.w / 2 + 0.2, top - 0.08, top + 0.02, 0, 0.06);
-      } else trim(q, OCHRE2, o, 0, 0.1, 0.03, OCHRE2);
+    const [e0, e1] = [past(i), past(i + 1)];
+    const flank = i === 7, short = len < 3, side = i === 1;
+    const strips = i > 2 && i < 6;
+    const c = i === 6 ? len - 2.82 : len / 2;
+    const up: Win[] = short ? [] : (flank ? [0.95, 3.5] : [c - 0.62, c + 0.62]).map((x) => ({ ...UPPER, x, arch: true, ...(flank && { w: 0.8, hi: 13.7 }) }));
+    const low: Win[] = short ? [] : (flank ? [0.95, 3.5] : side ? [c - 0.62, c + 0.62] : [c - 1.24, c + 1.24]).map((x) => ({ ...GROUND, x, arch: true, ...((flank || side) && { w: 0.8, hi: 7.3 }) }));
+    const blind: Win[] = short || flank || side ? [] : [{ x: c, w: 0.83, lo: 4.7, hi: 7.38, arch: true }];
+    const door: Win = { x: 2.6, w: 0.9, lo: 0.22, hi: 2.95 };
+    const [l, r] = strips ? [1.0, len - 1.0] : [0, len];
+    pierced(q, OCHRE, l, r, flank ? 0.2 : 1.8, 15.86, [...up, ...low, ...blind, ...(flank ? [door] : [])], 0, 0.24);
+    if (!flank) q.flat(FOOT, 0, len, 0.2, 1.8, 0);
+    if (flank) {
+      // tall foot of worn blocks beside the door to the lane
+      for (const [u, v] of [[0, door.x - 0.62], [door.x + 0.62, len]]) { hewn(q, u, v, 0.2, 2.42, 0.09, 'foot', 0.55, 0.9); q.quad(FOOT, [u, 2.42, 0.09], [v, 2.42, 0.09], [v, 2.5, 0], [u, 2.5, 0]); for (const x of [u, v]) if (x > 0.1 && x < len - 0.1) q.quad(FOOT, ...(x < door.x ? [[x, 0.2, 0.09], [x, 0.2, 0], [x, 2.42, 0], [x, 2.42, 0.09]] : [[x, 0.2, 0], [x, 0.2, 0.09], [x, 2.42, 0.09], [x, 2.42, 0]]) as [V3, V3, V3, V3], 0.9); }
+      q.box(FOOT, door.x - 0.6, door.x + 0.6, 0.1, 0.3, -0.2, 0.22);
+      q.flat('#5b3c2b', door.x - 0.45, door.x + 0.45, 0.3, 2.95, -0.18);
+      for (const [y0, y1] of [[0.45, 1.05], [1.15, 1.9], [2.0, 2.8]]) for (const s of S) frame(q, '#6a4833', door.x + s * 0.21 - 0.16, door.x + s * 0.21 + 0.16, y0, y1, -0.18, 0.04, 0.025);
+      q.limb('#a58d4c', [door.x + 0.32, 1.3, -0.12], [door.x + 0.32, 1.42, -0.12], 0.012, 0.012, 6);
+      q.box(OCHRE, len - 0.62, len, 2.5, 15.5, 0, 0.09);
     }
-    if (len > 3) for (const y of [10.2, 5.85]) q.box(LIME, c - 1.3, c + 1.3, y, y + 0.14, 0, 0.16);
-    frieze(q, len);
-    q.run([[-0.02, 0], [len + 0.02, 0]], [[0.1, 15.75], [0.16, 15.78], [0.16, 15.86], [0.3, 15.98], [0.34, 16.1]], OCHRE2);
+    // corner strips, each with three round-headed panels sunk into it
+    if (strips) for (const [u, v] of [[-0.09 * e0, 1.0], [len - 1.0, len + 0.09 * e1]]) {
+      const x = u < 0.5 ? 0.5 : len - 0.5;
+      const panels: Win[] = [[4.7, 8.7], [9.78, 11.08], [11.75, 15.6]].map(([lo, hi]) => ({ x, w: 0.57, lo, hi, arch: true }));
+      pierced(q, OCHRE, u, v, 1.8, 15.86, panels, 0.09, 0.075);
+      q.flat(OCHRE, x - 0.3, x + 0.3, 4.6, 15.65, 0.016, 0.985);
+      for (const e of [u, v]) if (e > 0.1 && e < len - 0.1) q.quad(OCHRE, ...(e > x ? [[e, 1.8, 0.09], [e, 1.8, 0], [e, 15.86, 0], [e, 15.86, 0.09]] : [[e, 1.8, 0], [e, 1.8, 0.09], [e, 15.86, 0.09], [e, 15.86, 0]]) as [V3, V3, V3, V3], 0.9);
+      for (const o of panels) archivolt(q, o, 0.09, 0.05, 0.02);
+    }
+    for (const o of up) {
+      q.pane(o, -0.2, '#51504a', 1, 4, 0.045, '#4a5a66');
+      archivolt(q, o, 0, 0.19, 0.055);
+    }
+    for (const o of low) {
+      q.pane(o, -0.22, '#33322f', 1, 1, 0.05, '#3a4243');
+      archivolt(q, o, 0, 0.19, 0.055);
+      lattice(q, o);
+    }
+    for (const o of blind) { q.flat(OCHRE, o.x - 0.43, o.x + 0.43, o.lo, o.hi, -0.05, 0.97); archivolt(q, o, 0, 0.19, 0.055); }
+    if (i === 6 || i === 2) {
+      const y = 10.48;
+      q.arc('glass#59656a', c, y, 0, 0.43, -0.01, 0.012, 0, Math.PI * 2, 28);
+      q.arc(OCHRE, c, y, 0.42, 0.56, 0, 0.09, 0, Math.PI * 2, 32);
+      q.arc(OCHRE2, c, y, 0.56, 0.8, 0, 0.055, 0, Math.PI * 2, 36);
+      q.arc(OCHRE, c, y, 0.72, 0.8, 0, 0.08, 0, Math.PI * 2, 36);
+      q.detail(0.02, () => { for (let k = -2; k <= 2; k++) { const h = Math.sqrt(0.42 ** 2 - (k * 0.14) ** 2); q.limb('#4b4f4f', [c + k * 0.14, y - h, 0.02], [c + k * 0.14, y + h, 0.02], 0.006, 0.006, 4); q.limb('#4b4f4f', [c - h, y + k * 0.14, 0.02], [c + h, y + k * 0.14, 0.02], 0.006, 0.006, 4); } });
+    }
+    // string courses under the upper storey and over the ground storey, breaking forward round the strips
+    const line: Pt2[] = strips ? [[-0.24 * e0, 0.09], [1.0, 0.09], [1.0, 0], [len - 1.0, 0], [len - 1.0, 0.09], [len + 0.24 * e1, 0.09]] : [[-0.15 * e0, 0], [len + 0.15 * e1, 0]];
+    q.run(line, [[0, 9.16], [0.03, 9.18], [0.03, 9.3], [0.07, 9.36], [0.15, 9.42], [0.15, 9.5]], OCHRE2);
+    q.run(line, [[0.15, 9.5], [0.17, 9.5], [0.17, 9.525], [0, 9.57]], DRIP);
+    q.run(line, [[0, 11.25], [0.03, 11.27], [0.03, 11.36], [0.11, 11.44], [0.11, 11.5]], OCHRE2);
+    q.run(line, [[0.11, 11.5], [0.13, 11.5], [0.13, 11.52], [0, 11.57]], DRIP);
+    if (!short) frieze(q, strips ? 1.0 : 0, strips ? len - 1.0 : len);
+    q.run([[-0.3 * e0, 0], [len + 0.3 * e1, 0]], [[0.09, 15.84], [0.14, 15.88], [0.14, 15.95], [0.24, 16.03], [0.3, 16.1]], OCHRE2);
   }));
   // rain gutter and pipes in the inner corners
   p.run(RING, [[0.34, 16.08], [0.52, 16.1], [0.54, 16.22], [0.3, 16.26], [-0.1, 16.36]], 'metal#7ba592');
@@ -255,17 +303,42 @@ function sacristy(p: Part) {
     const [u, v] = [(-(b[1] - a[1]) / l) * 0.2, ((b[0] - a[0]) / l) * 0.2];
     for (const s of S) p.up('metal#66756d', [a[0] + u * s, a[2] + 0.05, a[1] + v * s], [b[0] + u, b[2] + 0.05, b[1] + v], s > 0 ? [a[0] - u, a[2] + 0.05, a[1] - v] : [b[0] - u, b[2] + 0.05, b[1] - v]);
   }
-  for (const [a, b] of [[RING[2], RING[3]], [RING[6], RING[7]]]) p.on(a, b, (q, len) => pipe(q, a[0] > 0 ? len - 0.25 : 0.25, 0.4, 16.1, 0.12, GUTTER));
+  for (const [a, b] of [[RING[2], RING[3]], [RING[6], RING[7]]]) p.on(a, b, (q, len) => pipe(q, a[0] > 0 ? len - 0.16 : 0.16, 0.4, 16.0, 0.12, BROWN, 0.065));
 }
 
-/** row of small round arches on corbels under the eaves, a vent in the middle */
-function frieze(p: Part, len: number) {
-  const [y0, y1] = [14.72, 15.75];
-  const [a, b] = len > 3 ? [0.42, len - 0.42] : [0, len];
-  const n = Math.max(1, Math.round((b - a) / 0.58));
+/** stepped band round a round-headed opening, down to its sill and an apron below */
+function archivolt(q: Part, o: Win, z: number, w: number, d: number) {
+  const [h, y] = [o.w / 2, o.hi - o.w / 2];
+  q.arc(OCHRE2, o.x, y, h, h + w * 0.55, z, z + d * 0.55, 0, Math.PI, 16);
+  q.arc(OCHRE, o.x, y, h + w * 0.55, h + w, z, z + d, 0, Math.PI, 18);
+  for (const s of S) {
+    const [a, b, c] = [o.x + s * h, o.x + s * (h + w * 0.55), o.x + s * (h + w)];
+    q.box(OCHRE2, Math.min(a, b), Math.max(a, b), o.lo, y, z, z + d * 0.55);
+    q.box(OCHRE, Math.min(b, c), Math.max(b, c), o.lo, y, z, z + d);
+  }
+  if (w > 0.1) { q.box(OCHRE2, o.x - h - w, o.x + h + w, o.lo - 0.1, o.lo, z, z + d + 0.03); }
+}
+
+/** wrought grille of upright bars with rings, set into the reveal */
+function lattice(q: Part, o: Win) {
+  const [h, y] = [o.w / 2, o.hi - o.w / 2];
+  q.detail(0.03, () => {
+    const n = 7;
+    const top = (x: number) => y + Math.sqrt(Math.max(0, h * h - x * x));
+    for (let i = 1; i < n; i++) { const x = -h + (o.w * i) / n; q.limb(IRON, [o.x + x, o.lo, -0.1], [o.x + x, top(x), -0.1], 0.0085, 0.0085, 4); }
+    for (let v = o.lo + 0.12; v < o.hi - 0.1; v += 0.52) { const w = v > y ? Math.sqrt(h * h - (v - y) ** 2) : h; q.box(IRON, o.x - w, o.x + w, v, v + 0.03, -0.112, -0.09); }
+    // zigzag between the bars, which reads as a honeycomb from below
+    for (let k = 0; k * 0.13 + o.lo + 0.13 < y; k++) for (let i = 0; i < n; i++) { const [a, b] = [-h + (o.w * i) / n, -h + (o.w * (i + 1)) / n]; const v = o.lo + k * 0.13; const e = (i + k) % 2 ? 0.13 : 0; q.limb(IRON, [o.x + a, v + e, -0.105], [o.x + b, v + 0.13 - e, -0.105], 0.004, 0.004, 3); }
+  });
+}
+
+/** row of small round arches on corbels under the eaves between a and b, a vent in the middle */
+function frieze(p: Part, a: number, b: number) {
+  const [y0, y1] = [15.42, 15.86];
+  const n = Math.max(1, Math.round((b - a) / 0.47));
   const w = (b - a) / n;
-  const r = w * 0.36;
-  const c = y0 + 0.28;
+  const r = w * 0.37;
+  const c = y0 + 0.2;
   for (let i = 0; i < n; i++) {
     const x = a + (i + 0.5) * w;
     const arc = Array.from({ length: 9 }, (_, k): Pt2 => { const t = Math.PI - (k / 8) * Math.PI; return [x + Math.cos(t) * r, c + Math.sin(t) * r]; });
@@ -280,8 +353,11 @@ function frieze(p: Part, len: number) {
       p.flat(OCHRE, Math.min(l, m), Math.max(l, m), y0, y1, 0.1);
       p.quad(OCHRE2, [l, y0, e > 0 ? 0.1 : 0], [l, y0, e > 0 ? 0 : 0.1], [l, c, e > 0 ? 0 : 0.1], [l, c, e > 0 ? 0.1 : 0], 0.85);
     }
-    p.box(OCHRE2, x + w / 2 - 0.09, x + w / 2 + 0.09, y0 - 0.14, y0, 0, 0.13);
+    if (i + 1 < n) p.box(OCHRE2, x + w / 2 - 0.06, x + w / 2 + 0.06, y0 - 0.07, y0, 0, 0.115);
   }
-  if (len > 3) { p.box('#8fa3a0', len / 2 - 0.13, len / 2 + 0.13, 14.95, 15.3, 0.02, 0.12); p.flat(IRON, len / 2 - 0.08, len / 2 + 0.08, 15, 15.25, 0.125); }
+  const m = a + (Math.floor(n / 2) + 0.5) * w;
+  p.arc('#8fa3a0', m, c, 0, 0.12, 0, 0.03, 0, Math.PI, 10);
+  p.box('#8fa3a0', m - 0.12, m + 0.12, c - 0.13, c, 0, 0.03);
+  p.detail(0.02, () => { for (const x of [-0.07, 0, 0.07]) p.flat(IRON, m + x - 0.014, m + x + 0.014, c - 0.1, c + 0.05, 0.034); });
 }
 

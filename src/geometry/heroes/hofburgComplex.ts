@@ -9,6 +9,7 @@ import { laidByHand } from '../roofSheets';
 import { bands, light, roofSeams, roofTiles } from './hofburgSkins';
 import { garland, leaf, scroll, shell, type Strand, strandGeometry } from './hofburgOrnament';
 import { buildSchweizertor } from './schweizertor';
+import { buildHofburgPassages } from './hofburgPassages';
 
 /**
  * Exact OSM building:part IDs replaced by bespoke hand-crafted Hofburg hero architecture:
@@ -512,11 +513,22 @@ function courses(p: Part, m: Tint, x0: number, x1: number, y0: number, y1: numbe
   }
 }
 
-/** dark archway through the wing */
-function passage(p: Part, m: Tint, cx: number, hw: number, spring: number, z = FACE) {
-  p.pane('dark', cx, hw, STREET, spring, z + 0.12, 12);
+/** archway through the wing, dark or open */
+function passage(p: Part, m: Tint, cx: number, hw: number, spring: number, z = FACE, open = false) {
+  if (!open) p.pane('dark', cx, hw, STREET, spring, z + 0.12, 12);
   p.arc(m, cx, spring, hw, hw + 0.5, z, z + 0.24, 0, Math.PI, 12);
   for (const s of [-1, 1]) p.box(m, cx + s * (hw + 0.25) - 0.25, cx + s * (hw + 0.25) + 0.25, STREET, spring, z, z + 0.24);
+}
+
+/** front of a wing with its open archways [middle, half width, spring] */
+function pierced(p: Part, m: Tint, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, gates: Array<[number, number, number]>) {
+  const list = [...gates].sort((a, b) => a[0] - b[0]);
+  list.forEach(([cx, hw, spring], i) => p.arched(m, i ? (list[i - 1][0] + cx) / 2 : x0, i + 1 < list.length ? (cx + list[i + 1][0]) / 2 : x1, y0, y1, cx, hw, spring, z0, z1));
+}
+/** plinth between the archways */
+function between(p: Part, m: Tint, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, gates: Array<[number, number, number]>) {
+  const list = [...gates].sort((a, b) => a[0] - b[0]), ends = [x0, ...list.flatMap(([cx, hw]) => [cx - hw, cx + hw]), x1];
+  for (let i = 0; i < ends.length; i += 2) p.box(m, ends[i], ends[i + 1], y0, y1, z0, z1);
 }
 
 /** tiles laid just over a slope: eave left to right seen from outside, then the ridge right to left */
@@ -559,17 +571,17 @@ function leopoldineWing(): Part {
     const q = new Part();
     const L = 128.2;
     const at = (z: number) => z + 181.5;
-    q.box('cream', -L / 2, L / 2, STREET, 22.6, -0.3, FACE);
     const gates: Array<[number, number, number]> = [[at(-123), 1.9, 2.4], [at(-130.4), 1.3, 2.3]];
+    pierced(q, 'cream', -L / 2, L / 2, STREET, 22.6, -0.3, FACE, gates);
     const holes = gates.map(([x, w, s]): [number, number, number, number] => [x - w - 0.55, x + w + 0.55, 0, s + w + 0.5]);
     const clear = (x: number, y: number) => holes.every(([l, r, , top]) => x + 1.1 < l || x - 1.1 > r || y > top);
     const white: Sash = { frame: 'chalk', bars: 'white' };
     const bays = Array.from({ length: 25 }, (_, i) => at(-243 + i * 5));
     for (const x of bays) if (clear(x, 1.6)) holes.push([x - 1.05, x + 1.05, 1.1, 3.3]);
     courses(q, 'creamShade', -L / 2, L / 2, 0.9, 4.6, holes);
-    q.box('creamShade', -L / 2, L / 2, STREET, 0.9, 0, FACE + 0.2);
+    between(q, 'creamShade', -L / 2, L / 2, STREET, 0.9, 0, FACE + 0.2, gates);
     q.box('creamShade', -L / 2, L / 2, 4.6, 5, 0, FACE + 0.16);
-    for (const [x, w, s] of gates) passage(q, 'creamShade', x, w, s);
+    for (const [x, w, s] of gates) passage(q, 'creamShade', x, w, s, FACE, true);
     for (const x of bays) {
       if (clear(x, 1.6)) sash(q, x, 1.4, 1.5, 3, { ...white, panes: 2 });
       if (clear(x, 5.6)) sash(q, x, 1.4, 5.7, 7.2, { ...white, hood: 7.9 });
@@ -599,10 +611,12 @@ function leopoldineWing(): Part {
     const L = 120.4;
     const at = (z: number) => -161.2 - z;
     const tan: Sash = { frame: 'sand', bars: 'sash' };
-    q.box('plaster', -L / 2, L / 2, STREET, 22.2, -0.3, FACE);
-    q.box('sand', -L / 2, L / 2, STREET, 0.95, 0, FACE + 0.1);
     const gates: Array<[number, number, number]> = [[at(-123), 1.9, 2.4], [at(-130.4), 1.3, 2.3], [at(-110), 1.3, 2.3]];
-    for (const [x, w, s] of gates) passage(q, 'sand', x, w, s);
+    const open = gates.slice(0, 2);
+    pierced(q, 'plaster', -L / 2, L / 2, STREET, 22.2, -0.3, FACE, open);
+    between(q, 'sand', -L / 2, L / 2, STREET, 0.95, 0, FACE + 0.1, open);
+    // the third one leads into the Festsaaltrakt
+    gates.forEach(([x, w, s], i) => passage(q, 'sand', x, w, s, FACE, i < 2));
     for (let k = -4; k < 20; k++) {
       const x = at(-123 - k * 4.96);
       const clear = (y: number) => gates.every(([g, w, s]) => Math.abs(x - g) > w + 1.5 || y > s + w + 0.6);
@@ -858,7 +872,9 @@ function reichskanzleiWing(): Part {
   const flanks = sides.flatMap((x) => [x - 5.1, x + 5.1]);
   const windows = [...plain, ...centre, ...flanks];
 
-  q.box('grey', -L / 2, L / 2, STREET, 11.2, -0.4, FACE);
+  // the way to the Michaelerplatz goes through the southern gate
+  const way: Array<[number, number, number]> = [[south, 2.8, 6.9]];
+  pierced(q, 'grey', -L / 2, L / 2, STREET, 11.2, -0.4, FACE, way);
   q.box('putty', -L / 2, L / 2, 11.2, H, -0.4, FACE);
   // grooved lower storeys
   const holes: Array<[number, number, number, number]> = [];
@@ -866,7 +882,7 @@ function reichskanzleiWing(): Part {
   holes.push([mid - 2.4, mid + 2.4, 0, 8.6], ...sides.map((x): [number, number, number, number] => [x - 3.5, x + 3.5, 0, 10.8]));
   for (const x of flanks) holes.push([x - 1.4, x + 1.4, 0, 5.4]);
   courses(q, 'grey', -L / 2, L / 2, 1.3, 10.9, holes, 0.6);
-  q.box('sandLight', -L / 2, L / 2, STREET, 1.3, 0, FACE + 0.2);
+  between(q, 'sandLight', -L / 2, L / 2, STREET, 1.3, 0, FACE + 0.2, way);
   q.box('chalk', -L / 2, L / 2, 10.9, 11.3, 0, FACE + 0.4);
 
   for (const x of windows) {
@@ -924,7 +940,7 @@ function reichskanzleiWing(): Part {
   // gates and balconies on heavy scrolls
   passage(q, 'chalk', mid, 1.75, 6.1);
   q.pane('sash', mid, 1.6, 5.4, 6.1, FACE + 0.18, 10);
-  for (const x of sides) passage(q, 'chalk', x, 2.8, 6.9);
+  for (const x of sides) passage(q, 'chalk', x, 2.8, 6.9, FACE, x === south);
   const balcony = (x: number, w: number, posts: number[]) => {
     q.box('chalk', x - w / 2, x + w / 2, 10.9, 11.3, 0, FACE + 1.7);
     for (const b of posts) q.cheek('chalk', x + b, 0.7, [[FACE, 9.2], [FACE + 0.45, 9.35], [FACE + 1.4, 10.4], [FACE + 1.4, 10.9], [FACE, 10.9]]);
@@ -1020,6 +1036,7 @@ export function buildHofburgComplex(data: CityData): HeroModuleResult {
     buildCourtWings(data, emissiveMaterials)
   );
   group.add(buildSchweizertor(data.buildings.findIndex((b) => b.id === 'w293340846')));
+  group.add(buildHofburgPassages(data, emissiveMaterials));
 
   return {
     group,

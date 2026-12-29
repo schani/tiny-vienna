@@ -3,6 +3,7 @@ import type { ColorRepresentation } from 'three';
 import { edgeDepth, GROWTH } from '../../outline';
 import { breath, due } from '../../render/breath';
 import type { Pt2 } from '../../types';
+import { covered, laneFloor, runsUnder } from '../landmarks/hohe-bruecke/level';
 import { rampAt, rampFloor } from '../ramps';
 import { standingLift } from '../terrain';
 import { terraceWay } from '../terrace';
@@ -14,7 +15,7 @@ import { lifeView, unseen, pick, rng } from './kit';
 import { Path, smoothAt, Trail, type Halt, type PathStyle } from './path';
 import { DESTS } from './rideAtlas';
 import { buildAhead, RideMesh } from './ride';
-import { cover, MARGIN, road } from './road';
+import { cover, MARGIN, road, sunk } from './road';
 import type { Mover, TrafficData } from './types';
 import type { Season } from './wardrobe';
 import { BONNETS, COACHES, FIAKER, FIAKER_LEN, HORSES, lengthOf, VEHICLES, type VehicleKind } from './vehicles';
@@ -541,6 +542,8 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
   const wayOf = (way: Way) => (e: Edge) => (way === 'car' ? e.car : way === 'bus' ? e.bus : e.carr);
   const mouths = new Set(grid.ramps.map((r) => r.path.slice(-2)).flatMap(([x, z]) => T.nodes.flatMap((n, i) => (Math.hypot(n[0] - x, n[1] - z) < 1.8 ? [i] : []))));
   const onRamp = new Set(edges.filter((e) => mouths.has(e.from) || mouths.has(e.to)).map((e) => e.i));
+  /** streets that lead through below a bridge */
+  const lowWay = new Set(edges.filter((e) => runsUnder(e.line.pts)).map((e) => e.i));
   const after = (e: Edge, goes: (e: Edge) => boolean) => outE[e.to].filter((j) => goes(edges[j]) && edges[j].to !== e.from);
   const before = (e: Edge, goes: (e: Edge) => boolean) => inE[e.from].filter((j) => goes(edges[j]) && edges[j].from !== e.to);
   const atRim = (n: number) => atBorder(n) || mouths.has(n);
@@ -730,10 +733,12 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
     const half = isFiaker ? FIAKER.half : spec!.half;
     const frame = isFiaker ? { half, front: FIAKER.front, tail: FIAKER.tail } : { half, front: spec!.front - spec!.axle, tail: spec!.axle + spec!.rear };
     const path = new Path(styleOf(kind, frame));
+    path.low = (j) => lowWay.has(path.edge[j]);
     const tail = (base: number): Pt2 => [path.x[0] - path.fx[0] * base, path.z[0] - path.fz[0] * base];
     const trails = isFiaker ? [new Trail(path, POLE, () => tail(POLE))] : [new Trail(path, spec!.base, () => tail(spec!.base))];
     if (isFiaker) trails.push(new Trail(trails[0], COACH_BASE, () => tail(POLE + COACH_BASE)));
-    const need = (i: number, margin = MARGIN) => {
+    const need = (i: number, margin = MARGIN) => (path.low!(i) ? squares(i, margin).map(sunk) : squares(i, margin));
+    const squares = (i: number, margin: number) => {
       const cells: number[] = [];
       if (isFiaker) {
         const [t, r] = trails;
@@ -1004,6 +1009,11 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
   };
 
   const at = { x: 0, z: 0, fx: 0, fz: 0 };
+  /** horses and their coach, on the street or on that below a bridge */
+  const onStreet = (m: RideMesh, slot: number, x: number, z: number, yaw: number, low: boolean) =>
+    low && [3, 0, -3].some((o) => covered(x + Math.sin(yaw) * o, z + Math.cos(yaw) * o))
+      ? m.pose(slot, x, covered(x, z) ? laneFloor(x, z) + ROAD_Y - 0.2 : ROAD_Y + standingLift(x, ROAD_Y, z), z, yaw, 1, false)
+      : m.pose(slot, x, ROAD_Y, z, yaw);
   const render = (part: number) => {
     for (const r of rides) {
       const { d, path, trails } = r;
@@ -1030,7 +1040,7 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
       at.fx = smoothAt(path.fx, i, t);
       at.fz = smoothAt(path.fz, i, t);
       const ahead = Math.atan2(at.fx, at.fz);
-      const { tail } = d.frame;
+      const { tail } = d.frame, low = lowWay.has(path.edge[i]);
       const hidden = Math.max(0, Math.min(1, Math.max(1 - (s - tail - 1) / 8, path.closed ? 1 - (path.cum[path.n - 1] - s - 1) / 8 : 0)));
       while (path.signs.length && path.signs[0][0] <= i) {
         const dest = path.signs.shift()![1];
@@ -1044,11 +1054,11 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
         const S = stride(d.v, r.trot), pace = soft(0, 0.35, d.v);
         for (const k of [0, 1]) {
           const o = k ? -1 : 1;
-          horses.pose(r.slots[k], at.x + c * o, ROAD_Y, at.z - n * o, ahead);
+          onStreet(horses, r.slots[k], at.x + c * o, at.z - n * o, ahead, low);
           horses.move(r.slots[k], r.gait[2 + k] + (r.gait[k] - r.gait[2 + k]) * part, S, r.trot, pace, hidden);
         }
         const turn = Math.atan2(Math.sin(pole - yaw), Math.cos(pole - yaw));
-        coaches.pose(r.slots[2], rx, ROAD_Y, rz, yaw);
+        onStreet(coaches, r.slots[2], rx, rz, yaw, low);
         coaches.move(r.slots[2], s, turn, 0, 0, hidden);
         crew.drive(r.slots[2], coaches, yaw, hidden, r.guests);
         r.x = (at.x + rx) / 2;
@@ -1072,9 +1082,10 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
       const ramp = onRamp.has(path.edge[i]) || onRamp.has(path.edge[Math.max(0, i - 6)]);
       const floor = (o: number) => {
         const x = r.x + n * o, z = r.z + c * o, q = rampAt(grid.ramps, x, z);
+        if (low && covered(x, z)) return laneFloor(x, z) + ROAD_Y - 0.2;
         return q ? rampFloor(q, x, z) : ROAD_Y + standingLift(x, ROAD_Y, z);
       };
-      if (ramp) {
+      if (ramp || (low && [spec.front, 0, -spec.rear].some((o) => covered(r.x + n * o, r.z + c * o)))) {
         const f = floor(spec.axle), b = floor(spec.axle - spec.base);
         m.pose(r.slots[0], r.x, (f + b) / 2, r.z, yaw, 1, false, (f - b) / spec.base);
       } else m.pose(r.slots[0], r.x, ROAD_Y, r.z, yaw);
@@ -1149,7 +1160,7 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
       return r ? asMover(r, 'fiaker') : null;
     },
     movers: (out) => {
-      for (const r of rides) if (r.d.next()?.kind !== 'stand' || r.d.v > 0.05) out.push(asMover(r, moverKind(r)));
+      for (const r of rides) if ((r.d.next()?.kind !== 'stand' || r.d.v > 0.05) && !(r.path.low!(r.d.i) && covered(r.x, r.z))) out.push(asMover(r, moverKind(r)));
     },
     counts: () => {
       const c: Record<string, number> = { ...counts };
