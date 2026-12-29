@@ -8,8 +8,15 @@ import { breath, due } from './breath';
 
 const WHITE = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
 WHITE.needsUpdate = true;
-/** the same value for every corner and instance */
-export const constant = (...v: number[]) => new THREE.InstancedBufferAttribute(new Float32Array(v), v.length, false, 1 << 30);
+const constants = new Map<string, THREE.InstancedBufferAttribute>();
+/** The same value for every corner and instance; one buffer serves all that have it, however small it would be. */
+export function constant(...v: number[]): THREE.InstancedBufferAttribute {
+  const key = v.join(), known = constants.get(key);
+  if (known) return known;
+  const made = new THREE.InstancedBufferAttribute(new Float32Array(v), v.length, false, 1 << 30);
+  constants.set(key, made);
+  return made;
+}
 const ATTRIBUTES = { color: constant(1, 1, 1), uv: constant(0, 0), aBld: constant(0) };
 const TINT = constant(1, 1, 1);
 

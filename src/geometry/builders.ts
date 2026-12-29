@@ -9,8 +9,9 @@ export type Ask =
   | { do: 'open'; files: Files; around: number[] | null; landmarks: string[]; /** reads the files at once, not when the first job needs them */ now: boolean }
   | { do: 'site'; site: Site }
   | { do: 'build'; n: number; work: Work; have: string[]; cover: Cover | null }
-  | { do: 'fine'; n: number; work: string; key: string; blob: Blob | null };
-export type Answer = { n: number; built: Built } | { n: number; fine: Fine | null } | { n: number; kept: Record<string, Blob> } | { n: number; error: string } | 'awake';
+  | { do: 'fine'; n: number; work: string; key: string; blob: Blob | null }
+  | { do: 'picture'; n: number; key: string; blob: Blob | null; small: Parameters<Workshop['picture']>[2] };
+export type Answer = { n: number; built: Built } | { n: number; fine: Fine | null } | { n: number; picture: Uint8Array | null } | { n: number; kept: Record<string, Blob> } | { n: number; error: string } | 'awake';
 
 /** Half of the cores of many machines are slow, and each worker takes up to half a gigabyte while it builds: with more of them it takes longer, or the browser gives up. */
 const crew = (): number => {
@@ -78,6 +79,10 @@ export class Builders {
 
   fine(work: string, key: string, blob: Blob | null, order: () => number): Promise<Fine | null> {
     return this.ask({ do: 'fine', n: this.count++, work, key, blob }, order);
+  }
+
+  picture(key: string, blob: Blob | null, small: Parameters<Workshop['picture']>[2], order: () => number): Promise<Uint8Array | null> {
+    return this.ask({ do: 'picture', n: this.count++, key, blob, small }, order);
   }
 
   /** What is in view stands: the rest takes less memory, and leaves more of the machine to the page. */
@@ -151,7 +156,7 @@ export class Builders {
       job.fail(new Error(answer.error));
       this.kept.get(answer.n)?.({});
       this.kept.delete(answer.n);
-    } else job.done(('built' in answer ? answer.built : answer.fine) as never);
+    } else job.done(('built' in answer ? answer.built : 'fine' in answer ? answer.fine : answer.picture) as never);
     this.hand();
   }
 

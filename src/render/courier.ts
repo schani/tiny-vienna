@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { breath, due } from './breath';
 import { bufferOf } from './compact';
+import { exchange, type Picture } from './pictures';
 import { isConstant } from './programs';
 
 /** bytes in one go, before the city is shown and in one of its frames; and milliseconds in a frame */
@@ -48,6 +49,14 @@ export class Courier {
     this.mark();
     await this.across(0);
     own.forEach((p) => p.getUniforms());
+  }
+
+  /** another size of a picture, see render/pictures.ts */
+  hang(picture: Picture, pixels: Uint8Array, small: boolean): Promise<void> {
+    return (this.last = this.last.then(() => {
+      exchange(this.renderer, picture, pixels, small);
+      return this.rest(pixels.length);
+    }));
   }
 
   /** Resolves when they are on their way. */

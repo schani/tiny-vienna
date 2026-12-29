@@ -8,6 +8,7 @@ import type { Builders } from './builders';
 import type { Box } from './cover';
 import { SQUARE } from './houseWorks';
 import { unpack } from './parcel';
+import type { Picture } from '../render/pictures';
 import { MIDDLE } from '../outline';
 import type { RoadsDetail } from './streets';
 import { buildingBase } from './terrain';
@@ -111,12 +112,14 @@ export interface Host {
   /** puts a part in its place */
   land: (section: Section, built: Built, group: THREE.Group, materials: THREE.Material[]) => void;
   furnish: (piece: string, fine: Fine, seen: () => boolean) => Promise<void>;
+  /** gives a picture other pixels, those of its small copy or all of them */
+  hang: (picture: Picture, pixels: Uint8Array, small: boolean, seen: () => boolean) => Promise<void>;
   strip: (piece: string) => void;
   /** the view, and where it is heading */
   views: () => View[];
 }
 /** `near`: fine shapes are shown there; `area`: what is seen; `pixel`: its width in metres */
-export interface View { x: number; z: number; near: boolean; area: Area; pixel: number }
+export interface View { x: number; z: number; near: boolean; area: Area; pixel: number; /** the same for pictures at a place `far` metres away, of which more shows than of shapes */ dot: (far: number) => number }
 
 type State = 'away' | 'coming' | 'here' | 'lost';
 interface Piece { key: string; section: Section; note: PieceNote; x: number; z: number; r: number; /** its quarters: a circle around all of it reaches far into the neighbours */ spots: Spot[]; state: State; blob: Blob | null; /** once it lies in the storage */ kept: boolean; /** when it was last wanted */ last: number }
@@ -160,7 +163,8 @@ export class Sections {
         // the houses show the pictures that come with the shops
         if (section.work.kind === 'houses') await drawn;
         await this.put(() => this.order(section), () => {
-          const { group, materials } = unpack(b.parcel);
+          const { group, materials, pictures } = unpack(b.parcel);
+          for (const p of pictures) this.walls.set(p, [...(this.walls.get(p) ?? []), section]);
           for (const note of b.pieces) {
             const [x0, z0, x1, z1] = note.box;
             const [w, d] = [(x1 - x0) / 4, (z1 - z0) / 4], r = Math.hypot(w, d);
@@ -172,6 +176,7 @@ export class Sections {
         if (shared) pictures();
         void kept.then((blobs) => {
           for (const p of this.pieces) if (p.section === section) [p.blob, p.kept] = [blobs[p.key] ?? null, true];
+          for (const [p, [first]] of this.walls) if (first === section) [p.blob, p.kept] = [blobs[`picture ${p.mark}`] ?? null, true];
         });
         done(section);
         if (!--this.left) this.finished();
@@ -238,7 +243,8 @@ export class Sections {
   stands(area: Area): boolean {
     const [now] = this.host.views();
     return this.list.every((s) => this.arrived.has(s) || this.failed.has(s) || s.work.kind === 'walk' || !shows(area, s))
-      && this.pieces.every((p) => p.state === 'here' || p.state === 'lost' || !needs({ ...now, area }, p));
+      && this.pieces.every((p) => p.state === 'here' || p.state === 'lost' || !needs({ ...now, area }, p))
+      && [...this.walls.keys()].every((p) => p.state === 'large' || p.state === 'lost' || !this.tells({ ...now, area }, p));
   }
 
   /** share of the parts in view that stand */
@@ -259,6 +265,7 @@ export class Sections {
         if (p.state === 'away' && p.kept) void this.fetch(p);
       }
     }
+    this.hang(views);
     if (this.held <= this.budget) return;
     const idle = this.pieces.filter((p) => p.state === 'here' && p.last < this.clock).sort((a, b) => a.last - b.last);
     for (const p of idle) {
@@ -267,6 +274,37 @@ export class Sections {
       this.held -= p.note.bytes;
       this.host.strip(p.key);
     }
+  }
+
+  /** where the large pictures hang; the first has brought it */
+  private readonly walls = new Map<Picture, Section[]>();
+  /** whether a view shows more of a picture than its small copy has */
+  private tells(v: View, p: Picture): boolean {
+    return v.near && v.dot(0) < p.below && this.walls.get(p)!.some((s) => shows(v.area, s) && v.dot(Math.max(0, Math.hypot(s.x - v.x, s.z - v.z) - s.reach)) < p.below);
+  }
+  private hang(views: View[]): void {
+    let held = 0;
+    const idle: Picture[] = [];
+    for (const p of this.walls.keys()) {
+      if (p.state === 'large') held += p.size.width * p.size.height * 5.33;
+      if (views.some((v) => this.tells(v, p))) {
+        p.last = this.clock;
+        if (p.state === 'small' && p.kept) void this.swap(p, false);
+      } else if (p.state === 'large') idle.push(p);
+    }
+    for (const p of idle.sort((a, b) => a.last - b.last)) {
+      if (held <= this.budget / 2) break;
+      held -= p.size.width * p.size.height * 5.33;
+      void this.swap(p, true);
+    }
+  }
+  private async swap(p: Picture, small: boolean): Promise<void> {
+    p.state = 'coming';
+    const seen = () => !small && this.tells(this.host.views()[0], p), order = () => (small ? 0 : -4000);
+    const pixels = await this.builders.picture(`picture ${p.mark}`, p.blob, small ? { ...p.size, curved: p.textures[0].colorSpace === THREE.SRGBColorSpace } : null, order).catch(() => null);
+    if (pixels) await this.put(order, () => this.host.hang(p, pixels, small, seen));
+    // without it in the storage it stays as it is
+    p.state = !pixels ? 'lost' : small ? 'small' : 'large';
   }
 
   /** before all parts that are still to be built; those the view has left meanwhile after them */

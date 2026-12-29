@@ -38,6 +38,7 @@ worker.onmessage = ({ data }) => {
   if (data.do === 'open') shop = new Workshop(data);
   else if (data.do === 'site') shop.setSite(data.site);
   else if (data.do === 'fine') void shop.fine(data.work, data.key, data.blob).then((fine) => worker.postMessage({ n: data.n, fine }, fine?.flatMap((w) => [...w.arrays, w.index].map((a) => a.buffer as ArrayBuffer))));
+  else if (data.do === 'picture') void shop.picture(data.key, data.blob, data.small).then((picture) => worker.postMessage({ n: data.n, picture }, picture ? [picture.buffer] : []));
   else {
     const { n, work, have, cover } = data;
     // one after the other: they share what they draw with, and what is not put away yet takes up memory

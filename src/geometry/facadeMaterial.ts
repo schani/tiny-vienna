@@ -22,6 +22,8 @@ bool fBlind = false;
 vec2 fOn( vec2 at ) { return vec2( fBlind ? uPier : at.x, at.y ); }
 uniform sampler2D uRooms;
 uniform vec3 uGrid;
+/** pixels of the sheet, of which a smaller copy may be in place */
+uniform vec2 uSheet;
 uniform vec4 uOpening[ 4 ];
 /** recess of the openings, rise of a round head, reach of the mouldings */
 uniform vec3 uDeep;
@@ -135,7 +137,7 @@ float beyond = 1.0 - smoothstep( - 0.5 * pixel, 0.5 * pixel, fEdge( seen, hole, 
 vec4 face = blank ? vec4( ${WALL_LEVEL.toFixed(2)}, 0.945, 0.0, 1.0 ) : fSheet( at );
 if ( high > 0.0 ) {
   // the flanks of a moulding have its colour, not that of the wall it stands on
-  vec2 tx = uGrid.xy / vec2( textureSize( map, 0 ) );
+  vec2 tx = uGrid.xy / uSheet;
   vec2 climb = vec2( fOut( at + vec2( tx.x, 0.0 ), cell.y ) - fOut( at - vec2( tx.x, 0.0 ), cell.y ), fOut( at + vec2( 0.0, tx.y ), cell.y ) - fOut( at - vec2( 0.0, tx.y ), cell.y ) ) / ( 2.0 * tx * size );
   float steep = length( climb );
   if ( steep > 0.3 ) face.gb = mix( face.gb, fSheet( at + climb / steep * 2.2 * tx.y * size.y / size ).gb, smoothstep( 0.3, 1.0, steep ) );
@@ -240,7 +242,7 @@ const BUMP = /* glsl */ `
 if ( near > 0.0 && ! blank && ! solid ) {
   vec2 spot = mix( at, seen, within );
   // from close by the slope is that of a few texels, not of a pixel, or edges break into steps
-  vec2 e = max( 1.7 * uGrid.xy / vec2( textureSize( map, 0 ) ), vec2( pixel ) / size );
+  vec2 e = max( 1.7 * uGrid.xy / uSheet, vec2( pixel ) / size );
   vec2 rise = 0.5 * vec2( fRise( spot + vec2( e.x, 0.0 ) ) - fRise( spot - vec2( e.x, 0.0 ) ), fRise( spot + vec2( 0.0, e.y ) ) - fRise( spot - vec2( 0.0, e.y ) ) ) / e * ${RELIEF.toFixed(2)};
   vec3 slope = rise.x * T + rise.y * B;
   slope *= min( 1.0, 2.6 / max( length( slope ), 1e-3 ) );
@@ -262,7 +264,9 @@ export interface Glazing { grid: [number, number, number]; pier: Sheet['pier']; 
 
 /** Gives a wall windows with depth and rooms behind them. */
 export function glazed(mat: THREE.MeshStandardMaterial, rooms: THREE.Texture, of: Glazing): THREE.MeshStandardMaterial {
+  const sheet = (mat.map?.userData.whole ?? mat.map?.image ?? { width: 1024, height: 1024 }) as { width: number; height: number };
   const uniforms = {
+    uSheet: { value: new THREE.Vector2(sheet.width, sheet.height) },
     uRooms: { value: rooms },
     uGrid: { value: new THREE.Vector3(...of.grid) },
     uPier: { value: of.pier },

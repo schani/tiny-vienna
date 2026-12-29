@@ -17,6 +17,7 @@ import { buildHeroShopfronts } from './heroShopfronts';
 import { openRoofs, prepare, recordsOf, SQUARE, type ContextMeta } from './houseWorks';
 import type { WalkCells } from './life/grid';
 import { buildWalkMap, type RoadsDetailLite } from './life/walkmap';
+import { gauge, shrink } from '../render/pictures';
 import { mergeStatic, type Lod } from './mergeStatic';
 import { pack, type Parcel } from './parcel';
 import type { Roofs } from './roofModel';
@@ -140,7 +141,7 @@ export class Workshop {
     const { group, extra, ...rest } = made;
     const lists = { windows: [], hero: [], globes: [], halos: [], ...extra } as Record<'windows' | 'hero' | 'globes' | 'halos', THREE.Material[]>;
     const names = Object.keys(lists) as Array<keyof typeof lists>;
-    const { parcel, extra: numbers, moved, drawn } = pack(group, names.flatMap((n) => lists[n]), work.kind === 'shops', have);
+    const { parcel, extra: numbers, moved, drawn, whole } = pack(group, names.flatMap((n) => lists[n]), work.kind === 'shops', have);
     // the page needs them, if it does the work itself
     if (work.kind === 'houses' && typeof window === 'undefined') wipe(drawn);
     let from = 0;
@@ -148,7 +149,7 @@ export class Workshop {
     const pieces = [...fine].map(([key, { list, upTo, around: { min, max } }]): PieceNote => ({ key, upTo, box: [min.x, min.z, max.x, max.z], top: max.y - groundHeight((min.x + max.x) / 2, (min.z + max.z) / 2) + 5, bytes: list.reduce((sum, w) => sum + w.index.byteLength + w.arrays.reduce((s, a) => s + a.byteLength, 0), 0) }));
     const built: Built = { parcel, pieces, ...by, lamps: [], chimneys: [], steam: [], seats: [], chairs: [], replaced: [], walk: null, ...rest };
     if (built.walk) moved.push(...movable({ ...built, parcel: { ...parcel, geometries: [], meshes: [], textures: [] } }));
-    return { built, moved, kept: this.putAway(drawer, built, fine) };
+    return { built, moved, kept: this.putAway(drawer, built, fine, whole) };
   }
 
   /** The fine shapes of a piece; `blob` if the storage did not take them. Null if they are gone. */
@@ -156,6 +157,15 @@ export class Workshop {
     await cratesReady;
     const bytes = (await blob?.arrayBuffer()) ?? (await fetchKept(`${this.site.mark}/${work}/${key}`));
     return bytes && uncrate<Fine>(bytes);
+  }
+
+  /** The pixels of a large picture, in the same way; `small`: only its small copy, `curved` if its colours are sRGB */
+  async picture(key: string, blob: Blob | null, small: { width: number; height: number; curved: boolean } | null): Promise<Uint8Array | null> {
+    await cratesReady;
+    const bytes = (await blob?.arrayBuffer()) ?? (await fetchKept(`${this.site.mark}/${key}`));
+    if (!bytes) return null;
+    const all = new Uint8Array((await uncrate<Uint8Array>(bytes)).buffer as ArrayBuffer);
+    return small ? shrink(all, small.width, small.height, small.curved).data : all;
   }
 
   // ---------- what lies in the drawers ----------
@@ -166,17 +176,18 @@ export class Workshop {
     const built = await uncrate<Built>(bytes);
     const pictures = await Promise.all(built.parcel.textures.map(async (t) => {
       if (t.data || !t.mark || have.has(t.mark)) return true;
-      const found = await fetchKept(`${this.site.mark}/picture ${t.mark}`);
+      const found = await fetchKept(`${this.site.mark}/${t.whole ? 'small' : 'picture'} ${t.mark}`);
       if (found) t.data = await uncrate<Uint8Array>(found);
       return !!found;
     }));
     return pictures.every(Boolean) ? built : null;
   }
 
-  private async putAway(drawer: string, built: Built, fine: Pieces): Promise<Record<string, Blob>> {
+  private async putAway(drawer: string, built: Built, fine: Pieces, whole: Map<string, Uint8Array | Uint8ClampedArray>): Promise<Record<string, Blob>> {
     const { textures } = built.parcel;
     // each picture lies in a drawer of its own, for other parts of the city show it as well
-    const pictures = textures.filter((t) => t.data && t.mark).map((t) => [`${this.site.mark}/picture ${t.mark}`, crate(t.data, new Map())] as const);
+    const pictures = textures.filter((t) => t.data && t.mark).map((t) => [`${this.site.mark}/${t.whole ? 'small' : 'picture'} ${t.mark}`, crate(t.data, new Map())] as const);
+    const large = [...whole].map(([mark, pixels]) => [`picture ${mark}`, crate(pixels, new Map())] as const);
     const main = crate({ ...built, parcel: { ...built.parcel, textures: textures.map((t) => (t.mark ? { ...t, data: null } : t)) } }, strides(built));
     const shapes: Array<readonly [string, Promise<Uint8Array>]> = [];
     for (const [key, { list }] of fine) {
@@ -186,6 +197,10 @@ export class Workshop {
       for (const a of per.keys()) (a.buffer as ArrayBuffer & { transfer?: (n: number) => void }).transfer?.(0);
     }
     const rest: Record<string, Blob> = {};
+    for (const [key, bytes] of large) {
+      const blob = await keep(`${this.site.mark}/${key}`, await bytes);
+      if (blob) rest[key] = blob;
+    }
     for (const [key, bytes] of shapes) {
       const blob = await keep(`${drawer}/${key}`, await bytes);
       if (blob) rest[key] = blob;
@@ -309,6 +324,7 @@ export class Workshop {
 /** Makes a finished mesh small, and puts its fine shape to those of its piece. */
 function put(m: THREE.Mesh, piece: string, fine: Pieces, cell: number, rights: Rights): void {
   if (!isDense(m, DENSE) || m.name === 'shop-glow') return;
+  gauge(m);
   const mat = m.material as THREE.Material;
   if (!recipesOf(mat).length && !Object.values(mat).some((v) => (v as THREE.Texture | null)?.isTexture)) m.geometry.deleteAttribute('uv');
   m.updateMatrixWorld(true);

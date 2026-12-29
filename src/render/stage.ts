@@ -10,6 +10,7 @@ import type { Facade } from './facade';
 import type { Indoors } from './indoors';
 import { handful } from './handful';
 import { partOf } from './nave';
+import type { Picture } from './pictures';
 import type { Welded } from './weld';
 import { breath } from './breath';
 import { Courier } from './courier';
@@ -241,6 +242,18 @@ export class Stage {
 
   strip(piece: string): void {
     this.detail.strip(piece);
+  }
+
+  /** A picture gets other pixels. `seen`: whether the view shows the difference. */
+  async hang(picture: Picture, pixels: Uint8Array, small: boolean, seen: () => boolean): Promise<void> {
+    await this.courier.hang(picture, pixels, small);
+    if (seen()) this.fine++;
+  }
+
+  /** width in metres of a pixel of the still picture */
+  dot(zoom: number): number {
+    const { h, samples } = this.grid();
+    return 660 / (h * samples * zoom);
   }
 
   private state(far: boolean): string {

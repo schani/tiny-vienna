@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { bufferOf, strideOf } from './compact';
 import { isConstant } from './programs';
 
 type Area = (x: number, z: number, r: number) => boolean;
@@ -9,7 +10,7 @@ class Handful {
   readonly mesh: Many;
   /** middle and radius of every instance on the plan */
   private readonly spots: Float32Array;
-  private readonly pairs: Array<[from: THREE.InstancedBufferAttribute, to: THREE.InstancedBufferAttribute]> = [];
+  private readonly pairs: Array<[from: Place, to: THREE.InstancedBufferAttribute]> = [];
   readonly stamp: string;
 
   constructor(all: Many) {
@@ -19,11 +20,11 @@ class Handful {
     g.setIndex(geometry.index);
     for (const { start, count, materialIndex } of geometry.groups) g.addGroup(start, count, materialIndex);
     g.setDrawRange(geometry.drawRange.start, geometry.drawRange.count);
-    const twin = (a: THREE.InstancedBufferAttribute) => {
+    const twin = (a: Each) => {
       // one value for all of them
-      if (isConstant(a)) return a;
-      const to = new THREE.InstancedBufferAttribute(new (a.array.constructor as new (n: number) => THREE.TypedArray)(a.array.length), a.itemSize, a.normalized, a.meshPerAttribute);
-      this.pairs.push([a, to]);
+      if (isConstant(a)) return a as THREE.InstancedBufferAttribute;
+      const to = new THREE.InstancedBufferAttribute(new (a.array.constructor as new (n: number) => THREE.TypedArray)(all.count * a.itemSize), a.itemSize, a.normalized);
+      this.pairs.push([placeOf(a), to]);
       return to;
     };
     for (const [name, a] of Object.entries(geometry.attributes)) g.setAttribute(name, isEach(a) ? twin(a) : a);
@@ -43,9 +44,9 @@ class Handful {
     if (!geometry.boundingSphere) geometry.computeBoundingSphere();
     g.boundingSphere = geometry.boundingSphere;
     this.spots = new Float32Array(all.count * 3);
-    const at = new THREE.Matrix4(), ball = new THREE.Sphere();
+    const at = new THREE.Matrix4(), ball = new THREE.Sphere(), { array, base, stride } = placeOf(all.instanceMatrix);
     for (let i = 0; i < all.count; i++) {
-      all.getMatrixAt(i, at);
+      at.fromArray(array, base + i * stride);
       ball.copy(geometry.boundingSphere!).applyMatrix4(at.premultiply(all.matrixWorld));
       this.spots.set([ball.center.x, ball.center.z, ball.radius], i * 3);
     }
@@ -56,7 +57,7 @@ class Handful {
     let n = 0;
     for (let i = 0; i < spots.length / 3; i++) {
       if (!area(spots[i * 3], spots[i * 3 + 1], spots[i * 3 + 2])) continue;
-      for (const [{ array: from, itemSize: s }, { array: to }] of pairs) for (let k = 0; k < s; k++) to[n * s + k] = from[i * s + k];
+      for (const [{ array: from, base, stride }, { array: to, itemSize: s }] of pairs) for (let k = 0; k < s; k++) to[n * s + k] = from[base + i * stride + k];
       n++;
     }
     mesh.count = n;
@@ -71,8 +72,12 @@ class Handful {
   }
 }
 
-const isEach = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): a is THREE.InstancedBufferAttribute => !!(a as THREE.InstancedBufferAttribute).isInstancedBufferAttribute;
-const stampOf = (m: Many) => `${m.count} ${m.instanceMatrix.version} ${m.instanceColor?.version} ${m.geometry.id}`;
+type Each = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
+/** several meshes may have their instances in one buffer, see `Swarm.bundle` */
+const isEach = (a: Each): boolean => !!(a as THREE.InstancedBufferAttribute).isInstancedBufferAttribute || bufferOf(a) instanceof THREE.InstancedInterleavedBuffer;
+interface Place { array: THREE.TypedArray; base: number; stride: number }
+const placeOf = (a: Each): Place => ({ array: bufferOf(a).array, base: (a as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute ? (a as THREE.InterleavedBufferAttribute).offset : 0, stride: strideOf(bufferOf(a)) });
+const stampOf = (m: Many) => `${m.count} ${bufferOf(m.instanceMatrix).version} ${m.instanceColor && bufferOf(m.instanceColor).version} ${m.geometry.id}`;
 
 const hands = new WeakMap<Many, Handful>();
 

@@ -88,7 +88,10 @@ const twin = (mesh: THREE.Mesh, geometry: THREE.BufferGeometry): THREE.Mesh => {
 
 /** All instances of a mesh; the ones needed are packed to its front. */
 class Swarm {
-  private readonly parts: Array<{ attr: THREE.InstancedBufferAttribute; all: THREE.TypedArray; size: number }> = [];
+  /** `to`: where the ones needed go, every `stride` numbers from `base` on */
+  private readonly parts: Array<{ attr: THREE.InstancedBufferAttribute; all: THREE.TypedArray; size: number; to: THREE.TypedArray; base: number; stride: number }> = [];
+  /** once the instances of many meshes share a buffer */
+  private heap: { data: THREE.InstancedInterleavedBuffer; base: number } | null = null;
   private readonly at: Float32Array;
   private readonly total: number;
   /** instances lie sorted by map cell: x, z, radius, first, last + 1 */
@@ -111,7 +114,7 @@ class Swarm {
       this.where = source.where;
       this.size = source.size;
       this.girth = source.girth;
-      this.parts.push({ attr: mesh.instanceMatrix, all: source.parts[0].all, size: 16 });
+      this.parts.push({ attr: mesh.instanceMatrix, all: source.parts[0].all, size: 16, to: mesh.instanceMatrix.array, base: 0, stride: 16 });
       return;
     }
     this.total = mesh.count;
@@ -153,7 +156,7 @@ class Swarm {
       return to;
     };
     this.at = sorted(at, 3);
-    for (const attr of attributes) this.parts.push({ attr, all: sorted(attr.array as THREE.TypedArray, attr.itemSize), size: attr.itemSize });
+    for (const attr of attributes) this.parts.push({ attr, all: sorted(attr.array as THREE.TypedArray, attr.itemSize), size: attr.itemSize, to: attr.array, base: 0, stride: attr.itemSize });
     this.cells = [];
     for (let from = 0, to = 0; from < this.total; from = to) {
       const cell = cellOf[order[from]];
@@ -162,6 +165,35 @@ class Swarm {
       let r = 0;
       for (let i = from; i < to; i++) r = Math.max(r, Math.hypot(this.at[i * 3] - x, this.at[i * 3 + 1] - z) + this.at[i * 3 + 2]);
       this.cells.push([x, z, r, from, to]);
+    }
+  }
+
+  /**
+   * Puts the instances of many meshes into one buffer: graphics drivers give every buffer 16 kB or more, and the houses alone have
+   * thousands of meshes with a few chimneys or lamps each.
+   */
+  static bundle(list: Swarm[]): void {
+    const PLACES = [16, 3, 1], each = 20;
+    const fit = list.filter(({ mesh, parts }) => {
+      const own = [mesh.instanceMatrix, mesh.instanceColor, mesh.geometry.getAttribute('aBld')];
+      return parts.every(({ attr }) => own.includes(attr) && attr.array instanceof Float32Array && attr.meshPerAttribute === 1);
+    });
+    if (fit.length < 2) return;
+    const data = new THREE.InstancedInterleavedBuffer(new Float32Array(fit.reduce((n, s) => n + s.total, 0) * each), each);
+    data.setUsage(THREE.DynamicDrawUsage);
+    let base = 0;
+    for (const s of fit) {
+      const { mesh } = s;
+      for (const p of s.parts) {
+        const k = p.attr === mesh.instanceMatrix ? 0 : p.attr === mesh.instanceColor ? 1 : 2, at = base + (k ? PLACES[0] : 0) + (k > 1 ? PLACES[1] : 0);
+        const attr = new THREE.InterleavedBufferAttribute(data, PLACES[k], at) as unknown as THREE.InstancedBufferAttribute;
+        if (!k) mesh.instanceMatrix = attr;
+        else if (k === 1) mesh.instanceColor = attr;
+        else mesh.geometry.setAttribute('aBld', attr);
+        Object.assign(p, { attr, to: data.array, base: at, stride: each });
+      }
+      s.heap = { data, base };
+      base += s.total * each;
     }
   }
 
@@ -184,12 +216,18 @@ class Swarm {
       if (!inside(x, z, r)) continue;
       for (let i = from; i < to; i++) {
         if (!inside(this.at[i * 3], this.at[i * 3 + 1], this.at[i * 3 + 2])) continue;
-        for (const { attr, all, size } of this.parts) for (let k = 0; k < size; k++) attr.array[n * size + k] = all[i * size + k];
+        for (const { to, base, stride, all, size } of this.parts) for (let k = 0; k < size; k++) to[base + n * stride + k] = all[i * size + k];
         n++;
       }
     }
     this.mesh.count = n;
     if (!n) return;
+    if (this.heap) {
+      const { data, base } = this.heap;
+      data.addUpdateRange(base, n * data.stride);
+      data.needsUpdate = true;
+      return;
+    }
     for (const { attr, size } of this.parts) {
       attr.clearUpdateRanges();
       attr.addUpdateRange(0, n * size);
@@ -329,9 +367,10 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       root.traverse((o) => (o as THREE.Mesh).isMesh && list.push(o as THREE.Mesh));
       const results = list.flatMap((m) => (m.userData.shape as Result | undefined) ?? []);
       pool([...results.map((r) => r.near), ...results.map((r) => r.coarse)], [...results, ...results]);
+      const swarms: Swarm[] = [];
       for (const mesh of list) {
         if ((mesh as THREE.InstancedMesh).isInstancedMesh) {
-          if ((mesh as THREE.InstancedMesh).count && mesh.userData.moves !== 0) flock.push(new Swarm(mesh as THREE.InstancedMesh));
+          if ((mesh as THREE.InstancedMesh).count && mesh.userData.moves !== 0) swarms.push(new Swarm(mesh as THREE.InstancedMesh));
           continue;
         }
         const { shape, piece } = mesh.userData as { shape?: Result; piece?: [string, number] };
@@ -352,6 +391,8 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
         arrive(s, shape);
         splits.push(s);
       }
+      Swarm.bundle(swarms);
+      flock.push(...swarms);
     },
     async furnish(piece, fine, send) {
       const own = pieces.get(piece) ?? [];

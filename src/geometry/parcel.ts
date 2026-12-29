@@ -3,6 +3,7 @@ import { free } from '../render/free';
 import { sketch } from '../render/shapes';
 import { memoryOf, type Result } from '../render/weld';
 import { setShapes, shapesIn } from '../render/detail';
+import { album, enter, gauge, hung, shrunk, spanOf, type Picture } from '../render/pictures';
 import { recipesOf, stock, type Recipe, type RecipeName } from '../render/recipes';
 import { dirty } from './grime';
 import { laidWith } from './paving';
@@ -22,8 +23,8 @@ import { leafTexture } from './trees';
 type Buffered = THREE.TypedArray;
 interface PackedAttribute { array: Buffered; size: number; normalized: boolean; per: number }
 interface PackedGeometry { attributes: Record<string, PackedAttribute>; index: PackedAttribute | null; groups: THREE.BufferGeometry['groups']; sphere: number[]; box: number[] }
-/** without `data`: a picture that the page has already, by its name or by its `mark` */
-interface PackedTexture { width: number; height: number; data: Uint8ClampedArray | Uint8Array | null; mark: string; props: Record<string, unknown>; offset: number[]; repeat: number[]; center: number[] }
+/** without `data`: a picture that the page has already, by its name or by its `mark`; `whole`: size of the picture this is the small one of; `span`: see `spanOf` */
+interface PackedTexture { width: number; height: number; whole: { width: number; height: number } | null; span: number | undefined; data: Uint8ClampedArray | Uint8Array | null; mark: string; props: Record<string, unknown>; offset: number[]; repeat: number[]; center: number[] }
 interface PackedMaterial { type: string; props: Record<string, unknown>; colors: Record<string, number[]>; textures: Record<string, number>; defines?: Record<string, unknown>; /** a picture among what one was given: `{ texture }`, its number */ recipes: Recipe[] }
 interface PackedMesh {
   name: string;
@@ -65,8 +66,11 @@ function markOf(pixels: Uint8Array | Uint8ClampedArray, width: number): string {
  * `extra`: materials to send even if no mesh shows them; the result gives their numbers. `stocks`: whether to send the pictures in stock,
  * or only their names. `have`: marks of pictures that need not be sent again.
  */
-export function pack(root: THREE.Object3D, extra: THREE.Material[] = [], stocks = true, have: ReadonlySet<string> = new Set()): { parcel: Parcel; extra: number[]; moved: Transferable[]; /** the pictures it has read */ drawn: THREE.Texture[] } {
+export function pack(root: THREE.Object3D, extra: THREE.Material[] = [], stocks = true, have: ReadonlySet<string> = new Set()): { parcel: Parcel; extra: number[]; moved: Transferable[]; /** the pictures it has read */ drawn: THREE.Texture[]; /** those that go to the page small, by their marks */ whole: Map<string, Uint8Array | Uint8ClampedArray> } {
   root.updateMatrixWorld(true);
+  const whole = new Map<string, Uint8Array | Uint8ClampedArray>();
+  // the others were measured before they were made small
+  root.traverse((o) => (o as THREE.Mesh).isMesh && !o.userData.shape && gauge(o as THREE.Mesh));
   const out: Parcel = { name: root.name, matrix: root.matrixWorld.toArray(), geometries: [], textures: [], materials: [], meshes: [] };
   const moved = new Set<Transferable>(), drawn: THREE.Texture[] = [];
   const numbers = new Map<object, number>();
@@ -95,14 +99,27 @@ export function pack(root: THREE.Object3D, extra: THREE.Material[] = [], stocks 
     const s = g.boundingSphere!, b = g.boundingBox!;
     return { attributes: Object.fromEntries(Object.entries(g.attributes).map(([n, a]) => [n, attribute(a as THREE.BufferAttribute, stock)])), index: g.index ? attribute(g.index, stock) : null, groups: g.groups, sphere: [...s.center.toArray(), s.radius], box: [...b.min.toArray(), ...b.max.toArray()] };
   };
+  /** the plain pictures of materials whose scale is known */
+  const laidOut = new Map<THREE.Texture, number>();
+  const measure = (m: THREE.Material) => {
+    const { map } = m as THREE.MeshStandardMaterial, span = map && spanOf(m, map);
+    if (span) laidOut.set(map, Math.max(laidOut.get(map) ?? 0, span));
+    // eight rooms in a row, each as wide as its window
+    for (const [name, rooms] of recipesOf(m)) if (name === 'facade') laidOut.set(rooms as THREE.Texture, 8);
+  };
+  root.traverse((o) => (o as THREE.Mesh).isMesh && [(o as THREE.Mesh).material].flat().forEach(measure));
   const texture = (t: THREE.Texture): PackedTexture => {
     const { width, height, data } = t.image as { width: number; height: number; data?: Uint8Array };
     const elsewhere = t.name === 'leaves' || (!stocks && stock.has(t.name));
     const pixels = elsewhere ? null : data ?? (t.image as OffscreenCanvas).getContext('2d')!.getImageData(0, 0, width, height).data;
     if (!data) drawn.push(t);
     const mark = pixels ? `${markOf(pixels, width)} ${ON_CARD.map((p) => t[p]).join(' ')}` : '';
-    return { width, height, mark, // pixels that a module keeps for its next model stay here
-      data: pixels && !have.has(mark) ? array(data ? pixels.slice() : pixels) : null, props: Object.fromEntries(TEXTURE_PROPS.map((p) => [p, t[p]])), offset: t.offset.toArray(), repeat: t.repeat.toArray(), center: t.center.toArray() };
+    const fresh = !!pixels && !have.has(mark);
+    // a page that does the work itself has nobody to fetch the large ones from; those in stock are measured by the houses
+    const small = fresh && typeof window === 'undefined' && (laidOut.has(t) || stock.has(t.name)) ? shrunk(t, pixels, width, height) : null;
+    if (small) whole.set(mark, data ? pixels!.slice() : pixels!);
+    return { width: small?.width ?? width, height: small?.height ?? height, whole: small && { width, height }, span: laidOut.get(t), mark, // pixels that a module keeps for its next model stay here
+      data: small ? array(small.data) : fresh ? array(data ? pixels.slice() : pixels) : null, props: Object.fromEntries(TEXTURE_PROPS.map((p) => [p, t[p]])), offset: t.offset.toArray(), repeat: t.repeat.toArray(), center: t.center.toArray() };
   };
   const material = (m: THREE.Material): PackedMaterial => {
     const type = m.type as keyof typeof TYPES;
@@ -139,7 +156,7 @@ export function pack(root: THREE.Object3D, extra: THREE.Material[] = [], stocks 
   });
   const wanted = extra.map(mat);
   if (stocks) for (const t of stock.values()) once(t, out.textures, texture);
-  return { parcel: out, extra: wanted, moved: [...moved], drawn };
+  return { parcel: out, extra: wanted, moved: [...moved], drawn, whole };
 }
 
 /** pictures that several parts of the city use, by name or mark and by how they lie on a surface */
@@ -180,7 +197,16 @@ function common(a: PackedAttribute): THREE.BufferAttribute {
 }
 
 /** `materials`: by the numbers `pack` gave them */
-export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Material[] } {
+export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Material[]; /** large ones that come only for close views */ pictures: Set<Picture> } {
+  const large = new Set<Picture>();
+  /** `added`: it lies on its walls in a way of its own */
+  const see = (t: PackedTexture, id: string, added?: THREE.Texture) => {
+    const picture = album.get(id);
+    if (!picture) return;
+    if (added) picture.textures.push(added);
+    hung(picture, t.span);
+    large.add(picture);
+  };
   const attribute = (a: PackedAttribute) => (a.per ? new THREE.InstancedBufferAttribute(a.array, a.size, a.normalized, a.per) : new THREE.BufferAttribute(a.array, a.size, a.normalized));
   // only of shapes that stand in many places: no worker takes their arrays away
   const repeated = new Set(p.meshes.flatMap((m) => (m.instances ? [m.geometry, ...(m.twins ? [m.twins.near, m.twins.far, m.twins.mid] : [])] : [])));
@@ -199,7 +225,10 @@ export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Materi
     const id = /^stock-/.test(name) ? name : t.mark;
     const laid = `${id}|${JSON.stringify([t.props, t.offset, t.repeat, t.center])}`;
     const known = name === 'leaves' ? leafTexture() : shared.get(laid);
-    if (known) return known;
+    if (known) {
+      see(t, id);
+      return known;
+    }
     // the same picture laid out in another way
     const twin = shared.get(id);
     if (twin) {
@@ -207,6 +236,7 @@ export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Materi
       // no new upload: the pixels are gone from the page
       [tex.version, tex.source.version] = [1, version];
       shared.set(laid, tex);
+      see(t, id, tex);
       return tex;
     }
     if (!t.data) throw new Error(`${name || t.mark} is not in stock`);
@@ -220,6 +250,14 @@ export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Materi
     };
     shared.set(laid, tex);
     shared.set(id, tex);
+    if (t.whole) {
+      tex.userData.whole = t.whole;
+      const picture = enter(t.mark, t.whole, tex);
+      album.set(id, picture);
+      // a stock's sender does not know yet where it will hang
+      if (t.span) hung(picture, t.span);
+      large.add(picture);
+    }
     // a landmark may show one of the houses' pictures under another name
     if (t.mark) {
       shared.set(t.mark, tex);
@@ -264,5 +302,5 @@ export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Materi
     group.add(mesh);
   }
   group.updateMatrixWorld(true);
-  return { group, materials };
+  return { group, materials, pictures: large };
 }

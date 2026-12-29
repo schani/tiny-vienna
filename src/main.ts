@@ -377,12 +377,15 @@ async function init() {
     },
     furnish: (piece, fine, seen) => painter.furnish(piece, fine, seen),
     strip: (piece) => painter.strip(piece),
+    hang: (picture, pixels, small, seen) => painter.hang(picture, pixels, small, seen),
     views: (): View[] => {
       if (walk.on) {
         const { x, z } = walk.at, disc = (reach: number) => (px: number, pz: number, r: number) => Math.hypot(px - x, pz - z) < reach + r;
-        return [{ x, z, near: true, area: disc(150), pixel: 0 }, { x, z, near: true, area: disc(330), pixel: 0.1 }];
+        // the picture is about as high as it is far away
+        const dot = (far: number) => far * painter.dot(660);
+        return [{ x, z, near: true, area: disc(150), pixel: 0, dot }, { x, z, near: true, area: disc(330), pixel: 0.1, dot }];
       }
-      const look = (s: typeof controller.state, slack: number): View => ({ x: s.target.x, z: s.target.z, near: s.zoom > FAR_ZOOM * 0.85, area: seenFrom(s, canvasSize(), slack), pixel: 1 / painter.sharpness(s.zoom) });
+      const look = (s: typeof controller.state, slack: number): View => ({ x: s.target.x, z: s.target.z, near: s.zoom > FAR_ZOOM * 0.85, area: seenFrom(s, canvasSize(), slack), pixel: 1 / painter.sharpness(s.zoom), dot: () => painter.dot(s.zoom) });
       // whoever looks from further up pans further, but would hardly see the fine shapes come in at the edge
       return [look(controller.state, 20), look(controller.heading, 20), look(controller.heading, THREE.MathUtils.clamp(25 * controller.heading.zoom, 50, 160))];
     },
