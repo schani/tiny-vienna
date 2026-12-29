@@ -309,7 +309,24 @@ const HOF: FrontPlan = {
   ],
 };
 
-export const fronts: FrontPlan[] = [REDOUTE, AUGUSTINER, STALLBURG, MICHAELER, FRIES11, FRIES11A, COLLEGE, COLLEGENORTH, ATTEMSPALAIS, CONVENT, HUNGARIAN, HOF];
+// ---------------------------------------------------------------- Bräunerstraße 7
+
+const S7 = own.SEVEN;
+const BRAEUNER7: FrontPlan = {
+  house: 'r2499023', photos: ['commons:Wien 01 Bräunerstraße a.jpg', 'commons:Wien Bräunerstraße7 Portal.jpg', 'commons:Bräunerstraße 22.JPG'], shop: 3.65, top: 17, wall: S7.wall, trim: S7.trim, base: S7.base, sashes: S7.sash, lines: [{ edges: [16], at: own.SEVENAT.map((x) => x / 35) }],
+  rows: [
+    { y: [3.65, 8.7], w: 1.2, lo: 4.8, hi: 7.5, frame: 0.16, head: 'slab', frieze: 0.32, out: 0.26, sill: false, sash: [2, 3] },
+    { y: [8.7, 13.1], w: 1.2, lo: 9.65, hi: 12.1, frame: 0.16, head: 'slab', frieze: 0.28, out: 0.26, sill: false, sash: [2, 3] },
+    { y: [13.1, 17], w: 1.16, lo: 13.9, hi: 15.6, frame: 0.14, sill: false, sash: [2, 2] },
+  ],
+  members: [
+    { is: 'belt', y: [3.62, 3.86], d: 0.1 }, { is: 'cornice', y: [16.35, 17], d: 0.5, under: 'none', roof: 'metal#6e4a42' }, ...set('josefsplatzSevenFields', 0, 0, [-1]),
+    ...set('josefsplatzFriesSill', 0, 4.8, up(9)), ...[9.65, 13.9].flatMap((y) => [...set('josefsplatzCloth', 0, y, up(10)), ...set('josefsplatzShelf', 0, y, up(10))]),
+    ...set('josefsplatzSevenGate', 0, 0, [9]), ...set('josefsplatzHorn', 0, 0, [9.72]),
+  ],
+};
+
+export const fronts: FrontPlan[] = [REDOUTE, AUGUSTINER, STALLBURG, MICHAELER, FRIES11, FRIES11A, COLLEGE, COLLEGENORTH, ATTEMSPALAIS, CONVENT, HUNGARIAN, HOF, BRAEUNER7];
 
 const long = (draw: typeof own.josefsplatzAttic, length: number): Pieces[string] => (p, at) => draw(p, { ...at, x1: length });
 export const pieces: Pieces = {
@@ -327,5 +344,6 @@ export const pieces: Pieces = {
   josefsplatzAttemsHead: own.josefsplatzAttemsHead, josefsplatzAttemsHood: own.josefsplatzAttemsHood, josefsplatzAttemsSill: own.josefsplatzAttemsSill, josefsplatzAttemsTop: own.josefsplatzAttemsTop, josefsplatzAttemsTopOut: own.josefsplatzAttemsTopOut, josefsplatzAttemsPanel: own.josefsplatzAttemsPanel,
   josefsplatzAttemsArch: own.josefsplatzAttemsArch, josefsplatzAttemsCrown: own.josefsplatzAttemsCrown, josefsplatzAttemsTurretLeft: own.josefsplatzAttemsTurretLeft, josefsplatzAttemsTurretRight: own.josefsplatzAttemsTurretRight, josefsplatzAttemsGroup: own.josefsplatzAttemsGroup, josefsplatzAttemsBay: own.josefsplatzAttemsBay, josefsplatzAttemsUnder: own.josefsplatzAttemsUnder, josefsplatzAttemsUnderSmall: own.josefsplatzAttemsUnderSmall,
   josefsplatzConvent: own.josefsplatzConvent, josefsplatzHungarianGate: own.josefsplatzHungarianGate, josefsplatzBeads: own.josefsplatzBeads, josefsplatzField: own.josefsplatzField, josefsplatzBellied: own.josefsplatzBellied, josefsplatzBelliedChild: own.josefsplatzBelliedChild, josefsplatzBasket: own.josefsplatzBasket, josefsplatzCarvedTall: own.josefsplatzCarvedTall, josefsplatzCarvedRings: own.josefsplatzCarvedRings, josefsplatzRibs: own.josefsplatzRibs, josefsplatzRibsBeside: own.josefsplatzRibsBeside, josefsplatzSeat: own.josefsplatzSeat, josefsplatzPorch: own.josefsplatzPorch, josefsplatzAroundLeft: own.josefsplatzAroundLeft, josefsplatzAroundRight: own.josefsplatzAroundRight, josefsplatzBraeunerRoof: own.josefsplatzBraeunerRoof,
+  josefsplatzSevenFields: own.josefsplatzSevenFields, josefsplatzCloth: own.josefsplatzCloth, josefsplatzSevenGate: own.josefsplatzSevenGate, josefsplatzHorn: own.josefsplatzHorn,
   josefsplatzUrn: own.josefsplatzUrn, josefsplatzDormer: own.josefsplatzDormer, josefsplatzDormerSmall: own.josefsplatzDormerSmall,
 };

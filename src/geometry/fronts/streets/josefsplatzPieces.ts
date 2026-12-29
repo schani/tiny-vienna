@@ -1047,3 +1047,60 @@ export function josefsplatzBraeunerRoof(p: Part, { y, m }: Place): void {
   // the type has no umlaut
   for (const s of [-1, 1]) p.box('sash#5f7f62', mid - 1.81 + s * 0.13 - 0.055, mid - 1.81 + s * 0.13 + 0.055, y + 1.29, y + 1.4, z, z + 0.06);
 }
+
+// ---------------------------------------------------------------- Bräunerstraße 7
+
+export const SEVEN = { wall: '#d2cdc1', field: '#d3a385', trim: '#cbc5b8', stone: '#cfc9bc', sash: 'sash#3a2b28', base: '#cfcabe' } as const;
+/** middles of the ten axes on 35 m */
+export const SEVENAT = [1.95, 5.3, 8.75, 12.15, 15.5, 18.84, 22.1, 25.4, 28.7, 32.35];
+/** coloured fields with rounded ends between the light strips of the windows */
+export function josefsplatzSevenFields(p: Part): void {
+  for (let k = 0; k + 1 < SEVENAT.length; k++) {
+    const [a, b] = [SEVENAT[k] + 0.98, SEVENAT[k + 1] - 0.98], last = k === SEVENAT.length - 2, [y0, y1] = [last ? 5.25 : 4.15, 16.2], r = 0.22, o: Pt2[] = [];
+    for (const [cx, cy, t] of [[b - r, y0 + r, -0.5], [b - r, y1 - r, 0], [a + r, y1 - r, 0.5], [a + r, y0 + r, 1]]) for (let i = 0; i <= 3; i++) { const g = (t + i / 6) * Math.PI; o.push([cx + Math.cos(g) * r, cy + Math.sin(g) * r]); }
+    p.prism(SEVEN.field, o, 0, 0.018);
+  }
+}
+/** field under a window with a cloth in two hanging bows. y: sill */
+export function josefsplatzCloth(p: Part, { x0, y, m }: Place): void {
+  stamp(p, `jcl${m}`, x0, y, 0, (q) => {
+    panel(q, m, -0.62, 0.62, -0.82, -0.2, 0, 0.05, 0.025);
+    q.detail(0.06, () => { for (const s of [-1, 1]) { q.arc(m, s * 0.21, -0.36, 0.14, 0.2, 0, 0.045, Math.PI, Math.PI * 2, 8); q.box(m, s * 0.41 - 0.05, s * 0.41 + 0.05, -0.62, -0.34, 0, 0.05); q.ball(m, [s * 0.21, -0.63, 0.02], [0.06, 0.05, 0.035], 5); } });
+  });
+}
+/** gateway under a gable that hangs like a cloth between two pilasters; on them children with vases, in the middle the arms. y: pavement */
+export function josefsplatzSevenGate(p: Part, { x0 }: Place): void {
+  stamp(p, 'seven', x0, 0, 0, (q) => {
+    const m = SEVEN.stone, H = 1.33, S = 2.5, top = 3.25, wood = 'sash#3b2721';
+    const dip = (u: number): number => 4.62 + 0.8 * (Math.abs(u) / 1.8) ** 2;
+    q.wall(m, -2.45, 2.45, -1, 3.72, [{ x: 0, w: H * 2, lo: -1, hi: top }], 0.2, 0.2); flatArch(q, m, 0, H, top, top - S, 0.0, 0.2);
+    // the wall above hangs down in the middle
+    const us = Array.from({ length: 17 }, (_, i) => -1.8 + (3.6 * i) / 16);
+    q.prism(m, [[-1.8, 3.72], [1.8, 3.72], ...us.map((u): Pt2 => [u, dip(u)]).reverse()], 0, 0.2);
+    sweep(q, m, us.map((u): V3 => [u, dip(u), 0.2]), [[-0.2, -0.04], [0.05, -0.02], [0.08, 0.06], [0.18, 0.12], [0.22, 0.2], [0.22, 0.27], [-0.2, 0.31]]);
+    q.flat(wood, -H, H, -1, top, 0.03); q.box(wood, -0.05, 0.05, -1, top, 0.03, 0.08); q.box(wood, -H, H, S - 0.06, S + 0.06, 0.03, 0.1);
+    for (const s of [-1, 1]) for (const [a, b] of [[0.2, 0.95], [1.1, 2.3]]) panel(q, wood, s * 0.68 - 0.48, s * 0.68 + 0.48, a, b, 0.03, 0.08, 0.05);
+    for (const s of [-1, 1]) {
+      // impost of the arch, border of the field over it
+      const [a, b] = [s * H, s * 1.72].sort((u, v) => u - v);
+      q.box(m, a, b, -1, S - 0.14, 0.2, 0.25); q.run([[a, 0.2], [b, 0.2]], [[0, S - 0.16], [0.08, S - 0.14], [0.1, S - 0.02], [0.14, S + 0.02], [0.14, S + 0.08], [0, S + 0.1]], m);
+      q.detail(0.05, () => { for (const [c, d] of [[[0.55, 3.72], [1.6, 3.3]], [[1.6, 3.3], [1.6, 4.62]], [[1.6, 4.62], [0.6, 4.2]]] as Array<[Pt2, Pt2]>) q.limb(m, [s * c[0], c[1], 0.21], [s * d[0], d[1], 0.21], 0.03, 0.03, 4); });
+      // pilaster: foot, shaft, a waist of mouldings, a deep head
+      const box = (w: number, y0: number, y1: number, z: number) => q.box(m, s * 2.12 - w, s * 2.12 + w, y0, y1, 0, z), band = (w: number, z: number, prof: Pt2[]) => q.run([[s * 2.12 - w, 0], [s * 2.12 - w, z], [s * 2.12 + w, z], [s * 2.12 + w, 0]], prof, m);
+      box(0.36, -1, 0.5, 0.48); box(0.3, 0.5, 5.3, 0.42);
+      band(0.3, 0.42, [[0, 3.95], [0.04, 3.98], [0.05, 4.1], [0.11, 4.16], [0.11, 4.26], [0, 4.32]]); band(0.3, 0.42, [[0, 5.0], [0.05, 5.06], [0.09, 5.2], [0.2, 5.3], [0.24, 5.42], [0.24, 5.5], [-0.3, 5.54]]);
+      // vase and child
+      q.lathe(m, [[0.17, 5.52], [0.17, 5.6], [0.08, 5.68], [0.1, 5.75], [0.24, 5.95], [0.28, 6.2], [0.2, 6.38], [0.14, 6.44], [0.21, 6.5], [0.12, 6.6], [0.04, 6.68], [0.05, 6.75], [0, 6.78]], s * 2.2, 0.2, 10);
+      for (const e of [-1, 1]) q.limb(m, [s * 2.2 + e * 0.27, 6.1, 0.2], [s * 2.2 + e * 0.3, 6.42, 0.2], 0.035, 0.03, 5);
+      putto(q, s * 1.78, 5.48, 0.26, s < 0 ? 1 : -1);
+    }
+    shield(q, m, 0, 3.95, 0.22, 1.05, 1.2);
+    // number and lamps
+    q.box('#26315c', -0.17, 0.17, 3.02, 3.24, 0.2, 0.225);
+  });
+}
+/** hanging sign of the bag maker beside the gate. y: pavement */
+export function josefsplatzHorn(p: Part, { x0 }: Place): void {
+  p.limb(IRON, [x0, 4.75, 0.1], [x0, 4.75, 1.35], 0.03, 0.03, 6);
+  p.box('#e6e6e1', x0 - 0.03, x0 + 0.03, 3.75, 4.65, 0.42, 1.28, true); p.box(IRON, x0 - 0.04, x0 + 0.04, 3.72, 3.76, 0.4, 1.3, true); p.box(IRON, x0 - 0.04, x0 + 0.04, 4.64, 4.68, 0.4, 1.3, true);
+}
