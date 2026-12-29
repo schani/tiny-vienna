@@ -32,7 +32,8 @@ import { dressCitizens, loadCitizens } from './geometry/life/citizens';
 import { loadDogs } from './geometry/life/dogs';
 import { buildLivingCity, type FollowMode } from './geometry/living';
 import { buildTrees } from './geometry/trees';
-import { LANDMARK_FILES, landmarkSections, REPLACED } from './geometry/heroes';
+import { Horizon } from './render/horizon';
+import { LANDMARK_FILES, landmarkSections, REPLACED, WALKS } from './geometry/heroes';
 import { covered as underBridge } from './geometry/landmarks/hohe-bruecke/level';
 import { Builders } from './geometry/builders';
 import { grounds, Sections, share, squares, type Host, type Section, type View } from './geometry/sections';
@@ -970,6 +971,8 @@ async function init() {
   await covered;
   go();
   const roofOf = roofKeys(allBuildings);
+  const byPlan = (i: number): boolean => !skip.has(i) && !WALKS.some((w) => w.open.some((ring) => ring.some(([x, z]) => footprints.at(x, z).includes(i))));
+  painter.horizon = params.has('allhouses') ? null : new Horizon(raisedBuildings, byPlan, (i) => roofs?.models.get(roofOf[i])?.outline[0]?.map((e) => buildingBase(i) + Math.min(...e.spans.flatMap((s) => [s.ya, s.yb]))) ?? null);
   const makeStands = (ahead?: Area) => sections.standIns(allBuildings, (i) => ({ wall: facades[allBuildings[i].id]?.wall, roof: roofTone(roofs, roofOf[i]) }), ahead);
   /** What has to stand before the city opens, if a picture covers the rest: metres up the screen from its middle. */
   const ENOUGH = 110;
@@ -1096,7 +1099,7 @@ async function init() {
     G.gMist.value.x = 0;
     if (grid.busy || frameCount % 4 === 0) grid.step(dt);
     const e = camera.matrixWorld.elements, flat = Math.hypot(e[8], e[10]) || 1;
-    setLifeView(painter.streetArea(camera.position, -e[8] / flat, -e[10] / flat), false, 13);
+    setLifeView(painter.lifeArea(camera.position, -e[8] / flat, -e[10] / flat), false, 13);
     rideView.zoom = 9;
     rideView.eye = camera.position;
     rideView.near = { x: camera.position.x, z: camera.position.z, r: 36 };

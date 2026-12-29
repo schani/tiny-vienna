@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import { bufferOf, strideOf } from './compact';
 import { isConstant } from './programs';
 
-type Area = (x: number, z: number, r: number) => boolean;
+type Area = (x: number, z: number, r: number, top?: number) => boolean;
 type Many = THREE.InstancedMesh;
 
 /** Stands in for a mesh of many instances and holds only those that can be in view. */
 class Handful {
   readonly mesh: Many;
-  /** middle and radius of every instance on the plan */
+  /** middle and radius of every instance on the plan, and how high it reaches */
   private spots = new Float32Array(0);
   private readonly pairs: Array<[from: Place, to: THREE.InstancedBufferAttribute]> = [];
   stamp = '';
@@ -61,14 +61,15 @@ class Handful {
 
     if (!geometry.boundingSphere) geometry.computeBoundingSphere();
     g.boundingSphere = geometry.boundingSphere;
-    if (this.spots.length !== all.count * 3) this.spots = new Float32Array(all.count * 3);
+    if (this.spots.length !== all.count * 4) this.spots = new Float32Array(all.count * 4);
     const { array, base, stride } = placeOf(all.instanceMatrix);
     for (let i = 0; i < all.count; i++) {
       at.fromArray(array, base + i * stride);
       ball.copy(geometry.boundingSphere!).applyMatrix4(at.premultiply(all.matrixWorld));
-      this.spots[i * 3] = ball.center.x;
-      this.spots[i * 3 + 1] = ball.center.z;
-      this.spots[i * 3 + 2] = ball.radius;
+      this.spots[i * 4] = ball.center.x;
+      this.spots[i * 4 + 1] = ball.center.z;
+      this.spots[i * 4 + 2] = ball.radius;
+      this.spots[i * 4 + 3] = ball.center.y + ball.radius;
     }
   }
 
@@ -85,8 +86,8 @@ class Handful {
   take(area: Area): Many {
     const { spots, pairs, mesh } = this;
     let n = 0;
-    for (let i = 0; i < spots.length / 3; i++) {
-      if (!area(spots[i * 3], spots[i * 3 + 1], spots[i * 3 + 2])) continue;
+    for (let i = 0; i < spots.length / 4; i++) {
+      if (!area(spots[i * 4], spots[i * 4 + 1], spots[i * 4 + 2], spots[i * 4 + 3])) continue;
       for (const [{ array: from, base, stride }, { array: to, itemSize: s }] of pairs) for (let k = 0; k < s; k++) to[n * s + k] = from[base + i * stride + k];
       n++;
     }
