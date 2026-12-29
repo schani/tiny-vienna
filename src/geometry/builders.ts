@@ -12,10 +12,10 @@ export type Ask =
   | { do: 'fine'; n: number; work: string; key: string; blob: Blob | null };
 export type Answer = { n: number; built: Built } | { n: number; fine: Fine | null } | { n: number; kept: Record<string, Blob> } | { n: number; error: string } | 'awake';
 
-/** Half of the cores of many machines are slow, and all share the memory: with a worker for each it takes longer. */
+/** Half of the cores of many machines are slow, and each worker takes up to half a gigabyte while it builds: with more of them it takes longer, or the browser gives up. */
 const crew = (): number => {
-  const cores = navigator.hardwareConcurrency || 4;
-  return cores >= 8 ? Math.min(8, Math.ceil(cores * 0.55)) : Math.max(2, cores - 2);
+  const cores = navigator.hardwareConcurrency || 4, memory = (navigator as { deviceMemory?: number }).deviceMemory ?? 8;
+  return Math.max(2, Math.min(memory < 8 ? 3 : 5, Math.ceil(cores * 0.55)));
 };
 /** workers that stay once the city is built */
 const STAY = 2;
