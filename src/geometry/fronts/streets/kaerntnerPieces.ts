@@ -2053,7 +2053,7 @@ export function ground43(p: Part): void {
 
 /** number 5: slabs of sandstone, the house door at the left with a window over it, one wide opening for the shop and a narrow one at the right */
 export function ground5(p: Part): void {
-  const L = 12.9, stone: Mat = '#b1a69a', cream: Mat = '#d6cfc0', steel: Mat = 'metal#3a3b3d', shop: Shop = { kind: 'shoes', from: 3.6, width: 8.6, seed: 0.62 };
+  const L = 12.9, stone: Mat = '#b1a69a', cream: Mat = '#d6cfc0', steel: Mat = 'metal#3a3b3d', shop: Shop = { kind: 'shoes', from: 3.6, width: 8.6, seed: 0.6 };
   const door: Gap = { x: 1.72, w: 1.55, lo: 0, hi: 2.92 }, over: Gap = { x: 1.72, w: 1.62, lo: 3.55, hi: 5.02 }, wide: Gap = { x: 6.45, w: 5.55, lo: 0, hi: 5.02 }, slim: Gap = { x: 11.2, w: 1.45, lo: 0, hi: 5.02 };
   pierced(p, stone, 0, 3.1, -0.5, 3.2, [door], 0.3); pierced(p, stone, 0, 3.1, 3.2, 5.9, [over], 0.22); pierced(p, stone, 3.1, L, -0.5, 5.9, [wide, slim], 0.26);
   for (const g of [[door], [over], [wide, slim]] as const) { const [a, b, u, v] = g[0] === door ? [0, 3.1, 0.1, 3.1] : g[0] === over ? [0, 3.1, 3.15, 5.0] : [3.1, L, 0.1, 5.0]; p.courses(stone, a, b, u, v, 0, 0.018, 0.98, g.map((o) => ({ ...o, w: o.w + 0.16 })), 0, 0.014); }
@@ -2064,7 +2064,7 @@ export function ground5(p: Part): void {
   const [l, r] = [wide.x - wide.w / 2, wide.x + wide.w / 2], cuts = [l, l + 2.1, l + 3.4, r]; for (let i = 0; i < 3; i++) glazed(p, shop, cuts[i], cuts[i + 1], 2.72, 5.02, -0.22, steel, 1, [], 0.05);
   glazed(p, shop, l, l + 1.85, 0.04, 2.6, -0.22, steel, 1); glazed(p, shop, l + 1.85, l + 3.7, 0.04, 2.6, -0.22, steel, 2, [0, 1]); glazed(p, shop, l + 3.7, r, 0.04, 2.6, -0.22, steel, 1); p.box('metal#26272a', l, r, 2.58, 2.74, -0.24, -0.08);
   glazed(p, shop, slim.x - slim.w / 2, slim.x + slim.w / 2, 0.04, 2.64, -0.22, steel); glazed(p, shop, slim.x - slim.w / 2, slim.x + slim.w / 2, 2.64, 5.02, -0.22, steel, 1, [], 0.05);
-  p.text('#e7e4dc', 'HUMANIC', wide.x, 5.14, 0.42, 0.05, 0.09, 7);
+  p.text('lamp#f7f2e6', 'HUMANIC', wide.x, 5.14, 0.42, 0.05, 0.09, 7);
   // house door: a glazed leaf in a painted frame, set back
   const [a, b] = [door.x - door.w / 2, door.x + door.w / 2], hall: Shop = { kind: 'hotel', from: 0.4, width: 2.7, seed: 0.21 }; throat(p, 'sky#cfc7b2', '#8b867d', a, b, 2.92, -0.3, -0.85); glazed(p, hall, a + 0.28, b - 0.2, 0.05, 2.34, -0.85, 'sash#d3ccb4', 1, [0], 0.09); glazed(p, hall, a + 0.28, b - 0.2, 2.34, 2.9, -0.85, 'sash#d3ccb4', 2, [], 0.06); p.box('sash#cfc8b2', a, a + 0.28, 0, 2.92, -0.88, -0.82); p.box('sash#cfc8b2', b - 0.2, b, 0, 2.92, -0.88, -0.82);
   glazed(p, hall, over.x - 0.81, over.x + 0.81, 3.55, 5.02, -0.2, 'sash#5a5048', 2, [], 0.06); p.box('#23305a', door.x - 0.17, door.x + 0.17, 3.12, 3.34, 0.02, 0.04); p.text('#efede6', '5', door.x, 3.17, 0.12, 0.045, 0); p.box('metal#8b8d8e', 0.42, 0.62, 1.1, 1.65, 0.02, 0.05);
