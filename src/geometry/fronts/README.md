@@ -1,0 +1,99 @@
+# House fronts from photographs
+
+Each house here is described storey by storey after photographs, and `build.ts` makes real depth of it: openings 0.3 m deep, cornices up to a metre out, columns in the round. A front replaces the wall of the city's roof model from the top of the shop zone up to its main cornice. Shops below, roof above and the backs of the house stay as they are.
+
+One rule above all: write what the photograph shows, house by house. Two neighbours that end up alike are a sign that somebody guessed.
+
+## Who may touch what
+
+| File | Who |
+| --- | --- |
+| `streets/<street>.ts`, `streets/<street>Pieces.ts`, `streets/<street>.photos.md` | the one who does this street, and nobody else |
+| `plan.ts`, `build.ts`, `pieces.ts`, `index.ts`, `streets/index.ts`, this file, `scripts/fronts/` | one person for all streets. Not at the same time as somebody else |
+| `src/geometry/buildings.ts`, `src/geometry/works.ts`, `src/geometry/shopfronts.ts`, `src/render/*`, `public/data/facades.json` | not for a street |
+
+- The files of the next streets are there already, empty and registered: `kaerntner`, `kohlmarkt`, `stephansplatz`, `rotenturm`, `neuerMarkt`, `josefsplatz`. For any other one, whoever keeps `streets/index.ts` adds it first.
+- A house on a corner belongs to the street that comes first in `streets/index.ts`. `check` reports a house that is in two files. Its owner does all its fronts, round the corner too.
+- If the words of `plan.ts` do not suffice, first draw the thing as a piece in your own `<street>Pieces.ts` (see `grabenPieces.ts`) and export it through `pieces`. Names of pieces are shared by all streets: put the street in front (`kohlmarktLion`). Only what a second street needs as well becomes a member in `plan.ts`; ask for it instead of changing it.
+
+## Step by step
+
+1. `node scripts/fronts/run.mjs houses "Kohlmarkt"` lists the houses on a street: number, height, edges from left to right as seen from the street, wall tops of the roof model, and a place to look from. A house marked LANDMARK has a model of its own and cannot have a front. For the side round the corner run it with the name of the side street.
+2. Collect photographs: one straight view of each house, one along the street in each direction, one of the roof line. Wikimedia Commons and Panoramax, no NC or ND. Note file, author and licence in `streets/<street>.photos.md` at once, not at the end.
+3. Read the photograph (below) and write the plan.
+4. `node scripts/fronts/run.mjs check kohlmarkt`: under a second. Lines with `!` are mistakes. Lines with `?` may be meant so, for instance where an attic stands back.
+5. `node scripts/fronts/run.mjs roofs kohlmarkt`: what the roof model has behind your cornice. A tower or a gable that you draw yourself has to be cut off there with `clear`.
+6. `npm run build` runs the type check.
+7. Look at it beside the photograph: `scripts/fronts/look.mjs`, its head says how. Same place, same light. Judge three distances: across the street, 40 m along it, and the whole street.
+
+## The words
+
+All of them stand in `plan.ts` with their meaning. What one has to know:
+
+- **Heights** are metres above the pavement, `y: [from, to]`.
+- **Edges** are numbers of edges in the record's outline (`outer` in `innere-stadt.json`). `lines` go from left to right as seen from the street, and so do the edges within one line. Several edges in one line are taken for one straight wall; a round corner is a line of its own.
+- **Axes**: along a front everything stands by window axis. 0 is the first window from the left, 0.5 the pier after it, -1 the left end of the front, n the right end. With `n: 7` they lie evenly; with `at: [0.118, 0.285, …]` you give the places yourself, 0 to 1 along the line. `spot(at, t)` turns such a place into an axis number.
+- **rows** are the storeys from below. `bays: { 3: { head: 'gable' } }` changes one axis, `null` leaves the window out. `lines: [0]` limits a storey to one line, `rows` in a line changes storeys there.
+- **out** in a line: stretches that stand out (`[from axis, to axis, metres]`). Belts and cornices follow round them by themselves.
+- **members** are all the rest. Belts, cornices and canopies run along all lines unless `line` says otherwise; everything else stands on line 0 unless told otherwise.
+- **Colours**: `'#d5c19a'` is plaster or stone and gets weather; `'sash#…'` paint, `'metal#…'`, `'iron#…'`, `'sky#…'` glass that mirrors.
+
+The beginning of a house, shortened:
+
+```ts
+const N7: FrontPlan = {
+  house: 'r2480129', photos: ['graben/furn-3.jpg'], shop: 6.2, top: 26.1,
+  wall: '#d5c19a', trim: '#dbcaa6', rough: '#c9b389', sashes: 'sash#8b8070',
+  lines: [{ edges: [6], n: 8 }, { edges: [5, 4, 3, 2, 1], at: [0.5] }, { edges: [0], n: 5 }],
+  rows: [
+    { y: [6.2, 9.9], w: 1.9, lo: 6.5, hi: 9.3, arch: true, head: 'key', face: 'rough', course: 0.46 },
+    { y: [9.9, 14.0], w: 1.25, lo: 10.4, hi: 12.6, head: 'segment', frieze: 0.24, rise: 0.42, posts: 'columns' },
+    // …
+  ],
+  members: [
+    { is: 'belt', y: [9.7, 10.0], d: 0.2 },
+    { is: 'balcony', line: 2, over: [-0.8, 4.8], y: 10.05, d: 1.15, rail: 'scroll' },
+    { is: 'cornice', y: [24.55, 26.1], d: 0.95, under: 'corbels', step: 0.8 },
+  ],
+};
+```
+
+## Reading a photograph
+
+1. **Axes.** Count the windows of the storey over the shops, then of the one above: they need not agree. Look for wider piers in the middle and at the ends, and for pairs. The distance between axes is length by number: 2.4 to 3.6 m is usual. If you get less than 2 m, you have counted a side wing as well.
+2. **Heights.** The roof model gives the eaves (`houses`, wall tops). Measure on a straight photograph what share of the height each belt and sill has, from the pavement to the eaves, and take that share. In a photograph from below the upper storeys look too low: measure near the middle of the picture, or against the neighbour whose storeys are done already.
+3. **What stands out.** Shade tells depth. A belt casts a line of shade, a cornice a broad band. Bays: 0.8 to 1.2 m. Shallow projections: 0.1 to 0.35 m.
+4. **Per storey**: what is over the window (`head`), what frames it, what is under the sill (`apron`), the face of the wall between.
+5. **Orders and sculpture**: over how many storeys do the pilasters go? Most often two.
+6. **The end at the top**: main cornice, then attic, balustrade, urns, statues. Take a picture from the other side of the street for that.
+7. **Colours.** Never pick them from a sunlit wall: the light of the city adds the sun once more, and the house turns yellow. Take a photograph under a closed sky, or a wall in shade and against something white in the same shade. Plaster in Vienna is paler and greyer than one remembers it.
+
+## Mistakes made on the Graben
+
+- **The old mezzanine windows cut in half** between shop and front. The plinth under a front has none now, but `shop` must be the true top of the shop zone, and a mezzanine is a storey of yours.
+- **A hole at a corner** (Graben 16), because the shop zone was missing on short edges. Every edge of your lines gets one now, so take over all edges between two lines, however short. Where `houses` does not show one, run it with the side street.
+- **A tower twice** (Graben 8): once from the roof model, once drawn. `clear` cuts off the first.
+- **A box round a glass thing** (Graben 27): it hid the lanterns behind it. Things of glass and bars need their own shape, see `cage`.
+- **Colours too yellow in the sun**, and Graben 20 too orange. See "Colours" above.
+- **Frame time read while something else was running.** The fronts seemed to cost 20 ms and more; it was another fault, which the old version had as well. Switch the fronts (meshes named `front`) off and on in turn in one page, wait until all shapes have come, and compare the best frames.
+
+## Also easy to get wrong
+
+- **`lines` in the wrong order**: cornices then run across the house. `check` shows a gap between the lines.
+- **`top` too low or too high.** Too low: the plain wall of the roof model looks out above the cornice. Too high: one sees the sky behind the attic. Read `roofs` before.
+- **Everything drawn with equal weight.** Main cornice, belts and frames count from afar, garlands do not. Put small ornament of your pieces in `q.detail(size, …)`, so that it is left out at a distance.
+- **Judged only from straight ahead.** Along the street one sees cornices, bays and balconies in profile, and that is how most people will see the house.
+- **Compared under other light.** A photograph on a dull day beside ours in the sun says nothing about colours.
+- **The whole city loaded for each picture.** Take only the street (`?x=…&z=…&around=260`) and all views in one go.
+
+## Budget
+
+The 19 houses of the Graben have 784,000 triangles, 237,000 of them from afar, and cost 0.1 to 0.5 ms a frame at 1600 x 1000. Stay under 60,000 for an ordinary house and under 110,000 for the richest one of a street; at most a million for a street. No new textures and no new materials: a shader may have 16 textures on a Mac, and there are none to spare. If `look.mjs` prints `Shader Error`, stop there.
+
+## Done when
+
+- `check` finds no mistakes and `npm run build` passes.
+- Beside the photograph a stranger can say which house is which.
+- The street seen along its length has the same roof line as the photograph.
+- Every photograph is in `streets/<street>.photos.md`.
+- You have written down what is still wrong. There is always something.
