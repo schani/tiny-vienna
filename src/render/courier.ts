@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { breath, due } from './breath';
 import { isConstant } from './programs';
 
-/** bytes in one go */
-const LOAD = 8e6, FRAME = 16e6;
+/** bytes in one go, before the city is shown and in one of its frames; and milliseconds in a frame */
+const LOAD = 8e6, FRAME = 16e6, SPELL = 7;
 
 /**
  * Takes shapes and pictures to the graphics card as soon as they are there, a few at a time. Otherwise three sends each when it is
@@ -20,13 +20,33 @@ export class Courier {
   private last: Promise<void> = Promise.resolve();
   /** when something was last sent */
   at = 0;
-  /** sent since the last pause */
+  /** sent since the last pause, and when that was */
   private bytes = 0;
+  private since = 0;
   /** passed when each has arrived */
   private readonly loads: WebGLSync[] = [];
 
   constructor(private readonly renderer: THREE.WebGLRenderer) {
     this.scene.matrixWorldAutoUpdate = false;
+    this.last = this.prepare();
+  }
+
+  /** Its own programs come first: to draw with one that is not finished holds up the page. */
+  private async prepare(): Promise<void> {
+    const { renderer, scene } = this, shape = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(3, 3));
+    const [still, tinted] = [new THREE.InstancedMesh(shape, this.plain, 1), new THREE.InstancedMesh(shape, this.plain, 1)];
+    tinted.setColorAt(0, new THREE.Color());
+    scene.children = [new THREE.Mesh(shape, this.plain), still, tinted];
+    const before = new Set(renderer.info.programs), old = renderer.getRenderTarget();
+    renderer.setRenderTarget(this.target);
+    renderer.compile(scene, this.camera);
+    renderer.setRenderTarget(old);
+    scene.children = [];
+    const own = renderer.info.programs!.filter((p) => !before.has(p)) as unknown as Array<{ getUniforms: () => unknown }>;
+    // some drivers say that they are ready and compile them when they are first asked for something
+    this.mark();
+    await this.across(0);
+    own.forEach((p) => p.getUniforms());
   }
 
   /** Resolves when they are on their way. */
@@ -62,14 +82,25 @@ export class Courier {
   private async rest(more: number): Promise<void> {
     this.bytes += more;
     this.at = performance.now();
-    if (this.bytes < (this.live ? FRAME : LOAD)) return due() ? breath() : undefined;
+    if (this.live) {
+      if (this.bytes < FRAME && this.at - this.since < SPELL) return;
+      await new Promise((go) => requestAnimationFrame(go));
+      this.bytes = 0;
+      this.since = performance.now();
+      return;
+    }
+    if (this.bytes < LOAD) return due() ? breath() : undefined;
     this.bytes = 0;
-    if (this.live) return void (await new Promise((go) => requestAnimationFrame(go)));
     this.mark();
     await this.across(4);
   }
 
   private async work(meshes: THREE.Mesh[]): Promise<void> {
+    if (this.live && performance.now() - this.since > 50) {
+      // the first since a while
+      this.bytes = 0;
+      this.since = performance.now();
+    }
     for (const mesh of meshes) {
       for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
         if (this.sent.has(m)) continue;

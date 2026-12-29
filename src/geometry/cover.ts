@@ -73,6 +73,8 @@ export function coverKind(x: number, z: number): Ground {
   return kindOf(p[i * 3], p[i * 3 + 1], p[i * 3 + 2], i);
 }
 
+/** rows that go to the graphics card at once */
+const STRIP = 256;
 /** pixels of the patches in one of the soft picture for afar */
 const COARSE = 8;
 
@@ -89,11 +91,16 @@ function coarser(c: Cover, most: number): Cover {
 export async function showCover(renderer: THREE.WebGLRenderer): Promise<void> {
   if (!cover) return;
   const { w, h, palette, cells, x0, z0, step } = coarser(cover, renderer.capabilities.maxTextureSize);
-  const fine = new THREE.DataTexture(cells, w, h, THREE.RedFormat, THREE.UnsignedByteType);
+  // over a hundred megabytes in one go would hold up the page
+  const store = new THREE.WebGLRenderTarget(w, h, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+  renderer.initRenderTarget(store);
+  const fine = store.texture;
   fine.unpackAlignment = 1;
-  fine.needsUpdate = true;
-  // only the graphics card needs it from then on
-  fine.onUpdate = () => void ((fine.image as { data: unknown }).data = null);
+  for (let j = 0; j < h; j += STRIP) {
+    const n = Math.min(STRIP, h - j), strip = new THREE.DataTexture(cells.subarray(j * w, (j + n) * w), w, n, THREE.RedFormat, THREE.UnsignedByteType);
+    renderer.copyTextureToTexture(strip, fine, null, new THREE.Vector2(0, j));
+    if (due()) await breath();
+  }
 
   const linear = new Float32Array(256 * 4);
   const c = new THREE.Color();

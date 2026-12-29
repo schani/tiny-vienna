@@ -949,6 +949,7 @@ async function init() {
   pipeline.prepare(scene, controller.camera);
   // its doors belong to the church and not to the map
   pipeline.prepare(scene, controller.camera, indoors.doors.group);
+  painter.sendMoving();
   await Promise.all([compiled(renderer), painter.ready]);
   grid.step(0);
   await breath();

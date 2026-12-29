@@ -152,12 +152,13 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
   const look: Statues['look'] = (views, zoom) => {
     const now = performance.now();
     const ranked = slots.map((slot) => {
-      const { position: p } = slot.g, l = slot.r.lods[1], size = Math.max(l.hi[0] - l.lo[0], l.hi[1] - l.lo[1]) * (slot.r.scale ?? 1);
+      const { position: p } = slot.g, l = slot.r.lods[0], size = Math.max(l.hi[0] - l.lo[0], l.hi[1] - l.lo[1]) * (slot.r.scale ?? 1);
       // what stands on a roof is seen beside the ground below it
       const k = size * zoom < 1.2 ? -1 : views.findIndex((v) => v.area(p.x, p.z, size + Math.max(0, p.y)));
       return { slot, k: k < 0 ? views.length : k, d: Math.hypot(p.x - views[0].x, p.z - views[0].z) };
     }).sort((a, b) => a.k - b.k || a.d - b.d);
-    const missing = ranked.filter(({ slot }) => !slot.far);
+    // flat reliefs have nothing to show from afar
+    const missing = ranked.filter(({ slot }) => !slot.far && slot.r.lods[1].n);
     fine = !missing.some(({ k }) => k < 2);
     if (!busy) {
       const due = missing.filter(({ slot, k }) => (slot.asked ?? 0) < now && (k < views.length || held < HELD * 0.8));
@@ -186,6 +187,7 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
     if (gone.length) arrived([], gone, false);
   };
 
+  let told: ReturnType<typeof setTimeout> | undefined;
   const nearFiles = new Map<string, Promise<ArrayBuffer>>();
   const loadNear = (slot: (typeof slots)[number]) => {
     slot.loading = true;
@@ -196,7 +198,11 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
       .get(id)!
       .then((buf) => {
         slot.near = place(slot, buf, 0);
-        arrived([], [], true);
+        // one new picture for all that come together
+        told ??= setTimeout(() => {
+          told = undefined;
+          arrived([], [], true);
+        }, 250);
       })
       .catch(() => (slot.loading = false));
   };

@@ -347,7 +347,8 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
         x = from.x + Math.sin(a) * d;
         y = from.z + Math.cos(a) * d;
       }
-      if (!parts.some((i) => inRing(zones[i].ring, x, y)) || !grid.clearDisc(x, y, 0.5)) continue;
+      if (!grid.clearDisc(x, y, 0.5)) continue;
+      if (!parts.some((i) => x >= zones[i].box[0] && y >= zones[i].box[1] && x <= zones[i].box[2] && y <= zones[i].box[3] && inRing(zones[i].ring, x, y))) continue;
       if (!from || between(from.x, from.z, x, y) === 0) return [x, y];
     }
     return null;

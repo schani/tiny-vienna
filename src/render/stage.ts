@@ -127,6 +127,8 @@ export class Stage {
   private shape = 0;
   /** buildings that sink to show a street, seen only from close by */
   private cut = 0;
+  /** parts of the city that have come since the start */
+  private joined = 0;
   /** fine shapes that have come into view */
   private fine = 0;
   private readonly seen: number[] = [];
@@ -219,7 +221,15 @@ export class Stage {
     part.traverse((o) => (o as THREE.Mesh).isMesh && list.push(o as THREE.Mesh));
     void this.courier.send(list);
     if (instead) this.detail.discard(instead);
+    this.joined++;
     this.touch('shape');
+  }
+
+  /** What moves goes to the graphics card before the first frame needs it. */
+  sendMoving(): void {
+    const list: THREE.Mesh[] = [];
+    for (const r of this.parts.moving) r.traverse((o) => (o as THREE.Mesh).isMesh && list.push(o as THREE.Mesh));
+    void this.courier.send(list);
   }
 
   /** The fine shapes of a piece have come. `seen`: whether it is in view. */
@@ -321,7 +331,9 @@ export class Stage {
       this.rest = 0;
       this.job.frames++;
       this.painted = true;
-      this.work(this.speed * this.share * this.pace, this.pace * 0.35);
+      // on a busy computer frames are late whatever is painted: a picture that takes long gets more and more of the time
+      const { frames } = this.job;
+      this.work(this.speed * this.share * this.pace * Math.min(6, 1 + frames / 12), this.pace * 0.35 * Math.min(3, 1 + frames / 24));
     } else {
       this.rest++;
     }
@@ -330,11 +342,11 @@ export class Stage {
   /** Is the device keeping up? */
   private measure(gap: number): void {
     const { gaps, late } = this;
+    // frames are late as well when much has been sent to the graphics card
+    if (performance.now() - this.courier.at < 150) return;
     // frames are also late for reasons of the browser or other programs; only what painting adds to that counts
     const when = this.painted ? 'painting' : 'resting';
     late[when] += (Number(gap > this.pace * 1.6) - late[when]) * 0.04;
-    // frames are late as well when much has been sent to the graphics card
-    if (performance.now() - this.courier.at < 150) return;
     if (this.painted) {
       this.share = THREE.MathUtils.clamp(this.share * (late.painting > late.resting + 0.15 ? 0.96 : 1.02), 0.15, 3);
       return;
@@ -407,11 +419,13 @@ export class Stage {
     return this.controller.foresee(camera, Math.min(0.25, this.lasted), margin);
   }
 
-  private stale(view: CameraState): 'moved' | 'other' | '' {
+  /** `dated`: only the shapes or the light have changed */
+  private stale(view: CameraState): 'moved' | 'other' | 'dated' | '' {
     const { front, frontView: v } = this;
     const [w, h] = this.size();
-    if (!front || !v || front.w !== w || front.h !== h || this.frontState !== this.state(front.far)) return 'other';
+    if (!front || !v || front.w !== w || front.h !== h) return 'other';
     if (v.zoom !== view.zoom || v.azimuth !== view.azimuth || v.elevation !== view.elevation) return 'other';
+    if (this.frontState !== this.state(front.far)) return this.drift(this.next, front) > 0.4 ? 'other' : 'dated';
     return this.drift(this.next, front) > (front.painted!.w === w && front.painted!.h === h ? 0.4 : RIM / 2 / MARGIN) ? 'moved' : '';
   }
 
@@ -419,10 +433,11 @@ export class Stage {
   private plan(): void {
     const view = this.foreseen(0);
     const why = this.stale(view);
-    if (why) return this.start(why === 'moved');
-    // the whole city, once everything is quiet
-    const key = `${view.azimuth}|${view.elevation}|${this.look}`;
-    if (!this.front || this.rest < 12 || key === this.wideFor) return;
+    // without a picture of the whole city any quick movement would show bare ground: that one goes before better shapes
+    if (why && !(why === 'dated' && !this.wide)) return this.start(why === 'moved');
+    // otherwise once everything is quiet
+    const key = this.wideKey(view);
+    if (!this.front || (this.wide && this.rest < 12) || key === this.wideFor) return;
     const { samples } = this.grid();
     const [w, h] = [Math.min(1900, this.grid().w * samples * 2), Math.min(1400, this.grid().h * samples)];
     const layer = (this.wideSpare = this.fresh(this.wideSpare, w, h));
@@ -441,6 +456,8 @@ export class Stage {
     c.updateMatrixWorld();
     this.begin(layer, middle, 1 / perPixel, null, true);
   }
+
+  private readonly wideKey = ({ azimuth, elevation }: CameraState) => `${azimuth}|${elevation}|${this.look}|${this.joined}`;
 
   private start(slide: boolean): void {
     const [w, h] = this.size();
@@ -492,7 +509,7 @@ export class Stage {
     const pair = this.frontSun === a ? [a, b] : [b, a];
     const own = whole ? map : (pair.find(covers) ?? pair[1]);
     const shadow = covers(own) ? null : { x, y, z, r, state };
-    this.job = { layer, view, sun: own, frames: 0, state: this.state(layer.far), steps: this.paint(layer, view, sharpness, slideFrom, own, shadow, wide) };
+    this.job = { layer, view, sun: own, frames: 0, state: wide ? this.wideKey(view) : this.state(layer.far), steps: this.paint(layer, view, sharpness, slideFrom, own, shadow, wide) };
   }
 
   private *paint(layer: Layer, view: CameraState, sharpness: number, slideFrom: Layer | null, sun: Sun, shadow: { x: number; y: number; z: number; r: number; state: string } | null, wide: boolean): Generator<number, void> {
@@ -609,7 +626,7 @@ export class Stage {
   private present(job: Job): void {
     if (job.layer === this.wideSpare) {
       [this.wide, this.wideSpare] = [job.layer, this.wide];
-      this.wideFor = `${job.view.azimuth}|${job.view.elevation}|${this.look}`;
+      this.wideFor = job.state;
       return;
     }
     this.lasted = Math.min(0.3, (job.frames * this.pace) / 1000);

@@ -128,10 +128,19 @@ function twin(o: THREE.Object3D, material: THREE.Material): THREE.Object3D {
   return Object.assign(t, { material, children: [] });
 }
 
+const fronts = new WeakMap<THREE.Scene, THREE.Scene>();
+/** the scene with nothing but its lights: three looks through all of it for them, every time it compiles */
+function lightsOf(scene: THREE.Scene): THREE.Scene {
+  let front = fronts.get(scene);
+  if (!front) fronts.set(scene, (front = Object.create(scene) as THREE.Scene));
+  front.children = scene.children.filter((o) => (o as THREE.Light).isLight);
+  return front;
+}
+
 function compile(renderer: THREE.WebGLRenderer, o: THREE.Object3D, scene: THREE.Scene, camera: THREE.Camera, target: THREE.WebGLRenderTarget | null): void {
   const old = renderer.getRenderTarget();
   renderer.setRenderTarget(target);
-  renderer.compile(o, camera, scene);
+  renderer.compile(o, camera, lightsOf(scene));
   renderer.setRenderTarget(old);
 }
 
