@@ -178,7 +178,7 @@ function matKey(t: string, m: string, cx: number, cz: number): string {
     case 'HS':
       return 'paver';
     case 'ZB':
-      return 'concrete';
+      return road ? 'beton' : 'concrete';
     case 'ZP':
       return 'slab';
     case 'WI':
@@ -207,6 +207,7 @@ async function survey(detail: RoadsDetail, data: CityData, tile: Tile | null) {
   const axes: Array<[string, Pt2[]]> = [];
   for (const r of data.roads) {
     if (due()) await breath();
+    if (r.name === 'Herrengasse') axes.push(['herren', r.pts]);
     if (r.kind !== 'pedestrian') continue;
     if (r.name === 'Graben') axes.push(['graben', r.pts]);
     else if (r.name === 'Kärntner Straße') axes.push(['kaerntner', r.pts]);
@@ -251,9 +252,10 @@ async function survey(detail: RoadsDetail, data: CityData, tile: Tile | null) {
     let key = matKey(t, m, cx, cz);
     let a = ang;
     if (t === 'RW' && onRing(cx, cz)) key = 'bikegreen';
-    if (key === 'granite' && (t === 'FZ' || t === 'GG')) {
+    if (key === 'granite') {
       const street = namedStreetAt(cx, cz);
-      if (street) {
+      // Herrengasse was laid anew in 2016 with everything that belongs to it
+      if (street && (street === 'herren' || t === 'FZ' || t === 'GG')) {
         key = street;
         a += Math.PI / 2;
       }
@@ -405,7 +407,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
           vertexColors: true,
           roughness: SOFT.has(k) ? 0.95 : 0.9,
         });
-    if (['asphalt', 'guss', 'sett'].includes(k)) mark(mat, 'G_ROAD');
+    if (['asphalt', 'guss', 'sett', 'beton'].includes(k)) mark(mat, 'G_ROAD');
     if (k in SCANNED) mark(mat, SCANNED[k as keyof typeof SCANNED]);
     const mesh = b.mesh(mat);
     if (mesh) {

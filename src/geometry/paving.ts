@@ -34,6 +34,8 @@ export interface Paving {
   old?: number;
   /** 0..1: stains, chewing gum and what many feet leave behind */
   dirt?: number;
+  /** 0..1: how alike stones of one tone are, and one place of the street the next */
+  even?: number;
 }
 
 export const PAVING = {
@@ -44,17 +46,19 @@ export const PAVING = {
   /** Kleinsteinpflaster in segmental arcs (reference/streets/annagasse/1.jpg) */
   smallsett: { course: 0.097, length: 0.1, stray: [0.12, 0.22], joint: 0.007, worn: 0.024, round: 0.036, crown: 0.015, deep: 0.02, sunk: 0.007, lean: 0.08, wander: 0.025, arcs: [1.4, 0.28], tones: ['#8f897f', '#7c776f', '#a19a8d', '#86827c', '#97907f', '#74706a', '#8a8885', '#9f988d'], bed: '#4d4841', moss: 0.3, dirt: 0.6 },
   /** sidewalk slabs */
-  granite: { course: 0.5, length: 0.85, stray: [0.17, 0.36], joint: 0.009, worn: 0.022, round: 0.026, crown: 0.006, deep: 0.026, sunk: 0.013, lean: 0.016, wander: 0.022, tones: ['#918e8a', '#817e7a', '#9a9794', '#7b7977', '#8a8682', '#9d9a96', '#858280', '#8e8b85'], bed: '#54524f', moss: 0.4, old: 1, dirt: 1 },
+  granite: { course: 0.5, length: 0.85, stray: [0.17, 0.36], joint: 0.0055, worn: 0.018, round: 0.015, crown: 0.006, deep: 0.026, sunk: 0.013, lean: 0.016, wander: 0.022, tones: ['#918e8a', '#817e7a', '#9a9794', '#7b7977', '#8a8682', '#9d9a96', '#858280', '#8e8b85'], bed: '#54524f', moss: 0.4, old: 1, dirt: 0.75 },
   /** In der Burg: slabs of an arm's length, warm beige to brown-grey, pale joints (reference/streets/in-der-burg/3.jpg) */
   burg: { course: 0.37, length: 0.58, stray: [0.12, 0.3], joint: 0.011, worn: 0.018, round: 0.024, crown: 0.006, deep: 0.018, sunk: 0.011, lean: 0.013, wander: 0.02, tones: ['#9a938b', '#8c847c', '#a29b93', '#857a71', '#968f88', '#a59d92', '#8f8a86', '#9b9084'], bed: '#8d8678', moss: 0.12, old: 0.8, dirt: 0.9 },
   /** Graben: mid-grey slabs in transverse courses (reference/streets/graben/11,15,16.jpg) */
-  graben: { course: 0.52, length: 0.95, stray: [0.15, 0.36], joint: 0.007, worn: 0.016, round: 0.022, crown: 0.005, deep: 0.022, sunk: 0.01, lean: 0.011, wander: 0.014, tones: ['#83827f', '#757471', '#8c8a87', '#6b6967', '#7d7c79', '#888581', '#91908d', '#73706d'], bed: '#4e4c4a', moss: 0.16, old: 0.6, dirt: 1 },
+  graben: { course: 0.45, length: 0.98, stray: [0.33, 0.4], joint: 0.0034, worn: 0.012, round: 0.009, crown: 0.0035, deep: 0.018, sunk: 0.007, lean: 0.009, wander: 0.012, tones: ['#8a8986', '#898885', '#8c8a87', '#888783', '#8b8a88', '#8d8c88', '#787a7c', '#717476'], bed: '#4a4947', moss: 0.1, old: 0.3, dirt: 0.45, even: 0.7 },
+  /** Herrengasse: pale granite, here and there a brownish slab (reference/streets/herrengasse/1.jpg) */
+  herren: { course: 0.42, length: 0.9, stray: [0.3, 0.38], joint: 0.0032, worn: 0.012, round: 0.009, crown: 0.0035, deep: 0.016, sunk: 0.006, lean: 0.008, wander: 0.01, tones: ['#a4a099', '#a29e97', '#a6a29b', '#a19d96', '#a5a19a', '#a39f98', '#a7a39c', '#8d857a'], bed: '#524f4a', moss: 0.08, old: 0.25, dirt: 0.4, even: 0.7 },
   /** Neuer Markt: large, evenly cut slabs of 2022, one grey (reference/streets/neuer-markt/5.jpg) */
-  neumarkt: { course: 0.6, length: 1.05, stray: [0.12, 0.3], joint: 0.006, worn: 0.012, round: 0.017, crown: 0.003, deep: 0.018, sunk: 0.006, lean: 0.008, wander: 0.01, tones: ['#706e6c', '#6c6a68', '#747371', '#686765', '#72706e', '#6e6d6b', '#777573', '#6a6867'], bed: '#494745', moss: 0.05, old: 0.25, dirt: 0.8 },
+  neumarkt: { course: 0.6, length: 1.05, stray: [0.12, 0.3], joint: 0.0034, worn: 0.012, round: 0.009, crown: 0.0035, deep: 0.018, sunk: 0.006, lean: 0.008, wander: 0.01, tones: ['#706e6c', '#6c6a68', '#747371', '#686765', '#72706e', '#6e6d6b', '#777573', '#6a6867'], bed: '#494745', moss: 0.05, old: 0.25, dirt: 0.5, even: 0.5 },
   /** Kärntner Straße: patchwork of light and dark granite (reference/streets/kaerntner-strasse/4-6.jpg) */
-  kaerntner: { course: 0.57, length: 0.95, stray: [0.2, 0.42], joint: 0.007, worn: 0.016, round: 0.022, crown: 0.005, deep: 0.022, sunk: 0.01, lean: 0.011, wander: 0.014, tones: ['#8f8d8a', '#83817e', '#8c8a87', '#787673', '#686664', '#84817e', '#5b5957', '#94918e'], bed: '#4a4846', moss: 0.12, old: 0.6, dirt: 1 },
+  kaerntner: { course: 0.57, length: 0.95, stray: [0.2, 0.42], joint: 0.0034, worn: 0.012, round: 0.009, crown: 0.0035, deep: 0.022, sunk: 0.01, lean: 0.011, wander: 0.014, tones: ['#8f8d8a', '#83817e', '#8c8a87', '#787673', '#686664', '#84817e', '#5b5957', '#94918e'], bed: '#4a4846', moss: 0.12, old: 0.6, dirt: 0.5, even: 0.5 },
   /** Stephansplatz: light granite sprinkled with darker slabs (reference/streets/stephansplatz/3.jpg) */
-  steffl: { course: 0.56, length: 0.7, stray: [0.2, 0.33], joint: 0.007, worn: 0.015, round: 0.021, crown: 0.005, deep: 0.022, sunk: 0.01, lean: 0.01, wander: 0.013, tones: ['#858481', '#7e7d7a', '#8a8986', '#787774', '#6c6a68', '#83827e', '#605e5d', '#807f7c'], bed: '#696765', moss: 0.14, old: 0.6, dirt: 1 },
+  steffl: { course: 0.56, length: 0.7, stray: [0.2, 0.33], joint: 0.0034, worn: 0.012, round: 0.009, crown: 0.0035, deep: 0.022, sunk: 0.01, lean: 0.01, wander: 0.013, tones: ['#858481', '#7e7d7a', '#8a8986', '#787774', '#6c6a68', '#83827e', '#605e5d', '#807f7c'], bed: '#696765', moss: 0.14, old: 0.6, dirt: 0.5, even: 0.5 },
   /** Granite cut twice as long as wide, in rows (reference/streets/naglergasse/1.jpg, bognergasse/1.jpg) */
   paver: { course: 0.2, length: 0.4, stray: [0.06, 0.16], joint: 0.006, worn: 0.014, round: 0.016, crown: 0.005, deep: 0.013, sunk: 0.006, lean: 0.022, wander: 0.014, tones: ['#928b82', '#847d75', '#9a948a', '#7c7771', '#8b857b', '#9d978d', '#868079', '#8f887d'], bed: '#5f5b53', moss: 0.45, old: 0.5, dirt: 0.8 },
   /** slabs of concrete a river runs over, or walkers beside it (reference/landmarks/wienfluss) */
@@ -65,7 +69,9 @@ export const PAVING = {
 export const ASPHALT = {
   asphalt: { tone: '#74726e', patch: [9, 3.2], cracks: 1, age: [0, 0.55] },
   guss: { tone: '#7f7c76', patch: [5, 2.2], cracks: 0.85, age: [1, 1] },
-} satisfies Record<string, { tone: string; patch: [number, number]; cracks: number; age: [number, number] }>;
+  /** the carriageway of Herrengasse: pale concrete in fields (reference/streets/herrengasse/1.jpg) */
+  beton: { tone: '#99938a', patch: [5, 3.4], cracks: 0, age: [0, 0.45], fields: true },
+} satisfies Record<string, { tone: string; patch: [number, number]; cracks: number; age: [number, number]; fields?: boolean }>;
 
 export const isPaving = (k: string): k is Kind => k in PAVING || k in ASPHALT;
 
@@ -279,7 +285,7 @@ vec3 pHeap( vec2 p, vec2 l ) {
   vec2 c = p / exp2( l );
   c.x += 9.0 * pHash( vec2( floor( c.y ), 3.0 + 7.0 * l.y ) ).x;
   vec4 h = pHash( floor( c ) + 5.3 * l + 0.5 );
-  return pTones[ int( h.y * 7.99 ) ] * ( 0.86 + 0.28 * h.z );
+  return pTones[ int( h.y * 7.99 ) ] * ( 1.0 + 0.28 * ( h.z - 0.5 ) * ( 1.0 - pArc.z ) );
 }
 /**
  * Stones too small for a pixel, against their mean: the eye goes on seeing rows and single light and dark ones, where a true mean is
@@ -330,11 +336,12 @@ vec3 pave( vec2 at ) {
     face.slope = ( face.slope * 1.3 + skin.slope * 0.35 ) * turn;
     face.open *= skin.open;
     // much of its sparkle is under dirt
-    tone *= mix( vec3( 1.0 ), face.tone, 0.62 ) * mix( 1.0, dot( skin.tone, vec3( 0.333 ) ), 0.45 ) * ( 0.86 + 0.28 * h.z );
+    tone *= mix( vec3( 1.0 ), face.tone, 0.62 ) * mix( 1.0, dot( skin.tone, vec3( 0.333 ) ), 0.45 ) * ( 1.0 + 0.28 * ( h.z - 0.5 ) * ( 1.0 - pArc.z ) );
   } else tone *= 0.93 + 0.14 * h.z + 0.34 * ( grit.g - 0.5 ) + 0.2 * ( deep.g - 0.5 ) + 0.26 * pAge.x * ( deep.r - 0.5 );
   tone *= 1.0 - 0.22 * rim * rim * ( 1.0 - 0.5 * pReal );
   // dirt creeps in from the joints
-  float creep = pAge.y * smoothstep( - 0.03 - 0.1 * chips.r * k.x, 0.0, d + 0.05 * ( deep.r - 0.5 ) );
+  // (a hand's breadth on old pavements, hardly a finger's on those that are washed)
+  float creep = pAge.y * smoothstep( ( - 0.03 - 0.1 * chips.r * k.x ) * mix( 0.25, 1.0, smoothstep( 0.45, 1.0, pAge.y ) ), 0.0, d + 0.05 * pAge.y * ( deep.r - 0.5 ) );
   tone *= 1.0 - vec3( 0.26, 0.28, 0.32 ) * creep;
   float split = 0.0;
   if ( pAge.x > 0.0 && fate.w < 0.13 * pAge.x && fine < 0.02 ) {
@@ -385,7 +392,7 @@ vec3 pave( vec2 at ) {
   float near = 1.0 - smoothstep( 0.35, 0.95, fine / min( pStone.x, pStone.y ) );
   // but light and dark stones never lie quite evenly: a patch of them is still a little lighter than the next
   vec4 mixed = texture( gGrain, at / ( 128.0 * vec2( pStone.y, pStone.x ) ) + 0.17 );
-  vec3 far = pMean * ( 1.0 + 0.4 * ( mixed.r - 0.5 ) + 0.16 * ( wide.r - 0.5 ) ) * mix( vec3( 1.04, 1.0, 0.94 ), vec3( 0.97, 1.0, 1.05 ), mixed.g );
+  vec3 far = pMean * ( 1.0 + ( 0.4 * ( mixed.r - 0.5 ) + 0.16 * ( wide.r - 0.5 ) ) * ( 1.0 - 0.6 * pArc.z ) ) * mix( vec3( 1.04, 1.0, 0.94 ), vec3( 0.97, 1.0, 1.05 ), mixed.g );
   if ( near < 1.0 ) far *= pHeaps( pWarp );
   pSlope *= near;
   pRough = mix( 0.9, pRough, near );
@@ -426,7 +433,13 @@ vec3 pave( vec2 at ) {
   vec4 h = pHash( vec2( col.z, row.z ) + 0.5 );
   vec2 size = vec2( ( col.y - col.x ) * pArc.x, ( row.y - row.x ) * pArc.y ) * 0.5;
   vec2 q = vec2( ( at.x / pArc.x + pHash( vec2( row.z, 2.0 ) ).x * 5.0 - col.x ) * pArc.x, at.y - row.x * pArc.y ) - size;
-  if ( h.x > 0.72 ) {
+  if ( pArc.w > 0.0 ) {
+    // cast in fields, each a little different, with a cut filled with tar between them
+    vec2 f = at / pArc.xy, c = floor( f + 0.5 ), o = abs( f - c ) * pArc.xy;
+    color *= 0.95 + 0.1 * pHash( floor( f ) + 2.5 ).x;
+    float cut = min( o.x, o.y );
+    color *= 1.0 - 0.6 * smoothstep( 0.008 + fine * 0.6, 0.002, cut ) * min( 1.0, 0.012 / max( fine, 1e-4 ) );
+  } else if ( h.x > 0.72 ) {
     vec4 fray = texture( gGrain, at * 0.42 + 0.7 );
     // cut by hand, a little askew, and frayed since
     q += vec2( - q.y, q.x ) * 0.09 * ( h.w - 0.5 );
@@ -586,7 +599,7 @@ export function laidWith(mat: THREE.MeshStandardMaterial, kind: Kind): THREE.Mes
   }
   if (kind in ASPHALT) {
     const a = ASPHALT[kind as keyof typeof ASPHALT];
-    const uniforms = { pTones: { value: tones([a.tone]) }, pBed: { value: new THREE.Color() }, pMean: { value: new THREE.Color() }, pStone: { value: new THREE.Vector4() }, pEdge: { value: new THREE.Vector4() }, pLay: { value: new THREE.Vector4() }, pArc: { value: new THREE.Vector4(...a.patch, a.cracks, 0) }, pAge: { value: new THREE.Vector2(...a.age) } };
+    const uniforms = { pTones: { value: tones([a.tone]) }, pBed: { value: new THREE.Color() }, pMean: { value: new THREE.Color() }, pStone: { value: new THREE.Vector4() }, pEdge: { value: new THREE.Vector4() }, pLay: { value: new THREE.Vector4() }, pArc: { value: new THREE.Vector4(...a.patch, a.cracks, 'fields' in a ? 1 : 0) }, pAge: { value: new THREE.Vector2(...a.age) } };
     mat.onBeforeCompile = (shader) => hook(uniforms, SEALED, shader);
     mat.userData.mean = new THREE.Color(a.tone).multiplyScalar(0.72);
     mat.defines.P_SEALED = '';
@@ -605,7 +618,7 @@ export function laidWith(mat: THREE.MeshStandardMaterial, kind: Kind): THREE.Mes
     pStone: { value: new THREE.Vector4(p.course, p.length, p.joint, p.worn) },
     pEdge: { value: new THREE.Vector4(p.round, p.crown, p.lean, p.moss) },
     pLay: { value: new THREE.Vector4(...p.stray, p.lean, p.wander) },
-    pArc: { value: new THREE.Vector4(...(p.arcs ?? [0, 0]), 0, 0) },
+    pArc: { value: new THREE.Vector4(...(p.arcs ?? [0, 0]), p.even ?? 0, 0) },
     pAge: { value: new THREE.Vector2(p.old ?? 0, p.dirt ?? 0) },
     pDepth: { value: new THREE.Vector2(p.deep, p.sunk) },
   };
