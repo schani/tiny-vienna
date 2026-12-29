@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import catalogue from './models.json';
 import type { Head, Model } from './format';
-import type { Answer, Ask, Crown, Wood } from './flora.worker';
+import type { Answer, Ask, Lists } from './flora.worker';
 import { flora } from './materials';
 
 /** Fetches the grown trees and the pictures of their leaves and bark; a few workers unpack them. */
 
 const LEAF = 1024, BARK = 512;
-let once: Promise<Array<{ crown: Crown; wood: Wood }>> | undefined;
+let once: Promise<Lists> | undefined;
 
 function fetchAll(renderer: THREE.WebGLRenderer, base: string) {
   const { models, leaves, barks } = catalogue as unknown as Head & { models: Model[] };
@@ -20,7 +20,7 @@ function fetchAll(renderer: THREE.WebGLRenderer, base: string) {
   const jobs: Job[] = [];
   const ask = <T extends Answer>(q: Ask) => new Promise<T>((done, fail) => jobs.push({ ask: q, done: (a) => ('error' in a ? fail(new Error(a.error)) : done(a as T)) }));
   type Picture = Extract<Answer, { look: unknown }>;
-  const grown = ask<Extract<Answer, { models: unknown }>>({ trees: `${root}trees.bin`, models });
+  const grown = ask<Extract<Answer, { points: unknown }>>({ trees: `${root}trees.bin`, models });
   const leafy = leaves.map(({ name }) => ask<Picture>({ leaf: `${root}leaf-${name}.webp`, side: LEAF / less, blocks }));
   const barky = barks.map(({ name }) => ask<Picture>({ bark: `${root}bark-${name}.webp`, side: BARK / less, blocks }));
   for (let i = 0; i < Math.min(3, jobs.length); i++) {
@@ -62,9 +62,9 @@ function fetchAll(renderer: THREE.WebGLRenderer, base: string) {
       flora.uBarkForm.value = stack(a.map((p) => p.form), BARK / less, false, true);
     }),
   ]);
-  return Promise.all([grown, pictures]).then(([g]) => g.models);
+  return Promise.all([grown, pictures]).then(([g]) => g);
 }
 
-export async function fetchFlora(renderer: THREE.WebGLRenderer, base: string, use: (parts: Array<{ crown: Crown; wood: Wood }>) => void): Promise<void> {
+export async function fetchFlora(renderer: THREE.WebGLRenderer, base: string, use: (lists: Lists) => void): Promise<void> {
   use(await (once ??= fetchAll(renderer, base)));
 }

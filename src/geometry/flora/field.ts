@@ -1,0 +1,279 @@
+import * as THREE from 'three';
+import type { DetailView } from '../../render/detail';
+import { WIDE } from './format';
+import type { Grown, Lists } from './flora.worker';
+import { FEW, FEW_SHADED, flora, share, type Skin } from './materials';
+
+/**
+ * All grown trees as one: their shoots and branches lie in textures, once for every model, and the shaders fetch them by their number. For every
+ * picture a list is made of what each tree in sight needs at its size, in portions of a few hundred shoots or pieces of branches; portions of
+ * about the same length are drawn in one go, whatever the tree, the nearest first.
+ */
+
+/** corners and triangles that repeat for every shoot or piece of a branch, and how many of those are drawn at once at most */
+interface Pattern { corners: number; index: number[]; most: number; from: number; sizes: number[]; /** how many sides and rings it has, for the shader */ form: [number, number] }
+const grid = (across: number, up: number, most: number, steps: number, ratio: number): Pattern => {
+  const index: number[] = [], w = across + 1;
+  // the diagonals of a leaf meet in its middle, so that both halves bend alike
+  for (let y = 0; y < up; y++) for (let x = 0; x < across; x++) {
+    const a = y * w + x, b = a + 1, c = a + w, d = c + 1;
+    index.push(...((x + y) % 2 ? [a, b, c, b, d, c] : [a, b, d, a, d, c]));
+  }
+  return { corners: w * (up + 1), index, most, from: 0, sizes: Array.from({ length: steps }, (_, i) => Math.round(most * ratio ** i)), form: [across, up] };
+};
+const FLAT = grid(1, 1, 1024, 13, 0.7), BENT = grid(2, 2, 512, 5, 0.5), RIBBON = FLAT, LIMB = grid(8, 2, 192, 4, 0.5), TRUNK = grid(20, 3, 32, 1, 1);
+const PATTERNS = [FLAT, BENT, LIMB, TRUNK];
+let indices: THREE.BufferAttribute | undefined;
+const indexOf = (): THREE.BufferAttribute => {
+  if (indices) return indices;
+  const all: number[] = [];
+  for (const p of PATTERNS) {
+    p.from = all.length;
+    for (let i = 0; i < p.most; i++) for (const c of p.index) all.push(i * p.corners + c);
+  }
+  return (indices = new THREE.BufferAttribute(Uint16Array.from(all), 1));
+};
+
+/** corners in one draw at most; see render/meter.ts */
+const LOT = 1.5e6;
+/** drawn width of a shoot in pixels from which it is bent */
+const BEND = 46;
+/** drawn thickness from which a bough and a trunk are round; thinner ones are ribbons that face the eye */
+const ROUND = 7, STOUT = 16;
+const LEAVES = 40, WOOD = 28;
+
+/** the meshes that draw one list */
+class Pass {
+  readonly leaves: THREE.Mesh[] = [];
+  readonly wood: THREE.Mesh[] = [];
+  private rows = 0;
+  private data = new Float32Array(0);
+  private readonly lots = new Map<Pattern, number[][]>();
+  private readonly boughs = new Map<Pattern, number[][]>();
+
+  constructor(leaf: Skin, wood: Skin, private readonly few: number, private readonly list: { value: THREE.DataTexture | null }) {
+    for (const p of [FLAT, BENT]) this.lots.set(p, p.sizes.map(() => []));
+    for (const p of [TRUNK, LIMB, RIBBON]) this.boughs.set(p, p.sizes.map(() => []));
+    const mesh = ({ mat, shadow }: Skin, name: string) => {
+      const g = new THREE.InstancedBufferGeometry();
+      g.setIndex(indexOf());
+      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity);
+      g.boundingBox = new THREE.Box3();
+      g.instanceCount = 0;
+      const m = new THREE.Mesh(g, mat);
+      Object.assign(m, { name, frustumCulled: false, castShadow: true, receiveShadow: true, visible: false, customDepthMaterial: shadow, matrixAutoUpdate: false, matrixWorldAutoUpdate: false });
+      return m;
+    };
+    for (let i = 0; i < LEAVES; i++) this.leaves.push(mesh(leaf, 'leaves'));
+    for (let i = 0; i < WOOD; i++) this.wood.push(mesh(wood, 'boughs'));
+  }
+
+  clear(): void {
+    for (const lots of [this.lots, this.boughs]) for (const sizes of lots.values()) for (const l of sizes) l.length = 0;
+  }
+
+  /** `count` pieces of a tree from number `first` on */
+  add(pattern: Pattern, wood: boolean, tree: number, first: number, count: number): void {
+    const sizes = (wood ? this.boughs : this.lots).get(pattern)!;
+    for (; count >= pattern.most; count -= pattern.most, first += pattern.most) sizes[0].push(tree, first, pattern.most);
+    if (count <= 0) return;
+    let k = pattern.sizes.length - 1;
+    while (pattern.sizes[k] < count) k--;
+    sizes[k].push(tree, first, count);
+  }
+
+  /** `tall`: height of the picture in pixels, `texels`: or dots of a shadow map per metre */
+  finish(tall: number, texels = 0): void {
+    let n = 0;
+    for (const lots of [this.lots, this.boughs]) for (const sizes of lots.values()) for (const l of sizes) n += l.length / 3;
+    if (n > this.rows * WIDE) {
+      this.rows = Math.ceil((n * 1.3) / WIDE);
+      this.data = new Float32Array(this.rows * WIDE * 4);
+      this.list.value?.dispose();
+      const t = new THREE.DataTexture(this.data, WIDE, this.rows, THREE.RGBAFormat, THREE.FloatType);
+      this.list.value = t;
+    }
+    let at = 0;
+    for (const [lots, meshes] of [[this.lots, this.leaves], [this.boughs, this.wood]] as const) {
+      // should there be more portions than meshes, they grow
+      let lot = LOT, k = 0;
+      const count = () => [...lots].reduce((sum, [p, sizes]) => sum + sizes.reduce((s, l, i) => s + Math.ceil(l.length / 3 / Math.max(1, Math.floor(lot / (p.sizes[i] * p.index.length)))), 0), 0);
+      while (count() > meshes.length) lot *= 1.5;
+      for (const [p, sizes] of lots) sizes.forEach((l, i) => {
+        const all = l.length / 3, each = Math.max(1, Math.floor(lot / (p.sizes[i] * p.index.length)));
+        for (let from = 0; from < all; from += each) {
+          const m = meshes[k++], g = m.geometry as THREE.InstancedBufferGeometry, e = m.matrixWorld.elements;
+          g.instanceCount = Math.min(each, all - from);
+          g.setDrawRange(p.from, p.sizes[i] * p.index.length);
+          m.visible = true;
+          // what differs from draw to draw travels in the place of the matrix, which they do not need
+          [e[0], e[1], e[2], e[3]] = [at + from, p.form[0], p.form[1], tall];
+          [e[4], e[5]] = [this.few, texels];
+        }
+        for (let q = 0; q < all; q++, at++) for (let c = 0; c < 3; c++) this.data[at * 4 + c] = l[q * 3 + c];
+      });
+      for (; k < meshes.length; k++) {
+        meshes[k].visible = false;
+        (meshes[k].geometry as THREE.InstancedBufferGeometry).instanceCount = 0;
+      }
+    }
+    if (n) this.list.value!.needsUpdate = true;
+  }
+}
+
+/** Where a tree stands. `reach`: metres its crown goes out from there, `scale`: how much it is stretched, up and across */
+export interface Stand { model: number; matrix: THREE.Matrix4; reach: number; top: number; scale: number; falls: boolean; bark: number; barkTone: number }
+
+/** The trees stand in this; three asks it before it draws (as it asks a `LOD`), and it chooses what they need. */
+export class Field extends THREE.LOD {
+  /** what casts the shadows into the still picture */
+  readonly shades = new THREE.Group();
+  private readonly live: Pass;
+  private readonly shade: Pass;
+  private readonly trees: THREE.DataTexture;
+  private readonly data: Float32Array;
+  private readonly hidden: Uint8Array;
+  private models: Grown[] | null = null;
+  private renderer: THREE.WebGLRenderer | null = null;
+  private version = 0;
+  private drawn = '';
+  private cast = '';
+  private readonly frustum = new THREE.Frustum();
+  private readonly looks = new THREE.Matrix4();
+  private readonly ball = new THREE.Sphere();
+  private readonly order: Uint32Array;
+  private readonly bins: Uint16Array;
+  private readonly away: Float32Array;
+
+  constructor(private readonly stands: Stand[], private readonly measures: Array<{ r: number; size: number }>, leaf: Skin, wood: Skin, private readonly bare: { value: number }) {
+    super();
+    this.name = 'grown trees';
+    const n = stands.length, rows = Math.ceil(n / Math.floor(WIDE / 6));
+    this.data = new Float32Array(Math.max(1, rows) * WIDE * 4);
+    this.trees = new THREE.DataTexture(this.data, WIDE, Math.max(1, rows), THREE.RGBAFormat, THREE.FloatType);
+    flora.uTrees.value = this.trees;
+    this.hidden = new Uint8Array(n);
+    this.order = new Uint32Array(n);
+    this.bins = new Uint16Array(n);
+    this.away = new Float32Array(n);
+    this.live = new Pass(leaf, wood, FEW, leaf.live);
+    this.shade = new Pass(leaf, wood, FEW_SHADED, leaf.cast);
+    this.add(...this.live.leaves, ...this.live.wood);
+    this.shades.add(...this.shade.leaves, ...this.shade.wood);
+    stands.forEach(({ matrix: { elements: e }, model, falls, bark, barkTone }, i) => {
+      const at = this.placeOf(i), { r, size } = measures[model];
+      for (let k = 0; k < 3; k++) this.data.set([e[k], e[k + 4], e[k + 8], e[k + 12]], at + k * 4);
+      this.data.set([0, 0, r, size], at + 16);
+      this.data.set([0, barkTone, bark, falls ? 1 : 0], at + 20);
+    });
+  }
+  private placeOf(i: number): number {
+    const each = Math.floor(WIDE / 6);
+    return (Math.floor(i / each) * WIDE + (i % each) * 6) * 4;
+  }
+
+  /** `gone`: leaves it has lost, 0 to 1 */
+  paint(i: number, c: THREE.Color, leaf: number, gone: number): void {
+    this.data.set([c.r, c.g, c.b, leaf + Math.min(0.99, gone)], this.placeOf(i) + 12);
+    this.trees.needsUpdate = true;
+  }
+  hide(i: number, yes: boolean): void {
+    this.hidden[i] = yes ? 1 : 0;
+    this.version++;
+  }
+  /** everything has to be chosen anew */
+  stir(): void {
+    this.version++;
+  }
+
+  grown(renderer: THREE.WebGLRenderer, { shoots, points, models }: Lists): void {
+    const texture = (data: Uint32Array) => {
+      const t = new THREE.DataTexture(data, WIDE, data.length / 4 / WIDE, THREE.RGBAIntegerFormat, THREE.UnsignedIntType);
+      t.internalFormat = 'RGBA32UI';
+      t.needsUpdate = true;
+      // the graphics card has them now
+      t.onUpdate = () => (t.image = { data: null as unknown as Uint32Array, width: t.image.width, height: t.image.height });
+      renderer.initTexture(t);
+      return t;
+    };
+    flora.uShoots.value = texture(shoots);
+    flora.uPoints.value = texture(points);
+    this.stands.forEach(({ model }, i) => {
+      const at = this.placeOf(i), { shoots: s, points: p } = models[model];
+      this.data[at + 16] = s.from;
+      this.data[at + 17] = s.count;
+      this.data[at + 20] = p.from;
+    });
+    this.trees.needsUpdate = true;
+    this.renderer = renderer;
+    this.models = models;
+    this.version++;
+  }
+
+  /** what a tree needs where a metre has `dense` pixels */
+  private need(pass: Pass, i: number, dense: number, few: number, least: number): void {
+    const { model, scale } = this.stands[i], { r, size } = this.measures[model], { shoots, points } = this.models![model];
+    const n = Math.ceil(Math.min(1, share(dense * scale, size, r, few) * 1.25) * shoots.count);
+    pass.add(few === FEW && dense * scale * size > BEND ? BENT : FLAT, false, i, 0, n);
+    // boughs that are too thin to be seen are left out, sooner where leaves hide them
+    const { steps, trunks } = points, wide = 2 * dense * scale, upTo = (px: number) => {
+      let lo = 0, hi = steps.length / 2;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (steps[mid * 2] * wide > px) lo = mid + 1;
+        else hi = mid;
+      }
+      return lo ? steps[lo * 2 - 1] : 0;
+    };
+    const all = Math.max(trunks, upTo(least)), stout = steps[0] * wide > STOUT ? trunks : 0, round = Math.max(stout, upTo(ROUND));
+    if (stout) pass.add(TRUNK, true, i, 0, stout);
+    if (round > stout) pass.add(LIMB, true, i, stout, round - stout);
+    if (all > round) pass.add(RIBBON, true, i, round, all - round);
+  }
+
+  /** before a picture of the living trees */
+  override update(camera: THREE.Camera): void {
+    const { renderer, live, stands, order, bins, away } = this;
+    if (!renderer || !this.models) return;
+    const tall = renderer.getRenderTarget()?.height ?? renderer.domElement.height;
+    this.looks.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    const key = `${this.version} ${tall} ${this.bare.value} ${this.looks.elements.join()}`;
+    if (key === this.drawn) return;
+    this.drawn = key;
+    this.frustum.setFromProjectionMatrix(this.looks);
+    const { elements: e } = camera.matrixWorld, flat = !(camera as THREE.PerspectiveCamera).isPerspectiveCamera, across = (camera.projectionMatrix.elements[5] * tall) / 2;
+    // sorted roughly by their distance: what is near hides what is behind it
+    let n = 0;
+    const starts = new Uint32Array(130), found = new Uint32Array(stands.length);
+    for (let i = 0; i < stands.length; i++) {
+      if (this.hidden[i]) continue;
+      const { matrix: { elements: m }, top, reach } = stands[i], half = (top - m[13]) / 2;
+      this.ball.center.set(m[12], m[13] + half, m[14]);
+      this.ball.radius = Math.hypot(half, reach) * 1.05 + 0.5;
+      if (!this.frustum.intersectsSphere(this.ball)) continue;
+      const [x, y, z] = [m[12] - e[12], m[13] + half - e[13], m[14] - e[14]];
+      away[i] = flat ? -(x * e[8] + y * e[9] + z * e[10]) : Math.max(0.5, Math.hypot(x, z) - reach);
+      bins[i] = flat ? Math.max(0, Math.min(127, Math.floor((away[i] - 1000) / 8))) : Math.min(127, Math.floor(Math.log2(1 + away[i]) * 12.8));
+      starts[bins[i] + 1]++;
+      found[n++] = i;
+    }
+    for (let k = 1; k < 129; k++) starts[k] += starts[k - 1];
+    for (let k = 0; k < n; k++) order[starts[bins[found[k]]]++] = found[k];
+    live.clear();
+    for (let k = 0; k < n; k++) this.need(live, order[k], across / (flat ? 1 : away[order[k]]), FEW, this.bare.value ? 0.4 : 1.3);
+    live.finish(tall);
+  }
+
+  /** the trees that cast shadows into a map of so many dots per metre */
+  select(v: DetailView): void {
+    if (!this.models || !v.shade) return;
+    const key = `${this.version} ${this.bare.value} ${v.key} ${v.texels}`;
+    if (key === this.cast) return;
+    this.cast = key;
+    this.shade.clear();
+    this.stands.forEach(({ matrix: { elements: m }, reach }, i) => {
+      if (!this.hidden[i] && v.inside(m[12], m[14], reach)) this.need(this.shade, i, v.texels ?? 12, FEW_SHADED, 0.6);
+    });
+    this.shade.finish(0, v.texels ?? 12);
+  }
+}

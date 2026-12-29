@@ -204,7 +204,7 @@ const look = async (v: View) => {
   sun.shadow.bias = -0.00008;
   sun.shadow.normalBias = 0.04 + r * 0.0004;
   const all = () => true, sharp = ((h / pipeline.grid.ratio) * Math.min(1.4, samples * pipeline.grid.ratio) * zoom) / 660;
-  grove!.shades.select(foot ? { zoom: 12, shade: true, sharpness: 12, key: 'a', inside: all } : { zoom, shade: true, sharpness: sharp, key: 'a', inside: all });
+  grove!.shades.select(foot ? { zoom: 12, shade: true, sharpness: 12, texels: sun.shadow.mapSize.y / (2 * r), key: 'a', inside: all } : { zoom, shade: true, sharpness: sharp, texels: sun.shadow.mapSize.y / (2 * r), key: 'a', inside: all });
   if (!v.still) cast([sun, sky, fill, props, grove!.shades.group]);
 
   const groups: THREE.Object3D[] = [trees!.group];
