@@ -56,7 +56,7 @@ const landMiddle = from((q) => {
   // floor and ceiling of the open row of columns
   q.quad(N.trim, [0, 7.58, 0.02], [LONG, 7.58, 0.02], [LONG, 7.58, BACKED], [0, 7.58, BACKED], 0.9);
   q.quad(N.trim, [0, 20.95, BACKED], [LONG, 20.95, BACKED], [LONG, 20.95, 0.1], [0, 20.95, 0.1], 0.62);
-  for (const [a, b] of [[0, 0.12], [LONG - 0.12, LONG]]) q.box(N.wall, a, b, 7.5, 20.95, -1.5, BACKED - 0.002);
+  for (const [a, b] of [[-0.24, 0.12], [LONG - 0.12, LONG + 0.12]]) q.box(N.wall, a, b, 7.5, 20.95, -1.5, BACKED - 0.002);
   for (const c of COLS) stamp(q, 'land col', c, 0, -0.5, (p) => {
     p.box(N.trim, -0.66, 0.66, 7.56, 8.45, -0.54, 0.6); p.run([[-0.66, 0.6], [0.66, 0.6]], [[0, 8.4], [0.05, 8.42], [0.05, 8.52], [0, 8.54]], N.trim); p.box(N.trim, -0.66, 0.66, 8.42, 8.56, -0.54, 0.62);
     p.lathe(N.trim, [[0.62, 8.56], [0.62, 8.68], [0.55, 8.74], [0.58, 8.82], [0.5, 8.9]], 0, 0, 16);

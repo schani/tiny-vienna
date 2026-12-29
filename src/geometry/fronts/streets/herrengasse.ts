@@ -1,5 +1,6 @@
 import type { FrontMember, FrontPlan, Pieces } from '../plan';
 import { GOV, LAND, gov, land } from './herrengasseLand';
+import { MOL, WIL, palais } from './herrengassePalais';
 import * as own from './herrengassePieces';
 
 /** The palaces in the Herrengasse and on the Freyung, read off photographs storey by storey; see ../README.md. Hochhaus, Looshaus and the palaces Modena, Ferstel, Harrach and Kinsky have models of their own. */
@@ -71,5 +72,45 @@ const N11: FrontPlan = {
   ],
 };
 
-export const fronts: FrontPlan[] = [N21, N13, N11];
-export const pieces: Pieces = { ...own.trauttmansdorff, ...land, ...gov };
+// ---------------------------------------------------------------- no. 5, Palais Wilczek
+
+const wil = WIL.axes.map((x) => x / WIL.length);
+const N5: FrontPlan = {
+  house: 'r2471423', photos: ['commons:Herrengasse 5.jpg', 'commons:Wien, Palais Wilczek, Fassade.jpg', 'commons:Wien, Palais Wilczek, Portal.jpg', 'commons:Palais Wilzcek Vienna June 2006 319.jpg'], shop: -1, open: true, top: 21.1, wall: WIL.wall, trim: WIL.trim, sashes: WIL.sash,
+  lines: [{ edges: [13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], at: wil }],
+  rows: [
+    none,
+    { y: [7.05, 13.1], w: 1.42, lo: 7.2, hi: 11.2, frame: 0.16, sill: false, bays: { 2: { w: 1.36, frame: 0.1 }, 4: { w: 1.36, frame: 0.1 } } },
+    { y: [13.1, 17.3], w: 1.42, lo: 13.4, hi: 16.0, frame: 0.16, sill: false, bays: { 2: { w: 1.3, frame: 0.1 }, 4: { w: 1.3, frame: 0.1 } } },
+    { y: [17.3, 21.1], w: 1.24, lo: 17.72, hi: 19.22, frame: 0.12, sash: [2, 3], bays: { 2: { frame: 0.07 }, 4: { frame: 0.07 } } },
+  ],
+  members: [
+    ...set('Wilczek', 0, 0, [-1]), ...set('Pipe5', 0, 0, [-0.88, 6.9]),
+    { is: 'flag', at: [4.35], y: 7.5, z: 0.4, flag: { m: ['#22345c'], pole: 2.4, rise: 40, w: 1.0, h: 2.3, s: "Sotheby's", ink: '#d8dce6' } },
+  ],
+};
+
+// ---------------------------------------------------------------- no. 9, Palais Mollard-Clary
+
+const N9: FrontPlan = {
+  house: 'w23901432', photos: ['commons:Wien - Palais Mollard-Clary 20180506.jpg', 'commons:Herrengasse 9 Palais Mollard-Clary.jpg'], shop: -1, open: true, top: 19.7, wall: MOL.wall, trim: MOL.trim, rough: MOL.rough, sashes: MOL.sash,
+  lines: [{ edges: [29, 28], at: [...MOL.axes], out: [[-1, 0.67, 0.13], [3.37, 5, 0.13]] }],
+  rows: [
+    none,
+    { y: [4.95, 10.65], w: 1.45, lo: 6.24, hi: 9.2, frame: 0.17, sill: false, head: 'segment', frieze: 0.16, rise: 0.4, out: 0.34 },
+    { y: [10.65, 15.95], w: 1.4, lo: 11.82, hi: 14.28, frame: 0.17, sash: [2, 4] },
+    { y: [15.95, 19.7], w: 1.36, lo: 16.82, hi: 18.08, frame: 0.12, sash: [2, 2], sill: false },
+  ],
+  members: [
+    ...set('Mollard', 0, 0, [-1]), ...set('Pipe9', 0, 0, [4.72]),
+    { is: 'pilaster', at: [1.515, 2.52], w: 0.92, y: [6.5, 14.8], d: 0.18, order: 'ionic' },
+    { is: 'frieze', y: [14.98, 15.52], over: [-0.9, 0.6], motif: 'tendril' }, { is: 'frieze', y: [14.98, 15.52], over: [0.68, 1.43], motif: 'tendril' }, { is: 'frieze', y: [14.98, 15.52], over: [1.6, 2.42], motif: 'tendril' }, { is: 'frieze', y: [14.98, 15.52], over: [2.62, 3.3], motif: 'tendril' }, { is: 'frieze', y: [14.98, 15.52], over: [3.45, 4.9], motif: 'tendril' },
+    { is: 'belt', y: [14.78, 14.96], d: 0.09 }, { is: 'belt', y: [15.7, 16.4], d: 0.32 }, { is: 'cornice', y: [18.98, 19.7], d: 0.5, under: 'none', roof: 'metal#6d7174' },
+    { is: 'banner', at: [1.515], y: 13.5, z: 0.2, banner: { m: '#b8483e', w: 0.72, h: 6.1, flat: true, gap: 0.1, s: 'Globenmuseum', ink: '#33201d', way: 'up' } },
+    { is: 'banner', at: [2.52], y: 13.5, z: 0.2, banner: { m: '#cfcac0', w: 0.72, h: 6.1, flat: true, gap: 0.1, s: 'Esperantomuseum', ink: '#3a3632', way: 'up' } },
+    { is: 'banner', at: [0.6], y: 13.7, z: 0.15, banner: { m: '#b8483e', w: 0.72, h: 6.1, held: true, s: 'Globenmuseum', ink: '#33201d' } },
+  ],
+};
+
+export const fronts: FrontPlan[] = [N21, N13, N11, N9, N5];
+export const pieces: Pieces = { ...own.trauttmansdorff, ...land, ...gov, ...palais };
