@@ -6,7 +6,8 @@ import type { Answer, Ask } from './squeeze.worker';
 
 /**
  * The people one meets on foot: real models with photographs for skin and clothes, out of scripts/bake_people.py. They have no mesh of
- * their own: the corners of all of them lie in one picture, and each instance reads those of whoever it is, so a whole crowd is one draw.
+ * places of their own: the corners of all of them lie in one picture, and the triangles of each say which to read, so that a corner is
+ * worked out once for all that meet in it. All who are the same person at the same fineness are one draw.
  */
 
 interface Person {
@@ -20,19 +21,20 @@ interface Person {
 }
 const LEGS = { man: [0.915, 0.092, 0.5, 0.085], woman: [0.865, 0.088, 0.475, 0.08], child: [0.6, 0.066, 0.325, 0.06] };
 
-const WIDE = 2048, HEAD = 6, SIDE = 1024, HAIR = 512;
+const WIDE = 2048, HEAD = 4, SIDE = 1024, HAIR = 512;
 /** the bit of WEAR.MOZART, see bodyMesh.ts */
 const WIG = 21;
-/** metres from somebody on foot at which they get coarser, and at which the plain figures take over */
-export const REAL_OFF = [9, 30, 110];
+/** metres from somebody on foot up to which each fineness is drawn; beyond the last the plain figures take over */
+export const REAL_OFF = [7, 17, 42, 110];
+/** the fineness of what throws a shade by lamplight, and up to which anybody does */
+export const SHADE_AS = 2;
 
 const none = () => new THREE.DataTexture(new Uint32Array(4), 1, 1, THREE.RGBAIntegerFormat, THREE.UnsignedIntType);
-const uniforms = { uFolk: { value: none() as THREE.Texture }, uFolkRow: { value: none() as THREE.Texture }, uFolkSkin: { value: null as THREE.Texture | null }, uFolkHair: { value: null as THREE.Texture | null } };
+const uniforms = { uFolk: { value: none() as THREE.Texture }, uFolkSkin: { value: null as THREE.Texture | null }, uFolkHair: { value: null as THREE.Texture | null } };
 
 /** Reads the corner of an instance: what the bones need of it, and what it looks like. `who` counts from 1. */
 export const WHO = /* glsl */ `
-uniform highp usampler2D uFolk, uFolkRow;
-uniform int uFine;
+uniform highp usampler2D uFolk;
 vec4 aChain, aBone;
 flat varying vec4 vWho;
 flat varying vec4 vDye;
@@ -44,13 +46,8 @@ bool folkCorner( out vec3 p, out vec3 n ) {
   p = n = vec3( 0.0 );
   int who = int( iLookA.z >> 24 ) - 1;
   if ( who < 0 ) return false;
-  uvec4 h0 = folk( who * ${HEAD} ), row = folk( who * ${HEAD} + 1 + uFine / 2 );
-  uvec2 r = uFine % 2 == 0 ? row.xy : row.zw;
-  if ( gl_VertexID >= int( r.y ) ) return false;
-  int at = int( r.x ) + gl_VertexID;
-  uint k = texelFetch( uFolkRow, ivec2( at % ${WIDE}, at / ${WIDE} ), 0 ).r;
-  uvec4 v = folk( int( h0.x + k ) );
-  vec4 a = uintBitsToFloat( folk( who * ${HEAD} + 3 ) ), b = uintBitsToFloat( folk( who * ${HEAD} + 4 ) ), c = uintBitsToFloat( folk( who * ${HEAD} + 5 ) );
+  uvec4 h0 = folk( who * ${HEAD} ), v = folk( int( h0.x ) + gl_VertexID );
+  vec4 a = uintBitsToFloat( folk( who * ${HEAD} + 1 ) ), b = uintBitsToFloat( folk( who * ${HEAD} + 2 ) ), c = uintBitsToFloat( folk( who * ${HEAD} + 3 ) );
   p = vec3( folkPair( v.x ), float( int( v.y << 16 ) >> 16 ) / 16000.0 );
   vec2 o = vec2( float( int( v.y << 8 ) >> 24 ), float( int( v.y ) >> 24 ) ) / 127.0;
   n = vec3( o, 1.0 - abs( o.x ) - abs( o.y ) );
@@ -108,11 +105,11 @@ const DRESSED = /* glsl */ `
 }`;
 
 interface Looks { material: THREE.Material; depth: THREE.Material; shade: THREE.Material }
-let made: Looks[] | null = null;
-/** what they are made of at each fineness; `bones` moves a corner as it moves those of the plain figures */
-export function citizenLooks(bones: string, uNow: THREE.IUniform, shade: (name: string, pose: string, call: string, own: Record<string, THREE.IUniform>) => THREE.Material): Looks[] {
-  return (made ??= [0, 1, 2].map((fine) => {
-    const own = { ...uniforms, uNow, uFine: { value: fine } }, pose = `${bones}`;
+let made: Looks | null = null;
+/** what they are made of; `bones` moves a corner as it moves those of the plain figures */
+export function citizenLooks(bones: string, uNow: THREE.IUniform, shade: (name: string, pose: string, call: string, own: Record<string, THREE.IUniform>) => THREE.Material): Looks {
+  return (made ??= (() => {
+    const own = { ...uniforms, uNow }, pose = `${bones}`;
     // strands float over the head and would throw blocks of shade on the hair below; the head throws that of the hair as well
     const cast = `#define NO_STRANDS\n${pose}`;
     const call = 'vec3 bP, objectNormal;\nif ( folkCorner( bP, objectNormal ) ) bPose( bP, objectNormal ); else bP = vec3( 0.0, -1e4, 0.0 );';
@@ -134,25 +131,27 @@ export function citizenLooks(bones: string, uNow: THREE.IUniform, shade: (name: 
     const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
     depth.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, own);
-      shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${cast}`).replace('#include <begin_vertex>', `${call}\nvec3 transformed = bP;`);
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${cast}`).replace('#include <begin_vertex>', `${call}\n// a little slimmer, or a face the sun grazes gets streaks of its own shade\nvec3 transformed = bP - objectNormal * 0.012;`);
     };
     depth.customProgramCacheKey = () => 'tiny-wien-citizen-depth';
-    return { material: m, depth, shade: shade(`citizens-${fine}`, cast, 'if ( folkCorner( p, n ) ) bPose( p, n ); else p = vec3( 0.0, -1e4, 0.0 );', own) };
-  }));
+    return { material: m, depth, shade: shade('citizens', cast, 'if ( folkCorner( p, n ) ) bPose( p, n ); else p = vec3( 0.0, -1e4, 0.0 );', own) };
+  })());
 }
 
 let people: Person[] = [];
 /** whose pictures have arrived */
 const here: boolean[] = [];
-const sizes = [0, 0, 0];
-const shapes: THREE.BufferGeometry[] = [];
-/** a shape without places: as many corners as the finest of them has */
-export function citizenShape(fine: number): THREE.BufferGeometry {
-  if (!shapes[fine]) {
-    const g = (shapes[fine] = new THREE.BufferGeometry());
-    g.setAttribute('position', new THREE.BufferAttribute(new Uint8Array(sizes[fine] * 4), 4));
-  }
-  return shapes[fine];
+/** the triangles of everybody, one after the other */
+let triangles: THREE.BufferAttribute | null = null;
+/** three.js wants places: as many as somebody has corners at most, and nobody reads them */
+let places: THREE.BufferAttribute | null = null;
+/** the shape of one person, as part of what all share; `who` counts from 1 */
+export function citizenShape(who: number, fine: number): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry(), [first, count] = people[who - 1].lods[fine];
+  g.index = triangles;
+  g.setAttribute('position', places!);
+  g.setDrawRange(first, count);
+  return g;
 }
 export const citizensReady = (): boolean => people.length > 0;
 export const isHere = (who: number): boolean => here[who - 1] === true;
@@ -176,11 +175,11 @@ export function guise(kind: BodyKind, r: number, suit: boolean, costume = false)
   return { who: i + 1, dye: costume ? 1 : suit ? 0 : (f < 0.36 ? 0 : f < 0.6 ? 1 : f < 0.72 ? 2 : 3), person: people[i] };
 }
 
-const gridOf = (data: Uint32Array | Uint16Array, step: number): THREE.DataTexture => {
-  const h = Math.ceil(data.length / step / WIDE), full = new (data.constructor as Uint32ArrayConstructor)(WIDE * h * step);
+const gridOf = (data: Uint32Array): THREE.DataTexture => {
+  const h = Math.ceil(data.length / 4 / WIDE), full = new Uint32Array(WIDE * h * 4);
   full.set(data);
-  const t = step === 4 ? new THREE.DataTexture(full, WIDE, h, THREE.RGBAIntegerFormat, THREE.UnsignedIntType) : new THREE.DataTexture(full, WIDE, h, THREE.RedIntegerFormat, THREE.UnsignedShortType);
-  t.internalFormat = step === 4 ? 'RGBA32UI' : 'R16UI';
+  const t = new THREE.DataTexture(full, WIDE, h, THREE.RGBAIntegerFormat, THREE.UnsignedIntType);
+  t.internalFormat = 'RGBA32UI';
   t.needsUpdate = true;
   return t;
 };
@@ -197,14 +196,14 @@ export async function loadCitizens(base: string): Promise<void> {
       const o = i * HEAD * 4, l = LEGS[p.kind], j = p.joints;
       all.set([head + p.first, p.hair ? hair++ : 0], o);
       real.set(p.mean, o + 2);
-      all.set(p.lods.flat(), o + 4);
-      real.set([l[0], l[1], l[2], l[3], ...j.shoulder, j.elbow, j.wrist, ...j.neck, 0], o + 12);
-      p.lods.forEach(([, count], k) => (sizes[k] = Math.max(sizes[k], count)));
+      real.set([l[0], l[1], l[2], l[3], ...j.shoulder, j.elbow, j.wrist, ...j.neck, 0], o + 4);
       ofKind[p.kind].push(i);
     });
     all.set(corners, head * 4);
-    uniforms.uFolk.value = gridOf(all, 4);
-    uniforms.uFolkRow.value = gridOf(rows, 1);
+    uniforms.uFolk.value = gridOf(all);
+    triangles = new THREE.BufferAttribute(rows, 1);
+    const most = Math.max(...table.people.map((p, i) => (table.people[i + 1]?.first ?? table.corners) - p.first));
+    places = new THREE.BufferAttribute(new Uint8Array(most * 4), 4);
     people = table.people;
   } catch (e) {
     console.error('nobody to be met', e);

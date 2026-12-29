@@ -879,7 +879,7 @@ export function ground6(p: Part, L: number, gaps: Gap[], fill: Array<'store' | '
 }
 /** the bays beside the corners towards Kärntner Straße: a wall of frosted glass with the swan, a door with leaves of glass in it, tall letters under the balcony */
 export function swan6(p: Part, x: number, w: number, door: boolean): void {
-  const z = -0.44, grey: Mat = '#59605f', y = 3.62; p.text('metal#d9dad8', 'SWAROVSKI WIEN', x, 7.32, 0.42, 0.02, 0.09, 6.5, true); p.box(STEEL6, x - w / 2, x + w / 2, 7.2, 7.26, -0.02, 0.06, true); p.text(grey, 'SWAROVSKI', x, y - 0.42, 0.36, z, 0.004, 6.5, true);
+  const z = -0.44, grey: Mat = '#59605f', y = 3.62; p.text('metal#d9dad8', 'SWAROVSKI WIEN', x, 7.32, 0.32, 0.02, 0.09, 6.5, true); p.box(STEEL6, x - w / 2, x + w / 2, 7.2, 7.26, -0.02, 0.06, true); p.text(grey, 'SWAROVSKI', x, y - 0.42, 0.36, z, 0.004, 6.5, true);
   const o: Pt2[][] = [[[-0.36, 0], [0.12, 0], [0.42, 0.24], [0.5, 0.95], [0.2, 0.62], [-0.08, 0.3], [-0.24, 0.22]], [[-0.36, 0], [-0.24, 0.22], [-0.1, 0.5], [-0.12, 0.62], [-0.2, 0.52], [-0.38, 0.2]], [[-0.12, 0.62], [-0.1, 0.5], [-0.02, 0.68], [-0.08, 0.82], [-0.22, 0.88], [-0.18, 0.78]], [[-0.22, 0.88], [-0.18, 0.78], [-0.3, 0.74], [-0.42, 0.6], [-0.32, 0.82]]];
   for (const g of o) p.prism(grey, g.map(([u, v]): Pt2 => [x + u, y + 0.1 + v]), z, z + 0.004);
   if (door) { const s: Shop = { kind: 'jewelry', from: x - 1.6, width: 3.2, seed: 0.52 }; glazed(p, s, x - 1.35, x + 1.35, 0.04, 2.95, z + 0.02, 'metal#a19a8c', 3, [1], 0.07); p.box('metal#a19a8c', x - 1.35, x + 1.35, 2.9, 3.02, z, z + 0.14, true); }

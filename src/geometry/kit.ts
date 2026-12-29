@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { setShapes } from '../render/detail';
+import { joined } from './joined';
 import { cellOf, printMat, type Print } from './prints';
 
 export type P3 = [number, number, number];
@@ -217,8 +218,8 @@ export function instancedM(group: THREE.Group, what: Kit | THREE.BufferGeometry,
   if (!(what instanceof Kit)) return hang(what, mat, shadow);
   const printed = what.printed();
   if (printed) hang(printed, printMat(), false);
-  const im = hang(what.shape(), mat, shadow);
-  setShapes(im, im.geometry, what.far(), CLOSE);
+  const im = hang(joined(what.shape()), mat, shadow);
+  setShapes(im, im.geometry, joined(what.far()), CLOSE);
   return im;
 }
 
