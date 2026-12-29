@@ -1,0 +1,342 @@
+[
+ {
+  "id": "wilhelm-left-1",
+  "subject": "Bearded man in a long robe with a staff",
+  "sculptor": "not established",
+  "x": 651.87,
+  "z": 13.66,
+  "y": 19.95,
+  "yaw": 55.7,
+  "height": 2.6,
+  "material": "white stone",
+  "photos": [
+   "da083b70.jpg",
+   "78e4be85.jpg",
+   "7d398c8f.jpg"
+  ],
+  "note": "on a post of the main balustrade, post modelled; best seen in \"Parkring 8 Ansicht 1\""
+ },
+ {
+  "id": "wilhelm-left-2",
+  "subject": "Man in a long cloak, one hand at his breast",
+  "sculptor": "not established",
+  "x": 654.01,
+  "z": 10.52,
+  "y": 19.95,
+  "yaw": 55.7,
+  "height": 2.6,
+  "material": "white stone",
+  "photos": [
+   "da083b70.jpg",
+   "78e4be85.jpg",
+   "7d398c8f.jpg"
+  ],
+  "note": "on a post of the main balustrade, post modelled; best seen in \"Parkring 8 Ansicht 1\""
+ },
+ {
+  "id": "wilhelm-left-3",
+  "subject": "Man in armour with a lance, cloak behind",
+  "sculptor": "not established",
+  "x": 656.21,
+  "z": 7.3,
+  "y": 19.95,
+  "yaw": 55.7,
+  "height": 2.6,
+  "material": "white stone",
+  "photos": [
+   "da083b70.jpg",
+   "78e4be85.jpg",
+   "7d398c8f.jpg"
+  ],
+  "note": "on a post of the main balustrade, post modelled; best seen in \"Parkring 8 Ansicht 1\""
+ },
+ {
+  "id": "wilhelm-right-1",
+  "subject": "Standing robed figure (seen only small, in the picture of the 1890s)",
+  "sculptor": "not established",
+  "x": 673.21,
+  "z": -17.6,
+  "y": 19.95,
+  "yaw": 55.7,
+  "height": 2.6,
+  "material": "white stone",
+  "photos": [
+   "da083b70.jpg",
+   "78e4be85.jpg",
+   "7d398c8f.jpg"
+  ],
+  "note": "on a post of the main balustrade, post modelled; best seen in \"Parkring 8 Ansicht 1\""
+ },
+ {
+  "id": "wilhelm-right-2",
+  "subject": "Standing robed figure (seen only small, in the picture of the 1890s)",
+  "sculptor": "not established",
+  "x": 675.4,
+  "z": -20.82,
+  "y": 19.95,
+  "yaw": 55.7,
+  "height": 2.6,
+  "material": "white stone",
+  "photos": [
+   "da083b70.jpg",
+   "78e4be85.jpg",
+   "7d398c8f.jpg"
+  ],
+  "note": "on a post of the main balustrade, post modelled; best seen in \"Parkring 8 Ansicht 1\""
+ },
+ {
+  "id": "wilhelm-right-3",
+  "subject": "Standing robed figure (seen only small, in the picture of the 1890s)",
+  "sculptor": "not established",
+  "x": 677.55,
+  "z": -23.96,
+  "y": 19.95,
+  "yaw": 55.7,
+  "height": 2.6,
+  "material": "white stone",
+  "photos": [
+   "da083b70.jpg",
+   "78e4be85.jpg",
+   "7d398c8f.jpg"
+  ],
+  "note": "on a post of the main balustrade, post modelled; best seen in \"Parkring 8 Ansicht 1\""
+ },
+ {
+  "id": "wilhelm-middle-1",
+  "subject": "Standing man in short coat and long cloak",
+  "sculptor": "not established",
+  "x": 659.6,
+  "z": 3.81,
+  "y": 19.95,
+  "yaw": 55.7,
+  "height": 2.6,
+  "material": "white stone",
+  "photos": [
+   "da083b70.jpg",
+   "78e4be85.jpg",
+   "7d398c8f.jpg"
+  ],
+  "note": "stands on the balustrade post before the top storey, its head just below the cornice block (underside at y 22.62)"
+ },
+ {
+  "id": "wilhelm-middle-2",
+  "subject": "Standing man in cloak or armour, some lean on a shield",
+  "sculptor": "not established",
+  "x": 661.91,
+  "z": 0.43,
+  "y": 19.95,
+  "yaw": 55.7,
+  "height": 2.6,
+  "material": "white stone",
+  "photos": [
+   "da083b70.jpg",
+   "78e4be85.jpg",
+   "7d398c8f.jpg"
+  ],
+  "note": "stands on the balustrade post before the top storey, its head just below the cornice block (underside at y 22.62)"
+ },
+ {
+  "id": "wilhelm-middle-3",
+  "subject": "Standing man in cloak or armour, some lean on a shield",
+  "sculptor": "not established",
+  "x": 664.22,
+  "z": -2.96,
+  "y": 19.95,
+  "yaw": 55.7,
+  "height": 2.6,
+  "material": "white stone",
+  "photos": [
+   "da083b70.jpg",
+   "78e4be85.jpg",
+   "7d398c8f.jpg"
+  ],
+  "note": "stands on the balustrade post before the top storey, its head just below the cornice block (underside at y 22.62)"
+ },
+ {
+  "id": "wilhelm-middle-4",
+  "subject": "Standing man in cloak or armour, some lean on a shield",
+  "sculptor": "not established",
+  "x": 666.53,
+  "z": -6.35,
+  "y": 19.95,
+  "yaw": 55.7,
+  "height": 2.6,
+  "material": "white stone",
+  "photos": [
+   "da083b70.jpg",
+   "78e4be85.jpg",
+   "7d398c8f.jpg"
+  ],
+  "note": "stands on the balustrade post before the top storey, its head just below the cornice block (underside at y 22.62)"
+ },
+ {
+  "id": "wilhelm-middle-5",
+  "subject": "Standing man in cloak or armour, some lean on a shield",
+  "sculptor": "not established",
+  "x": 668.84,
+  "z": -9.73,
+  "y": 19.95,
+  "yaw": 55.7,
+  "height": 2.6,
+  "material": "white stone",
+  "photos": [
+   "da083b70.jpg",
+   "78e4be85.jpg",
+   "7d398c8f.jpg"
+  ],
+  "note": "stands on the balustrade post before the top storey, its head just below the cornice block (underside at y 22.62)"
+ },
+ {
+  "id": "wilhelm-middle-6",
+  "subject": "Standing man in cloak or armour, some lean on a shield",
+  "sculptor": "not established",
+  "x": 671.15,
+  "z": -13.12,
+  "y": 19.95,
+  "yaw": 55.7,
+  "height": 2.6,
+  "material": "white stone",
+  "photos": [
+   "da083b70.jpg",
+   "78e4be85.jpg",
+   "7d398c8f.jpg"
+  ],
+  "note": "stands on the balustrade post before the top storey, its head just below the cornice block (underside at y 22.62)"
+ },
+ {
+  "id": "wilhelm-trophy-1",
+  "subject": "Trophy: suit of armour with helmet, shield and bundled lances, no person",
+  "sculptor": "not established",
+  "x": 659.13,
+  "z": 3.49,
+  "y": 25.8,
+  "yaw": 55.7,
+  "height": 1.7,
+  "material": "white stone",
+  "photos": [
+   "da083b70.jpg",
+   "78e4be85.jpg",
+   "7d398c8f.jpg"
+  ],
+  "note": "on a post of the top balustrade, post modelled"
+ },
+ {
+  "id": "wilhelm-trophy-2",
+  "subject": "Trophy: suit of armour with helmet, shield and bundled lances, no person",
+  "sculptor": "not established",
+  "x": 661.44,
+  "z": 0.1,
+  "y": 25.8,
+  "yaw": 55.7,
+  "height": 1.7,
+  "material": "white stone",
+  "photos": [
+   "da083b70.jpg",
+   "78e4be85.jpg",
+   "7d398c8f.jpg"
+  ],
+  "note": "on a post of the top balustrade, post modelled"
+ },
+ {
+  "id": "wilhelm-trophy-3",
+  "subject": "Trophy: suit of armour with helmet, shield and bundled lances, no person",
+  "sculptor": "not established",
+  "x": 663.75,
+  "z": -3.28,
+  "y": 25.8,
+  "yaw": 55.7,
+  "height": 1.7,
+  "material": "white stone",
+  "photos": [
+   "da083b70.jpg",
+   "78e4be85.jpg",
+   "7d398c8f.jpg"
+  ],
+  "note": "on a post of the top balustrade, post modelled"
+ },
+ {
+  "id": "wilhelm-trophy-4",
+  "subject": "Trophy: suit of armour with helmet, shield and bundled lances, no person",
+  "sculptor": "not established",
+  "x": 666.06,
+  "z": -6.67,
+  "y": 25.8,
+  "yaw": 55.7,
+  "height": 1.7,
+  "material": "white stone",
+  "photos": [
+   "da083b70.jpg",
+   "78e4be85.jpg",
+   "7d398c8f.jpg"
+  ],
+  "note": "on a post of the top balustrade, post modelled"
+ },
+ {
+  "id": "wilhelm-trophy-5",
+  "subject": "Trophy: suit of armour with helmet, shield and bundled lances, no person",
+  "sculptor": "not established",
+  "x": 668.37,
+  "z": -10.05,
+  "y": 25.8,
+  "yaw": 55.7,
+  "height": 1.7,
+  "material": "white stone",
+  "photos": [
+   "da083b70.jpg",
+   "78e4be85.jpg",
+   "7d398c8f.jpg"
+  ],
+  "note": "on a post of the top balustrade, post modelled"
+ },
+ {
+  "id": "wilhelm-trophy-6",
+  "subject": "Trophy: suit of armour with helmet, shield and bundled lances, no person",
+  "sculptor": "not established",
+  "x": 670.68,
+  "z": -13.44,
+  "y": 25.8,
+  "yaw": 55.7,
+  "height": 1.7,
+  "material": "white stone",
+  "photos": [
+   "da083b70.jpg",
+   "78e4be85.jpg",
+   "7d398c8f.jpg"
+  ],
+  "note": "on a post of the top balustrade, post modelled"
+ },
+ {
+  "id": "wilhelm-trophy-side-left",
+  "subject": "Trophy: suit of armour with helmet, shield and flags",
+  "sculptor": "not established",
+  "x": 657.09,
+  "z": 2.47,
+  "y": 25.8,
+  "yaw": -34.3,
+  "height": 1.7,
+  "material": "white stone",
+  "photos": [
+   "da083b70.jpg",
+   "78e4be85.jpg",
+   "7d398c8f.jpg"
+  ],
+  "note": "side balustrade of the top storey, just behind the corner"
+ },
+ {
+  "id": "wilhelm-trophy-side-right",
+  "subject": "Trophy: suit of armour with helmet, shield and flags",
+  "sculptor": "not established",
+  "x": 668.99,
+  "z": -14.97,
+  "y": 25.8,
+  "yaw": 145.7,
+  "height": 1.7,
+  "material": "white stone",
+  "photos": [
+   "da083b70.jpg",
+   "78e4be85.jpg",
+   "7d398c8f.jpg"
+  ],
+  "note": "side balustrade of the top storey, just behind the corner; not seen on a photograph, taken as the mirror image"
+ }
+]

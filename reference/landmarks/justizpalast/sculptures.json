@@ -1,0 +1,371 @@
+[
+ {
+  "id": "attic-woman-1",
+  "subject": "Standing woman in long robes (allegory)",
+  "sculptor": "not established",
+  "x": -907.84,
+  "z": -63.08,
+  "y": 25.95,
+  "yaw": 131.6,
+  "height": 1.95,
+  "material": "white stone",
+  "photos": [
+   "b7bc1851.jpg",
+   "256a6237.jpg",
+   "30593645.jpg"
+  ],
+  "note": "on the attic of the portico; subject of each figure not established"
+ },
+ {
+  "id": "attic-woman-2",
+  "subject": "Standing woman in long robes (allegory)",
+  "sculptor": "not established",
+  "x": -908.86,
+  "z": -64.23,
+  "y": 25.95,
+  "yaw": 131.6,
+  "height": 1.95,
+  "material": "white stone",
+  "photos": [
+   "b7bc1851.jpg",
+   "256a6237.jpg",
+   "30593645.jpg"
+  ],
+  "note": "on the attic of the portico; subject of each figure not established"
+ },
+ {
+  "id": "attic-woman-3",
+  "subject": "Standing woman in long robes (allegory)",
+  "sculptor": "not established",
+  "x": -911.52,
+  "z": -67.23,
+  "y": 25.95,
+  "yaw": 131.6,
+  "height": 1.95,
+  "material": "white stone",
+  "photos": [
+   "b7bc1851.jpg",
+   "256a6237.jpg",
+   "30593645.jpg"
+  ],
+  "note": "on the attic of the portico; subject of each figure not established"
+ },
+ {
+  "id": "attic-woman-4",
+  "subject": "Standing woman in long robes (allegory)",
+  "sculptor": "not established",
+  "x": -914.19,
+  "z": -70.24,
+  "y": 25.95,
+  "yaw": 131.6,
+  "height": 1.95,
+  "material": "white stone",
+  "photos": [
+   "b7bc1851.jpg",
+   "256a6237.jpg",
+   "30593645.jpg"
+  ],
+  "note": "on the attic of the portico; subject of each figure not established"
+ },
+ {
+  "id": "attic-woman-5",
+  "subject": "Standing woman in long robes (allegory)",
+  "sculptor": "not established",
+  "x": -916.85,
+  "z": -73.24,
+  "y": 25.95,
+  "yaw": 131.6,
+  "height": 1.95,
+  "material": "white stone",
+  "photos": [
+   "b7bc1851.jpg",
+   "256a6237.jpg",
+   "30593645.jpg"
+  ],
+  "note": "on the attic of the portico; subject of each figure not established"
+ },
+ {
+  "id": "attic-woman-6",
+  "subject": "Standing woman in long robes (allegory)",
+  "sculptor": "not established",
+  "x": -917.87,
+  "z": -74.39,
+  "y": 25.95,
+  "yaw": 131.6,
+  "height": 1.95,
+  "material": "white stone",
+  "photos": [
+   "b7bc1851.jpg",
+   "256a6237.jpg",
+   "30593645.jpg"
+  ],
+  "note": "on the attic of the portico; subject of each figure not established"
+ },
+ {
+  "id": "attic-gilded-1",
+  "subject": "Crouching gilded figure",
+  "sculptor": "not established",
+  "x": -905.42,
+  "z": -55.74,
+  "y": 25.95,
+  "yaw": 131.6,
+  "height": 1.5,
+  "material": "gilded metal",
+  "photos": [
+   "b7bc1851.jpg",
+   "256a6237.jpg"
+  ],
+  "note": "on the corners of the attic; height estimated"
+ },
+ {
+  "id": "attic-gilded-2",
+  "subject": "Crouching gilded figure",
+  "sculptor": "not established",
+  "x": -905.28,
+  "z": -59.94,
+  "y": 25.95,
+  "yaw": 131.6,
+  "height": 1.5,
+  "material": "gilded metal",
+  "photos": [
+   "b7bc1851.jpg",
+   "256a6237.jpg"
+  ],
+  "note": "on the corners of the attic; height estimated"
+ },
+ {
+  "id": "attic-gilded-3",
+  "subject": "Crouching gilded figure",
+  "sculptor": "not established",
+  "x": -920.68,
+  "z": -77.3,
+  "y": 25.95,
+  "yaw": 131.6,
+  "height": 1.5,
+  "material": "gilded metal",
+  "photos": [
+   "b7bc1851.jpg",
+   "256a6237.jpg"
+  ],
+  "note": "on the corners of the attic; height estimated"
+ },
+ {
+  "id": "attic-gilded-4",
+  "subject": "Crouching gilded figure",
+  "sculptor": "not established",
+  "x": -924.87,
+  "z": -77.68,
+  "y": 25.95,
+  "yaw": 131.6,
+  "height": 1.5,
+  "material": "gilded metal",
+  "photos": [
+   "b7bc1851.jpg",
+   "256a6237.jpg"
+  ],
+  "note": "on the corners of the attic; height estimated"
+ },
+ {
+  "id": "portico-statue-1",
+  "subject": "Standing robed figure (allegory)",
+  "sculptor": "not established",
+  "x": -909.98,
+  "z": -65.92,
+  "y": 13.6,
+  "yaw": 131.6,
+  "height": 2.4,
+  "material": "white stone",
+  "photos": [
+   "b7bc1851.jpg",
+   "256a6237.jpg",
+   "49570f75.jpg"
+  ],
+  "note": "over the columns of the portico"
+ },
+ {
+  "id": "portico-statue-2",
+  "subject": "Standing robed figure (allegory)",
+  "sculptor": "not established",
+  "x": -912.64,
+  "z": -68.92,
+  "y": 13.6,
+  "yaw": 131.6,
+  "height": 2.4,
+  "material": "white stone",
+  "photos": [
+   "b7bc1851.jpg",
+   "256a6237.jpg",
+   "49570f75.jpg"
+  ],
+  "note": "over the columns of the portico"
+ },
+ {
+  "id": "portico-statue-3",
+  "subject": "Standing robed figure (allegory)",
+  "sculptor": "not established",
+  "x": -915.31,
+  "z": -71.93,
+  "y": 13.6,
+  "yaw": 131.6,
+  "height": 2.4,
+  "material": "white stone",
+  "photos": [
+   "b7bc1851.jpg",
+   "256a6237.jpg",
+   "49570f75.jpg"
+  ],
+  "note": "over the columns of the portico"
+ },
+ {
+  "id": "lion-1",
+  "subject": "Seated lion",
+  "sculptor": "Emanuel Pendl",
+  "x": -903.63,
+  "z": -66.6,
+  "y": 3.6,
+  "yaw": 131.6,
+  "height": 2.2,
+  "material": "stone",
+  "photos": [
+   "2ff8f411.jpg",
+   "b7bc1851.jpg"
+  ],
+  "note": "beside the front steps; pedestal modelled from z 8.55 to 11.3 of the building, top at y 3.6; height estimated"
+ },
+ {
+  "id": "lion-2",
+  "subject": "Seated lion",
+  "sculptor": "Emanuel Pendl",
+  "x": -913.87,
+  "z": -78.15,
+  "y": 3.6,
+  "yaw": 131.6,
+  "height": 2.2,
+  "material": "stone",
+  "photos": [
+   "2ff8f411.jpg",
+   "b7bc1851.jpg"
+  ],
+  "note": "beside the front steps; pedestal modelled from z 8.55 to 11.3 of the building, top at y 3.6; height estimated"
+ },
+ {
+  "id": "rear-giant-1",
+  "subject": "Crouching giant",
+  "sculptor": "not established",
+  "x": -972.72,
+  "z": -4.03,
+  "y": 25.7,
+  "yaw": 311.6,
+  "height": 1.8,
+  "material": "stone",
+  "photos": [
+   "f0136730.jpg"
+  ],
+  "note": "attic of the rear front; height estimated"
+ },
+ {
+  "id": "rear-giant-2",
+  "subject": "Crouching giant",
+  "sculptor": "not established",
+  "x": -975.17,
+  "z": -6.8,
+  "y": 25.7,
+  "yaw": 311.6,
+  "height": 1.8,
+  "material": "stone",
+  "photos": [
+   "f0136730.jpg"
+  ],
+  "note": "attic of the rear front; height estimated"
+ },
+ {
+  "id": "rear-giant-3",
+  "subject": "Crouching giant",
+  "sculptor": "not established",
+  "x": -981.81,
+  "z": -14.28,
+  "y": 25.7,
+  "yaw": 311.6,
+  "height": 1.8,
+  "material": "stone",
+  "photos": [
+   "f0136730.jpg"
+  ],
+  "note": "attic of the rear front; height estimated"
+ },
+ {
+  "id": "rear-giant-4",
+  "subject": "Crouching giant",
+  "sculptor": "not established",
+  "x": -984.26,
+  "z": -17.05,
+  "y": 25.7,
+  "yaw": 311.6,
+  "height": 1.8,
+  "material": "stone",
+  "photos": [
+   "f0136730.jpg"
+  ],
+  "note": "attic of the rear front; height estimated"
+ },
+ {
+  "id": "side-left-1",
+  "subject": "Figure beside the middle of the side front",
+  "sculptor": "not established",
+  "x": -912.78,
+  "z": 4.3,
+  "y": 17.6,
+  "yaw": 41.6,
+  "height": 1.8,
+  "material": "reddish terracotta",
+  "photos": [
+   "256a6237.jpg"
+  ],
+  "note": "position from photo and plan; pose and height estimated"
+ },
+ {
+  "id": "side-left-2",
+  "subject": "Figure beside the middle of the side front",
+  "sculptor": "not established",
+  "x": -909.74,
+  "z": 1.61,
+  "y": 17.6,
+  "yaw": 41.6,
+  "height": 1.8,
+  "material": "reddish terracotta",
+  "photos": [
+   "256a6237.jpg"
+  ],
+  "note": "position from photo and plan; pose and height estimated"
+ },
+ {
+  "id": "side-right-1",
+  "subject": "Figure beside the middle of the side front",
+  "sculptor": "not established",
+  "x": -985.36,
+  "z": -77.56,
+  "y": 17.6,
+  "yaw": 221.6,
+  "height": 1.8,
+  "material": "reddish terracotta",
+  "photos": [
+   "c1695913.jpg"
+  ],
+  "note": "position from photo and plan; pose and height estimated"
+ },
+ {
+  "id": "side-right-2",
+  "subject": "Figure beside the middle of the side front",
+  "sculptor": "not established",
+  "x": -982.32,
+  "z": -80.25,
+  "y": 17.6,
+  "yaw": 221.6,
+  "height": 1.8,
+  "material": "reddish terracotta",
+  "photos": [
+   "c1695913.jpg"
+  ],
+  "note": "position from photo and plan; pose and height estimated"
+ }
+]

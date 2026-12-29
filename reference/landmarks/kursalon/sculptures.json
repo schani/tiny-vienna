@@ -1,0 +1,217 @@
+[
+ {
+  "id": "garden-corner-left",
+  "subject": "Seated woman with a child leaning on her knee",
+  "sculptor": "not established",
+  "x": 610.43,
+  "z": 300.65,
+  "y": 19.05,
+  "yaw": 145.5,
+  "height": 2.1,
+  "material": "weathered grey-white stone",
+  "photos": [
+   "d014da5a.jpg",
+   "5f45cd58.jpg"
+  ],
+  "note": "low outer pedestal of the attic, group of two"
+ },
+ {
+  "id": "garden-pair-left",
+  "subject": "Two standing women, side by side",
+  "sculptor": "not established",
+  "x": 607.76,
+  "z": 297.44,
+  "y": 19.17,
+  "yaw": 145.5,
+  "height": 2.45,
+  "material": "weathered grey-white stone",
+  "photos": [
+   "d014da5a.jpg",
+   "5f45cd58.jpg"
+  ],
+  "note": "broad pedestal over the pilaster"
+ },
+ {
+  "id": "garden-woman-1",
+  "subject": "Standing woman, one arm bent to the shoulder",
+  "sculptor": "not established",
+  "x": 603.89,
+  "z": 294.78,
+  "y": 19.17,
+  "yaw": 145.5,
+  "height": 2.4,
+  "material": "weathered grey-white stone",
+  "photos": [
+   "d014da5a.jpg"
+  ],
+  "note": "on a pedestal of the balustrade, counted from the left as seen from the park"
+ },
+ {
+  "id": "garden-woman-2",
+  "subject": "Standing woman in long robe, hands before the breast",
+  "sculptor": "not established",
+  "x": 601.03,
+  "z": 292.81,
+  "y": 19.17,
+  "yaw": 145.5,
+  "height": 2.4,
+  "material": "weathered grey-white stone",
+  "photos": [
+   "d014da5a.jpg"
+  ],
+  "note": "on a pedestal of the balustrade, counted from the left as seen from the park"
+ },
+ {
+  "id": "garden-woman-3",
+  "subject": "Standing woman in long robe",
+  "sculptor": "not established",
+  "x": 598.16,
+  "z": 290.84,
+  "y": 19.17,
+  "yaw": 145.5,
+  "height": 2.4,
+  "material": "weathered grey-white stone",
+  "photos": [
+   "d014da5a.jpg"
+  ],
+  "note": "on a pedestal of the balustrade, counted from the left as seen from the park"
+ },
+ {
+  "id": "garden-woman-4",
+  "subject": "Standing woman, half draped, holding up a wreath",
+  "sculptor": "not established",
+  "x": 595.29,
+  "z": 288.87,
+  "y": 19.17,
+  "yaw": 145.5,
+  "height": 2.4,
+  "material": "weathered grey-white stone",
+  "photos": [
+   "d014da5a.jpg",
+   "5f45cd58.jpg"
+  ],
+  "note": "on a pedestal of the balustrade, counted from the left as seen from the park"
+ },
+ {
+  "id": "garden-pair-right",
+  "subject": "Two standing women, half draped, embracing",
+  "sculptor": "not established",
+  "x": 591.43,
+  "z": 286.21,
+  "y": 19.17,
+  "yaw": 145.5,
+  "height": 2.45,
+  "material": "weathered grey-white stone",
+  "photos": [
+   "d014da5a.jpg",
+   "5f45cd58.jpg"
+  ],
+  "note": "broad pedestal over the pilaster"
+ },
+ {
+  "id": "garden-corner-right",
+  "subject": "Seated woman bending to a girl who looks up to her",
+  "sculptor": "not established",
+  "x": 587.48,
+  "z": 284.89,
+  "y": 19.05,
+  "yaw": 145.5,
+  "height": 2.1,
+  "material": "weathered grey-white stone",
+  "photos": [
+   "d014da5a.jpg",
+   "5f45cd58.jpg"
+  ],
+  "note": "low outer pedestal of the attic, group of two"
+ },
+ {
+  "id": "street-woman-1",
+  "subject": "Standing woman, one arm raised to the head",
+  "sculptor": "not established",
+  "x": 579.06,
+  "z": 311.08,
+  "y": 19.17,
+  "yaw": 325.5,
+  "height": 2.4,
+  "material": "weathered grey-white stone",
+  "photos": [
+   "48620286.jpg"
+  ],
+  "note": "on a pedestal of the attic over the bay, counted from the left as seen from Johannesgasse"
+ },
+ {
+  "id": "street-woman-2",
+  "subject": "Standing woman in long robe",
+  "sculptor": "not established",
+  "x": 582.41,
+  "z": 313.38,
+  "y": 19.17,
+  "yaw": 325.5,
+  "height": 2.4,
+  "material": "weathered grey-white stone",
+  "photos": [
+   "48620286.jpg"
+  ],
+  "note": "on a pedestal of the attic over the bay, counted from the left as seen from Johannesgasse"
+ },
+ {
+  "id": "street-woman-3",
+  "subject": "Standing woman in long robe",
+  "sculptor": "not established",
+  "x": 585.76,
+  "z": 315.68,
+  "y": 19.17,
+  "yaw": 325.5,
+  "height": 2.4,
+  "material": "weathered grey-white stone",
+  "photos": [
+   "48620286.jpg"
+  ],
+  "note": "on a pedestal of the attic over the bay, counted from the left as seen from Johannesgasse"
+ },
+ {
+  "id": "street-woman-4",
+  "subject": "Standing woman in long robe",
+  "sculptor": "not established",
+  "x": 589.11,
+  "z": 317.99,
+  "y": 19.17,
+  "yaw": 325.5,
+  "height": 2.4,
+  "material": "weathered grey-white stone",
+  "photos": [
+   "48620286.jpg"
+  ],
+  "note": "on a pedestal of the attic over the bay, counted from the left as seen from Johannesgasse"
+ },
+ {
+  "id": "street-corner-left",
+  "subject": "Group of two figures",
+  "sculptor": "not established",
+  "x": 574.75,
+  "z": 303.1,
+  "y": 19.05,
+  "yaw": 280.5,
+  "height": 2.1,
+  "material": "weathered grey-white stone",
+  "photos": [
+   "7b0b21e8.jpg"
+  ],
+  "note": "corner pedestal of the attic towards the street; only seen small, supposed to match the garden side"
+ },
+ {
+  "id": "street-corner-right",
+  "subject": "Group of two figures",
+  "sculptor": "not established",
+  "x": 598.04,
+  "z": 319.1,
+  "y": 19.05,
+  "yaw": 10.5,
+  "height": 2.1,
+  "material": "weathered grey-white stone",
+  "photos": [
+   "7b0b21e8.jpg"
+  ],
+  "note": "corner pedestal of the attic towards the street; only seen small, supposed to match the garden side"
+ }
+]

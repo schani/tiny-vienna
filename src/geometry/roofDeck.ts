@@ -6,7 +6,7 @@ import { bush, hedge, plantMat } from './trees';
 
 /** What stands on Vienna's flat roofs: cooling plant, ducts, vents, lift heads, terraces, aerials. */
 
-const KINDS = ['cooler', 'case', 'fan', 'vents', 'duct', 'lift', 'terrace', 'aerial', 'hatch', 'block', 'hedge', 'bush', 'shrub', 'table', 'parasol', 'lounger', 'canopy'] as const;
+const KINDS = ['cooler', 'case', 'fan', 'vents', 'duct', 'lift', 'terrace', 'aerial', 'hatch', 'block', 'hedge', 'bush', 'shrub', 'table', 'parasol', 'lounger', 'canopy', 'dome'] as const;
 type Kind = (typeof KINDS)[number];
 
 export interface DeckItem {
@@ -187,6 +187,12 @@ const SHAPES: Record<Kind, () => THREE.BufferGeometry[]> = {
     rod(0.012, 2.4, 0, 0.05, 0, '#8d8a84', 0.012, 8),
     paint(new THREE.CylinderGeometry(0.02, 0.7, 0.5, 4, 1).rotateY(Math.PI / 4).translate(0, 2.5, 0), '#ffffff'),
     paint(new THREE.CylinderGeometry(0.7, 0.705, 0.16, 4, 1, true).rotateY(Math.PI / 4).translate(0, 2.17, 0), '#e4e2dc'),
+  ],
+  dome: () => [
+    box(0.2, 0.08, 0.2, 0, 0, 0, '#7f7b75'),
+    rod(0.012, 2.4, 0, 0.05, 0, '#8d8a84', 0.012, 8),
+    paint(new THREE.CylinderGeometry(0.02, 0.5, 0.5, 8, 1).translate(0, 2.5, 0), '#ffffff'),
+    paint(new THREE.CylinderGeometry(0.5, 0.503, 0.16, 8, 1, true).translate(0, 2.17, 0), '#e4e2dc'),
   ],
   lounger: () => [...lounge(-0.48, 0.06), ...lounge(0.48, -0.1), rod(0.2, 0.4, 0, 0, -0.75, '#d9d4c8', 0.2, 12)],
   hedge: () => TROUGH(),

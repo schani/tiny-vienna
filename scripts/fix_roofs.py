@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Puts right in public/data/roofs.bin what the photo shows otherwise, after build_roofs.py and build_cover.py:
-solar panels that are glass, shadows or light wells, and real ones that were missed (ogd/roof-fixes.json, looked at one by one), and the roof windows that only
+solar panels that are glass, shadows or light wells, real ones that were missed and glass roofs (ogd/roof-fixes.json, looked at one by one), and the roof windows that only
 build_cover.py found (ogd/cover-windows.json). Can run again and again.
 """
 import json
@@ -9,6 +9,7 @@ import math
 import os
 import struct
 
+from build_roofs import GLASS
 from roof_pieces import SOLAR, WINDOW
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -35,7 +36,7 @@ def main():
     for x, z, l, w, a in fixes["add"]:
         n = max(1, round(l / 5.5))
         rows += [(x + ((k + 0.5) / n - 0.5) * l * math.cos(a), z + ((k + 0.5) / n - 0.5) * l * math.sin(a), l / n, w, a) for k in range(n)]
-    out, gone, glass, new, put = [], 0, 0, 0, 0
+    out, gone, glass, new, put, panes = [], 0, 0, 0, 0, 0
     for rec in head:
         key, ox, oz, start = rec[:4]
         if start < 0:
@@ -44,6 +45,7 @@ def main():
         i = start + 3
         faces = []
         for _ in range(nf):
+            at = i
             gx, gz, y0, rings = v[i + 2] / 1500, v[i + 3] / 1500, v[i + 4], v[i + 5]
             i += 6
             shape = []
@@ -52,6 +54,11 @@ def main():
                 shape.append([(v[i + 1 + 2 * k], v[i + 2 + 2 * k]) for k in range(m)])
                 i += 1 + 2 * m
             faces.append((shape, gx, gz, y0))
+            # roofs of glass that nobody had found: [x, z, length, depth, angle]
+            mx, mz = (sum(p[k] for p in shape[0]) / len(shape[0]) / 100 + o for k, o in ((0, ox), (1, oz)))
+            if v[at] >> 8 & 255 != GLASS and any(abs((mx - x) * math.cos(a) + (mz - z) * math.sin(a)) < l / 2 and abs((mz - z) * math.cos(a) - (mx - x) * math.sin(a)) < w / 2 for x, z, l, w, a in fixes["glassRoofs"]):
+                v[at] = v[at] & 255 | GLASS << 8
+                panes += 1
         i += 8 * ns
         for _ in range(nr):
             m = v[i]
@@ -108,7 +115,7 @@ def main():
     text += b" " * (-len(text) % 4)
     with open(PATH, "wb") as f:
         f.write(struct.pack("<I", len(text)) + text + struct.pack(f"<{len(out)}h", *out))
-    print(gone, "panels gone,", glass, "are glass,", new, "windows more,", put, "panels put up")
+    print(gone, "panels gone,", glass, "are glass,", new, "windows more,", put, "panels put up,", panes, "faces of glass")
 
 
 if __name__ == "__main__":

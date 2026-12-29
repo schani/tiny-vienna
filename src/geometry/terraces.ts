@@ -32,7 +32,7 @@ export function furnishTerraces(out: DeckItem[], model: RoofModel, building: num
     if (u.on !== key) continue;
     const f = model.faces.find((f) => inside(u.x, u.z, f.rings[0]));
     if (!f) continue;
-    out.push({ kind: 'canopy', x: u.x, y: f.y(u.x, u.z), z: u.z, angle: u.r, scale: [u.w, 1, u.d], color: new THREE.Color(u.col), building });
+    out.push({ kind: u.k === 'round' ? 'dome' : 'canopy', x: u.x, y: f.y(u.x, u.z), z: u.z, angle: u.r, scale: [u.w, 1, u.d], color: new THREE.Color(u.col), building });
     out.push({ kind: 'table', x: u.x, y: f.y(u.x, u.z), z: u.z, angle: u.r + 0.2, scale: 0.9, building });
   }
   for (const f of model.faces) if (f.pitch < 0.06) furnish(out, model, f, building, angleOf(f.rings[0]));

@@ -1,0 +1,9 @@
+{
+  "title": "Melkerhof",
+  "kicker": "Town house of Melk Abbey",
+  "about": "The abbey of Melk has owned a house here since 1438. Joseph Gerl gave the block its present early classicist form in 1770–1774, with two great courtyards, two smaller ones and a chapel; the cellars under it are far older.",
+  "at": [-494, -700],
+  "reach": 52,
+  "replaces": ["context-839"],
+  "view": { "x": -484, "z": -706, "zoom": 3.8, "azimuth": 40, "tilt": 46 }
+}

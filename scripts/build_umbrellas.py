@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Umbrellas, tents and white tables that stand outside on the orthophoto 2025 (ogd/umbrellas.json, looked at one by one:
-[x, z, width, depth, angle, colour, roof?]), into public/data/streetscape.json. The cafés build_streetscape.py knows only from
+[x, z, width, depth, angle, colour, roof?, round|octagon|hexagon?]), into public/data/streetscape.json. The cafés build_streetscape.py knows only from
 the city's list of permits give way where the photo shows what really stands there. Run after build_streetscape.py and build_roofs.py.
 """
 import json
@@ -41,9 +41,10 @@ def main():
             if not len(on):
                 continue
             roof = faces[on[0]][0]
+        curved = len(more) > 1
         # several in a row or a block
-        rows = max(1, round(d / 4.5))
-        cols = max(1, round(w / max(d / rows, 2.2)))
+        rows = 1 if curved else max(1, round(d / 4.5))
+        cols = 1 if curved else max(1, round(w / max(d / rows, 2.2)))
         c, s = math.cos(a), math.sin(a)
         for i in range(cols):
             for j in range(rows):
@@ -67,8 +68,10 @@ def main():
                 e = {"x": round(px, 2), "z": round(pz, 2), "w": round(pw, 2), "d": round(pd, 2), "r": round(-a, 3), "col": colour}
                 if roof:
                     e["on"] = roof
-                elif more:
+                elif more and more[0]:
                     e["k"] = more[0]
+                if curved:
+                    e["k"] = "round"
                 out.append(e)
     street = [e for e in out if "on" not in e]
     kept = []

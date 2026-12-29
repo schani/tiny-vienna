@@ -1,0 +1,38 @@
+{
+  "title": "Haus am Schottentor",
+  "kicker": "Former Wiener Bankverein",
+  "about": "Built from 1909 to 1912 by Ernst Gotthilf and Alexander Neumann as the head office of the Wiener Bankverein, later seat of the Creditanstalt and of Bank Austria. After a rebuilding completed in 2021 the marble banking hall holds a supermarket.",
+  "at": [
+    -477,
+    -861
+  ],
+  "reach": 56,
+  "replaces": [
+    "context-1621",
+    "context-1612",
+    "context-1613",
+    "context-1614",
+    "context-1615",
+    "context-1616",
+    "context-1617",
+    "context-1618",
+    "context-1619",
+    "context-1620",
+    "context-1622",
+    "context-1623",
+    "context-1624",
+    "context-1625",
+    "context-1626",
+    "context-1627",
+    "context-1628",
+    "context-1629",
+    "context-1630"
+  ],
+  "view": {
+    "x": -490,
+    "z": -856,
+    "zoom": 3.6,
+    "azimuth": -60,
+    "tilt": 42
+  }
+}

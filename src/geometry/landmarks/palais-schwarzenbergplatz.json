@@ -1,0 +1,9 @@
+{
+  "title": "Palais Wertheim",
+  "kicker": "Heinrich von Ferstel, 1864–1868",
+  "about": "The palace of Franz von Wertheim, maker of fireproof safes, and the Palais Erzherzog Ludwig Viktor opposite were designed together by Heinrich von Ferstel as a gateway to Schwarzenbergplatz. Both have fluted pilasters over two storeys and a columned balcony towards the square; Wertheim's round corner with its green dome looks down the Kärntner Ring.",
+  "at": [291, 560],
+  "reach": 34,
+  "replaces": ["context-396", "context-401", "context-426", "context-434"],
+  "view": { "x": 295, "z": 557, "zoom": 4.4, "azimuth": 62, "tilt": 32 }
+}

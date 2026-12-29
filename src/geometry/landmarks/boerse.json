@@ -1,0 +1,40 @@
+{
+  "title": "Alte Börse",
+  "kicker": "Theophil Hansen, 1874–1877",
+  "about": "Theophil Hansen built the stock exchange between 1874 and 1877 in brick red and white stone, with terracotta ornament. The great trading hall burnt out in 1956; a garden court lies in its place. The exchange moved out in 1998, and the house now holds offices, a restaurant and a flower shop.",
+  "at": [
+    -245,
+    -996
+  ],
+  "reach": 75,
+  "replaces": [
+    "context-1925",
+    "context-1930",
+    "context-1923",
+    "context-1924",
+    "context-1916",
+    "context-1922",
+    "context-1929",
+    "context-1927",
+    "context-1918",
+    "context-1928",
+    "context-1931",
+    "context-1914",
+    "context-1917",
+    "context-1915",
+    "context-1911",
+    "context-1919",
+    "context-1920",
+    "context-1921",
+    "context-1926",
+    "context-1912",
+    "context-1913"
+  ],
+  "view": {
+    "x": -262,
+    "z": -1022,
+    "zoom": 3.4,
+    "azimuth": 0,
+    "tilt": 30
+  }
+}

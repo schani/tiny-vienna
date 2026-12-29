@@ -1,0 +1,382 @@
+[
+ {
+  "id": "portico-front-1",
+  "subject": "Standing robed figure, one of a pair",
+  "sculptor": "not established",
+  "x": -112.35,
+  "z": -1146.34,
+  "y": 19.1,
+  "yaw": 214.6,
+  "height": 1.7,
+  "material": "white stone",
+  "photos": [
+   "0914693e.jpg",
+   "ada70238.jpg"
+  ],
+  "note": "on the ends of the balustrade over the portico"
+ },
+ {
+  "id": "portico-front-2",
+  "subject": "Standing robed figure, one of a pair",
+  "sculptor": "not established",
+  "x": -112.89,
+  "z": -1145.97,
+  "y": 19.1,
+  "yaw": 214.6,
+  "height": 1.7,
+  "material": "white stone",
+  "photos": [
+   "0914693e.jpg",
+   "ada70238.jpg"
+  ],
+  "note": "on the ends of the balustrade over the portico"
+ },
+ {
+  "id": "portico-front-3",
+  "subject": "Standing robed figure, one of a pair",
+  "sculptor": "not established",
+  "x": -127.79,
+  "z": -1135.69,
+  "y": 19.1,
+  "yaw": 214.6,
+  "height": 1.7,
+  "material": "white stone",
+  "photos": [
+   "0914693e.jpg",
+   "ada70238.jpg"
+  ],
+  "note": "on the ends of the balustrade over the portico"
+ },
+ {
+  "id": "portico-front-4",
+  "subject": "Standing robed figure, one of a pair",
+  "sculptor": "not established",
+  "x": -128.32,
+  "z": -1135.32,
+  "y": 19.1,
+  "yaw": 214.6,
+  "height": 1.7,
+  "material": "white stone",
+  "photos": [
+   "0914693e.jpg",
+   "ada70238.jpg"
+  ],
+  "note": "on the ends of the balustrade over the portico"
+ },
+ {
+  "id": "portico-rear-1",
+  "subject": "Standing robed figure, one of a pair",
+  "sculptor": "not established",
+  "x": -84.69,
+  "z": -1106.26,
+  "y": 19.1,
+  "yaw": 34.6,
+  "height": 1.7,
+  "material": "white stone",
+  "photos": [
+   "33fce106.jpg"
+  ],
+  "note": "on the ends of the balustrade over the portico"
+ },
+ {
+  "id": "portico-rear-2",
+  "subject": "Standing robed figure, one of a pair",
+  "sculptor": "not established",
+  "x": -85.23,
+  "z": -1105.89,
+  "y": 19.1,
+  "yaw": 34.6,
+  "height": 1.7,
+  "material": "white stone",
+  "photos": [
+   "33fce106.jpg"
+  ],
+  "note": "on the ends of the balustrade over the portico"
+ },
+ {
+  "id": "portico-rear-3",
+  "subject": "Standing robed figure, one of a pair",
+  "sculptor": "not established",
+  "x": -100.13,
+  "z": -1095.61,
+  "y": 19.1,
+  "yaw": 34.6,
+  "height": 1.7,
+  "material": "white stone",
+  "photos": [
+   "33fce106.jpg"
+  ],
+  "note": "on the ends of the balustrade over the portico"
+ },
+ {
+  "id": "portico-rear-4",
+  "subject": "Standing robed figure, one of a pair",
+  "sculptor": "not established",
+  "x": -100.66,
+  "z": -1095.24,
+  "y": 19.1,
+  "yaw": 34.6,
+  "height": 1.7,
+  "material": "white stone",
+  "photos": [
+   "33fce106.jpg"
+  ],
+  "note": "on the ends of the balustrade over the portico"
+ },
+ {
+  "id": "tower-front-left-wo",
+  "subject": "Standing robed figure",
+  "sculptor": "not established",
+  "x": -100.02,
+  "z": -1154.12,
+  "y": 30.2,
+  "yaw": 214.6,
+  "height": 1.95,
+  "material": "ochre terracotta",
+  "photos": [
+   "ada70238.jpg",
+   "5862d690.jpg",
+   "0914693e.jpg"
+  ],
+  "note": "on the corner of the tower attic"
+ },
+ {
+  "id": "tower-front-left-wi",
+  "subject": "Standing robed figure",
+  "sculptor": "not established",
+  "x": -95.99,
+  "z": -1148.28,
+  "y": 30.2,
+  "yaw": 214.6,
+  "height": 1.95,
+  "material": "ochre terracotta",
+  "photos": [
+   "ada70238.jpg",
+   "5862d690.jpg",
+   "0914693e.jpg"
+  ],
+  "note": "on the corner of the tower attic"
+ },
+ {
+  "id": "tower-front-left-eo",
+  "subject": "Standing robed figure",
+  "sculptor": "not established",
+  "x": -106.03,
+  "z": -1149.98,
+  "y": 30.2,
+  "yaw": 214.6,
+  "height": 1.95,
+  "material": "ochre terracotta",
+  "photos": [
+   "ada70238.jpg",
+   "5862d690.jpg",
+   "0914693e.jpg"
+  ],
+  "note": "on the corner of the tower attic"
+ },
+ {
+  "id": "tower-front-left-ei",
+  "subject": "Standing robed figure",
+  "sculptor": "not established",
+  "x": -102.0,
+  "z": -1144.13,
+  "y": 30.2,
+  "yaw": 214.6,
+  "height": 1.95,
+  "material": "ochre terracotta",
+  "photos": [
+   "ada70238.jpg",
+   "5862d690.jpg",
+   "0914693e.jpg"
+  ],
+  "note": "on the corner of the tower attic; no photo of this corner, assumed like the others"
+ },
+ {
+  "id": "tower-rear-left-wo",
+  "subject": "Standing robed figure",
+  "sculptor": "not established",
+  "x": -73.04,
+  "z": -1115.03,
+  "y": 30.2,
+  "yaw": 34.6,
+  "height": 1.95,
+  "material": "ochre terracotta",
+  "photos": [
+   "33fce106.jpg"
+  ],
+  "note": "on the corner of the tower attic; no photo of this corner, assumed like the others"
+ },
+ {
+  "id": "tower-rear-left-wi",
+  "subject": "Standing robed figure",
+  "sculptor": "not established",
+  "x": -77.08,
+  "z": -1120.87,
+  "y": 30.2,
+  "yaw": 34.6,
+  "height": 1.95,
+  "material": "ochre terracotta",
+  "photos": [
+   "33fce106.jpg"
+  ],
+  "note": "on the corner of the tower attic; no photo of this corner, assumed like the others"
+ },
+ {
+  "id": "tower-rear-left-eo",
+  "subject": "Standing robed figure",
+  "sculptor": "not established",
+  "x": -79.05,
+  "z": -1110.88,
+  "y": 30.2,
+  "yaw": 34.6,
+  "height": 1.95,
+  "material": "ochre terracotta",
+  "photos": [
+   "33fce106.jpg"
+  ],
+  "note": "on the corner of the tower attic; no photo of this corner, assumed like the others"
+ },
+ {
+  "id": "tower-rear-left-ei",
+  "subject": "Standing robed figure",
+  "sculptor": "not established",
+  "x": -83.08,
+  "z": -1116.73,
+  "y": 30.2,
+  "yaw": 34.6,
+  "height": 1.95,
+  "material": "ochre terracotta",
+  "photos": [
+   "33fce106.jpg"
+  ],
+  "note": "on the corner of the tower attic; no photo of this corner, assumed like the others"
+ },
+ {
+  "id": "tower-front-right-wo",
+  "subject": "Standing robed figure",
+  "sculptor": "not established",
+  "x": -133.96,
+  "z": -1130.7,
+  "y": 30.2,
+  "yaw": 214.6,
+  "height": 1.95,
+  "material": "ochre terracotta",
+  "photos": [
+   "ada70238.jpg",
+   "5862d690.jpg",
+   "0914693e.jpg"
+  ],
+  "note": "on the corner of the tower attic"
+ },
+ {
+  "id": "tower-front-right-wi",
+  "subject": "Standing robed figure",
+  "sculptor": "not established",
+  "x": -129.93,
+  "z": -1124.86,
+  "y": 30.2,
+  "yaw": 214.6,
+  "height": 1.95,
+  "material": "ochre terracotta",
+  "photos": [
+   "ada70238.jpg",
+   "5862d690.jpg",
+   "0914693e.jpg"
+  ],
+  "note": "on the corner of the tower attic; no photo of this corner, assumed like the others"
+ },
+ {
+  "id": "tower-front-right-eo",
+  "subject": "Standing robed figure",
+  "sculptor": "not established",
+  "x": -139.97,
+  "z": -1126.55,
+  "y": 30.2,
+  "yaw": 214.6,
+  "height": 1.95,
+  "material": "ochre terracotta",
+  "photos": [
+   "ada70238.jpg",
+   "5862d690.jpg",
+   "0914693e.jpg"
+  ],
+  "note": "on the corner of the tower attic"
+ },
+ {
+  "id": "tower-front-right-ei",
+  "subject": "Standing robed figure",
+  "sculptor": "not established",
+  "x": -135.94,
+  "z": -1120.71,
+  "y": 30.2,
+  "yaw": 214.6,
+  "height": 1.95,
+  "material": "ochre terracotta",
+  "photos": [
+   "ada70238.jpg",
+   "5862d690.jpg",
+   "0914693e.jpg"
+  ],
+  "note": "on the corner of the tower attic"
+ },
+ {
+  "id": "tower-rear-right-wo",
+  "subject": "Standing robed figure",
+  "sculptor": "not established",
+  "x": -106.98,
+  "z": -1091.61,
+  "y": 30.2,
+  "yaw": 34.6,
+  "height": 1.95,
+  "material": "ochre terracotta",
+  "photos": [
+   "33fce106.jpg"
+  ],
+  "note": "on the corner of the tower attic; no photo of this corner, assumed like the others"
+ },
+ {
+  "id": "tower-rear-right-wi",
+  "subject": "Standing robed figure",
+  "sculptor": "not established",
+  "x": -111.02,
+  "z": -1097.45,
+  "y": 30.2,
+  "yaw": 34.6,
+  "height": 1.95,
+  "material": "ochre terracotta",
+  "photos": [
+   "33fce106.jpg"
+  ],
+  "note": "on the corner of the tower attic; no photo of this corner, assumed like the others"
+ },
+ {
+  "id": "tower-rear-right-eo",
+  "subject": "Standing robed figure",
+  "sculptor": "not established",
+  "x": -112.99,
+  "z": -1087.46,
+  "y": 30.2,
+  "yaw": 34.6,
+  "height": 1.95,
+  "material": "ochre terracotta",
+  "photos": [
+   "33fce106.jpg"
+  ],
+  "note": "on the corner of the tower attic; no photo of this corner, assumed like the others"
+ },
+ {
+  "id": "tower-rear-right-ei",
+  "subject": "Standing robed figure",
+  "sculptor": "not established",
+  "x": -117.03,
+  "z": -1093.3,
+  "y": 30.2,
+  "yaw": 34.6,
+  "height": 1.95,
+  "material": "ochre terracotta",
+  "photos": [
+   "33fce106.jpg"
+  ],
+  "note": "on the corner of the tower attic; no photo of this corner, assumed like the others"
+ }
+]

@@ -1,0 +1,9 @@
+{
+  "title": "Justizpalast",
+  "kicker": "Alexander von Wielemans, 1875–1881",
+  "about": "The Palace of Justice houses the Supreme Court and other courts. Alexander von Wielemans built it from 1875 to 1881 in the style of the Renaissance; after a crowd set it on fire on 15 July 1927 it was restored with an additional storey under Heinrich Ried until 1931. A café on the roof terrace is open to everyone.",
+  "at": [-947, -38],
+  "reach": 75,
+  "replaces": ["context-1025", "context-1022", "context-1019", "context-1023", "context-1021", "context-1020", "context-1027", "context-1017", "context-1024", "context-1018", "context-1026"],
+  "view": { "x": -930, "z": -52, "zoom": 3.2, "azimuth": 40, "tilt": 32 }
+}

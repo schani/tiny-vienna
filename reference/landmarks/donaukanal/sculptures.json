@@ -1,0 +1,17 @@
+[
+ {
+  "id": "marienbruecke-madonna",
+  "subject": "Standing Madonna on a pedestal at the parapet of Marienbrücke",
+  "sculptor": "not established",
+  "x": 504.0,
+  "z": -737.0,
+  "y": 1.2,
+  "yaw": 305,
+  "height": 2.4,
+  "material": "bronze or stone, not established",
+  "photos": [
+   "marien.jpg"
+  ],
+  "note": "the survey marks a monument here; the figure is too small on the photograph to describe the pose; yaw and height estimated"
+ }
+]
