@@ -83,7 +83,7 @@ const N12: FrontPlan = {
 const [S13, L13] = [21.8, 16.3], A13 = [2.2, 5.3, 8.25, 11.4, 14.7], B13 = range(7).map((i) => 2.17 + i * 2.88);
 const N13: FrontPlan = {
   house: 'w109567395', photos: ['commons:Wien 01 Neuer Markt a.jpg', 'commons:Neuer Markt, Wien (54520578367).jpg', 'commons:Wien-NeuerMarkt 03.JPG'],
-  shop: 4.15, open: true, bare: [3], top: 19.2, wall: '#d0c6ab', trim: '#d3c9ae', base: '#cdc5b0', sashes: 'sash#e6e4dd',
+  shop: 4.15, open: true, bare: [3, 4], top: 19.2, wall: '#d0c6ab', trim: '#d3c9ae', base: '#cdc5b0', sashes: 'sash#e6e4dd',
   lines: [{ edges: [4], at: part(S13, B13), rows: { 1: { bays: { 5: null } }, 2: { bays: { 5: null } }, 3: { bays: { 5: null } } } }, { edges: [3], at: part(L13, A13) }],
   rows: [
     { y: [4.15, 7.95], w: 1.1, lo: 4.55, hi: 7.15, frame: 0.12, sash: [2, 3], sill: false },
@@ -93,7 +93,7 @@ const N13: FrontPlan = {
   ],
   members: [
     { is: 'belt', y: [3.9, 4.3], d: 0.2 }, { is: 'belt', y: [7.88, 8.28], d: 0.34 }, { is: 'belt', y: [15.88, 16.3], d: 0.24 },
-    { is: 'piece', name: 'market13side', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'market13', line: 1, at: -1, y: 0 }, { is: 'piece', name: 'market13ground', line: 1, at: -1, y: 0 },
+    { is: 'piece', name: 'market13side', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'market13groundside', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'market13', line: 1, at: -1, y: 0 }, { is: 'piece', name: 'market13ground', line: 1, at: -1, y: 0 },
   ],
 };
 
@@ -201,11 +201,11 @@ N17.lines[6].rows = { 5: { at: [] } };
 // ---------------------------------------------------------------- east side
 
 /** number 6, Kärntner Straße 24: cream stucco, giant pilasters with heads, two balconies over each other, glass two storeys high between piers */
-const L6 = 20.6, S6 = 23.36, A6 = [2.55, 5.35, 7.2, 10.1, 12.0, 14.65, 18.1], B6 = [3.1, 6.95, 8.95, 14.0, 16.0, 20.0];
+const L6 = 20.6, S6 = 23.36, A6 = [2.55, 5.35, 7.2, 10.1, 12.0, 14.65, 18.1], B6 = [3.1, 6.95, 8.95, 14.0, 16.0, 20.0], K6 = 21.2, C6 = [3.3, 7.35, 9.25, 11.95, 13.85, 17.9];
 const N6: FrontPlan = {
-  house: 'r1541549', photos: ['commons:Miethaus Neuer Markt 6, Vienna.jpg', "commons:Marco d'Aviano gasse.jpg"],
-  shop: 8.2, open: true, bare: [2, 1], top: 25.5, wall: '#d9d4c4', trim: '#dedac9', rough: '#d6d1be', base: '#d6d1c0', sashes: 'sash#dfe0dc',
-  lines: [{ edges: [2], at: part(L6, A6) }, { edges: [1], at: part(S6, B6) }],
+  house: 'r1541549', photos: ['commons:Miethaus Neuer Markt 6, Vienna.jpg', "commons:Marco d'Aviano gasse.jpg", "commons:Wien 01 Marco-d'Aviano-Gasse a.jpg"],
+  shop: 8.2, open: true, bare: [2, 1, 0], top: 25.5, wall: '#d9d4c4', trim: '#dedac9', rough: '#d6d1be', base: '#d6d1c0', sashes: 'sash#dfe0dc',
+  lines: [{ edges: [2], at: part(L6, A6) }, { edges: [1], at: part(S6, B6) }, { edges: [0], at: part(K6, C6) }],
   rows: [
     { y: [8.2, 12.6], w: 1.14, lo: 8.85, hi: 11.5, frame: 0.14, sill: false, face: 'rough', course: 0.42, len: 60, deep: 0.045, sash: [2, 0] },
     { y: [12.6, 16.9], w: 1.06, lo: 13.35, hi: 15.3, frame: 0.14, sash: [2, 0] },
@@ -217,6 +217,8 @@ const N6: FrontPlan = {
     { is: 'quoins', line: 0, at: [7], y: [13, 20.6], w: 0.34, h: 0.42, d: 0.08 }, { is: 'quoins', line: 1, at: [-1], y: [13, 20.6], w: 0.34, h: 0.42, d: 0.08 },
     { is: 'cornice', y: [23.9, 25.5], d: 1.0, under: 'corbels', step: 0.86 },
     { is: 'piece', name: 'market6', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'market6side', line: 1, at: -1, y: 0 }, { is: 'piece', name: 'market6ground', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'market6groundside', line: 1, at: -1, y: 0 },
+    // Kärntner Straße: ground floor and balcony after a photograph, the storeys over it, which no photograph shows, in the manner of the other two sides
+    { is: 'piece', name: 'market6street', line: 2, at: -1, y: 0 },
   ],
 };
 
@@ -265,11 +267,15 @@ export const pieces: Pieces = {
   market6side: (p) => { own.market6(p, S6, [0.55, 5.8, 10.55, 13.0, 17.7, 22.9], [3.1, 20.0], [[6.95, 8.95], [14.0, 16.0]], [], [[-1.05, 6.3], [17.2, S6 - 0.05]]); own.niche6(p, 11.78); },
   market6ground: (p) => { own.ground6(p, L6, [{ x: 2.4, w: 1.4, lo: 0, hi: 7.7 }, { x: 6.05, w: 3.9, lo: 0, hi: 7.7 }, { x: 10.9, w: 3.8, lo: 0, hi: 7.7 }, { x: 14.6, w: 1.4, lo: 0, hi: 7.7 }, { x: 17.95, w: 3.3, lo: 0, hi: 7.7 }], ['frost', 'box', 'store', 'frost', 'store'], false); own.sign6(p, 17.95); },
   market6groundside: (p) => { own.ground6(p, S6, [{ x: 3.15, w: 3.7, lo: 0, hi: 7.7 }, { x: 8.2, w: 3.7, lo: 0, hi: 7.7 }, { x: 11.78, w: 1.3, lo: 0, hi: 7.7 }, { x: 15.35, w: 3.6, lo: 0, hi: 7.7 }, { x: 20.35, w: 3.9, lo: 0, hi: 7.7 }], ['store', 'box', 'frost', 'store', 'store'], true); own.sign6(p, 20.35); },
+  market6street: (p) => {
+    own.market6(p, K6, [0.55, 5.97, 10.6, 15.23, 20.65], [3.3, 17.9], [[7.35, 9.25], [11.95, 13.85]], [], [[0.75, K6 - 0.3]]);
+    own.ground6(p, K6, [{ x: 3.3, w: 4.3, lo: 0, hi: 7.7 }, { x: 8.3, w: 3.6, lo: 0, hi: 7.7 }, { x: 12.9, w: 3.6, lo: 0, hi: 7.7 }, { x: 17.9, w: 4.3, lo: 0, hi: 7.7 }], ['frost', 'store', 'store', 'frost'], true); own.swan6(p, 3.3, 4.3, true); own.swan6(p, 17.9, 4.3, false);
+  },
   market8: own.market8, market8gable: own.gable8, market8ground: own.ground8, market8a: own.market8a, market8aground: own.ground8a, market8ablank: (p) => own.blank8a(p, 12.1), market8anarrow: (p) => own.bands8a(p, 1.08, [0.54], true), market8abands: (p) => own.bands8a(p, T8A, B8A, false),
   market9: (p) => own.market9(p, L9, A9), market10: own.market10, market10roof: own.roof10, market10ground: own.ground10,
   market12: (p) => own.market12(p, L12, A12, 0.54, 0, 7.56, false), market12side: (p) => { own.market12(p, P12, B12, 1.3, 1.12, P12, true); own.side12n(p, B12.slice(0, 3)); }, market12tower: own.turret12,
   market12roof: own.roof12, market12ground: own.ground12, market12groundside: own.groundP12, market12groundcorner: own.groundCorner12,
-  market13: (p) => own.market13(p, L13, A13), market13side: (p) => own.side13(p, S13, B13), market13ground: own.ground13,
+  market13: (p) => own.market13(p, L13, A13), market13side: (p) => own.side13(p, S13, B13), market13ground: own.ground13, market13groundside: (p) => own.ground13side(p, S13),
   market14: own.market14, market15: own.market15, market15ground: own.ground15,
   ...Object.fromEntries(ROUND17.map((l, i): [string, Pieces[string]] => [`market17r${i}`, (p) => own.round17(p, l, i)])), market17: own.market17, market17ground: own.ground17,
   market16roof: own.roof16, market16ground: (p) => own.ground16(p, L16, 13.8),

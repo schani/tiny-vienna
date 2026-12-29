@@ -266,7 +266,7 @@ export function market22(p: Part, { m }: { m: Mat }): void {
   const gaps: Pt2[] = [[1.3, 9.2], [11.0, 13.6], [14.5, 17.1], [18.6, 21.2], [22.1, 24.7], [25.7, 28.3], [29.0, 31.2]]; let x = 0; const hall: Shop = { kind: 'hotel', from: 1, width: 8.5, seed: 0.21 }, mango: Shop = { kind: 'fashion', from: 11, width: 20.4, seed: 0.77 };
   for (const [a, b] of [...gaps, [L, L]] as Pt2[]) { if (a - x > 0.05) lime(f, x, a, -0.5, 3.45, [], x); if (b > a) { const h = a < 2; f.box(h ? STEEL22 : LIME, a, b, h ? 3.05 : 3.1, 3.45, -0.35, 0.0); glazed(f, h ? hall : mango, a, b, 0.05, h ? 3.05 : 3.1, h ? -0.05 : -0.3, h ? STEEL22 : 'metal#232323', h ? 6 : 2, h ? [2, 3] : a === 11 ? [0, 1] : [], 0.05); if (!h) for (const [u, s] of [[a, 1], [b, -1]]) f.quad(LIME, ...((s > 0 ? [[u, -0.5, 0], [u, -0.5, -0.3], [u, 3.1, -0.3], [u, 3.1, 0]] : [[u, -0.5, -0.3], [u, -0.5, 0], [u, 3.1, 0], [u, 3.1, -0.3]]) as [V3, V3, V3, V3]), 0.8); } x = b; }
   f.box('#1d1d1e', 13.75, 15.3, 3.62, 4.42, 0.02, 0.12); f.text('#efeeea', 'MANGO', 14.52, 3.9, 0.24, 0.125, 0, 6.6); p.add(f, 0, 0, 0.36);
-  p.run([[-0.12, -5.0], [-0.12, 0.36], [L, 0.36]], SLAB22, SLAB); p.quad(SLAB, [-0.1, 8.02, 0.5], [L, 8.02, 0.5], [L, 8.02, -0.2], [-0.1, 8.02, -0.2]);
+  p.run([[-0.12, -5.0], [-0.12, 0.36], [L, 0.36]], SLAB22, SLAB); p.quad(SLAB, [-0.1, 8.02, 0.5], [L, 8.02, 0.5], [L, 8.02, -0.2], [-0.1, 8.02, -0.2]); p.quad(SLAB, [-0.1, 8.02, -0.2], [WING22, 8.02, -0.2], [WING22, 8.02, -1.15], [-0.1, 8.02, -1.15]);
   p.on([-0.82, 1.0], [L, 1.0], slats); p.on([-0.82, -5.0], [-0.82, 1.0], slats);
   // north side of that storey
   p.on([-0.12, -5.05], [-0.12, 0.36], (q, l) => { lime(q, 0, l, -0.5, 6.9, [], 0.7); q.box('metal#8d8d86', 0.55, 1.5, 4.9, 6.6, 0, 0.04); q.detail(0.1, () => { for (let k = 0; k < 17; k++) q.box('#5f605c', 0.6, 1.45, 4.96 + k * 0.095, 4.99 + k * 0.095, 0.04, 0.045); }); });
@@ -296,7 +296,7 @@ function wing22(p: Part, m: Mat, l: number): void {
 }
 /** room of steel and glass on the terrace */
 function room22(p: Part): void {
-  const [x0, x1, z0, z1, y0, y1] = [0.02, WING22 - 0.02, -5.0, -0.06, 8.02, 13.12], glass: Mat = 'glass#46545a';
+  const [x0, x1, z0, z1, y0, y1] = [0.02, WING22 - 0.02, -5.0, -1.1, 8.02, 13.12], glass: Mat = 'glass#46545a';
   const face = (q: Part, l: number, n: number) => { q.flat(glass, 0, l, y0, y1, 0); for (let i = 0; i <= n; i++) q.box(STEEL22, Math.max(0, (i * l) / n - 0.035), Math.min(l, (i * l) / n + 0.035), y0, y1, 0, 0.07); for (const y of [y0 + 0.06, y1 - 1.35, y1 - 0.04]) q.box(STEEL22, 0, l, y - 0.045, y + 0.045, 0, 0.06); q.detail(0.1, () => { for (let i = 0; i < n * 2; i++) q.box('#8b8f8c', ((i + 0.3) * l) / n / 2, ((i + 0.62) * l) / n / 2, y0 + 0.1, y0 + 0.75 + (i % 3) * 0.16, 0.002, 0.006); }); };
   p.on([x0, z1], [x1, z1], (q, l) => face(q, l, 9)); p.on([x0, z0], [x0, z1], (q, l) => face(q, l, 5));
   p.quad('glass#6d7b80', [x0, y1, z1], [x1, y1, z1], [x1, y1 + 0.12, z0], [x0, y1 + 0.12, z0]); for (let i = 0; i <= 9; i++) { const x = x0 + ((x1 - x0) * i) / 9; p.box(STEEL22, x - 0.03, x + 0.03, y1, y1 + 0.13, z0, z1, true); }

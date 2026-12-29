@@ -40,6 +40,24 @@ export function side13(p: Part, L: number, axes: number[]): void {
     p.box(m, x - 0.74, x + 0.74, lo - 0.16, lo, 0, 0.18); hooded(p, m, x, hi + 0.12, 0.8, 0.54, { frieze: 0.28, drop: 0.6, out: 0.34 });
   }
 }
+/** number 13, ground floor to Plankengasse: a shop in a frame of metal, a wide window, a black shop front, two arches of the goldsmith before the corner */
+export function ground13side(p: Part, L: number): void {
+  const wall: Mat = '#cdc4ac', dark: Mat = 'metal#1d1d1f', steel: Mat = 'metal#6f6f6c', gold: Shop = { kind: 'jewelry', from: 15, width: 6, seed: 0.41 };
+  const arches = [16.7, 19.4].map((x): Gap => ({ x, w: 1.75, lo: 0, hi: 2.95, rise: 0.4 })), flat: Gap[] = [{ x: 3.3, w: 5.6, lo: 0, hi: 3.6 }, { x: 8.65, w: 2.8, lo: 0, hi: 2.95 }, { x: 11.45, w: 0.95, lo: 0, hi: 2.75 }, { x: 13.7, w: 3.3, lo: 0, hi: 3.95 }], all = [...flat, ...arches];
+  pierced(p, wall, 0, L, -0.5, 4.15, all, 0.34); plinth(p, '#a9a294', 0, L, 0.55, 0.05, all); p.courses(wall, 0, L, 0.6, 3.8, 0, 0.02, 0.52, all.map((o) => ({ ...o, w: o.w + 0.1 })), 1.4, 0.02);
+  for (const [i, o] of arches.entries()) {
+    const [l, r] = [o.x - o.w / 2, o.x + o.w / 2]; glazed(p, gold, l, r, 0.75, 2.5, -0.3, dark, i + 1); p.box('#a9a294', l, r, -0.5, 0.75, -0.34, -0.2); p.flat('glass#39444a', l, r, 2.45, 3.0, -0.31); p.box(dark, l, r, 2.45, 2.55, -0.32, -0.24);
+    p.prism('#cfc4a6', [[o.x - 0.17, 2.88], [o.x + 0.17, 2.88], [o.x + 0.24, 3.42], [o.x - 0.24, 3.42]], 0, 0.1); glassHood(p, o.x, 2.2, 2.62, 0.8);
+  }
+  for (const x of [15.3, 17.9, 20.5]) { p.box('metal#c9c7c0', x - 0.06, x + 0.06, 3.42, 3.5, 0, 0.42); p.box('lamp#ffe9c4', x - 0.05, x + 0.05, 3.405, 3.42, 0.2, 0.4, true); }
+  // black front with its name board, a dark door beside it
+  p.box(dark, 12.05, 15.35, 2.9, 3.95, -0.34, 0.05); for (const x of [12.05, 15.21]) p.box(dark, x, x + 0.14, 0, 2.9, -0.34, 0.03); glazed(p, { kind: 'jewelry', from: 12, width: 3.4, seed: 0.63 }, 12.19, 15.21, 0.6, 2.9, -0.15, dark, 2); p.box('metal#55534f', 12.19, 15.21, -0.5, 0.62, -0.34, -0.08);
+  p.flat('sash#26241f', 10.97, 11.93, -0.5, 2.75, -0.3); p.box('sash#34302a', 11.07, 11.83, 0.1, 2.05, -0.3, -0.26); p.box('metal#8c7b52', 11.72, 11.77, 0.95, 1.15, -0.26, -0.2);
+  glazed(p, { kind: 'gift', from: 7, width: 3.2, seed: 0.3 }, 7.25, 10.05, 0.3, 2.95, -0.25, steel, 3); p.box('#a9a294', 7.25, 10.05, -0.5, 0.3, -0.34, -0.12);
+  for (const x of [0.4, 6.1]) p.box(steel, x, x + 0.14, 0, 3.72, -0.34, 0.1, true); p.box(steel, 0.4, 6.24, 3.58, 3.74, -0.34, 0.1, true); glazed(p, { kind: 'fashion', from: 0.4, width: 5.8, seed: 0.85 }, 0.54, 6.1, 0.05, 3.58, -0.3, 'metal#3b3936', 4, [2], 0.05);
+  // name of the goldsmith on a plate of glass at the corner
+  p.box('glass#8fa59a', 20.75, 21.3, 0.95, 2.95, 0.05, 0.07); [...'KUNZ'].forEach((c, i) => p.text('#2c4034', c, 21.02, 2.45 - i * 0.44, 0.3, 0.075, 0, 6));
+}
 /** number 13, ground floor to the square: three flat arches for the goldsmith, two black shops */
 export function ground13(p: Part): void {
   const L = 16.3, wall: Mat = '#d5ccb4', key: Mat = '#cfc4a6', dark: Mat = 'metal#1d1d1f', gold: Shop = { kind: 'jewelry', from: 0.6, width: 9, seed: 0.41 };
@@ -858,5 +876,12 @@ export function ground6(p: Part, L: number, gaps: Gap[], fill: Array<'store' | '
       glazed(p, store, l + 0.05, r - 0.05, 0.04, 2.9, z + 0.06, STEEL6, 3, side ? [1] : [], 0.05);
     }
   });
+}
+/** the bays beside the corners towards Kärntner Straße: a wall of frosted glass with the swan, a door with leaves of glass in it, tall letters under the balcony */
+export function swan6(p: Part, x: number, w: number, door: boolean): void {
+  const z = -0.44, grey: Mat = '#59605f', y = 3.62; p.text('metal#d9dad8', 'SWAROVSKI WIEN', x, 7.32, 0.42, 0.02, 0.09, 6.5, true); p.box(STEEL6, x - w / 2, x + w / 2, 7.2, 7.26, -0.02, 0.06, true); p.text(grey, 'SWAROVSKI', x, y - 0.42, 0.36, z, 0.004, 6.5, true);
+  const o: Pt2[][] = [[[-0.36, 0], [0.12, 0], [0.42, 0.24], [0.5, 0.95], [0.2, 0.62], [-0.08, 0.3], [-0.24, 0.22]], [[-0.36, 0], [-0.24, 0.22], [-0.1, 0.5], [-0.12, 0.62], [-0.2, 0.52], [-0.38, 0.2]], [[-0.12, 0.62], [-0.1, 0.5], [-0.02, 0.68], [-0.08, 0.82], [-0.22, 0.88], [-0.18, 0.78]], [[-0.22, 0.88], [-0.18, 0.78], [-0.3, 0.74], [-0.42, 0.6], [-0.32, 0.82]]];
+  for (const g of o) p.prism(grey, g.map(([u, v]): Pt2 => [x + u, y + 0.1 + v]), z, z + 0.004);
+  if (door) { const s: Shop = { kind: 'jewelry', from: x - 1.6, width: 3.2, seed: 0.52 }; glazed(p, s, x - 1.35, x + 1.35, 0.04, 2.95, z + 0.02, 'metal#a19a8c', 3, [1], 0.07); p.box('metal#a19a8c', x - 1.35, x + 1.35, 2.9, 3.02, z, z + 0.14, true); }
 }
 export function sign6(p: Part, x: number): void { p.text('metal#eceae4', 'SWAROVSKI', x, 7.2, 0.38, -0.3, 0.05, 6.6, true); p.text('metal#eceae4', 'KRISTALLWELTEN STORE', x, 6.94, 0.16, -0.3, 0.04, 6.8); p.box('metal#2c3130', x - 1.6, x + 1.6, 6.84, 7.7, -0.42, -0.31, true); }
