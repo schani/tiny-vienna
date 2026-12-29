@@ -9,6 +9,8 @@ import { heaven } from './heaven';
 import { Cumulus, veil } from './cumulus';
 import { costOf, cutUp } from './slices';
 import type { Facade } from './facade';
+import { groundHeight } from '../geometry/terrain';
+import type { Horizon } from './horizon';
 import type { Indoors } from './indoors';
 import { handful } from './handful';
 import { partOf } from './nave';
@@ -259,7 +261,8 @@ export class Stage {
   }
 
   strip(piece: string): void {
-    this.detail.strip(piece);
+    const { near, clear } = this.onFoot;
+    if (this.detail.strip(piece).some((m) => near.includes(m) || clear.includes(m))) this.onFoot.key = '';
   }
 
   /** A picture gets other pixels. `seen`: whether the view shows the difference. */
@@ -838,7 +841,19 @@ export class Stage {
   private readonly close = new THREE.PerspectiveCamera();
   private readonly beyond = new THREE.PerspectiveCamera();
   private readonly outlook = new THREE.PerspectiveCamera();
-  private readonly onFoot = { key: '', near: [] as THREE.Mesh[], far: [] as THREE.Mesh[], small: [] as THREE.Mesh[], clear: [] as THREE.Mesh[] };
+  private readonly onFoot = { key: '', arrived: 0, at: 0, near: [] as THREE.Mesh[], far: [] as THREE.Mesh[], small: [] as THREE.Mesh[], clear: [] as THREE.Mesh[] };
+
+  /** what houses hide from the street; null: nothing */
+  horizon: Horizon | null = null;
+  /** the same as seen from where somebody walks now; null: from above, or out of a door */
+  private behind: Horizon | null = null;
+
+  /** Where people and vehicles show to somebody at `eye`; their shadows fall some metres further. */
+  lifeArea(eye: THREE.Vector3, fx: number, fz: number): Area {
+    const near = this.streetArea(eye, fx, fz), { behind } = this;
+    if (!behind) return near;
+    return (x, z, r) => near(x, z, r) && !behind.hides(x - r - 4, z - r - 4, x + r + 4, z + r + 4, groundHeight(x, z) + 7);
+  }
 
   /** Everything within reach of somebody at `eye` who looks along (fx, fz): large things further away than small ones. */
   streetArea(eye: THREE.Vector3, fx: number, fz: number): Area {
@@ -859,6 +874,7 @@ export class Stage {
   /** Paints the map anew after a walk. */
   leaveStreet(): void {
     this.onFoot.key = '';
+    this.behind = null;
     this.frontState = 'walked';
     // the shadows of the whole city are good enough for a first picture of coarse shapes
     for (const s of this.suns) if (s.r !== WHOLE) s.state = '';
@@ -949,15 +965,17 @@ export class Stage {
       me.key = '';
       return this.gather(-1, null).filter((m) => m.castShadow && !carved(m));
     });
-    const key = `${spot.x} ${spot.z} ${turn.toFixed(2)} ${this.shape} ${detail.arrived()} ${within} ${finer}`;
-    if (key !== me.key) {
-      me.key = key;
+    const key = `${spot.x} ${spot.z} ${turn.toFixed(2)} ${this.shape} ${within} ${finer}`;
+    // after a start or a turn fine shapes come one per frame for a minute; to list the view anew takes longer than to draw it
+    if (key !== me.key || (detail.arrived() !== me.arrived && performance.now() - me.at > 400)) {
+      Object.assign(me, { key, arrived: detail.arrived(), at: performance.now() });
       const ahead = this.streetArea(spot, Math.sin(turn), Math.cos(turn));
       const through = within ? indoors.outlook(spot, 4.5) : ALL;
-      const inside: Area = (x, z, r) => ahead(x, z, r) && through(x, z, r);
-      const nearby = (d: number, within: boolean): Area => (x, z, r, _top, cell) => {
+      const behind = (this.behind = within ? null : this.horizon?.from(spot.x, eye.y, spot.z) ?? null);
+      const inside: Area = (x, z, r, top) => ahead(x, z, r) && through(x, z, r) && !(top !== undefined && behind?.hides(x - r, z - r, x + r, z + r, top));
+      const nearby = (d: number, within: boolean): Area => (x, z, r, top, cell) => {
         const away = Math.hypot(x - spot.x, z - spot.z);
-        return inside(x, z, r) && (cell ? (within ? away - r < d : away + r >= d) : away < d === within);
+        return inside(x, z, r, top) && (cell ? (within ? away - r < d : away + r >= d) : away < d === within);
       };
       this.settle({ zoom: 7.9, azimuth: Math.atan2(e[8], e[10]), elevation: 0.3, target: spot }, finer);
       detail.select({ zoom: 12, sharpness: 60, key, inside });
@@ -972,12 +990,18 @@ export class Stage {
         return near.length();
       };
       const away = new Map<THREE.Object3D, number>();
-      const masses = (list: THREE.Mesh[]) => list.filter((m) => !(m as THREE.InstancedMesh).isInstancedMesh && (reach(m), inside(ball.center.x, ball.center.z, ball.radius)));
+      const masses = (list: THREE.Mesh[]) => list.filter((m) => {
+        if ((m as THREE.InstancedMesh).isInstancedMesh) return false;
+        reach(m);
+        if (!inside(ball.center.x, ball.center.z, ball.radius)) return false;
+        const { boundingBox: b } = m.geometry;
+        return !b || !behind?.hidesBox(box.copy(b).applyMatrix4(m.matrixWorld));
+      });
       // of things that stand about in numbers only those ahead, as long as they are some pixels wide; lights carry further
-      const worth = (glow: boolean): Area => (x, z, r) => {
+      const worth = (glow: boolean): Area => (x, z, r, top) => {
         const dx = x - spot.x, dz = z - spot.z, d = Math.hypot(dx, dz);
         if (d - r > 14 && (dx * Math.sin(turn) + dz * Math.cos(turn) < 0.42 * d - r * 1.3 || d > (glow ? 500 : 60) + 900 * r)) return false;
-        return through(x, z, r);
+        return through(x, z, r) && !(top !== undefined && behind?.hides(x - r, z - r, x + r, z + r, top));
       };
       const glows = (m: THREE.Mesh) => [m.material].flat().some((q) => (q as THREE.MeshStandardMaterial).emissive?.getHex() || (q as THREE.Material).blending !== THREE.NormalBlending || !(q as THREE.MeshStandardMaterial).isMeshStandardMaterial);
       const few = (list: THREE.Mesh[]) => list.flatMap((m) => ((m as THREE.InstancedMesh).isInstancedMesh ? (handful(m as THREE.InstancedMesh, worth(glows(m))) ?? []) : [m]));
@@ -1206,7 +1230,7 @@ const inOrder = () => 0;
 
 const isClear = (m: THREE.Mesh) => (Array.isArray(m.material) ? m.material.some((x) => x.transparent) : m.material.transparent);
 const spheres = new WeakMap<THREE.BufferGeometry, THREE.Sphere>();
-const ball = new THREE.Sphere();
+const ball = new THREE.Sphere(), box = new THREE.Box3();
 /** does a mesh touch part of a picture? */
 function inRegion(layer: Layer, region: { x: number; y: number; w: number; h: number }): (m: THREE.Mesh) => boolean {
   const { camera, w, h } = layer;
