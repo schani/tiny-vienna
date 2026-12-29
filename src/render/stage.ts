@@ -12,6 +12,7 @@ import { handful } from './handful';
 import { partOf } from './nave';
 import type { Welded } from './weld';
 import { breath } from './breath';
+import { Courier } from './courier';
 import { G } from './shading';
 import type { Grid } from '../postprocess/pipeline';
 
@@ -92,6 +93,7 @@ const ALL: Area = () => true;
 
 export class Stage {
   private readonly detail;
+  private readonly courier: Courier;
   private readonly grove;
   /** two take turns close up, so that one can be redrawn while the other is in use; the third covers the whole map */
   private readonly suns: Sun[];
@@ -161,6 +163,7 @@ export class Stage {
     const small = Math.min(window.innerWidth, window.innerHeight) < 600;
     this.detail = createDetail(parts.still, coarseness(), shaper);
     this.grove = createGrove(parts.grove);
+    this.courier = new Courier(renderer);
     const size = small ? 2048 : 4096;
     const newSun = (light: THREE.DirectionalLight): Sun => {
       light.castShadow = true;
@@ -198,14 +201,17 @@ export class Stage {
   /** Another part of the city, already in place among what stands still; `instead` goes. */
   join(part: THREE.Object3D, instead?: THREE.Mesh): void {
     this.detail.take(part);
+    const list: THREE.Mesh[] = [];
+    part.traverse((o) => (o as THREE.Mesh).isMesh && list.push(o as THREE.Mesh));
+    void this.courier.send(list);
     if (instead) this.detail.discard(instead);
     this.touch('shape');
   }
 
-  /** The fine shapes of a piece have come. `seen`: it is in view. */
-  furnish(piece: string, fine: Welded[], seen: boolean): void {
-    this.detail.furnish(piece, fine);
-    if (seen) this.fine++;
+  /** The fine shapes of a piece have come. `seen`: whether it is in view. */
+  async furnish(piece: string, fine: Welded[], seen: () => boolean): Promise<void> {
+    await this.detail.furnish(piece, fine, (meshes) => this.courier.send(meshes));
+    if (seen()) this.fine++;
   }
 
   strip(piece: string): void {

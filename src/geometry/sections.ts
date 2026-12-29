@@ -75,7 +75,7 @@ function round(points: Array<[number, number]>): { x: number; z: number; reach: 
 export interface Host {
   /** puts a part in its place */
   land: (section: Section, built: Built, group: THREE.Group, materials: THREE.Material[]) => void;
-  furnish: (piece: string, fine: Fine, seen: boolean) => void;
+  furnish: (piece: string, fine: Fine, seen: () => boolean) => Promise<void>;
   strip: (piece: string) => void;
   /** the view, and where it is heading */
   views: () => View[];
@@ -170,8 +170,8 @@ export class Sections {
   private order(s: Section): number {
     if (s.work.kind === 'shops') return -2;
     if (s.work.id === 'ground' || s.work.kind === 'furniture') return -1;
-    // people come once the houses in view stand
-    if (s.work.kind === 'walk') return 1500;
+    // people and traffic take the page a while to set up: it has time for that while the houses are built
+    if (s.work.kind === 'walk') return 0;
     const [now, ...next] = this.host.views();
     const far = Math.hypot(s.x - now.x, s.z - now.z);
     if (now.area(s.x, s.z, s.reach)) return far;
@@ -229,8 +229,8 @@ export class Sections {
       return;
     }
     await this.turn();
+    await this.host.furnish(p.key, fine, () => this.host.views()[0].area(p.x, p.z, p.r));
     p.state = 'here';
-    this.host.furnish(p.key, fine, this.host.views()[0].area(p.x, p.z, p.r));
   }
 
   private readonly again = new Set<Section>();

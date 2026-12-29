@@ -37,8 +37,8 @@ export interface Detail {
   select: (v: DetailView) => void;
   /** Another part of the city, in place: its shapes are finished, and the fine ones may still be to come. */
   take: (root: THREE.Object3D) => void;
-  /** The fine shapes of a piece have come, in the order of its meshes. */
-  furnish: (piece: string, fine: Welded[]) => void;
+  /** The fine shapes of a piece have come, in the order of its meshes; `send` may take a while. */
+  furnish: (piece: string, fine: Welded[], send: (meshes: THREE.Mesh[]) => Promise<void>) => Promise<void>;
   /** Lets go of the fine shapes of a piece; the coarse ones stand in for them. */
   strip: (piece: string) => void;
   /** Takes a mesh away for good. */
@@ -344,9 +344,11 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
         splits.push(s);
       }
     },
-    furnish(piece, fine) {
+    async furnish(piece, fine, send) {
+      const ready = (pieces.get(piece) ?? []).flatMap((s, i) => [[s, made(s, fine[i], s.plan!)] as const]);
+      await send(ready.flatMap(([s, shapes]) => shapes.map((g) => new THREE.Mesh(g, s.mesh.material))));
       arrivals++;
-      pieces.get(piece)?.forEach((s, i) => !s.near.length && show(s, made(s, fine[i], s.plan!)));
+      for (const [s, shapes] of ready) if (!s.near.length) show(s, shapes);
     },
     strip(piece) {
       arrivals++;
