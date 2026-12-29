@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { edgeDepth, GROWTH, OUTLINE_BOX } from '../../outline';
 import { breath, due } from '../../render/breath';
 import type { Pt2 } from '../../types';
+import { loadBelow } from '../below';
 import { groundHeight, standingLift } from '../terrain';
 import { meetsWall, terraceWay } from '../terrace';
 import { BodyMesh, P, POSE, setBodyClock, WEAR, wears } from './bodyMesh';
@@ -12,6 +13,7 @@ import { BLOCK, GRASS, KEEP_OUT, PARKED, ROAD, TRACK, WATER, polyline, sampleAt,
 import { lifeView, pick, rng } from './kit';
 import type { Road } from './road';
 import type { Mover, TrafficData } from './types';
+import { Under } from './under';
 import { hex, outfit, UMBRELLAS, type Role, type Season } from './wardrobe';
 import { hands, TOP_SPEED, Walker, type GestureName } from './walker';
 
@@ -35,8 +37,11 @@ interface WEdge {
   bands: Float32Array;
   ns: number;
   weight: number;
+  /** on a quay, through a subway or over a bastion, stairs included */
+  low: boolean;
 }
 
+const HALL: Pt2 = [-608, -876];
 type Mode = 'route' | 'follow' | 'stand' | 'potter' | 'stroll';
 
 interface Agent {
@@ -57,6 +62,8 @@ interface Agent {
   edge: number;
   dist: number;
   dir: number;
+  /** off the level of the streets */
+  low: boolean;
   /** place across the way, 0..1, and side of the road */
   u: number;
   side: number;
@@ -116,8 +123,10 @@ export interface Crowd {
   counts: () => Record<string, number>;
   dogs: () => ReadonlyArray<{ x: number; z: number; yaw: number; size: number }>;
   occupied: (x: number, z: number, r: number, t?: number) => boolean;
+  /** may one stand there, on the street or off it? */
+  open: (low: boolean, x: number, z: number, mask?: number) => boolean;
   /** everyone, for checks */
-  people: () => ReadonlyArray<{ w: Walker; mode: Mode; shown: boolean }>;
+  people: () => ReadonlyArray<{ w: Walker; mode: Mode; low: boolean; shown: boolean }>;
 }
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -145,10 +154,14 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   });
 
   // ---- ways ----
+  await loadBelow();
+  const under = new Under(grid);
+  type Ground = Pick<WalkGrid, 'get' | 'free'>;
+  const on = (low: boolean): Ground => (low ? under : grid);
   const s = { x: 0, z: 0, fx: 0, fz: 0 };
-  const march = (x: number, z: number, rx: number, rz: number, from: number, max: number): number => {
+  const march = (g: Ground, x: number, z: number, rx: number, rz: number, from: number, max: number): number => {
     let d = from;
-    while (d < max && grid.free(x + rx * d, z + rz * d)) d += 0.5;
+    while (d < max && g.free(x + rx * d, z + rz * d)) d += 0.5;
     return d;
   };
   const roadEdge = (x: number, z: number, rx: number, rz: number): number => {
@@ -157,14 +170,16 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     return d;
   };
   /** not up or down a terrace wall */
-  const level = (x: number, z: number, x1: number, z1: number) => Math.abs(grid.height(x, z) - grid.height(x1, z1)) < 1;
-  const firstFree = (x: number, z: number, rx: number, rz: number): number => {
-    for (let d = 0; d < 12; d += 0.5) if (grid.free(x + rx * d, z + rz * d) && level(x, z, x + rx * d, z + rz * d)) return d;
+  const level = (low: boolean, x: number, z: number, x1: number, z1: number) =>
+    low ? Math.abs(under.floor(x, z) - under.floor(x1, z1)) < 0.5 : Math.abs(grid.height(x, z) - grid.height(x1, z1)) < 1;
+  const firstFree = (low: boolean, x: number, z: number, rx: number, rz: number): number => {
+    for (let d = 0; d < 12; d += 0.5) if (on(low).free(x + rx * d, z + rz * d) && level(low, x, z, x + rx * d, z + rz * d)) return d;
     return -1;
   };
   const edges: WEdge[] = [];
   const adj: Array<Array<[number, number]>> = T.walkNodes.map(() => []);
-  for (const [a, b, kind, , dens, pts] of T.walkEdges) {
+  for (const [a, b, kind, , dens, pts, off] of T.walkEdges) {
+    const low = off === 1, g = on(low);
     if (due()) await breath();
     const line = polyline(pts as Pt2[]);
     if (line.len < 0.5 || meetsWall(pts as Pt2[])) continue;
@@ -181,7 +196,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
         wsum += 2 * w;
       } else if (kind === 1) {
         const rs = roadEdge(s.x, s.z, rx, rz), ls = roadEdge(s.x, s.z, -rx, -rz);
-        const rf = march(s.x, s.z, rx, rz, rs, rs + 4.5) - rs, lf = march(s.x, s.z, -rx, -rz, ls, ls + 4.5) - ls;
+        const rf = march(g, s.x, s.z, rx, rz, rs, rs + 4.5) - rs, lf = march(g, s.x, s.z, -rx, -rz, ls, ls + 4.5) - ls;
         bands[k * 4] = rf > 0.8 ? rs + 0.3 : NaN;
         bands[k * 4 + 1] = rf > 0.8 ? rs + rf - 0.35 : NaN;
         bands[k * 4 + 2] = lf > 0.8 ? ls + 0.3 : NaN;
@@ -190,8 +205,8 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       } else {
         // free run on each side, past any furniture or monument on the middle line
         const cap = dens >= 10 ? 32 : dens >= 4 ? 17 : 6;
-        const rs = firstFree(s.x, s.z, rx, rz), ls = firstFree(s.x, s.z, -rx, -rz);
-        const rf = rs < 0 ? 0 : march(s.x, s.z, rx, rz, rs, rs + cap) - rs, lf = ls < 0 ? 0 : march(s.x, s.z, -rx, -rz, ls, ls + cap) - ls;
+        const rs = firstFree(low, s.x, s.z, rx, rz), ls = firstFree(low, s.x, s.z, -rx, -rz);
+        const rf = rs < 0 ? 0 : march(g, s.x, s.z, rx, rz, rs, rs + cap) - rs, lf = ls < 0 ? 0 : march(g, s.x, s.z, -rx, -rz, ls, ls + cap) - ls;
         bands[k * 4] = rf > 0.7 ? rs + (rs > 0 ? 0.35 : 0) : NaN;
         bands[k * 4 + 1] = rf > 0.7 ? rs + rf - 0.4 : NaN;
         bands[k * 4 + 2] = lf > 0.7 ? ls + (ls > 0 ? 0.35 : 0) : NaN;
@@ -204,14 +219,16 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     if (!raised) {
       for (let d = 0; d <= line.len; d += 0.5) {
         sampleAt(line, d, s);
-        const walled = grid.get(s.x, s.z) & BLOCK && ![-4, -3, -2, -1, 1, 2, 3, 4].some((o) => grid.free(s.x - s.fz * o, s.z + s.fx * o));
+        const walled = g.get(s.x, s.z) & BLOCK && ![-4, -3, -2, -1, 1, 2, 3, 4].some((o) => g.free(s.x - s.fz * o, s.z + s.fx * o));
         shut = walled ? shut + 0.5 : 0;
         worst = Math.max(worst, shut);
       }
     }
     if (worst >= 2) continue;
     const idx = edges.length;
-    edges.push({ a, b, road: kind === 1 && !raised, dens, line, bands, ns, weight: dens * Math.max(1.2, wsum / ns) });
+    // everybody changes trams in the hall of the Schottentor
+    const rush = low && Math.hypot(pts[0][0] - HALL[0], pts[0][1] - HALL[1]) < 75 ? 3 : 1;
+    edges.push({ a, b, road: kind === 1 && !raised, dens, line, bands, ns, weight: rush * dens * Math.max(1.2, wsum / ns), low });
     adj[a].push([idx, 1]);
     adj[b].push([idx, -1]);
   }
@@ -264,7 +281,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       for (const sg of k ? [-1, 1] : [1]) {
         const l = lat + sg * k * 0.5;
         const x = s.x - s.fz * l, z = s.z + s.fx * l;
-        if (grid.free(x, z) && level(s.x, s.z, x, z)) {
+        if (on(e.low).free(x, z) && level(e.low, s.x, s.z, x, z)) {
           ag.tx = x;
           ag.tz = z;
           return true;
@@ -280,7 +297,8 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       ag.dir = -ag.dir;
       return;
     }
-    const weight = (i: number) => edges[i].weight ** (ag.role === 'guide' ? 2 : 1);
+    // groups are led along the streets
+    const weight = (i: number) => (ag.role === 'guide' && edges[i].low ? 0 : edges[i].weight ** (ag.role === 'guide' ? 2 : 1));
     let t = 0;
     for (const [i] of opts) if (i !== ag.edge) t += weight(i);
     t *= R();
@@ -323,11 +341,11 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     return c;
   };
   /** 0 free, 1 over a road, 2 blocked */
-  const between = (ax: number, az: number, bx: number, bz: number): 0 | 1 | 2 => {
+  const between = (ax: number, az: number, bx: number, bz: number, g: Ground = grid): 0 | 1 | 2 => {
     const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.4);
     let seen: 0 | 1 | 2 = 0;
     for (let k = 1; k < n; k++) {
-      const c = grid.get(ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n);
+      const c = g.get(ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n);
       if (c & SOLID) return 2;
       if (c & (ROAD | TRACK)) seen = 1;
     }
@@ -388,7 +406,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     w.z = z;
     w.yaw = R() * 6.283 - Math.PI;
     const ag: Agent = {
-      w, mode, role, seed: 1 + Math.floor(R() * 2 ** 30), pace: 1.3, mask: 0, night: false, share: R(), guest: false, rest: 'free', edge: 0, dist: 0, dir: 1, u: R(), side: R() < 0.5 ? 1 : -1, pauseAt: -1,
+      w, mode, role, seed: 1 + Math.floor(R() * 2 ** 30), pace: 1.3, mask: 0, night: false, share: R(), guest: false, rest: 'free', edge: 0, dist: 0, dir: 1, low: false, u: R(), side: R() < 0.5 ? 1 : -1, pauseAt: -1,
       toYaw: 0, want: 0, clear: 9, tx: x, tz: z, cross: 0, waited: 0, pause: 0, faceYaw: 0, best: Infinity, stuck: 0, bias: 0, biasFor: 0, leader: -1, rank: 0, trail: [], talk: false, zone: -1, ax: x, az: z, radius: 0, dog: -1,
     };
     ag.faceYaw = ag.toYaw = w.yaw;
@@ -413,6 +431,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       if (!place(ag) || (hidden && lifeView.inside(ag.tx, ag.tz, 4))) continue;
       ag.w.x = ag.tx;
       ag.w.z = ag.tz;
+      ag.low = edges[ag.edge].low;
       ag.w.yaw = Math.atan2(s.fx * ag.dir, s.fz * ag.dir);
       ag.w.speed = ag.pace * 0.9;
       ag.w.forget();
@@ -504,6 +523,8 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       const ag = stay(adult(), 'street', x, z, yaw, opts.night);
       if (!ag || kind === 'person') return;
       ag.w.seat = 0.56;
+      // a bench on a quay
+      ag.low = opts.floor === undefined && Math.abs(under.floor(x, z) - 0.2 - groundHeight(x, z)) > 0.6 && !under.covered(x, z);
       ag.w.y = opts.floor === undefined ? 0 : opts.floor - 0.2;
       ag.w.legsOut = 0.4 + R() * 0.1;
       ag.guest = opts.floor !== undefined;
@@ -617,34 +638,36 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   };
 
   /** metres of free ground from (x, z) towards `yaw`, up to `max` */
-  const run = (x: number, z: number, yaw: number, mask: number, max: number): number => {
+  const run = (x: number, z: number, yaw: number, mask: number, max: number, g: Ground = grid): number => {
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
-    for (let d = 0.3; d <= max; d += 0.3) if (!grid.free(x + fx * d, z + fz * d, mask)) return d - 0.3;
+    for (let d = 0.3; d <= max; d += 0.3) if (!g.free(x + fx * d, z + fz * d, mask)) return d - 0.3;
     return max;
   };
   /** the nearest place to stand for someone who is in the midst of something */
-  const wayOut = (x: number, z: number): Pt2 | null => {
+  const wayOut = (x: number, z: number, g: Ground): Pt2 | null => {
     for (let r = 0.5; r <= 4; r += 0.5)
       for (let k = 0; k < 16; k++) {
         const a = (k * Math.PI) / 8, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
-        if (grid.free(px, pz, SOLID)) return [px + Math.sin(a) * 0.4, pz + Math.cos(a) * 0.4];
+        if (g.free(px, pz, SOLID)) return [px + Math.sin(a) * 0.4, pz + Math.cos(a) * 0.4];
       }
     return null;
   };
+  /** off the streets: no step off the side of a flight of stairs */
+  const flat = (x: number, z: number, x1: number, z1: number) => Math.abs(under.floor(x, z) - under.floor(x1, z1)) < 0.6;
   /** a step; whatever is solid stops it, or lets it slide along */
   const move = (ag: Agent, dt: number): void => {
-    const { w } = ag, { x, z } = w;
+    const { w } = ag, { x, z } = w, g = on(ag.low), road = ag.low ? undefined : wheels;
     w.move(ag.toYaw, ag.want, ag.clear, dt);
-    if (wheels?.on(x, z)) {
+    if (road?.on(x, z)) {
       // the tail of something long has swung out to here: quickly out of its way
-      const away = wheels.aside(x, z);
+      const away = road.aside(x, z);
       if (away === null) return;
       const m = 2.4 * dt, ox = x + Math.sin(away) * m, oz = z + Math.cos(away) * m;
       if (grid.free(ox, oz, SOLID)) [w.x, w.z] = [ox, oz];
       return;
     }
-    const open = (px: number, pz: number) => grid.free(px, pz, SOLID) && !wheels?.on(px, pz);
-    if (open(w.x, w.z) || !grid.free(x, z, SOLID)) return;
+    const open = (px: number, pz: number) => g.free(px, pz, SOLID) && !road?.on(px, pz) && (!ag.low || flat(x, z, px, pz));
+    if (open(w.x, w.z) || !g.free(x, z, SOLID)) return;
     if (open(w.x, z)) w.z = z;
     else if (open(x, w.z)) w.x = x;
     else [w.x, w.z] = [x, z];
@@ -652,7 +675,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   };
   /** nobody stands inside somebody else: a small step away from each other */
   const apart = (i: number, dt: number): void => {
-    const { w } = agents[i], c0 = cellOf(w.x, w.z);
+    const { w, low } = agents[i], c0 = cellOf(w.x, w.z);
     if (c0 < 0) return;
     let mx = 0, mz = 0;
     for (let dj = -HW; dj <= HW; dj += HW)
@@ -660,7 +683,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
         for (let j = head[c0 + dj + di]; j >= 0; j = next[j]) {
           if (j === i) continue;
           const o = agents[j].w, dx = w.x - o.x, dz = w.z - o.z, d = Math.hypot(dx, dz);
-          if (d >= ELBOWS || o.here <= 0) continue;
+          if (d >= ELBOWS || o.here <= 0 || agents[j].low !== low) continue;
           // exactly in one place: each their own way
           const [ux, uz] = d > 0.02 ? [dx / d, dz / d] : [Math.sin(i), Math.cos(i)], k = o.seat ? 1 : 0.5;
           mx += ux * (ELBOWS - d) * k;
@@ -669,7 +692,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     const m = Math.hypot(mx, mz);
     if (m < 0.01) return;
     const k = Math.min(1, (0.9 * dt) / m), x = w.x + mx * k, z = w.z + mz * k;
-    if (grid.free(x, z, SOLID) && !wheels?.on(x, z)) [w.x, w.z] = [x, z];
+    if (on(low).free(x, z, SOLID) && (low ? flat(w.x, w.z, x, z) : !wheels?.on(x, z))) [w.x, w.z] = [x, z];
   };
   /** metres between the middles of two people side by side */
   const ELBOWS = 0.56;
@@ -677,11 +700,11 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
 
   /** Sets out towards (tx, tz): round people and furniture, no faster than `pace`. `stop`: come to rest there. */
   const steer = (i: number, tx: number, tz: number, pace: number, stop: boolean, mask: number, dt: number): void => {
-    const ag = agents[i], { w } = ag;
+    const ag = agents[i], { w } = ag, g = on(ag.low);
     // on a carriageway already: whatever stands there is in the way all the same
-    if (mask !== SOLID && !grid.free(w.x, w.z, mask)) mask = SOLID;
-    if (!grid.free(w.x, w.z, SOLID)) {
-      const out = wayOut(w.x, w.z);
+    if (mask !== SOLID && !g.free(w.x, w.z, mask)) mask = SOLID;
+    if (!g.free(w.x, w.z, SOLID)) {
+      const out = wayOut(w.x, w.z, g);
       if (out) {
         [tx, tz] = out;
         stop = false;
@@ -690,17 +713,17 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     const dx = tx - w.x, dz = tz - w.z, d = Math.hypot(dx, dz);
     let yaw = d > 0.05 ? Math.atan2(dx, dz) : w.yaw;
     let want = stop ? Math.min(pace, Math.sqrt(1.1 * Math.max(0, d - 0.12))) : pace;
-    const inside = !grid.free(w.x, w.z, mask);
+    const inside = !g.free(w.x, w.z, mask);
     let clear = 9;
     if (!inside) {
       const need = Math.min(1.5, d);
-      let best = run(w.x, w.z, yaw, mask, need);
+      let best = run(w.x, w.z, yaw, mask, need, g);
       if (best < need - 0.31) {
         let to = yaw;
         const first = ag.bias || (i & 1 ? 1 : -1);
         search: for (const o of DETOURS) {
           for (const sg of [first, -first]) {
-            const free = run(w.x, w.z, yaw + o * sg, mask, 1.2);
+            const free = run(w.x, w.z, yaw + o * sg, mask, 1.2, g);
             if (free > best + 0.2) {
               best = free;
               to = yaw + o * sg;
@@ -725,7 +748,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       for (let dj = -HW; dj <= HW; dj += HW) {
         for (let di = -1; di <= 1; di++) {
           for (let j = head[c0 + dj + di]; j >= 0; j = next[j]) {
-            if (j === i) continue;
+            if (j === i || agents[j].low !== ag.low) continue;
             const o = agents[j].w;
             const ovx = o.speed && Math.sin(o.yaw) * o.speed, ovz = o.speed && Math.cos(o.yaw) * o.speed;
             const late = lifeView.lod === 2 ? now - last[j] : 0;
@@ -746,14 +769,14 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       }
       if (aside) {
         const to = yaw + Math.max(-1.1, Math.min(1.1, aside));
-        if (inside || run(w.x, w.z, to, mask, 0.9) >= 0.6) yaw = to;
+        if (inside || run(w.x, w.z, to, mask, 0.9, g) >= 0.6) yaw = to;
       }
     }
     if (!inside) {
-      const free = run(w.x, w.z, w.yaw, mask, 0.9);
+      const free = run(w.x, w.z, w.yaw, mask, 0.9, g);
       if (free < 0.9) clear = free;
     }
-    if (want > 0.05 && [0.5, 0.9].some((m) => wheels?.bars(w.x, w.z, w.x + Math.sin(yaw) * m, w.z + Math.cos(yaw) * m))) want = clear = 0;
+    if (!ag.low && want > 0.05 && [0.5, 0.9].some((m) => wheels?.bars(w.x, w.z, w.x + Math.sin(yaw) * m, w.z + Math.cos(yaw) * m))) want = clear = 0;
     ag.toYaw = yaw;
     ag.want = want;
     ag.clear = clear;
@@ -788,6 +811,9 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   /** true while on the way */
   const route = (i: number, dt: number): boolean => {
     const ag = agents[i], { w } = ag;
+    // from one level to the other where the stairs end
+    if (edges[ag.edge].low !== ag.low && under.meets(w.x, w.z)) ag.low = !ag.low;
+    const g = on(ag.low);
     if (ag.pause > 0 && ag.cross === 0) {
       ag.pause -= dt;
       stand(ag, ag.faceYaw);
@@ -800,16 +826,24 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
         if (!onward(ag, 0.3)) return true;
         if (place(ag)) gap = Math.hypot(ag.tx - w.x, ag.tz - w.z);
       }
-      if (between(w.x, w.z, ag.tx, ag.tz) === 1) {
+      if (between(w.x, w.z, ag.tx, ag.tz, g) === 1) {
         ag.cross = 1;
         ag.waited = 0;
       }
     }
+    if (edges[ag.edge].low && !ag.low) {
+      // first of all to the top of the stairs
+      const { pts } = edges[ag.edge].line;
+      [ag.tx, ag.tz] = ag.dist < edges[ag.edge].line.len / 2 ? pts[0] : pts[pts.length - 1];
+      gap = Math.hypot(ag.tx - w.x, ag.tz - w.z);
+    }
     // to the kerb, a look, across
     let mask = KEEP_OUT, pace = ag.pace;
+    // step by step on stairs
+    if (ag.low && Math.abs(under.floor(w.x + Math.sin(w.yaw) * 0.6, w.z + Math.cos(w.yaw) * 0.6) - under.floor(w.x, w.z)) > 0.12) pace *= 0.55;
     if (ag.cross) {
       const ahead = Math.atan2(ag.tx - w.x, ag.tz - w.z);
-      const kerb = grid.free(w.x, w.z) && run(w.x, w.z, ahead, KEEP_OUT, 0.9) < 0.6;
+      const kerb = g.free(w.x, w.z) && run(w.x, w.z, ahead, KEEP_OUT, 0.9, g) < 0.6;
       if (ag.cross === 1) {
         if (kerb) {
           ag.waited += dt;
@@ -818,12 +852,12 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
             stand(ag, ahead);
             return false;
           }
-        } else if (!grid.free(w.x, w.z)) ag.cross = 2;
+        } else if (!g.free(w.x, w.z)) ag.cross = 2;
       }
       if (ag.cross === 2) {
         mask = SOLID;
         pace = Math.max(pace, 1.25);
-        if (gap < 0.6 || (grid.free(w.x, w.z) && between(w.x, w.z, ag.tx, ag.tz) === 0)) ag.cross = 0;
+        if (gap < 0.6 || (g.free(w.x, w.z) && between(w.x, w.z, ag.tx, ag.tz, g) === 0)) ag.cross = 0;
       }
     }
     steer(i, ag.tx, ag.tz, pace, false, mask, dt);
@@ -950,21 +984,30 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     return y + (y > 1 ? standingLift(x, y, z) : groundHeight(x, z));
   };
   const street = (x: number, z: number) => 0.2 + groundHeight(x, z);
+  /** a foot beside a flight of stairs stays on the flight */
+  const lower = (b: { x: number; z: number }) => {
+    const about = under.floor(b.x, b.z);
+    return (x: number, z: number) => {
+      const y = under.floor(x, z);
+      return Math.abs(y - about) < 0.6 ? y : about;
+    };
+  };
 
   /** `dt` seconds have passed; from `afar` the shader does the walking for about as long again */
-  const walkDog = (dog: Dog, w: Walker, dt: number, afar: boolean): void => {
+  const walkDog = (dog: Dog, { w, low }: Agent, dt: number, afar: boolean): void => {
+    const underfoot = low ? lower(w) : ground;
     const { mesh, legs } = dog, { p } = mesh, o = dog.slot * POSE;
     if (dog.glides) {
       advance(dog, dog.glide, 0);
       if (!afar) {
-        giveFeet(dog, dog.glide, dog.feet, legs, dog.size, ground);
+        giveFeet(dog, dog.glide, dog.feet, legs, dog.size, underfoot);
         dog.glides = false;
       }
     }
     // at heel on the left, a little ahead
     const fx = Math.sin(w.yaw), fz = Math.cos(w.yaw);
     let x = w.x - fz * 0.62 + fx * 0.35, z = w.z + fx * 0.62 + fz * 0.35;
-    if (!grid.free(x, z, SOLID)) [x, z] = [w.x - fx * 0.7, w.z - fz * 0.7];
+    if (!on(low).free(x, z, SOLID)) [x, z] = [w.x - fx * 0.7, w.z - fz * 0.7];
     const dx = x - dog.x, dz = z - dog.z, d = Math.hypot(dx, dz);
     if (d > 4) Object.assign(dog, { x, z, yaw: w.yaw, speed: w.speed, turn: 0, settled: false, glides: false });
     else {
@@ -985,14 +1028,14 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       const step = stepLength(dog.speed, legs.hip * dog.size);
       if (!dog.glides) takeFeet(dog, dog.glide, dog.settled ? dog.feet : null, step, 0);
       aim(dog, dog.glide, step, 0);
-    } else if (dog.glides) giveFeet(dog, dog.glide, dog.feet, legs, dog.size, ground);
-    else if (!dog.settled) setFeet(dog.feet, dog, legs, dog.size, ground, 0.1);
-    if (!glides) stepFeet(dog.feet, dog, legs, dog.size, dt, ground);
+    } else if (dog.glides) giveFeet(dog, dog.glide, dog.feet, legs, dog.size, underfoot);
+    else if (!dog.settled) setFeet(dog.feet, dog, legs, dog.size, underfoot, 0.1);
+    if (!glides) stepFeet(dog.feet, dog, legs, dog.size, dt, underfoot);
     dog.settled = true;
     dog.glides = glides;
     dog.clock += dt;
     p[o] = dog.x;
-    p[o + 1] = glides ? ground(dog.x, dog.z) : dog.feet.ground;
+    p[o + 1] = glides ? underfoot(dog.x, dog.z) : dog.feet.ground;
     p[o + 2] = dog.z;
     p[o + P.SCALE] = dog.size;
     p[o + P.SIN] = Math.sin(dog.yaw);
@@ -1038,6 +1081,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     const dx = x - w.x, dz = z - w.z;
     if (dx * dx + dz * dz < 1e-4) return true;
     if (lifeView.inside(x, z, 3)) return false;
+    if (ag.mode === 'route') ag.low = edges[ag.edge].low;
     w.x = x;
     w.z = z;
     w.yaw = Math.atan2(dx, dz);
@@ -1068,7 +1112,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       if (ag.rest !== 'photo' && R() < dt * 0.03) ag.faceYaw = wrap(ag.faceYaw + (R() - 0.5) * 1.2);
       stand(ag, ag.faceYaw);
     }
-    const away = (ag.cross === 2 && ag.want > 0.05) || w.seat ? null : wheels?.aside(w.x, w.z) ?? null;
+    const away = (ag.cross === 2 && ag.want > 0.05) || w.seat || ag.low ? null : wheels?.aside(w.x, w.z) ?? null;
     if (away !== null && run(w.x, w.z, away, SOLID, 0.6) >= 0.5 && !wheels!.bars(w.x, w.z, w.x + Math.sin(away) * 0.9, w.z + Math.cos(away) * 0.9)) {
       ag.toYaw = away;
       ag.want = 1;
@@ -1104,7 +1148,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     vanish(i);
     return false;
   };
-  const heightFor = (w: Walker) => (w.y === null ? ground : street);
+  const heightFor = ({ w, low }: Agent) => (low ? lower(w) : w.y === null ? ground : street);
 
   /** From afar: catches up with the picture, looks round and leaves the next `ahead` seconds to the shader. */
   const step = (i: number, ahead: number): void => {
@@ -1118,16 +1162,16 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     pz[i] = w.z;
     if (ag.role === 'guide') leave(ag);
     if (!fade(i, dt)) return;
-    const walks = w.walkOn(ag.toYaw, ag.want, ag.clear, ahead, heightFor(w));
+    const walks = w.walkOn(ag.toYaw, ag.want, ag.clear, ahead, heightFor(ag));
     busyFeet[i] = walks ? 0 : 1;
     acted[i] = now;
     if (!walks) {
-      w.land(heightFor(w));
-      w.show(0, heightFor(w));
+      w.land(heightFor(ag));
+      w.show(0, heightFor(ag));
     }
     w.mesh.put(w.slot);
     w.mesh.liven(w.slot, !walks);
-    if (ag.dog >= 0) walkDog(dogs[ag.dog], w, dt, true);
+    if (ag.dog >= 0) walkDog(dogs[ag.dog], ag, dt, true);
   };
 
   const update = (dt: number): void => {
@@ -1204,14 +1248,14 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
         acted[i] = now;
         move(ag, dt);
         if (ag.clear < 9) ag.clear = Math.max(0, ag.clear - w.speed * dt);
-        w.show(dt, heightFor(w));
+        w.show(dt, heightFor(ag));
         w.mesh.put(w.slot);
         if (!w.rests) continue;
         busyFeet[i] = 0;
         w.mesh.liven(w.slot, false);
         continue;
       }
-      const moved = w.land(heightFor(w));
+      const moved = w.land(heightFor(ag));
       const since = now - last[i];
       if (since >= THINK) {
         think(i, since);
@@ -1227,9 +1271,9 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
         pz[i] = w.z;
       }
       if (!fade(i, frame)) continue;
-      w.show(moved ? 0 : frame, heightFor(w));
+      w.show(moved ? 0 : frame, heightFor(ag));
       w.mesh.put(w.slot);
-      if (ag.dog >= 0) walkDog(dogs[ag.dog], w, moved ? 0 : frame, false);
+      if (ag.dog >= 0) walkDog(dogs[ag.dog], ag, moved ? 0 : frame, false);
     }
     if (afar) {
       // figure after figure, so that their poses lie side by side for the graphics card
@@ -1264,9 +1308,10 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       agents.forEach(dress);
     },
     addStatic,
+    open: (low, x, z, mask) => on(low).free(x, z, mask),
     counts: () => ({ ...counts, total: agents.length }),
     dogs: () => dogs,
-    people: () => agents.map((a) => ({ w: a.w, mode: a.mode, shown: visible(a) })),
+    people: () => agents.map((a) => ({ w: a.w, mode: a.mode, low: a.low, shown: visible(a) })),
     occupied: (x, z, r, t = 0) => {
       const c0 = cellOf(x, z), reach = t > 1 ? 2 : 1;
       if (c0 < 0) return false;
@@ -1274,6 +1319,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
         for (let di = -reach; di <= reach; di++)
           for (let j = head[c0 + dj * HW + di] ?? -1; j >= 0; j = next[j]) {
             const o = agents[j].w, dx = o.x - x, dz = o.z - z;
+            if (agents[j].low) continue;
             if (t ? Math.hypot(dx, dz) < r : Math.abs(dx) < r && Math.abs(dz) < r) return true;
             if (!t || o.speed < 0.2 || Math.hypot(dx, dz) > r + 0.25 + o.speed * t || (agents[j].cross !== 2 && grid.free(o.x, o.z))) continue;
             const vx = Math.sin(o.yaw) * o.speed, vz = Math.cos(o.yaw) * o.speed;

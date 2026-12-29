@@ -1,0 +1,10 @@
+{
+  "title": "Urania",
+  "kicker": "Max Fabiani, 1909–1910",
+  "about": "Educational institute with a public observatory, built to plans by Max Fabiani where the Wien river meets the Danube Canal and opened in 1910. Bombed in 1944, the building and its dome were restored after the war, and the observatory opened again in 1957. The round front hall with the cinema entrance and the café over the canal were added in the rebuilding completed in 2004.",
+  "at": [1026, -605],
+  "reach": 52,
+  "replaces": ["context-3143", "context-3144", "context-3145", "context-3146", "context-3147", "context-3148", "context-3149", "context-3150", "context-3151", "context-3152"],
+  "lit": -0.7,
+  "view": { "x": 1022, "z": -606, "zoom": 4.6, "azimuth": 318, "tilt": 24 }
+}

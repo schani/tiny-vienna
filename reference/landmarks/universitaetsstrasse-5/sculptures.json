@@ -1,0 +1,70 @@
+[
+ {
+  "id": "atlas-1",
+  "subject": "Atlas as a half figure on a tapering pillar, carries the bay window",
+  "sculptor": "not established",
+  "x": -853.53,
+  "z": -888.19,
+  "y": 4.95,
+  "yaw": 168.1,
+  "height": 1.7,
+  "material": "ochre stone",
+  "photos": [
+   "0ba03962.jpg",
+   "f726114c.jpg",
+   "02340078.jpg"
+  ],
+  "note": "the pillars behind them are built"
+ },
+ {
+  "id": "atlas-2",
+  "subject": "Atlas as a half figure on a tapering pillar, carries the bay window",
+  "sculptor": "not established",
+  "x": -854.51,
+  "z": -888.39,
+  "y": 4.95,
+  "yaw": 168.1,
+  "height": 1.7,
+  "material": "ochre stone",
+  "photos": [
+   "0ba03962.jpg",
+   "f726114c.jpg",
+   "02340078.jpg"
+  ],
+  "note": "the pillars behind them are built"
+ },
+ {
+  "id": "atlas-3",
+  "subject": "Atlas as a half figure on a tapering pillar, carries the bay window",
+  "sculptor": "not established",
+  "x": -856.43,
+  "z": -888.8,
+  "y": 4.95,
+  "yaw": 168.1,
+  "height": 1.7,
+  "material": "ochre stone",
+  "photos": [
+   "0ba03962.jpg",
+   "f726114c.jpg",
+   "02340078.jpg"
+  ],
+  "note": "the pillars behind them are built"
+ },
+ {
+  "id": "atlas-4",
+  "subject": "Atlas as a half figure on a tapering pillar, carries the bay window",
+  "sculptor": "not established",
+  "x": -857.41,
+  "z": -889.01,
+  "y": 4.95,
+  "yaw": 168.1,
+  "height": 1.7,
+  "material": "ochre stone",
+  "photos": [
+   "0ba03962.jpg",
+   "f726114c.jpg",
+   "02340078.jpg"
+  ],
+  "note": "the pillars behind them are built"
+ }
+]

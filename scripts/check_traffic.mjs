@@ -6,6 +6,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { landmarkWalks } from './walks.mjs';
 
 const [seconds = '95', people = '4800', budget = '70'] = process.argv.slice(2);
 const root = process.cwd();
@@ -24,7 +25,7 @@ const M = await import(out);
 const json = async (n) => JSON.parse(await readFile(join(root, 'public/data', n)));
 const [data, T, statues, ss, rd] = await Promise.all(['innere-stadt.json', 'traffic.json', 'statues.json', 'streetscape.json', 'roads-detail.json'].map(json));
 await M.loadTerrain();
-const grid = M.buildWalkMap(data, T, statues, ss, rd);
+const grid = M.buildWalkMap(data, T, statues, ss, rd, Object.values(await landmarkWalks(root)));
 let t0 = performance.now();
 const c1 = process.cpuUsage();
 const traffic = await M.buildTraffic(T, grid);

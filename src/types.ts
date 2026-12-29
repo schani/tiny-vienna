@@ -43,6 +43,8 @@ export interface TreeRecord {
   h: number;
   r: number;
   conifer: boolean;
+  /** metres over the level of the street: on a quay or a bastion */
+  off?: number;
   /** genus, where the tree cadastre or OpenStreetMap names it */
   s?: string;
   /** crown colour in the orthophoto */

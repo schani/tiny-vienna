@@ -1,0 +1,10 @@
+{
+  "title": "Secession",
+  "kicker": "Joseph Maria Olbrich, 1897–1898",
+  "about": "Joseph Maria Olbrich built this exhibition hall in 1897 and 1898 for the artists who had left the conservative Künstlerhaus. About 2500 gilded iron laurel leaves and 311 berries make up the dome. The motto over the door reads: To every age its art, to art its freedom.",
+  "at": [-313, 623],
+  "reach": 32,
+  "replaces": ["context-1364", "context-1365", "context-1659", "context-1660", "context-1661", "context-1662", "context-1663", "context-1664"],
+  "lit": 0.7,
+  "view": { "x": -308, "z": 629, "zoom": 5, "azimuth": 0, "tilt": 30 }
+}

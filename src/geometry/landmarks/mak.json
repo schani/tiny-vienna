@@ -1,0 +1,9 @@
+{
+  "title": "MAK and University of Applied Arts",
+  "kicker": "Heinrich von Ferstel, 1871",
+  "about": "Heinrich von Ferstel built the Museum of Applied Arts as the first museum on the Ringstraße, opened in 1871, in brick with sgraffito friezes and glazed medallions of famous artists. His School of Applied Arts, now a university, followed beside it in 1877, joined by a wall with a mosaic of Minerva. The exhibition hall on Weiskirchnerstraße was added in 1909 to plans by Ludwig Baumann.",
+  "at": [893, -190],
+  "reach": 100,
+  "replaces": ["context-3054", "context-2858", "context-3057", "context-3049", "context-3051", "context-3050", "context-3056", "context-3055", "context-2861", "context-2860", "context-2862", "context-2857", "context-3052", "context-2856", "context-2859", "context-3058", "context-3125", "context-3120", "context-3119", "context-3116", "context-3117", "context-3121", "context-3118", "context-3126", "context-3124", "context-3053", "context-3059", "context-3123", "context-3122", "context-3127"],
+  "view": { "x": 868, "z": -170, "zoom": 3.6, "azimuth": 236, "tilt": 26 }
+}

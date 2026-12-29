@@ -819,7 +819,7 @@ function addTreeBeds(group: THREE.Group, young: TreeRecord[]) {
         o.rotation.set(0, 0, 0);
         o.scale.set(1, 1, 1);
         place(o, t, k);
-        o.position.y += groundHeight(t.x, t.z);
+        o.position.y += groundHeight(t.x, t.z) + (t.off ?? 0);
         o.updateMatrix();
         mesh.setMatrixAt(i * per + k, o.matrix);
       }

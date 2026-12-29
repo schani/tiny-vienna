@@ -1,0 +1,34 @@
+[
+ {
+  "id": "portal-spandrel-left",
+  "subject": "Putto in the spandrel of the main portal, relief, seen from the front left of the arch",
+  "sculptor": "unknown (not found)",
+  "x": 841.95,
+  "z": -177.12,
+  "y": 6.15,
+  "yaw": 235.7,
+  "height": 0.8,
+  "material": "white marble, like the portal",
+  "photos": [
+   "mak-aussenansicht-stubenring.jpg",
+   "museum-fur-angewandte-kunst-mak-40893-img-88.jpg"
+  ],
+  "note": "Low relief about 0.9 m wide; the spandrel is left smooth in the model."
+ },
+ {
+  "id": "portal-spandrel-right",
+  "subject": "Putto in the spandrel of the main portal, relief, seen from the front right of the arch",
+  "sculptor": "unknown (not found)",
+  "x": 840.2,
+  "z": -174.56,
+  "y": 6.15,
+  "yaw": 235.7,
+  "height": 0.8,
+  "material": "white marble, like the portal",
+  "photos": [
+   "mak-aussenansicht-stubenring.jpg",
+   "museum-fur-angewandte-kunst-mak-40893-img-88.jpg"
+  ],
+  "note": "Low relief about 0.9 m wide; the spandrel is left smooth in the model."
+ }
+]

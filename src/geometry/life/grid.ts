@@ -65,11 +65,16 @@ export class WalkGrid {
     return ((at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b) / 100;
   }
 
-  get(x: number, z: number): number {
+  /** Cell under a point, -1 off the map. */
+  index(x: number, z: number): number {
     const i = Math.floor((x - this.ox) / this.res);
     const j = Math.floor((z - this.oz) / this.res);
-    if (i < 0 || j < 0 || i >= this.w || j >= this.h) return BLOCK;
-    return this.cells[j * this.w + i];
+    return i < 0 || j < 0 || i >= this.w || j >= this.h ? -1 : j * this.w + i;
+  }
+
+  get(x: number, z: number): number {
+    const i = this.index(x, z);
+    return i < 0 ? BLOCK : this.cells[i];
   }
 
   free(x: number, z: number, mask = KEEP_OUT): boolean {

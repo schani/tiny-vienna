@@ -1,0 +1,9 @@
+{
+  "title": "Ebendorferstraße 4",
+  "kicker": "University quarter",
+  "about": "Tenement palace of the 1880s, back to back with the arcade house Rathausplatz 3. Four giant columns with carved lower drums carry figures, and these a balcony along the whole third floor.",
+  "at": [-903, -667],
+  "reach": 14,
+  "replaces": ["context-1258"],
+  "view": { "x": -903, "z": -667, "zoom": 5.4, "azimuth": 262, "tilt": 24 }
+}

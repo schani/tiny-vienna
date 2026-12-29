@@ -1,0 +1,9 @@
+{
+  "title": "Kornhäuselturm",
+  "kicker": "Seitenstettengasse · 1825-27",
+  "about": "Josef Kornhäusel, architect of the Stadttempel next door, built this tower of nine storeys as his studio and home between 1825 and 1827. It stood hidden in a courtyard until the houses in front of it at the Fleischmarkt were pulled down, which left its bare walls in the open.",
+  "at": [316.5, -600.5],
+  "reach": 14,
+  "replaces": ["context-2603", "context-2604", "context-2606"],
+  "view": { "x": 316, "z": -600, "zoom": 5, "azimuth": 20, "tilt": 42 }
+}

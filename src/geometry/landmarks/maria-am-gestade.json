@@ -1,0 +1,12 @@
+{
+  "title": "Maria am Gestade",
+  "kicker": "Gothic, choir about 1330–1367, nave 1394–1414",
+  "about": "The church of the Danube boatmen stands on the edge of the old river bank. Its nave is narrower than the choir and bends away from it, because there was so little room between the slope and the street. The tower with seven sides carries an openwork helmet of stone, built from 1419 to 1428.",
+  "at": [41, -752],
+  "reach": 74,
+  "base": 0,
+  "cuts": [[[-3.3, -760.6], [-4.2, -761.1], [-6.0, -761.9], [-4.8, -764.9], [-4.1, -766.5], [-4.4, -766.6], [-14.7, -771.85], [-15.4, -771.7], [-18.4, -773.2], [-20.2, -774.1], [-22.4, -775.3], [-24.6, -776.3], [-27.1, -777.2], [-29.4, -778], [-28.1, -780.7], [-26.5, -783.3], [-24.7, -786], [-22.6, -788.5], [-20.85, -790.2], [-20.8, -789.8], [-8.8, -780.4], [-8.76, -780.19], [0.28, -772.74], [1.8, -771.4], [1.03, -768.82], [0.43, -768.13], [-1.1, -766]]],
+  "replaces": ["context-2046", "context-2054", "context-2048", "context-2049", "context-2051", "context-2052", "context-2047", "context-2050"],
+  "lit": 0.7,
+  "view": { "x": 36, "z": -752, "zoom": 5, "azimuth": 235, "tilt": 28 }
+}

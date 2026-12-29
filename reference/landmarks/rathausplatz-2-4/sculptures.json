@@ -1,0 +1,96 @@
+[
+ {
+  "id": "atlas-1",
+  "subject": "Atlas as a half figure, carries the corbel of the long balcony",
+  "sculptor": "not established",
+  "x": -852.24,
+  "z": -648.52,
+  "y": 9.84,
+  "yaw": 78.9,
+  "height": 2.6,
+  "material": "ochre stone",
+  "photos": [
+   "1a131c70.jpg",
+   "9e4c1700.jpg"
+  ],
+  "note": "No. 3; pedestal, back plate and corbel are built, the space between them is free"
+ },
+ {
+  "id": "atlas-2",
+  "subject": "Atlas as a half figure, carries the corbel of the long balcony",
+  "sculptor": "not established",
+  "x": -851.08,
+  "z": -654.4,
+  "y": 9.84,
+  "yaw": 78.9,
+  "height": 2.6,
+  "material": "ochre stone",
+  "photos": [
+   "1a131c70.jpg",
+   "9e4c1700.jpg"
+  ],
+  "note": "No. 3; pedestal, back plate and corbel are built, the space between them is free"
+ },
+ {
+  "id": "atlas-3",
+  "subject": "Atlas as a half figure, carries the corbel of the long balcony",
+  "sculptor": "not established",
+  "x": -850.0,
+  "z": -659.9,
+  "y": 9.84,
+  "yaw": 78.9,
+  "height": 2.6,
+  "material": "ochre stone",
+  "photos": [
+   "1a131c70.jpg",
+   "9e4c1700.jpg"
+  ],
+  "note": "No. 3; pedestal, back plate and corbel are built, the space between them is free"
+ },
+ {
+  "id": "atlas-4",
+  "subject": "Atlas as a half figure, carries the corbel of the long balcony",
+  "sculptor": "not established",
+  "x": -848.73,
+  "z": -666.38,
+  "y": 9.84,
+  "yaw": 78.9,
+  "height": 2.6,
+  "material": "ochre stone",
+  "photos": [
+   "1a131c70.jpg",
+   "9e4c1700.jpg"
+  ],
+  "note": "No. 3; pedestal, back plate and corbel are built, the space between them is free"
+ },
+ {
+  "id": "dormer-1",
+  "subject": "Standing figure in the niche of the middle dormer",
+  "sculptor": "not established",
+  "x": -851.8,
+  "z": -656.14,
+  "y": 28.2,
+  "yaw": 78.9,
+  "height": 1.4,
+  "material": "zinc, grey green",
+  "photos": [
+   "1a131c70.jpg"
+  ],
+  "note": "No. 3; niche is built and empty; subject not to be made out"
+ },
+ {
+  "id": "dormer-2",
+  "subject": "Standing figure in the niche of the middle dormer",
+  "sculptor": "not established",
+  "x": -851.2,
+  "z": -659.18,
+  "y": 28.2,
+  "yaw": 78.9,
+  "height": 1.4,
+  "material": "zinc, grey green",
+  "photos": [
+   "1a131c70.jpg"
+  ],
+  "note": "No. 3; niche is built and empty; subject not to be made out"
+ }
+]

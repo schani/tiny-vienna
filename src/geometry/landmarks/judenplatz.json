@@ -1,0 +1,9 @@
+{
+  "title": "Judenplatz",
+  "kicker": "Rachel Whiteread, memorial, 2000",
+  "about": "Rachel Whiteread's memorial for the 65,000 Austrian Jews murdered in the Shoah is a library cast in concrete: the books show their fore-edges and the doors have no handles. Below it lie the remains of the synagogue destroyed in 1421, which are reached through the museum in the Misrachi-Haus. Opposite stands Siegfried Charoux's monument to Gotthold Ephraim Lessing.",
+  "at": [-38, -628],
+  "reach": 45,
+  "replaces": ["context-1705", "context-1673", "context-1716"],
+  "view": { "x": -40, "z": -624, "zoom": 6, "azimuth": 140, "tilt": 38 }
+}

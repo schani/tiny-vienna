@@ -5,6 +5,7 @@ import type { AreaRecord, BuildingRecord, CityData, Pt2, RoadRecord } from '../t
 import { edgeDepth, OUTLINE, OUTLINE_BOX, outlineAt } from '../outline';
 import { setShapes } from '../render/detail';
 import { CLOSE, instanced, type Xf } from './kit';
+import { LANDMARK_FILES } from './heroes';
 import { buildStreetscape, buildTableFor, getStreetscapeData, type StreetscapeResult } from './streetscape';
 import { surveyed, type RoadsDetail } from './streets';
 import { bikeGreenTex, grassTex, gravelTex, shared, smooth, type SurfaceTex } from './streetTextures';
@@ -313,6 +314,9 @@ export async function buildGround(data: CityData, detail: RoadsDetail | null = n
   const group = new THREE.Group();
   group.name = 'ground';
   const streets = detail ? await surveyed(detail, data) : null;
+  // drawn as street surface, or left open for a landmark that brings its own ground: water, quays, pits
+  const open = LANDMARK_FILES.flatMap(([, f]) => f.cuts ?? []).map((ring) => ({ ring, x0: Math.min(...ring.map((p) => p[0])), x1: Math.max(...ring.map((p) => p[0])), z0: Math.min(...ring.map((p) => p[1])), z1: Math.max(...ring.map((p) => p[1])) }));
+  const dealt = (x: number, z: number) => !!streets?.covered(x, z) || open.some((o) => x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1 && ptInPoly(x, z, o.ring));
   const covered = (pts: Pt2[], frac: number) => {
     if (!streets) return false;
     let n = 0,
@@ -322,7 +326,7 @@ export async function buildGround(data: CityData, detail: RoadsDetail | null = n
       const b = pts[Math.min(i + 1, pts.length - 1)];
       for (const t of [0, 0.5]) {
         n++;
-        if (streets.covered(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)) hit++;
+        if (dealt(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)) hit++;
       }
     }
     return hit >= n * frac;
@@ -345,7 +349,7 @@ export async function buildGround(data: CityData, detail: RoadsDetail | null = n
           z = z0 + dz * j;
         if (!ptInPoly(x, z, ring)) continue;
         n++;
-        if (streets.covered(x, z)) hit++;
+        if (dealt(x, z)) hit++;
       }
     return n > 0 && hit >= n * 0.9;
   };
@@ -355,13 +359,14 @@ export async function buildGround(data: CityData, detail: RoadsDetail | null = n
 
   if (due()) await breath();
   // 1. Tactile miniature diorama plinth with cobblestone base
-  const sideMat = new THREE.MeshStandardMaterial({ color: '#c4b49a', roughness: 0.92 });
-  const pits = streets?.pits ?? [];
-  // vertical faces along a ring from y1 down to y0
-  const skirt = (ring: Pt2[], y0: number, y1: number, mat: THREE.Material) => {
+  const sideMat = new THREE.MeshStandardMaterial({ color: '#c4b49a', roughness: 0.92, side: THREE.DoubleSide });
+  const pairs = (f: number[]): Pt2[] => Array.from({ length: f.length >> 1 }, (_, i) => [f[i * 2], f[i * 2 + 1]]);
+  const plate = streets?.plate;
+  // vertical faces along a line from y1 down to y0
+  const skirt = (line: Pt2[], y0: number, y1: number, mat: THREE.Material) => {
     const pos: number[] = [];
-    ring.forEach(([ax, az], i) => {
-      const [bx, bz] = ring[(i + 1) % ring.length];
+    line.slice(1).forEach(([bx, bz], i) => {
+      const [ax, az] = line[i];
       pos.push(ax, y0, az, ax, y1, az, bx, y1, bz, ax, y0, az, bx, y1, bz, bx, y0, bz);
     });
     const geo = new THREE.BufferGeometry();
@@ -369,42 +374,42 @@ export async function buildGround(data: CityData, detail: RoadsDetail | null = n
     geo.computeVertexNormals();
     return new THREE.Mesh(geo, mat);
   };
-  const plinth = skirt(OUTLINE, -24, -0.02, sideMat);
-  plinth.receiveShadow = true;
-  group.add(plinth);
+  const closed = (ring: Pt2[]): Pt2[] => [...ring, ring[0]];
+  for (const line of plate?.side.map(pairs) ?? [closed(OUTLINE)]) {
+    const plinth = skirt(line, -24, -0.02, sideMat);
+    plinth.receiveShadow = true;
+    group.add(plinth);
+  }
   {
-    const flat: number[] = [];
-    const holes: number[] = [];
-    for (const [x, z] of OUTLINE) flat.push(x, z);
-    for (const pit of pits) {
-      holes.push(flat.length / 2);
-      for (const [x, z] of pit) flat.push(x, z);
-    }
-    const idx = earcut(flat, holes, 2);
     const pos: number[] = [];
     const uv: number[] = [];
-    for (let i = 0; i < idx.length; i += 3) {
-      let i0 = idx[i],
-        i1 = idx[i + 1],
-        i2 = idx[i + 2];
-      const ny =
-        (flat[i1 * 2 + 1] - flat[i0 * 2 + 1]) * (flat[i2 * 2] - flat[i0 * 2]) -
-        (flat[i1 * 2] - flat[i0 * 2]) * (flat[i2 * 2 + 1] - flat[i0 * 2 + 1]);
-      if (ny < 0) [i1, i2] = [i2, i1];
-      for (const k of [i0, i1, i2]) {
-        pos.push(flat[k * 2], -0.02, flat[k * 2 + 1]);
-        uv.push(flat[k * 2] / plinthW + 0.5, 0.5 - flat[k * 2 + 1] / plinthD);
+    for (const [outer, ...holes] of plate?.sheet ?? [[OUTLINE.flat()]]) {
+      const flat = [outer, ...holes].flat();
+      const starts: number[] = [];
+      let n = outer.length / 2;
+      for (const h of holes) {
+        starts.push(n);
+        n += h.length / 2;
+      }
+      const idx = earcut(flat, starts, 2);
+      for (let i = 0; i < idx.length; i += 3) {
+        const [i0, a, b] = [idx[i], idx[i + 1], idx[i + 2]];
+        const ny = (flat[a * 2 + 1] - flat[i0 * 2 + 1]) * (flat[b * 2] - flat[i0 * 2]) - (flat[a * 2] - flat[i0 * 2]) * (flat[b * 2 + 1] - flat[i0 * 2 + 1]);
+        for (const k of ny < 0 ? [i0, b, a] : [i0, a, b]) {
+          pos.push(flat[k * 2], -0.02, flat[k * 2 + 1]);
+          uv.push(flat[k * 2] / plinthW + 0.5, 0.5 - flat[k * 2 + 1] / plinthD);
+        }
       }
     }
     group.add(makeFlatMesh(pos, uv, '#8d8880', 0.94));
   }
 
-  const rimMat = new THREE.MeshStandardMaterial({ color: '#b5a387', roughness: 0.9 });
-  const rimRing = outlineAt(6);
-  group.add(skirt(rimRing, -27.5, -1.5, rimMat));
-  const ledge = new THREE.Shape(rimRing.map(([x, z]) => new THREE.Vector2(x, -z)));
-  ledge.holes.push(new THREE.Path(OUTLINE.map(([x, z]) => new THREE.Vector2(x, -z))));
-  const ledgeMesh = new THREE.Mesh(new THREE.ShapeGeometry(ledge), rimMat);
+  const rimMat = new THREE.MeshStandardMaterial({ color: '#b5a387', roughness: 0.9, side: THREE.DoubleSide });
+  const shape = (ring: Pt2[]) => ring.map(([x, z]) => new THREE.Vector2(x, -z));
+  const ledges = plate?.rim.map((r) => new THREE.Shape(shape(pairs(r)))) ?? [new THREE.Shape(shape(outlineAt(6)))];
+  if (!plate) ledges[0].holes.push(new THREE.Path(shape(OUTLINE)));
+  for (const ring of plate?.rim.map(pairs) ?? [outlineAt(6)]) group.add(skirt(closed(ring), -27.5, -1.5, rimMat));
+  const ledgeMesh = new THREE.Mesh(new THREE.ShapeGeometry(ledges), rimMat);
   ledgeMesh.rotation.x = -Math.PI / 2;
   ledgeMesh.position.y = -1.5;
   group.add(ledgeMesh);

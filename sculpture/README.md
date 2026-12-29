@@ -10,7 +10,7 @@ npm run statues                                                 # bake all and p
 ```
 
 Lab options: `p=0,2` photo numbers, `photo=key` other photo folder, `el` camera elevation, `y0=&y1=` crop a height range, `at=x,y,z&half=0.4` close-up of one spot, `size=700` picture size, `lod=1` far mesh.
-Photos: `reference/photos/<key>/N.jpg`, authors and licences in `reference/photos/meta.json`.
+Photos: `reference/photos/<key>/N.jpg`, authors and licences in `reference/photos/meta.json` or in `meta.json` beside them.
 
 ## Rules
 

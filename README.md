@@ -32,7 +32,7 @@ Run in this order; each script names its sources, inputs and Python packages at 
 | `fetch_area.py` `osm`, `wfs`, `tiles`, `photo`; `build_photo.py` | raw data for the whole outline, added to what is there: OpenStreetMap, the city's layers (`scripts/ogd`, `scripts/raw_ogd`), roof and block models, orthophoto; `reference/streets/ortho/district-z19.jpg`. Rerun when the outline grows |
 | `build_city_data.py`, `add_uncovered_outlines.py`, `grow_city.py`, `build_trees.py` | `innere-stadt.json`: buildings, roads, parks, 6259 trees. `grow_city.py` adds roads, tram lines, parks, squares, water and courtyards beyond the middle |
 | `build_fmzk_bays.py` | `scripts/ogd/fmzk-bays.json`: city base map for the bays; rerun when the outline grows |
-| `build_ground_fill.py`, `build_roads.py` (with `ramps.py`), `build_paint.py`, `build_roads.py` again | `roads-detail.json`: ground surfaces, paint, ramps, outer blocks. `ramps.py` also opens the ground for the river beds that landmarks bring with them (`cuts` in their .json); run it alone when those change |
+| `build_ground_fill.py`, `build_roads.py` (with `ramps.py`), `build_paint.py`, `build_roads.py` again | `roads-detail.json`: ground surfaces, paint, ramps, outer blocks. `ramps.py` also opens the ground for the river beds that landmarks bring with them (`cuts` in their .json); run it alone when those change. `features.plate` is the base of the map without its pits: sheet, side and rim |
 | `build_context_meta.py` | `context-meta.json`: names of the outer blocks |
 | `build_roofs.py` (with `roof_survey.py`, `roof_check.py`, `roof_pieces.py`, `roof_look.py`, `roof_learn.py`) | `roofs.bin`; rerun after any change to buildings or outer blocks. `learn` as argument also relearns `roof_trees.json` from the labelled roofs in `roof_labels.json` |
 | `build_cover.py`, `build_ridges.py`, then `fix_roofs.py` | `cover.bin`: coverings of the roofs; `ridges.json`: roofs with red ridges; `roofs.bin` again, with what `scripts/ogd/roof-fixes.json` puts right: false solar panels, missing ones and roof windows |
@@ -45,6 +45,10 @@ Run in this order; each script names its sources, inputs and Python packages at 
 | `build_parking.py` | parked cars in `traffic.json`, as on the orthophoto. Then `CLEAR=1 node scripts/check_traffic.mjs 120 4800 150` until nothing is hit: it takes away the cars that stand in the way |
 | `split_crossings.py` | zebra crossings round a whole junction, one per arm, in `roads-detail.json`. Run after `build_roads.py` |
 | `add_tree_species.py`, `build_street_signs.py`, `settle_furniture.py` `<checkout>` | genus of the trees in `innere-stadt.json`; street name plates, and furniture moved off the carriageway, in `streetscape.json`. Run in this order after the ones above |
+| `merge_facades.py` `<notes …>` | `facades.json`: notes of single houses, with houses alike where no photo was found (`photo: "like:<id>"`); can be repeated |
+| `settle_water.py`, `node scripts/settle_off.mjs` | trees and furniture at the rivers on the right side of the walls, then how far below or over the street each thing stands (`off`): quays, bastion, tram loop. Rerun when one of these changes |
+| `node scripts/build_walks.mjs [key …]`, then `node scripts/build_arcade_ways.mjs` | floors and piers of arcades and passages from the models (`walks` in the landmark files and `src/geometry/heroes/walks.json`), and the footpaths through them. Before `merge_ways.mjs` |
+| `node scripts/merge_ways.mjs` | footpaths off the streets into `traffic.json`, from `reference/landmarks/*/walk.json`. After `build_traffic.py` |
 | `npm run statues` | `statues.bin`, `statues.json`; rerun `build_streetscape.py` when a statue is added or moved |
 | `node scripts/bake_statue_views.mjs` | `statue-views.json`: camera angle of each tour stop; needs the dev server |
 

@@ -1,0 +1,122 @@
+[
+ {
+  "id": "term-south-west-a",
+  "subject": "Bust of a term beside the corner window of the first floor",
+  "sculptor": "not established",
+  "x": -1037.16,
+  "z": -652.24,
+  "y": 10.6,
+  "yaw": -11.1,
+  "height": 1.1,
+  "material": "pale stone",
+  "photos": [
+   "c217dda8.jpg"
+  ],
+  "note": "the tapering shaft is built plain, the upper body is missing"
+ },
+ {
+  "id": "term-south-west-b",
+  "subject": "Bust of a term beside the corner window of the first floor",
+  "sculptor": "not established",
+  "x": -1035.1,
+  "z": -651.84,
+  "y": 10.6,
+  "yaw": -11.1,
+  "height": 1.1,
+  "material": "pale stone",
+  "photos": [
+   "c217dda8.jpg"
+  ],
+  "note": "the tapering shaft is built plain, the upper body is missing"
+ },
+ {
+  "id": "term-south-east-a",
+  "subject": "Bust of a term beside the corner window of the first floor",
+  "sculptor": "not established",
+  "x": -1003.21,
+  "z": -645.58,
+  "y": 10.6,
+  "yaw": -11.1,
+  "height": 1.1,
+  "material": "pale stone",
+  "photos": [
+   "c217dda8.jpg"
+  ],
+  "note": "the tapering shaft is built plain, the upper body is missing"
+ },
+ {
+  "id": "term-south-east-b",
+  "subject": "Bust of a term beside the corner window of the first floor",
+  "sculptor": "not established",
+  "x": -1001.15,
+  "z": -645.17,
+  "y": 10.6,
+  "yaw": -11.1,
+  "height": 1.1,
+  "material": "pale stone",
+  "photos": [
+   "c217dda8.jpg"
+  ],
+  "note": "the tapering shaft is built plain, the upper body is missing"
+ },
+ {
+  "id": "term-east-a",
+  "subject": "Bust of a term beside the corner window of the first floor",
+  "sculptor": "not established",
+  "x": -996.81,
+  "z": -648.7,
+  "y": 10.6,
+  "yaw": 80.2,
+  "height": 1.1,
+  "material": "pale stone",
+  "photos": [
+   "c217dda8.jpg"
+  ],
+  "note": "the tapering shaft is built plain, the upper body is missing"
+ },
+ {
+  "id": "term-east-b",
+  "subject": "Bust of a term beside the corner window of the first floor",
+  "sculptor": "not established",
+  "x": -996.45,
+  "z": -650.77,
+  "y": 10.6,
+  "yaw": 80.2,
+  "height": 1.1,
+  "material": "pale stone",
+  "photos": [
+   "c217dda8.jpg"
+  ],
+  "note": "the tapering shaft is built plain, the upper body is missing"
+ },
+ {
+  "id": "term-west-a",
+  "subject": "Bust of a term beside the corner window of the first floor",
+  "sculptor": "not established",
+  "x": -1039.85,
+  "z": -659.35,
+  "y": 10.6,
+  "yaw": -99.8,
+  "height": 1.1,
+  "material": "pale stone",
+  "photos": [
+   "c217dda8.jpg"
+  ],
+  "note": "guessed after the eastern front"
+ },
+ {
+  "id": "term-west-b",
+  "subject": "Bust of a term beside the corner window of the first floor",
+  "sculptor": "not established",
+  "x": -1040.21,
+  "z": -657.28,
+  "y": 10.6,
+  "yaw": -99.8,
+  "height": 1.1,
+  "material": "pale stone",
+  "photos": [
+   "c217dda8.jpg"
+  ],
+  "note": "guessed after the eastern front"
+ }
+]

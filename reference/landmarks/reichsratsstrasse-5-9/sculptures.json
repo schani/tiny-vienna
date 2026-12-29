@@ -1,0 +1,62 @@
+[
+ {
+  "id": "roof-south-1",
+  "subject": "Winged standing figure on the pedestal of the cornice",
+  "sculptor": "not established",
+  "x": -914.91,
+  "z": -333.22,
+  "y": 27.34,
+  "yaw": 78.9,
+  "height": 2.0,
+  "material": "pale stone or zinc",
+  "photos": [
+   "56ea918c.jpg"
+  ],
+  "note": "at the south-eastern corner"
+ },
+ {
+  "id": "roof-south-2",
+  "subject": "Standing figure on the pedestal of the cornice",
+  "sculptor": "not established",
+  "x": -913.72,
+  "z": -339.3,
+  "y": 27.34,
+  "yaw": 78.9,
+  "height": 2.0,
+  "material": "pale stone or zinc",
+  "photos": [
+   "56ea918c.jpg"
+  ],
+  "note": "beside the tall dormer"
+ },
+ {
+  "id": "roof-north-1",
+  "subject": "Standing figure on the pedestal of the cornice",
+  "sculptor": "not established",
+  "x": -900.5,
+  "z": -406.93,
+  "y": 27.34,
+  "yaw": 78.9,
+  "height": 2.0,
+  "material": "pale stone or zinc",
+  "photos": [
+   "56ea918c.jpg"
+  ],
+  "note": "northern house, taken over from the southern one"
+ },
+ {
+  "id": "roof-north-2",
+  "subject": "Standing figure on the pedestal of the cornice",
+  "sculptor": "not established",
+  "x": -899.31,
+  "z": -413.01,
+  "y": 27.34,
+  "yaw": 78.9,
+  "height": 2.0,
+  "material": "pale stone or zinc",
+  "photos": [
+   "56ea918c.jpg"
+  ],
+  "note": "northern house, taken over from the southern one"
+ }
+]

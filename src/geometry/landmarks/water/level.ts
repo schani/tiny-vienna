@@ -3,7 +3,7 @@ import type { Pt2 } from '../../../types';
 import type { V3 } from '../../heroes/iconicKit';
 import { getRelief, groundHeight } from '../../terrain';
 import canalInfo from '../donaukanal.json';
-import { AFLOAT, DECK, FLOATS, FLOOR, HALL } from '../donaukanal/afloat';
+import { AFLOAT, DECK, ENTRY, FLOATS, FLOOR, HALL } from '../donaukanal/afloat';
 import canalPlan from '../donaukanal/plan.json';
 import pondInfo from '../stadtpark-teich.json';
 import { EDGE, islandRows } from '../stadtpark-teich/ground';
@@ -270,6 +270,7 @@ function canal(): Field {
   cutsOf(f, canalInfo);
   f.survey(p, (k) => (k === 2 ? LAWN : QUAY), (x, z, kind) => kind === 'f' && AFLOAT.some((r) => within(x, z, r)));
   f.flat(QUAY, [DECK], FLOOR);
+  f.flat(QUAY, [ENTRY], FLOOR);
   f.flat(QUAY, [HALL], -6.08);
   for (const { at: [a, b], decks, ways } of FLOATS) {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]);

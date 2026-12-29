@@ -37,7 +37,7 @@ import type { Built, FileName, Files, Work } from './geometry/works';
 import replaced from './geometry/replaced.json';
 import { buildScenes } from './geometry/scenes';
 import { buildChristmas, type Christmas } from './geometry/christmas';
-import { belowFloor, belowFree, belowStand, loadBelow } from './geometry/below';
+import { belowFloor, belowFree, belowKnown, belowStand, loadBelow } from './geometry/below';
 import { buildingBase, getRelief, fixedLift, groundHeight, layFoundations, levelUnder, loadTerrain, raisedRecords, standingLift, trueGroundUnder } from './geometry/terrain';
 import { bestView, buildStatues, loadStatueRecords, statueExtent, type StatueRecord } from './geometry/statues';
 import { Pipeline } from './postprocess/pipeline';
@@ -218,7 +218,7 @@ async function init() {
   if (due()) await breath();
   // 1. What needs little time, trees first; the driver compiles its programs meanwhile
   const trees = buildTrees(data.trees.filter((tr) => !clearings.some((c) => Math.hypot(tr.x - c.x, tr.z - c.z) < c.r)), (t) =>
-    t.y ? buildingBase(footprints.nearest(t.x, t.z, 24)) : groundHeight(t.x, t.z)
+    t.y ? buildingBase(footprints.nearest(t.x, t.z, 24)) : groundHeight(t.x, t.z) + (t.off ?? 0)
   );
   scene.add(trees.group, trees.litter);
   freezeStatic(trees.group);
@@ -821,11 +821,15 @@ async function init() {
   let cutOnMap = false;
   const setWalk = (on: boolean, x = controller.view.x, z = controller.view.z, azimuth = controller.view.azimuth) => {
     if (on === walk.on) return;
+    if (on && !belowKnown()) {
+      // quays and subways have to be known before one can stand on them
+      void loadBelow().then(() => setWalk(true, x, z, azimuth));
+      return;
+    }
     if (on) {
       setSatellite(false);
       clearFollow();
       tour.set(false);
-      void loadBelow();
       if (!walk.enter(x, z, azimuth)) return;
       inspectorEl.hidden = true;
       leaveStatue();
@@ -1011,7 +1015,8 @@ async function init() {
     }
     walk.update(dt);
     const { at, camera, azimuth } = walk;
-    living.walker = at;
+    // nobody on the street minds those below it
+    living.walker = Math.abs(at.y - groundHeight(at.x, at.z)) < 2 ? at : null;
     controller.place(at.x, at.y, at.z, azimuth, 14);
     atmosphere.update(dt, camera, 14, false);
     // clear air is not quite clear along a street, and in fog the next corner is gone

@@ -1,0 +1,9 @@
+{
+  "title": "OPEC",
+  "kicker": "Helferstorferstraße 17",
+  "about": "Headquarters of the Organization of the Petroleum Exporting Countries, which has had its seat in Vienna since 1965. In November 2009 it moved here from its former house on the Danube Canal. The windows are of different widths, and the wide ones run in waves across the plain front.",
+  "at": [-306, -919],
+  "reach": 30,
+  "replaces": ["context-2242", "context-1643"],
+  "view": { "x": -306, "z": -912, "zoom": 5, "azimuth": 170, "tilt": 38 }
+}

@@ -11,6 +11,8 @@ export const AFLOAT: Array<[number, number][]> = [
 /** floor of the Schiffstation, level with the street, and the hall below it */
 export const DECK: Pt2[] = [[519.4, -682.6], [551.1, -685.6], [602.8, -671.1], [621.2, -657.4], [637.3, -639.6], [634.4, -637], [615, -649.2], [600.6, -654.4], [586.1, -661.1], [560.6, -676.7], [550.3, -677.8], [524.8, -678.3]];
 export const HALL: Pt2[] = [[554, -682.4], [602, -668.8], [618, -656.6], [613.5, -651.6], [600, -656.6], [585.4, -663.4], [560.4, -678.4]];
+/** its western entrance: slab from the street over the head of the stairs, between the ends of the railings */
+export const ENTRY: Pt2[] = [[518.9, -681.5], [520.4, -680.55], [521.7, -680.85], [520.3, -681.95]];
 export const FLOOR = 0.34;
 
 /** place of each float as in ships.ts: a corner, a point along its side; decks x0, x1, z0, z1, height over the water; gangways x, from z, to z, heights, width */

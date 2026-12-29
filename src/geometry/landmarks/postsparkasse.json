@@ -1,0 +1,9 @@
+{
+  "title": "Österreichische Postsparkasse",
+  "kicker": "Otto Wagner, 1904–1906 and 1910–1912",
+  "about": "Built by Otto Wagner from 1904 to 1906 and extended to the west from 1910 to 1912 for the Postal Savings Bank. The thin slabs of marble and granite are pinned to the brick with bolts capped in aluminium, which are also the only ornament. The banking hall under its glass roof is open to visitors; the Academy of Sciences and the University of Applied Arts now use the house.",
+  "at": [792, -432],
+  "reach": 62,
+  "replaces": ["context-3094", "context-3096", "context-3097", "context-3102", "context-3115", "context-3100", "context-3104", "context-3087", "context-3105", "context-3095", "context-3113", "context-3108", "context-3093", "context-3088", "context-3085", "context-3103", "context-3082", "context-3090", "context-3089", "context-3083", "context-3110", "context-3112", "context-3106", "context-3098", "context-3101", "context-3107", "context-3084", "context-3091", "context-3086", "context-3092", "context-3109", "context-3111", "context-3114", "context-3099"],
+  "view": { "x": 806, "z": -432, "zoom": 3.4, "azimuth": 78, "tilt": 34 }
+}

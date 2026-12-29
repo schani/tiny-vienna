@@ -1,0 +1,335 @@
+[
+ {
+  "id": "portal-8-woman-left",
+  "subject": "Seated allegorical woman with a child leaning on her, looking to the middle",
+  "sculptor": "perhaps Johann Martin Fischer, about 1781 (from memory, not checked)",
+  "x": 61.61,
+  "z": -641.89,
+  "y": 6.84,
+  "yaw": -30.9,
+  "height": 1.95,
+  "material": "pale stone",
+  "photos": [
+   "4bfbfee8.jpg",
+   "2e0156e5.jpg",
+   "4ae4a84e.jpg",
+   "3fa64f8f.jpg"
+  ],
+  "note": "On the slab over the left column of portal 8. Taken to be Justice and Goodness, or Piety and Faith on the other portal; which is which is not certain from the photos."
+ },
+ {
+  "id": "portal-8-boy-left",
+  "subject": "Naked boy (putto) sitting on the scroll beside the coat of arms",
+  "sculptor": "unknown",
+  "x": 62.83,
+  "z": -641.47,
+  "y": 9.88,
+  "yaw": -30.9,
+  "height": 0.85,
+  "material": "pale stone",
+  "photos": [
+   "4bfbfee8.jpg",
+   "2e0156e5.jpg",
+   "4ae4a84e.jpg",
+   "3fa64f8f.jpg"
+  ],
+  "note": "Portal 8, left."
+ },
+ {
+  "id": "portal-8-woman-right",
+  "subject": "Seated allegorical woman with a child leaning on her, looking to the middle",
+  "sculptor": "perhaps Johann Martin Fischer, about 1781 (from memory, not checked)",
+  "x": 65.29,
+  "z": -639.69,
+  "y": 6.84,
+  "yaw": -30.9,
+  "height": 1.95,
+  "material": "pale stone",
+  "photos": [
+   "4bfbfee8.jpg",
+   "2e0156e5.jpg",
+   "4ae4a84e.jpg",
+   "3fa64f8f.jpg"
+  ],
+  "note": "On the slab over the right column of portal 8. Taken to be Justice and Goodness, or Piety and Faith on the other portal; which is which is not certain from the photos."
+ },
+ {
+  "id": "portal-8-boy-right",
+  "subject": "Naked boy (putto) sitting on the scroll beside the coat of arms",
+  "sculptor": "unknown",
+  "x": 64.34,
+  "z": -640.56,
+  "y": 9.88,
+  "yaw": -30.9,
+  "height": 0.85,
+  "material": "pale stone",
+  "photos": [
+   "4bfbfee8.jpg",
+   "2e0156e5.jpg",
+   "4ae4a84e.jpg",
+   "3fa64f8f.jpg"
+  ],
+  "note": "Portal 8, right."
+ },
+ {
+  "id": "portal-6-woman-left",
+  "subject": "Seated allegorical woman with a child leaning on her, looking to the middle",
+  "sculptor": "perhaps Johann Martin Fischer, about 1781 (from memory, not checked)",
+  "x": 88.97,
+  "z": -625.37,
+  "y": 6.84,
+  "yaw": -33.4,
+  "height": 1.95,
+  "material": "pale stone",
+  "photos": [
+   "4bfbfee8.jpg",
+   "2e0156e5.jpg",
+   "4ae4a84e.jpg",
+   "3fa64f8f.jpg"
+  ],
+  "note": "On the slab over the left column of portal 6. Taken to be Justice and Goodness, or Piety and Faith on the other portal; which is which is not certain from the photos."
+ },
+ {
+  "id": "portal-6-boy-left",
+  "subject": "Naked boy (putto) sitting on the scroll beside the coat of arms",
+  "sculptor": "unknown",
+  "x": 90.16,
+  "z": -624.9,
+  "y": 9.88,
+  "yaw": -33.4,
+  "height": 0.85,
+  "material": "pale stone",
+  "photos": [
+   "4bfbfee8.jpg",
+   "2e0156e5.jpg",
+   "4ae4a84e.jpg",
+   "3fa64f8f.jpg"
+  ],
+  "note": "Portal 6, left."
+ },
+ {
+  "id": "portal-6-woman-right",
+  "subject": "Seated allegorical woman with a child leaning on her, looking to the middle",
+  "sculptor": "perhaps Johann Martin Fischer, about 1781 (from memory, not checked)",
+  "x": 92.54,
+  "z": -623.02,
+  "y": 6.84,
+  "yaw": -33.4,
+  "height": 1.95,
+  "material": "pale stone",
+  "photos": [
+   "4bfbfee8.jpg",
+   "2e0156e5.jpg",
+   "4ae4a84e.jpg",
+   "3fa64f8f.jpg"
+  ],
+  "note": "On the slab over the right column of portal 6. Taken to be Justice and Goodness, or Piety and Faith on the other portal; which is which is not certain from the photos."
+ },
+ {
+  "id": "portal-6-boy-right",
+  "subject": "Naked boy (putto) sitting on the scroll beside the coat of arms",
+  "sculptor": "unknown",
+  "x": 91.63,
+  "z": -623.93,
+  "y": 9.88,
+  "yaw": -33.4,
+  "height": 0.85,
+  "material": "pale stone",
+  "photos": [
+   "4bfbfee8.jpg",
+   "2e0156e5.jpg",
+   "4ae4a84e.jpg",
+   "3fa64f8f.jpg"
+  ],
+  "note": "Portal 6, right."
+ },
+ {
+  "id": "andromeda",
+  "subject": "Relief: Andromeda, nude to the hips, chained to the rock, legs stretched to the lower right; behind her the winged dragon that spouts the water; above, Perseus on Pegasus, small and flat",
+  "sculptor": "Georg Raphael Donner, 1741",
+  "x": 77.1,
+  "z": -663.31,
+  "y": 1.1,
+  "yaw": 55.3,
+  "height": 3.1,
+  "material": "lead, dark grey",
+  "photos": [
+   "3ec7fea1.jpg",
+   "dc5c7279.jpg",
+   "56fbc622.jpg"
+  ],
+  "note": "Fills the round-arched niche 1.64 m wide, y 0.9 to 4.0 over the pavement; Andromeda is almost in the round and reaches about 0.45 m forward, she is about 1.6 m tall. The ground (rocks) is modelled."
+ },
+ {
+  "id": "fountain-boys-left",
+  "subject": "Two boys back to back who carry the balcony on their heads; one with a sword, one with a shield bearing the head of Medusa",
+  "sculptor": "Georg Raphael Donner, 1741",
+  "x": 76.77,
+  "z": -661.56,
+  "y": 3.13,
+  "yaw": 55.3,
+  "height": 1.3,
+  "material": "white painted stone",
+  "photos": [
+   "3ec7fea1.jpg",
+   "dc5c7279.jpg",
+   "56fbc622.jpg"
+  ],
+  "note": "On the ledge of the console, under the block at y 4.25."
+ },
+ {
+  "id": "fountain-boys-right",
+  "subject": "Two boys back to back who carry the balcony on their heads; one with a bow, one with a scroll",
+  "sculptor": "Georg Raphael Donner, 1741",
+  "x": 78.62,
+  "z": -664.22,
+  "y": 3.13,
+  "yaw": 55.3,
+  "height": 1.3,
+  "material": "white painted stone",
+  "photos": [
+   "3ec7fea1.jpg",
+   "dc5c7279.jpg",
+   "56fbc622.jpg"
+  ],
+  "note": "On the ledge of the console, under the block at y 4.25."
+ },
+ {
+  "id": "fountain-angel",
+  "subject": "Angel with spread wings that holds two shields of arms",
+  "sculptor": "unknown",
+  "x": 77.49,
+  "z": -663.03,
+  "y": 8.95,
+  "yaw": 55.3,
+  "height": 1.1,
+  "material": "pale stone",
+  "photos": [
+   "2938896e.jpg",
+   "90ef82c9.jpg"
+  ],
+  "note": "On the corbel in the arched hood of the balcony window."
+ },
+ {
+  "id": "balcony-merman-left",
+  "subject": "Small gilt merman in the wrought grille of the balcony",
+  "sculptor": "unknown",
+  "x": 77.91,
+  "z": -661.89,
+  "y": 5.15,
+  "yaw": 55.3,
+  "height": 0.6,
+  "material": "gilt iron",
+  "photos": [
+   "3ec7fea1.jpg"
+  ],
+  "note": "Flat gilt ironwork; may also be left out."
+ },
+ {
+  "id": "balcony-merman-right",
+  "subject": "Small gilt merman in the wrought grille of the balcony",
+  "sculptor": "unknown",
+  "x": 78.71,
+  "z": -663.04,
+  "y": 5.15,
+  "yaw": 55.3,
+  "height": 0.6,
+  "material": "gilt iron",
+  "photos": [
+   "3ec7fea1.jpg"
+  ],
+  "note": "Flat gilt ironwork; may also be left out."
+ },
+ {
+  "id": "gable-group-left",
+  "subject": "Reclining figure with trophies on the slope of the clock gable",
+  "sculptor": "unknown",
+  "x": 89.56,
+  "z": -664.39,
+  "y": 20.75,
+  "yaw": -37.3,
+  "height": 1.4,
+  "material": "pale stone",
+  "photos": [
+   "2938896e.jpg",
+   "90ef82c9.jpg"
+  ],
+  "note": "On the small plinth on the slope; lies with the head towards the middle, about 1.8 m long. Details cannot be read in the free photos."
+ },
+ {
+  "id": "gable-group-right",
+  "subject": "Reclining figure with trophies on the slope of the clock gable",
+  "sculptor": "unknown",
+  "x": 93.94,
+  "z": -661.06,
+  "y": 20.75,
+  "yaw": -37.3,
+  "height": 1.4,
+  "material": "pale stone",
+  "photos": [
+   "2938896e.jpg",
+   "90ef82c9.jpg"
+  ],
+  "note": "On the small plinth on the slope; lies with the head towards the middle, about 1.8 m long. Details cannot be read in the free photos."
+ },
+ {
+  "id": "salvator-christ",
+  "subject": "Christ as a half figure, bearded, blessing with the raised right hand, the orb with a small gilt cross in the left",
+  "sculptor": "unknown, c. 1520–1530",
+  "x": 130.02,
+  "z": -648.88,
+  "y": 4.4,
+  "yaw": 138.0,
+  "height": 0.98,
+  "material": "sandstone",
+  "photos": [
+   "d93e70c5.jpg"
+  ],
+  "note": "In the round recess over the door, left half."
+ },
+ {
+  "id": "salvator-mary",
+  "subject": "Mary as a half figure with a veil, hands joined in prayer, turned to Christ",
+  "sculptor": "unknown, c. 1520–1530",
+  "x": 129.4,
+  "z": -649.44,
+  "y": 4.4,
+  "yaw": 138.0,
+  "height": 0.98,
+  "material": "sandstone",
+  "photos": [
+   "d93e70c5.jpg"
+  ],
+  "note": "In the round recess over the door, right half."
+ },
+ {
+  "id": "salvator-knight-left",
+  "subject": "Bearded knight in armour and round hat, both hands on the sword",
+  "sculptor": "unknown, c. 1520–1530",
+  "x": 131.04,
+  "z": -648.16,
+  "y": 4.64,
+  "yaw": 138.0,
+  "height": 0.84,
+  "material": "sandstone",
+  "photos": [
+   "d93e70c5.jpg"
+  ],
+  "note": "On the lion-headed foot over the left column."
+ },
+ {
+  "id": "salvator-knight-right",
+  "subject": "Bearded knight in armour, right hand on the hip, the left on a shield standing on the ground",
+  "sculptor": "unknown, c. 1520–1530",
+  "x": 128.57,
+  "z": -650.39,
+  "y": 4.64,
+  "yaw": 138.0,
+  "height": 0.9,
+  "material": "sandstone",
+  "photos": [
+   "d93e70c5.jpg"
+  ],
+  "note": "On the lion-headed foot over the right column."
+ }
+]

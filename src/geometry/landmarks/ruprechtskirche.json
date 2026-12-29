@@ -1,0 +1,10 @@
+{
+  "title": "Ruprechtskirche",
+  "kicker": "Ruprechtsplatz",
+  "about": "The oldest church of Vienna whose walls still stand: nave and lower tower are of the early 12th century, the choir and the top storey were added after the fire of 1276, the south aisle in the 14th century. It is dedicated to Saint Rupert, patron of the salt boatmen who landed below it.",
+  "at": [327, -655],
+  "reach": 24,
+  "replaces": ["context-2766", "context-2765", "context-2767"],
+  "lit": 0.5,
+  "view": { "x": 326, "z": -655, "zoom": 4.6, "azimuth": 215, "tilt": 62 }
+}

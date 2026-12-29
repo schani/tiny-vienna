@@ -1,0 +1,9 @@
+{
+  "title": "Palais Lieben-Auspitz and Café Landtmann",
+  "kicker": "Carl Schumann and Ludwig Tischler, 1872–1874",
+  "about": "The banking families Lieben and Auspitz had this block of flats built opposite the Burgtheater site. Franz Landtmann opened his café on the ground floor in 1873; Berta Zuckerkandl later held her salon upstairs. The theatre Tribüne plays in the basement.",
+  "at": [-638, -616.5],
+  "reach": 36,
+  "replaces": ["context-1420", "context-1421", "context-1422"],
+  "view": { "x": -642, "z": -604, "zoom": 4, "azimuth": 235, "tilt": 36 }
+}

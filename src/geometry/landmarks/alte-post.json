@@ -1,0 +1,9 @@
+{
+  "title": "Alte Post and St. Barbara",
+  "kicker": "Postgasse 8-12",
+  "about": "For more than a century and a half the main post office of Vienna, a block of several houses round three courts between Postgasse and Dominikanerbastei. In its front stands the Greek Catholic church of St. Barbara with its little green tower.",
+  "at": [696, -426],
+  "reach": 85,
+  "replaces": ["context-2628", "context-2894", "context-2627", "context-2893", "context-2895", "context-2896", "context-2899", "context-2900", "context-2901", "context-2902", "context-2903", "context-2905", "context-2906", "context-2907"],
+  "view": { "x": 690, "z": -405, "zoom": 3.4, "azimuth": -70, "tilt": 45 }
+}

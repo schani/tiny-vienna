@@ -1,0 +1,62 @@
+[
+ {
+  "id": "atlas-1",
+  "subject": "Atlas over a colossal column, carries the balcony of the third floor",
+  "sculptor": "not established",
+  "x": -903.04,
+  "z": -672.08,
+  "y": 10.14,
+  "yaw": -101.0,
+  "height": 2.4,
+  "material": "dark sandstone",
+  "photos": [
+   "1b21faae.jpg"
+  ],
+  "note": "seen only at a sharp angle; the pillar behind it is built"
+ },
+ {
+  "id": "atlas-2",
+  "subject": "Atlas over a colossal column, carries the balcony of the third floor",
+  "sculptor": "not established",
+  "x": -903.6,
+  "z": -669.23,
+  "y": 10.14,
+  "yaw": -101.0,
+  "height": 2.4,
+  "material": "dark sandstone",
+  "photos": [
+   "1b21faae.jpg"
+  ],
+  "note": "seen only at a sharp angle; the pillar behind it is built"
+ },
+ {
+  "id": "atlas-3",
+  "subject": "Atlas over a colossal column, carries the balcony of the third floor",
+  "sculptor": "not established",
+  "x": -904.15,
+  "z": -666.39,
+  "y": 10.14,
+  "yaw": -101.0,
+  "height": 2.4,
+  "material": "dark sandstone",
+  "photos": [
+   "1b21faae.jpg"
+  ],
+  "note": "seen only at a sharp angle; the pillar behind it is built"
+ },
+ {
+  "id": "atlas-4",
+  "subject": "Atlas over a colossal column, carries the balcony of the third floor",
+  "sculptor": "not established",
+  "x": -904.71,
+  "z": -663.54,
+  "y": 10.14,
+  "yaw": -101.0,
+  "height": 2.4,
+  "material": "dark sandstone",
+  "photos": [
+   "1b21faae.jpg"
+  ],
+  "note": "seen only at a sharp angle; the pillar behind it is built"
+ }
+]

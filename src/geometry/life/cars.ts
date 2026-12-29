@@ -390,7 +390,8 @@ export const COMBI = defineCar({
     screen(pen, s.top(1.13), s.top(0.27), 0.81, 0.74, 1);
     screen(pen, s.top(-1.94), s.rear(1.02), 0.74, 0.77);
     tail(pen, s, { lamp: [[0.5, 0.83], [0.92, 0.82], [0.92, 0.96], [0.46, 0.965]], bumper: [0.42, 0.2], hatch: 0.62 });
-    pen.text('ŠKODA', 0, s.rear(0.93), 0.05, '#c9cdd1', 'gloss');
+    // both halves of the tail share one drawing, so the round sign and no lettering
+    pen.disc(0, s.rear(0.93), 0.05, '#c9cdd1', 'gloss').disc(0, s.rear(0.93), 0.036, '#1f4a33', 'gloss');
   },
 });
 

@@ -1,0 +1,9 @@
+{
+ "title": "Stadttempel",
+ "kicker": "Seitenstettengasse 4 · Joseph Kornhäusel, 1824–1826",
+ "about": "Vienna's main synagogue, the only one in the city whose building survived the pogrom of November 1938. Because non-Catholic houses of worship were not allowed to face the street, Joseph Kornhäusel hid the oval prayer hall behind a block of flats; its lantern roof shows only from above.",
+ "at": [353, -606],
+ "reach": 26,
+ "replaces": ["context-2607", "context-2608", "context-2609", "context-2610"],
+ "view": { "x": 353, "z": -604, "zoom": 5, "azimuth": 160, "tilt": 38 }
+}

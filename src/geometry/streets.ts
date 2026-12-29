@@ -59,6 +59,8 @@ export interface RoadsDetail {
     disc?: number[];
     ramps?: Ramp[];
     rampHoles?: number[][];
+    /** the base of the map: ground without the holes, sides, rim (scripts/ramps.py) */
+    plate?: { sheet: number[][][]; side: number[][]; rim: number[][] };
   };
 }
 
@@ -266,8 +268,7 @@ async function survey(detail: RoadsDetail, data: CityData, tile: Tile | null) {
   const ramps = detail.features.ramps ?? [];
   return {
     surfs, index, excavation,
-    /** outlines of everything open below street level */
-    pits: [...(excavation ? [excavation] : []), ...(detail.features.rampHoles ?? []).map(unflat)],
+    plate: detail.features.plate,
     covered: (x: number, z: number): boolean => index.at(x, z) !== null || rampAt(ramps, x, z) !== undefined,
   };
 }
