@@ -41,8 +41,8 @@ export interface Detail {
   take: (root: THREE.Object3D) => void;
   /** The fine shapes of a piece have come, in the order of its meshes; `send` may take a while. */
   furnish: (piece: string, fine: Welded[], send: (meshes: THREE.Mesh[]) => Promise<void>) => Promise<void>;
-  /** Lets go of the fine shapes of a piece; the coarse ones stand in for them. */
-  strip: (piece: string) => void;
+  /** Lets go of the fine shapes of a piece; the coarse ones stand in for them. The meshes that had them. */
+  strip: (piece: string) => THREE.Mesh[];
   /** Takes a mesh away for good. */
   discard: (mesh: THREE.Mesh) => void;
   /** Takes meshes away that came by `adopt` or are none of its own, with their coarse twins. */
@@ -426,11 +426,12 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       for (const [s, shapes] of ready) if (!s.near.length) show(s, shapes);
     },
     strip(piece) {
-      arrivals++;
+      const had: THREE.Mesh[] = [];
       for (const s of pieces.get(piece) ?? []) {
         if (!s.near.length) continue;
         const [first, ...more] = s.near.map((m) => m.geometry);
         trash.push(first, ...more);
+        had.push(...s.near);
         const none = sketch(s.plan!);
         for (const [name, a] of Object.entries(first.attributes)) if (isConstant(a)) none.setAttribute(name, a);
         // a finished picture may still have them on its list of what moves
@@ -439,6 +440,8 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
         s.mesh.visible = false;
         s.near = [];
       }
+      if (had.length) arrivals++;
+      return had;
     },
     discard(mesh) {
       mesh.removeFromParent();
