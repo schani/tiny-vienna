@@ -1,0 +1,111 @@
+import type { Block } from './landmarks/schottentor/faces';
+import { groundHeight, landmarkLift } from './terrain';
+
+/**
+ * Ground that is not the street: hall and loop of the Schottentor interchange, the Mölkerbastei, quays of the Donaukanal, bed of the Wien,
+ * the pond. Loaded with the first steps on foot.
+ */
+interface Place {
+  box: [x0: number, z0: number, x1: number, z1: number];
+  /** surface at a place, the highest that somebody whose feet are at `from` can step on */
+  level: (x: number, z: number, from?: number) => { y: number; kind: string } | undefined;
+  /** is there a wall within `r` between feet and head? */
+  wall: (x: number, z: number, from: number, r: number) => boolean;
+}
+
+/** what stops nobody: edges up to here above the feet */
+const LOW = 0.3;
+const HEAD = 1.75;
+/** a step down that one takes without a second thought */
+const DROP = 1.1;
+/** somebody this far under the ground around is below the street */
+const UNDER = 1.2;
+const SQUARE = 4;
+
+let places: Place[] | undefined;
+let coming: Promise<void> | undefined;
+
+/** Walls of a model, sorted into squares, at the height `lift`. */
+function wallsOf(blocks: Block[], lift: number): Place['wall'] {
+  const squares = new Map<number, Block[]>();
+  const key = (i: number, j: number) => i * 8192 + j;
+  for (const b of blocks) {
+    const [i0, i1] = [Math.min(b[0], b[2]) - 0.6, Math.max(b[0], b[2]) + 0.6].map((v) => Math.floor(v / SQUARE) + 4096);
+    const [j0, j1] = [Math.min(b[1], b[3]) - 0.6, Math.max(b[1], b[3]) + 0.6].map((v) => Math.floor(v / SQUARE) + 4096);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) squares.set(key(i, j), [...(squares.get(key(i, j)) ?? []), b]);
+  }
+  return (x, z, from, r) =>
+    (squares.get(key(Math.floor(x / SQUARE) + 4096, Math.floor(z / SQUARE) + 4096)) ?? []).some(([ax, az, bx, bz, y0, y1]) => {
+      if (y1 + lift < from + LOW || y0 + lift > from + HEAD) return false;
+      const [dx, dz] = [bx - ax, bz - az];
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+      return Math.hypot(x - ax - dx * t, z - az - dz * t) < r;
+    });
+}
+
+const around = (cuts: number[][][], by: number): Place['box'] => {
+  const all = cuts.flat();
+  const [xs, zs] = [all.map((p) => p[0]), all.map((p) => p[1])];
+  return [Math.min(...xs) - by, Math.min(...zs) - by, Math.max(...xs) + by, Math.max(...zs) + by];
+};
+
+export function loadBelow(): Promise<void> {
+  return (coming ??= (async () => {
+    const [pit, bastion, water, pitFile, bastionFile, canal, wien, pond] = await Promise.all([
+      import('./landmarks/schottentor/level'), import('./landmarks/moelkerbastei/level'), import('./landmarks/water/level'),
+      import('./landmarks/schottentor.json'), import('./landmarks/moelkerbastei.json'), import('./landmarks/donaukanal.json'), import('./landmarks/wienfluss.json'), import('./landmarks/stadtpark-teich.json'),
+    ]);
+    const rigid = (key: string, cuts: number[][][], { level, blocks }: Pick<typeof pit, 'level' | 'blocks'>, by: number): Place => {
+      const lift = landmarkLift(key) ?? 0;
+      return {
+        box: around(cuts, by),
+        level: (x, z, from) => {
+          const at = level(x, z, from === undefined ? undefined : from - lift);
+          return at && { y: at.y + lift, kind: at.kind };
+        },
+        wall: wallsOf(blocks, lift),
+      };
+    };
+    const none = () => false;
+    places = [
+      // the subways reach out under the streets around
+      rigid('schottentor', pitFile.default.cuts, pit, 45),
+      rigid('moelkerbastei', bastionFile.default.cuts, bastion, 4),
+      ...[canal, wien, pond].map((f): Place => ({ box: around(f.default.cuts, 40), level: water.bedLevel, wall: none })),
+    ];
+  })());
+}
+
+const near = (x: number, z: number): Place[] => (places ?? []).filter(({ box: [x0, z0, x1, z1] }) => x > x0 && x < x1 && z > z0 && z < z1);
+const NO_WAY = new Set(['water', 'wall']);
+
+/** What the models of these places have under one's feet at (x, z); null where the street is what one stands on. */
+export function belowFloor(x: number, z: number, from?: number): number | null {
+  for (const p of near(x, z)) {
+    const at = p.level(x, z, from);
+    if (at) return at.y;
+  }
+  return null;
+}
+
+/** Can one go to (x, z) with the feet at `from`? null where the city's own map of ways knows. */
+export function belowFree(x: number, z: number, from: number): boolean | null {
+  const here = near(x, z);
+  if (!here.length) return null;
+  if (here.some((p) => p.wall(x, z, from, 0.1))) return false;
+  for (const p of here) {
+    const at = p.level(x, z, from);
+    if (at) return !NO_WAY.has(at.kind) && at.y > from - DROP && at.y < from + 0.65;
+  }
+  // earth on all sides, and no jumping off the bastion
+  return Math.abs(from - 0.2 - groundHeight(x, z)) > UNDER ? false : null;
+}
+
+/** Height of a place one can start from, off the streets; null where there is none. */
+export function belowStand(x: number, z: number): number | null {
+  for (const p of near(x, z)) {
+    const at = p.level(x, z);
+    if (at) return NO_WAY.has(at.kind) ? null : at.y;
+  }
+  return null;
+}

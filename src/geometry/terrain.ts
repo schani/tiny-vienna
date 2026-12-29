@@ -77,19 +77,24 @@ function outside(x: number, z: number, p: Pt2[]): number {
 
 /** heights of bases over the datum that landmarks bring with them, by record */
 const brought = new Map<string, number>();
+/** the same by landmark: how far a model that stands on level ground rises as one piece */
+let lifts: Record<string, number> = {};
+export const landmarkLift = (key: string): number | undefined => lifts[key];
 /** the exaggerated hills start again over this distance from a landmark */
 const RUN_OUT = 80;
 
 /**
  * Large landmarks are modelled on the true ground, with their ramps, stairs and terraces. Under and around each of them the hills
- * therefore keep their true slope and only rise as a whole. `base`: surveyed height of the model's datum.
+ * therefore keep their true slope and only rise as a whole. `base`: surveyed height of the model's datum; `cuts`: ground that a model
+ * without records brings itself.
  */
-export function trueGroundUnder(places: Array<{ records: BuildingRecord[]; base?: number }>): void {
+export function trueGroundUnder(places: Array<{ key: string; records: BuildingRecord[]; base?: number; cuts?: Pt2[][] }>): void {
   if (!heights) return;
   const pull = new Float32Array(heights.length), weight = new Float32Array(heights.length), most = new Float32Array(heights.length);
-  for (const { records, base } of places) {
-    if (!records.length) continue;
-    const line = band(records.flatMap((b) => b.outer));
+  for (const { key, records, base, cuts } of places) {
+    const area = records.length ? records.flatMap((b) => b.outer) : base !== undefined ? cuts?.flat() ?? [] : [];
+    if (!area.length) continue;
+    const line = band(area);
     const [xs, zs] = [line.map((p) => p[0]), line.map((p) => p[1])];
     const [i0, i1] = [Math.max(0, Math.floor((Math.min(...xs) - RUN_OUT - x0) / step)), Math.min(nx - 1, Math.ceil((Math.max(...xs) + RUN_OUT - x0) / step))];
     const [j0, j1] = [Math.max(0, Math.floor((Math.min(...zs) - RUN_OUT - z0) / step)), Math.min(nz - 1, Math.ceil((Math.max(...zs) + RUN_OUT - z0) / step))];
@@ -107,7 +112,9 @@ export function trueGroundUnder(places: Array<{ records: BuildingRecord[]; base?
       weight[k] += w * w;
       most[k] = Math.max(most[k], w);
     }
-    if (base !== undefined) for (const b of records) brought.set(b.id, base + rise);
+    if (base === undefined) continue;
+    lifts[key] = base + rise;
+    for (const b of records) brought.set(b.id, base + rise);
   }
   heights = heights.map((h, k) => h + (weight[k] ? (pull[k] / weight[k] - swell[k]) * most[k] : 0));
 }
@@ -130,12 +137,12 @@ export function levelUnder(spots: Array<{ x: number; z: number; r: number }>): v
   heights = levelled;
 }
 
-export interface Relief { grid: number[]; heights: Float32Array | null; bases: Float32Array; lows: Float32Array; terrace: number }
+export interface Relief { grid: number[]; heights: Float32Array | null; bases: Float32Array; lows: Float32Array; terrace: number; lifts: Record<string, number> }
 /** the ground and the foundations, to hand on to a worker */
-export const getRelief = (): Relief => ({ grid: [x0, z0, step, nx, nz], heights, bases, lows, terrace });
+export const getRelief = (): Relief => ({ grid: [x0, z0, step, nx, nz], heights, bases, lows, terrace, lifts });
 export function setRelief(r: Relief): void {
   [x0, z0, step, nx, nz] = r.grid;
-  ({ heights, bases, lows, terrace } = r);
+  ({ heights, bases, lows, terrace, lifts } = r);
 }
 
 /** Height of the ground over the datum: the level street at y 0.2 lies at 0.2 + groundHeight. */

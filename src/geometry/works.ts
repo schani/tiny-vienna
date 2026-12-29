@@ -25,7 +25,7 @@ import { buildStands } from './stands';
 import { fetchKept, keep } from './store';
 import { buildStreets, type RoadsDetail, type Tile } from './streets';
 import { setStreetscapeData, setStreetscapeSurfaces, type StreetscapeData, type StreetscapeResult } from './streetscape';
-import { buildingBase, drape, groundHeight, raiseBuildings, setRelief, type Relief } from './terrain';
+import { buildingBase, drape, groundHeight, landmarkLift, raiseBuildings, setRelief, type Relief } from './terrain';
 
 /**
  * Builds parts of the city ready to draw: a square of houses, a landmark, the ground. Runs in workers, or on the page where those cannot draw.
@@ -241,10 +241,17 @@ export class Workshop {
     const { group } = hero;
     // each mesh learns which building it belongs to: one of the module's own if close, else any neighbour
     const own = new Set(buildings.flatMap((b, i) => (mine(b) ? [i] : [])));
+    const whole = own.size ? undefined : landmarkLift(work.id.split('/')[1]);
+    if (whole !== undefined) {
+      // no building at all: it rises in one piece with the ground it brings along
+      group.position.y += whole;
+      group.traverse((o) => { o.userData.rigid = true; });
+    }
     group.updateMatrixWorld(true);
     group.traverse((o) => {
       if (!(o as THREE.Mesh).isMesh) return;
       tagMesh(o as THREE.Mesh, (x, z) => {
+        if (whole !== undefined) return -1;
         const i = footprints.nearest(x, z, 5, own);
         return i >= 0 ? i : footprints.nearest(x, z, 24);
       });

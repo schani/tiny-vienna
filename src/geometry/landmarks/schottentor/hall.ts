@@ -1,9 +1,10 @@
 import type { Pt2 } from '../../../types';
 import { Part, type Mat, type V3 } from '../../heroes/iconicKit';
 import { hash } from '../schottenstift/kit';
-import { BEAM, CEILING, DECK, N, out, place, PLATFORM, sweep, TRACK } from './pit';
+import { digits } from './digits';
+import { BEAM, beside, BESIDE, bodies, CARS, CEILING, DECK, HALF, HALL_WALLS, holeOf, IN_HALL, N, opening, out, pillars, PLATFORM, STOPS, stopAt, TRACK, TRAMS } from './form';
+import { place, sweep } from './pit';
 import { HALL } from './plan';
-import { DOWN, holeOf, opening, type Stair } from './stairs';
 
 /** The lower tram loop under the street deck: rails, platform, hung ceiling with strip lights, shops. */
 
@@ -12,7 +13,6 @@ export const U: Pt2 = [0.8262, -0.5634], V: Pt2 = [0.5634, 0.8262];
 export const uv = ([x, z]: Pt2): Pt2 => [x * U[0] + z * U[1], x * V[0] + z * V[1]];
 export const xz = (u: number, v: number): Pt2 => [u * U[0] + v * V[0], u * U[1] + v * V[1]];
 
-export const inside = (r: Pt2[], x: number, z: number) => { let k = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > z !== r[j][1] > z && x < ((r[j][0] - r[i][0]) * (z - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) k = !k; return k; };
 /** where a line of constant u (axis 0) or v (axis 1) runs inside the first ring and outside the others */
 export function spans(rings: Pt2[][], axis: 0 | 1, c: number): Pt2[] {
   const hits = rings.map((r) => r.flatMap((a, i): number[] => { const b = r[(i + 1) % r.length]; return a[axis] > c !== b[axis] > c ? [a[1 - axis] + ((b[1 - axis] - a[1 - axis]) * (c - a[axis])) / (b[axis] - a[axis])] : []; }).sort((a, b) => a - b));
@@ -35,6 +35,20 @@ export function slats(p: Part, rings: Pt2[][], axis: 0 | 1, y: number, step: num
   for (let c = lo; c < hi; c += 0.5) for (const [a, b] of spans(R, axis, c + 0.25)) down(back, c, Math.min(hi, c + 0.5), a, b, y + 0.05);
 }
 
+/** strip lights under the slats, across the Ringstrasse */
+export function lights(p: Part, rings: Pt2[][]) {
+  const R = rings.map((r) => r.map(uv));
+  const us = R[0].map((q) => q[0]);
+  for (let u = Math.min(...us) + 1.2; u < Math.max(...us); u += 2.4) for (const [a, b] of spans(R, 0, u)) {
+    if (b - a < 1) continue;
+    const n = Math.max(1, Math.round((b - a - 0.3) / 1.55));
+    p.on(xz(u, b - 0.12), xz(u, a + 0.12), (q, len) => {
+      q.box('#cfcabd', 0, len, CEILING - 0.05, CEILING + 0.03, -0.17, 0.17, true);
+      for (let i = 0; i < n; i++) q.box('lamp#fffbea', (len * i) / n + 0.05, (len * (i + 1)) / n - 0.05, CEILING - 0.085, CEILING - 0.045, -0.07, 0.07, true, 1.35);
+    });
+  }
+}
+
 const shops: Array<{ name?: string; board: Mat; ink: Mat; goods: Mat[] }> = [
   { name: 'KAFFEEKÜCHE', board: '#23211f', ink: 'glow#e8e4da', goods: ['#b98a4a', '#d8c79c', '#7a4b2c'] },
   { board: '#c8102e', ink: '', goods: [] },
@@ -51,6 +65,8 @@ const STONE = ['#8d7c60', '#85745a', '#948366', '#7e6e55'];
 /** wall of the hall: conglomerate slabs, and on the long sides shop windows and posters */
 function side(p: Part, len: number, seed: number) {
   const [y0, y1] = [PLATFORM, CEILING + 0.06];
+  // closes the gap between the slats and the wall
+  p.box('#3d3a35', 0, len, CEILING + 0.055, CEILING + 0.09, -0.05, 0.45);
   const busy = len > 9;
   const n = busy ? Math.round(len / 5.6) : 1;
   for (let k = 0; k < n; k++) {
@@ -106,7 +122,7 @@ function sign(line: string, to: string, board: boolean): Part {
     f.arc('#1c4f9c', 0, y + 0.41, 0.11, 0.14, 0.04, 0.048, 0, Math.PI * 2, 18);
     f.text('#c8102e', 'H', 0, y + 0.35, 0.12, 0.048, 0);
     f.flat('#f1f1ec', -0.27, 0.27, y + 0.03, y + 0.19, 0.043, 1.2);
-    f.text('#1b1c1e', line, 0, y + 0.06, 0.1, 0.046, 0);
+    digits(f, '#1b1c1e', line, 0, y + 0.06, 0.1, 0.046);
     q.add(f, 0, 0, 0, s > 0 ? 0 : Math.PI);
   }
   if (!board) return q;
@@ -114,8 +130,10 @@ function sign(line: string, to: string, board: boolean): Part {
   q.box('#17191b', 0.6, 2.1, y + 0.3, y + 0.74, -0.08, 0.08, true);
   for (const s of [1, -1]) {
     const f = new Part();
-    f.text('glow#d9e65a', `${line}  ${to}`, s * 1.35 - 0.12, y + 0.55, 0.1, 0.083, 0, 5.8); f.text('glow#d9e65a', '3', s * 1.35 + 0.66, y + 0.55, 0.1, 0.083, 0);
-    f.text('glow#d9e65a', `${line}  ${to}`, s * 1.35 - 0.12, y + 0.37, 0.1, 0.083, 0, 5.8); f.text('glow#d9e65a', '9', s * 1.35 + 0.66, y + 0.37, 0.1, 0.083, 0);
+    for (const [h, wait] of [[0.55, '3'], [0.37, '9']] as const) {
+      digits(f, 'glow#d9e65a', line, s * 1.35 - 0.62, y + h, 0.1, 0.083); digits(f, 'glow#d9e65a', wait, s * 1.35 + 0.66, y + h, 0.1, 0.083);
+      f.text('glow#d9e65a', to, s * 1.35 + 0.03, y + h, 0.1, 0.083, 0, 5.8);
+    }
     q.add(f, 0, 0, 0, s > 0 ? 0 : Math.PI);
   }
   return q;
@@ -124,7 +142,7 @@ function sign(line: string, to: string, board: boolean): Part {
 /** one body of an articulated tram, x along the rails, windows to both sides */
 function body(len: number, o: { nose?: boolean; tail?: boolean; doors: number[]; line: string }): Part {
   const q = new Part();
-  const [w, red, cream, roof] = [1.1, '#c2181f', '#e8e3d2', '#c6c5bd'];
+  const [w, red, cream, roof] = [HALF, '#c2181f', '#e8e3d2', '#c6c5bd'];
   const [x0, x1] = [-len / 2 + (o.tail ? 0.45 : 0.18), len / 2 - (o.nose ? 0.45 : 0.18)];
   for (const s of [1, -1]) {
     const f = new Part();
@@ -157,8 +175,8 @@ function body(len: number, o: { nose?: boolean; tail?: boolean; doors: number[];
     ring('#26282a', 0.25, 0.5, 0.6, 0); ring(red, 0.5, 1.42, 0, 0.1); ring(cream, 1.42, 2.86, 0.1, 1); ring(roof, 2.86, 3.14, 1, 5);
     ring('#2a2d2f', 0.55, 0.78, 0, 0.02, -0.9, 0.9, 0.02); ring('sky#2f3d44', 1.52, 2.44, 0.13, 0.75, -0.86, 0.86, 0.012);
     for (const s of [-1, 1]) f.ball('lamp#f7f4e4', [s * 0.62, 0.98, bow(0.6, 0.05)[1] + 0.01], [0.09, 0.09, 0.04], 10);
-    f.box('#26282a', -0.62, 0.62, 2.5, 2.76, x + 0.16, x + 0.36); f.text('glow#f4efdc', o.line, 0, 2.55, 0.16, x + 0.365, 0);
-    f.box('#1f2022', -0.2, 0.2, 3.1, 3.42, x - 0.1, x + 0.12, true); f.text('glow#f6f3e6', o.line, 0, 3.16, 0.2, x + 0.125, 0);
+    f.box('#26282a', -0.62, 0.62, 2.5, 2.76, x + 0.16, x + 0.36); digits(f, 'glow#f4efdc', o.line, 0, 2.55, 0.16, x + 0.365);
+    f.box('#1f2022', -0.2, 0.2, 3.1, 3.42, x - 0.1, x + 0.12, true); digits(f, 'glow#f6f3e6', o.line, 0, 3.16, 0.2, x + 0.125);
     f.arc('#e9e6da', 0, 1.02, 0.1, 0.13, x + 0.4, x + 0.43, 0, Math.PI * 2, 14);
     q.add(f, 0, 0, 0, (dir * Math.PI) / 2);
   }
@@ -167,23 +185,15 @@ function body(len: number, o: { nose?: boolean; tail?: boolean; doors: number[];
   q.box('#aeb0ac', -len * 0.25, len * 0.12, 3.16, 3.4, -0.55, 0.55, true);
   return q;
 }
-/** tram of several bodies standing on the curve; `i` is its head */
-function tram(p: Part, i: number, line: string) {
-  const set: Array<[number, Parameters<typeof body>[1], number]> = [[6.6, { nose: true, doors: [1, 3], line }, 0], [6.2, { doors: [1, 3], line }, 0], [6.6, { tail: true, doors: [1, 3], line }, 0], [6.8, { nose: true, doors: [1, 3], line }, 0.7], [6.6, { tail: true, doors: [1, 3], line }, 0]];
-  const on = (s: number): Pt2 => out(s, 4.17);
-  // walks back along the rails until the joint is `far` away in a straight line
-  const back = (s: number, far: number) => { const a = on(s); let t = s; for (let b = a; Math.hypot(b[0] - a[0], b[1] - a[1]) < far; b = on(t)) t -= 0.02; return t; };
-  let s = i;
-  for (const [len, o, gap] of set) {
-    s = back(s, gap);
-    const e = back(s, len);
-    const [a, b] = [on(e), on(s)];
-    p.add(body(len, o), (a[0] + b[0]) / 2, TRACK + 0.02, (a[1] + b[1]) / 2, Math.atan2(a[1] - b[1], b[0] - a[0]));
-    s = e;
-  }
+/** tram of several bodies standing on the curve; `head` is the rim point beside its front */
+function tram(p: Part, head: number, line: string) {
+  bodies(head).forEach(([a, b], k) => {
+    const o = { nose: k === 0 || k === 3, tail: k === 2 || k === 4, doors: [1, 3], line };
+    p.add(body(CARS[k][0], o), (a[0] + b[0]) / 2, TRACK + 0.02, (a[1] + b[1]) / 2, Math.atan2(a[1] - b[1], b[0] - a[0]));
+  });
 }
 
-export function hall(p: Part, stairs: Stair[]) {
+export function hall(p: Part) {
   // floor of the tram's zone, rails sunk in it, yellow line, platform
   sweep(p, [[6.0, TRACK], [0.4, TRACK]], (i) => ['#73726f', '#787773', '#6f6e6b', '#75736e'][Math.floor(hash(Math.floor(i / 4), 5) * 4)], undefined, 1.15);
   for (const d of [3.45, 4.885]) {
@@ -200,40 +210,29 @@ export function hall(p: Part, stairs: Stair[]) {
   // hung ceiling: concrete band along its edge, slats, strip lights
   sweep(p, [[6.62, BEAM], [6.62, CEILING - 0.06], [6.95, CEILING - 0.06], [6.95, CEILING + 0.05]], (i, j) => (j ? '#7c766b' : ['#8b857a', '#918b7f'][i % 2]));
   const band = Array.from({ length: N }, (_, i) => out(i, 6.95));
-  const holes = stairs.map(holeOf);
+  const holes = IN_HALL.map(holeOf);
   slats(p, [HALL, band, ...holes], 0, CEILING, 0.17, 0.12, ['#a39d8f', '#9c9688', '#a9a395'], '#3d3a35', 1.15);
-  const R = [HALL, band, ...holes].map((r) => r.map(uv));
-  const us = R[0].map((q) => q[0]);
-  for (let u = Math.min(...us) + 1.2; u < Math.max(...us); u += 2.4) for (const [a, b] of spans(R, 0, u)) {
-    if (b - a < 1) continue;
-    const n = Math.max(1, Math.round((b - a - 0.3) / 1.55));
-    p.on(xz(u, b - 0.12), xz(u, a + 0.12), (q, len) => {
-      q.box('#cfcabd', 0, len, CEILING - 0.05, CEILING + 0.03, -0.17, 0.17, true);
-      for (let i = 0; i < n; i++) q.box('lamp#fffbea', (len * i) / n + 0.05, (len * (i + 1)) / n - 0.05, CEILING - 0.085, CEILING - 0.045, -0.07, 0.07, true, 1.35);
-    });
-  }
+  lights(p, [HALL, band, ...holes]);
   // the deck itself, below the paving: keeps sun and sky out of the hall
-  p.volume(HALL, DECK, -0.55, '#6f6a60', null, [Array.from({ length: N }, (_, i) => out(i, 0.1)).reverse(), ...stairs.map(opening)]);
+  p.volume(HALL, DECK, -0.55, '#6f6a60', null, [Array.from({ length: N }, (_, i) => out(i, 0.1)).reverse(), ...IN_HALL.map(opening)]);
   // walls
-  HALL.forEach((a, i) => { const b = HALL[(i + 1) % HALL.length]; p.on(b, a, (q, len) => side(q, len, i)); });
+  for (const [a, b, i] of HALL_WALLS) p.on(b, a, (q, len) => side(q, len, i));
 
   // round pillars along the platform's edge and deeper in
-  const clear = (x: number, z: number, r: number) => [[r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => inside(HALL, x + a, z + b) && stairs.every((s) => !inside(DOWN(s, 0.5), x + a, z + b)));
   const pillar = (x: number, z: number) => { p.lathe('#6f685b', [[0.36, PLATFORM], [0.36, PLATFORM + 0.12], [0.33, PLATFORM + 0.13], [0.33, PLATFORM + 2.1]], x, z, 20); p.lathe('#8a8375', [[0.33, PLATFORM + 2.1], [0.33, CEILING]], x, z, 20); };
-  for (const [d, step] of [[8.9, 6.2], [15.2, 6.2]]) for (let i = 0; i < N; i += step) { const [x, z] = out(i, d); if (clear(x, z, 0.8)) pillar(x, z); }
+  for (const [x, z] of pillars()) pillar(x, z);
   // stops with their boards, a clock, waste bins, benches
   const lines: Array<[string, string]> = [['37', 'HOHE WARTE'], ['38', 'GRINZING'], ['40', 'GERSTHOF'], ['41', 'PÖTZLEINSDORF'], ['42', 'ANTONIGASSE']];
-  for (let k = 0; k < 12; k++) {
-    const i = (k + 0.4) * (N / 12);
+  for (let k = 0; k < STOPS; k++) {
+    const i = stopAt(k);
     const [l, t] = lines[k % 5];
     place(p, i, 7.6, sign(l, t, k % 2 === 0));
-    const [x, z] = out(i + 3, 8.05);
-    if (!clear(x, z, 0.4)) continue;
+    const thing = beside(k);
+    if (!thing) continue;
     const q = new Part();
-    if (k % 3) { q.lathe('#8d8f8e', [[0.24, 0.1], [0.24, 0.8], [0.2, 0.92], [0, 0.95]], 0, 0, 14); q.lathe('#e07a1f', [[0.245, 0.62], [0.245, 0.76]], 0, 0, 14); }
+    if (thing === 'bin') { q.lathe('#8d8f8e', [[0.24, 0.1], [0.24, 0.8], [0.2, 0.92], [0, 0.95]], 0, 0, 14); q.lathe('#e07a1f', [[0.245, 0.62], [0.245, 0.76]], 0, 0, 14); }
     else { for (const s of [-0.7, 0.7]) q.box('#4a4b4c', s - 0.03, s + 0.03, 0, 0.42, -0.2, 0.2, true); for (let m = 0; m < 4; m++) q.box('#9a6b3f', -0.95, 0.95, 0.42, 0.46, -0.22 + m * 0.115, -0.13 + m * 0.115, true); }
-    place(p, i + 3, 8.05, q, PLATFORM);
+    place(p, i + 3, BESIDE, q, PLATFORM);
   }
-  tram(p, 118, '40');
-  tram(p, 38, '42');
+  for (const [i, line] of TRAMS) tram(p, i, line);
 }

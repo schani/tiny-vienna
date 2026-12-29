@@ -1,9 +1,10 @@
 import type { Pt2 } from '../../../types';
 import { offset, Part, type V3 } from '../../heroes/iconicKit';
 import { dist, outward } from '../schottenstift/kit';
-import { inside, slats } from './hall';
+import { digits } from './digits';
+import { DOWN, inside, opening, type Stair } from './form';
+import { slats } from './hall';
 import { ROOF } from './plan';
-import { DOWN, opening, type Stair } from './stairs';
 
 /** Flat roofs over stops and stairs: polished metal edge in two steps, slatted soffit, strip lights, slim pillars. */
 const SOFFIT = 2.98;
@@ -28,7 +29,7 @@ const bench = (p: Part, x: number, z: number, turn: number) => { const q = new P
 /** newspaper box: sloping lid, red stripe */
 const papers = (p: Part, x: number, z: number, turn: number) => { const q = new Part(); for (const [k, m] of [[-0.26, '#c9c7c0'], [0.26, '#8d8b86']] as Array<[number, string]>) { const o = (y: number, d: number): V3[] => [[k - 0.22, y, d], [k + 0.22, y, d]]; const [a, b] = o(0.33, 0.2), [c, d] = o(1.25, 0.28); q.quad(m, a, b, d, c); q.box(m, k - 0.22, k + 0.22, 0.33, 1.25, -0.22, 0.2, true); q.quad('#c8202a', [k - 0.22, 0.75, 0.247], [k - 0.02, 0.6, 0.234], [k + 0.22, 1.0, 0.268], [k + 0.1, 1.15, 0.281]); q.quad('#3a3a3a', [k - 0.17, 1.0, 0.268], [k + 0.0, 1.0, 0.268], [k + 0.0, 1.2, 0.285], [k - 0.17, 1.2, 0.285]); q.quad(m, c, d, [k + 0.22, 1.36, -0.22], [k - 0.22, 1.36, -0.22]); q.box(m, k - 0.22, k + 0.22, 1.25, 1.355, -0.22, -0.2, true); } p.add(q, x, 0, z, turn); };
 /** round enamel stop sign on a pillar's side */
-const stop = (p: Part, x: number, z: number, turn: number) => { const q = new Part(); q.limb('#55585a', [0, 0.32, 0], [0, 2.7, 0], 0.035, 0.035, 8); for (const s of [0, Math.PI]) { const f = new Part(); f.arc('#c3202b', 0, 2.35, 0.27, 0.34, 0, 0.045, 0, Math.PI * 2, 28); f.arc('#f2f0e8', 0, 2.35, 0, 0.27, 0, 0.042, 0, Math.PI * 2, 28); f.text('#20304f', 'HALTESTELLE', 0, 2.3, 0.07, 0.044, 0, 5.4); f.text('#20304f', '43  44', 0, 2.16, 0.09, 0.044, 0); f.box('#4b4e50', -0.26, 0.26, 1.15, 1.95, 0, 0.04); f.flat('#efeee6', -0.22, 0.22, 1.2, 1.9, 0.043); f.detail(0.02, () => { for (let k = 0; k < 9; k++) f.flat('#8a8d92', -0.18, 0.18 - 0.05 * (k % 3), 1.26 + k * 0.066, 1.285 + k * 0.066, 0.045); }); q.add(f, 0, 0, 0, s); } p.add(q, x, 0, z, turn); };
+const stop = (p: Part, x: number, z: number, turn: number) => { const q = new Part(); q.limb('#55585a', [0, 0.32, 0], [0, 2.7, 0], 0.035, 0.035, 8); for (const s of [0, Math.PI]) { const f = new Part(); f.arc('#c3202b', 0, 2.35, 0.27, 0.34, 0, 0.045, 0, Math.PI * 2, 28); f.arc('#f2f0e8', 0, 2.35, 0, 0.27, 0, 0.042, 0, Math.PI * 2, 28); f.text('#20304f', 'HALTESTELLE', 0, 2.3, 0.07, 0.044, 0, 5.4); digits(f, '#20304f', '43  44', 0, 2.16, 0.09, 0.044); f.box('#4b4e50', -0.26, 0.26, 1.15, 1.95, 0, 0.04); f.flat('#efeee6', -0.22, 0.22, 1.2, 1.9, 0.043); f.detail(0.02, () => { for (let k = 0; k < 9; k++) f.flat('#8a8d92', -0.18, 0.18 - 0.05 * (k % 3), 1.26 + k * 0.066, 1.285 + k * 0.066, 0.045); }); q.add(f, 0, 0, 0, s); } p.add(q, x, 0, z, turn); };
 
 /** roof over the stop between pit and Ringstrasse */
 export function shelter(p: Part, stairs: Stair[]) {

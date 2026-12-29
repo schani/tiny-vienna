@@ -1,27 +1,10 @@
 import type { Pt2 } from '../../../types';
 import { Part, type Mat, type V3 } from '../../heroes/iconicKit';
 import { hash, mound } from '../schottenstift/kit';
-import { meadow, NOTCH, RIM } from './plan';
+import { at, BEAM, BED, BED_MID, DECK, FRAMES, grassTop, N, NORMAL, out, parapet, shut, TRACK, TURF, turf } from './form';
+import { meadow, RIM } from './plan';
 
 /** The open pit: meadow, concrete rim on tapered frames, steel rail, creepers. */
-export const N = RIM.length;
-/** floor of the hall and of its raised platform, below the street */
-export const TRACK = -5.4, PLATFORM = -5.3;
-/** underside of the street deck, of its beams, of the hung ceiling */
-export const DECK = -0.8, BEAM = -1.38, CEILING = -2.15;
-export const at = (i: number): Pt2 => RIM[((i % N) + N) % N];
-/** unit normal at a point of the rim, away from the pit */
-export const NORMAL: Pt2[] = RIM.map((_, i) => { const [a, b] = [at(i - 1), at(i + 1)]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
-/** point `d` beyond point i of the rim, i may lie between two of them */
-export const out = (i: number, d: number): Pt2 => {
-  const k = Math.floor(i), t = i - k;
-  const v = (j: number): Pt2 => { const m = ((j % N) + N) % N; return [RIM[m][0] + NORMAL[m][0] * d, RIM[m][1] + NORMAL[m][1] * d]; };
-  if (!t) return v(k);
-  const [a, b] = [v(k), v(k + 1)];
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-};
-/** the north-east bend, where the hall is shut off by ribbed panels */
-export const shut = (i: number) => { const [x, z] = at(i); return x > -611.5 && z < -896.5; };
 /** the side towards the Votivpark, overgrown */
 const green = (i: number) => { const [x, z] = at(i); return z < -880.5 - (x + 650) * 0.36 && x < -604; };
 
@@ -45,20 +28,14 @@ export function place(p: Part, i: number, d: number, q: Part, y = 0) {
 }
 
 const CONCRETE = ['#a39d92', '#a8a297', '#9f998d', '#aaa499'];
-const grassTop = (i: number) => { const [x, z] = out(i, -0.3); return meadow(x, z); };
 
 /** meadow, drawn from the rim in towards a line along the middle */
 function grass(p: Part) {
-  const [a, b]: Pt2[] = [[-631, -877.2], [-613.7, -888.8]];
-  const l2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2;
-  const core = (x: number, z: number): Pt2 => { const t = Math.max(0, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / l2)); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
-  const steps = [0, 0.03, 0.1, 0.2, 0.32, 0.45, 0.58, 0.72, 0.86, 1];
-  const v = (i: number, t: number): V3 => { const [x, z] = out(i, 0.12); const c = core(x, z); const [u, w] = [x + (c[0] - x) * t, z + (c[1] - z) * t]; return [u, meadow(u, w), w]; };
   // damp and dry patches run into each other
   const tone = (x: number, z: number) => 0.95 + 0.07 * Math.sin(x * 0.31 + 1.3 * Math.sin(z * 0.23)) + 0.06 * Math.sin(z * 0.47 + x * 0.19) + 0.03 * (hash(Math.round(x * 2), Math.round(z * 2)) - 0.5);
   p.curve(() => {
-    for (let j = 0; j + 1 < steps.length; j++) for (let i = 0; i < N; i++) {
-      const q = [v(i, steps[j]), v(i + 1, steps[j]), v(i + 1, steps[j + 1]), v(i, steps[j + 1])];
+    for (let j = 0; j + 1 < TURF.length; j++) for (let i = 0; i < N; i++) {
+      const q = [turf(i, TURF[j]), turf(i + 1, TURF[j]), turf(i + 1, TURF[j + 1]), turf(i, TURF[j + 1])];
       const l = tone((q[0][0] + q[2][0]) / 2, (q[0][2] + q[2][2]) / 2);
       p.quad('#626f3a', q[0], q[1], q[2], q[3], l);
     }
@@ -67,7 +44,7 @@ function grass(p: Part) {
   p.detail(0.05, () => {
     for (let k = 0; k < 7000; k++) {
       const t = 1 - Math.sqrt(1 - 0.985 * hash(k, 2));
-      const c = v(Math.floor(hash(k, 1) * N), 0.012 + t);
+      const c = turf(Math.floor(hash(k, 1) * N), 0.012 + t);
       const x = c[0] + (hash(k, 3) - 0.5) * 0.9, z = c[2] + (hash(k, 4) - 0.5) * 0.9;
       const y = meadow(x, z) - 0.02;
       const m = hash(k, 6) < 0.16 ? '#8d8a55' : ['#64743a', '#6f7f42', '#5c6d35', '#78874a'][k % 4];
@@ -109,11 +86,10 @@ export function pit(p: Part) {
   // box rail on short posts
   sweep(p, [[-0.04, 0.9], [-0.04, 1.18], [-0.16, 1.18], [-0.16, 0.9], [-0.04, 0.9]], '#9fb7bd');
   p.detail(0.06, () => { for (let i = 0; i < N; i += 2.4) { const q = new Part(); q.box('#8ba3a9', -0.035, 0.035, 0.46, 0.92, -0.05, 0.05, true); q.box('#8ba3a9', -0.09, 0.09, 0.46, 0.485, -0.09, 0.09, true); place(p, i, -0.1, q); } });
-  // parapet between hall and meadow, never lower than the grass behind it
-  const top = (i: number) => Math.max(-4.35, grassTop(i) + 0.14);
-  sweep(p, (i) => [[0.44, TRACK], [0.44, top(i)], [0.08, top(i)], [0.08, grassTop(i) - 0.4]], (i, j) => (j === 1 ? '#a09a8e' : ['#6c655b', '#736b60', '#675f56'][i % 3]), (i) => !shut(i));
-  const step = N / 31;
-  for (let k = 0; k < 31; k++) {
+  // parapet between hall and meadow
+  sweep(p, (i) => [[0.44, TRACK], [0.44, parapet(i)], [0.08, parapet(i)], [0.08, grassTop(i) - 0.4]], (i, j) => (j === 1 ? '#a09a8e' : ['#6c655b', '#736b60', '#675f56'][i % 3]), (i) => !shut(i));
+  const step = N / FRAMES;
+  for (let k = 0; k < FRAMES; k++) {
     const i = k * step;
     if (shut(Math.round(i))) continue;
     place(p, i, 0, frame(CONCRETE[k % 4], 8.4, TRACK));
@@ -122,9 +98,7 @@ export function pit(p: Part) {
   sweep(p, (i) => [[0.3, -1.1], [0.3, grassTop(i) - 0.4]], '#6f7672', shut);
   p.detail(0.1, () => { for (let i = 0; i < N; i += 0.24) { if (!shut(Math.floor(i))) continue; const q = new Part(); q.box('#8a918c', -0.07, 0.07, grassTop(Math.floor(i)) - 0.2, -1.1, 0, 0.09, true); place(p, i, 0.2, q); } });
   // bed beyond the rim, level with the street
-  const c: Pt2 = [NOTCH.reduce((s, q) => s + q[0], 0) / NOTCH.length, NOTCH.reduce((s, q) => s + q[1], 0) / NOTCH.length];
-  const inner = RIM.filter(([x, z]) => x > -602.6 && x < -597.3 && z < -898.6).sort((a, b) => a[0] - b[0]);
-  const bed = [...inner, ...NOTCH.slice(1, -1)];
+  const [c, bed] = [BED_MID, BED];
   bed.forEach((a, i) => { const b = bed[(i + 1) % bed.length]; p.up('#5b5040', [a[0], 0.3, a[1]], [b[0], 0.3, b[1]], [c[0], 0.36, c[1]]); });
   const leaf = ['#50652f', '#61763a', '#465a2a', '#728447'];
   for (let k = 0; k < 7; k++) mound(p, c[0] + (hash(k, 1) - 0.5) * 3.4, 0.3, c[1] + (hash(k, 2) - 0.5) * 3.4, 0.55 + 0.4 * hash(k, 3), 0.8 + 0.7 * hash(k, 4), 130, leaf);

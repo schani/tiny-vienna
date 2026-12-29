@@ -1,7 +1,8 @@
 import type { Pt2 } from '../../../types';
 import { type Mat, type Part, type V3 } from '../../heroes/iconicKit';
 import { hash } from '../schottenstift/kit';
-import { ground, KERBS, WALL } from './ground';
+import { FLIGHTS, GARDEN, GARDEN_TOP, LANDINGS, LOW, steig, steigY, STEPS, stones, TERRACE_W, TERRACES, WIDTH } from './form';
+import { ground, KERBS, tiles, WALL } from './ground';
 
 /** The bastion's retaining wall towards Schreyvogelgasse, its parapet, the kerbs, the steps down to Schottengasse and the planted slope towards the Ring. */
 
@@ -9,6 +10,9 @@ const BRICK = ['#6e4839', '#7a5040', '#634235', '#574036', '#845b49', '#4d3b34',
 /** the tip and the wing towards the Ring were relaid in paler bricks */
 const PALE = ['#a8704f', '#b57f5c', '#9a6146', '#c19472', '#8f5a43', '#ad7a5c', '#a06a50', '#b98a69'];
 const ROLL = '#a59d8b';
+
+/** paving on the bastion's ground */
+export const pave = (p: Part, rings: Pt2[][], m: Mat, lift = 0) => p.curve(() => { const t = tiles(rings, lift); for (let i = 0; i < t.length; i += 3) p.up(m, t[i], t[i + 1], t[i + 2]); });
 
 export function bastion(p: Part) {
   const row = 0.082;
@@ -120,42 +124,23 @@ function railing(p: Part) {
 
 /** granite kerb along points, following the ground: stones a metre long */
 export function kerb(p: Part, line: Pt2[], h = 0.1, m: Mat = '#9b968b') {
-  for (let i = 0; i + 1 < line.length; i++) {
-    const [a, b] = [line[i], line[i + 1]];
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (l < 0.02) continue;
-    const [ux, uz] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
-    const n = Math.max(1, Math.round(l / 1.05));
-    for (let k = 0; k < n; k++) {
-      const [s, t] = [(l * k) / n + 0.006, (l * (k + 1)) / n - 0.006];
-      const at = (d: number, w: number, y: number): V3 => { const [x, z] = [a[0] + ux * d - uz * w, a[1] + uz * d + ux * w]; return [x, ground(a[0] + ux * d, a[1] + uz * d) + y, z]; };
-      const light = 0.9 + 0.16 * hash(i * 13 + k, l);
-      for (const w of [-0.1, 0.1]) {
-        const [u, v] = w < 0 ? [t, s] : [s, t];
-        p.quad(m, at(u, w, -0.1), at(v, w, -0.1), at(v, w, h), at(u, w, h), light * 0.95);
-      }
-      p.up(m, at(s, -0.1, h), at(t, -0.1, h), at(t, 0.1, h));
-      p.up(m, at(s, -0.1, h), at(t, 0.1, h), at(s, 0.1, h));
+  for (const { at, s, t, seed, l } of stones(line)) {
+    const light = 0.9 + 0.16 * hash(seed, l);
+    for (const w of [-0.1, 0.1]) {
+      const [u, v] = w < 0 ? [t, s] : [s, t];
+      p.quad(m, at(u, w, -0.1), at(v, w, -0.1), at(v, w, h), at(u, w, h), light * 0.95);
     }
+    p.up(m, at(s, -0.1, h), at(t, -0.1, h), at(t, 0.1, h));
+    p.up(m, at(s, -0.1, h), at(t, 0.1, h), at(s, 0.1, h));
   }
 }
 export const kerbs = (p: Part) => { for (const k of KERBS) kerb(p, k); };
 
 /** Mölker Steig: two flights beside the Melkerhof, with a planted strip between them and the house */
 export function steps(p: Part) {
-  const [a, b]: [Pt2, Pt2] = [[-522.35, -727.16], [-512.1, -732.24]];
-  const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  const [ux, uz] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
-  // w runs from the outer edge towards the Melkerhof
-  const [wx, wz] = [-uz, ux];
-  const at = (d: number, w: number, y: number): V3 => [a[0] + ux * d + wx * w, y, a[1] + uz * d + wz * w];
-  const [high, low, width] = [6.02, 0.3, 1.4];
-  const flight = [[0.15, 5.15, high, (high + low) / 2], [6.15, 11.15, (high + low) / 2, low]];
+  const [at, y, low, width, n] = [steig, steigY, LOW, WIDTH, STEPS];
   const stone = '#a39c8d';
-  const n = 18;
-  /** walking line, for rails and side walls */
-  const y = (d: number) => { for (const [d0, d1, y0, y1] of flight) { if (d < d0) return y0; if (d <= d1) return y0 + ((y1 - y0) * (d - d0)) / (d1 - d0); } return low; };
-  for (const [d0, d1, y0, y1] of flight) {
+  for (const [d0, d1, y0, y1] of FLIGHTS) {
     const [t, r] = [(d1 - d0) / n, (y0 - y1) / n];
     for (let i = 0; i < n; i++) {
       const [d, h] = [d0 + i * t, y0 - i * r];
@@ -165,8 +150,7 @@ export function steps(p: Part) {
       p.quad(stone, at(d, width, h - r), at(d, 0, h - r), at(d, 0, h), at(d, width, h), light * 0.85);
     }
   }
-  const mid = (high + low) / 2;
-  for (const [d0, d1, h] of [[-0.6, 0.15, high], [5.15, 6.15, mid]]) { p.up(stone, at(d0, 0, h), at(d1, 0, h), at(d1, width, h)); p.up(stone, at(d0, 0, h), at(d1, width, h), at(d0, width, h)); }
+  for (const [d0, d1, h] of LANDINGS) { p.up(stone, at(d0, 0, h), at(d1, 0, h), at(d1, width, h)); p.up(stone, at(d0, 0, h), at(d1, width, h), at(d0, width, h)); }
   // side walls with slabs, seen from both sides
   for (const w of [-0.22, width + 0.04]) for (let k = 0; k < 24; k++) {
     const [s, t] = [(k / 24) * 11.4 - 0.2, ((k + 1) / 24) * 11.4 - 0.2];
@@ -191,11 +175,8 @@ export function steps(p: Part) {
     });
   }
   // brick terraces with stone slabs between the steps and the house, each with a rail and a little green
-  const n2 = 6;
-  for (let k = 0; k < n2; k++) {
-    const [s, t] = [0.2 + (k * 11) / n2, 0.2 + ((k + 1) * 11) / n2];
-    const h = high - 0.25 - (k * (high - 0.9)) / (n2 - 1);
-    const [w0, w1] = [width + 0.2, 2.62];
+  TERRACES.forEach(([s, t, h], k) => {
+    const [w0, w1] = TERRACE_W;
     // front towards the street below
     p.quad('#6d4c3d', at(t, w1, low - 0.8), at(t, w0, low - 0.8), at(t, w0, h), at(t, w1, h));
     p.detail(0.08, () => { for (let j = 0; j < 14; j++) for (let i = 0; i < 4; i++) { const [a0, a1] = [w1 - 0.02 - (i + (j % 2) / 2) * 0.27, w1 - 0.27 - (i + (j % 2) / 2) * 0.27]; if (a1 < w0) continue; const y0 = h - 0.24 - j * 0.082; if (y0 < h - 1.15) continue; const q = (w: number, v: number): V3 => at(t + 0.012, w, v); p.quad(BRICK[(i * 3 + j * 5 + k) % BRICK.length], q(a0, y0), q(a1, y0), q(a1, y0 + 0.07), q(a0, y0 + 0.07)); } });
@@ -205,13 +186,12 @@ export function steps(p: Part) {
     for (const u of [0.12, 0.86]) p.limb(iron, at(t - 0.04, w0 + 0.06, h + u), at(t - 0.04, w1 - 0.04, h + u), 0.014, 0.014, 5);
     for (let i = 0; i <= 6; i++) { const w = w0 + 0.06 + ((w1 - w0 - 0.1) * i) / 6; p.limb(iron, at(t - 0.04, w, h + 0.1), at(t - 0.04, w, h + 0.86), 0.008, 0.008, 4); }
     for (let i = 0; i < 3; i++) p.ball(['#4e6233', '#5d7140', '#6b7c45'][(k + i) % 3], at(s + 0.3 + i * 0.45, w0 + 0.3 + 0.35 * hash(k, i), h + 0.12), [0.26, 0.2 + 0.14 * hash(i, k), 0.26], 6);
-  }
+  });
 }
 
 /** little garden high above Schottengasse, held by brick walls beside the steps */
 export function garden(p: Part) {
-  const top = 6.1;
-  const edge: Pt2[] = [[-523.0, -727.09], [-513.34, -731.87], [-513.6, -732.38], [-515.76, -733.59], [-516.0, -734.0]];
+  const [top, edge] = [GARDEN_TOP, GARDEN];
   const row = 0.082;
   for (let i = 0; i + 1 < edge.length; i++) p.on(edge[i], edge[i + 1], (q, l) => {
     q.flat('#5a4438', 0, l, -0.6, top, 0);

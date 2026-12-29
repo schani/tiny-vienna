@@ -24,7 +24,7 @@ from shapely.strtree import STRtree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_city_data import parse_float, project  # noqa: E402
-from outline import BAYS, MARGIN, clip_line, clip_ring, inside  # noqa: E402
+from outline import BAYS, MARGIN, clip_line, clip_ring, inside, shape  # noqa: E402
 from ramps import cut_ramps  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -272,6 +272,18 @@ def load_osm(name="raw_osm.xml"):
 
 
 # ---------------------------------------------------------------------------- main
+
+def drop_sliced(detail):
+    """Houses that the edge of the map slices belong to the neighbouring districts: no block stands there (height 0, the numbers stay), only pavement."""
+    edge = shape().exterior.buffer(1.6)
+    for block in detail["context"]:
+        if not block[0]:
+            continue
+        ring = Polygon(list(zip(block[2::2], block[3::2]))).exterior
+        if ring.intersection(edge).length > 4:
+            block[0] = 0
+            detail["surfaces"].append(["GG", "GA", 0.32, 0, block[2:]])
+
 
 def main():
     ensure_ogd()
@@ -935,6 +947,7 @@ def main():
         "seenPaint": {k: seen[k] for k in ("bikes", "triangles", "surfaces", "cycleBlocks", "zebraRed", "zebraRainbow")},
         "orthoPaint": {k: ortho_paint.get(k, []) for k in ("white", "yellow", "words")},
     }
+    drop_sliced(out)
     cut_ramps(out)
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(out, f, separators=(",", ":"), ensure_ascii=False)

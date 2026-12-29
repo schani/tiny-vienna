@@ -47,7 +47,9 @@ export interface RoadsDetail {
   shelters?: Array<[number, number, number, number, number?]>;
   bz: number[][];
   context?: Array<Array<number | string>>;
-  orthoPaint?: { white: number[][]; yellow: number[][]; words?: Array<[number, number, number, string, number, number]> };
+  /** what else was read off the photo by eye, scripts/ogd/seen-paint.json */
+  seenPaint?: { bikes: number[][]; triangles: Array<Array<number | string>>; surfaces: Array<[string, number[]]>; cycleBlocks: number[][]; zebraRed: number[][]; zebraRainbow: number[][] };
+  orthoPaint?: { white: number[][]; yellow: number[][]; words?: Array<[number, number, number, string, number, number, ('oval' | 'blue')?]> };
   features: {
     michaelerExcavation?: number[];
     virgil?: number[];
@@ -590,10 +592,33 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
     );
   };
 
+  const RAINBOW = ['#c8352f', '#df7f2a', '#e3c12f', '#3f8c4a', '#2f62a8', '#75428f'].map((c) => new THREE.Color(c));
+  /** crossings whose ground is coloured between the bars */
+  const coloured = [...(detail.seenPaint?.zebraRed ?? []).map((p) => ({ p, rainbow: false })), ...(detail.seenPaint?.zebraRainbow ?? []).map((p) => ({ p, rainbow: true }))];
+  const bars = new Map<number[], Pt2[][]>();
   for (const z of detail.zebras) {
     const r = unflat(z);
     const [cx, cz] = centroid(r);
-    if (mine(cx, cz)) poly(white, r, paintY(cx, cz));
+    if (!mine(cx, cz)) continue;
+    poly(white, r, paintY(cx, cz));
+    const { p } = coloured.find(({ p }) => Math.hypot(p[0] - cx, p[1] - cz) < 9) ?? {};
+    if (p) bars.set(p, [...(bars.get(p) ?? []), r]);
+  }
+  for (const { p, rainbow } of coloured) {
+    // bars stand side by side: the ground between two of them is as long as they are
+    const list = bars.get(p) ?? [];
+    if (list.length < 3) continue;
+    const mids = list.map(centroid), [ax, az] = mids[0];
+    const [bx, bz] = mids.reduce((q, m) => (Math.hypot(m[0] - ax, m[1] - az) > Math.hypot(q[0] - ax, q[1] - az) ? m : q));
+    const L = Math.hypot(bx - ax, bz - az), [dx, dz] = [(bx - ax) / L, (bz - az) / L];
+    const along = (m: Pt2) => (m[0] - ax) * dx + (m[1] - az) * dz, across = (m: Pt2) => (m[1] - az) * dx - (m[0] - ax) * dz;
+    const row = list.map((r) => ({ t: along(centroid(r)), lo: Math.min(...r.map(across)), hi: Math.max(...r.map(across)) })).sort((a, b) => a.t - b.t);
+    row.slice(1).forEach((b, i) => {
+      const a = row[i];
+      if (b.t - a.t > 1.6 || b.t - a.t < 0.4) return;
+      const t = (a.t + b.t) / 2, at = (v: number): Pt2 => [ax + dx * t - dz * v, az + dz * t + dx * v];
+      stroke(red, at(Math.max(a.lo, b.lo)), at(Math.min(a.hi, b.hi)), b.t - a.t - 0.02, paintY(...at((a.lo + a.hi) / 2)) - 0.004, rainbow ? RAINBOW[i % 6] : RED);
+    });
   }
 
   // dashed lane lines (3 m line / 3 m gap, as measured on the Ring)
@@ -689,13 +714,20 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
     X: [[0, 0, 1, 1], [0, 1, 1, 0]],
     Z: [[0, 1, 1, 1, 0, 0, 1, 0]],
   };
-  for (const [x, z, a, text, w, h] of detail.orthoPaint?.words ?? []) {
+  for (const [x, z, a, text, w, h, sign] of detail.orthoPaint?.words ?? []) {
     if (!mine(x, z)) continue;
     const fx = Math.cos(a),
       fz = Math.sin(a);
     const rx = -fz,
       rz = fx;
     const y = paintY(x, z);
+    if (sign === 'oval') {
+      // a speed sign, stretched for the driver
+      const oval = (k: number): Pt2[] => Array.from({ length: 32 }, (_, i) => [Math.cos(i * 0.19635) * (w / 2 + 0.55) * k, Math.sin(i * 0.19635) * (h / 2 + 0.75) * k]).map(([u, v]): Pt2 => [x + rx * u + fx * v, z + rz * u + fz * v]);
+      poly(red, oval(1), y - 0.006, RED);
+      poly(white, oval(0.82), y - 0.004);
+    } else if (sign === 'blue') poly(red, [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]): Pt2 => [x + rx * u * (w / 2 + 0.3) + fx * v * (h / 2 + 0.3), z + rz * u * (w / 2 + 0.3) + fz * v * (h / 2 + 0.3)]), y - 0.004, BLUE);
+    const ink = sign === 'oval' ? { to: red, col: new THREE.Color('#26282a') } : { to: white, col: WHITE };
     const cell = w / text.length;
     const pen = Math.min(0.16, h * 0.1);
     [...text].forEach((ch, i) => {
@@ -706,11 +738,11 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
             v = (line[k + 1] - 0.5) * (h - pen);
           return [x + rx * u + fx * v, z + rz * u + fz * v];
         };
-        for (let k = 0; k + 3 < line.length; k += 2) stroke(white, P(k), P(k + 2), pen, y);
+        for (let k = 0; k + 3 < line.length; k += 2) stroke(ink.to, P(k), P(k + 2), pen, y, ink.col);
         // rounded corners
         for (let k = 0; k < line.length; k += 2) {
           const [cx, cz] = P(k);
-          poly(white, Array.from({ length: 8 }, (_, i): Pt2 => [cx + (Math.sin(i * 0.7854) * pen) / 2, cz + (Math.cos(i * 0.7854) * pen) / 2]), y);
+          poly(ink.to, Array.from({ length: 8 }, (_, i): Pt2 => [cx + (Math.sin(i * 0.7854) * pen) / 2, cz + (Math.cos(i * 0.7854) * pen) / 2]), y, ink.col);
         }
       }
     });
@@ -766,6 +798,32 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
     stroke(white, P(0.35, 0.35), P(0.42, 0.5), 0.09, y);
     stroke(white, P(-0.15, 0.48), P(0.0, 0.48), 0.09, y);
   };
+  const seen = detail.seenPaint;
+  const GREEN = new THREE.Color('#5d8a63');
+  for (const [colour, flat] of seen?.surfaces ?? []) {
+    const ring = unflat(flat), [cx, cz] = centroid(ring);
+    if (mine(cx, cz)) poly(red, ring, paintY(cx, cz) - 0.004, colour === 'green' ? GREEN : RED);
+  }
+  for (const [x, z, a] of seen?.bikes ?? []) if (mine(x, z)) bikePicto(x, z, a, paintY(x, z));
+  for (const t of seen?.triangles ?? []) {
+    const ring = unflat(t.slice(0, 6) as number[]), [cx, cz] = centroid(ring);
+    if (!mine(cx, cz)) continue;
+    const y = paintY(cx, cz);
+    if (t[6] === 'redborder') {
+      poly(red, ring, y, RED);
+      poly(white, ring.map(([x, z]): Pt2 => [cx + (x - cx) * 0.62, cz + (z - cz) * 0.62]), y + 0.002);
+    } else poly(white, ring, y);
+  }
+  // two rows of blocks beside a cycle crossing
+  for (const [x0, z0, x1, z1] of seen?.cycleBlocks ?? []) {
+    if (!mine((x0 + x1) / 2, (z0 + z1) / 2)) continue;
+    const L = Math.hypot(x1 - x0, z1 - z0), [dx, dz] = [(x1 - x0) / L, (z1 - z0) / L];
+    for (let t = 0.25; t < L - 0.25; t += 1)
+      for (const s of [-1, 1]) {
+        const [x, z] = [x0 + dx * t - dz * s * 1.05, z0 + dz * t + dx * s * 1.05];
+        stroke(white, [x - dx * 0.25, z - dz * 0.25], [x + dx * 0.25, z + dz * 0.25], 0.5, paintY(x, z));
+      }
+  }
   for (const lane of (detail.redBikeLanes ?? []).map(unflat))
     lane.slice(1).forEach((b, i) => {
       const a = lane[i];

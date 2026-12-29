@@ -79,7 +79,7 @@ export interface LandmarkFile {
   replaces: string[];
   /** surveyed height of the ground its model stands on, when that is not to be taken from the terrain */
   base?: number;
-  /** rings that are cut out of the ground for it */
+  /** ground that the model brings itself: holes in the street (scripts/ramps.py) */
   cuts?: Array<Array<[number, number]>>;
   view: { x: number; z: number; zoom: number; azimuth: number; tilt: number };
 }

@@ -99,7 +99,8 @@ export function pack(root: THREE.Object3D, extra: THREE.Material[] = [], stocks 
     const pixels = elsewhere ? null : data ?? (t.image as OffscreenCanvas).getContext('2d')!.getImageData(0, 0, width, height).data;
     if (!data) drawn.push(t);
     const mark = pixels ? `${markOf(pixels, width)} ${ON_CARD.map((p) => t[p]).join(' ')}` : '';
-    return { width, height, mark, data: pixels && !have.has(mark) ? array(pixels) : null, props: Object.fromEntries(TEXTURE_PROPS.map((p) => [p, t[p]])), offset: t.offset.toArray(), repeat: t.repeat.toArray(), center: t.center.toArray() };
+    return { width, height, mark, // pixels that a module keeps for its next model stay here
+      data: pixels && !have.has(mark) ? array(data ? pixels.slice() : pixels) : null, props: Object.fromEntries(TEXTURE_PROPS.map((p) => [p, t[p]])), offset: t.offset.toArray(), repeat: t.repeat.toArray(), center: t.center.toArray() };
   };
   const material = (m: THREE.Material): PackedMaterial => {
     const type = m.type as keyof typeof TYPES;
