@@ -906,10 +906,11 @@ export function josefsplatzConvent(p: Part): void {
 export const HUNGARIAN = { wall: '#c1beb4', trim: '#99948a', base: '#a3a8a4', stone: '#8c877c', sash: 'sash#e3e4e0' } as const;
 /** portal between two bent pilasters under the halves of a broken gable. y: pavement */
 export function josefsplatzHungarianGate(p: Part, { x0 }: Place): void {
-  stamp(p, 'hungarian', x0, 0, 0, (q) => {
+  // the wall of the city's outline bends out by a quarter of a metre here, so the gate stands before it
+  stamp(p, 'hungarian', x0, 0, 0.22, (q) => {
     const m = HUNGARIAN.stone, R = 1.05, S = 2.55, wood = 'sash#3b332b';
     q.wall(HUNGARIAN.base, -1.85, 1.85, -1, 4.76, [{ x: 0, w: R * 2, lo: -1, hi: S + R, arch: true }], 0.2, 0.2);
-    for (const s of [-1, 1]) q.quad(HUNGARIAN.base, ...(s > 0 ? [[1.85, -1, 0.2], [1.85, -1, 0], [1.85, 4.76, 0], [1.85, 4.76, 0.2]] : [[-1.85, -1, 0], [-1.85, -1, 0.2], [-1.85, 4.76, 0.2], [-1.85, 4.76, 0]]) as [V3, V3, V3, V3]);
+    for (const s of [-1, 1]) q.quad(HUNGARIAN.base, ...(s > 0 ? [[1.85, -1, 0.2], [1.85, -1, -0.25], [1.85, 4.76, -0.25], [1.85, 4.76, 0.2]] : [[-1.85, -1, -0.25], [-1.85, -1, 0.2], [-1.85, 4.76, 0.2], [-1.85, 4.76, -0.25]]) as [V3, V3, V3, V3]);
     q.flat(wood, -R, R, -1, S, 0.03); q.arc(wood, 0, S, 0, R, 0.01, 0.03, 0, Math.PI, 16); q.box(wood, -0.05, 0.05, -1, S + R, 0.03, 0.08); q.box(wood, -R, R, S - 0.05, S + 0.08, 0.03, 0.1);
     for (const s of [-1, 1]) for (const [a, b] of [[0.2, 0.9], [1.05, 2.35]]) panel(q, wood, s * 0.55 - 0.38, s * 0.55 + 0.38, a, b, 0.03, 0.08, 0.05);
     q.arc(m, 0, S, R, R + 0.26, 0.2, 0.3, 0, Math.PI, 20); voussoirs(q, m, 0, S, R + 0.02, R + 0.24, 0.3, 9, 0.03);
