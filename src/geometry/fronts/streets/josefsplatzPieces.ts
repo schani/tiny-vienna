@@ -1151,13 +1151,13 @@ export function josefsplatzYellow(p: Part, { x0 }: Place): void {
     archBand(q, stone, x, h, top, rise, 0.13, Z, Z + 0.05); archBand(q, stone, x, h + 0.1, top + 0.13, rise + 0.02, 0.08, Z, Z + 0.08);
     if (kind === 'show') q.run([[x - h - 0.24, Z], [x + h + 0.24, Z]], [[0, lo - 0.16], [0.1, lo - 0.14], [0.13, lo - 0.02], [0, lo + 0.01]], stone);
   }
-  // gate: ring of cut stones, a dark way through the house, iron scrolls in its head
-  q.flat('#1d1a17', gx - R, gx + R, -1, spring + R, 0.045); q.flat('#7d6330', gx - R, gx - R * 0.42, -1, spring, 0.05);
+  // gate (its back lies before the street sign that hangs on every wall): ring of cut stones, a dark way through the house, iron scrolls in its head
+  q.flat('#1d1a17', gx - R, gx + R, -1, spring + R, 0.13); q.flat('#7d6330', gx - R, gx - R * 0.42, -1, spring, 0.135);
   voussoirs(q, stone, gx, spring, R, R + 0.42, 5, Z, 0.07); q.prism(stone, [[gx - 0.2, spring + R - 0.03], [gx + 0.2, spring + R - 0.03], [gx + 0.24, spring + R + 0.48], [gx - 0.24, spring + R + 0.48]], Z, Z + 0.12);
   for (const s of [-1, 1]) { const y = [-1, 0.42, 1.08, 1.72, 2.2]; for (let i = 0; i + 1 < y.length; i++) { const [a, b] = [gx + s * R, gx + s * (R + 0.42)].sort((u, v) => u - v); bevel(q, stone, [[a, y[i] + 0.01], [b, y[i] + 0.01], [b, y[i + 1] - 0.01], [a, y[i + 1] - 0.01]], Z, 0.07, 0.02); } const [a, b] = [gx + s * (R - 0.04), gx + s * (R + 0.46)].sort((u, v) => u - v); q.box(stone, a, b, 2.2, spring, Z - 0.1, Z + 0.11, true); }
-  q.box(IRON, gx - R, gx + R, spring - 0.03, spring + 0.03, 0.09, 0.13);
-  q.detail(0.05, () => { for (let i = 0; i < 9; i++) { const a = (Math.PI * (i + 0.5)) / 9, r1 = R * 0.97; q.limb(IRON, [gx + Math.cos(a) * 0.3, spring + Math.sin(a) * 0.3, 0.11], [gx + Math.cos(a) * r1, spring + Math.sin(a) * r1, 0.11], 0.012, 0.012, 4); q.arc(IRON, gx + Math.cos(a) * 0.8, spring + Math.sin(a) * 0.8, 0.09, 0.115, 0.1, 0.12, 0, Math.PI * 2, 10); } });
-  q.box('#26315c', gx - 0.14, gx + 0.14, spring + 0.62, spring + 0.86, 0.12, 0.15); q.box('#e8e6de', gx + 1.42, gx + 1.98, 4.32, 4.68, Z, Z + 0.02); q.box('#e8e6de', gx + 1.6, gx + 1.86, 3.98, 4.2, Z, Z + 0.02);
+  q.box(IRON, gx - R, gx + R, spring - 0.03, spring + 0.03, 0.15, 0.19);
+  q.detail(0.05, () => { for (let i = 0; i < 9; i++) { const a = (Math.PI * (i + 0.5)) / 9, r1 = R * 0.97; q.limb(IRON, [gx + Math.cos(a) * 0.3, spring + Math.sin(a) * 0.3, 0.16], [gx + Math.cos(a) * r1, spring + Math.sin(a) * r1, 0.16], 0.012, 0.012, 4); q.arc(IRON, gx + Math.cos(a) * 0.8, spring + Math.sin(a) * 0.8, 0.09, 0.115, 0.15, 0.17, 0, Math.PI * 2, 10); } });
+  q.box('#26315c', gx - 0.14, gx + 0.14, spring + 0.62, spring + 0.86, 0.17, 0.2); q.box('#e8e6de', gx + 1.42, gx + 1.98, 4.32, 4.68, Z, Z + 0.02); q.box('#e8e6de', gx + 1.6, gx + 1.86, 3.98, 4.2, Z, Z + 0.02);
   // foot of the wall between the openings
   const cut = [...holes.map((o) => [o.x - o.w / 2 - 0.2, o.x + o.w / 2 + 0.2]), [21.05, 27.55]].sort((a, b) => a[0] - b[0]); let s = 0;
   for (const [a, b] of [...cut, [L, L]]) { if (a - s > 0.06) q.box('#a9a08e', s, a, -1, 0.42, Z - 0.02, Z + 0.05, true); s = b; }
