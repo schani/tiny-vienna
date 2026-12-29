@@ -6,9 +6,10 @@ import { resolveRoofColor, resolveWallColor } from '../palette';
 import earcut from 'earcut';
 import type { Builders } from './builders';
 import type { Box } from './cover';
+import { SQUARE } from './houseWorks';
 import { unpack } from './parcel';
 import { buildingBase } from './terrain';
-import { SQUARE, type Built, type Fine, type PieceNote, type Work } from './works';
+import type { Built, Fine, PieceNote, Work } from './works';
 
 /**
  * The parts the city is built in: squares of houses, landmarks, and the ground. What is in view is built first; plain blocks stand

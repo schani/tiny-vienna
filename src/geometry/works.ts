@@ -8,14 +8,13 @@ import { isDense, taskFor, type Rights } from '../render/shapes';
 import { memoryOf, shape, type Result, type Welded } from '../render/weld';
 import type { BuildingRecord, CityData, FacadeRecord } from '../types';
 import { buildBuildings } from './buildings';
-import { correct } from './corrections';
 import { layCover, readCover, type Box, type Cover } from './cover';
 import { tagMesh } from './cutaway';
 import { indexFootprints, type Footprints } from './footprints';
 import { buildFurniture, buildGround } from './ground';
 import { buildHero } from './heroWorks';
 import { buildHeroShopfronts } from './heroShopfronts';
-import { openRoofs, recordsOf, type ContextMeta } from './houseWorks';
+import { openRoofs, prepare, recordsOf, SQUARE, type ContextMeta } from './houseWorks';
 import type { WalkCells } from './life/grid';
 import { buildWalkMap, type RoadsDetailLite } from './life/walkmap';
 import { mergeStatic } from './mergeStatic';
@@ -88,8 +87,6 @@ export type Fine = Welded[];
 
 /** corners above which a mesh is shown coarsely from afar */
 const DENSE = 700;
-/** wide meshes of the ground are cut into squares of so many metres */
-export const SQUARE = 256;
 
 interface Open { data: CityData; records: BuildingRecord[]; buildings: BuildingRecord[]; footprints: Footprints; roofs: Roofs | null; roads: RoadsDetail | null; shops: ShopData; facades: Record<string, FacadeRecord>; number: Map<BuildingRecord, number> }
 
@@ -298,14 +295,6 @@ export class Workshop {
     const walk = traffic && buildWalkMap(data, traffic, statues ?? [], streets, roads as RoadsDetailLite | null).parts;
     return { group: new THREE.Group(), extra: {}, walk };
   }
-}
-
-/** The city as it is, not as the files have it. Page and workers must do the same: the houses go by their numbers. */
-export function prepare(data: CityData, roads: RoadsDetail | null, around: number[] | null, landmarks: string[]): void {
-  correct(data, roads);
-  if (!around) return;
-  const [x, z, r] = around, keep = new Set(landmarks);
-  data.buildings = data.buildings.filter((b) => keep.has(b.id) || b.outer.some((p) => Math.hypot(p[0] - x, p[1] - z) < r));
 }
 
 /** Makes a finished mesh small, and puts its fine shape to those of its piece. */
