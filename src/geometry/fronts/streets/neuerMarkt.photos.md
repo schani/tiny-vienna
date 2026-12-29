@@ -4,6 +4,8 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 
 | Photograph | By | Licence |
 | --- | --- | --- |
+| [Haus-Neuer Markt 8 und 8a-01.jpg](https://commons.wikimedia.org/wiki/File:Haus-Neuer_Markt_8_und_8a-01.jpg) | Priwo | Public domain |
+| [Neuer Markt 8.jpg](https://commons.wikimedia.org/wiki/File:Neuer_Markt_8.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
 | [Neuer Markt, Wien (54520578367).jpg](https://commons.wikimedia.org/wiki/File:Neuer_Markt,_Wien_(54520578367).jpg) | Sandor Somkuti from Wien, Österreich | CC BY-SA 2.0 |
 | [Pension Neuer Markt.jpg](https://commons.wikimedia.org/wiki/File:Pension_Neuer_Markt.jpg) | Vi Ko | CC BY-SA 4.0 |
 | [Wien 01 Neuer Markt a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Neuer_Markt_a.jpg) | Gugerell | CC0 |

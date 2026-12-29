@@ -198,9 +198,69 @@ N17.rows = [
 ];
 N17.lines[6].rows = { 5: { at: [] } };
 
-export const fronts: FrontPlan[] = [N9, N10, N12, N13, N14, N15, N16, N17];
+// ---------------------------------------------------------------- east side
+
+/** number 6, Kärntner Straße 24: cream stucco, giant pilasters with heads, two balconies over each other, glass two storeys high between piers */
+const L6 = 20.6, S6 = 23.36, A6 = [2.55, 5.35, 7.2, 10.1, 12.0, 14.65, 18.1], B6 = [3.1, 6.95, 8.95, 14.0, 16.0, 20.0];
+const N6: FrontPlan = {
+  house: 'r1541549', photos: ['commons:Miethaus Neuer Markt 6 Vienna.jpg', "commons:Marco d'Aviano gasse.jpg"],
+  shop: 8.2, open: true, bare: [2, 1], top: 25.5, wall: '#d9d4c4', trim: '#dedac9', rough: '#d6d1be', base: '#d6d1c0', sashes: 'sash#dfe0dc',
+  lines: [{ edges: [2], at: part(L6, A6) }, { edges: [1], at: part(S6, B6) }],
+  rows: [
+    { y: [8.2, 12.6], w: 1.14, lo: 8.85, hi: 11.5, frame: 0.14, sill: false, face: 'rough', course: 0.42, len: 60, deep: 0.045, sash: [2, 0] },
+    { y: [12.6, 16.9], w: 1.06, lo: 13.35, hi: 15.3, frame: 0.14, sash: [2, 0] },
+    { y: [16.9, 20.75], w: 1.06, lo: 17.1, hi: 18.9, frame: 0.14, sill: false, sash: [2, 0] },
+    { y: [20.75, 25.5], w: 1.0, lo: 21.05, hi: 22.45, frame: 0.12, sill: false, sash: [2, 0] },
+  ],
+  members: [
+    { is: 'belt', y: [16.62, 16.92], d: 0.12 }, { is: 'belt', y: [20.6, 21.0], d: 0.24 }, { is: 'belt', y: [23.05, 23.25], d: 0.1 },
+    { is: 'quoins', line: 0, at: [7], y: [13, 20.6], w: 0.34, h: 0.42, d: 0.08 }, { is: 'quoins', line: 1, at: [-1], y: [13, 20.6], w: 0.34, h: 0.42, d: 0.08 },
+    { is: 'cornice', y: [23.9, 25.5], d: 1.0, under: 'corbels', step: 0.86 },
+    { is: 'piece', name: 'market6', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'market6side', line: 1, at: -1, y: 0 }, { is: 'piece', name: 'market6ground', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'market6groundside', line: 1, at: -1, y: 0 },
+  ],
+};
+
+// ---------------------------------------------------------------- south side, from Marco-d'Aviano-Gasse to Tegetthoffstraße
+
+/** number 8: half columns over an iron balcony, an oriel in the middle, a stepped gable; bronze shop fronts on the first floor */
+const L8 = 16.5, A8 = [1.75, 4.4, 12.25, 14.8];
+const N8: FrontPlan = {
+  house: 'w108563154', photos: ['commons:Neuer Markt 8.jpg', 'commons:Haus-Neuer Markt 8 und 8a-01.jpg'],
+  shop: 8.95, open: true, bare: [1, 0], top: 26.4, wall: '#cfcabe', trim: '#d3cfc4', base: '#c9c4b7', sashes: 'sash#33261f',
+  lines: [{ edges: [1, 0], at: part(L8, A8) }],
+  rows: [
+    { y: [8.95, 13.1], at: part(L8, [1.75, 4.88, 6.88, 9.97, 12.05, 14.8]), w: 1.72, lo: 9.35, hi: 11.75, frame: 0, sill: false, sash: [1, 1], face: 'joints', course: 0.52, len: 1.3, bays: { 0: { w: 1.25, frame: 0.14, hi: 11.5 }, 5: { w: 1.25, frame: 0.14, hi: 11.5 } } },
+    { y: [13.1, 17.75], w: 1.05, lo: 13.45, hi: 16.1, frame: 0.14, head: 'gable', frieze: 0.2, rise: 0.42, out: 0.34, sill: false },
+    { y: [17.75, 21.4], w: 1.05, lo: 18.3, hi: 20.5, frame: 0.14, sill: false },
+    { y: [21.4, 26.4], at: part(L8, [1.75, 4.4, 6.75, 9.95, 12.25, 14.8]), w: 1.05, lo: 22.62, hi: 24.6, arch: true, frame: 0.18, head: 'key', sill: false },
+  ],
+  members: [
+    { is: 'belt', y: [20.98, 21.3], d: 0.12 }, { is: 'cornice', y: [21.5, 22.4], d: 0.66, under: 'none' }, { is: 'cornice', y: [25.28, 26.4], d: 0.72, under: 'teeth' },
+    { is: 'piece', name: 'market8', at: -1, y: 0 }, { is: 'piece', name: 'market8gable', at: -1, y: 0 }, { is: 'piece', name: 'market8ground', at: -1, y: 0 },
+  ],
+};
+
+/** number 8a: concrete grid with bronze window boxes */
+const L8A = 20.7, A8A = [1.56, 3.86, 6.66, 8.86, 11.66, 13.86, 16.66, 18.9];
+const N8A: FrontPlan = {
+  house: 'w108563163', photos: ['commons:Neuer Markt 8.jpg', 'commons:Haus-Neuer Markt 8 und 8a-01.jpg'],
+  shop: 7.0, open: true, bare: [0], top: 26.4, wall: '#b9b8b3', trim: '#b9b8b3', base: '#b9b8b3', sashes: 'sash#3d2c25',
+  lines: [{ edges: [0], at: part(L8A, A8A) }],
+  rows: [
+    { y: [7.0, 11.4], at: part(L8A, [2.7, 7.75, 12.75, 17.8]), w: 4.15, lo: 7.35, hi: 10.5, frame: 0, sill: false, sash: [4, 1] },
+    ...([[11.4, 14.7, 11.9, 14.2], [14.7, 18.8, 15.8, 18.1], [18.8, 22.3, 19.5, 21.55], [22.3, 26.4, 23.1, 25.1]] as const).map(([a, b, lo, hi]) => ({ y: [a, b] as [number, number], w: 1.65, lo, hi, frame: 0, sill: false, sash: [3, 1] as [number, number] })),
+  ],
+  members: [{ is: 'piece', name: 'market8a', at: -1, y: 0 }, { is: 'piece', name: 'market8aground', at: -1, y: 0 }],
+};
+
+export const fronts: FrontPlan[] = [N6, N8, N8A, N9, N10, N12, N13, N14, N15, N16, N17];
 
 export const pieces: Pieces = {
+  market6: (p) => own.market6(p, L6, [1.2, 3.75, 8.5, 13.3, 15.95, 20.1], [18.1], [[5.35, 7.2], [10.1, 12.0]], [2.55, 14.65], [[0.1, L6 + 1.05]]),
+  market6side: (p) => { own.market6(p, S6, [0.55, 5.8, 10.55, 13.0, 17.7, 22.9], [3.1, 20.0], [[6.95, 8.95], [14.0, 16.0]], [], [[-1.05, 6.3], [17.2, S6 - 0.05]]); own.niche6(p, 11.78); },
+  market6ground: (p) => { own.ground6(p, L6, [{ x: 2.4, w: 1.4, lo: 0, hi: 7.7 }, { x: 6.05, w: 3.9, lo: 0, hi: 7.7 }, { x: 10.9, w: 3.8, lo: 0, hi: 7.7 }, { x: 14.6, w: 1.4, lo: 0, hi: 7.7 }, { x: 17.95, w: 3.3, lo: 0, hi: 7.7 }], ['frost', 'box', 'store', 'frost', 'store'], false); own.sign6(p, 17.95); },
+  market6groundside: (p) => { own.ground6(p, S6, [{ x: 3.15, w: 3.7, lo: 0, hi: 7.7 }, { x: 8.2, w: 3.7, lo: 0, hi: 7.7 }, { x: 11.78, w: 1.3, lo: 0, hi: 7.7 }, { x: 15.35, w: 3.6, lo: 0, hi: 7.7 }, { x: 20.35, w: 3.9, lo: 0, hi: 7.7 }], ['store', 'box', 'frost', 'store', 'store'], true); own.sign6(p, 20.35); },
+  market8: own.market8, market8gable: own.gable8, market8ground: own.ground8, market8a: own.market8a, market8aground: own.ground8a,
   market9: (p) => own.market9(p, L9, A9), market10: own.market10, market10roof: own.roof10, market10ground: own.ground10,
   market12: (p) => own.market12(p, L12, A12, 0.54, 0, 7.56, false), market12side: (p) => { own.market12(p, P12, B12, 1.3, 1.12, P12, true); own.side12n(p, B12.slice(0, 3)); }, market12tower: own.turret12,
   market12roof: own.roof12, market12ground: own.ground12, market12groundside: own.groundP12, market12groundcorner: own.groundCorner12,
