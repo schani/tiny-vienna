@@ -23,11 +23,18 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Stallburg - Vienna.jpg](https://commons.wikimedia.org/wiki/File:Stallburg_-_Vienna.jpg) | MrPanyGoff | CC BY-SA 3.0 |
 | [Stallburg.Josefsplatz.jpg](https://commons.wikimedia.org/wiki/File:Stallburg.Josefsplatz.jpg) | Anna reg | CC BY-SA 3.0 |
 | [Stallburg071029.jpg](https://commons.wikimedia.org/wiki/File:Stallburg071029.jpg) | Extrawurst | CC BY-SA 3.0 |
+| [Stallburggasse 2, 1010 Wien, Austria. Bräuner-Hof, F1.jpg](https://commons.wikimedia.org/wiki/File:Stallburggasse_2,_1010_Wien,_Austria._Br%C3%A4uner-Hof,_F1.jpg) | MicaAngie | CC BY-SA 4.0 |
+| [Stallburggasse 2, 1010 Wien, Austria. Bräuner-Hof, F2.jpg](https://commons.wikimedia.org/wiki/File:Stallburggasse_2,_1010_Wien,_Austria._Br%C3%A4uner-Hof,_F2.jpg) | MicaAngie | CC BY-SA 4.0 |
+| [Stallburggasse 2, 1010 Wien, Austria. Bräuner-Hof, F3.jpg](https://commons.wikimedia.org/wiki/File:Stallburggasse_2,_1010_Wien,_Austria._Br%C3%A4uner-Hof,_F3.jpg) | MicaAngie | CC BY-SA 4.0 |
+| [Stallburggasse 2, 1010 Wien, Austria. Bräuner-Hof, F4.jpg](https://commons.wikimedia.org/wiki/File:Stallburggasse_2,_1010_Wien,_Austria._Br%C3%A4uner-Hof,_F4.jpg) | MicaAngie | CC BY-SA 4.0 |
+| [Stallburggasse 2, 1010 Wien, Austria. Bräuner-Hof, F5.jpg](https://commons.wikimedia.org/wiki/File:Stallburggasse_2,_1010_Wien,_Austria._Br%C3%A4uner-Hof,_F5.jpg) | MicaAngie | CC BY-SA 4.0 |
+| [Stallburggasse 2, 1010 Wien, Austria. Bräuner-Hof, F6.jpg](https://commons.wikimedia.org/wiki/File:Stallburggasse_2,_1010_Wien,_Austria._Br%C3%A4uner-Hof,_F6.jpg) | MicaAngie | CC BY-SA 4.0 |
 | [Stallburggasse 4.jpg](https://commons.wikimedia.org/wiki/File:Stallburggasse_4.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
 | [Vienna buildings 07.JPG](https://commons.wikimedia.org/wiki/File:Vienna_buildings_07.JPG) | Хомелка | CC BY-SA 3.0 |
 | [Vienna buildings 09.JPG](https://commons.wikimedia.org/wiki/File:Vienna_buildings_09.JPG) | Хомелка | CC BY-SA 3.0 |
 | [Vienna buildings 10.JPG](https://commons.wikimedia.org/wiki/File:Vienna_buildings_10.JPG) | Хомелка | CC BY-SA 3.0 |
 | [Wien - Josefplatz - View SE along Hofburg 'Hofbibliothek' towards Hofburg 'Augustinertrakt'.jpg](https://commons.wikimedia.org/wiki/File:Wien_-_Josefplatz_-_View_SE_along_Hofburg_%27Hofbibliothek%27_towards_Hofburg_%27Augustinertrakt%27.jpg) | Txllxt TxllxT | CC BY-SA 4.0 |
+| [Wien - Stallburggasse.JPG](https://commons.wikimedia.org/wiki/File:Wien_-_Stallburggasse.JPG) | C.Stadler/Bwag | CC BY-SA 4.0 |
 | [Wien 01 Reitschulgasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Reitschulgasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Stallburggasse 02 a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Stallburggasse_02_a.jpg) | Peter Gugerell | CC0 |
 | [Wien Augustinerkloster.JPG](https://commons.wikimedia.org/wiki/File:Wien_Augustinerkloster.JPG) | Thomas Ledl | CC BY-SA 3.0 at |

@@ -277,7 +277,7 @@ const on: Array<{ line: number; plain: number[]; bay: number[] }> = [{ line: 0, 
 const between = (list: number[]) => list.filter((k) => list.includes(k + 1)).map((k) => k + 0.5);
 const mezzanine = (line: number, L: number, n: number): FrontRow => ({ y: [3.9, 7.6], at: up(n).map((k) => (k + 0.5) / n), w: L / n - 0.42, lo: 4.15, hi: 6.75, parts: 3, post: 0.07, frame: 0, sill: false, sash: [3, 2], wall: N.black, trim: N.black, sashes: N.frame, lines: [line] });
 const HOF: FrontPlan = {
-  house: 'r18269260', photos: ['commons:Wien Stallburggasse.jpg', 'commons:Wien 01 Stallburggasse 02 a.jpg', ...[1, 2, 3, 4, 5, 6].map((k) => `commons:Stallburggasse 2, 1010 Wien, Austria. Bräuner-Hof, F${k}.jpg`), 'commons:Bräunerstraße 22.JPG'],
+  house: 'r18269260', photos: ['commons:Wien - Stallburggasse.JPG', 'commons:Wien 01 Stallburggasse 02 a.jpg', 'commons:Stallburggasse 2, 1010 Wien, Austria. Bräuner-Hof, F1.jpg', 'commons:Stallburggasse 2, 1010 Wien, Austria. Bräuner-Hof, F2.jpg', 'commons:Stallburggasse 2, 1010 Wien, Austria. Bräuner-Hof, F3.jpg', 'commons:Stallburggasse 2, 1010 Wien, Austria. Bräuner-Hof, F4.jpg', 'commons:Stallburggasse 2, 1010 Wien, Austria. Bräuner-Hof, F5.jpg', 'commons:Stallburggasse 2, 1010 Wien, Austria. Bräuner-Hof, F6.jpg', 'commons:Bräunerstraße 22.JPG'],
   shop: 3.9, top: 25.6, clear: 25.7, wall: N.wall, trim: N.trim, rough: N.wall, base: N.black, sashes: N.sash,
   lines: [{ edges: [15], at: hof.braeuner }, { edges: [16], n: 0 }, { edges: [17, 18], at: [0.5] }, { edges: [19], n: 0 }, { edges: [20, 21, 22], at: hof.long }, { edges: [23], n: 0 }, { edges: [24, 25], at: [0.5] }, { edges: [26], n: 0 }, { edges: [27], at: hof.dorothea }],
   rows: [
