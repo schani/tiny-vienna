@@ -118,12 +118,12 @@ void bPerson( inout Cabin c, vec3 p, vec3 d, float l, vec3 at, float seed, int p
     }
     // hair lies round the head and leaves the face free
     mid = vec3( 0.0, 0.572, 0.0 );
-    size = woman ? vec3( 0.084, 0.112, 0.108 ) : vec3( 0.079, 0.104, 0.103 );
+    size = woman ? vec3( 0.084, 0.112, 0.108 ) : vec3( 0.081, 0.112, 0.105 );
     t = bBall( o - mid, r, size );
     if ( t > 0.0 && t < best ) {
       vec3 e = ( o + r * t - mid ) / size;
       float strand = 0.018 * sin( e.x * 43.0 + seed * 50.0 ) + 0.012 * sin( e.x * 97.0 ), part = ( fract( seed * 12.7 ) - 0.5 ) * 0.9;
-      bool face = e.z > 0.1 + 0.25 * max( 0.0, e.y ) && e.y < 0.6 + strand - 0.3 * ( e.x - part ) * ( e.x - part );
+      bool face = e.z > 0.1 + 0.25 * max( 0.0, e.y ) && e.y < ( woman ? 0.6 : 0.48 ) + strand - 0.3 * ( e.x - part ) * ( e.x - part );
       if ( ! face && e.y > ( woman ? - 1.0 : - 0.62 + 0.75 * smoothstep( - 0.75, 0.05, e.z ) + strand ) ) { best = t; n = e / size; tone = hair * ( 0.8 + 9.0 * abs( strand ) ); }
     }
     if ( woman ) {

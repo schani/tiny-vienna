@@ -302,7 +302,9 @@ def tesla():
     b = Body.of(read('SM_TeslaM3_parked')); g = b.g; inner = g == 'MI_Interior_TeslaM3'; m = b.mid
     b.pictures('T_TeslaM3_Interior_d', 'T_TeslaM3_Interior_orm', inner); b.look(g == 'M_Bodywork', PAINT); panes(b, g == 'MI_glass_tesla', (m[:, 1] < .98) & (np.abs(m[:, 2]) > 1.6), .4)
     ends = inner & (np.abs(m[:, 2]) > 1.6) & (m[:, 1] > .3); lamps_by_colour(b, ends); b.look(ends & (m[:, 2] > 1.7) & (m[:, 1] > .5) & ((b.c.min(1) > .3) | (b.kind == TAIL)), HEAD, '#d5d9dc', .1, 1)
-    b = b.without([(0, .4, 2.3, .2, .16, .25), (0, .7, -2.3, .2, .16, .25)]); F, R = 1.618, -1.386; b.scale(.955, .965, .98); F, R = F * .98, R * .98; b.wheels(F, R, .37, .9).round_wheels(F, R, .34); return b, F, R, ((.42, 0), (.72, .1))
+    b = b.without([(0, .4, 2.3, .2, .16, .25)]); F, R = 1.618, -1.386; b.scale(.955, .965, .98); F, R = F * .98, R * .98; b.wheels(F, R, .37, .9).round_wheels(F, R, .34)
+    # a black holder over the recess of the original, whose blank plate has another shape than ours
+    b = plate(b, False, .52, .1, .43, .175); b.look(b.g == 'plate', OWN, '#101113', .5, 0); return b, F, R, ((.42, 0), (.515, .1))
 
 
 def wheel_of(b, front):
