@@ -32,7 +32,7 @@ const middle = (line: number): FrontMember[] => [
 
 const REDOUTE: FrontPlan = {
   house: 'w293340845', photos: ['commons:Redouten Hofburg Vienna Sept. 2006 001.jpg', 'commons:Redouten Hofburg Vienna Sept. 2006 002.jpg', 'commons:Vienna buildings 10.JPG', 'commons:Josefsplatz Wien 2022-08-08 03.jpg', 'josefsplatz/3.jpg'],
-  shop: -1, top: 28.1, wall: own.HOFBURG.wall, trim: own.HOFBURG.trim, sashes: own.HOFBURG.sash,
+  shop: -1, open: true, top: 28.1, wall: own.HOFBURG.wall, trim: own.HOFBURG.trim, sashes: own.HOFBURG.sash,
   lines: [
     { edges: [16, 15], n: 9, pad: own.PADS.left }, { edges: [14], n: 0, rows: plain }, { edges: [13], at: MID, rows: plain }, { edges: [12], n: 0, rows: plain },
     { edges: [11, 10, 9, 8], n: 9, pad: own.PADS.right }, { edges: [7], n: 0 }, { edges: [6, 5, 4], n: 0 },
@@ -52,7 +52,7 @@ const REDOUTE: FrontPlan = {
 
 const AUGUSTINER: FrontPlan = {
   house: 'w293340834', photos: ['josefsplatz/1.jpg', 'commons:Josefsplatz Wien 2022-08-08 01.jpg', "commons:Wien - Josefplatz - View SE along Hofburg 'Hofbibliothek' towards Hofburg 'Augustinertrakt'.jpg", 'augustinerstrasse/1.jpg'],
-  shop: -1, top: 28.1, wall: own.HOFBURG.wall, trim: own.HOFBURG.trim, sashes: own.HOFBURG.sash,
+  shop: -1, open: true, top: 28.1, wall: own.HOFBURG.wall, trim: own.HOFBURG.trim, sashes: own.HOFBURG.sash,
   lines: [{ edges: [9], at: [0.945], rows: { 1: { bays: { 0: null } }, 2: { bays: { 0: null } } } }, { edges: [8, 7, 6], at: MID, rows: plain }, { edges: [5], n: 0, rows: plain }, { edges: [4, 3], n: 9, pad: own.PADS.south }],
   rows: wing([0, 1, 2, 3]),
   members: [
@@ -74,7 +74,7 @@ const quoins = (line: number, at: number[]): FrontMember[] => ([[[0, 5.86], 1.9]
 
 const STALLBURG: FrontPlan = {
   house: 'r1360517', photos: ['commons:Stallburg - Vienna.jpg', 'commons:Stallburg.Josefsplatz.jpg', 'commons:Stallburg071029.jpg', 'commons:Вена. ул. Райшульгассе (Reitschulgasse) - panoramio.jpg', 'habsburgergasse/furn-1.jpg'],
-  shop: -1, top: 16, clear: 17.6, wall: S.wall, trim: S.frame, sashes: S.sash,
+  shop: -1, open: true, top: 16, clear: 17.6, wall: S.wall, trim: S.frame, sashes: S.sash,
   lines: [
     { edges: [2], at: [0.097, 0.594] }, { edges: [3, 4], n: 15, pad: [3, 3] }, { edges: [5], n: 13, pad: [3, 3] }, { edges: [6], n: 0 }, { edges: [7, 8], n: 14, pad: [3, 3] }, { edges: [0], at: own.STALLREIT },
   ],
@@ -123,8 +123,8 @@ const MICHAELER: FrontPlan = {
 
 const F = own.FRIES;
 /** storeys and mouldings that both houses share */
-const fries = (): Pick<FrontPlan, 'shop' | 'top' | 'wall' | 'trim' | 'sashes' | 'rows'> => ({
-  shop: -1, top: 18.2, wall: F.wall, trim: F.trim, sashes: F.sash,
+const fries = (): Pick<FrontPlan, 'open' | 'shop' | 'top' | 'wall' | 'trim' | 'sashes' | 'rows'> => ({
+  shop: -1, open: true, top: 18.2, wall: F.wall, trim: F.trim, sashes: F.sash,
   rows: [
     { y: [-1, -0.9], at: [] },
     { y: [5.8, 9.35], w: 1.2, lo: 6.55, hi: 8.5, frame: 0.17, sill: false, sash: [2, 3] },
@@ -153,7 +153,7 @@ const B = own.BARNABITES;
 const college = (house: string, photo: string, edge: number, at: number[], portal: number, piece: string): FrontPlan => {
   const pair = (lo: number, hi: number) => ({ [portal]: { w: 2.62, parts: 2, post: 0.22, lo, hi } }), rest = up(at.length).filter((k) => k !== portal);
   return {
-    house, photos: [photo], shop: -1, top: 19.1, wall: B.wall, trim: B.trim, sashes: B.sash, lines: [{ edges: [edge], at }],
+    house, photos: [photo], shop: -1, open: true, top: 19.1, wall: B.wall, trim: B.trim, sashes: B.sash, lines: [{ edges: [edge], at }],
     rows: [
       { y: [-1, -0.9], at: [] },
       { y: [6.15, 11.2], w: 1.36, lo: 8.06, hi: 10.08, frame: 0.2, sill: false, sash: [2, 3], bays: { [portal]: { w: 2.62, parts: 2, post: 0.22, lo: 8.06, hi: 10.0, frame: 0 } } },
@@ -235,7 +235,7 @@ const ATTEMSPALAIS: FrontPlan = {
 
 const C = own.CONVENT, H = own.HUNGARIAN;
 const CONVENT: FrontPlan = {
-  house: 'w293340833', photos: ['commons:Wien Augustinerkloster.JPG'], shop: -1, top: 18.05, wall: C.wall, trim: C.trim, sashes: C.sash, lines: [{ edges: [7], at: own.CONVENTAT.map((x) => x / 60) }],
+  house: 'w293340833', photos: ['commons:Wien Augustinerkloster.JPG'], shop: -1, open: true, top: 18.05, wall: C.wall, trim: C.trim, sashes: C.sash, lines: [{ edges: [7], at: own.CONVENTAT.map((x) => x / 60) }],
   rows: [
     { y: [-1, -0.9], at: [] },
     { y: [5.9, 9.87], w: 1.12, lo: 7.0, hi: 8.5, frame: 0.14, head: 'slab', frieze: 0.24, out: 0.26, sash: [2, 3] },
