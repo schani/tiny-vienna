@@ -309,7 +309,7 @@ export const figlArch: Draw = (p, { x0: x }) => {
   });
 };
 
-/** ground floor of Lugeck 5 from 0 to `long`, `top` high: broad courses with dark joints round the arch at x, smooth field with scrolls above, dark green shop between two showcases */
+/** ground floor of Lugeck 5 from 0 to `long`, `top` high: broad courses with dark joints round the arch at x, smooth field with scrolls above, dark green lamp shop between two showcases */
 export const figlGround = (long: number, top: number, x: number): Draw => (p) => {
   const plate = '#7c6c64', joint = '#4b423e', green = 'sash#1d4238', r = 1.3, spring = 3.05, n = 12, h = top / n, half = (y: number): number => (y <= spring ? r : Math.sqrt(Math.max(0, r * r - (y - spring) ** 2)));
   const [s0, s1, high] = [5.7, 7.75, 2.86], field = [3.35, long - 0.12, n * h - 2.12 * h, top - 0.12];
@@ -333,10 +333,12 @@ export const figlGround = (long: number, top: number, x: number): Draw => (p) =>
     p.flat('#d9d5ca', a, b, 0.75, 2.62, 0.04); p.box('glow#efe6d0', a + 0.12, b - 0.12, 2.5, 2.54, 0.05, 0.09);
     p.box('#4b5148', a + 0.24, a + 0.24 + (b - a - 0.4) * 0.8, 1.15, 1.95, 0.045, 0.06); p.box('#8a7d6c', a + 0.3, a + 0.3 + (b - a) * pic, 1.2, 1.55, 0.06, 0.066); p.arc('metal#a9adad', b - 0.42, 1.42, 0.13, 0.17, 0.05, 0.1, 0, Math.PI * 2, 14);
     for (const [u, v, s, t] of [[a - 0.09, a, 0.55, 2.74], [b, b + 0.09, 0.55, 2.74], [a, b, 2.62, 2.74], [a, b, 0.55, 0.75]]) p.box(green, u, v, s, t, 0, 0.17);
+    p.text('#4a3c30', 'www.boschek.at', (a + b) / 2, 2.3, 0.1, 0.045, 0.004);
     p.box(green, a - 0.12, b + 0.12, 2.74, 2.79, 0, 0.21, true);
   }
   // shop with its door on the right
-  p.box(green, s0 - 0.06, s1 + 0.06, high - 0.42, high + 0.08, -0.22, 0.09, true); p.shop('art', s0, s1 - 0.98, 0.5, high - 0.42, -0.18, { frame: green, unit: [s0, s1], seed: 0.31 }); p.shop('art', s1 - 0.92, s1, 0.05, high - 0.42, -0.18, { frame: green, unit: [s0, s1], door: true, seed: 0.31 });
+  p.box(green, s0 - 0.06, s1 + 0.06, high - 0.42, high + 0.08, -0.22, 0.09, true); p.shop('home', s0, s1 - 0.98, 0.5, high - 0.42, -0.18, { frame: green, unit: [s0, s1], seed: 0.31 }); p.shop('home', s1 - 0.92, s1, 0.05, high - 0.42, -0.18, { frame: green, unit: [s0, s1], door: true, seed: 0.31 });
+  p.text('#e2dcc4', 'BOSCHEK', (s0 + s1) / 2, high - 0.3, 0.24, 0.092, 0.01);
   p.box(green, s0, s1 - 0.98, 0, 0.5, -0.24, -0.1, true); p.box(green, s1 - 1.0, s1 - 0.9, 0, high - 0.42, -0.22, -0.08); for (const u of [s0 - 0.06, s1 - 0.04]) p.box(green, u, u + 0.1, 0, high - 0.42, -0.22, 0.07);
 };
 
