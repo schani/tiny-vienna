@@ -1,0 +1,125 @@
+import * as THREE from 'three';
+import list from './scans.json';
+
+/**
+ * Surfaces photographed from life (polyhaven.com, ambientcg.com, all CC0; scripts/bake_surfaces.py): one array of pictures each for colour with
+ * height and for slope, roughness and hollows, shared by all materials. The colour is that of the scan divided by its mean, so that every wall
+ * keeps its own. They come after the first picture stands; until then, and where the graphics card knows neither format, surfaces are drawn as
+ * the shaders make them up.
+ */
+export type Surface = keyof typeof list;
+interface Info { metres: number; deep: number; lean: number; rough: number }
+const NAMES = Object.keys(list) as Surface[];
+const INFO = Object.values(list) as Info[];
+const SIZE = 1024, LEVELS = 11;
+
+const array = () => {
+  const t = new THREE.DataArrayTexture(null, 1, 1, 1);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+};
+/** shared by all materials, see shading.ts */
+export const SCANS = {
+  gScanC: { value: array() },
+  gScanN: { value: array() },
+  /** 0..1: how far each has come */
+  gScanOn: { value: new Float32Array(NAMES.length) },
+};
+
+const floats = (k: keyof Info) => `float[](${INFO.map((i) => i[k].toFixed(5)).join(',')})`;
+export const SCAN_PARS = /* glsl */ `
+uniform highp sampler2DArray gScanC, gScanN;
+uniform float gScanOn[ ${NAMES.length} ];
+${NAMES.map((n, i) => `#define S_${n.toUpperCase()} ${i}`).join('\n')}
+const float gScanSize[ ${NAMES.length} ] = ${floats('metres')};
+const float gScanDeep[ ${NAMES.length} ] = ${floats('deep')};
+const float gScanLean[ ${NAMES.length} ] = ${floats('lean')};
+struct Scan {
+  /** colour over its mean */
+  vec3 tone;
+  /** height in metres above the middle, share of 0..1 */
+  float high, up;
+  /** along u and v */
+  vec2 slope;
+  float rough, open;
+};
+Scan gScanMix( Scan a, Scan b, float t ) { return Scan( mix( a.tone, b.tone, t ), mix( a.high, b.high, t ), mix( a.up, b.up, t ), mix( a.slope, b.slope, t ), mix( a.rough, b.rough, t ), mix( a.open, b.open, t ) ); }
+const Scan gScanNone = Scan( vec3( 1.0 ), 0.0, 0.5, vec2( 0.0 ), 0.9, 1.0 );
+/** \`p\`, \`dx\`, \`dy\`: metres on the surface and their steps from pixel to pixel; v runs up. As it was scanned: for what has courses. */
+Scan gScanRaw( int k, vec2 p, vec2 dx, vec2 dy ) {
+  float s = 1.0 / gScanSize[ k ];
+  vec2 at = vec2( p.x, - p.y ) * s;
+  dx = vec2( dx.x, - dx.y ) * s; dy = vec2( dy.x, - dy.y ) * s;
+  vec4 c = textureGrad( gScanC, vec3( at, float( k ) ), dx, dy ), n = textureGrad( gScanN, vec3( at, float( k ) ), dx, dy );
+  return Scan( c.rgb / 0.214, ( c.a - 0.5 ) * gScanDeep[ k ], c.a, vec2( 0.5 - n.rg ) * 2.0 * gScanLean[ k ], n.b, n.a );
+}
+/** Without repeats: each region, as wide as \`patch_\` of a repeat, shows another part of the scan, and the higher of two wins where they meet. */
+Scan gScan( int k, vec2 p, vec2 dx, vec2 dy, float wander ) {
+  float l = wander * 9.0, i = floor( l ), f = l - i;
+  vec2 oa = fract( sin( vec2( 3.0, 7.0 ) * i ) * 43.7 ) * gScanSize[ k ], ob = fract( sin( vec2( 3.0, 7.0 ) * ( i + 1.0 ) ) * 43.7 ) * gScanSize[ k ];
+  if ( f < 0.3 ) return gScanRaw( k, p + oa, dx, dy );
+  if ( f > 0.7 ) return gScanRaw( k, p + ob, dx, dy );
+  Scan a = gScanRaw( k, p + oa, dx, dy ), b = gScanRaw( k, p + ob, dx, dy );
+  return gScanMix( a, b, smoothstep( 0.35, 0.65, f + 0.3 * ( b.up - a.up ) * ( 1.0 - abs( 2.0 * f - 1.0 ) / 0.4 ) ) );
+}
+`;
+
+/** what has come, for reports */
+export const arrived = { bytes: 0, memory: 0, format: '', took: 0 };
+
+/** Fetches them, the ones first that are asked for first. `ready`: called whenever one can be seen, so that a still picture is painted anew. */
+export async function fetchScans(renderer: THREE.WebGLRenderer, base = 'data/surfaces/', first: Surface[] = [], ready: (name: Surface) => void = () => undefined): Promise<void> {
+  const gl = renderer.getContext() as WebGL2RenderingContext;
+  const astc = gl.getExtension('WEBGL_compressed_texture_astc'), bptc = gl.getExtension('EXT_texture_compression_bptc');
+  if (!astc && !bptc) return;
+  const block = astc ? 6 : 4, format = astc ? 31 : 6;
+  const formats = astc ? [astc.COMPRESSED_SRGB8_ALPHA8_ASTC_6x6_KHR, astc.COMPRESSED_RGBA_ASTC_6x6_KHR] : [bptc!.COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT, bptc!.COMPRESSED_RGBA_BPTC_UNORM_EXT];
+  arrived.format = astc ? 'ASTC 6x6' : 'BC7';
+  const start = performance.now();
+  const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+  const textures = formats.map((f, i) => {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, LEVELS, f, SIZE, SIZE, NAMES.length);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    if (aniso) gl.texParameterf(gl.TEXTURE_2D_ARRAY, aniso.TEXTURE_MAX_ANISOTROPY_EXT, i ? 4 : 8);
+    // three only binds it
+    Object.assign(renderer.properties.get(i ? SCANS.gScanN.value : SCANS.gScanC.value) as object, { __webglTexture: t, __webglInit: true });
+    return t;
+  });
+  renderer.state.unbindTexture();
+  const workers = [0, 1].map(() => new Worker(new URL('./scans.worker.ts', import.meta.url), { type: 'module' }));
+  const waiting = new Map<number, (m: { levels?: Uint8Array[]; size?: number; error?: string }) => void>();
+  for (const w of workers) w.onmessage = ({ data }) => (waiting.get(data.id)?.(data), waiting.delete(data.id));
+  const root = new URL(base, document.baseURI).href;
+  let id = 0;
+  const order = [...first, ...NAMES.filter((n) => !first.includes(n))], queue = order.slice();
+  const each = async (w: Worker) => {
+    for (let name; (name = queue.shift()); ) {
+      const k = NAMES.indexOf(name);
+      const [c, n] = await Promise.all(['c', 'n'].map((kind) => new Promise<{ levels?: Uint8Array[]; size?: number; error?: string }>((done) => {
+        waiting.set(id, done);
+        w.postMessage({ id: id++, base: root, file: `${name}-${kind}.ktx2`, format });
+      })));
+      if (!c.levels || !n.levels) { console.warn(`surface ${name}: ${c.error ?? n.error}`); continue; }
+      for (const [i, m] of [c, n].entries()) {
+        arrived.bytes += m.size!;
+        for (const [l, px] of m.levels!.entries()) {
+          const s = Math.max(1, SIZE >> l);
+          gl.bindTexture(gl.TEXTURE_2D_ARRAY, textures[i]);
+          gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, l, 0, 0, k, s, s, 1, formats[i], px);
+        }
+        renderer.state.unbindTexture();
+        // a few hundred kilobytes a frame
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      SCANS.gScanOn.value[k] = 1;
+      ready(name);
+    }
+  };
+  await Promise.all(workers.map(each));
+  for (const w of workers) w.terminate();
+  arrived.memory = 2 * NAMES.length * Array.from({ length: LEVELS }, (_, l) => Math.ceil(Math.max(1, SIZE >> l) / block) ** 2 * 16).reduce((a, b) => a + b);
+  arrived.took = performance.now() - start;
+}

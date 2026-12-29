@@ -1,0 +1,107 @@
+{
+ "granite": {
+  "metres": 1.0,
+  "deep": 0.0012,
+  "lean": 0.4249,
+  "rough": 0.891,
+  "source": "polyhaven.com/a/granite_tile_03"
+ },
+ "asphalt": {
+  "metres": 2.0,
+  "deep": 0.0024,
+  "lean": 1.0298,
+  "rough": 0.832,
+  "source": "polyhaven.com/a/asphalt_pit_lane"
+ },
+ "cracked": {
+  "metres": 3.0,
+  "deep": 0.0072,
+  "lean": 1.412,
+  "rough": 0.77,
+  "source": "polyhaven.com/a/asphalt_02"
+ },
+ "guss": {
+  "metres": 4.0,
+  "deep": 0.0106,
+  "lean": 0.9647,
+  "rough": 0.931,
+  "source": "polyhaven.com/a/asphalt_04"
+ },
+ "path": {
+  "metres": 2.0,
+  "deep": 0.0094,
+  "lean": 3.3276,
+  "rough": 0.967,
+  "source": "polyhaven.com/a/stadium_limestone_gravel_floor"
+ },
+ "gravel": {
+  "metres": 2.0,
+  "deep": 0.0105,
+  "lean": 4.386,
+  "rough": 0.473,
+  "source": "polyhaven.com/a/gravel_floor_02"
+ },
+ "soil": {
+  "metres": 3.0,
+  "deep": 0.0117,
+  "lean": 1.3428,
+  "rough": 0.869,
+  "source": "polyhaven.com/a/gravel_ground_01"
+ },
+ "lawn": {
+  "metres": 1.4,
+  "deep": 0.0026,
+  "lean": 3.1086,
+  "rough": 0.263,
+  "source": "ambientcg.com/a/Grass004"
+ },
+ "plaster": {
+  "metres": 2.0,
+  "deep": 0.0019,
+  "lean": 1.2643,
+  "rough": 0.912,
+  "source": "polyhaven.com/a/plastered_wall"
+ },
+ "aged": {
+  "metres": 2.0,
+  "deep": 0.0021,
+  "lean": 0.3038,
+  "rough": 0.845,
+  "source": "polyhaven.com/a/red_plaster_weathered"
+ },
+ "flaking": {
+  "metres": 2.0,
+  "deep": 0.0245,
+  "lean": 1.4355,
+  "rough": 0.52,
+  "source": "polyhaven.com/a/white_rough_plaster"
+ },
+ "mossy": {
+  "metres": 1.8,
+  "deep": 0.0015,
+  "lean": 0.6121,
+  "rough": 0.854,
+  "source": "polyhaven.com/a/worn_mossy_plasterwall"
+ },
+ "stone": {
+  "metres": 1.0,
+  "deep": 0.0002,
+  "lean": 0.036,
+  "rough": 0.502,
+  "source": "polyhaven.com/a/marble_01"
+ },
+ "runs": {
+  "metres": 2.0,
+  "deep": 0.0022,
+  "lean": 0.5098,
+  "rough": 0.879,
+  "source": "polyhaven.com/a/blue_plaster_weathered"
+ },
+ "brick": {
+  "metres": 2.5,
+  "deep": 0.013,
+  "lean": 2.3274,
+  "rough": 0.797,
+  "source": "polyhaven.com/a/red_bricks_04"
+ }
+}

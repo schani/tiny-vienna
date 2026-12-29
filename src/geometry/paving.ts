@@ -1,5 +1,6 @@
 import { note } from '../render/recipes';
 import * as THREE from 'three';
+import { SCAN_PARS } from '../render/scans';
 import { mark } from '../render/shading';
 
 /**
@@ -66,6 +67,11 @@ export const isPaving = (k: string): k is Kind => k in PAVING || k in ASPHALT;
 
 const COMMON = /* glsl */ `
 uniform sampler2D gGrain;
+${SCAN_PARS}
+/** the texture coordinates' steps from pixel to pixel, before any relief */
+vec2 pAx, pAy;
+/** share of the light that finds its way into the hollows of the scan */
+float pOpen = 1.0;
 uniform vec3 pTones[ 8 ], pBed, pMean;
 uniform vec4 pStone, pEdge, pLay, pArc;
 /** wear and dirt */
@@ -95,6 +101,24 @@ vec3 pCell( float x, float stray, float seed ) {
 }
 /** What feet, rain and rubbish leave on a pavement. */
 vec3 pPatina( vec3 color, vec2 at, float fine, inout float rough ) {
+  if ( gScanOn[ S_GUSS ] > 0.0 ) {
+    // water, dust and feet as they were photographed, at twice their size
+    vec4 roam = texture( gGrain, at * 0.0137 + 0.31 );
+    Scan old = gScan( S_GUSS, at * 0.47, pAx * 0.47, pAy * 0.47, roam.r );
+    float mark_ = dot( old.tone, vec3( 0.3, 0.55, 0.15 ) );
+    color *= mix( 1.0, 0.22 + 0.78 * mark_ * mark_, pAge.y * 0.85 ) * mix( vec3( 1.0 ), vec3( 1.06, 1.05, 1.03 ) - vec3( 0.22, 0.23, 0.25 ) * smoothstep( 0.38, 0.7, roam.r ), pAge.y );
+    if ( fine < 0.03 ) {
+      // trodden chewing gum, thickest where people stand about
+      vec2 g = at / 0.31, c = floor( g );
+      vec4 h = pHash( c + 91.7 );
+      if ( h.x < pAge.y * mix( 0.02, 0.16, smoothstep( 0.4, 0.7, roam.g ) ) ) {
+        vec2 o = ( g - c - 0.25 - 0.5 * h.yz ) * 0.31;
+        float r = 0.005 + 0.009 * h.w * h.w, d = length( o ) + 0.05 * old.high;
+        color *= mix( 1.0, mix( 0.66, 1.16, step( 0.8, fract( h.w * 13.0 ) ) ), smoothstep( r + fine * 0.6 + 0.001, r - fine * 0.6 - 0.001, d ) * ( 1.0 - smoothstep( 0.012, 0.03, fine ) ) );
+      }
+    }
+    return color;
+  }
   vec4 far_ = texture( gGrain, at * 0.0137 + 0.31 ), mid = texture( gGrain, at * 0.083 + 0.62 ), small = texture( gGrain, at * 0.47 );
   // the trodden middle is paler, corners nobody sweeps are darker and browner
   float grime = smoothstep( 0.34, 0.74, far_.r * 0.55 + mid.r * 0.45 );
@@ -160,6 +184,8 @@ struct Stone {
   vec4 h, k, fate;
 };
 vec4 pChips, pWide;
+/** 1 with the scans: stones are cut straighter than the made-up ones */
+float pReal = 0.0;
 /** how full of dirt the joints are, where the march ended, how much relief is left at this distance */
 float pFill = 0.0, pLow = 0.0, pRelief = 0.0;
 vec2 pAt, pWarp;
@@ -181,10 +207,10 @@ Stone pStoneAt( vec2 p ) {
   q += vec2( - q.y, q.x ) * ( s.h.x - 0.5 ) * pLay.z * 1.2;
   s.k = pHash( vec2( row.z, col.z ) + 7.5 );
   s.q = q;
-  float corner = pStone.w * ( 0.5 + s.k.x );
+  float corner = pStone.w * ( 0.5 + s.k.x ) * ( 1.0 - 0.6 * pReal );
   // joints are as wide as they came out, and edges get knocked off
   s.half_ = size * 0.5 - pStone.z * ( 0.3 + 1.5 * s.k.yz * s.k.yz + 0.5 * s.k.zw ) - pStone.w * 0.1 * ( pWide.rg - 0.5 );
-  s.half_ -= pAge.x * ( 0.011 * ( pChips.r - 0.5 ) + 0.02 * smoothstep( 0.6, 0.78, pChips.r ) );
+  s.half_ -= pAge.x * ( 0.011 * ( pChips.r - 0.5 ) + 0.02 * smoothstep( 0.6, 0.78, pChips.r ) ) * ( 1.0 - 0.55 * pReal );
   vec2 e = abs( q ) - s.half_ + corner;
   s.d = length( max( e, 0.0 ) ) + min( max( e.x, e.y ), 0.0 ) - corner;
   s.out_ = ( e.x > 0.0 && e.y > 0.0 ? normalize( e ) : e.x > e.y ? vec2( 1.0, 0.0 ) : vec2( 0.0, 1.0 ) ) * sign( q );
@@ -202,7 +228,8 @@ float pRim( Stone s ) { return clamp( 1.0 + s.d / ( pEdge.x * ( 0.6 + 0.9 * pChi
 float pBelow( Stone s ) {
   float rim = pRim( s );
   // some have sunk, all lie a little askew
-  float top = pDepth.y * s.k.w * s.k.w + pEdge.y * rim * rim + dot( s.half_, vec2( pEdge.z ) ) * 0.5 - dot( s.q, pEdge.z * ( s.k.xw * 2.0 - 1.0 ) ) * 0.5;
+  rim = mix( rim, rim * rim, 0.6 * pReal );
+  float top = pDepth.y * s.k.w * s.k.w + pEdge.y * ( 1.0 - 0.4 * pReal ) * rim * rim + dot( s.half_, vec2( pEdge.z ) ) * 0.5 - dot( s.q, pEdge.z * ( s.k.xw * 2.0 - 1.0 ) ) * 0.5;
   float bed = pDepth.x * ( 1.0 - 0.82 * pFill ) + pDepth.y * 0.4;
   return mix( max( bed, top + 0.001 ), max( top, 0.0 ), smoothstep( 0.0035, - 0.0025, s.d ) );
 }
@@ -244,13 +271,14 @@ void pShade( vec2 to ) {
   pSun = 1.0 - pRelief * clamp( blocked, 0.0, 1.0 );
 }
 vec3 pave( vec2 at ) {
+  pReal = gScanOn[ S_GRANITE ];
   float fine = max( length( dFdx( at ) ), length( dFdy( at ) ) );
   vec4 broad = texture( gGrain, at * 0.021 );
   pWide = texture( gGrain, at * 0.16 );
   pChips = texture( gGrain, at * 1.13 + 0.4 );
   // joints swept full of dirt are nearly level with the stones
-  pFill = smoothstep( 0.5, 0.74, texture( gGrain, at * 0.31 + 0.8 ).r );
-  pWarp = at + pLay.w * ( vec2( broad.b, broad.a ) - 0.5 + 2.0 * ( pWide.rg - 0.5 ) * vec2( 0.4, 1.0 ) );
+  pFill = max( 0.45 * pReal, smoothstep( 0.5, 0.74, texture( gGrain, at * 0.31 + 0.8 ).r ) );
+  pWarp = at + pLay.w * ( vec2( broad.b, broad.a ) - 0.5 + 2.0 * ( pWide.rg - 0.5 ) * vec2( 0.4, 1.0 ) * ( 1.0 - 0.7 * pReal ) );
   pMarch( at, fine );
   Stone s = pStoneAt( pWarp );
   pLow = pBelow( s );
@@ -264,11 +292,26 @@ vec3 pave( vec2 at ) {
 
   vec4 deep = texture( gGrain, at * 0.6 + h.xy );
   vec3 tone = pTones[ int( h.y * 7.99 ) ];
+  // painted they had to be told apart, the rock itself is greyer
+  tone = mix( tone, vec3( dot( tone, vec3( 0.333 ) ) ), 0.25 * pReal );
   // some have been replaced, and are not as grey yet
   if ( fate.z > 1.0 - 0.07 * pAge.x ) tone = tone * 1.14 + vec3( 0.012, 0.008, 0.0 );
   // veins, grain and wear
-  tone *= 0.93 + 0.14 * h.z + 0.34 * ( grit.g - 0.5 ) + 0.2 * ( deep.g - 0.5 ) + 0.26 * pAge.x * ( deep.r - 0.5 );
-  tone *= 1.0 - 0.22 * rim * rim;
+  Scan face = gScanNone;
+  if ( pReal > 0.0 && on > 0.0 ) {
+    // each was cut from another place of the rock and laid any way round
+    float way = floor( k.y * 4.0 );
+    mat2 turn = way < 1.0 ? mat2( 1, 0, 0, 1 ) : way < 2.0 ? mat2( 0, 1, - 1, 0 ) : way < 3.0 ? mat2( - 1, 0, 0, - 1 ) : mat2( 0, - 1, 1, 0 );
+    vec2 from = turn * q + 5.0 * h.xz;
+    face = gScanRaw( S_GRANITE, from, turn * pAx, turn * pAy );
+    // and has been out in the rain since: the skin of old asphalt has the same pits
+    Scan skin = gScanRaw( S_ASPHALT, from * 1.3, turn * pAx * 1.3, turn * pAy * 1.3 );
+    face.slope = ( face.slope * 1.3 + skin.slope * 0.35 ) * turn;
+    face.open *= skin.open;
+    // much of its sparkle is under dirt
+    tone *= mix( vec3( 1.0 ), face.tone, 0.62 ) * mix( 1.0, dot( skin.tone, vec3( 0.333 ) ), 0.45 ) * ( 0.86 + 0.28 * h.z );
+  } else tone *= 0.93 + 0.14 * h.z + 0.34 * ( grit.g - 0.5 ) + 0.2 * ( deep.g - 0.5 ) + 0.26 * pAge.x * ( deep.r - 0.5 );
+  tone *= 1.0 - 0.22 * rim * rim * ( 1.0 - 0.5 * pReal );
   // dirt creeps in from the joints
   float creep = pAge.y * smoothstep( - 0.03 - 0.1 * chips.r * k.x, 0.0, d + 0.05 * ( deep.r - 0.5 ) );
   tone *= 1.0 - vec3( 0.26, 0.28, 0.32 ) * creep;
@@ -282,6 +325,12 @@ vec3 pave( vec2 at ) {
   // sand, soil or old mortar
   vec3 bed = pBed * ( 0.75 + 0.7 * grit.g ) * mix( 1.0, 0.75 + 0.95 * wide.g * k.w, pAge.y );
   float moss = pEdge.w * smoothstep( 0.42, 0.62, wide.r * 0.75 + grit.r * 0.25 );
+  Scan dust = gScanNone;
+  if ( gScanOn[ S_SOIL ] > 0.0 && on < 1.0 ) {
+    dust = gScanRaw( S_SOIL, at, pAx, pAy );
+    // sand is swept into the joints and lies in them as pale as the stones
+    bed = mix( pBed, vec3( dot( pBed, vec3( 0.333 ) ) ), 0.4 ) * mix( 0.9, 2.1, pFill ) * dust.tone;
+  }
   bed = mix( bed, vec3( 0.075, 0.088, 0.036 ) * ( 0.6 + 0.9 * grit.g ), moss );
   // moss creeps over the edges
   on *= 1.0 - moss * 0.3 * smoothstep( 0.65, 1.0, rim ) * smoothstep( 0.45, 0.6, grit.r );
@@ -290,12 +339,13 @@ vec3 pave( vec2 at ) {
   float pit = smoothstep( 0.002, pDepth.x, pLow );
   vec3 color = mix( bed * mix( 0.8, 0.42, pit * pRelief ), tone * ( 1.0 - 0.3 * pRelief * pit * rim ), on );
 
-  pSlope = out_ * ( - 2.0 * rim * pEdge.y / pEdge.x ) + pEdge.z * ( k.xw * 2.0 - 1.0 );
+  pSlope = out_ * ( - mix( 2.0 * rim, 2.0 * rim * rim * rim, pReal ) * pEdge.y / pEdge.x ) + pEdge.z * ( k.xw * 2.0 - 1.0 );
   // the flank of a stone falls away into the joint
   pSlope -= out_ * 1.1 * pRelief * ( 1.0 - pFill ) * smoothstep( - 0.007, - 0.001, d ) * smoothstep( 0.006, 0.001, d );
-  pSlope = pSlope * mix( on, 1.0, pRelief * 0.5 ) + ( grit.ba - 0.5 ) * 0.3 + pAge.x * ( ( deep.ba - 0.5 ) * 0.1 + ( wide.ba - 0.5 ) * 0.05 );
+  pSlope = pSlope * mix( on, 1.0, pRelief * 0.5 ) + ( pReal > 0.0 ? mix( dust.slope, face.slope, on ) : ( grit.ba - 0.5 ) * 0.3 ) + pAge.x * ( ( deep.ba - 0.5 ) * 0.1 + ( wide.ba - 0.5 ) * 0.05 );
   pSlope.x += pSlope.y * slant;
   pRough = mix( 0.97, 0.74 + 0.16 * h.w, on );
+  pOpen = mix( dust.open, face.open, on );
   if ( pAge.x > 0.9 ) {
     // here and there a hole was filled with asphalt
     vec2 c = floor( at / vec2( 8.3, 5.7 ) );
@@ -325,6 +375,24 @@ vec3 pave( vec2 at ) {
   vec4 mid = texture( gGrain, at * 0.11 );
   vec4 wide = texture( gGrain, at * 0.019 );
   vec3 color = pTones[ 0 ] * ( 1.0 + 0.4 * ( grit.g - 0.5 ) + 0.22 * ( mid.r - 0.5 ) + 0.2 * ( wide.r - 0.5 ) );
+  float pReal = gScanOn[ S_ASPHALT ];
+  Scan skin = gScanNone;
+  float weak = smoothstep( 0.5, 0.6, wide.r * 0.75 + texture( gGrain, at * 0.043 + 0.17 ).r * 0.25 );
+  if ( pReal > 0.0 ) {
+    float roam = texture( gGrain, at * 0.023 + 0.6 ).r;
+    // cast asphalt was spread by hand and rubbed with sand, the other rolled
+    skin = gScan( pAge.x > 0.0 ? S_GUSS : S_ASPHALT, at, pAx, pAy, roam );
+    float torn = pArc.z * smoothstep( 0.25, 0.75, weak ) * gScanOn[ S_CRACKED ];
+    if ( torn > 0.0 ) {
+      Scan net = gScan( S_CRACKED, at, pAx, pAy, fract( roam + 0.37 ) );
+      // between the cracks the old skin goes on
+      float crack = smoothstep( 0.42, 0.2, net.up );
+      skin = gScanMix( skin, net, torn * max( pAge.x > 0.0 ? 0.15 : 0.45, crack ) );
+    }
+    color = pTones[ 0 ] * mix( vec3( 1.0 ), skin.tone, 0.9 ) * ( 1.0 + 0.14 * ( mid.r - 0.5 ) + 0.16 * ( wide.r - 0.5 ) );
+    pOpen = skin.open;
+    pSlope = skin.slope;
+  } else
   // light chippings
   color += 0.09 * smoothstep( 0.66, 0.78, grit.g ) * ( 1.0 - smoothstep( 0.004, 0.012, fine ) );
   // mended patches with sealed edges
@@ -341,7 +409,7 @@ vec3 pave( vec2 at ) {
     float d = max( e.x, e.y );
     color *= mix( 1.0, 0.8 + 0.34 * h.y, smoothstep( fine, - fine, d ) );
     color *= 1.0 - 0.5 * smoothstep( 0.5, 0.62, fray.r * 0.6 + mid.g * 0.4 + 0.2 * h.y ) * smoothstep( 0.024 + fine, 0.006, abs( d ) ) * min( 1.0, 0.03 / max( fine, 1e-4 ) );
-    pSlope = - 0.7 * smoothstep( 0.022, 0.0, abs( d ) ) * sign( q ) * ( e.x > e.y ? vec2( 1.0, 0.0 ) : vec2( 0.0, 1.0 ) );
+    pSlope += - 0.7 * smoothstep( 0.022, 0.0, abs( d ) ) * sign( q ) * ( e.x > e.y ? vec2( 1.0, 0.0 ) : vec2( 0.0, 1.0 ) );
   }
   // seams between the lengths that were laid in one go
   if ( pAge.x > 0.0 ) {
@@ -349,8 +417,7 @@ vec3 pave( vec2 at ) {
     color *= 1.0 - 0.38 * smoothstep( 0.012 + fine, 0.004, abs( seam ) ) * min( 1.0, 0.016 / max( fine, 1e-4 ) );
   }
   // where the ground has given way it breaks into a net of cracks, some filled with tar
-  float weak = smoothstep( 0.5, 0.6, wide.r * 0.75 + texture( gGrain, at * 0.043 + 0.17 ).r * 0.25 );
-  if ( weak > 0.0 && fine < 0.06 ) {
+  if ( weak > 0.0 && fine < 0.06 && pReal <= 0.0 ) {
     vec2 c = pCracks( at + 0.55 * ( mid.rb - 0.5 ) + 0.1 * ( texture( gGrain, at * 0.9 ).rb - 0.5 ), 1.5 );
     float tar = step( 0.87, c.y ), open = step( c.y, 0.5 );
     float line = smoothstep( mix( 0.0045, 0.022, tar ) + fine * 0.6, mix( 0.001, 0.014, tar ), c.x ) * max( open, tar );
@@ -363,8 +430,8 @@ vec3 pave( vec2 at ) {
   vec4 lie = texture( gGrain, at * 0.037 + 0.4 ), rough = texture( gGrain, at * 0.71 );
   pSlope += ( lie.ba - 0.5 ) * 0.2 + ( mid.ba - 0.5 ) * 0.17 + ( rough.ba - 0.5 ) * 0.2 * ( 1.0 - smoothstep( 0.02, 0.08, fine ) );
   color *= 1.0 - 0.13 * smoothstep( 0.5, 0.75, lie.r );
-  pSlope += ( grit.ba - 0.5 ) * 0.7 * ( 1.0 - smoothstep( 0.01, 0.03, fine ) );
-  pRough = 0.86 + 0.1 * grit.g;
+  if ( pReal <= 0.0 ) pSlope += ( grit.ba - 0.5 ) * 0.7 * ( 1.0 - smoothstep( 0.01, 0.03, fine ) );
+  pRough = pReal > 0.0 ? clamp( skin.rough, 0.6, 1.0 ) : 0.86 + 0.1 * grit.g;
   return pPatina( color, at, fine, pRough );
 }
 `;
@@ -380,12 +447,21 @@ vec3 pave( vec2 at ) {
   vec4 h = pHash( vec2( cell.z, gutter ? 7.0 : 3.0 ) );
   vec3 tone = pTones[ int( h.x * 7.99 ) ] * ( 0.95 + 0.1 * h.y );
   // coarse granite
-  tone *= 1.0 + 0.6 * ( grit.g - 0.5 ) + 0.3 * ( chips.g - 0.5 ) + 0.24 * ( mid.r - 0.5 );
+  float pReal = gScanOn[ S_GRANITE ];
+  Scan face = gScanNone;
+  if ( pReal > 0.0 ) {
+    vec2 from = at + 7.0 * h.xy;
+    face = gScanRaw( S_GRANITE, from, pAx, pAy );
+    Scan skin = gScanRaw( S_ASPHALT, from * 1.2, pAx * 1.2, pAy * 1.2 );
+    face.slope = face.slope * 1.3 + skin.slope * 0.4;
+    tone *= mix( vec3( 1.0 ), face.tone, 0.65 ) * mix( 1.0, dot( skin.tone, vec3( 0.333 ) ), 0.5 ) * ( 0.88 + 0.24 * h.z );
+    pOpen = face.open * skin.open;
+  } else tone *= 1.0 + 0.6 * ( grit.g - 0.5 ) + 0.3 * ( chips.g - 0.5 ) + 0.24 * ( mid.r - 0.5 );
   float d = min( at.x / len - cell.x, cell.y - at.x / len ) * len - 0.014 * ( chips.r - 0.35 );
   float wide = 0.002 + 0.008 * h.z * h.z, on = smoothstep( wide - fine * 0.7, wide + 0.004 + fine * 0.7, d );
   on = mix( 1.0, on, min( 1.0, 0.03 / max( fine, 1e-4 ) ) );
   tone *= 1.0 - 0.25 * smoothstep( 0.05, 0.0, d );
-  pSlope = ( grit.ba - 0.5 ) * 0.4 + ( chips.ba - 0.5 ) * 0.25 + 0.03 * ( h.zw * 2.0 - 1.0 );
+  pSlope = ( pReal > 0.0 ? face.slope : ( grit.ba - 0.5 ) * 0.4 + ( chips.ba - 0.5 ) * 0.25 ) + 0.03 * ( h.zw * 2.0 - 1.0 );
   // every stone sits a little higher or lower than the next, its ends rounded off
   pSlope += 0.05 * ( h.zw * 2.0 - 1.0 );
   pSlope.x -= 1.5 * smoothstep( 0.026, 0.002, d ) * ( 1.0 - smoothstep( 0.012, 0.03, fine ) ) * sign( at.x / len - 0.5 * ( cell.x + cell.y ) );
@@ -430,7 +506,9 @@ vec3 pU = vec3( 0.0 ), pV = vec3( 0.0 );
     pSight = - vec2( dot( eye, pU ) / dot( pU, pU ), dot( eye, pV ) / dot( pV, pV ) ) / max( 0.05, dot( eye, up ) );
   }
 }
-diffuseColor.rgb *= pave( vUv );`;
+pAx = dFdx( vUv ); pAy = dFdy( vUv );
+diffuseColor.rgb *= pave( vUv );
+diffuseColor.rgb *= mix( 0.55, 1.0, pOpen );`;
 const NORMAL = /* glsl */ `
 #if defined( P_STONES ) && NUM_DIR_LIGHTS > 0
 if ( dot( pU, pU ) > 0.0 ) {

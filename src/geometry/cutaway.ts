@@ -49,9 +49,8 @@ export function tagMesh(mesh: THREE.Mesh, building: (x: number, z: number) => nu
   mesh.geometry = g;
 }
 
+/** for each building how flat it is; in the second row the height of its eaves in the world, and how far it may be out of true */
 const uSquash = { value: null as THREE.DataTexture | null };
-/** height of each building's eaves in the world, and how far it may be out of true */
-const uEaves = { value: null as THREE.DataTexture | null };
 const patched = new Set<THREE.Material>();
 /** lets a material follow its building when that sinks */
 export const patch = (mat: THREE.Material) => {
@@ -61,17 +60,17 @@ export const patch = (mat: THREE.Material) => {
   const key = mat.customProgramCacheKey();
   mat.onBeforeCompile = (shader, renderer) => {
     before.call(mat, shader, renderer);
-    Object.assign(shader.uniforms, { uSquash, uEaves });
+    Object.assign(shader.uniforms, { uSquash });
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
         `#include <common>
 attribute float aBld;
-uniform sampler2D uSquash, uEaves;
+uniform sampler2D uSquash;
 varying vec4 vFlood;
 ${CROOKED}vec4 squash( vec4 w ) {
 vec4 s = texelFetch( uSquash, ivec2( int( aBld + 0.5 ), 0 ), 0 );
-vec4 house = texelFetch( uEaves, ivec2( int( aBld + 0.5 ), 0 ), 0 );
+vec4 house = texelFetch( uSquash, ivec2( int( aBld + 0.5 ), 1 ), 0 );
 vFlood = vec4( s.ba, aBld, house.r );
 float y0 = ${GROUND.toFixed(2)} + s.g;
 if ( w.y > y0 ) {
@@ -161,7 +160,7 @@ export function createCutaway(
   const raised = new Float32Array(n);
   buildings.forEach((_, i) => { raised[i + 1] = buildingBase(i) + (buildings[groupOf(i)].id === PALMENHAUS_ID ? TOP - GROUND : 0); });
   const goal = new Float32Array(n).fill(1);
-  const texels = new Float32Array(n * 4);
+  const texels = new Float32Array(n * 8);
   buildings.forEach((_, i) => { texels[(i + 1) * 4 + 2] = floodlit(i); });
   /** seconds since a building was clicked */
   const poked = new Map<number, number>();
@@ -175,18 +174,16 @@ export function createCutaway(
   };
   fill();
   const texture = (data: Float32Array) => {
-    const t = new THREE.DataTexture(data, n, 1, THREE.RGBAFormat, THREE.FloatType);
+    const t = new THREE.DataTexture(data, n, 2, THREE.RGBAFormat, THREE.FloatType);
     t.needsUpdate = true;
     return t;
   };
+  buildings.forEach((b, i) => texels.set([b.h + buildingBase(i), crooked(i)], (n + i + 1) * 4));
+  texels[n * 4 + 1] = 1;
   const tex = texture(texels);
   const shown = { live: tex, held: texture(texels.slice()), whole: texture(texels.slice()) };
   let heldNow = true;
   uSquash.value = tex;
-  const houses = new Float32Array(n * 4);
-  buildings.forEach((b, i) => houses.set([b.h + buildingBase(i), crooked(i)], (i + 1) * 4));
-  houses[1] = 1;
-  uEaves.value = texture(houses);
 
   const adopt = (root: THREE.Object3D, early = false) => {
     const tagged: THREE.Mesh[] = [];
