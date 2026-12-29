@@ -25,3 +25,17 @@ export function once<T>(name: string, draw: () => T): T {
   if (!drawn.has(name)) drawn.set(name, draw());
   return drawn.get(name) as T;
 }
+
+let blank = false;
+/** Only one worker sends the pictures in stock; the others needed them for their measures, and get a hundred megabytes back. `more`: others that nobody needs again */
+export function wipe(more: THREE.Texture[]): void {
+  for (const { image } of [...stock.values(), ...more]) image.width = image.height = 0;
+  blank = true;
+}
+/** to be drawn anew if they were wiped */
+export function redraw(): void {
+  if (!blank) return;
+  drawn.clear();
+  stock.clear();
+  blank = false;
+}

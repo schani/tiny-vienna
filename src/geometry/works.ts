@@ -3,7 +3,7 @@ import { countUses } from '../render/compact';
 import { crate, cratesReady, uncrate } from '../render/crate';
 import type { GridLamp } from '../render/lightGrid';
 import { cityLamps } from '../render/lamps';
-import { recipesOf } from '../render/recipes';
+import { recipesOf, redraw, wipe } from '../render/recipes';
 import { isDense, taskFor, type Rights } from '../render/shapes';
 import { memoryOf, shape, type Result, type Welded } from '../render/weld';
 import type { BuildingRecord, CityData, FacadeRecord } from '../types';
@@ -134,12 +134,15 @@ export class Workshop {
     const old = await this.recall(drawer, have);
     if (old) return { built: old, moved: movable(old), kept: Promise.resolve({}) };
     const city = await (this.city ??= this.open(this.given));
+    if (work.kind === 'shops') redraw();
     const fine = new Map<string, Fine>();
     const made = work.kind === 'houses' ? this.houses(city, work.records, work.id, fine) : work.kind === 'shops' ? this.shops(city, fine) : work.kind === 'ground' ? await this.ground(city, fine) : work.kind === 'furniture' ? await this.furniture(city, fine) : work.kind === 'walk' ? await this.walk(city) : await this.landmark(city, work, fine);
     const { group, extra, ...rest } = made;
     const lists = { windows: [], hero: [], globes: [], halos: [], ...extra } as Record<'windows' | 'hero' | 'globes' | 'halos', THREE.Material[]>;
     const names = Object.keys(lists) as Array<keyof typeof lists>;
-    const { parcel, extra: numbers, moved } = pack(group, names.flatMap((n) => lists[n]), work.kind === 'shops', have);
+    const { parcel, extra: numbers, moved, drawn } = pack(group, names.flatMap((n) => lists[n]), work.kind === 'shops', have);
+    // the page needs them, if it does the work itself
+    if (work.kind === 'houses' && typeof window === 'undefined') wipe(drawn);
     let from = 0;
     const by = Object.fromEntries(names.map((n) => [n, numbers.slice(from, (from += lists[n].length))])) as Record<keyof typeof lists, number[]>;
     const pieces = [...fine].map(([key, list]): PieceNote => ({ key, box: around(list), bytes: list.reduce((sum, w) => sum + w.index.byteLength + w.arrays.reduce((s, a) => s + a.byteLength, 0), 0) }));

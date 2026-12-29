@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { stocked } from '../render/recipes';
+import { once, stocked } from '../render/recipes';
 import { SHARP } from '../render/sharp';
 
 export interface UvRect {
@@ -221,9 +221,7 @@ function drawTrim(k: Trim, c: Ctx, w: number, h: number) {
   }
 }
 
-let trimAtlas: { map: THREE.CanvasTexture; rect: (k: Trim) => UvRect } | undefined;
-export function createTrimAtlas() {
-  if (trimAtlas) return trimAtlas;
+export const createTrimAtlas = () => once('trim', (): { map: THREE.CanvasTexture; rect: (k: Trim) => UvRect } => {
   const S = 1024;
   const [c, ctx] = canvas(S * SHARP, S * SHARP);
   ctx.scale(SHARP, SHARP);
@@ -236,7 +234,7 @@ export function createTrimAtlas() {
     drawTrim(k, ctx, w, h);
     ctx.restore();
   }
-  trimAtlas = {
+  return {
     map: stocked('trim', smooth(c)),
     rect: (k) => {
       const [x, y, w, h] = TRIMS[k];
@@ -244,8 +242,7 @@ export function createTrimAtlas() {
       return { u0: (x + e) / S, u1: (x + w - e) / S, v0: 1 - (y + h - e) / S, v1: 1 - (y + e) / S };
     },
   };
-  return trimAtlas;
-}
+});
 
 /** Hanging signs (Nasenschilder). */
 export const ICONS = [
@@ -258,9 +255,7 @@ export type Icon = (typeof ICONS)[number];
 /** signs whose outline is not a disc filling the tile */
 export const OPEN_ICONS = new Set<Icon>(['apotheke', 'ornament', 'kameel', 'demel', 'flagUS', 'spectacles']);
 
-let iconAtlas: { map: THREE.CanvasTexture; rect: (i: Icon) => UvRect } | undefined;
-export function createIconAtlas() {
-  if (iconAtlas) return iconAtlas;
+export const createIconAtlas = () => once('icons', (): { map: THREE.CanvasTexture; rect: (i: Icon) => UvRect } => {
   const S = 128;
   const [W, H] = [1024, 512];
   const [c, ctx] = canvas(W, H);
@@ -273,7 +268,7 @@ export function createIconAtlas() {
   });
   const map = stocked('icons', smooth(c));
   map.premultiplyAlpha = false;
-  iconAtlas = {
+  return {
     map,
     rect: (name) => {
       const i = ICONS.indexOf(name);
@@ -281,8 +276,7 @@ export function createIconAtlas() {
       return { u0: x / W, u1: (x + 124) / W, v0: 1 - (y + 124) / H, v1: 1 - y / H };
     },
   };
-  return iconAtlas;
-}
+});
 
 /** in a square of 100 units */
 function drawIcon(name: Icon, c: Ctx) {

@@ -65,10 +65,10 @@ function markOf(pixels: Uint8Array | Uint8ClampedArray, width: number): string {
  * `extra`: materials to send even if no mesh shows them; the result gives their numbers. `stocks`: whether to send the pictures in stock,
  * or only their names. `have`: marks of pictures that need not be sent again.
  */
-export function pack(root: THREE.Object3D, extra: THREE.Material[] = [], stocks = true, have: ReadonlySet<string> = new Set()): { parcel: Parcel; extra: number[]; moved: Transferable[] } {
+export function pack(root: THREE.Object3D, extra: THREE.Material[] = [], stocks = true, have: ReadonlySet<string> = new Set()): { parcel: Parcel; extra: number[]; moved: Transferable[]; /** the pictures it has read */ drawn: THREE.Texture[] } {
   root.updateMatrixWorld(true);
   const out: Parcel = { name: root.name, matrix: root.matrixWorld.toArray(), geometries: [], textures: [], materials: [], meshes: [] };
-  const moved = new Set<Transferable>();
+  const moved = new Set<Transferable>(), drawn: THREE.Texture[] = [];
   const numbers = new Map<object, number>();
   const once = <T extends object, P>(thing: T, list: P[], make: (t: T) => P): number => {
     let n = numbers.get(thing);
@@ -96,6 +96,7 @@ export function pack(root: THREE.Object3D, extra: THREE.Material[] = [], stocks 
     const { width, height, data } = t.image as { width: number; height: number; data?: Uint8Array };
     const elsewhere = t.name === 'leaves' || (!stocks && stock.has(t.name));
     const pixels = elsewhere ? null : data ?? (t.image as OffscreenCanvas).getContext('2d')!.getImageData(0, 0, width, height).data;
+    if (!data) drawn.push(t);
     const mark = pixels ? `${markOf(pixels, width)} ${ON_CARD.map((p) => t[p]).join(' ')}` : '';
     return { width, height, mark, data: pixels && !have.has(mark) ? array(pixels) : null, props: Object.fromEntries(TEXTURE_PROPS.map((p) => [p, t[p]])), offset: t.offset.toArray(), repeat: t.repeat.toArray(), center: t.center.toArray() };
   };
@@ -134,7 +135,7 @@ export function pack(root: THREE.Object3D, extra: THREE.Material[] = [], stocks 
   });
   const wanted = extra.map(mat);
   if (stocks) for (const t of stock.values()) once(t, out.textures, texture);
-  return { parcel: out, extra: wanted, moved: [...moved] };
+  return { parcel: out, extra: wanted, moved: [...moved], drawn };
 }
 
 /** pictures that several parts of the city use, by name or mark and by how they lie on a surface */
