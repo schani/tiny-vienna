@@ -6,7 +6,8 @@ import { flora } from './materials';
 
 /** Fetches the grown trees and the pictures of their leaves and bark; a few workers unpack them. */
 
-const LEAF = 512, BOUGH = 512, BARK = 512;
+/** boughs are as large as leaves */
+const LEAF = 512, BARK = 512;
 let once: Promise<Lists> | undefined;
 
 function fetchAll(renderer: THREE.WebGLRenderer, base: string) {
@@ -54,11 +55,9 @@ function fetchAll(renderer: THREE.WebGLRenderer, base: string) {
     return t;
   };
   const pictures = Promise.all([
-    afar.then(({ boughs }) => {
-      flora.uBoughLook.value = stack(boughs.map((p) => p.look), BOUGH, true, false);
-      flora.uBoughForm.value = stack(boughs.map((p) => p.form), BOUGH / 2, false, false);
-    }),
-    Promise.all(leafy).then((a) => {
+    // the boughs lie behind the leaves in the same stack, so that a dot needs one look
+    Promise.all([Promise.all(leafy), afar]).then(([near, { boughs }]) => {
+      const a = [...near, ...boughs.map(({ look, form }) => ({ look: look.slice(less - 1), form: form.slice(less - 1) }))];
       flora.uLeafLook.value = stack(a.map((p) => p.look), LEAF / less, true, false);
       flora.uLeafForm.value = stack(a.map((p) => p.form), LEAF / less / 2, false, false);
     }),

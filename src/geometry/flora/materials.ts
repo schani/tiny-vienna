@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import catalogue from './models.json';
 import { mark } from '../../render/shading';
 import { BLOW, wind, WRITE_SPEED } from './wind';
 import { LONGEST, REACH, TAU, THICKEST, WIDE } from './format';
@@ -9,6 +10,9 @@ import { LONGEST, REACH, TAU, THICKEST, WIDE } from './format';
  * first are drawn, larger, and each shrinks away before its turn to go comes, so nothing pops.
  */
 
+/** On foot the least shoots of a tree so many metres away are drawn larger than on the map, and fewer: it is their corners that cost there, not their dots. The shader reckons the same. */
+export const coarse = (away: number): number => 1 + 0.35 * THREE.MathUtils.smoothstep(away, 4, 14) + 0.6 * THREE.MathUtils.smoothstep(away, 14, 60);
+const COARSE = 'mix( 1.0, 1.35, smoothstep( 4.0, 14.0, off_ ) ) + 0.6 * smoothstep( 14.0, 60.0, off_ )';
 /** drawn width in pixels below which shoots begin to stand for one another, in the picture and in the finer shadows, and how large one may get against its crown */
 export const FEW = 24, FEW_SHADED = 13;
 const HUGE = 0.66;
@@ -17,8 +21,6 @@ export const flora = {
   uLeafLook: { value: null as THREE.Texture | null },
   uLeafForm: { value: null as THREE.Texture | null },
   /** boughs of two and four times the width of a shoot, for afar */
-  uBoughLook: { value: null as THREE.Texture | null },
-  uBoughForm: { value: null as THREE.Texture | null },
   uBarkLook: { value: null as THREE.Texture | null },
   uBarkForm: { value: null as THREE.Texture | null },
   /** lists of all shoots, of the points of all branches and of all trees, see `field.ts` */
@@ -148,7 +150,8 @@ uniform float uDeep, uLeft, uGrown, uBare, uBloom;
 uniform vec2 uLeafKind[ 24 ];
 ${BLOW}
 ${SWAY}
-#define AFAR 64.0
+/** the first picture of boughs */
+#define AFAR ${catalogue.leaves.length}.0
 struct Shoot { vec3 was, root, p, across, along, face, uv, tint; float luck, wide, near, sky; vec4 tau; mat3 turn; vec3 own; Tree tree; float high; };
 Shoot shoot() {
   Shoot s;
@@ -207,7 +210,9 @@ Shoot shoot() {
   vec2 kind = uLeafKind[ int( layer + 0.5 ) ];
   float dense = denseAt( s.root ), room = ( scale.x + scale.z ) * 0.5, mine = kind.x * size * 2.0 * clamp( sqrt( room ), 0.85, 1.25 );
   if ( candle ) mine *= 0.5;
-  float more = clamp( modelMatrix[ 1 ][ 0 ] / ( t.own.y * room * dense ), 1.0, max( 1.0, ${HUGE} * t.own.x / t.own.y ) );
+  float few = modelMatrix[ 1 ][ 0 ], off_ = distance( m[ 3 ].xz, cameraPosition.xz ) - t.own.x * room;
+  if ( modelMatrix[ 1 ][ 1 ] <= 0.0 && projectionMatrix[ 2 ][ 3 ] != 0.0 ) few *= ${COARSE};
+  float more = clamp( few / ( t.own.y * room * dense ), 1.0, max( 1.0, ${HUGE} * t.own.x / t.own.y ) );
   // one that stands for others stays where its middle was
   s.root -= s.along * mine * ( more - 1.0 ) * 0.5;
   float keep = 1.18 * pow( more, - 1.8 ) * uLeft * hung;
@@ -357,7 +362,7 @@ varying vec2 vSpeed;
 varying vec3 vUvw, vAcross, vAlong, vFace, vTint, vFromUp, vFromDown;
 varying vec4 vLit;
 varying float vCoarse;
-uniform highp sampler2DArray uLeafLook, uLeafForm, uBoughLook, uBoughForm;
+uniform highp sampler2DArray uLeafLook, uLeafForm;
 uniform float uBare, uBloom;
 #include <common>
 #include <packing>
@@ -369,14 +374,10 @@ uniform float uBare, uBloom;
 #include <shadowmap_pars_fragment>
 void main() {
   vec4 look, form;
-  vec2 across = dFdx( vUvw.xy ), upwards = dFdy( vUvw.xy );
-  bool afar = vUvw.z > 32.0;
-  vec3 uvw = vec3( vUvw.xy, afar ? vUvw.z - 64.0 : vUvw.z );
-  if ( afar ) look = textureGrad( uBoughLook, uvw, across, upwards );
-  else look = textureGrad( uLeafLook, uvw, across, upwards );
+  look = texture( uLeafLook, vUvw );
   if ( look.a < CUT ) discard;
-  if ( afar ) form = textureGrad( uBoughForm, uvw, across, upwards );
-  else form = textureGrad( uLeafForm, uvw, across, upwards );
+  form = texture( uLeafForm, vUvw );
+  float kind = mod( vUvw.z + 0.5, ${catalogue.leaves.length}.0 ) - 0.5;
   vec2 lean = vec2( form.a, form.g ) * 2.0 - 1.0;
   vec3 viewDir = normalize( vViewPosition );
   vec3 normal = normalize( vAcross * lean.x + vAlong * lean.y + vFace * sqrt( max( 0.04, 1.0 - dot( lean, lean ) ) ) );
@@ -395,7 +396,7 @@ void main() {
   leaf = mix( vec3( dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) ) * vec3( 0.86, 1.03, 0.8 ), leaf, 0.45 ) * mix( 0.88, 1.0, vCoarse );
   leaf = mix( leaf, look.rgb, wood );
   // veins that are pale in the light are dark against it
-  float petal = step( abs( uvw.z - uBloom - 0.5 ), 1.0 ), vein = mix( pow( clamp( grey / 0.105, 0.5, 2.0 ), - 1.5 ), 1.0, petal );
+  float petal = step( abs( kind - uBloom - 0.5 ), 1.0 ), vein = mix( pow( clamp( grey / 0.105, 0.5, 2.0 ), - 1.5 ), 1.0, petal );
   vec3 through = leaf * vein * mix( mix( vec3( 1.5, 1.6, 0.9 ), vec3( 1.3, 1.2, 0.55 ), vLit.z ), vec3( 0.8, 0.75, 0.75 ), petal ) * ( form.r * form.r ) * 2.0 * ( 1.0 - wood );
   if ( under && petal < 0.5 ) leaf = mix( leaf, dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) * vec3( 1.08, 1.12, 0.92 ), 0.4 * ( 1.0 - wood ) ) * mix( 1.15, 1.0, wood );
   vec4 diffuseColor = vec4( leaf, 1.0 );
@@ -464,15 +465,12 @@ void main() {
 }`;
 const LEAF_SHADOW_FRAGMENT = /* glsl */ `
 varying vec3 vUvw;
-uniform highp sampler2DArray uLeafLook, uBoughLook;
+uniform highp sampler2DArray uLeafLook;
 uniform float uBare;
 #include <common>
 #include <packing>
 void main() {
-  vec2 across = dFdx( vUvw.xy ), upwards = dFdy( vUvw.xy );
-  float a;
-  if ( vUvw.z > 32.0 ) a = textureGrad( uBoughLook, vec3( vUvw.xy, vUvw.z - 64.0 ), across, upwards ).a;
-  else a = textureGrad( uLeafLook, vUvw, across, upwards ).a;
+  float a = texture( uLeafLook, vUvw ).a;
   // bare twigs are thinner than the dots of the map
 #ifdef FACES
   if ( a < 0.5 ) discard;
@@ -737,7 +735,7 @@ const skin = (name: string, own: Record<string, { value: unknown }>, [live, cast
 export const skins = (year: Year): { leaf: Skin; wood: Skin } => {
   const lists: [List, List] = [{ value: null }, { value: null }];
   return {
-    leaf: skin('leaves', { ...year, uLeafKind: flora.uLeafKind, uBloom: flora.uBloom, uLeafLook: flora.uLeafLook, uLeafForm: flora.uLeafForm, uBoughLook: flora.uBoughLook, uBoughForm: flora.uBoughForm }, lists, LEAF_VERTEX, LEAF_FRAGMENT, THREE.DoubleSide, LEAF_SHADOW_VERTEX, LEAF_SHADOW_FRAGMENT),
+    leaf: skin('leaves', { ...year, uLeafKind: flora.uLeafKind, uBloom: flora.uBloom, uLeafLook: flora.uLeafLook, uLeafForm: flora.uLeafForm }, lists, LEAF_VERTEX, LEAF_FRAGMENT, THREE.DoubleSide, LEAF_SHADOW_VERTEX, LEAF_SHADOW_FRAGMENT),
     wood: skin('bark', { uLeft: year.uLeft, uBare: year.uBare, uBarkLook: flora.uBarkLook, uBarkForm: flora.uBarkForm, uBarkSize: flora.uBarkSize }, lists, WOOD_VERTEX, WOOD_FRAGMENT, THREE.DoubleSide, WOOD_SHADOW_VERTEX, WOOD_SHADOW_FRAGMENT),
   };
 };

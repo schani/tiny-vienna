@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import type { DetailView, Ring } from '../../render/detail';
+import type { Area, DetailView, Ring } from '../../render/detail';
 import { WIDE } from './format';
 import type { Grown, Lists } from './flora.worker';
 import { Wind, wind } from './wind';
-import { AMBIENT_FRAGMENT, FEW, FEW_SHADED, flora, share, type Skin } from './materials';
+import { AMBIENT_FRAGMENT, coarse, FEW, FEW_SHADED, flora, share, type Skin } from './materials';
 
 /**
  * All grown trees as one: their shoots and branches lie in textures, once for every model, and the shaders fetch them by their number. For every
@@ -45,7 +45,7 @@ const indexOf = (): THREE.BufferAttribute => {
 /** corners in one draw at most; see render/meter.ts */
 const LOT = 1.5e6;
 /** drawn width of a shoot in pixels from which it is bent, from which it is drawn as its sprigs, and from which those are bent too */
-const BEND = 30, NEAR = 46, CURL = 115;
+const BEND = 40, NEAR = 50, CURL = 150;
 /** drawn thickness from which a bough and a trunk are round; thinner ones are ribbons that face the eye */
 const ROUND = 7, STOUT = 16;
 const LEAVES = 40, WOOD = 28;
@@ -117,6 +117,9 @@ class Pass {
     this.few = few;
   }
 
+  /** whether the depth of the leaves is drawn first: it spares dots and costs corners, and on foot these are dearer */
+  veiled = true;
+
   /** `tall`: height of the picture in pixels, `texels`: or dots of a shadow map per metre */
   finish(tall: number, texels = 0): void {
     let n = 0;
@@ -153,7 +156,7 @@ class Pass {
         (meshes[k].geometry as THREE.InstancedBufferGeometry).instanceCount = 0;
       }
     }
-    this.veils.forEach((v, i) => (v.visible = this.leaves[i].visible));
+    this.veils.forEach((v, i) => (v.visible = this.veiled && this.leaves[i].visible));
     if (n) this.list.value!.needsUpdate = true;
   }
 }
@@ -269,6 +272,12 @@ export class Field extends THREE.LOD {
     else this.remove(...more);
     this.version++;
   }
+  /** see `Grove.behold` */
+  behold(see: Area | null): void {
+    this.see = see;
+    this.version++;
+  }
+  private see: Area | null = null;
   /** everything has to be chosen anew */
   stir(): void {
     this.version++;
@@ -342,8 +351,8 @@ export class Field extends THREE.LOD {
     let n = 0;
     const unseen: number[] = [], starts = new Uint32Array(130), found = new Uint32Array(stands.length);
     for (let i = 0; i < stands.length; i++) {
-      if (this.hidden[i]) continue;
       const { matrix: { elements: m }, top, reach } = stands[i], half = (top - m[13]) / 2;
+      if (this.hidden[i] || (this.see && !this.see(m[12], m[14], reach, top))) continue;
       this.ball.center.set(m[12], m[13] + half, m[14]);
       this.ball.radius = Math.hypot(half, reach) * 1.05 + 0.5;
       const [x, y, z] = [m[12] - e[12], m[13] + half - e[13], m[14] - e[14]];
@@ -362,6 +371,7 @@ export class Field extends THREE.LOD {
     // dots half as large are not worth twice the leaves
     const fine = Math.min(3, Math.max(1, tall / Math.max(1, window.innerHeight))) ** 0.6;
     live.fine(FEW * fine);
+    live.veiled = flat;
     live.clear();
     this.wind.clear();
     // from high up nobody sees a limb bend
@@ -370,7 +380,7 @@ export class Field extends THREE.LOD {
     for (let k = 0; k < n; k++) {
       const i = order[k], slot = bends ? this.wind.take(i, this.models[stands[i].model].joints.count, flat ? 0 : away[i]) : -1;
       this.slots[i] = slot;
-      this.need(live, i, across / (flat ? 1 : away[i]), FEW * fine, (this.bare.value ? 0.2 : 1.3) * fine, fine, slot);
+      this.need(live, i, across / (flat ? 1 : away[i]), FEW * fine * (flat ? 1 : coarse(away[i])), (this.bare.value ? 0.2 : 1.3) * fine, fine, slot);
     }
     if (!flat) for (const i of unseen) this.slots[i] = this.wind.take(i, this.models[stands[i].model].joints.count, Math.hypot(stands[i].matrix.elements[12] - e[12], stands[i].matrix.elements[14] - e[14]));
     live.finish(tall);

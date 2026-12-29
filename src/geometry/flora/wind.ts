@@ -144,7 +144,8 @@ void main() {
     now += f * h;
   }
   float unit_ = beat * beat / ring * dt;
-  vec3 f = now * unit_ * give * min( 1.5, gWind );
+  // the force of the wind goes nearly with its square, so that a fine day is gentle
+  vec3 f = now * unit_ * give * min( 1.6, pow( gWind, 1.8 ) );
   // it gives way ever less
   f *= 1.0 / ( 1.0 + 0.34 * length( f ) );
   vec3 blown = gust( tip.xz, tip.y, moment_ );

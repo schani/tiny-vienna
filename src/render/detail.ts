@@ -282,11 +282,13 @@ function choose(swarm: Swarm, v: DetailView, mesh = swarm.mesh): void {
 }
 
 /** Chooses by itself what a picture needs of it, see geometry/flora/field.ts; `shades` cast its shadows. */
-interface Chooser { shades: THREE.Group; select: (v: DetailView) => void; sway: (ring: Ring, texels: number) => THREE.Mesh[]; stir: () => void }
+interface Chooser { shades: THREE.Group; behold: (see: Area | null) => void; select: (v: DetailView) => void; sway: (ring: Ring, texels: number) => THREE.Mesh[]; stir: () => void }
 
 /** Instances that move a little all the time and are drawn live; stand-ins cast their shadows into the still picture. */
 export interface Grove {
   select: (v: DetailView) => void;
+  /** Trees that choose for themselves are drawn only where `see` says so, for instance not behind houses; null: wherever the picture shows them. To be told when that changes. */
+  behold: (see: Area | null) => void;
   /** instances have changed */
   repack: () => void;
   shades: { group: THREE.Group; select: (v: DetailView) => void; /** what casts the shadows of the trees in there as they bend now; to be hidden again afterwards */ sway: (ring: Ring, texels: number) => THREE.Mesh[] };
@@ -316,6 +318,7 @@ export function createGrove(root: THREE.Object3D): Grove {
   });
   return {
     select: (v) => pairs.forEach(({ live }) => choose(live, v)),
+    behold: (see) => fields.forEach((f) => f.behold(see)),
     repack() {
       pairs.forEach(({ live, shade }) => (live.unpack(), shade?.unpack()));
       fields.forEach((f) => f.stir());
