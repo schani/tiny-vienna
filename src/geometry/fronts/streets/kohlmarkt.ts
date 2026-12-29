@@ -2,7 +2,7 @@ import type { Pt2 } from '../../../types';
 import type { V3 } from '../../heroes/iconicKit';
 import { caryatid, scroll } from '../../heroes/palaceKit';
 import { spot, type FrontMember, type FrontPlan, type Pieces } from '../plan';
-import { balcony7, bays9, bolts9, circles7, dormer11, eave9, portal9, attic4, balcony6, bay3, black2, corner11, corner8, crown2, demelFoot, ground14, ground16, ground2, ground5, ground8k, ground8w, ledge16, spectacles16, pillar8, trophy8, demelArch, demelPutti, demelScrolls, dome16, dome6, drops4, eye5, foot6, gable12, gable3, gilded2, head5, leaves16, pair16, pair8, pavilion16, portal12, roof16, roof5, round3, small8, wide8, wood5 } from './kohlmarktPieces';
+import { balcony7, bays9, bolts9, circles7, dormer11, eave9, portal9, attic4, balcony6, bay3, black2, corner11, corner8, crown2, hood7, demelFoot, ground14, ground16, ground2, ground5, ground8k, ground8w, ledge16, spectacles16, pillar8, trophy8, demelArch, demelPutti, demelScrolls, dome16, dome6, drops4, eye5, foot6, gable12, gable3, gilded2, head5, leaves16, pair16, pair8, pavilion16, portal12, roof16, roof5, round3, small8, wide8, wood5 } from './kohlmarktPieces';
 
 /**
  * The houses on Kohlmarkt, read off photographs storey by storey; see ../README.md. `photos`: files of Wikimedia Commons, `pmx:` pictures
@@ -303,7 +303,7 @@ const N5: FrontPlan = {
 };
 
 const N7: FrontPlan = {
-  house: 'r1535404', photos: ['commons:Kohlmarkt 2010.jpg', 'commons:Wien - Kohlmarkt - View SW towards Hofburg.jpg', 'commons:Kohlmarkt 5.jpg', 'commons:Wien - Artaria-Haus (42807076640).jpg', 'kohlmarkt/furn-10.jpg'],
+  house: 'r1535404', photos: ['commons:Kohlmarkt 2010.jpg', 'commons:Wien - Kohlmarkt - View SW towards Hofburg.jpg', 'commons:Kohlmarkt 5.jpg', 'commons:Wien - Artaria-Haus (42807076640).jpg', 'kohlmarkt/furn-10.jpg', 'commons:Kohlmarkt 7, barockisierendes Ladenportal.jpg'],
   shop: 5.0, top: 27.0, wall: '#d0b08f', trim: '#b5aa9b', sashes: 'sash#e9e7e1',
   lines: [{ edges: [10], n: 0 }, { edges: [9], n: 13, pad: [1.85, 1.29] }, { edges: [8], n: 0 }],
   rows: [
@@ -321,6 +321,8 @@ const N7: FrontPlan = {
     { is: 'belt', line: 1, y: [6.55, 6.85], d: 0.28 },
     ...Array.from({ length: 13 }, (_, k): FrontMember => ({ is: 'piece', line: 1, name: 'kohlmarktHood7', at: k, y: 20.0 })),
     { is: 'piece', line: 1, name: 'kohlmarktBalcony7', at: 6, y: 5.5, m: '#c9c0ae' },
+    // the sticker on the door in the photo names the shop, shops.json has its place
+    { is: 'piece', line: 1, name: 'kohlmarktHood', at: (25.1 - 1.85) / 2.738, y: 0 },
     { is: 'piece', line: 2, name: 'kohlmarktCircles', at: -1, y: 5, m: '#d3d0c9' },
     { is: 'belt', line: [0, 1, 2], y: [24.5, 24.85], d: 0.16 },
     { is: 'cornice', line: [0, 1, 2], y: [25.6, 27.0], d: 1.0, under: 'corbels', step: 0.52 },
@@ -385,7 +387,7 @@ export const pieces: Pieces = {
   kohlmarktRails3: (p, { y }) => { for (const [x, w] of [[1.935, 1.95], [4.5, 2.5], [7.065, 1.95]]) p.railing('iron#5c5148', x - w / 2, x + w / 2, y, 0.95, -0.03, 0.13, 0.022); },
   kohlmarktAttic: attic4, kohlmarktDrops: drops4,
   kohlmarktPortal: portal12, kohlmarktGable: gable12, kohlmarktLedge: (p, { y }) => p.railing('iron#6f746f', 0.15, 6.75, y, 0.55, 0.55, 0.16, 0.022),
-  kohlmarktGround2: ground2, kohlmarktGround5: ground5, kohlmarktGround8k: ground8k, kohlmarktGround8w: ground8w, kohlmarktGround14: ground14, kohlmarktGround16: ground16, kohlmarktSpectacles: spectacles16, kohlmarktDemelArch: demelArch, kohlmarktDemelFoot: demelFoot, kohlmarktLedge16: ledge16, kohlmarktCorner8: corner8, kohlmarktCorner11: corner11, kohlmarktTrophy8: trophy8, kohlmarktPillar8: pillar8, kohlmarktPutti: demelPutti, kohlmarktDemelScrolls: demelScrolls,
+  kohlmarktGround2: ground2, kohlmarktHood: hood7, kohlmarktGround5: ground5, kohlmarktGround8k: ground8k, kohlmarktGround8w: ground8w, kohlmarktGround14: ground14, kohlmarktGround16: ground16, kohlmarktSpectacles: spectacles16, kohlmarktDemelArch: demelArch, kohlmarktDemelFoot: demelFoot, kohlmarktLedge16: ledge16, kohlmarktCorner8: corner8, kohlmarktCorner11: corner11, kohlmarktTrophy8: trophy8, kohlmarktPillar8: pillar8, kohlmarktPutti: demelPutti, kohlmarktDemelScrolls: demelScrolls,
   kohlmarktGableEnd: (p, { y, m }) => { for (const [a, b, c] of [[[0, y - 0.3, -0.1], [0.6, y - 0.3, -7.1], [0.6, y + 6.85, -7.1]], [[0.6, y - 0.3, -7.1], [0, y - 0.3, -0.1], [0.6, y + 6.85, -7.1]]] as V3[][]) p.tri(m, a, b, c); },
   kohlmarktSill: (p, { y, m }) => { for (let k = 0; k < 7; k++) { const x = 18.3 * ((k + 0.5) / 7); p.balustrade(m, x - 0.72, x + 0.72, y, 0.8, 0.24, 0.24, 0.2); } },
   kohlmarktPavilion: pavilion16, kohlmarktPair: pair16, kohlmarktLeaves: leaves16, kohlmarktDome: dome16, kohlmarktRoof: roof16,

@@ -19,6 +19,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Kohlmarkt 4-IMG 2879.JPG](https://commons.wikimedia.org/wiki/File:Kohlmarkt_4-IMG_2879.JPG) | PictureObelix (talk) | CC BY 3.0 |
 | [Kohlmarkt 4-IMG 2882.JPG](https://commons.wikimedia.org/wiki/File:Kohlmarkt_4-IMG_2882.JPG) | PictureObelix (talk) | CC BY 3.0 |
 | [Kohlmarkt 5.jpg](https://commons.wikimedia.org/wiki/File:Kohlmarkt_5.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
+| [Kohlmarkt 7, barockisierendes Ladenportal.jpg](https://commons.wikimedia.org/wiki/File:Kohlmarkt_7,_barockisierendes_Ladenportal.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
 | [Kohlmarkt 8-10 Gesamt.jpg](https://commons.wikimedia.org/wiki/File:Kohlmarkt_8-10_Gesamt.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Kohlmarkt 8-10.jpg](https://commons.wikimedia.org/wiki/File:Kohlmarkt_8-10.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
 | [Kohlmarkt 9-IMG 2796.JPG](https://commons.wikimedia.org/wiki/File:Kohlmarkt_9-IMG_2796.JPG) | PictureObelix (talk) | CC BY 3.0 |
@@ -35,5 +36,6 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Wien - Kohlmarkt - View SW towards Hofburg.jpg](https://commons.wikimedia.org/wiki/File:Wien_-_Kohlmarkt_-_View_SW_towards_Hofburg.jpg) | Txllxt TxllxT | CC BY-SA 4.0 |
 | [Wien 01 Kohlmarkt a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Kohlmarkt_a.jpg) | Gugerell | CC0 |
 | [Wien, Kohlmarkt 11-20160621-001.jpg](https://commons.wikimedia.org/wiki/File:Wien,_Kohlmarkt_11-20160621-001.jpg) | Tilman2007 | CC BY-SA 4.0 |
+| [Wien-Innere Stadt - Kohlmarkt 1-5.jpg](https://commons.wikimedia.org/wiki/File:Wien-Innere_Stadt_-_Kohlmarkt_1-5.jpg) | Häferl | CC BY-SA 3.0 at |
 | [Wien-Kohlmarkt-12-Nr 4-Chegini-2009-gje.jpg](https://commons.wikimedia.org/wiki/File:Wien-Kohlmarkt-12-Nr_4-Chegini-2009-gje.jpg) | Gerd Eichmann | CC BY-SA 4.0 |
 | [Panoramax 1b905ece-4e5f-4736-9aae-cadf55b64538](https://api.panoramax.xyz/?pic=1b905ece-4e5f-4736-9aae-cadf55b64538) | the contributor named on the page | CC BY-SA 4.0 |

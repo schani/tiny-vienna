@@ -607,7 +607,7 @@ export const BARNABITES = { wall: '#d1c8b6', trim: '#ab9e88', low: '#cbc1ac', st
 const { stone: PORTAL, low: CLAY } = BARNABITES;
 
 /** mouldings swept along a line that rises, falls and steps forward */
-function sweep(p: Part, m: Mat, path: V3[], profile: Pt2[]): void {
+export function sweep(p: Part, m: Mat, path: V3[], profile: Pt2[]): void {
   for (let i = 0; i + 1 < path.length; i++) for (let k = 0; k + 1 < profile.length; k++) {
     const at = (s: V3, [d, v]: Pt2): V3 => [s[0], s[1] + v, s[2] + d], [a, b] = [path[i], path[i + 1]];
     p.quad(m, at(a, profile[k]), at(b, profile[k]), at(b, profile[k + 1]), at(a, profile[k + 1]));

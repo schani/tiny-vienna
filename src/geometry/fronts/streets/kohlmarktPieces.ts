@@ -6,6 +6,7 @@ import { festoon, leaf, palmette, rosette } from '../../heroes/ringOrnament';
 import { shield } from '../../landmarks/arkaden/house';
 import { bevel, blocks, bracket, stamp, voussoirs } from '../../landmarks/palais-ephrussi/kit';
 import type { Place } from '../plan';
+import { sweep } from './josefsplatzPieces';
 
 /** Things that only the houses on Kohlmarkt have. They stand on the plane z = 0 of their front, x0 metres from its left end. */
 
@@ -1207,5 +1208,61 @@ export function corner11(p: Part, { x0 }: Place): void {
   q.on([0, 0], [B, 0], side([0.15, 1.9, 3.65, 5.4, 7.15, 8.9, 10.5], 9, 'HOUSE OF GENTLEMEN', 5.3));
   // brass lamps on arms over the board
   for (const x of [1.6, 3.4, 6.9, 8.7]) { q.limb(gold, [x, 4.4, Z], [x, 4.55, Z + 0.42], 0.012, 0.012, 5); q.limb(gold, [x, 4.56, Z + 0.4], [x, 4.46, Z + 0.46], 0.03, 0.055, 8); }
+  p.add(q, x0, 0, 0);
+}
+
+// ---------------------------------------------------------------- the wooden portal at no. 7
+
+/** square tub, wider at the top, with a ring on its front */
+function tub(p: Part, m: Mat, x: number, z: number): void {
+  const at = (r: number, y: number, k: number): V3 => [x + ([-1, 1, 1, -1][k % 4]) * r, y, z + ([1, 1, -1, -1][k % 4]) * r];
+  for (let k = 0; k < 4; k++) { p.quad(m, at(0.17, 0.02, k), at(0.17, 0.02, k + 1), at(0.26, 0.62, k + 1), at(0.26, 0.62, k)); p.quad(m, at(0.26, 0.62, k), at(0.26, 0.62, k + 1), at(0.23, 0.62, k + 1), at(0.23, 0.62, k)); }
+  p.quad('#4a3b2e', at(0.24, 0.58, 0), at(0.24, 0.58, 1), at(0.24, 0.58, 2), at(0.24, 0.58, 3));
+  p.detail(0.05, () => p.arc('metal#9a9c98', x, 0.42, 0.045, 0.058, z + 0.235, z + 0.25, 0, Math.PI * 2, 12));
+}
+
+/** Shop with a board of white glass and a portal of mahogany: pairs of thin columns carry a bowed hood over a deep doorway. 6.4 m wide around x0, before the shop zone. */
+export function hood7(p: Part, { x0 }: Place): void {
+  const q = new Part(), wood = 'sash#5e2c20', dark = 'sash#43211a', glass = '#d3d8d5', stone = '#cfc8ba', steel = 'metal#8d8f8c', Z = 0.36, L = 3.02, W = 1.72, T = 3.0;
+  // board, base and end pieces of the shop, windows on both sides
+  q.run([[-L, 0], [-L, Z], [L, Z], [L, 0]], [[0, T], [0, 4.72], [0.03, 4.74], [0.07, 4.84], [0.07, 4.9], [-Z, 4.94]], glass); q.box(steel, -L, L, T - 0.04, T, 0.02, Z);
+  q.box(steel, -L, L, 4.7, 4.74, Z, Z + 0.02); for (const x of [-2.1, 2.1]) q.box('#aab0ae', x - 0.008, x + 0.008, T, 4.7, Z, Z + 0.004);
+  sign(q, '#2b2a28', 'HÄMMERLE', -2.3, 4.3, 0.17, Z, false, 0.012);
+  for (const s of [-1, 1]) {
+    const [a, b] = [s * W, s * (L - 0.12)].sort((u, v) => u - v), [c, d] = [s * (L - 0.12), s * L].sort((u, v) => u - v);
+    q.box(stone, a, b, -1, 0.42, 0, Z + 0.03); q.box(glass, c, d, -1, T, 0, Z);
+    show(q, a, b, 0.44, T - 0.04, Z - 0.03, Z - 0.06, 'dresses', 52 + s, '#d8cfc0', '#cfc8ba'); q.box(steel, a, b, 0.42, 0.46, Z - 0.05, Z);
+  }
+  // doorway: panelled sides, coffers over it, the door in two glazed leaves
+  const D = 0.05, F = 0.52, H = 2.52, half = 0.98;
+  for (const s of [-1, 1]) {
+    const [n, f] = [[s * 1.1, F], [s * half, D]] as Pt2[];
+    q.quad(wood, ...(s < 0 ? [[n[0], -1, F], [f[0], -1, D], [f[0], H, D], [n[0], H, F]] : [[f[0], -1, D], [n[0], -1, F], [n[0], H, F], [f[0], H, D]]) as [V3, V3, V3, V3], 0.9);
+    q.on(s < 0 ? n : f, s < 0 ? f : n, (g, l) => { for (const [u, v] of [[0.16, 1.0], [1.08, 1.26], [1.34, 2.4]]) panel(g, wood, 0.05, l - 0.05, u, v, 0, 0.05, 0.025); });
+    q.box(dark, Math.min(0, s * half), Math.max(0, s * half), 0.02, H, 0.02, D); q.box(steel, s * half * 0.5 - half * 0.48, s * half * 0.5 + half * 0.48, 0.04, 0.18, D, D + 0.02);
+    for (const [u, w] of [[0.63, 0.44], [0.24, 0.18]]) for (const [lo, hi] of [[0.32, 1.02], [1.1, 1.28], [1.36, 2.36]]) q.pane({ x: s * u, w, lo, hi }, D + 0.02, wood, 1, 1, 0.02, '#4a4a42');
+    q.limb(steel, [s * 0.06, 0.62, D + 0.1], [s * 0.06, 1.72, D + 0.1], 0.016, 0.016, 7); for (const y of [0.64, 1.7]) q.limb(steel, [s * 0.06, y, D], [s * 0.06, y, D + 0.1], 0.028, 0.02, 7);
+  }
+  q.quad(wood, [-half, H, D], [half, H, D], [1.1, H, F], [-1.1, H, F], 0.7); for (const x of [-0.72, 0, 0.72]) q.box(dark, x - 0.3, x + 0.3, H - 0.012, H, D + 0.08, F - 0.08);
+  q.box('#7a2a27', -1.02, 1.02, 0.012, 0.024, D, F + 0.42); q.box(stone, -1.7, 1.7, -1, 0.012, 0, F + 0.46);
+  // frieze of three panels under the bow
+  const spring = 3.34, bowed = (x: number): number => spring + 0.44 * (1 - (x / 1.9) ** 2), xs = Array.from({ length: 21 }, (_, i) => -1.9 + (3.8 * i) / 20);
+  q.box(wood, -1.12, 1.12, H, H + 0.1, 0, F + 0.03); for (const x of [-0.72, 0, 0.72]) panel(q, wood, x - 0.31, x + 0.31, H + 0.18, H + 0.56, F - 0.06, 0.07, 0.055);
+  q.prism(wood, [[-1.12, H + 0.1], [1.12, H + 0.1], ...xs.filter((x) => Math.abs(x) < 1.15).reverse().map((x): Pt2 => [x, bowed(x) + 0.04])], 0, F - 0.06);
+  for (const s of [-1, 1]) {
+    // stone foot, panelled ground, pair of columns, block over their heads
+    const c = s * 1.42; q.box(stone, c - 0.3, c + 0.3, -1, 0.5, 0, F + 0.17); q.box(wood, c - 0.3, c + 0.3, 0.5, 2.78, 0, F - 0.02);
+    for (const [u, v] of [[0.6, 0.92], [1.0, 1.2], [1.28, 2.6]]) panel(q, wood, c - 0.08, c + 0.08, u, v, F - 0.02, 0.03, 0.02);
+    for (const e of [-0.19, 0.19]) q.lathe(wood, [[0.092, 0.5], [0.092, 0.98], [0.102, 0.985], [0.102, 1.05], [0.08, 1.055], [0.078, 1.7], [0.07, 2.42], [0.084, 2.43], [0.084, 2.47], [0.068, 2.475], [0.072, 2.56], [0.1, 2.7], [0.108, 2.72], [0.108, 2.78], [0, 2.78]], c + e, F + 0.05, 14);
+    q.box(wood, c - 0.3, c + 0.3, 2.78, 3.42, 0, F + 0.12); q.run([[c - 0.3, 0], [c - 0.3, F + 0.12], [c + 0.3, F + 0.12], [c + 0.3, 0]], [[0, 3.28], [0.05, 3.33], [0.07, 3.38], [0.07, 3.42], [0, 3.42]], wood);
+    // the wood goes on up to the bow
+    { const us = xs.filter((x) => x * s > 1.05 && x * s < 1.74), e = us.map((x): Pt2 => [x, bowed(x) + 0.03]).reverse(); q.prism(wood, [[us[0], 3.4], [us[us.length - 1], 3.4], ...e], 0, F + 0.06); }
+    // tubs with clipped box
+    const t = s * 1.98, z = F + 0.52; tub(q, '#26272a', t, z); bush(q, t, 0.92, z, 0.37);
+  }
+  // the hood: soffit, moulded bow, sheet on top; it runs back to the wall at both ends
+  for (let i = 0; i < 20; i++) { const [a, b] = [xs[i], xs[i + 1]]; q.quad(dark, [a, bowed(a), 0], [b, bowed(b), 0], [b, bowed(b), F + 0.3], [a, bowed(a), F + 0.3], 0.75); q.quad(wood, [a, bowed(a) + 0.29, F + 0.42], [b, bowed(b) + 0.29, F + 0.42], [b, bowed(b) + 0.31, 0], [a, bowed(a) + 0.31, 0]); }
+  sweep(q, wood, xs.map((x): V3 => [x, bowed(x), F + 0.3]), [[0, 0], [0.02, 0.02], [0.02, 0.12], [0.05, 0.14], [0.07, 0.2], [0.11, 0.23], [0.12, 0.29], [0, 0.3]]);
+  for (const s of [-1, 1]) { const x = s * 1.9, y = bowed(x); q.quad(wood, ...(s < 0 ? [[x, y, 0], [x, y, F + 0.42], [x, y + 0.3, F + 0.42], [x, y + 0.3, 0]] : [[x, y, F + 0.42], [x, y, 0], [x, y + 0.3, 0], [x, y + 0.3, F + 0.42]]) as [V3, V3, V3, V3], 0.9); }
   p.add(q, x0, 0, 0);
 }
