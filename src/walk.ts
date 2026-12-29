@@ -47,7 +47,9 @@ export class Walk {
     /** height of the paving */
     private readonly ground: (x: number, z: number, on: WalkGrid) => number,
     /** where one can go under a roof; null for places the grid knows about */
-    private readonly under: (x: number, z: number, from: THREE.Vector3) => boolean | null = () => null
+    private readonly under: (x: number, z: number, from: THREE.Vector3) => boolean | null = () => null,
+    /** ground off the streets where one can start, a quay for instance */
+    private readonly aside: (x: number, z: number) => number | null = () => null
   ) {
     document.addEventListener('pointerlockchange', () => this.on && this.onHold?.(this.held));
     document.addEventListener('mousemove', (e) => this.on && this.held && this.turn(e.movementX, e.movementY, 0.0021));
@@ -114,9 +116,12 @@ export class Walk {
   enter(x: number, z: number, azimuth: number): boolean {
     const grid = this.grid();
     if (!grid) return false;
-    const spot = this.free(grid, x, z);
+    const off = this.aside(x, z);
+    const spot = off === null ? this.free(grid, x, z) : [x, z];
     if (!spot) return false;
-    this.at.set(spot[0], this.ground(spot[0], spot[1], grid), spot[1]);
+    // from high up one lands on whatever is on top
+    this.at.set(spot[0], off ?? Infinity, spot[1]);
+    this.at.y = this.ground(spot[0], spot[1], grid);
     this.azimuth = azimuth;
     this.pitch = 0.04;
     this.speed.set(0, 0);

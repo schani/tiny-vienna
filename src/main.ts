@@ -37,6 +37,7 @@ import type { Built, FileName, Files, Work } from './geometry/works';
 import replaced from './geometry/replaced.json';
 import { buildScenes } from './geometry/scenes';
 import { buildChristmas, type Christmas } from './geometry/christmas';
+import { belowFloor, belowFree, belowStand, loadBelow } from './geometry/below';
 import { buildingBase, getRelief, fixedLift, groundHeight, layFoundations, levelUnder, loadTerrain, raisedRecords, standingLift, trueGroundUnder } from './geometry/terrain';
 import { bestView, buildStatues, loadStatueRecords, statueExtent, type StatueRecord } from './geometry/statues';
 import { Pipeline } from './postprocess/pipeline';
@@ -162,7 +163,7 @@ async function init() {
   const groupOf = groupBuildings(allBuildings, footprints.at);
   // landmarks are modelled on the true ground
   const byId = new Map(allBuildings.map((b) => [b.id, b]));
-  trueGroundUnder(LANDMARK_FILES.map(([, { replaces, base }]) => ({ records: replaces.flatMap((id) => byId.get(id) ?? []), base })));
+  trueGroundUnder(LANDMARK_FILES.map(([key, { replaces, base, cuts }]) => ({ key, records: replaces.flatMap((id) => byId.get(id) ?? []), base, cuts })));
   if (due()) await breath();
   const onGround = statueRecords.filter((r) => !r.fixed && !r.wall && (r.y ?? 0) < 2);
   levelUnder(onGround.map((r) => ({ x: r.x, z: r.z, r: statueExtent(r).width / 2 })));
@@ -790,9 +791,11 @@ async function init() {
   const walk = new Walk(canvas, living.grid, (x, z, on) => {
     const floor = indoors.floor(x, z);
     if (floor !== null) return floor;
+    const low = belowFloor(x, z, walk.at.y);
+    if (low !== null) return low;
     const y = on.height(x, z, on.free(x, z, ROAD | TRACK) ? 0.32 : 0.2);
     return y + (y > 1 ? standingLift(x, y, z) : groundHeight(x, z));
-  }, (x, z, from) => indoors.free(x, z, from));
+  }, (x, z, from) => indoors.free(x, z, from) ?? belowFree(x, z, from.y), belowStand);
   const mapCanvas = document.getElementById('minimap') as HTMLCanvasElement;
   const minimap = new Minimap(mapCanvas, data, roadsDetail, allBuildings, data.landmarks);
   const walkBar = document.getElementById('walk-bar')!;
@@ -818,6 +821,7 @@ async function init() {
       setSatellite(false);
       clearFollow();
       tour.set(false);
+      void loadBelow();
       if (!walk.enter(x, z, azimuth)) return;
       inspectorEl.hidden = true;
       leaveStatue();

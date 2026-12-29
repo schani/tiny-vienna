@@ -100,7 +100,7 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
         if (sf.bed) grid.cells[i] |= GRASS;
       });
     }
-    for (const c of rd.context ?? []) solid(unflat(c.slice(2) as number[]));
+    for (const c of rd.context ?? []) if (c[0]) solid(unflat(c.slice(2) as number[]));
     if (rd.features.michaelerExcavation) solid(unflat(rd.features.michaelerExcavation));
     for (const r of rd.features.ramps ?? []) {
       const ring = unflat(r.ring);
