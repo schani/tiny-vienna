@@ -119,16 +119,17 @@ let lows: Float32Array = new Float32Array(0);
 let terrace = -1;
 
 /** Finds the base of every group of buildings from the ground along its open fronts. */
-export function layFoundations(buildings: BuildingRecord[], footprints: Footprints, groupOf: (i: number) => number): void {
+export async function layFoundations(buildings: BuildingRecord[], footprints: Footprints, groupOf: (i: number) => number): Promise<void> {
   bases = new Float32Array(buildings.length);
   lows = new Float32Array(buildings.length);
   terrace = buildings.findIndex((b) => b.id === PALMENHAUS_ID);
   if (!heights) return;
-  const open = openGround(buildings, footprints);
+  const open = await openGround(buildings, footprints);
   const fronts = new Map<number, number[]>();
   const around = new Map<number, number[]>();
-  buildings.forEach((b, i) => {
-    if (b.minH > 2) return;
+  for (const [i, b] of buildings.entries()) {
+    if (due()) await breath();
+    if (b.minH > 2) continue;
     const g = groupOf(i);
     if (!fronts.has(g)) fronts.set(g, []);
     if (!around.has(g)) around.set(g, []);
@@ -147,7 +148,7 @@ export function layFoundations(buildings: BuildingRecord[], footprints: Footprin
           if (open(x + (s * (bz - az)) / len, z - (s * (bx - ax)) / len)) fronts.get(g)!.push(groundHeight(x, z));
       }
     }
-  });
+  }
   const base = new Map<number, [number, number]>();
   const surveyed = new Map(buildings.flatMap((b, i) => (SURVEYED[b.id] === undefined ? [] : [[groupOf(i), SURVEYED[b.id] + sample(swell, ...b.outer[0])] as const])));
   for (const [g, all] of around) {
@@ -167,7 +168,7 @@ export function layFoundations(buildings: BuildingRecord[], footprints: Footprin
 }
 
 /** Streets and squares: free ground joined to the map edge; closed courts are not. */
-function openGround(buildings: BuildingRecord[], footprints: Footprints): (x: number, z: number) => boolean {
+async function openGround(buildings: BuildingRecord[], footprints: Footprints): Promise<(x: number, z: number) => boolean> {
   const cell = 2;
   let [minX, minZ, maxX, maxZ] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const b of buildings)
@@ -182,7 +183,8 @@ function openGround(buildings: BuildingRecord[], footprints: Footprints): (x: nu
   const state = new Uint8Array(w * h); // 1 open, 2 built
   const queue = [0];
   state[0] = 1;
-  while (queue.length) {
+  for (let n = 0; queue.length; n++) {
+    if (n % 1024 === 0 && due()) await breath();
     const k = queue.pop()!;
     const i = k % w;
     const j = (k - i) / w;

@@ -166,7 +166,7 @@ async function init() {
   const onGround = statueRecords.filter((r) => !r.fixed && !r.wall && (r.y ?? 0) < 2);
   levelUnder(onGround.map((r) => ({ x: r.x, z: r.z, r: statueExtent(r).width / 2 })));
   if (due()) await breath();
-  layFoundations(allBuildings, footprints, groupOf);
+  await layFoundations(allBuildings, footprints, groupOf);
 
   if (due()) await breath();
   // the ordinary houses; OSM plinth stubs under statues are left out, the sculpted pedestals replace them
@@ -912,7 +912,7 @@ async function init() {
   if (params.has('satellite')) setSatellite(true);
   atmosphere.update(0, controller.camera, controller.zoom, false, true);
 
-  (window as unknown as Record<string, unknown>).__tinyWien = { scenes, controller, cutaway, living, applyMood, setClock, setSeason, setWeather, atmosphere, grid, stage, satellite, G, pipeline, data, scene, renderer, tour, walk, setWalk, indoors, facade };
+  (window as unknown as Record<string, unknown>).__tinyWien = { sections, scenes, controller, cutaway, living, applyMood, setClock, setSeason, setWeather, atmosphere, grid, stage, satellite, G, pipeline, data, scene, renderer, tour, walk, setWalk, indoors, facade };
 
   // the parts may come in now; what is in view has to stand before the picture gives way to the city
   pipeline.prepare(scene, controller.camera);
