@@ -1,3 +1,4 @@
+import { need } from '../need';
 import * as THREE from 'three';
 import { Doors } from '../geometry/dom/doors';
 import { loadLight } from '../geometry/dom/load';
@@ -34,7 +35,7 @@ const HOLE = (at: string, more: THREE.ShaderMaterialParameters, stone = false) =
   });
 
 export async function loadPictures(base: string): Promise<THREE.Texture> {
-  const t = new THREE.Texture(await createImageBitmap(await (await fetch(`${base}dom-pictures.jpg`)).blob(), { imageOrientation: 'flipY' }));
+  const t = new THREE.Texture(await createImageBitmap(await need(`${base}dom-pictures.jpg`, (r) => r.blob()), { imageOrientation: 'flipY' }));
   t.flipY = false;
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
@@ -50,7 +51,7 @@ interface Scene { lights: Light[]; figures: Figure[]; flames: Flame[]; solids: S
 export async function furnishNave(nave: Nave, base: string, target: () => THREE.WebGLRenderTarget, wanted: () => boolean): Promise<Solid[] | null> {
   const shape = (name: string) => nave.clusters.load(`${base}dom/${name}.twg`);
   const [scene, light, sheet, stone, panes, door, shell] = await Promise.all([
-    fetch(`${base}dom/scene.json`).then((r) => r.json() as Promise<Scene>), loadLight(base), loadPictures(base), shape('stone'), shape('panes'), shape('door'), shape('shell'),
+    need(`${base}dom/scene.json`, (r) => r.json() as Promise<Scene>), loadLight(base), loadPictures(base), shape('stone'), shape('panes'), shape('door'), shape('shell'),
   ]);
   if (!wanted()) { sheet.dispose(); return null; }
   nave.furnish({ stone, panes, door, shell }, scene.lights, scene.flames, new Float32Array(scene.pictures), sheet);
@@ -107,6 +108,8 @@ export class Indoors {
     } catch (e) {
       console.error('the inside of the cathedral did not arrive', e);
       nave.dispose();
+      // another try in a while, if somebody is still there
+      setTimeout(() => { if (run === this.run && this.state === 'coming') this.state = 'out'; }, 15000);
     }
   }
   private forget(): void {

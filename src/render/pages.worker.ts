@@ -1,3 +1,4 @@
+import { need } from '../need';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 
 /** Fetches pages of clustered shapes and unpacks them; the format is described in scripts/clusters/cluster.cpp. */
@@ -12,12 +13,12 @@ const whole = new Map<string, Promise<ArrayBuffer>>();
 async function bytes(url: string, from: number, to: number): Promise<ArrayBuffer> {
   const had = whole.get(url);
   if (had) return (await had).slice(from, to);
-  const r = await fetch(url, { headers: { Range: `bytes=${from}-${to - 1}` } });
-  if (!r.ok) throw new Error(`${r.status} ${url}`);
-  if (r.status === 206) return r.arrayBuffer();
-  const all = r.arrayBuffer();
-  whole.set(url, all);
-  return (await all).slice(from, to);
+  return need(url, async (r) => {
+    if (r.status === 206) return r.arrayBuffer();
+    const all = await r.arrayBuffer();
+    whole.set(url, Promise.resolve(all));
+    return all.slice(from, to);
+  }, { headers: { Range: `bytes=${from}-${to - 1}` } });
 }
 
 self.onmessage = async ({ data }: MessageEvent<Ask>) => {
