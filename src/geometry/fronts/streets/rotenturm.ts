@@ -1,5 +1,7 @@
 import { spot, type FrontMember, type FrontPlan, type FrontRow, type Pieces } from '../plan';
 import { arcGable, bowl, grooved, hangers, hats, herms, ledges, lions, longBalcony, paneRoof, panes, parapets, penthouse, redPeak, ribbons, shopBay, slats, stepGable, stoneArch, stoneDoor, vases, vault, whiteBand } from './rotenturmPieces';
+import { armsOver, before, frames, groundWall, letters, lunettes, ravenBalcony, ravenBay, ravenDeck, ravenGable, ravenGate, ravenHoods, ravenSlope, ravenStucco, ravenTower, shops, slabs, starGate, swans, swietenGate, swietenRoof, wings } from './rotenturmPieces';
+import { mullions } from './lugeckPieces';
 import { curled } from './stephansplatzPieces';
 
 /**
@@ -248,6 +250,127 @@ const R8: FrontPlan = {
 };
 [28.0, 19.9, 8.0, 37.4].forEach((long, i) => { pieces[`rotenturmRibbons8${i}`] = ribbons(long, windows8, [0.35, 0.35]); pieces[`rotenturmPanes8${i}`] = panes(long, strips8, 3.9, '#8d9a92'); });
 
-export const fronts: FrontPlan[] = [R1, R5, R11, R13, R6, R8, west(18.9)];
+// 14
+const L14 = 33.8, X14 = evenly(11, 1.6, 3.06), S14 = shares(L14, X14), k14 = (x: number): number => spot(S14, x / L14), BRICK = '#b07863', BRICKT = '#ad7561';
+/** Rotenturmstraße 14, Alpenvereinshaus: long plain house in red plaster, hoods on small scrolls, a band of ornament under the third floor, its name in green letters; in the middle a gate with a balcony */
+const R14: FrontPlan = {
+  house: 'context-6', photos: ['commons:Wien-Innenstadt, Haus Rotenturmstraße 14.JPG', 'commons:Rotenturmstraße 14.jpg', 'commons:Wien, Haus Rotenturmstraße 14 (Alpenvereinshaus).jpg', 'pmx:3c65a342-d603-44e7-ac3a-fe500b3b5edf', 'pmx:9e73982e-45b0-49ab-bc05-fdac5216714b'],
+  shop: -1, open: true, top: 21.95, bare: [0, 1, 2, 3], base: '#b9a08f', wall: BRICK, trim: BRICKT, rough: '#a86d58', sashes: 'sash#e9e8e3',
+  lines: [{ edges: [0, 1, 2, 3], at: S14, out: [[k14(14.7), k14(18.85), 0.14]] }],
+  rows: [
+    { y: [-1, -0.9], at: [] },
+    { y: [4.55, 9.05], w: 1.2, lo: 5.22, hi: 7.62, frame: 0, sill: false, head: 'slab', frieze: 0.62, out: 0.36, sash: [2, 4], bays: { 5: { lo: 4.75, sash: [2, 4] } } },
+    { y: [9.05, 13.2], w: 1.2, lo: 9.65, hi: 12.0, frame: 0, sill: true, sash: [2, 4] },
+    { y: [13.2, 17.2], w: 1.2, lo: 14.0, hi: 16.15, frame: 0, sill: false, sash: [2, 3] },
+    { y: [17.2, 21.95], w: 1.2, lo: 17.95, hi: 20.0, frame: 0, sill: false, sash: [2, 3] },
+  ],
+  members: [
+    { is: 'belt', y: [4.88, 5.06], d: 0.12 }, { is: 'belt', y: [13.02, 13.16], d: 0.09 }, { is: 'belt', y: [13.66, 13.8], d: 0.12 }, { is: 'frieze', y: [13.2, 13.62], motif: 'rosettes', step: 0.42 },
+    ...[[16.42, 17.5], [20.25, 20.8]].map(([a, b]): FrontMember => ({ is: 'panel', at: evenly(11, 0, 1), w: 1.2, y: [a, b], d: 0.045 })),
+    { is: 'cornice', y: [21.0, 21.95], d: 0.7, under: 'corbels', step: 0.46, roof: 'tile#7d4a3a' },
+    { is: 'piece', name: 'rotenturmConsoles14', at: -1, y: 0 }, { is: 'piece', name: 'rotenturmLetters14', at: -1, y: 0 }, { is: 'piece', name: 'rotenturmGate14', at: 5, y: 4.75 }, { is: 'piece', name: 'rotenturmShops14', at: -1, y: 0 },
+    { is: 'awning', over: [k14(19.2), k14(24.0)], y: 3.35, awning: { m: '#4d4c51', d: 1.9, drop: 1.15, valance: 0.26, s: 'DANIEL MOSER', ink: '#d9d7d0', on: 'slope' } },
+    { is: 'sign', at: k14(6.1), y: 4.15, z: 0.1, sign: { w: 1.25, h: 1.05, s: ['Turek'], m: 'glow#eae9e4', ink: '#2b2a2a', fill: 0.62 } }, { is: 'sign', at: k14(12.6), y: 3.95, z: 0.1, sign: { w: 0.8, h: 0.8, s: ['TABAK'], m: '#b8b2a6', ink: '#a2282c', shape: 'oval', fill: 0.72 } }, { is: 'sign', at: k14(1.2), y: 4.5, z: 0.1, sign: { w: 1.7, h: 0.75, s: ['ÖAV', 'Alpenverein'], m: 'glow#e8e8e3', ink: '#2f6b4c', fill: 0.62 } },
+  ],
+};
+pieces.rotenturmConsoles14 = slabs(X14, 0.92, 12.62, 12.92, 0.32, BRICKT);
+pieces.rotenturmLetters14 = letters('ALPENVEREINSHAUS', 10.6, 22.2, 8.72, 0.62, 0.46, 'metal#2f6b4c');
+const wall14 = groundWall(L14, 4.6, '#b9a08f', [14.7, 18.85, 0.14], [16.9, 1.1, 2.35]);
+pieces.rotenturmGate14 = before(0.14, starGate(1.1, 2.35, 4.75, 2.05, BRICKT, '#b9b2a4'));
+pieces.rotenturmShops14 = (p, at) => { wall14(p, at); shops14(p, at); };
+const shops14 = shops([
+  { x: [0.3, 8.6], kind: 'fashion', board: '#c9cac6', frame: 'sash#8f9290', s: 'TUREK', ink: '#2a2a2a', door: 4.4 },
+  { x: [8.9, 14.4], kind: 'tobacco', board: '#33486a', frame: 'sash#a9aaa6', s: 'TABAK', ink: '#e8e6df', door: 12.6 },
+  { x: [19.2, 24.0], kind: 'cafe', board: '#b6a88a', frame: 'sash#2d2826', s: 'Daniel Moser', ink: '#2b2624', door: 21.6, h: 0.44 },
+  { x: [24.3, 26.6], kind: 'sweets', board: '#7ea69a', frame: 'sash#a9c2b8', s: 'eis', ink: '#eef0ea', door: 25.45, h: 0.42 },
+  { x: [26.9, 33.5], kind: 'fashion', board: '#d8d5cd', frame: 'sash#8a5a35', s: 'Bise', ink: '#8d8a83', door: 30.2, h: 0.42 },
+], 3);
+
+// 19
+const L19 = 63.8, W19 = [1.85, 17.2, 46.6, 61.95], M19 = [6.3, 12.4, 21.5, 27.1, 36.7, 42.3, 51.4, 57.5], C19 = 31.9, X19 = [...W19, ...M19, C19].sort((a, b) => a - b), S19 = shares(L19, X19), k19 = (x: number): number => spot(S19, x / L19);
+const TOP19 = [1.85, 5.0, 7.9, 10.9, 13.8, 17.2, 20.3, 23.05, 25.8, 28.55, 31.2, 32.6, 35.25, 38.0, 40.75, 43.5, 46.6, 50.0, 52.9, 55.9, 58.8, 61.95];
+const wing = (o: NonNullable<FrontRow['bays']>[string], mid: NonNullable<FrontRow['bays']>[string] | null): FrontRow['bays'] => ({ 0: o, 3: o, 6: mid, 9: o, 12: o }), fieldsOf: Array<[number, number]> = [[3.67, 15.2], [19.2, 29.7], [34.1, 44.6], [48.6, 60.1]];
+const PALE19 = '#cfc4b9', STONE19 = '#c3bbae', WORN = '#a1988b', RUST19 = 'sash#6b3626';
+/** Rotenturmstraße 19, Van-Swieten-Hof, 1896: four wings of banded stone, between them triple windows under half rounds and twin arches under broken gables; in the middle a gate with two giants, over the roof a temple with the goddess of health */
+const R19: FrontPlan = {
+  house: 'context-5', photos: ['commons:Rotenturmstrasse 19.jpg', 'commons:Rotenturmstraße 19.jpg', 'commons:Rotenturmstraße 19 IMG 6959.JPG', 'commons:Wien-Innenstadt, Haus Rotenturmstraße 19.JPG', 'commons:Wien - Van-Swieten-Hof (29720184847).jpg'],
+  shop: -1, open: true, top: 23.4, clear: 23.2, bare: [6, 7, 8, 9], base: '#8f8a83', wall: PALE19, trim: WORN, rough: STONE19, sashes: 'sash#dcdad3',
+  lines: [{ edges: [6, 7, 8, 9], at: S19, out: [[k19(15.2), k19(19.2), 0.16], [k19(29.7), k19(34.1), 0.22], [k19(44.6), k19(48.6), 0.16]] }],
+  rows: [
+    { y: [-1, -0.9], at: [] },
+    { y: [4.2, 8.5], w: 4.0, lo: 4.5, hi: 7.4, frame: 0.05, sill: false, sash: [3, 2], trim: RUST19, sashes: RUST19, wall: STONE19, bays: wing({ w: 1.4, sash: [1, 2] }, { w: 1.4, lo: 5.05, hi: 7.0, sash: [2, 2] }) },
+    { y: [8.5, 13.55], w: 3.05, lo: 9.5, hi: 12.1, parts: 3, post: 0.3, posts: 'pilasters', frame: 0.12, sill: true, sash: [1, 2], bays: wing({ w: 1.25, parts: 1, posts: undefined, sash: [2, 2] }, { w: 1.35, lo: 9.75, hi: 12.9, parts: 1, posts: undefined, frame: 0.2, sash: [2, 3] }) },
+    { y: [13.55, 18.1], w: 1.95, lo: 13.98, hi: 16.15, parts: 2, post: 0.24, arch: true, posts: 'columns', frame: 0.1, sill: true, sash: [1, 2], bays: wing({ w: 1.15, parts: 1, posts: undefined, sash: [2, 2] }, { w: 1.3, lo: 14.7, hi: 16.8, parts: 1, posts: undefined, sash: [2, 2] }) },
+    { y: [18.1, 23.4], at: shares(L19, TOP19), w: 0.98, lo: 18.5, hi: 20.3, arch: true, frame: 0.12, sill: false, sash: [2, 2] },
+  ],
+  members: [
+    { is: 'belt', y: [4.18, 4.42], d: 0.2, m: '#6e6860' }, { is: 'belt', y: [7.5, 7.66], d: 0.14, m: WORN }, { is: 'belt', y: [8.32, 8.55], d: 0.3, m: WORN }, { is: 'belt', y: [9.3, 9.42], d: 0.08, m: WORN }, { is: 'belt', y: [18.05, 18.3], d: 0.22, m: WORN },
+    { is: 'cornice', y: [21.75, 23.4], d: 1.0, under: 'corbels', step: 0.86, m: WORN, roof: 'metal#6c9c86' },
+    ...W19.map((x): FrontMember => ({ is: 'frieze', y: [8.62, 9.26], over: [k19(x - 1.6), k19(x + 1.6)], motif: 'tendril', step: 0.8, m: WORN })),
+    ...['Lunettes', 'Swans', 'Frames', 'Arms', 'Wings', 'Shops', 'Roof'].map((n): FrontMember => ({ is: 'piece', name: `rotenturm${n}19`, at: -1, y: 0 })), { is: 'piece', name: 'rotenturmGate19', at: 6, y: 0 },
+    { is: 'sign', at: k19(15.4), y: 4.0, z: 0.2, sign: { w: 2.1, h: 0.5, s: ["Marc O'Polo"], m: '#3a3d42', ink: '#e8e6e0', fill: 0.86 } }, { is: 'sign', at: k19(36.0), y: 3.75, z: 0.2, sign: { w: 1.5, h: 1.05, s: ['Turek'], m: 'glow#eae9e4', ink: '#2b2a2a', fill: 0.62 } },
+  ],
+};
+pieces.rotenturmLunettes19 = lunettes(M19, 3.05, 12.2, WORN); pieces.rotenturmSwans19 = swans(M19, 1.95, 16.32, WORN);
+pieces.rotenturmFrames19 = frames(fieldsOf.map(([a, b]) => [a + 0.05, b - 0.05]), 7.72, 8.26, '#b1a798');
+pieces.rotenturmArms19 = armsOver(W19, 16.5, WORN);
+pieces.rotenturmWings19 = wings([[0, 3.67], [15.2, 19.2], [44.6, 48.6], [60.1, 63.8]], [[4.45, 7.5, 1.4, 4.5, 7.4], [9.45, 13.9, 1.25, 9.5, 12.1], [13.9, 16.45, 1.15, 13.98, 16.15], [18.32, 21.7, 0.98, 18.5, 20.3]], STONE19);
+const wall19 = groundWall(L19, 4.25, '#8f8a83', [29.7, 34.1, 0.22], [C19, 1.2, 2.7]);
+pieces.rotenturmGate19 = before(0.22, swietenGate('#b5ac9e', '#8f8474'));
+pieces.rotenturmRoof19 = swietenRoof(W19.map((x) => Math.min(61.6, x)), C19);
+pieces.rotenturmShops19 = (p, at) => { wall19(p, at); shops19(p, at); };
+const shops19 = shops([
+  { x: [0.3, 14.9], kind: 'men', board: '#55585e', frame: 'sash#3a3c40', s: "Marc O'Polo", ink: '#e9e7e1', door: 6.4, at: 6.4, h: 0.62 },
+  { x: [15.3, 23.9], kind: 'shoes', board: '#8f2a22', frame: 'sash#3a2422', s: 'Alligator', ink: '#e3d6b4', door: 18.2, h: 0.62 },
+  { x: [24.2, 29.4], kind: 'restaurant', board: '#c57a35', frame: 'sash#7a4a2a', s: 'SABABA', ink: '#7e2f22', door: 27.2, h: 0.34 },
+  { x: [34.4, 44.4], kind: 'fashion', board: '#6b6e70', frame: 'sash#8c8f90', s: 'TUREK', ink: '#e9e7e1', door: 39.2, h: 0.46 },
+  { x: [44.8, 63.4], kind: 'fashion', board: '#74777a', frame: 'sash#8c8f90', door: 54.0 },
+], 5);
+
+// 21
+const L21 = 24.7, F21 = 12.4, A21 = [3.44, 9.8, 16.6], P21 = [[3.21, 1.42], [9.92, 1.46], [16.69, 1.44]] as Array<[number, number]>, S21 = shares(L21, A21), k21 = (x: number): number => spot(S21, x / L21), YOLK = '#c9ad70', YOLKT = '#d2bc87';
+const pair = { w: 2.16, sash: [4, 3] as [number, number] }, TOP21 = P21.flatMap(([x, d]) => [x - d, x + d]), rad = Math.PI / 180;
+/** Rotenturmstraße 21 / Fleischmarkt, Zu den drei Raben: yellow with light stucco, a round tower of windows with an onion of lead at both corners, a square bay over three floors, slate between green copper above */
+const R21: FrontPlan = {
+  house: 'context-605', photos: ['commons:Wien Fleischmarkt 8.JPG', 'commons:Rotenturmstrasse 21.jpg'],
+  shop: 4.95, top: 24.7, clear: 24.1, bare: [9, 10, 11], base: '#85868b', wall: YOLK, trim: '#e0d2a8', rough: '#c4a868', sashes: 'sash#ecebe6',
+  lines: [
+    { edges: [9], at: S21 }, { edges: [10], rows: { 0: null, 1: null, 2: null, 3: null, 4: null } },
+    { edges: [11], at: shares(F21, [3.55, 6.25, 8.95]), rows: { 0: { at: shares(F21, [3.55, 6.25, 8.95]), w: 0.95, bays: { 1: { w: 1.25, arch: true } } }, 1: { bays: {}, w: 1.0, sash: [2, 3] }, 2: { bays: {}, w: 1.0, sash: [2, 3] }, 3: { bays: {}, w: 1.0, sash: [2, 3] }, 4: { at: shares(F21, [3.55, 6.25, 8.95]) } } },
+  ],
+  rows: [
+    { y: [4.95, 8.45], at: shares(L21, [2.62, 4.62, 9.97, 16.6, 21.25]), w: 1.05, lo: 5.6, hi: 7.48, frame: 0.12, sill: true, sash: [2, 2], face: 'rough', course: 0.62, len: 1.25, bays: { 2: { w: 1.5, arch: true, sash: [3, 2] }, 3: { w: 1.5, arch: true, sash: [3, 2] } } },
+    { y: [8.45, 12.3], w: 1.0, lo: 9.14, hi: 11.4, frame: 0.15, sill: true, sash: [2, 3], face: 'rough', course: 0.62, len: 1.25, bays: { 0: pair, 1: null, 2: pair } },
+    { y: [12.3, 16.35], w: 1.0, lo: 13.3, hi: 15.45, frame: 0.15, sill: true, sash: [2, 3], bays: { 0: pair, 1: null, 2: pair } },
+    { y: [16.35, 20.45], w: 1.0, lo: 17.25, hi: 19.36, frame: 0.15, sill: true, sash: [2, 3], bays: { 0: pair, 1: null, 2: pair } },
+    { y: [20.45, 24.7], at: shares(L21, TOP21), w: 1.0, lo: 21.3, hi: 22.98, frame: 0.1, sill: false, sash: [2, 2] },
+  ],
+  members: [
+    ...[0, 2].flatMap((line): FrontMember[] => [{ is: 'belt', line, y: [4.9, 5.12], d: 0.16, m: YOLKT }, { is: 'belt', line, y: [8.25, 8.65], d: 0.2, m: YOLKT }, { is: 'belt', line, y: [12.1, 12.32], d: 0.16, m: YOLKT }, { is: 'belt', line, y: [13.08, 13.26], d: 0.12, m: YOLKT }, { is: 'belt', line, y: [20.3, 20.52], d: 0.16, m: YOLKT }, { is: 'belt', line, y: [20.52, 20.78], d: 0.36, m: YOLKT }, { is: 'cornice', line, y: [24.3, 24.7], d: 0.42, under: 'none', m: YOLKT, roof: 'metal#7f8890' }]),
+    { is: 'piece', name: 'rotenturmMullions21', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmBay21', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmStucco21', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmHoods21', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmStrips21', line: 0, at: -1, y: 0 },
+    { is: 'piece', name: 'rotenturmTower21', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmTower21B', line: 2, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmRoof21', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmRoof21B', line: 2, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmGable21', line: 2, at: -1, y: 0 },
+    { is: 'piece', name: 'rotenturmBalcony21', line: 2, at: 1, y: 8.95 }, { is: 'piece', name: 'rotenturmGate21', line: 0, at: 2, y: 0 }, { is: 'piece', name: 'rotenturmShops21', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmShops21C', line: 1, at: -1, y: 0 }, { is: 'piece', name: 'rotenturmShops21B', line: 2, at: -1, y: 0 },
+    { is: 'sign', line: 0, at: k21(22.0), y: 5.75, z: 0.1, sign: { w: 1.25, h: 0.75, s: ['KIANG'], m: '#a8262b', ink: '#ece8e0', fill: 0.72 } },
+  ],
+};
+pieces.rotenturmMullions21 = mullions([3.44, 16.6].flatMap((x): Array<[number, number, number]> => [[x, 9.14, 11.4], [x, 13.3, 15.45], [x, 17.25, 19.36]]), 0.3, YOLK, '#e0d2a8');
+pieces.rotenturmBay21 = ravenBay(9.82, 3.4, 1.0, [[9.3, 11.4], [13.47, 15.47], [17.47, 19.31]]);
+pieces.rotenturmStucco21 = ravenStucco(P21, [6.55, 13.3, 19.85]); pieces.rotenturmHoods21 = ravenHoods([[3.44, 1.08], [16.6, 1.08]]);
+pieces.rotenturmStrips21 = (p) => { p.courses(YOLKT, 0, 0.62, 13.3, 20.2, 0, 0.055, 0.42, [], 0, 0.06); p.courses(YOLKT, 21.0, 22.5, 13.3, 20.2, 0, 0.055, 0.42, [], 0, 0.06); p.courses(YOLK, 21.0, 22.5, 20.9, 24.2, 0, 0.03, 0.56, [], 0, 0.04); };
+pieces.rotenturmTower21 = ravenTower(24.3, -0.95, 2.0, [-16 * rad, 40 * rad, 96 * rad], -1.08, 2.36); pieces.rotenturmTower21B = ravenTower(12.1, -1.05, 1.9, [-16 * rad, 40 * rad, 96 * rad], -1.02, 2.3);
+pieces.rotenturmRoof21 = (p, at) => { ravenSlope(0, 24.5, -0.6, 23.7, 1.9, [3.0, 9.9, 16.7], [6.5, 20.5])(p, at); ravenDeck(p, at); }; pieces.rotenturmRoof21B = ravenSlope(0, 12.4, 0.98, 12.9, 1.9, [], [0, 0]);
+pieces.rotenturmGable21 = ravenGable(6.25, 4.6, 24.7); pieces.rotenturmBalcony21 = ravenBalcony(2.7, 1.0); pieces.rotenturmGate21 = ravenGate(0.95, 3.1, 4.95);
+pieces.rotenturmShops21 = shops([
+  { x: [0.3, 7.0], kind: 'shoes', board: '#d9d8d2', frame: 'sash#5b5d60', s: 'BAREFOOT', ink: '#34373c', door: 3.6, h: 0.42, band: [3.25, 4.5] },
+  { x: [7.3, 14.7], kind: 'books', board: '#2b4f9e', frame: 'sash#33476f', s: 'COMICS', ink: '#d9b23a', door: 11.0, h: 0.82, band: [3.25, 4.6] },
+  { x: [18.4, 24.65], kind: 'sweets', board: '#252526', frame: 'sash#5a5c5e', s: 'BÄRENLAND', ink: '#e6e4dd', under: 'Ihr Fruchtgummi-Paradies', door: 20.6, at: 21.6, h: 0.42, band: [2.75, 3.95], head: 2.75 },
+], 7);
+pieces.rotenturmShops21C = shops([{ x: [0.02, 0.96], kind: 'sweets', board: '#252526', frame: 'sash#5a5c5e', band: [2.75, 3.95], head: 2.75 }], 8);
+pieces.rotenturmShops21B = shops([
+  { x: [0.05, 3.9], kind: 'sweets', board: '#252526', frame: 'sash#5a5c5e', s: 'BÄRENLAND', ink: '#e6e4dd', under: 'Ihr Fruchtgummi-Paradies', h: 0.42, band: [2.75, 3.95], head: 2.75 },
+  { x: [4.3, 12.2], kind: 'restaurant', board: '#7d7f83', frame: 'sash#2f3133', s: 'KIANG', ink: '#a8262b', door: 8.6, at: 10.4, h: 0.4 },
+], 9);
+
+export const fronts: FrontPlan[] = [R1, R5, R11, R13, R6, R8, west(18.9), R14, R19, R21];
 
 export { pieces };
