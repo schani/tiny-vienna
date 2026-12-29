@@ -1911,7 +1911,9 @@ export function buildBuildings(
     }
 
     const numbers = numbersByBuilding.get(b.id) ?? [];
+    const bare = roofs?.models.has(keys[bIdx]) ? FRONTS.get(b.id)?.bare?.map(toRing) : undefined;
     for (const [e, [street, kind]] of streetEdges) {
+      if (bare?.includes(e)) continue;
       const pois = (poisByBuilding.get(b.id) ?? [])
         .map((poi) => ({ poi, ...at(poi.e, poi.t) }))
         .filter((p) => p.e === e)

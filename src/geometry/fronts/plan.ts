@@ -106,6 +106,8 @@ export interface FrontPlan {
   shop: number;
   /** the ground floor is drawn by pieces of this front, `shop` is -1: `check` does not ask for storeys there */
   open?: boolean;
+  /** edges where pieces of this front draw the ground floor: no shops from shopfronts.ts there, the other edges keep theirs */
+  bare?: number[];
   /** its upper end; higher walls of the roof model stay plain */
   top: number;
   /** height above which the roof model shows only a tower that this front brings itself */

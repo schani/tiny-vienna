@@ -22,7 +22,7 @@ const wing6 = (o: NonNullable<FrontRow['bays']>[string]) => Object.fromEntries([
 /** Stephansplatz 6, Zwettlhof: pale grey, nine axes between pilasters with cut joints, a plain wing of three at either side */
 const N6: FrontPlan = {
   house: 'r1541661', photos: ['commons:Zwettlerhof Wien Stephansplatz 6.jpg', 'pmx:73495463-4da2-4f28-8cf6-aa35e8cbb48c', 'pmx:160fa1c0-e3ad-4a13-aff6-0f223f9e4b54'],
-  shop: 5.75, top: 25.2, wall: '#cac9c5', trim: '#b8b6b0', rough: '#aba9a3', sashes: 'sash#eeeeea',
+  shop: 5.75, bare: [3, 4, 5], top: 25.2, wall: '#cac9c5', trim: '#b8b6b0', rough: '#aba9a3', sashes: 'sash#eeeeea',
   lines: [{ edges: [3, 4, 5], at: A6, out: [[k6(11.4), k6(44.0), 0.12]] }],
   rows: [
     { y: [5.75, 10.6], w: 1.3, lo: 6.95, hi: 9.4, head: 'slab', frieze: 0.1, out: 0.3, posts: 'pilasters', frame: 0.24, apron: 'carved', bays: wing6({ posts: undefined, frame: 0.24, apron: undefined, frieze: 0.02 }) },
