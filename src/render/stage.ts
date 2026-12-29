@@ -875,6 +875,7 @@ export class Stage {
   leaveStreet(): void {
     this.onFoot.key = '';
     this.behind = null;
+    this.grove.behold(null);
     this.frontState = 'walked';
     // the shadows of the whole city are good enough for a first picture of coarse shapes
     for (const s of this.suns) if (s.r !== WHOLE) s.state = '';
@@ -972,6 +973,7 @@ export class Stage {
       const ahead = this.streetArea(spot, Math.sin(turn), Math.cos(turn));
       const through = within ? indoors.outlook(spot, 4.5) : ALL;
       const behind = (this.behind = within ? null : this.horizon?.from(spot.x, eye.y, spot.z) ?? null);
+      grove.behold(behind && ((x, z, r, top) => !(top !== undefined && behind.hides(x - r, z - r, x + r, z + r, top))));
       const inside: Area = (x, z, r, top) => ahead(x, z, r) && through(x, z, r) && !(top !== undefined && behind?.hides(x - r, z - r, x + r, z + r, top));
       const nearby = (d: number, within: boolean): Area => (x, z, r, top, cell) => {
         const away = Math.hypot(x - spot.x, z - spot.z);
