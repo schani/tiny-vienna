@@ -126,21 +126,28 @@ void main() {
 }`;
 
 /** how bright the scene is, in so many places each way: the logarithm, and whether it is more than sky */
-const METER = 24;
-const BRIGHT = /* glsl */ `
+const METER = 16;
+/** brightness of a view that needs no getting used to */
+const SHADE = 0.15;
+/**
+ * Eyes that get used to the shade of a narrow street: how much wider they open for what was drawn last, without the sky.
+ * Laid thinly over what they were, in one pixel of its own, so that nothing has to come back from the graphics card.
+ */
+const EYES = /* glsl */ `
 uniform highp sampler2D tDepth, tColor;
+uniform float uShare;
 void main() {
   vec2 size = vec2( textureSize( tColor, 0 ) );
   float sum = 0.0, n = 0.0;
-  for ( int k = 0; k < 9; k ++ ) {
-    vec2 at = ( floor( gl_FragCoord.xy ) + ( vec2( float( k % 3 ), float( k / 3 ) ) + 0.5 ) / 3.0 ) / ${METER.toFixed(1)};
-    ivec2 p = ivec2( at * size );
+  for ( int k = 0; k < ${METER * METER}; k ++ ) {
+    ivec2 p = ivec2( ( vec2( float( k % ${METER} ), float( k / ${METER} ) ) + 0.5 ) / ${METER.toFixed(1)} * size );
     if ( texelFetch( tDepth, p, 0 ).r > 0.99999 ) continue;
     vec3 c = min( texelFetch( tColor, p, 0 ).rgb, vec3( 4.0 ) );
     sum += log2( max( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ), 0.001 ) );
     n += 1.0;
   }
-  gl_FragColor = vec4( n > 0.0 ? ( sum / n + 10.0 ) / 12.0 : 0.0, n / 9.0, 0.0, 1.0 );
+  float wide = n < ${(METER * METER * 0.02).toFixed(1)} ? 1.0 : clamp( pow( ${SHADE} / exp2( sum / n ), 0.6 ), 1.0, 1.25 );
+  gl_FragColor = vec4( wide, 0.0, 0.0, uShare );
 }`;
 
 /**
@@ -162,21 +169,19 @@ export class Pipeline {
   private readonly probe = new THREE.WebGLRenderTarget(PROBE, PROBE, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
   /** the shade in corners and under things */
   private readonly nooks = new Nooks();
-  private readonly meterMat: THREE.ShaderMaterial;
-  private readonly meter = new THREE.WebGLRenderTarget(METER, METER, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
-  private readonly metered = new Uint8Array(METER * METER * 4);
-  private metering = false;
-  /** mean brightness of what is in view on foot, without the sky; 0 while unknown */
-  brightness = 0;
+  private readonly eyesMat: THREE.ShaderMaterial;
+  private readonly eyes = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+  private opened = false;
   readonly grid: Grid = { w: 1, h: 1, samples: 1, ratio: 1 };
 
   constructor(private renderer: THREE.WebGLRenderer) {
     const over = { vertexShader, depthTest: false, depthWrite: false, toneMapped: false } as const;
     this.smoothMat = new THREE.ShaderMaterial({ ...over, uniforms: { uClean: { value: false }, tPicture: { value: null }, uTexel: { value: new THREE.Vector2() }, tDepth: { value: null }, uBefore: { value: new THREE.Matrix4() }, uOpen: { value: 0 }, uSamples: { value: 1 } }, fragmentShader: SMOOTH });
     this.probeMat = new THREE.ShaderMaterial({ ...over, uniforms: { tDepth: { value: null }, uAt: { value: new THREE.Vector2() }, uStep: { value: 1 } }, fragmentShader: DEPTHS });
-    this.meterMat = new THREE.ShaderMaterial({ ...over, uniforms: { tDepth: { value: null }, tColor: { value: null } }, fragmentShader: BRIGHT });
+    this.eyesMat = new THREE.ShaderMaterial({ ...over, transparent: true, uniforms: { tDepth: { value: null }, tColor: { value: null }, uShare: { value: 1 } }, fragmentShader: EYES });
     this.postMat = new THREE.ShaderMaterial({
       ...over,
+      vertexShader: 'uniform highp sampler2D tEyes;\nuniform float uExposure, uAdapt;\nvarying float vExposure;\nvarying vec2 vUv;\nvoid main() { vUv = uv; vExposure = uExposure * mix( 1.0, texelFetch( tEyes, ivec2( 0 ), 0 ).r, uAdapt ); gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
       uniforms: {
         ...this.nooks.uniforms,
         tColor: { value: null },
@@ -220,6 +225,9 @@ export class Pipeline {
         uZenith: { value: new THREE.Color() },
         /** how far the eyes have opened, and whether there is a roof overhead */
         uExposure: { value: 1 },
+        /** how far the eyes get used to the light */
+        uAdapt: { value: 0 },
+        tEyes: { value: this.eyes.texture },
         uInside: { value: 0 },
       },
       fragmentShader: /* glsl */ `
@@ -242,7 +250,8 @@ export class Pipeline {
         uniform vec2 uPan;
         uniform mat4 uWorld, uClip;
         uniform float uFoot;
-        uniform float uExposure, uInside;
+        uniform float uInside;
+        varying float vExposure;
         uniform vec3 uEye, uZenith;
         uniform vec2 uReach, uLens;
 
@@ -276,9 +285,9 @@ export class Pipeline {
 
         // the church has been lit and exposed for a curve of its own
         vec3 tonemapColor(vec3 hdr) {
-          if (uInside >= 1.0) return linearToSRGB(acesFilm(hdr * (1.12 * uExposure)));
-          vec3 c = agx(hdr * uExposure);
-          return uInside > 0.0 ? mix(c, linearToSRGB(acesFilm(hdr * (1.12 * uExposure))), uInside) : c;
+          if (uInside >= 1.0) return linearToSRGB(acesFilm(hdr * (1.12 * vExposure)));
+          vec3 c = agx(hdr * vExposure);
+          return uInside > 0.0 ? mix(c, linearToSRGB(acesFilm(hdr * (1.12 * vExposure))), uInside) : c;
         }
 
         struct Pixel {
@@ -548,7 +557,7 @@ ${NOOK_AT}
               float r = 1.0 + float(i) * 0.3;
               vec2 o = vec2(cos(float(i) * 2.4 + turn), sin(float(i) * 2.4 + turn)) * r * uRatio;
               vec3 h = texture2D(tColor, (place + o) / uResolution).rgb;
-              glow += max(h * uExposure - 0.95, 0.0) * (1.0 - r / 8.0);
+              glow += max(h * vExposure - 0.95, 0.0) * (1.0 - r / 8.0);
             }
             col += min(glow * 0.05, vec3(0.5)) * uNightFactor * (1.0 - uInside);
           }
@@ -670,7 +679,8 @@ ${NOOK_AT}
   }
 
   /** `exposure`: how far the eyes have opened; `inside`: 1 under a roof */
-  setEyes(exposure: number, inside: number) {
+  setEyes(exposure: number, inside: number, adapt = 0) {
+    this.postMat.uniforms.uAdapt.value = adapt;
     this.postMat.uniforms.uExposure.value = exposure;
     this.postMat.uniforms.uInside.value = inside;
     this.smoothMat.uniforms.uClean.value = inside > 0.5;
@@ -707,8 +717,8 @@ ${NOOK_AT}
     u.tNormal.value = this.sceneTarget.textures[1];
     u.tDepth.value = this.probeMat.uniforms.tDepth.value = this.smoothMat.uniforms.tDepth.value = depthTexture;
     this.smoothMat.uniforms.uSamples.value = samples;
-    this.meterMat.uniforms.tDepth.value = depthTexture;
-    this.meterMat.uniforms.tColor.value = this.sceneTarget.textures[0];
+    this.eyesMat.uniforms.tDepth.value = depthTexture;
+    this.eyesMat.uniforms.tColor.value = this.sceneTarget.textures[0];
     u.uResolution.value.set(w, h);
     u.uSamples.value = samples;
     u.uRatio.value = ratio;
@@ -721,7 +731,7 @@ ${NOOK_AT}
   prepare(scene: THREE.Scene, camera: THREE.Camera, part: THREE.Object3D = scene) {
     request(this.renderer, scene, camera, this.sceneTarget, true, part);
     if (part !== scene) return;
-    for (const [mat, target] of [[this.postMat, this.pictureTarget], [this.probeMat, this.probe], [this.meterMat, this.meter], [this.smoothMat, null], ...this.nooks.passes] as const) {
+    for (const [mat, target] of [[this.postMat, this.pictureTarget], [this.probeMat, this.probe], [this.eyesMat, this.eyes], [this.smoothMat, null], ...this.nooks.passes] as const) {
       this.quad.material = mat;
       request(this.renderer, this.postScene, this.postCamera, target);
     }
@@ -745,24 +755,17 @@ ${NOOK_AT}
     return depths.length > (PROBE * PROBE) / 3 ? depths[depths.length >> 1] : null;
   }
 
-  /** Measures what was drawn last; the answer comes some frames later, so that nothing waits for the graphics card. */
-  measure(): void {
-    if (this.metering) return;
-    this.metering = true;
-    this.quad.material = this.meterMat;
-    this.renderer.setRenderTarget(this.meter);
+  /** Lets the eyes get used to what was drawn last. */
+  adapt(dt: number): void {
+    this.eyesMat.uniforms.uShare.value = this.opened ? 1 - Math.exp(-dt * 2.2) : 1;
+    this.opened = true;
+    this.quad.material = this.eyesMat;
+    this.renderer.setRenderTarget(this.eyes);
+    const clears = this.renderer.autoClear;
+    this.renderer.autoClear = false;
     this.renderer.render(this.postScene, this.postCamera);
+    this.renderer.autoClear = clears;
     this.renderer.setRenderTarget(null);
-    const done = () => (this.metering = false);
-    this.renderer.readRenderTargetPixelsAsync(this.meter, 0, 0, METER, METER, this.metered).then(() => {
-      let sum = 0, all = 0;
-      for (let i = 0; i < this.metered.length; i += 4) {
-        sum += this.metered[i] * this.metered[i + 1];
-        all += this.metered[i + 1];
-      }
-      if (all > 255 * 12) this.brightness = 2 ** ((sum / all / 255) * 12 - 10);
-      done();
-    }, done);
   }
 
   /** `draw` paints the scene into the target it gets */

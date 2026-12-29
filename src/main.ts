@@ -1088,26 +1088,16 @@ async function init() {
     peopleFrom(camera.position);
     indoors.update(camera.position, outside(), dt);
     facade.update(camera.position);
-    // by day eyes get used to the shade of a narrow street, and faster to the light at its end
-    if (!indoors.within && performance.now() - measured > 900) {
-      // reading back makes the processor wait for the graphics card, so not all the time
-      measured = performance.now();
-      pipeline.measure();
-    }
-    const shade = pipeline.brightness ? THREE.MathUtils.clamp((SHADE / pipeline.brightness) ** 0.6, 1, 1.25) : 1;
-    const used = THREE.MathUtils.lerp(shade, 1, Math.max(atmosphere.look.night, indoors.within));
-    eyes *= (used / eyes) ** (1 - Math.exp(-dt * (used > eyes ? 1.6 : 3)));
     mow(indoors.within ? null : { x: at.x, z: at.z, ahead: [-e[8] / flat, -e[10] / flat], pixel: [0, (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / pipeline.grid.h], high: 1 });
-    pipeline.setEyes(indoors.exposure * eyes * dark(), indoors.within);
+    // by day eyes get used to the shade of a narrow street
+    if (!indoors.within) pipeline.adapt(dt);
+    pipeline.setEyes(indoors.exposure * dark(), indoors.within, 1 - Math.max(atmosphere.look.night, indoors.within));
     pipeline.render((target) => painter.walk(target, camera, atmosphere.look.night, indoors, facade, atmosphere.look.windows));
     air.density = clear;
     G.gMist.value.x = over;
     minimap.draw(at.x, at.z, azimuth, walk.dash, dt, living.movers);
     if (frameCount % 15 === 0) streetSign.textContent = indoors.holds(camera.position) ? 'Stephansdom' : streetName(at.x, at.z);
   };
-  /** brightness of a view that needs no getting used to */
-  const SHADE = 0.15;
-  let eyes = 1, measured = 0;
   /** by night both views are taken with the lens open wider */
   const dark = () => 1 + 0.35 * atmosphere.look.night;
   /** `open`: it can be used; `ready`: all in view is there as well */
