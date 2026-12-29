@@ -9,7 +9,9 @@ import { need } from '../need';
  * so they are painted a tile at a time into a picture of the whole sky (the half ball folded flat into a square), and only drift between.
  * Painted is how much sunlight and how much skylight each spot sends down, not a colour: that follows the hour at once.
  */
-const SIDE = 2560, TILE = 160, ACROSS = SIDE / TILE;
+const SIDE = 2560, TILE = 160;
+/** the first picture is a small one, so that there is a sky soon; fine tiles then take its place */
+const ROUGH = 640;
 /** a metre here is so many metres of the volumes, so the clouds are somewhat smaller than those; their base is so high above the street */
 const PER_METRE = 1 / 0.45, BASE = 1150;
 const EYE = 524 - BASE * PER_METRE;
@@ -83,7 +85,7 @@ const PAINT = /* glsl */ `${COMMON}
 uniform sampler2D before;
 uniform vec3 sun;
 uniform vec2 gone, since;
-uniform float jitter, reuse;
+uniform float jitter, reuse, side;
 out vec4 frag;
 ${FOLD}
 NETWORK
@@ -105,7 +107,7 @@ float sunDepth( vec3 p, float seed ) {
 }
 float hg( float mu, float g ) { float d = 1.0 + g * g - 2.0 * g * mu; return ( 1.0 - g * g ) * inversesqrt( d ) / d; }
 void main() {
-  vec3 rd = skyUnfold( gl_FragCoord.xy / ${SIDE}.0 ), origin = vec3( gone.x, ${EYE.toFixed(1)}, gone.y );
+  vec3 rd = skyUnfold( gl_FragCoord.xy / side ), origin = vec3( gone.x, ${EYE.toFixed(1)}, gone.y );
   float mu = clamp( dot( rd, sun ), - 1.0, 1.0 ), hg2 = 0.9 * hg( mu, 0.78 ) + 0.1 * hg( mu, - 0.24 ), angle = sqrt( 0.5 * ( 1.0 - mu ) ), up = max( rd.y, 0.004 );
   float t = ( 344.0 - origin.y ) / up, end = min( ( 4040.0 - origin.y ) / up, 34000.0 );
   float xi = fract( hash( gl_FragCoord.xy ) + jitter ), seed = fract( hash( gl_FragCoord.yx + 27.0 ) + fract( jitter * 3.0 ) );
@@ -173,7 +175,7 @@ export class Cumulus {
   constructor(private readonly renderer: THREE.WebGLRenderer, private readonly base: string) {
     this.quad.frustumCulled = false;
     this.scene.add(this.quad);
-    Object.assign(this.uniforms, { sun: { value: this.towards }, altitude: { value: 0 }, slice: { value: 0 }, axis: { value: 0 }, gone: { value: new THREE.Vector2() }, since: { value: new THREE.Vector2() }, jitter: { value: 0 }, reuse: { value: 0 } });
+    Object.assign(this.uniforms, { sun: { value: this.towards }, altitude: { value: 0 }, slice: { value: 0 }, axis: { value: 0 }, gone: { value: new THREE.Vector2() }, since: { value: new THREE.Vector2() }, side: { value: SIDE }, jitter: { value: 0 }, reuse: { value: 0 } });
     for (const m of [this.sun, this.blur, this.paint]) m.uniforms = this.uniforms;
   }
 
@@ -258,32 +260,35 @@ export class Cumulus {
       }
     } else {
       if (!this.pictures.length)
-        this.pictures = [0, 1].map(() => {
-          const t = new THREE.WebGLRenderTarget(SIDE, SIDE, { depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter });
+        this.pictures = [SIDE, ROUGH].map((side) => {
+          const t = new THREE.WebGLRenderTarget(side, side, { depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter });
           t.scissorTest = true;
           return t;
         });
-      const [shown, painted] = this.pictures;
+      const [shown, painted] = this.pictures, across = painted.width / TILE;
       if (this.tile === 0) {
         this.painted.copy(this.gone);
         u.gone.value.copy(this.gone).multiplyScalar(-PER_METRE);
         u.since.value.copy(this.gone).sub(this.shown);
         u.before.value = shown.texture;
+        u.side.value = painted.width;
         u.jitter.value = (this.rounds * 0.61803399) % 1;
         u.reuse.value = this.rounds === 0 ? 0 : Math.min(0.7, this.rounds / (this.rounds + 1));
       }
       // slower where the rest already takes its time
       const many = dt < 0.02 ? 3 : dt < 0.034 ? 2 : 1;
-      for (let k = 0; k < many && this.tile < ACROSS * ACROSS; k++, this.tile++) {
-        painted.scissor.set((this.tile % ACROSS) * TILE, Math.floor(this.tile / ACROSS) * TILE, TILE, TILE);
+      for (let k = 0; k < many && this.tile < across * across; k++, this.tile++) {
+        painted.scissor.set((this.tile % across) * TILE, Math.floor(this.tile / across) * TILE, TILE, TILE);
         this.draw(this.paint, painted);
       }
-      if (this.tile >= ACROSS * ACROSS) {
+      if (this.tile >= across * across) {
         this.tile = 0;
-        this.rounds++;
+        if (painted.width === SIDE) this.rounds++;
         this.shown.copy(this.painted);
         this.pictures.reverse();
         cumulus.uHeaps.value = painted.texture;
+        // the small one has done its duty
+        if (shown.width !== SIDE) shown.setSize(SIDE, SIDE), shown.scissor.set(0, 0, TILE, TILE);
       }
     }
     renderer.setRenderTarget(before.target);

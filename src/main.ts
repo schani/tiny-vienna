@@ -1113,7 +1113,11 @@ async function init() {
       // the surfaces as they were photographed, what covers most first
       if (!params.has('plain')) void fetchScans(renderer, 'data/surfaces/', ['asphalt', 'granite', 'guss', 'plaster', 'aged', 'mossy', 'flaking', 'runs', 'stone', 'lawn', 'soil'], () => painter.touch('look'));
     }
-    if (frameCount >= 3 && loading.over) document.body.dataset.ready = '1';
+    if (frameCount >= 3 && loading.over && !document.body.dataset.ready) {
+      document.body.dataset.ready = '1';
+      // for whoever goes for a walk: the clouds lie at hand
+      setTimeout(() => void fetch('./data/sky/cumulus.bin', { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {}), 5000);
+    }
   };
   const animate = (now: number) => {
     requestAnimationFrame(animate);
