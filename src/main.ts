@@ -220,7 +220,8 @@ async function init() {
   if (due()) await breath();
   // 1. What needs little time, trees first; the driver compiles its programs meanwhile
   const trees = buildTrees(data.trees.filter((tr) => !clearings.some((c) => Math.hypot(tr.x - c.x, tr.z - c.z) < c.r)), (t) =>
-    t.y ? buildingBase(footprints.nearest(t.x, t.z, 24)) : groundHeight(t.x, t.z) + (t.off ?? 0)
+    t.y ? buildingBase(footprints.nearest(t.x, t.z, 24)) : groundHeight(t.x, t.z) + (t.off ?? 0),
+    (x, z) => footprints.at(x, z).length > 0
   );
   scene.add(trees.group, trees.litter);
   const leaves = trees.load(renderer, './data/').catch((e: unknown) => console.warn('no leaves', e));

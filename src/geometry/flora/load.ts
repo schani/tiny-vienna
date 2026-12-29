@@ -15,6 +15,7 @@ function fetchAll(renderer: THREE.WebGLRenderer, base: string) {
   const root = new URL(`${base}trees/`, location.href).href;
   barks.forEach(({ size }, i) => flora.uBarkSize.value[i].set(...size));
   leaves.forEach(({ span, bare }, i) => flora.uLeafKind.value[i].set(span / 0.5, bare));
+  flora.uBloom.value = leaves.findIndex((l) => l.name === 'bloom');
   type Job = { ask: Ask; done: (a: Answer) => void };
   const jobs: Job[] = [];
   const ask = <T extends Answer>(q: Ask) => new Promise<T>((done, fail) => jobs.push({ ask: q, done: (a) => ('error' in a ? fail(new Error(a.error)) : done(a as T)) }));

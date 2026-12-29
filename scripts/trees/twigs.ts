@@ -264,8 +264,8 @@ class Canvas {
   }
 }
 
-/** `cushion`: so many leaves in a round tuft instead of along a twig, seen from outside a bush */
-export function drawSpray(s: Spray, side: number, seed: number, bare: boolean, cushion = 0): { look: Uint8Array; form: Uint8Array } {
+/** `cushion`: so many leaves in a round tuft instead of along a twig, seen from outside a bush; `lying`: so many scattered on the ground */
+export function drawSpray(s: Spray, side: number, seed: number, bare: boolean, cushion = 0, lying = 0): { look: Uint8Array; form: Uint8Array } {
   const R = randomFrom(seed), spread = () => R() * 2 - 1, gauss = () => (R() + R() + R() - 1.5) / 0.75;
   const c = new Canvas(side, s.span), S = s.span;
   const leaves = s.scans.map((q) => cutOut(q, s.green));
@@ -313,9 +313,9 @@ export function drawSpray(s: Spray, side: number, seed: number, bare: boolean, c
   const leaf = (at: V3, way: V3, share = 1) => {
     if (bare) return;
     const size = (s.blade[0] + (s.blade[1] - s.blade[0]) * R()) * share;
-    const tone = 0.86 + 0.28 * R(), warm = gauss() * 0.05;
+    const tone = lying ? 0.4 + 0.95 * R() : 0.86 + 0.28 * R(), warm = gauss() * (lying ? 0.12 : 0.05);
     // what would be cut off by the edge of the picture is left out
-    if (!cushion && (Math.abs(at[0] + way[0] * (s.stalk + size)) > S * 0.5 || at[1] + way[1] * (s.stalk + size) > S || Math.abs(at[0]) > S * 0.46)) return;
+    if (!cushion && !lying && (Math.abs(at[0] + way[0] * (s.stalk + size)) > S * 0.5 || at[1] + way[1] * (s.stalk + size) > S || Math.abs(at[0]) > S * 0.46)) return;
     const face = unit([gauss() * s.tilt * 0.6, gauss() * s.tilt * 0.6, 1]);
     const out = unit(add(way, [spread() * 0.25, spread() * 0.25, 0.2 + spread() * 0.3]));
     const foot = add(at, out, s.stalk * (0.7 + 0.6 * R()) * share);
@@ -396,6 +396,16 @@ export function drawSpray(s: Spray, side: number, seed: number, bare: boolean, c
       if (s.compound || s.order === 'opposite') { leaf(p, unit([d[1], -d[0], 0.2]), 0.9); leaf(p, unit([-d[1], d[0], 0.2]), 0.9); }
     }
   };
+  if (lying) {
+    const free = 1 - (s.stalk * 1.3 + s.blade[1]) / S;
+    for (let i = 0; i < lying; i++) {
+      // turned about their middle, so that none is cut off
+      const a = (i * 2.4 + R()) % 6.283, way: V3 = [Math.cos(a), Math.sin(a), 0], half = (s.stalk + s.blade[1]) / 2;
+      // spread evenly, not in heaps
+      leaf([(((i * 0.7549 + 0.4 * R()) % 1) - 0.5) * free * S - way[0] * half, S / 2 + (((i * 0.5698 + 0.4 * R()) % 1) - 0.5) * free * S - way[1] * half, i * 0.004], way);
+    }
+    return c.finish();
+  }
   if (cushion) {
     const reach = Math.max(0.1, 0.49 - (s.stalk + s.blade[1] * (s.compound?.kind === 'flower' ? 1 : 0.95) + (s.compound?.kind === 'feather' ? s.compound.rib : 0)) / S);
     for (let i = 0; i < cushion; i++) {

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mark } from '../../render/shading';
-import { REACH, TAU } from './format';
+import { REACH, SKIN, TAU } from './format';
 
 /**
  * How leaves and bark are lit. Every shoot knows how much crown lies between it and the light from any side (`aTau`), so that a crown is dark
@@ -17,6 +17,8 @@ export const flora = {
   uLeafForm: { value: null as THREE.Texture | null },
   uBarkLook: { value: null as THREE.Texture | null },
   uBarkForm: { value: null as THREE.Texture | null },
+  /** which of them shows flowers */
+  uBloom: { value: -1 },
   /** size of its pictures against the usual, 1: has one without leaves */
   uLeafKind: { value: Array.from({ length: 24 }, () => new THREE.Vector2(1, 0)) },
   uBarkSize: { value: Array.from({ length: 12 }, () => new THREE.Vector2(1, 1)) },
@@ -62,11 +64,14 @@ Shoot shoot() {
   s.face = normalize( s.face - s.along * dot( s.face, s.along ) );
   float luck = floor( aLook.y * 255.0 + 0.5 );
   s.luck = fract( luck * 0.618 );
-  float layer = 0.0;
+  float layer = 0.0, hung = 1.0;
   s.tint = vec3( 1.0 );
 #ifdef USE_INSTANCING_COLOR
   layer = floor( instanceColor.r * 0.25 );
-  s.tint = vec3( instanceColor.r - 4.0 * layer, instanceColor.gb );
+  // leaves that are gone from this tree, in eighths
+  float gone = floor( instanceColor.g * 0.25 );
+  hung = 1.0 - gone / 8.0;
+  s.tint = vec3( instanceColor.r - 4.0 * layer, instanceColor.g - 4.0 * gone, instanceColor.b );
 #endif
   vec2 kind = uLeafKind[ int( layer + 0.5 ) ];
   // drawn pixels for a metre here
@@ -76,8 +81,13 @@ Shoot shoot() {
   float more = clamp( uFew / ( aTree.z * dense ), 1.0, max( 1.0, ${HUGE} * aTree.x * room / aTree.z ) );
   // one that stands for others stays where its middle was
   s.root -= s.along * mine * ( more - 1.0 ) * 0.5;
-  float keep = 1.18 * pow( more, - 1.8 ) * uLeft;
+  float keep = 1.18 * pow( more, - 1.8 ) * uLeft * hung;
   s.wide = mine * more * uGrown * ( 1.0 - smoothstep( keep * 0.85, keep, aAt.w ) );
+#ifdef FACES
+  // seen from the edge a flat picture is a line, as no shoot is
+  vec3 look = projectionMatrix[ 2 ][ 3 ] == 0.0 ? vec3( viewMatrix[ 0 ][ 2 ], viewMatrix[ 1 ][ 2 ], viewMatrix[ 2 ][ 2 ] ) : normalize( cameraPosition - s.root - s.along * mine * 0.4 );
+  s.wide *= smoothstep( 0.05, 0.17, abs( dot( look, s.face ) ) );
+#endif
   float corner = floor( aLook.w * 3.0 + 0.5 ), x = mod( corner, 2.0 ), y = floor( corner * 0.5 );
   s.across = cross( s.along, s.face );
   // the tip of a shoot trembles
@@ -102,6 +112,7 @@ const SHADE_AT = /* glsl */ `
 #endif`;
 
 const LEAF_VERTEX = /* glsl */ `
+#define FACES
 varying vec3 vViewPosition, vUvw, vAcross, vAlong, vFace, vTint, vFromUp, vFromDown;
 varying vec4 vLit;
 varying float vCoarse;
@@ -150,7 +161,7 @@ varying vec3 vUvw, vAcross, vAlong, vFace, vTint, vFromUp, vFromDown;
 varying vec4 vLit;
 varying float vCoarse;
 uniform highp sampler2DArray uLeafLook, uLeafForm;
-uniform float uBare;
+uniform float uBare, uBloom;
 #include <common>
 #include <packing>
 #include <dithering_pars_fragment>
@@ -177,8 +188,10 @@ void main() {
   leaf *= 0.86 + 0.28 * fract( vLit.w * 13.0 );
   leaf = mix( vec3( dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) ), leaf, 0.9 );
   leaf = mix( leaf, look.rgb, wood );
-  vec3 through = leaf * mix( vec3( 0.95, 1.1, 0.3 ), vec3( 0.95, 0.85, 0.4 ), vLit.z ) * ( form.r * form.r ) * 2.0 * ( 1.0 - wood );
-  if ( under ) leaf = mix( leaf, dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) * vec3( 1.08, 1.12, 0.92 ), 0.4 * ( 1.0 - wood ) ) * mix( 1.15, 1.0, wood );
+  // veins that are pale in the light are dark against it
+  float petal = step( abs( vUvw.z - uBloom ), 0.5 ), vein = mix( pow( clamp( grey / 0.082, 0.5, 2.0 ), - 1.7 ), 1.0, petal );
+  vec3 through = leaf * vein * mix( mix( vec3( 0.95, 1.1, 0.3 ), vec3( 0.95, 0.85, 0.4 ), vLit.z ), vec3( 0.8, 0.75, 0.75 ), petal ) * ( form.r * form.r ) * 2.0 * ( 1.0 - wood );
+  if ( under && petal < 0.5 ) leaf = mix( leaf, dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) * vec3( 1.08, 1.12, 0.92 ), 0.4 * ( 1.0 - wood ) ) * mix( 1.15, 1.0, wood );
   vec4 diffuseColor = vec4( leaf, 1.0 );
   vec3 totalEmissiveRadiance = vec3( 0.0 );
   float specularStrength = 1.0;
@@ -235,6 +248,7 @@ void main() {
 
 const BOUGH = /* glsl */ `
 attribute vec4 aAt, aNormal, aSkin, aTree;
+#define SKIN ( aSkin * vec4( ${SKIN.map((v) => v.toFixed(2)).join()} ) )
 ${SWAY}
 vec3 bough( out vec3 n, out vec3 foot ) {
   mat4 m = modelMatrix * instanceMatrix;
@@ -257,6 +271,7 @@ uniform vec2 uBarkSize[ 12 ];
 ${BOUGH}
 void main() {
   vec3 n, foot, place = bough( n, foot );
+  vec4 skin = SKIN;
   vec4 mvPosition = viewMatrix * vec4( place, 1.0 );
   gl_Position = projectionMatrix * mvPosition;
   vViewPosition = - mvPosition.xyz;
@@ -269,12 +284,12 @@ void main() {
 #endif
   vec2 size = uBarkSize[ int( vLayer + 0.5 ) ];
   // the pattern closes round every bough; young ones have a finer one
-  float fine = clamp( aSkin.w / size.x, 0.3, 1.0 ), round_ = max( 1.0, floor( aSkin.w / ( size.x * fine ) + 0.5 ) );
-  vSkin = vec4( aSkin.x * round_, - aSkin.y / ( size.y * fine ), aSkin.z, place.y - foot.y );
+  float fine = clamp( skin.w / size.x, 0.3, 1.0 ), round_ = max( 1.0, floor( skin.w / ( size.x * fine ) + 0.5 ) );
+  vSkin = vec4( skin.x * round_, - skin.y / ( size.y * fine ), skin.z, place.y - foot.y );
   mat3 eye = mat3( viewMatrix );
   vec3 sunward = normalize( directionalLights[ 0 ].direction * eye );
   float leaves = uLeft * mix( 1.0, 0.2, uBare * aTree.w ), sky = pow( max( 0.02, aNormal.w ), leaves );
-  float wayOut = aTree.x * ( 1.0 - sky ) + 0.4, off = 0.03 + aSkin.z * 0.1;
+  float wayOut = aTree.x * ( 1.0 - sky ) + 0.4, off = 0.03 + skin.z * 0.1;
   place += n * 0.03;
   ${SHADE_AT}
   vec4 openSky = gOpenSky( place + n * 1.3 );
@@ -362,7 +377,7 @@ const skin = (name: string, own: Record<string, { value: unknown }>, vertexShade
   mark(mat, 'G_CLEAN');
   return { mat, shadow };
 };
-export const leafSkin = (year: Year): Skin => skin('leaves', { ...year, uLeafKind: flora.uLeafKind, uLeafLook: flora.uLeafLook, uLeafForm: flora.uLeafForm }, LEAF_VERTEX, LEAF_FRAGMENT, THREE.DoubleSide, LEAF_SHADOW_VERTEX, LEAF_SHADOW_FRAGMENT);
+export const leafSkin = (year: Year): Skin => skin('leaves', { ...year, uLeafKind: flora.uLeafKind, uBloom: flora.uBloom, uLeafLook: flora.uLeafLook, uLeafForm: flora.uLeafForm }, LEAF_VERTEX, LEAF_FRAGMENT, THREE.DoubleSide, LEAF_SHADOW_VERTEX, LEAF_SHADOW_FRAGMENT);
 export const woodSkin = (year: Year): Skin => skin('bark', { uLeft: year.uLeft, uBare: year.uBare, uBarkLook: flora.uBarkLook, uBarkForm: flora.uBarkForm, uBarkSize: flora.uBarkSize }, WOOD_VERTEX, WOOD_FRAGMENT, THREE.FrontSide, WOOD_SHADOW_VERTEX, WOOD_SHADOW_FRAGMENT);
 
 /** share of the shoots that can be seen where a metre has so many pixels */

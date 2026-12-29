@@ -1,6 +1,6 @@
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { half, squeeze } from '../../render/squeeze';
-import { POINT, REACH, SHOOT, THICKEST, type Model } from './format';
+import { POINT, REACH, SHOOT, SKIN, THICKEST, type Model } from './format';
 
 /** Unpacks the grown trees: their shoots as squares, their branches as tubes; and their pictures as blocks for the graphics card. */
 
@@ -12,9 +12,9 @@ export interface Wood {
   at: Int16Array;
   /** normal and how much sky it sees */
   normal: Int8Array;
-  /** way round 0..1, metres along, thickness, metres round */
-  skin: Float32Array;
-  index: Uint32Array;
+  /** way round, metres along, thickness, metres round, see SKIN */
+  skin: Uint16Array;
+  index: Uint16Array | Uint32Array;
   /** thickness in metres and the number of indices up to the last branch that is so thick */
   steps: number[];
   /** the same with rounder boughs drawn by few sides, for afar: where its indices begin, and its steps */
@@ -132,7 +132,8 @@ function woodOf(d: Uint8Array, branches: number[]): Wood {
     rough.push(...(fine.thick > 0.014 ? tube(raw, b, true) : fine).list);
     roughSteps.push(fine.thick, rough.length);
   });
-  return { at: Int16Array.from(at), normal: Int8Array.from(normal), skin: Float32Array.from(skin), index: Uint32Array.from([...index, ...rough]), steps, coarse: { from: index.length, steps: roughSteps } };
+  const all = index.concat(rough);
+  return { at: Int16Array.from(at), normal: Int8Array.from(normal), skin: Uint16Array.from(skin, (v, i) => Math.min(1, v / SKIN[i % 4]) * 65535), index: at.length / 4 < 65536 ? Uint16Array.from(all) : Uint32Array.from(all), steps, coarse: { from: index.length, steps: roughSteps } };
 }
 
 /** from afar as much of every quarter shall be leaf as close by */

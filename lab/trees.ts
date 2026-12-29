@@ -132,7 +132,7 @@ const plant = async (list: Array<Partial<TreeRecord>>) => {
   const key = JSON.stringify(list);
   if (key === what) return;
   what = key;
-  trees = buildTrees(list.map((t) => ({ x: 0, z: 0, h: 12, r: 4, conifer: false, col: '#70a04e', ...t })), () => 0);
+  trees = buildTrees(list.map((t) => ({ x: 0, z: 0, h: 12, r: 4, conifer: false, col: '#70a04e', ...t })), () => 0, undefined, (x) => v.wall !== undefined && x < v.wall);
   await trees.load(renderer, '/data/');
   grove = createGrove(trees.group);
 };

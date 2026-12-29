@@ -63,7 +63,6 @@ const LIKE: Record<string, string> = {
   broussonetia: 'morus', tetradium: 'fraxinus', rhus: 'koelreuteria', thuja: 'taxus', platycladus: 'taxus', chamaecyparis: 'picea', cupressocyparis: 'picea', abies: 'picea', calocedrus: 'picea', sequoiadendron: 'picea',
 };
 const CLIPPED: Kind = { ...KINDS.tilia, grows: ['clipped'] };
-export const EVERGREEN = new Set(['pinus', 'taxus']);
 
 /** Trees without a name are what grows next to them, else one of the commonest of the district. */
 export function kindsOf(trees: TreeRecord[], luck: (t: TreeRecord) => number): Kind[] {

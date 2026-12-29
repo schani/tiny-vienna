@@ -1,6 +1,6 @@
 /**
  * Grows the trees of the district and draws their leaves and bark -> public/data/trees/. Run with node, from anywhere:
- *   node scripts/trees/bake.ts [trees] [leaves] [barks] [tufts] [species …]     without a word: all of it
+ *   node scripts/trees/bake.ts [trees] [leaves] [barks] [tufts] [litter] [species …]     without a word: all of it
  * Needs ImageMagick. The scans it draws from lie in reference/trees (see credits.json there); TREES names another folder.
  */
 import { execFileSync } from 'node:child_process';
@@ -13,15 +13,15 @@ import { Worker } from 'node:worker_threads';
 import { MeshoptEncoder } from 'meshoptimizer/encoder';
 import { POINT, SHOOT, type Head, type Model } from '../../src/geometry/flora/format.ts';
 import type { One } from './growOne.ts';
-import { BARKS, MODELS, SPRAYS, TUFTS } from './species.ts';
-import { drawSpray } from './twigs.ts';
+import { BARKS, LITTER, MODELS, SPRAYS, TUFTS } from './species.ts';
+import { drawSpray, type Scan, type Spray } from './twigs.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, '../..'), OUT = join(ROOT, 'public/data/trees'), FROM = process.env.TREES ?? join(ROOT, 'reference/trees');
-const words = process.argv.slice(2), jobs = words.filter((w) => ['trees', 'leaves', 'barks', 'tufts'].includes(w)), only = words.filter((w) => !jobs.includes(w));
+const words = process.argv.slice(2), jobs = words.filter((w) => ['trees', 'leaves', 'barks', 'tufts', 'litter'].includes(w)), only = words.filter((w) => !jobs.includes(w));
 const doing = (w: string) => !jobs.length || jobs.includes(w);
 mkdirSync(OUT, { recursive: true });
 await MeshoptEncoder.ready;
-const LAYERS = Object.entries(SPRAYS).map(([name, { span, needles, scans }]) => ({ name, span, bare: needles || name === 'taxus' || name === 'buxus' || name === 'hedera' || !scans.length ? 0 : 1 }));
+const LAYERS = Object.entries(SPRAYS).map(([name, { span, needles, scans }]) => ({ name, span, bare: needles || name === 'taxus' || name === 'bloom' || !scans.length ? 0 : 1 }));
 
 if (doing('trees')) {
   const models: Model[] = [], parts: Uint8Array[] = [];
@@ -69,12 +69,13 @@ if (doing('trees')) {
 const webp = (file: string, w: number, h: number, d: Uint8Array, quality: number) =>
   execFileSync('magick', ['-size', `${w}x${h}`, '-depth', '8', 'rgb:-', '-quality', String(quality), '-define', 'webp:use-sharp-yuv=1', '-define', 'webp:method=6', file], { input: d });
 
+const found = (s: Spray): Scan[] => s.scans.map((q) => ({ ...q, file: ['fan', 'petal'].includes(q.file) ? q.file : join(FROM, q.file), mask: q.mask && join(FROM, q.mask) }));
 /** four shoots to a picture, the last one bare; beside the colour the gaps, then smaller: light through and the way they face, depth */
 const SIDE = 1024;
 if (doing('leaves'))
   for (const [name, spray] of Object.entries(SPRAYS)) {
     if (only.length && !only.includes(name)) continue;
-    const s = { ...spray, scans: spray.scans.map((q) => ({ ...q, file: q.file === 'fan' ? q.file : join(FROM, q.file), mask: q.mask && join(FROM, q.mask) })) };
+    const s = { ...spray, scans: found(spray) };
     const W = SIDE * 2.5, d = new Uint8Array(W * SIDE * 3), H = SIDE / 2, Q = H / 2;
     for (let i = 0; i < 4; i++) {
       const { look, form } = drawSpray(s, H, 7 + i * 13, i === 3 && !!LAYERS.find((l) => l.name === name)!.bare), cx = (i % 2) * H, cy = (i >> 1) * H;
@@ -99,21 +100,24 @@ if (doing('leaves'))
     console.log(file, (readFileSync(file).length / 1e3).toFixed(0), 'kB');
   }
 
-/** three beside each other, two rows; the shade between the leaves is in the colour, for the page lights a tuft as a whole */
-if (doing('tufts')) {
-  const N = 384, d = new Uint8Array(N * 3 * N * 2 * 4);
-  TUFTS.forEach(([, many, spray], i) => {
-    const { look, form } = drawSpray({ ...spray, scans: spray.scans.map((q) => ({ ...q, file: q.file === 'petal' ? q.file : join(FROM, q.file), mask: q.mask && join(FROM, q.mask) })) }, N, 31 + i, false, many), rgb = spread(look, N);
+/** pictures beside each other in rows; the shade between the leaves is in the colour, for the page lights a tuft as a whole */
+function sheet(name: string, N: number, cols: number, cells: Array<ReturnType<typeof drawSpray>>): void {
+  const rows = Math.ceil(cells.length / cols), d = new Uint8Array(N * cols * N * rows * 4);
+  cells.forEach(({ look, form }, i) => {
+    const rgb = spread(look, N);
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const o = (y * N + x) * 4, at = ((y + (i > 2 ? N : 0)) * N * 3 + x + (i % 3) * N) * 4, shade = look[o + 3] ? 0.45 + (0.6 * form[o + 2]) / 255 : 0.8;
+      const o = (y * N + x) * 4, at = ((y + Math.floor(i / cols) * N) * N * cols + x + (i % cols) * N) * 4, shade = look[o + 3] ? 0.45 + (0.6 * form[o + 2]) / 255 : 0.8;
       for (let k = 0; k < 3; k++) d[at + k] = Math.min(255, rgb[o + k] * shade);
       d[at + 3] = look[o + 3];
     }
   });
-  const file = join(OUT, 'tufts.webp');
-  execFileSync('magick', ['-size', `${N * 3}x${N * 2}`, '-depth', '8', 'rgba:-', '-quality', '78', '-define', 'webp:method=6', '-define', 'webp:alpha-quality=80', '-define', 'webp:exact=true', file], { input: d });
+  const file = join(OUT, `${name}.webp`);
+  execFileSync('magick', ['-size', `${N * cols}x${N * rows}`, '-depth', '8', 'rgba:-', '-quality', '78', '-define', 'webp:method=6', '-define', 'webp:alpha-quality=80', '-define', 'webp:exact=true', file], { input: d });
   console.log(file, (readFileSync(file).length / 1e3).toFixed(0), 'kB');
 }
+
+if (doing('tufts')) sheet('tufts', 384, 3, TUFTS.map(([, many, spray], i) => drawSpray({ ...spray, scans: found(spray) }, 384, 31 + i, false, many)));
+if (doing('litter')) sheet('litter', 256, 4, LITTER.map((spray, i) => drawSpray({ ...spray, scans: found(spray) }, 256, 71 + i, false, 0, spray.twigs)));
 
 /** fills the gaps with what lies next to them */
 function spread(a: Uint8Array, n: number, gaps = a): Uint8Array {

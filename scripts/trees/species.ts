@@ -37,8 +37,8 @@ export const SPRAYS: Record<string, Spray> = {
   ginkgo: { ...base, scans: [{ file: 'fan', base: [0.5, 0.98], tip: [0.5, 0.05] }], span: 0.46, twigs: 3, gap: 0.04, blade: [0.045, 0.07], stalk: 0.045, green: [92, 114, 60] },
   pinus: { ...base, scans: [], span: 0.42, order: 'tuft', twigs: 3, gap: 0.014, blade: [0, 0], stalk: 0, needles: { length: 0.11, many: 9, each: 'tuft' }, green: [62, 78, 48], wood: [104, 82, 64], thick: 0.007 },
   taxus: { ...base, scans: YEW, span: 0.42, twigs: 5, gap: 0.036, blade: [0.13, 0.22], stalk: 0.0, tilt: 0.35, droop: 0.4, fold: 0.1, green: [44, 62, 34], wood: [92, 66, 48] },
-  buxus: { ...base, scans: BOX, span: 0.3, twigs: 4, gap: 0.03, blade: [0.05, 0.08], stalk: 0.0, tilt: 0.5, droop: 0.2, fold: 0.1, green: [58, 80, 36], thick: 0.0025 },
-  hedera: { ...base, scans: IVY, span: 0.46, twigs: 4, gap: 0.036, blade: [0.05, 0.085], stalk: 0.035, tilt: 0.5, green: [50, 74, 34], thick: 0.003 },
+  /** flowers of cherries, apples and magnolias on twigs without leaves, white: the page gives them their colour */
+  bloom: { ...base, scans: [{ file: 'petal', base: [0.5, 0.98], tip: [0.5, 0.03] }], span: 0.42, twigs: 5, gap: 0.0105, blade: [0.011, 0.017], stalk: 0.016, compound: { kind: 'flower', leaflets: 5, rib: 0 }, tilt: 0.9, droop: 0.1, fold: 0.1, green: [232, 228, 226], wood: [84, 64, 56], thick: 0.003 },
   vitis: { ...base, scans: SHARP, span: 0.5, twigs: 3, gap: 0.05, blade: [0.08, 0.13], stalk: 0.06, tilt: 0.5, droop: 0.5, green: [68, 92, 40], thick: 0.003 },
 };
 
@@ -52,6 +52,12 @@ export const TUFTS: Array<[string, number, Spray]> = [
   ['blossom', 46, { ...tuft, scans: [{ file: 'petal', base: [0.5, 0.98], tip: [0.5, 0.03] }], blade: [0.045, 0.075], fold: 0.1, droop: 0.15, compound: { kind: 'flower', leaflets: 5, rib: 0 }, green: [225, 222, 218] }],
   ['small', 90, { ...tuft, scans: BOX, blade: [0.15, 0.24], stalk: 0.0 }],
 ];
+
+/** Leaves as they lie on the ground, 0.6 m of it in each picture, the kinds in the order of the page (src/geometry/flora/litter.ts). Feathered leaves fall to pieces. */
+export const LITTER = ['tilia', 'acer', 'platanus', 'ulmus', 'aesculus', 'sophora', 'quercus', 'catalpa', 'ginkgo', 'betula', 'vitis', 'fraxinus'].map((name): Spray => {
+  const s = SPRAYS[name], size = (s.blade[0] + s.blade[1]) / 2;
+  return { ...s, span: 0.6, compound: undefined, stalk: s.compound ? 0.004 : s.stalk * 0.8, tilt: 0.35, fold: 0.35, droop: 0.5, green: [150, 150, 150], twigs: Math.round(Math.min(16, (0.15 * 0.36) / (size * size * 0.55 * (s.slim ?? 1)))) };
+});
 
 export const BARKS: Record<string, { from: string; /** metres across and up */ size: P2; tone: [number, number, number]; /** how much of the photograph's own colours stay */ keep: number; contrast?: number; /** 0: broad changes of light stay, 1: none */ even?: number; /** knots to be covered: x, y, radius, and the place that covers them */ mend?: Array<[number, number, number, number, number]>; crop?: string }> = {
   furrowed: { from: 'bark_brown_02', size: [0.8, 0.8], tone: [92, 84, 75], keep: 0.35, contrast: 1.15, mend: [[0.17, 0.38, 0.1, 0.36, 0.42], [0.1, 0.74, 0.14, 0.36, 0.68], [0.64, 0.58, 0.14, 0.4, 0.4], [0.84, 0.51, 0.13, 0.38, 0.72], [0.92, 0.89, 0.13, 0.36, 0.25], [0.51, 0.25, 0.08, 0.36, 0.36], [0.63, 0.12, 0.08, 0.36, 0.55]] },

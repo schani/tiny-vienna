@@ -9,6 +9,7 @@ import { constant } from '../render/programs';
 import catalogue from './flora/models.json';
 import type { Head, Model } from './flora/format';
 import { kindsOf } from './flora/kinds';
+import { fallenLeaves } from './flora/litter';
 import { fetchFlora } from './flora/load';
 import { FEW, FEW_SHADED, leafSkin, newYear, share, woodSkin, type Skin } from './flora/materials';
 import type { P3 } from './kit';
@@ -274,7 +275,7 @@ const TERRACE = -Math.atan2(4.56, 3.73);
 
 const STUMP = new THREE.Matrix4(), NONE = new THREE.Matrix4().makeScale(0, 0, 0);
 
-export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number = (t) => groundHeight(t.x, t.z)): Trees {
+export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number = (t) => groundHeight(t.x, t.z), house: (x: number, z: number) => boolean = () => false): Trees {
   const group = new THREE.Group();
   group.name = 'trees';
   const year = newYear(), always = newYear();
@@ -291,6 +292,24 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
     return R(), R();
   };
   const kinds = kindsOf(trees, chance), leafAt = (name: string) => Math.max(0, catalogue.leaves.findIndex((l) => l.name === name)), barkAt = (name: string) => Math.max(0, catalogue.barks.findIndex((b) => b.name === name));
+
+  /** Next to a house a crown is flat on that side and the tree leans out to the light. */
+  const crowd = (m: THREE.Matrix4, t: TreeRecord, r: number, h: number) => {
+    let x = 0, z = 0, free = r;
+    for (let i = 0; i < 12; i++) {
+      const dx = Math.cos(i * 0.5236), dz = Math.sin(i * 0.5236);
+      for (let d = 0.35; d < 1.05; d += 0.1) if (house(t.x + dx * r * d, t.z + dz * r * d)) {
+        [x, z, free] = [x + dx * (1.1 - d), z + dz * (1.1 - d), Math.min(free, r * d)];
+        break;
+      }
+    }
+    const l = Math.hypot(x, z), over = r - free;
+    if (l < 0.05 || over <= 0) return;
+    [x, z] = [x / l, z / l];
+    const flat = Math.max(0.7, 1 - (0.5 * over) / r) - 1, lean = Math.min(0.1, Math.max(0, r * (1 + flat) - free) / (h * 0.65));
+    const [px, py, pz] = [m.elements[12], m.elements[13], m.elements[14]];
+    m.setPosition(0, 0, 0).premultiply(new THREE.Matrix4().set(1 + flat * x * x, -lean * x, flat * x * z, 0, 0, 1, 0, 0, flat * x * z, -lean * z, 1 + flat * z * z, 0, 0, 0, 0, 1)).setPosition(px, py, pz);
+  };
 
   const o = new THREE.Object3D(), col = new THREE.Color(), other = new THREE.Color();
   const slots: Array<{ stand: Stand; at: number; place: THREE.Matrix4; r: number; top: number; luck: number; stump: number }> = [];
@@ -318,6 +337,7 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
       o.scale.set(sx, sy, sx);
     }
     o.updateMatrix();
+    if (!t.y && !young) crowd(o.matrix, t, sx * model.r, h);
     slots.push({ stand: stands[best], at: list.push(i) - 1, place: o.matrix.clone(), r: sx * model.r, top: base + h, luck: R(), stump: 0.12 * sx * Math.sqrt(model.r) });
   });
 
@@ -338,7 +358,15 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
 
   /** the picture of its leaves or bark goes with the colour */
   const withLayer = (c: THREE.Color, layer: number) => ((c.r += 4 * layer), c);
-  const crownTone = (i: number, season: Season, c: THREE.Color) => withLayer(tint(i, season, c), leafAt(kinds[i].leaf));
+  const crownTone = (i: number, season: Season, c: THREE.Color) => {
+    const { bloom, leaf, left, autumn } = kinds[i], { luck } = slots[i];
+    // not all of them flower at once
+    if (season === 'spring' && bloom && (luck * 11) % 1 < 0.7) return withLayer(c.set(bloom).multiplyScalar(0.94 + 0.12 * luck), leafAt('bloom'));
+    withLayer(tint(i, season, c), leafAt(leaf));
+    // some have lost most of their leaves, others hardly one; in eighths
+    if (season === 'autumn' && autumn[0]) c.g += 4 * Math.round(8 * THREE.MathUtils.clamp(1 - left + ((luck * 17) % 1) * 0.6 - 0.3, 0, 0.75));
+    return c;
+  };
 
   /** as much of the list as can be seen, before a mesh is drawn; `shaded`: into the shadow map */
   const notice = (geometry: THREE.BufferGeometry, camera: THREE.Camera, tall: number, mesh: THREE.InstancedMesh | null) => {
@@ -400,14 +428,15 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
   group.add(stumps);
   addTreeBeds(group, trees.filter(isYoungBedTree));
 
+  let from = './data/';
   const load = async (renderer: THREE.WebGLRenderer, base: string): Promise<void> => {
+    from = base;
     await Promise.all([leafPicture(base), fetchFlora(renderer, base, (parts) => {
       stands.forEach(({ model, shapes }, k) => {
         if (!shapes.crown.length) return;
         const { crown, wood } = parts[k];
         dress(shapes.crown, { aAt: [crown.at, 4], aFrame: [crown.frame, 4], aLook: [crown.look, 4], aTau: [crown.tau, 4] }, squares(), model.shoots * 6, model.r, (dense, shaded) => [0, Math.ceil(Math.min(1, share(dense, model.size, model.r, shaded ? FEW_SHADED : FEW) * 1.25) * model.shoots) * 6]);
-        
-        dress(shapes.wood, { aAt: [wood.at, 4], aNormal: [wood.normal, 4], aSkin: [wood.skin, 4] }, new THREE.BufferAttribute(wood.index, 1), wood.coarse.from, model.r, (dense, shaded) => {
+        dress(shapes.wood, { aAt: [wood.at, 4], aNormal: [wood.normal, 4], aSkin: [wood.skin, 4] }, once(new THREE.BufferAttribute(wood.index, 1)), wood.coarse.from, model.r, (dense, shaded) => {
           // boughs that are too thin to be seen are left out, sooner where leaves hide them
           const least = shaded ? 0.6 : year.uBare.value ? 0.4 : 1.3;
           const far = dense < 45, steps = far ? wood.coarse.steps : wood.steps;
@@ -450,10 +479,10 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
   const litter = new THREE.Group();
   const setSeason: Trees['setSeason'] = (season) => {
     if (season === 'autumn' && !litter.children.length)
-      litter.add(...fallenLeaves(trees.flatMap((t, i) => (!kinds[i].autumn[0] || isYoungBedTree(t) ? [] : [{ t, r: slots[i].r, top: slots[i].top, base: (t.y ?? 0.12) + rise(t), color: tint(i, 'autumn', col).clone() }]))));
+      litter.add(...fallenLeaves(trees.flatMap((t, i) => (!kinds[i].autumn[0] || isYoungBedTree(t) ? [] : [{ x: t.x, z: t.z, leaf: kinds[i].leaf, r: slots[i].r, top: slots[i].top, base: (t.y ?? 0.12) + rise(t), color: tint(i, 'autumn', col).clone() }])), from));
     litter.visible = season === 'autumn';
     year.uTurn.value = season === 'autumn' ? 1 : 0;
-    year.uLeft.value = { spring: 0.8, summer: 1, autumn: 0.72, winter: 1 }[season];
+    year.uLeft.value = { spring: 0.8, summer: 1, autumn: 1, winter: 1 }[season];
     year.uGrown.value = season === 'spring' ? 0.86 : 1;
     year.uBare.value = season === 'winter' ? 1 : 0;
     slots.forEach(({ stand, at }, i) => tintInstance(stand.crown!, at, crownTone(i, season, col)));
@@ -465,125 +494,23 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
 let pairs: THREE.BufferAttribute | undefined;
 const squares = (): THREE.BufferAttribute => {
   if (pairs) return pairs;
-  const most = Math.max(...catalogue.models.map((m) => m.shoots)), index = new Uint32Array(most * 6);
+  const most = Math.max(...catalogue.models.map((m) => m.shoots)), index = new (most * 4 < 65536 ? Uint16Array : Uint32Array)(most * 6);
   for (let i = 0; i < most; i++) index.set([0, 1, 3, 0, 3, 2].map((c) => i * 4 + c), i * 6);
   return (pairs = new THREE.BufferAttribute(index, 1));
 };
 
 /** the first index and how many are needed where a metre has so many pixels */
 type Need = (dense: number, shaded: boolean) => [number, number];
+/** the graphics card has a copy, the page needs none */
+const once = (a: THREE.BufferAttribute): THREE.BufferAttribute => a.onUpload(() => (a.array = a.array.slice(0, 0)));
 /** The shapes of a tree close by, half-way and from afar are beginnings of the same list. */
 function dress(tiers: THREE.BufferGeometry[], arrays: Record<string, [THREE.TypedArray, number]>, index: THREE.BufferAttribute, all: number, reach: number, need: Need): void {
-  const attributes = Object.entries(arrays).map(([name, [a, n]]) => [name, new THREE.BufferAttribute(a, n, !(a instanceof Float32Array))] as const);
+  const attributes = Object.entries(arrays).map(([name, [a, n]]) => [name, once(new THREE.BufferAttribute(a, n, true))] as const);
   tiers.forEach((g, k) => {
     for (const [name, a] of attributes) g.setAttribute(name, a);
     g.setIndex(index);
     g.userData = { need, reach };
     g.setDrawRange(0, all);
-  });
-}
-
-/** Leaves around the trunks, single ones and small drifts, and a few still sailing down. */
-function fallenLeaves(under: Array<{ t: TreeRecord; r: number; top: number; base: number; color: THREE.Color }>): THREE.Mesh[] {
-  const LYING = 60, FALLING = 5;
-  const parts = [0, 1].map(() => ({ pos: [] as number[], col: [] as number[], leaf: [] as number[], fall: [] as number[] }));
-  const c = new THREE.Color();
-  const R = random(4711);
-  for (const { t, r, top, base, color } of under) {
-    const here = groundHeight(t.x, t.z);
-    for (let k = 0; k < LYING + FALLING; k++) {
-      const a = R() * 6.283, d = r * 1.25 * Math.sqrt(R());
-      const x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d;
-      const flying = k >= LYING;
-      const { pos, col, leaf, fall } = parts[flying ? 1 : 0];
-      const s = flying ? 0.075 + R() * 0.03 : 0.3 + R() * 0.3, turn = R() * 6.283, seed = R();
-      const y = base + 0.09 + groundHeight(x, z) - here;
-      const [ux, uz] = [Math.cos(turn) * s, Math.sin(turn) * s];
-      c.copy(color).multiplyScalar(0.75 + R() * 0.5);
-      for (const [p, q] of [[-1, -1], [1, 1], [1, -1], [-1, -1], [-1, 1], [1, 1]]) {
-        if (flying) pos.push(x, y, z);
-        else pos.push(x + ux * p - uz * q, y, z + uz * p + ux * q);
-        col.push(c.r, c.g, c.b);
-        leaf.push(p, q, seed);
-        fall.push(flying ? (top - base) * 0.7 : 0, turn, s);
-      }
-    }
-  }
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide });
-  mark(mat, 'G_CLEAN', 'G_NO_SNOW');
-  mat.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aFall, aLeaf;\nvarying vec4 vLeaf;\nuniform float gTime, gWind;\nvec3 lSpin, lTilt;')
-      .replace(
-        '#include <beginnormal_vertex>',
-        `vLeaf = vec4( aLeaf, aFall.x > 0.0 ? 0.0 : aFall.z );
-  // it rocks from side to side while it turns
-  float lRock = sin( gTime * 2.3 + aFall.y * 9.0 ), lTurn = gTime * 1.1 + aFall.y * 5.0;
-  lSpin = vec3( cos( lTurn ), 0.5 * lRock, sin( lTurn ) );
-  lTilt = normalize( cross( lSpin, vec3( 0.4 * lRock, 1.0, 0.3 ) ) );
-  lSpin = normalize( lSpin );
-  vec3 objectNormal = aFall.x > 0.0 ? cross( lTilt, lSpin ) : normal;`
-      )
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-  if ( aFall.x > 0.0 ) {
-    float down = 1.0 - fract( gTime * 0.09 + aFall.y );
-    transformed += vec3( gWind * 5.0 * ( 1.0 - down ) + sin( gTime * 1.7 + aFall.y * 9.0 ) * 0.7, down * aFall.x, cos( gTime * 1.3 + aFall.y * 5.0 ) * 0.7 );
-    transformed += ( lSpin * aLeaf.x + lTilt * aLeaf.y ) * aFall.z;
-  }`);
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-varying vec4 vLeaf;
-float lHash( float n ) { return fract( sin( n * 91.7 ) * 437.58 ); }
-// a leaf with five lobes and a stalk: inside below zero, vein beside it
-vec2 leafShape( vec2 p ) {
-  float a = atan( p.x, p.y ), r = length( p );
-  float lobe = abs( cos( a * 2.5 ) ), long_ = 0.62 + 0.38 * cos( a * 0.5 ) * cos( a * 0.5 );
-  float edge = long_ * ( 0.5 + 0.44 * pow( lobe, 0.7 ) + 0.035 * cos( a * 27.0 ) );
-  float stalk = max( abs( p.x - 0.06 * p.y * p.y ) - 0.028, max( p.y, - 1.0 - p.y ) );
-  return vec2( min( r - edge, stalk ), abs( sin( a * 2.5 ) ) * r );
-}`
-      )
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-{
-  float soft = fwidth( vLeaf.x ) + fwidth( vLeaf.y );
-  vec2 leaf = vec2( 1.0 );
-  float tone = 1.0;
-  if ( vLeaf.w <= 0.0 ) leaf = leafShape( vLeaf.xy );
-  else {
-    // a drift: twelve leaves on one piece, the later ones on top
-    float small = 0.075 / vLeaf.w;
-    for ( float i = 0.0; i < 12.0; i ++ ) {
-      float n = vLeaf.z * 37.0 + i * 1.7, turn = lHash( n ) * 6.283;
-      vec2 at = ( vec2( lHash( n + 0.3 ), lHash( n + 0.6 ) ) * 2.0 - 1.0 ) * ( 1.0 - small * 1.1 );
-      vec2 one = leafShape( mat2( cos( turn ), sin( turn ), - sin( turn ), cos( turn ) ) * ( vLeaf.xy - at ) / ( small * ( 0.75 + 0.4 * lHash( n + 0.9 ) ) ) );
-      if ( one.x < soft / small * 0.35 ) { leaf = vec2( min( leaf.x, one.x ), one.y ); tone = 0.72 + 0.5 * lHash( n + 0.2 ); }
-    }
-    soft /= small;
-  }
-  if ( leaf.x > soft * 0.35 ) discard;
-  diffuseColor.rgb *= tone * ( 1.0 - 0.22 * smoothstep( 0.06 + soft, 0.0, leaf.y ) );
-}`
-      );
-  };
-  mat.customProgramCacheKey = () => 'tiny-wien-leaves-v2';
-  return parts.map(({ pos, col, leaf, fall }, i) => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    g.setAttribute('aLeaf', new THREE.Float32BufferAttribute(leaf, 3));
-    g.setAttribute('aFall', new THREE.Float32BufferAttribute(fall, 3));
-    const mesh = new THREE.Mesh(g, mat);
-    mesh.receiveShadow = true;
-    if (i) {
-      mesh.userData.moves = 0;
-      mesh.frustumCulled = false;
-    }
-    return mesh;
   });
 }
 
