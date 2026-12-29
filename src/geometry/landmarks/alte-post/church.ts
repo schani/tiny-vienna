@@ -7,6 +7,7 @@ import { COPPER, HOOD, PALE, SHEET, STONE, TRIM } from './plan';
 const PINK: Mat = '#e5d0ba';
 const CREAM: Mat = '#e9e7d4';
 const LINE: Mat = '#c6c7b0';
+const SHADED: Mat = '#d8cfbc';
 const BROWN: Mat = '#b89f7f';
 const WOOD: Mat = '#7a4e36';
 const GILT: Mat = 'metal#d9a93c';
@@ -127,8 +128,8 @@ export function church(p: Part) {
       for (const e of [-1, 1]) p.lathe(LINE, [[0.045, y0], [0.045, y1]], c + e * 0.2, 0.17, 8, -Math.PI / 2, Math.PI / 2);
       p.arc(LINE, c, y1, 0.16, 0.245, 0.16, 0.21, 0, Math.PI, 12);
     }
-    // gilded shell behind the figure, its console below
-    p.box('#c98f6a', c - 0.33, c + 0.33, 19.75, 22.0, 0.16, 0.175); p.arc('#c98f6a', c, 22.0, 0, 0.33, 0.16, 0.175, 0, Math.PI, 14);
+    // niche behind the figure, cream like the pier but in its own shade; its console below
+    p.box(SHADED, c - 0.33, c + 0.33, 19.75, 22.0, 0.16, 0.175); p.arc(SHADED, c, 22.0, 0, 0.33, 0.16, 0.175, 0, Math.PI, 14);
     p.arc(LINE, c, 22.0, 0.33, 0.43, 0.16, 0.24, 0, Math.PI, 14);
     for (const e of [-1, 1]) p.box(LINE, c + e * 0.38 - 0.05, c + e * 0.38 + 0.05, 19.75, 22.0, 0.16, 0.24);
     p.lathe(LINE, [[0, 18.55], [0.09, 18.62], [0.07, 18.75], [0.17, 19.0], [0.16, 19.12], [0.28, 19.35], [0.3, 19.45], [0.36, 19.55], [0.36, 19.7], [0, 19.7]], c, 0.36, 14);

@@ -4,7 +4,7 @@ import { cable } from '../ornament.ts';
 import { add, bearing, crisp, headOf, lerp, mul, norm, spline, spun, stand, strand, sub, toes, woman, TAU, type Fig, type Sculpt, type Side, type V3 } from './alt-lib.ts';
 import { arms, bows, drops, fold, robe, robeMap, type P2, type Robe } from './alt-robe.ts';
 
-/** Listed place lies in the wall; moved 0.29 m out along its facing, so that wings and console are free. Angel of 1748 with the arms of the Empire and of the City in the corner niche of the fire station Am Hof 9, after the photographs in reference/photos/am-hof-engel. */
+/** Stands 5 cm before the wall, the wings in the niche; the top of the console is level with the cornice, as in the photographs. Angel of 1748 with the arms of the Empire and of the City in the corner niche of the fire station Am Hof 9, after the photographs in reference/photos/am-hof-engel. */
 const ST = '#cbbba5', CUTS = '#8d7f69';
 const cut = (s: Sculpt, pts: V3[], r = 0.004) => cable(s, pts, r, { n: 4, m: CUTS });
 const front = (s: Sculpt, x: number, y: number, d = 0.001, z = 0.45): V3 => { for (let i = 0; i < 70; i++) { const v = s.probe([x, y, z]) - d; if (v < 0.0008 || z < 0.01) break; z -= Math.max(0.0008, Math.min(0.03, v * 0.7)); } return [x, y, Math.max(0.01, z)]; };
@@ -144,4 +144,4 @@ function angel(s: Sculpt) {
 }
 const bracket2 = (s: Sculpt) => { const n = s.nearTris; s.at({ pos: [0, 0, 0], scale: 1.05 }, () => bracket(s)); s.nearTris = n; };
 
-export default works({ id: 'am-hof-engel', name: 'Angel with two shields', place: 'Fire station, Am Hof 9', artist: 'unknown', year: '1748', about: 'The angel guards the double eagle of the Empire and the cross of Vienna; the console bears the year.', x: -161.91, z: -613.29, y: 6.35, facing: bearing(48), photo: 'am-hof-engel', fixed: true, wall: 'am-hof-engel', build: angel });
+export default works({ id: 'am-hof-engel', name: 'Angel with two shields', place: 'Fire station, Am Hof 9', artist: 'unknown', year: '1748', about: 'The angel guards the double eagle of the Empire and the cross of Vienna; the console bears the year.', x: -162.13, z: -613.4, y: 5.72, facing: bearing(48), photo: 'am-hof-engel', fixed: true, wall: 'am-hof-engel', build: angel });

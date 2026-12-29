@@ -2,7 +2,7 @@
  * Bakes sculpture/works/*.ts into public/data/statues.{json,bin}.
  *   node sculpture/bake.ts            all works
  *   node sculpture/bake.ts mozart …   only these, into .statue-cache (for the lab)
- * Each work is cached by a hash of its own file plus the kit.
+ * Each work is cached by a hash of its own file, what that imports, and the kit.
  */
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -18,6 +18,17 @@ const root = join(here, '..');
 const cacheDir = join(root, '.statue-cache');
 const LODS = [1, 2.6];
 
+/** Files outside lib/ that a work imports, and those imported by them. */
+function helpersOf(file: string, found = new Set<string>()): string[] {
+  for (const [, path] of readFileSync(file, 'utf8').matchAll(/from '(\.[^']*\.ts)'/g)) {
+    const f = join(dirname(file), path);
+    if (dirname(f) === join(here, 'lib') || found.has(f)) continue;
+    found.add(f);
+    helpersOf(f, found);
+  }
+  return [...found].sort();
+}
+
 async function loadWorks(): Promise<Array<{ work: Work; key: string; file: string }>> {
   const read = (d: string) => readdirSync(join(here, d)).filter((f) => f.endsWith('.ts')).sort();
   const kit = createHash('sha1');
@@ -26,7 +37,10 @@ async function loadWorks(): Promise<Array<{ work: Work; key: string; file: strin
   const out = [];
   for (const f of read('works')) {
     const file = join(here, 'works', f);
-    const key = createHash('sha1').update(kitHash).update(readFileSync(file)).digest('hex').slice(0, 12);
+    const own = createHash('sha1').update(kitHash).update(readFileSync(file)).digest('hex').slice(0, 12);
+    // what it takes from other works and from the folder above counts as well
+    const helpers = helpersOf(file);
+    const key = helpers.length ? helpers.reduce((h, f) => h.update(readFileSync(f)), createHash('sha1').update(own)).digest('hex').slice(0, 12) : own;
     const mod = (await import(file)) as { default: Work[] };
     for (const work of mod.default) out.push({ work, key, file });
   }

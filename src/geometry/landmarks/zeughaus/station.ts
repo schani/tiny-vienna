@@ -53,11 +53,11 @@ function lantern(q: Part, x: number, y: number) {
   q.lathe('#2f4438', [[0.2, y + 0.24], [0.1, y + 0.4], [0.03, y + 0.46], [0, y + 0.52]], x, 0.55, 6);
 }
 
-function face(p: Part, a: Pt2, b: Pt2, axes: Array<[number, boolean]>, gates: Win[], small: number[]) {
+function face(p: Part, a: Pt2, b: Pt2, axes: Array<[number, boolean]>, gates: Win[], small: number[], from = 0) {
   p.on(a, b, (q, l) => {
     const low = [...gates, ...small.map((x): Win => ({ x, w: 0.8, lo: 2.7, hi: 3.6 }))].sort((u, v) => u.x - v.x);
-    q.wall(FIRE, 0, l, 0.2, S.base, low, 0, 0.4);
-    ROWS.forEach((_, r) => q.wall(FIRE, 0, l, r ? (ROWS[r - 1][1] + ROWS[r][0]) / 2 : S.base, r < 3 ? (ROWS[r][1] + ROWS[r + 1][0]) / 2 : S.eaves + 0.1, holes(axes, r), 0, 0.18));
+    q.wall(FIRE, from, l, 0.2, S.base, low, 0, 0.4);
+    ROWS.forEach((_, r) => q.wall(FIRE, r ? 0 : from, l, r ? (ROWS[r - 1][1] + ROWS[r][0]) / 2 : S.base, r < 3 ? (ROWS[r][1] + ROWS[r + 1][0]) / 2 : S.eaves + 0.1, holes(axes, r), 0, 0.18));
     axes.forEach(([x, pair], i) => windows(q, x, pair, i + Math.round(l)));
     for (const w of gates) gate(q, w);
     for (const x of small) { const w: Win = { x, w: 0.8, lo: 2.7, hi: 3.6 }; q.pane(w, -0.3, '#585d5f', 1, 1, 0.05); q.surround(TRIM, w, 0, 0.12, 0.04, 0.08); }
@@ -68,26 +68,48 @@ function face(p: Part, a: Pt2, b: Pt2, axes: Array<[number, boolean]>, gates: Wi
   });
 }
 
+/** niche of the angel near the corner; the front from the corner to STRIP is drawn together with it */
+const NICHE = { x: 2.6, w: 1.44, lo: S.base, hi: 8.78, arch: true, deep: 0.62 };
+const STRIP = 3.4;
+/** hollow for the figure, running down round its carved console to a point; both stand in sculptures.json */
+function niche(q: Part) {
+  const { x, hi, deep } = NICHE;
+  const r = NICHE.w / 2;
+  // half width by height, from the point below the console up to the cornice
+  const bowl: Pt2[] = [[0.01, 4.8], [0.07, 4.85], [0.25, 4.98], [0.5, 5.13], [0.64, 5.3], [0.7, 5.45], [r, S.base]];
+  const dome = Array.from({ length: 9 }, (_, i): Pt2 => { const a = (i / 8) * (Math.PI / 2); return [Math.max(0.001, Math.cos(a) * r), hi - r + Math.sin(a) * r]; });
+  const rows = [...bowl, ...dome];
+  const n = 18;
+  const at = ([h, y]: Pt2, i: number, k: number): V3 => { const a = Math.PI * (1 - i / n); return [x + Math.cos(a) * h, y, (-Math.sin(a) * h * deep * k) / r]; };
+  q.curve(() => { for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i < n; i++) q.quad(FIRE, at(rows[j], i, 1), at(rows[j], i + 1, 1), at(rows[j + 1], i + 1, 1), at(rows[j + 1], i, 1), 0.78 + 0.16 * Math.abs((i + 0.5) / n - 0.5) * 2); });
+  // the front around it
+  const seam = (ROWS[0][1] + ROWS[1][0]) / 2;
+  q.wall(FIRE, 0, STRIP, S.base, seam, [NICHE], 0, 0.01);
+  q.flat(FIRE, 0, STRIP, 0.2, bowl[0][1], 0);
+  for (let j = 0; j + 1 < bowl.length; j++) {
+    const [[a, y0], [b, y1]] = [bowl[j], bowl[j + 1]];
+    q.quad(FIRE, [0, y0, 0], [x - a, y0, 0], [x - b, y1, 0], [0, y1, 0]);
+    q.quad(FIRE, [x + a, y0, 0], [STRIP, y0, 0], [STRIP, y1, 0], [x + b, y1, 0]);
+  }
+  q.surround(TRIM, { ...NICHE, lo: S.base + 0.05 }, 0, 0.18, 0.09, 0);
+  q.arc('#7c837f', x, hi - r, r + 0.18, r + 0.2, 0, 0.12, 0, Math.PI, 14);
+  // stone that ties the console to the wall
+  q.box('#cbbba5', x - 0.2, x + 0.2, 5.12, 5.6, -0.6, -0.2, true);
+}
+
 export function station(p: Part) {
   const [A, B, C, D]: Pt2[] = [[S.w, S.s], [S.e, S.s + 0.05], [S.e, S.n], [S.w, S.n]];
   const long: Array<[number, boolean]> = [30.8, 26.4, 22.05, 17.7, 13.35, 9.0].map((z) => [S.s - z, true]);
-  face(p, B, C, [...long, [S.s - 3.6, false]], long.slice(0, 5).map(([x]): Win => ({ x, w: 2.5, lo: 0.2, hi: 4.5, arch: true })), [S.s - 9, S.s - 3.6]);
+  face(p, B, C, [...long, [S.s - 3.6, false]], long.slice(0, 5).map(([x]): Win => ({ x, w: 2.5, lo: 0.2, hi: 4.5, arch: true })), [S.s - 9, S.s - 3.6], STRIP);
   face(p, A, B, [[4.2, true], [10.6, false]], [{ x: 4.2, w: 3.1, lo: 0.2, hi: 4.75, arch: true }], [8.4, 10.8, 13.1]);
   p.on(C, D, (q, l) => q.flat(FIRE, 0, l, 12, S.eaves + 0.1, 0));
   p.on(D, A, (q, l) => plainRows(q, l, { wall: FIRE, sash: SASH, rows: [[2, 3.6, 1.1], [6.2, 8.1, 1.1], [9.6, 11.55, 1.1], [13.05, 15, 1.1], [16.35, 18.15, 1.1]], top: S.eaves, bay: 3.6 }));
-  const line: Pt2[] = [A, B, C];
-  p.run(line, [[0, S.base - 0.34], [0.05, S.base - 0.3], [0.07, S.base - 0.14], [0.16, S.base - 0.08], [0.18, S.base], [0, S.base + 0.05]], TRIM);
+  // the cornice stops at both sides of the angel's console
+  for (const line of [[A, B, [S.e, B[1] - NICHE.x + 0.6]], [[S.e, B[1] - NICHE.x - 0.6], C]] as Pt2[][]) p.run(line, [[0, S.base - 0.34], [0.05, S.base - 0.3], [0.07, S.base - 0.14], [0.16, S.base - 0.08], [0.18, S.base], [0, S.base + 0.05]], TRIM);
   p.run([A, B, C, D], [[0, S.eaves - 1.0], [0.06, S.eaves - 0.95], [0.06, S.eaves - 0.75], [0.12, S.eaves - 0.7], [0.12, S.eaves - 0.42], [0.5, S.eaves - 0.38], [0.54, S.eaves - 0.18], [0.64, S.eaves - 0.08], [0.66, S.eaves], [0, S.eaves + 0.04]], TRIM);
   for (const [a, b] of [[A, B], [B, C]]) p.on(a, b, (q, l) => { const n = Math.round(l / 0.95); for (let i = 0; i < n; i++) q.box(TRIM, ((i + 0.5) * l) / n - 0.13, ((i + 0.5) * l) / n + 0.13, S.eaves - 0.66, S.eaves - 0.4, 0.12, 0.44); q.limb('#8fb39c', [-0.6, S.eaves + 0.06, 0.66], [l + 0.6, S.eaves + 0.06, 0.66], 0.09, 0.09, 7); });
-  // rounded corner with a niche, its figure stands in sculptures.json
   p.on(B, C, (q) => {
-    const w: Win = { x: 2.6, w: 1.0, lo: 6.35, hi: 9.3, arch: true };
-    const s = w.hi - 0.5;
-    q.box(TRIM, w.x - 0.52, w.x + 0.52, 6.1, 6.35, 0, 0.5);
-    q.prism(TRIM, [[w.x - 0.3, 5.6], [w.x + 0.3, 5.6], [w.x + 0.45, 6.1], [w.x - 0.45, 6.1]], 0, 0.36);
-    q.flat('#d9d4c6', w.x - 0.5, w.x + 0.5, w.lo, s, 0.012);
-    q.curve(() => { for (let i = 0; i < 12; i++) { const [a, b] = [(i * Math.PI) / 12, ((i + 1) * Math.PI) / 12]; q.tri('#cfc9ba', [w.x, s, 0.012], [w.x + Math.cos(a) * 0.5, s + Math.sin(a) * 0.5, 0.012], [w.x + Math.cos(b) * 0.5, s + Math.sin(b) * 0.5, 0.012], 0.92); } });
-    q.surround(TRIM, w, 0, 0.13, 0.1, 0);
+    niche(q);
     q.curve(() => carve(q, '#c3b79e', cartouche(2.6, 14.2, 0.04, 0.85, 1.25), 2));
     q.box('#7d4a3a', 2.1, 3.0, 2.55, 3.35, 0, 0.05);
     lantern(q, 1.3, 4.6);
