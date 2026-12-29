@@ -41,6 +41,7 @@ interface WEdge {
   low: boolean;
 }
 
+const HALL: Pt2 = [-608, -876];
 type Mode = 'route' | 'follow' | 'stand' | 'potter' | 'stroll';
 
 interface Agent {
@@ -225,7 +226,9 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     }
     if (worst >= 2) continue;
     const idx = edges.length;
-    edges.push({ a, b, road: kind === 1 && !raised, dens, line, bands, ns, weight: dens * Math.max(1.2, wsum / ns), low });
+    // everybody changes trams in the hall of the Schottentor
+    const rush = low && Math.hypot(pts[0][0] - HALL[0], pts[0][1] - HALL[1]) < 75 ? 3 : 1;
+    edges.push({ a, b, road: kind === 1 && !raised, dens, line, bands, ns, weight: rush * dens * Math.max(1.2, wsum / ns), low });
     adj[a].push([idx, 1]);
     adj[b].push([idx, -1]);
   }
