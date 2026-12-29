@@ -145,7 +145,8 @@ export class Workshop {
     const names = Object.keys(lists) as Array<keyof typeof lists>;
     const { parcel, extra: numbers, moved, drawn, whole } = pack(group, names.flatMap((n) => lists[n]), work.kind === 'shops', have);
     // the page needs them, if it does the work itself
-    if (work.kind === 'houses' && typeof window === 'undefined') wipe(drawn);
+    // the landmarks go on using theirs
+    if (work.kind === 'houses' && typeof window === 'undefined') wipe(drawn.filter((t) => !t.name.startsWith('kit-')));
     let from = 0;
     const by = Object.fromEntries(names.map((n) => [n, numbers.slice(from, (from += lists[n].length))])) as Record<keyof typeof lists, number[]>;
     const pieces = [...fine].map(([key, { list, upTo, around: { min, max } }]): PieceNote => ({ key, upTo, box: [min.x, min.z, max.x, max.z], top: max.y - groundHeight((min.x + max.x) / 2, (min.z + max.z) / 2) + 5, bytes: list.reduce((sum, w) => sum + w.index.byteLength + w.arrays.reduce((s, a) => s + a.byteLength, 0), 0) }));
@@ -220,13 +221,13 @@ export class Workshop {
 
   private houses({ records, number, shops, roofs, facades, footprints }: Open, wanted: number[], id: string, fine: Pieces) {
     const mine = new Set(wanted);
-    const { group, emissiveMaterials, chimneyTops } = buildBuildings(records, (b) => !mine.has(number.get(b)!), shops, roofs, facades);
+    const { group, emissiveMaterials, kitMaterials, chimneyTops } = buildBuildings(records, (b) => !mine.has(number.get(b)!), shops, roofs, facades);
     this.raise(group, footprints, new Set(wanted), 'house', (m) => put(m, id, fine, this.site.cell, 'sole'));
     const chimneys = chimneyTops.map((c) => {
       const building = footprints.nearest(c.x, c.z, 3);
       return { ...c, y: c.y + buildingBase(building), building };
     });
-    return { group, extra: { windows: emissiveMaterials }, lamps: cityLamps(new THREE.Group(), null, [group], groundHeight), chimneys };
+    return { group, extra: { windows: emissiveMaterials, hero: kitMaterials }, lamps: cityLamps(new THREE.Group(), null, [group], groundHeight), chimneys };
   }
 
   private shops({ data, records, shops, roofs, facades, footprints }: Open, fine: Pieces) {
