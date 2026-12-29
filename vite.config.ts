@@ -17,15 +17,8 @@ function build(): string {
   return hash.digest('hex').slice(0, 12);
 }
 
-/** What the page asks for first of all, the largest first: it comes in while the program itself is still under way. */
-const FIRST = ['people/people.bin', 'roads-detail.json', 'roofs.bin', 'cover.bin', 'innere-stadt.json', 'traffic.json', 'statues.json', 'shops.json', 'facades.json', 'streetscape.json', 'terrain.bin'];
-
 export default defineConfig(({ command }) => ({
   base: './',
-  plugins: [{
-    name: 'first-files',
-    transformIndexHtml: () => FIRST.map((f) => ({ tag: 'link', attrs: { rel: 'preload', as: 'fetch', crossorigin: 'anonymous', href: `./data/${f}` }, injectTo: 'head' as const })),
-  }],
   // none while developing: a worker would bring back the shapes of yesterday's code
   define: { __BUILD__: JSON.stringify(command === 'build' ? build() : '') },
   // workers load the landmarks one by one
