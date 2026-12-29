@@ -1,5 +1,5 @@
 import { type FrontMember, type FrontPlan, type FrontRow, type FrontWindow, type Pieces, spot } from '../plan';
-import { cassettes, diglas, front14, ironName, kaffee, lozenge, portal14, reliefs, shopRow, verse } from './fleischmarktPieces';
+import { cassettes, curvedAttic, diglas, dropStrips, fans, front14, glassPorch, ironName, issakides, kaffee, lozenge, portal14, postGable, reliefs, riverGod, schwindPortal, scrolls, shopRow, verse } from './fleischmarktPieces';
 import { all, bay, ground, type Hole } from './laneKit';
 import { bracketPairs } from './lugeckPieces';
 import { consoles } from './rotenturmPieces';
@@ -169,4 +169,91 @@ pieces.fmVerse18 = verse([0, 1, 2, 4, 5, 6].map((k, i): [number, string] => [X18
 pieces.fmPairs18 = bracketPairs([0.35, 2.68, 5.15, 7.65, 11.75, 14.25, 16.72, 19.04], 21.6, 23.15, STRIP);
 pieces.fmBracket18 = consoles(X18[1], 0.72, 10.42, 10.92, BUTTERT, 0.16, 0.14);
 
-export const fronts: FrontPlan[] = [F7, F12, F14, F16, F18];
+// ---------------------------------------------------------------- 15, Schwindhof
+const L15 = 12.33, X15 = [1.56, 3.87, 6.08, 8.25, 10.45], SNOW = '#dcdcd9', SNOWT = '#dedcd5', TAN = '#c3ad8a';
+const F15: FrontPlan = {
+  house: 'context-969', photos: ['commons:Schwindhof 33379 in A-1010 Wien.jpg', 'commons:Wien Schwindhof Portal.jpg'],
+  shop: -1, open: true, bare: [5], top: 21.7, wall: SNOW, trim: SNOWT, sashes: 'sash#c9d3d6',
+  lines: [{ edges: [5], at: shares(L15, X15) }],
+  rows: [
+    NONE,
+    { y: [5.55, 10.55], w: 1.22, lo: 6.65, hi: 9.15, frame: 0.15, sill: true, head: 'swung', frieze: 0.62, rise: 0.36, out: 0.3, carved: true, sash: [2, 3] },
+    { y: [10.55, 14.55], w: 1.15, lo: 11.15, hi: 13.05, frame: 0.14, sill: true, head: 'swung', frieze: 0.52, rise: 0.26, out: 0.28, carved: true, sash: [2, 3] },
+    { y: [14.55, 17.75], w: 1.1, lo: 15.05, hi: 16.65, frame: 0.13, sill: true, head: 'slab', frieze: 0.22, out: 0.26, sash: [2, 3] },
+    { y: [17.75, 21.7], w: 1.05, lo: 18.55, hi: 19.7, frame: 0.08, sill: true, sash: [2, 2] },
+  ],
+  members: [
+    piece('fmGround15'), { is: 'piece', name: 'fmPortal15', at: spot(shares(L15, X15), 9.4 / L15), y: 0 }, piece('fmStucco15'), piece('fmAttic15'), { is: 'piece', name: 'fmSign15', at: spot(shares(L15, X15), 0.3 / L15), y: 0 },
+    { is: 'cornice', y: [20.5, 21.7], d: 0.62, under: 'none', roof: 'metal#43474b' }, { is: 'belt', y: [14.5, 14.62], d: 0.05 },
+  ],
+};
+pieces.fmGround15 = all(ground(L15, 5.55, [
+  { x: 1.8, w: 1.35, hi: 3.55, lo: 0.6, is: 'shop', kind: 'generic', unit: [1, 7], m: 'sash#a8a294', trim: 0.2, tm: TAN, td: 0.07, deep: 0.27 }, { x: 4.0, w: 1.4, lo: 0.7, hi: 3.55, is: 'shop', kind: 'generic', unit: [1, 7], m: 'sash#a8a294', trim: 0.2, tm: TAN, td: 0.07, deep: 0.27 }, { x: 6.25, w: 1.35, lo: 0.6, hi: 3.55, is: 'shop', kind: 'generic', unit: [1, 7], m: 'sash#a8a294', trim: 0.2, tm: TAN, td: 0.07, deep: 0.27 },
+  { x: 9.4, w: 2.3, hi: 4.25, arch: true, is: 'gate', m: 'sash#5a2b25', fan: 3.05, trim: 0.3, tm: TAN, td: 0.13, ears: true, parts: [0.12, 0.5] },
+], { wall: SNOW, foot: 0.62, footM: TAN, h: 0.62, d: 0.02, len: 40, from: 0.65 }), (p) => {
+  for (const [a, b] of [[0, 7.25], [11.55, L15]]) { p.box(SNOWT, a, b, 5.0, 5.2, 0, 0.12); p.box(SNOWT, a, b, 5.2, 5.4, 0, 0.26, true); p.box(SNOWT, a, b, 5.4, 5.52, 0, 0.36, true); p.box('metal#6d6a66', a, b, 5.52, 5.56, 0, 0.38, true); }
+  p.text('#5a3a35', 'ISSAKIDES', 3.95, 4.25, 0.42, 0.06, 0.07, 9, true); p.box('#8a4a36', 11.45, 12.2, 4.35, 4.95, 0, 0.03); p.text(GILT, 'MORIZ von SCHWIND', 11.82, 4.72, 0.06, 0.03, 0.004); for (let k = 0; k < 3; k++) p.box(GILT, 11.55, 12.1, 4.45 + k * 0.08, 4.47 + k * 0.08, 0.03, 0.034);
+});
+pieces.fmPortal15 = schwindPortal(1.15, 3.1, 5.16, SNOWT, TAN);
+pieces.fmStucco15 = all(scrolls(X15.map((x) => [x, 6.28, 1.35]), SNOWT, 0.3), scrolls(X15.flatMap((x): Array<[number, number, number]> => [[x, 10.86, 1.1], [x, 14.78, 0.95]]), SNOWT, 0.2), scrolls(X15.map((x) => [x, 18.2, 1.1]), SNOWT, 0.32), scrolls([0.42, ...X15.slice(1).map((x, i) => (x + X15[i]) / 2), 11.75].map((x) => [x, 19.35, 0.62]), SNOWT, 0.34), scrolls([...X15.map((x): [number, number, number] => [x, 20.15, 2.0])], SNOWT, 0.36));
+pieces.fmAttic15 = curvedAttic(0.75, 11.6, 21.7, 23.95, [3.9, 6.1, 8.3], SNOW, 'sash#c9d3d6'); pieces.fmSign15 = issakides(6.3);
+
+// ---------------------------------------------------------------- 24, Hotel Post
+const L24 = 23.8, X24 = [2.65, 6.45, 9.1, 11.9, 14.7, 17.35, 21.15], MILK = '#d6d4cd', MILKT = '#dad8d2', GRIT = '#c4c0b6', FERN = 'sash#6f8274';
+const wide = (o: FrontWindow, mid: FrontWindow = o): FrontRow['bays'] => ({ 0: o, 6: o, 3: mid });
+const F24: FrontPlan = {
+  house: 'context-918', photos: ['commons:Fleischmarkt Hotel Post .jpg'],
+  shop: -1, open: true, bare: [24], top: 26.5, wall: MILK, trim: MILKT, rough: GRIT, sashes: FERN,
+  lines: [{ edges: [24], at: shares(L24, X24) }],
+  rows: [
+    NONE,
+    { y: [5.3, 9.75], w: 1.15, lo: 6.35, hi: 8.5, frame: 0, sill: true, face: 'stripes', course: 0.42, deep: 0.07, bays: wide({ w: 2.0, parts: 2, post: 0.22 }) },
+    { y: [9.75, 14.0], w: 1.15, lo: 10.7, hi: 12.95, frame: 0, sill: true, head: 'key', face: 'stripes', course: 0.5, deep: 0.05, rough: '#d2d0c8', bays: wide({ w: 2.0, sash: [3, 2] }, { w: 1.7, sash: [3, 2] }) },
+    { y: [14.0, 18.25], w: 1.1, lo: 14.75, hi: 16.75, frame: 0.13, sill: true, head: 'slab', frieze: 0.5, out: 0.34, carved: true, bays: wide({ w: 1.85, sash: [3, 2], head: 'segment', rise: 0.55, frieze: 0.42 }, { w: 1.5, sash: [3, 2], head: 'segment', rise: 0.5, frieze: 0.42 }) },
+    { y: [18.25, 22.3], w: 1.05, lo: 18.8, hi: 20.65, frame: 0, sill: true, face: 'joints', course: 0.44, len: 40, bays: wide({ w: 1.8, sash: [3, 2] }, { w: 1.5, sash: [3, 2] }) },
+    { y: [22.3, 26.5], w: 1.0, lo: 23.05, hi: 24.6, frame: 0.1, sill: true, bays: wide({ w: 1.9, parts: 2, post: 0.28 }, { w: 1.7, parts: 2, post: 0.26 }) },
+  ],
+  members: [
+    piece('fmGround24'), piece('fmPorch24', 4), piece('fmStrips24'), piece('fmGable24', 0, 0, 26.45), piece('fmGable24', 6, 0, 26.45), piece('fmBrackets24'),
+    { is: 'belt', y: [5.15, 5.4], d: 0.14 }, { is: 'belt', y: [9.4, 9.85], d: 0.26, teeth: true }, { is: 'belt', y: [13.7, 14.05], d: 0.24 }, { is: 'cornice', y: [21.35, 22.35], d: 0.68, under: 'blocks', step: 0.55 }, { is: 'cornice', y: [25.3, 26.5], d: 0.55, under: 'teeth', roof: 'metal#56705f' },
+    { is: 'balcony', over: [1.55, 4.45], y: 14.05, d: 1.15, rail: 'scroll', drop: 0 }, { is: 'pilaster', at: [-0.72, 0.42, 5.58, 6.72], w: 0.42, y: [9.9, 13.7], d: 0.13, order: 'panel' }, { is: 'mask', at: [0.5, 2.5, 3.5, 5.5], y: 25.0, w: 0.5, h: 0.5 },
+    { is: 'sign', at: spot(shares(L24, X24), 1.35 / L24), y: 8.1, sign: { w: 1.5, h: 0.95, gap: 0.2, s: ['HOTEL', 'POST'], m: '#4b4038', ink: '#e8e6df', fill: 0.8 } },
+  ],
+};
+const A24: Array<[number, number, number, number]> = [[2.65, 2.9, 4.0, 0.3], [6.45, 1.55, 3.95, 0.3], [9.1, 1.45, 3.95, 0.3], [11.9, 2.0, 4.0, 0.3], [14.7, 1.45, 3.95, 0.3], [17.35, 1.55, 3.95, 0.3], [21.15, 2.9, 4.0, 0.3]];
+pieces.fmGround24 = all(ground(L24, 5.3, A24.map(([x, w, hi, rise], i): Hole => ({ x, w, hi, rise, lo: i === 3 ? 0 : 0.1, is: 'shop', kind: 'restaurant', unit: i < 3 ? [1, 10] : i === 3 ? undefined : [13.5, 22.8], m: 'sash#3d4543', enter: i === 3 })), { wall: MILK, h: 0.5, d: 0.07, gap: 0.09, len: 0.95, foot: 0.45, footM: '#b9b6ae' }), fans(A24, 4.95, MILKT, GRIT),
+  (p) => { for (const v of [2.25, 3.15]) p.box('#26292b', 0.25, 1.05, v - 0.4, v + 0.35, 0.07, 0.1); });
+pieces.fmPorch24 = glassPorch(8.4, 5.55, 1.5, 'HOTEL POST'); pieces.fmStrips24 = dropStrips([0.68, 4.55, 10.45, 13.35, 19.25, 23.12], 0.8, 14.15, 21.3, MILKT); pieces.fmGable24 = (p, at) => postGable(at.y, MILK)(p, at);
+pieces.fmBrackets24 = consoles([7.75, 10.45, 13.35, 16.05], 0, 12.6, 13.95, MILKT, 0.5, 0.17);
+
+// ---------------------------------------------------------------- 28, the corner of Postgasse
+const L28 = 20.9, X28 = [2.1, 4.1, 6.9, 9.45, 11.65, 14.1, 16.9, 18.85], CHALK = '#d2d2cd', CHALKT = '#d6d6d1', PUTTY = '#a5a39b';
+const F28: FrontPlan = {
+  house: 'context-2564', photos: ['commons:Haus-Fleischmarkt 28-01.jpg'],
+  shop: -1, open: true, bare: [23, 24], top: 25.0, wall: CHALK, trim: CHALKT, sashes: 'sash#e3e3df',
+  lines: [{ edges: [23, 24], at: shares(L28, X28) }],
+  rows: [
+    NONE,
+    { y: [5.5, 9.6], w: 1.2, lo: 6.35, hi: 8.55, frame: 0, sill: true, face: 'bands', course: 0.62, deep: 0.07 },
+    { y: [9.6, 13.65], w: 1.2, lo: 10.4, hi: 12.5, frame: 0, sill: true, face: 'bands', course: 0.46, deep: 0.05 },
+    { y: [13.65, 17.15], w: 1.15, lo: 14.35, hi: 16.4, frame: 0, sill: true, head: 'key', face: 'joints', course: 0.5, len: 40, bays: { 2: { head: 'slab', frieze: 0.1, out: 0.2 }, 5: { head: 'slab', frieze: 0.1, out: 0.2 }, 3: { head: 'none' }, 4: { head: 'none' } } },
+    { y: [17.15, 20.6], w: 1.15, lo: 17.75, hi: 19.6, frame: 0.08, sill: true, head: 'slab', frieze: 0.1, out: 0.2, face: 'joints', course: 0.5, len: 40, bays: { 3: { head: 'none' }, 4: { head: 'none' } } },
+    { y: [20.6, 25.0], w: 1.1, lo: 21.2, hi: 22.9, frame: 0, sill: true, face: 'joints', course: 0.5, len: 40 },
+  ],
+  members: [
+    piece('fmGround28'), { is: 'piece', name: 'fmGod28', at: 0.5, y: 4.75 }, piece('fmStucco28'),
+    { is: 'belt', y: [9.2, 9.4], d: 0.14, teeth: true }, { is: 'belt', y: [9.4, 9.7], d: 0.32 }, { is: 'belt', y: [13.45, 13.8], d: 0.26 }, { is: 'belt', y: [13.1, 13.18], d: 0.08 }, { is: 'cornice', y: [24.2, 25.0], d: 0.55, under: 'none', roof: 'metal#8b9094' }, { is: 'quoins', at: [-1], y: [5.6, 13.4], w: 0.8, h: 0.62 },
+    { is: 'sign', at: spot(shares(L28, X28), 0.7 / L28), y: 4.6, sign: { w: 0.95, h: 0.9, gap: 0.25, s: ['Zwettler'], m: '#e3e0d8', ink: '#a5352f', rim: true, shape: 'oval', fill: 0.8 } },
+  ],
+};
+const A28: Array<[number, number, number, number]> = [[3.05, 3.2, 4.0, 0], [6.9, 1.25, 4.0, 0], [9.45, 1.35, 4.0, 0], [11.65, 1.5, 4.0, 0], [16.5, 5.2, 4.0, 0]];
+pieces.fmGround28 = all(ground(L28, 5.5, [
+  { x: 3.05, w: 3.2, lo: 0.85, hi: 4.0, is: 'shop', kind: 'cafe', m: 'sash#55524c', unit: [1.4, 7.6] }, { x: 6.9, w: 1.25, hi: 4.0, is: 'shop', kind: 'cafe', m: 'sash#c9c6bd', unit: [1.4, 7.6], enter: true }, { x: 9.45, w: 1.35, hi: 4.0, is: 'gate', m: 'sash#7a5a3c', fan: 2.7, leaves: 2, deep: 0.28 },
+  { x: 11.65, w: 1.5, lo: 0.1, hi: 4.0, is: 'shop', kind: 'gift', m: 'sash#d5d3cc' }, { x: 16.5, w: 5.2, lo: 0.3, hi: 3.0, is: 'shop', kind: 'generic', m: 'sash#2c2725', unit: [13.9, 19.1] },
+], { wall: CHALK, h: 0.5, d: 0.07, gap: 0.09, foot: 1.2, footM: PUTTY, footD: 0.09 }), fans(A28, 5.35, CHALKT, '#cbcbc5', 3), (p) => {
+  p.box('#e2dfd7', 1.5, 4.6, 3.2, 4.0, -0.2, -0.05); p.text('#a5352f', 'TRA-RA', 3.05, 3.46, 0.46, -0.05, 0.03); p.text('#2c2a28', 'Café', 3.05, 3.24, 0.17, -0.05, 0.01); p.box('#e2dfd7', 6.32, 7.48, 3.35, 3.95, -0.2, -0.08); p.text('#a5352f', 'Zwettler', 6.9, 3.55, 0.2, -0.08, 0.01);
+  p.box('#2c2725', 13.9, 19.1, 3.0, 4.0, -0.22, 0.02); p.box('#e2e1dc', 10.95, 12.35, 3.45, 4.35, 0, 0.12); p.text('#8b8b86', 'Gin Gallery', 11.65, 3.8, 0.2, 0.12, 0.01);
+});
+pieces.fmGod28 = riverGod(CHALKT); pieces.fmStucco28 = all(scrolls([9.45, 11.65].flatMap((x): Array<[number, number, number]> => [[x, 14.0, 1.2], [x, 20.2, 2.0], [x, 17.45, 1.0]]), CHALKT, 0.34), consoles([3.1, 6.9, 14.1, 17.9], 0, 4.9, 5.4, CHALKT, 0.14, 0.24), (p) => { for (let r = 0; r < 4; r++) for (let x = 5.6; x < 15.5; x += 0.42) if (![6.9, 9.45, 11.65, 14.1].some((a) => Math.abs(a - x) < 0.72 && r < 2)) p.detail(0.09, () => p.box(CHALKT, x - 0.06 + (r % 2) * 0.21, x + 0.06 + (r % 2) * 0.21, 22.2 + r * 0.45, 22.32 + r * 0.45, 0, 0.05)); });
+
+export const fronts: FrontPlan[] = [F7, F12, F14, F16, F18, F15, F24, F28];
