@@ -1,6 +1,6 @@
 /**
  * Grows the trees of the district and draws their leaves and bark -> public/data/trees/. Run with node, from anywhere:
- *   node scripts/trees/bake.ts [trees] [leaves] [barks] [tufts] [litter] [species …]     without a word: all of it
+ *   node scripts/trees/bake.ts [trees] [leaves] [boughs] [barks] [tufts] [litter] [species …]     without a word: all of it
  * Needs ImageMagick. The scans it draws from lie in reference/trees (see credits.json there); TREES names another folder.
  */
 import { execFileSync } from 'node:child_process';
@@ -17,7 +17,7 @@ import { BARKS, LITTER, LYING, MODELS, SPRAYS, TUFTS } from './species.ts';
 import { drawSpray, type Scan, type Spray } from './twigs.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, '../..'), OUT = join(ROOT, 'public/data/trees'), FROM = process.env.TREES ?? join(ROOT, 'reference/trees');
-const words = process.argv.slice(2), jobs = words.filter((w) => ['trees', 'leaves', 'barks', 'tufts', 'litter'].includes(w)), only = words.filter((w) => !jobs.includes(w));
+const words = process.argv.slice(2), jobs = words.filter((w) => ['trees', 'leaves', 'boughs', 'barks', 'tufts', 'litter'].includes(w)), only = words.filter((w) => !jobs.includes(w));
 const doing = (w: string) => !jobs.length || jobs.includes(w);
 mkdirSync(OUT, { recursive: true });
 await MeshoptEncoder.ready;
@@ -99,6 +99,29 @@ if (doing('leaves'))
     webp(file, W, SIDE, d, spray.needles ? 62 : 82);
     console.log(file, (readFileSync(file).length / 1e3).toFixed(0), 'kB');
   }
+
+/** For afar, where one picture stands for many shoots: a row for each kind with boughs of two and of four shoots' width, then the same bare; colour, gaps, form, depth beside each other. */
+if (doing('boughs')) {
+  const N = 128, W = N * 16, d = new Uint8Array(W * N * LAYERS.length * 3);
+  LAYERS.forEach(({ name, bare }, row) => {
+    const s = { ...SPRAYS[name], scans: found(SPRAYS[name]) };
+    for (let i = 0; i < 4; i++) {
+      // drawn finer, then made smaller
+      const F = 2, { look, form } = drawSpray(s, N * F, 107 + i * 13, i > 1 && !!bare, 0, 0, name === 'candle' ? 1 : i % 2 ? 4 : 2), rgb = spread(look, N * F), rest = spread(form, N * F, look);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const mean = (a: Uint8Array, k: number) => { let m = 0; for (let v = 0; v < F; v++) for (let u = 0; u < F; u++) m += a[((y * F + v) * N * F + x * F + u) * 4 + k]; return m / F ** 2; };
+        const put = (part: number, v: number[]) => d.set(v, ((row * N + y) * W + (part * 4 + i) * N + x) * 3);
+        put(0, [mean(rgb, 0), mean(rgb, 1), mean(rgb, 2)]);
+        put(1, Array(3).fill(mean(look, 3)));
+        put(2, [mean(rest, 0), mean(rest, 1), mean(rest, 3)]);
+        put(3, Array(3).fill(mean(rest, 2)));
+      }
+    }
+  });
+  const file = join(OUT, 'boughs.webp');
+  webp(file, W, N * LAYERS.length, d, 84);
+  console.log(file, (readFileSync(file).length / 1e3).toFixed(0), 'kB');
+}
 
 /** pictures beside each other in rows; the shade between the leaves is in the colour, for the page lights a tuft as a whole */
 function sheet(name: string, N: number, cols: number, cells: Array<ReturnType<typeof drawSpray>>): void {

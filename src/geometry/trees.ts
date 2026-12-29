@@ -420,6 +420,7 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
     year.uLeft.value = { spring: 0.7, summer: 1, autumn: 1, winter: 1 }[season];
     year.uGrown.value = season === 'spring' ? 0.86 : 1;
     year.uBare.value = season === 'winter' ? 1 : 0;
+    field.winter(season === 'winter');
     trees.forEach((_, i) => paint(i, season));
   };
   return { group, litter, keepClear, setSeason, load };

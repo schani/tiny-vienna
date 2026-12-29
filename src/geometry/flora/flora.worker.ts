@@ -5,7 +5,7 @@ import { fold, LONGEST, POINT, REACH, SHOOT, THICKEST, WIDE, type Model } from '
 
 /** Unpacks the grown trees into lists that the shaders read, and their pictures into blocks for the graphics card. */
 
-export type Ask = { trees: string; models: Model[] } | { leaf: string; side: number; blocks: boolean } | { bark: string; side: number; blocks: boolean };
+export type Ask = { trees: string; models: Model[] } | { leaf: string; bare: boolean; side: number; blocks: boolean } | { bark: string; side: number; blocks: boolean } | { boughs: string; kinds: Array<{ bare: number }>; blocks: boolean };
 /** Where a model lies in the lists of all, and how much of it is needed. */
 export interface Grown {
   shoots: { from: number; count: number };
@@ -17,6 +17,8 @@ export interface Lists { shoots: Uint32Array; points: Uint32Array; models: Grown
 export type Answer =
   | (Lists & { bytes: number })
   | { look: Uint8Array[]; form: Uint8Array[]; bytes: number }
+  /** the same for every kind */
+  | { boughs: Array<{ look: Uint8Array[]; form: Uint8Array[] }>; bytes: number }
   | { error: string };
 
 const post = (a: Answer, t: Transferable[]) => (self as unknown as Worker).postMessage(a, t);
@@ -86,7 +88,7 @@ function packPoints(d: Uint8Array, branches: number[], to: number[]): Grown['poi
 }
 
 /** from afar as much of every quarter shall be leaf as close by */
-function keepFull(a: Uint8ClampedArray, n: number, want: number[]): void {
+function keepFull(a: Uint8ClampedArray, n: number, want: Array<number | null>): void {
   const h = n >> 1;
   if (!h) return void (a[3] = 255);
   for (let q = 0; q < 4; q++) {
@@ -95,10 +97,13 @@ function keepFull(a: Uint8ClampedArray, n: number, want: number[]): void {
       for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + h; x++) if (a[(y * n + x) * 4 + 3] * gain > 127.5) s++;
       return s / (h * h);
     };
+    const goal = want[q];
+    // of bare twigs so much stays as there is: they are drawn as thin as that
+    if (goal === null) continue;
     let lo = 0.4, hi = 12;
     for (let k = 0; k < 9; k++) {
       const g = Math.sqrt(lo * hi);
-      if (share(g) < want[q]) lo = g;
+      if (share(g) < goal) lo = g;
       else hi = g;
     }
     for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + h; x++) a[(y * n + x) * 4 + 3] = Math.min(255, a[(y * n + x) * 4 + 3] * hi);
@@ -121,8 +126,9 @@ function mean(a: Uint8ClampedArray, n: number): Uint8ClampedArray {
   return o;
 }
 
-function sizes(a: Uint8ClampedArray, side: number, blocks: boolean, full = false): Uint8Array[] {
-  const out: Uint8Array[] = [], want = full ? coverage(a, side) : [];
+/** `full`: for each quarter whether it keeps its share of leaf, or its twigs their share of the dot */
+function sizes(a: Uint8ClampedArray, side: number, blocks: boolean, full: boolean[] | null = null): Uint8Array[] {
+  const out: Uint8Array[] = [], want = full ? coverage(a, side).map((v, q) => (full[q] ? v : null)) : [];
   let true_ = a;
   for (let n = side; ; n >>= 1) {
     if (full && n < side) {
@@ -137,7 +143,7 @@ function sizes(a: Uint8ClampedArray, side: number, blocks: boolean, full = false
 
 self.onmessage = async ({ data: q }: MessageEvent<Ask>) => {
   try {
-    const url = 'trees' in q ? q.trees : 'leaf' in q ? q.leaf : q.bark;
+    const url = 'trees' in q ? q.trees : 'leaf' in q ? q.leaf : 'boughs' in q ? q.boughs : q.bark;
     if ('trees' in q) {
       await MeshoptDecoder.ready;
       const buf = await need(url, (r) => r.arrayBuffer());
@@ -164,13 +170,32 @@ self.onmessage = async ({ data: q }: MessageEvent<Ask>) => {
       g.drawImage(map, x, y, size, size, 0, 0, side, side);
       return g.getImageData(0, 0, side, side).data as Uint8ClampedArray;
     };
+    if ('boughs' in q) {
+      // four pictures in a row for each kind: colour, gaps, form, depth; here two by two
+      const N = map.width / 16, two = (part: number, row: number, side: number) => {
+        const all = new Uint8ClampedArray(side * side * 4), h = side / 2;
+        for (let i = 0; i < 4; i++) {
+          const one = cut((part * 4 + i) * N, row * N, N, h);
+          for (let y = 0; y < h; y++) all.set(one.subarray(y * h * 4, (y + 1) * h * 4), ((y + (i >> 1) * h) * side + (i % 2) * h) * 4);
+        }
+        return all;
+      };
+      const boughs = q.kinds.map(({ bare }, row) => {
+        const a = two(0, row, N * 2), gaps = two(1, row, N * 2), f = two(2, row, N), deep = two(3, row, N);
+        for (let i = 0; i < a.length; i += 4) a[i + 3] = gaps[i + 1];
+        for (let i = 0; i < f.length; i += 4) [f[i + 2], f[i + 3]] = [deep[i + 1], f[i + 2]];
+        return { look: sizes(a, N * 2, q.blocks, [true, true, !bare, !bare]), form: sizes(f, N, q.blocks) };
+      });
+      map.close();
+      return post({ boughs, bytes: blob.size }, boughs.flatMap((b) => [...b.look, ...b.form].map((a) => a.buffer)));
+    }
     let look: Uint8Array[], form: Uint8Array[];
     if ('leaf' in q) {
       const H = map.height, a = cut(0, 0, H, q.side), gaps = cut(H, 0, H, q.side), f = cut(H * 2, 0, H / 2, q.side / 2), deep = cut(H * 2, H / 2, H / 2, q.side / 2);
       for (let i = 0; i < a.length; i += 4) a[i + 3] = gaps[i + 1];
       // light through, y, depth; x where it is kept best
       for (let i = 0; i < f.length; i += 4) [f[i + 2], f[i + 3]] = [deep[i + 1], f[i + 2]];
-      [look, form] = [sizes(a, q.side, q.blocks, true), sizes(f, q.side / 2, q.blocks)];
+      [look, form] = [sizes(a, q.side, q.blocks, [true, true, true, !q.bare]), sizes(f, q.side / 2, q.blocks)];
     } else {
       const W = map.width, a = cut(0, 0, W, q.side), f = cut(0, W, W, q.side);
       // height goes with the colour, the slopes by themselves

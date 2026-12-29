@@ -15,6 +15,9 @@ const HUGE = 0.66;
 export const flora = {
   uLeafLook: { value: null as THREE.Texture | null },
   uLeafForm: { value: null as THREE.Texture | null },
+  /** boughs of two and four times the width of a shoot, for afar */
+  uBoughLook: { value: null as THREE.Texture | null },
+  uBoughForm: { value: null as THREE.Texture | null },
   uBarkLook: { value: null as THREE.Texture | null },
   uBarkForm: { value: null as THREE.Texture | null },
   /** lists of all shoots, of the points of all branches and of all trees, see `field.ts` */
@@ -134,6 +137,7 @@ const SHOOTS = /* glsl */ `
 uniform float uDeep, uLeft, uGrown, uBare, uBloom;
 uniform vec2 uLeafKind[ 24 ];
 ${SWAY}
+#define AFAR 64.0
 struct Shoot { vec3 root, p, across, along, face, uv, tint; float luck, wide, near, sky; vec4 tau; mat3 turn; vec3 own; Tree tree; float high; };
 Shoot shoot() {
   Shoot s;
@@ -214,8 +218,11 @@ Shoot shoot() {
   vec3 tremble = s.face * gWind * 0.05 * sin( gTime * 3.1 + s.luck * 40.0 + s.root.x ) * y;
   s.p = s.root + ( wideways * ( x - 0.5 ) + upwards * ( y - 0.03 ) + bent + tremble ) * s.wide;
   bool bare = uBare * t.own.z * kind.y > 0.5;
-  float cell = bare ? 3.0 : mod( luck, kind.y > 0.5 ? 3.0 : 4.0 ), flip = mod( floor( luck / 3.0 ), 2.0 );
-  s.uv = vec3( ( vec2( mod( cell, 2.0 ), floor( cell * 0.5 ) ) + mix( vec2( 0.006 ), vec2( 0.994 ), vec2( flip > 0.5 ? 1.0 - x : x, 1.0 - y ) ) ) * 0.5, layer );
+  // where one stands for many it shows a bough, with leaves of their true size
+  float boughs = more * ( 0.8 + 0.4 * fract( luck * 0.37 ) );
+  bool afar = ! candle && boughs > 1.42;
+  float cell = afar ? ( boughs > 2.83 ? 1.0 : 0.0 ) + ( bare ? 2.0 : 0.0 ) : bare ? 3.0 : mod( luck, kind.y > 0.5 ? 3.0 : 4.0 ), flip = mod( floor( luck / 3.0 ), 2.0 );
+  s.uv = vec3( ( vec2( mod( cell, 2.0 ), floor( cell * 0.5 ) ) + mix( vec2( 0.006 ), vec2( 0.994 ), vec2( flip > 0.5 ? 1.0 - x : x, 1.0 - y ) ) ) * 0.5, layer + ( afar ? AFAR : 0.0 ) );
   if ( flip > 0.5 ) s.across = - s.across;
   return s;
 }`;
@@ -271,7 +278,7 @@ void main() {
   // what falls on leaves in the sun goes on from there, half through them, half back: that is what makes the inside of a crown glow
   float clouds = gCloud( s.root.xz );
   vec3 around = ( up * sky + down * below ) * 0.5 + directionalLights[ 0 ].color * clouds * 0.5 * exp( - before * 0.42 );
-  around *= vec3( 0.13, 0.25, 0.04 ) * mix( vec3( 1.0 ), s.tint * vec3( 1.0, 0.75, 1.0 ), uTurn ) * leaves;
+  around *= vec3( 0.18, 0.24, 0.1 ) * mix( vec3( 1.0 ), s.tint * vec3( 1.0, 0.75, 1.0 ), uTurn ) * leaves;
   vFromUp = up * sky + around;
   vFromDown = down * below + around;
   // sun through the crown; sky seen; how far it has turned; luck
@@ -281,10 +288,15 @@ void main() {
 }`;
 
 const LEAF_FRAGMENT = /* glsl */ `
+#ifdef HAZE
+#define CUT 0.04
+#else
+#define CUT 0.5
+#endif
 varying vec3 vUvw, vAcross, vAlong, vFace, vTint, vFromUp, vFromDown;
 varying vec4 vLit;
 varying float vCoarse;
-uniform highp sampler2DArray uLeafLook, uLeafForm;
+uniform highp sampler2DArray uLeafLook, uLeafForm, uBoughLook, uBoughForm;
 uniform float uBare, uBloom;
 #include <common>
 #include <packing>
@@ -295,9 +307,15 @@ uniform float uBare, uBloom;
 #include <lights_lambert_pars_fragment>
 #include <shadowmap_pars_fragment>
 void main() {
-  vec4 look = texture( uLeafLook, vUvw );
-  if ( look.a < 0.5 ) discard;
-  vec4 form = texture( uLeafForm, vUvw );
+  vec4 look, form;
+  vec2 across = dFdx( vUvw.xy ), upwards = dFdy( vUvw.xy );
+  bool afar = vUvw.z > 32.0;
+  vec3 uvw = vec3( vUvw.xy, afar ? vUvw.z - 64.0 : vUvw.z );
+  if ( afar ) look = textureGrad( uBoughLook, uvw, across, upwards );
+  else look = textureGrad( uLeafLook, uvw, across, upwards );
+  if ( look.a < CUT ) discard;
+  if ( afar ) form = textureGrad( uBoughForm, uvw, across, upwards );
+  else form = textureGrad( uLeafForm, uvw, across, upwards );
   vec2 lean = vec2( form.a, form.g ) * 2.0 - 1.0;
   vec3 viewDir = normalize( vViewPosition );
   vec3 normal = normalize( vAcross * lean.x + vAlong * lean.y + vFace * sqrt( max( 0.04, 1.0 - dot( lean, lean ) ) ) );
@@ -310,11 +328,12 @@ void main() {
   vec3 green = look.rgb * mix( vTint, vec3( 1.0 ), vLit.z );
   vec3 leaf = mix( green, vTint * ( 0.16 + grey * 3.8 ), smoothstep( 0.0, 1.0, vLit.z * 1.5 - 0.5 * fract( vLit.w * 7.0 + grey * 3.0 ) ) );
   leaf *= 0.86 + 0.28 * fract( vLit.w * 13.0 );
-  leaf = mix( vec3( dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) ) * vec3( 1.06, 1.0, 0.86 ), leaf, 0.8 ) * mix( 1.0, 1.2, vCoarse );
+  // in photographs of crowns red is 0.5 to 0.8 of green and blue 0.15 to 0.3
+  leaf = mix( vec3( dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) ) * vec3( 1.12, 1.0, 0.72 ), leaf, 0.66 ) * mix( 1.0, 1.2, vCoarse );
   leaf = mix( leaf, look.rgb, wood );
   // veins that are pale in the light are dark against it
-  float petal = step( abs( vUvw.z - uBloom - 0.5 ), 1.0 ), vein = mix( pow( clamp( grey / 0.105, 0.5, 2.0 ), - 1.5 ), 1.0, petal );
-  vec3 through = leaf * vein * mix( mix( vec3( 1.05, 1.3, 0.25 ), vec3( 0.95, 0.85, 0.4 ), vLit.z ), vec3( 0.8, 0.75, 0.75 ), petal ) * ( form.r * form.r ) * 2.0 * ( 1.0 - wood );
+  float petal = step( abs( uvw.z - uBloom - 0.5 ), 1.0 ), vein = mix( pow( clamp( grey / 0.105, 0.5, 2.0 ), - 1.5 ), 1.0, petal );
+  vec3 through = leaf * vein * mix( mix( vec3( 1.25, 1.22, 0.45 ), vec3( 0.95, 0.85, 0.4 ), vLit.z ), vec3( 0.8, 0.75, 0.75 ), petal ) * ( form.r * form.r ) * 2.0 * ( 1.0 - wood );
   if ( under && petal < 0.5 ) leaf = mix( leaf, dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) * vec3( 1.08, 1.12, 0.92 ), 0.4 * ( 1.0 - wood ) ) * mix( 1.15, 1.0, wood );
   vec4 diffuseColor = vec4( leaf, 1.0 );
   vec3 totalEmissiveRadiance = vec3( 0.0 );
@@ -348,6 +367,10 @@ void main() {
   #include <dithering_fragment>
   // no ink round leaves
   gNormalOut.rgb = vec3( 0.5 );
+#ifdef HAZE
+  gl_FragColor.a = look.a;
+  gNormalOut.a = gSunOut.a = 0.0;
+#endif
 }`;
 
 const LEAF_SHADOW_VERTEX = /* glsl */ `
@@ -363,11 +386,17 @@ void main() {
 }`;
 const LEAF_SHADOW_FRAGMENT = /* glsl */ `
 varying vec3 vUvw;
-uniform highp sampler2DArray uLeafLook;
+uniform highp sampler2DArray uLeafLook, uBoughLook;
+uniform float uBare;
 #include <common>
 #include <packing>
 void main() {
-  if ( texture( uLeafLook, vUvw ).a < 0.5 ) discard;
+  vec2 across = dFdx( vUvw.xy ), upwards = dFdy( vUvw.xy );
+  float a;
+  if ( vUvw.z > 32.0 ) a = textureGrad( uBoughLook, vec3( vUvw.xy, vUvw.z - 64.0 ), across, upwards ).a;
+  else a = textureGrad( uLeafLook, vUvw, across, upwards ).a;
+  // bare twigs are thinner than the dots of the map
+  if ( a < mix( 0.5, 0.22, uBare ) ) discard;
   gl_FragColor = packDepthToRGBA( gl_FragCoord.z );
 }`;
 
@@ -392,7 +421,7 @@ Point point( int i ) {
   return p;
 }
 /** skin: way round, metres along, thickness, metres round; front: how a ribbon that faces the eye bulges towards it */
-struct Bough { vec3 p, n, front, foot, own; vec2 bark; vec4 skin; float sky, round_, high; Tree tree; };
+struct Bough { vec3 p, n, front, foot, own; vec2 bark; vec4 skin; float sky, round_, high, solid; Tree tree; };
 bool bough( out Bough b ) {
   int id;
   vec2 corner;
@@ -425,11 +454,19 @@ bool bough( out Bough b ) {
   b.high = at.y;
   float r = mix( a.r, z.r, s ), far = mix( a.far, z.far, s );
   b.sky = mix( a.sky, z.sky, s );
+  b.solid = 1.0;
   float swell = a.trunk ? exp( - max( 0.0, at.y ) / ( 0.14 + a.thick * 0.6 ) ) : 0.0, turn = a.thick * 91.0;
   b.skin = vec4( 0.0, far, r, a.thick * 6.283 );
   if ( PATTERN.y < 1.5 ) {
     vec3 p = ( m * vec4( at, 1.0 ) ).xyz + sway( at * t.scale, b.foot ), look = lookFrom( p ), side = normalize( cross( mat3( m ) * along, look ) );
-    float x = corner.x * 2.0 - 1.0, wide = max( r * ( 1.0 + swell * 0.5 ) * ( t.scale.x + t.scale.z ) * 0.5, 0.35 / denseAt( p ) );
+    float x = corner.x * 2.0 - 1.0, true_ = r * ( 1.0 + swell * 0.5 ) * ( t.scale.x + t.scale.z ) * 0.5;
+#ifdef HAZE
+    // thinner than a dot: a dot wide, and so much of it as there is
+    float wide = max( true_, 0.6 / denseAt( p ) );
+    b.solid = true_ / wide;
+#else
+    float wide = max( true_, 0.35 / denseAt( p ) );
+#endif
     b.p = p + side * x * wide;
     b.n = side * x;
     b.front = normalize( cross( side, mat3( m ) * along ) );
@@ -457,7 +494,7 @@ bool bough( out Bough b ) {
 const WOOD_VERTEX = /* glsl */ `
 varying vec3 vViewPosition, vNormal, vFront, vFromUp, vFromDown;
 varying vec4 vSkin, vLit;
-varying float vCoarse, vRound, vTone, vLayer;
+varying float vCoarse, vRound, vTone, vLayer, vSolid;
 #include <common>
 #include <fog_pars_vertex>
 #include <lights_pars_begin>
@@ -478,6 +515,7 @@ void main() {
   vNormal = eye * b.n;
   vFront = eye * b.front;
   vRound = b.round_;
+  vSolid = b.solid;
   vTone = b.bark.x;
   vLayer = b.bark.y;
   vec2 size = uBarkSize[ int( vLayer + 0.5 ) ];
@@ -500,7 +538,7 @@ void main() {
 const WOOD_FRAGMENT = /* glsl */ `
 varying vec3 vNormal, vFront, vFromUp, vFromDown;
 varying vec4 vSkin, vLit;
-varying float vCoarse, vRound, vTone, vLayer;
+varying float vCoarse, vRound, vTone, vLayer, vSolid;
 uniform highp sampler2DArray uBarkLook, uBarkForm;
 #include <common>
 #include <packing>
@@ -553,6 +591,10 @@ void main() {
   #include <fog_fragment>
   #include <dithering_fragment>
   gNormalOut.rgb = vec3( 0.5 );
+#ifdef HAZE
+  gl_FragColor.a = vSolid;
+  gNormalOut.a = gSunOut.a = 0.0;
+#endif
 }`;
 const WOOD_SHADOW_VERTEX = /* glsl */ `
 #include <common>
@@ -567,25 +609,28 @@ const WOOD_SHADOW_FRAGMENT = /* glsl */ `
 #include <packing>
 void main() { gl_FragColor = packDepthToRGBA( gl_FragCoord.z ); }`;
 
+/** what is thinner than a dot of the picture: drawn over what lies behind it with the share of the dot it takes up */
+const HAZY = { defines: { G_CROWN: '', HAZE: '' }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } as const;
+
 type List = { value: THREE.DataTexture | null };
 /** `live`, `cast`: what is to be drawn of the trees, in the picture and in the shadows */
-export interface Skin { mat: THREE.ShaderMaterial; shadow: THREE.ShaderMaterial; live: List; cast: List }
+export interface Skin { mat: THREE.ShaderMaterial; /** for bare twigs from afar */ haze: THREE.ShaderMaterial; shadow: THREE.ShaderMaterial; live: List; cast: List }
 const skin = (name: string, own: Record<string, { value: unknown }>, [live, cast]: [List, List], vertexShader: string, fragmentShader: string, side: THREE.Side, vertexShadow: string, fragmentShadow: string): Skin => {
   const lists = { uShoots: flora.uShoots, uPoints: flora.uPoints, uTrees: flora.uTrees, uAmbient: flora.uAmbient };
   // G_CROWN: shades itself, corners and all
-  const mat = new THREE.ShaderMaterial({ name, defines: { G_CROWN: '' }, vertexShader, fragmentShader, side, lights: true, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...own, ...lists, uDeep: flora.uDeep } });
+  const make = (more: THREE.ShaderMaterialParameters) => new THREE.ShaderMaterial({ name, ...more, vertexShader, fragmentShader, side, lights: true, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...own, ...lists, uDeep: flora.uDeep } });
   const shadow = new THREE.ShaderMaterial({ name: `${name} shadow`, vertexShader: vertexShadow, fragmentShader: fragmentShadow, side: THREE.DoubleSide, uniforms: { ...own, ...lists } });
-  // the constructor copies nothing, but these are to be one with the lists
-  mat.uniforms.uList = live;
+  const mat = make({ defines: { G_CROWN: '' } }), haze = make(HAZY);
+  mat.uniforms.uList = haze.uniforms.uList = live;
   shadow.uniforms.uList = cast;
-  mark(mat, 'G_CLEAN');
-  return { mat, shadow, live, cast };
+  for (const m of [mat, haze]) mark(m, 'G_CLEAN');
+  return { mat, haze, shadow, live, cast };
 };
 /** leaves and bark of all trees */
 export const skins = (year: Year): { leaf: Skin; wood: Skin } => {
   const lists: [List, List] = [{ value: null }, { value: null }];
   return {
-    leaf: skin('leaves', { ...year, uLeafKind: flora.uLeafKind, uBloom: flora.uBloom, uLeafLook: flora.uLeafLook, uLeafForm: flora.uLeafForm }, lists, LEAF_VERTEX, LEAF_FRAGMENT, THREE.DoubleSide, LEAF_SHADOW_VERTEX, LEAF_SHADOW_FRAGMENT),
+    leaf: skin('leaves', { ...year, uLeafKind: flora.uLeafKind, uBloom: flora.uBloom, uLeafLook: flora.uLeafLook, uLeafForm: flora.uLeafForm, uBoughLook: flora.uBoughLook, uBoughForm: flora.uBoughForm }, lists, LEAF_VERTEX, LEAF_FRAGMENT, THREE.DoubleSide, LEAF_SHADOW_VERTEX, LEAF_SHADOW_FRAGMENT),
     wood: skin('bark', { uLeft: year.uLeft, uBare: year.uBare, uBarkLook: flora.uBarkLook, uBarkForm: flora.uBarkForm, uBarkSize: flora.uBarkSize }, lists, WOOD_VERTEX, WOOD_FRAGMENT, THREE.DoubleSide, WOOD_SHADOW_VERTEX, WOOD_SHADOW_FRAGMENT),
   };
 };
