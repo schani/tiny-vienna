@@ -377,7 +377,8 @@ void main() { gl_FragColor = packDepthToRGBA( gl_FragCoord.z ); }`;
 
 export interface Skin { mat: THREE.ShaderMaterial; shadow: THREE.ShaderMaterial }
 const skin = (name: string, own: Record<string, { value: unknown }>, vertexShader: string, fragmentShader: string, side: THREE.Side, vertexShadow: string, fragmentShadow: string): Skin => {
-  const mat = new THREE.ShaderMaterial({ name, vertexShader, fragmentShader, side, lights: true, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...own, uTall: { value: 1000 }, uFew: { value: FEW }, uDeep: flora.uDeep } });
+  // G_CROWN: shades itself, corners and all
+  const mat = new THREE.ShaderMaterial({ name, defines: { G_CROWN: '' }, vertexShader, fragmentShader, side, lights: true, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...own, uTall: { value: 1000 }, uFew: { value: FEW }, uDeep: flora.uDeep } });
   const shadow = new THREE.ShaderMaterial({ name: `${name} shadow`, vertexShader: vertexShadow, fragmentShader: fragmentShadow, side: THREE.DoubleSide, uniforms: { ...own, uTall: { value: 4096 }, uFew: { value: FEW_SHADED } } });
   mark(mat, 'G_CLEAN');
   return { mat, shadow };
