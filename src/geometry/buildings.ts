@@ -1911,35 +1911,42 @@ export function buildBuildings(
     }
 
     const numbers = numbersByBuilding.get(b.id) ?? [];
-    const bare = roofs?.models.has(keys[bIdx]) ? FRONTS.get(b.id)?.bare?.map(toRing) : undefined;
+    const bare = roofs?.models.has(keys[bIdx]) ? FRONTS.get(b.id)?.bare : undefined;
     for (const [e, [street, kind]] of streetEdges) {
-      if (bare?.includes(e)) continue;
+      if (bare?.some((o) => typeof o === 'number' && toRing(o) === e)) continue;
       const pois = (poisByBuilding.get(b.id) ?? [])
         .map((poi) => ({ poi, ...at(poi.e, poi.t) }))
         .filter((p) => p.e === e)
         .map(({ poi, s }) => ({ poi, s }));
       if (archetype === 'historic_stone' && !pois.length) continue;
       const hn = numbers.find((x) => toRing(x.e) === e) ?? (portal?.e === e ? numbers[0] : undefined);
-      const [ax, az] = ring[e];
-      const [bx, bz] = ring[(e + 1) % n];
-      shopJobs.push({
-        bIdx,
-        ax,
-        az,
-        bx,
-        bz,
-        street,
-        roadKind: kind,
-        archetype,
-        gfTop,
-        hash: bHash + e * 31,
-        pois,
-        portalS: portal && portal.e === e ? portal.s : null,
-        houseNumber: portal && portal.e === e && hn ? hn.hn : '',
-        wallCol,
-        arched: arch ?? (gfTop >= 6 && (archetype === 'palais' || archetype === 'gruenderzeit') && bHash % 2 === 0),
-        ...(b.id === 'r2474079' ? RIBBON_BASE : {}),
-        ...(gaps ? { blocked: stretches(ring[e], ring[(e + 1) % n], gaps) } : {}),
+      // the end of the edge is its left one from the street; what pieces of a front draw themselves is cut out
+      const [A, B] = [ring[e], ring[(e + 1) % n]], L = edgeLen(e), cuts = (bare ?? []).flatMap((o) => (typeof o !== 'number' && toRing(o[0]) === e ? [[o[1], o[2]]] : [])).sort((p, q) => p[0] - q[0]);
+      const left = [0, ...cuts.map((c) => c[1])], right = [...cuts.map((c) => c[0]), L];
+      const from = (l: number): Pt2 => (l <= 0 ? B : l >= L ? A : [B[0] + ((A[0] - B[0]) * l) / L, B[1] + ((A[1] - B[1]) * l) / L]);
+      left.forEach((l, k) => {
+        const r = right[k];
+        if (r - l < 0.05) return;
+        const on = (s: number) => !cuts.length || (L - s >= l && L - s <= r), [p, q] = [from(r), from(l)], own = portal && portal.e === e && on(portal.s) ? portal.s - (L - r) : null;
+        shopJobs.push({
+          bIdx,
+          ax: p[0],
+          az: p[1],
+          bx: q[0],
+          bz: q[1],
+          street,
+          roadKind: kind,
+          archetype,
+          gfTop,
+          hash: bHash + e * 31,
+          pois: pois.filter((o) => on(o.s)).map(({ poi, s }) => ({ poi, s: s - (L - r) })),
+          portalS: own,
+          houseNumber: own !== null && hn ? hn.hn : '',
+          wallCol,
+          arched: arch ?? (gfTop >= 6 && (archetype === 'palais' || archetype === 'gruenderzeit') && bHash % 2 === 0),
+          ...(b.id === 'r2474079' ? RIBBON_BASE : {}),
+          ...(gaps ? { blocked: stretches(p, q, gaps) } : {}),
+        });
       });
     }
   };
