@@ -1,0 +1,74 @@
+{
+  "title": "Hohe Brücke",
+  "kicker": "Tiefer Graben · 1903/04",
+  "about": "A bridge has carried the Wipplingerstrasse over the Tiefer Graben since the Middle Ages; the ditch was once the bed of a stream. The present one, of iron and stone in the forms of the Jugendstil, was designed by the architect Josef Hackhofer and the engineer Karl Christl. Stairs lead from the lower street up to the pavement.",
+  "at": [
+    -104,
+    -739
+  ],
+  "reach": 30,
+  "replaces": [],
+  "view": {
+    "x": -104,
+    "z": -739,
+    "zoom": 5,
+    "azimuth": 200,
+    "tilt": 35
+  },
+  "cuts": [
+    [
+      [
+        -115.58,
+        -757.34
+      ],
+      [
+        -104.32,
+        -749.72
+      ],
+      [
+        -94.35,
+        -761.53
+      ],
+      [
+        -82.26,
+        -753.08
+      ],
+      [
+        -91.91,
+        -741.47
+      ],
+      [
+        -82.83,
+        -735.25
+      ],
+      [
+        -92.46,
+        -721.48
+      ],
+      [
+        -102.79,
+        -728.51
+      ],
+      [
+        -113.77,
+        -716.55
+      ],
+      [
+        -126.07,
+        -725.14
+      ],
+      [
+        -116.92,
+        -735.1
+      ],
+      [
+        -117.44,
+        -738.45
+      ],
+      [
+        -125.23,
+        -743.53
+      ]
+    ]
+  ]
+}

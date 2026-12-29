@@ -1,0 +1,9 @@
+{
+  "title": "Bürgerliches Zeughaus and Central Fire Station",
+  "kicker": "Anton Ospel, 1731–1732",
+  "about": "The armoury of Vienna's citizens got its present front in 1731 and 1732 from Anton Ospel; Lorenzo Mattielli carved the arms, the eagle and the figures holding up a gilded globe. The fire brigade has its headquarters in the house and next door.",
+  "at": [-139, -636],
+  "reach": 52,
+  "replaces": ["context-1701", "context-2088", "context-2081", "context-879"],
+  "view": { "x": -138, "z": -632, "zoom": 3.6, "azimuth": 318, "tilt": 36 }
+}

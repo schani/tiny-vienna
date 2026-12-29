@@ -1,0 +1,53 @@
+[
+ {
+  "id": "alte-post-heiliger-nord",
+  "subject": "Saint in the niche of the left (northern) pier of St. Barbara, not identified",
+  "sculptor": "unknown",
+  "x": 665.07,
+  "z": -395.65,
+  "y": 19.7,
+  "yaw": 276,
+  "height": 2.1,
+  "material": "stone",
+  "photos": [
+   "wien---barbarakirche.jpg",
+   "wien-innere-stadt---postgasse---barbarakirche.jpg",
+   "wien---baukomplex-postgasse-8-10-12.jpg"
+  ],
+  "note": "Stands on the modelled drop-shaped console in front of the ochre niche; photographs show it only small and from far below."
+ },
+ {
+  "id": "alte-post-heiliger-sued",
+  "subject": "Saint in the niche of the right (southern) pier of St. Barbara, not identified",
+  "sculptor": "unknown",
+  "x": 665.96,
+  "z": -387.58,
+  "y": 19.7,
+  "yaw": 276,
+  "height": 2.1,
+  "material": "stone",
+  "photos": [
+   "wien---barbarakirche.jpg",
+   "wien-innere-stadt---postgasse---barbarakirche.jpg",
+   "wien---baukomplex-postgasse-8-10-12.jpg"
+  ],
+  "note": "Counterpart of alte-post-heiliger-nord."
+ },
+ {
+  "id": "alte-post-iwan-franko",
+  "subject": "Bust of the writer Ivan Franko",
+  "sculptor": "unknown",
+  "x": 667.63,
+  "z": -385.38,
+  "y": 2.95,
+  "yaw": 280,
+  "height": 0.7,
+  "material": "bronze",
+  "photos": [
+   "wien---barbarakirche.jpg",
+   "wien-innere-stadt---postgasse---barbarakirche.jpg",
+   "wien---baukomplex-postgasse-8-10-12.jpg"
+  ],
+  "note": "On the modelled column of red granite beside the church; name after press reports on the monument in the Postgasse, height and position estimated from the photograph."
+ }
+]

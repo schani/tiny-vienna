@@ -1,0 +1,158 @@
+import type { Pt2 } from '../../../types';
+import { Part, type Mat, type V3 } from '../../heroes/iconicKit';
+import { smooth, strip } from '../../heroes/palaceKit';
+import { bend, DEEP, DULL, IRON, MARBLE, rivet } from './iron';
+import { HALF, NF, SF, SPRING } from './plan';
+
+/**
+ * Passage below the bridge, drawn round x 0 with z as on the plan: corrugated sheets between curved ribs, a fluted frieze, marble strips and
+ * niches above a dark band, roller shutters of the old shops below.
+ */
+const LEN = SF - NF;
+const [WIDE, SLIM] = [1.9, (LEN - 4 * 1.9) / 5];
+/** edges of the bays from the south: slim, wide, slim … */
+const EDGE = Array.from({ length: 10 }, (_, i) => SF - Math.ceil(i / 2) * SLIM - Math.floor(i / 2) * WIDE);
+/** angles where the marble ends and where the corrugated sheet begins */
+const [A1, A2] = [0.62, 0.78];
+const SHUT: Mat = '#8f8c7c';
+const SHADE = 0.86;
+
+/** a surface over [angle or height, z], seen from within */
+function skin(p: Part, m: Mat, at: (i: number) => Pt2, n: number, z0: number, z1: number, s: 1 | -1, light = SHADE) {
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [at(i), at(i + 1)];
+    const [q0, q1, q2, q3]: V3[] = [[s * a[0], a[1], z0], [s * a[0], a[1], z1], [s * b[0], b[1], z1], [s * b[0], b[1], z0]];
+    if (s > 0) p.quad(m, q0, q1, q2, q3, light);
+    else p.quad(m, q1, q0, q3, q2, light);
+  }
+}
+/** box between two depths on the wall of side s: `x` counts inwards from the wall line of the shops */
+const FACE = HALF - 0.46;
+const wallBox = (p: Part, m: Mat, s: 1 | -1, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>
+  p.box(m, Math.min(s * (FACE - x0), s * (FACE - x1)), Math.max(s * (FACE - x0), s * (FACE - x1)), y0, y1, Math.min(z0, z1), Math.max(z0, z1), true);
+
+/** curved rib of angle section */
+function rib(p: Part, z: number, w: number, d: number, a0: number, a1: number, n: number) {
+  p.curve(() => {
+    for (let i = 0; i < n; i++) {
+      const [s, e] = [i, i + 1].map((k) => a0 + ((a1 - a0) * k) / n);
+      const [i0, i1, o0, o1] = [bend(s, -d), bend(e, -d), bend(s, 0.06), bend(e, 0.06)];
+      const [l, r] = [z - w / 2, z + w / 2];
+      p.quad(IRON, [...i0, l], [...i0, r], [...i1, r], [...i1, l], 0.95);
+      p.quad(IRON, [...o0, r], [...o1, r], [...i1, r], [...i0, r], 0.9);
+      p.quad(IRON, [...i0, l], [...i1, l], [...o1, l], [...o0, l], 0.9);
+    }
+  });
+}
+
+export function vault(p: Part, floor: number) {
+  // corrugated sheet, its waves along the street
+  const waves = 78;
+  const at = (i: number): Pt2 => bend(A2 + ((Math.PI - 2 * A2) * i) / (waves * 4), [0, 0.022, 0.03, 0.022][i % 4]);
+  p.curve(() => { for (let k = 0; k < 5; k++) skin(p, DULL, at, waves * 4, NF + (LEN * k) / 5, NF + (LEN * (k + 1)) / 5, 1, 0.9); });
+  // every rib of the shops goes over the whole vault; those at the fronts are double
+  EDGE.forEach((z, i) => {
+    const end = i === 0 || i === 9;
+    rib(p, z + (i === 0 ? -0.05 : i === 9 ? 0.05 : 0), 0.09, 0.13, 0, end ? Math.PI : A2, end ? 60 : 14);
+    if (!end) rib(p, z, 0.09, 0.13, Math.PI - A2, Math.PI, 14);
+    if (!end && i % 2) rib(p, z, 0.12, 0.15, A2, Math.PI - A2, 44);
+    if (!end && i % 2) for (const s of [1, -1]) for (let k = 0; k < 6; k++) {
+      // small lobes where the ribs cross the frieze
+      const [x, y] = bend(A2 + 0.02 + k * 0.022, -0.1);
+      p.ball(IRON, [s * x, y, z + (k % 2 ? 0.08 : -0.08) * (1 - k * 0.14)], [0.03, 0.03, 0.045], 6);
+    }
+  });
+  for (const s of [1, -1] as const) {
+    // fluted frieze between two rolls
+    const n = Math.round(LEN / 0.105);
+    p.curve(() => {
+      for (let i = 0; i < n * 4; i++) {
+        const q = (k: number): [number, number] => [NF + (LEN * k) / (n * 4), [-0.05, -0.02, 0, -0.02][k % 4]];
+        const [[z0, d0], [z1, d1]] = [q(i), q(i + 1)];
+        for (let j = 0; j < 2; j++) {
+          const [a, b] = [A1 + ((A2 - A1) * j) / 2, A1 + ((A2 - A1) * (j + 1)) / 2];
+          const f = (t: number, d: number, z: number): V3 => { const [x, y] = bend(t, d); return [s * x, y, z]; };
+          if (s > 0) p.quad(DULL, f(a, d0, z0), f(a, d1, z1), f(b, d1, z1), f(b, d0, z0), 0.93);
+          else p.quad(DULL, f(a, d1, z1), f(a, d0, z0), f(b, d0, z0), f(b, d1, z1), 0.93);
+        }
+      }
+    });
+    for (const [a, r] of [[A1, 0.055], [A2, 0.045]]) {
+      const [x, y] = bend(a, -0.03);
+      p.limb(IRON, [s * x, y, NF], [s * x, y, SF], r, r, 8);
+      for (let i = 0; i < n; i += 2) p.ball(IRON, [s * bend(a - 0.028, -0.05)[0], bend(a - 0.028, -0.05)[1], NF + ((i + 0.5) * LEN) / n], 0.028, 5);
+    }
+    // marble strips of three slabs between two ribs, and niches with a blind arch at their back
+    for (let i = 0; i < 9; i++) {
+      const [z1, z0] = [EDGE[i], EDGE[i + 1]];
+      if (i % 2 === 0) {
+        for (let k = 0; k < 4; k++) {
+          const [a, b] = [(A1 * k) / 4 + (k ? 0.004 : 0), (A1 * (k + 1)) / 4 - 0.004];
+          skin(p, MARBLE, (j) => bend(a + ((b - a) * j) / 3), 3, z0, z1, s, 0.93 + 0.04 * ((i + k) % 2));
+        }
+        skin(p, DEEP, (j) => bend((A1 * j) / 8, 0.02), 8, z0, z1, s);
+        continue;
+      }
+      const lid = 0.46;
+      skin(p, MARBLE, (j) => bend(lid - 0.012 + ((A1 - lid + 0.012) * j) / 2), 2, z0, z1, s, 0.95);
+      const [lx, ly] = bend(lid);
+      p.box(IRON, s * lx - 0.035, s * lx + 0.035, ly - 0.03, ly + 0.03, z0, z1, true);
+      const [bx, by] = [HALF - 0.04, SPRING + 0.95];
+      // sloping lid, back, cheeks
+      const v = (x: number, y: number, z: number): V3 => [s * x, y, z];
+      const face = (m: Mat, a: V3, b: V3, c: V3, d: V3, l: number) => (s > 0 ? p.quad(m, a, b, c, d, l) : p.quad(m, b, a, d, c, l));
+      face('#a9a493', v(bx, by, z0), v(bx, by, z1), v(lx, ly, z1), v(lx, ly, z0), 0.8);
+      const wall: Mat = 'slab#a39c8c';
+      face(wall, v(bx, SPRING - 0.05, z0), v(bx, SPRING - 0.05, z1), v(bx, by, z1), v(bx, by, z0), 0.82);
+      for (const [z, e] of [[z0, 1], [z1, -1]]) {
+        const c: V3[] = [v(bx, SPRING, z), v(FACE + 0.02, SPRING, z), v(bend(0.2)[0], bend(0.2)[1], z), v(bend(0.33)[0], bend(0.33)[1], z), v(lx, ly, z), v(bx, by, z)];
+        for (let k = 1; k + 1 < c.length; k++) s * e > 0 ? p.tri('#a9a493', c[0], c[k + 1], c[k], 0.85) : p.tri('#a9a493', c[0], c[k], c[k + 1], 0.85);
+      }
+      const b = new Part();
+      const [w, h] = [WIDE - 0.36, 0.62];
+      const arch: Pt2[] = [[-w / 2, 0.02], [w / 2, 0.02], [w / 2, h], ...Array.from({ length: 9 }, (_, k): Pt2 => [(w / 2) * Math.cos((k / 8) * Math.PI), h + 0.2 * Math.sin((k / 8) * Math.PI)]), [-w / 2, h]];
+      strip(b, wall, [arch[0], ...arch.slice(3).reverse().slice(0), arch[1]].filter((_, k, l) => k === 0 || k === l.length - 1 || true), Array(arch.length - 1).fill(0.09), 0, 0.05);
+      p.add(b, s * bx, SPRING, (z0 + z1) / 2, s > 0 ? -Math.PI / 2 : Math.PI / 2);
+      // lamp of the shop in front of it
+      p.box('#8c8a7a', s * (FACE - 0.12) - 0.05, s * (FACE - 0.12) + 0.05, SPRING + 0.02, SPRING + 0.09, (z0 + z1) / 2 - 0.13, (z0 + z1) / 2 + 0.13, true);
+    }
+    // main cornice, dark band with small posts, second cornice
+    [[0.05, -0.1, -0.06], [0.16, -0.06, -0.02], [0.2, -0.02, 0.02]].forEach(([d, a, b]) => wallBox(p, IRON, s, -0.4, d, SPRING + a, SPRING + b, NF, SF));
+    for (let i = 0; i < 120; i++) wallBox(p, IRON, s, 0.05, 0.09, SPRING - 0.14, SPRING - 0.1, NF + (i + 0.25) * (LEN / 120), NF + (i + 0.75) * (LEN / 120));
+    wallBox(p, '#56605f', s, -0.3, 0, SPRING - 0.52, SPRING - 0.1, NF, SF);
+    [[0.06, -0.6, -0.56], [0.1, -0.56, -0.51]].forEach(([d, a, b]) => wallBox(p, IRON, s, -0.3, d, SPRING + a, SPRING + b, NF, SF));
+    wallBox(p, DEEP, s, -0.3, -0.1, floor, SPRING - 0.55, NF, SF);
+    wallBox(p, '#8a867c', s, -0.3, 0.05, floor, floor + 0.42, NF, SF);
+    EDGE.forEach((z, i) => {
+      const [z0, z1] = i === 0 ? [SF - 0.08, SF] : i === 9 ? [NF, NF + 0.08] : [z - 0.04, z + 0.04];
+      wallBox(p, IRON, s, -0.1, 0.06, floor + 0.4, SPRING - 0.1, z0, z1);
+      for (const y of [SPRING - 0.46, SPRING - 0.17]) p.add(turned(rivetPart(), s), s * (FACE - 0.06), y, (z0 + z1) / 2);
+    });
+    // roller shutters: slats all the way, with a bottom bar; above the slim ones a small marble field between drooping stems
+    for (let i = 0; i < 9; i++) {
+      const [z1, z0] = [EDGE[i] - 0.04, EDGE[i + 1] + 0.04];
+      const slim = i % 2 === 0;
+      const top = SPRING - 0.6 - (slim ? 0.86 : 0);
+      const k = Math.round((top - floor - 0.55) / 0.052);
+      const line = (j: number): Pt2 => [FACE + 0.06 - (j % 2 ? 0.014 : 0), floor + 0.55 + ((top - floor - 0.55) * j) / (k * 2)];
+      skin(p, SHUT, line, k * 2, z0, z1, s, 0.94);
+      wallBox(p, SHUT, s, -0.08, -0.03, floor + 0.42, floor + 0.56, z0, z1);
+      wallBox(p, DULL, s, -0.06, 0, floor + 0.44, floor + 0.47, z0, z1);
+      if (!slim) {
+        wallBox(p, '#5b5b52', s, -0.04, -0.02, floor + 1.25, floor + 1.3, (z0 + z1) / 2 - 0.08, (z0 + z1) / 2 + 0.08);
+        continue;
+      }
+      const q = new Part();
+      const w = z1 - z0;
+      q.box(DULL, -w / 2, w / 2, 0, 0.86, -0.05, 0.02);
+      q.box('marble#d3cfb4', -w / 2 + 0.1, w / 2 - 0.1, 0.1, 0.8, 0.02, 0.035);
+      for (const e of [-1, 1]) {
+        strip(q, IRON, smooth([[e * (w / 2 - 0.1), 0.84], [e * (w / 2 - 0.05), 0.6], [e * (w / 2 - 0.09), 0.3], [e * (w / 2 - 0.05), 0.02]], 5), Array.from({ length: 16 }, (_, j) => 0.05 - 0.002 * j), 0.02, 0.04);
+        for (const y of [0.72, 0.62, 0.52]) q.ball(IRON, [e * (w / 2 - 0.12), y, 0.05], [0.022, 0.035, 0.02], 6);
+      }
+      p.add(q, s * FACE, top, (z0 + z1) / 2, s > 0 ? -Math.PI / 2 : Math.PI / 2);
+    }
+  }
+}
+const rivetPart = () => { const q = new Part(); rivet(q, IRON, 0, 0, 0, 0.02); return q; };
+const turned = (q: Part, s: 1 | -1) => { const r = new Part(); r.add(q, 0, 0, 0, s > 0 ? -Math.PI / 2 : Math.PI / 2); return r; };

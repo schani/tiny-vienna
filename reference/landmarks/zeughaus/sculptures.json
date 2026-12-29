@@ -1,0 +1,98 @@
+[
+ {
+  "id": "zeughaus-weltkugel",
+  "subject": "Two figures (called Constancy and Strength) holding up a gilded globe with a sun",
+  "sculptor": "Lorenzo Mattielli",
+  "x": -134.01,
+  "z": -633.59,
+  "y": 20.84,
+  "yaw": 318,
+  "height": 5.0,
+  "material": "stone, globe gilded",
+  "photos": [
+   "20250503-b-rgerliches-zeughaus-vienna.jpg",
+   "am-hof-10-img-5648.jpg",
+   "am-hof-10-img-5653.jpg",
+   "am-hof-10-img-5655.jpg",
+   "am-hof-9-10-img-6267.jpg",
+   "am-hof-9-img-5636.jpg",
+   "zentralfeuerwache-am-hof-02.jpg",
+   "wienmuseum-146989.jpg",
+   "wienmuseum-548038.jpg",
+   "wienmuseum-635597.jpg"
+  ],
+  "note": "Stands on the attic pedestal; pedestal with inscription is modelled, group and globe are not. Height estimated on the frontal photograph."
+ },
+ {
+  "id": "zeughaus-trophaee-links",
+  "subject": "Trophy of armour, left side of the attic",
+  "sculptor": "Lorenzo Mattielli (workshop)",
+  "x": -138.09,
+  "z": -636.98,
+  "y": 18.7,
+  "yaw": 318,
+  "height": 3.1,
+  "material": "stone",
+  "photos": [
+   "20250503-b-rgerliches-zeughaus-vienna.jpg",
+   "am-hof-10-img-5648.jpg",
+   "am-hof-10-img-5653.jpg",
+   "am-hof-10-img-5655.jpg",
+   "am-hof-9-10-img-6267.jpg",
+   "am-hof-9-img-5636.jpg",
+   "zentralfeuerwache-am-hof-02.jpg",
+   "wienmuseum-146989.jpg",
+   "wienmuseum-548038.jpg",
+   "wienmuseum-635597.jpg"
+  ],
+  "note": "On the left side pedestal; height estimated on the frontal photograph."
+ },
+ {
+  "id": "zeughaus-trophaee-rechts",
+  "subject": "Trophy of armour, right side of the attic",
+  "sculptor": "Lorenzo Mattielli (workshop)",
+  "x": -130.15,
+  "z": -629.88,
+  "y": 18.7,
+  "yaw": 318,
+  "height": 3.1,
+  "material": "stone",
+  "photos": [
+   "20250503-b-rgerliches-zeughaus-vienna.jpg",
+   "am-hof-10-img-5648.jpg",
+   "am-hof-10-img-5653.jpg",
+   "am-hof-10-img-5655.jpg",
+   "am-hof-9-10-img-6267.jpg",
+   "am-hof-9-img-5636.jpg",
+   "zentralfeuerwache-am-hof-02.jpg",
+   "wienmuseum-146989.jpg",
+   "wienmuseum-548038.jpg",
+   "wienmuseum-635597.jpg"
+  ],
+  "note": "On the right side pedestal; height estimated on the frontal photograph."
+ },
+ {
+  "id": "zeughaus-nischenfigur",
+  "subject": "Figure in the corner niche of the fire station, subject not identified",
+  "sculptor": "unknown",
+  "x": -162.13,
+  "z": -613.48,
+  "y": 6.35,
+  "yaw": 48,
+  "height": 2.3,
+  "material": "stone",
+  "photos": [
+   "20250503-b-rgerliches-zeughaus-vienna.jpg",
+   "am-hof-10-img-5648.jpg",
+   "am-hof-10-img-5653.jpg",
+   "am-hof-10-img-5655.jpg",
+   "am-hof-9-10-img-6267.jpg",
+   "am-hof-9-img-5636.jpg",
+   "zentralfeuerwache-am-hof-02.jpg",
+   "wienmuseum-146989.jpg",
+   "wienmuseum-548038.jpg",
+   "wienmuseum-635597.jpg"
+  ],
+  "note": "Niche in the long front of Am Hof 9 near its southern corner; the photographs do not show whom it represents."
+ }
+]
