@@ -12,10 +12,12 @@ import { correct } from './corrections';
 import { openCover } from './cover';
 import { tagMesh } from './cutaway';
 import { indexFootprints, type Footprints } from './footprints';
-import { buildGround } from './ground';
+import { buildFurniture, buildGround } from './ground';
 import { buildHero } from './heroWorks';
 import { buildHeroShopfronts } from './heroShopfronts';
 import { openRoofs, recordsOf, type ContextMeta } from './houseWorks';
+import type { WalkCells } from './life/grid';
+import { buildWalkMap, type RoadsDetailLite } from './life/walkmap';
 import { mergeStatic } from './mergeStatic';
 import { pack, type Parcel } from './parcel';
 import type { Roofs } from './roofModel';
@@ -32,7 +34,7 @@ import { buildingBase, drape, groundHeight, raiseBuildings, setRelief, type Reli
  */
 
 /** the files from public/data as they came */
-export type FileName = 'city' | 'shops' | 'streetscape' | 'roads' | 'meta' | 'facades' | 'roofs' | 'ridges' | 'cover';
+export type FileName = 'city' | 'shops' | 'streetscape' | 'roads' | 'meta' | 'facades' | 'roofs' | 'ridges' | 'cover' | 'traffic' | 'statues';
 export type Files = Record<FileName, Blob | null>;
 
 /** what the page has found out about the city */
@@ -55,7 +57,11 @@ export type Work =
   | { kind: 'landmark'; id: string; replaces: string[] }
   /** the pictures all houses share, the stands and the shops in landmarks */
   | { kind: 'shops'; id: string }
-  | { kind: 'ground'; id: string };
+  | { kind: 'ground'; id: string }
+  /** what stands in the streets */
+  | { kind: 'furniture'; id: string }
+  /** where one can walk, see life/walkmap.ts */
+  | { kind: 'walk'; id: string };
 
 /** Part of the city whose fine shapes come and go together. */
 export interface PieceNote { key: string; box: [x0: number, z0: number, x1: number, z1: number]; bytes: number }
@@ -75,6 +81,7 @@ export interface Built {
   chairs: StreetscapeResult['chairs'];
   /** records a landmark says it replaces */
   replaced: string[];
+  walk: WalkCells | null;
 }
 /** the fine shapes of a piece, in the order of the meshes that name it */
 export type Fine = Welded[];
@@ -87,15 +94,15 @@ export const SQUARE = 256;
 interface Open { data: CityData; records: BuildingRecord[]; buildings: BuildingRecord[]; footprints: Footprints; roofs: Roofs | null; roads: RoadsDetail | null; shops: ShopData; facades: Record<string, FacadeRecord>; number: Map<BuildingRecord, number> }
 
 export class Workshop {
-  private city: Promise<Open>;
+  private city: Promise<Open> | null = null;
   private site!: Site;
   private readonly told: Promise<void>;
   private tell!: () => void;
 
   /** `around`: only the houses near a place, see main.ts */
-  constructor(files: Files, around: number[] | null, landmarks: string[]) {
+  constructor(private readonly given: { files: Files; around: number[] | null; landmarks: string[]; now: boolean }) {
     this.told = new Promise((go) => (this.tell = go));
-    this.city = this.open(files, around, landmarks);
+    if (given.now) this.city = this.open(given);
   }
 
   setSite(site: Site): void {
@@ -104,7 +111,7 @@ export class Workshop {
     this.tell();
   }
 
-  private async open(files: Files, around: number[] | null, landmarks: string[]): Promise<Open> {
+  private async open({ files, around, landmarks }: typeof this.given): Promise<Open> {
     const json = async <T>(f: FileName, none: T): Promise<T> => (files[f] ? (JSON.parse(await files[f].text()) as T) : none);
     const bin = async (f: FileName) => (await files[f]?.arrayBuffer()) ?? null;
     const [data, shops, streetscape, roads, meta, facades, ridges, roofsBin, cover] = await Promise.all([
@@ -120,18 +127,15 @@ export class Workshop {
     return { data, records, buildings, footprints: indexFootprints(buildings), roofs, roads, shops, facades, number: new Map(records.map((b, i) => [b, i])) };
   }
 
-  /** `have`: marks of pictures the page has; `kept`: called with what must be kept elsewhere, once all is put away */
-  async build(work: Work, have: ReadonlySet<string>, kept: (blobs: Record<string, Blob>) => void): Promise<{ built: Built; moved: Transferable[] }> {
-    const city = await this.city;
+  /** `have`: marks of pictures the page has; `kept`: what the page must hold on to itself, once all is put away */
+  async build(work: Work, have: ReadonlySet<string>): Promise<{ built: Built; moved: Transferable[]; kept: Promise<Record<string, Blob>> }> {
     await this.told;
     const drawer = `${this.site.mark}/${work.id}`;
     const old = await this.recall(drawer, have);
-    if (old) {
-      kept({});
-      return { built: old, moved: movable(old) };
-    }
+    if (old) return { built: old, moved: movable(old), kept: Promise.resolve({}) };
+    const city = await (this.city ??= this.open(this.given));
     const fine = new Map<string, Fine>();
-    const made = work.kind === 'houses' ? this.houses(city, work.records, work.id, fine) : work.kind === 'shops' ? this.shops(city, fine) : work.kind === 'ground' ? await this.ground(city, fine) : await this.landmark(city, work, fine);
+    const made = work.kind === 'houses' ? this.houses(city, work.records, work.id, fine) : work.kind === 'shops' ? this.shops(city, fine) : work.kind === 'ground' ? await this.ground(city, fine) : work.kind === 'furniture' ? await this.furniture(city, fine) : work.kind === 'walk' ? await this.walk(city) : await this.landmark(city, work, fine);
     const { group, extra, ...rest } = made;
     const lists = { windows: [], hero: [], globes: [], halos: [], ...extra } as Record<'windows' | 'hero' | 'globes' | 'halos', THREE.Material[]>;
     const names = Object.keys(lists) as Array<keyof typeof lists>;
@@ -139,9 +143,9 @@ export class Workshop {
     let from = 0;
     const by = Object.fromEntries(names.map((n) => [n, numbers.slice(from, (from += lists[n].length))])) as Record<keyof typeof lists, number[]>;
     const pieces = [...fine].map(([key, list]): PieceNote => ({ key, box: around(list), bytes: list.reduce((sum, w) => sum + w.index.byteLength + w.arrays.reduce((s, a) => s + a.byteLength, 0), 0) }));
-    const built: Built = { parcel, pieces, ...by, lamps: [], chimneys: [], steam: [], seats: [], chairs: [], replaced: [], ...rest };
-    void this.putAway(drawer, built, fine).then(kept);
-    return { built, moved };
+    const built: Built = { parcel, pieces, ...by, lamps: [], chimneys: [], steam: [], seats: [], chairs: [], replaced: [], walk: null, ...rest };
+    if (built.walk) moved.push(...movable({ ...built, parcel: { ...parcel, geometries: [], meshes: [], textures: [] } }));
+    return { built, moved, kept: this.putAway(drawer, built, fine) };
   }
 
   /** The fine shapes of a piece; `blob` if the storage did not take them. Null if they are gone. */
@@ -260,16 +264,33 @@ export class Workshop {
     };
   }
 
-  private async ground({ data, roads, footprints }: Open, fine: Map<string, Fine>) {
+  private async ground({ data, roads }: Open, fine: Map<string, Fine>) {
+    const group = await buildGround(data, roads);
+    await this.lay(group, 'ground', fine);
+    return { group, extra: {} };
+  }
+
+  private async furniture({ data, roads, records, footprints }: Open, fine: Map<string, Fine>) {
     setStreetscapeSurfaces(roads, data.parks);
-    const { group, lampGlobeMat, lampHaloMat, seats, chairs } = await buildGround(data, this.site.clearings, roads);
+    const { group, lampGlobeMat, lampHaloMat, seats, chairs } = await buildFurniture(data, (x, z) => footprints.at(x, z).some((i) => records[i].h >= 1), this.site.clearings);
     group.updateMatrixWorld(true);
     group.traverse((o) => {
       if (o.name === 'lamps-wall') tagMesh(o as THREE.Mesh, (x, z) => footprints.nearest(x, z, 2));
     });
-    await drape(group, (m) => quarter(m).forEach((q) => put(q, `ground ${squareOf(q)}`, fine, this.site.cell, 'sole')));
-    group.updateMatrixWorld(true);
+    await this.lay(group, 'furniture', fine);
     return { group, extra: { globes: [lampGlobeMat], halos: [lampHaloMat] }, lamps: cityLamps(group, lampGlobeMat, [], groundHeight), seats, chairs };
+  }
+
+  private async lay(group: THREE.Group, name: string, fine: Map<string, Fine>): Promise<void> {
+    group.updateMatrixWorld(true);
+    await drape(group, (m) => quarter(m).forEach((q) => put(q, `${name} ${squareOf(q)}`, fine, this.site.cell, 'sole')));
+    group.updateMatrixWorld(true);
+  }
+
+  private async walk({ data, roads }: Open) {
+    const [traffic, statues, streets] = await Promise.all((['traffic', 'statues', 'streetscape'] as const).map(async (f) => (this.given.files[f] ? JSON.parse(await this.given.files[f].text()) : null)));
+    const walk = traffic && buildWalkMap(data, traffic, statues ?? [], streets, roads as RoadsDetailLite | null).parts;
+    return { group: new THREE.Group(), extra: {}, walk };
   }
 }
 
@@ -365,8 +386,8 @@ function strides({ parcel }: Built): Map<THREE.TypedArray, number> {
 }
 
 /** the memory of something that came out of a drawer */
-function movable({ parcel }: Built): Transferable[] {
-  const all = new Set<Transferable>();
+function movable({ parcel, walk }: Built): Transferable[] {
+  const all = new Set<Transferable>(walk ? [walk.cells.buffer, walk.heights.buffer, walk.surf.buffer] as ArrayBuffer[] : []);
   for (const a of strides({ parcel } as Built).keys()) all.add(a.buffer as ArrayBuffer);
   for (const t of parcel.textures) if (t.data) all.add(t.data.buffer as ArrayBuffer);
   for (const m of parcel.meshes) if (m.userData.shape) for (const a of memoryOf(m.userData.shape as Result)) all.add(a);

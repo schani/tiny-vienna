@@ -165,17 +165,18 @@ void main() {
   float down = abs( vColor.a );
   if ( vColor.a > 0.0 ) l *= smoothstep( -0.3, 0.35, dir.y ) * 1.2;
   vec3 c = vColor.rgb * l;
-  result = uDirection ? vec4( dir * dot( c, vec3( 0.333 ) ), 1.0 ) : vec4( c, 1.0 );
+  float grey = dot( c, vec3( 0.333 ) );
+  result = uDirection ? vec4( dir * grey, grey ) : vec4( c, 1.0 );
 }`;
 
 const PACK = /* glsl */ `${COMMON}
-uniform sampler3D tLight, tDirection;
+uniform sampler3D tLight;
 uniform bool uDirection;
 void main() {
   vec3 at3 = vec3( vUv, ( uLayer + 0.5 ) / ${LAYERS.toFixed(1)} );
-  vec3 l = textureLod( tLight, at3, 0.0 ).rgb;
-  if ( uDirection ) result = vec4( textureLod( tDirection, at3, 0.0 ).rgb / max( 0.001, dot( l, vec3( 0.333 ) ) ) * 0.5 + 0.5, 1.0 );
-  else result = vec4( sqrt( min( l / 6.0, 1.0 ) ), 1.0 );
+  vec4 l = textureLod( tLight, at3, 0.0 );
+  if ( uDirection ) result = vec4( l.rgb / max( 0.001, l.a ) * 0.5 + 0.5, 1.0 );
+  else result = vec4( sqrt( min( l.rgb / 6.0, 1.0 ) ), 1.0 );
 }`;
 
 const material = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, vertexShader = VERT) =>
@@ -371,18 +372,24 @@ void main() {
   const bounceMat = material(BOUNCE, { ...shared, tSky: { value: sky.texture }, tBefore: { value: null }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uFromSun: { value: false } });
   const lampMat = material(LAMP, { ...shared, uDirection: { value: false } }, LAMP_VERT);
   Object.assign(lampMat, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, side: THREE.DoubleSide });
-  const packMat = material(PACK, { ...shared, tLight: { value: null }, tDirection: { value: null }, uDirection: { value: false } });
+  const packMat = material(PACK, { ...shared, tLight: { value: null }, uDirection: { value: false } });
 
   type Job = () => void;
   const jobs: Job[] = [];
-  const layers = (target: THREE.WebGL3DRenderTarget, mat: THREE.ShaderMaterial, set: () => void, what: THREE.Object3D = stage): Job[] =>
-    Array.from({ length: LAYERS }, (_, k) => () => {
+  /** a layer of a large map is drawn in strips, so that no frame waits for the graphics card */
+  const strips = Math.max(1, Math.round((w * h) / 2.5e6));
+  const layers = (target: () => THREE.WebGL3DRenderTarget, mat: THREE.ShaderMaterial, set: () => void, what: THREE.Object3D = stage, cut = strips): Job[] =>
+    Array.from({ length: LAYERS * cut }, (_, i) => () => {
+      const k = Math.floor(i / cut), to = target();
       set();
       shared.uLayer.value = k;
       quad.material = mat;
       renderer.autoClear = false;
-      renderer.setRenderTarget(target, k);
+      to.scissorTest = cut > 1;
+      if (cut > 1) to.scissor.set(0, Math.floor(((i % cut) * to.height) / cut), to.width, Math.ceil(to.height / cut) + 1);
+      renderer.setRenderTarget(to, k);
       renderer.render(what, camera);
+      to.scissorTest = false;
     });
 
   let sunBusy = false;
@@ -402,7 +409,7 @@ void main() {
       u.uSun.value.copy(lastSun);
       u.uFromSun.value = true;
     };
-    jobs.push(...layers(spare(), bounceMat, set(sunBounce[front])), ...layers(back, bounceMat, set(spare())), () => {
+    jobs.push(...layers(spare, bounceMat, set(sunBounce[front])), ...layers(() => back, bounceMat, set(spare())), () => {
       front = 1 - front;
       fading = front ? 1 : -1;
       sunBusy = false;
@@ -433,46 +440,31 @@ void main() {
     lampGeo.setAttribute('iAt', new THREE.InstancedBufferAttribute(at, 4));
     lampGeo.setAttribute('iColor', new THREE.InstancedBufferAttribute(col, 4));
     lampGeo.instanceCount = lamps.length;
-    let light: THREE.WebGL3DRenderTarget, dir: THREE.WebGL3DRenderTarget;
-    const wipe = (t: () => THREE.WebGL3DRenderTarget) => Array.from({ length: LAYERS }, (_, k) => () => {
-      renderer.setClearColor(0x000000, 0);
-      renderer.setRenderTarget(t(), k);
-      renderer.clear();
-    });
-    const draw = (t: () => THREE.WebGL3DRenderTarget, direction: boolean) => Array.from({ length: LAYERS }, (_, k) => () => {
-      lampMat.uniforms.uDirection.value = direction;
-      shared.uLayer.value = k;
-      renderer.autoClear = false;
-      renderer.setRenderTarget(t(), k);
-      renderer.render(lampStage, camera);
-    });
-    const pack = (direction: boolean) => () => {
-      packMat.uniforms.tLight.value = light.texture;
-      packMat.uniforms.tDirection.value = dir.texture;
-      packMat.uniforms.uDirection.value = direction;
-    };
-    jobs.push(
-      () => {
-        light = grid(FINE, THREE.HalfFloatType);
-        dir = grid(FINE, THREE.HalfFloatType);
-      },
-      ...wipe(() => light), ...wipe(() => dir), ...draw(() => light, false), ...draw(() => dir, true),
-      ...layers(lampLight, packMat, pack(false)), ...layers(lampDir, packMat, pack(true)),
-      () => {
-        light.dispose();
-        dir.dispose();
-      }
-    );
+    // colour first, then the direction with its weight beside it: one after the other they share the memory
+    let sum: THREE.WebGL3DRenderTarget;
+    const pass = (direction: boolean, into: THREE.WebGL3DRenderTarget): Job[] => [
+      ...Array.from({ length: LAYERS }, (_, k) => () => {
+        renderer.setClearColor(0x000000, 0);
+        renderer.setRenderTarget(sum, k);
+        renderer.clear();
+      }),
+      ...layers(() => sum, lampMat, () => (lampMat.uniforms.uDirection.value = direction), lampStage, 1),
+      ...layers(() => into, packMat, () => {
+        packMat.uniforms.tLight.value = sum.texture;
+        packMat.uniforms.uDirection.value = direction;
+      }, stage, 1),
+    ];
+    jobs.push(() => (sum = grid(FINE, THREE.HalfFloatType)), ...pass(false, lampLight), ...pass(true, lampDir), () => sum.dispose());
   };
 
   const look = () => jobs.push(
     shot,
-    ...layers(sky, skyMat, () => {}),
-    ...layers(skyBounce[1], bounceMat, () => {
+    ...layers(() => sky, skyMat, () => {}),
+    ...layers(() => skyBounce[1], bounceMat, () => {
       bounceMat.uniforms.tBefore.value = skyBounce[0].texture;
       bounceMat.uniforms.uFromSun.value = false;
     }),
-    ...layers(skyBounce[0], bounceMat, () => {
+    ...layers(() => skyBounce[0], bounceMat, () => {
       bounceMat.uniforms.tBefore.value = skyBounce[1].texture;
       bounceMat.uniforms.uFromSun.value = false;
     })

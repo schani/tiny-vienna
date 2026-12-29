@@ -23,10 +23,10 @@ const json = async (n) => JSON.parse(await readFile(join(root, 'public/data', n)
 const [data, T, statues, ss, rd] = await Promise.all(['innere-stadt.json', 'traffic.json', 'statues.json', 'streetscape.json', 'roads-detail.json'].map(json));
 await M.loadTerrain();
 const grid = M.buildWalkMap(data, T, statues, ss, rd);
-const traffic = M.buildTraffic(T, grid), trams = M.buildTrams(T);
+const traffic = await M.buildTraffic(T, grid), trams = await M.buildTrams(T);
 traffic.fence(grid);
 for (const { x, z, r } of Object.values(M.SCENE_SPOTS).flat()) grid.stampCircle(x, z, r, 1);
-const crowd = M.buildCrowd(T, grid, 4800, (o) => (traffic.movers(o), trams.movers(o)), M.road);
+const crowd = await M.buildCrowd(T, grid, 4800, (o) => (traffic.movers(o), trams.movers(o)), M.road);
 M.road.people = crowd.occupied;
 
 const spots = (places.length ? places : ['184,-300,60']).map((p) => p.split(',').map(Number));

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { edgeDepth } from '../../outline';
+import { breath, due } from '../../render/breath';
 import type { Pt2 } from '../../types';
 import { Driver, STEP } from './drive';
 import { lifeView, unseen, rng } from './kit';
@@ -53,7 +54,7 @@ const DEST: Record<string, string[]> = {
   '1': ['1 Prater Hauptallee', '1 Stefan-Fadinger-Pl.'], '2': ['2 Dornbach', '2 Friedr.-Engels-Pl.'], D: ['D Nussdorf', 'D Absbergg.'], '71': ['71 Kaiserebersdorf', '71 Schottenring'], WLB: ['Baden Josefsplatz', 'Wien Oper'],
 };
 
-export function buildTrams(T: TrafficData): Trams {
+export async function buildTrams(T: TrafficData): Promise<Trams> {
   const group = new THREE.Group();
   group.name = 'trams';
   const R = rng(7171);
@@ -115,6 +116,7 @@ export function buildTrams(T: TrafficData): Trams {
     const dest = Math.max(0, DESTS.indexOf(DEST[r.ref]?.find((s) => s.includes(way)) ?? DEST[r.ref]?.[0] ?? ''));
     return { ref: r.ref, pts, len: d, stops: r.stops.map((s) => s + RUN), lights, meets, dest, timer: R() * 60, headway: r.ref === 'WLB' ? 450 : r.ref === 'D' ? 150 : 170 };
   });
+  if (due()) await breath();
   const trams: Tram[] = [];
   const counts: Record<string, number> = {};
 
@@ -165,7 +167,10 @@ export function buildTrams(T: TrafficData): Trams {
     trams.splice(trams.indexOf(t), 1);
   };
 
-  for (const l of lines) if (l.len > 300) send(l, l.len * (0.25 + R() * 0.4));
+  for (const l of lines) {
+    if (due()) await breath();
+    if (l.len > 300) send(l, l.len * (0.25 + R() * 0.4));
+  }
 
   const asMover = (t: Tram): Mover => ({ kind: 'tram', x: t.x, z: t.z, fx: t.fx, fz: t.fz, speed: t.d.v, id: t.d.id });
 

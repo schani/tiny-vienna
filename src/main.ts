@@ -33,7 +33,7 @@ import { LANDMARK_FILES, landmarkSections, REPLACED } from './geometry/heroes';
 import { Builders } from './geometry/builders';
 import { Sections, share, squares, type Host, type Section, type View } from './geometry/sections';
 import { tidy } from './geometry/store';
-import { prepare, type Built, type FileName, type Files } from './geometry/works';
+import { prepare, type Built, type FileName, type Files, type Work } from './geometry/works';
 import replaced from './geometry/replaced.json';
 import { buildScenes } from './geometry/scenes';
 import { buildChristmas, type Christmas } from './geometry/christmas';
@@ -46,7 +46,7 @@ import { Canvases } from './render/canvases';
 import { coarseness, Shaper } from './render/shapes';
 import { seenFrom, Stage } from './render/stage';
 import { floodlight } from './render/floodlights';
-import type { Mover } from './geometry/life/types';
+import type { Mover, TrafficData } from './geometry/life/types';
 import { createLightGrid } from './render/lightGrid';
 import { compiled, isConstant, unify } from './render/programs';
 import { createMirror, type Mirror } from './render/mirror';
@@ -78,16 +78,16 @@ async function init() {
   statueModels.catch(() => undefined);
   const figures = Promise.all([loadDogs('./data/'), loadCitizens('./data/')]);
   // the workers read the files themselves: as text they need no copying
-  const names: Record<FileName, string> = { city: 'innere-stadt.json', shops: 'shops.json', streetscape: 'streetscape.json', roads: 'roads-detail.json', meta: 'context-meta.json', facades: 'facades.json', roofs: 'roofs.bin', ridges: 'ridges.json', cover: 'cover.bin' };
+  const names: Record<FileName, string> = { city: 'innere-stadt.json', shops: 'shops.json', streetscape: 'streetscape.json', roads: 'roads-detail.json', meta: 'context-meta.json', facades: 'facades.json', roofs: 'roofs.bin', ridges: 'ridges.json', cover: 'cover.bin', traffic: 'traffic.json', statues: 'statues.json' };
   const files = Object.fromEntries(await Promise.all(Object.entries(names).map(async ([k, f]) => {
     const file = await fetch(`./data/${f}`).then((r) => (r.ok ? r.blob() : null), () => null);
-    loading.add(0.012);
+    loading.add(0.01);
     return [k, file];
   }))) as Files;
   // for checks on small machines: only the houses within so many metres of the view, ?x=…&z=…&around=200
   const around = ['x', 'z', 'around'].map((k) => Number(new URLSearchParams(location.search).get(k)));
   const near = around[2] ? around : null;
-  builders.tell({ do: 'open', files, around: near, landmarks: REPLACED });
+  builders.tell({ do: 'open', files, around: near, landmarks: REPLACED, now: true });
   const read = async <T,>(f: FileName, none: T): Promise<T> => (files[f] ? (JSON.parse(await files[f].text()) as T) : none);
   const data = await read<CityData>('city', null!);
   await breath();
@@ -174,7 +174,7 @@ async function init() {
   const landmarks = landmarkSections();
   share(landmarks, records, records.flatMap((b, i) => (heroSkipIds.has(b.id) ? [i] : [])));
   const everywhere = { x: 0, z: 0, reach: 1e4, records: [] };
-  const list: Section[] = [{ work: { kind: 'shops', id: 'shops' }, ...everywhere }, { work: { kind: 'ground', id: 'ground' }, ...everywhere }, ...squares(records, skip), ...landmarks];
+  const list: Section[] = [{ work: { kind: 'shops', id: 'shops' }, ...everywhere }, { work: { kind: 'ground', id: 'ground' }, ...everywhere }, { work: { kind: 'furniture', id: 'furniture' }, ...everywhere }, { work: { kind: 'walk', id: 'walk' }, ...everywhere }, ...squares(records, skip), ...landmarks];
   const cell = coarseness();
   builders.tell({ do: 'site', site: { relief: getRelief(), skip, replaced: REPLACED, clearings, cell, mark: `${cell} ${near ?? ''}` } });
   void tidy();
@@ -212,9 +212,10 @@ async function init() {
   scene.add(statues.group);
 
   // 2. Living Vienna (trams, Fiakers, cars, pedestrians, pond ducks, pigeons, chimney smoke)
-  let laid!: (g: Pick<Built, 'seats' | 'chairs'>) => void;
-  const ground = new Promise<Pick<Built, 'seats' | 'chairs'>>((done) => (laid = done));
-  const living = buildLivingCity(data, figures, ground, () => stage?.touch('shape'));
+  type Streets = Pick<Built, 'seats' | 'chairs' | 'walk'>;
+  let laid!: (g: Streets) => void;
+  const streets = {} as Partial<Record<Work['kind'], Built>>;
+  const living = buildLivingCity(data, read<TrafficData | null>('traffic', null), figures, new Promise<Streets>((done) => (laid = done)), () => stage?.touch('shape'));
   scene.add(living.group);
 
   cutaway.adopt(scene);
@@ -336,7 +337,7 @@ async function init() {
         dressed.push(o as THREE.Mesh);
         wear(o as THREE.Mesh);
       });
-      (work.kind === 'ground' ? paving : work.id.startsWith('stephansdom/') ? dom : masses).add(group);
+      (work.kind === 'ground' || work.kind === 'furniture' ? paving : work.id.startsWith('stephansdom/') ? dom : masses).add(group);
       group.updateMatrixWorld(true);
       const section = list.find((s) => s.work === work)!;
       painter.join(group, stands?.get(section));
@@ -345,7 +346,10 @@ async function init() {
       steam.push(...b.steam);
       chimneys.push(...b.chimneys);
       b.replaced.forEach((id) => skipped.add(id));
-      if (work.kind === 'ground') laid(b);
+      if (work.kind === 'furniture' || work.kind === 'walk') {
+        streets[work.kind] = b;
+        if (streets.furniture && streets.walk) laid({ ...streets.furniture, walk: streets.walk.walk });
+      }
       if (dom.children.length === 3) mirror ??= createMirror(renderer, scene, dom, new THREE.Vector3(122, groundHeight(122, -238) + 24, -240));
       if (shown) shine(atmosphere.look);
       pipeline.prepare(scene, controller.camera, group);

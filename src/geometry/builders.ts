@@ -5,7 +5,7 @@ import type { Built, Files, Fine, Site, Work, Workshop } from './works';
 /** Workers that build the city and bring back the shapes the page has let go of. What is needed most is handed out first, one job more than a worker is at. */
 
 export type Ask =
-  | { do: 'open'; files: Files; around: number[] | null; landmarks: string[] }
+  | { do: 'open'; files: Files; around: number[] | null; landmarks: string[]; /** reads the files at once, not when the first job needs them */ now: boolean }
   | { do: 'site'; site: Site }
   | { do: 'build'; n: number; work: Work; have: string[] }
   | { do: 'fine'; n: number; work: string; key: string; blob: Blob | null };
@@ -23,7 +23,7 @@ interface Job { ask: Ask & { n: number }; /** the lowest goes first */ order: ()
 
 export class Builders {
   /** each with the jobs it is at */
-  private readonly list: Array<{ worker: Worker; at: Set<number> }>;
+  private list: Array<{ worker: Worker; at: Set<number> }>;
   private readonly waiting: Job[] = [];
   private readonly under = new Map<number, Job>();
   private readonly kept = new Map<number, (blobs: Record<string, Blob>) => void>();
@@ -34,21 +34,29 @@ export class Builders {
   readonly awake: Promise<unknown>;
 
   constructor() {
-    this.list = typeof OffscreenCanvas !== 'undefined' ? Array.from({ length: crew() }, () => ({ worker: new Worker(new URL('./builder.worker.ts', import.meta.url), { type: 'module' }), at: new Set<number>() })) : [];
+    this.list = typeof OffscreenCanvas !== 'undefined' ? this.hire(crew()) : [];
     this.awake = Promise.all(this.list.map((w) => new Promise<void>((done) => {
-      w.worker.onmessage = ({ data }: MessageEvent<Answer>) => (data === 'awake' ? done() : this.take(w.at, data));
-      w.worker.onerror = (e) => {
-        done();
+      w.worker.addEventListener('message', () => done(), { once: true });
+      w.worker.addEventListener('error', () => done());
+    })));
+  }
+
+  private hire(n: number): typeof this.list {
+    return Array.from({ length: n }, () => {
+      const worker = new Worker(new URL('./builder.worker.ts', import.meta.url), { type: 'module' }), at = new Set<number>();
+      worker.onmessage = ({ data }: MessageEvent<Answer>) => data !== 'awake' && this.take(at, data);
+      worker.onerror = (e) => {
         const error = new Error(`builders: ${e.message}`);
         for (const j of [...this.under.values(), ...this.waiting]) j.fail(error);
       };
-    })));
+      return { worker, at };
+    });
   }
 
   /** for all of them, before the first job: the files, and what the page has made of them */
   tell(ask: Ask & { do: 'open' | 'site' }): void {
     for (const { worker } of this.list) worker.postMessage(ask);
-    if (!this.list.length) this.told.push(ask);
+    this.told.push(ask);
   }
 
   /** `kept` resolves once the fine shapes are put away, with those the storage did not take. */
@@ -62,9 +70,15 @@ export class Builders {
     return this.ask({ do: 'fine', n: this.count++, work, key, blob }, order);
   }
 
-  /** All is built: most of the workers go, and what they hold in memory. */
+  /** All is built and put away: fresh workers take over, which hold nothing of the city until one of its parts has to be built again. */
   dismiss(): void {
-    for (const w of this.list.splice(STAY)) w.worker.terminate();
+    if (!this.list.length) return;
+    for (const w of this.list) w.worker.terminate();
+    this.waiting.push(...this.under.values());
+    this.under.clear();
+    this.list = this.hire(STAY);
+    for (const ask of this.told) for (const { worker } of this.list) worker.postMessage(ask.do === 'open' ? { ...ask, now: false } : ask);
+    this.hand();
   }
 
   private ask<T>(ask: Job['ask'], order: () => number): Promise<T> {
@@ -108,7 +122,7 @@ export class Builders {
     if (this.bench) return;
     this.bench = import('./works').then(({ Workshop }) => {
       const [open, site] = this.told as [Ask & { do: 'open' }, Ask & { do: 'site' }];
-      const shop = new Workshop(open.files, open.around, open.landmarks);
+      const shop = new Workshop(open);
       shop.setSite(site.site);
       return shop;
     });
@@ -119,7 +133,11 @@ export class Builders {
       const [{ ask, done, fail }] = this.waiting.splice(orders.indexOf(Math.min(...orders)), 1);
       await breath();
       try {
-        if (ask.do === 'build') done((await shop.build(ask.work, pictures, (blobs) => this.kept.get(ask.n)?.(blobs))).built as never);
+        if (ask.do === 'build') {
+          const { built, kept } = await shop.build(ask.work, pictures);
+          done(built as never);
+          this.kept.get(ask.n)?.(await kept);
+        }
         else if (ask.do === 'fine') done((await shop.fine(ask.work, ask.key, ask.blob)) as never);
       } catch (e) {
         fail(e as Error);

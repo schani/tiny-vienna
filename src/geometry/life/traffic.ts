@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { ColorRepresentation } from 'three';
-import { edgeDepth } from '../../outline';
+import { edgeDepth, GROWTH } from '../../outline';
+import { breath, due } from '../../render/breath';
 import type { Pt2 } from '../../types';
 import { rampAt, rampFloor } from '../ramps';
 import { standingLift } from '../terrain';
@@ -137,7 +138,7 @@ export interface Traffic {
 /** where those who turn need the kerb */
 const NARROW: Pt2[] = [[20, 303], [477, -84], [483, -95], [353, 91], [307, 89], [408, 251], [441, 89], [486, 81], [332, 120], [-429, 38], [-436, 30], [492, 78], [390, 293], [215, 523], [389, 64]];
 
-export function buildTraffic(T: TrafficData, grid: WalkGrid): Traffic {
+export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traffic> {
   const group = new THREE.Group();
   group.name = 'traffic';
   const R = rng(4242);
@@ -147,7 +148,7 @@ export function buildTraffic(T: TrafficData, grid: WalkGrid): Traffic {
   const paving = (x: number, z: number) => grid.paving(x, z) + ROAD_Y - 0.2;
   const parkedMeshes = {} as Record<VehicleKind, RideMesh>;
   const parkedOf = (k: VehicleKind): RideMesh => {
-    if (!parkedMeshes[k]) still.add((parkedMeshes[k] = new RideMesh(VEHICLES[k].shapes, 1100, `parked-${k}`, paving)).mesh);
+    if (!parkedMeshes[k]) still.add((parkedMeshes[k] = new RideMesh(VEHICLES[k].shapes, Math.round(1100 * GROWTH), `parked-${k}`, paving)).mesh);
     return parkedMeshes[k];
   };
   const counts: Record<string, number> = {};
@@ -254,6 +255,7 @@ export function buildTraffic(T: TrafficData, grid: WalkGrid): Traffic {
   };
   // where the surface model and the orthophoto show them (scripts/build_parking.py); bikes and huts of today go first
   for (const [x, z, yaw, tall = 15, paint] of T.parkedCars ?? []) {
+    if (due()) await breath();
     // the same car whatever stands elsewhere
     const own = rng(Math.abs(Math.round(x * 97 + z * 7919)) + 1);
     if (nearAvoid(x, z, 3)) {
@@ -305,6 +307,7 @@ export function buildTraffic(T: TrafficData, grid: WalkGrid): Traffic {
   }
   const taxis: Array<{ slot: number; x: number; z: number; yaw: number; day: boolean; night: boolean }> = [];
   for (const t of taxiSlots) {
+    if (due()) await breath();
     if ((!t.day && !t.night) || NARROW.some(([x, z]) => Math.hypot(t.x - x, t.z - z) < 3)) continue;
     const ne = nearestCarEdge(t.x, t.z);
     let pref = 1;
@@ -332,6 +335,7 @@ export function buildTraffic(T: TrafficData, grid: WalkGrid): Traffic {
   // ---------- loading zones: delivery vans by day ----------
   const vansDay: Array<{ kind: VehicleKind; slot: number; x: number; z: number; yaw: number }> = [];
   for (const lz of T.loadingZones) {
+    if (due()) await breath();
     if (R() > 0.45) continue;
     const ne = nearestCarEdge(lz.x, lz.z);
     if (!ne) continue;
@@ -366,6 +370,7 @@ export function buildTraffic(T: TrafficData, grid: WalkGrid): Traffic {
   }
   for (const e of edges) {
     if (!e.car && !e.bus) continue;
+    if (due()) await breath();
     const N = 20, rows: Uint8Array[] = [];
     for (let d = 1; d < e.line.len; d += 1.5) {
       sampleAt(e.line, d, st);
@@ -434,6 +439,7 @@ export function buildTraffic(T: TrafficData, grid: WalkGrid): Traffic {
     for (const c of seen) near.set(c, [...(near.get(c) ?? []), t]);
   }
   for (const e of edges) {
+    if (due()) await breath();
     const { pts, cum, len } = e.line;
     for (let k = 0; k + 1 < pts.length; k++) {
       const [ax, az] = pts[k], dx = pts[k + 1][0] - ax, dz = pts[k + 1][1] - az, l = Math.hypot(dx, dz) || 1;
@@ -469,6 +475,7 @@ export function buildTraffic(T: TrafficData, grid: WalkGrid): Traffic {
   const middle = (FIAKER.front - FIAKER.tail) / 2;
   const drivers: Array<{ x: number; z: number; yaw: number }> = [];
   for (const fs of T.fiakerStands) {
+    if (due()) await breath();
     const ne = nearestCarEdge(fs.x, fs.z, 4);
     if (!ne) continue;
     const e = edges[ne.e];
@@ -674,11 +681,12 @@ export function buildTraffic(T: TrafficData, grid: WalkGrid): Traffic {
   const rides: Ride[] = [];
   const meshes = {} as Record<VehicleKind, RideMesh>;
   const meshOf = (k: VehicleKind): RideMesh => {
-    if (!meshes[k]) group.add((meshes[k] = new RideMesh(VEHICLES[k].shapes, VEHICLES[k].many, k, paving)).mesh);
+    if (!meshes[k]) group.add((meshes[k] = new RideMesh(VEHICLES[k].shapes, manyOf(k), k, paving)).mesh);
     return meshes[k];
   };
-  const FLEET = 40;
-  const horses = new RideMesh(horseShapes(), FLEET * 2, 'horses', paving), coaches = new RideMesh(coachShapes(), FLEET, 'coaches', paving, [COACH_BASE, 0]), crew = new Crew(FLEET, { bike: VEHICLES.bike.many, scooter: VEHICLES.scooter.many, moto: VEHICLES.moto.many });
+  const manyOf = (k: VehicleKind) => Math.ceil(VEHICLES[k].many * GROWTH);
+  const FLEET = Math.round(40 * Math.min(1.5, GROWTH));
+  const horses = new RideMesh(horseShapes(), FLEET * 2, 'horses', paving), coaches = new RideMesh(coachShapes(), FLEET, 'coaches', paving, [COACH_BASE, 0]), crew = new Crew(FLEET, { bike: manyOf('bike'), scooter: manyOf('scooter'), moto: manyOf('moto') });
   group.add(horses.mesh, coaches.mesh, crew.group);
 
   interface Start {
@@ -697,7 +705,7 @@ export function buildTraffic(T: TrafficData, grid: WalkGrid): Traffic {
   const set = (kind: VehicleKind | 'fiaker', way: Way, o: Start): Ride | null => {
     const isFiaker = kind === 'fiaker';
     const spec = isFiaker ? null : VEHICLES[kind];
-    if (isFiaker ? rides.filter((r) => r.kind === 'fiaker').length >= FLEET : rides.filter((r) => r.kind === kind).length >= spec!.many) return null;
+    if (isFiaker ? rides.filter((r) => r.kind === 'fiaker').length >= FLEET : rides.filter((r) => r.kind === kind).length >= manyOf(kind)) return null;
     const half = isFiaker ? FIAKER.half : spec!.half;
     const frame = isFiaker ? { half, front: FIAKER.front, tail: FIAKER.tail } : { half, front: spec!.front - spec!.axle, tail: spec!.axle + spec!.rear };
     const path = new Path(styleOf(kind, frame));
@@ -828,6 +836,7 @@ export function buildTraffic(T: TrafficData, grid: WalkGrid): Traffic {
     const name = DEST[r.ref]?.find((d) => to.slice(0, 6) === d.slice(0, 6)) ?? DEST[r.ref]?.[0];
     return Math.max(0, DESTS.indexOf(`${r.ref} ${name}`));
   };
+  if (due()) await breath();
   const busLines = city.flatMap((r) => {
     if (inner(edges[r.edges[0]].from)) return [];
     const route = [...r.edges], stops = stopsOf(r), signs: Array<[number, number]> = [[0, signOf(r)]];
@@ -852,6 +861,7 @@ export function buildTraffic(T: TrafficData, grid: WalkGrid): Traffic {
   };
 
   // hop-on-hop-off buses follow the Ring's main carriageway from edge to edge
+  if (due()) await breath();
   const ringRoute = (() => {
     const main = edges.filter((e) => e.kind === 'secondary' && /ring$/i.test(e.name));
     const first = main.find((e) => !before(e, (b) => b.car).length);
@@ -901,25 +911,28 @@ export function buildTraffic(T: TrafficData, grid: WalkGrid): Traffic {
     const t = tour([pick(R, carriageIn).i], -1);
     if (t && set('fiaker', 'carr', { ...t, at: Math.ceil(FIAKER.tail) + 1 }) && t.stand >= 0) stands[t.stand].booked++;
   };
-  stands.forEach((s, k) => {
+  for (const [k, s] of stands.entries()) {
+    if (due()) await breath();
     const on = beyond(s);
-    if (!on) return;
+    if (!on) continue;
     const [run, far] = runIn(edges[s.edge], 12, (e) => e.carr);
     const n = Math.max(1, Math.round(s.cap * (0.5 + R() * 0.3)));
     for (let q = 0; q < n; q++) {
       const at = Math.floor(far + s.head - q * PITCH) - 1;
       if (at > FIAKER.tail + 1 && set('fiaker', 'carr', { route: [...run, ...on], stand: k, standLeg: run.length - 1, at, v: 0 })) s.booked++;
     }
-  });
+  }
 
   let night = false;
   let spawnAcc = 0, carriageTimer = 20, sightTimer = 40;
 
+  /** cars on the move by day */
+  const FULL = Math.round(95 * GROWTH);
   const step = () => {
     const dt = STEP;
     road.time += dt;
     const cars = rides.filter((r) => r.way === 'car').length;
-    spawnAcc += dt * (cars < (night ? 45 : 95) ? 2.5 : 0.1);
+    spawnAcc += dt * (cars < FULL * (night ? 0.47 : 1) ? 2.5 : 0.1);
     if (spawnAcc > 1) {
       spawnAcc = 0;
       driveIn();
@@ -1065,8 +1078,8 @@ export function buildTraffic(T: TrafficData, grid: WalkGrid): Traffic {
     const len = t ? t.route.slice(0, t.stand < 0 ? undefined : t.standLeg).reduce((a, j) => a + edges[j].line.len, 0) : 0;
     if (t && len > 40 && set('fiaker', 'carr', { ...t, at: 12 + R() * (len - 24) }) && t.stand >= 0) stands[t.stand].booked++;
   });
-  for (let k = 0; k < 170; k++) first.push(() => {
-    if (rides.filter((r) => r.way === 'car').length < 95) scatter();
+  for (let k = 0; k < FULL * 1.8; k++) first.push(() => {
+    if (rides.filter((r) => r.way === 'car').length < FULL) scatter();
   });
   render(0);
 

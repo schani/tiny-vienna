@@ -1,5 +1,5 @@
 import { NEUE_BURG_STEPS } from '../heroes/neueBurg';
-import { OUTLINE } from '../../outline';
+import { OUTLINE, OUTLINE_BOX } from '../../outline';
 import type { CityData, Pt2 } from '../../types';
 import type { Ramp } from '../ramps';
 import { BALCONY, CAFE, meetsWall, TERRACE_WALLS, terraceWay } from '../terrace';
@@ -68,10 +68,10 @@ export const isYoungBedTree = (t: { x: number; z: number }) => t.x > -272 && t.x
 
 /** Rasterise everything a pedestrian must not walk through, plus surface types, heights and the carriageway. */
 export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite[], ss: StreetscapeLite | null, rd: RoadsDetailLite | null): WalkGrid {
-  const { ex, ez } = T.bounds;
-  const grid = new WalkGrid(ex, ez);
+  const { x0, z0, x1, z1 } = OUTLINE_BOX;
+  const grid = new WalkGrid({ x0, z0, x1, z1 });
   // nothing walks beyond the map edge
-  grid.fillRings([[[-ex, -ez], [ex, -ez], [ex, ez], [-ex, ez]], OUTLINE], (i) => (grid.cells[i] |= BLOCK));
+  grid.fillRings([[[x0, z0], [x1, z0], [x1, z1], [x0, z1]], OUTLINE], (i) => (grid.cells[i] |= BLOCK));
   // solid footprint plus a 0.4 m margin so a body centre never grazes a wall at raster resolution
   const solid = (poly: Pt2[]) => {
     grid.fillPoly(poly, BLOCK);

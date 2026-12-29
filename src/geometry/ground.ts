@@ -11,7 +11,7 @@ import { bikeGreenTex, grassTex, gravelTex, shared, smooth, type SurfaceTex } fr
 import { pavingMaterial } from './paving';
 import { bush, plantMat } from './trees';
 
-export interface GroundBuildResult {
+export interface FurnitureResult {
   group: THREE.Group;
   lampGlobeMat: THREE.MeshStandardMaterial;
   lampHaloMat: THREE.MeshBasicMaterial;
@@ -135,15 +135,6 @@ function laid(positions: number[], uvs: number[], kind: Parameters<typeof paving
   return mesh;
 }
 
-interface BuildingCollider {
-  minX: number;
-  maxX: number;
-  minZ: number;
-  maxZ: number;
-  outer: Pt2[];
-  holes: Pt2[][];
-}
-
 function ptInPoly(x: number, z: number, ring: Pt2[]): boolean {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -156,43 +147,6 @@ function ptInPoly(x: number, z: number, ring: Pt2[]): boolean {
     }
   }
   return inside;
-}
-
-function buildClearanceTester(
-  buildings: BuildingRecord[],
-  blockedCircles: Array<{ x: number; z: number; r: number }>
-): (x: number, z: number) => boolean {
-  const colliders: BuildingCollider[] = [];
-  for (const b of buildings) {
-    if (b.h < 1.0 || b.outer.length < 3) continue;
-    let minX = Infinity,
-      maxX = -Infinity,
-      minZ = Infinity,
-      maxZ = -Infinity;
-    for (const [px, pz] of b.outer) {
-      if (px < minX) minX = px;
-      if (px > maxX) maxX = px;
-      if (pz < minZ) minZ = pz;
-      if (pz > maxZ) maxZ = pz;
-    }
-    colliders.push({ minX, maxX, minZ, maxZ, outer: b.outer, holes: b.holes || [] });
-  }
-
-  return (x: number, z: number): boolean => {
-    for (const c of blockedCircles) {
-      const dx = x - c.x;
-      const dz = z - c.z;
-      if (dx * dx + dz * dz < c.r * c.r) return false;
-    }
-    for (const col of colliders) {
-      if (x < col.minX || x > col.maxX || z < col.minZ || z > col.maxZ) continue;
-      if (ptInPoly(x, z, col.outer)) {
-        const inHole = col.holes.some((h) => ptInPoly(x, z, h));
-        if (!inHole) return false;
-      }
-    }
-    return true;
-  };
 }
 
 // =============================================================================
@@ -272,10 +226,11 @@ function createLampPoolTexture(): THREE.CanvasTexture {
   return smooth(c, false);
 }
 
-async function buildStreetFurniture(
-  data: CityData,
-  isClear: (x: number, z: number) => boolean
-): Promise<GroundBuildResult> {
+/** `houseAt`: whether a house stands there; `clearings`: what monuments need for themselves */
+export async function buildFurniture(data: CityData, houseAt: (x: number, z: number) => boolean, clearings: Array<{ x: number; z: number; r: number }>): Promise<FurnitureResult> {
+  // off the monuments, and the pond in the Burggarten
+  const blocked = [...clearings, { x: -309.9, z: 189.2, r: 16 }];
+  const isClear = (x: number, z: number) => !blocked.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r) && !houseAt(x, z);
   const group = new THREE.Group();
   const lampGlobeMat = new THREE.MeshStandardMaterial({
     color: '#fff6de',
@@ -354,11 +309,7 @@ function isParkWalkway(pts: Pt2[]): boolean {
   return inBurggarten || inSchillerpark;
 }
 
-export async function buildGround(
-  data: CityData,
-  statueClearings: Array<{ x: number; z: number; r: number }> = [],
-  detail: RoadsDetail | null = null
-): Promise<GroundBuildResult> {
+export async function buildGround(data: CityData, detail: RoadsDetail | null = null): Promise<THREE.Group> {
   const group = new THREE.Group();
   group.name = 'ground';
   const streets = detail ? await buildStreets(detail, data) : null;
@@ -550,21 +501,7 @@ export async function buildGround(
   if (railPos.length) group.add(makeFlatMesh(railPos, railUv, '#6e6a64', 0.48, 0.45));
 
   if (due()) await breath();
-  // 7. Keep street furniture off monuments and the pond
-  const blockedCircles: Array<{ x: number; z: number; r: number }> = [
-    ...statueClearings,
-    { x: -309.9, z: 189.2, r: 16 }, // Burggarten pond
-  ];
-
-  if (due()) await breath();
   // 8. Burggarten red-flower treble clef and flower parterres
   group.add(buildBurggartenHighlights());
-
-  if (due()) await breath();
-  // 11. Rich Viennese Street Furniture & Micro-Props (collision-verified!)
-  const isClear = buildClearanceTester(data.buildings, blockedCircles);
-  const { group: furnitureGroup, lampGlobeMat, lampHaloMat, seats, chairs } = await buildStreetFurniture(data, isClear);
-  group.add(furnitureGroup);
-
-  return { group, lampGlobeMat, lampHaloMat, seats, chairs };
+  return group;
 }

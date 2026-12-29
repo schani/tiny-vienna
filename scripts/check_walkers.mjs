@@ -23,11 +23,11 @@ const json = async (n) => JSON.parse(await readFile(join(root, 'public/data', n)
 const [data, T, statues, ss, rd] = await Promise.all(['innere-stadt.json', 'traffic.json', 'statues.json', 'streetscape.json', 'roads-detail.json'].map(json));
 await M.loadTerrain();
 const grid = M.buildWalkMap(data, T, statues, ss, rd);
-const traffic = M.buildTraffic(T, grid);
+const traffic = await M.buildTraffic(T, grid);
 traffic.fence(grid);
 for (const { x, z, r } of Object.values(M.SCENE_SPOTS).flat()) grid.stampCircle(x, z, r, 1);
 const t0 = performance.now();
-const crowd = M.buildCrowd(T, grid, +people, (o) => traffic.movers(o));
+const crowd = await M.buildCrowd(T, grid, +people, (o) => traffic.movers(o));
 console.log('built in', Math.round(performance.now() - t0), 'ms', JSON.stringify(crowd.counts()));
 
 const views = [[-11, -290, 28, 'Graben'], [60, -40, 28, 'Kärntner Straße'], [195, -290, 28, 'Stephansplatz'], [-60, 335, 28, 'Oper'], [-255, -205, 28, 'Michaelerplatz']];

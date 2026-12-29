@@ -1,8 +1,8 @@
 import { breath } from '../render/breath';
+import { GROWTH } from '../outline';
 import * as THREE from 'three';
 import type { CityData } from '../types';
-import { BLOCK, PARKED, type WalkGrid } from './life/grid';
-import { buildWalkMap, type RoadsDetailLite, type StatueLite, type StreetscapeLite } from './life/walkmap';
+import { BLOCK, type WalkCells, WalkGrid } from './life/grid';
 import { SCENE_SPOTS } from './scenes';
 import { BodyMesh, P, POSE } from './life/bodyMesh';
 import { newFeet, setFeet, stepFeet, writeFeet, type Body, type Feet } from './life/gait';
@@ -65,10 +65,12 @@ export interface LivingCitySystem {
  */
 export function buildLivingCity(
   data: CityData,
+  /** public/data/traffic.json */
+  routes: Promise<TrafficData | null>,
   /** the models of people and dogs */
   figures: Promise<unknown>,
   /** where people sit, once the ground is laid */
-  ground: Promise<{ seats: Array<[number, number, number]>; chairs: Xf[] }>,
+  ground: Promise<{ seats: Array<[number, number, number]>; chairs: Xf[]; walk: WalkCells | null }>,
   /** parked vehicles have come or gone */
   onParked: () => void
 ): LivingCitySystem {
@@ -85,17 +87,16 @@ export function buildLivingCity(
   let season: Season = 'spring';
   let rain = false;
 
-  const j = (u: string) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  Promise.all([j('./data/traffic.json'), j('./data/statues.json'), j('./data/streetscape.json'), j('./data/roads-detail.json'), figures, ground]).then(async ([T, statues, ss, rd, , { seats, chairs }]) => {
-    if (!T) return;
-    const grid = (walkGrid = buildWalkMap(data, T as TrafficData, (statues ?? []) as StatueLite[], ss as StreetscapeLite | null, rd as RoadsDetailLite | null));
+  Promise.all([routes, figures, ground]).then(async ([T, , { seats, chairs, walk }]) => {
+    if (!T || !walk) return;
+    const grid = (walkGrid = new WalkGrid(walk));
     await breath();
-    traffic = buildTraffic(T, grid);
+    traffic = await buildTraffic(T, grid);
     await breath();
     for (const { x, z, r } of Object.values(SCENE_SPOTS).flat()) grid.stampCircle(x, z, r, BLOCK);
     traffic.fence(grid);
     await breath();
-    crowd = buildCrowd(T, grid, 4800, (out) => {
+    crowd = await buildCrowd(T, grid, Math.round(4800 * GROWTH), (out) => {
       traffic?.movers(out);
       trams?.movers(out);
     }, road);
@@ -116,7 +117,7 @@ export function buildLivingCity(
     crowd.setSeason(season);
     crowd.setRain(rain);
     await breath();
-    trams = buildTrams(T);
+    trams = await buildTrams(T);
     const { occupied } = crowd;
     road.people = (x, z, r, t) => occupied(x, z, r, t) || (!!system.walker && Math.hypot(system.walker.x - x, system.walker.z - z) < r + 0.7);
     await breath();

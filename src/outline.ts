@@ -6,6 +6,11 @@ export const OUTLINE = ring as Pt2[];
 const xs = OUTLINE.map((p) => p[0]);
 const zs = OUTLINE.map((p) => p[1]);
 export const OUTLINE_BOX = { x0: Math.min(...xs), z0: Math.min(...zs), x1: Math.max(...xs), z1: Math.max(...zs) };
+/** a disc that holds the whole map */
+export const MIDDLE = { x: (OUTLINE_BOX.x0 + OUTLINE_BOX.x1) / 2, z: (OUTLINE_BOX.z0 + OUTLINE_BOX.z1) / 2, r: 0 };
+MIDDLE.r = Math.max(...OUTLINE.map(([x, z]) => Math.hypot(x - MIDDLE.x, z - MIDDLE.z)));
+/** how much larger the map is than the one that the numbers of people and cars were made for */
+export const GROWTH = Math.max(1, Math.abs(OUTLINE.reduce((s, [ax, az], i) => s + ax * OUTLINE[(i + 1) % OUTLINE.length][1] - OUTLINE[(i + 1) % OUTLINE.length][0] * az, 0)) / 2 / 1.366e6);
 
 const sides = OUTLINE.map((a, i) => [a, OUTLINE[(i + 1) % OUTLINE.length]]);
 

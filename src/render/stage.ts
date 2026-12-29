@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CameraState, IsometricCameraController } from '../camera';
 import { coarseness, type Shaper } from './shapes';
+import { MIDDLE, OUTLINE } from '../outline';
 import { createDetail, createGrove, FAR_ZOOM, type Area, type DetailView } from './detail';
 import type { Cutaway } from '../geometry/cutaway';
 import { blank, Layer, newWarp, ranging, type Rect, setLayer, shifted, underlay, warpTo } from './layer';
@@ -65,8 +66,18 @@ const SLICE = 50000;
 const CALL = 1200;
 /** CSS pixels around the screen */
 const MARGIN = 112;
-/** half width of the area the shadows of the whole map need */
-const WHOLE = 690;
+/** half width of the area the shadows of the whole map need; they are cast from so far away, others from 620 m */
+const WHOLE = MIDDLE.r, HIGH = MIDDLE.r + 100;
+/** the whole map as seen by a camera, in metres along its right and its up; heights from the lowest ground to the top of the houses */
+function extent(c: THREE.Camera, about: THREE.Vector3, tallest: number): { l: number; r: number; b: number; t: number } {
+  const e = c.matrixWorld.elements, out = { l: Infinity, r: -Infinity, b: Infinity, t: -Infinity };
+  for (const [x, z] of OUTLINE)
+    for (const y of [-35, tallest]) {
+      const [dx, dy, dz] = [x - about.x, y - about.y, z - about.z], u = dx * e[0] + dy * e[1] + dz * e[2], v = dx * e[4] + dy * e[5] + dz * e[6];
+      Object.assign(out, { l: Math.min(out.l, u), r: Math.max(out.r, u), b: Math.min(out.b, v), t: Math.max(out.t, v) });
+    }
+  return out;
+}
 /** Height under which no ground lies in view: the relief falls 35 m across the city. */
 const lowest = ({ target, zoom }: Pick<CameraState, 'target' | 'zoom'>) => target.y - Math.min(30, 60 / zoom);
 
@@ -159,6 +170,8 @@ export class Stage {
     };
     this.suns = [newSun(lights.sun), newSun(new THREE.DirectionalLight()), newSun(new THREE.DirectionalLight())];
     this.frontSun = this.suns[0];
+    // the map has grown, the shadows on it stay as sharp
+    if (!small && renderer.capabilities.maxTextureSize >= 8192) this.suns[2].light.shadow.mapSize.setScalar(Math.min(6144, Math.round((size * WHOLE) / 690 / 512) * 512));
     newSun(this.shade);
     this.shade.shadow.mapSize.setScalar(small ? 1024 : 2048);
     this.heldLights = { sky: lights.sky.clone(), fill: lights.fill.clone(), sunColor: new THREE.Color(), sunPower: 1, back: new THREE.Color() };
@@ -381,13 +394,17 @@ export class Stage {
     const key = `${view.azimuth}|${view.elevation}|${this.look}`;
     if (!this.front || this.rest < 12 || key === this.wideFor) return;
     const { samples } = this.grid();
-    const [w, h] = [Math.min(1500, this.grid().w * samples * 2), Math.min(1100, this.grid().h * samples)];
+    const [w, h] = [Math.min(1900, this.grid().w * samples * 2), Math.min(1400, this.grid().h * samples)];
     const layer = (this.wideSpare = this.fresh(this.wideSpare, w, h));
     const c = layer.camera;
-    const middle: CameraState = { ...view, target: new THREE.Vector3(0, view.target.y, 0), zoom: 1 };
+    const middle: CameraState = { ...view, target: new THREE.Vector3(MIDDLE.x, view.target.y, MIDDLE.z), zoom: 1 };
     c.copy(this.next);
     c.view = null;
-    const perPixel = Math.max(1560 / w, (1240 * Math.sin(view.elevation) + 90) / h);
+    const all = extent(c, middle.target, 60);
+    middle.target.x += (c.matrixWorld.elements[0] * (all.l + all.r)) / 2;
+    middle.target.z += (c.matrixWorld.elements[2] * (all.l + all.r)) / 2;
+    const tall = 2 * Math.max(all.t, -all.b);
+    const perPixel = Math.max((all.r - all.l + 40) / w, (tall + 40) / h);
     [c.left, c.right, c.top, c.bottom, c.zoom] = [(-w * perPixel) / 2, (w * perPixel) / 2, (h * perPixel) / 2, (-h * perPixel) / 2, 1];
     c.position.set(0, 0, 720).applyQuaternion(c.quaternion).add(middle.target);
     c.updateProjectionMatrix();
@@ -642,14 +659,22 @@ export class Stage {
     const { light } = sun;
     const { r } = to;
     [sun.x, sun.z, sun.r, sun.state] = [to.x, to.z, r, ''];
-    light.target.position.set(r === WHOLE ? 0 : to.x, r === WHOLE ? 0 : to.y, r === WHOLE ? 0 : to.z);
+    light.target.position.set(r === WHOLE ? MIDDLE.x : to.x, r === WHOLE ? 0 : to.y, r === WHOLE ? MIDDLE.z : to.z);
     light.target.updateMatrixWorld();
-    light.position.copy(light.target.position).addScaledVector(this.lights.direction, 620);
+    const whole = r === WHOLE, away = whole ? HIGH : 620;
+    light.position.copy(light.target.position).addScaledVector(this.lights.direction, away);
     light.updateMatrixWorld();
     const c = light.shadow.camera;
+    c.far = whole ? 2 * HIGH : 1400;
     c.left = c.bottom = -r;
     c.right = c.top = r;
-    if (tall && r !== WHOLE) {
+    if (whole) {
+      c.position.copy(light.position);
+      c.lookAt(light.target.position);
+      c.updateMatrixWorld();
+      const e = extent(c, light.target.position, 145);
+      [c.left, c.right, c.bottom, c.top] = [e.l - 8, e.r + 8, e.b - 8, e.t + 8];
+    } else if (tall) {
       // under a low sun the ground lies flat in the map, and no more height than that of the houses is needed
       const { y } = this.lights.direction;
       const flat = r * y, up = Math.sqrt(1 - y * y);
@@ -657,8 +682,8 @@ export class Stage {
       c.top = Math.min(r, flat + tall * up);
     }
     c.updateProjectionMatrix();
-    light.shadow.bias = r === WHOLE ? -0.0004 : -0.00008;
-    light.shadow.normalBias = r === WHOLE ? 0.25 : 0.04 + r * 0.0004;
+    light.shadow.bias = whole ? -0.54 / c.far : -0.00008;
+    light.shadow.normalBias = whole ? 0.25 : 0.04 + r * 0.0004;
   }
 
   /** Where things may be in view or cast a shadow into it. */

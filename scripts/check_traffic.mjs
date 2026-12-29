@@ -27,12 +27,12 @@ await M.loadTerrain();
 const grid = M.buildWalkMap(data, T, statues, ss, rd);
 let t0 = performance.now();
 const c1 = process.cpuUsage();
-const traffic = M.buildTraffic(T, grid);
+const traffic = await M.buildTraffic(T, grid);
 const t1 = performance.now();
 const c2 = process.cpuUsage(c1);
-const trams = M.buildTrams(T);
+const trams = await M.buildTrams(T);
 console.log('built: traffic', Math.round(t1 - t0), 'ms (cpu', Math.round(c2.user / 1000) + '), trams', Math.round(performance.now() - t1), 'ms');
-const crowd = +people ? M.buildCrowd(T, grid, +people, (o) => (traffic.movers(o), trams.movers(o)), M.road) : null;
+const crowd = +people ? await M.buildCrowd(T, grid, +people, (o) => (traffic.movers(o), trams.movers(o)), M.road) : null;
 if (crowd) M.road.people = crowd.occupied;
 // VIEW=x,z,r looks at a circle only, VIEW=far at everything from high up: jams nobody sees are cleared
 const view = process.env.VIEW?.split(',').map(Number);

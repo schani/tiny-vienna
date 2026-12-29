@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { edgeDepth } from '../../outline';
+import { edgeDepth, OUTLINE_BOX } from '../../outline';
+import { breath, due } from '../../render/breath';
 import type { Pt2 } from '../../types';
 import { groundHeight, standingLift } from '../terrain';
 import { meetsWall, terraceWay } from '../terrace';
@@ -123,7 +124,7 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** collars */
 const LEATHER = ['#8e2f2a', '#26314a', '#2b2826', '#6b4a2c', '#3d5a45'];
 
-export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers: (out: Mover[]) => void, wheels?: Pick<Road, 'bars' | 'aside' | 'on'>): Crowd {
+export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers: (out: Mover[]) => void, wheels?: Pick<Road, 'bars' | 'aside' | 'on'>): Promise<Crowd> {
   const group = new THREE.Group();
   group.name = 'crowd';
   const R = rng(20251221);
@@ -162,6 +163,7 @@ export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers
   const edges: WEdge[] = [];
   const adj: Array<Array<[number, number]>> = T.walkNodes.map(() => []);
   for (const [a, b, kind, , dens, pts] of T.walkEdges) {
+    if (due()) await breath();
     const line = polyline(pts as Pt2[]);
     if (line.len < 0.5 || meetsWall(pts as Pt2[])) continue;
     const raised = pts.some(([x, z]) => terraceWay(x, z) !== null);
@@ -211,7 +213,6 @@ export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers
     adj[a].push([idx, 1]);
     adj[b].push([idx, -1]);
   }
-  const { ex: halfX, ez: halfZ } = T.bounds;
   const nearBorder = (n: number) => edgeDepth(...T.walkNodes[n]) < 12;
 
   // people per metre go with density and width
@@ -423,6 +424,7 @@ export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers
   const dogs: Dog[] = [];
   const nWalk = Math.floor(total * 0.55);
   for (let i = 0; i < nWalk; i++) {
+    if (due()) await breath();
     const kind = anyone(), role = anyRole();
     const ag = add(kind, 'route', role, 0, 0);
     if (!ag) continue;
@@ -441,7 +443,8 @@ export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers
     counts.dogs = dogs.length;
   }
 
-  zones.forEach((z, zi) => {
+  for (const [zi, z] of zones.entries()) {
+    if (due()) await breath();
     const n = Math.round((z.area * z.dens) / 200);
     for (let k = 0; k < n; k++) {
       const p = zonePoint(zi);
@@ -454,7 +457,7 @@ export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers
       ag.night = R() < 0.12;
       ag.pause = R() < 0.25 ? R() * 8 : 0;
     }
-  });
+  }
 
   // ---- tour groups behind a raised umbrella (Graben, Kärntner Straße, Stephansplatz, Michaelerplatz) ----
   const nGroups = Math.max(2, Math.round(total / 260));
@@ -569,7 +572,7 @@ export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers
 
   // ---- who is near ----
   const CELL = 2.4;
-  const HW = Math.ceil((halfX * 2 + 120) / CELL), HH = Math.ceil((halfZ * 2 + 120) / CELL);
+  const HW = Math.ceil((OUTLINE_BOX.x1 - OUTLINE_BOX.x0 + 120) / CELL), HH = Math.ceil((OUTLINE_BOX.z1 - OUTLINE_BOX.z0 + 120) / CELL);
   const head = new Int32Array(HW * HH).fill(-1);
   /** the drivers and those on the benches are still to come */
   const most = Object.values(meshes).reduce((n, m) => n + m.capacity, 0);
@@ -579,7 +582,7 @@ export function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, movers
   /** from afar: who moves in a way the shader does not know */
   const busyFeet = new Uint8Array(most), acted = new Float64Array(most), steps = new Float64Array(most).fill(-1);
   const cellOf = (x: number, z: number) => {
-    const i = Math.floor((x + halfX + 60) / CELL), j = Math.floor((z + halfZ + 60) / CELL);
+    const i = Math.floor((x - OUTLINE_BOX.x0 + 60) / CELL), j = Math.floor((z - OUTLINE_BOX.z0 + 60) / CELL);
     return i < 1 || j < 1 || i >= HW - 1 || j >= HH - 1 ? -1 : j * HW + i;
   };
   const locate = () => {

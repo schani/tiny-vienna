@@ -11,6 +11,9 @@ export const WATER = 16;
 export const PARKED = 32;
 export const KEEP_OUT = BLOCK | ROAD | TRACK | GRASS | WATER | PARKED;
 
+/** what a worker sends of it */
+export interface WalkCells { x0: number; z0: number; x1: number; z1: number; cells: Uint8Array; heights: Uint8Array; surf: Uint8Array; ramps: Ramp[] }
+
 /** 0.5 m occupancy raster of the street level: buildings, carriageways, tracks, lawns, water, monuments. */
 export class WalkGrid {
   readonly res = 0.5;
@@ -24,16 +27,18 @@ export class WalkGrid {
   /** Surface type index (walkmap SURF + 1; 0 = unknown). */
   readonly surf: Uint8Array;
   /** Garage ramps: carriageway that slopes below the street. */
-  readonly ramps: Ramp[] = [];
+  readonly ramps: Ramp[];
 
-  constructor(halfX: number, halfZ: number) {
-    this.ox = -halfX;
-    this.oz = -halfZ;
-    this.w = Math.ceil((halfX * 2) / this.res);
-    this.h = Math.ceil((halfZ * 2) / this.res);
-    this.cells = new Uint8Array(this.w * this.h);
-    this.heights = new Uint8Array(this.w * this.h);
-    this.surf = new Uint8Array(this.w * this.h);
+  constructor(readonly parts: Pick<WalkCells, 'x0' | 'z0' | 'x1' | 'z1'> & Partial<WalkCells>) {
+    this.ox = parts.x0;
+    this.oz = parts.z0;
+    this.w = Math.ceil((parts.x1 - parts.x0) / this.res);
+    this.h = Math.ceil((parts.z1 - parts.z0) / this.res);
+    const n = this.w * this.h;
+    this.cells = parts.cells ??= new Uint8Array(n);
+    this.heights = parts.heights ??= new Uint8Array(n);
+    this.surf = parts.surf ??= new Uint8Array(n);
+    this.ramps = parts.ramps ??= [];
   }
 
   surfAt(x: number, z: number): number {

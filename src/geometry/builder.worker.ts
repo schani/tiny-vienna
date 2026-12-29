@@ -35,15 +35,16 @@ worker.postMessage('awake');
 let shop: Workshop;
 let last: Promise<unknown> = Promise.resolve();
 worker.onmessage = ({ data }) => {
-  if (data.do === 'open') shop = new Workshop(data.files, data.around, data.landmarks);
+  if (data.do === 'open') shop = new Workshop(data);
   else if (data.do === 'site') shop.setSite(data.site);
   else if (data.do === 'fine') void shop.fine(data.work, data.key, data.blob).then((fine) => worker.postMessage({ n: data.n, fine }, fine?.flatMap((w) => [...w.arrays, w.index].map((a) => a.buffer as ArrayBuffer))));
   else {
     const { n, work, have } = data;
-    // one after the other: they share what they draw with
+    // one after the other: they share what they draw with, and what is not put away yet takes up memory
     last = last.then(async () => {
-      const { built, moved } = await shop.build(work, new Set(have), (kept) => worker.postMessage({ n, kept }));
+      const { built, moved, kept } = await shop.build(work, new Set(have));
       worker.postMessage({ n, built }, moved);
+      worker.postMessage({ n, kept: await kept });
     });
   }
 };

@@ -82,9 +82,11 @@ export class Sections {
   start(open: Promise<void>, done: (section: Section) => void): void {
     let pictures!: () => void;
     const drawn = new Promise<void>((go) => (pictures = go));
+    const stored: Array<Promise<unknown>> = [];
     for (const section of this.list) {
       const { built, kept } = this.builders.build(section.work, () => this.order(section));
       const shared = section.work.kind === 'shops';
+      stored.push(kept);
       void built.then(async (b) => {
         await open;
         // the houses show the pictures that come with the shops
@@ -102,15 +104,13 @@ export class Sections {
           for (const p of this.pieces) if (p.section === section) [p.blob, p.kept] = [blobs[p.key] ?? null, true];
         });
         done(section);
-        if (!--this.left) {
-          this.finished();
-          void kept.then(() => this.builders.dismiss());
-        }
+        if (!--this.left) this.finished();
       }).catch((e) => {
         console.error(`${section.work.id}:`, e);
         if (!--this.left) this.finished();
       });
     }
+    void Promise.all([this.complete, ...stored]).then(() => this.builders.dismiss());
   }
 
   /** one after the other, with a frame between if they take long */
@@ -134,7 +134,9 @@ export class Sections {
   /** what is in view first, from the middle outwards; then the rest */
   private order(s: Section): number {
     if (s.work.kind === 'shops') return -2;
-    if (s.work.kind === 'ground') return -1;
+    if (s.work.kind === 'ground' || s.work.kind === 'furniture') return -1;
+    // people come once the houses in view stand
+    if (s.work.kind === 'walk') return 1500;
     const [now, ...next] = this.host.views();
     const far = Math.hypot(s.x - now.x, s.z - now.z);
     if (now.area(s.x, s.z, s.reach)) return far;
@@ -147,7 +149,7 @@ export class Sections {
   /** whether all that is in view stands */
   get ready(): boolean {
     const [now] = this.host.views();
-    return this.list.every((s) => this.arrived.has(s) || ((s.work.kind === 'houses' || s.work.kind === 'landmark') && !now.area(s.x, s.z, s.reach)));
+    return this.list.every((s) => this.arrived.has(s) || s.work.kind === 'walk' || !now.area(s.x, s.z, s.reach));
   }
   /** and in its fine shapes, if the view shows those */
   get fine(): boolean {

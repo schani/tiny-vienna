@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { MIDDLE, OUTLINE_BOX } from './outline';
 
 export interface CameraState {
   target: THREE.Vector3;
@@ -9,7 +10,10 @@ export interface CameraState {
 
 /** straight down, but for what leaves the camera an up */
 const DOWN = THREE.MathUtils.degToRad(89.99);
-const MIN_ZOOM = 0.55;
+/** the whole map fits on the screen from above */
+const MIN_ZOOM = 660 / Math.max(OUTLINE_BOX.x1 - OUTLINE_BOX.x0, OUTLINE_BOX.z1 - OUTLINE_BOX.z0) / 1.08;
+/** metres from the view centre to the camera; the map may lie on both sides of it */
+const AWAY = 720, REACH = MIDDLE.r * 2 + 300;
 const MAX_ZOOM = 80;
 /** flights may go closer: the smallest statue is 9 cm tall */
 const MAX_FLIGHT_ZOOM = 2500;
@@ -296,8 +300,8 @@ export class IsometricCameraController {
     camera.right = this.halfViewBase * aspect;
     camera.top = this.halfViewBase;
     camera.bottom = -this.halfViewBase;
-    camera.near = -1500;
-    camera.far = 2500;
+    camera.near = AWAY - REACH;
+    camera.far = AWAY + REACH;
     camera.zoom = s.zoom;
 
     const [sinA, cosA, sinE, cosE] = [Math.sin(s.azimuth), Math.cos(s.azimuth), Math.sin(s.elevation), Math.cos(s.elevation)];
@@ -310,7 +314,7 @@ export class IsometricCameraController {
       const along = s.target.dot(axis);
       at.addScaledVector(axis, Math.round(along / pitch) * pitch - along);
     }
-    camera.position.copy(at).addScaledVector(back, 720);
+    camera.position.copy(at).addScaledVector(back, AWAY);
     camera.lookAt(at);
     const [px, py] = [w / gw, h / gh];
     camera.setViewOffset(w, h, (-Math.round(shift.x / px) - margin) * px, (Math.round(shift.y / py) - margin) * py, w + 2 * margin * px, h + 2 * margin * py);
