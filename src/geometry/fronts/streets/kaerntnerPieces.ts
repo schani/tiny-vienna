@@ -9,8 +9,8 @@ import { along, bracket, stamp } from '../../landmarks/palais-ephrussi/kit';
 import { GOLD, type Place } from '../plan';
 
 /** shop whose panes look into one room: what it sells, left end and width along the front, a number that picks among the rooms, height of its floor */
-type Shop = { kind: Parameters<Part['shop']>[0]; from: number; width: number; seed: number; floor?: number };
-const shopPane = (p: Part, { kind, from, width, seed, floor }: Shop, x0: number, x1: number, y0: number, y1: number, z: number, frame: Mat, door = false): void => p.shop(kind, x0, x1, y0, y1, z, { frame, unit: [from, from + width], seed, floor, door });
+export type Shop = { kind: Parameters<Part['shop']>[0]; from: number; width: number; seed: number; floor?: number };
+export const shopPane = (p: Part, { kind, from, width, seed, floor }: Shop, x0: number, x1: number, y0: number, y1: number, z: number, frame: Mat, door = false): void => p.shop(kind, x0, x1, y0, y1, z, { frame, unit: [from, from + width], seed, floor, door });
 
 /**
  * Things that only one house on Kärntner Straße has. A piece that stands at axis -1 and height 0 is drawn in metres of its front:
@@ -245,10 +245,10 @@ export function house7(p: Part, { m }: Place): void {
 const IRON: Mat = 'iron#22252a', SLATE: Mat = '#5d666e', PANE = '#33424a';
 
 /** opening with panes: joins `wins` of a wall and draws what is in it */
-const glaze = (p: Part, sash: Mat, wins: Win[], cols: number, rows: number, deep = 0.3): void => { for (const w of wins) p.pane(w, -deep, sash, cols, rows, 0.06, PANE); };
+export const glaze = (p: Part, sash: Mat, wins: Win[], cols: number, rows: number, deep = 0.3): void => { for (const w of wins) p.pane(w, -deep, sash, cols, rows, 0.06, PANE); };
 
 /** wall with windows one above the other */
-function high(p: Part, m: Mat, x0: number, x1: number, y0: number, y1: number, wins: Win[], deep: number): void {
+export function high(p: Part, m: Mat, x0: number, x1: number, y0: number, y1: number, wins: Win[], deep: number): void {
   const floors = [...new Set(wins.map((w) => w.lo))].sort((a, b) => a - b);
   let y = y0;
   floors.forEach((lo, i) => { const top = i + 1 < floors.length ? floors[i + 1] - 0.05 : y1; p.wall(m, x0, x1, y, top, wins.filter((w) => w.lo === lo), 0, deep); y = top; });
@@ -510,7 +510,7 @@ function gable(p: Part, m: Mat, x: number, y: number, half: number, rise: number
 // ---------------------------------------------------------------- numbers 21 to 39
 
 /** bay of three sides, `w` wide at the wall and `f` in front, `d` out; per storey [lo, hi]; its window fills the front, narrow ones the sides */
-function oriel(p: Part, m: Mat, wall: Mat, sash: Mat, c: number, [w, f, d]: [number, number, number], y0: number, y1: number, floors: Pt2[], [wide, slim]: Pt2, trim = 0.12): Pt2[] {
+export function oriel(p: Part, m: Mat, wall: Mat, sash: Mat, c: number, [w, f, d]: [number, number, number], y0: number, y1: number, floors: Pt2[], [wide, slim]: Pt2, trim = 0.12): Pt2[] {
   const foot: Pt2[] = [[c - w / 2, 0], [c - f / 2, d], [c + f / 2, d], [c + w / 2, 0]];
   for (let i = 0; i < 3; i++) p.on(foot[i], foot[i + 1], (q, l) => {
     const wins = floors.map(([lo, hi]): Win => ({ x: l / 2, w: i === 1 ? wide : slim, lo, hi }));
@@ -520,7 +520,7 @@ function oriel(p: Part, m: Mat, wall: Mat, sash: Mat, c: number, [w, f, d]: [num
   return foot;
 }
 /** slope of slate over the eaves from (y0, z0) to (y1, z1) */
-function slope(p: Part, x0: number, x1: number, y0: number, z0: number, y1: number, z1: number, m: Mat = SLATE): void {
+export function slope(p: Part, x0: number, x1: number, y0: number, z0: number, y1: number, z1: number, m: Mat = SLATE): void {
   p.quad(m, [x0, y0, z0], [x1, y0, z0], [x1, y1, z1], [x0, y1, z1]);
   p.detail(0.1, () => { const n = Math.round((y1 - y0) / 0.32); for (let k = 1; k < n; k++) { const y = y0 + ((y1 - y0) * k) / n, z = z0 + ((z1 - z0) * k) / n; p.box('#4d565d', x0, x1, y, y + 0.025, z - 0.02, z + 0.012); } });
 }
@@ -646,20 +646,20 @@ export function cartouche(p: Part, m: Mat, x: number, y: number, w: number, z = 
   });
 }
 /** hood that swings up over a cartouche, dark sheet on it */
-function swing(p: Part, m: Mat, x: number, y: number, half: number, rise: number, out: number): void {
+export function swing(p: Part, m: Mat, x: number, y: number, half: number, rise: number, out: number): void {
   const n = 18, at = (i: number): Pt2 => { const t = (2 * i) / n - 1, k = Math.abs(t); return [x + t * half, y + (k < 0.62 ? rise * Math.cos((k / 0.62) * Math.PI * 0.5) ** 0.7 : 0)]; };
   p.curve(() => { for (let i = 0; i < n; i++) { const [a, b] = [at(i), at(i + 1)]; for (const [e, f, d] of [[-0.02, 0.1, out * 0.75], [0.1, 0.18, out]]) { p.quad(m, [a[0], a[1] + e, d], [b[0], b[1] + e, d], [b[0], b[1] + f, d], [a[0], a[1] + f, d]); p.quad(m, [a[0], a[1] + e, 0], [b[0], b[1] + e, 0], [b[0], b[1] + e, d], [a[0], a[1] + e, d], 0.8); } p.quad('metal#7d878c', [a[0], a[1] + 0.18, out], [b[0], b[1] + 0.18, out], [b[0], b[1] + 0.22, 0], [a[0], a[1] + 0.22, 0]); } });
   for (const s of [-1, 1]) p.box(m, x + s * half - 0.02, x + s * half + 0.02, y - 0.02, y + 0.18, 0, out);
 }
 /** outline of a gable as a slab of plaster from z0 to z1 with a moulded rim; points from right to left over the top */
-function curved(p: Part, m: Mat, wall: Mat, pts: Pt2[], z0: number, z1: number, rim = 0.12): void {
+export function curved(p: Part, m: Mat, wall: Mat, pts: Pt2[], z0: number, z1: number, rim = 0.12): void {
   p.prism(wall, pts, z0, z1);
   for (let i = 0; i + 1 < pts.length; i++) { const [a, b] = [pts[i], pts[i + 1]]; if (Math.abs(a[1] - b[1]) + Math.abs(a[0] - b[0]) > 0.02) p.limb(m, [a[0], a[1], z1], [b[0], b[1], z1], rim * 0.7, rim * 0.7, 5); }
 }
 /** points of an arc from angle a to b (degrees, 0 to the right) */
-const bow = (x: number, y: number, r: number, a: number, b: number, n = 10, ry = r): Pt2[] => Array.from({ length: n + 1 }, (_, i): Pt2 => { const t = ((a + ((b - a) * i) / n) * Math.PI) / 180; return [x + Math.cos(t) * r, y + Math.sin(t) * ry]; });
+export const bow = (x: number, y: number, r: number, a: number, b: number, n = 10, ry = r): Pt2[] => Array.from({ length: n + 1 }, (_, i): Pt2 => { const t = ((a + ((b - a) * i) / n) * Math.PI) / 180; return [x + Math.cos(t) * r, y + Math.sin(t) * ry]; });
 /** round eye in a gable */
-function eye(p: Part, m: Mat, x: number, y: number, r: number, z: number): void {
+export function eye(p: Part, m: Mat, x: number, y: number, r: number, z: number): void {
   p.arc('glass#2c353b', x, y, 0, r, z - 0.05, z + 0.01, 0, Math.PI * 2, 18); p.arc(m, x, y, r, r + 0.12, z, z + 0.1, 0, Math.PI * 2, 18); p.box('sash#dcd9d0', x - 0.02, x + 0.02, y - r, y + r, z, z + 0.03);
 }
 
@@ -784,7 +784,7 @@ export function side39(p: Part, { m }: Place): void {
 // ---------------------------------------------------------------- numbers 41 to 49
 
 /** vase of stone with a lid */
-const vase = (p: Part, m: Mat, x: number, y: number, z: number, h: number): void => stamp(p, `kvase${m}${h}`, x, y, z, (q) => q.lathe(m, ([[0.3, 0], [0.3, 0.1], [0.12, 0.14], [0.12, 0.3], [0.3, 0.42], [0.42, 0.62], [0.42, 0.72], [0.34, 0.76], [0.3, 0.86], [0.14, 0.96], [0, 1]] as Pt2[]).map(([r, v]): Pt2 => [r * h, v * h]), 0, 0, 14));
+export const vase = (p: Part, m: Mat, x: number, y: number, z: number, h: number): void => stamp(p, `kvase${m}${h}`, x, y, z, (q) => q.lathe(m, ([[0.3, 0], [0.3, 0.1], [0.12, 0.14], [0.12, 0.3], [0.3, 0.42], [0.42, 0.62], [0.42, 0.72], [0.34, 0.76], [0.3, 0.86], [0.14, 0.96], [0, 1]] as Pt2[]).map(([r, v]): Pt2 => [r * h, v * h]), 0, 0, 14));
 
 /** number 41, Palais Esterházy: a long balcony of blue and gilt iron over the gate, lanterns, a swung attic with the name of the casino */
 export function house41(p: Part, { m }: Place): void {
@@ -873,7 +873,7 @@ export function side41(p: Part, { m }: Place): void {
 export const SIDE41 = [41.45, 38.3, 34.2, 31.8, 28.6, 26.0, 23.4, 20.6, 17.7, 14.8, 11.9, 9.0, 6.1, 3.2].reverse();
 
 /** balcony of stone from x0 to x1 on a moulded slab with its top at y, d out; `under`: consoles at these places, `drop` high */
-function stony(p: Part, m: Mat, x0: number, x1: number, y: number, d: number, under: number[], drop: number, h = 0.95, posts = 2): void {
+export function stony(p: Part, m: Mat, x0: number, x1: number, y: number, d: number, under: number[], drop: number, h = 0.95, posts = 2): void {
   p.run([[x0, 0], [x0, d], [x1, d], [x1, 0]], [[-d, y - 0.38], [-0.12, y - 0.35], [0, y - 0.25], [0.08, y - 0.15], [0.08, y], [-d, y + 0.02]], m);
   for (const x of under) bracket(p, m, x, y - 0.36 - drop, y - 0.34, 0, d * 0.88, 0.36);
   const at = Array.from({ length: posts }, (_, i) => x0 + 0.13 + (i * (x1 - x0 - 0.26)) / (posts - 1));
@@ -881,7 +881,7 @@ function stony(p: Part, m: Mat, x0: number, x1: number, y: number, d: number, un
   for (const [a, b] of [[[x0 + 0.13, 0] as Pt2, [x0 + 0.13, d - 0.24] as Pt2], [[x1 - 0.13, d - 0.24] as Pt2, [x1 - 0.13, 0] as Pt2]]) p.on(a, b, (q, l) => rails(q, m, 0, l, y, h - 0.03, 0, 0.25, 0.17));
 }
 /** head with a fluted or leafy console over an opening */
-const key = (p: Part, m: Mat, x: number, y: number, z = 0): void => { p.prism(m, [[x - 0.17, y - 0.42], [x + 0.17, y - 0.42], [x + 0.27, y + 0.42], [x - 0.27, y + 0.42]], 0, z + 0.12); mask(p, m, x, y + 0.02, z + 0.12, 0.5, true); };
+export const key = (p: Part, m: Mat, x: number, y: number, z = 0): void => { p.prism(m, [[x - 0.17, y - 0.42], [x + 0.17, y - 0.42], [x + 0.27, y + 0.42], [x - 0.27, y + 0.42]], 0, z + 0.12); mask(p, m, x, y + 0.02, z + 0.12, 0.5, true); };
 /** entablature that steps out over the columns; stretches: from, to, how far out */
 function steps(p: Part, m: Mat, spans: Array<[number, number, number]>, y0: number, y1: number, d: number, corner: Pt2[] = []): void {
   const path: Pt2[] = [...corner];
@@ -898,7 +898,7 @@ const herm = (p: Part, m: Mat, x: number, y: number, h: number, z = 0): void => 
 });
 
 /** obelisk on a carved foot over the balustrade */
-function obelisk(p: Part, m: Mat, x: number, y: number, z: number, h: number): void {
+export function obelisk(p: Part, m: Mat, x: number, y: number, z: number, h: number): void {
   p.box(m, x - 0.36, x + 0.36, y, y + 0.16, z - 0.36, z + 0.36); p.box(m, x - 0.27, x + 0.27, y + 0.16, y + 0.72, z - 0.27, z + 0.27);
   p.detail(0.14, () => { for (const s of [-1, 1]) { p.arc(m, x + s * 0.28, y + 0.3, 0.05, 0.16, z - 0.3, z + 0.34, 0, Math.PI * 2, 9); p.arc(m, x + s * 0.24, y + 0.62, 0.04, 0.12, z - 0.28, z + 0.32, 0, Math.PI * 2, 9); } shield(p, m, x, y + 0.45, z + 0.27, 0.34, 0.4); });
   const [a, b] = [0.25, 0.13], y0 = y + 0.72, y1 = y + h - 0.22;
@@ -1011,7 +1011,7 @@ export function side45(p: Part, { m }: Place): void {
 }
 
 /** bay whose plan is any row of points from wall to wall; `floors`: per storey [lo, hi], `widths`: of the window in each side, 0 for none */
-function bay(p: Part, m: Mat, wall: Mat, sash: Mat, foot: Pt2[], y0: number, y1: number, floors: Pt2[], widths: number[], arch = false): void {
+export function bay(p: Part, m: Mat, wall: Mat, sash: Mat, foot: Pt2[], y0: number, y1: number, floors: Pt2[], widths: number[], arch = false): void {
   for (let i = 0; i + 1 < foot.length; i++) p.on(foot[i], foot[i + 1], (q, l) => {
     const wins = widths[i] ? floors.map(([lo, hi]): Win => ({ x: l / 2, w: widths[i], lo, hi, arch })) : [];
     if (!wins.length) { q.wall(wall, 0, l, y0, y1); return; }
@@ -1020,7 +1020,7 @@ function bay(p: Part, m: Mat, wall: Mat, sash: Mat, foot: Pt2[], y0: number, y1:
   });
 }
 /** festoon between two points with fruit in the middle */
-const festoon = (p: Part, m: Mat, a: number, b: number, y: number, sag: number, z: number): void => p.detail(0.1, () => { for (let k = 0; k < 9; k++) { const t = k / 8; p.ball(m, [a + (b - a) * t, y - Math.sin(t * Math.PI) * sag, z], 0.045 + 0.04 * Math.sin(t * Math.PI), 5); } });
+export const festoon = (p: Part, m: Mat, a: number, b: number, y: number, sag: number, z: number): void => p.detail(0.1, () => { for (let k = 0; k < 9; k++) { const t = k / 8; p.ball(m, [a + (b - a) * t, y - Math.sin(t * Math.PI) * sag, z], 0.045 + 0.04 * Math.sin(t * Math.PI), 5); } });
 
 /** number 47: rounded bay over two storeys with broken gables, festoons, small oval windows */
 export function house47(p: Part, { m }: Place): void {
@@ -1181,14 +1181,14 @@ export function house43(p: Part, { m }: Place): void {
   p.box(blue, t0 + 0.2, L + 0.1, 29.35, 29.5, -0.8, 0.3, true); p.railing(IRON, t0 + 0.35, L, 29.5, 0.5, 0.1, 0.22, 0.02);
 }
 /** balustrade like the shared one, its balusters with fewer sides and open behind */
-const rails = (p: Part, m: Mat, x0: number, x1: number, y0: number, h: number, z: number, step = 0.34, d = 0.26): void => {
+export const rails = (p: Part, m: Mat, x0: number, x1: number, y0: number, h: number, z: number, step = 0.34, d = 0.26): void => {
   const n = Math.max(2, Math.round((x1 - x0) / step)), r = Math.min(0.11, step * 0.34), a = y0 + h * 0.16, k = h * 0.66;
   p.box(m, x0, x1, y0, a, z - d / 2, z + d / 2, true); p.box(m, x0, x1, y0 + h * 0.82, y0 + h, z - d / 2 - 0.05, z + d / 2 + 0.05, true);
   const rings = [[0.72, 0], [0.62, 0.1], [1, 0.34], [0.76, 0.56], [0.42, 0.84], [0.72, 1]].map(([w, v]): Pt2 => [w * r, a + v * k]), turn = [-1.7, -0.6, 0.6, 1.7].map((t): Pt2 => [Math.sin(t), Math.cos(t)]);
   p.detail(0.16, () => p.curve(() => { for (let i = 0; i < n; i++) { const x = x0 + ((i + 0.5) * (x1 - x0)) / n; for (let j = 0; j < 5; j++) for (let t = 0; t < 3; t++) { const at = (g: number, u: number): V3 => [x + turn[u][0] * rings[g][0], rings[g][1], z + turn[u][1] * rings[g][0]]; p.quad(m, at(j, t), at(j, t + 1), at(j + 1, t + 1), at(j + 1, t)); } } }));
 };
 /** column before a wall: fewer mouldings than the shared one, and open behind, where nobody sees it */
-const post = (p: Part, m: Mat, x: number, z: number, y0: number, y1: number, r: number, seg = 10, cap = r * 2): void => {
+export const post = (p: Part, m: Mat, x: number, z: number, y0: number, y1: number, r: number, seg = 10, cap = r * 2): void => {
   p.lathe(m, [[r * 1.36, y0], [r * 1.36, y0 + r * 0.24], [r * 1.1, y0 + r * 0.5], [r, y0 + r * 0.82], [r * 0.87, y1 - cap], [r * 0.98, y1 - cap + r * 0.12], [r * 0.87, y1 - r * 0.85], [r * 1.26, y1 - r * 0.4]], x, z, Math.max(5, Math.round(seg * 0.62)), -Math.PI * 0.62, Math.PI * 0.62);
   p.box(m, x - r * 1.35, x + r * 1.35, y1 - r * 0.4, y1, z - r * 1.35, z + r * 1.35, true);
 };
@@ -1293,9 +1293,9 @@ export function corner10(p: Part, { m }: Place): void {
 
 const BRONZE: Mat = '#4a382c';
 /** two windows side by side, `gap` between them */
-const twin = (x: number, w: number, gap: number, lo: number, hi: number, arch = false): Win[] => [-1, 1].map((s) => ({ x: x + (s * (w + gap)) / 2, w, lo, hi, arch }));
+export const twin = (x: number, w: number, gap: number, lo: number, hi: number, arch = false): Win[] => [-1, 1].map((s) => ({ x: x + (s * (w + gap)) / 2, w, lo, hi, arch }));
 /** window front of cast iron from x0 to x1 over the shops, small columns at its ends */
-function iron26(p: Part, x0: number, x1: number, y0: number, y1: number, m: Mat = BRONZE): void {
+export function iron26(p: Part, x0: number, x1: number, y0: number, y1: number, m: Mat = BRONZE): void {
   p.box(m, x0, x1, y1 - 0.62, y1 - 0.12, 0, 0.2); p.box(m, x0 - 0.08, x1 + 0.08, y1 - 0.12, y1, 0, 0.42, true); p.box(m, x0, x1, y0 - 0.2, y0, 0, 0.22, true);
   for (const x of [x0 + 0.14, x1 - 0.14]) { p.lathe(m, [[0.12, y0], [0.12, y0 + 0.2], [0.075, y0 + 0.24], [0.075, y0 + 1.0], [0.09, y0 + 1.05], [0.065, y0 + 1.1], [0.065, y1 - 1.0], [0.14, y1 - 0.72], [0.14, y1 - 0.62]], x, 0.14, 8, -Math.PI / 2, Math.PI / 2); bracket(p, m, x, y1 - 0.6, y1 - 0.12, 0.2, 0.2, 0.18); }
 }
@@ -1406,7 +1406,7 @@ export function tower26(p: Part, { m }: Place): void {
 }
 
 /** small balcony that swells out before one window: a slab on two consoles, a rail of scrolls */
-function basket(p: Part, m: Mat, x: number, y: number, w: number, d: number, drop = 0.9): void {
+export function basket(p: Part, m: Mat, x: number, y: number, w: number, d: number, drop = 0.9): void {
   const n = 6, at = (k: number): Pt2 => { const t = Math.PI * (1 - k / n); return [x + (Math.cos(t) * w) / 2, 0.06 + Math.sin(t) ** 0.6 * d]; }, rim = Array.from({ length: n + 1 }, (_, k) => at(k));
   p.run(rim, [[-d * 0.9, y - 0.34], [-0.2, y - 0.28], [-0.02, y - 0.16], [0.06, y - 0.08], [0.06, y], [-d, y + 0.02]], m);
   for (const s of [-1, 1]) bracket(p, m, x + s * w * 0.36, y - 0.3 - drop, y - 0.26, 0, d * 0.62, 0.24);
@@ -1815,11 +1815,11 @@ export function corner8(p: Part, o: Place): void {
 // ---------------------------------------------------------------- ground floors of 41, 7, 49 and 28, drawn from the pavement up
 
 /** opening in a wall on the ground; `rise`: height of its arch, half its width makes it round */
-interface Gap { x: number; w: number; lo: number; hi: number; rise?: number }
+export interface Gap { x: number; w: number; lo: number; hi: number; rise?: number }
 /** the arch from its left foot to its right one, e further out */
 const vault = (o: Gap, e = 0, n = 12): Pt2[] => { const r = o.rise ?? 0; return Array.from({ length: n + 1 }, (_, i): Pt2 => { const a = (i * Math.PI) / n; return [o.x - Math.cos(a) * (o.w / 2 + e), o.hi - r + Math.sin(a) * (r + e)]; }); };
 /** wall with openings that may be round, flat or straight at the top */
-function pierced(p: Part, m: Mat, x0: number, x1: number, y0: number, y1: number, gaps: Gap[], deep: number): void {
+export function pierced(p: Part, m: Mat, x0: number, x1: number, y0: number, y1: number, gaps: Gap[], deep: number): void {
   let x = x0;
   for (const o of [...gaps].sort((a, b) => a.x - b.x)) {
     const [l, r, foot] = [o.x - o.w / 2, o.x + o.w / 2, o.hi - (o.rise ?? 0)], lo = Math.max(o.lo, y0);
@@ -1834,7 +1834,7 @@ function pierced(p: Part, m: Mat, x0: number, x1: number, y0: number, y1: number
   p.flat(m, x, x1, y0, y1, 0);
 }
 /** moulding round an arch between the distances a and b from its edge, d thick */
-function hem(p: Part, m: Mat, o: Gap, a: number, b: number, d: number): void {
+export function hem(p: Part, m: Mat, o: Gap, a: number, b: number, d: number): void {
   const [u, v] = [vault(o, a), vault(o, b)];
   for (let i = 0; i + 1 < u.length; i++) { p.quad(m, [...u[i], d], [...u[i + 1], d], [...v[i + 1], d], [...v[i], d]); p.quad(m, [...v[i], d], [...v[i + 1], d], [...v[i + 1], 0], [...v[i], 0]); if (a > 0.01) p.quad(m, [...u[i], 0], [...u[i + 1], 0], [...u[i + 1], d], [...u[i], d], 0.8); }
 }
@@ -1844,9 +1844,9 @@ function lunette(p: Part, m: Mat, o: Gap, y: number, z: number): void {
   const base = Math.max(y, foot); for (let i = 0; i + 1 < c.length; i++) p.quad(m, [c[i][0], base, z], [c[i + 1][0], base, z], [...c[i + 1], z], [...c[i], z]);
 }
 /** what a shop window looks into: the kind of shop, its left end and width, a number of its own; null: a shallow box of the colour `back` */
-type Room = [Shop['kind'], number, number, number] | null;
+export type Room = [Shop['kind'], number, number, number] | null;
 /** shop window behind an opening of any shape, `lights` panes side by side, thin bars where the glass is */
-function vitrine(p: Part, o: Gap, deep: number, room: Room, back: Mat, bar: Mat = 'metal#2b2a29', lights = 1, d = 1.0): void {
+export function vitrine(p: Part, o: Gap, deep: number, room: Room, back: Mat, bar: Mat = 'metal#2b2a29', lights = 1, d = 1.0): void {
   const [l, r] = [o.x - o.w / 2, o.x + o.w / 2], y = Math.max(o.lo, 0.03), z = -deep - d, top = o.hi - (o.rise ?? 0);
   if (room) { const [kind, from, width, seed] = room, shop: Shop = { kind, from, width, seed }, w = o.w / lights; for (let i = 0; i < lights; i++) shopPane(p, shop, l + i * w, l + (i + 1) * w, y, o.hi, -deep, bar); }
   else {
@@ -1859,7 +1859,7 @@ function vitrine(p: Part, o: Gap, deep: number, room: Room, back: Mat, bar: Mat 
   p.box(bar, l, r, y, y + 0.06, -deep, -deep + 0.05); p.box(bar, l, r, top - 0.05, top, -deep, -deep + 0.05);
 }
 /** stone foot along the pavement, left open where a door is */
-function plinth(p: Part, m: Mat, x0: number, x1: number, y: number, d: number, gaps: Gap[]): void {
+export function plinth(p: Part, m: Mat, x0: number, x1: number, y: number, d: number, gaps: Gap[]): void {
   let x = x0; for (const o of [...gaps.filter((g) => g.lo < y - 0.05).sort((a, b) => a.x - b.x), { x: x1 + 1, w: 2, lo: 0, hi: 0 }]) { const e = Math.min(x1, o.x - o.w / 2); if (e - x > 0.02) { p.box(m, x, e, -0.5, y, 0, d); p.quad(m, [x, y, d], [e, y, d], [e, y + 0.04, 0], [x, y + 0.04, 0]); } x = o.x + o.w / 2; }
 }
 /** stone round a corner of the house in high courses, long and short in turn */
@@ -1980,7 +1980,7 @@ export function ground28(p: Part): void {
 // ---------------------------------------------------------------- two signs that are no boards
 
 /** a disc with something drawn on both its faces, r in radius, on two arms; `draw` works round (0, 0) */
-function disc(p: Part, x: number, y: number, z: number, r: number, m: Mat, draw: (q: Part, side: 1 | -1) => void): void {
+export function disc(p: Part, x: number, y: number, z: number, r: number, m: Mat, draw: (q: Part, side: 1 | -1) => void): void {
   const [a, b] = [z + 0.2, z + 0.2 + 2 * r];
   for (const s of [1, -1] as const) p.on(s > 0 ? [x + 0.05, b] : [x - 0.05, a], s > 0 ? [x + 0.05, a] : [x - 0.05, b], (q) => { const g = new Part(); g.arc(m, 0, 0, 0, r, -0.05, 0, 0, Math.PI * 2, 22); draw(g, s); q.add(g, r, y, 0); });
   for (const s of [-0.5, 0.5]) p.limb(IRON, [x, y + s * r, z - 0.2], [x, y + s * r, a + r * 0.2], 0.025, 0.025, 5);
@@ -2018,7 +2018,7 @@ export function ground6(p: Part): void {
 // ---------------------------------------------------------------- ground floors of 5, 30, 39, 43 and 47 with the glass and the rooms all shops have
 
 /** glass from x0 to x1 in n panes with posts and rails of metal; `doors`: which of them are leaves of a door */
-function glazed(p: Part, shop: Shop, x0: number, x1: number, y0: number, y1: number, z: number, bar: Mat, n = 1, doors: number[] = [], b = 0.05): void {
+export function glazed(p: Part, shop: Shop, x0: number, x1: number, y0: number, y1: number, z: number, bar: Mat, n = 1, doors: number[] = [], b = 0.05): void {
   const w = (x1 - x0) / n;
   for (let i = 0; i < n; i++) shopPane(p, shop, x0 + i * w, x0 + (i + 1) * w, y0, y1, z, bar, doors.includes(i));
   for (let i = 0; i <= n; i++) { const x = Math.min(x1 - b / 2, Math.max(x0 + b / 2, x0 + i * w)); p.box(bar, x - b / 2, x + b / 2, y0, y1, z, z + 0.06); }
@@ -2026,12 +2026,12 @@ function glazed(p: Part, shop: Shop, x0: number, x1: number, y0: number, y1: num
   for (const y of [y0 + b / 2, y1 - b / 2]) p.box(bar, x0, x1, y - b / 2, y + b / 2, z, z + 0.05);
 }
 /** walls, ceiling and floor of a way into the house, from the depth z0 back to z1 */
-function throat(p: Part, m: Mat, floor: Mat, x0: number, x1: number, y1: number, z0: number, z1: number): void {
+export function throat(p: Part, m: Mat, floor: Mat, x0: number, x1: number, y1: number, z0: number, z1: number): void {
   p.quad(m, [x0, 0, z0], [x0, 0, z1], [x0, y1, z1], [x0, y1, z0], 0.85); p.quad(m, [x1, 0, z1], [x1, 0, z0], [x1, y1, z0], [x1, y1, z1], 0.85);
   p.quad(m, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], 0.75); p.quad(floor, [x0, 0.03, z0], [x1, 0.03, z0], [x1, 0.03, z1], [x0, 0.03, z1]);
 }
 /** letters that run up the wall, their feet to the right */
-function upward(p: Part, m: Mat, s: string, x: number, y: number, h: number, z: number): void {
+export function upward(p: Part, m: Mat, s: string, x: number, y: number, h: number, z: number): void {
   const g = new Part(); g.text(m, s, 0, 0, h, z, 0.01); for (let k = 0; k < g.pos.length; k += 3) [g.pos[k], g.pos[k + 1]] = [-g.pos[k + 1], g.pos[k]]; p.add(g, x, y, 0);
 }
 
