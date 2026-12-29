@@ -5,6 +5,7 @@ import { Pipeline } from '../src/postprocess/pipeline';
 import { Atmosphere } from '../src/render/atmosphere';
 import { pavingMaterial } from '../src/geometry/paving';
 import { grassTex, gravelTex, soilTex, type SurfaceTex } from '../src/geometry/streetTextures';
+import { brickTexture, gravelTexture, laidByHand, ROOF_SPAN, seamTexture, slateTexture, strewn, tileTexture } from '../src/geometry/roofSheets';
 import { Turf } from '../src/geometry/turf';
 import type { WalkGrid } from '../src/geometry/life/grid';
 
@@ -89,6 +90,21 @@ for (const x of [-16, -12, -5, -1.2, 12]) {
   box(x - 0.12, 1.88, -3.2, x + 1.22, 2, -2.88, stone, '#cfc8ba');
   box(x - 0.2, 3.9, -3.2, x + 1.3, 4.05, -2.85, stone, '#cfc8ba');
 }
+// roofs side by side, 45 degrees steep, 3 m above the ground
+const roof = (x: number, t: THREE.Texture, span: number, color: string, lay: (m: THREE.MeshStandardMaterial) => THREE.MeshStandardMaterial, as: 'steep' | 'flat' | 'wall' = 'steep') => {
+  const [w, l] = [3.8, 6], [up, back] = as === 'steep' ? [Math.SQRT1_2 * l, Math.SQRT1_2 * l] : as === 'flat' ? [0, l] : [l, 0];
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([[x, 3, -30], [x + w, 3, -30], [x + w, 3 + up, -30 - back], [x, 3, -30], [x + w, 3 + up, -30 - back], [x, 3 + up, -30 - back]].flat(), 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, w, 0, w, l, 0, 0, w, l, 0, l].map((v) => v / span), 2));
+  g.computeVertexNormals();
+  put(g, lay(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.8 })), color);
+};
+roof(-12, tileTexture(), ROOF_SPAN.tile, '#a5654a', (m) => laidByHand(m, 16, 18));
+roof(-8, slateTexture(), ROOF_SPAN.slate, '#74777c', (m) => laidByHand(m, 8, 12));
+roof(-4, seamTexture(), ROOF_SPAN.seam, '#8fbfa6', (m) => laidByHand(m, 0, 0, 0.6));
+roof(0, seamTexture(), ROOF_SPAN.seam, '#8a8c8c', (m) => laidByHand(m, 0, 0, 0.6));
+roof(4, gravelTexture(), ROOF_SPAN.gravel, '#a8a298', strewn, 'flat');
+roof(8, brickTexture(), ROOF_SPAN.brick, '#a0634a', (m) => laidByHand(m, 8, 26, 0.3), 'wall');
 // park: path, lawn, soil
 const lawnTex = grassTex(), pathTex = gravelTex(), soil = soilTex();
 const [pathMat, lawnMat, soilMat] = [pathTex, lawnTex, soil].map(painted);

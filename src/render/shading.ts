@@ -169,6 +169,9 @@ vec4 gGrit( vec2 p ) {
 vec3 gLean = vec3( 0.0 );
 /** how far a tile lies out of the plane of its roof, along x and z */
 vec2 gLaid = vec2( 0.0 );
+/** relief of a covering along its courses and up the slope, and the light left in its gaps */
+vec2 gTile = vec2( 0.0 );
+float gGap = 1.0;
 /** metres across a pixel */
 float gPixel = 0.05;
 #ifdef G_STATUE
@@ -244,8 +247,8 @@ void gPhotographed( inout vec3 c, vec2 at, vec3 n, float above, float under ) {
   Scan foul = gScan( S_MOSSY, at * 0.55, ax * 0.55, ay * 0.55, fract( roam.r + 0.4 ) );
   float stain = smoothstep( 1.05, 0.25, dot( foul.tone, vec3( 0.3, 0.55, 0.15 ) ) ), run = smoothstep( 1.12, 0.55, runs.tone.g );
   float grey = dot( c, vec3( 0.3, 0.55, 0.15 ) );
-  c *= mix( vec3( 1.0 ), fine.tone, 0.7 ) * mix( vec3( 1.0 ), old.tone, 0.3 + 0.75 * gWorn );
-  vec2 slope = fine.slope * 0.42 + old.slope * ( 0.35 + 0.65 * gWorn );
+  c *= mix( vec3( 1.0 ), fine.tone, 0.7 ) * mix( vec3( 1.0 ), mix( vec3( dot( old.tone, vec3( 0.333 ) ) ), old.tone, 0.45 ), 0.25 + 0.5 * gWorn );
+  vec2 slope = gTile + fine.slope * 0.42 + old.slope * ( 0.35 + 0.65 * gWorn );
   float open = min( fine.open, old.open );
   // Render ages by water: soot stays where it is dry, rain washes it down in runs, the foot is splashed and damp
   float eaves = 40.0;
@@ -400,6 +403,17 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
       // the battens sag between the rafters
       vec2 sag = ( texture( gGrain, w.xz * 0.031 ).ba - 0.5 ) * 0.42;
       gLean = vec3( ( grit.b - 0.5 ) * 0.3 + sag.x + gLaid.x, 0.0, ( grit.a - 0.5 ) * 0.3 + sag.y + gLaid.y );
+      if ( gScanOn[ S_MOSSY ] * gScanOn[ S_RUNS ] > 0.0 ) {
+        vec3 rise = normalize( vec3( 0.0, 1.0, 0.0 ) - n * n.y ), along = cross( rise, n );
+        vec2 at = vec2( dot( w, along ), dot( w, rise ) ), ax = dFdx( at ), ay = dFdy( at );
+        vec4 roam = texture( gGrain, at * vec2( 0.021, 0.017 ) );
+        // lichen in crusts, and what the rain has brought down
+        Scan crust = gScan( S_MOSSY, at * 0.8, ax * 0.8, ay * 0.8, roam.r ), wash = gScan( S_RUNS, at * vec2( 0.8, 0.35 ), ax * vec2( 0.8, 0.35 ), ay * vec2( 0.8, 0.35 ), roam.g );
+        float lies = tile * ( 0.25 + 0.6 * north + 0.25 * age ), metal = 1.0 - tile;
+        c *= mix( vec3( 1.0 ), crust.tone * vec3( 0.98, 1.0, 0.95 ), min( 0.8, lies ) ) * mix( 1.0, wash.tone.g, 0.35 + 0.35 * age );
+        gLean = gLean * 0.4 - along * gTile.x - rise * gTile.y;
+      }
+      c *= gGap;
     } else if ( gScanOn[ S_STONE ] * gScanOn[ S_RUNS ] * gScanOn[ S_MOSSY ] > 0.0 ) {
       float under = smoothstep( 0.55, 0.15, seen );
       vec2 at = vec2( side, w.y ), ax = dFdx( at ), ay = dFdy( at );
@@ -418,7 +432,8 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
       c *= mix( vec3( 1.0 ), vec3( 0.4, 0.36, 0.31 ), min( 0.8, dirt ) );
       c = mix( c, vec3( grey ), 0.12 * age );
       c = mix( c, c * mix( foul.tone, vec3( dot( foul.tone, vec3( 0.333 ) ) ), 0.5 ), damp * 0.5 * bare );
-      vec2 slope = ( face.slope * 1.5 + pits.slope * ( 0.6 + 0.4 * age ) ) * bare;
+      c *= gGap;
+      vec2 slope = gTile + ( face.slope * 1.5 + pits.slope * ( 0.6 + 0.4 * age ) ) * bare;
       c *= mix( 1.0, face.open * pits.open, 0.4 * bare );
       gLean = - ( alongZ ? vec3( 0.0, slope.y, slope.x ) : vec3( slope.x, slope.y, 0.0 ) ) * ( 1.0 - abs( n.y ) );
     } else {
@@ -462,6 +477,8 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
       float corner = smoothstep( 0.82, 0.45, seen ) * ( 0.6 + 0.8 * ( grit.r - 0.3 ) );
       c *= 1.0 - 0.16 * corner;
       c = mix( c, grey * vec3( 0.78, 0.82, 0.6 ), 0.22 * corner * ( 1.0 - copper ) * ( 1.0 - bright ) * smoothstep( 0.35, 0.65, broad.g ) );
+      gLean = - vec3( gTile.x + gLaid.x * 0.4, 0.0, gTile.y + gLaid.y * 0.4 );
+      c *= gGap;
     } else {
 #if defined( G_PAVED )
       if ( gScanOn[ S_GUSS ] > 0.0 ) {
@@ -638,13 +655,16 @@ swap('shadowmap_pars_fragment', 'unpackRGBAToDepth( texture2D( depths, uv ) )', 
 chunk.dithering_pars_fragment += '\nlayout( location = 1 ) out highp vec4 gNormalOut;\nlayout( location = 2 ) out highp vec4 gSunOut;\n';
 chunk.dithering_fragment += NORMAL_OUT;
 chunk.lights_pars_begin += `${PARS}
+#ifndef G_CLEAN
 #ifndef G_PAVED
 ${SCAN_PARS}
 #endif
 #ifdef G_LAWN
 ${LAWN}
 #endif
-${PATINA}`;
+${PATINA}
+#endif
+`;
 chunk.lights_physical_fragment = SURFACE + chunk.lights_physical_fragment;
 chunk.lights_lambert_fragment = SURFACE + chunk.lights_lambert_fragment;
 swap('lights_fragment_begin', 'getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal )', 'gIndirect( gW, gN, gS, hemisphereLights[ i ].skyColor, hemisphereLights[ i ].groundColor )');

@@ -56,6 +56,11 @@ export function sampleMaterials(): THREE.Group {
   show(new THREE.MeshLambertMaterial({ emissiveMap: picture, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), 'mesh', false);
 
   // streets
+  for (const ground of ['G_LAWN', 'G_PATH', 'G_SOIL', 'G_CONCRETE'] as const) {
+    const mat = lit();
+    mark(mat, ground);
+    show(mat, 'mesh', false);
+  }
   for (const mat of paving) show(mat, 'mesh', false);
   return all;
 }

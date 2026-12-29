@@ -57,6 +57,7 @@ import type { Gaze, Turf } from './geometry/turf';
 import { compiled, isConstant, unify } from './render/programs';
 import { createMirror, type Mirror } from './render/mirror';
 import { sampleMaterials } from './render/samples';
+import { fetchScans } from './render/scans';
 import { breath, due } from './render/breath';
 import type { GridLamp } from './render/lightGrid';
 import { eveningAt, seasonOf, type Season, type Weather } from './render/sky';
@@ -325,6 +326,7 @@ async function init() {
       });
     }
     turf?.update({ ...gaze, season: atmosphere.season });
+    G.gBlades.value = turf ? gaze.high : 0;
   };
 
   const highlights = new THREE.Group();
@@ -1104,7 +1106,11 @@ async function init() {
   let eyes = 1;
   /** `open`: it can be used; `ready`: all in view is there as well */
   const settled = () => {
-    if (++frameCount === 3) document.body.dataset.open = '1';
+    if (++frameCount === 3) {
+      document.body.dataset.open = '1';
+      // the surfaces as they were photographed, what covers most first
+      if (!params.has('plain')) void fetchScans(renderer, 'data/surfaces/', ['asphalt', 'granite', 'guss', 'plaster', 'aged', 'mossy', 'flaking', 'runs', 'stone', 'lawn', 'soil'], () => painter.touch('look'));
+    }
     if (frameCount >= 3 && loading.over) document.body.dataset.ready = '1';
   };
   const animate = (now: number) => {

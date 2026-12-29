@@ -1,8 +1,29 @@
 import * as THREE from 'three';
 import { note } from '../render/recipes';
 
-/** Lays a covering by hand: courses wander by up to `stray` times 4 cm, and each of the `cols` by `rows` tiles of a drawing has its own tone and tilt; `cols` 0: long sheets, they only wander. */
+/** Lays a covering by hand: courses wander by up to `stray` times 4 cm, and each of the `cols` by `rows` tiles of a drawing has its own tone and tilt; `cols` 0: long sheets, they only wander.
+ * Close up the tiles are pieces of scanned clay, slate, brick or weathered metal, and overlap in earnest.
+ */
 export function laidByHand(mat: THREE.MeshStandardMaterial, cols: number, rows: number, stray = 1): THREE.MeshStandardMaterial {
+  const span = cols === 20 ? 4 : cols === 16 ? ROOF_SPAN.tile : cols === 8 ? (rows === 26 ? ROOF_SPAN.brick : ROOF_SPAN.slate) : stray === 0.5 ? 5 : ROOF_SPAN.seam;
+  const [w, h] = [span / (cols || 1), span / (rows || 1)].map((v) => v.toFixed(4));
+  const metres = /* glsl */ `vec2 on = lay * ${span.toFixed(2)}, onX = dFdx( vMapUv ) * ${span.toFixed(2)}, onY = dFdy( vMapUv ) * ${span.toFixed(2)};`;
+  const brick = /* glsl */ `${metres}
+if ( gScanOn[ S_BRICK ] > 0.0 ) {
+  Scan b = gScanRaw( S_BRICK, on, onX, onY );
+  diffuseColor.rgb = diffuse * 0.62 * mix( vec3( dot( b.tone, vec3( 0.333 ) ) ), b.tone, 0.35 );
+  gTile = b.slope;
+  gGap = mix( 0.6, 1.0, b.open );
+}`;
+  // sheets of metal: dull places, and the standing seams a finger high
+  const sheet = /* glsl */ `${metres}
+if ( gScanOn[ S_AGED ] * gScanOn[ S_GUSS ] > 0.0 ) {
+  float roam = texture2D( gGrain, on * 0.023 ).r;
+  Scan dull = gScan( S_GUSS, on * 0.7, onX * 0.7, onY * 0.7, roam ), skin = gScan( S_AGED, on * 0.6, onX * 0.6, onY * 0.6, fract( roam + 0.4 ) );
+  diffuseColor.rgb *= mix( 1.0, dot( dull.tone, vec3( 0.333 ) ), 0.5 ) * mix( 1.0, dot( skin.tone, vec3( 0.333 ) ), 0.5 );
+  float seam = ( fract( on.x / 0.6 + 0.02 ) - 0.02 ) * 0.6;
+  gTile = skin.slope * 0.5 - vec2( 1.4 * ( smoothstep( 0.012, 0.0, abs( seam - 0.004 ) ) - smoothstep( 0.012, 0.0, abs( seam + 0.004 ) ) ) * ( 1.0 - smoothstep( 0.004, 0.02, length( onX ) + length( onY ) ) ), 0.0 );
+}`;
   const tiles = /* glsl */ `vec2 row = lay * vec2( ${cols.toFixed(1)}, ${rows.toFixed(1)} );
 float fine = 1.0 - smoothstep( 0.25, 0.7, max( length( dFdx( row ) ), length( dFdy( row ) ) ) );
 if ( fine > 0.0 ) {
@@ -13,14 +34,27 @@ if ( fine > 0.0 ) {
   float tone = 0.84 + 0.3 * own + 0.22 * step( 0.975, odd ) - 0.4 * step( odd, 0.012 );
   diffuseColor.rgb *= mix( 1.0, tone, fine );
   gLaid = fine * 0.24 * ( vec2( own, gHash( tile + 83.0 ) ) - 0.5 );
+  ${metres}
+  if ( gScanOn[ S_AGED ] * gScanOn[ S_ASPHALT ] * gScanOn[ S_STONE ] > 0.0 ) {
+    // each cut from another place
+    vec2 from = on + 3.0 * vec2( own, odd );
+    Scan pits = gScanRaw( S_ASPHALT, from, onX, onY ), face = gScanRaw( ${cols === 8 ? 'S_STONE' : 'S_AGED'}, from * 0.7, onX * 0.7, onY * 0.7 );
+    diffuseColor.rgb *= mix( vec3( 1.0 ), face.tone, fine * 0.8 ) * mix( 1.0, dot( pits.tone, vec3( 0.333 ) ), fine * ${cols === 8 ? '0.35' : '0.6'} );
+    // its tail lies a finger above the course below, and between neighbours is a gap
+    vec2 q = ( row - tile ) * vec2( ${w}, ${h} ), e = vec2( min( q.x, ${w} - q.x ), q.y );
+    float px = length( onX ) + length( onY ), close = fine * ( 1.0 - smoothstep( 0.02, 0.07, px ) ), soft = 0.004 + 0.5 * px;
+    gTile = close * ( pits.slope * 0.45 + face.slope * 0.8 + vec2( ( q.x < 0.5 * ${w} ? 1.0 : - 1.0 ) * 0.8 * smoothstep( soft, 0.0, e.x ), 1.2 * smoothstep( soft + 0.004, 0.0, e.y ) ) );
+    // in the shade of the tail above
+    gGap = 1.0 - close * ( 0.55 * smoothstep( 0.018 + px, 0.0, ${h} - q.y ) + 0.3 * smoothstep( soft, 0.0, e.x ) );
+  }
 }`;
   mat.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <map_fragment>',
       /* glsl */ `
-vec2 lay = vMapUv + ${(0.028 * stray).toFixed(4)} * ( texture2D( gGrain, vMapUv * 0.083 ).ba - 0.5 ) + ${(0.012 * stray).toFixed(4)} * ( texture2D( gGrain, vMapUv * 0.31 + 0.4 ).ba - 0.5 );
+vec2 lay = vMapUv + ( 1.0 - 0.6 * gScanOn[ S_AGED ] ) * ( ${(0.028 * stray).toFixed(4)} * ( texture2D( gGrain, vMapUv * 0.083 ).ba - 0.5 ) + ${(0.012 * stray).toFixed(4)} * ( texture2D( gGrain, vMapUv * 0.31 + 0.4 ).ba - 0.5 ) );
 diffuseColor *= texture2D( map, lay );
-${cols ? tiles : ''}`
+${rows === 26 ? brick : cols ? tiles : sheet}`
     );
   };
   note(mat, 'laid', cols, rows, stray);
@@ -49,6 +83,14 @@ if ( near > 0.0 ) {
   float moss = smoothstep( 0.6, 0.85, texture2D( gGrain, m * 0.17 + 0.6 ).r + 0.3 * ( grit - 0.5 ) );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.17, 0.185, 0.09 ) * ( 0.7 + 0.6 * grit ), near * 0.24 * moss );
   gLaid = near * 0.5 * ( drift.ba + lie.ba - 1.0 );
+  if ( gScanOn[ S_GRAVEL ] * gScanOn[ S_SOIL ] > 0.0 ) {
+    vec2 mx = dFdx( m ), my = dFdy( m );
+    Scan stones = gScan( S_GRAVEL, m * 1.1, mx * 1.1, my * 1.1, drift.g ), fines = gScan( S_SOIL, m, mx, my, lie.g );
+    stones = gScanMix( stones, fines, smoothstep( 0.42, 0.3, heap ) );
+    diffuseColor.rgb = mix( diffuseColor.rgb, diffuse * stones.tone * ( 0.9 - 0.25 * thin - 0.12 * moss ), near * 0.85 );
+    gTile = near * stones.slope * 0.7;
+    gGap = mix( 1.0, stones.open, 0.5 * near );
+  }
 }`
     );
   };

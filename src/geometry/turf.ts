@@ -125,6 +125,8 @@ ${SKY_NOISE}${LAWN}`)
   vec4 tTurf = gTurf( aAt.xz + position.xz * 0.8 );
   vColor.rgb *= tTurf.rgb * ( 0.92 + 0.16 * aHow.z );
   vTip = step( 0.0, position.y );
+  // from afar nobody sees between them
+  vColor.rgb *= 1.0 + 1.4 * ( 1.0 - vTip ) * smoothstep( 5.0, 13.0, distance( aAt, cameraPosition ) );
   vColor.rgb = mix( vColor.rgb, vec3( 0.42, 0.37, 0.2 ) * ( 0.7 + 0.5 * aHow.z ), smoothstep( 1.0 - uLook.z, 1.15 - uLook.z, fract( aHow.z * 13.0 + position.x * 9.0 ) ) );`)
       .replace('#include <begin_vertex>', `
   float tAway = distance( aAt, cameraPosition ), tSize = aHow.y * uRing.w * ( 1.0 - smoothstep( uRing.z - 8.0, uRing.z, distance( aAt.xz, uRing.xy ) ) );
