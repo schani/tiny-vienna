@@ -84,7 +84,7 @@ export async function buildTrams(T: TrafficData): Promise<Trams> {
   const wlbIn = T.tramRoutes.find((r) => r.ref === 'WLB' && r.name.endsWith('Wien Oper'));
   const wlbOut = T.tramRoutes.find((r) => r.ref === 'WLB' && r.name.startsWith('WLB: Wien Oper'));
   const wlb = wlbIn && wlbOut ? [{ ref: 'WLB', name: 'WLB', pts: [...wlbIn.pts, ...wlbOut.pts.slice(1)], stops: wlbIn.stops.slice(0, 1) }] : [];
-  const lines = [...T.tramRoutes.filter((r) => r.ref !== 'WLB' && atEdge(r.pts[0]) && atEdge(r.pts[r.pts.length - 1])), ...wlb].map((r) => {
+  const lineOf = (r: { ref: string; name: string; pts: Pt2[]; stops: number[] }) => {
     const n = r.pts.length;
     const out = (a: Pt2, b: Pt2): Pt2 => {
       const l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
@@ -115,7 +115,12 @@ export async function buildTrams(T: TrafficData): Promise<Trams> {
     const way = r.name.split('=>').pop()!.trim().slice(0, 5).replace('ß', 'ss');
     const dest = Math.max(0, DESTS.indexOf(DEST[r.ref]?.find((s) => s.includes(way)) ?? DEST[r.ref]?.[0] ?? ''));
     return { ref: r.ref, pts, len: d, stops: r.stops.map((s) => s + RUN), lights, meets, dest, timer: R() * 60, headway: r.ref === 'WLB' ? 450 : r.ref === 'D' ? 150 : 170 };
-  });
+  };
+  const lines: Array<ReturnType<typeof lineOf>> = [];
+  for (const r of [...T.tramRoutes.filter((r) => r.ref !== 'WLB' && atEdge(r.pts[0]) && atEdge(r.pts[r.pts.length - 1])), ...wlb]) {
+    if (due()) await breath();
+    lines.push(lineOf(r));
+  }
   if (due()) await breath();
   const trams: Tram[] = [];
   const counts: Record<string, number> = {};

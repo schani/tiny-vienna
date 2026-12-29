@@ -112,9 +112,10 @@ class Swarm {
     }
     this.total = mesh.count;
     mesh.updateMatrixWorld(true);
-    mesh.geometry.computeBoundingSphere();
+    // those from the workers come with their measures
+    if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
     const s = mesh.geometry.boundingSphere!;
-    mesh.geometry.computeBoundingBox();
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     const box = mesh.geometry.boundingBox!.getSize(new THREE.Vector3());
     const scale = new THREE.Vector3();
     const m = new THREE.Matrix4();
@@ -126,10 +127,13 @@ class Swarm {
       m.premultiply(mesh.matrixWorld);
       c.copy(s.center).applyMatrix4(m);
       const r = s.radius * m.getMaxScaleOnAxis();
-      at.set([c.x, c.z, r], i * 3);
+      at[i * 3] = c.x;
+      at[i * 3 + 1] = c.z;
+      at[i * 3 + 2] = r;
       size = Math.max(size, r * 2);
       scale.setFromMatrixScale(m).multiply(box);
-      girth = Math.max(girth, scale.toArray().sort((a, b) => b - a)[1]);
+      const { x, y, z } = scale;
+      girth = Math.max(girth, x + y + z - Math.max(x, y, z) - Math.min(x, y, z));
     }
     this.size = size;
     this.girth = girth;

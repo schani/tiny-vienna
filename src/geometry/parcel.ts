@@ -21,7 +21,7 @@ import { leafTexture } from './trees';
 
 type Buffered = THREE.TypedArray;
 interface PackedAttribute { array: Buffered; size: number; normalized: boolean; per: number }
-interface PackedGeometry { attributes: Record<string, PackedAttribute>; index: PackedAttribute | null; groups: THREE.BufferGeometry['groups']; sphere: number[] | null }
+interface PackedGeometry { attributes: Record<string, PackedAttribute>; index: PackedAttribute | null; groups: THREE.BufferGeometry['groups']; sphere: number[]; box: number[] }
 /** without `data`: a picture that the page has already, by its name or by its `mark` */
 interface PackedTexture { width: number; height: number; data: Uint8ClampedArray | Uint8Array | null; mark: string; props: Record<string, unknown>; offset: number[]; repeat: number[]; center: number[] }
 interface PackedMaterial { type: string; props: Record<string, unknown>; colors: Record<string, number[]>; textures: Record<string, number>; defines?: Record<string, unknown>; /** a picture among what one was given: `{ texture }`, its number */ recipes: Recipe[] }
@@ -89,8 +89,9 @@ export function pack(root: THREE.Object3D, extra: THREE.Material[] = [], stocks 
   const geometry = (g: THREE.BufferGeometry): PackedGeometry => {
     if (Object.keys(g.morphAttributes).length) throw new Error('morph targets cannot be sent');
     if (!g.boundingSphere) g.computeBoundingSphere();
-    const s = g.boundingSphere!;
-    return { attributes: Object.fromEntries(Object.entries(g.attributes).map(([n, a]) => [n, attribute(a as THREE.BufferAttribute)])), index: g.index ? attribute(g.index) : null, groups: g.groups, sphere: [...s.center.toArray(), s.radius] };
+    if (!g.boundingBox) g.computeBoundingBox();
+    const s = g.boundingSphere!, b = g.boundingBox!;
+    return { attributes: Object.fromEntries(Object.entries(g.attributes).map(([n, a]) => [n, attribute(a as THREE.BufferAttribute)])), index: g.index ? attribute(g.index) : null, groups: g.groups, sphere: [...s.center.toArray(), s.radius], box: [...b.min.toArray(), ...b.max.toArray()] };
   };
   const texture = (t: THREE.Texture): PackedTexture => {
     const { width, height, data } = t.image as { width: number; height: number; data?: Uint8Array };
@@ -161,7 +162,8 @@ export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Materi
     for (const [n, a] of Object.entries(g.attributes)) geo.setAttribute(n, attribute(a));
     if (g.index) geo.setIndex(attribute(g.index));
     geo.groups = g.groups;
-    if (g.sphere) geo.boundingSphere = new THREE.Sphere(new THREE.Vector3().fromArray(g.sphere), g.sphere[3]);
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3().fromArray(g.sphere), g.sphere[3]);
+    geo.boundingBox = new THREE.Box3(new THREE.Vector3().fromArray(g.box), new THREE.Vector3().fromArray(g.box, 3));
     return geo;
   });
   const textures = p.textures.map((t) => {

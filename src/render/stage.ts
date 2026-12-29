@@ -11,6 +11,7 @@ import type { Indoors } from './indoors';
 import { handful } from './handful';
 import { partOf } from './nave';
 import type { Welded } from './weld';
+import { breath } from './breath';
 import { G } from './shading';
 import type { Grid } from '../postprocess/pipeline';
 
@@ -227,24 +228,28 @@ export class Stage {
   }
 
   /** Paints until nothing is left to do. */
-  finish(): void {
+  async finish(): Promise<void> {
     this.noticeLight();
     this.plan();
-    this.workOff();
-    this.time();
+    await this.workOff();
+    await this.time();
     this.warm();
   }
 
   /** In portions: drivers take a busy graphics card for hung when it gets everything at once. */
-  private workOff(): void {
+  private async workOff(): Promise<void> {
     while (this.job) {
-      this.work(1.5e6, Infinity);
-      this.renderer.getContext().flush();
+      this.portion(12);
+      await breath();
     }
+  }
+  private portion(ms = Infinity): void {
+    this.work(1.5e6, ms);
+    this.renderer.getContext().flush();
   }
 
   /** Measures how fast the device paints, on a part of the first picture; before, it was still busy loading the shapes. */
-  private time(): void {
+  private async time(): Promise<void> {
     const { renderer } = this;
     const gl = renderer.getContext();
     // the only wait for the graphics card that all browsers keep to
@@ -261,7 +266,7 @@ export class Stage {
     const painted = this.job ? this.work(4e6, 100) : 0;
     wait();
     if (painted) this.speed = THREE.MathUtils.clamp(painted / Math.max(1, performance.now() - t0), 8000, 400000);
-    this.workOff();
+    await this.workOff();
   }
 
   /** Has the driver ready for what the first view does not need, so that no movement waits for it. */
@@ -727,7 +732,7 @@ export class Stage {
     this.wideFor = '';
     this.noticeLight();
     this.plan();
-    this.workOff();
+    while (this.job) this.portion();
   }
 
   /**

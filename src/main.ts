@@ -118,6 +118,7 @@ async function init() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
+  if (due()) await breath();
   showCover(renderer);
 
   const pipeline = new Pipeline(renderer);
@@ -126,6 +127,7 @@ async function init() {
   const fit = () => pipeline.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio, thrift);
   fit();
 
+  if (due()) await breath();
   const scene = new THREE.Scene();
   const sun = new THREE.DirectionalLight();
   sun.castShadow = true;
@@ -146,6 +148,7 @@ async function init() {
   pipeline.prepare(scene, new THREE.OrthographicCamera());
   scene.remove(samples);
 
+  if (due()) await breath();
   const freezeStatic = (obj: THREE.Object3D) => {
     obj.traverse((child) => {
       if ((child as THREE.InstancedMesh).isInstancedMesh) return;
@@ -156,12 +159,16 @@ async function init() {
 
   // the city model's buildings, then the blocks at the map edge
   const { records, buildings: allBuildings } = recordsOf(data, roadsDetail?.context, contextMeta, roofs);
+  if (due()) await breath();
   const footprints = indexFootprints(allBuildings);
+  if (due()) await breath();
   const groupOf = groupBuildings(allBuildings, footprints.at);
   const onGround = statueRecords.filter((r) => !r.fixed && !r.wall && (r.y ?? 0) < 2);
   levelUnder(onGround.map((r) => ({ x: r.x, z: r.z, r: statueExtent(r).width / 2 })));
+  if (due()) await breath();
   layFoundations(allBuildings, footprints, groupOf);
 
+  if (due()) await breath();
   // the ordinary houses; OSM plinth stubs under statues are left out, the sculpted pedestals replace them
   const isStatuePlinth = (b: BuildingRecord) => {
     if (b.name === 'Mahnmal gegen Krieg und Faschismus') return true;
@@ -174,6 +181,7 @@ async function init() {
   const heroSkipIds = new Set(REPLACED);
   const skip = new Set(records.flatMap((b, i) => (heroSkipIds.has(b.id) || isStatuePlinth(b) || facades[b.id]?.copyOf || isStand(b) ? [i] : [])));
   const clearings = statueRecords.filter((r) => r.clear).map((r) => ({ x: r.x, z: r.z, r: r.clear! }));
+  if (due()) await breath();
   const landmarks = landmarkSections();
   share(landmarks, records, records.flatMap((b, i) => (heroSkipIds.has(b.id) ? [i] : [])));
   const everywhere = { x: 0, z: 0, reach: 1e4, records: [] };
@@ -182,6 +190,7 @@ async function init() {
   void tidy();
   // messages only reach a new worker once the page has been idle for a moment
   await new Promise((r) => setTimeout(r));
+  if (due()) await breath();
   const raisedBuildings = raisedRecords(allBuildings);
 
   // statues on or against a facade go with their building
@@ -193,8 +202,10 @@ async function init() {
     r.y = y + (host >= 0 ? fixedLift(host, r.x, y, r.z) : standingLift(r.x, y, r.z));
   }
 
+  if (due()) await breath();
   // buildings that hide the street squash flat; props and leftovers find their building by position
   const cutaway = createCutaway(allBuildings, footprints, groupOf, (i) => allBuildings[i].name.startsWith('Stephansdom') || isStand(allBuildings[i]), (i) => floodlight(allBuildings[i]), (i) => (allBuildings[i].name.startsWith('Stephansdom') ? 0 : heroSkipIds.has(allBuildings[i].id) ? 0.5 : 1));
+  if (due()) await breath();
   const scenes = buildScenes(data, getStreetscapeData(), statueRecords);
   scene.add(scenes.group);
   let shownStatue: StatueRecord | null = null;
@@ -202,6 +213,7 @@ async function init() {
   const fountainHidden = (r: StatueRecord) => !statues.here(r) || statueHidden(r);
 
   let stage: Stage | null = null;
+  if (due()) await breath();
   // 1. What needs little time, trees first; the driver compiles its programs meanwhile
   const trees = buildTrees(data.trees.filter((tr) => !clearings.some((c) => Math.hypot(tr.x - c.x, tr.z - c.z) < c.r)), (t) =>
     t.y ? buildingBase(footprints.nearest(t.x, t.z, 24)) : groundHeight(t.x, t.z)
@@ -209,10 +221,12 @@ async function init() {
   scene.add(trees.group, trees.litter);
   freezeStatic(trees.group);
 
+  if (due()) await breath();
   let early: THREE.Mesh[] = [];
   const statues = buildStatues(statueRecords, statueModels, (far = []) => (stage ? stage.welcome(far) : (early = early.concat(far))));
   scene.add(statues.group);
 
+  if (due()) await breath();
   // 2. Living Vienna (trams, Fiakers, cars, pedestrians, pond ducks, pigeons, chimney smoke)
   type Streets = Pick<Built, 'seats' | 'chairs' | 'walk'>;
   let laid!: (g: Streets) => void;
@@ -220,6 +234,7 @@ async function init() {
   const living = buildLivingCity(data, read<TrafficData | null>('traffic', null), figures, new Promise<Streets>((done) => (laid = done)), () => stage?.touch('shape'));
   scene.add(living.group);
 
+  if (due()) await breath();
   cutaway.adopt(scene);
   if (due()) await breath();
   pipeline.prepare(scene, controller.camera);
@@ -279,6 +294,7 @@ async function init() {
     isDark = dark;
     living.setNightMode(dark);
   });
+  if (due()) await breath();
   const canvases = new Canvases(renderer);
 
   const highlights = new THREE.Group();
@@ -928,7 +944,7 @@ async function init() {
   await Promise.all([compiled(renderer), painter.ready]);
   grid.step(0);
   await breath();
-  painter.finish();
+  await painter.finish();
   loading.end();
 
   canvases.collect(scene);
@@ -941,8 +957,8 @@ async function init() {
       grid.setLamps(shining());
     }
     const known = new Set(replaced);
-    const missing = [...skipped].filter((id) => !known.has(id) && !LANDMARK_FILES.some(([, f]) => f.replaces.includes(id)));
-    if (missing.length || replaced.some((id) => !skipped.has(id))) console.error('src/geometry/replaced.json is out of date, needs:', JSON.stringify([...skipped].sort()));
+    const missing = [...skipped].filter((id) => !known.has(id) && !LANDMARK_FILES.some(([, f]) => f.replaces.includes(id))), idle = replaced.filter((id) => !skipped.has(id));
+    if (missing.length || idle.length) console.error('src/geometry/replaced.json is out of date: it needs', JSON.stringify(missing.sort()), 'and no longer', JSON.stringify(idle));
   });
 
   let prev = performance.now();

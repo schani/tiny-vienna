@@ -174,6 +174,7 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
       kind: T.kinds[ki], name: T.names[ni], line, vmax: vmaxFor(T.kinds[ki]), signal: sigSet.has(to), headIn, headOut, tracks: [], stop: line.len - 3, tight: false,
     };
   });
+  if (due()) await breath();
   const outE: number[][] = T.nodes.map(() => []);
   const inE: number[][] = T.nodes.map(() => []);
   for (const e of edges) {
@@ -193,6 +194,7 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
   })();
   const atBorder = (n: number) => edgeDepth(...T.nodes[n]) < 79;
 
+  if (due()) await breath();
   // ---------- parked vehicles from OSM parking:* lanes ----------
   const st = { x: 0, z: 0, fx: 0, fz: 0 };
   const roadHalf = (x: number, z: number, rx: number, rz: number) => {
@@ -402,6 +404,7 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
     });
   }
 
+  if (due()) await breath();
   // ---------- rental e-scooters left on the pavement next to the kerb ----------
   const gg = SURF.indexOf('GG') + 1;
   const roadWalks = T.walkEdges.filter((w) => w[2] === 1 && w[4] >= 1);
@@ -428,6 +431,7 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
     n++;
   }
 
+  if (due()) await breath();
   // ---------- stop lines and tracks ----------
   for (const r of T.tramRoutes) for (let k = 0; k + 1 < r.pts.length; k++) road.tracks.push({ a: r.pts[k], b: r.pts[k + 1] });
   const near = new Map<number, Array<{ a: Pt2; b: Pt2 }>>();
@@ -502,6 +506,7 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
     stands.push({ edge: e.i, ...best, booked: 0, timer: 15 + R() * 60 });
   }
   for (const s of stands) {
+    if (due()) await breath();
     const e = edges[s.edge];
     for (let k = 0; k < s.cap; k++) {
       const d = s.head - k * PITCH;
@@ -530,6 +535,7 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
       grid.stampCircle(st.x - st.fz * s.lat, st.z + st.fx * s.lat, 0.95, BLOCK);
     }
 
+  if (due()) await breath();
   // ---------- where to ----------
   const wayOf = (way: Way) => (e: Edge) => (way === 'car' ? e.car : way === 'bus' ? e.bus : e.carr);
   const mouths = new Set(grid.ramps.map((r) => r.path.slice(-2)).flatMap(([x, z]) => T.nodes.flatMap((n, i) => (Math.hypot(n[0] - x, n[1] - z) < 1.8 ? [i] : []))));

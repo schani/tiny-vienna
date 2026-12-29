@@ -1180,6 +1180,9 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
         }
         continue;
       }
+      // far off, a step this short is a fraction of a pixel
+      const idle = afar && wasAfar && seen[i] && now - last[i] <= SPECK + 0.02 && (!busyFeet[i] || now - acted[i] < (lifeView.far ? 0.07 : 1e-6));
+      if (idle) continue;
       const ag = agents[i], { w } = ag;
       if (!seen[i]) {
         if (atHome(ag)) {
@@ -1196,7 +1199,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
         // whoever misses a turn, because places in the mesh moved, would outrun their feet
         if (!wasAfar || now - last[i] > SPECK + 0.02) step(i, GLANCE);
         const dt = now - acted[i];
-        if (!busyFeet[i] || dt < (lifeView.far ? 0.024 : 1e-6)) continue;
+        if (!busyFeet[i] || dt < 1e-6) continue;
         acted[i] = now;
         move(ag, dt);
         if (ag.clear < 9) ag.clear = Math.max(0, ag.clear - w.speed * dt);

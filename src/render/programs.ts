@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { breath, due } from './breath';
 
 /**
  * Compiling a shader program takes about a tenth of a second, and every mix of texture, vertex colour, instancing and so on needs one.
@@ -134,14 +135,19 @@ function compile(renderer: THREE.WebGLRenderer, o: THREE.Object3D, scene: THREE.
   renderer.setRenderTarget(old);
 }
 
-/** Resolves when the graphics driver has finished all programs asked for so far. */
-export const compiled = (renderer: THREE.WebGLRenderer): Promise<void> =>
-  new Promise((done) => {
-    let open: Array<{ isReady: () => boolean }> | null = null;
-    const wait = () => {
-      if (!looking) open = (open ?? (renderer.info.programs as unknown as Array<{ isReady: () => boolean }>)).filter((p) => !p.isReady());
-      if (looking || open?.length) setTimeout(wait, 4);
-      else done();
-    };
-    wait();
-  });
+/** Resolves when the graphics driver has finished all programs asked for so far, and what three reads from each at its first use is read. */
+export async function compiled(renderer: THREE.WebGLRenderer): Promise<void> {
+  type Program = { isReady: () => boolean; getUniforms: () => unknown; getAttributes: () => unknown };
+  const open = new Set(renderer.info.programs as unknown as Program[]);
+  while (looking || open.size) {
+    for (const p of open) {
+      if (looking || !p.isReady()) continue;
+      open.delete(p);
+      p.getUniforms();
+      p.getAttributes();
+      if (due()) await breath();
+    }
+    await new Promise((r) => setTimeout(r, 4));
+    if (looking) for (const p of renderer.info.programs as unknown as Program[]) open.add(p);
+  }
+}
