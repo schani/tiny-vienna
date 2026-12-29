@@ -47,7 +47,7 @@ function lower(q: Part, L: number, holes: Hole[], small: Array<[x: number, w: nu
   // beam between door and fanlight
   for (const o of holes) if (o.as === 'shop' || o.as === 'glazed') { const y = o.hi - o.w / 2; q.box(H.wood, o.x - o.w / 2, o.x + o.w / 2, y - 0.2, y + 0.04, -0.24, -0.08); for (const s of both) q.box(H.wood, o.x + s * o.w / 2 - 0.06, o.x + s * o.w / 2 + 0.06, -0.6, y, -0.24, -0.1); if (o.as === 'shop') q.box(H.foot, o.x - o.w / 2, o.x + o.w / 2, -1, 0.42, -0.3, -0.06);
     // step of granite, as wide as the opening: the bare wall under a door would show where the pavement falls
-    else q.box('#77746e', o.x - o.w / 2 + 0.01, o.x + o.w / 2 - 0.01, -1, 0.13, -0.3, 0.05); }
+    else q.box('#77746e', o.x - o.w / 2 + 0.01, o.x + o.w / 2 - 0.01, -1, 0.22, -0.3, 0.05); }
   q.run([[0, 0], [L, 0]], [[0, 6.1], [0.1, 6.12], [0.14, 6.2], [0.14, 6.3], [0, 6.34]], H.trim);
   const p = new Part(); ground(p, { length: L, top: 4.15, wall: H.wall, trim: H.trim, course: 0.6, len: 1.5, deep: 0.075, from: 0.22, to: 3.75, holes: small.map(([x, w]): Hole => ({ x, w, lo: 0.8, hi: 2.62, as: 'sash', m: H.sash, ring: 0.16, out: 0.06, rows: 1 })) }); q.add(p, 0, 6.15, 0);
   for (const [x, w] of small) { q.prism(H.trim, [[x - 0.16, 8.76], [x + 0.16, 8.76], [x + 0.26, 9.62], [x - 0.26, 9.62]], 0, 0.13); q.run([[x - w / 2 - 0.2, 0], [x + w / 2 + 0.2, 0]], [[0, 6.78], [0.12, 6.8], [0.14, 6.94], [0, 6.97]], H.trim); }
@@ -100,7 +100,7 @@ function portal(q: Part, x: number): void {
 /** a stretch of the long sides */
 interface Bay { length: number; X: number[]; kinds: Kind[]; gate?: number; balconies?: number[]; posts?: number[]; child?: boolean }
 const bay = (o: Bay) => from((q) => {
-  lower(q, o.length, o.X.map((x, i) => (i === o.gate ? arch(x, o.kinds[i], { w: 2.45, hi: 4.7, lo: 0.12, as: 'glazed' }) : arch(x, o.kinds[i]))), o.X.map((x) => [x, 1.2]));
+  lower(q, o.length, o.X.map((x, i) => (i === o.gate ? arch(x, o.kinds[i], { w: 2.45, hi: 4.7, lo: 0.21, as: 'glazed' }) : arch(x, o.kinds[i]))), o.X.map((x) => [x, 1.2]));
   each(q, 'her dress', o.X, dress(0.72, 14.95)); each(q, 'her apron', o.X.filter((_, i) => !o.balconies?.includes(i)), apron);
   each(q, `her post${o.child}`, o.posts ?? [], post(!!o.child)); for (const i of o.balconies ?? []) perch(q, o.X[i]);
   if (o.gate !== undefined) portal(q, o.X[o.gate]);
@@ -113,7 +113,7 @@ function dormer(p: Part): void { const z = -0.55, m = H.roof; p.box(m, -0.62, 0.
 /** the corner on the Michaelerplatz, drawn flat and wrapped */
 const corner = from((p) => {
   const q = new Part(), { length: L, r, chord } = ROUND, c = L / 2, m = H.trim, X = [c - 4, c, c + 4], P = [c - 5.85, c - 2.3, c + 2.3, c + 5.85];
-  lower(q, L, [arch(X[0], 'bags'), arch(X[1], 'bags', { w: 2.5, hi: 4.65, lo: 0.12, as: 'glazed' }), arch(X[2], 'bags')], [[X[0], 1.25], [X[1], 1.55], [X[2], 1.25]]);
+  lower(q, L, [arch(X[0], 'bags'), arch(X[1], 'bags', { w: 2.5, hi: 4.65, lo: 0.21, as: 'glazed' }), arch(X[2], 'bags')], [[X[0], 1.25], [X[1], 1.55], [X[2], 1.25]]);
   const row = (y0: number, y1: number, wins: Win[]) => { q.wall(H.wall, 0, L, y0, y1, wins, 0, 0.26); for (const w of wins) { q.casement(w, -0.2, H.sash, 2, 0); const h = w.w / 2; if (w.arch) { q.arc(m, w.x, w.hi - h, h, h + 0.16, 0, 0.08, 0, Math.PI, 14); for (const s of both) q.box(m, w.x + (s < 0 ? -h - 0.16 : h), w.x + (s < 0 ? -h : h + 0.16), w.lo, w.hi - h, 0, 0.08); } else panel(q, m, w.x - h - 0.16, w.x + h + 0.16, w.lo - 0.02, w.hi + 0.16, 0, 0.16, 0.08); } };
   row(10.3, 16.9, [{ x: X[0], w: 1.35, lo: 10.66, hi: 14.95, arch: true }, { x: X[1], w: 2.2, lo: 10.66, hi: 15.0 }, { x: X[2], w: 1.35, lo: 10.66, hi: 14.95, arch: true }]);
   row(16.9, 21, [[X[0], 1.3], [X[1], 1.42], [X[2], 1.3]].map(([x, w]): Win => ({ x, w, lo: 17.45, hi: 19.8 }))); row(21, 27.2, [{ x: X[1], w: 1.4, lo: 22.7, hi: 24.45 }]);
