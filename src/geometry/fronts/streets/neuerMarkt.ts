@@ -203,7 +203,7 @@ N17.lines[6].rows = { 5: { at: [] } };
 /** number 6, Kärntner Straße 24: cream stucco, giant pilasters with heads, two balconies over each other, glass two storeys high between piers */
 const L6 = 20.6, S6 = 23.36, A6 = [2.55, 5.35, 7.2, 10.1, 12.0, 14.65, 18.1], B6 = [3.1, 6.95, 8.95, 14.0, 16.0, 20.0];
 const N6: FrontPlan = {
-  house: 'r1541549', photos: ['commons:Miethaus Neuer Markt 6 Vienna.jpg', "commons:Marco d'Aviano gasse.jpg"],
+  house: 'r1541549', photos: ['commons:Miethaus Neuer Markt 6, Vienna.jpg', "commons:Marco d'Aviano gasse.jpg"],
   shop: 8.2, open: true, bare: [2, 1], top: 25.5, wall: '#d9d4c4', trim: '#dedac9', rough: '#d6d1be', base: '#d6d1c0', sashes: 'sash#dfe0dc',
   lines: [{ edges: [2], at: part(L6, A6) }, { edges: [1], at: part(S6, B6) }],
   rows: [

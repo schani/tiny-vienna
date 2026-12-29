@@ -350,7 +350,7 @@ export function round17(p: Part, l: number, i: number): void {
 }
 
 /** garland between two points, thicker in the middle, with loose ends; lighter than the one of the palaces */
-function garland(p: Part, m: Mat, a: number, b: number, y: number, z: number, sag: number, r = 0.06): void {
+export function garland(p: Part, m: Mat, a: number, b: number, y: number, z: number, sag: number, r = 0.06): void {
   p.detail(0.08, () => {
     const n = 8, at = (k: number): V3 => { const t = k / n; return [a + (b - a) * t, y - Math.sin(t * Math.PI) * sag, z + r * 0.4]; }, w = (k: number): number => r * (0.5 + 0.7 * Math.sin((k / n) * Math.PI));
     for (let k = 0; k < n; k++) p.limb(m, at(k), at(k + 1), w(k) * (k % 2 ? 1.15 : 0.9), w(k + 1), 5); for (const x of [a, b]) p.limb(m, [x, y + r * 0.5, z + r * 0.5], [x + (x === a ? -0.2 : 0.2) * r, y - sag * 0.9, z], r * 0.75, r * 0.3, 5);

@@ -1469,6 +1469,14 @@ export function side20(p: Part, { m }: Place, L: number, balconies: Array<[numbe
   }
 }
 
+/** window in a slate roof whose cheeks lean outwards */
+export function dormer22(p: Part, x: number, y: number, z: number): void {
+  stamp(p, 'k22dormer', x, y, z, (q) => {
+    const lead: Mat = 'metal#5d666d';
+    for (const s of [-1, 1]) q.prism(lead, s > 0 ? [[0.56, 0], [0.72, 0], [0.94, 2.35], [0.62, 2.35]] : [[-0.72, 0], [-0.56, 0], [-0.62, 2.35], [-0.94, 2.35]], -0.1, 0.52);
+    q.box(lead, -1.0, 1.0, 2.35, 2.52, -0.1, 0.66, true); q.box(lead, -0.72, 0.72, -0.1, 0.06, -0.1, 0.56, true); q.pane({ x: 0, w: 1.2, lo: 0.06, hi: 2.35 }, 0.42, 'sash#7f8a92', 2, 0, 0.05, '#4c5a63');
+  });
+}
 /** number 22, Hotel Ambassador: gables on five axes with stone balconies, heads and shells between the top windows, slate with nine windows */
 export function house22(p: Part, { m }: Place): void {
   const L = 32.48, G = [9.9, 13.35, 16.8, 20.25, 23.7], E = [2.4, 5.65, 27.35, 30.5], slate: Mat = '#666d75', z = 0.3;
@@ -1487,28 +1495,24 @@ export function house22(p: Part, { m }: Place): void {
   slope(p, 0, 7.95, 26.35, 0.32, 31.15, 0.05, slate); slope(p, 25.68, L, 26.35, 0.32, 31.15, 0.05, slate); slope(p, 7.95, 25.68, 26.35, 0.78, 31.15, 0.62, slate);
   for (const s of [7.95, 25.68]) p.quad(slate, ...((s < 9 ? [[s, 26.35, 0], [s, 26.35, 0.78], [s, 31.15, 0.62], [s, 31.15, 0]] : [[s, 26.35, 0.78], [s, 26.35, 0], [s, 31.15, 0], [s, 31.15, 0.62]]) as [V3, V3, V3, V3]));
   p.run([[0, 0], [7.95, 0], [7.95, 0.57], [25.68, 0.57], [25.68, 0], [L, 0]], [[0.04, 30.85], [0.22, 30.9], [0.32, 31.05], [0.32, 31.2], [-0.4, 31.28]], 'metal#5d666d');
-  for (const x of [...G, ...E]) stamp(p, 'k22dormer', x, 26.9, G.includes(x) ? 0.5 : 0, (q) => {
-    const lead: Mat = 'metal#5d666d';
-    for (const s of [-1, 1]) q.prism(lead, s > 0 ? [[0.56, 0], [0.72, 0], [0.94, 2.35], [0.62, 2.35]] : [[-0.72, 0], [-0.56, 0], [-0.62, 2.35], [-0.94, 2.35]], -0.1, 0.52);
-    q.box(lead, -1.0, 1.0, 2.35, 2.52, -0.1, 0.66, true); q.box(lead, -0.72, 0.72, -0.1, 0.06, -0.1, 0.56, true); q.pane({ x: 0, w: 1.2, lo: 0.06, hi: 2.35 }, 0.42, 'sash#7f8a92', 2, 0, 0.05, '#4c5a63');
-  });
+  for (const x of [...G, ...E]) dormer22(p, x, 26.9, G.includes(x) ? 0.5 : 0);
 }
 
 // ---- number 16: the mosaic by Eduard Veith, the continents before Austria (1896), drawn as flat shapes of colour in the order they lie on each other
 
-type Shape = [string, Pt2[]];
+export type Shape = [string, Pt2[]];
 /** oval, strip and any outline; places as in a picture 5152 wide and 1316 high, in three leaves that begin at 0, 1720 and 3440 */
-const oval = (c: string, x: number, y: number, a: number, b = a, n = 10): Shape => [c, Array.from({ length: n }, (_, i): Pt2 => [x + Math.cos((i * 2 * Math.PI) / n) * a, y + Math.sin((i * 2 * Math.PI) / n) * b])];
-const strip = (c: string, x0: number, y0: number, x1: number, y1: number, w: number): Shape => { const l = Math.hypot(x1 - x0, y1 - y0) || 1, u = ((y1 - y0) / l) * (w / 2), v = ((x1 - x0) / l) * (w / 2); return [c, [[x0 - u, y0 + v], [x1 - u, y1 + v], [x1 + u, y1 - v], [x0 + u, y0 - v]]]; };
+export const oval = (c: string, x: number, y: number, a: number, b = a, n = 10): Shape => [c, Array.from({ length: n }, (_, i): Pt2 => [x + Math.cos((i * 2 * Math.PI) / n) * a, y + Math.sin((i * 2 * Math.PI) / n) * b])];
+export const strip = (c: string, x0: number, y0: number, x1: number, y1: number, w: number): Shape => { const l = Math.hypot(x1 - x0, y1 - y0) || 1, u = ((y1 - y0) / l) * (w / 2), v = ((x1 - x0) / l) * (w / 2); return [c, [[x0 - u, y0 + v], [x1 - u, y1 + v], [x1 + u, y1 - v], [x0 + u, y0 - v]]]; };
 /** outline by its corners; those of more than six points are rounded, but for corners in level or upright lines */
-const shape = (c: string, s: string): Shape => {
+export const shape = (c: string, s: string): Shape => {
   const o = s.split(' ').map((q) => q.split(',').map(Number) as Pt2), n = o.length;
   if (n < 7) return [c, o];
   const mix = (a: Pt2, b: Pt2, t: number): Pt2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
   return [c, o.flatMap((q, i) => { const [u, v] = [o[(i + n - 1) % n], o[(i + 1) % n]]; return [mix(q, u, 0.28), mix(mix(u, v, 0.5), q, 0.86), mix(q, v, 0.28)]; })];
 };
 const leaf = (off: number, list: Shape[], s = 1): Shape[] => list.map(([c, o]): Shape => [c, o.map(([x, y]): Pt2 => [off + x * s, y * s])]);
-const many = (n: number, f: (i: number) => Shape): Shape[] => Array.from({ length: n }, (_, i) => f(i));
+export const many = (n: number, f: (i: number) => Shape): Shape[] => Array.from({ length: n }, (_, i) => f(i));
 
 const SKIN = { pale: '#b98a6c', warm: '#a0623f', brown: '#5b382b', dark: '#3b2622' };
 /** America and Africa under the flag, with the rider */
@@ -1590,7 +1594,7 @@ const EAST16 = (): Shape[] => [
   strip('#2b2427', -17, 340, -20, 560, 11), shape('#292327', '-35,590 60,568 110,640 100,700 132,780 40,862 -45,832'), shape('#7b4c39', '60,560 155,563 152,700 120,862 82,882 70,800 108,700'), oval('#86594a', 72, 540, 32, 43), shape('#4a3a34', '45,520 60,498 105,500 108,560 90,540'), shape('#aca69c', '28,602 102,600 76,642'), shape('#8d9a93', '155,430 155,480 110,532 88,500'), oval('#c39c57', 25, 892, 42, 47), oval('#cd9f84', 13, 897, 20, 29), shape('#767b81', '-5,950 60,920 130,960 142,1012 60,1090 0,980'), oval('#9c3434', 95, 960, 38, 43), oval('#c3b59c', 98, 962, 14, 18, 7), strip('#a2863c', -5, 965, 107, 1210, 24),
 ];
 /** fills the outlines row by row from the top shape down, so that nothing overlaps; `holes` stay open */
-function mosaic(p: Part, list: Shape[], holes: Pt2[][], [y0, y1]: Pt2, step: number, put: (x: number, y: number) => V3): void {
+export function mosaic(p: Part, list: Shape[], holes: Pt2[][], [y0, y1]: Pt2, step: number, put: (x: number, y: number) => V3): void {
   const all = [...list, ...holes.map((h): Shape => ['', h])].map(([c, o], z) => ({ c, z, o, lo: Math.min(...o.map((q) => q[1])), hi: Math.max(...o.map((q) => q[1])) }));
   for (let a = y0; a < y1 - 1e-6; a += step) {
     const b = Math.min(y1, a + step), mid = (a + b) / 2, cuts: Array<[number, number, number, number]> = [];
@@ -1663,8 +1667,8 @@ export function side18(p: Part, { m }: Place, L: number, boxes: number[], plain:
   if (terrace) { p.box(m, 0, L, 24.85, 25.05, -0.4, 0.14, true); p.railing(STEEL18, 0.1, L - 0.1, 25.05, 0.95, 0.0, 0.9, 0.03); for (const y of [25.3, 25.55, 25.8]) p.box(STEEL18, 0.1, L - 0.1, y, y + 0.025, -0.02, 0.01); }
 }
 /** its corner to Donnergasse: a slanting strip of red granite with bands of grey below, before it the name of the hotel on a frame of steel */
-export function corner18(p: Part): void {
-  const l = 2.2, h = 0.62;
+export function corner18(p: Part, l = 2.2): void {
+  const h = 0.62;
   for (let k = 0; k * h + 7.3 < 25; k++) { const a = 7.3 + k * h, b = Math.min(25, a + h); p.box(PINK18, 0, l, a + 0.012, b, -0.2, 0.01); }
   p.box('#8a665c', 0, l, 7.3, 25, -0.2, 0);
   for (let k = 0; k < 5; k++) { const a = 7.3 - (k + 1) * h; p.box(k % 2 ? GREY18 : PINK18, 0, l, Math.max(4.2, a) + 0.012, a + h, -0.2, 0.01); }

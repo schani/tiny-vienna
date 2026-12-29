@@ -46,6 +46,8 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Kärtner Str 45.jpg](https://commons.wikimedia.org/wiki/File:K%C3%A4rtner_Str_45.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
 | [Kärtner Str 49.jpg](https://commons.wikimedia.org/wiki/File:K%C3%A4rtner_Str_49.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
 | [NEUER MARKET-VIENNA-Dr. Murali Mohan Gurram (4).jpg](https://commons.wikimedia.org/wiki/File:NEUER_MARKET-VIENNA-Dr._Murali_Mohan_Gurram_(4).jpg) | Dr Murali Mohan Gurram | CC BY-SA 3.0 at |
+| [Neuer Markt 2 Sgraffito.jpg](https://commons.wikimedia.org/wiki/File:Neuer_Markt_2_Sgraffito.jpg) | Thomas Ledl | CC BY-SA 4.0 |
+| [Neuer Markt Sgraffido.JPG](https://commons.wikimedia.org/wiki/File:Neuer_Markt_Sgraffido.JPG) | Thomas Ledl | CC BY-SA 3.0 |
 | [Thonet-Haus Kaerntner Strasse 3894.jpg](https://commons.wikimedia.org/wiki/File:Thonet-Haus_Kaerntner_Strasse_3894.jpg) | Gryffindor | CC BY-SA 3.0 |
 | [Vienna 135.JPG](https://commons.wikimedia.org/wiki/File:Vienna_135.JPG) | Хомелка | CC BY-SA 3.0 |
 | [Vienna Kärntner Straße (51194838970).jpg](https://commons.wikimedia.org/wiki/File:Vienna_K%C3%A4rntner_Stra%C3%9Fe_(51194838970).jpg) | Jorge Franganillo | CC BY 2.0 |
