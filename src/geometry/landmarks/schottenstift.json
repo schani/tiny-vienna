@@ -1,0 +1,9 @@
+{
+  "title": "Schottenstift",
+  "kicker": "Benedictine abbey and school",
+  "about": "Founded in 1155 by Duke Heinrich II Jasomirgott for monks from Regensburg, the abbey has run a grammar school since 1807. The Schottenhof round the great court was rebuilt by Joseph Kornhäusel from 1826 to 1832.",
+  "at": [-404, -730],
+  "reach": 82,
+  "replaces": ["context-838", "context-820", "context-831", "context-835", "context-818", "context-819", "context-821", "context-833", "context-1488", "context-1489", "context-1490", "context-1491", "context-1492", "context-1493", "context-1494", "context-1495", "context-1496", "context-1498", "context-1499", "context-1500", "context-1501"],
+  "view": { "x": -412, "z": -708, "zoom": 3.4, "azimuth": -28, "tilt": 44 }
+}
