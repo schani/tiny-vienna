@@ -9,8 +9,8 @@ import { lifeUniforms, lifeView } from './kit';
 
 /** Joints of a standing horse, fore and hind: z, y of knee or hock, fetlock, and where the hoof meets the ground. */
 export const HORSE = {
-  fore: { hip: [0.5, 1.18], knee: [0.5, 0.5], fetlock: [0.47, 0.17], toe: [0.56, 0] },
-  hind: { hip: [-0.52, 1.22], knee: [-0.78, 0.6], fetlock: [-0.7, 0.17], toe: [-0.62, 0] },
+  fore: { hip: [0.47, 1.12], knee: [0.478, 0.52], fetlock: [0.45, 0.205], toe: [0.55, 0] },
+  hind: { hip: [-0.66, 1.16], knee: [-0.99, 0.565], fetlock: [-1.02, 0.225], toe: [-0.94, 0] },
 } as const;
 
 const v2 = (p: readonly [number, number] | readonly number[]) => `vec2(${p[0].toFixed(3)}, ${p[1].toFixed(3)})`;
@@ -111,28 +111,30 @@ void rJoint( inout vec3 p, inout vec3 n ) {
     p.x += at.y * smoothstep( 0.0, 0.3, o );
     return;
   }
-  if ( j < 9.0 ) {
-    float pace = mod( iMove.w, 2.0 ), beat = iMove.x * 12.566;
-    if ( j > 6.5 && j < 7.5 ) {
-      vec2 a = q.zy, b = n.zy;
-      rTurn( a, b, pace * mix( 0.05, 0.02, iMove.z ) * sin( beat + 0.8 ) - ( 1.0 - pace ) * ( 0.05 + 0.07 * sin( uTime * 0.37 + iA.a * 9.0 ) ) );
-      q.zy = a;
-      n.zy = b;
-    } else if ( j > 7.5 ) {
-      vec2 a = q.xy, b = n.xy;
-      rTurn( a, b, 0.09 * sin( uTime * 1.3 + iA.a * 17.0 ) );
-      q.xy = a;
-      n.xy = b;
-    }
-    p = q + at;
-    p.y += pace * mix( 0.012, 0.03, iMove.z ) * cos( beat );
-    return;
+  // horses: aJoint.x is how far down the leg, 0 upper, 1 cannon, 2 foot; aJoint.y how much it follows
+  float pace = mod( iMove.w, 2.0 ), beat = iMove.x * 12.566;
+  vec3 stood = p, faced = n;
+  if ( j > 6.5 && j < 7.5 ) {
+    vec2 c = vec2( 1.3, 0.55 ), a = p.yz - c, b = n.yz;
+    rTurn( a, b, aJoint.y * ( - pace * mix( 0.05, 0.02, iMove.z ) * sin( beat + 0.8 ) + ( 1.0 - pace ) * ( 0.02 + 0.09 * sin( uTime * 0.37 + iA.a * 9.0 ) ) ) );
+    p.yz = a + c;
+    n.yz = b;
+  } else if ( j > 7.5 && j < 8.5 ) {
+    vec2 c = vec2( 0.0, 1.42 ), a = p.xy - c, b = n.xy;
+    rTurn( a, b, 0.09 * sin( uTime * 1.3 + iA.a * 17.0 ) );
+    p.xy = a + c;
+    n.xy = b;
   }
-  float l = floor( ( j - 9.5 ) / 3.0 );
-  vec2 a = p.zy, b = n.zy;
-  rLeg( a, b, l, j - 10.0 - l * 3.0 );
-  p.zy = a;
-  n.zy = b;
+  float bob = pace * mix( 0.012, 0.03, iMove.z ) * cos( beat );
+  p.y += bob;
+  if ( j < 9.5 ) return;
+  float l = floor( ( j - 9.5 ) / 3.0 ), part = min( floor( aJoint.x ), 1.0 );
+  vec2 a = stood.zy, b = faced.zy, c = a, d = b;
+  rLeg( a, b, l, part );
+  rLeg( c, d, l, part + 1.0 );
+  float bend = clamp( aJoint.x - part, 0.0, 1.0 );
+  p.zy = mix( p.zy, mix( a, c, bend ), aJoint.y );
+  n.zy = mix( n.zy, mix( b, d, bend ), aJoint.y );
 }
 `;
 
@@ -155,8 +157,10 @@ const COLOURS = /* glsl */ `
   vRough = fract( aTint.w );
   vPaint = iA.rgb;
   vTint = hue < 0.5 ? iA.rgb : hue < 1.5 ? iB.rgb : hue < 2.5 ? iC.rgb : aTint.rgb;
+  if ( hue > 12.5 ) vTint = iB.rgb * aTint.r * 2.0;
+  else if ( hue > 11.5 ) vTint = mix( mix( iA.rgb, iB.rgb, aTint.g ) * aTint.r * 2.0, vec3( 0.042, 0.031, 0.024 ), aTint.b );
   vMap = aMap;
-  if ( hue > 9.5 ) vMap += hue < 10.5 ? vec2( mod( iB.a, 4.0 ) * RA_PLATE.x, - floor( iB.a / 4.0 ) * RA_PLATE.y ) : vec2( mod( iC.a, 4.0 ) * RA_DEST.x, - floor( iC.a / 4.0 ) * RA_DEST.y );
+  if ( hue > 9.5 && hue < 11.5 ) vMap += hue < 10.5 ? vec2( mod( iB.a, 4.0 ) * RA_PLATE.x, - floor( iB.a / 4.0 ) * RA_PLATE.y ) : vec2( mod( iC.a, 4.0 ) * RA_DEST.x, - floor( iC.a / 4.0 ) * RA_DEST.y );
   float blink = floor( iMove.z * 0.5 ), beat = step( 0.5, fract( uTime * 1.5 ) );
   float left = mod( blink, 2.0 ) * beat, right = floor( blink * 0.5 ) * beat;
   float brake = step( 0.5, mod( iMove.w, 2.0 ) );
@@ -202,6 +206,13 @@ float rPane = 0.0, rNose = 0.0;
     rGlow = c * ( lamp * ( red ? vLamp.y : amber ? vLamp.z : vLamp.x ) + sign * 0.9 );
   }
 }
+if ( vMap.x < -1.5 ) {
+  // hairs of a coat lie along the body; pale ones have dapples
+  float hairs = texture( gGrain, vec2( vIn.z * 3.0 + vIn.y * 1.1, vIn.y * 23.0 + vIn.z * 4.0 + vIn.x * 13.0 ) ).r, blot = textureLod( gGrain, vec2( vIn.z * 1.6 + vIn.x * 0.5, vIn.y * 1.6 ) + vIn.w * 3.0, 3.5 ).g, pale = smoothstep( 0.12, 0.4, vPaint.g );
+  rBase *= 0.93 + 0.14 * mix( hairs, 0.5, pale * 0.7 );
+  rBase *= 1.0 - 0.22 * pale * smoothstep( 0.38, 0.6, blot );
+  rRough = clamp( rRough + 0.25 * ( hairs - 0.5 ), 0.3, 1.0 );
+}
 diffuseColor.rgb *= rBase;
 `;
 
@@ -239,7 +250,7 @@ const vertex = (code: string, normals: boolean, plate: [number, number], dest: [
 let material: THREE.MeshStandardMaterial | null = null;
 let depth: THREE.MeshDepthMaterial | null = null;
 
-function materials(): [THREE.MeshStandardMaterial, THREE.MeshDepthMaterial] {
+export function materials(): [THREE.MeshStandardMaterial, THREE.MeshDepthMaterial] {
   if (material && depth) return [material, depth];
   const { color, kind, plate, dest } = rideAtlas();
   rideUniforms.uAtlas.value = color;

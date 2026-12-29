@@ -125,8 +125,8 @@ export class Crew {
     if (!r.posture.helmet) return;
     if (hidden >= 0.99) return this.helmets.hide(i);
     const l = SKELETONS[r.kind], { at, lean } = r.posture, up = (l.neck - l.hip) * r.size;
-    on.toWorld(i, at[0], at[1] + r.hip + up * Math.cos(lean) + (l.chin - l.neck + 0.137) * r.size, at[2] + up * Math.sin(lean), HEAD, 0);
-    this.helmets.pose(i, HEAD[0], HEAD[1], HEAD[2], yaw, r.size, false);
+    on.toWorld(i, at[0], at[1] + r.hip + up * Math.cos(lean) + (l.chin - l.neck + 0.195) * r.size, at[2] + up * Math.sin(lean) + 0.045, HEAD, 0);
+    this.helmets.pose(i, HEAD[0], HEAD[1], HEAD[2], yaw, r.size * 1.07, false);
     this.helmets.move(i, 0, 0, 0, 0, hidden);
   }
 

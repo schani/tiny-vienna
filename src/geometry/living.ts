@@ -1,4 +1,5 @@
 import { loadCars, onCars } from './life/carModels';
+import { loadHorses } from './life/horses';
 import { breath } from '../render/breath';
 import { GROWTH } from '../outline';
 import * as THREE from 'three';
@@ -87,7 +88,7 @@ export function buildLivingCity(
   let busy = 1;
   let season: Season = 'spring';
   let rain = false;
-  loadCars();
+  void loadCars().then(loadHorses);
   onCars((coarse) => {
     traffic?.reshape();
     if (traffic) onParked(!coarse);

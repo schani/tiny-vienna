@@ -9,9 +9,10 @@ import { standingLift } from '../terrain';
 import { terraceWay } from '../terrace';
 import { Driver, STEP } from './drive';
 import { Crew, type Ridden } from './crew';
-import { COACH_BASE, coachShapes, horseShapes, PAIR, POLE } from './fiaker';
+import { COACH_BASE, coachShapes, PAIR, POLE } from './fiaker';
 import { BLOCK, PARKED, ROAD, TRACK, WATER, WalkGrid, polyline, sampleAt, type Polyline } from './grid';
 import { lifeView, unseen, pick, rng } from './kit';
+import { Herd } from './horses';
 import { Path, smoothAt, Trail, type Halt, type PathStyle } from './path';
 import { DESTS } from './rideAtlas';
 import { buildAhead, rideView, RideMesh, type Fleet } from './ride';
@@ -135,7 +136,7 @@ export interface Traffic {
   reshape: () => void;
   /** for tests */
   rides: () => ReadonlyArray<Ride>;
-  horses: RideMesh;
+  horses: Fleet;
   coaches: RideMesh;
 }
 
@@ -719,7 +720,7 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
   };
   const manyOf = (k: VehicleKind) => Math.ceil(VEHICLES[k].many * GROWTH);
   const FLEET = Math.round(40 * Math.min(1.5, GROWTH));
-  const horses = new RideMesh(horseShapes(), FLEET * 2, 'horses', paving), coaches = new RideMesh(coachShapes(), FLEET, 'coaches', paving, [COACH_BASE, 0]), crew = new Crew(FLEET, { bike: manyOf('bike'), scooter: manyOf('scooter'), moto: manyOf('moto') });
+  const horses = new Herd(FLEET * 2, 'horses', paving), coaches = new RideMesh(coachShapes(), FLEET, 'coaches', paving, [COACH_BASE, 0]), crew = new Crew(FLEET, { bike: manyOf('bike'), scooter: manyOf('scooter'), moto: manyOf('moto') });
   group.add(horses.mesh, coaches.mesh, crew.group);
 
   interface Start {

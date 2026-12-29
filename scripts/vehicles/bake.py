@@ -248,8 +248,8 @@ def mkz():
     panes(b, g == 'M_reflective', (m[:, 1] < 1.0) & (np.abs(m[:, 2]) > 1.7)); bulb = g == 'M_Emissive_Lincoln'; b.look(bulb & (m[:, 2] > 0), HEAD, '#d5d9dc', .1, 1); b.look(bulb & (m[:, 2] < 0), TAIL, '#b01018', .15, 0)
     lamps_by_colour(b, inner & (np.abs(m[:, 2]) > 1.75) & (m[:, 1] > .3))
     b.look(inner & (m[:, 2] > 2.1) & (np.abs(m[:, 0]) < .47) & (m[:, 1] > .48) & (b.m < .5), OWN, '#0b0c0d', .3, 0); b.look(inner & (np.abs(m[:, 0]) > .8) & (m[:, 1] > .7) & (np.abs(m[:, 2] + 1.6) < .5) & (np.abs(b.n.mean(1)[:, 0]) > .7), PAINT)
-    corner = inner & (np.abs(m[:, 0]) > .76) & (np.abs(b.n.mean(1)[:, 0]) > .3) & (m[:, 1] > .3) & (m[:, 1] < .62) & (np.abs(m[:, 2]) > 1.88); b.look(corner & (m[:, 2] < 0), TAIL, '#8a0a10', .2, 0); b.look(corner & (m[:, 2] > 0) & (np.abs(b.n.mean(1)[:, 0]) > .7), PAINT)
-    b = b.without([(0, .67, 2.38, .06, .12, .08), (0, .93, -2.3, .3, .06, .2)]); F, R = 1.472, -1.388
+    corner = inner & (np.abs(m[:, 0]) > .76) & (np.abs(b.n.mean(1)[:, 0]) > .3) & (m[:, 1] > .3) & (m[:, 1] < .62) & (np.abs(m[:, 2]) > 1.88); back = corner & (m[:, 2] < 0); lens = back & (b.c[:, 0] > 1.5 * b.c[:, 1]) & (b.c[:, 0] > .03) & (b.p[..., 1].min(1) > .42); b.look(back & (m[:, 1] < .46), OWN, '#0f1011', .5, 0); b.look(back & (m[:, 1] >= .46), PAINT); b.look(lens, OWN, '#7a0c10', .15, 0); b.look(corner & (m[:, 2] > 0) & (np.abs(b.n.mean(1)[:, 0]) > .7), PAINT)
+    b = b.without([(0, .67, 2.38, .06, .12, .08), (0, .97, -2.3, .3, .1, .3)]); F, R = 1.472, -1.388
     b.scale(1, 1.47 / 1.525, 1); b.wheels(F, R, .36, .92).round_wheels(F, R, .345); return b, F, R, ((.44, 0), (.5, .1))
 
 

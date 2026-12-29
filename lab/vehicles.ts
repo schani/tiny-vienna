@@ -3,12 +3,14 @@ import '../src/render/shading';
 import { rideView, type Fleet } from '../src/geometry/life/ride';
 import { FLEXITY, ULF, WLB500 } from '../src/geometry/life/rail';
 import { RideMesh } from '../src/geometry/life/ride';
-import { fleetOf, VEHICLES, type VehicleKind } from '../src/geometry/life/vehicles';
+import { COACH_BASE, coachShapes, PAIR, POLE } from '../src/geometry/life/fiaker';
+import { BONNETS, COACHES, fleetOf, HORSES, VEHICLES, type VehicleKind } from '../src/geometry/life/vehicles';
 import { dressCitizens, loadCitizens } from '../src/geometry/life/citizens';
 import { peopleFrom } from '../src/geometry/life/bodyMesh';
 import { Crew, type Ridden } from '../src/geometry/life/crew';
 import { held, loadCars, refine } from '../src/geometry/life/carModels';
 import { lifeUniforms } from '../src/geometry/life/kit';
+import { Herd, loadHorses } from '../src/geometry/life/horses';
 import { heaven } from '../src/render/heaven';
 import { Pipeline } from '../src/postprocess/pipeline';
 import { Atmosphere } from '../src/render/atmosphere';
@@ -68,12 +70,13 @@ const air = new Atmosphere(scene, { sun, sky, fill }, grid, pipeline, () => {});
 const cars = (q.get('cars') ?? 'golf').split(','), fleets: Fleet[] = [];
 const GAP = 6.6, spots: Record<string, number[]> = {};
 await loadCars();
+await loadHorses();
 const moving = q.get('moving') !== null;
 const TRAINS: Record<string, typeof ULF> = { flexity: FLEXITY, ulf: ULF, wlb: WLB500 };
 await loadCitizens('./data/');
 const crew = new Crew(1, { bike: 2, moto: 2, scooter: 2 });
 scene.add(crew.group);
-if (moving) dressCitizens(renderer, './data/');
+if (moving) dressCitizens(renderer, '/data/');
 cars.forEach((name, k) => {
   if (TRAINS[name]) {
     // the front at z = 12, straight along the street
@@ -95,6 +98,20 @@ cars.forEach((name, k) => {
       scene.add(f.mesh);
       fleets.push(f);
     });
+    return;
+  }
+  if (name === 'fiaker') {
+    // the middle of the pair at z = 3
+    const horses = new Herd(2, 'horses'), coach = new RideMesh(coachShapes(), 1, 'coach'), look = Number(q.get('paint') ?? 0), pace = q.get('walk') === null ? 0 : 1;
+    HORSES[look % HORSES.length].forEach((c, n) => {
+      horses.dress(horses.take(), [...c, BONNETS[look % BONNETS.length]]);
+      horses.pose(n, (n ? -PAIR : PAIR), 0.11, 3, 0, 1, false);
+      horses.move(n, n * 0.37 + Number(q.get('gait') ?? 0.1), 1.6, 0, pace);
+    });
+    coach.dress(coach.take(), COACHES[look % COACHES.length], 3);
+    coach.pose(0, 0, 0.11, 3 - POLE - COACH_BASE, 0, 1, false);
+    crew.drive(0, coach, 0, 0, 0);
+    for (const f of [horses, coach]) fleets.push(f), scene.add(f.mesh);
     return;
   }
   const v = VEHICLES[name as VehicleKind], fleet = fleetOf(name as VehicleKind, 8, name, undefined, moving);
