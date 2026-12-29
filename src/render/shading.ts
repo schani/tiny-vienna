@@ -247,7 +247,7 @@ void gPhotographed( inout vec3 c, vec2 at, vec3 n, float above, float under ) {
   Scan foul = gScan( S_MOSSY, at * 0.55, ax * 0.55, ay * 0.55, fract( roam.r + 0.4 ) );
   float stain = smoothstep( 1.05, 0.25, dot( foul.tone, vec3( 0.3, 0.55, 0.15 ) ) ), run = smoothstep( 1.12, 0.55, runs.tone.g );
   float grey = dot( c, vec3( 0.3, 0.55, 0.15 ) );
-  c *= mix( vec3( 1.0 ), fine.tone, 0.7 ) * mix( vec3( 1.0 ), mix( vec3( dot( old.tone, vec3( 0.333 ) ) ), old.tone, 0.45 ), 0.25 + 0.5 * gWorn );
+  c *= mix( vec3( 1.0 ), fine.tone, 0.7 ) * mix( vec3( 1.0 ), mix( vec3( dot( old.tone, vec3( 0.333 ) ) ), old.tone, 0.45 ), 0.18 + 0.34 * gWorn );
   vec2 slope = gTile + fine.slope * 0.42 + old.slope * ( 0.35 + 0.65 * gWorn );
   float open = min( fine.open, old.open );
   // Render ages by water: soot stays where it is dry, rain washes it down in runs, the foot is splashed and damp
@@ -425,7 +425,7 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
       Scan runs = gScan( S_RUNS, at * vec2( 1.2, 0.5 ), ax * vec2( 1.2, 0.5 ), ay * vec2( 1.2, 0.5 ), roam.g );
       Scan foul = gScan( S_MOSSY, at * 0.55, ax * 0.55, ay * 0.55, fract( roam.r + 0.4 ) );
       float stain = smoothstep( 1.05, 0.25, dot( foul.tone, vec3( 0.3, 0.55, 0.15 ) ) ), run = smoothstep( 1.12, 0.55, runs.tone.g );
-      c *= mix( vec3( 1.0 ), face.tone * mix( vec3( 1.0 ), pits.tone, 0.45 + 0.4 * age ), bare );
+      c *= mix( vec3( 1.0 ), face.tone * mix( vec3( 1.0 ), pits.tone, 0.3 + 0.3 * age ), bare );
       float dirt = ( 0.12 + 0.22 * age ) * stain + ( 0.16 + 0.24 * age ) * run * smoothstep( 0.03, 0.2, seen ) * smoothstep( 0.3, 0.6, roam.a ) + 0.2 * under * ( 0.4 + 0.8 * stain ) + 0.25 * smoothstep( - 0.2, - 0.7, n.y );
       float damp = smoothstep( 0.25, - 0.45, above - 0.5 * stain - 0.6 * roam.r - 0.25 * age );
       dirt += damp * ( 0.1 + 0.35 * stain );
