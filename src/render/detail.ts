@@ -17,7 +17,8 @@ const CELL = 48;
 export const FAR_ZOOM = 2.1;
 
 /** Part of the map, as a test for things standing at x, z with radius r. */
-export type Area = (x: number, z: number, r: number) => boolean;
+/** `cell`: asks whether anything within `r` may lie inside, not for one thing of that size */
+export type Area = (x: number, z: number, r: number, cell?: boolean) => boolean;
 
 export interface DetailView {
   zoom: number;
@@ -179,7 +180,7 @@ class Swarm {
     this.shown = key;
     let n = 0;
     for (const [x, z, r, from, to] of this.cells) {
-      if (!inside(x, z, r)) continue;
+      if (!inside(x, z, r, true)) continue;
       for (let i = from; i < to; i++) {
         if (!inside(this.at[i * 3], this.at[i * 3 + 1], this.at[i * 3 + 2])) continue;
         for (const { attr, all, size } of this.parts) for (let k = 0; k < size; k++) attr.array[n * size + k] = all[i * size + k];
@@ -253,6 +254,7 @@ export function createGrove(root: THREE.Object3D): Grove {
     twin.instanceColor = mesh.instanceColor;
     twin.castShadow = true;
     twin.customDepthMaterial = mesh.customDepthMaterial;
+    twin.onBeforeShadow = mesh.onBeforeShadow;
     group.add(twin);
     pairs.push({ live, shade: new Swarm(twin, live) });
   });

@@ -855,7 +855,10 @@ export class Stage {
       const ahead = this.streetArea(spot, Math.sin(turn), Math.cos(turn));
       const through = within ? indoors.outlook(spot, 4.5) : ALL;
       const inside: Area = (x, z, r) => ahead(x, z, r) && through(x, z, r);
-      const nearby = (d: number, within: boolean): Area => (x, z, r) => inside(x, z, r) && Math.hypot(x - spot.x, z - spot.z) < d === within;
+      const nearby = (d: number, within: boolean): Area => (x, z, r, cell) => {
+        const away = Math.hypot(x - spot.x, z - spot.z);
+        return inside(x, z, r) && (cell ? (within ? away - r < d : away + r >= d) : away < d === within);
+      };
       this.settle({ zoom: 7.9, azimuth: Math.atan2(e[8], e[10]), elevation: 0.3, target: spot }, finer);
       detail.select({ zoom: 12, sharpness: 60, key, inside });
       const loose = new Set<THREE.Mesh>();
