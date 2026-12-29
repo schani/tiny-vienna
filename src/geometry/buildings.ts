@@ -1794,6 +1794,8 @@ function buildPipes(pipes: Array<{ x: number; z: number; y0: number; y1: number;
   const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshStandardMaterial({ color: '#8a9293', roughness: 0.6, metalness: 0.15 }), pipes.length);
   const m = new THREE.Matrix4();
   pipes.forEach((p, i) => mesh.setMatrixAt(i, m.makeScale(1, p.y1 - p.y0, 1).setPosition(p.x, p.y0, p.z)));
+  // or they shine in the shade like a gap between the houses
+  mesh.receiveShadow = true;
   return mesh;
 }
 
