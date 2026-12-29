@@ -4,7 +4,7 @@ import type { Sculpt } from '../lib/sculpt.ts';
 import { works } from '../lib/work.ts';
 import { boss, cable, festoon, leaf, moulding, plate, scroll } from '../ornament.ts';
 import { SIDES, bodice, buttons, coat, cord, crease, face, man, mass, pulls, revers, rise, say, shoe, sleeve, stud, tress, trousers, vest, type Ctx, type V2 } from './park-lib.ts';
-import { inscribe } from '../letters.ts';
+import { inscribe, letter } from '../letters.ts';
 import { throwOver } from './rest-lib.ts';
 
 /** Men in bronze on their pedestals. */
@@ -171,6 +171,56 @@ function fullBeard(c: Ctx, len: number, o: { wide?: number; curl?: number; stach
   }
 }
 
+/** Josef Labor, blind pianist and organist: bust of sandstone on a tapering pillar with a band of laurel */
+function labor(s: Sculpt) {
+  s.nearTris = 46000; s.farTris = 1500; const m = '#a89f90', P = (w: number, d: number): V2[] => [[-w / 2, d / 2], [w / 2, d / 2], [w / 2, -d / 2], [-w / 2, -d / 2]];
+  s.stack([{ w: 0.86, d: 0.86, h: 0.28, m: 'conglomerate' }, { w: 0.68, d: 0.68, h: 0.07, m }, { w: 0.6, d: 0.6, h: 0.2, m }], 0);
+  const w = (y: number) => 0.52 - (y - 0.55) * 0.085; s.frustum(P(w(0.55), w(0.55)), P(w(2.3), w(2.3)), 0.55, 2.3, m);
+  // laurel with berries round the head of the pillar
+  s.nearOnly(() => { for (const ry of [0, 90, 180, 270]) s.at({ ry }, () => { const z = w(2.2) / 2 + 0.004, F = { m, front: null };
+    for (const q of SIDES) { const p = spline([[q * 0.005, 2.115, z], [q * 0.08, 2.13, z], [q * 0.15, 2.19, z], [q * 0.185, 2.25, z]], 5); cable(s, p, 0.007, { ...F, n: 5 }); p.forEach((a, i) => { if (i % 2 === 0) for (const e of SIDES) leaf(s, a, [q * 0.8, 0.45 + e * 0.75, 0.12], [0, 0, 1], 0.075, 0.021, { ...F, lift: 0.008 }); }); }
+    for (let i = 0; i < 9; i++) boss(s, [((i % 3) - 1) * 0.02 + (i > 5 ? 0.008 : 0), 2.1 + Math.floor(i / 3) * 0.017, z], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0.011, 0.011, 0.014], F);
+    cable(s, spline([[-0.12, 2.12, z], [-0.06, 2.075, z], [0, 2.06, z], [0.06, 2.075, z], [0.12, 2.12, z]], 4), 0.006, { ...F, n: 5 }); }); });
+  const zf = (y: number) => w(y) / 2 + 0.001; for (const [t, h, y, l] of [['TONKÜNSTLER', 0.04, 1.72, 0.31], ['JOSEF', 0.055, 1.645, 0.31], ['LABOR', 0.082, 1.555, 0.31], ['1842—1924', 0.045, 1.475, 0.31]] as const) letter(s, t, [0, y, zf(y)], h, l, '#3f3a33', { face: 'sans', depth: 0.002 });
+  s.tone = m; s.block([0, 2.37, 0], [0.345, 0.15, 0.3], m);
+  bust(s, 2.42, 1.07, { muscle: 0, age: 0.75, girth: 1.0, headScale: 1.12, head: { yaw: 0, pitch: -14 }, traits: { nose: 1.1, long: 1.04, jaw: 1.05, chin: 1.05, brow: 1.25, hollow: 0.35, frown: 0.2, eyes: 0.35, smile: -0.4 } }, 0.38, 0.162, 0.16, (c) => {
+    vest(c, { w: 0.185, low: 0.02 }); for (const e of SIDES) sleeve(c, e, 0.07, { amp: 0.012, folds: 5, end: 1.2 });
+    const G = coat(c, { w: 0.2, waist: 0.2, front: [36, 26, 16, 14], hem: 0.8, folds: 6, amp: 0.012, seed: 3 });
+    c.p(() => { revers(c, G, { y: 0.2, w: 0.08 }); });
+    c.f(() => {
+      const { H, T } = c;
+      // wing collar and a broad bow
+      for (const q of SIDES) s.sheet([[T(q * 0.012, 0.57, 0.082), T(q * 0.055, 0.6, 0.055), T(q * 0.075, 0.6, 0.0)], [T(q * 0.03, 0.525, 0.112), T(q * 0.075, 0.545, 0.075), T(q * 0.09, 0.55, 0.01)]], 0.016, { k: 0.004 });
+      s.ell(T(0, 0.52, 0.112), [0.045, 0.034, 0.02], { k: 0.01 }); s.tube([T(0, 0.52, 0.12), T(0.0, 0.45, 0.142), T(0, 0.38, 0.15)], [0.028, 0.045, 0.05], { k: 0.01, squash: [[0, 0, 1], 0.4] });
+      mass(c, { brow: 0.7, temple: 0.72, thick: (t) => 0.014 + 0.01 * Math.min(1, t / 90), strands: 20, fine: 0.0018, locks: 7, deep: 0.005, sweep: 0.3, wave: 0.012, nape: -1.2, burns: -0.6 });
+      let n = 0;
+      // shock of hair standing back from brow and temples, thick waves over the ears
+      for (const q of SIDES) for (let k = 0; k < 10; k++) { const u = k / 9, z = -0.1 * u, w = Math.sin(k * 2.1) * 0.008; const p = spline([H(q * (0.045 - 0.015 * u), 0.095 + 0.008 * u, 0.06 + z), H(q * 0.082, 0.082, 0.038 + z), H(q * (0.104 + w), 0.035, 0.005 + z), H(q * (0.1 - w), -0.015, 0.0 + z * 0.95), H(q * (0.112 + w), -0.055, -0.01 + z * 0.9), H(q * (0.098 - w), -0.095 - 0.01 * (n++ % 3), -0.02 + z * 0.75)], 4); s.tube(p, p.map((_, i) => 0.0145 * Math.sin(0.5 + (i / p.length) * 2.35)), { k: 0.0035 }); }
+      for (let k = 0; k < 8; k++) { const x = (k - 3.5) * 0.016, h = 0.01 * Math.sin(k * 2.2); const p = spline([H(x * 0.9, 0.078, 0.086), H(x * 1.15 + 0.004, 0.114 + h, 0.074), H(x * 1.5 + 0.008, 0.138 + h, 0.03), H(x * 1.7, 0.13, -0.04)], 5); s.tube(p, p.map((_, i) => 0.0135 * Math.sin(0.4 + (i / p.length) * 2.4)), { k: 0.004 }); }
+      for (const q of SIDES) for (let e = 0; e < 3; e++) { const p = spline([H(q * 0.004, -0.046 - e * 0.004, 0.107), H(q * 0.022, -0.052 - e * 0.004, 0.106), H(q * 0.04, -0.068 - e * 0.003, 0.094), H(q * 0.048, -0.085 - e * 0.002, 0.082)], 4); s.tube(p, p.map((_, i) => 0.0068 * Math.sin(0.6 + (i / p.length) * 2.35)), { k: 0.003 }); }
+    });
+  }, 0, 1);
+}
+
+/** Ernst Mach, bust of white marble on polished red granite */
+function mach(s: Sculpt) {
+  s.nearTris = 42000; s.farTris = 1100; const m = '#7c443a'; s.block([0, 0.18, 0], [0.64, 0.36, 0.6], m); s.block([0, 0.9, 0], [0.55, 1.08, 0.5], m);
+  for (const [t, h, y] of [['ERNST', 0.075, 1.21], ['MACH', 0.085, 1.12], ['1838–1916', 0.055, 1.04]] as const) letter(s, t, [0, y, 0.251], h, 0.215, '#c9b7ac', { face: 'sans', depth: 0.002 });
+  s.tone = '#f1ede4';
+  bust(s, 1.44, 1.3, { muscle: 0, age: 0.6, girth: 1.12, headScale: 1.1, head: { yaw: 0, pitch: 4 }, traits: { nose: 1.15, long: 1.0, jaw: 1.02, brow: 1.3, frown: 0.6, hollow: 0.1, eyes: 0.8 } }, 0.3, 0.205, 0.2, (c) => {
+    vest(c, { w: 0.19, low: 0.02 }); for (const e of SIDES) sleeve(c, e, 0.085, { amp: 0.004, folds: 4, end: 1.2 });
+    const G = coat(c, { w: 0.21, waist: 0.21, front: [30, 20, 9, 8], hem: 0.8, folds: 5, amp: 0.004, seed: 3 });
+    c.p(() => { revers(c, G, { y: 0.12, w: 0.075, notch: 0.2 }); const { T } = c; for (const q of SIDES) s.sheet([[T(q * 0.005, 0.56, 0.085), T(q * 0.05, 0.58, 0.06), T(q * 0.074, 0.585, 0.0)], [T(q * 0.012, 0.53, 0.098), T(q * 0.055, 0.55, 0.07), T(q * 0.08, 0.558, 0.0)]], 0.015, { k: 0.004 }); });
+    c.f(() => {
+      mass(c, { brow: 0.78, temple: 0.86, thick: () => 0.006, strands: 24, fine: 0.0012, locks: 9, deep: 0.002, sweep: 0.5, nape: -0.9, burns: -0.6 });
+      fullBeard(c, 0.055, { wide: 1.02, curl: 0.4, stache: 0 });
+      const { H } = c;
+      // walrus moustache falling over the mouth into the beard
+      for (const q of SIDES) for (let e = 0; e < 5; e++) { const p = spline([H(q * 0.003, -0.041 - e * 0.004, 0.11 - e * 0.001), H(q * 0.026, -0.05 - e * 0.005, 0.114), H(q * 0.047, -0.075 - e * 0.004, 0.1), H(q * (0.056 - e * 0.003), -0.108 - e * 0.003, 0.084), H(q * (0.052 - e * 0.003), -0.132, 0.076)], 4); s.tube(p, p.map((_, i) => 0.011 * Math.sin(0.6 + (i / p.length) * 2.35)), { k: 0.0035 }); }
+      for (const q of SIDES) s.tube(spline([H(q * 0.012, 0.021, 0.105), H(q * 0.035, 0.031, 0.102), H(q * 0.062, 0.02, 0.08)], 4), 0.0065, { k: 0.004 });
+    });
+  }, 0, 1);
+}
 export default works({
   id: 'schmidt-denkmal', name: 'Friedrich-von-Schmidt-Denkmal', place: 'Friedrich-Schmidt-Platz', artist: 'Edmund Hofmann von Aspernburg, Julius Deininger', year: '1896',
   about: 'The architect of the City Hall stands behind his building, compasses in his hand on a gothic pier.',
@@ -179,4 +229,10 @@ export default works({
   id: 'hansen-denkmal', name: 'Theophil-Hansen-Denkmal', place: 'Parliament', artist: 'Hugo Haerdtl', year: '1902',
   about: 'The Danish architect of the Parliament, in bronze on red granite with gilt ornaments, stands at the portico of his building.',
   x: -797.57, z: -221.67, y: 3.0, facing: 100, photo: 'hansen', clear: 0.5, build: hansen,
+}, {
+  id: 'labor-denkmal', name: 'Josef-Labor-Denkmal', place: 'Park at the Konzerthaus', artist: 'Fritz Hänlein', year: '1928',
+  about: 'The blind pianist, organist and composer taught Alma Mahler and Paul Wittgenstein.', x: 493.73, z: 580.23, facing: 0, photo: 'labor', clear: 1.5, build: labor,
+}, {
+  id: 'mach-denkmal', name: 'Ernst-Mach-Denkmal', place: 'Rathauspark', artist: 'Heinz Peteri', year: '1926',
+  about: 'The physicist and philosopher after whom the speed of sound is counted.', x: -745.98, z: -648.97, facing: 0, photo: 'mach', clear: 1.5, build: mach,
 });

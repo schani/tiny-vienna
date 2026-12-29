@@ -116,7 +116,7 @@ function box(p: Part): void {
     for (const x of [0, l]) q.box(FRAME, x - 0.03, x + 0.03, UNDER + 0.1, TOP - 0.16, -0.03, 0.04);
     if (k) return;
     // k47 in red letters that stand off the glass
-    const red: Mat = 'metal#e0301f';
+    const red: Mat = '#e03524';
     const y = UNDER + 0.72;
     strokes(q, red, [[[4.42, y], [4.42, y + 1.95]], [[5.12, y + 1.42], [4.5, y + 0.72]], [[4.68, y + 0.86], [5.18, y]]], 0.21, 0.1, 0.09);
     strokes(q, red, [[[6.02, y], [6.02, y + 1.62], [5.42, y + 0.46], [6.3, y + 0.46]]], 0.2, 0.1, 0.09);

@@ -366,7 +366,7 @@ export async function buildGround(data: CityData, detail: RoadsDetail | null = n
   if (due()) await breath();
   // 1. Tactile miniature diorama plinth with cobblestone base
   const sideMat = new THREE.MeshStandardMaterial({ color: '#c4b49a', roughness: 0.92, side: THREE.DoubleSide });
-  mark(sideMat, 'G_CLEAN');
+  mark(sideMat, 'G_CLEAN', 'G_BASE');
   const plate = streets?.plate;
   const solid = (pos: number[], mat: THREE.Material, level: boolean) => {
     const geo = new THREE.BufferGeometry();
@@ -420,7 +420,7 @@ export async function buildGround(data: CityData, detail: RoadsDetail | null = n
 
   // the ledge round it all, level from its inner to its outer edge
   const rimMat = new THREE.MeshStandardMaterial({ color: '#b5a387', roughness: 0.9, side: THREE.DoubleSide });
-  mark(rimMat, 'G_CLEAN');
+  mark(rimMat, 'G_CLEAN', 'G_BASE');
   const wide = outlineAt(6);
   for (const line of plate?.rim ?? [[-1, ...closed(OUTLINE.map(([x, z], i) => [x, z, ...wide[i], -1.52])).flat()]]) {
     const pos: number[] = [];

@@ -110,6 +110,10 @@ float gSeen( vec4 sky, vec3 n ) {
 vec3 gIndirect( vec3 w, vec3 n, vec4 sky, vec3 skyColor, vec3 groundColor ) {
   float seen = gSeen( sky, n );
   vec3 plain = mix( groundColor, skyColor, 0.5 * n.y + 0.5 );
+#ifdef G_BASE
+  // the base of the map lies beyond the light worked out for the streets
+  return plain;
+#endif
   if ( gOn <= 0.0 ) return plain;
   vec3 c = gCell( w + n * 2.6 );
   vec3 sunB = mix( texture( gSunBounceA, c ).rgb, texture( gSunBounceB, c ).rgb, gSunMix );
@@ -540,6 +544,6 @@ THREE.Material.prototype.customProgramCacheKey = function (this: THREE.Material)
 };
 
 /** Paving cleared of snow, things kept clean, and so on. */
-export function mark(mat: THREE.Material, ...flags: Array<'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN'>): void {
+export function mark(mat: THREE.Material, ...flags: Array<'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE'>): void {
   mat.defines = { ...mat.defines, ...Object.fromEntries(flags.map((f) => [f, ''])) };
 }

@@ -1,9 +1,14 @@
 // Outdoor stairs, ramps and terraces of the landmarks, taken from the models themselves: what somebody who comes from the street can step on, higher
 // than the street. Into public/data/steps.bin for src/geometry/steps.ts, and their outlines, which the map of the streets shuts, into
 // `raised` of src/geometry/heroes/walks.json.
-//   node scripts/build_steps.mjs [--look <folder>] [key …]     (all of PLACES without a key; run it again when stairs change)
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+//   node scripts/build_steps.mjs                          all of PLACES; run it again when stairs change
+//   node scripts/build_steps.mjs --look <folder> [key …]   only a file each into the folder
+//   node scripts/build_steps.mjs --from <folder>           puts together what is in the folder
+import { execFile } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { deflateRawSync } from 'node:zlib';
 import { openModels } from './walk_models.mjs';
 
@@ -16,10 +21,16 @@ const PLACES = {
 const RES = 0.125, N = 32, STEP = 0.3, KNEE = 0.38, HEAD = 1.75, STREET = 0.2, LOW = 0.42;
 /** codes: street that stays open beside stairs, wall, and from here on centimetres */
 const OPEN = 1, WALL = 2, CM = 10;
-const argv = process.argv.slice(2), look = argv[0] === '--look' ? argv.splice(0, 2)[1] : null;
+const argv = process.argv.slice(2), look = argv[0] === '--look' ? argv.splice(0, 2)[1] : null, given = argv[0] === '--from' ? argv.splice(0, 2)[1] : null;
 const root = process.cwd(), keys = argv.length ? argv : Object.keys(PLACES);
-const { model } = await openModels(root), found = [];
-if (look) await mkdir(look, { recursive: true });
+const plain = (key) => `${key.replace(/\W+/g, '_')}.json`;
+if (!look) {
+  if (argv.length) throw new Error('the file holds all of them: run it without a key');
+  await writeAll();
+  process.exit(0);
+}
+const { model } = await openModels(root);
+await mkdir(look, { recursive: true });
 
 for (const key of keys) {
   const { shut = [], top = 14 } = PLACES[key], t0 = performance.now();
@@ -113,13 +124,21 @@ for (const key of keys) {
   const cw = i1 - i0 + 1, ch = j1 - j0 + 1, cells = new Uint16Array(cw * ch);
   for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) cells[j * cw + i] = code[(j + j0) * w + i + i0];
   const e = { key, record: [...ids][0], x: +(x0 + i0 * RES).toFixed(3), z: +(z0 + j0 * RES).toFixed(3), res: RES, w: cw, h: ch };
-  if (look) await writeFile(join(look, `${key.replace(/\W+/g, '_')}.json`), JSON.stringify({ ...e, raised: raisedRings, cells: Buffer.from(cells.buffer).toString('base64') }));
-  found.push([e, cells, raisedRings]);
+  await writeFile(join(look, plain(key)), JSON.stringify({ ...e, raised: raisedRings, cells: Buffer.from(cells.buffer).toString('base64') }));
 }
-if (!look) {
-  if (keys.length < Object.keys(PLACES).length) throw new Error('the file holds all of them: run it without a key');
+process.exit(0);
+
+/** the models one after the other, each in a process of its own: together they need too much memory */
+async function writeAll() {
+  const dir = given ?? (await mkdtemp(join(tmpdir(), 'steps-'))), found = [];
+  for (const key of keys) {
+    if (!given) process.stdout.write((await promisify(execFile)(process.execPath, ['--max-old-space-size=1100', process.argv[1], '--look', dir, key])).stdout);
+    const { raised, cells, ...e } = JSON.parse(await readFile(join(dir, plain(key)), 'utf8')), b = Buffer.from(cells, 'base64');
+    found.push([e, new Uint16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), raised]);
+  }
+  if (!given) await rm(dir, { recursive: true });
   // rows as differences: treads repeat
-  const body = Buffer.concat(found.map(([{ w }, c]) => { const d = new Uint16Array(c.length); for (let k = 0; k < c.length; k++) d[k] = c[k] - (k >= w ? c[k - w] : 0); return Buffer.from(d.buffer); }));
+  const body = Buffer.concat(found.map(([{ w }, c]) => Buffer.from(c.map((v, k) => v - (k >= w ? c[k - w] : 0)).buffer)));
   const head = Buffer.from(JSON.stringify(found.map(([e]) => e))), packed = deflateRawSync(body, { level: 9 }), size = Buffer.alloc(4);
   size.writeUInt32LE(head.length);
   await writeFile(join(root, 'public/data/steps.bin'), Buffer.concat([size, head, packed]));
@@ -127,8 +146,6 @@ if (!look) {
   await writeFile(file, `{\n${[...lines, ...found.map(([{ key }, , raised]) => `  ${JSON.stringify(`steps/${key}`)}: ${JSON.stringify({ y: 0.27, open: [], piers: [], raised })}`)].join(',\n')}\n}\n`);
   console.log(`steps.bin ${((4 + head.length + packed.length) / 1024).toFixed(0)} kB`);
 }
-process.exit(0);
-
 function dist(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
 /** part of a polygon on one side of a plane across an axis */
 function cut(p, axis, v, side) {

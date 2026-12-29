@@ -1,0 +1,9 @@
+{
+  "title": "Leopold-Figl-Hof",
+  "kicker": "Block of flats of 1963 to 1967",
+  "about": "A twelve-storey tower clad in red-brown tiles with long balcony wings behind it. It stands where the Hotel Métropole was, the headquarters of the Gestapo in Vienna from 1938 until it was destroyed in 1945. The stone relief on the lowest balcony towards Morzinplatz remembers the victims.",
+  "at": [296, -812],
+  "reach": 56,
+  "replaces": ["context-2811", "context-2812", "context-2813", "context-2814", "context-2815", "context-2816", "context-2817", "context-2818", "context-2819", "context-2820", "context-2821", "context-2822", "context-2823", "context-2824", "context-2825", "context-2826", "context-2827", "context-2828", "context-2829", "context-2830", "context-2831", "context-2832", "context-2833", "context-2834", "context-2835", "context-2836", "context-2837"],
+  "view": { "x": 306, "z": -796, "zoom": 3.4, "azimuth": 165, "tilt": 28 }
+}

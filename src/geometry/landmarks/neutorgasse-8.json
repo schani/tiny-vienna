@@ -1,0 +1,10 @@
+{
+  "title": "Neutorgasse 8",
+  "kicker": "Office and apartment house, around 2010",
+  "about": "New building on the corner of the Werdertorgasse. Folding shutters of bronze-coloured perforated metal stand in front of walls of amber wood; whoever lives there pushes them open or shut, so no two storeys look alike. The corner is rounded in glass, and the furniture maker bene has its showroom on the two lowest floors.",
+  "at": [-27, -936],
+  "reach": 34,
+  "base": -8.23,
+  "replaces": ["context-2252", "context-2254", "context-2256", "context-2258", "context-2259", "context-2260", "context-2261", "context-2262", "context-2263", "context-2264"],
+  "view": { "x": -38, "z": -940, "zoom": 4.4, "azimuth": 272, "tilt": 24 }
+}

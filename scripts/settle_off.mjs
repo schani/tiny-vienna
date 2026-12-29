@@ -29,6 +29,9 @@ const off = (x, z) => {
   const by = at.y - 0.2 - M.groundHeight(x, z);
   return Math.abs(by) > 0.25 ? Math.round(by * 100) / 100 : 0;
 };
+// the tree register lacks the chestnuts in the priory garden behind the Dominican church; the orthophoto shows their crowns
+for (const [x, z, r, h, col] of [[710.5, -279.5, 4.2, 11.8, '#6f9c4b'], [717.2, -273.4, 4.6, 12.4, '#7aa552'], [712.8, -270.6, 3.8, 10.9, '#688f46'], [718.6, -264.2, 4, 11.5, '#74a04e']])
+  if (!city.trees.some((t) => t.x === x && t.z === z)) city.trees.push({ x, z, r, h, conifer: false, col });
 let trees = 0;
 for (const t of city.trees) {
   delete t.off;
