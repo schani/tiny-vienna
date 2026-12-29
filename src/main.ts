@@ -956,7 +956,7 @@ async function init() {
   await painter.finish();
   loading.end();
 
-  canvases.collect(scene);
+  void (builders.alone ? sections.complete : Promise.resolve()).then(() => canvases.collect(scene));
   void sections.stored.then((all) => all && !near && void keep(`whole ${cell}`, new Uint8Array(1)));
   void sections.complete.then(async () => {
     // the parts that came late take part in the light, and smoke

@@ -35,8 +35,11 @@ export class Builders {
   /** they can work even while the page is busy */
   readonly awake: Promise<unknown>;
 
+  /** The page builds everything itself, and needs its own pictures until the end. */
+  readonly alone = typeof OffscreenCanvas === 'undefined';
+
   constructor() {
-    this.list = typeof OffscreenCanvas !== 'undefined' ? this.hire(crew()) : [];
+    this.list = this.alone ? [] : this.hire(crew());
     this.awake = Promise.all(this.list.map((w) => new Promise<void>((done) => {
       w.worker.addEventListener('message', () => done(), { once: true });
       w.worker.addEventListener('error', () => done());

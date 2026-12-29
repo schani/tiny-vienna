@@ -95,7 +95,8 @@ Coordinates are metres from 48.2061° N, 16.37° E: x east, y up, z south.
 - `src/render/detail.ts`: map tiles close up, simplified meshes from afar
 - `src/render/weld.ts`, `shapes.ts`, `detail.worker.ts`: workers join equal corners and cut the tiles; only their small result reaches the graphics card. Everything from the workers has gone through this already
 - `src/geometry/growing.ts`: number lists for the builders; plain ones take several times the memory
-- `src/render/courier.ts`: takes shapes and pictures to the graphics card as they come in, not when they are first drawn, and only as fast as the driver takes them
+- `src/render/courier.ts`: takes shapes and pictures to the graphics card as they come in, not when they are first drawn, and only as fast as the driver takes them. `pool` in `shapes.ts` puts small shapes that belong together into one buffer, as drivers give each buffer 16 kB or more
+- `src/geometry/statues.ts`: the coarse shapes of the statues are read from `statues.bin` by byte ranges, those in view first, the others round them until 70 MB are held; the fine ones come from a file each when the camera is close. Both are let go again. The server has to answer range requests, or the whole file is loaded; statues that stand near each other should lie near each other in it
 - `src/render/canvases.ts`: lets go of drawn textures once they are on the graphics card
 - `src/render/compact.ts`: stores the corners of small meshes in less memory. The page keeps none: a click reads the depth of the picture and looks up the footprint there
 - `src/render/programs.ts`: gives plain materials the same features, so that few shader programs are needed, and has the driver compile them all at once
