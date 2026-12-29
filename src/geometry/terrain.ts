@@ -49,6 +49,69 @@ export async function loadTerrain(): Promise<void> {
   heights = heights.map((h, k) => h + swell[k]);
 }
 
+/** outline drawn round the points like a rubber band */
+function band(points: Pt2[]): Pt2[] {
+  const sorted = [...points].sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const half = (from: Pt2[]) => {
+    const line: Pt2[] = [];
+    for (const p of from) {
+      for (let a = line[line.length - 2], b = line[line.length - 1]; a && (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) <= 0; a = line[line.length - 2], b = line[line.length - 1]) line.pop();
+      line.push(p);
+    }
+    return line.slice(0, -1);
+  };
+  return [...half(sorted), ...half(sorted.reverse())];
+}
+
+/** metres from a point to a convex outline, 0 inside */
+function outside(x: number, z: number, p: Pt2[]): number {
+  let [best, within] = [Infinity, true];
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    const [dx, dz] = [p[i][0] - p[j][0], p[i][1] - p[j][1]];
+    if (dx * (z - p[j][1]) - dz * (x - p[j][0]) < 0) within = false;
+    const t = Math.max(0, Math.min(1, ((x - p[j][0]) * dx + (z - p[j][1]) * dz) / (dx * dx + dz * dz || 1)));
+    best = Math.min(best, Math.hypot(x - p[j][0] - dx * t, z - p[j][1] - dz * t));
+  }
+  return within ? 0 : best;
+}
+
+/** heights of bases over the datum that landmarks bring with them, by record */
+const brought = new Map<string, number>();
+/** the exaggerated hills start again over this distance from a landmark */
+const RUN_OUT = 80;
+
+/**
+ * Large landmarks are modelled on the true ground, with their ramps, stairs and terraces. Under and around each of them the hills
+ * therefore keep their true slope and only rise as a whole. `base`: surveyed height of the model's datum.
+ */
+export function trueGroundUnder(places: Array<{ records: BuildingRecord[]; base?: number }>): void {
+  if (!heights) return;
+  const pull = new Float32Array(heights.length), weight = new Float32Array(heights.length), most = new Float32Array(heights.length);
+  for (const { records, base } of places) {
+    if (!records.length) continue;
+    const line = band(records.flatMap((b) => b.outer));
+    const [xs, zs] = [line.map((p) => p[0]), line.map((p) => p[1])];
+    const [i0, i1] = [Math.max(0, Math.floor((Math.min(...xs) - RUN_OUT - x0) / step)), Math.min(nx - 1, Math.ceil((Math.max(...xs) + RUN_OUT - x0) / step))];
+    const [j0, j1] = [Math.max(0, Math.floor((Math.min(...zs) - RUN_OUT - z0) / step)), Math.min(nz - 1, Math.ceil((Math.max(...zs) + RUN_OUT - z0) / step))];
+    const near: Array<[k: number, w: number]> = [];
+    let [sum, count] = [0, 0];
+    for (let j = j0; j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        const far = outside(x0 + i * step, z0 + j * step, line), k = j * nx + i;
+        if (far === 0) [sum, count] = [sum + swell[k], count + 1];
+        if (far < RUN_OUT) near.push([k, 1 - THREE.MathUtils.smoothstep(far, step * 1.5, RUN_OUT)]);
+      }
+    const rise = count ? sum / count : sample(swell, line[0][0], line[0][1]);
+    for (const [k, w] of near) {
+      pull[k] += w * w * rise;
+      weight[k] += w * w;
+      most[k] = Math.max(most[k], w);
+    }
+    if (base !== undefined) for (const b of records) brought.set(b.id, base + rise);
+  }
+  heights = heights.map((h, k) => h + (weight[k] ? (pull[k] / weight[k] - swell[k]) * most[k] : 0));
+}
+
 /** Levels the ground under wide bases, `r` metres to each side of (x, z), and lets it run out into the slope around. */
 export function levelUnder(spots: Array<{ x: number; z: number; r: number }>): void {
   if (!heights) return;
@@ -149,7 +212,10 @@ export function layFoundations(buildings: BuildingRecord[], footprints: Footprin
     }
   });
   const base = new Map<number, [number, number]>();
-  const surveyed = new Map(buildings.flatMap((b, i) => (SURVEYED[b.id] === undefined ? [] : [[groupOf(i), SURVEYED[b.id] + sample(swell, ...b.outer[0])] as const])));
+  const surveyed = new Map(buildings.flatMap((b, i) => {
+    const h = brought.get(b.id) ?? (SURVEYED[b.id] === undefined ? undefined : SURVEYED[b.id] + sample(swell, ...b.outer[0]));
+    return h === undefined ? [] : [[groupOf(i), h] as const];
+  }));
   for (const [g, all] of around) {
     const h = (fronts.get(g)!.length ? fronts.get(g)! : all).sort((p, q) => p - q);
     if (h.length) base.set(g, [surveyed.get(g) ?? Math.max(h[Math.floor(h.length * 0.7)], h[h.length - 1] - 0.9), h[0]]);

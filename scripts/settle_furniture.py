@@ -25,7 +25,7 @@ REACH = 14
 MOVES = {'signals': (0.4, 0.2), 'bins': (0.45, 0.25), 'info': (0.6, 0.35), 'benches': (1.0, 0.8), 'taxi': (0.4, 0.15), 'phones': (1.0, 0.5),
          'vending': (0.6, 0.35), 'fountains': (0.8, 0.35), 'cityLights': (0.9, 0.5), 'columns': (1.2, 0.7), 'lamps': (0.6, 0.2)}
 # trees of the register without a crown in the orthophoto of 2023
-CROWNLESS = [(-215.96, 521.34), (-274.09, 501.53)]
+CROWNLESS = [(-638.13, -469.43), (-917.87, -30.59), (-215.96, 521.34), (-274.09, 501.53)]
 HUNG = {'cable', 'wall', 'span'}
 APART = {'cable': 5, 'wall': 3.5}
 
@@ -132,6 +132,10 @@ street['lamps'] = [l for l in street['lamps'] if l in kept]
 
 count = Counter({'lamps doubled': doubled})
 city['trees'] = [t for t in city['trees'] if all(math.hypot(t['x'] - x, t['z'] - z) > 0.1 for x, z in CROWNLESS)]
+# the arcaded court of the university lies a storey above the street
+for t in city['trees']:
+    if -774 < t['x'] < -697 and -810 < t['z'] < -752:
+        t['y'], t['s'] = 4.8, t.get('s', 'acer')
 standing = [(t['x'], t['z'], 0.35) for t in city['trees']]
 for t in city['trees']:
     # those with a height stand on a terrace
