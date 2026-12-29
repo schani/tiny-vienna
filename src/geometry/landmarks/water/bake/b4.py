@@ -1,3 +1,4 @@
+import shapely.affinity
 from b3 import *
 r2=lambda v:round(float(v),2)
 flat=lambda xs,zs,ys:[r2(v) for t in zip(xs,zs,ys) for v in t]
@@ -154,6 +155,9 @@ if key=='wienfluss': # bridges and trees hung over the bed when it was scanned
             for i_,r_ in enumerate(f_[1:]):
                 q=np.array(r_).reshape(-1,3); q[:,2]=np.minimum(q[:,2],Yrel(val(np.array(wl),q[:,0],q[:,1]),q[:,0],q[:,1],True)+.8); f_[i_+1]=[r2(v_) for v_ in q.ravel()]
 cuts=region.intersection(OUT.buffer(2.5)).difference(unary_union([g for b,g in D.items() if b not in('5566767','5574434','5566781')]).buffer(.02)).buffer(.02).simplify(.06)
+# Stubenbrücke lies wholly inside: a cut has no holes, so its street is drawn on to both banks and parts the region in two
+for d_ in out['decks']:
+    if d_['id']=='5567526': cuts=cuts.difference(unary_union([shapely.affinity.translate(_poly(d_['ring'],2),d_['u'][0]*k/4,d_['u'][1]*k/4) for k in range(-4,5)]))
 out['cuts']=[[[r2(a),r2(b)] for a,b in p.exterior.coords[:-1]] for p in polys(cuts) if p.area>3]
 out['region']=[[r2(a),r2(b)] for a,b in region.simplify(.1).exterior.coords[:-1]]
 def dl(v,k):

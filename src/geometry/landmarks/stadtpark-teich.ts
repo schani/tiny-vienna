@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { CityData, Pt2 } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, offset, Part, type Mat, type V3 } from '../heroes/iconicKit';
+import { EDGE, islandRows } from './stadtpark-teich/ground';
 import { duck, jet, reeds } from './stadtpark-teich/life';
 import json from './stadtpark-teich/plan.json';
 import info from './stadtpark-teich.json';
@@ -20,8 +21,6 @@ const [MULCH, GRASS, STONE, IRON]: Mat[] = ['#7d5f4b', '#7b8f52', '#b3ada2', '#6
 const level = (x: number, z: number) => between(PLAN.level, along(PLAN.axis, x, z));
 const TROUGH: Mat = '#9b968a';
 const BROOK = 58;
-/** the shore runs from the water up to the lawn, which the app draws from here on */
-const EDGE = 1.0;
 
 function shore(p: Part) {
   const r = PLAN.ring;
@@ -62,10 +61,7 @@ function shore(p: Part) {
 }
 function island(p: Part) {
   const r = PLAN.island;
-  const y = PLAN.level[0];
-  const c: Pt2 = [r.reduce((s, q) => s + q[0] / r.length, 0), r.reduce((s, q) => s + q[1] / r.length, 0)];
-  const ring = (k: number, h: number): V3[] => r.map(([x, z], i) => [c[0] + (x - c[0]) * k, h + 0.06 * noise(i, k), c[1] + (z - c[1]) * k]);
-  const rows = [ring(1.06, y - 0.4), ring(0.97, y + 0.14), ring(0.72, y + 0.42), ring(0.35, y + 0.58)];
+  const { y, c, rows } = islandRows(r, PLAN.level[0]);
   for (let j = 0; j < 3; j++) r.forEach((_, i) => {
     const k = (i + 1) % r.length;
     p.up(j ? GRASS : MULCH, rows[j][i], rows[j][k], rows[j + 1][k]);

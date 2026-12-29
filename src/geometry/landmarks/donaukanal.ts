@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { CityData } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, Part } from '../heroes/iconicKit';
+import { AFLOAT } from './donaukanal/afloat';
 import { bridges } from './donaukanal/bridges';
 import { ships } from './donaukanal/ships';
 import { station } from './donaukanal/station';
@@ -19,12 +20,6 @@ import { bed, sheet } from './water/sheet';
  * bridges, ships, the station's gallery, railings and graffiti from the photographs in reference/landmarks/donaukanal.
  */
 const PLAN = plan(json);
-/** landing stages: ships.ts draws them, the survey has them as paved ground */
-const AFLOAT: Array<[number, number][]> = [
-  [[528, -697], [534, -704], [566, -691], [607, -674], [605, -668.5], [575, -679.5], [562, -684], [540, -694]],
-  [[688, -648], [742, -640], [742, -637], [688, -638.4]], [[752, -638], [779, -636], [779, -627.5], [752, -629.5]],
-  [[806, -642], [911, -642], [911, -627.3], [806, -628.5]], [[919, -634], [944, -636], [944, -624.8], [919, -624]],
-];
 const farRail: typeof barField = (iron, solid, a, b, m, last) => barField(iron, solid, a, b, m, last, 1.05, 0.34);
 export default (data: CityData): HeroModuleResult => {
   const group = new THREE.Group();

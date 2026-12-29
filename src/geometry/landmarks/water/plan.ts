@@ -77,6 +77,23 @@ export const within = (x: number, z: number, r: Pt2[]): boolean => {
   return inside;
 };
 
+/** twice the area, above 0 if x turns to z */
+export const turned = (r: Pt2[]): number => r.reduce((s, a, i) => { const b = r[(i + 1) % r.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0);
+/** ring moved by d: offset() of the kit, for files that must not load the kit */
+export const moved = (r: Pt2[], d: number): Pt2[] => {
+  const n = r.length;
+  const side = (i: number): Pt2 => {
+    const [a, b] = [r[(i + n) % n], r[(i + 1) % n]];
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+  };
+  return r.map(([x, z], i) => {
+    const [e, f] = [side(i - 1), side(i)];
+    const k = Math.max(0.3, (1 + e[0] * f[0] + e[1] * f[1]) / 2) * 2;
+    return [x + ((e[0] + f[0]) * d) / k, z + ((e[1] + f[1]) * d) / k];
+  });
+};
+
 /** place along the river: number of the point on the axis and the way to the next */
 export function along(axis: Pt2[], x: number, z: number): number {
   let [best, at] = [Infinity, 0];
@@ -93,9 +110,26 @@ export const between = (v: number[], at: number): number => {
   const i = Math.min(v.length - 2, Math.floor(at));
   return v[i] + (v[i + 1] - v[i]) * (at - i);
 };
-export const waterAt = (p: Plan) => (x: number, z: number): number => between(p.level, along(p.axis, x, z));
+export const waterAt = (p: Pick<Plan, 'axis' | 'level'>) => (x: number, z: number): number => between(p.level, along(p.axis, x, z));
 export const deckAt = (d: Deck) => (x: number, z: number): number => {
   const [a, b] = [((x - d.o[0]) * d.u[0] + (z - d.o[1]) * d.u[1]) / 30, ((x - d.o[0]) * -d.u[1] + (z - d.o[1]) * d.u[0]) / 30];
   const c = d.co;
   return c[0] + c[1] * a + c[2] * a * a + c[3] * a ** 3 + c[4] * b + c[5] * a * b + c[6] * b * b;
 };
+/** a ring cut into strips `w` wide across the crossing */
+export function slices(o: Pt2[], d: Deck, w: number): Pt2[][] {
+  const t = ([x, z]: Pt2) => (x - d.o[0]) * d.u[0] + (z - d.o[1]) * d.u[1];
+  const [a, b] = [Math.min(...o.map(t)), Math.max(...o.map(t))];
+  const half = (r: Pt2[], at: number, s: number): Pt2[] => r.flatMap((p, i) => {
+    const q = r[(i + 1) % r.length];
+    const [u, v] = [(t(p) - at) * s, (t(q) - at) * s];
+    const cut: Pt2[] = u > 0 !== v > 0 && Math.abs(u - v) > 1e-9 ? [[p[0] + ((q[0] - p[0]) * u) / (u - v), p[1] + ((q[1] - p[1]) * u) / (u - v)]] : [];
+    return u >= 0 ? [p, ...cut] : cut;
+  });
+  const out: Pt2[][] = [];
+  for (let at = Math.floor(a / w) * w; at < b; at += w) {
+    const r = half(half(o, at, 1), at + w, -1);
+    if (r.length > 2) out.push(r);
+  }
+  return out;
+}

@@ -81,6 +81,8 @@ export interface LandmarkFile {
   base?: number;
   /** ground that the model brings itself: holes in the street (scripts/ramps.py) */
   cuts?: Array<Array<[number, number]>>;
+  /** floodlight after dusk: strength, negative where the light is cool white */
+  lit?: number;
   view: { x: number; z: number; zoom: number; azimuth: number; tilt: number };
 }
 export const LANDMARK_FILES: Array<[key: string, file: LandmarkFile]> = Object.entries(import.meta.glob<LandmarkFile>('./landmarks/*.json', { eager: true, import: 'default' })).map(([path, file]) => [path.slice(12, -5), file]);

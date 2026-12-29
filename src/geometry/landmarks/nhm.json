@@ -5,5 +5,6 @@
   "at": [-759, 93],
   "reach": 110,
   "replaces": ["context-1396", "context-1393", "context-1042", "context-1394", "context-1391", "context-1389", "context-1390", "context-1392", "context-1395"],
+  "lit": 0.9,
   "view": { "x": -750, "z": 104, "zoom": 2.9, "azimuth": 140, "tilt": 30 }
 }

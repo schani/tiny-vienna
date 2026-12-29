@@ -270,20 +270,20 @@ export function ships(p: Part, water: (x: number, z: number) => number) {
   gangway(DDSG, 9.2, 5, 11.6, 0.8, 2.8);
   put(DDSG, [701.6, -644.6], [721, -640.6]);
   const small = pontoon(22.6, 5.2, '#a5a9a7');
-  gangway(small, 11.6, 5, 9.4, 0.8, 2.6);
+  gangway(small, 11.6, 5, 12.4, 0.8, 2.5);
   put(small, [754.8, -636.5], [777.4, -634]);
   const bath = badeschiff();
   gangway(bath, 8.8, 8.2, 17.4, 2.5, 2.6, 1.5);
-  gangway(bath, 49.6, 8.2, 18, 2.5, 2.6, 2.2);
+  gangway(bath, 49.6, 8.2, 20.9, 2.5, 2.88, 2.2);
   for (const x of [63, 71.4, 93.2]) bath.limb('#8c4a36', [x, 1.2, 8.3], [x, 2.2, 17.2], 0.12, 0.12, 6);
   put(bath, [809.8, -638], [874.4, -637.2]);
   // the brown barge below Salztorbrücke
   const barge = pontoon(24.3, 2.9, '#7d6048', '#4a3c33');
-  gangway(barge, 13, 2.7, 5.4, 0.8, 2.4, 1.2);
+  gangway(barge, 13, 2.7, 6.8, 0.8, 2.62, 1.2);
   put(barge, [270.65, -1070.3], [281, -1048.3]);
   // rescue and patrol boats at the last stage
   const last = pontoon(15, 3.8, '#4a4f50');
-  gangway(last, 7.4, 3.6, 8, 0.8, 2.7, 1.2);
+  gangway(last, 7.4, 3.6, 8.7, 0.8, 2.66, 1.2);
   put(last, [922, -629.6], [937, -629.2]);
   for (const [a, b, m] of [[[923, -630.6], [928.6, -631.4], '#d9dcda'], [[929.4, -631.2], [937, -632.6], '#c4c8c8'], [[935.4, -628], [941.8, -629.4], '#e3e5e2']] as Array<[Pt2, Pt2, Mat]>) {
     const q = new Part();
