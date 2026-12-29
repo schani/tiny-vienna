@@ -686,7 +686,7 @@ const NORMAL_OUT = /* glsl */ `
     gThrough = exp( - gMist.x * through );
     gl_FragColor.rgb = mix( gl_FragColor.rgb, gHorizon * gSkyPower, 1.0 - gThrough );
   }
-#if defined( OPAQUE ) && ! defined( G_LEAF )
+#if defined( OPAQUE ) && ! defined( G_LEAF ) && ! defined( G_CROWN )
   // how much of it comes straight: the rest is weaker in corners, see postprocess/nooks.ts
   gl_FragColor.a = 1.0 - clamp( dot( reflectedLight.indirectDiffuse, vec3( 0.3, 0.6, 0.1 ) ) * gThrough / max( dot( gl_FragColor.rgb, vec3( 0.3, 0.6, 0.1 ) ), 1e-4 ), 0.0, 1.0 );
 #endif
