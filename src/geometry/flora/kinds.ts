@@ -64,6 +64,9 @@ const LIKE: Record<string, string> = {
 };
 const CLIPPED: Kind = { ...KINDS.tilia, grows: ['clipped'] };
 
+/** leaves for which others stand on the tree; on the ground they are themselves */
+export const DRAWN_AS: Record<string, string> = { robinia: 'sophora', ulmus: 'prunus', betula: 'prunus', vitis: 'acer' };
+
 /** Trees without a name are what grows next to them, else one of the commonest of the district. */
 export function kindsOf(trees: TreeRecord[], luck: (t: TreeRecord) => number): Kind[] {
   const known = (s?: string) => (s ? (KINDS[s] ? s : LIKE[s]) : undefined), near = new Map<string, TreeRecord[]>(), CELL = 30;

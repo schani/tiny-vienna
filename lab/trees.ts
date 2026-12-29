@@ -131,11 +131,11 @@ const back = new THREE.Scene();
 back.add(plane);
 const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
-const plant = async (list: Array<Partial<TreeRecord>>) => {
-  const key = JSON.stringify(list);
+const plant = async (list: Array<Partial<TreeRecord>>, side?: number) => {
+  const key = JSON.stringify([list, side]);
   if (key === what) return;
   what = key;
-  trees = buildTrees(list.map((t) => ({ x: 0, z: 0, h: 12, r: 4, conifer: false, col: '#70a04e', ...t })), () => 0, undefined, (x) => v.wall !== undefined && x < v.wall);
+  trees = buildTrees(list.map((t) => ({ x: 0, z: 0, h: 12, r: 4, conifer: false, col: '#70a04e', ...t })), () => 0, (x) => side !== undefined && x < side);
   await trees.load(renderer, '/data/');
   grove = createGrove(trees.group);
 };
@@ -153,7 +153,7 @@ const cast = (list: THREE.Object3D[]) => {
 
 const look = async (v: View) => {
   flora.uDeep.value = v.deep ?? 2.6;
-  await plant(v.trees ?? [{ s: 'tilia' }]);
+  await plant(v.trees ?? [{ s: 'tilia' }], v.wall);
   pipeline.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio);
   renderer.setPixelRatio(1);
   const { w, h, samples } = pipeline.grid;
@@ -161,7 +161,6 @@ const look = async (v: View) => {
   atmosphere.season = v.season ?? 'summer';
   atmosphere.weather = v.weather ?? 'clear';
   atmosphere.clock = v.clock ?? 14.5;
-  G.gLift.value = foot ? 1 : 0;
   setLamps(v.lamps ?? []);
   trees!.setSeason(atmosphere.season);
   grove!.repack();
@@ -204,7 +203,7 @@ const look = async (v: View) => {
   sun.shadow.bias = -0.00008;
   sun.shadow.normalBias = 0.04 + r * 0.0004;
   const all = () => true, sharp = ((h / pipeline.grid.ratio) * Math.min(1.4, samples * pipeline.grid.ratio) * zoom) / 660;
-  grove!.shades.select(foot ? { zoom: 12, shade: true, sharpness: 12, key: 'a', inside: all } : { zoom, shade: true, sharpness: sharp, key: 'a', inside: all });
+  grove!.shades.select(foot ? { zoom: 12, shade: true, sharpness: 12, texels: sun.shadow.mapSize.y / (2 * r), key: 'a', inside: all } : { zoom, shade: true, sharpness: sharp, texels: sun.shadow.mapSize.y / (2 * r), key: 'a', inside: all });
   if (!v.still) cast([sun, sky, fill, props, grove!.shades.group]);
 
   const groups: THREE.Object3D[] = [trees!.group];
@@ -220,7 +219,7 @@ const look = async (v: View) => {
 
   if (foot) {
     pipeline.setStreet(camera as THREE.PerspectiveCamera, G.gZenith.value, 0, 0, 3, 1);
-    pipeline.setEyes((v.exposure ?? 1.5) * atmosphere.glare ** -0.4, 0);
+    pipeline.setEyes(v.exposure ?? 1.2, 0);
   } else {
     pipeline.setStreet(null, G.gZenith.value, 0, 0, 3, 1);
     pipeline.setView(zoom, ((v.el ?? 34) * Math.PI) / 180, 660 / zoom, { x: 0, y: 0 }, 3, camera);
@@ -251,9 +250,17 @@ const look = async (v: View) => {
     s.uNight.value = atmosphere.look.night;
     renderer.info.autoReset = false;
     renderer.info.reset();
-    renderer.render(scene, camera);
+    if (foot) {
+      // the sky before what lives, as in the city
+      const all = scene.children;
+      scene.children = [sun, sky, fill, props, trees!.litter];
+      renderer.render(scene, camera);
+      renderer.render(back, flat);
+      scene.children = [sun, sky, fill, ...groups];
+      renderer.render(scene, camera);
+      scene.children = all;
+    } else renderer.render(scene, camera);
     ({ calls, triangles } = renderer.info.render);
-    if (foot) renderer.render(back, flat);
     scene.background = background;
     renderer.autoClear = true;
   });

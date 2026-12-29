@@ -22,7 +22,7 @@ export interface Spray {
   scans: Scan[];
   /** width and height of the square that shows one shoot, metres */
   span: number;
-  order: 'alternate' | 'opposite' | 'tuft';
+  order: 'alternate' | 'opposite' | 'tuft' | 'candle';
   /** side twigs, and metres between leaves */
   twigs: number;
   gap: number;
@@ -62,7 +62,13 @@ const pixels = (file: string, side: number): { w: number; h: number; d: Buffer }
 const cache = new Map<string, ReturnType<typeof pixels>>();
 const picture = (file: string) => cache.get(file) ?? (cache.set(file, pixels(file, 1024)), cache.get(file)!);
 
+const cut = new Map<string, Leaf>();
 function cutOut(scan: Scan, green: V3): Leaf {
+  const key = JSON.stringify([scan, green]), leaf = cut.get(key) ?? cutAnew(scan, green);
+  cut.set(key, leaf);
+  return leaf;
+}
+function cutAnew(scan: Scan, green: V3): Leaf {
   if (scan.file === 'fan') return fan(green);
   if (scan.file === 'petal') return petal(green);
   const p = picture(scan.file), m = scan.mask ? picture(scan.mask) : null;
@@ -181,8 +187,18 @@ class Canvas {
     this.z = new Float32Array(all).fill(-1e9);
     this.through = new Float32Array(all).fill(1);
   }
+  /** where the shoot that is being drawn sits on its bough: its foot, and its own x, y and z */
+  seat: [V3, V3, V3, V3] | null = null;
+  private seated(p: V3, way = false): V3 {
+    if (!this.seat) return p;
+    const [o, x, y, z] = this.seat;
+    return [0, 1, 2].map((k) => (way ? 0 : o[k]) + x[k] * p[0] + y[k] * p[1] + z[k] * p[2]) as V3;
+  }
   /** `shade` gives colour, gap and how much light gets through at u, v */
   triangle(p: V3[], nr: V3[], uv: Array<[number, number]>, shade: (u: number, v: number) => [number, number, number, number, number]): void {
+    this.fill(p.map((q) => this.seated(q)), nr.map((q) => this.seated(q, true)), uv, shade);
+  }
+  private fill(p: V3[], nr: V3[], uv: Array<[number, number]>, shade: (u: number, v: number) => [number, number, number, number, number]): void {
     const { n, span } = this, s = n / span;
     const q = p.map(([x, y, z]) => [(x + span / 2) * s, n - y * s, z]);
     const area = (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[2][0] - q[0][0]) * (q[1][1] - q[0][1]);
@@ -207,8 +223,8 @@ class Canvas {
         this.nrm.set(m, o * 3);
       }
   }
-  stick(from: V3, to: V3, r0: number, r1: number, color: V3): void {
-    const d = unit([to[0] - from[0], to[1] - from[1], 0]), side: V3 = [-d[1], d[0], 0];
+  stick(foot: V3, tip: V3, r0: number, r1: number, color: V3): void {
+    const from = this.seated(foot), to = this.seated(tip), d = unit([to[0] - from[0], to[1] - from[1], 0]), side: V3 = [-d[1], d[0], 0];
     // no thinner than a dot of the finished picture
     const least = (this.span / this.side) * 0.62, [a, b] = [Math.max(r0, least), Math.max(r1, least)];
     const N = 4;
@@ -217,8 +233,8 @@ class Canvas {
       const n = (v: number): V3 => unit([side[0] * v, side[1] * v, Math.sqrt(Math.max(0.05, 1 - v * v))]);
       const P = [add(from, side, s * a), add(from, side, t * a), add(to, side, t * b), add(to, side, s * b)], M = [n(s), n(t), n(t), n(s)];
       const tone = (): [number, number, number, number, number] => [...color, 1, 0.02];
-      this.triangle([P[0], P[1], P[2]], [M[0], M[1], M[2]], [[0, 0], [0, 0], [0, 0]], tone);
-      this.triangle([P[0], P[2], P[3]], [M[0], M[2], M[3]], [[0, 0], [0, 0], [0, 0]], tone);
+      this.fill([P[0], P[1], P[2]], [M[0], M[1], M[2]], [[0, 0], [0, 0], [0, 0]], tone);
+      this.fill([P[0], P[2], P[3]], [M[0], M[2], M[3]], [[0, 0], [0, 0], [0, 0]], tone);
     }
   }
   /** colour with gaps; and light through, normal y, depth, normal x: `side`² dots of four bytes each */
@@ -264,10 +280,10 @@ class Canvas {
   }
 }
 
-/** `cushion`: so many leaves in a round tuft instead of along a twig, seen from outside a bush; `lying`: so many scattered on the ground */
-export function drawSpray(s: Spray, side: number, seed: number, bare: boolean, cushion = 0, lying = 0): { look: Uint8Array; form: Uint8Array } {
+/** `cushion`: so many leaves in a round tuft instead of along a twig, seen from outside a bush; `lying`: so many scattered on the ground; `bough`: a bough with shoots, so many times as wide as one of them */
+export function drawSpray(s: Spray, side: number, seed: number, bare: boolean, cushion = 0, lying = 0, bough = 1): { look: Uint8Array; form: Uint8Array } {
   const R = randomFrom(seed), spread = () => R() * 2 - 1, gauss = () => (R() + R() + R() - 1.5) / 0.75;
-  const c = new Canvas(side, s.span), S = s.span;
+  const c = new Canvas(side, s.span * bough), S = s.span;
   const leaves = s.scans.map((q) => cutOut(q, s.green));
   const wood = s.wood.map((v) => toLinear(v / 255)) as V3;
 
@@ -279,7 +295,7 @@ export function drawSpray(s: Spray, side: number, seed: number, bare: boolean, c
     const scale = length / l, flip = R() < 0.5 ? -1 : 1;
     const f = unit(add(face, along, -dot(face, along))), across = cross(along, f);
     const W = 8, H = 10, corners: Array<{ p: V3; uv: [number, number] }> = [];
-    const bend = s.droop * (0.5 + R()), fold = s.fold * (0.4 + 1.2 * R()), curl = spread() * 0.5 * s.fold;
+    const bend = s.droop * (0.4 + 1.5 * R() ** 1.5), fold = s.fold * (0.5 + 1.7 * R()), curl = spread() * 0.9 * s.fold;
     for (let j = 0; j <= H; j++)
       for (let i = 0; i <= W; i++) {
         const u = i / W, v = j / H, dx = (u - leaf.base[0]) * scale, dy = (v - leaf.base[1]) * (leaf.h / leaf.w) * scale;
@@ -312,15 +328,16 @@ export function drawSpray(s: Spray, side: number, seed: number, bare: boolean, c
   /** a leaf, or what stands for one, from `at` on the twig */
   const leaf = (at: V3, way: V3, share = 1) => {
     if (bare) return;
-    const size = (s.blade[0] + (s.blade[1] - s.blade[0]) * R()) * share;
-    const tone = lying ? 0.4 + 0.95 * R() : 0.86 + 0.28 * R(), warm = gauss() * (lying ? 0.12 : 0.05);
+    const size = (s.blade[0] + (s.blade[1] - s.blade[0]) * R() ** 1.3) * share;
+    const tone = lying ? 0.4 + 0.95 * R() : 0.74 + 0.5 * R(), warm = gauss() * (lying ? 0.12 : 0.08);
     // what would be cut off by the edge of the picture is left out
     if (!cushion && !lying && (Math.abs(at[0] + way[0] * (s.stalk + size)) > S * 0.5 || at[1] + way[1] * (s.stalk + size) > S || Math.abs(at[0]) > S * 0.46)) return;
-    const face = unit([gauss() * s.tilt * 0.6, gauss() * s.tilt * 0.6, 1]);
+    // on the twig hardly two lie the same way: some hang on edge, some show their back
+    const turn = cushion || lying ? 0.6 : 1.5, face = unit([gauss() * s.tilt * turn, gauss() * s.tilt * turn, 1]);
     const out = unit(add(way, [spread() * 0.25, spread() * 0.25, 0.2 + spread() * 0.3]));
     const foot = add(at, out, s.stalk * (0.7 + 0.6 * R()) * share);
     if (s.stalk > 0.008) c.stick(at, foot, 0.0011, 0.0009, stalkColor);
-    const lie = unit([way[0] + spread() * 0.45, way[1] + spread() * 0.45, -0.12 + gauss() * s.tilt * 0.4]);
+    const lie = unit([way[0] + spread() * 0.45, way[1] + spread() * 0.45, -0.12 + gauss() * s.tilt * (cushion || lying ? 0.4 : 1)]);
     if (!s.compound) return blade(foot, lie, face, size, tone, warm);
     const f = unit(add(face, lie, -dot(face, lie))), across = cross(lie, f);
     if (s.compound.kind === 'flower') {
@@ -416,6 +433,63 @@ export function drawSpray(s: Spray, side: number, seed: number, bare: boolean, c
     }
     return c.finish();
   }
-  twig([0, 0, 0], unit([spread() * 0.12, 1, 0]), Math.max(S * 0.5, S * 0.97 - room), s.thick, 0);
+  if (s.order === 'candle') {
+    // a spike of flowers all round its stem, the lowest the longest open
+    const n = Math.round((S * 0.86) / s.gap);
+    c.stick([0, 0, 0], [0, S * 0.93, 0], s.thick, s.thick * 0.4, wood);
+    for (let i = 0; i < n * 4; i++) {
+      const t = ((i + R()) / (n * 4)) ** 1.1, a = i * 2.39996, wide = S * (0.05 + 0.17 * (1 - t) ** 0.75) * (0.55 + 0.6 * R()), out: V3 = [Math.cos(a), 0.3, Math.sin(a)];
+      if (out[2] < -0.35) continue;
+      const at: V3 = [out[0] * wide, S * (0.12 + 0.82 * t) + spread() * 0.006, out[2] * wide];
+      // buds at the top, open flowers below, with a spot in the middle
+      const f = unit(add(out, [gauss() * 0.6, gauss() * 0.6 + 0.2, gauss() * 0.6])), x = unit(cross(f, [0.01, 1, 0])), y = cross(f, x), size = (s.blade[0] + (s.blade[1] - s.blade[0]) * R()) * (1.2 - 0.75 * t), k0 = R() * 6.283, tone = 0.72 + 0.4 * R();
+      for (let k = 0; k < 5; k++) {
+        const b = k0 + k * 1.2566;
+        blade(at, unit(add([x[0] * Math.cos(b) + y[0] * Math.sin(b), x[1] * Math.cos(b) + y[1] * Math.sin(b), x[2] * Math.cos(b) + y[2] * Math.sin(b)], f, 0.45)), f, size * (0.8 + 0.4 * R()), tone, 0.02);
+      }
+      c.stick(add(at, f, 0.002), add(at, f, 0.004), 0.0014, 0.0014, [0.55, 0.32, 0.12]);
+    }
+    return c.finish();
+  }
+  const shoot = () => twig([0, 0, 0], unit([spread() * 0.12, 1, 0]), Math.max(S * 0.5, S * 0.97 - room), s.thick, 0);
+  if (bough === 1) {
+    shoot();
+    return c.finish();
+  }
+  const W = S * bough;
+  /** a limb from `at` with shoots on both sides and one at its end */
+  const limb = (at: V3, way: V3, length: number, many: number, thick: number) => {
+    c.seat = null;
+    let p = at, d = way;
+    for (let i = 1; i <= many; i++) {
+      d = unit(add(d, [spread() * 0.16, spread() * 0.12, spread() * 0.2]));
+      const q = add(p, d, length / many);
+      c.seat = null;
+      c.stick(p, q, thick * (1 - (0.6 * (i - 1)) / many), thick * (1 - (0.6 * i) / many), wood);
+      p = q;
+      const a = i === many ? spread() * 0.2 : (i % 2 ? 1 : -1) * (0.55 + 0.5 * R());
+      // each a little out of the plane, and turned about itself
+      const y = unit([d[0] * Math.cos(a) - d[1] * Math.sin(a), d[0] * Math.sin(a) + d[1] * Math.cos(a), spread() * 0.75]), f = unit([gauss() * 0.7, gauss() * 0.7, 1]);
+      const x = unit(cross(y, f)), reach = S * 0.94;
+      // what would stick out over the edge of the picture moves in
+      const end = add(p, y, reach), o: V3 = [p[0] - Math.sign(end[0]) * Math.max(0, Math.abs(end[0]) - W * 0.41), p[1] - Math.max(0, end[1] - W * 0.94), p[2]];
+      c.seat = [o, x, y, cross(x, y)];
+      shoot();
+      c.seat = null;
+    }
+  };
+  if (bough < 3) {
+    limb([0, 0, 0], [0, 1, 0], W * 0.52, 4, s.thick * 1.6);
+    limb([0, W * 0.12, 0], unit([-0.8, 0.6, 0.1]), W * 0.22, 1, s.thick);
+  } else {
+    const n = 7;
+    let p: V3 = [0, 0, 0];
+    for (let i = 0; i < n; i++) {
+      const q: V3 = [p[0] + spread() * 0.02 * W, W * (0.1 + (0.62 * (i + 1)) / n), p[2]], a = (i % 2 ? 1 : -1) * (1.15 - (0.75 * i) / n) + spread() * 0.15;
+      c.stick(p, q, s.thick * (3 - (1.8 * i) / n), s.thick * (3 - (1.8 * (i + 1)) / n), wood);
+      p = q;
+      limb(q, unit([Math.sin(a), Math.cos(a), spread() * 0.6]), W * (0.27 - (0.1 * i) / n), 2, s.thick * 1.4);
+    }
+  }
   return c.finish();
 }

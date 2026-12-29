@@ -56,6 +56,7 @@ Run in this order; each script names its sources, inputs and Python packages at 
 | `node scripts/merge_ways.mjs` | footpaths off the streets into `traffic.json`, from `reference/landmarks/*/walk.json`. After `build_traffic.py` |
 | `npm run statues` | `statues.bin`, `statues.json`; rerun `build_streetscape.py` when a statue is added or moved |
 | `node scripts/trees/bake.ts [trees] [leaves] [barks] [tufts] [litter] [name …]` | `public/data/trees/` and `src/geometry/flora/models.json`: grows the trees by the habit of their species and draws their leaves and bark from the scans in `reference/trees`; `species.ts` says what each is like. Half a minute for the trees (those whose recipe is unchanged are kept), one to two for all leaves. Needs ImageMagick. Look at them with `lab/trees.mjs` |
+| `python3 scripts/trees/register.py folder` | `src/geometry/flora/register.json`: girth of the trunk and cultivars that look different (red chestnuts, purple beeches, slim oaks) from answers of the WFS layer `ogdwien:BAUMKATOGD` as GeoJSON |
 | `node scripts/bake_statue_views.mjs` | `statue-views.json`: camera angle of each tour stop; needs the dev server |
 
 Coordinates are metres from 48.2061° N, 16.37° E: x east, y up, z south.

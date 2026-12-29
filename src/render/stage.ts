@@ -578,7 +578,7 @@ export class Stage {
     if (shadow) {
       this.aimSun(sun, shadow, Math.hypot(shadow.x - DOM.x, shadow.z - DOM.z) < shadow.r + 60 ? 145 : 85);
       const { x, z, r } = shadow;
-      const seen: DetailView = { zoom: view.zoom, shade: true, sharpness, key: `shade ${x} ${z} ${r}`, inside: r === WHOLE ? ALL : (px, pz, pr) => Math.hypot(px - x, pz - z) < r * 1.42 + pr };
+      const seen: DetailView = { zoom: view.zoom, shade: true, sharpness, texels: texelsOf(sun), key: `shade ${x} ${z} ${r}`, inside: r === WHOLE ? ALL : (px, pz, pr) => Math.hypot(px - x, pz - z) < r * 1.42 + pr };
       detail.select(seen);
       grove.shades.select(seen);
       yield 40000;
@@ -896,7 +896,7 @@ export class Stage {
     const cast = (sun: Sun, r: number, far: boolean) => {
       this.aimSun(sun, { x: eye.x, y: eye.y - 1.7, z: eye.z, r }, 0);
       const { x, z } = eye;
-      const seen: DetailView = { zoom: far ? 1 : 12, shade: true, sharpness: far ? 1.2 : 12, key: `walk ${x} ${z} ${r}`, inside: far ? ALL : (px, pz, pr) => Math.hypot(px - x, pz - z) < r * 1.42 + pr };
+      const seen: DetailView = { zoom: far ? 1 : 12, shade: true, sharpness: far ? 1.2 : 12, texels: texelsOf(sun), key: `walk ${x} ${z} ${r}`, inside: far ? ALL : (px, pz, pr) => Math.hypot(px - x, pz - z) < r * 1.42 + pr };
       detail.select(seen);
       grove.shades.select(seen);
       const list = this.gather(-1, null).filter((m) => m.castShadow);
@@ -1149,6 +1149,8 @@ export class Stage {
   }
 }
 
+/** dots of its map per metre */
+const texelsOf = ({ light: { shadow } }: Sun): number => shadow.mapSize.y / (shadow.camera.top - shadow.camera.bottom);
 const overlap = (a: Rect, b: Rect): Rect | null => {
   const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y);
   const w = Math.min(a.x + a.w, b.x + b.w) - x, h = Math.min(a.y + a.h, b.y + b.h) - y;
