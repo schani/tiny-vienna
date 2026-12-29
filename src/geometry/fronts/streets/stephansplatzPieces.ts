@@ -573,11 +573,11 @@ export const lozengeFields = (list: Array<[number, number]>, y0: number, y1: num
 
 /** two storeys of red-brown marble with tall bronze glazing; `bays`: [middle, width], `sign`: axis with the name of the bank */
 export const marbleBase = (long: number, bays: Array<[number, number]>, top: number, sign: number): Draw => (p) => {
-  const [stone, dark, z] = ['#7a635a', 'metal#2e2b2a', 0.3], back = z - 0.27;
+  const [stone, dark, z] = ['#7a635a', 'metal#2e2b2a', 0.46], back = z - 0.13;
   // a little longer than its front, so that it closes with the next one round the corner
-  const [from0, to0] = [-0.07, long + 0.07];
+  const [from0, to0] = [-0.1, long + 0.1];
   const wins = bays.flatMap(([x, w]): Win[] => [{ x, w, lo: 0, hi: 4.85 }, { x, w, lo: 5.95, hi: 8.25 }]);
-  p.wall(stone, from0, to0, 0, 5.4, wins.filter((w) => w.lo < 1), z, 0.27); p.wall(stone, from0, to0, 5.4, top, wins.filter((w) => w.lo > 1), z, 0.27);
+  p.wall(stone, from0, to0, 0, 5.4, wins.filter((w) => w.lo < 1), z, 0.13); p.wall(stone, from0, to0, 5.4, top, wins.filter((w) => w.lo > 1), z, 0.13);
   p.quad(stone, [from0, top, z], [to0, top, z], [to0, top, 0], [from0, top, 0]);
   for (const w of wins) {
     const [a, b] = [w.x - w.w / 2, w.x + w.w / 2], low = w.lo < 1, n = Math.max(3, Math.round(w.w / 0.62));
