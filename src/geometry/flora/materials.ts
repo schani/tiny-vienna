@@ -14,7 +14,7 @@ import { LONGEST, REACH, TAU, THICKEST, WIDE } from './format';
 export const coarse = (away: number): number => 1 + 0.35 * THREE.MathUtils.smoothstep(away, 4, 14) + 0.6 * THREE.MathUtils.smoothstep(away, 14, 60);
 const COARSE = 'mix( 1.0, 1.35, smoothstep( 4.0, 14.0, off_ ) ) + 0.6 * smoothstep( 14.0, 60.0, off_ )';
 /** drawn width in pixels below which shoots begin to stand for one another, in the picture and in the finer shadows, and how large one may get against its crown */
-export const FEW = 24, FEW_SHADED = 13;
+export const FEW = 24, FEW_SHADED = 20;
 const HUGE = 0.66;
 /** Shoots of that size, and still smaller in the picture than they should be: they lie a dozen deep in a crown of a few dots, where a few do. */
 const thin = (over: number): number => Math.max(0.28, Math.max(1, over) ** -0.6);
@@ -179,6 +179,30 @@ Shoot shoot() {
   s.root = ( m * vec4( at, 1.0 ) ).xyz;
   s.along = normalize( mat3( m ) * open( frame.xy ) );
   s.face = s.turn * open( frame.zw );
+  float luck = float( ( id * 7919 ) % 251 ), layer = floor( t.paint.w ), hung = 1.0 - fract( t.paint.w );
+  // candles stand upright on the outer shoots
+  bool candle = t.candles > 0.5 && s.sky > 0.42 && float( ( id * 13 ) % 100 ) < 34.0 && t.part < 1;
+  if ( candle ) layer = uBloom + 1.0, size = 0.27;
+  // what is not to be seen goes no further: the wind is the dearest part
+  vec2 kind = uLeafKind[ int( layer + 0.5 ) ];
+  float dense = denseAt( s.root ), room = ( scale.x + scale.z ) * 0.5, mine = kind.x * size * 2.0 * clamp( sqrt( room ), 0.85, 1.25 );
+  if ( candle ) mine *= 0.5;
+  float few = modelMatrix[ 1 ][ 0 ], off_ = distance( m[ 3 ].xz, cameraPosition.xz ) - t.own.x * room;
+  if ( modelMatrix[ 1 ][ 1 ] <= 0.0 && projectionMatrix[ 2 ][ 3 ] != 0.0 ) few *= ${COARSE};
+  float want = few / ( t.own.y * room * dense ), most = max( 1.0, ${HUGE} * t.own.x / t.own.y ), more = clamp( want, 1.0, most );
+  float keep = 1.18 * pow( more, - 1.8 ) * ${THIN} * uLeft * hung;
+  s.wide = mine * more * uGrown * ( 1.0 - smoothstep( keep * 0.85, keep, ( float( id ) + 0.5 ) / t.list.y ) );
+  // over a roadway they are cut to one height
+  if ( t.raise.y > t.raise.x * 1.02 ) s.wide *= smoothstep( t.raise.y * 0.9, t.raise.y, at.y + s.along.y * mine * 0.5 );
+#ifdef FACES
+  // and what lies behind so much of the crown is not seen at all
+  float hidden = ( s.tau.x + dot( s.tau.yzw, lookFrom( s.root ) * s.turn ) ) * ${TAU.toFixed(1)} * uLeft * hung * ( 1.0 - uBare * t.own.z );
+  s.wide *= 1.0 - smoothstep( uDeep * 0.8, uDeep, hidden );
+#endif
+  // nor what is outside the picture by more than a shoot is long and the wind throws it
+  vec4 seen_ = projectionMatrix * viewMatrix * vec4( s.root, 1.0 );
+  if ( any( greaterThan( abs( seen_.xy ), vec2( seen_.w ) + ( 3.5 + s.wide ) * vec2( length( vec2( projectionMatrix[ 0 ][ 0 ], projectionMatrix[ 1 ][ 0 ] ) ), projectionMatrix[ 1 ][ 1 ] ) ) ) ) s.wide = 0.0;
+  if ( s.wide <= 0.0 ) return s;
   Bent bent_ = blow( t, jointOf( raw.xy ), s.root, s.along, s.face );
 #ifdef SPEEDS
   s.was = vec3( 0.0 );
@@ -196,33 +220,17 @@ Shoot shoot() {
   s.face = bent_.y;
   if ( t.slot < 0 ) s.root += sway( at * scale, m[ 3 ].xyz );
   s.face = normalize( s.face - s.along * dot( s.face, s.along ) );
-  float luck = float( ( id * 7919 ) % 251 );
   s.luck = fract( luck * 0.618 + float( max( 0, t.part ) ) * 0.381 );
-  float layer = floor( t.paint.w ), hung = 1.0 - fract( t.paint.w );
   s.tint = t.paint.rgb;
-  // candles stand upright on the outer shoots
-  bool candle = t.candles > 0.5 && s.sky > 0.42 && float( ( id * 13 ) % 100 ) < 34.0 && t.part < 1;
   if ( candle ) {
-    layer = uBloom + 1.0;
     s.root += s.along * 0.3;
     s.along = normalize( s.along * 0.18 + vec3( 0.0, 1.0, 0.0 ) );
     vec3 look = lookFrom( s.root );
     s.face = normalize( look - s.along * dot( look, s.along ) );
     s.tint = t.candles > 1.5 ? vec3( 0.86, 0.2, 0.27 ) : vec3( 1.0, 0.97, 0.9 );
-    size = 0.27;
   }
-  vec2 kind = uLeafKind[ int( layer + 0.5 ) ];
-  float dense = denseAt( s.root ), room = ( scale.x + scale.z ) * 0.5, mine = kind.x * size * 2.0 * clamp( sqrt( room ), 0.85, 1.25 );
-  if ( candle ) mine *= 0.5;
-  float few = modelMatrix[ 1 ][ 0 ], off_ = distance( m[ 3 ].xz, cameraPosition.xz ) - t.own.x * room;
-  if ( modelMatrix[ 1 ][ 1 ] <= 0.0 && projectionMatrix[ 2 ][ 3 ] != 0.0 ) few *= ${COARSE};
-  float want = few / ( t.own.y * room * dense ), most = max( 1.0, ${HUGE} * t.own.x / t.own.y ), more = clamp( want, 1.0, most );
   // one that stands for others stays where its middle was
   s.root -= s.along * mine * ( more - 1.0 ) * 0.5;
-  float keep = 1.18 * pow( more, - 1.8 ) * ${THIN} * uLeft * hung;
-  s.wide = mine * more * uGrown * ( 1.0 - smoothstep( keep * 0.85, keep, ( float( id ) + 0.5 ) / t.list.y ) );
-  // over a roadway they are cut to one height
-  if ( t.raise.y > t.raise.x * 1.02 ) s.wide *= smoothstep( t.raise.y * 0.9, t.raise.y, at.y + s.along.y * mine * 0.5 );
   if ( t.part >= 0 && ! candle ) {
     // its sprigs: one at the tip, the others to all sides
     float k = float( t.part ), a = k * 2.4 + luck, lean = k < 0.5 ? 0.12 : 0.62 + 0.4 * fract( luck * 0.17 + k * 0.37 );
@@ -251,9 +259,6 @@ Shoot shoot() {
   // seen from the edge a flat picture is a line, as no shoot is
   vec3 look = lookFrom( s.root + s.along * mine * 0.4 );
   s.wide *= max( 0.7 * s.near, smoothstep( 0.05, 0.17, abs( dot( look, s.face ) ) ) );
-  // and what lies behind so much of the crown is not seen at all
-  float hidden = ( s.tau.x + dot( s.tau.yzw, look * s.turn ) ) * ${TAU.toFixed(1)} * uLeft * hung * ( 1.0 - uBare * t.own.z );
-  s.wide *= 1.0 - smoothstep( uDeep * 0.8, uDeep, hidden );
 #endif
   if ( s.wide <= 0.0 ) return s;
   float x = corner.x / PATTERN.y, y = corner.y / PATTERN.z;
@@ -359,11 +364,6 @@ void main() {
 }`;
 
 const LEAF_FRAGMENT = /* glsl */ `
-#ifdef HAZE
-#define CUT 0.04
-#else
-#define CUT 0.5
-#endif
 varying vec2 vSpeed;
 varying vec3 vUvw, vAcross, vAlong, vTint, vFromUp, vFromDown;
 varying vec4 vLit, vShadow;
@@ -377,11 +377,20 @@ uniform float uBare, uBloom;
 #include <lights_pars_begin>
 #include <lights_lambert_pars_fragment>
 #include <shadowmap_pars_fragment>
+#ifdef VEIL
 void main() {
-  vec4 look, form;
-  look = texture( uLeafLook, vUvw );
-  if ( look.a < CUT ) discard;
-  form = texture( uLeafForm, vUvw );
+  if ( texture( uLeafLook, vUvw ).a < 0.5 ) discard;
+  gl_FragColor = vec4( 0.0 );
+}
+#else
+void main() {
+  vec4 look = texture( uLeafLook, vUvw ), form = texture( uLeafForm, vUvw );
+  // the others are cut out by the depth that is drawn first: a card that cuts dots out works them all out, seen or not
+#if defined( HAZE )
+  if ( look.a < 0.04 ) discard;
+#elif defined( CUTS )
+  if ( look.a < 0.5 ) discard;
+#endif
   float kind = mod( vUvw.z + 0.5, ${catalogue.leaves.length}.0 ) - 0.5;
   float mirrored = step( 1.5, vShadow.w ), vCoarse = vShadow.w - 2.0 * mirrored;
   vec3 vFace = cross( vAcross, vAlong ) * ( 1.0 - 2.0 * mirrored );
@@ -395,7 +404,7 @@ void main() {
   vec3 nonPerturbedNormal = normal;
   float grey = dot( look.rgb, vec3( 0.3, 0.6, 0.1 ) ), wood = smoothstep( 0.05, 0.02, form.r ) ;
   vec3 green = look.rgb * mix( vTint, vec3( 1.0 ), vLit.z );
-  vec3 leaf = mix( green, vTint * ( 0.16 + grey * 3.8 ), smoothstep( 0.0, 1.0, vLit.z * 1.5 - 0.5 * fract( vLit.w * 7.0 + grey * 3.0 ) ) );
+  vec3 leaf = mix( green, vTint * ( 0.2 + grey * 4.6 ), smoothstep( 0.0, 1.0, vLit.z * 1.5 - 0.5 * fract( vLit.w * 7.0 + grey * 3.0 ) ) );
   leaf *= 0.8 + 0.4 * fract( vLit.w * 13.0 );
   // leaves in the shade are dark and bluish, the young ones at the tips yellower
   leaf *= mix( mix( vec3( 0.6, 0.84, 0.74 ), vec3( 0.88, 0.98, 0.9 ), smoothstep( 0.0, 0.5, vLit.y ) ), vec3( 1.22, 1.08, 0.66 ), smoothstep( 0.45, 0.95, vLit.y ) * smoothstep( 0.55, 0.95, vLit.w ) * ( 1.0 - vLit.z ) );
@@ -450,12 +459,10 @@ void main() {
   gl_FragColor.a = look.a;
   gNormalOut.a = gSunOut.a = 0.0;
 #endif
-}`;
+}
+#endif`;
 
 const LEAF_SHADOW_VERTEX = /* glsl */ `
-#ifdef FACES
-invariant gl_Position;
-#endif
 varying vec3 vUvw;
 #include <common>
 uniform float gWind, gTime;
@@ -465,9 +472,7 @@ void main() {
   moment( gTime, 0 );
   Shoot s = shoot();
   vUvw = s.uv;
-  // reckoned as for the picture, that the depth comes out the same
-  vec4 mvPosition = viewMatrix * vec4( s.p, 1.0 );
-  gl_Position = projectionMatrix * mvPosition;
+  gl_Position = projectionMatrix * viewMatrix * vec4( s.p, 1.0 );
   if ( s.wide <= 0.0 ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
 }`;
 const LEAF_SHADOW_FRAGMENT = /* glsl */ `
@@ -479,11 +484,7 @@ uniform float uBare;
 void main() {
   float a = texture( uLeafLook, vUvw ).a;
   // bare twigs are thinner than the dots of the map
-#ifdef FACES
-  if ( a < 0.5 ) discard;
-#else
   if ( a < mix( 0.5, 0.22, uBare ) ) discard;
-#endif
   gl_FragColor = packDepthToRGBA( gl_FragCoord.z );
 }`;
 
@@ -724,26 +725,28 @@ const HAZY = { defines: { G_CROWN: '', HAZE: '' }, transparent: true, depthWrite
 
 type List = { value: THREE.DataTexture | null };
 /** `live`, `cast`: what is to be drawn of the trees, in the picture and in the shadows */
-export interface Skin { mat: THREE.ShaderMaterial; /** for bare twigs from afar */ haze: THREE.ShaderMaterial; shadow: THREE.ShaderMaterial; /** only the depth, drawn before all else */ veil: THREE.ShaderMaterial; live: List; cast: List }
-const skin = (name: string, own: Record<string, { value: unknown }>, [live, cast]: [List, List], vertexShader: string, fragmentShader: string, side: THREE.Side, vertexShadow: string, fragmentShadow: string): Skin => {
+export interface Skin { mat: THREE.ShaderMaterial; /** for bare twigs from afar */ haze: THREE.ShaderMaterial; shadow: THREE.ShaderMaterial; /** only the depth, drawn before all else */ veil: THREE.ShaderMaterial; /** cuts itself out and needs no depth before it: for what is close and has many corners */ cuts: THREE.ShaderMaterial; live: List; cast: List }
+const skin = (name: string, own: Record<string, { value: unknown }>, [live, cast]: [List, List], vertexShader: string, fragmentShader: string, cut: boolean, vertexShadow: string, fragmentShadow: string): Skin => {
   const lists = { uShoots: flora.uShoots, uPoints: flora.uPoints, uTrees: flora.uTrees, uAmbient: flora.uAmbient, ...wind };
   // G_CROWN: shades itself, corners and all
-  const make = (more: THREE.ShaderMaterialParameters) => new THREE.ShaderMaterial({ name, ...more, vertexShader, fragmentShader, side, lights: true, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...own, ...lists, uDeep: flora.uDeep } });
+  const make = (more: THREE.ShaderMaterialParameters) => new THREE.ShaderMaterial({ name, ...more, vertexShader, fragmentShader, side: THREE.DoubleSide, lights: true, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...own, ...lists, uDeep: flora.uDeep } });
   const shadow = new THREE.ShaderMaterial({ name: `${name} shadow`, vertexShader: vertexShadow, fragmentShader: fragmentShadow, side: THREE.DoubleSide, uniforms: { ...own, ...lists } });
   const mat = make({ defines: { G_CROWN: '' } }), haze = make(HAZY);
-  // a hair further off, so that the picture passes in front of it on any card
-  const veil = new THREE.ShaderMaterial({ name: `${name} depth`, defines: { FACES: '' }, vertexShader: vertexShadow, fragmentShader: fragmentShadow, side: THREE.DoubleSide, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 0.5, polygonOffsetUnits: 2, uniforms: { ...own, ...lists, uDeep: flora.uDeep } });
-  mat.uniforms.uList = haze.uniforms.uList = veil.uniforms.uList = live;
+  // the depth of the leaves comes first and cuts them out; then only what is seen gets its light. Both ask the same shader where the corners are, so the depths are the same.
+  const veil = make({ defines: { G_CROWN: '', VEIL: '' }, colorWrite: false });
+  const cuts = cut ? make({ defines: { G_CROWN: '', CUTS: '' } }) : mat;
+  if (cut) Object.assign(mat, { depthFunc: THREE.EqualDepth, depthWrite: false });
+  mat.uniforms.uList = haze.uniforms.uList = veil.uniforms.uList = cuts.uniforms.uList = live;
   shadow.uniforms.uList = cast;
-  for (const m of [mat, haze]) mark(m, 'G_CLEAN');
-  return { mat, haze, shadow, veil, live, cast };
+  for (const m of new Set([mat, haze, veil, cuts])) mark(m, 'G_CLEAN');
+  return { mat, haze, shadow, veil, cuts, live, cast };
 };
 /** leaves and bark of all trees */
 export const skins = (year: Year): { leaf: Skin; wood: Skin } => {
   const lists: [List, List] = [{ value: null }, { value: null }];
   return {
-    leaf: skin('leaves', { ...year, uLeafKind: flora.uLeafKind, uBloom: flora.uBloom, uLeafLook: flora.uLeafLook, uLeafForm: flora.uLeafForm }, lists, LEAF_VERTEX, LEAF_FRAGMENT, THREE.DoubleSide, LEAF_SHADOW_VERTEX, LEAF_SHADOW_FRAGMENT),
-    wood: skin('bark', { uLeft: year.uLeft, uBare: year.uBare, uBarkLook: flora.uBarkLook, uBarkForm: flora.uBarkForm, uBarkSize: flora.uBarkSize }, lists, WOOD_VERTEX, WOOD_FRAGMENT, THREE.DoubleSide, WOOD_SHADOW_VERTEX, WOOD_SHADOW_FRAGMENT),
+    leaf: skin('leaves', { ...year, uLeafKind: flora.uLeafKind, uBloom: flora.uBloom, uLeafLook: flora.uLeafLook, uLeafForm: flora.uLeafForm }, lists, LEAF_VERTEX, LEAF_FRAGMENT, true, LEAF_SHADOW_VERTEX, LEAF_SHADOW_FRAGMENT),
+    wood: skin('bark', { uLeft: year.uLeft, uBare: year.uBare, uBarkLook: flora.uBarkLook, uBarkForm: flora.uBarkForm, uBarkSize: flora.uBarkSize }, lists, WOOD_VERTEX, WOOD_FRAGMENT, false, WOOD_SHADOW_VERTEX, WOOD_SHADOW_FRAGMENT),
   };
 };
 

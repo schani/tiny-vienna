@@ -46,8 +46,8 @@ const indexOf = (): THREE.BufferAttribute => {
 
 /** corners in one draw at most; see render/meter.ts */
 const LOT = 1.5e6;
-/** drawn width of a shoot in pixels from which it is bent, from which it is drawn as its sprigs, and from which those are bent too */
-const BEND = 40, NEAR = 50, CURL = 150;
+/** drawn width of a shoot in pixels from which it is drawn as its sprigs, and from which those are bent: every triangle costs, seen or not */
+const NEAR = 60, CURL = 260;
 /** drawn thickness from which a bough and a trunk are round; thinner ones are ribbons that face the eye */
 const ROUND = 7, STOUT = 16;
 const LEAVES = 40, WOOD = 28;
@@ -56,7 +56,7 @@ const LEAVES = 40, WOOD = 28;
 class Pass {
   readonly leaves: THREE.Mesh[] = [];
   readonly wood: THREE.Mesh[] = [];
-  /** the leaves once more, drawn before all else and into the depth only: of the leaves and houses behind them nothing is then lit */
+  /** the leaves once more, drawn before all else and into the depth only: of leaves and houses behind them nothing is then lit, and the picture itself needs to cut nothing out */
   readonly veils: THREE.Mesh[] = [];
   /** what is thinner than a dot, in winter: twigs of the shoots, thin boughs */
   readonly hazeLeaves: THREE.Mesh[] = [];
@@ -69,11 +69,10 @@ class Pass {
   private readonly thin = new Map<Pattern, number[][]>();
   private readonly all: Array<[Map<Pattern, number[][]>, THREE.Mesh[]]> = [[this.lots, this.leaves], [this.boughs, this.wood], [this.twigs, this.hazeLeaves], [this.thin, this.hazeWood]];
 
-  constructor(leaf: Skin, wood: Skin, private few: number, private readonly list: { value: THREE.DataTexture | null }) {
-    for (const p of [SPRIG, SPRIG_FLAT, BENT, FLAT]) this.lots.set(p, p.sizes.map(() => []));
+  constructor(private readonly leaf: Skin, wood: Skin, private few: number, private readonly list: { value: THREE.DataTexture | null }) {
+    for (const p of [SPRIG, SPRIG_FLAT, FLAT]) this.lots.set(p, p.sizes.map(() => []));
     for (const p of [TRUNK, LIMB, RIBBON]) this.boughs.set(p, p.sizes.map(() => []));
     this.twigs.set(FLAT, FLAT.sizes.map(() => []));
-    this.twigs.set(BENT, BENT.sizes.map(() => []));
     this.twigs.set(SPRIG, SPRIG.sizes.map(() => []));
     this.twigs.set(SPRIG_FLAT, SPRIG_FLAT.sizes.map(() => []));
     this.thin.set(RIBBON, RIBBON.sizes.map(() => []));
@@ -90,6 +89,8 @@ class Pass {
     for (let i = 0; i < LEAVES; i++) this.leaves.push(mesh(leaf.mat, leaf.shadow, 'leaves'));
     for (let i = 0; i < WOOD; i++) this.wood.push(mesh(wood.mat, wood.shadow, 'boughs'));
     if (few !== FEW) return;
+    // so that its program is there before one comes close
+    this.leaves[0].material = leaf.cuts;
     for (const m of this.leaves) {
       const veil = mesh(leaf.veil, leaf.shadow, 'depth of leaves');
       Object.assign(veil, { geometry: m.geometry, matrixWorld: m.matrixWorld, renderOrder: -1, castShadow: false });
@@ -119,9 +120,6 @@ class Pass {
     this.few = few;
   }
 
-  /** whether the depth of the leaves is drawn first: it spares dots and costs corners, and on foot these are dearer */
-  veiled = true;
-
   /** `tall`: height of the picture in pixels, `texels`: or dots of a shadow map per metre */
   finish(tall: number, texels = 0): void {
     let n = 0;
@@ -147,6 +145,7 @@ class Pass {
           g.instanceCount = Math.min(each, all - from);
           g.setDrawRange(p.from, p.sizes[i] * p.index.length);
           m.visible = true;
+          if (meshes === this.leaves) m.material = p.kids ? this.leaf.cuts : this.leaf.mat;
           // what differs from draw to draw travels in the place of the matrix, which they do not need
           [e[0], e[1], e[2], e[3]] = [at + from, p.form[0], p.form[1], tall];
           [e[4], e[5], e[6]] = [this.few, texels, p.kids ?? 0];
@@ -158,7 +157,7 @@ class Pass {
         (meshes[k].geometry as THREE.InstancedBufferGeometry).instanceCount = 0;
       }
     }
-    this.veils.forEach((v, i) => (v.visible = this.veiled && this.leaves[i].visible));
+    this.veils.forEach((v, i) => (v.visible = this.leaves[i].visible && this.leaves[i].material === this.leaf.mat));
     if (n) this.list.value!.needsUpdate = true;
   }
 }
@@ -177,12 +176,16 @@ class Ambient {
     this.scene.add(quad);
     this.scene.matrixWorldAutoUpdate = false;
   }
+  /** where the sun stood in the last picture */
+  readonly sun = new THREE.Vector3(0, 1, 0);
   /** `scene`: the one that is being drawn, for its sky */
   update(renderer: THREE.WebGLRenderer, scene: THREE.Object3D): void {
     const sky = scene.children.find((o) => (o as THREE.HemisphereLight).isHemisphereLight) as THREE.HemisphereLight | undefined;
     if (!sky) return;
     this.material.uniforms.uAbove.value.copy(sky.color).multiplyScalar(sky.intensity);
     this.material.uniforms.uBelow.value.copy(sky.groundColor).multiplyScalar(sky.intensity);
+    const lamp = scene.children.find((o) => (o as THREE.DirectionalLight).isDirectionalLight) as THREE.DirectionalLight | undefined;
+    if (lamp) this.sun.copy(lamp.position).sub(lamp.target.position).normalize();
     const old = renderer.getRenderTarget();
     renderer.setRenderTarget(this.target);
     renderer.render(this.scene, this.camera);
@@ -216,6 +219,7 @@ export class Field extends THREE.LOD {
   private readonly slots: Int16Array;
   private moves = 0;
   private stale = false;
+  private fresh = false;
   private readonly frustum = new THREE.Frustum();
   private readonly looks = new THREE.Matrix4();
   private readonly ball = new THREE.Sphere();
@@ -243,10 +247,8 @@ export class Field extends THREE.LOD {
     this.add(this.torn);
     // whichever is drawn first sees to it, as a mirror would
     for (const m of [...this.live.veils, ...this.live.leaves, ...this.live.wood, ...this.live.hazeLeaves, ...this.live.hazeWood]) m.onBeforeRender = (r, scene) => {
-      if (!this.stale) return;
-      this.stale = false;
-      this.ambient.update(r, scene);
-      this.wind.update(r);
+      this.scene = scene;
+      this.settle(r);
     };
     this.shades.add(...this.shade.leaves, ...this.shade.wood);
     stands.forEach(({ matrix: { elements: e }, model, falls, bark, barkTone, girth, clear }, i) => {
@@ -323,7 +325,7 @@ export class Field extends THREE.LOD {
     const n = Math.ceil(Math.min(1, share(dense * scale, size, r, few) * 1.25) * shoots.count);
     const wide_ = fine > 0 ? (dense * scale * size) / fine : 0;
     if (wide_ > NEAR) pass.add(wide_ > CURL ? SPRIG : SPRIG_FLAT, false, i, slot, 0, n * KIDS, haze);
-    else pass.add(wide_ > BEND ? BENT : FLAT, false, i, slot, 0, n, haze);
+    else pass.add(FLAT, false, i, slot, 0, n, haze);
     // boughs that are too thin to be seen are left out, sooner where leaves hide them
     const { steps, trunks } = points, wide = 2 * dense * scale * Math.max(1, girth), upTo = (px: number) => {
       let lo = 0, hi = steps.length / 2;
@@ -342,12 +344,23 @@ export class Field extends THREE.LOD {
     if (all > solid) pass.add(RIBBON, true, i, slot, solid, all - solid, true);
   }
 
+  private scene: THREE.Object3D | null = null;
+  /** light and wind for this picture, if nobody has seen to them yet */
+  private settle(renderer: THREE.WebGLRenderer): void {
+    if (!this.stale || !this.scene) return;
+    this.stale = false;
+    this.ambient.update(renderer, this.scene);
+    this.wind.update(renderer);
+  }
+
   /** before a picture of the living trees */
   override update(camera: THREE.Camera): void {
     const { renderer, live, stands, order, bins, away } = this;
     if (!renderer || !this.models) return;
     this.torn.visible = this.torn.geometry.instanceCount > 0 && G.gWind.value > 0.5;
-    this.stale = true;
+    // on foot the shadows have asked for them already, before the picture was begun: to leave a picture half drawn is dear
+    this.stale = !this.fresh;
+    this.fresh = false;
     const tall = renderer.getRenderTarget()?.height ?? renderer.domElement.height;
     this.looks.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     const key = `${this.version} ${tall} ${this.bare.value} ${this.looks.elements.join()}`;
@@ -369,7 +382,8 @@ export class Field extends THREE.LOD {
         if (!flat && Math.hypot(x, z) < 45) unseen.push(i);
         continue;
       }
-      away[i] = flat ? -(x * e[8] + y * e[9] + z * e[10]) : Math.max(0.5, Math.hypot(x, z) - reach);
+      // on foot to its lowest leaves, not to the trunk
+      away[i] = flat ? -(x * e[8] + y * e[9] + z * e[10]) : Math.max(0.5, Math.hypot(Math.max(0, Math.hypot(x, z) - reach), Math.max(0, m[13] + stands[i].clear * scaleOf(m) - 0.8 - e[13])));
       bins[i] = flat ? Math.max(0, Math.min(127, Math.floor((away[i] - 1000) / 8))) : Math.min(127, Math.floor(Math.log2(1 + away[i]) * 12.8));
       starts[bins[i] + 1]++;
       found[n++] = i;
@@ -379,7 +393,6 @@ export class Field extends THREE.LOD {
     // dots half as large are not worth twice the leaves
     const fine = Math.min(3, Math.max(1, tall / Math.max(1, window.innerHeight))) ** 0.6;
     live.fine(FEW * fine);
-    live.veiled = flat;
     live.clear();
     this.wind.clear();
     // from high up nobody sees a limb bend
@@ -396,18 +409,35 @@ export class Field extends THREE.LOD {
       const { matrix: { elements: m }, top, reach } = stands[i], foot = m[13] + this.stands[i].clear * scaleOf(m), at = this.placeOf(i);
       return { crown: [m[12], (top + foot) / 2, m[14], reach / 1.15], tint: [this.data[at + 12], this.data[at + 13], this.data[at + 14], (top - foot) / 2] };
     });
-    if (before.some((s, i) => s !== this.slots[i])) this.moves++;
+    if (before.some((s, i) => s !== this.slots[i])) {
+      this.moves++;
+      this.stale = true;
+    }
   }
 
   /** what casts the shadows of the trees in the ring, as they bend at this moment */
   sway({ x, z, r }: Ring, texels: number): THREE.Mesh[] {
     if (!this.models) return [];
-    this.select({ zoom: 12, sharpness: 12, shade: true, texels, key: `sway ${x} ${z} ${r}`, inside: (px, pz) => Math.hypot(px - x, pz - z) < r });
+    this.stale = true;
+    this.settle(this.renderer!);
+    this.fresh = !this.stale;
+    // only those whose shadow can be seen, or can be after a quick turn
+    const { ball, frustum, stands } = this, { x: sx, y: sy, z: sz } = this.ambient.sun, long = 1 / Math.max(0.12, sy), seen: number[] = [];
+    stands.forEach(({ matrix: { elements: m }, reach, top }, i) => {
+      if (this.hidden[i] || Math.hypot(m[12] - x, m[14] - z) >= r) return;
+      // all the air between the tree and the end of its shadow: walls and other crowns stand in there
+      const h = top - m[13];
+      ball.center.set(m[12] - (sx * h * long) / 2, m[13] + h / 2, m[14] - (sz * h * long) / 2);
+      ball.radius = (Math.hypot(Math.hypot(sx, sz) * long, 1) * h) / 2 + reach + 3;
+      if (frustum.intersectsSphere(ball)) seen.push(i);
+    });
+    const those = new Set(seen);
+    this.select({ zoom: 12, sharpness: 12, shade: true, texels, key: `sway ${seen.join()}`, inside: () => true }, those);
     return [...this.shade.leaves, ...this.shade.wood].filter((m) => m.visible);
   }
 
   /** the trees that cast shadows into a map of so many dots per metre */
-  select(v: DetailView): void {
+  select(v: DetailView, only?: Set<number>): void {
     if (!this.models) return;
     // what stands in for shadows has no place in the picture
     const shown = [...this.shade.leaves, ...this.shade.wood];
@@ -418,7 +448,7 @@ export class Field extends THREE.LOD {
     this.cast = key;
     this.shade.clear();
     this.stands.forEach(({ matrix: { elements: m }, reach }, i) => {
-      if (!this.hidden[i] && !(ring && Math.hypot(m[12] - ring.x, m[14] - ring.z) < ring.r) && v.inside(m[12], m[14], reach)) this.need(this.shade, i, v.texels ?? 12, FEW_SHADED, 0.6, 0, this.slots[i]);
+      if (only ? only.has(i) : !this.hidden[i] && !(ring && Math.hypot(m[12] - ring.x, m[14] - ring.z) < ring.r) && v.inside(m[12], m[14], reach)) this.need(this.shade, i, v.texels ?? 12, FEW_SHADED, 0.6, 0, this.slots[i]);
     });
     this.shade.finish(0, v.texels ?? 12);
   }
