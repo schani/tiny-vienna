@@ -1,36 +1,29 @@
 import * as THREE from 'three';
-import type { CityData, Pt2 } from '../../types';
+import type { CityData } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, meshes, offset, Part } from '../heroes/iconicKit';
+import { IN_HALL, LONE, opening } from './schottentor/form';
 import { hall } from './schottentor/hall';
 import { pit } from './schottentor/pit';
+import { subways } from './schottentor/subway';
 import { canopy, platform, shelter } from './schottentor/shelter';
-import { opening, stair, type Stair } from './schottentor/stairs';
+import { stair } from './schottentor/stairs';
 import { outward } from './schottenstift/kit';
 
 /**
  * Schottentor interchange (Kurt Schlauss, 1961), called Jonas-Reindl: open pit with the lower tram loop round it, stairs and flat roofs.
  * Rim, stairs, roofs: surface map and laser scan of the city (data.wien.gv.at, CC BY 4.0); the rest: photographs in reference/landmarks/schottentor.
  * All ground inside the `cuts` belongs to this model; the upper loop with its rails is the city's.
+ * The subways to the three stairs across the street are assumed (see SUBWAYS in schottentor/form.ts).
  */
-const IN_HALL: Stair[] = [
-  { a: [-622.4, -843.2], b: [-625.9, -848.4], len: 11.45, posters: ['#1d3f86', '#c8102e'] },
-  { a: [-587.8, -873.1], b: [-586.0, -870.5], len: 6.5, posters: ['#e8b321', '#3f7d4e'] },
-  { a: [-573.2, -876.8], b: [-578.4, -873.2], len: 8.4, posters: ['#3f7d4e', '#c8102e'] },
-];
-const LONE: Stair[] = [
-  { a: [-570.3, -852.5], b: [-566.7, -847.3], len: 9.1, lone: true, posters: ['#c8102e', '#1d3f86'] },
-  { a: [-557.3, -895.5], b: [-551.9, -899.1], len: 7.95, lone: true, posters: ['#e8b321', '#1d3f86'] },
-  { a: [-532.5, -870.8], b: [-537.8, -867.1], len: 7.95, lone: true, posters: ['#3f7d4e', '#e8b321'] },
-];
-
 let glass: THREE.MeshStandardMaterial | undefined;
 let walls: THREE.MeshStandardMaterial | undefined;
 
 export default (data: CityData): HeroModuleResult => {
   const p = new Part(), under = new Part(), clear = new Part();
   pit(p);
-  hall(under, IN_HALL);
+  hall(under);
+  subways(under);
   for (const s of IN_HALL) stair(under, clear, s);
   for (const s of LONE) stair(under, clear, s);
   shelter(p, IN_HALL);

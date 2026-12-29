@@ -5,11 +5,12 @@ import { litSkins, meshes, Part, type Mat, type V3 } from '../heroes/iconicKit';
 import { roofAt } from '../heroes/palaceKit';
 import info from './moelkerbastei.json';
 import { end, eyebrow, long, wing } from './moelkerbastei/dreimaederl';
-import { COURT, GRAVEL, ground, LANE, PATH, pave, PAVE, ROUND, SLOPE, UNDER } from './moelkerbastei/ground';
+import { CORNER, KERB_LINE, PATCH, SETTS, YARD } from './moelkerbastei/form';
+import { COURT, GRAVEL, ground, LANE, PATH, PAVE, ROUND, SLOPE, UNDER } from './moelkerbastei/ground';
 import { arms, eight, firewall, flag, fourteen, green, lane, olive, pasqualati, pasqualatiSide, ten, twelve, yellow } from './moelkerbastei/houses';
 import { FACES } from './moelkerbastei/roofs';
 import { STACKS } from './moelkerbastei/stacks';
-import { bastion, garden, kerb, kerbs, shrubs, steps } from './moelkerbastei/walls';
+import { bastion, garden, kerb, kerbs, pave, shrubs, steps } from './moelkerbastei/walls';
 import { cover, gablets, skylight, stacks } from './schottenstift/kit';
 
 /**
@@ -106,17 +107,15 @@ export default (data: CityData): HeroModuleResult => {
   pave(p, SLOPE, '#5b5f3c');
   // yard and garden lie level behind the brick wall
   const flat = (r: Pt2[], m: Mat, y: number) => { const s = THREE.ShapeUtils.triangulateShape(r.map(([x, z]) => new THREE.Vector2(x, z)), []); for (const [i, j, k] of s) p.up(m, [r[i][0], y, r[i][1]], [r[j][0], y, r[j][1]], [r[k][0], y, r[k][1]]); };
-  COURT.forEach((r, i) => flat(r, i ? '#8d877b' : '#5b5f3c', 6.08));
+  COURT.forEach((r, i) => flat(r, i ? '#8d877b' : '#5b5f3c', YARD));
   // pavement of setts before the houses on the Ring side
-  const strip: Pt2[] = [P.g, P.f, P.e, P.a, P.b];
-  const out = strip.map(([x, z]): Pt2 => [x - 0.63 * 1.9, z - 0.776 * 1.9]);
-  for (let i = 0; i + 1 < strip.length; i++) pave(p, [[strip[i], out[i], out[i + 1], strip[i + 1]]], 'rub#a39b8c', 0.1);
-  kerb(p, out);
+  pave(p, SETTS, 'rub#a39b8c', 0.1);
+  kerb(p, KERB_LINE);
   // where the ground of the bastion stands above the street around it, its edge is closed down to below the paving
   const rim = info.cuts[0] as Pt2[];
   rim.forEach((a, i) => { const b = rim[(i + 1) % rim.length]; const [u, v] = [Math.min(ground(...a), 3.5) - 0.02, Math.min(ground(...b), 3.5) - 0.02]; if (Math.max(u, v) < 0.2) return; const o: V3[] = [[a[0], -0.6, a[1]], [b[0], -0.6, b[1]], [b[0], Math.max(-0.5, v), b[1]], [a[0], Math.max(-0.5, u), a[1]]]; p.quad('rub#827b70', o[0], o[1], o[2], o[3]); p.quad('rub#827b70', o[3], o[2], o[1], o[0]); });
-  pave(p, [[[-522.2, -726.3], [-518.2, -726.3], [-518.2, -724.2], [-522.2, -724.2]]], 'rub#8f887b', -0.02);
-  p.up('rub#8f887b', [-597.4, 0.19, -704], [-595.1, 0.19, -698.4], [-597.4, 0.19, -698.4]); p.up('rub#8f887b', [-597.4, 0.19, -704], [-595.1, 0.19, -704], [-595.1, 0.19, -698.4]);
+  pave(p, [PATCH], 'rub#8f887b', -0.02);
+  for (let i = 0; i < 6; i += 3) p.up('rub#8f887b', CORNER[i], CORNER[i + 1], CORNER[i + 2]);
   shrubs(p, [...SLOPE, COURT[0]]);
   // flag of the Republic on the Dreimäderlhaus
   p.on(P.i, P.j, (q) => flag(q, 5.2, 7.5));

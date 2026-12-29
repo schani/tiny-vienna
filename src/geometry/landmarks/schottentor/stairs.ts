@@ -1,38 +1,14 @@
-import type { Pt2 } from '../../../types';
 import { Part, type Mat, type V3 } from '../../heroes/iconicKit';
 import { hash } from '../schottenstift/kit';
-import { CEILING, DECK, PLATFORM } from './pit';
+import { CEILING, DECK, lanesOf, LINTEL, PASSAGE, PLATFORM, STEPS, STREET, TOP, TOTAL, TREAD, wide, yAt, type Stair } from './form';
 
 /** Stairs and escalators from the street to the hall, each under a glass house. */
-export interface Stair {
-  /** ends of the open edge at street level, the way down to the left of a towards b seen on the map */
-  a: Pt2;
-  b: Pt2;
-  /** length of the opening in the street */
-  len: number;
-  /** ends in a passage of its own instead of the hall */
-  lone?: boolean;
-  posters: Mat[];
-}
-export const STREET = 0.33;
-/** from the edge of the street to the foot of the stairs */
-const TOTAL = 10.9, TOP = 0.95, SLOPE = (STREET - PLATFORM) / (TOTAL - TOP - 0.25);
-
-const corner = (s: Stair, x: number, z: number): Pt2 => { const l = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]); const [u, w] = [(s.b[0] - s.a[0]) / l, (s.b[1] - s.a[1]) / l]; return [s.a[0] + u * x - w * z, s.a[1] + w * x + u * z]; };
-const wide = (s: Stair) => Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]);
-/** gap the stairs need in the hall's ceiling */
-export const holeOf = (s: Stair): Pt2[] => { const w = wide(s); return [corner(s, 0, 0), corner(s, w, 0), corner(s, w, TOTAL - 1.6), corner(s, 0, TOTAL - 1.6)]; };
-/** ground they stand on, with a margin */
-export const DOWN = (s: Stair, m: number): Pt2[] => { const w = wide(s); return [corner(s, -m, -m), corner(s, w + m, -m), corner(s, w + m, TOTAL + 1 + m), corner(s, -m, TOTAL + 1 + m)]; };
-export const opening = (s: Stair): Pt2[] => { const w = wide(s); return [corner(s, 0, 0), corner(s, w, 0), corner(s, w, s.len), corner(s, 0, s.len)]; };
 
 const STEEL = 'metal#8f8e89', BRONZE = 'metal#5e5346', STONE = ['#94866c', '#8b7d64', '#9b8d73', '#857860'];
-const yAt = (z: number) => (z < TOP ? STREET : z > TOTAL - 0.25 ? PLATFORM : STREET - (z - TOP) * SLOPE);
 
 function treads(p: Part, x0: number, x1: number, m: Mat, riser: Mat, metal: boolean) {
-  const n = 33;
-  const [dz, dy] = [(TOTAL - 0.25 - TOP) / n, (STREET - PLATFORM) / n];
-  for (let i = 0; i < n; i++) {
+  const [dz, dy] = TREAD;
+  for (let i = 0; i < STEPS; i++) {
     const [z, y] = [TOP + i * dz, STREET - i * dy];
     p.quad(riser, [x0, y - dy, z], [x1, y - dy, z], [x1, y, z], [x0, y, z], 0.9);
     p.up(m, [x0, y - dy, z], [x1, y - dy, z], [x1, y - dy, z + dz]); p.up(m, [x0, y - dy, z], [x1, y - dy, z + dz], [x0, y - dy, z + dz]);
@@ -57,12 +33,12 @@ function cheek(p: Part, x: number) {
 export function stair(p: Part, clear: Part, s: Stair) {
   const w = wide(s);
   const q = new Part(), g = new Part();
-  const end = s.lone ? TOTAL + 3.4 : TOTAL;
+  const end = s.lone ? TOTAL + PASSAGE : TOTAL;
   // shaft: walls of conglomerate slabs down to the hall, lit from above
   const wall = (x: number, face: 1 | -1) => {
     for (let z = 0; z < end; z += 1.09) {
       const z1 = Math.min(end, z + 1.09);
-      const y1 = z < s.len - 0.01 ? STREET - 0.01 : s.lone ? CEILING + 0.05 : DECK;
+      const y1 = z < s.len - 0.01 ? STREET - 0.01  : s.lone && z > LINTEL ? CEILING + 0.05 : DECK;
       for (let y = Math.floor((yAt(Math.min(z1, TOTAL)) - 0.4) / 0.42) * 0.42; y < y1; y += 0.42) {
         const [a, b] = [Math.max(PLATFORM, y), Math.min(y1, y + 0.42)];
         if (b - a < 0.02) continue;
@@ -74,23 +50,28 @@ export function stair(p: Part, clear: Part, s: Stair) {
   wall(0.02, 1); wall(w - 0.02, -1);
   if (!s.lone) for (const [x, f] of [[-0.02, -1], [w + 0.02, 1]]) { const o: V3[] = [[x, PLATFORM, 0], [x, PLATFORM, end], [x, CEILING + 0.05, end], [x, CEILING + 0.05, 0]]; if (f > 0) q.quad(STONE[1], o[1], o[0], o[3], o[2]); else q.quad(STONE[1], o[0], o[1], o[2], o[3]); q.box(STONE[2], Math.min(x, x - f * 0.04), Math.max(x, x - f * 0.04), PLATFORM, CEILING + 0.05, end - 0.02, end + 0.01, true); }
   // edge of the street deck over the lower part of the stairs
-  const low = s.lone ? CEILING + 0.05 : DECK;
-  q.quad('#8f897d', [0, low, s.len], [w, low, s.len], [w, STREET - 0.01, s.len], [0, STREET - 0.01, s.len]);
-  q.quad('#8f897d', [w, low, s.len], [0, low, s.len], [0, STREET - 0.01, s.len], [w, STREET - 0.01, s.len]);
-  q.quad('#7d776c', [0, low, s.len], [0, low, s.lone ? end : TOTAL - 1.6], [w, low, s.lone ? end : TOTAL - 1.6], [w, low, s.len], 0.9);
+  q.quad('#8f897d', [0, DECK, s.len], [w, DECK, s.len], [w, STREET - 0.01, s.len], [0, STREET - 0.01, s.len]);
+  q.quad('#8f897d', [w, DECK, s.len], [0, DECK, s.len], [0, STREET - 0.01, s.len], [w, STREET - 0.01, s.len]);
+  q.quad('#7d776c', [w, DECK, s.len], [w, DECK, LINTEL], [0, DECK, LINTEL], [0, DECK, s.len], 0.9);
+  q.box('#7c766b', 0, w, CEILING - 0.05, DECK, LINTEL, LINTEL + 0.1, true);
   if (s.lone) {
+    const low = CEILING + 0.05;
+    q.quad('#7d776c', [w, low, LINTEL], [w, low, end], [0, low, end], [0, low, LINTEL], 0.9);
     q.quad('#9a9283', [0, PLATFORM, end], [w, PLATFORM, end], [w, PLATFORM, TOTAL - 0.3], [0, PLATFORM, TOTAL - 0.3]);
-    q.quad('#4d463b', [w, PLATFORM, end], [0, PLATFORM, end], [0, low, end], [w, low, end], 0.8);
+    q.box('#7c766b', 0, w, CEILING - 0.05, CEILING + 0.1, end - 0.1, end, true);
     q.box('lamp#fffbea', 0.4, w - 0.4, low - 0.05, low, end - 1.7, end - 1.56, true); q.box('lamp#fffbea', 0.4, w - 0.4, low - 0.05, low, end - 3.4, end - 3.26, true);
-  } else q.box('#7c766b', 0, w, CEILING - 0.05, DECK, TOTAL - 1.6, TOTAL - 1.5, true);
+  }
   // landing, then escalator, stairs, escalator; a narrow opening has only one escalator
   q.quad('#7f7c76', [0, STREET, TOP], [w, STREET, TOP], [w, STREET, 0], [0, STREET, 0]);
   q.quad('#6f6a61', [w, PLATFORM - 0.1, 0.001], [0, PLATFORM - 0.1, 0.001], [0, STREET, 0.001], [w, STREET, 0.001]);
   q.detail(0.03, () => { for (let k = 0; k < 14; k++) q.quad('#3d3d3c', [0.3, STREET + 0.004, 0.62 - k * 0.04], [w - 0.3, STREET + 0.004, 0.62 - k * 0.04], [w - 0.3, STREET + 0.004, 0.6 - k * 0.04], [0.3, STREET + 0.004, 0.6 - k * 0.04]); });
-  const E = 1.42;
-  const lanes: Pt2[] = w > 4 ? [[0.12, 0.12 + E], [w - 0.12 - E, w - 0.12]] : [[0.1, 0.1 + E]];
-  for (const [a, b] of lanes) { cheek(q, a + 0.14); cheek(q, b - 0.14); treads(q, a + 0.2, b - 0.2, 'metal#5d5e5c', 'metal#4a4b49', true); for (const [c, d] of [[a, a + 0.09], [b - 0.09, b]]) for (const [z0, z1] of [[TOP, 4], [4, 7], [7, TOTAL]]) q.quad('metal#77777a', [c, yAt(z1) + 0.02, z1], [d, yAt(z1) + 0.02, z1], [d, yAt(z0) + 0.02, z0], [c, yAt(z0) + 0.02, z0]); }
-  const [x0, x1] = [lanes[0][1], w > 4 ? lanes[1][0] : w - 0.04];
+  const { moving: lanes, steps: [x0, x1] } = lanesOf(w);
+  for (const [a, b] of lanes) { cheek(q, a + 0.14); cheek(q, b - 0.14); treads(q, a + 0.2, b - 0.2, 'metal#5d5e5c', 'metal#4a4b49', true); for (const [c, d] of [[a < 0.2 ? 0.02 : a, a + 0.09], [b - 0.09, b > w - 0.2 ? w - 0.02 : b]]) for (const [z0, z1] of [[TOP, 4], [4, 7], [7, TOTAL]]) q.quad('metal#77777a', [c, yAt(z1) + 0.02, z1], [d, yAt(z1) + 0.02, z1], [d, yAt(z0) + 0.02, z0], [c, yAt(z0) + 0.02, z0]); }
+  // steel closes the wedges between the treads and the escalators beside them
+  for (const [x, face] of [[x0, 1], [x1, -1]]) for (const [z0, z1] of [[TOP, 4], [4, 7], [7, TOTAL]]) {
+    const o: V3[] = [[x, yAt(z1) - 0.25, z1], [x, yAt(z0) - 0.25, z0], [x, yAt(z0) + 0.02, z0], [x, yAt(z1) + 0.02, z1]];
+    if (face > 0) q.quad('metal#77777a', o[0], o[1], o[2], o[3]); else q.quad('metal#77777a', o[1], o[0], o[3], o[2]);
+  }
   treads(q, x0, x1, '#a59e8e', '#8a8475', false);
   // red posts that keep prams out
   if (!s.lone) for (const [a] of lanes) { q.limb(STEEL, [a - 0.02, PLATFORM, TOTAL + 1], [a - 0.02, PLATFORM + 1.05, TOTAL + 1], 0.035, 0.035, 8); q.box('#c21f26', a - 0.08, a + 0.04, PLATFORM + 1.05, PLATFORM + 1.2, TOTAL + 0.94, TOTAL + 1.06, true); }

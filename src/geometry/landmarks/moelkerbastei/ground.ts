@@ -1,8 +1,11 @@
-import * as THREE from 'three';
+import earcut from 'earcut';
 import type { Pt2 } from '../../../types';
-import { area, type Mat, type Part, type V3 } from '../../heroes/iconicKit';
+import type { V3 } from '../../heroes/iconicKit';
 
-/** The bastion's open ground: plan of the city's surface map, heights of its laser ground model (data.wien.gv.at, CC BY 4.0). */
+/**
+ * The bastion's open ground: plan of the city's surface map, heights of its laser ground model (data.wien.gv.at, CC BY 4.0).
+ * For the model and level.ts; nothing here draws.
+ */
 
 /** every 2 m from (-598, -758): centimetres over -2 m as two digits of base 36; by the wall the height behind it */
 const GRID = [
@@ -230,7 +233,7 @@ export const KERBS: Pt2[][] = [
 /** the whole bastion within its walls: setts under everything, so that no seam between two surfaces gapes */
 export const UNDER: Pt2[] = [[-527.06, -644.95], [-527.03, -644.7], [-527.3, -644.52], [-526.15, -644.49], [-526.58, -645.65], [-526.44, -645.84], [-524.63, -644.46], [-521.67, -644.39], [-521.27, -644.92], [-520.87, -646.06], [-520.9, -647.23], [-521.32, -648.29], [-525.31, -654.61], [-526.31, -655.96], [-529.44, -659.03], [-529.48, -659.21], [-528.61, -660.0], [-526.98, -658.38], [-524.38, -660.32], [-524.19, -660.27], [-523.6, -659.5], [-519.46, -661.32], [-519.29, -661.24], [-518.77, -660.23], [-516.96, -662.75], [-515.71, -663.19], [-518.38, -670.42], [-519.36, -670.85], [-524.59, -685.0], [-524.13, -685.88], [-525.01, -688.02], [-528.88, -686.31], [-529.07, -686.38], [-529.29, -686.91], [-529.2, -687.17], [-525.36, -688.87], [-532.0, -704.98], [-532.19, -705.1], [-536.59, -715.93], [-536.4, -716.26], [-526.93, -721.81], [-526.68, -721.77], [-521.57, -724.4], [-522.04, -725.76], [-522.41, -725.57], [-522.61, -725.6], [-524.15, -728.89], [-524.1, -729.07], [-528.0, -736.0], [-528.0, -742.99], [-529.02, -743.77], [-529.11, -744.02], [-529.35, -744.07], [-534.18, -750.18], [-535.7, -748.7], [-535.93, -748.7], [-541.47, -756.12], [-575.56, -729.16], [-575.85, -729.36], [-575.52, -728.96], [-583.43, -722.76], [-591.08, -716.56], [-592.22, -715.41], [-593.31, -714.12], [-594.2, -712.73], [-594.94, -711.24], [-595.49, -709.71], [-595.88, -708.12], [-596.08, -706.5], [-596.08, -705.01], [-595.95, -703.53], [-595.5, -702.13], [-594.64, -700.95], [-593.85, -700.08], [-593.33, -699.24], [-592.58, -698.23], [-591.89, -697.47], [-590.78, -696.45], [-554.79, -667.65], [-553.28, -666.56], [-552.48, -666.14], [-543.77, -662.85], [-538.56, -661.03], [-530.14, -653.5], [-527.04, -645.24], [-527.46, -645.1], [-527.4, -644.95], [-527.22, -645.06]];
 
-const [X0, Z0, STEP] = [-598, -758, 2];
+export const [X0, Z0, STEP] = [-598, -758, 2];
 const H = GRID.map((l) => Array.from({ length: l.length / 2 }, (_, i) => parseInt(l.slice(2 * i, 2 * i + 2), 36) / 100 - 2));
 
 /** height of the open ground on and round the bastion, street at 0.2 */
@@ -244,30 +247,36 @@ export function ground(x: number, z: number): number {
 
 /** part of a ring on one side of a line parallel to an axis */
 function half(ring: Pt2[], axis: 0 | 1, at: number, above: boolean): Pt2[] {
-  const inside = (q: Pt2) => (above ? q[axis] >= at : q[axis] <= at);
-  return ring.flatMap((a, i) => {
-    const b = ring[(i + 1) % ring.length];
-    const out: Pt2[] = inside(a) ? [a] : [];
-    if (inside(a) !== inside(b)) { const t = (at - a[axis]) / (b[axis] - a[axis]); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
-    return out;
-  });
+  const cut: Pt2[] = [];
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length];
+    const [ia, ib] = above ? [a[axis] >= at, b[axis] >= at] : [a[axis] <= at, b[axis] <= at];
+    if (ia) cut.push(a);
+    if (ia !== ib) { const t = (at - a[axis]) / (b[axis] - a[axis]); cut.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+  }
+  return cut;
 }
 
-/** covers rings with facets that follow the ground, `lift` above it */
-export function pave(p: Part, rings: Pt2[][], m: Mat, lift = 0) {
-  for (const ring of rings) p.curve(() => {
+/** positive for rings that run like the kit's: counter-clockwise on the map */
+const area = (r: Pt2[]) => -r.reduce((s, [x, z], i) => { const [u, w] = r[(i + 1) % r.length]; return s + x * w - u * z; }, 0) / 2;
+/** three corners after three of the triangles of a paving `lift` above the ground, cut along the grid of heights; only squares that begin within `box` */
+export function tiles(rings: Pt2[][], lift = 0, [bx0, bz0, bx1, bz1]: number[] = [-Infinity, -Infinity, Infinity, Infinity]): V3[] {
+  const t: V3[] = [];
+  for (const ring of rings) {
     const xs = ring.map((q) => q[0]);
     for (let x = X0 + STEP * Math.floor((Math.min(...xs) - X0) / STEP); x < Math.max(...xs); x += STEP) {
+      if (x < bx0 || x >= bx1) continue;
       const strip = half(half(ring, 0, x, true), 0, x + STEP, false);
       if (strip.length < 3) continue;
       const zs = strip.map((q) => q[1]);
       for (let z = Z0 + STEP * Math.floor((Math.min(...zs) - Z0) / STEP); z < Math.max(...zs); z += STEP) {
+        if (z < bz0 || z >= bz1) continue;
         const cell = half(half(strip, 1, z, true), 1, z + STEP, false).filter((q, i, all) => { const o = all[(i + 1) % all.length]; return Math.hypot(q[0] - o[0], q[1] - o[1]) > 0.004; });
         if (cell.length < 3 || Math.abs(area(cell)) < 0.003) continue;
         const pts = area(cell) > 0 ? cell : [...cell].reverse();
-        const v = pts.map(([a, b]): V3 => [a, ground(a, b) + lift, b]);
-        for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(pts.map(([a, b]) => new THREE.Vector2(a, b)), [])) p.up(m, v[i], v[j], v[k]);
+        for (const i of earcut(pts.flat())) t.push([pts[i][0], ground(...pts[i]) + lift, pts[i][1]]);
       }
     }
-  });
+  }
+  return t;
 }
