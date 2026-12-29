@@ -360,7 +360,7 @@ export class Field extends THREE.LOD {
     live.clear();
     this.wind.clear();
     // from high up nobody sees a limb bend
-    const bends = !flat || across > 5 * fine, before = this.slots.slice();
+    const bends = !flat || across > 9 * fine, before = this.slots.slice();
     this.slots.fill(-1);
     for (let k = 0; k < n; k++) {
       const i = order[k], slot = bends ? this.wind.take(i, this.models[stands[i].model].joints.count, flat ? 0 : away[i]) : -1;

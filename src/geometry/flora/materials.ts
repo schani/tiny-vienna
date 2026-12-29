@@ -229,7 +229,7 @@ Shoot shoot() {
   }
   if ( gust > 0.0 && ! candle ) {
     // the leaves stream away from the wind and flutter, the harder it blows the faster, and show their pale undersides
-    float push = gust * gust, t0 = when * ( 7.0 + 9.0 * s.luck ) + s.luck * 40.0 + luck, shake = 0.05 * min( 1.0, gust * 4.0 ) + 0.34 * min( 1.2, gust );
+    float push = gust * gust, t0 = when * ( 7.0 + 9.0 * s.luck ) + s.luck * 40.0 + luck, shake = 0.05 * min( 1.0, gust * 4.0 ) + 0.5 * min( 1.2, gust );
     vec3 side = cross( s.along, s.face ), go = WAY * min( 0.9, 0.9 * push ) + side * shake * ( sin( t0 ) + 0.5 * sin( t0 * 2.3 + 1.0 ) ) + s.face * shake * 0.8 * sin( t0 * 1.31 + 2.0 );
     vec3 along = normalize( s.along + go );
     float roll = shake * 1.7 * sin( t0 * 0.83 + s.luck * 9.0 ) + min( 1.5, 1.6 * push ) * sin( s.luck * 31.0 );
@@ -392,7 +392,7 @@ void main() {
   // leaves in the shade are dark and bluish, the young ones at the tips yellower
   leaf *= mix( mix( vec3( 0.6, 0.84, 0.74 ), vec3( 0.88, 0.98, 0.9 ), smoothstep( 0.0, 0.5, vLit.y ) ), vec3( 1.22, 1.08, 0.66 ), smoothstep( 0.45, 0.95, vLit.y ) * smoothstep( 0.55, 0.95, vLit.w ) * ( 1.0 - vLit.z ) );
   // in photographs of crowns red is 0.5 to 0.8 of green and blue 0.15 to 0.3
-  leaf = mix( vec3( dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) ) * vec3( 0.86, 1.03, 0.76 ), leaf, 0.5 ) * mix( 1.0, 1.1, vCoarse );
+  leaf = mix( vec3( dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) ) * vec3( 0.86, 1.03, 0.8 ), leaf, 0.45 ) * mix( 0.88, 1.0, vCoarse );
   leaf = mix( leaf, look.rgb, wood );
   // veins that are pale in the light are dark against it
   float petal = step( abs( uvw.z - uBloom - 0.5 ), 1.0 ), vein = mix( pow( clamp( grey / 0.105, 0.5, 2.0 ), - 1.5 ), 1.0, petal );
@@ -407,7 +407,14 @@ void main() {
   float shade = 1.0;
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
   DirectionalLightShadow q = directionalLightShadows[ 0 ];
-  shade = getShadow( directionalShadowMap[ 0 ], q.shadowMapSize, q.shadowIntensity, q.shadowBias, q.shadowRadius, vDirectionalShadowCoord[ 0 ] );
+  // four dots of the map, blended, are enough on leaves: a wider and dearer filter is not to be seen there
+  vec3 at = vDirectionalShadowCoord[ 0 ].xyz / vDirectionalShadowCoord[ 0 ].w;
+  if ( at.x > 0.0 && at.x < 1.0 && at.y > 0.0 && at.y < 1.0 && at.z < 1.0 ) {
+    vec2 dot_ = at.xy * q.shadowMapSize - 0.5, part = fract( dot_ );
+    ivec2 o = ivec2( floor( dot_ ) ), i = ivec2( 1, 0 );
+    vec4 free = step( vec4( at.z + q.shadowBias ), vec4( texelFetch( directionalShadowMap[ 0 ], o, 0 ).r, texelFetch( directionalShadowMap[ 0 ], o + i.xy, 0 ).r, texelFetch( directionalShadowMap[ 0 ], o + i.yx, 0 ).r, texelFetch( directionalShadowMap[ 0 ], o + i.xx, 0 ).r ) );
+    shade = mix( 1.0, mix( mix( free.x, free.y, part.x ), mix( free.z, free.w, part.x ), part.y ), q.shadowIntensity );
+  }
 #endif
   shade *= mix( 1.0, vLit.x, vCoarse );
   float deep = form.b;

@@ -99,11 +99,11 @@ vec3 gust( vec2 at, float high, float t ) {
     float c = cell - float( k ), a = hash( c + 3.7 );
     if ( a > often ) continue;
     float u = s - c * P - 4.0 * hash( c * 1.7 + 0.3 ), l = 2.0 + 4.0 * hash( c * 2.3 + 5.1 );
-    g = max( g, mix( 0.5, 1.0, hash( c * 3.1 + 9.4 ) ) * smoothstep( 0.0, 0.5, u ) * ( 1.0 - smoothstep( l * 0.55, l * 1.4, u ) ) );
+    g = max( g, mix( 0.5, 1.0, hash( c * 3.1 + 9.4 ) ) * smoothstep( 0.0, 0.8, u ) * ( 1.0 - smoothstep( l * 0.55, l * 1.4, u ) ) );
   }
-  float n = noise( vec2( s * 1.15, side * 0.11 ) ), m = noise( vec2( s * 0.8 + 40.0, side * 0.16 + high * 0.1 ) ), o = noise( vec2( s * 1.0 + 80.0, along * 0.14 + side * 0.09 ) );
-  float v = 0.08 * ( 0.4 + 1.2 * n ) + g * ( 0.45 + 0.7 * n + 0.55 * noise( vec2( s * 2.9 + 17.0, side * 0.23 + high * 0.15 ) ) );
-  return v * vec3( 1.0, ( m - 0.5 ) * 1.8, ( o - 0.5 ) * 1.6 );
+  float n = noise( vec2( s * 1.15, side * 0.11 ) ), m = noise( vec2( s * 1.5 + 40.0, side * 0.16 + high * 0.1 ) ), o = noise( vec2( s * 1.8 + 80.0, along * 0.14 + side * 0.09 ) );
+  float v = 0.08 * ( 0.4 + 1.2 * n ) + g * ( 0.3 + 0.55 * n + 1.15 * noise( vec2( s * 2.6 + 17.0, side * 0.27 + high * 0.17 ) ) );
+  return v * vec3( 1.0, ( m - 0.5 ) * 2.4, ( o - 0.5 ) * 2.2 );
 }
 void main() {
   ivec2 at = ivec2( gl_FragCoord.xy );
@@ -128,16 +128,17 @@ void main() {
   float give = ( level < 0.5 ? 0.05 : level < 1.5 ? 0.42 : level < 2.5 ? 0.78 : 1.1 ) * slender * ( 0.8 + 0.4 * luck ) * mine.z;
   float beat = 6.2832 * ( level < 0.5 ? 1.15 : level < 1.5 ? 1.05 : level < 2.5 ? 1.2 : 1.35 ) / sqrt( max( 0.5, l ) ) * ( 0.85 + 0.3 * hash( luck * 91.0 ) );
   float damp = level < 0.5 ? 0.1 : level < 1.5 ? 0.13 : level < 2.5 ? 0.17 : 0.21, rate = damp * beat, ring = beat * sqrt( 1.0 - damp * damp );
-  float memory = min( 10.0, 2.6 / rate ), dt = memory / 24.0;
+  float memory = min( 10.0, 2.6 / rate ), dt = max( memory / 44.0, min( memory / 18.0, 0.16 ) );
   // one of the two places is for now, the other for when the shutter opened
   float moment_ = gTime - ( at.x % 2 == 0 ? 0.0 : uShutter );
   vec3 now = vec3( 0.0 );
-  for ( int i = 0; i < 25; i ++ ) {
+  for ( int i = 0; i < 45; i ++ ) {
     float ago = ( float( i ) + 0.5 ) * dt;
     vec3 v = gust( tip.xz, tip.y, moment_ - ago + dt );
     // drag goes with the square of the speed
     vec3 f = v * ( 0.12 + length( v ) );
     float x = ago - dt;
+    if ( x > memory ) break;
     // x: how long ago; what is still to come has no weight
     float h = x > 0.0 ? exp( - rate * x ) * sin( ring * x ) : 0.0;
     now += f * h;
