@@ -109,7 +109,7 @@ export interface FrontPlan {
   shop: number;
   /** the ground floor is drawn by pieces of this front, `shop` is -1: `check` does not ask for storeys there */
   open?: boolean;
-  /** where pieces of this front draw the ground floor, so that shopfronts.ts puts nothing there: whole edges, or stretches [edge, from, to] in metres from the edge's left end as seen from the street */
+  /** where pieces of this front draw the ground floor, so that shopfronts.ts puts nothing there: whole edges, or stretches [edge, from, to] in metres from the edge's left end as seen from the street; with `open` the city leaves out its wall under `shop` on whole edges too */
   bare?: Array<number | [number, number, number]>;
   /** its upper end; higher walls of the roof model stay plain */
   top: number;

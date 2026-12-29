@@ -52,7 +52,8 @@ const L5 = 47.1, A5 = Array.from({ length: 13 }, (_, i) => (2.55 + i * 3.46) / L
 /** Stephansplatz 5, Domherrenhof: cream, sunk fields with a frieze on the first floor, gables on brackets above, a cornice on long consoles */
 const N5: FrontPlan = {
   house: 'r2253273', photos: ['commons:Domherrenhof Stephansplatz 5.jpg', 'pmx:48691700-5aec-4820-84f9-621ce2f3041a', 'pmx:2f3f7ec5-a072-41f1-b973-c19f066d300f'],
-  shop: 4.7, top: 23.4, wall: '#d5d1c6', trim: '#c5c0b4', rough: '#bcb7ab', sashes: 'sash#efefec',
+  // no shops where the two gates stand
+  shop: 4.7, top: 23.4, bare: [[1, 14.6, 16.33], [0, 0, 1.85], [0, 12.1, 15.7]], wall: '#d5d1c6', trim: '#c5c0b4', rough: '#bcb7ab', sashes: 'sash#efefec',
   lines: [{ edges: [2], n: 7, pad: [3.05, 3.05] }, { edges: [1, 0], at: A5 }],
   rows: [
     { y: [4.7, 9.0], w: 1.16, lo: 5.3, hi: 7.75, frame: 0.14, face: 'joints', course: 0.44, len: 0 },
@@ -230,7 +231,7 @@ const twin = (o: Partial<FrontRow> = {}): FrontRow['bays'] => ({ 0: { w: 2.4, pa
 /** Stephansplatz 4, house of the Teutonic Order: low and cream, dark green windows; beside Stephansplatz 5 a hall behind pilasters with masks and swags */
 const N4: FrontPlan = {
   house: 'r20567', photos: ['pmx:2f3f7ec5-a072-41f1-b973-c19f066d300f', 'pmx:48691700-5aec-4820-84f9-621ce2f3041a', 'commons:Stephansplatz 4.jpg'],
-  shop: 3.3, top: 18.6, wall: '#d8d5cc', trim: '#c7c3b8', rough: '#c7c3b8', sashes: 'sash#2f4a45',
+  shop: 3.3, top: 18.6, bare: [12, 11], wall: '#d8d5cc', trim: '#c7c3b8', rough: '#c7c3b8', sashes: 'sash#2f4a45',
   lines: [{ edges: [12, 11], at: shares(LO, XO), rows: { 0: null } }],
   rows: [
     { y: [3.3, 7.05], w: 1.12, lo: 3.85, hi: 5.45, frame: 0.12, sash: [2, 2], bays: twin() },

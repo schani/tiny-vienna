@@ -353,24 +353,6 @@ export const stoneDoor = (half: number, top: number, m: Mat): Draw => (p, { x0: 
 };
 
 const WARES = ['#6f3b33', '#d9d3c2', '#4d5f4b', '#a98448', '#3c4a5c', '#8a8378', '#5b4636'];
-/** shop between two pilasters of dark stone in the middle of no. 12: a glass door between two lit windows, a wide pane under a louvre above */
-export const shopBay = (half: number, top: number, m: Mat): Draw => (p, { x0: x }) => {
-  const [z, w, dark] = [0.44, half - 0.34, 'sash#2b2826'];
-  p.wall(m, x - half, x + half, 0, top, [{ x, w: w * 2, lo: 0, hi: 4.2 }], z, 0.12);
-  for (const s of [-1, 1]) { p.quad(m, [x + s * half, 0, s > 0 ? z : 0], [x + s * half, 0, s > 0 ? 0 : z], [x + s * half, top, s > 0 ? 0 : z], [x + s * half, top, s > 0 ? z : 0]); const u = x + s * (half - 0.17); p.box(m, u - 0.17, u + 0.17, 0, 0.8, z, z + 0.08); p.box(m, u - 0.14, u + 0.14, 0.8, top - 0.2, z, z + 0.05); }
-  p.quad(m, [x - half, top, z], [x + half, top, z], [x + half, top, 0], [x - half, top, 0]);
-  p.flat('#a98f70', x - w, x + w, 0, 2.95, 0.335);
-  for (const s of [-1, 1]) {
-    const [a, b] = [x + (s > 0 ? 0.55 : -w), x + (s > 0 ? w : -0.55)];
-    p.box('#4d4037', a, b, 0, 0.45, 0.3, z - 0.05, true); p.box('#6b5846', a, b, 1.5, 1.54, 0.33, z - 0.03, true);
-    p.detail(0.08, () => { for (let k = 0; k < 8; k++) { const u = a + 0.14 + ((k % 4) * (b - a - 0.28)) / 3, foot = k > 3 ? 1.54 : 0.45, h = 0.25 + chance(k, s + 4) * 0.5, g = 0.05 + chance(k, s + 7) * 0.05; p.box(WARES[Math.floor(chance(k, s + 9) * 7)], u - g, u + g, foot, foot + h, 0.337, 0.39); } });
-  }
-  p.flat('sky#46535a', x - 0.52, x + 0.52, 0.12, 2.6, z - 0.07);
-  for (const u of [-w + 0.04, -0.55, 0, 0.55, w - 0.04]) p.box(dark, x + u - 0.04, x + u + 0.04, 0, 2.95, z - 0.1, z - 0.02);
-  p.box(dark, x - w, x + w, 2.9, 3.2, z - 0.1, z); p.box(dark, x - w, x + w, 4.12, 4.2, z - 0.1, z); p.flat('sky#46535a', x - w, x + w, 3.2, 3.75, z - 0.08);
-  for (let y = 3.78; y < 4.1; y += 0.07) p.box('metal#77736c', x - w, x + w, y, y + 0.035, z - 0.09, z - 0.03, true);
-};
-
 // ---------------------------------------------------------------- 14, Alpenvereinshaus
 
 /** plain wall of a ground floor with the arched opening of a gate in a stretch that stands out: [from, to, how far], [middle, radius, spring] */
@@ -659,3 +641,23 @@ export const shops = (list: Unit[], seed: number): Draw => (p) => { list.forEach
   p.box(o.board, a - 0.02, b + 0.02, y0, y1, 0, 0.18); p.box(o.board, a - 0.05, b + 0.05, y1 - 0.05, y1, 0, 0.24, true);
   if (o.s) p.text(o.ink ?? '#e8e6df', o.s, o.at ?? (a + b) / 2, y0 + (y1 - y0 - (o.h ?? 0.4)) * (o.under ? 0.7 : 0.5), o.h ?? 0.4, 0.18, 0.04); if (o.under) p.text(o.ink ?? '#e8e6df', o.under, o.at ?? (a + b) / 2, y0 + 0.1, 0.15, 0.18, 0.02);
 }); };
+/** ground floor of no. 12: a bar, two windows of a chemist and narrow bays with louvres between piers of dark stone; [from, to, what] */
+export const ground12 = (bays: Array<[number, number, string]>, piers: number[], long: number, top: number, stone: Mat, deep: Mat): Draw => (p) => {
+  const dark = 'sash#2a2725', pale = '#ddd3c6', z = -0.24; p.wall(stone, 0, long, 0, top, bays.map(([a, b]): Win => ({ x: (a + b) / 2, w: b - a, lo: 0, hi: 4.45 })), 0, 0.3);
+  const vent = (a: number, b: number, y0: number, y1: number): void => { p.flat('#4b4a48', a, b, y0, y1, z); p.detail(0.04, () => { for (let y = y0 + 0.03; y < y1 - 0.04; y += 0.09) p.quad('metal#8f8d88', [a, y, z + 0.09], [b, y, z + 0.09], [b, y + 0.065, z + 0.03], [a, y + 0.065, z + 0.03]); }); };
+  for (const x of piers) { p.box(stone, x - 0.25, x + 0.25, 0, 4.5, 0, 0.13); p.box(deep, x - 0.31, x + 0.31, 0, 0.62, 0, 0.22); p.box(stone, x - 0.31, x + 0.31, 0.62, 0.74, 0, 0.19, true); p.box(stone, x - 0.31, x + 0.31, 3.05, 3.17, 0, 0.21, true); p.box(stone, x - 0.17, x + 0.17, 3.3, 4.2, 0.13, 0.17); p.box(stone, x - 0.33, x + 0.33, 4.34, 4.6, 0, 0.25, true); }
+  const unit: Pt = [bays[2][0], bays[4][1]];
+  bays.forEach(([a, b, what], i) => {
+    if (what === 'vent') { p.shop(i > 2 ? 'beauty' : 'bar', a, b, 0.4, 3.15, z, { frame: dark, unit: i > 2 ? unit : [bays[0][0], b], seed: 0.4 }); p.box(deep, a, b, 0, 0.4, z - 0.05, z + 0.16); vent(a, b, 3.25, 4.45); p.box(dark, a, b, 3.12, 3.27, z, z + 0.12, true); return; }
+    if (what === 'bar') {
+      const c = b - 0.85; p.shop('bar', a, c, 0.75, 3.1, z, { frame: dark, unit: [a, bays[1][1]], seed: 0.4 }); p.shop('bar', c, b, 0.04, 3.1, z, { frame: dark, unit: [a, bays[1][1]], seed: 0.4, door: true }); p.box(dark, a, c, 0, 0.75, z - 0.05, z + 0.12);
+      p.flat('sky#46535a', a, b, 3.2, 3.6, z); p.box('#26262a', a, b, 3.6, 4.45, z, z + 0.16); p.text('#dedbd2', 'MATCH BOX', (a + b) / 2, 3.94, 0.32, z + 0.16, 0.02); p.text('#dedbd2', 'LUNCH    BAR', (a + b) / 2, 3.7, 0.11, z + 0.16, 0.01); p.box(dark, a, b, 3.1, 3.22, z, z + 0.12, true); return;
+    }
+    const door = what === 'dm door', c = (a + b) / 2, foot = 0.3;
+    for (const [u, v, d] of (door ? [[a, c - 0.8, 0], [c - 0.8, c + 0.8, 1], [c + 0.8, b, 0]] : [[a, b, 0]]) as Array<[number, number, number]>) { p.shop('beauty', u, v, d ? 0.04 : foot, 3.2, z, { frame: 'sash#b9b4aa', unit, seed: 0.7, door: !!d }); if (!d) p.box('#6c675f', u, v, 0, foot, z - 0.05, z + 0.12); for (const w of [u + 0.03, v - 0.03]) p.box('sash#b9b4aa', w - 0.03, w + 0.03, 0, 3.2, z, z + 0.07); }
+    // board: cream with a wave of orange, blue letters over the door
+    p.box(pale, a, b, 3.2, 4.45, z, z + 0.1); const n = 14, y = (t: number): number => 3.42 + 0.34 * Math.sin((t * 0.9 + 0.1) * Math.PI);
+    for (let k = 0; k < n; k++) { const [s, t] = [k / n, (k + 1) / n], [u, v] = [a + (b - a) * s, a + (b - a) * t]; p.quad('#c98863', [u, y(s), z + 0.104], [v, y(t), z + 0.104], [v, y(t) + 0.2 * (1 - t * 0.6), z + 0.104], [u, y(s) + 0.2 * (1 - s * 0.6), z + 0.104]); }
+    if (door) { p.box('#e8e2d6', c - 0.62, c + 0.62, 3.5, 4.38, z + 0.1, z + 0.16); p.text('#2f3f86', 'dm', c, 3.82, 0.46, z + 0.16, 0.03); for (const [m, e] of [['#b8453a', 0], ['#d9a43c', 0.09]] as Array<[Mat, number]>) for (let k = 0; k < 8; k++) { const g = (t: number): number => 3.58 + e + 0.05 * Math.sin(t * Math.PI * 2), [s, t] = [k / 8, (k + 1) / 8], [u, v] = [c - 0.42 + 0.84 * s, c - 0.42 + 0.84 * t]; p.quad(m, [u, g(s), z + 0.165], [v, g(t), z + 0.165], [v, g(t) + 0.08, z + 0.165], [u, g(s) + 0.08, z + 0.165]); } }
+  });
+};

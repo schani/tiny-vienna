@@ -1,6 +1,6 @@
 import { spot, type FrontMember, type FrontPlan, type FrontRow, type Pieces } from '../plan';
-import { arcGable, bowl, grooved, hangers, hats, herms, ledges, lions, longBalcony, paneRoof, panes, parapets, penthouse, redPeak, ribbons, shopBay, slats, stepGable, stoneArch, stoneDoor, vases, vault, whiteBand } from './rotenturmPieces';
-import { armsOver, before, frames, groundWall, letters, lunettes, ravenBalcony, ravenBay, ravenDeck, ravenGable, ravenGate, ravenHoods, ravenSlope, ravenStucco, ravenTower, shops, slabs, starGate, swans, swietenGate, swietenRoof, wings } from './rotenturmPieces';
+import { arcGable, bowl, grooved, hangers, hats, herms, ledges, lions, longBalcony, paneRoof, panes, parapets, penthouse, redPeak, ribbons, slats, stepGable, stoneArch, stoneDoor, vases, vault, whiteBand } from './rotenturmPieces';
+import { armsOver, before, frames, groundWall, letters, lunettes, ravenBalcony, ravenBay, ravenDeck, ravenGable, ravenGate, ravenHoods, ravenSlope, ravenStucco, ravenTower, ground12, shops, slabs, starGate, swans, swietenGate, swietenRoof, wings } from './rotenturmPieces';
 import { mullions } from './lugeckPieces';
 import { curled } from './stephansplatzPieces';
 
@@ -77,7 +77,7 @@ const PF = [0.6, 3.68, 4.42, 7.0, 9.55, 12.15, 14.75, 17.25, 17.95, 21.35], PS =
 /** Rotenturmstraße 11: 1900s, white; cut stone with great scrolls below, tall Corinthian pilasters, windows under shells, round balconies at the wide bays */
 const R11: FrontPlan = {
   house: 'r1546845', photos: ['commons:Rotenturmstr 11.JPG', 'commons:Wien-Innenstadt, Ecke Rotenturmstraße - Ertlgasse.JPG'],
-  shop: 4.6, top: 24.9, base: '#a5a49e', wall: '#d2d1cc', trim: '#c4c2bc', rough: '#cac8c3', sashes: 'sash#efeeea',
+  shop: 4.6, top: 24.9, bare: [[1, 14.85, 18.91]], base: '#a5a49e', wall: '#d2d1cc', trim: '#c4c2bc', rough: '#cac8c3', sashes: 'sash#efeeea',
   lines: [
     { edges: [3], at: S, rows: { 0: { bays: side11({}) }, 2: { bays: side11({}) }, 3: { bays: { ...side11({ head: 'none', carved: false }), 2: { apron: undefined, sill: false, lo: 13.55 } } }, 4: { bays: side11({ sill: false }) }, 5: { bays: side11({}) } } },
     { edges: [2, 1], at: F },
@@ -180,12 +180,12 @@ const west = (long: number): FrontPlan => {
   pieces.rotenturmLions12 = lions([0.4, 2.45, 6.65, 8.25, 11.66, 13.25, 17.3, 19.4].map((x) => x * k), 6.1, 8.75, stone);
   pieces.rotenturmBalcony12 = longBalcony(long, 9.78, 0.95, 2.95 * k, [6.4, 8.45, 11.4, 13.35].map((x) => x * k), '#b3a994');
   pieces.rotenturmCurls12 = curled(X.map((x): [number, number] => [x, 18.98]), 0.78, '#b9af9c');
-  pieces.rotenturmBay12 = shopBay(1.81, 4.6, stone);
+  pieces.rotenturmGround12 = ground12([[3.35, 6.35, 'bar'], [6.95, 7.95, 'vent'], [8.55, 11.36, 'dm'], [11.96, 12.95, 'vent'], [13.55, 16.55, 'dm door']].map(([a, b, what]) => [(a as number) * k, (b as number) * k, what as string]), [6.65, 8.25, 11.66, 13.25].map((x) => x * k), long, 4.75, stone, deep);
   pieces.rotenturmDoor12 = stoneDoor(1.12, 4.6, stone);
   pieces.rotenturmGables12 = arcGable(1.3, 0.62, stone);
   return {
     house: 'w109302526', photos: ['commons:Rotenturmstrasse 12.jpg', 'commons:Wien, Haus Rotenturmstraße 12.jpg'],
-    shop: 4.75, top: 23.4, base: stone, wall: '#aca39f', trim: '#b9af9c', rough: '#8d8580', sashes: 'sash#4b2f28',
+    shop: 4.75, open: true, top: 23.4, bare: [15, 16, 17, 18, 19], base: stone, wall: '#aca39f', trim: '#b9af9c', rough: '#8d8580', sashes: 'sash#4b2f28',
     lines: [{ edges: [15, 16, 17, 18, 19], at: A }],
     rows: [
       { y: [4.75, 9.3], at: [1.85, 5.2, 7.45, 9.98, 12.45, 14.9, 17.95].map((x) => x / RE), w: 1.1, lo: 6.35, hi: 8.1, frame: 0.09, sill: true, wall: stone, trim: '#9c7a52', sashes: 'sash#a07b50', sash: [1, 0], bays: { 1: { w: 2.45, lo: 5.75 }, 2: { w: 0.86, lo: 5.75 }, 3: { w: 2.55, lo: 5.75 }, 4: { w: 0.86, lo: 5.75 }, 5: { w: 2.55, lo: 5.75 } } },
@@ -198,7 +198,7 @@ const west = (long: number): FrontPlan => {
       { is: 'frieze', y: [8.95, 9.28], motif: 'panels', step: 0.82, m: '#a49880' },
       { is: 'pilaster', at: [2.45, 6.65, 8.25, 11.66, 13.25, 17.3].map(t), w: 0.46, y: [4.95, 6.1], d: 0.14, order: 'panel', m: stone },
       { is: 'piece', name: 'rotenturmLions12', at: -1, y: 0 }, { is: 'piece', name: 'rotenturmBalcony12', at: -1, y: 0 },
-      { is: 'piece', name: 'rotenturmBay12', at: 3, y: 0 }, { is: 'piece', name: 'rotenturmDoor12', at: 0, y: 0 }, { is: 'piece', name: 'rotenturmDoor12', at: 6, y: 0 },
+      { is: 'piece', name: 'rotenturmGround12', at: -1, y: 0 }, { is: 'awning', over: [t(3.3), t(6.4)], y: 3.2, awning: { m: '#35363a', d: 1.3, drop: 0.75, valance: 0.24, s: 'MATCH BOX', ink: '#d6d3ca', on: 'slope' } }, { is: 'piece', name: 'rotenturmDoor12', at: 0, y: 0 }, { is: 'piece', name: 'rotenturmDoor12', at: 6, y: 0 },
       { is: 'sign', at: 5.62, y: 4.05, z: 0.12, sign: { w: 1.9, h: 0.95, s: ['WIENER KÜCHE', 'LINDENKELLER', 'RESTAURANT'], m: '#6a2430', ink: '#eee6d6', rim: true, fill: 0.55 } },
       { is: 'piece', name: 'rotenturmGables12', at: 0, y: 5.35 }, { is: 'piece', name: 'rotenturmGables12', at: 6, y: 5.35 },
       { is: 'belt', y: [21.05, 21.7], d: 0.16 }, { is: 'cornice', y: [21.75, 23.4], d: 1.0, under: 'corbels', step: 0.72, roof: 'metal#848a8b' },

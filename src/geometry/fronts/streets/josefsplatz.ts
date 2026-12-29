@@ -1,3 +1,5 @@
+import type { Awning } from '../cloth';
+import { BENT, ground } from './josefsplatzGround';
 import type { FrontMember, FrontPlan, FrontRow, Pieces } from '../plan';
 import { spot } from '../plan';
 import * as own from './josefsplatzPieces';
@@ -209,9 +211,14 @@ const pavilion = (line: number, k: number, at: number[], groups: number[]): Fron
   { is: 'pilaster', at, w: 0.86, y: [9.5, 12.66], d: 0.1, order: 'plain', line }, { is: 'pilaster', at, w: 0.94, y: [13.32, 14.2], d: 0.26, order: 'plain', line }, { is: 'pilaster', at, w: 0.84, y: [14.2, 19.72], d: 0.16, order: 'corinthian', line },
   ...set('josefsplatzAttemsArch', line, 11.85, [k]), ...set('josefsplatzAttemsGroup', line, 20.65, groups),
 ];
+/** awnings over the shops of the Stallburggasse: from, to in metres */
+const ATTEMSCLOTH: Array<[number, number, Awning]> = [
+  [6.25, 10.15, { m: '#26304a', d: 0.5, drop: 0.35, valance: 0.24, s: 'BRUNNER', ink: '#e2e0d8' }], [10.75, 16.25, { m: '#d6d2c6', d: 1.6, drop: 0.9 }],
+  [22.95, 25.7, { m: '#d8d2c4', d: 1.3, drop: 0.75 }], [26.0, 28.7, { m: '#d8d2c4', d: 1.3, drop: 0.75 }], [33.7, 37.0, { m: '#cfd2c6', d: 1.3, drop: 0.75, stripe: '#dedbd0' }], [37.4, 41.45, { m: '#cfd2c6', d: 1.3, drop: 0.75, stripe: '#dedbd0' }],
+];
 const ATTEMSPALAIS: FrontPlan = {
   house: 'r2480163', photos: ['commons:Stallburggasse 4.jpg', 'commons:Wien-Innenstadt, Haus Stallburggasse 4.JPG', 'commons:Vienna buildings 07.JPG', 'pmx:37279616-af28-4062-a7d2-b99a73fb9e55', 'habsburgergasse/furn-1.jpg'],
-  shop: 5, top: 24.7, clear: 24.9, wall: A.wall, trim: A.trim, rough: A.rough, sashes: A.sash,
+  shop: 5, bare: [[22, 6, 23.9], 21, 20, 19, 18, 17, 16], top: 24.7, clear: 24.9, wall: A.wall, trim: A.trim, rough: A.rough, sashes: A.sash,
   lines: [
     { edges: [22], at: attems.habs }, { edges: [21, 20, 19, 18, 17, 16], at: attems.stall, out: [[-1, 0.46, 0.14], [12.54, 14, 0.14]] }, { edges: [15], at: [0.5] }, { edges: [14, 13], at: attems.braeu, out: [[-1, 0.46, 0.14]] },
   ],
@@ -238,6 +245,8 @@ const ATTEMSPALAIS: FrontPlan = {
     { is: 'pilaster', at: [4.5, 5.5, 6.5, 7.5, 8.5], w: 0.8, y: [13.32, 14.2], d: 0.24, order: 'plain', line: 1 }, { is: 'pilaster', at: [4.5, 5.5, 6.5, 7.5, 8.5], w: 0.72, y: [14.2, 19.72], d: 0.15, order: 'corinthian', line: 1 },
     { is: 'balcony', at: [6.5], w: 10.6, y: 9.5, d: 1.15, rail: 'scroll', drop: 0.16, step: 99, line: 1 }, ...set('josefsplatzAttemsUnder', 1, 9.3, [6.5]),
     { is: 'balcony', at: [6.5], w: 5.4, y: 13.4, d: 1.05, rail: 'scroll', drop: 0.16, step: 99, line: 1 }, ...set('josefsplatzAttemsUnderSmall', 1, 13.2, [6.5]),
+    ...set('josefsplatzAttemsHabs', 0, 0, [-1]), ...set('josefsplatzAttemsLong', 1, 0, [-1]),
+    ...ATTEMSCLOTH.map(([a, b, awning]): FrontMember => ({ is: 'awning', line: 1, over: [spot(attems.stall, a / STALL), spot(attems.stall, b / STALL)], y: 3.5, z: 0.17, awning })),
     ...set('josefsplatzAttemsCrown', 1, 24.7, [6.5]), ...set('josefsplatzAttemsTurretLeft', 1, 24.72, [-1]), ...set('josefsplatzAttemsTurretRight', 1, 24.72, [-1]),
   ],
 };
@@ -259,8 +268,9 @@ const CONVENT: FrontPlan = {
   ],
 };
 
+const aug = (x: number): number => spot([2.8, 6.0, 9.4, 13.0, 16.35, 19.7, 22.8, 28.0].map((v) => v / 30.7), x / 30.7);
 const HUNGARIAN: FrontPlan = {
-  house: 'r2302028', photos: ['commons:Augustinerstraße 02.JPG', 'commons:Augustinerstraße 03.JPG'], shop: 4.8, top: 16.5, wall: H.wall, trim: H.trim, base: H.base, sashes: H.sash,
+  house: 'r2302028', photos: ['commons:Augustinerstraße 02.JPG', 'commons:Augustinerstraße 03.JPG'], shop: 4.8, bare: [[3, 1.6, 13], 4, 5, 6], top: 16.5, wall: H.wall, trim: H.trim, base: H.base, sashes: H.sash,
   lines: [
     { edges: [2, 3], at: [4.9, 8.75, 12.6, 16.45, 20.15, 24.0].map((x) => x / 26.4) }, { edges: [4, 5], at: [2.5, 6.1].map((x) => x / 8.8) },
     { edges: [6], at: [2.8, 6.0, 9.4, 13.0, 16.35, 19.7, 22.8, 28.0].map((x) => x / 30.7) },
@@ -273,6 +283,10 @@ const HUNGARIAN: FrontPlan = {
   members: [
     { is: 'belt', y: [4.76, 4.93], d: 0.11, m: H.trim }, { is: 'belt', y: [9.14, 9.38], d: 0.07 }, { is: 'belt', y: [9.38, 9.56], d: 0.2 }, { is: 'belt', y: [13.42, 13.62], d: 0.12 },
     { is: 'cornice', y: [15.72, 16.5], d: 0.5, under: 'none', m: '#b4b0a6', roof: 'metal#6d6a62' }, ...set('josefsplatzHungarianGate', 2, 0, [1]),
+    ...set('josefsplatzHungarianSide', 0, 0, [-1]), ...set('josefsplatzHungarianCorner', 1, 0, [-1]), ...set('josefsplatzHungarianLong', 2, 0, [-1]), ...set('josefsplatzMozart', 2, 6.15, [aug(24.9)]),
+    // small flags along the souvenir shop
+    { is: 'flag', line: 2, at: [14.4, 15.8, 18.2, 20.2, 21.9, 23.9, 25.9, 27.3, 28.8, 30.1].map(aug), y: 4.5, z: 0.3, flag: { m: ['#dcdbe2'], pole: 0.72, rise: 8, w: 0.36, h: 0.5, inner: 0.44 } },
+    { is: 'sign', line: 1, at: spot([2.5 / 8.8, 6.1 / 8.8], 0.5 / 8.8), y: 4.0, z: 0.05, sign: { w: 1.0, h: 0.95, s: ['Gösser'], m: '#1d211d', ink: '#e3dfcf', shape: 'oval', fill: 0.3 } },
     { is: 'balcony', at: [5], w: 1.75, y: 9.05, d: 0.34, rail: 'scroll', drop: 0.1, step: 99, line: 0 },
   ],
 };
@@ -287,19 +301,27 @@ const fifteen = up(15).map((k) => k + 1), PORCHES = [4, 12], TOPS = [4, 12];
 const on: Array<{ line: number; plain: number[]; bay: number[] }> = [{ line: 0, plain: [0, 1, 2], bay: [3] }, { line: 2, plain: [], bay: [0] }, { line: 4, plain: fifteen, bay: [0, 16] }, { line: 6, plain: [], bay: [0] }, { line: 8, plain: [1, 2, 3, 4, 5, 6], bay: [0] }];
 const between = (list: number[]) => list.filter((k) => list.includes(k + 1)).map((k) => k + 0.5);
 const mezzanine = (line: number, L: number, n: number): FrontRow => ({ y: [3.9, 7.6], at: up(n).map((k) => (k + 0.5) / n), w: L / n - 0.42, lo: 4.15, hi: 6.75, parts: 3, post: 0.07, frame: 0, sill: false, sash: [3, 2], wall: N.black, trim: N.black, sashes: N.frame, lines: [line] });
+const CREAM = { m: '#dcd8cc', d: 1.7, drop: 0.95 }, bays = (k: number, awning: Awning): [number, number, number, Awning] => [4, (k + 0.05) * (44.07 / 12), (k + 0.95) * (44.07 / 12), awning];
+const HOFCLOTH: Array<[number, number, number, Awning]> = [
+  [0, 4.4, 8.2, CREAM], bays(0, CREAM), bays(1, CREAM), bays(6, { m: '#a5302f', d: 1.5, drop: 0.9 }), bays(7, { m: '#d9d6cd', d: 1.5, drop: 0.9 }), bays(8, { m: '#cf9b90', d: 1.5, drop: 0.9, stripe: '#dcd6cb' }), bays(9, { m: '#b9bbb8', d: 1.5, drop: 0.9, stripe: '#dddbd3' }),
+];
 const HOF: FrontPlan = {
   house: 'r18269260', photos: ['commons:Wien - Stallburggasse.JPG', 'commons:Wien 01 Stallburggasse 02 a.jpg', 'commons:Stallburggasse 2, 1010 Wien, Austria. Bräuner-Hof, F1.jpg', 'commons:Stallburggasse 2, 1010 Wien, Austria. Bräuner-Hof, F2.jpg', 'commons:Stallburggasse 2, 1010 Wien, Austria. Bräuner-Hof, F3.jpg', 'commons:Stallburggasse 2, 1010 Wien, Austria. Bräuner-Hof, F4.jpg', 'commons:Stallburggasse 2, 1010 Wien, Austria. Bräuner-Hof, F5.jpg', 'commons:Stallburggasse 2, 1010 Wien, Austria. Bräuner-Hof, F6.jpg', 'commons:Bräunerstraße 22.JPG'],
-  shop: 3.9, top: 25.6, clear: 25.7, wall: N.wall, trim: N.trim, rough: N.wall, base: N.black, sashes: N.sash,
+  shop: 3.9, bare: up(13).map((k) => 15 + k), top: 25.6, clear: 25.7, wall: N.wall, trim: N.trim, rough: N.wall, base: N.black, sashes: N.sash,
   lines: [{ edges: [15], at: hof.braeuner }, { edges: [16], n: 0 }, { edges: [17, 18], at: [0.5] }, { edges: [19], n: 0 }, { edges: [20, 21, 22], at: hof.long }, { edges: [23], n: 0 }, { edges: [24, 25], at: [0.5] }, { edges: [26], n: 0 }, { edges: [27], at: hof.dorothea }],
   rows: [
-    mezzanine(0, 12.58, 3), mezzanine(2, 1.8, 1), mezzanine(4, 44.07, 12), mezzanine(6, 2.12, 1), mezzanine(8, 19.27, 5), { y: [3.9, 7.6], at: [], wall: N.black, lines: [1, 3, 5, 7] },
+    mezzanine(0, 12.58, 3), mezzanine(2, 1.8, 1), mezzanine(4, 44.07, 12), mezzanine(6, 2.12, 1),
+    // the glass storey ends after two bays, stone with single windows goes on
+    { y: [3.9, 7.6], at: [1.925, 5.775, ...up(4).map((k) => 9.8 + 2.45 * k)].map((x) => x / 19.27), w: 1.2, lo: 4.75, hi: 6.75, frame: 0.1, sash: [2, 2], face: 'plain', bays: { 0: null, 1: null }, lines: [8] }, { y: [3.9, 7.6], at: [], wall: N.black, lines: [1, 3, 5, 7] },
     { y: [7.6, 10.75], w: 1.2, lo: 8.42, hi: 10.2, frame: 0, sill: false, face: 'bands', course: 0.5, deep: 0.035, sash: [2, 2], apron: 'balusters' },
     { y: [10.75, 15.0], w: 1.12, lo: 11.8, hi: 13.75, frame: 0, sill: false, sash: [2, 2] },
     { y: [15.0, 18.9], w: 1.12, lo: 15.8, hi: 17.55, frame: 0, sill: false, sash: [2, 2] },
     { y: [18.9, 25.6], w: 1.12, lo: 19.8, hi: 21.5, frame: 0, sill: false, sash: [2, 2] },
   ],
   members: [
-    { is: 'canopy', y: [6.95, 7.62], d: 0.34, m: N.black }, { is: 'belt', y: [10.28, 10.56], d: 0.16 }, { is: 'belt', y: [10.56, 10.75], d: 0.24 },
+    { is: 'canopy', y: [6.95, 7.62], d: 0.34, m: N.black, line: up(8) }, ...set('josefsplatzHofGlassEnd', 8, 0, [-1]), { is: 'belt', line: 8, y: [7.3, 7.6], d: 0.12 },
+    ...set('josefsplatzHofBraeuner', 0, 0, [-1]), ...set('josefsplatzHofCorner', 2, 0, [-1]), ...set('josefsplatzHofLong', 4, 0, [-1]), ...set('josefsplatzHofCity', 6, 0, [-1]), ...set('josefsplatzHofDorothea', 8, 0, [-1]), ...[1, 3, 5, 7].flatMap((l) => set(`josefsplatzHofTurn${l}`, l, 0, [-1])),
+    ...HOFCLOTH.map(([line, a, b, awning]): FrontMember => { const [at, L] = line ? [hof.long, 44.07] : [hof.braeuner, 12.58]; return { is: 'awning', line, over: [spot(at, a / L), spot(at, b / L)], y: 3.18, z: 0.2 + (line ? Math.min(1, a / BENT[0][0], (L - b) / (L - BENT[1][0])) * 0.28 : 0), awning }; }), { is: 'belt', y: [10.28, 10.56], d: 0.16 }, { is: 'belt', y: [10.56, 10.75], d: 0.24 },
     { is: 'belt', y: [22.35, 22.6], d: 0.1 }, { is: 'belt', y: [23.55, 23.75], d: 0.12, teeth: true }, { is: 'cornice', y: [23.75, 25.6], d: 1.15, under: 'blocks', step: 1.225, roof: 'metal#7a827f' },
     ...on.flatMap(({ line, plain, bay }): FrontMember[] => {
       const porch = line === 4 ? PORCHES : [], seats = line === 4 ? [8] : [], tops = line === 4 ? TOPS : line === 8 ? [6] : [], all = [...plain, ...bay], free = plain.filter((k) => ![...porch, ...seats].includes(k)), ends = plain.length ? [plain[0] - 0.42, plain[plain.length - 1] + 0.42] : [];
@@ -356,5 +378,5 @@ export const pieces: Pieces = {
   josefsplatzAttemsArch: own.josefsplatzAttemsArch, josefsplatzAttemsCrown: own.josefsplatzAttemsCrown, josefsplatzAttemsTurretLeft: own.josefsplatzAttemsTurretLeft, josefsplatzAttemsTurretRight: own.josefsplatzAttemsTurretRight, josefsplatzAttemsGroup: own.josefsplatzAttemsGroup, josefsplatzAttemsBay: own.josefsplatzAttemsBay, josefsplatzAttemsUnder: own.josefsplatzAttemsUnder, josefsplatzAttemsUnderSmall: own.josefsplatzAttemsUnderSmall,
   josefsplatzConvent: own.josefsplatzConvent, josefsplatzHungarianGate: own.josefsplatzHungarianGate, josefsplatzBeads: own.josefsplatzBeads, josefsplatzField: own.josefsplatzField, josefsplatzBellied: own.josefsplatzBellied, josefsplatzBelliedChild: own.josefsplatzBelliedChild, josefsplatzBasket: own.josefsplatzBasket, josefsplatzCarvedTall: own.josefsplatzCarvedTall, josefsplatzCarvedRings: own.josefsplatzCarvedRings, josefsplatzRibs: own.josefsplatzRibs, josefsplatzRibsBeside: own.josefsplatzRibsBeside, josefsplatzSeat: own.josefsplatzSeat, josefsplatzPorch: own.josefsplatzPorch, josefsplatzAroundLeft: own.josefsplatzAroundLeft, josefsplatzAroundRight: own.josefsplatzAroundRight, josefsplatzBraeunerRoof: own.josefsplatzBraeunerRoof,
   josefsplatzSevenFields: own.josefsplatzSevenFields, josefsplatzCloth: own.josefsplatzCloth, josefsplatzSevenGate: own.josefsplatzSevenGate, josefsplatzHorn: own.josefsplatzHorn, josefsplatzYellow: own.josefsplatzYellow,
-  josefsplatzUrn: own.josefsplatzUrn, josefsplatzDormer: own.josefsplatzDormer, josefsplatzDormerSmall: own.josefsplatzDormerSmall,
+  ...ground, josefsplatzUrn: own.josefsplatzUrn, josefsplatzDormer: own.josefsplatzDormer, josefsplatzDormerSmall: own.josefsplatzDormerSmall,
 };
