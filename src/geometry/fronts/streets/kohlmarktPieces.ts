@@ -893,13 +893,13 @@ export function pillar8(p: Part, { x0, y, m }: Place): void {
 // ---------------------------------------------------------------- shop windows with things in them, for ground floors drawn here
 
 const GOLD2 = 'metal#c9a24a';
-type Goods = 'dresses' | 'bags' | 'cakes' | 'jewels' | 'books' | 'glasses' | 'none';
+type Goods = 'dresses' | 'suits' | 'bags' | 'cakes' | 'jewels' | 'books' | 'glasses' | 'none';
 
 /** dress on a figure without a face, h tall, turned by `a` */
-function dummy(p: Part, x: number, y: number, z: number, h: number, a: number, cloth: Mat, lower: Mat): void {
+function dummy(p: Part, x: number, y: number, z: number, h: number, a: number, cloth: Mat, lower: Mat, suit = false): void {
   const q = new Part(), skin = '#cfc6bb';
   q.lathe('#2a2a2c', [[0.16, 0], [0.16, 0.02], [0, 0.03]], 0, 0, 12);
-  const kind = Math.floor(Math.abs(Math.sin(x * 57.3 + z * 11.1)) * 3);
+  const kind = suit ? 1 : Math.floor(Math.abs(Math.sin(x * 57.3 + z * 11.1)) * 3);
   if (kind === 1) { for (const s of [-1, 1]) { q.limb(lower, [s * 0.055, 0.06, s * 0.035], [s * 0.05, 0.54, 0], 0.045, 0.062, 8); q.ball('#241f1d', [s * 0.055, 0.03, s * 0.035 + 0.02], [0.03, 0.03, 0.055], 6); } q.lathe(lower, [[0.1, 0.5], [0.095, 0.6]], 0, 0, 12); }
   else {
     for (const s of [-1, 1]) q.limb(skin, [s * 0.05, 0.02, s * 0.03], [s * 0.055, 0.5, 0], 0.028, 0.05, 7);
@@ -929,9 +929,10 @@ function show(p: Part, x0: number, x1: number, y0: number, y1: number, z: number
   for (let i = 0; i < spots; i++) { const x = x0 + ((i + 0.5) * w) / spots; p.box('lamp#fff3d8', x - 0.06, x + 0.06, y1 - 0.05, y1 - 0.01, z - 0.32, z - 0.2, true); }
   p.box('lamp#f3e6c8', x0 + 0.05, x1 - 0.05, y1 - 0.16, y1 - 0.1, b, b + 0.05);
   const tones: Mat[] = ['#9c2f3a', '#28364e', '#d9cdb6', '#3f5a4a', '#22211f', '#b98a4a', '#7c8fa6', '#ece8df', '#c56f58', '#6d5a78'], tone = (k: number): Mat => tones[Math.floor(rnd(k) * tones.length)];
-  if (goods === 'dresses') {
+  if (goods === 'dresses' || goods === 'suits') {
+    const suit = goods === 'suits', sober: Mat[] = ['#2b3342', '#3a3733', '#5b5148', '#6f6a5e', '#23282b', '#7b6a55'], pick = (k: number): Mat => (suit ? sober[Math.floor(rnd(k) * sober.length)] : tone(k));
     const n = Math.max(1, Math.round(w / 1.05));
-    for (let i = 0; i < n; i++) dummy(p, x0 + ((i + 0.5 + (rnd(i) - 0.5) * 0.3) * w) / n, y0, z - deep * (0.35 + rnd(i + 9) * 0.25), Math.min(1.78, (y1 - y0) * 0.9), (rnd(i + 20) - 0.5) * 1.1, tone(i + 30), tone(i + 40));
+    for (let i = 0; i < n; i++) dummy(p, x0 + ((i + 0.5 + (rnd(i) - 0.5) * 0.3) * w) / n, y0, z - deep * (0.35 + rnd(i + 9) * 0.25), Math.min(1.78, (y1 - y0) * 0.9), (rnd(i + 20) - 0.5) * 1.1, pick(i + 30), pick(i + 40), suit);
     if (w > 1.6) p.box(tone(50), x0 + w * 0.42, x0 + w * 0.58, y0, y0 + 0.34, b + 0.1, b + 0.4, true);
   }
   if (goods === 'bags' || goods === 'glasses') {
@@ -1180,9 +1181,31 @@ function ground8(length: number, bays: Bay8[]): (p: Part, at: Place) => void {
 }
 const GLASS8 = '#33424a', KORS = { board: '#d8cdb9', ink: '#2b2622' }, TIFFANY: Partial<Bay8> = { name: 'TIFFANY & CO.', goods: 'jewels', drape: true };
 export const ground8k = ground8(38.2, [
-  { x: 2.0, name: 'HUBLOT', goods: 'jewels' }, { x: 5.6, name: 'HUBLOT', goods: 'jewels' }, { x: 9.2, name: 'ZEGNA', goods: 'dresses' }, { x: 12.8, name: 'ZEGNA', goods: 'dresses' }, { x: 16.8, door: true },
+  { x: 2.0, name: 'HUBLOT', goods: 'jewels' }, { x: 5.6, name: 'HUBLOT', goods: 'jewels' }, { x: 9.2, name: 'ZEGNA', goods: 'suits' }, { x: 12.8, name: 'ZEGNA', goods: 'suits' }, { x: 16.8, door: true },
   { x: 20.9, name: 'MICHAEL KORS', ...KORS, goods: 'bags' }, { x: 24.8, name: 'MICHAEL KORS', ...KORS, goods: 'bags' }, { x: 28.7, ...TIFFANY }, { x: 33.6, ...TIFFANY },
 ]);
 export const ground8w = ground8(36.7, [
   { x: 3.0, ...TIFFANY }, { x: 7.0, name: 'DOLCE & GABBANA', goods: 'dresses' }, { x: 10.9, name: 'DOLCE & GABBANA', goods: 'dresses' }, { x: 14.6, goods: 'none' }, { x: 19.0, door: true }, { x: 23.6, goods: 'none' }, { x: 28.2, goods: 'none' }, { x: 32.8, goods: 'none' },
 ]);
+
+// ---------------------------------------------------------------- the outfitter at the corner of no. 11
+
+/** Burgundy front of wood round the corner to Michaelerplatz, 7.2 m along the street and the whole short side; it stands before the shop zone. x0: the corner, left end of the short side. */
+export function corner11(p: Part, { x0 }: Place): void {
+  const q = new Part(), red = 'sash#5e1b24', deep = 'sash#4a141b', gold = 'metal#a8894c', Z = 0.42, A = 7.2, B = 10.62, T = 3.36, path: Pt2[] = [[0, -A], [0, 0], [B, 0]];
+  q.run(path, [[0, -1], [Z + 0.04, -1], [Z + 0.04, 0.42], [Z, 0.48], [0, 0.5]], deep); q.run(path, [[0, T], [Z, T], [Z + 0.05, T + 0.03], [Z + 0.05, T + 0.12], [Z, T + 0.16], [Z, 4.38], [Z + 0.05, 4.42], [Z + 0.09, 4.52], [Z + 0.22, 4.6], [Z + 0.24, 4.7], [0, 4.76]], red);
+  const side = (cuts: number[], door: number, name: string, at: number): ((g: Part) => void) => (g) => {
+    for (const x of cuts) { g.box(red, x - 0.09, x + 0.09, 0.45, T, 0.02, Z, true); g.detail(0.05, () => { for (const e of [-0.045, 0, 0.045]) g.box(deep, x + e - 0.012, x + e + 0.012, 0.75, T - 0.4, Z, Z + 0.015); }); g.box(red, x - 0.12, x + 0.12, 0.45, 0.72, 0.02, Z + 0.04, true); g.box(red, x - 0.12, x + 0.12, T - 0.3, T, 0.02, Z + 0.04, true); }
+    cuts.slice(1).forEach((b, i) => {
+      const a = cuts[i] + 0.09, e = b - 0.09;
+      if (i === door) { g.flat('#241a17', a, e, 0.02, T, 0.06); g.quad('#8a8478', [a, 0.02, Z + 0.05], [e, 0.02, Z + 0.05], [e, 0.02, 0.06], [a, 0.02, 0.06]); for (const s of [0.27, 0.73]) g.pane({ x: a + (e - a) * s, w: (e - a) * 0.42, lo: 0.3, hi: 2.5 }, 0.08, red, 1, 1, 0.08, '#33424a'); return; }
+      show(g, a, e, 0.5, T, Z - 0.05, Z - 0.08, 'suits', i + at * 3, at > 5 ? '#4a2428' : '#d9c79c', '#7a5a40'); g.box(red, a, e, T - 0.62, T - 0.56, Z - 0.09, Z - 0.03);
+    });
+    sign(g, gold, name, at, 3.78, 0.32, Z, true);
+  };
+  q.on([0, -A], [0, 0], side([0.1, 1.75, 3.5, 5.25, 7.05], 0, 'HOUSE OF GENTLEMEN', 3.6));
+  q.on([0, 0], [B, 0], side([0.15, 1.9, 3.65, 5.4, 7.15, 8.9, 10.5], 9, 'HOUSE OF GENTLEMEN', 5.3));
+  // brass lamps on arms over the board
+  for (const x of [1.6, 3.4, 6.9, 8.7]) { q.limb(gold, [x, 4.4, Z], [x, 4.55, Z + 0.42], 0.012, 0.012, 5); q.limb(gold, [x, 4.56, Z + 0.4], [x, 4.46, Z + 0.46], 0.03, 0.055, 8); }
+  p.add(q, x0, 0, 0);
+}
