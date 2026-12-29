@@ -1104,3 +1104,89 @@ export function josefsplatzHorn(p: Part, { x0 }: Place): void {
   p.limb(IRON, [x0, 4.75, 0.1], [x0, 4.75, 1.35], 0.03, 0.03, 6);
   p.box('#e6e6e1', x0 - 0.03, x0 + 0.03, 3.75, 4.65, 0.42, 1.28, true); p.box(IRON, x0 - 0.04, x0 + 0.04, 3.72, 3.76, 0.4, 1.3, true); p.box(IRON, x0 - 0.04, x0 + 0.04, 4.64, 4.68, 0.4, 1.3, true);
 }
+
+// ---------------------------------------------------------------- Habsburgergasse 14, the low yellow house
+
+export const YELLOW = { wall: '#d2b26a', low: '#cda64f', stone: '#c3bdae', sash: 'sash#e9e8e2', length: 27.88, wins: [0.78, 2.62, 5.36, 8.13, 10.06, 12.36, 14.47, 17.08, 19.92, 21.98, 24.14, 26.12] } as const;
+
+/** band of stone along a flat arch, from its opening outwards */
+function archBand(p: Part, m: Mat, x: number, half: number, top: number, rise: number, w: number, z0: number, z1: number): void {
+  const n = 10, r = (half * half + rise * rise) / (2 * rise), c = top - r, t = Math.asin(half / r), at = (i: number, R: number): Pt2 => { const a = -t + (2 * t * i) / n; return [x + Math.sin(a) * R, c + Math.cos(a) * R]; };
+  for (let i = 0; i < n; i++) {
+    const [a, b, e, f] = [at(i, r), at(i + 1, r), at(i + 1, r + w), at(i, r + w)];
+    p.quad(m, [...a, z1], [...b, z1], [...e, z1], [...f, z1]); p.quad(m, [...f, z1], [...e, z1], [...e, z0], [...f, z0]); p.quad(m, [...a, z0], [...b, z0], [...b, z1], [...a, z1], 0.75);
+  }
+}
+
+/** The whole wall. Its lowest storey is lower than the shop zone of the house it belongs to, so it stands a little before that zone. */
+export function josefsplatzYellow(p: Part, { x0 }: Place): void {
+  const { wall, low, stone, sash, wins, length: L } = YELLOW, Z = 0.24, wood = 'sash#7b513a', q = new Part();
+  // shop windows and doors under flat arches: middle, half its width, foot, kind
+  const doors: Array<[number, number, number, 'show' | 'door']> = [[0.88, 0.58, 0.55, 'show'], [2.72, 0.55, 0.55, 'show'], [7.65, 0.5, 0.4, 'show'], [9.65, 0.52, -1, 'door'], [12.0, 0.5, 0.4, 'show'], [14.2, 0.5, 0.4, 'show'], [17.0, 0.5, -1, 'door'], [19.45, 0.5, 0.4, 'show']];
+  const top = 2.72, rise = 0.42, gx = 5.22, R = 1.15, spring = 2.45;
+  const holes: Win[] = [...doors.map(([x, h, lo]): Win => ({ x, w: h * 2, lo, hi: top })), { x: gx, w: R * 2, lo: -1, hi: spring + R, arch: true }];
+  q.wall(low, 0, L, -1, 3.72, holes, Z, 0.2);
+  for (const s of [0, L]) { const a: V3 = [s, -1, s ? Z : -0.3], b: V3 = [s, -1, s ? -0.3 : Z]; q.quad(low, a, b, [s, 3.72, b[2]], [s, 3.72, a[2]]); q.quad(wall, [s, 3.72, a[2]], [s, 3.72, b[2]], [s, 7.4, b[2]], [s, 7.4, a[2]]); }
+  for (const [x, h, lo, kind] of doors) {
+    flatArch(q, low, x, h, top, rise, Z - 0.2, Z);
+    if (kind === 'show') q.pane({ x, w: h * 2, lo, hi: top }, 0.05, 'sash#3a342d', 1, 1, 0.06, GLASS);
+    else {
+      q.pane({ x, w: h * 2, lo: 0.75, hi: top }, 0.05, 'sash#6a3326', 1, 1, 0.12, GLASS); q.box('sash#6a3326', x - h, x + h, -1, 0.78, 0.03, 0.1);
+      panel(q, 'sash#6a3326', x - h + 0.12, x + h - 0.12, 0.12, 0.66, 0.1, 0.06, 0.03); q.ball('metal#b08d45', [x + h - 0.1, 1.05, 0.14], 0.035, 6);
+    }
+    // iron lattice in the arch
+    q.box('iron#2b2724', x - h, x + h, top - rise - 0.1, top - rise - 0.02, 0.07, 0.13);
+    const k = 7, w = (h * 2) / k;
+    q.detail(0.05, () => { for (let i = -3; i < k; i++) for (const s of [1, -1]) {
+      const a0 = Math.max(0, i), a1 = Math.min(k, i + 3), y = (a: number): number => top - rise + ((a - i) / 3) * rise, X = (a: number): number => x + s * (-h + a * w);
+      if (a1 > a0) q.limb('iron#2b2724', [X(a0), y(a0), 0.1], [X(a1), y(a1), 0.1], 0.01, 0.01, 4);
+    } });
+    // stone frame with ears where the arch springs
+    for (const s of [-1, 1]) {
+      const box = (a: number, b: number, y0: number, y1: number, z: number) => q.box(stone, Math.min(x + s * a, x + s * b), Math.max(x + s * a, x + s * b), y0, y1, Z - 0.02, Z + z, true);
+      box(h, h + 0.13, -1, top - rise, 0.05); box(h + 0.13, h + 0.2, -1, top - rise - 0.16, 0.08); box(h + 0.02, h + 0.28, top - rise - 0.16, top - rise + 0.04, 0.08);
+    }
+    archBand(q, stone, x, h, top, rise, 0.13, Z, Z + 0.05); archBand(q, stone, x, h + 0.1, top + 0.13, rise + 0.02, 0.08, Z, Z + 0.08);
+    if (kind === 'show') q.run([[x - h - 0.24, Z], [x + h + 0.24, Z]], [[0, lo - 0.16], [0.1, lo - 0.14], [0.13, lo - 0.02], [0, lo + 0.01]], stone);
+  }
+  // gate: ring of cut stones, a dark way through the house, iron scrolls in its head
+  q.flat('#1d1a17', gx - R, gx + R, -1, spring + R, 0.045); q.flat('#7d6330', gx - R, gx - R * 0.42, -1, spring, 0.05);
+  voussoirs(q, stone, gx, spring, R, R + 0.42, 5, Z, 0.07); q.prism(stone, [[gx - 0.2, spring + R - 0.03], [gx + 0.2, spring + R - 0.03], [gx + 0.24, spring + R + 0.48], [gx - 0.24, spring + R + 0.48]], Z, Z + 0.12);
+  for (const s of [-1, 1]) { const y = [-1, 0.42, 1.08, 1.72, 2.2]; for (let i = 0; i + 1 < y.length; i++) { const [a, b] = [gx + s * R, gx + s * (R + 0.42)].sort((u, v) => u - v); bevel(q, stone, [[a, y[i] + 0.01], [b, y[i] + 0.01], [b, y[i + 1] - 0.01], [a, y[i + 1] - 0.01]], Z, 0.07, 0.02); } const [a, b] = [gx + s * (R - 0.04), gx + s * (R + 0.46)].sort((u, v) => u - v); q.box(stone, a, b, 2.2, spring, Z - 0.1, Z + 0.11, true); }
+  q.box(IRON, gx - R, gx + R, spring - 0.03, spring + 0.03, 0.09, 0.13);
+  q.detail(0.05, () => { for (let i = 0; i < 9; i++) { const a = (Math.PI * (i + 0.5)) / 9, r1 = R * 0.97; q.limb(IRON, [gx + Math.cos(a) * 0.3, spring + Math.sin(a) * 0.3, 0.11], [gx + Math.cos(a) * r1, spring + Math.sin(a) * r1, 0.11], 0.012, 0.012, 4); q.arc(IRON, gx + Math.cos(a) * 0.8, spring + Math.sin(a) * 0.8, 0.09, 0.115, 0.1, 0.12, 0, Math.PI * 2, 10); } });
+  q.box('#26315c', gx - 0.14, gx + 0.14, spring + 0.62, spring + 0.86, 0.12, 0.15); q.box('#e8e6de', gx + 1.42, gx + 1.98, 4.32, 4.68, Z, Z + 0.02); q.box('#e8e6de', gx + 1.6, gx + 1.86, 3.98, 4.2, Z, Z + 0.02);
+  // foot of the wall between the openings
+  const cut = [...holes.map((o) => [o.x - o.w / 2 - 0.2, o.x + o.w / 2 + 0.2]), [21.05, 27.55]].sort((a, b) => a[0] - b[0]); let s = 0;
+  for (const [a, b] of [...cut, [L, L]]) { if (a - s > 0.06) q.box('#a9a08e', s, a, -1, 0.42, Z - 0.02, Z + 0.05, true); s = b; }
+  // upper storey
+  q.wall(wall, 0, L, 3.72, 7.2, wins.map((x) => ({ x, w: 0.96, lo: 4.6, hi: 6.24 })), Z, 0.16);
+  for (const x of wins) stamp(q, 'yellow win', x, 0, 0, (g) => {
+    g.pane({ x: 0, w: 0.96, lo: 4.6, hi: 6.24 }, 0.12, sash, 2, 3, 0.05, GLASS); g.box(sash, -0.05, 0.05, 4.6, 6.24, 0.12, 0.2); g.box(sash, -0.48, 0.48, 5.62, 5.71, 0.12, 0.21); panel(g, sash, -0.48, 0.48, 4.6, 6.24, 0.12, 0.07, 0.07);
+    panel(g, stone, -0.64, 0.64, 4.5, 6.4, Z - 0.02, 0.155, 0.055); g.run([[-0.72, Z], [0.72, Z]], [[0, 4.4], [0.09, 4.42], [0.14, 4.5], [0.14, 4.56], [0, 4.6]], stone);
+  });
+  // hollow cornice, tiles over its edge and the gutter
+  const round: Pt2[] = [[0, -0.3], [0, Z], [L, Z], [L, -0.3]];
+  q.run(round, [[0, 6.72], [0.05, 6.74], [0.07, 6.82], [0.11, 6.95], [0.2, 7.1], [0.36, 7.22], [0.42, 7.23], [0.42, 7.3]], low); q.run(round, [[0.42, 7.3], [0.47, 7.31], [0.47, 7.36], [-0.1, 7.56]], '#5d4a40');
+  q.limb('metal#76838a', [0, 7.4, Z + 0.47], [L, 7.4, Z + 0.47], 0.065, 0.065, 8);
+  q.limb('metal#76838a', [27.72, 7.3, Z + 0.1], [27.72, -1, Z + 0.1], 0.05, 0.05, 8); q.limb('metal#76838a', [27.72, 7.4, Z + 0.45], [27.72, 7.0, Z + 0.1], 0.05, 0.05, 8);
+  // shop of the antiquary: a case of brown wood before the wall
+  const [a, b] = [21.12, 27.48], post = (x: number, w = 0.12) => q.box(wood, x - w, x + w, -1, 3.1, Z, Z + 0.24, true);
+  q.box(wood, a, b, -1, 0.55, Z, Z + 0.18, true); q.box(wood, a, b, 3.02, 3.95, Z, Z + 0.16, true); q.run([[a, Z + 0.16], [b, Z + 0.16]], [[0, 3.8], [0.05, 3.82], [0.1, 3.92], [0.16, 3.96], [0.16, 4.02], [-0.16, 4.08]], wood);
+  q.box('#26332b', a + 0.3, b - 0.3, 3.16, 3.72, Z + 0.16, Z + 0.19); q.text('metal#c9a24a', 'ANTIQUITÄTEN', (a + b) / 2, 3.3, 0.28, Z + 0.19, 0.02, 7.4, true);
+  const bays = [a + 0.12, a + 1.42, a + 2.62, a + 3.74, a + 4.94, b - 0.12];
+  bays.forEach((x) => post(x)); bays.slice(1).forEach((x1, i) => { const x = (bays[i] + x1) / 2, w = x1 - bays[i] - 0.24; q.pane({ x, w, lo: 0.55, hi: 2.45 }, Z + 0.05, wood, 1, 1, 0.07, GLASS); q.pane({ x, w, lo: 2.45, hi: 3.02 }, Z + 0.05, wood, 3, 1, 0.05, GLASS);
+    panel(q, wood, x - w / 2 + 0.06, x + w / 2 - 0.06, 0.02, 0.46, Z + 0.18, 0.05, 0.03); });
+  // names, and the lantern on its arm of scrolls
+  const name = (t: string, x: number, y: number, h: number) => { const g = new Part(); g.text('#33291c', t, 0, 0, h, 0, 0.025, 6.6); for (let k = 0; k < g.pos.length; k += 3) g.pos[k] += g.pos[k + 1] * 0.32; q.add(g, x, y, Z + 0.01); };
+  name('K.U.K. SOUVENIR', 2.0, 4.02, 0.2); name('WÄSCHE', 2.2, 3.72, 0.2);
+const arm = new Part();
+  arm.box(IRON, 0, 0.05, -0.75, 0.12, -0.03, 0.03); arm.box(IRON, 0, 1.42, -0.02, 0.02, -0.02, 0.02); arm.box('#3a3a30', 0.12, 1.2, 0.04, 0.2, -0.012, 0.012, true);
+  arm.detail(0.04, () => { for (const [u, v, r, a, b] of [[0.3, -0.3, 0.26, -1.2, 3.6], [0.24, -0.27, 0.13, 0, 5.2], [0.66, -0.17, 0.15, -2.6, 3.2], [0.62, -0.15, 0.07, 0, 5.5], [0.95, -0.12, 0.1, -3, 3], [0.17, -0.6, 0.12, -2.2, 3.1], [0.45, -0.52, 0.09, -1, 4.4]]) arm.arc(IRON, u, v, r - 0.013, r + 0.013, -0.012, 0.012, a, b, 12); });
+  q.add(arm, gx + 0.12, 4.98, Z, -Math.PI / 2);
+  const lamp = new Part(), four = [4, Math.PI / 4, Math.PI * 2.25] as const;
+  lamp.limb(IRON, [0, 0, 0], [0, -0.16, 0], 0.012, 0.012, 4); lamp.lathe(IRON, [[0.24, -0.4], [0.25, -0.36], [0.1, -0.24], [0.1, -0.19], [0.02, -0.14]], 0, 0, ...four); lamp.lathe('glow#c98f3e', [[0.1, -0.9], [0.21, -0.4]], 0, 0, ...four); lamp.lathe(IRON, [[0.01, -1.02], [0.05, -0.96], [0.115, -0.93], [0.115, -0.89]], 0, 0, ...four);
+  for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + (i * Math.PI) / 2; lamp.limb(IRON, [Math.sin(a) * 0.105, -0.9, Math.cos(a) * 0.105], [Math.sin(a) * 0.22, -0.39, Math.cos(a) * 0.22], 0.012, 0.012, 4); }
+  q.add(lamp, gx + 0.12, 4.96, Z + 1.34);
+  p.add(q, x0, 0, 0);
+}

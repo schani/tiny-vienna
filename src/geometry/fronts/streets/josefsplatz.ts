@@ -97,25 +97,34 @@ const STALLBURG: FrontPlan = {
 const front = [0.071, 0.216, 0.348, 0.489, 0.631, 0.765, 0.905];
 /** the three middle axes of the front on Michaelerplatz have richer hoods */
 const mid = [2, 3, 4];
+/** green awning between two places of the yellow house, metres from its left end */
+const yellow = (a: number, b: number, y: number, o: { d: number; drop: number; valance: number }): FrontMember[] => {
+  const at = own.YELLOW.wins.map((x) => x / own.YELLOW.length), k = (x: number) => spot(at, x / own.YELLOW.length);
+  return [{ is: 'awning', line: 3, over: [k(a), k(b)], y, z: 0.24, awning: { m: '#2c7a5a', cut: 'scallops', ...o } }];
+};
 const MICHAELER: FrontPlan = {
-  house: 'r2498898', photos: ['commons:Michaelerplatz 6-IMG 9150.JPG', 'commons:Wien 01 Reitschulgasse a.jpg', 'commons:Wien-Innenstadt, die Reitschulgasse und Turm der Michaelerkirche.JPG'],
+  house: 'r2498898', photos: ['commons:Michaelerplatz 6-IMG 9150.JPG', 'commons:Wien 01 Reitschulgasse a.jpg', 'commons:Wien-Innenstadt, die Reitschulgasse und Turm der Michaelerkirche.JPG', 'commons:Wien-Habsburggasse.jpg'],
   shop: 5.35, top: 20.6, base: '#d9d6cd', wall: '#cdc1a4', trim: '#a8a190', rough: '#cbbfa2', sashes: 'sash#e2e2dd',
-  lines: [{ edges: [4, 5], at: front, out: [[1.5, 4.5, 0.06]] }, { edges: [6], n: 9, pad: [2.15, 1.87] }, { edges: [7], n: 9, pad: [2.6, 2.15] }],
+  lines: [{ edges: [4, 5], at: front, out: [[1.5, 4.5, 0.06]] }, { edges: [6], n: 9, pad: [2.15, 1.87] }, { edges: [7], n: 9, pad: [2.6, 2.15] }, { edges: [9, 10], at: own.YELLOW.wins.map((x) => x / own.YELLOW.length) }],
   rows: [
-    { y: [5.35, 9.1], w: 1.2, lo: 5.68, hi: 7.72, frame: 0.2, sill: false, sash: [2, 3] },
-    { y: [9.1, 12.9], w: 1.2, lo: 9.68, hi: 11.68, frame: 0.2, sill: false, sash: [2, 3] },
-    { y: [12.9, 16.4], w: 1.2, lo: 13.45, hi: 15.25, frame: 0.18, sill: false, sash: [2, 3] },
-    { y: [16.4, 20.6], w: 1.12, lo: 16.98, hi: 18.6, frame: 0.13, sash: [2, 3] },
+    { lines: [0, 1, 2], y: [5.35, 9.1], w: 1.2, lo: 5.68, hi: 7.72, frame: 0.2, sill: false, sash: [2, 3] },
+    { lines: [0, 1, 2], y: [9.1, 12.9], w: 1.2, lo: 9.68, hi: 11.68, frame: 0.2, sill: false, sash: [2, 3] },
+    { lines: [0, 1, 2], y: [12.9, 16.4], w: 1.2, lo: 13.45, hi: 15.25, frame: 0.18, sill: false, sash: [2, 3] },
+    { lines: [0, 1, 2], y: [16.4, 20.6], w: 1.12, lo: 16.98, hi: 18.6, frame: 0.13, sash: [2, 3] },
+    { lines: [3], y: [5.35, 7.4], at: [], wall: own.YELLOW.wall },
   ],
   members: [
-    { is: 'belt', y: [5.35, 5.66], d: 0.2 }, { is: 'belt', y: [16.42, 16.68], d: 0.13 },
-    { is: 'cornice', y: [19.55, 20.6], d: 0.62, under: 'none', m: '#cfc5ad' },
+    { is: 'belt', line: [0, 1, 2], y: [5.35, 5.66], d: 0.2 }, { is: 'belt', line: [0, 1, 2], y: [16.42, 16.68], d: 0.13 },
+    { is: 'cornice', line: [0, 1, 2], y: [19.55, 20.6], d: 0.62, under: 'none', m: '#cfc5ad' },
     ...[0, 1, 2].flatMap((l) => {
       const all = up(l ? 9 : 7), some = l ? [] : mid, rest = all.filter((k) => !some.includes(k));
       return [...set('josefsplatzHoodGable', l, 7.92, rest), ...set('josefsplatzHoodShell', l, 7.92, some), ...set('josefsplatzHoodFlat', l, 11.88, rest), ...set('josefsplatzHoodBow', l, 11.88, some), ...set('josefsplatzHoodFlat', l, 15.43, all), ...set('josefsplatzSill', l, 9.68, all), ...set('josefsplatzSill', l, 13.45, all)];
     }),
     ...set('josefsplatzFlowers', 0, 5.68, up(7)), ...set('josefsplatzFlowers', 1, 9.7, [6, 7, 8]), ...set('josefsplatzFlowers', 1, 5.68, [0]),
     ...set('josefsplatzStrip', 1, 0, [-0.99], 'rough'), ...set('josefsplatzStrip', 2, 0, [-0.99], 'rough'), ...set('josefsplatzStripEnd', 0, 0, [7], 'rough'), ...set('josefsplatzStripEnd', 1, 0, [9], 'rough'),
+    // the low yellow house beside it, Habsburgergasse 14
+    ...set('josefsplatzYellow', 3, 0, [-1]),
+    ...yellow(0.1, 3.75, 3.5, { d: 0.42, drop: 0.12, valance: 0.42 }), ...yellow(7.0, 13.0, 3.55, { d: 1.7, drop: 0.85, valance: 0.34 }), ...yellow(13.5, 18.5, 3.55, { d: 1.7, drop: 0.85, valance: 0.34 }),
   ],
 };
 
@@ -344,6 +353,6 @@ export const pieces: Pieces = {
   josefsplatzAttemsHead: own.josefsplatzAttemsHead, josefsplatzAttemsHood: own.josefsplatzAttemsHood, josefsplatzAttemsSill: own.josefsplatzAttemsSill, josefsplatzAttemsTop: own.josefsplatzAttemsTop, josefsplatzAttemsTopOut: own.josefsplatzAttemsTopOut, josefsplatzAttemsPanel: own.josefsplatzAttemsPanel,
   josefsplatzAttemsArch: own.josefsplatzAttemsArch, josefsplatzAttemsCrown: own.josefsplatzAttemsCrown, josefsplatzAttemsTurretLeft: own.josefsplatzAttemsTurretLeft, josefsplatzAttemsTurretRight: own.josefsplatzAttemsTurretRight, josefsplatzAttemsGroup: own.josefsplatzAttemsGroup, josefsplatzAttemsBay: own.josefsplatzAttemsBay, josefsplatzAttemsUnder: own.josefsplatzAttemsUnder, josefsplatzAttemsUnderSmall: own.josefsplatzAttemsUnderSmall,
   josefsplatzConvent: own.josefsplatzConvent, josefsplatzHungarianGate: own.josefsplatzHungarianGate, josefsplatzBeads: own.josefsplatzBeads, josefsplatzField: own.josefsplatzField, josefsplatzBellied: own.josefsplatzBellied, josefsplatzBelliedChild: own.josefsplatzBelliedChild, josefsplatzBasket: own.josefsplatzBasket, josefsplatzCarvedTall: own.josefsplatzCarvedTall, josefsplatzCarvedRings: own.josefsplatzCarvedRings, josefsplatzRibs: own.josefsplatzRibs, josefsplatzRibsBeside: own.josefsplatzRibsBeside, josefsplatzSeat: own.josefsplatzSeat, josefsplatzPorch: own.josefsplatzPorch, josefsplatzAroundLeft: own.josefsplatzAroundLeft, josefsplatzAroundRight: own.josefsplatzAroundRight, josefsplatzBraeunerRoof: own.josefsplatzBraeunerRoof,
-  josefsplatzSevenFields: own.josefsplatzSevenFields, josefsplatzCloth: own.josefsplatzCloth, josefsplatzSevenGate: own.josefsplatzSevenGate, josefsplatzHorn: own.josefsplatzHorn,
+  josefsplatzSevenFields: own.josefsplatzSevenFields, josefsplatzCloth: own.josefsplatzCloth, josefsplatzSevenGate: own.josefsplatzSevenGate, josefsplatzHorn: own.josefsplatzHorn, josefsplatzYellow: own.josefsplatzYellow,
   josefsplatzUrn: own.josefsplatzUrn, josefsplatzDormer: own.josefsplatzDormer, josefsplatzDormerSmall: own.josefsplatzDormerSmall,
 };

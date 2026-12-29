@@ -40,6 +40,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Wien 01 Stallburggasse 02 a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Stallburggasse_02_a.jpg) | Peter Gugerell | CC0 |
 | [Wien Augustinerkloster.JPG](https://commons.wikimedia.org/wiki/File:Wien_Augustinerkloster.JPG) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Wien Bräunerstraße7 Portal.jpg](https://commons.wikimedia.org/wiki/File:Wien_Br%C3%A4unerstra%C3%9Fe7_Portal.jpg) | Photo: Andreas Praefcke | CC BY 3.0 |
+| [Wien-Habsburggasse.jpg](https://commons.wikimedia.org/wiki/File:Wien-Habsburggasse.jpg) | SchiDD | CC BY-SA 4.0 |
 | [Wien-Innenstadt, Haus Stallburggasse 4.JPG](https://commons.wikimedia.org/wiki/File:Wien-Innenstadt,_Haus_Stallburggasse_4.JPG) | Dguendel | CC BY 4.0 |
 | [Wien-Innenstadt, die Reitschulgasse und Turm der Michaelerkirche.JPG](https://commons.wikimedia.org/wiki/File:Wien-Innenstadt,_die_Reitschulgasse_und_Turm_der_Michaelerkirche.JPG) | Dguendel | CC BY 4.0 |
 | [Вена. ул. Райшульгассе (Reitschulgasse) - panoramio.jpg](https://commons.wikimedia.org/wiki/File:%D0%92%D0%B5%D0%BD%D0%B0._%D1%83%D0%BB._%D0%A0%D0%B0%D0%B9%D1%88%D1%83%D0%BB%D1%8C%D0%B3%D0%B0%D1%81%D1%81%D0%B5_(Reitschulgasse)_-_panoramio.jpg) | tiger rus | CC BY 3.0 |
