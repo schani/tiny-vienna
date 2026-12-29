@@ -192,7 +192,11 @@ export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Materi
     };
     shared.set(laid, tex);
     shared.set(id, tex);
-    if (t.mark) pictures.add(t.mark);
+    // a landmark may show one of the houses' pictures under another name
+    if (t.mark) {
+      shared.set(t.mark, tex);
+      pictures.add(t.mark);
+    }
     return tex;
   });
   const materials = p.materials.map((m) => {

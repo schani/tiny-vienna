@@ -77,8 +77,8 @@ export class Sections {
   private readonly landing: Array<() => void> = [];
   private busy = false;
   private left: number;
-  /** a part could not be built */
-  private gaps = false;
+  /** parts that could not be built: blocks stand there for good */
+  private readonly failed = new Set<Section>();
   /** resolves when all parts stand */
   readonly complete: Promise<void>;
   /** and when all are put away: true if the storage took everything */
@@ -120,13 +120,15 @@ export class Sections {
         if (!--this.left) this.finished();
       }).catch((e) => {
         console.error(`${section.work.id}:`, e);
-        this.gaps = true;
+        this.failed.add(section);
+        // the houses must not wait for its pictures
+        if (section.work.kind === 'shops') pictures();
         if (!--this.left) this.finished();
       });
     }
     this.stored = Promise.all([this.complete, ...stored]).then(([, ...rest]) => {
       this.builders.dismiss();
-      return !this.gaps && rest.every((blobs) => !Object.keys(blobs).length);
+      return !this.failed.size && rest.every((blobs) => !Object.keys(blobs).length);
     });
   }
 
@@ -161,12 +163,12 @@ export class Sections {
   }
 
   get whole(): boolean {
-    return !this.left;
+    return !this.left && !this.failed.size;
   }
   /** whether all that is in view stands */
   get ready(): boolean {
     const [now] = this.host.views();
-    return this.list.every((s) => this.arrived.has(s) || s.work.kind === 'walk' || !now.area(s.x, s.z, s.reach));
+    return this.list.every((s) => this.arrived.has(s) || this.failed.has(s) || s.work.kind === 'walk' || !now.area(s.x, s.z, s.reach));
   }
   /** and in its fine shapes, if the view shows those */
   get fine(): boolean {
