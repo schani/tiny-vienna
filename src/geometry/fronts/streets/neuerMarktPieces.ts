@@ -787,7 +787,7 @@ export function ground8a(p: Part): void {
   const L = 20.7, stone: Mat = '#bcbab4', dark: Mat = 'metal#2c2420', piers = [0.35, 5.25, 10.25, 15.25, 20.35], shops: Array<[Shop, string, string, Mat]> = [[{ kind: 'restaurant', from: 0.8, width: 9, seed: 0.22 }, 'SCHNITZEL ONE', '#e8e4da', 'metal#3a2622'], [{ kind: 'restaurant', from: 0.8, width: 9, seed: 0.22 }, '', '#e8e4da', 'metal#3a2622'], [{ kind: 'fashion', from: 10.6, width: 9.4, seed: 0.66 }, 'KESSNKEEN', '#2b2a28', 'metal#cfccc4'], [{ kind: 'fashion', from: 10.6, width: 9.4, seed: 0.66 }, '', '#2b2a28', 'metal#cfccc4']];
   for (const x of piers) { const h = x < 1 || x > 20 ? 0.35 : 0.44; p.box(stone, x - h, x + h, -0.5, 7.0, -0.4, 0.1); p.detail(0.05, () => { for (let y = 0.7; y < 6.8; y += 0.78) p.box('#8f8d87', x - h - 0.005, x + h + 0.005, y, y + 0.025, 0.08, 0.104); }); p.box('#8f8c85', x - h - 0.01, x + h + 0.01, -0.5, 0.3, -0.3, 0.12); }
   for (let i = 0; i < 4; i++) { const [l, r] = [piers[i] + (i ? 0.44 : 0.35), piers[i + 1] - (i === 3 ? 0.35 : 0.44)], [s, name, ink, band] = shops[i], c = (l + r) / 2; glazed(p, s, l, r, 0.05, 3.1, -0.3, dark, 4, i % 2 ? [1, 2] : [], 0.05); p.box(band, l, r, 3.1, 4.0, -0.3, -0.02); if (name) p.text(ink, name, c, 3.38, 0.36, -0.015, 0.02, 6.8); p.flat('glass#2b343a', l, r, 4.0, 6.86, -0.3); for (let k = 0; k <= 4; k++) p.box(dark, l + (k * (r - l)) / 4 - 0.04, l + (k * (r - l)) / 4 + 0.04, 4.0, 6.86, -0.32, -0.22); for (const y of [4.0, 5.9, 6.78]) p.box(dark, l, r, y, y + 0.08, -0.32, -0.22); }
-  p.flat(stone, 0, L, 6.84, 7.0, 0);
+  p.box(stone, 0, L, 6.72, 7.2, -0.4, 0.02, true);
 }
 
 /** number 8a towards Tegetthoffstraße: a blank wall of concrete slabs over a low storey of framed fields, a band of slabs round its foot */
@@ -796,7 +796,7 @@ export function blank8a(p: Part, L: number): void {
   p.detail(0.05, () => { for (const y of [14.5, 15.9, 17.5, 19.7, 21.9, 23.5]) p.box(line, 0, L, y, y + 0.03, 0.12, 0.143); for (let x = 1.51; x < L - 0.5; x += 1.51) p.box(line, x, x + 0.018, 12.2, 26.0, 0.12, 0.142); });
   for (const [a, b] of [[0.45, 5.7], [6.3, 11.4]]) { p.box('#a7a59f', a, b, 7.5, 11.0, 0, 0.02); p.box('#aeaca6', a, b, 11.35, 12.0, 0, 0.02); p.detail(0.04, () => { for (let x = a + 1.3; x < b - 0.4; x += 1.3) p.box(line, x, x + 0.02, 7.5, 11.0, 0.01, 0.03); }); }
   for (const [a, b, y0, y1] of [[0, 0.45, 7.2, 12.2], [5.7, 6.3, 7.2, 12.2], [11.4, L, 7.2, 12.2], [0, L, 11.0, 11.35], [0, L, 12.0, 12.2]]) p.box(con, a, b, y0, y1, 0, 0.13, true);
-  p.box(con, 0, L, 6.75, 7.4, 0, 0.42, true); p.box('metal#7d8080', 0, L, 25.95, 26.4, 0, 0.42, true); p.box('metal#9b9d9c', 0, L, 26.4, 26.46, -0.2, 0.46); slope(p, 0, L, 26.46, 0.4, 27.75, 0.24, GRAPH);
+  p.box(con, 0, L, 6.75, 7.4, 0, 0.42, true); p.box(con, 0, L, 6.7, 7.2, -0.4, 0.02, true); p.box('metal#7d8080', 0, L, 25.95, 26.4, 0, 0.42, true); p.box('metal#9b9d9c', 0, L, 26.4, 26.46, -0.2, 0.46); slope(p, 0, L, 26.46, 0.4, 27.75, 0.24, GRAPH);
   // ground: glass of the restaurant between piers of slabs
   for (const [a, b] of [[0, 0.6], [4.7, 5.5], [9.5, L]]) { p.box(stone, a, b, -0.5, 6.8, -0.4, 0.1); p.detail(0.05, () => { for (let y = 0.7; y < 6.7; y += 0.78) p.box('#8f8d87', a - 0.005, b + 0.005, y, y + 0.025, 0.08, 0.104); }); p.box('#8f8c85', a - 0.01, b + 0.01, -0.5, 0.3, -0.3, 0.12); }
   for (const [l, r] of [[0.6, 4.7], [5.5, 9.5]]) { glazed(p, { kind: 'restaurant', from: 0.4, width: 9.4, seed: 0.35 }, l, r, 0.05, 3.1, -0.3, dark, 4, [], 0.05); p.box('metal#3a2622', l, r, 3.1, 4.0, -0.3, -0.02); p.flat('glass#2b343a', l, r, 4.0, 6.8, -0.3); for (let k = 0; k <= 4; k++) p.box(dark, l + (k * (r - l)) / 4 - 0.04, l + (k * (r - l)) / 4 + 0.04, 4.0, 6.8, -0.32, -0.22); p.box(dark, l, r, 5.9, 5.98, -0.32, -0.22); }
@@ -808,14 +808,14 @@ export function bands8a(p: Part, L: number, axes: number[], narrow: boolean): vo
     const [a, b] = [axes[0] - half, axes[axes.length - 1] + half]; for (const y of [lo - 0.06, hi - 0.03]) p.box(bronze, a, b, y, y + 0.09, 0, 0.2, true); for (const x of axes) for (const s of [-1, 1]) p.box(bronze, x + s * half - 0.06, x + s * half + 0.06, lo, hi, 0, 0.2, true);
     if (narrow) continue; p.box(brown, a, b, hi + 0.06, Math.min(hi + 1.5, 25.9), 0, 0.1, true); p.box(bronze, a, b, hi + 0.06, hi + 0.42, 0.1, 0.26, true); const n = 9, w = (b - a) / n; for (let k = 0; k < n; k++) { const x = a + (k + 0.5) * w; p.prism(bronze, [[x - w * 0.27, hi + 0.42], [x + w * 0.27, hi + 0.42], [x + w * 0.2, hi + 0.86], [x - w * 0.2, hi + 0.86]], 0.1, 0.26); }
   }
-  p.box(con, 0, L, 10.7, 11.6, 0, 0.2, true); p.box(con, 0, L, 6.75, 7.4, 0, 0.42, true); p.box('metal#7d8080', 0, L, 25.95, 26.4, 0, 0.42, true); p.box('metal#9b9d9c', 0, L, 26.4, 26.46, -0.2, 0.46); slope(p, 0, L, 26.46, 0.34, 27.75, 0.05, GRAPH); if (narrow) { p.box(stone, 0, L, -0.5, 6.8, -0.4, 0.1); return; }
+  p.box(con, 0, L, 10.7, 11.6, 0, 0.2, true); p.box(con, 0, L, 6.75, 7.4, 0, 0.42, true); p.box(con, 0, L, 6.7, 7.2, -0.4, 0.02, true); p.box('metal#7d8080', 0, L, 25.95, 26.4, 0, 0.42, true); p.box('metal#9b9d9c', 0, L, 26.4, 26.46, -0.2, 0.46); slope(p, 0, L, 26.46, 0.34, 27.75, 0.05, GRAPH); if (narrow) { p.box(stone, 0, L, -0.5, 6.8, -0.4, 0.1); return; }
   const piers = [0, 3.0, 6.1, 9.2].map((x, i): Pt2 => [i ? x - 0.05 : 0, i === 3 ? L : x + 0.7]); for (const [a, b] of piers) { p.box(stone, a, b, -0.5, 10.75, -0.4, 0.1); p.detail(0.05, () => { for (let y = 0.7; y < 10.6; y += 0.78) p.box('#8f8d87', a - 0.005, b + 0.005, y, y + 0.025, 0.08, 0.104); }); p.box('#8f8c85', a - 0.01, b + 0.01, -0.5, 0.3, -0.3, 0.12); }
   for (let i = 0; i < 3; i++) { const [l, r] = [piers[i][1], piers[i + 1][0]]; if (i < 2) glazed(p, { kind: 'restaurant', from: 0.5, width: 5.8, seed: 0.62 }, l, r, 0.05, 3.1, -0.3, dark, 2, i ? [0] : [], 0.05); else { throat(p, '#8b8881', '#77746e', l, r, 3.1, -0.3, -1.6); p.box(dark, l, r, 0.02, 3.1, -1.62, -1.55); } p.box(stone, l, r, 3.1, 3.7, -0.3, 0.02); p.flat('glass#2b343a', l, r, 3.7, 6.8, -0.3); for (const u of [l, (l + r) / 2 - 0.04, r - 0.08]) p.box(dark, u, u + 0.08, 3.7, 6.8, -0.32, -0.22); p.box(dark, l, r, 5.9, 5.98, -0.32, -0.22); }
 }
 
 // ---------------------------------------------------------------- number 6, which is Kärntner Straße 24
 
-const BUFF: Mat = '#dedac9', BUFF2: Mat = '#d6d1be', FROST: Mat = 'sky#8b9a97', STEEL6: Mat = 'metal#59605f';
+const BUFF: Mat = '#dedac9', BUFF2: Mat = '#d6d1be', FROST: Mat = 'sky#a4a99f', STEEL6: Mat = 'metal#59605f';
 /** giant pilaster with a head among leaves on its capital, husks on its shaft */
 export function pier6(p: Part, x: number, w = 0.62): void {
   const m = BUFF; p.box(m, x - w / 2, x + w / 2, 13.0, 19.2, 0, 0.13); for (const [u, v] of [[13.95, 16.5], [16.9, 19.1]]) frame(p, m, x - w / 2 + 0.07, x + w / 2 - 0.07, u, v, 0.13, 0.05, 0.03);
