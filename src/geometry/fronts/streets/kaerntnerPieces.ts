@@ -961,8 +961,8 @@ export function house45(p: Part, { m }: Place): void {
   for (const x of [c - 0.725, c + 0.725]) post(p, m, x, 0.06, 23.0, 24.15, 0.09, 8, 0.16);
   for (const x of [0.34, c - 2.2, c + 2.2, L - 0.34]) herm(p, m, x, 22.95, 2.3, 0.02);
   // box of glass before the third window, down to the pavement
-  const [g0, g1] = [12.45, 17.0], steel: Mat = 'metal#6f7b80';
-  p.box('glass#7f9598', g0, g1, 0.05, 8.3, 0.02, 0.62); p.box(steel, g0 - 0.03, g1 + 0.03, 8.28, 8.36, 0, 0.66);
+  const [g0, g1] = [12.45, 17.0], steel: Mat = 'metal#4c5553', half = (g1 - g0) / 2;
+  p.box('glass#46574f', g0, g1, 0.05, 8.3, 0.02, 0.6); for (const x of [g0 + half / 2, g1 - half / 2]) for (const [lo, hi] of [[0.08, 3.57], [3.63, 5.87], [5.93, 8.26]]) { p.pane({ x, w: half - 0.06, lo, hi }, 0.62, steel, 1, 1, 0.03, '#3f4f49'); p.detail(0.05, () => { for (const u of [-1, 1]) for (const v of [lo + 0.2, hi - 0.2]) { const e = x + u * (half / 2 - 0.16); p.box('metal#b9bdbc', e - 0.03, e + 0.03, v - 0.03, v + 0.03, 0.62, 0.66); } }); } p.box(steel, g0 - 0.03, g1 + 0.03, 8.28, 8.36, 0, 0.66);
   for (const x of [g0, (g0 + g1) / 2, g1]) p.box(steel, x - 0.03, x + 0.03, 0, 8.3, 0.6, 0.67); for (const y of [0.05, 3.6, 5.9]) p.box(steel, g0, g1, y - 0.03, y + 0.03, 0.6, 0.67);
   p.text('#28489a', 'ERSTE', (g0 + g1) / 2 - 0.3, 4.25, 0.72, 0.68, 0.1, 6.6); p.box('#c8302c', g1 - 0.72, g1 - 0.25, 4.25, 4.9, 0.66, 0.78);
   // roof
@@ -1098,7 +1098,7 @@ export function corner49(p: Part, { m }: Place): void {
 function parapet49(p: Part, m: Mat, L: number): void {
   const n = Math.max(1, Math.round(L / 2.75)), s = L / n;
   p.box(m, 0, L, 26.2, 26.42, -0.1, 0.34); p.box(m, 0, L, 27.18, 27.34, -0.1, 0.36);
-  for (let i = 0; i <= n; i++) { const x = Math.min(L - 0.3, Math.max(0.3, i * s)); p.box(m, x - 0.3, x + 0.3, 26.42, 27.18, -0.05, 0.3); if (i < n) rails(p, m, i * s + (i ? 0.3 : 0.6), (i + 1) * s - (i + 1 < n ? 0.3 : 0.6), 26.42, 0.76, 0.13, 0.38, 0.18); }
+  for (let i = 0; i <= n; i++) { const x = Math.min(L - 0.3, Math.max(0.3, i * s)); p.box(m, x - 0.3, x + 0.3, 26.42, 27.18, -0.05, 0.3); if (i < n) rails(p, m, i * s + (i ? 0.3 : 0.6), (i + 1) * s - (i + 1 < n ? 0.3 : 0.6), 26.42, 0.76, 0.13, 0.42, 0.18); }
 }
 /** a straight side of number 49; `cols`: places of the columns, `flat` of pilasters */
 export function side49(p: Part, { m }: Place, L: number, axes: number[], cols: number[], flat: number[], sign: [number, number] | null): void {
@@ -1273,6 +1273,7 @@ export function corner10(p: Part, { m }: Place): void {
   for (let i = 0; i < 9; i++) f.box(m, -h + 0.2 + i * ((l - 0.4) / 8) - 0.1, -h + 0.2 + i * ((l - 0.4) / 8) + 0.1, 26.1, 26.85, 0.03, 0.42);
   // balcony: slab and a rail of scrolls between posts
   f.run([[-h + 0.05, 0], [-h + 0.05, 0.75], [h - 0.05, 0.75], [h - 0.05, 0]], [[-0.7, 13.95], [-0.12, 14.0], [0, 14.1], [0.07, 14.2], [0.07, 14.34], [-0.75, 14.37]], m);
+  sole(p, wall, cx, cz, r, h, 4.41);
   bend(p, f, cx, cz, r, 0, 0.5);
   const R = r + 0.72, a0 = (h - 0.05) / r, n = 8;
   for (let i = 0; i < n; i++) { const e = (k: number): Pt2 => { const t = -a0 + (2 * a0 * k) / n; return [cx + Math.sin(t) * R, cz + Math.cos(t) * R]; }; p.on(e(i), e(i + 1), (q, w) => { scrollwork(q, IRON, 0, w, 14.37, 15.35, 0, 0.8); q.box(IRON, 0, w, 15.35, 15.4, -0.03, 0.03); q.box(IRON, -0.03, 0.03, 14.37, i % 2 ? 15.4 : 15.62, -0.03, 0.03); if (i % 2 === 0) q.arc(IRON, 0, 15.62, 0.05, 0.12, -0.015, 0.015, 0, Math.PI * 2, 8); }); }
@@ -1421,6 +1422,7 @@ export function corner20(p: Part, { m }: Place): void {
   f.detail(0.08, () => { for (const y of [5.7, 6.25, 6.8, 7.35, 10.1, 10.65, 11.2]) for (const s of [-1, 1]) f.box('#bfb8aa', s > 0 ? 1.4 : -h, s > 0 ? h : -1.4, y, y + 0.025, 0, 0.004); });
   for (const s of [-1, 1]) bracket(f, m, s * 1.72, 10.9, 12.4, 0, 0.8, 0.36);
   for (const s of [-1, 1]) { pilaster(f, m, s * 3.12, 0.55, 12.5, 21.0, 0, 0.1, 'corinthian'); }
+  sole(p, wall, cx, cz, r, h, 4.41);
   bend(p, f, cx, cz, r, 0, 0.5);
   const ring = (prof: Pt2[], mat: Mat = m) => p.lathe(mat, prof.map(([d, y]): Pt2 => [r + d, y]), cx, cz, 24, -0.998, 0.998);
   ring([[0, 7.95], [0.1, 8.0], [0.12, 8.3], [0.36, 8.5], [0.4, 8.7], [-0.1, 8.76]]); ring([[0, 12.0], [0.06, 12.04], [0.06, 12.2], [0.16, 12.3], [0.18, 12.45], [-0.1, 12.48]]);
@@ -1779,6 +1781,11 @@ export function house4(p: Part, { m }: Place, axes: number[]): void {
   pen(S([[2.84, 0.16], [2.96, 0.84]])); pen(S([[2.95, 0.7], [2.92, 0.16], [3.02, 0.04], [3.2, 0.14]])); pen(S([[2.76, 0.56], [3.16, 0.56]]), 0.06);
   p.ball(blue, [X + 3.5, Y + 0.86, 0.3], [0.11, 0.11, 0.06], 8);
 }
+/** underside of a round corner that stands over the straight walls of the shop */
+function sole(p: Part, m: Mat, cx: number, cz: number, r: number, half: number, y: number): void {
+  const n = 10, at = (k: number): V3 => { const t = ((-1 + (2 * k) / n) * half) / r; return [cx + Math.sin(t) * r, y, cz + Math.cos(t) * r]; }, c: V3 = [cx, y, Math.min(cz, -0.6)];
+  for (let k = 0; k < n; k++) { p.tri(m, c, at(k + 1), at(k), 0.7); p.tri(m, c, at(k), at(k + 1)); }
+}
 /** number 8 on the street: glass over two storeys under a band of steel, hoods on consoles, heavy blocks under the eaves */
 export function house8(p: Part, { m }: Place, axes: number[], alley = false): void {
   for (const x of axes) for (const [y, d] of alley ? [[8.55, 0.34]] : [[8.55, 0.34], [16.05, 0.3], [19.75, 0.26]]) { ledge(p, m, x - 0.82, x + 0.82, 0.05, [[0, y], [0.05, y + 0.05], [d * 0.8, y + 0.16], [d, y + 0.3], [0, y + 0.38]]); for (const s of [-1, 1]) bracket(p, m, x + s * 0.72, y - 0.75, y + 0.02, 0, d * 0.75, 0.17); }
@@ -1795,5 +1802,6 @@ export function corner8(p: Part, o: Place): void {
   band(4.95, 5.55, 0.36); band(9.1, 9.5, 0.3); band(20.35, 20.75, 0.3); band(12.95, 13.2, 0.14);
   f.run([[-h, 0], [h, 0]], [[0, 24.0], [0.08, 24.05], [0.08, 24.5], [0.62, 24.95], [0.62, 25.1], [0.74, 25.2], [0.78, 25.4], [-1.2, 25.5]], m);
   for (let i = 0; i < 9; i++) { const x = -h + 0.35 + (i * (l - 0.7)) / 8; f.box(m, x - 0.12, x + 0.12, 24.45, 24.95, 0.05, 0.5); }
+  sole(p, 'metal#74797c', cx, cz, r, h, 4.21);
   bend(p, f, cx, cz, r, 0, 0.4);
 }
