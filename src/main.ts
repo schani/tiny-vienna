@@ -1,3 +1,4 @@
+import { need } from './need';
 import * as THREE from 'three';
 import { G } from './render/shading';
 import './style.css';
@@ -83,7 +84,7 @@ async function init() {
   // the workers read the files themselves: as text they need no copying
   const names: Record<FileName, string> = { city: 'innere-stadt.json', shops: 'shops.json', streetscape: 'streetscape.json', roads: 'roads-detail.json', meta: 'context-meta.json', facades: 'facades.json', roofs: 'roofs.bin', ridges: 'ridges.json', cover: 'cover.bin', traffic: 'traffic.json', statues: 'statues.json' };
   const files = Object.fromEntries(await Promise.all(Object.entries(names).map(async ([k, f]) => {
-    const file = await fetch(`./data/${f}`).then((r) => (r.ok ? r.blob() : null), () => null);
+    const file = await need(`./data/${f}`).then((r) => (r.ok ? r.blob() : null), () => null);
     loading.add(0.01);
     return [k, file];
   }))) as Files;
@@ -101,7 +102,7 @@ async function init() {
   await breath();
   const [statueRecords, shops, contextMeta, views, ridges, facades, streetscape] = await Promise.all([
     loadStatueRecords(), read<ShopData>('shops', null!), read<ContextMeta>('meta', []),
-    fetch('./data/statue-views.json').then((r) => r.json() as Promise<Record<string, [number, number]>>),
+    need('./data/statue-views.json').then((r) => r.json() as Promise<Record<string, [number, number]>>),
     read<Roofs['ridges']>('ridges', {}), read<Record<string, FacadeRecord>>('facades', {}), read<StreetscapeData | null>('streetscape', null),
     loadTerrain(),
   ]);
