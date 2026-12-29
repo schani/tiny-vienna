@@ -47,7 +47,7 @@ void main() {
   float up = max( d.y, 0.0 );
   // clear air is a deep blue overhead, and whitish only along the roofs
   float blue = ( 1.0 - uNight ) * ( 1.0 - uCover ) * smoothstep( 0.05, 0.3, uTowards.y );
-  vec3 c = mix( mix( gHorizon, gZenith, 0.55 * blue ), mix( gZenith, gZenith * gZenith * vec3( 1.3, 1.25, 1.1 ), 0.75 * blue ), pow( up, mix( 0.5, 0.42, blue ) ) );
+  vec3 c = mix( gHorizon, gZenith, pow( up, mix( 0.5, 0.36, blue ) ) );
   float near = max( dot( d, uTowards ), 0.0 );
   float day = 1.0 - uNight;
   c += uSunColor * ( 0.05 * pow( near, 8.0 ) + 0.16 * pow( near, 90.0 ) ) * day * ( 1.0 - 0.8 * uCover );
@@ -66,6 +66,8 @@ void main() {
     float lit = clamp( ( thick - heap( p + uTowards.xz * 0.09 ) ) * 3.2 + 0.62, 0.0, 1.0 );
     vec3 pale = mix( gHorizon * 0.95 + 0.06 * uSunColor, 0.75 * gHorizon + 0.21 * uSunColor, lit );
     pale = mix( pale, vec3( dot( pale, vec3( 0.33 ) ) ), 0.55 ) * mix( 1.0, 0.8, uCover );
+    // a closed cover has no sunlit heaps, only thinner and thicker places
+    pale = mix( pale, c * ( 0.78 + 0.4 * lit ), smoothstep( 0.6, 1.0, uCover ) );
     c = mix( c, pale, body * smoothstep( 0.015, 0.14, d.y ) * mix( 0.88, 0.7, uNight ) );
   }
   outColor = vec4( c * uPower, 1.0 );

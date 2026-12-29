@@ -508,6 +508,12 @@ vec3 pU = vec3( 0.0 ), pV = vec3( 0.0 );
 }
 pAx = dFdx( vUv ); pAy = dFdy( vUv );
 diffuseColor.rgb *= pave( vUv );
+#ifdef P_STONES
+// dry granite throws back a quarter to a third of the light, with its dirt and joints
+diffuseColor.rgb *= 1.28;
+#elif defined( P_SEALED )
+diffuseColor.rgb *= 0.8;
+#endif
 diffuseColor.rgb *= mix( 0.55, 1.0, pOpen );`;
 const NORMAL = /* glsl */ `
 #if defined( P_STONES ) && NUM_DIR_LIGHTS > 0
@@ -549,6 +555,7 @@ export function laidWith(mat: THREE.MeshStandardMaterial, kind: Kind): THREE.Mes
   if (kind === 'kerb') {
     const uniforms = { pTones: { value: tones(['#b4b0a7', '#a9a59d', '#bbb7ae', '#a39f97', '#b0aca4', '#aba69b', '#9f9c96', '#b7b2a7']) }, pBed: { value: new THREE.Color('#57524a') }, pAge: { value: new THREE.Vector2(1, 0.8) }, ...Object.fromEntries(['pStone', 'pEdge', 'pLay', 'pArc'].map((k) => [k, { value: new THREE.Vector4() }])), pMean: { value: new THREE.Color() } };
     mat.onBeforeCompile = (shader) => hook(uniforms, KERB, shader);
+    mat.userData.mean = new THREE.Color(0.34, 0.325, 0.295);
     mat.defines.P_KERB = '';
     return mat;
   }
@@ -556,6 +563,7 @@ export function laidWith(mat: THREE.MeshStandardMaterial, kind: Kind): THREE.Mes
     const a = ASPHALT[kind as keyof typeof ASPHALT];
     const uniforms = { pTones: { value: tones([a.tone]) }, pBed: { value: new THREE.Color() }, pMean: { value: new THREE.Color() }, pStone: { value: new THREE.Vector4() }, pEdge: { value: new THREE.Vector4() }, pLay: { value: new THREE.Vector4() }, pArc: { value: new THREE.Vector4(...a.patch, a.cracks, 0) }, pAge: { value: new THREE.Vector2(...a.age) } };
     mat.onBeforeCompile = (shader) => hook(uniforms, SEALED, shader);
+    mat.userData.mean = new THREE.Color(a.tone).multiplyScalar(0.72);
     mat.defines.P_SEALED = '';
     return mat;
   }
@@ -578,5 +586,7 @@ export function laidWith(mat: THREE.MeshStandardMaterial, kind: Kind): THREE.Mes
   };
   mat.defines.P_STONES = '';
   mat.onBeforeCompile = (shader) => hook(uniforms, STONES, shader);
+  // how bright it is on the whole, for the light it throws back at the houses
+  mat.userData.mean = uniforms.pMean.value.clone().multiplyScalar(1.1);
   return mat;
 }

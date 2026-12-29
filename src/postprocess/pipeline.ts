@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { request } from '../render/programs';
+import { NOOK_AT, Nooks } from './nooks';
 
 /** What the last pass has to know about the moment. */
 export interface Mood {
@@ -159,6 +160,8 @@ export class Pipeline {
   private smoothMat: THREE.ShaderMaterial;
   private readonly probeMat: THREE.ShaderMaterial;
   private readonly probe = new THREE.WebGLRenderTarget(PROBE, PROBE, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+  /** the shade in corners and under things */
+  private readonly nooks = new Nooks();
   private readonly meterMat: THREE.ShaderMaterial;
   private readonly meter = new THREE.WebGLRenderTarget(METER, METER, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
   private readonly metered = new Uint8Array(METER * METER * 4);
@@ -175,6 +178,7 @@ export class Pipeline {
     this.postMat = new THREE.ShaderMaterial({
       ...over,
       uniforms: {
+        ...this.nooks.uniforms,
         tColor: { value: null },
         tDepth: { value: null },
         tNormal: { value: null },
@@ -256,8 +260,25 @@ export class Pipeline {
           return dot(c, vec3(0.299, 0.587, 0.114));
         }
 
+        /**
+         * AgX by Troy Sobotka, in Benjamin Wrensch's short form: bright things turn pale and keep their drawing, as on film.
+         * Slope and power at its end are fitted to photographs of these streets.
+         */
+        vec3 agx(vec3 c) {
+          const mat3 IN = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104);
+          const mat3 OUT = mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438, -0.0980208811401368, 1.15190312990417, -0.0980434501171241, -0.0990297440797205, -0.0989611768448433, 1.15107367264116);
+          vec3 v = (clamp(log2(max(IN * c, vec3(1e-10))), -12.47393, 4.026069) + 12.47393) / 16.5, v2 = v * v, v4 = v2 * v2;
+          v = 15.5 * v4 * v2 - 40.14 * v4 * v + 31.96 * v4 - 6.868 * v2 * v + 0.4298 * v2 + 0.1191 * v - 0.00232;
+          v = pow(max(v * 1.2, vec3(0.0)), vec3(1.45));
+          v = mix(vec3(dot(v, vec3(0.2126, 0.7152, 0.0722))), v, 1.25);
+          return clamp(OUT * v, 0.0, 1.0);
+        }
+
+        // the church has been lit and exposed for a curve of its own
         vec3 tonemapColor(vec3 hdr) {
-          return linearToSRGB(acesFilm(hdr * (1.12 * uExposure)));
+          if (uInside >= 1.0) return linearToSRGB(acesFilm(hdr * (1.12 * uExposure)));
+          vec3 c = agx(hdr * uExposure);
+          return uInside > 0.0 ? mix(c, linearToSRGB(acesFilm(hdr * (1.12 * uExposure))), uInside) : c;
         }
 
         struct Pixel {
@@ -284,11 +305,17 @@ export class Pipeline {
           o.gloss = 1.0 - n.a;
           return o;
         }
+        /** light that comes from all around is weaker in corners; alpha: the share of light that comes straight */
+        float nook = 1.0;
+        vec3 lightAt(ivec2 p) {
+          vec4 c = texelFetch(tColor, p, 0);
+          return c.rgb * mix(nook, 1.0, clamp(c.a, 0.0, 1.0));
+        }
         vec3 colorAt(ivec2 p) {
           p = clamp(p, ivec2(0), ivec2(uResolution) - 1) * uSamples;
           vec3 c = vec3(0.0);
           for (int y = 0; y < uSamples; y++)
-            for (int x = 0; x < uSamples; x++) c += tonemapColor(texelFetch(tColor, p + ivec2(x, y), 0).rgb);
+            for (int x = 0; x < uSamples; x++) c += tonemapColor(lightAt(p + ivec2(x, y)));
           return c / float(uSamples * uSamples);
         }
         float depthAt(ivec2 p) {
@@ -329,6 +356,7 @@ export class Pipeline {
         }
 
         float metres(float d) { return uReach.x * uReach.y / (uReach.y - d * (uReach.y - uReach.x)); }
+${NOOK_AT}
         /** the same from eye height: follows the ray that wet ground throws back */
         vec3 mirrorAhead(vec2 at, float depth, float ripple) {
           vec4 h = uWorld * vec4(vec3(at / uResolution, depth) * 2.0 - 1.0, 1.0);
@@ -381,7 +409,7 @@ export class Pipeline {
             vec3 n = normalize(texelFetch(tNormal, i * uSamples, 0).rgb * 2.0 - 1.0);
             if (dot(n, p.normal) > 0.94 || off > 0.35 * radius) continue;
             edge = true;
-            vec3 c = tonemapColor(texelFetch(tColor, i * uSamples, 0).rgb);
+            vec3 c = tonemapColor(lightAt(i * uSamples));
             // another paint is no other light
             vec3 tint = abs(c / max(luma(c), 0.01) - col / mine);
             float ratio = luma(c) / mine;
@@ -403,6 +431,10 @@ export class Pipeline {
           ivec2 at = ivec2(floor(place));
           vec2 css = place / uRatio;
           Pixel pC = pixel(at);
+          if (pC.depth < 0.99999 && uInside < 0.5) {
+            float far = uFoot > 0.5 ? metres(pC.depth) : pC.depth * 4000.0 - 2220.0;
+            nook = nookAt(vUv, far, uFoot > 0.5 ? 0.02 + 0.015 * far : 0.25);
+          }
           vec3 raw = colorAt(at);
           vec3 col = raw;
           // the church has real edges, and gets its pictures smoothed over time
@@ -543,9 +575,11 @@ export class Pipeline {
           }
 
           // Grade
-          col = clamp(col * uGain + uLift * (1.0 - col), 0.0, 1.0);
-          col = mix(vec3(luma(col)), col, uSaturation);
-          col = clamp((col - 0.5) * uContrast + 0.5, 0.0, 1.0);
+          // by day light and film do it all
+          float graded = max(uInside, uNightFactor);
+          col = clamp(col * uGain + uLift * (1.0 - col) * graded, 0.0, 1.0);
+          col = mix(vec3(luma(col)), col, mix(1.0, uSaturation, graded));
+          col = clamp((col - 0.5) * mix(1.0, uContrast, graded) + 0.5, 0.0, 1.0);
 
           vec2 vigUv = vUv * 2.0 - 1.0;
           col *= 1.0 - dot(vigUv, vigUv) * 0.042;
@@ -592,6 +626,8 @@ export class Pipeline {
     u.uMetres.value = metres / h;
     u.uPan.value.set((pan.x / css) % 4096, (pan.y / css) % 4096);
     u.uTime.value = time;
+    const half = metres / 2;
+    this.nooks.view([(half * this.grid.w) / h, half], null);
   }
 
   /** world to screen in the last frame on foot */
@@ -617,6 +653,7 @@ export class Pipeline {
     u.uReach.value.set(camera.near, camera.far);
     u.uLens.value.set(1 / camera.projectionMatrix.elements[0], 1 / camera.projectionMatrix.elements[5]);
     u.uZenith.value.copy(zenith);
+    this.nooks.view([u.uLens.value.x, u.uLens.value.y], [camera.near, camera.far]);
     // rain and snow stay behind when one looks round
     const css = this.grid.h / this.grid.ratio / THREE.MathUtils.degToRad(camera.fov);
     u.uPan.value.set((-yaw * css) % 4096, (pitch * css) % 4096);
@@ -668,13 +705,14 @@ export class Pipeline {
     u.uRatio.value = ratio;
     this.smoothMat.uniforms.tPicture.value = this.pictureTarget.texture;
     this.smoothMat.uniforms.uTexel.value.set(1 / w, 1 / h);
+    this.nooks.resize(this.sceneTarget, w, h, samples);
   }
 
   /** asks for the shader programs of the scene and of the passes over it */
   prepare(scene: THREE.Scene, camera: THREE.Camera, part: THREE.Object3D = scene) {
     request(this.renderer, scene, camera, this.sceneTarget, true, part);
     if (part !== scene) return;
-    for (const [mat, target] of [[this.postMat, this.pictureTarget], [this.probeMat, this.probe], [this.meterMat, this.meter], [this.smoothMat, null]] as const) {
+    for (const [mat, target] of [[this.postMat, this.pictureTarget], [this.probeMat, this.probe], [this.meterMat, this.meter], [this.smoothMat, null], ...this.nooks.passes] as const) {
       this.quad.material = mat;
       request(this.renderer, this.postScene, this.postCamera, target);
     }
@@ -721,6 +759,13 @@ export class Pipeline {
   /** `draw` paints the scene into the target it gets */
   render(draw: (target: THREE.WebGLRenderTarget) => void) {
     draw(this.sceneTarget);
+
+    if (this.postMat.uniforms.uInside.value < 0.5)
+      this.nooks.draw((mat, target) => {
+        this.quad.material = mat;
+        this.renderer.setRenderTarget(target);
+        this.renderer.render(this.postScene, this.postCamera);
+      });
 
     this.quad.material = this.postMat;
     this.renderer.setRenderTarget(this.pictureTarget);

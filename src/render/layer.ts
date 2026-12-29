@@ -369,13 +369,16 @@ void main() {
     // the picture's own view may be an older one
     normal.rgb = mat3( uView ) * ( ( normal.rgb * 2.0 - 1.0 ) * uLook ) * 0.5 + 0.5;
   }
-  if ( sunPart.r + sunPart.g + sunPart.b > 0.0 ) {
-    color *= 1.0 - sunPart * ( 1.0 - gCloud( w.xz ) * shade( w ) );
+  float straight = ( sunPart.r + sunPart.g + sunPart.b ) / 3.0;
+  if ( straight > 0.0 ) {
+    float left = gCloud( w.xz ) * shade( w );
+    color *= 1.0 - sunPart * ( 1.0 - left );
+    straight *= left / max( 1.0 - straight * ( 1.0 - left ), 1e-3 );
   }
   float away = depth * 4000.0 - 1500.0;
   float fog = 1.0 - exp( - uFogDensity * uFogDensity * away * away );
   fog = max( fog, gHaze * smoothstep( - 350.0, 900.0, away - 720.0 ) );
-  outColor = vec4( mix( color, uFogColor, fog ), 1.0 );
+  outColor = vec4( mix( color, uFogColor, fog ), 1.0 - ( 1.0 - straight ) * ( 1.0 - fog ) );
   outNormal = normal;
   gl_FragDepth = depth;
 }`,

@@ -44,6 +44,10 @@ export interface Look {
   background: THREE.Color;
   sun: THREE.Color;
   sunPower: number;
+  /** the sun as the church gets it, whose windows and exposure were set for a paler one */
+  churchSun: number;
+  churchZenith: THREE.Color;
+  churchHorizon: THREE.Color;
   skyLight: THREE.Color;
   groundLight: THREE.Color;
   skyPower: number;
@@ -61,17 +65,55 @@ export interface Look {
   saturation: number;
 }
 
-type Raw = { [K in keyof Look]: Look[K] extends number ? number : string };
+type Raw = Omit<{ [K in keyof Look]: Look[K] extends number ? number : string }, 'churchSun' | 'churchZenith' | 'churchHorizon'>;
 
 /** Hand-picked looks by height of the sun in degrees. */
 const KEYS: Array<[number, Raw]> = [
   [-9, { background: '#222e49', sun: '#a9c2ee', sunPower: 0.62, skyLight: '#5b78b0', groundLight: '#3b333a', skyPower: 1.0, zenith: '#1d2c50', horizon: '#46587f', fill: 0.12, windows: 1.65, lamps: 2.6, statues: 0.42, night: 0.85, lift: '#0a1022', gain: '#ffffff', contrast: 1.0, saturation: 1.06 }],
-  [-4, { background: '#465274', sun: '#c9a2a8', sunPower: 0.0, skyLight: '#7d8cc4', groundLight: '#57475a', skyPower: 1.25, zenith: '#33477c', horizon: '#b88a92', fill: 0.16, windows: 1.45, lamps: 2.2, statues: 0.36, night: 0.62, lift: '#0b0d20', gain: '#fff4f0', contrast: 1.0, saturation: 1.08 }],
+  [-4, { background: '#465274', sun: '#c9a2a8', sunPower: 0.0, skyLight: '#7d8cc4', groundLight: '#57475a', skyPower: 1.25, zenith: '#3f5787', horizon: '#b99a9c', fill: 0.16, windows: 1.45, lamps: 2.2, statues: 0.36, night: 0.62, lift: '#0b0d20', gain: '#fff4f0', contrast: 1.0, saturation: 1.08 }],
   [1, { background: '#b89a94', sun: '#ff8a4a', sunPower: 0.9, skyLight: '#b9a9c4', groundLight: '#7d6470', skyPower: 1.3, zenith: '#5f74a8', horizon: '#f0ae84', fill: 0.2, windows: 0.85, lamps: 1.6, statues: 0.16, night: 0.32, lift: '#120a18', gain: '#fff0e2', contrast: 1.02, saturation: 1.08 }],
   [8, { background: '#e5cab0', sun: '#ffae5e', sunPower: 3.6, skyLight: '#c3bcd2', groundLight: '#8d6c6b', skyPower: 1.15, zenith: '#7f97c4', horizon: '#f6cf9f', fill: 0.2, windows: 0.35, lamps: 0.5, statues: 0.06, night: 0.12, lift: '#120a10', gain: '#fff5e6', contrast: 1.07, saturation: 1.12 }],
   [17, { background: '#eadcc6', sun: '#ffe9c8', sunPower: 3.5, skyLight: '#d2dbee', groundLight: '#c4b7a5', skyPower: 1.3, zenith: '#7ea3d4', horizon: '#ece2cc', fill: 0.18, windows: 0.0, lamps: 0.12, statues: 0, night: 0.0, lift: '#0a0808', gain: '#fffdf8', contrast: 1.07, saturation: 1.07 }],
   [32, { background: '#e9e6dd', sun: '#fff5e2', sunPower: 3.35, skyLight: '#d3e1f6', groundLight: '#cdc8c0', skyPower: 1.42, zenith: '#6f9bd6', horizon: '#e9e6da', fill: 0.16, windows: 0.0, lamps: 0.12, statues: 0, night: 0.0, lift: '#060606', gain: '#ffffff', contrast: 1.07, saturation: 1.06 }],
 ];
+
+/**
+ * Daylight as it is measured (IES clear and overcast skies), in thousands of lux: the sun on a surface that faces it, the sky on open ground.
+ * Eyes and cameras adapt to it: `unit` is how many of them make 1 in the picture. Colours of the sky are its luminance (irradiance / pi) in the same units.
+ */
+const clear = (deg: number) => {
+  const up = Math.max(0.002, Math.sin(THREE.MathUtils.degToRad(deg)));
+  return { sun: 125 * Math.exp(-0.26 / up), sky: 1.2 * (0.8 + 15.5 * Math.sqrt(up)) };
+};
+const DAYLIGHT: Array<{ at: number; unit: number; sun: THREE.Color; zenith: THREE.Color; horizon: THREE.Color }> = (
+  [
+    [8, 6, '#ffc78c', [0.075, 0.18, 0.36], [0.66, 0.5, 0.36]],
+    [17, 11.5, '#ffe3bf', [0.055, 0.155, 0.36], [0.45, 0.46, 0.5]],
+    [30, 14.2, '#fff1dc', [0.052, 0.16, 0.38], [0.34, 0.43, 0.56]],
+    [45, 15.4, '#fff5e2', [0.055, 0.17, 0.4], [0.33, 0.43, 0.58]],
+  ] as Array<[number, number, string, [number, number, number], [number, number, number]]>
+).map(([at, unit, sun, zenith, horizon]) => ({ at, unit, sun: new THREE.Color(sun), zenith: new THREE.Color(...zenith), horizon: new THREE.Color(...horizon) }));
+/** under a closed cover: the sky on open ground, in units of the picture, and how bright the cover is there on the whole */
+const COVERED = { rain: 2.5, snow: 2.8, fog: 2.6 };
+
+const luminance = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+const [sunHue, zenithHue, horizonHue] = [new THREE.Color(), new THREE.Color(), new THREE.Color()];
+
+/** puts the measured day in the place of the painted one; dusk and night stay as they are */
+function measured(deg: number, out: Look): void {
+  const share = THREE.MathUtils.smoothstep(deg, 0.5, 8);
+  if (!share) return;
+  const i = Math.max(1, DAYLIGHT.findIndex((k) => k.at > deg)), b = DAYLIGHT[deg >= 45 ? 3 : i], a = DAYLIGHT[deg >= 45 ? 3 : i - 1];
+  const t = a === b ? 0 : THREE.MathUtils.clamp((deg - a.at) / (b.at - a.at), 0, 1);
+  const unit = a.unit + (b.unit - a.unit) * t, { sun, sky } = clear(deg);
+  out.sun.lerp(sunHue.lerpColors(a.sun, b.sun, t), share);
+  out.zenith.lerp(zenithHue.lerpColors(a.zenith, b.zenith, t), share);
+  out.horizon.lerp(horizonHue.lerpColors(a.horizon, b.horizon, t), share);
+  out.sunPower = THREE.MathUtils.lerp(out.sunPower, sun / unit / luminance(out.sun), share);
+  out.skyPower = THREE.MathUtils.lerp(out.skyPower, sky / unit / luminance(out.skyLight), share);
+  // shapes stand out by themselves
+  out.fill *= 1 - share;
+}
 
 const parsed = KEYS.map(([at, raw]) => {
   const look = {} as Record<string, unknown>;
@@ -82,6 +124,7 @@ const parsed = KEYS.map(([at, raw]) => {
 const blank = (): Look => {
   const l = {} as Record<string, unknown>;
   for (const [k, v] of Object.entries(parsed[0].look)) l[k] = v instanceof THREE.Color ? v.clone() : v;
+  Object.assign(l, { churchSun: 0, churchZenith: new THREE.Color(), churchHorizon: new THREE.Color() });
   return l as unknown as Look;
 };
 
@@ -100,20 +143,33 @@ export function lookAt(deg: number, weather: { rain: number; snow: number; fog: 
   if (i === 0) blend(out, parsed[0].look, parsed[0].look, 0);
   else if (i < 0) blend(out, parsed[parsed.length - 1].look, parsed[parsed.length - 1].look, 0);
   else blend(out, parsed[i - 1].look, parsed[i].look, THREE.MathUtils.smoothstep(deg, parsed[i - 1].at, parsed[i].at));
+  out.churchSun = out.sunPower;
+  out.churchZenith.copy(out.zenith);
+  out.churchHorizon.copy(out.horizon);
+  measured(deg, out);
   const grey = Math.min(1, Math.max(weather.rain, weather.snow, weather.fog * 0.9));
   if (grey > 0) {
     const day = 1 - out.night;
     const cloud = new THREE.Color(weather.rain > weather.snow ? '#a3adb9' : '#ced8e6').multiplyScalar(0.1 + 0.9 * day);
-    out.sunPower *= 1 - 0.88 * grey;
-    out.skyPower *= 1 + (weather.snow > weather.rain ? 0.5 : 0.35) * grey * day;
-    for (const c of [out.background, out.horizon, out.zenith]) c.lerp(cloud, (0.9 - 0.3 * out.night) * grey);
-    out.skyLight.lerp(new THREE.Color('#cfdcf0'), 0.8 * grey * day);
+    out.churchSun *= 1 - 0.88 * grey;
+    // no shadows under a closed cover, but at night the picture needs some light from the side
+    out.sunPower *= 1 - (0.97 - 0.09 * out.night) * grey;
+    out.skyLight.lerp(new THREE.Color('#dde4ee'), 0.8 * grey * day);
+    const total = weather.rain + weather.snow + weather.fog, open = (weather.rain * COVERED.rain + weather.snow * COVERED.snow + weather.fog * COVERED.fog) / total;
+    const late = THREE.MathUtils.lerp(0.6, 1, THREE.MathUtils.smoothstep(deg, -4, 12));
+    out.skyPower = THREE.MathUtils.lerp(out.skyPower, (open / luminance(out.skyLight)) * late, grey * day);
+    for (const c of [out.background, out.churchZenith, out.churchHorizon]) c.lerp(cloud, (0.9 - 0.3 * out.night) * grey);
+    // half again as bright overhead as in the middle, half as bright at its foot, as clouds are
+    const pale = cloud.clone().multiplyScalar(((open / Math.PI) * late) / luminance(cloud) / (0.1 + 0.9 * day)).lerp(cloud, out.night);
+    out.zenith.lerp(zenithHue.copy(pale).multiplyScalar(1 + 0.35 * day), (0.9 - 0.3 * out.night) * grey);
+    out.horizon.lerp(horizonHue.copy(pale).multiplyScalar(1 - 0.2 * day), (0.9 - 0.3 * out.night) * grey);
     out.gain.lerp(new THREE.Color('#ffffff'), grey);
     out.lift.multiplyScalar(1 - 0.6 * grey);
     out.saturation *= 1 - 0.14 * grey;
     // lamps come on in gloom
-    out.windows = Math.max(out.windows, 0.5 * grey * day);
-    out.lamps = Math.max(out.lamps, 0.9 * grey * day);
+    const dim = 1 - 0.8 * THREE.MathUtils.smoothstep(deg, 10, 35);
+    out.windows = Math.max(out.windows, 0.5 * grey * day * dim);
+    out.lamps = Math.max(out.lamps, 0.9 * grey * day * dim);
   }
   return out;
 }
