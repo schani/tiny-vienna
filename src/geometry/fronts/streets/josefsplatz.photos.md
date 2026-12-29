@@ -20,10 +20,15 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Stallburg - Vienna.jpg](https://commons.wikimedia.org/wiki/File:Stallburg_-_Vienna.jpg) | MrPanyGoff | CC BY-SA 3.0 |
 | [Stallburg.Josefsplatz.jpg](https://commons.wikimedia.org/wiki/File:Stallburg.Josefsplatz.jpg) | Anna reg | CC BY-SA 3.0 |
 | [Stallburg071029.jpg](https://commons.wikimedia.org/wiki/File:Stallburg071029.jpg) | Extrawurst | CC BY-SA 3.0 |
+| [Stallburggasse 4.jpg](https://commons.wikimedia.org/wiki/File:Stallburggasse_4.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
+| [Vienna buildings 07.JPG](https://commons.wikimedia.org/wiki/File:Vienna_buildings_07.JPG) | Хомелка | CC BY-SA 3.0 |
+| [Vienna buildings 09.JPG](https://commons.wikimedia.org/wiki/File:Vienna_buildings_09.JPG) | Хомелка | CC BY-SA 3.0 |
 | [Vienna buildings 10.JPG](https://commons.wikimedia.org/wiki/File:Vienna_buildings_10.JPG) | Хомелка | CC BY-SA 3.0 |
 | [Wien - Josefplatz - View SE along Hofburg 'Hofbibliothek' towards Hofburg 'Augustinertrakt'.jpg](https://commons.wikimedia.org/wiki/File:Wien_-_Josefplatz_-_View_SE_along_Hofburg_%27Hofbibliothek%27_towards_Hofburg_%27Augustinertrakt%27.jpg) | Txllxt TxllxT | CC BY-SA 4.0 |
 | [Wien 01 Reitschulgasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Reitschulgasse_a.jpg) | Gugerell | CC0 |
+| [Wien-Innenstadt, Haus Stallburggasse 4.JPG](https://commons.wikimedia.org/wiki/File:Wien-Innenstadt,_Haus_Stallburggasse_4.JPG) | Dguendel | CC BY 4.0 |
 | [Wien-Innenstadt, die Reitschulgasse und Turm der Michaelerkirche.JPG](https://commons.wikimedia.org/wiki/File:Wien-Innenstadt,_die_Reitschulgasse_und_Turm_der_Michaelerkirche.JPG) | Dguendel | CC BY 4.0 |
 | [Вена. ул. Райшульгассе (Reitschulgasse) - panoramio.jpg](https://commons.wikimedia.org/wiki/File:%D0%92%D0%B5%D0%BD%D0%B0._%D1%83%D0%BB._%D0%A0%D0%B0%D0%B9%D1%88%D1%83%D0%BB%D1%8C%D0%B3%D0%B0%D1%81%D1%81%D0%B5_(Reitschulgasse)_-_panoramio.jpg) | tiger rus | CC BY 3.0 |
+| [Panoramax 37279616-af28-4062-a7d2-b99a73fb9e55](https://api.panoramax.xyz/?pic=37279616-af28-4062-a7d2-b99a73fb9e55) | the contributor named on the page | CC BY-SA 4.0 |
 | [Panoramax 42dcdbff-52a4-400c-986a-893edd175b47](https://api.panoramax.xyz/?pic=42dcdbff-52a4-400c-986a-893edd175b47) | the contributor named on the page | CC BY-SA 4.0 |
 | [Panoramax 575d25c3-cc41-4275-8b37-3d2740e1e88b](https://api.panoramax.xyz/?pic=575d25c3-cc41-4275-8b37-3d2740e1e88b) | the contributor named on the page | CC BY-SA 4.0 |

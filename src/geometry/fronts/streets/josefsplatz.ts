@@ -143,8 +143,8 @@ const FRIES11: FrontPlan = {
 };
 
 const FRIES11A: FrontPlan = {
-  house: 'r1541402', photos: ['commons:Bräunerstraße 24.JPG'], ...fries(), lines: [{ edges: [7], n: 7, pad: [1.7, 1.7] }],
-  members: [...friesBelts, ...set('josefsplatzFries11a', 0, 0, [-1]), ...set('josefsplatzFriesSill', 0, 10.05, up(7))],
+  house: 'r1541402', photos: ['commons:Bräunerstraße 24.JPG', 'commons:Vienna buildings 09.JPG'], ...fries(), lines: [{ edges: [7], n: 6, pad: [1.97, 1.97] }],
+  members: [...friesBelts, ...set('josefsplatzFries11a', 0, 0, [-1]), ...set('josefsplatzFriesSill', 0, 10.05, up(6))],
 };
 
 // ---------------------------------------------------------------- college of the Barnabites at the Habsburgergasse, one front over two records
@@ -170,7 +170,68 @@ const college = (house: string, photo: string, edge: number, at: number[], porta
 const COLLEGE = college('w107974070', 'pmx:42dcdbff-52a4-400c-986a-893edd175b47', 7, own.COLLEGE.south, 1, 'josefsplatzCollege');
 const COLLEGENORTH = college('w107974063', 'pmx:575d25c3-cc41-4275-8b37-3d2740e1e88b', 4, own.COLLEGE.north, 4, 'josefsplatzCollegeNorth');
 
-export const fronts: FrontPlan[] = [REDOUTE, AUGUSTINER, STALLBURG, MICHAELER, FRIES11, FRIES11A, COLLEGE, COLLEGENORTH];
+// ---------------------------------------------------------------- Palais Attems-Gilleis
+
+const A = own.ATTEMS;
+const [HABS, STALL, BRAEU] = [23.87, 42.65, 33.2];
+/** window axes: Habsburgergasse with an oriel at its end; Stallburggasse with a wide axis in each pavilion and twelve between them; Bräunerstraße */
+const attems = { habs: [...up(7).map((k) => 2.07 + 2.83 * k), 21.45].map((x) => x / HABS), stall: [3.05, ...up(12).map((k) => 6.7 + 2.655 * k), STALL - 3.05].map((x) => x / STALL), braeu: [3.05, ...up(10).map((k) => 6.7 + 2.72 * k)].map((x) => x / BRAEU) };
+/** wide windows of the mezzanine, one under each pair of axes */
+const mezz: Array<Partial<FrontRow>> = [
+  { at: [...attems.habs.slice(0, 5), 17.6 / HABS, 21.45 / HABS], w: 2.6, parts: 3, sash: [3, 2], bays: Object.fromEntries(up(5).map((k) => [k, { w: 1.2, parts: 1, sash: [2, 2] as [number, number] }])) },
+  { at: [3.05, ...up(6).map((k) => 8.03 + 5.31 * k), STALL - 3.05].map((x) => x / STALL), w: 3.75, parts: 3, sash: [6, 2] },
+  { w: 2.4, sash: [3, 2] },
+  { at: [3.05, ...up(5).map((k) => 8.06 + 5.44 * k)].map((x) => x / BRAEU), w: 3.75, parts: 3, sash: [6, 2] },
+];
+const inner = up(12).map((k) => k + 1);
+/** axes of a line in a pavilion, between them, and where an oriel takes the window */
+const sides: Array<{ line: number; pavilions: number[]; plain: number[]; oriel?: number }> = [
+  { line: 0, pavilions: [], plain: up(7), oriel: 7 }, { line: 1, pavilions: [0, 13], plain: inner }, { line: 2, pavilions: [], plain: [], oriel: 0 }, { line: 3, pavilions: [0], plain: up(10).map((k) => k + 1) },
+];
+const storeys = ([first, second, third, top]: Array<Partial<FrontRow>>): FrontRow[] => [
+  { y: [8.35, 13], w: 1.35, lo: 9.6, hi: 11.8, frame: 0.17, sill: false, face: 'bands', course: 0.47, sash: [2, 2], ...first },
+  { y: [13, 16.7], w: 1.16, lo: 13.6, hi: 15.66, arch: true, frame: 0.2, face: 'bands', course: 0.47, sash: [2, 2], ...second },
+  { y: [16.7, 20], w: 1.16, lo: 17.5, hi: 19.3, frame: 0.17, sill: false, face: 'bands', course: 0.47, sash: [2, 2], ...third },
+  { y: [20, 24.7], w: 1.14, lo: 21.35, hi: 23.05, frame: 0.13, sash: [2, 2], ...top },
+];
+const pavilion = (line: number, k: number, at: number[], groups: number[]): FrontMember[] => [
+  { is: 'pilaster', at, w: 0.86, y: [9.5, 12.66], d: 0.1, order: 'plain', line }, { is: 'pilaster', at, w: 0.94, y: [13.32, 14.2], d: 0.26, order: 'plain', line }, { is: 'pilaster', at, w: 0.84, y: [14.2, 19.72], d: 0.16, order: 'corinthian', line },
+  ...set('josefsplatzAttemsArch', line, 11.85, [k]), ...set('josefsplatzAttemsGroup', line, 20.65, groups),
+];
+const ATTEMSPALAIS: FrontPlan = {
+  house: 'r2480163', photos: ['commons:Stallburggasse 4.jpg', 'commons:Wien-Innenstadt, Haus Stallburggasse 4.JPG', 'commons:Vienna buildings 07.JPG', 'pmx:37279616-af28-4062-a7d2-b99a73fb9e55', 'habsburgergasse/furn-1.jpg'],
+  shop: 5, top: 24.7, clear: 24.9, wall: A.wall, trim: A.trim, rough: A.rough, sashes: A.sash,
+  lines: [
+    { edges: [22], at: attems.habs }, { edges: [21, 20, 19, 18, 17, 16], at: attems.stall, out: [[-1, 0.46, 0.14], [12.54, 14, 0.14]] }, { edges: [15], at: [0.5] }, { edges: [14, 13], at: attems.braeu, out: [[-1, 0.46, 0.14]] },
+  ],
+  rows: [
+    ...mezz.map((r, l): FrontRow => ({ y: [5, 8.35], lo: 5.5, hi: 7.6, post: 0.16, frame: 0, sill: false, face: 'bands', course: 0.52, ...r, lines: [l] })),
+    ...sides.flatMap(({ line, pavilions, oriel }) => {
+      const bays = (w: number) => ({ lines: [line], bays: { ...Object.fromEntries(pavilions.map((k) => [k, { w }])), ...(oriel === undefined ? {} : { [oriel]: null }) } });
+      return storeys([bays(1.75), bays(1.3), bays(1.3), { lines: [line], bays: Object.fromEntries(pavilions.map((k) => [k, { w: 1.3 }])) }]);
+    }),
+  ],
+  members: [
+    { is: 'cornice', y: [7.75, 8.5], d: 0.72, under: 'corbels', step: 1 }, { is: 'belt', y: [9.28, 9.5], d: 0.18 },
+    { is: 'belt', y: [12.68, 13.32], d: 0.4 }, { is: 'cornice', y: [19.75, 20.6], d: 0.55, under: 'teeth' },
+    { is: 'cornice', y: [23.6, 24.7], d: 0.82, under: 'blocks', step: 0.9, roof: 'metal#6f7674' },
+    ...sides.flatMap(({ line, pavilions, plain, oriel }) => {
+      const all = [...pavilions, ...plain];
+      return [
+        ...set('josefsplatzAttemsHead', line, 11.8, plain), ...set('josefsplatzAttemsHood', line, 15.66, all), ...set('josefsplatzAttemsSill', line, 17.5, all),
+        ...set('josefsplatzAttemsTop', line, 23.05, oriel === undefined ? plain : [...plain, oriel]), ...set('josefsplatzAttemsTopOut', line, 23.05, pavilions), ...set('josefsplatzAttemsPanel', line, 22.6, plain.slice(1).map((k) => k - 0.5)),
+        ...(oriel === undefined ? [] : set('josefsplatzAttemsBay', line, 0, [oriel])),
+      ];
+    }),
+    ...pavilion(1, 0, [-0.8, -0.42, 0.33, 0.68], [-0.6, 0.52]), ...pavilion(1, 13, [12.32, 12.67, 13.42, 13.8], [12.48, 13.6]), ...pavilion(3, 0, [-0.8, -0.42, 0.33, 0.68], [-0.6, 0.52]),
+    { is: 'pilaster', at: [4.5, 5.5, 6.5, 7.5, 8.5], w: 0.8, y: [13.32, 14.2], d: 0.24, order: 'plain', line: 1 }, { is: 'pilaster', at: [4.5, 5.5, 6.5, 7.5, 8.5], w: 0.72, y: [14.2, 19.72], d: 0.15, order: 'corinthian', line: 1 },
+    { is: 'balcony', at: [6.5], w: 10.6, y: 9.5, d: 1.15, rail: 'scroll', drop: 0.16, step: 99, line: 1 }, ...set('josefsplatzAttemsUnder', 1, 9.3, [6.5]),
+    { is: 'balcony', at: [6.5], w: 5.4, y: 13.4, d: 1.05, rail: 'scroll', drop: 0.16, step: 99, line: 1 }, ...set('josefsplatzAttemsUnderSmall', 1, 13.2, [6.5]),
+    ...set('josefsplatzAttemsCrown', 1, 24.7, [6.5]), ...set('josefsplatzAttemsTurretLeft', 1, 24.72, [-1]), ...set('josefsplatzAttemsTurretRight', 1, 24.72, [-1]),
+  ],
+};
+
+export const fronts: FrontPlan[] = [REDOUTE, AUGUSTINER, STALLBURG, MICHAELER, FRIES11, FRIES11A, COLLEGE, COLLEGENORTH, ATTEMSPALAIS];
 
 const long = (draw: typeof own.josefsplatzAttic, length: number): Pieces[string] => (p, at) => draw(p, { ...at, x1: length });
 export const pieces: Pieces = {
@@ -185,5 +246,7 @@ export const pieces: Pieces = {
   josefsplatzStrip: own.josefsplatzStrip, josefsplatzStripEnd: (p, at) => own.josefsplatzStrip(p, { ...at, x0: at.x0 - 1.36 }),
   josefsplatzFries3: own.josefsplatzFries3, josefsplatzFries11: own.josefsplatzFries11, josefsplatzFries11a: own.josefsplatzFries11a, josefsplatzFriesSill: own.josefsplatzFriesSill, josefsplatzRoundSign: own.josefsplatzRoundSign,
   josefsplatzCollege: own.josefsplatzCollege, josefsplatzCollegeNorth: own.josefsplatzCollegeNorth, josefsplatzShelf: own.josefsplatzShelf, josefsplatzShelfWide: own.josefsplatzShelfWide,
+  josefsplatzAttemsHead: own.josefsplatzAttemsHead, josefsplatzAttemsHood: own.josefsplatzAttemsHood, josefsplatzAttemsSill: own.josefsplatzAttemsSill, josefsplatzAttemsTop: own.josefsplatzAttemsTop, josefsplatzAttemsTopOut: own.josefsplatzAttemsTopOut, josefsplatzAttemsPanel: own.josefsplatzAttemsPanel,
+  josefsplatzAttemsArch: own.josefsplatzAttemsArch, josefsplatzAttemsCrown: own.josefsplatzAttemsCrown, josefsplatzAttemsTurretLeft: own.josefsplatzAttemsTurretLeft, josefsplatzAttemsTurretRight: own.josefsplatzAttemsTurretRight, josefsplatzAttemsGroup: own.josefsplatzAttemsGroup, josefsplatzAttemsBay: own.josefsplatzAttemsBay, josefsplatzAttemsUnder: own.josefsplatzAttemsUnder, josefsplatzAttemsUnderSmall: own.josefsplatzAttemsUnderSmall,
   josefsplatzUrn: own.josefsplatzUrn, josefsplatzDormer: own.josefsplatzDormer, josefsplatzDormerSmall: own.josefsplatzDormerSmall,
 };
