@@ -315,8 +315,10 @@ void gPhotographed( inout vec3 c, vec2 at, vec3 n, float above, float under ) {
   Scan foul = gScan( S_MOSSY, at * 0.55, ax * 0.55, ay * 0.55, fract( roam.r + 0.4 ) );
   float stain = smoothstep( 1.05, 0.25, dot( foul.tone, vec3( 0.3, 0.55, 0.15 ) ) ), run = smoothstep( 1.12, 0.55, runs.tone.g );
   float grey = dot( c, vec3( 0.3, 0.55, 0.15 ) );
-  c *= mix( vec3( 1.0 ), fine.tone, 0.7 ) * mix( vec3( 1.0 ), mix( vec3( dot( old.tone, vec3( 0.333 ) ) ), old.tone, 0.45 ), 0.18 + 0.34 * gWorn );
-  vec2 slope = gTile + fine.slope * 0.42 + old.slope * ( 0.35 + 0.65 * gWorn );
+  // a coat of paint is even: it hides the mortar's clouds, but not its grain and the waves the float has left. Blotches make it concrete
+  c *= mix( vec3( 1.0 ), fine.tone, 0.4 ) * mix( vec3( 1.0 ), old.tone, 0.05 + 0.2 * gWorn * gWorn + 0.2 * gBack );
+  c *= mix( vec3( 1.0 ), vec3( 1.03, 1.0, 0.95 ), roam.g );
+  vec2 slope = gTile + fine.slope * 0.5 + old.slope * ( 0.2 + 0.4 * gWorn );
   float open = min( fine.open, old.open );
   // Render ages by water: soot stays where it is dry, rain washes it down in runs, the foot is splashed and damp
   float eaves = 40.0;
@@ -331,8 +333,8 @@ void gPhotographed( inout vec3 c, vec2 at, vec3 n, float above, float under ) {
   soot *= 0.12 + gWorn;
   float splash = smoothstep( 0.9, 0.06, above - 0.55 * ( stain - 0.35 ) - 0.3 * ( roam.g - 0.5 ) );
   soot += splash * ( 0.14 + 0.3 * gWorn ) * ( 0.45 + 0.9 * stain );
-  c *= mix( vec3( 1.0 ), vec3( 0.36, 0.335, 0.3 ), clamp( soot, 0.0, 0.8 ) );
-  c = mix( c, vec3( dot( c, vec3( 0.3, 0.55, 0.15 ) ) ), 0.2 * gWorn );
+  c *= mix( vec3( 1.0 ), vec3( 0.39, 0.345, 0.285 ), clamp( soot, 0.0, 0.8 ) );
+  c = mix( c, vec3( dot( c, vec3( 0.3, 0.55, 0.15 ) ) ), 0.07 * gWorn + 0.12 * gBack );
   // damp climbs to an uneven line; green where it never dries
   float wet = smoothstep( 0.4, 0.8, gWorn );
   float tide = 0.4 + 1.5 * smoothstep( 0.35, 0.7, roam.r ) + 1.3 * ( stain - 0.4 ) - above;
@@ -653,8 +655,8 @@ vec3 gEven = normal;
     // lawns drink the rain
     float lawn = smoothstep( 1.04, 1.18, diffuseColor.g / max( 0.01, max( diffuseColor.r, diffuseColor.b ) ) );
     puddle *= 1.0 - lawn;
-    diffuseColor.rgb *= 1.0 - wet * mix( 0.3, 0.5, puddle * up );
-    gGloss = wet * smoothstep( 0.94, 0.99, gN.y ) * smoothstep( 0.8, 0.5, abs( gAbove - 0.1 ) ) * mix( 0.3 - 0.3 * lawn, 1.0, puddle );
+    diffuseColor.rgb *= 1.0 - wet * mix( 0.42, 0.55, puddle * up );
+    gGloss = wet * smoothstep( 0.94, 0.99, gN.y ) * smoothstep( 0.8, 0.5, abs( gAbove - 0.1 ) ) * mix( ( 1.0 - lawn ) * mix( 0.3, 0.62, gClose ), 1.0, puddle );
   }
 #ifndef G_NO_SNOW
   if ( gSnow > 0.0 ) {
