@@ -154,13 +154,38 @@ function lay(tex: THREE.Texture, t: PackedTexture): THREE.Texture {
   return tex;
 }
 
+/** the corners of shapes that many parts of the city have in common */
+const corners = new Map<string, THREE.BufferAttribute>();
+function common(a: PackedAttribute): THREE.BufferAttribute {
+  const { array, size, normalized } = a;
+  if (array.byteLength > 1 << 16) return new THREE.BufferAttribute(array, size, normalized);
+  const bytes = new Uint8Array(array.buffer, array.byteOffset, array.byteLength);
+  let [p, q] = [0x811c9dc5, 0x9e3779b9];
+  for (const v of bytes) {
+    p = Math.imul(p ^ v, 0x01000193);
+    q = Math.imul(q + v, 0x5bd1e995) ^ (q >>> 13);
+  }
+  const key = `${array.constructor.name} ${size} ${normalized} ${array.length} ${p} ${q}`;
+  const known = corners.get(key);
+  if (known) {
+    free(array);
+    return known;
+  }
+  const made = new THREE.BufferAttribute(array, size, normalized);
+  corners.set(key, made);
+  return made;
+}
+
 /** `materials`: by the numbers `pack` gave them */
 export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Material[] } {
   const attribute = (a: PackedAttribute) => (a.per ? new THREE.InstancedBufferAttribute(a.array, a.size, a.normalized, a.per) : new THREE.BufferAttribute(a.array, a.size, a.normalized));
-  const geometries = p.geometries.map((g) => {
+  // only of shapes that stand in many places: no worker takes their arrays away
+  const repeated = new Set(p.meshes.flatMap((m) => (m.instances ? [m.geometry, ...(m.twins ? [m.twins.near, m.twins.far, m.twins.mid] : [])] : [])));
+  for (const m of p.meshes) if (!m.instances) repeated.delete(m.geometry);
+  const geometries = p.geometries.map((g, i) => {
     const geo = new THREE.BufferGeometry();
-    for (const [n, a] of Object.entries(g.attributes)) geo.setAttribute(n, attribute(a));
-    if (g.index) geo.setIndex(attribute(g.index));
+    for (const [n, a] of Object.entries(g.attributes)) geo.setAttribute(n, repeated.has(i) && !a.per ? common(a) : attribute(a));
+    if (g.index) geo.setIndex(repeated.has(i) ? common(g.index) : attribute(g.index));
     geo.groups = g.groups;
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3().fromArray(g.sphere), g.sphere[3]);
     geo.boundingBox = new THREE.Box3(new THREE.Vector3().fromArray(g.box), new THREE.Vector3().fromArray(g.box, 3));

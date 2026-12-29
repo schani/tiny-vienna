@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { breath, due } from './breath';
+import { bufferOf } from './compact';
 import { isConstant } from './programs';
 
 /** bytes in one go, before the city is shown and in one of its frames; and milliseconds in a frame */
@@ -112,7 +113,8 @@ export class Courier {
           await this.rest(t.image.width * t.image.height * 4);
         }
       }
-      if (this.sent.has(mesh.geometry)) continue;
+      // the fine shape of a piece is still to come
+      if (this.sent.has(mesh.geometry) || mesh.userData.piece) continue;
       this.sent.add(mesh.geometry);
       await this.rest(this.draw(mesh));
     }
@@ -124,7 +126,12 @@ export class Courier {
     const blank = Object.assign(Object.create(mesh) as THREE.InstancedMesh, { material: this.plain, children: [], visible: true, frustumCulled: false, castShadow: false });
     if (blank.isInstancedMesh) blank.count = 0;
     // most give up their arrays once those are on the card
-    const bytes = [geometry.index, ...Object.values(geometry.attributes)].reduce((n, a) => n + (a?.array && !isConstant(a) ? a.array.byteLength : 0), 0);
+    let bytes = 0;
+    for (const a of [geometry.index, ...Object.values(geometry.attributes)]) {
+      if (!a || isConstant(a) || this.sent.has(bufferOf(a))) continue;
+      this.sent.add(bufferOf(a));
+      bytes += bufferOf(a).array?.byteLength ?? 0;
+    }
     geometry.setDrawRange(0, 0);
     scene.children = [blank];
     const old = renderer.getRenderTarget();

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { bufferOf, handOver, release, strideOf } from './compact';
+import { free } from './free';
 import { constant, isConstant, showsTexture } from './programs';
 import type { Part, Result, Task, Welded } from './weld';
 
@@ -51,16 +52,55 @@ export function taskFor(mesh: THREE.Mesh, id: number, cell: number, rights: Righ
   };
 }
 
+/** arrays up to this many bytes share a buffer */
+const SMALL = 1 << 16;
+/** Puts the small arrays of several shapes together, those that come and go at the same time: graphics drivers give every buffer 16 kB or more, and there were tens of thousands. */
+export function pool(list: Array<Welded | null>, layouts: Result[]): void {
+  const heaps = new Map<string, { of: THREE.TypedArray; size: number; stride: number; parts: Array<[THREE.TypedArray, { base: number }]>; places: Array<(b: THREE.InterleavedBuffer | THREE.BufferAttribute) => void> }>();
+  const add = (a: THREE.TypedArray, stride: number, place: { base: number }, put: (b: THREE.InterleavedBuffer | THREE.BufferAttribute) => void) => {
+    const key = `${a.constructor.name}${stride}`;
+    const heap = heaps.get(key) ?? { of: a, size: 0, stride, parts: [], places: [] };
+    heaps.set(key, heap);
+    place.base = heap.size;
+    heap.size += a.length;
+    heap.parts.push([a, place]);
+    heap.places.push(put);
+  };
+  list.forEach((w, i) => {
+    if (!w || !w.chunks.length) return;
+    const shared: NonNullable<Welded['shared']> = (w.shared = { buffers: w.arrays.map(() => null), index: null });
+    w.arrays.forEach((a, at) => {
+      if (a.byteLength > SMALL) return;
+      const place = { base: 0 };
+      add(a, layouts[i].layout.find((l) => l.at === at)!.stride, place, (buffer) => void (shared.buffers[at] = { buffer: buffer as THREE.InterleavedBuffer, base: place.base }));
+    });
+    const place = { base: 0 };
+    if (w.index.byteLength <= SMALL) add(w.index, 0, place, (buffer) => void (shared.index = { buffer: buffer as THREE.BufferAttribute, base: place.base }));
+  });
+  for (const { of, size, stride, parts, places } of heaps.values()) {
+    if (parts.length < 2) continue;
+    // two-byte arrays may end between two places divisible by four; strides keep the rest in step
+    const all = new (of.constructor as new (n: number) => THREE.TypedArray)(size);
+    for (const [a, { base }] of parts) {
+      all.set(a, base);
+      free(a);
+    }
+    const buffer = stride ? new THREE.InterleavedBuffer(all, stride) : new THREE.BufferAttribute(all, 1);
+    for (const put of places) put(buffer);
+  }
+}
+
 /** One geometry for each chunk; they share their buffers. `last`: the page lets go of those once the graphics card has them. */
-export function shapesOf({ arrays, index, chunks }: Welded, { layout, constants }: Result, last = true): THREE.BufferGeometry[] {
-  const buffers = arrays.map((array, i) => new THREE.InterleavedBuffer(array, layout.find((l) => l.at === i)!.stride));
-  const numbers = new THREE.BufferAttribute(index, 1);
+export function shapesOf({ arrays, index, chunks, shared }: Welded, { layout, constants }: Result, last = true): THREE.BufferGeometry[] {
+  const buffers = arrays.map((array, i) => shared?.buffers[i]?.buffer ?? new THREE.InterleavedBuffer(array, layout.find((l) => l.at === i)!.stride));
+  const bases = arrays.map((_, i) => shared?.buffers[i]?.base ?? 0);
+  const numbers = shared?.index?.buffer ?? new THREE.BufferAttribute(index, 1), first = shared?.index?.base ?? 0;
   const shapes = chunks.map(({ corner, from, count, box }) => {
     const g = new THREE.BufferGeometry();
-    for (const { name, at, size, stride, offset, normalized } of layout) g.setAttribute(name, new THREE.InterleavedBufferAttribute(buffers[at], size, corner * stride + offset, normalized));
+    for (const { name, at, size, stride, offset, normalized } of layout) g.setAttribute(name, new THREE.InterleavedBufferAttribute(buffers[at], size, bases[at] + corner * stride + offset, normalized));
     for (const { name, value } of constants) g.setAttribute(name, constant(...value));
     g.setIndex(numbers);
-    g.setDrawRange(from, count);
+    g.setDrawRange(first + from, count);
     g.boundingBox = new THREE.Box3(new THREE.Vector3(...box.slice(0, 3)), new THREE.Vector3(...box.slice(3)));
     g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
     return g;

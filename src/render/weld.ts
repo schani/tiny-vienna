@@ -36,6 +36,8 @@ export interface Welded {
   arrays: THREE.TypedArray[];
   index: Uint16Array;
   chunks: Chunk[];
+  /** where its part of shared buffers begins, see `pool` in shapes.ts */
+  shared?: { buffers: Array<{ buffer: THREE.InterleavedBuffer; base: number } | null>; index: { buffer: THREE.BufferAttribute; base: number } | null };
 }
 export interface Result {
   id: number;

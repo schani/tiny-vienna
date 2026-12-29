@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Lod } from '../geometry/mergeStatic';
 import { compact, countUses } from './compact';
-import { isDense, shapesOf, sketch, type Shaper } from './shapes';
+import { isDense, pool, shapesOf, sketch, type Shaper } from './shapes';
 import type { Result, Welded } from './weld';
 import { isConstant, reshape } from './programs';
 
@@ -323,6 +323,8 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       countUses(root);
       const list: THREE.Mesh[] = [];
       root.traverse((o) => (o as THREE.Mesh).isMesh && list.push(o as THREE.Mesh));
+      const results = list.flatMap((m) => (m.userData.shape as Result | undefined) ?? []);
+      pool([...results.map((r) => r.near), ...results.map((r) => r.coarse)], [...results, ...results]);
       for (const mesh of list) {
         if ((mesh as THREE.InstancedMesh).isInstancedMesh) {
           if ((mesh as THREE.InstancedMesh).count && mesh.userData.moves !== 0) flock.push(new Swarm(mesh as THREE.InstancedMesh));
@@ -347,7 +349,9 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       }
     },
     async furnish(piece, fine, send) {
-      const ready = (pieces.get(piece) ?? []).flatMap((s, i) => [[s, made(s, fine[i], s.plan!)] as const]);
+      const own = pieces.get(piece) ?? [];
+      pool(own.map((_, i) => fine[i]), own.map((s) => s.plan!));
+      const ready = own.flatMap((s, i) => [[s, made(s, fine[i], s.plan!)] as const]);
       await send(ready.flatMap(([s, shapes]) => shapes.map((g) => new THREE.Mesh(g, s.mesh.material))));
       arrivals++;
       for (const [s, shapes] of ready) if (!s.near.length) show(s, shapes);
