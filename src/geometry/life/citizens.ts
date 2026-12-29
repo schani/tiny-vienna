@@ -158,11 +158,18 @@ export const citizensReady = (): boolean => people.length > 0;
 export const isHere = (who: number): boolean => here[who - 1] === true;
 
 const ofKind: Record<string, number[]> = { man: [], woman: [], child: [] };
+/** bare shoulders or shorts, and short sleeves or a shirt alone */
+const BARE = ['Female_Adult_03', 'Male_Adult_01'], LIGHT = ['Female_Adult_01', 'Female_Adult_08', 'Female_Adult_13', 'Female_Adult_17', 'Male_Adult_09', 'Male_Adult_11', 'Male_Adult_16', 'Male_Adult_20', 'Business_Male_06', 'Business_Male_07'];
+let indoors: string[] = [];
+/** who stays at home in the season; whoever is dressed from now on is somebody else */
+export function keepWarm(season: string): void {
+  indoors = season === 'winter' ? [...BARE, ...LIGHT] : season === 'autumn' ? BARE : [];
+}
 export interface Guise { /** 1.. */ who: number; dye: number; person: Person }
 /** who somebody is; `r` 0..1 decides; in a costume: a suit whose coat may be dyed */
 export function guise(kind: BodyKind, r: number, suit: boolean, costume = false): Guise | null {
   const all = ofKind[kind === 'lady' ? 'woman' : kind === 'costume' ? 'man' : kind] ?? [];
-  const some = kind === 'child' ? all : all.filter((i) => people[i].name.startsWith('Business') === suit && (!costume || people[i].mean[0] > 0));
+  const some = kind === 'child' ? all : all.filter((i) => people[i].name.startsWith('Business') === suit && (!costume || people[i].mean[0] > 0) && !indoors.includes(people[i].name));
   if (!some.length) return null;
   const x = r * some.length, i = some[Math.min(some.length - 1, Math.floor(x))], f = x % 1;
   // a third as in the photograph

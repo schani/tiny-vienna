@@ -81,6 +81,9 @@ export const deckGrates = (ss: StreetscapeLite) =>
 /** Michaelerplatz 2024 plantings: young trees in raised round beds (r 1.5 m). */
 export const isYoungBedTree = (t: { x: number; z: number }) => t.x > -272 && t.x < -218 && t.z > -236 && t.z < -186;
 
+/** Masts with flags on the pavement of the Josefsplatz, drawn with the front of the Redoute, see fronts/streets/josefsplatz.ts. */
+const MASTS: Pt2[] = [[-247.52, -55.46], [-244.21, -58.02], [-240.9, -60.58]];
+
 /** Rasterise everything a pedestrian must not walk through, plus surface types, heights and the carriageway. */
 export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite[], ss: StreetscapeLite | null, rd: RoadsDetailLite | null, walks: Walks[] = []): WalkGrid {
   const { x0, z0, x1, z1 } = OUTLINE_BOX;
@@ -144,6 +147,7 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
   for (const ring of NEUE_BURG_STEPS) solid(ring);
   for (const t of data.tramLines) grid.stampLine(t, 2.8, TRACK);
   for (const t of data.trees) grid.stampCircle(t.x, t.z, 0.45, BLOCK);
+  for (const [x, z] of MASTS) grid.stampCircle(x, z, 0.6, BLOCK);
   for (const t of data.trees) if (isYoungBedTree(t)) grid.stampCircle(t.x, t.z, 1.8, BLOCK);
   for (const s of statues) {
     const lo = s.lods[0]?.lo ?? [-1, 0, -1], hi = s.lods[0]?.hi ?? [1, 0, 1];

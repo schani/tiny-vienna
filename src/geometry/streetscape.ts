@@ -46,7 +46,8 @@ export interface StreetscapeData {
   tables?: Array<{ x: number; z: number; r: Yaw }>;
   fences?: Array<{ pts: number[]; gates: Array<[number, number, Yaw, string]> }>;
   /** street name plates on walls */
-  signs?: Array<[number, number, Yaw, string]>;
+  /** street plates; the last number raises one over what stands at the usual height, metres */
+  signs?: Array<[number, number, Yaw, string, number?]>;
 }
 
 let loaded: StreetscapeData | null = null;
@@ -1817,7 +1818,7 @@ function buildNamePlates(group: THREE.Group, data: StreetscapeData) {
   if (!signs.length) return;
   const { mat, cell } = namePlates([...new Set(signs.map((s) => s[3]))]);
   const Y = 3.3, W = 0.92, H = 0.303;
-  const xfs = signs.map(([x, z, yaw]): Xf => [x + Math.sin(yaw) * 0.09, gy(x + Math.sin(yaw), z + Math.cos(yaw)) + Y, z + Math.cos(yaw) * 0.09, yaw]);
+  const xfs = signs.map(([x, z, yaw, , more = 0]): Xf => [x + Math.sin(yaw) * 0.09, gy(x + Math.sin(yaw), z + Math.cos(yaw)) + Y + more, z + Math.cos(yaw) * 0.09, yaw]);
   instanced(group, new Kit().pad(W + 0.01, H + 0.01, 0.03, 0.006, '#161c3c'), bodyMat, xfs, false, 'name-plates');
   const faces = signs.map(([, , yaw, name], i) => {
     const g = new THREE.PlaneGeometry(W, H);

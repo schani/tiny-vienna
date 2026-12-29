@@ -107,8 +107,8 @@ export function request(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
     if (!m.isMesh && !(o as THREE.Points).isPoints && !(o as THREE.Line).isLine && !(o as THREE.Sprite).isSprite) return;
     for (const material of Array.isArray(m.material) ? m.material : [m.material]) {
       if (isNew(material, o, target)) waiting.push(() => compile(renderer, twin(o, material), scene, camera, target));
-      const depth = m.customDepthMaterial;
-      if (!shadows || !m.castShadow || !depth) continue;
+      const depth = m.customDepthMaterial ?? DEPTH;
+      if (!shadows || !m.castShadow) continue;
       const side = material.shadowSide ?? (material.side === THREE.FrontSide ? THREE.BackSide : material.side === THREE.BackSide ? THREE.FrontSide : material.side);
       const map = (material as THREE.MeshStandardMaterial).map ?? null;
       const alphaMap = (material as THREE.MeshStandardMaterial).alphaMap ?? null;
@@ -128,6 +128,8 @@ export function request(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
   if (!looking) look(renderer);
 }
 const askedDepth = new Set<string>();
+/** as three draws the shadow of what brings nothing of its own for that */
+const DEPTH = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
 
 /** a mesh of the same kind, alone */
 function twin(o: THREE.Object3D, material: THREE.Material): THREE.Object3D {

@@ -32,7 +32,7 @@ interface Ground {
 }
 
 /** wall that closes the corners of a square opening to a flat arch */
-function flatArch(p: Part, m: Mat, x: number, half: number, top: number, rise: number, z0: number, z1: number): void {
+export function flatArch(p: Part, m: Mat, x: number, half: number, top: number, rise: number, z0: number, z1: number): void {
   const n = 10, r = (half * half + rise * rise) / (2 * rise), at = (i: number): Pt2 => { const u = -half + (2 * half * i) / n; return [x + u, top - r + Math.sqrt(r * r - u * u)]; };
   for (let i = 0; i < n; i++) {
     const [a, b] = [at(i), at(i + 1)];
@@ -906,8 +906,7 @@ export function josefsplatzConvent(p: Part): void {
 export const HUNGARIAN = { wall: '#c1beb4', trim: '#99948a', base: '#a3a8a4', stone: '#8c877c', sash: 'sash#e3e4e0' } as const;
 /** portal between two bent pilasters under the halves of a broken gable. y: pavement */
 export function josefsplatzHungarianGate(p: Part, { x0 }: Place): void {
-  // the wall of the city's outline bends out by a quarter of a metre here, so the gate stands before it
-  stamp(p, 'hungarian', x0, 0, 0.22, (q) => {
+  stamp(p, 'hungarian', x0, 0, 0.01, (q) => {
     const m = HUNGARIAN.stone, R = 1.05, S = 2.55, wood = 'sash#3b332b';
     q.wall(HUNGARIAN.base, -1.85, 1.85, -1, 4.76, [{ x: 0, w: R * 2, lo: -1, hi: S + R, arch: true }], 0.2, 0.2);
     for (const s of [-1, 1]) q.quad(HUNGARIAN.base, ...(s > 0 ? [[1.85, -1, 0.2], [1.85, -1, -0.25], [1.85, 4.76, -0.25], [1.85, 4.76, 0.2]] : [[-1.85, -1, -0.25], [-1.85, -1, 0.2], [-1.85, 4.76, 0.2], [-1.85, 4.76, -0.25]]) as [V3, V3, V3, V3]);

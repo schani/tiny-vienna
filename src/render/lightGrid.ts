@@ -300,13 +300,13 @@ void main() {
   white.needsUpdate = true;
   /** the bare colour of a material; the real ones would each compile a second program just for this picture */
   const flatOf = (m: THREE.Material) => {
-    const { color, map, vertexColors, side, defines, userData } = m as THREE.MeshStandardMaterial;
+    const { color, map, vertexColors, defines, userData } = m as THREE.MeshStandardMaterial;
     map?.updateMatrix();
     // what the shaders make of it later
     const own = (color ?? new THREE.Color(1, 1, 1)).clone(), k = Object.keys(LAID).find((f) => defines && f in defines);
     if (userData.mean) own.multiply(userData.mean as THREE.Color);
     else if (k) own.multiply(LAID[k]);
-    return new THREE.ShaderMaterial({ vertexShader: flatVertex, fragmentShader: flatFragment, uniforms: { tMap: { value: map ?? white }, uMap: { value: map?.matrix ?? new THREE.Matrix3() }, uColor: { value: own } }, vertexColors, side });
+    return new THREE.ShaderMaterial({ vertexShader: flatVertex, fragmentShader: flatFragment, uniforms: { tMap: { value: map ?? white }, uMap: { value: map?.matrix ?? new THREE.Matrix3() }, uColor: { value: own } }, vertexColors, side: THREE.DoubleSide });
   };
 
   /** a few meshes at a time, where they stand */
@@ -567,6 +567,15 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
     request(renderer, stage, camera, roof);
   }
   request(renderer, lampStage, camera, roof);
+  // the four programs of the picture from above, which only live as long as somebody uses them
+  const kinds = new THREE.Scene(), box1 = new THREE.BoxGeometry();
+  box1.setAttribute('color', new THREE.BufferAttribute(new Float32Array(box1.getAttribute('position').count * 3), 3));
+  for (const vertexColors of [false, true]) for (const many of [false, true]) {
+    const m = flatOf(new THREE.MeshBasicMaterial({ vertexColors })), o = many ? new THREE.InstancedMesh(box1, m, 1) : new THREE.Mesh(box1, m);
+    if (many) (o as THREE.InstancedMesh).setColorAt(0, new THREE.Color());
+    kinds.add(o);
+  }
+  request(renderer, kinds, camera, roof);
 
   return {
     setSun,
