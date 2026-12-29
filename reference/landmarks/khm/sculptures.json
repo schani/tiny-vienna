@@ -1,0 +1,967 @@
+[
+ {
+  "id": "athena",
+  "subject": "Pallas Athena standing in a long robe, helmet gilded, a small gilded Victory on one hand, the other arm raised",
+  "sculptor": "Johannes Benk",
+  "x": -622.2,
+  "z": 247.35,
+  "y": 61.3,
+  "yaw": 221.7,
+  "height": 5,
+  "material": "bronze with blue-green patina",
+  "photos": [
+   "athena.jpg",
+   "dome.jpg",
+   "back-middle.jpg"
+  ],
+  "note": "on the lantern of the dome; about as high as Helios opposite"
+ },
+ {
+  "id": "tabernacle-1",
+  "subject": "Seated figure under the small dome, subject not established",
+  "sculptor": "not established",
+  "x": -621.35,
+  "z": 230.72,
+  "y": 34.8,
+  "yaw": 221.7,
+  "height": 3,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "dome.jpg"
+  ],
+  "note": "sits in the open arch of the small dome at this corner"
+ },
+ {
+  "id": "tabernacle-2",
+  "subject": "Seated figure under the small dome, subject not established",
+  "sculptor": "not established",
+  "x": -638.82,
+  "z": 246.3,
+  "y": 34.8,
+  "yaw": 221.7,
+  "height": 3,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "dome.jpg"
+  ],
+  "note": "sits in the open arch of the small dome at this corner"
+ },
+ {
+  "id": "tabernacle-3",
+  "subject": "Seated figure under the small dome, subject not established",
+  "sculptor": "not established",
+  "x": -605.74,
+  "z": 248.22,
+  "y": 34.8,
+  "yaw": 41.7,
+  "height": 3,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "dome.jpg"
+  ],
+  "note": "sits in the open arch of the small dome at this corner"
+ },
+ {
+  "id": "tabernacle-4",
+  "subject": "Seated figure under the small dome, subject not established",
+  "sculptor": "not established",
+  "x": -623.21,
+  "z": 263.8,
+  "y": 34.8,
+  "yaw": 41.7,
+  "height": 3,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "dome.jpg"
+  ],
+  "note": "sits in the open arch of the small dome at this corner"
+ },
+ {
+  "id": "victory-1",
+  "subject": "Winged Victory standing with a wreath, wings half open",
+  "sculptor": "not established",
+  "x": -623.48,
+  "z": 225.45,
+  "y": 28.9,
+  "yaw": 221.7,
+  "height": 3,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "front.jpg"
+  ],
+  "note": "on the pedestals beside the shields of the attic, two on each side of the dedication; the pairs turn a little towards each other"
+ },
+ {
+  "id": "victory-2",
+  "subject": "Winged Victory standing with a wreath, wings half open",
+  "sculptor": "not established",
+  "x": -626.42,
+  "z": 228.07,
+  "y": 28.9,
+  "yaw": 221.7,
+  "height": 3,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "front.jpg"
+  ],
+  "note": "on the pedestals beside the shields of the attic, two on each side of the dedication; the pairs turn a little towards each other"
+ },
+ {
+  "id": "victory-3",
+  "subject": "Winged Victory standing with a wreath, wings half open",
+  "sculptor": "not established",
+  "x": -640.87,
+  "z": 240.96,
+  "y": 28.9,
+  "yaw": 221.7,
+  "height": 3,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "front.jpg"
+  ],
+  "note": "on the pedestals beside the shields of the attic, two on each side of the dedication; the pairs turn a little towards each other"
+ },
+ {
+  "id": "victory-4",
+  "subject": "Winged Victory standing with a wreath, wings half open",
+  "sculptor": "not established",
+  "x": -643.81,
+  "z": 243.58,
+  "y": 28.9,
+  "yaw": 221.7,
+  "height": 3,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "front.jpg"
+  ],
+  "note": "on the pedestals beside the shields of the attic, two on each side of the dedication; the pairs turn a little towards each other"
+ },
+ {
+  "id": "painting",
+  "subject": "Painting, seated woman with companions",
+  "sculptor": "Edmund Hellmer",
+  "x": -624.72,
+  "z": 227.02,
+  "y": 5.0,
+  "yaw": 221.7,
+  "height": 3.1,
+  "material": "pale limestone, warm grey",
+  "photos": [
+   "front.jpg"
+  ],
+  "note": "on the pedestal between the paired rough columns of the ground floor; which of the two stands left is not established"
+ },
+ {
+  "id": "sculpture",
+  "subject": "Sculpture, seated woman with companions",
+  "sculptor": "Johannes Benk",
+  "x": -642.11,
+  "z": 242.53,
+  "y": 5.0,
+  "yaw": 221.7,
+  "height": 3.1,
+  "material": "pale limestone, warm grey",
+  "photos": [
+   "front.jpg"
+  ],
+  "note": "on the pedestal between the paired rough columns of the ground floor; which of the two stands left is not established"
+ },
+ {
+  "id": "back-group-left",
+  "subject": "Seated allegory, subject not established",
+  "sculptor": "not established",
+  "x": -593.72,
+  "z": 296.79,
+  "y": 5.0,
+  "yaw": 41.7,
+  "height": 3.1,
+  "material": "pale limestone, warm grey",
+  "photos": [
+   "back-middle.jpg"
+  ],
+  "note": "on the pedestal between the paired rough columns of the ground floor; hardly visible in the free photos"
+ },
+ {
+  "id": "back-group-right",
+  "subject": "Seated allegory, subject not established",
+  "sculptor": "not established",
+  "x": -576.33,
+  "z": 281.28,
+  "y": 5.0,
+  "yaw": 41.7,
+  "height": 3.1,
+  "material": "pale limestone, warm grey",
+  "photos": [
+   "back-middle.jpg"
+  ],
+  "note": "on the pedestal between the paired rough columns of the ground floor; hardly visible in the free photos"
+ },
+ {
+  "id": "niche-left",
+  "subject": "Standing figure or pair, subject not established",
+  "sculptor": "not established",
+  "x": -624.12,
+  "z": 227.69,
+  "y": 16.3,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone",
+  "photos": [
+   "front.jpg"
+  ],
+  "note": "in the shell niche of the main floor on a round bracket, must stay within 1.3 m width and 2.95 m height"
+ },
+ {
+  "id": "eros-psyche",
+  "subject": "Eros and Psyche",
+  "sculptor": "Johannes Benk",
+  "x": -641.51,
+  "z": 243.2,
+  "y": 16.3,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone",
+  "photos": [
+   "front.jpg"
+  ],
+  "note": "in the shell niche of the main floor on a round bracket, must stay within 1.3 m width and 2.95 m height"
+ },
+ {
+  "id": "back-niche-left",
+  "subject": "Standing figure, subject not established",
+  "sculptor": "not established",
+  "x": -594.31,
+  "z": 296.11,
+  "y": 16.3,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone",
+  "photos": [
+   "back-middle.jpg"
+  ],
+  "note": "in the shell niche of the main floor on a round bracket, must stay within 1.3 m width and 2.95 m height"
+ },
+ {
+  "id": "back-niche-right",
+  "subject": "Standing figure, subject not established",
+  "sculptor": "not established",
+  "x": -576.93,
+  "z": 280.61,
+  "y": 16.3,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone",
+  "photos": [
+   "back-middle.jpg"
+  ],
+  "note": "in the shell niche of the main floor on a round bracket, must stay within 1.3 m width and 2.95 m height"
+ },
+ {
+  "id": "back-corner-niche-1",
+  "subject": "Standing figure, subject not established",
+  "sculptor": "not established",
+  "x": -647.64,
+  "z": 342.2,
+  "y": 16.3,
+  "yaw": 41.7,
+  "height": 2.7,
+  "material": "pale limestone",
+  "photos": [
+   "west.jpg"
+  ],
+  "note": "in the shell niche of the main floor of the corner block"
+ },
+ {
+  "id": "back-corner-niche-2",
+  "subject": "Standing figure, subject not established",
+  "sculptor": "not established",
+  "x": -640.74,
+  "z": 336.05,
+  "y": 16.3,
+  "yaw": 41.7,
+  "height": 2.7,
+  "material": "pale limestone",
+  "photos": [
+   "west.jpg"
+  ],
+  "note": "in the shell niche of the main floor of the corner block"
+ },
+ {
+  "id": "back-corner-niche-3",
+  "subject": "Standing figure, subject not established",
+  "sculptor": "not established",
+  "x": -531.96,
+  "z": 239.03,
+  "y": 16.3,
+  "yaw": 41.7,
+  "height": 2.7,
+  "material": "pale limestone",
+  "photos": [
+   "west.jpg"
+  ],
+  "note": "in the shell niche of the main floor of the corner block"
+ },
+ {
+  "id": "back-corner-niche-4",
+  "subject": "Standing figure, subject not established",
+  "sculptor": "not established",
+  "x": -525.07,
+  "z": 232.88,
+  "y": 16.3,
+  "yaw": 41.7,
+  "height": 2.7,
+  "material": "pale limestone",
+  "photos": [
+   "west.jpg"
+  ],
+  "note": "in the shell niche of the main floor of the corner block"
+ },
+ {
+  "id": "front-corner-niche-1",
+  "subject": "Standing figure, subject not established",
+  "sculptor": "not established",
+  "x": -570.0,
+  "z": 182.5,
+  "y": 16.3,
+  "yaw": 221.7,
+  "height": 2.7,
+  "material": "pale limestone",
+  "photos": [
+   "front.jpg"
+  ],
+  "note": "in the shell niche of the main floor of the corner block"
+ },
+ {
+  "id": "front-corner-niche-2",
+  "subject": "Standing figure, subject not established",
+  "sculptor": "not established",
+  "x": -576.89,
+  "z": 188.65,
+  "y": 16.3,
+  "yaw": 221.7,
+  "height": 2.7,
+  "material": "pale limestone",
+  "photos": [
+   "front.jpg"
+  ],
+  "note": "in the shell niche of the main floor of the corner block"
+ },
+ {
+  "id": "front-corner-niche-3",
+  "subject": "Standing figure, subject not established",
+  "sculptor": "not established",
+  "x": -685.67,
+  "z": 285.67,
+  "y": 16.3,
+  "yaw": 221.7,
+  "height": 2.7,
+  "material": "pale limestone",
+  "photos": [
+   "front.jpg"
+  ],
+  "note": "in the shell niche of the main floor of the corner block"
+ },
+ {
+  "id": "front-corner-niche-4",
+  "subject": "Standing figure, subject not established",
+  "sculptor": "not established",
+  "x": -692.57,
+  "z": 291.82,
+  "y": 16.3,
+  "yaw": 221.7,
+  "height": 2.7,
+  "material": "pale limestone",
+  "photos": [
+   "front.jpg"
+  ],
+  "note": "in the shell niche of the main floor of the corner block"
+ },
+ {
+  "id": "attic-back-01",
+  "subject": "Dioscorides in a toga, left hand raised with a round shell or bowl",
+  "sculptor": "Julius Donáth",
+  "x": -648.26,
+  "z": 343.76,
+  "y": 28.46,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "back-left-statues.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 1 from the left as seen from the street behind, place after the captions of the photos"
+ },
+ {
+  "id": "attic-back-02",
+  "subject": "Athenodorus, bare but for a loincloth, leaning on a block with a carved head",
+  "sculptor": "Julius Donáth",
+  "x": -646.02,
+  "z": 341.76,
+  "y": 28.46,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "back-left-statues.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 2 from the left as seen from the street behind, place after the captions of the photos"
+ },
+ {
+  "id": "attic-back-03",
+  "subject": "Apelles in a cloak, palette in the left hand, brush in the right",
+  "sculptor": "Alois Düll",
+  "x": -641.36,
+  "z": 337.61,
+  "y": 28.46,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "back-left-statues.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 3 from the left as seen from the street behind, place after the captions of the photos"
+ },
+ {
+  "id": "attic-back-04",
+  "subject": "Lysippus in a cloak, chisel in the left hand, a small figure beside him",
+  "sculptor": "Alois Düll",
+  "x": -639.12,
+  "z": 335.61,
+  "y": 28.46,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "back-left-statues.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 4 from the left as seen from the street behind, place after the captions of the photos"
+ },
+ {
+  "id": "attic-back-05",
+  "subject": "Praxiteles, bare chest, a small figure beside him",
+  "sculptor": "Franz Koch",
+  "x": -594.75,
+  "z": 298.58,
+  "y": 28.46,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "praxiteles-skopas.jpg",
+   "back-middle.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 5 from the left as seen from the street behind, place after the captions of the photos"
+ },
+ {
+  "id": "attic-back-06",
+  "subject": "Scopas, bearded in a cloak, arms crossed, a small figure behind him",
+  "sculptor": "Franz Koch",
+  "x": -591.81,
+  "z": 295.96,
+  "y": 28.46,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "praxiteles-skopas.jpg",
+   "back-middle.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 6 from the left as seen from the street behind, place after the captions of the photos"
+ },
+ {
+  "id": "attic-back-07",
+  "subject": "Aristotle in a cloak, one hand raised with a scroll",
+  "sculptor": "Vincenz Pilz",
+  "x": -587.69,
+  "z": 290.54,
+  "y": 28.46,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "aristotle-pythagoras.jpg",
+   "back-middle.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 7 from the left as seen from the street behind, place after the captions of the photos"
+ },
+ {
+  "id": "attic-back-08",
+  "subject": "Pythagoras in a cloak, set square in the hand",
+  "sculptor": "Vincenz Pilz",
+  "x": -583.21,
+  "z": 286.55,
+  "y": 28.46,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "aristotle-pythagoras.jpg",
+   "back-middle.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 8 from the left as seen from the street behind, place after the captions of the photos"
+ },
+ {
+  "id": "attic-back-09",
+  "subject": "Polyclitus, nude, measuring a small statue with dividers",
+  "sculptor": "Vincenz Pilz",
+  "x": -577.36,
+  "z": 283.07,
+  "y": 28.46,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "polyklet-phidias.jpg",
+   "back-middle.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 9 from the left as seen from the street behind, place after the captions of the photos"
+ },
+ {
+  "id": "attic-back-10",
+  "subject": "Phidias, loincloth, hand at the head, the head of Zeus beside him",
+  "sculptor": "Vincenz Pilz",
+  "x": -574.42,
+  "z": 280.45,
+  "y": 28.46,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "polyklet-phidias.jpg",
+   "back-middle.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 10 from the left as seen from the street behind, place after the captions of the photos"
+ },
+ {
+  "id": "attic-back-11",
+  "subject": "Master of ancient or medieval art, name not established",
+  "sculptor": "not established",
+  "x": -532.58,
+  "z": 240.59,
+  "y": 28.46,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "west.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 11 from the left as seen from the street behind"
+ },
+ {
+  "id": "attic-back-12",
+  "subject": "Master of ancient or medieval art, name not established",
+  "sculptor": "not established",
+  "x": -530.34,
+  "z": 238.59,
+  "y": 28.46,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "west.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 12 from the left as seen from the street behind"
+ },
+ {
+  "id": "attic-back-13",
+  "subject": "Master of ancient or medieval art, name not established",
+  "sculptor": "not established",
+  "x": -525.69,
+  "z": 234.44,
+  "y": 28.46,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "west.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 13 from the left as seen from the street behind"
+ },
+ {
+  "id": "attic-back-14",
+  "subject": "Master of ancient or medieval art, name not established",
+  "sculptor": "not established",
+  "x": -523.45,
+  "z": 232.44,
+  "y": 28.46,
+  "yaw": 41.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "west.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; number 14 from the left as seen from the street behind"
+ },
+ {
+  "id": "attic-ring-01",
+  "subject": "Artist, builder or patron of art, name not established",
+  "sculptor": "not established",
+  "x": -537.42,
+  "z": 213.48,
+  "y": 28.46,
+  "yaw": 131.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "south-east.jpg",
+   "isidor.jpg",
+   "bernward.jpg",
+   "roof-bishop.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; Ring side; on this museum stand among others Isidore of Miletus with a model of a dome, Alcuin, Bishop Eligius, Bernward of Hildesheim, William of Sens, Erwin von Steinbach and Dürer, places not established"
+ },
+ {
+  "id": "attic-ring-02",
+  "subject": "Artist, builder or patron of art, name not established",
+  "sculptor": "not established",
+  "x": -538.69,
+  "z": 212.06,
+  "y": 28.46,
+  "yaw": 131.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "south-east.jpg",
+   "isidor.jpg",
+   "bernward.jpg",
+   "roof-bishop.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; Ring side; on this museum stand among others Isidore of Miletus with a model of a dome, Alcuin, Bishop Eligius, Bernward of Hildesheim, William of Sens, Erwin von Steinbach and Dürer, places not established"
+ },
+ {
+  "id": "attic-ring-03",
+  "subject": "Artist, builder or patron of art, name not established",
+  "sculptor": "not established",
+  "x": -542.71,
+  "z": 207.55,
+  "y": 28.46,
+  "yaw": 131.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "south-east.jpg",
+   "isidor.jpg",
+   "bernward.jpg",
+   "roof-bishop.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; Ring side; on this museum stand among others Isidore of Miletus with a model of a dome, Alcuin, Bishop Eligius, Bernward of Hildesheim, William of Sens, Erwin von Steinbach and Dürer, places not established"
+ },
+ {
+  "id": "attic-ring-04",
+  "subject": "Artist, builder or patron of art, name not established",
+  "sculptor": "not established",
+  "x": -546.84,
+  "z": 202.92,
+  "y": 28.46,
+  "yaw": 131.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "south-east.jpg",
+   "isidor.jpg",
+   "bernward.jpg",
+   "roof-bishop.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; Ring side; on this museum stand among others Isidore of Miletus with a model of a dome, Alcuin, Bishop Eligius, Bernward of Hildesheim, William of Sens, Erwin von Steinbach and Dürer, places not established"
+ },
+ {
+  "id": "attic-ring-05",
+  "subject": "Artist, builder or patron of art, name not established",
+  "sculptor": "not established",
+  "x": -550.87,
+  "z": 198.41,
+  "y": 28.46,
+  "yaw": 131.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "south-east.jpg",
+   "isidor.jpg",
+   "bernward.jpg",
+   "roof-bishop.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; Ring side; on this museum stand among others Isidore of Miletus with a model of a dome, Alcuin, Bishop Eligius, Bernward of Hildesheim, William of Sens, Erwin von Steinbach and Dürer, places not established"
+ },
+ {
+  "id": "attic-ring-06",
+  "subject": "Artist, builder or patron of art, name not established",
+  "sculptor": "not established",
+  "x": -552.13,
+  "z": 196.99,
+  "y": 28.46,
+  "yaw": 131.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "south-east.jpg",
+   "isidor.jpg",
+   "bernward.jpg",
+   "roof-bishop.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; Ring side; on this museum stand among others Isidore of Miletus with a model of a dome, Alcuin, Bishop Eligius, Bernward of Hildesheim, William of Sens, Erwin von Steinbach and Dürer, places not established"
+ },
+ {
+  "id": "attic-entrance-07",
+  "subject": "Artist, builder or patron of art, name not established",
+  "sculptor": "not established",
+  "x": -569.38,
+  "z": 180.95,
+  "y": 28.46,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "front.jpg",
+   "isidor.jpg",
+   "bernward.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; entrance side; on this museum stand among others Isidore of Miletus with a model of a dome, Alcuin, Bishop Eligius, Bernward of Hildesheim, William of Sens, Erwin von Steinbach and Dürer, places not established"
+ },
+ {
+  "id": "attic-entrance-08",
+  "subject": "Artist, builder or patron of art, name not established",
+  "sculptor": "not established",
+  "x": -571.62,
+  "z": 182.94,
+  "y": 28.46,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "front.jpg",
+   "isidor.jpg",
+   "bernward.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; entrance side; on this museum stand among others Isidore of Miletus with a model of a dome, Alcuin, Bishop Eligius, Bernward of Hildesheim, William of Sens, Erwin von Steinbach and Dürer, places not established"
+ },
+ {
+  "id": "attic-entrance-09",
+  "subject": "Artist, builder or patron of art, name not established",
+  "sculptor": "not established",
+  "x": -576.27,
+  "z": 187.1,
+  "y": 28.46,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "front.jpg",
+   "isidor.jpg",
+   "bernward.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; entrance side; on this museum stand among others Isidore of Miletus with a model of a dome, Alcuin, Bishop Eligius, Bernward of Hildesheim, William of Sens, Erwin von Steinbach and Dürer, places not established"
+ },
+ {
+  "id": "attic-entrance-10",
+  "subject": "Artist, builder or patron of art, name not established",
+  "sculptor": "not established",
+  "x": -578.51,
+  "z": 189.09,
+  "y": 28.46,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "front.jpg",
+   "isidor.jpg",
+   "bernward.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; entrance side; on this museum stand among others Isidore of Miletus with a model of a dome, Alcuin, Bishop Eligius, Bernward of Hildesheim, William of Sens, Erwin von Steinbach and Dürer, places not established"
+ },
+ {
+  "id": "attic-entrance-11",
+  "subject": "Artist, builder or patron of art, name not established",
+  "sculptor": "not established",
+  "x": -685.05,
+  "z": 284.12,
+  "y": 28.46,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "front.jpg",
+   "isidor.jpg",
+   "bernward.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; entrance side; on this museum stand among others Isidore of Miletus with a model of a dome, Alcuin, Bishop Eligius, Bernward of Hildesheim, William of Sens, Erwin von Steinbach and Dürer, places not established"
+ },
+ {
+  "id": "attic-entrance-12",
+  "subject": "Artist, builder or patron of art, name not established",
+  "sculptor": "not established",
+  "x": -687.29,
+  "z": 286.11,
+  "y": 28.46,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "front.jpg",
+   "isidor.jpg",
+   "bernward.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; entrance side; on this museum stand among others Isidore of Miletus with a model of a dome, Alcuin, Bishop Eligius, Bernward of Hildesheim, William of Sens, Erwin von Steinbach and Dürer, places not established"
+ },
+ {
+  "id": "attic-entrance-13",
+  "subject": "Artist, builder or patron of art, name not established",
+  "sculptor": "not established",
+  "x": -691.95,
+  "z": 290.27,
+  "y": 28.46,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "front.jpg",
+   "isidor.jpg",
+   "bernward.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; entrance side; on this museum stand among others Isidore of Miletus with a model of a dome, Alcuin, Bishop Eligius, Bernward of Hildesheim, William of Sens, Erwin von Steinbach and Dürer, places not established"
+ },
+ {
+  "id": "attic-entrance-14",
+  "subject": "Artist, builder or patron of art, name not established",
+  "sculptor": "not established",
+  "x": -694.19,
+  "z": 292.26,
+  "y": 28.46,
+  "yaw": 221.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "front.jpg",
+   "isidor.jpg",
+   "bernward.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; entrance side; on this museum stand among others Isidore of Miletus with a model of a dome, Alcuin, Bishop Eligius, Bernward of Hildesheim, William of Sens, Erwin von Steinbach and Dürer, places not established"
+ },
+ {
+  "id": "attic-museumsplatz-15",
+  "subject": "Artist, builder or patron of art, name not established",
+  "sculptor": "not established",
+  "x": -680.21,
+  "z": 311.22,
+  "y": 28.46,
+  "yaw": 311.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "museumsplatz.jpg",
+   "west.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; Museumsplatz side; on this museum stand among others Isidore of Miletus with a model of a dome, Alcuin, Bishop Eligius, Bernward of Hildesheim, William of Sens, Erwin von Steinbach and Dürer, places not established"
+ },
+ {
+  "id": "attic-museumsplatz-16",
+  "subject": "Artist, builder or patron of art, name not established",
+  "sculptor": "not established",
+  "x": -678.95,
+  "z": 312.64,
+  "y": 28.46,
+  "yaw": 311.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "museumsplatz.jpg",
+   "west.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; Museumsplatz side; on this museum stand among others Isidore of Miletus with a model of a dome, Alcuin, Bishop Eligius, Bernward of Hildesheim, William of Sens, Erwin von Steinbach and Dürer, places not established"
+ },
+ {
+  "id": "attic-museumsplatz-17",
+  "subject": "Artist, builder or patron of art, name not established",
+  "sculptor": "not established",
+  "x": -674.92,
+  "z": 317.15,
+  "y": 28.46,
+  "yaw": 311.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "museumsplatz.jpg",
+   "west.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; Museumsplatz side; on this museum stand among others Isidore of Miletus with a model of a dome, Alcuin, Bishop Eligius, Bernward of Hildesheim, William of Sens, Erwin von Steinbach and Dürer, places not established"
+ },
+ {
+  "id": "attic-museumsplatz-18",
+  "subject": "Artist, builder or patron of art, name not established",
+  "sculptor": "not established",
+  "x": -670.79,
+  "z": 321.78,
+  "y": 28.46,
+  "yaw": 311.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "museumsplatz.jpg",
+   "west.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; Museumsplatz side; on this museum stand among others Isidore of Miletus with a model of a dome, Alcuin, Bishop Eligius, Bernward of Hildesheim, William of Sens, Erwin von Steinbach and Dürer, places not established"
+ },
+ {
+  "id": "attic-museumsplatz-19",
+  "subject": "Artist, builder or patron of art, name not established",
+  "sculptor": "not established",
+  "x": -666.77,
+  "z": 326.3,
+  "y": 28.46,
+  "yaw": 311.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "museumsplatz.jpg",
+   "west.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; Museumsplatz side; on this museum stand among others Isidore of Miletus with a model of a dome, Alcuin, Bishop Eligius, Bernward of Hildesheim, William of Sens, Erwin von Steinbach and Dürer, places not established"
+ },
+ {
+  "id": "attic-museumsplatz-20",
+  "subject": "Artist, builder or patron of art, name not established",
+  "sculptor": "not established",
+  "x": -665.5,
+  "z": 327.71,
+  "y": 28.46,
+  "yaw": 311.7,
+  "height": 2.9,
+  "material": "pale limestone, white against the sky, grey in the folds",
+  "photos": [
+   "museumsplatz.jpg",
+   "west.jpg"
+  ],
+  "note": "standing on the attic, a pedestal of 1 x 0.8 m and a stone slab under the feet; Museumsplatz side; on this museum stand among others Isidore of Miletus with a model of a dome, Alcuin, Bishop Eligius, Bernward of Hildesheim, William of Sens, Erwin von Steinbach and Dürer, places not established"
+ },
+ {
+  "id": "nike-left",
+  "subject": "Nike with spread wings, a wreath held up",
+  "sculptor": "not established",
+  "x": -627.19,
+  "z": 209.0,
+  "y": 7.44,
+  "yaw": 221.7,
+  "height": 2.2,
+  "material": "bronze with blue-green patina",
+  "photos": [
+   "nike.jpg",
+   "front.jpg"
+  ],
+  "note": "on the lamp column at the foot of the ramp"
+ },
+ {
+  "id": "nike-right",
+  "subject": "Nike with spread wings, a wreath held up",
+  "sculptor": "not established",
+  "x": -659.73,
+  "z": 238.02,
+  "y": 7.44,
+  "yaw": 221.7,
+  "height": 2.2,
+  "material": "bronze with blue-green patina",
+  "photos": [
+   "nike.jpg",
+   "front.jpg"
+  ],
+  "note": "on the lamp column at the foot of the ramp"
+ }
+]

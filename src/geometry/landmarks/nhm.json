@@ -1,0 +1,9 @@
+{
+  "title": "Naturhistorisches Museum",
+  "kicker": "Gottfried Semper and Karl von Hasenauer, 1871–1889",
+  "about": "Natural history collections with the Venus of Willendorf, meteorites and dinosaurs. The museum is the twin of the Kunsthistorisches Museum opposite and carries its own programme of sculpture: Helios with his torch on the dome, the four elements at its foot, explorers and naturalists on the parapets.",
+  "at": [-759, 93],
+  "reach": 110,
+  "replaces": ["context-1396", "context-1393", "context-1042", "context-1394", "context-1391", "context-1389", "context-1390", "context-1392", "context-1395"],
+  "view": { "x": -750, "z": 104, "zoom": 2.9, "azimuth": 140, "tilt": 30 }
+}
