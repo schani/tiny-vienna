@@ -7,8 +7,8 @@ import { litSkins, meshes, Part, type Mat, type Win } from '../heroes/iconicKit'
 import { bands, caryatid, frame as panel, swag, waves } from '../heroes/palaceKit';
 import { mask, rosette, wreath } from '../heroes/ringOrnament';
 import { balcony, broken, post, shield } from '../landmarks/arkaden/house';
-import { archivolt, fluted, frame, hooded, joints, keystone, lesene, lights, tendril } from '../landmarks/arkaden/kit';
-import { along, bevel, blocks, bracket, clearStamps, stamp, teeth } from '../landmarks/palais-ephrussi/kit';
+import { archivolt, fluted, frame, hooded, joints, keystone, lesene, tendril } from '../landmarks/arkaden/kit';
+import { along, bevel, blocks, bracket, clearStamps, hash, stamp, teeth } from '../landmarks/palais-ephrussi/kit';
 import type { FrontLine, FrontMember, FrontPlan, FrontRow, FrontWindow } from './plan';
 import { PIECES } from './pieces';
 
@@ -23,7 +23,7 @@ export interface Line { a: Pt2; b: Pt2; length: number; axes: number[]; sections
 
 const GLASS = '#33424a';
 /** how far panes lie behind the wall */
-const REVEAL = 0.3;
+const REVEAL = 0.2;
 
 /** where an axis lies, metres from the left end; see plan.ts */
 export function place(l: Line, k: number): number {
@@ -176,6 +176,8 @@ function storey(p: Part, plan: FrontPlan, l: Line, r0: FrontRow, more: Partial<F
   const r = { ...r0, ...more };
   const wall = tone(plan, r.wall, plan.wall), trim = tone(plan, r.trim, plan.trim), rough = tone(plan, r.rough, plan.rough ?? plan.wall), sash = r.sashes ?? plan.sashes ?? 'sash#e6e2d8';
   const [y0, y1] = [Math.max(shop, r.y[0]), r.y[1]];
+  // where a ledge runs over the storey no rain washes the wall
+  const ledge = plan.members.flatMap((o) => ((o.is === 'belt' || o.is === 'cornice') && Math.abs(o.y[0] - y1) < 0.5 ? [o.y[0]] : []))[0];
   l.sections.forEach((s, i) => {
     const cells = more === null ? [] : (r.at?.map((t) => t * l.length) ?? l.axes).flatMap((x, k) => {
       const own = r.bays?.[k];
@@ -187,17 +189,36 @@ function storey(p: Part, plan: FrontPlan, l: Line, r0: FrontRow, more: Partial<F
     });
     const q = new Part();
     const wins = cells.map(({ x, r: c }): Win => ({ x, w: c.w ?? 1.2, lo: c.lo ?? y0 + 0.9, hi: c.hi ?? y1 - 0.8, arch: c.arch }));
-    q.wall(wall, s.s0, s.s1, y0, y1, wins, 0, REVEAL + 0.04);
+    // each storey was painted from its own scaffold, on another day
+    q.wall(shade(wall, 0.975 + 0.05 * hash(y0 * 3.1, l.length)), s.s0, s.s1, y0, y1, wins, 0, REVEAL + 0.04);
     const clear = wins.map((w, k): Win => { const c = cells[k].r; const b = c.posts ? 0.5 : (c.frame ?? 0.2); return { x: w.x, w: w.w + 2 * b, lo: w.lo - 0.2, hi: w.hi + (w.arch ? 0 : b) }; });
     const h = r.course ?? 0.42, deep = r.deep ?? 0.05;
     if (r.face === 'rough') blocks(q, rough, s.s0 + 0.01, s.s1 - 0.01, y0, y1, h, 0, deep, { wins: clear, len: r.len ?? 0.95 });
     if (r.face === 'bands') bands(q, rough, s.s0, s.s1, y0, y1, 0, deep, h, clear, 0.035);
     if (r.face === 'stripes') bands(q, rough, s.s0, s.s1, y0, y1, 0, deep, h * 2, clear, h);
     if (r.face === 'joints') joints(q, r.rough ? rough : shade(wall, 0.72), s.s0, s.s1, y0, y1, h, clear, r.len ?? 1.3);
+    const skin = (r.face === 'rough' || r.face === 'bands' || r.face === 'stripes' ? deep : 0) + 0.006;
+    if (ledge !== undefined) {
+      const down = Math.min(0.8, ledge - Math.max(y0, ...clear.map((w) => w.hi)) - 0.03);
+      if (down > 0.15) q.stain(s.s0, s.s1, ledge - down, ledge, skin, false);
+    }
     cells.forEach(({ x, r: c }, k) => {
+      const half = (c.w ?? 1.2) / 2 + (c.posts ? 0.45 : (c.frame ?? 0.2)) + 0.05, foot = wins[k].lo - (c.sill === false ? 0.02 : 0.2), fall = Math.min(1.7, foot - y0);
+      if (fall > 0.3 && !c.apron) {
+        q.stain(x - half, x + half, foot - Math.min(0.7, fall), foot, skin, false);
+        for (const e of [-1, 1]) { const luck = hash(x * 3.7 + e, y0 + l.length); if (luck > 0.25) q.stain(x + e * half - 0.17, x + e * half + 0.17, foot - fall * (0.35 + 0.65 * luck), foot + 0.03, skin + 0.002, true); }
+      }
       const w = wins[k], parts = c.parts ?? 1, gap = c.post ?? 0.3;
-      if (w.arch || c.sash) q.pane(w, -REVEAL, sash, c.sash?.[0] ?? 2, c.sash?.[1] ?? 0, 0.06, GLASS);
-      else lights(q, w, -REVEAL, sash, GLASS, parts, gap, trim);
+      if (w.arch || c.sash) q.casement(w, -REVEAL, sash, c.sash?.[0] ?? 2, c.sash?.[1] ?? 0, GLASS);
+      else {
+        // two or more side by side with posts of stone between
+        const v = (w.w - gap * (parts - 1)) / parts;
+        for (let i = 0; i < parts; i++) {
+          const m = w.x - w.w / 2 + v / 2 + i * (v + gap);
+          q.casement({ x: m, w: v, lo: w.lo, hi: w.hi }, -REVEAL, sash, 2, 0, GLASS);
+          if (i) q.box(trim, m - v / 2 - gap, m - v / 2, w.lo, w.hi, -REVEAL, 0);
+        }
+      }
       const { bays: _, ...spec } = c;
       stamp(q, `front ${trim}${JSON.stringify(spec)}`, x, 0, 0, (t) => dressing(t, trim, { ...w, x: 0 }, { ...c, y: [y0, y1] }));
     });
@@ -406,6 +427,8 @@ export function drawFront(plan: FrontPlan, ring: Pt2[], toRing: (e: number) => n
   }));
   // underside where the front stands out over the shops
   for (const path of paths(lines)) if (lines.some((l) => l.sections.some((s) => s.d > 0.02))) p.run(path, [[-1.6, plan.shop], [0, plan.shop]], plan.wall);
+  // where the attic stands free above the house it has a thickness and a back
+  if (plan.back) for (const path of paths(lines, plan.back.line)) p.run(path, [[0, plan.top], [-0.45, plan.top], [-0.45, plan.top - plan.back.down]], plan.wall);
   for (const o of plan.members) member(p, plan, lines, o);
   return p;
 }
@@ -417,7 +440,11 @@ function dress(kind: string, usual: () => THREE.MeshStandardMaterial): THREE.Mes
   if (m) return m;
   if (kind === '') mark((m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 })), 'G_PLASTER');
   else if (kind === 'sash') m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 });
-  else if (kind === 'iron') m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.25 });
+  else if (kind === 'stain') {
+    m = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    m.defines = { ...m.defines, USE_UV: '' };
+    mark(m, 'G_CLEAN', 'G_NO_SNOW', 'G_STAIN');
+  } else if (kind === 'iron') m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.25 });
   else m = usual();
   skins.set(kind, m);
   return m;
@@ -431,6 +458,7 @@ export function frontMeshes(parts: Array<{ part: Part; index: number }>): { list
     const g = mesh.geometry, fine = (mesh.userData.fine as number | undefined) ?? 0, mat = mesh.material as THREE.Material;
     g.setAttribute('aBld', new THREE.BufferAttribute(new Uint16Array(g.getAttribute('position').count).fill(index + 1), 1));
     const key = `${mat.uuid} ${fine}`;
+    if (mat === skins.get('stain')) mesh.castShadow = false;
     const lot = lots.get(key);
     if (lot) lot.geos.push(g);
     else lots.set(key, { mat, fine, shadow: mesh.castShadow, geos: [g] });

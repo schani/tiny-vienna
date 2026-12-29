@@ -100,6 +100,8 @@ export interface FrontPlan {
   top: number;
   /** height above which the roof model shows only a tower that this front brings itself */
   clear?: number;
+  /** where the attic stands free above the roof behind: its lines, and how many metres of wall its back needs */
+  back?: { line: number | number[]; down: number };
   /** colour of the shop zone where it is another */
   base?: string;
   wall: string;

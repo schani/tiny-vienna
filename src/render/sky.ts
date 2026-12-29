@@ -91,8 +91,8 @@ const clear = (deg: number) => {
 const COVERED = { rain: 2.8, snow: 2.9, fog: 2.7 };
 
 const luminance = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-/** what a blue sky sheds */
-const BLUE: [number, number, number] = [0.5, 0.68, 0.98];
+/** what a blue sky sheds, less a quarter of its colour, which cameras balance away: paving in the shade has a Lab chroma of 1 to 4 on most photographs */
+const BLUE: [number, number, number] = [0.541, 0.676, 0.901];
 /** Third: how much of the sun's own colour the camera takes for white. Paving in the sun is grey on photographs of the day. */
 const DAYLIGHT: Array<{ at: number; unit: number; sun: THREE.Color; blue: THREE.Color; zenith: THREE.Color; horizon: THREE.Color }> = (
   [

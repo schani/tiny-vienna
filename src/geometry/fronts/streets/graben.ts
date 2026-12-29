@@ -210,7 +210,7 @@ const N17: FrontPlan = {
 
 /** Graben 18, Zum Husaren: white stone, wide green triple windows, a round bay on the corner of the Kohlmarkt */
 const N18: FrontPlan = {
-  house: 'w107970448', photos: ['shops/shop-64.jpg', 'kohlmarkt/11.jpg'], shop: 4.6, top: 27.0, wall: '#e3e1d8', trim: '#e8e6de', rough: '#dcd9cf', sashes: 'sash#4d6f66',
+  house: 'w107970448', photos: ['shops/shop-64.jpg', 'kohlmarkt/11.jpg'], shop: 4.6, top: 27.0, back: { line: [2, 3, 4, 5, 6, 7, 8], down: 5.5 }, wall: '#e3e1d8', trim: '#e8e6de', rough: '#dcd9cf', sashes: 'sash#4d6f66',
   lines: [{ edges: [4], n: 3 }, { edges: [5, 6, 7] }, ...[8, 9, 10, 11, 12, 13, 14].map((e): FrontLine => ({ edges: [e], at: [0.5] })), { edges: [15, 16], n: 4 }],
   rows: [
     { y: [4.6, 8.6], w: 2.1, lo: 5.2, hi: 7.8, frame: 0.1, sash: [3, 0] },
@@ -345,7 +345,7 @@ const N26 = palace('w185698024', '#ddd0c9', '#e5dbd3', [{ edges: [8], n: 7 }, { 
 const A27 = [0.12, 0.31, 0.437, 0.563, 0.69, 0.88];
 const k27 = (t: number) => spot(A27, t);
 const TEAL = 'iron#5f8f8a';
-const N27 = palace('r1532200', '#dad3c4', '#e0dacc', [{ edges: [0], at: A27, out: [[-1, k27(0.24), 0.22], [k27(0.76), 6, 0.22]] }], [0, 5], [
+const N27 = palace('r1532200', '#dad4bf', '#e0dac8', [{ edges: [0], at: A27, out: [[-1, k27(0.24), 0.22], [k27(0.76), 6, 0.22]] }], [0, 5], [
   { is: 'quoins', at: [-1, k27(0.2399)], y: [8.4, 20.1], w: 0.95, h: 0.5, m: RUST }, { is: 'quoins', at: [k27(0.7601), 6], y: [8.4, 20.1], w: 0.95, h: 0.5, m: RUST },
   lesenes([1.5, 2.5, 3.5]), { is: 'column', at: [-0.42, 0.72, 4.28, 5.42], r: 0.2, y: [21.8, 24.4], out: 0.24 },
   { is: 'pediment', over: [-0.9, 0.9], y: 25.4, h: 0.95, d: 0.45 }, { is: 'pediment', over: [4.1, 5.9], y: 25.4, h: 0.95, d: 0.45 },

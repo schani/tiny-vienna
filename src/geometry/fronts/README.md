@@ -73,6 +73,7 @@ const N7: FrontPlan = {
 - **The old mezzanine windows cut in half** between shop and front. The plinth under a front has none now, but `shop` must be the true top of the shop zone, and a mezzanine is a storey of yours.
 - **A hole at a corner** (Graben 16), because the shop zone was missing on short edges. Every edge of your lines gets one now, so take over all edges between two lines, however short. Where `houses` does not show one, run it with the side street.
 - **A tower twice** (Graben 8): once from the roof model, once drawn. `clear` cuts off the first.
+- **An attic with nothing behind it** (Graben 18): `check` says so ("nothing behind it"). From the side one looks at the inside of the front. `back` gives those lines a thickness and an inner wall.
 - **A box round a glass thing** (Graben 27): it hid the lanterns behind it. Things of glass and bars need their own shape, see `cage`.
 - **Colours too yellow in the sun**, and Graben 20 too orange. See "Colours" above.
 - **Frame time read while something else was running.** The fronts seemed to cost 20 ms and more; it was another fault, which the old version had as well. Switch the fronts (meshes named `front`) off and on in turn in one page, wait until all shapes have come, and compare the best frames.

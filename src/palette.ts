@@ -271,8 +271,8 @@ function chroma({ r, g, b }: THREE.Color): number {
   return Math.hypot(500 * (x - y), 200 * (y - z));
 }
 /**
- * Colours of walls were noted from photographs in the sun, and memory makes cream yellower than it is. Against the same walls on nineteen photographs
- * whites are right, creams have twice the colour they should, clear yellows half as much again.
+ * The colours of walls were noted too yellow, as the sun shows them. Measured against photographs of nineteen of the same walls: whites are right,
+ * creams have nearly twice the colour they should, clear yellows half as much again.
  */
 export function paintOf(noted: string): string {
   const c = new THREE.Color(noted), was = chroma(c), y = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;

@@ -233,6 +233,50 @@ export class Part {
     this.flat(m, x, x1, y0, y1, z);
   }
   /** one light of glass with a room behind it; `sill` and `head` bound the whole window */
+  /**
+   * A double window as Viennese houses have it: the fixed frame, the casements in it a little further back, a broad rail where they meet
+   * and one under the fanlight. Frame and casement together show 12 to 14 cm on each side, and most have white curtains.
+   */
+  casement(o: Win, z: number, frame: Mat, cols = 2, rows = 0, glass = '#3a4a54') {
+    const { x, w, lo, hi } = o, [l, r] = [x - w / 2, x + w / 2], top = o.arch ? hi - w / 2 : hi;
+    const slight = Math.min(1, w / 1.1), [out, sash, meet] = [0.055 * slight, 0.075 * slight, 0.135 * slight];
+    this.pane(o, z, frame, 0, 0, 0, glass, CURTAINED[Math.floor(hash(x * 1.7 + hi, lo + z * 3) * CURTAINED.length)]);
+    const [f, g] = [z + 0.09, z + 0.05], side = out + sash;
+    // the broad parts stay as long as the window itself is worth drawing
+    this.detail(0.16, () => {
+      for (const s of [-1, 1]) {
+        const [a, b, c] = [x + (s * w) / 2, x + s * (w / 2 - out), x + s * (w / 2 - side)];
+        this.flat(frame, Math.min(a, b), Math.max(a, b), lo, top, f);
+        this.flat(frame, Math.min(b, c), Math.max(b, c), lo, top, g);
+        this.quad(frame, ...((s < 0 ? [[b, lo, f], [b, lo, g], [b, top, g], [b, top, f]] : [[b, lo, g], [b, lo, f], [b, top, f], [b, top, g]]) as [V3, V3, V3, V3]), 0.8);
+      }
+      if (o.arch) {
+        this.arc(frame, x, top, w / 2 - out, w / 2, z, f);
+        this.arc(frame, x, top, w / 2 - side, w / 2 - out, z, g);
+      } else {
+        this.flat(frame, l + out, r - out, hi - out, hi, f);
+        this.flat(frame, l + side, r - side, hi - side, hi - out, g);
+      }
+      // the lower rail throws the water off
+      this.box(frame, l + out, r - out, lo, lo + side, z, g + 0.02);
+      const fan = rows ? 0 : o.arch ? top : lo + (hi - lo) * (0.62 + 0.08 * hash(w, hi - lo)), end = o.arch ? top : hi - side;
+      if (fan) this.box(frame, l + out, r - out, fan - meet / 2, fan + meet / 2, z, f);
+      for (let i = 1; i < cols; i++) {
+        const c = l + (w * i) / cols;
+        this.box(frame, c - meet / 2, c + meet / 2, lo + side, fan ? fan - meet / 2 : end, z, g + 0.025);
+        if (fan) this.box(frame, c - sash / 2, c + sash / 2, fan + meet / 2, o.arch ? hi - side : end, z, g);
+      }
+      for (let i = 1; i < rows; i++) { const y = lo + ((top - lo) * i) / rows; this.flat(frame, l + side, r - side, y - 0.025, y + 0.025, g); }
+    });
+  }
+  /** marks of rain on a wall, from y1 down to y0: a run from the end of a sill, or a veil under a ledge; see G_STAIN */
+  stain(x0: number, x1: number, y0: number, y1: number, z: number, run: boolean) {
+    const n = this.tint.length, luck = Math.floor(hash(x0 * 5.3 + y1, x1 - y0) * 255).toString(16).padStart(2, '0');
+    this.detail(0.16, () => this.flat(`stain#${run ? 'ff' : '00'}${luck}00`, x0, x1, y0, y1, z));
+    if (this.tint.length === n) return;
+    this.rooms[n] = [0, 1, 1, 1, 1, 0];
+    this.rooms[n + 1] = [0, 1, 1, 0, 0, 0];
+  }
   private glazed(m: Mat, l: number, r: number, y0: number, y1: number, z: number, room: number, sill: number, head: number, x0 = l, x1 = r) {
     const [u, v] = [room % 8, room >> 3];
     const at = (x: number, y: number): [number, number] => [(u + 0.02 + (0.96 * (x - x0)) / (x1 - x0)) / 8, ROOMS * (1 - (v + 0.98 - (0.96 * (y - sill)) / (head - sill)) / 2) + 1 - ROOMS];
@@ -244,12 +288,11 @@ export class Part {
     this.rooms[n + 1] = [...a, ...c, ...d];
   }
   /** glass with frame bars; `cols` x `rows` lights, or a casement with a transom when rows is 0 */
-  pane(o: Win, z: number, frame: Mat, cols = 2, rows = 0, bar = 0.09, glass = '#3a4a54') {
+  pane(o: Win, z: number, frame: Mat, cols = 2, rows = 0, bar = 0.09, glass = '#3a4a54', room = Math.floor(hash(o.x * 1.7 + o.hi, o.lo + z * 3) * 16)) {
     const [l, r] = [o.x - o.w / 2, o.x + o.w / 2];
     const top = o.arch ? o.hi - o.w / 2 : o.hi;
     const pick = hash(o.x * 3.1 + o.lo, o.w + z);
     const m = `${pick < 0.55 ? 'warm' : 'glass'}${glass}`;
-    const room = Math.floor(hash(o.x * 1.7 + o.hi, o.lo + z * 3) * 16);
     this.glazed(m, l, r, o.lo, top, z, room, o.lo, o.hi);
     const f = z + 0.045;
     if (o.arch) {
@@ -262,6 +305,7 @@ export class Part {
         this.tri(m, c[0], c[1], c[2]);
       }
     }
+    if (!bar) return;
     /** bar with its upper face */
     const level = (y: number, w: number, x0 = l, x1 = r) => {
       this.flat(frame, x0, x1, y - w / 2, y + w / 2, f);
@@ -703,6 +747,8 @@ function blur(x: number, y: number, nx: number, ny: number): number {
 
 /** share of the panes' texture that shows rooms; the strip below is white, for lit and glass surfaces that are no windows */
 const ROOMS = 256 / 272;
+/** the drawn rooms as houses in the inner city have them: net curtains most of all, some blinds, a few bare panes */
+const CURTAINED = [8, 2, 8, 2, 8, 1, 3, 12, 6, 10, 13, 5, 15, 7, 0, 2, 8, 12];
 /** sixteen rooms with the sky or the house across the street reflected in the glass */
 function panes(): THREE.CanvasTexture {
   const W = 512;
@@ -876,6 +922,8 @@ function skin(kind: string): THREE.MeshStandardMaterial {
   if (kind === 'tile') laidByHand(m, 16, 18);
   if (kind === 'seam') laidByHand(m, 0, 0, 0.6);
   if (m.map && !m.map.name) m.map.name = `kit-${kind}`;
+  // windows show the sky and the houses across the street
+  if (kind === 'glass' || kind === 'warm') mark(m, 'G_PANES', 'G_PANE');
   skins.set(kind, m);
   return m;
 }
@@ -961,7 +1009,7 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
     const at = m.indexOf('#');
     const kind = m.slice(0, at);
     const hex = m.slice(at);
-    const paned = kind === 'glass' || kind === 'warm';
+    const paned = kind === 'glass' || kind === 'warm' || kind === 'stain';
     const w = p.slim[i];
     const fine = (w && !paned && FINE.find((f) => w < f)) || 0;
     const key = `${kind}|${fine}`;
@@ -969,11 +1017,11 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
     if (!lot) lots.set(key, (lot = { kind, fine, pos: new Growing(Float32Array), nor: new Growing(Int8Array), col: new Growing(Float32Array), uv: new Growing(Float32Array) }));
     const seen = p.rooms[i];
     // a room behind the glass brings its own colours; the tint of the glass only leans on them
-    const shade = `${seen ? '*' : ''}${hex}`;
+    const shade = `${seen && kind !== 'stain' ? '*' : ''}${hex}`;
     let tone = rgb.get(shade);
     if (!tone) {
       const q = new THREE.Color(hex);
-      if (seen) q.multiplyScalar(0.62 / Math.max(q.r, q.g, q.b, 0.02)).lerp(new THREE.Color(1, 1, 1), 0.55);
+      if (seen && kind !== 'stain') q.multiplyScalar(0.62 / Math.max(q.r, q.g, q.b, 0.02)).lerp(new THREE.Color(1, 1, 1), 0.55);
       rgb.set(shade, (tone = q.toArray()));
     }
     for (let k = i * 9; k < i * 9 + 9; k += 3) {
