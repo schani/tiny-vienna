@@ -352,7 +352,7 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
     c.setRGB(0.5 + 0.5 * (c.r / 0.162), 0.5 + 0.5 * (c.g / 0.352), 0.5 + 0.5 * (c.b / 0.076));
     const mean = (c.r + 2 * c.g + c.b) / 4, gain = (0.9 + 0.2 * luck) * THREE.MathUtils.clamp(mean, 0.8, 1.2) / mean;
     c.setRGB(...(c.toArray().map((v) => THREE.MathUtils.clamp(v * gain, 0.65, 1.4)) as P3));
-    if (season === 'spring') c.multiply(other.setRGB(1.35, 1.25, 0.9));
+    if (season === 'spring') c.multiply(other.setRGB(1.22, 1.2, 0.88));
     return c;
   };
 
@@ -482,7 +482,7 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
       litter.add(...fallenLeaves(trees.flatMap((t, i) => (!kinds[i].autumn[0] || isYoungBedTree(t) ? [] : [{ x: t.x, z: t.z, leaf: kinds[i].leaf, r: slots[i].r, top: slots[i].top, base: (t.y ?? 0.12) + rise(t), color: tint(i, 'autumn', col).clone() }])), from));
     litter.visible = season === 'autumn';
     year.uTurn.value = season === 'autumn' ? 1 : 0;
-    year.uLeft.value = { spring: 0.8, summer: 1, autumn: 1, winter: 1 }[season];
+    year.uLeft.value = { spring: 0.7, summer: 1, autumn: 1, winter: 1 }[season];
     year.uGrown.value = season === 'spring' ? 0.86 : 1;
     year.uBare.value = season === 'winter' ? 1 : 0;
     slots.forEach(({ stand, at }, i) => tintInstance(stand.crown!, at, crownTone(i, season, col)));

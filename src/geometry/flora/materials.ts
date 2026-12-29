@@ -17,6 +17,8 @@ export const flora = {
   uLeafForm: { value: null as THREE.Texture | null },
   uBarkLook: { value: null as THREE.Texture | null },
   uBarkForm: { value: null as THREE.Texture | null },
+  /** optical depth of the crown before a shoot beyond which it is left out */
+  uDeep: { value: 2.6 },
   /** which of them shows flowers */
   uBloom: { value: -1 },
   /** size of its pictures against the usual, 1: has one without leaves */
@@ -39,7 +41,7 @@ const SHOOTS = /* glsl */ `
 attribute vec4 aAt, aFrame, aLook, aTau;
 /** radius of the crown, -, mean width of a shoot, 1: stands bare in winter */
 attribute vec4 aTree;
-uniform float uTall, uFew, uLeft, uGrown, uBare;
+uniform float uTall, uFew, uDeep, uLeft, uGrown, uBare;
 uniform vec2 uLeafKind[ 24 ];
 ${SWAY}
 vec3 open( vec2 f ) {
@@ -87,6 +89,9 @@ Shoot shoot() {
   // seen from the edge a flat picture is a line, as no shoot is
   vec3 look = projectionMatrix[ 2 ][ 3 ] == 0.0 ? vec3( viewMatrix[ 0 ][ 2 ], viewMatrix[ 1 ][ 2 ], viewMatrix[ 2 ][ 2 ] ) : normalize( cameraPosition - s.root - s.along * mine * 0.4 );
   s.wide *= smoothstep( 0.05, 0.17, abs( dot( look, s.face ) ) );
+  // and what lies behind so much of the crown is not seen at all
+  float hidden = ( aTau.x + dot( aTau.yzw, look * s.turn ) ) * ${TAU.toFixed(1)} * uLeft * hung * ( 1.0 - uBare * aTree.w );
+  s.wide *= 1.0 - smoothstep( uDeep * 0.8, uDeep, hidden );
 #endif
   float corner = floor( aLook.w * 3.0 + 0.5 ), x = mod( corner, 2.0 ), y = floor( corner * 0.5 );
   s.across = cross( s.along, s.face );
@@ -148,8 +153,8 @@ void main() {
   vec3 up = gIndirect( s.root, vec3( 0.0, 1.0, 0.0 ), openSky, skyC, earthC ), down = gIndirect( s.root, vec3( 0.0, - 1.0, 0.0 ), openSky, skyC, earthC );
   // light that leaves have thrown on to one another is green
   vec3 around = ( up * sky + down * below ) * 0.5;
-  vFromUp = up * mix( sky, 1.0, 0.04 ) + around * vec3( 0.1, 0.2, 0.04 );
-  vFromDown = down * mix( below, 1.0, 0.1 ) + around * vec3( 0.1, 0.2, 0.04 );
+  vFromUp = up * mix( sky, 1.0, 0.04 ) + around * vec3( 0.12, 0.17, 0.05 );
+  vFromDown = down * mix( below, 1.0, 0.1 ) + around * vec3( 0.12, 0.17, 0.05 );
   // sun through the crown; sky seen; how far it has turned; luck
   float turned = clamp( uTurn * 1.7 - 0.7 * s.luck - 0.35 * ( 1.0 - sky ), 0.0, 1.0 );
   vLit = vec4( exp( - before * 0.85 ) * gCloud( s.root.xz ), sky, turned, s.luck );
@@ -186,7 +191,7 @@ void main() {
   vec3 green = look.rgb * mix( vTint, vec3( 1.0 ), vLit.z );
   vec3 leaf = mix( green, vTint * ( 0.16 + grey * 3.8 ), smoothstep( 0.0, 1.0, vLit.z * 1.5 - 0.5 * fract( vLit.w * 7.0 + grey * 3.0 ) ) );
   leaf *= 0.86 + 0.28 * fract( vLit.w * 13.0 );
-  leaf = mix( vec3( dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) ), leaf, 0.9 );
+  leaf = mix( vec3( dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) ) * vec3( 1.06, 1.0, 0.86 ), leaf, 0.76 );
   leaf = mix( leaf, look.rgb, wood );
   // veins that are pale in the light are dark against it
   float petal = step( abs( vUvw.z - uBloom ), 0.5 ), vein = mix( pow( clamp( grey / 0.082, 0.5, 2.0 ), - 1.7 ), 1.0, petal );
@@ -372,7 +377,7 @@ void main() { gl_FragColor = packDepthToRGBA( gl_FragCoord.z ); }`;
 
 export interface Skin { mat: THREE.ShaderMaterial; shadow: THREE.ShaderMaterial }
 const skin = (name: string, own: Record<string, { value: unknown }>, vertexShader: string, fragmentShader: string, side: THREE.Side, vertexShadow: string, fragmentShadow: string): Skin => {
-  const mat = new THREE.ShaderMaterial({ name, vertexShader, fragmentShader, side, lights: true, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...own, uTall: { value: 1000 }, uFew: { value: FEW } } });
+  const mat = new THREE.ShaderMaterial({ name, vertexShader, fragmentShader, side, lights: true, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...own, uTall: { value: 1000 }, uFew: { value: FEW }, uDeep: flora.uDeep } });
   const shadow = new THREE.ShaderMaterial({ name: `${name} shadow`, vertexShader: vertexShadow, fragmentShader: fragmentShadow, side: THREE.DoubleSide, uniforms: { ...own, uTall: { value: 4096 }, uFew: { value: FEW_SHADED } } });
   mark(mat, 'G_CLEAN');
   return { mat, shadow };

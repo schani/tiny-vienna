@@ -6,6 +6,7 @@ import { createGrove, type Grove } from '../src/render/detail';
 import { Atmosphere } from '../src/render/atmosphere';
 import type { LightGrid } from '../src/render/lightGrid';
 import { G, GRID_CURVE, GRID_TOP } from '../src/render/shading';
+import { flora } from '../src/geometry/flora/materials';
 import { heaven } from '../src/render/heaven';
 import type { Season, Weather } from '../src/render/sky';
 
@@ -32,6 +33,8 @@ export interface View {
   /** bushes, a hedge and a creeper on the wall */
   plants?: boolean;
   time?: number;
+  /** see flora.uDeep */
+  deep?: number;
   /** leaves the shadows as they are */
   still?: boolean;
 }
@@ -149,6 +152,7 @@ const cast = (list: THREE.Object3D[]) => {
 };
 
 const look = async (v: View) => {
+  flora.uDeep.value = v.deep ?? 2.6;
   await plant(v.trees ?? [{ s: 'tilia' }]);
   pipeline.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio);
   renderer.setPixelRatio(1);
@@ -256,18 +260,22 @@ const look = async (v: View) => {
   return { calls, triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries };
 };
 
-/** milliseconds per picture, waited for, one per displayed frame */
-const time = async (v: View, n = 40) => {
+/** milliseconds the graphics card works on a picture, without the shadows; other programs only ever make it slower */
+const time = async (v: View, n = 16) => {
   await look(v);
-  const gl = renderer.getContext(), px = new Uint8Array(4), all: number[] = [];
+  const gl = renderer.getContext() as WebGL2RenderingContext, clock = gl.getExtension('EXT_disjoint_timer_query_webgl2'), all: number[] = [];
+  if (!clock) return NaN;
   for (let i = 0; i < n; i++) {
-    await new Promise(requestAnimationFrame);
-    const t = performance.now();
+    const q = gl.createQuery()!;
+    gl.beginQuery(clock.TIME_ELAPSED_EXT, q);
     await look({ ...v, still: true });
-    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-    all.push(performance.now() - t);
+    gl.endQuery(clock.TIME_ELAPSED_EXT);
+    do await new Promise(requestAnimationFrame);
+    while (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE));
+    all.push(gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6);
+    gl.deleteQuery(q);
   }
-  return all.sort((a, b) => a - b)[n >> 1];
+  return all.sort((a, b) => a - b)[n >> 2];
 };
 Object.assign(window, { look, time, renderer });
 document.body.dataset.ready = '1';
