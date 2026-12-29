@@ -270,7 +270,7 @@ export class Pipeline {
           vec3 v = (clamp(log2(max(IN * c, vec3(1e-10))), -12.47393, 4.026069) + 12.47393) / 16.5, v2 = v * v, v4 = v2 * v2;
           v = 15.5 * v4 * v2 - 40.14 * v4 * v + 31.96 * v4 - 6.868 * v2 * v + 0.4298 * v2 + 0.1191 * v - 0.00232;
           v = pow(max(v * 1.2, vec3(0.0)), vec3(1.45));
-          v = mix(vec3(dot(v, vec3(0.2126, 0.7152, 0.0722))), v, 1.25);
+          v = mix(vec3(dot(v, vec3(0.2126, 0.7152, 0.0722))), v, 1.15);
           return clamp(OUT * v, 0.0, 1.0);
         }
 

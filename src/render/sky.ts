@@ -69,10 +69,10 @@ type Raw = Omit<{ [K in keyof Look]: Look[K] extends number ? number : string },
 
 /** Hand-picked looks by height of the sun in degrees. */
 const KEYS: Array<[number, Raw]> = [
-  [-9, { background: '#222e49', sun: '#a9c2ee', sunPower: 0.62, skyLight: '#5b78b0', groundLight: '#3b333a', skyPower: 1.0, zenith: '#1d2c50', horizon: '#46587f', fill: 0.12, windows: 1.65, lamps: 2.6, statues: 0.42, night: 0.85, lift: '#0a1022', gain: '#ffffff', contrast: 1.0, saturation: 1.06 }],
-  [-4, { background: '#465274', sun: '#c9a2a8', sunPower: 0.0, skyLight: '#7d8cc4', groundLight: '#57475a', skyPower: 1.25, zenith: '#3f5787', horizon: '#b99a9c', fill: 0.16, windows: 1.45, lamps: 2.2, statues: 0.36, night: 0.62, lift: '#0b0d20', gain: '#fff4f0', contrast: 1.0, saturation: 1.08 }],
-  [1, { background: '#b89a94', sun: '#ff8a4a', sunPower: 0.9, skyLight: '#b9a9c4', groundLight: '#7d6470', skyPower: 1.3, zenith: '#5f74a8', horizon: '#f0ae84', fill: 0.2, windows: 0.85, lamps: 1.6, statues: 0.16, night: 0.32, lift: '#120a18', gain: '#fff0e2', contrast: 1.02, saturation: 1.08 }],
-  [8, { background: '#e5cab0', sun: '#ffae5e', sunPower: 3.6, skyLight: '#c3bcd2', groundLight: '#8d6c6b', skyPower: 1.15, zenith: '#7f97c4', horizon: '#f6cf9f', fill: 0.2, windows: 0.35, lamps: 0.5, statues: 0.06, night: 0.12, lift: '#120a10', gain: '#fff5e6', contrast: 1.07, saturation: 1.12 }],
+  [-9, { background: '#222e49', sun: '#b3c3e0', sunPower: 0.46, skyLight: '#64769c', groundLight: '#3b333a', skyPower: 1.0, zenith: '#1a2440', horizon: '#454f68', fill: 0.12, windows: 1.65, lamps: 2.6, statues: 0.42, night: 0.85, lift: '#0a1022', gain: '#ffffff', contrast: 1.0, saturation: 1.06 }],
+  [-4, { background: '#465274', sun: '#c9a2a8', sunPower: 0.0, skyLight: '#8797c4', groundLight: '#57475a', skyPower: 1.9, zenith: '#5470a6', horizon: '#cdb0ad', fill: 0.16, windows: 1.45, lamps: 2.2, statues: 0.36, night: 0.62, lift: '#0b0d20', gain: '#fff4f0', contrast: 1.0, saturation: 1.08 }],
+  [1, { background: '#b89a94', sun: '#ff8a4a', sunPower: 0.9, skyLight: '#b9a9c4', groundLight: '#7d6470', skyPower: 1.3, zenith: '#5f74a8', horizon: '#f0ae84', fill: 0.2, windows: 0.6, lamps: 1.4, statues: 0.16, night: 0.32, lift: '#120a18', gain: '#fff0e2', contrast: 1.02, saturation: 1.08 }],
+  [8, { background: '#e5cab0', sun: '#ffae5e', sunPower: 3.6, skyLight: '#c3bcd2', groundLight: '#8d6c6b', skyPower: 1.15, zenith: '#7f97c4', horizon: '#f6cf9f', fill: 0.2, windows: 0.02, lamps: 0.3, statues: 0.06, night: 0.12, lift: '#120a10', gain: '#fff5e6', contrast: 1.07, saturation: 1.12 }],
   [17, { background: '#eadcc6', sun: '#ffe9c8', sunPower: 3.5, skyLight: '#d2dbee', groundLight: '#c4b7a5', skyPower: 1.3, zenith: '#7ea3d4', horizon: '#ece2cc', fill: 0.18, windows: 0.0, lamps: 0.12, statues: 0, night: 0.0, lift: '#0a0808', gain: '#fffdf8', contrast: 1.07, saturation: 1.07 }],
   [32, { background: '#e9e6dd', sun: '#fff5e2', sunPower: 3.35, skyLight: '#d3e1f6', groundLight: '#cdc8c0', skyPower: 1.42, zenith: '#6f9bd6', horizon: '#e9e6da', fill: 0.16, windows: 0.0, lamps: 0.12, statues: 0, night: 0.0, lift: '#060606', gain: '#ffffff', contrast: 1.07, saturation: 1.06 }],
 ];
@@ -94,9 +94,11 @@ const DAYLIGHT: Array<{ at: number; unit: number; sun: THREE.Color; zenith: THRE
   ] as Array<[number, number, string, [number, number, number], [number, number, number]]>
 ).map(([at, unit, sun, zenith, horizon]) => ({ at, unit, sun: new THREE.Color(sun), zenith: new THREE.Color(...zenith), horizon: new THREE.Color(...horizon) }));
 /** under a closed cover: the sky on open ground, in units of the picture, and how bright the cover is there on the whole */
-const COVERED = { rain: 2.5, snow: 2.8, fog: 2.6 };
+const COVERED = { rain: 2.8, snow: 2.9, fog: 2.7 };
 
 const luminance = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+/** what a blue sky sheds, for a camera set to the colour of the sun */
+const BLUE = new THREE.Color(0.5, 0.68, 0.98);
 const [sunHue, zenithHue, horizonHue] = [new THREE.Color(), new THREE.Color(), new THREE.Color()];
 
 /** puts the measured day in the place of the painted one; dusk and night stay as they are */
@@ -106,6 +108,7 @@ function measured(deg: number, out: Look): void {
   const i = Math.max(1, DAYLIGHT.findIndex((k) => k.at > deg)), b = DAYLIGHT[deg >= 45 ? 3 : i], a = DAYLIGHT[deg >= 45 ? 3 : i - 1];
   const t = a === b ? 0 : THREE.MathUtils.clamp((deg - a.at) / (b.at - a.at), 0, 1);
   const unit = a.unit + (b.unit - a.unit) * t, { sun, sky } = clear(deg);
+  out.skyLight.lerp(BLUE, share);
   out.sun.lerp(sunHue.lerpColors(a.sun, b.sun, t), share);
   out.zenith.lerp(zenithHue.lerpColors(a.zenith, b.zenith, t), share);
   out.horizon.lerp(horizonHue.lerpColors(a.horizon, b.horizon, t), share);
@@ -166,8 +169,8 @@ export function lookAt(deg: number, weather: { rain: number; snow: number; fog: 
     out.gain.lerp(new THREE.Color('#ffffff'), grey);
     out.lift.multiplyScalar(1 - 0.6 * grey);
     out.saturation *= 1 - 0.14 * grey;
-    // lamps come on in gloom
-    const dim = 1 - 0.8 * THREE.MathUtils.smoothstep(deg, 10, 35);
+    // lamps come on in gloom, but a lit room is no match for even a grey day
+    const dim = 1 - 0.94 * THREE.MathUtils.smoothstep(deg, 3, 15);
     out.windows = Math.max(out.windows, 0.5 * grey * day * dim);
     out.lamps = Math.max(out.lamps, 0.9 * grey * day * dim);
   }

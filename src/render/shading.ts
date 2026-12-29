@@ -710,7 +710,7 @@ chunk.lights_fragment_maps += /* glsl */ `
 #endif
 #ifdef G_FLOOD
   // floodlights at the foot shine up the walls
-  irradiance += abs( vFlood.x ) * gFlood * ( vFlood.x < 0.0 ? vec3( 0.78, 0.88, 0.92 ) : vec3( 1.0, 0.7, 0.36 ) ) * 2.4 * clamp( 0.62 - 0.5 * gN.y, 0.0, 1.0 ) * ( 0.35 + 0.65 * exp( - max( gAbove, 0.0 ) / 34.0 ) );
+  irradiance += abs( vFlood.x ) * gFlood * ( vFlood.x < 0.0 ? vec3( 0.78, 0.88, 0.92 ) : vec3( 1.0, 0.8, 0.54 ) ) * 1.6 * clamp( 0.62 - 0.5 * gN.y, 0.0, 1.0 ) * ( 0.35 + 0.65 * exp( - max( gAbove, 0.0 ) / 34.0 ) );
 #endif
 #if defined( RE_IndirectSpecular )
   vec3 gR = reflect( - geometryViewDir, geometryNormal ) * mat3( viewMatrix );

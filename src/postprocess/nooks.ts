@@ -45,8 +45,9 @@ void main() {
   // close by it would take too many steps to go the whole way
   reach = min( reach, uSize.y * 0.2 );
   // every pixel of a block of sixteen looks another way
-  int k = ( ( here.x & 3 ) << 2 | ( here.y & 3 ) ) * 7 & 15;
-  float turn = ( float( k ) + 0.5 ) / 16.0, begin = fract( float( ( here.x & 3 ) + ( ( here.y & 3 ) << 1 ) ) * 0.25 + 0.125 );
+  // and any four in a row look well round, or thin edges would be dotted
+  ivec2 b = here & 3;
+  float turn = ( float( ( ( b.x + b.y ) & 3 ) * 4 + b.y ) + 0.5 ) / 16.0, begin = ( float( ( b.x + 3 * b.y + ( b.y >> 1 ) ) & 3 ) + 0.5 ) * 0.25;
   P += N * ( 0.004 + 0.0012 * far );
   float open = 0.0;
   for ( int i = 0; i < 2; i ++ ) {

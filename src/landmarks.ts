@@ -27,7 +27,7 @@ export const LANDMARKS: Landmark[] = [
   { name: 'Palmenhaus', kicker: 'Glasshouse · Burggarten', ids: ['w28798683'],
     about: 'Jugendstil palm house by Friedrich Ohmann, built from 1902 to 1906. One wing houses tropical butterflies.' },
   { name: 'Michaelertrakt', kicker: 'Hofburg · Michaelerplatz',
-    ids: ['w1022701010', 'w1022701011', 'w1022701012', ...range(1108356887, 1108356894), ...range(1108356907, 1108356916)],
+    ids: ['w1022701010', 'w1022701011', 'w1022701012', ...range(1108356887, 1108356894), ...range(1108356907, 1108356917)],
     about: 'Ferdinand Kirschner completed the wing from 1889 to 1893, following plans by Joseph Emanuel Fischer von Erlach. The gate leads under the dome into the inner courtyard.' },
   { name: 'Neue Burg', kicker: 'Hofburg · Heldenplatz', ids: ['w1041903648', 'w1105055549', 'w682997388', 'w1105055545', 'w1105055548', 'r4523037'],
     about: 'Built from 1881 to 1913 to plans by Gottfried Semper and Carl von Hasenauer, the only wing of the planned Kaiserforum that was carried out. It houses reading rooms of the National Library, the Weltmuseum and the imperial armoury.' },

@@ -51,10 +51,10 @@ void main() {
   float near = max( dot( d, uTowards ), 0.0 );
   float day = 1.0 - uNight;
   c += uSunColor * ( 0.05 * pow( near, 8.0 ) + 0.16 * pow( near, 90.0 ) ) * day * ( 1.0 - 0.8 * uCover );
-  if ( uNight > 0.05 && up > 0.02 ) {
+  if ( uNight > 0.66 && up > 0.02 ) {
     vec3 s = floor( d * 210.0 );
     float star = hash( s.xy + s.z * 17.0 );
-    c += step( 0.9975, star ) * uNight * smoothstep( 0.05, 0.4, up ) * 0.5 * fract( star * 9173.0 );
+    c += step( 0.9975, star ) * smoothstep( 0.66, 0.85, uNight ) * smoothstep( 0.05, 0.4, up ) * 0.5 * fract( star * 9173.0 );
   }
   c += uSunColor * smoothstep( 0.99985, 0.99996, near ) * mix( 9.0, 2.0, uNight ) * ( 1.0 - uCover );
   // heaps of cloud with flat, greyer undersides, smaller and denser towards the horizon
