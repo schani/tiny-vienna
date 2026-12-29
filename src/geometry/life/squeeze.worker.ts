@@ -1,3 +1,5 @@
+import { need } from '../../need';
+
 /** Unpacks a picture and squeezes it into the blocks graphics cards read (BC1, BC3 where it has gaps), with all smaller versions. */
 
 export interface Ask { url: string; /** width and height of one picture; they lie side by side in the file */ side: number; many: number; gaps: boolean; blocks: boolean }
@@ -98,9 +100,7 @@ function squeeze(a: Uint8ClampedArray, n: number, gaps: boolean): Uint8Array {
 
 self.onmessage = async ({ data: q }: MessageEvent<Ask>) => {
   try {
-    const r = await fetch(q.url);
-    if (!r.ok) throw new Error(`${r.status} for ${q.url}`);
-    const map = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    const map = await createImageBitmap(await need(q.url, (r) => r.blob()), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
     const sizes: Uint8Array[][] = [];
     for (let i = 0; i < q.many; i++) {
       const c = new OffscreenCanvas(q.side, q.side), x = c.getContext('2d', { willReadFrequently: true })!;

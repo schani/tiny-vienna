@@ -1,3 +1,4 @@
+import { need } from '../need';
 import { FLOODS } from './floods';
 import * as THREE from 'three';
 import { OUTSIDE } from '../geometry/dom/outside';
@@ -112,7 +113,7 @@ class Outside {
 
   /** all shapes with their places; saints from scans come along with a colour of their own */
   async furnish(base: string, saints: (niches: Part['niches']) => Array<{ scan: string; place: THREE.Matrix4; tint: THREE.Vector4 }>): Promise<void> {
-    const parts = await Promise.all(PARTS.map(async (n) => (await (await fetch(`${base}dom-out/${n}.json`)).json()) as Part));
+    const parts = await Promise.all(PARTS.map(async (n) => need(`${base}dom-out/${n}.json`, (r) => r.json() as Promise<Part>)));
     const pieces = parts.flatMap((p) => p.pieces);
     const shapes = await Promise.all(pieces.map((p) => this.clusters.load(`${base}dom-out/${p.name}.twg`)));
     pieces.forEach((p, i) => { for (const m of p.places) this.setups.push(setup(shapes[i], new THREE.Matrix4().fromArray(m))); });

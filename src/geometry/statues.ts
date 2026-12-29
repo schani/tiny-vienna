@@ -38,7 +38,7 @@ const STREET_Y = 0.2;
 const NEAR_ZOOM = 3.2;
 
 export const loadStatueRecords = async (): Promise<StatueRecord[]> => {
-  const records: StatueRecord[] = await (await need('./data/statues.json')).json();
+  const records: StatueRecord[] = await need('./data/statues.json', (r) => r.json());
   return records.flatMap((r) => [r, ...(r.also ?? []).map((place) => ({ ...r, y: undefined, scale: undefined, ...place }))]);
 };
 
@@ -54,11 +54,12 @@ let whole: Promise<ArrayBuffer> | null = null;
 /** Part of the file with the far meshes. Servers that know no parts send all of it. */
 async function farPart(from: number, to: number): Promise<ArrayBuffer> {
   if (whole) return (await whole).slice(from, to);
-  const res = await fetch('./data/statues.bin', { headers: { Range: `bytes=${from}-${to - 1}` } });
-  if (!res.ok) throw new Error(`statues.bin: ${res.status}`);
-  if (res.status === 206) return res.arrayBuffer();
-  whole ??= res.arrayBuffer();
-  return (await whole).slice(from, to);
+  return need('./data/statues.bin', async (res) => {
+    if (res.status === 206) return res.arrayBuffer();
+    const all = await res.arrayBuffer();
+    whole ??= Promise.resolve(all);
+    return all.slice(from, to);
+  }, { headers: { Range: `bytes=${from}-${to - 1}` } });
 }
 
 export interface Statues {
@@ -195,7 +196,7 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
     slot.loading = true;
     const { id } = slot.r;
     // those that stand in several places are asked for by all of them at once
-    if (!nearFiles.has(id)) nearFiles.set(id, fetch(`./data/statues/${id}.bin`).then(async (res) => (await MeshoptDecoder.ready, new Uint8Array(await res.arrayBuffer()))).finally(() => nearFiles.delete(id)));
+    if (!nearFiles.has(id)) nearFiles.set(id, need(`./data/statues/${id}.bin`, async (res) => (await MeshoptDecoder.ready, new Uint8Array(await res.arrayBuffer()))).finally(() => nearFiles.delete(id)));
     nearFiles
       .get(id)!
       .then((buf) => {

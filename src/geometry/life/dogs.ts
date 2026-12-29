@@ -1,3 +1,4 @@
+import { need } from '../../need';
 import * as THREE from 'three';
 import { mark } from '../../render/shading';
 import { bodyClock, lampShade, SKELETON, type Kind, type Shapes } from './bodyMesh';
@@ -119,7 +120,7 @@ function kind(b: Breed, coat: THREE.Texture): Kind {
 /** To be called before the crowd is built; without the file nobody has a dog. */
 export async function loadDogs(base: string): Promise<void> {
   try {
-    const [data, coat] = await Promise.all([fetch(`${base}dogs.bin`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))), new THREE.TextureLoader().loadAsync(`${base}dogs.jpg`)]);
+    const [data, coat] = await Promise.all([need(`${base}dogs.bin`, (r) => r.arrayBuffer()), new THREE.TextureLoader().loadAsync(`${base}dogs.jpg`)]);
     coat.colorSpace = THREE.SRGBColorSpace;
     coat.flipY = false;
     coat.anisotropy = 4;

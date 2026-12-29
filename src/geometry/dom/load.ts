@@ -1,10 +1,10 @@
+import { need } from '../../need';
 import type { Baked } from '../../render/nave';
 import { BOX } from '../../render/naveShader';
 
 /** the baked light, see scripts/bake_dom_light.ts */
 export async function loadLight(base: string): Promise<Baked> {
-  const res = await fetch(`${base}dom-light.bin`);
-  const bytes = await new Response(res.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const bytes = await need(`${base}dom-light.bin`, (res) => new Response(res.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   const [n] = new Float32Array(bytes, 0, 1);
   const towards = Array.from({ length: n }, (_, i) => [...new Float32Array(bytes, 4 + i * 12, 3)]);
   let o = 4 + n * 12;

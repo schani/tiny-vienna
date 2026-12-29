@@ -1,3 +1,4 @@
+import { need } from '../need';
 import * as THREE from 'three';
 import { load, MOST } from './meter';
 import type { Ask, PageData, PageJob } from './pages.worker';
@@ -181,9 +182,7 @@ export class Clusters {
   }
 
   async load(url: string): Promise<Shape> {
-    const r = await fetch(url);
-    if (!r.ok) throw new Error(`${r.status} ${url}`);
-    const s = new Shape(url.replace(/\.twg$/, ''), await r.arrayBuffer());
+    const s = new Shape(url.replace(/\.twg$/, ''), await need(url, (r) => r.arrayBuffer()));
     this.shapes.push(s);
     return s;
   }
