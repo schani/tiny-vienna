@@ -1,0 +1,9 @@
+{
+  "title": "Gartenbau High-Rise",
+  "kicker": "Cinema and hotel, Parkring 12",
+  "about": "A pale slab of nine even storeys and two set-back floors on a dark, long two-storey base, on the site of the former hall of the horticultural society, the Gartenbau, on the Ringstraße. The corner to Liebenberggasse holds the Gartenbaukino, main venue of the Viennale film festival. The top floors are a hotel.",
+  "at": [588, 60],
+  "reach": 50,
+  "replaces": ["context-2500", "context-2501", "context-2502", "context-2503", "context-2504", "context-2505", "context-2506", "context-2507", "context-2508"],
+  "view": { "x": 590, "z": 60, "zoom": 4, "azimuth": 100, "tilt": 32 }
+}

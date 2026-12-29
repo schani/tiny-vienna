@@ -46,9 +46,10 @@ Run in this order; each script names its sources, inputs and Python packages at 
 | `split_crossings.py` | zebra crossings round a whole junction, one per arm, in `roads-detail.json`. Run after `build_roads.py` |
 | `add_tree_species.py`, `build_street_signs.py`, `settle_furniture.py` `<checkout>` | genus of the trees in `innere-stadt.json`; street name plates, and furniture moved off the carriageway, in `streetscape.json`. Run in this order after the ones above |
 | `merge_facades.py` `<notes …>` | `facades.json`: notes of single houses, with houses alike where no photo was found (`photo: "like:<id>"`); can be repeated |
-| `settle_water.py`, `node scripts/settle_off.mjs` | trees and furniture at the rivers on the right side of the walls, then how far below or over the street each thing stands (`off`): quays, bastion, tram loop. Rerun when one of these changes |
+| `settle_water.py`, `node scripts/settle_off.mjs` | trees and furniture at the rivers on the right side of the walls, then how far below or over the street each thing stands (`off`): quays, bastion, tram loop, ramps. Rerun when one of these changes |
 | `node scripts/settle_roofs.mjs` | heights in `roofs.bin` from the ground the app puts each house on, instead of from its lowest corner. After `build_roofs.py`, `fix_roofs.py` and `build_terrain.py` |
 | `node scripts/build_walks.mjs [key …]`, then `node scripts/build_arcade_ways.mjs` | floors and piers of arcades and passages from the models (`walks` in the landmark files and `src/geometry/heroes/walks.json`), and the footpaths through them. Before `merge_ways.mjs` |
+| `node scripts/build_steps.mjs` | `steps.bin`: stairs, ramps and terraces in front of the landmarks, from the models on the ground the app puts them on, so that feet stand on them; their outlines into `walks.json`. Rerun when such stairs, a `base` or a `yard` change, then `merge_ways.mjs` and `settle_off.mjs` |
 | `node scripts/merge_ways.mjs` | footpaths off the streets into `traffic.json`, from `reference/landmarks/*/walk.json`. After `build_traffic.py` |
 | `npm run statues` | `statues.bin`, `statues.json`; rerun `build_streetscape.py` when a statue is added or moved |
 | `node scripts/bake_statue_views.mjs` | `statue-views.json`: camera angle of each tour stop; needs the dev server |

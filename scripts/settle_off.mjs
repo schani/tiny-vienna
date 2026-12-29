@@ -1,26 +1,23 @@
-// Trees and street furniture off the level of the streets: on the quays, on the Mölkerbastei, in the loop of the Schottentor. Writes how far each stands
+// Trees and street furniture off the level of the streets: on the quays, on the Mölkerbastei, in the loop of the Schottentor, on stairs and ramps. Writes how far each stands
 // below or over the street: `off` of a tree in innere-stadt.json, the list `off` [x, z, metres] in streetscape.json with the things around them.
 // After scripts/settle_water.py and whenever a river, the bastion or the loop changes:   node scripts/settle_off.mjs
-import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { GROUND, groundFiles, layGround } from './relief.mjs';
 
-const root = process.cwd(), dir = join(root, 'src/geometry/landmarks'), out = join(tmpdir(), `off-${process.pid}.mjs`);
+const root = process.cwd(), out = join(tmpdir(), `off-${process.pid}.mjs`);
 const file = (n) => join(root, 'public/data', n), json = async (f) => JSON.parse(await readFile(f, 'utf8'));
 globalThis.fetch = async (u) => new Response(await readFile(join(root, 'public', u)));
 await build({
-  stdin: { resolveDir: join(root, 'src'), contents: `export { belowAt, loadBelow } from './geometry/below'; export { groundHeight, loadTerrain, trueGroundUnder } from './geometry/terrain';` },
-  bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error',
+  stdin: { resolveDir: join(root, 'src'), contents: `export { belowAt, loadBelow } from './geometry/below'; ${GROUND}` },
+  bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error', plugins: [await groundFiles(root)],
 });
+globalThis.window ??= { innerWidth: 1000, innerHeight: 1000 };
 const M = await import(out);
 const [city, ss] = await Promise.all([json(file('innere-stadt.json')), json(file('streetscape.json'))]);
-await M.loadTerrain();
-const byId = new Map(city.buildings.map((b) => [b.id, [b]]));
-M.trueGroundUnder(await Promise.all((await readdir(dir)).filter((f) => f.endsWith('.json')).map(async (f) => {
-  const { replaces, base, cuts } = await json(join(dir, f));
-  return { key: f.slice(0, -5), records: (replaces ?? []).flatMap((id) => byId.get(id) ?? []), base, cuts };
-})));
+await layGround(M, root);
 await M.loadBelow();
 /** 0 on the street; nobody puts a lamp into a subway */
 const off = (x, z) => {

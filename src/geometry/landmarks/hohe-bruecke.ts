@@ -4,7 +4,6 @@ import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, Part, type V3 } from '../heroes/iconicKit';
 import { landmarkLift } from '../terrain';
 import info from './hohe-bruecke.json';
-import { ground } from './hohe-bruecke/ground';
 import { front, iron } from './hohe-bruecke/iron';
 import { lift } from './hohe-bruecke/level';
 import { AT, low, mid, NF, SF } from './hohe-bruecke/plan';
@@ -23,7 +22,6 @@ import { moved } from './zeughaus/plan';
 export default (data: CityData): HeroModuleResult => {
   keepClean(data);
   const all = new Part();
-  ground(all, Part);
   iron(all);
   rail(all);
   stone(all);

@@ -99,7 +99,6 @@ export default (data: CityData): HeroModuleResult => {
       const xs = l > 8 ? [l / 2 - 3.2, l / 2, l / 2 + 3.2] : [l / 2];
       for (const x of xs) panel(q, x, l > 8 ? 2.1 : 1.9, 7.64, 0.66, 1.02);
       for (const x of l > 8 ? [-5, -4.2, -2, -1.2, 1.2, 2, 4.2, 5].map((k) => l / 2 + k) : [l / 2 - 1.1, l / 2 + 1.1]) { q.box('#a99d90', x - 0.16, x + 0.16, 6.75, 7.14, 0, 0.85); q.box('#a99d90', x - 0.14, x + 0.14, 6.3, 6.75, 0, 0.5); q.lathe('#a99d90', [[0.02, 6.2], [0.14, 6.25], [0.14, 6.4]], x, 0.36, 8); }
-      if (l > 8) for (const s of [0, 1]) if (n === 1 || (s ? i === 0 : i === n - 1)) { const a = s && n > 1 ? -1 : 0; void a; }
       if (i === 0) q.box('#c2bbaf', 0.7, 0.94, 7.5, 8.45, 0, 1.0); if (i === n - 1) q.box('#c2bbaf', l - 0.94, l - 0.7, 7.5, 8.45, 0, 1.0);
       // red geraniums
       q.detail(0.1, () => { for (const x of xs) for (let k = 0; k < 7; k++) { q.ball('#4c6b3a', [x - 0.9 + k * 0.3, 8.55, 0.9], [0.17, 0.1, 0.13], 5); q.ball('#b8302c', [x - 0.86 + k * 0.29, 8.66, 0.95], [0.08, 0.06, 0.08], 5); } });

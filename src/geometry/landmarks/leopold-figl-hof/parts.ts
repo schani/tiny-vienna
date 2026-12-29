@@ -7,9 +7,9 @@ import { hash } from '../palais-ephrussi/kit';
 /** floor of storey k above the glazed base, storeys are 3.03 m high */
 export const floor = (k: number): number => 8.72 + 3.03 * k;
 
-export const TILE = '#944a3b';
-export const JOINT = '#b9a08c';
-export const CREAM = '#dccaab';
+export const TILE = '#87493d';
+export const JOINT = '#a98a7a';
+export const CREAM = '#e2d0b1';
 export const SLAB = '#e2d6c1';
 export const INNER = '#dccbad';
 export const POST = 'metal#93a9b6';
@@ -82,7 +82,7 @@ export function panels(p: Part, x0: number, x1: number, y: number, z: number, h 
     const f = i % 2 ? 1 : 0;
     // two folded faces either side of the diagonal, the fold stands out
     const [e, g] = f ? [[a, d], [b, c]] : [[a, c], [b, d]];
-    const mid: [number, number, number] = [(a + b) / 2, (c + d) / 2, z + 0.07];
+    const mid: [number, number, number] = [(a + b) / 2, (c + d) / 2, z + 0.03];
     p.tri(m, [a, c, z], [b, c, z], mid); p.tri(m, [b, c, z], [b, d, z], mid); p.tri(m, [b, d, z], [a, d, z], mid); p.tri(m, [a, d, z], [a, c, z], mid);
     p.detail(0.03, () => p.limb(m, [e[0], e[1], z + 0.004], [g[0], g[1], z + 0.004], 0.012, 0.012, 4));
     p.flat(m, a, b, c, d, z - 0.012, 0.7);
@@ -95,6 +95,7 @@ export function panels(p: Part, x0: number, x1: number, y: number, z: number, h 
 /** slab of a balcony with its steel rim */
 export function slab(p: Part, x0: number, x1: number, y: number, back: number, out: number, thick = 0.16): void {
   p.box(INNER, x0, x1, y - thick, y, back, out);
+  p.quad('#fff3da', [x0, y - thick - 0.004, back], [x1, y - thick - 0.004, back], [x1, y - thick - 0.004, out], [x0, y - thick - 0.004, out], 1.7);
   p.box(RIM, x0, x1, y - 0.05, y + 0.02, out, out + 0.03);
   p.detail(0.04, () => p.box(RIM, x0, x1, y - thick - 0.02, y - thick + 0.02, out - 0.03, out + 0.02));
 }
@@ -129,7 +130,7 @@ export function balconies(p: Part, b: Bays): void {
     p.detail(0.12, () => { for (let i = 0; i < b.n; i++) { const g = hash(b.seed + i * 5.1, k * 1.3); if (g > 0.78) { const x = b.x0 + (i + 0.2 + g * 0.5) * b.pitch; p.box('#8a5a43', x - 0.42, x + 0.42, y + 0.78, y + 0.98, b.out - 0.28, b.out - 0.06, true); for (let j = 0; j < 6; j++) p.ball(j % 3 ? '#4f6b35' : g > 0.9 ? '#b8455a' : '#6b7f3a', [x - 0.36 + j * 0.145, y + 1.06 + 0.06 * hash(j, g), b.out - 0.17], [0.12, 0.13, 0.12], 5); } } });
   }
   // roof slab and posts
-  p.box(INNER, b.x0 - 0.17, x1 + 0.17, y1 - 0.12, y1 + 0.1, b.back, b.out + 0.02);
+  slab(p, b.x0, x1, y1 + 0.1, b.back, b.out, 0.22);
   p.box(RIM, b.x0 - 0.2, x1 + 0.2, y1 + 0.02, y1 + 0.16, b.back, b.out + 0.1, true);
   for (let i = 1; i < b.n; i++) { const x = b.x0 + i * b.pitch; p.box(POST, x - 0.055, x + 0.055, b.relief ? y0 + 1.1 : y0 - 0.12, y1, b.out + 0.09, b.out + 0.23, true); p.detail(0.06, () => { for (let k = b.k0 + (b.relief ? 1 : 0); k <= b.k1; k++) p.box(POST, x - 0.03, x + 0.03, floor(k) - 0.04, floor(k) + 0.02, b.out, b.out + 0.1, true); }); }
   // end walls
@@ -198,7 +199,7 @@ export function relief(p: Part, x0: number, x1: number, y0: number, y1: number, 
   const teethed = (a: number, b: number): void => p.detail(0.05, () => { for (let x = a; x < b - 0.1; x += 0.23) { p.prism(L, [[x, y1 - 0.06], [x + 0.06, y1 - 0.12], [x + 0.12, y1 - 0.06]], z, z + 0.045); p.prism(L, [[x, y0 + 0.05], [x + 0.12, y0 + 0.05], [x + 0.06, y0 + 0.11]], z, z + 0.045); } });
   teethed(x0 + 0.06, x1 - 0.06);
   const [lo, hi] = [y0 + 0.13, y1 - 0.14];
-  const year = (a: number): void => { p.box(L, a, a + 2.9, lo + 0.36, lo + 0.4, z, z + 0.045); p.box(L, a, a + 2.9, hi - 0.36, hi - 0.32, z, z + 0.045); p.text('#e0d3b6', 'MCMXXXVIII', a + 1.45, lo + 0.45, hi - lo - 0.86, z, 0.05, 5.0); field(a, a + 2.9, lo, lo + 0.34, a); field(a, a + 2.9, hi - 0.31, hi, a + 4); };
+  const year = (a: number): void => { p.box(L, a, a + 2.9, lo + 0.36, lo + 0.4, z, z + 0.045); p.box(L, a, a + 2.9, hi - 0.36, hi - 0.32, z, z + 0.045); p.text('#e0d3b6', 'MCMXXXVIII', a + 1.45, lo + 0.47, hi - lo - 0.9, z, 0.05, 7.2); field(a, a + 2.9, lo, lo + 0.34, a); field(a, a + 2.9, hi - 0.31, hi, a + 4); };
   const gallows = (x: number): void => { p.box(L, x - 0.3, x + 0.06, hi - 0.12, hi - 0.06, z, z + 0.06); p.box(L, x, x + 0.06, lo, hi, z, z + 0.06); p.limb(L, [x - 0.2, hi - 0.1, z + 0.03], [x - 0.2, hi - 0.38, z + 0.03], 0.016, 0.016, 5); p.detail(0.04, () => p.arc(L, x - 0.2, hi - 0.5, 0.075, 0.12, z, z + 0.05, 0, Math.PI * 2, 14)); };
   post(x0 + 0.06); field(x0 + 0.12, x0 + 0.92, lo, hi, 1); post(x0 + 1.0); year(x0 + 1.08); post(x0 + 4.06);
   field(x0 + 4.14, x0 + 5.1, lo, hi, 2); gallows(x0 + 5.5); gallows(x0 + 6.05); post(x0 + 6.3);

@@ -235,8 +235,8 @@ export default (data: CityData): HeroModuleResult => {
   // ---- terraces: boards behind the parapet, glazed storey set back, planted ledge, slope of glass, plant deck
   const T = 24.6;
   const edge = -GAP - 0.3;
-  const outer: Pt2[] = [spot(W, I, 0, edge), west(N1, edge), west(N1 - 0.5, -2.9), west(N0, -2.9), west(N0, edge), ...rounded([[...west(R + 0.3, edge), 0], [...((): Pt2 => { const c = corner; const [u, v] = [dir(W, I), dir(I, E)]; return [c[0] - (u[0] - v[0]) * 0.62, c[1] - (u[1] - v[1]) * 0.62]; })(), 0.6], [...north(R + 0.3, edge), 0]], false, 0.4), north(LN - 1.2, edge), spot(E, SIDE, 1.2, edge)];
-  const attic: Pt2[] = [[-21.98, -957.38], [-26.82, -954.04], [-25.5, -952.11], [-31.2, -948.25], [-32.49, -950.13], [-42.14, -943.49], [-42.67, -942.65], [-42.59, -941.59], [-28.66, -921.18 - 1.9]];
+  const outer: Pt2[] = [spot(W, I, 0, edge), west(N1, edge), west(N1 - 0.5, -2.9), west(N0, -2.9), west(N0, edge), ...rounded([[...west(R + 0.3, edge), 0], [...((): Pt2 => { const c = corner; const [u, v] = [dir(W, I), dir(I, E)]; return [c[0] - (u[0] - v[0]) * 0.62, c[1] - (u[1] - v[1]) * 0.62]; })(), 0.6], [...north(R + 0.3, edge), 0]], false, 0.4), north(LN - 1.2, edge), spot(E, SIDE, 1.2, edge), spot(E, SIDE, LS, edge)];
+  const attic: Pt2[] = [[-21.98, -957.38], [-26.82, -954.04], [-25.5, -952.11], [-31.2, -948.25], [-32.49, -950.13], [-42.14, -943.49], [-42.67, -942.65], [-42.59, -941.59], [-28.95, -921.7], [-28.3, -922.75], [-18.93, -925.0]];
   p.volume([...outer, ...[...attic].reverse()], T - 0.1, T, 'rub#b9a98d', null);
   const SHELF = 28.1;
   attic.slice(0, -1).forEach((a, i) => p.on(a, attic[i + 1], (q, l) => {
@@ -245,7 +245,7 @@ export default (data: CityData): HeroModuleResult => {
     q.box(ZINC, -0.05, l + 0.05, SHELF - 0.42, SHELF + 0.05, -0.3, 0.12);
   }));
   const core: Pt2[] = [[-20.14, -954.7], [-27.15, -949.88], [-32.47, -946.22], [-38.31, -942.2], [-26.31, -924.67], [-19.09, -926.67]];
-  p.volume([...attic.slice(0, -1), [-28.66, -921.18], [-26.35, -924.63], ...[...core.slice(0, 5)].reverse()], SHELF - 0.2, SHELF, 'rub#8b8275', null);
+  p.volume([...attic, [-19.09, -926.67], ...[...core.slice(0, 5)].reverse()], SHELF - 0.2, SHELF, 'rub#8b8275', null);
   // sloping glass with ribs up to the deck
   const HIGH = 31.7;
   core.slice(1, 4).forEach((a, i) => {
@@ -272,7 +272,7 @@ export default (data: CityData): HeroModuleResult => {
   const skip = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 33, 34, 35, 36, 37]);
   const floors: Pt2[] = [[1.1, 3.1], [5.0, 7.0], [8.8, 10.7], [12.6, 14.5], [16.1, 17.9], [19.3, 21.1], [22.6, 24.4]];
   rears(p, survey.WALLS.filter((_, i) => !skip.has(i)), floors, PLASTER, ZINC, 'metal#50565a');
-  const mine = new Set([0, 2, 6, 7, 8]);
+  const mine = new Set([0, 2, 6, 7, 8, 9]);
   roof(p, survey.FACES.filter((_, i) => !mine.has(i)), 24.4, 'rub#a39e93', 'rub#a39e93', '#b6b8b6', [survey.RING]);
   for (const [x, z, c, r] of [[-7.6, -921.6, 4, 2], [-5.0, -917.2, 4, 2]]) p.plant(x, z, 32.76, 5.4, 2.8, ry + Math.PI / 2, c, r, 1.5);
 

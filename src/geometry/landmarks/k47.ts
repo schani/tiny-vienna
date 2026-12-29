@@ -160,6 +160,7 @@ export default (data: CityData): HeroModuleResult => {
   p.add(q, bx, 0, bz, lane);
   // corner post behind the blades
   p.box(FRAME, 0.0, 0.07, G, level(6), -0.07, 0.0, true);
+  p.box(FRAME, 0.6, 0.92, G, level(6), -1.05, -0.8, true);
 
   const c: Pt2 = [0, 0];
   const b: Pt2 = [bx, bz];

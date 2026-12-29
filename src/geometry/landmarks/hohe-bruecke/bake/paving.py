@@ -9,15 +9,19 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
 from shapely.geometry import LineString, Point, Polygon, box
-from shapely.ops import transform, unary_union
+from shapely import transform
+from shapely.ops import unary_union
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[4] / 'scripts'))
+from ramps import ends_at  # noqa: E402
 OX, OZ, C, S = -104, -739, 0.8196, 0.5729
 local = lambda x, z: ((x - OX) * C + (z - OZ) * S, -(x - OX) * S + (z - OZ) * C)
 world = lambda x, z: (OX + x * C - z * S, OZ + x * S + z * C)
-near = lambda g: transform(lambda x, z: local(x, z), g)
-away = lambda g: transform(lambda x, z: world(x, z), g)
+near = lambda g: transform(g, lambda p: np.stack(local(*p.T), 1))
+away = lambda g: transform(g, lambda p: np.stack(world(*p.T), 1))
 two = lambda f: list(zip(f[::2], f[1::2]))
 parts = lambda g: [q for q in getattr(g, 'geoms', [g]) if q.geom_type == 'Polygon' and q.area > 0.01]
 flat = lambda ring: [round(c, 2) for p in ring.coords[:-1] for c in p]
@@ -26,14 +30,14 @@ flat = lambda ring: [round(c, 2) for p in ring.coords[:-1] for c in p]
 WEST = [(-5, -24), (-5.35, -19.6), (-5.85, -14.4), (-6.35, -8.5), (-8, 7.9), (-8.4, 11), (-9.1, 16.5), (-10.15, 24)]
 EAST = [(9.75, -24), (9.25, -19.6), (8.85, -14.4), (8.5, -8.5), (6.95, 7.9), (6.6, 11), (5.85, 16.5), (4.85, 24)]
 NORTH = [(-20, -8.35), (-6.5, -8.6), (-6.4, -8.65), (8.4, -8.65), (8.5, -8.95), (19.5, -9.05)]
-SOUTH = [(-20, 8.4), (-10.7, 8.12), (-8.3, 9.4), (-8.05, 7.7), (6.95, 7.7), (7, 7.85), (19.5, 7.7)]
+SOUTH = [(-20, 8.4), (-10.7, 8.12), (-8.4, 10.55), (-8.3, 9.7), (-8.05, 7.7), (6.95, 7.7), (7, 7.85), (19.5, 7.7)]
 STAIRS = box(14.4, 6.8 - 0.68, 19.2, 6.8 + 0.68)
 # kerbs of the lower street where the deck hides them, the carriageway to the right
 KERBS = [((-3.6, -8.4), (-5.1, 7.9)), ((4.2, 7.7), (5.8, -8.5))]
 
 old = json.loads(Path(sys.argv[1]).read_text())
 cut = near(Polygon(json.loads((HERE / '../../hohe-bruecke.json').read_text())['cuts'][0]).buffer(0))
-deck = unary_union([Polygon(NORTH + SOUTH[::-1]), cut & box(-21, -10, -8.6, 8.5), cut & box(8.6, -10, 21, 8.5)])
+deck = unary_union([Polygon(NORTH + SOUTH[::-1]), cut & box(-21, -10, -8.6, 10.5), cut & box(8.6, -10, 21, 8.5)])
 lower = unary_union([Polygon(WEST + EAST[::-1]), cut & box(-11, -25, 11, -9.7), cut & box(-11, 11, 11, 25)])
 levels = {'deck': deck - STAIRS, 'lower': lower}
 found = {'deck': [], 'lower': []}
@@ -62,7 +66,7 @@ for name, area in levels.items():
         rest = [road, rest - road]
     else:
         rest = [rest]
-    for k, group in enumerate(rest):
+    for k, group in enumerate(g.buffer(-0.01).buffer(0.012) & area for g in rest):
         for gap in sorted(parts(group), key=lambda g: -g.area):
             # the lower street goes on as it comes from the south
             of = [r for r in laid if name == 'deck' or (r[0] == 'FF') == (k == 0)]
@@ -77,18 +81,17 @@ for name, area in levels.items():
             if p.area > 0.05:
                 surfaces.append([t, m, y, ang, flat(p.exterior), *[flat(h) for h in p.interiors if Polygon(h).area > 0.02]])
     out[name] = {'surfaces': surfaces, 'walls': []}
-W, world_cut = old['walls'], away(cut)
+W = ends_at(old['walls'], [away(cut)], True)
 for i in range(0, len(W), 7):
     a, b = local(*W[i:i + 2]), local(*W[i + 2:i + 4])
     x, z = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
-    if abs(x) > 25 or abs(z) > 35 or not cut.buffer(0.1).contains(Point(x, z)) or W[i + 6] != 0:
+    if W[i + 6] != 0:
         continue
     # the edges of the deck are no kerbs
     if -7 < x < 7 and (abs(z + 8.45) < 0.15 or abs(z - 7.75) < 0.15) and abs(a[0] - b[0]) > 1:
         continue
     name = 'lower' if -7.5 < x < 7.5 and not -8.6 < z < 7.85 else 'deck'
-    if name == 'lower' or abs(b[0] - a[0]) + abs(b[1] - a[1]) > 0:
-        out[name]['walls'] += W[i:i + 7]
+    out[name]['walls'] += W[i:i + 7]
 for a, b in KERBS:
     out['lower']['walls'] += [*(round(v, 2) for v in (*world(*a), *world(*b))), 0.2, 0.32, 0]
 print({k: (len(v['surfaces']), round(sum(Polygon(two(s[4])).area for s in v['surfaces'])), len(v['walls']) // 7) for k, v in out.items()}, round(levels['deck'].area), round(levels['lower'].area))

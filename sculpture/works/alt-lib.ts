@@ -1,4 +1,4 @@
-import { add, cross, crisp, lerp, mul, norm, spline, sub, SIDES, TAU, type Fig, type Pose, type Sculpt, type Side, type V3 } from './jus-lib.ts';
+import { add, cross, crisp, headOf, lerp, mul, norm, spline, sub, SIDES, TAU, type Fig, type Pose, type Sculpt, type Side, type V3 } from './jus-lib.ts';
 
 /** Shared by the alt-*.ts works (old town: Maria am Gestade, Bohemian Chancellery, Old Town Hall, arcaded blocks). The bake key covers only a work's own file: after a change here delete its cached works. */
 export * from './jus-lib.ts';
@@ -47,6 +47,20 @@ export function stone(s: Sculpt, p: V3, r: V3, seed = 1, o: { k?: number; rough?
     for (const [n, e] of P) d = Math.max(d, (u[0] * n[0] + u[1] * n[1] + u[2] * n[2] - e) * m);
     return d + q * (Math.sin(x * 23 + seed + 1.6 * Math.sin(y * 17)) * Math.sin(y * 19 + 1.3 * Math.sin(z * 21)) + 0.6 * Math.sin(z * 31 + x * 14 + seed) * Math.sin(y * 37 + x * 9));
   }, [0, 0, 0], Math.max(...r) * 1.05 + q * 2, { k: o.k ?? 0.02 }));
+}
+
+/** thick waved hair combed back from a parting over the ears to a knot, as on figures in the antique taste; over hair: 'bun' */
+export function coif(c: Fig, o: { vol?: number; rows?: number; band?: boolean; curl?: Side } = {}) {
+  const { s } = c, H = headOf(c), v = o.vol ?? 1, R = o.rows ?? 4;
+  crisp(s, 0.0085, () => {
+    for (const e of SIDES) for (let r = 0; r < R; r++) {
+      const q = r / (R - 1), P: V3[] = Array.from({ length: 13 }, (_, i) => { const t = i / 12, a = 0.06 + t * 2.75, w = 0.0075 * Math.sin(t * 19 + r * 1.9), drop = 0.066 * Math.sqrt(Math.min(1, a / 1.25)) * (1 - 0.35 * q) + (a > 1.25 ? 0.012 * (a - 1.25) : 0), rad = 0.09 + 0.012 * v * Math.min(1, a) - q * q * 0.05; return H(e * Math.sin(a) * rad, 0.098 + q * 0.068 - drop + w, Math.cos(a) * rad * 1.17 - 0.012 + 0.3 * w); });
+      s.tube(P, P.map((_, i) => (0.0095 + 0.005 * Math.sin((Math.PI * i) / 12)) * v), { k: 0.0012, folds: { n: 2, amp: 0.0018, twist: 9 } });
+    }
+    for (let i = 0; i < 5; i++) { const a = (i * TAU) / 5; s.tube([H(0.012 * Math.cos(a), 0.035 + 0.02 * Math.sin(a), -0.115), H(0.04 * Math.cos(a), 0.035 + 0.04 * Math.sin(a), -0.15), H(0.02 * Math.cos(a + 1), 0.035 + 0.02 * Math.sin(a + 1), -0.175)], [0.018, 0.021, 0.012], { k: 0.004 }); }
+    if (o.band) for (let i = 0; i < 14; i++) { const a = -1.6 + (i / 13) * 3.2; s.ball(H(Math.sin(a) * 0.092, 0.133 - 0.028 * a * a * 0.4, Math.cos(a) * 0.092), 0.0085, { k: 0.004 }); }
+    if (o.curl) { const e = o.curl; s.tube([H(e * 0.06, -0.03, -0.09), H(e * 0.085, -0.1, -0.06), H(e * 0.07, -0.16, -0.035), H(e * 0.095, -0.23, 0.0), H(e * 0.08, -0.28, 0.03)], [0.016, 0.02, 0.018, 0.015, 0.005], { k: 0.005, folds: { n: 3, amp: 0.003, twist: 12 } }); }
+  });
 }
 
 /** chubby child in its own units (crown at 1.6 m) */

@@ -46,6 +46,28 @@ flat = lambda pts: [round(float(c), 2) for p in pts for c in p[:2]]
 poly = lambda f: Polygon(list(zip(f[::2], f[1::2]))).buffer(0)
 
 
+def paved():
+    """The cuts whose landmark lays the city's own paving in them, kerbs included (`paved` in its file)."""
+    files = [json.load(open(path, encoding="utf-8")) for path in sorted(glob.glob(LANDMARKS))]
+    return [Polygon(c).buffer(0) for f in files if f.get("paved") for c in f.get("cuts", [])]
+
+
+def ends_at(walls, cuts, inside=False):
+    """Kerbs [ax, az, bx, bz, low, high, kind] that reach over the edge of such a cut are parted there; `inside`: only what lies in it."""
+    out = []
+    for i in range(0, len(walls), 7):
+        w = walls[i:i + 7]
+        line = LineString([w[:2], w[2:4]])
+        cut = next((c for c in cuts if c.distance(line) == 0), None)
+        if cut is None:
+            out += [] if inside else w
+            continue
+        pieces = [g for part in ([line & cut] if inside else [line & cut, line - cut]) for g in getattr(part, "geoms", [part])]
+        pieces = [g for g in pieces if g.geom_type == "LineString" and g.length > 0.05]
+        out += [v for g in sorted(pieces, key=lambda g: line.project(Point(g.coords[0]))) for v in (*flat([g.coords[0], g.coords[-1]]), *w[4:])]
+    return out
+
+
 def cut_ramps(out):
     """Cut the pits out of the surfaces; list ramps (outline, line inside it) and the holes in the ground."""
     ramps, rings = [], []
@@ -73,7 +95,7 @@ def cut_ramps(out):
     beds = unary_union(beds).buffer(0.1)
     shapely.prepare(pits)
     # kerbs and markings in a bed go with the ground they lie on
-    walls = out["walls"]
+    walls = out["walls"] = ends_at(out["walls"], paved())
     mids = shapely.points([((walls[i] + walls[i + 2]) / 2, (walls[i + 1] + walls[i + 3]) / 2) for i in range(0, len(walls), 7)])
     gone = shapely.contains(beds, mids)
     out["walls"] = [v for k, cut in enumerate(gone) if not cut for v in walls[7 * k:7 * k + 7]]

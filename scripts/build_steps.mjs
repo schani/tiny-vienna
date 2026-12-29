@@ -10,17 +10,20 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { deflateRawSync } from 'node:zlib';
+import { relief } from './relief.mjs';
 import { openModels } from './walk_models.mjs';
 
-/** Landmarks with the record whose base they stand on; `shut`: circles [x, z, r] nobody gets into, as doors of a hollow model; `top`: highest floor. */
+/** Landmarks with the record whose base they stand on; `shut`: circles [x, z, r] nobody gets into, as doors of a hollow model; `top`: highest floor; `west`: only what lies west of this x. */
 const PLACES = {
-  parlament: {}, universitaet: {}, khm: {}, nhm: {}, justizpalast: {}, burgtheater: {}, boerse: {}, dominikanerkirche: {},
+  parlament: {}, universitaet: {}, khm: {}, nhm: {}, justizpalast: {}, burgtheater: {}, boerse: {},
+  // the bastion behind it has a level of its own
+  dominikanerkirche: { west: 670 },
   'west/Akademie der bildenden Künste': {},
 };
-/** side of a square; squares of a tile; a step up or down; room over the floor; lowest floor of interest */
-const RES = 0.125, N = 32, STEP = 0.3, KNEE = 0.38, HEAD = 1.75, STREET = 0.2, LOW = 0.42;
-/** codes: street that stays open beside stairs, wall, and from here on centimetres */
-const OPEN = 1, WALL = 2, CM = 10;
+/** side of a square; squares of a tile; a step up or down; room over the floor; how far over the street a floor is one of its own; stairs reach down to here; as far as one jumps down */
+const RES = 0.125, N = 32, STEP = 0.3, KNEE = 0.38, HEAD = 1.75, OVER = 0.22, DEEP = -8, JUMP = 1.1;
+/** codes: street that stays open beside stairs, wall, and from here on centimetres over 20 m under the datum of the model */
+const OPEN = 1, WALL = 2, CM = 10, DATUM = 20;
 const argv = process.argv.slice(2), look = argv[0] === '--look' ? argv.splice(0, 2)[1] : null, given = argv[0] === '--from' ? argv.splice(0, 2)[1] : null;
 const root = process.cwd(), keys = argv.length ? argv : Object.keys(PLACES);
 const plain = (key) => `${key.replace(/\W+/g, '_')}.json`;
@@ -29,17 +32,20 @@ if (!look) {
   await writeAll();
   process.exit(0);
 }
-const { model } = await openModels(root);
+const { ground, base } = await relief(root), { model } = await openModels(root);
 await mkdir(look, { recursive: true });
 
 for (const key of keys) {
-  const { shut = [], top = 14 } = PLACES[key], t0 = performance.now();
+  const { shut = [], top = 14, west = Infinity } = PLACES[key], t0 = performance.now();
   const { x0, z0, x1, z1, tris, ids } = await model(key, [], true);
   const w = Math.ceil((x1 - x0) / RES / N) * N, h = Math.ceil((z1 - z0) / RES / N) * N, tw = w / N, th = h / N, size = N * RES;
+  /** street outside, where the model stands on a slope */
+  const own = base([...ids][0]), streets = new Float32Array(w * h).fill(NaN);
+  const street = (k) => { if (streets[k] !== streets[k]) streets[k] = ground(x0 + ((k % w) + 0.5) * RES, z0 + (Math.floor(k / w) + 0.5) * RES) - own + 0.2; return streets[k]; };
   // triangles by tile
   const by = Array.from({ length: tw * th }, () => []);
   for (const t of tris) {
-    if (Math.min(t[0][1], t[1][1], t[2][1]) > top + 2 || Math.max(t[0][1], t[1][1], t[2][1]) < 0.22) continue;
+    if (Math.min(t[0][1], t[1][1], t[2][1]) > top + 2 || Math.max(t[0][1], t[1][1], t[2][1]) < DEEP) continue;
     const xs = t.map((p) => p[0]), zs = t.map((p) => p[2]);
     const [i0, i1, j0, j1] = [Math.min(...xs) - x0, Math.max(...xs) - x0, Math.min(...zs) - z0, Math.max(...zs) - z0].map((v) => Math.floor(v / size));
     for (let j = Math.max(0, j0); j <= Math.min(th - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(tw - 1, i1); i++) by[j * tw + i].push(t);
@@ -68,7 +74,7 @@ for (const key of keys) {
       }
       // steep: points on what lies in the tile
       let p = t;
-      for (const [k, at, side] of [[0, ox, 1], [0, ox + size, -1], [2, oz, 1], [2, oz + size, -1], [1, 0.22, 1], [1, top + 2, -1]]) if ((p = cut(p, k, at, side)).length < 3) break;
+      for (const [k, at, side] of [[0, ox, 1], [0, ox + size, -1], [2, oz, 1], [2, oz + size, -1], [1, DEEP, 1], [1, top + 2, -1]]) if ((p = cut(p, k, at, side)).length < 3) break;
       for (let k = 1; k + 1 < p.length; k++) {
         const [A, B, C] = [p[0], p[k], p[k + 1]], m = Math.max(1, Math.ceil(Math.max(dist(A, B), dist(A, C), dist(B, C)) / (RES * 0.8)));
         for (let e = 0; e <= m; e++) for (let g = 0; g + e <= m; g++) {
@@ -82,28 +88,38 @@ for (const key of keys) {
     return q;
   };
   /** the highest floor that one can step on from `from`, or NaN */
-  const step = (k, from) => {
+  const step = (k, from, street) => {
     const i = k % w, j = (k - i) / w, x = x0 + (i + 0.5) * RES, z = z0 + (j + 0.5) * RES;
-    if (shut.some(([sx, sz, r]) => Math.hypot(x - sx, z - sz) < r)) return NaN;
-    const q = tile(Math.floor(j / N) * tw + Math.floor(i / N)), c = (j % N) * N + (i % N), all = q.all[c];
+    if (x > west || shut.some(([sx, sz, r]) => Math.hypot(x - sx, z - sz) < r)) return NaN;
+    const q = tile(Math.floor(j / N) * tw + Math.floor(i / N)), c = (j % N) * N + (i % N), all = q.all[c], low = street(k);
     let best = NaN;
-    for (const y of [STREET, ...q.floors[c]]) if (Math.abs(y - from) <= STEP && y <= top && !(best >= y) && !all.some((o) => o > y + KNEE && o < y + HEAD)) best = y;
+    // what lies under the street is not seen
+    for (const y of [low, ...q.floors[c]]) if (y >= low && Math.abs(y - from) <= STEP && y <= top && !(best >= y) && !all.some((o) => o > y + KNEE && o < y + HEAD)) best = y;
     return best;
   };
-  const at = new Float32Array(w * h).fill(NaN), list = [];
-  const go = (k, from) => { if (at[k] === at[k]) return; const y = step(k, from); if (y === y) (at[k] = y), list.push(k); };
-  for (let i = 0; i < w; i++) go(i, STREET), go((h - 1) * w + i, STREET);
-  for (let j = 0; j < h; j++) go(j * w, STREET), go(j * w + w - 1, STREET);
-  for (let n = 0; n < list.length; n++) {
-    const k = list[n], i = k % w;
-    if (i) go(k - 1, at[k]);
-    if (i < w - 1) go(k + 1, at[k]);
-    if (k >= w) go(k - w, at[k]);
-    if (k < w * (h - 1)) go(k + w, at[k]);
-  }
+  const flood = (street) => {
+    const at = new Float32Array(w * h).fill(NaN), list = [];
+    // of two floors over one another the upper one counts, whichever is found first
+    const go = (k, from) => { if (from < at[k] + 1) return; const y = step(k, from, street); if (y === y && !(y < at[k] + 1)) (at[k] = y), list.push(k); };
+    for (let i = 0; i < w; i++) for (const k of [i, (h - 1) * w + i]) go(k, street(k));
+    for (let j = 0; j < h; j++) for (const k of [j * w, j * w + w - 1]) go(k, street(k));
+    for (let n = 0; n < list.length; n++) {
+      const k = list[n], i = k % w;
+      if (i) go(k - 1, at[k]);
+      if (i < w - 1) go(k + 1, at[k]);
+      if (k >= w) go(k - w, at[k]);
+      if (k < w * (h - 1)) go(k + w, at[k]);
+    }
+    return at;
+  };
+  const at = flood(street);
+  // stairs that end too high over a sloping street: nobody gets up, but nobody walks through them either
+  const level = flood(() => 0.2);
+  let lost = 0;
+  for (let k = 0; k < at.length; k++) if (!(at[k] > street(k) + OVER) && level[k] > Math.max(0.2, street(k)) + OVER) (at[k] = level[k]), lost++;
   // where there is room for a body, and parts of some size
   const near = (m, r) => { const d = far(m, w, h); return m.map((_, k) => (d[k] <= r / RES ? 1 : 0)); };
-  const high = Uint8Array.from(at, (y) => (y > LOW ? 1 : 0)), core = near(near(high.map((v, k) => (v || at[k] === at[k] ? 0 : 1)), 0.3).map((v, k) => (v || !high[k] ? 0 : 1)), 0.45);
+  const high = Uint8Array.from(at, (y, k) => (y > street(k) + OVER ? 1 : 0)), core = near(near(high.map((v, k) => (v || at[k] === at[k] ? 0 : 1)), 0.3).map((v, k) => (v || !high[k] ? 0 : 1)), 0.45);
   const raised = high.map((v, k) => v & core[k]);
   let area = 0, most = 0;
   for (const cells of parts(raised, w, h)) {
@@ -111,15 +127,21 @@ for (const key of keys) {
     area += cells.length * RES * RES;
     for (const k of cells) most = Math.max(most, at[k]);
   }
-  // beside them: walls and the open street
+  // beside them: walls and the open street, unless that lies deep below
+  const lowest = (k) => {
+    const i = k % w, j = (k - i) / w, R = Math.ceil(0.6 / RES);
+    let y = Infinity;
+    for (let v = Math.max(0, j - R); v <= Math.min(h - 1, j + R); v++) for (let u = Math.max(0, i - R); u <= Math.min(w - 1, i + R); u++) if (raised[v * w + u]) y = Math.min(y, at[v * w + u]);
+    return y;
+  };
   const beside = near(raised, 0.6), code = new Uint16Array(w * h);
-  for (let k = 0; k < code.length; k++) code[k] = raised[k] ? CM + Math.round(at[k] * 100) : !beside[k] ? 0 : at[k] <= LOW ? OPEN : WALL;
+  for (let k = 0; k < code.length; k++) code[k] = raised[k] ? CM + Math.round((at[k] + DATUM) * 100) : !beside[k] ? 0 : at[k] <= street(k) + OVER && lowest(k) < street(k) + JUMP ? OPEN : WALL;
   // the ground plan for the map: with the walls around, but not the street
   const plan = Uint8Array.from(code, (v) => (v > OPEN ? 1 : 0));
   const raisedRings = outlines(plan, w, h).filter((o) => sum(o) * RES * RES > 1).map((o) => thin(o, 0.12 / RES).map(([i, j]) => [+(x0 + i * RES).toFixed(1), +(z0 + j * RES).toFixed(1)]));
   let [i0, i1, j0, j1] = [w, -1, h, -1];
   for (let k = 0; k < code.length; k++) if (code[k]) { const i = k % w, j = (k - i) / w; (i0 = Math.min(i0, i)), (i1 = Math.max(i1, i)), (j0 = Math.min(j0, j)), (j1 = Math.max(j1, j)); }
-  console.log(key.padEnd(36), `${area.toFixed(0)} m², up to ${most.toFixed(2)} m`, 'rings', raisedRings.length, `${((performance.now() - t0) / 1000).toFixed(1)} s`);
+  console.log(key.padEnd(36), `${area.toFixed(0)} m², up to ${most.toFixed(2)} m, out of reach ${(lost * RES * RES).toFixed(0)} m²`, 'rings', raisedRings.length, `${((performance.now() - t0) / 1000).toFixed(1)} s`);
   if (i1 < 0) continue;
   const cw = i1 - i0 + 1, ch = j1 - j0 + 1, cells = new Uint16Array(cw * ch);
   for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) cells[j * cw + i] = code[(j + j0) * w + i + i0];
@@ -132,7 +154,7 @@ process.exit(0);
 async function writeAll() {
   const dir = given ?? (await mkdtemp(join(tmpdir(), 'steps-'))), found = [];
   for (const key of keys) {
-    if (!given) process.stdout.write((await promisify(execFile)(process.execPath, ['--max-old-space-size=1100', process.argv[1], '--look', dir, key])).stdout);
+    if (!given) process.stdout.write((await promisify(execFile)(process.execPath, ['--max-old-space-size=1700', process.argv[1], '--look', dir, key])).stdout);
     const { raised, cells, ...e } = JSON.parse(await readFile(join(dir, plain(key)), 'utf8')), b = Buffer.from(cells, 'base64');
     found.push([e, new Uint16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), raised]);
   }

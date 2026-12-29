@@ -3,7 +3,8 @@ import { baseOf, groundHeight } from './terrain';
 
 /**
  * Stairs, ramps and terraces in front of the landmarks: floors read off the models by scripts/build_steps.mjs. The file holds for each of them
- * squares in rows: 0 nothing, 1 the street beside, 2 wall, and from 10 on a floor, in centimetres over the datum of the model.
+ * squares in rows: 0 nothing, 1 the street beside, 2 wall, and from 10 on a floor, in centimetres over 20 m
+ * under the datum of the model: some of them run on below the level street, down a slope.
  */
 interface Head { key: string; record: string; x: number; z: number; res: number; w: number; h: number }
 
@@ -14,7 +15,7 @@ export interface Steps {
   street: (x: number, z: number) => boolean;
 }
 
-const STREET = 1, WALL = 2, CM = 10;
+const STREET = 1, WALL = 2, CM = 10, DATUM = 20;
 
 export async function loadSteps(): Promise<Steps[]> {
   const file = new Uint8Array(await (await fetch('./data/steps.bin')).arrayBuffer());
@@ -38,7 +39,7 @@ export async function loadSteps(): Promise<Steps[]> {
         const c = code(x, z);
         if (c < WALL) return undefined;
         const ground = groundHeight(x, z) + 0.2;
-        return c === WALL ? { y: ground, kind: 'wall' } : { y: Math.max(ground, base + (c - CM) / 100), kind: 'steps' };
+        return c === WALL ? { y: ground, kind: 'wall' } : { y: Math.max(ground, base + (c - CM) / 100 - DATUM), kind: 'steps' };
       },
       street: (x, z) => code(x, z) === STREET,
     };

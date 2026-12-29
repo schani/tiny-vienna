@@ -13,6 +13,8 @@ import { archBars, BELT, C, CAP, cornice, EAVE, FOOT, keystone, LEDGE, mir, PIL,
 const S = C.stone;
 /** floor of the vestibule, 17 steps over the pavement */
 export const HALL = 1.62;
+/** paving of the great court */
+const COURT_FLOOR = 3.4;
 /** middles of the four piers and the front of the portico, measured from its left corner */
 const PIERS = [0.8, 5.55, 10.35, 15.1];
 const L = 15.9;
@@ -170,7 +172,8 @@ export function portico(p: Part): void {
   const m = hall[1];
   p.surround(S, m, 0, 0.45, 0.2, 0);
   keystone(p, S, m.x, m.hi - 0.05, m.hi + 0.7, 0.1, 0.25, (q) => mask(q, S, m.x, m.hi + 0.3, 0.33, 0.45));
-  for (const s of [-1, 1]) gate(p, Math.min(m.x, m.x + s * 1.45), Math.max(m.x, m.x + s * 1.45), HALL, 5.2, -0.3);
+  // the way to the court is open by day: its leaves are turned back against the walls of the hall
+  for (const s of [-1, 1]) { const q = new Part(); gate(q, 0, 1.45, HALL, 5.2, 0); p.add(q, m.x + s * 1.47, 0, -0.62, Math.PI / 2); }
   p.box(C.iron, m.x - 1.45, m.x + 1.45, 5.15, 5.35, -0.36, -0.24, true);
   scrollwork(p, C.iron, m.x - 1.0, m.x + 1.0, 5.4, 7.9, -0.3, 0.6);
   // the hall behind the gate: steps up to the court, warm light, columns
@@ -202,6 +205,7 @@ function gateLight(p: Part, x: number, y0: number, y1: number, h: number, z: num
   lattice(p, C.iron, x - h, x + h, y0, y1, z, 6);
   for (const y of [y0, y1 - 0.04]) p.box(C.iron, x - h, x + h, y, y + 0.05, z - 0.03, z + 0.03);
 }
+/** Hall behind the portico, nine steps up, and the aula beyond, which leads to the middle door of the court. */
 function hallBehind(p: Part, m: Win): void {
   const [w, d, y1] = [3.6, 11, 8.9];
   const wall = '#c9bfa9';
@@ -212,9 +216,40 @@ function hallBehind(p: Part, m: Win): void {
   ceiling(p, wall, x0, x1, -d, -0.6, y1, 0.55);
   p.quad('slab#b9b1a0', [x0, HALL, -0.6], [x1, HALL, -0.6], [x1, HALL, -d], [x0, HALL, -d], 0.8);
   for (let i = 0; i < 9; i++) p.box('#b5ad9d', x0, x1, HALL, HALL + 0.175 * (i + 1), -d, -5.4 - i * 0.33);
-  p.flat('warm#5a4a36', x0, x1, HALL, y1, -d + 0.02);
   for (const x of [m.x - 2.3, m.x + 2.3]) for (const z of [-3.6, -8.6]) p.column(wall, x, z, HALL, y1, 0.34, 12);
   p.ball('glow#fff0d0', [m.x, 6.6, -4.6], 0.3, 12);
+  p.quad('slab#b9b1a0', [m.x - m.w / 2, HALL, 0.02], [m.x + m.w / 2, HALL, 0.02], [m.x + m.w / 2, HALL, -0.62], [m.x - m.w / 2, HALL, -0.62], 0.9);
+  // aula: three naves between plain columns; three more steps before the court, whose paving begins there
+  const [floor, end, top, half, rise] = [HALL + 9 * 0.175, 26.6 - 58.4, 10, 5.6, -24.6];
+  const door = COURT_FLOOR + 0.3;
+  const [a, b] = [m.x - half, m.x + half];
+  p.quad(wall, [a, floor, -d], [a, floor, end], [a, top, end], [a, top, -d], 0.75);
+  p.quad(wall, [b, floor, end], [b, floor, -d], [b, top, -d], [b, top, end], 0.75);
+  ceiling(p, '#e0d8c6', a, b, end, -d, top, 0.75);
+  p.quad('slab#b9b1a0', [a, floor, -d], [b, floor, -d], [b, floor, rise], [a, floor, rise], 0.85);
+  for (let i = 0; i < 3; i++) p.box('slab#b5ad9d', a, b, floor - 0.1, floor + ((door - floor) * (i + 1)) / 3, end, rise - i * 0.34);
+  p.wall(wall, a, b, floor, top, [{ x: m.x, w: 2.95, lo: door, hi: 9.6, arch: true }], end, 0);
+  const back = new Part();
+  back.wall(wall, -b, -a, floor, top, [{ x: -m.x, w: 2 * w, lo: floor, hi: y1 }], 0, 0);
+  p.add(back, 0, 0, -d, Math.PI);
+  for (let i = 0; i < 5; i++) {
+    const z = -d - 2 - i * 4.1;
+    const y = z < rise ? door : floor;
+    p.box('#d9ceb6', a, b, top - 0.35, top, z - 0.3, z + 0.3, true);
+    for (const s of [-1, 1]) {
+      const x = m.x + s * 3.05;
+      p.box('#a9a294', x - 0.5, x + 0.5, y, y + 0.9, z - 0.5, z + 0.5, true);
+      p.column('#d8cfbd', x, z, y + 0.9, top - 0.35, 0.36, 14);
+      const [u, v] = s < 0 ? [a, a + 0.16] : [b - 0.16, b];
+      p.box('#d9ceb6', u, v, floor, top, z - 0.35, z + 0.35, true);
+      // doors to the staircases and offices
+      if (i % 2) continue;
+      const [e, f] = s < 0 ? [a, a + 0.1] : [b - 0.1, b];
+      p.box('#5b3b27', e, f, y, y + 3.1, z - 2.85, z - 1.25, true);
+      p.box('#c9bfa9', s < 0 ? a : b - 0.2, s < 0 ? a + 0.2 : b, y + 3.1, y + 3.4, z - 3.1, z - 1, true);
+    }
+    if (i % 2 === 0) { p.limb(C.iron, [m.x, top, z - 2], [m.x, 7.6, z - 2], 0.02, 0.02, 4); p.ball('glow#fff0d0', [m.x, 7.4, z - 2], 0.3, 12); }
+  }
 }
 
 /** black lantern with glass sides under a crown, hanging from `up` or standing when it is 0 */
@@ -496,7 +531,9 @@ export function courtPavilion(p: Part, len: number, floor: number): void {
   p.wall(M, 0, len, floor, PIL + 0.2, doors, 0, 0.8);
   p.courses(M, 0, len, floor + 0.9, PIL, 0, 0.05, 0.6, xs.map((x) => ({ x, w: 5.4, lo: 0, hi: 12 })), 1.5, 0.05);
   p.box(M, 0, len, floor, floor + 0.3, 0, 0.7);
-  for (const v of doors) glazedDoor(p, v, M);
+  p.box(M, 0, len, floor, floor + 0.15, 0, 1.05);
+  // the middle one stands open to the aula
+  doors.forEach((v, i) => glazedDoor(p, v, M, i === 1));
   const cols = [-1.5, -0.5, 0.5, 1.5].map((k) => len / 2 + k * step);
   for (const x of cols) {
     pedestal(p, M, x, 1.15, 0.62, floor, floor + 1.1);
@@ -510,15 +547,22 @@ export function tuscan(p: Part, m: Mat, y0: number, y1: number, r: number): void
   p.box(m, -r * 1.35, r * 1.35, y1 - r * 0.34, y1, 0, r * 1.35);
 }
 /** arched frame with a pair of glazed doors, their small gables and the fan of lights over them */
-export function glazedDoor(p: Part, v: Win, m: Mat): void {
+export function glazedDoor(p: Part, v: Win, m: Mat, open = false): void {
   const top = v.hi - v.w / 2;
   const W = '#4f3322';
   const z = -0.7;
-  p.pane(v, z, W, 4, 0, 0.12, '#3e3a33');
-  archBars(p, v, z, W);
+  const glazed = open ? { ...v, lo: v.lo + 2.9 } : v;
+  p.pane(glazed, z, W, 4, 0, 0.12, '#3e3a33');
+  archBars(p, glazed, z, W);
   p.box(W, v.x - v.w / 2, v.x + v.w / 2, v.lo + 2.62, v.lo + 2.9, z, z + 0.14);
   p.prism(W, [[v.x - 1.1, v.lo + 2.9], [v.x + 1.1, v.lo + 2.9], [v.x, v.lo + 3.35]], z, z + 0.12);
-  for (const s of [-1, 1]) {
+  if (open) for (const s of [-1, 1]) {
+    // leaves turned back into the hall
+    const [a, b] = s < 0 ? [v.x - 1.42, v.x - 1.34] : [v.x + 1.34, v.x + 1.42];
+    p.box(W, a, b, v.lo, v.lo + 0.85, z - 1.3, z, true);
+    for (const [y0, y1, z0, z1] of [[0.85, 2.62, -1.3, -1.18], [0.85, 2.62, -0.12, 0], [2.5, 2.62, -1.3, 0]]) p.box(W, a, b, v.lo + y0, v.lo + y1, z + z0, z + z1, true);
+  }
+  else for (const s of [-1, 1]) {
     const [a, b] = s < 0 ? [v.x - 1.05, v.x - 0.03] : [v.x + 0.03, v.x + 1.05];
     p.box(W, a, b, v.lo, v.lo + 0.85, z, z + 0.09);
     frame(p, W, a + 0.12, b - 0.12, v.lo + 0.14, v.lo + 0.72, z + 0.09, 0.06, 0.03);

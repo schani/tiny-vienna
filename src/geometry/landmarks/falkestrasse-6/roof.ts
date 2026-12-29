@@ -6,8 +6,8 @@ const STEEL = '#dfe4e4';
 const TUBE = 'metal#5d769c';
 const FRAME = '#7f8788';
 const PLASTER = '#e5e3dc';
-const GLASS: Mat = 'glass#5e8a8d';
-const PALE: Mat = 'glass#8fbdb9';
+const GLASS: Mat = 'glass#6c8788';
+const PALE: Mat = 'glass#9db5b1';
 const LID = '#5f6769';
 
 const mix = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -63,7 +63,8 @@ export function crownOf(p: Part): void {
   for (const [a, b] of [[P(7.3, 1.28, 27.35), P(8.8, 1.28, 25.4)], [P(7.3, 1.28, 27.35), P(6.7, 1.28, 25.4)], [P(6.95, 1.28, 26.2), P(8.1, 1.28, 25.5)], [P(7.3, 1.28, 27.35), P(9.6, 1.28, 27.0)]]) beam(p, '#c4c6c3', a, b, 0.06);
   framed(p, GLASS, [P(2.0, 1.45, 25.2), P(3.6, 1.35, 25.2), P(3.6, 1.35, 27.2), P(2.0, 1.45, 27.1)], '#6f7779', 0.1); p.lathe(PLASTER, [[0.2, 25.2], [0.2, 27.2]], P(1.8, 1.5, 0)[0], P(1.8, 1.5, 0)[2], 12); framed(p, GLASS, [P(0.4, 1.3, 25.2), P(1.7, 1.5, 25.2), P(1.7, 1.5, 27.0), P(0.4, 1.3, 26.9)], '#6f7779', 0.08);
   const under = (k: number): V3 => { const q = P(k, 1.6, 0); return [q[0], Math.max(27.35, y(q[0], q[2]) - 1.05), q[2]]; }; for (const [a, b] of [[1.6, 3.4], [3.4, 5.2], [5.2, 7.4]]) framed(p, PALE, [P(a, 1.45, 27.2), P(b, 1.45, 27.3), under(b), under(a)], FRAME, 0.06); beam(p, STEEL, P(4.6, 1.4, 27.3), under(3.9), 0.12);
-  sheet(p, GLASS, [L0, P(0.4, 1.3, 26.9), under(1.6), [792.2, 30.0, -253.0], T]); beam(p, FRAME, L0, T, 0.1);
+  // side of the skin towards the slab, in five framed panes
+  { const low = [L0, P(0.4, 1.3, 26.9), under(1.6)]; const at = (t: number): V3 => (t < 0.35 ? mix(low[0], low[1], t / 0.35) : mix(low[1], low[2], (t - 0.35) / 0.65)); const E1: V3 = [792.2, 30.0, -253.0]; for (let i = 0; i < 5; i++) framed(p, i % 2 ? PALE : GLASS, [at(i / 5), at((i + 1) / 5), mix(L0, T, 0.12 + 0.88 * ((i + 1) / 5)), mix(L0, T, i ? 0.12 + 0.88 * (i / 5) : 0)], FRAME, 0.06); framed(p, GLASS, [under(1.6), E1, T], FRAME, 0.06); beam(p, FRAME, L0, T, 0.1); }
   // truss: straight beam, web plates, frame hanging before the cornice
   beam(p, STEEL, F, T, 0.2, 0.34); beam(p, STEEL, F, G, 0.12, 0.14); beam(p, STEEL, G, [788.6, 26.3, -252.6], 0.14, 0.22); beam(p, STEEL, T, L1, 0.2, 0.26); beam(p, STEEL, T, [792.6, 29.6, -249.6], 0.12, 0.3);
   // bent tube from the foot over the tip of the slab to the mast

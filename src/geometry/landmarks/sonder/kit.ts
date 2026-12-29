@@ -176,3 +176,12 @@ export function cutWall(p: Part, m: Mat | ((y: number) => Mat), x0: number, x1: 
     }
   }
 }
+
+/** raised line with an Ö in front, which the letters of the kit lack: an O with two dots; arguments as in `Part.text` */
+export function oeText(p: Part, m: Mat, s: string, x: number, y: number, h: number, z: number, d: number, pitch: number, serif = false): void {
+  const wide: Record<string, number> = { A: 5.4, B: 5, C: 5.2, E: 4.4, H: 5.2, I: 1, K: 5, O: 5.8, R: 4.9, S: 4.8, T: 5, U: 5.2, V: 5.2, ' ': 2.4 };
+  const c = h / 7; const w = c * 0.86; const line = s.replaceAll('Ö', 'O');
+  p.text(m, line, x, y, h, z, d, pitch, serif);
+  let at = x - ([...line].reduce((sum, k) => sum + (wide[k] ?? 5) + pitch - 5, 5 - pitch) * w) / 2;
+  [...s].forEach((k) => { if (k === 'Ö') for (const u of [1.9, 3.9]) p.box(m, at + (u - 0.5) * w, at + (u + 0.5) * w, y + 7.75 * c, y + 8.75 * c, z, z + d); at += ((wide[k === 'Ö' ? 'O' : k] ?? 5) + pitch - 5) * w; });
+}

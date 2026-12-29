@@ -8,14 +8,13 @@ import { isPaving, pavingMaterial } from '../../paving';
 import { getStreetscapeData } from '../../streetscape';
 import { castIronAtlas, grassTex, IRON_ROWS, shared, soilTex } from '../../streetTextures';
 import { groundHeight } from '../../terrain';
-import { turf, type Sprout, type Tuft } from '../../turf';
 import type { Lift } from './height';
 import { noise } from './plan';
 
 /**
- * The ground along the waters as the streets and parks have theirs: paving worked out in the shader, grass with blades and clover for
- * those who walk past, kerbs round the lawns, stones along the water's edge, drains, dirt and litter. Everything here is laid on the
- * ground as it is drawn, with the river's own lift in it.
+ * The ground along the waters as the streets and parks have theirs: paving worked out in the shader, grass, kerbs round the lawns,
+ * stones along the water's edge, drains, dirt and litter. Everything here is laid on the ground as it is drawn, with the river's own
+ * lift in it. The blades come from geometry/turf.ts, as in the parks.
  */
 export type Surface = 'asphalt' | 'guss' | 'granite' | 'lining' | 'grass' | 'soil';
 const SOFT = { grass: [grassTex, 0.95], soil: [soilTex, 1.05] } as const;
@@ -217,40 +216,6 @@ export class Coat {
     }
   }
 
-  /** what grows on the lawns */
-  private growth(trees: Pt2[]): Tuft[] {
-    const out: Tuft[] = [], done = new Set<number>();
-    const near = new Map<number, Pt2[]>();
-    for (const t of trees) { const k = key(Math.floor(t[0] / CELL), Math.floor(t[1] / CELL)); near.set(k, [...(near.get(k) ?? []), t]); }
-    /** a tree's foot is where no mower gets */
-    const foot = (x: number, z: number) => {
-      const [i, j] = [Math.floor(x / CELL), Math.floor(z / CELL)];
-      for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (near.get(key(i + a, j + b))?.some((t) => Math.hypot(t[0] - x, t[1] - z) < 0.75)) return true;
-      return false;
-    };
-    const STEP = 0.46, wave = (x: number, z: number) => 0.5 + 0.25 * Math.sin(x * 0.83 + 1.9 * Math.sin(z * 0.41)) + 0.25 * Math.sin(z * 0.97 + 1.3 * Math.sin(x * 0.53));
-    for (const { t, s } of this.tris) {
-      if (s !== 'grass') continue;
-      const [i0, i1] = [Math.min(t[0], t[3], t[6]), Math.max(t[0], t[3], t[6])].map((v) => Math.floor(v / STEP));
-      const [j0, j1] = [Math.min(t[2], t[5], t[8]), Math.max(t[2], t[5], t[8])].map((v) => Math.floor(v / STEP));
-      const d = (t[5] - t[8]) * (t[0] - t[6]) + (t[6] - t[3]) * (t[2] - t[8]);
-      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
-        const [x, z] = [(i + noise(i, j)) * STEP, (j + noise(j, i + 9)) * STEP];
-        const u = ((t[5] - t[8]) * (x - t[6]) + (t[6] - t[3]) * (z - t[8])) / d, v = ((t[8] - t[2]) * (x - t[6]) + (t[0] - t[6]) * (z - t[8])) / d, w = 1 - u - v;
-        if (u < 0 || v < 0 || w < 0 || done.has(key(i, j) * 3)) continue;
-        done.add(key(i, j) * 3);
-        const h = noise(i * 1.7, j * 2.3), damp = wave(x, z);
-        let kind: Sprout = damp > 0.7 && h < 0.75 ? 'clover' : h > 0.985 ? 'daisy' : 'grass';
-        const reach = [[0.16, 0], [-0.16, 0], [0, 0.16], [0, -0.16]].filter(([a, b]) => this.at(x + a, z + b)?.surface === 'grass').length;
-        // blades do not grow through the kerb
-        if (reach < 4) { if (h < 0.55) continue; kind = 'grass'; }
-        if (foot(x, z)) kind = 'tall';
-        out.push({ x, y: u * t[1] + v * t[4] + w * t[7] - groundHeight(x, z), z, kind, size: (reach < 4 ? 0.6 : 0.85) + 0.3 * noise(j, i) });
-      }
-    }
-    return out;
-  }
-
   /** all of it; `stones`: takes the blocks along the water, which are lifted already */
   finish(stones: Part, has: { trees: Pt2[]; bins: Pt2[]; benches: Pt2[] }): THREE.Object3D[] {
     const { kerbs, walls } = this.edges(stones);
@@ -262,7 +227,7 @@ export class Coat {
       at: (x, z) => { const p = this.at(x, z); return p && { y: p.y, driven: false, parking: false, soft: soft(p.surface) }; },
     });
     this.settle(grime);
-    const out: THREE.Object3D[] = [...grime.children, ...turf(this.growth(trees))];
+    const out: THREE.Object3D[] = [...grime.children];
     for (const [name, b] of this.lots) {
       const mesh = new THREE.Mesh(this.geometry(b, name), this.skin(name));
       mesh.receiveShadow = true;

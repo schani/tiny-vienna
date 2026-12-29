@@ -1,9 +1,10 @@
 // Steps the crowd's clock and measures everyone in five views: speed, acceleration, facing against motion, slip of planted feet.
-// node scripts/check_walkers.mjs [seconds] [people] [zoom | sweep] [below | arcades]   (from the project folder); sweep zooms in and out all the time
-import { readdir, readFile } from 'node:fs/promises';
+// node scripts/check_walkers.mjs [seconds] [people] [zoom | sweep] [below | arcades | steps]   (from the project folder); sweep zooms in and out all the time
+import { readFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { GROUND, groundFiles, layGround } from './relief.mjs';
 import { landmarkWalks } from './walks.mjs';
 
 const [seconds = '60', people = '4800', zoomArg = '40', where = 'centre'] = process.argv.slice(2);
@@ -14,22 +15,17 @@ await build({
   stdin: {
     resolveDir: join(root, 'src'),
     contents: `export * from './geometry/life/people'; export { buildWalkMap } from './geometry/life/walkmap'; export { buildTraffic } from './geometry/life/traffic'; export { poseNow, soleInWorld } from './geometry/life/gait';
-      export { setLifeView } from './geometry/life/kit'; export { loadTerrain, trueGroundUnder } from './geometry/terrain'; export { bodyClock, G, GLIDES, POSE, P } from './geometry/life/bodyMesh'; export { SCENE_SPOTS } from './geometry/scenes/folk';`,
+      export { setLifeView } from './geometry/life/kit'; export { bodyClock, G, GLIDES, POSE, P } from './geometry/life/bodyMesh'; export { SCENE_SPOTS } from './geometry/scenes/folk';${GROUND}`,
   },
-  bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error',
+  bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error', plugins: [await groundFiles(root)],
 });
+globalThis.window ??= { innerWidth: 1000, innerHeight: 1000 };
 globalThis.document ??= { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {}, data: [] }), set: () => true }), style: {} }), createElementNS: () => ({ style: {} }) };
 const M = await import(out);
 const json = async (n) => JSON.parse(await readFile(join(root, 'public/data', n)));
 const [data, T, statues, ss, rd] = await Promise.all(['innere-stadt.json', 'traffic.json', 'statues.json', 'streetscape.json', 'roads-detail.json'].map(json));
-await M.loadTerrain();
-// landmarks stand on the ground as in main.ts
-const byId = new Map(data.buildings.map((b) => [b.id, [b]])), dir = join(root, 'src/geometry/landmarks');
-const files = (await readdir(dir)).filter((f) => f.endsWith('.json'));
-M.trueGroundUnder(await Promise.all(files.map(async (f) => {
-  const { replaces, base, cuts } = JSON.parse(await readFile(join(dir, f), 'utf8'));
-  return { key: f.slice(0, -5), records: (replaces ?? []).flatMap((id) => byId.get(id) ?? []), base, cuts };
-})));
+// as in main.ts
+await layGround(M, root);
 const walks = await landmarkWalks(root);
 const grid = M.buildWalkMap(data, T, statues, ss, rd, Object.values(walks));
 const traffic = await M.buildTraffic(T, grid);
@@ -40,7 +36,8 @@ const crowd = await M.buildCrowd(T, grid, +people, (o) => traffic.movers(o));
 console.log('built in', Math.round(performance.now() - t0), 'ms', JSON.stringify(crowd.counts()));
 
 const ARCADES = [[-865, -635, 45, 'Rathausplatz 2–4'], [-825, -770, 50, 'Reichsratsstraße'], [-60, 320, 70, 'Oper'], [-1020, -440, 60, 'Friedrich-Schmidt-Platz'], [-945, -527, 45, 'Arkadenhof'], [-541, 50, 35, 'Burgtor'], [85, -655, 35, 'Altes Rathaus'], [-440, -700, 40, 'Schottenstift'], [-620, -470, 70, 'Burgtheater'], [-244, -246, 25, 'Looshaus'], [131, -248, 25, 'Haas-Haus'], [-325, -140, 65, 'Hofburg'], [-287, -75, 40, 'Schweizerhof']];
-const views = where === 'arcades' ? ARCADES : where === 'below' ? [[-600, -860, 45, 'Schottentor'], [-555, -690, 40, 'Mölkerbastei'], [465, -745, 60, 'Schwedenplatz'], [760, 150, 60, 'Wien'], [860, 30, 50, 'Stadtpark'], [-104, -739, 35, 'Hohe Brücke']] : [[-11, -290, 28, 'Graben'], [60, -40, 28, 'Kärntner Straße'], [195, -290, 28, 'Stephansplatz'], [-60, 335, 28, 'Oper'], [-255, -205, 28, 'Michaelerplatz']];
+const STEPS = [[-790, -210, 65, 'Parlament'], [-668, -768, 45, 'Universität'], [-735, -782, 45, 'Arkadenhof der Universität'], [-636, 232, 40, 'KHM'], [-732, 122, 40, 'NHM'], [-910, -70, 40, 'Justizpalast'], [-216, -950, 30, 'Börse']];
+const views = where === 'arcades' ? ARCADES : where === 'steps' ? STEPS : where === 'below' ? [[-600, -860, 45, 'Schottentor'], [-555, -690, 40, 'Mölkerbastei'], [465, -745, 60, 'Schwedenplatz'], [760, 150, 60, 'Wien'], [860, 30, 50, 'Stadtpark'], [-104, -739, 35, 'Hohe Brücke']] : [[-11, -290, 28, 'Graben'], [60, -40, 28, 'Kärntner Straße'], [195, -290, 28, 'Stephansplatz'], [-60, 335, 28, 'Oper'], [-255, -205, 28, 'Michaelerplatz']];
 const inside = (x, z, r) => views.some(([vx, vz, vr]) => Math.hypot(x - vx, z - vz) < vr + r);
 const zoomAt = (t) => (zoomArg === 'sweep' ? 1.2 * 20 ** (0.5 - 0.5 * Math.cos(t * 1.1)) : +zoomArg);
 /** pixels a metre takes up on a phone 852 points high, at two pixels a point */

@@ -1,105 +1,308 @@
 import * as THREE from 'three';
-import { setShapes } from '../render/detail';
-import { mark } from '../render/shading';
-import { CLOSE } from './kit';
+import { G, mark } from '../render/shading';
+import type { Season } from '../render/sky';
+import { Lawns, type LawnSite } from './lawns';
+import type { WalkGrid } from './life/grid';
 
-/** Blades, clover and daisies that stand on a lawn for those who walk past; from afar the lawn's own picture is enough. */
+/**
+ * Blades, clover and daisies on the lawns around whoever is on foot or looks closely; from further off the lawn's own picture is
+ * enough. A pool of the same size everywhere: a ring of squares that moves along, each filled from the lawns below it by its own
+ * number, so that the same blade stands there next time. Mown short, but for the foot of trunks, walls and fences.
+ */
 
-export type Sprout = 'grass' | 'tall' | 'clover' | 'daisy';
-/** foot of a tuft, height as the app is to add the ground to it, size */
-export interface Tuft { x: number; y: number; z: number; kind: Sprout; size: number }
+/** side of a square and tufts in it at most */
+const SQUARE = 2, MOST = 20;
+/** blades are seen up to here; the last metres they are shorter and shorter */
+const RING = 28;
+/** squares along a side of the pool */
+const SIDE = 2 * Math.ceil(RING / SQUARE) + 3;
+/** beyond the first a tuft has few, wide blades, beyond the second there is no clover */
+const NEAR = 13, HERBS = 16;
+/** blades of a tuft close by, and those that are left further off */
+const BLADES = 52, FEW = 12;
+/** milliseconds a frame for new squares */
+const PATIENCE = 0.5;
 
-const random = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const enum Sprout { Grass, Clover, Daisy }
 type P = [number, number, number];
+const random = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const hash = (i: number, j: number, k: number): number => {
+  let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(k, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1103515245);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
 
+/** corners on the middle line of a leaf, and how far beside it they lie: far leaves are drawn wider, or they would flicker */
 class Leafage {
   readonly pos: number[] = [];
-  readonly nor: number[] = [];
+  readonly side: number[] = [];
   readonly col: number[] = [];
   private readonly c = new THREE.Color();
-  tri(a: P, b: P, c: P, low: string, high: string, light = 1) {
+  tri(a: P, b: P, c: P, side: [number, number], low: string, high: string, light = 1, extra = 0): void {
     this.pos.push(...a, ...b, ...c);
-    // lit like the lawn they stand on
-    for (const [i, t] of [low, low, high].entries()) {
-      this.nor.push(0, 1, 0);
-      this.c.set(t).multiplyScalar(i < 2 ? light * 0.86 : light);
+    this.side.push(-side[0], -side[1], extra, side[0], side[1], extra, 0, 0, extra);
+    for (const [t, l] of [[low, 0.86], [low, 0.86], [high, 1]] as const) {
+      this.c.set(t).multiplyScalar(light * l);
       this.col.push(this.c.r, this.c.g, this.c.b);
     }
   }
-  geometry(): THREE.BufferGeometry {
-    const g = new THREE.BufferGeometry();
-    for (const [name, list] of [['position', this.pos], ['normal', this.nor], ['color', this.col]] as const) g.setAttribute(name, new THREE.Float32BufferAttribute(list, 3));
+  geometry(): THREE.InstancedBufferGeometry {
+    const g = new THREE.InstancedBufferGeometry();
+    for (const [name, list] of [['position', this.pos], ['aSide', this.side], ['color', this.col]] as const) g.setAttribute(name, new THREE.Float32BufferAttribute(list, 3));
     return g;
   }
 }
 const GREENS = ['#7f9559', '#8b9f62', '#74894f', '#98a76a', '#6c8149'], DRY = '#aaa57a', FOOT = '#5f7245';
-
-/** `n` blades within `r` metres, up to `h` high */
-function blades(o: Leafage, R: () => number, n: number, r: number, h: number, wide: number) {
+const none: [number, number] = [0, 0];
+/** a tuft one metre high */
+function blades(n: number): Leafage {
+  const o = new Leafage(), R = random(4711);
   for (let i = 0; i < n; i++) {
-    const [a, q, turn] = [i * 2.4 + R(), Math.sqrt(R()) * r, R() * 6.28];
-    const [x, z, up] = [Math.cos(a) * q, Math.sin(a) * q, h * (0.45 + 0.55 * R())];
-    const [u, v, lean] = [Math.cos(turn) * wide, Math.sin(turn) * wide, up * (0.25 + 0.75 * R())];
-    o.tri([x - u, -0.015, z - v], [x + u, -0.015, z + v], [x - v * (lean / wide), up, z + u * (lean / wide)], FOOT, R() < 0.08 ? DRY : GREENS[i % GREENS.length], 0.9 + 0.2 * R());
+    const [a, q, turn] = [i * 2.4 + R(), Math.sqrt(R()) * 0.32, R() * 6.28];
+    const [x, z, up] = [Math.cos(a) * q, Math.sin(a) * q, 0.45 + 0.55 * R()];
+    const [u, v, lean] = [Math.cos(turn), Math.sin(turn), 0.085 * up * (0.25 + 0.75 * R())];
+    o.tri([x, -0.1, z], [x, -0.1, z], [x - v * lean, up, z + u * lean], [u, v], FOOT, R() < 0.08 ? DRY : GREENS[i % GREENS.length], 0.9 + 0.2 * R(), i < FEW ? 0 : 1);
   }
+  return o;
 }
-function clover(o: Leafage, R: () => number, n: number, big: number) {
-  for (let i = 0; i < n; i++) {
-    const [a, q, y] = [i * 2.4 + R(), Math.sqrt((i + 0.5) / n) * 0.2, 0.025 + 0.035 * R()];
-    const [x, z, turn, r] = [Math.cos(a) * q, Math.sin(a) * q, R() * 6.28, big * (0.011 + 0.006 * R())];
+function head(o: Leafage, x: number, y: number, z: number, r: number, white: string, heart: string): void {
+  const rim = (k: number): P => [x + Math.cos(k * 1.0472) * r, y, z + Math.sin(k * 1.0472) * r];
+  for (let k = 0; k < 6; k++) o.tri(rim(k), rim(k + 1), [x, y + r * 0.7, z], none, white, heart);
+  o.tri([x, 0, z], [x, 0, z], [x, y, z], [1, 0], FOOT, FOOT);
+}
+function clover(): Leafage {
+  const o = new Leafage(), R = random(5467);
+  for (let i = 0; i < 22; i++) {
+    const [a, q, y] = [i * 2.4 + R(), Math.sqrt((i + 0.5) / 22) * 0.24, 0.025 + 0.035 * R()];
+    const [x, z, turn, r] = [Math.cos(a) * q, Math.sin(a) * q, R() * 6.28, 0.022 + 0.012 * R()];
     const green = ['#6d8a50', '#7a965a', '#648048'][i % 3];
     for (let k = 0; k < 3; k++) {
-      const w = turn + k * 2.094;
-      const to = (d: number, s: number): P => [x + Math.cos(w + s) * d, y + (d > r ? 0.004 : 0), z + Math.sin(w + s) * d];
-      o.tri(to(0.001, 0), to(r * 1.8, 0.48), to(r * 1.8, -0.48), green, green, 0.95 + 0.2 * R());
+      const to = (d: number, s: number): P => [x + Math.cos(turn + k * 2.094 + s) * d, y + d * 0.15, z + Math.sin(turn + k * 2.094 + s) * d];
+      o.tri(to(0.001, 0), to(r, 0.48), to(r, -0.48), none, green, green, 0.95 + 0.2 * R());
     }
-    // the heads stand a little higher
-    if (i % 7 === 3) head(o, x + 0.02, y + 0.035, z, 0.011 * big, '#e9e4dc', '#d9cfc8');
+    if (i % 7 === 3) head(o, x + 0.02, y + 0.035, z, 0.011, '#e9e4dc', '#d9cfc8');
   }
+  return o;
 }
-function head(o: Leafage, x: number, y: number, z: number, r: number, white: string, heart: string) {
-  const rim = (k: number): P => [x + Math.cos(k * 1.0472) * r, y, z + Math.sin(k * 1.0472) * r];
-  for (let k = 0; k < 6; k++) o.tri(rim(k), rim(k + 1), [x, y + r * 0.7, z], white, heart, 1);
-  o.tri([x - 0.0015, 0, z], [x + 0.0015, 0, z], [x, y, z], FOOT, FOOT);
-}
-function shape(kind: Sprout, level: 0 | 1): THREE.BufferGeometry {
-  const o = new Leafage(), R = random(kind.length * 911 + 7), n = level ? 0.3 : 1, wide = level ? 2.2 : 1;
-  if (kind === 'grass') blades(o, R, Math.round(44 * n), 0.3, 0.085, 0.0048 * wide);
-  else if (kind === 'tall') blades(o, R, Math.round(30 * n), 0.15, 0.26, 0.0055 * wide);
-  else if (kind === 'clover') clover(o, R, Math.round(22 * n), wide * 0.8 + 0.2);
-  else for (let i = 0; i < (level ? 2 : 4); i++) {
+function daisies(): Leafage {
+  const o = new Leafage(), R = random(911);
+  for (let i = 0; i < 4; i++) {
     const [a, q] = [i * 1.9, 0.05 + 0.13 * R()];
     head(o, Math.cos(a) * q, 0.05 + 0.03 * R(), Math.sin(a) * q, 0.012, '#f1efe8', '#d9b43a');
   }
-  return o.geometry();
+  return o;
 }
-let green: THREE.MeshStandardMaterial | undefined;
 
-/** One draw call for each kind. */
-export function turf(tufts: Tuft[]): THREE.InstancedMesh[] {
-  if (!green) {
-    green = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
-    mark(green, 'G_CLEAN', 'G_NO_SNOW', 'G_SPRIG');
+/** x, z: middle of the ring; metres to its edge; share of the full height */
+const uRing = { value: new THREE.Vector4() };
+/** width of a pixel: in metres, and in metres per metre of distance; share of dry blades */
+const uLook = { value: new THREE.Vector3() };
+function skin(tufts: boolean): THREE.MeshStandardMaterial {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
+  mark(mat, 'G_CLEAN', 'G_NO_SNOW', 'G_SPRIG');
+  if (tufts) mat.defines = { ...mat.defines, TUFTS: '' };
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { uRing, uLook });
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>
+attribute vec3 aAt, aSide;
+/** turn, size, tone, 1: never mown */
+attribute vec4 aHow;
+uniform vec4 uRing;
+uniform vec3 uLook;
+uniform float gWind, gTime, gSnow;`)
+      // lit like the lawn they stand on
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );')
+      .replace('#include <color_vertex>', `#include <color_vertex>
+  vColor.rgb *= ( 0.88 + 0.24 * aHow.z ) * vec3( 0.98 + 0.08 * fract( aHow.z * 7.0 ), 1.0, 0.96 );
+  vColor.rgb = mix( vColor.rgb, vec3( 0.42, 0.37, 0.2 ) * ( 0.7 + 0.5 * aHow.z ), smoothstep( 1.0 - uLook.z, 1.15 - uLook.z, fract( aHow.z * 13.0 + position.x * 9.0 ) ) );`)
+      .replace('#include <begin_vertex>', `
+  float tAway = distance( aAt, cameraPosition ), tSize = aHow.y * uRing.w * ( 1.0 - smoothstep( uRing.z - 8.0, uRing.z, distance( aAt.xz, uRing.xy ) ) );
+  // snow hides what is mown and leaves the tips of the rest
+  tSize *= 1.0 - gSnow * ( 1.0 - 0.55 * aHow.w );
+  vec2 tTurn = vec2( cos( aHow.x * 6.2832 ), sin( aHow.x * 6.2832 ) );
+  vec3 transformed = position;
+#ifdef TUFTS
+  float tHigh = mix( 0.075, 0.24, aHow.w );
+  transformed.xz *= mix( 1.0, 0.6, aHow.w ) * aHow.y;
+  tSize *= 1.0 - aSide.z * smoothstep( 6.0, 11.0, tAway );
+  transformed.y *= tHigh * tSize;
+  transformed.x += gWind * 0.25 * max( 0.0, transformed.y ) * sin( gTime * 2.3 + aAt.x * 0.7 + aAt.z * 0.9 + position.z * 4.0 );
+#else
+  transformed *= tSize;
+#endif
+  transformed.xz += aSide.xy * max( 0.0024, 0.5 * ( uLook.x + uLook.y * tAway ) );
+  transformed.xz = mat2( tTurn.x, tTurn.y, - tTurn.y, tTurn.x ) * transformed.xz;
+  // nothing is left to draw of what is too short to see
+  transformed = tSize < 0.06 ? aAt : aAt + transformed;`);
+  };
+  return mat;
+}
+
+/** What a mesh draws of the pool: packed anew when the view has changed. */
+class Batch {
+  readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry>;
+  private readonly at: THREE.InstancedBufferAttribute;
+  private readonly how: THREE.InstancedBufferAttribute;
+  n = 0;
+  constructor(name: string, leaves: Leafage, mat: THREE.Material, private readonly most: number) {
+    const g = leaves.geometry();
+    g.instanceCount = 0;
+    g.setAttribute('aAt', (this.at = new THREE.InstancedBufferAttribute(new Float32Array(most * 3), 3)));
+    g.setAttribute('aHow', (this.how = new THREE.InstancedBufferAttribute(new Uint8Array(most * 4), 4, true)));
+    for (const a of [this.at, this.how]) a.setUsage(THREE.DynamicDrawUsage);
+    this.mesh = new THREE.Mesh(g, mat);
+    this.mesh.name = `turf-${name}`;
+    this.mesh.frustumCulled = this.mesh.castShadow = false;
+    this.mesh.receiveShadow = true;
+    this.mesh.matrixAutoUpdate = false;
   }
-  const mat = green;
-  return (['grass', 'tall', 'clover', 'daisy'] as const).flatMap((kind) => {
-    const some = tufts.filter((t) => t.kind === kind);
-    if (!some.length) return [];
-    const [near, mid] = [shape(kind, 0), shape(kind, 1)];
-    const mesh = new THREE.InstancedMesh(near, mat, some.length);
-    const [m, turn, up, c] = [new THREE.Matrix4(), new THREE.Quaternion(), new THREE.Vector3(0, 1, 0), new THREE.Color()];
-    some.forEach(({ x, y, z, size }, i) => {
-      const k = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453, t = k - Math.floor(k);
-      mesh.setMatrixAt(i, m.compose(new THREE.Vector3(x, y, z), turn.setFromAxisAngle(up, t * 6.28), new THREE.Vector3(size, size * (0.8 + 0.5 * ((t * 7) % 1)), size)));
-      const l = 0.88 + 0.24 * ((t * 13) % 1);
-      mesh.setColorAt(i, c.setRGB(l * (0.96 + 0.12 * ((t * 29) % 1)), l, l * 0.96));
-    });
-    // no building's
-    near.setAttribute('aBld', new THREE.InstancedBufferAttribute(new Float32Array(some.length), 1));
-    mesh.castShadow = false;
-    mesh.receiveShadow = true;
-    mesh.name = `turf-${kind}`;
-    setShapes(mesh, near, mid, CLOSE, mid);
-    return [mesh];
-  });
+  take(at: Float32Array, how: Uint8Array, from: number, count: number): void {
+    const n = Math.min(count, this.most - this.n);
+    if (n <= 0) return;
+    this.at.array.set(at.subarray(from * 3, (from + n) * 3), this.n * 3);
+    this.how.array.set(how.subarray(from * 4, (from + n) * 4), this.n * 4);
+    this.n += n;
+  }
+  done(): void {
+    this.mesh.geometry.instanceCount = this.n;
+    if (this.n) for (const a of [this.at, this.how]) {
+      a.clearUpdateRanges();
+      a.addUpdateRange(0, this.n * a.itemSize);
+      a.needsUpdate = true;
+    }
+  }
+}
+
+export interface Gaze {
+  /** middle of the ring */
+  x: number;
+  z: number;
+  /** unit vector ahead for those on foot; the map shows all round */
+  ahead?: [x: number, z: number];
+  /** width of a pixel in metres, and per metre of distance */
+  pixel: [number, number];
+  /** 0..1 of the full height */
+  high: number;
+  season: Season;
+}
+
+const DRYNESS: Record<Season, number> = { spring: 0, summer: 0.1, autumn: 0.28, winter: 0.45 };
+
+export class Turf {
+  /** for each square of the pool: its number, how many tufts of each kind, and these one after the other */
+  private readonly keys = new Float64Array(SIDE * SIDE).fill(NaN);
+  private readonly counts = new Uint8Array(SIDE * SIDE * 3);
+  private readonly at = new Float32Array(SIDE * SIDE * MOST * 3);
+  private readonly how = new Uint8Array(SIDE * SIDE * MOST * 4);
+  /** squares of the ring, the nearest first */
+  private readonly order: Array<[i: number, j: number]> = [];
+  private readonly lawns: Lawns;
+  private readonly near: Batch;
+  private readonly far: Batch;
+  private readonly clover: Batch;
+  private readonly daisies: Batch;
+  private middle = [NaN, NaN];
+  private next = 0;
+  private packed = { x: NaN, z: NaN, u: 0, v: 0, whole: false };
+  private readonly buds: Array<{ x: number; y: number; z: number; size: number; tall: boolean; kind: Sprout; turn: number; tone: number }> = [];
+
+  constructor(group: THREE.Group, site: LawnSite, grid: WalkGrid) {
+    this.lawns = new Lawns(site, grid);
+    const n = Math.ceil(RING / SQUARE) + 1;
+    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) if (Math.hypot(i, j) * SQUARE < RING + SQUARE) this.order.push([i, j]);
+    this.order.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+    const within = (r: number) => this.order.filter(([i, j]) => Math.hypot(i, j) * SQUARE < r + 2 * SQUARE).length;
+    const [grass, herbs] = [skin(true), skin(false)];
+    this.near = new Batch('near', blades(BLADES), grass, within(NEAR) * MOST);
+    this.far = new Batch('far', blades(FEW), grass, this.order.length * MOST);
+    this.clover = new Batch('clover', clover(), herbs, within(HERBS) * MOST);
+    this.daisies = new Batch('daisies', daisies(), herbs, within(HERBS) * 3);
+    group.add(...[this.near, this.far, this.clover, this.daisies].map((b) => b.mesh));
+  }
+
+  /** tufts of one square, into its place in the pool */
+  private sow(i: number, j: number, slot: number): void {
+    const { counts, at, how, buds } = this;
+    counts.fill(0, slot * 3, slot * 3 + 3);
+    const [x0, z0] = [i * SQUARE, j * SQUARE];
+    const grows = this.lawns.square(x0, z0, SQUARE);
+    if (!grows) return;
+    buds.length = 0;
+    for (let k = 0; k < MOST; k++) {
+      // spread evenly, four by five
+      const x = x0 + ((k % 4) + hash(i, j, k)) * (SQUARE / 4), z = z0 + (Math.floor(k / 4) + hash(j, i, k + 40)) * (SQUARE / 5);
+      const sod = grows(x, z);
+      if (!sod || sod.room < 0.3) continue;
+      const luck = hash(i, k, j), damp = 0.5 + 0.25 * Math.sin(x * 0.83 + 1.9 * Math.sin(z * 0.41)) + 0.25 * Math.sin(z * 0.97 + 1.3 * Math.sin(x * 0.53));
+      const kind = sod.tall || sod.room < 1 ? Sprout.Grass : damp > 0.72 && luck < 0.7 ? Sprout.Clover : luck > 0.985 ? Sprout.Daisy : Sprout.Grass;
+      buds.push({ x, y: sod.y, z, size: Math.min(1, sod.room) * (0.8 + 0.2 * hash(k, i, j)), tall: sod.tall, kind, turn: hash(k, j, i), tone: hash(i, j, k + 80) });
+    }
+    let n = slot * MOST;
+    for (const kind of [Sprout.Grass, Sprout.Clover, Sprout.Daisy]) for (const b of buds) {
+      if (b.kind !== kind) continue;
+      at.set([b.x, b.y, b.z], n * 3);
+      how.set([b.turn * 255, b.size * 255, b.tone * 255, b.tall ? 255 : 0], n * 4);
+      counts[slot * 3 + kind]++;
+      n++;
+    }
+  }
+  private slot(i: number, j: number): number {
+    return (((i % SIDE) + SIDE) % SIDE) * SIDE + (((j % SIDE) + SIDE) % SIDE);
+  }
+
+  /** Once a frame while somebody is near enough. */
+  update({ x, z, ahead, pixel, high, season }: Gaze): void {
+    uRing.value.set(x, z, RING, high);
+    uLook.value.set(...pixel, DRYNESS[season]);
+    if (this.lawns.advent !== (season === 'winter')) {
+      this.lawns.advent = season === 'winter';
+      this.keys.fill(NaN);
+      this.next = 0;
+    }
+    const [ci, cj] = [Math.floor(x / SQUARE), Math.floor(z / SQUARE)];
+    if (ci !== this.middle[0] || cj !== this.middle[1]) {
+      this.middle = [ci, cj];
+      this.next = 0;
+    }
+    let sown = false;
+    for (const end = performance.now() + PATIENCE; this.next < this.order.length; this.next++) {
+      const [i, j] = [ci + this.order[this.next][0], cj + this.order[this.next][1]];
+      const slot = this.slot(i, j), key = i * 65536 + j;
+      if (this.keys[slot] === key) continue;
+      if (performance.now() > end) break;
+      this.keys[slot] = key;
+      this.sow(i, j, slot);
+      sown = true;
+    }
+    const { packed: p } = this;
+    const [u, v] = ahead ?? [0, 0];
+    if (sown || p.whole !== !ahead || Math.hypot(x - p.x, z - p.z) > 1 || (ahead && u * p.u + v * p.v < 0.995)) {
+      this.packed = { x, z, u, v, whole: !ahead };
+      this.pack();
+    }
+    const flowers = season !== 'winter' && G.gSnow.value < 0.9;
+    this.clover.mesh.visible = flowers && this.clover.n > 0;
+    this.daisies.mesh.visible = flowers && season !== 'autumn' && this.daisies.n > 0;
+    this.near.mesh.visible = this.near.n > 0;
+    this.far.mesh.visible = this.far.n > 0;
+  }
+  private pack(): void {
+    const { near, far, clover, daisies, counts, at, how } = this, { x, z, u, v, whole } = this.packed;
+    const all = [near, far, clover, daisies];
+    for (const b of all) b.n = 0;
+    for (const [di, dj] of this.order) {
+      const [i, j] = [this.middle[0] + di, this.middle[1] + dj], slot = this.slot(i, j), n = counts[slot * 3], c = counts[slot * 3 + 1], d = counts[slot * 3 + 2];
+      if (!(n + c + d) || this.keys[slot] !== i * 65536 + j) continue;
+      const [dx, dz] = [(i + 0.5) * SQUARE - x, (j + 0.5) * SQUARE - z], away = Math.hypot(dx, dz);
+      // as wide as the widest screen sees, and a little more for the next steps
+      if (!whole && away > 4 && dx * u + dz * v < 0.42 * away - 2.6) continue;
+      const from = slot * MOST;
+      (away < NEAR && !whole ? near : far).take(at, how, from, n);
+      if (away > HERBS) continue;
+      clover.take(at, how, from + n, c);
+      daisies.take(at, how, from + n + c, d);
+    }
+    for (const b of all) b.done();
+  }
 }

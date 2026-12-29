@@ -87,13 +87,15 @@ const RUN_OUT = 80;
 /**
  * Large landmarks are modelled on the true ground, with their ramps, stairs and terraces. Under and around each of them the hills
  * therefore keep their true slope and only rise as a whole. `base`: surveyed height of the model's datum; `cuts`: ground that such a model
- * brings itself.
+ * brings itself; `yard`: outline of the ramps and stairs in front of it, which
+ * the survey took for ground: that is level with the datum there at most.
  */
-export function trueGroundUnder(places: Array<{ key: string; records: BuildingRecord[]; base?: number; cuts?: Pt2[][] }>): void {
+export function trueGroundUnder(places: Array<{ key: string; records: BuildingRecord[]; base?: number; cuts?: Pt2[][]; yard?: Pt2[] }>): void {
   if (!heights) return;
+  const caps: Array<[line: Pt2[], most: number]> = [];
   const pull = new Float32Array(heights.length), weight = new Float32Array(heights.length), most = new Float32Array(heights.length);
-  for (const { key, records, base, cuts } of places) {
-    const area = [...records.flatMap((b) => b.outer), ...(base === undefined ? [] : cuts?.flat() ?? [])];
+  for (const { key, records, base, cuts, yard = [] } of places) {
+    const area = [...yard, ...records.flatMap((b) => b.outer), ...(base === undefined ? [] : cuts?.flat() ?? [])];
     if (!area.length) continue;
     const line = band(area);
     const [xs, zs] = [line.map((p) => p[0]), line.map((p) => p[1])];
@@ -115,9 +117,13 @@ export function trueGroundUnder(places: Array<{ key: string; records: BuildingRe
     }
     if (base === undefined) continue;
     lifts[key] = base + rise;
+    if (yard.length) caps.push([band(yard), base + rise]);
     for (const b of records) brought.set(b.id, base + rise);
   }
   heights = heights.map((h, k) => h + (weight[k] ? (pull[k] / weight[k] - swell[k]) * most[k] : 0));
+  for (const [line, most] of caps)
+    for (let k = 0; k < heights.length; k++)
+      if (heights[k] > most && outside(x0 + (k % nx) * step, z0 + Math.floor(k / nx) * step, line) === 0) heights[k] = most;
 }
 
 /** Levels the ground under wide bases, `r` metres to each side of (x, z), and lets it run out into the slope around. */

@@ -237,6 +237,8 @@ export default (data: CityData): HeroModuleResult => {
   hull(p, main, (q, l, i) => {
     // the court sides show windows, the party walls do not
     if ([8, 9].includes(i)) plainRows(q, l, { ...rows, rows: level(4, 6.4), top: 21.8 });
+    // the long side of the court stands under the steep roof of the south wing
+    else if (i === 7) { plainRows(q, l, { ...rows, rows: [[6.6, 8.35, 1.25]], top: 10 }); }
     else if (i === 1 || i === 0 || i === 2) q.wall('#cbc5b8', 0, l, FOOT, 17.5, [], 0, 0);
     else q.wall('#cfcabd', 0, l, 0, 21.8, [], 0, 0);
   }, [0, 1, 2, 3, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);

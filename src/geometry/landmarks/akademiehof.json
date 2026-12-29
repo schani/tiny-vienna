@@ -1,0 +1,9 @@
+{
+  "title": "Akademiehof",
+  "kicker": "Getreidemarkt, Friedrichstraße 10, Makartgasse",
+  "about": "Office and residential building of 1996 by Roland Rainer and Gustav Peichl beside the Academy of Fine Arts. Four floors of blue-green window bands float over a closed zone of light stone plates, open arcades lead through the ground floor.",
+  "at": [-268, 570],
+  "reach": 34,
+  "replaces": ["context-37", "context-33", "context-27", "context-34", "context-36", "context-193", "context-23", "context-17", "context-195", "context-26", "context-185", "context-194", "context-843"],
+  "view": { "x": -264, "z": 574, "zoom": 4.5, "azimuth": 20, "tilt": 30 }
+}

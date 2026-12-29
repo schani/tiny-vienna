@@ -5,7 +5,7 @@ import { works } from '../lib/work.ts';
 import { boss, cable, festoon, leaf, moulding, plate, scroll } from '../ornament.ts';
 import { SIDES, bodice, buttons, coat, cord, crease, face, man, mass, pulls, revers, rise, say, shoe, sleeve, stud, tress, trousers, vest, type Ctx, type V2 } from './park-lib.ts';
 import { inscribe, letter } from '../letters.ts';
-import { throwOver } from './rest-lib.ts';
+import { dotted, throwOver } from './rest-lib.ts';
 
 /** Men in bronze on their pedestals. */
 const B = 'bronze', STONE = '#a9ab9d';
@@ -171,33 +171,42 @@ function fullBeard(c: Ctx, len: number, o: { wide?: number; curl?: number; stach
   }
 }
 
+/** the kit's head coordinates know nothing of `headScale`: those of a head grown by g, and the same for `mass`, which measures with them instead of placing */
+const grown = (c: Ctx, g: number): Ctx => ({ ...c, H: (x, y, z) => c.H(x * g, y * g, z * g) });
+const grownMass = (c: Ctx, g: number, o: Parameters<typeof mass>[1]) => mass({ ...c, H: (x, y, z) => c.H(x / g, y / g, z / g) }, o);
+
 /** Josef Labor, blind pianist and organist: bust of sandstone on a tapering pillar with a band of laurel */
 function labor(s: Sculpt) {
-  s.nearTris = 46000; s.farTris = 1500; const m = '#a89f90', P = (w: number, d: number): V2[] => [[-w / 2, d / 2], [w / 2, d / 2], [w / 2, -d / 2], [-w / 2, -d / 2]];
-  s.stack([{ w: 0.86, d: 0.86, h: 0.28, m: 'conglomerate' }, { w: 0.68, d: 0.68, h: 0.07, m }, { w: 0.6, d: 0.6, h: 0.2, m }], 0);
-  const w = (y: number) => 0.52 - (y - 0.55) * 0.085; s.frustum(P(w(0.55), w(0.55)), P(w(2.3), w(2.3)), 0.55, 2.3, m);
-  // laurel with berries round the head of the pillar
-  s.nearOnly(() => { for (const ry of [0, 90, 180, 270]) s.at({ ry }, () => { const z = w(2.2) / 2 + 0.004, F = { m, front: null };
-    for (const q of SIDES) { const p = spline([[q * 0.005, 2.115, z], [q * 0.08, 2.13, z], [q * 0.15, 2.19, z], [q * 0.185, 2.25, z]], 5); cable(s, p, 0.007, { ...F, n: 5 }); p.forEach((a, i) => { if (i % 2 === 0) for (const e of SIDES) leaf(s, a, [q * 0.8, 0.45 + e * 0.75, 0.12], [0, 0, 1], 0.075, 0.021, { ...F, lift: 0.008 }); }); }
-    for (let i = 0; i < 9; i++) boss(s, [((i % 3) - 1) * 0.02 + (i > 5 ? 0.008 : 0), 2.1 + Math.floor(i / 3) * 0.017, z], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0.011, 0.011, 0.014], F);
-    cable(s, spline([[-0.12, 2.12, z], [-0.06, 2.075, z], [0, 2.06, z], [0.06, 2.075, z], [0.12, 2.12, z]], 4), 0.006, { ...F, n: 5 }); }); });
-  const zf = (y: number) => w(y) / 2 + 0.001; for (const [t, h, y, l] of [['TONKÜNSTLER', 0.04, 1.72, 0.31], ['JOSEF', 0.055, 1.645, 0.31], ['LABOR', 0.082, 1.555, 0.31], ['1842—1924', 0.045, 1.475, 0.31]] as const) letter(s, t, [0, y, zf(y)], h, l, '#3f3a33', { face: 'sans', depth: 0.002 });
-  s.tone = m; s.block([0, 2.37, 0], [0.345, 0.15, 0.3], m);
-  bust(s, 2.42, 1.07, { muscle: 0, age: 0.75, girth: 1.0, headScale: 1.12, head: { yaw: 0, pitch: -14 }, traits: { nose: 1.1, long: 1.04, jaw: 1.05, chin: 1.05, brow: 1.25, hollow: 0.35, frown: 0.2, eyes: 0.35, smile: -0.4 } }, 0.38, 0.162, 0.16, (c) => {
+  s.nearTris = 48000; s.farTris = 1500; const m = '#979083', P = (w: number): V2[] => [[-w / 2, w / 2], [w / 2, w / 2], [w / 2, -w / 2], [-w / 2, -w / 2]];
+  for (const [w0, w1, y0, y1] of [[0.86, 0.86, 0, 0.12], [0.82, 0.83, 0.12, 0.31], [0.83, 0.78, 0.31, 0.34], [0.76, 0.68, 0.34, 0.42], [0.6, 0.545, 0.42, 0.79], [0.545, 0.5, 0.79, 0.81]] as const) s.frustum(P(w0), P(w1), y0, y1, m);
+  s.nearOnly(() => { for (let r = 0; r < 4; r++) s.at({ ry: r * 90 }, () => { for (let i = 0; i < 40; i++) { const h = (k: number) => { const v = Math.sin(i * 91.7 + k * 47.3 + r * 13) * 9973; return v - Math.floor(v); }; boss(s, [(h(1) - 0.5) * 0.72, 0.15 + h(2) * 0.13, 0.412], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0.03 + 0.03 * h(3), 0.018 + 0.015 * h(4), 0.007], { m, n: 6, front: null }); } }); });
+  const w = (y: number) => 0.5 - (y - 0.81) * 0.103; s.frustum(P(w(0.81)), P(w(2.13)), 0.81, 2.13, m); s.frustum(P(w(2.13) + 0.012), P(w(2.13) + 0.004), 2.105, 2.145, m);
+  // laurel with berries round the head of the pillar, hanging from the corners
+  s.nearOnly(() => { for (const ry of [0, 90, 180, 270]) s.at({ ry }, () => { const z = w(2.05) / 2 + 0.003, F = { m, front: null };
+    for (const q of SIDES) { const p = spline([[q * 0.012, 1.99, z], [q * 0.07, 1.995, z], [q * 0.125, 2.035, z], [q * 0.165, 2.085, z - 0.002]], 5); cable(s, p, 0.006, { ...F, n: 5 }); p.forEach((a, i) => { if (i % 2 === 0) for (const e of SIDES) { const l = Math.min(0.062, (0.186 - Math.abs(a[0])) * 1.5); if (l > 0.02) leaf(s, a, [q * 0.75, 0.35 + e * 0.6, 0.06], [0, 0, 1], l, 0.017, { ...F, lift: 0.006 }); } }); }
+    for (let i = 0; i < 9; i++) boss(s, [((i % 3) - 1) * 0.017 + (i > 5 ? 0.007 : 0), 1.98 + Math.floor(i / 3) * 0.015, z], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0.01, 0.01, 0.012], F);
+    cable(s, spline([[-0.175, 2.0, z + 0.002], [-0.1, 1.965, z], [0, 1.945, z], [0.1, 1.965, z], [0.175, 2.0, z + 0.002]], 4), 0.004, { ...F, n: 5 }); }); });
+  const zf = (y: number) => w(y) / 2 + 0.001; for (const [t, h, y] of [['TONKÜNSTLER', 0.04, 1.71], ['JOSEF', 0.053, 1.645], ['LABOR', 0.075, 1.565], ['1842–1924', 0.045, 1.49]] as const) dotted(s, t, [0, y, zf(y)], h, 0.265, '#3f3a33', { face: 'sans', depth: 0.002 });
+  s.tone = m; s.block([0, 2.18, 0], [0.352, 0.09, 0.32], m);
+  bust(s, 2.2, 1.07, { muscle: 0, age: 0.75, girth: 1.04, headScale: 1.26, head: { yaw: 0, pitch: -24 }, traits: { nose: 1.1, long: 1.06, jaw: 0.95, chin: 1.0, brow: 1.25, hollow: 0.5, frown: 0.2, eyes: 0.35, smile: -0.4 } }, 0.36, 0.165, 0.163, (c) => {
     vest(c, { w: 0.185, low: 0.02 }); for (const e of SIDES) sleeve(c, e, 0.07, { amp: 0.012, folds: 5, end: 1.2 });
-    const G = coat(c, { w: 0.2, waist: 0.2, front: [36, 26, 16, 14], hem: 0.8, folds: 6, amp: 0.012, seed: 3 });
-    c.p(() => { revers(c, G, { y: 0.2, w: 0.08 }); });
+    const G = coat(c, { w: 0.2, waist: 0.2, front: [36, 26, 16, 14], hem: 0.8, folds: 6, amp: 0.02, seed: 3 });
+    c.p(() => { revers(c, G, { y: 0.2, w: 0.07 }); });
     c.f(() => {
-      const { H, T } = c;
-      // wing collar and a broad bow
-      for (const q of SIDES) s.sheet([[T(q * 0.012, 0.57, 0.082), T(q * 0.055, 0.6, 0.055), T(q * 0.075, 0.6, 0.0)], [T(q * 0.03, 0.525, 0.112), T(q * 0.075, 0.545, 0.075), T(q * 0.09, 0.55, 0.01)]], 0.016, { k: 0.004 });
-      s.ell(T(0, 0.52, 0.112), [0.045, 0.034, 0.02], { k: 0.01 }); s.tube([T(0, 0.52, 0.12), T(0.0, 0.45, 0.142), T(0, 0.38, 0.15)], [0.028, 0.045, 0.05], { k: 0.01, squash: [[0, 0, 1], 0.4] });
-      mass(c, { brow: 0.7, temple: 0.72, thick: (t) => 0.014 + 0.01 * Math.min(1, t / 90), strands: 20, fine: 0.0018, locks: 7, deep: 0.005, sweep: 0.3, wave: 0.012, nape: -1.2, burns: -0.6 });
-      let n = 0;
-      // shock of hair standing back from brow and temples, thick waves over the ears
-      for (const q of SIDES) for (let k = 0; k < 10; k++) { const u = k / 9, z = -0.1 * u, w = Math.sin(k * 2.1) * 0.008; const p = spline([H(q * (0.045 - 0.015 * u), 0.095 + 0.008 * u, 0.06 + z), H(q * 0.082, 0.082, 0.038 + z), H(q * (0.104 + w), 0.035, 0.005 + z), H(q * (0.1 - w), -0.015, 0.0 + z * 0.95), H(q * (0.112 + w), -0.055, -0.01 + z * 0.9), H(q * (0.098 - w), -0.095 - 0.01 * (n++ % 3), -0.02 + z * 0.75)], 4); s.tube(p, p.map((_, i) => 0.0145 * Math.sin(0.5 + (i / p.length) * 2.35)), { k: 0.0035 }); }
-      for (let k = 0; k < 8; k++) { const x = (k - 3.5) * 0.016, h = 0.01 * Math.sin(k * 2.2); const p = spline([H(x * 0.9, 0.078, 0.086), H(x * 1.15 + 0.004, 0.114 + h, 0.074), H(x * 1.5 + 0.008, 0.138 + h, 0.03), H(x * 1.7, 0.13, -0.04)], 5); s.tube(p, p.map((_, i) => 0.0135 * Math.sin(0.4 + (i / p.length) * 2.4)), { k: 0.004 }); }
-      for (const q of SIDES) for (let e = 0; e < 3; e++) { const p = spline([H(q * 0.004, -0.046 - e * 0.004, 0.107), H(q * 0.022, -0.052 - e * 0.004, 0.106), H(q * 0.04, -0.068 - e * 0.003, 0.094), H(q * 0.048, -0.085 - e * 0.002, 0.082)], 4); s.tube(p, p.map((_, i) => 0.0068 * Math.sin(0.6 + (i / p.length) * 2.35)), { k: 0.003 }); }
+      const { H, T } = grown(c, 1.26);
+      // turned-down shirt collar, broad cravat
+      for (const q of SIDES) s.sheet([[T(q * 0.01, 0.575, 0.078), T(q * 0.055, 0.605, 0.055), T(q * 0.075, 0.61, 0.0)], [T(q * 0.045, 0.505, 0.115), T(q * 0.085, 0.545, 0.078), T(q * 0.095, 0.56, 0.01)]], 0.014, { k: 0.004 });
+      s.tube([T(0, 0.555, 0.094), T(0.0, 0.5, 0.118), T(0, 0.38, 0.14)], [0.026, 0.045, 0.055], { k: 0.008, squash: [[0, 0, 1], 0.35] });
+      // the hair is one bushy body, waves cut into it
+      grownMass(c, 1.26, { brow: 0.66, temple: 0.7, thick: (t) => 0.02 + 0.014 * Math.min(1, t / 80), strands: 15, fine: 0.002, locks: 5, deep: 0.008, sweep: 0.35, wave: 0.2, nape: -1.3, burns: -0.35 });
+      const lock = (P: V3[], r: number) => { const p = spline(P, 5); s.tube(p, p.map((_, i) => r * Math.sin(0.55 + (i / p.length) * 2.25)), { k: 0.005 }); };
+      for (const q of SIDES) {
+        for (let k = 0; k < 7; k++) { const u = k / 6, z = 0.028 - 0.1 * u, d = 0.006 * Math.sin(k * 2.3), n = 0.012 * u; lock([H(q * (0.062 - n), 0.098, z + 0.012), H(q * (0.084 + d), 0.07, z), H(q * (0.092 - d), 0.03, z - 0.006), H(q * (0.09 + d), -0.008, z - 0.004)], 0.0125); }
+        for (let k = 0; k < 6; k++) { const u = k / 5, z = -0.012 - 0.07 * u, d = 0.006 * Math.sin(k * 1.9 + 1); lock([H(q * (0.088 - 0.014 * u), 0.0, z), H(q * (0.093 - 0.014 * u + d), -0.032, z - 0.004), H(q * (0.083 - 0.014 * u - d), -0.066, z + 0.002), H(q * (0.09 - 0.016 * u + d), -0.096 - 0.006 * (k % 2), z + 0.008)], 0.0135); }
+      }
+      // the forelock is brushed up and over to the own right
+      for (let k = 0; k < 9; k++) { const x = 0.056 - k * 0.0135, h = 0.004 * Math.sin(k * 2.2); lock([H(x, 0.093 - 9 * x * x + h, 0.078), H(x - 0.008, 0.112 - 5 * x * x + h, 0.068), H(x - 0.022, 0.123 - 5 * x * x, 0.036), H(x * 0.9 - 0.026, 0.128 - 5 * x * x, -0.01)], 0.0095); }
+      for (const q of SIDES) for (let e = 0; e < 3; e++) lock([H(q * 0.004, -0.046 - e * 0.004, 0.107), H(q * 0.022, -0.052 - e * 0.004, 0.106), H(q * 0.04, -0.066 - e * 0.003, 0.094), H(q * 0.044, -0.077 - e * 0.002, 0.08)], 0.0046);
     });
   }, 0, 1);
 }
@@ -205,21 +214,64 @@ function labor(s: Sculpt) {
 /** Ernst Mach, bust of white marble on polished red granite */
 function mach(s: Sculpt) {
   s.nearTris = 42000; s.farTris = 1100; const m = '#7c443a'; s.block([0, 0.18, 0], [0.64, 0.36, 0.6], m); s.block([0, 0.9, 0], [0.55, 1.08, 0.5], m);
-  for (const [t, h, y] of [['ERNST', 0.075, 1.21], ['MACH', 0.085, 1.12], ['1838–1916', 0.055, 1.04]] as const) letter(s, t, [0, y, 0.251], h, 0.215, '#c9b7ac', { face: 'sans', depth: 0.002 });
+  for (const [t, h, y] of [['ERNST', 0.088, 1.225], ['MACH', 0.088, 1.115], ['1838–1916', 0.075, 1.015]] as const) letter(s, t, [-0.02, y, 0.251], h, 0.215, '#d8c9bf', { face: 'sans', depth: 0.002, fat: 0.02 });
   s.tone = '#f1ede4';
-  bust(s, 1.44, 1.3, { muscle: 0, age: 0.6, girth: 1.12, headScale: 1.1, head: { yaw: 0, pitch: 4 }, traits: { nose: 1.15, long: 1.0, jaw: 1.02, brow: 1.3, frown: 0.6, hollow: 0.1, eyes: 0.8 } }, 0.3, 0.205, 0.2, (c) => {
-    vest(c, { w: 0.19, low: 0.02 }); for (const e of SIDES) sleeve(c, e, 0.085, { amp: 0.004, folds: 4, end: 1.2 });
-    const G = coat(c, { w: 0.21, waist: 0.21, front: [30, 20, 9, 8], hem: 0.8, folds: 5, amp: 0.004, seed: 3 });
-    c.p(() => { revers(c, G, { y: 0.12, w: 0.075, notch: 0.2 }); const { T } = c; for (const q of SIDES) s.sheet([[T(q * 0.005, 0.56, 0.085), T(q * 0.05, 0.58, 0.06), T(q * 0.074, 0.585, 0.0)], [T(q * 0.012, 0.53, 0.098), T(q * 0.055, 0.55, 0.07), T(q * 0.08, 0.558, 0.0)]], 0.015, { k: 0.004 }); });
+  bust(s, 1.44, 1.24, { muscle: 0, age: 0.5, girth: 1.04, headScale: 1.24, head: { yaw: 0, pitch: 5 }, traits: { nose: 1.15, long: 1.0, jaw: 1.05, brow: 1.35, frown: 0.7, hollow: 0.05, eyes: 0.8 } }, 0.31, 0.206, 0.203, (c) => {
+    vest(c, { w: 0.19, low: 0.02 }); for (const e of SIDES) sleeve(c, e, 0.08, { amp: 0.004, folds: 4, end: 1.2 });
+    const G = coat(c, { w: 0.205, waist: 0.21, front: [30, 20, 9, 8], hem: 0.8, folds: 5, amp: 0.004, thick: 0.018, seed: 3 });
+    c.p(() => { revers(c, G, { y: 0.12, w: 0.09, notch: 0.2, thick: 0.004 }); });
     c.f(() => {
-      mass(c, { brow: 0.78, temple: 0.86, thick: () => 0.006, strands: 24, fine: 0.0012, locks: 9, deep: 0.002, sweep: 0.5, nape: -0.9, burns: -0.6 });
-      fullBeard(c, 0.055, { wide: 1.02, curl: 0.4, stache: 0 });
-      const { H } = c;
-      // walrus moustache falling over the mouth into the beard
-      for (const q of SIDES) for (let e = 0; e < 5; e++) { const p = spline([H(q * 0.003, -0.041 - e * 0.004, 0.11 - e * 0.001), H(q * 0.026, -0.05 - e * 0.005, 0.114), H(q * 0.047, -0.075 - e * 0.004, 0.1), H(q * (0.056 - e * 0.003), -0.108 - e * 0.003, 0.084), H(q * (0.052 - e * 0.003), -0.132, 0.076)], 4); s.tube(p, p.map((_, i) => 0.011 * Math.sin(0.6 + (i / p.length) * 2.35)), { k: 0.0035 }); }
-      for (const q of SIDES) s.tube(spline([H(q * 0.012, 0.021, 0.105), H(q * 0.035, 0.031, 0.102), H(q * 0.062, 0.02, 0.08)], 4), 0.0065, { k: 0.004 });
+      const { H } = grown(c, 1.24), lock = (P: V3[], r: number, k: number) => { const p = spline(P, 5); s.tube(p, p.map((_, i) => r * Math.sin(0.6 + (i / p.length) * 2.2)), { k }); };
+      grownMass(c, 1.24, { brow: 0.72, temple: 0.6, thick: (t) => 0.004 + 0.005 * Math.min(1, t / 70), strands: 20, fine: 0.0006, locks: 5, deep: 0.0012, sweep: 1, nape: -1.05, burns: -0.7, edge: 0.3 });
+      // full smooth beard, square below, softly parted into locks
+      s.tube([H(0, -0.09, 0.072), H(0, -0.125, 0.086), H(0, -0.165, 0.084), H(0, -0.188, 0.074)], [0.04, 0.043, 0.036, 0.018], { k: 0.012 });
+      for (const q of SIDES) {
+        s.tube([H(q * 0.07, -0.02, 0.012), H(q * 0.066, -0.066, 0.032), H(q * 0.047, -0.11, 0.06), H(q * 0.026, -0.16, 0.074)], [0.01, 0.021, 0.034, 0.028], { k: 0.014 });
+        for (let i = 0; i < 9; i++) { const u = (i + 0.3) / 9, d = 0.004 * Math.sin(i * 2.6); lock([H(q * (0.079 - 0.05 * u), -0.03 - 0.05 * u, 0.02 + 0.075 * u), H(q * (0.08 - 0.055 * u) + d, -0.075 - 0.035 * u, 0.045 + 0.065 * u), H(q * (0.066 - 0.05 * u) - d, -0.12 - 0.025 * u, 0.078 + 0.045 * u), H(q * (0.046 - 0.04 * u) + d, -0.168 - 0.018 * u, 0.084 + 0.012 * u)], 0.0085, 0.0045); }
+        for (let e = 0; e < 5; e++) lock([H(q * 0.002, -0.04 - e * 0.004, 0.112 - e * 0.001), H(q * 0.026, -0.047 - e * 0.006, 0.119), H(q * 0.048, -0.07 - e * 0.006, 0.107), H(q * (0.058 - e * 0.003), -0.1 - e * 0.005, 0.093), H(q * (0.052 - e * 0.004), -0.128 - e * 0.002, 0.088)], 0.0108, 0.0045);
+        s.tube(spline([H(q * 0.014, 0.019, 0.097), H(q * 0.035, 0.028, 0.094), H(q * 0.057, 0.018, 0.075)], 4), 0.007, { k: 0.006 });
+      }
     });
   }, 0, 1);
+}
+/** Ivan Franko, bronze bust with embroidered shirt on a round column of red granite with a cartouche */
+function franko(s: Sculpt) {
+  s.nearTris = 50000; s.farTris = 1500; const B = '#474238', m = '#80483f', Y = 2.0, R = 0.15, on = (a: number, y: number, r = R): V3 => [Math.sin(a) * r, y, Math.cos(a) * r];
+  s.lathe([[0.17, 0], [0.17, 0.06], [R, 0.07], [R, Y]], m, 40); s.lathe([[R + 0.003, Y], [R + 0.003, Y + 0.13], [0.1, Y + 0.13]], B, 40);
+  s.tone = B;
+  // IBAH ФРАНКО round the ring: the bar of the Ф stands across an O
+  letter(s, 'IBAH', [-0.077, Y + 0.063, R + 0.003], 0.075, 0.105, B, { face: 'sans', depth: 0.004, bend: R + 0.003 }); letter(s, 'OPAHKO', [0.062, Y + 0.063, R + 0.003], 0.075, 0.15, B, { face: 'sans', depth: 0.004, bend: R + 0.003 }); s.nearOnly(() => cable(s, [on(-0.02, Y + 0.02, R + 0.005), on(-0.02, Y + 0.108, R + 0.005)], 0.0045, { m: B, n: 5, front: null }));
+  // cartouche: shield bent round the column, laurel up both sides
+  const yc = 1.52, half = (v: number) => (v > 0.13 ? 0.72 - (v - 0.13) * 1.4 : v < -0.1 ? 0.78 * Math.sqrt(Math.max(0.02, 1 - ((-0.1 - v) / 0.1) ** 2)) : 0.78 - 0.4 * Math.abs(v));
+  s.detail(() => {
+    s.sheet(Array.from({ length: 13 }, (_, k) => { const v = 0.17 - k * 0.0305; return Array.from({ length: 11 }, (_, i) => on(((i - 5) / 5) * half(v), yc + v, R + 0.006 + 0.004 * Math.cos((i - 5) / 3.2))); }), 0.02, { k: 0.004 });
+    for (const q of SIDES) { s.tube(spline([on(q * 0.1, yc - 0.185, R + 0.018), on(q * 0.5, yc - 0.15, R + 0.018), on(q * 0.78, yc - 0.06, R + 0.016), on(q * 0.74, yc + 0.06, R + 0.016), on(q * 0.66, yc + 0.15, R + 0.018)], 5), 0.0055, { k: 0.004 }); s.ball(on(q * 0.68, yc + 0.18, R + 0.014), 0.017, { k: 0.008 }); }
+  }, 0.0055, 0.85);
+  s.nearOnly(() => { const F = { m: B, front: null, lift: 0.007 }; for (const q of SIDES) for (let i = 0; i < 7; i++) { const v = -0.17 + i * 0.045, a = q * (half(v) * 0.93), t: V3 = [Math.cos(a) * q * 0.25, 1, -Math.sin(a) * q * 0.25], n: V3 = [Math.sin(a), 0, Math.cos(a)]; leaf(s, on(a, yc + v, R + 0.02), t, n, 0.062, 0.017, F); leaf(s, on(a, yc + v, R + 0.02), [-t[0] * 2.4, 0.7, 0], n, 0.04, 0.012, F); } for (const e of [-1, 0, 1]) leaf(s, [0, yc - 0.18, R + 0.02], [e * 0.8, e ? -0.3 : -1, 0], [0, 0, 1], 0.06, 0.018, F); });
+  ([['IWAN', 0.027, 0.09, 0.145], ['FRANKO', 0.029, 0.13, 0.105], ['UKRAINISCHER', 0.018, 0.15, 0.06], ['SCHRIFTSTELLER', 0.018, 0.155, 0.03], ['UND PHILOSOPH', 0.018, 0.15, 0.0], ['1856–1916', 0.018, 0.11, -0.03]] as const).forEach(([t, h, w, v]) => letter(s, t, [0, yc + v, R + 0.02], h, w, '#77746a', { face: 'sans', depth: 0.005, bend: R + 0.02 }));
+  bust(s, Y + 0.13, 1.36, { muscle: 0, age: 0.22, girth: 1.06, headScale: 1.27, neck: -0.004, head: { yaw: 0, pitch: -5 }, traits: { nose: 1.05, long: 1.02, jaw: 1.02, chin: 1.0, brow: 1.1, hollow: 0.1, frown: 0.3, eyes: 1.05, smile: -0.3 } }, 0.325, 0.212, 0.108, (c) => {
+    const { T } = c; vest(c, { w: 0.185, low: 0.02 }); for (const e of SIDES) sleeve(c, e, 0.082, { amp: 0.004, folds: 4, end: 1.2 });
+    const g = (x: number, y: number, d = 0): V3 => { let p = T(x, y, 0.32); for (let i = 0; i < 16; i++) { const v = s.probe(p); if (v < 0.0015) break; p = add(p, [0, 0, -v * 0.85]); } return add(p, [0, 0, d]); };
+    c.f(() => {
+      const { H } = grown(c, 1.27);
+      // high collar, open in front, stitched with zigzags
+      for (const q of SIDES) { const row = (y: number, r: number) => Array.from({ length: 8 }, (_, i) => { const a = q * (0.16 + (i / 7) * 2.95); return T(Math.sin(a) * r, y - 0.012 * Math.cos(a), Math.cos(a) * r * 0.95 + 0.012); }); s.sheet([row(0.605, 0.071), row(0.58, 0.072), row(0.545, 0.08)], 0.011, { k: 0.003 }); for (let i = 0; i < 9; i++) { const a = q * (0.24 + i * 0.13), b = q * (0.305 + i * 0.13), P = (a: number, y: number, r: number) => T(Math.sin(a) * r, y - 0.012 * Math.cos(a), Math.cos(a) * r * 0.95 + 0.012); s.tube([P(a, 0.557, 0.083), P(b, 0.592, 0.077)], 0.0035, { k: 0.002 }); s.tube([P(b, 0.592, 0.077), P(a + q * 0.13, 0.557, 0.083)], 0.0035, { k: 0.002 }); } }
+      // edges of the coat and the embroidered breast between them, a rough texture of stitches
+      for (const q of SIDES) { s.tube([0.53, 0.47, 0.4, 0.33, 0.27].map((y, i) => g(q * (0.082 - i * 0.001), y)), 0.0075, { k: 0.004 }); s.tube([0.52, 0.45, 0.38, 0.3].map((y) => g(q * 0.058, y)), 0.004, { k: 0.003 }); }
+      for (let i = 0; i < 74; i++) { const h = (k: number) => { const v = Math.sin(i * 73.3 + k * 19.7) * 7351; return v - Math.floor(v); }, x = (h(1) - 0.5) * 0.14, y = 0.28 + h(2) * 0.24, a = (h(3) > 0.5 ? 1 : -1) * 0.8 + h(4) * 0.5, l = 0.009 + 0.008 * h(5); s.tube([g(x - Math.cos(a) * l, y - Math.sin(a) * l, -0.001), g(x, y, 0.002), g(x + Math.cos(a) * l, y + Math.sin(a) * l, -0.001)], [0.0025, 0.0055, 0.0025], { k: 0.003 }); }
+      // cord tied in a bow, two tassels
+      for (const q of SIDES) { s.tube(spline([g(q * 0.004, 0.515, 0.01), g(q * 0.03, 0.527, 0.013), g(q * 0.056, 0.52, 0.01), g(q * 0.05, 0.502, 0.01), g(q * 0.022, 0.505, 0.012), g(q * 0.004, 0.514, 0.01)], 4), 0.0048, { k: 0.002 }); const p = spline([g(q * 0.004, 0.512, 0.01), g(q * 0.013, 0.48, 0.012), g(q * 0.009, 0.44, 0.012), g(q * 0.016, 0.4, 0.013)], 4); s.tube(p, 0.0046, { k: 0.002 }); s.tube([p[p.length - 1], g(q * 0.019, 0.375, 0.012), g(q * 0.02, 0.352, 0.01)], [0.0055, 0.0085, 0.007], { k: 0.002 }); }
+      s.ball(g(0, 0.514, 0.012), 0.009, { k: 0.003 });
+      const lock = (P: V3[], r: number, k = 0.003) => { const p = spline(P, 5); s.tube(p, p.map((_, i) => r * Math.sin(0.5 + (i / p.length) * 2.35)), { k }); };
+      grownMass(c, 1.27, { brow: 0.86, temple: 0.72, thick: (t) => 0.007 + 0.006 * Math.min(1, t / 80), strands: 26, fine: 0.0014, locks: 6, deep: 0.002, sweep: 0.7, nape: -0.85, burns: -0.35 });
+      // hair brushed up like flames
+      s.tube([H(-0.045, 0.118, 0.03), H(0, 0.13, 0.036), H(0.045, 0.118, 0.03)], 0.02, { k: 0.012 }); s.tube([H(-0.04, 0.122, -0.02), H(0, 0.135, -0.02), H(0.04, 0.122, -0.02)], 0.02, { k: 0.012 });
+      for (let r = 0; r < 4; r++) for (let k = 0; k < 10 - r; k++) { const u = (k + 0.5 + (r % 2) * 0.3) / (10 - r) - 0.5, x = u * 0.125, w = Math.sin(k * 2.4 + r) * 0.006, y = 0.108 - 11 * x * x - r * 0.0, z = 0.068 - r * 0.026 - 5 * x * x; lock([H(x, y + r * 0.008, z), H(x * 1.12 + w, y + 0.026 + r * 0.006, z + 0.004), H(x * 1.25 + w * 1.6, y + 0.044 + r * 0.004 + w * 0.6, z - 0.012), H(x * 1.32 + w * 0.6, y + 0.048 + r * 0.002, z - 0.034)], 0.0105, 0.0045); }
+      // moustache brushed down and out, ends turned a little
+      for (const q of SIDES) for (let i = 0; i < 9; i++) { const u = i / 8; lock([H(q * (0.003 + 0.028 * u), -0.043 - 0.009 * u, 0.101 - 0.013 * u), H(q * (0.009 + 0.03 * u), -0.049 - 0.01 * u, 0.103 - 0.018 * u), H(q * (0.014 + 0.032 * u), -0.058 - 0.013 * u, 0.098 - 0.023 * u)], 0.0056 - 0.001 * u, 0.003); }
+      for (const q of SIDES) for (let i = 0; i < 5; i++) lock([H(q * (0.013 + i * 0.01), 0.021 + i * 0.002 - (i > 2 ? 0.004 * (i - 2) : 0), 0.094 - i * 0.005), H(q * (0.028 + i * 0.008), 0.026 - (i > 2 ? 0.006 * (i - 2) : 0), 0.09 - i * 0.007)], 0.0045, 0.004);
+    });
+  }, 0, 1.85);
 }
 export default works({
   id: 'schmidt-denkmal', name: 'Friedrich-von-Schmidt-Denkmal', place: 'Friedrich-Schmidt-Platz', artist: 'Edmund Hofmann von Aspernburg, Julius Deininger', year: '1896',
@@ -235,4 +287,7 @@ export default works({
 }, {
   id: 'mach-denkmal', name: 'Ernst-Mach-Denkmal', place: 'Rathauspark', artist: 'Heinz Peteri', year: '1926',
   about: 'The physicist and philosopher after whom the speed of sound is counted.', x: -745.98, z: -648.97, facing: 0, photo: 'mach', clear: 1.5, build: mach,
+}, {
+  id: 'franko-denkmal', name: 'Iwan-Franko-Denkmal', place: 'Postgasse, beside St. Barbara', artist: 'Liubomyr Yaremchuk', year: '1999',
+  about: 'The Ukrainian writer took his doctorate at the University of Vienna in 1893.', x: 667.5, z: -384.6, facing: 257, photo: 'franko', clear: 1, build: franko,
 });

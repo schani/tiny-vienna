@@ -1,0 +1,9 @@
+{
+  "title": "Weavers' relief, Wollzeile 35",
+  "kicker": "Corner of Postgasse",
+  "about": "Post-war corner house with a coloured relief by Leopold Schmid over three floors. It shows weavers and spinners at work and recalls that fullers, weavers, dyers and wool merchants once lived around the Wollzeile, the \"wool row\".",
+  "at": [618, -212],
+  "reach": 24,
+  "replaces": ["context-2573", "context-2574", "context-2575", "context-2572", "context-2581"],
+  "view": { "x": 620, "z": -204, "zoom": 6, "azimuth": 75, "tilt": 28 }
+}

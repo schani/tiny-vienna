@@ -9,6 +9,7 @@
   "reach": 30,
   "replaces": [],
   "base": 0,
+  "paved": true,
   "view": {
     "x": -104,
     "z": -739,

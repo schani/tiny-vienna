@@ -1,8 +1,9 @@
+import { letter, measure, type Hand } from '../letters.ts';
 import { add, cross, dot, lerp, mul, norm, sub, type V3 } from '../lib/math.ts';
 import { drape, type DrapeOpt } from '../lib/drape.ts';
 import { spline } from '../lib/head.ts';
 import { Sculpt } from '../lib/sculpt.ts';
-import { boss, cable, leaf } from '../ornament.ts';
+import { boss, cable, leaf, plate } from '../ornament.ts';
 import { cling } from './equestrian.ts';
 import { D2R, TAU, type Ctx, type V2 } from './park-lib.ts';
 
@@ -140,4 +141,15 @@ export function column(s: Sculpt, x: number, z: number, r: number, y0: number, y
 export const strip = (s: Sculpt, a: V2[], b: V2[], y0: number, y1: number, m?: string) => { for (let i = 0; i + 1 < a.length; i++) s.frustum([a[i], a[i + 1], b[i + 1], b[i]], [a[i], a[i + 1], b[i + 1], b[i]], y0, y1, m); };
 /** ribbon fluttering along points, w wide, in the plane that faces `n` */
 export const ribbon = (s: Sculpt, pts: V3[], w: number, n: V3 = [0, 0, 1], t = 0.02) => { const q = spline(pts, 5); s.sheet([-1, 0, 1].map((e) => q.map((p, i) => { const d = norm(sub(q[Math.min(q.length - 1, i + 1)], q[Math.max(0, i - 1)])), x = cross(d, n); return add(add(p, mul(x, (e * w) / 2)), mul(n, 0.35 * w * Math.sin(i * 0.9) * e)); })), t, { k: 0.004 }); };
+/** a line of letters like `letter`, the dots of the umlauts set by hand over faces that lack them */
+export function dotted(s: Sculpt, text: string, [x, y, z]: V3, h: number, w: number | undefined, m: string, o: Hand = {}) {
+  const plain = text.replace(/[ÄÖÜ]/g, (c) => ({ Ä: 'A', Ö: 'O', Ü: 'U' })[c]!), all = measure(plain, h, o);
+  const f = w === undefined ? 1 : w > 0 ? w / all : Math.min(1, -w / all), W = all * f;
+  letter(s, plain, [x, y, z], h, w === undefined ? undefined : W, m, o);
+  [...text].forEach((c, i) => {
+    if (!'ÄÖÜ'.includes(c)) return;
+    const at = x - W / 2 + (measure(plain.slice(0, i + 1), h, o) - measure(plain[i], h, o) / 2) * f, r = h * 0.075;
+    for (const e of [-1, 1]) plate(s, Array.from({ length: 10 }, (_, k): [number, number] => [at + e * h * 0.17 * Math.min(1, f) + Math.cos((k / 10) * Math.PI * 2) * r, y + h * 0.66 + Math.sin((k / 10) * Math.PI * 2) * r]), z - 0.004, z + Math.max(0.0015, o.depth ?? 0), { m });
+  });
+}
 export default [];

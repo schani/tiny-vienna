@@ -25,7 +25,7 @@ function leaf(p: Part, a: Pt2, b: Pt2, y0: number, y1: number, light: number): v
     for (const s of [0, l - 0.04]) face(RAIL, s, s + 0.04, y0, y1, 0.02, 0.95);
     for (const y of [y0, y1 - 0.05]) face(DARK, 0, l, y, y + 0.05, 0.016, 1);
   });
-  p.detail(0.03, () => { for (let y = y0 + 0.16; y < y1 - 0.1; y += 0.145) face(DARK, 0.06, l - 0.06, y, y + 0.022, 0.009, 1.25); });
+  p.detail(0.03, () => { for (let y = y0 + 0.13; y < y1 - 0.1; y += 0.11) face('metal#716960', 0.06, l - 0.06, y, y + 0.018, 0.009, 1); });
 }
 /** row of teeth from a to b: long leaf out, short leaf back */
 function teeth(p: Part, a: number, b: number, w: number, depth: number, share: number, y0: number, y1: number, seed: number): void {
@@ -50,7 +50,7 @@ function pack(p: Part, a: number, b: number, y0: number, y1: number): void {
     const n = Math.max(2, Math.round(w / 0.17));
     for (let i = 0; i < n; i++) { const x = (i * w) / n; q.box(RAIL, x + 0.014, x + w / n - 0.014, y0, y1, 0.4, 0.46 + 0.02 * (i % 2)); }
     for (const x of [0, w]) { const o = x ? 0.004 : -0.004; const s = x ? 1 : -1; const c: [V3, V3, V3, V3] = [[x + o, y0, s * 0.42], [x + o, y0, -s * 0.34], [x + o, y1, -s * 0.34], [x + o, y1, s * 0.42]]; q.quad(BRONZE, ...(x ? c : [c[0], c[1], c[2], c[3]]) as [V3, V3, V3, V3], 0.96); }
-    q.detail(0.03, () => { for (let y = y0 + 0.5; y < y1; y += 0.78) q.flat(DARK, 0, w, y, y + 0.02, 0.485); });
+    q.detail(0.02, () => { for (let y = y0 + 0.5; y < y1; y += 0.78) q.flat('metal#85827d', 0, w, y, y + 0.012, 0.485); });
     q.box(BLACK, w * 0.15, w * 0.85, y0 - 0.1, y0, -0.3, 0.3, true);
     q.box(BLACK, w * 0.15, w * 0.85, y1, y1 + 0.1, -0.3, 0.3, true);
   });

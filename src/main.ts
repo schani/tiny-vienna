@@ -50,6 +50,7 @@ import { seenFrom, Stage } from './render/stage';
 import { floodlight } from './render/floodlights';
 import type { Mover, TrafficData } from './geometry/life/types';
 import { createLightGrid } from './render/lightGrid';
+import type { Gaze, Turf } from './geometry/turf';
 import { compiled, isConstant, unify } from './render/programs';
 import { createMirror, type Mirror } from './render/mirror';
 import { sampleMaterials } from './render/samples';
@@ -164,7 +165,7 @@ async function init() {
   const groupOf = groupBuildings(allBuildings, footprints.at);
   // landmarks are modelled on the true ground
   const byId = new Map(allBuildings.map((b) => [b.id, b]));
-  trueGroundUnder(LANDMARK_FILES.map(([key, { replaces, base, cuts }]) => ({ key, records: replaces.flatMap((id) => byId.get(id) ?? []), base, cuts })));
+  trueGroundUnder(LANDMARK_FILES.map(([key, { replaces, base, cuts, yard }]) => ({ key, records: replaces.flatMap((id) => byId.get(id) ?? []), base, cuts, yard })));
   if (due()) await breath();
   const onGround = statueRecords.filter((r) => !r.fixed && !r.wall && (r.y ?? 0) < 2);
   levelUnder(onGround.map((r) => ({ x: r.x, z: r.z, r: statueExtent(r).width / 2 })));
@@ -302,6 +303,26 @@ async function init() {
   if (due()) await breath();
   const canvases = new Canvases(renderer);
 
+  /** grass near whoever looks closely; made when somebody does */
+  const blades = new THREE.Group();
+  const lawns = roadsDetail?.surfaces.filter(([t, m]) => m === 'WI' && t !== 'BL') ?? [];
+  let turf: Turf | null | undefined;
+  const mow = (gaze: Omit<Gaze, 'season'> | null) => {
+    blades.visible = !!gaze;
+    const ways = gaze && living.grid();
+    if (!ways) return;
+    if (turf === undefined) {
+      turf = null;
+      void Promise.all([import('./geometry/turf'), loadBelow()]).then(async ([m]) => {
+        const made = new m.Turf(blades, { ...data, lawns }, ways);
+        pipeline.prepare(scene, controller.camera, blades);
+        await compiled(renderer);
+        turf = made;
+      });
+    }
+    turf?.update({ ...gaze, season: atmosphere.season });
+  };
+
   const highlights = new THREE.Group();
   scene.add(highlights);
   const seasonal = new THREE.Group();
@@ -319,7 +340,7 @@ async function init() {
     renderer,
     scene,
     { sun, sky: skyLight, fill, direction: atmosphere.light },
-    { still: [masses, paving, statues.group, trees.litter, seasonal, living.parked], grove: trees.group, moving: [living.group, scenes.group, highlights, indoors.doors.group] },
+    { still: [masses, paving, statues.group, trees.litter, seasonal, living.parked], grove: trees.group, moving: [living.group, scenes.group, highlights, indoors.doors.group, blades] },
     controller,
     () => pipeline.grid,
     (v, fine) => {
@@ -1026,6 +1047,7 @@ async function init() {
     const shade = pipeline.brightness ? THREE.MathUtils.clamp((SHADE / pipeline.brightness) ** 0.8, 1, 2.6) : 1;
     const used = THREE.MathUtils.lerp(shade, 1, Math.max(atmosphere.look.night, indoors.within));
     eyes *= (used / eyes) ** (1 - Math.exp(-dt * (used > eyes ? 1.6 : 3)));
+    mow(indoors.within ? null : { x: at.x, z: at.z, ahead: [-e[8] / flat, -e[10] / flat], pixel: [0, (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / pipeline.grid.h], high: 1 });
     G.gLift.value = 1;
     pipeline.setEyes(indoors.exposure * eyes * THREE.MathUtils.lerp(atmosphere.glare ** -0.4, 1, indoors.within), indoors.within);
     pipeline.render((target) => painter.walk(target, camera, atmosphere.look.night, indoors, facade, atmosphere.look.windows));
@@ -1080,6 +1102,7 @@ async function init() {
     grid.step(dt);
     setLifeView(painter.liveArea(), v.zoom < FAR_ZOOM, v.zoom);
     rideView.zoom = v.zoom;
+    mow(v.zoom > 14 ? { x: v.x, z: v.z, pixel: [660 / v.zoom / pipeline.grid.h, 0], high: THREE.MathUtils.smoothstep(v.zoom, 14, 22) } : null);
     painter.advance(gap);
     pipeline.setView(v.zoom, v.elevation, 660 / v.zoom, { x: v.x * Math.cos(v.azimuth) - v.z * Math.sin(v.azimuth), y: (-v.x * Math.sin(v.azimuth) - v.z * Math.cos(v.azimuth)) * Math.sin(v.elevation) }, atmosphere.time, controller.camera);
     pipeline.render((target) => painter.draw(target, controller.camera));

@@ -83,6 +83,8 @@ export interface LandmarkFile {
   base?: number;
   /** ground that the model brings itself: holes in the street (scripts/ramps.py) */
   cuts?: Array<Array<[number, number]>>;
+  /** outline of its ramps and stairs, where the ground keeps its true slope as well */
+  yard?: Array<[number, number]>;
   /** covered walks at street level, for life/walkmap.ts; written by scripts/build_walks.mjs */
   walks?: Walks;
   /** floodlight after dusk: strength, negative where the light is cool white */

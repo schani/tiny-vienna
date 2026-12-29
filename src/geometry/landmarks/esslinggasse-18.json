@@ -1,0 +1,10 @@
+{
+  "title": "Esslinggasse 18",
+  "kicker": "Apartment house of the 1870s",
+  "about": "Two floors of brown bossed stone with five round arches carry three pale floors above. Ionic pilasters frame the windows of the first floor, and fourteen herms with crossed arms hold the gables of the second.",
+  "at": [66, -1099],
+  "reach": 24,
+  "base": -8.98,
+  "replaces": ["context-1945", "context-1944"],
+  "view": { "x": 60, "z": -1108, "zoom": 5, "azimuth": 325, "tilt": 20 }
+}
