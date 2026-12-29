@@ -4,6 +4,7 @@ import type { CityData, Pt2 } from '../../types';
 import { mark } from '../../render/shading';
 import { pilaster, statue } from '../heroes/eastKit';
 import { litSkins, meshes, Part, type Mat, type Win } from '../heroes/iconicKit';
+import { furnish, paneSkin, shopGlass } from './rooms';
 import { bands, caryatid, frame as panel, swag, waves } from '../heroes/palaceKit';
 import { mask, rosette, wreath } from '../heroes/ringOrnament';
 import { balcony, broken, post, shield } from '../landmarks/arkaden/house';
@@ -449,6 +450,8 @@ const skins = new Map<string, THREE.MeshStandardMaterial>();
 function dress(kind: string, usual: () => THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
   let m = skins.get(kind);
   if (m) return m;
+  const pane = paneSkin(kind);
+  if (pane) return pane;
   if (kind === '') mark((m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 })), 'G_PLASTER');
   else if (kind === 'sash') m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 });
   else if (kind === 'stain') {
@@ -462,10 +465,11 @@ function dress(kind: string, usual: () => THREE.MeshStandardMaterial): THREE.Mes
 }
 
 /** meshes of many fronts, one for each surface; `index`: number of the building */
-export function frontMeshes(parts: Array<{ part: Part; index: number }>): { list: THREE.Mesh[]; lit: THREE.MeshStandardMaterial[] } {
+export function frontMeshes(parts: Array<{ part: Part; index: number }>): { list: THREE.Mesh[]; lit: THREE.MeshStandardMaterial[]; panes: THREE.MeshStandardMaterial[] } {
   const none = { buildings: [] } as unknown as CityData;
   const lots = new Map<string, { mat: THREE.Material; fine: number; shadow: boolean; geos: THREE.BufferGeometry[] }>();
   for (const { part, index } of parts) for (const mesh of meshes(part, none, '', dress)) {
+    furnish(mesh);
     const g = mesh.geometry, fine = (mesh.userData.fine as number | undefined) ?? 0, mat = mesh.material as THREE.Material;
     g.setAttribute('aBld', new THREE.BufferAttribute(new Uint16Array(g.getAttribute('position').count).fill(index + 1), 1));
     const key = `${mat.uuid} ${fine}`;
@@ -484,5 +488,5 @@ export function frontMeshes(parts: Array<{ part: Part; index: number }>): { list
     return mesh;
   });
   const shown = new Set(list.map((m) => m.material));
-  return { list, lit: litSkins().filter((m) => shown.has(m)) };
+  return { list, lit: litSkins().filter((m) => shown.has(m)), panes: shown.has(shopGlass()) ? [shopGlass()] : [] };
 }

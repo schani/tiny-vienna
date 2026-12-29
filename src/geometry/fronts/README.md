@@ -101,7 +101,8 @@ const N7: FrontPlan = {
 ## Mistakes made on the Graben
 
 - **The old mezzanine windows cut in half** between shop and front. The plinth under a front has none now, but `shop` must be the true top of the shop zone, and a mezzanine is a storey of yours.
-- **A ground floor of your own**: `shop: -1`, `open: true`, a first row `{ y: [-1, -0.9], at: [] }`, and pieces that draw everything up to the next storey. With `open`, `check` does not report the hole there: look at the pictures yourself.
+- **A ground floor of your own**: `shop: -1`, `open: true`, a first row `{ y: [-1, -0.9], at: [] }`, and pieces that draw everything up to the next storey. With `open`, `check` does not report the hole there: look at the pictures yourself. On single sides of a house only: keep `shop` as it is and write `open: true, bare: [edges]`; there the pieces draw everything from the pavement up to `shop`, and the other sides keep their shops.
+- **Shop windows of your own**: `shopPane` in `rooms.ts` draws a pane with the same glass, room and goods as the shared shops. All panes of a shop get the same `Shop` (kind, left end, width, seed), so they look into one room.
 - **A hole at a corner** (Graben 16), because the shop zone was missing on short edges. Every edge of your lines gets one now, so take over all edges between two lines, however short. Where `houses` does not show one, run it with the side street.
 - **A tower twice** (Graben 8): once from the roof model, once drawn. `clear` cuts off the first.
 - **An attic with nothing behind it** (Graben 18): `check` says so ("nothing behind it"). From the side one looks at the inside of the front. `back` gives those lines a thickness and an inner wall.
