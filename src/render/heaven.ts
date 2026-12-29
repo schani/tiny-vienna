@@ -69,8 +69,14 @@ void main() {
   float up = max( d.y, 0.0 );
   // clear air is a deep blue overhead, and whitish only along the roofs
   float blue = ( 1.0 - uNight ) * ( 1.0 - uCover ) * smoothstep( 0.05, 0.3, uTowards.y );
-  vec3 c = mix( gHorizon, gZenith, pow( up, mix( 0.5, 0.36, blue ) ) );
   float near = max( dot( d, uTowards ), 0.0 );
+  // the warm light of a low sun lies along the roofs, most of it on the sun's side; above it and behind one the air is as bright but pale blue
+  float low = ( 1.0 - uCover ) * ( 1.0 - smoothstep( 0.62, 0.85, uNight ) ) * ( 1.0 - smoothstep( 0.12, 0.42, uTowards.y ) );
+  const vec3 LIGHT = vec3( 0.2126, 0.7152, 0.0722 );
+  float bright = dot( gHorizon, LIGHT ), side = 0.5 + 0.5 * dot( normalize( d.xz + 1e-5 ), normalize( uTowards.xz + 1e-5 ) );
+  vec3 pale_ = mix( vec3( bright ), gZenith * bright / max( dot( gZenith, LIGHT ), 1e-4 ), 0.6 );
+  vec3 rim = mix( gHorizon, pale_, low * ( 1.0 - exp( - up * mix( 11.0, 5.0, side ) ) * ( 0.45 + 0.55 * side * side ) ) );
+  vec3 c = mix( rim, gZenith, pow( up, mix( mix( 0.5, 0.42, low ), 0.36, blue ) ) );
   float day = 1.0 - uNight;
   c += uSunColor * ( 0.05 * pow( near, 8.0 ) + 0.16 * pow( near, 90.0 ) ) * day * ( 1.0 - 0.8 * uCover );
   if ( uNight > 0.66 && up > 0.02 ) {
