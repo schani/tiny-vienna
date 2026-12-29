@@ -4,14 +4,18 @@
 The beds and other openings are the `cuts` that landmarks bring with them (src/geometry/landmarks/<key>.json).
 build_roads.py calls cut_ramps(); run alone, it does the same to the existing file."""
 import glob
+import itertools
 import json
 import os
 
 import shapely
 from shapely.geometry import LineString, Point, Polygon
-from shapely.ops import unary_union
+from shapely.ops import linemerge, unary_union
 
-LANDMARKS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../src/geometry/landmarks/*.json")
+SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../src")
+LANDMARKS = f"{SRC}/geometry/landmarks/*.json"
+PLANS = f"{SRC}/geometry/landmarks/*/plan.json"
+OUTLINE = f"{SRC}/outline.json"
 
 # name, depth at the mouth, floor, centre line (street level first), outline (None: the city record under the line)
 RAMPS = [
@@ -89,7 +93,33 @@ def cut_ramps(out):
     out["surfaces"] = surfaces
     out["features"]["ramps"] = ramps
     out["features"]["rampHoles"] = [flat(g.exterior.coords[:-1]) for g in getattr(pits, "geoms", [pits])]
+    out["features"]["plate"] = plate(pits)
     return out
+
+
+def region(plan):
+    """Everything the model of a river covers, also beyond the edge of the map."""
+    x, z = (list(itertools.accumulate(v / 100 for v in plan["region"][k::2])) for k in (0, 1))
+    return Polygon(list(zip(x, z))).buffer(0.05)
+
+
+def plate(pits):
+    """The base of the map without its pits: `sheet` [outer, holes …], `side` where it is cut off, the `rim` round it. Rivers end with a side of their own."""
+    with open(OUTLINE, encoding="utf-8") as f:
+        whole = Polygon(json.load(f))
+    plans = []
+    for path in sorted(glob.glob(PLANS)):
+        with open(path, encoding="utf-8") as f:
+            plans.append(json.load(f))
+    rivers = unary_union([region(p) for p in plans if "region" in p])
+    parts = lambda g, kind: [q for q in getattr(g, "geoms", [g]) if q.geom_type == kind]
+    side = linemerge(parts(whole.exterior.difference(rivers.buffer(0.3)), "LineString"))
+    rim = whole.buffer(6, join_style="mitre", mitre_limit=1.5).difference(whole).difference(rivers.buffer(1).union(rivers.difference(whole).buffer(7)))
+    return {
+        "sheet": [[flat(r.coords[:-1]) for r in (q.exterior, *q.interiors)] for q in parts(whole.difference(pits), "Polygon") if q.area > 1],
+        "side": [flat(q.coords) for q in parts(side, "LineString")],
+        "rim": [flat(q.exterior.coords[:-1]) for q in parts(rim, "Polygon") if q.area > 20],
+    }
 
 
 if __name__ == "__main__":

@@ -37,7 +37,7 @@ import type { Built, FileName, Files, Work } from './geometry/works';
 import replaced from './geometry/replaced.json';
 import { buildScenes } from './geometry/scenes';
 import { buildChristmas, type Christmas } from './geometry/christmas';
-import { belowFloor, belowFree, belowStand, loadBelow } from './geometry/below';
+import { belowFloor, belowFree, belowKnown, belowStand, loadBelow } from './geometry/below';
 import { buildingBase, getRelief, fixedLift, groundHeight, layFoundations, levelUnder, loadTerrain, raisedRecords, standingLift, trueGroundUnder } from './geometry/terrain';
 import { bestView, buildStatues, loadStatueRecords, statueExtent, type StatueRecord } from './geometry/statues';
 import { Pipeline } from './postprocess/pipeline';
@@ -817,11 +817,15 @@ async function init() {
   let cutOnMap = false;
   const setWalk = (on: boolean, x = controller.view.x, z = controller.view.z, azimuth = controller.view.azimuth) => {
     if (on === walk.on) return;
+    if (on && !belowKnown()) {
+      // quays and subways have to be known before one can stand on them
+      void loadBelow().then(() => setWalk(true, x, z, azimuth));
+      return;
+    }
     if (on) {
       setSatellite(false);
       clearFollow();
       tour.set(false);
-      void loadBelow();
       if (!walk.enter(x, z, azimuth)) return;
       inspectorEl.hidden = true;
       leaveStatue();

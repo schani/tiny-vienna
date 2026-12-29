@@ -273,6 +273,11 @@ def load_osm(name="raw_osm.xml"):
 
 # ---------------------------------------------------------------------------- main
 
+def clip_bike(ways):
+    """Cycle ways as far as the map goes."""
+    return [{**b, "pts": flat(q)} for b in ways for q in clip_line(list(zip(b["pts"][::2], b["pts"][1::2])))]
+
+
 def drop_sliced(detail):
     """Houses that the edge of the map slices belong to the neighbouring districts: no block stands there (height 0, the numbers stay), only pavement."""
     edge = shape().exterior.buffer(1.6)
@@ -939,7 +944,7 @@ def main():
         "shelters": shelters,
         "redBikeCrossings": RED_BIKE_CROSSINGS,
         "redBikeLanes": RED_BIKE_LANES,
-        "bike": bike,
+        "bike": clip_bike(bike),
         "bz": [flat(simplify(q)) for r in bz_polys for q, _ in clip_ring(r)],
         "features": features,
         "context": [[c["h"], c["roof"]] + flat(c["outer"]) for c in fill["context"]],

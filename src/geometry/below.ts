@@ -49,31 +49,35 @@ const around = (cuts: number[][][], by: number): Place['box'] => {
   return [Math.min(...xs) - by, Math.min(...zs) - by, Math.max(...xs) + by, Math.max(...zs) + by];
 };
 
+export const belowKnown = (): boolean => places !== undefined;
+/** never fails: without the files there is only the street */
 export function loadBelow(): Promise<void> {
-  return (coming ??= (async () => {
-    const [pit, bastion, water, pitFile, bastionFile, canal, wien, pond] = await Promise.all([
-      import('./landmarks/schottentor/level'), import('./landmarks/moelkerbastei/level'), import('./landmarks/water/level'),
-      import('./landmarks/schottentor.json'), import('./landmarks/moelkerbastei.json'), import('./landmarks/donaukanal.json'), import('./landmarks/wienfluss.json'), import('./landmarks/stadtpark-teich.json'),
-    ]);
-    const rigid = (key: string, cuts: number[][][], { level, blocks }: Pick<typeof pit, 'level' | 'blocks'>, by: number): Place => {
-      const lift = landmarkLift(key) ?? 0;
-      return {
-        box: around(cuts, by),
-        level: (x, z, from) => {
-          const at = level(x, z, from === undefined ? undefined : from - lift);
-          return at && { y: at.y + lift, kind: at.kind };
-        },
-        wall: wallsOf(blocks, lift),
-      };
+  return (coming ??= read().catch(() => void (places = [])));
+}
+
+async function read(): Promise<void> {
+  const [pit, bastion, water, pitFile, bastionFile, canal, wien, pond] = await Promise.all([
+    import('./landmarks/schottentor/level'), import('./landmarks/moelkerbastei/level'), import('./landmarks/water/level'),
+    import('./landmarks/schottentor.json'), import('./landmarks/moelkerbastei.json'), import('./landmarks/donaukanal.json'), import('./landmarks/wienfluss.json'), import('./landmarks/stadtpark-teich.json'),
+  ]);
+  const rigid = (key: string, cuts: number[][][], { level, blocks }: Pick<typeof pit, 'level' | 'blocks'>, by: number): Place => {
+    const lift = landmarkLift(key) ?? 0;
+    return {
+      box: around(cuts, by),
+      level: (x, z, from) => {
+        const at = level(x, z, from === undefined ? undefined : from - lift);
+        return at && { y: at.y + lift, kind: at.kind };
+      },
+      wall: wallsOf(blocks, lift),
     };
-    const none = () => false;
-    places = [
-      // the subways reach out under the streets around
-      rigid('schottentor', pitFile.default.cuts, pit, 45),
-      rigid('moelkerbastei', bastionFile.default.cuts, bastion, 4),
-      ...[canal, wien, pond].map((f): Place => ({ box: around(f.default.cuts, 40), level: water.bedLevel, wall: none })),
-    ];
-  })());
+  };
+  const none = () => false;
+  places = [
+    // the subways reach out under the streets around
+    rigid('schottentor', pitFile.default.cuts, pit, 45),
+    rigid('moelkerbastei', bastionFile.default.cuts, bastion, 4),
+    ...[canal, wien, pond].map((f): Place => ({ box: around(f.default.cuts, 40), level: water.bedLevel, wall: none })),
+  ];
 }
 
 const near = (x: number, z: number): Place[] => (places ?? []).filter(({ box: [x0, z0, x1, z1] }) => x > x0 && x < x1 && z > z0 && z < z1);
