@@ -882,7 +882,7 @@ async function init() {
       indoors.update(null, outside(), 0);
       facade.update(null);
       peopleFrom(null);
-      thrift = 0;
+      thrift = was = spared = 0;
       fit();
       controller.asleep = false;
       controller.place(walk.at.x, groundHeight(walk.at.x, walk.at.z), walk.at.z, walk.azimuth, 14);
@@ -1056,15 +1056,27 @@ async function init() {
   let wantsWalk = params.has('walk');
   /** one frame from within the streets */
   const lately: number[] = [];
+  /** how long a frame took before the picture was last made coarser; `spared`: until when that is of no use */
+  let was = 0, spared = 0;
   const stroll = (dt: number, gap: number) => {
     lately.push(gap);
     if (lately.length === 50) {
       const usual = lately.sort((a, b) => a - b)[25];
       // in the church a coarser drawing, put together over several pictures, costs least
       if (usual > 21 && (indoors.within > 0.5 ? indoors.coarser() : facade.ready && facade.coarser())) { /* seen to */ }
-      else if (usual > 21 && thrift < 3) {
-        thrift++;
-        fit();
+      // while parts of the city are still on their way the frames take long because of them
+      else if (sections.whole && performance.now() > spared) {
+        if (was && usual > was * 0.9) {
+          // it was not the pixels: they are wanted back
+          thrift--;
+          fit();
+          was = 0;
+          spared = performance.now() + 60000;
+        } else if (usual > 21 && thrift < 3) {
+          was = usual;
+          thrift++;
+          fit();
+        } else was = 0;
       }
       lately.length = 0;
     }
