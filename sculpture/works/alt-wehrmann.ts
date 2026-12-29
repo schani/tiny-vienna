@@ -6,7 +6,7 @@ import { headFrame } from './ringhaus-tracht.ts';
 export function wehrmann(s: Sculpt) {
   const IRON = '#392e28', WOOD = '#57483c'; s.tone = IRON; s.nearTris = 60000; s.farTris = 2200; const h = 2.72, k = h / 1.9, C = 0.0185 * k ** 0.6;
   // slab of bronze-coloured earth under the feet
-  s.piece(() => { s.slab([0, 0.05, 0], [1.02, 0.1, 0.78], 0.02, { k: 0.01 }); s.ell([0.02, 0.1, 0.04], [0.44, 0.05, 0.3], { k: 0.03, bump: { size: 0.09, amp: 0.012 } }); }, 0.03);
+  s.piece(() => { s.slab([0, 0.05, 0], [1.02, 0.1, 0.78], 0.02, { k: 0.01 }); s.ell([0.02, 0.1, 0.04], [0.44, 0.05, 0.3], { k: 0.03 }); }, 0.03);
   // skin of nail heads: irregular bumps, the same on every plate
   const peb = (x: number, y: number, z: number) => { const a = Math.sin(196 * x + 82 * y + 27 * z), b = Math.sin(-114 * x + 181 * y + 61 * z + 1.3), c = Math.sin(38 * x - 92 * y + 192 * z + 2.1), d = Math.sin(126 * x + 153 * y - 108 * z + 0.7); return 0.00055 * (a * b + b * c + c * d + d * a) * 1.1; };
   const EL = (c: V3, r: V3, k = 0.01) => s.shape((x, y, z) => { const u = (x - c[0]) / r[0], v = (y - c[1]) / r[1], w = (z - c[2]) / r[2], q = Math.hypot(u, v, w), g = Math.hypot(u / r[0], v / r[1], w / r[2]); return (q < 1e-6 ? -Math.min(...r) : (q * (q - 1)) / g) - peb(x, y, z); }, c, Math.max(...r) + 0.01, { k });

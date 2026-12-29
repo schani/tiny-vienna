@@ -8,7 +8,7 @@ const dirOf = (root) => join(root, 'src/geometry/landmarks');
 const landmarks = async (root) => Promise.all((await readdir(dirOf(root))).filter((f) => f.endsWith('.json')).map(async (f) => [f.slice(0, -5), JSON.parse(await readFile(join(dirOf(root), f), 'utf8'))]));
 
 /** what a bundle has to export for `layGround`, seen from src */
-export const GROUND = `export * from './geometry/terrain'; export { recordsOf } from './geometry/houseWorks'; export { groupBuildings } from './landmarks';
+export const GROUND = `export * from './geometry/terrain'; export { groundedModels } from './geometry/onGround'; export { recordsOf } from './geometry/houseWorks'; export { groupBuildings } from './landmarks';
   export { indexFootprints } from './geometry/footprints'; export { correct } from './geometry/corrections'; export { statueExtent } from './geometry/statues';`;
 /** and the plugin that esbuild needs for it: import.meta.glob is Vite's */
 export async function groundFiles(root) {
@@ -20,12 +20,10 @@ export async function layGround(M, root) {
   const json = async (n) => JSON.parse(await readFile(join(root, 'public/data', n), 'utf8'));
   const [city, roads, meta, statues, files] = await Promise.all([json('innere-stadt.json'), json('roads-detail.json'), json('context-meta.json'), json('statues.json'), landmarks(root)]);
   M.correct(city, roads);
-  const { buildings } = M.recordsOf(city, roads.context, meta, null), byId = new Map(buildings.map((b) => [b.id, b]));
+  const { buildings } = M.recordsOf(city, roads.context, meta, null), footprints = M.indexFootprints(buildings), groupOf = M.groupBuildings(buildings, footprints.at);
   await M.loadTerrain();
-  const footprints = M.indexFootprints(buildings);
-  M.trueGroundUnder(files.map(([key, { replaces, base, cuts, yard }]) => ({ key, records: replaces.flatMap((id) => byId.get(id) ?? []), base, cuts, yard })));
+  M.trueGroundUnder(M.groundedModels(files, JSON.parse(await readFile(join(root, 'src/geometry/replaced.json'), 'utf8')), buildings, groupOf));
   M.levelUnder(statues.filter((r) => !r.fixed && !r.wall && (r.y ?? 0) < 2).map((r) => ({ x: r.x, z: r.z, r: M.statueExtent(r).width / 2 })));
-  const groupOf = M.groupBuildings(buildings, footprints.at);
   await M.layFoundations(buildings, footprints, groupOf);
   return { buildings, footprints, groupOf, files };
 }

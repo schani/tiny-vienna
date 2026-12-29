@@ -81,12 +81,14 @@ const brought = new Map<string, number>();
 /** the same by landmark: how far a model that stands on level ground rises as one piece */
 let lifts: Record<string, number> = {};
 export const landmarkLift = (key: string): number | undefined => lifts[key];
+export interface Grounded { key: string; records: BuildingRecord[]; base?: number; cuts?: Pt2[][]; yard?: Pt2[] }
 /** the exaggerated hills start again over this distance from a landmark */
 const RUN_OUT = 80;
-/** landmarks wall to wall or across a lane rise together */
-const CLOSE = 10;
-/** the smaller, the less the ground at one landmark gives way to the next */
-const GIVE = 0.05;
+/** two landmarks rise differently by this much for each metre between them, less those next to the walls */
+const BETWEEN = 0.12;
+const LEVEL = 8;
+/** up to here the ground is all a landmark's own; from there to the next one it changes evenly */
+const OWN = 4;
 
 /** points of the grid less than `reach` from a convex outline, and how far they are */
 function around(line: Pt2[], reach: number, found: (k: number, far: number) => void): void {
@@ -100,38 +102,44 @@ function around(line: Pt2[], reach: number, found: (k: number, far: number) => v
     }
 }
 
-/** how far the ground within each outline rises as a whole: the mean over all that are close to each other */
+/** how far the ground within each outline rises as a whole: the mean over it, evened out where the street to the next one is too short for the difference */
 function riseOf(lines: Pt2[][]): number[] {
-  const parent = lines.map((_, i) => i), find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const size: number[] = [];
+  const rises = lines.map((l, i) => {
+    if (!l.length) return 0;
+    let sum = 0;
+    size[i] = 0;
+    around(l, 0, (k) => { sum += swell[k]; size[i]++; });
+    return size[i] ? sum / size[i] : sample(swell, l[0][0], l[0][1]);
+  });
   const boxes = lines.map((l) => [Math.min(...l.map((p) => p[0])), Math.max(...l.map((p) => p[0])), Math.min(...l.map((p) => p[1])), Math.max(...l.map((p) => p[1]))]);
-  const near = (a: number, b: number) => lines[a].some(([x, z]) => outside(x, z, lines[b]) < CLOSE);
+  const pairs: Array<[i: number, j: number, most: number]> = [];
   lines.forEach((l, i) => {
     for (let j = 0; j < i && l.length; j++) {
       const [a, b] = [boxes[i], boxes[j]];
-      if (!lines[j].length || a[0] > b[1] + CLOSE || b[0] > a[1] + CLOSE || a[2] > b[3] + CLOSE || b[2] > a[3] + CLOSE) continue;
-      if (near(i, j) || near(j, i)) parent[find(i)] = find(j);
+      if (!lines[j].length || a[0] > b[1] + RUN_OUT || b[0] > a[1] + RUN_OUT || a[2] > b[3] + RUN_OUT || b[2] > a[3] + RUN_OUT) continue;
+      const gap = Math.min(...l.map(([x, z]) => outside(x, z, lines[j])), ...lines[j].map(([x, z]) => outside(x, z, l)));
+      if (gap < RUN_OUT) pairs.push([i, j, Math.max(0, gap - LEVEL) * BETWEEN]);
     }
   });
-  const sums = new Map<number, [sum: number, count: number]>();
-  lines.forEach((l, i) => {
-    if (!l.length) return;
-    const s = sums.get(find(i)) ?? [0, 0];
-    around(l, 0, (k) => { s[0] += swell[k]; s[1]++; });
-    sums.set(find(i), s);
-  });
-  return lines.map((l, i) => {
-    const [sum, count] = sums.get(find(i)) ?? [0, 0];
-    return count ? sum / count : l.length ? sample(swell, l[0][0], l[0][1]) : 0;
-  });
+  for (let pass = 0; pass < 200; pass++)
+    for (const [i, j, most] of pairs) {
+      const d = rises[i] - rises[j], over = Math.abs(d) - most;
+      if (over <= 0) continue;
+      const [a, b] = [Math.max(1, size[i]), Math.max(1, size[j])], by = Math.sign(d) * over;
+      rises[i] -= (by * b) / (a + b);
+      rises[j] += (by * a) / (a + b);
+    }
+  return rises;
 }
 
 /**
  * Large landmarks are modelled on the true ground, with their ramps, stairs and terraces. Under and around each of them the hills
- * therefore keep their true slope and only rise as a whole, those close to each other by the same. `base`: surveyed height of the model's datum; `cuts`: ground that such a model
+ * therefore keep their true slope and only rise as a whole, those close to each other by nearly the same. `base`: surveyed height of the model's datum; `cuts`: ground that such a model
  * brings itself; `yard`: outline of the ramps and stairs in front of it, which
  * the survey took for ground: that is level with the datum there at most.
  */
-export function trueGroundUnder(places: Array<{ key: string; records: BuildingRecord[]; base?: number; cuts?: Pt2[][]; yard?: Pt2[] }>): void {
+export function trueGroundUnder(places: Grounded[]): void {
   if (!heights) return;
   const caps: Array<[line: Pt2[], most: number]> = [];
   const pull = new Float32Array(heights.length), weight = new Float32Array(heights.length), most = new Float32Array(heights.length);
@@ -141,7 +149,7 @@ export function trueGroundUnder(places: Array<{ key: string; records: BuildingRe
     const line = lines[n], rise = rises[n];
     if (!line.length) continue;
     around(line, RUN_OUT, (k, far) => {
-      const w = 1 - THREE.MathUtils.smoothstep(far, step * 1.5, RUN_OUT), own = (w / (1 + GIVE - w)) ** 2;
+      const w = 1 - THREE.MathUtils.smoothstep(far, step * 1.5, RUN_OUT), own = w / (Math.max(0, far - OWN) + 0.3);
       pull[k] += own * rise;
       weight[k] += own;
       most[k] = Math.max(most[k], w);
@@ -218,11 +226,6 @@ const DOOR_TOP = 2.6;
 /** the ground may rise this far up a wall before it buries it */
 const MAX_RISE = 1.3;
 
-/** Bases that follow from a surveyed terrace rather than from the street: metres over the datum. */
-const SURVEYED: Record<string, number> = {
-  w1105055548: 3.9, // Neue Burg: garden terrace at 23.1 m over Wiener Null
-};
-
 /** base of each building over the datum, and its lowest front */
 let bases: Float32Array = new Float32Array(0);
 let lows: Float32Array = new Float32Array(0);
@@ -264,7 +267,7 @@ export async function layFoundations(buildings: BuildingRecord[], footprints: Fo
   }
   const base = new Map<number, [number, number]>();
   const surveyed = new Map(buildings.flatMap((b, i) => {
-    const h = brought.get(b.id) ?? (SURVEYED[b.id] === undefined ? undefined : SURVEYED[b.id] + sample(swell, ...b.outer[0]));
+    const h = brought.get(b.id);
     return h === undefined ? [] : [[groupOf(i), h] as const];
   }));
   for (const [g, all] of around) {

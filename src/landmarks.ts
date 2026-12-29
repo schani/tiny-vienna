@@ -140,7 +140,10 @@ export function groupBuildings(buildings: BuildingRecord[], at: (x: number, z: n
   });
   // blocks at the map edge come in pieces that share a name; two landmarks may share it as well
   const pieces = new Map<string, number>();
-  const listed = buildings.map((b) => typeof landmarkOf(b)?.ids === 'object');
+  const listed = buildings.map((b) => {
+    const l = landmarkOf(b);
+    return typeof l?.ids === 'object' || !!l?.also?.includes(b.id);
+  });
   for (const own of [true, false]) buildings.forEach((b, i) => {
     if (!b.name || !b.id.startsWith('context') || listed[i] !== own) return;
     if (!pieces.has(b.name)) pieces.set(b.name, i);

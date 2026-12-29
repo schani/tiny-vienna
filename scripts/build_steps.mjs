@@ -13,12 +13,13 @@ import { deflateRawSync } from 'node:zlib';
 import { relief } from './relief.mjs';
 import { openModels } from './walk_models.mjs';
 
-/** Landmarks with the record whose base they stand on; `shut`: circles [x, z, r] nobody gets into, as doors of a hollow model; `top`: highest floor; `west`: only what lies west of this x. */
+/** Landmarks; `record`: whose base they stand on, if not that of the first they replace; `shut`: circles [x, z, r] nobody gets into, as doors of a hollow model; `top`: highest floor; `west`: only what lies west of this x. */
 const PLACES = {
   parlament: {}, universitaet: {}, khm: {}, nhm: {}, justizpalast: {}, burgtheater: {}, boerse: {},
   // the bastion behind it has a level of its own
   dominikanerkirche: { west: 670 },
-  'west/Akademie der bildenden Künste': {},
+  // the module replaces other buildings as well
+  'west/Akademie der bildenden Künste': { record: 'context-161' },
 };
 /** side of a square; squares of a tile; a step up or down; room over the floor; how far over the street a floor is one of its own; stairs reach down to here; as far as one jumps down */
 const RES = 0.125, N = 32, STEP = 0.3, KNEE = 0.38, HEAD = 1.75, OVER = 0.22, DEEP = -8, JUMP = 1.1;
@@ -36,11 +37,11 @@ const { ground, base } = await relief(root), { model } = await openModels(root);
 await mkdir(look, { recursive: true });
 
 for (const key of keys) {
-  const { shut = [], top = 14, west = Infinity } = PLACES[key], t0 = performance.now();
-  const { x0, z0, x1, z1, tris, ids } = await model(key, [], true);
+  const { shut = [], top = 14, west = Infinity, record } = PLACES[key], t0 = performance.now();
+  const { x0, z0, x1, z1, tris, ids } = await model(key, [], true), foot = record ?? [...ids][0];
   const w = Math.ceil((x1 - x0) / RES / N) * N, h = Math.ceil((z1 - z0) / RES / N) * N, tw = w / N, th = h / N, size = N * RES;
   /** street outside, where the model stands on a slope */
-  const own = base([...ids][0]), streets = new Float32Array(w * h).fill(NaN);
+  const own = base(foot), streets = new Float32Array(w * h).fill(NaN);
   const street = (k) => { if (streets[k] !== streets[k]) streets[k] = ground(x0 + ((k % w) + 0.5) * RES, z0 + (Math.floor(k / w) + 0.5) * RES) - own + 0.2; return streets[k]; };
   // triangles by tile
   const by = Array.from({ length: tw * th }, () => []);
@@ -145,7 +146,7 @@ for (const key of keys) {
   if (i1 < 0) continue;
   const cw = i1 - i0 + 1, ch = j1 - j0 + 1, cells = new Uint16Array(cw * ch);
   for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) cells[j * cw + i] = code[(j + j0) * w + i + i0];
-  const e = { key, record: [...ids][0], x: +(x0 + i0 * RES).toFixed(3), z: +(z0 + j0 * RES).toFixed(3), res: RES, w: cw, h: ch };
+  const e = { key, record: foot, x: +(x0 + i0 * RES).toFixed(3), z: +(z0 + j0 * RES).toFixed(3), res: RES, w: cw, h: ch };
   await writeFile(join(look, plain(key)), JSON.stringify({ ...e, raised: raisedRings, cells: Buffer.from(cells.buffer).toString('base64') }));
 }
 process.exit(0);

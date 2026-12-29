@@ -39,6 +39,7 @@ import replaced from './geometry/replaced.json';
 import { buildScenes } from './geometry/scenes';
 import { buildChristmas, type Christmas } from './geometry/christmas';
 import { belowFloor, belowFree, belowKnown, belowStand, loadBelow } from './geometry/below';
+import { groundedModels } from './geometry/onGround';
 import { buildingBase, getRelief, fixedLift, groundHeight, layFoundations, levelUnder, loadTerrain, raisedRecords, standingLift, trueGroundUnder } from './geometry/terrain';
 import { bestView, buildStatues, loadStatueRecords, statueExtent, type StatueRecord } from './geometry/statues';
 import { Pipeline } from './postprocess/pipeline';
@@ -164,8 +165,7 @@ async function init() {
   if (due()) await breath();
   const groupOf = groupBuildings(allBuildings, footprints.at);
   // landmarks are modelled on the true ground
-  const byId = new Map(allBuildings.map((b) => [b.id, b]));
-  trueGroundUnder(LANDMARK_FILES.map(([key, { replaces, base, cuts, yard }]) => ({ key, records: replaces.flatMap((id) => byId.get(id) ?? []), base, cuts, yard })));
+  trueGroundUnder(groundedModels(LANDMARK_FILES, REPLACED, allBuildings, groupOf));
   if (due()) await breath();
   const onGround = statueRecords.filter((r) => !r.fixed && !r.wall && (r.y ?? 0) < 2);
   levelUnder(onGround.map((r) => ({ x: r.x, z: r.z, r: statueExtent(r).width / 2 })));

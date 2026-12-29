@@ -1,0 +1,10 @@
+{
+  "title": "Hilton Vienna Plaza",
+  "kicker": "Schottenring 11, hotel, 1988",
+  "about": "Hotel on a whole block of the Ring in the manner of the American twenties. Two storeys of red-brown granite carry walls of travertine with rows of three-sided bays, fluted stone corners and an attic of dark metal. Gilt bronze reliefs with warriors, muses, peacocks and Pegasus sit between the windows at the pavement.",
+  "at": [-394, -1047],
+  "reach": 36,
+  "base": -3.13,
+  "replaces": ["context-1600", "context-1601", "context-1602"],
+  "view": { "x": -384, "z": -1040, "zoom": 4, "azimuth": 118, "tilt": 26 }
+}

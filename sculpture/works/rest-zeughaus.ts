@@ -7,11 +7,13 @@ import { cable, leaf, plate, scroll } from '../ornament.ts';
 import { letter } from '../letters.ts';
 import { D2R, SIDES, TAU, turnTo, type Side, type V2 } from './park-lib.ts';
 import { crisp, figure, headOf, skirt, strand, sweep as pulls, type Fig } from './museum-lib.ts';
-import { throwOver } from './rest-lib.ts';
+import { throwOver as over } from './rest-lib.ts';
 import { catFace, catPaw, mane } from './rest-tiere.ts';
 
 /** Attic of the citizens' armoury (workshop of Lorenzo Mattielli, 1732), in the white and gold of the last restoration; the forms from close photographs taken before it. */
 const W = '#f1eee6', G = '#dba92c', IRON = '#2c2e30';
+/** cloth given by the lines it falls along: folds run with them */
+const throwOver = (s: Sculpt, cols: V3[][], o: Parameters<typeof over>[2], cell: number) => over(s, cols[0].map((_, i) => cols.map((c) => c[i])), o, cell);
 /** `fn` in a frame at p whose y runs along d */
 const along = (s: Sculpt, p: V3, d: V3, fn: () => void, face: V3 = [0, 0, 1]) => { const t = turnTo(d, face); s.at({ pos: p, rx: t.rx, ry: t.ry, rz: t.rz }, fn); };
 const swell = (s: Sculpt, prof: V2[], m?: string, o: Record<string, unknown> = {}) => s.tube(prof.map(([, y]): V3 => [0, y, 0]), prof.map(([r]) => r), { m, k: 0.004, ...o });
@@ -263,7 +265,7 @@ function constancy(s: Sculpt) {
   // cloak blowing behind her back
   throwOver(s, [[[-0.5, 2.14, -0.2], [-0.6, 1.6, -0.36], [-0.75, 0.95, -0.34], [-0.7, 0.14, -0.26]], [[-0.74, 2.2, -0.14], [-0.92, 1.65, -0.34], [-1.08, 1.05, -0.34], [-0.98, 0.14, -0.2]], [[-0.92, 2.1, 0.0], [-1.14, 1.62, -0.18], [-1.4, 1.24, -0.2], [-1.28, 0.5, -0.12]]], { folds: 6, amp: 0.035, thick: 0.045, seed: 9 }, 0.019);
   // cloth on the pillar, hanging down at its side
-  throwOver(s, [[[-0.38, 1.12, 0.06], [-0.26, 1.34, 0.04], [-0.12, 1.36, 0.05], [0.02, 1.14, 0.06]], [[-0.4, 1.04, 0.18], [-0.24, 1.24, 0.2], [-0.08, 1.24, 0.2], [0.06, 1.0, 0.18]], [[-0.38, 0.86, 0.2], [-0.24, 0.94, 0.26], [-0.08, 0.9, 0.26], [0.07, 0.72, 0.2]]], { folds: 5, amp: 0.03, thick: 0.045, seed: 3 }, 0.018);
+  over(s, [[[-0.38, 1.12, 0.06], [-0.26, 1.34, 0.04], [-0.12, 1.36, 0.05], [0.02, 1.14, 0.06]], [[-0.4, 1.04, 0.18], [-0.24, 1.24, 0.2], [-0.08, 1.24, 0.2], [0.06, 1.0, 0.18]], [[-0.38, 0.86, 0.2], [-0.24, 0.94, 0.26], [-0.08, 0.9, 0.26], [0.07, 0.72, 0.2]]], { folds: 5, amp: 0.03, thick: 0.045, seed: 3 }, 0.018);
   throwOver(s, [[[-0.04, 1.2, 0.12], [0.02, 0.85, 0.16], [0.0, 0.52, 0.14], [-0.02, 0.2, 0.12]], [[0.05, 1.12, 0.04], [0.11, 0.84, 0.08], [0.13, 0.5, 0.08], [0.1, 0.26, 0.06]], [[0.0, 1.06, -0.08], [0.04, 0.8, -0.06], [0.05, 0.5, -0.06], [0.02, 0.3, -0.06]]], { folds: 5, amp: 0.034, thick: 0.045, seed: 12 }, 0.018);
 }
 function strength(s: Sculpt) {

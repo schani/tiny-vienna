@@ -14,7 +14,7 @@ const survey = (x, z) => { const u = (x - x0) / step, v = (z - z0) / step, i = M
 
 const at = new Map(buildings.map((b, i) => [b.id, i])), models = new Map();
 for (const [key, f] of files) models.set(key, { base: f.base, list: f.replaces.flatMap((id) => at.get(id) ?? []) });
-const heroes = JSON.parse(await readFile(join(root, 'src/geometry/replaced.json'), 'utf8')), taken = new Set([...models.values()].flatMap((m) => m.list));
+const heroes = [...JSON.parse(await readFile(join(root, 'src/geometry/replaced.json'), 'utf8')), ...buildings.filter((b) => b.name.startsWith('Stephansdom')).map((b) => b.id)], taken = new Set([...models.values()].flatMap((m) => m.list));
 for (const id of heroes) {
   const i = at.get(id);
   if (i === undefined || taken.has(i)) continue;
