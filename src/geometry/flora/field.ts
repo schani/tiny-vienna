@@ -51,6 +51,8 @@ const NEAR = 60, CURL = 260;
 /** drawn thickness from which a bough and a trunk are round; thinner ones are ribbons that face the eye */
 const ROUND = 7, STOUT = 16;
 const LEAVES = 40, WOOD = 28;
+/** on foot: metres within which trees learn at once whether houses hide them, and how many of the others may ask for one picture */
+const ASK_NEAR = 150, ASKS = 250;
 
 /** the meshes that draw one list */
 class Pass {
@@ -236,6 +238,7 @@ export class Field extends THREE.LOD {
     flora.uTrees.value = this.trees;
     this.hidden = new Uint8Array(n);
     this.shown = new Uint8Array(n);
+    this.asked = new Uint8Array(n);
     this.slots = new Int16Array(n).fill(-1);
     this.order = new Uint32Array(n);
     this.bins = new Uint16Array(n);
@@ -285,24 +288,31 @@ export class Field extends THREE.LOD {
   /** see `Grove.behold` */
   behold(see: Area | null): void {
     if (!see && !this.see) return;
+    // whoever has just begun to walk asks all; later each tree keeps its last answer until its turn comes
+    if (!this.see || !see) this.shown.fill(0);
+    this.asked.fill(0);
     this.see = see;
-    this.shown.fill(0);
     // the picture is chosen anew; the shadows stay as they are, for what is hidden still casts its own
     this.drawn = '';
   }
   private see: Area | null = null;
   /** what `see` has said of every tree: 0 not asked yet, 1 it shows, 2 it does not */
   private readonly shown: Uint8Array;
-  /** asked once for every place where one stands, as to look past the houses takes a while */
-  private covered(i: number): boolean {
+  /** whether that was said of the place where one stands now */
+  private readonly asked: Uint8Array;
+  /** how many may still be asked for this picture, as to look past the houses takes a while */
+  private asks = 0;
+  private covered(i: number, away: number): boolean {
     if (!this.see) return false;
-    if (!this.shown[i]) {
+    if (!this.asked[i] && (away < ASK_NEAR || !this.shown[i] || this.asks-- > 0)) {
       const { matrix: { elements: m }, reach, top } = this.stands[i];
       // the wind lifts a crown, and from afar its shoots are drawn larger than they are
       this.shown[i] = this.see(m[12], m[14], reach + 1, top + 1.5) ? 1 : 2;
+      this.asked[i] = 1;
     }
     return this.shown[i] === 2;
   }
+
   /** everything has to be chosen anew */
   stir(): void {
     this.version++;
@@ -380,8 +390,9 @@ export class Field extends THREE.LOD {
     const tall = renderer.getRenderTarget()?.height ?? renderer.domElement.height;
     this.looks.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     const key = `${this.version} ${tall} ${this.bare.value} ${this.looks.elements.join()}`;
-    if (key === this.drawn) return;
+    if (key === this.drawn && this.asks >= 0) return;
     this.drawn = key;
+    this.asks = ASKS;
     this.frustum.setFromProjectionMatrix(this.looks);
     const { elements: e } = camera.matrixWorld, flat = !(camera as THREE.PerspectiveCamera).isPerspectiveCamera, across = (camera.projectionMatrix.elements[5] * tall) / 2;
     // sorted roughly by their distance: what is near hides what is behind it
@@ -393,7 +404,7 @@ export class Field extends THREE.LOD {
       this.ball.center.set(m[12], m[13] + half, m[14]);
       this.ball.radius = Math.hypot(half, reach) * 1.05 + 0.5;
       const [x, y, z] = [m[12] - e[12], m[13] + half - e[13], m[14] - e[14]];
-      if (!this.frustum.intersectsSphere(this.ball) || this.covered(i)) {
+      if (!this.frustum.intersectsSphere(this.ball) || this.covered(i, Math.hypot(x, z))) {
         // behind one's back and behind houses they still move their shadows
         if (!flat && Math.hypot(x, z) < 45) unseen.push(i);
         continue;
