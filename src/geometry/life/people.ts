@@ -520,6 +520,8 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       const ag = stay(adult(), 'street', x, z, yaw, opts.night);
       if (!ag || kind === 'person') return;
       ag.w.seat = 0.56;
+      // a bench on a quay
+      ag.low = opts.floor === undefined && Math.abs(under.floor(x, z) - 0.2 - groundHeight(x, z)) > 0.6 && !under.covered(x, z);
       ag.w.y = opts.floor === undefined ? 0 : opts.floor - 0.2;
       ag.w.legsOut = 0.4 + R() * 0.1;
       ag.guest = opts.floor !== undefined;

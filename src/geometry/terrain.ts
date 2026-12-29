@@ -85,14 +85,14 @@ const RUN_OUT = 80;
 
 /**
  * Large landmarks are modelled on the true ground, with their ramps, stairs and terraces. Under and around each of them the hills
- * therefore keep their true slope and only rise as a whole. `base`: surveyed height of the model's datum; `cuts`: ground that a model
- * without records brings itself.
+ * therefore keep their true slope and only rise as a whole. `base`: surveyed height of the model's datum; `cuts`: ground that such a model
+ * brings itself.
  */
 export function trueGroundUnder(places: Array<{ key: string; records: BuildingRecord[]; base?: number; cuts?: Pt2[][] }>): void {
   if (!heights) return;
   const pull = new Float32Array(heights.length), weight = new Float32Array(heights.length), most = new Float32Array(heights.length);
   for (const { key, records, base, cuts } of places) {
-    const area = records.length ? records.flatMap((b) => b.outer) : base !== undefined ? cuts?.flat() ?? [] : [];
+    const area = [...records.flatMap((b) => b.outer), ...(base === undefined ? [] : cuts?.flat() ?? [])];
     if (!area.length) continue;
     const line = band(area);
     const [xs, zs] = [line.map((p) => p[0]), line.map((p) => p[1])];
@@ -662,9 +662,9 @@ const meshesOf = (root: THREE.Object3D): THREE.Mesh[] => {
 // =============================================================================
 
 /** Lays ground layers and street furniture under `root` on the relief; meshes marked `userData.level` are left alone. */
-export async function drape(root: THREE.Object3D, done?: (mesh: THREE.Mesh) => void): Promise<void> {
+export async function drape(root: THREE.Object3D, done?: (mesh: THREE.Mesh) => void, things = false): Promise<void> {
   if (!heights) return;
-  const lift: Lift = (x, y, z, b) => (b >= 0 ? buildingLift(b, 'landmark', x, y, z) : standingLift(x, y, z));
+  const lift: Lift = (x, y, z, b) => (b >= 0 ? buildingLift(b, 'landmark', x, y, z) : things && settled.size && y < 1 && terraceLevel(x, z) === null ? thingGround(x, z) : standingLift(x, y, z));
   for (const each of meshesOf(root)) {
     if (due()) await breath();
     const mesh = (each as THREE.InstancedMesh).isInstancedMesh && isFlat(each) ? unroll(each as THREE.InstancedMesh) : each;
@@ -674,7 +674,7 @@ export async function drape(root: THREE.Object3D, done?: (mesh: THREE.Mesh) => v
       bound(mesh.geometry);
       // only what may be that high needs a closer look
       const box = mesh.geometry.boundingSphere!.radius * mesh.matrixWorld.getMaxScaleOnAxis() > 6 ? new THREE.Box3().setFromObject(mesh) : new THREE.Box3();
-      raiseMesh(mesh, box.max.y - box.min.y > 12 ? blockLift(box) : (x, _y, z) => groundHeight(x, z), 0);
+      raiseMesh(mesh, box.max.y - box.min.y > 12 ? blockLift(box) : (x, _y, z) => (things ? thingGround(x, z) : groundHeight(x, z)), 0);
       done?.(mesh);
     }
   }
@@ -682,6 +682,29 @@ export async function drape(root: THREE.Object3D, done?: (mesh: THREE.Mesh) => v
 
 /** Sides of the model: the upper edge follows the ground, the lower one is level. */
 const blockLift = ({ min, max }: THREE.Box3): Lift => (x, y, z) => (groundHeight(x, z) * (y - min.y)) / (max.y - min.y);
+
+/** things near a quay, a bastion or a pit, and how far below the street (or over it) each of them stands */
+let settled = new Map<number, Array<[x: number, z: number, by: number]>>();
+const SETTLE = 6;
+const settleKey = (x: number, z: number) => Math.floor(x / SETTLE) * 4096 + Math.floor(z / SETTLE);
+export function settle(places: Array<[x: number, z: number, by: number]>): void {
+  settled = new Map();
+  for (const p of places) {
+    const k = settleKey(p[0], p[1]);
+    settled.set(k, [...(settled.get(k) ?? []), p]);
+  }
+}
+/** The ground under street furniture: that of the thing nearest to (x, z). */
+export function thingGround(x: number, z: number): number {
+  let near = SETTLE, by = 0;
+  if (settled.size)
+    for (const i of [-SETTLE, 0, SETTLE]) for (const j of [-SETTLE, 0, SETTLE])
+      for (const [px, pz, d] of settled.get(settleKey(x + i, z + j)) ?? []) {
+        const far = Math.hypot(px - x, pz - z);
+        if (far < near) [near, by] = [far, d];
+      }
+  return groundHeight(x, z) + by;
+}
 
 /** Raises the buildings under `root`, tagged with `aBld`, by their bases and brings their feet down to the ground. `done`: a plain mesh is finished, and no other has its arrays. */
 export function raiseBuildings(root: THREE.Object3D, kind: Kind, done?: (mesh: THREE.Mesh) => void): void {

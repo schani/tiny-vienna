@@ -65,6 +65,11 @@ export class Under {
     const y = belowAt(x, z, about + 0.3)?.y;
     return y !== undefined && Math.abs(y - about) < 0.7 ? y : about;
   }
+  /** a storey below ground, with the street on top? */
+  covered(x: number, z: number): boolean {
+    const high = belowAt(x, z);
+    return !high || high.y > this.paving(x, z) - 0.5;
+  }
   /** is this place level with the street? */
   meets(x: number, z: number): boolean {
     return Math.abs(this.floor(x, z) - this.paving(x, z)) < 0.12;

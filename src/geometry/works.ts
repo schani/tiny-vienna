@@ -12,6 +12,7 @@ import { layCover, readCover, type Box, type Cover } from './cover';
 import { tagMesh } from './cutaway';
 import { indexFootprints, type Footprints } from './footprints';
 import { buildFurniture, buildGround } from './ground';
+import { WALKS } from './heroes';
 import { buildHero } from './heroWorks';
 import { buildHeroShopfronts } from './heroShopfronts';
 import { openRoofs, prepare, recordsOf, SQUARE, type ContextMeta } from './houseWorks';
@@ -25,7 +26,7 @@ import { buildStands } from './stands';
 import { fetchKept, keep } from './store';
 import { buildStreets, type RoadsDetail, type Tile } from './streets';
 import { setStreetscapeData, setStreetscapeSurfaces, type StreetscapeData, type StreetscapeResult } from './streetscape';
-import { buildingBase, drape, groundHeight, landmarkLift, raiseBuildings, setRelief, type Relief } from './terrain';
+import { buildingBase, drape, groundHeight, landmarkLift, raiseBuildings, setRelief, settle, thingGround, type Relief } from './terrain';
 
 /**
  * Builds parts of the city ready to draw: a square of houses, a landmark, the ground. Runs in workers, or on the page where those cannot draw.
@@ -283,24 +284,26 @@ export class Workshop {
 
   private async furniture({ data, roads, records, footprints }: Open, fine: Map<string, Fine>) {
     setStreetscapeSurfaces(roads, data.parks);
+    const list = this.given.files.streetscape;
+    settle(list ? (JSON.parse(await list.text()).off ?? []) : []);
     const { group, lampGlobeMat, lampHaloMat, seats, chairs } = await buildFurniture(data, (x, z) => footprints.at(x, z).some((i) => records[i].h >= 1), this.site.clearings);
     group.updateMatrixWorld(true);
     group.traverse((o) => {
       if (o.name === 'lamps-wall') tagMesh(o as THREE.Mesh, (x, z) => footprints.nearest(x, z, 2));
     });
-    await this.lay(group, 'furniture', fine);
-    return { group, extra: { globes: [lampGlobeMat], halos: [lampHaloMat] }, lamps: cityLamps(group, lampGlobeMat, [], groundHeight), seats, chairs };
+    await this.lay(group, 'furniture', fine, null, true);
+    return { group, extra: { globes: [lampGlobeMat], halos: [lampHaloMat] }, lamps: cityLamps(group, lampGlobeMat, [], thingGround), seats, chairs };
   }
 
-  private async lay(group: THREE.Group, name: string, fine: Map<string, Fine>, tile: Tile | null = null): Promise<void> {
+  private async lay(group: THREE.Group, name: string, fine: Map<string, Fine>, tile: Tile | null = null, things = false): Promise<void> {
     group.updateMatrixWorld(true);
-    await drape(group, (m) => quarter(m, tile).forEach((q) => put(q, `${name} ${squareOf(q, tile)}`, fine, this.site.cell, 'sole')));
+    await drape(group, (m) => quarter(m, tile).forEach((q) => put(q, `${name} ${squareOf(q, tile)}`, fine, this.site.cell, 'sole')), things);
     group.updateMatrixWorld(true);
   }
 
   private async walk({ data, roads }: Open) {
     const [traffic, statues, streets] = await Promise.all((['traffic', 'statues', 'streetscape'] as const).map(async (f) => (this.given.files[f] ? JSON.parse(await this.given.files[f].text()) : null)));
-    const walk = traffic && buildWalkMap(data, traffic, statues ?? [], streets, roads as RoadsDetailLite | null).parts;
+    const walk = traffic && buildWalkMap(data, traffic, statues ?? [], streets, roads as RoadsDetailLite | null, WALKS).parts;
     return { group: new THREE.Group(), extra: {}, walk };
   }
 }

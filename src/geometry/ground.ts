@@ -5,6 +5,7 @@ import type { AreaRecord, BuildingRecord, CityData, Pt2, RoadRecord } from '../t
 import { edgeDepth, OUTLINE, OUTLINE_BOX, outlineAt } from '../outline';
 import { setShapes } from '../render/detail';
 import { CLOSE, instanced, type Xf } from './kit';
+import { LANDMARK_FILES } from './heroes';
 import { buildStreetscape, buildTableFor, getStreetscapeData, type StreetscapeResult } from './streetscape';
 import { surveyed, type RoadsDetail } from './streets';
 import { bikeGreenTex, grassTex, gravelTex, shared, smooth, type SurfaceTex } from './streetTextures';
@@ -313,6 +314,9 @@ export async function buildGround(data: CityData, detail: RoadsDetail | null = n
   const group = new THREE.Group();
   group.name = 'ground';
   const streets = detail ? await surveyed(detail, data) : null;
+  // drawn as street surface, or left open for a landmark that brings its own ground: water, quays, pits
+  const open = LANDMARK_FILES.flatMap(([, f]) => f.cuts ?? []).map((ring) => ({ ring, x0: Math.min(...ring.map((p) => p[0])), x1: Math.max(...ring.map((p) => p[0])), z0: Math.min(...ring.map((p) => p[1])), z1: Math.max(...ring.map((p) => p[1])) }));
+  const dealt = (x: number, z: number) => !!streets?.covered(x, z) || open.some((o) => x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1 && ptInPoly(x, z, o.ring));
   const covered = (pts: Pt2[], frac: number) => {
     if (!streets) return false;
     let n = 0,
@@ -322,7 +326,7 @@ export async function buildGround(data: CityData, detail: RoadsDetail | null = n
       const b = pts[Math.min(i + 1, pts.length - 1)];
       for (const t of [0, 0.5]) {
         n++;
-        if (streets.covered(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)) hit++;
+        if (dealt(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)) hit++;
       }
     }
     return hit >= n * frac;
@@ -345,7 +349,7 @@ export async function buildGround(data: CityData, detail: RoadsDetail | null = n
           z = z0 + dz * j;
         if (!ptInPoly(x, z, ring)) continue;
         n++;
-        if (streets.covered(x, z)) hit++;
+        if (dealt(x, z)) hit++;
       }
     return n > 0 && hit >= n * 0.9;
   };

@@ -2,7 +2,7 @@ import type { Block } from './landmarks/schottentor/faces';
 import { groundHeight, landmarkLift } from './terrain';
 
 /**
- * Ground that is not the street: hall and loop of the Schottentor interchange, the Mölkerbastei, quays of the Donaukanal, bed of the Wien,
+ * Ground that is not the street: hall and loop of the Schottentor interchange, the Mölkerbastei, the stairs of Maria am Gestade, quays of the Donaukanal, bed of the Wien,
  * the pond. Loaded with the first steps on foot.
  */
 interface Place {
@@ -59,9 +59,9 @@ export function loadBelow(): Promise<void> {
 }
 
 async function read(): Promise<void> {
-  const [pit, bastion, water, pitFile, bastionFile, canal, wien, pond] = await Promise.all([
-    import('./landmarks/schottentor/level'), import('./landmarks/moelkerbastei/level'), import('./landmarks/water/level'),
-    import('./landmarks/schottentor.json'), import('./landmarks/moelkerbastei.json'), import('./landmarks/donaukanal.json'), import('./landmarks/wienfluss.json'), import('./landmarks/stadtpark-teich.json'),
+  const [pit, bastion, stairs, water, pitFile, bastionFile, stairsFile, canal, wien, pond] = await Promise.all([
+    import('./landmarks/schottentor/level'), import('./landmarks/moelkerbastei/level'), import('./landmarks/maria-am-gestade/level'), import('./landmarks/water/level'),
+    import('./landmarks/schottentor.json'), import('./landmarks/moelkerbastei.json'), import('./landmarks/maria-am-gestade.json'), import('./landmarks/donaukanal.json'), import('./landmarks/wienfluss.json'), import('./landmarks/stadtpark-teich.json'),
   ]);
   const rigid = (key: string, cuts: number[][][], { level, blocks }: Pick<typeof pit, 'level' | 'blocks'>, by: number): Place => {
     const lift = landmarkLift(key) ?? 0;
@@ -79,6 +79,7 @@ async function read(): Promise<void> {
     // the subways reach out under the streets around
     rigid('schottentor', pitFile.default.cuts, pit, 45),
     rigid('moelkerbastei', bastionFile.default.cuts, bastion, 4),
+    rigid('maria-am-gestade', stairsFile.default.cuts, stairs, 4),
     ...[canal, wien, pond].map((f): Place => ({ box: around(f.default.cuts, 40), level: water.bedLevel, wall: none, river: true })),
   ];
 }

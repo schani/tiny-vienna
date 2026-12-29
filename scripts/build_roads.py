@@ -10,6 +10,7 @@ Sources
 - Maria-Magdalena-Kapelle outline on Stephansplatz traced from the Stadt Wien orthophoto 2024
   (reference/streets/ortho/virgil-lb2024.jpg).
 """
+import functools
 import json
 import math
 import os
@@ -18,6 +19,7 @@ import time
 import urllib.request
 import xml.etree.ElementTree as ET
 
+import numpy as np
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
@@ -148,9 +150,22 @@ def simplify(ring, tol=0.03):
     return pts
 
 
+_edges = {}
+
+
 def pip(x, z, ring):
-    inside = False
     n = len(ring)
+    if n > 40:
+        # the same sum for all sides at once; rings are never changed after their first question
+        known = _edges.get(id(ring))
+        if known is None or known[0] is not ring:
+            r = np.array(ring, dtype=float)
+            q = np.roll(r, 1, axis=0)
+            known = _edges[id(ring)] = (ring, r[:, 0], r[:, 1], q[:, 0] - r[:, 0], q[:, 1], q[:, 1] - r[:, 1] + 1e-12)
+        _, xi, zi, dx, zj, dz = known
+        over = (zi > z) != (zj > z)
+        return bool(np.count_nonzero(over & (x < dx * (z - zi) / dz + xi)) & 1)
+    inside = False
     j = n - 1
     for i in range(n):
         xi, zi = ring[i]
@@ -302,8 +317,10 @@ def main():
         for poly in geom_polys(f["geometry"]):
             fz_polys.append([P(c) for c in poly[0]])
 
+    boxes = {id(polys): [bbox(r) for r in polys] for polys in (bz_polys, fz_polys)}
+
     def in_any(x, z, polys):
-        return any(pip(x, z, r) for r in polys)
+        return any(b[0] <= x <= b[2] and b[1] <= z <= b[3] and pip(x, z, r) for b, r in zip(boxes[id(polys)], polys))
 
     # ---- surfaces
     surfaces = []
@@ -393,7 +410,8 @@ def main():
                     continue
                 for j in grid.near(qx, qz):
                     o = surfaces[j]
-                    if j != i and o["t"] != "BL" and pip(qx, qz, o["outer"]):
+                    b = o["bb"]
+                    if j != i and o["t"] != "BL" and b[0] <= qx <= b[2] and b[1] <= qz <= b[3] and pip(qx, qz, o["outer"]):
                         ys.append(o["y"])
         return max(ys) if ys else None
 
@@ -801,14 +819,18 @@ def main():
             for i in range(len(q) - 1):
                 tram_segs.append((q[i][0], q[i][1], q[i + 1][0], q[i + 1][1]))
 
+    seg_a = np.array([s[:2] for s in tram_segs], dtype=float).reshape(-1, 2)
+    seg_d = np.array([s[2:] for s in tram_segs], dtype=float).reshape(-1, 2) - seg_a
+    seg_l2 = (seg_d ** 2).sum(1)
+    seg_l2[seg_l2 == 0] = 1.0
+
+    @functools.lru_cache(None)
     def track_dist(x, z):
-        best = 1e9
-        for ax, az, bx, bz in tram_segs:
-            dx, dz = bx - ax, bz - az
-            L2 = dx * dx + dz * dz or 1.0
-            u = max(0.0, min(1.0, ((x - ax) * dx + (z - az) * dz) / L2))
-            best = min(best, math.hypot(x - ax - dx * u, z - az - dz * u))
-        return best
+        if not len(seg_a):
+            return 1e9
+        off = np.array([x, z]) - seg_a
+        u = np.clip((off * seg_d).sum(1) / seg_l2, 0, 1)
+        return math.sqrt(((off - seg_d * u[:, None]) ** 2).sum(1).min())
 
     def on_island(x, z):
         i = surface_at(x, z)

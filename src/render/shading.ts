@@ -323,7 +323,7 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
       // washed out and blotchy
       c = mix( c, vec3( grey ), 0.2 * age * broad.r );
       c *= 1.0 + 0.2 * ( grit.r - 0.5 ) + 0.16 * ( broad.g - 0.5 ) + 0.12 * ( grit.g - 0.5 );
-      c = mix( c, c * vec3( 0.7, 0.8, 0.54 ), damp * under * 0.55 );
+      c = mix( c, c * vec3( 0.7, 0.8, 0.54 ), damp * under * 0.2 );
       // lime blooms above the damp
       float tide = smoothstep( 0.0, 0.25, above - 1.7 * broad.g - 0.9 * grit.r - 0.5 * age ) * smoothstep( 0.6, 0.25, above - 1.7 * broad.g - 0.9 * grit.r - 0.5 * age );
       c = mix( c, vec3( grey * 1.18 ), 0.3 * age * tide );
