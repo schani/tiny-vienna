@@ -171,7 +171,7 @@ const MID = [0.206, 0.5, 0.794];
 export function josefsplatzGroundLeft(p: Part): void {
   const L = 33.79, X = axes(L, 9, PADS.left);
   ground(p, {
-    length: L, wins: [2, 3, 5, 6, 7].map(X), lamps: [6.75],
+    length: L, wins: [2, 3, 5, 6, 7].map(X),
     gates: [{ x: 3.4, r: 2.72, spring: joint(5), door: 'none', ring: 0.8, half: 3.38 }, { x: X(4), r: 1.45, spring: joint(7), door: 'shut' }, { x: X(8), r: 1.6, spring: joint(7), door: 'shut', half: 2.45 }],
   });
   // the way itself comes out a little before the wall, so this door does too
@@ -185,7 +185,7 @@ export function josefsplatzGroundLeft(p: Part): void {
 /** the projection in the middle: a gate between two windows, or between two small doors with windows over them */
 function middle(p: Part, length: number, small: boolean): void {
   const X = (k: number) => MID[k] * length;
-  ground(p, { length, wins: small ? [] : [X(0), X(2)], low: small ? [0, 2].map((k) => ({ x: X(k), w: 1.6, open: false })) : [], gates: [{ x: X(1), r: 1.5, spring: joint(7), door: 'shut', glazed: true }], lamps: [X(1) - 2.6, X(1) + 2.6] });
+  ground(p, { length, wins: small ? [] : [X(0), X(2)], low: small ? [0, 2].map((k) => ({ x: X(k), w: 1.6, open: false })) : [], gates: [{ x: X(1), r: 1.5, spring: joint(7), door: 'shut', glazed: true }], lamps: small ? [] : [X(1) - 2.6] }); // the city has the others already
 }
 export const josefsplatzGroundMiddle = (p: Part): void => middle(p, 17.94, false);
 export const josefsplatzGroundMiddleSouth = (p: Part): void => middle(p, 16.96, true);
