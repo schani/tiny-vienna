@@ -239,6 +239,7 @@ const SHADE_AT = /* glsl */ `
 #endif`;
 
 const LEAF_VERTEX = /* glsl */ `
+invariant gl_Position;
 #define FACES
 varying vec3 vViewPosition, vUvw, vAcross, vAlong, vFace, vTint, vFromUp, vFromDown;
 varying vec4 vLit;
@@ -333,7 +334,7 @@ void main() {
   leaf = mix( leaf, look.rgb, wood );
   // veins that are pale in the light are dark against it
   float petal = step( abs( uvw.z - uBloom - 0.5 ), 1.0 ), vein = mix( pow( clamp( grey / 0.105, 0.5, 2.0 ), - 1.5 ), 1.0, petal );
-  vec3 through = leaf * vein * mix( mix( vec3( 1.25, 1.22, 0.45 ), vec3( 0.95, 0.85, 0.4 ), vLit.z ), vec3( 0.8, 0.75, 0.75 ), petal ) * ( form.r * form.r ) * 2.0 * ( 1.0 - wood );
+  vec3 through = leaf * vein * mix( mix( vec3( 1.6, 1.6, 0.75 ), vec3( 1.2, 1.1, 0.5 ), vLit.z ), vec3( 0.8, 0.75, 0.75 ), petal ) * ( form.r * form.r ) * 2.0 * ( 1.0 - wood );
   if ( under && petal < 0.5 ) leaf = mix( leaf, dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) * vec3( 1.08, 1.12, 0.92 ), 0.4 * ( 1.0 - wood ) ) * mix( 1.15, 1.0, wood );
   vec4 diffuseColor = vec4( leaf, 1.0 );
   vec3 totalEmissiveRadiance = vec3( 0.0 );
@@ -353,12 +354,13 @@ void main() {
   gSunPart = RECIPROCAL_PI * sun * ( leaf * max( facing, 0.0 ) * mix( 0.6, 1.0, deep ) + through * max( - facing, 0.0 ) );
   // a waxed skin throws the sun and the pale sky back
   vec3 nW = normal * mat3( viewMatrix ), half_ = normalize( toSun + viewDir );
-  float dull = under ? 0.25 : 1.0, graze = 0.03 + 0.3 * pow( 1.0 - max( 0.0, dot( normal, viewDir ) ), 5.0 );
+  float dull = under ? 0.25 : 1.0, graze = 0.03 + 0.16 * pow( 1.0 - max( 0.0, dot( normal, viewDir ) ), 5.0 );
   gSunPart += sun * dull * 0.075 * mix( 1.0, 0.5, vCoarse ) * pow( max( 0.0, dot( normal, half_ ) ), 22.0 ) * step( 0.0, facing ) * ( 1.0 - wood );
   float rise = 0.5 + 0.5 * nW.y;
   vec3 seen = mix( vFromDown, vFromUp, rise ), behind = mix( vFromUp, vFromDown, rise );
   vec3 light = gSunPart + RECIPROCAL_PI * deep * ( leaf * seen + through * behind );
-  light += dull * graze * vLit.y * deep * ( 1.0 - wood ) * gSkyImage( reflect( - viewDir, normal ) * mat3( viewMatrix ), 0.5 ) * 0.8;
+  // hair and wax are rough: of the sky they show no picture, only its light from that side
+  light += RECIPROCAL_PI * dull * graze * deep * ( 1.0 - wood ) * mix( vFromDown, vFromUp, 0.5 + 0.5 * ( reflect( - viewDir, normal ) * mat3( viewMatrix ) ).y );
 #if NUM_DIR_LIGHTS > 1
   light += RECIPROCAL_PI * directionalLights[ 1 ].color * leaf * max( 0.0, dot( normal, directionalLights[ 1 ].direction ) ) * vLit.y;
 #endif
@@ -374,6 +376,9 @@ void main() {
 }`;
 
 const LEAF_SHADOW_VERTEX = /* glsl */ `
+#ifdef FACES
+invariant gl_Position;
+#endif
 varying vec3 vUvw;
 #include <common>
 uniform float gWind, gTime;
@@ -382,7 +387,10 @@ ${SHOOTS}
 void main() {
   Shoot s = shoot();
   vUvw = s.uv;
-  gl_Position = s.wide > 0.0 ? projectionMatrix * viewMatrix * vec4( s.p, 1.0 ) : vec4( 2.0, 2.0, 2.0, 1.0 );
+  // reckoned as for the picture, that the depth comes out the same
+  vec4 mvPosition = viewMatrix * vec4( s.p, 1.0 );
+  gl_Position = projectionMatrix * mvPosition;
+  if ( s.wide <= 0.0 ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
 }`;
 const LEAF_SHADOW_FRAGMENT = /* glsl */ `
 varying vec3 vUvw;
@@ -396,7 +404,11 @@ void main() {
   if ( vUvw.z > 32.0 ) a = textureGrad( uBoughLook, vec3( vUvw.xy, vUvw.z - 64.0 ), across, upwards ).a;
   else a = textureGrad( uLeafLook, vUvw, across, upwards ).a;
   // bare twigs are thinner than the dots of the map
+#ifdef FACES
+  if ( a < 0.5 ) discard;
+#else
   if ( a < mix( 0.5, 0.22, uBare ) ) discard;
+#endif
   gl_FragColor = packDepthToRGBA( gl_FragCoord.z );
 }`;
 
@@ -465,7 +477,7 @@ bool bough( out Bough b ) {
     float wide = max( true_, 0.6 / denseAt( p ) );
     b.solid = true_ / wide;
 #else
-    float wide = max( true_, 0.35 / denseAt( p ) );
+    float wide = max( true_, 0.5 / denseAt( p ) );
 #endif
     b.p = p + side * x * wide;
     b.n = side * x;
@@ -614,17 +626,19 @@ const HAZY = { defines: { G_CROWN: '', HAZE: '' }, transparent: true, depthWrite
 
 type List = { value: THREE.DataTexture | null };
 /** `live`, `cast`: what is to be drawn of the trees, in the picture and in the shadows */
-export interface Skin { mat: THREE.ShaderMaterial; /** for bare twigs from afar */ haze: THREE.ShaderMaterial; shadow: THREE.ShaderMaterial; live: List; cast: List }
+export interface Skin { mat: THREE.ShaderMaterial; /** for bare twigs from afar */ haze: THREE.ShaderMaterial; shadow: THREE.ShaderMaterial; /** only the depth, drawn before all else */ veil: THREE.ShaderMaterial; live: List; cast: List }
 const skin = (name: string, own: Record<string, { value: unknown }>, [live, cast]: [List, List], vertexShader: string, fragmentShader: string, side: THREE.Side, vertexShadow: string, fragmentShadow: string): Skin => {
   const lists = { uShoots: flora.uShoots, uPoints: flora.uPoints, uTrees: flora.uTrees, uAmbient: flora.uAmbient };
   // G_CROWN: shades itself, corners and all
   const make = (more: THREE.ShaderMaterialParameters) => new THREE.ShaderMaterial({ name, ...more, vertexShader, fragmentShader, side, lights: true, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...own, ...lists, uDeep: flora.uDeep } });
   const shadow = new THREE.ShaderMaterial({ name: `${name} shadow`, vertexShader: vertexShadow, fragmentShader: fragmentShadow, side: THREE.DoubleSide, uniforms: { ...own, ...lists } });
   const mat = make({ defines: { G_CROWN: '' } }), haze = make(HAZY);
-  mat.uniforms.uList = haze.uniforms.uList = live;
+  // a hair further off, so that the picture passes in front of it on any card
+  const veil = new THREE.ShaderMaterial({ name: `${name} depth`, defines: { FACES: '' }, vertexShader: vertexShadow, fragmentShader: fragmentShadow, side: THREE.DoubleSide, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 0.5, polygonOffsetUnits: 2, uniforms: { ...own, ...lists, uDeep: flora.uDeep } });
+  mat.uniforms.uList = haze.uniforms.uList = veil.uniforms.uList = live;
   shadow.uniforms.uList = cast;
   for (const m of [mat, haze]) mark(m, 'G_CLEAN');
-  return { mat, haze, shadow, live, cast };
+  return { mat, haze, shadow, veil, live, cast };
 };
 /** leaves and bark of all trees */
 export const skins = (year: Year): { leaf: Skin; wood: Skin } => {

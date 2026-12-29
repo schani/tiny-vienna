@@ -46,6 +46,8 @@ const LEAVES = 40, WOOD = 28;
 class Pass {
   readonly leaves: THREE.Mesh[] = [];
   readonly wood: THREE.Mesh[] = [];
+  /** the leaves once more, drawn before all else and into the depth only: of the leaves and houses behind them nothing is then lit */
+  readonly veils: THREE.Mesh[] = [];
   /** what is thinner than a dot, in winter: twigs of the shoots, thin boughs */
   readonly hazeLeaves: THREE.Mesh[] = [];
   readonly hazeWood: THREE.Mesh[] = [];
@@ -57,7 +59,7 @@ class Pass {
   private readonly thin = new Map<Pattern, number[][]>();
   private readonly all: Array<[Map<Pattern, number[][]>, THREE.Mesh[]]> = [[this.lots, this.leaves], [this.boughs, this.wood], [this.twigs, this.hazeLeaves], [this.thin, this.hazeWood]];
 
-  constructor(leaf: Skin, wood: Skin, private readonly few: number, private readonly list: { value: THREE.DataTexture | null }) {
+  constructor(leaf: Skin, wood: Skin, private few: number, private readonly list: { value: THREE.DataTexture | null }) {
     for (const p of [FLAT, BENT]) this.lots.set(p, p.sizes.map(() => []));
     for (const p of [TRUNK, LIMB, RIBBON]) this.boughs.set(p, p.sizes.map(() => []));
     this.twigs.set(FLAT, FLAT.sizes.map(() => []));
@@ -76,6 +78,12 @@ class Pass {
     for (let i = 0; i < LEAVES; i++) this.leaves.push(mesh(leaf.mat, leaf.shadow, 'leaves'));
     for (let i = 0; i < WOOD; i++) this.wood.push(mesh(wood.mat, wood.shadow, 'boughs'));
     if (few !== FEW) return;
+    for (const m of this.leaves) {
+      const veil = mesh(leaf.veil, leaf.shadow, 'depth of leaves');
+      Object.assign(veil, { geometry: m.geometry, matrixWorld: m.matrixWorld, renderOrder: -1, castShadow: false });
+      m.renderOrder = 1;
+      this.veils.push(veil);
+    }
     for (let i = 0; i < LEAVES; i++) this.hazeLeaves.push(mesh(leaf.haze, leaf.shadow, 'twigs'));
     for (let i = 0; i < WOOD; i++) this.hazeWood.push(mesh(wood.haze, wood.shadow, 'thin boughs'));
   }
@@ -92,6 +100,11 @@ class Pass {
     let k = pattern.sizes.length - 1;
     while (pattern.sizes[k] < count) k--;
     sizes[k].push(tree, first, count);
+  }
+
+  /** the drawn width of shoots, on a screen of fine dots more of these */
+  fine(few: number): void {
+    this.few = few;
   }
 
   /** `tall`: height of the picture in pixels, `texels`: or dots of a shadow map per metre */
@@ -130,6 +143,7 @@ class Pass {
         (meshes[k].geometry as THREE.InstancedBufferGeometry).instanceCount = 0;
       }
     }
+    this.veils.forEach((v, i) => (v.visible = this.leaves[i].visible));
     if (n) this.list.value!.needsUpdate = true;
   }
 }
@@ -201,7 +215,7 @@ export class Field extends THREE.LOD {
     this.live = new Pass(leaf, wood, FEW, leaf.live);
     this.shade = new Pass(leaf, wood, FEW_SHADED, leaf.cast);
     this.ambient = new Ambient(n);
-    this.add(...this.live.leaves, ...this.live.wood);
+    this.add(...this.live.veils, ...this.live.leaves, ...this.live.wood);
     // whichever is drawn first sees to it, as a mirror would
     for (const m of [...this.children, ...this.live.hazeLeaves, ...this.live.hazeWood]) m.onBeforeRender = (r, scene) => {
       if (!this.stale) return;
@@ -269,10 +283,10 @@ export class Field extends THREE.LOD {
   }
 
   /** what a tree needs where a metre has `dense` pixels */
-  private need(pass: Pass, i: number, dense: number, few: number, least: number): void {
-    const { model, scale, girth, falls } = this.stands[i], haze = few === FEW && falls && this.bare.value > 0, { r, size } = this.measures[model], { shoots, points } = this.models![model];
+  private need(pass: Pass, i: number, dense: number, few: number, least: number, fine = 0): void {
+    const { model, scale, girth, falls } = this.stands[i], haze = fine > 0 && falls && this.bare.value > 0, { r, size } = this.measures[model], { shoots, points } = this.models![model];
     const n = Math.ceil(Math.min(1, share(dense * scale, size, r, few) * 1.25) * shoots.count);
-    pass.add(few === FEW && dense * scale * size > BEND ? BENT : FLAT, false, i, 0, n, haze);
+    pass.add(fine > 0 && dense * scale * size > BEND * fine ? BENT : FLAT, false, i, 0, n, haze);
     // boughs that are too thin to be seen are left out, sooner where leaves hide them
     const { steps, trunks } = points, wide = 2 * dense * scale * Math.max(1, girth), upTo = (px: number) => {
       let lo = 0, hi = steps.length / 2;
@@ -283,7 +297,7 @@ export class Field extends THREE.LOD {
       }
       return lo ? steps[lo * 2 - 1] : 0;
     };
-    const all = Math.max(trunks, upTo(least)), stout = steps[0] * wide > STOUT ? trunks : 0, round = Math.max(stout, upTo(ROUND));
+    const all = Math.max(trunks, upTo(least)), stout = steps[0] * wide > STOUT * (fine || 1) ? trunks : 0, round = Math.max(stout, upTo(ROUND * (fine || 1)));
     if (stout) pass.add(TRUNK, true, i, 0, stout);
     if (round > stout) pass.add(LIMB, true, i, stout, round - stout);
     const solid = haze ? Math.max(round, Math.min(all, upTo(1.6))) : all;
@@ -320,14 +334,21 @@ export class Field extends THREE.LOD {
     }
     for (let k = 1; k < 129; k++) starts[k] += starts[k - 1];
     for (let k = 0; k < n; k++) order[starts[bins[found[k]]]++] = found[k];
+    // dots half as large are not worth twice the leaves
+    const fine = Math.min(3, Math.max(1, tall / Math.max(1, window.innerHeight))) ** 0.6;
+    live.fine(FEW * fine);
     live.clear();
-    for (let k = 0; k < n; k++) this.need(live, order[k], across / (flat ? 1 : away[order[k]]), FEW, this.bare.value ? 0.2 : 1.3);
+    for (let k = 0; k < n; k++) this.need(live, order[k], across / (flat ? 1 : away[order[k]]), FEW * fine, (this.bare.value ? 0.2 : 1.3) * fine, fine);
     live.finish(tall);
   }
 
   /** the trees that cast shadows into a map of so many dots per metre */
   select(v: DetailView): void {
-    if (!this.models || !v.shade) return;
+    if (!this.models) return;
+    // what stands in for shadows has no place in the picture
+    const shown = [...this.shade.leaves, ...this.shade.wood];
+    if (!v.shade) return void shown.forEach((m) => (m.visible = false));
+    shown.forEach((m) => (m.visible = (m.geometry as THREE.InstancedBufferGeometry).instanceCount > 0));
     const key = `${this.version} ${this.bare.value} ${v.key} ${v.texels}`;
     if (key === this.cast) return;
     this.cast = key;

@@ -250,9 +250,17 @@ const look = async (v: View) => {
     s.uNight.value = atmosphere.look.night;
     renderer.info.autoReset = false;
     renderer.info.reset();
-    renderer.render(scene, camera);
+    if (foot) {
+      // the sky before what lives, as in the city
+      const all = scene.children;
+      scene.children = [sun, sky, fill, props, trees!.litter];
+      renderer.render(scene, camera);
+      renderer.render(back, flat);
+      scene.children = [sun, sky, fill, ...groups];
+      renderer.render(scene, camera);
+      scene.children = all;
+    } else renderer.render(scene, camera);
     ({ calls, triangles } = renderer.info.render);
-    if (foot) renderer.render(back, flat);
     scene.background = background;
     renderer.autoClear = true;
   });

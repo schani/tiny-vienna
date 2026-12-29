@@ -65,6 +65,8 @@ function packPoints(d: Uint8Array, branches: number[], to: number[]): Grown['poi
       const foot = [-0.4, 0, 0.07, 0.18, 0.36, 0.7].map((y) => ({ ...line[0], p: [a[0] + ((b[0] - a[0]) * Math.max(0, y)) / rise, a[1] + y, a[2] + ((b[2] - a[2]) * Math.max(0, y)) / rise] as V3 }));
       line = [...foot, ...line.filter((q) => q.p[1] > a[1] + 0.95)];
     }
+    // it ends as thin as its last twig
+    line[line.length - 1].r = Math.min(line[line.length - 1].r, 0.0015);
     let u: V3 = [1, 0, 0], along = 0;
     line.forEach((q, k) => {
       const a = line[Math.max(0, k - 1)].p, z = line[Math.min(line.length - 1, k + 1)].p, t = unit([z[0] - a[0], z[1] - a[1], z[2] - a[2]]);
