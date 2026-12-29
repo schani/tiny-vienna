@@ -983,6 +983,8 @@ async function init() {
   /** While the workers build the last parts, all that the first picture needs besides them. */
   const rehearse = async () => {
     await makeStands(middle());
+    await living.peopled.catch(console.error);
+    pipeline.prepare(scene, controller.camera);
     await compiled(renderer);
     living.update(0);
     await breath();

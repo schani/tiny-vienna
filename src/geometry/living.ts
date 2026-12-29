@@ -29,6 +29,8 @@ export interface LivingCitySystem {
   /** chooses their shapes for a view */
   settleParked: (zoom: number, at: { x: number; z: number }) => void;
   update: (dt: number) => void;
+  /** people, traffic and trams are there, or will not come */
+  peopled: Promise<void>;
   /** where steam and smoke come from */
   rise: (steam: SmokeSource[], chimneys: SmokeSource[]) => void;
   setNightMode: (night: boolean) => void;
@@ -94,7 +96,7 @@ export function buildLivingCity(
     if (traffic) onParked(!coarse);
   });
 
-  Promise.all([routes, figures, ground]).then(async ([T, , { seats, chairs, walk }]) => {
+  const peopled = Promise.all([routes, figures, ground]).then(async ([T, , { seats, chairs, walk }]) => {
     if (!T || !walk) return;
     const grid = (walkGrid = new WalkGrid(walk));
     await breath();
@@ -224,6 +226,7 @@ export function buildLivingCity(
   update(0);
   const system: LivingCitySystem = {
     group,
+    peopled,
     parked,
     settleParked: (zoom, at) => traffic?.settle(zoom, at.x, at.z),
     update,
