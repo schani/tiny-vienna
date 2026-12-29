@@ -682,10 +682,10 @@ vec3 gEven = normal;
   if ( gSnow > 0.0 ) {
     float street = smoothstep( 0.9, 0.3, gAbove ) * step( 0.9, gN.y );
     float patchy = gNoise( gW.xz * 0.6 ) * 0.6 + gNoise( gW.xz * 2.3 ) * 0.4;
-    float lie = smoothstep( 0.52, 0.76, up ) * smoothstep( 0.12, 0.5, open );
+    float lie = smoothstep( 0.52, 0.76, up ) * smoothstep( 0.02, 0.2, open );
 #ifdef G_ROAD
     // driven on: a film of slush, and snow left in between
-    float left = smoothstep( 0.44, 0.62, patchy + 0.12 * ( gNoise( gW.xz * 7.0 ) - 0.5 ) );
+    float left = smoothstep( 0.44, 0.62, patchy + 0.16 * ( gNoise( gW.xz * 7.0 ) - 0.5 ) + 0.1 * ( gNoise( gW.xz * 23.0 ) - 0.5 ) );
     lie *= mix( 0.26, 0.9, left );
 #else
     lie *= mix( 1.0, smoothstep( 0.2, 0.5, patchy ) * 0.9, street );
