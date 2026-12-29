@@ -10,6 +10,7 @@ import { availableParallelism } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { MeshoptEncoder } from 'meshoptimizer/encoder';
 import { Sculpt, type MeshData } from './lib/sculpt.ts';
 import type { Work } from './lib/work.ts';
 
@@ -85,6 +86,43 @@ function encode(meshes: MeshData[]) {
 }
 
 type Lod = { off: number; n: number; i: number; wide: boolean; c: number[]; s: number };
+
+/** finest step of the corners as shipped, in metres */
+const STEP = [0.0005, 0.002];
+
+/** Marks the faces of raised letters: runs of corners with one colour and direction, again and again along a line. */
+function letters(pos: Int16Array, nor: Int8Array, rgb: Uint8Array, scale: number): Array<[number, number]> {
+  const lines = new Map<string, Array<[number, number]>>();
+  const same = (a: number, b: number) => rgb[a] === rgb[b] && rgb[a + 1] === rgb[b + 1] && rgb[a + 2] === rgb[b + 2] && nor[a] === nor[b] && nor[a + 1] === nor[b + 1] && nor[a + 2] === nor[b + 2];
+  for (let i = 0, j = 0; i < pos.length; i = j) {
+    let wide = 0;
+    for (j = i + 4; j < pos.length && same(i, j); j += 4) wide = Math.max(wide, Math.abs(pos[j] - pos[i]), Math.abs(pos[j + 1] - pos[i + 1]), Math.abs(pos[j + 2] - pos[i + 2]));
+    if (j - i < 24 || wide * scale > 0.6) continue;
+    const key = [rgb[i], rgb[i + 1], rgb[i + 2], nor[i], nor[i + 1], nor[i + 2]].join();
+    lines.set(key, [...(lines.get(key) ?? []), [i, j]]);
+  }
+  return [...lines.values()].filter((l) => l.length > 3).flat();
+}
+
+/** A shape as it is shipped: the four parts in the code of meshoptimizer one after the other, their lengths in `len`. Corners in the order of the
+ *  triangles; the fourth byte of the colours is 0 on raised letters. */
+function pack(bin: Buffer, l: Lod, step: number): { bin: Buffer; lod: Lod & { len: number[] } } {
+  if (!l.n || !l.i) return { bin: Buffer.alloc(0), lod: { ...l, n: 0, i: 0, wide: false, len: [0, 0, 0, 0] } };
+  const buf = bin.buffer.slice(bin.byteOffset + l.off, bin.byteOffset + bin.length) as ArrayBuffer;
+  const pos = new Int16Array(buf, 0, l.n * 4), nrm = new Int8Array(buf, l.n * 8, l.n * 4), col = new Uint8Array(buf, l.n * 12, l.n * 4);
+  for (const [a, b] of letters(pos, nrm, col, l.s)) for (let i = a; i < b; i += 4) col[i + 3] = 0;
+  const s = Math.max(l.s, step);
+  for (let i = 0; i < pos.length; i++) pos[i] = Math.round((pos[i] * l.s) / s);
+  const idx = Uint32Array.from(l.wide ? new Uint32Array(buf, l.n * 16, l.i) : new Uint16Array(buf, l.n * 16, l.i));
+  const [to, n] = MeshoptEncoder.reorderMesh(idx, true, true);
+  const sorted = (a: Int16Array | Int8Array | Uint8Array): Uint8Array => {
+    const from = new Uint8Array(a.buffer, a.byteOffset, a.byteLength), size = from.length / l.n, out = new Uint8Array(n * size);
+    for (let v = 0; v < l.n; v++) if (to[v] !== 0xffffffff) out.set(from.subarray(v * size, (v + 1) * size), to[v] * size);
+    return MeshoptEncoder.encodeVertexBuffer(out, n, size);
+  };
+  const parts = [sorted(pos), sorted(nrm), sorted(col), MeshoptEncoder.encodeIndexBuffer(new Uint8Array(idx.buffer), idx.length, 4)];
+  return { bin: Buffer.concat(parts), lod: { ...l, off: 0, n, s, wide: n > 65535, len: parts.map((x) => x.length) } };
+}
 
 /** Far mesh as shipped: specks under 0.25 m dropped, corners closer than `cell` merged when they face the same way.
  *  A screen pixel covers 0.4 m where far meshes are drawn. */
@@ -229,6 +267,7 @@ if (!isMainThread) {
     rmSync(nearDir, { recursive: true, force: true });
     mkdirSync(nearDir);
     const bins: Buffer[] = [];
+    await MeshoptEncoder.ready;
     let off = 0;
     let nearBytes = 0;
     const shown = all.map((w) => w.work).filter((w) => !w.hidden);
@@ -236,13 +275,13 @@ if (!isMainThread) {
       const { build: _b, ...meta } = work;
       const [near, far] = cached(work.id).lods as Lod[];
       const bin = readFileSync(join(cacheDir, `${work.id}.bin`));
-      const end = far.off;
-      writeFileSync(join(nearDir, `${work.id}.bin`), bin.subarray(near.off, end));
-      nearBytes += end - near.off;
-      const small = thin(bin, far, 0.09);
+      const fine = pack(bin, near, STEP[0]);
+      writeFileSync(join(nearDir, `${work.id}.bin`), fine.bin);
+      nearBytes += fine.bin.length;
+      const thinned = thin(bin, far, 0.09), small = pack(thinned.bin, thinned.lod, STEP[1]);
       bins.push(small.bin);
       off += small.bin.length;
-      return { ...meta, credit: credits[work.photo] ?? null, lods: [{ ...near, off: 0 }, { ...small.lod, off: off - small.bin.length }] };
+      return { ...meta, credit: credits[work.photo] ?? null, lods: [fine.lod, { ...small.lod, off: off - small.bin.length }] };
     });
     writeFileSync(join(root, 'public/data/statues.bin'), Buffer.concat(bins));
     writeFileSync(join(root, 'public/data/statues.json'), JSON.stringify(list));

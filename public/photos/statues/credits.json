@@ -579,10 +579,60 @@
   "license": "CC0",
   "page": "https://commons.wikimedia.org/wiki/File:Wien_01_Am_Hof_Mariens%C3%A4ule_a.jpg"
  },
+ "altes-rathaus-andromeda": {
+  "artist": "Invisigoth67",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Andromedabrunnen_Detail.jpg"
+ },
+ "altes-rathaus-portale": {
+  "artist": "Plutho",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Rathaus_Wien_APorgal-01.jpg"
+ },
  "amerling": {
   "artist": "Antimuonium",
   "license": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Wien,_Stadtpark,_Friedrich_von_Amerling,_2023.jpg"
+ },
+ "arkadenhaus-friedrich-schmidt-platz-8": {
+  "artist": "Ricardalovesmonuments",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Friedrich-Schmidt-Platz_8-9_-_1.jpg"
+ },
+ "arkadenhaus-rathausplatz-3": {
+  "artist": "Buchhändler",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Rathausplatz_03.JPG"
+ },
+ "arkadenhaus-reichsratsstrasse-11": {
+  "artist": "Buchhändler",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Reichsratsstra%C3%9Fe_16.JPG"
+ },
+ "arkadenhaus-reichsratsstrasse-15": {
+  "artist": "Linie29",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Reichsratsstr_15-17_2.jpg"
+ },
+ "arkadenhaus-reichsratsstrasse-5": {
+  "artist": "Buchhändler",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Reichsratsstra%C3%9Fe_04.JPG"
+ },
+ "augustin-griechengasse": {
+  "artist": "Admin1",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Der_liebe_Augustin_Wien_1010.JPG"
+ },
+ "bellonabrunnen": {
+  "artist": "Andre Roder",
+  "license": "CC BY-SA 3.0 at",
+  "page": "https://commons.wikimedia.org/wiki/File:Bellonabrunnen_IMG_4925.JPG"
+ },
+ "bertoni": {
+  "artist": "Buchhändler",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Gartenbaupromenade_07.JPG"
  },
  "bruckner": {
   "artist": "Antimuonium",
@@ -664,10 +714,55 @@
   "license": "CC BY-SA 3.0 at",
   "page": "https://commons.wikimedia.org/wiki/File:Palais_Epstein,_Skulpturen.jpg"
  },
+ "franko": {
+  "artist": "Häferl",
+  "license": "CC BY-SA 3.0 at",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien-Innere_Stadt_-_Denkmal_Iwan_Franko_-_Detail.jpg"
+ },
+ "gestapo": {
+  "artist": "Karsten11",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien,_Mahnmal_Gestapo_Wien.JPG"
+ },
  "grillparzer": {
   "artist": "MrPanyGoff",
   "license": "CC BY-SA 3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Grillparzer_monument_-_Vienna.jpg"
+ },
+ "handelskammer-figuren": {
+  "artist": "Thomas Ledl",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wirtschaftskammer_Wien_Detail_2.JPG"
+ },
+ "handelskammer-reliefs": {
+  "artist": "Buchhändler",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_16_Nr._16-18_Portal_mit_Reliefs_von_Franz_Seifert.JPG"
+ },
+ "hannakenbrunnen": {
+  "artist": "GuentherZ",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:GuentherZ_2009-07-01_1149_Wien01_Hannakenbrunnen_Figuren.jpg"
+ },
+ "hansen": {
+  "artist": "PictureObelix",
+  "license": "CC BY-SA 3.0 at",
+  "page": "https://commons.wikimedia.org/wiki/File:Theophil_Hansen-IMG_3205.JPG"
+ },
+ "haus-ebendorferstrasse-4": {
+  "artist": "Buchhändler",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Ebendorferstra%C3%9Fe_03.JPG"
+ },
+ "haus-universitaetsstrasse-5": {
+  "artist": "Buchhändler",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Universit%C3%A4tsstra%C3%9Fe_01.jpg"
+ },
+ "hofkanzlei": {
+  "artist": "MrPanyGoff",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Bohemian_court_chancellery_door_-_Vienna.jpg"
  },
  "jus-anzengruber": {
   "artist": "Thomas Ledl",
@@ -894,10 +989,20 @@
   "license": "CC BY-SA 2.0",
   "page": "https://www.flickr.com/photos/7926079@N03/53201246836"
  },
+ "labor": {
+  "artist": "Andreas Faessler",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Josef_labor_denkmal.jpg"
+ },
  "lehar": {
   "artist": "Antimuonium",
   "license": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Wien,_Stadtpark,_Franz_Leh%C3%A1r,_2023.jpg"
+ },
+ "lessing-judenplatz": {
+  "artist": "Brücke-Osteuropa",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Lessing-Denkmal_Judenplatz_Wien_1.jpg"
  },
  "lessing": {
   "artist": "Brücke-Osteuropa",
@@ -914,15 +1019,40 @@
   "license": "CC BY-SA 3.0 at",
   "page": "https://commons.wikimedia.org/wiki/File:Dr._Karl_Lueger-Denkmal_Stubentor.JPG"
  },
+ "mach": {
+  "artist": "Photograph taken by Daderot",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Ernst_Mach_-_Rathauspark,_Vienna.jpg"
+ },
  "makart": {
   "artist": "Antimuonium",
   "license": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Wien,_Stadtpark,_Hans_Makart,_2023.jpg"
  },
+ "marcanton": {
+  "artist": "Thomas Ledl",
+  "license": "CC BY-SA 3.0 at",
+  "page": "https://commons.wikimedia.org/wiki/File:Marc_Anton_-_Gruppe.JPG"
+ },
+ "maria-am-gestade": {
+  "artist": "Manfred Werner - Tsui",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Maria_am_Gestade_Wien_2010_Westportal_1.jpg"
+ },
  "maria-theresia": {
   "artist": "Hubertl",
   "license": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:AT_20136_Maria-Theresien-Denkmal_Kaiserforum_Wien-9012.jpg"
+ },
+ "marienmadonna": {
+  "artist": "Dennis G. Jarvis",
+  "license": "CC BY-SA 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Austria-03273_-_Madonna_and_Child_(32092021304).jpg"
+ },
+ "ministerienbrunnen": {
+  "artist": "PictureObelix",
+  "license": "CC BY-SA 3.0 at",
+  "page": "https://commons.wikimedia.org/wiki/File:Ministerienbrunnen-IMG_10047.JPG"
  },
  "musikverein-dach": {
   "artist": "C.Stadler/Bwag",
@@ -1154,6 +1284,11 @@
   "license": "CC BY-SA 3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Rathaus_Wien_Franz_Gastell_Gerechtigkeit_2016.jpg"
  },
+ "rathausmann-kopie": {
+  "artist": "El Nino",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Szobor_a_V%C3%A1rosh%C3%A1za_mellett_-_Statue_near_Town_Hall_-_panoramio.jpg"
+ },
  "rathausmann": {
   "artist": "Manuela Gößnitzer",
   "license": "CC BY-SA 4.0",
@@ -1214,6 +1349,11 @@
   "license": "Public domain",
   "page": "https://commons.wikimedia.org/wiki/File:Starhemberg-Denkmal-01.jpg"
  },
+ "ruprecht": {
+  "artist": "Manfred Werner - Tsui",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Hl._Ruprecht,_Ruprechtskirche_Wien_2008.jpg"
+ },
  "schaerf": {
   "artist": "Gugerell",
   "license": "CC0",
@@ -1223,6 +1363,11 @@
   "artist": "Hangman'sDeath",
   "license": "CC0",
   "page": "https://commons.wikimedia.org/wiki/File:1010_Wien,_Stadtpark_Emil_Jakob_Schindler_Denkmal_2023-07-20.jpg"
+ },
+ "schmidt": {
+  "artist": "PictureObelix",
+  "license": "CC BY-SA 3.0 at",
+  "page": "https://commons.wikimedia.org/wiki/File:Friedrich_Schmidt-DSC_2176.JPG"
  },
  "schottenhof-brunnen": {
   "artist": "Gugerell",
@@ -1253,6 +1398,21 @@
   "artist": "Bluefox at",
   "license": "CC BY-SA 3.0 at",
   "page": "https://commons.wikimedia.org/wiki/File:Strauss_-_Lanner_Denkmal_Nahaufnahme.jpg"
+ },
+ "stubenring-adler": {
+  "artist": "Ailura",
+  "license": "CC BY-SA 3.0 at",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Kriegsministerium_5955.JPG"
+ },
+ "stubenring-krieger": {
+  "artist": "Gugerell",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_01_Kriegsministerium_g.jpg"
+ },
+ "telegrafenzentrale": {
+  "artist": "TARS631",
+  "license": "Attribution",
+  "page": "https://commons.wikimedia.org/wiki/File:187L10070889_Stadt,_,_Figuren.jpg"
  },
  "triton-b": {
   "artist": "Ralf Roletschek",
@@ -1594,19 +1754,49 @@
   "license": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Julius_Wagner-Jauregg_(1857-1940),_Nr._87_bust_(marble)_in_the_Arkadenhof_of_the_University_of_Vienna-2340.jpg"
  },
+ "urania-reliefs": {
+  "artist": "Fred Romero from Paris, France",
+  "license": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_-_Urania_(43939268344).jpg"
+ },
  "volksgarten-athlet": {
   "artist": "Manfred Werner / Tsui",
   "license": "CC BY-SA 3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Jugendlicher_Athlet_Volksgarten_Wien_2013.jpg"
+ },
+ "volksgartenbrunnen": {
+  "artist": "Haeferl",
+  "license": "CC BY-SA 3.0 at",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien-Innere_Stadt_-_Volksgarten-Brunnen.jpg"
  },
  "waldmueller": {
   "artist": "Anna reg",
   "license": "CC BY-SA 3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Waldm%C3%BCller.Rathauspark.Wien.JPG"
  },
+ "wehrmann-in-eisen": {
+  "artist": "Thomas Ledl",
+  "license": "CC BY-SA 3.0 at",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Wehrmann_in_Eisen.JPG"
+ },
+ "wetterhaus2": {
+  "artist": "Andrzej Otrębski",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_stacja_pogodowa.jpg"
+ },
+ "wienfluss": {
+  "artist": "Herzi Pinki",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Detail_Wienfluss_portal_06.jpg"
+ },
  "zelinka": {
   "artist": "Antimuonium",
   "license": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Wien,_Stadtpark,_Andreas_Zelinka,_2023.jpg"
+ },
+ "zeughausattika": {
+  "artist": "TARS631",
+  "license": "Attribution",
+  "page": "https://commons.wikimedia.org/wiki/File:187L08070889_Stadt,_Am_Hof,_Figuren.jpg"
  }
 }
