@@ -311,6 +311,7 @@ export const underlay = () =>
       gHaze: { value: 0 },
       gTime: { value: 0 },
       gClouds: { value: 0 },
+      gVeil: { value: new THREE.Vector4(1, 0, 0, 0) },
       /** screen to world */
       uWorld: { value: new THREE.Matrix4() },
       uView: { value: new THREE.Matrix4() },
@@ -329,6 +330,7 @@ layout( location = 0 ) out highp vec4 outColor;
 layout( location = 1 ) out highp vec4 outNormal;
 #include <packing>
 uniform vec3 uBack, uFogColor;
+uniform vec4 gVeil;
 uniform float uFogDensity, gHaze, gTime, gClouds;
 uniform mat4 uWorld, uView, uShadeMatrix;
 uniform sampler2D uShade;

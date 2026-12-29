@@ -85,7 +85,7 @@ bool streak() {
 vec2 speedAt( vec2 p ) {
   vec4 n = texelFetch( tNormal, clamp( ivec2( p ), ivec2( 0 ), textureSize( tNormal, 0 ) / uSamples - 1 ) * uSamples, 0 );
   vec3 v = n.rgb * 2.0 - 1.0;
-  return n.a <= 0.0 || abs( v.z ) > 0.02 || dot( v, v ) > 0.64 ? vec2( 0.0 ) : v.xy * ${SPEED.most} / uTexel;
+  return n.a <= 0.0 || abs( v.z ) > 0.02 || dot( v, v ) > 0.55 ? vec2( 0.0 ) : v.xy * ${SPEED.most} / uTexel;
 }
 /** leaves and boughs smear along their own way, over what stands still behind them, and not over what is in front */
 bool blown() {
@@ -333,12 +333,14 @@ export class Pipeline {
           float gloss;
           /** leaves: they lie too thick for ink and round edges */
           bool leafy;
+          /** of sheet metal and glass: no worn edges */
+          bool sharp;
         };
 
         /** nearest surface in a pixel */
         Pixel pixel(ivec2 p) {
           p = clamp(p, ivec2(0), ivec2(uResolution) - 1) * uSamples;
-          Pixel o = Pixel(vec3(0.0), 2.0, 0.0, false);
+          Pixel o = Pixel(vec3(0.0), 2.0, 0.0, false, false);
           ivec2 at = p;
           for (int y = 0; y < uSamples; y++)
             for (int x = 0; x < uSamples; x++) {
@@ -349,11 +351,13 @@ export class Pipeline {
               }
             }
           vec4 n = texelFetch(tNormal, at, 0);
-          // see WRITE_SPEED of the trees
-          vec3 half_ = n.rgb * 2.0 - 1.0;
-          o.leafy = dot(half_, half_) < 0.64 && n.a > 0.0;
-          o.normal = o.leafy ? vec3(0.0, 0.0, 1.0) : normalize(n.rgb * 2.0 - 1.0);
+          // what moves in the wind has the shortest, see WRITE_SPEED of the trees
+          vec3 way = n.rgb * 2.0 - 1.0;
+          o.leafy = dot(way, way) < 0.55 && n.a > 0.0;
+          o.normal = o.leafy ? vec3(0.0, 0.0, 1.0) : normalize(way);
           o.gloss = 1.0 - n.a;
+          // see G_SHARP in render/shading.ts
+          o.sharp = dot(way, way) < 0.8;
           return o;
         }
         /** light that comes from all around is weaker in corners; alpha: the share of light that comes straight */
@@ -458,7 +462,7 @@ ${NOOK_AT}
               continue;
             }
             vec3 n = texelFetch(tNormal, i * uSamples, 0).rgb * 2.0 - 1.0;
-            if (dot(n, n) < 0.64) continue;
+            if (dot(n, n) < 0.8) continue;
             n = normalize(n);
             if (dot(n, p.normal) > 0.94 || off > 0.35 * radius) continue;
             edge = true;
@@ -491,7 +495,7 @@ ${NOOK_AT}
           vec3 raw = colorAt(at);
           vec3 col = raw;
           // the church has real edges, and gets its pictures smoothed over time
-          if (uFoot > 0.5 && uInside < 0.5 && pC.depth < 1.0 && !pC.leafy && uOutlineStrength > 0.0) col = rounded(place, pC, col);
+          if (uFoot > 0.5 && uInside < 0.5 && pC.depth < 1.0 && !pC.leafy && !pC.sharp && uOutlineStrength > 0.0) col = rounded(place, pC, col);
 
           if (uWet > 0.0 && uInside < 0.5 && pC.gloss > 0.04 && (pC.depth < 0.9995 || uFoot > 0.5 && pC.depth < 1.0)) {
             // slow ripples

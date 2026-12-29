@@ -1,17 +1,17 @@
 import * as THREE from 'three';
-import { mark } from '../../render/shading';
+import { G, mark } from '../../render/shading';
 import { FAR_ZOOM, type Area } from '../../render/detail';
 import { standingLift } from '../terrain';
 import { rideAtlas } from './rideAtlas';
+import { CABIN } from './cabin';
+import { carMaterials, glowOf, MAPS, WORLD, type Lamp } from './carShader';
 import { lifeUniforms, lifeView } from './kit';
 
 /** Joints of a standing horse, fore and hind: z, y of knee or hock, fetlock, and where the hoof meets the ground. */
 export const HORSE = {
-  fore: { hip: [0.5, 1.18], knee: [0.5, 0.5], fetlock: [0.47, 0.17], toe: [0.56, 0] },
-  hind: { hip: [-0.52, 1.22], knee: [-0.78, 0.6], fetlock: [-0.7, 0.17], toe: [-0.62, 0] },
+  fore: { hip: [0.47, 1.12], knee: [0.478, 0.52], fetlock: [0.45, 0.205], toe: [0.55, 0] },
+  hind: { hip: [-0.66, 1.16], knee: [-0.99, 0.565], fetlock: [-1.02, 0.225], toe: [-0.94, 0] },
 } as const;
-/** Cyclist: z, y of hip and crank, crank length, metres per turn of the crank. */
-export const RIDER = { hip: [-0.17, 0.98], crank: [0.02, 0.29], arm: 0.17, turn: 4.6 } as const;
 
 const v2 = (p: readonly [number, number] | readonly number[]) => `vec2(${p[0].toFixed(3)}, ${p[1].toFixed(3)})`;
 
@@ -111,37 +111,30 @@ void rJoint( inout vec3 p, inout vec3 n ) {
     p.x += at.y * smoothstep( 0.0, 0.3, o );
     return;
   }
-  if ( j < 9.0 ) {
-    float pace = mod( iMove.w, 2.0 ), beat = iMove.x * 12.566;
-    if ( j > 6.5 && j < 7.5 ) {
-      vec2 a = q.zy, b = n.zy;
-      rTurn( a, b, pace * mix( 0.05, 0.02, iMove.z ) * sin( beat + 0.8 ) - ( 1.0 - pace ) * ( 0.05 + 0.07 * sin( uTime * 0.37 + iA.a * 9.0 ) ) );
-      q.zy = a;
-      n.zy = b;
-    } else if ( j > 7.5 ) {
-      vec2 a = q.xy, b = n.xy;
-      rTurn( a, b, 0.09 * sin( uTime * 1.3 + iA.a * 17.0 ) );
-      q.xy = a;
-      n.xy = b;
-    }
-    p = q + at;
-    p.y += pace * mix( 0.012, 0.03, iMove.z ) * cos( beat );
-    return;
+  // horses: aJoint.x is how far down the leg, 0 upper, 1 cannon, 2 foot; aJoint.y how much it follows
+  float pace = mod( iMove.w, 2.0 ), beat = iMove.x * 12.566;
+  vec3 stood = p, faced = n;
+  if ( j > 6.5 && j < 7.5 ) {
+    vec2 c = vec2( 1.3, 0.55 ), a = p.yz - c, b = n.yz;
+    rTurn( a, b, aJoint.y * ( - pace * mix( 0.05, 0.02, iMove.z ) * sin( beat + 0.8 ) + ( 1.0 - pace ) * ( 0.02 + 0.09 * sin( uTime * 0.37 + iA.a * 9.0 ) ) ) );
+    p.yz = a + c;
+    n.yz = b;
+  } else if ( j > 7.5 && j < 8.5 ) {
+    vec2 c = vec2( 0.0, 1.42 ), a = p.xy - c, b = n.xy;
+    rTurn( a, b, 0.09 * sin( uTime * 1.3 + iA.a * 17.0 ) );
+    p.xy = a + c;
+    n.xy = b;
   }
-  if ( j < 21.5 && j > 9.5 ) {
-    float l = floor( ( j - 9.5 ) / 3.0 );
-    vec2 a = p.zy, b = n.zy;
-    rLeg( a, b, l, j - 10.0 - l * 3.0 );
-    p.zy = a;
-    n.zy = b;
-    return;
-  }
-  float turn = iMove.x * ${(Math.PI * 2 / RIDER.turn).toFixed(4)};
-  vec2 c = ${v2(RIDER.crank)};
-  vec2 a = p.yz - c.yx, b = n.yz;
-  rTurn( a, b, turn );
-  p.yz = a + c.yx;
-  n.yz = b;
+  float bob = pace * mix( 0.012, 0.03, iMove.z ) * cos( beat );
+  p.y += bob;
+  if ( j < 9.5 ) return;
+  float l = floor( ( j - 9.5 ) / 3.0 ), part = min( floor( aJoint.x ), 1.0 );
+  vec2 a = stood.zy, b = faced.zy, c = a, d = b;
+  rLeg( a, b, l, part );
+  rLeg( c, d, l, part + 1.0 );
+  float bend = clamp( aJoint.x - part, 0.0, 1.0 );
+  p.zy = mix( p.zy, mix( a, c, bend ), aJoint.y );
+  n.zy = mix( n.zy, mix( b, d, bend ), aJoint.y );
 }
 `;
 
@@ -153,6 +146,11 @@ varying vec3 vGlow;
 varying vec2 vMap;
 /** head, tail + brake, indicators of this side, hidden */
 varying vec4 vLamp;
+/** place on the vehicle, and the line of sight, both along its own axes; the last of the first: a number of its own */
+varying vec4 vIn;
+varying vec3 vRay;
+/** where the windscreen ends */
+varying float vNose;
 `;
 
 const COLOURS = /* glsl */ `
@@ -161,13 +159,19 @@ const COLOURS = /* glsl */ `
   vRough = fract( aTint.w );
   vPaint = iA.rgb;
   vTint = hue < 0.5 ? iA.rgb : hue < 1.5 ? iB.rgb : hue < 2.5 ? iC.rgb : aTint.rgb;
+  if ( hue > 12.5 ) vTint = iB.rgb * aTint.r * 2.0;
+  else if ( hue > 11.5 ) vTint = mix( mix( iA.rgb, iB.rgb, aTint.g ) * aTint.r * 2.0, vec3( 0.042, 0.031, 0.024 ), aTint.b );
   vMap = aMap;
-  if ( hue > 9.5 ) vMap += hue < 10.5 ? vec2( mod( iB.a, 4.0 ) * RA_PLATE.x, - floor( iB.a / 4.0 ) * RA_PLATE.y ) : vec2( mod( iC.a, 4.0 ) * RA_DEST.x, - floor( iC.a / 4.0 ) * RA_DEST.y );
+  if ( hue > 9.5 && hue < 11.5 ) vMap += hue < 10.5 ? vec2( mod( iB.a, 4.0 ) * RA_PLATE.x, - floor( iB.a / 4.0 ) * RA_PLATE.y ) : vec2( mod( iC.a, 4.0 ) * RA_DEST.x, - floor( iC.a / 4.0 ) * RA_DEST.y );
   float blink = floor( iMove.z * 0.5 ), beat = step( 0.5, fract( uTime * 1.5 ) );
   float left = mod( blink, 2.0 ) * beat, right = floor( blink * 0.5 ) * beat;
   float brake = step( 0.5, mod( iMove.w, 2.0 ) );
   float tail = uNight * 0.8 + brake * 1.6, head = 0.12 + uNight * 1.9;
   vLamp = vec4( head, tail, ( position.x > 0.0 ? left : right ) * 2.2, floor( iMove.w * 0.5 ) * 0.01 );
+  vIn = vec4( transformed, iA.a );
+  vNose = aJoint.x;
+  mat3 turned = mat3( modelMatrix ) * mat3( instanceMatrix );
+  vRay = ( isOrthographic ? - vec3( viewMatrix[ 0 ][ 2 ], viewMatrix[ 1 ][ 2 ], viewMatrix[ 2 ][ 2 ] ) : ( modelMatrix * instanceMatrix * vec4( transformed, 1.0 ) ).xyz - cameraPosition ) * turned;
   vGlow = vec3( 0.0 );
   if ( hue > 3.5 && hue < 8.5 ) vGlow = aTint.rgb * ( hue < 4.5 ? head : hue < 5.5 ? tail : hue < 6.5 ? left * 2.2 : hue < 7.5 ? right * 2.2 : 0.25 + 1.1 * uNight );
 }
@@ -178,6 +182,7 @@ if ( vLamp.w > 0.0 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.0
 vec3 rGlow = vGlow;
 float rRough = vRough;
 vec3 rBase = vTint;
+float rPane = 0.0, rNose = 0.0;
 {
   vec3 c = texture2D( uAtlas, vMap ).rgb;
   vec2 m = texture2D( uAtlasKind, vMap ).rg;
@@ -186,13 +191,53 @@ vec3 rBase = vTint;
     rBase = max( c - paint, 0.0 ) + vPaint * paint * min( vec3( 1.0 ), c / max( paint, 0.01 ) );
     rRough = mix( 0.75, mix( 0.06, 0.3, paint ), shine );
     float lamp = smoothstep( 0.82, 0.96, m.g ), sign = smoothstep( 0.55, 0.68, m.g ) * ( 1.0 - lamp );
-    float pane = smoothstep( 0.4, 0.45, m.g ) * ( 1.0 - smoothstep( 0.5, 0.56, m.g ) );
+    // between gloss and pane the picture is a ramp: cut where it is half way, however close one stands
+    float edge = fwidth( m.g ) * 0.7 + 0.004, pane = smoothstep( 0.41 - edge, 0.41 + edge, m.g ) * ( 1.0 - smoothstep( 0.56 - edge, 0.56 + edge, m.g ) );
+    rPane = pane;
+    // screens are drawn in a colour that says who sits behind
+    rNose = c.r > 0.02 && c.b < 0.01 ? 1.0 : c.b > 0.02 && c.r < 0.01 ? 2.0 : 0.0;
+    rBase *= 1.0 - pane;
+    rRough = mix( rRough, 0.02, pane );
+    // spray and dust, low down above all
+    vec4 spot = texture( gGrain, vec2( vIn.z * 0.31 + vIn.x * 0.4, vIn.y * 0.5 ) + vIn.w * 5.0 ), fine = texture( gGrain, vec2( vIn.z * 1.9 + vIn.x, vIn.y * 1.7 ) );
+    float splash = smoothstep( 1.0, 0.1, vIn.y + 0.7 * ( spot.r - 0.5 ) + 0.3 * ( fine.r - 0.5 ) );
+    float film = clamp( ( 0.04 + 0.35 * fract( vIn.w * 7.3 ) ) * ( splash * splash + 0.16 * spot.g ), 0.0, 0.5 ) * ( 1.0 - lamp ) * ( 1.0 - sign ) * ( 1.0 - 0.6 * gWet );
+    rBase = mix( rBase, vec3( 0.2, 0.183, 0.155 ), film );
+    rRough = mix( rRough, 0.7, film );
     bool red = c.r - c.g > 0.45, amber = c.r - c.b > 0.6 && ! red;
     if ( amber ) rBase *= 1.0 - 0.6 * lamp;
-    rGlow = c * ( lamp * ( red ? vLamp.y : amber ? vLamp.z : vLamp.x ) + sign * 0.9 ) + pane * uNight * ( 0.35 + c * 2.0 ) * vec3( 0.75, 0.62, 0.42 );
+    rGlow = c * ( lamp * ( red ? vLamp.y : amber ? vLamp.z : vLamp.x ) + sign * 0.9 );
   }
 }
+if ( vMap.x < -1.5 ) {
+  // hairs of a coat lie along the body; pale ones have dapples
+  float hairs = texture( gGrain, vec2( vIn.z * 3.0 + vIn.y * 1.1, vIn.y * 23.0 + vIn.z * 4.0 + vIn.x * 13.0 ) ).r, blot = textureLod( gGrain, vec2( vIn.z * 1.6 + vIn.x * 0.5, vIn.y * 1.6 ) + vIn.w * 3.0, 3.5 ).g, pale = smoothstep( 0.12, 0.4, vPaint.g );
+  rBase *= 0.93 + 0.14 * mix( hairs, 0.5, pale * 0.7 );
+  rBase *= 1.0 - 0.22 * pale * smoothstep( 0.38, 0.6, blot );
+  rRough = clamp( rRough + 0.25 * ( hairs - 0.5 ), 0.3, 1.0 );
+}
 diffuseColor.rgb *= rBase;
+`;
+
+/** the room behind the panes, and through it the other side of the street */
+const THROUGH = /* glsl */ `
+if ( rPane > 0.01 ) {
+  vec3 look = normalize( gW - cameraPosition );
+  if ( isOrthographic ) look = - vec3( viewMatrix[ 0 ][ 2 ], viewMatrix[ 1 ][ 2 ], viewMatrix[ 2 ][ 2 ] );
+  vec3 p = vIn.xyz;
+  float other = 1.52 * floor( vIn.w * 57.0 );
+  p.z += other;
+  Cabin c = bLook( p, normalize( vRay ), rNose, vNose + other, 0.75, uNight );
+  vec3 up = hemisphereLights[ 0 ].skyColor, down = hemisphereLights[ 0 ].groundColor;
+  vec3 light = gIndirect( gW, normalize( gN + vec3( 0.0, 0.3, 0.0 ) ), gS, up, down ) * 0.3 * ( 0.35 + 0.65 * exp( - c.far * 0.35 ) ) + vec3( 1.0, 0.93, 0.8 ) * 1.5 * uNight;
+  vec3 seen = c.tone * light * RECIPROCAL_PI + c.glow;
+  if ( c.open > 0.5 ) {
+    cPlain = length( vViewPosition ) > 40.0;
+    seen = cWorld( gW + look * ( c.far + 0.4 ), look, gS ) * 0.45;
+  }
+  outgoingLight += seen * 0.68 * rPane;
+}
+#include <opaque_fragment>
 `;
 
 export const rideUniforms = { uAtlas: { value: null as THREE.Texture | null }, uAtlasKind: { value: null as THREE.Texture | null } };
@@ -209,23 +254,26 @@ const vertex = (code: string, normals: boolean, plate: [number, number], dest: [
 let material: THREE.MeshStandardMaterial | null = null;
 let depth: THREE.MeshDepthMaterial | null = null;
 
-function materials(): [THREE.MeshStandardMaterial, THREE.MeshDepthMaterial] {
+export function materials(): [THREE.MeshStandardMaterial, THREE.MeshDepthMaterial] {
   if (material && depth) return [material, depth];
   const { color, kind, plate, dest } = rideAtlas();
   rideUniforms.uAtlas.value = color;
   rideUniforms.uAtlasKind.value = kind;
   material = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
-  mark(material, 'G_CLEAN', 'G_NO_SNOW');
+  mark(material, 'G_CLEAN', 'G_NO_SNOW', 'G_SHARP');
   // the underbody alone is so close to the road that the bias of the shadow lets stripes of sun through
   material.shadowSide = THREE.DoubleSide;
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, lifeUniforms, rideUniforms);
+    Object.assign(shader.uniforms, lifeUniforms, rideUniforms, { gTop: G.gTop, gWalls: G.gWalls });
     shader.vertexShader = vertex(shader.vertexShader, true, plate, dest);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform sampler2D uAtlas, uAtlasKind;\nuniform float uNight;\n${VARYINGS}`)
+      .replace('#include <common>', `#include <common>\nuniform sampler2D uAtlas, uAtlasKind, gTop, gWalls;\nuniform float uNight;\n${VARYINGS}`)
       .replace('#include <color_fragment>', SURFACE)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rRough;')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += rGlow;');
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += rGlow;')
+      .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${WORLD}\n${CABIN}`)
+      .replace('#include <lights_fragment_maps>', `cPlain = length( vViewPosition ) > 60.0;\n${MAPS}\n// both faces of a pane mirror\nradiance *= 1.0 + rPane;`)
+      .replace('#include <opaque_fragment>', THROUGH);
   };
   material.customProgramCacheKey = () => 'tiny-wien-ride';
   depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
@@ -239,14 +287,15 @@ function materials(): [THREE.MeshStandardMaterial, THREE.MeshDepthMaterial] {
 
 /** from this zoom on every bolt is drawn */
 const NEAR_ZOOM = 8;
-/** zoom of the view, for the choice of shapes */
-export const rideView = { zoom: 1 };
+export interface Eye { x: number; z: number }
+/** zoom of the view, for the choice of shapes, where somebody stands in the street, and where one sees into cars */
+export const rideView = { zoom: 1, eye: null as Eye | null, near: { x: 0, z: 0, r: 0 } };
 
 /** 0 close, 1 across a square, 2 from high above; built when first wanted */
-export type Shapes = (lod: number) => THREE.BufferGeometry;
-export function shapes(build: Shapes): Shapes {
+export type Shapes = ((lod: number) => THREE.BufferGeometry) & { lamps?: Lamp[] };
+export function shapes(build: (lod: number) => THREE.BufferGeometry, lamps?: Lamp[]): Shapes {
   const done: THREE.BufferGeometry[] = [];
-  return (lod) => (done[lod] ??= build(lod));
+  return Object.assign((lod: number) => (done[lod] ??= build(lod)), { lamps });
 }
 /** shapes in use that will be wanted closer up */
 const later: Array<Set<Shapes>> = [new Set(), new Set()];
@@ -259,52 +308,23 @@ export function buildAhead(): void {
   }
 }
 
-/** All vehicles, horses or carriage parts of one shape. */
-export class RideMesh {
-  readonly mesh: THREE.InstancedMesh;
-  private readonly shapes: THREE.BufferGeometry[] = [];
-  private readonly m: Float32Array;
-  private readonly looks: Float32Array[];
-  private readonly moves: Float32Array;
-  private readonly attrs: THREE.InstancedBufferAttribute[];
+/** Where many vehicles of a kind are, what they look like and how they move. */
+export abstract class Fleet {
+  abstract readonly mesh: THREE.Object3D;
+  protected readonly m: Float32Array;
+  protected readonly looks: Float32Array[];
+  protected readonly moves: Float32Array;
   private readonly free: number[] = [];
-  private readonly size: number;
-  /** z of the axles, between which it lies on the slope */
-  private readonly axles: [number, number];
-  private count = 0;
+  protected count = 0;
 
-  /** `floor`: height of the paving, relief left out; without it that is the `y` of each pose */
-  constructor(private readonly source: Shapes, readonly capacity: number, name: string, private readonly floor?: (x: number, z: number) => number, axles?: [number, number]) {
-    const attribute = (size: number) => new THREE.InstancedBufferAttribute(new Float32Array(capacity * size), size).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
-    this.attrs = [0, 1, 2, 3].map(() => attribute(4));
-    for (const l of later) l.add(source);
-    const box = source(2).boundingBox!;
-    this.size = box.min.distanceTo(box.max);
-    const reach = Math.min(Math.abs(box.max.z), Math.abs(box.min.z)) * 0.65;
-    this.axles = axles ?? [reach, -reach];
+  /** `floor`: height of the paving, relief left out; without it that is the `y` of each pose. `axles`: their z, between which it lies on the slope */
+  constructor(readonly capacity: number, protected readonly size: number, private readonly axles: [number, number], private readonly floor?: (x: number, z: number) => number) {
     this.m = new Float32Array(capacity * 16);
     this.looks = [0, 1, 2].map(() => new Float32Array(capacity * 4).fill(1));
     this.moves = new Float32Array(capacity * 4);
-    const [mat, deep] = materials();
-    this.mesh = new THREE.InstancedMesh(this.shape(2), mat, capacity);
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.mesh.name = name;
-    this.mesh.frustumCulled = false;
-    this.mesh.castShadow = true;
-    this.mesh.customDepthMaterial = deep;
-    this.mesh.count = 0;
   }
 
-  private shape(lod: number): THREE.BufferGeometry {
-    if (this.shapes[lod]) return this.shapes[lod];
-    const g = this.source(lod), s = new THREE.BufferGeometry();
-    s.setIndex(g.index);
-    for (const [n, a] of Object.entries(g.attributes)) s.setAttribute(n, a);
-    ['iA', 'iB', 'iC', 'iMove'].forEach((n, i) => s.setAttribute(n, this.attrs[i]));
-    s.boundingSphere = g.boundingSphere;
-    s.boundingBox = g.boundingBox;
-    return (this.shapes[lod] = s);
-  }
+  abstract commit(zoom?: number, inside?: Area, eye?: Eye | null): void;
 
   take(): number {
     const i = this.free.pop() ?? (this.count < this.capacity ? this.count++ : -1);
@@ -324,7 +344,7 @@ export class RideMesh {
   /** instance colours, and a number that shifts plates (second) or destinations (third) */
   dress(i: number, colors: THREE.ColorRepresentation[], plate = 0, dest = 0): void {
     colors.forEach((c, k) => tint.set(c).toArray(this.looks[k], i * 4));
-    this.looks[0][i * 4 + 3] = ((i * 0.618) % 1);
+    this.looks[0][i * 4 + 3] = (i * 0.618 + this.size * 7.3) % 1;
     this.looks[1][i * 4 + 3] = plate;
     this.looks[2][i * 4 + 3] = dest;
   }
@@ -365,6 +385,51 @@ export class RideMesh {
     g[o + 2] = c;
     g[o + 3] = d + 2 * Math.round(hidden * 100);
   }
+}
+
+/** All vehicles, horses or carriage parts of one shape. */
+export class RideMesh extends Fleet {
+  readonly mesh: THREE.InstancedMesh;
+  private readonly shapes: THREE.BufferGeometry[] = [];
+  private readonly attrs: THREE.InstancedBufferAttribute[];
+  private readonly glow: THREE.InstancedMesh | null = null;
+
+  constructor(private readonly source: Shapes, capacity: number, name: string, floor?: (x: number, z: number) => number, axles?: [number, number]) {
+    const box = source(2).boundingBox!, reach = Math.min(Math.abs(box.max.z), Math.abs(box.min.z)) * 0.65;
+    super(capacity, box.min.distanceTo(box.max), axles ?? [reach, -reach], floor);
+    const attribute = (size: number) => new THREE.InstancedBufferAttribute(new Float32Array(capacity * size), size).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
+    this.attrs = [0, 1, 2, 3].map(() => attribute(4));
+    for (const l of later) l.add(source);
+    const [mat, deep] = materials();
+    this.mesh = new THREE.InstancedMesh(this.shape(2), mat, capacity);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.name = name;
+    this.mesh.frustumCulled = false;
+    this.mesh.castShadow = true;
+    this.mesh.customDepthMaterial = deep;
+    this.mesh.count = 0;
+    if (!source.lamps) return;
+    const g = glowOf(source.lamps), z = source.lamps.find((l) => !l.tail)?.at[2] ?? 0;
+    g.setAttribute('iLook', this.attrs[0]);
+    g.setAttribute('iMove', this.attrs[3]);
+    this.glow = new THREE.InstancedMesh(g, carMaterials({ wheel: new THREE.Vector4(z - 0.9, 0, 0.3, 0.8), drives: 1 }, true).clear, capacity);
+    this.glow.instanceMatrix = this.mesh.instanceMatrix;
+    this.glow.name = `${name}-glow`;
+    this.glow.frustumCulled = false;
+    this.glow.renderOrder = 3;
+    this.mesh.add(this.glow);
+  }
+
+  private shape(lod: number): THREE.BufferGeometry {
+    if (this.shapes[lod]) return this.shapes[lod];
+    const g = this.source(lod), s = new THREE.BufferGeometry();
+    s.setIndex(g.index);
+    for (const [n, a] of Object.entries(g.attributes)) s.setAttribute(n, a);
+    ['iA', 'iB', 'iC', 'iMove'].forEach((n, i) => s.setAttribute(n, this.attrs[i]));
+    s.boundingSphere = g.boundingSphere;
+    s.boundingBox = g.boundingBox;
+    return (this.shapes[lod] = s);
+  }
 
   /** Hands what is in view to the graphics card. */
   commit(zoom = rideView.zoom, inside: Area = lifeView.inside): void {
@@ -387,6 +452,10 @@ export class RideMesh {
       n++;
     }
     mesh.count = n;
+    if (this.glow) {
+      this.glow.count = n;
+      this.glow.visible = lifeUniforms.uNight.value > 0.02;
+    }
     mesh.visible = n > 0;
     if (!n) return;
     for (const a of [mesh.instanceMatrix, ...attrs]) {

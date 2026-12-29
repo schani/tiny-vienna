@@ -246,7 +246,7 @@ async function init() {
   type Streets = Pick<Built, 'seats' | 'chairs' | 'walk'>;
   let laid!: (g: Streets) => void;
   const streets = {} as Partial<Record<Work['kind'], Built>>;
-  const living = buildLivingCity(data, read<TrafficData | null>('traffic', null), figures, new Promise<Streets>((done) => (laid = done)), () => stage?.touch('shape'));
+  const living = buildLivingCity(data, read<TrafficData | null>('traffic', null), figures, new Promise<Streets>((done) => (laid = done)), (finer) => (finer ? stage?.refined() : stage?.touch('shape')));
   scene.add(living.group);
 
   if (due()) await breath();
@@ -876,6 +876,7 @@ async function init() {
       painter.enterStreet();
     } else {
       walk.leave();
+      G.gVeil.value.w = 0;
       living.walker = null;
       pipeline.setStreet(null, G.gZenith.value, 0, 0, 0, 0);
       indoors.update(null, outside(), 0);
@@ -1085,6 +1086,8 @@ async function init() {
     const e = camera.matrixWorld.elements, flat = Math.hypot(e[8], e[10]) || 1;
     setLifeView(painter.streetArea(camera.position, -e[8] / flat, -e[10] / flat), false, 13);
     rideView.zoom = 9;
+    rideView.eye = camera.position;
+    rideView.near = { x: camera.position.x, z: camera.position.z, r: 36 };
     pipeline.setStreet(camera, G.gZenith.value, azimuth, walk.tilt, atmosphere.time, gap / 1000);
     dressCitizens(renderer, './data/');
     dressShopFolk(renderer, './data/');
@@ -1110,7 +1113,11 @@ async function init() {
       // the surfaces as they were photographed, what covers most first
       if (!params.has('plain')) void fetchScans(renderer, 'data/surfaces/', ['asphalt', 'granite', 'guss', 'plaster', 'aged', 'mossy', 'flaking', 'runs', 'stone', 'lawn', 'soil'], () => painter.touch('look'));
     }
-    if (frameCount >= 3 && loading.over) document.body.dataset.ready = '1';
+    if (frameCount >= 3 && loading.over && !document.body.dataset.ready) {
+      document.body.dataset.ready = '1';
+      // for whoever goes for a walk: the clouds lie at hand
+      setTimeout(() => void fetch('./data/sky/cumulus.bin', { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {}), 5000);
+    }
   };
   const animate = (now: number) => {
     requestAnimationFrame(animate);
@@ -1156,6 +1163,8 @@ async function init() {
     grid.step(dt);
     setLifeView(painter.liveArea(), v.zoom < FAR_ZOOM, v.zoom);
     rideView.zoom = v.zoom;
+    rideView.eye = null;
+    rideView.near = { x: v.x, z: v.z, r: v.zoom > 14 ? 660 / v.zoom : 0 };
     mow(v.zoom > 14 ? { x: v.x, z: v.z, pixel: [660 / v.zoom / pipeline.grid.h, 0], high: THREE.MathUtils.smoothstep(v.zoom, 14, 22) } : null);
     painter.advance(gap);
     pipeline.setEyes(dark(), 0);
