@@ -2,7 +2,7 @@ import type { Pt2 } from '../../../types';
 import type { V3 } from '../../heroes/iconicKit';
 import { caryatid, scroll } from '../../heroes/palaceKit';
 import { spot, type FrontMember, type FrontPlan, type Pieces } from '../plan';
-import { balcony7, bays9, bolts9, circles7, dormer11, eave9, portal9, attic4, balcony6, bay3, black2, corner8, crown2, demelFoot, ledge16, pillar8, trophy8, demelArch, demelPutti, demelScrolls, dome16, dome6, drops4, eye5, foot6, gable12, gable3, gilded2, head5, leaves16, pair16, pair8, pavilion16, portal12, roof16, roof5, round3, small8, wide8, wood5 } from './kohlmarktPieces';
+import { balcony7, bays9, bolts9, circles7, dormer11, eave9, portal9, attic4, balcony6, bay3, black2, corner8, crown2, demelFoot, ground14, ground16, ground2, ledge16, spectacles16, pillar8, trophy8, demelArch, demelPutti, demelScrolls, dome16, dome6, drops4, eye5, foot6, gable12, gable3, gilded2, head5, leaves16, pair16, pair8, pavilion16, portal12, roof16, roof5, round3, small8, wide8, wood5 } from './kohlmarktPieces';
 
 /**
  * The houses on Kohlmarkt, read off photographs storey by storey; see ../README.md. `photos`: files of Wikimedia Commons, `pmx:` pictures
@@ -12,7 +12,7 @@ import { balcony7, bays9, bolts9, circles7, dormer11, eave9, portal9, attic4, ba
 /** for houses whose side walls are lines too, so that a tower of the roof model can be cut off there: storeys and mouldings only on line `k`, plain walls up to `top` beside it */
 const street = (p: FrontPlan, k: number, top: number): FrontPlan => ({
   ...p,
-  rows: [...p.rows.map((r) => ({ lines: [k], ...r })), { y: [p.shop, top], lines: p.lines.map((_, i) => i).filter((i) => i !== k) }],
+  rows: [...p.rows.map((r) => ({ lines: [k], ...r })), { y: [p.open ? -0.9 : p.shop, top], lines: p.lines.map((_, i) => i).filter((i) => i !== k) }],
   members: p.members.map((m) => ({ line: k, ...m })),
 });
 
@@ -22,9 +22,10 @@ const BLACK2 = 'sash#23262b', WHITE2 = 'sash#eceae2';
 /** Kohlmarkt 2: tower of black granite, gilded front over the shop, windows over the whole width, red eaves between seated women */
 const N2: FrontPlan = {
   house: 'w107954493', photos: ['commons:Vienna buildings 97.JPG', 'commons:Haus-Kohlmarkt 2-01.jpg', 'commons:Kohlmarkt 2010.jpg'],
-  shop: 4.2, top: 28.4, clear: 29.6, base: '#26282b', wall: '#a59893', trim: '#a59893', sashes: WHITE2,
+  shop: -1, open: true, top: 28.4, clear: 29.6, wall: '#a59893', trim: '#a59893', sashes: WHITE2,
   lines: [{ edges: [8], at: [0.5] }],
   rows: [
+    { y: [-1, -0.9], at: [] },
     { y: [4.2, 8.25], w: 8.0, lo: 4.35, hi: 7.3, wall: 'metal#a88f58', frame: 0, sash: [1, 0], sashes: 'metal#a88f58' },
     { y: [8.25, 11.9], w: 7.2, lo: 8.55, hi: 11.4, wall: BLACK2, frame: 0, sash: [9, 0], sill: false },
     { y: [11.9, 16.7], w: 7.2, lo: 12.75, hi: 16.05, wall: BLACK2, frame: 0, sash: [9, 0], sill: false },
@@ -32,7 +33,7 @@ const N2: FrontPlan = {
     { y: [21.1, 28.4], at: [0.215, 0.5, 0.785], w: 1.86, parts: 2, post: 0.32, lo: 21.95, hi: 25.3, arch: true, frame: 0, sash: [1, 0], sill: false },
   ],
   members: [
-    { is: 'piece', name: 'kohlmarktGilded', at: -1, y: 4.2 },
+    { is: 'piece', name: 'kohlmarktGround2', at: -1, y: 0 }, { is: 'piece', name: 'kohlmarktGilded', at: -1, y: 4.2 },
     { is: 'belt', y: [11.75, 12.4], d: 0.2, m: 'metal#6a5747' },
     { is: 'piece', name: 'kohlmarktBlackArch', at: 0, y: 14.3, m: BLACK2 },
     { is: 'piece', name: 'kohlmarktRail', at: 0, y: 8.6 }, { is: 'piece', name: 'kohlmarktRail', at: 0, y: 12.8 },
@@ -174,15 +175,17 @@ const N12: FrontPlan = {
 /** Kohlmarkt 14, Demel: white-grey, brown sashes, giant pilasters, leafy arches over the windows, tall scrolls under the eaves */
 const N14: FrontPlan = {
   house: 'r1535350', photos: ['commons:Vienna buildings 106.JPG', 'commons:Kohlmarkt 14 2.jpg', 'commons:Kohlmarkt 16.jpg'],
-  shop: 4.4, top: 21.0, clear: 29.8, wall: '#d9d8d3', trim: '#e3e2dd', rough: '#d9d8d3', sashes: 'sash#6a3f27',
+  shop: -1, open: true, top: 21.0, clear: 29.8, wall: '#d9d8d3', trim: '#e3e2dd', rough: '#d9d8d3', sashes: 'sash#6a3f27',
   lines: [{ edges: [5, 6], n: 0 }, { edges: [7], n: 7 }],
   rows: [
+    { y: [-1, -0.9], at: [] },
     { y: [4.4, 7.5], w: 1.5, lo: 4.7, hi: 7.2, frame: 0, face: 'bands', course: 0.4, deep: 0.12, sash: [2, 3], sill: false },
     { y: [7.5, 12.9], w: 1.35, lo: 9.1, hi: 11.55, frame: 0.08, sash: [2, 3], sill: false },
     { y: [12.9, 17.0], w: 1.3, lo: 13.6, hi: 15.5, frame: 0.1, sash: [2, 3] },
     { y: [17.0, 21.0], w: 1.25, lo: 18.35, hi: 19.75, frame: 0.05, sash: [2, 3], sill: false },
   ],
   members: [
+    { is: 'piece', name: 'kohlmarktGround14', at: -1, y: 0 }, { is: 'sign', at: -0.75, y: 5.05, z: 0.12, sign: { shape: 'oval', w: 1.15, h: 0.78, gap: 0.3, s: ['DEMEL', 'KOHLMARKT 14'], m: '#17161a', ink: '#d9c48a' } },
     { is: 'cornice', y: [7.45, 8.25], d: 0.62, under: 'blocks', step: 0.62 },
     { is: 'pilaster', at: [-0.6, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.6], w: 0.8, y: [9.2, 16.95], d: 0.32, order: 'corinthian' },
     ...[-0.6, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.6].map((k): FrontMember => ({ is: 'piece', name: 'kohlmarktDemelFoot', at: k, y: 8.27 })),
@@ -200,9 +203,10 @@ const k16 = (t: number) => spot(A16, t);
 /** Kohlmarkt 16: white stone, free columns and shell balconies on the pavilions at either end, two slate domes, figures on every cornice */
 const N16: FrontPlan = {
   house: 'r1535259', photos: ['commons:Kohlmarkt 16 Gesamtansicht.jpg', 'commons:Kohlmarkt 16.jpg', 'commons:Vienna buildings 107.JPG', 'commons:Kohlmarkt 16-IMG 2846.JPG', 'commons:Kohlmarkt 16-IMG 2850.JPG'],
-  shop: 4.3, top: 25.4, clear: 27.75, wall: '#d8d6cf', trim: '#e0ded8', rough: '#d8d6cf', sashes: 'sash#ba9650',
+  shop: -1, open: true, top: 25.4, clear: 27.75, wall: '#d8d6cf', trim: '#e0ded8', rough: '#d8d6cf', sashes: 'sash#ba9650',
   lines: [{ edges: [24], n: 0 }, { edges: [23], at: A16 }, { edges: [22], n: 0 }],
   rows: [
+    { y: [-1, -0.9], at: [] },
     { y: [4.3, 8.4], w: 1.7, lo: 4.6, hi: 6.55, frame: 0.12, rail: true, sill: false, bays: { 0: { w: 2.9, parts: 2, post: 0.32, hi: 6.9, arch: true }, 6: { w: 2.9, parts: 2, post: 0.32, hi: 6.9, arch: true } } },
     { y: [8.4, 13.4], w: 1.3, lo: 9.55, hi: 12.1, arch: true, frame: 0.2, head: 'slab', frieze: 0.3, out: 0.52, face: 'joints', course: 0.42, sash: [2, 0], apron: 'balusters', bays: { 0: { w: 2.9, parts: 2, post: 0.36, posts: 'columns', head: 'none', lo: 9.0, apron: undefined, sill: false }, 6: { w: 2.9, parts: 2, post: 0.36, posts: 'columns', head: 'none', lo: 9.0, apron: undefined, sill: false } } },
     { y: [13.4, 17.2], w: 1.2, lo: 14.35, hi: 16.25, frame: 0.16, frieze: 0.24, carved: true, face: 'joints', course: 0.42, bays: { 0: { w: 2.6, parts: 2, post: 0.32, posts: 'pilasters', lo: 13.75, sill: false }, 6: { w: 2.6, parts: 2, post: 0.32, posts: 'pilasters', lo: 13.75, sill: false } } },
@@ -210,6 +214,13 @@ const N16: FrontPlan = {
     { y: [21.0, 25.4], w: 1.0, lo: 21.65, hi: 23.4, arch: true, frame: 0.17, sash: [2, 0], bays: { 0: { w: 2.3, parts: 2, post: 0.42, arch: true }, 6: { w: 2.3, parts: 2, post: 0.42, arch: true } } },
   ],
   members: [
+    { is: 'piece', name: 'kohlmarktGround16', at: -1, y: 0 },
+    // what hangs over the street, from the left: diamond dealer, spectacles, watchmaker; awnings of linen
+    { is: 'sign', at: k16(7.6 / 25.1), y: 5.25, z: 0.05, sign: { w: 2.5, h: 0.95, gap: 0.45, s: ['KISS & ROZSA', 'JUWELEN·ANTIKSCHMUCK'], m: '#1b1a1d', ink: '#ece9e2', rim: true, fill: 0.52 } },
+    { is: 'piece', name: 'kohlmarktSpectacles', at: k16(9.0 / 25.1), y: 4.62 },
+    { is: 'sign', at: k16(17.0 / 25.1), y: 5.45, z: 0.05, sign: { shape: 'oval', w: 1.3, h: 0.85, gap: 0.55, s: ['CHOPARD', 'GENEVE'], m: '#18171a', ink: '#d9b45a' } },
+    { is: 'awning', over: [k16(1.0 / 25.1), k16(4.7 / 25.1)], y: 3.24, z: 0.05, awning: { m: '#cfc6b8', d: 1.5, drop: 0.75, valance: 0.24 } },
+    { is: 'awning', over: [k16(14.05 / 25.1), k16(16.05 / 25.1)], y: 3.16, z: 0.08, awning: { m: '#e2dccb', d: 1.05, drop: 0.55, valance: 0.24, s: 'CHOPARD', ink: '#8d7440' } }, { is: 'awning', over: [k16(16.95 / 25.1), k16(18.8 / 25.1)], y: 3.16, z: 0.08, awning: { m: '#e2dccb', d: 1.05, drop: 0.55, valance: 0.24, s: 'CHOPARD', ink: '#8d7440' } },
     { is: 'belt', y: [4.2, 4.45], d: 0.12 }, { is: 'belt', y: [6.85, 7.0], d: 0.1 },
     ...[1.5, 2.5, 3.5, 4.5].map((k): FrontMember => ({ is: 'piece', name: 'kohlmarktPair', at: k, y: 7.15 })),
     { is: 'cornice', y: [7.75, 8.5], d: 0.6, under: 'none' },
@@ -364,7 +375,7 @@ export const pieces: Pieces = {
   kohlmarktRails3: (p, { y }) => { for (const [x, w] of [[1.935, 1.95], [4.5, 2.5], [7.065, 1.95]]) p.railing('iron#5c5148', x - w / 2, x + w / 2, y, 0.95, -0.03, 0.13, 0.022); },
   kohlmarktAttic: attic4, kohlmarktDrops: drops4,
   kohlmarktPortal: portal12, kohlmarktGable: gable12, kohlmarktLedge: (p, { y }) => p.railing('iron#6f746f', 0.15, 6.75, y, 0.55, 0.55, 0.16, 0.022),
-  kohlmarktDemelArch: demelArch, kohlmarktDemelFoot: demelFoot, kohlmarktLedge16: ledge16, kohlmarktCorner8: corner8, kohlmarktTrophy8: trophy8, kohlmarktPillar8: pillar8, kohlmarktPutti: demelPutti, kohlmarktDemelScrolls: demelScrolls,
+  kohlmarktGround2: ground2, kohlmarktGround14: ground14, kohlmarktGround16: ground16, kohlmarktSpectacles: spectacles16, kohlmarktDemelArch: demelArch, kohlmarktDemelFoot: demelFoot, kohlmarktLedge16: ledge16, kohlmarktCorner8: corner8, kohlmarktTrophy8: trophy8, kohlmarktPillar8: pillar8, kohlmarktPutti: demelPutti, kohlmarktDemelScrolls: demelScrolls,
   kohlmarktGableEnd: (p, { y, m }) => { for (const [a, b, c] of [[[0, y - 0.3, -0.1], [0.6, y - 0.3, -7.1], [0.6, y + 6.85, -7.1]], [[0.6, y - 0.3, -7.1], [0, y - 0.3, -0.1], [0.6, y + 6.85, -7.1]]] as V3[][]) p.tri(m, a, b, c); },
   kohlmarktSill: (p, { y, m }) => { for (let k = 0; k < 7; k++) { const x = 18.3 * ((k + 0.5) / 7); p.balustrade(m, x - 0.72, x + 0.72, y, 0.8, 0.24, 0.24, 0.2); } },
   kohlmarktPavilion: pavilion16, kohlmarktPair: pair16, kohlmarktLeaves: leaves16, kohlmarktDome: dome16, kohlmarktRoof: roof16,

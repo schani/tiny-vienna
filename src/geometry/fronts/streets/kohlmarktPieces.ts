@@ -4,7 +4,7 @@ import { Part, type Mat, type V3 } from '../../heroes/iconicKit';
 import { caryatid, frame as panel, husks, scroll, shell, swag, volute } from '../../heroes/palaceKit';
 import { festoon, leaf, palmette, rosette } from '../../heroes/ringOrnament';
 import { shield } from '../../landmarks/arkaden/house';
-import { bracket, stamp } from '../../landmarks/palais-ephrussi/kit';
+import { bevel, blocks, bracket, stamp, voussoirs } from '../../landmarks/palais-ephrussi/kit';
 import type { Place } from '../plan';
 
 /** Things that only the houses on Kohlmarkt have. They stand on the plane z = 0 of their front, x0 metres from its left end. */
@@ -888,4 +888,227 @@ export function pillar8(p: Part, { x0, y, m }: Place): void {
     q.run([[-w, 0], [-w, z], [w, z], [w, 0]], [[0.06, -1], [0.06, 0.4], [0, 0.5]], m);
     q.run([[-w, 0], [-w, z], [w, z], [w, 0]], [[0, y - 0.42], [0.05, y - 0.38], [0.05, y - 0.26], [0.1, y - 0.12], [0.14, y - 0.08], [0.14, y], [-0.2, y + 0.01]], m);
   });
+}
+
+// ---------------------------------------------------------------- shop windows with things in them, for ground floors drawn here
+
+const GOLD2 = 'metal#c9a24a';
+type Goods = 'dresses' | 'bags' | 'cakes' | 'jewels' | 'books' | 'glasses' | 'none';
+
+/** dress on a figure without a face, h tall, turned by `a` */
+function dummy(p: Part, x: number, y: number, z: number, h: number, a: number, cloth: Mat, lower: Mat): void {
+  const q = new Part(), skin = '#cfc6bb';
+  q.lathe('#2a2a2c', [[0.16, 0], [0.16, 0.02], [0, 0.03]], 0, 0, 12);
+  for (const s of [-1, 1]) q.limb(skin, [s * 0.05, 0.02, s * 0.03], [s * 0.055, 0.5, 0], 0.028, 0.05, 7);
+  q.lathe(lower, [[0.15, 0.26], [0.13, 0.42], [0.105, 0.53], [0.085, 0.6]], 0, 0, 12); q.lathe(cloth, [[0.09, 0.58], [0.085, 0.63], [0.105, 0.74], [0.1, 0.8], [0.05, 0.845], [0.03, 0.86]], 0, 0, 12);
+  q.limb(skin, [0, 0.85, 0], [0, 0.9, 0], 0.027, 0.025, 6); q.ball(skin, [0, 0.95, 0.008], [0.044, 0.06, 0.052], 8);
+  q.limb(cloth, [0.1, 0.8, 0], [0.15, 0.64, 0.02], 0.034, 0.026, 6); q.limb(skin, [0.15, 0.64, 0.02], [0.13, 0.49, 0.1], 0.022, 0.016, 6);
+  q.limb(cloth, [-0.1, 0.8, 0], [-0.16, 0.65, -0.02], 0.034, 0.026, 6); q.limb(skin, [-0.16, 0.65, -0.02], [-0.1, 0.57, 0.1], 0.022, 0.016, 6);
+  p.add(q, x, y, z, a, h);
+}
+
+/** Room of a shop window, open to the street: floor at y0, ceiling at y1, `deep` metres back from the plane z. Its things differ from window to window. */
+function show(p: Part, x0: number, x1: number, y0: number, y1: number, z: number, deep: number, goods: Goods, seed: number, back: Mat = '#cbbfa8', floor: Mat = '#8d7a62'): void {
+  const w = x1 - x0, b = z - deep, rnd = (k: number): number => { const v = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+  p.flat(back, x0, x1, y0, y1, b); p.quad(floor, [x0, y0, z], [x1, y0, z], [x1, y0, b], [x0, y0, b]); p.quad('#e4dfd4', [x0, y1, b], [x1, y1, b], [x1, y1, z], [x0, y1, z]);
+  p.quad(back, [x0, y0, z], [x0, y0, b], [x0, y1, b], [x0, y1, z], 0.85); p.quad(back, [x1, y0, b], [x1, y0, z], [x1, y1, z], [x1, y1, b], 0.85);
+  // spots under the ceiling and a bright field at the back
+  const spots = Math.max(1, Math.round(w / 0.7));
+  for (let i = 0; i < spots; i++) { const x = x0 + ((i + 0.5) * w) / spots; p.box('lamp#fff3d8', x - 0.06, x + 0.06, y1 - 0.05, y1 - 0.01, z - 0.32, z - 0.2, true); }
+  p.box('lamp#f3e6c8', x0 + 0.05, x1 - 0.05, y1 - 0.16, y1 - 0.1, b, b + 0.05);
+  const tones: Mat[] = ['#9c2f3a', '#28364e', '#d9cdb6', '#3f5a4a', '#22211f', '#b98a4a', '#7c8fa6', '#ece8df', '#c56f58', '#6d5a78'], tone = (k: number): Mat => tones[Math.floor(rnd(k) * tones.length)];
+  if (goods === 'dresses') {
+    const n = Math.max(1, Math.round(w / 0.85));
+    for (let i = 0; i < n; i++) dummy(p, x0 + ((i + 0.5 + (rnd(i) - 0.5) * 0.3) * w) / n, y0, z - deep * (0.35 + rnd(i + 9) * 0.25), Math.min(1.78, (y1 - y0) * 0.9), (rnd(i + 20) - 0.5) * 1.1, tone(i + 30), tone(i + 40));
+    if (w > 1.6) p.box(tone(50), x0 + w * 0.42, x0 + w * 0.58, y0, y0 + 0.34, b + 0.1, b + 0.4, true);
+  }
+  if (goods === 'bags' || goods === 'glasses') {
+    const rows = Math.max(2, Math.floor((y1 - y0 - 0.3) / 0.5));
+    for (let r = 0; r < rows; r++) {
+      const y = y0 + 0.12 + r * 0.5; p.box('#e9e5dc', x0 + 0.06, x1 - 0.06, y - 0.03, y, b, b + 0.34, true);
+      const n = Math.floor((w - 0.1) / (goods === 'bags' ? 0.42 : 0.3));
+      for (let i = 0; i < n; i++) {
+        const x = x0 + ((i + 0.5) * w) / n, k = r * 17 + i;
+        if (goods === 'bags') { const a = 0.1 + rnd(k) * 0.05, h = 0.14 + rnd(k + 3) * 0.08, c = tone(k + 5); p.box(c, x - a, x + a, y, y + h, b + 0.08, b + 0.22, true); p.arc(c, x, y + h, a * 0.42, a * 0.5, b + 0.14, b + 0.16, 0, Math.PI, 8); }
+        else { for (const s of [-1, 1]) p.arc(rnd(k) < 0.5 ? '#231f1d' : '#7b4a2c', x + s * 0.045, y + 0.09, 0.028, 0.038, b + 0.2, b + 0.21, 0, Math.PI * 2, 10); p.box('#f2efe8', x - 0.1, x + 0.1, y, y + 0.05, b + 0.1, b + 0.24); }
+      }
+    }
+  }
+  if (goods === 'jewels') {
+    // steps of velvet with small busts and trays
+    for (let r = 0; r < 3; r++) p.box('#2c2430', x0 + 0.05, x1 - 0.05, y0, y0 + 0.16 + r * 0.2, b, z - 0.16 - r * 0.2, true);
+    const n = Math.max(2, Math.floor(w / 0.32));
+    for (let r = 0; r < 3; r++) for (let i = 0; i < n; i++) {
+      const x = x0 + ((i + 0.5) * w) / n, y = y0 + 0.16 + r * 0.2, zz = z - 0.26 - r * 0.2;
+      if ((i + r) % 2) { p.lathe('#e6dfd2', [[0.05, y], [0.07, y + 0.08], [0.03, y + 0.17], [0.035, y + 0.2], [0, y + 0.21]], x, zz, 9); p.arc(GOLD2, x, y + 0.13, 0.034, 0.044, zz + 0.05, zz + 0.06, Math.PI, Math.PI * 2, 8); }
+      else { p.box('#efe9dd', x - 0.08, x + 0.08, y, y + 0.025, zz - 0.06, zz + 0.06); p.ball(GOLD2, [x, y + 0.04, zz], 0.022, 6); }
+    }
+  }
+  if (goods === 'books') {
+    for (let r = 0; r < 4; r++) p.box('#6b4a33', x0 + 0.04, x1 - 0.04, y0, y0 + 0.12 + r * 0.24, b, z - 0.12 - r * 0.15, true);
+    for (let r = 0; r < 4; r++) { let x = x0 + 0.08; for (let i = 0; x < x1 - 0.22; i++) { const k = r * 31 + i, a = 0.12 + rnd(k) * 0.07, h = 0.17 + rnd(k + 7) * 0.07, y = y0 + 0.12 + r * 0.24, zz = z - 0.2 - r * 0.15; p.quad(tone(k + 11), [x, y, zz], [x + a, y, zz], [x + a, y + h, zz - 0.06], [x, y + h, zz - 0.06]); p.quad('#f1ede2', [x + a * 0.2, y + h * 0.62, zz - 0.03], [x + a * 0.8, y + h * 0.62, zz - 0.03], [x + a * 0.8, y + h * 0.75, zz - 0.036], [x + a * 0.2, y + h * 0.75, zz - 0.036]); x += a + 0.03; } }
+    for (let r = 0; r < 3; r++) { const y = y0 + 1.25 + r * 0.42; if (y > y1 - 0.35) break; p.box('#6b4a33', x0 + 0.04, x1 - 0.04, y - 0.03, y, b, b + 0.24, true); let x = x0 + 0.08; for (let i = 0; x < x1 - 0.12; i++) { const k = r * 41 + i + 200, a = 0.03 + rnd(k) * 0.035, h = 0.2 + rnd(k + 5) * 0.1; p.box(tone(k), x, x + a, y, y + h, b + 0.04, b + 0.2); x += a + 0.004; } }
+  }
+  if (goods === 'cakes') {
+    // a tall cake with garlands in the middle, stands and glasses with sweets beside it
+    const c = (x0 + x1) / 2, zz = z - deep * 0.5; let y = y0 + 0.2;
+    p.lathe('#e8e3d8', [[0.34, y0], [0.34, y0 + 0.04], [0.05, y0 + 0.07], [0.05, y0 + 0.15], [0.32, y0 + 0.18], [0.32, y0 + 0.2]], c, zz, 14);
+    for (const [r, h, col] of [[0.27, 0.2, '#f1ead9'], [0.21, 0.18, '#d98fa0'], [0.155, 0.17, '#f1ead9'], [0.1, 0.16, '#9fbf6a']] as Array<[number, number, Mat]>) {
+      p.lathe(col, [[r, y], [r, y + h], [0, y + h + 0.004]], c, zz, 14);
+      p.detail(0.05, () => { for (let i = 0; i < 9; i++) { const a = -1.5 + (i * 3) / 8; p.ball('#fffaf0', [c + Math.sin(a) * r, y + h, zz + Math.cos(a) * r], 0.026, 5); } });
+      y += h;
+    }
+    p.ball('#d3515f', [c, y + 0.06, zz], [0.08, 0.07, 0.08], 8);
+    for (const s of [-1, 1]) for (let i = 0; i < 2; i++) {
+      const x = c + s * (0.5 + i * 0.42), h = 0.3 + ((i + (s > 0 ? 1 : 0)) % 2) * 0.22; if (Math.abs(x - c) + 0.16 > w / 2) continue;
+      p.lathe('#e8e3d8', [[0.09, y0], [0.03, y0 + 0.04], [0.03, y0 + h], [0.17, y0 + h + 0.03], [0.17, y0 + h + 0.045], [0, y0 + h + 0.05]], x, zz, 12);
+      p.detail(0.06, () => { for (let k = 0; k < 12; k++) { const a = (k * Math.PI * 2) / 7, r = k < 7 ? 0.11 : 0.055; p.ball((['#e7b7c0', '#a9c07a', '#d9a55a', '#6d4630'] as Mat[])[k % 4], [x + Math.sin(a) * (k === 11 ? 0 : r), y0 + h + (k < 7 ? 0.075 : 0.13), zz + Math.cos(a) * (k === 11 ? 0 : r)], 0.036, 5); } });
+    }
+  }
+}
+
+/** clipped ball of box, rough with twigs */
+function bush(p: Part, x: number, y: number, z: number, r: number): void {
+  p.ball('#3b5230', [x, y, z], r * 0.93, 12);
+  const n = 110; p.detail(0.1, () => { for (let i = 0; i < n; i++) {
+    const v = 1 - (2 * (i + 0.5)) / n, a = i * 2.39996, s = Math.sqrt(1 - v * v), d: V3 = [s * Math.sin(a), v, s * Math.cos(a)], k = r * (0.96 + 0.09 * Math.sin(i * 7.7)), w = r * 0.17, c: V3 = [x + d[0] * k, y + d[1] * k, z + d[2] * k];
+    const t: V3 = [d[2], 0, -d[0]], up = 0.6 + 0.4 * Math.sin(i * 3.1), m = ['#4d6a3c', '#5a7845', '#435e35'][i % 3];
+    p.tri(m, [c[0] - t[0] * w, c[1] - w * up, c[2] - t[2] * w], [c[0] + t[0] * w, c[1] - w * 0.4, c[2] + t[2] * w], [c[0] + d[0] * w * 0.5, c[1] + w, c[2] + d[2] * w * 0.5]);
+  } });
+}
+
+/** letters as thick as sign painters make them, around x, their foot at y */
+function sign(p: Part, m: Mat, s: string, x: number, y: number, h: number, z: number, serif = false): void { for (const by of serif ? [0] : [-0.035, 0.035]) p.text(m, s, x + by * h, y, h, z, 0.018, 6.6, serif); }
+
+// ---------------------------------------------------------------- ground floor of no. 14, the confectioner
+
+/** White stone in deep courses with four openings and the gate, gilded name under the belt, awning rolled up over it. 18.27 m wide, 4.4 m high. */
+export function ground14(p: Part, { x0 }: Place): void {
+  const q = new Part(), L = 18.27, wall = '#d9d8d3', stone = '#b9b5ab', wood = 'sash#241d19', T = 3.3;
+  // middle, half the width, foot, what is inside
+  const holes: Array<[number, number, number, Goods]> = [[1.35, 0.72, 0.62, 'cakes'], [3.5, 0.72, -1, 'none'], [8.95, 1.3, 0.62, 'cakes'], [14.15, 0.92, 0.62, 'cakes'], [16.95, 0.95, -1, 'none']];
+  const wins = holes.map(([x, h, lo]) => ({ x, w: h * 2, lo, hi: T }));
+  q.wall(wall, 0, L, -1, 4.42, wins, 0, 0.3);
+  blocks(q, wall, 0.01, L - 0.01, 0.5, 3.42, 0.42, 0, 0.1, { wins: wins.map((o) => ({ ...o, w: o.w + 0.05, lo: Math.max(o.lo, -1) })), len: 9 });
+  let s = 0; for (const [a, b] of [...wins.map((o) => [o.x - o.w / 2, o.x + o.w / 2]), [L, L]]) { if (a - s > 0.05) q.box(stone, s, a, -1, 0.5, 0, 0.14, true); s = b; }
+  holes.forEach(([x, h, lo, goods], i) => {
+    if (goods !== 'none') {
+      show(q, x - h, x + h, lo + 0.02, T, -0.3, 0.9, goods, i + 3, '#b9a994', '#e2ddd2');
+      panel(q, wood, x - h, x + h, lo, T, -0.3, 0.08, 0.08); q.box(stone, x - h - 0.06, x + h + 0.06, lo - 0.1, lo + 0.02, -0.02, 0.18, true); q.box(stone, x - h, x + h, -1, lo - 0.1, 0, 0.1);
+      // gilded lattice in the head of the window
+      q.detail(0.05, () => { for (let k = 0; k < 6; k++) q.arc(GOLD2, x - h + ((k + 0.5) * h) / 3, T - 0.06, h / 6 - 0.02, h / 6, -0.27, -0.25, Math.PI, Math.PI * 2, 8); });
+      q.box('#141211', x - h, x + h, T - 0.34, T, -0.28, -0.04);
+    } else {
+      const gate = i > 2;
+      q.flat('#17130f', x - h, x + h, -1, T, gate ? -0.95 : -0.5); for (const e of [-1, 1]) { const u = x + e * h; if (e < 0) q.quad(gate ? '#8f8a80' : wood, [u, -1, -0.3], [u, -1, -0.95], [u, T, -0.95], [u, T, -0.3], 0.8); else q.quad(gate ? '#8f8a80' : wood, [u, -1, -0.95], [u, -1, -0.3], [u, T, -0.3], [u, T, -0.95], 0.8); }
+      for (const e of [-1, 1]) { const a = x + e * h * 0.5, d = gate ? -0.94 : -0.49; panel(q, wood, a - h * 0.48, a + h * 0.48, 0.02, 2.5, d, 0.1, 0.05); if (!gate) q.pane({ x: a, w: h * 0.76, lo: 0.8, hi: 2.4 }, d + 0.01, wood, 1, 1, 0.05, '#33424a'); else panel(q, wood, a - h * 0.3, a + h * 0.3, 0.3, 1.1, d, 0.04, 0.03); q.ball(GOLD2, [x + e * 0.09, 1.05, d + 0.08], 0.035, 6); }
+      q.box(wood, x - h, x + h, 2.5, 2.62, gate ? -0.95 : -0.5, gate ? -0.85 : -0.4);
+    }
+  });
+  // name in gilded letters on the smooth band, medals at its ends
+  q.run([[0, 0], [L, 0]], [[0, 3.42], [0.08, 3.44], [0.08, 3.5], [0, 3.52]], wall);
+  sign(q, GOLD2, 'CH. DEMELS SÖHNE  K.K. HOF·ZUCKERBÄCKER', 8.1, 3.88, 0.33, 0.01, true);
+  for (const x of [0.45, 0.85, 1.25, 15.95, 16.4, 16.85]) { q.arc(GOLD2, x, 3.95, 0, 0.17, 0, 0.03, 0, Math.PI * 2, 14); q.arc('metal#a27a2c', x, 3.95, 0.09, 0.12, 0.03, 0.045, 0, Math.PI * 2, 12); }
+  q.box('#26315c', 17.55, 17.85, 3.86, 4.06, 0, 0.025); q.box('#e9e7e0', 16.75, 17.05, 3.52, 3.7, 0, 0.02);
+  // the awning is rolled up; its black fringe hangs in bunches from the arms
+  q.limb('#1a1817', [0.6, 3.5, 0.34], [15.4, 3.5, 0.34], 0.075, 0.075, 8); q.box('#d5d2c8', 0.55, 15.45, 3.56, 3.6, 0, 0.4, true);
+  for (const x of [1.0, 4.9, 11.1, 15.0]) { q.box('#1a1817', x - 0.03, x + 0.03, 3.3, 3.66, 0, 0.36, true); for (let k = 0; k < 5; k++) q.limb('#1a1817', [x - 0.12 + k * 0.06, 3.58, 0.38], [x - 0.13 + k * 0.066, 3.0 + (k % 2) * 0.1, 0.36], 0.036, 0.024, 5); }
+  // bushes in tubs on either side of the way in
+  for (const x of [4.75, 6.6, 11.4, 12.7]) { q.box('#22211f', x - 0.24, x + 0.24, 0, 0.52, 0.42, 0.9, true); bush(q, x, 0.86, 0.66, 0.36); }
+  p.add(q, x0, 0, 0);
+}
+
+// ---------------------------------------------------------------- ground floor of no. 16
+
+/** double eagle in gilded relief, h tall, over x */
+function eagle(p: Part, x: number, y: number, z: number, h: number): void {
+  const q = new Part();
+  q.ball(GOLD2, [0, 0.42, 0.03], [0.13, 0.24, 0.06], 8); for (const s of [-1, 1]) {
+    q.limb(GOLD2, [s * 0.04, 0.6, 0.04], [s * 0.12, 0.82, 0.05], 0.05, 0.035, 6); q.ball(GOLD2, [s * 0.15, 0.84, 0.05], [0.055, 0.045, 0.04], 6);
+    for (let i = 0; i < 5; i++) leaf(q, GOLD2, [s * 0.08, 0.56 - i * 0.03], [s * (0.44 - i * 0.05), 0.86 - i * 0.17], 0.12, 0.02, 0.05, s * 0.03, true);
+    q.limb(GOLD2, [s * 0.05, 0.26, 0.03], [s * 0.2, 0.08, 0.03], 0.035, 0.025, 5);
+  }
+  for (const a of [-0.1, 0, 0.1]) leaf(q, GOLD2, [0, 0.24], [a, 0.0], 0.1, 0.02, 0.04, 0, true);
+  q.lathe(GOLD2, [[0.07, 0.9], [0.1, 0.99], [0.03, 1.04], [0, 1.08]], 0, 0.04, 8);
+  p.add(q, x, y, z, 0, h);
+}
+
+/** Five shops and the arched gate between them, each in its own dress. 25.1 m wide, 4.3 m high. */
+export function ground16(p: Part, { x0 }: Place): void {
+  const q = new Part(), wall = '#d8d6cf', pale = '#c9bfb0', brown = 'sash#2d2724', bronze = 'metal#a9823e', black = 'marble#29282b', H = 4.32;
+  const gx = 11.95, R = 1.12, spring = 2.3;
+  const holes = [{ x: 2.85, w: 3.9, lo: -1, hi: 4.05 }, { x: 6.62, w: 2.3, lo: -1, hi: 4.12 }, { x: 9.05, w: 2.1, lo: -1, hi: 4.12 }, { x: gx, w: R * 2, lo: -1, hi: spring + R, arch: true }, { x: 16.4, w: 5.0, lo: -1, hi: 4.12 }, { x: 22.05, w: 5.7, lo: -1, hi: 4.28 }];
+  q.wall(wall, 0, 25.1, -1, H, holes, 0, 0.32);
+  const post = (m: Mat, x: number, w: number, y0: number, y1: number, z0: number, z1: number) => q.box(m, x - w / 2, x + w / 2, y0, y1, z0, z1, true);
+
+  // 1: pale slabs of stone, a brown board, two wide doors of glass, linen awning
+  q.box(pale, 0.02, 0.9, -1, H, 0, 0.1, true); q.box(pale, 4.8, 5.3, -1, H, 0, 0.1, true); q.box(pale, 0.9, 4.8, 4.05, H, 0, 0.1, true);
+  panel(q, '#d8cfc0', 0.82, 4.88, -1, 4.13, 0.06, 0.1, 0.09);
+  q.box(brown, 0.9, 4.8, 3.2, 4.05, -0.3, -0.02); sign(q, 'metal#c9b48a', 'LORO PIANA', 2.95, 3.52, 0.28, -0.02, true); q.ball('metal#c9b48a', [1.55, 3.66, 0], [0.13, 0.17, 0.03], 8);
+  show(q, 0.9, 4.8, 0.06, 3.2, -0.3, 1.1, 'dresses', 5, '#c8b79c', '#a58c6c'); for (const x of [0.96, 2.2, 3.55, 4.74]) post('sash#4a4036', x, 0.1, -1, 3.2, -0.32, -0.2); q.box('sash#4a4036', 0.9, 4.8, 2.62, 2.72, -0.32, -0.2); q.box('#9b9286', 0.9, 4.8, -1, 0.08, -0.32, 0.02);
+  for (const x of [2.72, 3.03]) q.limb('metal#b8b4a8', [x, 0.9, -0.15], [x, 1.9, -0.15], 0.018, 0.018, 6);
+
+  // 2: jeweller, green field in a frame of brass, ribbed copper hood
+  const jx = 6.62; q.box('sash#3a2c22', 5.47, 7.77, 2.5, 4.12, -0.12, -0.1); q.box('#48564c', jx - 0.92, jx + 0.92, 2.95, 3.98, -0.1, -0.02); panel(q, GOLD2, jx - 1.0, jx + 1.0, 2.88, 4.06, -0.1, 0.09, 0.16);
+  sign(q, 'metal#d8cda6', 'UHR·JUWELEN', jx, 3.68, 0.2, -0.02, true); sign(q, 'metal#d8cda6', 'AM', jx, 3.38, 0.18, -0.02, true); sign(q, 'metal#d8cda6', 'KOHLMARKT', jx, 3.06, 0.2, -0.02, true);
+  q.run(bow(jx, 2.4, 0.5, 14), [[-0.4, 2.52], [0, 2.52], [0.03, 2.56], [0, 2.62], [0.03, 2.67], [0, 2.73], [0.05, 2.78], [0.05, 2.84], [-0.5, 2.9]], 'metal#a8763c');
+  show(q, 5.6, 7.1, 0.85, 2.5, -0.1, 0.7, 'jewels', 8, '#5a4a52'); q.box('sash#3a2c22', 5.47, 7.12, -1, 0.85, -0.12, 0.0); q.flat('#1b1614', 7.12, 7.7, -1, 2.5, -0.6); for (const x of [5.55, 7.12, 7.72]) post('sash#3a2c22', x, 0.1, -1, 2.52, -0.12, 0.02);
+
+  // 3: optician, dark red wood, name in gold over a window with frames
+  const ox = 9.05, red = 'sash#46201f'; q.box(red, 8.0, 10.1, 2.95, 4.12, -0.12, 0.02); panel(q, red, 8.06, 10.04, 3.0, 4.06, 0.02, 0.07, 0.04); sign(q, GOLD2, 'PILLWEIN', ox, 3.5, 0.32, 0.02); sign(q, GOLD2, 'OPTIK', ox, 3.14, 0.2, 0.02);
+  show(q, 8.08, 9.25, 0.6, 2.95, -0.1, 0.6, 'glasses', 4, '#cfc4b0'); q.box(red, 8.0, 9.25, -1, 0.6, -0.12, 0.02); q.flat('#211a17', 9.3, 10.05, -1, 2.95, -0.55); q.pane({ x: 9.67, w: 0.68, lo: 0.3, hi: 2.4 }, -0.5, red, 1, 1, 0.08, '#33424a'); for (const x of [8.05, 9.29, 10.06]) post(red, x, 0.1, -1, 2.95, -0.12, 0.03); q.box('#27348c', 8.22, 8.86, 1.9, 2.72, 0.0, 0.03);
+
+  // the gate: rusticated jambs and wedges, iron leaves
+  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const w = i % 2 ? 0.5 : 0.66, y = -0.1 + i * 0.4, [a, b] = [gx + s * R, gx + s * (R + w)].sort((u, v) => u - v); bevel(q, wall, [[a, y + 0.015], [b, y + 0.015], [b, y + 0.385], [a, y + 0.385]], 0, 0.13, 0.03); }
+  voussoirs(q, wall, gx, spring, R, R + 0.56, 5, 0, 0.13); q.prism(wall, [[gx - 0.2, spring + R - 0.03], [gx + 0.2, spring + R - 0.03], [gx + 0.27, spring + R + 0.62], [gx - 0.27, spring + R + 0.62]], 0, 0.22);
+  q.flat('#171310', gx - R, gx + R, -1, spring + R, -1.2); q.curve(() => { for (let i = 0; i < 14; i++) { const at = (k: number, z: number): V3 => [gx + Math.cos((Math.PI * k) / 14) * R, spring + Math.sin((Math.PI * k) / 14) * R, z]; q.quad('#a9a499', at(i + 1, -1.2), at(i, -1.2), at(i, 0), at(i + 1, 0), 0.6); } }); for (const s of [-1, 1]) { const u = gx + s * R; if (s < 0) q.quad('#a9a499', [u, -1, 0], [u, -1, -1.2], [u, spring, -1.2], [u, spring, 0], 0.75); else q.quad('#a9a499', [u, -1, -1.2], [u, -1, 0], [u, spring, 0], [u, spring, -1.2], 0.75); }
+  q.detail(0.05, () => { for (let i = 0; i <= 14; i++) { const x = gx - R + (2 * R * i) / 14, h = spring + Math.sqrt(Math.max(0, R * R - (x - gx) ** 2)); q.box(IRON, x - 0.013, x + 0.013, 0, h, -0.5, -0.47); } for (let i = 0; i < 7; i++) for (const y of [1.0, 1.75]) q.arc(IRON, gx - R + (2 * R * (i + 0.5)) / 7, y, 0.1, 0.125, -0.5, -0.47, 0, Math.PI * 2, 10); });
+  for (const y of [0.1, 0.8, 1.98, spring]) q.box(IRON, gx - R, gx + R, y - 0.025, y + 0.025, -0.51, -0.46); q.box(IRON, gx - 0.035, gx + 0.035, 0, spring, -0.52, -0.45);
+  q.box('#26315c', gx + 1.32, gx + 1.6, 3.7, 3.9, 0, 0.025);
+
+  // 4: jeweller in bronze, black board, two windows under cream awnings
+  q.box(bronze, 13.9, 18.9, 3.12, 4.12, -0.12, 0.06); q.box('#151416', 14.2, 18.6, 3.32, 3.98, 0.06, 0.09); sign(q, '#ece8de', 'CHOPARD', 16.4, 3.5, 0.3, 0.09, true); panel(q, bronze, 14.12, 18.68, 3.24, 4.06, 0.06, 0.08, 0.06);
+  for (const [a, b, g] of [[14.1, 16.0, 'jewels'], [17.0, 18.75, 'jewels']] as Array<[number, number, Goods]>) { show(q, a, b, 0.8, 3.1, -0.1, 0.8, g, a, '#7a6a54'); q.box(bronze, a - 0.1, b + 0.1, -1, 0.8, -0.12, 0.06); panel(q, bronze, a + 0.1, b - 0.1, 0.08, 0.68, 0.06, 0.05, 0.03); }
+  for (const x of [14.0, 16.08, 16.92, 18.8]) post(bronze, x, 0.18, -1, 3.12, -0.12, 0.08); q.flat('#1d1815', 16.1, 16.9, -1, 3.1, -0.6); q.pane({ x: 16.5, w: 0.7, lo: 0.2, hi: 2.4 }, -0.55, bronze, 1, 1, 0.08, '#33424a');
+
+  // 5: the bookseller's portal of black marble
+  const [a, b] = [19.2, 24.9], c = (a + b) / 2; q.box(black, a, b, 3.02, 4.28, -0.12, 0.16, true); for (const [u, v] of [[a, a + 0.42], [b - 0.42, b], [20.75, 21.0], [23.1, 23.35]]) q.box(black, u, v, -1, 3.02, -0.3, 0.16, true);
+  q.run([[a, 0.16], [b, 0.16]], [[0, 4.26], [0.05, 4.28], [0.12, 4.36], [0.16, 4.44], [0.16, 4.52], [-0.16, 4.56]], GOLD2); q.detail(0.08, () => { for (let i = 0; i < 27; i++) q.box('metal#a27a2c', a + 0.12 + i * 0.208, a + 0.2 + i * 0.208, 4.33, 4.4, 0.24, 0.31); });
+  sign(q, GOLD2, 'MANZ', c, 3.32, 0.66, 0.16); for (const x of [a + 0.62, b - 0.62]) eagle(q, x, 3.2, 0.16, 0.92);
+  // band of lit glass in small panes with the firm's lines on it
+  for (const [u, v, lines] of [[a + 0.42, 20.75, ['LIBRAIRIE']], [21.0, 23.1, ['MANZSCHE', 'VERLAGS- U. UNIVERSITÄTS', 'BUCHHANDLUNG']], [23.35, b - 0.42, ['BOOKSELLER']]] as Array<[number, number, string[]]>) {
+    q.box('glow#dda257', u, v, 2.3, 3.02, -0.14, -0.1); const n = Math.round((v - u) / 0.3); q.detail(0.03, () => { for (let i = 0; i <= n; i++) q.box('#2a1c14', u + ((v - u) * i) / n - 0.012, u + ((v - u) * i) / n + 0.012, 2.3, 3.02, -0.1, -0.085); for (let i = 0; i <= 4; i++) q.box('#2a1c14', u, v, 2.29 + i * 0.18, 2.31 + i * 0.18, -0.1, -0.085); });
+    lines.forEach((t, i) => sign(q, '#24130c', t, (u + v) / 2, 2.79 - i * 0.18 - (lines.length < 2 ? 0.18 : 0), lines.length < 2 ? 0.12 : 0.1, -0.082));
+  }
+  show(q, a + 0.42, 20.75, 0.6, 2.28, -0.14, 0.75, 'books', 2, '#7b5a42'); show(q, 23.35, b - 0.42, 0.6, 2.28, -0.14, 0.75, 'books', 7, '#7b5a42'); for (const [u, v] of [[a + 0.42, 20.75], [23.35, b - 0.42]]) q.box(black, u, v, -1, 0.6, -0.3, 0.02);
+  show(q, 21.0, 23.1, 0.02, 2.28, -0.75, 1.2, 'books', 12, '#8a6a4c', '#4c3a2e'); for (const x of [21.05, 22.05, 23.05]) q.box('sash#3a2016', x - 0.05, x + 0.05, 0, 2.28, -0.75, -0.66); for (const u of [21.0, 23.1]) { if (u < 22) q.quad(black, [u, -1, 0], [u, -1, -0.75], [u, 2.28, -0.75], [u, 2.28, 0], 0.8); else q.quad(black, [u, -1, -0.75], [u, -1, 0], [u, 2.28, 0], [u, 2.28, -0.75], 0.8); }
+  p.add(q, x0, 0, 0);
+}
+
+/** the optician's blue spectacles, hanging from a gilded bar over the street. y: the bar */
+export function spectacles16(p: Part, { x0, y }: Place): void {
+  const q = new Part(), blue = '#27348c';
+  q.limb(GOLD2, [0, 0, 0], [1.95, 0, 0], 0.03, 0.03, 7); q.ball(GOLD2, [1.98, 0, 0], 0.06, 8); q.limb(IRON, [0.0, 0.5, 0], [1.2, 0.02, 0], 0.012, 0.012, 4);
+  for (const x of [0.72, 1.5]) { q.limb(IRON, [x, 0, 0], [x, -0.14, 0], 0.012, 0.012, 4); for (const s of [0, Math.PI]) { const t = new Part(); t.arc(blue, s ? -x : x, -0.46, 0.25, 0.33, 0, 0.045, 0, Math.PI * 2, 24); q.add(t, 0, 0, 0, s); } }
+  for (const s of [0, Math.PI]) { const t = new Part(); t.arc(blue, s ? -1.11 : 1.11, -0.44, 0.07, 0.13, 0, 0.045, 0, Math.PI, 10); q.add(t, 0, 0, 0, s); }
+  p.add(q, x0, y, 0.1, -Math.PI / 2);
+}
+
+// ---------------------------------------------------------------- ground floor of no. 2
+
+/** Front of black glass and granite under the gilded storey. 8.97 m wide, 4.2 m high. */
+export function ground2(p: Part, { x0 }: Place): void {
+  const q = new Part(), L = 8.97, black = 'sash#17181a', T = 3.0, open: Pt2[] = [[0.55, 1.75], [1.75, 2.95], [2.95, 4.65], [4.65, 5.9], [5.9, 7.1]];
+  q.wall('#1b1c1f', 0, L, -1, 4.22, [{ x: 3.825, w: 6.55, lo: -1, hi: T }], 0, 0.16);
+  q.box(black, 0, L, T + 0.06, 4.16, 0, 0.07); q.box('metal#3a3c40', 0, L, 4.12, 4.2, 0, 0.14); q.box('metal#3a3c40', 0, L, T, T + 0.06, 0, 0.11);
+  sign(q, 'metal#cfd0cc', 'BURBERRY', 3.9, 3.42, 0.42, 0.07, true);
+  open.forEach(([a, b], i) => {
+    show(q, a, b, i === 2 ? 0.01 : 0.12, T, i === 2 ? -1.0 : -0.16, i === 2 ? 1.6 : 1.1, i === 2 ? 'bags' : 'dresses', i + 21, i % 2 ? '#c9b48e' : '#b9b2a4', '#7d7468');
+    if (i === 2) { q.quad(black, [a, -1, 0], [a, -1, -1], [a, T, -1], [a, T, 0], 0.9); q.quad(black, [b, -1, -1], [b, -1, 0], [b, T, 0], [b, T, -1], 0.9); q.quad('#d8d2c4', [a, T, -1], [b, T, -1], [b, T, 0], [a, T, 0], 0.8); q.quad('#8a8478', [a, 0.01, 0], [b, 0.01, 0], [b, 0.01, -1], [a, 0.01, -1]); }
+  });
+  for (const x of [0.52, 1.75, 2.95, 4.65, 5.9, 7.12]) q.box(black, x - 0.05, x + 0.05, -1, T, -0.18, 0.05, true);
+  q.box(black, 0.5, 2.95, 2.42, 2.5, -0.16, 0.02); q.box(black, 4.65, 7.1, 2.42, 2.5, -0.16, 0.02); q.box(black, 0.5, 2.95, -1, 0.12, -0.16, 0.03); q.box(black, 4.65, 7.1, -1, 0.12, -0.16, 0.03);
+  // narrow show case at the right, granite at the left
+  q.box(black, 7.3, 8.85, -1, 0.35, 0, 0.12, true); panel(q, 'metal#3a3c40', 7.3, 8.85, 0.35, 2.95, 0, 0.09, 0.12); q.box('lamp#b9ab96', 7.4, 8.75, 0.45, 2.85, 0, 0.03); dummy(q, 8.05, 0.5, 0.06, 2.0, -0.4, '#a8845a', '#a8845a');
+  p.add(q, x0, 0, 0);
 }
