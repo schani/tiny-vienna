@@ -127,7 +127,9 @@ ${SKY_NOISE}${LAWN}`)
   vTip = step( 0.0, position.y );
   // from afar nobody sees between them
   vColor.rgb *= 1.0 + 1.4 * ( 1.0 - vTip ) * smoothstep( 5.0, 13.0, distance( aAt, cameraPosition ) );
-  vColor.rgb = mix( vColor.rgb, vec3( 0.42, 0.37, 0.2 ) * ( 0.7 + 0.5 * aHow.z ), smoothstep( 1.0 - uLook.z, 1.15 - uLook.z, fract( aHow.z * 13.0 + position.x * 9.0 ) ) );`)
+  vColor.rgb = mix( vColor.rgb, vec3( 0.42, 0.37, 0.2 ) * ( 0.7 + 0.5 * aHow.z ), smoothstep( 1.0 - uLook.z, 1.15 - uLook.z, fract( aHow.z * 13.0 + position.x * 9.0 ) ) );
+  // as dark as the lawn they stand on, see shading.ts
+  vColor.rgb *= 0.7;`)
       .replace('#include <begin_vertex>', `
   float tAway = distance( aAt, cameraPosition ), tSize = aHow.y * uRing.w * ( 1.0 - smoothstep( uRing.z - 8.0, uRing.z, distance( aAt.xz, uRing.xy ) ) );
   // snow hides what is mown and leaves the tips of the rest

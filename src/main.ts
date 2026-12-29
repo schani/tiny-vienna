@@ -852,7 +852,7 @@ async function init() {
     }
     return best;
   };
-  const outside = () => ({ sun: atmosphere.light, sunLight: G.gSunLight.value.clone().multiplyScalar(1 / atmosphere.glare), zenith: G.gZenith.value, horizon: G.gHorizon.value, night: atmosphere.look.night, time: atmosphere.time });
+  const outside = () => ({ sun: atmosphere.light, sunLight: atmosphere.churchSun, zenith: atmosphere.look.churchZenith, horizon: atmosphere.look.churchHorizon, night: atmosphere.look.night, time: atmosphere.time });
   let cutOnMap = false;
   const setWalk = (on: boolean, x = controller.view.x, z = controller.view.z, azimuth = controller.view.azimuth) => {
     if (on === walk.on) return;
@@ -879,8 +879,6 @@ async function init() {
       indoors.update(null, outside(), 0);
       facade.update(null);
       peopleFrom(null);
-      G.gLift.value = 0;
-      pipeline.setEyes(1, 0);
       thrift = 0;
       fit();
       controller.asleep = false;
@@ -1092,12 +1090,11 @@ async function init() {
     facade.update(camera.position);
     // by day eyes get used to the shade of a narrow street, and faster to the light at its end
     if (frameCount % 5 === 0 && !indoors.within) pipeline.measure();
-    const shade = pipeline.brightness ? THREE.MathUtils.clamp((SHADE / pipeline.brightness) ** 0.6, 1, 2) : 1;
+    const shade = pipeline.brightness ? THREE.MathUtils.clamp((SHADE / pipeline.brightness) ** 0.6, 1, 1.25) : 1;
     const used = THREE.MathUtils.lerp(shade, 1, Math.max(atmosphere.look.night, indoors.within));
     eyes *= (used / eyes) ** (1 - Math.exp(-dt * (used > eyes ? 1.6 : 3)));
     mow(indoors.within ? null : { x: at.x, z: at.z, ahead: [-e[8] / flat, -e[10] / flat], pixel: [0, (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / pipeline.grid.h], high: 1 });
-    G.gLift.value = 1;
-    pipeline.setEyes(indoors.exposure * eyes * THREE.MathUtils.lerp(atmosphere.glare ** -0.4 * THREE.MathUtils.lerp(atmosphere.foot.eyes, 1, atmosphere.look.night), 1, indoors.within), indoors.within);
+    pipeline.setEyes(indoors.exposure * eyes * dark(), indoors.within);
     pipeline.render((target) => painter.walk(target, camera, atmosphere.look.night, indoors, facade, atmosphere.look.windows));
     air.density = clear;
     G.gMist.value.x = over;
@@ -1105,8 +1102,10 @@ async function init() {
     if (frameCount % 15 === 0) streetSign.textContent = indoors.holds(camera.position) ? 'Stephansdom' : streetName(at.x, at.z);
   };
   /** brightness of a view that needs no getting used to */
-  const SHADE = 0.12;
+  const SHADE = 0.15;
   let eyes = 1;
+  /** by night both views are taken with the lens open wider */
+  const dark = () => 1 + 0.35 * atmosphere.look.night;
   /** `open`: it can be used; `ready`: all in view is there as well */
   const settled = () => {
     if (++frameCount === 3) {
@@ -1162,6 +1161,7 @@ async function init() {
     rideView.zoom = v.zoom;
     mow(v.zoom > 14 ? { x: v.x, z: v.z, pixel: [660 / v.zoom / pipeline.grid.h, 0], high: THREE.MathUtils.smoothstep(v.zoom, 14, 22) } : null);
     painter.advance(gap);
+    pipeline.setEyes(dark(), 0);
     pipeline.setView(v.zoom, v.elevation, 660 / v.zoom, { x: v.x * Math.cos(v.azimuth) - v.z * Math.sin(v.azimuth), y: (-v.x * Math.sin(v.azimuth) - v.z * Math.cos(v.azimuth)) * Math.sin(v.elevation) }, atmosphere.time, controller.camera);
     pipeline.render((target) => painter.draw(target, controller.camera));
     satellite.update(controller.camera, Number(mix.value) / 100, v.y);
