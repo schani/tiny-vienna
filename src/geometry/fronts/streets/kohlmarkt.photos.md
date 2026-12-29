@@ -4,6 +4,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 
 | Photograph | By | Licence |
 | --- | --- | --- |
+| [Groszesmichaelerhausvomplatzaus.jpg](https://commons.wikimedia.org/wiki/File:Groszesmichaelerhausvomplatzaus.jpg) | Clemens | CC BY-SA 3.0 at |
 | [Haus-Kohlmarkt 2-01.jpg](https://commons.wikimedia.org/wiki/File:Haus-Kohlmarkt_2-01.jpg) | Priwo | Public domain |
 | [Haus-Kohlmarkt 3-01.jpg](https://commons.wikimedia.org/wiki/File:Haus-Kohlmarkt_3-01.jpg) | Priwo | Public domain |
 | [Haus-Kohlmarkt 5-01.jpg](https://commons.wikimedia.org/wiki/File:Haus-Kohlmarkt_5-01.jpg) | Priwo | Public domain |
@@ -20,12 +21,19 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Kohlmarkt 5.jpg](https://commons.wikimedia.org/wiki/File:Kohlmarkt_5.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
 | [Kohlmarkt 8-10 Gesamt.jpg](https://commons.wikimedia.org/wiki/File:Kohlmarkt_8-10_Gesamt.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Kohlmarkt 8-10.jpg](https://commons.wikimedia.org/wiki/File:Kohlmarkt_8-10.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
+| [Kohlmarkt 9-IMG 2796.JPG](https://commons.wikimedia.org/wiki/File:Kohlmarkt_9-IMG_2796.JPG) | PictureObelix (talk) | CC BY 3.0 |
+| [Vienna buildings 101.JPG](https://commons.wikimedia.org/wiki/File:Vienna_buildings_101.JPG) | Хомелка | CC BY-SA 3.0 |
+| [Vienna buildings 103.JPG](https://commons.wikimedia.org/wiki/File:Vienna_buildings_103.JPG) | Хомелка | CC BY-SA 3.0 |
 | [Vienna buildings 106.JPG](https://commons.wikimedia.org/wiki/File:Vienna_buildings_106.JPG) | Хомелка | CC BY-SA 3.0 |
 | [Vienna buildings 107.JPG](https://commons.wikimedia.org/wiki/File:Vienna_buildings_107.JPG) | Хомелка | CC BY-SA 3.0 |
 | [Vienna buildings 97.JPG](https://commons.wikimedia.org/wiki/File:Vienna_buildings_97.JPG) | Хомелка | CC BY-SA 3.0 |
 | [Vienna buildings 99.JPG](https://commons.wikimedia.org/wiki/File:Vienna_buildings_99.JPG) | Хомелка | CC BY-SA 3.0 |
+| [Vienna, Austria (38308253026).jpg](https://commons.wikimedia.org/wiki/File:Vienna,_Austria_(38308253026).jpg) | Pedro Szekely from Los Angeles, USA | CC BY-SA 2.0 |
+| [Wien - Artaria-Haus (42807076640).jpg](https://commons.wikimedia.org/wiki/File:Wien_-_Artaria-Haus_(42807076640).jpg) | Fred Romero from Paris, France | CC BY 2.0 |
 | [Wien - Kohlmarkt (42807077550).jpg](https://commons.wikimedia.org/wiki/File:Wien_-_Kohlmarkt_(42807077550).jpg) | Fred Romero from Paris, France | CC BY 2.0 |
 | [Wien - Kohlmarkt (43898350744).jpg](https://commons.wikimedia.org/wiki/File:Wien_-_Kohlmarkt_(43898350744).jpg) | Fred Romero from Paris, France | CC BY 2.0 |
 | [Wien - Kohlmarkt - View SW towards Hofburg.jpg](https://commons.wikimedia.org/wiki/File:Wien_-_Kohlmarkt_-_View_SW_towards_Hofburg.jpg) | Txllxt TxllxT | CC BY-SA 4.0 |
 | [Wien 01 Kohlmarkt a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Kohlmarkt_a.jpg) | Gugerell | CC0 |
+| [Wien, Kohlmarkt 11-20160621-001.jpg](https://commons.wikimedia.org/wiki/File:Wien,_Kohlmarkt_11-20160621-001.jpg) | Tilman2007 | CC BY-SA 4.0 |
+| [Wien-Kohlmarkt-12-Nr 4-Chegini-2009-gje.jpg](https://commons.wikimedia.org/wiki/File:Wien-Kohlmarkt-12-Nr_4-Chegini-2009-gje.jpg) | Gerd Eichmann | CC BY-SA 4.0 |
 | [Panoramax 1b905ece-4e5f-4736-9aae-cadf55b64538](https://api.panoramax.xyz/?pic=1b905ece-4e5f-4736-9aae-cadf55b64538) | the contributor named on the page | CC BY-SA 4.0 |

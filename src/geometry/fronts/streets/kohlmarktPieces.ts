@@ -666,3 +666,155 @@ export function pair8(p: Part, { x0, y, m }: Place): void {
   });
 }
 
+
+// ---------------------------------------------------------------- no. 7
+
+/** long balcony over the gate: slab on two pairs of stacked scrolls, dense black rail, boxes of red geraniums on its hand rail */
+export function balcony7(p: Part, { x0: x, y, m }: Place): void {
+  const half = 4.1, d = 1.4, path: Pt2[] = [[x - half, 0], [x - half, d], [x + half, d], [x + half, 0]];
+  p.run(path, [[-0.5, y - 0.36], [-0.14, y - 0.36], [-0.12, y - 0.26], [0, y - 0.2], [0.02, y - 0.06], [0.1, y], [0.1, y + 0.05], [-0.2, y + 0.07]], m);
+  p.quad(m, [x - half, y - 0.36, 0], [x + half, y - 0.36, 0], [x + half, y - 0.36, d], [x - half, y - 0.36, d], 0.7);
+  p.quad(m, [x - half, y + 0.05, d], [x + half, y + 0.05, d], [x + half, y + 0.05, 0], [x - half, y + 0.05, 0]);
+  for (const s of [-1, 1]) for (const k of [2.35, 3.35]) {
+    const c = x + s * k;
+    scroll(p, m, c, y - 1.35, y - 0.36, 0, d * 0.92, 0.36);
+    scroll(p, m, c, y - 2.0, y - 1.05, 0, d * 0.5, 0.3);
+    p.box(m, c - 0.23, c + 0.23, y - 0.46, y - 0.36, 0, d * 0.96);
+    p.detail(0.1, () => { palmette(p, m, c, y - 1.0, d * 0.62, 0.34, 0.4, 0.1, 5); for (const e of [-1, 1]) volute(p, m, c + e * 0.2, y - 0.72, d * 0.6, 0.2, e as 1 | -1, 0.05); });
+  }
+  const box = 'iron#23302b', green = '#4d5f3c';
+  const side = (a: Pt2, b: Pt2) => p.on(a, b, (q, l) => {
+    q.railing(IRON, 0, l, y + 0.05, 1.05, -0.08, 0.085, 0.035);
+    q.box(box, -0.04, l + 0.04, y + 1.05, y + 1.33, -0.12, 0.12, true);
+    // leaves spill over the front, blossoms stand on top
+    const n = Math.max(2, Math.round(l / 0.42));
+    for (let i = 0; i < n; i++) {
+      const c = ((i + 0.5) * l) / n, r = (k: number) => { const v = Math.sin((i + 1) * 12.9 + k * 78.2 + l) * 43758.5; return v - Math.floor(v); };
+      stamp(q, `leaves7 ${i % 3}`, c, y + 1.4 + r(1) * 0.05, 0.02, (t) => { for (let j = 0; j < 26; j++) { const u = (k: number) => { const v = Math.sin((j + 1) * 7.7 + k * 31.1 + (i % 3) * 5.3) * 9871.3; return v - Math.floor(v); }; const [a, b, e, w] = [(u(1) - 0.5) * 0.56, (u(2) - 0.55) * 0.34, (u(3) - 0.4) * 0.34, 0.05 + 0.04 * u(4)]; const g: V3[] = [[a - w, b - w * 0.4, e], [a + w * 0.2, b - w, e + w * 0.6], [a + w, b + w * 0.5, e], [a - w * 0.2, b + w, e - w * 0.5]]; t.quad(green, g[0], g[1], g[2], g[3], 0.75 + 0.4 * u(5)); t.quad(green, g[3], g[2], g[1], g[0], 0.75 + 0.4 * u(5)); } });
+      q.detail(0.05, () => { for (let j = 0; j < 3; j++) if (r(j + 3) > 0.25) q.ball('#a8272b', [c + (r(j + 6) - 0.5) * 0.36, y + 1.52 + r(j + 9) * 0.12, 0.02 + (r(j + 12) - 0.35) * 0.22], [0.055, 0.045, 0.055], 5); });
+    }
+  });
+  for (const [a, b] of [[path[0], path[1]], [path[1], path[2]], [path[2], path[3]]]) side(a, b);
+}
+
+/** the end wall beside no. 9: pale field with a chain of drawn circles */
+export function circles7(p: Part, { m }: Place): void {
+  p.flat(m, 0.95, 2.66, 5.2, 25.3, 0.012);
+  p.detail(0.03, () => { for (let i = 0; i < 10; i++) { const y = 6.6 + i * 1.95; p.arc('#b59f80', 1.8, y, 0.66, 0.7, 0.01, 0.022, 0, Math.PI * 2, 30); if (i < 9) p.box('#b59f80', 1.78, 1.82, y + 0.7, y + 1.25, 0.01, 0.02); } });
+}
+
+// ---------------------------------------------------------------- no. 9, house of the map publishers Artaria
+
+const BROWN = '#75665d', WOOD = 'sash#5c4034', ROSE = '#b39488';
+/** window that stands out with slanting sides under a hood of the same plan; panes small above, tall below */
+const bay9 = (h: number) => (p: Part, { x0, y, m }: Place): void => stamp(p, `bay9 ${h}${m}`, x0, y, 0, (q) => {
+  const [a, b, d] = [1.08, 0.74, 0.34], cut = h * 0.56, path: Pt2[] = [[-a, 0], [-b, d], [b, d], [a, 0]], hood: Pt2[] = [[-a - 0.12, 0], [-b - 0.05, d + 0.02], [b + 0.05, d + 0.02], [a + 0.12, 0]];
+  for (let i = 0; i < 3; i++) q.on(path[i], path[i + 1], (t, l) => {
+    const n = i === 1 ? 3 : 1;
+    t.flat(WOOD, 0, l, 0, h, -0.03);
+    for (let k = 0; k < n; k++) {
+      const [u, v] = [(k * l) / n + 0.05, ((k + 1) * l) / n - 0.05], c = (u + v) / 2;
+      t.pane({ x: c, w: v - u, lo: 0.06, hi: cut - 0.03 }, 0.0, k % 2 ? 'sash#d9d6cc' : 'sash#d3d0c6', 1, 0, 0.045, GLASS9);
+      t.pane({ x: c, w: v - u, lo: cut + 0.05, hi: h - 0.05 }, 0.0, WOOD, i === 1 ? 3 : 2, 4, 0.028, GLASS9);
+      for (const x of [u - 0.05, v]) t.box(WOOD, x, x + 0.05, 0, h, 0, 0.05);
+    }
+    t.box(WOOD, 0, l, cut - 0.03, cut + 0.05, 0, 0.06); t.box(WOOD, 0, l, 0, 0.06, 0, 0.06); t.box(WOOD, 0, l, h - 0.05, h, 0, 0.06);
+  });
+  // stone jambs, sill and hood
+  for (const s of [-1, 1]) q.box(m, s * (a + 0.09) - 0.09, s * (a + 0.09) + 0.09, -0.05, h + 0.05, 0, 0.1);
+  q.run(path, [[-0.3, -0.14], [0.02, -0.12], [0.07, -0.05], [0.07, 0], [-0.3, 0.02]], m);
+  q.run(hood, [[-0.4, h], [0.02, h], [0.04, h + 0.1], [0.1, h + 0.15], [0.12, h + 0.26], [0.2, h + 0.31], [0.2, h + 0.36], [-0.44, h + 0.46]], m);
+});
+const GLASS9 = '#3a464c';
+export const bays9 = [bay9(2.75), bay9(2.7), bay9(2.5), bay9(2.35)];
+
+/** slabs of marble held by bolts, with strips of red marble, beside the windows of the first storey */
+export function bolts9(p: Part, { m }: Place): void {
+  const W = 14.7, X = [0.183, 0.487, 0.8].map((t) => t * W), gaps: Pt2[] = [[0.1, X[0] - 1.3], [X[0] + 1.3, X[1] - 1.3], [X[1] + 1.3, X[2] - 1.3], [X[2] + 1.3, W - 0.1]];
+  for (const [a, b] of gaps) {
+    p.box(m, a, b, 9.42, 9.54, 0, 0.07);
+    const n = Math.max(1, Math.round((b - a) / 0.95));
+    for (let i = 0; i < n; i++) {
+      const [u, v] = [a + ((b - a) * i) / n, a + ((b - a) * (i + 1)) / n];
+      if (i) p.flat(ROSE, u - 0.09, u + 0.09, 7.25, 9.42, 0.012);
+      p.detail(0.05, () => { for (const x of [u + 0.26, v - 0.26]) for (const y of [7.6, 9.1]) p.ball('iron#3a3835', [x, y, 0.02], 0.04, 6); });
+    }
+  }
+}
+
+/** nude man of red marble to the hips, growing out of a rough block; s: the side to which he turns his head */
+function man9(p: Part, x: number, y: number, z: number, s: 1 | -1): void {
+  const q = new Part(), m = ROSE;
+  // unit: 1 = hips to the crown
+  q.curve(() => {
+    q.ball(m, [0, 0.12, 0], [0.17, 0.16, 0.12], 12);
+    q.ball(m, [0, 0.32, 0.01], [0.155, 0.17, 0.11], 12);
+    q.ball(m, [0, 0.5, 0.0], [0.21, 0.17, 0.125], 14);
+    for (const e of [-1, 1]) {
+      q.ball(m, [e * 0.085, 0.545, 0.085], [0.09, 0.065, 0.05], 10);
+      q.ball(m, [e * 0.225, 0.6, 0], [0.075, 0.075, 0.07], 10);
+      q.limb(m, [e * 0.24, 0.6, 0], [e * 0.29, 0.34, 0.02], 0.062, 0.05, 9);
+      q.limb(m, [e * 0.29, 0.34, 0.02], [e * 0.25, 0.08, 0.1], 0.05, 0.036, 9);
+      q.ball(m, [e * 0.245, 0.04, 0.115], [0.036, 0.055, 0.036], 8);
+      for (let k = 0; k < 3; k++) q.ball(m, [e * 0.042, 0.41 - k * 0.075, 0.1 - k * 0.004], [0.038, 0.032, 0.022], 7);
+      q.limb(m, [e * 0.02, 0.63, 0.06], [e * 0.2, 0.655, 0.03], 0.018, 0.02, 6);
+    }
+    q.limb(m, [0, 0.62, 0], [s * 0.01, 0.76, 0.02], 0.065, 0.055, 10);
+    q.ball(m, [s * 0.02, 0.86, 0.03], [0.072, 0.1, 0.085], 12);
+    q.ball(m, [s * 0.02, 0.905, 0.015], [0.08, 0.072, 0.09], 12);
+    q.limb(m, [s * 0.035, 0.88, 0.105], [s * 0.04, 0.845, 0.125], 0.012, 0.02, 5);
+  });
+  for (const e of [-1, 1]) q.box(m, s * 0.045 + e * 0.03 - 0.02, s * 0.045 + e * 0.03 + 0.02, 0.885, 0.897, 0.08, 0.108);
+  // unhewn stone
+  for (let i = 0; i < 16; i++) { const u = (k: number) => { const v = Math.sin((i + 1) * 9.17 + k * 41.3) * 7919.7; return v - Math.floor(v); }; q.ball(m, [(u(1) - 0.5) * 0.36, -0.2 + u(2) * 0.24, 0.02 + u(3) * 0.03], [0.1 + u(4) * 0.05, 0.08 + u(5) * 0.05, 0.08], 5); }
+  p.add(q, x, y, z, 0, 1.55);
+}
+
+/** portal zone: piers of red marble, wide windows of small rooms between, dark beam with gilded blocks, two men at the ends */
+export function portal9(p: Part, _: Place): void {
+  const W = 14.7, y0 = 3.6, y1 = 5.9, open: Pt2[] = [[0.95, 4.05], [4.9, 9.75], [10.6, 13.75]];
+  for (const [a, b] of open) {
+    p.flat(WOOD, a, b, y0, y1, 0.02);
+    const n = Math.round((b - a) / 1.15), w = (b - a) / n;
+    for (let i = 0; i < n; i++) for (const [lo, hi] of [[y0 + 0.08, 4.62], [4.72, y1 - 0.06]]) p.pane({ x: a + (i + 0.5) * w, w: w - 0.1, lo, hi }, 0.03, WOOD, 1, 0, 0.05, GLASS9);
+    p.box(WOOD, a, b, 4.6, 4.74, 0, 0.12);
+    for (let i = 0; i <= n; i++) p.box(WOOD, a + i * w - 0.05, a + i * w + 0.05, y0, y1, 0, 0.09);
+  }
+  const piers: Pt2[] = [[0, 0.95], [4.05, 4.9], [9.75, 10.6], [13.75, W]];
+  for (const [a, b] of piers) { p.box(ROSE, a, b, 0.05, y1 - 0.12, 0, 0.3); p.box(ROSE, a - 0.03, b + 0.03, y1 - 0.12, y1, 0, 0.35); }
+  man9(p, 0.48, 4.2, 0.36, 1); man9(p, W - 0.48, 4.2, 0.36, -1);
+  p.box('iron#3b322d', 0, W, y1, y1 + 0.42, 0, 0.22);
+  for (const [a, b] of piers) for (let i = 0; i < 6; i++) { const x = a + 0.1 + ((b - a - 0.2) * (i + 0.5)) / 6; stamp(p, 'gold9', x, y1 + 0.13, 0.22, (q) => { q.box(GILT, -0.05, 0.05, 0, 0.1, 0, 0.09); q.box(GILT, -0.05, 0.05, 0.13, 0.23, 0, 0.12); }); }
+  p.detail(0.08, () => { for (const [a, b] of open) for (const t of [0.25, 0.5, 0.75]) p.box(GILT, a + (b - a) * t - 0.05, a + (b - a) * t + 0.05, y1 + 0.16, y1 + 0.26, 0.22, 0.25); });
+}
+
+/** far eave: sloping soffit in painted coffers between dark ribs, gilded balls, knobs along the edge, wrought scrolls at both ends */
+export function eave9(p: Part, { y, m }: Place): void {
+  const W = 14.7, d = 1.95, [a, b] = [0.12, W - 0.12], lift = 0.75, n = 12, step = (b - a - 1.3) / n, cream = '#cfc7b2', ochre = '#b3a07a';
+  const at = (x: number, t: number, e = 0): V3 => [x, y + lift * t - e, 0.03 + (d - 0.03) * t];
+  // soffit, its ends slanting in toward the wall
+  const [f, g] = [a + 0.65, b - 0.65];
+  p.quad(cream, at(a, 0), at(b, 0), at(g, 1), at(f, 1), 0.92);
+  for (let i = 0; i <= n; i++) { const x = f + i * step; const [u, v] = [at(x, 0.02, 0.0), at(x, 1, 0.0)]; for (const o of [-1, 1]) p.quad(WOOD, ...(o < 0 ? [[x - 0.045, u[1] - 0.12, u[2]], [x - 0.045, v[1] - 0.12, v[2]], [x - 0.045, v[1], v[2]], [x - 0.045, u[1], u[2]]] : [[x + 0.045, v[1] - 0.12, v[2]], [x + 0.045, u[1] - 0.12, u[2]], [x + 0.045, u[1], u[2]], [x + 0.045, v[1], v[2]]]) as [V3, V3, V3, V3]); p.quad(WOOD, [x - 0.045, u[1] - 0.12, u[2]], [x + 0.045, u[1] - 0.12, u[2]], [x + 0.045, v[1] - 0.12, v[2]], [x - 0.045, v[1] - 0.12, v[2]]); }
+  p.detail(0.06, () => {
+    for (let i = 0; i < n; i++) {
+      const x = f + (i + 0.5) * step, r = (x0: number, x1: number, t0: number, t1: number) => p.quad(ochre, at(x0, t0, 0.012), at(x1, t0, 0.012), at(x1, t1, 0.012), at(x0, t1, 0.012));
+      for (const [w, t0, t1, e] of [[0.36, 0.12, 0.88, 0.02], [0.2, 0.34, 0.66, 0.02]]) { r(x - w, x + w, t0, t0 + e); r(x - w, x + w, t1 - e, t1); r(x - w, x - w + 0.03, t0, t1); r(x + w - 0.03, x + w, t0, t1); }
+      if (i % 2) { const c = at(x, 0.5, 0.13); p.ball(GILT, c, 0.11, 9); }
+    }
+  });
+  // edge, roof of sheet metal, ornament of rings under the soffit
+  const edge: Pt2[] = [[a, 0], [f, d], [g, d], [b, 0]];
+  p.run(edge, [[-0.04, y + lift - 0.14], [0.04, y + lift - 0.12], [0.04, y + lift - 0.02], [0.12, y + lift + 0.05], [0.12, y + lift + 0.12], [-0.1, y + lift + 0.14]], WOOD);
+  p.quad(SHEET, [f, y + lift + 0.13, d], [g, y + lift + 0.13, d], [b, y + lift + 0.5, -0.1], [a, y + lift + 0.5, -0.1]);
+  for (const [u, v] of [[edge[0], edge[1]], [edge[2], edge[3]]]) { const [l, r] = [u, v]; p.quad(WOOD, [l[0], y + (l[1] ? lift : 0), l[1]], [r[0], y + (r[1] ? lift : 0), r[1]], [r[0], y + lift + (r[1] ? 0.13 : 0.5), r[1]], [l[0], y + lift + (l[1] ? 0.13 : 0.5), l[1]]); }
+  for (let i = 0; i <= n; i += 2) stamp(p, 'knob9', f + i * step, y + lift + 0.1, d + 0.06, (q) => { q.ball('#7a3f33', [0, 0.1, 0], [0.09, 0.12, 0.09], 8); q.box(WOOD, -0.05, 0.05, -0.12, 0.02, -0.04, 0.06); });
+  p.box(WOOD, a, b, y - 0.1, y, 0, 0.1); p.box(m, a, b, y - 0.42, y - 0.36, 0, 0.05);
+  p.detail(0.08, () => { for (let i = 0; i < 46; i++) p.arc('iron#5a4a42', a + ((i + 0.5) * (b - a)) / 46, y - 0.23, 0.085, 0.125, 0, 0.04, 0, Math.PI * 2, 10); });
+  for (const s of [0, 1]) p.detail(0.1, () => { const x = s ? b - 0.02 : a + 0.02, q = new Part(); for (const [v, z, r, o] of [[0.0, 0.42, 0.3, 1], [-0.62, 0.3, 0.24, -1], [-1.12, 0.2, 0.16, 1]] as Array<[number, number, number, 1 | -1]>) volute(q, '#6d3a30', z, y + v - 0.3, 0, r, o, 0.06); q.limb('#6d3a30', [0.7, y + 0.05, 0], [0.08, y - 1.65, 0], 0.035, 0.03, 5); p.add(q, x, 0, 0, -Math.PI / 2); });
+}
+
+// ---------------------------------------------------------------- no. 11
+
+/** small gabled dormers with white cheeks in the tiled roof, one over each axis */
+export const dormer11 = (p: Part, { x0, y, m }: Place): void => stamp(p, `dormer11${m}`, x0, y, -1.0, (q) => { q.box(m, -0.55, 0.55, -0.3, 1.45, -1.7, 0); q.pane({ x: 0, w: 0.72, lo: 0.25, hi: 1.35 }, 0.02, 'sash#d6d3ca', 2, 2, 0.05); q.tri(m, [-0.55, 1.45, 0], [0.55, 1.45, 0], [0, 1.98, 0]); for (const s of [-1, 1]) { const o: V3[] = [[s * 0.72, 1.34, 0.12], [s * 0.72, 1.34, -1.8], [0, 2.04, -2.2], [0, 2.04, 0.12]]; if (s > 0) q.quad('#8a6552', o[0], o[1], o[2], o[3]); else q.quad('#8a6552', o[1], o[0], o[3], o[2]); q.limb(m, [s * 0.7, 1.33, 0.1], [0, 2.0, 0.1], 0.05, 0.05, 4); } });
