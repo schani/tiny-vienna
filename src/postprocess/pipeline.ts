@@ -174,6 +174,8 @@ export class Pipeline {
   private readonly eyesMat: THREE.ShaderMaterial;
   private readonly eyes = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
   private opened = false;
+  /** whether the target holds a picture: a new one is black, and eyes would open for that */
+  private drawn = false;
   readonly grid: Grid = { w: 1, h: 1, samples: 1, ratio: 1 };
 
   constructor(private renderer: THREE.WebGLRenderer) {
@@ -183,7 +185,7 @@ export class Pipeline {
     this.eyesMat = new THREE.ShaderMaterial({ ...over, transparent: true, uniforms: { tDepth: { value: null }, tColor: { value: null }, uShare: { value: 1 }, uMost: { value: WIDEST[0] } }, fragmentShader: EYES });
     this.postMat = new THREE.ShaderMaterial({
       ...over,
-      vertexShader: 'uniform highp sampler2D tEyes;\nuniform float uExposure, uAdapt;\nvarying float vExposure, vOpen;\nvarying vec2 vUv;\nvoid main() { vUv = uv; vExposure = uExposure; vOpen = mix( 1.0, texelFetch( tEyes, ivec2( 0 ), 0 ).r, uAdapt ); gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
+      vertexShader: 'uniform highp sampler2D tEyes;\nuniform float uExposure, uAdapt;\nvarying float vExposure, vOpen;\nvarying vec2 vUv;\nvoid main() { vUv = uv; vExposure = uExposure; vOpen = mix( 1.0, max( 1.0, texelFetch( tEyes, ivec2( 0 ), 0 ).r ), uAdapt ); gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
       uniforms: {
         ...this.nooks.uniforms,
         tColor: { value: null },
@@ -740,6 +742,7 @@ ${NOOK_AT}
     this.smoothMat.uniforms.tPicture.value = this.pictureTarget.texture;
     this.smoothMat.uniforms.uTexel.value.set(1 / w, 1 / h);
     this.nooks.resize(this.sceneTarget, w, h, samples);
+    this.drawn = false;
   }
 
   /** asks for the shader programs of the scene and of the passes over it */
@@ -772,6 +775,7 @@ ${NOOK_AT}
 
   /** Lets the eyes get used to what was drawn last. */
   adapt(dt: number): void {
+    if (!this.drawn) return;
     this.eyesMat.uniforms.uShare.value = this.opened ? 1 - Math.exp(-dt * 2.2) : 1;
     this.opened = true;
     this.quad.material = this.eyesMat;
@@ -786,6 +790,7 @@ ${NOOK_AT}
   /** `draw` paints the scene into the target it gets */
   render(draw: (target: THREE.WebGLRenderTarget) => void) {
     draw(this.sceneTarget);
+    this.drawn = true;
 
     if (this.postMat.uniforms.uInside.value < 0.5)
       this.nooks.draw((mat, target) => {
