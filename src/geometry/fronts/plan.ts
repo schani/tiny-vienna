@@ -1,3 +1,4 @@
+import type { Sign } from './signs';
 import type { Mat, Part } from '../heroes/iconicKit';
 
 /**
@@ -68,6 +69,8 @@ export type FrontMember = { line?: number | number[]; m?: string } & (
   | { is: 'wall'; over: Span; y: Span; d: number; back?: number }
   | { is: 'statue' | 'urn' | 'winged' | 'seated'; at: number[]; y: number; h: number; z?: number }
   | { is: 'text'; s: string; at: number; y: number; h: number; plate?: string; z?: number }
+  /** a board that stands out over the street, its middle at y; see signs.ts */
+  | { is: 'sign'; at: number; y: number; z?: number; sign: Sign }
   | { is: 'shield' | 'rosette' | 'mask' | 'wreath'; at: number[]; y: number; w: number; h: number; z?: number }
   | { is: 'frieze'; y: Span; over?: Span; motif: 'tendril' | 'rosettes' | 'triglyphs' | 'flutes' | 'panels' | 'waves'; step?: number; z?: number }
   | { is: 'panel'; at: number[]; w: number; y: Span; d?: number }
