@@ -475,6 +475,9 @@ void main() {
   const lampStage = new THREE.Scene();
   lampStage.add(lampMesh);
 
+  let baked = false;
+  /** stands in the queue where the sky is done */
+  const skied: Job = () => {};
   /** the lamps, while it is too bright for them: their two grids are a tenth of the memory of the whole city */
   let unlit: GridLamp[] | null = null;
   const setLamps = (lamps: GridLamp[]) => {
@@ -510,12 +513,17 @@ void main() {
         packMat.uniforms.uDirection.value = direction;
       }, stage, 1),
     ];
-    jobs.push(() => (sum = grid(FINE, THREE.HalfFloatType)), ...pass(false, lampLight), ...pass(true, lampDir), () => sum.dispose());
+    // by night they matter more than what bounces off the houses: only the sky comes first, and nobody waits for the rest
+    jobs.splice(jobs.indexOf(skied) + 1, 0, () => (sum = grid(FINE, THREE.HalfFloatType)), ...pass(false, lampLight), ...pass(true, lampDir), () => {
+      sum.dispose();
+      baked = true;
+    });
   };
 
   const look = () => jobs.push(
     shot,
     ...layers(() => sky, skyMat, () => {}),
+    skied,
     ...bounce(false, () => skyBounce, () => spare),
     ...bounce(false, () => spare, () => skyBounce)
   );
@@ -534,7 +542,6 @@ void main() {
   }
   request(renderer, lampStage, camera, roof);
 
-  let baked = false;
   return {
     setSun,
     setLamps,
@@ -554,7 +561,8 @@ void main() {
       }
       if (jobs.length)
         quietly(() => {
-          let left = all ? Infinity : 2;
+          // as many a second where frames are slow, for a while
+          let left = all ? Infinity : THREE.MathUtils.clamp(Math.round(dt * 120), 2, 8);
           while (jobs.length && left-- > 0) jobs.shift()!();
         });
       if (all && wanted) this.step(dt, true);
