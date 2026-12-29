@@ -9,7 +9,7 @@ One rule above all: write what the photograph shows, house by house. Two neighbo
 | File | Who |
 | --- | --- |
 | `streets/<street>.ts`, `streets/<street>Pieces.ts`, `streets/<street>.photos.md` | the one who does this street, and nobody else |
-| `plan.ts`, `build.ts`, `pieces.ts`, `index.ts`, `streets/index.ts`, this file, `scripts/fronts/` | one person for all streets. Not at the same time as somebody else |
+| `plan.ts`, `build.ts`, `pieces.ts`, `signs.ts`, `index.ts`, `streets/index.ts`, this file, `scripts/fronts/` | one person for all streets. Not at the same time as somebody else |
 | `src/geometry/buildings.ts`, `src/geometry/works.ts`, `src/geometry/shopfronts.ts`, `src/render/*`, `public/data/facades.json` | not for a street |
 
 - The files of the next streets are there already, empty and registered: `kaerntner`, `kohlmarkt`, `stephansplatz`, `rotenturm`, `neuerMarkt`, `josefsplatz`. For any other one, whoever keeps `streets/index.ts` adds it first.
@@ -37,6 +37,21 @@ All of them stand in `plan.ts` with their meaning. What one has to know:
 - **out** in a line: stretches that stand out (`[from axis, to axis, metres]`). Belts and cornices follow round them by themselves.
 - **members** are all the rest. Belts, cornices and canopies run along all lines unless `line` says otherwise; everything else stands on line 0 unless told otherwise.
 - **Colours**: `'#d5c19a'` is plaster or stone and gets weather; `'sash#…'` paint, `'metal#…'`, `'iron#…'`, `'sky#…'` glass that mirrors.
+
+### Signs over the street
+
+A board that stands out from the wall is a member too, read from both sides, with its two iron arms:
+
+```ts
+{ is: 'sign', line: 1, at: 4.5, y: 6.6, z: 0.24, sign: { w: 2.5, h: 0.8, s: ['WIENER STADTBRÄU'], m: '#a8343c', ink: '#f0e8d4', rim: true, fill: 0.5 } },
+```
+
+- `at` is an axis, `y` the middle of the board, `z` how far the wall stands out there (a pilaster, a belt). `w` is how far the board reaches out, `h` how high it is, `gap` the air between wall and board. `s` are its lines, `fill` the share of a line's height that letters take; a line too long for the board gets smaller letters by itself.
+- `m: 'glow#efeee8'` makes a lit box. `rim` draws a line along the edge, `arrow: 1` one that points into the street, `-1` one to the wall.
+- `shape`: `board`, `oval`, `clock` (a cube with a dial on each side, no text), and three made after signs on the Graben: `arch` (two lines), `neon` (one) and `bolt` (three).
+- Letters are drawn, not a texture. There are A to Z with Ä Ö Ü Ś, `a b c d e h i l n r s t w x z`, `0 1` and `& - . ! ·`. A letter that is missing leaves a gap: ask for it, it goes into `GLYPHS` in `heroes/iconicKit.ts`.
+- Shops get a small sign of their own from `shopfronts.ts`. Put yours only where a photograph shows one, above the shop zone, and look whether the two hang in each other.
+- Names as they stand on the photograph, no pictures of logos. About 300 to 1,500 triangles each.
 
 The beginning of a house, shortened:
 
