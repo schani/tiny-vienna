@@ -429,7 +429,7 @@ const N49: FrontPlan = {
     { is: 'piece', name: 'kaerntner49ground', at: -1, y: 0 }, { is: 'piece', name: 'kaerntner49groundcorner', line: 1, at: -1, y: 0 }, { is: 'piece', name: 'kaerntner49groundside', line: 2, at: -1, y: 0 }, { is: 'piece', name: 'kaerntner49groundend', line: 3, at: -1, y: 0 },
     // signs over the street
     ...signs(X49, 16.3, 0, [
-      [0.22, 19.0, 0.1, { w: 1.9, h: 0.8, s: ['KURIER'], m: 'glow#b3262b', ink: '#f4f1ea', fill: 0.5, gap: 0.5 }],
+      [0.22, 19.0, 0.1, { w: 1.9, h: 0.8, s: ['KURIER'], m: '#b3262b', ink: '#f4f1ea', fill: 0.5, gap: 0.5 }],
       [0.22, 16.95, 0.5, { w: 1.7, h: 1.0, s: ['GASTHAUS', 'ZUR OPER'], m: '#24432f', ink: '#ecead9', gap: 0.1 }],
       [0.22, 14.9, 0.1, { w: 1.1, h: 0.5, s: ['TUREK'], m: '#e8e6e0', ink: '#26262a', gap: 0.5 }],
       [6.32, 4.35, 0.05, { w: 0.62, h: 0.7, s: ['ZARA', 'HOME'], m: 'metal#9a8344', ink: '#f2ede0', fill: 0.4, gap: 0.12 }],
@@ -665,7 +665,7 @@ const N30: FrontPlan = {
     { is: 'piece', name: 'kaerntner30side', at: -1, y: 0 }, { is: 'piece', name: 'kaerntner30corner', line: 2, at: -1, y: 0 }, { is: 'piece', name: 'kaerntner30', line: 4, at: -1, y: 0 },
     // signs over the street
     ...signs(X30, 17.2, 4, [
-      [16.35, 6.35, 0.2, { w: 2.9, h: 0.8, s: ['GIFTS', '& SOUVENIRS'], m: 'glow#c9472f', ink: '#f3eee2', gap: 0.15 }],
+      [16.35, 6.35, 0.2, { w: 2.9, h: 0.8, s: ['GIFTS', '& SOUVENIRS'], m: '#c9472f', ink: '#f3eee2', gap: 0.15 }],
       [1.0, 6.0, 0.2, { w: 0.95, h: 0.75, s: ['M'], m: '#4b2a63', ink: '#efeaf2', fill: 0.6, gap: 0.2 }],
     ]),
     { is: 'piece', name: 'kaerntner30signs', line: 4, at: -1, y: 0 },

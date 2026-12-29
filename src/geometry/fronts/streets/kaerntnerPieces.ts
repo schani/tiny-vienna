@@ -1924,7 +1924,7 @@ export function ground41(p: Part): void {
   for (const o of doors) { const z = -0.42; p.quad(wall, [o.x - o.w / 2, 0, -0.3], [o.x - o.w / 2, 0, z], [o.x - o.w / 2, o.hi, z], [o.x - o.w / 2, o.hi, -0.3], 0.8); p.quad(wall, [o.x + o.w / 2, 0, z], [o.x + o.w / 2, 0, -0.3], [o.x + o.w / 2, o.hi, -0.3], [o.x + o.w / 2, o.hi, z], 0.8); p.flat(paint, o.x - o.w / 2, o.x + o.w / 2, 0, o.hi, z); p.quad(wall, [o.x - o.w / 2, o.hi, z], [o.x + o.w / 2, o.hi, z], [o.x + o.w / 2, o.hi, -0.3], [o.x - o.w / 2, o.hi, -0.3], 0.7); p.pane({ x: o.x, w: o.w - 0.1, lo: 2.38, hi: 2.88 }, z + 0.01, blue, 3, 1, 0.04, PANE); p.box(blue, o.x - o.w / 2, o.x + o.w / 2, 2.24, 2.36, z, z + 0.08); for (const s of [-1, 1]) for (const [u, v] of [[0.12, 0.8], [0.92, 1.35], [1.47, 2.14]]) frame(p, paint, o.x + s * o.w * 0.25 - 0.25, o.x + s * o.w * 0.25 + 0.25, u, v, z, 0.05, 0.03); p.ball(gold, [o.x + 0.06, 1.05, z + 0.06], 0.035, 6); }
   vitrine(p, small, 0.3, 'none', '#30302f', '#5e2f2c', 1, 0.3); p.box('sky#8b99a3', small.x - 0.3, small.x + 0.3, 1.1, 2.1, -0.56, -0.54);
   // iron vases with box trees beside the way in
-  for (const x of [13.0, 16.02]) stamp(p, 'k41 box', x, 0, 0.78, (q) => { const rust: Mat = '#4d3f37'; q.box(rust, -0.29, 0.29, 0, 0.1, -0.29, 0.29); q.box(rust, -0.23, 0.23, 0.1, 0.5, -0.23, 0.23); q.box(rust, -0.28, 0.28, 0.5, 0.57, -0.28, 0.28, true); q.lathe(rust, [[0.18, 0.57], [0.08, 0.66], [0.07, 0.72], [0.2, 0.8], [0.24, 1.02], [0.33, 1.12], [0.33, 1.15], [0.2, 1.15]], 0, 0, 12); for (let i = 0; i < 44; i++) { const t = i * 2.4, u = 1 - (1.6 * (i + 0.5)) / 44, w = Math.sqrt(1 - u * u) * 0.33, at: V3 = [Math.cos(t) * w, 1.36 + u * 0.3, Math.sin(t) * w]; q.ball(['#3c5230', '#486038', '#334728'][i % 3], at, 0.072, 4); } });
+  for (const x of [13.0, 16.02]) stamp(p, 'k41 box', x, 0, 0.78, (q) => { const rust: Mat = '#4d3f37'; q.box(rust, -0.29, 0.29, 0, 0.1, -0.29, 0.29); q.box(rust, -0.23, 0.23, 0.1, 0.5, -0.23, 0.23); q.box(rust, -0.28, 0.28, 0.5, 0.57, -0.28, 0.28, true); q.lathe(rust, [[0.18, 0.57], [0.08, 0.66], [0.07, 0.72], [0.2, 0.8], [0.24, 1.02], [0.33, 1.12], [0.33, 1.15], [0.2, 1.15]], 0, 0, 12); for (let i = 0; i < 36; i++) { const t = i * 2.4, u = 1 - (1.6 * (i + 0.5)) / 36, w = Math.sqrt(1 - u * u) * 0.33, at: V3 = [Math.cos(t) * w, 1.36 + u * 0.3, Math.sin(t) * w]; q.ball(['#3c5230', '#486038', '#334728'][i % 3], at, 0.08, 4); } });
 }
 /** the same along Annagasse: shop windows with a board in their head as far as the photographs show, a door, plain ones behind */
 export function groundSide41(p: Part): void {
@@ -1992,7 +1992,7 @@ export function ground28(p: Part): void {
   pierced(p, stone, 0, L, -0.5, 4.24, gaps, 0.24); plinth(p, '#827d77', 0, L, 0.12, 0.03, gaps);
   p.courses(stone, 0, L, 0.14, 4.24, 0, 0.03, 0.62, gaps.map((o) => ({ ...o, hi: 5 })), 0, 0.035);
   gaps.forEach((o, i) => { const steel: Mat = 'metal#77797a'; vitrine(p, i === 2 ? o : { ...o, lo: 0.42 }, 0.24, 'clothes', i % 2 ? 'sky#e6dfd0' : 'sky#d9d0c0', steel, i === 2 ? 3 : 1, 1.6); if (i !== 2) for (const y of [0.04, 0.13, 0.22, 0.31]) p.box('#6f6d69', o.x - o.w / 2, o.x + o.w / 2, y, y + 0.06, -0.24, -0.2); p.box(steel, o.x - o.w / 2, o.x + o.w / 2, 2.72, 2.78, -0.24, -0.17); });
-  p.text('glow#d3262c', 'H&M', 9.72, 4.34, 0.95, -0.1, 0.1, 6.2);
+  p.text('#d3262c', 'H&M', 9.72, 4.34, 0.95, -0.1, 0.1, 6.2);
 }
 
 // ---------------------------------------------------------------- two signs that are no boards
