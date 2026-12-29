@@ -1,0 +1,9 @@
+{
+  "title": "Palais Hansen",
+  "kicker": "Theophil Hansen and Heinrich Förster, 1869–1873",
+  "about": "Built as a hotel for the Vienna World's Fair of 1873 and later used as flats and offices, among them those of the city's administration. Since 2013 it has been a hotel again.",
+  "at": [-107, -1121],
+  "reach": 70,
+  "replaces": ["context-2231", "context-2237", "context-2234", "context-2406", "context-2225", "context-2240", "context-2235", "context-2402", "context-2226", "context-2229", "context-2223", "context-2228", "context-2230", "context-2401", "context-2239", "context-2227", "context-2405", "context-2224", "context-2232", "context-2241", "context-2236", "context-2238", "context-2233", "context-2403", "context-2404"],
+  "view": { "x": -118, "z": -1131, "zoom": 3.6, "azimuth": 0, "tilt": 30 }
+}

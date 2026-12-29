@@ -1,0 +1,9 @@
+{
+  "title": "Ringturm",
+  "kicker": "Erich Boltenstern, 1953–1955",
+  "about": "Office tower of the Wiener Städtische insurance company, finished in 1955 as Vienna's first high-rise after the Second World War. The mast on its roof carries 117 lamps, which announce the weather in white, green and red. In summer the façade is often wrapped in a picture; here it is shown bare.",
+  "at": [22, -1219],
+  "reach": 62,
+  "replaces": ["context-2361", "context-2360", "context-2367", "context-2369", "context-2364", "context-2363", "context-2366", "context-2362", "context-2365", "context-2368"],
+  "view": { "x": 15, "z": -1224, "zoom": 3.0, "azimuth": 0, "tilt": 32 }
+}
