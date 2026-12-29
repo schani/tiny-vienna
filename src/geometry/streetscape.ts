@@ -1414,7 +1414,7 @@ function buildGreenery(group: THREE.Group, data: StreetscapeData) {
  * Square market umbrella, unit footprint: cloth sagging between eight ribs, hanging valance and finial.
  * Corner colours multiply the instance colour.
  */
-export function umbrella(fine: boolean): THREE.BufferGeometry {
+export function umbrella(fine: boolean, round = false): THREE.BufferGeometry {
   const pos: number[] = [], col: number[] = [];
   const H = 0.62, STEPS = fine ? 5 : 1, ACROSS = fine ? 4 : 1;
   const push = (k: number, ...ps: number[][]) => {
@@ -1424,6 +1424,7 @@ export function umbrella(fine: boolean): THREE.BufferGeometry {
     }
   };
   const rim: number[][] = [[0.5, 0.5], [0, 0.5], [-0.5, 0.5], [-0.5, 0], [-0.5, -0.5], [0, -0.5], [0.5, -0.5], [0.5, 0]];
+  if (round) for (const p of rim) if (p[0] && p[1]) p[0] *= Math.SQRT1_2, p[1] *= Math.SQRT1_2;
   rim.forEach((a, i) => {
     const b = rim[(i + 1) % 8];
     const at = (t: number, s: number) => {
@@ -1517,6 +1518,8 @@ function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (
   const poles: Xf[] = [];
   const canopies: THREE.Matrix4[] = [];
   const canopyCols: THREE.Color[] = [];
+  const domes: THREE.Matrix4[] = [];
+  const domeCols: THREE.Color[] = [];
   const decks: THREE.Matrix4[] = [];
   const boards: THREE.Matrix4[] = [];
   const borders: THREE.Matrix4[] = [];
@@ -1536,8 +1539,8 @@ function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (
     // each stands a little higher or lower than the next, and none quite level
     const own = hash(x, z), tip = new THREE.Quaternion().setFromEuler(new THREE.Euler((own - 0.5) * 0.03, 0, (hash(z, x) - 0.5) * 0.03));
     const at = new THREE.Matrix4().compose(new THREE.Vector3(x, y + 2.3 + 0.12 * own, z), q.clone().multiply(tip), new THREE.Vector3(w - 0.08, Math.min(1.25, 0.6 + Math.max(w, d) * 0.12), d - 0.08));
-    canopies.push(at);
-    canopyCols.push(new THREE.Color(col).multiplyScalar(0.96 + 0.06 * hash(z, w)));
+    (k === 'round' ? domes : canopies).push(at);
+    (k === 'round' ? domeCols : canopyCols).push(new THREE.Color(col).multiplyScalar(0.96 + 0.06 * hash(z, w)));
     if (k === 'diamonds') diamonds.push(at);
     const [nx, nz] = [Math.max(1, Math.floor(w / 1.9)), Math.max(1, Math.floor(d / 1.9))];
     for (let a = 0; a < nx; a++)
@@ -1667,11 +1670,12 @@ function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (
   instanced(group, metal, bodyMat, chairs[0], false, 'sg-chairs');
   instanced(group, woodenChair(), bodyMat, chairs[1], false, 'sg-chairs');
   instanced(group, new Kit().turn([[0.24, 0], [0.24, 0.05], [0.05, 0.08], [0.045, 0.3], [0.024, 0.31], [0.024, 2.85]], '#a9aeb1'), bodyMat, poles, false);
-  if (canopies.length) {
-    const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
-    const im = instancedM(group, umbrella(true), mat, canopies, true)!;
-    setShapes(im, im.geometry, umbrella(false), CLOSE);
-    canopyCols.forEach((col, i) => im.setColorAt(i, col));
+  const cloth = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
+  for (const [tops, cols, round] of [[canopies, canopyCols, false], [domes, domeCols, true]] as const) {
+    if (!tops.length) continue;
+    const im = instancedM(group, umbrella(true, round), cloth, tops, true)!;
+    setShapes(im, im.geometry, umbrella(false, round), CLOSE);
+    cols.forEach((col, i) => im.setColorAt(i, col));
     im.instanceColor!.needsUpdate = true;
   }
   instancedM(group, lozenges(), new THREE.MeshStandardMaterial({ color: '#b5493c', roughness: 0.85 }), diamonds, false);

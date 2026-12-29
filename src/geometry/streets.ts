@@ -624,13 +624,24 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
     [[-0.75, 0], [-0.35, -0.3], [-0.45, -0.42], [-0.9, -0.1]],
     [[-0.8, -0.3], [-0.45, -0.85], [-0.1, -0.3]],
   ];
+  const mirrored = (parts: Array<Array<[number, number]>>) => parts.map((p) => p.map(([u, v]): [number, number] => [u, -v]));
+  ARROWS['through;left'] = mirrored(ARROWS['through;right']);
+  ARROWS['left;right'] = [...ARROWS.left, ...ARROWS.right];
+  ARROWS['through;left;right'] = [...ARROWS['through;left'], ...ARROWS['through;right']];
+  // the lane ends: a long arrow that swings over to the next one
+  ARROWS['merge-left'] = [
+    [[-2.5, 0.1], [-0.9, 0.1], [-0.84, -0.1], [-2.5, -0.1]],
+    [[-0.9, 0.1], [0.75, 0.86], [0.84, 0.68], [-0.84, -0.1]],
+    [[0.62, 1.08], [1.75, 1.2], [0.95, 0.42]],
+  ];
+  ARROWS['merge-right'] = mirrored(ARROWS['merge-left']);
   for (const [x, z, a, kind] of detail.arrows) {
     const fx = Math.cos(a),
       fz = Math.sin(a);
     const lx = fz,
       lz = -fx;
     const y = paintY(x, z);
-    for (const part of ARROWS[kind]) {
+    for (const part of ARROWS[kind] ?? []) {
       const ring: Pt2[] = part.map(([u, v]) => [x + fx * u + lx * v, z + fz * u + lz * v]);
       if (ring.length === 4) quad(white, ring, y);
       else poly(white, ring, y);
@@ -640,6 +651,10 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
   // words on the ground: lane destinations, BUS, E-TAXI, FEUERWEHR
   const GLYPHS: Record<string, number[][]> = {
     '-': [[0.15, 0.5, 0.85, 0.5]],
+    0: [[0.2, 0, 0, 0.2, 0, 0.8, 0.2, 1, 0.8, 1, 1, 0.8, 1, 0.2, 0.8, 0, 0.2, 0]],
+    1: [[0.2, 0.8, 0.55, 1, 0.55, 0]],
+    3: [[0, 0.85, 0.2, 1, 0.8, 1, 1, 0.85, 1, 0.65, 0.8, 0.52, 0.35, 0.52], [0.8, 0.52, 1, 0.38, 1, 0.15, 0.8, 0, 0.2, 0, 0, 0.15]],
+    5: [[1, 1, 0.1, 1, 0, 0.55, 0.75, 0.6, 1, 0.42, 1, 0.18, 0.8, 0, 0.2, 0, 0, 0.15]],
     A: [[0, 0, 0.5, 1, 1, 0], [0.2, 0.4, 0.8, 0.4]],
     B: [[0, 0, 0, 1, 0.8, 1, 1, 0.85, 1, 0.65, 0.8, 0.52, 0, 0.52], [0.8, 0.52, 1, 0.38, 1, 0.15, 0.8, 0, 0, 0]],
     E: [[1, 1, 0, 1, 0, 0, 1, 0], [0, 0.52, 0.8, 0.52]],
@@ -649,6 +664,8 @@ export async function buildStreets(detail: RoadsDetail, data: CityData): Promise
     I: [[0.5, 0, 0.5, 1]],
     L: [[0, 1, 0, 0, 1, 0]],
     N: [[0, 0, 0, 1, 1, 0, 1, 1]],
+    O: [[0.2, 0, 0, 0.2, 0, 0.8, 0.2, 1, 0.8, 1, 1, 0.8, 1, 0.2, 0.8, 0, 0.2, 0]],
+    P: [[0, 0, 0, 1, 0.8, 1, 1, 0.85, 1, 0.62, 0.8, 0.48, 0, 0.48]],
     R: [[0, 0, 0, 1, 0.8, 1, 1, 0.85, 1, 0.65, 0.8, 0.5, 0, 0.5], [0.4, 0.5, 1, 0]],
     S: [[1, 0.85, 0.8, 1, 0.2, 1, 0, 0.85, 0, 0.65, 0.2, 0.53, 0.8, 0.47, 1, 0.35, 1, 0.15, 0.8, 0, 0.2, 0, 0, 0.15]],
     T: [[0, 1, 1, 1], [0.5, 1, 0.5, 0]],

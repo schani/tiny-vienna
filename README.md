@@ -32,12 +32,13 @@ Run in this order; each script names its sources, inputs and Python packages at 
 | `fetch_area.py` `osm`, `wfs`, `tiles`, `photo`; `build_photo.py` | raw data for the whole outline, added to what is there: OpenStreetMap, the city's layers (`scripts/ogd`, `scripts/raw_ogd`), roof and block models, orthophoto; `reference/streets/ortho/district-z19.jpg`. Rerun when the outline grows |
 | `build_city_data.py`, `add_uncovered_outlines.py`, `grow_city.py`, `build_trees.py` | `innere-stadt.json`: buildings, roads, parks, 6259 trees. `grow_city.py` adds roads, tram lines, parks, squares, water and courtyards beyond the middle |
 | `build_fmzk_bays.py` | `scripts/ogd/fmzk-bays.json`: city base map for the bays; rerun when the outline grows |
-| `build_ground_fill.py`, `build_roads.py` (with `ramps.py`), `build_paint.py`, `build_roads.py` again | `roads-detail.json`: ground surfaces, paint, ramps, outer blocks |
+| `build_ground_fill.py`, `build_roads.py` (with `ramps.py`), `build_paint.py`, `build_roads.py` again | `roads-detail.json`: ground surfaces, paint, ramps, outer blocks. `ramps.py` also opens the ground for the river beds that landmarks bring with them (`cuts` in their .json); run it alone when those change |
 | `build_context_meta.py` | `context-meta.json`: names of the outer blocks |
 | `build_roofs.py` (with `roof_survey.py`, `roof_check.py`, `roof_pieces.py`, `roof_look.py`, `roof_learn.py`) | `roofs.bin`; rerun after any change to buildings or outer blocks. `learn` as argument also relearns `roof_trees.json` from the labelled roofs in `roof_labels.json` |
 | `build_cover.py`, `build_ridges.py`, then `fix_roofs.py` | `cover.bin`: coverings of the roofs; `ridges.json`: roofs with red ridges; `roofs.bin` again, with what `scripts/ogd/roof-fixes.json` puts right: false solar panels, missing ones and roof windows |
 | `build_terrain.py` | `terrain.bin`: street heights from the city's 1 m ground model; rerun after any change to streets or buildings |
 | `landmark_facts.py` `<x> <z> <radius> <folder>` | what the data know about one place: records, roof faces, heights, orthophoto; to model a landmark |
+| `facade_quarters.py` `<folder>`, `street_photos.py` `index`, `show`, `commons` | which houses have no façade notes yet, by quarter; free street photographs (Panoramax, KartaView, Wikimedia Commons) that show a given house, for reference only |
 | `pano_views.py` | street-level views cut from the city's Kappazunder panoramas, for reference only |
 | `build_streetscape.py`, `build_shops.py`, `build_traffic.py` | `streetscape.json`, `shops.json`, `traffic.json`. After the outline has grown, `keep_inner.py <commit before>` puts back the street furniture that was settled before |
 | `build_umbrellas.py` | umbrellas, tents and laid tables in `streetscape.json`, from `scripts/ogd/umbrellas.json` |

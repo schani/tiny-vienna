@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
-"""Garage ramps for public/data/roads-detail.json: outlines from the OSM retaining walls and fences
+"""Garage ramps and river beds for public/data/roads-detail.json: outlines from the OSM retaining walls and fences
 (Stephansplatz: city surface records), centre lines from the OSM service ways, street level -> mouth.
+The beds and other openings are the `cuts` that landmarks bring with them (src/geometry/landmarks/<key>.json).
 build_roads.py calls cut_ramps(); run alone, it does the same to the existing file."""
+import glob
 import json
 import os
 
+import shapely
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
+
+LANDMARKS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../src/geometry/landmarks/*.json")
 
 # name, depth at the mouth, floor, centre line (street level first), outline (None: the city record under the line)
 RAMPS = [
@@ -55,7 +60,20 @@ def cut_ramps(out):
         rings.append(ring)
         paint = next((c for p, c in PAINTED if ring.distance(Point(p)) < 3), None)
         ramps.append({**({"wall": paint} if paint else {}), "name": name, "depth": depth, "floor": floor, "ring": flat(ring.exterior.coords[:-1]), "path": flat(inside.coords)})
-    pits = unary_union([r.buffer(0.02) for r in rings] + [Point(x, z).buffer(r) for x, z, r in PITS])
+    beds = []
+    for path in sorted(glob.glob(LANDMARKS)):
+        with open(path, encoding="utf-8") as f:
+            beds += [Polygon(c).buffer(0) for c in json.load(f).get("cuts", [])]
+    pits = unary_union([r.buffer(0.02) for r in rings] + [Point(x, z).buffer(r) for x, z, r in PITS] + beds)
+    beds = unary_union(beds).buffer(0.1)
+    shapely.prepare(pits)
+    # kerbs and markings in a bed go with the ground they lie on
+    walls = out["walls"]
+    mids = shapely.points([((walls[i] + walls[i + 2]) / 2, (walls[i + 1] + walls[i + 3]) / 2) for i in range(0, len(walls), 7)])
+    gone = shapely.contains(beds, mids)
+    out["walls"] = [v for k, cut in enumerate(gone) if not cut for v in walls[7 * k:7 * k + 7]]
+    for key in ("zebras", "humps", "edgeLines", "stopLines"):
+        out[key] = [m for m in out[key] if not beds.contains(Point(sum(m[::2]) / len(m[::2]), sum(m[1::2]) / len(m[1::2])))]
     surfaces = []
     for s in out["surfaces"]:
         p = Polygon(list(zip(s[4][::2], s[4][1::2])), [list(zip(h[::2], h[1::2])) for h in s[5:]])
@@ -63,6 +81,8 @@ def cut_ramps(out):
             surfaces.append(s)
             continue
         rest = p.difference(pits)
+        if rest.is_empty:
+            continue
         for g in getattr(rest, "geoms", [rest]):
             if g.geom_type == "Polygon" and g.area > 0.3:
                 surfaces.append([*s[:4], flat(g.exterior.coords[:-1]), *[flat(i.coords[:-1]) for i in g.interiors]])

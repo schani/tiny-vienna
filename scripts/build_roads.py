@@ -18,7 +18,9 @@ import time
 import urllib.request
 import xml.etree.ElementTree as ET
 
-from shapely.geometry import Point, Polygon
+from shapely.geometry import LineString, Point, Polygon
+from shapely.ops import unary_union
+from shapely.strtree import STRtree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_city_data import parse_float, project  # noqa: E402
@@ -306,6 +308,12 @@ def main():
                 surfaces.append({"t": t, "m": m, "outer": outer, "holes": holes, "fl": p.get("FLART") or "A"})
     paint_path = os.path.join(OGD_DIR, "ortho-paint.json")
     ortho_paint = json.load(open(paint_path, encoding="utf-8")) if os.path.exists(paint_path) else {}
+    # beyond the middle: read off the photo stroke by stroke, with what build_paint.py took for paint and is none
+    with open(os.path.join(OGD_DIR, "seen-paint.json"), encoding="utf-8") as f:
+        seen = json.load(f)
+    ortho_paint["white"] = [s for s in ortho_paint.get("white", []) if all(math.hypot((s[0] + s[2]) / 2 - x, (s[1] + s[3]) / 2 - z) > r for x, z, r in seen["dropWhite"])]
+    for key in ("white", "yellow", "stop", "arrows", "words"):
+        ortho_paint[key] = ortho_paint.get(key, []) + seen[key]
     fill_path = os.path.join(OGD_DIR, "ground-fill.json")
     fill = json.load(open(fill_path, encoding="utf-8")) if os.path.exists(fill_path) else {"surfaces": [], "context": []}
     for g in fill["surfaces"]:
@@ -605,7 +613,18 @@ def main():
                         edge_lines.append([r2(a[0] + (b[0] - a[0]) * t0), r2(a[1] + (b[1] - a[1]) * t0),
                                            r2(a[0] + (b[0] - a[0]) * t1), r2(a[1] + (b[1] - a[1]) * t1)])
                     run = None
-    print("tram edge lines", len(edge_lines))
+    # where the photo shows the line itself, that one counts
+    strokes = [(LineString([s[:2], s[2:4]]), math.atan2(s[3] - s[1], s[2] - s[0])) for s in seen["white"]]
+    near_stroke = STRtree([l for l, _ in strokes])
+    guessed, edge_lines = edge_lines, []
+    for e in guessed:
+        line, a = LineString([e[:2], e[2:]]), math.atan2(e[3] - e[1], e[2] - e[0])
+        there = [strokes[k][0].buffer(1.0, cap_style="flat") for k in near_stroke.query(line, predicate="dwithin", distance=1.0) if abs(math.sin(strokes[k][1] - a)) < 0.12]
+        rest = line.difference(unary_union(there)) if there else line
+        for g in getattr(rest, "geoms", [rest]):
+            if g.length > 2:
+                edge_lines.append([r2(v) for q in (g.coords[0], g.coords[-1]) for v in q])
+    print("tram edge lines", len(edge_lines), "of", len(guessed))
 
     # ---- OSM
     nodes, ntags, ways = load_osm()
@@ -692,6 +711,11 @@ def main():
                     run = []
                     continue
                 run.append(p)
+
+    for x, z in seen["dropLaneLines"]:
+        gone = min(lane_lines, key=lambda l: LineString(list(zip(l["pts"][::2], l["pts"][1::2]))).distance(Point(x, z)))
+        if LineString(list(zip(gone["pts"][::2], gone["pts"][1::2]))).distance(Point(x, z)) < 5:
+            lane_lines.remove(gone)
 
     # extra zebras at OSM marked crossings outside the FMZK coverage
     marked = {"zebra", "yes", "zebra;yes", "marked"}
@@ -908,6 +932,7 @@ def main():
         "features": features,
         "context": [[c["h"], c["roof"]] + flat(c["outer"]) for c in fill["context"]],
         "courts": {str(i): [flat(h) for h in c["holes"]] for i, c in enumerate(fill["context"]) if c.get("holes")},
+        "seenPaint": {k: seen[k] for k in ("bikes", "triangles", "surfaces", "cycleBlocks", "zebraRed", "zebraRainbow")},
         "orthoPaint": {k: ortho_paint.get(k, []) for k in ("white", "yellow", "words")},
     }
     cut_ramps(out)
