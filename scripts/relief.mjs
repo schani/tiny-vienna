@@ -15,7 +15,7 @@ export async function groundFiles(root) {
   const files = await landmarks(root);
   return { name: 'files', setup: (b) => void b.onLoad({ filter: /geometry\/heroes\.ts$/ }, () => ({ contents: `export const LANDMARK_FILES = ${JSON.stringify(files)}, REPLACED = [], WALKS = []; export const landmarkSections = [];` })) };
 }
-/** Lays ground and foundations in the bundle `M`; `fetch` has to know the files in public. */
+/** Lays ground and foundations in the bundle `M` and returns what they were laid for; `fetch` has to know the files in public. */
 export async function layGround(M, root) {
   const json = async (n) => JSON.parse(await readFile(join(root, 'public/data', n), 'utf8'));
   const [city, roads, meta, statues, files] = await Promise.all([json('innere-stadt.json'), json('roads-detail.json'), json('context-meta.json'), json('statues.json'), landmarks(root)]);
@@ -25,7 +25,9 @@ export async function layGround(M, root) {
   const footprints = M.indexFootprints(buildings);
   M.trueGroundUnder(files.map(([key, { replaces, base, cuts, yard }]) => ({ key, records: replaces.flatMap((id) => byId.get(id) ?? []), base, cuts, yard })));
   M.levelUnder(statues.filter((r) => !r.fixed && !r.wall && (r.y ?? 0) < 2).map((r) => ({ x: r.x, z: r.z, r: M.statueExtent(r).width / 2 })));
-  await M.layFoundations(buildings, footprints, M.groupBuildings(buildings, footprints.at));
+  const groupOf = M.groupBuildings(buildings, footprints.at);
+  await M.layFoundations(buildings, footprints, groupOf);
+  return { buildings, footprints, groupOf, files };
 }
 
 /** `ground(x, z)`: metres over the datum, the street lies 0.2 higher; `base(id)`: how far a record stands over the datum. */
@@ -38,7 +40,7 @@ export async function relief(root) {
   const M = await import(out);
   globalThis.window = page;
   globalThis.fetch = async (u) => new Response(await readFile(join(root, 'public', u)));
-  await layGround(M, root);
+  const laid = await layGround(M, root);
   globalThis.fetch = fetch;
-  return { ground: M.groundHeight, base: M.baseOf };
+  return { ground: M.groundHeight, base: M.baseOf, openGround: M.openGround, ...laid };
 }

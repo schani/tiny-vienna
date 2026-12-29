@@ -6,12 +6,12 @@ import { works } from '../lib/work.ts';
 import { cable, leaf, plate, scroll } from '../ornament.ts';
 import { letter } from '../letters.ts';
 import { D2R, SIDES, TAU, turnTo, type Side, type V2 } from './park-lib.ts';
-import { bodice, crisp, figure, headOf, hipCloth, skirt, strand, sweep as pulls, type Fig } from './museum-lib.ts';
+import { crisp, figure, headOf, skirt, strand, sweep as pulls, type Fig } from './museum-lib.ts';
 import { throwOver } from './rest-lib.ts';
 import { catFace, catPaw, mane } from './rest-tiere.ts';
 
 /** Attic of the citizens' armoury (workshop of Lorenzo Mattielli, 1732), in the white and gold of the last restoration; the forms from close photographs taken before it. */
-const W = '#d2ccbe', G = '#dba92c', IRON = '#2c2e30';
+const W = '#f1eee6', G = '#dba92c', IRON = '#2c2e30';
 /** `fn` in a frame at p whose y runs along d */
 const along = (s: Sculpt, p: V3, d: V3, fn: () => void, face: V3 = [0, 0, 1]) => { const t = turnTo(d, face); s.at({ pos: p, rx: t.rx, ry: t.ry, rz: t.rz }, fn); };
 const swell = (s: Sculpt, prof: V2[], m?: string, o: Record<string, unknown> = {}) => s.tube(prof.map(([, y]): V3 => [0, y, 0]), prof.map(([r]) => r), { m, k: 0.004, ...o });
@@ -27,7 +27,7 @@ function cartouche(s: Sculpt, r: number) {
 }
 /** long carved shield leaning outwards against the armour on the side e */
 function pavise(s: Sculpt, e: Side, oval: boolean) {
-  s.at({ pos: [e * 0.66, 0.0, 0.1], rz: e * 37 }, () => s.at({ ry: e * 90 }, () => {
+  s.at({ pos: [e * 0.565, 0.0, 0.1], rz: e * 32 }, () => s.at({ ry: e * 90 }, () => {
     const w = 0.2, h = 0.76, P: V2[] = oval
       ? Array.from({ length: 30 }, (_, i): V2 => { const a = (i / 30) * TAU, y = Math.cos(a); return [Math.sin(a) * w * (1 - 0.12 * y), h / 2 - 0.02 - (y * h) / 2]; }).reverse()
       : [[-w, 0], [-w * 1.02, h * 0.5], [-w * 0.94, h * 0.86], [-w * 0.6, h * 0.96], [0, h], [w * 0.6, h * 0.96], [w * 0.94, h * 0.86], [w * 1.02, h * 0.5], [w, 0]];
@@ -35,7 +35,7 @@ function pavise(s: Sculpt, e: Side, oval: boolean) {
     const C = (k: number): V3[] => [...P, P[0]].map(([x, y]): V3 => [x * k, h / 2 - 0.02 + (y - h / 2 + 0.02) * k, 0.024]);
     cable(s, C(0.93), 0.014, { front: null, n: 6 }); cable(s, C(0.74), 0.007, { front: null, n: 5 });
     // foliage running up the middle and round the rim
-    for (let i = 0; i < 5; i++) for (const q of SIDES) scroll(s, [q * 0.055, 0.12 + i * 0.125, 0.02], [q, 0, 0], [0, i % 2 ? 1 : -1, 0], 0.042, 1, { w: 0.014, turns: 1.2 });
+    for (let i = 0; i < 5; i++) for (const q of SIDES) scroll(s, [q * 0.055, 0.12 + i * 0.125, 0.02], [1, 0, 0], [0, 1, 0], 0.042, i % 2 ? q : -q, { w: 0.014, turns: 1.2 });
     for (let i = 0; i < 6; i++) for (const q of SIDES) leaf(s, [q * 0.012, 0.07 + i * 0.105, 0.024], [q * 0.8, 0.7, 0], [0, 0, 1], 0.1, 0.045, { lift: 0.02 });
     for (let i = 0; i < 9; i++) for (const q of SIDES) { const y = 0.07 + i * 0.075, k = oval ? Math.sqrt(Math.max(0, 1 - ((y - h / 2) / (h / 2)) ** 2)) : 1; if (k > 0.35) leaf(s, [q * w * k * 0.83, y, 0.024], [q * 0.3, 0.9, 0], [0, 0, 1], 0.06, 0.03, { lift: 0.012 }); }
   }));
@@ -84,7 +84,7 @@ function tab(s: Sculpt, a: number, w: number, y0: number, y1: number, o: { ribs?
 const K = 1.9;
 function trophy(s: Sculpt, right: boolean) {
   s.tone = W; s.nearTris = 32000; s.farTris = 1200;
-  s.stack([{ w: 1.95, d: 1.15, h: 0.08 }], 0);
+  s.stack([{ w: 2.1, d: 1.15, h: 0.08 }], 0);
   s.at({ pos: [0, 0.08, 0], scale: K }, () => {
     const D = (fn: () => void, c = 0.0095) => s.detail(fn, c * K, 0.8);
     cuirass(s, 0.0115 * K, ({ F, T, j }) => {
@@ -94,10 +94,10 @@ function trophy(s: Sculpt, right: boolean) {
         for (const e of SIDES) for (let i = 0; i < 4; i++) { const S = e > 0 ? j.shoulderL : j.shoulderR; s.slab(add(S, [e * (-0.085 + i * 0.026), 0.082 - i * 0.006, 0.035]), [0.021, 0.016, 0.09], 0.005, { k: 0.003, rx: 28 }); }
         for (const x of [-0.03, 0, 0.03]) s.ball(F(x, 0.415 - Math.abs(x) * 0.2, 0.004), 0.013, { k: 0.004 });
       } else {
-        for (const e of SIDES) { const S = e > 0 ? j.shoulderL : j.shoulderR; for (let i = 0; i < 9; i++) s.ell(add(S, [e * (-0.05 + 0.034 * (i % 3)), 0.07 - 0.03 * Math.floor(i / 3), 0.03 + 0.028 * Math.floor(i / 3)]), [0.016, 0.014, 0.014], { k: 0.005 }); scroll(s, F(e * 0.06, 0.445, 0.012), [e, 0, 0], [0, -1, 0], 0.035, 1, { w: 0.014, turns: 1.1 }); }
+        for (const e of SIDES) { const S = e > 0 ? j.shoulderL : j.shoulderR; for (let i = 0; i < 9; i++) s.ell(add(S, [e * (-0.05 + 0.034 * (i % 3)), 0.07 - 0.03 * Math.floor(i / 3), 0.03 + 0.028 * Math.floor(i / 3)]), [0.016, 0.014, 0.014], { k: 0.005 }); scroll(s, F(e * 0.06, 0.445, 0.012), [1, 0, 0], [0, 1, 0], 0.035, e, { w: 0.014, turns: 1.1 }); }
         // cloak drawn round the left arm hole
         strand(s, [F(0.1, 0.48, 0.0), F(0.13, 0.36, 0.004), F(0.145, 0.2, 0.002), T(0.17, 0.08, 0.08)], [0.012, 0.016, 0.014, 0.01], { k: 0.01 });
-        for (let i = 0; i < 9; i++) scroll(s, T((i - 4) * 0.032, -0.062 + Math.abs(i - 4) * 0.012, 0.166 - Math.abs(i - 4) * 0.008), [i % 2 ? 1 : -1, 0, 0], [0, 1, 0], 0.014, 1, { w: 0.008, turns: 1 });
+        for (let i = 0; i < 9; i++) scroll(s, T((i - 4) * 0.032, -0.062 + Math.abs(i - 4) * 0.012, 0.166 - Math.abs(i - 4) * 0.008), [1, 0, 0], [0, 1, 0], 0.014, i % 2 ? 1 : -1, { w: 0.008, turns: 1 });
       }
     }, right ? [[0.5, 0.95, 0.2], [-0.5, 0.98, 0.26]] : [[0.36, 0.85, 0.12], [-0.42, 0.88, 0.2]]);
     // skirt: pleats of the tunic below, feathered lappets over them
@@ -108,7 +108,7 @@ function trophy(s: Sculpt, right: boolean) {
       else for (const [a, w, y1, r1, tw] of [[-2.2, 0.075, 0.05, 0.31, -0.1], [2.2, 0.075, 0.05, 0.31, 0.1], [0.0, 0.026, 0.035, 0.31, 0], [-0.27, 0.026, 0.015, 0.29, -0.06], [0.26, 0.027, 0.015, 0.29, 0.06], [-1.45, 0.072, 0.04, 0.33, -0.1], [1.5, 0.07, 0.04, 0.33, 0.1], [-0.72, 0.1, 0.015, 0.36, -0.14], [0.7, 0.1, 0.015, 0.36, 0.16]]) tab(s, a, w, 0.385 - 0.05 * Math.cos(a), y1, { ribs: w > 0.05 ? 6 : 0, r1, twist: tw, lift: 0.012 });
     }, 0.0125 * K, 0.8);
     s.nearOnly(() => { for (const e of SIDES) pavise(s, e, !right && e < 0); });
-    for (const e of SIDES) s.at({ pos: [e * 0.44, 0.27, 0.1], rz: e * 37 }, () => s.slab([0, 0, 0], [0.05, 0.6, 0.3], 0.01, {}));
+    for (const e of SIDES) s.at({ pos: [e * 0.38, 0.27, 0.1], rz: e * 32 }, () => s.slab([0, 0, 0], [0.05, 0.6, 0.3], 0.01, {}));
     // post in the neck and the helmet on it
     D(() => {
       s.tube([[0, 0.84, -0.01], [0, 0.98, 0], [0, 1.1, 0], [0, 1.29, 0]], right ? [0.085, 0.064, 0.07, 0.1] : [0.095, 0.074, 0.078, 0.085], { k: 0.02, bump: { size: 0.05, amp: 0.002 } });
@@ -197,7 +197,7 @@ function armsRight(s: Sculpt, D: (fn: () => void, c?: number) => void) {
 }
 
 /* ---------------------------------------------------------------- globe */
-const O: V3 = [0.07, 2.95, -0.12], RG = 0.62;
+const O: V3 = [0.03, 2.95, -0.04], RG = 0.62;
 const on = (x: number, y: number, d = 0): V3 => { const n = norm([x, y, Math.sqrt(Math.max(0.02, 1 - x * x - y * y))]); return add(O, mul(n, RG + d)); };
 function globe(s: Sculpt) {
   s.piece(() => s.ball(O, RG, { m: G, k: 0.004 }), 0.05);
@@ -216,11 +216,14 @@ function globe(s: Sculpt) {
     const h = (i: number, k: number) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
     const puff = (a: number, r: number, l: number, w: number, z: number, i: number) => {
       const d: V3 = [Math.sin(a), Math.cos(a), 0], t: V3 = [Math.cos(a), -Math.sin(a), 0], P = (u: number, v: number, q = 0): V3 => add(add(add([O[0], O[1], z + q], mul(d, r + u * l)), mul(t, v * w)), [0, 0, 0]);
-      s.tube(spline([P(-0.3, 0), P(0.2, 0.12 * Math.sin(i)), P(0.65, -0.1 * Math.sin(i * 2), 0.03), P(1, 0.12 * Math.sin(i * 3))], 3), [0.55, 0.62, 0.62, 0.6, 0.56, 0.5, 0.42, 0.34, 0.24, 0.16].map((v) => v * w), { m: G, k: 0.02, squash: [[0, 0, 1], 0.45] });
-      for (const e of SIDES) { const u = 0.15 + 0.3 * h(i, 3 + e); s.ell(P(u, e * 0.62, 0.02), [w * (0.42 + 0.2 * h(i, 4 + e)), w * 0.4, w * 0.24], { m: G, k: 0.025, rz: (-a * 180) / Math.PI + e * 25 }); s.tube(spline([P(u - 0.1, e * 0.75, 0.05), P(u + 0.15, e * 0.55, 0.075), P(u + 0.2, e * 0.2, 0.08), P(u + 0.02, e * 0.12, 0.08)], 3), 0.011, { m: G, k: 0.006, cut: true }); }
-      s.tube([P(0.1, 0, 0.07), P(0.55, 0.03, 0.08), P(0.95, 0.1, 0.04)], 0.012, { m: G, k: 0.01, cut: true });
+      // three or four rounded lobes, each with a rolled edge
+      const L: number[][] = [[0.0, 0, 0.62, 0.7], [0.42, 0.55 + 0.2 * h(i, 5), 0.46 + 0.14 * h(i, 6), 0.52], [0.38 + 0.2 * h(i, 7), -0.55, 0.42 + 0.16 * h(i, 8), 0.5], [0.78, 0.2 * Math.sin(i * 2.3), 0.44, l > 0.4 ? 1.0 : 0.62]];
+      for (const [u, v, g, q] of L) {
+        const c = P(u, v), rz = (-a * 180) / Math.PI + v * -40; s.ell(c, [w * g, w * q, w * 0.24], { m: G, k: 0.016, rz });
+        s.tube(Array.from({ length: 9 }, (_, n): V3 => { const b = -0.5 + n * 0.55 + i, e = 0.72 - n * 0.055; return add(c, [Math.cos(b) * w * g * e, Math.sin(b) * w * g * e, w * 0.2 * Math.sqrt(1 - (e * 0.8) ** 2) + 0.004]); }), 0.011, { m: G, k: 0.01, cut: true });
+      }
     };
-    const N = 13; for (let i = 0; i < N; i++) { const a = (-128 + (i * 256) / (N - 1)) * D2R, tip = i === 6; puff(a, 0.63, (tip ? 0.44 : 0.24 + 0.15 * h(i, 1)), 0.15 + 0.035 * h(i, 2), -0.24 + 0.06 * (i % 2), i); }
+    const N = 13; for (let i = 0; i < N; i++) { const a = (-128 + (i * 256) / (N - 1)) * D2R, tip = i === 6; puff(a + 0.12 * (h(i, 9) - 0.5), 0.66, (tip ? 0.42 : 0.2 + 0.15 * h(i, 1)), 0.16 + 0.05 * h(i, 2), -0.24 + 0.06 * (i % 2), i); }
     for (const [x, y, r, w] of [[-0.12, 2.28, 0.2, 0.15], [0.12, 2.12, 0.2, 0.17], [-0.05, 1.92, 0.2, 0.16], [-0.2, 1.72, 0.17, 0.12]]) { s.ell([x, y, -0.28], [w, r, 0.09], { m: G, k: 0.03, rz: x * 120 }); s.tube(spline([[x - w * 0.6, y + r * 0.3, -0.19], [x, y + r * 0.5, -0.185], [x + w * 0.5, y, -0.19], [x, y - r * 0.4, -0.185]], 3), 0.012, { m: G, k: 0.008, cut: true }); }
   }, 0.019);
   s.piece(() => { for (const [a, b] of [[[-0.42, 0, -0.42], [-0.1, 2.5, -0.25]], [[0.42, 0, -0.42], [0.2, 2.5, -0.25]], [[-0.3, 1.3, -0.35], [0.36, 0.1, -0.42]], [[-0.36, 0.9, -0.38], [0.33, 0.9, -0.38]]] as [V3, V3][]) s.tube([a, b], 0.026, { m: IRON, k: 0.002 }); }, 0.028);
@@ -229,18 +232,23 @@ function globe(s: Sculpt) {
 const into = (o: V3, ry: number, k: number) => { const c = Math.cos(ry * D2R), e = Math.sin(ry * D2R); return (p: V3): V3 => { const [x, y, z] = sub(p, o); return [(x * c - z * e) / k, y / k, (x * e + z * c) / k]; }; };
 const S = 1.5;
 function constancy(s: Sculpt) {
-  const o: V3 = [-0.78, 0.08, 0.08], ry = 36, I = into(o, ry, S);
-  s.piece(() => { s.tube([[-0.2, 0.05, 0.02], [-0.2, 0.14, 0.02], [-0.2, 1.16, 0.02]], [0.2, 0.17, 0.15], { k: 0.01 }); }, 0.03);
+  const o: V3 = [-0.78, 0.08, 0.1], ry = 58, I = into(o, ry, S);
+  s.piece(() => { s.tube([[-0.2, 0.25, 0.02], [-0.2, 0.3, 0.02], [-0.2, 1.24, 0.02]], [0.18, 0.17, 0.15], { k: 0.01 }); }, 0.03);
   s.at({ pos: o, ry, scale: S }, () => figure(s, 0.026, {
-    dress: 'nude', female: true, muscle: 0, hair: 'bun', headScale: 1.05, lean: 7, side: -3, twist: -8, pelvis: [0, 0.95, 0], head: { yaw: 12, pitch: -14, tilt: 0 },
-    footL: [0.11, 0.07, 0.17], footR: [-0.13, 0.07, -0.05], kneeL: [0.15, 0, 1], toes: 14, level: 0.9,
-    handR: I([0.12, 2.86, 0.5]), elbowR: [-1, -0.6, 0.2], palmR: { palm: [0.2, 0.1, -1], dir: [0.45, 1, 0.1], curl: 0.15, spread: 0.5 },
-    handL: I([-0.12, 1.3, 0.02]), elbowL: [0.6, -0.3, -1], palmL: { palm: [0, -1, 0], dir: [0.5, -0.4, 0.8], curl: 0.6, spread: 0.25 },
+    dress: 'nude', female: true, muscle: 0, hair: 'bun', headScale: 1.05, lean: 7, side: -2, twist: 20, pelvis: [0, 0.95, 0], head: { yaw: -20, pitch: -8, tilt: 0 },
+    footL: [0.1, 0.07, 0.2], footR: [-0.12, 0.07, 0.0], kneeL: [0.15, 0, 1], toes: 14, level: 0.9,
+    handR: I([-0.04, 2.7, 0.62]), elbowR: [-1, -0.6, 0.2], palmR: { palm: [0.8, 0.1, -0.7], dir: [0.3, 1, -0.1], curl: 0.08, spread: 0.3 },
+    handL: I([-0.14, 1.36, 0.12]), elbowL: [0.6, -0.3, -1], palmL: { palm: [0, -1, 0], dir: [0.5, -0.4, 0.8], curl: 0.6, spread: 0.25 },
     traits: { nose: 1.05, jaw: 0.98, lips: 1 },
   }, (c) => {
     const { j } = c, H = headOf(c);
-    skirt(c, 0.026, { folds: 17, amp: 0.036, seed: 6, hem: 0.2, wide: 0.86 }); bodice(c, 0.026, { waist: 0.2, seed: 4 });
-    hipCloth(c, 0.026, -1, { y: 1.06, hem: 0.1, low: 0.42, seed: 7, tail: 0.6, slim: true, amp: 0.02 }); pulls(c, -1, 1.02, 0.16, 8, 0.02);
+    skirt(c, 0.026, { folds: 15, amp: 0.034, seed: 6, hem: 0.13, wide: 0.86 });
+    // close bodice: neckline, hem over the hips, a few drawn folds
+    s.tube([c.T(0, 0.2, 0.01), c.T(0, 0.36, 0.005)], [0.128, 0.142], { k: 0.04, squash: [[0, 0, 1], 0.86] }); crisp(s, 0.011, () => { strand(s, [c.T(-0.11, 0.53, -0.01), c.F(-0.075, 0.46, 0.006), c.F(0, 0.415, 0.008), c.F(0.075, 0.46, 0.006), c.T(0.11, 0.53, -0.01)], 0.011, { k: 0.005 }); for (const [x0, y0, x1, y1] of [[-0.09, 0.3, 0.03, 0.17], [-0.12, 0.2, 0.02, 0.1], [-0.05, 0.36, 0.05, 0.36]]) strand(s, [c.F(x0, y0, 0), c.F((x0 + x1) / 2, (y0 + y1) / 2 - 0.02, 0.003), c.F(x1, y1, 0)], [0.006, 0.011, 0.006], { k: 0.018 }); });
+    pulls(c, -1, 1.0, 0.24, 9, 0.02); pulls(c, 1, 0.98, 0.3, 5, 0.017);
+    // mantle: rolled edge round the hips, gathered in a knot before her left hip, its end falling from there
+    { const { T } = c; for (const [y, w, r] of [[-0.02, 0.0, 0.026], [-0.065, 0.008, 0.02]]) strand(s, [T(-0.12, y + 0.05, -0.12), T(-0.175 - w, y + 0.04, 0.0), T(-0.12, y + 0.015, 0.125 + w), T(0, y, 0.15 + w), T(0.1, y - 0.005, 0.14 + w), T(0.165 + w, y + 0.01, 0.03)], [r * 0.7, r, r, r * 1.1, r, r * 0.7], { k: 0.02, folds: { n: 4, amp: 0.004, twist: 3 } });
+      s.ell(T(0.1, -0.05, 0.15), [0.045, 0.038, 0.035], { k: 0.016 }); throwOver(s, [[T(0.06, -0.05, 0.17), T(0.07, -0.2, 0.19), T(0.06, -0.36, 0.2)], [T(0.12, -0.04, 0.17), T(0.14, -0.2, 0.18), T(0.15, -0.42, 0.19)], [T(0.17, -0.04, 0.11), T(0.2, -0.2, 0.12), T(0.21, -0.34, 0.13)]], { folds: 4, amp: 0.022, thick: 0.026, seed: 5 }, 0.013); }
     // full sleeves pushed up to the shoulder
     for (const [A, B] of [[j.shoulderL, j.elbowL], [j.shoulderR, j.elbowR]]) { s.limb(lerp(A, B, 0.02), lerp(A, B, 0.42), 0.078, 0.092, { k: 0.02, folds: { n: 8, amp: 0.014, twist: 0.6 } }); s.ring(lerp(A, B, 0.47), 0.07, 0.013, norm(sub(B, A)), { k: 0.008 }); }
     // crown with pearls and points
@@ -253,9 +261,9 @@ function constancy(s: Sculpt) {
     }, 0.0082 * S, 0.8);
   }));
   // cloak blowing behind her back
-  throwOver(s, [[[-0.72, 2.12, -0.22], [-1.02, 1.6, -0.42], [-1.2, 0.95, -0.4], [-1.1, 0.12, -0.3]], [[-0.95, 2.14, -0.02], [-1.2, 1.62, -0.2], [-1.38, 1.1, -0.2], [-1.24, 0.14, -0.05]], [[-1.02, 2.05, 0.14], [-1.2, 1.62, 0.02], [-1.32, 1.15, -0.02], [-1.12, 0.35, 0.1]]], { folds: 6, amp: 0.035, thick: 0.045, seed: 9 }, 0.019);
+  throwOver(s, [[[-0.5, 2.14, -0.2], [-0.6, 1.6, -0.36], [-0.75, 0.95, -0.34], [-0.7, 0.14, -0.26]], [[-0.74, 2.2, -0.14], [-0.92, 1.65, -0.34], [-1.08, 1.05, -0.34], [-0.98, 0.14, -0.2]], [[-0.92, 2.1, 0.0], [-1.14, 1.62, -0.18], [-1.4, 1.24, -0.2], [-1.28, 0.5, -0.12]]], { folds: 6, amp: 0.035, thick: 0.045, seed: 9 }, 0.019);
   // cloth on the pillar, hanging down at its side
-  throwOver(s, [[[-0.4, 1.02, 0.12], [-0.26, 1.24, 0.1], [-0.12, 1.24, 0.12], [0.04, 1.06, 0.12]], [[-0.4, 0.96, 0.2], [-0.24, 1.16, 0.23], [-0.08, 1.14, 0.23], [0.06, 0.94, 0.19]], [[-0.38, 0.86, 0.2], [-0.24, 0.94, 0.26], [-0.08, 0.9, 0.26], [0.07, 0.72, 0.2]]], { folds: 5, amp: 0.03, thick: 0.045, seed: 3 }, 0.018);
+  throwOver(s, [[[-0.38, 1.12, 0.06], [-0.26, 1.34, 0.04], [-0.12, 1.36, 0.05], [0.02, 1.14, 0.06]], [[-0.4, 1.04, 0.18], [-0.24, 1.24, 0.2], [-0.08, 1.24, 0.2], [0.06, 1.0, 0.18]], [[-0.38, 0.86, 0.2], [-0.24, 0.94, 0.26], [-0.08, 0.9, 0.26], [0.07, 0.72, 0.2]]], { folds: 5, amp: 0.03, thick: 0.045, seed: 3 }, 0.018);
   throwOver(s, [[[-0.04, 1.2, 0.12], [0.02, 0.85, 0.16], [0.0, 0.52, 0.14], [-0.02, 0.2, 0.12]], [[0.05, 1.12, 0.04], [0.11, 0.84, 0.08], [0.13, 0.5, 0.08], [0.1, 0.26, 0.06]], [[0.0, 1.06, -0.08], [0.04, 0.8, -0.06], [0.05, 0.5, -0.06], [0.02, 0.3, -0.06]]], { folds: 5, amp: 0.034, thick: 0.045, seed: 12 }, 0.018);
 }
 function strength(s: Sculpt) {
@@ -272,18 +280,18 @@ function strength(s: Sculpt) {
     s.detail(() => {
       const hp = (y: number, r: number): V3[] => Array.from({ length: 13 }, (_, i): V3 => { const a = (-165 + (i * 330) / 12) * D2R; return [Math.sin(a) * r, y, Math.cos(a) * r * 0.86 + 0.01]; });
       drape(s, [hp(1.0, 0.165), hp(0.82, 0.21), hp(0.56, 0.245)], { closed: true, folds: 13, amp: 0.026, top: 0.3, seed: 5, thick: 0.03, k: 0.006 });
-      for (let i = -4; i <= 4; i++) { const a = i * 0.42, P = (t: number, w: number): V3 => [Math.sin(a + w) * (0.2 + 0.055 * t), 0.98 - 0.2 * t, Math.cos(a + w) * (0.18 + 0.05 * t) + 0.012]; s.sheet([-1, 0, 1].map((u) => [0, 0.5, 1].map((t) => P(t, u * 0.13))), 0.02, { k: 0.004 }); s.tube([P(0.98, -0.12), P(1, 0), P(0.98, 0.12)], 0.011, { k: 0.004 }); s.tube([P(1, -0.05), P(1.18, -0.05)], 0.008, { k: 0.003 }); s.tube([P(1, 0.05), P(1.18, 0.05)], 0.008, { k: 0.003 }); }
+      for (let i = -4; i <= 4; i++) { const a = i * 0.42, P = (t: number, w: number): V3 => [Math.sin(a + w) * (0.2 + 0.055 * t), 0.98 - 0.2 * t, Math.cos(a + w) * (0.18 + 0.05 * t) + 0.012]; s.sheet([-1, 0, 1].map((u) => [0, 0.5, 1].map((t) => P(t, u * 0.13))), 0.02, { k: 0.004 }); s.tube([P(0.98, -0.12), P(1, 0), P(0.98, 0.12)], 0.011, { k: 0.004 }); }
       const belt = (dy: number, r = 0): V3[] => Array.from({ length: 29 }, (_, i): V3 => { const a = (i / 28) * TAU; return T(Math.sin(a) * (0.166 + r), 0.07 + dy + 0.045 * Math.sin(-a) - 0.03 * Math.cos(a), Math.cos(a) * (0.142 + r) + 0.012); });
       s.sheet([-0.055, 0, 0.055].map((d) => belt(d)), 0.022, { k: 0.004 }); for (const d of [-0.055, 0.055]) s.tube(belt(d, 0.006), 0.01, { k: 0.003 });
-      const M = F(-0.02, 0.035, 0.03); s.ell(M, [0.05, 0.036, 0.02], { k: 0.006 }); for (const e of SIDES) { s.ball(add(M, [e * 0.018, 0.01, 0.016]), 0.007, { k: 0.003 }); scroll(s, add(M, [e * 0.075, 0.0, -0.004]), [e, 0, 0], [0, 1, 0], 0.026, 1, { w: 0.011, turns: 1.2 }); } s.ell(add(M, [0, -0.004, 0.02]), [0.009, 0.014, 0.01], { k: 0.004 }); s.tube([add(M, [-0.018, -0.02, 0.014]), add(M, [0.018, -0.02, 0.014])], 0.005, { k: 0.003 });
+      const M = F(-0.02, 0.035, 0.03); s.ell(M, [0.05, 0.036, 0.02], { k: 0.006 }); for (const e of SIDES) { s.ball(add(M, [e * 0.018, 0.01, 0.016]), 0.007, { k: 0.003 }); scroll(s, add(M, [e * 0.075, 0.0, -0.004]), [1, 0, 0], [0, 1, 0], 0.026, e, { w: 0.011, turns: 1.2 }); } s.ell(add(M, [0, -0.004, 0.02]), [0.009, 0.014, 0.01], { k: 0.004 }); s.tube([add(M, [-0.018, -0.02, 0.014]), add(M, [0.018, -0.02, 0.014])], 0.005, { k: 0.003 });
     }, 0.0125 * S, 0.8);
     // cuirass: hem at the neck, clasps on the shoulders, puffed sleeves in rows
-    crisp(s, 0.01, () => { strand(s, [T(-0.09, 0.53, 0.0), F(-0.06, 0.47, 0.006), F(0, 0.44, 0.008), F(0.06, 0.47, 0.006), T(0.09, 0.53, 0.0)], 0.009, { k: 0.004 }); });
+    crisp(s, 0.01, () => { strand(s, [T(-0.1, 0.53, 0.0), F(-0.085, 0.47, 0.007), F(-0.045, 0.43, 0.008), F(0, 0.415, 0.009), F(0.045, 0.43, 0.008), F(0.085, 0.47, 0.007), T(0.1, 0.53, 0.0)], 0.01, { k: 0.006 }); });
     for (const [A, B, e] of [[j.shoulderL, j.elbowL, 1], [j.shoulderR, j.elbowR, -1]] as [V3, V3, Side][]) { const n = e > 0 ? 0.62 : 0.72; s.limb(lerp(A, B, 0.02), lerp(A, B, n - 0.04), 0.08, e > 0 ? 0.09 : 0.105, { k: 0.02, folds: { n: 9, amp: 0.016, twist: 0.5 } }); s.tube([lerp(A, B, n * 0.52), lerp(A, B, n * 0.6)], 0.092, { k: 0.006, folds: { n: 9, amp: 0.012 } }); s.tube([lerp(A, B, n - 0.1), lerp(A, B, n - 0.03), lerp(A, B, n)], [0.092, 0.108, 0.098], { k: 0.006, folds: { n: 11, amp: 0.014 } }); s.ball(add(A, [-e * 0.05, 0.075, 0.03]), 0.022, { k: 0.008 }); }
     // greaves with leaves below the knee
     for (const [A, Q, e] of [[j.footL, j.kneeL, 1], [j.footR, j.kneeR, -1]] as [V3, V3, Side][]) { const n = norm(sub(Q, A)), at = (t: number, x = 0, z = 0): V3 => add(add(A, mul(n, t)), [x, 0, z]); s.limb(at(0.02), at(0.33), 0.049, 0.064, { k: 0.015 }); s.ring(at(0.34), 0.063, 0.011, n, { k: 0.006 }); s.ring(at(0.06), 0.05, 0.009, n, { k: 0.006 }); s.tube([at(0.06, 0, 0.055), at(0.2, 0, 0.066), at(0.33, 0, 0.066)], 0.008, { k: 0.006 }); for (let i = 0; i < 3; i++) for (const q of SIDES) strand(s, [at(0.14 + i * 0.06, 0, 0.062), at(0.18 + i * 0.06, q * 0.025, 0.06), at(0.19 + i * 0.06, q * 0.042, 0.045)], [0.006, 0.009, 0.004], { k: 0.005 }); void e; }
     // sword set on the ground
-    s.detail(() => { const g = add(j.handL, [0.01, -0.02, 0.08]), t: V3 = [g[0] + 0.03, 0.02, g[2] + 0.02], u = norm(sub(g, t)), P = (y: number): V3 => add(g, mul(u, y)); s.tube([P(-0.12), t], [0.036, 0.024], { k: 0.003, squash: [[0, 0, 1], 0.45] }); s.tube([P(-0.12), P(0.1)], 0.017, { k: 0.003 }); s.ball(P(0.12), 0.03, { k: 0.004 }); s.ball(P(0.155), 0.016, { k: 0.004 }); strand(s, [add(P(-0.1), [-0.1, 0.02, 0]), P(-0.115), add(P(-0.1), [0.1, 0.02, 0])], [0.02, 0.016, 0.02], { k: 0.004 }); }, 0.0105 * S, 0.8);
+    s.detail(() => { const g = add(j.handL, [0.0, -0.03, 0.045]), t: V3 = [g[0] + 0.03, 0.02, g[2] + 0.02], u = norm(sub(g, t)), P = (y: number): V3 => add(g, mul(u, y)); s.tube([P(-0.12), t], [0.05, 0.036], { k: 0.003, squash: [[0, 0, 1], 0.45] }); s.tube([P(-0.12), P(0.1)], 0.017, { k: 0.003 }); s.ball(P(0.12), 0.03, { k: 0.004 }); s.ball(P(0.155), 0.016, { k: 0.004 }); strand(s, [add(P(-0.1), [-0.1, 0.02, 0]), P(-0.115), add(P(-0.1), [0.1, 0.02, 0])], [0.02, 0.016, 0.02], { k: 0.004 }); }, 0.0105 * S, 0.8);
     // helmet: chased bowl, brim over the brow, three feathers in a socket; locks at the cheeks
     s.detail(() => {
       const B: [V3, V3, V3] = [H.x, H.u, H.f]; s.ell(H(0, 0.075, -0.015), [0.11, 0.095, 0.128], { k: 0.005, basis: B }); s.ell(H(0, -0.035, 0.1), [0.08, 0.095, 0.08], { k: 0.006, basis: B, cut: true });
@@ -291,17 +299,17 @@ function strength(s: Sculpt) {
       for (let i = 0; i < 11; i++) { const a = (i / 5 - 1) * 2.4; s.ball(H(Math.sin(a) * 0.112, 0.105, Math.cos(a) * 0.128 - 0.015), 0.011, { k: 0.004 }); } s.tube(Array.from({ length: 25 }, (_, i) => { const a = (i / 24) * TAU; return H(Math.sin(a) * 0.105, 0.128, Math.cos(a) * 0.12 - 0.015); }), 0.007, { k: 0.004 });
       s.slab(H(0, 0.195, -0.01), [0.07, 0.07, 0.06], 0.006, { k: 0.006, basis: B }); s.slab(H(0, 0.235, -0.01), [0.095, 0.016, 0.075], 0.004, { k: 0.004, basis: B });
       for (const [x, z] of [[-0.05, 0.02], [0.05, 0.02], [0, -0.04]]) { strand(s, [H(x * 0.4, 0.23, -0.01), H(x * 0.9, 0.27, z), H(x * 1.3, 0.295, z)], [0.015, 0.02, 0.03], { k: 0.006 }); s.ball(H(x * 1.35, 0.305, z + 0.008), 0.034, { k: 0.008, bump: { size: 0.03, amp: 0.003 } }); }
-      for (const e of SIDES) for (let i = 0; i < 9; i++) { const y = 0.045 - Math.floor(i / 2) * 0.034, z = 0.045 - (i % 2) * 0.045 - Math.floor(i / 2) * 0.006; s.tube(Array.from({ length: 9 }, (_, q) => { const a = q * 0.75 + i, r = 0.017 * (1 - q / 14); return H(e * (0.1 + 0.006 * Math.sin(i)), y + Math.sin(a) * r, z + Math.cos(a) * r); }), 0.009, { k: 0.004 }); }
+      for (const e of SIDES) for (let i = 0; i < 9; i++) { const y = 0.045 - Math.floor(i / 2) * 0.034, z = 0.045 - (i % 2) * 0.045 - Math.floor(i / 2) * 0.006; s.tube(Array.from({ length: 9 }, (_, q) => { const a = q * 0.75 + i, r = 0.024 * (1 - q / 14); return H(e * (0.1 + 0.006 * Math.sin(i)), y + Math.sin(a) * r, z + Math.cos(a) * r); }), 0.0125, { k: 0.004 }); }
     }, 0.008 * S, 0.8);
   }));
   // lion at her side, only its forepart shows
-  s.at({ pos: [0.43, 0.08, -0.12], ry: -24, scale: 0.78 }, () => s.piece(() => {
-    s.tube([[0.15, 0.15, -0.3], [0.08, 0.5, -0.15], [0, 0.82, 0.0]], [0.26, 0.28, 0.22], { k: 0.06 });
-    for (const e of SIDES) { s.tube([[e * 0.13, 0.62, 0.05], [e * 0.14, 0.32, 0.12], [e * 0.14, 0.08, 0.14]], [0.11, 0.08, 0.075], { k: 0.04 }); catPaw(s, [e * 0.14, 0, 0.16], 1.1, e * 6); }
-    mane(s, [0, 0.95, 0.14], -4, 14, 0.98); catFace(s, [0, 0.95, 0.14], -4, 14, 0.98, { male: true });
-  }, 0.034));
+  s.at({ pos: [0.52, 0.08, -0.22], ry: -20, scale: 0.68 }, () => s.at({ pos: [0, 0, -0.62] }, () => s.piece(() => {
+    s.tube([[0.1, 0.25, 0.1], [0.05, 0.5, 0.35], [0, 0.8, 0.55]], [0.26, 0.28, 0.22], { k: 0.06 });
+    for (const e of SIDES) { s.tube([[e * 0.14, 0.66, 0.6], [e * 0.16, 0.34, 0.66], [e * 0.16, 0.08, 0.68]], [0.13, 0.1, 0.09], { k: 0.04 }); catPaw(s, [e * 0.16, 0, 0.7], 1.25, e * 6); }
+    mane(s, [0, 1.12, 0.92], -4, 12, 1.2); catFace(s, [0, 1.12, 0.92], -4, 12, 1.2, { male: true });
+  }, 0.034)));
   // cloak from her left shoulder to the edge of the pedestal
-  throwOver(s, [[[1.0, 2.1, -0.18], [1.14, 1.45, -0.25], [1.2, 0.8, -0.2], [1.16, 0.1, -0.12]], [[1.16, 2.12, -0.08], [1.32, 1.4, -0.1], [1.4, 0.75, -0.02], [1.42, 0.08, 0.05]], [[1.24, 1.98, -0.02], [1.38, 1.3, 0.0], [1.46, 0.7, 0.08], [1.5, 0.1, 0.12]]], { folds: 6, amp: 0.035, thick: 0.045, seed: 14 }, 0.019);
+  throwOver(s, [[[0.72, 2.14, -0.2], [0.7, 1.45, -0.3], [0.7, 0.8, -0.28], [0.74, 0.12, -0.24]], [[0.98, 2.16, -0.18], [1.06, 1.45, -0.26], [1.1, 0.8, -0.22], [1.12, 0.12, -0.14]], [[1.16, 2.06, -0.1], [1.28, 1.3, -0.14], [1.38, 0.72, -0.06], [1.46, 0.1, 0.02]]], { folds: 6, amp: 0.035, thick: 0.045, seed: 14 }, 0.019);
 }
 function group(s: Sculpt) {
   s.tone = W; s.nearTris = 64000; s.farTris = 3600;

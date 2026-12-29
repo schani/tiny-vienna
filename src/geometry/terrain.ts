@@ -83,10 +83,51 @@ let lifts: Record<string, number> = {};
 export const landmarkLift = (key: string): number | undefined => lifts[key];
 /** the exaggerated hills start again over this distance from a landmark */
 const RUN_OUT = 80;
+/** landmarks wall to wall or across a lane rise together */
+const CLOSE = 10;
+/** the smaller, the less the ground at one landmark gives way to the next */
+const GIVE = 0.05;
+
+/** points of the grid less than `reach` from a convex outline, and how far they are */
+function around(line: Pt2[], reach: number, found: (k: number, far: number) => void): void {
+  const [xs, zs] = [line.map((p) => p[0]), line.map((p) => p[1])];
+  const [i0, i1] = [Math.max(0, Math.floor((Math.min(...xs) - reach - x0) / step)), Math.min(nx - 1, Math.ceil((Math.max(...xs) + reach - x0) / step))];
+  const [j0, j1] = [Math.max(0, Math.floor((Math.min(...zs) - reach - z0) / step)), Math.min(nz - 1, Math.ceil((Math.max(...zs) + reach - z0) / step))];
+  for (let j = j0; j <= j1; j++)
+    for (let i = i0; i <= i1; i++) {
+      const far = outside(x0 + i * step, z0 + j * step, line);
+      if (far < reach || far === 0) found(j * nx + i, far);
+    }
+}
+
+/** how far the ground within each outline rises as a whole: the mean over all that are close to each other */
+function riseOf(lines: Pt2[][]): number[] {
+  const parent = lines.map((_, i) => i), find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const boxes = lines.map((l) => [Math.min(...l.map((p) => p[0])), Math.max(...l.map((p) => p[0])), Math.min(...l.map((p) => p[1])), Math.max(...l.map((p) => p[1]))]);
+  const near = (a: number, b: number) => lines[a].some(([x, z]) => outside(x, z, lines[b]) < CLOSE);
+  lines.forEach((l, i) => {
+    for (let j = 0; j < i && l.length; j++) {
+      const [a, b] = [boxes[i], boxes[j]];
+      if (!lines[j].length || a[0] > b[1] + CLOSE || b[0] > a[1] + CLOSE || a[2] > b[3] + CLOSE || b[2] > a[3] + CLOSE) continue;
+      if (near(i, j) || near(j, i)) parent[find(i)] = find(j);
+    }
+  });
+  const sums = new Map<number, [sum: number, count: number]>();
+  lines.forEach((l, i) => {
+    if (!l.length) return;
+    const s = sums.get(find(i)) ?? [0, 0];
+    around(l, 0, (k) => { s[0] += swell[k]; s[1]++; });
+    sums.set(find(i), s);
+  });
+  return lines.map((l, i) => {
+    const [sum, count] = sums.get(find(i)) ?? [0, 0];
+    return count ? sum / count : l.length ? sample(swell, l[0][0], l[0][1]) : 0;
+  });
+}
 
 /**
  * Large landmarks are modelled on the true ground, with their ramps, stairs and terraces. Under and around each of them the hills
- * therefore keep their true slope and only rise as a whole. `base`: surveyed height of the model's datum; `cuts`: ground that such a model
+ * therefore keep their true slope and only rise as a whole, those close to each other by the same. `base`: surveyed height of the model's datum; `cuts`: ground that such a model
  * brings itself; `yard`: outline of the ramps and stairs in front of it, which
  * the survey took for ground: that is level with the datum there at most.
  */
@@ -94,27 +135,17 @@ export function trueGroundUnder(places: Array<{ key: string; records: BuildingRe
   if (!heights) return;
   const caps: Array<[line: Pt2[], most: number]> = [];
   const pull = new Float32Array(heights.length), weight = new Float32Array(heights.length), most = new Float32Array(heights.length);
-  for (const { key, records, base, cuts, yard = [] } of places) {
-    const area = [...yard, ...records.flatMap((b) => b.outer), ...(base === undefined ? [] : cuts?.flat() ?? [])];
-    if (!area.length) continue;
-    const line = band(area);
-    const [xs, zs] = [line.map((p) => p[0]), line.map((p) => p[1])];
-    const [i0, i1] = [Math.max(0, Math.floor((Math.min(...xs) - RUN_OUT - x0) / step)), Math.min(nx - 1, Math.ceil((Math.max(...xs) + RUN_OUT - x0) / step))];
-    const [j0, j1] = [Math.max(0, Math.floor((Math.min(...zs) - RUN_OUT - z0) / step)), Math.min(nz - 1, Math.ceil((Math.max(...zs) + RUN_OUT - z0) / step))];
-    const near: Array<[k: number, w: number]> = [];
-    let [sum, count] = [0, 0];
-    for (let j = j0; j <= j1; j++)
-      for (let i = i0; i <= i1; i++) {
-        const far = outside(x0 + i * step, z0 + j * step, line), k = j * nx + i;
-        if (far === 0) [sum, count] = [sum + swell[k], count + 1];
-        if (far < RUN_OUT) near.push([k, 1 - THREE.MathUtils.smoothstep(far, step * 1.5, RUN_OUT)]);
-      }
-    const rise = count ? sum / count : sample(swell, line[0][0], line[0][1]);
-    for (const [k, w] of near) {
-      pull[k] += w * w * rise;
-      weight[k] += w * w;
+  const lines = places.map(({ records, base, cuts, yard = [] }) => band([...yard, ...records.flatMap((b) => b.outer), ...(base === undefined ? [] : cuts?.flat() ?? [])]));
+  const rises = riseOf(lines);
+  for (const [n, { key, records, base, yard = [] }] of places.entries()) {
+    const line = lines[n], rise = rises[n];
+    if (!line.length) continue;
+    around(line, RUN_OUT, (k, far) => {
+      const w = 1 - THREE.MathUtils.smoothstep(far, step * 1.5, RUN_OUT), own = (w / (1 + GIVE - w)) ** 2;
+      pull[k] += own * rise;
+      weight[k] += own;
       most[k] = Math.max(most[k], w);
-    }
+    });
     if (base === undefined) continue;
     lifts[key] = base + rise;
     if (yard.length) caps.push([band(yard), base + rise]);
@@ -254,7 +285,7 @@ export async function layFoundations(buildings: BuildingRecord[], footprints: Fo
 }
 
 /** Streets and squares: free ground joined to the map edge; closed courts are not. */
-async function openGround(buildings: BuildingRecord[], footprints: Footprints): Promise<(x: number, z: number) => boolean> {
+export async function openGround(buildings: BuildingRecord[], footprints: Footprints): Promise<(x: number, z: number) => boolean> {
   const cell = 2;
   let [minX, minZ, maxX, maxZ] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const b of buildings)
