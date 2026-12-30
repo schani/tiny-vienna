@@ -124,7 +124,7 @@ pieces.gsSalewa = (p) => {
     const [a, b] = [x - w / 2, x + w / 2], unit: [number, number] = [0.8, 8.5];
     p.shop('fashion2', a + 0.08, b - 0.08, door ? 0.06 : 0.3, 3.55, -0.12, { frame: FRAME6, unit, seed: 0.4, door }); p.shop('fashion2', a + 0.08, b - 0.08, 5.0, 7.2, -0.12, { frame: FRAME6, unit, seed: 0.7 });
     p.box(FRAME6, a, b, 3.55, 5.0, -0.2, 0.16, true); for (const u of [a + 0.04, b - 0.04]) p.box(FRAME6, u - 0.05, u + 0.05, 0.04, 7.3, -0.2, 0.16); p.box(FRAME6, a - 0.05, b + 0.05, 7.2, 7.4, -0.2, 0.22, true); if (!door) p.box(FRAME6, a, b, 0.04, 0.3, -0.2, 0.14, true);
-    if (w > 2) { p.box('sash#e3c21c', x - 0.5, x + 0.5, 3.92, 4.16, 0.16, 0.19); p.text('sash#1c1c1c', 'SALEWA', x, 3.965, 0.15, 0.19, 0.004, 0.9);
+    if (w > 2) { p.box('sash#e3c21c', x - 0.5, x + 0.5, 3.92, 4.16, 0.16, 0.19); p.text('sash#1c1c1c', 'SALEWA', x, 3.965, 0.15, 0.19, 0.004, 6.0);
       // eagle in one stroke
       for (const [u0, v0, u1, v1, t] of [[-0.55, 4.72, -0.12, 4.42, 0.07], [-0.12, 4.42, 0.12, 4.52, 0.09], [0.12, 4.52, 0.55, 4.8, 0.07], [-0.02, 4.42, 0.2, 4.27, 0.06]]) p.limb('sash#e9e7e0', [x + u0, v0, 0.17], [x + u1, v1, 0.17], t * 0.4, t * 0.7, 4); }
   }
@@ -136,9 +136,9 @@ pieces.gsWiener = (p) => {
   for (const [k, [x, l]] of open.entries()) {
     p.shop('restaurant', x - l / 2, x + l / 2, k === 1 ? 0.05 : 0.3, 3.3, -0.12, { frame: green, unit: [0.5, 8.85], seed: 0.2, door: k === 1 });
     p.box(FRAME6, x - l / 2, x + l / 2, 7.2, 7.32, -0.2, 0.1, true); p.flat('glass#3a4238', x - l / 2, x + l / 2, 6.05, 7.25, -0.1); p.box('sash#e6e5e0', x - l / 2 + 0.04, x + l / 2 - 0.04, 4.9, 6.05, -0.1, 0.06);
-    if (k !== 1) { p.text('sash#25603a', 'Wienerwald', x - 0.1, 5.42, 0.36, 0.06, 0.02, 1.9, true); p.text('sash#b23a3c', 'Restaurant', x + 0.4, 5.08, 0.2, 0.06, 0.015, 1.1); } else { p.ball('sash#25603a', [x, 5.45, 0.06], [0.26, 0.2, 0.02], 8); p.limb('sash#25603a', [x + 0.2, 5.5, 0.07], [x + 0.36, 5.8, 0.07], 0.05, 0.08, 5); }
+    if (k !== 1) { p.text('sash#25603a', 'Wienerwald', x - 0.1, 5.42, 0.36, 0.06, 0.02, 5.8, true); p.text('sash#b23a3c', 'Restaurant', x + 0.4, 5.08, 0.2, 0.06, 0.015, 5.8); } else { p.ball('sash#25603a', [x, 5.45, 0.06], [0.26, 0.2, 0.02], 8); p.limb('sash#25603a', [x + 0.2, 5.5, 0.07], [x + 0.36, 5.8, 0.07], 0.05, 0.08, 5); }
   }
-  p.box('sash#d9d8cf', 0.3, w - 0.5, 3.42, 4.35, 0, 0.12, true); p.text('sash#25603a', 'Wienerwald', 4.6, 3.66, 0.5, 0.12, 0.03, 3.4, true);
+  p.box('sash#d9d8cf', 0.3, w - 0.5, 3.42, 4.35, 0, 0.12, true); p.text('sash#25603a', 'Wienerwald', 4.6, 3.66, 0.5, 0.12, 0.03, 5.8, true);
   for (let k = 0; k < 6; k++) for (const [a, b] of [[0.02, 0.42], [3.06, 3.62], [5.9, 6.28], [8.95, 9.7]]) p.box('#b9b29d', a, b, 4.72 + k * 0.5, 4.72 + k * 0.5 + 0.44, 0.02, 0.08);
 };
 const GAPS: FrontPlan['lines'][number]['rows'] = { 0: null, 1: { w: 0.62, lo: 9.2, hi: 11.7, arch: true, head: 'none', frame: 0.08, sill: false, face: 'plain', sash: [1, 2], bays: {} }, 2: { w: 0.6, lo: 14.4, hi: 16.4, arch: true, head: 'none', posts: undefined, frame: 0.08, sill: false, sash: [1, 2], bays: {} }, 3: null, 4: null };
@@ -191,7 +191,7 @@ pieces.gsSparky = (p) => {
   const a = 4.25, b = 21.08; p.wall('#c3b1a5', a, b, 0, 4.9, [{ x: 12.6, w: 15.7, lo: 0.04, hi: 3.45 }], 0.02, 0.3);
   const n = 6, w = 15.7 / n; for (let k = 0; k < n; k++) { const u = 4.75 + k * w; p.shop('bar', u + 0.06, u + w - 0.06, k % 3 === 1 ? 0.06 : 0.55, 3.4, -0.1, { frame: 'metal#1f3a30', unit: [4.75, 20.45], seed: 0.5, door: k % 3 === 1 }); p.box('metal#1f3a30', u - 0.08, u + 0.08, 0.04, 3.45, -0.16, 0.06); if (k % 3 !== 1) p.box('metal#1f3a30', u, u + w, 0.04, 0.55, -0.16, 0.04, true); }
   for (const [c, half] of [[8.4, 3.6], [17.0, 3.6]]) for (let k = 0; k < 12; k++) { const y = (t: number) => 3.42 + 0.42 * Math.cos((t * Math.PI) / 2) ** 2, [s, t] = [-1 + k / 6, -1 + (k + 1) / 6], [x0, x1] = [c + s * half, c + t * half]; p.quad('metal#2d5e4b', [x0, y(s), 0.75], [x1, y(t), 0.75], [x1, y(t) + 0.12, 0.05], [x0, y(s) + 0.12, 0.05]); p.quad('metal#2d5e4b', [x0, y(s) - 0.1, 0.75], [x1, y(t) - 0.1, 0.75], [x1, y(t), 0.75], [x0, y(s), 0.75]); p.quad('metal#25493c', [x0, y(s) - 0.1, 0.05], [x1, y(t) - 0.1, 0.05], [x1, y(t) - 0.1, 0.75], [x0, y(s) - 0.1, 0.75]); }
-  p.text('metal#2a5a4c', 'BAR & GRILL', 7.6, 4.2, 0.4, 0.02, 0.05, 2.9); p.text('metal#2a5a4c', 'RESTAURANT', 17.2, 4.2, 0.48, 0.02, 0.05, 3.6);
+  p.text('metal#2a5a4c', 'BAR & GRILL', 7.6, 4.2, 0.4, 0.02, 0.05, 6.2); p.text('metal#2a5a4c', 'RESTAURANT', 17.2, 4.2, 0.48, 0.02, 0.05, 6.2);
 };
 const odd = (o: object) => ({ 0: null, 2: o, 4: o, 6: o });
 const N8: FrontPlan = {

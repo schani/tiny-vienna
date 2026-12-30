@@ -498,14 +498,14 @@ export const becherPaint = (piers: number[], heads: number[], axes4: number[], l
       const h = k === 2 ? 0.13 : 0.24, m = k === 2 ? '#d0ae62' : '#ceb88e';
       p.flat('#7b5540', x - w - 0.03, x + w + 0.03, y - h - 0.03, y + h + 0.03, 0.019); p.flat(m, x - w, x + w, y - h, y + h, 0.022);
       for (const t of [-1, 1]) { curl(p, m, x + t * w, y - h * 0.4, h * 0.45, 0.05, t > 0 ? -1.5 : Math.PI + 1.5, t > 0 ? 2.4 : Math.PI - 2.4, 0.024); curl(p, '#d3c095', x + t * w * 0.5, y + h + 0.05, 0.08, 0.035, t > 0 ? 0 : Math.PI, t > 0 ? 3.6 : Math.PI - 3.6, 0.02); }
-      if (k === 2) p.text('#5e241f', 'ZVM GOLDENEN BECHER', x, y - 0.075, 0.15, 0.024, 0.004, 1.8, true);
-      else (k ? ['Im V\u00f6lkersturm Roms Feste schwand', 'Voll Kraft das deutsche Wien erstand'] : ['Das neue Haus mit altem Schild', 'Preist unsere Stadt in Wort und Bild']).forEach((t, i) => p.text('#5e241f', t, x, y + 0.05 - i * 0.19, 0.115, 0.024, 0.003, 1.78, true));
+      if (k === 2) p.text('#5e241f', 'ZVM GOLDENEN BECHER', x, y - 0.065, 0.13, 0.024, 0.004, 5.6, true);
+      else (k ? ['Im V\u00f6lkersturm Roms Feste schwand', 'Voll Kraft das deutsche Wien erstand'] : ['Das neue Haus mit altem Schild', 'Preist unsere Stadt in Wort und Bild']).forEach((t, i) => p.text('#5e241f', t, x, y + 0.05 - i * 0.16, 0.075, 0.024, 0.003, 5.5, true));
     }
     // heads of emperors in gilt rings at both ends
     for (const [x, name] of [[0.42, 'MARC AVREL'], [long - 0.42, 'OTTO D. GROSSE']] as const) {
       p.arc('#8a7258', x, 17.68, 0, 0.25, 0.02, 0.024, 0, Math.PI * 2, 16); p.arc('metal#b8934a', x, 17.68, 0.2, 0.26, 0.022, 0.028, 0.3, Math.PI * 1.8, 16);
       p.arc('#d6c19a', x + 0.02, 17.71, 0, 0.1, 0.024, 0.028, 0, Math.PI * 2, 10); p.quad('#a9402f', [x - 0.14, 17.49, 0.026], [x + 0.14, 17.49, 0.026], [x + 0.06, 17.63, 0.026], [x - 0.06, 17.63, 0.026]);
-      p.text('#6b2f28', name, x, 17.3, 0.075, 0.022, 0.003, 0.7, true);
+      p.text('#6b2f28', name, x, 17.33, 0.05, 0.022, 0.003, 5.5, true);
     }
   }
   // third floor: narrow fields with gilded heads between the windows
