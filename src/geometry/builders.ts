@@ -1,17 +1,19 @@
 import { breath } from '../render/breath';
 import { cutCover, layCover, type Cover } from './cover';
 import { pictures } from './parcel';
-import type { Built, Files, Fine, Site, Work, Workshop } from './works';
+import type { Shipment } from './shipped';
+import type { Built, Files, Fine, PieceNote, Site, Work, Workshop } from './works';
 
 /** Workers that build the city and bring back the shapes the page has let go of. What is needed most is handed out first, one job more than a worker is at. */
 
 export type Ask =
-  | { do: 'open'; files: Files; around: number[] | null; landmarks: string[]; /** reads the files at once, not when the first job needs them */ now: boolean }
+  | { do: 'open'; files: Files; around: number[] | null; landmarks: string[]; /** folder of the typefaces */ fonts: string; /** reads the files at once, not when the first job needs them */ now: boolean }
   | { do: 'site'; site: Site }
-  | { do: 'build'; n: number; work: Work; have: string[]; cover: Cover | null }
+  | { do: 'build'; n: number; work: Work; have: string[]; cover: Cover | null; /** the page has it, only the storage has not */ spare: boolean }
+  | { do: 'unwrap'; n: number; work: Work; have: string[]; blob: Blob }
   | { do: 'fine'; n: number; work: string; key: string; blob: Blob | null }
   | { do: 'picture'; n: number; key: string; blob: Blob | null; small: Parameters<Workshop['picture']>[2] };
-export type Answer = { n: number; built: Built } | { n: number; fine: Fine | null } | { n: number; picture: Uint8Array | null } | { n: number; kept: Record<string, Blob> } | { n: number; error: string } | 'awake';
+export type Answer = { n: number; built: Built | null } | { n: number; fine: Fine | null } | { n: number; picture: Uint8Array | null } | { n: number; kept: Record<string, Blob>; pieces?: PieceNote[] | false } | { n: number; error: string } | 'awake';
 
 /** Half of the cores of many machines are slow, and each worker takes up to half a gigabyte while it builds: with more of them it takes longer, or the browser gives up. */
 const crew = (): number => {
@@ -21,6 +23,10 @@ const crew = (): number => {
 /** workers that go on once the city can be used, once the first view stands, and that stay once all is built */
 const EDGE = 4, REST = 3, STAY = 2;
 
+/** what the storage did not take of a part, and, if the part itself came with the site, what the pieces are that were built for it */
+export interface Kept { blobs: Record<string, Blob>; pieces: PieceNote[] | null }
+const NONE: Kept = { blobs: {}, pieces: null };
+
 interface Job { ask: Ask & { n: number }; /** the lowest goes first */ order: () => number; done: (r: never) => void; fail: (e: Error) => void }
 
 export class Builders {
@@ -29,7 +35,9 @@ export class Builders {
   private most = Infinity;
   private readonly waiting: Job[] = [];
   private readonly under = new Map<number, Job>();
-  private readonly kept = new Map<number, (blobs: Record<string, Blob>) => void>();
+  private readonly kept = new Map<number, (put: Kept) => void>();
+  /** parts that came with the site */
+  shipment: Shipment | null = null;
   private count = 0;
   private bench: Promise<Workshop> | null = null;
   private readonly told: Ask[] = [];
@@ -70,11 +78,26 @@ export class Builders {
     this.told.push(ask);
   }
 
-  /** `kept` resolves once the fine shapes are put away, with those the storage did not take. */
-  build(work: Work, order: () => number): { built: Promise<Built>; kept: Promise<Record<string, Blob>> } {
+  /** `kept` resolves once the fine shapes are put away. `later`: when a part that has come with the site is to be built for these. */
+  build(work: Work, order: () => number, later = order): { built: Promise<Built>; kept: Promise<Kept> } {
+    const { shipment } = this;
+    if (!shipment?.has(work) || this.alone) return this.make(work, order);
+    let own: Promise<Kept> | null = null;
+    const built = shipment.take(work).then(async (blob) => {
+      const come = blob && (await this.ask<Built | null>({ do: 'unwrap', n: this.count++, work, have: [], blob }, order));
+      if (come) return come;
+      const made = this.make(work, order);
+      own = made.kept;
+      return made.built;
+    });
+    return { built, kept: built.then(() => own ?? this.make(work, later, true).kept) };
+  }
+  private make(work: Work, order: () => number, spare = false): { built: Promise<Built>; kept: Promise<Kept> } {
     const n = this.count++;
-    const kept = new Promise<Record<string, Blob>>((go) => this.kept.set(n, go));
-    return { kept, built: this.ask({ do: 'build', n, work, have: [], cover: null }, order) };
+    const kept = new Promise<Kept>((go) => this.kept.set(n, go));
+    // a worker that builds does nothing else for seconds: first all that only has to be unwrapped
+    const built = (this.shipment?.over ?? Promise.resolve()).then(() => this.ask<Built>({ do: 'build', n, work, have: [], cover: null, spare }, order));
+    return { kept, built };
   }
 
   fine(work: string, key: string, blob: Blob | null, order: () => number): Promise<Fine | null> {
@@ -126,6 +149,7 @@ export class Builders {
       const orders = waiting.map((j) => j.order());
       const [job] = waiting.splice(orders.indexOf(Math.min(...orders)), 1);
       const { ask } = job;
+      if (ask.do === 'unwrap') ask.have = [...pictures];
       if (ask.do === 'build') {
         ask.have = [...pictures];
         if (ask.work.kind === 'houses') ask.cover = cutCover(ask.work.box);
@@ -143,18 +167,18 @@ export class Builders {
 
   private take(at: Set<number>, answer: Exclude<Answer, 'awake'>): void {
     if ('kept' in answer) {
-      this.kept.get(answer.n)?.(answer.kept);
+      this.kept.get(answer.n)?.({ blobs: answer.kept, pieces: answer.pieces || null });
       this.kept.delete(answer.n);
       return;
     }
     at.delete(answer.n);
     const job = this.under.get(answer.n);
     // it had been built, but could not be put away
-    if (!job) return void this.kept.get(answer.n)?.({});
+    if (!job) return void this.kept.get(answer.n)?.(NONE);
     this.under.delete(answer.n);
     if ('error' in answer) {
       job.fail(new Error(answer.error));
-      this.kept.get(answer.n)?.({});
+      this.kept.get(answer.n)?.(NONE);
       this.kept.delete(answer.n);
     } else job.done(('built' in answer ? answer.built : 'fine' in answer ? answer.fine : answer.picture) as never);
     this.hand();
@@ -179,7 +203,7 @@ export class Builders {
         if (ask.do === 'build') {
           const { built, kept } = await shop.build(ask.work, pictures);
           done(built as never);
-          this.kept.get(ask.n)?.(await kept);
+          this.kept.get(ask.n)?.({ blobs: await kept, pieces: null });
         }
         else if (ask.do === 'fine') done((await shop.fine(ask.work, ask.key, ask.blob)) as never);
         else if (ask.do === 'picture') done((await shop.picture(ask.key, ask.blob, ask.small)) as never);

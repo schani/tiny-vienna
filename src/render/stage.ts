@@ -760,13 +760,20 @@ export class Stage {
     }
     shadow.map = map;
     casters.children = meshes;
+    // Three leaves out what faces the sun: of a house only its shady walls cast a shadow, and what lies closely behind such a wall, a ledge or a joint, gets
+    // stripes of sun. Close by all sides are drawn; over the whole city a dot of the map is too wide for that, and every slope would shade itself.
+    const close = shadow.camera.right - shadow.camera.left < WHOLE;
     // three draws shadows only while it draws a scene
     casting.onAfterRender = () => {
-      const { clear } = renderer;
+      const { clear, renderBufferDirect } = renderer;
       if (!first) renderer.clear = () => {};
+      if (close) renderer.renderBufferDirect = (camera, scene, geometry, material, ...rest) => {
+        if (material.side === THREE.BackSide) material.side = THREE.DoubleSide;
+        renderBufferDirect(camera, scene, geometry, material, ...rest);
+      };
       renderer.shadowMap.needsUpdate = true;
       (renderer.shadowMap as unknown as { render: (l: THREE.Light[], s: THREE.Object3D, c: THREE.Camera) => void }).render([light], casters as unknown as THREE.Scene, this.coverCamera);
-      renderer.clear = clear;
+      Object.assign(renderer, { clear, renderBufferDirect });
     };
     renderer.render(casting, this.coverCamera);
     casters.children = [];

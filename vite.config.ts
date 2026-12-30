@@ -11,6 +11,7 @@ function build(): string {
     else hash.update(path).update(readFileSync(path));
   };
   add('src');
+  add('public/fonts');
   if (existsSync('package-lock.json')) add('package-lock.json');
   // the large pictures and scans are not built into shapes
   for (const f of readdirSync('public/data').sort()) if (/\.(json|bin)$/.test(f) && statSync(join('public/data', f)).size < 18e6) add(join('public/data', f));

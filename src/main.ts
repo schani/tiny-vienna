@@ -66,6 +66,7 @@ import type { GridLamp } from './render/lightGrid';
 import { eveningAt, seasonOf, type Season, type Weather } from './render/sky';
 import { painted, resolveWallColor } from './palette';
 import { Tour } from './tour';
+import { Shipment } from './geometry/shipped';
 
 /** stacks that smoke */
 const SMOKING = 140;
@@ -97,7 +98,9 @@ async function init() {
   const cell = coarseness();
   // after an earlier visit the workers find all their work done, and need not read the files
   const again = !!(await fetchKept(`whole ${cell}`));
-  builders.tell({ do: 'open', files, around: near, landmarks: REPLACED, now: !again });
+  const mark = `${cell} ${near ?? ''}`, params = new URLSearchParams(location.search), baking = params.has('bake');
+  if (!again && !baking && !builders.alone) builders.shipment = await Shipment.open(mark, (share) => loading.add(0.1 * share));
+  builders.tell({ do: 'open', files, around: near, landmarks: REPLACED, fonts: new URL('./fonts/', location.href).href, now: !again && !builders.shipment });
   const read = async <T,>(f: FileName, none: T): Promise<T> => (files[f] ? (JSON.parse(await files[f].text()) as T) : none);
   const data = await read<CityData>('city', null!);
   await breath();
@@ -196,7 +199,8 @@ async function init() {
   share(landmarks, records, records.flatMap((b, i) => (heroSkipIds.has(b.id) ? [i] : [])));
   const everywhere = { x: 0, z: 0, reach: 1e4, records: [] };
   const list: Section[] = [{ work: { kind: 'shops', id: 'shops' }, ...everywhere }, { work: { kind: 'furniture', id: 'furniture' }, ...everywhere }, { work: { kind: 'walk', id: 'walk' }, ...everywhere }, ...grounds(roadsDetail), ...squares(records, skip), ...landmarks];
-  builders.tell({ do: 'site', site: { relief: getRelief(), skip, replaced: REPLACED, clearings, cell, mark: `${cell} ${near ?? ''}` } });
+  builders.tell({ do: 'site', site: { relief: getRelief(), skip, replaced: REPLACED, clearings, cell, mark } });
+  if (baking) return (await import('./geometry/bake')).bake(builders, list, mark);
   void tidy();
   // messages only reach a new worker once the page has been idle for a moment
   await new Promise((r) => setTimeout(r));
@@ -920,7 +924,6 @@ async function init() {
   });
 
   // URL query presets for instant multi-quadrant verification
-  const params = new URLSearchParams(location.search);
   const view = params.get('view');
   const presets: Record<string, [number, number, number, number]> = {
     staatsoper: [-65, 325, 2.75, -32],
