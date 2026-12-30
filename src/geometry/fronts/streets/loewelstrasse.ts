@@ -1,4 +1,5 @@
 import type { FrontPlan, Pieces } from '../plan';
+import { L14, L16, bank } from './loewelstrasseBank';
 import { L12, L6, PARTS12, loewel } from './loewelstrassePieces';
 import { none, setOf } from './suedwestKit';
 
@@ -32,5 +33,20 @@ const N6: FrontPlan = {
   members: [...set('SixNook', 0), ...set('SixFront', 1), ...set('SixSide', 2), { is: 'belt', y: [3.98, 4.14], d: 0.09, m: L6.low }, { is: 'cornice', y: [4.52, 5.0], d: 0.36, under: 'none', m: L6.low }, { is: 'belt', y: [5.5, 5.72], d: 0.14 }, { is: 'belt', y: [13.9, 14.5], d: 0.12 }, { is: 'cornice', y: [16.12, 16.75], d: 0.62, under: 'none', roof: 'metal#6e6a66' }],
 };
 
-export const fronts: FrontPlan[] = [N12, N6];
-export const pieces: Pieces = loewel;
+// ---------------------------------------------------------------- no. 14 and 16, seat of the cooperatives
+
+const w14 = { ...bare, lines: [2, 4], w: L14.w, sash: [2, 2] as [number, number], wall: L14.wall }, w16 = { ...bare, lines: [0], w: L16.w, sash: [2, 2] as [number, number] }, joints = { face: 'joints' as const, course: 0.45, len: 1.2 }, rough = { face: 'rough' as const, course: 0.42, len: 0.8, deep: 0.05 }, wide14 = { ...bare, lines: [3], w: 1.38, sash: [2, 2] as [number, number], wall: L14.wall };
+const N14: FrontPlan = {
+  house: 'context-808', photos: ['commons:Wien-Loewelstrasse-04-2013-gje.jpg', 'commons:Wien-Loewelstrasse-02-2013-gje.jpg', 'commons:Wien-Innenstadt, die Löwelstraße.JPG', 'commons:Wien 01 Löwelstraße a.jpg'], shop: -1, open: true, top: 25.5, wall: L16.wall, trim: L16.trim, rough: L16.rough, sashes: L16.sash,
+  lines: [{ edges: [1], at: share(L16.axes, L16.length) }, { edges: [2], at: [] }, { edges: [3], at: share(L14.axes, L14.front) }, { edges: [4], at: [0.5] }, { edges: [5], at: share(L14.sides, L14.side) }],
+  rows: [{ ...none, lines: [0, 2, 3, 4] }, { ...bare, lines: [1], at: [], y: [-1, 25.5] },
+    { ...w16, y: [5.9, 9.7], lo: L16.lo[0], hi: L16.hi[0], ...rough }, { ...w16, y: [9.7, 10.4], at: [] }, { ...w16, y: [10.4, 15.7], lo: L16.lo[1], hi: L16.hi[1], ...joints }, { ...w16, y: [15.7, 19.6], lo: L16.lo[2], hi: L16.hi[2], ...joints }, { ...w16, y: [19.6, 20.5], at: [] }, { ...w16, y: [20.5, 25.5], lo: L16.lo[3], hi: L16.hi[3], arch: true, w: 1.05 },
+    { ...w14, y: [5.9, 9.7], lo: L14.lo[0], hi: L14.hi[0], ...rough, wall: L14.trim }, { ...w14, y: [9.7, 11.2], at: [], wall: L14.trim }, { ...w14, y: [11.2, 16.2], lo: L14.lo[1], hi: L14.hi[1], ...joints }, { ...w14, y: [16.2, 20.9], lo: L14.lo[2], hi: L14.hi[2], ...joints }, { ...w14, y: [20.9, 25.5], lo: L14.lo[3], hi: L14.hi[3], ...joints },
+    { ...wide14, y: [5.9, 9.7], lo: L14.lo[0], hi: L14.hi[0], ...rough, wall: L14.trim }, { ...wide14, at: [], y: [9.7, 20.9] }, { ...wide14, y: [20.9, 25.5], lo: L14.lo[3], hi: L14.hi[3], ...joints }],
+  members: [...set('Sixteen', 0), ...set('Step', 1), ...set('Fourteen', 2), ...set('FourteenCorner', 3), ...set('FourteenSide', 4),
+    { is: 'belt', y: [5.05, 5.25], d: 0.06 }, { is: 'cornice', y: [5.28, 5.92], d: 0.3, under: 'teeth' }, { is: 'belt', y: [6.44, 6.68], d: 0.18 }, { is: 'cornice', y: [9.72, 10.42], d: 0.5, under: 'corbels', step: 0.43, line: 0 }, { is: 'cornice', y: [9.75, 10.7], d: 0.5, under: 'corbels', step: 0.43, line: [1, 2, 4] },
+    { is: 'cornice', y: [19.55, 20.5], d: 0.42, under: 'teeth', line: 0 }, { is: 'belt', y: [16.12, 16.46], d: 0.18, line: [2, 4] }, { is: 'belt', y: [20.76, 21.05], d: 0.18, teeth: true, line: [2, 3, 4] }, { is: 'cornice', y: [24.2, 26.02], d: 0.98, under: 'corbels', step: 0.62, roof: 'metal#7c807d', line: 0 }, { is: 'cornice', y: [23.98, 25.52], d: 0.9, under: 'corbels', step: 0.62, roof: 'metal#7c807d', line: [2, 3, 4] }],
+};
+
+export const fronts: FrontPlan[] = [N12, N6, N14];
+export const pieces: Pieces = { ...loewel, ...bank };

@@ -16,20 +16,20 @@ export const T11 = {
 } as const;
 const m: Mat = T11.trim, H = T11.w / 2, RED: Mat = 'metal#a03a34', PALE: Mat = 'metal#d6d5cf', [L1, L2, L3, L4] = T11.lo, [U1, U2, U3, U4] = T11.hi;
 /** round gable on its ledge */
-const bow = (t: Part, half: number, y: number, rise: number, d: number): void => {
+export const bow = (t: Part, half: number, y: number, rise: number, d: number): void => {
   shelf(t, m, half, y, d); const h = half - 0.02, R = (h * h + rise * rise) / (2 * rise), c = y + rise - R, a = Math.asin(h / R), n = 10; t.arc(m, 0, c, R - 0.02, R + 0.14, 0, d + 0.03, Math.PI / 2 - a, Math.PI / 2 + a, n);
   t.prism(m, Array.from({ length: n + 1 }, (_, i): Pt2 => { const b = Math.PI / 2 - a + (2 * a * i) / n; return [Math.cos(b) * R, c + Math.sin(b) * R]; }), 0, 0.07); t.arc(m, 0, c, R - 0.2, R - 0.12, 0.07, 0.12, Math.PI / 2 - a * 0.8, Math.PI / 2 + a * 0.8, n);
 };
 const rolls = (t: Part, x: number, y: number, w: number, d: number): void => { t.box(m, x - w * 0.62, x + w * 0.62, y + 0.17, y + 0.26, 0, d + 0.07); t.box(m, x - w / 2, x + w / 2, y, y + 0.17, 0, d + 0.03); t.detail(0.09, () => { for (const s of both) t.arc(m, x + s * w * 0.52, y + 0.09, 0.02, 0.09, d - 0.02, d + 0.09, 0, Math.PI * 2, 9); }); };
 /** post with foot, ionic or leaf capital; `round`: a column */
-const post = (t: Part, x: number, y0: number, y1: number, leafy: boolean, round = false, w = 0.27): void => {
+export const post = (t: Part, x: number, y0: number, y1: number, leafy: boolean, round = false, w = 0.27): void => {
   const d = 0.11; t.box(m, x - w / 2 - 0.05, x + w / 2 + 0.05, y0, y0 + 0.16, 0, d + 0.06);
   if (round) t.lathe(m, [[0.16, y0 + 0.14], [0.17, y0 + 0.22], [0.14, y0 + 0.28], [0.14, y0 + 0.9], [0.12, y1 - 0.26]], x, 0.12, 10); else { t.box(m, x - w / 2, x + w / 2, y0, y1 - 0.26, 0, d); if (leafy) t.detail(0.05, () => { for (const k of [-0.32, 0, 0.32]) t.box(m, x + k * w - 0.018, x + k * w + 0.018, y0 + 0.24, y1 - 0.36, d, d + 0.015); }); }
   if (leafy) leafCap(t, m, x, y1 - 0.3, y1, w, d); else rolls(t, x, y1 - 0.26, w, round ? 0.24 : d);
 };
-const teeth = (t: Part, a: number, b: number, y: number, d: number, step = 0.17): void => t.detail(0.07, () => { const n = Math.round((b - a) / step); for (let i = 0; i < n; i++) t.box(m, a + (i + 0.22) * ((b - a) / n), a + (i + 0.78) * ((b - a) / n), y, y + 0.09, 0, d); });
+export const teeth = (t: Part, a: number, b: number, y: number, d: number, step = 0.17): void => t.detail(0.07, () => { const n = Math.round((b - a) / step); for (let i = 0; i < n; i++) t.box(m, a + (i + 0.22) * ((b - a) / n), a + (i + 0.78) * ((b - a) / n), y, y + 0.09, 0, d); });
 /** windows at X under one entablature on posts; the middle one has the gable */
-const unit = (X: readonly number[], storey: 2 | 3) => (t: Part): void => {
+export const unit = (X: readonly number[], storey: 2 | 3) => (t: Part): void => {
   const leafy = storey === 3, [lo, hi, hood] = leafy ? [L3, U3, 19.66] : [L2, U2, 15.46], E = Math.max(...X.map(Math.abs)) + H, y1 = hi + 0.34, P = E + 0.3, mids = X.slice(1).map((x, i) => (x + X[i]) / 2);
   for (const x of X) panel(t, m, x - H - 0.13, x + H + 0.13, lo, hi, 0, 0.13, 0.05); for (const x of [-P, ...mids, P]) post(t, x, lo, y1, leafy, !leafy && mids.includes(x));
   t.box(m, -P - 0.16, P + 0.16, y1, hood - 0.26, 0, 0.13); teeth(t, -P - 0.18, P + 0.18, hood - 0.33, 0.2); const g = H + 0.62; if (X.length > 1) { shelf(t, m, P + 0.34, hood, 0.28); t.box(m, -g + 0.05, g - 0.05, y1, hood - 0.26, 0, 0.18); }
@@ -42,8 +42,8 @@ const unit = (X: readonly number[], storey: 2 | 3) => (t: Part): void => {
   }
 };
 /** first floor: posts of blocks beside the opening */
-const banded = (h: number) => (t: Part): void => { for (const s of both) { const x = s * (h + 0.2); t.box(T11.wall, x - 0.13, x + 0.13, L1, 10.42, 0, 0.09); for (let k = 0; k < 6; k++) t.box(m, x - 0.17, x + 0.17, L1 + 0.05 + k * 0.4, L1 + 0.33 + k * 0.4, 0, 0.13); t.box(m, x - 0.19, x + 0.19, 10.3, 10.46, 0, 0.16); } t.box(m, -h - 0.07, h + 0.07, U1, 10.42, 0, 0.07); };
-const plain = (X: readonly number[]) => (t: Part): void => { const E = Math.max(...X.map(Math.abs)) + H; for (const x of X) panel(t, m, x - H - 0.17, x + H + 0.17, L4, U4, 0, 0.17, 0.06); t.box(m, -E - 0.2, E + 0.2, U4 + 0.17, 22.76, 0, 0.05); shelf(t, m, E + 0.36, 22.96, 0.28, 0.22); };
+export const banded = (h: number) => (t: Part): void => { for (const s of both) { const x = s * (h + 0.2); t.box(T11.wall, x - 0.13, x + 0.13, L1, 10.42, 0, 0.09); for (let k = 0; k < 6; k++) t.box(m, x - 0.17, x + 0.17, L1 + 0.05 + k * 0.4, L1 + 0.33 + k * 0.4, 0, 0.13); t.box(m, x - 0.19, x + 0.19, 10.3, 10.46, 0, 0.16); } t.box(m, -h - 0.07, h + 0.07, U1, 10.42, 0, 0.07); };
+export const plain = (X: readonly number[]) => (t: Part): void => { const E = Math.max(...X.map(Math.abs)) + H; for (const x of X) panel(t, m, x - H - 0.17, x + H + 0.17, L4, U4, 0, 0.17, 0.06); t.box(m, -E - 0.2, E + 0.2, U4 + 0.17, 22.76, 0, 0.05); shelf(t, m, E + 0.36, 22.96, 0.28, 0.22); };
 const flowers = (t: Part, x: number, y: number): void => t.detail(0.09, () => { for (let k = 0; k < 9; k++) { const v = Math.sin(k * 2.9 + x); t.ball(k % 4 === 1 ? '#a04a50' : k % 2 ? '#4a5a33' : '#5c6b40', [x - 0.38 + k * 0.095, y + 0.05 + 0.08 * v, 0.24 + 0.05 * Math.cos(k * 1.7)], k % 4 === 1 ? 0.055 : [0.11, 0.09, 0.09], 5); } });
 /** cooler that sits in the upper light of a window */
 const cooler = (t: Part, x: number, y: number, dark: boolean): void => { const c: Mat = dark ? 'metal#3a3936' : 'metal#c3c2bc'; t.box(c, x - 0.3, x + 0.3, y, y + 0.42, -0.2, 0.26); t.detail(0.03, () => { for (let k = 0; k < 5; k++) t.box('metal#55544f', x - 0.24, x + 0.24, y + 0.06 + k * 0.065, y + 0.085 + k * 0.065, 0.26, 0.268); }); };
@@ -71,11 +71,12 @@ const left = from((q) => {
   for (const x of [X[1] - 1.4, X[7] - 0.3]) q.limb('metal#d1cfc7', [x, 12.1, 0.2], [x - 0.9, 13.3, 1.9], 0.03, 0.02, 6);
 });
 const right = from((q) => {
-  const X = T11.rightX, L = T11.right; strips(q, L, [[2.35, 1.55], [5.6, 1.45], [8.45, 1.35], [11.4, 1.35]], 1); blind(q, 5.32, 0.6, 4.02); plates(q, 0, L);
+  const X = T11.rightX, L = T11.right; const P = 11.7; strips(q, P, [[1.7, 1.55], [4.6, 1.45], [7.2, 1.35], [9.9, 1.35]], 1); blind(q, 4.32, 0.6, 4.02); plates(q, 0, L);
+  { const t = new Part(); ground(t, { ...STONE, length: L - P, top: 7.0, to: 5.62, holes: [{ x: 1.3, w: 1.85, lo: -1, hi: 4.9, arch: true, as: 'door', m: 'sash#4a3324', light: 'glass', ring: 0.16, out: 0.1, wedge: 0.5 }] }); number(q, 11.25, 4.6, '18', '#26345c', 0.03); q.add(t, P, 0, 0); }
   each(q, 'eleven banded', [...X], banded(H)); each(q, 'eleven second', [X[0], X[4]], unit([0], 2)); each(q, 'eleven third', [X[0], X[4]], unit([0], 3)); each(q, 'eleven plain', [X[0], X[4]], plain([0]));
   const T = [-1.95, 0, 1.95]; each(q, 'eleven second three', [X[2]], unit(T, 2)); each(q, 'eleven third three', [X[2]], unit(T, 3)); each(q, 'eleven plain three', [X[2]], plain(T)); for (const x of X) flowers(q, x + 0.12, L1); cooler(q, X[3], 9.1, false); cooler(q, X[4], 9.15, false);
   // wall of lamps between the ends of the banner
-  banner(q, 0, 0.85); banner(q, 13.4, 14.35); q.box('metal#26282a', 0.85, 13.4, 2.68, 4.02, 0, 0.26); q.detail(0.05, () => { for (let k = 0; k < 17; k++) q.box('metal#3a3d40', 0.87, 13.38, 2.72 + k * 0.077, 2.745 + k * 0.077, 0.26, 0.275); for (let k = 1; k < 13; k++) q.box('metal#1d1e20', 0.85 + k * 0.965, 0.87 + k * 0.965, 2.68, 4.02, 0.26, 0.28); });
+  banner(q, 0, 0.85); banner(q, 11.2, 11.7); q.box('metal#26282a', 0.85, 11.2, 2.68, 4.02, 0, 0.26); q.detail(0.05, () => { for (let k = 0; k < 17; k++) q.box('metal#3a3d40', 0.87, 11.18, 2.72 + k * 0.077, 2.745 + k * 0.077, 0.26, 0.275); for (let k = 1; k < 11; k++) q.box('metal#1d1e20', 0.85 + k * 0.94, 0.87 + k * 0.94, 2.68, 4.02, 0.26, 0.28); });
   for (const x of [3.5, 5.6, 9.3, 11.3]) q.limb('metal#d1cfc7', [x, 12.1, 0.2], [x + 0.5, 12.5, 1.5], 0.02, 0.014, 5); q.limb('metal#d1cfc7', [0.4, 12.35, 1.5], [14.2, 12.35, 1.5], 0.022, 0.022, 5);
 });
 
