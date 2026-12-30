@@ -3,6 +3,7 @@ import { area, Part, type V3, type Win } from './iconicKit';
 import { bands, plainRows, roof, roofAt, scroll, swag } from './palaceKit';
 import { ANKER } from './palaceRoofs';
 import { hang } from '../fronts/signs';
+import type { DisplayTile } from '../shopRooms';
 
 /**
  * Anker-Haus, Graben 10 (Otto Wagner, 1895), with the photographer's glass studio on the roof.
@@ -12,8 +13,8 @@ import { hang } from '../fronts/signs';
 const WALL = '#d9cda6';
 const BLOCK = '#e6dbb6';
 const TRIM = '#ece2c2';
-const IRON = '#5c6b7c';
-const IRON_DARK = '#39434f';
+const IRON = '#6b6d6c';
+const IRON_DARK = '#404243';
 const RAIL = '#23272b';
 const COPPER = 'seam#5f8f86';
 const GREEN = '#6d9582';
@@ -24,14 +25,26 @@ const BALCONY = 8.75;
 const TOP = 25;
 const FLOORS: Pt2[] = [[9.75, 12.45], [13.9, 16.4], [17.75, 20.2], [21.4, 24]];
 
-/** two glazed storeys in iron, one bay per entry of `bays` (width shares) */
-function ironFront(p: Part, len: number, bays: number, names: Array<[number, string]> = []) {
+type Shop = [at: number, name: string, wares: Exclude<DisplayTile, 'vacant'>];
+
+/** panes between iron bars, with the shop behind them */
+function sheets(p: Part, a: number, b: number, lo: number, hi: number, z: number, cols: number, rows: number, kind: Shop[2], unit: Pt2, floor = 0) {
+  p.shop(kind, a, b, lo, hi, z, { frame: IRON_DARK, unit, floor, seed: ((unit[0] * 7.3 + floor) % 1 + 1) % 1 });
+  p.detail(0.06, () => {
+    for (let i = 0; i <= cols; i++) { const x = a + ((b - a) * i) / cols; p.box(IRON, Math.max(a, x - 0.035), Math.min(b, x + 0.035), lo, hi, z, z + 0.05); }
+    for (let i = 0; i <= rows; i++) { const y = lo + ((hi - lo) * i) / rows; p.box(IRON, a, b, Math.max(lo, y - 0.035), Math.min(hi, y + 0.035), z, z + 0.05); }
+  });
+}
+
+/** two glazed storeys in iron: every bay belongs to the shop whose name is nearest */
+function ironFront(p: Part, len: number, bays: number, names: Shop[]) {
   p.flat('#24282c', 0, len, 0.2, BALCONY, -0.55);
   const w = len / bays;
+  const owner = Array.from({ length: bays }, (_, i) => names.reduce((m, n) => (Math.abs(n[0] * bays - i - 0.5) < Math.abs(m[0] * bays - i - 0.5) ? n : m)));
   for (let i = 0; i < bays; i++) {
-    const [a, b] = [i * w + 0.2, (i + 1) * w - 0.2];
-    p.pane({ x: (a + b) / 2, w: b - a, lo: 0.75, hi: 4.15 }, -0.3, IRON, Math.max(2, Math.round((b - a) / 1.4)), 1, 0.09, '#5e6a70');
-    p.pane({ x: (a + b) / 2, w: b - a, lo: 5.05, hi: 8.05 }, -0.2, IRON, Math.max(2, Math.round((b - a) / 0.95)), 3, 0.08, '#6b7a80');
+    const [a, b] = [i * w + 0.2, (i + 1) * w - 0.2], unit: Pt2 = [owner.indexOf(owner[i]) * w + 0.2, (owner.lastIndexOf(owner[i]) + 1) * w - 0.2];
+    sheets(p, a, b, 0.75, 4.15, -0.3, Math.max(2, Math.round((b - a) / 1.4)), 1, owner[i][2], unit);
+    sheets(p, a, b, 5.05, 8.05, -0.2, Math.max(2, Math.round((b - a) / 0.95)), 3, i % 4 === 3 ? 'generic2' : i % 2 ? 'fashion2' : 'fashion', [a, b], 4.75);
     p.box(IRON_DARK, a, b, 0.2, 0.75, -0.35, -0.22);
   }
   for (let i = 0; i <= bays; i++) {
@@ -170,7 +183,7 @@ export function buildAnkerHaus(b: BuildingRecord): Part {
   // left to right seen from the street: Spiegelgasse, Graben, Dorotheergasse
   const [far, east, west, end] = [o[3], o[2], o[1], o[0]];
 
-  const side = (q: Part, len: number, bays: number, names: Array<[number, string]>) => {
+  const side = (q: Part, len: number, bays: number, names: Shop[]) => {
     ironFront(q, len, bays, names);
     const bay = len / bays;
     const columns = Array.from({ length: bays }, (_, i): Column[] => {
@@ -181,11 +194,11 @@ export function buildAnkerHaus(b: BuildingRecord): Part {
     upper(q, len, columns);
     balcony(q, len, Array.from({ length: bays + 1 }, (_, i) => Math.min(len - 0.1, Math.max(0.1, (i * len) / bays))));
   };
-  p.on(far, east, (q, len) => side(q, len, 11, [[0.95, 'NESPRESSO'], [0.62, 'BELL ROSS'], [0.27, 'ARSI']]));
-  p.on(west, end, (q, len) => side(q, len, 6, [[0.72, 'TRZESNIEWSKI']]));
+  p.on(far, east, (q, len) => side(q, len, 11, [[0.95, 'NESPRESSO', 'tins'], [0.62, 'BELL ROSS', 'watches'], [0.27, 'ARSI', 'bags']]));
+  p.on(west, end, (q, len) => side(q, len, 6, [[0.72, 'TRZESNIEWSKI', 'cafe']]));
   p.on(east, west, (q, len) => {
     const c = len / 2;
-    ironFront(q, len, 3, [[0.5, 'NESPRESSO']]);
+    ironFront(q, len, 3, [[0.5, 'NESPRESSO', 'tins']]);
     upper(q, len, [-4.55, -1.85, 0, 1.85, 4.55].map((d): Column => [c + d, 1.15]));
     balcony(q, len, [0.15, 2.4, len - 2.4, len - 0.15]);
     studio(q, len);

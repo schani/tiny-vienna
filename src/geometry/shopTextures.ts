@@ -53,6 +53,8 @@ const TRIMS = {
   vacant: [704, 128, 288, 288],
   menu: [704, 416, 128, 160],
   granite: [832, 416, 128, 128],
+  /** polished stone: shading.ts puts the grain into it and lets the street show in it */
+  polish: [896, 896, 128, 128],
   plateShort: [512, 576, 128, 96],
 } as const;
 export type Trim = keyof typeof TRIMS;
