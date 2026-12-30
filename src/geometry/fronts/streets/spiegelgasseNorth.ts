@@ -16,7 +16,7 @@ const shifted = (path: Pt2[], x: number, grow = 0): Pt2[] => path.map(([u, z]): 
 
 // ---------------------------------------------------------------- no. 6, Palais Széchenyi
 
-export const SZE = { wall: '#bcb6ab', high: '#cfccc5', trim: '#c0baaf', stone: '#a8997f', foot: '#b1aba0', sash: 'sash#4a3227', length: 31.63, mid: 15.5, axes: [2.0, 4.75, 7.5, 10.15, 20.85, 23.6, 26.35, 29.1] } as const;
+export const SZE = { wall: '#bcb6ab', high: '#cfccc5', trim: '#c0baaf', stone: '#a09584', foot: '#b1aba0', sash: 'sash#4a3227', length: 31.63, mid: 15.5, axes: [2.0, 4.75, 7.5, 10.15, 20.85, 23.6, 26.35, 29.1] } as const;
 const bow = mirrored([[-2.9, 0], [-2.5, 0.05], [-2.15, 0.2], [-1.8, 0.4], [-1.4, 0.58], [-1.0, 0.68]]);
 const szePiers = [0.62, 3.37, 6.12, 8.83, 11.72, 19.28, 22.22, 24.97, 27.72, 31.0];
 /** window of the two tall storeys, with a pointed or a round hood */
