@@ -14,10 +14,10 @@ const FRAME = '#8b8d90';
 const GLASS = '#63737c';
 const SLATE = 'tile#5d6066';
 const ZINC = 'seam#8d9496';
-const BRICK = 'rub#bd937a';
-const COPING = '#c0b8a8';
+const BRICK = 'clinker#a9806a';
 const IRON = '#24332f';
-const GREENGLASS = 'sky#8cc9b6';
+const GREENGLASS = 'clear#2f8f70';
+const LIFTGLASS = 'clear#7fb2ba';
 const PAVING = '#c9bca4';
 const BOX = '#3f6233';
 
@@ -392,12 +392,45 @@ function fence(p: Part, len: number, first: boolean) {
   p.railing(IRON, 0, len, TERRACE + 1.72, 0.18, -0.3, 0.8, 0.03);
 }
 
-/** brick wall of the bastion with its stone coping */
+/** old brickwork of the bastion under slabs of stone, after "Wien 01 Coburgbastei a.jpg": patched for centuries, blocks of stone under the posts of the fence */
 function bastion(p: Part, len: number, first: boolean, opening?: Win) {
-  p.wall(BRICK, 0, len, 0.2, TERRACE - 0.35, opening ? [opening] : [], 0, 0.9);
-  if (opening) p.flat('#2b2521', opening.x - opening.w / 2, opening.x + opening.w / 2, 0.2, opening.hi, -0.88);
-  p.box(COPING, 0, len, 0.2, 0.55, 0, 0.12);
-  p.box(COPING, 0, len, TERRACE - 0.35, TERRACE + 0.3, -0.75, 0.1, true);
+  const top = TERRACE - 0.35, n = Math.max(1, Math.round(len / 3.4)), rnd = (k: number, m: number) => { const v = Math.sin(k * 12.9898 + m * 78.233 + len * 7.1) * 43758.5453; return v - Math.floor(v); };
+  p.wall(BRICK, 0, len, 0.2, top, opening ? [opening] : [], 0, 0.9);
+  const clear = (x0: number, x1: number, y0: number) => x0 > 0.05 && x1 < len - 0.05 && !(opening && x1 > opening.x - opening.w / 2 - 0.5 && x0 < opening.x + opening.w / 2 + 0.5 && y0 < opening.hi + 0.6);
+  // courses laid again with other bricks, and stones of the old wall between them; each in the grid of the bricks
+  const COURSE = 1 / 13;
+  p.detail(0.1, () => {
+    for (let k = 0; k < len * 9; k++) {
+      const w = 0.25 * (1 + Math.floor(rnd(k, 1) ** 3 * 7)), h = COURSE * (1 + Math.floor(rnd(k, 2) ** 4 * 3)), x = Math.round(rnd(k, 3) * len * 8) / 8, y = 0.35 + Math.round((rnd(k, 4) * (top - 0.6)) / COURSE) * COURSE;
+      if (clear(x, x + w, y)) p.flat(`clinker#${['8a5a48', 'bf957b', '9a6a55', 'c9ab90', 'a4705a', '7d5a4c'][Math.floor(rnd(k, 5) * 6)]}`, x, x + w, y, y + h, 0.002 + 0.003 * rnd(k, 6));
+    }
+    for (let k = 0; k < len / 4; k++) {
+      const x = rnd(k, 11) * len, y = 0.6 + rnd(k, 12) * 3.4, w = 0.22 + 0.3 * rnd(k, 13), h = 0.14 + 0.16 * rnd(k, 14);
+      if (clear(x, x + w, y)) p.prism('#b7a88f', [[x, y + h * 0.2], [x + w * 0.3, y], [x + w * 0.9, y + h * 0.1], [x + w, y + h * 0.7], [x + w * 0.6, y + h], [x + w * 0.1, y + h * 0.85]], -0.05, 0.03);
+    }
+  });
+  if (opening) {
+    const { x, w, hi } = opening, r = w / 2, m = 34, cy = hi - r;
+    p.flat('#2b2521', x - r, x + r, 0.2, hi, -0.88);
+    p.pane(opening, -0.8, '#3a3d3c', 4, 2, 0.07, '#39434a');
+    // bricks on edge round the arch
+    for (let k = 0; k < m; k++) {
+      const [a, b] = [(Math.PI * k) / m + 0.004, (Math.PI * (k + 1)) / m - 0.004], at = (t: number, q: number): Pt2 => [x - Math.cos(t) * q, cy + Math.sin(t) * q];
+      p.prism(['#a8745c', '#b98c72', '#99644f'][Math.floor(rnd(k, 21) * 3)], [at(a, r + 0.48), at(b, r + 0.48), at(b, r + 0.01), at(a, r + 0.01)], -0.02, 0.025);
+    }
+  }
+  // slabs of the coping between the posts, two or three to a bay
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [(i * len) / n, ((i + 1) * len) / n], c = 2 + Math.floor(rnd(i, 31) * 2);
+    for (let k = 0; k < c; k++) p.box(['#c4bba9', '#cfc7b6', '#bab09d'][Math.floor(rnd(i * 5 + k, 32) * 3)], a + ((b - a) * k) / c + 0.006, a + ((b - a) * (k + 1)) / c - 0.006, top, TERRACE + 0.3, -0.75, 0.1 + 0.012 * rnd(i * 5 + k, 33), true);
+  }
+  p.box('#8f8674', 0, len, top, TERRACE + 0.28, -0.7, 0.07);
+  for (let i = first ? 0 : 1; i <= n; i++) {
+    const x = Math.min(len - 0.27, Math.max(0.27, (i * len) / n));
+    if (opening && Math.abs(x - opening.x) < 0.6) continue;
+    p.box('#b3a994', x - 0.25, x + 0.25, top - 0.42, top - 0.02, 0, 0.2, true);
+    p.prism('#aaa08b', [[x - 0.25, top - 0.42], [x - 0.2, top - 0.68], [x + 0.2, top - 0.68], [x + 0.25, top - 0.42]], 0, 0.15);
+  }
   fence(p, len, first);
 }
 
@@ -415,35 +448,69 @@ function garden(p: Part) {
     for (let i = 0; i + 1 < part.length; i++)
       p.on(part[i], part[i + 1], (q, l) => {
         const last = part === WALL && i === WALL.length - 2;
-        bastion(q, l, !i, part === WALL2 && i === 2 ? { x: 1.9, w: 2.9, lo: 0.2, hi: 3.5, arch: true } : undefined);
-        if (last) q.text('#c08a4a', 'PALAIS COBURG', l - 3.6, 4.05, 0.62, 0.02, 0.07);
+        bastion(q, l, !i, last || (part === WALL2 && i === 2) ? { x: last ? 2.1 : 1.9, w: 2.9, lo: 0.2, hi: 3.5, arch: true } : undefined);
+        if (last) {
+          q.text('glow#b08a5c', 'PALAIS COBURG', l - 3.6, 3.3, 0.5, 0.02, 0.07);
+          q.text('glow#b08a5c', 'R E S I D E N Z', l - 3.6, 2.95, 0.2, 0.02, 0.05);
+        }
       });
 
-  // glazed entrance hall in the gap of the wall and the lift tower beside it
+  // entrance hall behind green glass in the gap of the wall and the lift tower beside it (after "Wien-Palais-Coburg.jpg" on Commons)
   p.on(WALL[WALL.length - 1], WALL2[0], (q, l) => {
-    const hi = TERRACE + 1.15;
-    q.box('#a9a69c', 0, l, 0.2, 0.3, -3, 0.3);
-    q.flat('warm#c9b88f', 0, l, 0.3, 3.4, -2.9);
-    q.flat('#d8d2c4', 0, l, 3.4, hi - 0.9, -2.9);
+    const hi = TERRACE + 1.15, deep = -8.5, roof = TERRACE - 0.4;
+    q.box('hall#a9a69c', 0, l, 0.2, 0.3, deep, 0.3);
+    // the room: pale plaster, a lit vault on the left, the desk with a wooden wall behind it
+    q.box('hall#ddd6c6', 0, l, 0.3, roof, deep - 0.1, deep);
+    for (const x of [0, l - 0.12]) q.box('hall#d3ccbc', x, x + 0.12, 0.3, roof, deep, -0.75);
+    q.box('hall#e6e2d8', 0, l, roof, roof + 0.12, deep, -0.2);
+    const arch = (x: number, r: number, top: number, out: number): Pt2[] => [[x - r, 0.3], [x + r, 0.3], ...Array.from({ length: 17 }, (_, k): Pt2 => [x + r * Math.cos((Math.PI * k) / 16), top - r + r * Math.sin((Math.PI * k) / 16)])].map(([u, v]) => [u, v + out] as Pt2);
+    q.prism('hall#c4b698', arch(2.7, 1.62, 3.5, 0), deep, deep + 0.1);
+    q.prism('hall#fff0cc', arch(2.7, 1.45, 3.33, 0), deep + 0.1, deep + 0.12);
+    q.box('hall#6e4a30', 5.4, l - 1, 0.3, 2.7, deep, deep + 0.08);
+    for (let x = 5.8; x < l - 1.2; x += 0.8) q.box('hall#5b3c26', x, x + 0.03, 0.3, 2.7, deep + 0.08, deep + 0.1);
+    q.box('hall#7d5636', 6, l - 1.8, 0.3, 1.35, deep + 1.5, deep + 2.1, true);
+    q.box('#2f2c2a', 5.9, l - 1.7, 1.35, 1.41, deep + 1.4, deep + 2.2, true);
+    for (const x of [6.7, l - 2.6]) { q.limb('#b79a5e', [x, 1.41, deep + 1.8], [x, 1.75, deep + 1.8], 0.02, 0.02, 6); q.lathe('glow#f2e2ba', [[0.15, 1.72], [0.09, 1.98]], x, deep + 1.8, 14); }
+    for (const x of [l * 0.33, l * 0.67]) q.limb('hall#d8d3c8', [x, 0.3, -4.4], [x, roof, -4.4], 0.16, 0.16, 20);
+    for (let i = 0; i < 6; i++) for (const z of [-2, -4.4, -6.8]) q.box('lamp#f4ecd8', ((i + 0.5) * l) / 6 - 0.09, ((i + 0.5) * l) / 6 + 0.09, roof - 0.02, roof, z - 0.09, z + 0.09);
+    // trees in tubs behind the glass
+    for (const x of [1.7, l - 1.7]) {
+      q.lathe('#4a4744', [[0.3, 0.3], [0.38, 0.95], [0.33, 0.95], [0.32, 0.88], [0, 0.88]], x, -1.9, 20);
+      q.limb('#77654f', [x, 0.88, -1.9], [x + 0.06, 3.5, -1.86], 0.05, 0.035, 8);
+      for (const [u, y, r] of [[0, 3.9, 0.75], [-0.4, 3.6, 0.5], [0.42, 3.7, 0.52], [0.05, 4.4, 0.5]]) shrub(q, '#3f6234', [x + u, y, -1.9 + u * 0.4], [r, r * 0.8, r]);
+    }
+    // sheets of glass with open joints, held by small round fittings; the leaves of the door in the middle
     const n = 7;
     for (let i = 0; i < n; i++) {
-      const [a, b] = [(i * l) / n + 0.03, ((i + 1) * l) / n - 0.03];
+      const [a, b] = [(i * l) / n + 0.008, ((i + 1) * l) / n - 0.008];
       if (i !== 3) q.flat(GREENGLASS, a, b, 0.3, 3.3, 0);
-      q.flat(GREENGLASS, a, b, 3.5, hi, 0);
-      q.flat('sky#77b3a1', a, b, hi, hi + 0.02, 0);
+      q.flat(GREENGLASS, a, b, 3.46, hi, 0);
+      q.box('#5fae93', a, b, hi, hi + 0.015, -0.015, 0);
+      for (const x of [a + 0.12, b - 0.12]) for (const y of [0.6, 3, 3.75, hi - 1.5]) if (i !== 3 || y > 3.3) q.limb('metal#b9bfbd', [x, y, -0.05], [x, y, 0.025], 0.028, 0.028, 10);
     }
-    q.box('#6d8f86', 0, l, 3.3, 3.48, -0.3, 0.12);
-    for (let i = 0; i <= n; i++) q.box('#587a70', (i * l) / n - 0.03, (i * l) / n + 0.03, 0.3, hi, -0.12, 0.03);
-    q.quad('sky#6fa798', [0, hi - 0.55, 0], [l, hi - 0.55, 0], [l, hi - 0.8, -3], [0, hi - 0.8, -3]);
-    for (const x of [0, l]) q.quad(GREENGLASS, [x, 0.3, x ? 0 : -3], [x, 0.3, x ? -3 : 0], [x, hi, x ? -3 : 0], [x, hi, x ? 0 : -3]);
+    for (let i = 1; i < n; i++) q.box('#4f957c', (i * l) / n - 0.007, (i * l) / n + 0.007, 0.3, hi, -0.012, 0);
+    q.box('metal#8d9491', 0, l, 3.31, 3.45, -0.2, 0.05, true);
+    const [d0, d1] = [(3 * l) / n, (4 * l) / n];
+    q.flat(GREENGLASS, d0 - 0.45, d0 + 0.3, 0.32, 3.2, -0.12);
+    q.flat(GREENGLASS, d1 - 0.3, d1 + 0.45, 0.32, 3.2, -0.12);
+    for (const x of [d0 + 0.3, d1 - 0.33]) q.box('metal#8d9491', x, x + 0.03, 0.32, 3.2, -0.14, -0.1);
+    for (const x of [0, l]) q.quad(GREENGLASS, [x, TERRACE, x ? 0 : -3], [x, TERRACE, x ? -3 : 0], [x, hi, x ? -3 : 0], [x, hi, x ? 0 : -3]);
+    // clipped box in tubs of slate
     for (const [x, h] of [[1.5, 1.9], [2.3, 1.2], [l - 3.6, 2.1], [l - 2.8, 1.1]]) {
       q.box('#54524f', x - 0.32, x + 0.32, 0.2, 0.85, 0.4, 1.04, true);
-      q.lathe(BOX, [[0.34, 0.85], [0.3, 1.2], [0, 0.85 + h]], x, 0.72, 7);
+      q.box('#3b3026', x - 0.28, x + 0.28, 0.85, 0.86, 0.44, 1);
+      for (let k = 0, m = Math.round(h * 3.2); k < m; k++) { const t = k / m, r = 0.34 * (1 - t) + 0.05; shrub(q, BOX, [x, 0.98 + t * (h - 0.1), 0.72], [r, (0.62 * h) / m + 0.05, r]); }
     }
     const c = l + 1.85;
-    q.box('sky#86b4ba', c - 1.75, c + 1.75, TERRACE, 9.7, -4.3, -0.9, true);
-    for (const x of [c - 1.75, c + 1.75]) for (const z of [-4.3, -0.9]) q.box('#7d9a9c', x - 0.05, x + 0.05, TERRACE, 9.75, z - 0.05, z + 0.05, true);
-    for (const y of [TERRACE + 1.9, 9.65]) q.box('#7d9a9c', c - 1.8, c + 1.8, y, y + 0.1, -4.35, -0.85, true);
+    for (const [z, y0, y1] of [[-0.9, TERRACE, 9.7], [-4.3, TERRACE, 9.7]]) q.flat(LIFTGLASS, c - 1.75, c + 1.75, y0, y1, z);
+    for (const x of [c - 1.75, c + 1.75]) q.quad(LIFTGLASS, [x, TERRACE, -0.9], [x, TERRACE, -4.3], [x, 9.7, -4.3], [x, 9.7, -0.9]);
+    q.quad(LIFTGLASS, [c - 1.75, 9.7, -0.9], [c + 1.75, 9.7, -0.9], [c + 1.75, 9.7, -4.3], [c - 1.75, 9.7, -4.3]);
+    for (const x of [c - 1.75, c, c + 1.75]) for (const z of [-4.3, -0.9]) q.box('metal#8fa3a4', x - 0.035, x + 0.035, TERRACE, 9.75, z - 0.035, z + 0.035, true);
+    for (const y of [TERRACE + 1.9, 9.65]) for (const z of [-4.3, -0.9]) q.box('metal#8fa3a4', c - 1.8, c + 1.8, y, y + 0.08, z - 0.05, z + 0.05, true);
+    for (const y of [TERRACE + 1.9, 9.65]) for (const x of [c - 1.75, c + 1.75]) q.box('metal#8fa3a4', x - 0.05, x + 0.05, y, y + 0.08, -4.25, -0.95, true);
+    // the cabin and its rails
+    q.box('metal#a7adac', c - 0.8, c + 0.8, TERRACE, TERRACE + 2.3, -3.5, -1.9, true);
+    for (const z of [-3.6, -1.8]) q.box('#5a6263', c + 0.85, c + 0.93, TERRACE, 9.6, z - 0.04, z + 0.04);
   });
 
   // plane tree in the east
@@ -468,11 +535,11 @@ function garden(p: Part) {
       for (let i = 0; i <= n; i += 3) q.limb('#6c7a7c', [(i * l) / n, TERRACE, d], [(i * l) / n, y - 1.2, d], 0.05, 0.05, 5);
     });
   const face = (t: number, off = 0): Pt2 => [490.5 + 0.767 * t + 0.642 * off, 47.6 - 0.642 * t + 0.767 * off];
-  canopy(face(1.5), face(10.4), 'sky#5d7f8a', 2.7);
+  canopy(face(1.5), face(10.4), 'clear#6d949c', 2.7);
   canopy(face(10.6), face(18.4), '#e4e1d8', 3.1);
-  canopy(face(18.6), face(26.6), 'sky#5d7f8a', 2.7);
-  canopy([476.4, 48.7], [485, 41.5], 'sky#5d7f8a', 4.6);
-  canopy([508.2, 22], [519.2, 12.8], 'sky#5d7f8a', 4.6);
+  canopy(face(18.6), face(26.6), 'clear#6d949c', 2.7);
+  canopy([476.4, 48.7], [485, 41.5], 'clear#6d949c', 4.6);
+  canopy([508.2, 22], [519.2, 12.8], 'clear#6d949c', 4.6);
 
   // stairs curving down from the ends of the colonnade
   for (const [path, turn] of [[[[488.9, 45.4], [487.2, 45.9], [486.1, 47.3], [485.5, 49.2], [485.4, 51.2], [485.8, 53.2], [486.6, 54.6]], 1], [[[509.6, 27.9], [510.4, 26.4], [512.3, 25.6], [514.4, 25.5], [516.4, 26.1], [518, 27.2], [518.8, 28.6]], -1]] as Array<[Pt2[], number]>) {

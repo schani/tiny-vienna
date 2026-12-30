@@ -16,7 +16,7 @@ export default (data: CityData): HeroModuleResult => {
   const k = new RubbleKit();
   church(k);
   const p = new Part();
-  terrace(p);
+  terrace(p, k.ivy);
   const low = meshes(p, data, info.replaces[0]);
   for (const m of k.meshes(surfaces())) {
     if (id) m.geometry.setAttribute('aBld', new THREE.BufferAttribute(new Uint16Array(m.geometry.getAttribute('position').count).fill(id), 1));
@@ -24,5 +24,6 @@ export default (data: CityData): HeroModuleResult => {
   }
   // terrace and stairs keep their own slopes
   for (const m of low) { m.userData.rigid = true; group.add(m); }
+  group.add(...k.ivy.meshes(id - 1));
   return { group, emissiveMaterials: [], skipIds: info.replaces };
 };

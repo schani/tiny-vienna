@@ -1509,6 +1509,9 @@ function furledCloth(k: Kit): Kit {
   return k.add(g, '#ddd6c5').ring(0.13, 0.03, '#b9b09c', 0, 1.74, 0, 0, 0);
 }
 
+/** cafés whose house front has an awning over the tables (geometry/fronts): their umbrellas would stick through the cloth */
+const UNDER_AWNING = new Set(['Chamäleon', 'All Reis', 'Trattoria Salieri', 'Da Gennaro', 'Eissalon Tuchlauben']);
+
 function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (x: number, z: number) => boolean): Xf[] {
   const tables: Xf[] = [];
   const chairs: Xf[][] = [[], []];
@@ -1617,7 +1620,7 @@ function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (
     const cw = g.w / uc,
       cd = g.d / ur;
     const furl = g.k === 'glass' && !!(g as { furl?: number }).furl;
-    const umb = !!g.col && !furl;
+    const umb = !!g.col && !furl && !UNDER_AWNING.has(g.n);
     for (let i = 0; i < uc; i++) {
       for (let j = 0; j < ur; j++) {
         const lx = -g.w / 2 + cw * (i + 0.5);
@@ -1814,7 +1817,8 @@ function buildFences(group: THREE.Group, data: StreetscapeData, glow: THREE.Mesh
 // -----------------------------------------------------------------------------
 
 function buildNamePlates(group: THREE.Group, data: StreetscapeData) {
-  const signs = data.signs ?? [];
+  // left out: one over the shop sign of Drahtgasse 3, whose front brings the plates of the photograph, and one before a shop window of Bauernmarkt 14; moved: on to the pier at the corner of Bauernmarkt 24
+  const signs = (data.signs ?? []).filter((s) => !(s[0] === -85.35 && s[1] === -613.24) && !(s[0] === 220.19 && s[1] === -442.46)).map((s): typeof s => (s[0] === 325.58 && s[1] === -573.94 ? [325.95, -574.35, ...s.slice(2)] as unknown as typeof s : s));
   if (!signs.length) return;
   const { mat, cell } = namePlates([...new Set(signs.map((s) => s[3]))]);
   const Y = 3.3, W = 0.92, H = 0.303;

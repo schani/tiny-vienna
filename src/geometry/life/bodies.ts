@@ -1,5 +1,6 @@
-import { BONE, TINT, WEAR, type Shapes } from './bodyMesh';
+import { BONE, MUG, TINT, WEAR, type Shapes } from './bodyMesh';
 import { Loft, type Part, type Ring } from './loft';
+import { wool } from './wool';
 
 /** Heights and half widths in metres, upright, arms hanging. */
 interface Build {
@@ -320,6 +321,15 @@ function clothes(l: Loft, b: Build): void {
     l.tube({ ...hand(WEAR.CARRIER, TINT.WHITE), n: 18, open: true, lined: true }, [{ y: cy + ch * 0.38, w: 0.035, f: cl * 0.38, x: cx, z: 0.01, shade: 0.8 }, { y: cy + ch * 0.56, w: 0.04, f: cl * 0.4, x: cx, z: 0.01, form: (a) => [Math.sin(a * 5) * 0.012, 0.9 + 0.1 * Math.sin(a * 5)] }]);
     for (const s of [-1, 1]) l.strap(hand(WEAR.CARRIER, TINT.WHITE), Array.from({ length: 9 }, (_, i): [number, number, number] => { const t = i / 4 - 1; return [cx + s * 0.05 * (0.25 + 0.75 * t * t), hy - 0.005 - (ch * 0.44 + 0.02) * Math.abs(t) ** 1.7, 0.01 + t * cl * 0.24]; }), 0.006, 0.006);
   }
+  if (l.lod < 2) {
+    // round about where the hand holds it, see MUG in bodyMesh.ts: glazed outside, white within, a handle away from whoever drinks
+    const part: Part = { ...hand(MUG, TINT.MUG), n: 22 }, at = (y: number, r: number, o: Partial<Ring> = {}): Ring => ({ y, w: r, f: r, ...o });
+    l.tube(part, [
+      at(-0.042, 0.029, { shade: 0.6 }), at(-0.04, 0.0315, { lod: 0, shade: 0.85 }), at(-0.032, 0.033), at(0.029, 0.0335, { tint: TINT.GOLD, lod: 0 }), at(0.0315, 0.0336, { tint: TINT.MUG, lod: 0 }), at(0.04, 0.0335), at(0.0425, 0.0325, { lod: 0, tint: TINT.WHITE }),
+      at(0.041, 0.031, { shade: 0.9 }), at(0.026, 0.03, { shade: 0.55, tint: TINT.RED }), at(0.0259, 0.003, { shade: 0.35 }),
+    ]);
+    if (l.lod === 0) l.strap(part, [[0.026, 0.032], [0.03, 0.047], [0.02, 0.058], [-0.002, 0.059], [-0.02, 0.05], [-0.026, 0.031]].map(([y, r]): [number, number, number] => [-r * 0.77, y, r * 0.64]), 0.012, 0.007);
+  }
   // umbrella, held upright over the head
   const [ux, uy, uz] = [b.shoulderX - 0.1, b.wrist, 0.0];
   const reach = b.top - b.elbow - 0.02;
@@ -361,6 +371,7 @@ function person(b: Build, extra?: (l: Loft, b: Build) => void): Shapes {
     }
     headwear(l, b);
     clothes(l, b);
+    wool(l, b.top > 1.7 ? 'man' : b.top > 1.4 ? 'woman' : 'child', b.hip);
     extra?.(l, b);
     return l.build();
   };

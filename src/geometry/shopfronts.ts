@@ -736,10 +736,39 @@ export function buildShopfronts(
       if (y1 - y0 > 2.2) box(trimB, F, x0 + t, x1 - t, y0 + (door ? 2.2 : y1 - y0 - 0.5), y0 + (door ? 2.2 : y1 - y0 - 0.5) + 0.04, o, o + d, R('plain'), sash);
       if (door) box(trimB, F, x0 + 0.09, x0 + 0.12, 0.85, 1.45, o + d, o + d + 0.05, R('pole'), brass);
     };
+    /** flank after Loos: two round shafts side by side, a groove between them that closes in a point under the slab */
+    const fluted = (l: number, r: number, left: boolean) => {
+      const w = r - l;
+      const at = (t: number) => (left ? l + t * w : r - t * w);
+      const deep = 0.13;
+      // t from the corner of the house to the window
+      const lay = (t: number) => {
+        if (t < 0.26) return oS;
+        if (t < 0.52) return oG + 0.02 + (oS - oG - 0.02) * Math.sqrt(Math.max(0, 1 - ((t - 0.26) / 0.26) ** 2));
+        const q = (t - 0.52) / 0.48;
+        return oS - 0.015 - deep * (2 * Math.abs(q - 0.42)) ** 3;
+      };
+      const [n, y0, ys] = [26, plinth, top - 0.02];
+      const stop = (t: number) => ys - 0.36 * Math.max(0, 1 - Math.abs(t - 0.52) / 0.13) ** 2.2;
+      box(trimB, F, l, r, 0, plinth, 0.02, oS + 0.02, tex, fc);
+      for (let i = 0; i < n; i++) {
+        const [t, u] = [i / n, (i + 1) / n];
+        const [p, q] = left ? [t, u] : [u, t];
+        trimB.quad(F.p(at(p), y0, lay(p)), F.p(at(q), y0, lay(q)), F.p(at(q), stop(q), lay(q)), F.p(at(p), stop(p), lay(p)), tex, fc, F.out);
+        trimB.quad(F.p(at(p), stop(p), lay(p)), F.p(at(q), stop(q), lay(q)), F.p(at(q), top, oS), F.p(at(p), top, oS), tex, fc, F.out);
+      }
+      const [e, f] = [at(0), at(1)];
+      for (const [x, d] of [[e, lay(0)], [f, lay(1)]]) trimB.quad(F.p(x, y0, 0.02), F.p(x, y0, d), F.p(x, top, d), F.p(x, top, 0.02), tex, fc, (x === l ? [-F.dx, 0, -F.dz] : [F.dx, 0, F.dz]) as Vec3);
+    };
     for (let k = 0; k <= nb; k++) {
       const x = a + k * bw;
       const [l, r] = k === 0 ? [a, a + flank] : k === nb ? [b - flank, b] : [x - 0.2, x + 0.2];
       const [bl, br] = [k === 0 ? 0 : bend, k === nb ? 0 : bend];
+      if (st.cases && dark && (k === 0 || k === nb)) {
+        fluted(l, r, k === 0);
+        showcase(F, (l + r) / 2, Math.min(0.28, (r - l) / 2 - 0.05), oS);
+        continue;
+      }
       box(trimB, F, l + bl, r - br, 0, top, 0.02, oS, tex, fc);
       if (br) round(r - br, 0, top, 1, oS, oG, br);
       if (bl) round(l + bl, 0, top, -1, oS, oG, bl);
@@ -773,6 +802,15 @@ export function buildShopfronts(
       trimB.quad(F.p(d0, 0.06, oS), F.p(d0 + dw, 0.06, oS), F.p(d0 + dw, 0.06, oD), F.p(d0, 0.06, oD), tex, fc, [0, 1, 0]);
       framed(d0, d0 + dw, 0.06, top, oD, true);
     }
+    // larvikite: flakes of feldspar that catch the light
+    if (st.cases && dark) {
+      const [seed, blue] = [Math.abs(F.p(a, 0, 0)[0] * 13), [new THREE.Color('#5d6874'), new THREE.Color('#3f464e'), new THREE.Color('#7d8791')]];
+      for (let k = 0; k < 420; k++) {
+        const rnd = (j: number) => ((Math.sin((k * 3 + j) * 127.1 + seed) * 43758.5453) % 1 + 1) % 1;
+        const [x, y, q] = [a + 0.02 + rnd(0) * (b - a - 0.04), top + 0.02 + rnd(1) * (head - 0.04), 0.003 + rnd(2) * 0.005];
+        face(trimB, F, x - q, x + q, y - q * 0.8, y + q * 0.8, oS + 0.0015, R('plain'), blue[k % 3]);
+      }
+    }
     if (!sign || !st.label) return;
     const col = lettering(st.letterCol, st.fasciaCol && dark ? st.fasciaCol : fc).clone();
     if (dark && !col.equals(WHITE)) col.multiplyScalar(1.2);
@@ -781,7 +819,7 @@ export function buildShopfronts(
     [0.55, 0.7, 1].forEach((lit, i) =>
       writeText(st.litSign ? litLetterB : letterB, F, st.label, st.setting, m, top + head * (st.sub ? 0.63 : 0.5), oS + 0.004 + i * 0.008, w, head * 0.66, col.clone().multiplyScalar(lit), !st.sub ? 0.4 : dark ? 0.46 : 0.3));
     if (st.sub) writeText(letterB, F, st.sub, { face: 'grotesk', caps: true, track: 0.06 }, m, top + head * 0.2, oS + 0.006, w, head * 0.2, col, 0.1);
-    if (st.crest === 'arms') for (const x of [a + 0.42, b - 0.42]) coatOfArms(F, x, top + head * 0.28, head * 0.62, oS + 0.01);
+    if (st.crest === 'arms') for (const x of [a + 0.42, b - 0.42]) coatOfArms(F, x, top + head * 0.38, head * 0.5, oS + 0.004, x > m);
     if (st.crest === 'ends') for (const x of [a + 0.35, b - 0.35]) box(trimB, F, x - 0.2, x + 0.2, top + 0.12, shopTop - 0.12, oS, oS + 0.05, R('gilt'), brass);
   }
 
@@ -946,7 +984,7 @@ export function buildShopfronts(
       if (st.crest === 'ends') {
         for (const x of [a + 0.35, b - 0.35]) box(trimB, F, x - 0.2, x + 0.2, glassTop + 0.12, shopTop - 0.12, o1, o1 + 0.06, R('gilt'), gold);
       } else if (st.crest === 'arms') {
-        for (const x of [a + 0.55, b - 0.55]) coatOfArms(F, x, glassTop + 0.1, fasciaH - 0.2, o1 + 0.022);
+        for (const x of [a + 0.55, b - 0.55]) coatOfArms(F, x, glassTop + 0.1, fasciaH - 0.2, o1 + 0.022, x > (a + b) / 2);
       } else if (st.crest === 'center') {
         const m = (a + b) / 2;
         box(trimB, F, m - 0.35, m + 0.35, shopTop + 0.1, shopTop + 0.75, 0.02, o1 + 0.12, R('gilt'), gold);
@@ -1030,18 +1068,50 @@ export function buildShopfronts(
     for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) face(trimB, F, s0 + i * w, s0 + (i + 1) * w, y0 + j * h, y0 + (j + 1) * h, o, R('granite'), c);
   }
 
-  /** crowned pewter shield between hanging mantling */
-  function coatOfArms(F: Frame, s: number, y: number, h: number, o: number) {
-    const relief = (rows: number[][], d: number, c: THREE.Color) => {
-      for (let k = 0; k + 1 < rows.length; k++) {
-        const [[y0, w0], [y1, w1]] = [rows[k], rows[k + 1]];
-        trimB.quad(F.p(s - w0 * h, y + y0 * h, d), F.p(s + w0 * h, y + y0 * h, d), F.p(s + w1 * h, y + y1 * h, d), F.p(s - w1 * h, y + y1 * h, d), R('plain'), c, F.out);
-      }
+  /** relief given by its height over the wall, h(u, v) in shares of the size, on a grid of n by m; nothing is drawn where it is not above zero */
+  function relief(F: Frame, s: number, y: number, size: number, o: number, u0: number, u1: number, n: number, m: number, c: THREE.Color, h: (u: number, v: number) => number) {
+    const at = (i: number, j: number) => {
+      const [u, v] = [u0 + ((u1 - u0) * i) / n, j / m];
+      return [u, v, h(u, v)];
     };
-    relief([[0, 0.05], [0.06, 0.2], [0.14, 0.34], [0.22, 0.4], [0.32, 0.37], [0.46, 0.33], [0.6, 0.3], [0.68, 0.24], [0.76, 0.12]], o, new THREE.Color('#2b2620'));
-    relief([[0.08, 0.02], [0.13, 0.12], [0.22, 0.2], [0.34, 0.23], [0.58, 0.23]], o + 0.012, new THREE.Color('#544c40'));
-    relief([[0.12, 0.02], [0.17, 0.1], [0.26, 0.16], [0.36, 0.18], [0.54, 0.18]], o + 0.02, new THREE.Color('#383127'));
-    relief([[0.74, 0.12], [0.8, 0.13], [0.86, 0.17], [0.92, 0.12], [0.96, 0.04], [1, 0.02]], o + 0.012, new THREE.Color('#544c40'));
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+      const q = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
+      if (Math.max(...q.map((p) => p[2])) <= 0) continue;
+      const [a, b, d, e] = q.map(([u, v, z]) => F.p(s + u * size, y + v * size, o + Math.max(-0.004, z * size)));
+      // hollows keep the soot, edges are rubbed bright
+      const mean = (q[0][2] + q[1][2] + q[2][2] + q[3][2]) / 4;
+      trimB.quad(a, b, d, e, R('plain'), c.clone().multiplyScalar(0.5 + Math.min(0.75, Math.max(0, mean) * 5)), F.out);
+    }
+  }
+
+  /** Pewter arms of a purveyor to the court: round shield in a mantle that hangs from two knots, under a closed crown or an open one. */
+  function coatOfArms(F: Frame, s: number, y: number, h: number, o: number, open: boolean) {
+    const bump = (d: number, r: number) => (d < r ? Math.sqrt(1 - (d / r) ** 2) : 0);
+    relief(F, s, y, h, o, -0.5, 0.5, 30, 33, new THREE.Color('#8b9096'), (u, v) => {
+      const x = Math.abs(u);
+      let z = 0;
+      // hanging cloth, wider and turned up in tiers below
+      const half = 0.3 + 0.12 * (1 - v / 0.62) + (v < 0.17 ? 0.02 : 0);
+      if (v < 0.64 && x < half && v > 0.03 + 0.05 * Math.sin(x * 9) ** 2) z = 0.07 + 0.022 * Math.sin(x * 52) + (v < 0.2 && x > 0.18 ? 0.04 * Math.abs(Math.sin(v * 48)) : 0);
+      // pointed ends behind it
+      if (v > 0.27 && v < 0.43 && x >= half && x < half + 0.1 * (1 - Math.abs(v - 0.32) / 0.11)) z = 0.03;
+      // two swags from the middle to the knots
+      const m = 0.67 - 1.1 * Math.max(0, x - 0.08) ** 1.45;
+      if (x < 0.36) z = Math.max(z, 0.15 * bump(Math.abs(v - m), 0.085) + (Math.abs(v - m) < 0.08 ? 0.01 * Math.sin((v - m) * 130) : 0));
+      z = Math.max(z, 0.14 * bump(Math.hypot(x - 0.41, v - 0.6), 0.065));
+      // shield with its rim, and a small beast on the open one
+      const d = Math.hypot(u, v - 0.29);
+      if (d < 0.2) z = d > 0.17 ? 0.17 : 0.12 + (open && Math.abs(v - 0.27 - 0.05 * Math.sin(u * 22)) < 0.022 && x < 0.12 ? 0.04 : 0);
+      if (v > 0.73 && v < 0.79 && x < 0.13) z = Math.max(z, 0.13);
+      if (open) {
+        if (v >= 0.79 && v < 0.88 + 0.07 * Math.abs(Math.cos(u * 25)) && x < 0.1 + (v - 0.79) * 0.35) z = Math.max(z, 0.1);
+      } else {
+        const r = Math.hypot(u / 0.13, (v - 0.8) / 0.14);
+        if (v >= 0.79 && r < 1) z = Math.max(z, r > 0.72 || x < 0.018 ? 0.12 : 0.015);
+        z = Math.max(z, 0.1 * bump(Math.hypot(u, v - 0.96), 0.03));
+      }
+      return z;
+    });
   }
 
   /** Hollein's crack in the granite above the door: a bronze rim round a dark hollow full of steel tubes. */

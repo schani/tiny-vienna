@@ -2009,7 +2009,7 @@ export function buildBuildings(
     const archetype = facade?.kind ?? classifyBuildingArchetype(b);
     const wallCol = new THREE.Color(plan?.wall?.slice(plan.wall.indexOf('#')) ?? facade?.wall ?? resolveWallColor(b));
     const base = plan?.base ?? facade?.base ?? plan?.wall;
-    const baseCol = base ? new THREE.Color(base) : wallCol;
+    const baseCol = base ? new THREE.Color(base.slice(Math.max(0, base.indexOf('#')))) : wallCol; // without the name of the material before it
     if (facade?.trim) trims.set(idx, new THREE.Color(facade.trim));
     const roofCol = resolveRoofColor(b, archetype, roofs?.colors.get(keys[idx]));
     const known = roofs?.models.get(keys[idx]);
