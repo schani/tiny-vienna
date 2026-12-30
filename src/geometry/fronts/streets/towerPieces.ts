@@ -1,5 +1,6 @@
 import type { Pt2 } from '../../../types';
 import type { Mat, Part } from '../../heroes/iconicKit';
+import { stamp } from '../../landmarks/palais-ephrussi/kit';
 import { high, rails } from './kaerntnerPieces';
 
 /** Storeys that stand free over the eaves at the corners of palaces, drawn round the walls of the roof model; and pairs of lying figures on the bows over windows. */
@@ -37,3 +38,10 @@ export function resting(q: Part, m: Mat, x: number, y: number, half: number, ris
     q.detail(0.08, () => { for (let i = 0; i < 4; i++) q.limb(m, P(0.62 + i * 0.17, 0.3, 0.2), P(0.78 + i * 0.18, 0.02, 0.18), 0.045 * k, 0.03 * k, 4); });
   }
 }
+/** fluted pilaster with scrolls or leaves, drawn with few faces for the long wings */
+export const slimPil = (q: Part, S: Mat, x: number, w: number, y0: number, y1: number, leafy: boolean, d = 0.13): void => stamp(q, `slim pil${S}${d}${w}${(y1 - y0).toFixed(2)}${leafy}`, x, y0, 0, (p) => {
+  const h = y1 - y0, c = leafy ? 0.34 : 0.17; p.box(S, -w / 2 - 0.05, w / 2 + 0.05, 0, 0.18, 0, d + 0.05, true); p.box(S, -w / 2, w / 2, 0.18, h - c, 0, d); p.detail(0.08, () => { for (const v of [-0.3, 0, 0.3]) p.box(S, v * w - 0.022, v * w + 0.022, 0.3, h - c - 0.08, d, d + 0.02); });
+  if (leafy) { p.prism(S, [[-w * 0.46, h - c], [w * 0.46, h - c], [w * 0.68, h - 0.09], [-w * 0.68, h - 0.09]], 0, d + 0.06); p.detail(0.08, () => { for (const v of [-0.34, 0, 0.34]) p.prism(S, [[(v - 0.15) * w, h - c], [(v + 0.15) * w, h - c], [v * w * 1.2 + 0.06, h - c * 0.45], [v * w * 1.2 - 0.06, h - c * 0.45]], d + 0.04, d + 0.12); }); }
+  else { p.box(S, -w / 2, w / 2, h - c, h - 0.09, 0, d + 0.03); for (const s of [-1, 1]) p.prism(S, [0, 1, 2, 3, 4, 5].map((k): [number, number] => [s * w * 0.52 + 0.085 * Math.cos((k * Math.PI) / 3), h - 0.16 + 0.085 * Math.sin((k * Math.PI) / 3)]), 0, d + 0.07); }
+  p.box(S, -w / 2 - 0.09, w / 2 + 0.09, h - 0.09, h, 0, d + 0.09, true);
+});
