@@ -13,7 +13,7 @@ import { number } from './suedwestKit';
 export const S = 'sring';
 
 /** Schottenring 8 and 12, two white houses built as a pair on either side of no. 10. The heights are those of a photograph of all three, turned into the heights of each house by `Y`. The pieces stand on the plane z = 0 of their fronts, metres from the left end. */
-const W = { wall: '#d2d3d2', trim: '#d9d9d7', field: '#c9cac9', sash: 'sash#dfe0dc', wood: 'sash#4a3128', dark: 'sash#26282a' } as const, T = W.trim;
+const W = { wall: '#d2d3d2', trim: '#d9d9d7', field: '#c9cac9', sash: 'sash#dfe0dc', wood: 'sash#493832', dark: 'sash#26282a' } as const, T = W.trim;
 type Height = (h: number) => number;
 
 /** flat pilaster with a light capital in its own colour: rolls, or leaves under rolls */
@@ -99,7 +99,7 @@ const N12: FrontPlan = { house: 'context-1526', photos: ['commons:Schottenring 1
 // ---------------------------------------------------------------- no. 10
 
 /** Schottenring 10: cream house of seven axes with a portico of four fluted posts, a loggia over it and a terrace on top */
-const C = { wall: '#d3cdbc', trim: '#dad4c4', field: '#c5bfae', rough: '#cec8b6', sash: 'sash#4a3229', wood: 'sash#45291f' } as const, U = C.trim, L10 = 22.78, X10 = Array.from({ length: 7 }, (_, i) => 2.41 + i * 2.997), M = X10[3];
+const C = { wall: '#d3cdbc', trim: '#dad4c4', field: '#c5bfae', rough: '#cec8b6', sash: 'sash#4a3229', wood: 'sash#433029' } as const, U = C.trim, L10 = 22.78, X10 = Array.from({ length: 7 }, (_, i) => 2.41 + i * 2.997), M = X10[3];
 /** square post with flutes on three sides; `rolls`: ionic capital */
 const post = (q: Part, x: number, z: number, w: number, y0: number, y1: number, rolls: boolean): void => stamp(q, `sr post ${w}${y0}${rolls}`, x, 0, z, (t) => {
   const h = w / 2, c = y1 - (rolls ? 0.52 : 0.24); t.box(U, -h - 0.1, h + 0.1, y0, y0 + 0.24, -h - 0.1, h + 0.1); t.box(U, -h - 0.05, h + 0.05, y0 + 0.24, y0 + 0.36, -h - 0.05, h + 0.05, true); t.box(U, -h + 0.035, h - 0.035, y0 + 0.36, c, -h + 0.035, h - 0.035, true); t.box(U, -h - 0.04, h + 0.04, c - 0.07, c, -h - 0.04, h + 0.04, true); t.box(U, -h - 0.02, h + 0.02, c, y1 - 0.1, -h - 0.02, h + 0.02); t.box(U, -h - 0.12, h + 0.12, y1 - 0.12, y1, -h - 0.12, h + 0.12, true);

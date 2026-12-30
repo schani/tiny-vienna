@@ -19,7 +19,7 @@ const lunette = (q: Part, x: number, w: number, lo: number, hi: number, m: Mat, 
 
 // ---------------------------------------------------------------- no. 7, Hotel Bajazzo: yellow, eight axes, a portal at the left end and four glass dormers
 
-const Y = { wall: '#d0b789', trim: '#d4bc90', dark: '#b9a276', sash: 'sash#603f3a', stone: '#a9a294' } as const, L7 = 22.6, X7 = [1.55, 4.23, 6.9, 9.55, 12.22, 14.88, 17.55, 20.2];
+const Y = { wall: '#d0b789', trim: '#d4bc90', dark: '#b9a276', sash: 'sash#5d4743', stone: '#a9a294' } as const, L7 = 22.6, X7 = [1.55, 4.23, 6.9, 9.55, 12.22, 14.88, 17.55, 20.2];
 const axis7 = (q: Part, x: number): void => stamp(q, 'es7 axis', x, 0, 0, (t) => {
   // first storey: apron with a ring, moulded frame, straight hood on long brackets, garland
   const apron = (y: number, w: number): void => { panel(t, Y.trim, -w, w, y - 0.52, y - 0.08, 0, 0.09, 0.05); ledge(t, Y.trim, w + 0.04, y, 0.17); t.arc(Y.trim, 0, y - 0.3, 0.1, 0.15, 0, 0.06, 0, Math.PI * 2, 10); };
@@ -45,7 +45,7 @@ const no7 = base([{ ...G7, a: 0, b: L7, split: 3.1, holes: [{ x: X7[0], w: 1.42,
   const red = Y.sash; lunette(q, 4.18, 1.5, 0.72, 4.36, red, 3.42); q.box(red, 4.18 - 0.75, 4.18 + 0.75, 3.2, 3.42, -0.22, -0.14); for (const y of [1.35, 1.95, 2.55]) q.box(red, 3.43, 4.93, y - 0.025, y + 0.025, -0.22, -0.16); q.box(red, 4.15, 4.21, 0.72, 4.3, -0.22, -0.15);
   { const x = 6.86, r = 0.78, s = 4.36 - r, m = '#5d2b38'; q.pane({ x, w: 1.56, lo: 0.4, hi: 4.36, arch: true }, -0.3, 'sash#35261f', 1, 0, 0.08, '#4a3c2e'); for (const u of [-0.4, 0, 0.4]) q.box('sash#35261f', x + u - 0.05, x + u + 0.05, 0.4, 3.0, -0.3, -0.22); for (const y of [1.1, 1.6, 2.1, 2.6]) q.box('sash#35261f', x - r, x + r, y - 0.02, y + 0.02, -0.3, -0.25); q.box('#5b554e', x - r, x + r, -0.4, 0.25, -0.3, 0.3); q.box('#5b554e', x - r, x + r, 0.25, 0.42, -0.34, 0.0);
     const N = 10, A = (i: number): [number, number, number] => { const a = (i / N) * Math.PI; return [x - r * Math.cos(a), s + r * Math.sin(a), 0.02]; }, B = (i: number, y: number): [number, number, number] => { const a = (i / N) * Math.PI; return [x - (r + 0.02) * Math.cos(a), y, 0.02 + 0.78 * Math.sin(a)]; }; q.curve(() => { for (let i = 0; i < N; i++) { const C = (k: number): [number, number, number] => { const a = A(k), b = B(k, 3.1); return [(a[0] + b[0]) / 2, a[1] * 0.62 + b[1] * 0.38, b[2] * 0.72]; }, w = i % 2 ? m : '#66313f'; q.quad(w, B(i, 3.1), B(i + 1, 3.1), C(i + 1), C(i)); q.quad(w, C(i), C(i + 1), A(i + 1), A(i)); q.quad('#512431', B(i, 2.92), B(i + 1, 2.92), B(i + 1, 3.1), B(i, 3.1)); } }); }
-  { const x = 9.55; lunette(q, x, 1.52, 3.45, 4.36, red, 3.5); q.box('sash#7c3b30', x - 0.76, x + 0.76, -0.4, 3.45, -0.3, -0.16); q.box('sash#6b3028', x - 0.28, x + 0.62, 0.1, 2.2, -0.16, -0.14); q.box('metal#c9c7c0', x - 0.2, x - 0.05, 1.05, 1.12, -0.14, -0.08); }
+  { const x = 9.55; lunette(q, x, 1.52, 3.45, 4.36, red, 3.5); q.box('sash#73483f', x - 0.76, x + 0.76, -0.4, 3.45, -0.3, -0.16); q.box('sash#643c35', x - 0.28, x + 0.62, 0.1, 2.2, -0.16, -0.14); q.box('metal#c9c7c0', x - 0.2, x - 0.05, 1.05, 1.12, -0.14, -0.08); }
   for (const x of [12.24, 14.92]) { lunette(q, x, 1.5, 3.42, 4.34, red, 3.44); for (const u of [-0.25, 0.25]) q.box(red, x + u - 0.025, x + u + 0.025, 3.42, 4.22, -0.22, -0.16); q.box(red, x - 0.7, x + 0.7, 3.8, 3.85, -0.22, -0.16); q.box(Y.trim, x - 0.8, x + 0.8, 3.36, 3.43, -0.1, 0.05); }
   q.box('#7a3b30', 11.25, 12.72, -0.5, 2.78, -0.3, -0.12); q.box('#cbb48a', 12.72, 14.02, -0.5, 2.78, -0.3, -0.13); q.box('#7a3b30', 14.02, 15.55, -0.5, 2.78, -0.3, -0.12);
   for (const x of [17.62, 20.3]) { lunette(q, x, 1.5, 0.72, 4.34, red, 3.42); q.box(red, x - 0.75, x + 0.75, 3.0, 3.42, -0.22, -0.14); for (const y of [1.6, 2.3]) q.box(red, x - 0.75, x + 0.75, y - 0.025, y + 0.025, -0.22, -0.16); q.box(red, x - 0.03, x + 0.03, 0.72, 4.3, -0.22, -0.15); }
@@ -66,7 +66,7 @@ const N7: FrontPlan = {
 
 // ---------------------------------------------------------------- no. 9: white storeys over a grey ground floor of three rows of windows between fluted piers
 
-const W9 = { wall: '#dbdad6', trim: '#dfdeda', grey: '#a6a2a2', pier: '#a9a5a5', red: 'sash#573938', white: 'sash#d6d6d2' } as const, L9 = 22.6, X9 = [1.73, 4.38, 7.02, 9.67, 12.33, 15.0, 17.67, 20.33];
+const W9 = { wall: '#dbdad6', trim: '#dfdeda', grey: '#a6a2a2', pier: '#a9a5a5', red: 'sash#554040', white: 'sash#d6d6d2' } as const, L9 = 22.6, X9 = [1.73, 4.38, 7.02, 9.67, 12.33, 15.0, 17.67, 20.33];
 const axis9 = (q: Part, x: number): void => stamp(q, 'es9 axis', x, 0, 0, (t) => {
   for (const [a, b, z] of [[1.12, 1.24, 0.045], [0.99, 1.12, 0.1], [0.9, 0.99, 0.07], [0.82, 0.9, 0.035]] as const) { for (const s of [-1, 1]) t.box(W9.pier, s < 0 ? -b : a, s < 0 ? -a : b, -0.9, 8.9 + b, 0, z); t.box(W9.pier, -a, a, 8.9 + a, 8.9 + b, 0, z); }
   t.detail(0.04, () => { for (const s of [-1, 1]) for (const u of [1.02, 1.055, 1.09]) t.box('#8f8b8c', s * u - 0.007, s * u + 0.007, -0.3, 9.95, 0.1, 0.106); });

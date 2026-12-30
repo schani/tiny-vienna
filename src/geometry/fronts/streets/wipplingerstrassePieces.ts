@@ -13,7 +13,7 @@ import { number } from './suedwestKit';
 
 // ---------------------------------------------------------------- no. 5: shells over the windows, a round bay on the corner to the Jordangasse
 
-export const W5 = { wall: '#d2c9b6', trim: '#d6cebd', rough: '#cbc2af', foot: '#a5a39e', sash: 'sash#5b3630' } as const;
+export const W5 = { wall: '#d2c9b6', trim: '#d6cebd', rough: '#cbc2af', foot: '#a5a39e', sash: 'sash#573e3a' } as const;
 const T5 = W5.trim, wood5 = 'sash#4a3a30';
 export const X5 = [1.35, 3.79, 6.25, 8.7, 12.0], JOR = [2.1, 5.1, 8.1];
 const low5 = { top: 7.72, wall: W5.wall, rough: W5.rough, trim: T5, course: 0.42, len: 9, deep: 0.1, foot: [0.75, 0.16, W5.foot] as [number, number, string], split: 4.52 };

@@ -15,7 +15,7 @@ const S = 'gonzaga', flat = { frame: 0, sill: false } as const, two: [number, nu
 const at = (q: Part, z: number, draw: (t: Part) => void, x = 0): void => { const t = new Part(); draw(t); q.add(t, x, 0, z); };
 
 // ---------------------------------------------------------------- no. 15
-const C = { wall: '#c7b48f', trim: '#bdb8ac', grey: '#b5b5b3', shade: '#98948a', sash: 'sash#bdb9b0', wood: 'sash#4a2c24', gate: 'sash#3f2419' } as const;
+const C = { wall: '#c7b48f', trim: '#bdb8ac', grey: '#b5b5b3', shade: '#98948a', sash: 'sash#bdb9b0', wood: 'sash#48332e', gate: 'sash#3d2b23' } as const;
 const L1 = 28.79, LF = 1.12, L2 = 27.71, MID = 14.4, X1 = [-12.5, -9.62, -6.75, -4.0, -1.29, 1.29, 4.0, 6.75, 9.62, 12.5].map((v) => MID + v), X2 = Array.from({ length: 10 }, (_, i) => 2.48 + i * 2.53);
 const D2: Dress = { h: 0.6, lo: 11.08, hi: 13.65, f: [0.12, 0.05], pier: { w: 0.26, d: 0.15, cap: 'leaves', flutes: 3 }, top: 14.42, out: 0.24, ap: { y: 10.36, as: 'bal', d: 0.18 } };
 const D3: Dress = { h: 0.58, lo: 15.82, hi: 18.22, f: [0.18, 0.08], con: 0.6, top: 18.98, out: 0.42, rise: 0.46, ap: { y: 15.12, as: 'panel', d: 0.18 } }, D3m: Dress = { ...D3, con: undefined, top: undefined, rise: undefined }, D4: Dress = { h: 0.58, lo: 20.42, hi: 22.55, f: [0.18, 0.07], top: 23.2, out: 0.22 };
