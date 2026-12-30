@@ -212,7 +212,7 @@ const ofKind: Record<string, number[]> = { man: [], woman: [], child: [] };
 /** bare shoulders or shorts, and short sleeves or a shirt alone */
 const BARE = ['Female_Adult_03', 'Male_Adult_01'], LIGHT = ['Female_Adult_01', 'Female_Adult_08', 'Female_Adult_13', 'Female_Adult_17', 'Male_Adult_09', 'Male_Adult_11', 'Male_Adult_16', 'Male_Adult_20', 'Business_Male_06', 'Business_Male_07'];
 /** in a coat, a jacket or thick wool: who stands about in the cold */
-const WARM = ['Female_Adult_04', 'Female_Adult_05', 'Female_Adult_07', 'Female_Adult_09', 'Female_Adult_14', 'Business_Female_01', 'Business_Female_02', 'Business_Female_04', 'Male_Adult_02', 'Male_Adult_03', 'Male_Adult_04', 'Male_Adult_05', 'Male_Adult_07', 'Male_Adult_12', 'Male_Adult_17', 'Male_Adult_18', 'Male_Adult_20', 'Business_Male_01', 'Business_Male_02', 'Business_Male_03', 'Business_Male_04', 'Business_Male_05'];
+const WARM = ['Female_Adult_04', 'Female_Adult_05', 'Female_Adult_07', 'Female_Adult_09', 'Female_Adult_14', 'Business_Female_01', 'Business_Female_02', 'Business_Female_04', 'Male_Adult_02', 'Male_Adult_03', 'Male_Adult_04', 'Male_Adult_05', 'Male_Adult_07', 'Male_Adult_12', 'Male_Adult_17', 'Male_Adult_18', 'Male_Adult_20', 'Business_Male_01', 'Business_Male_02', 'Business_Male_04'];
 let indoors: string[] = [];
 /** who stays at home in the season; whoever is dressed from now on is somebody else */
 export function keepWarm(season: string): void {

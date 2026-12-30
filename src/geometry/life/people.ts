@@ -16,7 +16,7 @@ import type { Mover, TrafficData } from './types';
 import { Under } from './under';
 import { choices, keepWarm } from './citizens';
 import { Party } from './party';
-import { hex, outfit, UMBRELLAS, type Role, type Season } from './wardrobe';
+import { hex, outfit, SCARVES, UMBRELLAS, type Role, type Season } from './wardrobe';
 import { hands, TOP_SPEED, Walker, type GestureName } from './walker';
 
 const WALK_Y = { sidewalk: 0.2, road: 0.21 };
@@ -421,7 +421,11 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     const r = rng(ag.seed + 5);
     r();
     if (ag.party) {
-      // both hands are needed
+      // both hands are needed, and who stands about for long wraps up
+      if (!(look.mask & wears(WEAR.SCARF, WEAR.BEANIE)) && r() < 0.65) {
+        look.mask |= 1 << WEAR.SCARF;
+        look.scarf = hex(pick(r, SCARVES));
+      }
       ag.mask = look.mask = (look.mask & ~wears(WEAR.CARRIER, WEAR.BACKPACK)) >>> 0;
       ag.w.mesh.dress(ag.w.slot, { ...look, mug: ag.mug, who: ag.who, warm: true });
       return;
