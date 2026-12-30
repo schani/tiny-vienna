@@ -4,7 +4,7 @@ import { stamp } from '../../landmarks/palais-ephrussi/kit';
 import type { FrontMember } from '../plan';
 import type { Hole } from './herrengassePieces';
 import { bluePlate } from './hohenstaufengassePieces';
-import { archFrame, at, atlant, bay, consoles, facetRing, facets, house, passageDoor, run, shelf, type Side, type Storey } from './rathausKit';
+import { archFrame, at, namePlate, atlant, bay, consoles, facetRing, facets, house, passageDoor, run, shelf, type Side, type Storey } from './rathausKit';
 import { carve } from './ringKit';
 import { deck, ionicCap, leafCap, parapet, spandrelWoman, stoneBalcony, type Dress } from './textilKit';
 
@@ -88,7 +88,7 @@ const W: Side = {
 const N: Side = {
   edges: [6], L: LG, xs: XG, out: [[0, EG, OUT]], turn: [OUT, 0], rows: { 1: { own: { 0: { win: null, dress: null } } }, 2: { own: { 0: { win: null, dress: null } } }, 4: { xs: small(XG, BAY) } },
   base: [{ ...G, a: 0, b: EG, z: OUT, holes: win(BAY) }, { ...G, a: EG, b: LG, holes: XG.slice(1).flatMap(win) }],
-  more: (q) => { above(q, [BAY], OUT, 0, EG, { first: () => false, second: () => false }, BAY); above(q, XG.slice(1), 0, EG, LG, { first: () => true, second: () => true }, null); ground(q, 0, EG, OUT, [BAY]); ground(q, EG, LG, 0, XG.slice(1)); strip(q, 0, 1, OUT); strip(q, EG, -1, OUT); corner(q); },
+  more: (q) => { above(q, [BAY], OUT, 0, EG, { first: () => false, second: () => false }, BAY); above(q, XG.slice(1), 0, EG, LG, { first: () => true, second: () => true }, null); ground(q, 0, EG, OUT, [BAY]); ground(q, EG, LG, 0, XG.slice(1)); strip(q, 0, 1, OUT); strip(q, EG, -1, OUT); corner(q); namePlate(q, (XG[XG.length - 2] + XG[XG.length - 1]) / 2, 2.0, 0.17, 'CASPAR', '#22282b', 0.86); },
 };
 /** the corner cut off, in long stones from the pavement to the arcade */
 const C: Side = {
