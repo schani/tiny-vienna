@@ -79,8 +79,10 @@ export class Builders {
 
   receive(shipment: Shipment | null): void {
     this.shipment = shipment;
-    // two are left to unwrap what comes
-    if (shipment) shipment.hands = Math.max(1, this.list.length - 2);
+    if (!shipment) return;
+    // one is left to unwrap what comes
+    shipment.hands = Math.max(1, this.list.length - 1);
+    shipment.share();
   }
 
   /** for all of them, before the first job: the files, and what the page has made of them */
@@ -101,7 +103,10 @@ export class Builders {
       if (come) return come;
       const made = this.make(work, order, false, Promise.resolve());
       own = made.kept;
-      return made.built.finally(() => shipment.hands++);
+      return made.built.finally(() => {
+        shipment.hands++;
+        shipment.share();
+      });
     });
     return { built, kept: built.then(() => own ?? this.make(work, later, true).kept) };
   }
@@ -156,13 +161,18 @@ export class Builders {
     const { waiting, list } = this;
     if (!list.length) return void this.here();
     while (waiting.length) {
-      const load = (w: (typeof list)[number]) => w.at.size + (w.owes.size ? 0.5 : 0);
-      const free = list.slice(0, this.most).reduce((a, b) => (load(b) < load(a) ? b : a));
-      if (free.at.size > 1) return;
-      const orders = waiting.map((j) => j.order());
-      const first = orders.indexOf(Math.min(...orders));
-      // a worker that builds does nothing else for seconds: what only has to be unwrapped goes to another
-      if (waiting[first].ask.do === 'unwrap' && free.owes.size && list.slice(0, this.most).some((w) => !w.owes.size)) return;
+      const crew = list.slice(0, this.most), idle = crew.filter((w) => !w.owes.size), load = (w: (typeof list)[number]) => w.at.size + (w.owes.size ? 0.5 : 0);
+      const orders = waiting.map((j) => j.order()), next = waiting.map((_, i) => i).sort((a, b) => orders[a] - orders[b]);
+      let first = -1, free = crew[0];
+      for (const i of next) {
+        // a worker that builds does nothing else for seconds: what only has to be unwrapped goes to another
+        const able = waiting[i].ask.do === 'unwrap' && idle.length ? idle : crew;
+        free = able.reduce((a, b) => (load(b) < load(a) ? b : a));
+        if (free.at.size > 1) continue;
+        first = i;
+        break;
+      }
+      if (first < 0) return;
       const [job] = waiting.splice(first, 1);
       const { ask } = job;
       if (ask.do === 'unwrap') ask.have = [...pictures];

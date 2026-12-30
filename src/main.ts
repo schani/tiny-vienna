@@ -28,7 +28,7 @@ import { setLifeView } from './geometry/life/kit';
 import { peopleFrom } from './geometry/life/bodyMesh';
 import { rideView } from './geometry/life/ride';
 import { dressShopFolk } from './geometry/shopFolk';
-import { dressCitizens, loadCitizens } from './geometry/life/citizens';
+import { dressCitizens, loadCitizens, shapeCitizens } from './geometry/life/citizens';
 import { loadDogs } from './geometry/life/dogs';
 import { buildLivingCity, type FollowMode } from './geometry/living';
 import { buildTrees } from './geometry/trees';
@@ -1150,8 +1150,8 @@ async function init() {
     }
     if (frameCount >= 3 && loading.over && !document.body.dataset.ready) {
       document.body.dataset.ready = '1';
-      // for whoever goes for a walk: the clouds lie at hand
-      setTimeout(() => void fetch('./data/sky/cumulus.bin', { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {}), 5000);
+      // for whoever goes for a walk: the clouds and the people lie at hand
+      setTimeout(() => void fetch('./data/sky/cumulus.bin', { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {}).then(shapeCitizens), 5000);
     }
   };
   const animate = (now: number) => {

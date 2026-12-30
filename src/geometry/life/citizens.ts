@@ -202,13 +202,18 @@ const gridOf = (data: Uint32Array): THREE.DataTexture => {
   return t;
 };
 
-/** To be called before the crowd is built; without the file everybody stays a plain figure. */
+/** the table at the beginning of people.bin takes up less */
+const TABLE = 65536;
+/** the shapes of everybody, which only somebody on foot needs */
+let shapes: (() => Promise<void>) | null = null, coming: Promise<void> | undefined;
+export const shapeCitizens = (): Promise<void> => (coming ??= shapes?.().catch((e) => console.error('nobody to be met', e)) ?? Promise.resolve());
+
+/** Who they are. To be called before the crowd is built; without the file everybody stays a plain figure. */
 export async function loadCitizens(base: string): Promise<void> {
   try {
-    const data = await need(`${base}people/people.bin`, (r) => r.arrayBuffer());
-    const n = new Uint32Array(data, 0, 1)[0], table = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, n))) as { corners: number; indices: number; people: Person[] };
-    const corners = new Uint32Array(data, 4 + n, table.corners * 4), rows = new Uint16Array(data, 4 + n + table.corners * 16, table.indices), head = table.people.length * HEAD;
-    const all = new Uint32Array((head + table.corners) * 4), real = new Float32Array(all.buffer), bytes = new Uint8Array(all.buffer);
+    const url = `${base}people/people.bin`, first = await need(url, (r) => r.arrayBuffer(), { headers: { range: `bytes=0-${TABLE - 1}` } });
+    const n = new Uint32Array(first, 0, 1)[0], table = JSON.parse(new TextDecoder().decode(new Uint8Array(first, 4, n))) as { corners: number; indices: number; people: Person[] };
+    const head = table.people.length * HEAD, all = new Uint32Array(head * 4), real = new Float32Array(all.buffer), bytes = new Uint8Array(all.buffer);
     let hair = 0;
     table.people.forEach((p, i) => {
       const o = i * HEAD * 4, l = LEGS[p.kind], j = p.joints;
@@ -218,9 +223,16 @@ export async function loadCitizens(base: string): Promise<void> {
       bytes.set(Uint8Array.from(atob(p.wrap), (c) => c.charCodeAt(0)), (o + 16) * 4);
       ofKind[p.kind].push(i);
     });
-    all.set(corners, head * 4);
     uniforms.uFolk.value = gridOf(all);
-    triangles = new THREE.BufferAttribute(rows, 1);
+    shapes = async () => {
+      const data = first.byteLength > TABLE ? first : await need(url, (r) => r.arrayBuffer(), { priority: 'low' });
+      const whole = new Uint32Array((head + table.corners) * 4), old = uniforms.uFolk.value;
+      whole.set(all);
+      whole.set(new Uint32Array(data, 4 + n, table.corners * 4), head * 4);
+      uniforms.uFolk.value = gridOf(whole);
+      old.dispose();
+      triangles = new THREE.BufferAttribute(new Uint16Array(data, 4 + n + table.corners * 16, table.indices), 1);
+    };
     const most = Math.max(...table.people.map((p, i) => (table.people[i + 1]?.first ?? table.corners) - p.first));
     places = new THREE.BufferAttribute(new Uint8Array(most * 4), 4);
     people = table.people;
@@ -276,6 +288,8 @@ export function dressCitizens(renderer: THREE.WebGLRenderer, base: string): void
     w.postMessage(q);
   });
   void Promise.all(workers.map(async (w) => {
+    await shapeCitizens();
+    if (!triangles) return w.terminate();
     for (let i = queue.shift(); i !== undefined; i = queue.shift()) {
       const p = people[i];
       const a = await ask(w, { url: `${root}${p.name}.webp`, side: SIDE / less, many: 2, gaps: false, blocks });

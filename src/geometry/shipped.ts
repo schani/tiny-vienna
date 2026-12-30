@@ -11,8 +11,15 @@ export interface Manifest { build: string; mark: string; parts: Array<[work: str
 const FOLDER = './parts/';
 /** files on their way at the same time */
 const LANES = 6;
-/** Seconds: when so many are left on a slow line, the last parts are built here meanwhile. The first look at the speed comes after so many: before, the line carries much else. */
-const WORTH = 6, LOOK = 4;
+/** Seconds: when so many are left on a slow line, the last parts are built here meanwhile. */
+const WORTH = 4;
+/** Bytes that have to have come before anything is known about the line. */
+const KNOWN = 3e6;
+/** Bytes a second, from all that this page has loaded so far; null if most of it was still in the browser. */
+function speed(): number | null {
+  const all = performance.getEntriesByType('resource') as PerformanceResourceTiming[], bytes = all.reduce((s, r) => s + r.transferSize, 0);
+  return bytes < KNOWN ? null : (bytes / (Math.max(...all.map((r) => r.responseEnd)) - Math.min(...all.map((r) => r.requestStart || r.startTime)))) * 1000;
+}
 
 export class Shipment {
   private readonly files = new Map<string, Promise<Blob | null>>();
@@ -21,6 +28,7 @@ export class Shipment {
   private got = 0;
   /** parts that may be built at once while others come */
   hands = 0;
+  private readonly before = speed();
 
   /** null if there is none for this version, or this device is shown other shapes */
   static async open(mark: string, more: (share: number) => void): Promise<Shipment | null> {
@@ -35,8 +43,9 @@ export class Shipment {
     }
   }
 
+  private readonly all: number;
   private constructor({ parts }: Manifest, private readonly more: (share: number) => void) {
-    const all = parts.reduce((s, p) => s + p[2], 0);
+    this.all = parts.reduce((s, p) => s + p[2], 0);
     this.queue = parts.map(([work, file, bytes]) => {
       let done!: (b: Blob | null) => void;
       this.files.set(work, new Promise((go) => (done = go)));
@@ -48,22 +57,22 @@ export class Shipment {
         // what does not come is built like the others
         done(await fetch(FOLDER + file, { priority: 'high' }).then((r) => (r.ok ? r.blob() : null)).catch(() => null));
         this.got += bytes;
-        this.more(bytes / all);
-        this.share(all);
+        this.more(bytes / this.all);
+        this.share();
       }
     };
     for (let i = 0; i < LANES; i++) void lane();
   }
 
   /** Over a slow line both come towards each other: the first parts from there, the last ones from the workers here. */
-  private share(all: number): void {
-    const spent = (performance.now() - this.started) / 1000;
-    if (spent < LOOK) return;
-    while (this.hands > 0 && (this.queue.reduce((s, p) => s + p.bytes, 0) * spent) / this.got > WORTH) {
+  share(): void {
+    const spent = (performance.now() - this.started) / 1000, now = this.got > KNOWN ? this.got / spent : this.before;
+    if (!now) return;
+    while (this.hands > 0 && this.queue.reduce((s, p) => s + p.bytes, 0) / now > WORTH) {
       const last = this.queue.pop()!;
       this.hands--;
       last.done(null);
-      this.more(last.bytes / all);
+      this.more(last.bytes / this.all);
     }
   }
 
