@@ -312,15 +312,18 @@ export class Part {
   /** one light of glass with a room behind it; `sill` and `head` bound the whole window */
   /**
    * A double window as Viennese houses have it: the fixed frame, the casements in it a little further back, a broad rail where they meet
-   * and one under the fanlight. Frame and casement together show 12 to 14 cm on each side, and most have white curtains.
+   * and one under the fanlight. Frame and casement together show 7 to 9 cm on each side, the rail `meet` 12 to 13 cm in houses since 1840 and
+   * 10 cm in older ones (photographs of ten houses from Schönlaterngasse to Kärntner Ring); most have white curtains.
+   * The frame lies up to 9 cm before the glass, which is at z.
    */
-  casement(o: Win, z: number, frame: Mat, cols = 2, rows = 0, glass = '#3a4a54') {
+  casement(o: Win, z: number, frame: Mat, cols = 2, rows = 0, glass = '#3a4a54', meet = 0.125) {
     const { x, w, lo, hi } = o, [l, r] = [x - w / 2, x + w / 2], top = o.arch ? hi - w / 2 : hi;
-    const slight = Math.min(1, w / 1.1), [out, sash, meet] = [0.055 * slight, 0.075 * slight, 0.135 * slight];
+    const slight = Math.min(1, w / 1.1), [out, sash] = [0.034 * slight, 0.046 * slight];
+    meet *= slight;
     this.pane(o, z, frame, 0, 0, 0, glass, CURTAINED[Math.floor(hash(x * 1.7 + hi, lo + z * 3) * CURTAINED.length)]);
     const [f, g] = [z + 0.09, z + 0.05], side = out + sash;
-    // the broad parts stay as long as the window itself is worth drawing
-    this.detail(0.16, () => {
+    // each part goes when it is about to become narrower than a pixel, or it would flicker: first what lies round the glass, then the rails
+    this.detail(0.1, () => {
       for (const s of [-1, 1]) {
         const [a, b, c] = [x + (s * w) / 2, x + s * (w / 2 - out), x + s * (w / 2 - side)];
         this.flat(frame, Math.min(a, b), Math.max(a, b), lo, top, f);
@@ -336,14 +339,16 @@ export class Part {
       }
       // the lower rail throws the water off
       this.box(frame, l + out, r - out, lo, lo + side, z, g + 0.02);
+      for (let i = 1; i < rows; i++) { const y = lo + ((top - lo) * i) / rows; this.flat(frame, l + side, r - side, y - 0.025, y + 0.025, g); }
+    });
+    this.detail(0.16, () => {
       const fan = o.arch ? top : rows ? 0 : lo + (hi - lo) * (0.62 + 0.08 * hash(w, hi - lo)), end = hi - side;
       if (fan) this.box(frame, l + out, r - out, fan - meet / 2, fan + meet / 2, z, f);
       for (let i = 1; i < cols; i++) {
         const c = l + (w * i) / cols;
         this.box(frame, c - meet / 2, c + meet / 2, lo + side, fan ? fan - meet / 2 : end, z, g + 0.025);
-        if (fan) this.box(frame, c - sash / 2, c + sash / 2, fan + meet / 2, o.arch ? top + Math.sqrt(Math.max(0, (w / 2 - side) ** 2 - (c - x) ** 2)) : end, z, g);
+        if (fan) this.box(frame, c - meet * 0.3, c + meet * 0.3, fan + meet / 2, o.arch ? top + Math.sqrt(Math.max(0, (w / 2 - side) ** 2 - (c - x) ** 2)) : end, z, g);
       }
-      for (let i = 1; i < rows; i++) { const y = lo + ((top - lo) * i) / rows; this.flat(frame, l + side, r - side, y - 0.025, y + 0.025, g); }
     });
   }
   /**
