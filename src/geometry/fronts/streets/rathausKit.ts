@@ -140,21 +140,27 @@ export function drums(q: Part, m: Mat, x: number, z: number, r: number, y0: numb
   });
 }
 /** opening above an iron grating or a leaf of wood: deep reveal, arch, door at its end */
-export const passageDoor = (q: Part, o: { x: number; w: number; hi: number; z: number; back: number; wall: Mat; wood: Mat }): void => {
-  const { x, w, hi, z, back, wall, wood } = o, r = w / 2, y = hi - r;
+export const passageDoor = (q: Part, o: { x: number; w: number; hi: number; z: number; back: number; wall: Mat; wood: Mat; /** pavement */ lo?: number }): void => {
+  const { x, w, hi, z, back, wall, wood, lo = 0 } = o, r = w / 2, y = hi - r;
   at(q, z, (t) => {
-    for (const s of [-1, 1]) { const u = x + s * r; t.quad(wall, s < 0 ? [u, -1, 0] : [u, -1, back], s < 0 ? [u, -1, back] : [u, -1, 0], s < 0 ? [u, y, back] : [u, y, 0], s < 0 ? [u, y, 0] : [u, y, back], 0.8); }
+    for (const s of [-1, 1]) { const u = x + s * r; t.quad(wall, s < 0 ? [u, lo - 1, 0] : [u, lo - 1, back], s < 0 ? [u, lo - 1, back] : [u, lo - 1, 0], s < 0 ? [u, y, back] : [u, y, 0], s < 0 ? [u, y, 0] : [u, y, back], 0.8); }
     t.curve(() => { const n = 12; for (let k = 0; k < n; k++) { const [a, b] = [(k * Math.PI) / n, ((k + 1) * Math.PI) / n], p = (g: number, d: number): [number, number, number] => [x + Math.cos(g) * r, y + Math.sin(g) * r, d]; t.quad(wall, p(a, 0), p(a, back), p(b, back), p(b, 0), 0.7); } });
     t.pane({ x, w, lo: y, hi, arch: true }, back + 0.04, wood, 2, 0, 0.08, '#2c3234'); t.box(wood, x - r, x + r, y - 0.16, y + 0.05, back, back + 0.16);
-    for (const s of [-1, 1]) { const [a, b] = s < 0 ? [x - r, x] : [x, x + r]; t.box(wood, a + 0.01, b - 0.01, 0, y - 0.16, back, back + 0.07); for (const [u, v] of [[0.18, 0.95], [1.08, y - 0.34]]) { t.box(wood, a + 0.16, b - 0.16, u, v, back + 0.07, back + 0.1); t.detail(0.06, () => t.box(wood, a + 0.26, b - 0.26, u + 0.1, v - 0.1, back + 0.1, back + 0.125)); } }
-    t.detail(0.04, () => t.box('metal#a08a55', x + 0.08, x + 0.12, 1.0, 1.35, back + 0.1, back + 0.14)); t.box('#77736b', x - r, x + r, -1, 0.03, back, 0.02);
+    for (const s of [-1, 1]) { const [a, b] = s < 0 ? [x - r, x] : [x, x + r]; t.box(wood, a + 0.01, b - 0.01, lo, y - 0.16, back, back + 0.07); for (const [u, v] of [[lo + 0.18, lo + 0.95], [lo + 1.08, y - 0.34]]) { t.box(wood, a + 0.16, b - 0.16, u, v, back + 0.07, back + 0.1); t.detail(0.06, () => t.box(wood, a + 0.26, b - 0.26, u + 0.1, v - 0.1, back + 0.1, back + 0.125)); } }
+    t.detail(0.04, () => t.box('metal#a08a55', x + 0.08, x + 0.12, lo + 1.0, lo + 1.35, back + 0.1, back + 0.14)); t.box('#77736b', x - r, x + r, lo - 1, lo + 0.03, back, 0.02);
   });
+};
+/** bracket in one swing from the wall to its front, for rows high under the eaves */
+const sway = (t: Part, m: Mat, a: number, b: number, d: number, w: number): void => {
+  const h = b - a, o: Array<[number, number]> = [[0.02, 0], [0.2, 0.02], [0.28, 0.12], [0.24, 0.3], [0.36, 0.46], [0.7, 0.54], [0.94, 0.64], [1, 0.8], [0.96, 1]].map(([u, v]) => [u * d, a + v * h]);
+  t.curve(() => { for (let i = 0; i + 1 < o.length; i++) { const [[z0, y0], [z1, y1]] = [o[i], o[i + 1]]; t.quad(m, [-w / 2, y0, z0], [w / 2, y0, z0], [w / 2, y1, z1], [-w / 2, y1, z1]); } });
+  for (let i = 0; i + 1 < o.length; i++) { const [[z0, y0], [z1, y1]] = [o[i], o[i + 1]]; t.tri(m, [w / 2, b, 0], [w / 2, y1, z1], [w / 2, y0, z0]); t.tri(m, [-w / 2, b, 0], [-w / 2, y0, z0], [-w / 2, y1, z1]); }
 };
 /** scrolled consoles under a cornice, where they stand */
 export const consoles = (q: Part, m: Mat, xs: readonly number[], o: { y: [number, number]; d: number; w?: number; z?: (x: number) => number; foot?: number; /** without leaf work */ bare?: boolean }): void => {
   const { y: [a, b], d, w = 0.24, foot = 0, bare = false } = o;
   for (const x of xs) stamp(q, `rathaus console ${m}${a}${b}${d}${w}${foot}${bare}`, x, 0, o.z?.(x) ?? 0, (t) => {
-    scroll(t, m, 0, a, b, 0, d, w); t.box(m, -w / 2 - 0.03, w / 2 + 0.03, b - 0.05, b, 0, d + 0.05);
+    if (bare) sway(t, m, a, b, d, w); else scroll(t, m, 0, a, b, 0, d, w); t.box(m, -w / 2 - 0.03, w / 2 + 0.03, b - 0.05, b, 0, d + 0.05);
     if (!bare) t.detail(0.09, () => leaf(t, m, [0, a + (b - a) * 0.62], [0, a - 0.02], w * 0.9, d * 0.36, 0.09, 0, true));
     if (foot) { t.box(m, -w / 2 - 0.02, w / 2 + 0.02, a - foot, a, 0, 0.06); t.detail(0.07, () => leaf(t, m, [0, a], [0, a - foot], w * 0.8, 0.05, 0.05, 0, true)); }
   });
@@ -177,7 +183,7 @@ export const openGable = (q: Part, m: Mat, x: number, half: number, y: number, r
   for (const s of [-1, 1]) { const f = (o: Array<[number, number]>): Array<[number, number]> => (s > 0 ? o.map(([a, b]): [number, number] => [a, b]).reverse() : o.map(([a, b]): [number, number] => [-a, b])); t.prism(m, f([[u, up], [u, up + 0.14], [half, y + 0.13], [half, y]]), 0, out + 0.02); t.prism(m, f([[u, y], [u, up], [half, y]]), 0, out * 0.4); }
 });
 /** moulded frame round an arched window: half its width, springing, width and depth of the frame; `foot` where its sides begin */
-export const archFrame = (q: Part, m: Mat, x: number, half: number, foot: number, hi: number, o: { w?: number; d?: number; z?: number; key?: 'head' | 'scroll' } = {}): void => { const { w = 0.16, d = 0.08, z = 0, key } = o; stamp(q, `rathaus arch ${m}${half}${foot}${hi}${w}${d}${key}`, x, 0, z, (t) => { const y = hi - half; for (const [a, b, e] of [[0, 0.55, d * 0.6], [0.55, 1, d]]) { t.arc(m, 0, y, half + w * a, half + w * b, 0, e, 0, Math.PI, 14); for (const s of [-1, 1]) t.box(m, s > 0 ? half + w * a : -half - w * b, s > 0 ? half + w * b : -half - w * a, foot, y, 0, e); } if (key) { t.prism(m, [[-0.1, hi - 0.03], [0.1, hi - 0.03], [0.15, hi + 0.32], [-0.15, hi + 0.32]], 0, d + 0.08); if (key === 'head') t.detail(0.09, () => mask(t, m, 0, hi + 0.2, d + 0.06, 0.32)); } }); };
+export const archFrame = (q: Part, m: Mat, x: number, half: number, foot: number, hi: number, o: { w?: number; d?: number; z?: number; key?: 'head' | 'scroll' } = {}): void => { const { w = 0.16, d = 0.08, z = 0, key } = o, fine = half > 0.3; stamp(q, `rathaus arch ${m}${half}${foot}${hi}${w}${d}${key}`, x, 0, z, (t) => { const y = hi - half; for (const [a, b, e] of fine ? [[0, 0.55, d * 0.6], [0.55, 1, d]] : [[0, 1, d]]) { t.arc(m, 0, y, half + w * a, half + w * b, 0, e, 0, Math.PI, fine ? 14 : 8); for (const s of [-1, 1]) t.box(m, s > 0 ? half + w * a : -half - w * b, s > 0 ? half + w * b : -half - w * a, foot, y, 0, e); } if (key) { t.prism(m, [[-0.1, hi - 0.03], [0.1, hi - 0.03], [0.15, hi + 0.32], [-0.15, hi + 0.32]], 0, d + 0.08); if (key === 'head') t.detail(0.09, () => mask(t, m, 0, hi + 0.2, d + 0.06, 0.32)); } }); };
 /** bay on a plan with several sides: `pts` from left to right, walls with their windows, mouldings all round, `foot` its underside */
 export interface Bay { pts: Array<[number, number]>; m: Mat; trim: Mat; shade: Mat; sash: Mat; foot: number; top: number; floors: Array<{ lo: number; hi: number; /** width by side; 0: none */ w: number[]; n?: number[] }>; bands: Array<[number, number, number, boolean?]>; piers?: number }
 export const bay = (q: Part, o: Bay): void => {
@@ -187,3 +193,27 @@ export const bay = (q: Part, o: Bay): void => {
   deck(q, o.shade, pts, foot, false, 0.7); deck(q, trim, pts, top, true);
   if (o.piers) for (const f of o.floors) for (let i = 0; i + 1 < pts.length; i++) q.on(pts[i], pts[i + 1], (t, l) => { const w = f.w[i], n = f.n?.[i] ?? 1; for (let j = 0; j <= n; j++) { const c = Math.max(o.piers! / 2, Math.min(l - o.piers! / 2, (l * j) / n)); void w; t.box(trim, c - o.piers! / 2, c + o.piers! / 2, f.lo - 0.02, f.hi, 0, 0.06); t.box(trim, c - o.piers! / 2 - 0.03, c + o.piers! / 2 + 0.03, f.hi, f.hi + 0.12, 0, 0.1); t.box(trim, c - o.piers! / 2 - 0.03, c + o.piers! / 2 + 0.03, f.lo - 0.02, f.lo + 0.1, 0, 0.09); } });
 };
+/** faceted stones: courses of blocks with four slopes meeting in a ridge, the joints of one course over the middle of the other; `free` how far they keep from an opening */
+export function facets(q: Part, m: Mat, x0: number, x1: number, y0: number, y1: number, z: number, o: { h: number; len: number; d?: number; wins?: Array<Win & { free?: number }> }): void {
+  const { h, len, d = 0.1, wins = [] } = o, n = Math.max(1, Math.round((y1 - y0) / h)), s = (y1 - y0) / n, j = 0.025;
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [y0 + i * s + j, y0 + (i + 1) * s - j], c = (a + b) / 2, gaps: Array<[number, number]> = [];
+    for (const w of wins) { const f = w.free ?? 0; if (b < w.lo - 0.02 || a > w.hi + f || w.x + w.w / 2 < x0 || w.x - w.w / 2 > x1) continue; const half = w.w / 2, sp = w.arch ? w.hi - half : 99, r = c <= sp ? half + f : Math.sqrt(Math.max(0, (half + f) ** 2 - (c - sp) ** 2)); if (r > 0) gaps.push([w.x - r, w.x + r]); }
+    gaps.sort((u, v) => u[0] - v[0]); let x = x0;
+    for (const [g0, g1] of [...gaps, [x1, x1]]) {
+      const w = g0 - x, k = Math.max(1, Math.round(w / len)), cuts = w < 0.12 ? [] : i % 2 && w > len * 0.7 ? [x, ...Array.from({ length: k }, (_, t) => x + ((t + 0.5) * w) / k), g0] : Array.from({ length: k + 1 }, (_, t) => x + (t * w) / k);
+      for (let t = 0; t + 1 < cuts.length; t++) { const [u, v] = [cuts[t] + j, cuts[t + 1] - j], e = Math.min((b - a) / 2, (v - u) / 2), D = z + d; const l: [number, number, number] = [u + e, c, D], r: [number, number, number] = [v - e, c, D]; q.tri(m, [u, a, z], l, [u, b, z]); q.tri(m, [v, a, z], [v, b, z], r); if (v - u - 2 * e > 0.03) { q.quad(m, [u, a, z], [v, a, z], r, l); q.quad(m, l, r, [v, b, z], [u, b, z]); } else { q.tri(m, [u, a, z], [v, a, z], l); q.tri(m, l, [v, b, z], [u, b, z]); } }
+      x = Math.max(x, g1);
+    }
+  }
+}
+/** faceted wedges round an arch of radius r to the radius R, y its springing, `skip` leaves room for a keystone */
+export const facetRing = (q: Part, m: Mat, x: number, y: number, r: number, R: number, n: number, d: number, z = 0, skip = true): void => stamp(q, `rathaus facet ring ${m}${r}${R}${n}${d}${skip}`, x, y, z, (t) => { for (let i = 0; i < n; i++) { if (skip && i === (n - 1) / 2) continue; const a = (Math.PI * (i + 0.05)) / n, b = (Math.PI * (i + 0.95)) / n, c = (a + b) / 2, p = (g: number, k: number, e: number): [number, number, number] => [Math.cos(g) * k, Math.sin(g) * k, e], A = p(a, r, 0), B = p(a, R, 0), C = p(b, R, 0), D = p(b, r, 0), M = p(c, (r + R) / 2 + 0.04, d); t.tri(m, A, B, M); t.tri(m, B, C, M); t.tri(m, C, D, M); t.tri(m, D, A, M); } });
+/** bearded man who carries a balcony: feet hidden in cloth at y, his raised hand at y + h; s: the side of the raised arm */
+export const atlant = (q: Part, m: Mat, x: number, y: number, h: number, z: number, s: 1 | -1): void => { const t = new Part(), k = h / 2.3;
+  t.limb(m, [0, -0.3, 0.06], [0, 0, 0.12], 0.05, 0.2, 7);  t.limb(m, [0, 0, 0.1], [0, 0.5, 0.26], 0.2, 0.34, 9); t.limb(m, [0, 0.45, 0.26], [0, 0.95, 0.26], 0.36, 0.27, 10); t.limb(m, [0, 0.9, 0.26], [0, 1.38, 0.3], 0.25, 0.31, 10); t.ball(m, [0.14, 1.36, 0.44], [0.16, 0.13, 0.12], 7); t.ball(m, [-0.14, 1.36, 0.44], [0.16, 0.13, 0.12], 7);
+  t.limb(m, [0, 1.4, 0.3], [-s * 0.03, 1.64, 0.36], 0.13, 0.11, 7); t.ball(m, [-s * 0.04, 1.78, 0.4], [0.14, 0.18, 0.16], 9); t.ball(m, [-s * 0.04, 1.62, 0.5], [0.11, 0.15, 0.09], 7); t.limb(m, [-s * 0.04, 1.9, 0.38], [-s * 0.02, 2.02, 0.34], 0.17, 0.2, 8);
+  t.limb(m, [s * 0.26, 1.44, 0.3], [s * 0.6, 1.5, 0.36], 0.12, 0.1, 7); t.limb(m, [s * 0.6, 1.5, 0.36], [s * 0.4, 1.98, 0.36], 0.1, 0.07, 7); t.ball(m, [s * 0.37, 2.03, 0.36], [0.09, 0.09, 0.09], 6);
+  t.limb(m, [-s * 0.28, 1.42, 0.3], [-s * 0.42, 1.08, 0.36], 0.12, 0.1, 7); t.limb(m, [-s * 0.42, 1.08, 0.36], [s * 0.06, 0.94, 0.56], 0.095, 0.065, 7);
+  t.limb(m, [-0.34, 0.86, 0.36], [0.3, 0.96, 0.44], 0.13, 0.12, 7); t.detail(0.07, () => { for (let i = 0; i < 6; i++) t.limb(m, [-0.26 + i * 0.1, 0.84, 0.52], [-0.2 + i * 0.075, 0.08, 0.3], 0.05, 0.035, 4); t.limb(m, [s * 0.34, 0.95, 0.4], [s * 0.42, 0.2, 0.3], 0.09, 0.05, 5); t.limb(m, [-s * 0.3, 1.6, 0.24], [-s * 0.42, 0.9, 0.2], 0.1, 0.06, 5); });
+  q.add(t, x, y, z, 0, k); };

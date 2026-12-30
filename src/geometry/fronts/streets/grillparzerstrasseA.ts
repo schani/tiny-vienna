@@ -23,7 +23,7 @@ const frieze = (q: Part, x0: number, x1: number, xs: number[]): void => {
   const m = M.trim;
   // heads between leaves under the main ledge, brackets in pairs with roses between them under the eaves
   for (const x of xs) carve(q, m, x, 11.92, 0.7, 0.34, 0.03, true);
-  const n = Math.round((x1 - x0) / 1.86), s = (x1 - x0) / n; for (let i = 0; i < n; i++) { const c = x0 + (i + 0.5) * s; consoles(q, m, [c - 0.3, c + 0.3], { y: [25.36, 25.92], d: 0.66, w: 0.22, bare: true }); q.detail(0.09, () => { rosette(q, m, c - s / 2, 25.62, 0.03, 0.15); }); }
+  const n = Math.round((x1 - x0) / 1.45), s = (x1 - x0) / n; for (let i = 0; i < n; i++) { const c = x0 + (i + 0.5) * s; consoles(q, m, [c - 0.3, c + 0.3], { y: [25.36, 25.92], d: 0.66, w: 0.22, bare: true }); q.detail(0.09, () => { rosette(q, m, c - s / 2, 25.62, 0.03, 0.15); }); }
 };
 const upper = (q: Part, xs: number[], pil: Array<[number, number]>, end: [number, number]): void => {
   const m = M.trim;
@@ -37,7 +37,7 @@ const upper = (q: Part, xs: number[], pil: Array<[number, number]>, end: [number
     });
     archFrame(q, m, x, 0.53, 4.5, 6.94, { w: 0.2, d: 0.1, key: 'head' }); archFrame(q, m, x, 0.5, 13.36, 15.6, { w: 0.18, d: 0.09, key: 'scroll' }); archFrame(q, m, x, 0.46, 22.42, 24.32, { w: 0.16, d: 0.08, key: 'scroll' });
   }
-  for (const [x, w] of pil) { giant(q, x, w); stamp(q, 'grill 5 drop', x, 0, 0, (t) => { t.box(m, -0.26, 0.26, 21.6, 24.9, 0, 0.08); t.box(m, -0.32, 0.32, 24.76, 24.96, 0, 0.14); t.detail(0.09, () => { for (const v of [22.6]) { for (const u of [-1, 1]) leaf(t, m, [u * 0.02, v], [u * 0.17, v + 0.46], 0.18, 0.08, 0.07, 0, true); } mask(t, m, 0, 24.52, 0.08, 0.3); }); }); }
+  for (const [x, w] of pil) { giant(q, x, w); stamp(q, 'grill 5 drop', x, 0, 0, (t) => { t.box(m, -0.26, 0.26, 21.6, 24.9, 0, 0.08); t.box(m, -0.32, 0.32, 24.76, 24.96, 0, 0.14); t.detail(0.09, () => { for (const v of [22.2, 23.0, 23.8]) { for (const u of [-1, 1]) leaf(t, m, [u * 0.02, v], [u * 0.17, v + 0.46], 0.18, 0.08, 0.07, 0, true); } mask(t, m, 0, 24.52, 0.08, 0.3); }); }); }
   frieze(q, end[0], end[1], xs);
 };
 /** shop windows and doors at the ground: white frames, three wedges over each */
