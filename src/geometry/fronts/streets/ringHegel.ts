@@ -68,17 +68,17 @@ export const He19 = house({
 // ---------------------------------------------------------------- Fichtegasse 3 and Schellinggasse 11: the school, yellow with darker mouldings, arches under the eaves
 
 const SCH: Mat = '#d4bf92', SCH2: Mat = '#c2a66e', S11 = even(1.9, 26.5, 8), sashS: Mat = 'sash#d8d6cf';
-const school = (q: Part, L: number, xs: number[], o: { flat?: boolean; ends?: [boolean, boolean] } = {}): void => {
+const school = (q: Part, L: number, xs: number[], o: { flat?: boolean; ends?: [boolean, boolean] } = {}, doors: number[] = []): void => {
   const S = SCH2; for (const [i, x] of xs.entries()) {
     if (o.flat) { q.box(S, x - 0.92, x + 0.92, 11.65, 11.8, 0, 0.3, true); gable(q, S, SCH, x, 11.7, 0.95, 0.42, 0.34); scrolls(q, S, x - 0.7, x + 0.7, 11.32, 0.24); q.box(S, x - 0.95, x + 0.95, 12.6, 12.95, 0, 0.08, true); q.detail(0.1, () => { for (let v = -0.8; v < 0.85; v += 0.2) q.arc(S, x + v, 12.78, 0.03, 0.08, 0.08, 0.11, 0, Math.PI * 2, 7); }); } else { hood(q, S, SCH, x, 10.95, 'gable', { half: 0.98, h: 0.5 }); hood(q, S, SCH, x, 15.85, 'slab', { half: 0.88, h: 0.2, relief: false }); q.box(S, x - 0.88, x + 0.88, 12.8, 12.98, 0, 0.22, true); for (const s of [-1, 1]) q.box(S, x + s * 0.7 - 0.1, x + s * 0.7 + 0.1, 12.6, 12.8, 0, 0.16, true); }
     // arches under the eaves on slim pilasters, green rails
-    archway(q, S, x, 1.1, 19.85, { rim: 0.2, d: 0.1, key: 0.22, impost: 0.24 }); trellis(q, x - 0.52, x + 0.52, 17.98, 0.55, 0.05, 'metal#5f8a78'); const n = xs[i + 1]; if (n) for (const s of [-1, 1]) pil(q, SCH, (x + n) / 2 + s * 0.2, 0.24, 17.75, 20.5, 0.07, {}); q.box(S, x - 0.8, x + 0.8, 1.98, 2.12, 0, 0.12, true); q.box(S, x - 0.8, x + 0.8, 5.2, 5.32, 0, 0.09, true);
+    archway(q, S, x, 1.1, 19.85, { rim: 0.2, d: 0.1, key: 0.22, impost: 0.24 }); trellis(q, x - 0.52, x + 0.52, 17.98, 0.55, 0.05, 'metal#5f8a78'); const n = xs[i + 1]; if (n) for (const s of [-1, 1]) pil(q, SCH, (x + n) / 2 + s * 0.2, 0.24, 17.75, 20.5, 0.07, {}); if (!doors.includes(i)) q.box(S, x - 0.8, x + 0.8, 1.98, 2.12, 0, 0.12, true); q.box(S, x - 0.8, x + 0.8, 5.2, 5.32, 0, 0.09, true);
   }
   for (const [x, s, on] of [[0, 1, (o.ends ?? [true, true])[0]], [L, -1, (o.ends ?? [true, true])[1]]] as const) if (on) for (const [a, b] of [[1.95, 6.6], [8.0, 17.0]]) quoin(q, S, x, a, b, s, { w: 0.85, h: 0.42, d: 0.08 });
   eaves(q, L, 21.85, 0.7, 0.35, -0.8, 'metal#5f6464');
 };
 const lowS = (xs: number[], doors: number[] = []): Hole[] => [...xs.map((x, i): Hole => (doors.includes(i) ? { x, w: 1.5, lo: -1, hi: 4.9, as: 'door', m: 'sash#3c332c', light: 'glass', ring: 0.12, deep: 0.9 } : { x, w: 1.3, lo: 2.15, hi: 5.1, as: 'sash', m: sashS, ring: 0.1, cols: 2, rows: 3 })), ...xs.filter((_, i) => !doors.includes(i)).map((x): Hole => ({ x, w: 0.8, lo: 0.35, hi: 0.85, as: 'slot', m: DARK, ring: 0 }))];
-const edgeS = (edges: number[], L: number, xs: number[], doors: number[] = [], o: Parameters<typeof school>[3] = {}): Side => ({ edges, L, x: xs, holes: lowS(xs, doors), rows: o.flat ? { 1: { frame: 0.14 }, 2: { frame: 0.2 } } : undefined, draw: (q, l) => school(q, l, xs, o) });
+const edgeS = (edges: number[], L: number, xs: number[], doors: number[] = [], o: Parameters<typeof school>[3] = {}): Side => ({ edges, L, x: xs, holes: lowS(xs, doors), rows: o.flat ? { 1: { frame: 0.14 }, 2: { frame: 0.2 } } : undefined, draw: (q, l) => school(q, l, xs, o, doors) });
 export const Fi3 = house({
   key: 'fi3', house: 'w185198110', photos: ['commons:Fichtegasse 3.jpg', 'commons:Fichtegasse 08.JPG', 'commons:Fichtegasse 09.JPG'], top: 21.85, foot: 7.0, wall: SCH, trim: SCH2, rough: SCH, base: SCH, sashes: sashS, ground: { trim: SCH2, course: 0.52, len: 1.9, deep: 0.02, from: 1.85, to: 6.6, foot: [1.1, 0.1, '#c9c6be'] },
   sides: [

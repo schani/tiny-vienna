@@ -5,7 +5,7 @@ import { bracket } from '../../landmarks/palais-ephrussi/kit';
 import { letters, type Hole } from './herrengassePieces';
 import { cartouche } from './kaerntnerPieces';
 import { plainRow, stucco } from './krugerPieces';
-import { archway, blocks, DARK, field, gable, OAK, pil, quoin, scrolls, shell, steps, terrace } from './ringPieces';
+import { archway, blocks, DARK, field, gable, OAK, pil, quoin, scrolls, shell, steps, terrace, brass } from './ringPieces';
 import { eaves, even, house, type House, type Side } from './viertelKit';
 
 /** Beethovenplatz: no. 2 and 3 (both Ritz-Carlton now), no. 4 and the Akademisches Gymnasium, after photographs of Commons. */
@@ -57,7 +57,7 @@ export const Be3 = house({
   top: 24.6, foot: 6.75, wall: PEACH, trim: PEACH2, rough: PEACH, base: PEACH, sashes: UMB, ground: { course: 0.56, len: 1.9, deep: 0.03, from: 2.6, to: 6.4, foot: [2.25, 0.07, '#c3b7a7'] },
   sides: [
     { edges: [4], L: 31.85, x: B3, holes: B3.flatMap((x, i) => (i === 3 ? [{ x, w: 2.3, lo: -1, hi: 5.7, arch: true, as: 'door' as const, m: OAK, light: 'glass' as const, ring: 0, deep: 0.45 }] : [tall3(x), low3(x)])),
-      draw: (q, L) => { const S = PEACH2, c = B3[3], [a, b] = [B3[2] - 1.4, B3[4] + 1.4]; up3(q, L, B3, [2, 3, 4]); archway(q, S, c, 2.3, 5.7, { rim: 0.28, d: 0.12, key: 0.34 }); for (const x of [a + 0.4, c - 1.75, c + 1.75, b - 0.4]) { pil(q, S, x, 0.62, -0.3, 5.75, 0.22, { flutes: true }); } terrace(q, S, a, b, 6.85, 1.05, [a + 0.4, c - 1.75, c + 1.75, b - 0.4], { drop: 1.0, w: 0.5, h: 0.95 }); q.box('cloth#a39a63', c - 2.6, c + 2.6, 3.3, 3.75, 0.25, 2.6, true); for (const s of [-1, 1]) q.box('metal#8e8f8a', c + s * 2.4 - 0.03, c + s * 2.4 + 0.03, -0.6, 3.3, 2.45, 2.51); } },
+      draw: (q, L) => { const S = PEACH2, c = B3[3], [a, b] = [B3[2] - 1.4, B3[4] + 1.4]; up3(q, L, B3, [2, 3, 4]); archway(q, S, c, 2.3, 5.7, { rim: 0.28, d: 0.12, key: 0.34 }); for (const x of [a + 0.4, c - 1.75, c + 1.75, b - 0.4]) { pil(q, S, x, 0.62, -0.3, 5.75, 0.22, { flutes: true }); } terrace(q, S, a, b, 6.85, 1.05, [a + 0.4, c - 1.75, c + 1.75, b - 0.4], { drop: 1.0, w: 0.5, h: 0.95 }); brass(q, c - 2.6, c + 2.6, 3.34, 0.36, 0.25, 2.6); for (const s of [-1, 1]) q.box('metal#8e8f8a', c + s * 2.4 - 0.03, c + s * 2.4 + 0.03, -0.6, 3.3, 2.45, 2.51); } },
     { edges: [5], L: 24.7, x: F3, holes: F3.flatMap((x) => [tall3(x), low3(x)]), draw: (q, L) => up3(q, L, F3, []) },
   ],
   rows: plainRow([[6.75, 11.6, 7.95, 10.6], [11.6, 16.7, 12.6, 14.9], [16.7, 21.0, 17.45, 19.3], [21.0, 24.6, 21.85, 23.0]], { w: 1.3, frame: 0.12, sash: [2, 2], sill: false, face: 'joints', course: 0.5, len: 1.15, deep: 0.012 }, [{ frame: 0.06 }, {}, { sill: true }, { w: 1.1, face: 'plain' }]),

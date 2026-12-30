@@ -1,7 +1,7 @@
 import type { Pt2 } from '../../../types';
 import { Part, type Mat } from '../../heroes/iconicKit';
 import type { DisplayTile } from '../../shopRooms';
-import type { FrontLine, FrontPlan, Pieces } from '../plan';
+import type { FrontLine, FrontMember, FrontPlan, Pieces } from '../plan';
 import { ground, letters, type Ground, type Hole } from './herrengassePieces';
 import { bow, glazed, high, slope } from './kaerntnerPieces';
 
@@ -92,9 +92,31 @@ function flag(q: Part, x: number, y: number, name: string): void {
 function byAxis(x: number[], L: number, v: number): number {
   const n = x.length; if (!n) return (v / L) * 2 - 1; if (v <= 0) return -1; if (v >= L) return n; if (v < x[0]) return v / x[0] - 1; if (v > x[n - 1]) return n - 1 + (v - x[n - 1]) / (L - x[n - 1]); const i = x.findIndex((a, k) => v >= a && v <= x[k + 1]); return i + (v - x[i]) / (x[i + 1] - x[i]);
 }
+/** low bands that would run across a door: on the sides with such a door they are drawn here, from opening to opening */
+type Belt = Extract<FrontMember, { is: 'belt' }>;
+function lowBelts(all: FrontMember[], sides: Side[]): { members: FrontMember[]; cut: Array<Array<[Belt, Hole[]]>> } {
+  const cut: Array<Array<[Belt, Hole[]]>> = sides.map(() => []);
+  const members = all.flatMap((m): FrontMember[] => {
+    if (m.is !== 'belt' || m.y[1] > 3.2 || m.y[0] < 0.3) return [m];
+    const on = m.line === undefined ? sides.map((_, i) => i) : [m.line].flat(), across = (i: number): Hole[] => [...(sides[i].holes ?? []), ...(sides[i].bays ?? []).map(gap)].filter((o) => o.lo < m.y[0] && o.hi > m.y[1] + 0.1), hit = on.filter((i) => across(i).length);
+    for (const i of hit) cut[i].push([m, across(i)]);
+    const rest = on.filter((i) => !hit.includes(i)); return hit.length ? (rest.length ? [{ ...m, line: rest }] : []) : [m];
+  });
+  return { members, cut };
+}
+function cutBelt(q: Part, m: Mat, { y: [y0, y1], d }: Belt, L: number, holes: Hole[], fore: Array<[number, number, number, number]>, ends: [boolean, boolean]): void {
+  const h = y1 - y0, marks = [0, L, ...fore.flatMap(([a, b]) => [a, b]), ...holes.flatMap((o) => { const r = o.w / 2 + (o.as === 'none' ? 0 : o.ring ?? 0.18); return [o.x - r, o.x + r]; })].filter((v) => v >= 0 && v <= L).sort((a, b) => a - b);
+  for (let i = 1; i < marks.length; i++) {
+    const [a, b] = [marks[i - 1], marks[i]], c = (a + b) / 2; if (b - a < 0.05 || holes.some((o) => Math.abs(o.x - c) < o.w / 2)) continue;
+    const z = fore.find(([f, e]) => c > f && c < e)?.[2] ?? 0, l = a === 0 && ends[0] ? a - d : a, r = b === L && ends[1] ? b + d : b;
+    q.run([[l, z], [r, z]], [[0, y0], [d * 0.3, y0], [d * 0.34, y0 + h * 0.3], [d * 0.5, y0 + h * 0.36], [d * 0.8, y0 + h * 0.62], [d, y0 + h * 0.68], [d, y0 + h * 0.9], [d * 0.92, y0 + h * 0.95], [0, y1]], m);
+    for (const [x, s] of [[l, 1], [r, -1]]) q.box(m, Math.min(x, x + s * 0.03), Math.max(x, x + s * 0.03), y0 + h * 0.36, y1 - h * 0.05, z, z + d * 0.86);
+  }
+}
+
 /** plan and pieces of one house */
 export function house(h: House): { front: FrontPlan; pieces: Pieces } {
-  const { key, foot, ground: all = {}, shopNames: extra = {}, sides, ...plan } = h, pieces: Pieces = {}, members = [...plan.members];
+  const { key, foot, ground: all = {}, shopNames: extra = {}, sides, ...plan } = h, pieces: Pieces = {}, { members, cut } = lowBelts(plan.members, sides), next = (e: number[]): boolean => e.length > 0 && sides.some((s) => s.edges.some((v) => e.includes(v)));
   sides.forEach(({ L, holes = [], bays: plain = [], ground: own = {}, rise = [], names, up, fore: planes = [], draw }, i) => {
     const fore = planes.map(([a, b, d, off = 0]): [number, number, number, number] => [off < 0 ? a - off : a, off > 0 ? b - off : b, d, off]);
     const name = `${key}${i}`; members.push({ is: 'piece', name, line: i, at: Math.max(1, sides[i].x.length), y: 0 });
@@ -103,6 +125,7 @@ export function house(h: House): { front: FrontPlan; pieces: Pieces } {
     pieces[name] = (p, { x0: long }) => { const q = new Part(), base = { top: foot, wall: plan.base ?? plan.wall, trim: plan.trim, course: 0, ...all, ...own }, back = (o: { x: number }): boolean => !fore.some(([a, b]) => o.x > a && o.x < b);
       ground(q, { ...base, length: L, holes: [...holes.filter(back), ...bays.filter(back).map(gap), ...fore.map(([a, b]): Hole => ({ x: (a + b) / 2, w: b - a - 0.02, lo: -1, hi: foot, as: 'none', open: true, ring: 0 }))] }); for (const b of bays.filter(back)) bay(q, b);
       for (const [a, b, d, off] of fore) { const r = new Part(), here = <T extends { x: number }>(l: T[]): T[] => l.filter((o) => o.x > a && o.x < b).map((o) => ({ ...o, x: o.x - a })), list = here(bays); ground(r, { ...base, length: b - a, holes: [...here(holes), ...list.map(gap)] }); for (const v of list) bay(r, v); q.add(r, a, 0, d); if (off >= 0) q.quad(base.wall, [a, -0.6, 0], [a, -0.6, d], [a, foot, d], [a, foot, 0]); if (off <= 0) q.quad(base.wall, [b, -0.6, d], [b, -0.6, 0], [b, foot, 0], [b, foot, d]); q.quad(base.wall, [a, foot, d], [b, foot, d], [b, foot, 0], [a, foot, 0]); }
+      for (const [m, across] of cut[i]) { const e = sides[i].edges, n = e.length, by = n > 1 ? e[1] - e[0] : sides.flatMap((s) => (s.edges.length > 1 ? [s.edges[1] - s.edges[0]] : []))[0] ?? 0, step = Math.abs(by) === 1 ? by : 0; cutBelt(q, (m.m ?? plan.trim) as Mat, m, L, across, fore, step ? [next([e[0] - step]), next([e[n - 1] + step])] : [next([e[0] - 1, e[0] + 1]), next([e[0] - 1, e[0] + 1])]); }
       for (const [x, s] of signs) flag(q, x, Math.min(3.2, foot > 0 ? foot - 0.75 : 3.2), s); for (const [a, ya, b, yb] of rise) q.quad(plan.wall, [a, plan.top - 0.4, 0.012], [b, plan.top - 0.4, 0.012], [b, Math.max(yb, plan.top - 0.4), 0.012], [a, Math.max(ya, plan.top - 0.4), 0.012]); draw?.(q, L);
       if (up !== undefined && plan.drop) { const [d, t] = plan.drop, y0 = (up + d) / (1 + d / t); for (let k = 1; k < q.pos.length; k += 3) { const y = q.pos[k]; if (y < foot) q.pos[k] = y > 0 ? y0 + (y * (foot - y0)) / foot : y0 + y; } }
       if (long > 0) for (let k = 0; k < q.pos.length; k += 3) q.pos[k] *= long / L; p.add(q, 0, 0, 0); };

@@ -141,3 +141,11 @@ export function swell(q: Part, m: Mat, x0: number, x1: number, y: number, out: n
 export const shell = (q: Part, m: Mat, x: number, y: number, half: number, rise: number, out: number, t = 0.16): void => { const n = 10; for (let k = 0; k < n; k++) { const a = -1 + (2 * k) / n, b = a + 2 / n, f = (v: number): number => y + (1 - v * v) * rise; q.quad(m, [x + a * half, f(a), out], [x + b * half, f(b), out], [x + b * half, f(b) + t, out], [x + a * half, f(a) + t, out]); q.quad(m, [x + a * half, f(a) + t, out], [x + b * half, f(b) + t, out], [x + b * half, f(b) + t + 0.04, 0], [x + a * half, f(a) + t + 0.04, 0]); q.quad(m, [x + b * half, f(b), out], [x + a * half, f(a), out], [x + a * half, f(a), 0], [x + b * half, f(b), 0], 0.7); } for (const s of [-1, 1]) q.box(m, x + s * half - 0.02, x + s * half + 0.02, y, y + t, 0, out); };
 /** flat gable with a sunk field */
 export const gable = (q: Part, m: Mat, wall: Mat, x: number, y: number, half: number, rise: number, out: number): void => { q.box(m, x - half, x + half, y, y + 0.14, 0, out, true); q.prism(m, [[x - half, y + 0.14], [x + half, y + 0.14], [x, y + 0.14 + rise]], 0, out - 0.02); q.prism(wall, [[x - half * 0.76, y + 0.2], [x + half * 0.76, y + 0.2], [x, y + 0.08 + rise * 0.86]], 0, out); };
+
+/** canopy over a hotel's door: a flat box of dull brass, its front bulging under a thin upper edge, dark below with small lights */
+export const brass = (q: Part, x0: number, x1: number, y: number, h: number, z0: number, z1: number): void => {
+  const M: Mat = 'metal#8f886f', E: Mat = 'metal#a39c82', U: Mat = '#4b473c', f: Array<[number, number]> = [[-0.02, 0.0], [0.05, 0.1], [0.075, 0.45], [0.05, 0.75], [0, 0.8]];
+  q.box(U, x0 + 0.02, x1 - 0.02, y - 0.012, y, z0, z1 - 0.03); q.box(M, x0, x1, y, y + h * 0.8, z0, z1 - 0.02, true); q.box(E, x0 + 0.03, x1 - 0.03, y + h * 0.8, y + h, z0, z1 - 0.1, true);
+  for (let i = 1; i < f.length; i++) { const [a, b] = [f[i - 1], f[i]]; q.quad(M, [x0, y + a[1] * h, z1 + a[0]], [x1, y + a[1] * h, z1 + a[0]], [x1, y + b[1] * h, z1 + b[0]], [x0, y + b[1] * h, z1 + b[0]]); }
+  q.detail(0.08, () => { const n = Math.round((x1 - x0) / 0.8); for (let k = 0; k < n; k++) q.box('glow#ffe6bd', x0 + (k + 0.5) * (x1 - x0) / n - 0.05, x0 + (k + 0.5) * (x1 - x0) / n + 0.05, y - 0.02, y - 0.012, (z0 + z1) / 2 - 0.05, (z0 + z1) / 2 + 0.05); });
+};
