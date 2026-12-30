@@ -66,7 +66,7 @@ function shell(index: number) {
   g.computeVertexNormals();
   return g;
 }
-export function displays(scene: T.Scene, evening: { value: number }) {
+export function displays(scene: T.Scene, evening: { value: number }, reflectedStreet: { value: T.Texture | null }) {
   const root = new T.Group();
   scene.add(root);
   const { add, ball, box, rod, finish } = batches(root);
@@ -74,10 +74,10 @@ export function displays(scene: T.Scene, evening: { value: number }) {
   const rnd = () => ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const eggs = { value: null as T.Texture | null };
   const m = new T.ShaderMaterial({
-    uniforms: { eggs, evening },
+    uniforms: { eggs, evening, reflectedStreet },
     side: T.DoubleSide,
     vertexShader: `varying vec3 p,n;varying vec2 at;void main(){p=position;n=normal;at=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-    fragmentShader: `uniform sampler2D eggs; uniform float evening; varying vec3 p,n;varying vec2 at;
+    fragmentShader: `uniform sampler2D eggs, reflectedStreet; uniform float evening; varying vec3 p,n;varying vec2 at;
    void main(){
     vec3 col=texture(eggs,at).rgb;
     vec3 normal=normalize(n),eye=normalize(cameraPosition-p);
@@ -92,10 +92,17 @@ export function displays(scene: T.Scene, evening: { value: number }) {
     col=clamp((col-.245)*1.085+.225,0.,1.);
     col*=mix(.77,1.,pow(edge,.62));
     col*=mix(vec3(1.),vec3(.93,.775,.685),gold);
-    col=mix(col,pow(col,vec3(1.83,2.16,2.23))*vec3(.79,.61,.48),chocolate);
+    float cocoa=chocolate*smoothstep(-.03,.09,col.r-col.b);
+    col=mix(col,pow(col,vec3(1.96,2.12,2.13))*vec3(.64,.53,.48),cocoa);
+    vec2 streetUV=(p.xy+13.*reflected.xy/max(.05,reflected.z)+vec2(42,11))/vec2(84,36);
+    vec3 houses=textureLod(reflectedStreet,clamp(streetUV,.002,.998),2.2).rgb;
+    vec3 glint=front*(houses-.25)*vec3(1.,.97,.88);
+    float rib=sin(2.*3.14159*at.x*3.*36.+.5*sin(h*42.));
+    col*=1.+gold*(.065*rib-.13-.17*max(0.,-reflected.y));
+    col+=glint*(gold*.36+cocoa*.32);
     col*=.73+.27*smoothstep(.0,.14,h);
     col+=vec3(1.,.9,.67)*front*((.066+.38*chocolate)*glaze+strip*(.164*gold+.19*chocolate));
-    col+=vec3(.157,.114,.065)*gold*evening;
+    col+=vec3(.184,.158,.086)*gold*evening;
     gl_FragColor=vec4(col,1.);
    }`,
   });
@@ -152,8 +159,8 @@ export function displays(scene: T.Scene, evening: { value: number }) {
     }
   }
   for (let i = 0; i < 13; i++) {
-    const x = 0.892 + i * 0.194,
-      y = 2.116 + 0.324 * Math.sin(i * 2.5) + (i > 4 && i < 9 ? 0.24 : 0),
+    const x = 0.892 + i * 0.194 + rnd() * 0.041,
+      y = 2.116 + 0.295 * Math.sin(i * 2.5) + (i > 4 && i < 9 ? 0.24 : 0),
       z = -0.36 - rnd() * 0.22;
     const side = i % 3 ? -1 : 1;
     rod(cream, [x, y, z], [x, 3.13, z], 0.00075, 3);
@@ -173,7 +180,7 @@ export function displays(scene: T.Scene, evening: { value: number }) {
     ball('#231417', [x + 0.031 * side, y + 0.071, z + 0.016], 0.0035);
     ball('#e27823', [x + 0.039 * side, y + 0.065, z], 0.011, 0.005, 0.005);
     for (let k = 0; k < 9; k++) {
-      const feather = i % 2 ? pink : blue;
+      const feather = [pink, blue, '#e6c849', '#96242b', '#f68e52'][i % 5];
       rod(
         k % 3 ? feather : white,
         [x - side * 0.019, y + 0.036, z],

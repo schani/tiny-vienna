@@ -62,7 +62,7 @@ const glass = new T.ShaderMaterial({
   blendDst: T.OneMinusSrcColorFactor,
 });
 const shop = front(scene, material, glass);
-const goods = displays(scene, evening);
+const goods = displays(scene, evening, reflected);
 const urls = import.meta.glob<string>('./maps/*.{webp,png}', { query: '?url', import: 'default', eager: true });
 const path = (file: string) => urls['./maps/' + file];
 const loader = new T.TextureLoader();
