@@ -14,8 +14,7 @@ const FRAME = '#8b8d90';
 const GLASS = '#63737c';
 const SLATE = 'tile#5d6066';
 const ZINC = 'seam#8d9496';
-const BRICK = 'rub#bd937a';
-const COPING = '#c0b8a8';
+const BRICK = 'clinker#a9806a';
 const IRON = '#24332f';
 const GREENGLASS = 'sky#8cc9b6';
 const PAVING = '#c9bca4';
@@ -392,12 +391,45 @@ function fence(p: Part, len: number, first: boolean) {
   p.railing(IRON, 0, len, TERRACE + 1.72, 0.18, -0.3, 0.8, 0.03);
 }
 
-/** brick wall of the bastion with its stone coping */
+/** old brickwork of the bastion under slabs of stone, after "Wien 01 Coburgbastei a.jpg": patched for centuries, blocks of stone under the posts of the fence */
 function bastion(p: Part, len: number, first: boolean, opening?: Win) {
-  p.wall(BRICK, 0, len, 0.2, TERRACE - 0.35, opening ? [opening] : [], 0, 0.9);
-  if (opening) p.flat('#2b2521', opening.x - opening.w / 2, opening.x + opening.w / 2, 0.2, opening.hi, -0.88);
-  p.box(COPING, 0, len, 0.2, 0.55, 0, 0.12);
-  p.box(COPING, 0, len, TERRACE - 0.35, TERRACE + 0.3, -0.75, 0.1, true);
+  const top = TERRACE - 0.35, n = Math.max(1, Math.round(len / 3.4)), rnd = (k: number, m: number) => { const v = Math.sin(k * 12.9898 + m * 78.233 + len * 7.1) * 43758.5453; return v - Math.floor(v); };
+  p.wall(BRICK, 0, len, 0.2, top, opening ? [opening] : [], 0, 0.9);
+  const clear = (x0: number, x1: number, y0: number) => x0 > 0.05 && x1 < len - 0.05 && !(opening && x1 > opening.x - opening.w / 2 - 0.5 && x0 < opening.x + opening.w / 2 + 0.5 && y0 < opening.hi + 0.6);
+  // courses laid again with other bricks, and stones of the old wall between them; each in the grid of the bricks
+  const COURSE = 1 / 13;
+  p.detail(0.1, () => {
+    for (let k = 0; k < len * 9; k++) {
+      const w = 0.25 * (1 + Math.floor(rnd(k, 1) ** 3 * 7)), h = COURSE * (1 + Math.floor(rnd(k, 2) ** 4 * 3)), x = Math.round(rnd(k, 3) * len * 8) / 8, y = 0.35 + Math.round((rnd(k, 4) * (top - 0.6)) / COURSE) * COURSE;
+      if (clear(x, x + w, y)) p.flat(`clinker#${['8a5a48', 'bf957b', '9a6a55', 'c9ab90', 'a4705a', '7d5a4c'][Math.floor(rnd(k, 5) * 6)]}`, x, x + w, y, y + h, 0.002 + 0.003 * rnd(k, 6));
+    }
+    for (let k = 0; k < len / 4; k++) {
+      const x = rnd(k, 11) * len, y = 0.6 + rnd(k, 12) * 3.4, w = 0.22 + 0.3 * rnd(k, 13), h = 0.14 + 0.16 * rnd(k, 14);
+      if (clear(x, x + w, y)) p.prism('#b7a88f', [[x, y + h * 0.2], [x + w * 0.3, y], [x + w * 0.9, y + h * 0.1], [x + w, y + h * 0.7], [x + w * 0.6, y + h], [x + w * 0.1, y + h * 0.85]], -0.05, 0.03);
+    }
+  });
+  if (opening) {
+    const { x, w, hi } = opening, r = w / 2, m = 34, cy = hi - r;
+    p.flat('#2b2521', x - r, x + r, 0.2, hi, -0.88);
+    p.pane(opening, -0.8, '#3a3d3c', 4, 2, 0.07, '#39434a');
+    // bricks on edge round the arch
+    for (let k = 0; k < m; k++) {
+      const [a, b] = [(Math.PI * k) / m + 0.004, (Math.PI * (k + 1)) / m - 0.004], at = (t: number, q: number): Pt2 => [x - Math.cos(t) * q, cy + Math.sin(t) * q];
+      p.prism(['#a8745c', '#b98c72', '#99644f'][Math.floor(rnd(k, 21) * 3)], [at(a, r + 0.48), at(b, r + 0.48), at(b, r + 0.01), at(a, r + 0.01)], -0.02, 0.025);
+    }
+  }
+  // slabs of the coping between the posts, two or three to a bay
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [(i * len) / n, ((i + 1) * len) / n], c = 2 + Math.floor(rnd(i, 31) * 2);
+    for (let k = 0; k < c; k++) p.box(['#c4bba9', '#cfc7b6', '#bab09d'][Math.floor(rnd(i * 5 + k, 32) * 3)], a + ((b - a) * k) / c + 0.006, a + ((b - a) * (k + 1)) / c - 0.006, top, TERRACE + 0.3, -0.75, 0.1 + 0.012 * rnd(i * 5 + k, 33), true);
+  }
+  p.box('#8f8674', 0, len, top, TERRACE + 0.28, -0.7, 0.07);
+  for (let i = first ? 0 : 1; i <= n; i++) {
+    const x = Math.min(len - 0.27, Math.max(0.27, (i * len) / n));
+    if (opening && Math.abs(x - opening.x) < 0.6) continue;
+    p.box('#b3a994', x - 0.25, x + 0.25, top - 0.42, top - 0.02, 0, 0.2, true);
+    p.prism('#aaa08b', [[x - 0.25, top - 0.42], [x - 0.2, top - 0.68], [x + 0.2, top - 0.68], [x + 0.25, top - 0.42]], 0, 0.15);
+  }
   fence(p, len, first);
 }
 
@@ -415,7 +447,7 @@ function garden(p: Part) {
     for (let i = 0; i + 1 < part.length; i++)
       p.on(part[i], part[i + 1], (q, l) => {
         const last = part === WALL && i === WALL.length - 2;
-        bastion(q, l, !i, part === WALL2 && i === 2 ? { x: 1.9, w: 2.9, lo: 0.2, hi: 3.5, arch: true } : undefined);
+        bastion(q, l, !i, last || (part === WALL2 && i === 2) ? { x: last ? 2.1 : 1.9, w: 2.9, lo: 0.2, hi: 3.5, arch: true } : undefined);
         if (last) q.text('#c08a4a', 'PALAIS COBURG', l - 3.6, 4.05, 0.62, 0.02, 0.07);
       });
 
