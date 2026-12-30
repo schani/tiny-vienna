@@ -9,7 +9,7 @@ import { grow, openModels } from './walk_models.mjs';
 
 /** landmarks with a walk; points in it where only some of what is open counts */
 const PLACES = {
-  'rathausplatz-2-4': [[-880, -622.5]], 'reichsratsstrasse-5-9': null, 'reichsratsstrasse-11-13': null, 'reichsratsstrasse-15-17': null, 'stadiongasse-1-3': null, 'rathausstrasse-1': null, 'friedrich-schmidt-platz-8': null,
+  'rathausplatz-2-4': [[-880, -622.5]], 'reichsratsstrasse-5-9': null, 'reichsratsstrasse-11-13': null, 'reichsratsstrasse-15-17': null, 'stadiongasse-1-3': null, 'rathausstrasse-1': null, 'neues-institutsgebaeude': null, 'friedrich-schmidt-platz-8': null,
   'friedrich-schmidt-platz-2': null, 'lichtenfelsgasse-5-7': null, planungshaus: null,
   rathaus: null, ringturm: null, melkerhof: null, 'altes-rathaus': null, schottenstift: [[-441.8, -711.2], [-414.4, -674.7]],
   staatsoper: [[-99.5, 280], [-20.7, 305.7], [-84.5, 372.3]], 'west/Burgtor': null,

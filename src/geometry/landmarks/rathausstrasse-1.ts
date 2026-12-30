@@ -3,6 +3,7 @@ import type { CityData, Pt2 } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, meshes, Part, type Mat, type V3 } from '../heroes/iconicKit';
 import { backs } from '../heroes/backs';
+import { lay } from './arkaden/level';
 import { clearStamps } from './palais-ephrussi/kit';
 
 /**
@@ -35,11 +36,6 @@ const eave = (s: Side, x: number, l: number): number => {
   const e = EAVES[s], t = (x / l) * e[e.length - 1][0], i = t < e[1][0] || e.length < 3 ? 0 : 1, [a, b] = [e[i], e[i + 1]];
   return a[1] + ((b[1] - a[1]) * (t - a[0])) / (b[0] - a[0]);
 };
-/**
- * Height in the model of a point that is to lie `up` over the street, where the street lies `d` over the foot: what is lower than 0.36 m sinks
- * with a street that lies below the foot, see buildingLift in terrain.ts, but nothing rises with one above it.
- */
-const lay = (d: number, up: number): number => (d + up >= 0.36 ? d + up : d >= 0 ? d + up : (up - 2.25 * d) / (1 - 6.25 * d));
 /** the outline moved inwards, each side by its own measure */
 function inset(d: number[]): Pt2[] {
   const n = RING.length, lines = RING.map((a, i) => {
