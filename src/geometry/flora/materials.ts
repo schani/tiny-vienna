@@ -207,7 +207,7 @@ Shoot shoot() {
 #ifdef SPEEDS
   s.was = vec3( 0.0 );
   // further off nothing moves by a dot while the shutter is open
-  if ( t.slot >= 0 && projectionMatrix[ 2 ][ 3 ] != 0.0 && distance( s.root, cameraPosition ) < ${BLURRED.toFixed(1)} ) {
+  if ( uMoving && t.slot >= 0 && projectionMatrix[ 2 ][ 3 ] != 0.0 && distance( s.root, cameraPosition ) < ${BLURRED.toFixed(1)} ) {
     past = 1;
     Bent then_ = blow( t, jointOf( raw.xy ), s.root, s.along, s.face );
     past = 0;
@@ -573,7 +573,7 @@ bool bough( out Bough b ) {
 #endif
 #ifdef SPEEDS
   b.was = vec3( 0.0 );
-  if ( t.slot >= 0 && projectionMatrix[ 2 ][ 3 ] != 0.0 && distance( hung.p, cameraPosition ) < ${BLURRED.toFixed(1)} ) {
+  if ( uMoving && t.slot >= 0 && projectionMatrix[ 2 ][ 3 ] != 0.0 && distance( hung.p, cameraPosition ) < ${BLURRED.toFixed(1)} ) {
     past = 1;
     Bent then_ = blow( t, a.joint, ( m * vec4( at, 1.0 ) ).xyz, normalize( mat3( m ) * along ), normalize( mat3( m ) * u ) );
     past = 0;
@@ -605,7 +605,9 @@ bool bough( out Bough b ) {
     return true;
   }
   vec3 x = hung.x, v = normalize( hung.y - x * dot( hung.y, x ) ), w = cross( x, v );
-  float way = corner.x / PATTERN.y, q = way * 6.28318, roots = 4.0 + mod( floor( turn ), 3.0 ), lobe = 0.5 + 0.5 * cos( q * roots + turn + 0.7 * sin( q * 2.0 + turn ) );
+  // only the half that is turned to the eye is there, and a little more, for old trunks have bulges
+  vec3 to = lookFrom( hung.p );
+  float q = atan( dot( to, w ), dot( to, v ) ) + ( corner.x / PATTERN.y - 0.5 ) * ( PATTERN.y > 8.0 ? 3.9 : 3.4 ), way = q / 6.28318, roots = 4.0 + mod( floor( turn ), 3.0 ), lobe = 0.5 + 0.5 * cos( q * roots + turn + 0.7 * sin( q * 2.0 + turn ) );
   // old trunks are not round
   float uneven = a.trunk || a.thick > 0.09 ? 1.0 + 0.045 * sin( q * 3.0 + turn + far * 0.7 ) + 0.03 * sin( q * 5.0 + far * 1.9 ) : 1.0;
   vec3 n = v * cos( q ) + w * sin( q );

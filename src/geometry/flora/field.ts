@@ -24,7 +24,7 @@ const grid = (across: number, up: number, most: number, steps: number, ratio: nu
   }
   return { corners: w * (up + 1), index, most, from: 0, sizes: Array.from({ length: steps }, (_, i) => Math.round(most * ratio ** i)), form: [across, up] };
 };
-const FLAT = grid(1, 1, 1024, 13, 0.7), BENT = grid(2, 2, 512, 5, 0.5), RIBBON = FLAT, LIMB = grid(8, 2, 192, 4, 0.5), TRUNK = grid(20, 3, 32, 1, 1);
+const FLAT = grid(1, 1, 1024, 13, 0.7), BENT = grid(2, 2, 512, 5, 0.5), RIBBON = FLAT, LIMB = grid(5, 2, 192, 4, 0.5), TRUNK = grid(12, 3, 32, 1, 1);
 /** sprigs to a shoot */
 const KIDS = 5;
 const SPRIG: Pattern = { ...BENT, kids: KIDS, cuts: true }, SPRIG_FLAT: Pattern = { ...FLAT, kids: KIDS, cuts: true };
@@ -55,6 +55,8 @@ const ROUND = 7, STOUT = 16;
 const LEAVES = 40, WOOD = 28;
 /** on foot: metres within which trees learn at once whether houses hide them, and how many of the others may ask for one picture */
 const ASK_NEAR = 150, ASKS = 250;
+/** crowns that hide what lies behind them on foot: the picture in so many fields across and down, and how many crowns have to lie one behind the other there */
+const ACROSS = 72, DOWN = 40, LAYERS = 3;
 
 /** the meshes that draw one list */
 class Pass {
@@ -324,6 +326,30 @@ export class Field extends THREE.LOD {
     return this.shown[i] === 2;
   }
 
+  private readonly crowns = new Float32Array(ACROSS * DOWN);
+  private readonly spot = new THREE.Vector3();
+  /** Whether the crown of a tree lies behind those of several others; they come one after the other from near to far, and each adds its own. */
+  private buried(i: number, camera: THREE.Camera): boolean {
+    const { matrix: { elements: m }, reach, top, clear } = this.stands[i], { spot, crowns } = this, p = camera.projectionMatrix.elements;
+    const foot = m[13] + clear * scaleOf(m);
+    spot.set(m[12], (foot + top) / 2, m[14]).applyMatrix4(camera.matrixWorldInverse);
+    const deep = -spot.z;
+    if (deep < reach * 1.5) return false;
+    // in fields of the picture
+    const x = ((spot.x * p[0]) / deep + 1) * 0.5 * ACROSS, y = ((spot.y * p[5]) / deep + 1) * 0.5 * DOWN, rx = ((reach * p[0]) / deep) * 0.5 * ACROSS, ry = (((top - foot) * p[5]) / deep) * 0.25 * DOWN;
+    const [x0, x1, y0, y1] = [Math.max(0, Math.floor(x - rx * 1.1)), Math.min(ACROSS - 1, Math.floor(x + rx * 1.1)), Math.max(0, Math.floor(y - ry * 1.2)), Math.min(DOWN - 1, Math.floor(y + ry * 1.2))];
+    let under = deep > 40 && x1 >= x0 && y1 >= y0;
+    const lost = this.data[this.placeOf(i) + 15] % 1;
+    for (let v = y0; v <= y1; v++) for (let u = x0; u <= x1; u++) {
+      const at = v * ACROSS + u;
+      if (crowns[at] < LAYERS) under = false;
+      // the field that lies wholly within the crown, off its ragged edge
+      const dx = (Math.max(Math.abs(u - x), Math.abs(u + 1 - x))) / (rx * 0.62), dy = (Math.max(Math.abs(v - y), Math.abs(v + 1 - y))) / (ry * 0.75);
+      if (dx * dx + dy * dy < 1) crowns[at] += 1 - lost;
+    }
+    return under;
+  }
+
   /** everything has to be chosen anew */
   stir(): void {
     this.version++;
@@ -357,11 +383,13 @@ export class Field extends THREE.LOD {
   }
 
   /** what a tree needs where a metre has `dense` pixels */
-  private need(pass: Pass, i: number, dense: number, few: number, least: number, fine = 0, slot = -1, onFoot = false): void {
+  private need(pass: Pass, i: number, dense: number, few: number, least: number, fine = 0, slot = -1, onFoot = false, buried = false): void {
     const { model, scale, girth, falls } = this.stands[i], haze = fine > 0 && falls && this.bare.value > 0, { r, size } = this.measures[model], { shoots, points } = this.models![model];
     const n = Math.ceil(Math.min(1, share(dense * scale, size, r, few) * 1.25) * shoots.count);
     const wide_ = fine > 0 ? (dense * scale * size) / fine : 0;
-    if (wide_ > NEAR) pass.add(wide_ > CURL ? SPRIG : SPRIG_FLAT, false, i, slot, 0, n * KIDS, haze);
+    if (buried) {
+      // its trunk may still be seen below the crowns
+    } else if (wide_ > NEAR) pass.add(wide_ > CURL ? SPRIG : SPRIG_FLAT, false, i, slot, 0, n * KIDS, haze);
     else pass.add(onFoot && dense < 6 * fine ? FAR : FLAT, false, i, slot, 0, n, haze);
     // boughs that are too thin to be seen are left out, sooner where leaves hide them
     const { steps, trunks } = points, wide = 2 * dense * scale * Math.max(1, girth), upTo = (px: number) => {
@@ -437,10 +465,12 @@ export class Field extends THREE.LOD {
     // from high up nobody sees a limb bend
     const bends = !flat || across > 9 * fine, before = this.slots.slice();
     this.slots.fill(-1);
+    this.crowns.fill(0);
+    const thick = !flat && !this.bare.value;
     for (let k = 0; k < n; k++) {
-      const i = order[k], slot = bends ? this.wind.take(i, this.models[stands[i].model].joints.count, flat ? 0 : away[i]) : -1;
+      const i = order[k], buried = thick && this.buried(i, camera), slot = bends ? this.wind.take(i, this.models[stands[i].model].joints.count, flat ? 0 : away[i]) : -1;
       this.slots[i] = slot;
-      this.need(live, i, across / (flat ? 1 : away[i]), FEW * fine * (flat ? 1 : coarse(away[i])), (this.bare.value ? 0.2 : 1.3) * fine, fine, slot, !flat);
+      this.need(live, i, across / (flat ? 1 : away[i]), FEW * fine * (flat ? 1 : coarse(away[i])), (this.bare.value ? 0.2 : 1.3) * fine, fine, slot, !flat, buried);
     }
     if (!flat) for (const i of unseen) this.slots[i] = this.wind.take(i, this.models[stands[i].model].joints.count, Math.hypot(stands[i].matrix.elements[12] - e[12], stands[i].matrix.elements[14] - e[14]));
     live.finish(tall);
