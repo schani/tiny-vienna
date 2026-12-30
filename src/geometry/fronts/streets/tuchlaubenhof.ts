@@ -111,6 +111,13 @@ pieces.thLeft = (p) => {
 /** cylinders of light on long cords in the middle of the passage */
 pieces.thLamps = (p) => p.on(ARC_A[8], A3, (s) => { for (const [k, x] of [2.5, 9.5, 16.5, 23.5, 30.5, 37.5].entries()) stamp(s, 'th lamp', x, 8.9 + (k % 2) * 0.25, 3.9, (q) => { q.curve(() => { q.lathe('lamp#f1dfc6', [[0.36, 0.06], [0.36, 2.62]], 0, 0, 16); q.lathe('lamp#f1dfc6', [[0, 0.05], [0.36, 0.06]], 0, 0, 16); }); for (const y of [0, 0.82, 1.68, 2.56]) q.lathe('#26241f', [[0.36, y], [0.41, y], [0.41, y + 0.12], [0.36, y + 0.12]], 0, 0, 16); q.lathe('#26241f', [[0.38, 2.68], [0, 2.72]], 0, 0, 16); q.limb('#26241f', [0, 2.7, 0], [0, 15.8, 0], 0.012, 0.012, 4); }); });
 
+/** steel of the glass roof over the passage: rafters in pairs up to a ridge, thin bars along them, ties across */
+pieces.thGlass = (p) => p.on(ARC_A[8], A3, (s, l) => {
+  const w = 7.75, foot = 27.1, rise = 2.1, m = 'metal#5f6b70', n = Math.round((l + 1) / 1.6), at = (t: number): Pt => [t * w, foot + rise * (1 - Math.abs(2 * t - 1))];
+  s.detail(0.07, () => { for (let k = 0; k <= n; k++) { const x = -1 + ((l + 1) * k) / n; for (const [a, b] of [[0, 0.5], [0.5, 1]]) { const [u, v] = [at(a), at(b)]; s.limb(m, [x, u[1], u[0]], [x, v[1], v[0]], 0.05, 0.05, 4); } if (k % 2 === 0) { s.limb(m, [x, foot + 0.05, 0], [x, foot + rise * 0.55, w / 2], 0.02, 0.02, 4); s.limb(m, [x, foot + rise * 0.55, w / 2], [x, foot + 0.05, w], 0.02, 0.02, 4); s.limb(m, [x, foot + rise * 0.55, w / 2], [x, foot + rise, w / 2], 0.02, 0.02, 4); } } });
+  s.detail(0.05, () => { for (const t of [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1]) { const u = at(t), r = t === 0 || t === 0.5 || t === 1 ? 0.06 : 0.025; s.limb(m, [-1, u[1] + 0.04, u[0]], [l, u[1] + 0.04, u[0]], r, r, 4); } });
+});
+
 // ---- no. 7a, right of the passage: the back wing, the gate, round the corner to the street, round the next into the lane
 const B = frame([-19.32, -448.03], [-13.4, -451.91]), Bin = B([-40.84, -463.18]), Bout = B([-22.84, -448.79]), B0: Pt = [0, 0], B1 = B([-13.4, -451.91]), B2 = B([-12.45, -454.72]), B3 = B([-30.18, -474.56]);
 const ARC_B = corner(Bin, Bout, B0, B1, 2.4), ARC_C = corner(B0, B1, B2, B3, 2.4), Bback = B([-59.87, -478.31]);
@@ -133,4 +140,4 @@ const gate = (s: Part, x: number): void => {
   for (const k of [-1, 1]) { const v: Win = { x: x + k * 0.46, w: 0.7, lo: 5.65, hi: 7.7 }; s.flat('warm#4a4f50', v.x - 0.35, v.x + 0.35, v.lo, v.hi, z + 0.02); s.box(SASH, v.x - 0.35, v.x - 0.29, v.lo, v.hi, z, z + 0.09); s.box(SASH, v.x + 0.29, v.x + 0.35, v.lo, v.hi, z, z + 0.09); for (const y of [v.lo, 7.0, v.hi - 0.07]) s.box(SASH, v.x - 0.35, v.x + 0.35, y, y + 0.07, z, z + 0.09); const u = x + k * 1.18; s.flat('warm#3e3a34', u - 0.28, u + 0.28, 0.6, 3.6, z + 0.02); s.box(PALE, x + k * 0.8 - 0.09, x + k * 0.8 + 0.09, 0, 3.85, z, z + 0.2); }
   s.box('#2d2723', x - 0.71, x + 0.71, 0.05, 2.75, z, z + 0.05); for (const k of [-1, 1]) for (const [a, b] of [[0.25, 1.0], [1.15, 2.55]]) s.box('#3a322c', x + k * 0.35 - 0.24, x + k * 0.35 + 0.24, a, b, z + 0.05, z + 0.08); s.flat('warm#3e3a34', x - 0.71, x + 0.71, 2.8, 3.8, z + 0.02); s.box(NIGHT, x - 0.24, x + 0.24, 3.45, 3.8, z + 0.1, z + 0.14); s.text('#e2ddd0', '7A', x, 3.53, 0.18, z + 0.14, 0.01);
 };
-export const fronts: FrontPlan[] = [plan('r6526923', [6, 7, 8, 9, 10, 11, 12, 13], ['thLeft', 'thLamps'], 0, 27.8), plan('w353076268', [8, 7, 6, 5, 4, 3, 2, 1, 0], ['thRight'], 4, 27.0)];
+export const fronts: FrontPlan[] = [plan('r6526923', [6, 7, 8, 9, 10, 11, 12, 13], ['thLeft', 'thLamps', 'thGlass'], 0, 27.8), plan('w353076268', [8, 7, 6, 5, 4, 3, 2, 1, 0], ['thRight'], 4, 27.0)];
