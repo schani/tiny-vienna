@@ -1068,8 +1068,8 @@ function skin(kind: string): THREE.MeshStandardMaterial {
   else if (kind === 'clear') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.06, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide })), 'G_CLEAN');
   else if (kind === 'hall') {
     // walls of a lit room behind glass: by night they glow faintly in the light of its lamps
-    mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.7, emissive: new THREE.Color('#8a6a3c'), emissiveIntensity: 0 })), 'G_CLEAN');
-    m.userData.share = 0.4;
+    mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.7, emissive: new THREE.Color('#8f7a55'), emissiveIntensity: 0 })), 'G_CLEAN');
+    m.userData.share = 0.26;
   } else if (kind === 'dom') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2 })), 'G_MIRROR');
   else if (kind === 'domwarm') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, emissive: new THREE.Color('#ffa440'), emissiveIntensity: 0 })), 'G_MIRROR');
   else if (kind === 'warm') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, map: (rooms ??= panes()), emissive: new THREE.Color('#ffa440'), emissiveIntensity: 0 });

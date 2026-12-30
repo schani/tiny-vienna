@@ -457,8 +457,8 @@ function garden(p: Part) {
         const last = part === WALL && i === WALL.length - 2;
         bastion(q, l, !i, last || (part === WALL2 && i === 2) ? { x: last ? 2.1 : 1.9, w: 2.9, lo: 0.2, hi: 3.5, arch: true } : undefined);
         if (last) {
-          q.text('glow#b08a5c', 'PALAIS COBURG', l - 3.6, 3.3, 0.5, 0.02, 0.07);
-          q.text('glow#b08a5c', 'R E S I D E N Z', l - 3.6, 2.95, 0.2, 0.02, 0.05);
+          q.text('hall#b08a5c', 'PALAIS COBURG', l - 3.6, 3.3, 0.5, 0.02, 0.07);
+          q.text('hall#b08a5c', 'R E S I D E N Z', l - 3.6, 2.95, 0.2, 0.02, 0.05);
         }
       });
 
