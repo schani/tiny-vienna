@@ -217,7 +217,7 @@ export const pieces: Pieces = {
   apl7t: (p) => {
     own.side7(p, T7, TX7, 2.95, T7 - 0.1); own.blind(p, 1.5, 2.6, ['INTERNATIONALE', 'UNFALL UND', 'SCHADENS', 'VERSICHERUNGS', 'GESELLSCHAFT']); own.parapet7(p, 0, T7 + 0.4, [0.3, 5.1, 10.2, 15.4, 20.6, 25.8, T7]); own.sheets7(p, -0.4, T7 + 1.6, 3, 0, [8, 14, 20, 25]);
     own.shops7(p, T7, [
-      { a: 2.95, b: 5.3, shop: { kind: 'cafe', from: 2.95, width: 2.35, seed: 0.2 }, board: '#8d2a28', panes: 2 }, { a: 5.6, b: 14.0, shop: { kind: 'sweets', from: 5.6, width: 8.4, seed: 0.35 }, board: '#241f1c', ink: 'metal#c79a35', s: 'ALFRED MÜLLER', door: 3 },
+      { a: 2.95, b: 5.3, shop: { kind: 'cafe', from: 2.95, width: 2.35, seed: 0.2 }, board: '#8d2a28', ink: '#e6d9bd', s: 'SCHOKOV', panes: 2 }, { a: 5.6, b: 14.0, shop: { kind: 'sweets', from: 5.6, width: 8.4, seed: 0.35 }, board: '#241f1c', ink: 'metal#c79a35', s: 'ALFRED MÜLLER', door: 3 },
       { a: 14.4, b: 22.7, shop: { kind: 'bank', from: 14.4, width: 8.3, seed: 0.5 }, board: '#27465f', ink: '#c9473f', s: 'BTV' }, { a: 23.0, b: 25.8, shop: { kind: 'sweets', from: 23.0, width: 2.8, seed: 0.7 }, board: '#3a2a1f', ink: 'metal#c79a35', s: 'BONBONS ANZINGER', panes: 2 },
       { a: 26.1, b: 31.5, shop: { kind: 'gift', from: 26.1, width: 5.4, seed: 0.15 }, board: '#8f9a92', panes: 3, door: 0 },
     ]);

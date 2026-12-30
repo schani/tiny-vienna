@@ -127,11 +127,11 @@ export const S20 = house({
   key: 'si20', house: 'r2468784', photos: ['commons:Singerstr20.jpg', 'commons:Singerstraße 20-IMG 2974.JPG', 'commons:Singerstraße 20 Eingang.jpg'],
   top: 19.55, foot: 5.0, wall: CREAM20, trim: '#d2cec1', base: YEL20, sashes: WHITE,
   sides: [{
-    edges: [0], names: [[4, 'Hamama', 'restaurant']], L: 14.4, x: X20, holes: [{ x: 12.0, w: 2.2, lo: -1, hi: 3.3, arch: true, as: 'door', m: 'sash#2f3a33', light: 'wood', ring: 0.36, out: 0.1 }], bays: [{ x: 1.9, w: 1.9, hi: 2.9, arch: true, kind: 'restaurant', n: 1, doors: [0], m: 'sash#4a2f25' }, { x: 6.2, w: 1.9, hi: 2.9, lo: 0.4, arch: true, kind: 'restaurant', n: 1, m: 'sash#4a2f25' }],
+    edges: [0], L: 14.4, x: X20, holes: [{ x: 12.0, w: 2.2, lo: -1, hi: 3.3, arch: true, as: 'door', m: 'sash#2f3a33', light: 'wood', ring: 0.36, out: 0.1 }], bays: [{ x: 1.9, w: 1.9, hi: 2.9, arch: true, kind: 'restaurant', n: 1, doors: [0], m: 'sash#4a2f25' }, { x: 6.2, w: 1.9, hi: 2.9, lo: 0.4, arch: true, kind: 'restaurant', n: 1, m: 'sash#4a2f25' }],
     draw: (q, L) => {
       const S: Mat = '#aaa79d', c = 12.0; for (const x of [1.9, 6.2]) hem(q, '#9a968c', { x, w: 1.9, lo: 0, hi: 2.9, rise: 0.95 }, 0, 0.18, 0.07);
       q.box(S, c - 0.62, c + 0.62, 3.75, 5.5, 0, 0.14); q.arc(S, c, 5.5, 0, 0.62, 0, 0.14, 0, Math.PI, 12); q.box('#8b887e', c - 0.36, c + 0.36, 4.0, 5.15, 0.14, 0.15); sitting(q, 'madonna', '#c9c5ba', c + 0.03, 4.02, 0.2, 0.52); q.detail(0.12, () => { for (const s of [-1, 1]) for (let i = 0; i < 6; i++) q.ball(S, [c + s * (0.68 + (i % 2) * 0.2), 3.7 + i * 0.32, 0.12], [0.18, 0.18, 0.1], 7); }); mask(q, S, c, 6.15, 0.1, 0.42);
-      q.arc('#dfdcd2', 8.35, 3.75, 0, 0.42, 0, 0.04, 0, Math.PI * 2, 18); q.arc('#a8353a', 8.35, 3.75, 0.27, 0.42, 0.04, 0.045, 0, Math.PI * 2, 18); hanging(q, 3.9, 4.0, 1.25, 1.0, '#c3a94c', '#5a3a24', [], false, 0.25);
+      q.arc('#dfdcd2', 8.35, 3.75, 0, 0.42, 0, 0.04, 0, Math.PI * 2, 18); q.arc('#a8353a', 8.35, 3.75, 0.27, 0.42, 0.04, 0.045, 0, Math.PI * 2, 18); hanging(q, 3.9, 4.0, 1.25, 1.0, '#c3a94c', '#5a3a24', ['Hamama'], false, 0.25);
       corner(q, '#d1cdc0', 0, 1, 5.1, 18.4, 0.62, 0.5, 0.05); corner(q, '#d1cdc0', L, -1, 5.1, 18.4, 0.62, 0.5, 0.05); pipe(q, 5.35, 18.8, '#cfc9b6');
     },
   }],
