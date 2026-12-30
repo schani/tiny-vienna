@@ -10,7 +10,7 @@ export const pieces: Pieces = {};
 const [A, B, C, D]: Pt[] = [[51.92, -694.16], [63.42, -710.24], [45.91, -731.39], [35.08, -741.22]], far = (a: Pt, b: Pt): number => Math.hypot(b[0] - a[0], b[1] - a[1]);
 const seen = (a: Pt, b: Pt, q: Pt): Pt => { const l = far(a, b), [ux, uz] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], [x, z] = [q[0] - a[0], q[1] - a[1]]; return [x * ux + z * uz, -x * uz + z * ux]; };
 const L0 = far(A, B), L1 = far(B, C), L2 = far(C, D), TOP = 21.45;
-const W = '#d0c8b4', T = '#d6cfbb', R = '#cbc1ad', DUST = '#a99d85', FOOT = '#a39a8b', WHITE: Mat = 'sash#dddcd8', GLASS = '#444c51', WOOD: Mat = 'sash#4c3020', DARKWOOD: Mat = 'sash#3a2418', IRON: Mat = 'iron#232426', LEAD: Mat = 'metal#67625c';
+const W = '#d0c8b4', T = '#d6cfbb', R = '#cbc1ad', DUST = '#a99d85', FOOT = '#a39a8b', WHITE: Mat = 'sash#dddcd8', GLASS = '#444c51', WOOD: Mat = 'sash#4a3522', DARKWOOD: Mat = 'sash#372819', IRON: Mat = 'iron#232426', LEAD: Mat = 'metal#67625c';
 const LEDGE = 5.3, S1 = 9.55, S2 = 13.85, BEL: Pt = [6.4, 8.85], F2: Pt = [10.75, 13.0], F3: Pt = [14.95, 16.8], F4: Pt = [18.25, 19.95];
 const AX = from(1.85, 7, 2.73), MID = AX[3], [M0, M1] = [(AX[1] + AX[2]) / 2, (AX[4] + AX[5]) / 2], BUMP = 0.12;
 const XB = from(1.75, 9, 2.95), XC = from(1.7, 5, 2.8);
@@ -44,7 +44,7 @@ const joints = (p: Part, a: number, b: number, wins: Win[]): void => p.courses(W
 const line = (x: number, h: number, y: number, rise: number, n = 12): Pt[] => Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI * (1 - i / n); return [x + Math.cos(a) * h, y + Math.sin(a) ** 0.85 * rise]; });
 const band = (p: Part, m: Mat, x: number, h: number, y: number, rise: number, w: number, d: number, foot = 0): void => { const [u, v] = [line(x, h, y, rise), line(x, h + w, y, rise + w)]; for (let i = 0; i + 1 < u.length; i++) p.prism(m, [u[i], u[i + 1], v[i + 1], v[i]], 0, d); for (const s of [-1, 1]) p.box(m, s < 0 ? x - h - w : x + h, s < 0 ? x - h : x + h + w, foot, y, 0, d, true); };
 /** iron or wooden slats let down in an opening */
-const slats = (p: Part, x: number, h: number, y0: number, y1: number, z: number): void => { p.flat('#4a2d20', x - h, x + h, y0, y1, z); p.detail(0.03, () => { for (let y = y0 + 0.03; y < y1; y += 0.075) p.box('sash#56392a', x - h, x + h, y, y + 0.05, z, z + 0.018); }); };
+const slats = (p: Part, x: number, h: number, y0: number, y1: number, z: number): void => { p.flat('#463026', x - h, x + h, y0, y1, z); p.detail(0.03, () => { for (let y = y0 + 0.03; y < y1; y += 0.075) p.box('sash#503a2e', x - h, x + h, y, y + 0.05, z, z + 0.018); }); };
 /** round hood on two small scrolls over a side door */
 const cap = (p: Part, x: number, w: number): void => { swing(p, T, LEAD, x, 4.62, w, 0.34, 0.34, 'arc', 0.16); p.detail(0.05, () => { for (const s of [-1, 1]) curl(p, T, x + s * (w / 2 - 0.04), 4.3, 0.12, s, 0, 0.09); }); };
 const key = (p: Part, x: number, y: number): void => { p.prism(T, [[x - 0.13, y - 0.05], [x + 0.13, y - 0.05], [x + 0.19, y + 0.42], [x - 0.19, y + 0.42]], 0, 0.15); p.box(T, x - 0.22, x + 0.22, y + 0.42, y + 0.5, 0, 0.19, true); };

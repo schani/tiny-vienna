@@ -58,7 +58,7 @@ const LN = 16.48, FN = [-0.77, -0.56, -0.35, -0.14, 0.08, 0.29];
 pieces.feLower = (p) => {
   const q = new Part(); upper(q, LN, [2.2, 5.3, 8.4, 11.5, 14.6], 7.64, 6.6, 26.2, 'fe'); band(q, LN, [Array.from({ length: 9 }, (_, k) => 2.2 + 1.55 * k)], 4.27, 4.05, 6.6, 'fe'); street(q, LN, [{ a: 1.6, b: 4.6, kind: 'generic2', door: 'r' }, { a: 5.9, b: 9.1, kind: 'home', door: 'l' }, { a: 11.3, b: 15.0, shut: '#6d3431' }], 2.7, 4.05, FN); crown(q, line(LN), 26.2, 6.97);
   // red board of the tailor
-  q.box('#a52b2b', 11.15, 15.12, 2.74, 3.98, 0.02, 0.1, true); q.text('#e9e7e2', 'ÄNDERUNGSSCHNEIDEREI', 13.13, 3.42, 0.34, 0.1, 0.012, 3.85); q.text('#e9e7e2', 'PUTZEREIÜBERNAHME', 13.13, 2.92, 0.3, 0.1, 0.012, 5.0); p.add(settle(q, LN, [FN, FN]), 0, 0, 0);
+  q.box('#a52b2b', 11.15, 15.12, 2.74, 3.98, 0.02, 0.1, true); q.text('#e9e7e2', 'ÄNDERUNGSSCHNEIDEREI', 13.13, 3.45, 0.225, 0.1, 0.012, 5.7); q.text('#e9e7e2', 'PUTZEREIÜBERNAHME', 13.13, 3.02, 0.225, 0.1, 0.012, 5.7); p.add(settle(q, LN, [FN, FN]), 0, 0, 0);
 };
 
 // ---------------------------------------------------------------- the corner of the Sterngasse

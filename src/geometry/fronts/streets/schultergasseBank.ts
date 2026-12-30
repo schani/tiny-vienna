@@ -10,7 +10,7 @@ import { number } from './suedwestKit';
 
 /** Hoher Markt 6, Wipplingerstraße 1, Schultergasse 2: three storeys of the 1870s in pale plaster with columns, gables and a frieze with oval windows, over a foot of dark panels with slim strips of light and hollow pale niches; an old carved gate and shops at the sides. */
 export const pieces: Pieces = {};
-const WALL = '#c9ccc9', T = '#cfc7c0', T2 = '#c4bcb4', SASH = 'sash#4b4a49', BROWN = 'sash#43373a', BROWN2 = 'sash#3b3131', WOOD = 'sash#76604f', PALE = '#c6cfc9', GLASS = '#3b444a', LOW = 8.5, EAVES = 26.3;
+const WALL = '#c9ccc9', T = '#cfc7c0', T2 = '#c4bcb4', SASH = 'sash#4b4a49', BROWN = 'sash#40372f', BROWN2 = 'sash#383029', WOOD = 'sash#76604f', PALE = '#c6cfc9', GLASS = '#3b444a', LOW = 8.5, EAVES = 26.3;
 const LS = 24.82, LH = 26.22, LA = 10.39, LB = 18.91, OUT = 0.5;
 const XS = [2.2, 5.4, 8.2, 11.0, 13.8, 16.6, 19.4, 22.6], XH = [2.3, 5.4, 7.85, 10.65, 13.1, 15.55, 18.35, 20.8, 23.9], XA = [2.2, 5.5, 8.4], XB = [1.7, 4.2, 6.7, 9.2, 11.7, 14.2, 16.75];
 const ROWS: Pt2[] = [[10.0, 12.45], [14.9, 17.45], [20.3, 22.2]];
@@ -56,8 +56,8 @@ const niche = (p: Part, x: number, w: number, g: number, door: boolean): void =>
   const [a, b] = [x - g / 2, x + g / 2]; p.shop('bank', a, b, 0.05, 3.35, back, { frame: 'sash#4a4c4d', door }); p.box('sash#232526', a, b, 3.35, 3.85, back, back + 0.12, true); p.pane({ x, w: g, lo: 3.85, hi: top }, back + 0.02, 'sash#6d7072', g > 2 ? 3 : 2, 0, 0.06, '#3d474c'); for (const e of [a, b]) p.box('sash#5a5c5d', e - 0.04, e + 0.04, 0, top, back, back + 0.08);
 };
 /** brown panels from `a` to `b` with open joints, a strip of light at an edge */
-const panels = (p: Part, a: number, b: number, m: Mat, strip?: number): void => { p.flat(m, a, b, 0, 7.9, 0); p.detail(0.03, () => { for (const y of [2.6, 5.25]) p.box('#241d1d', a, b, y, y + 0.02, 0, 0.004); for (let x = a + 1.3; x < b - 0.3; x += 1.3) p.box('#241d1d', x, x + 0.018, 0, 7.9, 0, 0.004); }); p.box('#2e2727', a, b, 0, 0.12, 0, 0.03, true); if (strip !== undefined) { p.box('sash#8d3a34', strip - 0.05, strip + 0.05, 0.5, 7.4, 0, 0.04, true); } };
-const brow = (p: Part, a: number, b: number): void => { p.box(BROWN, a, b, 7.9, 8.46, -1.1, 0.06, true); p.detail(0.03, () => { for (let x = a + 2.5; x < b; x += 2.5) p.box('#241d1d', x, x + 0.018, 7.9, 8.46, 0.06, 0.064); }); };
+const panels = (p: Part, a: number, b: number, m: Mat, strip?: number): void => { p.flat(m, a, b, 0, 7.9, 0); p.detail(0.03, () => { for (const y of [2.6, 5.25]) p.box('#221d19', a, b, y, y + 0.02, 0, 0.004); for (let x = a + 1.3; x < b - 0.3; x += 1.3) p.box('#221d19', x, x + 0.018, 0, 7.9, 0, 0.004); }); p.box('#2e2727', a, b, 0, 0.12, 0, 0.03, true); if (strip !== undefined) { p.box('sash#8d3a34', strip - 0.05, strip + 0.05, 0.5, 7.4, 0, 0.04, true); } };
+const brow = (p: Part, a: number, b: number): void => { p.box(BROWN, a, b, 7.9, 8.46, -1.1, 0.06, true); p.detail(0.03, () => { for (let x = a + 2.5; x < b; x += 2.5) p.box('#221d19', x, x + 0.018, 7.9, 8.46, 0.06, 0.064); }); };
 pieces.sbSquare = (p) => {
   p.on([0, OUT], [LH, OUT], (q, l) => {
     const N: Array<[number, number, number, boolean]> = [[3.3, 3.2, 1.35, false], [8.25, 3.2, 1.35, true], [13.11, 4.7, 2.5, true], [17.95, 3.2, 1.35, true], [22.9, 3.2, 1.35, false]]; let s = 0; N.forEach(([x, w, g, d], k) => { panels(q, s, x - w / 2, k % 2 ? BROWN2 : BROWN, k ? (s + x - w / 2) / 2 : undefined); niche(q, x, w, g, d); s = x + w / 2; }); panels(q, s, l, BROWN, s + 0.35); brow(q, 0, l);

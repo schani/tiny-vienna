@@ -9,7 +9,7 @@ export const pieces: Pieces = {};
 const [Z, A, B]: Pt[] = [[82.96, -750.34], [56.79, -727.31], [86.2, -693.66]], L1 = Math.hypot(B[0] - A[0], B[1] - A[1]), TOP = 16.2;
 /** a point of the plan as the long front sees it */
 const seen = (q: Pt): Pt => { const [ux, uz] = [(B[0] - A[0]) / L1, (B[1] - A[1]) / L1], [x, z] = [q[0] - A[0], q[1] - A[1]]; return [x * ux + z * uz, -x * uz + z * ux]; };
-const W = '#cbd0cf', T = '#a9a8a2', TD = '#979690', FOOT = '#8f8e89', GREEN: Mat = 'sash#23463a', DEEP: Mat = 'sash#1a372d', GLASS = '#4a555b', LEAD: Mat = 'metal#5b5750', BROWN: Mat = 'sash#6a463a', IRON: Mat = 'iron#232426';
+const W = '#cbd0cf', T = '#a9a8a2', TD = '#979690', FOOT = '#8f8e89', GREEN: Mat = 'sash#22392f', DEEP: Mat = 'sash#1a2d26', GLASS = '#4a555b', LEAD: Mat = 'metal#5b5750', BROWN: Mat = 'sash#54433a', LID: Mat = 'metal#46413c', IRON: Mat = 'iron#232426';
 const AX = from(2.12, 11, 4.046), MID = AX[5], DOOR = AX[6] + 0.1;
 const F1: Pt = [5.64, 7.58], F2: Pt = [9.5, 11.42], F3: Pt = [13.16, 14.8];
 
@@ -30,9 +30,9 @@ const LOW: Pt = [1.35, 3.0];
 const low = (q: Part): void => { sash(q, 1.26, LOW, -0.1, 0.52); frame(q, 1.26, LOW, 0.24, true); };
 /** small dormer of brown wood with a hipped lid */
 const dormer = (q: Part): void => {
-  const y = TOP + 0.45, z = -0.75, h = 0.58; q.box(BROWN, -h, h, y - 0.6, y + 1.0, z - 2.0, z, true); q.pane({ x: 0, w: 0.9, lo: y + 0.1, hi: y + 0.88 }, z + 0.03, 'sash#7a5444', 2, 1, 0.07, GLASS);
-  const [e, u, v, t]: number[] = [0.82, y + 0.98, y + 1.42, 0.3], [f, g] = [z + 0.3, z - 2.4]; q.box(BROWN, -e, e, u - 0.05, u + 0.02, g, f, true);
-  q.quad(LEAD, [-e, u + 0.02, f], [e, u + 0.02, f], [t, v, f - 0.75], [-t, v, f - 0.75]); q.quad(LEAD, [e, u + 0.02, f], [e, u + 0.02, g], [t, v, g], [t, v, f - 0.75]); q.quad(LEAD, [-e, u + 0.02, g], [-e, u + 0.02, f], [-t, v, f - 0.75], [-t, v, g]); q.quad(LEAD, [-t, v, f - 0.75], [t, v, f - 0.75], [t, v, g], [-t, v, g]);
+  const y = TOP + 0.6, z = -0.3, h = 0.66; q.box(BROWN, -h, h, y - 0.8, y + 1.2, z - 2.4, z, true); q.pane({ x: 0, w: 1.06, lo: y + 0.12, hi: y + 1.08 }, z + 0.03, 'sash#6a5344', 2, 1, 0.07, GLASS);
+  const [e, u, v, t]: number[] = [0.92, y + 1.2, y + 1.56, 0.42], [f, g] = [z + 0.34, z - 2.8]; q.box(LID, -e, e, u - 0.1, u + 0.02, g, f, true);
+  q.quad(LID, [-e, u + 0.02, f], [e, u + 0.02, f], [t, v, f - 0.75], [-t, v, f - 0.75]); q.quad(LID, [e, u + 0.02, f], [e, u + 0.02, g], [t, v, g], [t, v, f - 0.75]); q.quad(LID, [-e, u + 0.02, g], [-e, u + 0.02, f], [-t, v, f - 0.75], [-t, v, g]); q.quad(LID, [-t, v, f - 0.75], [t, v, f - 0.75], [t, v, g], [-t, v, g]);
 };
 /** gate of two leaves between pilasters, the entablature carries a ledge of its own */
 const portal = (q: Part): void => {
@@ -57,7 +57,6 @@ pieces.saFront = (p) => {
   const g = new Part(); portal(g); p.add(g, MID, 0, 0); const d = new Part(); side(d); p.add(d, DOOR, 0, 0);
   // hook and pipe of the lamp wires over the gate
   p.detail(0.03, () => { p.limb(IRON, [MID + 2.0, 6.1, 0.01], [MID + 2.0, 6.55, 0.03], 0.02, 0.02, 5); p.limb(IRON, [MID + 2.0, 6.35, 0.02], [MID + 2.0, 6.33, 0.16], 0.015, 0.015, 5); p.limb('metal#6b625a', [MID + 3.3, 6.2, 0], [MID + 3.3, 6.2, 0.09], 0.05, 0.05, 7); });
-  p.box('#1f2f55', MID + 2.42, MID + 3.38, 3.2, 3.46, 0.012, 0.035, true); p.detail(0.015, () => p.text('#e8e8e4', '1., Salvatorgasse', MID + 2.9, 3.285, 0.095, 0.036, 0.002));
 };
 pieces.saLedges = (p) => {
   const all: Pt[] = [seen(Z), [0, 0], [L1, 0]], low: Pt[] = [[0, 4.66], [0.04, 4.67], [0.05, 4.9], [0.1, 4.94], [0.13, 5.04], [0.22, 5.09], [0.24, 5.17], [0, 5.2]], lid: Pt[] = [[0.23, 5.16], [0.26, 5.17], [0, 5.24]];
