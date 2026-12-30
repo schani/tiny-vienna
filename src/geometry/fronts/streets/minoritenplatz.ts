@@ -25,7 +25,7 @@ const M3: FrontPlan = {
   house: 'context-499', photos: ['commons:Palais Dietrichstein - 1.jpg', 'commons:Palais Dietrichstein - 2.jpg', 'commons:Palais Dietrichstein-Ulfeld.jpg'], shop: -1, open: true, top: 17.85, wall: DIE.wall, trim: DIE.trim, sashes: DIE.sash,
   lines: D.map(([, s]) => ({ edges: s.edges, at: s.axes.map((x) => x / s.length) })),
   rows: [none, { ...die, y: [3.9, 8.2], lo: 4.35, hi: 6.95, sash: [2, 4] }, { ...die, y: [8.2, 13], lo: 8.7, hi: 11.35, sash: [2, 4] }, { ...die, y: [13, 17.85], lo: 14.2, hi: 16.2, sash: [2, 3] }],
-  members: [...D.flatMap(([n], i) => set(`Dietrichstein${n}`, i)), { is: 'belt', y: [3.86, 4.22], d: 0.3 }, { is: 'belt', y: [16.7, 17.2], d: 0.56 }, { is: 'cornice', y: [16.85, 17.85], d: 0.85, under: 'none', roof: 'metal#4c4e50' }, { is: 'winged', line: 9, at: [2.05], y: 19.0, h: 1.75, z: 0.2 }, { is: 'seated', line: 9, at: [0.95], y: 18.85, h: 1.35, z: 0.2 }],
+  members: [...D.flatMap(([n], i) => set(`Dietrichstein${n}`, i)), { is: 'belt', y: [3.86, 4.22], d: 0.3 }, { is: 'belt', y: [16.7, 17.2], d: 0.56 }, { is: 'cornice', y: [16.85, 17.85], d: 0.85, under: 'none', roof: 'metal#4c4e50' }, { is: 'seated', line: 9, at: [2.06], y: 19.42, h: 1.95, z: 0.3 }, { is: 'seated', line: 9, at: [0.72], y: 19.05, h: 1.95, z: 0.3 }],
 };
 
 export const fronts: FrontPlan[] = [M5, M3];
