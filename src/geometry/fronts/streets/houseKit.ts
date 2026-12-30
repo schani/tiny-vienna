@@ -52,6 +52,8 @@ export const dressed = (t: Part, m: Mat, d: Dress): void => {
   }
   if (d.crown) carve(t, m, 0, d.crown, w * 1.1, 0.42, 0.06);
 };
+/** fills the upper corners of a square opening so that it ends in a round arch */
+export const arched = (q: Part, m: Mat, x: number, half: number, hi: number, z0 = -0.14, z1 = 0.02, n = 10): void => { for (let i = 0; i < n; i++) { const p = (k: number): Pt2 => { const a = (Math.PI * k) / n; return [x + Math.cos(a) * half, hi - half + Math.sin(a) * half]; }, [a, b] = [p(i), p(i + 1)]; q.prism(m, [a, [a[0], hi + 0.02], [b[0], hi + 0.02], b], z0, z1); } };
 /** the storeys of one kind of axis at the places xs, z: how far the wall stands out there */
 export const dressAll = (q: Part, key: string, m: Mat, xs: readonly number[], storeys: Dress[], z = 0): void => { for (const x of xs) stamp(q, `house ${key}`, x, 0, z, (t) => { for (const d of storeys) dressed(t, m, d); }); };
 
@@ -72,6 +74,8 @@ export interface BayFloor {
   below?: 'balusters' | 'panel' | 'plain';
   /** frame round the panes */
   frame?: number;
+  /** no ornament over the windows */
+  bare?: boolean;
   /** heavy ledge that closes the storey: height, projection */
   ledge?: [number, number];
   /** further things on a side */
@@ -88,7 +92,7 @@ export const bay = (q: Part, o: { ring: Pt2[]; wall: Mat; trim: Mat; sash: Mat; 
       for (const v of wins) { t.casement(v, -0.15, o.sash, w > 1.05 ? 2 : 1, 0, o.glass ?? '#33424a'); if (v.arch) { const r = w / 2, m = 0.1; t.arc(trim, L / 2, f.hi - r, r, r + m, 0, 0.06, 0, Math.PI, 10); for (const s of [-1, 1]) t.box(trim, L / 2 + s * (r + m / 2) - m / 2, L / 2 + s * (r + m / 2) + m / 2, f.lo, f.hi - r, 0, 0.06); } else if (f.frame) panel(t, trim, L / 2 - w / 2 - f.frame, L / 2 + w / 2 + f.frame, f.lo, f.hi + f.frame, 0, f.frame, 0.05);
         if (f.below === 'panel') { panel(t, trim, L / 2 - w * 0.4, L / 2 + w * 0.4, y0 + 0.16, f.lo - 0.2, 0.05, 0.05, 0.03); t.detail(0.1, () => t.prism(trim, [[L / 2 - 0.13, (y0 + f.lo) / 2], [L / 2, (y0 + f.lo) / 2 - 0.09], [L / 2 + 0.13, (y0 + f.lo) / 2], [L / 2, (y0 + f.lo) / 2 + 0.09]], 0.05, 0.1)); }
         if (f.below === 'balusters') { t.box('#6f675a', L / 2 - w / 2, L / 2 + w / 2, y0 + 0.1, f.lo - 0.16, 0, 0.01); t.balustrade(trim, L / 2 - w / 2, L / 2 + w / 2, y0 + 0.05, f.lo - y0 - 0.15, 0.1, 0.22, 0.16); }
-        t.detail(0.1, () => { if (y1 - h - f.hi > 0.45) carve(t, trim, L / 2, (f.hi + y1 - h) / 2 + 0.06, w * 0.55, Math.min(0.42, (y1 - h - f.hi) * 0.6), 0.03, false); }); }
+        t.detail(0.1, () => { if (!f.bare && y1 - h - f.hi > 0.45) carve(t, trim, L / 2, (f.hi + y1 - h) / 2 + 0.06, w * 0.55, Math.min(0.42, (y1 - h - f.hi) * 0.6), 0.03, false); }); }
       if (!wins.length && L > 0.22 && o.strips !== false) { t.box(trim, 0.03, L - 0.03, f.lo, f.hi, 0, 0.06); t.box(trim, 0, L, f.hi, f.hi + 0.13, 0, 0.1); t.box(trim, 0, L, f.lo - 0.02, f.lo + 0.12, 0, 0.09); t.detail(0.1, () => { const s = f.lo + (f.hi - f.lo) * 0.3; orb(t, trim, [L / 2, s + 0.35, 0.07], [L * 0.24, 0.13, 0.05], 6, 3); leaf(t, trim, [L / 2, s + 0.4], [L / 2, s + 0.78], L * 0.4, 0.06, 0.05, 0, true); leaf(t, trim, [L / 2, s + 0.28], [L / 2, s - 0.15], L * 0.4, 0.06, 0.05, 0, true); }); }
       f.more?.(t, L, i);
     });
