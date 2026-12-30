@@ -10,6 +10,7 @@ Nothing of these pictures is in the app: they were looked at, and the fronts wer
 | [Salvatorgasse10.jpg](https://commons.wikimedia.org/wiki/File:Salvatorgasse10.jpg) | Clemens | CC BY-SA 3.0 at |
 | [Wien 01 Fischerstiege a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Fischerstiege_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Fischerstiege b.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Fischerstiege_b.jpg) | Gugerell | CC0 |
+| [1010 Salvatorgasse 10 - Natursteinrelief Taubenfries von Josef Pillhofer 1953 IMG 1180.jpg](https://commons.wikimedia.org/wiki/File:1010_Salvatorgasse_10_-_Natursteinrelief_Taubenfries_von_Josef_Pillhofer_1953_IMG_1180.jpg) | Ewald Judt | CC BY 4.0 |
 
 ## Inferred, not seen
 
