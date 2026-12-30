@@ -121,6 +121,11 @@ export interface FrontPlan {
   clear?: number;
   /** parts of buildings with a record of their own (a dome) that this front brings itself: the city leaves them out */
   parts?: string[];
+  /**
+   * how far the panes lie behind the wall, in metres; the frame stands 9 cm before them. Missing: 0.1 in houses that facades.json calls `palais` or
+   * `biedermeier`, whose outer windows are flush with the wall, 0.2 in all others. Give 0.2 where such a house was built after about 1840.
+   */
+  reveal?: number;
   /** where the attic stands free above the roof behind: its lines, and how many metres of wall its back needs */
   back?: { line: number | number[]; down: number };
   /** colour of the shop zone where it is another */

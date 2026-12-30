@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Greens } from '../greens';
 import { Growing } from '../growing';
 import earcut from 'earcut';
 import type { CityData, Pt2 } from '../../types';
@@ -12,7 +13,7 @@ import { laidByHand, ROOF_SPAN, seamTexture, tileTexture } from '../roofSheets';
 /**
  * Building parts for the landmarks of the inner streets.
  * A colour is '#rrggbb', optionally with a surface in front of it: 'glass#…' dark pane, 'warm#…' pane lit in the evening,
- * 'sky#…' mirror glass, 'clear#…' glass to look through, 'hall#…' walls of a lit room behind it, 'dom#…' glass showing the cathedral, 'domwarm#…' the same, lit in the evening, 'metal#…', 'glow#…' lettering, 'lamp#…' white light boxes that are kept clean, and the textured ones, see TEXTURES.
+ * 'sky#…' mirror glass, 'clear#…' glass to look through, 'hall#…' walls of a lit room behind it, 'dom#…' glass showing the cathedral, 'domwarm#…' the same, lit in the evening, 'metal#…', 'glow#…' lettering, 'lamp#…' white light boxes that are kept clean, 'bush#…' the triangle of a shrub, see greens.ts, and the textured ones, see TEXTURES.
  */
 export type V3 = [number, number, number];
 export type Mat = string;
@@ -312,15 +313,18 @@ export class Part {
   /** one light of glass with a room behind it; `sill` and `head` bound the whole window */
   /**
    * A double window as Viennese houses have it: the fixed frame, the casements in it a little further back, a broad rail where they meet
-   * and one under the fanlight. Frame and casement together show 12 to 14 cm on each side, and most have white curtains.
+   * and one under the fanlight. Frame and casement together show 7 to 9 cm on each side, the rail `meet` 12 to 13 cm in houses since 1840 and
+   * 10 cm in older ones (photographs of ten houses from Schönlaterngasse to Kärntner Ring); most have white curtains.
+   * The frame lies up to 9 cm before the glass, which is at z.
    */
-  casement(o: Win, z: number, frame: Mat, cols = 2, rows = 0, glass = '#3a4a54') {
+  casement(o: Win, z: number, frame: Mat, cols = 2, rows = 0, glass = '#3a4a54', meet = 0.125) {
     const { x, w, lo, hi } = o, [l, r] = [x - w / 2, x + w / 2], top = o.arch ? hi - w / 2 : hi;
-    const slight = Math.min(1, w / 1.1), [out, sash, meet] = [0.055 * slight, 0.075 * slight, 0.135 * slight];
+    const slight = Math.min(1, w / 1.1), [out, sash] = [0.034 * slight, 0.046 * slight];
+    meet *= slight;
     this.pane(o, z, frame, 0, 0, 0, glass, CURTAINED[Math.floor(hash(x * 1.7 + hi, lo + z * 3) * CURTAINED.length)]);
     const [f, g] = [z + 0.09, z + 0.05], side = out + sash;
-    // the broad parts stay as long as the window itself is worth drawing
-    this.detail(0.16, () => {
+    // each part goes when it is about to become narrower than a pixel, or it would flicker: first what lies round the glass, then the rails
+    this.detail(0.1, () => {
       for (const s of [-1, 1]) {
         const [a, b, c] = [x + (s * w) / 2, x + s * (w / 2 - out), x + s * (w / 2 - side)];
         this.flat(frame, Math.min(a, b), Math.max(a, b), lo, top, f);
@@ -336,14 +340,16 @@ export class Part {
       }
       // the lower rail throws the water off
       this.box(frame, l + out, r - out, lo, lo + side, z, g + 0.02);
+      for (let i = 1; i < rows; i++) { const y = lo + ((top - lo) * i) / rows; this.flat(frame, l + side, r - side, y - 0.025, y + 0.025, g); }
+    });
+    this.detail(0.16, () => {
       const fan = o.arch ? top : rows ? 0 : lo + (hi - lo) * (0.62 + 0.08 * hash(w, hi - lo)), end = hi - side;
       if (fan) this.box(frame, l + out, r - out, fan - meet / 2, fan + meet / 2, z, f);
       for (let i = 1; i < cols; i++) {
         const c = l + (w * i) / cols;
         this.box(frame, c - meet / 2, c + meet / 2, lo + side, fan ? fan - meet / 2 : end, z, g + 0.025);
-        if (fan) this.box(frame, c - sash / 2, c + sash / 2, fan + meet / 2, o.arch ? top + Math.sqrt(Math.max(0, (w / 2 - side) ** 2 - (c - x) ** 2)) : end, z, g);
+        if (fan) this.box(frame, c - meet * 0.3, c + meet * 0.3, fan + meet / 2, o.arch ? top + Math.sqrt(Math.max(0, (w / 2 - side) ** 2 - (c - x) ** 2)) : end, z, g);
       }
-      for (let i = 1; i < rows; i++) { const y = lo + ((top - lo) * i) / rows; this.flat(frame, l + side, r - side, y - 0.025, y + 0.025, g); }
     });
   }
   /**
@@ -1067,8 +1073,8 @@ function skin(kind: string): THREE.MeshStandardMaterial {
   else if (kind === 'clear') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.06, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide })), 'G_CLEAN');
   else if (kind === 'hall') {
     // walls of a lit room behind glass: by night they glow faintly in the light of its lamps
-    mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.7, emissive: new THREE.Color('#8a6a3c'), emissiveIntensity: 0 })), 'G_CLEAN');
-    m.userData.share = 0.4;
+    mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.7, emissive: new THREE.Color('#8f7a55'), emissiveIntensity: 0 })), 'G_CLEAN');
+    m.userData.share = 0.26;
   } else if (kind === 'dom') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2 })), 'G_MIRROR');
   else if (kind === 'domwarm') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, emissive: new THREE.Color('#ffa440'), emissiveIntensity: 0 })), 'G_MIRROR');
   else if (kind === 'warm') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, map: (rooms ??= panes()), emissive: new THREE.Color('#ffa440'), emissiveIntensity: 0 });
@@ -1155,19 +1161,20 @@ const FINE = [0.065, 0.11, 0.17];
 
 /**
  * Meshes of a part, one per surface, tied to a building for the cutaway; without an id main.ts finds the building by position.
- * `dress`: another material for a kind of surface.
+ * `dress`: another material for a kind of surface. `beds`: where the shrubs go, and the number of their building, if the caller plants them.
  */
-export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string, usual: () => THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => usual()): THREE.Mesh[] {
+export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string, usual: () => THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => usual(), beds?: { greens: Greens; index: number }): THREE.Mesh[] {
   const index = data.buildings.findIndex((b) => b.id === id);
   const rgb = new Map<string, number[]>();
   interface Lot { kind: string; fine: number; pos: Growing; nor: Growing; col: Growing; uv: Growing; room: Growing; shop: Growing }
   const lots = new Map<string, Lot>();
   const [a, b, c, n, t, v] = Array.from({ length: 6 }, () => new THREE.Vector3());
-  const nor = normals(p), { pos, light, soft, slim } = p;
+  const nor = normals(p), { pos, light, soft, slim } = p, greens = beds?.greens ?? new Greens(), house = beds?.index ?? index;
   p.tint.forEach((m, i) => {
     const at = m.indexOf('#');
     const kind = m.slice(0, at);
     const hex = m.slice(at);
+    if (kind === 'bush') return greens.add(pos, i * 9, hex, house);
     const paned = kind === 'glass' || kind === 'warm' || kind === 'stain' || kind === 'shop';
     const w = slim[i];
     const fine = (w && !paned && FINE.find((f) => w < f)) || 0;
@@ -1207,7 +1214,7 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
     v.copy(n).cross(t);
     for (const q of [a, b, c]) lot.uv.two(q.dot(t) / size, q.dot(v) / size);
   });
-  return [...lots.values()].map(({ kind, fine, pos, nor, col, uv, room, shop }) => {
+  const solid = [...lots.values()].map(({ kind, fine, pos, nor, col, uv, room, shop }) => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos.take(), 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(nor.take(), 4, true));
@@ -1224,4 +1231,5 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
     if (index >= 0) tagMesh(mesh, () => index);
     return mesh;
   });
+  return beds ? solid : [...solid, ...greens.meshes(index >= 0)];
 }

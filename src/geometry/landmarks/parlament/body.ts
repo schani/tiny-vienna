@@ -1,6 +1,7 @@
 import type { Pt2 } from '../../../types';
 import { bays, lines } from '../../heroes/eastKit';
 import { Part, type Mat, type V3, type Win } from '../../heroes/iconicKit';
+import { shrub } from '../../heroes/palaceKit';
 import { drawnFigure, rosette, type Paints } from '../../heroes/ringOrnament';
 import { battens, BRONZE, CARVED, column, crown, door, flute, framed, frieze, gable, GOLD, GRANITE, granite, hair, IRON, LEAD, lion, mirrored, pierced, RIB, sash, SHEET, SMOOTH, STONE, type Crown } from './order';
 
@@ -359,7 +360,7 @@ function middle(): Part {
       const k = (i * 7 + (f ? 3 : 0)) % 5;
       if (k < 2) {
         q.box('#77736a', x - 0.3, x + 0.3, 18.12, 18.55, -4.1, -3.5, true);
-        q.ball('#56703f', [x, 18.95, -3.8], [0.42, 0.5, 0.4], 6);
+        shrub(q, '#56703f', [x, 18.95, -3.8], [0.42, 0.5, 0.4]);
       } else {
         q.lathe('#c9c5ba', [[0.03, 18.12], [0.03, 18.84], [0.4, 18.85], [0.4, 18.88], [0, 18.88]], x, -4.4, 10);
         for (const s of [-1, 1]) {

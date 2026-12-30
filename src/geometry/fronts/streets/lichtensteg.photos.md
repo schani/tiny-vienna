@@ -15,3 +15,8 @@ Nothing of these pictures is in the app: they were looked at, and the fronts wer
 | [Kornhaeuselhof from Fleischmarkt.JPG](https://commons.wikimedia.org/wiki/File:Kornhaeuselhof_from_Fleischmarkt.JPG) | me | CC BY-SA 3.0 |
 | [Bauernmarkt 16.JPG](https://commons.wikimedia.org/wiki/File:Bauernmarkt_16.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Wien kamienica Bauernmarkt 24 1.jpg](https://commons.wikimedia.org/wiki/File:Wien_kamienica_Bauernmarkt_24_1.jpg) | Andrzej Otrębski | CC BY-SA 4.0 |
+
+## Inferred, not seen
+
+- Hotel Lamée: read off a single photograph, its sides follow the front.
+- Hotel Topazz: the plant on the roof is simplified.

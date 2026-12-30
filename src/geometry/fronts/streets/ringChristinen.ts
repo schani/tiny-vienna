@@ -99,7 +99,7 @@ export const Sch9 = house({
   ],
 });
 export const Sch11 = house({
-  ...look9, key: 'rs11', house: 'context-405',
+  ...look9, key: 'rs11', house: 'context-405', reveal: 0.2,
   sides: [
     { edges: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], L: 22.3, x: [0.85, 4.04, 7.2, 9.8, 12.4, 15.0, 18.45, 20.35], fore: [[0, 5.72, 0.6, -1.5], [16.33, 22.3, 0.3]], rows: bare9([0, 1, 6, 7]), bays: [shop9(7.6, 2.6, 'bank'), shop9(11.2, 2.8, 'bar'), shop9(14.6, 2.4, 'bar')], holes: [{ x: 4.3, w: 1.9, lo: 0.4, hi: 3.9, as: 'shop', kind: 'generic', m: DARK, ring: 0.16 }, { x: 19.4, w: 2.6, lo: -1, hi: 3.7, as: 'glazed', kind: 'hotel', m: DARK, ring: 0.18 }],
       draw: (q, L) => { side9(q, L, [7.2, 9.8, 12.4, 15.0], [19.4], (x) => (x > 16.3 ? 0.3 : 0)); portal9(q, 0, 1, 0.6); letters(q, '#4a4c4e', 'HOTEL AM SCHUBERTRING', 19.35, 5.2, 0.3, 0.33, 4.8, 0.05, false); letters(q, '#4a4c4e', 'Schubert Bar', 12.6, 5.2, 0.36, 0.03, 3.4, 0.05); q.box('cloth#6d6a66', 17.7, 21.1, 3.5, 4.1, 0.3, 2.0, true); quoin(q, MILK9b, 16.33, 6.1, 22.5, 1, { w: 0.5, h: 0.5, d: 0.36 }); } },

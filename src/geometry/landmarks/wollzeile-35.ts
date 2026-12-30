@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { CityData, Pt2 } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
 import { Part, type Mat, type V3, type Win } from '../heroes/iconicKit';
+import { shrub } from '../heroes/palaceKit';
 import { plainRows, roof, roofAt } from '../heroes/palaceKit';
 import { clearStamps } from './palais-ephrussi/kit';
 import { done, hull, parapets, railing } from './sonder/kit';
@@ -102,7 +103,7 @@ export default (data: CityData): HeroModuleResult => {
   p.on(inner[2], inner[3], (q, l) => { for (let x = 1.1; x < l - 0.7; x += 2.05) q.pane({ x, w: 1.6, lo: 25.5, hi: 26.8 }, 0.02, '#5d4f46', 2, 0, 0.07); q.box('metal#6f9a86', -0.3, l + 0.1, 26.98, 27.12, -0.1, 0.38, true); });
   p.on(FRONT[5], FRONT[6], (q, l) => q.box('metal#6f9a86', 0, l, 25.78, 25.95, -0.1, 0.3, true));
   railing(p, '#d8d6cf', [[605.9, -200.6], [613.96, -197.15], [616.95, -196.38], [619.6, -197.7], [619.9, -198.15], [621.95, -205.75]], 25.5, 0.75, 0.14, 0.022);
-  for (const [x, z, r] of [[608.6, -200.2, 0.4], [610.9, -199.4, 0.45], [613, -198.4, 0.35], [616.6, -197.1, 0.5], [618.9, -198.2, 0.45], [620.3, -202, 0.35], [620.9, -204.3, 0.4]]) { p.lathe('#a3684c', [[0.24, 25.45], [0.32, 25.9], [0.27, 25.88]], x, z, 9); p.ball('#4b6b3a', [x, 26.0 + r * 0.7, z], [r, r * 0.9, r], 7); }
+  for (const [x, z, r] of [[608.6, -200.2, 0.4], [610.9, -199.4, 0.45], [613, -198.4, 0.35], [616.6, -197.1, 0.5], [618.9, -198.2, 0.45], [620.3, -202, 0.35], [620.9, -204.3, 0.4]]) { p.lathe('#a3684c', [[0.24, 25.45], [0.32, 25.9], [0.27, 25.88]], x, z, 9); shrub(p, '#4b6b3a', [x, 26.0 + r * 0.7, z], [r, r * 0.9, r]); }
   parapets(p, list, on, '#b8b3a8', { from: 28, w: 0.2, h: 0.2, least: 1.4 });
   p.plant(618.6, -224.6, 28.61, 1.4, 2.4, -0.25, 2, 3, 1.1);
   for (const [x, z, w, d] of [[611.9, -204.9, 1.6, 0.55], [618.6, -212.4, 0.55, 2.0], [620.4, -221, 0.55, 2.2]]) p.chimney(x, z, on(x, z) - 0.5, 31.9, w, d, -0.22, '#c3baa9');

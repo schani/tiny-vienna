@@ -21,3 +21,8 @@ Nothing of these pictures is in the app: they were looked at, and the fronts wer
 | [Wien 01 Ledererhof a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Ledererhof_a.jpg) | Gugerell | CC0 |
 | [Wien Ledererhof.jpg](https://commons.wikimedia.org/wiki/File:Wien_Ledererhof.jpg) | W. Hütter | Public domain |
 | [Wien08 038 (3157294910).jpg](https://commons.wikimedia.org/wiki/File:Wien08_038_(3157294910).jpg) | János Korom Dr. from Wien, Austria | CC BY-SA 2.0 |
+
+## Inferred, not seen
+
+- Drahtgasse 3: the upper storeys of the second short side.
+- Ledererhof 9: the two walls away from the lane.

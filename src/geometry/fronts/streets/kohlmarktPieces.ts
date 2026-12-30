@@ -1,6 +1,7 @@
 import type { Pt2 } from '../../../types';
 import { corinthian, reclining } from '../../heroes/eastKit';
 import { Part, type Mat, type V3 } from '../../heroes/iconicKit';
+import { shrub } from '../../heroes/palaceKit';
 import { caryatid, frame as panel, husks, scroll, shell, swag, volute } from '../../heroes/palaceKit';
 import { festoon, leaf, palmette, rosette } from '../../heroes/ringOrnament';
 import { shield } from '../../landmarks/arkaden/house';
@@ -965,15 +966,8 @@ function show(p: Part, x0: number, x1: number, y0: number, y1: number, z: number
   p.shop(KINDS[goods], x0, x1, y0, y1, z, { frame, seed: dice - Math.floor(dice), door: y0 < 0.1 && x1 - x0 < 2.4 });
 }
 
-/** clipped ball of box, rough with twigs */
-function bush(p: Part, x: number, y: number, z: number, r: number): void {
-  p.ball('#3b5230', [x, y, z], r * 0.93, 12);
-  const n = 110; p.detail(0.1, () => { for (let i = 0; i < n; i++) {
-    const v = 1 - (2 * (i + 0.5)) / n, a = i * 2.39996, s = Math.sqrt(1 - v * v), d: V3 = [s * Math.sin(a), v, s * Math.cos(a)], k = r * (0.96 + 0.09 * Math.sin(i * 7.7)), w = r * 0.17, c: V3 = [x + d[0] * k, y + d[1] * k, z + d[2] * k];
-    const t: V3 = [d[2], 0, -d[0]], up = 0.6 + 0.4 * Math.sin(i * 3.1), m = ['#4d6a3c', '#5a7845', '#435e35'][i % 3];
-    p.tri(m, [c[0] - t[0] * w, c[1] - w * up, c[2] - t[2] * w], [c[0] + t[0] * w, c[1] - w * 0.4, c[2] + t[2] * w], [c[0] + d[0] * w * 0.5, c[1] + w, c[2] + d[2] * w * 0.5]);
-  } });
-}
+/** clipped ball of box */
+const bush = (p: Part, x: number, y: number, z: number, r: number): void => shrub(p, '#4d6a3c', [x, y, z], r);
 
 /** letters as thick as sign painters make them, around x, their foot at y */
 function sign(p: Part, m: Mat, s: string, x: number, y: number, h: number, z: number, serif = false, thick = 0.018): void { for (const by of serif ? [0] : [-0.035, 0.035]) p.text(m, s, x + by * h, y, h, z, thick, 6.6, serif); }

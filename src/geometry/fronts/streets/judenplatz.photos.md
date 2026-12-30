@@ -11,3 +11,8 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Wien-Innenstadt, Blick von der Parisergasse zum Haus Judenplatz 10.JPG](https://commons.wikimedia.org/wiki/File:Wien-Innenstadt,_Blick_von_der_Parisergasse_zum_Haus_Judenplatz_10.JPG) | Dguendel | CC BY 4.0 |
 | [Wien-Innenstadt, Haus Judenplatz 5.JPG](https://commons.wikimedia.org/wiki/File:Wien-Innenstadt,_Haus_Judenplatz_5.JPG) | Dguendel | CC BY 4.0 |
 | [Panoramax d14e22ae-2539-4a28-813f-4fa8da60f6a1](https://api.panoramax.xyz/?pic=d14e22ae-2539-4a28-813f-4fa8da60f6a1) | the contributor named on the page | CC BY-SA 4.0 |
+
+## Inferred, not seen
+
+- Judenplatz 7: ground floor of the side wall.
+- Judenplatz 9: ground floor and the third axis.

@@ -1,5 +1,6 @@
 import type { Pt2 } from '../../../types';
 import type { Mat, Part } from '../../heroes/iconicKit';
+import { shrub } from '../../heroes/palaceKit';
 import { bracket, stamp } from '../../landmarks/palais-ephrussi/kit';
 import type { FrontRow } from '../plan';
 import { corner } from './franziskanerPlatz';
@@ -47,7 +48,7 @@ export const W8 = house({
   key: 'fr08', house: 'w170278536', photos: ['commons:Haus-Weihburggasse 8-01.jpg', 'commons:Weihburggasse 8-IMG 1876.JPG', 'commons:113L28250184 Stadt, Winter, Blumenstockgasse.jpg'],
   top: 19.85, foot: 4.65, wall: MOSS, trim: MOSS2, sashes: 'sash#dcdbd4',
   sides: [
-    { edges: [6], L: 4.55, x: [2.6], ground: { wall: CREAM8, course: 0 }, bays: [{ x: 2.6, w: 1.6, hi: 3.1, kind: 'fashion2', n: 1, m: 'metal#6d675c' }], draw: (q) => { letters(q, '#2c4a38', 'Trachtenoutlet', 2.35, 4.05, 0.5, 0.05, 3.9, 0.06); for (const x of [1.1, 3.9]) { q.limb(IRON, [x, 3.55, 0], [x, 3.55, 0.45], 0.02, 0.02, 4); q.ball('#5b6a45', [x, 3.05, 0.45], [0.24, 0.18, 0.24], 7); } }, rows: { 1: { wall: CREAM8, trim: '#d2cfc4', w: 1.1, lo: 6.0, hi: 8.0, arch: false, frame: 0.12 }, 2: { wall: CREAM8, trim: '#d2cfc4', w: 1.05, lo: 10.4, hi: 12.0, head: 'none', frame: 0.12 }, 3: { wall: CREAM8, trim: '#d2cfc4', w: 1.0, frame: 0.12, lo: 13.9, hi: 15.4, head: 'none' }, 4: { wall: CREAM8, trim: '#d2cfc4', frame: 0.1 } } },
+    { edges: [6], L: 4.55, x: [2.6], ground: { wall: CREAM8, course: 0 }, bays: [{ x: 2.6, w: 1.6, hi: 3.1, kind: 'fashion2', n: 1, m: 'metal#6d675c' }], draw: (q) => { letters(q, '#2c4a38', 'Trachtenoutlet', 2.35, 4.05, 0.5, 0.05, 3.9, 0.06); for (const x of [1.1, 3.9]) { q.limb(IRON, [x, 3.55, 0], [x, 3.55, 0.45], 0.02, 0.02, 4); shrub(q, '#5b6a45', [x, 3.05, 0.45], [0.25, 0.19, 0.25]); } }, rows: { 1: { wall: CREAM8, trim: '#d2cfc4', w: 1.1, lo: 6.0, hi: 8.0, arch: false, frame: 0.12 }, 2: { wall: CREAM8, trim: '#d2cfc4', w: 1.05, lo: 10.4, hi: 12.0, head: 'none', frame: 0.12 }, 3: { wall: CREAM8, trim: '#d2cfc4', w: 1.0, frame: 0.12, lo: 13.9, hi: 15.4, head: 'none' }, 4: { wall: CREAM8, trim: '#d2cfc4', frame: 0.1 } } },
     {
       edges: [7], L: 10.5, x: X8, ground: { course: 0.44, len: 1.1, deep: 0.035, from: 0.5, to: 4.0, foot: [0.45, 0.06, '#8f8b7e'] },
       bays: [{ x: X8[0] + 0.1, w: 1.7, hi: 3.05, kind: 'fashion', n: 1, doors: [0], m: 'metal#d8d6cf' }, { x: X8[1] + 0.05, w: 1.55, hi: 3.05, lo: 0.3, kind: 'fashion', n: 1, m: 'metal#d8d6cf' }, { x: X8[3], w: 1.35, hi: 3.0, kind: 'jewelry', n: 1, doors: [0], m: 'metal#3b3d3c' }], holes: [{ x: X8[2], w: 1.5, lo: -1, hi: 3.15, as: 'door', m: 'sash#2f2a25', ring: 0.08, out: 0.04 }],

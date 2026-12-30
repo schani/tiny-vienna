@@ -1,12 +1,12 @@
 import { closeSync, openSync, readFileSync, readSync } from 'node:fs';
-import { MeshoptDecoder } from 'meshoptimizer/decoder';
+import { MARK, Reader, code, page } from '../src/render/pages';
 
-/** Reads the clustered shapes of scripts/clusters/cluster.cpp for scripts: triangles that stray from the full shape by at most `error`. */
+/** Reads the clustered shapes of scripts/clusters/cluster.cpp, packed by pack.mjs beside it, for scripts: triangles that stray from the full shape by at most `error`. */
 export interface Triangles { pos: Float32Array; /** as -1…1 */ nor: Float32Array; /** 0…255, stuff in the fourth */ col: Uint8Array; index: Uint32Array; lo: number[]; hi: number[] }
 export async function triangles(file: string, error: number): Promise<Triangles> {
-  await MeshoptDecoder.ready;
   const b = readFileSync(file), head = b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
-  const f = new Float32Array(head), u = new Uint32Array(head), step = f[2], [ng, np] = [u[3], u[4]];
+  const f = new Float32Array(head), u = new Uint32Array(head), step = f[2], [ng, np] = [u[3], u[4]], reader = new Reader();
+  if (u[0] !== MARK) throw new Error(`${file} is not packed; node scripts/clusters/pack.mjs ${file}`);
   const strays = (g: number) => (g < 0 ? 0 : f[12 + g * 6 + 4]);
   const pos: number[] = [], nor: number[] = [], col: number[] = [], index: number[] = [];
   const parts = new Map<number, number>();
@@ -15,20 +15,17 @@ export async function triangles(file: string, error: number): Promise<Triangles>
     let any = false;
     for (let g = first; g < first + groups; g++) any ||= strays(g) > error;
     if (!any) continue;
-    if (!parts.has(part)) parts.set(part, openSync(file.replace(/twg$/, `${part}.bin`), 'r'));
-    const raw = Buffer.alloc(bytes);
+    if (!parts.has(part)) parts.set(part, openSync(file.replace(/twg$/, `${part}.pages`), 'r'));
+    const raw = new Uint8Array(bytes), to = page(corners, indices, clusters, groups);
     readSync(parts.get(part)!, raw, 0, bytes, at);
-    const buf = raw.buffer.slice(raw.byteOffset, raw.byteOffset + bytes), [nv, ni] = new Uint32Array(buf, 0, 2), pad = (n: number) => (n + 3) & ~3;
-    const v = new Uint8Array(corners * 20), ix = new Uint32Array(indices);
-    MeshoptDecoder.decodeVertexBuffer(v, corners, 20, new Uint8Array(buf, 8, nv));
-    MeshoptDecoder.decodeIndexBuffer(new Uint8Array(ix.buffer), indices, 4, new Uint8Array(buf, 8 + pad(nv), ni));
-    const w = new Int32Array(v.buffer), c = 8 + pad(nv) + pad(ni), info = new Int32Array(buf, c, clusters * 7), starts = new Uint32Array(buf, c + clusters * 28, groups);
+    code(reader.open(raw), to, step);
+    const { corners: v, index: ix, parts: info, starts } = to, w = new Int32Array(v.buffer);
     const at0 = pos.length / 3, used = new Int32Array(corners).fill(-1);
     let n = 0;
     for (let g = 0; g < groups; g++) {
       if (strays(first + g) <= error) continue;
-      for (let i = starts[g]; i < (g + 1 < groups ? starts[g + 1] : clusters); i++) {
-        const [finer, from, count] = info.subarray(i * 7 + 4, i * 7 + 7);
+      for (let i = starts[g]; i < starts[g + 1]; i++) {
+        const [finer, from, count] = info.subarray(i * 3, i * 3 + 3);
         if (strays(finer) > error) continue;
         for (let e = from; e < from + count; e++) {
           const q = ix[e];

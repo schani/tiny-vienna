@@ -1,6 +1,7 @@
 import type { CityData, Pt2 } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
 import { Part, type Mat, type V3, type Win } from '../heroes/iconicKit';
+import { cone } from '../heroes/palaceKit';
 import { along, dormer, plainRows, roof, roofAt, shrub } from '../heroes/palaceKit';
 import { FACES, RINGS } from './dominikanerhof/plan';
 import { clearStamps, stamp } from './palais-ephrussi/kit';
@@ -120,7 +121,7 @@ function pavilion(p: Part): void {
   railing(p, '#b9bbb8', [along(S, A, 0.1, -0.05), along(A, B, 0.02, -0.12), along(B, C, 11.1, -0.12)], 5.46, 0.95, 0.13, 0.024);
   p.on(A, B, (q, l) => {
     q.box('#c3a270', 21.8, 25.4, 5.55, 6.4, -0.22, -0.16, true); q.box('#8f9190', 25.4, l, 5.55, 6.4, -0.22, -0.16, true);
-    for (let i = 0; i < 12; i++) { const x = 0.6 + i * 0.93; const h = 1.05 + 0.35 * Math.abs(Math.sin(i * 2.3)); q.lathe('#6b5c50', [[0.17, 5.5], [0.2, 5.75]], x, -0.5, 7); q.lathe('#2e4429', [[0.2, 5.72], [0.23, 5.95], [0.13, 5.72 + h * 0.8], [0.01, 5.72 + h * 1.25]], x, -0.5, 7); }
+    for (let i = 0; i < 12; i++) { const x = 0.6 + i * 0.93; const h = 1.05 + 0.35 * Math.abs(Math.sin(i * 2.3)); q.lathe('#6b5c50', [[0.17, 5.5], [0.2, 5.75]], x, -0.5, 7); cone(q, '#2e4429', [x, 5.72, -0.5], 0.23, h * 1.25); }
     for (const [x, y, r] of [[12.6, 6.4, 0.75], [13.6, 6.7, 0.9], [15.8, 6.2, 0.5], [16.9, 6.1, 0.45], [19.8, 6.6, 0.8], [20.8, 6.7, 0.85], [27.5, 6.2, 0.4], [30.2, 6.2, 0.45]]) shrub(q, x > 15 && x < 18 ? '#6f7f3e' : '#2f4a2c', [x, y - 0.2, -0.75], [r, r * 1.05, r * 0.7]);
     // striped awning over the first two doors
     const n = 26; for (let i = 0; i < n; i++) { const [a, b] = [1.2 + (i * 4.9) / n, 1.2 + ((i + 1) * 4.9) / n]; q.quad(i % 2 ? '#e8e6df' : '#56738c', [a, 8.05, -1.9], [b, 8.05, -1.9], [b, 8.35, -3.35], [a, 8.35, -3.35]); q.quad('#98a4a8', [a, 8.34, -3.35], [b, 8.34, -3.35], [b, 8.04, -1.9], [a, 8.04, -1.9]); }

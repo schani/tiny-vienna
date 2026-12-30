@@ -6,6 +6,7 @@
  * churches, squares and museums that their makers gave away under CC0 or CC BY 4.0, kept by Zenodo; scripts/glb_stl.py makes their files fit.
  * Their sizes go into src/geometry/dom/scans.ts.
  */
+import { pack } from './clusters/pack.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -95,6 +96,7 @@ await Promise.all([0, 1, 2].map(async () => {
     const [id, , how] = SCANS[n];
     await new Promise((done, fail) => spawn(process.env.CLUSTER ?? 'cluster', ['stl', join(process.env.SCANS, `${id}.stl`), join(out, `${n}.twg`), 'keep=0.0003', ...how.split(' ')], { stdio: ['ignore', 'inherit', 'pipe'] })
       .on('close', (c) => (c ? fail(new Error(`${n} did not finish`)) : done())).stderr.on('data', (d) => String(d).includes('groups') && process.stdout.write(String(d).replace(/^.*\//, ''))));
+    await pack(join(out, `${n}.twg`));
   }
 }));
 writeFileSync(join(out, 'credits.json'), JSON.stringify(Object.fromEntries(Object.entries(SCANS).map(([k, [id, what, , by]]) => [k, by ? `${what}. ${by}` : `${what}. Cast ${id}, Statens Museum for Kunst, public domain`])), null, 1));

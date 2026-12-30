@@ -1,4 +1,5 @@
 import type { Pt2 } from '../../types';
+import { shrubCorners } from '../greens';
 import { area, JOINT, Part, sides, type Mat, type V3, type Win } from './iconicKit';
 
 /** Parts shared by the palaces of landmarksInner.ts. */
@@ -73,29 +74,14 @@ export function volute(p: Part, m: Mat, x: number, y: number, z: number, r: numb
   p.ball(m, [x, y, z + d * 0.7], [r * 0.2, r * 0.2, d * 0.55], 6);
 }
 
-/** clipped or loose shrub: an uneven crown with leaves standing out of it */
+/** Clipped or loose shrub with half axes `r` round its middle `c`; it gets its leaves in greens.ts. */
 export function shrub(p: Part, m: Mat, c: V3, r: V3 | number) {
   const [a, b, d] = typeof r === 'number' ? [r, r, r] : r;
-  const [n, rows] = [12, 7];
-  const rnd = (i: number, j: number) => { const v = Math.sin(i * 12.9898 + j * 78.233 + c[0] * 3.1 + c[2] * 1.7) * 43758.5453; return v - Math.floor(v); };
-  const at = (i: number, j: number, k = 1): V3 => {
-    const [u, v] = [((i % n) / n) * Math.PI * 2 + (j % 2) * 0.26, (j / rows) * Math.PI];
-    const q = k * (j === 0 || j === rows ? 0.95 : 0.84 + 0.24 * rnd(i % n, j));
-    return [c[0] + Math.sin(v) * Math.sin(u) * a * q, c[1] - Math.cos(v) * b * q, c[2] + Math.sin(v) * Math.cos(u) * d * q];
-  };
-  for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) p.quad(m, at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), 0.68 + 0.1 * j * (6 / rows) * 0.6 + 0.16 * rnd(i, j + 9));
-  p.detail(0.1, () => {
-    for (let i = 0; i < 90; i++) {
-      const [j, k, s] = [1 + rnd(i, 1) * (rows - 1.2), rnd(i, 2) * n, (0.05 + 0.05 * rnd(i, 3)) * (0.6 + 0.4 * a)];
-      const o = at(k, j, 1.02);
-      const [t, w] = [rnd(i, 4) * 6.28, rnd(i, 5) - 0.5];
-      const [x, z] = [Math.cos(t) * s, Math.sin(t) * s];
-      const q: [V3, V3, V3, V3] = [[o[0] - x, o[1] - s * w, o[2] - z], [o[0] + z * 0.5, o[1] - s * 0.4, o[2] - x * 0.5], [o[0] + x, o[1] + s * (0.6 + w), o[2] + z], [o[0] - z * 0.5, o[1] + s * 0.4, o[2] + x * 0.5]];
-      const l = 0.85 + 0.35 * rnd(i, 6);
-      p.quad(m, ...q, l);
-      p.quad(m, q[3], q[2], q[1], q[0], l);
-    }
-  });
+  p.tri(`bush${m.slice(m.indexOf('#'))}`, ...(shrubCorners(c, a, b, d) as [V3, V3, V3]));
+}
+/** The same clipped to a cone, `r` wide at its foot. */
+export function cone(p: Part, m: Mat, [x, y, z]: V3, r: number, h: number) {
+  for (const [at, wide] of [[0.2, 1], [0.46, 0.76], [0.72, 0.46], [0.9, 0.24]]) shrub(p, m, [x, y + h * at, z], [r * wide, h * (at < 0.8 ? 0.21 : 0.12), r * wide]);
 }
 
 /** wrought scrollwork: cells of two opposed spirals between flat bars */

@@ -1,23 +1,67 @@
 import { need } from '../need';
 import * as THREE from 'three';
-import { Doors } from '../geometry/dom/doors';
 import { loadLight } from '../geometry/dom/load';
 import type { Figure, Flame, Light } from '../geometry/dom/insideKit';
-import { Plan } from '../geometry/dom/plan';
 import type { Solid } from '../geometry/dom/insideKit';
-import { DOOR_TOP } from '../geometry/dom/shell';
 import { stands } from '../geometry/dom/statues';
-import { AXIS } from '../geometry/heroes/domRoof';
+import type { Hall } from './hall';
 import { Nave, type Moment } from './nave';
 
-/** metres from the west door: where the inside is fetched, and where it is forgotten */
-const FETCH = 150, FORGET = 330;
-/** where the leaves begin to open, and how long they take */
-const NEAR = 20, SWING = 1.15;
-/** dots the church is drawn with at most */
+/** seconds the leaves of a door take */
+const SWING = 1.15;
+/** dots a hall is drawn with at most */
 const MOST = 2.6e6;
-/** one stands inside from here on, along the church */
-const SILL = -30.62;
+
+/** The door between city and hall. Its axes: x inward from where one counts as inside, z across from the middle, y as in the hall; all in metres. */
+export interface Gate {
+  /** from its axes to those of the hall */
+  at: THREE.Matrix4;
+  top: number;
+  /** the opening as one sees it from outside and from inside: its place along x, and half its width */
+  out: [number, number];
+  in: [number, number];
+  /** what is taken away of the city behind it: place, half the width, lower edge */
+  hole: [number, number, number];
+  /** where the city begins for somebody inside: place, half the width, height of the floor; and how fast the way out widens */
+  gap: [number, number, number];
+  splay: number;
+  /** place and half the width of what lets one look out, on the plan */
+  view: [number, number];
+  /** the leaves open for somebody this near to that place along x */
+  near: [number, number];
+  /** from where in the hall one cannot see the door, whichever way one looks */
+  blind?(p: THREE.Vector3): boolean;
+}
+/** where one can walk, in the hall's axes */
+export interface Ways {
+  /** under its ceilings or in its walls */
+  covers(p: THREE.Vector3): boolean;
+  /** as well as on its threshold */
+  under(p: THREE.Vector3): boolean;
+  /** null: not for this hall to say */
+  free(p: THREE.Vector3, from: THREE.Vector3): boolean | null;
+  floor(p: THREE.Vector3): number;
+}
+/** the leaves of the door for the map and for who stands outside, lit like the city */
+export interface Leaves { readonly group: THREE.Group; /** 0 shut .. 1 open */ set(open: number): void; lit(night: number): void }
+
+/** a hall and the way into it */
+export interface Place {
+  hall: Hall;
+  /** from its axes to the world, its ground level with the street before the door */
+  at: THREE.Matrix4;
+  /** metres from it: where it is fetched, and where it is forgotten */
+  fetch: number;
+  forget: number;
+  /** metres between somebody and the hall */
+  far(p: THREE.Vector3): number;
+  gate: Gate;
+  doors: Leaves;
+  ways(solids: Solid[]): Ways;
+  /** how brightly its lamps burn, and how far eyes open in it */
+  lamps(m: Moment): number;
+  dark(m: Moment, lamps: number): number;
+}
 
 const SQUARE = (side: number) => {
   const q = new THREE.Mesh(new THREE.PlaneGeometry(side, side));
@@ -34,8 +78,8 @@ const HOLE = (at: string, more: THREE.ShaderMaterialParameters, stone = false) =
     ...more,
   });
 
-export async function loadPictures(base: string): Promise<THREE.Texture> {
-  const t = new THREE.Texture(await need(`${base}dom-pictures.jpg`, async (r) => createImageBitmap(await r.blob(), { imageOrientation: 'flipY' })));
+export async function loadPictures(base: string, hall: Hall): Promise<THREE.Texture> {
+  const t = new THREE.Texture(await need(`${base}${hall.files.sheet}`, async (r) => createImageBitmap(await r.blob(), { imageOrientation: 'flipY' })));
   t.flipY = false;
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
@@ -47,27 +91,29 @@ export async function loadPictures(base: string): Promise<THREE.Texture> {
 /** what scripts/bake_dom_shape.ts writes beside the shapes */
 interface Scene { lights: Light[]; figures: Figure[]; flames: Flame[]; solids: Solid[]; pictures: number[] }
 
-/** Fetches the cathedral's inside, but for its shapes, which come as they are looked at. Null when `wanted` no longer holds; else what stands in one's way. */
+/** Fetches a hall, but for its shapes, which come as they are looked at. Null when `wanted` no longer holds; else what stands in one's way. */
 export async function furnishNave(nave: Nave, base: string, target: () => THREE.WebGLRenderTarget, wanted: () => boolean): Promise<Solid[] | null> {
-  const shape = (name: string) => nave.clusters.load(`${base}dom/${name}.twg`);
-  const [scene, light, sheet, stone, panes, door, shell] = await Promise.all([
-    need(`${base}dom/scene.json`, (r) => r.json() as Promise<Scene>), loadLight(base), loadPictures(base), shape('stone'), shape('panes'), shape('door'), shape('shell'),
+  const { hall } = nave, { shapes: dir } = hall.files, shape = (name: string) => nave.clusters.load(`${base}${dir}${name}.twg`);
+  const paint = hall.paint && nave.paper(base);
+  const [scene, light, sheet, stone, panes, door, shell, ...more] = await Promise.all([
+    need(`${base}${dir}scene.json`, (r) => r.json() as Promise<Scene>), loadLight(base, hall), loadPictures(base, hall), shape('stone'), shape('panes'), shape('door'), shape('shell'), ...(hall.files.more ?? []).map(({ name }) => shape(name)),
   ]);
   if (!wanted()) { sheet.dispose(); return null; }
-  nave.furnish({ stone, panes, door, shell }, scene.lights, scene.flames, new Float32Array(scene.pictures), sheet);
+  const turned = (hall.files.more ?? []).flatMap(({ turns }, i) => turns.map(([x, z]) => ({ shape: more[i], place: new THREE.Matrix4().makeScale(x, 1, z) })));
+  nave.furnish({ stone: [{ shape: stone }, ...turned], panes, door, shell }, scene.lights, scene.flames, new Float32Array(scene.pictures), sheet);
   const who = stands(scene.figures), shapes = new Map(await Promise.all([...new Set(who.map((s) => s.scan))].map(async (n) => [n, await nave.clusters.load(`${base}scans/${n}.twg`)] as const)));
   for (const s of who) nave.stand(shapes.get(s.scan)!, s.place, s.tint, s.cut);
   nave.light(light);
-  await nave.compile(target());
+  await Promise.all([nave.compile(target()), paint]);
   return wanted() ? scene.solids : null;
 }
 
-/** The inside of the cathedral as part of the city: fetched when somebody comes near on foot, seen through the west door, left again without a break. */
-export class Indoors {
-  readonly doors: Doors;
+/** A hall as part of the city: fetched when somebody comes near on foot, seen through its door, left again without a break. */
+export class Interior {
+  readonly hall: Hall;
   private nave: Nave | null = null;
-  private plan: Plan | null = null;
-  private state: 'out' | 'coming' | 'warming' | 'ready' = 'out';
+  private ways: Ways | null = null;
+  state: 'out' | 'coming' | 'warming' | 'ready' = 'out';
   private run = 0;
   private open = 0;
   private thrift = 1;
@@ -77,17 +123,25 @@ export class Indoors {
   within = 0;
   private readonly place: THREE.Matrix4;
   private readonly inv: THREE.Matrix4;
+  /** from the door's axes to the world */
+  private readonly gate: THREE.Matrix4;
+  private readonly toGate: THREE.Matrix4;
 
-  /** `place`: from the cathedral's axes to the world, its floor level with the square before the door */
-  constructor(private readonly renderer: THREE.WebGLRenderer, place: THREE.Matrix4, private readonly target: () => THREE.WebGLRenderTarget, private readonly grid: () => { w: number; h: number }) {
-    this.place = place;
-    this.inv = place.clone().invert();
-    this.doors = new Doors(place);
-    this.doors.set(0);
+  constructor(private readonly renderer: THREE.WebGLRenderer, private readonly is: Place, private readonly target: () => THREE.WebGLRenderTarget, private readonly grid: () => { w: number; h: number }) {
+    this.hall = is.hall;
+    this.place = is.at;
+    this.inv = is.at.clone().invert();
+    this.gate = is.at.clone().multiply(is.gate.at);
+    this.toGate = this.gate.clone().invert();
+    is.doors.set(0);
   }
 
   private local(x: number, y: number, z: number): THREE.Vector3 {
-    return new THREE.Vector3(x, y, z).applyMatrix4(this.inv);
+    // who is set down somewhere comes from infinitely high
+    return new THREE.Vector3(x, Math.min(y, 1e4), z).applyMatrix4(this.inv);
+  }
+  private before(p: THREE.Vector3): THREE.Vector3 {
+    return p.clone().applyMatrix4(this.toGate);
   }
   get ready(): boolean {
     return this.state === 'ready';
@@ -97,54 +151,53 @@ export class Indoors {
     const run = ++this.run;
     this.state = 'coming';
     const base = new URL('./data/', document.baseURI).href;
-    const nave = new Nave(this.renderer, this.place);
+    const nave = new Nave(this.renderer, this.place, this.hall);
     nave.grid = this.grid;
     try {
       const solids = await furnishNave(nave, base, this.target, () => run === this.run);
       if (!solids) return nave.dispose();
       this.nave = nave;
-      this.plan = new Plan(solids);
+      this.ways = this.is.ways(solids);
       this.state = 'warming';
     } catch (e) {
-      console.error('the inside of the cathedral did not arrive', e);
+      console.error(`the inside of ${this.hall.title} did not arrive`, e);
       nave.dispose();
       // another try in a while, if somebody is still there
       setTimeout(() => { if (run === this.run && this.state === 'coming') this.state = 'out'; }, 15000);
     }
   }
-  private forget(): void {
+  forget(): void {
     this.run++;
     this.nave?.dispose();
-    this.nave = this.plan = null;
+    this.nave = this.ways = null;
     this.state = 'out';
     this.open = this.within = 0;
     this.exposure = 1;
-    this.doors.set(0);
+    this.is.doors.set(0);
   }
 
   /** `eye`: null on the map */
   update(eye: THREE.Vector3 | null, moment: Moment, dt: number): void {
-    this.doors.lit(moment.night);
+    this.is.doors.lit(moment.night);
     const p = eye && this.local(eye.x, eye.y, eye.z);
-    const far = p ? Math.hypot(Math.max(0, -31 - p.x, p.x - 60), p.z - AXIS) : Infinity;
+    const far = p ? this.is.far(p) : Infinity;
     if (this.state === 'out') {
-      if (far < FETCH) void this.fetch();
+      if (far < this.is.fetch) void this.fetch();
       return;
     }
-    if (far > FORGET) return this.forget();
+    if (far > this.is.forget) return this.forget();
     if (this.state === 'warming' && this.nave!.warm(6)) this.state = 'ready';
     if (!this.ready || !p) return;
     const inside = this.inRoom(p);
-    const want = inside || Math.hypot(p.x + 33, p.z - AXIS) < NEAR ? 1 : 0;
+    const g = this.before(eye), [mid, near] = this.is.gate.near;
+    const want = inside || Math.hypot(g.x - mid, g.z) < near ? 1 : 0;
     const was = this.open;
     this.open = THREE.MathUtils.clamp(this.open + (Math.sign(want - this.open) * dt) / SWING, 0, 1);
-    if (this.open !== was) this.doors.set(this.open);
+    if (this.open !== was) this.is.doors.set(this.open);
     // eyes take a moment to get used to the dark, less to the light
     this.within += ((inside ? 1 : 0) - this.within) * (1 - Math.exp(-dt * 7));
     if (this.within < 0.002) this.within = 0;
-    const lamps = THREE.MathUtils.lerp(0.07, 0.34, moment.night);
-    const day = (moment.zenith.g * 0.45 + moment.horizon.g * 0.55) * (1 - 0.75 * moment.night);
-    const dark = THREE.MathUtils.clamp(0.16 / (0.027 * day + 0.17 * lamps + 0.00035 * moment.sunLight.g * (1 - moment.night)), 1.2, 7);
+    const lamps = this.is.lamps(moment), dark = this.is.dark(moment, lamps);
     const aim = inside ? dark : 1;
     this.exposure = Math.exp(THREE.MathUtils.lerp(Math.log(this.exposure), Math.log(aim), 1 - Math.exp(-dt * (inside ? 1.7 : 3.4))));
     if (!inside && this.exposure < 1.004) this.exposure = 1;
@@ -155,14 +208,17 @@ export class Indoors {
     n.uniforms.uGain.value = 1 + 1.6 * Math.max(0, 1 - (this.exposure - 1) / (dark - 1 + 1e-3));
   }
 
-  /** draws the church with fewer pixels, for slow devices; false if they are few already */
+  /** draws the hall with fewer pixels, for slow devices; false if they are few already */
   coarser(): boolean {
     if (!this.nave || this.thrift < 0.55) return false;
     this.thrift *= 0.8;
     return true;
   }
   private inRoom(p: THREE.Vector3): boolean {
-    return p.y < 28 && Plan.covers(p.x, p.z);
+    return !!this.ways?.covers(p);
+  }
+  away(eye: THREE.Vector3): number {
+    return this.is.far(this.local(eye.x, eye.y, eye.z));
   }
   /** whether one stands in it */
   holds(eye: THREE.Vector3): boolean {
@@ -170,36 +226,30 @@ export class Indoors {
   }
   /** may somebody who stands at `from` walk here? null: the city knows */
   free(x: number, z: number, from: THREE.Vector3): boolean | null {
-    if (!this.plan || this.open < 0.6) return null;
-    const p = this.local(x, 0, z), f = this.local(from.x, 0, from.z);
-    return this.plan.free(p.x, p.z, this.under(f));
+    if (!this.ways || this.open < 0.6) return null;
+    return this.ways.free(this.local(x, from.y, z), this.local(from.x, from.y, from.z));
   }
-  /** in the porch or in the church */
-  private under(p: THREE.Vector3): boolean {
-    return Plan.covers(p.x, p.z) || (p.x > -33.9 && p.x <= -30.7 && Math.abs(p.z - AXIS) < 1);
-  }
-  /** height of the floor, or null outside */
-  floor(x: number, z: number): number | null {
+  /** height of the floor for somebody at height y, or null outside */
+  floor(x: number, y: number, z: number): number | null {
     if (!this.ready) return null;
-    const p = this.local(x, 0, z);
-    if (!this.under(p)) return null;
-    return Plan.floor(p.x, p.z) + this.place.elements[13];
+    const p = this.local(x, y, z);
+    return this.ways!.under(p) ? this.ways!.floor(p) + this.place.elements[13] : null;
   }
 
   /** the part of the picture, in pixels, that the doorway takes up; null if it is not in view or shut */
   doorway(camera: THREE.PerspectiveCamera, w: number, h: number): THREE.Vector4 | null {
     if (!this.ready || this.open === 0) return null;
-    const eye = this.local(camera.position.x, camera.position.y, camera.position.z);
-    const in_ = eye.x > SILL;
-    if (Math.abs(eye.x - SILL) < 0.9 && Math.abs(eye.z - AXIS) < 1.4) return new THREE.Vector4(0, 0, w, h);
-    const m = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(this.place);
+    const { gate } = this.is, eye = this.before(camera.position);
+    if (gate.blind && eye.x > 0 && gate.blind(this.local(camera.position.x, camera.position.y, camera.position.z))) return null;
+    if (Math.abs(eye.x) < 0.9 && Math.abs(eye.z) < gate.in[1] + 0.28 && eye.y < gate.top + 1.5) return new THREE.Vector4(0, 0, w, h);
+    const m = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(this.gate);
     const lo = [1, 1], hi = [-1, -1];
     const p = new THREE.Vector4();
     let front = 0;
     // from inside the opening is as wide as its splay lets one see
-    const [x, half] = in_ ? [-30.75, 1.12] : [-30.2, 1.12];
-    for (const d of [-half, half]) for (const y of [0.1, DOOR_TOP + 0.1]) {
-      p.set(x, y, AXIS + d, 1).applyMatrix4(m);
+    const [x, half] = eye.x > 0 ? gate.in : gate.out, foot = gate.gap[2];
+    for (const d of [-half, half]) for (const y of [foot - 0.14, gate.top + 0.1]) {
+      p.set(x, y, d, 1).applyMatrix4(m);
       if (p.w < 0.05) continue;
       front++;
       lo[0] = Math.min(lo[0], p.x / p.w); lo[1] = Math.min(lo[1], p.y / p.w);
@@ -213,48 +263,47 @@ export class Indoors {
   }
   /** what of the city, on the plan, can be seen through the door from within `slack` metres of a place inside */
   outlook(from: THREE.Vector3, slack: number): (x: number, z: number, r: number) => boolean {
-    const eye = this.local(from.x, from.y, from.z);
-    const [door, half] = [-30.5, 2.2];
+    const eye = this.before(from), [door, half] = this.is.gate.view;
     const deep = eye.x - slack - door;
     const p = new THREE.Vector3();
     return (x, z, r) => {
-      p.copy(this.local(x, 0, z));
+      p.set(x, 0, z).applyMatrix4(this.toGate);
       const out = door - p.x;
       if (out < -r) return false;
       if (deep < 0.5) return true;
-      const [a, b] = [-1, 1].map((s) => s * half + ((s * half - (eye.z - AXIS) + s * slack) / deep) * Math.max(0, out + r));
-      const d = p.z - AXIS;
+      const [a, b] = [-1, 1].map((s) => s * half + ((s * half - eye.z + s * slack) / deep) * Math.max(0, out + r));
+      const d = p.z;
       return d > a - r && d < b + r;
     };
   }
   /** metres straight ahead to the nearest part of the doorway; whatever the city has before it belongs to walls one is within */
   reach(camera: THREE.PerspectiveCamera): number {
-    const m = new THREE.Matrix4().multiplyMatrices(camera.matrixWorldInverse, this.place);
+    const m = new THREE.Matrix4().multiplyMatrices(camera.matrixWorldInverse, this.gate);
     let least = Infinity;
     const { x, half } = this.gap(camera);
-    for (const d of [-half, half]) for (const y of [0.1, DOOR_TOP]) least = Math.min(least, -new THREE.Vector3(x, y, AXIS + d).applyMatrix4(m).z);
+    for (const d of [-half, half]) for (const y of [this.is.gate.gap[2] - 0.14, this.is.gate.top]) least = Math.min(least, -new THREE.Vector3(x, y, d).applyMatrix4(m).z);
     return least;
   }
-  /** Takes away what the city has drawn behind the open door, for the church to stand there. */
+  /** Takes away what the city has drawn behind the open door, for the hall to stand there. */
   punch(target: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera): void {
-    this.put(this.hole, -30.34, (DOOR_TOP + 0.2) / 2, 2.1, DOOR_TOP - 0.2);
+    const { hole: [x, half, foot], top } = this.is.gate;
+    this.put(this.hole, x, (top + foot) / 2, 2 * half, top - foot);
     for (const m of [this.mark, this.clean]) this.show(this.hole, m, target, camera);
   }
-  /** the opening as seen from inside: it moves outward along the portal's funnel before somebody who comes closer */
+  /** the opening as seen from inside: it moves outward along the funnel of the wall before somebody who comes closer */
   private gap(camera: THREE.PerspectiveCamera): { x: number; half: number } {
-    const eye = this.local(camera.position.x, camera.position.y, camera.position.z);
-    const x = Math.min(-30.5, eye.x - 0.27);
-    return { x, half: 1.05 + (-30.5 - x) * 0.56 };
+    const { gap: [at, half], splay } = this.is.gate, x = Math.min(at, this.before(camera.position).x - 0.27);
+    return { x, half: half + (at - x) * splay };
   }
-  /** Takes away what the city has drawn on this side of the door, for the church to stand there. */
+  /** Takes away what the city has drawn on this side of the door, for the hall to stand there. */
   wipe(target: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera): void {
-    const { x, half } = this.gap(camera), high = DOOR_TOP - 0.24;
-    this.put(this.frame, x, 0.24 + high / 2, 2 * half, high);
+    const { x, half } = this.gap(camera), foot = this.is.gate.gap[2], high = this.is.gate.top - foot;
+    this.put(this.frame, x, foot + high / 2, 2 * half, high);
     this.show(this.frame, this.stamp, target, camera);
     this.show(this.whole, this.rest, target, camera);
   }
   private put(m: THREE.Mesh, x: number, y: number, w: number, h: number): void {
-    m.matrixWorld.copy(this.place).multiply(new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(x, y, AXIS)).multiply(new THREE.Matrix4().makeScale(w, h, 1));
+    m.matrixWorld.copy(this.gate).multiply(new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(x, y, 0)).multiply(new THREE.Matrix4().makeScale(w, h, 1));
   }
   private show(mesh: THREE.Mesh, mat: THREE.Material, target: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera): void {
     const s = new THREE.Scene();
@@ -284,4 +333,42 @@ export class Indoors {
     if (Math.abs(this.nave.fine - fine) > 0.02) this.nave.fine = fine;
     this.nave.render(target, camera, door);
   }
+}
+
+/** All halls one can walk into. They lie so far apart that no two are there at once. */
+export class Indoors {
+  readonly halls: Interior[];
+  /** the leaves of all their doors */
+  readonly doors = { group: new THREE.Group() };
+
+  constructor(renderer: THREE.WebGLRenderer, places: Place[], target: () => THREE.WebGLRenderTarget, grid: () => { w: number; h: number }) {
+    this.halls = places.map((p) => new Interior(renderer, p, target, grid));
+    this.doors.group.add(...places.map((p) => p.doors.group));
+  }
+  /** the one that is fetched or there */
+  private get now(): Interior {
+    return this.halls.find((h) => h.state !== 'out') ?? this.halls[0];
+  }
+  get ready(): boolean { return this.now.ready; }
+  get exposure(): number { return this.now.exposure; }
+  get within(): number { return this.now.within; }
+  get stone(): THREE.Color { return this.now.stone; }
+  update(eye: THREE.Vector3 | null, moment: Moment, dt: number): void {
+    for (const h of this.halls) h.update(eye, moment, dt);
+    // somebody who was set down elsewhere has left the one before
+    const there = this.halls.filter((h) => h.state !== 'out');
+    if (eye && there.length > 1) { const near = there.sort((a, b) => a.away(eye) - b.away(eye)); for (const h of near.slice(1)) h.forget(); }
+  }
+  coarser(): boolean { return this.now.coarser(); }
+  /** the hall somebody stands in */
+  title(eye: THREE.Vector3): string | null { return this.now.holds(eye) ? this.now.hall.title : null; }
+  holds(eye: THREE.Vector3): boolean { return this.now.holds(eye); }
+  free(x: number, z: number, from: THREE.Vector3): boolean | null { return this.now.free(x, z, from); }
+  floor(x: number, y: number, z: number): number | null { return this.now.floor(x, y, z); }
+  doorway(camera: THREE.PerspectiveCamera, w: number, h: number): THREE.Vector4 | null { return this.now.doorway(camera, w, h); }
+  outlook(from: THREE.Vector3, slack: number): (x: number, z: number, r: number) => boolean { return this.now.outlook(from, slack); }
+  reach(camera: THREE.PerspectiveCamera): number { return this.now.reach(camera); }
+  punch(target: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera): void { this.now.punch(target, camera); }
+  wipe(target: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera): void { this.now.wipe(target, camera); }
+  render(target: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera, door: THREE.Vector4 | null): void { this.now.render(target, camera, door); }
 }

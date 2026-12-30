@@ -8,9 +8,9 @@ import { chance, curl, sprig } from './laneKit';
 import { NONE, place } from './lineKit';
 import { number } from './suedwestKit';
 
-/** Hoher Markt 6, Wipplingerstraße 1, Schultergasse 2: three storeys of the 1870s in pale plaster with columns, gables and a frieze with oval windows, over a bank of brown panels with hollow white niches; an old carved gate and shops at the sides. */
+/** Hoher Markt 6, Wipplingerstraße 1, Schultergasse 2: three storeys of the 1870s in pale plaster with columns, gables and a frieze with oval windows, over a foot of dark panels with slim strips of light and hollow pale niches; an old carved gate and shops at the sides. */
 export const pieces: Pieces = {};
-const WALL = '#c9ccc9', T = '#cfc7c0', T2 = '#c4bcb4', SASH = 'sash#4b4a49', BROWN = 'sash#54382f', BROWN2 = 'sash#4a312a', WOOD = 'sash#7d5b3c', PALE = '#c6cfc9', GLASS = '#3b444a', LOW = 8.5, EAVES = 26.3;
+const WALL = '#c9ccc9', T = '#cfc7c0', T2 = '#c4bcb4', SASH = 'sash#4b4a49', BROWN = 'sash#40372f', BROWN2 = 'sash#383029', WOOD = 'sash#76604f', PALE = '#c6cfc9', GLASS = '#3b444a', LOW = 8.5, EAVES = 26.3;
 const LS = 24.82, LH = 26.22, LA = 10.39, LB = 18.91, OUT = 0.5;
 const XS = [2.2, 5.4, 8.2, 11.0, 13.8, 16.6, 19.4, 22.6], XH = [2.3, 5.4, 7.85, 10.65, 13.1, 15.55, 18.35, 20.8, 23.9], XA = [2.2, 5.5, 8.4], XB = [1.7, 4.2, 6.7, 9.2, 11.7, 14.2, 16.75];
 const ROWS: Pt2[] = [[10.0, 12.45], [14.9, 17.45], [20.3, 22.2]];
@@ -45,24 +45,25 @@ const upper = (p: Part, long: number, xs: number[], wings: number[], piers: numb
 };
 /** ledges, corbels and parapet along a path */
 const LEDGES: Array<[number, Pt2[]]> = [[0, [[0, 8.42], [0.18, 8.5], [0.3, 8.72], [0.3, 8.86], [0, 9.02]]], [0, [[0, 9.02], [0.1, 9.05], [0.1, 9.22], [0, 9.27]]], [0, [[0, 13.22], [0.12, 13.28], [0.28, 13.5], [0.28, 13.62], [0, 13.75]]], [0, [[0, 19.08], [0.14, 19.14], [0.34, 19.34], [0.34, 19.48], [0, 19.6]]], [0, [[0, 23.2], [0.1, 23.25], [0.16, 23.4], [0.16, 23.48], [0, 23.52]]], [0, [[0, 24.72], [0.12, 24.78], [0.18, 25.0], [0.26, 25.36], [0.86, 25.5], [0.9, 25.8], [1.02, 26.0], [1.02, 26.16], [0, EAVES]]]];
-const ledges = (p: Part, path: Pt2[]): void => { for (const [, prof] of LEDGES) p.run(path, prof, T); p.run(path, [[0, EAVES - 0.02], [0.02, 26.3], [0.02, 27.05], [0.1, 27.07], [0.1, 27.2], [-0.25, 27.24], [-0.25, 26.2]], T); p.run(path, [[1.03, 26.14], [1.05, 26.2], [0, 26.36]], 'metal#8f9a98'); };
-const teeth = (p: Part, long: number): void => { for (let x = 0.45; x < long - 0.2; x += 0.82) p.box(T, x - 0.14, x + 0.14, 25.02, 25.42, 0.1, 0.8, true); p.detail(0.07, () => { for (let x = 0.2; x < long; x += 0.3) { p.box(T, x - 0.07, x + 0.07, 24.8, 24.98, 0, 0.2, true); p.box(T, x - 0.07, x + 0.07, 18.98, 19.1, 0, 0.13, true); } }); };
+const ledges = (p: Part, path: Pt2[]): void => { for (const [, prof] of LEDGES) p.run(path, prof, T); p.run(path, [[0, EAVES - 0.02], [0.04, 26.3], [0.04, 26.5], [-0.12, 26.52], [-0.12, 27.02], [0.04, 27.03], [0.1, 27.07], [0.1, 27.2], [-0.25, 27.24], [-0.25, 26.2]], T); p.run(path, [[1.03, 26.14], [1.05, 26.2], [0, 26.36]], 'metal#8f9a98'); };
+const teeth = (p: Part, long: number): void => { for (let x = 1.3; x < long - 0.6; x += 3.35) p.box(T, x - 0.3, x + 0.3, 26.5, 27.05, -0.15, 0.06, true); p.detail(0.09, () => { for (let x = 0.2, k = 0; x < long; x += 0.27, k++) p.box(T2, x - 0.055, x + 0.055, 26.5, 27.04, -0.1, 0.01, true); }); for (let x = 0.45; x < long - 0.2; x += 0.82) p.box(T, x - 0.14, x + 0.14, 25.02, 25.42, 0.1, 0.8, true); p.detail(0.07, () => { for (let x = 0.2; x < long; x += 0.3) { p.box(T, x - 0.07, x + 0.07, 24.8, 24.98, 0, 0.2, true); p.box(T, x - 0.07, x + 0.07, 18.98, 19.1, 0, 0.13, true); } }); };
 
 // ---------------------------------------------------------------- the bank at the foot of it
 /** a hollow niche: middle, width in front, width of its glass; white walls that curve back to a door with a window over it */
 const niche = (p: Part, x: number, w: number, g: number, door: boolean): void => {
   const back = -1.05, top = 7.9, n = 7, at = (s: number, i: number): Pt2 => { const t = (Math.PI / 2) * (i / n); return [x + s * (g / 2 + (w - g) / 2 * (1 - Math.sin(t))), back * (1 - Math.cos(t))]; };
   p.curve(() => { for (let i = 0; i < n; i++) { const [a, b] = [at(-1, i), at(-1, i + 1)], [c, d] = [at(1, i), at(1, i + 1)]; p.quad(PALE, [a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], top, b[1]], [a[0], top, a[1]], 0.97); p.quad(PALE, [d[0], 0, d[1]], [c[0], 0, c[1]], [c[0], top, c[1]], [d[0], top, d[1]], 0.97); p.quad(BROWN2, [a[0], top, a[1]], [b[0], top, b[1]], [d[0], top, d[1]], [c[0], top, c[1]], 0.7); p.quad('#8d8b86', [b[0], 0.03, b[1]], [a[0], 0.03, a[1]], [c[0], 0.03, c[1]], [d[0], 0.03, d[1]]); } });
-  const [a, b] = [x - g / 2, x + g / 2]; p.shop('bank', a, b, 0.05, 3.35, back, { frame: 'sash#4a4c4d', door }); p.box('sash#232526', a, b, 3.35, 3.85, back, back + 0.12, true); p.pane({ x, w: g, lo: 3.85, hi: top }, back + 0.02, 'sash#6d7072', g > 2 ? 3 : 2, 0, 0.06, '#3d474c'); for (const e of [a, b]) p.box('sash#5a5c5d', e - 0.04, e + 0.04, 0, top, back, back + 0.08); p.detail(0.03, () => { p.prism('sash#b3252b', [[x - 0.16, 3.6], [x - 0.08, 3.47], [x, 3.6], [x - 0.08, 3.73]], back + 0.12, back + 0.13); p.text('sash#d5d5d2', 'BAWAG', x + 0.25, 3.54, 0.12, back + 0.13, 0, 6); });
+  const [a, b] = [x - g / 2, x + g / 2]; p.shop('bank', a, b, 0.05, 3.35, back, { frame: 'sash#4a4c4d', door }); p.box('sash#232526', a, b, 3.35, 3.85, back, back + 0.12, true); p.pane({ x, w: g, lo: 3.85, hi: top }, back + 0.02, 'sash#6d7072', g > 2 ? 3 : 2, 0, 0.06, '#3d474c'); for (const e of [a, b]) p.box('sash#5a5c5d', e - 0.04, e + 0.04, 0, top, back, back + 0.08);
 };
 /** brown panels from `a` to `b` with open joints, a strip of light at an edge */
-const panels = (p: Part, a: number, b: number, m: Mat, strip?: number): void => { p.flat(m, a, b, 0, 7.9, 0); p.detail(0.03, () => { for (const y of [2.6, 5.25]) p.box('#2c1f1b', a, b, y, y + 0.02, 0, 0.004); for (let x = a + 1.3; x < b - 0.3; x += 1.3) p.box('#2c1f1b', x, x + 0.018, 0, 7.9, 0, 0.004); }); p.box('#3b2c27', a, b, 0, 0.12, 0, 0.03, true); if (strip !== undefined) { p.box('sash#8a4632', strip - 0.09, strip + 0.09, 0.5, 7.4, 0, 0.05, true); } };
-const brow = (p: Part, a: number, b: number): void => { p.box(BROWN, a, b, 7.9, 8.46, -1.1, 0.06, true); p.detail(0.03, () => { for (let x = a + 2.5; x < b; x += 2.5) p.box('#2c1f1b', x, x + 0.018, 7.9, 8.46, 0.06, 0.064); }); };
+const panels = (p: Part, a: number, b: number, m: Mat, strip?: number): void => { p.flat(m, a, b, 0, 7.9, 0); p.detail(0.03, () => { for (const y of [2.6, 5.25]) p.box('#221d19', a, b, y, y + 0.02, 0, 0.004); for (let x = a + 1.3; x < b - 0.3; x += 1.3) p.box('#221d19', x, x + 0.018, 0, 7.9, 0, 0.004); }); p.box('#2e2727', a, b, 0, 0.12, 0, 0.03, true); if (strip !== undefined) { p.box('sash#8d3a34', strip - 0.05, strip + 0.05, 0.5, 7.4, 0, 0.04, true); } };
+const brow = (p: Part, a: number, b: number): void => { p.box(BROWN, a, b, 7.9, 8.46, -1.1, 0.06, true); p.detail(0.03, () => { for (let x = a + 2.5; x < b; x += 2.5) p.box('#221d19', x, x + 0.018, 7.9, 8.46, 0.06, 0.064); }); };
 pieces.sbSquare = (p) => {
   p.on([0, OUT], [LH, OUT], (q, l) => {
     const N: Array<[number, number, number, boolean]> = [[3.3, 3.2, 1.35, false], [8.25, 3.2, 1.35, true], [13.11, 4.7, 2.5, true], [17.95, 3.2, 1.35, true], [22.9, 3.2, 1.35, false]]; let s = 0; N.forEach(([x, w, g, d], k) => { panels(q, s, x - w / 2, k % 2 ? BROWN2 : BROWN, k ? (s + x - w / 2) / 2 : undefined); niche(q, x, w, g, d); s = x + w / 2; }); panels(q, s, l, BROWN, s + 0.35); brow(q, 0, l);
-    // the bank's white box over the middle door, red lozenge on it
-    q.box('sash#dcdcd9', 12.1, 14.12, 4.35, 6.75, -0.55, -0.15, true); q.prism('sash#c0262d', [[12.72, 5.75], [13.11, 5.05], [13.5, 5.75], [13.11, 6.45]], -0.15, -0.13); q.text('sash#26282a', 'BAWAG', 13.11, 4.55, 0.3, -0.145, 0, 6);
+    // the name of the insurance on the balustrade, white letters on a frame of steel, as in 2026
+    q.box('metal#8b8d90', 13.3, 25.2, 26.62, 26.7, 0.2, 0.28, true); q.box('metal#8b8d90', 13.3, 25.2, 28.12, 28.2, 0.2, 0.28, true); for (let x = 13.4; x < 25.3; x += 1.95) { q.box('metal#8b8d90', x - 0.03, x + 0.03, 26.4, 28.2, 0.14, 0.2, true); q.limb('metal#8b8d90', [x, 28.0, 0.15], [x, 27.2, -0.1], 0.025, 0.025, 5); }
+    q.box('sash#9c3a35', 13.5, 14.75, 26.85, 28.0, 0.28, 0.34, true); q.detail(0.05, () => { q.ball('sash#e0dfdb', [14.12, 27.5, 0.35], [0.3, 0.34, 0.05], 8); for (const e of [-1, 1]) q.limb('sash#e0dfdb', [14.12 + e * 0.12, 27.3, 0.36], [14.12 + e * 0.28, 26.98, 0.36], 0.06, 0.05, 5); }); q.text('sash#e0dfdb', 'GENERALI', 20.0, 26.86, 1.12, 0.28, 0.08, 8.0, true);
     upper(q, l, XH, [0, 8], [6.62 + 2.63, 16.95, 3.95, 22.35], [1, 1]); teeth(q, l);
   });
   // short returns at both corners, then the ledges round them
@@ -74,7 +75,7 @@ pieces.sbWest = (p) => {
   panels(p, 0, 1.9, BROWN, 1.5); niche(p, 3.5, 3.2, 1.35, false); panels(p, 5.1, 7.0, BROWN2, 6.05); niche(p, 8.6, 3.2, 1.35, true); panels(p, 10.2, LA, BROWN); brow(p, 0, LA); upper(p, LA, XA, [0], [3.85, 6.95], [1, 0]); teeth(p, LA); ledges(p, [[0, 0], [LA, 0]]);
 };
 pieces.sbGate = (p) => {
-  const G = 10.6, D: Mat = 'sash#3c2820', D2: Mat = 'sash#47312a', IR: Mat = 'iron#232323';
+  const G = 10.6, D: Mat = 'sash#372b25', D2: Mat = 'sash#42352e', IR: Mat = 'iron#232323';
   panels(p, 0, 2.6, WOOD); panels(p, 5.4, G - 1.85, WOOD); panels(p, G + 1.85, 13.4, BROWN2); niche(p, 4.0, 2.8, 1.35, false); brow(p, 0, 13.4); p.box(WOOD, G - 1.85, G + 1.85, 5.1, 7.9, -0.02, 0, true); for (const x of [G - 1.0, G + 0.6]) { p.box(PALE, x - 0.28, x + 0.28, 5.2, 7.9, 0, 0.02); }
   p.flat(D, G - 1.85, G + 1.85, 0, 5.1, -0.33); for (const [a, b] of [[G - 1.85, -1], [G + 1.85, 1]]) p.quad(D, ...((b < 0 ? [[a, 0, 0], [a, 0, -0.33], [a, 5.1, -0.33], [a, 5.1, 0]] : [[a, 0, -0.33], [a, 0, 0], [a, 5.1, 0], [a, 5.1, -0.33]]) as [V3, V3, V3, V3]));
   // gate of oak: posts with volutes and small twisted columns, spandrels with rings, two leaves with bars of wrought iron behind an arch, a pent cover
@@ -94,7 +95,7 @@ pieces.sbGate = (p) => {
 };
 // Schultergasse: piers with heads of leaves between tall red windows, black shop fronts with a pent cover under them, the bank again at the corner
 pieces.sbLane = (p) => {
-  const E = 18.0, X = [1.9, 4.5, 7.1, 9.7, 12.3, 14.9], RED: Mat = 'sash#62332f', BL: Mat = 'sash#232222', W = X.map((x): Win => ({ x, w: 1.75, lo: 4.75, hi: 7.6 }));
+  const E = 18.0, X = [1.9, 4.5, 7.1, 9.7, 12.3, 14.9], RED: Mat = 'sash#573b38', BL: Mat = 'sash#232222', W = X.map((x): Win => ({ x, w: 1.75, lo: 4.75, hi: 7.6 }));
   p.wall(T, 0, E, 4.3, LOW, W, 0, 0.35); W.forEach((w) => { p.casement(w, -0.28, RED, 2, 0, '#4a4644'); for (const s of [-1, 1]) p.box(RED, w.x + s * 0.8 - 0.075, w.x + s * 0.8 + 0.075, w.lo, w.hi, -0.3, -0.1, true); p.box(RED, w.x - 0.87, w.x + 0.87, 4.7, 4.95, -0.3, -0.06, true); }); for (const x of [0.6, ...X.slice(1).map((v) => v - 1.3), 16.2, 17.6]) stamp(p, 'sb lane pier', x, 0, 0, (q) => { q.box(T, -0.2, 0.2, 4.6, 7.55, 0, 0.12, true); q.box(T, -0.25, 0.25, 4.45, 4.7, 0, 0.18, true); q.prism(T, [[-0.2, 7.55], [0.2, 7.55], [0.3, 7.95], [-0.3, 7.95]], 0, 0.16); q.detail(0.05, () => { for (const s of [-1, 1]) curl(q, T, s * 0.23, 7.86, 0.07, s, 0.1, 0.22); sprig(q, T, 0, 7.56, Math.PI / 2, 0.3, 0.2, 0.16, 0.06); }); q.box(T, -0.32, 0.32, 7.95, 8.05, 0, 0.22, true); });
   // cooling machine before a window, as in the picture
   p.box('#b3b4af', 3.75, 4.7, 4.85, 5.75, 0.05, 0.4, true); p.detail(0.03, () => { p.arc('#6a6c6b', 4.15, 5.3, 0.06, 0.3, 0.4, 0.405, 0, Math.PI * 2, 14); for (let k = 0; k < 8; k++) p.box('#8c8e8b', 4.5, 4.66, 4.95 + k * 0.09, 4.98 + k * 0.09, 0.4, 0.404); });
@@ -106,7 +107,7 @@ pieces.sbLane = (p) => {
 };
 const seq = (a: number, b: number): number[] => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const BANK: FrontPlan = {
-  house: 'context-677', photos: ['commons:Wien 01 Hoher Markt a.jpg', 'commons:Haus-Wipplingerstraße 3-01.jpg', 'commons:Wien-Innenstadt, die Schultergasse.JPG', 'commons:Wipplinger Straße 1.jpg', 'commons:Schultergasse, Wien.jpeg'], shop: -1, open: true, bare: seq(5, 36), top: EAVES, wall: WALL, trim: T, sashes: SASH,
+  house: 'context-677', photos: ['commons:Wien 01 Hoher Markt a.jpg', 'commons:Haus-Wipplingerstraße 3-01.jpg', 'commons:Wien-Innenstadt, die Schultergasse.JPG', 'commons:Wipplinger Straße 1.jpg', 'commons:Schultergasse, Wien.jpeg', 'pmx:4132d5a6-6856-4b4b-9d0b-0a288147ff95'], shop: -1, open: true, bare: seq(5, 36), top: EAVES, wall: WALL, trim: T, sashes: SASH,
   lines: [{ edges: [5, 6], at: [0.5] }, { edges: seq(7, 25), at: [0.5] }, { edges: seq(26, 34), at: [0.5] }, { edges: [35, 36], at: [0.5] }], rows: [NONE],
   members: [place(0, LS, []).put('sbLane'), place(1, LH, []).put('sbSquare'), place(2, LA, []).put('sbWest'), place(3, LB, []).put('sbGate')] as FrontMember[],
 };

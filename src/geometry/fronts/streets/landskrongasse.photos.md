@@ -11,3 +11,12 @@ Nothing of these pictures is in the app: they were looked at, and the fronts wer
 | [Hoher Markt Wien 20091006 001.JPG](https://commons.wikimedia.org/wiki/File:Hoher_Markt_Wien_20091006_001.JPG) | Politikaner | CC BY-SA 3.0 |
 | [Hoher Markt Wien 20091006 003.JPG](https://commons.wikimedia.org/wiki/File:Hoher_Markt_Wien_20091006_003.JPG) | Politikaner | CC BY-SA 3.0 |
 | [Good morning, Vienna (22165600682).jpg](https://commons.wikimedia.org/wiki/File:Good_morning,_Vienna_(22165600682).jpg) | Vlad Podvorny | CC BY 2.0 |
+
+## Inferred, not seen
+
+- Hoher Markt 1 with Landskrongasse 2: shops, number of axes, walls to the yard.
+- Landskrongasse 6: the openings left of the gateway; the sign is read as HOTEL. Landskrongasse 4: details.
+- Hoher Markt 4: ground floor of the side.
+- Landskrongasse 5: the side to the Tuchlauben, the inscription WINTERBIERHAUS (hard to read), the shops.
+- Wildpretmarkt 5 and 7: the ground floors.
+- Ankerhof: the last side wall is plain.

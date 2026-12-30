@@ -18,3 +18,8 @@ Nothing of these pictures is in the app: they were looked at, and the fronts wer
 | [Palais Collalto Vienna Sept 2006 001.jpg](https://commons.wikimedia.org/wiki/File:Palais_Collalto_Vienna_Sept_2006_001.jpg) | Gryffindor | CC BY 2.5 |
 | [Schulhof 8.jpg](https://commons.wikimedia.org/wiki/File:Schulhof_8.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Palais Collalto Vienna Sept 2006 002.jpg](https://commons.wikimedia.org/wiki/File:Palais_Collalto_Vienna_Sept_2006_002.jpg) | Gryffindor | CC BY 2.5 |
+
+## Inferred, not seen
+
+- The side in the Schulhof: places of its six axes and of the doors. Parisergasse: three axes that no photograph shows.
+- The dormers follow the survey of the roofs. The courtyard is not drawn.

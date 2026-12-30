@@ -16,6 +16,7 @@ import type { Mover, TrafficData } from './types';
 import { Under } from './under';
 import { choices, keepWarm } from './citizens';
 import { Party } from './party';
+import { PEOPLE } from '../christmas/sites';
 import { hex, outfit, SCARVES, UMBRELLAS, type Role, type Season } from './wardrobe';
 import { hands, TOP_SPEED, Walker, type GestureName } from './walker';
 
@@ -159,6 +160,12 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     group.add(m.mesh);
     return [k, m];
   })) as Record<BodyKind, BodyMesh>;
+  // those at the markets apart from the others
+  const revellers = Object.fromEntries((['man', 'woman'] as const).map((k) => {
+    const m = new BodyMesh(shapes[k], Math.ceil(PEOPLE.length * 0.75), `guests-${k}`, undefined, k, true);
+    group.add(m.mesh);
+    return [k, m];
+  })) as Partial<Record<BodyKind, BodyMesh>>;
   const dogMeshes = breeds().map((b) => {
     const mesh = new BodyMesh(b.shapes, 30, `dogs-${b.breed}`, b.kind);
     group.add(mesh.mesh);
@@ -447,8 +454,8 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     const x = r();
     ag.w.gesture = ag.guest ? (x < 0.45 ? 'eat' : x < 0.85 ? 'talk' : 'lap') : ag.w.seat ? (x < 0.3 ? 'phone' : 'lap') : photo ? 'photo' : g === 'free' ? ag.rest : g;
   };
-  const add = (kind: BodyKind, mode: Mode, role: Role, x: number, z: number, size?: number): Agent | null => {
-    const mesh = meshes[kind];
+  const add = (kind: BodyKind, mode: Mode, role: Role, x: number, z: number, size?: number, reveller = false): Agent | null => {
+    const mesh = (reveller && revellers[kind]) || meshes[kind];
     const slot = mesh.alloc();
     if (slot < 0) return null;
     const w = new Walker(mesh, slot, kind, size ?? (kind === 'child' ? 0.8 + R() * 0.38 : 0.945 + R() * 0.1), R);
@@ -555,8 +562,8 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   }
 
   // ---- people who stay ----
-  const stay = (kind: BodyKind, role: Role, x: number, z: number, yaw: number, night = false): Agent | null => {
-    const ag = add(kind, 'stand', role, x, z);
+  const stay = (kind: BodyKind, role: Role, x: number, z: number, yaw: number, night = false, reveller = false): Agent | null => {
+    const ag = add(kind, 'stand', role, x, z, undefined, reveller);
     if (!ag) return null;
     ag.w.yaw = ag.faceYaw = wrap(yaw);
     ag.night = night;
@@ -586,7 +593,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     const share = R(), guests: Array<{ ag: Agent; w: Walker; holds: GestureName }> = [];
     for (const [x, z, yaw] of places) {
       // fewer of the women have a coat: more of them would meet their doubles
-      const ag = stay(R() < 0.4 ? 'woman' : 'man', 'street', x, z, yaw);
+      const ag = stay(R() < 0.4 ? 'woman' : 'man', 'street', x, z, yaw, false, true);
       if (!ag) continue;
       const r = R(), holds: GestureName = r < 0.42 ? 'mug' : r < 0.74 ? 'warm' : r < 0.86 ? 'pockets' : r < 0.94 ? 'folded' : 'free';
       ag.w.y = floor - 0.2;
@@ -686,7 +693,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   const HW = Math.ceil((OUTLINE_BOX.x1 - OUTLINE_BOX.x0 + 120) / CELL), HH = Math.ceil((OUTLINE_BOX.z1 - OUTLINE_BOX.z0 + 120) / CELL);
   const head = new Int32Array(HW * HH).fill(-1);
   /** the drivers and those on the benches are still to come */
-  const most = Object.values(meshes).reduce((n, m) => n + m.capacity, 0);
+  const most = [...Object.values(meshes), ...Object.values(revellers)].reduce((n, m) => n + m.capacity, 0);
   const next = new Int32Array(most);
   /** where everyone was at their last look round, when that was, and who is in the picture */
   const px = new Float32Array(most), pz = new Float32Array(most), last = new Float64Array(most), seen = new Uint8Array(most);
@@ -1185,7 +1192,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   };
 
   // ---- a frame ----
-  const everyone = Object.values(meshes);
+  const everyone = [...Object.values(meshes), ...Object.values(revellers)];
   /** who a figure of a mesh is */
   const owners = everyone.map((m) => new Int32Array(m.capacity));
   const cursors = everyone.map(() => 0), credits = everyone.map(() => 0);

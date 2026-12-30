@@ -3,13 +3,12 @@ import type { Mat, Part } from '../../heroes/iconicKit';
 import { mask } from '../../heroes/ringOrnament';
 import { bracket, stamp } from '../../landmarks/palais-ephrussi/kit';
 import { balcony } from './bayKit';
-import { hanging } from './franziskanerLanes';
 import { letters, type Hole } from './herrengassePieces';
 import { hem } from './kaerntnerPieces';
 import { bowHood, plainRow, stucco } from './krugerPieces';
 import { even, house, same, shops } from './viertelKit';
 
-/** Corner houses of Schellinggasse, Fichtegasse and Seilerstätte, and Schulerstraße 5, after photographs. */
+/** Corner houses of Schellinggasse, Fichtegasse and Seilerstätte, after photographs. */
 
 const WHITE: Mat = 'sash#dcd9d1', DARK: Mat = 'sash#35322f';
 
@@ -36,22 +35,6 @@ export const SE22 = house({
   }],
   rows: plainRow([[4.9, 9.2, 5.9, 8.2], [9.2, 13.0, 10.2, 12.3], [13.0, 17.4, 14.6, 16.4], [17.4, 23.8, 18.6, 20.2]], { w: 1.35, frame: 0.05, sash: [3, 4] }, [{ bays: { 1: { lo: 5.9 } } }, { bays: { 3: { lo: 11.1, hi: 12.4 }, 4: { lo: 11.4, hi: 12.4 }, 5: { lo: 11.1, hi: 12.4 } } }]),
   members: [{ is: 'belt', y: [12.86, 13.04], d: 0.1 }, { is: 'belt', y: [13.86, 14.02], d: 0.1 }],
-});
-
-// ---------------------------------------------------------------- Schulerstraße 5: beige ashlar over a black ground floor with oval windows
-
-const FAWN: Mat = '#c4b9a8', FAWN2: Mat = '#ccc2b3', SOOT: Mat = '#2b2a2b', SILVER: Mat = 'metal#a9abad', X5 = even(2.4, 17.5, 6), X5s = [2.0, 5.0, 8.0, 11.0, 14.0, 17.0, 20.0, 23.0, 26.0, 30.3, 31.6];
-const skirt = (q: Part, L: number, xs: number[], doors: number[] = []): void => { let from = 0; for (const d of doors) { q.box(SOOT, from, d - 1.12, -0.6, 4.15, 0, 0.03); q.box(SOOT, d - 1.12, d + 1.12, 2.9, 4.15, 0, 0.03); from = d + 1.12; } q.box(SOOT, from, L, -0.6, 4.15, 0, 0.03); q.detail(0.1, () => { for (let v = 0.9; v < L; v += 0.9) if (!doors.some((d) => Math.abs(d - v) < 1.2)) q.box('#1f1e1f', v - 0.008, v + 0.008, 0, 4.1, 0.03, 0.034); q.box('#1f1e1f', 0, L, 3.49, 3.51, 0.03, 0.034); }); q.box('#d0cfcb', 0, L, 4.15, 5.05, 0, 0.12); q.box(FAWN2, 0, L, 5.05, 5.2, 0, 0.18, true); q.box(FAWN, 0, L, 5.2, 6.15, 0, 0.05); q.detail(0.1, () => { for (const x of xs) { for (const y of [5.32, 6.0]) q.box(FAWN2, x - 0.75, x + 0.75, y - 0.04, y + 0.04, 0.05, 0.09); for (let k = -3; k <= 3; k++) q.arc('#a3947e', x + k * 0.21, 5.66, 0.05, 0.11, 0.05, 0.09, 0, Math.PI * 2, 8); } for (let i = 1; i < xs.length; i++) { const x = (xs[i] + xs[i - 1]) / 2; if (xs[i] - xs[i - 1] > 2) { q.arc('#857762', x, 5.66, 0.1, 0.2, 0.05, 0.1, 0, Math.PI * 2, 10); } } }); };
-const oval = (q: Part, x: number): void => { const e = (r: number): Pt2[] => Array.from({ length: 22 }, (_, i): Pt2 => { const a = (i * Math.PI) / 11; return [x + Math.cos(a) * 0.46 * r, 2.35 + Math.sin(a) * 1.15 * r]; }); q.prism('#1a1a1b', e(1.12), 0.03, 0.09); q.prism('#33414a', e(1), 0.09, 0.095); };
-export const SU5 = house({
-  key: 'su05', house: 'r1541740', photos: ['commons:Haus-Schulerstraße 5-01.jpg'],
-  top: 23.1, foot: 6.2, wall: FAWN, trim: FAWN2, base: SOOT, sashes: DARK,
-  sides: [
-    { edges: [0], L: 34.1, x: X5s, holes: [{ x: 31.0, w: 2.2, lo: -1, hi: 2.9, as: 'door', m: 'sash#1d1c1d', light: 'glass', ring: 0 }, { x: 12.5, w: 2.2, lo: -1, hi: 2.9, as: 'door', m: 'sash#1d1c1d', light: 'glass', ring: 0 }], rows: Object.fromEntries([1, 2, 3, 4].map((k) => [k, { bays: { 9: { w: 1.1, sashes: WHITE, head: 'none' as const }, 10: { w: 1.1, sashes: WHITE, head: 'none' as const } } }])), draw: (q, L) => { skirt(q, L, X5s, [12.5, 31.0]); for (const x of [2.0, 5.0, 8.0, 17.0, 20.0, 23.0, 26.0]) oval(q, x); letters(q, SILVER, 'INDIE', 31.0, 3.5, 0.95, 0.05, 4.0, 0.06, true); for (const y of [9.6, 14.05, 18.0]) { q.box(FAWN2, 29.5, 32.4, y, y + 0.28, 0, 0.12); q.box(FAWN2, 29.3, 32.6, y + 0.28, y + 0.46, 0, 0.32, true); } } },
-    { edges: [10], L: 19.3, x: X5, draw: (q, L) => { skirt(q, L, X5); for (const x of X5.slice(0, 6)) oval(q, x); q.box('#9a9184', 0.75, 1.5, 2.4, 4.0, 0.03, 0.06); q.arc('#33414a', 1.12, 3.2, 0.16, 0.26, 0.06, 0.08, 0, Math.PI * 2, 14); q.on([3.9, 0.15], [3.9, 1.0], (p, l) => { p.box('#232324', 0, l, 4.55, 7.0, -0.09, 0.09, true); 'INDIE'.split('').forEach((c, i) => { for (const [s, d] of [[1, 0.095], [-1, 0]] as const) if (s > 0) letters(p, SILVER, c, l / 2, 6.72 - i * 0.47, 0.4, d, 0.5, 0.02, false); }); }); } },
-  ],
-  rows: plainRow([[6.2, 10.4, 6.4, 9.2], [10.4, 14.75, 11.25, 13.7], [14.75, 18.7, 15.4, 17.7], [18.7, 23.1, 19.3, 21.2]], { w: 1.15, frame: 0.12, sash: [2, 3], face: 'joints', course: 0.42 }, [{ head: 'slab', frieze: 0.3, out: 0.28, sill: false }, { head: 'slab', frieze: 0.24, out: 0.26 }, { head: 'slab', frieze: 0.18, out: 0.22 }, {}]),
-  members: [{ is: 'cornice', y: [10.2, 10.75], d: 0.26, under: 'none' }, { is: 'belt', y: [14.6, 14.8], d: 0.1 }, { is: 'belt', y: [18.55, 18.75], d: 0.1 }, { is: 'cornice', y: [22.1, 23.12], d: 0.6, under: 'none' }],
 });
 
 // ---------------------------------------------------------------- Seilerstätte 19 (Fichtegasse 2): white, storeys of joints below, masks and sprays over the windows above

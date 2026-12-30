@@ -170,6 +170,8 @@ pieces.twCornice5 = (p) => { const [a, b] = [P5[0], P5[1]], l = Math.hypot(b[0] 
 // teeth down the corner
 pieces.twTeeth5 = (p) => { for (let y = 4.2; y < 15.7; y += 0.36) p.box(T5, -0.03, 0.2, y, y + 0.22, 0, 0.05, true); };
 /** the narrow windows of the strip in wide brown frames, a small shield in stucco over two of them */
+/** end of the house towards the passage of the Tuchlaubenhof, below the ledge */
+pieces.twEnd5 = (p) => { p.wall(W5, 0, 0.98, 0, 4.1, []); p.box('#a7a297', 0, 0.98, 0, 0.3, 0, 0.03); };
 pieces.twStrip5 = (p) => { for (const [lo, hi] of [[5.05, 7.2], [9.45, 11.5], [13.8, 15.6]]) { for (const s of [-1, 1]) p.box(BROWN, 0.68 + s * 0.47 - 0.07, 0.68 + s * 0.47 + 0.07, lo - 0.12, hi + 0.12, 0, 0.06); for (const y of [lo - 0.14, hi]) p.box(BROWN, 0.14, 1.22, y, y + 0.14, 0, 0.07, true); } for (const y of [7.85, 12.1]) stamp(p, 'tw shield', 0.9, y, 0, (q) => { q.curve(() => q.ball('#a8a294', [0, 0.2, 0.03], [0.13, 0.18, 0.06], 7)); for (const s of [-1, 1]) { curl(q, '#a8a294', s * 0.17, 0.3, 0.07, s, 0, 0.07); curl(q, '#a8a294', s * 0.15, 0.06, 0.06, -s, 0, 0.06); } palmette(q, '#a8a294', 0, 0.36, 0, 0.28, 0.14, 0.05, 5); }); };
 const pairAt = (s: { xs: number[]; long: number }): number[] => s.xs.flatMap((x) => [(x - D5) / s.long, (x + D5) / s.long]);
 const N5: FrontPlan = {
@@ -178,7 +180,7 @@ const N5: FrontPlan = {
   rows: [NONE, { y: [4.1, 9.2], w: 1.24, lo: 5.0, hi: 7.2, frame: 0, head: 'none', sash: [2, 3] }, { y: [9.2, 13.5], w: 1.24, lo: 9.45, hi: 11.65, frame: 0, head: 'none', sash: [2, 3] }, { y: [13.5, 17.3], w: 1.24, lo: 13.75, hi: 15.75, frame: 0, head: 'none', sash: [2, 3] }],
   members: [
     { is: 'belt', y: [4.0, 4.14], d: 0.14 }, { is: 'cornice', line: 0, y: [17.1, 17.3], d: 0.1, under: 'none' }, { is: 'cornice', line: 4, y: [16.5, 17.3], d: 0.5, under: 'none' },
-    S5[0].put('twShops50'), S5[0].put('twStrip5'), S5[1].put('twCornice5'), S5[1].put('twTeeth5'), ...[1, 2, 3].flatMap((i) => [S5[i].put(`twShops5${i}`), S5[i].put(`twDress5${i}`)]), S5[3].put('twGate5', 2.7), S5[3].put('twVirgin5', 5.3, 7.1),
+    S5[0].put('twShops50'), S5[0].put('twStrip5'), S5[1].put('twCornice5'), S5[1].put('twTeeth5'), ...[1, 2, 3].flatMap((i) => [S5[i].put(`twShops5${i}`), S5[i].put(`twDress5${i}`)]), S5[3].put('twGate5', 2.7), S5[3].put('twVirgin5', 5.3, 7.1), S5[4].put('twEnd5'),
     { is: 'sign', line: 2, at: spot(S5[2].at, 3.3 / 10.28), y: 3.6, sign: { w: 1.5, h: 0.36, s: ['BOTTEGA VENETA'], m: '#1d1c1c', ink: '#d9d5cb' } }, { is: 'sign', line: 3, at: spot(S5[3].at, 5.6 / 19.6), y: 3.6, sign: { w: 1.2, h: 0.36, s: ['VALENTINO'], m: '#1d1c1c', ink: '#d9d5cb' } },
   ] as FrontMember[],
 };

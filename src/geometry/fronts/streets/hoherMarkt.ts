@@ -42,7 +42,7 @@ const ankerCornice: FrontMember[] = [
   { is: 'cornice', y: [28.7, 30.3], d: 1.05, under: 'blocks', step: 1.5, m: TRIM, roof: 'metal#6b5a4c' },
 ];
 const ANKERHOF: FrontPlan = {
-  house: 'context-780', photos: ['pmx:516be64c-fc6c-4b24-83e9-f77fe22d3a2c', 'pmx:9c006182-072a-4e72-ade8-88121c0a9f17', 'pmx:2fd1fca5-9408-4e66-87aa-ad11ee839e2a'],
+  house: 'context-780', reveal: 0.2, photos: ['pmx:516be64c-fc6c-4b24-83e9-f77fe22d3a2c', 'pmx:9c006182-072a-4e72-ade8-88121c0a9f17', 'pmx:2fd1fca5-9408-4e66-87aa-ad11ee839e2a'],
   shop: -1, open: true, bare: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], top: 30.3, wall: STONE, trim: TRIM, rough: '#c4bfb4', sashes: 'sash#e2e0da',
   lines: [
     { edges: [0, 1, 2], at: shares(LJ, XJ), rows: plainJ(9) },

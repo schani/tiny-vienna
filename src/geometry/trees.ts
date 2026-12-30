@@ -15,6 +15,7 @@ import { fallenLeaves } from './flora/litter';
 import { fetchFlora } from './flora/load';
 import { newYear, skins } from './flora/materials';
 import { entryOf, roadways } from './flora/register';
+import { onTerraces } from './flora/terraces';
 import type { P3 } from './kit';
 import type { Season } from '../render/sky';
 
@@ -276,11 +277,11 @@ const TERRACE = -Math.atan2(4.56, 3.73);
 
 const STUMP = new THREE.Matrix4(), NONE = new THREE.Matrix4().makeScale(0, 0, 0);
 
-export function buildTrees(standing: TreeRecord[], rise: (t: TreeRecord) => number = (t) => groundHeight(t.x, t.z), house: (x: number, z: number) => boolean = () => false, roads: RoadRecord[] = []): Trees {
+export function buildTrees(known: TreeRecord[], rise: (t: TreeRecord) => number = (t) => groundHeight(t.x, t.z), house: (x: number, z: number) => boolean = () => false, roads: RoadRecord[] = []): Trees {
   const group = new THREE.Group();
   group.name = 'trees';
   // the Christmas trees come last
-  const firs = feasts(), trees = [...standing, ...firs], feast = (i: number) => i >= standing.length;
+  const standing = onTerraces(known), firs = feasts(), trees = [...standing, ...firs], feast = (i: number) => i >= standing.length;
   const year = newYear(), { leaf, wood } = skins(year);
   const { models } = catalogue as Head;
 
@@ -312,6 +313,8 @@ export function buildTrees(standing: TreeRecord[], rise: (t: TreeRecord) => numb
 
   const o = new THREE.Object3D(), col = new THREE.Color(), other = new THREE.Color();
   const fromRoad = roadways(roads);
+  /** on a bastion the ground may come up higher than the terrace of the house */
+  const footOf = (t: TreeRecord) => Math.max((t.y ?? 0.12) + rise(t), t.y !== undefined && t.s ? groundHeight(t.x, t.z) + 0.12 : -Infinity);
   const slots: Array<{ girth: number; clear: number; model: number; place: THREE.Matrix4; scale: number; r: number; top: number; luck: number; stump: number }> = [];
   trees.forEach((t, i) => {
     const R = random(1 + (Math.floor(Math.abs(t.x * 7919 + t.z * 104729)) % 2147483000));
@@ -320,7 +323,7 @@ export function buildTrees(standing: TreeRecord[], rise: (t: TreeRecord) => numb
       const { model, place, h, r, foot } = firs[i - standing.length];
       return void slots.push({ girth: 1, clear: models[model].clear, model, place, scale: r / models[model].r, r, top: foot + h, luck: 0.4, stump: 0 });
     }
-    const young = isYoungBedTree(t), base = (young ? BED_TOP : (t.y ?? 0.12)) + rise(t);
+    const young = isYoungBedTree(t), base = young ? BED_TOP + rise(t) : footOf(t);
     const r = young ? 1.1 + R() * 0.2 : t.r, h = young ? 4.4 : t.h;
     // the one of its kind that has to be stretched least; among equals chance decides
     let best = -1, least = Infinity;
@@ -429,7 +432,7 @@ export function buildTrees(standing: TreeRecord[], rise: (t: TreeRecord) => numb
     winter = season === 'winter';
     trees.forEach((_, i) => feast(i) && field.hide(i, !winter || cut.has(i)));
     if (season === 'autumn' && !litter.children.length)
-      litter.add(...fallenLeaves(trees.flatMap((t, i) => (!kinds[i].autumn[0] || isYoungBedTree(t) ? [] : [{ x: t.x, z: t.z, leaf: kinds[i].leaf, r: slots[i].r, top: slots[i].top, base: (t.y ?? 0.12) + rise(t), color: tint(i, 'autumn', col).clone() }])), from));
+      litter.add(...fallenLeaves(trees.flatMap((t, i) => (!kinds[i].autumn[0] || isYoungBedTree(t) ? [] : [{ x: t.x, z: t.z, leaf: kinds[i].leaf, r: slots[i].r, top: slots[i].top, base: footOf(t), color: tint(i, 'autumn', col).clone() }])), from));
     litter.visible = season === 'autumn';
     year.uTurn.value = season === 'autumn' ? 1 : 0;
     year.uLeft.value = { spring: 0.7, summer: 1, autumn: 1, winter: 1 }[season];

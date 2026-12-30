@@ -1,5 +1,6 @@
 import type { Pt2 } from '../../../types';
 import { Part, type Mat, type V3, type Win } from '../../heroes/iconicKit';
+import { shrub } from '../../heroes/palaceKit';
 import { rosette } from '../../heroes/ringOrnament';
 import { stamp } from '../palais-ephrussi/kit';
 import { badge, console_, crowned, drop, grooves, ringRail, sash, script, sillOf } from '../sonder/corner';
@@ -148,7 +149,7 @@ export function shop(p: Part, x0: number, x1: number, wins: Spot[], o: { awning?
     p.quad(m, [a, y1, z1], [b, y1, z1], [b, y0, z0], [a, y0, z0]); p.quad(m, [b, y1, z1], [a, y1, z1], [a, y0, z0], [b, y0, z0], 0.7); p.box(m, a, b, y1 - 0.28, y1, z1 - 0.02, z1, true); p.box('#c9c6bd', a, b, y0, y0 + 0.14, 0, 0.22);
     for (const x of lines(a + 0.3, b - 0.3, Math.max(1, Math.round((b - a) / 3)))) p.limb('#8fa396', [x, 3.0, 0.05], [x, y1 + 0.05, z1 - 0.15], 0.025, 0.025, 5);
   }
-  if (o.hedge) for (let x = x0 + 0.5; x < x1 - 0.5; x += 1.15) { p.box('#e7e4db', x, x + 1.05, 0.2, 0.5, 2.75, 3.15, true); p.ball('#3f5a35', [x + 0.3, 0.72, 2.95], [0.32, 0.3, 0.22], 6); p.ball('#4a6840', [x + 0.75, 0.74, 2.95], [0.32, 0.32, 0.22], 6); }
+  if (o.hedge) for (let x = x0 + 0.5; x < x1 - 0.5; x += 1.15) { p.box('#e7e4db', x, x + 1.05, 0.2, 0.5, 2.75, 3.15, true); shrub(p, '#3f5a35', [x + 0.3, 0.72, 2.95], [0.32, 0.3, 0.22]); shrub(p, '#4a6840', [x + 0.75, 0.74, 2.95], [0.32, 0.32, 0.22]); }
 }
 /** round corner through all floors; `door`: entrance of the café */
 export function corner(p: Part, h: number, door: boolean): void {
