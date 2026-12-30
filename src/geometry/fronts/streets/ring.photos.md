@@ -6,6 +6,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | --- | --- | --- |
 | [109R09111083 Schwarzenbergplatz.jpg](https://commons.wikimedia.org/wiki/File:109R09111083_Schwarzenbergplatz.jpg) | TARS631 | Attribution |
 | [20260411 Beethovenplatz 2 Vienna.jpg](https://commons.wikimedia.org/wiki/File:20260411_Beethovenplatz_2_Vienna.jpg) | Flocci Nivis | CC BY-SA 4.0 |
+| [Acredia Versicherung AG.jpg](https://commons.wikimedia.org/wiki/File:Acredia_Versicherung_AG.jpg) | VorarlbergerinWien | CC BY-SA 4.0 |
 | [Akademisches Gymnasium (10448) stitch IMG 6713 - IMG 6714 fused.jpg](https://commons.wikimedia.org/wiki/File:Akademisches_Gymnasium_(10448)_stitch_IMG_6713_-_IMG_6714_fused.jpg) | Tokfo | CC0 |
 | [Akademisches Gymnasium.jpg](https://commons.wikimedia.org/wiki/File:Akademisches_Gymnasium.jpg) | Vera Le Bail | CC BY-SA 3.0 |
 | [Beethovenplatz 1.jpg](https://commons.wikimedia.org/wiki/File:Beethovenplatz_1.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
@@ -25,6 +26,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Ehem. Palais Ofenheim (93006) IMG 6635.jpg](https://commons.wikimedia.org/wiki/File:Ehem._Palais_Ofenheim_(93006)_IMG_6635.jpg) | Tokfo | CC0 |
 | [Falkestr8.jpg](https://commons.wikimedia.org/wiki/File:Falkestr8.jpg) | Clemens | CC BY-SA 3.0 at |
 | [Falkestraße 02.JPG](https://commons.wikimedia.org/wiki/File:Falkestra%C3%9Fe_02.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Fichtegasse 02.JPG](https://commons.wikimedia.org/wiki/File:Fichtegasse_02.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Fichtegasse 03.JPG](https://commons.wikimedia.org/wiki/File:Fichtegasse_03.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Fichtegasse 08.JPG](https://commons.wikimedia.org/wiki/File:Fichtegasse_08.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Fichtegasse 09.JPG](https://commons.wikimedia.org/wiki/File:Fichtegasse_09.JPG) | Buchhändler | CC BY-SA 3.0 |
