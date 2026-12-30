@@ -12,7 +12,7 @@ const WALL = '#d0cfcc', TRIM = '#d6d5d1', LINE = '#a5a4a1', SASH: Mat = 'sash#d7
 const FOOT = -1.3, C0 = 2.86, C1 = 3.24, TOP = 16.42;
 /** foot and head of the wooden frames of the four storeys */
 const ROWS: Pt[] = [[3.66, 5.79], [7.13, 9.25], [10.66, 12.3], [13.83, 15.4]], W = 1.15;
-const E: Pt[] = [[378.09, -587.5], [386.12, -596.89], [388.98, -601.28], [390.12, -604.03], [391.59, -612.61], [389.94, -620.68], [378.99, -620.36], [375.36, -619.92]];
+const E: Pt[] = [[378.09, -587.5], [386.12, -596.89], [388.98, -601.28], [390.12, -604.03], [391.59, -612.61], [389.94, -620.68], [378.99, -620.36], [375.36, -619.92], [375.32, -617.6]];
 const F = frame(E[0][0], E[0][1], E[1][0], E[1][1]), P = E.map(([x, z]) => F.at(x, z));
 
 const windowOf = (q: Part, x: number, row: number, seed: number, blind = false): void => stamp(q, `rs3 window ${row} ${seed % 5} ${blind}`, x, 0, 0, (g) => { const [lo, hi] = ROWS[row], h = W / 2, tall = row < 2; sash(g, 0, lo, W, hi - lo, [1, 1], tall ? 0.34 : 0, -0.09, seed % 5, SASH);
@@ -44,6 +44,8 @@ const SIDES: Side[] = [
   { a: 4, b: 5, axes: [3.03, 5.26], holes: [{ x: 1.2, w: 1.2, lo: 0, hi: 2.5, k: 'glass' }, { x: 4.4, w: 3.2, lo: -0.4, hi: 2.52, k: 'door' }] },
   { a: 5, b: 6, axes: [2.71, 5.88, 10.2], holes: [{ x: 2.7, w: 1.68, lo: -0.12, hi: 2.84, k: 'glass' }, { x: 5.92, w: 1.75, lo: 0.2, hi: 2.84, k: 'glass' }, { x: 10.05, w: 1.35, lo: 0.42, hi: 2.75, k: 'glass' }], extra: (g) => { oldPlate(g, 1.28, 3.7, 'Seitenstetten', 'Gasse.'); camera(g, 0.42, 3.48, 1); g.box('#c9c6bf', 1.6, 1.76, 2.5, 2.8, 0, 0.09, true); g.box('#a8584a', 1.62, 1.74, 2.72, 2.78, 0.09, 0.095, true); g.box('sash#e6e6e4', 7.72, 8.62, 4.86, 5.26, 0, 0.02, true); for (const [t, y] of [['An der Stelle dieses Hauses stand das', 5.15], ['Thor am Katzensteig, ein Theil der', 5.07], ['Umwallung zur Zeit der Babenberger.', 4.99], ['Abgebrochen im Jahre 1825.', 4.91]] as Array<[string, number]>) g.text('#23283f', t, 8.17, y, 0.05, 0.022, 0, 6.2, true); } },
   { a: 6, b: 7, axes: [2.4], holes: [{ x: 2.35, w: 1.1, lo: 0.75, hi: 2.7, k: 'glass' }] },
+  // the house stands 1.9 m in front of its neighbour uphill
+  { a: 7, b: 8, axes: [], holes: [] },
 ];
 pieces.rabensteigThree = (p) => { const q = new Part(); SIDES.forEach(({ a, b, axes, holes, extra }, s) => { const [A, B] = [P[a], P[b]], l = Math.hypot(B[0] - A[0], B[1] - A[1]), g = new Part();
     g.wall(WALL, 0, l, FOOT, TOP, [...axes.flatMap((x) => ROWS.map(([lo, hi]): Win => ({ x, w: W, lo, hi }))), ...holes.map(({ x, w, lo, hi }): Win => ({ x, w: w - 0.1, lo: lo + 0.05, hi: hi - 0.05 }))], 0, 0.16);
@@ -54,5 +56,5 @@ pieces.rabensteigThree = (p) => { const q = new Part(); SIDES.forEach(({ a, b, a
   q.run(P, [[0, 16.08], [0.05, 16.09], [0.05, 16.12], [0.42, 16.13], [0.44, 16.24], [0.5, 16.28], [0.56, 16.38]], TRIM); q.run(P, [[0.56, 16.36], [0.66, 16.36], [0.68, 16.46], [0.6, 16.5], [0, 16.72]], TIN); p.add(q, 0, 0, 0); };
 
 export const fronts: FrontPlan[] = [
-  { house: 'context-2588', photos: ['commons:VWI Rabensteig3 01.png', 'commons:Wien 01 Rabensteig c.jpg', 'commons:Haus-Rabensteig 3-01.jpg', 'commons:Katzensteigtor Vienna, Seitenstettengasse 6-Rabensteig 3, GT (2).jpg', 'commons:Wien Rabensteig Bermudadreieck.jpg'], shop: -1, open: true, bare: [10, 11, 12, 13, 14, 0, 1], top: TOP, wall: WALL, trim: TRIM, sashes: SASH, lines: [10, 11, 12, 13, 14, 0, 1].map((e) => ({ edges: [e], at: [0.5] })), rows: [NONE], members: [place(0, F.long, []).put('rabensteigThree')] },
+  { house: 'context-2588', photos: ['commons:VWI Rabensteig3 01.png', 'commons:Wien 01 Rabensteig c.jpg', 'commons:Haus-Rabensteig 3-01.jpg', 'commons:Katzensteigtor Vienna, Seitenstettengasse 6-Rabensteig 3, GT (2).jpg', 'commons:Wien Rabensteig Bermudadreieck.jpg'], shop: -1, open: true, bare: [10, 11, 12, 13, 14, 0, 1, 2], top: TOP, wall: WALL, trim: TRIM, sashes: SASH, lines: [10, 11, 12, 13, 14, 0, 1, 2].map((e) => ({ edges: [e], at: [0.5] })), rows: [NONE], members: [place(0, F.long, []).put('rabensteigThree')] },
 ];
