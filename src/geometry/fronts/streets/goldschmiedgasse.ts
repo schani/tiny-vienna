@@ -142,6 +142,7 @@ pieces.gsWiener = (p) => {
   for (let k = 0; k < 6; k++) for (const [a, b] of [[0.02, 0.42], [3.06, 3.62], [5.9, 6.28], [8.95, 9.7]]) p.box('#b9b29d', a, b, 4.72 + k * 0.5, 4.72 + k * 0.5 + 0.44, 0.02, 0.08);
 };
 const GAPS: FrontPlan['lines'][number]['rows'] = { 0: null, 1: { w: 0.62, lo: 9.2, hi: 11.7, arch: true, head: 'none', frame: 0.08, sill: false, face: 'plain', sash: [1, 2], bays: {} }, 2: { w: 0.6, lo: 14.4, hi: 16.4, arch: true, head: 'none', posts: undefined, frame: 0.08, sill: false, sash: [1, 2], bays: {} }, 3: null, 4: null };
+pieces.gsGap6 = (p) => { p.wall('#b9b2a2', 0, 0.9, 0, 8.05, [], 0, 0.1); };
 const N6: FrontPlan = {
   house: 'w110548914', photos: ['commons:Goldschmiedgasse 12.JPG', 'commons:Goldschmiedgasse 6-IMG 9498.JPG', 'commons:Goldschmiedgasse 11.JPG'], shop: -1, open: true, bare: [5, 6, 7, 8, 9], top: 25.4, base: '#b9b2a2', wall: Y6, trim: T6, rough: '#b7af9f', sashes: WHITE,
   lines: [{ edges: [5], at: L6.at }, { edges: [6], at: [0.5], rows: GAPS }, { edges: [7], at: M6.at, rows: { 1: { head: 'none', face: 'plain', w: 1.55, frame: 0.14 }, 2: { head: 'segment', posts: undefined, w: 1.4, frame: 0.14, frieze: 0.2, rise: 0.4 }, 3: { w: 1.4 } } }, { edges: [8], at: [0.5], rows: GAPS }, { edges: [9], at: R6.at }],
@@ -153,6 +154,7 @@ const N6: FrontPlan = {
     { y: [21.2, 25.4], w: 1.4, lo: 21.75, hi: 23.05, frame: 0.16, head: 'none', sill: false, sash: [2, 1] },
   ],
   members: [
+    { is: 'piece', name: 'gsGap6', line: 1, at: -1, y: 0 }, { is: 'piece', name: 'gsGap6', line: 3, at: -1, y: 0 },
     L6.put('gsWiener'), M6.put('gsPortal6'), R6.put('gsSalewa'), M6.put('gsSwell6'),
     { is: 'belt', y: [7.85, 8.35], d: 0.3, line: [0, 4] }, { is: 'belt', y: [12.2, 12.5], d: 0.14, line: [0, 4] }, { is: 'frieze', line: 0, y: [12.5, 13.35], motif: 'tendril', step: 1.3 }, { is: 'frieze', line: 4, y: [12.5, 13.35], motif: 'tendril', step: 1.3 }, { is: 'belt', y: [13.35, 13.75], d: 0.34, line: [0, 4] },
     { is: 'shield', line: 0, at: [L6.on(0.6), L6.on(4.9), L6.on(9.2)], y: 12.92, w: 0.75, h: 0.95 }, { is: 'shield', line: 4, at: [R6.on(0.4), R6.on(4.55), R6.on(8.75)], y: 12.92, w: 0.75, h: 0.95 },
