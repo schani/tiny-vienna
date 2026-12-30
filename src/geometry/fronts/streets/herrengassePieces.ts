@@ -37,6 +37,9 @@ export interface Hole extends Win {
   /** the arch over a door or a way is closed with wood or glass above this height */
   light?: 'wood' | 'glass';
   deep?: number;
+  /** shop windows of one shop look into one room: from and to of the whole shop in metres, and its dice; without it every opening has a room of its own */
+  unit?: [number, number];
+  seed?: number;
   /** with `none`: the wall is cut open there all the same, a piece fills it */
   open?: boolean;
 }
@@ -122,7 +125,7 @@ export function opening(q: Part, o: Hole, trim: Mat, z = 0): void {
   const { x, w, lo, hi, as, arch, m = WOOD, rise = 0 } = o, half = w / 2, spring = arch ? hi - half : hi, ring = o.ring ?? 0.18, d = o.out ?? 0.09;
   if (as === 'slot') { q.flat(DARK, x - half, x + half, lo, hi, z - 0.2); q.detail(0.04, () => { for (let i = 1; i < 6; i++) q.box(IRON, x - half + (w * i) / 6 - 0.012, x - half + (w * i) / 6 + 0.012, lo, hi, z - 0.06, z - 0.03); }); return; }
   if (as === 'sash') { q.casement({ x, w, lo, hi, arch }, z - 0.24, m, o.cols ?? 2, o.rows ?? 0, GLASS); if (arch && o.rows) { const c = hi - half, n = o.cols ?? 2; q.box(m, x - half, x + half, c - 0.065, c + 0.065, z - 0.24, z - 0.14); for (let k = 1; k < n; k++) { const u = -half + (k * w) / n; q.box(m, x + u - 0.04, x + u + 0.04, c, c + Math.sqrt(half * half - u * u) - 0.05, z - 0.24, z - 0.17); } } if (o.bars) grille(q, o, z - 0.09); }
-  if (as === 'shop' || as === 'glazed') q.shop(o.kind ?? 'fashion', x - half, x + half, lo, hi, z - 0.2, { frame: m, door: as === 'glazed', unit: [x - half, x + half], arch: arch ? half : 0 });
+  if (as === 'shop' || as === 'glazed') q.shop(o.kind ?? 'fashion', x - half, x + half, lo, hi, z - 0.2, { frame: m, door: as === 'glazed', unit: o.unit ?? [x - half, x + half], seed: o.seed, arch: arch ? half : 0 });
   if (as === 'door' || as === 'way') {
     const beam = arch ? spring : hi - Math.max(rise, 0) - (o.light ? 0.75 : 0), closed = arch || o.light;
     if (as === 'door') leaves(q, m, x, w, -0.05, closed ? beam - 0.1 : hi, z - 0.28);

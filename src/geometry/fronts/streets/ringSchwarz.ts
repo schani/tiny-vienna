@@ -2,7 +2,7 @@ import { awning } from '../cloth';
 import type { Mat, Part } from '../../heroes/iconicKit';
 import { bracket } from '../../landmarks/palais-ephrussi/kit';
 import { letters, type Hole } from './herrengassePieces';
-import { high, vase } from './kaerntnerPieces';
+import { bow, high, vase } from './kaerntnerPieces';
 import { plainRow, stucco } from './krugerPieces';
 import { hood, voussoirs } from './ringHegel';
 import { archway, col, DARK, drum, field, gable, OAK, pil, quoin, railing, scrolls } from './ringPieces';
@@ -70,9 +70,11 @@ export const Sb6 = house({
       d.rim(-0.6, 0.95, 0.12, '#a3a19d'); d.rim(5.55, 5.8, 0.2); d.rim(5.8, 6.15, 0.3); d.rim(9.9, 10.3, 0.18); d.rim(10.3, 10.7, 0.62); d.rim(15.25, 15.45, 0.14); d.rim(15.45, 15.75, 0.32); d.rim(18.9, 19.15, 0.14); d.rim(19.15, 19.6, 0.4);
       for (const [y, e] of [[10.7, 0.5], [19.6, 0.2]] as const) { d.each((p, l) => { p.balustrade(S, 0, l, y, 0.85, -0.02, 0.24, 0.2); }, e); d.each((p, l, i) => { if (i % 2 === 0) p.box(S, l / 2 - 0.14, l / 2 + 0.14, y, y + 0.88, -0.17, 0.13, true); if (y > 19 && i % 2 === 0) vase(p, DARK, l / 2, y + 0.9, -0.02, 0.6); }, e); }
       d.each((p, l, i) => { if (i % 3 !== 1) for (const [a, b] of [[7.0, 9.6], [11.6, 15.0], [16.1, 18.7]]) p.box(S, l * 0.2, l * 0.8, a, b, 0, 0.07, true); if (i % 3 === 1) for (const [lo, hi] of F6) { p.box(S, 0.04, l - 0.04, hi + 0.08, hi + 0.26, 0, 0.12, true); p.box(S, 0.04, l - 0.04, lo - 0.16, lo - 0.04, 0, 0.1, true); } for (let y = 1.15; y < 5.3; y += 0.46) if (i % 3 !== 1) p.box(P6, 0, l, y, y + 0.38, 0, 0.06, true); });
-      // over the turret the corner is cut off straight, the eaves go round it on brackets
+      // over the turret the corner is cut off straight; the roof of the survey still follows the round, so a thin round eave with a closed underside carries it
       const w = [{ x: c, w: 1.2, lo: 20.45, hi: 22.65 }]; q.box(P6, -0.2, L + 0.2, 19.3, 20.3, -0.3, 0.02); high(q, P6, -0.25, L + 0.25, 20.0, 25.7, w, 0.22); q.pane(w[0], -0.18, S6, 2, 2, 0.07); hood(q, S, P6, c, 22.65, 'slab', { half: 0.9, h: 0.24, relief: false }); for (const s of [0, 1]) quoin(q, S, s ? L : 0, 20.4, 23.5, s ? -1 : 1, { w: 0.7, h: 0.42, d: 0.08 });
-      const e = drum(q, { c, half: c, sag: 2.13, n: 9, y0: 25.0, y1: 25.05, floors: [], wall: P6, trim: S, sash: S6, glass: {}, smooth: 2 }); e.rim(24.65, 25.05, 0.25); e.rim(25.05, 25.7, 0.55); for (let v = 0.35; v < L; v += 0.62) q.box(S, v - 0.11, v + 0.11, 24.2, 24.75, 0, 1.7 - Math.abs(v - c) * 0.42, true);
+      const e = drum(q, { c, half: c + 0.12, sag: 2.25, n: 9, y0: 25.0, y1: 25.02, floors: [], wall: S, trim: S, sash: S6, glass: {} }), h = c + 0.14, g = 2.27, r = (h * h + g * g) / (2 * g), arc = bow(c, g - r, r, 180 - (Math.acos(h / r) * 180) / Math.PI, (Math.acos(h / r) * 180) / Math.PI, 18);
+      for (let i = 0; i < 18; i++) q.quad(S, [arc[i][0], 24.98, 0], [arc[i + 1][0], 24.98, 0], [arc[i + 1][0], 24.98, arc[i + 1][1]], [arc[i][0], 24.98, arc[i][1]]);
+      e.rim(24.98, 25.2, 0.04); e.rim(25.2, 25.45, 0.16); e.rim(25.45, 25.72, 0.3, 'metal#7f858a');
     } },
     { edges: [1, 0], L: 28.82, x: W6x, holes: low6(W6x, 3, [5, 6, 7]), names: [[18.6, 'STADTOPTIK', 'optician']], draw: (q, L) => front6(q, L, W6x, [[0, 1], [L, -1]]) },
   ],

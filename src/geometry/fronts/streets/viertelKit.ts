@@ -29,13 +29,15 @@ export interface Bay {
   /** flat arch or half circle at the top */
   arch?: boolean;
   seed?: number;
+  /** from and to of the whole shop where several bays belong to it, see `rooms` */
+  unit?: [number, number];
   /** how far behind the wall the glass stands */
   z?: number;
 }
 /** fills the hole of a bay */
 export function bay(q: Part, b: Bay): void {
   const { x, w, hi, lo = 0.5, kind, m = 'metal#2b2c2e', n = Math.max(1, Math.round(w / 1.35)), doors = [], bm = m, ink = '#e6e1d4', seed = (x * 0.37 + 0.2) % 1, z = -0.2 } = b, [l, r] = [x - w / 2, x + w / 2], bh = b.board ? b.bh ?? 0.5 : 0, spring = b.arch ? hi - w / 2 : hi, top = b.board ? (b.arch ? spring : hi) - bh : spring;
-  const shop = { kind, from: l, width: w, seed }, u = w / n;
+  const [from, to] = b.unit ?? [l, r], shop = { kind, from, width: to - from, seed }, u = w / n;
   for (let i = 0; i < n; i++) { const d = doors.includes(i); glazed(q, shop, l + i * u, l + (i + 1) * u, d ? 0.03 : lo, top, z, m, 1, d ? [0] : [], 0.06); if (!d) { q.box(m, l + i * u, l + (i + 1) * u, -0.6, lo, z - 0.05, z + 0.08); if (lo > 0.35) q.detail(0.1, () => q.box(m, l + i * u + 0.12, l + (i + 1) * u - 0.12, 0.1, lo - 0.1, z + 0.08, z + 0.105)); } }
   if (b.board) { const y = top; q.box(bm, l, r, y, y + bh, z, z + 0.16, true); letters(q, ink, b.board, x, y + bh / 2, bh * 0.52, z + 0.162, w * 0.88, 0.015, false); }
   if (b.arch) { q.arc(m, x, spring, w / 2 - 0.07, w / 2, z, z + 0.06, 0, Math.PI, 16); q.box(m, l, r, spring - 0.05, spring + 0.03, z, z + 0.06); q.pane({ x, w, lo: spring, hi, arch: true }, z, m, 3, 0, 0.05, '#33424a'); }
@@ -82,6 +84,19 @@ function named(names: NonNullable<Side['names']>, bays: Bay[], holes: Hole[], L:
   }
   return { bays: out, signs };
 }
+/** Shop windows side by side that sell the same things belong to one shop and look into one room: up to the next house door, wide pier, other goods or other name, and no longer than about 15 m. */
+function rooms(holes: Hole[], bays: Bay[], fore: Array<[number, number, number, number]>): { holes: Hole[]; bays: Bay[] } {
+  const plane = (x: number): number => fore.findIndex(([a, b]) => x > a && x < b), out = { holes: holes.map((o) => ({ ...o })), bays: bays.map((b) => ({ ...b })) }, solid = holes.filter((o) => o.lo < 2 && !['shop', 'glazed', 'slot'].includes(o.as) && !bays.some((b) => Math.abs(b.x - o.x) < b.w / 2));
+  const all = [...out.holes.filter((o) => (o.as === 'shop' || o.as === 'glazed') && !o.unit && o.hi - o.lo > 1), ...out.bays.filter((b) => !b.unit)].sort((a, b) => a.x - b.x), kind = (o: Hole | Bay): string => o.kind ?? 'fashion', name = (o: Hole | Bay): string | undefined => ('board' in o ? o.board : undefined);
+  for (let i = 0; i < all.length; ) {
+    const set = [all[i]]; let sign = name(all[i]);
+    for (let k = i + 1; k < all.length; k++) { const p = all[k - 1], o = all[k], s = name(o); if (kind(o) !== kind(p) || plane(o.x) !== plane(p.x) || o.x - o.w / 2 - p.x - p.w / 2 > 2.7 || (s && sign && s !== sign) || solid.some((d) => d.x > p.x && d.x < o.x)) break; sign ??= s; set.push(o); }
+    i += set.length; if (set.length < 2) continue;
+    const long = set[set.length - 1].x - set[0].x + 2, parts = Math.ceil(long / 15), size = Math.ceil(set.length / parts);
+    for (let k = 0; k < set.length; k += size) { const g = set.slice(k, k + size), a = g[0].x - g[0].w / 2, b = g[g.length - 1].x + g[g.length - 1].w / 2; for (const o of g) { o.unit = [a, b]; o.seed = (a * 0.37 + b * 0.113 + 1.2) % 1; } }
+  }
+  return out;
+}
 /** board across the wall on a bracket, its name in one or two lines */
 function flag(q: Part, x: number, y: number, name: string): void {
   const [m, ink] = SIGN[(name.length * 5 + 1) % SIGN.length], words = name.split(' '), half = Math.ceil(words.length / 2), lines = words.length > 1 && name.length > 7 ? [words.slice(0, half).join(' '), words.slice(half).join(' ')] : [name], h = lines.length > 1 ? 0.56 : 0.4;
@@ -117,14 +132,14 @@ function cutBelt(q: Part, m: Mat, { y: [y0, y1], d }: Belt, L: number, holes: Ho
 /** plan and pieces of one house */
 export function house(h: House): { front: FrontPlan; pieces: Pieces } {
   const { key, foot, ground: all = {}, shopNames: extra = {}, sides, ...plan } = h, pieces: Pieces = {}, { members, cut } = lowBelts(plan.members, sides), next = (e: number[]): boolean => e.length > 0 && sides.some((s) => s.edges.some((v) => e.includes(v)));
-  sides.forEach(({ L, holes = [], bays: plain = [], ground: own = {}, rise = [], names, up, fore: planes = [], draw }, i) => {
+  sides.forEach(({ L, holes: single = [], bays: plain = [], ground: own = {}, rise = [], names, up, fore: planes = [], draw }, i) => {
     const fore = planes.map(([a, b, d, off = 0]): [number, number, number, number] => [off < 0 ? a - off : a, off > 0 ? b - off : b, d, off]);
     const name = `${key}${i}`; members.push({ is: 'piece', name, line: i, at: Math.max(1, sides[i].x.length), y: 0 });
     // stands at the right end, where the true length can be read: lengths written down are rounded, and a corner must not gape
-    const { bays, signs } = named(names ?? extra[i] ?? [], plain, holes, L);
+    const { bays: apart, signs } = named(names ?? extra[i] ?? [], plain, single, L), { holes, bays } = rooms(single, apart, fore);
     pieces[name] = (p, { x0: long }) => { const q = new Part(), base = { top: foot, wall: plan.base ?? plan.wall, trim: plan.trim, course: 0, ...all, ...own }, back = (o: { x: number }): boolean => !fore.some(([a, b]) => o.x > a && o.x < b);
       ground(q, { ...base, length: L, holes: [...holes.filter(back), ...bays.filter(back).map(gap), ...fore.map(([a, b]): Hole => ({ x: (a + b) / 2, w: b - a - 0.02, lo: -1, hi: foot, as: 'none', open: true, ring: 0 }))] }); for (const b of bays.filter(back)) bay(q, b);
-      for (const [a, b, d, off] of fore) { const r = new Part(), here = <T extends { x: number }>(l: T[]): T[] => l.filter((o) => o.x > a && o.x < b).map((o) => ({ ...o, x: o.x - a })), list = here(bays); ground(r, { ...base, length: b - a, holes: [...here(holes), ...list.map(gap)] }); for (const v of list) bay(r, v); q.add(r, a, 0, d); if (off >= 0) q.quad(base.wall, [a, -0.6, 0], [a, -0.6, d], [a, foot, d], [a, foot, 0]); if (off <= 0) q.quad(base.wall, [b, -0.6, d], [b, -0.6, 0], [b, foot, 0], [b, foot, d]); q.quad(base.wall, [a, foot, d], [b, foot, d], [b, foot, 0], [a, foot, 0]); }
+      for (const [a, b, d, off] of fore) { const r = new Part(), here = <T extends { x: number }>(l: T[]): T[] => l.filter((o) => o.x > a && o.x < b).map((o) => { const u = (o as { unit?: [number, number] }).unit; return { ...o, x: o.x - a, ...(u ? { unit: [u[0] - a, u[1] - a] as [number, number] } : {}) }; }), list = here(bays); ground(r, { ...base, length: b - a, holes: [...here(holes), ...list.map(gap)] }); for (const v of list) bay(r, v); q.add(r, a, 0, d); if (off >= 0) q.quad(base.wall, [a, -0.6, 0], [a, -0.6, d], [a, foot, d], [a, foot, 0]); if (off <= 0) q.quad(base.wall, [b, -0.6, d], [b, -0.6, 0], [b, foot, 0], [b, foot, d]); q.quad(base.wall, [a, foot, d], [b, foot, d], [b, foot, 0], [a, foot, 0]); }
       for (const [m, across] of cut[i]) { const e = sides[i].edges, n = e.length, by = n > 1 ? e[1] - e[0] : sides.flatMap((s) => (s.edges.length > 1 ? [s.edges[1] - s.edges[0]] : []))[0] ?? 0, step = Math.abs(by) === 1 ? by : 0; cutBelt(q, (m.m ?? plan.trim) as Mat, m, L, across, fore, step ? [next([e[0] - step]), next([e[n - 1] + step])] : [next([e[0] - 1, e[0] + 1]), next([e[0] - 1, e[0] + 1])]); }
       for (const [x, s] of signs) flag(q, x, Math.min(3.2, foot > 0 ? foot - 0.75 : 3.2), s); for (const [a, ya, b, yb] of rise) q.quad(plan.wall, [a, plan.top - 0.4, 0.012], [b, plan.top - 0.4, 0.012], [b, Math.max(yb, plan.top - 0.4), 0.012], [a, Math.max(ya, plan.top - 0.4), 0.012]); draw?.(q, L);
       if (up !== undefined && plan.drop) { const [d, t] = plan.drop, y0 = (up + d) / (1 + d / t); for (let k = 1; k < q.pos.length; k += 3) { const y = q.pos[k]; if (y < foot) q.pos[k] = y > 0 ? y0 + (y * (foot - y0)) / foot : y0 + y; } }
