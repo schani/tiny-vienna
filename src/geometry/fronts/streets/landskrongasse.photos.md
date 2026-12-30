@@ -10,3 +10,4 @@ Nothing of these pictures is in the app: they were looked at, and the fronts wer
 | [Hoher Markt Wien 20091006 002.JPG](https://commons.wikimedia.org/wiki/File:Hoher_Markt_Wien_20091006_002.JPG) | Politikaner | CC BY-SA 3.0 |
 | [Hoher Markt Wien 20091006 001.JPG](https://commons.wikimedia.org/wiki/File:Hoher_Markt_Wien_20091006_001.JPG) | Politikaner | CC BY-SA 3.0 |
 | [Hoher Markt Wien 20091006 003.JPG](https://commons.wikimedia.org/wiki/File:Hoher_Markt_Wien_20091006_003.JPG) | Politikaner | CC BY-SA 3.0 |
+| [Good morning, Vienna (22165600682).jpg](https://commons.wikimedia.org/wiki/File:Good_morning,_Vienna_(22165600682).jpg) | Vlad Podvorny | CC BY 2.0 |
