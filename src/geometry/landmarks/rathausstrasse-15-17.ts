@@ -115,7 +115,7 @@ function under(p: Part, x0: number, x1: number, z: number): void {
 function mirrored(p: Part, q: Part, x: number, z: number): void {
   for (let i = 0; i < q.pos.length; i += 9) {
     const [a, b, c] = [0, 3, 6].map((k) => [-q.pos[i + k], q.pos[i + k + 1], q.pos[i + k + 2]]);
-    q.pos.splice(i, 9, ...a, ...c, ...b);
+    q.pos.set([...a, ...c, ...b], i);
   }
   q.rooms.forEach((r, i) => { if (r?.length === 6) q.rooms[i] = [r[0], r[1], r[4], r[5], r[2], r[3]]; });
   p.add(q, x, 0, z);
