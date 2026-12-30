@@ -91,10 +91,13 @@ const clear = (deg: number) => {
 const COVERED = { rain: 3.4, snow: 3.5, fog: 3.2 };
 
 const luminance = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-/** what a blue sky sheds, less a quarter of its colour, which cameras balance away: paving in the shade has a Lab chroma of 1 to 4 on most photographs */
-const BLUE: [number, number, number] = [0.541, 0.676, 0.901];
+/**
+ * What a blue sky sheds, less half of its colour, which cameras balance away. On 998 photographs of these streets under a blue sky
+ * paving in the shade has a Lab b of 0.6 in the middle (half of them between -2 and 3) and is 3 bluer than paving in the sun.
+ */
+const BLUE = new THREE.Color(0.602, 0.67, 0.782);
 /** Third: how much of the sun's own colour the camera takes for white. Paving in the sun is grey on photographs of the day. */
-const DAYLIGHT: Array<{ at: number; unit: number; sun: THREE.Color; blue: THREE.Color; zenith: THREE.Color; horizon: THREE.Color }> = (
+const DAYLIGHT: Array<{ at: number; unit: number; sun: THREE.Color; zenith: THREE.Color; horizon: THREE.Color }> = (
   [
     [8, 6, 0.3, '#ffc78c', [0.075, 0.18, 0.36], [0.66, 0.5, 0.36]],
     [17, 11.5, 0.5, '#ffe3bf', [0.055, 0.155, 0.36], [0.45, 0.46, 0.5]],
@@ -109,10 +112,10 @@ const DAYLIGHT: Array<{ at: number; unit: number; sun: THREE.Color; blue: THREE.
     c.setRGB(r * cast[0], g * cast[1], b * cast[2]);
     return c.multiplyScalar(was / luminance(c));
   };
-  return { at, unit, sun: seen(light.r, light.g, light.b), blue: seen(...BLUE), zenith: seen(...zenith), horizon: seen(...horizon) };
+  return { at, unit, sun: seen(light.r, light.g, light.b), zenith: seen(...zenith), horizon: seen(...horizon) };
 });
 
-const [sunHue, blueHue, zenithHue, horizonHue] = [new THREE.Color(), new THREE.Color(), new THREE.Color(), new THREE.Color()];
+const [sunHue, zenithHue, horizonHue] = [new THREE.Color(), new THREE.Color(), new THREE.Color()];
 
 /** puts the measured day in the place of the painted one; dusk and night stay as they are */
 function measured(deg: number, out: Look): void {
@@ -121,7 +124,7 @@ function measured(deg: number, out: Look): void {
   const i = Math.max(1, DAYLIGHT.findIndex((k) => k.at > deg)), b = DAYLIGHT[deg >= 45 ? 3 : i], a = DAYLIGHT[deg >= 45 ? 3 : i - 1];
   const t = a === b ? 0 : THREE.MathUtils.clamp((deg - a.at) / (b.at - a.at), 0, 1);
   const unit = a.unit + (b.unit - a.unit) * t, { sun, sky } = clear(deg);
-  out.skyLight.lerp(blueHue.lerpColors(a.blue, b.blue, t), share);
+  out.skyLight.lerp(BLUE, share);
   out.sun.lerp(sunHue.lerpColors(a.sun, b.sun, t), share);
   out.zenith.lerp(zenithHue.lerpColors(a.zenith, b.zenith, t), share);
   out.horizon.lerp(horizonHue.lerpColors(a.horizon, b.horizon, t), share);
