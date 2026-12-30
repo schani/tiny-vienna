@@ -1,0 +1,98 @@
+import type { Pt2 } from '../../../types';
+import type { Mat, Part } from '../../heroes/iconicKit';
+import { mask } from '../../heroes/ringOrnament';
+import { bracket, stamp } from '../../landmarks/palais-ephrussi/kit';
+import { bow, hem, high, rails } from './kaerntnerPieces';
+import type { Hole } from './herrengassePieces';
+
+/** What the houses and palaces of the Ring have in common: porticoes, arcades, entablatures, dressed windows. All in metres from the left end of a side. */
+
+export const IRON: Mat = 'iron#26282b', DARK: Mat = 'sash#35332f', WHITE: Mat = 'sash#dddbd3', OAK: Mat = 'sash#4a3426', UMBRA: Mat = 'sash#3a2620';
+
+/** ledge along the whole side made of steps: [height, projection] from below */
+export const steps = (q: Part, m: Mat, x0: number, x1: number, y: number, list: ReadonlyArray<readonly [number, number]>): number => { let v = y; for (const [h, d] of list) { q.box(m, x0, x1, v, v + h, 0, d, true); v += h; } return v; };
+/** row of small blocks under a ledge */
+export const blocks = (q: Part, m: Mat, x0: number, x1: number, y0: number, y1: number, d: number, step: number, w = step * 0.5): void => q.detail(0.1, () => { const n = Math.max(1, Math.round((x1 - x0) / step)), u = (x1 - x0) / n; for (let k = 0; k < n; k++) q.box(m, x0 + (k + 0.5) * u - w / 2, x0 + (k + 0.5) * u + w / 2, y0, y1, 0, d); });
+/** corbels in scroll form under a ledge */
+export const corbels = (q: Part, m: Mat, x0: number, x1: number, y0: number, y1: number, d: number, step: number, w = 0.2): void => { const n = Math.max(1, Math.round((x1 - x0) / step)), u = (x1 - x0) / n; for (let k = 0; k < n; k++) stamp(q, `ring corbel${m}${(y1 - y0).toFixed(2)}${d}${w}`, x0 + (k + 0.5) * u, y0, 0, (p) => bracket(p, m, 0, 0, y1 - y0, 0, d, w)); };
+
+/** Ionic or plain capital on a pilaster: volutes at both sides */
+export function pil(q: Part, m: Mat, x: number, w: number, y0: number, y1: number, d: number, o: { ionic?: boolean; flutes?: boolean; base?: boolean; bands?: number; leafy?: boolean } = {}): void {
+  stamp(q, `ring pil${m}${w}${(y1 - y0).toFixed(2)}${d}${o.ionic}${o.flutes}${o.base}${o.bands}${o.leafy}`, x, y0, 0, (p) => {
+    const h = y1 - y0, c = o.leafy ? w * 1.1 : o.ionic ? w * 0.5 : 0.18;
+    if (o.bands) for (let v = 0; v < h - c - 0.05; v += o.bands) p.box(m, -w / 2, w / 2, v, Math.min(h - c, v + o.bands - 0.06), 0, d, true); if (o.bands) p.box(m, -w / 2 + 0.03, w / 2 - 0.03, 0, h - c, 0, d - 0.05); else p.box(m, -w / 2, w / 2, 0, h - c, 0, d);
+    if (o.base !== false) { p.box(m, -w / 2 - 0.07, w / 2 + 0.07, 0, 0.16, 0, d + 0.07, true); p.box(m, -w / 2 - 0.035, w / 2 + 0.035, 0.16, 0.28, 0, d + 0.035, true); }
+    if (o.flutes) p.detail(0.08, () => { const n = Math.max(3, Math.round(w / 0.1)); for (let i = 0; i < n; i++) p.box(m, -w / 2 + ((i + 0.18) * w) / n, -w / 2 + ((i + 0.82) * w) / n, 0.34, h - c - 0.1, d, d + 0.025); });
+    if (o.ionic) { p.box(m, -w / 2 - 0.02, w / 2 + 0.02, h - c, h - 0.1, 0, d + 0.03); for (const s of [-1, 1]) { p.arc(m, s * w * 0.48, h - c * 0.62, 0.02, w * 0.2, 0, d + 0.09, 0, Math.PI * 2, 10); } p.detail(0.1, () => p.ball(m, [0, h - c * 0.45, d + 0.04], [w * 0.2, 0.06, 0.05], 5)); }
+    if (o.leafy) { p.box(m, -w / 2, w / 2, h - c, h - 0.1, 0, d); p.detail(0.1, () => { for (const [r, k, u] of [[0, 3, 0.42], [1, 2, 0.8]] as const) for (let i = 0; i < k; i++) { const v = (i - (k - 1) / 2) * (w / k) * 1.02; p.limb(m, [v, h - c + 0.03 + r * c * 0.3, d], [v, h - c + c * u, d + 0.09 + r * 0.03], w / k / 2.3, w / k / 4, 5); } }); for (const s of [-1, 1]) p.arc(m, s * w * 0.46, h - 0.1 - c * 0.17, 0.01, c * 0.16, d * 0.3, d + 0.11, 0, Math.PI * 2, 8); }
+    p.box(m, -w / 2 - 0.08, w / 2 + 0.08, h - 0.1, h, 0, d + 0.08, true); if (!o.ionic && !o.leafy) p.box(m, -w / 2 - 0.04, w / 2 + 0.04, h - 0.26, h - 0.19, 0, d + 0.04, true);
+  });
+}
+/** column in the round with base, Tuscan, Ionic or Corinthian */
+export function col(q: Part, m: Mat, x: number, z: number, y0: number, y1: number, r: number, o: { ionic?: boolean; leafy?: boolean; flutes?: boolean; drum?: number; block?: number } = {}): void {
+  stamp(q, `ring col${m}${r}${(y1 - y0).toFixed(2)}${o.ionic}${o.leafy}${o.flutes}${o.drum}${o.block}`, x, y0, z, (p) => {
+    const h = y1 - y0, b = o.block ?? 0, c = o.leafy ? r * 2.3 : r * 1.1, top = h - 0.12; if (b) { p.box(m, -r * 1.45, r * 1.45, 0, b, -r * 1.45, r * 1.45, true); p.box(m, -r * 1.58, r * 1.58, b - 0.12, b, -r * 1.58, r * 1.58, true); }
+    p.lathe(m, [[r * 1.4, b], [r * 1.4, b + r * 0.3], [r * 1.15, b + r * 0.42], [r * 1.22, b + r * 0.6], [r, b + r * 0.75], [r, b + (top - b) * 0.35], [r * 0.86, top - c], [r * 0.95, top - c + 0.04], [r * 0.95, top - c + 0.09], [r * 0.86, top - c + 0.1], [r * (o.leafy ? 0.9 : 1.15), top]], 0, 0, 16);
+    if (o.drum) p.lathe(m, [[r * 1.02, b + r * 0.7], [r * 1.1, b + r * 0.72], [r * 1.1, b + o.drum], [r * 1.0, b + o.drum + 0.05]], 0, 0, 16);
+    if (o.flutes) p.detail(0.08, () => { for (let i = 0; i < 9; i++) { const a = (i / 8) * Math.PI, u = r * 0.98; p.limb(m, [Math.cos(a) * u, b + r * 0.8 + (o.drum ?? 0), Math.sin(a) * u], [Math.cos(a) * u * 0.88, top - c - 0.08, Math.sin(a) * u * 0.88], 0.022, 0.018, 4); } });
+    if (o.ionic) for (const s of [-1, 1]) { p.arc(m, s * r * 0.98, top - r * 0.42, 0.01, r * 0.46, -r * 0.9, r * 1.0, 0, Math.PI * 2, 10); }
+    if (o.leafy) p.detail(0.1, () => { for (const [k, u, e] of [[8, 0.5, 0], [8, 0.92, 0.39]] as const) for (let i = 0; i < k; i++) { const a = (i / k) * Math.PI * 2 + e; p.limb(m, [Math.cos(a) * r * 0.9, top - c + 0.08, Math.sin(a) * r * 0.9], [Math.cos(a) * r * 1.32, top - c + c * u, Math.sin(a) * r * 1.32], r * 0.3, r * 0.16, 5); } });
+    p.box(m, -r * 1.32, r * 1.32, top, h, -r * 1.32, r * 1.32, true);
+  });
+}
+/** columns before the wall with an entablature and, if asked for, balusters over it; `at`: columns, left and right of c */
+export function portico(q: Part, m: Mat, c: number, o: { at: number[]; y0?: number; y1: number; top: number; out: number; r: number; half: number; order?: Parameters<typeof col>[7]; rail?: number; iron?: boolean; back?: boolean }): void {
+  const { at, y0 = -0.6, y1, top, out, r, half, rail } = o, z = out - r * 1.35;
+  for (const x of at) { col(q, m, c + x, z, y0, y1, r, { block: 1.0 - y0, ...o.order }); if (o.back !== false) pil(q, m, c + x, r * 1.8, y0, y1, 0.12, { base: false }); }
+  const h = top - y1; q.box(m, c - half, c + half, y1, y1 + h * 0.36, 0, out, true); q.box(m, c - half + 0.04, c + half - 0.04, y1 + h * 0.36, y1 + h * 0.7, 0, out - 0.05, true); q.box(m, c - half - 0.12, c + half + 0.12, y1 + h * 0.7, y1 + h * 0.84, 0, out + 0.12, true); q.box(m, c - half - 0.24, c + half + 0.24, y1 + h * 0.84, top, 0, out + 0.24, true);
+  if (rail) railing(q, m, c - half, c + half, top, out + 0.04, rail, o.iron);
+}
+/** balusters (or an iron rail) round three sides of a balcony whose slab ends at `out` */
+export function railing(q: Part, m: Mat, x0: number, x1: number, y: number, out: number, h = 0.95, iron = false): void {
+  const runs: Array<[Pt2, Pt2]> = [[[x0, 0], [x0, out - 0.12]], [[x0, out - 0.12], [x1, out - 0.12]], [[x1, out - 0.12], [x1, 0]]];
+  if (iron) { for (const [a, b] of runs) q.on(a, b, (p, l) => trellis(p, 0, l, y, h, 0)); return; }
+  for (const [a, b] of runs) q.on(a, b, (p, l) => { if (l > 0.5) rails(p, m, 0.12, l - 0.12, y, h, 0, 0.27, 0.22); });
+  for (const x of [x0, x1]) { q.box(m, x - 0.17, x + 0.17, y, y + h + 0.02, out - 0.3, out + 0.06, true); q.box(m, x - 0.21, x + 0.21, y + h, y + h + 0.1, out - 0.34, out + 0.1, true); }
+}
+/** iron rail with rings and scrolls */
+export function trellis(p: Part, x0: number, x1: number, y: number, h: number, z: number, m: Mat = IRON): void {
+  for (const v of [0.06, 0.2, h - 0.04]) p.box(m, x0, x1, y + v - 0.015, y + v + 0.015, z - 0.015, z + 0.015);
+  p.detail(0.06, () => { const n = Math.max(1, Math.round((x1 - x0) / 0.46)), u = (x1 - x0) / n; for (let k = 0; k <= n; k++) p.box(m, x0 + k * u - 0.012, x0 + k * u + 0.012, y, y + h, z - 0.012, z + 0.012); for (let k = 0; k < n; k++) { const c = x0 + (k + 0.5) * u; p.arc(m, c, y + 0.2 + (h - 0.24) * 0.5, 0.11, 0.135, z - 0.01, z + 0.012, 0, Math.PI * 2, 10); for (const s of [-1, 1]) { p.arc(m, c + s * 0.1, y + h - 0.16, 0.045, 0.065, z - 0.01, z + 0.012, 0, Math.PI * 1.5, 7); p.arc(m, c + s * 0.1, y + 0.32, 0.045, 0.065, z - 0.01, z + 0.012, 0, Math.PI * 1.5, 7); } } });
+}
+/** dressed arch: moulded rim, keystone or mask, imposts on the piers */
+export function archway(q: Part, m: Mat, x: number, w: number, hi: number, o: { rim?: number; d?: number; head?: boolean; impost?: number; key?: number } = {}): void {
+  const { rim = 0.26, d = 0.1, impost, key = 0.42 } = o; hem(q, m, { x, w, lo: 0, hi, rise: w / 2 }, 0, rim, d);
+  if (o.head) mask(q, m, x, hi + 0.1, d, 0.46); else if (key) q.prism(m, [[x - 0.12, hi - 0.06], [x + 0.12, hi - 0.06], [x + 0.18, hi + key], [x - 0.18, hi + key]], 0, d + 0.1);
+  if (impost) for (const s of [-1, 1]) { const a = x + (s * w) / 2, b = a + s * impost; q.box(m, Math.min(a, b), Math.max(a, b), hi - w / 2 - 0.2, hi - w / 2, 0, 0.13, true); }
+}
+/** shop windows under arches, as holes for the ground floor */
+export const arches = (xs: number[], w: number, hi: number, o: Partial<Hole> = {}): Hole[] => xs.map((x) => ({ x, w, lo: 0.5, hi, arch: true, as: 'shop', ring: 0, ...o }));
+/** long side divided into sunk or raised fields between the axes */
+export const field = (q: Part, m: Mat, x0: number, x1: number, y0: number, y1: number, d = 0.05, w = 0.09): void => { q.box(m, x0, x1, y0, y0 + w, 0, d); q.box(m, x0, x1, y1 - w, y1, 0, d); q.box(m, x0, x0 + w, y0 + w, y1 - w, 0, d); q.box(m, x1 - w, x1, y0 + w, y1 - w, 0, d); };
+/** tendrils in relief between two points */
+export const scrolls = (q: Part, m: Mat, x0: number, x1: number, y: number, h: number, z = 0): void => q.detail(0.1, () => { const n = Math.max(2, Math.round((x1 - x0) / (h * 1.25))), u = (x1 - x0) / n; for (let k = 0; k < n; k++) { const c = x0 + (k + 0.5) * u, s = k % 2 ? 1 : -1; q.arc(m, c, y + s * h * 0.06, h * 0.2, h * 0.32, z, z + 0.05, 0.5, Math.PI * 1.7, 9); q.ball(m, [c, y + s * h * 0.06, z + 0.03], [h * 0.12, h * 0.12, 0.04], 5); q.ball(m, [c + u * 0.42, y - s * h * 0.28, z + 0.03], [h * 0.16, h * 0.08, 0.035], 5); } });
+/** swag of fruit with ribbons hanging at both ends */
+export const swagged = (q: Part, m: Mat, x: number, w: number, y: number, sag: number, z = 0.05): void => q.detail(0.1, () => { for (let k = 0; k < 9; k++) { const t = k / 8; q.ball(m, [x - w / 2 + w * t, y - Math.sin(t * Math.PI) * sag, z], 0.04 + 0.05 * Math.sin(t * Math.PI), 5); } for (const s of [-1, 1]) for (let i = 0; i < 3; i++) q.ball(m, [x + (s * w) / 2, y - 0.08 - i * 0.12, z], [0.05, 0.08, 0.04], 5); });
+/** storey in the roof where the city's roof model has a wall over the eaves: standing seams of sheet metal and windows, or glass between thin posts */
+export function attic(q: Part, x0: number, x1: number, y0: number, y1: number, o: { glass?: boolean; n?: number; m?: Mat } = {}): void {
+  const { m = 'metal#767d7b', n = Math.max(1, Math.round((x1 - x0) / 2.4)) } = o, u = (x1 - x0) / n, h = y1 - y0;
+  if (o.glass) { for (let k = 0; k < n; k++) q.pane({ x: x0 + (k + 0.5) * u, w: u - 0.08, lo: y0 + 0.1, hi: y1 - 0.18 }, 0.04, 'metal#4a4f51', 2, 2, 0.05); q.box('metal#8b9091', x0, x1, y1 - 0.2, y1 + 0.05, 0, 0.35, true); return; }
+  q.flat(m, x0, x1, y0, y1, 0.02); q.detail(0.06, () => { for (let v = x0 + 0.3; v < x1; v += 0.55) q.box(m, v - 0.02, v + 0.02, y0, y1, 0.02, 0.06); });
+  for (let k = 0; k < n; k++) { const c = x0 + (k + 0.5) * u, w = Math.min(1.1, u * 0.5), hi = Math.min(y1 - 0.4, y0 + h * 0.72), lo = Math.max(y0 + 0.3, hi - 1.7); q.box('metal#666c6a', c - w / 2 - 0.12, c + w / 2 + 0.12, lo - 0.1, hi + 0.12, 0.02, 0.14); q.pane({ x: c, w, lo, hi }, 0.15, WHITE, 2, 2, 0.06); }
+  q.box('metal#8b9091', x0 - 0.05, x1 + 0.05, y1 - 0.12, y1 + 0.06, 0, 0.28, true);
+}
+
+/** rounded corner or bay in many narrow faces; `glass`: width of the window by number of the face; `rim` lays a ledge round it, `face` draws on every face */
+export interface Drum { rim: (y0: number, y1: number, e: number, m?: Mat, under?: boolean) => void; each: (draw: (p: Part, l: number, i: number) => void, e?: number) => void }
+export function drum(q: Part, o: { c: number; half: number; sag: number; n: number; y0: number; y1: number; floors: Pt2[]; wall: Mat; trim: Mat; sash: Mat; glass: Record<number, number>; cols?: number; rows?: number; course?: number }): Drum {
+  const { c, half, sag, n, y0, y1, floors, wall, trim, sash, glass, cols = 1, rows = 2 } = o, r = (half * half + sag * sag) / (2 * sag), a = (Math.acos(half / r) * 180) / Math.PI, zc = -(r - sag), at = (e: number): Pt2[] => bow(c, zc, r + e, 180 - a, a, n);
+  const each: Drum['each'] = (draw, e = 0) => { const p = at(e); for (let i = 0; i < n; i++) q.on(p[i], p[i + 1], (g, l) => draw(g, l, i)); };
+  each((p, l, i) => { const w = glass[i] ?? 0, wins = w ? floors.map(([lo, hi]) => ({ x: l / 2, w: Math.min(w, l - 0.02), lo, hi })) : []; high(p, wall, 0, l, y0, y1, wins, 0.16); for (const v of wins) p.pane(v, -0.13, sash, cols, rows, 0.06); if (o.course) p.detail(0.06, () => { for (let y = y0 + o.course!; y < y1 - 0.1; y += o.course!) if (!floors.some(([lo, hi]) => w && y > lo - 0.1 && y < hi + 0.1)) p.box('#8d8a85', 0, l, y, y + 0.025, 0, 0.006); }); });
+  const rim: Drum['rim'] = (v0, v1, e, m = trim, under = true) => { const p = at(e), b = at(-0.02); for (let i = 0; i < n; i++) { q.on(p[i], p[i + 1], (g, l) => g.flat(m, 0, l, v0, v1, 0)); q.quad(m, [b[i][0], v1, b[i][1]], [p[i][0], v1, p[i][1]], [p[i + 1][0], v1, p[i + 1][1]], [b[i + 1][0], v1, b[i + 1][1]]); if (under) q.quad(m, [b[i + 1][0], v0, b[i + 1][1]], [p[i + 1][0], v0, p[i + 1][1]], [p[i][0], v0, p[i][1]], [b[i][0], v0, b[i][1]], 0.7); } for (const [i, s] of [[0, -1], [n, 1]] as const) q.quad(m, s < 0 ? [b[i][0], v0, b[i][1]] : [p[i][0], v0, p[i][1]], s < 0 ? [p[i][0], v0, p[i][1]] : [b[i][0], v0, b[i][1]], s < 0 ? [p[i][0], v1, p[i][1]] : [b[i][0], v1, b[i][1]], s < 0 ? [b[i][0], v1, b[i][1]] : [p[i][0], v1, p[i][1]]); };
+  return { rim, each };
+}
+/** parapet of stone with a row of rings or keys cut through it */
+export function pierced(p: Part, m: Mat, x0: number, x1: number, y: number, h: number, z: number, how: 'rings' | 'keys' = 'rings', t = 0.14): void {
+  p.box(m, x0, x1, y, y + h * 0.2, z - t, z, true); p.box(m, x0, x1, y + h * 0.82, y + h, z - t - 0.03, z + 0.04, true); const n = Math.max(1, Math.round((x1 - x0) / 0.46)), u = (x1 - x0) / n;
+  p.detail(0.1, () => { for (let k = 0; k < n; k++) { const c = x0 + (k + 0.5) * u, v = y + h * 0.51; if (how === 'rings') { p.arc(m, c, v, h * 0.2, h * 0.31, z - t, z, 0, Math.PI * 2, 10); p.box(m, c + u / 2 - 0.05, c + u / 2 + 0.05, y + h * 0.2, y + h * 0.82, z - t, z); } else { p.box(m, c - u * 0.4, c - u * 0.28, y + h * 0.2, y + h * 0.82, z - t, z); p.box(m, c + u * 0.28, c + u * 0.4, y + h * 0.2, y + h * 0.82, z - t, z); p.box(m, c - u * 0.5, c + u * 0.1, v + h * 0.08, v + h * 0.16, z - t, z); p.box(m, c - u * 0.1, c + u * 0.5, v - h * 0.16, v - h * 0.08, z - t, z); } } });
+}
