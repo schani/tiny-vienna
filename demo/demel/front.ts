@@ -77,19 +77,6 @@ export function front(scene: T.Scene) {
   pavement.position.z = 6;
   scene.add(pavement);
   const old = roomMaterial();
-  // Supply the city shader's global inputs locally, without loading the city grids.
-  const decorate = old.onBeforeCompile;
-  old.onBeforeCompile = (s, r) => {
-    decorate.call(old, s, r);
-    s.uniforms.gGrain = { value: grain };
-    s.fragmentShader =
-      `uniform sampler2D gGrain;
-      const float gTime=0.;
-      float gCloud(vec2 p){return 1.;}
-      vec4 gOpenSky(vec3 p){return vec4(.7);}
-      vec3 gIndirect(vec3 p,vec3 n,vec4 sky,vec3 up,vec3 down){return mix(down,up,.5)*.7;}
-    ` + s.fragmentShader;
-  };
   pane.setAttribute(
     'color',
     new T.Float32BufferAttribute(Array(4).fill(new T.Color('#2b2724').toArray()).flat(), 3),
