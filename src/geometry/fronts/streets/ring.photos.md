@@ -4,6 +4,16 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 
 | Photograph | By | Licence |
 | --- | --- | --- |
+| [20260411 Beethovenplatz 2 Vienna.jpg](https://commons.wikimedia.org/wiki/File:20260411_Beethovenplatz_2_Vienna.jpg) | Flocci Nivis | CC BY-SA 4.0 |
+| [Akademisches Gymnasium (10448) stitch IMG 6713 - IMG 6714 fused.jpg](https://commons.wikimedia.org/wiki/File:Akademisches_Gymnasium_(10448)_stitch_IMG_6713_-_IMG_6714_fused.jpg) | Tokfo | CC0 |
+| [Akademisches Gymnasium.jpg](https://commons.wikimedia.org/wiki/File:Akademisches_Gymnasium.jpg) | Vera Le Bail | CC BY-SA 3.0 |
+| [Beethovenplatz 1.jpg](https://commons.wikimedia.org/wiki/File:Beethovenplatz_1.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
+| [Beethovenplatz 14.JPG](https://commons.wikimedia.org/wiki/File:Beethovenplatz_14.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Beethovenplatz 3 Palais Gutmann.JPG](https://commons.wikimedia.org/wiki/File:Beethovenplatz_3_Palais_Gutmann.JPG) | Thomas Ledl | CC BY-SA 3.0 at |
+| [Beethovenplatz 3.jpg](https://commons.wikimedia.org/wiki/File:Beethovenplatz_3.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
+| [Beethovenplatz 41.JPG](https://commons.wikimedia.org/wiki/File:Beethovenplatz_41.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Beethovenplatz 42.JPG](https://commons.wikimedia.org/wiki/File:Beethovenplatz_42.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Beethovenplatz 43.JPG](https://commons.wikimedia.org/wiki/File:Beethovenplatz_43.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Christinengasse 01.JPG](https://commons.wikimedia.org/wiki/File:Christinengasse_01.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Christinengasse 02.JPG](https://commons.wikimedia.org/wiki/File:Christinengasse_02.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Christinenhof (22603) IMG 6978.jpg](https://commons.wikimedia.org/wiki/File:Christinenhof_(22603)_IMG_6978.jpg) | Tokfo | CC0 |
@@ -29,6 +39,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Liebenberggasse 7.JPG](https://commons.wikimedia.org/wiki/File:Liebenberggasse_7.JPG) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Liebenberggasse7.jpg](https://commons.wikimedia.org/wiki/File:Liebenberggasse7.jpg) | Clemens | CC BY-SA 3.0 at |
 | [Palais Gomperz Sep 2006 005.jpg](https://commons.wikimedia.org/wiki/File:Palais_Gomperz_Sep_2006_005.jpg) | Gryffindor | CC BY 2.5 |
+| [Palais Gutmann-Beethovenpl 3.JPG](https://commons.wikimedia.org/wiki/File:Palais_Gutmann-Beethovenpl_3.JPG) | Erich Schmid | CC BY-SA 3.0 |
 | [Palais Helfert Vienna April 2007 001.jpg](https://commons.wikimedia.org/wiki/File:Palais_Helfert_Vienna_April_2007_001.jpg) | Gryffindor | CC BY-SA 3.0 |
 | [Palais Helfert-Parkring 18.JPG](https://commons.wikimedia.org/wiki/File:Palais_Helfert-Parkring_18.JPG) | Erich Schmid | CC BY-SA 3.0 |
 | [Palais Königswarter Sep 2006 004.jpg](https://commons.wikimedia.org/wiki/File:Palais_K%C3%B6nigswarter_Sep_2006_004.jpg) | Gryffindor | CC BY 2.5 |
@@ -58,11 +69,16 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Stubenring16.jpg](https://commons.wikimedia.org/wiki/File:Stubenring16.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Stubenring2.JPG](https://commons.wikimedia.org/wiki/File:Stubenring2.JPG) | User:My Friend | CC BY-SA 3.0 |
 | [Stubenring22.JPG](https://commons.wikimedia.org/wiki/File:Stubenring22.JPG) | Clemens Mosch | CC BY-SA 4.0 |
+| [Wien - Akademisches Gymnasium (2).JPG](https://commons.wikimedia.org/wiki/File:Wien_-_Akademisches_Gymnasium_(2).JPG) | C.Stadler/Bwag | CC BY-SA 4.0 |
+| [Wien 01 Christinengasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Christinengasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Julius-Raab-Platz a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Julius-Raab-Platz_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Kärntner Ring a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_K%C3%A4rntner_Ring_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Liebenberggasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Liebenberggasse_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Lothringerstraße b.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Lothringerstra%C3%9Fe_b.jpg) | Gugerell | CC0 |
 | [Wien 01 Rosenbursenstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Rosenbursenstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Stubenring a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Stubenring_a.jpg) | Gugerell | CC0 |
+| [Wien Innere Stadt Beethovenplatz 4 921.jpg](https://commons.wikimedia.org/wiki/File:Wien_Innere_Stadt_Beethovenplatz_4_921.jpg) | GFreihalter | CC BY-SA 3.0 |
+| [Wien Innere Stadt Beethovenplatz 4 922.jpg](https://commons.wikimedia.org/wiki/File:Wien_Innere_Stadt_Beethovenplatz_4_922.jpg) | GFreihalter | CC BY-SA 3.0 |
 | [Wien Stubenring 4.JPG](https://commons.wikimedia.org/wiki/File:Wien_Stubenring_4.JPG) | Thomas Ledl | CC BY-SA 3.0 at |
 | [KartaView 19544649](https://kartaview.org/details/51054/353) | contributor of sequence 51054 | CC BY-SA 4.0 |
 | [KartaView 19544712](https://kartaview.org/details/51054/406) | contributor of sequence 51054 | CC BY-SA 4.0 |

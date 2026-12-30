@@ -1,6 +1,7 @@
 import type { Mat, Part } from '../../heroes/iconicKit';
 import { bracket } from '../../landmarks/palais-ephrussi/kit';
 import { oriel } from './bayKit';
+import { letters } from './herrengassePieces';
 import { plainRow, stucco } from './krugerPieces';
 import { archway, DARK, drum, field, OAK, scrolls, shell, trellis, WHITE } from './ringKit';
 import { eaves, even, house, type Side } from './viertelKit';
@@ -44,7 +45,7 @@ export const St12 = house({
       const d = drum(q, { c: L / 2, half: L / 2, sag: 1.32, n: 11, y0: -0.6, y1: 28.3, floors: F12, wall: OFF, trim: OFF2, sash: WHITE, glass: { 2: 0.6, 8: 0.6 }, cols: 1, smooth: 2 });
       for (const [a, b, e] of [[-0.6, 0.7, 0.05], [7.55, 7.8, 0.16], [11.8, 12.02, 0.12], [12.12, 12.3, 0.2], [16.1, 16.24, 0.1], [23.95, 24.15, 0.14], [24.15, 24.32, 0.26], [28.05, 28.3, 0.3], [28.3, 28.6, 0.5]]) d.rim(a, b, e);
       d.rim(28.6, 28.9, 0.62, 'metal#7f9c8c'); d.each((p, l, i) => { if (i > 2 && i < 8) { p.box('#cfc8b8', 0.06, l - 0.06, 20.6, 23.2, 0, 0.03); q.detail(0.08, () => { p.ball(OFF2, [l / 2, 19.6, 0.05], [l * 0.42, 0.22, 0.09], 6); p.ball(OFF2, [0, 19.75, 0.05], [0.07, 0.35, 0.07], 5); }); } if (i === 2 || i === 8) for (const [lo, hi] of F12) p.box(OFF2, 0, l, lo - 0.12, lo, 0, 0.1, true); for (let y = 8.0; y < 11.6; y += 0.5) p.detail(0.06, () => p.box('#b7b2a6', 0, l, y, y + 0.025, 0, 0.004)); }); } },
-    { edges: [8, 9], L: 26.16, x: X12, names: [], holes: low12(X12, [X12[5]]), draw: (q, L) => { side12(q, L); const x = X12[5]; q.box(OFF2, x - 1.5, x + 1.5, 3.66, 3.9, 0, 0.5, true); q.box(OFF2, x - 1.35, x + 1.35, 3.42, 3.66, 0, 0.32, true); for (const s of [-1, 1]) q.box(OFF2, x + s * 1.18 - 0.17, x + s * 1.18 + 0.17, -0.6, 3.42, 0, 0.16, true); for (const [i, v] of X12.entries()) if (i === 0) for (const y of [12.95, 16.85, 20.65]) for (let k = 0; k < 7; k++) q.box(OFF2, v + 0.9, v + 1.9 - (k % 2) * 0.25, y + k * 0.34, y + k * 0.34 + 0.28, 0, 0.05); } },
+    { edges: [8, 9], L: 26.16, x: X12, names: [], holes: low12(X12, [X12[5]]), draw: (q, L) => { side12(q, L); q.box(DARK, X12[0] - 0.8, X12[0] + 0.8, 3.72, 4.2, 0, 0.08, true); letters(q, '#e9e6dd', 'JOKA', X12[0], 3.96, 0.3, 0.09, 1.3, 0.03, false); const x = X12[5]; q.box(OFF2, x - 1.5, x + 1.5, 3.66, 3.9, 0, 0.5, true); q.box(OFF2, x - 1.35, x + 1.35, 3.42, 3.66, 0, 0.32, true); for (const s of [-1, 1]) q.box(OFF2, x + s * 1.18 - 0.17, x + s * 1.18 + 0.17, -0.6, 3.42, 0, 0.16, true); for (const [i, v] of X12.entries()) if (i === 0) for (const y of [12.95, 16.85, 20.65]) for (let k = 0; k < 7; k++) q.box(OFF2, v + 0.9, v + 1.9 - (k % 2) * 0.25, y + k * 0.34, y + k * 0.34 + 0.28, 0, 0.05); } },
   ],
   rows: plainRow([[4.0, 7.65, ...F12[0]], [7.65, 11.9, ...F12[1]], [11.9, 16.1, ...F12[2]], [16.1, 20.1, ...F12[3]], [20.1, 24.1, ...F12[4]], [24.1, 28.85, ...F12[5]]] as Array<[number, number, number, number]>, { w: 1.3, frame: 0.07, sash: [2, 2], sill: true }, [{}, { face: 'joints', course: 0.52, len: 60, deep: 0.03 }, { head: 'slab', frieze: 0.22, out: 0.26 }, { head: 'slab', frieze: 0.22, out: 0.26 }, {}, { w: 1.25 }]),
   members: [{ is: 'cornice', y: [7.5, 7.82], d: 0.2, under: 'none' }, { is: 'belt', y: [11.75, 11.95], d: 0.1 }, { is: 'belt', y: [12.1, 12.3], d: 0.18 }, { is: 'cornice', y: [23.9, 24.32], d: 0.3, under: 'none' }, { is: 'cornice', y: [28.0, 28.88], d: 0.5, under: 'none' }],

@@ -53,7 +53,7 @@ const plain = (edges: number[], L: number): Side => ({ edges, L, x: [], draw: (q
 export const M911 = house({
   ...look, key: 'mrt', house: 'context-911', rows: wideRows,
   sides: [
-    plain([2], 2.6), plain([4], 2.55), long([7, 8], 16.58, 1, 0), long([12], 18.3, 0, 2), long([13], 8.4, 1, 3), long([14], 8.48, 0, 4),
+    plain([2], 2.6), plain([4], 2.55), long([7, 8], 16.58, 1, 0), long([12], 18.3, 0, 2), long([13], 8.4, 1, 3), { ...long([14], 8.48, 0, 4), draw: (q: Part, l: number): void => { long([14], 8.48, 0, 4).draw?.(q, l); letters(q, '#e8dcc0', 'GARTEN CAFE', 2.7, 3.55, 0.3, 0.24, 2.6, 0.04, false); } },
     plain([15], 0.42), plain([16], 1.3), plain([17], 1.3), plain([18], 0.44), long([19], 35.92, 2, 1), pavilion([23], 7.77, 28.2), pavilion([27, 28], 5.48, 28.4), pavilion([32], 7.78, 28.2),
     { ...long([38], 39.82, 1, 2) }, plain([39], 0.44), plain([40], 1.3), plain([41], 1.3), plain([42], 0.42), four([43], 16.83, ['restaurant', 'restaurant', 'hotel', 'hotel']), four([69], 16.83, ['hotel', 'hotel', 'generic', 'generic']), plain([70], 0.42), plain([71], 1.3), plain([72], 1.3), plain([73], 0.44), four([74], 16.54, ['generic', 'generic', 'cafe', 'cafe']), plain([76], 1.59), long([78], 60.43, 1, 1),
   ],
