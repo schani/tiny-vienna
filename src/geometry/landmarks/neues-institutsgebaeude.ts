@@ -4,6 +4,7 @@ import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, meshes, Part, type Win } from '../heroes/iconicKit';
 import { backs } from '../heroes/backs';
 import { bluePlate } from '../fronts/streets/hohenstaufengassePieces';
+import { mark } from '../../render/shading';
 import { lay } from './arkaden/level';
 import { clearStamps, stamp } from './palais-ephrussi/kit';
 
@@ -20,7 +21,7 @@ const EJ: Pt2 = [-880.5, -873.28], WJ: Pt2 = [-933.12, -883.72];
 const BNE: Pt2 = [-881.03, -889.08], BNW: Pt2 = [-926.67, -898.15], BSW: Pt2 = [-929.84, -882.19], BSE: Pt2 = [-884.19, -873.18];
 /** zero of the photograph over the foot of the model; depth of the walk; length of the side up to the wing, of its stone part, of the joint */
 const U = -0.25, DEEP = 3.6, SIDE = 19.03, STONES = 11.2, GAP = SIDE - STONES;
-const STONE = '#c9bea7', NICHE = '#c0b59e', JOINT = '#8f8673', METAL = 'metal#4b565a', FRAME = '#384145', GLASS = ['#56636d', '#5d6973', '#4e5b66'], ROOF = '#9b9a94', EDGE = 'metal#8c9698';
+const STONE = 'slab#c9bea7', NICHE = 'slab#c0b59e', JOINT = '#8f8673', METAL = 'metal#4b565a', FRAME = '#384145', GLASS = ['#56636d', '#5d6973', '#4e5b66'], ROOF = '#9b9a94', EDGE = 'metal#8c9698';
 /** bays: width of the opening, distance, first one, number */
 const CELL = 2.83, STEP = 3.51, FIRST = 0.82, BAYS = 15;
 /** heights: head of the walk, ribbon of windows, groove and top of the parapet, floor of the roof */
@@ -33,6 +34,14 @@ const ROWS: Array<[number, number, string]> = [
 const BANDS: Array<[number, number]> = [[HEAD, RIB[0]], [RIB[1], 8.77], ...ROWS.slice(0, -1).map(([lo], i): [number, number] => [ROWS[i + 1][1] + 0.05, lo - 0.03]), [25.4, GROOVE - 0.06]];
 const at = (i: number): number => FIRST + i * STEP;
 const hash = (a: number, b: number): number => { const k = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return k - Math.floor(k); };
+
+let sawn: THREE.MeshStandardMaterial | undefined;
+/** sawn sandstone of 1962 has none of the stains and patches of old plaster */
+function dress(kind: string, usual: () => THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  if (kind !== 'slab') return usual();
+  if (!sawn) mark((sawn = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86 })), 'G_CLEAN');
+  return sawn;
+}
 
 /** slabs of sandstone side by side, no two of quite the same tone */
 function slabs(q: Part, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, len: number, h: number): void {
@@ -109,7 +118,8 @@ function walk(p: Part): void {
   });
   const shop = (q: Part, a: number, b: number, d: number, z: number, seed: number, door: boolean): void => {
     const f = lay(d, 0.36); q.box(METAL, a, b, -1.4, f, z - 0.05, z + 0.04);
-    if (door) { q.shop('bank', a, b, f, 2.7, z, { frame: FRAME, seed, door: true, floor: f }); q.shop('bank', a, b, 2.8, y1, z, { frame: FRAME, seed, floor: f }); q.box(FRAME, a, b, 2.7, 2.8, z - 0.02, z + 0.08); } else q.shop('bank', a, b, f, y1, z, { frame: FRAME, seed, floor: f });
+    q.flat('clear#8c9c9d', a, b, f, y1, z); q.box(FRAME, a, b, y1 - 0.1, y1, z - 0.02, z + 0.08); q.box(FRAME, a, b, f, f + 0.08, z - 0.02, z + 0.08); void seed;
+    if (door) { const c = (a + b) / 2; q.box(FRAME, a, b, 2.7, 2.8, z - 0.02, z + 0.08); for (const x of [c - 0.95, c, c + 0.95]) if (x > a + 0.2 && x < b - 0.2) { q.box(FRAME, x - 0.04, x + 0.04, f, 2.7, z - 0.02, z + 0.07); q.detail(0.04, () => { for (const e of [-0.12, 0.12]) q.box('metal#a9aeae', x + e - 0.015, x + e + 0.015, f + 0.75, f + 1.45, z + 0.06, z + 0.1, true); }); } }
     for (const x of [a, b]) q.box(FRAME, x - 0.05, x + 0.05, f, y1, z - 0.02, z + 0.1);
   };
   // glass walls; the doors stand a little further back in the three bays of the middle
@@ -124,6 +134,20 @@ function walk(p: Part): void {
   p.on(EJ, BSE, (q, l) => { slabs(q, 0, 0.65, -1.4, y1, 0, 0, 1, 1.0); shop(q, 0.65, l, -0.82, -0.03, 0.44, true); });
   p.on(BSW, WJ, (q, l) => { slabs(q, l - 0.65, l, -1.4, y1, 0, 0, 1, 1.0); shop(q, 0, l - 0.65, -0.05, -0.03, 0.31, true); });
   p.on(EJ, BSE, (q, l) => slabs(q, 0, 0.7, y1, TOP + U, 0, 0, 1, 1.7)); p.on(BSW, WJ, (q, l) => slabs(q, l - 0.7, l, y1, TOP + U, 0, 0, 1, 1.7));
+}
+/** the entrance hall behind the glass walls: pale plaster, terrazzo, round columns, tubes of light in rows, a porter's desk and benches */
+function hall(p: Part): void {
+  const y1 = HEAD + U, back = 12.4, F = 0.36, y = (d: number): number => lay(d, F);
+  p.on(BNE, BNW, (q, l) => {
+    const wall = 'hall#dedad0', near = 0.012, z = -back, a = y(-0.92), b = y(-0.14);
+    q.quad('#a7a39a', [0, a, near - 0.03], [l, b, near - 0.03], [l, b, z], [0, a, z]); q.quad('hall#e4e1d8', [0, y1 - 0.02, z], [l, y1 - 0.02, z], [l, y1 - 0.02, -0.02], [0, y1 - 0.02, -0.02], 0.9);
+    q.wall(wall, 0, l, Math.min(a, b), y1, [], z, 0.1);
+    for (let k = 0; k < 6; k++) { const x = 3.4 + k * 7.6; q.box('#8d6f4e', x - 0.95, x + 0.95, y(-0.5), 2.35, z, z + 0.06); q.box('#d6d2c7', x - 1.05, x + 1.05, 2.35, 2.45, z, z + 0.08); }
+    for (let k = 0; k < 6; k++) for (const d of [-3.6, -8.6]) { const x = 4.2 + k * 7.02; q.lathe('hall#cfcabd', [[0.24, Math.min(a, b)], [0.24, y1]], x, d, 14); }
+    for (const d of [-2.1, -6.1, -10.2]) for (let k = 0; k < 12; k++) { const x = 2.2 + k * 3.8; q.box('lamp#f1efe8', x - 1.15, x + 1.15, y1 - 0.16, y1 - 0.09, d - 0.07, d + 0.07, true); }
+    const desk = l * 0.62, g = y(-0.5); q.box('#c9c4b8', desk - 2.4, desk + 2.4, g - 0.3, g + 1.05, -9.6, -9.0, true); q.box('#6a5744', desk - 2.5, desk + 2.5, g + 1.05, g + 1.1, -9.7, -8.9, true);
+    for (const x of [6.3, 13.4, 34.6, 41.5]) { const e = y(-0.92 + (0.78 * x) / l); q.box('#8d6f4e', x - 0.9, x + 0.9, e + 0.38, e + 0.45, -5.9, -5.45, true); for (const s of [-0.7, 0.7]) q.box('#5a6063', x + s - 0.04, x + s + 0.04, e - 0.2, e + 0.38, -5.85, -5.5); }
+  });
 }
 /** a front to the court: ribbons of windows between bands of pale plaster */
 function court(q: Part, l: number, y0: number, y1: number): void {
@@ -143,7 +167,7 @@ export default (data: CityData): HeroModuleResult => {
   clearStamps();
   const p = new Part();
   p.on(NE, NW, (q, l) => { wall(q, l, 0); bluePlate(q, 1.4, 4.95 + U, 0.03, 'Universitätsstraße', '', 1.1); });
-  p.on(EJ, NE, (q) => end(q, true)); p.on(NW, WJ, (q) => end(q, false)); walk(p);
+  p.on(EJ, NE, (q) => end(q, true)); p.on(NW, WJ, (q) => end(q, false)); walk(p); hall(p);
   for (const [a, b, seed, d0, d1] of [[SE, EJ, 1.7, -0.31, -0.82], [SW, SE, 2.9, 0.33, -0.31], [WJ, SW, 4.3, -0.05, 0.33]] as const) p.on(a, b, (q, l) => wall(q, l, seed, (x) => d0 + ((d1 - d0) * x) / l));
   // flat roof behind the parapet, open over the court
   const yard: Pt2[] = [[-896.6, -875.63], [-903.23, -842.17], [-923.91, -846.27], [-917.33, -879.73], [-912.41, -878.75], [-912.92, -876.18], [-901.96, -874.02], [-901.46, -876.59]];
@@ -158,7 +182,7 @@ export default (data: CityData): HeroModuleResult => {
   for (const [r, y] of [[[[-914.42, -884.98], [-915.12, -881.4], [-911.46, -880.68], [-910.76, -884.26]], 32.5], [[[-900.55, -882.25], [-901.26, -878.67], [-897.6, -877.95], [-896.9, -881.53]], 32.7], [[[-889.04, -882.77], [-890.15, -877.13], [-885.33, -876.18], [-884.22, -881.82]], 32.4]] as Array<[Pt2[], number]>) p.volume(r, 29.3, y, y < 32.5 ? ROOF : 'metal#7fa595', y < 32.5 ? 'metal#8b9294' : 'metal#7fa595');
   const group = new THREE.Group();
   group.name = 'neues-institutsgebaeude';
-  group.add(...backs(meshes(p, data, 'context-1279')));
+  group.add(...backs(meshes(p, data, 'context-1279', dress)));
   clearStamps();
   return { group, emissiveMaterials: litSkins(), skipIds: [] };
 };
