@@ -24,7 +24,7 @@ export const libraryPlace = (at: THREE.Matrix4): Place => ({
   lamps: (m) => THREE.MathUtils.lerp(0.55, 1, m.night),
   dark: (m, lamps) => {
     const day = (m.zenith.g * 0.45 + m.horizon.g * 0.55) * (1 - 0.75 * m.night);
-    return THREE.MathUtils.clamp(0.24 / (0.016 * day + 0.06 * lamps + 0.0005 * m.sunLight.g * (1 - m.night)), 1.2, 7);
+    return THREE.MathUtils.clamp(0.2 / (0.016 * day + 0.06 * lamps + 0.0005 * m.sunLight.g * (1 - m.night)), 1.2, 7);
   },
 });
 /** the outside of the library, whose axes the hall shares: see `buildHofbibliothek` */
