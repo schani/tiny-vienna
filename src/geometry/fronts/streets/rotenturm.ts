@@ -293,7 +293,7 @@ const wing = (o: NonNullable<FrontRow['bays']>[string], mid: NonNullable<FrontRo
 const PALE19 = '#cfc4b9', STONE19 = '#c3bbae', WORN = '#a1988b', RUST19 = 'sash#6b3626';
 /** Rotenturmstraße 19, Van-Swieten-Hof, 1896: four wings of banded stone, between them triple windows under half rounds and twin arches under broken gables; in the middle a gate with two giants, over the roof a temple with the goddess of health */
 const R19: FrontPlan = {
-  house: 'context-5', photos: ['commons:Rotenturmstrasse 19.jpg', 'commons:Rotenturmstraße 19.jpg', 'commons:Rotenturmstraße 19 IMG 6959.JPG', 'commons:Wien-Innenstadt, Haus Rotenturmstraße 19.JPG', 'commons:Wien - Van-Swieten-Hof (29720184847).jpg'],
+  house: 'context-5', reveal: 0.2, photos: ['commons:Rotenturmstrasse 19.jpg', 'commons:Rotenturmstraße 19.jpg', 'commons:Rotenturmstraße 19 IMG 6959.JPG', 'commons:Wien-Innenstadt, Haus Rotenturmstraße 19.JPG', 'commons:Wien - Van-Swieten-Hof (29720184847).jpg'],
   shop: -1, open: true, top: 23.4, clear: 23.2, bare: [6, 7, 8, 9], base: '#8f8a83', wall: PALE19, trim: WORN, rough: STONE19, sashes: 'sash#dcdad3',
   lines: [{ edges: [6, 7, 8, 9], at: S19, out: [[k19(15.2), k19(19.2), 0.16], [k19(29.7), k19(34.1), 0.22], [k19(44.6), k19(48.6), 0.16]] }],
   rows: [

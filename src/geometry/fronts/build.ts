@@ -1,3 +1,4 @@
+import type { BuildingArchetype } from '../../palette';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { CityData, Pt2 } from '../../types';
@@ -26,8 +27,10 @@ interface Section { s0: number; s1: number; d: number }
 export interface Line { a: Pt2; b: Pt2; length: number; axes: number[]; sections: Section[]; rows: FrontLine['rows']; joined: boolean }
 
 const GLASS = '#33424a';
-/** how far panes lie behind the wall */
-const REVEAL = 0.2;
+/** how far panes lie behind the wall; the frame stands 9 cm before them, so that it is flush with the wall in old houses and 11 cm behind it in later ones */
+const REVEAL = 0.2, FLUSH = 0.1;
+/** width of the rail where the casements meet, by the depth of the panes */
+const meeting = (reveal: number) => (reveal < 0.15 ? 0.1 : 0.125);
 
 /** where an axis lies, metres from the left end; see plan.ts */
 export function place(l: Line, k: number): number {
@@ -176,7 +179,7 @@ function dressing(q: Part, m: Mat, w: Win, r: FrontRow): void {
 
 // ---------------------------------------------------------------- a storey
 
-function storey(p: Part, plan: FrontPlan, l: Line, r0: FrontRow, more: Partial<FrontRow> | null | undefined, shop: number): void {
+function storey(p: Part, plan: FrontPlan, l: Line, r0: FrontRow, more: Partial<FrontRow> | null | undefined, shop: number, reveal: number): void {
   const r = { ...r0, ...more };
   const wall = tone(plan, r.wall, plan.wall), trim = tone(plan, r.trim, plan.trim), rough = tone(plan, r.rough, plan.rough ?? plan.wall), sash = r.sashes ?? plan.sashes ?? 'sash#e6e2d8';
   const [y0, y1] = [Math.max(shop, r.y[0]), r.y[1]];
@@ -194,7 +197,7 @@ function storey(p: Part, plan: FrontPlan, l: Line, r0: FrontRow, more: Partial<F
     const q = new Part();
     const wins = cells.map(({ x, r: c }): Win => ({ x, w: c.w ?? 1.2, lo: c.lo ?? y0 + 0.9, hi: c.hi ?? y1 - 0.8, arch: c.arch }));
     // each storey was painted from its own scaffold, on another day
-    q.wall(shade(wall, 0.975 + 0.05 * hash(y0 * 3.1, l.length)), s.s0, s.s1, y0, y1, wins, 0, REVEAL + 0.04);
+    q.wall(shade(wall, 0.975 + 0.05 * hash(y0 * 3.1, l.length)), s.s0, s.s1, y0, y1, wins, 0, reveal + 0.04);
     const clear = wins.map((w, k): Win => { const c = cells[k].r; const b = c.posts ? 0.5 : (c.frame ?? 0.2); return { x: w.x, w: w.w + 2 * b, lo: w.lo - 0.2, hi: w.hi + (w.arch ? 0 : b) }; });
     const h = r.course ?? 0.42, deep = r.deep ?? 0.05;
     if (r.face === 'rough') blocks(q, rough, s.s0 + 0.01, s.s1 - 0.01, y0, y1, h, 0, deep, { wins: clear, len: r.len ?? 0.95 });
@@ -213,14 +216,14 @@ function storey(p: Part, plan: FrontPlan, l: Line, r0: FrontRow, more: Partial<F
         for (const e of [-1, 1]) { const luck = hash(x * 3.7 + e, y0 + l.length); if (luck > 0.25) q.stain(x + e * half - 0.17, x + e * half + 0.17, foot - fall * (0.35 + 0.65 * luck), foot + 0.03, skin + 0.002, true); }
       }
       const w = wins[k], parts = c.parts ?? 1, gap = c.post ?? 0.3;
-      if (w.arch || c.sash) q.casement(w, -REVEAL, sash, c.sash?.[0] ?? 2, c.sash?.[1] ?? 0, GLASS);
+      if (w.arch || c.sash) q.casement(w, -reveal, sash, c.sash?.[0] ?? 2, c.sash?.[1] ?? 0, GLASS, meeting(reveal));
       else {
         // two or more side by side with posts of stone between
         const v = (w.w - gap * (parts - 1)) / parts;
         for (let i = 0; i < parts; i++) {
           const m = w.x - w.w / 2 + v / 2 + i * (v + gap);
-          q.casement({ x: m, w: v, lo: w.lo, hi: w.hi }, -REVEAL, sash, 2, 0, GLASS);
-          if (i) q.box(trim, m - v / 2 - gap, m - v / 2, w.lo, w.hi, -REVEAL, 0);
+          q.casement({ x: m, w: v, lo: w.lo, hi: w.hi }, -reveal, sash, 2, 0, GLASS, meeting(reveal));
+          if (i) q.box(trim, m - v / 2 - gap, m - v / 2, w.lo, w.hi, -reveal, 0);
         }
       }
       const { bays: _, ...spec } = c;
@@ -431,13 +434,14 @@ function onLine(q: Part, plan: FrontPlan, l: Line, o: FrontMember, m: Mat): void
 
 // ---------------------------------------------------------------- the whole
 
-/** front of a house on its outline `ring`, clockwise on the map */
-export function drawFront(plan: FrontPlan, ring: Pt2[], toRing: (e: number) => number): Part {
+/** front of a house on its outline `ring`, clockwise on the map; `kind`: what facades.json calls the house */
+export function drawFront(plan: FrontPlan, ring: Pt2[], toRing: (e: number) => number, kind?: BuildingArchetype): Part {
+  const reveal = plan.reveal ?? (kind === 'palais' || kind === 'biedermeier' ? FLUSH : REVEAL);
   const p = new Part();
   const lines = layLines(plan, ring, toRing);
   const base = plan.rows.reduce((y, r) => Math.min(y, r.y[0]), Infinity);
   lines.forEach((l, i) => p.on(l.a, l.b, (q) => {
-    plan.rows.forEach((r, k) => { const more = l.rows?.[k]; if (r.y[1] > plan.shop && (!r.lines || r.lines.includes(i))) storey(q, plan, l, r, more, r.y[0] === base ? plan.shop : r.y[0]); });
+    plan.rows.forEach((r, k) => { const more = l.rows?.[k]; if (r.y[1] > plan.shop && (!r.lines || r.lines.includes(i))) storey(q, plan, l, r, more, r.y[0] === base ? plan.shop : r.y[0], reveal); });
   }));
   // underside where the front stands out over the shops
   for (const path of paths(lines)) if (lines.some((l) => l.sections.some((s) => s.d > 0.02))) p.run(path, [[-1.6, plan.shop], [0, plan.shop]], plan.wall);

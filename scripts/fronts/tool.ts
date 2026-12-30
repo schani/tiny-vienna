@@ -242,7 +242,7 @@ function check(only?: string): boolean {
       const wrong = faults(plan, street);
       let note = '';
       if (!wrong.some((w) => /no such|no roof|has only|no piece|no line/.test(w))) {
-        const { ring, toRing } = laid(data.buildings.find((b) => b.id === plan.house)!.outer as P[]), p = drawFront(plan, ring, toRing);
+        const { ring, toRing } = laid(data.buildings.find((b) => b.id === plan.house)!.outer as P[]), p = drawFront(plan, ring, toRing, facades[plan.house]?.kind);
         if (p.pos.some((v) => !Number.isFinite(v))) wrong.push('corners that are no numbers');
         wrong.push(...hidden(plan, p.pos), ...gaps(plan, p.pos));
         sum += p.tint.length;

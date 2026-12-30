@@ -32,7 +32,7 @@ const twin2 = (ks: number[]): Side['rows'] => Object.fromEntries([1, 2, 3, 4].ma
 const bank = (x: number, w = 1.35) => ({ x, w, lo: 1.05, hi: 3.7, as: 'glazed' as const, kind: 'bank' as const, m: DARK, ring: 0.1 });
 const lamp = (q: Part, x: number): void => archway(q, PALE2, x, 1.9, 4.45, { rim: 0.22, d: 0.08, key: 0.3 });
 export const P2 = house({
-  key: 'pk2', house: 'context-2868', photos: ['commons:Parkring2.jpg', 'commons:Parkring 2 - 2015.jpg'],
+  key: 'pk2', house: 'context-2868', reveal: 0.2, photos: ['commons:Parkring2.jpg', 'commons:Parkring 2 - 2015.jpg'],
   top: 26.4, foot: 5.75, wall: DUNE, trim: DUNE2, rough: DUNE, base: PALE2, sashes: GREY, ground: { course: 0.56, len: 1.6, deep: 0.02, from: 0.9, to: 5.0, foot: [0.9, 0.08, '#bcb8ae'] },
   sides: [
     { edges: [8, 9], L: 38.08, x: X2, fore: [[0, 4.9, 0.3], [33.2, 38.08, 0.3]], rows: twin2([0, 10]), names: [[8.2, 'Sturm', 'fashion'], [37.0, 'SPAR', 'supermarket']],
