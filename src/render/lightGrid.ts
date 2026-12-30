@@ -47,15 +47,23 @@ vec3 centre() {
   vec2 xz = uBox.xy + vUv * uBox.zw;
   return vec3( xz.x, street( xz ) + ${GRID_TOP.toFixed(1)} * pow( ( uLayer + 0.5 ) / ${LAYERS.toFixed(1)}, ${GRID_CURVE.toFixed(4)} ), xz.y );
 }
-/** cells inside a wall take the light just outside it, so none seeps through and none goes dark at the edge */
+/**
+ * Cells inside a wall take the light just outside it, so none seeps through and none goes dark at the edge. They go straight out, in the middle
+ * of all ways that are free: neighbours that went out to different sides would leave streaks on the wall beside a lamp.
+ */
 vec3 outside( vec3 p ) {
   if ( top( p.xz ) <= p.y + 0.15 ) return p;
-  for ( int r = 1; r <= 4; r ++ )
-    for ( int a = 0; a < 8; a ++ ) {
-      float t = float( a ) * 0.7854 + float( r ) * 0.39;
-      vec2 q = p.xz + vec2( cos( t ), sin( t ) ) * float( r ) * 1.3;
-      if ( top( q ) <= p.y + 0.15 ) return vec3( q.x, p.y, q.y );
+  for ( int r = 1; r <= 4; r ++ ) {
+    vec2 way = vec2( 0.0 ), one = vec2( 0.0 );
+    for ( int a = 0; a < 12; a ++ ) {
+      float t = float( a ) * 0.5236;
+      vec2 o = vec2( cos( t ), sin( t ) );
+      if ( top( p.xz + o * float( r ) * 1.3 ) <= p.y + 0.15 ) { way += o; one = o; }
     }
+    if ( one == vec2( 0.0 ) ) continue;
+    vec2 q = p.xz + ( dot( way, way ) > 0.04 ? normalize( way ) : one ) * float( r ) * 1.3;
+    return vec3( top( q ) <= p.y + 0.15 ? q : p.xz + one * float( r ) * 1.3, p.y ).xzy;
+  }
   return vec3( p.x, max( p.y, top( p.xz ) + 0.3 ), p.z );
 }`;
 
@@ -244,7 +252,7 @@ export function createLightGrid(renderer: THREE.WebGLRenderer, scene: THREE.Scen
   type Job = (() => void) & { kind?: string };
   const jobs: Job[] = [];
   /** milliseconds of the graphics card per slice: as an M3 Pro takes them, until this one has been measured */
-  const cost: Record<string, number> = { sky: 3, bounce: 3, lamp: 3, pack: 0.5 };
+  const cost: Record<string, number> = { above: 4, sky: 3, bounce: 3, lamp: 3, pack: 0.5 };
   const gl = renderer.getContext() as WebGL2RenderingContext, timer = gl.getExtension('EXT_disjoint_timer_query_webgl2') as { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null;
   let clocked: { query: WebGLQuery; kind: string } | null = null;
   /** does a slice, and takes its time if none is being taken */
@@ -384,7 +392,7 @@ void main() {
     const covers = (m: THREE.Mesh) => [m.material].flat().some((k) => !k.transparent || k.depthWrite);
     jobs.unshift(...([[roof, order([...solid, ...floor].filter(covers))], [top, order(solid)]] as const).flatMap(([target, list]) => {
       const parts = list.length ? cutUp(list, SHARE) : [{ meshes: [] }];
-      return parts.map(({ meshes }, i) => () => drawAbove(target, meshes, !i, i === parts.length - 1));
+      return parts.map(({ meshes }, i) => Object.assign(() => drawAbove(target, meshes, !i, i === parts.length - 1), { kind: 'above' }));
     }));
   };
 
@@ -634,11 +642,10 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
       }
       if (jobs.length)
         quietly(() => {
-          // The first light is wanted soon: as many slices a second where frames are slow. Later ones come while somebody looks around
-          if (all || !baked) for (let left = all ? Infinity : THREE.MathUtils.clamp(Math.round(dt * 160), 3, 10); jobs.length && left-- > 0; ) work(jobs.shift()!);
+          if (all) while (jobs.length) work(jobs.shift()!);
           else {
-            // what a slice takes beyond its frame's share is made up for in the next ones
-            due = Math.min(due, 0) + Math.min(now - stepped, 100) * (jumped ? Math.max(share, 0.55) : share);
+            // What a slice takes beyond its frame's share is made up for in the next ones. The first light is wanted soon, but not at the price of a frame
+            due = Math.min(due, 0) + Math.min(now - stepped, 100) * (jumped ? Math.max(share, 0.55) : baked ? share : Math.max(share, 0.35));
             while (jobs.length && due > 0) {
               due -= cost[jobs[0].kind ?? ''] ?? 4;
               work(jobs.shift()!);

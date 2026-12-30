@@ -167,7 +167,7 @@ const METER = 16;
 /** brightness of a view that needs no getting used to */
 const SHADE = 0.2;
 /** how far they open at most, by day and at dusk, which has to stay dark. Fitted to 71 photographs of these streets: walls and paving come to L 41 on them, to 29 on the darkest tenth */
-const WIDEST = [1.25, 7];
+const WIDEST = [1.25, 9];
 /**
  * Eyes that get used to the shade of a narrow street: how much wider they open for what was drawn last, without the sky.
  * Laid thinly over what they were, in one pixel of its own, so that nothing has to come back from the graphics card.
@@ -185,7 +185,9 @@ void main() {
     sum += log2( max( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ), 0.001 ) );
     n += 1.0;
   }
-  float wide = n < ${(METER * METER * 0.02).toFixed(1)} ? 1.0 : clamp( pow( ${SHADE} / exp2( sum / n ), 0.8 ), 1.0, uMost );
+  // in a deep lane there is nothing bright left that would hold them back
+  float want = ${SHADE} / exp2( sum / n );
+  float wide = n < ${(METER * METER * 0.02).toFixed(1)} ? 1.0 : clamp( pow( want, 0.8 ) * pow( max( 1.0, want / 2.0 ), 0.6 ), 1.0, uMost );
   gl_FragColor = vec4( wide, 0.0, 0.0, uShare );
 }`;
 
@@ -328,7 +330,10 @@ export class Pipeline {
         vec3 tonemapColor(vec3 hdr) {
           // eyes and cameras draw the shade up and leave walls in the sun and the sky nearly as they are
           float bright = dot(hdr, vec3(0.2126, 0.7152, 0.0722)) * vExposure;
-          hdr *= vOpen * (bright + 0.25) / (0.25 + vOpen * bright);
+          float knee = 0.25 + 0.025 * max(0.0, vOpen - 1.5);
+          hdr *= vOpen * (bright + knee) / (knee + vOpen * bright);
+          // where all light comes from the blue of the sky, white is taken for white after a while: a part of the blue goes
+          hdr *= mix(vec3(1.0), vec3(1.06, 1.0, 0.88), smoothstep(1.3, 4.5, vOpen));
           if (uInside >= 1.0) return linearToSRGB(acesFilm(hdr * (1.12 * vExposure)));
           vec3 c = agx(hdr * vExposure);
           return uInside > 0.0 ? mix(c, linearToSRGB(acesFilm(hdr * (1.12 * vExposure))), uInside) : c;
@@ -452,12 +457,13 @@ ${NOOK_AT}
           // close by the round of an edge is wide enough to be seen for the drawn line it is
           float near = 1.0 - smoothstep(5.0, 11.0, radius / wide / uRatio);
           if (reach < 1.2 || near <= 0.0) return col;
-          float mine = max(luma(col), 0.01), sum = mine, count = 1.0, open = 0.0, all = 0.0;
+          // each dot around counts by its share of the round: if few of them were to stand for all, the edge would be drawn with a ragged brush
+          float mine = max(luma(col), 0.01), sum = 0.0, open = 0.0, all = 0.0;
           vec2 away = vec2(0.0);
-          // how much of the ring around lies on another side: a mere line, a joint or a wire, takes up two places of eight at most
-          int edge = 0;
+          // how much of the ring around lies on another side: about half of it at an edge, nearly all of it on a mere line, a joint or a wire
+          float edge = 0.0;
           for (int k = 0; k < 22; k++) {
-            if (k == 8 && edge < 3) return col;
+            if (k == 8 && edge < 0.5) return col;
             float r = k < 8 ? 1.0 : sqrt((float(k) - 7.5) / 14.0) * 0.92, a = (k < 8 ? float(k) * 0.7854 : float(k) * 2.39996);
             vec2 o = r * reach * vec2(cos(a), sin(a));
             ivec2 i = clamp(ivec2(q + o), ivec2(0), ivec2(uResolution) - 1);
@@ -466,23 +472,23 @@ ${NOOK_AT}
             float off = dot(to, p.normal);
             all += 1.0;
             if (length(to) > 5.0 * radius) {
-              if (to.z < 0.0) { open += 1.0; away += o / reach; edge++; }
+              if (to.z < 0.0) { open += 1.0; away += o / reach; if (k < 8) edge += 1.0; }
               continue;
             }
             vec3 n = texelFetch(tNormal, i * uSamples, 0).rgb * 2.0 - 1.0;
             if (dot(n, n) < 0.8) continue;
             n = normalize(n);
-            if (dot(n, p.normal) > 0.94 || off > 0.35 * radius) continue;
-            edge++;
+            float other = (1.0 - smoothstep(0.86, 0.96, dot(n, p.normal))) * (1.0 - smoothstep(0.2, 0.5, off / radius));
+            if (other <= 0.0) continue;
+            if (k < 8) edge += other;
             vec3 c = tonemapColor(lightAt(i * uSamples));
             // another paint is no other light
             vec3 tint = abs(c / max(luma(c), 0.01) - col / mine);
             float ratio = luma(c) / mine;
-            if (tint.r + tint.g + tint.b > 0.5 || ratio > 3.2 || ratio < 0.3) continue;
-            sum += luma(c);
-            count += 1.0;
+            other *= (1.0 - smoothstep(0.3, 0.6, tint.r + tint.g + tint.b)) * smoothstep(0.25, 0.45, ratio) * (1.0 - smoothstep(2.2, 3.4, ratio));
+            sum += other * (ratio - 1.0);
           }
-          col *= mix(1.0, sum / count / mine, near * smoothstep(1.2, 3.0, reach));
+          col *= 1.0 + sum / all * (1.0 - 0.8 * smoothstep(4.8, 7.0, edge)) * near * smoothstep(1.2, 3.0, reach);
           if (open > 0.0) {
             vec3 bent = normalize(p.normal + vec3(away / all * 2.4, 0.0));
             float was = 0.45 + 0.55 * max(0.0, dot(p.normal, uSun)), now = 0.45 + 0.55 * max(0.0, dot(bent, uSun));
