@@ -121,6 +121,7 @@ import * as universitaetsstrasse from './universitaetsstrasse';
 import * as schmerlingplatz from './schmerlingplatz';
 import * as bartensteingasse from './bartensteingasse';
 import * as landesgerichtsstrasse from './landesgerichtsstrasse';
+import * as moelkerbastei from './moelkerbastei';
 import * as doblhoffgasse from './doblhoffgasse';
 import * as reichsratsstrasse from './reichsratsstrasse';
 import * as stadiongasse from './stadiongasse';
@@ -250,6 +251,7 @@ export const STREETS: Record<string, { fronts: FrontPlan[]; pieces: Pieces }> = 
   universitaetsstrasse,
   schmerlingplatz,
   bartensteingasse,
+  moelkerbastei,
   biber,
   opern,
 };
