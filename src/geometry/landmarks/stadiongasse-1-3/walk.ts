@@ -121,7 +121,8 @@ export function passage(p: Part, piers: Pier[], at: Array<{ c: number; r: number
   const n = at.length;
   at.forEach(({ c, r, kind }, i) => {
     const [a, b] = [i ? mids[i] : 1.1, i < n - 1 ? mids[i + 1] : length - 1.1];
-    const [v0, v1] = [i ? nib[i][1] : 1.1, i < n - 1 ? nib[i + 1][0] : length - 1.1];
+    // the vault runs a little into the arches across, so that nothing shows between the two
+    const [v0, v1] = [i ? Math.min(nib[i][1], mids[i] + 0.68) : 1.1, i < n - 1 ? Math.max(nib[i + 1][0], mids[i + 1] - 0.68) : length - 1.1];
     p.on([b, inner], [a, inner], (q, l) => {
       const o: Win = { x: b - c, w: r * 2, lo: SPRING, hi: SPRING + r, arch: true };
       q.wall(BACK, 0, l, SPRING, INNER + RISE + 0.1, [o], 0, 0);
