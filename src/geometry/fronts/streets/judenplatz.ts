@@ -19,7 +19,7 @@ const line = (i: number, long: number, xs: number[]) => {
 };
 
 // ---------------------------------------------------------------- 3-4, Haus der Wiener Gastwirte: pale walls and ochre dressings, round bay at the corner of Kurrentgasse; there the school of the trade with a garage
-const PALE = '#d8d6cb', OCH = '#bba987', FRAME = '#b49f7b', COPPER = '#6d8f85';
+const PALE = '#d8d6cb', OCH = '#c0b594', FRAME = '#c3b797', COPPER = '#6d8f85';
 const K3 = line(0, 37.19, [1.5, 4.05, 6.6, 9.1, 11.65, 14.2, 16.7, 19.25, 21.8, 24.3, 26.8, 33.6]), A3 = line(1, 21.03, [3.05, 7.81, 10.65, 13.49, 16.33, 19.17]), F3 = A3.xs.slice(1);
 const plain3 = { arch: false, hi: 11.9 };
 const N3: FrontPlan = {
