@@ -71,7 +71,7 @@ const F10N: FrontPlan = {
   lines: [{ edges: [7], at: part(F10, FX10) }],
   rows: [{ y: [-1, -0.9], at: [] }, ...range(6).map((k) => ({ y: [north.FLOOR10(k), k === 5 ? 25.3 : north.FLOOR10(k + 1)] as [number, number], w: 1.14, lo: north.FLOOR10(k) + 0.72, hi: north.FLOOR10(k) + 2.28, frame: 0, sill: false, sash: [1, 1] as [number, number], bays: Object.fromEntries(range(7).filter((i) => north.boxed(i, k)).map((i) => [i, null])) }))],
   members: [
-    { is: 'piece', name: 'apl10', at: -1, y: 0 }, ...[0, 1, 2, 3].map((i) => ({ is: 'awning' as const, at: [i], w: 2.1, y: 3.42, z: 0.1, awning: { m: '#35513f', d: 1.0, drop: 0.55, valance: 0.18 } })),
+    { is: 'piece', name: 'apl10', at: -1, y: 0 }, ...[0, 1, 2, 3].map((i) => ({ is: 'awning' as const, at: [i], w: 2.1, y: 3.5, z: 0.1, awning: { m: '#35513f', d: 1.0, drop: 0.38, valance: 0.18 } })),
     { is: 'banner', at: [0.5], y: 7.3, z: 0.1, banner: { m: '#7c2f2a', w: 0.85, h: 2.9, s: 'THE GH VIENNA', ink: '#e6dccb', held: true } }, { is: 'banner', at: [5.5], y: 7.3, z: 0.1, banner: { m: '#7c2f2a', w: 0.85, h: 2.9, s: 'THE GH VIENNA', ink: '#e6dccb', held: true } },
   ],
 };
