@@ -75,6 +75,9 @@ import * as ruprechtsstiege1 from './ruprechtsstiege1';
 import * as vorlaufhof from './vorlaufhof';
 import * as marcaurel5 from './marcaurel5';
 import * as marcaurel3 from './marcaurel3';
+import * as sterngasse11 from './sterngasse11';
+import * as sterngasse6a from './sterngasse6a';
+import * as marcaurel7 from './marcaurel7';
 import * as judengasseThree from './judengasseThree';
 import * as judengasse1a from './judengasse1a';
 import * as wollzeileOdd from './wollzeileOdd';
@@ -173,6 +176,9 @@ export const STREETS: Record<string, { fronts: FrontPlan[]; pieces: Pieces }> = 
   vorlaufhof,
   marcaurel5,
   marcaurel3,
+  sterngasse11,
+  sterngasse6a,
+  marcaurel7,
   rotenturmCurve,
   rotenturmReliefs,
   castelletto,
