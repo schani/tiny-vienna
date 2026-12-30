@@ -6,19 +6,25 @@ import { bevel, hash } from '../palais-ephrussi/kit';
 
 export interface Ring { x: number; y: number; r: number }
 
-/** rough face on a block: uneven facets over its front, `t` deep; left out from afar */
+/**
+ * rough face on a block, `t` deep, as "Wien 01 Oppolzergasse a" shows it: straight steep shoulders inside the smooth margin, between them a level field
+ * full of small pits. The pits go both ways from the level of the field, so that no ridge runs along the stone; left out from afar
+ */
 function chip(p: Part, m: Mat, a: number, b: number, c: number, e: number, z: number, t: number, cell: number): void {
-  const n = Math.max(2, Math.round((b - a) / cell));
+  const k = Math.min(0.045, (b - a) / 5, (e - c) / 5), n = Math.max(2, Math.round((b - a) / cell));
+  const [l, r, d, u] = [a + k, b - k, c + k, e - k];
   const at = (i: number, j: number): V3 => {
-    const rim = i === 0 || i === n || j === 0 || j === 2;
-    const [u, v, w] = [hash(i * 3.3 + a, j + c * 2.7), hash(j * 5.1 + c, i + a * 1.9), hash(i * 7.7 + c, a * 3.1 + j)];
-    return [a + ((b - a) * (i + (rim ? 0 : (u - 0.5) * 0.8))) / n, c + ((e - c) * (j + (rim ? 0 : (v - 0.5) * 0.7))) / 2, z + (rim ? 0.002 : t * (0.35 + 0.8 * w))];
+    const inside = i > 0 && i < n && j === 1;
+    const [v, w] = [hash(i * 3.3 + a, j + c * 2.7), hash(j * 5.1 + c, i + a * 1.9)];
+    return [l + ((r - l) * (i + (i > 0 && i < n ? (v - 0.5) * 0.5 : 0))) / n, d + ((u - d) * (j + (inside ? (w - 0.5) * 0.7 : 0))) / 2, z + t * (inside ? 0.62 + 0.42 * hash(i * 7.7 + c, a * 3.1 + j) : 0.8)];
   };
   p.detail(t * 1.4, () => {
+    const [h, o] = [z + t * 0.8, z + 0.002];
+    p.quad(m, [a, c, o], [b, c, o], [r, d, h], [l, d, h]); p.quad(m, [b, e, o], [a, e, o], [l, u, h], [r, u, h]); p.quad(m, [a, e, o], [a, c, o], [l, d, h], [l, u, h]); p.quad(m, [b, c, o], [b, e, o], [r, u, h], [r, d, h]);
     for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) {
-      const l = 0.9 + 0.2 * hash(i + a * 5, j + c * 3);
-      if ((i + j) % 2) { p.tri(m, at(i, j), at(i + 1, j), at(i + 1, j + 1), l); p.tri(m, at(i, j), at(i + 1, j + 1), at(i, j + 1), l); }
-      else { p.tri(m, at(i, j), at(i + 1, j), at(i, j + 1), l); p.tri(m, at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), l); }
+      const [f, g] = [0.88 + 0.22 * hash(i + a * 5, j + c * 3), 0.88 + 0.22 * hash(j + a * 7, i + c * 9)];
+      if ((i + j) % 2) { p.tri(m, at(i, j), at(i + 1, j), at(i + 1, j + 1), f); p.tri(m, at(i, j), at(i + 1, j + 1), at(i, j + 1), g); }
+      else { p.tri(m, at(i, j), at(i + 1, j), at(i, j + 1), f); p.tri(m, at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), g); }
     }
   });
 }
@@ -68,17 +74,14 @@ export function wedges(p: Part, m: Mat, x: number, y: number, r0: number, r1: nu
     const o: Pt2[] = [q(a, r0, 0), q(a, r1, rise(a)), q(mid, r1, rise(mid)), q(b, r1, rise(b)), q(b, r0, 0), q(mid, r0, 0)];
     bevel(p, m, o, 0, d, 0.03, 0.93 + 0.14 * hash(i * 3 + x, y));
     if (!t) continue;
-    // broken face: a crooked ridge along the stone
-    const f = (k: number, s: number): Pt2 => { const [u, v] = [q(k, r0, 0), q(k, r1, rise(k))]; return [u[0] + (v[0] - u[0]) * s, u[1] + (v[1] - u[1]) * s]; };
-    const [e0, e1] = [a + (b - a) * 0.2, b - (b - a) * 0.2];
+    // rough face: shoulders and a level field like those of the courses
+    const f = (k: number, s: number, z: number): V3 => { const [u, v] = [q(k, r0, 0), q(k, r1, rise(k))]; return [u[0] + (v[0] - u[0]) * s, u[1] + (v[1] - u[1]) * s, d + z]; };
+    const w = b - a, k = 3, cut = (j: number): number => (j === 0 ? 0.17 : j === k ? 0.83 : 0.17 + (0.66 * (j + (hash(i, j + x) - 0.5) * 0.4)) / k);
     p.detail(t * 1.4, () => {
-      const k = 3;
-      for (let j = 0; j < k; j++) {
-        const [s0, s1] = [0.1 + (0.8 * j) / k, 0.1 + (0.8 * (j + 1)) / k];
-        const c: V3 = [...f(mid + (hash(i, j + x) - 0.5) * (b - a) * 0.3, (s0 + s1) / 2), d + t * (0.5 + 0.7 * hash(j + y, i))];
-        const ring: V3[] = [[...f(e0, s0), d + 0.002], [...f(e0, s1), d + 0.002], [...f(e1, s1), d + 0.002], [...f(e1, s0), d + 0.002]];
-        ring.forEach((v, z) => p.tri(m, v, ring[(z + 1) % 4], c, 0.9 + 0.2 * hash(z + i, j)));
-      }
+      const [e0, e1, g0, g1] = [a + w * 0.12, b - w * 0.12, a + w * 0.24, b - w * 0.24], h = t * 0.8;
+      const low = [f(e0, 0.1, 0.002), f(e0, 0.9, 0.002), f(e1, 0.9, 0.002), f(e1, 0.1, 0.002)], top = [f(g0, 0.17, h), f(g0, 0.83, h), f(g1, 0.83, h), f(g1, 0.17, h)];
+      low.forEach((v, z) => p.quad(m, v, low[(z + 1) % 4], top[(z + 1) % 4], top[z]));
+      for (let j = 0; j < k; j++) p.quad(m, f(g0, cut(j), h), f(g0, cut(j + 1), h), f(g1, cut(j + 1), h), f(g1, cut(j), h), 0.88 + 0.22 * hash(j + y, i));
     });
   }
 }

@@ -165,7 +165,7 @@ export function pecked(p: Part, m: Mat, x0: number, x1: number, y0: number, y1: 
   const at = (i: number, j: number): V3 => {
     const edge = i === 0 || i === n || j === 0 || j === 2;
     const jig = (k: number): number => hash(i * 7.3 + k + seed + x0, j * 3.1 + y0 * 2.7) - 0.5;
-    return [x0 + e + ((x1 - x0 - 2 * e) * i) / n + (edge ? 0 : jig(1) * 0.12), y0 + e + ((y1 - y0 - 2 * e) * j) / 2 + (edge ? 0 : jig(2) * 0.08), z + d + (edge ? 0 : 0.012 + 0.05 * hash(i + seed, j + x0 * 9 + y0))];
+    return [x0 + e + ((x1 - x0 - 2 * e) * i) / n + (edge ? 0 : jig(1) * 0.12), y0 + e + ((y1 - y0 - 2 * e) * j) / 2 + (edge ? 0 : jig(2) * 0.08), z + d + (edge ? 0 : 0.05 * (hash(i + seed, j + x0 * 9 + y0) - 0.42))]; // to both sides of the face, else the row reads as a crooked ridge
   };
   for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) p.quad(m, at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), t);
   const o: V3[] = [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]];
