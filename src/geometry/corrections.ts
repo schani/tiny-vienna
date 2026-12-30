@@ -28,6 +28,8 @@ const CORRECTIONS: Record<string, Partial<Pick<BuildingRecord, 'roofColor' | 'wa
   r4523037: { h: 31 },
   // Park Hyatt, Am Hof 2 (commons: Am Hof 2 Ansicht 1.jpg): pale green copper with standing seams
   w1435247368: { roofColor: '#7fa698' },
+  // Tuchlauben 8 (commons: Schönbrunnerhaus Tuchlaubenseite.jpg): red tiles between edges of copper
+  r1362149: { roofColor: '#a0543f' },
 };
 
 /**
