@@ -10,6 +10,16 @@ import * as herrengasse from './herrengasse';
 import * as albertinaplatz from './albertinaplatz';
 import * as hoherMarkt from './hoherMarkt';
 import * as lugeck from './lugeck';
+import * as franziskaner from './franziskaner';
+import * as himmelpfort from './himmelpfort';
+import * as johannes from './johannes';
+import * as seiler from './seiler';
+import * as singer from './singer';
+import * as domgasse from './domgasse';
+import * as kruger from './kruger';
+import * as walfisch from './walfisch';
+import * as mahler from './mahler';
+import * as schelling from './schelling';
 import * as braeunerstrasse from './braeunerstrasse';
 import * as dorotheergasse from './dorotheergasse';
 import * as plankengasse from './plankengasse';
@@ -27,4 +37,4 @@ import * as baeckerstrasse from './baeckerstrasse';
 import * as kurrentgasse from './kurrentgasse';
 
 /** One file for each street, so that several people can work at the same time. A house on a corner belongs to the one that comes first here. */
-export const STREETS: Record<string, { fronts: FrontPlan[]; pieces: Pieces }> = { graben, kaerntner, kohlmarkt, stephansplatz, rotenturm, neuerMarkt, josefsplatz, herrengasse, hoherMarkt, lugeck, albertinaplatz, fleischmarkt, schoenlaterngasse, sonnenfelsgasse, baeckerstrasse, kurrentgasse, braeunerstrasse, dorotheergasse, plankengasse, spiegelgasse, bankgasse, loewelstrasse, teinfaltstrasse, minoritenplatz, schottengasse, schauflergasse };
+export const STREETS: Record<string, { fronts: FrontPlan[]; pieces: Pieces }> = { graben, kaerntner, kohlmarkt, stephansplatz, rotenturm, neuerMarkt, josefsplatz, herrengasse, hoherMarkt, lugeck, albertinaplatz, franziskaner, himmelpfort, johannes, seiler, singer, domgasse, kruger, walfisch, mahler, schelling, fleischmarkt, schoenlaterngasse, sonnenfelsgasse, baeckerstrasse, kurrentgasse, braeunerstrasse, dorotheergasse, plankengasse, spiegelgasse, bankgasse, loewelstrasse, teinfaltstrasse, minoritenplatz, schottengasse, schauflergasse };

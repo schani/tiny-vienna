@@ -267,12 +267,12 @@ export class Part {
       }
       // the lower rail throws the water off
       this.box(frame, l + out, r - out, lo, lo + side, z, g + 0.02);
-      const fan = rows ? 0 : o.arch ? top : lo + (hi - lo) * (0.62 + 0.08 * hash(w, hi - lo)), end = o.arch ? top : hi - side;
+      const fan = o.arch ? top : rows ? 0 : lo + (hi - lo) * (0.62 + 0.08 * hash(w, hi - lo)), end = hi - side;
       if (fan) this.box(frame, l + out, r - out, fan - meet / 2, fan + meet / 2, z, f);
       for (let i = 1; i < cols; i++) {
         const c = l + (w * i) / cols;
         this.box(frame, c - meet / 2, c + meet / 2, lo + side, fan ? fan - meet / 2 : end, z, g + 0.025);
-        if (fan) this.box(frame, c - sash / 2, c + sash / 2, fan + meet / 2, o.arch ? hi - side : end, z, g);
+        if (fan) this.box(frame, c - sash / 2, c + sash / 2, fan + meet / 2, o.arch ? top + Math.sqrt(Math.max(0, (w / 2 - side) ** 2 - (c - x) ** 2)) : end, z, g);
       }
       for (let i = 1; i < rows; i++) { const y = lo + ((top - lo) * i) / rows; this.flat(frame, l + side, r - side, y - 0.025, y + 0.025, g); }
     });
@@ -939,6 +939,18 @@ const TEXTURES: Record<string, [number, () => THREE.CanvasTexture]> = {
       for (let i = 0; i < 9; i++) {
         c.fillStyle = ['#ffffff', '#f3efeb', '#e8e3de'][Math.floor(hash(r + 3, i % 8) * 3)];
         c.fillRect((i - (r % 2) / 2) * w + 1.5, r * w + 1.5, w - 3, w - 3);
+      }
+  })],
+  // facing bricks in running bond, pale so that they take the colour they are given; 'brick' below has its own colours
+  clinker: [2, () => texture(1024, (c, n) => {
+    const h = n / 26, w = n / 8;
+    c.fillStyle = '#d2cfca';
+    c.fillRect(0, 0, n, n);
+    for (let r = 0; r < 26; r++)
+      for (let i = 0; i < 8; i++) {
+        const v = Math.round(255 - 34 * hash(i + 5, r) ** 2);
+        c.fillStyle = `rgb(${v},${v - 2},${v - 5})`;
+        for (const o of [0, -n]) c.fillRect((i + (r % 2) / 2) * w + o + 2, r * h + 2.5, w - 4, h - 5);
       }
   })],
   // red courses and patterned yellow ones, in their own colours
