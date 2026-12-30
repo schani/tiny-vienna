@@ -87,7 +87,7 @@ export const Og7 = house({
       for (const [i, x] of X7a.entries()) strip7(q, x, i === 0 || i === 9); top7(q, L); inside7(q, X7a); plinth7(q, 0, L, H7a); veil(q, X7a, V7, 4);
       for (const [s, x, w] of [['CAFÉ', 7.2, 3.2], ['MUSEUM', 17.0, 6.0], ['CAFÉ', 26.6, 3.0]] as Array<[string, number, number]>) letters(q, BRS, s, x, 4.22, 0.7, 0.03, w, 0.09, true); q.box('#cfc7b2', 0, L, 4.78, 4.92, 0, 0.2, true); q.box('lamp#ffcf7a', 0.2, L - 0.2, 4.72, 4.77, 0.06, 0.12, true); for (const i of [2, 5, 7]) q.box('metal#a7a59d', X7a[i] + 0.12, X7a[i] + 0.62, 10.9, 11.3, -0.05, 0.22, true); pipe(q, 0.1, 20.2, 'metal#8a8574');
     } },
-    { edges: [1], L: 2.7, x: [1.35], holes: [{ x: 1.35, w: 1.5, lo: -1, hi: 3.3, as: 'glazed', kind: 'cafe', m: F7, ring: 0, cols: 2, deep: 0.4 }], draw: (q, L) => {
+    { edges: [1], L: 2.7, x: [1.35], rise: [[0, 21, 1.22, 21.78, 'metal#7c8081'], [1.22, 21.78, 2.7, 21, 'metal#7c8081']], holes: [{ x: 1.35, w: 1.5, lo: -1, hi: 3.3, as: 'glazed', kind: 'cafe', m: F7, ring: 0, cols: 2, deep: 0.4 }], draw: (q, L) => {
       strip7(q, 1.35, false); top7(q, L); for (const s of [-1, 1]) q.box(F7, 1.35 + s * 0.82 - 0.07, 1.35 + s * 0.82 + 0.07, 0, 3.3, 0, 0.07); q.box(F7, 0.44, 2.26, 3.3, 3.42, 0, 0.12, true); q.box('stone#9c948c', 0.45, 2.25, -0.3, 0.15, 0, 0.62, true); for (const x of [0.24, 2.46]) { q.box(RED, x - 0.17, x + 0.17, 1.35, 2.75, 0, 0.05, true); upright(q, x + 0.06, 1.5, 0.052, (p) => letters(p, '#e4ddd0', 'CAFÉ', 0.55, 0, 0.16, 0, 1.1, 0.006, true)); } letters(q, BRS, 'CAFÉ', 1.35, 4.2, 0.42, 0.03, 1.9, 0.07, true); q.box('#cfc7b2', 0, L, 4.78, 4.92, 0, 0.2, true); q.box('#24467a', 0.1, 0.62, 4.98, 5.15, 0, 0.03, true);
     } },
     { edges: [2], L: 29.8, x: X7b, holes: H7b, draw: (q, L) => {
