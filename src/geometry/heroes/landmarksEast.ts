@@ -9,7 +9,7 @@ import { litSkins, meshes, type Part } from './iconicKit';
 import { buildJesuitenkirche } from './jesuitenkirche';
 import { buildKuenstlerhaus } from './kuenstlerhaus';
 import { buildNeueAula } from './neueAula';
-import { buildPalaisCoburg } from './palaisCoburg';
+import { buildPalaisCoburg, coburgLawn } from './palaisCoburg';
 import { buildPalaisLudwigViktor } from './palaisLudwigViktor';
 import { buildRonacher } from './ronacher';
 
@@ -38,6 +38,11 @@ export function buildLandmarksEast(data: CityData, only?: string): HeroModuleRes
   for (const [name, build] of BUILDINGS) if (!only || name === only) root.add(...(name === 'Imperial' ? meshes(build(), data) : backs(meshes(build(), data), name === 'Neue Aula' ? 0.12 : undefined)));
   // its bastion wall runs along a street that falls away, up to 20 m from the palace
   if (only === 'Palais Coburg') for (const m of root.children) m.userData.of = [490, 27];
+  if (!only || only === 'Palais Coburg') for (const m of meshes(coburgLawn(), data)) {
+    // of no building: it goes up and down with the ground
+    m.geometry.setAttribute('aBld', new THREE.BufferAttribute(new Uint16Array(m.geometry.getAttribute('position').count), 1));
+    root.add(m);
+  }
   if (!only || only === 'Ronacher') root.add(...backs(meshes(buildRonacher(), data, RONACHER[0]), 0.12));
   const names = new Set(BUILDINGS.map(([name]) => name));
   return { group: root, emissiveMaterials: litSkins(), skipIds: RONACHER, skipPredicate: (b) => names.has(b.name) || b.name === 'Ronacher' || terrace(b) };

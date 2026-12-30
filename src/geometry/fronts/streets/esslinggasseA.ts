@@ -88,7 +88,7 @@ const no9 = base([{ ...G9, a: 0, b: L9, split: 1.2, holes: X9.flatMap((x, i): Ho
   q.box('metal#8a8d8c', 0.02, 0.1, -0.4, 10.2, 0, 0.09);
 });
 const N9: FrontPlan = {
-  house: 'context-2303', photos: ['commons:Esslinggasse 12.JPG', 'commons:Esslinggasse 08.JPG'], shop: -1, open: true, top: 25.25, wall: W9.wall, trim: W9.trim, sashes: W9.white,
+  house: 'context-2303', photos: ['commons:Esslinggasse 12.JPG', 'commons:Esslinggasse 08.JPG'], shop: -1, open: true, top: 25.25, reveal: 0.2, wall: W9.wall, trim: W9.trim, sashes: W9.white,
   lines: [{ edges: [10], at: share(X9, L9) }],
   rows: [none, { ...flat, y: [3.86, 7.0], lo: 3.98, hi: 5.92, w: 1.42, sash: [3, 3], wall: W9.grey, sashes: W9.red }, { ...flat, y: [7.0, 11.0], lo: 7.68, hi: 9.42, w: 1.12, sash: two, wall: W9.grey, sashes: W9.red }, { ...flat, y: [11.0, 15.0], lo: 11.47, hi: 13.92, w: 1.18, sash: two }, { ...flat, y: [15.0, 19.6], lo: 15.89, hi: 18.12, w: 1.18, sash: two }, { ...flat, y: [19.6, 25.25], lo: 19.87, hi: 21.84, w: 1.08, sash: two }],
   members: [...placed(S, [['No9', 0]]), { is: 'belt', y: [10.96, 11.04], d: 0.05 }, { is: 'belt', y: [19.56, 19.68], d: 0.06 }, { is: 'belt', y: [22.2, 22.25], d: 0.025 }, { is: 'cornice', y: [23.6, 25.25], d: 0.92, under: 'none' }],

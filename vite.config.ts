@@ -1,7 +1,10 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFile, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { defineConfig } from 'vite';
+import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
+import { defineConfig, type Plugin } from 'vite';
 
 /** Changes with everything the city is built from: what browsers keep of it is then built anew, see src/geometry/store.ts. */
 function build(): string {
@@ -18,8 +21,31 @@ function build(): string {
   return hash.digest('hex').slice(0, 12);
 }
 
+/** The fine shapes of the statues are published compressed: a fifth less room on the server, the same way over the line. src/geometry/statues.ts unpacks them. */
+function packStatues(): Plugin {
+  let out = '';
+  return {
+    name: 'pack-statues',
+    apply: 'build',
+    configResolved(c) { out = c.build.outDir; },
+    async closeBundle() {
+      const dir = join(out, 'data/statues');
+      if (!existsSync(dir)) return;
+      const files = readdirSync(dir).filter((f) => f.endsWith('.bin'));
+      const next = async (): Promise<void> => {
+        for (let f; (f = files.pop()); ) {
+          await writeFile(join(dir, `${f}.gz`), await promisify(gzip)(await readFile(join(dir, f)), { level: 9 }));
+          await unlink(join(dir, f));
+        }
+      };
+      await Promise.all([next(), next(), next(), next()]);
+    },
+  };
+}
+
 export default defineConfig(({ command }) => ({
   base: './',
+  plugins: [packStatues()],
   // none while developing: a worker would bring back the shapes of yesterday's code
   define: { __BUILD__: JSON.stringify(command === 'build' ? build() : '') },
   // workers load the landmarks one by one

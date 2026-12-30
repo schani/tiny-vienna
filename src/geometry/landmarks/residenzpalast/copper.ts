@@ -1,5 +1,6 @@
 import type { Pt2 } from '../../../types';
 import { Part, type V3 } from '../../heroes/iconicKit';
+import { cone } from '../../heroes/palaceKit';
 import { shrub } from '../../heroes/palaceKit';
 import { hash, stamp } from '../palais-ephrussi/kit';
 import { extrude, faces, pyramid } from '../sonder/kit';
@@ -108,7 +109,7 @@ export function hedge(p: Part, a: Pt2, b: Pt2, y: number, step = 1.3, seed = 1):
       const h = 0.28 + k * 0.42;
       const m = ['#3f5a35', '#55703f', '#6d7a45', '#33502f'][Math.floor(k * 3.99)];
       // clipped cones between loose bushes
-      if (k > 0.72) q.lathe(m, [[0.28, y], [0.34, y + 0.25], [0.2, y + h * 1.8], [0, y + h * 2.5]], x, 0, 9);
+      if (k > 0.72) cone(q, m, [x, y, 0], 0.34, h * 2.5);
       else shrub(q, m, [x, y + h * 0.7, 0], [h * 0.95, h, h * 0.8]);
     }
   });

@@ -2162,7 +2162,7 @@ export function buildBuildings(
       const planned = new Set(plan?.lines.flatMap((l) => l.edges.map(toRing)));
       const hollow = plan?.open && plan.bare ? new Set(plan.bare.flatMap((o) => (typeof o === 'number' ? [toRing(o)] : []))) : undefined;
       const behind = outline.map((edge, e) => (planned.has(e) ? { ...edge, spans: edge.spans.filter((s) => Math.min(s.ya, s.yb) > plan!.top + 0.5 && Math.max(s.ya, s.yb) < (plan!.clear ?? Infinity)) } : edge));
-      if (plan) fronts.push({ part: drawFront(plan, outer, toRing), index: idx });
+      if (plan) fronts.push({ part: drawFront(plan, outer, toRing, facade?.kind), index: idx });
       outer.forEach((p1, e) => {
         const p2 = outer[(e + 1) % nRing];
         const edge = outline[e];

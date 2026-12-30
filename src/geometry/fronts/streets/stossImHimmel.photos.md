@@ -15,3 +15,7 @@ Nothing of these pictures is in the app: they were looked at, and the fronts wer
 | [Wien 01 Stoß im Himmel 03 a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Sto%C3%9F_im_Himmel_03_a.jpg) | Peter Gugerell | CC0 |
 | [Wien 01 Stoß im Himmel a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Sto%C3%9F_im_Himmel_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Stoß im Himmel b.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Sto%C3%9F_im_Himmel_b.jpg) | Gugerell | CC0 |
+
+## Inferred, not seen
+
+- Stoß im Himmel 3: the whole side to the Salvatorgasse.

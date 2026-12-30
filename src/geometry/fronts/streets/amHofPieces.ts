@@ -1,4 +1,5 @@
 import { type Mat, Part } from '../../heroes/iconicKit';
+import { cone } from '../../heroes/palaceKit';
 import { festoon, leaf, mask, palmette, stroke } from '../../heroes/ringOrnament';
 import { stamp } from '../../landmarks/palais-ephrussi/kit';
 import { type Bay, bayPath, curl, type Draw, IRON, type Pt, sprig } from './laneKit';
@@ -93,7 +94,7 @@ export const gableDormer = (y: number, front: number, deep: number, wall: Mat, t
 };
 /** heavy stone frame of the glass door between two pots with small trees; number over it */
 export const kattusDoor = (half: number, hi: number, m: Mat): Draw => (p, { x0: x }) => {
-  for (const s of [-1, 1]) { p.box(m, x + s * (half + 0.27) - 0.27, x + s * (half + 0.27) + 0.27, 0, hi, 0, 0.16); p.lathe('#8f8b82', [[0.17, 0], [0.22, 0.25], [0.27, 0.5], [0.22, 0.52], [0, 0.46]], x + s * (half + 0.75), 0.5, 9); p.curve(() => p.lathe('#4c5b38', [[0.05, 0.46], [0.2, 0.62], [0.17, 0.95], [0.09, 1.3], [0, 1.6]], x + s * (half + 0.75), 0.5, 7)); }
+  for (const s of [-1, 1]) { p.box(m, x + s * (half + 0.27) - 0.27, x + s * (half + 0.27) + 0.27, 0, hi, 0, 0.16); p.lathe('#8f8b82', [[0.17, 0], [0.22, 0.25], [0.27, 0.5], [0.22, 0.52], [0, 0.46]], x + s * (half + 0.75), 0.5, 9); cone(p, '#4c5b38', [x + s * (half + 0.75), 0.46, 0.5], 0.21, 1.14); }
   p.box(m, x - half - 0.54, x + half + 0.54, hi, hi + 0.62, 0, 0.16); p.box(m, x - half - 0.66, x + half + 0.66, hi + 0.62, hi + 0.76, 0, 0.3, true);
   p.box('#3f5f94', x - 0.13, x + 0.13, hi + 0.2, hi + 0.42, 0.16, 0.18); p.text('#e8e8e4', '8', x, hi + 0.24, 0.14, 0.182, 0.004); p.box('#b9b9b4', x + half + 0.2, x + half + 0.36, 1.2, 1.62, 0.16, 0.19);
   // the door itself: metal frame, a sheet between two panes

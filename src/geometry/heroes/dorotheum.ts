@@ -51,6 +51,45 @@ function rows(p: Part, len: number, wins: Win[], z = 0) {
 }
 
 /** wing: every other axis has the wide crested window over a stretch of balustrade */
+/** lit case beside the windows with the bill of the next auction */
+function notice(p: Part, x: number, k: number) {
+  const z = 0.202, [head, day, paper, ink] = ([['ALTE MEISTER', '24. APRIL', '#e9e2d0', '#3a2f28'], ['JUWELEN', '7. MAI', '#23304a', '#e8dfc8'], ['JUGENDSTIL', '19. MAI', '#dfe3d6', '#2f4a3c'], ['SILBER', '3. JUNI', '#6d2327', '#ece2cf']] as const)[k % 4];
+  p.box('#1d1f20', x - 0.62, x + 0.62, 0.95, 2.25, 0.12, 0.2);
+  for (const [a, b, c, d] of [[-0.62, -0.53, 0.95, 2.25], [0.53, 0.62, 0.95, 2.25], [-0.53, 0.53, 0.95, 1.03], [-0.53, 0.53, 2.18, 2.25]]) p.box('#26292a', x + a, x + b, c, d, 0.2, 0.245);
+  p.text('#d9b56a', 'DOROTHEUM', x, 2.03, 0.085, z, 0);
+  p.flat('hall#cfc9bc', x - 0.5, x + 0.5, 1.05, 1.98, z);
+  p.flat(`hall${paper}`, x - 0.44, x + 0.44, 1.08, 1.95, z + 0.003);
+  const at = (m: string, pts: Pt2[], out = 0.006) => p.prism(m, pts.map(([u, v]): Pt2 => [x + u, 1.62 + v]), z + out - 0.001, z + out);
+  const ring = (rx: number, ry: number, n = 28, v = 0): Pt2[] => Array.from({ length: n }, (_, i): Pt2 => [rx * Math.cos((i / n) * Math.PI * 2), v + ry * Math.sin((i / n) * Math.PI * 2)]);
+  if (k % 4 === 0) {
+    // a landscape in a gilt frame
+    at('hall#a8853f', [[-0.36, -0.25], [0.36, -0.25], [0.36, 0.25], [-0.36, 0.25]]);
+    at('hall#9fb0b4', [[-0.31, -0.2], [0.31, -0.2], [0.31, 0.2], [-0.31, 0.2]], 0.008);
+    at('hall#d9c69c', [[-0.31, -0.03], [0.31, -0.05], [0.31, 0.05], [0.1, 0.08], [-0.31, 0.06]], 0.009);
+    at('hall#5d6a47', [[-0.31, -0.2], [0.31, -0.2], [0.31, -0.02], [0.14, -0.06], [-0.05, 0], [-0.31, -0.04]], 0.01);
+    at('hall#4a3a28', [[-0.225, -0.09], [-0.195, -0.09], [-0.2, 0.02], [-0.22, 0.02]], 0.011);
+    at('hall#3c4a2f', [[-0.27, 0.01], [-0.15, 0], [-0.1, 0.06], [-0.13, 0.14], [-0.21, 0.165], [-0.29, 0.1]], 0.012);
+  } else if (k % 4 === 1) {
+    // a ring with a cut stone
+    at('hall#d8b45e', ring(0.16, 0.16, 36, -0.08));
+    at(`hall${paper}`, ring(0.128, 0.128, 36, -0.08), 0.008);
+    at('hall#c9dbe2', [[0, 0.04], [0.11, 0.15], [0.07, 0.2], [-0.07, 0.2], [-0.11, 0.15]], 0.01);
+    at('hall#eef5f6', [[0, 0.04], [0.045, 0.15], [-0.045, 0.15]], 0.011);
+    at('hall#9fb8c4', [[0, 0.04], [0.11, 0.15], [0.045, 0.15]], 0.011);
+  } else {
+    // a vase, a coffee pot
+    const half: Pt2[] = k % 4 === 2 ? [[0.07, -0.25], [0.075, -0.23], [0.045, -0.2], [0.09, -0.1], [0.13, 0.02], [0.11, 0.11], [0.05, 0.17], [0.045, 0.22], [0.08, 0.25]] : [[0.1, -0.25], [0.1, -0.23], [0.08, -0.21], [0.13, -0.12], [0.14, -0.02], [0.1, 0.09], [0.085, 0.16], [0.09, 0.17], [0.03, 0.22], [0.02, 0.25]];
+    for (let i = 0; i + 1 < half.length; i++) {
+      const [[a, b], [c, d]] = [half[i], half[i + 1]], band = (from: number, to: number): Pt2[] => [[a * from, b], [a * to, b], [c * to, d], [c * from, d]];
+      at(k % 4 === 2 ? 'hall#3f7a72' : 'hall#c3c6c8', band(-1, 1));
+      at(k % 4 === 2 ? 'hall#6da591' : 'hall#e9ebec', band(0.45, 0.72), 0.008);
+    }
+    if (k % 4 === 3) at('hall#b1b5b8', [[-0.11, -0.06], [-0.25, 0.12], [-0.21, 0.13], [-0.1, 0.02]]);
+  }
+  p.text(`hall${ink}`, head, x, 1.24, 0.075, z + 0.004, 0);
+  p.text(`hall${ink}`, day, x, 1.13, 0.055, z + 0.004, 0);
+}
+
 function wing(p: Part, len: number, n: number, first: number) {
   const step = len / n;
   const xs = Array.from({ length: n }, (_, i) => (i + 0.5) * step);
@@ -67,8 +106,7 @@ function wing(p: Part, len: number, n: number, first: number) {
     for (let i = 1; i < 7; i++) p.box(IRON, w.x - 0.67 + i * 0.19, w.x - 0.64 + i * 0.19, w.lo, w.hi, -0.1, -0.07);
   });
   for (let i = 1; i < n; i += 2) {
-    p.box('#1d1f20', i * step - 0.62, i * step + 0.62, 0.95, 2.25, 0.12, 0.2);
-    p.box('glow#e4cfa2', i * step - 0.5, i * step + 0.5, 1.05, 1.95, 0.2, 0.22);
+    notice(p, i * step, (i >> 1) + first);
   }
   ground.forEach((w) => {
     p.pane(w, -0.33, FRAME, 2, 0, 0.1, '#5d696d');

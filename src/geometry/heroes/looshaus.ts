@@ -1,6 +1,6 @@
 import type { BuildingRecord, Pt2 } from '../../types';
 import { offset, Part, type V3, type Win } from './iconicKit';
-import { volute } from './palaceKit';
+import { shrub, volute } from './palaceKit';
 
 /**
  * Looshaus, Michaelerplatz 3 (Adolf Loos, 1911).
@@ -27,7 +27,7 @@ const along = (a: Pt2, b: Pt2, s: number, d = 0): Pt2 => {
 
 function flowers(p: Part, x: number, y: number) {
   p.box(BRONZE, x - 1.12, x + 1.12, y - 0.42, y - 0.12, 0, 0.42);
-  p.box('#3f6233', x - 1.2, x + 1.2, y - 0.14, y + 0.1, 0.02, 0.5);
+  for (let i = 0; i < 7; i++) shrub(p, '#3f6233', [x - 1.05 + i * 0.35, y - 0.03, 0.26], [0.25, 0.17, 0.25]);
   for (let i = 0; i < 9; i++) p.box(i % 3 ? '#a8433a' : '#c0605a', x - 1.12 + i * 0.26, x - 1 + i * 0.26, y + (i % 2) * 0.05, y + 0.12 + (i % 2) * 0.05, 0.2, 0.53);
 }
 

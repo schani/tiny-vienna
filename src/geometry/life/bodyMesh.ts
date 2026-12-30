@@ -526,6 +526,10 @@ export function peopleFrom(eye: THREE.Vector3 | null): void {
   for (const b of bodies) b.sort(eye);
 }
 
+/** so many times farther off do they seem */
+const CROWDED = 1.8;
+/** and beyond so many metres all of them are the plain figure, drawn in one go; scarf, hat and mug go sooner as well */
+const CROWD_OFF = 32, CROWD_THINGS = 0.6;
 /** worn only by the plain figures */
 const PLAIN = wears(WEAR.VEIL, WEAR.GOWN);
 /** worn with a suit */
@@ -586,8 +590,8 @@ export class BodyMesh {
   private readonly moved: number[] = [];
   private readonly changed: number[] = [];
 
-  /** `real`: whose place real people take close up */
-  constructor(shapes: Shapes, readonly capacity: number, name: string, private readonly kind?: Kind, private readonly real?: BodyKind) {
+  /** `real`: whose place real people take close up; `crowded`: so many in one place that on the map the small shape has to do for them */
+  constructor(shapes: Shapes, readonly capacity: number, name: string, private readonly kind?: Kind, private readonly real?: BodyKind, private readonly crowded = false) {
     this.p = new Float32Array(capacity * POSE);
     this.look = new Uint32Array(capacity * 8);
     this.drawn = new Int32Array(capacity).fill(-1);
@@ -598,9 +602,10 @@ export class BodyMesh {
     this.whole = [shapes.near, shapes.mid, shapes.far];
     this.plain = real ? this.whole.map(plainOf) : this.whole;
     this.shapes = this.plain.map((g) => BodyMesh.dressed(g, this.poses, this.looks));
-    this.mesh = this.drawnAs(this.shapes[lifeView.lod], name);
+    const shown = (lod: 0 | 1 | 2) => this.shapes[crowded && lod ? 2 : lod];
+    this.mesh = this.drawnAs(shown(lifeView.lod), name);
     bodies.push(this);
-    onLifeView((lod) => (this.mesh.geometry = this.shapes[lod]));
+    onLifeView((lod) => (this.mesh.geometry = shown(lod)));
   }
 
   private static dressed(g: THREE.BufferGeometry, poses: THREE.InstancedInterleavedBuffer, looks: THREE.InstancedInterleavedBuffer): THREE.InstancedBufferGeometry {
@@ -715,7 +720,8 @@ export class BodyMesh {
       const d = Math.hypot(p[o] - eye.x, p[o + 2] - eye.z), step = d < STEPS_OFF[0] ? 0 : d < STEPS_OFF[1] ? 1 : 2;
       // from within somebody one would see their inside
       if (d < 0.8 && Math.abs(p[o + 1] - eye.y + 1.2) < 1.5) continue;
-      const fine = real ? REAL_OFF.findIndex((far) => d < far) : -1, who = fine < 0 ? 0 : look[l + 2] >>> 24;
+      // where they stand one before the other the next shape does a little sooner
+      const dense = this.crowded ? d * CROWDED : d, seen = this.crowded ? CROWD_THINGS : 1, fine = real && !(this.crowded && d > CROWD_OFF) ? REAL_OFF.findIndex((far) => dense < far) : -1, who = fine < 0 ? 0 : look[l + 2] >>> 24;
       if (!who || !isHere(who)) {
         // whoever is still on the way needs no fine stand-in
         BodyMesh.copy(groups[who ? Math.max(1, step) : step], p, o, look, l, look[l + 7]);
@@ -727,10 +733,10 @@ export class BodyMesh {
         if (g) BodyMesh.copy(g, p, o, look, l, ((1 << thing) | 1) >>> 0);
       }
       for (const [bit, thing, until] of WOOL) {
-        const g = look[l + 7] >>> bit & 1 && d < until ? this.holding(thing, d < 5 ? 0 : d < 16 ? 1 : 2) : null;
+        const g = look[l + 7] >>> bit & 1 && d < until * seen ? this.holding(thing, d < 5 ? 0 : d < 16 ? 1 : 2) : null;
         if (g) BodyMesh.copy(g, p, o, look, l, 1);
       }
-      const mug = look[l + 3] >>> 26 && this.holding(MUG, d < 4 ? 0 : d < 14 ? 1 : 2);
+      const mug = look[l + 3] >>> 26 && d < 60 * seen && this.holding(MUG, d < 4 ? 0 : d < 14 ? 1 : 2);
       if (mug) BodyMesh.copy(mug, p, o, look, l, 1);
     }
     for (const g of groups) {

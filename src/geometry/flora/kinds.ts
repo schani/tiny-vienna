@@ -76,7 +76,7 @@ export function kindsOf(trees: TreeRecord[], luck: (t: TreeRecord) => number): K
   }
   const OFTEN = ['acer', 'acer', 'tilia', 'tilia', 'celtis', 'aesculus', 'platanus', 'sophora', 'prunus', 'fraxinus'];
   return trees.map((t) => {
-    if (t.y !== undefined) return CLIPPED;
+    if (t.y !== undefined && !t.s) return CLIPPED;
     const name = known(t.s);
     if (name) return KINDS[name];
     if (t.conifer) return luck(t) < 0.5 ? KINDS.pinus : KINDS.taxus;
