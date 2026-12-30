@@ -60,12 +60,12 @@ const corner = (q: Part, L: number): void => {
 export const Bib28 = house({
   key: 'bib28', house: 'context-2927', photos: ['commons:Franz-Josefs-Kai 5, Wien.jpg', 'commons:Biberstraße 31.JPG'], top: 25.6, foot: -0.9, wall: W, trim: S, base: G, sashes: D,
   sides: [
-    { edges: [1], L: B.L, x: [], draw: (q) => { side(q, B, 3); door(q, 11.1, 1.35, '28'); q.box('#24305c', 0.05, 0.6, 3.75, 4.02, 0.13, 0.17); letters(q, '#e8e8e4', '1. Biberstraße', 0.325, 3.885, 0.09, 0.172, 0.5, 0.004, true); pipe(q, B.L - 0.12, 25.1, '#d8d5ca'); } },
-    { edges: [0], L: 4.13, x: [], draw: corner },
     { edges: [11], L: A.L, x: [], draw: (q) => {
       side(q, A, 1); door(q, 6.5, 1.15, '5'); q.box('#24305c', 14.55, 15.3, 3.75, 4.02, 0.06, 0.1); letters(q, '#e8e8e4', '1. Franz-Josefs-Kai', 14.925, 3.885, 0.095, 0.102, 0.68, 0.004, true); pipe(q, 0.12, 25.1, '#d8d5ca');
       for (const [y, w] of [[17.75, 1.35], [9.35, 1.2]]) { q.box(S, 7.92 - w, 7.92 + w, y - 0.16, y, 0, 0.95, true); for (const s of [-1, 1]) bracket(q, S, 7.92 + s * (w - 0.3), y - 0.75, y - 0.16, 0, 0.75, 0.2); for (const [u, v] of [[[7.92 - w + 0.05, 0], [7.92 - w + 0.05, 0.9]], [[7.92 - w + 0.05, 0.9], [7.92 + w - 0.05, 0.9]], [[7.92 + w - 0.05, 0.9], [7.92 + w - 0.05, 0]]] as Array<[[number, number], [number, number]]>) q.on(u, v, (g, l) => trellis(g, 0, l, y, 1.0, 0, IRON)); }
     } },
+    { edges: [0], L: 4.13, x: [], draw: corner },
+    { edges: [1], L: B.L, x: [], draw: (q) => { side(q, B, 3); door(q, 11.1, 1.35, '28'); q.box('#24305c', 0.05, 0.6, 3.75, 4.02, 0.13, 0.17); letters(q, '#e8e8e4', '1. Biberstraße', 0.325, 3.885, 0.09, 0.172, 0.5, 0.004, true); pipe(q, B.L - 0.12, 25.1, '#d8d5ca'); } },
   ],
   rows: [], members: [],
 });
