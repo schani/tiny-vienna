@@ -9,6 +9,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Acredia Versicherung AG.jpg](https://commons.wikimedia.org/wiki/File:Acredia_Versicherung_AG.jpg) | VorarlbergerinWien | CC BY-SA 4.0 |
 | [Akademisches Gymnasium (10448) stitch IMG 6713 - IMG 6714 fused.jpg](https://commons.wikimedia.org/wiki/File:Akademisches_Gymnasium_(10448)_stitch_IMG_6713_-_IMG_6714_fused.jpg) | Tokfo | CC0 |
 | [Akademisches Gymnasium.jpg](https://commons.wikimedia.org/wiki/File:Akademisches_Gymnasium.jpg) | Vera Le Bail | CC BY-SA 3.0 |
+| [An der Hülben 04.JPG](https://commons.wikimedia.org/wiki/File:An_der_H%C3%BClben_04.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Beethovenplatz 1.jpg](https://commons.wikimedia.org/wiki/File:Beethovenplatz_1.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Beethovenplatz 14.JPG](https://commons.wikimedia.org/wiki/File:Beethovenplatz_14.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Beethovenplatz 3 Palais Gutmann.JPG](https://commons.wikimedia.org/wiki/File:Beethovenplatz_3_Palais_Gutmann.JPG) | Thomas Ledl | CC BY-SA 3.0 at |
@@ -59,6 +60,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Liebenberggasse7.jpg](https://commons.wikimedia.org/wiki/File:Liebenberggasse7.jpg) | Clemens | CC BY-SA 3.0 at |
 | [Lothringerstr3.jpg](https://commons.wikimedia.org/wiki/File:Lothringerstr3.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Lothringerstraße 5.jpg](https://commons.wikimedia.org/wiki/File:Lothringerstra%C3%9Fe_5.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
+| [Miethaus 20157 in A-1010 Wien.jpg](https://commons.wikimedia.org/wiki/File:Miethaus_20157_in_A-1010_Wien.jpg) | Robert Heilinger | CC BY-SA 4.0 |
 | [Palais Gomperz Sep 2006 005.jpg](https://commons.wikimedia.org/wiki/File:Palais_Gomperz_Sep_2006_005.jpg) | Gryffindor | CC BY 2.5 |
 | [Palais Gutmann-Beethovenpl 3.JPG](https://commons.wikimedia.org/wiki/File:Palais_Gutmann-Beethovenpl_3.JPG) | Erich Schmid | CC BY-SA 3.0 |
 | [Palais Helfert Vienna April 2007 001.jpg](https://commons.wikimedia.org/wiki/File:Palais_Helfert_Vienna_April_2007_001.jpg) | Gryffindor | CC BY-SA 3.0 |
@@ -98,6 +100,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Stubenring22.JPG](https://commons.wikimedia.org/wiki/File:Stubenring22.JPG) | Clemens Mosch | CC BY-SA 4.0 |
 | [Volksschule Stubenbastei .jpg](https://commons.wikimedia.org/wiki/File:Volksschule_Stubenbastei_.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
 | [Wien - Akademisches Gymnasium (2).JPG](https://commons.wikimedia.org/wiki/File:Wien_-_Akademisches_Gymnasium_(2).JPG) | C.Stadler/Bwag | CC BY-SA 4.0 |
+| [Wien 01 An der Hülben a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_An_der_H%C3%BClben_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Christinengasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Christinengasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Fichtegasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Fichtegasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Hegelgasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Hegelgasse_a.jpg) | Gugerell | CC0 |
@@ -111,6 +114,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Wien 01 Pestalozzigasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Pestalozzigasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Rosenbursenstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Rosenbursenstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Schwarzenbergstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Schwarzenbergstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Seilerstätte a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Seilerst%C3%A4tte_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Stubenbastei a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Stubenbastei_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Stubenring a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Stubenring_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Walfischgasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Walfischgasse_a.jpg) | Gugerell | CC0 |
@@ -144,6 +148,8 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [KartaView 2476099993](https://kartaview.org/details/10060617/475) | contributor of sequence 10060617 | CC BY-SA 4.0 |
 | [KartaView 2476824345](https://kartaview.org/details/10061865/265) | contributor of sequence 10061865 | CC BY-SA 4.0 |
 | [KartaView 2476824761](https://kartaview.org/details/10061865/290) | contributor of sequence 10061865 | CC BY-SA 4.0 |
+| [KartaView 2476825497](https://kartaview.org/details/10061865/336) | contributor of sequence 10061865 | CC BY-SA 4.0 |
+| [KartaView 2476825865](https://kartaview.org/details/10061865/359) | contributor of sequence 10061865 | CC BY-SA 4.0 |
 | [KartaView 2479039801](https://kartaview.org/details/10065481/23) | contributor of sequence 10065481 | CC BY-SA 4.0 |
 | [KartaView 2479040313](https://kartaview.org/details/10065481/59) | contributor of sequence 10065481 | CC BY-SA 4.0 |
 | [KartaView 2479042345](https://kartaview.org/details/10065481/185) | contributor of sequence 10065481 | CC BY-SA 4.0 |
