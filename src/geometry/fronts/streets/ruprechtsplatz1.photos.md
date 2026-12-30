@@ -4,7 +4,6 @@ The corner house Ruprechtsplatz 1 with Salzgasse 7 and the red wall at the end o
 
 | Photograph | By | Licence |
 | --- | --- | --- |
-| [Wien 20150821 160737.jpg](https://commons.wikimedia.org/wiki/File:Wien_20150821_160737.jpg) | eugrus | CC BY-SA 3.0 |
 | [Am Rand des Bermudadreiecks - panoramio.jpg](https://commons.wikimedia.org/wiki/File:Am_Rand_des_Bermudadreiecks_-_panoramio.jpg) | Schölla Schwarz | CC BY 3.0 |
 | [Judenviertel Wien.JPG](https://commons.wikimedia.org/wiki/File:Judenviertel_Wien.JPG) | KF at English Wikipedia | Public domain |
 | [Wien 01 Ruprechtsplatz b.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Ruprechtsplatz_b.jpg) | Gugerell | CC0 |
