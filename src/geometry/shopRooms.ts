@@ -1,5 +1,6 @@
 import { SHOP_FOLK, shopFolk } from './shopFolk';
 import * as THREE from 'three';
+import { roomView, roomy, SEEN } from '../render/rooms';
 import { note } from '../render/recipes';
 
 /**
@@ -1294,7 +1295,20 @@ vec3 sSee( vec3 from, vec3 way, float px, float off, float power ) {
 
 const PANE = /* glsl */ `
 vec2 pane = vPane, size = vRoom.xy;
-vec3 toEye = ( isOrthographic ? vec3( 0.0, 0.0, 1.0 ) : normalize( vViewPosition ) ) * mat3( viewMatrix );
+float px = max( fwidth( pane.x ), fwidth( pane.y ) ), slack = fwidth( gl_FragCoord.z ) + 1e-6;
+// from here to the eye; in the picture of the rooms from the dot of the frame that is meant, half a dot aside of the middle of this one
+vec3 vEye = vViewPosition;
+bool making = uSeenAs.x == 1.0;
+if ( making ) {
+  px = max( 0.5 * abs( dFdx( pane.x ) ) + abs( dFdy( pane.x ) ), 0.5 * abs( dFdx( pane.y ) ) + abs( dFdy( pane.y ) ) );
+  vec3 face = mat3( viewMatrix ) * vOut;
+  vec3 to = vEye + vec3( ( ( int( gl_FragCoord.y ) & 1 ) == 0 ? 0.5 : - 0.5 ) * uSeenAs.y * vEye.z, 0.0, 0.0 );
+  to *= dot( vEye, face ) / max( 1e-4, dot( to, face ) );
+  vec3 by = ( vEye - to ) * mat3( viewMatrix );
+  pane += vec2( dot( by, vec3( vOut.z, 0.0, - vOut.x ) ), by.y );
+  vEye = to;
+}
+vec3 toEye = ( isOrthographic ? vec3( 0.0, 0.0, 1.0 ) : normalize( vEye ) ) * mat3( viewMatrix );
 float vFacing = max( dot( toEye, vOut ), 0.04 );
 {
   int code = int( vRoom.z + 0.5 );
@@ -1314,7 +1328,6 @@ if ( sGoods == 12 || sGoods == 15 || sGoods == 14 ) sBench = min( sBench, 0.3 );
 if ( sGoods <= 2 ) sBench = min( sBench, max( 0.1, vShop.x + size.y - 2.0 ) );
 sBox = vec3( vShop.y, max( 2.7, vShop.x + size.y + 0.25 + 0.7 * sB.z ), 4.2 + 4.5 * sB.w );
 if ( sCeil == 2 ) sBox.y = max( sBox.y, 3.5 );
-float px = max( fwidth( pane.x ), fwidth( pane.y ) );
 vec3 into = vec3( - dot( toEye, vec3( vOut.z, 0.0, - vOut.x ) ), - toEye.y, vFacing );
 vec3 seenAt = vec3( clamp( vRoom.w + pane.x, 0.03, sBox.x - 0.03 ), max( 0.004, vShop.x + pane.y ), 0.01 );
 float inner = min( min( pane.x, size.x - pane.x ), min( pane.y, size.y - pane.y ) );
@@ -1322,16 +1335,23 @@ float inner = min( min( pane.x, size.x - pane.x ), min( pane.y, size.y - pane.y 
 float rail = door ? 0.085 : 0.045;
 float bars = min( inner - rail, door ? pane.y - 0.24 : 9.0 );
 if ( door && size.y > 2.7 ) bars = min( bars, abs( pane.y - 2.25 ) - 0.035 );
-float open = clamp( bars / px + 0.5, 0.0, 1.0 );
+float open = clamp( bars / px + 0.5, 0.0, 1.0 ), mine = floor( fract( vShop.z * 97.31 ) * 2000.0 ) + 1.0;
 vec3 room = vec3( 0.0 );
-if ( open > 0.0 ) {
+bool follow = open > 0.0;
+if ( making ) follow = bars > - 3.0 * px && gl_FragCoord.z - slack <= texelFetch( uSeen, sDot(), 0 ).r;
+else if ( follow && uSeenAs.x == 2.0 ) {
+  vec4 seen = sSeen( mine );
+  room = seen.rgb;
+  follow = seen.w < 0.5;
+}
+if ( follow ) {
   // on the map a pane is a few dots: what is seen of the room is spread over it
-  float cone_ = isOrthographic ? px * 0.35 : px * vFacing / max( 0.4, length( vViewPosition ) );
+  float cone_ = isOrthographic ? px * 0.35 : px * vFacing / max( 0.4, length( vEye ) );
   // the lamps are set for the evening; by day the street is far brighter than they are
   float power = isOrthographic ? 0.3 + 0.45 * emissive.r : 0.23 + 0.44 * emissive.r;
   sOut = sRun.y > sRun.x + 0.1 ? vec4( sRun.x, vShop.x, sRun.y, vShop.x + size.y ) : vec4( 0.0, vShop.x, sBox.x, vShop.x + size.y );
   sDay = vec3( 0.0 ); sSun = vec3( 0.0, 1.0, 0.0 ); sSunLight = vec3( 0.0 );
-  vec3 at_ = cameraPosition + ( - vViewPosition ) * mat3( viewMatrix );
+  vec3 at_ = cameraPosition + ( - vEye ) * mat3( viewMatrix );
 #if NUM_HEMI_LIGHTS > 0
   sDay = 0.85 * RECIPROCAL_PI * gIndirect( at_, vOut, gOpenSky( at_ + vOut * 1.3 ), hemisphereLights[ 0 ].skyColor, hemisphereLights[ 0 ].groundColor );
 #endif
@@ -1340,8 +1360,9 @@ if ( open > 0.0 ) {
   sSun = vec3( dot( sunAt, vec3( vOut.z, 0.0, - vOut.x ) ), sunAt.y, - dot( sunAt, vOut ) );
   sSunLight = directionalLights[ 0 ].color * gCloud( at_.xz ) * 0.8 * RECIPROCAL_PI;
 #endif
-  room = sSee( seenAt, normalize( into ), isOrthographic ? max( cone_, 0.004 ) : cone_, isOrthographic ? 0.0 : length( vViewPosition ), power );
+  room = sSee( seenAt, normalize( into ), isOrthographic ? max( cone_, 0.004 ) : cone_, isOrthographic ? 0.0 : length( vEye ), power );
 }
+if ( making ) { gl_FragColor = vec4( room, follow ? mine : 0.0 ); return; }
 float sheen = isOrthographic ? 0.05 : 0.02;
 vec3 frameCol = vColor * ( inner < 0.012 ? 0.7 : 1.0 );
 if ( door ) {
@@ -1359,7 +1380,7 @@ export const roomMaterial = (): THREE.MeshStandardMaterial => furnished(new THRE
 /** Puts the shop behind the pane. */
 export function furnished(mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, shopFolk);
+    Object.assign(shader.uniforms, shopFolk, roomView);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec4 aRoom, aShop;
@@ -1372,12 +1393,13 @@ vShop = aShop;
 vPane = uv * aRoom.xy;
 vOut = normalize( vec3( normal.x, 0.0, normal.z ) );`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${ROOM}`)
+      .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${ROOM}${SEEN}`)
       .replace('#include <color_fragment>', PANE)
       // the glass is clean and mirrors the street and the sky, the frame is painted
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( 0.26, isOrthographic ? 0.3 : 0.06, open );')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance = lit;');
   };
+  roomy(mat);
   note(mat, 'rooms');
   mat.customProgramCacheKey = () => 'shop-room';
   return mat;
