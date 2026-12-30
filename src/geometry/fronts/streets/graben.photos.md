@@ -7,10 +7,14 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Busy Graben (Wien 2008) (10605893146).jpg](https://commons.wikimedia.org/wiki/File:Busy_Graben_(Wien_2008)_(10605893146).jpg) | Paul Arps from The Netherlands | CC BY 2.0 |
 | [E. Braun & Co. Am Graben 8 Spiegelgasse in Wien.JPG](https://commons.wikimedia.org/wiki/File:E._Braun_%26_Co._Am_Graben_8_Spiegelgasse_in_Wien.JPG) | the photographer named on the page | CC BY-SA 3.0 at |
 | [Generalihof 64121 in A-1010 Wien.jpg](https://commons.wikimedia.org/wiki/File:Generalihof_64121_in_A-1010_Wien.jpg) | Robert Heilinger | CC BY-SA 4.0 |
+| [Graben 10-IMG 2696.JPG](https://commons.wikimedia.org/wiki/File:Graben_10-IMG_2696.JPG) | PictureObelix | CC BY 3.0 |
 | [Graben 21 Wien.jpg](https://commons.wikimedia.org/wiki/File:Graben_21_Wien.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Graben 29A, Wien.jpg](https://commons.wikimedia.org/wiki/File:Graben_29A,_Wien.jpg) | GeoO | CC BY-SA 4.0 |
+| [Graben Knize.JPG](https://commons.wikimedia.org/wiki/File:Graben_Knize.JPG) | Thomas Ledl | CC BY-SA 4.0 |
 | [Graben Vienna Oct. 2006 001.jpg](https://commons.wikimedia.org/wiki/File:Graben_Vienna_Oct._2006_001.jpg) | Gryffindor | CC BY 2.5 |
 | [Haus Liebig mit Geschäft Meinl Graben 20 Naglergasse 1, Wien 1.JPG](https://commons.wikimedia.org/wiki/File:Haus_Liebig_mit_Gesch%C3%A4ft_Meinl_Graben_20_Naglergasse_1,_Wien_1.JPG) | the photographer named on the page | CC BY-SA 3.0 at |
+| [Knize - Graben, Vienna (5373866890).jpg](https://commons.wikimedia.org/wiki/File:Knize_-_Graben,_Vienna_(5373866890).jpg) | piotr iłowiecki from POLAND | CC BY-SA 2.0 |
+| [Knize2.JPG](https://commons.wikimedia.org/wiki/File:Knize2.JPG) | Gryffindor | CC BY-SA 3.0 |
 | [Palais Bartolotti-Partenfeld 2009 stitched.jpg](https://commons.wikimedia.org/wiki/File:Palais_Bartolotti-Partenfeld_2009_stitched.jpg) | Politikaner | CC BY-SA 3.0 |
 | [Trattnerhof-01.jpg](https://commons.wikimedia.org/wiki/File:Trattnerhof-01.jpg) | Priwo | Public domain |
 | [Wien, Graben 12-20160625-001.jpg](https://commons.wikimedia.org/wiki/File:Wien,_Graben_12-20160625-001.jpg) | Tilman2007 | CC BY-SA 4.0 |
