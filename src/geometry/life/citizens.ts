@@ -32,7 +32,7 @@ const HAT = 7;
  * The inside of a knitted hat for man, woman and child: how high its rim is over where the neck begins, and how far in front, half its width
  * and half its length; its height is the last. The rim goes up to the forehead by TILT.
  */
-export const HATS = { man: [0.152, 0.035, 0.098, 0.119, 0.145], woman: [0.1325, 0.0225, 0.095, 0.115, 0.136], child: [0.0925, 0.0175, 0.069, 0.087, 0.101] } as const;
+export const HATS = { man: [0.152, 0.035, 0.098, 0.119, 0.145], woman: [0.1325, 0.0225, 0.089, 0.109, 0.133], child: [0.0925, 0.0175, 0.069, 0.087, 0.101] } as const;
 export const TILT = 0.42;
 /** metres from somebody on foot up to which each fineness is drawn; beyond the last the plain figures take over */
 export const REAL_OFF = [7, 17, 42, 110];
@@ -145,7 +145,8 @@ const DRESSED = /* glsl */ `
     c = texture( uFolkHair, vec3( vSkin, vWho.z ) );
     // strands are thin: from afar less of each is enough
     if ( c.a < 0.42 ) discard;
-  } else c = texture( uFolkSkin, vec3( vSkin, vWho.x * 2.0 + vWho.y ) );
+  // one size finer than usual: in the small ones a face is a few squeezed blocks, all red spots
+  } else c = texture( uFolkSkin, vec3( vSkin, vWho.x * 2.0 + vWho.y ), -1.0 );
   if ( vDye.a > 0.0 ) {
     float l = dot( c.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) / vDye.a;
     c.rgb = mix( c.rgb * dot( vDye.rgb, vec3( 0.333 ) ) / vDye.a, vDye.rgb * clamp( l, 0.0, 2.6 ), 0.88 );
@@ -179,7 +180,7 @@ export function citizenLooks(bones: string, uNow: THREE.IUniform, shade: (name: 
         // hair looks out of the head on either side of a strip
         .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif ( vWho.y > 1.5 ) { normal *= faceDirection; nonPerturbedNormal = normal; }');
     };
-    m.customProgramCacheKey = () => 'tiny-wien-citizen-v2';
+    m.customProgramCacheKey = () => 'tiny-wien-citizen-v3';
     const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
     depth.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, own);
@@ -212,7 +213,7 @@ const ofKind: Record<string, number[]> = { man: [], woman: [], child: [] };
 /** bare shoulders or shorts, and short sleeves or a shirt alone */
 const BARE = ['Female_Adult_03', 'Male_Adult_01'], LIGHT = ['Female_Adult_01', 'Female_Adult_08', 'Female_Adult_13', 'Female_Adult_17', 'Male_Adult_09', 'Male_Adult_11', 'Male_Adult_16', 'Male_Adult_20', 'Business_Male_06', 'Business_Male_07'];
 /** in a coat, a jacket or thick wool: who stands about in the cold */
-const WARM = ['Female_Adult_04', 'Female_Adult_05', 'Female_Adult_07', 'Female_Adult_09', 'Female_Adult_14', 'Business_Female_01', 'Business_Female_02', 'Business_Female_04', 'Male_Adult_02', 'Male_Adult_03', 'Male_Adult_04', 'Male_Adult_05', 'Male_Adult_07', 'Male_Adult_12', 'Male_Adult_17', 'Male_Adult_18', 'Male_Adult_20', 'Business_Male_01', 'Business_Male_02', 'Business_Male_04'];
+const WARM = ['Female_Adult_04', 'Female_Adult_05', 'Female_Adult_07', 'Female_Adult_09', 'Female_Adult_14', 'Business_Female_01', 'Business_Female_02', 'Business_Female_04', 'Male_Adult_02', 'Male_Adult_03', 'Male_Adult_04', 'Male_Adult_05', 'Male_Adult_07', 'Male_Adult_12', 'Male_Adult_17', 'Male_Adult_18', 'Male_Adult_20', 'Business_Male_01', 'Business_Male_02'];
 let indoors: string[] = [];
 /** who stays at home in the season; whoever is dressed from now on is somebody else */
 export function keepWarm(season: string): void {
