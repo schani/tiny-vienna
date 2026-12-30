@@ -10,6 +10,7 @@ import * as apo from './schillerApo';
 import * as elis from './schillerElis';
 import * as esch from './schillerEsch';
 import * as zehn from './schillerZehn';
+import * as neunS from './annaNeun';
 import * as eins from './schillerEins';
 import * as pesch from './schillerPalais';
 import * as vier from './schillerVier';
@@ -43,4 +44,4 @@ import * as nib from './schillerNib';
 import { gather } from './viertelKit';
 
 /** The quarter south-west of the Opera, read off photographs; see ../README.md. */
-export const { fronts, pieces } = gather([...Object.values(ring), ...Object.values(sued), ...Object.values(west), ...Object.values(burg), ...Object.values(gasse), ...Object.values(museum), ...Object.values(hanusch), ...Object.values(hof), ...Object.values(nib), ...Object.values(apo), ...Object.values(opg), ...Object.values(shof), ...Object.values(elis), ...Object.values(esch), ...Object.values(zehn), ...Object.values(elwest), ...Object.values(eins), ...Object.values(pesch), ...Object.values(vier), ...Object.values(gelb), ...Object.values(gauer), ...Object.values(sieben), ...Object.values(turm), ...Object.values(monte), ...Object.values(getr), ...Object.values(genie), ...Object.values(ecke), ...Object.values(spar), ...Object.values(bit), ...Object.values(fried), ...Object.values(motel), ...Object.values(eck), ...Object.values(reihe), ...Object.values(akad), ...Object.values(boesZwei), ...Object.values(boesEins), ...Object.values(boesDrei), ...Object.values(boesVier), ...Object.values(boesSieben), ...Object.values(boesNeun), ...Object.values(boesElf), ...Object.values(boesLuetzow)]);
+export const { fronts, pieces } = gather([...Object.values(ring), ...Object.values(sued), ...Object.values(west), ...Object.values(burg), ...Object.values(gasse), ...Object.values(museum), ...Object.values(hanusch), ...Object.values(hof), ...Object.values(nib), ...Object.values(apo), ...Object.values(opg), ...Object.values(shof), ...Object.values(elis), ...Object.values(esch), ...Object.values(zehn), ...Object.values(neunS), ...Object.values(elwest), ...Object.values(eins), ...Object.values(pesch), ...Object.values(vier), ...Object.values(gelb), ...Object.values(gauer), ...Object.values(sieben), ...Object.values(turm), ...Object.values(monte), ...Object.values(getr), ...Object.values(genie), ...Object.values(ecke), ...Object.values(spar), ...Object.values(bit), ...Object.values(fried), ...Object.values(motel), ...Object.values(eck), ...Object.values(reihe), ...Object.values(akad), ...Object.values(boesZwei), ...Object.values(boesEins), ...Object.values(boesDrei), ...Object.values(boesVier), ...Object.values(boesSieben), ...Object.values(boesNeun), ...Object.values(boesElf), ...Object.values(boesLuetzow)]);

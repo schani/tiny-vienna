@@ -9,6 +9,8 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Akademiestraße 11.jpg](https://commons.wikimedia.org/wiki/File:Akademiestra%C3%9Fe_11.jpg) | Buchhändler | CC BY-SA 3.0 |
 | [Akademiestraße 12.jpg](https://commons.wikimedia.org/wiki/File:Akademiestra%C3%9Fe_12.jpg) | Buchhändler | CC BY-SA 3.0 |
 | [Akademiestraße 13.jpg](https://commons.wikimedia.org/wiki/File:Akademiestra%C3%9Fe_13.jpg) | Buchhändler | CC BY-SA 3.0 |
+| [Annagasse - 1.jpg](https://commons.wikimedia.org/wiki/File:Annagasse_-_1.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
+| [Annagasse 09.JPG](https://commons.wikimedia.org/wiki/File:Annagasse_09.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Babenbergerstraße 03.JPG](https://commons.wikimedia.org/wiki/File:Babenbergerstra%C3%9Fe_03.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Babenbergerstraße 04.JPG](https://commons.wikimedia.org/wiki/File:Babenbergerstra%C3%9Fe_04.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Babenbergerstraße 05.JPG](https://commons.wikimedia.org/wiki/File:Babenbergerstra%C3%9Fe_05.JPG) | Buchhändler | CC BY-SA 3.0 |
@@ -71,6 +73,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Getreidemarkt 12.JPG](https://commons.wikimedia.org/wiki/File:Getreidemarkt_12.JPG) | Buchhändler | CC BY-SA 4.0 |
 | [Getreidemarkt 13.JPG](https://commons.wikimedia.org/wiki/File:Getreidemarkt_13.JPG) | Buchhändler | CC BY-SA 4.0 |
 | [Getreidemarkt 19.JPG](https://commons.wikimedia.org/wiki/File:Getreidemarkt_19.JPG) | Buchhändler | CC BY-SA 4.0 |
+| [Goethegasse 08.JPG](https://commons.wikimedia.org/wiki/File:Goethegasse_08.JPG) | Buchhändler | CC BY-SA 4.0 |
 | [Hanuschgasse, 2022-02-20, 170922A.jpg](https://commons.wikimedia.org/wiki/File:Hanuschgasse,_2022-02-20,_170922A.jpg) | Base | CC BY-SA 4.0 |
 | [Karlsplatz 3.jpg](https://commons.wikimedia.org/wiki/File:Karlsplatz_3.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
 | [Nibelungengasse8.jpg](https://commons.wikimedia.org/wiki/File:Nibelungengasse8.jpg) | Maclemo | CC BY-SA 3.0 |
