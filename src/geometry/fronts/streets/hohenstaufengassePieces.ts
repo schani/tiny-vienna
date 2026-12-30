@@ -15,6 +15,8 @@ import { ledge, number } from './suedwestKit';
 
 export const S = 'hohenst';
 type Y = [number, number];
+/** old street plate of the 1st district: white letters on blue enamel, in one or two lines */
+export const bluePlate = (q: Part, x: number, y: number, z: number, a: string, b = '', w = 0.95): void => { const h = b ? 0.19 : 0.13; q.box('#26345c', x - w / 2, x + w / 2, y - h, y + h, z, z + 0.03); letters(q, '#e6e4dc', `1. ${a}`, x, b ? y + 0.075 : y, 0.13, z + 0.031, w * 0.9, 0.003); if (b) letters(q, '#e6e4dc', b, x, y - 0.09, 0.13, z + 0.031, w * 0.5, 0.003); };
 /** outline of a balcony that swings out between its ends: `half` its half width, `bow` that of the swing, depth at the ends and in the middle */
 export const swing = (half: number, bow: number, d0: number, d1: number, n = 10): Pt2[] => [[-half, 0], [-half, d0], ...Array.from({ length: n + 1 }, (_, i): Pt2 => { const u = -1 + (2 * i) / n; return [u * bow, d0 + (d1 - d0) * (0.5 + 0.5 * Math.cos(Math.PI * u)) ** 0.8]; }), [half, d0], [half, 0]];
 /** plate with mouldings and a parapet of balusters on it; y: top of the plate, h: height of the parapet */
