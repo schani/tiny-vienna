@@ -1,7 +1,7 @@
 /**
  * Pictures of trees, without the city around them. Needs a dev server (`npx vite --port 5420`).
  *   node lab/trees.mjs out-dir views.json [name …]     views.json: { "name": View, … }, see lab/trees.ts; "w", "h" in a view set the picture's size, "frames" makes a film of so many pictures of 1/30 s each
- * PAGE: another lab, such as people. LAB: address of the server. PLAYWRIGHT: folder with node_modules/playwright-core. CHROMIUM: browser. TIME=1 also measures milliseconds a frame.
+ * PAGE: another lab, such as people or people?parties. LAB: address of the server. PLAYWRIGHT: folder with node_modules/playwright-core. CHROMIUM: browser. TIME=1 also measures milliseconds a frame.
  */
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
@@ -16,7 +16,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1000, height: 700 }, deviceScaleFactor: 1 });
   page.on('pageerror', (e) => console.error('PAGE ERROR', e.stack ?? e.message));
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall|favicon/.test(m.text()) && console.error(m.type(), m.text().slice(0, 1500)));
-  await page.goto(`${process.env.LAB ?? 'http://localhost:5420'}/lab/${process.env.PAGE ?? 'trees'}.html`);
+  await page.goto(`${process.env.LAB ?? 'http://localhost:5420'}/lab/${(process.env.PAGE ?? 'trees').replace(/(?=\?)|$/, '.html')}`);
   await page.waitForFunction(() => document.body.dataset.ready, null, { timeout: 60000 });
   for (const [name, view] of Object.entries(views)) {
     if (only.length && !only.some((o) => name.startsWith(o))) continue;

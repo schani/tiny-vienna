@@ -1,5 +1,6 @@
 import { BONE, MUG, TINT, WEAR, type Shapes } from './bodyMesh';
 import { Loft, type Part, type Ring } from './loft';
+import { wool } from './wool';
 
 /** Heights and half widths in metres, upright, arms hanging. */
 interface Build {
@@ -324,10 +325,10 @@ function clothes(l: Loft, b: Build): void {
     // round about where the hand holds it, see MUG in bodyMesh.ts: glazed outside, white within, a handle away from whoever drinks
     const part: Part = { ...hand(MUG, TINT.MUG), n: 22 }, at = (y: number, r: number, o: Partial<Ring> = {}): Ring => ({ y, w: r, f: r, ...o });
     l.tube(part, [
-      at(-0.046, 0.029, { shade: 0.6 }), at(-0.043, 0.032, { lod: 0 }), at(-0.03, 0.0345), at(0.028, 0.0365, { tint: TINT.WHITE, lod: 0 }), at(0.034, 0.0366, { tint: TINT.MUG, lod: 0 }), at(0.045, 0.037, { tint: TINT.WHITE }), at(0.047, 0.0355, { lod: 0 }),
-      at(0.045, 0.0335, { shade: 0.95 }), at(0.028, 0.0325, { shade: 0.6, tint: TINT.RED }), at(0.0279, 0.003, { shade: 0.35 }),
+      at(-0.042, 0.029, { shade: 0.6 }), at(-0.04, 0.0315, { lod: 0, shade: 0.85 }), at(-0.032, 0.033), at(0.029, 0.0335, { tint: TINT.GOLD, lod: 0 }), at(0.0315, 0.0336, { tint: TINT.MUG, lod: 0 }), at(0.04, 0.0335), at(0.0425, 0.0325, { lod: 0, tint: TINT.WHITE }),
+      at(0.041, 0.031, { shade: 0.9 }), at(0.026, 0.03, { shade: 0.55, tint: TINT.RED }), at(0.0259, 0.003, { shade: 0.35 }),
     ]);
-    if (l.lod === 0) l.strap(part, [[0, 0.03, 0.035], [0, 0.034, 0.052], [0, 0.022, 0.063], [0, -0.002, 0.063], [0, -0.022, 0.052], [0, -0.027, 0.034]], 0.013, 0.008);
+    if (l.lod === 0) l.strap(part, [[0.026, 0.032], [0.03, 0.047], [0.02, 0.058], [-0.002, 0.059], [-0.02, 0.05], [-0.026, 0.031]].map(([y, r]): [number, number, number] => [-r * 0.77, y, r * 0.64]), 0.012, 0.007);
   }
   // umbrella, held upright over the head
   const [ux, uy, uz] = [b.shoulderX - 0.1, b.wrist, 0.0];
@@ -370,6 +371,7 @@ function person(b: Build, extra?: (l: Loft, b: Build) => void): Shapes {
     }
     headwear(l, b);
     clothes(l, b);
+    wool(l, b.top > 1.7 ? 'man' : b.top > 1.4 ? 'woman' : 'child', b.hip);
     extra?.(l, b);
     return l.build();
   };

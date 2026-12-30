@@ -26,6 +26,14 @@ const LEGS = { man: [0.915, 0.092, 0.5, 0.085], woman: [0.865, 0.088, 0.475, 0.0
 const WIDE = 2048, HEAD = 18, SIDE = 1024, HAIR = 512;
 /** the bit of WEAR.MOZART, see bodyMesh.ts */
 const WIG = 21;
+/** the bit of WEAR.BEANIE */
+const HAT = 7;
+/**
+ * The inside of a knitted hat for man, woman and child: how high its rim is over where the neck begins, and how far in front, half its width
+ * and half its length; its height is the last. The rim goes up to the forehead by TILT.
+ */
+export const HATS = { man: [0.152, 0.035, 0.098, 0.119, 0.145], woman: [0.1325, 0.0225, 0.095, 0.115, 0.136], child: [0.0925, 0.0175, 0.069, 0.087, 0.101] } as const;
+export const TILT = 0.42;
 /** metres from somebody on foot up to which each fineness is drawn; beyond the last the plain figures take over */
 export const REAL_OFF = [7, 17, 42, 110];
 /** the fineness of what throws a shade by lamplight, and up to which anybody does */
@@ -50,6 +58,8 @@ void armOf( inout vec3 at, inout vec2 below ) {
   at = vec3( sign( at.x ) * b.x, b.yz );
   below = vec2( b.w, uintBitsToFloat( texelFetch( uFolk, ivec2( i % ${WIDE}, i / ${WIDE} ), 0 ).x ) );
 }
+/** where the neck begins */
+vec3 neckOf() { int i = ( int( iLookA.z >> 24 ) - 1 ) * ${HEAD} + 3; return vec3( 0.0, uintBitsToFloat( texelFetch( uFolk, ivec2( i % ${WIDE}, i / ${WIDE} ), 0 ).yz ) ); }
 vec3 wrapFrom() { return vec3( 0.0, wrapByte( 221 ) / 128.0, ( wrapByte( 222 ) - 128.0 ) / 512.0 ); }
 float wrapFar( vec3 d ) {
   vec2 q = vec2( atan( abs( d.x ), d.z ) / 3.14159265 * 12.0, ( asin( clamp( d.y, -1.0, 1.0 ) ) / 3.14159265 + 0.5 ) * 16.0 ), i = min( floor( q ), vec2( 11.0, 15.0 ) ), f = q - i;
@@ -58,6 +68,8 @@ float wrapFar( vec3 d ) {
 }
 `;
 
+const list = (k: 'man' | 'woman' | 'child', tall: number) => (tall ? HATS[k][4].toFixed(4) : `vec4( ${HATS[k].slice(0, 4).map((v) => v.toFixed(4)).join(', ')} )`);
+const pick = (tall: number) => `neck.y > 1.45 ? ${list('man', tall)} : neck.y > 1.2 ? ${list('woman', tall)} : ${list('child', tall)}`;
 /** Reads the corner of an instance: what the bones need of it, and what it looks like. `who` counts from 1. */
 export const WHO = /* glsl */ `
 uniform highp usampler2D uFolk;
@@ -66,6 +78,19 @@ flat varying vec4 vWho;
 flat varying vec4 vDye;
 varying vec2 vSkin;
 uvec4 folk( int i ) { return texelFetch( uFolk, ivec2( i % ${WIDE}, i / ${WIDE} ), 0 ); }
+/** hair and head fit under the hat */
+vec3 underHat( vec3 p, vec3 neck ) {
+  const vec2 up = vec2( ${Math.cos(TILT).toFixed(4)}, ${(-Math.sin(TILT)).toFixed(4)} ), ahead = vec2( ${Math.sin(TILT).toFixed(4)}, ${Math.cos(TILT).toFixed(4)} );
+  vec4 r = ${pick(0)}; float tall = ${pick(1)};
+  vec2 from = neck.yz + r.xy, q = p.yz - from;
+  float h = dot( q, up ), z = dot( q, ahead );
+  if ( h < 0.0 ) return p;
+  h = min( h, tall * 0.97 );
+  float t = max( 0.0, h - tall * 0.25 ) / ( tall * 0.75 ), most = 0.96 * sqrt( 1.0 - t * t ), far = length( vec2( p.x, z ) / r.zw );
+  if ( far > most ) { p.x *= most / far; z *= most / far; }
+  p.yz = from + up * h + ahead * z;
+  return p;
+}
 vec2 folkPair( uint v ) { return vec2( ivec2( int( v << 16 ) >> 16, int( v ) >> 16 ) ) / 16000.0; }
 /** false: nothing here */
 bool folkCorner( out vec3 p, out vec3 n ) {
@@ -89,6 +114,7 @@ bool folkCorner( out vec3 p, out vec3 n ) {
 #endif
   // strips of hair take the light as one round head of it, not each as a card
   if ( layer == 2 ) n = normalize( mix( n * sign( dot( n, p - vec3( 0.0, c.y + 0.15, c.z + 0.03 ) ) + 1e-5 ), normalize( p - vec3( 0.0, c.y + 0.15, c.z + 0.03 ) ), 0.85 ) );
+  if ( ( iLookB.w >> ${HAT} & 1u ) == 1u && ( part == 5 || layer == 2 ) ) p = underHat( p, vec3( 0.0, c.yz ) );
   aBone = vec4( float( part ), float( v.w >> 4 & 4095u ) / 1300.0, 0.0, 0.0 );
   // a: hip, half width of hips, knee, ankle; b: shoulder, elbow; c: wrist, neck
   if ( part == 0 ) aChain = vec4( a.x, 0.0, 0.0, 0.0 );
@@ -153,13 +179,13 @@ export function citizenLooks(bones: string, uNow: THREE.IUniform, shade: (name: 
         // hair looks out of the head on either side of a strip
         .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif ( vWho.y > 1.5 ) { normal *= faceDirection; nonPerturbedNormal = normal; }');
     };
-    m.customProgramCacheKey = () => 'tiny-wien-citizen';
+    m.customProgramCacheKey = () => 'tiny-wien-citizen-v2';
     const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
     depth.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, own);
       shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${cast}`).replace('#include <begin_vertex>', `${call}\n// a little slimmer, or a face the sun grazes gets streaks of its own shade\nvec3 transformed = bP - objectNormal * 0.012;`);
     };
-    depth.customProgramCacheKey = () => 'tiny-wien-citizen-depth';
+    depth.customProgramCacheKey = () => 'tiny-wien-citizen-depth-v2';
     return { material: m, depth, shade: shade('citizens', cast, 'if ( folkCorner( p, n ) ) bPose( p, n ); else p = vec3( 0.0, -1e4, 0.0 );', own) };
   })());
 }
@@ -185,18 +211,20 @@ export const isHere = (who: number): boolean => here[who - 1] === true;
 const ofKind: Record<string, number[]> = { man: [], woman: [], child: [] };
 /** bare shoulders or shorts, and short sleeves or a shirt alone */
 const BARE = ['Female_Adult_03', 'Male_Adult_01'], LIGHT = ['Female_Adult_01', 'Female_Adult_08', 'Female_Adult_13', 'Female_Adult_17', 'Male_Adult_09', 'Male_Adult_11', 'Male_Adult_16', 'Male_Adult_20', 'Business_Male_06', 'Business_Male_07'];
+/** in a coat, a jacket or thick wool: who stands about in the cold */
+const WARM = ['Female_Adult_04', 'Female_Adult_05', 'Female_Adult_07', 'Female_Adult_09', 'Female_Adult_14', 'Business_Female_01', 'Business_Female_02', 'Business_Female_04', 'Male_Adult_02', 'Male_Adult_03', 'Male_Adult_04', 'Male_Adult_05', 'Male_Adult_07', 'Male_Adult_12', 'Male_Adult_17', 'Male_Adult_18', 'Male_Adult_20', 'Business_Male_01', 'Business_Male_02', 'Business_Male_03', 'Business_Male_04', 'Business_Male_05'];
 let indoors: string[] = [];
 /** who stays at home in the season; whoever is dressed from now on is somebody else */
 export function keepWarm(season: string): void {
   indoors = season === 'winter' ? [...BARE, ...LIGHT] : season === 'autumn' ? BARE : [];
 }
-/** how many real people somebody in the street may be */
-export const choices = (kind: BodyKind): number => ofKind[kind]?.filter((i) => !people[i].name.startsWith('Business') && !indoors.includes(people[i].name)).length ?? 0;
+/** how many real people somebody may be who is dressed for the cold */
+export const choices = (kind: BodyKind): number => ofKind[kind]?.filter((i) => WARM.includes(people[i].name)).length ?? 0;
 export interface Guise { /** 1.. */ who: number; dye: number; person: Person }
 /** who somebody is; `r` 0..1 decides; in a costume: a suit whose coat may be dyed */
-export function guise(kind: BodyKind, r: number, suit: boolean, costume = false): Guise | null {
+export function guise(kind: BodyKind, r: number, suit: boolean, costume = false, warm = false): Guise | null {
   const all = ofKind[kind === 'lady' ? 'woman' : kind === 'costume' ? 'man' : kind] ?? [];
-  const some = kind === 'child' ? all : all.filter((i) => people[i].name.startsWith('Business') === suit && (!costume || people[i].mean[0] > 0) && !indoors.includes(people[i].name));
+  const some = kind === 'child' ? all : warm ? all.filter((i) => WARM.includes(people[i].name)) : all.filter((i) => people[i].name.startsWith('Business') === suit && (!costume || people[i].mean[0] > 0) && !indoors.includes(people[i].name));
   if (!some.length) return null;
   const x = r * some.length, i = some[Math.min(some.length - 1, Math.floor(x))], f = x % 1;
   // a third as in the photograph

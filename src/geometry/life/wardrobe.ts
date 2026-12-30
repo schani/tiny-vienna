@@ -145,5 +145,6 @@ export function outfit(R: () => number, kind: BodyKind, role: Role, season: Seas
     look.accent = hex('#4a4338');
   }
   look.mask = wears(...wear);
+  if (wear.includes(W.SCARF)) look.scarf = R() < 0.35 ? look.accent : hex(pick(R, SCARVES));
   return look;
 }

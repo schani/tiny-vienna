@@ -326,7 +326,8 @@ export function buildTrees(standing: TreeRecord[], rise: (t: TreeRecord) => numb
     let best = -1, least = Infinity;
     // slim ones are of the kinds that grow so
     const { girth, look } = entryOf(t), broad = kinds[i].grows.some((g) => ['lime', 'maple', 'plane', 'chestnut', 'feather', 'vase'].includes(g));
-    const ways = look === 'slim' && r < h * 0.35 ? ['column'] : girth > 0.42 && broad && h > 12 && r > 4 ? ['old'] : r < h * 0.12 && r > 1.4 && kinds[i].grows[0] !== 'clipped' && !kinds[i].grows.includes('column') ? [...kinds[i].grows, 'column'] : kinds[i].grows;
+    // what stands in a planter has many small shoots
+    const ways = young && kinds[i].grows.includes('young') ? ['small'] : look === 'slim' && r < h * 0.35 ? ['column'] : girth > 0.42 && broad && h > 12 && r > 4 ? ['old'] : r < h * 0.12 && r > 1.4 && kinds[i].grows[0] !== 'clipped' && !kinds[i].grows.includes('column') ? [...kinds[i].grows, 'column'] : kinds[i].grows;
     for (const k of ways.flatMap((w) => byKind.get(w) ?? [])) {
       const m = models[k], up = Math.log(h / m.h), wide = Math.log(r / m.r);
       const d = Math.abs(up) + Math.abs(wide) + 0.8 * Math.abs(up - wide) + R() * 0.35;

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import '../src/render/shading';
 import { choices, dressCitizens, isHere, keepWarm, loadCitizens } from '../src/geometry/life/citizens';
-import { BodyMesh, peopleFrom, WEAR } from '../src/geometry/life/bodyMesh';
+import { BodyMesh, peopleFrom, WEAR, wears } from '../src/geometry/life/bodyMesh';
 import { bodyShapes } from '../src/geometry/life/figures';
 import { lifeUniforms, rng } from '../src/geometry/life/kit';
 import { Party } from '../src/geometry/life/party';
@@ -68,8 +68,8 @@ dressCitizens(renderer, '/data/');
 const rnd = rng(Number(q.get('seed') ?? 4)), everyone: Walker[] = [], parties: Array<[Party, number]> = [];
 const person = (kind: 'man' | 'woman', x: number, z: number, yaw: number, holds: GestureName, who: number, mug: number) => {
   const mesh = meshes[kind], i = mesh.alloc(), w = new Walker(mesh, i, kind, 0.945 + rnd() * 0.1, rnd), look = outfit(rnd, kind, 'street', 'winter');
-  look.mask = (look.mask & ~(1 << WEAR.CARRIER)) >>> 0;
-  mesh.dress(i, { ...look, who, mug });
+  look.mask = (look.mask & ~wears(WEAR.CARRIER, WEAR.BACKPACK)) >>> 0;
+  mesh.dress(i, { ...look, who, mug, warm: true });
   Object.assign(w, { x, z, yaw, y: 0, gesture: holds });
   everyone.push(w);
   return { w, holds };

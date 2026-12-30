@@ -422,8 +422,8 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     r();
     if (ag.party) {
       // both hands are needed
-      ag.mask = look.mask = (look.mask & ~(1 << WEAR.CARRIER)) >>> 0;
-      ag.w.mesh.dress(ag.w.slot, { ...look, mug: ag.mug, who: ag.who });
+      ag.mask = look.mask = (look.mask & ~wears(WEAR.CARRIER, WEAR.BACKPACK)) >>> 0;
+      ag.w.mesh.dress(ag.w.slot, { ...look, mug: ag.mug, who: ag.who, warm: true });
       return;
     }
     const free = !(look.mask & ((1 << WEAR.FLAG) | (1 << WEAR.ACCORDION) | (1 << WEAR.MOZART)));
@@ -581,8 +581,8 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   const addParty: Crowd['addParty'] = (places, floor) => {
     const share = R(), guests: Array<{ ag: Agent; w: Walker; holds: GestureName }> = [];
     for (const [x, z, yaw] of places) {
-      // few of the women have a coat: more of them would meet their doubles
-      const ag = stay(R() < 0.34 ? 'woman' : 'man', 'street', x, z, yaw);
+      // fewer of the women have a coat: more of them would meet their doubles
+      const ag = stay(R() < 0.4 ? 'woman' : 'man', 'street', x, z, yaw);
       if (!ag) continue;
       const r = R(), holds: GestureName = r < 0.42 ? 'mug' : r < 0.74 ? 'warm' : r < 0.86 ? 'pockets' : r < 0.94 ? 'folded' : 'free';
       ag.w.y = floor - 0.2;

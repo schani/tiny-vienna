@@ -36,8 +36,8 @@ export const SPRAYS: Record<string, Spray> = {
   ginkgo: { ...base, scans: [{ file: 'fan', base: [0.5, 0.98], tip: [0.5, 0.05] }], span: 0.28, twigs: 1, gap: 0.034, blade: [0.04, 0.062], stalk: 0.03, green: [92, 114, 60] },
   pinus: { ...base, scans: [], span: 0.3, order: 'tuft', twigs: 2, gap: 0.014, blade: [0, 0], stalk: 0, needles: { length: 0.11, many: 9, each: 'tuft' }, green: [62, 78, 48], wood: [104, 82, 64], thick: 0.007 },
   taxus: { ...base, scans: YEW, span: 0.3, twigs: 2, gap: 0.032, blade: [0.1, 0.17], stalk: 0.0, tilt: 0.35, droop: 0.4, fold: 0.1, green: [44, 62, 34], wood: [92, 66, 48] },
-  /** needles of two centimetres all along the twigs, as spruces and firs have them */
-  picea: { ...base, scans: [], span: 0.3, twigs: 10, gap: 0.0045, blade: [0, 0], stalk: 0, needles: { length: 0.021, many: 4, each: 'comb' }, green: [46, 66, 40], wood: [104, 84, 62], thick: 0.0026 },
+  /** needles all along the twigs, as spruces and firs have them; on the tree a spray is drawn half as large again, so that they are two centimetres long there */
+  picea: { ...base, scans: [], span: 0.3, twigs: 13, gap: 0.0032, blade: [0, 0], stalk: 0, needles: { length: 0.0125, many: 4, each: 'comb' }, green: [46, 66, 40], wood: [104, 84, 62], thick: 0.0026 },
   /** flowers of cherries, apples and magnolias on twigs without leaves, white: the page gives them their colour */
   bloom: { ...base, scans: [{ file: 'petal', base: [0.5, 0.98], tip: [0.5, 0.03] }], span: 0.3, twigs: 2, gap: 0.0105, blade: [0.011, 0.017], stalk: 0.016, compound: { kind: 'flower', leaflets: 5, rib: 0 }, tilt: 0.9, droop: 0.1, fold: 0.1, green: [232, 228, 226], wood: [84, 64, 56], thick: 0.003 },
   /** the flowers of the horse chestnut, white as well */
