@@ -13,3 +13,5 @@ Nothing of these pictures is in the app: they were looked at, and the fronts wer
 | [Bauernmarkt 19.JPG](https://commons.wikimedia.org/wiki/File:Bauernmarkt_19.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Wien-Innenstadt, die Rotgasse.JPG](https://commons.wikimedia.org/wiki/File:Wien-Innenstadt,_die_Rotgasse.JPG) | Dguendel | CC BY 4.0 |
 | [Kornhaeuselhof from Fleischmarkt.JPG](https://commons.wikimedia.org/wiki/File:Kornhaeuselhof_from_Fleischmarkt.JPG) | me | CC BY-SA 3.0 |
+| [Bauernmarkt 16.JPG](https://commons.wikimedia.org/wiki/File:Bauernmarkt_16.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Wien kamienica Bauernmarkt 24 1.jpg](https://commons.wikimedia.org/wiki/File:Wien_kamienica_Bauernmarkt_24_1.jpg) | Andrzej Otrębski | CC BY-SA 4.0 |
