@@ -183,18 +183,25 @@ class Ambient {
   }
   /** where the sun stood in the last picture */
   readonly sun = new THREE.Vector3(0, 1, 0);
-  /** `scene`: the one that is being drawn, for its sky */
-  update(renderer: THREE.WebGLRenderer, scene: THREE.Object3D): void {
-    const sky = scene.children.find((o) => (o as THREE.HemisphereLight).isHemisphereLight) as THREE.HemisphereLight | undefined;
-    if (!sky) return;
+  private sky?: THREE.HemisphereLight;
+  private lamp?: THREE.DirectionalLight;
+  /** Learns what lights the picture that is being drawn. What casts shadows asks before that, when there is no lamp in the scene yet: then it is those of the last picture, which have moved on since. */
+  meet(scene: THREE.Object3D): void {
+    this.sky = (scene.children.find((o) => (o as THREE.HemisphereLight).isHemisphereLight) as THREE.HemisphereLight | undefined) ?? this.sky;
+    this.lamp = (scene.children.find((o) => (o as THREE.DirectionalLight).isDirectionalLight) as THREE.DirectionalLight | undefined) ?? this.lamp;
+  }
+  /** false: nobody knows the lights yet */
+  update(renderer: THREE.WebGLRenderer): boolean {
+    const { sky, lamp } = this;
+    if (!sky) return false;
     this.material.uniforms.uAbove.value.copy(sky.color).multiplyScalar(sky.intensity);
     this.material.uniforms.uBelow.value.copy(sky.groundColor).multiplyScalar(sky.intensity);
-    const lamp = scene.children.find((o) => (o as THREE.DirectionalLight).isDirectionalLight) as THREE.DirectionalLight | undefined;
     if (lamp) this.sun.copy(lamp.position).sub(lamp.target.position).normalize();
     const old = renderer.getRenderTarget();
     renderer.setRenderTarget(this.target);
     renderer.render(this.scene, this.camera);
     renderer.setRenderTarget(old);
+    return true;
   }
 }
 
@@ -254,7 +261,8 @@ export class Field extends THREE.LOD {
     this.add(this.torn);
     // whichever is drawn first sees to it, as a mirror would
     for (const m of [...this.live.veils, ...this.live.leaves, ...this.live.wood, ...this.live.hazeLeaves, ...this.live.hazeWood]) m.onBeforeRender = (r, scene) => {
-      this.scene = scene;
+      if (!this.met) this.ambient.meet(scene);
+      this.met = true;
       this.settle(r);
     };
     this.shades.add(...this.shade.leaves, ...this.shade.wood);
@@ -373,12 +381,12 @@ export class Field extends THREE.LOD {
     if (all > solid) pass.add(RIBBON, true, i, slot, solid, all - solid, true);
   }
 
-  private scene: THREE.Object3D | null = null;
+  /** whether the lights of this picture are known */
+  private met = false;
   /** light and wind for this picture, if nobody has seen to them yet */
   private settle(renderer: THREE.WebGLRenderer): void {
-    if (!this.stale || !this.scene) return;
+    if (!this.stale || !this.ambient.update(renderer)) return;
     this.stale = false;
-    this.ambient.update(renderer, this.scene);
     this.wind.update(renderer);
   }
 
@@ -390,6 +398,7 @@ export class Field extends THREE.LOD {
     // on foot the shadows have asked for them already, before the picture was begun: to leave a picture half drawn is dear
     this.stale = !this.fresh;
     this.fresh = false;
+    this.met = false;
     const tall = renderer.getRenderTarget()?.height ?? renderer.domElement.height;
     this.looks.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     const key = `${this.version} ${tall} ${this.bare.value} ${this.looks.elements.join()}`;
