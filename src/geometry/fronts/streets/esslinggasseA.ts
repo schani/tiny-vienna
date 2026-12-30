@@ -19,7 +19,7 @@ const lunette = (q: Part, x: number, w: number, lo: number, hi: number, m: Mat, 
 
 // ---------------------------------------------------------------- no. 7, Hotel Bajazzo: yellow, eight axes, a portal at the left end and four glass dormers
 
-const Y = { wall: '#ceb179', trim: '#d2b680', dark: '#b79c67', sash: 'sash#6e2f28', stone: '#a9a294' } as const, L7 = 22.6, X7 = [1.55, 4.23, 6.9, 9.55, 12.22, 14.88, 17.55, 20.2];
+const Y = { wall: '#d0b789', trim: '#d4bc90', dark: '#b9a276', sash: 'sash#603f3a', stone: '#a9a294' } as const, L7 = 22.6, X7 = [1.55, 4.23, 6.9, 9.55, 12.22, 14.88, 17.55, 20.2];
 const axis7 = (q: Part, x: number): void => stamp(q, 'es7 axis', x, 0, 0, (t) => {
   // first storey: apron with a ring, moulded frame, straight hood on long brackets, garland
   const apron = (y: number, w: number): void => { panel(t, Y.trim, -w, w, y - 0.52, y - 0.08, 0, 0.09, 0.05); ledge(t, Y.trim, w + 0.04, y, 0.17); t.arc(Y.trim, 0, y - 0.3, 0.1, 0.15, 0, 0.06, 0, Math.PI * 2, 10); };
@@ -66,7 +66,7 @@ const N7: FrontPlan = {
 
 // ---------------------------------------------------------------- no. 9: white storeys over a grey ground floor of three rows of windows between fluted piers
 
-const W9 = { wall: '#dbdad6', trim: '#dfdeda', grey: '#a6a2a2', pier: '#a9a5a5', red: 'sash#642a2c', white: 'sash#d6d6d2' } as const, L9 = 22.6, X9 = [1.73, 4.38, 7.02, 9.67, 12.33, 15.0, 17.67, 20.33];
+const W9 = { wall: '#dbdad6', trim: '#dfdeda', grey: '#a6a2a2', pier: '#a9a5a5', red: 'sash#573938', white: 'sash#d6d6d2' } as const, L9 = 22.6, X9 = [1.73, 4.38, 7.02, 9.67, 12.33, 15.0, 17.67, 20.33];
 const axis9 = (q: Part, x: number): void => stamp(q, 'es9 axis', x, 0, 0, (t) => {
   for (const [a, b, z] of [[1.12, 1.24, 0.045], [0.99, 1.12, 0.1], [0.9, 0.99, 0.07], [0.82, 0.9, 0.035]] as const) { for (const s of [-1, 1]) t.box(W9.pier, s < 0 ? -b : a, s < 0 ? -a : b, -0.9, 8.9 + b, 0, z); t.box(W9.pier, -a, a, 8.9 + a, 8.9 + b, 0, z); }
   t.detail(0.04, () => { for (const s of [-1, 1]) for (const u of [1.02, 1.055, 1.09]) t.box('#8f8b8c', s * u - 0.007, s * u + 0.007, -0.3, 9.95, 0.1, 0.106); });

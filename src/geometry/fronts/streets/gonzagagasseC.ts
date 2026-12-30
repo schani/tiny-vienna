@@ -14,7 +14,7 @@ import { deep, eaves, lift, pier, plantField, stoneBalcony, window, type Dress }
 const S = 'gonzaga', flat = { frame: 0, sill: false } as const, two: [number, number] = [2, 2];
 interface Paint { wall: Mat; trim: Mat; rough: Mat; low: Mat; other: Mat; shade: Mat; foot: Mat; wood: Mat; gate: Mat; sash: Mat; no: string }
 const CREAM: Paint = { wall: '#c8c0ac', trim: '#c2b9a3', rough: '#bcb49f', low: '#c6c1b2', other: '#c9c8c4', shade: '#a39b87', foot: '#8f8b82', wood: 'sash#4b2620', gate: 'sash#3d211b', sash: 'sash#3e2824', no: '9' };
-const YELLOW: Paint = { wall: '#c5a86f', trim: '#c2a56c', rough: '#c0a269', low: '#c2a46b', other: '#a7a9aa', shade: '#a0854f', foot: '#b1aa9c', wood: 'sash#3a4548', gate: 'sash#2e2a28', sash: 'sash#372b29', no: '11' };
+const YELLOW: Paint = { wall: '#cdb68d', trim: '#cab38a', rough: '#c8b087', low: '#cab289', other: '#a7a9aa', shade: '#a8936c', foot: '#b1aa9c', wood: 'sash#3a4548', gate: 'sash#2e2a28', sash: 'sash#372b29', no: '11' };
 const at = (q: Part, z: number, draw: (t: Part) => void): void => { const t = new Part(); draw(t); q.add(t, 0, 0, z); };
 
 // ---------------------------------------------------------------- windows
