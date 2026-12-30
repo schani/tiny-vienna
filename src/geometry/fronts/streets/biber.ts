@@ -8,6 +8,7 @@ import * as fuenf from './biberFuenf';
 import * as neun from './biberNeun';
 import * as zehn from './biberZehn';
 import * as elf from './biberElf';
+import * as zwoelf from './biberZwoelf';
 
 /** The streets round Biberstraße, Dominikanerbastei and Wiesingerstraße; one file for every few houses. */
-export const { fronts, pieces } = gather([...Object.values(eins), ...Object.values(drei), ...Object.values(vier), ...Object.values(fuenf), ...Object.values(sieben), ...Object.values(acht), ...Object.values(neun), ...Object.values(zehn), ...Object.values(elf)]);
+export const { fronts, pieces } = gather([...Object.values(eins), ...Object.values(drei), ...Object.values(vier), ...Object.values(fuenf), ...Object.values(sieben), ...Object.values(acht), ...Object.values(neun), ...Object.values(zehn), ...Object.values(elf), ...Object.values(zwoelf)]);
