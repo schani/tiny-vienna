@@ -1,6 +1,8 @@
+import * as ecken from './gassenEcken';
 import * as kruger from './gassenKruger';
 import * as mahler from './gassenMahler';
+import * as singer from './gassenSinger';
 import { gather } from './viertelKit';
 
-/** Side streets round Krugerstraße: the houses that were still missing between those of kruger.ts, walfisch.ts and mahler.ts. */
-export const { fronts, pieces } = gather([...Object.values(kruger), ...Object.values(mahler)]);
+/** Side streets round Krugerstraße and the lanes at Singerstraße: the houses that were still missing between those of the other files. */
+export const { fronts, pieces } = gather([...Object.values(ecken), ...Object.values(kruger), ...Object.values(mahler), ...Object.values(singer)]);
