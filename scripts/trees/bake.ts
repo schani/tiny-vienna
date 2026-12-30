@@ -12,6 +12,7 @@ import { deserialize, serialize } from 'node:v8';
 import { Worker } from 'node:worker_threads';
 import { MeshoptEncoder } from 'meshoptimizer/encoder';
 import { JOINT, POINT, SHOOT, type Head, type Model } from '../../src/geometry/flora/format.ts';
+import { grow } from './grow.ts';
 import type { One } from './growOne.ts';
 import { BARKS, LITTER, LYING, MODELS, SPRAYS, TUFTS } from './species.ts';
 import { drawSpray, type Scan, type Spray } from './twigs.ts';
@@ -63,6 +64,15 @@ if (doing('trees')) {
   writeFileSync(join(OUT, 'trees.bin'), Buffer.concat(parts));
   // the page has to know which trees there are before their shapes have come
   writeFileSync(join(ROOT, 'src/geometry/flora/models.json'), `${JSON.stringify({ models: models.map((m) => ({ ...m, size: +m.size.toFixed(3) })), leaves: LAYERS, barks } satisfies Head)}\n`);
+  // where the bulbs hang on a Christmas tree: at the tips of the outermost shoots of the first fir, as far as may be from one another, in centimetres
+  const first = MODELS.find((m) => m.kind === 'fir')!, { r, clear, h } = first.habit;
+  const tips = grow(first.habit, first.seed * 7).shoots.filter((q) => q.at[1] > clear && Math.hypot(q.at[0], q.at[2]) > r * (1 - q.at[1] / h) * 0.72).map((q) => q.at.map((v, k) => v + q.along[k] * q.size * 0.55 + (k === 1 ? 0.03 : 0)));
+  const free = tips.map(() => Infinity), bulbs: number[] = [];
+  for (let next = 0; bulbs.length < 260 * 3; next = free.indexOf(Math.max(...free))) {
+    bulbs.push(...tips[next].map((v) => Math.round(v * 100)));
+    tips.forEach((t, i) => (free[i] = Math.min(free[i], Math.hypot(...t.map((v, k) => v - tips[next][k])))));
+  }
+  writeFileSync(join(ROOT, 'src/geometry/christmas/bulbs.json'), `${JSON.stringify(bulbs)}\n`);
   console.log('trees.bin', (at / 1e6).toFixed(2), 'MB,', models.length, 'models,', models.reduce((n, m) => n + m.shoots, 0), 'shoots');
 }
 

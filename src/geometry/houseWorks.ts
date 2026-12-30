@@ -1,6 +1,6 @@
 import type { BuildingRecord, CityData, Pt2 } from '../types';
 import { contextRecords } from './context';
-import { correct, isOpen, levelRoofs } from './corrections';
+import { correct, isOpen, levelRoofs, sheathe } from './corrections';
 import { parseRoofs, withRealHeights, type Roofs } from './roofModel';
 import type { RoadsDetail } from './streets';
 
@@ -15,7 +15,7 @@ export function recordsOf(data: CityData, context: RoadsDetail['context'], meta:
 }
 /** name, address, and the courtyards if there are any */
 export type ContextMeta = Array<[string, string, Pt2[][]?]>;
-export const openRoofs = (bin: ArrayBuffer | null, ridges: Roofs['ridges']): Roofs | null => (bin ? { ...parseRoofs(bin), ridges } : null);
+export const openRoofs = (bin: ArrayBuffer | null, ridges: Roofs['ridges']): Roofs | null => (bin ? sheathe({ ...parseRoofs(bin), ridges }) : null);
 
 /** The city as it is, not as the files have it. Page and workers must do the same: the houses go by their numbers. */
 export function prepare(data: CityData, roads: RoadsDetail | null, around: number[] | null, landmarks: string[]): void {

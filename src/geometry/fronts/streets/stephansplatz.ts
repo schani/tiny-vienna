@@ -146,7 +146,7 @@ const innitzer = (house: string, wall: string, lines: FrontPlan['lines'], low: P
   members: [{ is: 'belt', y: [7.95, 8.25], d: 0.2, m: '#9f998d' }, { is: 'cornice', y: [24.45, 25.4], d: 1.0, under: 'none', m: wall === '#dddbd4' ? '#cfccc3' : '#b7b0a5', roof: 'metal#7d8488' }, ...members],
 });
 const N8A = innitzer('w93793263', '#dddbd4', [{ edges: [4, 5, 6], n: 7, pad: [2.4, 4.1] }, { edges: [7, 8], n: 5, pad: [3.2, 1.85] }], {}, [
-  { is: 'piece', name: 'stephansplatzMosaic', line: 1, at: 4.86, y: 11.9 },
+  { is: 'piece', name: 'stephansplatzMosaic', line: 1, at: 4.86, y: 12.85 },
 ]);
 const N8 = innitzer('w185832580', '#c2bbb0', [{ edges: [0], n: 5, pad: [1.75, 3.15] }, { edges: [1], n: 8, pad: [1.85, 1.85], rows: { 0: { at: undefined, w: 2.3, lo: 4.6, hi: 7.5, bays: {} } } }], { at: [0.27, 0.62, 0.86], bays: { 0: { w: 7.6, parts: 4, lo: 4.6, hi: 7.5 }, 1: { w: 2.5, lo: 4.6, hi: 7.5 }, 2: { w: 2.5, lo: 4.6, hi: 7.5 } } }, [{ is: 'piece', name: 'stephansplatzSeam8', at: -1, y: 0 }]);
 // the records leave 0.28 m between the two houses

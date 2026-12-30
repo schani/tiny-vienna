@@ -21,7 +21,7 @@ The whole 1st district, 292 ha inside the Ring, the Danube Canal, the Wien and t
 - **Statues:** 189 monuments on the tour and 887 works on façades and roofs, modelled from photographs with a signed-distance kit, see [sculpture/README.md](sculpture/README.md).
 - **Life:** pedestrians, cars, buses, trams, taxis and Fiakers on the mapped network.
 - **Light and weather:** the sun follows Vienna's sky for any hour and season; *Now* takes both from the clock. Rain, snow, fog, bare and autumn trees.
-- **Advent:** street lights and the markets on Stephansplatz, Am Hof and Freyung, modelled on the 2025/26 season. Winter shows them until spring.
+- **Advent:** street lights and the markets on Stephansplatz, Am Hof and Freyung, modelled on the 2025/26 season. Winter shows them until spring. The Christmas trees are grown firs like those of the parks (`src/geometry/christmas/firs.ts`); where their bulbs hang (`bulbs.json`) is written by `scripts/trees/bake.ts`.
 
 ## Data
 

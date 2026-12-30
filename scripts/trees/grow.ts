@@ -37,6 +37,10 @@ export interface Habit {
   flat: number;
   /** how far shoots hang */
   hang: number;
+  /** shoots sit on wood up to so thick, metres of radius */
+  young?: number;
+  /** how many twigs fill the inside, against the usual */
+  inside?: number;
   /** square metres of leaf on a shoot */
   leafage: number;
   /** how far the outline strays from the shape, 0..1 */
@@ -112,14 +116,14 @@ const AROUND: V3[] = Array.from({ length: 48 }, (_, i) => {
   return [Math.cos(a) * q, y, Math.sin(a) * q];
 });
 
-/** leaves out points that lie on the way between their neighbours */
+/** leaves out the points that a bough can do without: neither its bends nor, on the trunk, its thickness may suffer */
 function straighten(b: Branch): void {
   const at = (i: number): V3 => [b.pts[i * 4], b.pts[i * 4 + 1], b.pts[i * 4 + 2]], keep = new Set([0, 1, b.sky.length - 1]);
   const look = (from: number, to: number) => {
     const a = at(from), d = sub(at(to), a), l = len(d) || 1;
     let worst = 0, k = -1;
     for (let i = from + 1; i < to; i++) {
-      const q = sub(at(i), a), off = len(cross(q, d)) / l, least = 0.012 + b.pts[i * 4 + 3] * 0.35, thin = Math.abs(b.pts[i * 4 + 3] - (b.pts[from * 4 + 3] + ((b.pts[to * 4 + 3] - b.pts[from * 4 + 3]) * (i - from)) / (to - from))) * 0.7;
+      const q = sub(at(i), a), off = len(cross(q, d)) / l, least = 0.012 + b.pts[i * 4 + 3] * 0.35, thin = Math.abs(b.pts[i * 4 + 3] - (b.pts[from * 4 + 3] + ((b.pts[to * 4 + 3] - b.pts[from * 4 + 3]) * (i - from)) / (to - from))) * (b.order ? 0.7 : 2.5);
       const w = Math.max(off, thin) / least;
       if (w > worst) [worst, k] = [w, i];
     }
@@ -303,7 +307,7 @@ export function grow(h: Habit, seed: number): Grown {
       if (R() < 0.15 + skin ** 4) goals.push([x * h.r, floor + deep * (0.03 + y * 0.93), z * h.r]);
     }
   }
-  const fill = h.box || h.clouds ? 0 : Math.round(((h.r * h.r * deep) / gap ** 3) * 0.13);
+  const fill = h.box || h.clouds ? 0 : Math.round(((h.r * h.r * deep) / gap ** 3) * 0.13 * (h.inside ?? 1));
   for (let k = 0; k < fill; k++) {
     const y = floor + deep * R(), a = R() * 6.283, q = Math.sqrt(R()) * wide(y, a) * 0.9;
     goals.push([Math.cos(a) * q, y, Math.sin(a) * q]);
@@ -394,7 +398,7 @@ export function grow(h: Habit, seed: number): Grown {
 
   // ---- shoots on the young wood
   const shoots: Array<Shoot & { on: number }> = [];
-  const YOUNG = 0.016;
+  const YOUNG = h.young ?? 0.016;
   const spots: Array<[number, number]> = [];
   order.forEach((i) => {
     const n = nodes[i];

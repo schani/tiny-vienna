@@ -126,8 +126,8 @@ vec3 gSunPart = vec3( 0.0 );
 // how far what is seen lies behind the surface that is drawn, along the sight line in metres
 float gBehind = 0.0;
 #ifdef G_PANES
-/** how much of what is drawn here is a window pane, and which way that leans */
-float gPane = 0.0;
+/** how much of what is drawn here is a window pane or as smooth as one, what that throws back of light from straight ahead, and which way it leans */
+float gPane = 0.0, gPaneShine = 0.17;
 vec3 gPaneTo = vec3( 0.0, 0.0, 1.0 );
 #endif
 
@@ -442,6 +442,39 @@ void gRender( inout vec3 c, vec2 at, vec3 n, float above, float under ) {
   gLean = - ( abs( n.x ) > abs( n.z ) ? vec3( 0.0, slope.y, slope.x ) : vec3( slope.x, slope.y, 0.0 ) );
 }
 #endif
+#ifdef G_TIMBER
+/** how much the stone drawn here is polished */
+float gPolish = 0.0;
+/** Polished stone: dark ones are granite full of crystals, coloured ones marble with veins. */
+void gStonework( inout vec3 c, vec2 at, float above ) {
+  float most = max( c.r, max( c.g, c.b ) ), tint = ( most - min( c.r, min( c.g, c.b ) ) ) / max( most, 0.004 );
+  vec4 cloud = texture( gGrain, at * 0.23 );
+  float marble = smoothstep( 0.25, 0.42, tint ), near = 1.0 - smoothstep( 0.004, 0.013, gPixel );
+  vec3 stone = c * ( 0.8 + 0.4 * cloud.r );
+  if ( marble < 1.0 && near > 0.0 ) {
+    float sparks = 0.0, grain = 0.0;
+    for ( float k = 0.0; k < 2.0; k ++ ) {
+      vec2 q = mat2( 0.8, 0.6, - 0.6, 0.8 ) * at * ( 62.0 + 71.0 * k ) + 17.0 * k, cell = floor( q );
+      vec2 lot = vec2( gHash( cell ), gHash( cell + 31.7 ) );
+      vec2 d = ( fract( q ) - 0.5 - 0.3 * ( lot - 0.5 ) ) * vec2( 1.0, 1.0 + 1.6 * lot.y );
+      float in1 = smoothstep( 0.46, 0.3, length( d ) );
+      sparks += in1 * smoothstep( 0.86, 1.0, lot.x );
+      grain += in1 * ( lot.y - 0.5 );
+    }
+    stone = mix( stone, stone * ( 1.0 + 0.7 * grain ) + vec3( 0.075, 0.09, 0.088 ) * sparks, near * ( 1.0 - marble ) );
+  }
+  if ( marble > 0.0 ) {
+    vec2 bend = at + 0.34 * ( texture( gGrain, at * 0.11 ).ba - 0.5 ) + 0.09 * ( cloud.ba - 0.5 );
+    float v = texture( gGrain, bend * vec2( 0.21, 0.37 ) ).r, fine = texture( gGrain, bend.yx * vec2( 0.9, 0.55 ) ).g;
+    float vein = smoothstep( 0.035, 0.0, abs( v - 0.5 ) ) * 0.7 + smoothstep( 0.03, 0.0, abs( fine - 0.52 ) ) * 0.4;
+    stone = mix( stone, mix( stone * ( 0.55 + 0.9 * fine ), stone * 2.2 + 0.05, vein * ( 0.35 + 0.65 * cloud.g ) ), marble );
+  }
+  // dust and splashes at the foot
+  float dust = 0.22 * smoothstep( 0.5, 0.0, above ) * ( 0.4 + cloud.g );
+  c = mix( stone, vec3( 0.2, 0.185, 0.165 ), dust * 0.5 );
+  gPolish = 1.0 - 0.75 * dust;
+}
+#endif
 void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
 #ifdef G_PLASTER
   vec3 clean = c;
@@ -496,6 +529,9 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
       }
       c *= gGap;
 #if defined( G_TIMBER ) && defined( USE_MAP )
+    } else if ( vMapUv.x > 0.875 && vMapUv.y < 0.125 ) {
+      // polished stone, on the sheet of trims (shopTextures.ts)
+      gStonework( c, vec2( side, w.y ), above );
     } else if ( gScanOn[ S_WOOD ] > 0.0 && vMapUv.x < 0.4375 && vMapUv.y > 0.4375 && ( vMapUv.y < 0.875 || vMapUv.x < 0.375 ) ) {
       // joinery on the sheet of trims (shopTextures.ts): the grain of the wood under many coats of paint, which wears off where hands and feet get to it
       vec2 at = vec2( side, w.y ), ax = dFdx( at ), ay = dFdy( at );
@@ -673,6 +709,17 @@ vec3 gEven = normal;
   gLean *= rough;
 #endif
   normal = normalize( normal + mat3( viewMatrix ) * gLean );
+#if defined( G_TIMBER ) && defined( USE_MAP )
+  if ( gPolish > 0.0 ) {
+    roughnessFactor = mix( 0.32, 0.09, gPolish );
+    // slabs are never quite level
+    vec2 at = vec2( abs( gN.x ) > abs( gN.z ) ? gW.z : gW.x, gW.y );
+    vec2 lean = 0.009 * ( texture( gGrain, at * 0.017 ).ba - 0.5 );
+    gPane = gPolish;
+    gPaneShine = 0.045;
+    gPaneTo = normalize( normal + mat3( viewMatrix ) * ( vec3( - gN.z, 0.0, gN.x ) * lean.x + vec3( 0.0, lean.y, 0.0 ) ) );
+  }
+#endif
 #endif
   float up = clamp( gN.y, 0.0, 1.0 );
   float open = clamp( gS.y * 4.0, 0.0, 1.0 );
@@ -836,7 +883,7 @@ chunk.lights_fragment_maps += /* glsl */ `
   if ( gPane > 0.0 ) {
     // two casements one behind the other: four surfaces of glass and more
     vec3 r = reflect( - geometryViewDir, gPaneTo ) * mat3( viewMatrix );
-    float slight = 1.0 - clamp( dot( geometryViewDir, gPaneTo ), 0.0, 1.0 ), f = 0.17 + 0.83 * slight * slight * slight * slight * slight;
+    float slight = 1.0 - clamp( dot( geometryViewDir, gPaneTo ), 0.0, 1.0 ), f = gPaneShine + ( 1.0 - gPaneShine ) * slight * slight * slight * slight * slight;
     vec3 out1 = normalize( vec3( gN.x, 0.0, gN.z ) + 1e-4 );
     if ( dot( r, out1 ) < 0.02 ) r = normalize( r + out1 * ( 0.02 - dot( r, out1 ) ) );
     totalEmissiveRadiance = totalEmissiveRadiance * ( 1.0 - 0.6 * f * gPane ) + gPane * f * gAcross( gW, r, out1, 16.0 );

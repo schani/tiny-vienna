@@ -39,14 +39,58 @@ export const sides = (r: number): number => Math.max(6, Math.min(40, Math.ceil(M
 /** how light the top of a stone is in the joint below the next */
 export const JOINT = 0.42;
 
+/**
+ * Numbers one after the other, outside of the memory for JavaScript: the page and all workers share 4 GB of that, and a plain list leaves
+ * its old self behind there whenever it grows.
+ */
+class Row {
+  private view: Float64Array | null = null;
+  length: number;
+  constructor(public all: Float64Array, public size: number) {
+    this.length = all.length;
+  }
+  static of(v: ArrayLike<number>, size: number): Row {
+    return new Row(Float64Array.from(v), size);
+  }
+  /** makes room for so many more, and says where they go */
+  room(n: number): number {
+    const at = this.length;
+    this.length += n;
+    if (this.length > this.all.length) {
+      const old = this.all;
+      this.all = new Float64Array(Math.max(this.length, old.length * 2, 8 * this.size));
+      this.all.set(old);
+    }
+    this.view = null;
+    return at;
+  }
+  one(v: number): void {
+    const at = this.room(1);
+    this.all[at] = v;
+  }
+  get(): Float64Array {
+    return (this.view ??= this.all.subarray(0, this.length));
+  }
+}
+const NOTHING = new Float64Array(0);
+
 export class Part {
-  pos: number[] = [];
+  private places = new Row(NOTHING, 9);
+  private lights = new Row(NOTHING, 1);
+  private softs = new Row(NOTHING, 1);
+  private slims = new Row(NOTHING, 1);
   tint: Mat[] = [];
-  light: number[] = [];
+  /** the lists may be read and changed in place; they are of the length they had when they were asked for */
+  get pos(): Float64Array { return this.places.get(); }
+  set pos(v: ArrayLike<number>) { this.places = Row.of(v, 9); }
+  get light(): Float64Array { return this.lights.get(); }
+  set light(v: ArrayLike<number>) { this.lights = Row.of(v, 1); }
   /** number of the curved piece a triangle belongs to, 0 for flat ones, negative for a roof face shaded as one plane */
-  soft: number[] = [];
+  get soft(): Float64Array { return this.softs.get(); }
+  set soft(v: ArrayLike<number>) { this.softs = Row.of(v, 1); }
   /** width in metres of the detail a triangle belongs to; from afar it is left out */
-  slim: number[] = [];
+  get slim(): Float64Array { return this.slims.get(); }
+  set slim(v: ArrayLike<number>) { this.slims = Row.of(v, 1); }
   /** room behind a pane, by triangle: u and v of its corners */
   rooms: Array<number[] | undefined> = [];
   /** what the shop behind a pane of `shop` is like, by triangle; see shopRooms.ts */
@@ -55,17 +99,26 @@ export class Part {
   private width = 0;
 
   tri(m: Mat, a: V3, b: V3, c: V3, light = 1) {
-    this.pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+    const { places } = this, at = places.room(9), { all } = places;
+    all[at] = a[0];
+    all[at + 1] = a[1];
+    all[at + 2] = a[2];
+    all[at + 3] = b[0];
+    all[at + 4] = b[1];
+    all[at + 5] = b[2];
+    all[at + 6] = c[0];
+    all[at + 7] = c[1];
+    all[at + 8] = c[2];
     this.tint.push(m);
-    this.light.push(light);
-    this.soft.push(this.bent);
-    this.slim.push(this.width);
+    this.lights.one(light);
+    this.softs.one(this.bent);
+    this.slims.one(this.width);
   }
   /** the last triangle is made from triangle i of p: same curve, detail and, unless `cut`, room */
   like(p: Part, i: number, cut = false) {
     const n = this.tint.length - 1;
-    this.soft[n] = p.soft[i];
-    this.slim[n] = p.slim[i];
+    this.softs.all[n] = p.softs.all[i];
+    this.slims.all[n] = p.slims.all[i];
     if (p.rooms[i] && !cut) this.rooms[n] = p.rooms[i];
     if (p.wares[i]) this.wares[n] = p.wares[i];
   }
@@ -267,12 +320,12 @@ export class Part {
       }
       // the lower rail throws the water off
       this.box(frame, l + out, r - out, lo, lo + side, z, g + 0.02);
-      const fan = rows ? 0 : o.arch ? top : lo + (hi - lo) * (0.62 + 0.08 * hash(w, hi - lo)), end = o.arch ? top : hi - side;
+      const fan = o.arch ? top : rows ? 0 : lo + (hi - lo) * (0.62 + 0.08 * hash(w, hi - lo)), end = hi - side;
       if (fan) this.box(frame, l + out, r - out, fan - meet / 2, fan + meet / 2, z, f);
       for (let i = 1; i < cols; i++) {
         const c = l + (w * i) / cols;
         this.box(frame, c - meet / 2, c + meet / 2, lo + side, fan ? fan - meet / 2 : end, z, g + 0.025);
-        if (fan) this.box(frame, c - sash / 2, c + sash / 2, fan + meet / 2, o.arch ? hi - side : end, z, g);
+        if (fan) this.box(frame, c - sash / 2, c + sash / 2, fan + meet / 2, o.arch ? top + Math.sqrt(Math.max(0, (w / 2 - side) ** 2 - (c - x) ** 2)) : end, z, g);
       }
       for (let i = 1; i < rows; i++) { const y = lo + ((top - lo) * i) / rows; this.flat(frame, l + side, r - side, y - 0.025, y + 0.025, g); }
     });
@@ -596,24 +649,31 @@ export class Part {
   add(p: Part, x: number, y: number, z: number, ry = 0, s = 1) {
     const c = Math.cos(ry) * s;
     const n = Math.sin(ry) * s;
-    for (let i = 0; i < p.pos.length; i += 3) this.pos.push(x + p.pos[i] * c + p.pos[i + 2] * n, y + p.pos[i + 1] * s, z - p.pos[i] * n + p.pos[i + 2] * c);
-    const at = this.tint.length;
-    for (const t of p.tint) this.tint.push(t);
-    for (const l of p.light) this.light.push(l);
+    const { pos, light, soft, slim } = p, corner = this.places.room(pos.length), { all } = this.places;
+    for (let i = 0, to = corner; i < pos.length; i += 3, to += 3) {
+      all[to] = x + pos[i] * c + pos[i + 2] * n;
+      all[to + 1] = y + pos[i + 1] * s;
+      all[to + 2] = z - pos[i] * n + pos[i + 2] * c;
+    }
+    const at = this.tint.length, count = p.tint.length;
+    for (let i = 0; i < count; i++) this.tint.push(p.tint[i]);
+    const l = this.lights.room(light.length);
+    this.lights.all.set(light, l);
     // a small copy shrinks its detail too
-    for (let i = 0; i < p.tint.length; i++) {
-      this.soft.push(p.soft[i] ?? 0);
-      this.slim.push((p.slim[i] ?? 0) * s);
+    const a = this.softs.room(count), b = this.slims.room(count);
+    for (let i = 0; i < count; i++) {
+      this.softs.all[a + i] = soft[i] ?? 0;
+      this.slims.all[b + i] = (slim[i] ?? 0) * s;
     }
     p.rooms.forEach((r, i) => (this.rooms[at + i] = r));
     p.wares.forEach((r, i) => (this.wares[at + i] = r));
   }
   /** what is drawn so far moves out with a wall that does not run straight: [x, z] of its corners, 0 beyond the ends of the front; long faces need a corner there */
   follow(wall: Pt2[], length: number): this {
-    const line: Pt2[] = [[0, 0], ...wall, [length, 0]];
-    for (let i = 0; i < this.pos.length; i += 3) {
-      const x = this.pos[i], k = line.findIndex(([u]) => u > x);
-      if (k > 0) this.pos[i + 2] += line[k - 1][1] + ((line[k][1] - line[k - 1][1]) * (x - line[k - 1][0])) / (line[k][0] - line[k - 1][0]);
+    const line: Pt2[] = [[0, 0], ...wall, [length, 0]], { pos } = this;
+    for (let i = 0; i < pos.length; i += 3) {
+      const x = pos[i], k = line.findIndex(([u]) => u > x);
+      if (k > 0) pos[i + 2] += line[k - 1][1] + ((line[k][1] - line[k - 1][1]) * (x - line[k - 1][0])) / (line[k][0] - line[k - 1][0]);
     }
     return this;
   }
@@ -941,6 +1001,18 @@ const TEXTURES: Record<string, [number, () => THREE.CanvasTexture]> = {
         c.fillRect((i - (r % 2) / 2) * w + 1.5, r * w + 1.5, w - 3, w - 3);
       }
   })],
+  // facing bricks in running bond, pale so that they take the colour they are given; 'brick' below has its own colours
+  clinker: [2, () => texture(1024, (c, n) => {
+    const h = n / 26, w = n / 8;
+    c.fillStyle = '#d2cfca';
+    c.fillRect(0, 0, n, n);
+    for (let r = 0; r < 26; r++)
+      for (let i = 0; i < 8; i++) {
+        const v = Math.round(255 - 34 * hash(i + 5, r) ** 2);
+        c.fillStyle = `rgb(${v},${v - 2},${v - 5})`;
+        for (const o of [0, -n]) c.fillRect((i + (r % 2) / 2) * w + o + 2, r * h + 2.5, w - 4, h - 5);
+      }
+  })],
   // red courses and patterned yellow ones, in their own colours
   brick: [1.7, () => {
     const t = texture(384, (c, n) => {
@@ -1070,13 +1142,13 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
   interface Lot { kind: string; fine: number; pos: Growing; nor: Growing; col: Growing; uv: Growing; room: Growing; shop: Growing }
   const lots = new Map<string, Lot>();
   const [a, b, c, n, t, v] = Array.from({ length: 6 }, () => new THREE.Vector3());
-  const nor = normals(p);
+  const nor = normals(p), { pos, light, soft, slim } = p;
   p.tint.forEach((m, i) => {
     const at = m.indexOf('#');
     const kind = m.slice(0, at);
     const hex = m.slice(at);
     const paned = kind === 'glass' || kind === 'warm' || kind === 'stain' || kind === 'shop';
-    const w = p.slim[i];
+    const w = slim[i];
     const fine = (w && !paned && FINE.find((f) => w < f)) || 0;
     const key = `${kind}|${fine}`;
     let lot = lots.get(key);
@@ -1091,9 +1163,9 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
       rgb.set(shade, (tone = q.toArray()));
     }
     for (let k = i * 9; k < i * 9 + 9; k += 3) {
-      lot.pos.three(p.pos[k], p.pos[k + 1], p.pos[k + 2]);
+      lot.pos.three(pos[k], pos[k + 1], pos[k + 2]);
       lot.nor.four(Math.round(nor[k] * 127), Math.round(nor[k + 1] * 127), Math.round(nor[k + 2] * 127), 0);
-      lot.col.three(tone[0] * p.light[i], tone[1] * p.light[i], tone[2] * p.light[i]);
+      lot.col.three(tone[0] * light[i], tone[1] * light[i], tone[2] * light[i]);
     }
     if (paned) {
       for (let k = 0; k < 6; k += 2) lot.uv.two(seen ? seen[k] : 0.5, seen ? seen[k + 1] : 0.02);
@@ -1103,10 +1175,10 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
     const size = TEXTURES[kind]?.[0];
     if (!size) return;
     // u runs level across the face, v up it
-    a.fromArray(p.pos, i * 9);
-    b.fromArray(p.pos, i * 9 + 3);
-    c.fromArray(p.pos, i * 9 + 6);
-    if (p.soft[i] < 0) n.fromArray(nor, i * 9);
+    a.fromArray(pos, i * 9);
+    b.fromArray(pos, i * 9 + 3);
+    c.fromArray(pos, i * 9 + 6);
+    if (soft[i] < 0) n.fromArray(nor, i * 9);
     else n.copy(b).sub(a).cross(t.copy(c).sub(a)).normalize();
     t.set(n.z, 0, -n.x);
     if (t.lengthSq() < 1e-4) t.set(1, 0, 0);

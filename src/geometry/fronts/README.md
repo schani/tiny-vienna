@@ -50,6 +50,7 @@ q.shop('books', x0, x1, y0, y1, z, { frame: 'sash#3a2016', unit: [from, to], doo
 
 - `kind` is a `DisplayTile` of `shopRooms.ts`: `fashion men shoes bags luxury jewelry watches books art antiques cafe restaurant bar sweets chocolate food pharmacy optician florist tobacco hotel …`. It decides on goods, furniture and lamps; `seed` (0 to 1) picks among them if the first throw does not suit.
 - The room is worked out in the shader: 2 triangles a sheet, no goods to draw, and it needs no space behind. Never put anything of yours behind the pane: it hides it. Width comes from `unit` (give all panes of a shop the same one, then they look into one room), height from the pane, depth cannot be chosen: 4 to 9 m by the seed.
+- In a plan made with `house` of `streets/viertelKit.ts` this happens by itself: shop windows side by side with the same `kind`, with a pier of up to 2.7 m and no door between them, get one room; `unit` and `seed` of a hole overrule it.
 - Sheets wider than 2.4 m are divided, each has a narrow frame in the colour `frame`. `door: true`: wider frame, kick plate and handle, two leaves from 1.5 m on. `arch`: rise of a round top, one sheet.
 - Heights count from the pavement: goods stand on a bench at the foot of the pane. A pane that begins at the pavement and is no door shows the floor.
 - z at least 0.03 before the wall of the house. A deeper recess needs `open` (no wall there at all). The glow of the evening comes by itself. There is no clear glass for goods of your own: it would be one more material.

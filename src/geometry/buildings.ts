@@ -2056,7 +2056,7 @@ export function buildBuildings(
     const facade = facades[b.id];
     const plan = roofs?.models.has(keys[idx]) ? FRONTS.get(b.id) : undefined;
     const archetype = facade?.kind ?? classifyBuildingArchetype(b);
-    const wallCol = new THREE.Color(plan?.wall ?? facade?.wall ?? resolveWallColor(b));
+    const wallCol = new THREE.Color(plan?.wall?.slice(plan.wall.indexOf('#')) ?? facade?.wall ?? resolveWallColor(b));
     const base = plan?.base ?? facade?.base ?? plan?.wall;
     const baseCol = base ? new THREE.Color(base) : wallCol;
     if (facade?.trim) trims.set(idx, new THREE.Color(facade.trim));
@@ -2251,7 +2251,7 @@ export function buildBuildings(
         if (!bend) return;
         const e = (i + nRing - 1) % nRing;
         const top = Math.min(outline[e].spans.at(-1)!.yb, outline[i].spans[0].ya);
-        for (const z of zonesAt.get(e) ?? []) addRound(bend, { ...z, y1: Math.min(z.y1, top) }, idx);
+        (zonesAt.get(e) ?? []).forEach((z, k) => addRound(bend, { ...z, y1: Math.min(z.y1, top) }, idx, k < 2));
       });
       const moulded = archetype !== 'modern';
       const reach = !moulded ? 0.16 : archetype === 'palais' || archetype === 'gruenderzeit' ? 0.5 : 0.36;

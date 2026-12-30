@@ -1,8 +1,19 @@
 import * as THREE from 'three';
 
-/** Number plates of Vienna with invented numbers, four across and eight down; below them what stands on a taxi. */
+/** Number plates of Vienna with invented numbers, four across and sixteen down; below them what stands on a taxi. A car takes what is left of `CUT` from one and the rest from another: 32 for thousands of cars showed the same number twice in a street. */
 
-const W = 256, H = 56, COLS = 4, ROWS = 8;
+const W = 256, H = 56, COLS = 4, ROWS = 16;
+/** between the third figure and the fourth, as a share of the width */
+const CUT = 0.6;
+/** for the shader: colour of a plate at `at`, for a car with the number `seed` between 0 and 1 */
+export const PLATE_AT = /* glsl */ `
+vec3 plateAt( sampler2D all, float seed, vec2 at ) {
+  vec2 size = vec2( ${COLS}.0, ${ROWS + 1}.0 ), p = clamp( at, 0.01, 0.99 );
+  float k = floor( fract( seed * ( p.x < ${CUT} ? 83.17 : 719.63 ) ) * ${COLS * ROWS}.0 );
+  return textureGrad( all, ( vec2( mod( k, size.x ), ${ROWS}.0 - floor( k / size.x ) ) + p ) / size, dFdx( at ) / size, dFdy( at ) / size ).rgb;
+}`;
+/** and of a taxi's sign */
+export const TAXI_AT = `vec2( ${COLS}.0, ${ROWS + 1}.0 )`;
 let made: THREE.CanvasTexture | null = null;
 
 export function plates(): THREE.Texture {
@@ -41,8 +52,10 @@ export function plates(): THREE.Texture {
     c.fillRect(78, 17, 3, 23);
     c.fillRect(72, 25, 15, 3);
     c.fillStyle = '#15161a';
-    const number = `${1 + roll(9)}${roll(10)}${roll(10)}${roll(10)}${roll(2) ? roll(10) : ''}`, tail = `${letters[roll(23)]}${roll(3) ? '' : letters[roll(23)]}`;
-    c.fillText(`${number} ${tail}`, 170, 43, 150);
+    c.textAlign = 'right';
+    c.fillText(`${1 + roll(9)}${roll(10)}${roll(10)}`, W * CUT - 1.5, 43, 60);
+    c.textAlign = 'left';
+    c.fillText(roll(3) ? `${roll(10)}${roll(10)} ${letters[roll(23)]}` : `${roll(10)} ${letters[roll(23)]}${letters[roll(23)]}`, W * CUT + 1.5, 43, 92);
     c.restore();
   }
   c.fillStyle = '#f7d21c';

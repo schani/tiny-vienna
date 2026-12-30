@@ -1041,8 +1041,6 @@ async function init() {
   pipeline.prepare(scene, controller.camera, indoors.doors.group);
   painter.sendMoving();
   await Promise.all([compiled(renderer), painter.ready, leaves]);
-  grid.step(0);
-  await breath();
   await painter.finish();
   loading.open(clearAround(controller.state, sections.missing()));
   painter.covered = !loading.over;
@@ -1078,6 +1076,8 @@ async function init() {
   let prev = performance.now();
   let frameCount = 0;
   let wantsWalk = params.has('walk');
+  /** the light the map was last painted in, and whether it was still being worked out */
+  let shone = 0, working = false;
   /** one frame from within the streets */
   const lately: number[] = [];
   /** how long a frame took before the picture was last made coarser; `spared`: until when that is of no use */
@@ -1194,9 +1194,14 @@ async function init() {
     atmosphere.update(dt, controller.camera, controller.zoom, cutaway.open);
     const v = controller.view;
     if (mirror?.update(atmosphere.light, atmosphere.look.night, frameCount > 2 && v.zoom > FAR_ZOOM && Math.hypot(v.x - 125, v.z + 255) < 700 / v.zoom)) painter.touch('look');
-    // the light grid fills up bit by bit
-    if (grid.busy && frameCount % 20 === 0) painter.touch('look');
-    grid.step(dt);
+    // The light is worked out bit by bit, quickly while the picture still stands for the city. The map is painted anew when that shows
+    grid.step(dt, false, loading.over ? 0.35 : 0.8);
+    const light = G.gOn.value + G.gSunMix.value;
+    if ((light !== shone && frameCount % 20 === 0) || (working && !grid.busy)) {
+      painter.touch('look');
+      shone = light;
+    }
+    working = grid.busy;
     setLifeView(painter.liveArea(), v.zoom < FAR_ZOOM, v.zoom);
     rideView.zoom = v.zoom;
     rideView.eye = null;
