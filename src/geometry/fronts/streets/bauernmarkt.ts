@@ -3,11 +3,13 @@ import type { Mat, Part } from '../../heroes/iconicKit';
 import { leaf } from '../../heroes/ringOrnament';
 import { stamp } from '../../landmarks/palais-ephrussi/kit';
 import { fronts as generali, pieces as piecesGenerali } from './bauernmarktGenerali';
+import { ledge, wavy } from './bauernmarktPieces';
+import { fronts as fischhof, pieces as piecesFischhof } from './bauernmarktFischhof';
 import { fronts as taube, pieces as piecesTaube } from './bauernmarktTaube';
 import { all, curl, type Draw, ground, type Hole, type Pt } from './laneKit';
 
 /** Bauernmarkt 2a to 4: the yellow corner house of 1905, its windows in groups of three between scalloped strips, a wavy ledge over beasts with a crown. */
-export const pieces: Pieces = { ...piecesGenerali, ...piecesTaube };
+export const pieces: Pieces = { ...piecesGenerali, ...piecesTaube, ...piecesFischhof };
 const NONE: FrontRow = { y: [-1, -0.9], at: [] }, W = '#c6b88f', T = '#cbbe97', ORN = '#bbae8a', CAP = 'metal#5b625f', WHITE = 'sash#d5d6d4', BLACK = 'sash#1a1b1c', PANEL = '#77766f';
 interface Line { at: number[]; long: number; /** middles of the groups, of the single windows, of the wide windows over the shops */ groups: number[]; singles: number[]; wide: number[]; xs: number[]; /** a group is so wide */ w: number }
 const line = (long: number, groups: number[], singles: number[], wide: number[], w = 2.95): Line => { const xs = [...groups, ...singles].sort((a, b) => a - b); return { long, groups, singles, wide, w, xs, at: xs.map((x) => x / long) }; };
@@ -20,14 +22,6 @@ const EDGES = [14, 13, 12, 11, 10, 9];
 /** how far a ledge runs on at each corner for every metre that it stands out */
 const MITRE = [0, 0.113, 0.105, 0.096, 0.5, 0.456, 0];
 
-/** a ledge that follows a path in the plane of the wall, `h` high and `d` deep */
-const ledge = (p: Part, m: Mat, path: Pt[], h: number, d: number, z = 0, e0 = 0, e1 = 0): void => { for (let i = 0; i + 1 < path.length; i++) { const [[a, u], [b, v]] = [path[i], path[i + 1]]; if (b - a < 0.005) continue; const A = i ? a : a - e0 * d, B = i + 2 < path.length ? b : b + e1 * d; p.quad(m, [A, u, z + d], [B, v, z + d], [B, v + h, z + d], [A, u + h, z + d]); p.quad(m, [A, u + h, z + d], [B, v + h, z + d], [b, v + h, z], [a, u + h, z]); p.quad(m, [a, u, z], [b, v, z], [B, v, z + d], [A, u, z + d], 0.72); } };
-/** over each group the ledge swings up in an arch with short shoulders */
-const wavy = (s: Line, y: number, rise: number): Pt[] => {
-  const k = s.w / 2 + (s.w > 2.5 ? 0.62 : 0.3), path: Pt[] = [[0, y]];
-  for (const x of s.groups) { path.push([Math.max(0, x - k), y]); for (let i = 0; i <= 10; i++) { const t = (i / 10) * 2 - 1; path.push([x + t * (k - 0.28), y + rise * (0.3 + 0.7 * Math.cos((t * Math.PI) / 2))]); } path.push([Math.min(s.long, x + k), y]); }
-  path.push([s.long, y]); return path;
-};
 /** a strip of scales, one over the other */
 const scales = (p: Part, x: number, side: 1 | -1, y0: number, y1: number): void => stamp(p, `bm scales ${side}${y1 - y0}`, x, y0, 0, (q) => { const n = Math.round((y1 - y0) / 0.36), h = (y1 - y0) / n; q.box(T, -0.07, 0.07, 0, y1 - y0, 0, 0.09); q.detail(0.1, () => { for (let k = 0; k < n; k++) q.prism(T, side > 0 ? [[0.05, k * h + 0.02], [0.2, k * h + 0.1], [0.22, k * h + 0.22], [0.05, k * h + h]] : [[-0.05, k * h + h], [-0.22, k * h + 0.22], [-0.2, k * h + 0.1], [-0.05, k * h + 0.02]], 0, 0.07); }); });
 /** two winged beasts hold a shield with a crown; leaves run out to both sides */
@@ -98,4 +92,4 @@ const YELLOW: FrontPlan = {
     ...L.map((_, i): FrontMember => ({ is: 'piece', name: `bmYellow${i}`, line: i, at: -1, y: 0 })), { is: 'piece', name: 'bmMusette', line: 0, at: -1, y: 0 }, { is: 'piece', name: 'bmCos', line: 3, at: -1, y: 0 }, { is: 'piece', name: 'bmCosSide', line: 5, at: -1, y: 0 },
   ],
 };
-export const fronts: FrontPlan[] = [YELLOW, ...generali, ...taube];
+export const fronts: FrontPlan[] = [YELLOW, ...generali, ...taube, ...fischhof];
