@@ -68,7 +68,7 @@ const runs = (q: Part, M: Tones, s: Side, plaques: number[], turn: [number, numb
   for (const x of up) stamp(q, `barten lion ${M.con}`, x, 24.68, z(x) + 0.78, (t) => t.detail(0.12, () => { t.ball(M.con, [0, 0, 0], [0.11, 0.12, 0.08], 6); t.ball(M.con, [0, -0.05, 0.07], [0.05, 0.05, 0.05], 5); }));
 };
 /** iron rail on the ledge before a tall window, gilt flowers in it if `gold` */
-const rail = (q: Part, x: number, half: number, z: number, gold: boolean): void => stamp(q, `barten rail ${half}${gold}`, x, 0, z, (t) => {
+export const rail = (q: Part, x: number, half: number, z: number, gold: boolean): void => stamp(q, `barten rail ${half}${gold}`, x, 0, z, (t) => {
   const y0 = 10.94, y1 = 11.66, d = 0.52, side = (a: [number, number], b: [number, number]): void => t.on(a, b, (u, l) => {
     u.box(IRON, 0, l, y1 - 0.04, y1, -0.03, 0.01, true); u.box(IRON, 0, l, y0 + 0.05, y0 + 0.08, -0.02, 0, true);
     u.detail(0.035, () => { const n = Math.max(1, Math.round(l / 0.36)), w = l / n; for (let i = 0; i <= n; i++) u.box(IRON, i * w - 0.01, i * w + 0.01, y0, y1, -0.02, 0); for (let i = 0; i < n; i++) { const c = (i + 0.5) * w; for (const s of [-1, 1]) { u.arc(IRON, c + s * w * 0.22, y0 + 0.24, w * 0.16, w * 0.21, -0.015, 0.005, 0, Math.PI * 2, 8); u.arc(IRON, c - s * w * 0.22, y0 + 0.5, w * 0.16, w * 0.21, -0.015, 0.005, 0, Math.PI * 2, 8); } } });
@@ -77,7 +77,7 @@ const rail = (q: Part, x: number, half: number, z: number, gold: boolean): void 
   side([-half, 0], [-half, d]); side([-half, d], [half, d]); side([half, d], [half, 0]);
 });
 /** wedges round an arch, the outer ends stepped like the courses beside them */
-const wedges = (q: Part, m: Mat, x: number, r: number, y: number, z: number, n = 11): void => stamp(q, `barten wedge ${m}${r}${y}${n}`, x, 0, z, (t) => { for (let i = 0; i < n; i++) { const [a, b] = [(Math.PI * (i + 0.06)) / n, (Math.PI * (i + 0.94)) / n], R = r + 0.62 + (i === (n - 1) / 2 ? 0.22 : i % 2 ? 0.12 : 0), p = (g: number, k: number): [number, number] => [Math.cos(g) * k, y + Math.sin(g) * k]; t.prism(m, [p(a, r + 0.02), p(a, R), p(b, R), p(b, r + 0.02)], 0, 0.085); } });
+export const wedges = (q: Part, m: Mat, x: number, r: number, y: number, z: number, n = 11): void => stamp(q, `barten wedge ${m}${r}${y}${n}`, x, 0, z, (t) => { for (let i = 0; i < n; i++) { const [a, b] = [(Math.PI * (i + 0.06)) / n, (Math.PI * (i + 0.94)) / n], R = r + 0.62 + (i === (n - 1) / 2 ? 0.22 : i % 2 ? 0.12 : 0), p = (g: number, k: number): [number, number] => [Math.cos(g) * k, y + Math.sin(g) * k]; t.prism(m, [p(a, r + 0.02), p(a, R), p(b, R), p(b, r + 0.02)], 0, 0.085); } });
 /** what closes an arch of the ground floor: dark wood, a light over the bar, glass or a door */
 const glaze = (q: Part, M: Tones, x: number, w: number, hi: number, z: number, unit: [number, number], door: boolean): void => at(q, z, (t) => {
   const r = w / 2, y = hi - r, b = -0.34, c: Mat = 'sash#2c2a27'; t.pane({ x, w, lo: y, hi, arch: true }, b, c, 2, 0, 0.08, '#2d3435'); t.box(c, x - r, x + r, y - 0.34, y + 0.05, b, b + 0.12);
@@ -127,7 +127,9 @@ const pavilion = (q: Part, M: Tones, a: number, b: number, xs: Win4[], free = 0.
 /** small blocks of stone on the eaves at the ends of a pavilion */
 const posts = (q: Part, M: Tones, xs: number[], z: number): void => { for (const x of xs) { q.box(M.trim, x - 0.42, x + 0.42, EAVES, EAVES + 0.55, z - 0.5, z + 0.3, true); q.box(M.trim, x - 0.5, x + 0.5, EAVES + 0.55, EAVES + 0.7, z - 0.58, z + 0.38, true); } };
 
-const G = (M: Tones) => ({ top: 6.42, wall: M.low, trim: M.trim, course: 0, foot: [0.12, 0.09, M.foot] as [number, number, string] });
+const G = (M: Tones) => ({ top: 6.42, wall: M.low, trim: M.trim, course: 0, foot: [0.02, 0.02, M.foot] as [number, number, string] });
+/** plinth of the piers between the arches */
+const feet = (q: Part, M: Tones, a: number, b: number, z: number, xs: number[], w: number): void => { const g = xs.filter((x) => x > a && x < b).sort((u, v) => u - v).flatMap((x) => [x - w / 2, x + w / 2]), e = [a, ...g, b]; for (let i = 0; i < e.length; i += 2) if (e[i + 1] - e[i] > 0.05) { q.box(M.foot, e[i], e[i + 1], -1.6, 0.14, z, z + 0.12, true); courses(q, RUST(M), e[i], e[i + 1], 0.16, 3.94, z, []); } };
 const arch = (x: number, w: number, hi: number): Hole => ({ x, w, lo: -1.6, hi, arch: true, as: 'none', open: true, ring: 0.68 });
 
 
@@ -137,11 +139,12 @@ const east = (M: Tones, L: number, edges: number[], right: boolean, plates: (q: 
   const own = { [xs.indexOf(pv)]: { win: { w: 1.36 }, dress: WIDE.one } }, w = 1.9, hi = 4.88, holes = (r0: number, r1: number): Hole[] => xs.filter((x) => x > r0 && x < r1).map((x) => arch(x, x === pv ? 1.96 : w, hi));
   const iron = [9.76, 16.6].map(f);
   const side: Side = {
-    edges, L, xs, out: [[a, b, OUT]], turn: right ? [0, OUT] : [OUT, 0], band: { ...RUST(M), y: [0.14, 5.98] },
+    edges, L, xs, out: [[a, b, OUT]], turn: right ? [0, OUT] : [OUT, 0], band: { ...RUST(M), y: [3.94, 5.98] },
     rows: { 1: { own }, 2: { own: { ...Object.fromEntries(main.filter((x) => !iron.includes(x)).map((x) => [xs.indexOf(x), { dress: SLIM.high, win: { lo: 11.5 } }])), [xs.indexOf(pv)]: { win: { w: 1.36, lo: 11.75, hi: 13.9 }, dress: FLANKED } } }, 3: { own: { [xs.indexOf(pv)]: { win: { w: 1.36 }, dress: WIDE.three } } }, 4: { own: { [xs.indexOf(pv)]: { win: { w: 1.36 }, dress: WIDE.four } } } },
     base: right ? [{ ...G(M), a: c, b: d, holes: holes(c, d) }, { ...G(M), a, b, z: OUT, holes: holes(a, b) }] : [{ ...G(M), a, b, z: OUT, holes: holes(a, b) }, { ...G(M), a: c, b: d, holes: holes(c, d) }],
     more: (q) => {
       bricks(q, M, c, d, main.map((x) => ({ x, w: 1.06 }))); pavilion(q, M, a, b, [{ x: pv, w: 1.36 }]); flank(q, M, pv, OUT, 'stone');
+      feet(q, M, c, d, 0, main, w); feet(q, M, right ? a : a - OUT, right ? b + OUT : b, OUT, [pv], 1.96);
       for (const x of pils) { pedestal(q, M, x - 0.42, x + 0.42); pilaster(q, M, x); herm(q, M, x); }
       for (const x of iron) rail(q, x, 1.24, 0, false);
       sills(q, M, main, 0.53, 0, [SILL1, SILL3, SILL4]); sills(q, M, [pv], 0.68, OUT, [SILL3, SILL4]); for (const x of main) crest(q, M, x, 0, 0.53); crest(q, M, pv, OUT, 0.68);
@@ -156,11 +159,12 @@ const round6 = (M: Tones, L: number, edges: number[], right: boolean, bayed: boo
   const f = (x: number): number => (right ? L - x : x), pv = f(PS / 2), step = (L - PS - 0.2) / 6, m6 = Array.from({ length: 6 }, (_, i) => +(PS + step * (i + 0.5)).toFixed(3)), main = m6.map(f), xs = [...main, pv].sort((a, b) => a - b), k = xs.indexOf(pv), [a, b] = right ? [L - PS, L] : [0, PS], [c, d] = right ? [0, L - PS] : [PS, L];
   const w = 1.8, hi = 4.88, at6 = (x: number): number => main.indexOf(x), holes = (r0: number, r1: number): Hole[] => xs.filter((x) => x > r0 && x < r1).map((x) => arch(x, x === pv ? 1.96 : w, hi)), none = { win: null, dress: null }, iron = [0, 2, 4], stone = [1, 4];
   const side: Side = {
-    edges, L, xs, out: [[a, b, OUT]], turn: right ? [0, OUT] : [OUT, 0], band: { ...RUST(M), y: [0.14, 5.98] },
+    edges, L, xs, out: [[a, b, OUT]], turn: right ? [0, OUT] : [OUT, 0], band: { ...RUST(M), y: [3.94, 5.98] },
     rows: { 1: { own: { [k]: bayed ? none : { win: { w: 1.36 }, dress: WIDE.one } } }, 2: { own: { ...Object.fromEntries(main.map((x, i) => [xs.indexOf(x), i % 2 ? { dress: i === 1 || i === 3 || i === 5 ? SLIM.high : SLIM.two, win: { lo: 11.5 } } : { dress: SLIM.bow }])), [k]: bayed ? none : { win: { w: 1.36, lo: 11.75, hi: 13.9 }, dress: FLANKED } } }, 3: { own: { [k]: bayed ? none : { win: { w: 1.36 }, dress: WIDE.three } } }, 4: { own: { [k]: bayed ? { win: { w: 1.36, lo: 20.95 }, dress: null } : { win: { w: 1.36 }, dress: WIDE.four } } } },
     base: right ? [{ ...G(M), a: c, b: d, holes: holes(c, d) }, { ...G(M), a, b, z: OUT, holes: holes(a, b) }] : [{ ...G(M), a, b, z: OUT, holes: holes(a, b) }, { ...G(M), a: c, b: d, holes: holes(c, d) }],
     more: (q) => {
       bricks(q, M, c, d, main.map((x) => ({ x, w: 1.06 }))); pavilion(q, M, a, b, bayed ? [{ x: pv, w: 4.2 }] : [{ x: pv, w: 1.36 }]);
+      feet(q, M, c, d, 0, main, w); feet(q, M, right ? a : a - OUT, right ? b + OUT : b, OUT, [pv], 1.96);
       for (const i of iron) rail(q, main[i], 1.2, 0, false);
       sills(q, M, main.filter((x) => !stone.includes(at6(x))), 0.53, 0, [SILL1]); sills(q, M, main, 0.53, 0, [SILL3, SILL4]); for (const x of main) crest(q, M, x, 0, 0.53);
       main.forEach((x, i) => { wedges(q, M.low, x, w / 2, hi - w / 2, 0); if (stone.includes(i)) { trompe(q, M, x); } glaze(q, M, x, w, hi, 0, i < 3 ? [Math.min(main[0], main[2]) - 1, Math.max(main[0], main[2]) + 1] : [Math.min(main[3], main[5]) - 1, Math.max(main[3], main[5]) + 1], i === 4); });

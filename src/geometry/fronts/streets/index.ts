@@ -118,6 +118,8 @@ import * as universitaetsstrasse from './universitaetsstrasse';
 import * as schmerlingplatz from './schmerlingplatz';
 import * as bartensteingasse from './bartensteingasse';
 import * as landesgerichtsstrasse from './landesgerichtsstrasse';
+import * as doblhoffgasse from './doblhoffgasse';
+import * as stadiongasse from './stadiongasse';
 
 /** One file for each street, so that several people can work at the same time. A house on a corner belongs to the one that comes first here. */
 export const STREETS: Record<string, { fronts: FrontPlan[]; pieces: Pieces }> = {
@@ -235,6 +237,8 @@ export const STREETS: Record<string, { fronts: FrontPlan[]; pieces: Pieces }> = 
   ebendorferstrasse,
   liebiggasse,
   landesgerichtsstrasse,
+  doblhoffgasse,
+  stadiongasse,
   universitaetsstrasse,
   schmerlingplatz,
   bartensteingasse,
