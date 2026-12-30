@@ -9,7 +9,7 @@ import { wide } from './wollzeileOdd';
 
 /** Rotenturmstraße 16–18 and Fleischmarkt 10: office house of ribbed metal that swings round the corner; see rotenturmCurve.photos.md. */
 export const pieces: Pieces = {};
-const ALU: Mat = 'metal#a3a4a5', FIN: Mat = 'metal#8b8d90', RIBBED: Mat = 'metal#97989a', RIB: Mat = 'metal#6f7174', DARK: Mat = 'metal#3a3c3e', SLAB: Mat = 'metal#77797b', MILK: Mat = 'glass#8fa3a6', PURPLE: Mat = 'sash#3c2147', LETTER: Mat = 'metal#c4c5c6';
+const ALU: Mat = 'sash#b7b9ba', FIN: Mat = 'sash#a3a5a7', RIBBED: Mat = 'sash#b0b2b3', RIB: Mat = 'sash#868889', DARK: Mat = 'metal#3a3c3e', SLAB: Mat = 'metal#77797b', MILK: Mat = 'glass#8fa3a6', PURPLE: Mat = 'sash#3c2147', LETTER: Mat = 'metal#c4c5c6';
 /** outline of the front from the Fleischmarkt round into the Rotenturmstraße */
 const WAY: Pt[] = [[436.57, -514.72], [412.58, -527.03], [409.17, -528.51], [405.06, -529.3], [401.71, -528.82], [398.09, -527.54], [394.89, -525.46], [379.18, -513.83]];
 const F = frame(...WAY[0], ...WAY[1]), ROWS = [8.15, 11.4, 14.65, 17.9, 21.2, 24.5], H = 1.68, TOP = 28.1, PITCH = 3.63, FIRST = 4.1;
