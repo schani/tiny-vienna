@@ -52,3 +52,12 @@ export const basket = (p: Part, iron: Mat, gilt: Mat | undefined, x: number, y: 
   });
   for (const s of [-1, 1]) { const u = x + (s * w) / 2; p.limb(iron, [u, y, d], [u, y + h + 0.04, d], 0.022, 0.022, 5); p.curve(() => p.ball(gilt ?? iron, [u, y + h + 0.09, d], [0.05, 0.07, 0.05], 7)); if (gilt) p.detail(0.05, () => { for (let k = 0; k < 4; k++) sprig(p, gilt, u + s * (out(0.3 + k * 0.15) * 0.8), y + h * (0.12 + k * 0.2), Math.PI / 2 + s * (chance(k) - 0.8) * 0.5, 0.2, 0.08, d + out(0.3 + k * 0.15) * 0.8); }); }
 };
+
+/** a half round balcony: a slab `y` high over a shell on the wall, a railing whose bars swell; `rx`, `rz`: half its width, how far it stands out */
+export const belly = (p: Part, m: Mat, iron: Mat, x: number, y: number, rx: number, rz: number, h = 0.95): void => {
+  const at = (a: number, g = 0): Pt => [x - Math.cos(a) * (rx + g), Math.sin(a) * (rz + g)], ring = (g: number): Pt[] => Array.from({ length: 17 }, (_, i) => at((Math.PI * i) / 16, g)), swell = (v: number): number => 0.17 * Math.sin(Math.PI * Math.min(1, v * 1.15));
+  p.volume(ring(0.08), y - 0.12, y, m, m); p.volume(ring(0), y - 0.26, y - 0.12, m, m); p.volume(ring(-0.12), y - 0.38, y - 0.26, m, m);
+  p.curve(() => { const n = 12; for (let i = 0; i < n; i++) for (const [[r, u], [e, v]] of [[[0.86, 0.36], [0.62, 0.64]], [[0.62, 0.64], [0.32, 0.84]], [[0.32, 0.84], [0.04, 0.9]]] as Array<[Pt, Pt]>) { const f = (t: number, k: number, d: number): V3 => [x - Math.cos((Math.PI * k) / n) * t * rx * 0.62, y - d, Math.sin((Math.PI * k) / n) * t * rz * 0.84]; p.quad(m, f(e, i, v), f(e, i + 1, v), f(r, i + 1, u), f(r, i, u), i % 2 ? 0.86 : 1); } });
+  for (const [v, r] of [[0.03, 0.018], [0.2, 0.012], [0.82, 0.012], [1, 0.024]]) { const q = ring(swell(v)); for (let i = 0; i < 16; i++) p.limb(iron, [q[i][0], y + v * h, q[i][1]], [q[i + 1][0], y + v * h, q[i + 1][1]], r, r, 5); }
+  p.detail(0.03, () => { for (let k = 0; k <= 26; k++) { const a = (Math.PI * k) / 26; let last: V3 | undefined; for (const v of [0.03, 0.25, 0.5, 0.75, 1]) { const [u, z] = at(a, swell(v)), next: V3 = [u, y + v * h, z]; if (last) p.limb(iron, last, next, 0.009, 0.009, 4); last = next; } if (k % 2) { const [u, z] = at(a, 0.17); p.ball(iron, [u, y + h * 0.5, z], [0.05, 0.09, 0.05], 5); p.ball(iron, [u, y + h * 0.74, z], [0.035, 0.035, 0.035], 4); } } });
+};

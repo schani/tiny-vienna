@@ -3,6 +3,7 @@ import type { Mat, Part, V3, Win } from '../../heroes/iconicKit';
 import type { Pt2 } from '../../../types';
 import { rosette } from '../../heroes/ringOrnament';
 import { stamp } from '../../landmarks/palais-ephrussi/kit';
+import { belly } from './hoodKit';
 import { chance, curl, ground, sprig } from './laneKit';
 import { from, NONE, place } from './lineKit';
 import * as bank from './schultergasseBank';
@@ -47,12 +48,10 @@ pieces.sgHuber = (p) => {
     for (const s of [-1, 1]) { const a: Pt2[] = [[s * 1.12, 12.7], [s * 0.3, 13.0], [s * 0.3, 13.14], [s * 1.12, 12.82]]; q.prism(T, s < 0 ? a : [...a].reverse(), 0, 0.5); curl(q, T, s * 0.24, 13.02, 0.15, -s, 0, 0.5); } q.detail(0.05, () => { for (let k = 0; k < 5; k++) sprig(q, DARK, 0, 12.75, Math.PI * (0.2 + 0.15 * k), 0.24, 0.1, 0.2, 0.06); }); q.box(DARK, -0.6, 0.6, 12.7, 12.78, 0, 0.2, true);
   });
   // balcony: half round slab over a shell, bars that swell
-  const X = XT[1], at = (a: number, grow = 0): Pt2 => [X - Math.cos(a) * (1.02 + grow), Math.sin(a) * (0.72 + grow)], ring = (g: number): Pt2[] => Array.from({ length: 17 }, (_, i) => at((Math.PI * i) / 16, g)); p.volume(ring(0.08), 8.38, 8.5, T, T); p.volume(ring(0), 8.24, 8.38, T, T); p.volume(ring(-0.12), 8.12, 8.24, T, T); p.curve(() => { const n = 12; for (let i = 0; i < n; i++) for (const [[r, y], [e, v]] of [[[0.86, 8.14], [0.62, 7.86]], [[0.62, 7.86], [0.32, 7.66]], [[0.32, 7.66], [0.04, 7.6]]] as Array<[Pt2, Pt2]>) { const f = (t: number, k: number, h: number): V3 => [X - Math.cos((Math.PI * k) / n) * t * 0.62, h, Math.sin((Math.PI * k) / n) * t * 0.6]; p.quad(T, f(e, i, v), f(e, i + 1, v), f(r, i + 1, y), f(r, i, y), i % 2 ? 0.9 : 1); } });
-  const swell = (v: number): number => 0.17 * Math.sin(Math.PI * Math.min(1, v * 1.15)), I = 'iron#2e2d2c'; for (const [v, r] of [[0.03, 0.018], [0.2, 0.012], [0.82, 0.012], [1, 0.024]]) for (let i = 0; i < 16; i++) { const [a, b] = [ring(swell(v))[i], ring(swell(v))[i + 1]]; p.limb(I, [a[0], 8.5 + v * 0.95, a[1]], [b[0], 8.5 + v * 0.95, b[1]], r, r, 5); }
-  p.detail(0.03, () => { for (let k = 0; k <= 26; k++) { const a = (Math.PI * k) / 26; let last: V3 | undefined; for (const v of [0.03, 0.25, 0.5, 0.75, 1]) { const [x, z] = at(a, swell(v)), next: V3 = [x, 8.5 + v * 0.95, z]; if (last) p.limb(I, last, next, 0.009, 0.009, 4); last = next; } if (k % 2) { const [x, z] = at(a, 0.17); p.ball(I, [x, 8.98, z], [0.05, 0.09, 0.05], 5); p.ball(I, [x, 9.2, z], [0.035, 0.035, 0.035], 4); } } });
+  belly(p, T, 'iron#2e2d2c', XT[1], 8.5, 1.02, 0.72);
   // second storey: low rails, panels and medallions between, keystones; over it leaves with a boy in the middle; attic with rails
   for (const w of upper) p.casement(w, -0.2, SASH, 2, 0, '#5f7386'); for (const w of attic) p.casement(w, -0.2, SASH, 2, 0, '#64788a');
-  const rail = (x: number, w: number, y: number): void => { for (const h of [0.08, 0.3]) p.limb(I, [x - w / 2, y + h, 0.03], [x + w / 2, y + h, 0.03], 0.011, 0.011, 4); p.detail(0.03, () => { for (const s of [-1, 1]) p.arc(I, x + s * (w / 2 - 0.12), y + 0.19, 0.06, 0.075, 0.02, 0.035, 0, Math.PI * 1.7, 8); }); };
+  const I = 'iron#2e2d2c', rail = (x: number, w: number, y: number): void => { for (const h of [0.08, 0.3]) p.limb(I, [x - w / 2, y + h, 0.03], [x + w / 2, y + h, 0.03], 0.011, 0.011, 4); p.detail(0.03, () => { for (const s of [-1, 1]) p.arc(I, x + s * (w / 2 - 0.12), y + 0.19, 0.06, 0.075, 0.02, 0.035, 0, Math.PI * 1.7, 8); }); };
   XT.forEach((x) => { rail(x, 1.1, 13.4); rail(x, 1.0, 17.64); stamp(p, 'sg axis', x, 0, 0, (q) => { framed(q, T, 1.1, 13.35, 15.45, 0.16, 0.06, 0.1); q.box(T, -0.8, 0.8, 15.61, 15.72, 0, 0.12, true); q.prism(T, [[-0.12, 15.42], [0.12, 15.42], [0.17, 15.78], [-0.17, 15.78]], 0, 0.16); framed(q, T, 1.0, 17.6, 19.3, 0.12, 0.04, 0.1); }); });
   for (const w of [main[0], main[2]]) { rail(w.x, 1.14, 9.14); stamp(p, 'sg main', w.x, 0, 0, (q) => { framed(q, T, 1.14, 9.1, 11.45, 0.15, 0.06, 0.12); }); }
   for (const x of [2.5, 4.5]) { field(p, T, x - 0.28, x + 0.28, 13.5, 14.95); p.arc(T, x, 15.35, 0.17, 0.24, 0, 0.05, 0, Math.PI * 2, 16); field(p, T, x - 0.34, x + 0.34, 17.75, 19.2); field(p, T, x === 2.5 ? 2.2 : 4.6, x === 2.5 ? 2.42 : 4.82, 9.2, 11.4); }
