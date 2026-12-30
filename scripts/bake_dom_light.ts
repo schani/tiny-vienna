@@ -1,6 +1,6 @@
 /**
  * Bakes how daylight, lamps and the sun fill the inside of the cathedral, or with `prunksaal` of the State Hall, by following rays through its model; writes public/data/dom-light.bin or prunksaal/light.bin.
- *   node scripts/bake_dom_light.mjs [prunksaal] [quick] [lamps] [holes]      holes: only lists where one can see out;  lamps: only these anew, the rest stays as it is in the file
+ *   node scripts/bake_dom_light.mjs [prunksaal] [quick] [lamps] [holes|backs]      holes: only lists where one can see out;  backs: what is seen from behind;  lamps: only these anew, the rest stays as it is in the file
  * Of the lamps only what walls throw back: their own light is reckoned on the spot, see LIGHT in naveShader.ts.
  * After scripts/bake_dom_shape.mjs, when walls, windows or lamps have moved.
  */
@@ -30,6 +30,8 @@ const leaves = (x: number, y: number, z: number, X: number, Y: number, Z: number
   const [o, d, b, e] = door.across ? [z, Z, x, X] : [x, X, z, Z], q = (door.at - o) / d;
   return d * door.out > 0 && (o - door.at) * door.out < 0 && Math.abs(b + e * q - door.mid) < door.half + slack && y + Y * q < door.top + slack;
 };
+/** a place from which more than this share of the rays meets the back of something lies in a wall */
+const HOLLOW = LIBRARY ? 0.16 : 0.3;
 const shared = (n: number) => new Float32Array(new SharedArrayBuffer(n * 4));
 
 interface Scene { tri: Float32Array; nor: Float32Array; col: Float32Array; /** 1: glass */ open: Uint8Array; box: Float32Array; kid: Int32Array; order: Int32Array; lights: Light[] }
@@ -205,6 +207,29 @@ function holes(scene: Scene): number {
   return out;
 }
 
+/** Lists what is seen from behind out of the same places: such a face is lit as if it looked the other way. */
+function backs(scene: Scene) {
+  const { cast } = tracer(scene), found = new Map<string, { n: number; p: number[] }>(), { nor, col, tri } = scene;
+  let all = 0, bad = 0;
+  const behind = (x: number, y: number, z: number, i: number, n: number) => {
+    const c = 1 - (2 * (i + 0.5)) / n, a = i * GOLD, r = Math.sqrt(1 - c * c), v = [Math.cos(a) * r, c, Math.sin(a) * r], t = cast(x, y, z, v[0], v[1], v[2], 200, true);
+    return t < 0 || scene.open[t] ? -1 : nor[t * 3] * v[0] + nor[t * 3 + 1] * v[1] + nor[t * 3 + 2] * v[2] < 0.12 ? -2 : t;
+  };
+  for (const [x, y, z] of eyes?.() ?? []) for (let i = 0, wall = 0; i < 60000; i++) {
+    // some of the places are in a wall
+    if (!i) { for (let q = 0; q < 400; q++) wall += behind(x, y, z, q, 400) > -1 ? 1 : 0; if (wall > 60) break; }
+    const t = behind(x, y, z, i, 60000);
+    if (t === -1) continue;
+    all++;
+    if (t === -2) continue;
+    bad++;
+    const p = [0, 1, 2].map((e) => (tri[t * 9 + e] + tri[t * 9 + 3 + e] + tri[t * 9 + 6 + e]) / 3), key = `${p.map((q) => Math.round(q)).join()} ${[0, 1, 2].map((e) => Math.sqrt(col[t * 3 + e]).toFixed(2)).join()}`, f = found.get(key);
+    if (f) f.n++; else found.set(key, { n: 1, p });
+  }
+  for (const [key, f] of [...found].sort((a, b) => b[1].n - a[1].n).slice(0, 70)) console.log(String(f.n).padStart(6), f.p.map((q) => q.toFixed(2)).join('  '), key.split(' ')[1]);
+  console.log(`${bad} of ${all} rays meet the back of something, at ${found.size} places`);
+}
+
 /** mean light per place and the way it comes from, as `fall` in naveShader.ts reads it */
 class Field {
   constructor(readonly n: Grid, readonly light: Float32Array, readonly dir: Float32Array, readonly known: Uint8Array) {}
@@ -327,7 +352,7 @@ function run({ scene, kind, sun, n, rays, was, now, from, to, seed }: Task) {
       const l = lum(R, G, B);
       dx += (X / d) * l; dy += (Y / d) * l; dz += (Z / d) * l; all += l;
     }
-    now.known[o] = back < rays * 0.3 ? 1 : 0;
+    now.known[o] = back < rays * HOLLOW ? 1 : 0;
     if (!now.known[o]) { now.light.fill(0, o * 3, o * 3 + 3); now.dir.fill(0, o * 3, o * 3 + 3); continue; }
     now.light.set([r, g, b], o * 3);
     now.dir.set(all > 0 ? [dx / all, dy / all, dz / all] : [0, 0, 0], o * 3);
@@ -345,6 +370,7 @@ if (!isMainThread) {
   const scene = await gather(root);
   say(`${scene.open.length} faces, ${scene.lights.length} lamps`);
   if (process.argv.includes('holes')) { holes(scene); process.exit(); }
+  if (process.argv.includes('backs')) { backs(scene); process.exit(); }
   const crew = Array.from({ length: Math.max(2, availableParallelism() - 2) }, () => new Worker(file, { workerData: { scene, library: LIBRARY } }));
   const pass = (t: Omit<Task, 'scene' | 'from' | 'to' | 'seed'>) => {
     const all = t.n[0] * t.n[1] * t.n[2], size = 1500;

@@ -9,7 +9,7 @@ import { InKit } from '../src/geometry/dom/insideKit';
 import { OPEN, portal } from '../src/geometry/prunksaal/doors';
 import { DRAW, layout } from '../src/geometry/prunksaal/inside';
 import { FLOOR, HallKit, STUFF } from '../src/geometry/prunksaal/kit';
-import { NICHES, OUTER } from '../src/geometry/prunksaal/plan';
+import { GALLERY, NICHES, OUTER } from '../src/geometry/prunksaal/plan';
 import { outline, type V2, type V3 } from '../src/geometry/heroes/churchKit';
 import { HALL, PIECES } from '../src/geometry/prunksaal/hall';
 import { clusters as give, type Parts } from './clusters/give';
@@ -54,6 +54,8 @@ function hull(): Parts {
       const holes = NICHES.flatMap((n) => [n.low, n.high].map((o) => outline({ x: e * n.x, y: o.y - 0.15, w: o.w + 0.3, h: o.h + 0.3, top: 'flat' }))), x = [e * 9.4, e * END_].sort((a, b) => a - b), o: V2[] = [[x[0], -0.2], [x[1], -0.2], [x[1], 16.8], [x[0], 16.8]];
       k.sheet(t, o, holes, s * Z); k.at(0, 0, s * Z, Math.PI, () => k.sheet(t, o.map(([u, v]): V2 => [-u, v]).reverse(), holes.map((h) => h.map(([u, v]): V2 => [-u, v]).reverse()), 0));
       for (const [a, b] of [[9.4, 27.9], [31.5, END_]]) both([e * a, 13.5, s * 7.2], [e * b, 13.5, s * 7.2], [e * b, 13.5, s * Z], [e * a, 13.5, s * Z]);
+      // what lies behind the cheeks of the tall windows is wall, not a hollow that light is looked up in
+      for (const d of [-1, 1]) { const x = [e * (29.7 + d * 1.58), e * (29.7 + d * 2.3)].sort((q, w) => q - w); k.box(t, x[0], x[1], GALLERY.floor, 14.9, Math.min(s * 7.4, s * OUTER), Math.max(s * 7.4, s * OUTER)); }
       // round the oval, and the sides of its bays
       const p: V2[] = [[9.4, Z], ...Array.from({ length: 13 }, (_, i): V2 => { const a = (36 + (43.4 * i) / 12) * DEG; return [Math.cos(a) * 10.35, Math.sin(a) * 15.8]; }), [1.9, 17.4]];
       for (let i = 0; i + 1 < p.length; i++) { const [a, b] = [p[i], p[i + 1]], y = i > 11 ? 16 : 13.5; both([e * a[0], -0.2, s * a[1]], [e * b[0], -0.2, s * b[1]], [e * b[0], y, s * b[1]], [e * a[0], y, s * a[1]]); }

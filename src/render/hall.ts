@@ -14,8 +14,8 @@ export interface Hall {
   stuff: readonly string[];
   /** under public/data */
   files: { shapes: string; light: string; sheet: string; /** shapes besides the one called stone, and how often: signs of x and z for each time */ more?: ReadonlyArray<{ name: string; turns: ReadonlyArray<readonly [number, number]> }> };
-  /** a picture for the lighting pass alone, w by h pixels: painted vaults at its top, from the row `spines` on the photographed backs of books */
-  paint?: { w: number; h: number; spines: number; vaults: string; backs: string };
+  /** a picture for the lighting pass alone, w by h pixels: painted vaults at its top, from the row `spines` on the photographed backs of books, from the row `outside` on what one sees out of the windows */
+  paint?: { w: number; h: number; spines: number; outside: number; vaults: string; backs: string; view: string };
   box: Box;
   /** cells of the grid that tells which lamps reach a place */
   lamps: V3;
@@ -26,7 +26,7 @@ export interface Hall {
   /** places that mirror images are taken from, 16 at most; the nearest two count */
   places: V3[];
   /** the walls such an image is bent to, metres from its place, and heights of floor and ceiling */
-  room: { wide: number; deep: number; low: number; high: number };
+  room: Record<'wide' | 'deep' | 'low' | 'high', number | string>;
   /** height of the polished floor before somebody's eyes */
   mirror(eye: THREE.Vector3): number;
   /** whether the open leaves of the door are to be drawn for these eyes; from outside the city does it */

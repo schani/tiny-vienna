@@ -342,12 +342,12 @@ export function stairs(k: HallKit) {
       for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283; k.limb(t, [Math.sin(a) * 0.13, -0.26, Math.cos(a) * 0.13], [Math.sin(a) * 0.2, 0.3, Math.cos(a) * 0.2], 0.009, 0.009, 6); }
       for (let i = 0; i < 3; i++) { const a = (i / 3) * 6.283; k.limb('wax:#efe6cf', [Math.sin(a) * 0.05, -0.22, Math.cos(a) * 0.05], [Math.sin(a) * 0.05, -0.06, Math.cos(a) * 0.05], 0.011, 0.011, 8); k.ball('lamp:#ffd9a0', [Math.sin(a) * 0.05, -0.02, Math.cos(a) * 0.05], [0.014, 0.035, 0.014], 9); }
     }));
-    k.light([x, y, z], [1, 0.85, 0.66], power * 0.28);
+    k.light([x, y, z], [1, 0.85, 0.66], power * 0.36);
   };
-  lamp(cx, spring + 0.5, 5.6, 26, crown - 0.95); lamp(cx, spring + 0.5, -2.2, 26, crown - 0.95);
+  lamp(cx, spring + 0.5, 5.6, 18, crown - 0.95); lamp(cx, spring + 0.5, -2.2, 18, crown - 0.95);
   lamp(-37, G + 3.2, -6, 14, 0.55);
   lamp(-42.1, G + 4.6, -7.9, 16, 3.0); lamp(-47.6, G + 4.4, -4.35, 20, 9.9);
-  for (const [x, z] of [[-42.6, -4.6], [-46.6, 0.6], [-51.2, 0.6], [-54.4, -7.4], [-48, -8.4]]) { k.limb('iron:#d8d3c8', [x, high, z], [x, high - 0.12, z], 0.05, 0.055, 14); k.limb('lamp:#ffe2b8', [x, high - 0.121, z], [x, high - 0.124, z], 0.045, 0.045, 14); k.light([x, high - 0.16, z], [1, 0.80, 0.58], 9, [x, 0, z], 0.35); }
+  for (const [x, z] of [[-42.6, -4.6], [-46.6, 0.6], [-51.2, 0.6], [-54.4, -7.4], [-48, -8.4]]) { k.limb('iron:#d8d3c8', [x, high, z], [x, high - 0.12, z], 0.05, 0.055, 14); k.limb('lamp:#ffe2b8', [x, high - 0.121, z], [x, high - 0.124, z], 0.045, 0.045, 14); k.light([x, high - 0.16, z], [1, 0.80, 0.58], 13, [x, 0, z], 0.35); }
 }
 const oval = (a: number, b: number): V2[] => Array.from({ length: 65 }, (_, i): V2 => [Math.cos((i / 64) * 6.2832) * a, Math.sin((i / 64) * 6.2832) * b]);
 const notch = (a: number, b: number, r: number): V2[] => { const q: V2[] = []; for (const [s, t] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) { const c: V2[] = Array.from({ length: 9 }, (_, i): V2 => { const e = (i / 8) * Math.PI / 2; return [s * (a - r * Math.cos(e)), t * (b - r * Math.sin(e))]; }); q.push(...(s * t > 0 ? [...c].reverse() : c).reverse()); } return [...q, q[0]]; };

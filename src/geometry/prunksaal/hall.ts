@@ -13,7 +13,7 @@ export const HALL: Hall = {
   title: 'Prunksaal der Nationalbibliothek',
   stuff: STUFF,
   files: { shapes: 'prunksaal/', light: 'prunksaal/light.bin', sheet: 'prunksaal/sheet.webp', more: PIECES },
-  paint: { ...PAINT, vaults: 'prunksaal/fresco.webp', backs: 'prunksaal/spines.webp' },
+  paint: { ...PAINT, vaults: 'prunksaal/fresco.webp', backs: 'prunksaal/spines.webp', view: 'prunksaal/view.webp' },
   box: { from: [-57, 0, -18], size: [97, 39, 36], cells: [97, 39, 36], coarse: [49, 20, 18] },
   lamps: [48, 13, 18],
   air: { from: [-39, FLOOR, -8], to: [39, 27, 8], long: 60, top: 26 },
@@ -21,7 +21,8 @@ export const HALL: Hall = {
   places: [
     ...[-34, -26.5, -15, 15, 26.5, 34].map((x): [number, number] => [x, 0]), [0, -4.5], [0, 4.5], [0, -10.5], [0, 10.5],
   ].map(([x, z]): [number, number, number] => [x, FLOOR + 2.4, z]).concat([[-47, 6.5, -4.3], [-42, FLOOR + 1.8, -3.5], [-29.6, 2.6, 4], [-29.6, 2.6, -5]]),
-  room: { wide: 8.5, deep: 6.2, low: FLOOR, high: FLOOR + 17 },
+  // c: the place, p: what mirrors; the passage is narrow and low, the stairs rise from its paving to the ceiling over the hall's door
+  room: { wide: '( c.y < 4.0 ? 3.42 : 8.5 )', deep: '( c.y < 4.0 ? 9.0 : 6.2 )', low: `( min( c.y, p.y ) < ${FLOOR} ? 0.24 : ${FLOOR} )`, high: `( c.y < 4.0 ? 7.4 : ${FLOOR + 17} )` },
   // on the stairs and below them the paving of the passage
   mirror: (eye) => (eye.y > FLOOR + 0.6 && eye.x > -43.6 ? FLOOR : 0.24),
   leaves: (eye) => eye.y < 7.5 && eye.x > -34 && eye.z < 10.1,

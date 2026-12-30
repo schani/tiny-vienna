@@ -6,6 +6,7 @@ import type { Box, Hall } from './hall';
  */
 
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+const limit = (v: number | string) => (typeof v === 'number' ? f(v) : v);
 export const vec = (v: readonly number[]) => `vec3( ${v.map(f).join(', ')} )`;
 const what = (stuff: readonly string[]) => stuff.map((s, i) => `const int ${s.toUpperCase()} = ${i};`).join('\n');
 
@@ -335,7 +336,7 @@ vec3 room( vec3 p, vec3 r, float rough ) {
   if ( dice( 5.0 ) * ( least + next ) > next ) best = second;
   vec3 c = texelFetch( uLights, ivec2( best, 4 ), 0 ).xyz;
   // where the ray leaves the part of the room round that place
-  vec3 lo = vec3( c.x - ${f(room.wide)}, ${f(room.low)}, c.z - ${f(room.deep)} ), hi = vec3( c.x + ${f(room.wide)}, ${f(room.high)}, c.z + ${f(room.deep)} );
+  vec3 lo = vec3( c.x - ${limit(room.wide)}, ${limit(room.low)}, c.z - ${limit(room.deep)} ), hi = vec3( c.x + ${limit(room.wide)}, ${limit(room.high)}, c.z + ${limit(room.deep)} );
   vec3 t = max( ( lo - p ) / r, ( hi - p ) / r );
   vec3 h = p + r * max( 0.0, min( t.x, min( t.y, t.z ) ) ) - c;
   float level = clamp( rough * 6.0, 0.0, 5.0 );

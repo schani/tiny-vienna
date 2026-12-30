@@ -32,7 +32,7 @@ export class Books {
   private random(): number { this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0; return this.seed / 4294967296; }
 
   private book(b: Board, u: number, w: number, h: number, back: number, kind: number, lean: number) {
-    const { backs, rest } = this, S = 6, round = Math.min(0.32 * w, 0.014), tilt = Math.tan(lean);
+    const { backs, rest } = this, S = 4, round = Math.min(0.32 * w, 0.014), tilt = Math.tan(lean);
     // across the back it is a flat arch; the joints lie a little deeper
     const x = (i: number) => (i / S) * w, z = (i: number) => { const e = (2 * i) / S - 1; return back - round * Math.sqrt(Math.max(0, 1 - e * e * 0.98)); };
     const p = (i: number, y: number, d = z(i)): V3 => b.at(u + x(i) + y * tilt, y * (1 - Math.abs(tilt) * 0.12), d);

@@ -8,12 +8,12 @@ const breath = () => new Promise<void>((go) => requestAnimationFrame(() => go())
 
 /**
  * The picture a hall has for its lighting pass, see `Hall.paint`: painted vaults above, below them the backs of books, which come as 32 across and 8 down
- * and are laid 128 across and 2 down here. It is large, so it is handed to the graphics card in strips, one in a frame.
+ * and are laid 128 across and 2 down here, and below those the city before the windows. It is large, so it is handed to the graphics card in strips, one in a frame.
  */
 export async function paper(renderer: THREE.WebGLRenderer, base: string, p: NonNullable<Hall['paint']>, gone: () => boolean): Promise<THREE.Texture | null> {
   const gl = renderer.getContext() as WebGL2RenderingContext;
   const load = (f: string) => need(`${base}${f}`, async (r) => createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
-  const [vaults, backs] = await Promise.all([load(p.vaults), load(p.backs)]);
+  const [vaults, backs, view] = await Promise.all([load(p.vaults), load(p.backs), load(p.view)]);
   // a card that cannot hold it gets half of it
   const k = Math.max(p.w, p.h) > (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number) ? 0.5 : 1, [w, h] = [p.w * k, p.h * k];
   const raw = gl.createTexture()!, texture = new THREE.Texture();
@@ -43,8 +43,8 @@ export async function paper(renderer: THREE.WebGLRenderer, base: string, p: NonN
   for (let y = 0; y < p.spines && !gone(); y += STRIP) await put(vaults, 0, y, p.w, STRIP, 0, y);
   const row = backs.height / 8;
   for (let r = 0; r < 8 && !gone(); r++) await put(backs, 0, r * row, backs.width, row, (r % 4) * backs.width, p.spines + Math.floor(r / 4) * row);
-  vaults.close();
-  backs.close();
+  for (let y = 0; y < view.height && !gone(); y += STRIP) await put(view, 0, y, p.w, STRIP, 0, p.outside + y);
+  for (const picture of [vaults, backs, view]) picture.close();
   Object.assign(renderer.properties.get(texture) as object, { __webglTexture: raw, __webglInit: true, __version: 0 });
   // three.js lets go of what it knows only from its own lists
   texture.addEventListener('dispose', () => { gl.deleteTexture(raw); renderer.properties.remove(texture); });

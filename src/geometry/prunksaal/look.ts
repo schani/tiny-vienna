@@ -4,7 +4,7 @@ import { FLOOR } from './kit';
 /** What the lighting pass has to know of the State Hall alone: its paving, its painted vaults, what one sees through its windows. Lengths in metres, axes as in kit.ts, but that y is 0 on the street. */
 
 /** width and height of the picture that holds the vaults and, below them, the backs of the books */
-export const PAINT = { w: 8192, h: 5120, spines: 4096 } as const;
+export const PAINT = { w: 8192, h: 6144, spines: 4096, outside: 5120 } as const;
 
 /** the sun comes in white: these are clear panes */
 export const PANES = /* glsl */ `
@@ -164,27 +164,19 @@ export const GLASS = /* glsl */ `  if ( stuff == GLASS || stuff == STAINED ) {
     vec3 sky = mix( uHorizon, uZenith, clamp( 1.3 * out_.y, 0.0, 1.0 ) ) * uDay;
     float through = max( 0.0, dot( out_, uSun ) );
     sky += uSunLight * ( 0.03 + 0.25 * pow( through, 8.0 ) + 3.0 * pow( through, 900.0 ) );
-    float far_ = P.z > 0.0 ? 57.0 : - 34.0, t = ( far_ - P.z ) / ( abs( out_.z ) < 1e-3 ? sign( far_ ) * 1e-3 : out_.z );
-    vec3 h = P + out_ * clamp( t, 0.0, 400.0 );
-    float blur = max( wide, 0.004 ) * ( 1.0 + t * 0.12 );
-    if ( far_ > 0.0 ) {
-      // houses: a plinth, rows of windows with their frames, a cornice, the roof
-      float eaves = 19.5 + 2.5 * step( 0.5, hash( vec2( floor( h.x / 27.0 ), 3.0 ) ) ), up = h.y - eaves;
-      vec3 wall = mix( vec3( 0.50, 0.45, 0.36 ), vec3( 0.58, 0.55, 0.48 ), hash( vec2( floor( h.x / 27.0 ), 9.0 ) ) );
-      vec3 face = vec3( 0.0, 0.0, - 1.0 );
-      vec3 house = wall * ( day * 0.55 + uSunLight * max( 0.0, dot( face, uSun ) ) * 0.32 );
-      vec2 c = vec2( h.x / 3.4, ( h.y - 1.0 ) / 4.6 ), g = abs( fract( c ) - vec2( 0.5, 0.52 ) ) * vec2( 3.4, 4.6 );
-      float hole = smoothstep( blur, - blur, max( g.x - 0.62, g.y - 1.15 ) ), frame_ = smoothstep( blur, - blur, max( g.x - 0.86, g.y - 1.42 ) );
-      house *= 1.0 + 0.16 * frame_;
-      house = mix( house, day * 0.09 + uLamps * step( 0.62, hash( floor( c ) ) ) * ( 1.0 - uDay ) * vec3( 0.9, 0.55, 0.25 ), hole );
-      house = mix( house, vec3( 0.16, 0.10, 0.08 ) * ( day + uSunLight * 0.2 ), smoothstep( 0.0, blur, up ) );
-      sky = mix( house, sky, smoothstep( 0.0, blur * 1.5, up - 4.5 ) );
-    } else {
-      float crown_ = 11.0 + 5.0 * textureLod( uGrain, vec3( h.x * 0.021, 0.3, 0.0 ), 0.0 ).r + 5.0 * ( textureLod( uGrain, vec3( h.xy * 0.11, 0.0 ), 0.0 ).g - 0.5 );
-      vec4 leaf = textureLod( uGrain, vec3( h.xy * 0.33, 0.0 ), 0.0 );
-      vec3 tree = vec3( 0.100, 0.112, 0.072 ) * ( 0.35 + 1.3 * leaf.r ) * ( day * 1.1 + uSunLight * 0.35 );
-      sky = mix( tree, sky, smoothstep( - 0.8, 0.8, h.y - crown_ + 2.5 * ( leaf.b - 0.5 ) ) );
-    }
+    // the city as it stands before the windows, see scripts/prunksaal/view: taken from one place on either side and bent to the houses, the wings and the ground
+    float side_o = P.z > 0.0 ? 1.0 : - 1.0;
+    vec3 from = vec3( 0.0, 14.0, side_o * 18.2 ), lo = side_o > 0.0 ? vec3( - 40.0, 0.2, 8.0 ) : vec3( - 31.0, 0.2, - 72.0 ), hi = side_o > 0.0 ? vec3( 41.0, 400.0, 79.0 ) : vec3( 33.7, 400.0, - 8.0 );
+    vec3 t = max( ( lo - P ) / out_, ( hi - P ) / out_ ), h = P + out_ * clamp( min( t.x, min( t.y, t.z ) ), 0.0, 400.0 ), to = normalize( h - from );
+    vec2 at = vec2( ( 0.5 + atan( to.x, max( 1e-3, side_o * to.z ) ) / 3.14159265 ) * 4096.0, ( 22.0 - degrees( asin( clamp( to.y, - 1.0, 1.0 ) ) ) ) / 60.0 * 1024.0 );
+    at = clamp( at, vec2( 4.0 ), vec2( 4092.0, 1020.0 ) ) + vec2( side_o > 0.0 ? 0.0 : 4096.0, ${PAINT.outside}.0 );
+    vec4 seen = textureLod( uPaint, at / vec2( ${PAINT.w}.0, ${PAINT.h}.0 ), log2( max( 1.0, wide / away * 1304.0 ) ) );
+    // it was taken without sun; that comes on what faces it
+    vec3 city = seen.rgb * ( day * 0.55 + uSunLight * max( 0.0, dot( vec3( 0.0, 0.0, - side_o ), uSun ) ) * 0.32 );
+    // behind some of the dark panes there is light in the evening
+    vec2 c = floor( vec2( ( h.x + h.z ) / 3.4, ( h.y - 1.0 ) / 4.6 ) );
+    city += uLamps * ( 1.0 - uDay ) * step( 0.62, hash( c ) ) * smoothstep( 0.16, 0.05, dot( seen.rgb, vec3( 0.3333 ) ) ) * step( 1.0, h.y ) * step( h.y, 22.0 ) * vec3( 0.9, 0.55, 0.25 );
+    sky = mix( sky, city, seen.a );
     // dust and rain on it
     vec3 glow = sky * ( 0.86 + 0.10 * w.r ) + day * 0.05 * ( 0.4 + w2.r );
     outColor = vec4( glow * paint + around( P, reflect( - V, even ), 0.1 ) * ( 0.04 + 0.5 * pow( 1.0 - max( 0.0, dot( even, V ) ), 5.0 ) ), 1.0 );

@@ -197,8 +197,11 @@ function niches(k: HallKit, nos: string[]) {
     });
     // cheeks
     if (!i) {
-      k.quad(CHEEK, [a, GALLERY.floor, FRONT], [a, GALLERY.floor, O], [a, tall, O], [a, tall, FRONT]);
-      k.quad(PALE, [b, 0, O], [b, 0, WALL - 0.02], [b, tall, WALL - 0.02], [b, tall, O]);
+      k.quad(CHEEK, [a, GALLERY.floor, O], [a, GALLERY.floor, FRONT], [a, tall, FRONT], [a, tall, O]);
+      // beside the case one sees its other face
+      k.quad(ROSE, [a - 0.03, GALLERY.floor, FRONT], [a - 0.03, GALLERY.floor, WALL], [a - 0.03, tall, WALL], [a - 0.03, tall, FRONT]);
+      k.quad(ROSE, [a - 0.03, GALLERY.floor, FRONT], [a - 0.03, tall, FRONT], [a, tall, FRONT], [a, GALLERY.floor, FRONT]);
+      k.quad(PALE, [b, 0, WALL - 0.02], [b, 0, O], [b, tall, O], [b, tall, WALL - 0.02]);
       k.roof(CHEEK, [[a, VAULT.y + 0.02, WALL - 0.4], [b, VAULT.y + 0.02, WALL - 0.4], [b, VAULT.y + 0.02, O], [a, VAULT.y + 0.02, O]].map((p) => p as V3));
       k.at(0, 0, 0, 0, () => k.roof(CHEEK, [[a, -VAULT.y, WALL - 0.4], [b, -VAULT.y, WALL - 0.4], [b, -VAULT.y, O], [a, -VAULT.y, O]] as V3[]), [1, -1, 1]);
     } else {
@@ -213,7 +216,7 @@ function niches(k: HallKit, nos: string[]) {
         k.box(ROSE, x - s * 0.02, xi + s * 0.05, GALLERY.floor, 14.9, 6.93, 7.36);
         k.box(DEEP, x + s * 0.05, x + s * 0.2, GALLERY.floor + 0.5, 14.9, 6.88, 6.95);
         k.box(BROWN, x - s * 0.02, xi + s * 0.09, GALLERY.floor, GALLERY.floor + 0.5, 6.9, 7.38);
-        k.quad(CHEEK, ...(s > 0 ? [[xi, GALLERY.floor, 7.3], [xi, GALLERY.floor, O], [xi, 14.9, O], [xi, 14.9, 7.3]] : [[xi, GALLERY.floor, O], [xi, GALLERY.floor, 7.3], [xi, 14.9, 7.3], [xi, 14.9, O]]) as [V3, V3, V3, V3]);
+        k.quad(CHEEK, ...(s < 0 ? [[xi, GALLERY.floor, 7.3], [xi, GALLERY.floor, O], [xi, 14.9, O], [xi, 14.9, 7.3]] : [[xi, GALLERY.floor, O], [xi, GALLERY.floor, 7.3], [xi, 14.9, 7.3], [xi, 14.9, O]]) as [V3, V3, V3, V3]);
         for (let j = 0; j < 12; j++) { const [p, q] = s < 0 ? [curve[j], curve[j + 1]] : [curve[j + 1], curve[j]]; for (const [y0, y1, t] of [[0, GALLERY.soffit, CHEEK]] as Array<[number, number, Tint]>) k.smooth(() => k.quad(t, [p[0], y0, p[1]], [q[0], y0, q[1]], [q[0], y1, q[1]], [p[0], y1, p[1]])); }
         k.at(x, 0, (FRONT + zc) / 2, s > 0 ? Math.PI / 2 : -Math.PI / 2, () => {
           const W = zc - FRONT;
@@ -314,13 +317,12 @@ export function ceiling(k: HallKit, t: Tint = 'fresco:#ffffff') {
   const x0 = w.x - r - 0.3, x1 = w.x + r + 0.3, n = 28;
   k.net(t, n, 40, (i, j) => { const x = x0 + ((x1 - x0) * i) / n, zz = Math.abs(x - w.x) < r ? z0(x) : a * Math.sqrt(1 - ((yw - y) / b) ** 2), e = Math.acos(Math.min(1, zz / a)), q = e + ((Math.PI - 2 * e) * j) / 40; return [x, y + Math.sin(q) * b, -Math.cos(q) * a]; }, false);
   for (const s of [-1, 1]) {
-for (const [t_, f0, f1, d] of [[ROSE, 0, 0.42, 0.05], [CHEEK, 0.42, 1, 0]] as Array<[Tint, number, number, number]>) k.net(t_, 28, 6, (i, j) => { const e = (i / 28) * Math.PI, R = r - d, x = w.x - Math.cos(e) * R, h = yw + Math.sin(e) * R, zz = z0(w.x - Math.cos(e) * r), z = f1 === 1 ? zz + 0.42 + ((OUTER + 0.02 - zz - 0.42) * j) / 6 : zz + (0.42 * j) / 6; return [x, h, s * z]; }, s < 0);
+    for (const [t_, f0, f1, d] of [[ROSE, 0, 0.42, 0.05], [CHEEK, 0.42, 1, 0]] as Array<[Tint, number, number, number]>) k.net(t_, 28, 6, (i, j) => { const e = (i / 28) * Math.PI, R = r - d, x = w.x - Math.cos(e) * R, h = yw + Math.sin(e) * R, zz = z0(w.x - Math.cos(e) * r), z = f1 === 1 ? zz + 0.42 + ((OUTER + 0.02 - zz - 0.42) * j) / 6 : zz + (0.42 * j) / 6; return [x, h, s * z]; }, s < 0);
     // its edge: a dark moulding that lies on the vault
     k.net(DEEP, 28, 1, (i, j) => { const e = (i / 28) * Math.PI, R = r - 0.052 + 0.13 * j, x = w.x - Math.cos(e) * R, h = yw + Math.sin(e) * R; return [x, h, s * (a * Math.sqrt(Math.max(0, 1 - ((h - y) / b) ** 2)) - 0.025)]; }, s > 0);
     k.net(ROSE, 28, 1, (i, j) => { const e = (i / 28) * Math.PI, R = r - 0.05 * (1 - j), zz = z0(w.x - Math.cos(e) * r) + 0.42; return [w.x - Math.cos(e) * R, yw + Math.sin(e) * R, s * zz]; }, s < 0);
     // below the springing the edge of the vault comes down beside the window
     for (const [p, q] of [[x0, w.x - r], [w.x + r, x1]]) k.net(t, 2, 6, (i, j) => { const h = y + ((yw - y) * j) / 6; return [p + ((q - p) * i) / 2, h, s * a * Math.sqrt(1 - ((h - y) / b) ** 2)]; }, s > 0);
-    for (const e of [-1, 1]) { const x = w.x + e * r; k.net(ROSE, 6, 6, (i, j) => { const h = y - 0.6 + ((yw - y + 0.6) * j) / 6, zz = h < y ? a : a * Math.sqrt(1 - ((h - y) / b) ** 2); return [x, h, s * (zz + ((OUTER - zz) * i) / 6)]; }, (e > 0) === (s > 0)); }
   }
   const lune = (x: number, f: number) => k.at(x, 0, 0, f > 0 ? Math.PI / 2 : -Math.PI / 2, () => k.sheet(t, Array.from({ length: N + 1 }, (_, i): V2 => { const e = (i / N) * Math.PI; return [Math.cos(e) * S[0], y + Math.sin(e) * S[1]]; }), [], 0));
   lune(20.78, 1); lune(19.42, -1);
