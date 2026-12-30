@@ -32,6 +32,8 @@ const TILE = 1024;
 
 export interface Scan { name: string; place: number[]; tint?: number }
 interface Part { pieces: Array<{ name: string; places: number[][] }>; niches: Array<{ place: number[]; h: number }> }
+/** what the houses around hide from the walker; `key` changes with it */
+export interface Hiding { readonly key: string; hidesBox(box: THREE.Box3): boolean }
 export interface Surroundings { sky: THREE.HemisphereLight; fill: THREE.DirectionalLight; fog: THREE.FogExp2; night: number; windows: number }
 
 type U = Record<string, { value: unknown }>;
@@ -284,8 +286,33 @@ class Outside {
   private readonly sunEye = Object.assign(new THREE.OrthographicCamera(), { matrixAutoUpdate: false, matrixWorldAutoUpdate: false });
   private readonly houses = Object.assign(new THREE.Scene(), { matrixWorldAutoUpdate: false, overrideMaterial: new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }) });
 
-  /** Into `target`, in front of or behind what is there already by its depths. */
-  render(target: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera, around: Surroundings): void {
+  /** the pieces that no house hides, and what hid the others */
+  private open: Setup[] = [];
+  private from: string | null = null;
+  private unhidden(behind: Hiding | null): Setup[] {
+    const from = `${behind?.key} ${this.setups.length}`;
+    if (from === this.from) return this.open;
+    this.from = from;
+    const box = new THREE.Box3();
+    return (this.open = this.setups.filter((s) => !behind?.hidesBox(box.set(new THREE.Vector3(...s.shape.lo), new THREE.Vector3(...s.shape.hi)).applyMatrix4(s.place).applyMatrix4(this.place))));
+  }
+  /** where on the screen the pieces lie that are to be drawn: left, bottom, right, top, 0..1 */
+  private spread(clip: THREE.Matrix4): [number, number, number, number] {
+    const p = new THREE.Vector4();
+    let [l, b, r, t] = [1, 1, 0, 0];
+    for (const { setup: { shape: { lo, hi }, place } } of this.list.batches)
+      for (let k = 0; k < 8; k++) {
+        p.set(k & 1 ? hi[0] : lo[0], k & 2 ? hi[1] : lo[1], k & 4 ? hi[2] : lo[2], 1).applyMatrix4(place).applyMatrix4(clip);
+        // it reaches behind the eye
+        if (p.w < NEAR) return [0, 0, 1, 1];
+        const x = p.x / p.w * 0.5 + 0.5, y = p.y / p.w * 0.5 + 0.5;
+        [l, b, r, t] = [Math.min(l, x), Math.min(b, y), Math.max(r, x), Math.max(t, y)];
+      }
+    return [Math.max(0, l), Math.max(0, b), Math.min(1, r), Math.min(1, t)];
+  }
+
+  /** Into `target`, in front of or behind what is there already by its depths. `behind`: the houses that hide it. */
+  render(target: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera, around: Surroundings, behind: Hiding | null): void {
     const { renderer, uniforms: u, passes, clusters } = this;
     const W = target.width, H = target.height, [w, h] = [Math.round(W * this.fine), Math.round(H * this.fine)], m = this.fit(w, h, W, H);
     const auto = renderer.autoClear;
@@ -311,19 +338,36 @@ class Outside {
     (u.uLook.value as THREE.Matrix3).setFromMatrix4(view);
     u.uFrame.value = this.frame % 64;
 
+    clusters.select(this.list.clear(), this.unhidden(behind), { clip, eye, pixels: h / 2 / lens.y, slack: 0.9, ask: true });
+    this.count.triangles = this.list.triangles;
+    this.count.draws = this.list.n;
+    if (!this.list.n) {
+      // what it looked like before is of no use when it comes into view
+      this.still = 0;
+      renderer.autoClear = auto;
+      return;
+    }
+    const seen = this.spread(clip);
     renderer.setRenderTarget(m.g);
     const gl = this.begin();
     gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]);
     gl.clearBufferuiv(gl.COLOR, 1, [32768, 32768, 32896, 65280]);
     gl.clearBufferfv(gl.DEPTH, 0, [1]);
-    clusters.select(this.list.clear(), this.setups, { clip, eye, pixels: h / 2 / lens.y, slack: 0.9, ask: true });
     const s = this.programs.shape;
     gl.useProgram(s.program);
     s.matrix('uClip', clip);
     clusters.draw(this.list, (o) => { s.matrix('uPlace', o.place); gl.uniform4f(s.of('uTint'), o.tint.x, o.tint.y, o.tint.z, o.tint.w); });
-    this.count.triangles = this.list.triangles;
-    this.count.draws = this.list.n;
     renderer.resetState();
+    // the other passes go over that part of the picture only; `bare`: nothing may be left around it from before
+    const within = (to: THREE.WebGLRenderTarget, bare = false) => {
+      if (bare) {
+        renderer.setRenderTarget(to);
+        renderer.clear(true, false, false);
+      }
+      const [x, y] = [Math.max(0, Math.floor(seen[0] * to.width) - 4), Math.max(0, Math.floor(seen[1] * to.height) - 4)];
+      to.scissor.set(x, y, Math.min(to.width, Math.ceil(seen[2] * to.width) + 4) - x, Math.min(to.height, Math.ceil(seen[3] * to.height) + 4) - y);
+      to.scissorTest = true;
+    };
 
     [u.tBase.value, u.tNor.value] = m.g.textures;
     u.tDepth.value = m.g.depthTexture;
@@ -336,6 +380,10 @@ class Outside {
     ao.uPixels.value.set(a.width, a.height);
     ao.uLens.value.copy(lens);
     ao.uShift.value.copy(shift);
+    within(a);
+    within(b);
+    m.lit.scissorTest = false;
+    within(m.lit, true);
     this.paint(passes.ao, a);
     for (const [from, to, x, y] of [[a, b, 1 / a.width, 0], [b, a, 0, 1 / a.height]] as const) {
       passes.blur.uniforms.tPicture.value = from.texture;
@@ -356,6 +404,8 @@ class Outside {
     T.uJitter.value.copy(jitter);
     T.uFresh.value = Math.max(moved ? 0.1 : 0.045, 1 / this.still);
     T.uLoose.value = moved ? 1.25 : 2.2;
+    now.scissorTest = false;
+    within(now, true);
     this.paint(passes.gather, now);
     m.past.reverse();
     this.before.copy(straight);
@@ -363,7 +413,9 @@ class Outside {
     hand.tPicture.value = now.texture;
     hand.uCity.value.set(camera.near, camera.far);
     hand.uOuter.value.set(W, H);
+    within(target);
     this.paint(passes.hand, target);
+    target.scissorTest = false;
     renderer.autoClear = auto;
   }
 
@@ -437,9 +489,9 @@ export class Facade {
   castSun(towards: THREE.Vector3, houses: () => THREE.Object3D[]): void {
     this.self!.castSun(towards, G.gSunLight.value.g, houses);
   }
-  render(target: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera, around: Surroundings): void {
+  render(target: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera, around: Surroundings, behind: Hiding | null): void {
     const self = this.self!, fine = Math.min(1, Math.sqrt(MOST / (target.width * target.height))) * this.thrift;
     if (Math.abs(self.fine - fine) > 0.02) self.fine = fine;
-    self.render(target, camera, around);
+    self.render(target, camera, around, behind);
   }
 }

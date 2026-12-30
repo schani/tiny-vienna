@@ -6,6 +6,7 @@ import { setShapes } from '../render/detail';
 import { mark } from '../render/shading';
 import { CLOSE, instanced, instancedM, Kit, still, type P3, type Xf } from './kit';
 import { namePlates, printMat, printSheet, type Print } from './prints';
+import { buildRailings, RUNS } from './railings';
 import { terraceLevel } from './terrace';
 
 // Street furniture at real OSM / Stadt Wien OGD positions (scripts/build_streetscape.py).
@@ -44,7 +45,6 @@ export interface StreetscapeData {
   umbrellas?: Array<{ x: number; z: number; w: number; d: number; r: Yaw; col: string; k?: string; on?: string }>;
   /** laid with a white cloth, on the orthophoto */
   tables?: Array<{ x: number; z: number; r: Yaw }>;
-  fences?: Array<{ pts: number[]; gates: Array<[number, number, Yaw, string]> }>;
   /** street name plates on walls */
   /** street plates; the last number raises one over what stands at the usual height, metres */
   signs?: Array<[number, number, Yaw, string, number?]>;
@@ -249,7 +249,7 @@ export async function buildStreetscape(
   cafes.traverse((o) => (o.userData.seasons = ['spring', 'summer', 'autumn']));
   group.add(cafes);
   if (due()) await breath();
-  buildFences(group, data, lampGlobeMat);
+  buildFences(group, lampGlobeMat);
   if (due()) await breath();
   buildNamePlates(group, data);
   if (due()) await breath();
@@ -1708,88 +1708,17 @@ function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (
 }
 
 // -----------------------------------------------------------------------------
-// 9. Imperial Ring railings (Burggarten, Heldenplatz): aubergine bars with gilded fleur-de-lis tops,
-//    gilded rail, lantern posts with crown tops at the gates (heldenplatz/furn-5.jpg, burggarten/furn-1.jpg)
+// 9. Railings of the gardens at the Ring, and the lantern posts with crowns at the gate of Heldenplatz (heldenplatz/furn-5.jpg, burggarten/furn-1.jpg)
 // -----------------------------------------------------------------------------
 
-function buildFences(group: THREE.Group, data: StreetscapeData, glow: THREE.MeshStandardMaterial) {
+function buildFences(group: THREE.Group, glow: THREE.MeshStandardMaterial) {
   const AUB = '#5b2738';
   const GOLD = '#c9a43c';
-  const bars: Xf[] = [];
-  const posts: Xf[] = [];
-  const rails: THREE.Matrix4[] = [];
-  const gold: THREE.Matrix4[] = [];
-  const plinth: THREE.Matrix4[] = [];
-  const lanterns: Xf[] = [];
-  const rings: Xf[] = [];
-  const q = new THREE.Quaternion();
-  const up = new THREE.Vector3(0, 1, 0);
-  for (const f of data.fences ?? []) {
-    for (let i = 0; i + 3 < f.pts.length; i += 2) {
-      const ax = f.pts[i], az = f.pts[i + 1], bx = f.pts[i + 2], bz = f.pts[i + 3];
-      const len = Math.hypot(bx - ax, bz - az);
-      if (len < 0.1) continue;
-      const yaw = Math.atan2(bx - ax, bz - az);
-      q.setFromAxisAngle(up, yaw);
-      // gates stand open: leave a gap between the lantern posts
-      const open = (t: number) => f.gates.some(([gx, gz]) => Math.hypot(ax + (bx - ax) * t - gx, az + (bz - az) * t - gz) < 2.9);
-      const n = Math.floor(len / 0.16);
-      let t0 = -1;
-      for (let k = 0; k <= n; k++) {
-        const t = (k + 0.5) / n;
-        const shut = k < n && !open(t);
-        if (shut) {
-          const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
-          bars.push([x, gy(x, z), z, yaw]);
-          if (k % 3 === 0) rings.push([x, gy(x, z), z, yaw]);
-          if (t0 < 0) t0 = k / n;
-        } else if (t0 >= 0) {
-          const t1 = Math.min(1, k / n);
-          const l = (t1 - t0) * len;
-          const tm = (t0 + t1) / 2;
-          const mx = ax + (bx - ax) * tm, mz = az + (bz - az) * tm;
-          const y = gy(mx, mz);
-          plinth.push(new THREE.Matrix4().compose(new THREE.Vector3(mx, y + 0.35, mz), q, new THREE.Vector3(0.5, 0.7, l)));
-          plinth.push(new THREE.Matrix4().compose(new THREE.Vector3(mx, y + 0.73, mz), q, new THREE.Vector3(0.58, 0.06, l)));
-          for (const ry of [0.95, 3.3]) rails.push(new THREE.Matrix4().compose(new THREE.Vector3(mx, y + ry, mz), q, new THREE.Vector3(0.05, 0.05, l)));
-          for (const ry of [1.25, 1.75, 3.45]) gold.push(new THREE.Matrix4().compose(new THREE.Vector3(mx, y + ry, mz), q, new THREE.Vector3(0.06, 0.06, l)));
-          t0 = -1;
-        }
-      }
-      const np = Math.max(1, Math.round(len / 2.6));
-      for (let k = 0; k <= np; k++) {
-        if (open(k / np)) continue;
-        const x = ax + ((bx - ax) * k) / np, z = az + ((bz - az) * k) / np;
-        posts.push([x, gy(x, z), z, yaw]);
-      }
-    }
-    for (const [gx, gz, yaw] of f.gates) {
-      for (const side of [-1, 1]) {
-        const x = gx + Math.sin(yaw) * 3.2 * side, z = gz + Math.cos(yaw) * 3.2 * side;
-        lanterns.push([x, gy(x, z), z, yaw]);
-      }
-    }
-  }
-  // limestone plinth ~0.75 m, bars to ~3.9 m with fleur-de-lis tips, gilded ring frieze at mid height
-  // (heldenplatz/furn-8,9.jpg)
-  const petal = (k: Kit, side: number) => k.tube([[0, 3.72, 0], [0, 3.8, 0.02 * side], [0, 3.87, 0.055 * side], [0, 3.85, 0.075 * side], [0, 3.81, 0.065 * side]], 0.018, GOLD, false, 8);
-  const bar = new Kit().beam([0, 0.76, 0], [0, 3.7, 0], 0.028, AUB).add(new THREE.SphereGeometry(1, 6, 6).scale(0.014, 0.11, 0.032), GOLD, 0, 3.86, 0).turn([[0.02, 3.68], [0.032, 3.7], [0.032, 3.73], [0.015, 3.76]], GOLD);
-  for (const side of [1, -1]) petal(bar, side);
-  instanced(group, bar, bodyMat, bars, false, 'fence-bars');
-  // rosettes of the ring frieze
-  const ring = new Kit().ring(0.2, 0.03, GOLD, 0, 1.5, 0).ring(0.09, 0.022, GOLD, 0, 1.5, 0).sphere(0.035, GOLD, 0, 1.5, 0);
-  for (let i = 0; i < 4; i++) ring.bar([0, 1.5 + Math.sin((i * Math.PI) / 2 + 0.785) * 0.09, Math.cos((i * Math.PI) / 2 + 0.785) * 0.09], [0, 1.5 + Math.sin((i * Math.PI) / 2 + 0.785) * 0.2, Math.cos((i * Math.PI) / 2 + 0.785) * 0.2], 0.018, GOLD);
-  instanced(group, ring, bodyMat, rings, false, 'fence-rings');
-  const post = new Kit()
-    .turn([[0.12, 0.76], [0.12, 0.86], [0.075, 0.92], [0.065, 1.4], [0.1, 1.44], [0.1, 1.56], [0.065, 1.6], [0.055, 3.3], [0.09, 3.34], [0.09, 3.46], [0.055, 3.5], [0.05, 3.95]], AUB)
-    .turn([[0.05, 3.95], [0.1, 4.0], [0.1, 4.03], [0.05, 4.08], [0.085, 4.18], [0.09, 4.25], [0.05, 4.34], [0.02, 4.42], [0.001, 4.5]], GOLD)
-    .ring(0.1, 0.02, GOLD, 0, 1.5, 0, 0, 0)
-    .cyl(0.102, 0.102, 0.03, GOLD, 0, 1.5, 0)
-    .cyl(0.092, 0.092, 0.03, GOLD, 0, 3.4, 0);
-  instanced(group, post, bodyMat, posts, true, 'fence-posts');
-  instancedM(group, new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: AUB, roughness: 0.6 }), rails);
-  instancedM(group, new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: GOLD, roughness: 0.35, metalness: 0.6 }), gold);
-  instancedM(group, new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: '#cfc6b4', roughness: 0.9 }), plinth, true);
+  buildRailings(group, gy, glow);
+  const lanterns = RUNS.flatMap(({ gates }) => gates.filter((g) => g[4] === 'crowns')).flatMap(([gx, gz, yaw, w]) => [-1, 1].map((side): Xf => {
+    const x = gx + Math.sin(yaw) * (w / 2 + 0.36) * side, z = gz + Math.cos(yaw) * (w / 2 + 0.36) * side;
+    return [x, gy(x, z), z, yaw];
+  }));
   // gilded gate lantern posts: fluted shaft, octagonal glass lantern, imperial crown
   const lp = new Kit()
     .pad(0.65, 0.76, 0.65, 0.02, '#cfc6b4', 0, 0.38, 0)

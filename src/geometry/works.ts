@@ -3,6 +3,7 @@ import { countUses } from '../render/compact';
 import { crate, cratesReady, uncrate } from '../render/crate';
 import type { GridLamp } from '../render/lightGrid';
 import { cityLamps } from '../render/lamps';
+import { lanternLight } from './fronts/lanterns';
 import { recipesOf, redraw, wipe } from '../render/recipes';
 import { isDense, taskFor, type Rights } from '../render/shapes';
 import { memoryOf, shape, type Result, type Welded } from '../render/weld';
@@ -238,13 +239,13 @@ export class Workshop {
 
   private houses({ records, number, shops, roofs, facades, footprints }: Open, wanted: number[], id: string, fine: Pieces) {
     const mine = new Set(wanted);
-    const { group, emissiveMaterials, kitMaterials, chimneyTops } = buildBuildings(records, (b) => !mine.has(number.get(b)!), shops, roofs, facades);
+    const { group, emissiveMaterials, kitMaterials, chimneyTops, lights } = buildBuildings(records, (b) => !mine.has(number.get(b)!), shops, roofs, facades);
     this.raise(group, footprints, new Set(wanted), 'house', (m) => put(m, id, fine, this.site.cell, 'sole'));
     const chimneys = chimneyTops.map((c) => {
       const building = footprints.nearest(c.x, c.z, 3);
       return { ...c, y: c.y + buildingBase(building), building };
     });
-    return { group, extra: { windows: emissiveMaterials, hero: kitMaterials }, lamps: cityLamps(new THREE.Group(), null, [group], groundHeight), chimneys };
+    return { group, extra: { windows: emissiveMaterials, hero: kitMaterials }, lamps: [...cityLamps(new THREE.Group(), null, [group], groundHeight), ...lights.map(({ index, lantern }) => lanternLight(lantern, buildingBase(index)))], chimneys };
   }
 
   private shops({ data, records, shops, roofs, facades, footprints }: Open, fine: Pieces) {

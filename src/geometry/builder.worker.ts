@@ -1,6 +1,8 @@
+import { runsOf } from '../render/runs';
+import type { Result, Welded } from '../render/weld';
 import type { Answer, Ask } from './builders';
 import { FONTS } from './shopLetters';
-import { Workshop } from './works';
+import { Workshop, type Built } from './works';
 
 const worker = self as unknown as { document: unknown; onmessage: (e: MessageEvent<Ask>) => void; postMessage: (m: Answer, t?: Transferable[]) => void };
 
@@ -32,21 +34,25 @@ const FACES = [
 }
 worker.postMessage('awake');
 
+/** Measures the shapes that go to the page; those in storage do without, it is quickly done. */
+const measured = <W extends Welded>(w: W | null): ArrayBuffer[] => (w ? [(w.runs = runsOf(w)).buffer as ArrayBuffer] : []);
+const measuredAll = ({ parcel }: Built): ArrayBuffer[] => [...new Set(parcel.meshes.flatMap((m) => (m.userData.shape as Result | undefined) ?? []))].flatMap((s) => [s.near, s.coarse].flatMap(measured));
+
 let shop: Workshop;
 let last: Promise<unknown> = Promise.resolve();
 worker.onmessage = ({ data }) => {
   if (data.do === 'open') shop = new Workshop(data);
   else if (data.do === 'site') shop.setSite(data.site);
-  else if (data.do === 'fine') void shop.fine(data.work, data.key, data.blob).then((fine) => worker.postMessage({ n: data.n, fine }, fine?.flatMap((w) => [...w.arrays, w.index].map((a) => a.buffer as ArrayBuffer))));
+  else if (data.do === 'fine') void shop.fine(data.work, data.key, data.blob).then((fine) => worker.postMessage({ n: data.n, fine }, fine?.flatMap((w) => [...[...w.arrays, w.index].map((a) => a.buffer as ArrayBuffer), ...measured(w)])));
   else if (data.do === 'picture') void shop.picture(data.key, data.blob, data.small).then((picture) => worker.postMessage({ n: data.n, picture }, picture ? [picture.buffer] : []));
-  else if (data.do === 'unwrap') void shop.unwrap(data.work, data.blob, new Set(data.have)).then((all) => worker.postMessage({ n: data.n, built: all && all.built }, all?.moved));
+  else if (data.do === 'unwrap') void shop.unwrap(data.work, data.blob, new Set(data.have)).then((all) => worker.postMessage({ n: data.n, built: all && all.built }, all ? [...all.moved, ...measuredAll(all.built)] : []));
   else {
     const { n, work, have, cover, spare } = data;
     // one after the other: they share what they draw with, and what is not put away yet takes up memory
     last = last.then(async () => {
       const { built, moved, kept } = await shop.build(work, new Set(have), cover);
       if (spare) worker.postMessage({ n, built: null });
-      else worker.postMessage({ n, built }, moved);
+      else worker.postMessage({ n, built }, [...moved, ...measuredAll(built)]);
       worker.postMessage({ n, kept: await kept, pieces: spare && built.pieces });
       // one part that cannot be built leaves a gap, not an empty city
     }).catch((e) => worker.postMessage({ n, error: String((e as Error).stack ?? e) }));

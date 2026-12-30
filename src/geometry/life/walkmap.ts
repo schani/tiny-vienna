@@ -1,4 +1,5 @@
 import { NEUE_BURG_STEPS } from '../heroes/neueBurg';
+import { passable, RUNS } from '../railings';
 import { OUTLINE, OUTLINE_BOX } from '../../outline';
 import type { CityData, Pt2 } from '../../types';
 import type { Ramp } from '../ramps';
@@ -33,7 +34,6 @@ export interface StreetscapeLite {
   phones?: Array<[number, number, number]>;
   pots?: Array<[number, number, number]>;
   treeGrates?: Array<[number, number, number]>;
-  fences?: Array<{ pts: number[]; gates: Array<[number, number, number, string]> }>;
 }
 
 export interface RoadsDetailLite {
@@ -177,16 +177,12 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
     for (const [x, z] of ss.fountains ?? []) grid.stampCircle(x, z, 0.5, BLOCK);
     for (const [x, z] of [...(ss.info ?? []), ...(ss.vending ?? []), ...(ss.phones ?? []), ...(ss.pots ?? [])]) grid.stampCircle(x, z, 0.5, BLOCK);
     for (const [x, z, yaw] of deckGrates(ss)) rect(x, z, yaw, 2.0, 4.4);
-    // railings, open at the gates (same opening as streetscape.ts)
-    for (const f of ss.fences ?? []) {
-      const pts = unflat(f.pts);
-      for (let i = 0; i + 1 < pts.length; i++) {
-        const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
-        const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.4);
-        for (let k = 0; k <= n; k++) {
-          const x = ax + ((bx - ax) * k) / n, z = az + ((bz - az) * k) / n;
-          if (!f.gates.some(([gx, gz]) => Math.hypot(x - gx, z - gz) < 2.9)) grid.stampCircle(x, z, 0.6, BLOCK);
-        }
+    // railings, open at their gates
+    for (const run of RUNS) for (let i = 0; i + 1 < run.pts.length; i++) {
+      const [ax, az] = run.pts[i], [bx, bz] = run.pts[i + 1], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.4);
+      for (let k = 0; k <= n; k++) {
+        const x = ax + ((bx - ax) * k) / n, z = az + ((bz - az) * k) / n;
+        if (!passable(run, x, z, -0.4)) grid.stampCircle(x, z, 0.5, BLOCK);
       }
     }
   }
