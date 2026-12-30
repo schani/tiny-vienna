@@ -16,7 +16,7 @@ import { even, house, same, shops, type Side } from './viertelKit';
 
 const IRON: Mat = 'iron#26282b', DARK: Mat = 'sash#35332f', WHITE: Mat = 'sash#dddbd3';
 /** half circle window between two small columns under a gable */
-const aedicule = (q: Part, m: Mat, x: number, lo: number, hi: number, w: number): void => { for (const s of [-1, 1]) { q.column(m, x + s * (w / 2 + 0.24), 0.2, lo, hi + 0.15, 0.13, 8); q.box(m, x + s * (w / 2 + 0.24) - 0.17, x + s * (w / 2 + 0.24) + 0.17, lo - 0.25, lo, 0, 0.36); } q.box(m, x - w / 2 - 0.48, x + w / 2 + 0.48, hi + 0.15, hi + 0.45, 0, 0.36, true); };
+export const aedicule = (q: Part, m: Mat, x: number, lo: number, hi: number, w: number): void => { for (const s of [-1, 1]) { q.column(m, x + s * (w / 2 + 0.24), 0.2, lo, hi + 0.15, 0.13, 8); q.box(m, x + s * (w / 2 + 0.24) - 0.17, x + s * (w / 2 + 0.24) + 0.17, lo - 0.25, lo, 0, 0.36); } q.box(m, x - w / 2 - 0.48, x + w / 2 + 0.48, hi + 0.15, hi + 0.45, 0, 0.36, true); };
 
 // ---------------------------------------------------------------- no. 13 (Akademiestraße 1a): yellow stone colour in cushions, storeys of brick, corner bays, urns on the cornice
 
@@ -53,7 +53,7 @@ export const W13 = house({
 
 // ---------------------------------------------------------------- no. 11: white with panels of yellow brick and much stucco, a high gable over the pavilion
 
-const LIME: Mat = '#d0ccc2', LIME2: Mat = '#d6d3ca', GOLDB: Mat = 'brick#b49a68', X11w = [1.8, 4.7, 7.6, 10.5, 13.6, 16.6, 19.5], X11a = even(1.8, 19.6, 7), X11g = [2.1, 4.9, 7.7, 10.5, 13.3];
+const LIME: Mat = '#d0ccc2', LIME2: Mat = '#d6d3ca', GOLDB: Mat = 'brick#b5a078', X11w = [1.8, 4.7, 7.6, 10.5, 13.6, 16.6, 19.5], X11a = even(1.8, 19.6, 7), X11g = [2.1, 4.9, 7.7, 10.5, 13.3];
 /** toothed edge of white stone round the windows of the brick storeys, a mask with sprays over each */
 const toothed = (q: Part, xs: number[], w: number): void => { for (const x of xs) for (const [lo, hi] of [[11.0, 13.3], [15.3, 17.4], [18.9, 20.8]]) { for (const s of [-1, 1]) { q.box(LIME2, x + s * (w / 2 + 0.16) - 0.13, x + s * (w / 2 + 0.16) + 0.13, lo - 0.3, hi + 0.25, 0, 0.07); q.detail(0.1, () => { for (let y = lo - 0.2; y < hi; y += 0.56) q.box(LIME2, x + s * (w / 2 + 0.4) - 0.13, x + s * (w / 2 + 0.4) + 0.13, y, y + 0.28, 0, 0.06); }); } if (hi < 20) { stucco(q, LIME2, x, hi + 0.5, 0.85); mask(q, LIME2, x, hi + 0.42, 0.06, 0.42); } } };
 const richBand = (q: Part, L: number, xs: number[]): void => { q.box(LIME2, 0, L, 21.35, 21.5, 0, 0.14); q.detail(0.12, () => { for (const x of xs) stucco(q, LIME2, x, 21.95, 1.5); }); for (const x of [1.6, L - 1.6]) { stucco(q, LIME2, x, 14.35, 2.1); mask(q, LIME2, x, 14.35, 0.1, 0.55); } };
@@ -187,22 +187,6 @@ export const W10 = house({
     { edges: [6], L: 21.6, x: X10a, bays: shops([2.6, 7.2, 14.4, 18.8], { w: 3.2, hi: 3.2, lo: 0.6, kind: 'generic', n: 2, m: 'metal#a7aaaa' }), holes: [{ x: 10.8, w: 1.7, lo: -1, hi: 2.8, as: 'door', m: 'sash#6b6a62', light: 'glass', ring: 0.08 }], draw: (q) => q.box(REED2, 0, 21.6, 4.28, 4.42, 0, 0.12) },
   ],
   rows: flats, members: [{ is: 'cornice', y: [25.7, 26.12], d: 0.4, under: 'none' }],
-});
-
-// ---------------------------------------------------------------- Akademiestraße 2b: cream, two storeys of tall openings, plates of burnt clay under the windows, blue awnings
-
-const ECRU: Mat = '#c8bfab', ECRU2: Mat = '#d0c8b6', CLAY: Mat = '#a98368', X2w = even(1.55, 34.1, 12), X2a = even(1.6, 22.7, 8);
-const clay = (q: Part, xs: number[]): void => { for (const x of xs) for (const y of [8.62, 12.9]) stamp(q, 'wf2 clay', x, y, 0, (p) => { p.box(ECRU2, -0.95, 0.95, 0, 0.78, 0, 0.05); p.box(CLAY, -0.82, 0.82, 0.12, 0.66, 0.05, 0.07); p.detail(0.08, () => { for (let k = -3; k <= 3; k++) { p.arc(ECRU2, k * 0.23, 0.39, 0.05, 0.1, 0.07, 0.1, 0, Math.PI * 2, 8); } }); }); };
-const flat2 = { w: 1.75, hi: 3.9, lo: 0.4, kind: 'restaurant' as const, n: 1, m: 'metal#33373b' as Mat };
-export const W2b = house({
-  key: 'wf2b', house: 'r2499210', photos: ['pmx:5aaa02c3', 'pmx:7c59aed2', 'pmx:93514dbd'],
-  top: 25.8, foot: 4.7, wall: ECRU, trim: ECRU2, rough: ECRU, sashes: DARK, ground: { course: 0.55, len: 60, deep: 0.06, from: 0.7, to: 4.4, foot: [0.7, 0.08, '#a39b89'] },
-  sides: [
-    { edges: [2], L: 24.3, x: X2a, bays: shops(X2a.filter((_, i) => i !== 3), flat2), holes: [{ x: X2a[3], w: 1.8, lo: -1, hi: 3.9, as: 'door', m: 'sash#4a3426', light: 'glass', ring: 0.18 }], draw: (q) => { clay(q, X2a); for (const s of [-1, 1]) bracket(q, ECRU2, X2a[3] + s * 1.15, 7.2, 8.25, 0, 0.75, 0.3); balcony(q, ECRU2, X2a[3] - 1.6, X2a[3] + 1.6, 8.5, 0.9, 'stone'); hanging(q, X2a[6], 4.45, 1.2, 1.05, '#25365c', '#dfe2e6', ['LEVANTE', 'Café - Bistro'], false, 0.3); } },
-    { edges: [1, 0], L: 35.7, x: X2w, bays: shops(X2w.filter((_, i) => i !== 6), flat2), holes: [{ x: X2w[6], w: 1.8, lo: -1, hi: 3.9, as: 'door', m: 'sash#4a3426', light: 'glass', ring: 0.18 }], draw: (q) => { clay(q, X2w); for (const s of [-1, 1]) bracket(q, ECRU2, X2w[6] + s * 1.15, 7.2, 8.25, 0, 0.75, 0.3); balcony(q, ECRU2, X2w[6] - 1.6, X2w[6] + 1.6, 8.5, 0.9, 'stone'); } },
-  ],
-  rows: plainRow([[4.7, 8.5, 5.2, 7.5], [8.5, 12.8, 9.5, 11.9], [12.8, 16.7, 13.75, 15.9], [16.7, 20.2, 17.5, 19.3], [20.2, 25.8, 21.0, 22.7]], { w: 1.25, frame: 0.16, sash: [2, 2] }, [{ face: 'bands', course: 0.5, deep: 0.05, arch: true, sill: false, frame: 0.2 }, { head: 'slab', frieze: 0.24, out: 0.3, sill: false }, { head: 'slab', frieze: 0.16, out: 0.24, sill: false }, {}, {}]),
-  members: [{ is: 'belt', y: [4.5, 4.75], d: 0.14 }, { is: 'cornice', y: [8.2, 8.55], d: 0.34, under: 'teeth' }, { is: 'belt', y: [20.05, 20.25], d: 0.12 }, { is: 'cornice', y: [24.3, 25.82], d: 0.8, under: 'corbels', step: 0.6 }, { is: 'balcony', line: 0, at: [1, 2, 4, 5, 6, 7, 8], w: 1.4, y: 5.15, d: 0.2, rail: 'scroll' }, { is: 'balcony', line: 1, at: [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12], w: 1.4, y: 5.15, d: 0.2, rail: 'scroll' }, { is: 'awning', line: 0, over: [4.6, 8.4], y: 4.35, awning: { m: '#33508c', d: 2.3, drop: 0.9, valance: 0.28, s: 'RESTAURANT LEVANTE', ink: '#dfe2e6' } }, { is: 'awning', line: 1, over: [0.6, 3.4], y: 4.35, awning: { m: '#33508c', d: 2.3, drop: 0.9, valance: 0.28, s: 'RESTAURANT LEVANTE', ink: '#dfe2e6' } }],
 });
 
 // ---------------------------------------------------------------- no. 4: flats of the fifties, cream, wide and narrow windows by turns; the passage to the theatre
