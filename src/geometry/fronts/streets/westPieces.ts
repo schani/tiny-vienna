@@ -2,7 +2,7 @@ import type { Mat, Part } from '../../heroes/iconicKit';
 import { bracket } from '../../landmarks/palais-ephrussi/kit';
 import type { Hole } from './herrengassePieces';
 import { plainRow, stucco } from './krugerPieces';
-import { frieze, ribbons, sprig } from './opernPieces';
+import { frieze, ribbons, sprig, veil } from './opernPieces';
 import { corbels, gable, pil, railing } from './ringPieces';
 import { eaves } from './viertelKit';
 
@@ -35,10 +35,11 @@ export const crown5 = (q: Part, L: number, xs: number[], y: number, shut = false
 };
 export const W5: Mat = '#c8bab0', S5: Mat = '#d3cdc1', R5: Mat = '#cfc9be', B5: Mat = 'sash#4d3833';
 export const dress5 = (q: Part, L: number, xs: number[], y: number, high = false, top = xs): void => {
-  const S = S5; for (const x of xs) for (const [k, [lo, hi]] of [[6.0, 8.3], [10.35, 12.6], [14.6, 16.7], [18.7, 20.5]].entries()) { for (const s of [-1, 1]) { q.box(S, x + s * 0.78 - 0.13, x + s * 0.78 + 0.13, lo - 0.1, hi + 0.12, 0, 0.09); q.box(S, x + s * 0.78 - 0.16, x + s * 0.78 + 0.16, hi + 0.12, hi + 0.22, 0, 0.14, true); bracket(q, S, x + s * 0.78, hi + 0.22, hi + 0.62, 0, 0.24, 0.17); } q.box(S, x - 0.62, x + 0.62, hi + 0.22, hi + 0.58, 0, 0.04); if (k < 2) q.detail(0.1, () => sprig(q, S, x, hi + 0.4, 0.8, 0.26, 0.04)); q.box(S, x - 1.02, x + 1.02, hi + 0.62, hi + 0.74, 0, 0.28, true); q.box(S, x - 1.08, x + 1.08, hi + 0.74, hi + 0.86, 0, 0.36, true); q.box(S, x - 0.95, x + 0.95, lo - 0.24, lo - 0.1, 0, 0.16, true); q.box(S, x - 0.66, x + 0.66, lo - 0.66, lo - 0.34, 0, 0.04); }
+  const S = S5; for (const x of xs) for (const [k, [lo, hi]] of [[6.0, 8.3], [10.35, 12.6], [14.6, 16.7], [18.7, 20.5]].entries()) { for (const s of [-1, 1]) { q.box(S, x + s * 0.81 - 0.13, x + s * 0.81 + 0.13, lo - 0.1, hi + 0.12, 0, 0.09); q.box(S, x + s * 0.81 - 0.16, x + s * 0.81 + 0.16, hi + 0.12, hi + 0.22, 0, 0.14, true); bracket(q, S, x + s * 0.81, hi + 0.22, hi + 0.62, 0, 0.24, 0.17); } q.box(S, x - 0.65, x + 0.65, hi + 0.22, hi + 0.58, 0, 0.04); if (k < 2) q.detail(0.1, () => sprig(q, S, x, hi + 0.4, 0.8, 0.26, 0.04)); q.box(S, x - 1.02, x + 1.02, hi + 0.62, hi + 0.74, 0, 0.28, true); q.box(S, x - 1.08, x + 1.08, hi + 0.74, hi + 0.86, 0, 0.36, true); q.box(S, x - 0.95, x + 0.95, lo - 0.24, lo - 0.1, 0, 0.16, true); q.box(S, x - 0.66, x + 0.66, lo - 0.66, lo - 0.34, 0, 0.04); }
   if (high) for (const x of xs) { for (const s of [-1, 1]) q.box(S, x + s * 0.8 - 0.1, x + s * 0.8 + 0.1, 22.2, 24.5, 0, 0.08); }
+  veil(q, xs, [[6.0, 8.3, 1.3], [10.35, 12.6, 1.3], [14.6, 16.7, 1.3], [18.7, 20.5, 1.3]], xs.length + Math.round(L)); if (top !== xs) veil(q, top, [[22.4, 24.2, 1.36]], 5);
   crown5(q, L, top, y, top !== xs);
 };
 export const cafe5 = (x: number, o: Partial<Hole> = {}): Hole => ({ x, w: 1.5, lo: 0.5, hi: 3.85, arch: true, as: 'shop', kind: 'restaurant', m: 'sash#4d3833', ring: 0.14, wedge: 0.5, cols: 2, ...o });
-export const rows5 = (extra: Array<[number, number, number, number]>, top: number) => plainRow([[5.0, 9.4, 6.0, 8.3], [9.4, 13.7, 10.35, 12.6], [13.7, 17.8, 14.6, 16.7], [17.8, extra.length ? 21.8 : top, 18.7, 20.5], ...extra], { w: 1.2, frame: 0.08, sash: [2, 2], sill: false });
+export const rows5 = (extra: Array<[number, number, number, number]>, top: number) => plainRow([[5.0, 9.4, 6.0, 8.3], [9.4, 13.7, 10.35, 12.6], [13.7, 17.8, 14.6, 16.7], [17.8, extra.length ? 21.8 : top, 18.7, 20.5], ...extra], { w: 1.34, frame: 0.06, sash: [2, 2], sill: false });
 export const corner5 = (q: Part, L: number): void => { const S = S5; if (L > 0.8) for (const [a, b] of [[5.4, 9.1], [9.8, 13.4], [14.1, 17.5], [18.2, 21.7]]) pil(q, S, L / 2, 0.5, a, b, 0.12, { flutes: false }); bracket(q, S, L / 2, 22.95, 24.4, 0, 0.72, 0.28); eaves(q, L, 25.2, 0.9, 0.4, -0.9, 'metal#7d9088'); };
