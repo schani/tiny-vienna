@@ -62,9 +62,10 @@ export const F1 = house({
 // ---------------------------------------------------------------- no. 2, the low house with the ochre frames
 
 const OCHRE2: Mat = '#b79d6e', CREAM2: Mat = '#cbc4b4';
+const SLATE22: Mat = '#9b9a94', YEL22: Mat = '#cbbf9f', X22 = [1.7, 4.6, 8.0, 11.3];
 export const F2 = house({
-  key: 'fr2', house: 'r1914776', photos: ['commons:Franziskanerplatz 02.jpg', 'commons:Franziskanerplatz 03.jpg', 'commons:Franziskanerplatz 03a.jpg'],
-  top: 11.95, foot: 3.25, wall: CREAM2, trim: OCHRE2, base: '#cfcac0', sashes: 'sash#d6d3ca',
+  key: 'fr2', house: 'r1914776', photos: ['commons:Franziskanerplatz 02.jpg', 'commons:Singerstra0e 22-IMG 2976.JPG', 'commons:Singerstraße Wien 2022-08-08 01.jpg', 'commons:Franziskanerplatz 03.jpg', 'commons:Franziskanerplatz 03a.jpg'],
+  top: 14.95, foot: 3.25, wall: CREAM2, trim: OCHRE2, base: '#cfcac0', sashes: 'sash#d6d3ca',
   sides: [{
     edges: [0], L: 9.3, x: [1.15, 4.75, 7.45], holes: [{ x: 1.35, w: 1.25, lo: 0.95, hi: 2.45, as: 'sash', m: 'sash#d9d7d0', ring: 0.12, out: 0.04 }], bays: [{ x: 5.55, w: 4.3, hi: 2.5, lo: 0.7, kind: 'fashion2', n: 4, doors: [2], m: 'metal#3a3230', seed: 0.7 }],
     draw: (q, L) => {
@@ -78,12 +79,21 @@ export const F2 = house({
       q.box(CREAM2, 6.3, 8.35, 11.8, 14.0, -3.2, -0.5, true); q.arc(OCHRE2, 7.32, 13.0, 0.62, 0.84, -0.5, -0.44, 0, Math.PI, 14); for (const s of [-1, 1]) q.box(OCHRE2, 7.32 + s * 0.73 - 0.11, 7.32 + s * 0.73 + 0.11, 11.9, 13.0, -0.5, -0.44); q.arc('#4a3b2f', 7.32, 13.0, 0, 0.62, -0.5, -0.47, 0, Math.PI, 14); q.flat('#4a3b2f', 6.7, 7.94, 11.95, 13.0, -0.47); ledge(q, OCHRE2, 6.3, 8.35, -0.5, [[0, 13.95], [0.12, 14.05], [0.2, 14.25], [0, 14.3]]);
       q.quad('#5b4a43', [6.1, 14.28, -0.25], [8.55, 14.28, -0.25], [7.32, 15.0, -1.4], [7.32, 15.0, -1.4]); for (const s of [-1, 1]) { const a = 7.32 + s * 1.22; q.quad('#5b4a43', ...((s > 0 ? [[a, 14.28, -0.25], [a, 14.28, -3.3], [7.32, 15.0, -3.3], [7.32, 15.0, -1.4]] : [[a, 14.28, -3.3], [a, 14.28, -0.25], [7.32, 15.0, -1.4], [7.32, 15.0, -3.3]]) as [[number, number, number], [number, number, number], [number, number, number], [number, number, number]])); }
     },
+  }, {
+    edges: [6], L: 13.1, x: X22, ground: { top: 4.55, wall: '#b9b6ab' }, holes: [{ x: 2.9, w: 2.2, lo: -1, hi: 3.35, arch: true, as: 'door', m: 'sash#33594d', light: 'wood', ring: 0 }, { x: 10.0, w: 4.6, lo: -1, hi: 3.0, as: 'none', open: true, ring: 0 }],
+    rows: { 1: { y: [4.55, 8.6], lo: 5.5, hi: 7.4, head: 'slab', frieze: 0.18, out: 0.26, trim: SLATE22, wall: YEL22 }, 2: { y: [8.6, 11.95], lo: 9.3, hi: 11.1, trim: SLATE22, wall: YEL22 } },
+    draw: (q, L) => {
+      const D: Mat = '#55544c'; hem(q, '#c4c1b6', { x: 2.9, w: 2.2, lo: 0, hi: 3.35, rise: 1.1 }, 0, 0.36, 0.08); for (const s of [-1, 1]) q.box('#c4c1b6', 2.9 + s * 1.28 - 0.18, 2.9 + s * 1.28 + 0.18, -0.5, 2.25, 0, 0.08); bay(q, { x: 9.0, w: 2.6, hi: 2.75, lo: 0.8, kind: 'gift', n: 2, m: 'metal#3a3a36' }); bay(q, { x: 11.3, w: 1.6, hi: 2.75, kind: 'gift', n: 1, doors: [0], m: 'metal#3a3a36' }); for (const x of [7.85, 10.4, 12.15]) q.box(D, x - 0.15, x + 0.15, -0.5, 2.75, -0.1, 0.05); q.box(D, 7.7, 12.3, 2.75, 3.75, -0.05, 0.08); letters(q, 'metal#8d8a7e', 'FRISEUR', 10.0, 3.45, 0.36, 0.085, 1.7, 0.05, false);
+      q.ball('#8f8c7e', [2.9, 4.0, 0.1], [0.34, 0.4, 0.1], 9); q.detail(0.1, () => { for (const s of [-1, 1]) for (let i = 0; i < 4; i++) q.ball('#8f8c7e', [2.9 + s * (0.34 + (i % 2) * 0.16), 3.72 + i * 0.18, 0.08], [0.13, 0.1, 0.06], 6); }); corner(q, SLATE22, 0, 1, 4.9, 11.9, 0.6, 0.5, 0.05); corner(q, SLATE22, L, -1, 4.9, 11.9, 0.6, 0.5, 0.05);
+      q.on([0.35, 0.2], [0.35, 1.75], (p, l) => { p.box('#d6d5d0', 0, l, 5.0, 5.95, -0.1, 0.1, true); letters(p, '#a8322d', "GOTTSCHALK'S", l / 2, 5.72, 0.2, 0.102, 1.35, 0.004, false); letters(p, '#a8322d', 'PUTZEREI', l / 2, 5.45, 0.17, 0.102, 1.0, 0.004, false); letters(p, '#2f2f2f', 'Leder Reinigung', l / 2, 5.18, 0.15, 0.102, 1.2, 0.004, false); }); pipe(q, L - 0.08, 14.4, 'metal#8d9396');
+    },
   }],
   rows: [
     { y: [3.25, 6.6], w: 1.15, lo: 3.95, hi: 5.75, frame: 0.17, sash: [2, 3] },
     { y: [6.6, 11.95], w: 1.2, lo: 7.75, hi: 9.8, frame: 0.17, sash: [2, 3] },
+    { y: [11.95, 14.95], lines: [1], w: 1.15, lo: 12.75, hi: 13.95, frame: 0.1, trim: SLATE22, wall: YEL22, sash: [2, 2] },
   ],
-  members: [{ is: 'cornice', y: [11.1, 11.96], d: 0.5, under: 'none', m: OCHRE2 }],
+  members: [{ is: 'cornice', line: 0, y: [11.1, 11.96], d: 0.5, under: 'none', m: OCHRE2 }, { is: 'cornice', line: 1, y: [4.35, 4.75], d: 0.22, under: 'none', m: '#b3b0a5' }, { is: 'cornice', line: 1, y: [11.85, 12.3], d: 0.2, under: 'none', m: SLATE22 }, { is: 'cornice', line: 1, y: [14.35, 14.96], d: 0.4, under: 'none', m: SLATE22 }],
 });
 
 // ---------------------------------------------------------------- no. 3, Kleines Café
@@ -102,7 +112,7 @@ export const F3 = house({
   sides: [
     { edges: [0], L: 7.25, x: [2.3, 5.15], holes: [{ x: 3.6, w: 7.0, lo: -1, hi: 3.2, as: 'none', open: true, ring: 0 }], draw: (q) => { wooden(q, SAGE, 0.02, 3.62, 3.9, 'KLEINES CAFÉ', '#cfc9b4', 'cafe', 1); wooden(q, RUST, 3.66, 7.27, 3.9, 'LA NORMA', '#c79c55', 'restaurant', 0); } },
     { edges: [1], L: 34.75, x: X3S, holes: [{ x: 17.4, w: 1.7, lo: -1, hi: 3.0, arch: true, as: 'door', ring: 0.2, light: 'glass' }, ...same<Hole>(X3S.filter((x) => Math.abs(x - 17.4) > 1.6), { w: 1.0, lo: 1.1, hi: 2.75, as: 'sash', m: 'sash#6f7a7c', ring: 0.12, out: 0.04, bars: true })], draw: (q) => { q.box(RUST, 0, 0.9, -0.5, 3.9, 0, 0.14); } },
-    { edges: [2], L: 7.15, x: X3B, holes: same<Hole>(X3B, { w: 1.1, lo: 0.9, hi: 2.9, as: 'sash', m: 'sash#6f7a7c', ring: 0.12, out: 0.04 }) },
+    { edges: [2], L: 7.15, x: X3B, holes: [{ x: 3.55, w: 6.8, lo: -1, hi: 3.2, as: 'none', open: true, ring: 0 }], draw: (q) => wooden(q, 'sash#5a2321', 0.1, 7.05, 3.9, 'La Norma', '#cfae5c', 'restaurant', 1) },
   ],
   rows: [
     { y: [4.0, 7.2], w: 1.05, lo: 4.75, hi: 6.35, frame: 0.12, sash: [2, 3] },
@@ -117,12 +127,14 @@ export const F3 = house({
 
 // ---------------------------------------------------------------- no. 4, the monastery: white, grey bands, blind discs round arched windows
 
-const CHALK4: Mat = '#d2d1cc', GREY4: Mat = '#a2a2a2', X4 = [2.1, ...even(6.3, 43.1, 13)];
+const CHALK4: Mat = '#d2d1cc', GREY4: Mat = '#a2a2a2', X4 = [2.1, ...even(6.3, 43.1, 13)], X4S = even(1.9, 45.6, 15);
 const disc = (q: Part, x: number, y: number): void => stamp(q, 'fr disc', x, y, 0, (p) => { p.arc(GREY4, 0, 0, 0, 0.4, 0, 0.012, 0, Math.PI * 2, 18); p.arc('#b9b9b8', 0, 0, 0.36, 0.42, 0, 0.03, 0, Math.PI * 2, 18); });
 export const F4 = house({
   key: 'fr4', house: 'r1625194', photos: ['commons:Franziskanerplatz 02.jpg', 'commons:Franziskanerkloster.JPG', 'commons:Singerstrasse.jpg'],
   top: 14.3, drop: [0.5, 4.8], foot: 5.0, wall: CHALK4, trim: GREY4, base: CHALK4, sashes: 'sash#dcdbd6', ground: { foot: [0.75, 0.05, '#b5ab99'] },
   sides: [{
+    edges: [10, 9, 8], L: 47.5, x: X4S, holes: [...same<Hole>(X4S.filter((_, i) => i !== 6), { w: 1.08, lo: 1.3, hi: 3.2, as: 'sash', m: 'sash#dcdbd6', ring: 0.15, out: 0.03, rows: 2, bars: true }), { x: X4S[6], w: 1.7, lo: -1, hi: 3.1, arch: true, as: 'door', m: 'sash#3b2c22', light: 'wood', ring: 0.24 }], draw: (q) => { for (const x of X4S.slice(1).map((v, i) => (v + X4S[i]) / 2)) for (const y of [7.4, 6.3, 5.44, 11.7, 10.6, 9.72]) disc(q, x, y); for (const x of X4S) { disc(q, x, 5.72); disc(q, x, 10.02); } },
+  }, {
     edges: [7, 6], L: 44.3, x: X4, holes: [{ x: 33.9, w: 1.5, lo: -1, hi: 2.95, arch: true, as: 'door', m: 'sash#3b2c22', ring: 0 }, ...same<Hole>(X4.filter((x) => Math.abs(x - 33.9) > 1.2), { w: 1.08, lo: 1.3, hi: 3.2, as: 'sash', m: 'sash#dcdbd6', ring: 0.15, out: 0.03, rows: 2 })],
     draw: (q) => {
       const P: Mat = '#a08f73', c = 33.9; opening(q, { x: c, w: 0.95, lo: 3.74, hi: 4.72, arch: true, as: 'none', ring: 0.12, out: 0.03 }, GREY4); q.pane({ x: c, w: 0.95, lo: 3.74, hi: 4.72, arch: true }, 0.012, 'sash#dcdbd6', 2, 2, 0.05, '#33424a'); hem(q, P, { x: c, w: 1.5, lo: 0, hi: 2.95, rise: 0.75 }, 0, 0.24, 0.14); for (const s of [-1, 1]) { q.box(P, c + s * 0.87 - 0.12, c + s * 0.87 + 0.12, -0.5, 2.2, 0, 0.14); q.box(P, c + s * 1.2 - 0.17, c + s * 1.2 + 0.17, -0.5, 3.1, 0, 0.2); q.box(P, c + s * 1.2 - 0.22, c + s * 1.2 + 0.22, 2.95, 3.1, 0, 0.25); } q.box(P, c - 1.4, c + 1.4, 3.1, 3.36, 0, 0.16); ledge(q, P, c - 1.45, c + 1.45, 0.16, [[0, 3.34], [0.14, 3.42], [0.22, 3.55], [0, 3.6]]);

@@ -46,7 +46,9 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Rauhensteingasse 1-IMG 3034.JPG](https://commons.wikimedia.org/wiki/File:Rauhensteingasse_1-IMG_3034.JPG) | PictureObelix (talk) | CC BY 3.0 |
 | [Rauhensteingasse 4-IMG 3039.JPG](https://commons.wikimedia.org/wiki/File:Rauhensteingasse_4-IMG_3039.JPG) | PictureObelix (talk) | CC BY 3.0 |
 | [Seilerstätte 14.jpg](https://commons.wikimedia.org/wiki/File:Seilerst%C3%A4tte_14.jpg) | Erich Schmid | CC BY-SA 3.0 |
+| [Singerstra0e 22-IMG 2976.JPG](https://commons.wikimedia.org/wiki/File:Singerstra0e_22-IMG_2976.JPG) | PictureObelix (talk) | CC BY 3.0 |
 | [Singerstrasse.jpg](https://commons.wikimedia.org/wiki/File:Singerstrasse.jpg) | Tuttonelmondoeburla | CC BY-SA 3.0 |
+| [Singerstraße Wien 2022-08-08 01.jpg](https://commons.wikimedia.org/wiki/File:Singerstra%C3%9Fe_Wien_2022-08-08_01.jpg) | Leonhard Lenz | CC0 |
 | [Weihburggasse 10-12-IMG 1877.JPG](https://commons.wikimedia.org/wiki/File:Weihburggasse_10-12-IMG_1877.JPG) | PictureObelix (talk) | CC BY 3.0 |
 | [Weihburggasse 13-15-IMG 1883.JPG](https://commons.wikimedia.org/wiki/File:Weihburggasse_13-15-IMG_1883.JPG) | PictureObelix (talk) | CC BY 3.0 |
 | [Weihburggasse 13-15-IMG 1885.JPG](https://commons.wikimedia.org/wiki/File:Weihburggasse_13-15-IMG_1885.JPG) | PictureObelix (talk) | CC BY 3.0 |
