@@ -454,9 +454,10 @@ ${NOOK_AT}
           if (reach < 1.2 || near <= 0.0) return col;
           float mine = max(luma(col), 0.01), sum = mine, count = 1.0, open = 0.0, all = 0.0;
           vec2 away = vec2(0.0);
-          bool edge = false;
+          // how much of the ring around lies on another side: a mere line, a joint or a wire, takes up two places of eight at most
+          int edge = 0;
           for (int k = 0; k < 22; k++) {
-            if (k == 8 && !edge) return col;
+            if (k == 8 && edge < 3) return col;
             float r = k < 8 ? 1.0 : sqrt((float(k) - 7.5) / 14.0) * 0.92, a = (k < 8 ? float(k) * 0.7854 : float(k) * 2.39996);
             vec2 o = r * reach * vec2(cos(a), sin(a));
             ivec2 i = clamp(ivec2(q + o), ivec2(0), ivec2(uResolution) - 1);
@@ -465,14 +466,14 @@ ${NOOK_AT}
             float off = dot(to, p.normal);
             all += 1.0;
             if (length(to) > 5.0 * radius) {
-              if (to.z < 0.0) { open += 1.0; away += o / reach; edge = true; }
+              if (to.z < 0.0) { open += 1.0; away += o / reach; edge++; }
               continue;
             }
             vec3 n = texelFetch(tNormal, i * uSamples, 0).rgb * 2.0 - 1.0;
             if (dot(n, n) < 0.8) continue;
             n = normalize(n);
             if (dot(n, p.normal) > 0.94 || off > 0.35 * radius) continue;
-            edge = true;
+            edge++;
             vec3 c = tonemapColor(lightAt(i * uSamples));
             // another paint is no other light
             vec3 tint = abs(c / max(luma(c), 0.01) - col / mine);

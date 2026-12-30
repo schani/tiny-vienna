@@ -39,13 +39,15 @@ worker.onmessage = ({ data }) => {
   else if (data.do === 'site') shop.setSite(data.site);
   else if (data.do === 'fine') void shop.fine(data.work, data.key, data.blob).then((fine) => worker.postMessage({ n: data.n, fine }, fine?.flatMap((w) => [...w.arrays, w.index].map((a) => a.buffer as ArrayBuffer))));
   else if (data.do === 'picture') void shop.picture(data.key, data.blob, data.small).then((picture) => worker.postMessage({ n: data.n, picture }, picture ? [picture.buffer] : []));
+  else if (data.do === 'unwrap') void shop.unwrap(data.work, data.blob, new Set(data.have)).then((all) => worker.postMessage({ n: data.n, built: all && all.built }, all?.moved));
   else {
-    const { n, work, have, cover } = data;
+    const { n, work, have, cover, spare } = data;
     // one after the other: they share what they draw with, and what is not put away yet takes up memory
     last = last.then(async () => {
       const { built, moved, kept } = await shop.build(work, new Set(have), cover);
-      worker.postMessage({ n, built }, moved);
-      worker.postMessage({ n, kept: await kept });
+      if (spare) worker.postMessage({ n, built: null });
+      else worker.postMessage({ n, built }, moved);
+      worker.postMessage({ n, kept: await kept, pieces: spare && built.pieces });
       // one part that cannot be built leaves a gap, not an empty city
     }).catch((e) => worker.postMessage({ n, error: String((e as Error).stack ?? e) }));
   }

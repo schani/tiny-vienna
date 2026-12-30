@@ -141,7 +141,7 @@ export interface Traffic {
 }
 
 /** where those who turn need the kerb */
-const NARROW: Pt2[] = [[20, 303], [477, -84], [483, -95], [353, 91], [307, 89], [408, 251], [441, 89], [486, 81], [332, 120], [-429, 38], [-436, 30], [492, 78], [390, 293], [215, 523], [389, 64]];
+const NARROW: Pt2[] = [[20, 303], [477, -84], [483, -95], [353, 91], [307, 89], [408, 251], [441, 89], [486, 81], [332, 120], [-429, 38], [-436, 30], [492, 78], [390, 293], [215, 523], [389, 64], [248, -384]];
 
 export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traffic> {
   const group = new THREE.Group();
@@ -213,7 +213,7 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
     ...T.fiakerStands.map((f) => [f.x, f.z] as Pt2),
     ...T.taxiRanks.flatMap((t) => t.pts),
     ...T.loadingZones.map((l) => [l.x, l.z] as Pt2),
-  ];
+  ].sort((a, b) => a[0] - b[0]);
   /** Whole footprint on Fahrbahn/Nebenfahrbahn/Parkfläche (never cycle path, pavement, tram bed or island). */
   const parkable = (x: number, z: number, yaw: number, hl: number, hw: number) => {
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -239,7 +239,16 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
     }
     return null;
   };
-  const nearAvoid = (x: number, z: number, r: number) => avoid.some((p) => Math.abs(p[0] - x) < r && Math.abs(p[1] - z) < r);
+  const nearAvoid = (x: number, z: number, r: number) => {
+    let lo = 0, hi = avoid.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (avoid[mid][0] <= x - r) lo = mid + 1;
+      else hi = mid;
+    }
+    for (; lo < avoid.length && avoid[lo][0] < x + r; lo++) if (Math.abs(avoid[lo][1] - z) < r) return true;
+    return false;
+  };
   const occupy = (kind: VehicleKind, x: number, z: number, yaw: number) => {
     const hl = lengthOf(kind) / 2 + 0.2;
     const hw = kind === 'motoParked' ? 0.5 : 1.05;
@@ -291,10 +300,16 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
   }
 
   // ---------- taxi ranks (TAXIOGD, with their hours; 15:00 by day, 22:00 at night) ----------
+  const extents = edges.map(({ line: { pts } }) => {
+    const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
+    return [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
+  });
   const nearestCarEdge = (x: number, z: number, m = 1) => {
     let best: { e: number; d: number; dist: number; yaw: number } | null = null;
     for (const e of edges) {
       if (!(m === 1 ? e.car : e.carr)) continue;
+      const [x0, z0, x1, z1] = extents[e.i];
+      if (best && Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)) > best.d) continue;
       const pts = e.line.pts;
       for (let k = 0; k + 1 < pts.length; k++) {
         const [x1, z1] = pts[k], [x2, z2] = pts[k + 1];
@@ -471,14 +486,12 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
       if (e.car || e.bus || e.carr) road.streets.push({ a: pts[k], b: pts[k + 1], lights: e.signal });
     }
     if (!e.signal) continue;
-    for (const [x, z] of T.crossings) {
-      for (let d = Math.max(0, len - 22); d < len; d += 1) {
-        sampleAt(e.line, d, st);
-        if (Math.hypot(st.x - x, st.z - z) < 1.8) {
-          e.stop = Math.min(e.stop, d - 2.6);
-          break;
-        }
-      }
+    const [endX, endZ] = pts[pts.length - 1], ahead = T.crossings.filter(([x, z]) => Math.hypot(x - endX, z - endZ) < 25);
+    for (let d = Math.max(0, len - 22); ahead.length && d < len; d += 1) {
+      sampleAt(e.line, d, st);
+      if (!ahead.some(([x, z]) => Math.hypot(st.x - x, st.z - z) < 1.8)) continue;
+      e.stop = Math.min(e.stop, d - 2.6);
+      break;
     }
     // nobody waits on the tracks
     for (const [m, w] of [...e.tracks].sort((a, b) => b[0] - a[0])) if (e.stop > m - w && e.stop < m + w + 6 && m > w + 5) e.stop = m - w;

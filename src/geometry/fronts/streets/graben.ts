@@ -255,7 +255,7 @@ const A20 = [0.09, 0.18, 0.29, 0.405, 0.5, 0.595, 0.71, 0.82, 0.91];
 const k20 = (t: number) => spot(A20, t);
 /** Graben 20, Haus Liebig (Julius Meinl): orange, two-storey bay of arches between slim columns, borne by caryatids */
 const N20: FrontPlan = {
-  house: 'r1534838', photos: ['commons:Haus Liebig mit Geschäft Meinl Graben 20 Naglergasse 1, Wien 1.JPG', 'shops/shop-64.jpg'], shop: 5.15, top: 25.7, wall: '#b69d87', trim: '#c0aa97', rough: '#ac927e', sashes: 'sash#6b4a34',
+  house: 'r1534838', names: [[5, 6.0, 9.0]], photos: ['commons:Haus Liebig mit Geschäft Meinl Graben 20 Naglergasse 1, Wien 1.JPG', 'shops/shop-64.jpg'], shop: 5.15, top: 25.7, wall: '#b69d87', trim: '#c0aa97', rough: '#ac927e', sashes: 'sash#6b4a34',
   lines: [{ edges: [5], at: A20, out: [[k20(0.035), k20(0.965), 0.55]] }, { edges: [6], n: 15 }],
   rows: [
     { y: [5.15, 9.4], w: 1.06, lo: 6.2, hi: 8.65, arch: true, frame: 0.12, posts: 'columns', sill: false, sash: [1, 1], bays: { 2: { arch: false, frame: 0.1, posts: undefined }, 6: { arch: false, frame: 0.1, posts: undefined } } },

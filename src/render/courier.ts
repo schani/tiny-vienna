@@ -25,12 +25,14 @@ export class Courier {
   /** sent since the last pause, and when that was */
   private bytes = 0;
   private since = 0;
+  /** its own programs are there */
+  readonly ready: Promise<void>;
   /** passed when each has arrived */
   private readonly loads: WebGLSync[] = [];
 
   constructor(private readonly renderer: THREE.WebGLRenderer) {
     this.scene.matrixWorldAutoUpdate = false;
-    this.last = this.prepare();
+    this.last = this.ready = this.prepare();
   }
 
   /** Its own programs come first: to draw with one that is not finished holds up the page. */
