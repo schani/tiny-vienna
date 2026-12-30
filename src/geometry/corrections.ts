@@ -115,6 +115,8 @@ const STRAIGHT_EAVES: Record<string, [Pt2, Pt2, number?]> = {
   'context-588': [[-96.3, -558.34], [-65.09, -554.12]],
   // Palais Pergen, Wollzeile 7: only the portal steps out (commons: Wollzeile7.JPG)
   'w109127531': [[341.99, -335.6], [357.71, -324.33], 0.9],
+  // Wollzeile 13: only the balcony and its columns step out (commons: Wien 01 Wollzeile 13 a.jpg)
+  'r1550007': [[402.72, -294.58], [422.72, -282.61], 0.9],
 };
 function straighten([a, b, most = 0.6]: [Pt2, Pt2, number?], rings: Pt2[][]): void {
   const long = Math.hypot(b[0] - a[0], b[1] - a[1]), [ux, uz] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];

@@ -101,5 +101,5 @@ pieces.clusius = (p) => {
 };
 
 export const fronts: FrontPlan[] = [
-  { house: 'r1541740', photos: ['commons:Clusiushaus Wien Wollzeile Ecke Strobelgasse 2 Hintergrund Mozarthaus 2024-10-08.jpg', 'commons:Wollzeile Wien 2022-08-08 01.jpg', 'commons:Haus-Schulerstraße 5-01.jpg', 'commons:Wien01 Wollzeile 010 2017-04-05 GuentherZ GD Clusius-Arras 0741.jpg'], shop: -1, open: true, bare: [0, 1, 2, 10], top: TOP, wall: WALL, trim: TRIM, sashes: WHITE, lines: [{ edges: [2], at: [0.5] }, { edges: [1], at: [0.5] }, { edges: [0], at: [0.5] }, { edges: [10], at: [0.5] }], rows: [NONE], members: [place(0, L, []).put('clusius')] },
+  { house: 'r1541740', photos: ['commons:Clusiushaus Wien Wollzeile Ecke Strobelgasse 2, Hintergrund Mozarthaus 2024-10-08.jpg', 'commons:Wollzeile Wien 2022-08-08 01.jpg', 'commons:Haus-Schulerstraße 5-01.jpg', 'commons:Wien01 Wollzeile 010 2017-04-05 GuentherZ GD Clusius-Arras 0741.jpg'], shop: -1, open: true, bare: [0, 1, 2, 10], top: TOP, wall: WALL, trim: TRIM, sashes: WHITE, lines: [{ edges: [2], at: [0.5] }, { edges: [1], at: [0.5] }, { edges: [0], at: [0.5] }, { edges: [10], at: [0.5] }], rows: [NONE], members: [place(0, L, []).put('clusius')] },
 ];
