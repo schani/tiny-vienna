@@ -22,13 +22,13 @@ export const wind = {
   uJoints: { value: null as THREE.DataTexture | null },
   uBends: { value: null as THREE.Texture | null },
   /** seconds the shutter is open */
-  uShutter: { value: 1 / 48 },
+  uShutter: { value: 1 / 100 },
   /** whether anything moves so that it leaves a blur; the finished picture asks for it */
   uMoving: { value: false },
 };
 
 /** What moves writes its way over the screen while the shutter was open into the picture of the normals, where leaves and wood have no normal to tell: a short vector, as no normal is. */
-export const SPEED = { most: 0.035, longest: 0.7 };
+export const SPEED = { most: 0.016, longest: 0.7 };
 export const WRITE_SPEED = /* glsl */ `
   {
     vec2 far_ = vSpeed / ${SPEED.most};

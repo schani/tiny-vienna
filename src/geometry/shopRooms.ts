@@ -125,8 +125,17 @@ vec4 sA, sB;
 /** nearest thing so far: distance, what it is, and where on it one is */
 float sNear, sId;
 vec4 sAt;
-/** nothing further away than this is known for sure */
+/** nothing further away than this is known for sure; along a line of sight or light: from there on something else may be nearest */
 float sSafe;
+/** such a line: whether one is followed, and its way; the same along a wall and out of it, and along shelves and rails */
+bool sRay = false;
+vec3 sWay = vec3( 0.0 );
+float sAlong, sOutward, qShelfAlong, qShelfOutward, qBarAlong;
+/** whether it is one of sight; for one of light, the lamp it leads to */
+bool sSight = false;
+vec3 sOwn = vec3( - 9.0 );
+/** Along the line of sight: which way it goes, else 0. Then floor, walls and a flat ceiling are left out, for where they are met is reckoned, and what lies behind. */
+vec3 sTo = vec3( 0.0 );
 /** people are 0: simple figures, 1: the space somebody takes up, 2: not there */
 int sWho = 0;
 
@@ -138,13 +147,15 @@ vec4 sHash( vec2 p ) {
 /** things are drawn smaller by this */
 float sScale = 1.0;
 void put( float d, float id, vec4 at ) { d *= sScale; if ( d < sNear ) { sNear = d; sId = id; sAt = at; } }
+/** something lies within, not nearer than this: enough for the length of a step, but nothing that throws a shadow */
+void hull( float d, float id, vec4 at ) { if ( sRay ) sSafe = min( sSafe, d ); else put( d, id, at ); }
 // What the parts of the room ask for is looked at once, at the end: a program in which every shelf calls every bottle is too long to compile.
 /** one of the goods, someone, clothes on a bar, shelves */
 int qThing, qShelf;
 vec3 qThingAt, qWhoAt, qClothesAt, qShelfAt;
 vec4 qThingHas, qWhoHas, qClothesHas, qShelfHas;
 vec2 qBar;
-float qSize;
+float qSize, qShelfOff;
 bool qWho, qSits, qClothes;
 void thing( int kind, vec3 p, vec4 h, float size ) {
   float d = length( p ) * size, old = length( qThingAt ) * qSize;
@@ -158,9 +169,18 @@ void someone( vec3 p, vec4 h, bool sits ) {
   if ( qWho && old < d ) return;
   qWho = true; qWhoAt = p; qWhoHas = h; qSits = sits;
 }
-void clothes( vec3 p, float half_, float bar, vec4 h ) { qClothes = true; qClothesAt = p; qBar = vec2( half_, bar ); qClothesHas = h; }
-void shelves( vec3 p, float half_, float top, float deep, int what, float seed ) { qShelf = what; qShelfAt = p; qShelfHas = vec4( half_, top, deep, seed ); }
 float box3( vec3 p, vec3 b, float r ) { vec3 q = abs( p ) - b + r; return length( max( q, 0.0 ) ) + min( max( q.x, max( q.y, q.z ) ), 0.0 ) - r; }
+void clothes( vec3 p, float half_, float bar, vec4 h ) { qClothes = true; qBarAlong = sAlong; qClothesAt = p; qBar = vec2( half_, bar ); qClothesHas = h; }
+void shelves( vec3 p, float half_, float top, float deep, int what, float seed ) {
+  float off = box3( p - vec3( 0.0, top * 0.5, deep * 0.5 ), vec3( half_, top * 0.5, deep * 0.5 ), 0.0 );
+  if ( qShelf >= 0 ) {
+    // of those on the wall and those in the room the nearer ones
+    sSafe = min( sSafe, max( 0.02, max( off, qShelfOff ) ) );
+    if ( off >= qShelfOff ) return;
+  }
+  qShelfOff = off; qShelfOutward = sOutward;
+  qShelf = what; qShelfAlong = sAlong; qShelfAt = p; qShelfHas = vec4( half_, top, deep, seed );
+}
 float cyl( vec3 p, float r, float h ) { vec2 q = vec2( length( p.xz ) - r, abs( p.y ) - h ); return min( max( q.x, q.y ), 0.0 ) + length( max( q, 0.0 ) ); }
 float stick( vec3 p, vec3 a, vec3 b, float r ) { vec3 q = p - a, l = b - a; return length( q - l * clamp( dot( q, l ) / dot( l, l ), 0.0, 1.0 ) ) - r; }
 float egg( vec3 p, vec3 r ) { float a = length( p / r ), b = length( p / ( r * r ) ); return a * ( a - 1.0 ) / max( b, 1e-3 ); }
@@ -169,8 +189,18 @@ float cone( vec3 p, float a, float b, float h ) { float t = clamp( p.y / ( 2.0 *
 /** lies in the xy plane */
 float hoop( vec3 p, float R, float r ) { return length( vec2( length( p.xy ) - R, p.z ) ) - r; }
 float melt( float a, float b, float k ) { float h = max( k - abs( a - b ), 0.0 ) / k; return min( a, b ) - h * h * k * 0.25; }
-/** how far one may go within a row of cells without missing what is in the next one */
-float within( float x, float half_ ) { return abs( x ) > half_ + 0.001 ? 9.0 : half_ - abs( x ) + 0.02; }
+/** how far the line runs until it leaves a cell; x: where in it, d: how fast that changes. Creeping up to the edge took most of the steps. */
+float leaves( float x, float half_, float d ) {
+  float a = d < 0.0 ? - x : x;
+  return a > half_ ? 9.0 : ( half_ - a ) / max( abs( d ), 1e-4 ) + 0.008;
+}
+/** how far the line runs until it comes into a box, 9 if never */
+float enters( vec3 p, vec3 d, vec3 lo, vec3 hi ) {
+  d = vec3( abs( d.x ) < 1e-5 ? 1e-5 : d.x, abs( d.y ) < 1e-5 ? 1e-5 : d.y, abs( d.z ) < 1e-5 ? 1e-5 : d.z );
+  vec3 a = ( lo - p ) / d, b = ( hi - p ) / d, n = min( a, b ), f = max( a, b );
+  float t = max( n.x, max( n.y, n.z ) );
+  return t > min( f.x, min( f.y, f.z ) ) || min( f.x, min( f.y, f.z ) ) < 0.0 ? 9.0 : max( 0.0, t );
+}
 vec2 spin( vec2 p, float a ) { float s = sin( a ), c = cos( a ); return vec2( c * p.x + s * p.y, c * p.y - s * p.x ); }
 
 // ---- things, each standing on y = 0. Kinds: 1 skin, 2 cloth, 3 hair, 4 leather, 5 polished wood, 6 metal, 7 gold, 8 porcelain, 9 cake, 10 berries,
@@ -178,7 +208,7 @@ vec2 spin( vec2 p, float a ) { float s = sin( a ), c = cos( a ); return vec2( c 
 
 void sFigure( vec3 p, vec4 h, bool suit ) {
   float around = length( p.xz ) - 0.42;
-  if ( around > 0.35 ) { put( around, 1.0, h ); return; }
+  if ( around > 0.35 ) { hull( around * sScale, 1.0, h ); return; }
   p.xz = spin( p.xz, ( h.x - 0.5 ) * 1.3 );
   float body = min( egg( p - vec3( 0.0, 1.63, 0.0 ), vec3( 0.082, 0.115, 0.1 ) ), stick( p, vec3( 0.0, 1.35, 0.0 ), vec3( 0.0, 1.55, 0.0 ), 0.045 ) );
   vec3 q = vec3( abs( p.x ), p.yz );
@@ -420,24 +450,29 @@ void sTable( vec3 p, vec4 h ) {
 /** clothes on a bar along x, from -half_ to half_ */
 void sClothes( vec3 p, float half_, float bar, vec4 h ) {
   float all_ = box3( p - vec3( 0.0, bar - 0.5, 0.0 ), vec3( half_, 0.52, 0.22 ), 0.0 );
-  if ( all_ > 0.12 ) { put( all_, 6.0, vec4( h.w ) ); return; }
+  if ( all_ > 0.12 ) { hull( all_, 6.0, vec4( h.w ) ); return; }
   put( stick( p, vec3( - half_, bar, 0.0 ), vec3( half_, bar, 0.0 ), 0.012 ), 6.0, vec4( h.w ) );
   float step_ = 0.055, i = clamp( floor( p.x / step_ ), floor( - half_ / step_ ) + 1.0, floor( half_ / step_ ) - 2.0 );
   vec4 k = sHash( vec2( i, h.x * 313.0 ) );
   // now and then there is a gap on the bar
-  if ( sHash( vec2( floor( i / 7.0 ), h.x * 119.0 ) ).x > 0.84 ) { sSafe = min( sSafe, 0.05 ); return; }
+  if ( sHash( vec2( floor( i / 7.0 ), h.x * 119.0 ) ).x > 0.84 ) { sSafe = min( sSafe, leaves( p.x - ( i + 0.5 ) * step_, step_ * 0.5, qBarAlong ) ); return; }
   float len = 0.36 + 0.2 * h.y + 0.05 * k.x + 0.25 * step( 0.72, sHash( vec2( floor( i / 9.0 ), h.x * 31.0 ) ).y );
   vec3 q = p - vec3( ( i + 0.5 ) * step_, bar - 0.07, 0.0 );
   float shoulder = 0.2 - 0.09 * smoothstep( - 0.1, 0.0, q.y ) + 0.03 * smoothstep( - 0.2, - 2.0 * len, q.y );
   put( box3( vec3( q.x + 0.008 * sin( q.y * 9.0 + k.y * 9.0 ), q.y + len, q.z ), vec3( 0.013 + 0.009 * k.z, len, shoulder ), 0.012 ) * 0.8, 2.0, vec4( sHash( vec2( floor( i / 4.0 ), h.x * 77.0 ) ).x, q.y, 9.0, k.w ) );
   put( stick( q, vec3( 0.0, 0.0, 0.0 ), vec3( 0.0, 0.07, 0.0 ), 0.004 ), 6.0, vec4( 0.5 ) );
-  sSafe = min( sSafe, step_ * 0.5 );
+  sSafe = min( sSafe, leaves( q.x, step_ * 0.5, qBarAlong ) );
 }
 /** shelves full of goods on a wall: x along it, z out of it; what: 0 books, 1 bottles, 2 boxes, 3 one thing in each niche */
 void sShelves( vec3 p, float half_, float top, float deep, int what, float seed ) {
   vec3 q = p - vec3( 0.0, top * 0.5, deep * 0.5 );
   float all_ = box3( q, vec3( half_, top * 0.5, deep * 0.5 ), 0.0 );
-  if ( all_ > 0.12 ) { put( all_, 21.0, vec4( p, seed ) ); return; }
+  if ( sSight && all_ > 0.004 ) {
+    // straight to the front
+    sSafe = min( sSafe, enters( p, vec3( qShelfAlong, sWay.y, qShelfOutward ), vec3( - half_, 0.0, 0.0 ), vec3( half_, top, deep ) ) + 0.002 );
+    return;
+  }
+  if ( all_ > 0.12 ) { hull( all_, 21.0, vec4( p, seed ) ); return; }
   float w = what == 3 ? 0.62 + 0.3 * sB.y : 0.9, rise = what == 0 ? 0.33 : what == 1 ? 0.36 : what == 3 ? 0.52 : 0.4;
   float bay = floor( p.x / w ), row = clamp( floor( ( p.y - 0.1 ) / rise ), 0.0, floor( ( top - 0.1 ) / rise ) - 1.0 );
   float x = p.x - ( bay + 0.5 ) * w, y = p.y - 0.1 - row * rise;
@@ -463,16 +498,20 @@ void sShelves( vec3 p, float half_, float top, float deep, int what, float seed 
     vec3 t = c - vec3( 0.0, 0.0, deep * 0.5 );
     t.z = - t.z;
     if ( sGoods == 13 || sGoods == 5 ) thing( sGoods, t, h, 1.0 ); else if ( sGoods == 4 ) thing( 4, t, h, 1.0 ); else if ( sGoods == 8 || sGoods == 9 ) thing( 8, t, vec4( h.x * 0.4, h.yzw ), 1.0 ); else if ( sGoods == 6 || sGoods == 10 ) thing( sGoods, t * 1.25, h, 0.8 );
-    else if ( sGoods == 11 ) { t.x -= 0.13 * ( clamp( floor( t.x / 0.13 ), - 1.0, 0.0 ) + 0.5 ); thing( 11, t, h, 1.0 ); sSafe = min( sSafe, within( t.x, 0.065 ) ); }
+    else if ( sGoods == 11 ) { t.x -= 0.13 * ( clamp( floor( t.x / 0.13 ), - 1.0, 0.0 ) + 0.5 ); thing( 11, t, h, 1.0 ); sSafe = min( sSafe, leaves( t.x, 0.065, qShelfAlong ) ); }
     else if ( sGoods == 0 || sGoods > 11 || h.x > 0.8 ) thing( 8, t, vec4( 0.2, h.yzw ), 1.0 ); else thing( 3, t, vec4( h.x * 0.5, h.yzw ), 1.0 );
   }
-  sSafe = min( sSafe, max( cell * 0.5 - abs( c.x ), max( all_, 0.0 ) ) + 0.012 );
+  sSafe = min( sSafe, max( min( leaves( c.x, cell * 0.5, qShelfAlong ), leaves( x, w * 0.5, qShelfAlong ) ), all_ + 0.012 ) );
 }
 /** x along the wall, z out of it */
 void sWall( vec3 p, int kind, float len, float seed ) {
   float half_ = len * 0.5 - 0.05;
   p.x -= len * 0.5;
-  if ( p.z > 0.75 ) { put( p.z - 0.45, 21.0, vec4( p, seed ) ); return; }
+  if ( p.z > 0.75 ) {
+    if ( ! sRay ) put( p.z - 0.45, 21.0, vec4( p, seed ) );
+    else if ( sOutward < 0.0 ) sSafe = min( sSafe, ( p.z - 0.74 ) / - sOutward );
+    return;
+  }
   float H = sBox.y - ( sCeil == 2 ? 1.1 : 0.45 );
   if ( kind == 2 ) { shelves( p, half_, min( H, 2.75 ), 0.28, 0, seed ); return; }
   if ( kind == 3 ) { shelves( vec3( p.x, p.y - 0.9, p.z ), half_, min( H, 2.6 ) - 0.9, 0.24, 1, seed ); { put( box3( p - vec3( 0.0, 0.45, 0.2 ), vec3( half_, 0.45, 0.2 ), 0.01 ), 5.0, vec4( sA.z, p.xy, 2.0 ) ); return; } }
@@ -484,6 +523,8 @@ void sWall( vec3 p, int kind, float len, float seed ) {
     put( box3( vec3( abs( q.x ) - w * 0.5, p.y - 1.15, p.z - 0.22 ), vec3( 0.02, 1.15, 0.22 ), 0.004 ), 21.0, vec4( p, seed ) );
     put( box3( vec3( q.x, p.y - 2.28, p.z - 0.22 ), vec3( w, 0.018, 0.22 ), 0.004 ), 21.0, vec4( p, seed ) );
     vec4 h = sHash( vec2( i, seed * 77.0 ) );
+    sSafe = min( sSafe, max( leaves( q.x, w * 0.5, sAlong ), p.z - 0.55 ) );
+    if ( h.z <= 0.4 ) sSafe = min( sSafe, leaves( p.y - ( p.y > 1.2 ? 2.2 : 0.2 ), 1.0, sWay.y ) );
     if ( h.z > 0.4 ) { clothes( q, w * 0.5 - 0.05, 2.02, h ); }
     else if ( p.y > 1.2 ) clothes( q, w * 0.5 - 0.05, 2.1, h.wzyx );
     else clothes( q, w * 0.5 - 0.05, 1.08, h.yxzw );
@@ -498,6 +539,7 @@ void sWall( vec3 p, int kind, float len, float seed ) {
     float w = 1.25, i = floor( p.x / w );
     vec3 q = vec3( p.x - ( i + 0.5 ) * w, p.y - 2.35, p.z - 0.08 );
     if ( abs( p.x ) < half_ - 0.3 ) put( box3( q, vec3( 0.58, 0.32, 0.03 ), 0.01 ), 22.0, vec4( q.xy / vec2( 0.58, 0.32 ), i + seed * 9.0, q.z ) );
+    sSafe = min( sSafe, max( leaves( q.x, w * 0.5, sAlong ), p.z - 0.12 ) );
     { put( box3( p - vec3( 0.0, 0.45, 0.25 ), vec3( half_, 0.45, 0.25 ), 0.01 ), 6.0, vec4( 0.6 ) ); return; }
   }
   if ( kind == 1 || kind == 10 ) {
@@ -510,6 +552,7 @@ void sWall( vec3 p, int kind, float len, float seed ) {
     } else put( max( p.z - 0.02, p.y - 1.6 ), 8.0, vec4( sB.x, p.xy, 5.0 ) );
     float w = 1.7 + 0.5 * sB.x, i = floor( p.x / w );
     vec3 q = vec3( p.x - ( i + 0.5 ) * w, p.y - 1.95, 0.03 - p.z );
+    if ( kind == 1 ) sSafe = min( sSafe, max( leaves( q.x, w * 0.5, sAlong ), p.z - 0.17 ) );
     if ( abs( ( i + 0.5 ) * w ) < half_ - 0.5 && kind == 1 ) {
       put( max( box3( q, vec3( w * 0.36, 0.52, 0.03 ), 0.01 ), - box3( q, vec3( w * 0.36 - 0.07, 0.45, 0.2 ), 0.0 ) ), 7.0, vec4( 0.9 ) );
       put( box3( q - vec3( 0.0, 0.0, 0.02 ), vec3( w * 0.36 - 0.06, 0.46, 0.006 ), 0.0 ), 6.0, vec4( 2.0, q.xy, 0.0 ) );
@@ -526,11 +569,15 @@ void sWall( vec3 p, int kind, float len, float seed ) {
   vec4 h = sHash( vec2( i + 0.5, j + seed * 61.0 ) );
   vec3 q = vec3( p.x - ( i + 0.5 ) * w, p.y - ( full_ ? 1.28 + j * t : 1.55 ), 0.03 - p.z );
   if ( abs( ( i + 0.5 ) * w ) < half_ - 0.35 && ( j + 1.0 ) * t * step( 0.5, t - 8.0 * step( 8.0, t ) ) < H ) thing( 16, q, vec4( full_ ? vec2( 0.2 + 0.12 * h.x, 0.18 + 0.11 * h.y ) : vec2( 0.32 + 0.3 * h.x, 0.3 + 0.24 * h.y ), h.z, 0.0 ), 1.0 );
-  sSafe = min( sSafe, w * 0.5 - abs( q.x ) + 0.05 );
+  sSafe = min( sSafe, max( min( leaves( q.x, w * 0.5, sAlong ), full_ ? leaves( q.y, t * 0.5, sWay.y ) : 9.0 ), p.z - 0.12 ) );
 }
 void sCounter( vec3 p, float half_, vec4 h ) {
   float H = sHall == 3 ? 1.1 : 0.98;
-  if ( abs( p.z ) > 1.3 ) { put( abs( p.z ) - 0.8, 5.0, vec4( 0.0 ) ); return; }
+  if ( abs( p.z ) > 1.3 ) {
+    if ( ! sRay ) put( abs( p.z ) - 0.8, 5.0, vec4( 0.0 ) );
+    else if ( p.z * sWay.z < 0.0 ) sSafe = min( sSafe, ( abs( p.z ) - 1.29 ) / abs( sWay.z ) );
+    return;
+  }
   put( box3( p - vec3( 0.0, H * 0.5, 0.0 ), vec3( half_, H * 0.5, 0.29 ), 0.01 ), 5.0, vec4( sA.z, p.xy, 3.0 ) );
   put( box3( p - vec3( 0.0, H, 0.0 ), vec3( half_ + 0.05, 0.022, 0.35 ), 0.012 ), sB.z > 0.4 ? 17.0 : 5.0, vec4( sA.z, p.xz, 1.0 ) );
   vec3 on = p - vec3( 0.0, H + 0.022, 0.0 );
@@ -541,9 +588,9 @@ void sCounter( vec3 p, float half_, vec4 h ) {
   // cakes where there is coffee; elsewhere what the shop sells, or flowers
   if ( sHall != 1 && sGoods != 9 ) {
     if ( sGoods == 10 ) thing( 10, c * 1.4, h, 0.714 );
-    else if ( sGoods == 11 ) { float i = clamp( floor( c.x / 0.14 ), - 2.0, 1.0 ); thing( 11, c - vec3( ( i + 0.5 ) * 0.14, 0.0, 0.0 ), sHash( vec2( i, h.y * 99.0 ) ), 1.0 ); sSafe = min( sSafe, within( c.x - ( i + 0.5 ) * 0.14, 0.07 ) ); }
+    else if ( sGoods == 11 ) { float i = clamp( floor( c.x / 0.14 ), - 2.0, 1.0 ); thing( 11, c - vec3( ( i + 0.5 ) * 0.14, 0.0, 0.0 ), sHash( vec2( i, h.y * 99.0 ) ), 1.0 ); sSafe = min( sSafe, leaves( c.x - ( i + 0.5 ) * 0.14, 0.07, sWay.x ) ); }
     else if ( sHall != 3 ) thing( 12, c * 1.3, h, 0.77 );
-  } else if ( abs( c.x ) < 0.75 ) { float i = floor( c.x / 0.34 ); thing( 9, c - vec3( ( i + 0.5 ) * 0.34, 0.0, 0.0 ), sHash( vec2( i, h.y * 99.0 ) ), 1.0 ); sSafe = min( sSafe, 0.17 - abs( c.x - ( i + 0.5 ) * 0.34 ) + 0.02 ); }
+  } else if ( abs( c.x ) < 0.75 ) { float i = floor( c.x / 0.34 ); thing( 9, c - vec3( ( i + 0.5 ) * 0.34, 0.0, 0.0 ), sHash( vec2( i, h.y * 99.0 ) ), 1.0 ); sSafe = min( sSafe, leaves( c.x - ( i + 0.5 ) * 0.34, 0.17, sWay.x ) ); }
   // whoever serves stands behind it
   someone( p - vec3( half_ * ( h.y - 0.5 ), 0.0, 0.62 ), h.wzxy, false );
   if ( sHall == 3 || sHall == 1 && h.z > 0.5 ) {
@@ -551,6 +598,7 @@ void sCounter( vec3 p, float half_, vec4 h ) {
     vec3 c = p - vec3( ( i + 0.5 ) * w, 0.0, - 0.62 );
     put( cyl( c - vec3( 0.0, 0.77, 0.0 ), 0.17, 0.02 ) - 0.014, 4.0, vec4( sB.x, 0.3, 0.0, 0.2 ) );
     put( min( stick( c, vec3( 0.0 ), vec3( 0.0, 0.75, 0.0 ), 0.022 ), min( cyl( c - vec3( 0.0, 0.01, 0.0 ), 0.19, 0.01 ), hoop( ( c - vec3( 0.0, 0.32, 0.0 ) ).xzy, 0.13, 0.009 ) ) ), 6.0, vec4( 0.7 ) );
+    sSafe = min( sSafe, leaves( c.x, w * 0.5, sWay.x ) );
     vec4 who = sHash( vec2( i, h.z * 71.0 ) );
     if ( who.x > 0.66 ) someone( vec3( - c.x, c.y - 0.32, - c.z ), who, true );
   }
@@ -561,6 +609,7 @@ void sStand( vec3 p, vec4 h ) {
   if ( sHall == 4 ) {
     float turn = h.x > 0.75 ? 1.5708 : 0.0;
     p.xz = spin( p.xz, turn + ( h.y - 0.5 ) * 0.15 );
+    sAlong = spin( sWay.xz, turn + ( h.y - 0.5 ) * 0.15 ).x;
     put( min( stick( vec3( abs( p.x ), p.yz ), vec3( 0.68, 1.45, 0.0 ), vec3( 0.68, 0.02, 0.0 ), 0.013 ), box3( vec3( abs( p.x ) - 0.68, p.y - 0.02, p.z ), vec3( 0.02, 0.015, 0.24 ), 0.0 ) ), 6.0, vec4( sB.w ) );
     { clothes( p, 0.68, 1.45, h ); return; }
   }
@@ -570,6 +619,7 @@ void sStand( vec3 p, vec4 h ) {
     put( stick( vec3( abs( p.x ), p.y, abs( p.z ) ), vec3( 0.69, 0.78, 0.37 ), vec3( 0.69, 0.0, 0.37 ), 0.024 ), sB.w > 0.5 ? 6.0 : 5.0, vec4( sA.z ) );
     put( box3( p - vec3( 0.0, 0.2, 0.0 ), vec3( 0.7, 0.014, 0.38 ), 0.004 ), 5.0, vec4( sA.z, p.xz, 1.0 ) );
     float lower = step( p.y, 0.62 );
+    sSafe = min( sSafe, leaves( p.y - ( lower > 0.5 ? - 0.38 : 1.62 ), 1.0, sWay.y ) );
     vec3 on = p - vec3( 0.0, lower > 0.5 ? 0.214 : 0.81, 0.0 );
     vec2 i = vec2( clamp( floor( on.x / 0.34 ), - 2.0, 1.0 ), on.z < 0.0 ? - 1.0 : 0.0 );
     vec3 q = on - vec3( ( i.x + 0.5 ) * 0.34, 0.0, ( i.y + 0.5 ) * 0.36 );
@@ -582,13 +632,18 @@ void sStand( vec3 p, vec4 h ) {
       float n = 2.0 + floor( k.x * 5.0 ), r = clamp( floor( q.y / 0.036 ), 0.0, n - 1.0 );
       put( box3( q - vec3( 0.0, ( r + 0.5 ) * 0.036, 0.0 ), vec3( 0.125, 0.017, 0.14 ), 0.014 ), 2.0, vec4( fract( k.y + 0.17 * floor( r / 2.0 ) ), r, 9.0, k.z ) );
     }
-    sSafe = min( sSafe, min( within( q.x, 0.17 ), within( q.z, 0.18 ) ) );
+    vec2 way = spin( sWay.xz, ( h.y - 0.5 ) * 0.1 );
+    sSafe = min( sSafe, min( leaves( q.x, 0.17, way.x ), leaves( q.z, 0.18, way.y ) ) );
     return;
   }
   if ( sHall == 6 ) {
     // shelves back to back, running into the room
     vec3 q = vec3( p.z, p.y, abs( p.x ) );
-    if ( abs( p.z ) > 1.2 ) { put( abs( p.z ) - 1.0, 21.0, h ); return; }
+    if ( abs( p.z ) > 1.2 ) { hull( abs( p.z ) - 1.0, 21.0, h ); return; }
+    sAlong = sWay.z;
+    sOutward = p.x > 0.0 ? sWay.x : - sWay.x;
+    // beyond the middle the other side counts
+    if ( sOutward < 0.0 ) sSafe = min( sSafe, abs( p.x ) / - sOutward + 0.005 );
     { shelves( q, 1.0, 1.5, 0.34, sGoods == 6 ? 0 : h.x > 0.5 ? 1 : 2, h.y + step( 0.0, p.x ) ); return; }
   }
   if ( sHall == 7 ) {
@@ -602,7 +657,7 @@ void sStand( vec3 p, vec4 h ) {
     vec3 on = p - vec3( ( i + 0.5 ) * 0.3, H, 0.0 );
     vec4 k = sHash( vec2( i, h.x * 63.0 ) );
     if ( sGoods == 9 ) thing( 9, on * 1.15, vec4( 0.0, k.yzw ), 0.87 ); else if ( sGoods == 10 ) thing( 10, on * 2.1, k, 0.476 ); else if ( sGoods == 11 ) thing( 11, on, k, 1.0 ); else thing( 5, on, k, 1.0 );
-    sSafe = min( sSafe, within( on.x, 0.15 ) );
+    sSafe = min( sSafe, leaves( on.x, 0.15, sWay.x ) );
     return;
   }
   if ( sHall == 8 ) {
@@ -675,6 +730,11 @@ vec3 sLampAt( vec3 p ) {
 }
 void sLight( vec3 p ) {
   vec3 l = sLampAt( p ), q = p - l;
+  // the next lamp hangs in the next cell
+  vec2 n = sLampGrid(), c = sBox.xz / n, in_ = p.xz - ( clamp( floor( p.xz / c ), vec2( 0.0 ), n - 1.0 ) + 0.5 ) * c;
+  sSafe = min( sSafe, min( leaves( in_.x, c.x * 0.5, sWay.x ), sLamps == 5 ? leaves( ( fract( p.z / 0.8 ) - 0.5 ) * 0.8, 0.4, sWay.z ) : leaves( in_.y, c.y * 0.5, sWay.z ) ) );
+  // the lamp a line of light leads to throws no shadow
+  if ( all( lessThan( abs( ( floor( p.xz / c ) + 0.5 ) * c - sOwn.xz ), vec2( 0.05 ) ) ) ) return;
   if ( sLamps == 1 ) {
     put( stick( q, vec3( 0.0, 0.1, 0.0 ), vec3( 0.0, 3.0, 0.0 ), 0.004 ), 6.0, vec4( 0.1 ) );
     float r = 0.13 + 0.12 * sB.w;
@@ -684,9 +744,9 @@ void sLight( vec3 p ) {
     put( stick( q, vec3( 0.0, 0.1, 0.0 ), vec3( 0.0, 3.0, 0.0 ), 0.008 ), 7.0, vec4( 0.5 ) );
     put( length( q ) - 0.13 - 0.05 * sB.w, 16.0, vec4( 0.8 ) );
   } else if ( sLamps == 4 ) {
-    float a = atan( q.x, q.z ), k = 6.2832 / 8.0, n = floor( a / k ) + 0.5;
+    float a = atan( q.x, q.z ), k = 6.2832 / 8.0, m = floor( a / k ) + 0.5;
     put( min( stick( q, vec3( 0.0, - 0.12, 0.0 ), vec3( 0.0, 3.0, 0.0 ), 0.016 ), egg( q + vec3( 0.0, 0.1, 0.0 ), vec3( 0.05, 0.09, 0.05 ) ) ), 7.0, vec4( 0.5 ) );
-    vec3 c = vec3( spin( q.xz, n * k ).x, q.y, spin( q.xz, n * k ).y );
+    vec3 c = vec3( spin( q.xz, m * k ).x, q.y, spin( q.xz, m * k ).y );
     put( min( stick( c, vec3( 0.0, - 0.1, 0.0 ), vec3( 0.0, - 0.13, 0.3 ), 0.009 ), stick( c, vec3( 0.0, - 0.13, 0.3 ), vec3( 0.0, - 0.02, 0.42 ), 0.009 ) ), 7.0, vec4( 0.5 ) );
     put( egg( c - vec3( 0.0, 0.04, 0.42 ), vec3( 0.024, 0.05, 0.024 ) ), 16.0, vec4( 1.0 ) );
     // strings of cut glass
@@ -704,32 +764,38 @@ void sLight( vec3 p ) {
 /** the upright drum somebody is in, in their own frame */
 float sSpace( vec3 a, bool sits ) { return cyl( a - ( sits ? vec3( 0.0, 0.75, - 0.15 ) : vec3( 0.0, 1.295, - 0.12 ) ), 0.5, sits ? 0.75 : 0.575 ); }
 float sMap( vec3 p ) {
-  sNear = p.y;
+  bool bare = sTo.z != 0.0;
+  sNear = bare ? 9.0 : p.y;
   sId = 0.0;
   sAt = vec4( p, 0.0 );
   sSafe = 9.0;
   sScale = 1.0;
   qThing = 0; qShelf = - 1; qWho = false; qClothes = false;
-  put( sCeiling( p ), 23.0, vec4( p, 0.0 ) );
-  put( min( p.x, sBox.x - p.x ), 24.0, vec4( p.zy, 0.0, 0.0 ) );
-  put( sBox.z - p.z, 24.0, vec4( p.xy, 1.0, 0.0 ) );
+  if ( ! bare || sCeil > 0 && ( sSight || sCeil != 2 ) && ( sTo.y > 0.0 || p.y > sBox.y - 1.4 ) ) put( sCeiling( p ), 23.0, vec4( p, 0.0 ) );
+  if ( ! bare ) {
+    put( min( p.x, sBox.x - p.x ), 24.0, vec4( p.zy, 0.0, 0.0 ) );
+    put( sBox.z - p.z, 24.0, vec4( p.xy, 1.0, 0.0 ) );
+  }
   if ( p.y > sBox.y - 1.9 ) sLight( p );
-  else sSafe = min( sSafe, sBox.y - 1.7 - p.y );
+  else if ( sRay && sWay.y > 0.0 ) sSafe = min( sSafe, ( sBox.y - 1.89 - p.y ) / sWay.y );
   bool left = p.x < sBox.x * 0.5;
   // a skirting board
   put( max( min( min( p.x, sBox.x - p.x ), sBox.z - p.z ) - 0.018, p.y - 0.11 ), 5.0, vec4( sA.z ) );
   float free_ = p.z - 0.95;
-  if ( sGoods > 0 && sBench >= 0.0 ) {
+  // three hands' breadths behind the display nothing of it is met any more
+  if ( sGoods > 0 && sBench >= 0.0 && ! ( sTo.z > 0.0 && p.z > 1.1 ) ) {
     // the display behind the glass
     float mid = 0.5 * ( sRun.x + sRun.y ), half_ = 0.5 * ( sRun.y - sRun.x );
     vec3 q = vec3( p.x - mid, p.y - sBench, p.z - 0.42 );
-    float zone = box3( q - vec3( 0.0, 1.0, 0.0 ), vec3( half_, 1.0, 0.36 ), 0.0 );
+    // how high it stands with the steps and blocks under it
+    float tall = sGoods <= 2 ? 1.85 : sGoods == 15 ? 1.8 : sGoods == 7 ? 1.75 : sGoods == 8 ? 1.4 : sGoods == 3 || sGoods == 12 ? 1.25 : sGoods == 4 ? 1.1 : sGoods == 10 ? 1.0 : 0.8;
+    float zone = sRay ? enters( q, sWay, vec3( - half_ - 0.1, - sBench, - 0.46 ), vec3( half_ + 0.1, tall, 0.46 ) ) : box3( q - vec3( 0.0, 1.0, 0.0 ), vec3( half_, 1.0, 0.36 ), 0.0 ) - 0.29;
     if ( sGoods == 14 ) {
       // curtains, drawn or tied back, with a net between them
       float open = 0.15 + 0.6 * sA.y, side = abs( q.x ) / half_, fold = 0.02 * sin( q.x * 55.0 + 2.0 * sin( q.x * 11.0 ) );
       float hang = ( abs( p.z - 0.16 - fold ) - 0.006 ) * 0.5;
       put( max( hang, ( open - side ) * half_ + 0.1 * q.y * ( 1.0 - open ) ), 20.0, vec4( 9.0, q.xy, 1.0 ) );
-    } else if ( zone < 0.3 ) {
+    } else if ( zone < 0.01 ) {
       if ( sBench > 0.05 ) put( box3( q - vec3( 0.0, - sBench * 0.5, 0.0 ), vec3( half_, sBench * 0.5, 0.36 ), 0.01 ), sB.z > 0.5 ? 18.0 : 5.0, vec4( sB.z > 0.5 ? sA.x : sA.z, q.xz, 1.0 ) );
       float w = sGoods <= 2 ? 0.78 : sGoods == 7 ? 1.05 : sGoods == 15 ? 1.4 : sGoods == 11 ? 0.15 : sGoods == 5 ? 0.3 : sGoods == 6 ? 0.29 : 0.46;
       float n = max( 1.0, floor( 2.0 * half_ / w ) );
@@ -763,14 +829,24 @@ float sMap( vec3 p ) {
       else if ( sGoods == 12 ) thing( 12, c, h, 1.0 );
       else if ( sGoods == 13 ) thing( 13, c, h, 1.0 );
       else if ( sGoods == 15 ) thing( 15, c, h, 1.0 );
-      sSafe = min( sSafe, w * 0.5 - abs( c.x ) + 0.03 );
-      if ( rows > 1.5 ) sSafe = min( sSafe, deep * 0.5 - abs( q.z + 0.36 - ( j + 0.5 ) * deep ) + 0.03 );
-    } else put( zone - 0.05, 0.0, vec4( 0.0 ) );
+      sSafe = min( sSafe, leaves( q.x + half_ - ( i + 0.5 ) * w, w * 0.5, sWay.x ) );
+      if ( rows > 1.5 ) sSafe = min( sSafe, leaves( q.z + 0.36 - ( j + 0.5 ) * deep, deep * 0.5, sWay.z ) );
+    } else sSafe = min( sSafe, zone + 0.002 );
   }
   // the wall that is nearest, and what stands along it
+  // (not one that is out of reach already and falls behind)
+  if ( bare && ( left ? p.x : sBox.x - p.x ) > 0.75 && sBox.x > 2.0 ) left = sTo.x < 0.0;
   float side = left ? p.x : sBox.x - p.x, back = sBox.z - p.z;
   bool atBack = back < side;
-  sSafe = min( sSafe, max( 0.05, max( side, back ) - 0.45 ) );
+  if ( sRay ) {
+    // until the other wall comes within reach of its shelves, or is the nearer one
+    float ahead = sWay.x > 0.0 ? sBox.x - p.x : p.x, aside = left ? sWay.x : - sWay.x, closing = atBack ? - aside - sWay.z : aside + sWay.z;
+    float other = atBack ? ( ahead - 0.45 ) / max( abs( sWay.x ), 1e-4 ) : sWay.z > 0.0 ? ( back - 0.45 ) / sWay.z : 9.0;
+    sSafe = min( sSafe, max( other, closing > 0.0 ? abs( side - back ) / closing + 0.005 : 9.0 ) );
+    if ( ! atBack && aside > 0.0 ) sSafe = min( sSafe, max( 0.05, ( ahead - 0.45 ) / aside ) );
+    sAlong = atBack ? sWay.x : sWay.z;
+    sOutward = atBack ? - sWay.z : aside;
+  }
   sWall( atBack ? vec3( p.x, p.y, back ) : vec3( p.z, p.y, side ), atBack ? sBack : sSide, atBack ? sBox.x : sBox.z, sSeed + ( atBack ? 0.71 : left ? 0.0 : 0.37 ) );
   float end = sBox.z - 0.55;
   if ( sServes ) {
@@ -789,10 +865,11 @@ float sMap( vec3 p ) {
       vec2 i = clamp( floor( ( p.xz - lo ) / c ), vec2( 0.0 ), n - 1.0 );
       vec4 h = sHash( i + 11.0 + sSeed * 271.0 );
       vec2 q = p.xz - lo - ( i + 0.5 ) * c;
-      if ( p.y < 2.0 && max( abs( q.x ) - c.x * 0.5, abs( q.y ) - c.y * 0.5 ) < 0.3 ) {
+      float zone = sRay ? enters( p, sWay, vec3( lo.x - 0.29, - 1.0, lo.y - 0.29 ), vec3( hi.x + 0.29, 2.0, hi.y + 0.29 ) ) : p.y < 2.0 ? max( abs( q.x ) - c.x * 0.5, abs( q.y ) - c.y * 0.5 ) - 0.29 : 9.0;
+      if ( zone < 0.01 ) {
         if ( h.w > 0.1 ) sStand( vec3( q.x - ( h.x - 0.5 ) * 0.15, p.y, q.y - ( h.y - 0.5 ) * 0.15 ), h );
-        sSafe = min( sSafe, min( c.x * 0.5 - abs( q.x ), c.y * 0.5 - abs( q.y ) ) + 0.06 );
-      } else sSafe = min( sSafe, max( p.y - 1.9, max( max( abs( q.x ) - c.x * 0.5, abs( q.y ) - c.y * 0.5 ) - 0.2, 0.06 ) ) );
+        sSafe = min( sSafe, min( leaves( q.x, c.x * 0.5, sWay.x ), leaves( q.y, c.y * 0.5, sWay.z ) ) );
+      } else sSafe = min( sSafe, zone + 0.002 );
     }
   }
   if ( qShelf >= 0 ) sShelves( qShelfAt, qShelfHas.x, qShelfHas.y, qShelfHas.z, qShelf, qShelfHas.w );
@@ -801,7 +878,7 @@ float sMap( vec3 p ) {
   if ( qWho && sWho == 1 ) put( sSpace( qWhoAt, qSits ), 30.0, vec4( 0.0 ) );
   if ( qThing > 0 ) {
     float far_ = length( qThingAt - vec3( 0.0, qThing <= 2 ? 0.9 : 0.2, 0.0 ) ) * qSize - ( qThing <= 2 || qThing == 7 || qThing == 15 ? 1.3 : qThing == 16 ? 1.1 : 0.6 );
-    if ( far_ > 0.3 ) put( far_, 0.0, vec4( p, 0.0 ) );
+    if ( far_ > 0.3 ) hull( far_, 0.0, vec4( p, 0.0 ) );
     else {
       sScale = qSize;
       if ( qThing == 7 ) sEasel( qThingAt, qThingHas );
@@ -823,7 +900,7 @@ float sMap( vec3 p ) {
       sScale = 1.0;
     }
   }
-  return min( sNear, max( sSafe, 0.02 ) );
+  return min( sNear, max( sSafe, sRay ? 0.008 : 0.02 ) );
 }
 vec3 sTint( float k ) {
   // clothes, covers and cartons: mostly quiet colours, some loud ones
@@ -1012,7 +1089,7 @@ float sBeam( vec3 l, vec3 d ) {
 }
 /** light of all lamps around on a surface; \`best\`: the one that gives most, xyz its place, w what it gives */
 float sLamplight( vec3 p, vec3 n, out vec4 best ) {
-  vec2 many = sLampGrid(), c = sBox.xz / many, mid = floor( p.xz / c );
+  vec2 many = sLampGrid(), c = sBox.xz / many, mid = clamp( floor( p.xz / c ), vec2( 0.0 ), many - 1.0 );
   float sum = 0.0;
   best = vec4( p + vec3( 0.0, 1.0, 0.0 ), 0.0 );
   vec3 one = sLampAt( p );
@@ -1048,12 +1125,12 @@ float sSunny( vec2 off ) {
   return getShadow( directionalShadowMap[ 0 ], s.shadowMapSize, s.shadowIntensity, s.shadowBias, s.shadowRadius, vDirectionalShadowCoord[ 0 ] + directionalShadowMatrix[ 0 ] * vec4( w, 0.0 ) );
 }
 #endif
-/** what one sees from \`eye\` along \`way\`, both in the room; px: metres across a pixel at one metre */
-vec3 sSee( vec3 from, vec3 way, float px, float power ) {
+/** what one sees from \`eye\` along \`way\`, both in the room; px: metres across a pixel at one metre; off: metres from the eye to the pane */
+vec3 sSee( vec3 from, vec3 way, float px, float off, float power ) {
   // One loop for everything, as the room must be written into the program only once: first along the line of sight, then four steps for
   // the slope, two for the corners, the rest towards the lamp.
   int most = px > 0.012 ? 60 : 200, stage = 0, step_ = 0;
-  float t = 0.0, id = 0.0, dark = 0.0, hidden = 1.0, s = 0.05, e = 0.001, far_ = 1.0;
+  float t = 0.0, id = 0.0, dark = 0.0, hidden = 1.0, s = 0.05, e = 0.001, far_ = 1.0, wide_ = 0.0, reach_ = 0.0, h_ = 1.0;
   vec3 p = from, n = vec3( 0.0 ), at3 = from, k = vec3( 0.0 ), to = vec3( 0.0, 1.0, 0.0 );
   vec4 at = vec4( 0.0 ), key = vec4( 0.0 );
   float lamps = 0.0, sunny = 0.0, last = 1.0;
@@ -1061,9 +1138,17 @@ vec3 sSee( vec3 from, vec3 way, float px, float power ) {
   float met = - 1.0, past = - 1.0;
   vec3 metCol = vec3( 0.0 ), metN = vec3( 0.0 ), whoAt = vec3( 0.0 );
   vec4 whoHas = vec4( 0.0 );
-  bool person = false, folk = uShopFolkHere > 0.5;
+  bool person = false, ready = false, folk = uShopFolkHere > 0.5;
+  // where the bare room ends along the way
+  vec3 ends = ( vec3( way.x > 0.0 ? sBox.x : 0.0, way.y > 0.0 ? sBox.y : 0.0, sBox.z ) - from ) / vec3( abs( way.x ) < 1e-5 ? 1e-5 : way.x, abs( way.y ) < 1e-5 ? 1e-5 : way.y, max( way.z, 1e-5 ) );
+  float end = max( 0.0, min( abs( ends.x ), min( abs( ends.y ), ends.z ) ) );
   for ( int i = 0; i < 222; i ++ ) {
     sWho = ! folk ? 0 : stage == 0 ? ( t < past || met > 0.0 ? 2 : 1 ) : stage == 5 ? 1 : person ? 2 : 0;
+    sTo = stage == 0 && t < end ? vec3( way.xy, max( way.z, 1e-5 ) ) : stage == 4 ? vec3( to.xy, to.z > 0.0 ? to.z : - 1.0 ) : vec3( 0.0 );
+    sRay = sTo.z != 0.0;
+    sWay = stage == 4 ? to : way;
+    sSight = sRay && stage == 0;
+    sOwn = stage == 4 ? key.xyz : vec3( - 9.0 );
     float d = sMap( at3 );
     if ( stage == 5 ) {
       // the step just taken tells which way one looks in their frame
@@ -1073,7 +1158,7 @@ vec3 sSee( vec3 from, vec3 way, float px, float power ) {
       if ( qWho && abs( dot( l, l ) - 1.0 ) < 0.1 ) {
         l = normalize( l );
         vec3 col, m, c = whoAt - ( qSits ? vec3( 0.0, 0.0, - 0.15 ) : vec3( 0.0, 0.0, - 0.12 ) );
-        float a = max( dot( l.xz, l.xz ), 1e-4 ), b = dot( c.xz, l.xz ), s = sFolk( whoAt, l, whoHas, qSits, px * ( t + 0.3 ), col, m );
+        float a = max( dot( l.xz, l.xz ), 1e-4 ), b = dot( c.xz, l.xz ), s = sFolk( whoAt, l, whoHas, qSits, px * ( t + max( 0.3, off ) ), col, m );
         past = t + max( 0.05, ( - b + sqrt( max( 0.0, b * b - a * ( dot( c.xz, c.xz ) - 0.26 ) ) ) ) / a );
         if ( s > - 0.3 ) {
           vec2 x = vec2( dot( l.xz, way.xz ), l.x * way.z - l.z * way.x ) / a;
@@ -1084,54 +1169,37 @@ vec3 sSee( vec3 from, vec3 way, float px, float power ) {
       at3 = from + way * t;
     } else if ( stage == 0 ) {
       if ( met > 0.0 && t >= met ) {
-        person = true;
+        person = ready = true;
         p = from + way * met;
         id = 31.0;
         at = vec4( metCol, 0.0 );
-        stage = 1;
-        step_ = 3;
-        at3 = p;
-        continue;
-      }
-      if ( sId == 30.0 && sNear < 0.004 + px * ( t + 0.3 ) * 0.5 ) {
+        n = metN;
+      } else if ( sId == 30.0 && sNear < 0.004 + px * ( t + max( 0.3, off ) ) * 0.5 ) {
         whoAt = qWhoAt; whoHas = qWhoHas;
         stage = 5;
         at3 += way * 0.02;
         continue;
-      }
-      if ( sNear < 0.0012 + px * ( t + 0.3 ) * 0.5 || t > 14.0 || i >= most ) {
+      } else if ( sNear < 0.0012 + px * ( t + max( 0.3, off ) ) * 0.5 || t > 14.0 || i >= most ) {
         p = at3;
         id = sId;
         at = sAt;
+        // the slope of the bare room is known
+        if ( id == 0.0 ) { n = vec3( 0.0, 1.0, 0.0 ); ready = true; }
+        else if ( id == 24.0 ) { n = at.z > 0.5 ? vec3( 0.0, 0.0, - 1.0 ) : vec3( p.x < sBox.x * 0.5 ? 1.0 : - 1.0, 0.0, 0.0 ); ready = true; }
+        else if ( id == 23.0 && sCeil == 0 ) { n = vec3( 0.0, - 1.0, 0.0 ); ready = true; }
         stage = 1;
-        e = 0.0015 + px * t * 0.4;
+        e = 0.0015 + px * ( t + off ) * 0.4;
         k = vec3( - 1.0, - 1.0, 1.0 );
         at3 = p + k * e;
-      } else { t += d; at3 = from + way * t; }
+      } else { t = t < end ? min( t + d, end ) : t + d; at3 = from + way * t; }
     } else if ( stage == 1 ) {
       n += k * sNear;
       step_ ++;
       k = step_ == 1 ? vec3( - 1.0, 1.0, - 1.0 ) : step_ == 2 ? vec3( 1.0, - 1.0, - 1.0 ) : vec3( 1.0 );
       at3 = p + k * e;
       if ( step_ == 4 ) {
-        n = person ? metN : length( n ) > 1e-6 ? normalize( n ) : - way;
-        lamps = sLamplight( p, n, key );
-        to = key.xyz - p;
-        far_ = length( to );
-        to /= far_;
-#ifdef S_SUN
-        if ( sSun.z < - 0.02 && dot( n, sSun ) > 0.0 ) {
-          float back = - p.z / sSun.z;
-          vec2 q = p.xy + sSun.xy * back, e2 = min( q - sOut.xy, sOut.zw - q );
-          if ( min( e2.x, e2.y ) > 0.0 ) {
-            sunny = smoothstep( 0.0, 0.02 + 0.012 * back, min( e2.x, e2.y ) ) * sSunny( q - from.xy );
-            if ( sunny > 0.02 ) { to = sSun; far_ = back + 0.35; }
-          }
-        }
-#endif
-        if ( px > 0.03 ) break;
-        stage = 2;
-        at3 = p + n * 0.09;
+        n = length( n ) > 1e-6 ? normalize( n ) : - way;
+        ready = true;
       }
     } else if ( stage == 2 ) {
       dark += max( 0.0, 0.09 - sNear ) * 5.0;
@@ -1139,20 +1207,46 @@ vec3 sSee( vec3 from, vec3 way, float px, float power ) {
       at3 = p + n * 0.32;
     } else if ( stage == 3 ) {
       dark += max( 0.0, 0.32 - sNear ) * 1.5;
-      if ( px > 0.008 || dot( n, to ) <= 0.0 ) break;
+      if ( dot( n, to ) <= 0.0 ) break;
+      // what is a few dots wide throws no shadow that shows
+      if ( wide_ > 0.02 ) { hidden = 1.0 / ( 1.0 + 4.0 * dark ); break; }
       stage = 4;
       step_ = 0;
       s = 0.04 + 0.03 * fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) );
       at3 = p + n * 0.01 + to * s;
     } else {
       // the nearest the way comes to something lies between two steps, not on one: without that every step shows as a ring
-      float y = step_ == 0 || sNear > last ? 0.0 : sNear * sNear / ( 2.0 * last );
+      float y = step_ == 0 ? 0.0 : ( sNear * sNear + h_ * h_ - last * last ) / ( 2.0 * h_ );
+      if ( y < 0.0 || y > min( h_, max( sNear, 0.0 ) ) ) y = 0.0;
       hidden = min( hidden, 9.0 * ( sNear < 0.0 ? sNear : sqrt( max( 0.0, sNear * sNear - y * y ) ) ) / max( 0.02, s - y ) );
       last = max( sNear, 1e-3 );
-      s += clamp( sNear, 0.05, 0.4 );
+      h_ = clamp( min( sNear * 0.75, d ), 0.05, 1.5 );
+      s += h_;
       step_ ++;
-      if ( hidden < 0.02 || s > far_ - 0.35 || step_ > 11 ) break;
+      if ( hidden < 0.02 || s > reach_ || step_ > 13 ) break;
       at3 = p + n * 0.01 + to * s;
+    }
+    if ( ready ) {
+      ready = false;
+      wide_ = px * ( t + off );
+      lamps = sLamplight( p, n, key );
+      to = key.xyz - p;
+      far_ = length( to );
+      to /= far_;
+      reach_ = far_ - 0.35;
+#ifdef S_SUN
+      if ( sSun.z < - 0.02 && dot( n, sSun ) > 0.0 ) {
+        float back = - p.z / sSun.z;
+        vec2 q = p.xy + sSun.xy * back, e2 = min( q - sOut.xy, sOut.zw - q );
+        if ( min( e2.x, e2.y ) > 0.0 ) {
+          sunny = smoothstep( 0.0, 0.02 + 0.012 * back, min( e2.x, e2.y ) ) * sSunny( q - from.xy );
+          if ( sunny > 0.02 ) { to = sSun; reach_ = back; }
+        }
+      }
+#endif
+      if ( wide_ > 0.05 ) break;
+      stage = 2;
+      at3 = p + n * 0.09;
     }
   }
   hidden = clamp( hidden, 0.0, 1.0 );
@@ -1246,7 +1340,7 @@ if ( open > 0.0 ) {
   sSun = vec3( dot( sunAt, vec3( vOut.z, 0.0, - vOut.x ) ), sunAt.y, - dot( sunAt, vOut ) );
   sSunLight = directionalLights[ 0 ].color * gCloud( at_.xz ) * 0.8 * RECIPROCAL_PI;
 #endif
-  room = sSee( seenAt, normalize( into ), isOrthographic ? max( cone_, 0.004 ) : cone_, power );
+  room = sSee( seenAt, normalize( into ), isOrthographic ? max( cone_, 0.004 ) : cone_, isOrthographic ? 0.0 : length( vViewPosition ), power );
 }
 float sheen = isOrthographic ? 0.05 : 0.02;
 vec3 frameCol = vColor * ( inner < 0.012 ? 0.7 : 1.0 );
