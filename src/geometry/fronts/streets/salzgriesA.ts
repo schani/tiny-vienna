@@ -21,8 +21,8 @@ const LA = 7.86, LB = 13.73, LC = 24.75, OUT = 0.2, TOP = 25.35, G = 4.9;
 /** axes, the bay (its axis and its inner end) of the three stretches */
 interface Side { L: number; X: number[]; bay?: { x: number; from: number; to: number } }
 const A: Side = { L: LA, X: [2.84, 5.79] }, B: Side = { L: LB, X: [0.88, 3.78, 6.73], bay: { x: 11.1, from: 7.65, to: LB } }, C: Side = { L: LC, X: [7.7, 10.2, 12.7, 15.4, 18.05, 20.6, 23.15], bay: { x: 3.28, from: 0, to: 6.72 } };
-const D3: Dress = { h: 0.52, lo: 12.86, hi: 15.0, f: [0.2, 0.06], con: 0.62, top: 16.12, out: 0.42, rise: 0.66, ap: { y: 12.24, as: 'bal', d: 0.13 } };
-const D4: Dress = { h: 0.5, lo: 17.13, hi: 19.25, f: [0.2, 0.06], con: 0.56, top: 20.16, out: 0.42, rise: 0.62, round: true };
+const D3: Dress = { h: 0.55, lo: 12.86, hi: 15.0, f: [0.2, 0.06], con: 0.62, top: 16.12, out: 0.42, rise: 0.66, ap: { y: 12.24, as: 'bal', d: 0.13 } };
+const D4: Dress = { h: 0.54, lo: 17.13, hi: 19.25, f: [0.2, 0.06], con: 0.56, top: 20.16, out: 0.42, rise: 0.62, round: true };
 const ARCH = 3.76, RA = 0.63, RB = 0.83, GATE = 3;
 
 /** courses: light flat ones and rough ones in turn, light one first */
@@ -60,7 +60,7 @@ const gate = (q: Part, x: number, r: number): void => at(q, x, 0, (t) => {
 
 /** storeys over the ground floor */
 const upper = (s: Side) => (q: Part): void => {
-  const { L, X, bay } = s, m = M.trim, z0 = (x: number): number => (bay && x >= bay.from && x <= bay.to ? OUT : 0), all = [...X.map((x) => ({ x, h: 0.5 })), ...(bay ? [{ x: bay.x, h: 0.6 }] : [])];
+  const { L, X, bay } = s, m = M.trim, z0 = (x: number): number => (bay && x >= bay.from && x <= bay.to ? OUT : 0), all = [...X.map((x) => ({ x, h: 0.53 })), ...(bay ? [{ x: bay.x, h: 0.6 }] : [])];
   const parts = bay ? [{ a: bay.from, b: bay.to }, bay.from ? { a: 0, b: bay.from } : { a: bay.to, b: L }] : [{ a: 0, b: L }];
   for (const p of parts) at(q, 0, z0((p.a + p.b) / 2), (t) => { const own = all.filter((o) => o.x > p.a && o.x < p.b); courses(t, p.a + 0.01, p.b - 0.01, 5.12, 7.88, 8, 0, own.map((o) => ({ x: o.x, w: o.h * 2 + 0.44, lo: 0, hi: 7.18 }))); courses(t, p.a + 0.01, p.b - 0.01, 8.86, 11.5, 8, 0, own.map((o) => ({ x: o.x, w: o.h * 2 + 0.44, lo: 0, hi: 11.06 }))); });
   for (const { x, h } of all) at(q, x, z0(x), (t) => {
@@ -97,7 +97,7 @@ const ledges = (line: Pt2[], ends: [boolean, boolean]) => (q: Part): void => {
   q.run(line, [[0, 11.24], [0.05, 11.26], [0.05, 11.62], [0, 11.64]], m); round(q, g, line, 11.62, 12.24, 0.52, false); for (let i = 0; i + 1 < line.length; i++) q.on(line[i], line[i + 1], (t, l) => { if (l < 0.6) return; t.detail(0.1, () => { const n = Math.round(l / 0.42); for (let k = 0; k < n; k++) t.box(g, ((k + 0.3) * l) / n, ((k + 0.7) * l) / n, 11.72, 11.92, 0.02, 0.34); }); });
   round(q, m, line, 20.98, 21.24, 0.24, true); void ends; eaves(q, m, line, { teeth: [23.5, 23.74], con: [23.92, 24.5], top: 25.3 }, 1.05, 0.62);
 };
-const rowsOf = (s: Side): FrontPlan['rows'] => { const b = s.bay ? String([...s.X, s.bay.x].sort((a, c) => a - c).indexOf(s.bay.x)) : ''; const own = (w: object): object => (b ? { bays: { [b]: w } } : {}); return [none, { ...flat, y: [G, 8.1], lo: 5.18, hi: 6.96, w: 1.0, sash: two, wall: M.shade, ...own({ w: 1.2 }) }, { ...flat, y: [8.1, 11.64], lo: 8.9, hi: 10.84, w: 1.0, sash: two, wall: M.shade, ...own({ w: 1.2 }) }, { ...flat, y: [11.64, 16.5], lo: 12.86, hi: 15.0, w: 1.04, sash: two, face: 'joints', course: 0.34, len: 0.7, ...own({ w: 1.28, hi: 15.14, arch: true }) }, { ...flat, y: [16.5, 21.0], lo: 17.13, hi: 19.25, w: 1.0, sash: two, face: 'joints', course: 0.34, len: 0.7, ...own({ w: 1.52, lo: 17.25, hi: 19.3, parts: 2, post: 0.24, arch: true }) }, { ...flat, y: [21.0, TOP], lo: 21.3, hi: 22.87, w: 1.0, sash: two, arch: true }]; };
+const rowsOf = (s: Side): FrontPlan['rows'] => { const b = s.bay ? String([...s.X, s.bay.x].sort((a, c) => a - c).indexOf(s.bay.x)) : ''; const own = (w: object): object => (b ? { bays: { [b]: w } } : {}); return [none, { ...flat, y: [G, 8.1], lo: 5.18, hi: 6.96, w: 1.06, sash: two, wall: M.shade, ...own({ w: 1.2 }) }, { ...flat, y: [8.1, 11.64], lo: 8.9, hi: 10.84, w: 1.06, sash: two, wall: M.shade, ...own({ w: 1.2 }) }, { ...flat, y: [11.64, 16.5], lo: 12.86, hi: 15.0, w: 1.1, sash: two, face: 'joints', course: 0.34, len: 0.7, ...own({ w: 1.28, hi: 15.14, arch: true }) }, { ...flat, y: [16.5, 21.0], lo: 17.13, hi: 19.25, w: 1.08, sash: two, face: 'joints', course: 0.34, len: 0.7, ...own({ w: 1.52, lo: 17.25, hi: 19.3, parts: 2, post: 0.24, arch: true }) }, { ...flat, y: [21.0, TOP], lo: 21.3, hi: 22.87, w: 1.0, sash: two, arch: true }]; };
 const every = (s: Side): number[] => [...s.X, ...(s.bay ? [s.bay.x] : [])].sort((a, b) => a - b), rB = rowsOf(B), rC = rowsOf(C);
 const same = { photos: ['commons:Wohn- und Geschäftshaus Salzgries 6, Vienna.jpg', 'commons:Wien I, Salztorgasse 1 Ecke Salzgries 6 2024-07-31 JM 5D413345.jpg', 'commons:Salztorgasse 1, Vienna.jpg'], shop: -1, open: true, top: TOP, wall: M.wall, trim: M.trim, sashes: M.sash };
 const XB = every(B), XC = every(C), noBays = (r: FrontPlan['rows']): FrontPlan['rows'] => r.map(({ bays: _, ...o }) => o);
