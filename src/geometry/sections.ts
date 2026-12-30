@@ -4,7 +4,7 @@ import type { Area } from '../render/detail';
 import type { BuildingRecord } from '../types';
 import { resolveRoofColor, resolveWallColor } from '../palette';
 import earcut from 'earcut';
-import type { Builders } from './builders';
+import type { Builders, Kept } from './builders';
 import type { Box } from './cover';
 import { SQUARE } from './houseWorks';
 import { unpack } from './parcel';
@@ -121,6 +121,9 @@ export interface Host {
 /** `near`: fine shapes are shown there; `area`: what is seen; `pixel`: its width in metres */
 export interface View { x: number; z: number; near: boolean; area: Area; pixel: number; /** the same for pictures at a place `far` metres away, of which more shows than of shapes */ dot: (far: number) => number }
 
+/** Fine shapes for parts that came with the site are built after all that is in view, and before the rest of the city. */
+const LATER = 2500;
+
 type State = 'away' | 'coming' | 'here' | 'lost';
 interface Piece { key: string; section: Section; note: PieceNote; x: number; z: number; r: number; /** its quarters: a circle around all of it reaches far into the neighbours */ spots: Spot[]; state: State; blob: Blob | null; /** once it lies in the storage */ kept: boolean; /** when it was last wanted */ last: number }
 
@@ -153,9 +156,9 @@ export class Sections {
   start(open: Promise<void>, done: (section: Section) => void): void {
     let pictures!: () => void;
     const drawn = new Promise<void>((go) => (pictures = go));
-    const stored: Array<Promise<Record<string, Blob>>> = [];
+    const stored: Array<Promise<Kept>> = [];
     for (const section of this.list) {
-      const { built, kept } = this.builders.build(section.work, () => this.order(section));
+      const { built, kept } = this.builders.build(section.work, () => this.order(section), () => this.order(section) + (this.host.views()[0].near ? 0 : LATER));
       const shared = section.work.kind === 'shops';
       stored.push(kept);
       void built.then(async (b) => {
@@ -174,8 +177,16 @@ export class Sections {
         });
         this.arrived.add(section);
         if (shared) pictures();
-        void kept.then((blobs) => {
-          for (const p of this.pieces) if (p.section === section) [p.blob, p.kept] = [blobs[p.key] ?? null, true];
+        void kept.then(({ blobs, pieces }) => {
+          for (const p of this.pieces) {
+            if (p.section !== section) continue;
+            [p.blob, p.kept] = [blobs[p.key] ?? null, true];
+            // meshes built in another browser must be the same ones
+            if (pieces && !pieces.some((q) => q.key === p.key && q.count === p.note.count)) {
+              console.warn(`${p.key} differs from what came with the site`);
+              p.state = 'lost';
+            }
+          }
           for (const [p, [first]] of this.walls) if (first === section) [p.blob, p.kept] = [blobs[`picture ${p.mark}`] ?? null, true];
         });
         done(section);
@@ -190,7 +201,7 @@ export class Sections {
     }
     this.stored = Promise.all([this.complete, ...stored]).then(([, ...rest]) => {
       this.builders.dismiss();
-      return !this.failed.size && rest.every((blobs) => !Object.keys(blobs).length);
+      return !this.failed.size && rest.every(({ blobs }) => !Object.keys(blobs).length);
     });
   }
 
@@ -335,7 +346,7 @@ export class Sections {
     if (this.again.has(section)) return;
     this.again.add(section);
     const { built, kept } = this.builders.build(section.work, () => -1);
-    void Promise.all([built, kept]).then(([, blobs]) => {
+    void Promise.all([built, kept]).then(([, { blobs }]) => {
       for (const p of this.pieces) if (p.section === section) Object.assign(p, { blob: blobs[p.key] ?? null, state: p.state === 'lost' ? 'away' : p.state });
       this.again.delete(section);
     }, () => undefined);
