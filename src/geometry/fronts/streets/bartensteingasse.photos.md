@@ -16,3 +16,4 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Bartensteingasse 12.JPG](https://commons.wikimedia.org/wiki/File:Bartensteingasse_12.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Bartensteingasse 13.JPG](https://commons.wikimedia.org/wiki/File:Bartensteingasse_13.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Doblhoffgasse 11.JPG](https://commons.wikimedia.org/wiki/File:Doblhoffgasse_11.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Stadiongasse 02.JPG](https://commons.wikimedia.org/wiki/File:Stadiongasse_02.JPG) | Buchhändler | CC BY-SA 3.0 |
