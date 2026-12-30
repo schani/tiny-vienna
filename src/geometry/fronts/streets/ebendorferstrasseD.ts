@@ -19,7 +19,7 @@ const D3: Dress = { h: 0.54, lo: 13.4, hi: 15.6, f: [0.14, 0.07], con: 0.42, fz:
 const D4: Dress = { h: 0.52, lo: 18.0, hi: 19.76, f: [0.16, 0.07], con: 0.26, fz: 0, top: 20.5, out: 0.34, eave: 1.02, stand: 0.72 };
 
 /** thick courses like cushions, rounded at their ends too: `gaps` are the openings [from, to, sill, top] */
-const cushions = (q: Part, m: string, a: number, b: number, y0: number, y1: number, n: number, gaps: number[][]): void => {
+export const cushions = (q: Part, m: string, a: number, b: number, y0: number, y1: number, n: number, gaps: number[][]): void => {
   const h = (y1 - y0) / n, k = h - 0.09; for (let i = 0; i < n; i++) {
     const y = y0 + i * h + 0.045; let u = a; for (const [g0, g1] of [...gaps.filter(([, , lo, hi]) => lo < y + k * 0.6 && hi > y + k * 0.4).sort((p, r) => p[0] - r[0]), [b, b]]) {
       if (g0 - u > 0.24) { const p = u === a ? u : u + 0.13, r = g0 === b ? b : g0 - 0.13; q.run([[p, -0.1], [p, 0], [r, 0], [r, -0.1]], [[0, y - 0.03], [0.09, y + 0.01], [0.13, y + 0.1], [0.13, y + k - 0.1], [0.09, y + k - 0.01], [0, y + k + 0.03]], m); } u = Math.max(u, g1);

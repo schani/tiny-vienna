@@ -7,6 +7,7 @@ import { face, lid, rears, turn } from './arkaden/block';
 import { clearStamps } from './palais-ephrussi/kit';
 import { COURTS, FACES, PIERS, REAR } from './stadiongasse-1-3/plan';
 import { attic, long, side, tower } from './stadiongasse-1-3/front';
+import { dress } from './stadiongasse-1-3/vault';
 import { passage, pier, type Kind } from './stadiongasse-1-3/walk';
 import { LOW, SLATE, WALL } from './stadiongasse-1-3/paint';
 
@@ -52,7 +53,7 @@ export default (data: CityData): HeroModuleResult => {
   for (const c of COURTS) p.volume(c, 0, c === COURTS[1] ? 4.6 : 0.24, c === COURTS[1] ? 'metal#8b9596' : '#a29c90', null);
   const group = new THREE.Group();
   group.name = 'stadiongasse-1-3';
-  group.add(...backs(meshes(p, data, 'context-1148')));
+  group.add(...backs(meshes(p, data, 'context-1148', dress)));
   clearStamps();
   return { group, emissiveMaterials: litSkins(), skipIds: [] };
 };

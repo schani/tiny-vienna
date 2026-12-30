@@ -3,7 +3,7 @@ import { scroll } from '../../heroes/palaceKit';
 import { leaf, mask } from '../../heroes/ringOrnament';
 import { bevel, stamp } from '../../landmarks/palais-ephrussi/kit';
 import type { FrontMember, FrontPlan, FrontRow, FrontWindow, Pieces } from '../plan';
-import { IRON, type Hole } from './herrengassePieces';
+import { IRON, letters, type Hole } from './herrengassePieces';
 import { base, none, placed, share, type Stretch } from './ringKit';
 import { bayWalls, deck, deep, lift, onAxes, round, window, type Dress } from './textilKit';
 
@@ -217,3 +217,5 @@ export const atlant = (q: Part, m: Mat, x: number, y: number, h: number, z: numb
   t.limb(m, [-s * 0.28, 1.42, 0.3], [-s * 0.42, 1.08, 0.36], 0.12, 0.1, 7); t.limb(m, [-s * 0.42, 1.08, 0.36], [s * 0.06, 0.94, 0.56], 0.095, 0.065, 7);
   t.limb(m, [-0.34, 0.86, 0.36], [0.3, 0.96, 0.44], 0.13, 0.12, 7); t.detail(0.07, () => { for (let i = 0; i < 6; i++) t.limb(m, [-0.26 + i * 0.1, 0.84, 0.52], [-0.2 + i * 0.075, 0.08, 0.3], 0.05, 0.035, 4); t.limb(m, [s * 0.34, 0.95, 0.4], [s * 0.42, 0.2, 0.3], 0.09, 0.05, 5); t.limb(m, [-s * 0.3, 1.6, 0.24], [-s * 0.42, 0.9, 0.2], 0.1, 0.06, 5); });
   q.add(t, x, y, z, 0, k); };
+/** small plate with a name in brass letters beside a door, where a list of shops names the house's tenant and no photograph shows a sign */
+export const namePlate = (q: Part, x: number, y: number, z: number, name: string, m: string, w: number): void => { q.box(m, x - w / 2, x + w / 2, y - 0.17, y + 0.17, z - 0.1, z + 0.03); letters(q, 'metal#c9a765', name, x, y - 0.05, 0.12, z + 0.032, w - 0.12, 0.01, false); };

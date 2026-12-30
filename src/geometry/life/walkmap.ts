@@ -8,6 +8,7 @@ import { BALCONY, CAFE, meetsWall, TERRACE_WALLS, terraceWay } from '../terrace'
 import { BLOCK, GRASS, PARKED, ROAD, TRACK, WATER, WalkGrid } from './grid';
 import type { TrafficData } from './types';
 import { HUTS } from '../christmas/sites';
+import solids from './solids.json';
 
 export interface StatueLite {
   x: number;
@@ -84,8 +85,8 @@ export const isYoungBedTree = (t: { x: number; z: number }) => t.x > -272 && t.x
 /** Masts with flags on the pavement of the Josefsplatz, drawn with the front of the Redoute, see fronts/streets/josefsplatz.ts. */
 const MASTS: Pt2[] = [[-247.52, -55.46], [-244.21, -58.02], [-240.9, -60.58]];
 
-/** Rasterise everything a pedestrian must not walk through, plus surface types, heights and the carriageway. */
-export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite[], ss: StreetscapeLite | null, rd: RoadsDetailLite | null, walks: Walks[] = []): WalkGrid {
+/** `bare`: without what scripts/build_solids.mjs found, for itself. Rasterise everything a pedestrian must not walk through, plus surface types, heights and the carriageway. */
+export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite[], ss: StreetscapeLite | null, rd: RoadsDetailLite | null, walks: Walks[] = [], bare = false): WalkGrid {
   const { x0, z0, x1, z1 } = OUTLINE_BOX;
   const grid = new WalkGrid({ x0, z0, x1, z1 });
   // nothing walks beyond the map edge
@@ -186,6 +187,8 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
       }
     }
   }
+  // pedestals, balustrades and garden walls of the landmarks
+  if (!bare) for (let k = 0; k < solids.length; k += 3) for (let i = 0; i < solids[k + 2]; i++) grid.cells[solids[k] * grid.w + solids[k + 1] + i] |= BLOCK;
   // Christmas huts, kept clear all year so that nobody has to be moved when they open
   for (const huts of Object.values(HUTS)) for (const [x, z, yaw, w, d] of huts) solid(rectPts(x, z, yaw, w, d));
   return grid;

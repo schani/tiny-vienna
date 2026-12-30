@@ -2,15 +2,17 @@ import type { Pt2 } from '../../../types';
 import { Part, type Mat, type V3, type Win } from '../../heroes/iconicKit';
 import { archivolt, joints } from '../arkaden/kit';
 import { balcony, shield } from '../arkaden/house';
-import { crossArch, groin, lantern, paving, soffit, type Paint, type Pier } from '../arkaden/passage';
+import { groin, lantern, paving, soffit, type Paint, type Pier } from '../arkaden/passage';
 import { bevel, blocks, stamp } from '../palais-ephrussi/kit';
-import { BACK, CUT, INNER, IRON, LOW, OAK, RISE, ROUGH, SPRING, TRIM } from './paint';
+import { painted, vault } from './vault';
+import { BACK, INNER, IRON, LOW, OAK, RISE, ROUGH, SPRING, TRIM } from './paint';
 
 /**
- * The covered walk along the Reichsratsstraße: piers of rough blocks, white groin vaults with ochre bands, and at the back in turn
- * wide doors under balconies with three arched windows, and portals under a gable. After "Reichsratsstraße 07" on Wikimedia Commons.
+ * The covered walk along the Reichsratsstraße: piers of rough blocks, white groin vaults, painted and gilt in the first bays, and at the back in turn
+ * wide doors under balconies with three arched windows, and portals under a gable. After "Reichsratsstraße 07" and "09a" on Wikimedia Commons.
  */
-const PAINT: Paint = { field: '#dedbd2', edge: '#c39a58', line: '#9a5f38', rib: '#d9d5ca', arch: '#d8d4c8', panel: '#8a5d34', motif: '#c9a455', plain: true };
+/** the vaults of the first four bays and the arches between them are painted, the rest was left white */
+const PAINTED = 4;
 const GILT = 'metal#b8924a';
 
 /** radial blocks round an arch; `far(a)` how far out the stone at the angle a reaches */
@@ -112,17 +114,6 @@ function portal(p: Part, x: number): Win {
   return o;
 }
 
-/** boss of eight stone leaves where the groins meet, seen from below */
-const boss = (p: Part, x: number, y: number, z: number): void => stamp(p, 'boss13', x, y, z, (q) => {
-  const down = (m: Mat, a: V3, b: V3, c: V3): void => { const n = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]); if (n < 0) q.tri(m, a, b, c); else q.tri(m, a, c, b); };
-  for (let k = 0; k < 8; k++) {
-    const g = (k * Math.PI) / 4, long = k % 2 ? 0.4 : 0.54, drop = k % 2 ? 0.1 : 0.14, at = (r: number, w: number, d: number): V3 => [Math.cos(g) * r - Math.sin(g) * w, -d, Math.sin(g) * r + Math.cos(g) * w];
-    const L = [[0.08, 0.05, 0.02], [0.3, 0.13, 0], [0.55, 0.1, 0.02], [0.72, 0.17, -0.01], [0.9, 0.08, 0.01], [1, 0, -0.03]];
-    for (let i = 0; i + 1 < L.length; i++) for (const s of [-1, 1]) { const [u, v] = [L[i], L[i + 1]], ridge = (t: number[]): V3 => at(t[0] * long, 0, drop + 0.05 + t[2]), rim = (t: number[]): V3 => at(t[0] * long, s * t[1], drop + t[2] - 0.02); down(TRIM, ridge(u), rim(u), rim(v)); down(TRIM, ridge(u), rim(v), ridge(v)); down(CUT, rim(u), at(u[0] * long, s * u[1] * 0.6, 0), rim(v)); }
-  }
-  q.lathe(TRIM, [[0, -0.26], [0.07, -0.25], [0.1, -0.2], [0.13, -0.12]], 0, 0, 10);
-});
-
 export type Kind = 'balcony' | 'portal';
 /** the whole walk in the frame of the street front; `at` the bays: middle, radius, kind, ends of the bay from pier to pier (their middles) */
 export function passage(p: Part, piers: Pier[], at: Array<{ c: number; r: number; kind: Kind }>, length: number): void {
@@ -140,9 +131,9 @@ export function passage(p: Part, piers: Pier[], at: Array<{ c: number; r: number
       archivolt(q, TRIM, o.x, SPRING, [[r, r + 0.1, 0.05], [r + 0.1, r + 0.2, 0.08]], 0);
     });
     soffit(p, { rough: ROUGH, smooth: LOW, trim: TRIM, wood: OAK }, c, SPRING, r, i === 0 || i === n - 1 ? 0.2 : -0.17, inner);
-    groin(p, PAINT, v0, v1, -5.5, inner, INNER, RISE);
-    boss(p, (v0 + v1) / 2, INNER + RISE - 0.05, (inner - 5.5) / 2);
-    if (i % 3 === 0) lantern(p, (v0 + v1) / 2, INNER + RISE - 0.08, (inner - 5.5) / 2);
+    vault(p, i < PAINTED, v0, v1, -5.5, inner, INNER, RISE, (field, edge, line) => groin(p, { field, edge, line, rib: edge, arch: edge, panel: edge, motif: edge, plain: true } satisfies Paint, v0, v1, -5.5, inner, INNER, RISE));
+    // lantern on an arm of iron at the inner face of a pier
+    if (i % 3 === 1) { p.limb(IRON, [mids[i], 4.72, inner + 0.05], [mids[i], 4.86, inner - 0.75], 0.022, 0.018, 6); p.limb(IRON, [mids[i], 4.3, inner + 0.05], [mids[i], 4.8, inner - 0.5], 0.016, 0.014, 5); lantern(p, mids[i], 4.86, inner - 0.75); }
     const [e, f] = [i ? a : 0, i < n - 1 ? b : length];
     const m = i === 0 || i === n - 1 ? (v0 + v1) / 2 : c;
     p.on([e, -5.5], [f, -5.5], (q, l) => {
@@ -161,12 +152,12 @@ export function passage(p: Part, piers: Pier[], at: Array<{ c: number; r: number
       q.box(BACK, 0, l, 0.1, INNER, 0, 0.2);
       q.run([[0, 0], [0, 0.2], [l, 0.2], [l, 0]], [[0.08, 0.1], [0.08, 0.52], [0.05, 0.6], [0.05, 1.2], [0, 1.28]], TRIM);
       q.run([[0, 0], [0, 0.2], [l, 0.2], [l, 0]], [[0, INNER - 0.46], [0.03, INNER - 0.44], [0.03, INNER - 0.18], [0.1, INNER - 0.1], [0.12, INNER - 0.03], [0.12, INNER], [-0.2, INNER + 0.004]], TRIM);
-      q.detail(0.07, () => { for (const k of [0.2, 0.4, 0.6, 0.8]) q.box(i < 5 ? '#c3a05e' : TRIM, l * k - 0.07, l * k + 0.07, INNER - 0.4, INNER - 0.22, 0.2, 0.24); });
+      q.detail(0.07, () => { for (const k of [0.2, 0.4, 0.6, 0.8]) q.box(i < PAINTED ? '#c3a05e' : TRIM, l * k - 0.07, l * k + 0.07, INNER - 0.4, INNER - 0.22, 0.2, 0.24); });
       tablet(q, l / 2, i === 2 || i === 3);
     });
     p.on([x, inner + 0.02], [x, -5.3], (q, len) => {
       const m = new Part();
-      crossArch(m, PAINT.arch, len / 2, INNER, RISE - 0.42, 0.62, -hw, hw, i < 5 ? PAINT.panel : BACK, i < 5 ? PAINT.motif : TRIM, 28);
+      painted(m, i <= PAINTED - 1, '#d5d3c9', len / 2, INNER, RISE - 0.42, 0.62, -hw, hw);
       q.add(m, len / 2, 0, 0);
     });
     // the piers go on up to the inner arches
