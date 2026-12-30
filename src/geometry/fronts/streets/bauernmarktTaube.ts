@@ -51,7 +51,7 @@ pieces.btRest = all(words('BÜRGERSPITALFONDE VON EDUARD BÖHM GESTORBEN', GILT,
   for (const [s, y, h] of [['Haute', 4.62, 0.15], ['Couture', 4.4, 0.15], ['Anni', 3.78, 0.14], ['Riedl', 3.4, 0.27]] as Array<[string, number, number]>) p.text('#dcd5c6', s, 4.32, y, h, 0.32, 0.008, 6.4); p.text('#1e1e1e', 'waldl', 5.73, 3.5, 0.32, 0.32, 0.008, 6.2);
   for (const x of [5.5, 5.73, 5.96]) for (let k = 0; k < 3; k++) p.prism('#a32a2c', [[x - 0.12, 4.2 + k * 0.13], [x + 0.12, 4.2 + k * 0.13], [x, 4.36 + k * 0.13]], 0.32, 0.33);
   p.text('#d9d7d0', 'MILA', 1.9, 2.92, 0.26, -0.18, 0.02, 6.4);
-}, words('SALAMANDER', '#5a3a2f', 9.75, 4.42, 0.46, 0.03, 0.12, 6.4, false));
+}, words('SALAMANDER', '#41332c', 9.75, 4.42, 0.46, 0.03, 0.12, 6.4, false));
 pieces.btEnd = all(words('AM 19. JULI 1870 UND MARIE BÖHM GESTORBEN', GILT, 5.0, 9.97, 0.265, 0.05, 0.015), (p) => { p.box('#8d8152', 0.42, 2.28, 2.62, 3.05, -0.2, -0.16); p.text('#e2d9b8', 'Think!', 1.35, 2.7, 0.28, -0.16, 0.01, 6.4, true); });
 pieces.btDormers = all(plainDormers([3.3, 6.5, 9.4], 18.55, 0.75, W, T, BROWN, 'roof#5f5a55')); pieces.btDormersB = plainDormers([2.9, 6.0, 9.1], 18.55, 0.75, W, T, BROWN, 'roof#5f5a55'); pieces.btDormersC = plainDormers([2.8, 5.3, 7.8], 18.55, 0.75, W, T, BROWN, 'roof#5f5a55');
 

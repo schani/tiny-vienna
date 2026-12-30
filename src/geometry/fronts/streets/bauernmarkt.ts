@@ -10,7 +10,7 @@ import { all, curl, type Draw, ground, type Hole, type Pt } from './laneKit';
 
 /** Bauernmarkt 2a to 4: the yellow corner house of 1905, its windows in groups of three between scalloped strips, a wavy ledge over beasts with a crown. */
 export const pieces: Pieces = { ...piecesGenerali, ...piecesTaube, ...piecesFischhof };
-const NONE: FrontRow = { y: [-1, -0.9], at: [] }, W = '#c6b88f', T = '#cbbe97', ORN = '#bbae8a', CAP = 'metal#5b625f', WHITE = 'sash#d5d6d4', BLACK = 'sash#1a1b1c', PANEL = '#77766f';
+const NONE: FrontRow = { y: [-1, -0.9], at: [] }, W = '#cab693', T = '#cfbc9b', ORN = '#bfac8e', CAP = 'metal#5b625f', WHITE = 'sash#d5d6d4', BLACK = 'sash#1a1b1c', PANEL = '#77766f';
 interface Line { at: number[]; long: number; /** middles of the groups, of the single windows, of the wide windows over the shops */ groups: number[]; singles: number[]; wide: number[]; xs: number[]; /** a group is so wide */ w: number }
 const line = (long: number, groups: number[], singles: number[], wide: number[], w = 2.95): Line => { const xs = [...groups, ...singles].sort((a, b) => a - b); return { long, groups, singles, wide, w, xs, at: xs.map((x) => x / long) }; };
 const L: Line[] = [

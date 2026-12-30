@@ -13,7 +13,7 @@ const place = (i: number, long: number, xs: number[]) => {
 const from = (a: number, n: number, step: number): number[] => Array.from({ length: n }, (_, k) => a + k * step);
 
 // ---------------------------------------------------------------- Brandstätte 3: five storeys over a brown foot, on the part that stands out four scenes in scratched plaster
-const W3 = '#c4c0b8', GROUND3 = '#a29b8a', DARK3 = '#74726e', LIGHT3 = '#cbc8bf', FOOT3 = '#7a665a', CAP3 = 'metal#4c5456';
+const W3 = '#c4c0b8', GROUND3 = '#9d9a91', DARK3 = '#74726e', LIGHT3 = '#cbc8bf', FOOT3 = '#7a665a', CAP3 = 'metal#4c5456';
 const S3 = place(0, 22.77, [2.75, 7.9, 11.4, 14.9, 20.05]), FROM3 = 5.55, TO3 = 17.25, OUT3 = 0.24, Z3 = OUT3 + 0.012;
 const fill = (p: Part, m: Mat, x: number, y: number, k: number, s: number, pts: Pt[], z = Z3): void => shape(p, m, pts.map(([a, b]): Pt => [x + a * k * s, y + b * k]), z);
 const flame = (p: Part, x: number, y: number, h: number, m: Mat): void => { fill(p, m, x, y, h / 1.25, x % 1 > 0.5 ? 1 : -1, [[0, 0], [-0.12, 0.3], [-0.02, 0.55], [-0.1, 0.85], [0.02, 1.25], [0.05, 0.9], [0.14, 0.65], [0.06, 0.42], [0.2, 0.2], [0.1, 0]], Z3 + 0.004); };
