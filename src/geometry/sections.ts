@@ -121,8 +121,8 @@ export interface Host {
 /** `near`: fine shapes are shown there; `area`: what is seen; `pixel`: its width in metres */
 export interface View { x: number; z: number; near: boolean; area: Area; pixel: number; /** the same for pictures at a place `far` metres away, of which more shows than of shapes */ dot: (far: number) => number }
 
-/** Fine shapes for parts that came with the site are built after all that is in view, and before the rest of the city; but at once within so many metres of its middle, where a walk would begin. */
-const LATER = 2500, HERE = 70;
+/** Fine shapes for parts that came with the site are built after all that is in view, and before the rest of the city; first of them those within so many metres of its middle, where a walk would begin. */
+const LATER = 2500, HERE = 70, SOON = 1900;
 
 type State = 'away' | 'coming' | 'here' | 'lost';
 interface Piece { key: string; section: Section; note: PieceNote; x: number; z: number; r: number; /** its quarters: a circle around all of it reaches far into the neighbours */ spots: Spot[]; state: State; blob: Blob | null; /** once it lies in the storage */ kept: boolean; /** when it was last wanted */ last: number }
@@ -158,7 +158,7 @@ export class Sections {
     const drawn = new Promise<void>((go) => (pictures = go));
     const stored: Array<Promise<Kept>> = [];
     for (const section of this.list) {
-      const { built, kept } = this.builders.build(section.work, () => this.order(section), () => this.order(section) + (this.host.views()[0].near ? 0 : this.away(section) < HERE ? -2000 : LATER));
+      const { built, kept } = this.builders.build(section.work, () => this.order(section), () => this.order(section) + (this.host.views()[0].near ? 0 : this.away(section) < HERE ? SOON : LATER));
       const shared = section.work.kind === 'shops';
       stored.push(kept);
       void built.then(async (b) => {
