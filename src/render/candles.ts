@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import type { Light } from '../geometry/dom/insideKit';
-import { ATLAS, BOX, LAMPS } from './naveShader';
+import type { Hall } from './hall';
+import { ATLAS, MOST } from './naveShader';
 
-/** Lamps of the cathedral as the shader wants them, and the views from which their shadows are cast. */
+/** Lamps of a hall as the shader wants them, and the views from which their shadows are cast. */
 
 const FAR = 40;
 export interface Glimpse { clip: THREE.Matrix4; eye: THREE.Vector3; /** corner and side in pixels of the atlas */ x: number; y: number; side: number; pixels: number; near: number }
@@ -32,7 +33,11 @@ export class Lamps {
   private readonly data: Float32Array;
   readonly wide: number;
 
-  constructor(lights: Light[], /** seen places for mirror images */ readonly places: THREE.Vector3[]) {
+  /** where mirror images are taken from; they lie in the same picture as the lamps */
+  readonly places: THREE.Vector3[];
+
+  constructor(lights: Light[], private readonly hall: Hall) {
+    const places = (this.places = hall.places.map((p) => new THREE.Vector3(...p)));
     let [x, y, row] = [0, 0, 0];
     const place = (w: number, h: number): [number, number] => {
       if (x + w > ATLAS) { x = 0; y += row; row = 0; }
@@ -45,7 +50,7 @@ export class Lamps {
     this.lamps = lights.map((l, i): Lamp => {
       const at = new THREE.Vector3(...l.at), aim = l.aim ? new THREE.Vector3(...l.aim).sub(at).normalize() : null;
       // candles have the colour of flames and are never still
-      const live = l.color[2] < 0.5, many = live && l.power > 30;
+      const live = l.color[2] < 0.5 && !l.steady, many = live && l.power > 30;
       return { at, color: l.color.map((c) => c * l.power), reach: Math.min(34, Math.sqrt(l.power / 0.1)), aim, cone: aim ? l.cone! : -2, live, near: many ? 1.05 : 0.4, size: many ? 26 : live ? 12 : 9, tile: [0, 0, 0, 0], seed: i * 7.31 };
     });
     // large ones first, so that rows fill evenly
@@ -80,12 +85,12 @@ export class Lamps {
   }
   /** lamps that matter in each cell, the strongest first */
   private reachGrid(): THREE.Data3DTexture {
-    const [nx, ny, nz] = LAMPS.cells, layers = LAMPS.most / 4;
+    const [nx, ny, nz] = this.hall.lamps, layers = MOST / 4, { from, size: all } = this.hall.box;
     const ids = new Uint8Array(nx * ny * nz * layers * 4).fill(255);
-    const size = [BOX.size[0] / nx, BOX.size[1] / ny, BOX.size[2] / nz];
+    const size = [all[0] / nx, all[1] / ny, all[2] / nz];
     const half = Math.hypot(...size) / 2, p = new THREE.Vector3(), d = new THREE.Vector3();
     for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
-      p.set(BOX.from[0] + (x + 0.5) * size[0], BOX.from[1] + (y + 0.5) * size[1], BOX.from[2] + (z + 0.5) * size[2]);
+      p.set(from[0] + (x + 0.5) * size[0], from[1] + (y + 0.5) * size[1], from[2] + (z + 0.5) * size[2]);
       const list: Array<[number, number]> = [];
       this.lamps.forEach((l, i) => {
         const away = Math.max(0, d.subVectors(p, l.at).length() - half);
@@ -97,7 +102,7 @@ export class Lamps {
         list.push([(l.color[0] / Math.max(0.5, away * away)) * (1 - (away / l.reach) ** 4) ** 2, i]);
       });
       list.sort((a, b) => b[0] - a[0]);
-      list.slice(0, LAMPS.most).forEach(([, i], k) => { ids[(x + nx * (y + ny * (z * layers + (k >> 2)))) * 4 + (k & 3)] = i; });
+      list.slice(0, MOST).forEach(([, i], k) => { ids[(x + nx * (y + ny * (z * layers + (k >> 2)))) * 4 + (k & 3)] = i; });
     }
     const t = new THREE.Data3DTexture(ids, nx, ny, nz * layers);
     t.format = THREE.RGBAIntegerFormat;

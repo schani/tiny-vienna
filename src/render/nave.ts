@@ -3,11 +3,12 @@ import type { Flame, Light } from '../geometry/dom/insideKit';
 import { Clusters, List, setup, type Setup, type Shape, type View } from './clusters';
 import { type Glimpse, Lamps } from './candles';
 import { roughness } from './grain';
-import { ATLAS, BOX, DEPTH_FRAGMENT, GLASS_FRAGMENT, GLASS_VERTEX, LIGHT, PICTURE_FRAGMENT, PICTURE_VERTEX, SHAPE_FRAGMENT, SHAPE_VERTEX, THROUGH_FRAGMENT } from './naveShader';
-import { AO, BLUR, BRIGHT, DUST, FLAME_FRAGMENT, FLAME_VERTEX, GATHER, HAND, MOTE_FRAGMENT, MOTE_VERTEX, SETTLE, SPREAD, WHOLE_VERTEX, WRAP } from './navePasses';
+import type { Hall } from './hall';
+import { ATLAS, DEPTH_FRAGMENT, glass, GLASS_VERTEX, light, PICTURE_FRAGMENT, PICTURE_VERTEX, SHAPE_FRAGMENT, SHAPE_VERTEX, through } from './naveShader';
+import { AO, BLUR, BRIGHT, dust, FLAME_FRAGMENT, FLAME_VERTEX, GATHER, HAND, MOTE_FRAGMENT, moteVertex, SETTLE, SPREAD, WHOLE_VERTEX, WRAP } from './navePasses';
 
 /**
- * Draws the inside of the cathedral. First what is seen, from clusters as fine as the screen can show (clusters.ts), into three
+ * Draws the inside of a hall, of which hall.ts says what is its own. First what is seen, from clusters as fine as the screen can show (clusters.ts), into three
  * pictures: colour and stuff, direction, depth. Then every pixel is lit once: by each lamp near it, with its shadow; by the sun
  * through the coloured glass; by what the walls throw back, which is baked; and by a mirror image of the room. Dust and flames come
  * on top. Pictures that follow each other are shifted by parts of a pixel and gathered into one.
@@ -23,8 +24,6 @@ const SHADE = [3072, 2048] as const;
 const NEAR = 0.05, FAR = 160;
 /** strays that are loaded before anybody comes in, metres */
 const COARSE = 0.2;
-/** places that mirror images are taken from; the nearest two count */
-const PLACES = [[-13.9, 0.8], [-4.3, 0.8], [5.6, 0.8], [15.5, 0.8], [-13.9, -11.4], [0.6, -11.4], [12, -11.4], [-13.9, 13], [0.6, 13], [12, 13], [27, -20], [27, 21.6], [27, 0.8], [44, 0.8], [44, -11.4], [44, 13]];
 const FACE = 128;
 /** the kinds of pictures a program can look at, by their numbers in WebGL 2 */
 export const SAMPLERS = new Set([0x8b5e, 0x8b5f, 0x8b60, 0x8b62, 0x8dc1, 0x8dc4, 0x8dc5, 0x8dca, 0x8dcb, 0x8dcc, 0x8dcf, 0x8dd2, 0x8dd3, 0x8dd4, 0x8dd7]);
@@ -82,7 +81,7 @@ export class Nave {
   readonly uniforms: U;
   readonly clusters: Clusters;
   readonly setups: Setup[] = [];
-  /** only drawn from within: the open leaves of the west door */
+  /** only drawn from within: the open leaves of the door */
   private readonly leaves: Setup[] = [];
   private readonly panes: Setup[] = [];
   /** the outer face of walls and vaults, which only the sun meets */
@@ -121,7 +120,8 @@ export class Nave {
   grid: () => { w: number; h: number } = () => ({ w: 0, h: 0 });
   readonly count = { triangles: 0, draws: 0 };
 
-  constructor(private readonly renderer: THREE.WebGLRenderer, readonly place: THREE.Matrix4) {
+  /** `place`: from the hall's axes to the world */
+  constructor(private readonly renderer: THREE.WebGLRenderer, readonly place: THREE.Matrix4, readonly hall: Hall) {
     this.inv.copy(place).invert();
     const gl = (this.gl = renderer.getContext() as WebGL2RenderingContext);
     this.clusters = new Clusters(gl);
@@ -130,9 +130,9 @@ export class Nave {
       shape: new Program(gl, SHAPE_VERTEX, plain),
       cut: new Program(gl, SHAPE_VERTEX, SHAPE_FRAGMENT),
       depth: new Program(gl, SHAPE_VERTEX, DEPTH_FRAGMENT),
-      glass: new Program(gl, GLASS_VERTEX, GLASS_FRAGMENT),
+      glass: new Program(gl, GLASS_VERTEX, glass(hall)),
       picture: new Program(gl, PICTURE_VERTEX, PICTURE_FRAGMENT),
-      through: new Program(gl, PICTURE_VERTEX, THROUGH_FRAGMENT),
+      through: new Program(gl, PICTURE_VERTEX, through(hall)),
     };
     const blank = (r: number) => { const t = new THREE.Data3DTexture(new Uint8Array([r, r, r, 128]), 1, 1, 1); t.needsUpdate = true; return t; };
     const white = new THREE.DataTexture(new Uint8Array([255, 128, 128, 128]), 1, 1);
@@ -168,7 +168,7 @@ export class Nave {
       uSun: v(new THREE.Vector3(0, 1, 0)), uSunLight: v(new THREE.Color()), uZenith: v(new THREE.Color()), uHorizon: v(new THREE.Color()),
       uLamps: v(1), uTime: v(0), uDay: v(1), uGain: v(1),
     };
-    const u = this.uniforms;
+    const u = this.uniforms, LIGHT = light(hall);
     const pass = (fragmentShader: string, own: U = {}, more: THREE.ShaderMaterialParameters = {}) =>
       new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: WHOLE_VERTEX, fragmentShader, depthTest: false, depthWrite: false, uniforms: own as THREE.ShaderMaterialParameters['uniforms'], ...more });
     const { tNor, tDepth, uWorld, uLook, uFrame, uTime, uLamps, uEye, uShade, uGlow, uShadeAt, uSun, uSunLight, uGrain, uBath, uClip, uPixels } = u;
@@ -179,7 +179,7 @@ export class Nave {
       mirror: pass(LIGHT, { ...u, uAo: v(null), uDust: v(null), uUnder: v(null), uRoom: v(null), uRooms: v(0) }, { defines: { TAPS: 2, SOFT: 1, MIRROR: 1 } }),
       ao: pass(AO, { tDepth, tNor, uLook, uFrame, uReach, uPixels: vec2(), uLens: vec2(), uShift: vec2() }),
       blur: pass(BLUR, { tPicture: v(null), tDepth, uWay: vec2(), uReach }),
-      dust: pass(DUST, { tDepth, uWorld, uShadeAt, uShade, uGlow, uGrain, uBath, uEye, uSun, uSunLight, uDaylight: v(new THREE.Color()), uTime, uFrame, uLamps }),
+      dust: pass(dust(hall), { tDepth, uWorld, uShadeAt, uShade, uGlow, uGrain, uBath, uEye, uSun, uSunLight, uDaylight: v(new THREE.Color()), uTime, uFrame, uLamps }),
       settle: pass(SETTLE, { tPicture: v(null), uWay: vec2() }),
       gather: pass(GATHER, { tNow: v(null), tBefore: v(null), tDepth, uBefore: v(new THREE.Matrix4()), uInner: vec2(), uOuter: vec2(), uJitter: vec2(), uFresh: v(1), uExposure: v(1), uLoose: v(1.2) }),
       bright: pass(BRIGHT, { tPicture: v(null), uPixels: vec2(), uExposure: v(1) }),
@@ -187,7 +187,7 @@ export class Nave {
       hand: pass(HAND, { tPicture: v(null), tMore: v(null), tDepth, tNor, uLook, uCity: vec2(), uOuter: vec2(), uMore: v(0.16), uGain: u.uGain, uSharp: v(0.3), uExposure: v(1), uReach }, { depthTest: true, depthWrite: true, depthFunc: THREE.LessEqualDepth, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }),
       wrap: pass(WRAP, { tPicture: v(null) }),
       flame: pass(FLAME_FRAGMENT, { uClip, uEye, uTime, tDepth, uPixels, uReach, uBright: v(9) }, { ...add, vertexShader: FLAME_VERTEX }),
-      mote: pass(MOTE_FRAGMENT, { uClip, uEye, uTime, tDepth, uPixels, uReach, uShadeAt, uShade, uGlow, uSun, uSunLight, uBath, uLamps, uFar: v(1) }, { ...add, vertexShader: MOTE_VERTEX }),
+      mote: pass(MOTE_FRAGMENT, { uClip, uEye, uTime, tDepth, uPixels, uReach, uShadeAt, uShade, uGlow, uSun, uSunLight, uBath, uLamps, uFar: v(1) }, { ...add, vertexShader: moteVertex(hall) }),
     };
     const g = this.canvases(FACE * 3, FACE * 2);
     this.look = {
@@ -218,13 +218,13 @@ export class Nave {
 
   // ------------------------------------------------------------ what stands in it
 
-  /** `room`: all that never moves; `door`: leaves of the west door, which the city draws by itself for somebody outside */
+  /** `room`: all that never moves; `door`: leaves of the door, which the city draws by itself for somebody outside */
   furnish(room: { stone: Shape; panes: Shape; door: Shape; shell: Shape }, lights: Light[], flames: Flame[], pictures: Float32Array, sheet: THREE.Texture): void {
     this.setups.push(setup(room.stone));
     this.panes.push(setup(room.panes));
     this.leaves.push(setup(room.door));
     this.shell.push(setup(room.shell));
-    this.lamps = new Lamps(lights, PLACES.map(([x, z]) => new THREE.Vector3(x, x > 34 && Math.abs(z - 0.8) < 6 ? 2.9 : 2.6, z)));
+    this.lamps = new Lamps(lights, this.hall);
     this.uniforms.uLights.value = this.lamps.texture;
     this.uniforms.uReach.value = this.lamps.reach;
     const { gl } = this;
@@ -274,7 +274,7 @@ export class Nave {
     const half = Uint16Array.from({ length: 256 }, (_, i) => THREE.DataUtils.toHalfFloat(i / 255));
     const all = [b.sky.light, b.lamps.light, b.sky.dir, b.lamps.dir], n = b.sky.light.length, bath = new Uint16Array(4 * n);
     all.forEach((a, k) => { if (a instanceof Uint16Array) bath.set(a, k * n); else for (let i = 0; i < n; i++) bath[k * n + i] = half[a[i]]; });
-    const [w, h, d] = BOX.cells, [cw, ch, cd] = BOX.coarse;
+    const [w, h, d] = this.hall.box.cells, [cw, ch, cd] = this.hall.box.coarse;
     (u.uBath.value as THREE.Texture).dispose();
     (u.uSuns.value as THREE.Texture).dispose();
     u.uBath.value = grid(bath, [w, h, 4 * d]);
@@ -283,7 +283,7 @@ export class Nave {
     u.uBaked.value = 1;
   }
 
-  /** where somebody stands, in the cathedral's axes */
+  /** where somebody stands, in the hall's axes */
   local(p: THREE.Vector3): THREE.Vector3 {
     return p.clone().applyMatrix4(this.inv);
   }
@@ -378,16 +378,15 @@ export class Nave {
     const key = `${sun.x.toFixed(3)} ${sun.y.toFixed(3)} ${sun.z.toFixed(3)} ${this.setups.length}`;
     if (key === this.shadeFor) return;
     this.shadeFor = key;
-    // the longer side of the picture along the nave
-    const mid = new THREE.Vector3(21, 13, 0.8);
+    // the longer side of the picture along the hall
+    const mid = new THREE.Vector3(...this.hall.sun.mid);
     const along = new THREE.Vector3(1, 0, 0).addScaledVector(sun, -sun.x).normalize();
     const up = new THREE.Vector3().crossVectors(sun, along);
     const view = new THREE.Matrix4().makeBasis(along, up, sun).setPosition(mid).invert();
     const lo = new THREE.Vector3(1e9, 1e9, 1e9), hi = lo.clone().negate();
     const q = new THREE.Vector3();
-    for (const x of [-31, 73]) for (const y of [0, 28]) for (const z of [-31, 33]) {
-      if (x > 60) q.set(x, y, Math.max(-18, Math.min(18, z))); else q.set(x, y, z);
-      q.applyMatrix4(view);
+    for (const c of this.hall.sun.corners) {
+      q.set(...c).applyMatrix4(view);
       lo.min(q);
       hi.max(q);
     }
@@ -470,7 +469,7 @@ export class Nave {
     if (look.done === n * 6) { u.uRoom.value = look.room.texture; u.uRooms.value = n; }
   }
   private everything(eye: THREE.Vector3): Setup[] {
-    return [...this.setups, ...this.panes, ...(eye.x > -31 ? this.leaves : [])];
+    return [...this.setups, ...this.panes, ...(this.hall.leaves(eye) ? this.leaves : [])];
   }
   private lightInto(m: THREE.RawShaderMaterial, g: THREE.WebGLRenderTarget, to: THREE.WebGLRenderTarget, clip: THREE.Matrix4, eye: THREE.Vector3, w: number, h: number, wide: number): void {
     const u = this.uniforms;
@@ -582,7 +581,7 @@ export class Nave {
     this.castSun();
     const eye = this.local(new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld));
     this.castLamps(4, eye);
-    if (!door || this.look.done < PLACES.length * 6) this.capture();
+    if (!door || this.look.done < this.hall.places.length * 6) this.capture();
 
     const view = new THREE.Matrix4().multiplyMatrices(camera.matrixWorldInverse, this.place);
     const p = camera.projectionMatrix.elements;
@@ -600,7 +599,7 @@ export class Nave {
       if (door) t.scissor.set(Math.floor((door.x / target.width) * t.width) - 2, Math.floor((door.y / target.height) * t.height) - 2, Math.ceil((door.z / target.width) * t.width) + 4, Math.ceil((door.w / target.height) * t.height) + 4);
     };
     // the room upside down under the floor
-    const level = eye.x > 33.8 && Math.abs(eye.z - 0.8) < 6 ? 0.72 : 0.24;
+    const level = this.hall.mirror(eye);
     const { low, under } = m;
     for (const t of [low, under]) cut(t);
     if (eye.y > level) {

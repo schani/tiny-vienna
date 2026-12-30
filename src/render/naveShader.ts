@@ -1,23 +1,20 @@
-import { STUFF } from '../geometry/dom/insideKit';
+import type { Box, Hall } from './hall';
 
 /**
- * Shaders for the inside of the cathedral, see nave.ts. Everything is reckoned in the cathedral's own axes, in metres. Shapes are first
+ * Shaders for the inside of a hall, see nave.ts. Everything is reckoned in the hall's own axes, in metres. Shapes are first
  * drawn as what they are, colour, stuff and direction; then every pixel is lit once, however many triangles lie in it.
  */
 
-/** corner, size in metres and cells of the grid the light is baked into, see scripts/bake_dom_light.ts */
-export const BOX = { from: [-31.5, 0, -35.2], size: [106, 29, 72], cells: [106, 29, 72], coarse: [53, 15, 36] } as const;
-
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
-const vec = (v: readonly number[]) => `vec3( ${v.map(f).join(', ')} )`;
-const WHAT = STUFF.map((s, i) => `const int ${s.toUpperCase()} = ${i};`).join('\n');
+export const vec = (v: readonly number[]) => `vec3( ${v.map(f).join(', ')} )`;
+const what = (stuff: readonly string[]) => stuff.map((s, i) => `const int ${s.toUpperCase()} = ${i};`).join('\n');
 
 /** Looks up the baked light. A Mac allows a program 16 pictures and no more, so those that belong together lie in one, one behind the other. */
-export const BATH = /* glsl */ `
+export const bath = (box: Box) => /* glsl */ `
 precision highp sampler3D;
 uniform sampler3D uBath;
 /** k: 0 light of the sky, 1 of the lamps, 2 and 3 where they come from */
-vec4 bathed( vec3 c, float k ) { return texture( uBath, vec3( c.xy, ( clamp( c.z, ${0.5}/${BOX.cells[2]}.0, 1.0 - 0.5/${BOX.cells[2]}.0 ) + k ) * 0.25 ) ); }`;
+vec4 bathed( vec3 c, float k ) { return texture( uBath, vec3( c.xy, ( clamp( c.z, ${0.5}/${box.cells[2]}.0, 1.0 - 0.5/${box.cells[2]}.0 ) + k ) * 0.25 ) ); }`;
 /** noise in layer 0, repeated twice each way, relief in layer 1 */
 export const GRAIN = /* glsl */ `
 precision highp sampler2DArray;
@@ -31,29 +28,9 @@ const STAIN = /* glsl */ `
 // a picture of a window, taken in a museum, is paler than light that comes through the glass itself
 vec3 stain( vec3 c ) { float l = dot( c, vec3( 0.3, 0.55, 0.15 ) ); return pow( max( mix( vec3( l ), c, 1.12 ), 0.0 ), vec3( 1.55 ) ) * 1.15; }
 `;
-export const PANES = /* glsl */ `
-/** Colour of the leaded glass at a place on the wall; w: 1 in the panes, 0 on the leads. Clear antique panes with a cool or a warm breath, now and then a deep blue, yellow, violet or green one; more of them in some windows. Glass with a colour of its own is one piece. */
-vec4 mosaic( vec2 q, float wide, vec3 paint ) {
-  if ( min( paint.r, min( paint.g, paint.b ) ) < 0.9 ) return vec4( paint * 0.8, 1.0 );
-  vec2 s = vec2( 0.196, 0.262 );
-  vec2 c = q / s, i = floor( c ), g = ( c - i ) * s;
-  vec3 h = hash3( i + 31.0 );
-  float b = q.x / 7.8, k = floor( b ), rich = mix( hash( vec2( k, 5.0 ) ), hash( vec2( k + 1.0, 5.0 ) ), smoothstep( 0.4, 0.6, b - k ) );
-  float deep = mix( 0.10, 0.34, rich * rich );
-  // some panes are cut in two
-  if ( h.z > 0.86 ) { float m = step( s.y * 0.5, g.y ); h = hash3( i * 2.0 + vec2( m, 77.0 ) ); g.y = mod( g.y, s.y * 0.5 ); s.y *= 0.5; }
-  float t = h.x / deep;
-  vec3 tint = t < 0.30 ? vec3( 0.40, 0.55, 0.88 ) : t < 0.46 ? vec3( 0.52, 0.42, 0.80 ) : t < 0.66 ? vec3( 0.92, 0.74, 0.30 ) : t < 0.80 ? vec3( 0.42, 0.76, 0.66 ) : t < 0.90 ? vec3( 0.80, 0.52, 0.56 ) : t < 1.0 ? vec3( 0.30, 0.38, 0.78 )
-    : mix( vec3( 0.80, 0.89, 0.90 ), h.y < 0.55 ? vec3( 0.86, 0.90, 0.95 ) : h.y < 0.8 ? vec3( 0.90, 0.90, 0.82 ) : vec3( 0.84, 0.82, 0.92 ), 0.8 );
-  tint *= 0.84 + 0.22 * h.z + 0.10 * ( g.x / s.x - 0.5 ) * ( h.y - 0.5 );
-  vec2 e = min( g, s - g );
-  float lead = smoothstep( 0.0035, 0.0035 + max( 0.004, wide ), min( e.x, e.y ) );
-  return vec4( tint * sqrt( tint ), mix( 0.93, lead, clamp( 0.05 / max( wide, 1e-4 ), 0.0, 1.0 ) ) );
-}
-`;
 
-/** cells of the grid that tells which lamps reach a place, and how many each may name */
-export const LAMPS = { cells: [36, 10, 24], most: 12 } as const;
+/** how many lamps a cell of the grid that tells which of them reach a place may name */
+export const MOST = 12;
 /** pixels of the picture that holds the shadows of the lamps */
 export const ATLAS = 4096;
 
@@ -130,7 +107,7 @@ void main() {
   oNor = uvec4( uvec2( ( fold( normalize( vN ) ) * 0.5 + 0.5 ) * 65535.0 + 0.5 ), 32896u, 65280u );
 }`;
 /** what the sun sees of the stained windows, which are on that sheet, too */
-export const THROUGH_FRAGMENT = /* glsl */ `#version 300 es
+export const through = ({ stuff }: Hall) => /* glsl */ `#version 300 es
 precision highp float;
 precision highp int;
 in vec3 vN;
@@ -138,7 +115,7 @@ in vec2 vUv;
 in vec2 vWhat;
 uniform sampler2D uSheet;
 layout( location = 0 ) out vec4 outColor;
-${WHAT}
+${what(stuff)}
 ${STAIN}
 void main() {
   if ( int( vWhat.x + 0.5 ) != STAINED ) discard;
@@ -146,7 +123,7 @@ void main() {
 }`;
 /** what the sun sees of the windows: the colour that comes through */
 export const GLASS_VERTEX = SHAPE_VERTEX.replace('flat out int vStuff;', 'flat out int vStuff;\nout vec3 vP;').replace('gl_Position =', 'vP = aAt;\n  gl_Position =');
-export const GLASS_FRAGMENT = /* glsl */ `#version 300 es
+export const glass = ({ stuff, glsl }: Hall) => /* glsl */ `#version 300 es
 precision highp float;
 precision highp int;
 in vec3 vN;
@@ -154,9 +131,9 @@ in vec4 vC;
 in vec3 vP;
 flat in int vStuff;
 layout( location = 0 ) out vec4 outColor;
-${WHAT}
+${what(stuff)}
 ${NOISE}
-${PANES}
+${glsl.panes}
 void main() {
   vec3 n = normalize( vN );
   vec2 q = vec2( dot( vP.xz, normalize( vec2( - n.z, n.x ) + 1e-5 ) ), vP.y );
@@ -246,7 +223,7 @@ void shineOn( Stuff_ s, vec3 n, vec3 l, vec3 c, float size, vec3 f0 ) {
 }
 `;
 
-export const LIGHT = /* glsl */ `
+export const light = ({ box, stuff, lamps, room, glsl }: Hall) => /* glsl */ `
 precision highp float;
 precision highp int;
 precision highp sampler3D;
@@ -260,7 +237,7 @@ uniform sampler2D tBase;
 uniform usampler2D tNor;
 uniform highp sampler2D tDepth;
 uniform mat4 uWorld;
-${BATH}
+${bath(box)}
 ${GRAIN}
 uniform sampler3D uSuns;
 uniform vec3 uSunAt;
@@ -273,10 +250,10 @@ uniform mat3 uLook;
 uniform vec3 uEye, uSun, uSunLight, uZenith, uHorizon;
 uniform float uLamps, uTime, uDay, uFrame, uWide, uRooms;
 uniform vec2 uPixels;
-${WHAT}
+${what(stuff)}
 ${NOISE}
 ${STAIN}
-${PANES}
+${glsl.panes}
 ${FROM_CORNER}
 const float PI = 3.14159265;
 
@@ -288,14 +265,14 @@ float away, wide, chance;
 vec3 stepX, stepY;
 float dice( float k ) { return fract( chance + k * 0.61803399 ); }
 
-vec3 cell( vec3 p ) { return ( p - ${vec(BOX.from)} ) / ${vec(BOX.size)}; }
+vec3 cell( vec3 p ) { return ( p - ${vec(box.from)} ) / ${vec(box.size)}; }
 struct Bath { vec3 light; vec3 dir; };
 /** light from the grid: how much passes, and the way most of it comes; of the lamps only what walls throw back */
 Bath bath( vec3 p ) {
   vec3 c = cell( p );
   vec3 a = bathed( c, 0.0 ).rgb, b = bathed( c, 1.0 ).rgb;
   vec3 d = bathed( c, 2.0 ).rgb * 2.0 - 1.0, e = bathed( c, 3.0 ).rgb * 2.0 - 1.0;
-  float deep = clamp( c.z, 0.5/${BOX.coarse[2]}.0, 1.0 - 0.5/${BOX.coarse[2]}.0 );
+  float deep = clamp( c.z, 0.5/${box.coarse[2]}.0, 1.0 - 0.5/${box.coarse[2]}.0 );
   vec4 s = mix( texture( uSuns, vec3( c.xy, ( deep + uSunAt.x ) / uSunAt.z ) ), texture( uSuns, vec3( c.xy, ( deep + uSunAt.y ) / uSunAt.z ) ), uSunMix );
   vec3 day = ( uZenith * 0.45 + uHorizon * 0.55 ) * uDay;
   vec3 A = a * day, B = b * uLamps, C = s.a * s.a / 16.0 * uSunLight * vec3( 1.0, 0.93, 0.80 );
@@ -334,22 +311,7 @@ vec3 sunlight( vec3 p, vec3 n, int taps ) {
   return tint / float( taps );
 }
 
-/** a mirror image of the room: windows in the aisle walls, lamps, stone */
-vec3 around( vec3 p, vec3 r, float rough ) {
-  Bath far = bath( p + r * ( 2.5 + 3.0 * dice( 4.0 ) ) );
-  vec3 c = fall( far, r ) * 0.55;
-  float side = r.z > 0.0 ? 1.0 : - 1.0;
-  float t = ( 0.8 + side * 16.9 - p.z ) / ( abs( r.z ) < 1e-3 ? 1e-3 * side : r.z );
-  if ( t > 0.0 && t < 60.0 ) {
-    vec3 h = p + r * t;
-    float soft = 0.15 + rough * t * 1.1;
-    float bay = abs( mod( h.x + 18.6, 4.9 ) - 2.45 );
-    float w = smoothstep( 1.25 + soft, 1.25 - min( soft, 1.2 ), bay ) * smoothstep( 6.0 - soft, 6.0 + soft, h.y ) * smoothstep( 18.0 + soft, 18.0 - soft, h.y );
-    w *= smoothstep( - 18.6, - 17.0, h.x ) * smoothstep( 60.0, 57.0, h.x );
-    c = mix( c, ( uZenith * 0.45 + uHorizon * 0.55 ) * uDay * 0.75, 0.6 * w * min( 1.0, 1.4 / soft ) );
-  }
-  return c;
-}
+${glsl.around}
 /** The room as it was seen from the nearest of some places in it, bent so that near walls stay where they are. Rows: places; columns: how blurred. */
 vec3 room( vec3 p, vec3 r, float rough ) {
   if ( uRooms < 0.5 ) return around( p, r, rough );
@@ -365,7 +327,7 @@ vec3 room( vec3 p, vec3 r, float rough ) {
   if ( dice( 5.0 ) * ( least + next ) > next ) best = second;
   vec3 c = texelFetch( uLights, ivec2( best, 4 ), 0 ).xyz;
   // where the ray leaves the part of the room round that place
-  vec3 lo = vec3( c.x - 9.0, 0.2, c.z - 6.0 ), hi = vec3( c.x + 9.0, 24.0, c.z + 6.0 );
+  vec3 lo = vec3( c.x - ${f(room.wide)}, ${f(room.low)}, c.z - ${f(room.deep)} ), hi = vec3( c.x + ${f(room.wide)}, ${f(room.high)}, c.z + ${f(room.deep)} );
   vec3 t = max( ( lo - p ) / r, ( hi - p ) / r );
   vec3 h = p + r * max( 0.0, min( t.x, min( t.y, t.z ) ) ) - c;
   float level = clamp( rough * 6.0, 0.0, 5.0 );
@@ -416,9 +378,9 @@ ${SHINE}
 void lamps( Stuff_ s, vec3 n, vec3 even, vec3 f0, float ao ) {
   vec3 g = cell( P );
   if ( any( lessThan( g, vec3( 0.0 ) ) ) || any( greaterThanEqual( g, vec3( 1.0 ) ) ) ) return;
-  ivec3 c = ivec3( g * vec3( ${LAMPS.cells.map(f).join(', ')} ) );
-  for ( int k = 0; k < ${LAMPS.most / 4}; k ++ ) {
-    uvec4 ids = texelFetch( uReach, ivec3( c.xy, c.z * ${LAMPS.most / 4} + k ), 0 );
+  ivec3 c = ivec3( g * vec3( ${lamps.map(f).join(', ')} ) );
+  for ( int k = 0; k < ${MOST / 4}; k ++ ) {
+    uvec4 ids = texelFetch( uReach, ivec3( c.xy, c.z * ${MOST / 4} + k ), 0 );
     for ( int e = 0; e < 4; e ++ ) {
       if ( ids[ e ] == 255u ) return;
       int id = int( ids[ e ] );
@@ -498,251 +460,9 @@ void main() {
   vec3 across = normalize( vec3( - even.z, 0.0, even.x ) + vec3( 1e-5, 0.0, 0.0 ) );
   vec2 q = vec2( dot( P, across ), P.y );
 
-  if ( stuff == GLASS || stuff == STAINED ) {
-    // the colours of a stained window are its picture
-    vec4 c = stuff == GLASS ? mosaic( q, wide, paint ) : vec4( 1.0 );
-    // bright sky above, houses below; the sun behind it makes the glass burn
-    vec3 out_ = - V;
-    vec3 sky = mix( uHorizon, uZenith, 0.25 + 0.5 * clamp( out_.y, 0.0, 1.0 ) ) * uDay;
-    sky *= mix( 0.45, 1.0, smoothstep( - 0.05, 0.16, out_.y + 0.05 * grit( P, 0.055 ).r ) );
-    float through = max( 0.0, dot( out_, uSun ) );
-    sky += uSunLight * ( 0.05 + 0.35 * pow( through, 6.0 ) + 1.5 * pow( through, 60.0 ) ) * max( 0.0, dot( - even, uSun ) );
-    // old panes are uneven, blown and full of streaks
-    vec4 w = grit( P, 1.9 ), w2 = grit( P * vec3( 1.0, 0.2, 1.0 ), 9.0 );
-    float ripple = 0.80 + 0.25 * w.r + 0.16 * w2.g;
-    vec3 glow = ( stuff == STAINED ? stain( paint ) : c.rgb * 0.52 ) * ripple * sky * c.w;
-    outColor = vec4( glow + fall( bath( P + even * 0.7 ), even ) * ( 0.03 + 0.04 * c.rgb ) + around( P, reflect( - V, normalize( even + 0.05 * back( w.ba - 0.5 ) ) ), 0.1 ) * 0.05, 1.0 );
-    return;
-  }
+${glsl.glass}
 
-  // broad stains and the soot of candles
-  vec4 cloud = grit( P, 0.055 ), patch_ = grit( P + 3.1, 0.31 );
-  float dirt = smoothstep( 0.35, 0.85, cloud.r + 0.35 * ( patch_.r - 0.5 ) );
-  float near_ = smoothstep( 6.0, 1.0, away );
-
-  // damp has run down for centuries and taken the dust along, in long fingers that begin and end softly
-  float finger = 0.0;
-  if ( ( stuff == BLOCK || stuff == PLAIN ) && ! scan ) {
-    vec2 qx = vec2( dot( stepX, across ), stepX.y ), qy = vec2( dot( stepY, across ), stepY.y ), a = vec2( 0.47, 0.021 ), b = vec2( 1.9, 0.052 ), c = vec2( 6.3, 0.17 );
-    finger = ( 0.50 * flatGrain( q * a, qx * a, qy * a ).r + 0.30 * flatGrain( q * b, qx * b, qy * b ).r + 0.20 * flatGrain( q * c, qx * c, qy * c ).r - 0.5 ) * smoothstep( 0.95, 0.5, abs( even.y ) );
-  }
-
-  if ( stuff == BLOCK ) {
-    Laid l = laid( q / 1.18 );
-    l.joint *= 1.18;
-    // stones from several quarries and seven centuries: grey, ochre, a few nearly brown
-    vec3 tone = mix( vec3( 0.93, 0.95, 0.97 ), vec3( 1.06, 0.99, 0.88 ), l.stone.y );
-    tone *= mix( 0.87, 1.10, l.stone.x ) * ( l.stone.z > 0.94 ? vec3( 0.84, 0.78, 0.70 ) : vec3( 1.0 ) );
-    s.base *= tone * ( 1.0 + 0.30 * ( patch_.r - 0.5 ) + 0.22 * ( grit( P + 9.0 * l.stone, 1.3 ).r - 0.5 ) );
-    // tooled by hand: strokes of the chisel slanting over each stone, another way on the next
-    float a = ( l.stone.z - 0.5 ) * 1.6 + 0.8, ca = cos( a ), sa = sin( a );
-    vec2 t = mat2( ca, sa, - sa, ca ) * q, tx = mat2( ca, sa, - sa, ca ) * vec2( dot( stepX, across ), stepX.y ), ty = mat2( ca, sa, - sa, ca ) * vec2( dot( stepY, across ), stepY.y );
-    vec2 k = vec2( 13.0, 1.6 );
-    vec4 strokes = flatGrain( t * k, tx * k, ty * k );
-    float tooled = 0.55 + 0.45 * l.stone.y;
-    vec2 sl = vec2( strokes.b - 0.5, 0.0 ) * 0.34 * tooled; sl = vec2( ca * sl.x, sa * sl.x );
-    s.slope += across * sl.x + vec3( 0.0, sl.y, 0.0 );
-    // edges a little rounded and chipped, the joint thin, filled with lime
-    float ragged = l.joint + 0.009 * ( grit( P, 4.0 ).r - 0.5 ) + 0.004 * ( grit( P, 17.0 ).g - 0.5 );
-    float soft = max( wide * 0.7, 0.0006 );
-    float gap = ( 1.0 - smoothstep( 0.0038 - soft, 0.0038 + soft, ragged ) ) * clamp( 0.0076 / soft, 0.0, 1.0 );
-    float brink = 1.0 - smoothstep( 0.0, 0.020, ragged );
-    vec2 e = - l.way * brink * ( 1.0 - gap ) * 0.62 * clamp( 0.02 / wide, 0.0, 1.0 );
-    s.slope += across * e.x + vec3( 0.0, e.y, 0.0 );
-    // each stone lies a little otherwise than the next
-    s.slope += ( across * ( l.stone.y - 0.5 ) + vec3( 0.0, l.stone.z - 0.5, 0.0 ) ) * 0.08;
-    // most joints have lost their lime
-    s.base = mix( s.base, mix( s.base * vec3( 0.46, 0.43, 0.39 ), vec3( 0.34, 0.31, 0.26 ), smoothstep( 0.55, 0.7, patch_.g ) ), gap * 0.72 );
-    s.base *= 1.0 - 0.10 * brink;
-    s.base *= mix( 1.0, 0.68, dirt * 0.75 );
-    s.base *= mix( vec3( 1.0 ), vec3( 0.66, 0.61, 0.54 ), smoothstep( 0.03, 0.19, finger ) * 0.62 ) * ( 1.0 + 0.16 * smoothstep( - 0.02, - 0.2, finger ) );
-    // where the skin of a stone has come off
-    float scaled = smoothstep( 0.60, 0.68, grit( P + 5.7, 0.73 ).r * 0.6 + patch_.g * 0.4 );
-    s.base *= 1.0 + 0.15 * scaled;
-    s.rough = 0.90 - 0.10 * l.stone.z;
-    endless( s, 0.28, 0.40, 0.5 );
-  } else if ( stuff == PLAIN ) {
-    s.base *= 1.0 + 0.42 * ( cloud.r - 0.5 ) + 0.28 * ( patch_.r - 0.5 );
-    s.base = mix( s.base, s.base * vec3( 1.09, 0.99, 0.84 ), smoothstep( 0.4, 0.7, cloud.g ) );
-    if ( ! scan ) {
-      // piers and shafts are put together of drums
-      float r = floor( q.y / 0.83 );
-      if ( q.y < r * 0.83 + 0.2 * hash( vec2( r, 9.0 ) ) ) r -= 1.0;
-      float y0 = r * 0.83 + 0.2 * hash( vec2( r, 9.0 ) ), y1 = ( r + 1.0 ) * 0.83 + 0.2 * hash( vec2( r + 1.0, 9.0 ) );
-      float j = min( q.y - y0, y1 - q.y ) + 0.003 * ( grit( P, 11.0 ).r - 0.5 ), soft = max( wide * 0.7, 0.0005 );
-      vec3 b = hash3( vec2( r, floor( ( P.x + P.z ) * 0.9 ) ) );
-      s.base *= mix( vec3( 0.95, 0.97, 1.0 ), vec3( 1.05, 1.0, 0.93 ), b.y ) * ( 0.90 + 0.20 * hash( vec2( r, 21.0 ) ) ) * mix( 0.95, 1.05, b.x );
-      s.base *= mix( vec3( 1.0 ), vec3( 0.68, 0.63, 0.56 ), smoothstep( 0.05, 0.22, finger ) * 0.24 );
-      s.base *= 1.0 - 0.45 * ( 1.0 - smoothstep( 0.0024 - soft, 0.0024 + soft, j ) ) * clamp( 0.0048 / soft, 0.0, 1.0 ) * step( abs( even.y ), 0.6 );
-    }
-    s.base *= mix( 1.0, 0.70, dirt * 0.7 );
-    endless( s, 0.24, 0.36, scan ? 3.0 : 0.5 );
-    s.rough = 0.86;
-  } else if ( stuff == PLASTER ) {
-    s.base *= 1.0 + 0.20 * ( patch_.r - 0.5 ) + 0.10 * ( cloud.r - 0.5 );
-    // fine cracks and the damp of centuries
-    float crack = abs( grit( P + 1.3 * vec3( patch_.r ), 0.42 ).r - 0.5 );
-    s.base *= 1.0 - 0.30 * ( 1.0 - smoothstep( 0.0, 0.006 + wide * 1.5, crack ) ) * smoothstep( 0.5, 0.65, cloud.g ) * clamp( 0.01 / wide, 0.0, 1.0 );
-    s.base = mix( s.base, s.base * vec3( 0.78, 0.74, 0.68 ), dirt * 0.6 );
-    s.rough = 0.95;
-    endless( s, 0.16, 0.16, 2.0 );
-  } else if ( stuff == MARBLE || stuff == RED ) {
-    float dark = dot( paint, vec3( 0.4, 0.5, 0.1 ) );
-    vec4 a1 = grit( P + 1.0, 1.1 ), a2 = grit( P + 5.0, 3.7 ), a3 = grit( P + 2.0, 11.0 );
-    // the stone was folded and crushed: every line in it bends at all sizes at once
-    vec3 bent_ = 0.34 * ( a1.rgb - 0.5 ) + 0.11 * ( a2.rgb - 0.5 ) + 0.035 * ( a3.rgb - 0.5 );
-    float some = smoothstep( 0.36, 0.66, grit( P + 9.0, 0.37 ).r );
-    if ( paint.r > paint.b * 1.45 && dark < 0.3 ) {
-      // limestone of Adnet: pale and red lumps, large and small, in seams of dark clay that come and go
-      vec2 b = onto( P ) * 11.0 + 9.0 * bent_.xy;
-      vec3 k = nodules( b ), k2 = nodules( onto( P ) * 29.0 + 21.0 * bent_.yz + 4.0 );
-      float far = clamp( wide * 40.0, 0.0, 1.0 ), rag = 0.30 * ( a3.r - 0.5 ) + 0.16 * ( a2.r - 0.5 );
-      float body = smoothstep( 0.02, 0.42, k.x + rag ), pale = smoothstep( 0.42, 1.0, k.y ) * body;
-      vec3 light = min( paint * vec3( 1.30, 1.72, 1.85 ) + vec3( 0.040, 0.036, 0.033 ), vec3( 0.52, 0.44, 0.39 ) );
-      s.base = mix( paint * vec3( 0.74, 0.72, 0.72 ), light, 0.72 * pale );
-      s.base = mix( s.base, mix( paint * 0.62, light, k2.y ), 0.42 * smoothstep( 0.05, 0.3, k2.x + rag ) * smoothstep( 0.4, 0.8, k.z ) );
-      s.base *= 0.74 + 0.26 * a1.g + 0.22 * a2.g + 0.14 * a3.g;
-      float seam = ( 1.0 - smoothstep( 0.0, 0.05 + 0.22 * a1.r * k.z, k.x + 0.8 * rag ) ) * smoothstep( 0.32, 0.62, a1.b + 0.3 * ( k.z - 0.5 ) );
-      s.base = mix( s.base, paint * vec3( 0.40, 0.30, 0.29 ), seam * 0.8 * ( 1.0 - 0.5 * far ) );
-      // threads of white spar, some as wide as a finger
-      vec3 w = P + 0.7 * bent_;
-      float thread = abs( 0.70 * grit( w, 0.31 ).r + 0.22 * grit( w + 3.0, 1.3 ).r + 0.08 * a3.g - 0.5 );
-      s.base = mix( s.base, vec3( 0.46, 0.39, 0.33 ), exp( - thread / ( 0.0012 + 0.011 * some * some + 0.4 * wide ) ) * 0.75 * some );
-    } else {
-      vec3 w = P + bent_, v = P * 1.0 + 1.6 * bent_ + 7.0;
-      float bold = abs( 0.66 * grit( w, 0.42 ).r + 0.24 * grit( w + 3.0, 1.5 ).r + 0.10 * a3.r - 0.5 ) * 2.0;
-      float fine = abs( 0.62 * grit( v, 1.15 ).r + 0.26 * grit( v + 3.0, 3.9 ).r + 0.12 * a3.g - 0.5 ) * 2.0;
-      bool black = dark < 0.03;
-      s.base *= 0.56 + 0.40 * grit( P + 0.5 * bent_, 0.72 ).r + 0.26 * a1.g + 0.20 * a2.g + 0.12 * a3.g;
-      vec3 spar = black ? vec3( 0.24, 0.225, 0.20 ) : paint * 1.45 + 0.08, shade = black ? paint * 0.5 : paint * vec3( 0.46, 0.42, 0.40 );
-      // smoke beside the veins
-      s.base = mix( s.base, shade, 0.45 * exp( - fine / 0.16 ) * a1.r );
-      s.base = mix( s.base, shade, 0.65 * exp( - fine / ( 0.012 + 0.5 * wide ) ) * smoothstep( 0.35, 0.65, a1.b ) );
-      s.base = mix( s.base, spar, ( black ? 0.06 : 0.16 ) * exp( - bold / 0.13 ) );
-      s.base = mix( s.base, spar, ( black ? 0.7 : 0.6 ) * exp( - bold / ( 0.004 + 0.04 * some * some + 0.6 * wide ) ) * ( 0.25 + 0.75 * some ) );
-    }
-    s.rough = 0.13 + 0.16 * patch_.g + 0.10 * smoothstep( 0.55, 0.8, cloud.g );
-    s.polish = 0.05;
-    // hands and dusters have left hair-fine scratches
-    s.slope += back( rough_( P, 1.7 ).yz ) * 0.012;
-    endless( s, 0.012, 0.05, 8.0 );
-  } else if ( stuff == GILT || stuff == BRASS || stuff == SILVER || stuff == LEAF ) {
-    s.metal = 1.0;
-    vec4 g = grit( P, 1.9 ), hammer = rough_( P, 6.0 );
-    s.rough = ( stuff == GILT ? 0.30 : stuff == LEAF ? 0.36 : 0.20 ) + 0.22 * ( g.r - 0.5 ) + 0.12 * ( patch_.g - 0.5 );
-    s.base *= 0.92 + 0.3 * ( patch_.r - 0.5 );
-    if ( stuff == GILT || stuff == LEAF ) {
-      // gold leaf on red clay, worn through on the ridges, cracked with the chalk under it
-      float worn = smoothstep( 0.80, 0.93, g.r + 0.25 * ( patch_.r - 0.5 ) + 0.5 * crest.x );
-      s.base = mix( s.base, vec3( 0.20, 0.062, 0.032 ), worn * 0.75 );
-      s.metal = 1.0 - 0.8 * worn;
-      s.rough = mix( s.rough, 0.7, worn );
-      s.slope += back( hammer.yz ) * 0.10;
-      float craze = abs( grit( P, 3.3 ).r - 0.5 );
-      s.base *= 1.0 - 0.35 * ( 1.0 - smoothstep( 0.0, 0.008 + 2.0 * wide, craze ) ) * near_;
-    } else {
-      // tarnish where nobody rubs
-      float dull = smoothstep( 0.45, 0.75, cloud.r + 0.4 * ( g.r - 0.5 ) );
-      s.base = mix( s.base, s.base * vec3( 0.52, 0.42, 0.32 ), dull * 0.55 );
-      s.rough += 0.22 * dull;
-      s.slope += back( hammer.yz ) * 0.03;
-    }
-    endless( s, 0.05, 0.12, 6.0 );
-  } else if ( stuff == WOOD ) {
-    vec3 a = abs( even );
-    // fibres run up, on what lies flat along the longer way
-    bool lying = a.y > max( a.x, a.z );
-    vec2 along = lying ? vec2( P.x, P.z ) : q, dx = lying ? stepX.xz : vec2( dot( stepX, across ), stepX.y ), dy = lying ? stepY.xz : vec2( dot( stepY, across ), stepY.y );
-    along.x += 0.02 * ( grit( P, 0.9 ).r - 0.5 );
-    vec2 k1 = vec2( 5.0, 0.23 ), k2 = vec2( 19.0, 0.35 ), k3 = vec2( 70.0, 2.2 );
-    vec4 ring = flatGrain( along * k1, dx * k1, dy * k1 ), line = flatGrain( along * k2, dx * k2, dy * k2 ), pore = flatGrain( along * k3, dx * k3, dy * k3 );
-    s.base *= 0.62 + 0.50 * ring.r + 0.34 * ( line.r - 0.5 ) + 0.40 * ( pore.g - 0.5 );
-    s.base = mix( s.base, s.base * vec3( 1.25, 1.02, 0.78 ), smoothstep( 0.5, 0.8, ring.g ) );
-    s.slope += ( lying ? vec3( 1.0, 0.0, 0.0 ) : across ) * ( ( line.b - 0.5 ) * 0.10 + ( pore.b - 0.5 ) * 0.16 );
-    // wax and three hundred years of sleeves
-    s.rough = 0.36 + 0.20 * line.g + 0.18 * patch_.r - 0.08 * near_ * pore.r;
-    endless( s, 0.03, 0.12, 10.0 );
-  } else if ( stuff == IRON ) {
-    s.metal = 0.75;
-    vec4 g = grit( P, 2.9 );
-    s.rough = 0.44 + 0.3 * g.r;
-    s.base *= 0.7 + 0.5 * g.r;
-    s.base = mix( s.base, vec3( 0.10, 0.045, 0.022 ), 0.5 * smoothstep( 0.62, 0.78, g.r + 0.3 * ( patch_.r - 0.5 ) ) );
-    s.slope += back( rough_( P, 9.0 ).yz ) * 0.14;
-  } else if ( stuff == CLOTH ) {
-    // warp and weft
-    vec2 u = onto( P ) * 900.0;
-    float seen = clamp( 0.0005 / max( wide, 1e-6 ) - 0.4, 0.0, 1.0 );
-    float weave = ( sin( u.x ) * sin( u.y ) ) * seen;
-    s.base *= 0.88 + 0.24 * patch_.g + 0.16 * weave;
-    s.slope += back( vec2( cos( u.x ) * sin( u.y ), sin( u.x ) * cos( u.y ) ) ) * 0.22 * seen;
-    s.rough = 1.0;
-    s.sheen = 0.35;
-    endless( s, 0.10, 0.12, 8.0 );
-  } else if ( stuff == PAINT || stuff == SCRIPT ) {
-    s.rough = stuff == PAINT ? 0.26 + 0.12 * patch_.r : 0.5;
-    if ( stuff == PAINT ) {
-      // canvas under old varnish, crackled
-      vec2 u = q * 2400.0; float seen = clamp( 0.00025 / max( wide, 1e-6 ) - 0.3, 0.0, 1.0 );
-      s.slope += ( across * cos( u.x ) * sin( u.y ) + vec3( 0.0, sin( u.x ) * cos( u.y ), 0.0 ) ) * 0.12 * seen + ( across * ( grit( P, 2.3 ).b - 0.5 ) + vec3( 0.0, grit( P, 2.3 ).a - 0.5, 0.0 ) ) * 0.05;
-      vec3 k = nodules( q * 60.0 + 1.5 * vec2( grit( P, 3.0 ).r, grit( P + 2.0, 3.0 ).r ) );
-      s.base *= 1.0 - 0.45 * ( 1.0 - smoothstep( 0.0, 0.05 + 60.0 * wide, k.x ) ) * clamp( 0.0012 / wide, 0.0, 1.0 );
-    } else endless( s, 0.05, 0.10, 6.0 );
-  } else if ( stuff == FLOOR ) {
-    // squares of 46 cm laid on their corners
-    float side = 0.46;
-    mat2 t45 = mat2( 0.70711, 0.70711, - 0.70711, 0.70711 );
-    vec2 d = t45 * vec2( P.x, P.z - 0.8 ) / side, dx = stepX.xz, dy = stepY.xz;
-    vec2 i = floor( d ), u = d - i;
-    float even_ = mod( i.x + i.y, 2.0 );
-    vec3 k = hash3( i + 400.0 );
-    vec2 e2 = min( u, 1.0 - u ) * side;
-    vec2 o = k.xy * 5.0;
-    #define ON( s_, o_ ) flatGrain( P.xz * s_ + o_, dx * s_, dy * s_ )
-    vec4 m1 = ON( 0.9, o ), m2 = ON( 3.3, o.yx ), m3 = ON( 11.0, o ), walk = ON( 0.045, 0.0 );
-    vec3 red = mix( vec3( 0.150, 0.070, 0.050 ), vec3( 0.235, 0.118, 0.086 ), k.z );
-    // chance has cut the slabs from different beds: some full of pale lumps, some plain
-    float lumps = smoothstep( 0.52, 0.70, m2.r + 0.10 * ( m1.g - 0.5 ) );
-    red = mix( red, red * 1.7 + 0.045, lumps * mix( 0.25, 0.75, k.x ) );
-    red *= 0.72 + 0.42 * m1.r + 0.22 * m3.r;
-    red = mix( red, red * 0.45, ( 1.0 - smoothstep( 0.0, 0.03, abs( m2.g - 0.5 ) ) ) * 0.5 * smoothstep( 0.02, 0.004, wide ) );
-    vec3 white = mix( vec3( 0.36, 0.335, 0.285 ), vec3( 0.50, 0.475, 0.415 ), k.z );
-    white *= 0.78 + 0.32 * m1.r + 0.14 * m3.r;
-    float vein = abs( ON( 0.55, o + 0.2 * m1.rg ).r - 0.5 );
-    white = mix( white, white * vec3( 0.58, 0.55, 0.52 ), ( 1.0 - smoothstep( 0.0, 0.018, vein ) ) * 0.6 );
-    if ( paint.r < 0.5 ) { red = vec3( 0.022, 0.021, 0.022 ) * ( 0.7 + m1.r ) + 0.12 * ( 1.0 - smoothstep( 0.0, 0.02, vein ) ); white = mix( vec3( 0.55, 0.52, 0.47 ), vec3( 0.68, 0.65, 0.60 ), k.z ) * ( 0.84 + 0.3 * m1.r ); }
-    float far = clamp( ( wide - 0.10 ) * 3.0, 0.0, 1.0 );
-    s.base = mix( even_ < 0.5 ? red : white, 0.5 * ( red + white ), far );
-    // worn by feet: dull ways between the pews, polished hollows, edges chipped
-    float worn = smoothstep( 0.35, 0.7, walk.r + 0.25 * ( m1.r - 0.5 ) );
-    s.base = mix( s.base, s.base * vec3( 0.76, 0.73, 0.69 ), 0.6 * worn );
-    float j = min( e2.x, e2.y ) + 0.0035 * ( m3.r - 0.5 ) - 0.004 * smoothstep( 0.72, 0.8, m2.r );
-    float soft = max( wide * 0.75, 0.0004 );
-    float gap = ( 1.0 - smoothstep( 0.0013 - soft, 0.0013 + soft, j ) ) * clamp( 0.0026 / soft, 0.0, 1.0 );
-    s.base = mix( s.base, vec3( 0.045, 0.038, 0.031 ), gap * 0.9 );
-    s.rough = mix( 0.12, 0.30, worn ) + 0.12 * m2.g + 0.08 * ( m3.g - 0.5 ) + 0.4 * gap;
-    vec2 lean = ( k.xy - 0.5 ) * 0.007 + ( ON( 0.4, 0.0 ).ba - 0.5 ) * 0.012 + ( m2.ba - 0.5 ) * 0.010 * worn;
-    // every slab sinks a little toward its edge
-    vec2 rim = ( smoothstep( 0.012, 0.0, u * side ) - smoothstep( 0.012, 0.0, ( 1.0 - u ) * side ) ) * 0.10 * clamp( 0.006 / wide, 0.0, 1.0 );
-    lean += rim * t45;
-    s.slope += vec3( lean.x, 0.0, lean.y );
-    s.under = 1.0;
-    endless( s, 0.010 + 0.02 * worn, 0.07, 6.0 );
-  } else if ( stuff == WAX ) {
-    s.rough = 0.38 + 0.2 * patch_.g;
-    s.wax = 1.0;
-    // the flame shines through the upper end
-    s.glow = vec3( 1.0, 0.50, 0.17 ) * smoothstep( 0.70, 0.95, paint.g ) * 1.5 * uLamps;
-    s.slope += back( rough_( P, 4.0 ).yz ) * 0.10;
-  } else if ( stuff == SKIN ) {
-    // stucco, alabaster and white marble
-    s.rough = 0.50 + 0.14 * ( patch_.g - 0.5 ) - 0.10 * smoothstep( 0.0, 0.5, crest.x );
-    s.wax = 0.12;
-    s.base *= 0.90 + 0.18 * cloud.r + 0.10 * ( patch_.r - 0.5 );
-    float vein = abs( grit( P + 0.4 * vec3( patch_.r ), 0.5 ).r - 0.5 );
-    s.base *= 1.0 - 0.12 * ( 1.0 - smoothstep( 0.0, 0.03, vein ) );
-    endless( s, 0.075, 0.10, 4.0 );
-  } else if ( stuff == LAMP ) s.glow = paint * vec3( 6.0, 4.5, 2.9 ) * 0.5 * uLamps;
+${glsl.surfaces}
 
   float ao = 1.0;
   vec3 bent = even;
@@ -777,11 +497,11 @@ void main() {
     ao = min( ao, mix( 1.0, open_ * 1.05, 0.9 ) );
   }
   // what lies level gathers dust, what one can reach has darkened
-  float level = smoothstep( 0.55, 0.95, even.y ) * smoothstep( 1.4, 2.6, P.y ) * step( 0.5, float( stuff != FLOOR ) );
+  float level = smoothstep( 0.55, 0.95, even.y ) * smoothstep( 1.4, 2.6, ${glsl.high} ) * step( 0.5, float( stuff != FLOOR ) );
   s.base = mix( s.base, vec3( 0.25, 0.225, 0.19 ), 0.45 * level * ( 1.0 - 0.6 * s.metal ) );
   s.metal *= 1.0 - 0.4 * level;
   s.rough = mix( s.rough, 0.95, 0.5 * level );
-  if ( stuff == BLOCK || stuff == PLAIN ) s.base *= mix( 0.70, 1.0, smoothstep( 0.3, 2.6, P.y + 0.8 * patch_.r ) );
+  if ( stuff == BLOCK || stuff == PLAIN ) s.base *= mix( 0.70, 1.0, smoothstep( 0.3, 2.6, ${glsl.high} + 0.8 * patch_.r ) );
   s.base *= mix( vec3( 1.0 ), vec3( 0.74, 0.67, 0.58 ), ( 1.0 - smoothstep( 0.25, 0.75, ao ) ) * ( 1.0 - s.metal ) );
   s.rough = clamp( s.rough, 0.045, 1.0 );
 

@@ -13,10 +13,11 @@ import * as THREE from 'three';
 import { stands } from '../src/geometry/dom/statues';
 import { type Triangles, triangles } from './shape';
 import { type Figure, type Light, STUFF } from '../src/geometry/dom/insideKit';
-import { BOX } from '../src/render/naveShader';
+import { DOM } from '../src/geometry/dom/hall';
 import { sunAt } from '../src/render/sky';
 
 type Grid = readonly number[];
+const BOX = DOM.box;
 const shared = (n: number) => new Float32Array(new SharedArrayBuffer(n * 4));
 
 interface Scene { tri: Float32Array; nor: Float32Array; col: Float32Array; /** 1: glass */ open: Uint8Array; box: Float32Array; kid: Int32Array; order: Int32Array; lights: Light[] }

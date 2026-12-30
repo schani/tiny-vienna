@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { AXIS } from '../heroes/domRoof';
 import type { Tint, V2 } from '../heroes/churchKit';
 import { FLOOR, InKit } from './insideKit';
+import type { Leaves } from '../../render/indoors';
 import { DOOR_TOP } from './shell';
 
 /** The two leaves of the Riesentor, oak with a glazed upper part. They stay shut until the church behind them can be entered. */
@@ -46,7 +47,7 @@ export function leaves(k: InKit, a: number): void {
 }
 
 /** The same for the map and for who stands outside, lit like the city. */
-export class Doors {
+export class Doors implements Leaves {
   readonly group = new THREE.Group();
   private readonly wings: THREE.Object3D[] = [];
   private readonly dark: THREE.Mesh;

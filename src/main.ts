@@ -11,6 +11,7 @@ import { meter } from './render/meter';
 import { clearAround, Loading } from './poster';
 import { Walk } from './walk';
 import { Facade } from './render/facade';
+import { cathedralPlace } from './geometry/dom/place';
 import { Indoors } from './render/indoors';
 import { Satellite } from './satellite';
 import { ontoMap, OUTLINE_BOX } from './outline';
@@ -355,7 +356,7 @@ async function init() {
   const cathedral = new THREE.Matrix4().makeRotationY(THREE.MathUtils.degToRad(-35)).setPosition(219.82, 0, -275.37);
   const threshold = new THREE.Vector3(-34.5, 0, 0.8).applyMatrix4(cathedral);
   cathedral.elements[13] = groundHeight(threshold.x, threshold.z);
-  const indoors = new Indoors(renderer, cathedral, () => pipeline.sceneTarget, () => pipeline.grid);
+  const indoors = new Indoors(renderer, [cathedralPlace(cathedral)], () => pipeline.sceneTarget, () => pipeline.grid);
   // the walls stand as high as on the map; the floor within lies lower, level with the pavement at the west door
   const walls = cathedral.clone();
   walls.elements[13] = buildingBase(allBuildings.findIndex((b) => b.name.startsWith('Stephansdom')));
@@ -842,7 +843,7 @@ async function init() {
 
   // on foot through the streets
   const walk = new Walk(canvas, living.grid, (x, z, on) => {
-    const floor = indoors.floor(x, z);
+    const floor = indoors.floor(x, walk.at.y, z);
     if (floor !== null) return floor;
     const low = belowFloor(x, z, walk.at.y);
     if (low !== null) return low;
@@ -1138,7 +1139,7 @@ async function init() {
     air.density = clear;
     G.gMist.value.x = over;
     minimap.draw(at.x, at.z, azimuth, walk.dash, dt, living.movers);
-    if (frameCount % 15 === 0) streetSign.textContent = indoors.holds(camera.position) ? 'Stephansdom' : streetName(at.x, at.z);
+    if (frameCount % 15 === 0) streetSign.textContent = indoors.title(camera.position) ?? streetName(at.x, at.z);
   };
   /** by night both views are taken with the lens open wider */
   const dark = () => 1 + 0.35 * atmosphere.look.night;

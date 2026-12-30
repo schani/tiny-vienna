@@ -1,7 +1,9 @@
-import { BATH, BOX, GRAIN, NOISE, WHOLE } from './naveShader';
+import type { Hall } from './hall';
+import { bath, GRAIN, NOISE, WHOLE } from './naveShader';
 
-/** Passages over the whole picture of the cathedral's inside, and what floats in its air; see nave.ts. */
+/** Passages over the whole picture of the inside of a hall, and what floats in its air; see nave.ts. */
 
+const vec = (v: readonly number[]) => v.map((x) => x.toFixed(1)).join(', ');
 const HEAD = 'precision highp float;\nprecision highp int;\n';
 export const WHOLE_VERTEX = HEAD + WHOLE;
 const UNFOLD = `vec3 unfold( vec2 o ) { vec3 v = vec3( o, 1.0 - abs( o.x ) - abs( o.y ) ); if ( v.z < 0.0 ) v.xy = ( 1.0 - abs( v.yx ) ) * vec2( v.x < 0.0 ? - 1.0 : 1.0, v.y < 0.0 ? - 1.0 : 1.0 ); return normalize( v ); }`;
@@ -83,7 +85,7 @@ void main() {
   outColor = sum / w;
 }`;
 /** light that dust throws toward the eye along each sight line, and a little of what shines */
-export const DUST = /* glsl */ `${HEAD}precision highp sampler3D;
+export const dust = ({ box, air }: Hall) => /* glsl */ `${HEAD}precision highp sampler3D;
 precision highp sampler2DShadow;
 in vec2 vAt;
 out vec4 outColor;
@@ -91,16 +93,16 @@ uniform highp sampler2D tDepth;
 uniform mat4 uWorld, uShadeAt;
 uniform sampler2DShadow uShade;
 uniform sampler2D uGlow;
-${BATH}
+${bath(box)}
 ${GRAIN}
 uniform vec3 uEye, uSun, uSunLight, uDaylight;
 uniform float uTime, uFrame, uLamps;
-vec3 inside( vec3 p ) { return step( vec3( - 30.6, 0.2, - 31.0 ), p ) * step( p, vec3( 72.2, 28.0, 33.0 ) ); }
+vec3 inside( vec3 p ) { return step( vec3( ${vec(air.from)} ), p ) * step( p, vec3( ${vec(air.to)} ) ); }
 void main() {
   float d = textureLod( tDepth, vAt, 0.0 ).r;
   vec4 h = uWorld * vec4( vec3( vAt, d ) * 2.0 - 1.0, 1.0 );
   vec3 way = h.xyz / h.w - uEye;
-  float len = min( length( way ), 75.0 );
+  float len = min( length( way ), ${air.long.toFixed(1)} );
   way = normalize( way );
   float shift = fract( 52.9829189 * fract( dot( gl_FragCoord.xy + 5.588238 * uFrame, vec2( 0.06711056, 0.00583715 ) ) ) );
   const int N = 32;
@@ -121,7 +123,7 @@ void main() {
   sum *= uSunLight * phase * 0.0001;
   // haze of the room itself
   for ( int i = 0; i < 3; i ++ ) {
-    vec3 p = ( uEye + way * len * ( float( i ) + shift ) / 3.0 - vec3( ${BOX.from.map((v) => v.toFixed(1)).join(', ')} ) ) / vec3( ${BOX.size.map((v) => v.toFixed(1)).join(', ')} );
+    vec3 p = ( uEye + way * len * ( float( i ) + shift ) / 3.0 - vec3( ${vec(box.from)} ) ) / vec3( ${vec(box.size)} );
     sum += ( bathed( p, 0.0 ).rgb * uDaylight * 0.00005 + bathed( p, 1.0 ).rgb * uLamps * 0.0003 ) * len / 3.0;
   }
   outColor = vec4( sum, length( h.xyz / h.w - uEye ) );
@@ -337,7 +339,7 @@ void main() {
   outColor = vec4( c * uBright * ( 1.0 + 0.12 * vLife.x ) * before( vZ, 0.02 ), 0.0 );
 }`;
 /** Dust that drifts by and lights up where the sun or a lamp catches it. */
-export const MOTE_VERTEX = /* glsl */ `${HEAD}precision highp sampler3D;
+export const moteVertex = ({ box, air }: Hall) => /* glsl */ `${HEAD}precision highp sampler3D;
 precision highp sampler2DShadow;
 in vec3 position;
 in vec4 aMote;
@@ -347,7 +349,7 @@ uniform float uTime, uLamps, uFar;
 uniform vec2 uPixels;
 uniform sampler2DShadow uShade;
 uniform sampler2D uGlow;
-${BATH}
+${bath(box)}
 out vec2 vAt;
 out vec3 vC;
 out float vZ;
@@ -361,11 +363,11 @@ void main() {
   vec3 g = textureLod( uGlow, s.xy, 0.0 ).rgb;
   vec3 look = at - uEye; float d = length( look );
   float phase = 0.35 + 1.6 * pow( max( 0.0, 0.5 + 0.5 * dot( look / d, uSun ) ), 4.0 );
-  vec3 l = bathed( ( at - vec3( ${BOX.from.map((n) => n.toFixed(1)).join(', ')} ) ) / vec3( ${BOX.size.map((n) => n.toFixed(1)).join(', ')} ), 1.0 ).rgb * uLamps;
+  vec3 l = bathed( ( at - vec3( ${vec(box.from)} ) ) / vec3( ${vec(box.size)} ), 1.0 ).rgb * uLamps;
   vec4 c = uClip * vec4( at, 1.0 );
   // smaller than a pixel it is only fainter
   float size = 0.0011 * ( 0.5 + aMote.w ), px = size / max( c.w, 0.05 ) * uFar * uPixels.y, big = max( px, 0.9 );
-  vC = ( g * g * v * uSunLight * phase * 0.35 + l * 0.7 ) * min( 1.0, px * px / ( big * big ) ) * smoothstep( 4.4, 3.0, d ) * smoothstep( 0.25, 0.6, d ) * step( at.y, 27.0 );
+  vC = ( g * g * v * uSunLight * phase * 0.35 + l * 0.7 ) * min( 1.0, px * px / ( big * big ) ) * smoothstep( 4.4, 3.0, d ) * smoothstep( 0.25, 0.6, d ) * step( at.y, ${air.top.toFixed(1)} );
   // turning, it glints
   vC *= 0.6 + 0.8 * pow( 0.5 + 0.5 * sin( t * ( 1.0 + 3.0 * aMote.w ) ), 4.0 );
   vAt = position.xy;
