@@ -93,8 +93,8 @@ const no12B = base([{ ...GT, top: Y12(6.35), a: 0, b: HT, holes: BT.map((a) => h
   for (const [x, w] of BT) archPane(q, x, w, w > 1.2 ? 5.1 : 4.6, W.dark, '#454d4e', { kick: 0.35, post: w > 1.2, band: '#1f2122' }); axis(q, '12', Y12, ZT); corner(q, T, HT, -1, spans(Y12, 1)); corner(q, T, 0, 1, spans(Y12, 2), 0.72, 0.5); corner(q, T, 16.05, -1, spans(Y12, 2), 0.72, 0.5); for (const u of [15.75, HT - 1.35]) niche(q, u, Y12);
   q.box('#1d1f20', 18.35, 19.3, 3.35, 4.05, 0.02, 0.12); letters(q, '#dddedb', 'vitra.', 18.82, 3.68, 0.28, 0.122, 0.8, 0, false); for (const u of [4.4, 7.8, 10.6, 14.6, 19.6]) lampOf(q, u, 5.75); bluePlate(q, 20.6, 5.2, 0.03, 'Hohenstaufengasse', '17', 1.2);
 });
-const N8: FrontPlan = { house: 'context-1582', photos: ['commons:Schottenring 8, Vienna 01.jpg'], shop: -1, open: true, top: 24.19, wall: W.wall, trim: T, rough: W.wall, sashes: W.sash, lines: [{ edges: [0], at: share(X8, L8) }, { edges: [1], at: [] }, { edges: [2], at: share(Z8, H8) }], rows: upper(Y8, 24.19), members: [...placed(S, [['No8A', 0], ['No8K', 1], ['No8B', 2]]), ...ledges(Y8, 24.19)] };
-const N12: FrontPlan = { house: 'context-1526', photos: ['commons:Schottenring 12, Vienna 01.jpg'], shop: -1, open: true, top: 25.82, wall: W.wall, trim: T, rough: W.wall, sashes: W.sash, lines: [{ edges: [5], at: share(ZT, HT) }, { edges: [6], at: [] }, { edges: [0], at: share(XT, LT) }], rows: upper(Y12, 25.82), members: [...placed(S, [['No12B', 0], ['No12K', 1], ['No12A', 2]]), ...ledges(Y12, 25.82)] };
+const N8: FrontPlan = { house: 'context-1582', photos: ['commons:Schottenring 8.jpg'], shop: -1, open: true, top: 24.19, wall: W.wall, trim: T, rough: W.wall, sashes: W.sash, lines: [{ edges: [0], at: share(X8, L8) }, { edges: [1], at: [] }, { edges: [2], at: share(Z8, H8) }], rows: upper(Y8, 24.19), members: [...placed(S, [['No8A', 0], ['No8K', 1], ['No8B', 2]]), ...ledges(Y8, 24.19)] };
+const N12: FrontPlan = { house: 'context-1526', photos: ['commons:Schottenring 12.jpg'], shop: -1, open: true, top: 25.82, wall: W.wall, trim: T, rough: W.wall, sashes: W.sash, lines: [{ edges: [5], at: share(ZT, HT) }, { edges: [6], at: [] }, { edges: [0], at: share(XT, LT) }], rows: upper(Y12, 25.82), members: [...placed(S, [['No12B', 0], ['No12K', 1], ['No12A', 2]]), ...ledges(Y12, 25.82)] };
 
 // ---------------------------------------------------------------- no. 10
 
@@ -139,7 +139,7 @@ const no10 = base([{ wall: C.wall, trim: U, rough: C.rough, course: 0.42, len: 1
   bluePlate(q, L10 - 0.75, 4.7, 0.06, 'Schottenring', '10');
 });
 const N10: FrontPlan = {
-  house: 'context-1599', photos: ['commons:Schottenring 10, Vienna 01.jpg'], shop: -1, open: true, top: 25.17, wall: C.wall, trim: U, rough: C.rough, sashes: C.sash, lines: [{ edges: [0], at: share(X10, L10) }],
+  house: 'context-1599', photos: ['commons:Schottenring 10.jpg'], shop: -1, open: true, top: 25.17, wall: C.wall, trim: U, rough: C.rough, sashes: C.sash, lines: [{ edges: [0], at: share(X10, L10) }],
   rows: [none, { y: [5.75, 9.4], lo: 6.36, hi: 8.31, w: 1.06, face: 'rough', course: 0.4, len: 1.0, deep: 0.05, frame: 0, sill: false, sash: [2, 0], bays: { '3': { w: 2.07, sash: [4, 0] } } }, { y: [9.4, 14.26], lo: 10.6, hi: 13.03, w: 1.13, face: 'joints', course: 0.41, len: 9, frame: 0, sill: false, sash: [2, 1] }, { y: [14.26, 19.6], lo: 15.32, hi: 17.47, w: 1.05, face: 'joints', course: 0.41, len: 9, frame: 0, sill: false, sash: [2, 1] }, { y: [19.6, 25.17], lo: 19.98, hi: 21.86, w: 0.98, face: 'joints', course: 0.41, len: 9, frame: 0, sill: false, sash: [2, 1] }],
   members: [...placed(S, [['No10', 0]]), { is: 'cornice', y: [5.35, 6.3], d: 0.36, under: 'teeth' }, { is: 'cornice', y: [9.0, 9.48], d: 0.34, under: 'teeth' }, { is: 'cornice', y: [19.45, 19.9], d: 0.24, under: 'teeth' }, { is: 'belt', y: [23.12, 23.26], d: 0.07 }, { is: 'cornice', y: [24.15, 25.17], d: 0.92, under: 'corbels', step: 0.6, roof: 'metal#8b8f8c' }],
 };

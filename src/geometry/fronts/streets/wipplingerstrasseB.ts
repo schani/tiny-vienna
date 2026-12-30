@@ -93,7 +93,7 @@ const no13 = base([{ top: 7.0, wall: W13.wall, rough: W13.rough, trim: T13, cour
   number(q, 0.32, 2.4, '13', '#26345c', 0); pipe(q, 13.0, 23, 0.12);
 });
 const N13: FrontPlan = {
-  house: 'context-1731', photos: ['commons:Haus-Wipplingerstraße 13-01.jpg', 'commons:Wipplingerstraße 13 (Vienna 2018) I.jpg'], shop: -1, open: true, top: 25.3, wall: W13.wall, trim: W13.trim, rough: W13.rough, sashes: W13.sash,
+  house: 'context-1731', photos: ['commons:Haus-Wipplingerstraße 13-01.jpg', 'commons:Wipplingerstraße 13, Vienna, 2018 (I).jpg'], shop: -1, open: true, top: 25.3, wall: W13.wall, trim: W13.trim, rough: W13.rough, sashes: W13.sash,
   lines: [{ edges: [9], at: share(X13, 13.12) }],
   rows: [none, { y: [7.0, 12.1], lo: 8.3, hi: 10.6, w: 0.94, frame: 0, sill: false, face: 'rough', course: 0.4, len: 1.3, deep: 0.04 }, { y: [12.1, 16.1], lo: 12.48, hi: 14.5, w: 0.92, frame: 0, sill: false, face: 'rough', course: 0.4, len: 1.3, deep: 0.04 }, { y: [16.1, 19.8], lo: 16.3, hi: 18.15, w: 0.92, frame: 0, sill: false }, { y: [19.8, 25.3], lo: 20.0, hi: 21.75, w: 0.92, frame: 0, sill: false }],
   members: [...placed(S, [['No13', 0]]), { is: 'belt', y: [7.0, 7.46], d: 0.36, teeth: true }, { is: 'belt', y: [15.95, 16.18], d: 0.16 }, { is: 'cornice', y: [23.75, 25.1], d: 0.95, under: 'corbels', step: 0.58, roof: 'metal#8a8f8f' }],
@@ -130,7 +130,7 @@ const no12 = base([{ top: 9.3, wall: W12.wall, trim: T12, course: 0, foot: [0.01
   number(q, 7.3, 2.6, '12', '#26345c', 0);
 });
 const N12: FrontPlan = {
-  house: 'context-1778', photos: ['commons:Wipplingerstraße 12 2017-05-26.jpg', 'commons:Wipplingerstraße 12 (Vienna)-01.jpg'], shop: -1, open: true, top: 25.4, wall: W12.wall, trim: W12.trim, rough: W12.rough, sashes: W12.sash,
+  house: 'context-1778', photos: ['commons:Wipplingerstraße 12 2017-05-26.jpg', 'commons:Wipplingerstraße 12, Vienna (01).jpg'], shop: -1, open: true, top: 25.4, wall: W12.wall, trim: W12.trim, rough: W12.rough, sashes: W12.sash,
   lines: [{ edges: [6], at: share(X12, 16.7) }],
   rows: [none, { y: [9.3, 12.2], lo: 9.6, hi: 11.75, w: 2.0, parts: 2, post: 0.44, frame: 0, sill: false, sashes: 'sash#4e2f26' }, { y: [12.2, 16.6], lo: 13.3, hi: 15.6, w: 1.68, sash: [3, 1], frame: 0, sill: false }, { y: [16.6, 20.3], lo: 16.95, hi: 19.1, w: 2.0, arch: true, sash: [3, 1], frame: 0, sill: false }, { y: [20.3, 25.4], lo: 20.55, hi: 22.45, w: 0.62, frame: 0, sill: false, at: share(X12.flatMap((x) => [x - 0.82, x, x + 0.82]), 16.7) }],
   members: [...placed(S, [['No12', 0]]), { is: 'belt', y: [9.25, 9.5], d: 0.2 }, { is: 'belt', y: [12.1, 12.2], d: 0.06 }, { is: 'cornice', y: [23.8, 24.45], d: 0.95, under: 'none', roof: 'metal#9aa3a3' }],

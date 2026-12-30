@@ -60,7 +60,7 @@ const no1B = base([{ ...wall1, a: 0, b: OUT1, z: 0.12, holes: open1(GB1.slice(0,
 const no1C = base([{ ...wall1, a: 0, b: L1[2], holes: open1(GC1) }], (q) => { for (const [a, b] of GC1) strip1(q, (a + b) / 2, b - a); joints1(q, piersOf(GC1, L1[2])); for (const x of [2.45, 7.5, 9.75]) lamp1(q, x); belt1(q, L1[2]); axis1(q, X1[2], true, true); fields1(q, X1[2], L1[2], false); glass1(q, L1[2], [L1[2]]); });
 const no1D = base([{ ...wall1, a: 0, b: L1[3], holes: [{ x: 3.05, w: 4.3, lo: 0, hi: 3.3, as: 'way', ring: 0, rise: 0.02, deep: 9 }] }], (q) => { joints1(q, piersOf(GD1, L1[3])); belt1(q, L1[3]); axis1(q, X1[3], false, true); fields1(q, X1[3], L1[3], true); glass1(q, L1[3], []); });
 const N1: FrontPlan = {
-  house: 'context-895', photos: ['commons:Renngasse1.jpg', 'commons:Renngasse 1 Vienna.jpg', 'commons:Renngasse 1 Vienna b.jpg', 'commons:Wien 01 Renngasse a.jpg'], shop: -1, open: true, top: 21.33, wall: W1.wall, trim: T1, sashes: W1.sash,
+  house: 'context-895', photos: ['commons:Renngasse1.jpg', 'commons:Renngasse 1 Vienna.JPG', 'commons:Renngasse 1 Vienna b.JPG', 'commons:Wien 01 Renngasse a.jpg'], shop: -1, open: true, top: 21.33, wall: W1.wall, trim: T1, sashes: W1.sash,
   lines: [{ edges: [1], at: share(X1[0], L1[0]) }, { edges: [2], at: share(X1[1], L1[1]), out: [[-1, 3.52, 0.12]] }, { edges: [3], at: share(X1[2], L1[2]) }, { edges: [4], at: share(X1[3], L1[3]) }, { edges: [6] }],
   rows: [none, ...plainRows([[[5.14, 8.0], 5.2, 6.97, 1.09], [[8.0, 13.4], 9.1, 11.44, 1.04], [[13.4, 17.2], 13.74, 15.73, 1.04], [[17.2, 21.33], 17.6, 19.48, 1.06]])],
   members: [...placed(S, [['No1A', 0], ['No1B', 1], ['No1C', 2], ['No1D', 3]]), { is: 'belt', y: [7.84, 8.14], d: 0.14 }, { is: 'belt', y: [13.3, 13.74], d: 0.18 }, { is: 'belt', y: [16.3, 16.5], d: 0.08 }, { is: 'belt', y: [17.0, 17.5], d: 0.2 }, { is: 'cornice', y: [20.35, 21.33], d: 0.72, under: 'none', roof: 'metal#6b6f70' }],
@@ -90,7 +90,7 @@ const no3 = base([{ top: 5.72, wall: W3.wall, trim: T3, course: 0, foot: [0.66, 
   for (const x of X3) { q.box('#8c705c', x - 0.42, x + 0.42, 20.72, 20.98, 0.0, 0.015); panel(q, T3, x - 0.5, x + 0.5, 20.64, 21.06, 0, 0.08, 0.04); }
 });
 const N3: FrontPlan = {
-  house: 'context-2119', photos: ['commons:Palais Rothschild Renngasse 3.jpg'], shop: -1, open: true, top: 22.2, wall: W3.wall, trim: T3, sashes: W3.sash, lines: [{ edges: [3], at: share(X3, L3) }],
+  house: 'context-2119', photos: ['commons:Palais Rothschild-Renngasse 3.JPG'], shop: -1, open: true, top: 22.2, wall: W3.wall, trim: T3, sashes: W3.sash, lines: [{ edges: [3], at: share(X3, L3) }],
   rows: [none, ...plainRows([[[5.72, 11.6], 6.68, 9.77, 1.36], [[11.6, 16.6], 12.15, 15.05, 1.32], [[16.6, 22.2], 17.5, 19.5, 1.2]], { sash: [2, 2] })],
   members: [...placed(S, [['No3', 0]]), { is: 'belt', y: [11.74, 12.12], d: 0.2 }, { is: 'belt', y: [20.38, 20.52], d: 0.08 }, { is: 'cornice', y: [21.1, 22.2], d: 0.85, under: 'corbels', step: 0.52, roof: 'metal#6f7274' }],
 };

@@ -56,7 +56,7 @@ const porch = (q: Part): void => {
 const school = (q: Part): void => { low(q, L, X, X0, (x) => (x < 9 ? [-1.35, 0.42] : x < 20 ? [-1.1, 0.5] : [0.2, 0.86]), [19.3, 28.38]); porch(q); high(q, L, X, PILS, QUOIN); lid(q, 0, 10.6, 0.95); lid(q, L - 10.6, L, 0.95); lid(q, 10.6, L - 10.6, 0.4); settle(q, [[0, -1.9], [4.9, -1.61], [9.7, -1.32], [14.6, -0.95], [19.45, -0.58], [24, -0.3], [28.4, 0], [L, 0]]); };
 const side = (q: Part): void => { low(q, SIDE, XS, XS.slice(5), () => [-1.5, 0.42]); high(q, SIDE, XS, PS, QS); lid(q, 0, SIDE, 0.95); settle(q, [[0, -2.44], [9.4, -2.18], [18.8, -1.97], [SIDE, -1.9]]); };
 const N20: FrontPlan = {
-  house: 'context-1805', photos: ['commons:Haus-Renngasse 20-01.jpg', 'commons:Renngasse 20 Detail.jpg'], shop: -1, open: true, top: 24.8, wall: W.wall, trim: T, rough: R, sashes: W.sash,
+  house: 'context-1805', photos: ['commons:Haus-Renngasse 20-01.jpg', 'commons:Renngasse 20 Detail.JPG'], shop: -1, open: true, top: 24.8, wall: W.wall, trim: T, rough: R, sashes: W.sash,
   lines: [{ edges: Array.from({ length: 20 }, (_, i) => i), at: share(X, L) }, { edges: [24], at: share(XS, SIDE) }],
   rows: [none, ...plainRows([[[6.3, 11.9], 8.0, 10.45, 1.32], [[11.9, 17.4], 12.8, 15.15, 1.32], [[17.4, 22.0], 17.78, 19.85, 1.28], [[22.0, 24.8], 22.75, 23.95, 1.0]])],
   members: [...placed('renn', [['School', 0], ['SchoolSide', 1]]), { is: 'cornice', y: [6.22, 6.7], d: 0.5, under: 'teeth' }, { is: 'belt', y: [7.72, 7.96], d: 0.14 }, { is: 'belt', y: [16.2, 16.42], d: 0.12 }, { is: 'cornice', y: [17.0, 17.66], d: 0.55, under: 'teeth' }, { is: 'belt', y: [20.3, 20.46], d: 0.1 }, { is: 'cornice', y: [20.95, 22.1], d: 0.95, under: 'corbels', step: 0.72, roof: 'metal#73797a' }],

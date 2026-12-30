@@ -111,7 +111,7 @@ const doubles = (list: number[]): Record<string, Partial<FrontRow>> => ({ '1': t
 const common = {
   shop: -1, open: true, top: 28.5, wall: W.wall, trim: T, sashes: W.sash,
   rows: [none, { y: [7.9, 13.2], lo: 10.5, hi: 12.34, w: 1.12, frame: 0, sill: false }, { y: [13.2, 18.9], lo: 14.4, hi: 16.98, w: 1.12, arch: true, frame: 0, sill: false, sash: [2, 1] }, { y: [18.9, 23.2], lo: 19.35, hi: 21.7, w: 1.1, frame: 0, sill: false }, { y: [23.2, 28.5], lo: 24.1, hi: 25.65, w: 0.92, frame: 0, sill: false }] as FrontRow[],
-  photos: ['commons:Börsegasse 11.jpg'],
+  photos: ['commons:Börsegasse 11.JPG'],
 };
 /** brackets are kept by size, not by height: the left half asks for ledges two millimetres deeper so that it gets its own */
 const ledges = (line: number[]): FrontPlan['members'] => [{ is: 'belt', line, y: [7.62, 7.92], d: 0.14 }, { is: 'cornice', line, y: [8.5, 9.2], d: 0.5, under: 'blocks', step: 0.62 }, { is: 'cornice', line, y: [12.92, 13.46], d: 0.46, under: 'none' }, { is: 'cornice', line, y: [22.94, 23.42], d: 0.3, under: 'none' }, { is: 'belt', line, y: [23.8, 24.04], d: 0.2, teeth: true }, { is: 'belt', line, y: [26.6, 26.88], d: 0.12, teeth: true }, { is: 'cornice', line, y: [27.0, 28.5], d: 1.06, under: 'corbels', step: 0.88, roof: 'metal#777b79' }];

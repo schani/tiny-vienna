@@ -17,7 +17,7 @@ const NO5: FrontPlan = {
   members: [...placed(S, [['No5', 0], ['No5C', 1], ['No5J1', 2], ['No5S1', 3], ['No5J2', 4], ['No5S2', 5], ['No5J3', 6]]), { is: 'belt', y: [7.6, 8.16], d: 0.36, teeth: true }, { is: 'belt', y: [12.86, 13.0], d: 0.12 }, { is: 'belt', y: [17.0, 17.26], d: 0.18 }, { is: 'belt', y: [20.55, 20.82], d: 0.2 }, { is: 'cornice', y: [23.5, 24.6], d: 0.9, under: 'corbels', step: 0.56, roof: 'metal#8c9599' }],
 };
 const NO3: FrontPlan = {
-  house: 'context-1680', photos: ['commons:Haus-Wipplingerstraße 3-01.jpg', 'commons:Wipplingerstraße 3 (Vienna 2018).jpg'], shop: -1, open: true, top: 25.1, wall: W3.wall, trim: W3.trim, rough: W3.rough, sashes: W3.sash,
+  house: 'context-1680', photos: ['commons:Haus-Wipplingerstraße 3-01.jpg', 'commons:Wipplingerstraße 3, Vienna, 2018.jpg'], shop: -1, open: true, top: 25.1, wall: W3.wall, trim: W3.trim, rough: W3.rough, sashes: W3.sash,
   lines: [{ edges: [9], at: share(X3, 16.93) }],
   rows: [none, ...([[[7.4, 12.4], 8.6, 10.95], [[12.4, 17.0], 13.03, 15.13], [[17.0, 20.5], 17.25, 19.2], [[20.5, 25.1], 21.2, 22.95]] as Array<[[number, number], number, number]>).map(([y, lo, hi]) => ({ y, lo, hi, w: 0.95, frame: 0, sill: false, face: 'joints' as const, course: 0.45, len: 1.5 }))],
   members: [...placed(S, [['No3', 0]]), { is: 'belt', y: [7.34, 7.82], d: 0.4 }, { is: 'belt', y: [12.3, 12.42], d: 0.1 }, { is: 'belt', y: [16.66, 17.08], d: 0.26, teeth: true }, { is: 'cornice', y: [24.0, 25.1], d: 0.95, under: 'corbels', step: 0.6, roof: W3.copper }],
