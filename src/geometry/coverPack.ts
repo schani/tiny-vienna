@@ -21,12 +21,38 @@ export enum Ground {
 /** warm and pale: slabs or boards of a terrace */
 export const kindOf = (r: number, g: number, b: number, i: number): Ground => (i === 1 ? Ground.Leaves : r > 112 && r - b > 9 && r - g > 3 && r - g < 21 && r - b < 58 ? Ground.Paving : Ground.Plain);
 
+/** Slopes of green copper that the picture from the air shows as grey: the Park Hyatt, see COPPER in corrections.ts. x, z, x, z, … */
+const GREEN = [
+  [-159.3, -489.9, -143.6, -474.3, -110.3, -447.4, -107.5, -446.7, -106, -450, -153.4, -490.5],
+  [-107.5, -446.7, -104.3, -445.9, -101.3, -446.9, -88.4, -471, -77.5, -498.6, -82.7, -500.8, -104.7, -452.9, -106, -450],
+  [-141.1, -524.1, -159.3, -489.9, -153.4, -490.5, -152.1, -490.7, -138.3, -517.2],
+  [-140.4, -525.4, -141.1, -524.1, -138.3, -517.2, -132.1, -518.3, -131.2, -520],
+  [-126, -519.9, -127.3, -517.7, -96.3, -501.8, -95.3, -503.9, -123.1, -518.3],
+];
+/** the one colour the file does not use */
+const SPARE = 255, COPPER = [137, 169, 158];
+function turnGreen({ w, h, x0, z0, step, palette, cells }: Cover): void {
+  palette.set(COPPER, SPARE * 3);
+  for (const ring of GREEN) {
+    const n = ring.length / 2, u = (k: number) => (ring[(k % n) * 2] - x0) / step, v = (k: number) => (ring[(k % n) * 2 + 1] - z0) / step;
+    const all = Array.from({ length: n }, (_, k) => k), low = Math.max(0, Math.ceil(Math.min(...all.map(v)))), high = Math.min(h - 1, Math.floor(Math.max(...all.map(v))));
+    for (let j = low; j <= high; j++) {
+      // where the row enters and leaves
+      const cuts = all.filter((k) => v(k) <= j !== v(k + 1) <= j).map((k) => u(k) + ((j - v(k)) / (v(k + 1) - v(k))) * (u(k + 1) - u(k))).sort((a, b) => a - b);
+      for (let c = 0; c + 1 < cuts.length; c += 2)
+        for (let i = Math.max(0, Math.floor(cuts[c]) - 1); i <= Math.min(w - 1, Math.ceil(cuts[c + 1]) + 1); i++) if (cells[j * w + i]) cells[j * w + i] = SPARE;
+    }
+  }
+}
+
 /** Some servers unpack the file on the way. */
 export async function read(packed: ArrayBuffer): Promise<Cover> {
   const raw = new Uint8Array(packed, 0, 2)[0] === 0x1f ? await new Response(new Response(packed).body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : packed;
   const head = new DataView(raw);
   const [w, h] = [head.getUint16(0, true), head.getUint16(2, true)];
-  return { w, h, x0: head.getFloat32(4, true), z0: head.getFloat32(8, true), step: head.getFloat32(12, true), left: 0, top: 0, palette: new Uint8Array(raw, 16, 768), cells: new Uint8Array(raw, 784, w * h) };
+  const cover: Cover = { w, h, x0: head.getFloat32(4, true), z0: head.getFloat32(8, true), step: head.getFloat32(12, true), left: 0, top: 0, palette: new Uint8Array(raw, 16, 768), cells: new Uint8Array(raw, 784, w * h) };
+  turnGreen(cover);
+  return cover;
 }
 /** rows of tiles that go to the graphics card at once */
 const STRIP = 16;
