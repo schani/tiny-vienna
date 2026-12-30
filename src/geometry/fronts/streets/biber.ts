@@ -14,6 +14,19 @@ import * as coch from './biberCoch';
 import * as gelb from './biberGelb';
 import * as saeulen from './biberSaeulen';
 import * as kai from './biberKai';
+import * as xpedit from './biberXpedit';
+import * as kopf from './biberKopf';
+import * as giebel from './biberGiebel';
+import * as grau from './biberGrau';
+import * as zwilling from './biberZwilling';
+import * as simonis from './biberSimonis';
+import * as kardos from './biberKardos';
+import * as vasen from './biberVasen';
+import * as ranner from './biberRanner';
+import * as auwinkel from './biberAuwinkel';
+import * as tor from './biberTor';
+import * as barbara from './biberBarbara';
+import * as prediger from './biberPrediger';
 
 /** The streets round Biberstraße, Dominikanerbastei and Wiesingerstraße; one file for every few houses. */
-export const { fronts, pieces } = gather([...Object.values(eins), ...Object.values(drei), ...Object.values(vier), ...Object.values(fuenf), ...Object.values(sieben), ...Object.values(acht), ...Object.values(neun), ...Object.values(zehn), ...Object.values(elf), ...Object.values(zwoelf), ...Object.values(billa), ...Object.values(coch), ...Object.values(gelb), ...Object.values(saeulen), ...Object.values(kai)]);
+export const { fronts, pieces } = gather([...Object.values(eins), ...Object.values(drei), ...Object.values(vier), ...Object.values(fuenf), ...Object.values(sieben), ...Object.values(acht), ...Object.values(neun), ...Object.values(zehn), ...Object.values(elf), ...Object.values(zwoelf), ...Object.values(billa), ...Object.values(coch), ...Object.values(gelb), ...Object.values(saeulen), ...Object.values(kai), ...Object.values(xpedit), ...Object.values(kopf), ...Object.values(giebel), ...Object.values(grau), ...Object.values(zwilling), ...Object.values(simonis), ...Object.values(kardos), ...Object.values(vasen), ...Object.values(ranner), ...Object.values(auwinkel), ...Object.values(tor), ...Object.values(barbara), ...Object.values(prediger)]);
