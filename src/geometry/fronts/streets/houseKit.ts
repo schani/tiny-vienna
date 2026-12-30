@@ -66,6 +66,8 @@ export interface BayFloor {
   /** windows by number of the side of the outline: width */
   wins: Record<number, number>;
   arch?: boolean;
+  /** only these sides have arched ones */
+  round?: number[];
   /** a parapet of balusters or panels under the windows, up to the sill */
   below?: 'balusters' | 'panel' | 'plain';
   /** frame round the panes */
@@ -81,9 +83,9 @@ export const bay = (q: Part, o: { ring: Pt2[]; wall: Mat; trim: Mat; sash: Mat; 
   for (const f of o.floors) {
     const [y0, y1] = f.y, [h, d] = f.ledge ?? [0.4, 0.3];
     for (let i = 0; i + 1 < ring.length; i++) q.on(ring[i], ring[i + 1], (t, L) => {
-      const w = Math.min(f.wins[i] ?? 0, L - 0.06), wins = w > 0 ? [{ x: L / 2, w, lo: f.lo, hi: f.hi, arch: f.arch }] : [];
+      const w = Math.min(f.wins[i] ?? 0, L - 0.06), wins = w > 0 ? [{ x: L / 2, w, lo: f.lo, hi: f.hi, arch: f.round ? f.round.includes(i) : f.arch }] : [];
       const draw = (): void => t.wall(wall, 0, L, y0, y1, wins, 0, 0.18); if (o.curved) t.curve(draw); else draw();
-      for (const v of wins) { t.casement(v, -0.15, o.sash, w > 1.05 ? 2 : 1, 0, o.glass ?? '#33424a'); if (f.frame && !f.arch) panel(t, trim, L / 2 - w / 2 - f.frame, L / 2 + w / 2 + f.frame, f.lo, f.hi + f.frame, 0, f.frame, 0.05);
+      for (const v of wins) { t.casement(v, -0.15, o.sash, w > 1.05 ? 2 : 1, 0, o.glass ?? '#33424a'); if (v.arch) { const r = w / 2, m = 0.1; t.arc(trim, L / 2, f.hi - r, r, r + m, 0, 0.06, 0, Math.PI, 10); for (const s of [-1, 1]) t.box(trim, L / 2 + s * (r + m / 2) - m / 2, L / 2 + s * (r + m / 2) + m / 2, f.lo, f.hi - r, 0, 0.06); } else if (f.frame) panel(t, trim, L / 2 - w / 2 - f.frame, L / 2 + w / 2 + f.frame, f.lo, f.hi + f.frame, 0, f.frame, 0.05);
         if (f.below === 'panel') { panel(t, trim, L / 2 - w * 0.4, L / 2 + w * 0.4, y0 + 0.16, f.lo - 0.2, 0.05, 0.05, 0.03); t.detail(0.1, () => t.prism(trim, [[L / 2 - 0.13, (y0 + f.lo) / 2], [L / 2, (y0 + f.lo) / 2 - 0.09], [L / 2 + 0.13, (y0 + f.lo) / 2], [L / 2, (y0 + f.lo) / 2 + 0.09]], 0.05, 0.1)); }
         if (f.below === 'balusters') { t.box('#6f675a', L / 2 - w / 2, L / 2 + w / 2, y0 + 0.1, f.lo - 0.16, 0, 0.01); t.balustrade(trim, L / 2 - w / 2, L / 2 + w / 2, y0 + 0.05, f.lo - y0 - 0.15, 0.1, 0.22, 0.16); }
         t.detail(0.1, () => { if (y1 - h - f.hi > 0.45) carve(t, trim, L / 2, (f.hi + y1 - h) / 2 + 0.06, w * 0.55, Math.min(0.42, (y1 - h - f.hi) * 0.6), 0.03, false); }); }
