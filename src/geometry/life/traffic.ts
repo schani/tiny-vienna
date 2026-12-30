@@ -141,7 +141,7 @@ export interface Traffic {
 }
 
 /** where those who turn need the kerb */
-const NARROW: Pt2[] = [[20, 303], [477, -84], [483, -95], [353, 91], [307, 89], [408, 251], [441, 89], [486, 81], [332, 120], [-429, 38], [-436, 30], [492, 78], [390, 293], [215, 523], [389, 64]];
+const NARROW: Pt2[] = [[20, 303], [477, -84], [483, -95], [353, 91], [307, 89], [408, 251], [441, 89], [486, 81], [332, 120], [-429, 38], [-436, 30], [492, 78], [390, 293], [215, 523], [389, 64], [248, -384]];
 
 export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traffic> {
   const group = new THREE.Group();
