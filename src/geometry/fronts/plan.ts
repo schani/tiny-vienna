@@ -117,6 +117,8 @@ export interface FrontPlan {
   drop?: Span;
   /** height above which the roof model shows only a tower that this front brings itself */
   clear?: number;
+  /** parts of buildings with a record of their own (a dome) that this front brings itself: the city leaves them out */
+  parts?: string[];
   /** where the attic stands free above the roof behind: its lines, and how many metres of wall its back needs */
   back?: { line: number | number[]; down: number };
   /** colour of the shop zone where it is another */

@@ -2033,9 +2033,11 @@ export function buildBuildings(
   const keys = roofKeys(buildings);
   const trims = new Map<number, THREE.Color>();
 
+  const brought = new Set(roofs ? [...FRONTS.values()].flatMap((p) => p.parts ?? []) : []);
+
   for (let idx = 0; idx < buildings.length; idx++) {
     const b = buildings[idx];
-    if (!b.outer || b.outer.length < 3) continue;
+    if (!b.outer || b.outer.length < 3 || brought.has(b.id)) continue;
     if ((shouldSkip && shouldSkip(b)) || roofs?.merged.has(keys[idx])) continue;
     gaps = holesOf(b.id);
 
