@@ -1109,7 +1109,7 @@ export class Stage {
     const fair = s.uHeapsHere.value * (1 - THREE.MathUtils.smoothstep(s.uCover.value, 0.2, 0.7)), v = 0.35 + 0.65 * veil.x;
     G.gVeil.value.set(1 + (v - 0.65 * (veil.y * eye.x + veil.z * eye.z) - 1) * fair, 0.65 * veil.y * fair, 0.65 * veil.z * fair, fair > 0 ? 1 : 0);
     this.stamp(this.heaven, target);
-    if (finer) facade.render(target, camera, { sky: lights.sky, fill: lights.fill, fog: this.scene.fog as THREE.FogExp2, night, windows });
+    if (finer) facade.render(target, camera, { sky: lights.sky, fill: lights.fill, fog: this.scene.fog as THREE.FogExp2, night, windows }, this.behind ?? null);
 
     if (door && !within) {
       target.scissorTest = true;

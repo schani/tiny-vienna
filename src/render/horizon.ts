@@ -33,7 +33,8 @@ export class Horizon {
   /** of the places those outdoors */
   private open = 0;
   private y = 0;
-  private key = '';
+  /** where it was last looked from */
+  key = '';
 
   /** `solid`: whether a house stands as it is on the plan, without a way through; `walls`: how high each of its walls reaches, if that is known */
   constructor(buildings: BuildingRecord[], solid: (i: number) => boolean, walls: (i: number) => number[] | null) {
