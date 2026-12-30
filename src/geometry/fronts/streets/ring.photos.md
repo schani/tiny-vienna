@@ -5,8 +5,20 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | Photograph | By | Licence |
 | --- | --- | --- |
 | [Johannesgasse 18.JPG](https://commons.wikimedia.org/wiki/File:Johannesgasse_18.JPG) | Thomas Ledl | CC BY-SA 3.0 at |
+| [Kaerntnerring10.jpg](https://commons.wikimedia.org/wiki/File:Kaerntnerring10.jpg) | Maclemo | CC BY-SA 3.0 |
+| [Kaerntnerring12.jpg](https://commons.wikimedia.org/wiki/File:Kaerntnerring12.jpg) | Maclemo | CC BY-SA 3.0 |
+| [Kaerntnerring15.jpg](https://commons.wikimedia.org/wiki/File:Kaerntnerring15.jpg) | Maclemo | CC BY-SA 3.0 |
+| [Kaerntnerring17.jpg](https://commons.wikimedia.org/wiki/File:Kaerntnerring17.jpg) | Maclemo | CC BY-SA 3.0 |
+| [Kaerntnerring3.jpg](https://commons.wikimedia.org/wiki/File:Kaerntnerring3.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Kaerntnerring6.jpg](https://commons.wikimedia.org/wiki/File:Kaerntnerring6.jpg) | Maclemo | CC BY-SA 3.0 |
+| [Kaerntnerring8.jpg](https://commons.wikimedia.org/wiki/File:Kaerntnerring8.jpg) | Maclemo | CC BY-SA 3.0 |
+| [Kärntnerstr 57.JPG](https://commons.wikimedia.org/wiki/File:K%C3%A4rntnerstr_57.JPG) | Erich Schmid (talk) | CC BY-SA 3.0 at |
 | [Kärtner Ring 14.jpg](https://commons.wikimedia.org/wiki/File:K%C3%A4rtner_Ring_14.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
+| [Palais Gomperz Sep 2006 005.jpg](https://commons.wikimedia.org/wiki/File:Palais_Gomperz_Sep_2006_005.jpg) | Gryffindor | CC BY 2.5 |
+| [Palais Königswarter Sep 2006 004.jpg](https://commons.wikimedia.org/wiki/File:Palais_K%C3%B6nigswarter_Sep_2006_004.jpg) | Gryffindor | CC BY 2.5 |
+| [Palais Königswarter-Kärntnerring 4.JPG](https://commons.wikimedia.org/wiki/File:Palais_K%C3%B6nigswarter-K%C3%A4rntnerring_4.JPG) | Erich Schmid | CC BY-SA 3.0 |
+| [Palais Zeppezauer (cropped).jpg](https://commons.wikimedia.org/wiki/File:Palais_Zeppezauer_(cropped).jpg) | János Korom Dr. from Wien, Austria | CC BY-SA 2.0 |
+| [Palaiskoenigswarter.jpg](https://commons.wikimedia.org/wiki/File:Palaiskoenigswarter.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Parkring 20.JPG](https://commons.wikimedia.org/wiki/File:Parkring_20.JPG) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Stubenring14.jpg](https://commons.wikimedia.org/wiki/File:Stubenring14.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Stubenring16.jpg](https://commons.wikimedia.org/wiki/File:Stubenring16.jpg) | Maclemo | CC BY-SA 3.0 |

@@ -14,7 +14,7 @@ import { eaves, even, house } from './viertelKit';
 
 const SAND: Mat = '#c9c2b0', SAND2: Mat = '#d0c9b8';
 const X14 = [3.7, 8.2, 11.4, 14.65, 17.9, 21.15, 24.4, 27.55, 31.3], D14 = [1.5, 4.5, 7.6, 10.7, 13.8, 17.0, 20.8];
-const twin14 = { parts: 2, post: 0.28, w: 2.3 };
+const twin14 = { parts: 2, post: 0.28, w: 2.3, sash: undefined };
 /** what every side has above the first floor: balusters between the axes, sunk fields beside the top windows, frieze of tendrils */
 const front14 = (q: Part, L: number, xs: number[], wide: number[]): void => {
   const S = SAND2, half = (i: number): number => (wide.includes(i) ? 1.35 : 0.75); q.box(SAND, 0, L, 5.72, 6.0, 0, 0.03);

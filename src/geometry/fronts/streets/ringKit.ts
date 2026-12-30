@@ -96,3 +96,22 @@ export function pierced(p: Part, m: Mat, x0: number, x1: number, y: number, h: n
   p.box(m, x0, x1, y, y + h * 0.2, z - t, z, true); p.box(m, x0, x1, y + h * 0.82, y + h, z - t - 0.03, z + 0.04, true); const n = Math.max(1, Math.round((x1 - x0) / 0.46)), u = (x1 - x0) / n;
   p.detail(0.1, () => { for (let k = 0; k < n; k++) { const c = x0 + (k + 0.5) * u, v = y + h * 0.51; if (how === 'rings') { p.arc(m, c, v, h * 0.2, h * 0.31, z - t, z, 0, Math.PI * 2, 10); p.box(m, c + u / 2 - 0.05, c + u / 2 + 0.05, y + h * 0.2, y + h * 0.82, z - t, z); } else { p.box(m, c - u * 0.4, c - u * 0.28, y + h * 0.2, y + h * 0.82, z - t, z); p.box(m, c + u * 0.28, c + u * 0.4, y + h * 0.2, y + h * 0.82, z - t, z); p.box(m, c - u * 0.5, c + u * 0.1, v + h * 0.08, v + h * 0.16, z - t, z); p.box(m, c - u * 0.1, c + u * 0.5, v - h * 0.16, v - h * 0.08, z - t, z); } } });
 }
+/** open loggia of one storey between two piers: floor, columns on blocks, iron rails (or balusters) between them, lintel */
+export function loggia(q: Part, m: Mat, x0: number, x1: number, at: number[], y0: number, y1: number, out: number, o: { r?: number; order?: Parameters<typeof col>[7]; pier?: number; rail?: 'iron' | 'stone'; h?: number; floor?: number; lintel?: number; flutes?: boolean } = {}): void {
+  const { r = 0.17, order = { ionic: true, flutes: true }, pier = 0.44, rail = 'iron', h = 0.95, floor = 0.14, lintel = 0.36 } = o, z = out - r * 1.35, stops = [x0 + pier, ...at.flatMap((x) => [x - r * 1.4, x + r * 1.4]), x1 - pier];
+  q.box(m, x0 - 0.1, x1 + 0.1, y0 - floor, y0, 0, out + 0.12, true); q.box(m, x0, x1, y1, y1 + lintel, 0, out, true);
+  for (const x of [x0 + pier / 2, x1 - pier / 2]) pil(q, m, x, pier, y0, y1, out, { flutes: o.flutes });
+  for (const x of at) col(q, m, x, z, y0, y1, r, { ...order, block: h });
+  for (let i = 0; i < stops.length; i += 2) if (rail === 'iron') trellis(q, stops[i], stops[i + 1], y0, h, out - 0.1); else rails(q, m, stops[i], stops[i + 1], y0, h, out - 0.14, 0.27, 0.22);
+}
+/** window between two fluted pilasters with an entablature over them */
+export function flanked(q: Part, m: Mat, x: number, w: number, lo: number, hi: number, o: { pw?: number; leafy?: boolean; frieze?: number; out?: number; flutes?: boolean } = {}): void {
+  const { pw = 0.3, leafy = true, frieze = 0.42, out = 0.34, flutes = true } = o, c = w / 2 + 0.1 + pw / 2, e = c + pw / 2; for (const s of [-1, 1]) pil(q, m, x + s * c, pw, lo, hi + 0.14, 0.13, { flutes, leafy, ionic: !leafy });
+  q.box(m, x - e - 0.04, x + e + 0.04, hi + 0.14, hi + 0.26, 0, 0.18, true); q.box(m, x - e, x + e, hi + 0.26, hi + 0.26 + frieze, 0, 0.14); q.box(m, x - e - 0.1, x + e + 0.1, hi + 0.26 + frieze, hi + 0.36 + frieze, 0, out * 0.75, true); q.box(m, x - e - 0.18, x + e + 0.18, hi + 0.36 + frieze, hi + 0.46 + frieze, 0, out, true);
+}
+/** balcony of stone on scrolls: `at` their places, slab from y - 0.3 to y, a parapet of balusters, iron or cut stone */
+export function terrace(q: Part, m: Mat, x0: number, x1: number, y: number, out: number, at: number[], o: { drop?: number; w?: number; rail?: 'stone' | 'iron' | 'rings' | 'keys'; h?: number; posts?: number[] } = {}): void {
+  const { drop = 0.9, w = 0.36, rail = 'stone', h = 0.9, posts = [] } = o; for (const x of at) bracket(q, m, x, y - 0.3 - drop, y - 0.3, 0, out * 0.88, w); steps(q, m, x0 - 0.06, x1 + 0.06, y - 0.3, [[0.14, out], [0.16, out + 0.12]]);
+  if (rail === 'stone') railing(q, m, x0, x1, y, out + 0.05, h); else if (rail === 'iron') { const s = [x0, ...posts, x1]; for (const x of s) q.box(m, x - 0.15, x + 0.15, y, y + h + 0.06, out - 0.28, out + 0.04, true); for (let i = 0; i < s.length - 1; i++) trellis(q, s[i] + 0.15, s[i + 1] - 0.15, y, h, out - 0.12); for (const x of [x0, x1]) q.on([x, 0], [x, out - 0.2], (p, l) => trellis(p, 0, l, y, h, 0)); }
+  else { for (const [a, b] of [[[x0, 0], [x0, out]], [[x0, out], [x1, out]], [[x1, out], [x1, 0]]] as Array<[Pt2, Pt2]>) q.on(a, b, (p, l) => pierced(p, m, 0, l, y, h, 0, rail)); for (const x of posts) q.box(m, x - 0.17, x + 0.17, y, y + h + 0.04, out - 0.2, out + 0.05, true); }
+}
