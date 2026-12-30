@@ -527,9 +527,9 @@ export function peopleFrom(eye: THREE.Vector3 | null): void {
 }
 
 /** so many times farther off do they seem */
-const CROWDED = 1.35;
+const CROWDED = 1.8;
 /** and beyond so many metres all of them are the plain figure, drawn in one go; scarf, hat and mug go sooner as well */
-const CROWD_OFF = 45, CROWD_THINGS = 0.6;
+const CROWD_OFF = 32, CROWD_THINGS = 0.6;
 /** worn only by the plain figures */
 const PLAIN = wears(WEAR.VEIL, WEAR.GOWN);
 /** worn with a suit */

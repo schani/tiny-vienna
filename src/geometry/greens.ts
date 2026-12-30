@@ -47,22 +47,15 @@ export class Greens {
   /** `tagged`: the numbers of the buildings are known */
   meshes(tagged = false): Array<THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>> {
     return (['small', 'large'] as const).filter((s) => this.spots[s].length).map((size) => {
-      const list = this.spots[size];
-      // copies: every mesh has the numbers of its own buildings
-      const [near, mid, far] = shapesOf(size).map((shape) => {
-        const g = new THREE.BufferGeometry();
-        for (const [name, a] of Object.entries(shape.attributes)) g.setAttribute(name, a.clone());
-        return g;
-      });
+      const list = this.spots[size], [shape, mid, far] = shapesOf(size), near = new THREE.BufferGeometry();
+      // a copy: every mesh has the numbers of its own buildings
+      for (const [name, a] of Object.entries(shape.attributes)) near.setAttribute(name, a.clone());
       const mesh = new THREE.InstancedMesh(near, plantMat(), list.length);
       list.forEach(({ m, tone }, i) => {
         mesh.setMatrixAt(i, m);
         mesh.setColorAt(i, tone);
       });
-      if (tagged) {
-        const ids = new THREE.InstancedBufferAttribute(Float32Array.from(list, (s) => s.id + 1), 1);
-        for (const g of [near, mid, far]) g.setAttribute('aBld', ids);
-      }
+      if (tagged) near.setAttribute('aBld', new THREE.InstancedBufferAttribute(Float32Array.from(list, (s) => s.id + 1), 1));
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.name = 'greens';
       setShapes(mesh, near, far, CLOSE, mid);

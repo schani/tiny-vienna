@@ -92,11 +92,18 @@ const twin = (mesh: THREE.Mesh, geometry: THREE.BufferGeometry): THREE.Mesh => {
   return m;
 };
 
-/** All shapes of a mesh read the numbers of the buildings where they are packed; those from the workers come with a copy each. */
+/** All shapes of a mesh read the numbers of its buildings where they are packed. Several meshes may have a coarse shape in common, so each gets its own view of it. */
 function renumber(mesh: THREE.InstancedMesh): void {
   const ids = mesh.geometry.getAttribute('aBld'), all = shapes.get(mesh);
   if (!all || !ids || isConstant(ids)) return;
-  for (const g of [all.near, all.mid, all.far]) if (g.getAttribute('aBld')) g.setAttribute('aBld', ids);
+  for (const k of ['near', 'mid', 'far'] as const) {
+    const g = all[k];
+    if (g === mesh.geometry) continue;
+    const own = new THREE.BufferGeometry();
+    for (const [name, a] of Object.entries(g.attributes)) own.setAttribute(name, a);
+    own.setAttribute('aBld', ids);
+    all[k] = Object.assign(own, { index: g.index, groups: g.groups, boundingSphere: g.boundingSphere, boundingBox: g.boundingBox });
+  }
 }
 
 /** All instances of a mesh; the ones needed are packed to its front. */
