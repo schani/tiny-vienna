@@ -6,7 +6,7 @@ import { before, letters } from './rotenturmPieces';
 import { rimmed } from './schoenlaterngassePieces';
 import { dormers } from './stephansplatzPieces';
 import {
-  archStorey, ballLamps, blackCrest, bowGate, cartouches, clubPlates, columnGate, greenBoards, greenRope, herringbone, inigoDoor, innBar, innFront, ironDoor, keyBrackets, knotHoods, maidenGate, morawa,
+  archStorey, ballLamps, blackCrest, bowGate, cartouches, clubPlates, clubWall, columnGate, greenBoards, greenRope, herringbone, inigoDoor, innBar, innFront, ironDoor, keyBrackets, knotHoods, maidenGate, morawa,
   oldDoor, oldNiche, parasolLady, plankGate, railArms, ribbedFeet, risenLedge, rococoHoods, rolledArms, steppedHoods, swells, tendrilFields, wallLanterns, wavingLedge,
 } from './baeckerstrassePieces';
 
@@ -76,7 +76,7 @@ pieces.baTrim81 = all(before(F8, all(trim8(0.1, M8 - 0.05, [2.3, 5.05, 7.7]), ri
 pieces.baMorawa8 = morawa(3.7, 6.3);
 
 // ---------------------------------------------------------------- 10, Palais Nimptsch
-const SALMON = '#bd9482', RUST = '#9a6856', ROSE = '#c7a497', A10 = line(0, 5.3, [1.45, 4.05]), B10 = line(1, 4.51, [1.15, 3.36]), C10 = line(2, 8.19, [1.3, 3.9, 6.55]), L10 = [A10, B10, C10];
+const SALMON = '#b89e93', RUST = '#906f63', ROSE = '#c2ada4', A10 = line(0, 5.3, [1.45, 4.05]), B10 = line(1, 4.51, [1.15, 3.36]), C10 = line(2, 8.19, [1.3, 3.9, 6.55]), L10 = [A10, B10, C10];
 const N10: FrontPlan = {
   house: 'context-784', photos: ['commons:Palais Nimptsch-Bäckerstr 10.JPG'],
   shop: -1, open: true, bare: [3, 5, 7], top: 17.1, wall: SALMON, trim: RUST, sashes: WHITE,
@@ -152,11 +152,11 @@ pieces.baPosts141 = posts14(2.27, 7.45); pieces.baPosts142 = posts14(2.35, 7.25)
 pieces.baGate14 = columnGate(0.95, 2.5, 4.2, SAND); pieces.baLady14 = parasolLady; pieces.baInn14 = innFront(4.85, 8.15, 'OSWALD & KALB');
 
 // ---------------------------------------------------------------- 16, the light blue house
-const SKY = '#a5b8bd', CREAM = '#c9c1b0', CREAMD = '#b9ad97', A16 = line(0, 8.98, [1.5, 4.4, 7.3]), B16 = line(1, 10.42, [1.15, 3.7, 6.6, 9.1]), L16 = [A16, B16];
+const SKY = '#a5b8bd', CREAM = '#c9c1b0', CREAMD = '#b9ad97', E16 = 12.54, W16 = line(0, 18.9, [E16 + 3.2]), A16 = line(1, 8.98, [1.5, 4.4, 7.3]), B16 = line(2, 10.42, [1.15, 3.7, 6.6, 9.1]), L16 = [A16, B16];
 const N16: FrontPlan = {
-  house: 'context-771', photos: ['commons:Bäckerstraße 16.jpg'],
-  shop: -1, open: true, bare: [12, 13], top: 18.7, wall: SKY, trim: CREAM, sashes: WHITE,
-  lines: [{ edges: [12], at: A16.at }, { edges: [13], at: B16.at }],
+  house: 'context-771', photos: ['commons:Bäckerstraße 16.jpg', 'commons:Wien 01 Bäckerstraße a.jpg'],
+  shop: -1, open: true, bare: [11, 12, 13], top: 18.7, wall: SKY, trim: CREAM, sashes: WHITE,
+  lines: [{ edges: [11], at: W16.at, rows: { 1: null, 2: { w: 1.3, lo: 11.2, hi: 13.35 }, 3: null } }, { edges: [12], at: A16.at }, { edges: [13], at: B16.at }],
   rows: [
     NONE,
     { y: [4.8, 9.95], w: 1.25, lo: 5.95, hi: 8.3, frame: 0.2, sill: true, sash: [2, 3] },
@@ -164,15 +164,18 @@ const N16: FrontPlan = {
     { y: [13.75, 18.7], w: 1.15, lo: 14.9, hi: 16.4, frame: 0.17, sill: false, sash: [2, 3] },
   ],
   members: [
-    ...L16.flatMap((l, i): FrontMember[] => [l.put(`baGround16${i}`), l.put(`baHoods16${i}`), { is: 'belt', line: i, y: [4.5, 4.66], d: 0.12 }, { is: 'belt', line: i, y: [4.66, 4.9], d: 0.28 }, { is: 'cornice', line: i, y: [17.4, 18.7], d: 0.65, under: 'corbels', step: 1.35, roof: 'metal#6f6a62' }]),
+    ...L16.flatMap((l, i): FrontMember[] => [l.put(`baGround16${i}`), l.put(`baHoods16${i}`), { is: 'belt', line: i + 1, y: [4.5, 4.66], d: 0.12 }, { is: 'belt', line: i + 1, y: [4.66, 4.9], d: 0.28 }, { is: 'cornice', line: i + 1, y: [17.4, 18.7], d: 0.65, under: 'corbels', step: 1.35, roof: 'metal#6f6a62' }]),
+    W16.put('baGround16E'), W16.put('baWall16'), { is: 'belt', line: 0, y: [4.5, 4.66], d: 0.12 }, { is: 'belt', line: 0, y: [4.66, 4.9], d: 0.28 }, { is: 'cornice', line: 0, y: [17.4, 18.7], d: 0.65, under: 'corbels', step: 1.35, roof: 'metal#6f6a62' },
     B16.put('baGate16', 2.45), B16.put('baPlates16'),
-    { is: 'flag', line: 1, at: [B16.on(0.75)], y: 4.35, flag: { m: FLAG, pole: 1.6, rise: 35, w: 0.95, h: 1.45 } },
-    { is: 'sign', line: 1, at: B16.on(5.2), y: 6.9, sign: { w: 1.05, h: 1.05, s: ['ÖTK'], m: '#d9dad6', ink: '#6f5a4a', shape: 'oval', rim: true } }, { is: 'sign', line: 1, at: B16.on(5.2), y: 6.0, sign: { w: 0.85, h: 0.6, s: ['ÖTK', 'KLETTERHALLE'], m: '#7a5a48', ink: '#d9cf9d', fill: 0.4 } },
+    { is: 'flag', line: 2, at: [B16.on(0.75)], y: 4.35, flag: { m: FLAG, pole: 1.6, rise: 35, w: 0.95, h: 1.45 } },
+    { is: 'sign', line: 2, at: B16.on(5.2), y: 6.9, sign: { w: 1.05, h: 1.05, s: ['ÖTK'], m: '#d9dad6', ink: '#6f5a4a', shape: 'oval', rim: true } }, { is: 'sign', line: 2, at: B16.on(5.2), y: 6.0, sign: { w: 0.85, h: 0.6, s: ['ÖTK', 'KLETTERHALLE'], m: '#7a5a48', ink: '#d9cf9d', fill: 0.4 } },
   ],
 };
 const low16 = { wall: CREAM, h: 0.42, d: 0.045, gap: 0.05, from: 0.95, foot: 0.9, footM: '#8f8d88', footD: 0.1 }, pane16 = (x: number, w: number, enter = false): Hole => ({ x, w, lo: enter ? 0.08 : 0.35, hi: 3.45, is: 'shop', kind: 'generic', enter, m: 'metal#8b8d8a', trim: 0.24, tm: '#cbc4b4', td: 0.1 });
 pieces.baGround160 = ground(A16.long, 4.8, [pane16(1.5, 1.45), pane16(4.4, 1.75), pane16(7.3, 1.45, true)], low16);
 pieces.baGround161 = ground(B16.long, 4.8, [{ x: 2.45, w: 1.6, hi: 3.35, arch: true, is: 'gate', m: 'sash#2b4654', deep: 0.35, fan: 2.5, parts: [0.4] }, pane16(6.6, 1.35), pane16(9.1, 1.35)], low16);
+pieces.baGround16E = ground(W16.long, 4.8, [{ x: E16 + 3.05, w: 4.9, lo: 1.1, hi: 2.66, is: 'shop', kind: 'generic', m: 'metal#7b8791' }], { ...low16, foot: 1.05, footD: 0.06 });
+pieces.baWall16 = all(clubWall(E16, CREAM, SKY), banded([[E16, E16 + 0.6], [E16 + 5.57, W16.long]], [[4.95, 17.3]], 0.44, CREAM, 0.05));
 const hoods16 = (xs: number[], from: number, strips: Array<[number, number]>) => all(rococoHoods(xs.map((x, i) => [x, 8.86, 0.96, (i + from) % 2 === 0]), CREAMD, SKY), knotHoods(xs.map((x) => [x, 13.12, 0.92]), CREAMD), rimmed(xs.map((x) => [x, 10.3, 1.05, 0.5]), SKY, CREAM), rimmed(xs.map((x) => [x, 14.32, 0.95, 0.5]), SKY, CREAM), sunk(xs.map((x) => [x, 1.5, 5.0, 5.7]), SKY, CREAM, 0.07, 0.1), banded(strips, [[4.95, 17.3]], 0.44, CREAM, 0.05));
 pieces.baHoods160 = all(hoods16(A16.xs, 1, [[5.5, 6.2]]), sunk([[2.95, 0.9, 5.0, 5.7]], SKY, CREAM, 0.05, 0.08)); pieces.baHoods161 = all(hoods16(B16.xs, 0, [[4.8, 5.5], [9.98, 10.42]]), sunk([[2.42, 0.7, 5.0, 5.7], [7.85, 0.7, 5.0, 5.7]], SKY, CREAM, 0.05, 0.08));
 pieces.baGate16 = bowGate(0.8, 2.55, CREAM); pieces.baPlates16 = clubPlates([1.0, 3.9]);
@@ -256,8 +259,8 @@ const N5: FrontPlan = {
 };
 pieces.baGround5 = all(ground(A5.long, 4.6, [
   { x: 1.0, w: 0.95, hi: 2.85, is: 'door', m: 'sash#b9b2a2', deep: 0.5 }, { x: 4.75, w: 1.0, lo: 0.1, hi: 2.95, is: 'shop', kind: 'restaurant', enter: true, m: 'sash#2b2b28' }, { x: 8.7, w: 2.45, hi: 3.65, arch: true, is: 'gate', m: 'sash#1f1f1d', deep: 0.45, trim: 0.55, tm: '#a99d88', td: 0.12, ears: true, parts: [0.5] }, { x: 12.15, w: 1.6, lo: 0.1, hi: 3.1, is: 'shop', kind: 'restaurant', enter: true, m: 'sash#2b2b28' },
-], { wall: HAYL, h: 0.42, len: 1.3, d: 0.025, gap: 0.03, from: 1.1, foot: 1.05, footM: '#a39c8c', footD: 0.04 }), (p) => { p.text('#33322e', 'MAMAIA', 4.75, 3.35, 0.42, 0.03, 0.05, 6.4, true); for (const x of [6.85, 10.55]) p.arc('#8a5a4a', x, 4.05, 0, 0.13, 0.02, 0.06, 0, Math.PI * 2, 12); for (const [x, y] of [[8.1, 1.4], [8.1, 2.2]]) p.box('#c9b65a', x - 0.22, x + 0.22, y, y + 0.6, -0.42, -0.38); });
-pieces.baCases5 = cases([[3.7, 1.35, 0.75, 1.05], [5.95, 1.25, 0.85, 1.3]], 'sash#2b2b28', '#d3c878');
+], { wall: HAYL, h: 0.42, len: 1.3, d: 0.025, gap: 0.03, from: 1.1, foot: 1.05, footM: '#a39c8c', footD: 0.04 }), (p) => { p.text('#33322e', 'MAMAIA', 4.75, 3.35, 0.42, 0.03, 0.05, 6.4, true); for (const x of [6.85, 10.55]) p.arc('#8a5a4a', x, 4.05, 0, 0.13, 0.02, 0.06, 0, Math.PI * 2, 12); for (const [x, y] of [[8.1, 1.4], [8.1, 2.2]]) p.box('#b3a56a', x - 0.22, x + 0.22, y, y + 0.6, -0.42, -0.38); });
+pieces.baCases5 = cases([[3.7, 1.35, 0.75, 1.05], [5.95, 1.25, 0.85, 1.3]], 'sash#2b2b28', '#b7ae88');
 
 // ---------------------------------------------------------------- 7, Haus Stampa: the long front with the arch at its end and the raised part at the other
 const GREIGE = '#bfbbb0', STRAW = '#c4b48e', A7 = line(0, 7.69, [2.0, 5.5]), B7 = line(1, 10.78, [1.3, 4.8, 8.3]), C7 = line(2, 6.58, [1.4, 5.1]), L7 = [A7, B7, C7], SHUT = 'sash#54382a';

@@ -72,7 +72,7 @@ pieces.soFields5 = vineFields([[X5[0], 8.85, 2.45, 0.85, false], [X5[1], 8.85, 1
 pieces.soSills5 = (p) => { for (const [x, w] of [[X5[0], 1.4], [X5[1], 0.78], [X5[2], 1.35]]) { p.box(OLIVET, x - w, x + w, 12.78, 12.9, 0, 0.26, true); p.box('metal#6f7271', x - w - 0.02, x + w + 0.02, 12.9, 12.93, 0, 0.28, true); for (const s of [-1, 1]) p.box(OLIVET, x + s * (w - 0.2) - 0.09, x + s * (w - 0.2) + 0.09, 12.42, 12.78, 0, 0.16, true); } };
 
 // ---------------------------------------------------------------- 11, Zu den sechs Schimmeln
-const W11 = [7.87, 3.93, 7.88], X11 = [[1.5, 4.2, 6.75], [1.965], [1.1, 3.65, 6.4]], OCHRE = '#bea680', YELLOW = '#cbb280', STONE = '#c0b69e', at11 = W11.map((w, i) => placed(shares(w, X11[i]), w, i));
+const W11 = [7.87, 3.93, 7.88], X11 = [[1.5, 4.2, 6.75], [1.965], [1.1, 3.65, 6.4]], OCHRE = '#b8a781', YELLOW = '#c6b586', STONE = '#c0b69e', at11 = W11.map((w, i) => placed(shares(w, X11[i]), w, i));
 const N11: FrontPlan = {
   house: 'context-692', photos: ['commons:Wien 01 Sonnenfelsgasse 11 a.jpg', 'commons:Wien 01 Sonnenfelsgasse 11 b.jpg', 'commons:Wien 01 Sonnenfelsgasse 13 a.jpg'],
   shop: -1, open: true, bare: [3, 4, 6, 8], top: 21.1, wall: OCHRE, trim: YELLOW, sashes: WHITE,

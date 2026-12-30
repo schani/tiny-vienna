@@ -1,5 +1,6 @@
+import { blackletter } from './blackletter';
 import { Part, type Mat, type V3, type Win } from '../../heroes/iconicKit';
-import { festoon, leaf, mask, palmette } from '../../heroes/ringOrnament';
+import { festoon, leaf, mask, palmette, shape } from '../../heroes/ringOrnament';
 import { shield } from '../../landmarks/arkaden/house';
 import { tendril } from '../../landmarks/arkaden/kit';
 import { bracket, stamp } from '../../landmarks/palais-ephrussi/kit';
@@ -120,6 +121,15 @@ export const bowGate = (half: number, spring: number, m: Mat): Draw => (p, { x0:
   p.box('#d9d6cc', x - 0.16, x + 0.16, spring + 0.2, spring + 0.5, -0.12, -0.07); p.text('#3a3a38', '16', x, spring + 0.28, 0.16, -0.07, 0.004);
 };
 /** small plates of clubs beside a door: middle, first height */
+/** end wall of the Touring Club towards the square: badge and name painted on the pale blue field, `x0` where the wall leaves its neighbour */
+export const clubWall = (x0: number, m: Mat, field: Mat): Draw => (p) => {
+  const cx = x0 + 3.05, cy = 8.5, PAINT = '#5f7892'; for (const [r, c, z] of [[0.66, '#a99a62', 0.012], [0.6, '#5b7180', 0.018], [0.44, '#c3c0a8', 0.024]] as Array<[number, Mat, number]>) p.arc(c, cx, cy, 0, r, z - 0.004, z, 0, Math.PI * 2, 24);
+  shape(p, '#5a7c96', [[cx - 0.3, cy + 0.3], [cx - 0.3, cy - 0.08], [cx, cy - 0.38], [cx + 0.3, cy - 0.08], [cx + 0.3, cy + 0.3]], 0.03); shape(p, '#dcdeda', [[cx - 0.27, cy - 0.12], [cx, cy - 0.35], [cx + 0.27, cy - 0.12], [cx + 0.16, cy + 0.02], [cx + 0.08, cy - 0.04], [cx - 0.03, cy + 0.14], [cx - 0.14, cy - 0.02]], 0.036);
+  for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2; p.box('#b9ab72', cx + Math.cos(a) * 0.52 - 0.022, cx + Math.cos(a) * 0.52 + 0.022, cy + Math.sin(a) * 0.52 - 0.03, cy + Math.sin(a) * 0.52 + 0.03, 0.02, 0.026); }
+  blackletter(p, PAINT, 'Oesterreichischer', x0 + 0.78, x0 + 5.4, 7.0, 0.33, 0.012); blackletter(p, PAINT, 'Touristenklub', x0 + 1.2, x0 + 4.95, 6.38, 0.33, 0.012);
+  p.box(m, x0 + 0.6, x0 + 5.57, 10.82, 10.9, 0, 0.08, true); p.box(m, x0 + 0.6, x0 + 5.57, 10.9, 11.0, 0, 0.15, true); p.box(field, x0 + 0.6, x0 + 5.57, 2.95, 3.95, 0, 0.06);
+  const GREY = 'metal#7b8791'; p.box(GREY, x0 + 0.55, x0 + 5.6, 2.66, 2.74, 0, 0.3, true); for (const x of [0.6, 2.18, 3.86, 5.5]) p.box(GREY, x0 + x - 0.07, x0 + x + 0.07, 1.1, 2.66, -0.08, 0.07); for (const y of [1.08, 2.56]) p.box(GREY, x0 + 0.53, x0 + 5.57, y, y + 0.1, -0.08, 0.07);
+};
 export const clubPlates = (xs: number[]): Draw => (p) => { for (const [j, x] of xs.entries()) (['#c5a548', '#d4d6d2', '#c9d3da', '#d9d2cf'] as Mat[]).forEach((m, i) => { const y = 1.15 + i * 0.36; p.box(m, x - 0.2, x + 0.2, y, y + 0.32, 0.1, 0.12); for (let k = 0; k < 3; k++) p.box((j + i) % 3 === 0 ? '#a5423a' : '#4c5a5c', x - 0.15, x + 0.12 - k * 0.06, y + 0.22 - k * 0.08, y + 0.26 - k * 0.08, 0.12, 0.123); }); };
 
 // ---------------------------------------------------------------- 7
@@ -161,6 +171,6 @@ export const ironDoor = (half: number, hi: number): Draw => (p, { x0: x }) => {
 /** round hoods over the small upper windows joined by a moulding that swings from one to the next: axes, foot, half width */
 export const wavingLedge = (xs: number[], x0: number, x1: number, y: number, half: number, m: Mat): Draw => (p) => { const pts: Pt[] = [[x0, y]]; for (const x of xs) for (let i = 0; i <= 8; i++) { const t = i / 4 - 1; pts.push([x + t * half, y + 0.55 * Math.cos((t * Math.PI) / 2)]); } pts.push([x1, y]); coping(p, m, pts, 0.1, 0, 0.16); coping(p, m, pts, 0.08, 0, 0.26, 0.09); };
 /** wrought sign of three wreaths on a long bar over the letters of the inn */
-export const innBar = (x0: number, x1: number, y: number): Draw => (p) => { p.box(IRON, x0, x1, y, y + 0.05, 0.3, 0.35); for (const x of [x0, x1]) p.limb(IRON, [x, y + 0.02, 0], [x, y + 0.02, 0.33], 0.02, 0.02, 4); p.detail(0.05, () => { for (let k = 0; k < 3; k++) { const x = x0 + ((x1 - x0) * (k + 0.5)) / 3; for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; sprig(p, IRON, x + Math.cos(a) * 0.26, y + 0.42 + Math.sin(a) * 0.26, a + 1.9, 0.2, 0.1, 0.32, 0.03); } p.arc(IRON, x, y + 0.42, 0.23, 0.28, 0.31, 0.34, 0, Math.PI * 2, 14); p.ball('metal#a8863c', [x, y + 0.42, 0.33], [0.1, 0.1, 0.04], 6); for (const s of [-1, 1]) curl(p, IRON, x + s * 0.5, y + 0.16, 0.12, s, 0.31, 0.34); } }); p.text(IRON, 'GASTSTAETTE PFUDL', (x0 + x1) / 2, y - 0.5, 0.36, 0.32, 0.03, 6.4, true); };
+export const innBar = (x0: number, x1: number, y: number): Draw => (p) => { p.box(IRON, x0, x1, y, y + 0.05, 0.3, 0.35); for (const x of [x0, x1]) p.limb(IRON, [x, y + 0.02, 0], [x, y + 0.02, 0.33], 0.02, 0.02, 4); p.detail(0.05, () => { for (let k = 0; k < 3; k++) { const x = x0 + ((x1 - x0) * (k + 0.5)) / 3; for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; sprig(p, IRON, x + Math.cos(a) * 0.26, y + 0.42 + Math.sin(a) * 0.26, a + 1.9, 0.2, 0.1, 0.32, 0.03); } p.arc(IRON, x, y + 0.42, 0.23, 0.28, 0.31, 0.34, 0, Math.PI * 2, 14); p.ball('metal#a8863c', [x, y + 0.42, 0.33], [0.1, 0.1, 0.04], 6); for (const s of [-1, 1]) curl(p, IRON, x + s * 0.5, y + 0.16, 0.12, s, 0.31, 0.34); } }); p.text(IRON, 'GASTSTÄTTE PFUDL', (x0 + x1) / 2, y - 0.5, 0.36, 0.32, 0.03, 6.4, true); };
 /** lanterns with glass on the wall beside the windows */
 export const wallLanterns = (xs: number[], y: number): Draw => (p) => { for (const x of xs) { p.box(IRON, x - 0.03, x + 0.03, y - 0.1, y + 0.3, 0, 0.04); p.limb(IRON, [x, y + 0.24, 0], [x, y + 0.28, 0.24], 0.016, 0.016, 4); p.lathe('glow#f1e3bd', [[0.07, y - 0.22], [0.11, y + 0.1]], x, 0.24, 6); p.lathe(IRON, [[0.14, y + 0.1], [0.05, y + 0.24], [0, y + 0.3]], x, 0.24, 6); p.lathe(IRON, [[0, y - 0.28], [0.08, y - 0.22]], x, 0.24, 6); } };

@@ -2,7 +2,7 @@ import { type FrontMember, type FrontPlan, type FrontRow, type FrontWindow, type
 import { all, ground, type Hole, IRON, lantern, sunk } from './laneKit';
 import { barrel, blindFields, mural, stoneArms } from './heiligenkreuzerhofPieces';
 import { dormers } from './stephansplatzPieces';
-import { basilisk, cornerBay, fairLantern, gableWall, kerbStone, lowGable, notches, painting, rimmed, saint, slopedAttic, smallGable, smithSign, towerArms } from './schoenlaterngassePieces';
+import { basilisk, cornerBay, fairLantern, gableWall, kerbStone, lowGable, notches, painting, rimmed, saint, slopedAttic, ridgeTurret, smallGable, smithSign, towerArms } from './schoenlaterngassePieces';
 
 /** Schönlaterngasse with the gate of the Heiligenkreuzerhof, house by house after photographs; how the plans are written: ../README.md */
 export const pieces: Pieces = {};
@@ -38,14 +38,15 @@ pieces.slFields3 = all(rimmed(X3.flatMap((x): Array<[number, number, number, num
 pieces.slLamp3 = lantern(3.55, 0.35, 0.42);
 
 // ---------------------------------------------------------------- 5, Heiligenkreuzerhof: the low wing of the chapel and the gate tower
-const LC = 9.6, XC = [1.5, 4.75, 8.0], WHITE = '#dbdad4', YOLK = '#cda553', atC = placed(shares(LC, XC), LC), GREEN = 'sash#33463f';
+const LC = 9.6, XC = [1.5, 4.75, 8.0], WHITE = '#dbdad4', YOLK = '#c4a263', atC = placed(shares(LC, XC), LC), GREEN = 'sash#33463f';
 const CHAPEL: FrontPlan = {
   house: 'context-688', photos: ['commons:Schönlaterngasse, Vienna.jpg', 'commons:Die Schönlaterngasse in der Wiener Innenstadt. - panoramio.jpg'],
   shop: -1, open: true, bare: [8], top: 9.0, wall: WHITE, trim: YOLK, sashes: GREEN,
   lines: [{ edges: [8], at: shares(LC, XC) }],
   rows: [NONE, { y: [3.35, 9.0], w: 0.95, lo: 4.35, hi: 6.05, frame: 0.2, sill: true, apron: 'panel', head: 'slab', frieze: 0.42, out: 0.3, sash: [2, 3] }],
-  members: [atC('slGroundC'), { is: 'belt', y: [2.95, 3.15], d: 0.12, m: YOLK }, { is: 'belt', y: [3.35, 3.5], d: 0.14, m: YOLK }, { is: 'belt', y: [7.45, 7.62], d: 0.1, m: YOLK }, { is: 'cornice', y: [8.1, 9.0], d: 0.55, under: 'none', roof: 'metal#5d6a60' }],
+  members: [atC('slGroundC'), atC('slTurretC', 4.6, 17.4), { is: 'belt', y: [2.95, 3.15], d: 0.12, m: YOLK }, { is: 'belt', y: [3.35, 3.5], d: 0.14, m: YOLK }, { is: 'belt', y: [7.45, 7.62], d: 0.1, m: YOLK }, { is: 'cornice', y: [8.1, 9.0], d: 0.55, under: 'none', roof: 'metal#5d6a60' }],
 };
+pieces.slTurretC = ridgeTurret(4.9);
 pieces.slGroundC = all(ground(LC, 3.35, [{ x: 1.2, w: 1.3, hi: 2.1, is: 'gate', m: GREEN }, { x: 4.7, w: 1.65, lo: 0.35, hi: 2.45, arch: true, is: 'gate', m: 'sash#365048', trim: 0.17, tm: '#c9bfa6', td: 0.06 }, { x: 8.3, w: 1.0, lo: 0.9, hi: 1.85, is: 'window', m: GREEN, bars: 'mesh', trim: 0.1, tm: '#c9b98e', td: 0.05 }], { wall: WHITE, foot: 0.32, footM: '#b3a27c', footD: 0.05 }), (p) => { for (const x of [2.75, 6.9]) { p.box('#242a27', x - 0.4, x + 0.4, 1.35, 2.2, 0, 0.05); for (let i = 0; i < 5; i++) p.box('#9b978a', x - 0.28, x + 0.2 - (i % 2) * 0.12, 1.5 + i * 0.12, 1.52 + i * 0.12, 0.05, 0.053); } p.box(WHITE, 0, LC, 3.15, 3.35, 0, 0.05); });
 
 /** the whole Heiligenkreuzerhof: its lines are the edges of the outline one after the other, from Grashofgasse (0, 1) over the backs (2 to 13) round the court (14 to 21) to the tower on Schönlaterngasse (22) */
@@ -55,7 +56,7 @@ const even = (long: number, n: number): number[] => Array.from({ length: n }, (_
 const lineH = (e: number): FrontPlan['lines'][number] => e === 22 ? { edges: [22], at: [0.5] } : e === 0 ? { edges: [0], at: shares(LG[0], XG) } : { edges: [e], at: COURT[e] ? shares(COURT[e][0], even(COURT[e][0], COURT[e][1])) : BACKS[e] ? shares(BACKS[e][0], even(...BACKS[e])) : [0.5] };
 const plainH: FrontWindow = { w: 1.05, frame: 0.12, sill: true, sash: [2, 3] }, hoodH: FrontWindow = { ...plainH, head: 'slab', frieze: 0.14, out: 0.26 };
 const TOWER: FrontPlan = {
-  house: 'context-372', photos: ['commons:Schönlaterngasse, Vienna.jpg', 'commons:Die Schönlaterngasse in der Wiener Innenstadt. - panoramio.jpg', 'commons:WienHeiligenkreuzerhof.jpg', 'commons:Wien 01 Grashofgasse a.jpg', 'commons:Wien, Heiligenkreuzerhof, Eingang Grashofgasse.jpg'],
+  house: 'context-372', photos: ['commons:Schönlaterngasse, Vienna.jpg', 'commons:Die Schönlaterngasse in der Wiener Innenstadt. - panoramio.jpg', 'commons:WienHeiligenkreuzerhof.jpg', 'commons:Wien 01 Grashofgasse a.jpg', 'commons:Wien Heiligenkreuzerhof Eingang Grashofgasse.jpg'],
   shop: -1, open: true, bare: [0, 1, ...court, 22], top: 18.75, wall: WHITE, trim: YOLK, sashes: GREEN,
   lines: Array.from({ length: 23 }, (_, e) => lineH(e)),
   rows: [
@@ -96,7 +97,7 @@ for (const e of court) {
 pieces.slArmsT = towerArms('#c9c0a4', YOLK); pieces.slGableT = smallGable(0.95, YOLK, '#d9d2bd');
 
 // ---------------------------------------------------------------- 4, the yellow house with the round bay on the corner
-const L4 = 4.08, S4 = 12.33, R4 = 5.68, X4 = [1.55], Y4 = [3.1, 5.75, 8.4, 11.0], Z4 = [1.35, 4.05], HONEY = '#d2bd8b', HONEYT = '#bfb8a7', FIR = 'sash#33504a', GREY = '#8c8d8a';
+const L4 = 4.08, S4 = 12.33, R4 = 5.68, X4 = [1.55], Y4 = [3.1, 5.75, 8.4, 11.0], Z4 = [1.35, 4.05], HONEY = '#cebb8f', HONEYT = '#bfb8a7', FIR = 'sash#33504a', GREY = '#8c8d8a';
 const at4 = placed(shares(L4, X4), L4), at4b = placed(shares(S4, Y4), S4), at4c = placed(shares(R4, Z4), R4);
 const N4: FrontPlan = {
   house: 'context-954', photos: ['commons:Haus-Schönlaterngasse 4-01.jpg', 'commons:Schönlaterngasse, Vienna.jpg'],
@@ -150,11 +151,11 @@ pieces.slPainting6 = painting; pieces.slSaint6 = saint; pieces.slLantern6 = fair
 pieces.slAttic6 = all(slopedAttic(L6, 13.35, 15.8, 2.2, [[4.55, 0.85], [7.25, 0.8], [8.25, 0.8]], 14.05, 15.05, DOVE, DOVED, PURE, 'metal#5c3a34'), notches([[3.0, 14.5, 0.8, 0.8], [5.6, 14.5, 0.75, 0.9], [6.45, 14.5, 0.6, 0.9]], BONE, 0.032));
 
 // ---------------------------------------------------------------- 8, the red house at the corner of Jesuitengasse
-const W8 = [7.79, 4.37, 6.69], X8 = [[1.75, 4.0, 6.2], [1.25, 2.68], [1.1, 3.3, 5.5]], BRICK = '#a4685a', EGG = '#d5cbbd', at8 = W8.map((w, i) => placed(shares(w, X8[i]), w));
+const J8 = 25.56, W8 = [7.79, 4.37, 6.69], X8 = [[1.75, 4.0, 6.2], [1.25, 2.68], [1.1, 3.3, 5.5]], BRICK = '#996d62', EGG = '#d5cbbd', at8 = W8.map((w, i) => placed(shares(w, X8[i]), w));
 const N8: FrontPlan = {
   house: 'context-956', photos: ['commons:Schönlaterng.8 447.JPG', 'commons:Schönlaterngasse, Vienna.jpg', 'commons:Schönlaterngasse 8.jpg'],
-  shop: -1, open: true, bare: [4, 5, 6], top: 14.0, wall: BRICK, trim: EGG, sashes: 'sash#e3e0d8',
-  lines: [{ edges: [4], at: shares(W8[0], X8[0]) }, { edges: [5], at: shares(W8[1], X8[1]) }, { edges: [6], at: shares(W8[2], X8[2]) }],
+  shop: -1, open: true, bare: [2, 3, 4, 5, 6], top: 14.0, wall: BRICK, trim: EGG, sashes: 'sash#e3e0d8',
+  lines: [{ edges: [2], at: [0.5] }, { edges: [3], at: shares(J8, even(J8, 9)) }, { edges: [4], at: shares(W8[0], X8[0]) }, { edges: [5], at: shares(W8[1], X8[1]) }, { edges: [6], at: shares(W8[2], X8[2]) }],
   rows: [
     NONE,
     { y: [4.05, 7.65], w: 1.05, lo: 4.95, hi: 6.75, frame: 0.17, sill: true, sash: [2, 3], bays: {} },
@@ -162,14 +163,20 @@ const N8: FrontPlan = {
     { y: [10.75, 14.0], w: 1.0, lo: 11.35, hi: 12.75, frame: 0.17, sill: true, sash: [2, 3] },
   ],
   members: [
-    ...[0, 1, 2].flatMap((line): FrontMember[] => [at8[line](`slGround8${line}`, undefined, 0, line), at8[line](`slGrid8${line}`, undefined, 0, line), { is: 'belt', line, y: [3.85, 4.12], d: 0.14 }, { is: 'cornice', line, y: [13.2, 14.0], d: 0.5, under: 'none', roof: 'metal#6f8a7d' }]),
-    at8[0]('slSwell8', 4.0, 7.35, 0), at8[1]('slSwell8b', 1.96, 7.35, 1), at8[2]('slSwell8c', 3.3, 7.35, 2), at8[1]('slPipe8', 4.3, 0, 1),
+    ...([
+      ...[0, 1, 2].flatMap((line): FrontMember[] => [at8[line](`slGround8${line}`, undefined, 0, line), at8[line](`slGrid8${line}`, undefined, 0, line), { is: 'belt', line, y: [3.85, 4.12], d: 0.14 }, { is: 'cornice', line, y: [13.2, 14.0], d: 0.5, under: 'none', roof: 'metal#6f8a7d' }]),
+      at8[0]('slSwell8', 4.0, 7.35, 0), at8[1]('slSwell8b', 1.96, 7.35, 1), at8[2]('slSwell8c', 3.3, 7.35, 2), at8[1]('slPipe8', 4.3, 0, 1),
+    ] as FrontMember[]).map((o): FrontMember => ({ ...o, line: (o.line as number) + 2 })),
+    // Jesuitengasse, without a photograph: the same red wall, plain
+    ...[0, 1].flatMap((line): FrontMember[] => [{ is: 'piece', name: `slGroundJ${line}`, line, at: -1, y: 0 }, { is: 'belt', line, y: [3.85, 4.12], d: 0.14 }, { is: 'cornice', line, y: [13.2, 14.0], d: 0.5, under: 'none', roof: 'metal#6f8a7d' }]),
   ],
 };
 const HOLE8 = { trim: 0.17, tm: EGG, td: 0.06, m: 'sash#4d5a52' };
 pieces.slGround80 = ground(W8[0], 4.05, [{ x: 1.75, w: 1.35, lo: 0.95, hi: 3.0, is: 'window', ...HOLE8, sash: [1, 1] }, { x: 4.0, w: 1.05, lo: 0.95, hi: 2.8, is: 'window', ...HOLE8, sash: [1, 1] }, { x: 6.2, w: 1.05, lo: 0.95, hi: 2.8, is: 'window', ...HOLE8, sash: [1, 1] }], { wall: BRICK, foot: 0.6, footM: '#a58f72', footD: 0.04 });
 pieces.slGround81 = ground(W8[1], 4.05, [{ x: 1.95, w: 1.75, hi: 3.15, arch: true, is: 'gate', m: 'sash#33261f', trim: 0.26, tm: '#a89c88', td: 0.08, parts: [0.4], deep: 0.3 }], { wall: BRICK, foot: 0.6, footM: '#a58f72', footD: 0.04 });
 pieces.slGround82 = ground(W8[2], 4.05, [{ x: 0.95, w: 0.95, lo: 0.75, hi: 2.75, is: 'window', ...HOLE8, sash: [1, 1] }, { x: 3.05, w: 1.05, lo: 0.75, hi: 2.75, is: 'window', ...HOLE8, sash: [1, 1] }, { x: 5.5, w: 1.05, hi: 3.0, is: 'door', ...HOLE8, trim: 0.2, fan: 2.3, deep: 0.5 }], { wall: BRICK, foot: 0.6, footM: '#a58f72', footD: 0.04 });
+pieces.slGroundJ0 = ground(3.61, 4.05, [], { wall: BRICK, foot: 0.6, footM: '#a58f72', footD: 0.04 });
+pieces.slGroundJ1 = ground(J8, 4.05, even(J8, 9).map((x, i): Hole => i === 5 ? { x, w: 1.1, hi: 2.75, is: 'door', ...HOLE8, fan: 2.2 } : { x, w: 1.05, lo: 1.0, hi: 2.75, is: 'window', ...HOLE8, sash: [2, 2] }), { wall: BRICK, foot: 0.6, footM: '#a58f72', footD: 0.04 });
 /** cream strips between the axes and round the fields under the windows */
 const grid = (long: number, xs: number[], pairs: number[]) => all((p) => {
   const mids = [0.18, ...xs.slice(1).map((x, i) => (x + xs[i]) / 2).filter((_, i) => !pairs.includes(i)), long - 0.18]; for (const [y0, y1] of [[4.12, 7.35], [7.7, 13.25]]) for (const x of mids) p.box(EGG, x - 0.15, x + 0.15, y0, y1, 0, 0.045);

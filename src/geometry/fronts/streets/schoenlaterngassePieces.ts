@@ -2,7 +2,7 @@ import { Part, type Mat, type V3, type Win } from '../../heroes/iconicKit';
 import { leaf, shape, stroke } from '../../heroes/ringOrnament';
 import { shield } from '../../landmarks/arkaden/house';
 import { bracket } from '../../landmarks/palais-ephrussi/kit';
-import { bay, curl, IRON, type Bay, type Draw, type Pt } from './laneKit';
+import { bay, chance, curl, IRON, type Bay, type Draw, type Pt } from './laneKit';
 
 /** Things that only houses in Schönlaterngasse have. They stand on the plane z = 0 of their front, x in metres from its left end. */
 
@@ -30,15 +30,27 @@ export const fairLantern: Draw = (p, { x0: x, y }) => {
   p.lathe(IRON, [[0.02, y - 0.52], [0.07, y - 0.44], [0.05, y - 0.36], [0.13, y - 0.3]], x, z, 8); p.lathe('glow#efe3c4', [[0.13, y - 0.28], [0.21, y + 0.18]], x, z, 6); for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; p.limb(IRON, [x + Math.cos(a) * 0.135, y - 0.3, z + Math.sin(a) * 0.135], [x + Math.cos(a) * 0.215, y + 0.19, z + Math.sin(a) * 0.215], 0.014, 0.014, 4); }
   p.lathe(IRON, [[0.26, y + 0.17], [0.26, y + 0.22], [0.2, y + 0.3], [0.1, y + 0.42], [0.12, y + 0.47], [0.06, y + 0.56], [0.03, y + 0.7], [0, y + 0.78]], x, z, 8); p.detail(0.05, () => { p.box(IRON, x - 0.05, x + 0.05, y + 0.7, y + 0.72, z - 0.01, z + 0.01); for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; p.ball(IRON, [x + Math.cos(a) * 0.25, y + 0.26, z + Math.sin(a) * 0.25], [0.03, 0.05, 0.03], 4); } });
 };
-/** worn wall painting: a tree over a group of people on a meadow, the picture's upper corners rounded; and the small one of a saint in a lozenge */
+/** weathered paint: small ragged dabs of colour, `list` gives [x, y, half width, half height, colour, number] of each cloud of them */
+const dabs = (q: Part, list: Array<[number, number, number, number, Mat, number]>, size: number, z: number): void => { let k = 0; for (const [x, y, a, b, m, n] of list) for (let i = 0; i < n; i++) { k++; const t = chance(k, 2) * 6.28, r = Math.sqrt(chance(k, 3)), u = x + Math.cos(t) * r * a, v = y + Math.sin(t) * r * b, s = size * (0.5 + chance(k, 4)), e = chance(k, 5); shape(q, m, [[u - s, v - s * 0.5 * e], [u + s * (0.3 - e * 0.5), v - s * 0.8], [u + s, v + s * 0.3 * e], [u + s * (e - 0.4), v + s * 0.7]], z + (k % 7) * 0.0006); } };
+/** worn wall painting: a dark tree over people on a meadow, the picture's upper corners rounded; and the small one of a saint in a notched field */
 export const painting: Draw = (p, { x0: x, y }) => {
   const o: Pt[] = [[-0.62, -0.95], [0.62, -0.95], [0.62, -0.72], [0.74, -0.72], [0.74, 0.6], [0.62, 0.6], [0.55, 0.85], [0.3, 1.05], [0, 1.12], [-0.3, 1.05], [-0.55, 0.85], [-0.62, 0.6], [-0.74, 0.6], [-0.74, -0.72], [-0.62, -0.72]], q = new Part();
-  shape(q, '#77786c', o, 0.012); shape(q, '#5d6260', [[-0.72, 0.05], [0.72, 0.15], [0.72, 0.58], [0.3, 1.0], [0, 1.08], [-0.35, 0.98], [-0.72, 0.56]], 0.016); shape(q, '#6b6146', [[-0.6, -0.92], [0.6, -0.92], [0.72, -0.6], [0.72, -0.1], [0.1, 0.06], [-0.72, -0.12], [-0.72, -0.62]], 0.019);
-  stroke(q, '#40382c', [[0.05, -0.2], [0.02, 0.2], [0.1, 0.55], [0.04, 0.85]], 0.11, 0.024); for (const [a, b, r] of [[-0.3, 0.72, 0.24], [0.28, 0.66, 0.27], [0, 0.88, 0.2], [-0.12, 0.5, 0.17]]) q.arc('#454d40', a, b, 0, r, 0.02, 0.026, 0, Math.PI * 2, 9);
-  for (const [a, b, m, h] of [[-0.42, -0.62, '#8a6f58', 0.36], [-0.12, -0.55, '#86827a', 0.42], [0.3, -0.48, '#a08a4e', 0.46], [0.02, -0.7, '#7d4c3e', 0.28], [-0.24, -0.72, '#a59a86', 0.25]] as Array<[number, number, Mat, number]>) { shape(q, m, [[a - h * 0.42, b - h * 0.4], [a + h * 0.42, b - h * 0.4], [a + h * 0.2, b + h * 0.3], [a - h * 0.2, b + h * 0.3]], 0.03); q.arc('#b39a80', a, b + h * 0.42, 0, h * 0.15, 0.03, 0.036, 0, Math.PI * 2, 7); }
+  shape(q, '#4e5048', o, 0.012);
+  dabs(q, [[0, 0.45, 0.6, 0.35, '#66747a', 26], [-0.3, 0.3, 0.33, 0.2, '#7f868a', 14], [0.42, 0.2, 0.2, 0.2, '#7f868a', 10], [0, -0.05, 0.62, 0.12, '#565a48', 16], [0, -0.55, 0.6, 0.3, '#5d5139', 30], [0, -0.75, 0.52, 0.12, '#3f3a2d', 16], [0.05, 0.75, 0.38, 0.24, '#343b31', 34], [0.3, 0.6, 0.24, 0.16, '#3d4536', 12]], 0.085, 0.016);
+  stroke(q, '#33302a', [[0.08, -0.25], [0.04, 0.2], [0.11, 0.5], [0.05, 0.8]], 0.075, 0.022);
+  dabs(q, [[-0.36, -0.5, 0.12, 0.17, '#85674d', 12], [-0.1, -0.46, 0.1, 0.2, '#8f8a7d', 12], [0.27, -0.42, 0.17, 0.22, '#a3813f', 20], [0.36, -0.3, 0.08, 0.1, '#b99a55', 6], [0.02, -0.68, 0.12, 0.1, '#7a4636', 8], [-0.26, -0.7, 0.12, 0.08, '#a19478', 7], [0.46, -0.62, 0.1, 0.1, '#6f6d5c', 6]], 0.05, 0.026);
+  for (const [a, b] of [[-0.35, -0.27], [-0.09, -0.2], [0.26, -0.14], [0.03, -0.53]]) q.arc('#b59c80', a, b, 0, 0.042, 0.03, 0.034, 0, Math.PI * 2, 7);
   p.add(q, x, y, 0);
 };
-export const saint: Draw = (p, { x0: x, y }) => { const q = new Part(); shape(q, '#8d8f90', notched(0, 0, 0.86, 1.02, 0.2), 0.012); shape(q, '#8a5a4e', [[-0.2, -0.42], [0.24, -0.42], [0.18, 0.12], [-0.12, 0.12]], 0.018); shape(q, '#a68d6a', [[-0.02, -0.3], [0.32, -0.2], [0.2, 0.06], [0, 0.05]], 0.022); q.arc('#b59b82', 0.02, 0.24, 0, 0.1, 0.018, 0.024, 0, Math.PI * 2, 8); p.add(q, x, y, 0); };
+export const saint: Draw = (p, { x0: x, y }) => { const q = new Part(); shape(q, '#96989a', notched(0, 0, 0.86, 1.02, 0.2), 0.012); dabs(q, [[0, 0.05, 0.3, 0.36, '#8a8880', 14], [0, 0.25, 0.22, 0.14, '#a8a294', 9], [0.02, -0.12, 0.13, 0.24, '#8c6656', 16], [0.12, -0.06, 0.1, 0.16, '#a58c69', 8], [-0.08, -0.28, 0.1, 0.1, '#6d5a50', 6]], 0.05, 0.016); q.arc('#b59b82', 0.02, 0.2, 0, 0.055, 0.022, 0.027, 0, Math.PI * 2, 8); p.add(q, x, y, 0); };
+/** ridge turret of the abbey's chapel: a square shaft in dark copper with shutters, an onion, ball and cross; y is the ridge, z how far behind the front it stands */
+export const ridgeTurret = (z: number): Draw => (p, { x0: x, y }) => {
+  const DARK: Mat = 'metal#48524c', GREEN: Mat = 'metal#6f9384', w = 0.88, q = new Part(); q.box(GREEN, -w - 0.1, w + 0.1, y - 2.2, y + 0.35, -w - 0.1, w + 0.1); q.box(DARK, -w, w, y + 0.35, y + 4.1, -w, w);
+  for (let k = 0; k < 4; k++) { const s = new Part(); s.box(GREEN, -0.42, 0.42, y + 2.0, y + 3.55, w, w + 0.05); for (let i = 0; i < 7; i++) s.box(DARK, -0.35, 0.35, y + 2.1 + i * 0.2, y + 2.22 + i * 0.2, w + 0.05, w + 0.1); for (const u of [-w, w - 0.12]) s.box(GREEN, u, u + 0.12, y + 0.35, y + 4.1, w, w + 0.04); q.add(s, 0, 0, 0, (k * Math.PI) / 2); }
+  for (const [r, a, b] of [[1.02, 4.0, 4.16], [1.14, 4.16, 4.3], [0.95, 4.3, 4.45]]) q.box(GREEN, -r, r, y + a, y + b, -r, r, true);
+  q.curve(() => { q.lathe(GREEN, [[0.88, y + 4.45], [0.72, y + 4.62], [0.86, y + 4.85], [0.98, y + 5.15], [0.94, y + 5.5], [0.7, y + 5.85], [0.36, y + 6.1], [0.17, y + 6.35], [0.1, y + 6.7], [0.05, y + 7.1]], 0, 0, 12); q.ball('#b8954a', [0, y + 7.2, 0], [0.2, 0.2, 0.2], 9); });
+  q.limb('#b8954a', [0, y + 7.35, 0], [0, y + 8.35, 0], 0.03, 0.025, 5); q.box('#b8954a', -0.24, 0.24, y + 7.95, y + 8.01, -0.02, 0.02); p.add(q, x, 0, -z);
+};
 /** storey over the main ledge whose wall slopes in at both ends under a roof edge */
 export const slopedAttic = (long: number, y0: number, y1: number, cut: number, wins: Array<[number, number]>, lo: number, hi: number, m: Mat, trim: Mat, sash: Mat, roof: Mat): Draw => (p) => {
   const z = 0.02, list = wins.map(([x, w]): Win => ({ x, w, lo, hi })); p.wall(m, cut, long - cut, y0, y1, list, z, 0.12); for (const o of list) { p.casement(o, z - 0.1, sash, 2, 2); p.box(trim, o.x - o.w / 2 - 0.1, o.x + o.w / 2 + 0.1, hi, hi + 0.09, z, z + 0.05); p.box(trim, o.x - o.w / 2 - 0.12, o.x + o.w / 2 + 0.12, lo - 0.09, lo, z, z + 0.1, true); for (const s of [-1, 1]) p.box(trim, o.x + s * (o.w / 2 + 0.05) - 0.05, o.x + s * (o.w / 2 + 0.05) + 0.05, lo, hi, z, z + 0.05); }

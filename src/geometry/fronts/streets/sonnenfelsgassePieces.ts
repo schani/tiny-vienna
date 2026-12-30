@@ -1,3 +1,4 @@
+import { blackletter } from './blackletter';
 import { Part, type Mat, type V3 } from '../../heroes/iconicKit';
 import { leaf, mask, palmette, shape, stroke, vase } from '../../heroes/ringOrnament';
 import { shield } from '../../landmarks/arkaden/house';
@@ -50,13 +51,13 @@ export const cellarDoor = (m: Mat, dark: Mat): Draw => (p, { x0: x }) => {
 export const cellarSign: Draw = (p, { x0: x, y }) => {
   p.limb(IRON, [x, y - 1.2, 0.03], [x, y - 1.0, 0.95], 0.022, 0.02, 5); p.limb(IRON, [x, y + 0.42, 0], [x, y + 0.46, 1.55], 0.022, 0.02, 5); const face = new Part();
   const o: Pt[] = [[-0.62, -0.42], [-0.3, -0.36], [0, -0.34], [0.3, -0.36], [0.62, -0.42], [0.62, 0.26], [0.34, 0.4], [0, 0.46], [-0.34, 0.4], [-0.62, 0.26]];
-  shape(face, '#26272a', o.map(([a, b]): Pt => [a * 1.06, b * 1.09]), 0.035); shape(face, '#d8d6cf', o, 0.04); face.text('#26272a', 'ZWOELF', 0, 0.16, 0.13, 0.042, 0.004, 6.4, true); face.text('#26272a', 'APOSTELKELLER', 0, -0.17, 0.2, 0.042, 0.004, 6.4, true);
+  shape(face, '#26272a', o.map(([a, b]): Pt => [a * 1.06, b * 1.09]), 0.035); shape(face, '#d8d6cf', o, 0.04); face.text('#26272a', 'ZWÖLF', 0, 0.16, 0.13, 0.042, 0.004, 6.4, true); face.text('#26272a', 'APOSTELKELLER', 0, -0.17, 0.2, 0.042, 0.004, 6.4, true);
   for (const s of [-1, 1]) p.add(face, x, y, 0.85, (s * Math.PI) / 2);
   p.detail(0.05, () => { const q = new Part(); for (const s of [-1, 1]) { curl(q, IRON, s * 0.32, -0.62, 0.15, s, -0.015, 0.015); curl(q, IRON, s * 0.14, -0.88, 0.1, -s, -0.015, 0.015); curl(q, IRON, s * 0.13, 0.62, 0.11, s, -0.015, 0.015); } for (const a of [0.9, Math.PI / 2, Math.PI - 0.9]) sprig(q, IRON, 0, 0.62, a, 0.3, 0.09, 0, 0.02); p.add(q, x, y, 0.85, Math.PI / 2); });
   p.curve(() => { for (const [a, b] of [[-0.62, 0.8], [-0.7, 0.92], [-0.58, 0.95], [-0.76, 0.84]]) p.ball('metal#b3934a', [x, y + a, b], 0.07, 5); });
 };
 /** letters of a lit name over the ledge, red cheeks behind white faces */
-export const cellarName = (x0: number, x1: number): Draw => (p, { y }) => { const s = 'ZWOELF-APOSTELKELLER', n = s.length; [...s].forEach((c, i) => { const x = x0 + ((x1 - x0) * i) / (n - 1), h = i === 0 || i === 7 ? 0.62 : 0.46; p.text('#7a3a30', c, x, y, h, 0.2, 0.1, 6.4, true); p.text('#dcd9d0', c, x, y, h, 0.302, 0.012, 6.4, true); }); p.box(IRON, x0 - 0.2, x1 + 0.2, y - 0.07, y - 0.03, 0.12, 0.26, true); };
+export const cellarName = (x0: number, x1: number): Draw => (p, { y }) => { blackletter(p, '#dcd9d0', 'Zwölf-Apostelkeller', x0, x1, y + 0.14, 0.4, 0.2, '#6b3b33'); p.box(IRON, x0 - 0.2, x1 + 0.2, y - 0.07, y - 0.03, 0.12, 0.26, true); };
 
 // ---------------------------------------------------------------- 5
 /** framed fields with a palmette between tendrils; a round one with a wreath: [middle, y, width, height, round] */
