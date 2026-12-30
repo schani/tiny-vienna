@@ -1,6 +1,7 @@
 import type { FrontPlan, Pieces } from '../plan';
 import { GOE, LOO, ORP, TER, middle } from './spiegelgasseMiddle';
 import { LOB, PRA, TWE, upper } from './spiegelgassePieces';
+import { ARI, PIN, SZE, north } from './spiegelgasseNorth';
 import { none, setOf } from './suedwestKit';
 
 /** Spiegelgasse from the Graben to Lobkowitzplatz, read off photographs storey by storey; see ../README.md. */
@@ -90,5 +91,35 @@ const S10: FrontPlan = {
   members: [...set('Orpheus', 0)],
 };
 
-export const fronts: FrontPlan[] = [S25, S23, S21, S9, S11, S13, S10];
-export const pieces: Pieces = { ...upper, ...middle };
+// ---------------------------------------------------------------- no. 6, Palais Széchenyi: the map's bulge in the middle is the bow, which is drawn with the pieces
+
+const sze = { ...bare, sash: [2, 3] as [number, number] }, szeMid = share([...SZE.axes.slice(0, 4), SZE.mid, ...SZE.axes.slice(4)], SZE.length);
+const S6: FrontPlan = {
+  house: 'w135593624', photos: ['commons:20231222.Wien.Spiegelgasse.-04.jpg', 'commons:20231222.Wien.Spiegelgasse.-03.jpg', 'commons:Palais Szechenyi-Spiegelgasse 6.JPG', 'commons:Wien 01 Spiegelgasse 06 a.jpg'], shop: -1, open: true, top: 24.7, wall: SZE.wall, trim: SZE.trim, sashes: SZE.sash,
+  lines: [{ edges: [6, 7, 8, 9], at: share(SZE.axes, SZE.length) }],
+  rows: [none, { ...sze, y: [5.55, 10.9], w: 1.5, lo: 6.85, hi: 9.5 }, { ...sze, y: [10.9, 14.9], w: 1.32, lo: 11.5, hi: 13.55 }, { ...sze, y: [14.9, 17.9], w: 1.24, lo: 15.65, hi: 17.2, wall: SZE.high }, { ...sze, y: [17.9, 20.9], at: szeMid, w: 1.24, lo: 18.6, hi: 20.3, wall: SZE.high, bays: { 4: { w: 1.24, lo: 18.3 } } }, { ...sze, y: [20.9, 24.7], at: szeMid, w: 1.24, lo: 21.5, hi: 22.95, sash: [2, 2], wall: SZE.high }],
+  members: [...set('Szechenyi', 0), { is: 'cornice', y: [23.9, 24.7], d: 1.0, under: 'none', roof: 'metal#6f7675' }],
+};
+
+// ---------------------------------------------------------------- no. 4
+
+const ari = { ...bare, w: 0.8, sash: [1, 2] as [number, number], at: share(ARI.ends.flatMap((x) => [x - 0.55, x + 0.55]), ARI.length) };
+const S4: FrontPlan = {
+  house: 'w135593633', photos: ['commons:Miethaus Spiegelgasse 4, Vienna.jpg'], shop: -1, open: true, top: 24.8, wall: ARI.wall, trim: ARI.trim, sashes: ARI.sash,
+  lines: [{ edges: [14], at: share(ARI.top, ARI.length) }],
+  rows: [none, { ...ari, y: [7.7, 12.0], lo: 8.75, hi: 10.75 }, { ...ari, y: [12.0, 15.9], lo: 12.55, hi: 14.55 }, { ...ari, y: [15.9, 19.6], lo: 16.45, hi: 18.4 }, { ...bare, y: [19.6, 24.8], w: 1.8, lo: 20.35, hi: 22.3, sash: [3, 2] }],
+  members: [...set('Arion', 0), { is: 'cornice', y: [23.6, 24.8], d: 0.8, under: 'blocks', step: 1.0, roof: 'metal#747a79' }],
+};
+
+// ---------------------------------------------------------------- nos. 3 and 5
+
+const pin = { ...bare, sash: [2, 3] as [number, number] }, pinMid = share([...PIN.axes.slice(0, 4), PIN.mid, ...PIN.axes.slice(4)], PIN.length);
+const S3: FrontPlan = {
+  house: 'r18269257', photos: ['commons:Wien 01 Spiegelgasse 03 a.jpg'], shop: -1, open: true, top: 26.0, wall: PIN.wall, trim: PIN.trim, sashes: PIN.sash,
+  lines: [{ edges: [0, 1, 2, 3, 4], at: share(PIN.axes, PIN.length) }],
+  rows: [none, { ...pin, y: [10.1, 14.75], w: 1.36, lo: 10.9, hi: 13.3, arch: true }, { ...pin, y: [14.75, 18.8], w: 1.24, lo: 15.35, hi: 17.45 }, { ...pin, y: [18.8, 21.6], at: pinMid, w: 1.12, lo: 19.25, hi: 20.65, sash: [2, 2] }, { ...pin, y: [21.6, 26.0], at: pinMid, w: 1.08, lo: 21.95, hi: 23.3, sash: [2, 2] }],
+  members: [...set('Pinschof', 0), { is: 'cornice', y: [24.46, 26.0], d: 0.9, under: 'blocks', step: 0.62, roof: 'metal#67788a' }],
+};
+
+export const fronts: FrontPlan[] = [S25, S23, S21, S9, S11, S13, S10, S6, S4, S3];
+export const pieces: Pieces = { ...upper, ...middle, ...north };

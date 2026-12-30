@@ -1,4 +1,5 @@
 import type { Pt2 } from '../../../types';
+import { crownedShield } from '../../heroes/edgeKit';
 import { Part, type Mat } from '../../heroes/iconicKit';
 import { frame as panel, scroll, scrollwork, shell, volute } from '../../heroes/palaceKit';
 import { festoon, leaf, mask, rosette } from '../../heroes/ringOrnament';
@@ -43,7 +44,7 @@ const goettweigSeiler = from((q) => {
   const { seiler: L, axesB: X } = GOE; goeGround(q, L, X.map((x, i) => ({ x, w: 1.45, door: i === 2 })), [X[0], X[1], X[3], X[4]], [], []); each(q, 'goettweig', [...X], goeWindow); goeDormers(q, X); q.box('#26345c', 0.25, 1.35, 5.15, 5.4, 0.05, 0.08); letters(q, '#e9e9e4', '1.,Seilergasse', 0.8, 5.28, 0.14, 0.085, 0.95, 0.005, true);
 });
 /** cut corner; tablet: Schubert lived here */
-const goettweigCorner = (L: number, tablet: boolean) => from((q) => { goeGround(q, L, [], [], [], []); if (tablet) { q.box('metal#33302b', L / 2 - 0.36, L / 2 + 0.36, 4.0, 4.85, 0, 0.09); q.ball('metal#3f3b34', [L / 2, 4.42, 0.09], [0.16, 0.24, 0.07], 9); q.box('#b9b3a4', L / 2 - 0.36, L / 2 + 0.36, 3.55, 3.95, 0, 0.05); q.detail(0.03, () => { for (let k = 0; k < 4; k++) q.box('#6a655a', L / 2 - 0.28, L / 2 + 0.28, 3.63 + k * 0.08, 3.65 + k * 0.08, 0.05, 0.055); }); } });
+const goettweigCorner = (L: number, tablet: boolean) => from((q) => { goeGround(q, L, [], [], [], []); if (tablet) { q.box('metal#33302b', L / 2 - 0.36, L / 2 + 0.36, 4.0, 4.85, 0, 0.09); q.ball('metal#3f3b34', [L / 2, 4.42, 0.09], [0.16, 0.24, 0.07], 9); q.box('#b9b3a4', L / 2 - 0.36, L / 2 + 0.36, 3.55, 3.95, 0, 0.05); q.detail(0.03, () => { for (let k = 0; k < 4; k++) q.box('#6a655a', L / 2 - 0.28, L / 2 + 0.28, 3.63 + k * 0.08, 3.65 + k * 0.08, 0.05, 0.055); }); } else { const c = L / 2; crownedShield(q, GOE.trim, c, 3.55, 0.08, 1.35); q.arc(GOE.trim, c, 4.15, 0.56, 0.66, 0, 0.12, 0, Math.PI * 2, 20); q.box('#2b4a86', c - 0.17, c + 0.17, 2.95, 3.3, 0, 0.12); q.box('#201f1f', c - 0.72, c + 0.72, 5.9, 8.3, 0, 0.07); { const o: Pt2[] = Array.from({ length: 24 }, (_, i): Pt2 => [c + Math.cos((i * Math.PI) / 12) * 0.62, 7.1 + Math.sin((i * Math.PI) / 12) * 0.95]); q.prism('#dcdbd6', o, 0.07, 0.08); } letters(q, '#2a2a2c', 'Gino Venturini', c, 7.3, 0.2, 0.082, 1.05, 0.003, true); letters(q, '#2a2a2c', 'Spiegelgasse 9', c, 6.75, 0.13, 0.082, 0.8, 0.003, true); } });
 
 // ---------------------------------------------------------------- no. 11: ashlar with bands and brackets of red terracotta
 
