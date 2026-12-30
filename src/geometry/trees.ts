@@ -354,7 +354,9 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
     c.setRGB(0.5 + 0.5 * (c.r / 0.162), 0.5 + 0.5 * (c.g / 0.352), 0.5 + 0.5 * (c.b / 0.076));
     const mean = (c.r + 2 * c.g + c.b) / 4, gain = (0.9 + 0.2 * luck) * THREE.MathUtils.clamp(mean, 0.8, 1.2) / mean;
     c.setRGB(...(c.toArray().map((v) => THREE.MathUtils.clamp(v * gain, 0.65, 1.4)) as P3));
-    if (purple) c.set('#9b6a78').multiplyScalar(0.9 + 0.2 * luck);
+    if (purple) c.setRGB(0.62, 0.29, 0.6).multiplyScalar(0.9 + 0.2 * luck);
+    // and no two trees either: one a little darker, one yellower
+    else c.multiply(other.setRGB(0.88 + 0.17 * ((luck * 23) % 1), 1, 1.06 - 0.2 * ((luck * 23) % 1))).multiplyScalar(0.8 + 0.3 * ((luck * 7) % 1));
     // young leaves are thin and pale
     if (season === 'spring') c.multiply(other.setRGB(1.45, 1.5, 0.95));
     return c;

@@ -352,7 +352,7 @@ void main() {
   // what falls on leaves in the sun goes on from there, half through them, half back: that is what makes the inside of a crown glow
   float clouds = gCloud( s.root.xz );
   vec3 around = ( up * sky + down * below ) * 0.5 + directionalLights[ 0 ].color * clouds * 0.5 * exp( - before * 0.55 );
-  around *= vec3( 0.11, 0.155, 0.095 ) * mix( vec3( 1.0 ), s.tint * vec3( 1.0, 0.75, 1.0 ), uTurn ) * leaves;
+  around *= vec3( 0.12, 0.145, 0.075 ) * mix( vec3( 1.0 ), s.tint * vec3( 1.0, 0.75, 1.0 ), uTurn ) * leaves;
   vFromUp = up * sky + around;
   vFromDown = down * below + around;
   // sun through the crown; sky seen; how far it has turned; luck
@@ -413,16 +413,20 @@ void main() {
   vec3 nonPerturbedNormal = normal;
   float grey = dot( look.rgb, vec3( 0.3, 0.6, 0.1 ) ), wood = smoothstep( 0.05, 0.02, form.r ) ;
   vec3 green = look.rgb * mix( vTint, vec3( 1.0 ), vLit.z );
-  vec3 leaf = mix( green, vTint * ( 0.2 + grey * 4.6 ), smoothstep( 0.0, 1.0, vLit.z * 1.5 - 0.5 * fract( vLit.w * 7.0 + grey * 3.0 ) ) );
-  leaf *= 0.8 + 0.4 * fract( vLit.w * 13.0 );
+  vec3 leaf = mix( green, vTint * ( 0.34 + grey * 5.2 ), smoothstep( 0.0, 1.0, vLit.z * 1.5 - 0.5 * fract( vLit.w * 7.0 + grey * 3.0 ) ) );
+  // no two alike: some duller, some yellower
+  float own = fract( vLit.w * 13.0 ), other = fract( vLit.w * 29.0 + 0.3 );
+  leaf *= ( 0.66 + 0.5 * own ) * mix( vec3( 0.9, 1.0, 1.06 ), vec3( 1.1, 1.0, 0.82 ), other );
+  // the leaves of a copper beech or a blood plum are wine red
+  float red = smoothstep( 1.7, 2.1, vTint.r / vTint.g ) * ( 1.0 - vLit.z );
   // leaves in the shade are dark and bluish, the young ones at the tips yellower
-  leaf *= mix( mix( vec3( 0.6, 0.84, 0.74 ), vec3( 0.88, 0.98, 0.9 ), smoothstep( 0.0, 0.5, vLit.y ) ), vec3( 1.22, 1.08, 0.66 ), smoothstep( 0.45, 0.95, vLit.y ) * smoothstep( 0.55, 0.95, vLit.w ) * ( 1.0 - vLit.z ) );
+  leaf *= mix( mix( vec3( 0.63, 0.79, 0.66 ), vec3( 0.89, 0.96, 0.84 ), smoothstep( 0.0, 0.5, vLit.y ) ), vec3( 1.22, 1.08, 0.66 ), smoothstep( 0.45, 0.95, vLit.y ) * smoothstep( 0.55, 0.95, vLit.w ) * ( 1.0 - max( vLit.z, red ) ) );
   // in photographs of crowns red is 0.5 to 0.8 of green and blue 0.15 to 0.3
-  leaf = mix( vec3( dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) ) * vec3( 0.86, 1.03, 0.8 ), leaf, 0.45 ) * mix( 0.88, 1.0, vCoarse );
+  leaf = mix( vec3( dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) ) * mix( vec3( 0.93, 1.01, 0.75 ), vec3( 0.96, 0.52, 0.6 ), red ), leaf, 0.42 - 0.27 * red ) * mix( 0.88, 1.0, vCoarse );
   leaf = mix( leaf, look.rgb, wood );
   // veins that are pale in the light are dark against it
   float petal = step( abs( kind - uBloom - 0.5 ), 1.0 ), vein = mix( pow( clamp( grey / 0.105, 0.5, 2.0 ), - 1.5 ), 1.0, petal );
-  vec3 through = leaf * vein * mix( mix( vec3( 1.5, 1.6, 0.9 ), vec3( 1.3, 1.2, 0.55 ), vLit.z ), vec3( 0.8, 0.75, 0.75 ), petal ) * ( form.r * form.r ) * 2.0 * ( 1.0 - wood );
+  vec3 through = leaf * vein * mix( mix( mix( vec3( 1.55, 1.56, 0.82 ), vec3( 1.1, 0.6, 0.62 ), red ), vec3( 1.3, 1.2, 0.55 ), vLit.z ), vec3( 0.8, 0.75, 0.75 ), petal ) * ( form.r * form.r ) * 2.0 * ( 1.0 - wood );
   if ( under && petal < 0.5 ) leaf = mix( leaf, dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) * vec3( 1.08, 1.12, 0.92 ), 0.4 * ( 1.0 - wood ) ) * mix( 1.15, 1.0, wood );
   vec4 diffuseColor = vec4( leaf, 1.0 );
   vec3 totalEmissiveRadiance = vec3( 0.0 );
@@ -613,7 +617,7 @@ bool bough( out Bough b ) {
   vec3 n = v * cos( q ) + w * sin( q );
   // roots run out from an old trunk like buttresses
   float run = a.trunk ? exp( - max( 0.0, at.y ) / ( 0.03 + a.thick * 0.28 ) ) * smoothstep( 0.05, 0.3, a.thick ) : 0.0;
-  b.p = hung.p + n * r * ( t.scale.x + t.scale.z ) * 0.5 * uneven * ( 1.0 + swell * ( 0.3 + 1.2 * pow( lobe, 2.5 ) ) + run * 2.4 * pow( lobe, 7.0 ) * ( 0.6 + 0.4 * sin( q * 2.0 + turn * 3.0 ) ) );
+  b.p = hung.p + n * r * ( t.scale.x + t.scale.z ) * 0.5 * uneven * ( 1.0 + swell * ( 0.18 + 0.75 * pow( lobe, 2.5 ) ) + run * 1.5 * pow( lobe, 7.0 ) * ( 0.6 + 0.4 * sin( q * 2.0 + turn * 3.0 ) ) );
   b.p.y += heap * smoothstep( 0.1, 0.7, n.y );
   b.n = normalize( n + vec3( 0.0, swell * 0.75, 0.0 ) );
   b.front = vec3( 0.0 );
