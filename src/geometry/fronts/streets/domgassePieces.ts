@@ -52,7 +52,7 @@ export const G4 = house({
   rows: [
     { y: [6.2, 11.4], w: 1.25, lo: 7.35, hi: 10.0, frame: 0.17, sill: true, sash: [2, 3] }, { y: [11.4, 15.5], w: 1.2, lo: 12.1, hi: 14.15, frame: 0.17, sill: true, sash: [2, 3] }, { y: [15.5, 18.5], w: 1.1, lo: 15.95, hi: 17.05, frame: 0.13, sill: false, sash: [2, 2] },
   ],
-  members: [{ is: 'cornice', y: [5.75, 6.4], d: 0.34, under: 'none', m: UMB2 }, { is: 'cornice', y: [17.45, 18.52], d: 0.55, under: 'none' }, { is: 'flag', line: 1, at: [0.5, 0.62], y: 5.6, z: 0.1, flag: { m: ['#a83034', '#dedad2', '#a83034'], pole: 1.5, rise: 45, w: 0.8, h: 1.1 } }],
+  members: [{ is: 'cornice', y: [5.75, 6.4], d: 0.34, under: 'none', m: UMB2 }, { is: 'cornice', y: [17.45, 18.52], d: 0.55, under: 'none' }, { is: 'flag', line: 1, at: [-0.42, -0.34], y: 5.6, z: 0.1, flag: { m: ['#a83034', '#dedad2', '#a83034'], pole: 1.5, rise: 45, w: 0.8, h: 1.1 } }],
 });
 
 // ---------------------------------------------------------------- Schulerstraße 16 and Grünangergasse 1, Neuberger Hof: white, gate with golden arms between lions
@@ -271,7 +271,7 @@ export const S12 = house({
   rows: [
     { y: [4.0, 8.0], w: 1.7, lo: 4.7, hi: 7.0, frame: 0.1, sill: true, sash: [2, 1], bays: { 1: { w: 2.9, sash: [3, 1] } } }, { y: [8.0, 12.2], w: 1.3, lo: 8.9, hi: 11.0, frame: 0.1, sill: true, sash: [2, 1] }, { y: [12.2, 15.6], w: 1.2, lo: 12.9, hi: 14.7, frame: 0.1, sill: true, sash: [2, 1], bays: { 1: { w: 2.4, sash: [2, 1] } } }, { y: [15.6, 18.8], w: 1.15, lo: 16.2, hi: 17.8, arch: true, frame: 0.1, sill: true, sash: [2, 1], bays: { 1: { w: 2.3, arch: false, sash: [3, 1] } } }, { y: [18.8, 23.8], w: 1.05, lo: 19.6, hi: 20.8, frame: 0.1, sill: true, sash: [2, 1], bays: { 1: { w: 2.2, sash: [3, 1] } } },
   ],
-  members: [{ is: 'awning', over: [C12 - 1.7, C12 + 1.7], y: 3.25, awning: { m: '#2f5e46', d: 1.7, drop: 0.55, valance: 0.32 } }, { is: 'belt', y: [7.95, 8.15], d: 0.1 }, { is: 'cornice', y: [23.2, 23.82], d: 0.3, under: 'none' }],
+  members: [{ is: 'awning', over: [0.53, 1.47], y: 3.4, awning: { m: '#2f5e46', d: 1.7, drop: 0.55, valance: 0.32, s: 'HOTEL DOMIZIL', ink: '#e6dfb8' } }, { is: 'belt', y: [7.95, 8.15], d: 0.1 }, { is: 'cornice', y: [23.2, 23.82], d: 0.3, under: 'none' }],
 });
 
 // ---------------------------------------------------------------- Schulerstraße 22: white, pairs at both ends, rich round hoods in the third storey
