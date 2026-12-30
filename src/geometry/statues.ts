@@ -196,7 +196,7 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
     slot.loading = true;
     const { id } = slot.r;
     // those that stand in several places are asked for by all of them at once
-    if (!nearFiles.has(id)) nearFiles.set(id, need(`./data/statues/${id}.bin`, async (res) => (await MeshoptDecoder.ready, new Uint8Array(await res.arrayBuffer()))).finally(() => nearFiles.delete(id)));
+    if (!nearFiles.has(id)) nearFiles.set(id, nearShape(id).finally(() => nearFiles.delete(id)));
     nearFiles
       .get(id)!
       .then((buf) => {
@@ -299,4 +299,16 @@ export function bestView(r: StatueRecord, buildings: BuildingRecord[], tilt: num
     }
   }
   return best;
+}
+
+/** the fine shape of a statue; the published ones are compressed, see vite.config.ts */
+async function nearShape(id: string): Promise<Uint8Array> {
+  await MeshoptDecoder.ready;
+  if (!import.meta.env.PROD) return need(`./data/statues/${id}.bin`, async (res) => new Uint8Array(await res.arrayBuffer()));
+  return need(`./data/statues/${id}.bin.gz`, async (res) => {
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    // some servers say `content-encoding: gzip` for such files, and the browser has unpacked them already
+    if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes;
+    return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  });
 }
