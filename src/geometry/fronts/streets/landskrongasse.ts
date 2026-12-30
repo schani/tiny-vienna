@@ -1,7 +1,7 @@
 import type { FrontMember, FrontPlan, FrontRow, Pieces } from '../plan';
 import type { Part, Win } from '../../heroes/iconicKit';
 import type { Pt2 } from '../../../types';
-import { all, ground, type Hole } from './laneKit';
+import { all, chance, ground, type Hole } from './laneKit';
 import { from, NONE, place } from './lineKit';
 import * as corner from './landskrongasseCorner';
 import * as generali from './landskrongasseGenerali';
@@ -88,10 +88,13 @@ const SIX: FrontPlan = {
 };
 
 // ---------------------------------------------------------------- side of Hoher Markt 4: ochre plaster, long rows of narrow windows with brown frames
-const OCHRE = '#c0ad80', L8 = 18.27, X8 = from(1.2, 10, 1.76), TOP8 = 25.28;
-pieces.laOchre = all(ground(L8, 4.7, [shop(2.6, 3.4, 'generic', { lo: 0.3 }), shop(6.9, 3.6, 'gift', { lo: 0.3 }), { x: 10.4, w: 1.5, hi: 2.9, is: 'door', m: 'sash#4c3a30', leaves: 2, deep: 0.35 }, shop(13.2, 2.6, 'generic2', { lo: 0.04, enter: true }), shop(16.4, 2.6, 'generic2', { lo: 0.3 })], { wall: '#b9b7b0', foot: 0.3, footM: '#807d77' }), (p) => { p.box('#a5a39c', 0, L8, 3.35, 3.5, 0, 0.35, true); p.box(OCHRE, 0, L8, 4.62, 4.72, 0, 0.08, true); ribs(L8, TOP8)(p); });
+const OCHRE = '#c5b189', L8 = 18.27, X8 = from(1.2, 10, 1.76), TOP8 = 25.28;
+pieces.laOchre = all(ground(L8, 4.7, [shop(2.6, 3.4, 'generic', { lo: 0.3 }), shop(6.9, 3.6, 'gift', { lo: 0.3 }), { x: 10.4, w: 1.5, hi: 2.9, is: 'door', m: 'sash#4c3a30', leaves: 2, deep: 0.35 }, shop(13.2, 2.6, 'generic2', { lo: 0.04, enter: true }), shop(16.4, 2.6, 'generic2', { lo: 0.3 })], { wall: '#b9b7b0', foot: 0.3, footM: '#807d77' }), (p) => { p.box('#a5a39c', 0, L8, 3.35, 3.5, 0, 0.35, true); p.box(OCHRE, 0, L8, 4.62, 4.72, 0, 0.08, true); ribs(L8, TOP8)(p);
+  // brown shutters that roll down before some of the windows
+  for (let k = 0; k < 7; k++) X8.forEach((x, i) => { const c = chance(i + k * 13, 4); if (c > 0.6) p.box('#6f4c3b', x - 0.5, x + 0.5, 7.05 + 2.88 * k - (c > 0.85 ? 1.5 : 0.7), 7.04 + 2.88 * k, -0.1, -0.05, true); });
+});
 const OCHRES: FrontPlan = {
-  house: 'context-369', photos: ['commons:Wien 01 Landskrongasse a.jpg'], shop: -1, open: true, bare: [1], top: TOP8, wall: OCHRE, trim: OCHRE, sashes: 'sash#6a4a38',
+  house: 'context-369', photos: ['commons:Wien 01 Landskrongasse a.jpg'], shop: -1, open: true, bare: [1], top: TOP8, wall: OCHRE, trim: OCHRE, sashes: 'sash#d8d6cf',
   lines: [{ edges: [1], at: shares(L8, X8) }], rows: [NONE, ...from(0, 7, 1).map((k): FrontRow => ({ y: [4.7 + 2.88 * k, k === 6 ? TOP8 : 4.7 + 2.88 * (k + 1)], w: 1.05, lo: 5.5 + 2.88 * k, hi: 7.05 + 2.88 * k, frame: 0, sill: true, head: 'none', sash: [2, 1] }))], members: [place(0, L8, []).put('laOchre')],
 };
 export const fronts: FrontPlan[] = [TOWNHOUSE, FOUR, SIX, OCHRES, ...generali.fronts, ...corner.fronts, ...wild.fronts];
