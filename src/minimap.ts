@@ -9,6 +9,8 @@ const PIECE = 460, STRAY = 85;
 const NEAR = 0.52, WIDE = 0.86;
 /** how far down the map one stands: there is more to see ahead */
 const DOWN = 0.62;
+/** how many sights beyond the map its rim points to */
+const RIM = 4;
 
 const BED = '#33373a', SEA = '#1f2224';
 /** in the order they are painted */
@@ -153,8 +155,12 @@ export class Minimap {
       const [px, py, out] = spot(m.x, m.z, 0);
       if (!out) dot(px, py, m.kind === 'tram' ? 3.6 : 2.8, m.kind === 'tram' ? '#e0453a' : '#c08a52');
     }
-    for (const s of this.sights) {
+    // the rim points to the next few sights only: there are over a hundred in the district
+    let rim = 0;
+    const far = (s: { x: number; z: number }) => (s.x - x) ** 2 + (s.z - z) ** 2;
+    for (const s of this.sights.slice().sort((a, b) => far(a) - far(b))) {
       const [px, py, out] = spot(s.x, s.z, 8);
+      if (out && ++rim > RIM) continue;
       const r = out ? 3.4 : 5;
       ctx.save();
       ctx.translate(px, py);
