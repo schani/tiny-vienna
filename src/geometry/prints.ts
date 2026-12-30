@@ -325,6 +325,17 @@ const SHEET = {
   amber: [60, 60, (x, w, h) => lens(x, w, h, '#5e4a22', '#3d3017')],
   green: [60, 60, (x, w, h) => lens(x, w, h, '#1f5440', '#12352a')],
   wait: [70, 70, (x, w, h) => figure(x, w, h, '#ff5a44')],
+  // the two tablets of the monument to Julius Raab (Commons "Wien 01 Julius-Raab-Denkmal a")
+  raabLeft: [300, 210, (x, w, h) => {
+    fill(x, '#77787a', w, h);
+    line(x, 'Julius Raab', w / 2, 66, `500 46px ${SERIF}`, '#1c1d1f', 220, 'center');
+    line(x, '(1891 – 1964)', w / 2, 102, `500 30px ${SERIF}`, '#1c1d1f', 190, 'center');
+    ['Bundeskanzler der Republik', 'Österreich von 1953 bis 1961'].forEach((s, i) => line(x, s, w / 2, 150 + i * 34, `500 25px ${SERIF}`, '#1c1d1f', 258, 'center'));
+  }],
+  raabRight: [300, 210, (x, w, h) => {
+    fill(x, '#77787a', w, h);
+    ['In seiner Amtszeit erreichte er', '1955 die Unterzeichnung des', 'Österreichischen Staatsvertrages,', 'der Österreich wieder die volle', 'Freiheit brachte'].forEach((s, i) => line(x, s, w / 2, 44 + i * 35, `500 25px ${SERIF}`, '#1c1d1f', 262, 'center'));
+  }],
 } satisfies Record<string, [number, number, (x: Ctx, w: number, h: number) => void]>;
 export type Print = keyof typeof SHEET;
 

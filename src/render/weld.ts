@@ -36,6 +36,8 @@ export interface Welded {
   arrays: THREE.TypedArray[];
   index: Uint16Array;
   chunks: Chunk[];
+  /** see runs.ts */
+  runs?: Float32Array;
   /** where its part of shared buffers begins, see `pool` in shapes.ts */
   shared?: { buffers: Array<{ buffer: THREE.InterleavedBuffer; base: number } | null>; index: { buffer: THREE.BufferAttribute; base: number } | null };
 }
@@ -353,4 +355,4 @@ export function shape({ id, index, parts: [first, ...rest], near, coarse }: Task
 }
 
 /** the memory of a result, for handing it on */
-export const memoryOf = (r: Result): Transferable[] => [r.near, r.coarse].flatMap((w) => (w ? [...w.arrays, w.index].map((a) => a.buffer as ArrayBuffer) : []));
+export const memoryOf = (r: Result): Transferable[] => [r.near, r.coarse].flatMap((w) => (w ? [...w.arrays, w.index, ...(w.runs ? [w.runs] : [])].map((a) => a.buffer as ArrayBuffer) : []));
