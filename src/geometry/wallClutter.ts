@@ -17,6 +17,8 @@ export interface ClutterWall {
   axes: [number, number] | null;
   /** ways through the building */
   gaps?: Hole[] | null;
+  /** top of the ground floor */
+  above?: number;
 }
 
 const IRON = '#5b5754';
@@ -42,7 +44,7 @@ const shapes = (): Record<string, Kit> => ({
     .box(0.04, 0.05, 0.4, '#8d9190', -0.32, -0.34, 0.22)
     .box(0.04, 0.05, 0.4, '#8d9190', 0.32, -0.34, 0.22)
     .tube([[0.4, -0.15, 0.24], [0.5, -0.3, 0.1], [0.5, -0.7, 0.04]], 0.035, '#e3e1da'),
-  dish: new Kit().bar([0, -0.05, 0], [0, 0, 0.3], 0.035, '#8c9092').add(new THREE.SphereGeometry(0.62, 18, 5, 0, Math.PI * 2, 0, 0.55).rotateX(-Math.PI / 2 + 0.45), '#c9cac6', 0, -0.24, 0.02).bar([0, -0.2, 0.42], [0, 0.02, 0.86], 0.02, '#8c9092').box(0.06, 0.06, 0.1, '#6b6e70', 0, 0.03, 0.88),
+  dish: new Kit().bar([0, -0.05, 0], [0, 0, 0.3], 0.035, '#8c9092').add(new THREE.SphereGeometry(0.62, 18, 5, 0, Math.PI * 2, 0, 0.55).rotateX(-Math.PI / 2 + 0.45), '#c9cac6', 0, -0.26, 0.84).bar([0, -0.52, 0.62], [0, -0.1, 0.98], 0.02, '#8c9092').box(0.06, 0.06, 0.1, '#6b6e70', 0, -0.08, 0.98),
   meter: new Kit().pad(0.5, 0.7, 0.16, 0.015, '#b7b9b2', 0, 0, 0.08).box(0.42, 0.62, 0.012, '#a8aaa4', 0, 0, 0.165).box(0.03, 0.09, 0.02, '#55585a', 0.17, 0, 0.175),
   lamp: new Kit().bar([0, 0, 0], [0, 0.05, 0.22], 0.03, '#3a3d3e').turn([[0.12, 0.0], [0.09, 0.07], [0.03, 0.12]], '#4b5152', 0, 0.02, 0.26).sphere(0.06, '#efe6cc', 0, 0.01, 0.26),
   pipe: run(0.1, 0.09, PIPE),
@@ -53,12 +55,12 @@ const shapes = (): Record<string, Kit> => ({
 });
 
 export function buildWallClutter(walls: ClutterWall[]): THREE.Group {
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide });
   const kinds = shapes();
   const all = new Map<string, Instances>();
   const base = new THREE.Matrix4();
   const m = new THREE.Matrix4();
-  for (const { p, q, y0, y1, building, axes, gaps } of walls) {
+  for (const { p, q, y0, y1, building, axes, gaps, above = y0 } of walls) {
     const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
     if (L < 2.5 || y1 - y0 < 5) continue;
     const [ux, uz] = [(q[0] - p[0]) / L, (q[1] - p[1]) / L];
@@ -87,8 +89,11 @@ export function buildWallClutter(walls: ClutterWall[]): THREE.Group {
       }
       if (chance() < 0.4) put('meter', pier() + 0.2, y0 + 1.4);
       if (chance() < 0.3) put('gas', pier() - 0.18, y0, 1, 1, 1.6 + chance() * 1.6);
+      // below that windows and doors stand elsewhere than above
+      const from = Math.max(y0 + 3.4, above + 0.5);
       for (let n = Math.floor(chance() * (1 + L / 9)); n > 0; n--) {
-        const [x, y] = [pier(), y0 + 3.4 + chance() * (y1 - y0 - 4.6)];
+        const [x, y] = [pier(), from + chance() * (y1 - 1.2 - from)];
+        if (from > y1 - 1.2) continue;
         put(['cooler', 'vent', 'flue', 'cooler', 'dish', 'flue'][Math.floor(chance() * 6)], x, y);
       }
       if (chance() < 0.5) put('lamp', pier(), y0 + 2.7);

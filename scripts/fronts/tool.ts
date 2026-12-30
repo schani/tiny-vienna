@@ -7,6 +7,10 @@ import { parseRoofs, RoofMaterial, roofKeys } from '../../src/geometry/roofModel
 import { recordsOf } from '../../src/geometry/houseWorks';
 import { axisLayout, type ShopPoi } from '../../src/geometry/shopfronts';
 import { resolveShopStyle } from '../../src/geometry/shopStyles';
+import { groundedModels } from '../../src/geometry/onGround';
+import { indexFootprints } from '../../src/geometry/footprints';
+import { baseOf, groundHeight, layFoundations, loadTerrain, trueGroundUnder } from '../../src/geometry/terrain';
+import { groupBuildings } from '../../src/landmarks';
 import type { CityData } from '../../src/types';
 
 type P = [number, number];
@@ -77,6 +81,33 @@ function heights(name: string): boolean {
   return true;
 }
 
+/** lays the terrain and the foundations as main.ts does, but for the level places under statues */
+async function layGround(): Promise<void> {
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (u: string) => new Response(fs.readFileSync(`public/${u.replace('./', '')}`) as never)) as typeof fetch;
+  await loadTerrain();
+  globalThis.fetch = real;
+  const prints = indexFootprints(data.buildings), groupOf = groupBuildings(data.buildings, prints.at);
+  const files = fs.readdirSync('src/geometry/landmarks').filter((f) => f.endsWith('.json')).map((f) => [f.slice(0, -5), json(`src/geometry/landmarks/${f}`)] as Parameters<typeof groundedModels>[0][number]);
+  trueGroundUnder(groundedModels(files, [...replaced], data.buildings, groupOf));
+  await layFoundations(data.buildings, prints, groupOf);
+}
+/** the street is drawn this high above the ground of the model, whose zero is the foot of a level house */
+const STREET = 0.2;
+/** height of the pavement over the foot of the house at `n` + 1 places along a line */
+function pavement(house: string, a: P, b: P, n: number): number[] {
+  return Array.from({ length: n + 1 }, (_, k) => groundHeight(a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n) - baseOf(house) + STREET);
+}
+
+function ground(name: string): boolean {
+  for (const plan of STREETS[name].fronts) {
+    const b = data.buildings.find((q) => q.id === plan.house)!, { ring, toRing } = laid(b.outer as P[]);
+    console.log(`\n${plan.house}  ${plan.photos[0]}${plan.drop ? `  drop ${plan.drop.join(' up to ')}` : ''}`);
+    layLines(plan, ring, toRing).forEach((l, k) => { const n = Math.max(1, Math.round(l.length / 5)); console.log(`  line ${k}  ${l.length.toFixed(1)} m  pavement over the foot of the house, from left to right: ${pavement(plan.house, l.a as P, l.b as P, n).map((h) => h.toFixed(2)).join(' ')}`); });
+  }
+  return true;
+}
+
 /** what is wrong with a plan; with ? where it may be meant so */
 function faults(plan: FrontPlan, home: string): string[] {
   const out: string[] = [], i = data.buildings.findIndex((b) => b.id === plan.house);
@@ -92,6 +123,8 @@ function faults(plan: FrontPlan, home: string): string[] {
     if (plan.top - top > 2.5 && !(plan.back && [plan.back.line].flat().includes(k) && plan.back.down > plan.top - top)) out.push(`? line ${k}: top is ${(plan.top - top).toFixed(1)} m above the walls of the roof model (${top.toFixed(1)}): nothing behind it`);
   }
   const lines = layLines(plan, ring, toRing);
+  const low = -Math.min(0, ...lines.filter((l) => l.length > 3).flatMap((l) => pavement(plan.house, l.a as P, l.b as P, 4)));
+  if (low - (plan.drop?.[0] ?? 0) > 0.6) out.push(`? the pavement lies up to ${low.toFixed(1)} m below the foot of this house${plan.drop ? `, drop is only ${plan.drop[0]}` : ''}: see "drop" in README.md`);
   lines.slice(1).forEach((l, k) => { const gap = Math.hypot(l.a[0] - lines[k].b[0], l.a[1] - lines[k].b[1]); if (gap > 0.6) out.push(`${lines.some((o) => Math.hypot(o.a[0] - lines[k].b[0], o.a[1] - lines[k].b[1]) < 0.6) ? '' : '? '}lines ${k} and ${k + 1} are ${gap.toFixed(1)} m apart: wrong order, or an edge is missing (a house with fronts on two streets may have such a gap)`); });
   // below `shop` the wall follows the outline, the front runs straight from end to end
   lines.forEach((l, k) => {
@@ -197,11 +230,12 @@ function check(only?: string): boolean {
   return good;
 }
 
-export function run(what?: string, name?: string): boolean {
+export async function run(what?: string, name?: string): Promise<boolean> {
   if (what === 'houses' && name) return houses(name);
-  if ((what === 'roofs' || what === 'check') && name && !STREETS[name]) { console.log(`no such file; there are ${Object.keys(STREETS).join(', ')}`); return false; }
+  if ((what === 'roofs' || what === 'check' || what === 'ground') && name && !STREETS[name]) { console.log(`no such file; there are ${Object.keys(STREETS).join(', ')}`); return false; }
   if (what === 'roofs' && name) return heights(name);
-  if (what === 'check') return check(name);
-  console.log('houses "<street>" | roofs <file> | check [file]');
+  if (what === 'ground' && name) { await layGround(); return ground(name); }
+  if (what === 'check') { await layGround(); return check(name); }
+  console.log('houses "<street>" | roofs <file> | ground <file> | check [file]');
   return false;
 }

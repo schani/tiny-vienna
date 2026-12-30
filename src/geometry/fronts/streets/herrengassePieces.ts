@@ -37,6 +37,8 @@ export interface Hole extends Win {
   /** the arch over a door or a way is closed with wood or glass above this height */
   light?: 'wood' | 'glass';
   deep?: number;
+  /** with `none`: the wall is cut open there all the same, a piece fills it */
+  open?: boolean;
 }
 export interface Ground {
   length: number;
@@ -139,7 +141,7 @@ export function opening(q: Part, o: Hole, trim: Mat, z = 0): void {
 export function ground(q: Part, o: Ground): void {
   const { length: L, top, wall, trim, holes, rough = wall, foot, course = 0.45, len = 0.95, deep = 0.05 } = o, solid = holes.filter((h) => h.as !== 'none');
   // slots lie under other openings: a strip of their own
-  const low = solid.filter((h) => h.as === 'slot'), rest = solid.filter((h) => h.as !== 'slot'), cut = low.length ? Math.max(...low.map((h) => h.hi)) + 0.04 : -1;
+  const low = solid.filter((h) => h.as === 'slot'), rest = holes.filter((h) => h.as !== 'slot' && (h.as !== 'none' || h.open)), cut = low.length ? Math.max(...low.map((h) => h.hi)) + 0.04 : -1;
   const parts = rest.map((h): Win => ({ x: h.x, w: h.w, lo: h.lo, hi: h.hi, arch: h.arch }));
   if (low.length) q.wall(wall, 0, L, -1, cut, [...low, ...parts.filter((h) => h.lo < cut).map((h) => ({ ...h, hi: 9, arch: false }))], 0, 0.34);
   q.wall(wall, 0, L, cut, top, parts, 0, 0.34);

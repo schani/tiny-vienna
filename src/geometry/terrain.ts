@@ -217,7 +217,7 @@ function sample(heights: Float32Array, x: number, z: number): number {
 // =============================================================================
 
 /** at and below this height a building meets the ground */
-const FOOT = 0.35;
+export const FOOT = 0.35;
 /** the ground floor of ordinary houses takes up the slope of the street between its foot and here */
 const FLOOR_TOP = 4.3;
 /** downhill the plinth grows instead, and the windows above it stay level */
