@@ -21,6 +21,7 @@ import { Courier } from './courier';
 import { request } from './programs';
 import { G } from './shading';
 import type { Grid } from '../postprocess/pipeline';
+import { isRoom, RoomView } from './rooms';
 
 /**
  * Draws the city in two parts. What stands still is painted into a picture larger than the screen, a slice per frame, whenever the
@@ -155,6 +156,7 @@ export class Stage {
   private readonly cover = new THREE.Scene();
   private readonly coverCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private readonly quad: THREE.Mesh;
+  private readonly rooms: RoomView;
   private readonly under = underlay();
   private readonly shift = shifted();
   private readonly sky = blank();
@@ -179,6 +181,7 @@ export class Stage {
     shaper: Shaper,
     private readonly courier: Courier
   ) {
+    this.rooms = new RoomView(renderer);
     const small = Math.min(window.innerWidth, window.innerHeight) < 600;
     this.detail = createDetail(parts.still, coarseness(), shaper);
     this.grove = createGrove(parts.grove);
@@ -880,6 +883,7 @@ export class Stage {
   /** Paints the map anew after a walk. */
   leaveStreet(): void {
     this.onFoot.key = '';
+    this.rooms.drop();
     this.behind = null;
     this.grove.behold(null);
     this.frontState = 'walked';
@@ -1052,10 +1056,10 @@ export class Stage {
       sun.light.intensity = lights.sun.intensity;
       return sun.light;
     };
-    const draw = (sun: Sun, meshes: THREE.Object3D[], c: THREE.Camera) => {
+    const draw = (sun: Sun, meshes: THREE.Object3D[], c: THREE.Camera, to = target) => {
       this.slices.fog = this.scene.fog;
       this.slices.children = [lamp(sun), lights.sky, lights.fill, ...meshes];
-      renderer.setRenderTarget(target);
+      renderer.setRenderTarget(to);
       renderer.render(this.slices, c);
       this.slices.children = [];
       this.slices.fog = this.heldFog;
@@ -1070,7 +1074,16 @@ export class Stage {
     const frame = within ? new THREE.Frustum().setFromProjectionMatrix(partOf(door!, target.width, target.height).multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse)) : null;
     const seen = (list: THREE.Mesh[]) => (frame ? list.filter((m) => frame.intersectsObject(m)) : list);
     gl.depthRange(brim, cut);
-    if (start < NEAR * 0.89) draw(all, seen(me.near), close);
+    if (start < NEAR * 0.89) {
+      const near = seen(me.near), panes = near.filter(isRoom);
+      draw(all, near.filter((m) => !isRoom(m)), close);
+      // the rooms behind shop windows for every second dot, where they show
+      if (panes.length) {
+        this.rooms.make(target, close, (to) => draw(all, panes, close, to));
+        draw(all, panes, close);
+        this.rooms.done();
+      }
+    }
     gl.depthRange(cut, 1);
     draw(map, seen(me.far), beyond);
     gl.depthRange(0, 1);
