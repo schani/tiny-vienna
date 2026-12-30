@@ -15,7 +15,7 @@ import { Indoors } from './render/indoors';
 import { Satellite } from './satellite';
 import { ontoMap, OUTLINE_BOX } from './outline';
 import { groupBuildings, landmarkOf } from './landmarks';
-import { createHighlighter } from './geometry/buildings';
+import { createHighlighter } from './geometry/highlighter';
 import { openRoofs, prepare, recordsOf, type ContextMeta } from './geometry/houseWorks';
 import type { ShopData } from './geometry/shopfronts';
 import { roofKeys, roofTone, type Roofs } from './geometry/roofModel';
