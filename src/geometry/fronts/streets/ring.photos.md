@@ -4,6 +4,11 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 
 | Photograph | By | Licence |
 | --- | --- | --- |
+| [Christinengasse 01.JPG](https://commons.wikimedia.org/wiki/File:Christinengasse_01.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Christinengasse 02.JPG](https://commons.wikimedia.org/wiki/File:Christinengasse_02.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Christinenhof (22603) IMG 6978.jpg](https://commons.wikimedia.org/wiki/File:Christinenhof_(22603)_IMG_6978.jpg) | Tokfo | CC0 |
+| [Christinenhof, Schubertring 01.jpg](https://commons.wikimedia.org/wiki/File:Christinenhof,_Schubertring_01.jpg) | Herzi Pinki | CC BY-SA 4.0 |
+| [Grandferdinand.jpg](https://commons.wikimedia.org/wiki/File:Grandferdinand.jpg) | Clemens Mosch | CC BY-SA 4.0 |
 | [Johannesgasse 18.JPG](https://commons.wikimedia.org/wiki/File:Johannesgasse_18.JPG) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Kaerntnerring10.jpg](https://commons.wikimedia.org/wiki/File:Kaerntnerring10.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Kaerntnerring12.jpg](https://commons.wikimedia.org/wiki/File:Kaerntnerring12.jpg) | Maclemo | CC BY-SA 3.0 |
@@ -24,10 +29,17 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Schubertring 4 2.jpg](https://commons.wikimedia.org/wiki/File:Schubertring_4_2.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
 | [Schubertring 4.jpg](https://commons.wikimedia.org/wiki/File:Schubertring_4.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Schubertring 6.jpg](https://commons.wikimedia.org/wiki/File:Schubertring_6.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
+| [Schubertring 9 gesamt.jpg](https://commons.wikimedia.org/wiki/File:Schubertring_9_gesamt.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
+| [Schubertring1.jpg](https://commons.wikimedia.org/wiki/File:Schubertring1.jpg) | Maclemo | CC BY-SA 3.0 |
+| [Schubertring10.jpg](https://commons.wikimedia.org/wiki/File:Schubertring10.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Schubertring14.jpg](https://commons.wikimedia.org/wiki/File:Schubertring14.jpg) | Maclemo | CC BY-SA 3.0 |
+| [Schubertring3.jpg](https://commons.wikimedia.org/wiki/File:Schubertring3.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Schubertring4.jpg](https://commons.wikimedia.org/wiki/File:Schubertring4.jpg) | Maclemo | CC BY-SA 3.0 |
+| [Schubertring5.jpg](https://commons.wikimedia.org/wiki/File:Schubertring5.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Schubertring6.jpg](https://commons.wikimedia.org/wiki/File:Schubertring6.jpg) | Maclemo | CC BY-SA 3.0 |
+| [Schubertring7.jpg](https://commons.wikimedia.org/wiki/File:Schubertring7.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Schubertring8.jpg](https://commons.wikimedia.org/wiki/File:Schubertring8.jpg) | Maclemo | CC BY-SA 3.0 |
+| [Schubertring9.jpg](https://commons.wikimedia.org/wiki/File:Schubertring9.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Stubenring14.jpg](https://commons.wikimedia.org/wiki/File:Stubenring14.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Stubenring16.jpg](https://commons.wikimedia.org/wiki/File:Stubenring16.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Wien 01 Kärntner Ring a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_K%C3%A4rntner_Ring_a.jpg) | Gugerell | CC0 |

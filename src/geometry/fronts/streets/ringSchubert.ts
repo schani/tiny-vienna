@@ -7,7 +7,7 @@ import { oriel } from './bayKit';
 import { letters } from './herrengassePieces';
 import { high } from './kaerntnerPieces';
 import { bowHood, plainRow, stucco } from './krugerPieces';
-import { arches, archway, blocks, col, corbels, DARK, drum, field, flanked, mansard, OAK, pierced, pil, quoin, scrolls, steps, swagged, terrace, trellis } from './ringKit';
+import { PartOf, arches, archway, blocks, col, corbels, DARK, drum, field, flanked, mansard, OAK, pierced, pil, quoin, scrolls, steps, swagged, terrace, trellis } from './ringKit';
 import { eaves, even, house } from './viertelKit';
 
 /** Schubertring, even numbers, after photographs of Commons. */
@@ -40,14 +40,12 @@ const side4 = (q: Part, L: number, xs: number[], a: number, b: number): void => 
   // parapet: posts and iron scrolls between them
   const post = [0.3, ...xs.slice(1).map((x, i) => (x + xs[i]) / 2), L - 0.3], n = post.length; post.forEach((x, i) => { const d = at(x) + 0.35; q.box(S, x - 0.2, x + 0.2, 24.5, 25.7, d - 0.3, d + 0.02, true); q.box(S, x - 0.27, x + 0.27, 25.7, 25.86, d - 0.36, d + 0.08, true); if (i < n - 1) { const e = post[i + 1], o = at((x + e) / 2) + 0.2; q.box(S, x + 0.2, e - 0.2, 24.5, 24.68, o - 0.12, o + 0.06, true); q.box(S, x + 0.2, e - 0.2, 25.5, 25.66, o - 0.12, o + 0.06, true); trellis(q, x + 0.2, e - 0.2, 24.68, 0.82, o - 0.02, 'iron#5d5f60'); } });
 };
-/** a part whose plane lies `d` before the wall */
-class PartOf { q: Part; private to: Part; private d: number; constructor(to: Part, d: number) { this.to = to; this.d = d; this.q = new (to.constructor as new () => Part)(); } done(): void { this.to.add(this.q, 0, 0, this.d); } }
 const none4 = { bays: { 3: null, 4: null, 5: null } };
 export const Sch4 = house({
   key: 'rs4', house: 'w186463792', photos: ['commons:Schubertring 4.jpg', 'commons:Schubertring 4 2.jpg', 'commons:Schubertring4.jpg'],
   top: 24.5, foot: 5.4, wall: PEARL, trim: PEARL2, rough: PEARL, base: PEARL, sashes: BRN, ground: { foot: [0.5, 0.05, '#7d8580'] },
   sides: [
-    { edges: [17, 16, 15, 14, 13], L: 22.75, x: F4, fore: [[7.7, 15.1, 0.6]], out: [[2.5, 5.5, 0.6]], rows: { 1: none4, 2: none4 }, holes: [...arches([1.6, 4.6, 6.6].slice(0, 2), 1.9, 3.7, { kind: 'home', m: 'metal#6d8388', lo: 0.45 }), ...[8.9, 13.9].map((x) => ({ x, w: 1.1, lo: 0.6, hi: 3.9, arch: true, as: 'sash' as const, m: BRN, ring: 0 })), { x: 11.4, w: 1.45, lo: -1, hi: 4.1, arch: true, as: 'door', m: 'sash#8a5a34', light: 'glass', ring: 0, deep: 0.35 }, ...arches([17.2, 20.6], 2.4, 3.8, { kind: 'home', m: 'metal#6d8388', lo: 0.45 })], draw: (q, L) => { side4(q, L, F4, 7.7, 15.1); letters(q, '#7c8083', 'STEININGER', 19.2, 4.55, 0.42, 0.06, 4.4, 0.05, false); } },
+    { edges: [17, 16, 15, 14, 13], L: 22.75, x: F4, fore: [[7.7, 15.1, 0.6]], rows: { 1: none4, 2: none4 }, holes: [...arches([1.6, 4.6, 6.6].slice(0, 2), 1.9, 3.7, { kind: 'home', m: 'metal#6d8388', lo: 0.45 }), ...[8.9, 13.9].map((x) => ({ x, w: 1.1, lo: 0.6, hi: 3.9, arch: true, as: 'sash' as const, m: BRN, ring: 0 })), { x: 11.4, w: 1.45, lo: -1, hi: 4.1, arch: true, as: 'door', m: 'sash#8a5a34', light: 'glass', ring: 0, deep: 0.35 }, ...arches([17.2, 20.6], 2.4, 3.8, { kind: 'home', m: 'metal#6d8388', lo: 0.45 })], draw: (q, L) => { side4(q, L, F4, 7.7, 15.1); letters(q, '#7c8083', 'STEININGER', 19.2, 4.55, 0.42, 0.06, 4.4, 0.05, false); } },
     { edges: [12, 11, 10, 9, 8, 7, 6, 5], L: 4.32, x: [], ground: { foot: undefined }, holes: [{ x: 2.16, w: 4.3, lo: -1, hi: 5.4, as: 'none', open: true, ring: 0 }], draw: (q, L) => {
       const S = PEARL2, c = L / 2, lower = drum(q, { c, half: 2.14, sag: 2.6, n: 9, y0: -0.6, y1: 5.5, floors: [[0.05, 2.9]], wall: PEARL, trim: S, sash: DARK, glass: { 4: 1.0 }, cols: 1, rows: 1, smooth: 2 }); lower.rim(5.0, 5.3, 0.16);
       const d = drum(q, { c, half: 2.15, sag: 3.1, n: 9, y0: 5.4, y1: 24.5, floors: [[6.35, 8.75], [10.75, 12.95], [15.05, 17.0], [19.2, 21.1]], wall: PEARL, trim: S, sash: BRN, glass: { 1: 0.92, 4: 0.98, 7: 0.92 }, cols: 2, rows: 2, smooth: 3 });
@@ -55,7 +53,7 @@ export const Sch4 = house({
       d.each((p, l, i) => { for (const [y, h] of [[5.62, 0.66], [10.0, 0.62], [14.1, 0.8], [18.35, 0.72]]) p.balustrade(S, 0.05, l - 0.05, y, h, 0.05, 0.25, 0.2); bracket(p, S, l * 0.28, 23.35, 23.95, 0, 0.45, 0.2); bracket(p, S, l * 0.78, 23.35, 23.95, 0, 0.45, 0.2); if ([0, 2, 3, 5, 6, 8].includes(i)) { const x = i % 3 === 0 ? l * 0.6 : l * 0.4; for (const [a, b, o] of [[6.4, 9.3, {}], [10.75, 13.45, { ionic: true }], [15.05, 17.65, { leafy: true }], [19.2, 21.95, { leafy: true }]] as const) col(p, S, x, 0.08, a, b, 0.13, o); } else p.arc(S, l / 2, 20.6, 0.5, 0.64, 0, 0.08, 0, Math.PI, 12); trellis(p, 0, l, 24.68, 0.82, 0.18, 'iron#5d5f60'); if (i % 2 === 0) { p.box(S, l / 2 - 0.18, l / 2 + 0.18, 24.5, 25.8, 0.05, 0.34, true); } });
       for (const s of [-1, 1]) q.on([c + s * 1.3 - 0.25, 1.6], [c + s * 1.3 + 0.25, 1.6], (p) => bracket(p, S, 0.25, 4.0, 5.3, 0, 0.85, 0.5));
     } },
-    { edges: [4, 3, 2, 1, 0], L: 23.39, x: X4, fore: [[7.7, 15.4, 0.6]], out: [[2.5, 5.5, 0.6]], rows: { 1: none4, 2: none4 }, names: [[14.0, 'COIFFEUR WILLY', 'beauty'], [19.5, 'KOTOR', 'cafe']],
+    { edges: [4, 3, 2, 1, 0], L: 23.39, x: X4, fore: [[7.7, 15.4, 0.6]], rows: { 1: none4, 2: none4 }, names: [[14.0, 'COIFFEUR WILLY', 'beauty'], [19.5, 'KOTOR', 'cafe']],
       bays: [{ x: 14.0, w: 1.3, hi: 3.3, lo: 0.05, kind: 'beauty', n: 1, doors: [0], m: 'metal#a9acab', board: 'x', bm: '#6e7678', ink: '#dcdcd6', bh: 0.55 }, { x: 19.55, w: 7.3, hi: 3.3, lo: 0.3, kind: 'cafe', n: 6, doors: [2, 3], m: 'sash#3f2620', board: 'x', bm: '#3a211c', ink: '#e8e0d0', bh: 0.42 }],
       holes: [...arches([1.35], 2.0, 3.8, { kind: 'home', m: 'metal#6d8388', lo: 0.4 }), { x: 5.1, w: 3.6, lo: 0.4, hi: 3.8, arch: false, rise: 0.8, as: 'shop', kind: 'home', m: 'metal#6d8388', ring: 0 }, { x: 8.95, w: 1.1, lo: 0.3, hi: 3.9, arch: true, as: 'shop', kind: 'home', m: 'metal#6d8388', ring: 0 }, { x: 11.35, w: 1.45, lo: -1, hi: 4.1, arch: true, as: 'door', m: 'sash#8a5a34', light: 'glass', ring: 0, deep: 0.35 }],
       draw: (q, L) => {
@@ -88,7 +86,7 @@ export const Sch6 = house({
   key: 'rs6', house: 'r2509771', photos: ['commons:Schubertring 6.jpg', 'commons:Schubertring6.jpg'],
   top: 25.45, foot: 5.65, wall: CREAM, trim: CREAM2, rough: CREAM, base: CREAM, sashes: 'sash#4a423c', ground: { course: 0.55, len: 60, deep: 0.025, from: 1.1, to: 4.6, foot: [1.1, 0.07, '#b3aa9b'] },
   sides: [
-    { edges: [8, 7, 6, 5, 4, 3], L: 33.4, x: X6, fore: [[9.78, 21.47, 1.0]], out: [[2.5, 5.5, 1.0]], names: [[23.4, 'LIEBSTEINSKY', 'restaurant']],
+    { edges: [8, 7, 6, 5, 4, 3], L: 33.4, x: X6, fore: [[9.78, 21.47, 1.0]], names: [[23.4, 'LIEBSTEINSKY', 'restaurant']],
       bays: [{ x: 4.6, w: 6.2, hi: 3.9, lo: 0.4, kind: 'home', n: 4, doors: [2], m: DARK }, { x: 19.2, w: 1.9, hi: 3.7, lo: 0.3, kind: 'restaurant', n: 1, m: DARK }, { x: 12.0, w: 1.9, hi: 3.7, lo: 0.3, kind: 'home', n: 1, m: DARK }, { x: 23.6, w: 2.7, hi: 3.9, lo: 0.3, kind: 'restaurant', n: 2, m: DARK }, { x: 27.0, w: 2.5, hi: 3.9, lo: 0.05, kind: 'restaurant', n: 2, doors: [1], m: DARK }, { x: 30.3, w: 2.3, hi: 3.9, lo: 0.3, kind: 'restaurant', n: 2, m: DARK }],
       holes: [{ x: 15.63, w: 2.3, lo: -1, hi: 4.3, rise: 0.6, as: 'door', m: OAK, light: 'glass', ring: 0, deep: 0.2 }],
       draw: (q, L) => {

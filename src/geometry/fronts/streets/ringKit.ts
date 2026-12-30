@@ -1,5 +1,5 @@
 import type { Pt2 } from '../../../types';
-import type { Mat, Part } from '../../heroes/iconicKit';
+import { Part, type Mat } from '../../heroes/iconicKit';
 import { mask } from '../../heroes/ringOrnament';
 import { bracket, stamp } from '../../landmarks/palais-ephrussi/kit';
 import { bow, hem, high, rails } from './kaerntnerPieces';
@@ -123,4 +123,17 @@ export function quoin(q: Part, m: Mat, x: number, y0: number, y1: number, s: 1 |
 export function mansard(q: Part, x0: number, x1: number, y0: number, y1: number, xs: number[], o: { m?: Mat; stone: Mat; sash?: Mat; w?: number; lo?: number; hi?: number; gable?: boolean }): void {
   const { m = '#55575b', stone, sash = WHITE, w = 0.95, lo = y0 + 0.55, hi = y0 + 1.75, gable = true } = o; q.quad(m, [x0, y0, 0.5], [x1, y0, 0.5], [x1, y1, 0.04], [x0, y1, 0.04]); q.detail(0.08, () => { for (let v = y0 + 0.3; v < y1; v += 0.3) { const z = 0.5 - (0.46 * (v - y0)) / (y1 - y0); q.box(m, x0, x1, v - 0.02, v, z - 0.02, z + 0.025); } }); q.box('metal#83898a', x0, x1, y1 - 0.06, y1 + 0.08, 0, 0.14, true);
   for (const x of xs) { q.box(stone, x - w / 2 - 0.24, x + w / 2 + 0.24, y0, hi + 0.22, 0, 0.62, true); q.pane({ x, w, lo, hi }, 0.63, sash, 2, 2, 0.06); q.box(stone, x - w / 2 - 0.34, x + w / 2 + 0.34, hi + 0.22, hi + 0.36, 0, 0.78, true); if (gable) q.prism(stone, [[x - w / 2 - 0.34, hi + 0.36], [x + w / 2 + 0.34, hi + 0.36], [x, hi + 0.8]], 0, 0.76); }
+}
+/** a part whose plane lies `d` before the wall: draw on `q`, then `done` */
+export class PartOf {
+  q = new Part();
+  private to: Part;
+  private d: number;
+  constructor(to: Part, d: number) { this.to = to; this.d = d; }
+  done(): void { this.to.add(this.q, 0, 0, this.d); }
+}
+/** balcony whose front swells out in a bow between two posts: slab from y - 0.28 to y with balusters on it */
+export function swell(q: Part, m: Mat, x0: number, x1: number, y: number, out: number, o: { bulge?: number; h?: number; n?: number; rail?: 'stone' | 'cut' } = {}): void {
+  const { bulge = 0.5, h = 0.88, n = 8, rail = 'stone' } = o, pt = (i: number, e = 0): Pt2 => { const t = i / n; return [x0 + (x1 - x0) * t, out + e + bulge * Math.sin(t * Math.PI)]; };
+  for (let i = 0; i < n; i++) { const [a, b, c, d] = [pt(i), pt(i + 1), pt(i, 0.12), pt(i + 1, 0.12)]; q.on(a, b, (p, l) => { p.box(m, 0, l, y - 0.28, y - 0.12, -0.2, 0); if (rail === 'stone') p.balustrade(m, 0.02, l - 0.02, y, h, -0.06, 0.25, 0.2); else pierced(p, m, 0, l, y, h, -0.02, 'keys'); }); q.on(c, d, (p, l) => p.box(m, 0, l, y - 0.12, y, -0.3, 0, true)); q.quad(m, [a[0], y - 0.28, 0], [b[0], y - 0.28, 0], [b[0], y - 0.28, b[1]], [a[0], y - 0.28, a[1]], 0.75); q.quad(m, [a[0], y, a[1]], [b[0], y, b[1]], [b[0], y, 0], [a[0], y, 0]); }
 }
