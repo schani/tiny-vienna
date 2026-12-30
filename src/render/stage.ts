@@ -22,6 +22,9 @@ import { request } from './programs';
 import { G } from './shading';
 import type { Grid } from '../postprocess/pipeline';
 import { isRoom, RoomView } from './rooms';
+import { only } from './meter';
+import type { Runs } from './runs';
+import { Sieve } from './sieve';
 
 /**
  * Draws the city in two parts. What stands still is painted into a picture larger than the screen, a slice per frame, whenever the
@@ -1060,7 +1063,7 @@ export class Stage {
       this.slices.fog = this.scene.fog;
       this.slices.children = [lamp(sun), lights.sky, lights.fill, ...meshes];
       renderer.setRenderTarget(to);
-      renderer.render(this.slices, c);
+      this.sift(c, () => renderer.render(this.slices, c));
       this.slices.children = [];
       this.slices.fog = this.heldFog;
     };
@@ -1109,7 +1112,7 @@ export class Stage {
     const fair = s.uHeapsHere.value * (1 - THREE.MathUtils.smoothstep(s.uCover.value, 0.2, 0.7)), v = 0.35 + 0.65 * veil.x;
     G.gVeil.value.set(1 + (v - 0.65 * (veil.y * eye.x + veil.z * eye.z) - 1) * fair, 0.65 * veil.y * fair, 0.65 * veil.z * fair, fair > 0 ? 1 : 0);
     this.stamp(this.heaven, target);
-    if (finer) facade.render(target, camera, { sky: lights.sky, fill: lights.fill, fog: this.scene.fog as THREE.FogExp2, night, windows });
+    if (finer) facade.render(target, camera, { sky: lights.sky, fill: lights.fill, fog: this.scene.fog as THREE.FogExp2, night, windows }, this.behind ?? null);
 
     if (door && !within) {
       target.scissorTest = true;
@@ -1132,6 +1135,21 @@ export class Stage {
     if (within) indoors.render(target, camera, null);
     renderer.setRenderTarget(null);
     renderer.autoClear = true;
+  }
+
+  private readonly sieve = new Sieve();
+  /** Leaves out of everything that is drawn meanwhile what cannot show, see runs.ts. */
+  private sift(camera: THREE.Camera, draw: () => void): void {
+    const { renderer, sieve } = this, { renderBufferDirect } = renderer;
+    sieve.behold(camera);
+    renderer.renderBufferDirect = (c, scene, geometry, material, object, group) => {
+      const runs = geometry.userData.runs as Runs | undefined;
+      if (runs && !(object as THREE.InstancedMesh).isInstancedMesh) only(sieve.pick(runs, object.matrixWorld, material.side === THREE.FrontSide));
+      renderBufferDirect(c, scene, geometry, material, object, group);
+      only(null);
+    };
+    draw();
+    renderer.renderBufferDirect = renderBufferDirect;
   }
 
   /** the part of a shadow map within some 60 m, into another of the same aim */

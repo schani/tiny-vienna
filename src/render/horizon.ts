@@ -12,6 +12,7 @@ const BINS = 1024, BLOCK = 16, FULL = BINS / (2 * Math.PI);
 const RINGS = [14, 22, 34, 52, 80, 120, 175, 250];
 /** the walker is somewhere in a square of 6 m: seen from so many places in it, each way */
 const PLACES = 5, SIDE = 1.5;
+const AROUND = (((PLACES - 1) / 2) * SIDE) * Math.SQRT2;
 /** the walls that hide: windows and rounded corners give way a little */
 const LESS = 1;
 
@@ -27,13 +28,27 @@ const holds = (ring: Pt2[], x: number, z: number): boolean => {
   return within;
 };
 
+/** the least of each block */
+const block = ({ high, low }: { high: Float32Array; low: Float32Array }): void => {
+  for (let k = 0; k < low.length; k++) {
+    let least = 9;
+    for (let q = k * BLOCK; q < (k + 1) * BLOCK; q++) least = Math.min(least, high[q]);
+    low[k] = least;
+  }
+};
+
 export class Horizon {
   private readonly houses: House[];
   private readonly places = Array.from({ length: PLACES * PLACES }, () => ({ x: 0, z: 0, high: new Float32Array(RINGS.length * BINS), low: new Float32Array((RINGS.length * BINS) / BLOCK) }));
+  /** the least of all places, which are up to `AROUND` metres from the middle */
+  private readonly all = { high: new Float32Array(RINGS.length * BINS), low: new Float32Array((RINGS.length * BINS) / BLOCK) };
+  private x = 0;
+  private z = 0;
   /** of the places those outdoors */
   private open = 0;
   private y = 0;
-  private key = '';
+  /** where it was last looked from */
+  key = '';
 
   /** `solid`: whether a house stands as it is on the plan, without a way through; `walls`: how high each of its walls reaches, if that is known */
   constructor(buildings: BuildingRecord[], solid: (i: number) => boolean, walls: (i: number) => number[] | null) {
@@ -53,6 +68,7 @@ export class Horizon {
     this.key = key;
     // whoever jumps sees a little more
     this.y = y + 1.6;
+    [this.x, this.z] = [x, z];
     const last = RINGS[RINGS.length - 1], around = this.houses.filter((h) => h.top > this.y && Math.hypot(h.x - x, h.z - z) - h.r < last), close = around.filter((h) => Math.hypot(h.x - x, h.z - z) - h.r < 5);
     this.open = 0;
     for (let i = 0; i < PLACES * PLACES; i++) {
@@ -64,12 +80,12 @@ export class Horizon {
       p.high.fill(-9);
       for (const h of around) this.raise(p, h);
       for (let k = BINS; k < p.high.length; k++) p.high[k] = Math.max(p.high[k], p.high[k - BINS]);
-      for (let k = 0; k < p.low.length; k++) {
-        let least = 9;
-        for (let q = k * BLOCK; q < (k + 1) * BLOCK; q++) least = Math.min(least, p.high[q]);
-        p.low[k] = least;
-      }
+      block(p);
     }
+    const { high } = this.all;
+    high.set(this.places[0].high);
+    for (const p of this.places.slice(1, this.open)) for (let k = 0; k < high.length; k++) if (p.high[k] < high[k]) high[k] = p.high[k];
+    block(this.all);
     return this;
   }
 
@@ -99,11 +115,38 @@ export class Horizon {
   /** Whether nothing shows of what stands within the box and is no higher than its top. */
   hides(x0: number, z0: number, x1: number, z1: number, top: number): boolean {
     if (!this.open) return false;
+    if (this.covers(x0, z0, x1, z1, top)) return true;
     for (let i = 0; i < this.open; i++) if (this.shows(this.places[i], x0, z0, x1, z1, top)) return false;
     return true;
   }
   hidesBox({ min, max }: THREE.Box3): boolean {
     return this.hides(min.x, min.z, max.x, max.z, max.y);
+  }
+
+  /** The same with one look for all places, ten times as fast. Close by it finds less. */
+  covers(x0: number, z0: number, x1: number, z1: number, top: number): boolean {
+    const { x, z, all: { high, low } } = this;
+    if (!this.open) return false;
+    // from any of the places it is not nearer than that, and lies in no other direction than so much
+    const middle = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)), near = middle - AROUND;
+    let ring = RINGS.length - 1;
+    while (ring >= 0 && RINGS[ring] > near) ring--;
+    if (ring < 0) return false;
+    const up = top - this.y, slope = up > 0 ? up / near : up / (Math.hypot(x1 - x0, z1 - z0) + middle + AROUND);
+    const mx = (x0 + x1) / 2 - x, mz = (z0 + z1) / 2 - z, away = Math.hypot(mx, mz), mid = Math.atan2(mz, mx) * FULL;
+    // a circle around it, seen from the middle, and the way from there to the places
+    const wide = (Math.asin(Math.min(1, Math.hypot(x1 - x0, z1 - z0) / 2 / away)) + Math.asin(Math.min(1, AROUND / middle))) * FULL;
+    const base = ring * BINS, end = Math.ceil(mid + wide);
+    for (let k = Math.floor(mid - wide); k <= end; ) {
+      const q = (k + 4 * BINS) % BINS;
+      if (q % BLOCK === 0 && k + BLOCK - 1 <= end && low[(base + q) / BLOCK] > slope) {
+        k += BLOCK;
+        continue;
+      }
+      if (high[base + q] <= slope) return false;
+      k++;
+    }
+    return true;
   }
 
   private shows({ x, z, high, low }: { x: number; z: number; high: Float32Array; low: Float32Array }, x0: number, z0: number, x1: number, z1: number, top: number): boolean {

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { bufferOf, handOver, release, strideOf } from './compact';
 import { free } from './free';
 import { constant, isConstant, showsTexture } from './programs';
+import { runsIn, type Runs } from './runs';
 import type { Part, Result, Task, Welded } from './weld';
 
 /** Between meshes and the workers that make their shapes small. */
@@ -91,16 +92,19 @@ export function pool(list: Array<Welded | null>, layouts: Result[]): void {
 }
 
 /** One geometry for each chunk; they share their buffers. `last`: the page lets go of those once the graphics card has them. */
-export function shapesOf({ arrays, index, chunks, shared }: Welded, { layout, constants }: Result, last = true): THREE.BufferGeometry[] {
+export function shapesOf({ arrays, index, chunks, shared, runs }: Welded, { layout, constants }: Result, last = true): THREE.BufferGeometry[] {
   const buffers = arrays.map((array, i) => shared?.buffers[i]?.buffer ?? new THREE.InterleavedBuffer(array, layout.find((l) => l.at === i)!.stride));
   const bases = arrays.map((_, i) => shared?.buffers[i]?.base ?? 0);
   const numbers = shared?.index?.buffer ?? new THREE.BufferAttribute(index, 1), first = shared?.index?.base ?? 0;
+  let measured = 0;
   const shapes = chunks.map(({ corner, from, count, box }) => {
     const g = new THREE.BufferGeometry();
     for (const { name, at, size, stride, offset, normalized } of layout) g.setAttribute(name, new THREE.InterleavedBufferAttribute(buffers[at], size, bases[at] + corner * stride + offset, normalized));
     for (const { name, value } of constants) g.setAttribute(name, constant(...value));
     g.setIndex(numbers);
     g.setDrawRange(first + from, count);
+    if (runs) g.userData.runs = { all: runs, first: measured, many: runsIn(count), from: first + from, count } satisfies Runs;
+    measured += runsIn(count);
     g.boundingBox = new THREE.Box3(new THREE.Vector3(...box.slice(0, 3)), new THREE.Vector3(...box.slice(3)));
     g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
     return g;

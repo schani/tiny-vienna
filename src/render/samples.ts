@@ -51,6 +51,7 @@ export function sampleMaterials(): THREE.Group {
   show(furnished(lit({ map: null })), 'mesh', false);
   show(letterMaterial(picture, '#fff', 0.1), 'mesh', false);
   show(ownGlow(lit()));
+  show(ownGlow(lit({ map: null })));
   show(flapping(lit({ side: THREE.DoubleSide })));
   show(lit({ emissiveMap: picture, alphaTest: 0.5 }));
   show(new THREE.MeshLambertMaterial({ emissiveMap: picture, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), 'mesh', false);
