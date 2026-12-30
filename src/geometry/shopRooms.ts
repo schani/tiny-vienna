@@ -11,7 +11,7 @@ import { note } from '../render/recipes';
 export type DisplayTile =
   | 'fashion' | 'fashion2' | 'men' | 'luxury' | 'luxury2' | 'jewelry' | 'watches' | 'shoes' | 'books' | 'art' | 'antiques' | 'cafe' | 'restaurant' | 'bar'
   | 'sweets' | 'food' | 'supermarket' | 'pharmacy' | 'beauty' | 'optician' | 'gift' | 'tech' | 'bank' | 'hotel' | 'tobacco' | 'cinema' | 'vacant'
-  | 'generic' | 'generic2' | 'chocolate' | 'fastfood' | 'bags' | 'florist' | 'music' | 'hair' | 'lace' | 'tins' | 'ribbon' | 'home';
+  | 'generic' | 'generic2' | 'chocolate' | 'fastfood' | 'bags' | 'florist' | 'music' | 'hair' | 'lace' | 'tins' | 'ribbon' | 'home' | 'loft';
 
 /** behind the glass */
 const enum Goods { None, Dresses, Suits, Bags, Shoes, Jewels, Books, Pictures, Vases, Cakes, Boxes, Bottles, Flowers, Screens, Curtains, Plants }
@@ -78,6 +78,8 @@ const ROOMS: Record<Exclude<DisplayTile, 'vacant'>, Room> = {
   tobacco: { goods: [Goods.Boxes, Goods.Books], hall: [Hall.None, Hall.Aisles], back: [Wall.Boxes], side: [Wall.Books, Wall.Boxes], lamps: [Lamps.Panels, Lamps.Spots], serves: true },
   cinema: { ...LOBBY, goods: [Goods.Pictures], back: [Wall.Boards, Wall.Drapes] },
   lace: { goods: [Goods.Curtains], hall: [Hall.Sofas, Hall.Desks, Hall.Dining], back: [Wall.Pictures, Wall.Books, Wall.Panels], side: [Wall.Pictures], lamps: [Lamps.Pendants, Lamps.Globes, Lamps.Chandelier] },
+  /** the floor above the shops: a bright showroom of which one sees the ceiling and little else from the street, so it is kept cheap */
+  loft: { goods: [Goods.None, Goods.Dresses, Goods.Bags, Goods.Plants, Goods.None], hall: [Hall.None], back: [Wall.Panels, Wall.Pictures, Wall.Drapes], side: [Wall.Pictures, Wall.Panels], lamps: [Lamps.Panels, Lamps.Tracks, Lamps.Panels, Lamps.Spots], ceiling: [Ceiling.Flat] },
   ribbon: { goods: [Goods.None, Goods.Curtains, Goods.Plants], hall: [Hall.Desks, Hall.Sofas], back: [Wall.Books, Wall.Pictures], side: [Wall.Pictures, Wall.Books], lamps: [Lamps.Panels, Lamps.Pendants] },
 };
 
@@ -1128,6 +1130,8 @@ float sSunny( vec2 off ) {
   return getShadow( directionalShadowMap[ 0 ], s.shadowMapSize, s.shadowIntensity, s.shadowBias, s.shadowRadius, vDirectionalShadowCoord[ 0 ] + directionalShadowMatrix[ 0 ] * vec4( w, 0.0 ) );
 }
 #endif
+/** how far from the eye that is */
+float sWhere = 0.0;
 /** what one sees from \`eye\` along \`way\`, both in the room; px: metres across a pixel at one metre; off: metres from the eye to the pane */
 vec3 sSee( vec3 from, vec3 way, float px, float off, float power ) {
   // One loop for everything, as the room must be written into the program only once: first along the line of sight, then four steps for
@@ -1253,6 +1257,7 @@ vec3 sSee( vec3 from, vec3 way, float px, float off, float power ) {
     }
   }
   hidden = clamp( hidden, 0.0, 1.0 );
+  sWhere = off + length( p - from );
   float shine;
   vec4 look = sLook( p, n, id, at, shine );
   float ao = 1.0 / ( 1.0 + 1.6 * dark );
@@ -1298,18 +1303,10 @@ vec3 sSee( vec3 from, vec3 way, float px, float off, float power ) {
 const PANE = /* glsl */ `
 vec2 pane = vPane, size = vRoom.xy;
 float px = max( fwidth( pane.x ), fwidth( pane.y ) ), slack = fwidth( gl_FragCoord.z ) + 1e-6;
-// from here to the eye; in the picture of the rooms from the dot of the frame that is meant, half a dot aside of the middle of this one
 vec3 vEye = vViewPosition;
+// in the picture of the rooms each dot stands for one of the frame, and the next one for the one after the next
 bool making = uSeenAs.x == 1.0;
-if ( making ) {
-  px = max( 0.5 * abs( dFdx( pane.x ) ) + abs( dFdy( pane.x ) ), 0.5 * abs( dFdx( pane.y ) ) + abs( dFdy( pane.y ) ) );
-  vec3 face = mat3( viewMatrix ) * vOut;
-  vec3 to = vEye + vec3( ( ( int( gl_FragCoord.y ) & 1 ) == 0 ? 0.5 : - 0.5 ) * uSeenAs.y * vEye.z, 0.0, 0.0 );
-  to *= dot( vEye, face ) / max( 1e-4, dot( to, face ) );
-  vec3 by = ( vEye - to ) * mat3( viewMatrix );
-  pane += vec2( dot( by, vec3( vOut.z, 0.0, - vOut.x ) ), by.y );
-  vEye = to;
-}
+if ( making ) px *= 0.5;
 vec3 toEye = ( isOrthographic ? vec3( 0.0, 0.0, 1.0 ) : normalize( vEye ) ) * mat3( viewMatrix );
 float vFacing = max( dot( toEye, vOut ), 0.04 );
 {
@@ -1364,7 +1361,7 @@ if ( follow ) {
 #endif
   room = sSee( seenAt, normalize( into ), isOrthographic ? max( cone_, 0.004 ) : cone_, isOrthographic ? 0.0 : length( vEye ), power );
 }
-if ( making ) { gl_FragColor = vec4( room, follow ? mine : 0.0 ); return; }
+if ( making ) { gl_FragColor = vec4( room, follow ? sMark( mine, sWhere ) : 0.0 ); return; }
 float sheen = isOrthographic ? 0.05 : 0.02;
 vec3 frameCol = vColor * ( inner < 0.012 ? 0.7 : 1.0 );
 if ( door ) {
