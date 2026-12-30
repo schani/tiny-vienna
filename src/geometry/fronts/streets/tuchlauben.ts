@@ -23,7 +23,7 @@ const EDGES = [[29, 30], [31], [0], [1], [2], [3, 4, 5, 6, 7, 8, 9], [10], [11, 
 const only = (o: FrontWindow | null): Record<number, FrontWindow | null> => ({ 1: o, 2: o, 3: o, 4: o }), dark = { 1: null, 2: null, 3: null, 4: null }, slit: FrontWindow = { w: 0.36, head: 'none', arch: false, frame: 0.08, sash: [1, 2] };
 const three = (w: number, mid: FrontWindow, side: FrontWindow = {}) => ({ bays: { 0: { w, ...side }, 1: mid, 2: { w, ...side } } });
 const N1: FrontPlan = {
-  house: 'r2474003', photos: ['commons:Wien - Wohnhaus Tuchlauben 1.JPG', 'commons:Wien Tuchlauben Bognergasse Naglergasse.jpg', 'commons:Wien Innere Stadt Tuchlauben 1 961.jpg'],
+  house: 'r2474003', photos: ['commons:Wien - Wohnhaus, Tuchlauben 1.JPG', 'commons:Wien Tuchlauben Bognergasse Naglergasse.jpg', 'commons:Wien Innere Stadt Tuchlauben 1 961.jpg'],
   shop: -1, open: true, bare: [...EDGES.flat()], top: 27.9, back: { line: [4, 5, 7, 8, 9], down: 2.6 }, wall: GREY, trim: GREYT, sashes: WHITE,
   lines: T1.map((l, i) => ({ edges: EDGES[i], at: l.at, rows: i === 5 || i === 7 || i === 9 ? dark : i === 1 || i === 3 ? only(slit) : i === 6 ? { 1: three(0.5, { w: 0.95 }), 2: three(0.52, { w: 0.95, lo: 15.0, hi: 17.15, arch: true }, { arch: false, lo: 14.75, hi: 16.45, frame: 0.1 }), 3: three(0.55, { w: 1.0, head: 'gable', frieze: 0.42, rise: 0.42, out: 0.24 }, { head: 'slab', frieze: 0.42 }), 4: three(0.5, { w: 1.05 }) } : undefined })) as FrontPlan['lines'],
   rows: [
@@ -92,7 +92,7 @@ pieces.tuTop18 = all(hermStrips([0.4, 4.25, 7.95, 11.8], 22.05, 26.9, CT18), dro
 const W19 = '#cfcfcc', T19 = '#d4d4d1', CAP19 = 'metal#7b7f83', L19 = [line(0, 5.81, [1.25, 3.75]), line(1, 0.44, [0.22]), line(2, 3.86, [1.18, 2.68]), line(3, 0.43, [0.21]), line(4, 6.37, [2.0, 4.45])];
 const none19 = { 1: null, 2: null, 3: null, 4: null };
 const N19: FrontPlan = {
-  house: 'context-668', photos: ['commons:Tuchlauben 19.jpg', 'commons:Haus-Tuchlauben 19-01.jpg', 'commons:Tuchlauben 19 Madonnamedaillon im 1. Stock 01.jpg'], shop: -1, open: true, bare: [2, 3, 4, 5, 6], top: 19.4, wall: W19, trim: T19, sashes: WHITE,
+  house: 'context-668', photos: ['commons:Tuchlauben 19.jpg', 'commons:Haus-Tuchlauben 19-01.jpg', 'commons:Tuchlauben 19, Madonnamedaillon im 1. Stock 01.jpg'], shop: -1, open: true, bare: [2, 3, 4, 5, 6], top: 19.4, wall: W19, trim: T19, sashes: WHITE,
   lines: L19.map((l, i) => ({ edges: [i + 2], at: l.at, rows: i % 2 ? none19 : i === 2 ? { 1: { w: 1.12 }, 2: { w: 1.08 }, 3: { w: 1.05 }, 4: { w: 1.02 } } : undefined })) as FrontPlan['lines'],
   rows: [
     NONE,
