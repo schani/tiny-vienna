@@ -526,6 +526,7 @@ export function peopleFrom(eye: THREE.Vector3 | null): void {
   for (const b of bodies) b.sort(eye);
 }
 
+const CROWDED = 1.35;
 /** worn only by the plain figures */
 const PLAIN = wears(WEAR.VEIL, WEAR.GOWN);
 /** worn with a suit */
@@ -715,7 +716,8 @@ export class BodyMesh {
       const d = Math.hypot(p[o] - eye.x, p[o + 2] - eye.z), step = d < STEPS_OFF[0] ? 0 : d < STEPS_OFF[1] ? 1 : 2;
       // from within somebody one would see their inside
       if (d < 0.8 && Math.abs(p[o + 1] - eye.y + 1.2) < 1.5) continue;
-      const fine = real ? REAL_OFF.findIndex((far) => d < far) : -1, who = fine < 0 ? 0 : look[l + 2] >>> 24;
+      // those with a mug stand close together at a market, one before the other: the next shape does for them a little sooner
+      const dense = look[l + 3] >>> 26 ? d * CROWDED : d, fine = real ? REAL_OFF.findIndex((far) => dense < far) : -1, who = fine < 0 ? 0 : look[l + 2] >>> 24;
       if (!who || !isHere(who)) {
         // whoever is still on the way needs no fine stand-in
         BodyMesh.copy(groups[who ? Math.max(1, step) : step], p, o, look, l, look[l + 7]);
@@ -730,7 +732,7 @@ export class BodyMesh {
         const g = look[l + 7] >>> bit & 1 && d < until ? this.holding(thing, d < 5 ? 0 : d < 16 ? 1 : 2) : null;
         if (g) BodyMesh.copy(g, p, o, look, l, 1);
       }
-      const mug = look[l + 3] >>> 26 && this.holding(MUG, d < 4 ? 0 : d < 14 ? 1 : 2);
+      const mug = look[l + 3] >>> 26 && d < 60 && this.holding(MUG, d < 4 ? 0 : d < 14 ? 1 : 2);
       if (mug) BodyMesh.copy(mug, p, o, look, l, 1);
     }
     for (const g of groups) {
