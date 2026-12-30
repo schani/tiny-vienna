@@ -360,7 +360,7 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
     return c;
   };
 
-  const field = new Field(slots.map(({ model, place, r, top, scale, luck, girth, clear }, i) => ({ girth, clear, model, matrix: place, reach: r * 1.15, top: top + 0.5, scale, falls: !['pine', 'yew', 'fir'].includes(models[model].kind), bark: barkAt(kinds[i].bark), barkTone: 0.85 + 0.3 * luck })), models, leaf, wood, year.uBare);
+  const field = new Field(slots.map(({ model, place, r, top, scale, luck, girth, clear }, i) => ({ girth, clear, model, matrix: place, reach: r * 1.15, top: top + 0.5, scale, falls: !['pine', 'yew', 'fir'].includes(models[model].kind), bark: barkAt(kinds[i].bark), barkTone: 0.85 + 0.3 * luck })), models, leaf, wood, year.uBare, year.uTurn);
   group.add(field);
   const paint = (i: number, season: Season) => {
     const { bloom, leaf, left, autumn } = kinds[i], { luck } = slots[i];

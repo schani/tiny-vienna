@@ -47,9 +47,22 @@ export interface Habit {
   box?: boolean;
   /** none grow towards the wall: 0..1 */
   lopsided?: number;
+  /** The leaves lie in clouds on the outer half of every limb, with gaps between those of one limb and the next: their size against the radius of the crown, how flat they are, how far those of different limbs keep apart (1: they just touch), and how many metres of limb there are to each, in sizes */
+  clouds?: { size: number; flat: number; apart: number; each: number; /** how much of the outline is closed, 0..1 */ full?: number };
 }
 
+/** What bends in the wind by itself: a limb, a bough on it, a branch on that. Joint 0 is the trunk. */
+export interface Joint {
+  /** where it hangs on the one before, how long it is and where it goes */
+  at: V3;
+  long: number;
+  way: V3;
+  r: number;
+  parent: number;
+  level: number;
+}
 export interface Branch {
+  joint: number;
   /** x, y, z, radius for each point */
   pts: number[];
   /** how much of the sky each point sees */
@@ -67,8 +80,10 @@ export interface Shoot {
   /** optical depth of the crown towards a direction d: tau[0] + tau[1..3] · d */
   tau: [number, number, number, number];
   sky: number;
+  joint: number;
 }
 export interface Grown {
+  joints: Joint[];
   branches: Branch[];
   shoots: Shoot[];
 }
@@ -148,36 +163,14 @@ export function grow(h: Habit, seed: number): Grown {
   // ---- what the crown reaches for: lobes near its edge, a little between them
   const lobes: Array<{ c: V3; r: V3 }> = [];
   const phase = R() * 6.283;
-  for (let i = 0; i < h.lobes; i++) {
+  for (let i = 0; i < (h.clouds ? 0 : h.lobes); i++) {
     const t = clamp((i + 0.5 + spread() * 0.35) / h.lobes, 0.04, 0.97), a = phase + i * 2.399963 + spread() * 0.5;
     const y = floor + deep * (0.06 + 0.88 * t), w = wide(y, a), s = h.lobe * h.r * (0.72 + R() * 0.56) * (0.72 + 0.28 * h.shape(clamp(t, 0.05, 0.95)));
     const out = Math.max(0, w * (0.97 + spread() * 0.13) - s * 0.85);
     lobes.push({ c: [Math.cos(a) * out, clamp(y, floor + s * 0.4, h.h - s * 0.62), Math.sin(a) * out], r: [s, s * (0.62 + R() * 0.2) * (h.squash ?? 1), s] });
   }
   const key = (x: number, y: number, z: number) => (x + 512) * 1048576 + (y + 512) * 1024 + (z + 512);
-  const goals: V3[] = [];
   const gap = h.gap;
-  for (const { c, r } of lobes) {
-    const n = Math.round(((4.19 * r[0] * r[1] * r[2]) / gap ** 3) * 1.5);
-    for (let k = 0; k < n; k++) {
-      const b = ball(), l = len(b);
-      // most at the skin, more on top than below
-      if (R() > 0.25 + 0.75 * l * l || R() > 0.72 + 0.4 * b[1]) continue;
-      goals.push([c[0] + b[0] * r[0], c[1] + b[1] * r[1], c[2] + b[2] * r[2]]);
-    }
-  }
-  if (h.box) {
-    const n = Math.round(((4 * h.r * h.r * deep) / gap ** 3) * 2.2);
-    for (let k = 0; k < n; k++) {
-      const x = spread() * 0.93, y = R(), z = spread() * 0.93, skin = Math.max(Math.abs(x), Math.abs(z), y);
-      if (R() < 0.15 + skin ** 4) goals.push([x * h.r, floor + deep * (0.03 + y * 0.93), z * h.r]);
-    }
-  }
-  const fill = h.box ? 0 : Math.round(((h.r * h.r * deep) / gap ** 3) * 0.13);
-  for (let k = 0; k < fill; k++) {
-    const y = floor + deep * R(), a = R() * 6.283, q = Math.sqrt(R()) * wide(y, a) * 0.9;
-    goals.push([Math.cos(a) * q, y, Math.sin(a) * q]);
-  }
 
   // ---- trunk and limbs
   const step = gap * 0.55;
@@ -197,6 +190,26 @@ export function grow(h: Habit, seed: number): Grown {
     stem.push(last);
   }
   const from = stem.filter((i) => nodes[i].p[1] >= h.clear * 0.94);
+  const owners: number[] = [];
+  /** foliage for the outer part of a limb */
+  function cloudsOn(line: V3[], limb: number): void {
+    const { size, flat, apart, each } = h.clouds!, long = line.length * step, big = size * h.r, n = Math.max(1, Math.round((long * 0.62) / (big * each)));
+    for (let i = 0; i < n; i++) {
+      const u = Math.min(1, 0.4 + (0.62 * (i + 0.5 + spread() * 0.3)) / n + (i === n - 1 ? 0.12 : 0)), p = line[Math.min(line.length - 1, Math.floor(u * line.length))], a = R() * 6.283;
+      let s = big * (0.72 + R() * 0.56) * (limb < 0 ? 0.9 : 1);
+      const off = i === n - 1 ? 0.15 : 0.55 + R() * 0.3, c: V3 = [p[0] + Math.cos(a) * s * off, p[1] + s * flat * (0.2 + 0.3 * spread()), p[2] + Math.sin(a) * s * off];
+      // the limbs share the light: where two would meet, one keeps the place
+      for (let j = 0; j < lobes.length; j++) {
+        if (owners[j] === limb) continue;
+        const o = lobes[j], d = Math.hypot(c[0] - o.c[0], (c[1] - o.c[1]) / flat, c[2] - o.c[2]);
+        s = Math.min(s, d / apart - o.r[0]);
+      }
+      if (s < big * 0.42) continue;
+      c[1] = Math.max(floor + s * flat * 0.5, Math.min(h.h - s * flat, c[1]));
+      lobes.push({ c, r: [s, s * flat * (0.85 + R() * 0.3), s] });
+      owners.push(limb);
+    }
+  }
   const turn = R() * 6.283;
   for (let k = 0; k < h.limbs; k++) {
     const t = Math.pow((k + 0.3 + R() * 0.4) / h.limbs, 1.15);
@@ -214,14 +227,86 @@ export function grow(h: Habit, seed: number): Grown {
       if (q[1] < h.h && Math.hypot(q[0], q[2]) < Math.max(0.15, wide(q[1], a))) far = s;
       else if (s > h.r * 0.5) break;
     }
-    const goal = far * h.reach * (0.75 + R() * 0.4);
+    // some reach out, others were overtaken
+    const goal = far * h.reach * (h.clouds ? (R() < 0.3 ? 1 + R() * 0.22 : 0.62 + R() * 0.4) : 0.75 + R() * 0.4);
     let bow: V3 = [spread(), spread() * 0.4, spread()];
+    // where a side bough took over the limb turned
+    let kink: V3 = [0, 0, 0], until = 0.3 + R() * 0.8;
+    const line: V3[] = [];
     for (let s = 0; s < goal; s += step) {
       const u = s / Math.max(goal, 1e-3);
       if (R() < 0.12) bow = [spread(), spread() * 0.5, spread()];
       d = unit([d[0] + bow[0] * 0.075 * h.wander, d[1] + h.bend * 0.06 * (h.bend > 0 ? u : 0.4 + u) + bow[1] * 0.06 * h.wander, d[2] + bow[2] * 0.075 * h.wander]);
-      at = put(add(nodes[at].p, d, step), at, true);
+      if (h.clouds && s > until) {
+        until = s + (0.35 + R() * 0.8) * Math.max(0.7, h.r * 0.16);
+        const k = ball();
+        kink = [k[0] * 0.5 * h.wander, k[1] * 0.42 * h.wander, k[2] * 0.5 * h.wander];
+      }
+      const go = h.clouds ? unit(add(d, kink, 0.55)) : d;
+      at = put(add(nodes[at].p, go, step), at, true);
+      line.push(nodes[at].p);
     }
+    if (h.clouds && line.length > 1) {
+      cloudsOn(line, k);
+      // side boughs, now left, now right, each with leaves of its own
+      const first = at - line.length + 1, long = line.length * step, many = Math.round(clamp(long / (h.r * 0.24), 0, 5));
+      for (let b = 0; b < many; b++) {
+        const u = 0.22 + (0.6 * (b + 0.5 + spread() * 0.35)) / many, foot = first + Math.floor(u * line.length), hand = (b + k) % 2 ? 1 : -1, o = nodes[foot].d;
+        const flat = unit(cross(o, [0, 1, 0.001])), a = 0.75 + R() * 0.45;
+        let d: V3 = unit([o[0] * Math.cos(a) + flat[0] * hand * Math.sin(a), o[1] * Math.cos(a) + 0.15 + spread() * 0.4, o[2] * Math.cos(a) + flat[2] * hand * Math.sin(a)]), at = foot, turn: V3 = ball(), next = 0.3;
+        const own: V3[] = [], goal = long * (0.3 + 0.22 * R()) * (1.15 - 0.5 * u);
+        for (let s = 0; s < goal; s += step) {
+          if (s > next) [turn, next] = [ball(), s + 0.3 + R() * 0.7];
+          d = unit([d[0], d[1] + h.bend * 0.05, d[2]]);
+          const p = add(nodes[at].p, unit(add(d, turn, 0.28 * h.wander)), step);
+          if (p[1] > h.h * 0.97 || Math.hypot(p[0], p[2]) > wide(p[1], Math.atan2(p[2], p[0])) * 1.1) break;
+          at = put(p, at, true);
+          own.push(p);
+        }
+        if (own.length > 1) cloudsOn(own, k);
+      }
+    }
+  }
+  if (h.clouds) {
+    cloudsOn(stem.slice(Math.floor(stem.length * 0.62)).map((i) => nodes[i].p), -1);
+    // where the crown still lacks its outline something has grown into the light, though not everywhere
+    const { size, flat, full = 0.7 } = h.clouds, many = 90;
+    for (let i = 0; i < many; i++) {
+      const t = 0.1 + (0.86 * ((i * 0.618) % 1)), a = i * 2.399963, y = floor + deep * t, w = wide(y, a) - size * h.r * 0.75, s = size * h.r * (0.7 + 0.5 * R()), c: V3 = [Math.cos(a) * w, Math.min(h.h - s * flat, y), Math.sin(a) * w];
+      if (w < 0.1 * h.r && t < 0.8 || R() > full) continue;
+      // and only where wood is at hand to carry it, not on long strings
+      if (!nodes.some((n) => n.p[1] > h.clear * 0.9 && len(sub(n.p, c)) < s * 1.5)) continue;
+      if (lobes.every((o) => Math.hypot(c[0] - o.c[0], (c[1] - o.c[1]) / flat, c[2] - o.c[2]) > (s + o.r[0]) * h.clouds!.apart)) {
+        lobes.push({ c, r: [s, s * flat, s] });
+        owners.push(1000 + i);
+      }
+    }
+  }
+
+  // ---- what the finer wood grows towards
+  const goals: V3[] = [];
+  for (const { c, r } of lobes) {
+    const n = Math.round(((4.19 * r[0] * r[1] * r[2]) / gap ** 3) * 1.5);
+    for (let k = 0; k < n; k++) {
+      const b = ball(), l = len(b);
+      // most at the skin, more on top than below
+      if (R() > 0.25 + 0.75 * l * l || R() > 0.72 + 0.4 * b[1]) continue;
+      // single shoots reach out of the cloud, so that it has no edge
+      const out = l > 0.6 && R() < 0.22 ? 1.1 + R() * 0.45 : 1;
+      goals.push([c[0] + b[0] * r[0] * out, Math.min(h.h, c[1] + b[1] * r[1] * out), c[2] + b[2] * r[2] * out]);
+    }
+  }
+  if (h.box) {
+    const n = Math.round(((4 * h.r * h.r * deep) / gap ** 3) * 2.2);
+    for (let k = 0; k < n; k++) {
+      const x = spread() * 0.93, y = R(), z = spread() * 0.93, skin = Math.max(Math.abs(x), Math.abs(z), y);
+      if (R() < 0.15 + skin ** 4) goals.push([x * h.r, floor + deep * (0.03 + y * 0.93), z * h.r]);
+    }
+  }
+  const fill = h.box || h.clouds ? 0 : Math.round(((h.r * h.r * deep) / gap ** 3) * 0.13);
+  for (let k = 0; k < fill; k++) {
+    const y = floor + deep * R(), a = R() * 6.283, q = Math.sqrt(R()) * wide(y, a) * 0.9;
+    goals.push([Math.cos(a) * q, y, Math.sin(a) * q]);
   }
 
   // ---- every goal joins the tree where the way to it, and on to the ground, is short (Cuntz et al. 2010)
@@ -296,7 +381,7 @@ export function grow(h: Habit, seed: number): Grown {
   const thick = () => {
     const tips = order.filter((i) => alive[i] && !nodes[i].kids.some((k) => alive[k])).length;
     // the pipe model: the exponent that makes this trunk of these tips
-    const tip = 0.0032, power = clamp(Math.log(Math.max(2, tips)) / Math.log(h.girth / tip), 1.55, 3.2);
+    const tip = 0.0032, power = clamp(Math.log(Math.max(2, tips)) / Math.log(h.girth / tip), 1.12, 3.2);
     const sum = new Float64Array(nodes.length);
     for (let i = nodes.length - 1; i >= 0; i--) {
       if (!alive[i]) continue;
@@ -333,7 +418,7 @@ export function grow(h: Habit, seed: number): Grown {
       let face = unit([outward[0] * 0.8 + tilt[0] * 0.95, 0.25 + 0.75 * h.flat + tilt[1] * 0.7, outward[2] * 0.8 + tilt[2] * 0.95]);
       face = unit(add(face, along, -dot(face, along)));
       const back = nodes[n.up].p, u = R();
-      shoots.push({ at: [mix(back[0], n.p[0], u), mix(back[1], n.p[1], u), mix(back[2], n.p[2], u)], along, face, size: h.shoot * (0.78 + R() * 0.44), tau: [0, 0, 0, 0], sky: 1, on: i });
+      shoots.push({ at: [mix(back[0], n.p[0], u), mix(back[1], n.p[1], u), mix(back[2], n.p[2], u)], along, face, size: h.shoot * (0.78 + R() * 0.44), tau: [0, 0, 0, 0], sky: 1, joint: 0, on: i });
     }
   }
 
@@ -403,11 +488,16 @@ export function grow(h: Habit, seed: number): Grown {
   const skyOf = light();
 
   // ---- lines from the foot to the tips: the thickest child goes on
-  const branches: Branch[] = [];
+  const branches: Branch[] = [], joints: Joint[] = [];
+  /** the joint that carries a node */
+  const carrier = new Int16Array(nodes.length);
   const queue: Array<{ from: number; at: number; order: number }> = [{ from: -1, at: 0, order: 0 }];
   while (queue.length) {
-    const q = queue.shift()!;
-    const pts: number[] = [], sky: number[] = [];
+    // the thickest first: the finest have to do without a joint of their own
+    let q = queue[0], w = 0;
+    queue.forEach((o, i) => nodes[o.at].r > nodes[q.at].r && ([q, w] = [o, i]));
+    queue.splice(w, 1);
+    const pts: number[] = [], sky: number[] = [], line: number[] = [];
     let i = q.at;
     if (q.from >= 0) {
       const n = nodes[q.from];
@@ -416,6 +506,7 @@ export function grow(h: Habit, seed: number): Grown {
     }
     for (;;) {
       const n = nodes[i];
+      line.push(i);
       pts.push(...n.p, n.r);
       sky.push(n.p[1] < h.clear * 0.5 ? 0.6 : skyOf(n.p).sky);
       const kids = n.kids.filter((k) => alive[k]).sort((a, b) => nodes[b].r - nodes[a].r);
@@ -425,14 +516,32 @@ export function grow(h: Habit, seed: number): Grown {
       for (const k of kids) if (k !== main) queue.push({ from: i, at: k, order: q.order + 1 });
       i = main;
     }
-    branches.push({ pts, sky, order: q.order });
+    const at = q.from < 0 ? ([0, 0, 0] as V3) : nodes[q.from].p, tip = nodes[line[line.length - 1]].p, up = q.from < 0 ? -1 : carrier[q.from], long = len(sub(tip, at));
+    let joint = up;
+    if (q.from < 0 || (joints.length < 255 && joints[up].level < 3 && long > 0.55)) {
+      joint = joints.length;
+      const mid = nodes[line[line.length >> 1]].p;
+      joints.push({ at, long: Math.max(...line.map((k) => len(sub(nodes[k].p, at)))), way: q.from < 0 ? [0, 1, 0] : unit(add(sub(tip, at), sub(mid, at))), r: nodes[line[0]].r, parent: Math.max(0, up), level: up < 0 ? 0 : joints[up].level + 1 });
+    }
+    for (const k of line) carrier[k] = joint;
+    branches.push({ pts, sky, order: q.order, joint });
   }
   for (const b of branches) straighten(b);
+  // rings close to the ground, for the roots that run out there
+  for (const b of branches) if (b.order === 0 && b.pts[1] < 0.05) for (const y of [0.7, 0.25]) {
+    const { pts, sky } = b;
+    let k = 0;
+    while (k * 4 + 5 < pts.length && pts[k * 4 + 5] < y) k++;
+    if (k * 4 + 5 >= pts.length || Math.abs(pts[k * 4 + 1] - y) < 0.1 || Math.abs(pts[k * 4 + 5] - y) < 0.1) continue;
+    const f = (y - pts[k * 4 + 1]) / (pts[k * 4 + 5] - pts[k * 4 + 1]);
+    pts.splice(k * 4 + 4, 0, ...[0, 1, 2, 3].map((c) => pts[k * 4 + c] + f * (pts[k * 4 + 4 + c] - pts[k * 4 + c])));
+    sky.splice(k + 1, 0, sky[k] + f * (sky[k + 1] - sky[k]));
+  }
   branches.sort((a, b) => b.pts[7] - a.pts[7]);
   // any beginning of the list of shoots stands for the whole crown
   for (let i = living.length - 1; i > 0; i--) {
     const j = Math.floor(R() * (i + 1));
     [living[i], living[j]] = [living[j], living[i]];
   }
-  return { branches, shoots: living.map(({ on: _, ...s }) => s) };
+  return { joints, branches, shoots: living.map(({ on, ...s }) => ({ ...s, joint: carrier[on] })) };
 }

@@ -2033,9 +2033,11 @@ export function buildBuildings(
   const keys = roofKeys(buildings);
   const trims = new Map<number, THREE.Color>();
 
+  const brought = new Set(roofs ? [...FRONTS.values()].flatMap((p) => p.parts ?? []) : []);
+
   for (let idx = 0; idx < buildings.length; idx++) {
     const b = buildings[idx];
-    if (!b.outer || b.outer.length < 3) continue;
+    if (!b.outer || b.outer.length < 3 || brought.has(b.id)) continue;
     if ((shouldSkip && shouldSkip(b)) || roofs?.merged.has(keys[idx])) continue;
     gaps = holesOf(b.id);
 
@@ -2187,7 +2189,9 @@ export function buildBuildings(
         if (!open && k <= n) open = { a: s, b: s, top };
       }
     });
-    const isFront = (e: number) => !doubled.has(e) && (!outline || (outline[e].spans.length > 0 && (!outline[e].party || streetEdges.has(e))));
+    // a front from photographs draws its walls to the very corner: a round beside it would be left open
+    const drawnApart = new Set(plan?.lines.flatMap((l) => l.edges.map(toRing)));
+    const isFront = (e: number) => !doubled.has(e) && !drawnApart.has(e) && (!outline || (outline[e].spans.length > 0 && (!outline[e].party || streetEdges.has(e))));
     const bends = bendsOf(outer, isFront, archetype === 'modern' ? 0.07 : 0.17);
     const reaches = reachOf(outer);
     const cutsOf = (e: number): [number, number] => [bends[e]?.cut ?? 0, bends[(e + 1) % nRing]?.cut ?? 0];

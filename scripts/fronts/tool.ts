@@ -125,7 +125,7 @@ function faults(plan: FrontPlan, home: string): string[] {
   const lines = layLines(plan, ring, toRing);
   const low = -Math.min(0, ...lines.filter((l) => l.length > 3).flatMap((l) => pavement(plan.house, l.a as P, l.b as P, 4)));
   if (low - (plan.drop?.[0] ?? 0) > 0.6) out.push(`? the pavement lies up to ${low.toFixed(1)} m below the foot of this house${plan.drop ? `, drop is only ${plan.drop[0]}` : ''}: see "drop" in README.md`);
-  lines.slice(1).forEach((l, k) => { const gap = Math.hypot(l.a[0] - lines[k].b[0], l.a[1] - lines[k].b[1]); if (gap > 0.6) out.push(`lines ${k} and ${k + 1} are ${gap.toFixed(1)} m apart: wrong order, or an edge is missing`); });
+  lines.slice(1).forEach((l, k) => { const gap = Math.hypot(l.a[0] - lines[k].b[0], l.a[1] - lines[k].b[1]); if (gap > 0.6) out.push(`${lines.some((o) => Math.hypot(o.a[0] - lines[k].b[0], o.a[1] - lines[k].b[1]) < 0.6) ? '' : '? '}lines ${k} and ${k + 1} are ${gap.toFixed(1)} m apart: wrong order, or an edge is missing (a house with fronts on two streets may have such a gap)`); });
   // below `shop` the wall follows the outline, the front runs straight from end to end
   lines.forEach((l, k) => {
     const edges = plan.lines[k].edges, ux = (l.b[0] - l.a[0]) / l.length, uz = (l.b[1] - l.a[1]) / l.length;

@@ -649,8 +649,15 @@ const SURFACE = /* glsl */ `
 #define G_LIT
 vec3 gW = cameraPosition + ( - vViewPosition ) * mat3( viewMatrix );
 vec3 gN = normalize( normal * mat3( viewMatrix ) );
+#ifdef G_CROWN
+// trees bring their own light: only rain, snow and mist ask what lies around them
+bool gAsk = gWet > 0.0 || gSnow > 0.0;
+vec4 gS = gAsk ? gOpenSky( gW + gN * 1.3 ) : vec4( 0.0, 1.0, 0.0, 1.0 );
+float gAbove = gAsk || gMist.x > 0.0 ? gW.y - gStreet( gW.xz ) : 9.0;
+#else
 vec4 gS = gOpenSky( gW + gN * 1.3 );
 float gAbove = gW.y - gStreet( gW.xz );
+#endif
 float gGloss = 0.0;
 /** for the ink lines, which follow the shape and not its grain */
 vec3 gEven = normal;
