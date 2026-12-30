@@ -1,7 +1,8 @@
 import { need } from '../need';
 import * as THREE from 'three';
 import { load, MOST } from './meter';
-import type { Ask, PageData, PageJob } from './pages.worker';
+import { MARK } from './pages';
+import type { Answer, Ask, PageData, PageJob } from './pages.worker';
 
 /**
  * Shapes of any fineness, drawn with triangles of about one pixel. Each shape is a web of clusters of some hundred triangles
@@ -135,7 +136,7 @@ export class Clusters {
   private readonly ibo: WebGLBuffer;
   private readonly vao: WebGLVertexArrayObject;
   private readonly multi: Multi | null;
-  private readonly workers: Worker[] = [];
+  private readonly workers: Array<{ worker: Worker; asks: number }> = [];
   private wants = new Map<number, { shape: Shape; page: number; worth: number; /** for what one looks at; the rest gets only room that is free anyway */ first: boolean }>();
   private readonly jobs = new Map<number, { shape: Shape; page: number; vertex: number; index: number }>();
   private arrived: PageData[] = [];
@@ -166,12 +167,14 @@ export class Clusters {
     gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, STRIDE, 16);
     for (const i of [0, 1, 2]) gl.enableVertexAttribArray(i);
     gl.bindVertexArray(null);
-    for (let i = 0; i < 2; i++) {
-      const w = new Worker(new URL('./pages.worker.ts', import.meta.url), { type: 'module' });
-      w.onmessage = ({ data }: MessageEvent<{ pages: PageData[] } | { failed: number[] }>) => {
+    // unpacking keeps one of them busy at about six megabytes a second
+    for (let i = Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) >> 1)); i > 0; i--) {
+      const w = { worker: new Worker(new URL('./pages.worker.ts', import.meta.url), { type: 'module' }), asks: 0 };
+      w.worker.onmessage = ({ data }: MessageEvent<Answer>) => {
+        if ('page' in data) { this.arrived.push(data.page); return; }
         this.busy--;
-        if ('pages' in data) this.arrived.push(...data.pages);
-        else for (const id of data.failed) { const j = this.jobs.get(id)!; this.drop(j.shape.pages[j.page], j); j.shape.state[j.page] = 0; for (const n of j.shape.needs[j.page]) j.shape.kids[n]--; this.jobs.delete(id); }
+        w.asks--;
+        for (const id of data.failed) { const j = this.jobs.get(id)!; this.drop(j.shape.pages[j.page], j); j.shape.state[j.page] = 0; for (const n of j.shape.needs[j.page]) j.shape.kids[n]--; this.jobs.delete(id); }
       };
       this.workers.push(w);
     }
@@ -182,7 +185,9 @@ export class Clusters {
   }
 
   async load(url: string): Promise<Shape> {
-    const s = new Shape(url.replace(/\.twg$/, ''), await need(url, (r) => r.arrayBuffer()));
+    // one that the browser has kept from before may speak of pages that are gone
+    const head = await need(url, async (r) => { const b = await r.arrayBuffer(); if (new Uint32Array(b, 0, 1)[0] !== MARK) throw new Error('an outdated shape'); return b; });
+    const s = new Shape(url.replace(/\.twg$/, ''), head);
     this.shapes.push(s);
     return s;
   }
@@ -358,7 +363,9 @@ export class Clusters {
         }
         if (!pages.length) break;
         this.busy++;
-        this.workers[this.busy % this.workers.length].postMessage({ url: `${s.base}.${s.pages[page].part}.bin`, step: s.step, pages } satisfies Ask);
+        const w = this.workers.reduce((a, b) => (b.asks < a.asks ? b : a));
+        w.asks++;
+        w.worker.postMessage({ url: `${s.base}.${s.pages[page].part}.pages`, step: s.step, pages } satisfies Ask);
       }
       if (full) { this.tight = Math.min(5, this.tight * 1.03); this.calm = now + 3000; }
     }
@@ -372,7 +379,7 @@ export class Clusters {
   dispose(): void {
     if (this.gone) return;
     this.gone = true;
-    for (const w of this.workers) w.terminate();
+    for (const w of this.workers) w.worker.terminate();
     this.gl.deleteBuffer(this.vbo);
     this.gl.deleteBuffer(this.ibo);
     this.gl.deleteVertexArray(this.vao);

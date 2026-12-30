@@ -1,10 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import type { InKit } from '../../src/geometry/dom/insideKit';
 
-/** Hands triangles from a kit to the cluster tool, cluster.cpp. */
+/** Hands triangles from a kit to the cluster tool, cluster.cpp, and what comes out to pack.mjs. */
 export type Parts = ReturnType<InKit['layers']>[number]['parts'];
 
 /** corners that are the same become one */
@@ -46,4 +46,5 @@ export function clusters(out: string, name: string, parts: Parts, stuffs: readon
   const { status } = spawnSync(process.env.CLUSTER ?? 'cluster', ['raw', raw, join(out, `${name}.twg`), `keep=${keep}`], { stdio: 'inherit' });
   if (!process.env.KEEP) rmSync(temp, { recursive: true });
   if (status !== 0) throw new Error(`cluster did not finish: ${name}`);
+  if (spawnSync(process.execPath, [resolve(process.env.ROOT ?? '.', 'scripts/clusters/pack.mjs'), join(out, `${name}.twg`)], { stdio: 'inherit' }).status !== 0) throw new Error(`could not be packed: ${name}`);
 }
