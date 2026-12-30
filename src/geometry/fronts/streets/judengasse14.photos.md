@@ -2,6 +2,8 @@
 
 The corner house Judengasse 14, Desider-Friedmann-Platz 1 and Seitenstettengasse 2 in front of the Kornhäuselturm. Nothing of these pictures is in the app: they were looked at to count axes and storeys and to judge heights, members and colours. `commons:` in the data is Wikimedia Commons.
 
+| Photograph | By | Licence |
+| --- | --- | --- |
 | [Kornhaeuselhof from Fleischmarkt.JPG](https://commons.wikimedia.org/wiki/File:Kornhaeuselhof_from_Fleischmarkt.JPG) | me | CC BY-SA 3.0 |
 | [2017-09-15 Austria, Vienna DSC 4337 DxO 1.jpg](https://commons.wikimedia.org/wiki/File:2017-09-15_Austria,_Vienna_DSC_4337_DxO_1.jpg) | Laurens R. Krol | CC BY 4.0 |
 | [Wien-Seitenstettengasse-02-2009-gje.jpg](https://commons.wikimedia.org/wiki/File:Wien-Seitenstettengasse-02-2009-gje.jpg) | Gerd Eichmann | CC BY-SA 4.0 |
