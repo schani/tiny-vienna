@@ -18,6 +18,7 @@ import * as singer from './singer';
 import * as domgasse from './domgasse';
 import * as kruger from './kruger';
 import * as walfisch from './walfisch';
+import * as ring from './ring';
 import * as mahler from './mahler';
 import * as schelling from './schelling';
 import * as braeunerstrasse from './braeunerstrasse';
@@ -38,6 +39,8 @@ import * as boersegasse from './boersegasse';
 import * as boerseplatz from './boerseplatz';
 import * as schottenring from './schottenring';
 import * as faerbergasse from './faerbergasse';
+import * as wollzeile from './wollzeile';
+import * as gassen from './gassen';
 import * as fleischmarkt from './fleischmarkt';
 import * as schoenlaterngasse from './schoenlaterngasse';
 import * as sonnenfelsgasse from './sonnenfelsgasse';
@@ -64,4 +67,4 @@ import * as eisgruebl from './eisgruebl';
 import * as jasomirgottstrasse from './jasomirgottstrasse';
 
 /** One file for each street, so that several people can work at the same time. A house on a corner belongs to the one that comes first here. */
-export const STREETS: Record<string, { fronts: FrontPlan[]; pieces: Pieces }> = { graben, kaerntner, kohlmarkt, stephansplatz, rotenturm, neuerMarkt, josefsplatz, herrengasse, hoherMarkt, lugeck, albertinaplatz, franziskaner, himmelpfort, johannes, seiler, singer, domgasse, kruger, walfisch, mahler, schelling, fleischmarkt, schoenlaterngasse, sonnenfelsgasse, baeckerstrasse, kurrentgasse, amHof, judenplatz, tuchlauben, brandstaette, bauernmarkt, goldschmiedgasse, petersplatz, amGestade, drahtgasse, pazelthof, schulhof, steindlgasse, faerbergasse, ertlgasse, lichtensteg, landskrongasse, schultergasse, jasomirgottstrasse, collalto, eisgruebl, braeunerstrasse, dorotheergasse, plankengasse, spiegelgasse, bankgasse, loewelstrasse, teinfaltstrasse, minoritenplatz, schottengasse, schauflergasse, helferstorferstrasse, wipplingerstrasse, renngasse, hohenstaufengasse, boersegasse, boerseplatz, schottenring };
+export const STREETS: Record<string, { fronts: FrontPlan[]; pieces: Pieces }> = { graben, kaerntner, kohlmarkt, stephansplatz, rotenturm, neuerMarkt, josefsplatz, herrengasse, hoherMarkt, lugeck, albertinaplatz, franziskaner, himmelpfort, johannes, seiler, singer, domgasse, kruger, walfisch, mahler, schelling, ring, wollzeile, gassen, fleischmarkt, schoenlaterngasse, sonnenfelsgasse, baeckerstrasse, kurrentgasse, amHof, judenplatz, tuchlauben, brandstaette, bauernmarkt, goldschmiedgasse, petersplatz, amGestade, drahtgasse, pazelthof, schulhof, steindlgasse, faerbergasse, ertlgasse, lichtensteg, landskrongasse, schultergasse, jasomirgottstrasse, collalto, eisgruebl, braeunerstrasse, dorotheergasse, plankengasse, spiegelgasse, bankgasse, loewelstrasse, teinfaltstrasse, minoritenplatz, schottengasse, schauflergasse, helferstorferstrasse, wipplingerstrasse, renngasse, hohenstaufengasse, boersegasse, boerseplatz, schottenring };

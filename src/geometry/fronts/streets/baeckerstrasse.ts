@@ -242,7 +242,7 @@ pieces.baLedge220 = wavingLedge(A22.xs, 0.1, A22.long - 0.1, 22.55, 0.82, SHELLD
 pieces.baBar22 = innBar(11.0, 17.4, 4.75); pieces.baLamps22 = wallLanterns([10.5, 13.0, 15.5, 17.9], 2.35);
 
 // ---------------------------------------------------------------- 5
-const BISQUE = '#c5bfb1', HAY = '#bfaf8c', HAYL = '#c4b792', A5 = line(0, 13.22, [1.55, 4.7, 8.05, 11.45]), S5 = line(1, 13.58, [1.9, 5.15, 8.45, 11.7]);
+const BISQUE = '#d2cab4', HAY = '#c9b68a', HAYL = '#cebb8d', A5 = line(0, 13.22, [1.55, 4.7, 8.05, 11.45]), S5 = line(1, 13.58, [1.9, 5.15, 8.45, 11.7]);
 const N5: FrontPlan = {
   house: 'context-697', photos: ['commons:Bäckerstraße 5.jpg'],
   shop: -1, open: true, bare: [1, 3], top: 19.9, wall: BISQUE, trim: HAY, sashes: WHITE,

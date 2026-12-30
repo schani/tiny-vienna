@@ -10,15 +10,16 @@ import type { DisplayTile } from '../shopRooms';
  * Graben front from reference/streets/graben/furn-3, furn-13, 11 and shop-1, Spiegelgasse front from Commons "Graben 10-Anker-Haus-IMG 9220a";
  * roof from the city's LOD2.1 model and the 2025 orthophoto.
  */
-const WALL = '#d9cda6';
-const BLOCK = '#e6dbb6';
-const TRIM = '#ece2c2';
+// wall, roof and sashes: medians of five photographs by day, a third of their colour taken away as for all painted walls
+const WALL = '#dacfb5';
+const BLOCK = '#e3d8bf';
+const TRIM = '#e7dec8';
 const IRON = '#6b6d6c';
 const IRON_DARK = '#404243';
 const RAIL = '#23272b';
-const COPPER = 'seam#5f8f86';
-const GREEN = '#6d9582';
-const SASH = '#54463a';
+const COPPER = 'seam#47796c';
+const GREEN = '#4b7d6e';
+const SASH = '#5f3d32';
 const DECK = '#8f8a80';
 
 const BALCONY = 8.75;
@@ -43,8 +44,10 @@ function ironFront(p: Part, len: number, bays: number, names: Shop[]) {
   const owner = Array.from({ length: bays }, (_, i) => names.reduce((m, n) => (Math.abs(n[0] * bays - i - 0.5) < Math.abs(m[0] * bays - i - 0.5) ? n : m)));
   for (let i = 0; i < bays; i++) {
     const [a, b] = [i * w + 0.2, (i + 1) * w - 0.2], unit: Pt2 = [owner.indexOf(owner[i]) * w + 0.2, (owner.lastIndexOf(owner[i]) + 1) * w - 0.2];
+    // upstairs up to three bays are one room
+    const from = i - (i % 3), above: Pt2 = [from * w + 0.2, Math.min(bays, from + 3) * w - 0.2];
     sheets(p, a, b, 0.75, 4.15, -0.3, Math.max(2, Math.round((b - a) / 1.4)), 1, owner[i][2], unit);
-    sheets(p, a, b, 5.05, 8.05, -0.2, Math.max(2, Math.round((b - a) / 0.95)), 3, i % 4 === 3 ? 'generic2' : i % 2 ? 'fashion2' : 'fashion', [a, b], 4.75);
+    sheets(p, a, b, 5.05, 8.05, -0.2, Math.max(2, Math.round((b - a) / 0.95)), 3, 'loft', above, 4.75);
     p.box(IRON_DARK, a, b, 0.2, 0.75, -0.35, -0.22);
   }
   for (let i = 0; i <= bays; i++) {

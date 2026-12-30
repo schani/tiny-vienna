@@ -48,7 +48,7 @@ const eaves = (p: Part, a: number, b: number): void => { p.box(SOFFIT, a, b, 24.
 
 const L0 = 25.28, L1 = 30.1, L2 = 4.2, L3 = 30.36, L8 = 24.69, L9 = 4.67, L10 = 31.32, L11 = 15.43;
 const side = (name: string, long: number, xs: Axis[], seed: number, piers: boolean, a: number, b: number): void => { pieces[name] = (p) => { arcade(p, long, xs, seed); above(p, long, xs, seed, piers); eaves(p, a, b); }; };
-side('ge0', L0, axes(0.45, 5), 1, true, 0, L0 + 0.1); side('ge1', L1, axes(0.45, 6), 5, true, -0.1, L1 + 0.4); side('ge3', L3, axes(0.55, 6), 0, true, -0.4, L3); side('ge8', L8, axes(0.2, 5, 4.86), 2, true, 0, L8 + 0.5); side('ge10', L10, axes(1.0, 6), 3, false, -0.6, L10 + 0.08); side('ge11', L11, axes(0.2, 2, 4.88, 4), 4, false, -0.08, L11);
+side('lgGen0', L0, axes(0.45, 5), 1, true, 0, L0 + 0.1); side('lgGen1', L1, axes(0.45, 6), 5, true, -0.1, L1 + 0.4); side('lgGen3', L3, axes(0.55, 6), 0, true, -0.4, L3); side('lgGen8', L8, axes(0.2, 5, 4.86), 2, true, 0, L8 + 0.5); side('lgGen10', L10, axes(1.0, 6), 3, false, -0.6, L10 + 0.08); side('lgGen11', L11, axes(0.2, 2, 4.88, 4), 4, false, -0.08, L11);
 
 /** the cut corners: a dark arch below, over it a bay that stands out under the eaves, wide windows with louvres */
 const corner = (long: number, seed: number) => (p: Part): void => {
@@ -60,11 +60,11 @@ const corner = (long: number, seed: number) => (p: Part): void => {
   w.forEach((o, k) => { p.pane(o, out - 0.2, FRAME, 2, 0, 0.06, GLASS); p.box('sash#b3b0a8', x - 1.1, x + 1.1, o.lo + (k ? 0.5 : 0.05), o.hi - 0.03, out - 0.17, out - 0.14); p.detail(0.03, () => { for (let y = o.lo + (k ? 0.55 : 0.1); y < o.hi - 0.06; y += 0.1) p.flat('sash#7b7871', x - 1.1, x + 1.1, y, y + 0.035, out - 0.135); }); });
   p.box('metal#9c927c', x - 1.25, x + 1.25, 8.7, 8.76, out + 0.02, out + 0.08, true); p.detail(0.04, () => { for (let k = 0; k <= 12; k++) p.box('metal#9c927c', x - 1.24 + k * 0.205, x - 1.21 + k * 0.205, 7.6, 8.7, out + 0.03, out + 0.06); }); eaves(p, -0.5, long + 0.5);
 };
-pieces.ge2 = corner(L2, 2); pieces.ge9 = corner(L9, 9);
+pieces.lgGen2 = corner(L2, 2); pieces.lgGen9 = corner(L9, 9);
 
 /** the hollow before the entrance: four short walls, glass below, a flat roof over the drive */
 const HOLLOW = [2.09, 2.38, 2.36, 1.85];
-HOLLOW.forEach((long, k) => { pieces[`ge${k + 4}`] = (p) => {
+HOLLOW.forEach((long, k) => { pieces[`lgGen${k + 4}`] = (p) => {
   const x = long / 2, w = ([[4.7, 6.5], [7.7, 10.3], [11.7, 13.45], [15.0, 16.75], [18.3, 20.05], [21.6, 23.6]] as Pt2[]).map(([lo, hi]): Win => ({ x, w: 1.25, lo, hi })); p.wall(BASE, 0, long, 0, LEDGE_Y, [{ x, w: long - 0.5, lo: 0.04, hi: 3.7 }, w[0]], 0, 0.3); p.wall(SLAB, 0, long, LEDGE_Y, 24.3, w.slice(1), 0, 0.24);
   p.shop('bank', x - long / 2 + 0.25, x + long / 2 - 0.25, 0.04, 3.7, -0.25, { frame: FRAME, seed: 0.3, door: k === 1 || k === 2 }); for (const v of w) p.pane(v, -0.2, FRAME, 2, 0, 0.055, GLASS); p.box(LEDGE, 0, long, LEDGE_Y, LEDGE_Y + 0.42, 0, 0.3, true); p.box(SOFFIT, -0.5, long + 0.5, 24.3, 24.52, 0, 1.2, true); p.box(TIN, -0.5, long + 0.5, 24.52, EAVES, 0, 1.25, true);
 }; });
@@ -79,16 +79,16 @@ const flag = (p: Part, x: number): void => {
 };
 /** flat roof over the drive, from one end of the hollow to the other */
 const gate = (p: Part): void => { p.box('metal#4a4744', -0.4, 7.05, 4.0, 4.32, -1.6, 1.3, true); p.box('metal#6a665f', -0.44, 7.09, 4.26, 4.34, -1.6, 1.34, true); };
-pieces.geFlag3 = (p) => {
+pieces.lgGenFlag3 = (p) => {
   flag(p, L3 - 0.5); p.on([L3, 0], [L3 + 7, 0], gate);
   // blue board of the tailor under the first wide arch
   const x = 3.2; for (const e of [1, -1]) p.on(e > 0 ? [x + 0.05, 2.1] : [x - 0.05, 0.3], e > 0 ? [x + 0.05, 0.3] : [x - 0.05, 2.1], (q, l) => { q.box('sash#2d3f86', 0.02, l - 0.02, 3.98, 4.62, 0, 0.012); q.detail(0.03, () => { q.text('sash#d5d7dd', 'KUHN', l / 2, 4.28, 0.2, 0.014, 0, 7.4); q.text('sash#d5d7dd', 'Maßkonfektion', l / 2, 4.1, 0.1, 0.014, 0, 6); }); }); p.box('metal#38427a', x - 0.05, x + 0.05, 3.95, 4.65, 0.3, 2.1, true); p.box('metal#77797b', x - 0.02, x + 0.02, 4.5, 4.54, 0, 0.32, true);
 };
-pieces.geFlag8 = (p) => flag(p, 0.5);
+pieces.lgGenFlag8 = (p) => flag(p, 0.5);
 
 const HOUSE: FrontPlan = {
   house: 'r1362150', photos: ['commons:Wien 01 Landskrongasse a.jpg', 'commons:Wien 01 Wildpretmarkt a.jpg'], shop: -1, open: true, bare: from(0, 12, 1), top: EAVES, wall: SLAB, trim: LEDGE, sashes: FRAME,
   lines: from(0, 12, 1).map((e) => ({ edges: [e], at: [0.5] })), rows: [NONE],
-  members: [...([[0, L0], [1, L1], [2, L2], [3, L3], [4, HOLLOW[0]], [5, HOLLOW[1]], [6, HOLLOW[2]], [7, HOLLOW[3]], [8, L8], [9, L9], [10, L10], [11, L11]] as Pt2[]).map(([e, long]) => place(e, long, []).put(`ge${e}`)), place(3, L3, []).put('geFlag3'), place(8, L8, []).put('geFlag8')],
+  members: [...([[0, L0], [1, L1], [2, L2], [3, L3], [4, HOLLOW[0]], [5, HOLLOW[1]], [6, HOLLOW[2]], [7, HOLLOW[3]], [8, L8], [9, L9], [10, L10], [11, L11]] as Pt2[]).map(([e, long]) => place(e, long, []).put(`lgGen${e}`)), place(3, L3, []).put('lgGenFlag3'), place(8, L8, []).put('lgGenFlag8')],
 };
 export const fronts: FrontPlan[] = [HOUSE];

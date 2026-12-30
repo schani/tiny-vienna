@@ -1,9 +1,10 @@
 import earcut from 'earcut';
+import * as THREE from 'three';
 import type { Pt2 } from '../../../types';
 import type { Mat, Part, V3 } from '../../heroes/iconicKit';
-import { shrub } from '../../heroes/palaceKit';
 import { hash } from '../schottenstift/kit';
 import { ALL_STEPS, BEDS, CORNER, CORNER_WALL, edge, type Face, type Flight, FLIGHTS, FOOT, LANDING, LOWER, mix, PAVEMENT, pavement, PLATFORM, PORCH, REST, SHELF, SHELF_RING, SIDE, square, STREET, STREET_WALL, topAt, tread, type Wall, WALLS, YARD, YARD_RING, YARD_STEPS } from './form';
+import type { Ivy } from './ivy';
 
 /**
  * Terrace round the church, the Ruprechtsstiege and the yard with the way into the Jazzland. Looks from "Wien 01 Ruprechtsstiege a", "Wien 01 Jazzland
@@ -15,8 +16,6 @@ const FACE: Record<Face, string> = { pebble: '#8b8576', white: '#d3d0c8', smooth
 const COPING = '#a49e90';
 const TREAD = '#8f8b83';
 const RAMP = '#a8a398';
-const IVY = ['#4c6a34', '#5d7f3c', '#6c8c48', '#3f5a2c'];
-const PLUM = ['#4a2732', '#5a2f3b', '#3c222b'];
 
 const inside = (r: Pt2[], x: number, z: number): boolean => {
   let c = false;
@@ -316,7 +315,7 @@ function gate(p: Part) {
 }
 
 /** soil, ground cover and shrubs; purple leaves between the green */
-function bed(p: Part, i: number) {
+function bed(p: Part, ivy: Ivy, i: number) {
   const { ring, y, tall, every, dark = 0 } = BEDS[i];
   const t = earcut(ring.flat());
   for (let k = 0; k < t.length; k += 3) p.up('#5d5140', ...([0, 1, 2].map((n): V3 => [ring[t[k + n]][0], y, ring[t[k + n]][1]]) as [V3, V3, V3]));
@@ -328,34 +327,19 @@ function bed(p: Part, i: number) {
     if (![[r, 0], [-r, 0], [0, r], [0, -r]].every(([u, v]) => inside(ring, a + u * 0.8, b + v * 0.8))) continue;
     const plum = hash(b * 3, a * 7) < dark;
     const h = tall * (0.45 + 0.5 * hash(a * 5, b));
-    const tone = (plum ? PLUM : IVY)[Math.floor(hash(a, b * 9) * (plum ? 3 : 4))];
-    // several crowns grown into each other, with twigs standing out
+    // two crowns grown into each other
     for (let k = 0; k < 2; k++) {
-      const [u, s] = [hash(a, k) * 6.28, k ? 0.62 : 0.85];
-      p.curve(() => shrub(p, tone, [a + Math.cos(u) * r * 0.45 * (k ? 1 : 0.2), y + h * (k ? 0.3 + 0.35 * hash(k, b) : 0.45), b + Math.sin(u) * r * 0.45 * (k ? 1 : 0.2)], [r * s, h * 0.55 * s, r * s]));
+      const [u, s] = [hash(a, k) * 6.28, k ? 0.72 : 1], out = r * 0.5 * (k ? 1 : 0.2);
+      ivy.shrub(a + Math.cos(u) * out, y + h * (k ? 0.3 + 0.35 * hash(k, b) : 0.45), b + Math.sin(u) * out, r * s * 1.15, h * 0.62 * s, hash(a + k, b), plum);
     }
-    p.detail(0.08, () => {
-      for (let k = 0; k < 60; k++) {
-        const [u, v] = [hash(k, a) * 6.28, hash(b, k)];
-        const e = Math.sqrt(1 - (v * 1.5 - 0.5) ** 2) * r * (0.9 + 0.35 * hash(k, 3));
-        const [cx, cy, cz] = [a + Math.cos(u) * e, y + h * (0.12 + 0.95 * v), b + Math.sin(u) * e];
-        const [l, w, tilt] = [0.09 + 0.06 * hash(k, 5), 0.045 + 0.02 * hash(k, 6), 0.1 * (hash(k, 7) - 0.3)];
-        const [c, d] = [Math.cos(u + hash(k, 8) - 0.5), Math.sin(u + hash(k, 8) - 0.5)];
-        face(p, tone, [cx, cy, cz], [cx + c * l * 0.5 - d * w, cy + tilt * 0.5, cz + d * l * 0.5 + c * w], [cx + c * l, cy + tilt - 0.02, cz + d * l], [cx + c * l * 0.5 + d * w, cy + tilt * 0.5, cz + d * l * 0.5 - c * w], TOP, 0.75 + 0.55 * v);
-      }
-    });
   }
   // leaves on the ground
-  p.detail(0.08, () => {
-    const s = 0.17;
-    for (let x = x0; x < x1; x += s) for (let z = z0; z < z1; z += s) {
-      const [a, b] = [x + s * hash(x * 11, z), z + s * hash(z * 13, x)];
-      if (!inside(ring, a, b) || hash(a * 2, b * 2) > 0.72) continue;
-      const [u, r, h] = [hash(b, a) * 6.28, 0.07 + 0.06 * hash(a, 3), y + 0.03 + 0.07 * hash(a, b * 4)];
-      const [c, d] = [Math.cos(u) * r, Math.sin(u) * r];
-      face(p, IVY[Math.floor(hash(a, b) * 4)], [a - c, h, b - d], [a + d * 0.7, h + 0.02, b - c * 0.7], [a + c, h + 0.045, b + d], [a - d * 0.7, h + 0.02, b + c * 0.7], TOP, 0.75 + 0.4 * hash(b, a));
-    }
-  });
+  const s = 0.36;
+  for (let x = x0; x < x1; x += s) for (let z = z0; z < z1; z += s) {
+    const [a, b] = [x + s * hash(x * 11, z), z + s * hash(z * 13, x)];
+    if (![[0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]].every(([u, v]) => inside(ring, a + u, b + v)) || hash(a * 2, b * 2) > 0.85) continue;
+    ivy.ground(a, y - 0.02, b, 0.75 + 0.45 * hash(a, 3), hash(b, a));
+  }
 }
 
 /** low porch of the cellar club with its red doors, its sign on the street, the white stone in the planted bed */
@@ -435,22 +419,18 @@ function ruin(p: Part) {
 }
 
 /** climbing plants on the wall of the shelf, hanging over its edge */
-function vines(p: Part) {
+function vines(ivy: Ivy) {
   const w = WALLS.find((q) => q.a[0] === 339.1)!;
-  p.on(w.a, w.b, (q, len) => q.detail(0.08, () => {
-    for (let i = 0; i < 900; i++) {
-      const x = len * hash(i, 1);
-      const depth = 1.1 + 2.1 * Math.abs(Math.sin(x * 1.3 + 0.8)) * hash(Math.floor(x * 2), 4);
-      const y = topAt(w, x) + 0.05 - depth * hash(i, 2) ** 1.4;
-      const [r, u] = [0.06 + 0.05 * hash(i, 3), hash(i, 5) * 6.28];
-      const [c, d] = [Math.cos(u) * r, Math.sin(u) * r];
-      const z = 0.05 + 0.07 * hash(i, 6);
-      q.quad(IVY[i % 4], [x - c, y - d, z], [x + d, y - c, z + 0.03], [x + c, y + d, z], [x - d, y + c, z + 0.02], 0.75 + 0.4 * hash(i, 8));
-    }
-  }));
+  const [a, b] = [w.a, w.b], len = Math.hypot(b[0] - a[0], b[1] - a[1]), frame = new THREE.Matrix4().makeRotationY(Math.atan2(a[1] - b[1], b[0] - a[0])).setPosition(a[0], 0, a[1]);
+  for (let i = 0; i < 170; i++) {
+    const x = len * hash(i, 1);
+    const depth = 1.1 + 2.1 * Math.abs(Math.sin(x * 1.3 + 0.8)) * hash(Math.floor(x * 2), 4);
+    ivy.wall(frame, x, topAt(w, x) + 0.02 - depth * hash(i, 2) ** 1.4, 0.03, 0.65 + 0.4 * hash(i, 3), hash(i, 5));
+  }
 }
 
-export function terrace(p: Part) {
+/** `ivy` gets what grows here */
+export function terrace(p: Part, ivy: Ivy) {
   const along = Math.atan2(-0.84, 0.54);
   const flat = (y: number) => () => y;
   const grey = ['#8b8780', '#7d7a74', '#98938a', '#86817a'];
@@ -463,10 +443,10 @@ export function terrace(p: Part) {
   doors(p);
   handrails(p);
   gate(p);
-  BEDS.forEach((_, i) => bed(p, i));
+  BEDS.forEach((_, i) => bed(p, ivy, i));
   club(p);
   ruin(p);
-  vines(p);
+  vines(ivy);
   // yellow lines warn of the first and the last step
   for (const f of FLIGHTS) for (const i of [0, f.n]) {
     const [a, b] = edge(f, i);

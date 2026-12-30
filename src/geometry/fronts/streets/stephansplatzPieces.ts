@@ -142,17 +142,102 @@ export const slate = (from: number, to: number, axes: number[], rows: Array<[num
   p.box('metal#c9cdcb', from, to, 28.35, 28.6, -1.6, -0.1, true);
 };
 
-/** picture in grey stones, set flat into the plaster where the two houses meet: narrow between the windows, with wings between the storeys, a point at its foot */
+/**
+ * The arms of Cardinal Innitzer in split stone, set flat into the plaster where the two houses meet, with the name of the house below:
+ * laid stone by stone after the photograph Kardinal-Innitzer-Hof 03. `y`: the point at its foot.
+ */
 export function mosaic(p: Part, { x0: x, y }: Place): void {
-  const grey = ['#827e76', '#78756e', '#8b867c', '#6f6c66', '#7f776f'], [n, h] = [30, 4.3];
-  const wide = (t: number) => (t < 0.12 ? 0.08 + t * 3.4 : t < 0.71 ? 0.48 : t < 0.77 ? 1.12 : t < 0.93 ? 1.12 - (t - 0.77) * 4 : 0.4);
-  for (let i = 0; i < n; i++) {
-    const v = i / n, half = wide(v + 0.5 / n), k = Math.max(1, Math.round((half * 2) / 0.2)), [lo, hi] = [y + v * h, y + (v + 1 / n) * h];
-    p.box('#7a766f', x - half, x + half, lo, hi, 0, 0.012);
-    // the figure in the middle is laid in paler and in reddish stones
-    p.detail(0.3, () => { for (let j = 0; j < k; j++) { const u = x - half + (2 * half * j) / k, c = u + half / k - x, mid = Math.abs(c) < (v > 0.71 && v < 0.85 ? 0.42 : 0.2) && v > 0.16 && v < 0.9, luck = chance(i * 17 + j); p.flat(mid ? ['#989184', '#8a7e73', '#9c968a', '#857469'][Math.floor(luck * 4)] : grey[Math.floor(luck * 5)], u, u + (2 * half) / k - 0.012, lo, hi - 0.012, 0.028); } });
-  }
+  const [w, h] = [0.065, 0.05], n = ARMS.length, wide = ARMS[0].length;
+  const stones: Record<string, Mat[]> = { a: ['#5b5c5f', '#64656a'], b: ['#7b7a77', '#73726f'], c: ['#cdc3b2', '#c2b8a7'], d: ['#b58f80', '#ab8677'], e: ['#8d6153', '#96695a'] };
+  ARMS.forEach((row, i) => {
+    const hi = y + (n - i) * h, from = x - (wide * w) / 2, edge = row.search(/\S/);
+    p.box('#6f6e6c', from + edge * w, from + row.trimEnd().length * w, hi - h, hi, 0, 0.03);
+    // stones of one colour lie side by side, no longer than a hand is wide
+    p.detail(0.25, () => {
+      for (const { 0: run, index } of row.matchAll(/(\w)\1{0,3}/g)) p.flat(stones[run[0]][chance(i * 61 + index) > 0.5 ? 1 : 0], from + index * w, from + (index + run.length) * w - 0.008, hi - h, hi - 0.007, 0.034);
+    });
+  });
+  p.box('#b9ab9a', x - 2.7, x + 2.7, y - 0.68, y - 0.42, 0, 0.03);
+  p.text('#5f564f', 'KARDINAL INNITZER HOF', x, y - 0.65, 0.2, 0.034, 0, 9.4);
 }
+const ARMS = [
+  '                   abbbaaabbabbaaabbaa                    ',
+  '                   aaabaabcbbacabbbbbb                    ',
+  '                   abaabbabddeebbaabbb                    ',
+  '                   aababaaeeddddabbbbb                    ',
+  '                   aaaaaaaeedbddebbbab                    ',
+  '                   aabcbccbdeaddccbbba                    ',
+  '                   aaaeeddeedbdddeddca                    ',
+  '                   abbbaadeeeadddeaabb                    ',
+  '                   ababbabaaaabbcbbbbb                    ',
+  '                   ababbbbbacaaacbbbbb                    ',
+  '                   abbbbbbaacabbbbcbbb                    ',
+  '                   aaabbcbabcaccbcaabb                    ',
+  '               aaaacaabbbaaeeaccbcbabbbaaa                ',
+  '           aaaaaabaaabbbbbbababbbcbabbbbcbbaaba           ',
+  '          abbbbbbbbbbbbbcccccabbbbcbbbbcccccbaba          ',
+  '          aaaaacbbbaacbccaaacabbbbbcbcbbbccbbbea          ',
+  '         aaeeabbbbbccbbcbccccabccccccbccccccbbeaa         ',
+  '         aaeebbaabbbbacabddddbcddbccccbbaccbbceea         ',
+  '        aaddebbabbbbbbbbaabaaabbabbabcbccbbbbddeaa        ',
+  '        abecedcbbbbbbbbabcbbaabbbbabbbbaccbbdecedb        ',
+  '       aaaededcaabbbbbbbcbaaaabbbbaababbaaacdddeeba       ',
+  '       aadbdddebbbaaaaddddeeeacccccddcbbbbccdcecdba       ',
+  '      baeeceedebabaaabdddddddacccccccbbbcbbddcddeeaa      ',
+  '      aaeedeeeebbaaaabeedeeeeacccccccbabaacddcddeeba      ',
+  '     baadeecddedbbaabbdedceeeacccccccacbbcdcdddddddba     ',
+  '     bbeedeeddcddababaedbcdeeadcccccccbbccdcdddddbeba     ',
+  '    aabeededdedddbbaaaedbcddeadccccccababddcddcddcebaa    ',
+  '    aabdeeddddddcdacbbeccccceadccccccababddddcddddddba    ',
+  '   aaaedeebddddcddbbaedccccceaddcccccbabddcddddddeddeaa   ',
+  '   aaeeaeecddddcddbabaeeccdeeabddccccaacdddddddddebeeaa   ',
+  '  aaaaededbddcdcddcbabeddcdeeadddedccbccdccddcbcbbbebbaa  ',
+  '  baaaabaaaabbbbabbbbbcccccccbdddbcdcabbabaaaaaaabaaabbb  ',
+  ' aaaaaabaabaaaaaaaabbbcccccccaaddabddabbbaabbaaaaabaaaaa  ',
+  '                  abbbcccccccabdddbccbbbb                 ',
+  '                  aaabcccccccaadddbbcabba                 ',
+  '                  baaccccbccbabddddacbbaa                 ',
+  '                  abbccccccccaaddddacabab                 ',
+  '                  bbbbcccccccaaddddebbaaa                 ',
+  '                  aaaacdccccbaadeabcbbaba                 ',
+  '                  aaabeededeeaaccdcddbaba                 ',
+  '                  abaaeeeeeeeeccdedcdabbb                 ',
+  '                  aaaaedeeeeeecdcedddbbab                 ',
+  '                  abbaedeeeeeebbdddddabbb                 ',
+  '                  aaabeeeeeeeadeeedddabaa                 ',
+  '                  aaabeeedddeedeededdbbbb                 ',
+  '                  babcdeddddeeeabdddcbbba                 ',
+  '                  aabcdeedeeeabbbdddcbaaa                 ',
+  '                  aabbceeedeeebbdeeccabbb                 ',
+  '                  aaaccceeeeeabbeedccaabb                 ',
+  '                  bbbbbaceeeeeaeeecbcbbba                 ',
+  '                  aaaabbcdeeeeeedcccbabbb                 ',
+  '                  ababbccccddabcccccabbbb                 ',
+  '                  aaabacccacbacccccabbaba                 ',
+  '                  aababbcbbbdabaccbabbabb                 ',
+  '                  aaaaabacbcbbbcbbaaabbaa                 ',
+  '                  aaaababbbccacbbaabbbaab                 ',
+  '                  aabbbbaaabcbcaabaaaabaa                 ',
+  '                  aabaaabbabcacaaabababaa                 ',
+  '                  baaaababbcdecbaaaaaacaa                 ',
+  '                  abeeeedeedeadbeeeddddab                 ',
+  '                  aeeeeedeeeeadeeedddddba                 ',
+  '                  aeeeeeeeeeeadeeeedddebb                 ',
+  '                  aeeeeeddddeaeeeeeddddea                 ',
+  '                  addbbaeeaeeeeeeaeeadddb                 ',
+  '                  bddbaaaaacdadbbaabadcca                 ',
+  '                  bdddaabaabbadaabaaaddcb                 ',
+  '                  abddaaabaacacabbaaaddca                 ',
+  '                  aaaaaaaaaacacbababbbcba                 ',
+  '                  baaaabaaaaaaaaabbaaaaaa                 ',
+  '                   aaaaaaaaaaaaaababaaa                   ',
+  '                     aaaaaaaaaaaaabaaa                    ',
+  '                      aaaaaaaaaaaaab                      ',
+  '                        baaaaaaaab                        ',
+  '                          aaaaaa                          ',
+  '                            aa                            ',
+  '                                                          ',
+];
 
 /** closes a gap of `w` metres to the house on the left, with base, belt and eaves running through */
 export const joinSeam = (w: number): Draw => (p) => {

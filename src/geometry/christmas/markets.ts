@@ -4,12 +4,11 @@ import { cell, type Motif } from './art';
 import bulbs from './bulbs.json';
 import { feasts } from './firs';
 import { FIR, Kit, rnd, rope, type V3 } from './kit';
-import { HUTS, PEOPLE, TABLES, UMBRELLAS } from './sites';
+import { FLOOR, HUTS, TABLES, UMBRELLAS } from './sites';
 import type { Kits } from './streets';
 import { setShapes } from '../../render/detail';
 import { CLOSE } from '../kit';
 
-const FLOOR = 0.28;
 const BULB = '#ffdc9a';
 
 /** Things on shelves and on a counter against a lit back wall, more hanging over it; the front looks to +z. */
@@ -147,55 +146,6 @@ function archHut(fine: boolean): THREE.BufferGeometry {
   return k.build();
 }
 
-const COATS = ['#2b3038', '#3c4654', '#5a2323', '#1f2a3d', '#6d5a45', '#8a7a64', '#39452f', '#7a1f28', '#22262b', '#b9ad9a', '#2f5168', '#4a3a52'];
-const HATS = ['#8c2b2b', '#d9d2c4', '#2b3038', '#55606e', '#c08a3a', '#3f5a48'];
-
-const TROUSERS = ['#23262e', '#30394a', '#3b332c', '#2f3f5c'];
-const HAIR = ['#4a3322', '#2a211c', '#8a6a44', '#8f8a84', '#6b3f26'];
-
-/** Someone standing at a hut in a winter coat, by turns with a mug. */
-function person(i: number): THREE.BufferGeometry {
-  const k = new Kit(true);
-  const coat = COATS[Math.floor(rnd(i, 1) * COATS.length)], long = rnd(i, 5) > 0.55;
-  for (const q of [-1, 1]) {
-    k.paint(TROUSERS[i % 4]).turned(q * 0.09, 0.05, 0, [[0.055, 0], [0.065, 0.4], [0.09, 0.85]], 8);
-    k.paint('#1f1c1a').turned(q * 0.1, 0, 0.045, [[0.055, 0], [0.058, 0.05], [0.03, 0.1], [0, 0.1]], 8, 1, 1, 1, 2);
-  }
-  k.paint(coat);
-  k.turned(0, 0, 0, [long ? [0.24, 0.5] : [0.2, 0.76], long ? [0.21, 0.85] : [0.2, 0.85], [0.185, 1.05], [0.215, 1.28], [0.2, 1.4], [0.12, 1.47], [0.06, 1.49]], 12, 1, 1, 1, 0.68);
-  // one hand to the mug or both in the pockets
-  const mug = i % 2 === 1;
-  for (const q of [-1, 1]) {
-    const up = mug && q > 0;
-    const hand: V3 = up ? [0.1, 1.17, 0.27] : [q * 0.2, 0.9, 0.12];
-    k.paint(coat, 0, 0.92).rods([[q * 0.185, 1.38, 0], [q * 0.25, 1.24, -0.02], [q * 0.27, 1.1, 0], hand], 0.055);
-    if (!up) continue;
-    k.paint('#d8a98a').ball(...hand, 0.042, 8, 5);
-    k.paint(['#a3271f', '#2f5168', '#e8dfc9'][i % 3]).turned(0.07, 1.14, 0.31, [[0.034, 0], [0.036, 0.09], [0.028, 0.09], [0.026, 0.03]], 8);
-  }
-  const skin = ['#d8a98a', '#e0b699', '#c08d6c', '#d8a98a', '#8a5c42'][Math.floor(rnd(i, 3) * 5)];
-  k.paint(rnd(i, 7) > 0.4 ? HATS[(i * 5) % HATS.length] : coat, 0, 0.9).turned(0, 1.42, 0.005, [[0.09, 0], [0.1, 0.05], [0.07, 0.1]], 10);
-  k.paint(skin).turned(0, 1.62, 0.015, [[0, -0.13], [0.055, -0.11], [0.08, -0.04], [0.088, 0.03], [0.075, 0.09], [0, 0.13]], 12, 1, 1, 0.95, 1.1);
-  k.ball(0, 1.605, 0.112, 0.014, 6, 4);
-  const hat = rnd(i, 4) > 0.45;
-  if (hat) {
-    k.paint(HATS[i % HATS.length]).turned(0, 1.645, 0, [[0.1, 0], [0.104, 0.04], [0.092, 0.09], [0.055, 0.135], [0, 0.15]], 12, 1, 1, 0.97, 1.1);
-    if (i % 3 === 0) k.ball(0, 1.81, 0, 0.032, 8, 5);
-  }
-  const hair = HAIR[Math.floor(rnd(i, 9) * 5)];
-  if (!hat) k.paint(hair).turned(0, 1.655, -0.012, [[0.1, -0.02], [0.1, 0.04], [0.08, 0.095], [0, 0.125]], 12, 1, 1, 0.97, 1.08);
-  k.paint(hair).turned(0, 1.5, -0.04, i % 3 ? [[0.05, 0.06], [0.085, 0.1], [0.095, 0.17]] : [[0.1, -0.02], [0.1, 0.06], [0.1, 0.17]], 10, 1, 1, 0.97, 0.85);
-  return k.build();
-}
-
-function personFromAfar(i: number): THREE.BufferGeometry {
-  const k = new Kit(true);
-  k.paint(TROUSERS[i % 4]).turned(0, 0, 0, [[0.13, 0], [0.16, 0.8]], 5, 1, 1, 1, 0.6);
-  k.paint(COATS[Math.floor(rnd(i, 1) * COATS.length)]).turned(0, 0, 0, [[0.24, 0.7], [0.27, 1.3], [0.08, 1.48]], 6, 1, 1, 1, 0.68);
-  k.paint(rnd(i, 4) > 0.45 ? HATS[i % HATS.length] : HAIR[Math.floor(rnd(i, 9) * 5)]).ball(0, 1.63, 0, 0.12, 5, 3);
-  return k.build();
-}
-
 /** Table to stand at, a barrel or a post with a round top. */
 function table(barrel: boolean, fine: boolean): THREE.BufferGeometry {
   const s = new Kit(true), n = fine ? 16 : 6;
@@ -242,7 +192,7 @@ function dress(k: Kits) {
   }
 }
 
-/** Board on two posts over a way in; the text reads from +z. */
+/** Board on two posts over a way in; the text reads from both sides. */
 function gate(k: Kits, m: Motif, x: number, z: number, yaw: number, w: number, h: number, arch: boolean) {
   const y = FLOOR + groundHeight(x, z);
   const s = k.solid.at(x, y, z, yaw);
@@ -256,6 +206,13 @@ function gate(k: Kits, m: Motif, x: number, z: number, yaw: number, w: number, h
   top.forEach(([a, b]) => s.paint(BULB, 1).bulb(a, b + 0.03, 0.2, 0.055));
   k.motifs.at(x, y, z, yaw).paint('#ffd9a0', 0, 0.3);
   k.motifs.quad([-w / 2, 3.15, 0.02], [w / 2, 3.15, 0.02], [w / 2, 3.15 + h, 0.02], [-w / 2, 3.15 + h, 0.02], ...cell(m));
+  // the same from behind, with wood between the two
+  const back = arch ? -0.17 : -0.05;
+  if (!arch) {
+    s.paint('#b98d5b').box(0, 3.15 + h * 0.12, -0.015, w * 0.96, h * 0.56, 0.02);
+    s.box(0, 3.15 + h * 0.68, -0.015, w * 0.5, h * 0.17, 0.02);
+  }
+  k.motifs.quad([w / 2, 3.15, back], [-w / 2, 3.15, back], [-w / 2, 3.15 + h, back], [w / 2, 3.15 + h, back], ...cell(m));
   if (arch) for (const q of [-0.9, 0, 0.9]) k.motifs.paint('#ffe6a8').quad([q - 0.35, 3.2 + h, 0.05], [q + 0.35, 3.2 + h, 0.05], [q + 0.35, 3.9 + h, 0.05], [q - 0.35, 3.9 + h, 0.05], ...cell('star'));
   k.lights.push({ x: x + Math.sin(yaw), y: y + 3.4, z: z + Math.cos(yaw), color: BULB, power: 0.6, reach: 9 });
 }
@@ -334,15 +291,11 @@ export function buildMarkets(kits: Kits, material: THREE.Material): THREE.Instan
   const pick = (list: number[][], test: (e: number[], i: number) => boolean) => list.filter(test);
   const atHof = ([x, z]: number[]) => HUTS.hof.some((h) => Math.hypot(h[0] - x, h[1] - z) < 6);
   const barrels = pick(TABLES, (_, i) => i % 3 === 0), stands = pick(TABLES, (_, i) => i % 3 > 0);
-  const LOOKS = 14;
   return [
     ...huts,
     crowd('barrels', table(true, true), table(true, false), barrels),
     crowd('tables', table(false, true), table(false, false), stands),
     crowd('umbrellas-hof', furled('#5b2f26', true), furled('#5b2f26', false), pick(UMBRELLAS, atHof)),
     crowd('umbrellas', furled('#1f5a3c', true), furled('#1f5a3c', false), pick(UMBRELLAS, (e) => !atHof(e))),
-    ...Array.from({ length: LOOKS }, (_, k) =>
-      crowd(`people-${k}`, person(k), personFromAfar(k), pick(PEOPLE, (_, i) => i % LOOKS === k).map(([x, z, yaw], i) => [x, z, yaw, 0.94 + rnd(i, k) * 0.14]))
-    ),
   ];
 }
