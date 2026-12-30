@@ -142,7 +142,6 @@ const look = async (v: View) => {
   camera.lookAt(...(v.to as [number, number, number]));
   camera.updateMatrixWorld();
   Object.assign(air, { clock: v.hour ?? 13, season: v.season ?? 'summer', weather: v.weather ?? 'clear' });
-  G.gLift.value = 1;
   for (let k = 0; k < 2; k++) air.update(0.5, camera, 14, false, true);
   (scene.fog as THREE.FogExp2).density = 0.00055;
   G.gHaze.value = 0;
@@ -176,8 +175,8 @@ const look = async (v: View) => {
     renderer.clear();
     const { background } = scene;
     scene.background = null;
-    renderer.render(cover, flat);
     renderer.render(scene, camera);
+    renderer.render(cover, flat);
     scene.background = background;
     renderer.autoClear = true;
   });

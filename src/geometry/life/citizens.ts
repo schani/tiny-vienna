@@ -42,6 +42,14 @@ float wrapByte( int i ) {
   int at = ( int( iLookA.z >> 24 ) - 1 ) * ${HEAD} + 4 + ( i >> 4 );
   return float( texelFetch( uFolk, ivec2( at % ${WIDE}, at / ${WIDE} ), 0 )[ ( i >> 2 ) & 3 ] >> uint( ( i & 3 ) * 8 ) & 255u );
 }
+/** shoulder, and how high elbow and wrist are, of the real man or woman */
+void armOf( inout vec3 at, inout vec2 below ) {
+  int i = ( int( iLookA.z >> 24 ) - 1 ) * ${HEAD} + 2;
+  vec4 b = uintBitsToFloat( texelFetch( uFolk, ivec2( i % ${WIDE}, i / ${WIDE} ), 0 ) );
+  i++;
+  at = vec3( sign( at.x ) * b.x, b.yz );
+  below = vec2( b.w, uintBitsToFloat( texelFetch( uFolk, ivec2( i % ${WIDE}, i / ${WIDE} ), 0 ).x ) );
+}
 vec3 wrapFrom() { return vec3( 0.0, wrapByte( 221 ) / 128.0, ( wrapByte( 222 ) - 128.0 ) / 512.0 ); }
 float wrapFar( vec3 d ) {
   vec2 q = vec2( atan( abs( d.x ), d.z ) / 3.14159265 * 12.0, ( asin( clamp( d.y, -1.0, 1.0 ) ) / 3.14159265 + 0.5 ) * 16.0 ), i = min( floor( q ), vec2( 11.0, 15.0 ) ), f = q - i;
@@ -182,6 +190,8 @@ let indoors: string[] = [];
 export function keepWarm(season: string): void {
   indoors = season === 'winter' ? [...BARE, ...LIGHT] : season === 'autumn' ? BARE : [];
 }
+/** how many real people somebody in the street may be */
+export const choices = (kind: BodyKind): number => ofKind[kind]?.filter((i) => !people[i].name.startsWith('Business') && !indoors.includes(people[i].name)).length ?? 0;
 export interface Guise { /** 1.. */ who: number; dye: number; person: Person }
 /** who somebody is; `r` 0..1 decides; in a costume: a suit whose coat may be dyed */
 export function guise(kind: BodyKind, r: number, suit: boolean, costume = false): Guise | null {

@@ -30,6 +30,12 @@ export const GESTURES = {
   lap: [0.42, 0.85, 0.6, 0.42, 0.85, 0.6, 0, 0, 0.1],
   read: [0.5, 1.3, 0.75, 0.55, 1.25, 0.6, 0, 0, 0.5],
   bouquet: [0.3, 1.3, 0.95, 0.35, 1.3, 0.85, 0, 0, 0],
+  /** a mug in the right hand, the other in the pocket, round the mug as well, or showing how large it was; and drinking */
+  mug: [-0.12, 0.62, 0.35, 0.3, 1.5, 0.42, 0, 0, 0.02],
+  warm: [0.36, 1.52, 0.62, 0.32, 1.52, 0.5, 0, 0, 0.04],
+  tell: [0.3, 1.3, 0.35, 0.28, 1.5, 0.4, 0, 0, 0],
+  sip: [-0.1, 0.55, 0.3, 0.86, 2.12, 0.62, 0, 0, -0.12],
+  sipWarm: [0.8, 2.1, 0.7, 0.86, 2.12, 0.62, 0, 0, -0.12],
   linked: [0.2, 1.35, 0.8, 0.02, 0.2, 0.1, 0, 1, 0],
 } satisfies Record<string, Gesture>;
 export type GestureName = keyof typeof GESTURES;
@@ -96,6 +102,12 @@ export class Walker implements Body {
     // nobody leans into a bend like a runner
     const most = Math.min(TURN, 1.5 / Math.max(0.4, this.speed));
     return want < 0.05 && this.speed < 0.05 && Math.abs(off) < 0.06 ? 0 : Math.max(-most, Math.min(most, off * 3));
+  }
+
+  /** Looks towards (x, z) for so many seconds, as far as the neck goes. */
+  heed(x: number, z: number, seconds: number): void {
+    this.gaze = Math.max(-1.15, Math.min(1.15, wrap(Math.atan2(x - this.x, z - this.z) - this.yaw)));
+    this.lookIn = seconds;
   }
 
   /** half the width between the feet of someone who walks */
@@ -232,13 +244,15 @@ export class Walker implements Body {
     p[o + P.LEAN] = this.lean + (this.seat ? -0.04 : Math.sin(this.clock * 1.4) * 0.006 * still);
     // each arm swings with the leg across from it
     const swing = (p[o + P.LZ] - p[o + P.RZ]) * (0.915 / limbs.hip) * (this.seat ? 0 : ARM_SWING);
-    const busy = this.gesture === 'talk' || this.gesture === 'accordion' || this.gesture === 'eat' ? this.busy() : 0;
+    const busy = this.gesture === 'talk' || this.gesture === 'tell' || this.gesture === 'accordion' || this.gesture === 'eat' ? this.busy() : 0;
     const l = -swing * arms[6], r = swing * arms[7];
-    p[o + P.LA] = arms[0] + l + (this.gesture === 'accordion' ? 0 : busy * 0.12);
-    p[o + P.LE] = arms[1] + Math.max(0, l) * 0.9 + (this.gesture === 'accordion' ? 0 : busy * 0.2);
+    // the hand with the mug keeps still
+    const tells = this.gesture === 'tell', full = tells ? 0.15 : 1;
+    p[o + P.LA] = arms[0] + l + (this.gesture === 'accordion' ? 0 : busy * (tells ? 0.18 : 0.12));
+    p[o + P.LE] = arms[1] + Math.max(0, l) * 0.9 + (this.gesture === 'accordion' ? 0 : busy * (tells ? 0.32 : 0.2));
     p[o + P.LI] = arms[2] - (this.gesture === 'accordion' ? busy * 0.3 : 0);
-    p[o + P.RA] = arms[3] + r + busy * (this.gesture === 'eat' ? 0.25 : 0.15);
-    p[o + P.RE] = arms[4] + Math.max(0, r) * 0.9 + busy * (this.gesture === 'eat' ? 0.4 : 0.25);
+    p[o + P.RA] = arms[3] + r + busy * full * (this.gesture === 'eat' ? 0.25 : 0.15);
+    p[o + P.RE] = arms[4] + Math.max(0, r) * 0.9 + busy * full * (this.gesture === 'eat' ? 0.4 : 0.25);
     p[o + P.RI] = arms[5] - (this.gesture === 'accordion' ? busy * 0.3 : 0);
   }
 

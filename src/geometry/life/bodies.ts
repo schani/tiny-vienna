@@ -1,4 +1,4 @@
-import { BONE, TINT, WEAR, type Shapes } from './bodyMesh';
+import { BONE, MUG, TINT, WEAR, type Shapes } from './bodyMesh';
 import { Loft, type Part, type Ring } from './loft';
 
 /** Heights and half widths in metres, upright, arms hanging. */
@@ -319,6 +319,15 @@ function clothes(l: Loft, b: Build): void {
     // tissue that looks out
     l.tube({ ...hand(WEAR.CARRIER, TINT.WHITE), n: 18, open: true, lined: true }, [{ y: cy + ch * 0.38, w: 0.035, f: cl * 0.38, x: cx, z: 0.01, shade: 0.8 }, { y: cy + ch * 0.56, w: 0.04, f: cl * 0.4, x: cx, z: 0.01, form: (a) => [Math.sin(a * 5) * 0.012, 0.9 + 0.1 * Math.sin(a * 5)] }]);
     for (const s of [-1, 1]) l.strap(hand(WEAR.CARRIER, TINT.WHITE), Array.from({ length: 9 }, (_, i): [number, number, number] => { const t = i / 4 - 1; return [cx + s * 0.05 * (0.25 + 0.75 * t * t), hy - 0.005 - (ch * 0.44 + 0.02) * Math.abs(t) ** 1.7, 0.01 + t * cl * 0.24]; }), 0.006, 0.006);
+  }
+  if (l.lod < 2) {
+    // round about where the hand holds it, see MUG in bodyMesh.ts: glazed outside, white within, a handle away from whoever drinks
+    const part: Part = { ...hand(MUG, TINT.MUG), n: 22 }, at = (y: number, r: number, o: Partial<Ring> = {}): Ring => ({ y, w: r, f: r, ...o });
+    l.tube(part, [
+      at(-0.046, 0.029, { shade: 0.6 }), at(-0.043, 0.032, { lod: 0 }), at(-0.03, 0.0345), at(0.028, 0.0365, { tint: TINT.WHITE, lod: 0 }), at(0.034, 0.0366, { tint: TINT.MUG, lod: 0 }), at(0.045, 0.037, { tint: TINT.WHITE }), at(0.047, 0.0355, { lod: 0 }),
+      at(0.045, 0.0335, { shade: 0.95 }), at(0.028, 0.0325, { shade: 0.6, tint: TINT.RED }), at(0.0279, 0.003, { shade: 0.35 }),
+    ]);
+    if (l.lod === 0) l.strap(part, [[0, 0.03, 0.035], [0, 0.034, 0.052], [0, 0.022, 0.063], [0, -0.002, 0.063], [0, -0.022, 0.052], [0, -0.027, 0.034]], 0.013, 0.008);
   }
   // umbrella, held upright over the head
   const [ux, uy, uz] = [b.shoulderX - 0.1, b.wrist, 0.0];
