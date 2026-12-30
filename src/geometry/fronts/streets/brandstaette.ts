@@ -5,6 +5,7 @@ import { stamp } from '../../landmarks/palais-ephrussi/kit';
 import { moved } from './amHofPieces';
 import { all, curl, type Draw, ground, type Hole, type Pt } from './laneKit';
 import { fronts as igel, pieces as piecesIgel } from './roterIgel';
+import { fronts as south, pieces as piecesSouth } from './brandstaetteSouth';
 
 /** Brandstätte 10, the Mattoni-Hof: its turret at the corner of Tuchlauben, figures in relief under the cornice. The Roter Igel beside it has a file of its own. */
 const NONE: FrontRow = { y: [-1, -0.9], at: [] }, W = '#c6beb1', T = '#cac3b7', LOW = '#bdb5a8', LEDGE = '#a9a296', CAP = 'metal#8b8f8b', WHITE = 'sash#dfddd6', BLACK = 'sash#1d1d1e', PAINT = '#cfccc4', BROWN = 'sash#4d2f22';
@@ -14,7 +15,7 @@ const place = (i: number, long: number, xs: number[]) => {
 const L = place(0, 26.0, [1.6, 4.8, 8.0, 11.2, 14.4, 17.6, 20.8, 24.0]), R = place(4, 24.22, [1.95, 5.0, 8.05, 11.1, 14.15, 17.2, 20.25, 22.95]), C = place(2, 2.76, [1.38]);
 /** at the corner a window under a wide ledge between two pilasters, then one under a gable, and so on */
 const wide = (s: typeof L, x: number): boolean => { const k = s.xs.indexOf(x); return (s === L ? s.xs.length - 1 - k : k) % 2 === 0; };
-export const pieces: Pieces = { ...piecesIgel };
+export const pieces: Pieces = { ...piecesIgel, ...piecesSouth };
 
 /** a figure in thin cloth that leans to one side, one arm up, half out of the wall */
 const dancer = (p: Part, m: Mat, x: number, y: number, h: number, s: number): void => stamp(p, `bs dancer ${h}${s}`, x, y, 0, (q) => q.curve(() => {
@@ -105,4 +106,4 @@ const MATTONI: FrontPlan = {
     { is: 'sign', line: 4, at: R.on(4.35), y: 3.6, sign: { w: 1.5, h: 0.5, s: ['MERCER LINE'], m: '#a02a2c', ink: '#efe9df' } },
   ] as FrontMember[],
 };
-export const fronts: FrontPlan[] = [MATTONI, ...igel];
+export const fronts: FrontPlan[] = [MATTONI, ...igel, ...south];
