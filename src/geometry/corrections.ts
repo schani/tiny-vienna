@@ -130,7 +130,8 @@ const TUCHLAUBENHOF: Partial<BuildingRecord> = {
 };
 
 /** Slopes of green sheet that the picture from the air shows as grey, by house (commons: Am Hof 2 Ansicht 1.jpg). */
-const COPPER: Record<string, string> = { w1435247368: '#7fa698' };
+// the hotel is on the map twice
+const COPPER: Record<string, string> = { w1435247368: '#7fa698', r1532161: '#7fa698' };
 
 export function sheathe(roofs: Roofs): Roofs {
   for (const [id, color] of Object.entries(COPPER))
