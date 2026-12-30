@@ -25,9 +25,18 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Ehem. Palais Ofenheim (93006) IMG 6635.jpg](https://commons.wikimedia.org/wiki/File:Ehem._Palais_Ofenheim_(93006)_IMG_6635.jpg) | Tokfo | CC0 |
 | [Falkestr8.jpg](https://commons.wikimedia.org/wiki/File:Falkestr8.jpg) | Clemens | CC BY-SA 3.0 at |
 | [Falkestraße 02.JPG](https://commons.wikimedia.org/wiki/File:Falkestra%C3%9Fe_02.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Fichtegasse 03.JPG](https://commons.wikimedia.org/wiki/File:Fichtegasse_03.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Fichtegasse 08.JPG](https://commons.wikimedia.org/wiki/File:Fichtegasse_08.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Fichtegasse 09.JPG](https://commons.wikimedia.org/wiki/File:Fichtegasse_09.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Fichtegasse 11.JPG](https://commons.wikimedia.org/wiki/File:Fichtegasse_11.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Fichtegasse 3.jpg](https://commons.wikimedia.org/wiki/File:Fichtegasse_3.jpg) | Erich Schmid | CC BY-SA 3.0 |
+| [Fichtegasse 5.jpg](https://commons.wikimedia.org/wiki/File:Fichtegasse_5.jpg) | Erich Schmid | CC BY-SA 3.0 |
 | [Gartenbaupromenade 05.JPG](https://commons.wikimedia.org/wiki/File:Gartenbaupromenade_05.JPG) | Buchhändler | CC BY-SA 4.0 |
 | [Gartenbaupromenade 06 Nr.2-4 Hotel Marriott.JPG](https://commons.wikimedia.org/wiki/File:Gartenbaupromenade_06_Nr.2-4_Hotel_Marriott.JPG) | Buchhändler | CC BY-SA 4.0 |
 | [Grandferdinand.jpg](https://commons.wikimedia.org/wiki/File:Grandferdinand.jpg) | Clemens Mosch | CC BY-SA 4.0 |
+| [Hegelgasse19.jpg](https://commons.wikimedia.org/wiki/File:Hegelgasse19.jpg) | Clemens | CC BY-SA 3.0 at |
+| [Hegelgasse21.jpg](https://commons.wikimedia.org/wiki/File:Hegelgasse21.jpg) | Maclemo | CC BY-SA 3.0 |
+| [Hegelgasse7.jpg](https://commons.wikimedia.org/wiki/File:Hegelgasse7.jpg) | Clemens | CC BY-SA 3.0 at |
 | [Hotel Marriott Vienna.jpg](https://commons.wikimedia.org/wiki/File:Hotel_Marriott_Vienna.jpg) | Thomas Ledl | CC BY-SA 3.0 |
 | [Johannesgasse 18.JPG](https://commons.wikimedia.org/wiki/File:Johannesgasse_18.JPG) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Kaerntnerring10.jpg](https://commons.wikimedia.org/wiki/File:Kaerntnerring10.jpg) | Maclemo | CC BY-SA 3.0 |
@@ -79,6 +88,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Stubenring22.JPG](https://commons.wikimedia.org/wiki/File:Stubenring22.JPG) | Clemens Mosch | CC BY-SA 4.0 |
 | [Wien - Akademisches Gymnasium (2).JPG](https://commons.wikimedia.org/wiki/File:Wien_-_Akademisches_Gymnasium_(2).JPG) | C.Stadler/Bwag | CC BY-SA 4.0 |
 | [Wien 01 Christinengasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Christinengasse_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Hegelgasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Hegelgasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Julius-Raab-Platz a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Julius-Raab-Platz_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Kärntner Ring a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_K%C3%A4rntner_Ring_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Liebenberggasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Liebenberggasse_a.jpg) | Gugerell | CC0 |
@@ -94,7 +104,20 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Wien Stubenring 4.JPG](https://commons.wikimedia.org/wiki/File:Wien_Stubenring_4.JPG) | Thomas Ledl | CC BY-SA 3.0 at |
 | [KartaView 19544649](https://kartaview.org/details/51054/353) | contributor of sequence 51054 | CC BY-SA 4.0 |
 | [KartaView 19544712](https://kartaview.org/details/51054/406) | contributor of sequence 51054 | CC BY-SA 4.0 |
+| [KartaView 2470396601](https://kartaview.org/details/10047673/57) | contributor of sequence 10047673 | CC BY-SA 4.0 |
+| [KartaView 2470399481](https://kartaview.org/details/10047673/143) | contributor of sequence 10047673 | CC BY-SA 4.0 |
+| [KartaView 2476097769](https://kartaview.org/details/10060617/335) | contributor of sequence 10060617 | CC BY-SA 4.0 |
 | [KartaView 2479146233](https://kartaview.org/details/10065721/499) | contributor of sequence 10065721 | CC BY-SA 4.0 |
+| [KartaView 2480194313](https://kartaview.org/details/10068633/157) | contributor of sequence 10068633 | CC BY-SA 4.0 |
+| [KartaView 2480196025](https://kartaview.org/details/10068633/263) | contributor of sequence 10068633 | CC BY-SA 4.0 |
+| [KartaView 2480196665](https://kartaview.org/details/10068633/305) | contributor of sequence 10068633 | CC BY-SA 4.0 |
+| [KartaView 2480197129](https://kartaview.org/details/10068633/334) | contributor of sequence 10068633 | CC BY-SA 4.0 |
+| [KartaView 2480197593](https://kartaview.org/details/10068633/363) | contributor of sequence 10068633 | CC BY-SA 4.0 |
+| [KartaView 2480198121](https://kartaview.org/details/10068633/395) | contributor of sequence 10068633 | CC BY-SA 4.0 |
+| [KartaView 2480198553](https://kartaview.org/details/10068633/421) | contributor of sequence 10068633 | CC BY-SA 4.0 |
+| [KartaView 2480198873](https://kartaview.org/details/10068633/442) | contributor of sequence 10068633 | CC BY-SA 4.0 |
+| [KartaView 2480199177](https://kartaview.org/details/10068633/461) | contributor of sequence 10068633 | CC BY-SA 4.0 |
+| [KartaView 2480199609](https://kartaview.org/details/10068633/489) | contributor of sequence 10068633 | CC BY-SA 4.0 |
 | [KartaView 335609659](https://kartaview.org/details/1312721/321) | contributor of sequence 1312721 | CC BY-SA 4.0 |
 | [Panoramax 52a8b051-e795-4345-a538-d31e81efedd8](https://api.panoramax.xyz/#focus=pic&pic=52a8b051-e795-4345-a538-d31e81efedd8) | Robot8A | CC BY-SA 4.0 |
 | [Panoramax 86ed7f43-44d4-4e91-89e8-d89febc10763](https://api.panoramax.xyz/#focus=pic&pic=86ed7f43-44d4-4e91-89e8-d89febc10763) | Robot8A | CC BY-SA 4.0 |
