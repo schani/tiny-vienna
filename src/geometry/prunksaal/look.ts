@@ -192,15 +192,15 @@ export const GLASS = /* glsl */ `  if ( stuff == GLASS || stuff == STAINED ) {
   }`;
 
 /** The marbles of the hall: calmer than the red limestone of the cathedral. Grey shafts of small pale and brown grains, rose and brown mouldings with few white threads. */
-export const POLISHED_: Surface = { is: 'stuff == MARBLE || stuff == RED', does: /* glsl */ `    vec4 a1 = grit( P + 1.0, 0.9 ), a2 = grit( P + 5.0, 4.3 ), a3 = grit( P + 2.0, 17.0 );
+export const POLISHED_: Surface = { is: 'stuff == MARBLE || stuff == RED', does: /* glsl */ `    vec4 a1 = grit( P + 1.0, 0.9 ), a2 = grit( P + 5.0 + 0.11 * a1.gbr, 2.9 ), a3 = grit( P * 1.07 + 2.0 + 0.05 * a1.rgb, 7.1 );
     vec3 bent_ = 0.30 * ( a1.rgb - 0.5 ) + 0.08 * ( a2.rgb - 0.5 );
     bool red = paint.r > paint.b * 1.3;
     float some = smoothstep( 0.42, 0.70, grit( P + 9.0, 0.31 ).r );
-    float body = 0.55 * ( a1.r - 0.5 ) + 0.40 * ( a2.g - 0.5 ) + 0.45 * ( a3.r - 0.5 );
+    float body = 0.70 * ( a1.r - 0.5 ) + 0.40 * ( a2.g - 0.5 ) + 0.30 * ( a3.r - 0.5 );
     s.base *= 1.0 + ( red ? 0.42 : 0.30 ) * body;
     // pale and dark grains
-    s.base = mix( s.base, paint * ( red ? vec3( 1.25, 1.42, 1.50 ) : vec3( 1.22, 1.20, 1.16 ) ) + 0.015, 0.55 * smoothstep( 0.56, 0.74, a2.b + 0.35 * ( a3.g - 0.5 ) ) );
-    s.base = mix( s.base, paint * ( red ? vec3( 0.55, 0.50, 0.50 ) : vec3( 0.66, 0.60, 0.53 ) ), 0.50 * smoothstep( 0.58, 0.76, a3.b + 0.45 * ( a2.r - 0.5 ) ) );
+    s.base = mix( s.base, paint * ( red ? vec3( 1.25, 1.42, 1.50 ) : vec3( 1.22, 1.20, 1.16 ) ) + 0.015, 0.45 * smoothstep( 0.56, 0.78, a2.b + 0.35 * ( a3.g - 0.5 ) ) );
+    s.base = mix( s.base, paint * ( red ? vec3( 0.55, 0.50, 0.50 ) : vec3( 0.66, 0.60, 0.53 ) ), 0.35 * smoothstep( 0.58, 0.80, a3.b + 0.45 * ( a2.r - 0.5 ) ) );
     // threads of white spar, long and rare
     float thread = abs( 0.74 * grit( P + bent_, 0.27 ).r + 0.20 * a1.g + 0.06 * a3.g - 0.5 );
     s.base = mix( s.base, red ? vec3( 0.50, 0.41, 0.36 ) : paint * 1.35 + 0.05, exp( - thread / ( 0.0010 + 0.004 * some * some + 0.35 * wide ) ) * 0.65 * some );

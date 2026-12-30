@@ -9,6 +9,8 @@ import { InKit } from '../src/geometry/dom/insideKit';
 import { OPEN, portal } from '../src/geometry/prunksaal/doors';
 import { DRAW, layout } from '../src/geometry/prunksaal/inside';
 import { FLOOR, HallKit, STUFF } from '../src/geometry/prunksaal/kit';
+import { NICHES, OUTER } from '../src/geometry/prunksaal/plan';
+import { outline, type V2, type V3 } from '../src/geometry/heroes/churchKit';
 import { HALL, PIECES } from '../src/geometry/prunksaal/hall';
 import { clusters as give, type Parts } from './clusters/give';
 
@@ -44,11 +46,29 @@ for (const { name, turns } of PIECES) {
     }
   }
 }
+/** The outer walls of the building, which nobody sees but the sun: cases and marble before them have no backs, and it would shine through behind them. */
+function hull(): Parts {
+  const k = new HallKit(1), t = 'plain:#808080' as const, both = (a: V3, b: V3, c: V3, d: V3) => { k.quad(t, a, b, c, d); k.quad(t, d, c, b, a); }, Z = OUTER + 0.2, END_ = 39.7, DEG = Math.PI / 180;
+  k.at(0, FLOOR, 0, 0, () => {
+    for (const e of [-1, 1]) for (const s of [-1, 1]) {
+      const holes = NICHES.flatMap((n) => [n.low, n.high].map((o) => outline({ x: e * n.x, y: o.y - 0.15, w: o.w + 0.3, h: o.h + 0.3, top: 'flat' }))), x = [e * 9.4, e * END_].sort((a, b) => a - b), o: V2[] = [[x[0], -0.2], [x[1], -0.2], [x[1], 16.8], [x[0], 16.8]];
+      k.sheet(t, o, holes, s * Z); k.at(0, 0, s * Z, Math.PI, () => k.sheet(t, o.map(([u, v]): V2 => [-u, v]).reverse(), holes.map((h) => h.map(([u, v]): V2 => [-u, v]).reverse()), 0));
+      for (const [a, b] of [[9.4, 27.9], [31.5, END_]]) both([e * a, 13.5, s * 7.2], [e * b, 13.5, s * 7.2], [e * b, 13.5, s * Z], [e * a, 13.5, s * Z]);
+      // round the oval, and the sides of its bays
+      const p: V2[] = [[9.4, Z], ...Array.from({ length: 13 }, (_, i): V2 => { const a = (36 + (43.4 * i) / 12) * DEG; return [Math.cos(a) * 10.35, Math.sin(a) * 15.8]; }), [1.9, 17.4]];
+      for (let i = 0; i + 1 < p.length; i++) { const [a, b] = [p[i], p[i + 1]], y = i > 11 ? 16 : 13.5; both([e * a[0], -0.2, s * a[1]], [e * b[0], -0.2, s * b[1]], [e * b[0], y, s * b[1]], [e * a[0], y, s * a[1]]); }
+      for (let i = 0; i < 14; i++) { const q = (d: number, x_: number, z_: number): V3 => [e * Math.cos(d * DEG) * x_, 13.5, s * Math.sin(d * DEG) * z_], [a, b] = [20 + (i * 60) / 14, 20 + ((i + 1) * 60) / 14]; both(q(a, 8.6, 13.95), q(b, 8.6, 13.95), q(b, 10.6, 16), q(a, 10.6, 16)); }
+    }
+    for (const e of [-1, 1]) { both([e * END_, -0.2, -Z], [e * END_, -0.2, -1.5], [e * END_, 17, -1.5], [e * END_, 17, -Z]); both([e * END_, -0.2, 1.5], [e * END_, -0.2, Z], [e * END_, 17, Z], [e * END_, 17, 1.5]); both([e * END_, 4.9, -1.5], [e * END_, 4.9, 1.5], [e * END_, 17, 1.5], [e * END_, 17, -1.5]); }
+  });
+  return k.all().filter((p) => p.pos.length);
+}
 if (wants('scene') || wants('stone')) {
   const own = drawn('own', (k) => layout(k)), parts = own.all(); // which can be had only once
   console.log(`books and numbers: ${many(parts)} triangles, ${own.books.count} books, ${own.lights.length} lamps`);
   if (wants('stone')) clusters('stone', parts.filter((p) => p.pos.length));
   if (wants('scene')) {
+    shell.push(...hull());
     clusters('shell', shell);
     clusters('panes', panes);
     const near = (v: number) => Math.round(v * 1e4) / 1e4;

@@ -47,8 +47,8 @@ function bulge(k: HallKit, plan: V2[], leaves: boolean) {
     k.surround(BROWN, eye, 0.13, -0.03, 0.05);
     k.surround(DEEP, eye, 0.045, -0.03, 0.075);
     k.surround(BROWN, { ...eye, w: eye.w + 0.26, y: eye.y - 0.13, h: eye.h + 0.26 }, 0.025, -0.02, 0.07);
-    const dome = (i: number, j: number): V3 => { const a = (i / 40) * Math.PI * 2, r = j / 12; return [Math.cos(a) * 0.51 * r, eye.y + 0.68 + Math.sin(a) * 0.68 * r, -0.03 - 0.5 * Math.sqrt(1 - r * r)]; };
-    k.net('plaster:#8f8b88', 40, 12, dome, true);
+    const dome = (i: number, j: number): V3 => { const a = (i / 40) * Math.PI * 2, r = j / 12; return [Math.cos(a) * 0.51 * r, eye.y + 0.68 + Math.sin(a) * 0.68 * r, -0.03 - 0.3 * Math.sqrt(1 - r * r)]; };
+    k.net('plaster:#a39f9c', 40, 12, dome, true);
     frameOf(k, notched(l - 0.44, 3.42, 5.24, 0.2));
     k.at(0, eye.y + eye.h + 0.02, 0.07, 0, () => { shell(k, GOLD, 0.1, 0.04, 7); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) turned(k, s * (0.1 + i * 0.1), -0.02 - i * i * 0.02, 0, -s * (1.3 + i * 0.12), () => acanthus(k, GOLD, 0.08, 0.15, 0.03, 0.5)); });
     k.at(0, eye.y + 0.2, 0.0, 0, () => { k.lathe(WHITE, [[0.06, -0.12], [0.2, -0.05], [0.34, 0.03], [0.36, 0.07], [0.33, 0.09], [0, 0.09]], 0, 0, 24, [1, 0.55]); k.at(0, -0.02, 0.16, Math.PI, () => k.at(0, 0, 0, Math.PI, () => { for (let i = -3; i <= 3; i++) turned(k, i * 0.045, 0.0, 0.0, Math.PI - i * 0.22, () => acanthus(k, GOLD, 0.07, 0.17, 0.03, 0.5)); })); });

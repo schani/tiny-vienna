@@ -160,7 +160,7 @@ const EDGE: V2[] = [...swing([[8.5, 3.7, 0], [7.85, 4.15, 0], [7.0, 4.75, 0], [5
 function gallery(k: HallKit) {
   const { floor: y, soffit: u } = GALLERY, way = new Way(EDGE), at = (x: number) => { let a = 0, b = way.long; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (way.go(m).x > x) a = m; else b = m; } return a; };
   k.mould(WALNUT, EDGE, [[-0.03, u], [0.02, u], [0.025, u + 0.05], [0.05, u + 0.07], [0.055, u + 0.14], [0.085, u + 0.16], [0.10, u + 0.22], [0.15, u + 0.25], [0.155, u + 0.32], [0.12, u + 0.35], [0.05, u + 0.36], [-0.12, u + 0.36]]);
-  const wall = arcOf(0, 0, OVAL.a + 0.02, OVAL.b + 0.02, 12 * DEG, 78.3 * DEG, 40), plan: V2[] = [...EDGE, [0, BAY.z + 0.02], [BAY.half, BAY.z + 0.02], ...[...wall].reverse(), [8.5, BLOCK.z + 0.1]];
+  const wall = arcOf(0, 0, OVAL.a + 0.02, OVAL.b + 0.02, 19.4 * DEG, 78.3 * DEG, 40), plan: V2[] = [...EDGE, [0, BAY.z + 0.02], [BAY.half, BAY.z + 0.02], ...[...wall].reverse(), [8.5, BLOCK.z + 0.1]];
   k.deck(WALNUT_DARK, plan, y);
   k.at(0, 0, 0, 0, () => k.deck(WALNUT, plan, -u), [1, -1, 1]);
   // mouldings underneath, drawn after the edge and after the wall

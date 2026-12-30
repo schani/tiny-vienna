@@ -12,9 +12,9 @@ export const FLOOR = 8.9;
 export const STUFF = [...CHURCH, 'book', 'leather', 'walnut', 'fresco', 'slab'] as const;
 
 /** Colours by eye against photographs in even light: "State Hall of the Austrian National Library, 2019 (15)" and "Prunksaal Hofbibliothek Wien 2009 PD 20091008", Commons. */
-export const WALNUT: Tint = 'walnut:#634530';
+export const WALNUT: Tint = 'walnut:#5e4431';
 export const WALNUT_DARK: Tint = 'walnut:#452e21';
-export const WALNUT_LIGHT: Tint = 'walnut:#795538';
+export const WALNUT_LIGHT: Tint = 'walnut:#6e523a';
 export const GOLD: Tint = 'gilt:#dcb25c';
 export const PALE: Tint = 'marble:#b4a99c';
 export const GREY: Tint = 'marble:#aaa39a';
