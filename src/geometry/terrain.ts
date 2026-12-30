@@ -161,9 +161,18 @@ export function trueGroundUnder(places: Grounded[]): void {
     for (const b of records) brought.set(b.id, base + rise);
   }
   heights = heights.map((h, k) => h + (weight[k] ? (pull[k] / weight[k] - swell[k]) * most[k] : 0));
-  for (const [line, most] of caps)
-    for (let k = 0; k < heights.length; k++)
-      if (heights[k] > most && outside(x0 + (k % nx) * step, z0 + Math.floor(k / nx) * step, line) === 0) heights[k] = most;
+  for (const [line, most] of caps) {
+    const xs = line.map((p) => p[0]), zs = line.map((p) => p[1]);
+    cellsIn(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs), (k) => {
+      if (heights![k] > most && outside(x0 + (k % nx) * step, z0 + Math.floor(k / nx) * step, line) === 0) heights![k] = most;
+    });
+  }
+}
+
+/** the cells of the grid in a box, and those next to it */
+function cellsIn(ax: number, az: number, bx: number, bz: number, found: (k: number) => void): void {
+  const i0 = Math.max(0, Math.floor((ax - x0) / step)), i1 = Math.min(nx - 1, Math.ceil((bx - x0) / step)), j1 = Math.min(nz - 1, Math.ceil((bz - z0) / step));
+  for (let j = Math.max(0, Math.floor((az - z0) / step)); j <= j1; j++) for (let i = i0; i <= i1; i++) found(j * nx + i);
 }
 
 /** Levels the ground under wide bases, `r` metres to each side of (x, z), and lets it run out into the slope around. */
@@ -172,14 +181,14 @@ export function levelUnder(spots: Array<{ x: number; z: number; r: number }>): v
   const nearest = new Float32Array(heights.length);
   const levelled = heights.slice();
   for (const { x, z, r } of spots) {
-    const here = groundHeight(x, z);
-    for (let k = 0; k < heights.length; k++) {
+    const here = groundHeight(x, z), reach = r + step * (Math.SQRT2 + 2.5);
+    cellsIn(x - reach, z - reach, x + reach, z + reach, (k) => {
       const far = Math.hypot(x0 + (k % nx) * step - x, z0 + Math.floor(k / nx) * step - z) - r - step * Math.SQRT2;
       const w = 1 - THREE.MathUtils.smoothstep(far, 0, 2.5 * step);
-      if (w <= nearest[k]) continue;
+      if (w <= nearest[k]) return;
       nearest[k] = w;
-      levelled[k] = heights[k] + (here - heights[k]) * w;
-    }
+      levelled[k] = heights![k] + (here - heights![k]) * w;
+    });
   }
   heights = levelled;
 }
