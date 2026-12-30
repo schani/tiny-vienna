@@ -4,9 +4,10 @@ import { festoon, mask, rosette } from '../../heroes/ringOrnament';
 import { swing, tag } from './hoodKit';
 import { all, bay, curl, type Draw, ground, type Hole, IRON, type Pt, sprig } from './laneKit';
 import { NONE, from, place } from './lineKit';
+import * as north from './judenplatzNine';
 import * as west from './judenplatzOne';
 
-export const pieces: Pieces = { ...west.pieces };
+export const pieces: Pieces = { ...west.pieces, ...north.pieces };
 const CAP = 'metal#8b9296';
 
 // ---------------------------------------------------------------- 7: Zur kleinen Dreifaltigkeit
@@ -155,4 +156,4 @@ const PAZELT: FrontPlan = {
   ],
 };
 
-export const fronts: FrontPlan[] = [J7, PAZELT, ...west.fronts];
+export const fronts: FrontPlan[] = [J7, PAZELT, ...west.fronts, ...north.fronts];
