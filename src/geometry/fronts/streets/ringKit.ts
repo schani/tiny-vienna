@@ -15,11 +15,11 @@ export interface Stretch extends Omit<Ground, 'length'> { a: number; b: number; 
 /** ground floor with two rows of openings over each other */
 const banded = (q: Part, o: Ground, y: number): void => {
   const { length: L, top, wall, trim, holes, rough = wall, course = 0.45, len = 0.95, deep = 0.05 } = o, over = holes.filter((h) => h.hi > y && h.as !== 'slot');
-  ground(q, { ...o, top: y, holes: holes.filter((h) => h.lo < y - 0.05).map((h) => (h.hi > y ? { ...h, as: 'none', open: true, hi: y, arch: false } : h)) });
+  ground(q, { ...o, top: y, to: Math.min(o.to ?? y, y), holes: holes.filter((h) => h.lo < y - 0.05).map((h) => (h.hi > y ? { ...h, as: 'none', open: true, hi: y, arch: false } : h)) });
   q.wall(wall, 0, L, y, top, over.map((h) => ({ x: h.x, w: h.w, lo: Math.max(h.lo, y), hi: h.hi, arch: h.arch })), 0, 0.34);
   if (course) {
-    const n = Math.max(1, Math.round((top - y) / course)), r = (h: Hole): number => (h.ring ?? 0.18) + 0.01;
-    blocks(q, rough, 0.01, L - 0.01, y, top, (top - y) / n, 0, deep, { len, wins: over.map((h) => ({ x: h.x, w: h.w + 2 * r(h), lo: h.lo, hi: h.arch ? h.hi - h.w / 2 : h.hi + r(h) })), arches: over.filter((h) => h.arch).map((h) => ({ x: h.x, y: h.hi - h.w / 2, r: h.w / 2 + r(h) + (h.wedge ?? 0) })) });
+    const end = o.to ?? top, n = Math.max(1, Math.round((end - y) / course)), r = (h: Hole): number => (h.ring ?? 0.18) + 0.01;
+    blocks(q, rough, 0.01, L - 0.01, y, end, (end - y) / n, 0, deep, { len, wins: over.map((h) => ({ x: h.x, w: h.w + 2 * r(h), lo: h.lo, hi: h.arch ? h.hi - h.w / 2 : h.hi + r(h) })), arches: over.filter((h) => h.arch).map((h) => ({ x: h.x, y: h.hi - h.w / 2, r: h.w / 2 + r(h) + (h.wedge ?? 0) })) });
     for (const h of over) if (h.arch && h.wedge) voussoirs(q, rough, h.x, h.hi - h.w / 2, h.w / 2 + r(h), h.w / 2 + r(h) + h.wedge, 5, 0, deep, h.half ?? 99, 0.13);
   }
   for (const h of over) opening(q, h, trim);
