@@ -95,7 +95,7 @@ const REC = [place(0, 1.32, []), place(1, 6.585, []), place(2, 2.59, []), place(
 /** the walls of these edges stand in the pieces */
 const AWAY = Object.fromEntries([1, 2, 3, 4, 5].map((k) => [k, { y: [-1, -0.9] as Pt, at: [] as number[] }]));
 const N13: FrontPlan = {
-  house: 'context-680', photos: ['commons:Wohn- und Geschäftshaus Tuchlauben 13 Vienna.jpg'], shop: -1, open: true, bare: [15, 16, 17, 18, 19, 20, 21, 28, 30], top: 24.5, wall: W13, trim: T13, sashes: WHITE, rough: W13,
+  house: 'context-680', photos: ['commons:Wohn- und Geschäftshaus Tuchlauben 13, Vienna.jpg'], shop: -1, open: true, bare: [15, 16, 17, 18, 19, 20, 21, 28, 30], top: 24.5, wall: W13, trim: T13, sashes: WHITE, rough: W13,
   lines: [...[22, 23, 24, 25, 26].map((e) => ({ edges: [e], at: [] as number[], rows: AWAY })), { edges: [27], at: [] }, { edges: [28], at: SIDE13[0].at }, { edges: [29], at: [] }, { edges: [30], at: SIDE13[1].at }, ...[15, 16, 17, 18, 19, 20, 21].map((e) => ({ edges: [e], at: [] as number[], rows: AWAY }))] as FrontPlan['lines'],
   rows: [
     NONE,
@@ -140,9 +140,9 @@ pieces.tnFoot152 = all(foot15(12.22, [flowers(1.55), flowers(4.35), { x: 8.95, w
 pieces.tnFoot150 = foot15(27.38, S15[0].xs.map((x, i): Hole => i === 5 ? { x, w: 1.7, hi: 3.15, arch: true, is: 'gate', m: 'sash#4b3527', leaves: 2, trim: 0.16, tm: T15, key: true } : i === 8 ? flowers(x) : { x, w: 1.25, lo: 0.95, hi: 2.95, is: i > 5 ? 'shop' : 'window', kind: 'home', m: RED15, sash: [2, 2] }));
 S15.forEach((s, i) => { pieces[`tnDress15${i}`] = all(scroll15(s.xs, 6.62), strips15(s.xs, 7.55, 10.95), strips15(s.xs, 11.95, 15.1), herms15(s.xs, 16.2, 19.25), small15(s.xs), great15(s.long)); });
 /** the old street sign: black Gothic letters on a cream plate */
-pieces.tnPlate15 = (p, { x0: x }) => { p.box('#3b3428', x - 0.48, x + 0.48, 3.92, 4.52, 0, 0.05); p.box('#d9d0b4', x - 0.44, x + 0.44, 3.96, 4.48, 0.05, 0.06); blackletter(p, '#2a241c', 'I Stadt', x - 0.2, x + 0.2, 4.33, 0.11, 0.063); blackletter(p, '#2a241c', 'Kleeblatt', x - 0.38, x + 0.38, 4.14, 0.15, 0.063); blackletter(p, '#2a241c', 'Gasse', x - 0.17, x + 0.17, 4.0, 0.1, 0.063); };
+pieces.tnPlate15 = (p, { x0: x }) => { p.box('#3b3428', x - 0.39, x + 0.39, 3.92, 4.52, 0, 0.05); p.box('#d9d0b4', x - 0.35, x + 0.35, 3.96, 4.48, 0.05, 0.06); blackletter(p, '#2a241c', 'I Stadt', x - 0.2, x + 0.2, 4.33, 0.11, 0.063); blackletter(p, '#2a241c', 'Kleeblatt', x - 0.32, x + 0.32, 4.14, 0.15, 0.063); blackletter(p, '#2a241c', 'Gasse', x - 0.17, x + 0.17, 4.0, 0.1, 0.063); };
 const N15: FrontPlan = {
-  house: 'context-678', photos: ['commons:Wohn- und Geschäftshaus Tuchlauben 13 Vienna.jpg', 'commons:Wien 01 Tuchlauben 17 a.jpg'], shop: -1, open: true, bare: [1, 2, 3], top: 24.95, wall: W15, trim: T15, sashes: RED15, rough: W15,
+  house: 'context-678', photos: ['commons:Wohn- und Geschäftshaus Tuchlauben 13, Vienna.jpg', 'commons:Wien 01 Tuchlauben 17 a.jpg'], shop: -1, open: true, bare: [1, 2, 3], top: 24.95, wall: W15, trim: T15, sashes: RED15, rough: W15,
   lines: [{ edges: [1], at: S15[0].at }, { edges: [2], at: S15[1].at }, { edges: [3], at: S15[2].at }],
   rows: [
     NONE,
@@ -156,7 +156,7 @@ const N15: FrontPlan = {
     { is: 'belt', y: [3.6, 3.8], d: 0.14 }, { is: 'belt', y: [6.62, 6.95], d: 0.42 }, { is: 'belt', y: [7.3, 7.42], d: 0.1 }, { is: 'belt', y: [11.12, 11.45], d: 0.34 }, { is: 'belt', y: [15.35, 15.72], d: 0.34 },
     { is: 'cornice', y: [24.6, 24.95], d: 0.7, under: 'none', roof: 'metal#6b4d42' },
     ...S15.flatMap((s, i) => [s.put(`tnFoot15${i}`), s.put(`tnDress15${i}`), ...s.xs.map((x): FrontMember => ({ is: 'pediment', line: i, over: [s.on(x - 1.0), s.on(x + 1.0)], y: 19.25, h: 0.55, d: 0.32 } as FrontMember))]),
-    S15[0].put('tnPlate15', 26.75), { is: 'awning', line: 2, at: [S15[2].on(8.95)], w: 5.2, y: 3.35, awning: { m: '#b5622c', d: 1.7, drop: 0.55, valance: 0.22 } },
+    S15[0].put('tnPlate15', 26.96), { is: 'awning', line: 2, at: [S15[2].on(8.95)], w: 5.2, y: 3.35, awning: { m: '#b5622c', d: 1.7, drop: 0.55, valance: 0.22 } },
   ] as FrontMember[],
 };
 export const fronts: FrontPlan[] = [N13, N15];
