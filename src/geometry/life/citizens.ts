@@ -18,10 +18,12 @@ interface Person {
   /** colours from afar: top, trousers, skin, hair, shoes */
   far: [string, string, string, string, string];
   first: number; lods: Array<[number, number]>;
+  /** how far the clothes reach round the chest, see scripts/pack_people.mjs */
+  wrap: string;
 }
 const LEGS = { man: [0.915, 0.092, 0.5, 0.085], woman: [0.865, 0.088, 0.475, 0.08], child: [0.6, 0.066, 0.325, 0.06] };
 
-const WIDE = 2048, HEAD = 4, SIDE = 1024, HAIR = 512;
+const WIDE = 2048, HEAD = 18, SIDE = 1024, HAIR = 512;
 /** the bit of WEAR.MOZART, see bodyMesh.ts */
 const WIG = 21;
 /** metres from somebody on foot up to which each fineness is drawn; beyond the last the plain figures take over */
@@ -31,6 +33,22 @@ export const SHADE_AS = 2;
 
 const none = () => new THREE.DataTexture(new Uint32Array(4), 1, 1, THREE.RGBAIntegerFormat, THREE.UnsignedIntType);
 const uniforms = { uFolk: { value: none() as THREE.Texture }, uFolkSkin: { value: null as THREE.Texture | null }, uFolkHair: { value: null as THREE.Texture | null } };
+
+/** For what somebody carries: where the middle of the chest is, and how far the clothes reach from there in a direction. */
+export const strapped = { uFolk: uniforms.uFolk };
+export const WRAP = /* glsl */ `
+uniform highp usampler2D uFolk;
+float wrapByte( int i ) {
+  int at = ( int( iLookA.z >> 24 ) - 1 ) * ${HEAD} + 4 + ( i >> 4 );
+  return float( texelFetch( uFolk, ivec2( at % ${WIDE}, at / ${WIDE} ), 0 )[ ( i >> 2 ) & 3 ] >> uint( ( i & 3 ) * 8 ) & 255u );
+}
+vec3 wrapFrom() { return vec3( 0.0, wrapByte( 221 ) / 128.0, ( wrapByte( 222 ) - 128.0 ) / 512.0 ); }
+float wrapFar( vec3 d ) {
+  vec2 q = vec2( atan( abs( d.x ), d.z ) / 3.14159265 * 12.0, ( asin( clamp( d.y, -1.0, 1.0 ) ) / 3.14159265 + 0.5 ) * 16.0 ), i = min( floor( q ), vec2( 11.0, 15.0 ) ), f = q - i;
+  int at = int( i.y ) * 13 + int( i.x );
+  return mix( mix( wrapByte( at ), wrapByte( at + 1 ), f.x ), mix( wrapByte( at + 13 ), wrapByte( at + 14 ), f.x ), f.y ) / 400.0;
+}
+`;
 
 /** Reads the corner of an instance: what the bones need of it, and what it looks like. `who` counts from 1. */
 export const WHO = /* glsl */ `
@@ -190,13 +208,14 @@ export async function loadCitizens(base: string): Promise<void> {
     const data = await need(`${base}people/people.bin`, (r) => r.arrayBuffer());
     const n = new Uint32Array(data, 0, 1)[0], table = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, n))) as { corners: number; indices: number; people: Person[] };
     const corners = new Uint32Array(data, 4 + n, table.corners * 4), rows = new Uint16Array(data, 4 + n + table.corners * 16, table.indices), head = table.people.length * HEAD;
-    const all = new Uint32Array((head + table.corners) * 4), real = new Float32Array(all.buffer);
+    const all = new Uint32Array((head + table.corners) * 4), real = new Float32Array(all.buffer), bytes = new Uint8Array(all.buffer);
     let hair = 0;
     table.people.forEach((p, i) => {
       const o = i * HEAD * 4, l = LEGS[p.kind], j = p.joints;
       all.set([head + p.first, p.hair ? hair++ : 0], o);
       real.set(p.mean, o + 2);
       real.set([l[0], l[1], l[2], l[3], ...j.shoulder, j.elbow, j.wrist, ...j.neck, 0], o + 4);
+      bytes.set(Uint8Array.from(atob(p.wrap), (c) => c.charCodeAt(0)), (o + 16) * 4);
       ofKind[p.kind].push(i);
     });
     all.set(corners, head * 4);
