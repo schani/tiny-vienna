@@ -1,5 +1,5 @@
 import type { Pt2 } from '../../types';
-import { area, Part, sides, type Mat, type V3, type Win } from './iconicKit';
+import { area, JOINT, Part, sides, type Mat, type V3, type Win } from './iconicKit';
 
 /** Parts shared by the palaces of landmarksInner.ts. */
 
@@ -136,7 +136,7 @@ export function bands(p: Part, m: Mat, x0: number, x1: number, y0: number, y1: n
     }
     for (const [s, e] of runs) {
       p.flat(m, s, e, a, b, z + d, 0.97 + ((r * 7 + Math.round(s * 3)) % 5) * 0.012);
-      p.quad(m, [s, b, z + d], [e, b, z + d], [e, b, z], [s, b, z]);
+      p.quad(m, [s, b, z + d], [e, b, z + d], [e, b, z], [s, b, z], JOINT);
       p.quad(m, [s, a, z], [e, a, z], [e, a, z + d], [s, a, z + d], 0.8);
       if (d < 0.1) continue;
       p.quad(m, [e, a, z + d], [e, a, z], [e, b, z], [e, b, z + d]);

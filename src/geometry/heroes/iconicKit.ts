@@ -36,6 +36,9 @@ let pieces = 0;
 /** sides a full circle of radius r needs to look round close up */
 export const sides = (r: number): number => Math.max(6, Math.min(40, Math.ceil(Math.PI / Math.acos(1 - Math.min(0.5, 0.008 / Math.max(0.012, r))))));
 
+/** how light the top of a stone is in the joint below the next */
+export const JOINT = 0.42;
+
 export class Part {
   pos: number[] = [];
   tint: Mat[] = [];
@@ -89,12 +92,13 @@ export class Part {
     if (x1 - x0 < 1e-4 || y1 - y0 < 1e-4) return;
     this.quad(m, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], light);
   }
-  box(m: Mat, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, back = false, light = 1) {
+  box(m: Mat, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, back = false, light = 1, up?: number) {
     const [w, h, d] = [Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)];
     const girth = w + h + d - Math.max(w, h, d) - Math.min(w, h, d);
     this.detail(girth < 0.17 ? girth : 0, () => {
       this.quad(m, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], light);
-      this.quad(m, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], light);
+      // a shallow ledge has the wall at its back and sees half the sky, and dust lies on it: `up`, how light its top is, less still in a joint
+      this.quad(m, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], light * (up ?? (d < 0.12 ? 0.72 : 1)));
       if (back || d > 0.03) {
         this.quad(m, [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], light);
         this.quad(m, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], light);
@@ -421,7 +425,7 @@ export class Part {
         const off = len && r % 2 && n > 1 ? (e - s) / n / 2 : 0;
         const cuts = [s, ...Array.from({ length: n - 1 + (off ? 1 : 0) }, (_, i) => s + ((i + (off ? 0 : 1)) * (e - s)) / n + off), e];
         for (let i = 0; i + 1 < cuts.length; i++)
-          this.box(m, cuts[i] + (i ? gap / 2 : 0), cuts[i + 1] - (i + 2 < cuts.length ? gap / 2 : 0), a, b, z, z + d, false, 0.96 + hash(r + y0, cuts[i]) * 0.08);
+          this.box(m, cuts[i] + (i ? gap / 2 : 0), cuts[i + 1] - (i + 2 < cuts.length ? gap / 2 : 0), a, b, z, z + d, false, 0.96 + hash(r + y0, cuts[i]) * 0.08, JOINT);
       }
     }
   }
