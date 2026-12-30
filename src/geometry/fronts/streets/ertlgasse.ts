@@ -4,10 +4,11 @@ import { rosette, stroke } from '../../heroes/ringOrnament';
 import { stamp } from '../../landmarks/palais-ephrussi/kit';
 import { swing } from './hoodKit';
 import { all, curl, type Draw, ground, type Hole, type Pt, sprig } from './laneKit';
+import * as east from './bauernmarktEast';
 import { from, NONE, place } from './lineKit';
 
 /** The three houses between Bauernmarkt and Kramergasse on both sides of the Ertlgasse: Bauernmarkt 14, that follows the bend of the street, 16 with its quoins and 18 at the Lichtensteg. */
-export const pieces: Pieces = {};
+export const pieces: Pieces = { ...east.pieces };
 const CAP = 'metal#74797b', BLACK = 'sash#1d1e1f';
 
 /** drawn lying, set upright: what runs to the right runs upwards from (x, y) */
@@ -166,4 +167,4 @@ const N14: FrontPlan = {
   rows: [NONE, ...LO14.map((lo, k): FrontRow => ({ y: [[6.0, 11.4, 16.0, 20.2][k], [11.4, 16.0, 20.2, 24.6][k]], w: 1.18, lo, hi: HI14[k], frame: 0.14, sill: false, head: 'none', sash: [2, 3] }))],
   members: [{ is: 'belt', y: [5.95, 6.3], d: 0.28 }, { is: 'cornice', y: [23.5, 24.6], d: 0.72, under: 'corbels', step: 0.56, roof: CAP }, ...[R14, K14, E14, A14, M14, C14].flatMap((s, i) => [s.put(`eg14up${i}`), s.put(`eg14low${i}`)])] as FrontMember[],
 };
-export const fronts: FrontPlan[] = [N14, N16, N18];
+export const fronts: FrontPlan[] = [N14, N16, N18, ...east.fronts];

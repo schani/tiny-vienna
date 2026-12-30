@@ -15,3 +15,5 @@ Nothing of these pictures is in the app: they were looked at, and the fronts wer
 | [Ertlgasse 07.JPG](https://commons.wikimedia.org/wiki/File:Ertlgasse_07.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Ertlgasse 08.JPG](https://commons.wikimedia.org/wiki/File:Ertlgasse_08.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Wien 01 Ertlgasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Ertlgasse_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Bauernmarkt a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Bauernmarkt_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Kramergasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Kramergasse_a.jpg) | Gugerell | CC0 |
