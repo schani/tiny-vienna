@@ -42,6 +42,8 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Falkestraße 03.JPG](https://commons.wikimedia.org/wiki/File:Falkestra%C3%9Fe_03.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Falkestraße 04.JPG](https://commons.wikimedia.org/wiki/File:Falkestra%C3%9Fe_04.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Franz-Josefs-Kai 5, Wien.jpg](https://commons.wikimedia.org/wiki/File:Franz-Josefs-Kai_5,_Wien.jpg) | Thomas Ledl | CC BY 4.0 |
+| [Franz-Josefs-Kai 7–9, Vienna, 2018 (I).jpg](https://commons.wikimedia.org/wiki/File:Franz-Josefs-Kai_7%E2%80%939,_Vienna,_2018_(I).jpg) | Eva Maria Mandl | CC BY-SA 4.0 |
+| [Franz-Josefs-Kai 7–9, Vienna, 2018 (II).jpg](https://commons.wikimedia.org/wiki/File:Franz-Josefs-Kai_7%E2%80%939,_Vienna,_2018_(II).jpg) | Eva Maria Mandl | CC BY-SA 4.0 |
 | [Georg-Coch-Platz 15.JPG](https://commons.wikimedia.org/wiki/File:Georg-Coch-Platz_15.JPG) | Buchhändler | CC BY-SA 4.0 |
 | [Georg-Coch-Platz 16.JPG](https://commons.wikimedia.org/wiki/File:Georg-Coch-Platz_16.JPG) | Buchhändler | CC BY-SA 4.0 |
 | [Georg-Coch-Platz 17.JPG](https://commons.wikimedia.org/wiki/File:Georg-Coch-Platz_17.JPG) | Buchhändler | CC BY-SA 4.0 |
