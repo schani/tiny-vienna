@@ -295,4 +295,55 @@ const WANDL: FrontPlan = {
   members: [F9.put('ppWandlBase'), F9.put('ppWandlFrames'), { is: 'belt', y: [6.8, 7.1], d: 0.2 }, { is: 'belt', y: [17.75, 18.0], d: 0.18 }, { is: 'belt', y: [21.0, 21.12], d: 0.07 }, { is: 'cornice', y: [24.05, 24.8], d: 0.6, under: 'none', roof: 'metal#8a8d8c' }],
 };
 
-export const fronts: FrontPlan[] = [MOZART, PARISH, WANDL];
+// ---------------------------------------------------------------- Petersplatz 10: Zum lustigen Bauerntanz, 18th century
+const W10 = '#c0bab0', T10 = '#cfcbc1', WHITE10 = 'sash#d6d4ce', G10 = '#c8c3b8', EY = 15.6, F10 = place(0, 12.69, [1.45, 3.78, 6.15, 8.6, 11.2]);
+pieces.ppDanceBase = all(ground(12.69, 4.0, [
+  { x: 1.7, w: 0.95, lo: 0.55, hi: 2.45, is: 'shop', m: '#3a3835', kind: 'jewelry', trim: 0.1, tm: T10, td: 0.05 }, { x: 4.3, w: 1.3, hi: 2.5, rise: 0.16, is: 'shop', m: '#2c2b29', kind: 'jewelry', enter: true, trim: 0.16, tm: T10, td: 0.07, deep: 0.35 }, { x: 6.95, w: 1.05, lo: 0.55, hi: 2.45, is: 'shop', m: '#3a3835', kind: 'jewelry', trim: 0.1, tm: T10, td: 0.05 },
+  { x: 10.35, w: 2.4, hi: 3.0, arch: true, is: 'gate', m: 'sash#6a4a30', fan: 1.85, trim: 0.24, tm: T10, td: 0.1, key: true, deep: 0.35 },
+], { wall: G10, foot: 0.5, footM: '#9d988e', footD: 0.05 }), (p) => {
+  p.text('metal#8d8a80', 'STEPHEN WEBSTER', 4.35, 3.2, 0.26, 0.02, 0.05, 6.4); p.detail(0.03, () => { p.prism('metal#8d8a80', [[4.22, 2.98], [4.35, 2.82], [4.48, 2.98], [4.44, 3.1], [4.26, 3.1]], 0.02, 0.06); });
+  for (const x of [3.35, 5.25]) { p.lathe('#45423d', [[0.17, 0], [0.22, 0.34], [0.2, 0.36]], x, 0.42, 9); p.curve(() => { for (let k = 0; k < 4; k++) p.ball(k % 2 ? '#3f5230' : '#4a5f38', [x + 0.05 * Math.sin(k * 2), 0.52 + k * 0.24, 0.42 + 0.05 * Math.cos(k * 2)], [0.2 - k * 0.03, 0.2, 0.2 - k * 0.03], 7); }); }
+  p.box('#20294a', 8.0, 8.75, 2.95, 3.13, 0, 0.03); p.detail(0.02, () => p.text('#dcdcd8', '1.Petersplatz', 8.375, 3.0, 0.08, 0.03, 0.003)); p.box('#7e7a70', 12.15, 12.35, 1.5, 1.9, 0, 0.03);
+});
+/** hood that swings up in the middle, with a shell under it; `y` its foot */
+const hood10 = (q: Part, y: number, half: number, rise: number, out: number): void => {
+  const f = (t: number): number => { const a = Math.abs(t); return y + (a > 0.8 ? 0.04 : rise * Math.cos((a / 0.8) * (Math.PI / 2)) ** 0.8 + 0.04); };
+  for (let i = 0; i < 18; i++) { const [a, b] = [i / 9 - 1, (i + 1) / 9 - 1], [u, v] = [a * half, b * half]; for (const [z, h0, h1] of [[out * 0.6, 0, 0.09], [out, 0.09, 0.17]]) { q.quad(T10, [u, f(a) + h0, z], [v, f(b) + h0, z], [v, f(b) + h1, z], [u, f(a) + h1, z]); q.quad(T10, [u, f(a) + h0, 0], [v, f(b) + h0, 0], [v, f(b) + h0, z], [u, f(a) + h0, z], 0.72); q.quad(T10, [u, f(a) + h1, z], [v, f(b) + h1, z], [v, f(b) + h1 + 0.03, 0], [u, f(a) + h1 + 0.03, 0]); } }
+  q.detail(0.05, () => { palmette(q, T10, 0, y - 0.02, 0.04, half * 0.62, rise * 0.85, 0.08, 7); for (const s of [-1, 1]) curl(q, T10, s * half * 0.52, y - 0.02, 0.08, s, 0.02, 0.1); });
+};
+const gable10 = (g: Part): void => {
+  const c = 0, y = 0, d = 1.9;
+  // gable over the eaves with a round window, a scroll on each side
+  g.wall(G10, c - 0.95, c + 0.95, y, y + 1.75, [{ x: c, w: 0.86, lo: y + 0.42, hi: y + 1.6, arch: true }], 0, 0.2); g.pane({ x: c, w: 0.86, lo: y + 0.42, hi: y + 1.6, arch: true }, -0.14, WHITE10, 2, 2);
+  g.box(G10, c - 0.95, c + 0.95, y + 1.75, y + 2.0, -0.3, 0, true); for (const s of [-1, 1]) { g.box(T10, c + s * 0.75 - 0.13, c + s * 0.75 + 0.13, y, y + 1.75, 0, 0.07); g.quad(G10, [c + s * 0.95, y - 0.2, s > 0 ? 0 : -d], [c + s * 0.95, y - 0.2, s > 0 ? -d : 0], [c + s * 0.95, y + 1.8, s > 0 ? -d : 0], [c + s * 0.95, y + 1.8, s > 0 ? 0 : -d]); }
+  g.arc(T10, c, y + 1.17, 0.43, 0.55, 0, 0.06, 0, Math.PI, 14);
+  const bow = (x: number): number => y + 1.85 + 0.5 * Math.sqrt(Math.max(0, 1 - ((x - c) / 1.12) ** 2)); for (let i = 0; i < 14; i++) { const [a, b] = [c - 1.1 + (i * 2.2) / 14, c - 1.1 + ((i + 1) * 2.2) / 14]; g.quad(G10, [a, y + 1.7, 0], [b, y + 1.7, 0], [b, bow(b), 0], [a, bow(a), 0]); g.quad(T10, [a, bow(a) - 0.05, 0.14], [b, bow(b) - 0.05, 0.14], [b, bow(b) + 0.09, 0.14], [a, bow(a) + 0.09, 0.14]); g.quad('metal#6f8077', [a, bow(a) + 0.09, 0.14], [b, bow(b) + 0.09, 0.14], [b, bow(b) + 0.09, -d], [a, bow(a) + 0.09, -d]); g.quad(T10, [a, bow(a) - 0.05, 0], [b, bow(b) - 0.05, 0], [b, bow(b) - 0.05, 0.14], [a, bow(a) - 0.05, 0.14], 0.7); }
+  for (const s of [-1, 1]) {
+    const w = (t: number): number => y + 1.35 * (1 - t) ** 1.7; for (let i = 0; i < 9; i++) { const [t, r] = [i / 9, (i + 1) / 9], [u, v] = [c + s * (0.95 + t * 1.5), c + s * (0.95 + r * 1.5)], q: [number, number, number, number] = s > 0 ? [u, v, w(t), w(r)] : [v, u, w(r), w(t)]; g.quad(G10, [q[0], y - 0.05, -0.02], [q[1], y - 0.05, -0.02], [q[1], q[3], -0.02], [q[0], q[2], -0.02]); g.quad(T10, [q[0], q[2] - 0.05, 0.1], [q[1], q[3] - 0.05, 0.1], [q[1], q[3] + 0.08, 0.1], [q[0], q[2] + 0.08, 0.1]); g.quad(T10, [q[0], q[2] + 0.08, 0.1], [q[1], q[3] + 0.08, 0.1], [q[1], q[3] + 0.08, -0.3], [q[0], q[2] + 0.08, -0.3]); }
+    curl(g, T10, c + s * 1.15, y + 1.62, 0.2, s, -0.1, 0.12);
+  }
+};
+pieces.ppDance = (p) => {
+  for (const x of F10.xs) stamp(p, 'pp dance', x, 0, 0, (q) => {
+    hood10(q, 6.72, 0.86, 0.3, 0.24); hood10(q, 10.5, 0.86, 0.36, 0.26);
+    // ledges with a carved field under the second and third floor
+    for (const [y, c] of [[8.15, 1], [11.85, 0]]) { q.box(T10, -0.86, 0.86, y - 0.13, y, 0, 0.2, true); q.box(T10, -0.78, 0.78, y - 0.2, y - 0.13, 0, 0.11); if (c) { q.box(T10, -0.74, 0.74, y - 0.62, y - 0.24, 0, 0.04); q.detail(0.05, () => { q.ball(T10, [0, y - 0.43, 0.04], [0.17, 0.11, 0.06], 8); for (const s of [-1, 1]) { curl(q, T10, s * 0.3, y - 0.42, 0.1, s, 0.03, 0.09); sprig(q, T10, s * 0.38, y - 0.46, s > 0 ? 0.1 : Math.PI - 0.1, 0.3, 0.1, 0.04, 0.04); } }); } }
+  });
+  // striped wall of the first floor, flat pilasters above
+  const free: Array<[number, number]> = [[0.02, 0.66], ...F10.xs.slice(0, 4).map((x, i): [number, number] => [x + 0.79, F10.xs[i + 1] - 0.79]), [12.0, 12.67]];
+  for (const [a, b] of free) { for (let k = 0; k < 5; k++) p.box(k % 2 ? W10 : T10, a, b, 4.25 + k * 0.54, 4.25 + k * 0.54 + 0.49, 0, 0.04, true); p.box(G10, a + 0.08, b - 0.08, 8.2, 14.05, 0, 0.05); p.box(T10, a, b, 13.72, 14.35, 0, 0.13, true); p.box(T10, a + 0.05, b - 0.05, 13.55, 13.72, 0, 0.08); p.detail(0.05, () => { if (b - a > 0.6) for (const e of [-1, 0, 1]) p.box(T10, (a + b) / 2 + e * 0.17 - 0.04, (a + b) / 2 + e * 0.17 + 0.04, 13.2, 13.52, 0.05, 0.09); }); }
+  const y = EY, g = new Part(); gable10(g); p.add(g, 6.15, EY, 0.24, 0, 1.26);
+  // white dormers with small gables, copper beside them
+  for (const x of [1.55, 11.0]) { const z = -0.55, h = y + 1.75; p.wall('#d0ccc3', x - 0.6, x + 0.6, y + 0.3, h, [{ x, w: 0.72, lo: y + 0.62, hi: y + 1.62 }], z, 0.14); p.pane({ x, w: 0.72, lo: y + 0.62, hi: y + 1.62 }, z - 0.1, WHITE10, 2, 3); p.prism('#d0ccc3', [[x - 0.68, h], [x + 0.68, h], [x, h + 0.52]], z - 0.1, z + 0.04); for (const s of [-1, 1]) { p.quad('#c4bfb5', [x + s * 0.6, y, s > 0 ? z : z - 1.9], [x + s * 0.6, y, s > 0 ? z - 1.9 : z], [x + s * 0.6, h, s > 0 ? z - 1.9 : z], [x + s * 0.6, h, s > 0 ? z : z - 1.9]); const [a, b] = s > 0 ? [[x, h + 0.6], [x + 0.78, h - 0.02]] : [[x - 0.78, h - 0.02], [x, h + 0.6]]; p.quad('#6f5f55', [a[0], a[1], z + 0.12], [b[0], b[1], z + 0.12], [b[0], b[1], z - 1.9], [a[0], a[1], z - 1.9]); p.quad('#cbc7bd', [a[0], a[1] - 0.1, z + 0.12], [b[0], b[1] - 0.1, z + 0.12], [b[0], b[1], z + 0.12], [a[0], a[1], z + 0.12]); } }
+};
+const DANCE: FrontPlan = {
+  house: 'w93793262', photos: ['commons:Wien 01 Petersplatz a.jpg'], shop: -1, open: true, bare: [5, 6], top: EY, base: G10, wall: W10, trim: T10, sashes: WHITE10,
+  lines: [{ edges: [5, 6], at: F10.at }],
+  rows: [
+    { ...NONE, y: [0, 4.0] }, { y: [4.0, 7.45], w: 1.18, lo: 4.72, hi: 6.5, frame: 0.16, head: 'none', sill: true, sash: [2, 2] },
+    { y: [7.45, 11.2], w: 1.18, lo: 8.2, hi: 10.15, frame: 0.16, head: 'none', sill: false, sash: [2, 2] }, { y: [11.2, EY], w: 1.18, lo: 11.9, hi: 13.95, frame: 0.14, head: 'none', sill: false, sash: [2, 2] },
+  ],
+  members: [F10.put('ppDanceBase'), F10.put('ppDance'), { is: 'belt', y: [3.9, 4.18], d: 0.22 }, { is: 'belt', y: [6.98, 7.12], d: 0.06 }, { is: 'cornice', y: [14.55, EY], d: 0.55, under: 'none', roof: 'metal#6f8077' }],
+};
+
+export const fronts: FrontPlan[] = [MOZART, PARISH, WANDL, DANCE];

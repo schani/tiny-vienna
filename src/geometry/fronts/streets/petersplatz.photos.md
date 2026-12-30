@@ -15,3 +15,4 @@ Nothing of these pictures is in the app: they were looked at, and the fronts wer
 | [Petersplatz 6 Pfarrhof.jpg](https://commons.wikimedia.org/wiki/File:Petersplatz_6_Pfarrhof.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Wien kamienica Peterspl 6.jpg](https://commons.wikimedia.org/wiki/File:Wien_kamienica_Peterspl_6.jpg) | Andrzej Otrębski | CC BY-SA 4.0 |
 | [Petersplatz 9.jpg](https://commons.wikimedia.org/wiki/File:Petersplatz_9.jpg) | Erich Schmid | CC BY-SA 3.0 |
+| [Wien 01 Petersplatz a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Petersplatz_a.jpg) | Gugerell | CC0 |
