@@ -1,0 +1,84 @@
+import type { Part, Mat } from '../../heroes/iconicKit';
+import type { DisplayTile } from '../../shopRooms';
+import type { FrontLine, FrontPlan, Pieces } from '../plan';
+import { from, ground, letters, type Ground, type Hole } from './herrengassePieces';
+import { glazed, slope } from './kaerntnerPieces';
+
+/** What the houses between Kärntner Straße and the Ring share: a house as one description, storeys as data and the ground floor as a list of openings, in metres from the left end of each side. */
+
+type Kind = Exclude<DisplayTile, 'vacant'>;
+
+/** front of a shop: glass in a frame between the piers, a board with the name over it */
+export interface Bay {
+  x: number;
+  w: number;
+  hi: number;
+  /** foot of the glass; a stall board of the frame's colour below it */
+  lo?: number;
+  kind: Kind;
+  m?: Mat;
+  /** panes side by side and which of them are doors */
+  n?: number;
+  doors?: number[];
+  board?: string;
+  /** colour of the board and of its letters, height of the board */
+  bm?: Mat;
+  ink?: Mat;
+  bh?: number;
+  /** flat arch or half circle at the top */
+  arch?: boolean;
+  seed?: number;
+  /** how far behind the wall the glass stands */
+  z?: number;
+}
+/** fills the hole of a bay */
+export function bay(q: Part, b: Bay): void {
+  const { x, w, hi, lo = 0.5, kind, m = 'metal#2b2c2e', n = Math.max(1, Math.round(w / 1.35)), doors = [], bm = m, ink = '#e6e1d4', seed = (x * 0.37 + 0.2) % 1, z = -0.2 } = b, [l, r] = [x - w / 2, x + w / 2], bh = b.board ? b.bh ?? 0.5 : 0, spring = b.arch ? hi - w / 2 : hi, top = b.board ? (b.arch ? spring : hi) - bh : spring;
+  const shop = { kind, from: l, width: w, seed }, u = w / n;
+  for (let i = 0; i < n; i++) { const d = doors.includes(i); glazed(q, shop, l + i * u, l + (i + 1) * u, d ? 0.03 : lo, top, z, m, 1, d ? [0] : [], 0.06); if (!d) { q.box(m, l + i * u, l + (i + 1) * u, -0.6, lo, z - 0.05, z + 0.08); if (lo > 0.35) q.detail(0.1, () => q.box(m, l + i * u + 0.12, l + (i + 1) * u - 0.12, 0.1, lo - 0.1, z + 0.08, z + 0.105)); } }
+  if (b.board) { const y = top; q.box(bm, l, r, y, y + bh, z, z + 0.16, true); letters(q, ink, b.board, x, y + bh / 2, bh * 0.52, z + 0.162, w * 0.88, 0.015, false); }
+  if (b.arch) { q.arc(m, x, spring, w / 2 - 0.07, w / 2, z, z + 0.06, 0, Math.PI, 16); q.box(m, l, r, spring - 0.05, spring + 0.03, z, z + 0.06); q.pane({ x, w, lo: spring, hi, arch: true }, z, m, 3, 0, 0.05, '#33424a'); }
+}
+export const gap = (b: Bay): Hole => ({ x: b.x, w: b.w, lo: -1, hi: b.hi, arch: b.arch, as: 'none', open: true, ring: 0 });
+
+export interface Side extends Omit<FrontLine, 'at'> {
+  /** its length and the axes of its windows, in metres */
+  L: number;
+  x: number[];
+  holes?: Hole[];
+  bays?: Bay[];
+  ground?: Partial<Ground>;
+  /** all that is drawn by hand on this side, metres from its left end */
+  draw?: (q: Part, L: number) => void;
+}
+export interface House extends Omit<FrontPlan, 'lines' | 'shop' | 'open' | 'bare'> {
+  /** short name for its pieces */
+  key: string;
+  /** upper end of the ground floor */
+  foot: number;
+  ground?: Partial<Ground>;
+  sides: Side[];
+}
+/** plan and pieces of one house */
+export function house(h: House): { front: FrontPlan; pieces: Pieces } {
+  const { key, foot, ground: all = {}, sides, ...plan } = h, pieces: Pieces = {}, members = [...plan.members];
+  sides.forEach(({ L, holes = [], bays = [], ground: own = {}, draw }, i) => {
+    const name = `${key}${i}`; members.push({ is: 'piece', name, line: i, at: -1, y: 0 });
+    pieces[name] = from((q) => { ground(q, { length: L, top: foot, wall: plan.base ?? plan.wall, trim: plan.trim, course: 0, ...all, ...own, holes: [...holes, ...bays.map(gap)] }); for (const b of bays) bay(q, b); draw?.(q, L); });
+  });
+  const lines = sides.map(({ L, x, holes: _h, bays: _b, ground: _g, draw: _d, ...line }): FrontLine => ({ ...line, at: x.map((v) => v / L) }));
+  return { front: { ...plan, shop: -1, open: true, bare: sides.flatMap((s) => s.edges), lines, rows: [{ y: [-1, -0.9], at: [] }, ...plan.rows.map((r, i) => (i || foot < 0 ? r : { ...r, y: [foot, r.y[1]] as [number, number] }))], members }, pieces };
+}
+export const gather = (list: Array<{ front: FrontPlan; pieces: Pieces }>): { fronts: FrontPlan[]; pieces: Pieces } => ({ fronts: list.map((h) => h.front), pieces: Object.assign({}, ...list.map((h) => h.pieces)) as Pieces });
+
+/** n axes from the first to the last, metres */
+export const even = (a: number, b: number, n: number): number[] => Array.from({ length: n }, (_, i) => a + ((b - a) * i) / Math.max(1, n - 1));
+/** one opening like another at several places */
+export const same = <T extends { x: number }>(xs: number[], o: Omit<T, 'x'>): T[] => xs.map((x) => ({ ...o, x }) as T);
+/** strip of roof between a cornice and the roof of the city */
+export const eaves = (q: Part, L: number, y: number, z = 0.5, up = 1.3, back = -1.2, m?: Mat): void => slope(q, 0, L, y, z, y + up, back, m);
+/** rain pipe with its brackets and the hopper under the eaves */
+export function pipe(q: Part, x: number, y: number, m: Mat = 'metal#7f8682', z = 0.12): void {
+  q.limb(m, [x, -0.6, z], [x, y - 0.35, z], 0.055, 0.055, 6); q.box(m, x - 0.13, x + 0.13, y - 0.4, y - 0.12, z - 0.1, z + 0.12); q.detail(0.08, () => { for (let v = 1.2; v < y - 1; v += 2.4) q.box(m, x - 0.08, x + 0.08, v, v + 0.05, 0, z + 0.07); });
+}
+export const shops = (xs: number[], o: Omit<Bay, 'x'>): Bay[] => same<Bay>(xs, o);
