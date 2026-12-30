@@ -4,7 +4,11 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 
 | Photograph | By | Licence |
 | --- | --- | --- |
+| [Biberstraße 02.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_02.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Biberstraße 03.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_03.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Biberstraße 04.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_04.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Biberstraße 07.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_07.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Dr.-Karl-Lueger-Platz 18.JPG](https://commons.wikimedia.org/wiki/File:Dr.-Karl-Lueger-Platz_18.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Dr.-Karl-Lueger-Platz 19.JPG](https://commons.wikimedia.org/wiki/File:Dr.-Karl-Lueger-Platz_19.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Falkestraße 03.JPG](https://commons.wikimedia.org/wiki/File:Falkestra%C3%9Fe_03.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Wien 01 Dr.-Karl-Lueger-Platz a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Dr.-Karl-Lueger-Platz_a.jpg) | Gugerell | CC0 |
