@@ -9,4 +9,6 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Doblhoffgasse 04.JPG](https://commons.wikimedia.org/wiki/File:Doblhoffgasse_04.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Doblhoffgasse 05.JPG](https://commons.wikimedia.org/wiki/File:Doblhoffgasse_05.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Doblhoffgasse 09.JPG](https://commons.wikimedia.org/wiki/File:Doblhoffgasse_09.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Doblhoffgasse 10.JPG](https://commons.wikimedia.org/wiki/File:Doblhoffgasse_10.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Doblhoffgasse 7.jpg](https://commons.wikimedia.org/wiki/File:Doblhoffgasse_7.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
+| [Wien 01 Doblhoffgasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Doblhoffgasse_a.jpg) | Gugerell | CC0 |
