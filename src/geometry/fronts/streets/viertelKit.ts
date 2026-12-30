@@ -55,6 +55,8 @@ export interface Side extends Omit<FrontLine, 'at'> {
   rise?: Array<[number, number, number, number]>;
   /** stretches of the ground floor that stand out with the storeys over them: from, to, metres before the wall; holes and shops between them stand in their plane; a fourth number leaves out so many metres of the ground floor at the right end (at the left end if negative), for a gate that two houses share and that `draw` builds */
   fore?: Array<[number, number, number, number?]>;
+  /** on a slope, with `drop` in the plan: metres that the pavement of this side lies above the foot of the house; the ground floor is pressed together between it and the first floor. Heights still count from this side's own pavement */
+  up?: number;
   /** all that is drawn by hand on this side, metres from its left end */
   draw?: (q: Part, L: number) => void;
 }
@@ -93,7 +95,7 @@ function byAxis(x: number[], L: number, v: number): number {
 /** plan and pieces of one house */
 export function house(h: House): { front: FrontPlan; pieces: Pieces } {
   const { key, foot, ground: all = {}, shopNames: extra = {}, sides, ...plan } = h, pieces: Pieces = {}, members = [...plan.members];
-  sides.forEach(({ L, holes = [], bays: plain = [], ground: own = {}, rise = [], names, fore: planes = [], draw }, i) => {
+  sides.forEach(({ L, holes = [], bays: plain = [], ground: own = {}, rise = [], names, up, fore: planes = [], draw }, i) => {
     const fore = planes.map(([a, b, d, off = 0]): [number, number, number, number] => [off < 0 ? a - off : a, off > 0 ? b - off : b, d, off]);
     const name = `${key}${i}`; members.push({ is: 'piece', name, line: i, at: Math.max(1, sides[i].x.length), y: 0 });
     // stands at the right end, where the true length can be read: lengths written down are rounded, and a corner must not gape
@@ -101,9 +103,11 @@ export function house(h: House): { front: FrontPlan; pieces: Pieces } {
     pieces[name] = (p, { x0: long }) => { const q = new Part(), base = { top: foot, wall: plan.base ?? plan.wall, trim: plan.trim, course: 0, ...all, ...own }, back = (o: { x: number }): boolean => !fore.some(([a, b]) => o.x > a && o.x < b);
       ground(q, { ...base, length: L, holes: [...holes.filter(back), ...bays.filter(back).map(gap), ...fore.map(([a, b]): Hole => ({ x: (a + b) / 2, w: b - a - 0.02, lo: -1, hi: foot, as: 'none', open: true, ring: 0 }))] }); for (const b of bays.filter(back)) bay(q, b);
       for (const [a, b, d, off] of fore) { const r = new Part(), here = <T extends { x: number }>(l: T[]): T[] => l.filter((o) => o.x > a && o.x < b).map((o) => ({ ...o, x: o.x - a })), list = here(bays); ground(r, { ...base, length: b - a, holes: [...here(holes), ...list.map(gap)] }); for (const v of list) bay(r, v); q.add(r, a, 0, d); if (off >= 0) q.quad(base.wall, [a, -0.6, 0], [a, -0.6, d], [a, foot, d], [a, foot, 0]); if (off <= 0) q.quad(base.wall, [b, -0.6, d], [b, -0.6, 0], [b, foot, 0], [b, foot, d]); q.quad(base.wall, [a, foot, d], [b, foot, d], [b, foot, 0], [a, foot, 0]); }
-      for (const [x, s] of signs) flag(q, x, Math.min(3.2, foot > 0 ? foot - 0.75 : 3.2), s); for (const [a, ya, b, yb] of rise) q.quad(plan.wall, [a, plan.top - 0.4, 0.012], [b, plan.top - 0.4, 0.012], [b, Math.max(yb, plan.top - 0.4), 0.012], [a, Math.max(ya, plan.top - 0.4), 0.012]); draw?.(q, L); if (long > 0) for (let k = 0; k < q.pos.length; k += 3) q.pos[k] *= long / L; p.add(q, 0, 0, 0); };
+      for (const [x, s] of signs) flag(q, x, Math.min(3.2, foot > 0 ? foot - 0.75 : 3.2), s); for (const [a, ya, b, yb] of rise) q.quad(plan.wall, [a, plan.top - 0.4, 0.012], [b, plan.top - 0.4, 0.012], [b, Math.max(yb, plan.top - 0.4), 0.012], [a, Math.max(ya, plan.top - 0.4), 0.012]); draw?.(q, L);
+      if (up !== undefined && plan.drop) { const [d, t] = plan.drop, y0 = (up + d) / (1 + d / t); for (let k = 1; k < q.pos.length; k += 3) { const y = q.pos[k]; if (y < foot) q.pos[k] = y > 0 ? y0 + (y * (foot - y0)) / foot : y0 + y; } }
+      if (long > 0) for (let k = 0; k < q.pos.length; k += 3) q.pos[k] *= long / L; p.add(q, 0, 0, 0); };
   });
-  const lines = sides.map(({ L, x, holes: _h, bays: _b, ground: _g, rise: _r, names: _n, fore, draw: _d, ...line }): FrontLine => ({ ...(fore ? { out: fore.map(([a, b, d]): [number, number, number] => [byAxis(x, L, a), byAxis(x, L, b), d]) } : {}), ...line, at: x.map((v) => v / L) }));
+  const lines = sides.map(({ L, x, holes: _h, bays: _b, ground: _g, rise: _r, names: _n, up: _u, fore, draw: _d, ...line }): FrontLine => ({ ...(fore ? { out: fore.map(([a, b, d]): [number, number, number] => [byAxis(x, L, a), byAxis(x, L, b), d]) } : {}), ...line, at: x.map((v) => v / L) }));
   return { front: { ...plan, shop: -1, open: true, bare: sides.flatMap((s) => s.edges), lines, rows: [{ y: [-1, -0.9], at: [] }, ...plan.rows.map((r, i) => (i || foot < 0 ? r : { ...r, y: [foot, r.y[1]] as [number, number] }))], members }, pieces };
 }
 export const gather = (list: Array<{ front: FrontPlan; pieces: Pieces }>): { fronts: FrontPlan[]; pieces: Pieces } => ({ fronts: list.map((h) => h.front), pieces: Object.assign({}, ...list.map((h) => h.pieces)) as Pieces });

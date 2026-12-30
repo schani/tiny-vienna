@@ -58,21 +58,26 @@ export interface Ground {
   holes: Hole[];
 }
 
-/** leaves of wood with panels, face at z; `lo` to `hi`, two leaves from 1.5 m on */
-export function leaves(q: Part, m: Mat, x: number, w: number, lo: number, hi: number, z: number, glazed = false): void {
-  const n = w > 1.35 ? 2 : 1, v = w / n;
-  q.flat(m, x - w / 2, x + w / 2, lo, hi, z);
+/** the same paint lighter or darker */
+const tone = (m: Mat, k: number): Mat => m.replace(/#([0-9a-f]{6})$/i, (_, h: string) => '#' + [0, 2, 4].map((i) => Math.min(255, Math.round(parseInt(h.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join('')) as Mat;
+/** what oak looks like after a century: oiled, varnished, bleached, stained; one of them for every gate, by its place and size */
+const OLD_OAK: Mat[] = ['sash#4a3a2d', 'sash#5b4733', 'sash#3f352c', 'sash#665340', 'sash#4d3427', 'sash#38332d'];
+/** leaves of wood: stiles and rails before dark joints, raised fields between them, face at z; `lo` to `hi`, two leaves from 1.5 m on */
+export function leaves(q: Part, m0: Mat, x: number, w: number, lo: number, hi: number, z: number, glazed = false): void {
+  const n = w > 1.35 ? 2 : 1, v = w / n, pick = Math.abs(Math.round(x * 37 + w * 113 + hi * 71)), m = m0 === 'sash#4a3426' ? OLD_OAK[pick % OLD_OAK.length] : m0, joint = tone(m, 0.42), field = tone(m, 1.12), four = pick % 3 === 0, st = 0.1, d = 0.035;
+  q.flat(joint, x - w / 2, x + w / 2, lo, hi, z);
+  const y0 = 0.22, h = hi - 0.1 - y0, cuts = four ? [0, 0.17, 0.5, 0.82, 1] : [0, 0.24, 0.68, 1];
   for (let i = 0; i < n; i++) {
-    const a = x - w / 2 + i * v + 0.09, b = a + v - 0.18, h = hi - 0.12 - 0.25;
-    for (const [s, t, k] of [[0, 0.22, 0], [0.26, 0.66, 1], [0.7, 1, 2]]) {
-      const [l, u] = [0.25 + h * s, 0.25 + h * t];
-      if (glazed && k === 2) { q.pane({ x: (a + b) / 2, w: b - a, lo: l, hi: u }, z + 0.01, m, 2, 2, 0.045, GLASS); continue; }
-      panel(q, m, a, b, l, u, z, 0.07, 0.04);
-      q.detail(0.1, () => q.box(m, a + 0.15, b - 0.15, l + 0.13, u - 0.13, z, z + 0.028));
+    const a = x - w / 2 + i * v, b = a + v; for (const [l, r] of [[a, a + st], [b - st, b]]) q.box(m, l + 0.004, r - 0.004, lo, hi, z, z + d);
+    q.box(m, a + st, b - st, lo, y0, z, z + d); q.box(tone(m, 0.85), a + 0.02, b - 0.02, lo, 0.16, z + d, z + d + 0.02);
+    for (let k = 1; k < cuts.length; k++) {
+      const l = y0 + h * cuts[k - 1], u = y0 + h * cuts[k] - 0.1; q.box(m, a + st, b - st, u, u + 0.1, z, z + d);
+      if (glazed && k === cuts.length - 1) { q.pane({ x: (a + b) / 2, w: b - a - 2 * st, lo: l, hi: u }, z + 0.01, m, 2, 2, 0.045, GLASS); continue; }
+      const g = Math.min(0.035, (u - l) * 0.15); q.box(m, a + st + g, b - st - g, l + g, u - g, z, z + 0.014); q.detail(0.06, () => q.box(field, a + st + g + 0.07, b - st - g - 0.07, l + g + 0.07, u - g - 0.07, z + 0.014, z + 0.034));
     }
   }
-  if (n === 2) q.box(m, x - 0.05, x + 0.05, lo, hi, z, z + 0.07);
-  q.detail(0.05, () => q.ball('metal#a8905a', [x + (n === 2 ? 0.11 : w * 0.38), 1.1, z + 0.08], 0.04, 6));
+  if (n === 2) { q.box(m, x - 0.045, x + 0.045, lo, hi, z, z + 0.07); q.detail(0.06, () => { q.box(field, x - 0.06, x + 0.06, y0 + h * 0.62, y0 + h * 0.66, z, z + 0.085); q.box(field, x - 0.06, x + 0.06, hi - 0.12, hi - 0.05, z, z + 0.085); }); }
+  q.detail(0.05, () => { const k = x + (n === 2 ? 0.13 : w * 0.38); q.box('metal#8f7a4c', k - 0.03, k + 0.03, 0.95, 1.25, z + d, z + d + 0.008); q.ball('metal#a8905a', [k, 1.1, z + 0.08], 0.035, 6); });
 }
 
 /** way through the house: vault, side walls, floor, and at its end the light of the yard behind a glazed door; from z0 back to z1 */
