@@ -1,7 +1,7 @@
 import type { Pt2 } from '../../../types';
 import type { Mat, Part } from '../../heroes/iconicKit';
 import { bracket } from '../../landmarks/palais-ephrussi/kit';
-import { cartouche } from './biberKit';
+import { bands, cartouche } from './biberKit';
 import { letters } from './herrengassePieces';
 import { corbels, trellis } from './ringPieces';
 import { jamb, sillOn } from './schillerPieces';
@@ -16,8 +16,6 @@ type Win = { x: number; w: number; lo: number; hi: number; cols: number; rows: n
 type Spot = 'n' | 'w' | 'm' | 'gate' | 'shop';
 const LEVEL: Array<[number, number]> = [[8.95, 11.45], [13.1, 15.55], [17.05, 19.35]];
 
-/** stone bands between the openings of one storey, from a to b */
-const bands = (q: Part, a: number, b: number, y0: number, y1: number, wins: Win[], m: Mat = B0, step = 0.42): void => { for (let y = y0; y < y1 - 0.2; y += step) { let x = a; const cut = wins.filter((w) => w.lo - 0.1 < y + step && w.hi + 0.12 > y).sort((p, r) => p.x - r.x); for (const w of [...cut, { x: b + 5, w: 10 }]) { const e = w.x - w.w / 2; if (e - x > 0.1) q.box(m, x, e, y + 0.03, y + step - 0.05, 0, 0.06); x = Math.max(x, w.x + w.w / 2); } } };
 /** wall with bands and windows on a round corner; the windows stand in a flat piece in its middle */
 const curve = (q: Part, c: number, r: number, f0: number, f1: number, y0: number, y1: number, wins: Array<[number, number]>, banded: Array<[number, number]>): void => {
   const fm = (f0 + f1) / 2, h = Math.asin(0.66 / r), at = (f: number): Pt2 => [c + r * Math.sin(f), -r + r * Math.cos(f)], n = 7; for (const [a, b] of [[f0, fm - h], [fm + h, f1]]) turned(q, W, c, -r, a, b, n, [[r, y0], [r, y1]]);
@@ -31,7 +29,7 @@ const arc = (q: Part, c: number, r: number, f0: number, f1: number, y0: number, 
 const run = (q: Part, a: number, b: number, xs: number[], o: { low: Spot[]; mid: Spot[]; end: number[]; strips: Array<[number, number]>; seed: number }): void => {
   const wide = (k: Spot): number => (k === 'w' ? 1.95 : k === 'm' ? 1.65 : 1.28), low: Win[] = xs.flatMap((x, i) => (o.low[i] === 'gate' ? [{ x, w: 1.9, lo: -0.6, hi: 3.3, cols: 0, rows: 0 }] : o.low[i] === 'shop' ? [{ x, w: 1.75, lo: -0.6, hi: 3.35, cols: 0, rows: 0 }] : [{ x, w: wide(o.low[i]), lo: 0.85, hi: 3.35, cols: o.low[i] === 'n' ? 2 : 3, rows: 2 }])), mid: Win[] = xs.map((x, i) => ({ x, w: wide(o.mid[i]), lo: 4.8, hi: 7.3, cols: o.mid[i] === 'n' ? 2 : 3, rows: 2 }));
   const up = LEVEL.map(([lo, hi]) => xs.map((x): Win => ({ x, w: 1.24, lo, hi, cols: 2, rows: 2 }))), floor = (y0: number, y1: number, w: Win[]): void => { q.wall(W, a, b, y0, y1, w, 0, 0.22); for (const v of w) if (v.cols) q.casement(v, -0.2, D, v.cols, v.rows); };
-  floor(-0.6, 4.3, low); floor(4.3, 8.4, mid); floor(8.4, 12.7, up[0]); floor(12.7, 16.6, up[1]); floor(16.6, 22, up[2]); bands(q, a, b, 0.62, 4.1, low); bands(q, a, b, 4.5, 7.8, mid); bands(q, a, b, 8.75, 12.1, up[0]); for (const [u, v] of o.strips) { bands(q, u, v, 13.1, 19.9, [...up[1], ...up[2]]); }
+  floor(-0.6, 4.3, low); floor(4.3, 8.4, mid); floor(8.4, 12.7, up[0]); floor(12.7, 16.6, up[1]); floor(16.6, 22, up[2]); bands(q, B0, a, b, 0.62, 4.1, low); bands(q, B0, a, b, 4.5, 7.8, mid); bands(q, B0, a, b, 8.75, 12.1, up[0]); for (const [u, v] of o.strips) { bands(q, B0, u, v, 13.1, 19.9, [...up[1], ...up[2]]); }
   for (const [y0, y1, e, m] of RIMS) if (y0 < 0) { let x = a; for (const w of [...low.filter((v) => v.lo < 0), { x: b + 5, w: 10 }]) { if (w.x - w.w / 2 > x) q.box(m, x, w.x - w.w / 2, y0, y1, 0, e, true); x = w.x + w.w / 2; } } else q.box(m, a, b, y0, y1, -0.05, e, true);
   corbels(q, S, a, b, 21.5, 22.0, 1.15, 0.92, 0.42); q.box(S, a, b, 7.85, 7.95, 0, 0.07); q.box(S, a, b, 8.55, 8.68, 0, 0.09, true);
   for (const [i, x] of xs.entries()) {

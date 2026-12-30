@@ -1,7 +1,8 @@
 import { gather } from './viertelKit';
 import * as eins from './biberEins';
 import * as drei from './biberDrei';
+import * as vier from './biberVier';
 import * as fuenf from './biberFuenf';
 
 /** The streets round Biberstraße, Dominikanerbastei and Wiesingerstraße; one file for every few houses. */
-export const { fronts, pieces } = gather([...Object.values(eins), ...Object.values(drei), ...Object.values(fuenf)]);
+export const { fronts, pieces } = gather([...Object.values(eins), ...Object.values(drei), ...Object.values(vier), ...Object.values(fuenf)]);
