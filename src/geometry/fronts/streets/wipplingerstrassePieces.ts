@@ -22,11 +22,11 @@ const storeys5 = (wide: number): Dress[] => [
   { half: wide, lo: 8.95, hi: 11.3, frame: 0.16, strips: true, frieze: 'carve', hood: ['round', 12.12, 0.42, wide > 0.6 ? 0.78 : 0.68], fill: 'shell', bracket: 0.5, sill: 0.16, below: ['carve', 8.16] },
   { half: wide, lo: 13.25, hi: 15.4, frame: 0.16, frieze: 'flower', hood: ['gable', 16.15, 0.4, 0.52], bracket: 0.55, sill: 0.28, feet: true },
   { half: wide, lo: 17.4, hi: 19.25, frame: 0.2, frieze: 'carve', hood: ['level', 19.95, 0.34], bracket: 0, sill: 0.12 }, { half: wide, lo: 20.88, hi: 22.7, frame: 0.15, key: 'stone', sill: 0.1 }];
-const singles5 = storeys5(0.5), pairs5 = storeys5(0.93);
+export const singles5 = storeys5(0.5), pairs5 = storeys5(0.93);
 /** post between two lights, with a head on it */
-const post5 = (q: Part, xs: number[], floors = [0, 1, 2]): void => { for (const x of xs) for (const [i, [lo, hi]] of [[8.95, 11.3], [13.25, 15.4], [17.4, 19.25]].entries()) if (floors.includes(i)) { q.box(T5, x - 0.13, x + 0.13, lo, hi, 0, 0.1); q.box(T5, x - 0.17, x + 0.17, hi - 0.12, hi, 0, 0.15); q.detail(0.08, () => orb(q, T5, [x, hi - 0.4, 0.1], [0.08, 0.16, 0.07], 6, 4)); } };
+export const post5 = (q: Part, xs: number[], floors = [0, 1, 2]): void => { for (const x of xs) for (const [i, [lo, hi]] of [[8.95, 11.3], [13.25, 15.4], [17.4, 19.25]].entries()) if (floors.includes(i)) { q.box(T5, x - 0.13, x + 0.13, lo, hi, 0, 0.1); q.box(T5, x - 0.17, x + 0.17, hi - 0.12, hi, 0, 0.15); q.detail(0.08, () => orb(q, T5, [x, hi - 0.4, 0.1], [0.08, 0.16, 0.07], 6, 4)); } };
 /** ledge between shop and mezzanine, panels over the shops */
-const seam5 = (q: Part, a: number, b: number, z = 0): void => { q.run([[a, z], [b, z]], [[0, 4.3], [0.1, 4.33], [0.2, 4.44], [0.2, 4.5], [0, 4.54]], T5); };
+export const seam5 = (q: Part, a: number, b: number, z = 0): void => { q.run([[a, z], [b, z]], [[0, 4.3], [0.1, 4.33], [0.2, 4.44], [0.2, 4.5], [0, 4.54]], T5); };
 /** smooth blocks at a corner that stands out */
 const corner5 = (q: Part, a: number, b: number): void => { for (let k = 0; 8.2 + k * 0.45 < 22.6; k++) { const y = 8.2 + k * 0.45; if (k % 2) continue; q.box(W5.rough, a, b, y, y + 0.38, 0, 0.09); } };
 const shop5 = { lo: 0.4, hi: 3.55, as: 'shop', m: 'sash#74776f', ring: 0.08, out: 0.06, rise: 0.12 } as const;

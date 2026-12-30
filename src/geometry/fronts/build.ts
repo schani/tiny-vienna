@@ -470,6 +470,10 @@ function dress(kind: string, usual: () => THREE.MeshStandardMaterial): THREE.Mes
     m = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     m.defines = { ...m.defines, USE_UV: '' };
     mark(m, 'G_CLEAN', 'G_NO_SNOW', 'G_STAIN');
+  } else if (kind === 'clear') {
+    // panes of a glass roof, seen from below and from above
+    m = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.2, depthWrite: false, roughness: 0.08, side: THREE.DoubleSide });
+    mark(m, 'G_CLEAN');
   } else if (kind === 'iron') m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.25 });
   else m = usual();
   skins.set(kind, m);
@@ -484,7 +488,7 @@ export function frontMeshes(parts: Array<{ part: Part; index: number }>): { list
     const g = mesh.geometry, fine = (mesh.userData.fine as number | undefined) ?? 0, mat = mesh.material as THREE.Material;
     g.setAttribute('aBld', new THREE.BufferAttribute(new Uint16Array(g.getAttribute('position').count).fill(index + 1), 1));
     const key = `${mat.uuid} ${fine}`;
-    if (mat === skins.get('stain')) mesh.castShadow = false;
+    if (mat === skins.get('stain') || mat === skins.get('clear')) mesh.castShadow = false;
     const lot = lots.get(key);
     if (lot) lot.geos.push(g);
     else lots.set(key, { mat, fine, shadow: mesh.castShadow, geos: [g] });
