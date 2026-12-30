@@ -6,6 +6,12 @@ import street from './maps/street.webp';
 import lamps from './maps/lamps.webp';
 
 const el = (id: string) => document.getElementById(id)!;
+// The city's Stage stores shadow depth in red. This standalone renderer
+// uses Three's native packed RGBA shadows with the same lit materials.
+T.ShaderChunk.shadowmap_pars_fragment = T.ShaderChunk.shadowmap_pars_fragment.replace(
+  'texture2D( depths, uv ).r',
+  'unpackRGBAToDepth( texture2D( depths, uv ) )',
+);
 const renderer = new T.WebGLRenderer({ antialias: true });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
