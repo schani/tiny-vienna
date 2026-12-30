@@ -22,6 +22,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Christinengasse 02.JPG](https://commons.wikimedia.org/wiki/File:Christinengasse_02.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Christinenhof (22603) IMG 6978.jpg](https://commons.wikimedia.org/wiki/File:Christinenhof_(22603)_IMG_6978.jpg) | Tokfo | CC0 |
 | [Christinenhof, Schubertring 01.jpg](https://commons.wikimedia.org/wiki/File:Christinenhof,_Schubertring_01.jpg) | Herzi Pinki | CC BY-SA 4.0 |
+| [Cobdengasse 03.JPG](https://commons.wikimedia.org/wiki/File:Cobdengasse_03.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Cobdengasse 04.JPG](https://commons.wikimedia.org/wiki/File:Cobdengasse_04.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Ehem. Palais Ofenheim (93006) IMG 6635.jpg](https://commons.wikimedia.org/wiki/File:Ehem._Palais_Ofenheim_(93006)_IMG_6635.jpg) | Tokfo | CC0 |
 | [Falkestr8.jpg](https://commons.wikimedia.org/wiki/File:Falkestr8.jpg) | Clemens | CC BY-SA 3.0 at |
@@ -37,6 +38,8 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Gartenbaupromenade 05.JPG](https://commons.wikimedia.org/wiki/File:Gartenbaupromenade_05.JPG) | Buchhändler | CC BY-SA 4.0 |
 | [Gartenbaupromenade 06 Nr.2-4 Hotel Marriott.JPG](https://commons.wikimedia.org/wiki/File:Gartenbaupromenade_06_Nr.2-4_Hotel_Marriott.JPG) | Buchhändler | CC BY-SA 4.0 |
 | [Grandferdinand.jpg](https://commons.wikimedia.org/wiki/File:Grandferdinand.jpg) | Clemens Mosch | CC BY-SA 4.0 |
+| [Gymnasium Stubenbastei 01.jpg](https://commons.wikimedia.org/wiki/File:Gymnasium_Stubenbastei_01.jpg) | Anton-kurt | CC BY-SA 3.0 at |
+| [Gymnasium Stubenbastei Eingangsbereich.jpg](https://commons.wikimedia.org/wiki/File:Gymnasium_Stubenbastei_Eingangsbereich.jpg) | Invisigoth67 | CC BY-SA 3.0 |
 | [Hegelgasse19.jpg](https://commons.wikimedia.org/wiki/File:Hegelgasse19.jpg) | Clemens | CC BY-SA 3.0 at |
 | [Hegelgasse21.jpg](https://commons.wikimedia.org/wiki/File:Hegelgasse21.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Hegelgasse7.jpg](https://commons.wikimedia.org/wiki/File:Hegelgasse7.jpg) | Clemens | CC BY-SA 3.0 at |
@@ -71,6 +74,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Parkring Mariott.JPG](https://commons.wikimedia.org/wiki/File:Parkring_Mariott.JPG) | Thomas Ledl | CC BY-SA 4.0 |
 | [Parkring2.jpg](https://commons.wikimedia.org/wiki/File:Parkring2.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Pestalozzigasse4.JPG](https://commons.wikimedia.org/wiki/File:Pestalozzigasse4.JPG) | Maclemo | CC BY-SA 3.0 |
+| [Plachutta Wien Wollzeile-DSC1272w.jpg](https://commons.wikimedia.org/wiki/File:Plachutta_Wien_Wollzeile-DSC1272w.jpg) | P e z i | CC BY-SA 3.0 |
 | [Schubertring 4 2.jpg](https://commons.wikimedia.org/wiki/File:Schubertring_4_2.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
 | [Schubertring 4.jpg](https://commons.wikimedia.org/wiki/File:Schubertring_4.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Schubertring 6.jpg](https://commons.wikimedia.org/wiki/File:Schubertring_6.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
@@ -86,10 +90,13 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Schubertring8.jpg](https://commons.wikimedia.org/wiki/File:Schubertring8.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Schubertring9.jpg](https://commons.wikimedia.org/wiki/File:Schubertring9.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Schwarzenbergplatz 3.jpg](https://commons.wikimedia.org/wiki/File:Schwarzenbergplatz_3.jpg) | Thomas Hofmeister (Invisigoth67) | CC BY-SA 3.0 |
+| [Stubenbastei 10-12.jpg](https://commons.wikimedia.org/wiki/File:Stubenbastei_10-12.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
+| [Stubenbastei3.jpg](https://commons.wikimedia.org/wiki/File:Stubenbastei3.jpg) | Clemens | CC BY-SA 3.0 at |
 | [Stubenring14.jpg](https://commons.wikimedia.org/wiki/File:Stubenring14.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Stubenring16.jpg](https://commons.wikimedia.org/wiki/File:Stubenring16.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Stubenring2.JPG](https://commons.wikimedia.org/wiki/File:Stubenring2.JPG) | User:My Friend | CC BY-SA 3.0 |
 | [Stubenring22.JPG](https://commons.wikimedia.org/wiki/File:Stubenring22.JPG) | Clemens Mosch | CC BY-SA 4.0 |
+| [Volksschule Stubenbastei .jpg](https://commons.wikimedia.org/wiki/File:Volksschule_Stubenbastei_.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
 | [Wien - Akademisches Gymnasium (2).JPG](https://commons.wikimedia.org/wiki/File:Wien_-_Akademisches_Gymnasium_(2).JPG) | C.Stadler/Bwag | CC BY-SA 4.0 |
 | [Wien 01 Christinengasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Christinengasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Fichtegasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Fichtegasse_a.jpg) | Gugerell | CC0 |
@@ -104,13 +111,17 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Wien 01 Pestalozzigasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Pestalozzigasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Rosenbursenstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Rosenbursenstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Schwarzenbergstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Schwarzenbergstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Stubenbastei a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Stubenbastei_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Stubenring a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Stubenring_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Walfischgasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Walfischgasse_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Zedlitzgasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Zedlitzgasse_a.jpg) | Gugerell | CC0 |
 | [Wien Innere Stadt Beethovenplatz 4 921.jpg](https://commons.wikimedia.org/wiki/File:Wien_Innere_Stadt_Beethovenplatz_4_921.jpg) | GFreihalter | CC BY-SA 3.0 |
 | [Wien Innere Stadt Beethovenplatz 4 922.jpg](https://commons.wikimedia.org/wiki/File:Wien_Innere_Stadt_Beethovenplatz_4_922.jpg) | GFreihalter | CC BY-SA 3.0 |
 | [Wien Palais Ofenheim.jpg](https://commons.wikimedia.org/wiki/File:Wien_Palais_Ofenheim.jpg) | Invisigoth67 | CC BY-SA 3.0 |
 | [Wien Schwarzenbergplatz 434.jpg](https://commons.wikimedia.org/wiki/File:Wien_Schwarzenbergplatz_434.jpg) | GFreihalter | CC BY-SA 4.0 |
 | [Wien Stubenring 4.JPG](https://commons.wikimedia.org/wiki/File:Wien_Stubenring_4.JPG) | Thomas Ledl | CC BY-SA 3.0 at |
+| [Wien, die Straße Stubenbastai.jpg](https://commons.wikimedia.org/wiki/File:Wien,_die_Stra%C3%9Fe_Stubenbastai.jpg) | Dguendel | CC BY 4.0 |
+| [Вена. Улица Цедлицгассе (Zedlitzgasse). - panoramio.jpg](https://commons.wikimedia.org/wiki/File:%D0%92%D0%B5%D0%BD%D0%B0._%D0%A3%D0%BB%D0%B8%D1%86%D0%B0_%D0%A6%D0%B5%D0%B4%D0%BB%D0%B8%D1%86%D0%B3%D0%B0%D1%81%D1%81%D0%B5_(Zedlitzgasse)._-_panoramio.jpg) | tiger rus | CC BY 3.0 |
 | [KartaView 19544649](https://kartaview.org/details/51054/353) | contributor of sequence 51054 | CC BY-SA 4.0 |
 | [KartaView 19544712](https://kartaview.org/details/51054/406) | contributor of sequence 51054 | CC BY-SA 4.0 |
 | [KartaView 2470396601](https://kartaview.org/details/10047673/57) | contributor of sequence 10047673 | CC BY-SA 4.0 |
