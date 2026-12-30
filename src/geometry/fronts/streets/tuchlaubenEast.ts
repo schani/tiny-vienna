@@ -13,7 +13,7 @@ const place = (i: number, long: number, xs: number[]) => {
 const from = (a: number, n: number, step: number): number[] => Array.from({ length: n }, (_, k) => a + k * step);
 
 // ---------------------------------------------------------------- 11, the Kleeblatthaus: jointed grey-green foot, white storeys, a low gable over the five middle windows
-const W11 = '#cfd0cc', T11 = '#d4d5d1', G11 = '#c0c3bd', LOW11 = '#a7aea1', LEDGE11 = '#565a5b', HOOD11 = '#454c4a', MID = 16.2;
+const W11 = '#cfd0cc', T11 = '#d4d5d1', G11 = '#c0c3bd', LOW11 = '#a7aea1', LEDGE11 = '#565a5b', HOOD11 = '#343938', MID = 16.2;
 // left to right: Steindlgasse, its corner, Kleeblattgasse, the four windows at the corner of Tuchlauben, the step, middle and right part
 const S11 = [place(0, 27.58, from(1.75, 10, 2.68)), place(1, 1.91, []), place(2, 26.9, from(1.0, 9, 2.95)), place(3, 11.66, [1.8, 4.5, 7.25, 10.0]), place(4, 0.29, []), place(5, 28.9, [...from(1.9, 5, 3.1), ...from(17.95, 4, 2.95)])];
 /** wedges cut into the courses over a window: thin dark lines that spread, the outer two bent: [middle, half width, head, how far they reach] */
@@ -21,7 +21,7 @@ const fan = (list: Array<[number, number, number, number]>, m: Mat): Draw => (p)
 /** show case in a dark green frame on a pier: [middle, foot] */
 const cases = (xs: number[], w: number): Draw => (p) => { for (const x of xs) { p.shop('home', x - w / 2 + 0.06, x + w / 2 - 0.06, 1.0, 2.35, 0.07, { frame: 'sash#1f352c' }); for (const s of [-1, 1]) p.box('sash#1f352c', x + s * (w / 2 - 0.03) - 0.045, x + s * (w / 2 - 0.03) + 0.045, 0.92, 2.43, 0, 0.15); for (const y of [0.92, 2.35]) p.box('sash#1f352c', x - w / 2, x + w / 2, y, y + 0.08, 0, 0.15, true); } };
 const linen = (xs: number[]): Hole[] => xs.map((x, i) => ({ x, w: 1.5, lo: i % 2 ? 0.3 : 0.04, hi: 2.95, is: 'shop', kind: 'home', m: BLACK, deep: 0.28, enter: i % 2 === 0 }));
-const foot11 = (long: number, holes: Hole[], fans: number[]): Draw => all(ground(long, 5.2, holes, { wall: LOW11, h: 0.5, len: 1.25, d: 0.03, foot: 0.7, footM: '#8c8a83' }), fan(fans.map((x): [number, number, number, number] => [x, 0.8, 3.02, 1.05]), '#6d746a'));
+const foot11 = (long: number, holes: Hole[], fans: number[]): Draw => all(ground(long, 5.2, holes, { wall: LOW11, h: 0.5, len: 1.25, d: 0.03, foot: 0.7, footM: '#8c8a83' }), (p) => p.wall('#6d7369', 0, long, 0.7, 5.2, holes.map((k) => ({ x: k.x, w: k.w + 2 * (k.trim ?? 0), lo: k.lo ?? 0, hi: k.hi + (k.trim ?? 0), arch: k.arch })), 0.006, 0), fan(fans.map((x): [number, number, number, number] => [x, 0.8, 3.02, 1.05]), '#6d746a'));
 const mid11 = (xs: number[]): Draw => fan(xs.map((x): [number, number, number, number] => [x, 0.72, 8.02, 0.62]), '#8f928c');
 /** oval of black stone in a frame of scrolls, a child on each side */
 pieces.teShield11 = (p, { x0: x, y }) => { const q = new Part(), m = '#c9c8c2'; q.curve(() => { q.ball(m, [0, 0, 0.05], [0.4, 0.5, 0.1], 12); q.ball('metal#1c1d20', [0, 0, 0.1], [0.27, 0.36, 0.1], 12); for (const s of [-1, 1]) { q.ball(m, [s * 0.5, 0.34, 0.12], [0.12, 0.2, 0.11], 7); q.ball(m, [s * 0.5, 0.62, 0.13], 0.1, 7); q.limb(m, [s * 0.5, 0.2, 0.13], [s * 0.62, -0.08, 0.16], 0.075, 0.05, 6); q.limb(m, [s * 0.46, 0.46, 0.16], [s * 0.22, 0.52, 0.16], 0.045, 0.035, 5); } }); for (const s of [-1, 1]) { curl(q, m, s * 0.34, 0.42, 0.13, s, 0, 0.16); curl(q, m, s * 0.24, -0.48, 0.13, -s, 0, 0.16); } palmette(q, m, 0, 0.48, 0.03, 0.4, 0.26, 0.1, 5); p.add(q, x, y, 0); };
