@@ -18,5 +18,6 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Panoramax 2f3f7ec5-a072-41f1-b973-c19f066d300f](https://api.panoramax.xyz/?pic=2f3f7ec5-a072-41f1-b973-c19f066d300f) | the contributor named on the page | CC BY-SA 4.0 |
 | [Panoramax 48691700-5aec-4820-84f9-621ce2f3041a](https://api.panoramax.xyz/?pic=48691700-5aec-4820-84f9-621ce2f3041a) | the contributor named on the page | CC BY-SA 4.0 |
 | [Panoramax 73495463-4da2-4f28-8cf6-aa35e8cbb48c](https://api.panoramax.xyz/?pic=73495463-4da2-4f28-8cf6-aa35e8cbb48c) | the contributor named on the page | CC BY-SA 4.0 |
+| [18.7.22 Vienna 323 (52225724247).jpg](https://commons.wikimedia.org/wiki/File:18.7.22_Vienna_323_(52225724247).jpg) | Donald Judge | CC BY 2.0 |
 
 The two seated women over the portals of the Churhaus are not of these pictures. They are the figures of the Böhmische Hofkanzlei from `public/data/statues` (`hofkanzlei-sitzend-1` and `-4`), reduced; those were modelled after [Bohemian court chancellery door - Vienna.jpg](https://commons.wikimedia.org/wiki/File:Bohemian_court_chancellery_door_-_Vienna.jpg) by MrPanyGoff, CC BY-SA 3.0.

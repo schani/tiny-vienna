@@ -80,7 +80,7 @@ export type Partial2 = Partial<Omit<ShopStyle, 'sash' | 'annex' | 'frameCol' | '
  */
 export const SHOP_OVERRIDES: Record<string, Partial2> = {
   // reference/streets/shops/shop-3.jpg, commons: Knize2.JPG, Knize - Graben, Vienna (5373866890).jpg — black granite portal of Adolf Loos with rounded flanks, cherry-wood windows, two showcases; the younger front beside it in pale stone
-  Knize: { frame: 'stone', frameCol: '#1d1c1f', fasciaCol: '#1d1c1f', letterCol: '#d6b45c', display: 'fashion', noBlade: true, crest: 'arms', sub: 'New York\u2003Paris\u2003Bad Gastein', maxSpan: 3, sashCol: '#573a22', cases: true, annexCol: '#d9d4c8', annexSub: 'Prêt-à-porter', awningCol: undefined, bannerCol: undefined, arched: false },
+  Knize: { frame: 'stone', frameCol: '#1d1c1f', fasciaCol: '#1d1c1f', letterCol: '#dcb983', display: 'men', noBlade: true, crest: 'arms', sub: 'New York\u2003Paris\u2003Bad Gastein', maxSpan: 3, sashCol: '#7a4c26', cases: true, annexCol: '#d9d4c8', annexSub: 'Prêt-à-porter', awningCol: undefined, bannerCol: undefined, arched: false },
   // shops/shop-2.jpg — Kohlmarkt 16, preserved Manz portal: black veined marble, gilt MANZ between double eagles
   n2699681946: { label: 'Manz', frame: 'stone', frameCol: '#1f1e22', fasciaCol: '#1f1e22', letterCol: '#d6b45c', display: 'books', noBlade: true, crest: 'ends', maxSpan: 2 },
   // shops/shop-5.jpg — long terracotta-red awning lettered in white, gilt camel sign on a bracket
