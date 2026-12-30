@@ -10,3 +10,11 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Bauernmkt 22.jpg](https://commons.wikimedia.org/wiki/File:Bauernmkt_22.jpg) | Erich Schmid | CC BY-SA 3.0 |
 | [Brandstätte 05.JPG](https://commons.wikimedia.org/wiki/File:Brandst%C3%A4tte_05.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Wien 01 Bauernmarkt a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Bauernmarkt_a.jpg) | Gugerell | CC0 |
+
+## Inferred, not seen
+
+- Bauernmarkt 22: the side to the Rotgasse.
+- Bauernmarkt 10: middle and right part of the ground floor. Bauernmarkt 12: the back is plain. Kramergasse 5: front after its neighbour; Kramergasse 3: the number of five axes.
+- Fleischmarkt 6: the side to the Rotgasse and the middle of the ground floor.
+- Bauernmarkt 19: the long side, the side windows of the bay, the walls to the yard.
+- The house of the Generali: the side to the Bauernmarkt in part, kinds of the shops.

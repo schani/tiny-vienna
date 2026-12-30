@@ -16,3 +16,7 @@ Nothing of these pictures is in the app: they were looked at, and the fronts wer
 | [Goldschmiedgasse 8-IMG 9501.JPG](https://commons.wikimedia.org/wiki/File:Goldschmiedgasse_8-IMG_9501.JPG) | PictureObelix (talk) | CC BY 3.0 |
 | [Goldschmiedgasse 13.JPG](https://commons.wikimedia.org/wiki/File:Goldschmiedgasse_13.JPG) | Buchhändler | CC BY-SA 4.0 |
 | [Goldschmiedgasse 15.JPG](https://commons.wikimedia.org/wiki/File:Goldschmiedgasse_15.JPG) | Buchhändler | CC BY-SA 4.0 |
+
+## Inferred, not seen
+
+- Goldschmiedgasse 7: the side to the Trattnerhof repeats the front.

@@ -15,3 +15,12 @@ Nothing of these pictures is in the app: they were looked at, and the fronts wer
 | [Wien Apotheke zum weißen Storch 04.jpg](https://commons.wikimedia.org/wiki/File:Wien_Apotheke_zum_wei%C3%9Fen_Storch_04.jpg) | Geolina163 | CC BY-SA 4.0 |
 | [Wien Tuchlauben - Storchapotheke.jpg](https://commons.wikimedia.org/wiki/File:Wien_Tuchlauben_-_Storchapotheke.jpg) | Wolfgang Sauber | CC BY-SA 3.0 |
 | [Wien 01 Steindlgasse 04 a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Steindlgasse_04_a.jpg) | Peter Gugerell | CC0 |
+
+## Inferred, not seen
+
+- Kleeblattgasse 5: one side wall, the ground floor beyond the first three openings; the wall is higher than the eaves in the photograph, as the survey asks.
+- Kleeblattgasse 7: the shop windows at the left.
+- Kleeblattgasse 9: the upper storeys.
+- Kleeblattgasse 11: repeats the one group of windows that is seen.
+- Kleeblattgasse 3: the axes of the part that stands back.
+- The side of the pharmacy to the Kleeblattgasse.
