@@ -318,7 +318,8 @@ export async function openGround(buildings: BuildingRecord[], footprints: Footpr
     const k = queue.pop()!;
     const i = k % w;
     const j = (k - i) / w;
-    for (const [p, q] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
+    for (let side = 0; side < 4; side++) {
+      const p = side === 0 ? i + 1 : side === 1 ? i - 1 : i, q = side === 2 ? j + 1 : side === 3 ? j - 1 : j;
       if (p < 0 || q < 0 || p >= w || q >= h || state[q * w + p]) continue;
       const built = footprints.at(minX + (p + 0.5) * cell, minZ + (q + 0.5) * cell).length > 0;
       state[q * w + p] = built ? 2 : 1;
