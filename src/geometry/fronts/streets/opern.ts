@@ -26,6 +26,8 @@ import * as fried from './karlsFried';
 import * as motel from './karlsMotel';
 import * as eck from './karlsEck';
 import * as reihe from './karlsReihe';
+import * as boesZwei from './boesZwei';
+import * as akad from './karlsAkademie';
 import * as elwest from './schillerWest';
 import * as opg from './schillerOpg';
 import * as shof from './schillerHof';
@@ -33,4 +35,4 @@ import * as nib from './schillerNib';
 import { gather } from './viertelKit';
 
 /** The quarter south-west of the Opera, read off photographs; see ../README.md. */
-export const { fronts, pieces } = gather([...Object.values(ring), ...Object.values(sued), ...Object.values(west), ...Object.values(burg), ...Object.values(gasse), ...Object.values(museum), ...Object.values(hanusch), ...Object.values(hof), ...Object.values(nib), ...Object.values(apo), ...Object.values(opg), ...Object.values(shof), ...Object.values(elis), ...Object.values(esch), ...Object.values(elwest), ...Object.values(eins), ...Object.values(pesch), ...Object.values(vier), ...Object.values(gelb), ...Object.values(gauer), ...Object.values(sieben), ...Object.values(turm), ...Object.values(monte), ...Object.values(getr), ...Object.values(genie), ...Object.values(ecke), ...Object.values(spar), ...Object.values(bit), ...Object.values(fried), ...Object.values(motel), ...Object.values(eck), ...Object.values(reihe)]);
+export const { fronts, pieces } = gather([...Object.values(ring), ...Object.values(sued), ...Object.values(west), ...Object.values(burg), ...Object.values(gasse), ...Object.values(museum), ...Object.values(hanusch), ...Object.values(hof), ...Object.values(nib), ...Object.values(apo), ...Object.values(opg), ...Object.values(shof), ...Object.values(elis), ...Object.values(esch), ...Object.values(elwest), ...Object.values(eins), ...Object.values(pesch), ...Object.values(vier), ...Object.values(gelb), ...Object.values(gauer), ...Object.values(sieben), ...Object.values(turm), ...Object.values(monte), ...Object.values(getr), ...Object.values(genie), ...Object.values(ecke), ...Object.values(spar), ...Object.values(bit), ...Object.values(fried), ...Object.values(motel), ...Object.values(eck), ...Object.values(reihe), ...Object.values(akad), ...Object.values(boesZwei)]);
