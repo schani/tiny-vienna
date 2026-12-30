@@ -1,5 +1,6 @@
 import type { Pt2 } from '../../../types';
 import type { Mat, Part } from '../../heroes/iconicKit';
+import { sitting } from './stephansplatzFigures';
 import { mask } from '../../heroes/ringOrnament';
 import { bracket, stamp } from '../../landmarks/palais-ephrussi/kit';
 import { hanging } from './franziskanerLanes';
@@ -221,8 +222,8 @@ export const J15 = house({
       const field = (x: number, w: number, a: number, b: number): void => { const h = w / 2, n = 0.12, o: Pt2[] = [[x - h + n, a], [x + h - n, a], [x + h, a + n], [x + h, b - n], [x + h - n, b], [x - h + n, b], [x - h, b - n], [x - h, a + n]]; q.prism(HONEY, o, 0, 0.012); q.detail(0.06, () => { for (let i = 0; i < 8; i++) { const [u, v] = [o[i], o[(i + 1) % 8]]; q.limb(PEARL2, [...u, 0.02], [...v, 0.02], 0.03, 0.03, 4); } }); };
       for (let i = 0; i < 10; i++) if (i !== 4 && i !== 5) { const x = (X15[i] + X15[i + 1]) / 2; field(x, 0.72, 6.55, 9.3); field(x, 0.72, 11.0, 12.6); } for (const x of X15) if (x !== N15) { field(x, 1.0, 9.95 + 0.42, 10.75); }
       // niche with the Virgin, gable of its own over two narrow windows
-      const c = N15, S = PEARL2, B: Mat = 'metal#3e4342'; for (const s of [-1, 1]) { q.box(S, c + s * 1.75 - 0.2, c + s * 1.75 + 0.2, 5.7, 10.0, 0, 0.22); const w = { x: c + s * 1.08, w: 0.85, lo: 6.55, hi: 9.05 }; q.pane(w, 0.03, RUST15, 2, 4, 0.06); q.surround(S, w, 0, 0.09, 0.05, 0.1); const g: Pt2[] = [[c + s * 2.1, 10.05], [c + s * 2.1, 10.3], [c, 11.3], [c, 11.05]]; q.prism(S, s < 0 ? g : g.reverse(), 0, 0.5); } q.prism(PEARL, [[c - 2, 9.9], [c + 2, 9.9], [c + 2, 10.1], [c, 11.1], [c - 2, 10.1]], 0, 0.14); q.box('#8e897d', c - 0.5, c + 0.5, 6.3, 9.6, 0.01, 0.03); q.arc('#8e897d', c, 9.6, 0, 0.5, 0.01, 0.03, 0, Math.PI, 12); ledge(q, S, c - 2.1, c + 2.1, 0, [[0, 5.6], [0.2, 5.7], [0.34, 5.9], [0, 5.96]]);
-      q.ball(B, [c, 5.75, 0.45], [0.62, 0.5, 0.36], 10); q.detail(0.12, () => { for (let k = 0; k < 11; k++) q.ball(B, [c + Math.cos(k * 2.1) * 0.5, 5.75 + Math.sin(k * 1.7) * 0.42, 0.55 + (k % 3) * 0.1], [0.2, 0.17, 0.15], 6); }); q.figure(B, c, 6.25, 0.42, 2.9, {}); q.ball(B, [c + 0.2, 8.15, 0.6], [0.14, 0.2, 0.12], 7); q.arc('metal#a98b48', c, 9.0, 0.24, 0.27, 0.35, 0.38, 0, Math.PI * 2, 14);
+      const c = N15, S = PEARL2, B: Mat = '#4b4e4b'; for (const s of [-1, 1]) { q.box(S, c + s * 1.75 - 0.2, c + s * 1.75 + 0.2, 5.7, 10.0, 0, 0.22); const w = { x: c + s * 1.08, w: 0.85, lo: 6.55, hi: 9.05 }; q.pane(w, 0.03, RUST15, 2, 4, 0.06); q.surround(S, w, 0, 0.09, 0.05, 0.1); const g: Pt2[] = [[c + s * 2.1, 10.05], [c + s * 2.1, 10.3], [c, 11.3], [c, 11.05]]; q.prism(S, s < 0 ? g : g.reverse(), 0, 0.5); } q.prism(PEARL, [[c - 2, 9.9], [c + 2, 9.9], [c + 2, 10.1], [c, 11.1], [c - 2, 10.1]], 0, 0.14); q.box('#8e897d', c - 0.5, c + 0.5, 6.3, 9.6, 0.01, 0.03); q.arc('#8e897d', c, 9.6, 0, 0.5, 0.01, 0.03, 0, Math.PI, 12); ledge(q, S, c - 2.1, c + 2.1, 0, [[0, 5.6], [0.2, 5.7], [0.34, 5.9], [0, 5.96]]);
+      q.ball(B, [c, 5.75, 0.4], [0.6, 0.42, 0.34], 10); for (const s of [-1, 1]) sitting(q, s < 0 ? 'child' : 'childTurned', B, c + s * 0.42, 5.75, 0.5, 0.72); for (const [x, y] of [[-0.35, 5.45], [0.3, 5.4], [0, 5.3], [0.05, 6.1]]) q.ball(B, [c + x, y, 0.5], [0.34, 0.24, 0.26], 8); sitting(q, 'madonna', B, c + 0.05, 6.2, 0.46, 1.5);
       pipe(q, L - 0.1, 13.8, 'metal#8b8980');
     },
   }],
@@ -234,7 +235,7 @@ export const J15 = house({
 
 // ---------------------------------------------------------------- no. 17: ochre with darker hoods, tall panes in a pale ground floor
 
-const OCHRE17: Mat = '#c4a672', OCHRE17B: Mat = '#b99a68', FIR17: Mat = 'sash#34423f', X17 = even(1.7, 20.4, 7);
+const OCHRE17: Mat = '#bfa980', OCHRE17B: Mat = '#b49e77', FIR17: Mat = 'sash#34423f', X17 = even(1.7, 20.4, 7);
 export const J17 = house({
   key: 'jg17', house: 'w186463765', photos: ['commons:Johannesgasse17.jpg'],
   top: 16.65, foot: 4.75, wall: OCHRE17, trim: OCHRE17B, base: '#c7c3b8', sashes: FIR17,

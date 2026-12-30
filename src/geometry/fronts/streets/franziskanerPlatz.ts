@@ -100,7 +100,7 @@ export const F3 = house({
   key: 'fr3', house: 'w185195990', photos: ['commons:Franziskanerplatz 02.jpg', 'commons:Franziskanerplatz 03.jpg', 'commons:Kleines Café.jpg', 'commons:Franziskanerplatz 3.jpg'],
   top: 17.15, foot: 4.0, wall: CAFE, trim: '#c4bba8', base: CAFE, sashes: 'sash#6f7a7c',
   sides: [
-    { edges: [0], L: 7.25, x: [2.3, 5.15], holes: [{ x: 3.6, w: 7.0, lo: -1, hi: 3.2, as: 'none', open: true, ring: 0 }], draw: (q) => { wooden(q, SAGE, 0.02, 3.62, 3.9, 'KLEINES CAFÉ', '#cfc9b4', 'cafe', 1); wooden(q, RUST, 3.66, 7.27, 3.9, 'CANTINETTA', '#c79c55', 'restaurant', 0); dormers(q, 'd3', [2.55, 4.85], 17.35, { w: 1.25, h: 1.35, back: 2.4, wall: '#cfc8b8', roof: '#54463f', sash: 'sash#8b9698', rows: 2, gable: 0.6 }, -0.75); } },
+    { edges: [0], L: 7.25, x: [2.3, 5.15], holes: [{ x: 3.6, w: 7.0, lo: -1, hi: 3.2, as: 'none', open: true, ring: 0 }], draw: (q) => { wooden(q, SAGE, 0.02, 3.62, 3.9, 'KLEINES CAFÉ', '#cfc9b4', 'cafe', 1); wooden(q, RUST, 3.66, 7.27, 3.9, 'CANTINETTA', '#c79c55', 'restaurant', 0); } },
     { edges: [1], L: 34.75, x: X3S, holes: [{ x: 17.4, w: 1.7, lo: -1, hi: 3.0, arch: true, as: 'door', ring: 0.2, light: 'glass' }, ...same<Hole>(X3S.filter((x) => Math.abs(x - 17.4) > 1.6), { w: 1.0, lo: 1.1, hi: 2.75, as: 'sash', m: 'sash#6f7a7c', ring: 0.12, out: 0.04, bars: true })], draw: (q) => { q.box(RUST, 0, 0.9, -0.5, 3.9, 0, 0.14); } },
     { edges: [2], L: 7.15, x: X3B, holes: same<Hole>(X3B, { w: 1.1, lo: 0.9, hi: 2.9, as: 'sash', m: 'sash#6f7a7c', ring: 0.12, out: 0.04 }) },
   ],
@@ -183,7 +183,6 @@ export const F6 = house({
         // coat of arms in a round hood over the middle window
         q.arc('#a9917f', c, 7.35, 0, 0.92, 0, 0.12, 0, Math.PI, 18); q.arc(ROSE6, c, 7.35, 0.86, 1.12, 0, 0.42, 0, Math.PI, 18); q.ball('#b7a891', [c, 7.7, 0.15], [0.3, 0.36, 0.14], 10); q.detail(0.12, () => { for (const s of [-1, 1]) for (let k = 0; k < 4; k++) q.ball('#b7a891', [c + s * (0.38 + k * 0.1), 7.55 + (k % 2) * 0.22, 0.12], [0.13, 0.12, 0.07], 6); });
         letters(q, 'metal#b8923f', 'M.W. FISCHER', X6[4] - 1.75, 3.42, 0.24, 0.05, 2.1, 0.04); q.arc('metal#b8923f', X6[3] + 1.35, 2.25, 0, 0.36, 0, 0.05, 0, Math.PI * 2, 16);
-        dormers(q, 'd6', X6, 19.0, { w: 1.35, h: 1.55, back: 2.4, wall: '#e2e0d8', roof: '#4e4541', sash: 'sash#7f9fb4', rows: 2, gable: 0.62 }, -0.55);
         q.box('metal#6d4038', -0.02, 13.97, 18.72, 18.84, 0.2, 0.98); corner(q, '#c9b4a4', 0, 1, 7.6, 17.6, 0.02, 9); pipe(q, 0.05, 18.4, 'metal#6a4b43');
       },
     },

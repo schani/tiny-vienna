@@ -164,7 +164,7 @@ export const W11 = house({
 
 // ---------------------------------------------------------------- no. 14, Absisches Haus: rose plaster, two iron balconies over wide flat niches
 
-const ROSE14: Mat = '#d3c1b4', CHALK14: Mat = '#d4cdc1', X14 = [1.65, 4.1, 6.85, 9.6, 12.05];
+const ROSE14: Mat = '#d0c4b9', CHALK14: Mat = '#d4cdc1', X14 = [1.65, 4.1, 6.85, 9.6, 12.05];
 /** swung hood full of shells over a window */
 const rocaille = (q: Part, x: number, y: number, k = 1): void => stamp(q, `fr roc${k}`, x, y, 0, (p) => { const o: Pt2[] = Array.from({ length: 13 }, (_, i) => { const t = -1 + i / 6; return [t * 0.95 * k, 0.55 * k + Math.cos(t * Math.PI) * 0.13 * k + 0.1]; }); for (let i = 0; i < 12; i++) p.limb(CHALK14, [o[i][0], o[i][1], 0.18], [o[i + 1][0], o[i + 1][1], 0.18], 0.09 * k, 0.09 * k, 5); p.prism(CHALK14, [[-0.9 * k, 0.05], [0.9 * k, 0.05], ...[...o].reverse()], 0, 0.1); p.detail(0.1, () => { for (let i = 0; i < 11; i++) { const a = i * 0.9; p.ball('#c9bc9c', [Math.cos(a) * (0.12 + i * 0.05) * k, 0.33 * k + Math.sin(a) * 0.13 * k, 0.12], [0.12 * k, 0.07 * k, 0.05], 6); } }); });
 export const W14 = house({

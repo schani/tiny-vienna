@@ -1,5 +1,6 @@
 import type { Pt2 } from '../../../types';
 import type { Mat, Part } from '../../heroes/iconicKit';
+import { sitting } from './stephansplatzFigures';
 import { mask } from '../../heroes/ringOrnament';
 import { bracket, stamp } from '../../landmarks/palais-ephrussi/kit';
 import { hanging } from './franziskanerLanes';
@@ -127,7 +128,7 @@ export const A7 = house({
     draw: (q) => {
       const c = X7[3], S = GREY7; hem(q, S, { x: c, w: 2.3, lo: 0, hi: 3.45, rise: 1.15 }, 0, 0.4, 0.14); for (const s of [-1, 1]) { q.box(S, c + s * 1.35 - 0.2, c + s * 1.35 + 0.2, -0.5, 2.35, 0, 0.14); q.lathe(S, [[0.42, -0.4], [0.36, 0.16], [0.16, 0.5], [0, 0.55]], c + s * 1.5, 0.26, 9); lantern(q, c + s * 1.75, 2.7); } ledge(q, S, c - 1.75, c + 1.75, 0, [[0, 3.95], [0.36, 4.1], [0.5, 4.3], [0, 4.4]]); letters(q, '#4a453d', 'MAILBERGER-HOF', c, 3.78, 0.22, 0.15, 2.4, 0.02); q.ball('metal#a98b48', [c, 4.75, 0.3], [0.2, 0.3, 0.16], 8); for (const s of [-1, 1]) q.ball('metal#a98b48', [c + s * 0.3, 4.75, 0.26], [0.22, 0.12, 0.06], 6);
       for (const x of X7) shellHood(q, GREY7, x, 7.75, 1.12); for (const x of [X7[0], X7[1], X7[2], X7[4], X7[5]]) q.detail(0.12, () => { for (let k = -2; k <= 2; k++) q.box(GREY7, x + k * 0.22 - 0.06, x + k * 0.22 + 0.06, 3.35, 3.62, 0, 0.12); });
-      dormers(q, 'a7', even(2.6, 17.8, 6), 12.35, { w: 1.25, h: 1.35, back: 2.6, wall: '#c9b98f', roof: '#5c5348', sash: DARK7, rows: 2, gable: 0.55 }, -0.75); pipe(q, 0.1, 11.6, 'metal#8b8f8c'); hanging(q, 19.4, 7.2, 0.45, 3.6, '#2b2d2f', '#d9d6cc', [...'MAILBERGERHOF'], false, 0.2);
+      pipe(q, 0.1, 11.6, 'metal#8b8f8c'); hanging(q, 19.4, 7.2, 0.45, 3.6, '#2b2d2f', '#d9d6cc', [...'MAILBERGERHOF'], false, 0.2);
     },
   }],
   rows: [
@@ -197,7 +198,7 @@ export const A12 = house({
 
 // ---------------------------------------------------------------- no. 14, Zum blauen Karpfen: a frieze of children, the carp under a gable, sgraffito up to the eaves
 
-const PAPER14: Mat = '#d3ccc3', STONE14: Mat = '#c2bcb0', RUST14: Mat = '#9b8470', GILT14: Mat = '#a98a45', CLAY14: Mat = '#a19585', X14 = [1.31, 3.26, 5.16];
+const PAPER14: Mat = '#d3ccc3', STONE14: Mat = '#c2bcb0', RUST14: Mat = '#9b8470', GILT14: Mat = '#a18b5e', CLAY14: Mat = '#a19585', X14 = [1.31, 3.26, 5.16];
 /** candelabrum of tendrils between the windows, with a medallion where `m` */
 const candle = (q: Part, x: number, y: number, h: number, medal: boolean): void => stamp(q, `jo candle${h}${medal}`, x, y, 0, (p) => {
   const r = 0.012; if (medal) { p.arc(RUST14, 0, 0, 0, 0.2, 0, 0.012, 0, Math.PI * 2, 16); p.ball('#cfc4b7', [0, 0, 0.012], [0.07, 0.17, 0.008], 7); } else for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; p.arc(RUST14, Math.cos(a) * 0.12, Math.sin(a) * 0.12, 0, 0.045, 0, r, 0, Math.PI * 2, 6); }
@@ -212,7 +213,7 @@ export const A14 = house({
       for (const x of [0.35, 2.2, 4.25, 6.12]) { q.box(STONE14, x - 0.34, x + 0.34, 2.85, 3.2, 0, 0.14); q.box(STONE14, x - 0.4, x + 0.4, 3.12, 3.24, 0, 0.18); } ledge(q, STONE14, 0, L, 0, [[0, 3.22], [0.12, 3.3], [0.18, 3.5], [0.18, 3.66], [0, 3.72]]); for (const x of [2.1, 4.35]) lantern(q, x, 2.1);
       // children at their games on a golden ground
       q.box('#7d6a58', 0.08, L - 0.08, 3.74, 4.68, 0, 0.05); q.box(GILT14, 0.55, L - 0.55, 3.78, 4.62, 0.05, 0.055); for (const x of [0.32, L - 0.32]) q.lathe(CLAY14, [[0.05, 3.8], [0.12, 3.95], [0.06, 4.15], [0.13, 4.35], [0.05, 4.6]], x, 0.12, 8);
-      q.detail(0.08, () => { for (let i = 0; i < 15; i++) { const x = 0.8 + i * 0.35, k = (i * 7) % 5, y = 3.86 + (k % 3) * 0.05, h = 0.4 + (k % 2) * 0.1, a = (((i * 5) % 7) - 3) * 0.05; q.limb(CLAY14, [x, y + 0.18, 0.1], [x + a, y + h * 0.95, 0.12], 0.075, 0.06, 6); q.ball(CLAY14, [x + a * 1.4, y + h + 0.08, 0.13], 0.07, 7); for (const s of [-1, 1]) { q.limb(CLAY14, [x + s * 0.03, y + 0.2, 0.1], [x + s * (0.06 + (k % 3) * 0.03), y, 0.12 + (k % 2) * 0.04], 0.045, 0.032, 5); q.limb(CLAY14, [x + a, y + h * 0.88, 0.12], [x + a + s * 0.16, y + h * (k % 2 ? 1.1 : 0.62), 0.15], 0.034, 0.025, 5); } } });
+      q.detail(0.1, () => { for (let i = 0; i < 11; i++) sitting(q, i % 2 ? 'child' : 'childTurned', CLAY14, 0.86 + i * 0.48, 3.92 + (i % 3) * 0.04, 0.06, [0.68, 0.6, 0.72, 0.63][i % 4], ((i * 5) % 7 - 3) * 0.16, i % 5 > 2); for (let i = 0; i < 9; i++) q.ball(CLAY14, [1.05 + i * 0.55, 3.88, 0.1], [0.2, 0.09, 0.08], 6); });
       ledge(q, CLAY14, 0, L, 0, [[0, 4.7], [0.14, 4.8], [0.26, 4.95], [0, 5.02]]);
       // the carp between two windows, gable with leaves over them
       const c = 3.24; q.box(STONE14, 0.95, 5.5, 5.05, 8.05, 0, 0.1); for (const x of [1.72, 4.76]) { const w = { x, w: 1.22, lo: 5.45, hi: 7.2 }; q.pane(w, 0.115, WHITE, 2, 3, 0.06); q.surround(STONE14, w, 0.1, 0.08, 0.05, 0.1); }
@@ -241,7 +242,7 @@ export const A16 = house({
     edges: [0], L: 13.5, x: X16, holes: [{ x: 6.75, w: 1.7, lo: -1, hi: 3.25, arch: true, as: 'none', open: true, ring: 0.22, out: 0.1 }], bays: shops([1.6, 3.9, 9.6, 11.9], { w: 1.45, hi: 3.05, lo: 0.75, kind: 'hotel', n: 1, m: 'metal#dcd8cc' }),
     draw: (q, L) => {
       const c = 6.75; opening(q, { x: c, w: 1.7, lo: -0.05, hi: 3.25, arch: true, as: 'door', m: WHITE, light: 'glass', ring: 0 }, TAN16, 0); q.shop('hotel', c - 0.75, c + 0.75, 0.05, 2.3, -0.24, { frame: WHITE, door: true }); for (const x of [1.6, 3.9, 9.6, 11.9]) { for (const s of [-1, 1]) q.box(TAN16, x + s * 0.82 - 0.09, x + s * 0.82 + 0.09, 0.6, 3.05, 0, 0.07); q.box(TAN16, x - 0.95, x + 0.95, 3.05, 3.25, 0, 0.1); }
-      for (const x of [3.0, 10.7]) letters(q, 'metal#a8854a', 'HOTEL RÖMISCHER KAISER', x, 3.8, 0.34, 0.04, 4.9, 0.04, false); for (const s of [-1, 1]) bracket(q, TAN16, c + s * 1.15, 3.3, 4.25, 0, 0.8, 0.3);
+      for (const x of [2.75, 10.85]) letters(q, 'metal#a8854a', 'HOTEL RÖMISCHER KAISER', x, 3.8, 0.34, 0.04, 4.7, 0.04, false); for (const s of [-1, 1]) bracket(q, TAN16, c + s * 1.15, 3.3, 4.25, 0, 0.8, 0.3);
       // balcony with a solid front full of leaves
       q.run([[c - 1.7, 0], [c - 1.7, 0.6], [c - 0.8, 0.95], [c + 0.8, 0.95], [c + 1.7, 0.6], [c + 1.7, 0]], [[-0.6, 4.2], [0.02, 4.24], [0.1, 4.36], [0, 4.46], [0, 5.05], [0.1, 5.12], [0.1, 5.24], [-0.14, 5.26], [-0.14, 4.46]], TAN16); q.detail(0.08, () => { for (let k = -4; k <= 4; k++) q.arc(SUGAR, c + k * 0.18, 4.75, 0.05, 0.1, 0.93, 0.98, 0, Math.PI * 1.6, 8); });
       for (const [i, x] of X16.entries()) { shellHood(q, TAN16, x, 7.35, 0.88); stucco(q, SUGAR, x, 8.75, 1.2, 0.8); stucco(q, SUGAR, x, 12.35, 1.2, 0.7); stucco(q, SUGAR, x, 15.75, 1.1, 0.5); if (i < 1 || i > 4) q.box(SUGAR, x - 0.6, x + 0.6, 4.6, 4.85, 0, 0.05); }
@@ -256,7 +257,7 @@ export const A16 = house({
 
 // ---------------------------------------------------------------- no. 18: pale green between white strips, brown windows
 
-const MINT18: Mat = '#c0c9be', CHALK18: Mat = '#d0d0cc', BRN18: Mat = 'sash#5d443a', X18 = even(1.6, 21.5, 8);
+const MINT18: Mat = '#c2c8bf', CHALK18: Mat = '#d0d0cc', BRN18: Mat = 'sash#5d443a', X18 = even(1.6, 21.5, 8);
 export const A18 = house({
   key: 'jo18', house: 'r2375211', photos: ['commons:Annagasse 16.JPG', 'commons:Annagasse 12.JPG'],
   top: 23.7, foot: 4.75, wall: CHALK18, trim: CHALK18, sashes: BRN18, base: '#bdc6bb', ground: { course: 0.5, len: 60, deep: 0.03, from: 0.65, to: 4.0, foot: [0.6, 0.05, '#a4a9a0'] },

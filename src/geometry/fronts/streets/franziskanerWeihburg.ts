@@ -130,7 +130,7 @@ export const W10 = house({
   top: 25.55, foot: -0.9, wall: PORC, trim: PORC, base: GRANITE, sashes: WHITE10,
   sides: [
     { edges: [61], L: 3.8, x: [1.9], draw: (q, L) => { q.wall(GRANITE, 0, L, -1, 7.9, [{ x: 1.9, w: 2.4, lo: -1, hi: 3.3 }], 0, 0.3); q.wall(PORC, 0, L, 7.9, 8.6, [], 0, 0.2); bay(q, { x: 1.9, w: 2.4, hi: 3.3, kind: 'bank', n: 2, m: DARK10 }); q.pane({ x: 1.9, w: 1.9, lo: 5.0, hi: 7.7 }, 0.02, WHITE10, 2, 2, 0.07); }, rows: { 1: { w: 1.5 }, 2: { w: 1.5 }, 3: { w: 1.5 }, 4: { w: 1.5 } } },
-    { edges: Array.from({ length: 18 }, (_, i) => 60 - i), L: LA, x: axes10(FA, KA), rows: upper(bows(KA)), draw: (q, L) => { lower10(q, FA, KA, L); gable10(q, ...FA[3], 25.5); letters(q, '#8c6f4e', 'ÄRZTEKAMMER FÜR WIEN', LA + 0.1, 8.22, 0.62, 0.1, 8.4, 0.08); } },
+    { edges: Array.from({ length: 18 }, (_, i) => 60 - i), L: LA, x: axes10(FA, KA), rows: upper(bows(KA)), draw: (q, L) => { lower10(q, FA, KA, L); gable10(q, ...FA[3], 25.5); letters(q, '#8c6f4e', 'ÄRZTEKAMMER FÜR WIEN', LA + 0.72, 8.22, 0.6, 0.1, 8.0, 0.08); } },
     { edges: Array.from({ length: 19 }, (_, i) => 42 - i), L: LB, x: axes10(FB, KB), rows: upper(bows(KB)), draw: (q, L) => { lower10(q, FB, KB, L); gable10(q, ...FB[1], 25.5); } },
   ],
   rows: [row10([8.6, 13.4], 9.3, 12.0, []), row10([13.4, 16.95], 13.7, 15.9, []), row10([16.95, 19.9], 17.2, 18.9, []), row10([19.9, 25.5], 20.2, 21.6, [])],

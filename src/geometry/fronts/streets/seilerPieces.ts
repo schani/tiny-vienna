@@ -61,7 +61,7 @@ export const S18 = house({
         const o: Pt2[] = [[c - 6.2, 26.0], [c + 6.2, 26.0], ...Array.from({ length: 15 }, (_, i): Pt2 => { const a = (i * Math.PI) / 14; return [c + Math.cos(a) * 6.2, 26.0 + Math.sin(a) * 2.6]; })]; q.prism(PALE18, o, -0.5, 0.06); for (let i = 2; i < 16; i++) q.limb('#d2cbb3', [...o[i], 0.14], [...o[i + 1], 0.14], 0.16, 0.16, 6); q.pane({ x: c, w: 1.6, lo: 26.5, hi: 27.7 }, 0.08, WHITE, 3, 2, 0.06); for (const s of [-1, 1]) q.pane({ x: c + s * 3, w: 1.0, lo: 26.4, hi: 27.2 }, 0.08, WHITE, 2, 2, 0.06); void L;
       },
     },
-    ...[4, 3, 2].map((e, i) => ({ edges: [e], L: [2.0, 1.8, 2.0][i], x: [1.0], ground: { wall: DARK18 }, rows: Object.fromEntries([1, 2, 3, 4, 5, 6].map((k) => [k, { w: 1.1, sash: [2, 2] as Both }])), draw: (q: Part, L: number): void => { if (i === 1) rail(q, -0.8, L + 0.8, 8.3, 0.8, PALE18); } })),
+    ...[4, 3, 2].map((e, i) => ({ edges: [e], L: [2.0, 1.8, 2.0][i], x: [1.0], ground: { wall: DARK18 }, bays: [{ x: [1.0, 0.9, 1.0][i], w: 1.45, hi: 3.7, lo: i === 1 ? 0 : 0.6, kind: 'home' as const, n: 1, doors: i === 1 ? [0] : [], m: 'sash#2f2622' as Mat }], rows: Object.fromEntries([1, 2, 3, 4, 5, 6].map((k) => [k, { w: 1.1, sash: [2, 2] as Both }])), draw: (q: Part, L: number): void => { if (i === 1) rail(q, -0.8, L + 0.8, 8.3, 0.8, PALE18); } })),
     { edges: [1, 0], L: 19.2, x: X18b, bays: [{ x: 5.0, w: 6.0, hi: 3.7, lo: 0.6, kind: 'art', n: 4, m: 'sash#2f2622' }, { x: 14.2, w: 6.0, hi: 3.7, lo: 0.6, kind: 'home', n: 4, doors: [1], m: 'sash#2f2622' }], holes: [{ x: 9.6, w: 1.5, lo: -1, hi: 3.0, as: 'door', m: 'sash#2f2622', ring: 0.1 }] },
   ],
   rows: [r18([4.75, 8.0], 5.4, 7.35), r18([8.0, 11.4], 9.0, 10.95), r18([11.4, 14.6], 12.2, 14.15), r18([14.6, 17.8], 15.4, 17.35), r18([17.8, 21.2], 18.6, 20.5), r18([21.2, 26.5], 22.0, 23.7, 1.6)],
@@ -70,7 +70,7 @@ export const S18 = house({
 
 // ---------------------------------------------------------------- Seilerstätte 15, corner of Johannesgasse 10: brown stone round pale fields, a round bay
 
-const TAN15: Mat = '#b19a78', PALE15: Mat = '#c7bea9', X15a = even(1.8, 21.8, 7), X15b = even(1.8, 27.4, 9);
+const TAN15: Mat = '#aa9a80', PALE15: Mat = '#c7bea9', X15a = even(1.8, 21.8, 7), X15b = even(1.8, 27.4, 9);
 const g15 = (xs: number[], skip: number[]): Hole[] => same<Hole>(xs.filter((_, i) => !skip.includes(i)), { w: 1.3, lo: 1.0, hi: 3.4, as: 'sash', m: WHITE, ring: 0.08, out: 0.03 });
 export const S15 = house({
   key: 'se15', house: 'w33720913', photos: ['commons:Johannesgasse 19.jpeg'],
@@ -116,7 +116,7 @@ export const S24 = house({
 
 // ---------------------------------------------------------------- Johannesgasse 14, between Schellinggasse and Hegelgasse: cream stone round red fields, niches with balconies at the corners
 
-const STONE14: Mat = '#c6beae', STONE14B: Mat = '#ccc5b6', RED14: Mat = '#b27863', BR14: Mat = 'sash#4c3a34';
+const STONE14: Mat = '#c6beae', STONE14B: Mat = '#ccc5b6', RED14: Mat = '#ad8574', BR14: Mat = 'sash#4c3a34';
 /** corner strip: two arched windows one over the other in frames with columns, balconies of balusters, a statue on each side */
 function niche14(q: Part, L: number, statues: boolean): void {
   const c = L / 2, w = Math.min(1.35, L * 0.34), M = STONE14B;
@@ -179,7 +179,7 @@ export const G8 = house({
 
 // ---------------------------------------------------------------- Johannesgasse 16, corner of Hegelgasse 9: rose grey, balconies in the outer axes
 
-const PINK16: Mat = '#c9b7ae', PINK16B: Mat = '#cfbeb6', X16c = even(1.5, 12.3, 5), X16d = even(1.7, 25.1, 9);
+const PINK16: Mat = '#c8bbb4', PINK16B: Mat = '#cec2bc', X16c = even(1.5, 12.3, 5), X16d = even(1.7, 25.1, 9);
 const end16 = (edge: number, L: number) => ({ edges: [edge], L, x: [L / 2], bays: arcade([L / 2], { w: 1.8, hi: 3.9, kind: 'art' }), draw: (q: Part): void => { for (const y of [10.4, 15.0]) { const c = L / 2; q.box(PINK16B, c - 1.25, c + 1.25, y - 0.25, y, 0, 0.8, true); q.balustrade(PINK16B, c - 1.15, c + 1.15, y, 0.75, 0.68, 0.24, 0.12); for (const s of [-1, 1]) { bracket(q, PINK16B, c + s * 0.95, y - 0.95, y - 0.25, 0, 0.62, 0.28); q.column(PINK16B, c + s * 0.95, 0.5, y + 0.75, y + 2.9, 0.12, 8); } } } });
 export const J16 = house({
   key: 'se09', house: 'r121002', photos: ['commons:Johannesgasse16.jpg'],

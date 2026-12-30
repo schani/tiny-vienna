@@ -1,5 +1,6 @@
 import type { Pt2 } from '../../../types';
 import type { Mat, Part, V3 } from '../../heroes/iconicKit';
+import { sitting } from './stephansplatzFigures';
 import { mask } from '../../heroes/ringOrnament';
 import { bracket, stamp } from '../../landmarks/palais-ephrussi/kit';
 import { hanging } from './franziskanerLanes';
@@ -67,7 +68,7 @@ export const H6 = house({
 
 // ---------------------------------------------------------------- Rauhensteingasse 7, police: red plaster in frames of grey stone over a yellow ground floor
 
-const BRICK: Mat = '#b7745b', GREIGE: Mat = '#b9ae9b', STRAW7: Mat = '#cfc39a', X7a = even(1.9, 31.4, 11), X7b = even(1.8, 28.8, 10), X7c = even(1.6, 11.8, 4);
+const BRICK: Mat = '#b1806d', GREIGE: Mat = '#b9ae9b', STRAW7: Mat = '#cfc39a', X7a = even(1.9, 31.4, 11), X7b = even(1.8, 28.8, 10), X7c = even(1.6, 11.8, 4);
 const hole7 = (xs: number[], door: number): Hole[] => xs.map((x, i) => (i === door ? { x, w: 2.1, lo: -1, hi: 3.4, arch: true, as: 'door', m: 'sash#3a2f28', light: 'glass', ring: 0.2 } : { x, w: 1.2, lo: 1.1, hi: 3.0, as: 'sash', m: WHITE, ring: 0.14, sill: true, bars: true }));
 export const R7 = house({
   key: 'hir7', house: 'r1570383', photos: ['commons:Himmelpfortgasse7.jpg', 'commons:Police officers in Wien - Polizei (Austria).jpg'],
@@ -162,10 +163,10 @@ export const H11 = house({
 
 // ---------------------------------------------------------------- no. 12: ochre, three axes, a black shop front
 
-const OCHRE12: Mat = '#b9915c', X12 = [1.55, 4.0, 6.45];
+const OCHRE12: Mat = '#b4976e', X12 = [1.55, 4.0, 6.45];
 export const H12 = house({
   key: 'hi12', house: 'w186463761', photos: ['commons:Haus-Himmelpfortgasse 12-01.jpg', 'commons:Himmelpfortgasse 12 Schaufenster .jpg'],
-  top: 17.0, foot: 4.55, wall: OCHRE12, trim: '#c2a376', sashes: WHITE,
+  top: 17.0, foot: 4.55, wall: OCHRE12, trim: '#bba47f', sashes: WHITE,
   sides: [{ edges: [9], L: 8.0, x: X12, bays: [{ x: 4.0, w: 7.6, hi: 3.35, lo: 0.7, kind: 'antiques', n: 5, doors: [2], m: 'sash#26302b', z: 0.02 }], draw: (q) => { const m: Mat = 'sash#26302b'; q.box(m, 0.05, 7.95, 3.35, 4.3, 0, 0.24, true); ledge(q, m, 0.05, 7.95, 0.24, [[0, 4.2], [0.14, 4.3], [0.26, 4.48], [0, 4.54]]); letters(q, 'metal#c1a35c', 'GALERIE MAGNET', 4.0, 3.82, 0.42, 0.245, 4.6, 0.02); for (let k = 0; k < 6; k++) { const x = 0.25 + k * 1.5; q.pilaster(m, x, 0.24, 0, 3.35, 0.02, 0.2); if (k % 5 === 0) bracket(q, m, x, 3.35, 4.1, 0.2, 0.34, 0.2); } pipe(q, 0.08, 16.4, 'metal#6b4a36'); } }],
   rows: [
     { y: [4.55, 8.0], w: 1.18, lo: 5.1, hi: 7.0, frame: 0.12, head: 'slab', frieze: 0.12, out: 0.2, sash: [2, 3] }, { y: [8.0, 11.6], w: 1.15, lo: 8.55, hi: 10.45, frame: 0.14, head: 'gable', frieze: 0.1, rise: 0.34, out: 0.24, sash: [2, 3] }, { y: [11.6, 14.4], w: 1.12, lo: 12.05, hi: 13.6, frame: 0.1, sash: [2, 3] }, { y: [14.4, 17.0], w: 1.08, lo: 14.7, hi: 15.85, frame: 0.1, sash: [2, 2] },
@@ -191,12 +192,12 @@ export const H13 = house({
     draw: (q, L) => {
       const c = X13[3]; for (const x of [X13[0], X13[1], X13[2] - 0.15, X13[4] + 0.15, X13[5], X13[6]]) { const w = { x, w: 1.1, lo: 3.95, hi: 5.15 }; q.pane(w, 0.03, 'sash#dfddd4', 2, 2, 0.06); q.surround(GREY13, w, 0, 0.13, 0.07, 0.12); gem(q, x, 5.38); q.box(GREY13, x - 0.13, x + 0.13, 3.0, 3.35, 0, 0.12); }
       // entablature that bends forward over the giants, balcony with a flat stone rail
-      for (const s of [-1, 1]) { const x = c + s * 1.92; q.box(BASE13, x - 0.42, x + 0.42, -0.6, 1.5, 0, 0.75); q.box(BASE13, x - 0.36, x + 0.36, 4.55, 5.3, 0, 0.85, true); q.detail(0.12, () => { for (let k = 0; k < 5; k++) q.ball(BASE13, [x + (k - 2) * 0.14, 4.6, 0.78], [0.09, 0.14, 0.09], 6); }); }
+      for (const s of [-1, 1]) { const x = c + s * 1.92; q.box(BASE13, x - 0.42, x + 0.42, -0.6, 1.5, 0, 0.75); q.lathe(BASE13, [[0.3, 1.5], [0.26, 1.7], [0.34, 3.0], [0.4, 3.2]], x, 0.42, 10); sitting(q, 'giant', BASE13, x, 2.85, 0.42, 1.12, 0, s > 0); q.box(BASE13, x - 0.36, x + 0.36, 4.55, 5.3, 0, 0.85, true); q.detail(0.12, () => { for (let k = 0; k < 5; k++) q.ball(BASE13, [x + (k - 2) * 0.14, 4.6, 0.78], [0.09, 0.14, 0.09], 6); }); }
       q.run([[c - 2.5, 0], [c - 2.5, 0.85], [c - 1.35, 0.95], [c, 0.62], [c + 1.35, 0.95], [c + 2.5, 0.85], [c + 2.5, 0]], [[0, 5.25], [0.05, 5.3], [0.05, 5.65], [0.25, 5.85], [0.3, 6.05], [0, 6.1]], BASE13); stony(q, GREY13, c - 2.35, c + 2.35, 6.1, 0.95, [], 0.2);
       mask(q, BASE13, c, 4.75, 0.2, 0.4);
       for (const x of X13) if (x !== c) hood13(q, x, 10.35, 1); for (const x of X13) hood13(q, x, 14.75, 0.95);
       // middle window: pilasters that spread, arms under a broken gable
-      for (const s of [-1, 1]) { q.pilaster(GREY13, c + s * 0.95, 0.34, 6.7, 10.1, 0, 0.22); q.box(GREY13, c + s * 1.0 - 0.32, c + s * 1.0 + 0.32, 10.1, 10.5, 0, 0.4); const o: Pt2[] = [[c + s * 1.4, 10.5], [c + s * 1.4, 10.72], [c + s * 0.35, 11.35], [c + s * 0.35, 11.1]]; q.prism(GREY13, s < 0 ? o : o.reverse(), 0, 0.42); } q.ball('#b98f6a', [c, 10.95, 0.2], [0.24, 0.32, 0.12], 9); q.ball(GREY13, [c, 11.4, 0.2], [0.28, 0.16, 0.14], 8);
+      for (const s of [-1, 1]) { q.pilaster(GREY13, c + s * 0.95, 0.34, 6.7, 10.1, 0, 0.22); q.box(GREY13, c + s * 1.0 - 0.32, c + s * 1.0 + 0.32, 10.1, 10.5, 0, 0.4); const o: Pt2[] = [[c + s * 1.4, 10.5], [c + s * 1.4, 10.72], [c + s * 0.35, 11.35], [c + s * 0.35, 11.1]]; q.prism(GREY13, s < 0 ? o : o.reverse(), 0, 0.42); } q.ball(GREY13, [c, 10.95, 0.2], [0.24, 0.32, 0.12], 9); q.ball(GREY13, [c, 11.4, 0.2], [0.28, 0.16, 0.14], 8);
       for (const x of [0.12, L - 0.12]) q.box(YEL13, x - 0.12, x + 0.12, 6.4, 18.4, 0, 0.05); pipe(q, L - 0.05, 18.9, 'metal#9b9a92');
     },
   }],
@@ -204,14 +205,13 @@ export const H13 = house({
     { y: [6.3, 11.6], w: 1.3, lo: 7.05, hi: 10.25, frame: 0.17, sill: true, face: 'joints', course: 0.58, len: 60, sash: [2, 4] }, { y: [11.6, 16.1], w: 1.26, lo: 12.3, hi: 14.65, frame: 0.17, sill: true, face: 'joints', course: 0.58, len: 60, sash: [2, 3] }, { y: [16.1, 19.55], w: 1.22, lo: 16.55, hi: 18.15, frame: 0.16, sill: true, sash: [2, 2] },
   ],
   members: [
-    { is: 'cornice', y: [5.75, 6.4], d: 0.36, under: 'none', m: GREY13 }, { is: 'cornice', y: [18.6, 19.56], d: 0.6, under: 'none' }, { is: 'atlantes', at: [2.334, 3.666], w: 0.95, y: [1.5, 4.6] },
-    ...[4.35, 4.6].map((at) => ({ is: 'flag' as const, at: [at], y: 4.5, z: 0.1, flag: { m: ['#a83034', '#dedad2', '#a83034'], pole: 1.7, rise: 52, w: 1.0, h: 1.3 } })),
+    { is: 'cornice', y: [5.75, 6.4], d: 0.36, under: 'none', m: GREY13 }, { is: 'cornice', y: [18.6, 19.56], d: 0.6, under: 'none' },     ...[4.35, 4.6].map((at) => ({ is: 'flag' as const, at: [at], y: 4.5, z: 0.1, flag: { m: ['#a83034', '#dedad2', '#a83034'], pole: 1.7, rise: 52, w: 1.0, h: 1.3 } })),
   ],
 });
 
 // ---------------------------------------------------------------- no. 14: yellow Jugendstil, a bow in the middle, Apotheke von Waldheim
 
-const YEL14: Mat = '#c9b78e', YEL14B: Mat = '#cfc09b', X14 = even(1.8, 22.6, 7);
+const YEL14: Mat = '#c7ba9b', YEL14B: Mat = '#cec3a8', X14 = even(1.8, 22.6, 7);
 export const H14 = house({
   key: 'hi14', house: 'w186463777', photos: ['commons:Haus-Himmelpfortgasse 14-01.jpg', 'commons:Apotheke A.v. Waldheim.jpg'],
   top: 25.3, foot: 4.85, wall: YEL14, trim: YEL14B, sashes: WHITE,
@@ -269,9 +269,9 @@ export const H17 = house({
     edges: [12], L: 14.3, x: X17, holes: [{ x: 5.95, w: 2.0, lo: -1, hi: 3.1, arch: true, as: 'way', deep: 7, m: '#b1aca1', ring: 0.16 }], bays: [{ x: 1.7, w: 1.9, hi: 2.9, lo: 0.5, kind: 'home', n: 1, m: 'metal#3b3f41' }, { x: 8.5, w: 2.0, hi: 3.1, arch: true, kind: 'art', n: 2, doors: [0], m: 'metal#3b3f41' }, { x: 12.2, w: 2.0, hi: 2.9, lo: 0.6, kind: 'restaurant', n: 2, doors: [0], m: 'metal#5a5f61' }],
     draw: (q, L) => {
       const S = STONE17; for (const x of [4.55, 7.25, 9.9]) { q.box(S, x - 0.24, x + 0.24, -0.5, 3.5, 0, 0.2); bracket(q, S, x, 3.1, 3.95, 0.1, 0.6, 0.36); } ledge(q, S, 4.15, 10.3, 0.1, [[0, 3.75], [0.36, 3.9], [0.55, 4.1], [0.55, 4.2], [0, 4.26]]);
-      q.figure(S, 7.25, 4.25, 0.32, 2.05, {}); for (const s of [-1, 1]) q.prism(S, ((o: Pt2[]) => (s > 0 ? o : o.reverse()))([[7.25 + s * 0.15, 5.2], [7.25 + s * 0.62, 5.5], [7.25 + s * 0.55, 6.15], [7.25 + s * 0.12, 5.75]]), 0.12, 0.2); for (const x of [4.75, 9.75]) { q.lathe(S, [[0.18, 4.25], [0.1, 4.4], [0.26, 4.72], [0.3, 4.82], [0, 4.82]], x, 0.32, 9); q.detail(0.1, () => { for (let k = 0; k < 9; k++) q.ball(S, [x + Math.cos(k * 2.4) * 0.2, 4.95 + (k % 3) * 0.15, 0.32 + Math.sin(k * 2.4) * 0.18], 0.12, 6); }); }
+      sitting(q, 'hygieia', S, 7.2, 4.25, 0.34, 1.0); for (const s of [-1, 1]) q.prism(S, ((o: Pt2[]) => (s > 0 ? o : o.reverse()))([[7.25 + s * 0.15, 5.2], [7.25 + s * 0.62, 5.5], [7.25 + s * 0.55, 6.15], [7.25 + s * 0.12, 5.75]]), 0.12, 0.2); for (const x of [4.75, 9.75]) { q.lathe(S, [[0.18, 4.25], [0.1, 4.4], [0.26, 4.72], [0.3, 4.82], [0, 4.82]], x, 0.32, 9); q.detail(0.1, () => { for (let k = 0; k < 9; k++) q.ball(S, [x + Math.cos(k * 2.4) * 0.2, 4.95 + (k % 3) * 0.15, 0.32 + Math.sin(k * 2.4) * 0.18], 0.12, 6); }); }
       letters(q, '#33352f', 'OSTERIA', 12.2, 3.35, 0.34, 0.05, 1.7, 0.05, false); hanging(q, 13.6, 3.9, 0.7, 0.7, '#dcd9d0', '#46423a', ['Enoteca'], true); hanging(q, 3.4, 3.5, 0.75, 0.75, '#a9713c', '#e6d8b8', ['Bar'], true); q.box('#d9d6cd', 7.05, 7.45, 3.32, 3.6, 0.2, 0.24); letters(q, '#2b2c2e', '17', 7.25, 3.46, 0.18, 0.242, 0.3, 0.003);
-      for (const x of X17) { q.arc('#d9d7d2', x, 4.62, 0.2, 0.25, 0, 0.03, 0, Math.PI * 2, 14); q.arc('#d9d7d2', x, 8.85, 0.18, 0.23, 0, 0.04, Math.PI, Math.PI * 2, 10); } for (const x of [4.91, 9.39]) q.box(WHITE17, x - 0.05, x + 0.05, 4.4, 15.6, 0, 0.05); dormers(q, 'h17', even(2.6, 11.7, 4), 17.1, { w: 1.2, h: 1.0, back: 2.4, wall: '#a5a19a', roof: '#6b4a41', sash: 'sash#d9d7d0', rows: 2, gable: 0.4 }, -0.75); void L;
+      for (const x of X17) { q.arc('#d9d7d2', x, 4.62, 0.2, 0.25, 0, 0.03, 0, Math.PI * 2, 14); q.arc('#d9d7d2', x, 8.85, 0.18, 0.23, 0, 0.04, Math.PI, Math.PI * 2, 10); } for (const x of [4.91, 9.39]) q.box(WHITE17, x - 0.05, x + 0.05, 4.4, 15.6, 0, 0.05); void L;
     },
   }],
   rows: [
