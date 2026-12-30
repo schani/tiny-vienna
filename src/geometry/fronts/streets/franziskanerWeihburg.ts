@@ -5,7 +5,7 @@ import type { FrontRow } from '../plan';
 import { corner } from './franziskanerPlatz';
 import { letters, type Hole } from './herrengassePieces';
 import { bow, glazed, hem, high, ledge, rails } from './kaerntnerPieces';
-import { bay, house, pipe, shops } from './viertelKit';
+import { bay, eaves, house, pipe, shops } from './viertelKit';
 
 /** Weihburggasse between Kärntner Straße and Franziskanerplatz. */
 
@@ -40,8 +40,11 @@ export const W5 = house({
 // ---------------------------------------------------------------- no. 8: grey green, shells in the arches over the first storey
 
 const MOSS: Mat = '#a5a191', MOSS2: Mat = '#aba798', X8 = [1.55, 4.1, 6.6, 9.1], CREAM8: Mat = '#c9c6ba';
+/** shells in the arches over the first storey */
+const shells8 = (q: Part, xs: number[]): void => { for (const x of xs) stamp(q, 'fr shell', x, 8.72, 0, (p) => { const g = { x: 0, w: 1.5, lo: 0, hi: 0.75, rise: 0.75 }; p.arc(MOSS, 0, 0, 0, 0.75, -0.06, -0.05, 0, Math.PI, 14); hem(p, MOSS2, g, 0, 0.16, 0.09); hem(p, MOSS2, g, 0.16, 0.3, 0.16); p.detail(0.12, () => { for (let k = 1; k < 10; k++) { const a = (k * Math.PI) / 10; p.limb(MOSS2, [Math.cos(a) * 0.16, Math.sin(a) * 0.16, -0.03], [Math.cos(a) * 0.68, Math.sin(a) * 0.68, -0.02], 0.015, 0.045, 4); } p.ball(MOSS2, [0, 0.06, 0], [0.14, 0.12, 0.06], 7); }); p.box(MOSS2, -1.08, 1.08, -0.1, 0.02, 0, 0.12); }); };
+const X8B = [1.7, 4.5, 7.4, 10.2], RED8: Mat = 'sash#94302b';
 export const W8 = house({
-  key: 'fr08', house: 'w170278536', photos: ['commons:Haus-Weihburggasse 8-01.jpg', 'commons:Weihburggasse 8-IMG 1876.JPG'],
+  key: 'fr08', house: 'w170278536', photos: ['commons:Haus-Weihburggasse 8-01.jpg', 'commons:Weihburggasse 8-IMG 1876.JPG', 'commons:113L28250184 Stadt, Winter, Blumenstockgasse.jpg'],
   top: 19.85, foot: 4.65, wall: MOSS, trim: MOSS2, sashes: 'sash#dcdbd4',
   sides: [
     { edges: [6], L: 4.55, x: [2.6], ground: { wall: CREAM8, course: 0 }, bays: [{ x: 2.6, w: 1.6, hi: 3.1, kind: 'fashion2', n: 1, m: 'metal#6d675c' }], draw: (q) => { letters(q, '#2c4a38', 'Trachtenoutlet', 2.35, 4.05, 0.5, 0.05, 3.9, 0.06); for (const x of [1.1, 3.9]) { q.limb(IRON, [x, 3.55, 0], [x, 3.55, 0.45], 0.02, 0.02, 4); q.ball('#5b6a45', [x, 3.05, 0.45], [0.24, 0.18, 0.24], 7); } }, rows: { 1: { wall: CREAM8, trim: '#d2cfc4', w: 1.1, lo: 6.0, hi: 8.0, arch: false, frame: 0.12 }, 2: { wall: CREAM8, trim: '#d2cfc4', w: 1.05, lo: 10.4, hi: 12.0, head: 'none', frame: 0.12 }, 3: { wall: CREAM8, trim: '#d2cfc4', w: 1.0, frame: 0.12, lo: 13.9, hi: 15.4, head: 'none' }, 4: { wall: CREAM8, trim: '#d2cfc4', frame: 0.1 } } },
@@ -51,11 +54,14 @@ export const W8 = house({
       draw: (q) => {
         letters(q, '#2c4a38', 'Trachtenoutlet', 3.3, 3.72, 0.52, 0.06, 4.7, 0.07); q.box('#5d6a68', X8[3] - 0.95, X8[3] + 0.95, 3.12, 3.5, 0, 0.09); letters(q, '#c9c6ba', 'GOLDSCHMIED', X8[3], 3.31, 0.2, 0.092, 1.7, 0.01, false); q.detail(0.1, () => { for (let k = 0; k < 6; k++) { const x = 0.8 + k * 1.05; q.limb(IRON, [x, 4.15, 0], [x, 4.3, 0.4], 0.012, 0.012, 4); q.ball(IRON, [x, 4.26, 0.44], 0.06, 5); } });
         q.on([0.42, 0.1], [0.42, 1.05], (p, l) => { const o: Pt2[] = [[0.12, 3.1], [l - 0.12, 3.1], [l, 3.25], [l, 3.85], [l - 0.12, 4.0], [0.12, 4.0], [0, 3.85], [0, 3.25]]; p.prism('#23262c', o, -0.03, 0.03); p.prism('#d9d6cc', o.map(([x, y]): Pt2 => [l / 2 + (x - l / 2) * 0.86, 3.55 + (y - 3.55) * 0.86]), 0.03, 0.035); letters(p, '#23262c', 'Orig.', l / 2, 3.72, 0.15, 0.036, 0.6, 0.002); letters(p, '#23262c', 'Salzburger', l / 2, 3.45, 0.13, 0.036, 0.62, 0.002); });
-        // shells
-        for (const x of X8) stamp(q, 'fr shell', x, 8.72, 0, (p) => { const g = { x: 0, w: 1.5, lo: 0, hi: 0.75, rise: 0.75 }; p.arc(MOSS, 0, 0, 0, 0.75, -0.06, -0.05, 0, Math.PI, 14); hem(p, MOSS2, g, 0, 0.16, 0.09); hem(p, MOSS2, g, 0.16, 0.3, 0.16); p.detail(0.12, () => { for (let k = 1; k < 10; k++) { const a = (k * Math.PI) / 10; p.limb(MOSS2, [Math.cos(a) * 0.16, Math.sin(a) * 0.16, -0.03], [Math.cos(a) * 0.68, Math.sin(a) * 0.68, -0.02], 0.015, 0.045, 4); } p.ball(MOSS2, [0, 0.06, 0], [0.14, 0.12, 0.06], 7); }); p.box(MOSS2, -1.08, 1.08, -0.1, 0.02, 0, 0.12); });
+        eaves(q, 10.5, 19.86, 0.42, 2.1, -1.7); shells8(q, X8);
         for (const x of X8) for (const s of [-1, 1]) q.box(MOSS2, x + s * 0.92 - 0.14, x + s * 0.92 + 0.14, 5.35, 8.62, 0, 0.07);
         q.box('#c6c9c8', -0.02, 0.5, 6.3, 8.4, 0.05, 0.85);
       },
+    },
+    {
+      edges: [2], L: 12.0, x: X8B, ground: { course: 0.44, len: 60, deep: 0.03, from: 0.7, to: 4.2, foot: [0.65, 0.06, '#8f8b7e'] }, bays: [{ x: X8B[2], w: 1.6, hi: 3.1, arch: true, kind: 'books', n: 2, doors: [0, 1], m: RED8 }],
+      holes: [X8B[0], X8B[1], X8B[3]].map((x): Hole => ({ x, w: 1.25, lo: 0.95, hi: 3.0, arch: true, as: 'sash', m: RED8, ring: 0.16, bars: true })), draw: (q) => { eaves(q, 12, 19.86, 0.42, 2.3, -1.9); shells8(q, X8B); for (const s of [-1, 1]) q.on(s < 0 ? [X8B[2] - 1.5, 0.3] : [X8B[2] + 0.82, 0.06], s < 0 ? [X8B[2] - 0.82, 0.06] : [X8B[2] + 1.5, 0.3], (p, l) => { p.box(RED8, 0, l, 0.1, 2.7, -0.03, 0.03, true); }); },
     },
   ],
   rows: [
@@ -64,7 +70,7 @@ export const W8 = house({
     { y: [13.7, 16.9], w: 1.2, lo: 14.15, hi: 15.95, head: 'slab', frieze: 0.12, out: 0.2, frame: 0.12, sash: [2, 3] },
     { y: [16.9, 19.85], w: 1.15, lo: 17.2, hi: 18.55, frame: 0.1, sash: [2, 2] },
   ],
-  members: [{ is: 'cornice', line: 1, y: [4.55, 5.22], d: 0.34, under: 'none' }, { is: 'belt', line: 1, y: [10.0, 10.3], d: 0.14 }, { is: 'belt', line: 1, y: [16.75, 16.9], d: 0.07 }, { is: 'cornice', y: [18.95, 19.86], d: 0.5, under: 'corbels', step: 0.7 }],
+  members: [{ is: 'cornice', line: [1, 2], y: [4.55, 5.22], d: 0.34, under: 'none' }, { is: 'belt', line: [1, 2], y: [10.0, 10.3], d: 0.14 }, { is: 'belt', line: [1, 2], y: [16.75, 16.9], d: 0.07 }, { is: 'cornice', y: [18.95, 19.86], d: 0.5, under: 'corbels', step: 0.7 }],
 });
 
 // ---------------------------------------------------------------- no. 10-12: Ärztekammer, tall fluted piers, bows of windows between them

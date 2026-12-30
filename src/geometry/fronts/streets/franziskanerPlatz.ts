@@ -142,7 +142,10 @@ export const F4 = house({
 // ---------------------------------------------------------------- no. 5, Artner; its other sides stand in Ballgasse
 
 const SAND5: Mat = '#cfc6b5', TRIM5: Mat = '#d2cab9', BLACK5: Mat = 'metal#26262a', X5 = even(1.75, 16.25, 6);
+/** the plain back in Ballgasse: white plaster, windows without hoods, barred ones below */
+const back5 = (edge: number, L: number, n: number, doors: number[]) => { const x = even(1.7, L - 1.7, n), plain = { head: 'none' as const, frame: 0.1, w: 1.15, wall: '#cbc8bf' }; return { edges: [edge], L, x, ground: { wall: '#c9c5bb' as Mat, course: 0.55, len: 60, deep: 0.025, from: 0.7, to: 4.9, foot: [0.65, 0.05, '#a8a398'] as [number, number, Mat] }, rows: { 1: plain, 2: plain, 3: plain, 4: { frame: 0.08 } }, holes: x.map((v, i): Hole => (doors.includes(i) ? { x: v, w: 1.3, lo: -1, hi: 2.9, as: 'door', m: 'sash#2f3a33', ring: 0.12 } : { x: v, w: 1.1, lo: 1.0, hi: 2.8, as: 'sash', m: 'sash#dedcd6', ring: 0.1, sill: true, bars: true })) }; };
 export const F5sides = {
+  lane: [back5(16, 26.45, 9, [3]), back5(15, 14.05, 5, [2]), back5(14, 13.0, 4, [])],
   square: {
     edges: [10, 9, 8], L: 18.1, x: X5, ground: { course: 0.52, len: 40, deep: 0.03, from: 0.95, to: 4.75, foot: [0.9, 0.06, '#b9b0a0'] as [number, number, Mat] },
     bays: [
