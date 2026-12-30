@@ -7,6 +7,7 @@ import { breath, due } from '../render/breath';
 import { Corners } from './growing';
 import earcut from 'earcut';
 import type { CityData, Pt2 } from '../types';
+import { onGround } from './flora/terraces';
 import { buildFlowerBeds } from './flowerbeds';
 import { buildGrime } from './grime';
 import { isPaving, pavingMaterial } from './paving';
@@ -1126,7 +1127,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
       acc -= L;
     }
   }
-  for (const t of data.trees) {
+  for (const t of onGround(data.trees)) {
     const s = mine(t.x, t.z) ? index.at(t.x, t.z) : null;
     if (s && !SOFT.has(s.key) && !CARRIAGEWAY.has(s.t)) lid(t.x, t.z, 0, 1.4, 1.4, 3, s.y + 0.007);
   }
@@ -1146,7 +1147,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
       kerbs: wallList.filter(([, , , , lo, hi, kind]) => kind === 0 && hi > lo),
       roads: data.roads.filter((r) => carKinds.has(r.kind) && passes(r.pts)),
       houses: data.buildings.filter((b) => b.minH < 1 && b.outer.some(([x, z]) => near(x, z))).map((b) => b.outer),
-      trees: data.trees.filter((t) => near(t.x, t.z)).map((t) => [t.x, t.z]),
+      trees: onGround(data.trees).filter((t) => near(t.x, t.z)).map((t) => [t.x, t.z]),
       bins: (flow?.bins ?? []).map(([x, z]) => [x, z]),
       benches: (flow?.benches ?? []).map(([x, z]) => [x, z]),
       at: (x, z) => {

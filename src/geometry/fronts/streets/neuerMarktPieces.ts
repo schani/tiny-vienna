@@ -3,6 +3,7 @@ import type { Pt2 } from '../../../types';
 import { bend, pilaster, statue } from '../../heroes/eastKit';
 import { frame, scrollwork, shell, swag } from '../../heroes/palaceKit';
 import { Part, type Mat, type V3, type Win } from '../../heroes/iconicKit';
+import { cone } from '../../heroes/palaceKit';
 import { mask, rosette } from '../../heroes/ringOrnament';
 import { shield } from '../../landmarks/arkaden/house';
 import { hooded, tendril } from '../../landmarks/arkaden/kit';
@@ -162,7 +163,7 @@ export function ground15(p: Part): void {
   for (const [x, y] of [[0.42, 1.75], [3.28, 1.75], [mid, 1.8], [9.5, 1.75], [12.2, 1.75]]) p.ball('metal#9a7440', [x, y, 0.045], [0.14, 0.2, 0.03], 12);
   p.text('#5d554a', 'No 15', mid, 2.95, 0.2, 0.05, 0, 6);
   // clipped yews in tubs
-  for (const x of [3.28, 6.0, 9.5]) { p.box('#4c4a46', x - 0.2, x + 0.2, 0, 0.42, 0.18, 0.58, true); p.lathe('#2f4430', [[0.24, 0.42], [0.26, 0.6], [0.16, 1.15], [0.03, 1.72]], x, 0.38, 9); }
+  for (const x of [3.28, 6.0, 9.5]) { p.box('#4c4a46', x - 0.2, x + 0.2, 0, 0.42, 0.18, 0.58, true); cone(p, '#2f4430', [x, 0.42, 0.38], 0.26, 1.3); }
 }
 
 /** number 16: the roof comes down to the eaves in front of a wall that the model of the roof leaves standing */

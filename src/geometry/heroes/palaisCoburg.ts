@@ -1,7 +1,7 @@
 import type { Pt2 } from '../../types';
 import { archWindow, bays, corinthian, entablature, hoodWindow, ionic, lines, pilaster, voussoirs } from './eastKit';
 import { Part, type V3, type Win } from './iconicKit';
-import { shrub, volute } from './palaceKit';
+import { cone, shrub, volute } from './palaceKit';
 
 /**
  * Palais Coburg (Karl Schleps, 1845; "MDCCCLXIV" on the attic) above the Coburgbastei, with the front of Seilerstätte 1.
@@ -434,6 +434,13 @@ function bastion(p: Part, len: number, first: boolean, opening?: Win) {
   fence(p, len, first);
 }
 
+/** The lawn under the large trees in the west: there the ground of the city, of asphalt, comes up to the terrace and hides its floor. It lies on that ground. */
+export function coburgLawn(): Part {
+  const p = new Part();
+  p.volume([[459.5, 59.8], [466.5, 57], [472.5, 56.5], [483, 51.5], [487.5, 54.6], [493, 56.5], [494, 61.5], [487, 65.9], [478, 69.2], [472.6, 70.3], [468.9, 70.8], [461.2, 61.6]], 0, 0.33, '#5b7a3c', null);
+  return p;
+}
+
 function garden(p: Part) {
   const ground: Pt2[] = [...WALL, ...WALL2, [527.8, -0.4], [515, 4], [503, 18], [488, 38], [460, 52]];
   p.volume(ground, TERRACE - 0.2, TERRACE, PAVING, null);
@@ -450,8 +457,8 @@ function garden(p: Part) {
         const last = part === WALL && i === WALL.length - 2;
         bastion(q, l, !i, last || (part === WALL2 && i === 2) ? { x: last ? 2.1 : 1.9, w: 2.9, lo: 0.2, hi: 3.5, arch: true } : undefined);
         if (last) {
-          q.text('glow#b08a5c', 'PALAIS COBURG', l - 3.6, 3.3, 0.5, 0.02, 0.07);
-          q.text('glow#b08a5c', 'R E S I D E N Z', l - 3.6, 2.95, 0.2, 0.02, 0.05);
+          q.text('hall#b08a5c', 'PALAIS COBURG', l - 3.6, 3.3, 0.5, 0.02, 0.07);
+          q.text('hall#b08a5c', 'R E S I D E N Z', l - 3.6, 2.95, 0.2, 0.02, 0.05);
         }
       });
 
@@ -499,7 +506,7 @@ function garden(p: Part) {
     for (const [x, h] of [[1.5, 1.9], [2.3, 1.2], [l - 3.6, 2.1], [l - 2.8, 1.1]]) {
       q.box('#54524f', x - 0.32, x + 0.32, 0.2, 0.85, 0.4, 1.04, true);
       q.box('#3b3026', x - 0.28, x + 0.28, 0.85, 0.86, 0.44, 1);
-      for (let k = 0, m = Math.round(h * 3.2); k < m; k++) { const t = k / m, r = 0.34 * (1 - t) + 0.05; shrub(q, BOX, [x, 0.98 + t * (h - 0.1), 0.72], [r, (0.62 * h) / m + 0.05, r]); }
+      cone(q, BOX, [x, 0.86, 0.72], 0.34, h);
     }
     const c = l + 1.85;
     for (const [z, y0, y1] of [[-0.9, TERRACE, 9.7], [-4.3, TERRACE, 9.7]]) q.flat(LIFTGLASS, c - 1.75, c + 1.75, y0, y1, z);
@@ -513,9 +520,7 @@ function garden(p: Part) {
     for (const z of [-3.6, -1.8]) q.box('#5a6263', c + 0.85, c + 0.93, TERRACE, 9.6, z - 0.04, z + 0.04);
   });
 
-  // plane tree in the east
-  p.limb('#7a6a58', [525.8, TERRACE, 18.6], [526, TERRACE + 6, 18.9], 0.42, 0.3, 7);
-  for (const [x, y, z, r] of [[526, 9.5, 19, 4.2], [523, 8.2, 17.4, 2.9], [529.2, 8.4, 18, 3], [525, 8, 22, 2.9], [527.4, 11.6, 17.6, 2.8]]) shrub(p, BOX, [x, TERRACE + y, z], [r, r * 0.8, r]);
+  // its trees are in flora/terraces.ts
 
   // long pool with stone rims
   p.on([494.4, 56.4], [514.4, 39.6], (q, l) => {

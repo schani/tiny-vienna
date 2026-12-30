@@ -1,6 +1,7 @@
 import type { CityData, Pt2 } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
 import { Part, type Mat, type V3 } from '../heroes/iconicKit';
+import { cone, shrub } from '../heroes/palaceKit';
 import { along } from '../heroes/palaceKit';
 import { attic, backFront, BASE, belt, C, foot, grid, pergola, ringFront, shops, shutBy, sign, SLAB } from './gartenbau/fronts';
 import { clearStamps } from './palais-ephrussi/kit';
@@ -42,7 +43,7 @@ function cinema(p: Part): void {
 function hotel(p: Part): void {
   const [a, b, c, d]: Pt2[] = [[577.84, 80.22], [578.53, 79.66], [582.64, 82.48], [581.95, 83.36]]; p.on(a, b, (q, l) => q.wall('metal#8c8e8d', 0, l, 0, BASE.soffit, [], 0, 0)); p.on(c, d, (q, l) => q.wall('metal#8c8e8d', 0, l, 0, BASE.soffit, [], 0, 0));
   p.on(b, c, (q, l) => { shops(q, l, 1.66, [1, 2]); q.box('#8a857d', 0, l, 0, 0.2, 0, 0.9, true); });
-  p.on(a, d, (q, l) => { q.box(C.steel, -0.1, l + 0.1, 3.02, 3.2, -0.1, 0.62, true); q.box('metal#b9b7af', l * 0.42, l + 0.12, 3.85, 5.0, 0.3, 0.72, true); q.text('metal#5f6b80', 'HOTEL', l * 0.71 + 0.05, 4.0, 0.5, 0.72, 0.08, 7); q.text('metal#c5c7c6', 'HOTEL AM PARKRING', -0.85, 4.02, 0.42, 0.46, 0.08); for (const x of [-0.5, 0.35, l - 0.35, l + 0.5]) { const m = q; m.lathe('#e6e5e0', [[0, 0.2], [0.22, 0.2], [0.33, 0.8], [0.29, 0.82], [0.27, 0.75], [0, 0.75]], x, 1.15, 12); if (x === 0.35 || x === l + 0.5) m.lathe('#3d5a34', [[0.05, 0.75], [0.33, 0.95], [0.26, 1.5], [0.1, 2.1], [0, 2.3]], x, 1.15, 9); else m.ball('#446339', [x, 1.08, 1.15], [0.36, 0.33, 0.36], 9); } });
+  p.on(a, d, (q, l) => { q.box(C.steel, -0.1, l + 0.1, 3.02, 3.2, -0.1, 0.62, true); q.box('metal#b9b7af', l * 0.42, l + 0.12, 3.85, 5.0, 0.3, 0.72, true); q.text('metal#5f6b80', 'HOTEL', l * 0.71 + 0.05, 4.0, 0.5, 0.72, 0.08, 7); q.text('metal#c5c7c6', 'HOTEL AM PARKRING', -0.85, 4.02, 0.42, 0.46, 0.08); for (const x of [-0.5, 0.35, l - 0.35, l + 0.5]) { const m = q; m.lathe('#e6e5e0', [[0, 0.2], [0.22, 0.2], [0.33, 0.8], [0.29, 0.82], [0.27, 0.75], [0, 0.75]], x, 1.15, 12); if (x === 0.35 || x === l + 0.5) cone(m, '#3d5a34', [x, 0.75, 1.15], 0.33, 1.55); else shrub(m, '#446339', [x, 1.08, 1.15], [0.36, 0.33, 0.36]); } });
 }
 
 export default (data: CityData): HeroModuleResult => {

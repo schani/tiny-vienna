@@ -92,6 +92,20 @@ const twin = (mesh: THREE.Mesh, geometry: THREE.BufferGeometry): THREE.Mesh => {
   return m;
 };
 
+/** All shapes of a mesh read the numbers of its buildings where they are packed. Several meshes may have a coarse shape in common, so each gets its own view of it. */
+function renumber(mesh: THREE.InstancedMesh): void {
+  const ids = mesh.geometry.getAttribute('aBld'), all = shapes.get(mesh);
+  if (!all || !ids || isConstant(ids)) return;
+  for (const k of ['near', 'mid', 'far'] as const) {
+    const g = all[k];
+    if (g === mesh.geometry) continue;
+    const own = new THREE.BufferGeometry();
+    for (const [name, a] of Object.entries(g.attributes)) own.setAttribute(name, a);
+    own.setAttribute('aBld', ids);
+    all[k] = Object.assign(own, { index: g.index, groups: g.groups, boundingSphere: g.boundingSphere, boundingBox: g.boundingBox });
+  }
+}
+
 /** All instances of a mesh; the ones needed are packed to its front. */
 class Swarm {
   /** `to`: where the ones needed go, every `stride` numbers from `base` on */
@@ -125,6 +139,7 @@ class Swarm {
       if (color && own) this.parts.push({ attr: own, all: color.all, size: 3, to: own.array, base: 0, stride: 3 });
       return;
     }
+    renumber(mesh);
     this.total = mesh.count;
     mesh.updateMatrixWorld(true);
     // those from the workers come with their measures
@@ -197,7 +212,10 @@ class Swarm {
         const attr = new THREE.InterleavedBufferAttribute(data, PLACES[k], at) as unknown as THREE.InstancedBufferAttribute;
         if (!k) mesh.instanceMatrix = attr;
         else if (k === 1) mesh.instanceColor = attr;
-        else mesh.geometry.setAttribute('aBld', attr);
+        else {
+          mesh.geometry.setAttribute('aBld', attr);
+          renumber(mesh);
+        }
         Object.assign(p, { attr, to: data.array, base: at, stride: each });
       }
       s.heap = { data, base };
