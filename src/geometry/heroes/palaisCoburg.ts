@@ -404,7 +404,7 @@ function bastion(p: Part, len: number, first: boolean, opening?: Win) {
 /** The lawn under the large trees in the west: there the ground of the city, of asphalt, comes up to the terrace and hides its floor. It lies on that ground. */
 export function coburgLawn(): Part {
   const p = new Part();
-  p.volume([[459.5, 59.8], [466.5, 57], [472.5, 56.5], [483, 51.5], [487.5, 54.6], [493, 56.5], [494, 61.5], [487, 65.9], [478, 69.2], [472.6, 70.3], [468.9, 70.8], [461.2, 61.6]], 0, 0.2, '#5b7a3c', null);
+  p.volume([[459.5, 59.8], [466.5, 57], [472.5, 56.5], [483, 51.5], [487.5, 54.6], [493, 56.5], [494, 61.5], [487, 65.9], [478, 69.2], [472.6, 70.3], [468.9, 70.8], [461.2, 61.6]], 0, 0.33, '#5b7a3c', null);
   return p;
 }
 

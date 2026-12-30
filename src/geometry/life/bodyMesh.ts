@@ -528,6 +528,8 @@ export function peopleFrom(eye: THREE.Vector3 | null): void {
 
 /** so many times farther off do they seem */
 const CROWDED = 1.35;
+/** and beyond so many metres all of them are the plain figure, drawn in one go; scarf, hat and mug go sooner as well */
+const CROWD_OFF = 45, CROWD_THINGS = 0.6;
 /** worn only by the plain figures */
 const PLAIN = wears(WEAR.VEIL, WEAR.GOWN);
 /** worn with a suit */
@@ -719,7 +721,7 @@ export class BodyMesh {
       // from within somebody one would see their inside
       if (d < 0.8 && Math.abs(p[o + 1] - eye.y + 1.2) < 1.5) continue;
       // where they stand one before the other the next shape does a little sooner
-      const dense = this.crowded ? d * CROWDED : d, fine = real ? REAL_OFF.findIndex((far) => dense < far) : -1, who = fine < 0 ? 0 : look[l + 2] >>> 24;
+      const dense = this.crowded ? d * CROWDED : d, seen = this.crowded ? CROWD_THINGS : 1, fine = real && !(this.crowded && d > CROWD_OFF) ? REAL_OFF.findIndex((far) => dense < far) : -1, who = fine < 0 ? 0 : look[l + 2] >>> 24;
       if (!who || !isHere(who)) {
         // whoever is still on the way needs no fine stand-in
         BodyMesh.copy(groups[who ? Math.max(1, step) : step], p, o, look, l, look[l + 7]);
@@ -731,10 +733,10 @@ export class BodyMesh {
         if (g) BodyMesh.copy(g, p, o, look, l, ((1 << thing) | 1) >>> 0);
       }
       for (const [bit, thing, until] of WOOL) {
-        const g = look[l + 7] >>> bit & 1 && d < until ? this.holding(thing, d < 5 ? 0 : d < 16 ? 1 : 2) : null;
+        const g = look[l + 7] >>> bit & 1 && d < until * seen ? this.holding(thing, d < 5 ? 0 : d < 16 ? 1 : 2) : null;
         if (g) BodyMesh.copy(g, p, o, look, l, 1);
       }
-      const mug = look[l + 3] >>> 26 && d < 60 && this.holding(MUG, d < 4 ? 0 : d < 14 ? 1 : 2);
+      const mug = look[l + 3] >>> 26 && d < 60 * seen && this.holding(MUG, d < 4 ? 0 : d < 14 ? 1 : 2);
       if (mug) BodyMesh.copy(mug, p, o, look, l, 1);
     }
     for (const g of groups) {
