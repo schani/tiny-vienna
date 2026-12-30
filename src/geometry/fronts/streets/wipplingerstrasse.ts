@@ -1,6 +1,7 @@
 import type { FrontPlan, Pieces } from '../plan';
 import { none, placed, share } from './ringKit';
 import { frontsB, wipplingerB } from './wipplingerstrasseB';
+import { frontsC, wipplingerC } from './wipplingerstrasseC';
 import { JOR, W3, W5, X3, X5, wipplingerA } from './wipplingerstrassePieces';
 
 const S = 'wipplinger';
@@ -21,5 +22,5 @@ const NO3: FrontPlan = {
   members: [...placed(S, [['No3', 0]]), { is: 'belt', y: [7.34, 7.82], d: 0.4 }, { is: 'belt', y: [12.3, 12.42], d: 0.1 }, { is: 'belt', y: [16.66, 17.08], d: 0.26, teeth: true }, { is: 'cornice', y: [24.0, 25.1], d: 0.95, under: 'corbels', step: 0.6, roof: W3.copper }],
 };
 
-export const fronts: FrontPlan[] = [NO5, NO3, ...frontsB];
-export const pieces: Pieces = { ...wipplingerA, ...wipplingerB };
+export const fronts: FrontPlan[] = [NO5, NO3, ...frontsB, ...frontsC];
+export const pieces: Pieces = { ...wipplingerA, ...wipplingerB, ...wipplingerC };
