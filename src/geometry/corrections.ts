@@ -109,8 +109,22 @@ function closeSlots(ring: Pt2[], outline: OutlineEdge[] | undefined): void {
   });
 }
 
+/** Eaves that run straight on over a portal although the outline steps out there: roof surfaces up to 0.6 m outside the line from one point to the other end on it. */
+const STRAIGHT_EAVES: Record<string, [Pt2, Pt2]> = {
+  // Palais Collalto towards Schulhof (pmx:bffafcb6-0b8a-4b39-8d03-33a8309b5f6a)
+  'context-588': [[-96.3, -558.34], [-65.09, -554.12]],
+};
+function straighten([a, b]: [Pt2, Pt2], rings: Pt2[][]): void {
+  const long = Math.hypot(b[0] - a[0], b[1] - a[1]), [ux, uz] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
+  for (const ring of rings) ring.forEach(([x, z], i) => {
+    const t = (x - a[0]) * ux + (z - a[1]) * uz, out = (z - a[1]) * ux - (x - a[0]) * uz;
+    if (t > 0 && t < long && out > 0 && out < 0.6) ring[i] = [x + uz * out, z - ux * out];
+  });
+}
+
 export function levelRoofs(records: BuildingRecord[], roofs: Roofs | null): void {
   const keys = roofKeys(records);
+  records.forEach((b, i) => { const line = STRAIGHT_EAVES[b.id], model = line && roofs?.models.get(keys[i]); if (model) for (const f of model.faces) if (f.rings.every((r) => r !== b.outer)) straighten(line, f.rings); });
   records.forEach((b, i) => closeSlots(b.outer, roofs?.models.get(keys[i])?.outline[0]));
   records.forEach((b, i) => {
     const m = MEASURED[b.id];
