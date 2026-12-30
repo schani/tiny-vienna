@@ -59,7 +59,7 @@ async function farPart(from: number, to: number): Promise<ArrayBuffer> {
     const all = await res.arrayBuffer();
     whole ??= Promise.resolve(all);
     return all.slice(from, to);
-  }, { headers: { Range: `bytes=${from}-${to - 1}` } });
+  }, { headers: { Range: `bytes=${from}-${to - 1}` }, priority: 'low' });
 }
 
 export interface Statues {

@@ -10,7 +10,7 @@ import { MeshoptEncoder } from 'meshoptimizer/encoder';
 const KINDS = { Int8Array, Uint8Array, Uint8ClampedArray, Int16Array, Uint16Array, Int32Array, Uint32Array, Float32Array, Float64Array } as const;
 type Kind = keyof typeof KINDS;
 /** how an array lies in the crate */
-interface Note { $: Kind; from: number; bytes: number; length: number; /** bytes per corner if packed */ per?: number; /** corners of triangles */ index?: true; zip?: true }
+interface Note { $: Kind; from: number; bytes: number; length: number; /** bytes per corner if packed */ per?: number; /** corners of triangles */ index?: true; zip?: true; /** rounded to this, see `rounded` */ step?: number }
 
 /** below this many bytes packing is not worth it */
 const SMALL = 2048;
@@ -20,8 +20,8 @@ const PICTURE = 16384;
 /** to be waited for before the first `crate` */
 export const cratesReady = Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
 
-/** Reads the arrays before it returns: they may be moved on at once. `per`: bytes per corner of those that hold corners; 0 for an index. */
-export function crate(value: unknown, per: Map<TypedArray, number>): Promise<Uint8Array> {
+/** Reads the arrays before it returns: they may be moved on at once. `per`: bytes per corner of those that hold corners; 0 for an index. `steps`: places that may be rounded to so much, and how many numbers make one. */
+export function crate(value: unknown, per: Map<TypedArray, number>, steps?: Map<TypedArray, { step: number; size: number }>): Promise<Uint8Array> {
   const parts: Array<Uint8Array | Promise<Uint8Array>> = [];
   const notes: Note[] = [];
   const seen = new Map<object, number>();
@@ -32,8 +32,11 @@ export function crate(value: unknown, per: Map<TypedArray, number>): Promise<Uin
     if (known !== undefined) return { $at: known };
     const a = v as TypedArray, raw = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
     const note: Note = { $: a.constructor.name as Kind, from: 0, bytes: 0, length: a.length };
-    const size = per.get(a);
-    if (raw.length >= SMALL && size === 0 && a.length % 3 === 0) {
+    const size = per.get(a), round = steps?.get(a), short = round && rounded(a, round.step, round.size);
+    if (short) {
+      Object.assign(note, { step: round.step, per: round.size });
+      parts.push(short);
+    } else if (raw.length >= SMALL && size === 0 && a.length % 3 === 0) {
       note.index = true;
       parts.push(MeshoptEncoder.encodeIndexBuffer(raw, a.length, a.BYTES_PER_ELEMENT));
     } else if (raw.length >= SMALL && size && size % 4 === 0 && size <= 256) {
@@ -70,9 +73,10 @@ export async function uncrate<T>(buffer: ArrayBuffer): Promise<T> {
   const length = new DataView(buffer).getUint32(0, true), start = (8 + length + 7) & ~7;
   const [notes, text] = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 8, length))) as [Note[], string];
   const arrays = await Promise.all(
-    notes.map(async ({ $, from, bytes, length: n, per, index, zip }) => {
+    notes.map(async ({ $, from, bytes, length: n, per, index, zip, step }) => {
       const raw = new Uint8Array(buffer, start + from, bytes), Of = KINDS[$];
       if (zip) return new Of((await through(raw, new DecompressionStream('deflate-raw'))).buffer as ArrayBuffer);
+      if (step) return unrounded(raw, n, step, per!);
       const out = new Of(n), into = new Uint8Array(out.buffer);
       if (index) MeshoptDecoder.decodeIndexBuffer(into, n, Of.BYTES_PER_ELEMENT, raw);
       else if (per) MeshoptDecoder.decodeVertexBuffer(into, into.length / per, per, raw);
@@ -85,4 +89,59 @@ export async function uncrate<T>(buffer: ArrayBuffer): Promise<T> {
 
 async function through(raw: Uint8Array, way: CompressionStream | DecompressionStream): Promise<Uint8Array> {
   return new Uint8Array(await new Response(new Blob([raw as BlobPart]).stream().pipeThrough(way as unknown as ReadableWritablePair<Uint8Array, Uint8Array>)).arrayBuffer());
+}
+
+/**
+ * Places as whole steps, each of them once, and for every corner which one it has: a wall's corner belongs to several faces. Numbers go as the difference
+ * to the one before, first all their low bytes, then the next ones: made to be zipped. Null if the numbers are too large for that.
+ */
+function rounded(a: TypedArray, step: number, size: number): Uint8Array | null {
+  const count = a.length / size, seen = new Map<string, number>(), places: number[] = [], which = new Uint32Array(count);
+  let next = 0;
+  for (let i = 0; i < count; i++) {
+    let key = '';
+    for (let k = 0; k < size; k++) {
+      const v = Math.round(a[i * size + k] / step);
+      // also what is no number
+      if (!(Math.abs(v) < 1 << 21)) return null;
+      key += `${v} `;
+    }
+    let at = seen.get(key);
+    if (at === undefined) {
+      seen.set(key, (at = next++));
+      for (let k = 0; k < size; k++) places.push(Math.round(a[i * size + k] / step));
+      which[i] = 0;
+    } else which[i] = next - at;
+  }
+  const out = new Uint8Array(4 + 3 * count + 3 * size * next);
+  new DataView(out.buffer).setUint32(0, next, true);
+  const put = (from: number, n: number, i: number, v: number) => {
+    out[from + i] = v;
+    out[from + n + i] = v >>> 8;
+    out[from + 2 * n + i] = v >>> 16;
+  };
+  for (let i = 0; i < count; i++) put(4, count, i, which[i]);
+  for (let k = 0; k < size; k++)
+    for (let i = 0, last = 0; i < next; i++) {
+      const v = places[i * size + k], d = v - last;
+      put(4 + 3 * count + 3 * next * k, next, i, (d << 1) ^ (d >> 31));
+      last = v;
+    }
+  return out;
+}
+function unrounded(raw: Uint8Array, length: number, step: number, size: number): Float32Array {
+  const count = length / size, own = new DataView(raw.buffer, raw.byteOffset).getUint32(0, true), places = new Float32Array(own * size), out = new Float32Array(length);
+  for (let k = 0; k < size; k++) {
+    const from = 4 + 3 * count + 3 * own * k;
+    for (let i = 0, last = 0; i < own; i++) {
+      const d = raw[from + i] | (raw[from + own + i] << 8) | (raw[from + 2 * own + i] << 16);
+      last += (d >>> 1) ^ -(d & 1);
+      places[i * size + k] = last * step;
+    }
+  }
+  for (let i = 0, next = 0; i < count; i++) {
+    const back = raw[4 + i] | (raw[4 + count + i] << 8) | (raw[4 + 2 * count + i] << 16), at = (back ? next - back : next++) * size;
+    for (let k = 0; k < size; k++) out[i * size + k] = places[at + k];
+  }
+  return out;
 }

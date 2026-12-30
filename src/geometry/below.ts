@@ -103,7 +103,19 @@ async function read(): Promise<void> {
 /** Where models have ground of their own in the place of the street: boxes to look through. */
 export const pits = (): Array<Place['box']> => (places ?? []).flatMap((p) => p.pits ?? []);
 
-const near = (x: number, z: number): Place[] => (places ?? []).filter(({ box: [x0, z0, x1, z1] }) => x > x0 && x < x1 && z > z0 && z < z1);
+/** the places that reach into each square of TILE metres, made as they are asked for */
+const TILE = 16, tiles = new Map<number, Place[]>();
+const nowhere: Place[] = [];
+const near = (x: number, z: number): Place[] => {
+  if (!places) return nowhere;
+  const i = Math.floor(x / TILE), k = Math.floor(z / TILE), key = i * 4096 + k;
+  let here = tiles.get(key);
+  if (!here) {
+    here = places.filter(({ box: [x0, z0, x1, z1] }) => (i + 1) * TILE >= x0 && i * TILE <= x1 && (k + 1) * TILE >= z0 && k * TILE <= z1);
+    tiles.set(key, here.length ? here : nowhere);
+  }
+  return here.length ? here.filter(({ box: [x0, z0, x1, z1] }) => x > x0 && x < x1 && z > z0 && z < z1) : nowhere;
+};
 const NO_WAY = new Set(['water', 'wall']);
 
 /** Surface of these models at a place, the highest that somebody with the feet at `from` can step on; null outside. */

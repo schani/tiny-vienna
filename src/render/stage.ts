@@ -108,7 +108,6 @@ const ALL: Area = () => true;
 
 export class Stage {
   private readonly detail;
-  private readonly courier: Courier;
   private readonly grove;
   /** two take turns close up, so that one can be redrawn while the other is in use; the third covers the whole map */
   private readonly suns: Sun[];
@@ -179,13 +178,13 @@ export class Stage {
     /** `fine`: the cathedral is drawn by its finer shapes */
     private readonly settle: (view: CameraState, fine?: boolean) => void,
     private readonly cutaway: Pick<Cutaway, 'hold' | 'show'>,
-    shaper: Shaper
+    shaper: Shaper,
+    private readonly courier: Courier
   ) {
     this.rooms = new RoomView(renderer);
     const small = Math.min(window.innerWidth, window.innerHeight) < 600;
     this.detail = createDetail(parts.still, coarseness(), shaper);
     this.grove = createGrove(parts.grove);
-    this.courier = new Courier(renderer);
     const size = small ? 2048 : 4096;
     const newSun = (light: THREE.DirectionalLight): Sun => {
       light.castShadow = true;
@@ -763,13 +762,20 @@ export class Stage {
     }
     shadow.map = map;
     casters.children = meshes;
+    // Three leaves out what faces the sun: of a house only its shady walls cast a shadow, and what lies closely behind such a wall, a ledge or a joint, gets
+    // stripes of sun. Close by all sides are drawn; over the whole city a dot of the map is too wide for that, and every slope would shade itself.
+    const close = shadow.camera.right - shadow.camera.left < WHOLE;
     // three draws shadows only while it draws a scene
     casting.onAfterRender = () => {
-      const { clear } = renderer;
+      const { clear, renderBufferDirect } = renderer;
       if (!first) renderer.clear = () => {};
+      if (close) renderer.renderBufferDirect = (camera, scene, geometry, material, ...rest) => {
+        if (material.side === THREE.BackSide) material.side = THREE.DoubleSide;
+        renderBufferDirect(camera, scene, geometry, material, ...rest);
+      };
       renderer.shadowMap.needsUpdate = true;
       (renderer.shadowMap as unknown as { render: (l: THREE.Light[], s: THREE.Object3D, c: THREE.Camera) => void }).render([light], casters as unknown as THREE.Scene, this.coverCamera);
-      renderer.clear = clear;
+      Object.assign(renderer, { clear, renderBufferDirect });
     };
     renderer.render(casting, this.coverCamera);
     casters.children = [];

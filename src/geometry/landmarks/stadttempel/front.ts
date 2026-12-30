@@ -1,5 +1,5 @@
 import type { Pt2 } from '../../../types';
-import { type Mat, Part, type V3, type Win } from '../../heroes/iconicKit';
+import { JOINT, type Mat, Part, type V3, type Win } from '../../heroes/iconicKit';
 import { crest } from '../../heroes/edgeKit';
 import { scroll, volute } from '../../heroes/palaceKit';
 import { leaf, rosette, wreath } from '../../heroes/ringOrnament';
@@ -89,7 +89,7 @@ function courses(p: Part, x0: number, x1: number, y0: number, z: number) {
   const h = 0.302;
   for (let i = 0; S0 - i * h > y0 + 0.08; i++) {
     const [a, b] = [Math.max(y0, S0 - (i + 1) * h + 0.02), S0 - i * h - 0.018];
-    p.box(WHITE, x0, x1, a, b, z, z + 0.032, true, 0.97 + ((i * 5) % 3) * 0.012);
+    p.box(WHITE, x0, x1, a, b, z, z + 0.032, true, 0.97 + ((i * 5) % 3) * 0.012, JOINT);
   }
 }
 

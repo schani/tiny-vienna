@@ -375,7 +375,7 @@ def sprinter():
     b = Body.of(read('SK_Sprinter')); d2 = lambda x: (x.pictures('T_Details2_Sprinter_d', 'T_Details2_Sprinter_orm', np.char.startswith(x.g.astype(str), 'MI_Details2')), x.pictures('T_Details_Sprinter_d', 'T_Details_Sprinter_orm', np.char.startswith(x.g.astype(str), 'MI_Details1')), x.look(np.char.startswith(x.g.astype(str), 'MI_BodyWork'), PAINT))
     d2(b); b = b.take(b.g != 'MI_LicensePlate_Sprinter')
     for n, x in (('SM_Sprinter_DoorL', .956), ('SM_Sprinter_DoorR', -.956)): e = Body.of(read(n)); d2(e); b = b + e.take(np.ones(len(e), bool)).move(x, 1.077, 1.683)
-    m = b.mid; lamps_by_colour(b, (b.g != 'MI_BodyWork_Sprinter') & (np.abs(m[:, 2]) > 2.3))
+    m = b.mid; lamps_by_colour(b, (b.g != 'MI_BodyWork_Sprinter') & (np.abs(m[:, 2]) > 2.3) & (np.abs(m[:, 0]) > .85))  # and not the cardboard in the hold
     p = Body.of(read('SM_Glass_Sprinter_Ext1')); q = p.mid; p.look(np.ones(len(p), bool), GLASS, np.full(3, .62), .02, 0); p.look(q[:, 2] < 1., GLASS, np.full(3, .16), .02, 0); p.look((q[:, 1] < 1.35) & (np.abs(q[:, 2]) > 2.1), COVER, np.ones(3), .02, 0); b = b + p.take(np.ones(len(p), bool))
     l = Body.of(read('SM_Sprinter_Lights')); q = l.mid; l.look(q[:, 2] > 0, HEAD, '#c3c9cf', .1, 1); l.look(q[:, 2] <= 0, TAIL, '#c00c14', .15, 0); l.look((q[:, 2] > 0) & (q[:, 2] < 2.1), BLINK, '#d86a10', .15, 0); return b + l.take(np.ones(len(l), bool))
 

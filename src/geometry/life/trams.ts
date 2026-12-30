@@ -84,6 +84,8 @@ export async function buildTrams(T: TrafficData): Promise<Trams> {
   const wlbIn = T.tramRoutes.find((r) => r.ref === 'WLB' && r.name.endsWith('Wien Oper'));
   const wlbOut = T.tramRoutes.find((r) => r.ref === 'WLB' && r.name.startsWith('WLB: Wien Oper'));
   const wlb = wlbIn && wlbOut ? [{ ref: 'WLB', name: 'WLB', pts: [...wlbIn.pts, ...wlbOut.pts.slice(1)], stops: wlbIn.stops.slice(0, 1) }] : [];
+  /** x0, x1, z0, z1 of each street */
+  const extents = Float64Array.from(road.streets.flatMap(({ a, b }) => [Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1])]));
   const lineOf = (r: { ref: string; name: string; pts: Pt2[]; stops: number[] }) => {
     const n = r.pts.length;
     const out = (a: Pt2, b: Pt2): Pt2 => {
@@ -96,8 +98,9 @@ export async function buildTrams(T: TrafficData): Promise<Trams> {
     for (let k = 0; k + 1 < pts.length; k++) {
       const [ax, az] = pts[k], dx = pts[k + 1][0] - ax, dz = pts[k + 1][1] - az, l = Math.hypot(dx, dz) || 1;
       const [x0, x1, z0, z1] = [Math.min(ax, ax + dx), Math.max(ax, ax + dx), Math.min(az, az + dz), Math.max(az, az + dz)];
-      for (const { a, b, lights } of road.streets) {
-        if ((a[0] < x0 && b[0] < x0) || (a[0] > x1 && b[0] > x1) || (a[1] < z0 && b[1] < z0) || (a[1] > z1 && b[1] > z1)) continue;
+      for (let s = 0; s < road.streets.length; s++) {
+        if (extents[s * 4 + 1] < x0 || extents[s * 4] > x1 || extents[s * 4 + 3] < z0 || extents[s * 4 + 2] > z1) continue;
+        const { a, b, lights } = road.streets[s];
         const ux = b[0] - a[0], uz = b[1] - a[1], det = dx * uz - dz * ux;
         const t = ((a[0] - ax) * uz - (a[1] - az) * ux) / det, u = ((a[0] - ax) * dz - (a[1] - az) * dx) / det;
         if (t < 0 || t > 1 || u < 0 || u > 1) continue;

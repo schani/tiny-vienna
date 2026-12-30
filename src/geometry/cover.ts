@@ -2,42 +2,16 @@ import * as THREE from 'three';
 import { breath, due } from '../render/breath';
 import { note } from '../render/recipes';
 import { G } from '../render/shading';
+import { COARSE, Ground, kindOf, pack, read, ROW, TILE, type Box, type Cover, type Packed } from './coverPack';
+
+export { Ground, type Box, type Cover };
 
 /**
  * What the roofs are covered with, in patches of clean outline: scripts/build_cover.py found them on the orthophoto.
  * The roof materials take their colour from it wherever it knows one.
  */
-export type Box = [x0: number, z0: number, x1: number, z1: number];
-export interface Cover {
-  w: number;
-  h: number;
-  x0: number;
-  z0: number;
-  step: number;
-  /** where a piece cut out of it begins */
-  left: number;
-  top: number;
-  /** sRGB, 3 per entry */
-  palette: Uint8Array;
-  cells: Uint8Array;
-}
 let cover: Cover | null = null;
 
-export enum Ground {
-  Plain,
-  Leaves,
-  Paving,
-}
-/** warm and pale: slabs or boards of a terrace */
-const kindOf = (r: number, g: number, b: number, i: number): Ground => (i === 1 ? Ground.Leaves : r > 112 && r - b > 9 && r - g > 3 && r - g < 21 && r - b < 58 ? Ground.Paving : Ground.Plain);
-
-/** Some servers unpack the file on the way. */
-async function read(packed: ArrayBuffer): Promise<Cover> {
-  const raw = new Uint8Array(packed, 0, 2)[0] === 0x1f ? await new Response(new Response(packed).body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : packed;
-  const head = new DataView(raw);
-  const [w, h] = [head.getUint16(0, true), head.getUint16(2, true)];
-  return { w, h, x0: head.getFloat32(4, true), z0: head.getFloat32(8, true), step: head.getFloat32(12, true), left: 0, top: 0, palette: new Uint8Array(raw, 16, 768), cells: new Uint8Array(raw, 784, w * h) };
-}
 export async function openCover(packed: ArrayBuffer | null): Promise<void> {
   cover = packed && (await read(packed));
 }
@@ -73,118 +47,43 @@ export function coverKind(x: number, z: number): Ground {
   return kindOf(p[i * 3], p[i * 3 + 1], p[i * 3 + 2], i);
 }
 
-/** rows of tiles that go to the graphics card at once */
-const STRIP = 16;
-/** pixels of the patches in one of the soft picture for afar */
-const COARSE = 8;
-
-/** cells along a tile of the picture, and tiles in a row of it */
-const TILE = 16, ROW = 256;
-/** Most of the city is street or one large roof: only tiles with a border in them are kept, and one of each plain kind. `where`: the tiles in their places */
-async function tiled({ w, h, cells }: Cover): Promise<{ tiles: Uint8Array; count: number; where: Uint32Array; across: number; down: number }> {
-  const [across, down] = [Math.ceil(w / TILE), Math.ceil(h / TILE)], where = new Uint32Array(across * down), plain = new Map<number, number>();
-  let tiles = new Uint8Array(TILE * TILE * 4096), count = 0;
-  const add = (): number => {
-    if ((count + 1) * TILE * TILE > tiles.length) {
-      const more = new Uint8Array(tiles.length * 2);
-      more.set(tiles);
-      tiles = more;
-    }
-    return count++;
-  };
-  // the first is empty: whatever lies outside
-  plain.set(0, add());
-  for (let j = 0; j < down; j++) {
-    if (due()) await breath();
-    for (let i = 0; i < across; i++) {
-      const from = j * TILE * w + i * TILE, wide = Math.min(TILE, w - i * TILE), high = Math.min(TILE, h - j * TILE), first = cells[from];
-      let same = wide === TILE && high === TILE;
-      for (let v = 0; same && v < high; v++) for (let u = 0; u < wide; u++) if (cells[from + v * w + u] !== first) { same = false; break; }
-      let n = same ? plain.get(first) : undefined;
-      if (n === undefined) {
-        n = add();
-        for (let v = 0; v < high; v++) tiles.set(cells.subarray(from + v * w, from + v * w + wide), (n * TILE + v) * TILE);
-        if (same) plain.set(first, n);
-      }
-      where[j * across + i] = n;
-    }
-  }
-  return { tiles, count, where, across, down };
-}
+/** Packing takes half a second: a worker does it, or the page if there is none. */
+const packed = (file: Blob): Promise<Packed> =>
+  new Promise<Packed>((done, fail) => {
+    const worker = new Worker(new URL('./cover.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = ({ data }: MessageEvent<Packed | null>) => {
+      worker.terminate();
+      if (data) done(data);
+      else fail(new Error('cover'));
+    };
+    worker.onerror = fail;
+    worker.postMessage(file);
+  }).catch(async () => pack(await read(await file.arrayBuffer())));
 
 /** Hands the patches to the graphics card. */
-export async function showCover(renderer: THREE.WebGLRenderer): Promise<void> {
-  if (!cover) return;
-  const { w, h, palette, cells, x0, z0, step } = cover, { tiles, count, where, across, down } = await tiled(cover);
+export async function showCover(renderer: THREE.WebGLRenderer, file: Blob | null): Promise<void> {
+  if (!file) return;
+  const { box: [x0, z0, step], strips, table, wide, soft, across } = await packed(file), row = ROW * TILE;
   // tens of megabytes in one go would hold up the page
-  const store = new THREE.WebGLRenderTarget(ROW * TILE, Math.ceil(count / ROW) * TILE, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+  const store = new THREE.WebGLRenderTarget(row, strips.reduce((s, p) => s + p.length, 0) / row, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
   renderer.initRenderTarget(store);
   const fine = store.texture;
   const gl = renderer.getContext() as WebGL2RenderingContext, raw = (renderer.properties.get(fine) as { __webglTexture: WebGLTexture }).__webglTexture;
-  for (let n = 0; n < count; n += ROW * STRIP) {
-    const high = Math.min(STRIP, Math.ceil((count - n) / ROW)), row = ROW * TILE, picture = new Uint8Array(row * high * TILE);
-    for (let k = n; k < Math.min(count, n + ROW * high); k++) {
-      const to = (((k - n) / ROW) | 0) * TILE * row + (k % ROW) * TILE;
-      for (let v = 0; v < TILE; v++) picture.set(tiles.subarray((k * TILE + v) * TILE, (k * TILE + v + 1) * TILE), to + v * row);
-    }
+  let from = 0;
+  for (const strip of strips) {
     // not by copyTextureToTexture: it asks the card for its settings and so waits each time until all it was given before is done
     renderer.state.activeTexture(gl.TEXTURE0);
     renderer.state.bindTexture(gl.TEXTURE_2D, raw);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, (n / ROW) * TILE, row, high * TILE, gl.RED, gl.UNSIGNED_BYTE, picture);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, from, row, strip.length / row, gl.RED, gl.UNSIGNED_BYTE, strip);
+    from += strip.length / row;
     if (due()) await breath();
   }
-
-  // the colours in the first row, below them column and row of the tile for each place
-  const wide = Math.max(256, across), table = new Uint16Array(wide * (down + 1) * 4), half = THREE.DataUtils.toHalfFloat;
-  const c = new THREE.Color();
-  for (let i = 0; i < 256; i++) {
-    const [r, g, b] = [palette[i * 3], palette[i * 3 + 1], palette[i * 3 + 2]];
-    c.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
-    table.set([c.r, c.g, c.b, kindOf(r, g, b, i)].map(half), i * 4);
-  }
-  const small = Array.from({ length: Math.max(ROW, Math.ceil(count / ROW)) }, (_, i) => half(i));
-  where.forEach((n, i) => {
-    const o = (((i / across) | 0) + 1) * wide + (i % across);
-    table[o * 4] = small[n % ROW];
-    table[o * 4 + 1] = small[(n / ROW) | 0];
-  });
-  const colors = new THREE.DataTexture(table, wide, down + 1, THREE.RGBAFormat, THREE.HalfFloatType);
+  const colors = new THREE.DataTexture(table, wide, table.length / wide / 4, THREE.RGBAFormat, THREE.HalfFloatType);
   colors.needsUpdate = true;
-
-  const [fw, fh] = [Math.floor(w / COARSE), Math.floor(h / COARSE)];
-  const soft = new Uint8Array(fw * fh * 4);
-  for (let j = 0; j < fh; j++) {
-    if (due()) await breath();
-    for (let i = 0; i < fw; i++) {
-      let r = 0, g = 0, b = 0, n = 0;
-      for (let v = 1; v < COARSE; v += 2)
-        for (let u = 1; u < COARSE; u += 2) {
-          const k = cells[(j * COARSE + v) * w + i * COARSE + u];
-          if (!k) continue;
-          r += palette[k * 3];
-          g += palette[k * 3 + 1];
-          b += palette[k * 3 + 2];
-          n++;
-        }
-      if (n) soft.set([r / n, g / n, b / n, 255], (j * fw + i) * 4);
-    }
-  }
-  // colour runs over the eaves, or streets would darken them in the smaller pictures
-  for (let round = 0; round < 6; round++) {
-    const had = soft.slice();
-    for (let j = 1; j < fh - 1; j++) {
-      if (due()) await breath();
-      for (let i = 1; i < fw - 1; i++) {
-        const o = (j * fw + i) * 4;
-        if (had[o + 3]) continue;
-        for (const q of [o - 4, o + 4, o - fw * 4, o + fw * 4]) if (had[q + 3]) soft.set(had.subarray(q, q + 4), o);
-      }
-    }
-  }
-  const far = new THREE.DataTexture(soft, fw, fh, THREE.RGBAFormat, THREE.UnsignedByteType);
+  const far = new THREE.DataTexture(soft, across, soft.length / across / 4, THREE.RGBAFormat, THREE.UnsignedByteType);
   far.colorSpace = THREE.SRGBColorSpace;
   far.generateMipmaps = true;
   far.minFilter = THREE.LinearMipmapLinearFilter;
