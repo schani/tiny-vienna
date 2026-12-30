@@ -4,6 +4,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 
 | Photograph | By | Licence |
 | --- | --- | --- |
+| [109R09111083 Schwarzenbergplatz.jpg](https://commons.wikimedia.org/wiki/File:109R09111083_Schwarzenbergplatz.jpg) | TARS631 | Attribution |
 | [20260411 Beethovenplatz 2 Vienna.jpg](https://commons.wikimedia.org/wiki/File:20260411_Beethovenplatz_2_Vienna.jpg) | Flocci Nivis | CC BY-SA 4.0 |
 | [Akademisches Gymnasium (10448) stitch IMG 6713 - IMG 6714 fused.jpg](https://commons.wikimedia.org/wiki/File:Akademisches_Gymnasium_(10448)_stitch_IMG_6713_-_IMG_6714_fused.jpg) | Tokfo | CC0 |
 | [Akademisches Gymnasium.jpg](https://commons.wikimedia.org/wiki/File:Akademisches_Gymnasium.jpg) | Vera Le Bail | CC BY-SA 3.0 |
@@ -14,11 +15,14 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Beethovenplatz 41.JPG](https://commons.wikimedia.org/wiki/File:Beethovenplatz_41.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Beethovenplatz 42.JPG](https://commons.wikimedia.org/wiki/File:Beethovenplatz_42.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Beethovenplatz 43.JPG](https://commons.wikimedia.org/wiki/File:Beethovenplatz_43.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Canovagasse 04.JPG](https://commons.wikimedia.org/wiki/File:Canovagasse_04.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Canovagasse7.jpg](https://commons.wikimedia.org/wiki/File:Canovagasse7.jpg) | Clemens | CC BY-SA 3.0 at |
 | [Christinengasse 01.JPG](https://commons.wikimedia.org/wiki/File:Christinengasse_01.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Christinengasse 02.JPG](https://commons.wikimedia.org/wiki/File:Christinengasse_02.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Christinenhof (22603) IMG 6978.jpg](https://commons.wikimedia.org/wiki/File:Christinenhof_(22603)_IMG_6978.jpg) | Tokfo | CC0 |
 | [Christinenhof, Schubertring 01.jpg](https://commons.wikimedia.org/wiki/File:Christinenhof,_Schubertring_01.jpg) | Herzi Pinki | CC BY-SA 4.0 |
 | [Cobdengasse 04.JPG](https://commons.wikimedia.org/wiki/File:Cobdengasse_04.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Ehem. Palais Ofenheim (93006) IMG 6635.jpg](https://commons.wikimedia.org/wiki/File:Ehem._Palais_Ofenheim_(93006)_IMG_6635.jpg) | Tokfo | CC0 |
 | [Falkestr8.jpg](https://commons.wikimedia.org/wiki/File:Falkestr8.jpg) | Clemens | CC BY-SA 3.0 at |
 | [Falkestraße 02.JPG](https://commons.wikimedia.org/wiki/File:Falkestra%C3%9Fe_02.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Gartenbaupromenade 05.JPG](https://commons.wikimedia.org/wiki/File:Gartenbaupromenade_05.JPG) | Buchhändler | CC BY-SA 4.0 |
@@ -38,12 +42,15 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Kärtner Ring 14.jpg](https://commons.wikimedia.org/wiki/File:K%C3%A4rtner_Ring_14.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
 | [Liebenberggasse 7.JPG](https://commons.wikimedia.org/wiki/File:Liebenberggasse_7.JPG) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Liebenberggasse7.jpg](https://commons.wikimedia.org/wiki/File:Liebenberggasse7.jpg) | Clemens | CC BY-SA 3.0 at |
+| [Lothringerstr3.jpg](https://commons.wikimedia.org/wiki/File:Lothringerstr3.jpg) | Maclemo | CC BY-SA 3.0 |
+| [Lothringerstraße 5.jpg](https://commons.wikimedia.org/wiki/File:Lothringerstra%C3%9Fe_5.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Palais Gomperz Sep 2006 005.jpg](https://commons.wikimedia.org/wiki/File:Palais_Gomperz_Sep_2006_005.jpg) | Gryffindor | CC BY 2.5 |
 | [Palais Gutmann-Beethovenpl 3.JPG](https://commons.wikimedia.org/wiki/File:Palais_Gutmann-Beethovenpl_3.JPG) | Erich Schmid | CC BY-SA 3.0 |
 | [Palais Helfert Vienna April 2007 001.jpg](https://commons.wikimedia.org/wiki/File:Palais_Helfert_Vienna_April_2007_001.jpg) | Gryffindor | CC BY-SA 3.0 |
 | [Palais Helfert-Parkring 18.JPG](https://commons.wikimedia.org/wiki/File:Palais_Helfert-Parkring_18.JPG) | Erich Schmid | CC BY-SA 3.0 |
 | [Palais Königswarter Sep 2006 004.jpg](https://commons.wikimedia.org/wiki/File:Palais_K%C3%B6nigswarter_Sep_2006_004.jpg) | Gryffindor | CC BY 2.5 |
 | [Palais Königswarter-Kärntnerring 4.JPG](https://commons.wikimedia.org/wiki/File:Palais_K%C3%B6nigswarter-K%C3%A4rntnerring_4.JPG) | Erich Schmid | CC BY-SA 3.0 |
+| [Palais Wiener von Welten, Schwarzenbergplatz 2, Wien Innere Stadt.jpg](https://commons.wikimedia.org/wiki/File:Palais_Wiener_von_Welten,_Schwarzenbergplatz_2,_Wien_Innere_Stadt.jpg) | Naturpuur | CC BY-SA 4.0 |
 | [Palais Zeppezauer (cropped).jpg](https://commons.wikimedia.org/wiki/File:Palais_Zeppezauer_(cropped).jpg) | János Korom Dr. from Wien, Austria | CC BY-SA 2.0 |
 | [Palaiskoenigswarter.jpg](https://commons.wikimedia.org/wiki/File:Palaiskoenigswarter.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Parkring 18.JPG](https://commons.wikimedia.org/wiki/File:Parkring_18.JPG) | Thomas Ledl | CC BY-SA 3.0 at |
@@ -65,6 +72,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Schubertring7.jpg](https://commons.wikimedia.org/wiki/File:Schubertring7.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Schubertring8.jpg](https://commons.wikimedia.org/wiki/File:Schubertring8.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Schubertring9.jpg](https://commons.wikimedia.org/wiki/File:Schubertring9.jpg) | Maclemo | CC BY-SA 3.0 |
+| [Schwarzenbergplatz 3.jpg](https://commons.wikimedia.org/wiki/File:Schwarzenbergplatz_3.jpg) | Thomas Hofmeister (Invisigoth67) | CC BY-SA 3.0 |
 | [Stubenring14.jpg](https://commons.wikimedia.org/wiki/File:Stubenring14.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Stubenring16.jpg](https://commons.wikimedia.org/wiki/File:Stubenring16.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Stubenring2.JPG](https://commons.wikimedia.org/wiki/File:Stubenring2.JPG) | User:My Friend | CC BY-SA 3.0 |
@@ -74,14 +82,20 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Wien 01 Julius-Raab-Platz a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Julius-Raab-Platz_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Kärntner Ring a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_K%C3%A4rntner_Ring_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Liebenberggasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Liebenberggasse_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Lothringerstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Lothringerstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Lothringerstraße b.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Lothringerstra%C3%9Fe_b.jpg) | Gugerell | CC0 |
+| [Wien 01 Pestalozzigasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Pestalozzigasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Rosenbursenstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Rosenbursenstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Stubenring a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Stubenring_a.jpg) | Gugerell | CC0 |
 | [Wien Innere Stadt Beethovenplatz 4 921.jpg](https://commons.wikimedia.org/wiki/File:Wien_Innere_Stadt_Beethovenplatz_4_921.jpg) | GFreihalter | CC BY-SA 3.0 |
 | [Wien Innere Stadt Beethovenplatz 4 922.jpg](https://commons.wikimedia.org/wiki/File:Wien_Innere_Stadt_Beethovenplatz_4_922.jpg) | GFreihalter | CC BY-SA 3.0 |
+| [Wien Palais Ofenheim.jpg](https://commons.wikimedia.org/wiki/File:Wien_Palais_Ofenheim.jpg) | Invisigoth67 | CC BY-SA 3.0 |
+| [Wien Schwarzenbergplatz 434.jpg](https://commons.wikimedia.org/wiki/File:Wien_Schwarzenbergplatz_434.jpg) | GFreihalter | CC BY-SA 4.0 |
 | [Wien Stubenring 4.JPG](https://commons.wikimedia.org/wiki/File:Wien_Stubenring_4.JPG) | Thomas Ledl | CC BY-SA 3.0 at |
 | [KartaView 19544649](https://kartaview.org/details/51054/353) | contributor of sequence 51054 | CC BY-SA 4.0 |
 | [KartaView 19544712](https://kartaview.org/details/51054/406) | contributor of sequence 51054 | CC BY-SA 4.0 |
+| [KartaView 2479146233](https://kartaview.org/details/10065721/499) | contributor of sequence 10065721 | CC BY-SA 4.0 |
+| [KartaView 335609659](https://kartaview.org/details/1312721/321) | contributor of sequence 1312721 | CC BY-SA 4.0 |
 | [Panoramax 52a8b051-e795-4345-a538-d31e81efedd8](https://api.panoramax.xyz/#focus=pic&pic=52a8b051-e795-4345-a538-d31e81efedd8) | Robot8A | CC BY-SA 4.0 |
 | [Panoramax 86ed7f43-44d4-4e91-89e8-d89febc10763](https://api.panoramax.xyz/#focus=pic&pic=86ed7f43-44d4-4e91-89e8-d89febc10763) | Robot8A | CC BY-SA 4.0 |
 | [Panoramax 886224ab-6bf4-4377-8f91-959a83bd10e1](https://api.panoramax.xyz/#focus=pic&pic=886224ab-6bf4-4377-8f91-959a83bd10e1) | Robot8A | CC BY-SA 4.0 |
