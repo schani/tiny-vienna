@@ -15,7 +15,7 @@ export const shrubCorners = ([x, y, z]: number[], a: number, b: number, d: numbe
 /** wider ones have more and, for their size, smaller leaves */
 const LARGE = 0.62;
 type Size = 'small' | 'large';
-const SHAPES: Record<Size, Array<[sprigs: number, size: number]>> = { small: [[84, 0.42], [26, 0.62], [9, 1]], large: [[230, 0.25], [60, 0.46], [16, 0.8]] };
+const SHAPES: Record<Size, Array<[sprigs: number, size: number]>> = { small: [[150, 0.42], [46, 0.64], [13, 1.05]], large: [[340, 0.3], [105, 0.5], [24, 0.88]] };
 const stock = new Map<Size, THREE.BufferGeometry[]>();
 const shapesOf = (size: Size) => {
   let made = stock.get(size);

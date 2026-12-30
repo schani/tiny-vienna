@@ -31,8 +31,10 @@ const inside = (x: number, z: number, ring: Pt2[]) => {
   return odd;
 };
 
-/** The trees of the city, with those on terraces where they really stand. */
+/** The trees of the city that stand on its ground. */
+export const onGround = (trees: TreeRecord[]): TreeRecord[] => trees.filter((t) => !TERRACES.some((o) => inside(t.x, t.z, o.within)));
+/** All of them, with those on terraces where they really stand. */
 export const onTerraces = (trees: TreeRecord[]): TreeRecord[] => [
-  ...trees.filter((t) => !TERRACES.some((o) => inside(t.x, t.z, o.within))),
+  ...onGround(trees),
   ...TERRACES.flatMap((o) => o.trees.map((t) => ({ ...t, conifer: false, y: o.level }))),
 ];
