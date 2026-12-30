@@ -3,6 +3,7 @@ import earcut from 'earcut';
 import { fitBays, straightRuns } from './bays';
 import { drawFront, frontMeshes } from './fronts/build';
 import { FRONTS } from './fronts';
+import { lanterns, type Lantern } from './fronts/lanterns';
 import type { BuildingRecord, FacadeFeature, FacadeRecord, Pt2 } from '../types';
 import { furnishTerraces } from './terraces';
 import { buildDeckItems, furnishDeck, type DeckItem } from './roofDeck';
@@ -1800,6 +1801,8 @@ export interface BuildingsBuildResult {
   emissiveMaterials: THREE.MeshStandardMaterial[];
   /** lit windows of the fronts built from photographs */
   kitMaterials: THREE.MeshStandardMaterial[];
+  /** those on the fronts, by number of the building */
+  lights: Array<{ index: number; lantern: Lantern }>;
   chimneyTops: Array<{ x: number; y: number; z: number }>;
 }
 
@@ -2549,6 +2552,7 @@ export function buildBuildings(
     ...Object.values(upperMats),
   ];
 
+  const lights = fronts.flatMap(({ part, index }) => lanterns(part).map((lantern) => ({ index, lantern })));
   const { list: drawn, lit: kitMaterials } = frontMeshes(fronts);
   if (drawn.length) group.add(...drawn);
 
@@ -2557,5 +2561,5 @@ export function buildBuildings(
   const stacks = pieces.filter(({ piece }) => piece.kind === PieceKind.Chimney && piece.h > 1.2);
   const chimneyTops = stacks.map(({ piece: c }) => ({ x: c.x, y: c.y + c.h + 0.5, z: c.z }));
 
-  return { group, emissiveMaterials, kitMaterials, chimneyTops };
+  return { group, emissiveMaterials, kitMaterials, chimneyTops, lights };
 }

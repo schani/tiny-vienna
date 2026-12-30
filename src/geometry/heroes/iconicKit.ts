@@ -8,6 +8,7 @@ import { mark } from '../../render/shading';
 import { roomsTexture } from '../facadeSheets';
 import { roomMaterial, roomOf, type DisplayTile } from '../shopRooms';
 import { laidByHand, ROOF_SPAN, seamTexture, tileTexture } from '../roofSheets';
+import { ownGlow } from '../shopfronts';
 
 /**
  * Building parts for the landmarks of the inner streets.
@@ -1074,7 +1075,8 @@ function skin(kind: string): THREE.MeshStandardMaterial {
   else if (kind === 'warm') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, map: (rooms ??= panes()), emissive: new THREE.Color('#ffa440'), emissiveIntensity: 0 });
   // like the shops next door in the evening: the kit's other surfaces shine a tenth less
   else if (kind === 'shop') (m = roomMaterial()).userData.share = 1 / 0.9;
-  else if (kind === 'glow') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.5, emissive: new THREE.Color('#fff0d0'), emissiveIntensity: 0 });
+  // coloured glass gives coloured light; what the pale kind swallows is made up for
+  else if (kind === 'glow') (m = ownGlow(new THREE.MeshStandardMaterial({ ...base, roughness: 0.5, emissive: new THREE.Color('#fff0d0'), emissiveIntensity: 0 }))).userData.share = 1.3;
   else if (kind === 'lamp') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.45, emissive: new THREE.Color('#f3f5ff'), emissiveIntensity: 0 })), 'G_CLEAN');
   else if (kind === 'metal') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.38, metalness: 0.4 });
   else m = new THREE.MeshStandardMaterial({ ...base, roughness: kind === 'marble' ? 0.4 : 0.8, map: TEXTURES[kind]?.[1]() ?? null });
