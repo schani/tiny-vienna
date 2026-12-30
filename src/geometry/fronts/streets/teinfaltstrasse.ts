@@ -1,6 +1,8 @@
 import type { FrontPlan, Pieces } from '../plan';
 import { none, setOf } from './suedwestKit';
+import { T4, tein4 } from './teinfaltstrasseBay';
 import { PAIR, T7, tein7 } from './teinfaltstrasseCorner';
+import { T11, tein11 } from './teinfaltstrasseRound';
 import { T3, T9, tein } from './teinfaltstrassePieces';
 
 /** Teinfaltstraße between Freyung and Burgtheater, read off photographs storey by storey; see ../README.md. */
@@ -43,5 +45,27 @@ const N7: FrontPlan = {
   members: [...set('SevenRose', 0), ...set('SevenCorner', 2), ...set('SevenLong', 3), { is: 'cornice', y: [8.16, 8.76], d: 0.4, under: 'none', line: [0, 1, 3] }, { is: 'belt', y: [17.72, 18.02], d: 0.14 }, { is: 'belt', y: [21.2, 21.52], d: 0.16 }, { is: 'cornice', y: [23.95, 24.9], d: 0.75, under: 'corbels', step: 0.95, roof: 'metal#6d6f70' }],
 };
 
-export const fronts: FrontPlan[] = [N3, N7, N9];
-export const pieces: Pieces = { ...tein, ...tein7 };
+// ---------------------------------------------------------------- no. 11 = Löwelstraße 18, round corner with the dome
+
+const w11 = { ...bare, lines: [0, 2], w: T11.w, sash: [2, 2] as [number, number], face: 'joints' as const, course: 0.45, len: 1.2 };
+const N11: FrontPlan = {
+  house: 'context-1406', photos: ['commons:Teinfaltstrasse 11-Löwelstr.jpg'], shop: -1, open: true, top: 24.9, wall: T11.wall, trim: T11.trim, rough: T11.rough, sashes: T11.sash, clear: 27.2, parts: ['context-1407'],
+  lines: [{ edges: [12], at: share(T11.leftX, T11.left) }, { edges: [13, 14, 15, 16, 17, 18], at: [] }, { edges: [0], at: share(T11.rightX, T11.right) }],
+  rows: [{ ...none, lines: [0, 1, 2] }, { ...w11, y: [7.0, 7.72], at: [], face: 'plain' }, { ...w11, y: [7.72, 10.6], lo: T11.lo[0], hi: T11.hi[0], face: 'rough', course: 0.4, len: 0.72, deep: 0.05 }, { ...w11, y: [10.6, 12.1], at: [], face: 'plain' },
+    { ...w11, y: [12.1, 16.6], lo: T11.lo[1], hi: T11.hi[1] }, { ...w11, y: [16.6, 20.6], lo: T11.lo[2], hi: T11.hi[2] }, { ...w11, y: [20.6, 24.9], lo: T11.lo[3], hi: T11.hi[3] }],
+  members: [...set('ElevenLeft', 0), ...set('ElevenCorner', 1), ...set('ElevenRight', 2), ...([
+    { is: 'belt', y: [5.62, 5.82], d: 0.05 }, { is: 'cornice', y: [6.3, 6.88], d: 0.3, under: 'teeth' }, { is: 'belt', y: [7.52, 7.8], d: 0.2 }, { is: 'cornice', y: [10.55, 11.55], d: 0.54, under: 'corbels', step: 0.43 }, { is: 'belt', y: [16.5, 16.82], d: 0.2 }, { is: 'belt', y: [20.5, 20.82], d: 0.2, teeth: true }, { is: 'cornice', y: [23.35, 24.92], d: 0.95, under: 'corbels', step: 0.68, roof: 'metal#4b4c47' },
+  ] as const).map((v) => ({ ...v, y: [v.y[0], v.y[1]] as [number, number], line: [0, 2] }))],
+};
+
+// ---------------------------------------------------------------- no. 4, round bay with herms
+
+const w4 = { ...bare, w: T4.w, sash: [2, 2] as [number, number] };
+const N4: FrontPlan = {
+  house: 'context-806', photos: ['commons:Teinfaltstrasse 4.jpg'], shop: -1, open: true, top: 26.6, wall: T4.wall, trim: T4.trim, sashes: T4.sash, lines: [{ edges: [1], at: share(T4.axes, T4.length) }],
+  rows: [none, { ...w4, y: [9.4, 13.4], lo: T4.lo[0], hi: T4.hi[0] }, { ...w4, y: [13.4, 14.2], at: [] }, { ...w4, y: [14.2, 18.6], lo: T4.lo[1], hi: T4.hi[1], face: 'joints', course: 0.6, len: 9 }, { ...w4, y: [18.6, 22.9], lo: T4.lo[2], hi: T4.hi[2], face: 'joints', course: 0.6, len: 9 }, { ...w4, y: [22.9, 26.6], lo: T4.lo[3], hi: T4.hi[3] }],
+  members: [...set('Four', 0), { is: 'belt', y: [4.72, 5.12], d: 0.2 }, { is: 'cornice', y: [8.62, 9.4], d: 0.46, under: 'none' }, { is: 'cornice', y: [13.35, 14.2], d: 0.32, under: 'teeth' }, { is: 'belt', y: [22.88, 23.2], d: 0.22 }, { is: 'cornice', y: [25.6, 26.72], d: 0.85, under: 'none', roof: 'metal#6f7376' }],
+};
+
+export const fronts: FrontPlan[] = [N3, N4, N7, N9, N11];
+export const pieces: Pieces = { ...tein, ...tein4, ...tein7, ...tein11 };
