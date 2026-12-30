@@ -326,8 +326,8 @@ export function buildTrees(standing: TreeRecord[], rise: (t: TreeRecord) => numb
     let best = -1, least = Infinity;
     // slim ones are of the kinds that grow so
     const { girth, look } = entryOf(t), broad = kinds[i].grows.some((g) => ['lime', 'maple', 'plane', 'chestnut', 'feather', 'vase'].includes(g));
-    // what stands in a planter has many small shoots
-    const ways = young && kinds[i].grows.includes('young') ? ['small'] : look === 'slim' && r < h * 0.35 ? ['column'] : girth > 0.42 && broad && h > 12 && r > 4 ? ['old'] : r < h * 0.12 && r > 1.4 && kinds[i].grows[0] !== 'clipped' && !kinds[i].grows.includes('column') ? [...kinds[i].grows, 'column'] : kinds[i].grows;
+    // the lowest have small shoots: a taller one pressed down to their height would be a lump of large ones
+    const ways = !young && h < 4.2 && kinds[i].grows.includes('young') ? ['small'] : look === 'slim' && r < h * 0.35 ? ['column'] : girth > 0.42 && broad && h > 12 && r > 4 ? ['old'] : r < h * 0.12 && r > 1.4 && kinds[i].grows[0] !== 'clipped' && !kinds[i].grows.includes('column') ? [...kinds[i].grows, 'column'] : kinds[i].grows;
     for (const k of ways.flatMap((w) => byKind.get(w) ?? [])) {
       const m = models[k], up = Math.log(h / m.h), wide = Math.log(r / m.r);
       const d = Math.abs(up) + Math.abs(wide) + 0.8 * Math.abs(up - wide) + R() * 0.35;
@@ -365,6 +365,8 @@ export function buildTrees(standing: TreeRecord[], rise: (t: TreeRecord) => numb
     if (purple) c.setRGB(0.62, 0.29, 0.6).multiplyScalar(0.9 + 0.2 * luck);
     // and no two trees either: one a little darker, one yellower
     else c.multiply(other.setRGB(0.88 + 0.17 * ((luck * 23) % 1), 1, 1.06 - 0.2 * ((luck * 23) % 1))).multiplyScalar(0.8 + 0.3 * ((luck * 7) % 1));
+    // at the height of the eye the leaves of the lowest are seen in full light, without the shade of a crown
+    if (t.h < 4.2) c.multiply(other.setRGB(0.74, 0.76, 0.84));
     // young leaves are thin and pale
     if (season === 'spring') c.multiply(other.setRGB(1.45, 1.5, 0.95));
     return c;

@@ -37,7 +37,7 @@ export const SPRAYS: Record<string, Spray> = {
   pinus: { ...base, scans: [], span: 0.3, order: 'tuft', twigs: 2, gap: 0.014, blade: [0, 0], stalk: 0, needles: { length: 0.11, many: 9, each: 'tuft' }, green: [62, 78, 48], wood: [104, 82, 64], thick: 0.007 },
   taxus: { ...base, scans: YEW, span: 0.3, twigs: 2, gap: 0.032, blade: [0.1, 0.17], stalk: 0.0, tilt: 0.35, droop: 0.4, fold: 0.1, green: [44, 62, 34], wood: [92, 66, 48] },
   /** needles all along the twigs, as spruces and firs have them; on the tree a spray is drawn half as large again, so that they are two centimetres long there */
-  picea: { ...base, scans: [], span: 0.3, twigs: 13, gap: 0.0032, blade: [0, 0], stalk: 0, needles: { length: 0.0125, many: 4, each: 'comb' }, green: [46, 66, 40], wood: [104, 84, 62], thick: 0.0026 },
+  picea: { ...base, scans: [], span: 0.3, twigs: 8, gap: 0.0032, blade: [0, 0], stalk: 0, needles: { length: 0.014, many: 4, each: 'comb' }, green: [46, 66, 40], wood: [104, 84, 62], thick: 0.0026 },
   /** flowers of cherries, apples and magnolias on twigs without leaves, white: the page gives them their colour */
   bloom: { ...base, scans: [{ file: 'petal', base: [0.5, 0.98], tip: [0.5, 0.03] }], span: 0.3, twigs: 2, gap: 0.0105, blade: [0.011, 0.017], stalk: 0.016, compound: { kind: 'flower', leaflets: 5, rib: 0 }, tilt: 0.9, droop: 0.1, fold: 0.1, green: [232, 228, 226], wood: [84, 64, 56], thick: 0.003 },
   /** the flowers of the horse chestnut, white as well */
@@ -95,7 +95,7 @@ const small: Way = { ...lime, clouds: cloudy(0.34, 0.7, 0.8, 0.85), uneven: 0.26
 const column: Way = { ...lime, clouds: undefined, uneven: 0.12, shape: (t) => Math.min(1, t * 4) ** 0.6 * Math.max(0, 1 - t ** 3) ** 0.7, leader: 0.96, limbs: 46, angle: [20, 9], bend: 0.9, wander: 0.9, reach: 0.9, lobes: 46, lobe: 0.5, gap: 0.33, rise: 0.8, shoot: 0.46, dense: 260, flat: 0.1, hang: 0 };
 const pine: Way = { ...lime, clouds: cloudy(0.3, 0.36, 1), uneven: 0.32, shape: egg(0.55, 1.6, 2.2), leader: 0.88, limbs: 20, angle: [86, 42], bend: 0.25, wander: 1.8, reach: 0.82, lobes: 26, lobe: 0.34, squash: 0.42, gap: 0.3, rise: 0.7, shoot: 0.42, dense: 92, flat: 0, hang: -0.5, leafage: 0.07 };
 const yew: Way = { ...lime, clouds: undefined, shape: egg(0.24, 2.4, 1.35), leader: 0.9, limbs: 34, angle: [72, 26], bend: 0.5, wander: 1.4, reach: 0.72, lobes: 40, lobe: 0.32, gap: 0.27, shoot: 0.4, dense: 230, flat: 0.5, hang: 0.25, leafage: 0.08 };
-const fir: Way = { ...lime, clouds: undefined, uneven: 0.12, shape: cone(0.86, 0.06), leader: 0.99, limbs: 120, angle: [104, 50], bend: 0.35, wander: 0.4, reach: 0.95, lobes: 130, lobe: 0.22, squash: 0.45, gap: 0.25, rise: -0.1, shoot: 0.4, dense: 640, flat: 0.8, hang: 0.4, leafage: 0.045, young: 0.05, inside: 2.5 };
+const fir: Way = { ...lime, clouds: undefined, uneven: 0.12, shape: cone(0.86, 0.06), leader: 0.99, limbs: 120, angle: [104, 50], bend: 0.35, wander: 0.4, reach: 0.95, lobes: 130, lobe: 0.22, squash: 0.45, gap: 0.25, rise: -0.1, shoot: 0.28, dense: 1600, flat: 0.8, hang: 0.55, leafage: 0.02, young: 0.05, inside: 4 };
 
 const of = (kind: string, seed: number, variants: number, way: Way, h: number, r: number, clear: number, girth: number, more: Partial<Way> = {}): Growth => ({ kind, seed, variants, habit: { ...way, h, r, clear, girth, ...more } });
 /** larger ones with larger steps, or they would weigh too much */
