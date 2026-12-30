@@ -12,6 +12,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Kaerntnerring3.jpg](https://commons.wikimedia.org/wiki/File:Kaerntnerring3.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Kaerntnerring6.jpg](https://commons.wikimedia.org/wiki/File:Kaerntnerring6.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Kaerntnerring8.jpg](https://commons.wikimedia.org/wiki/File:Kaerntnerring8.jpg) | Maclemo | CC BY-SA 3.0 |
+| [Kärntner Ring 17 Cafe Schwarzenberg, Schubertring 14 Österreichische Vereinigung für das Gas- und Wasserfach, Wien.JPG](https://commons.wikimedia.org/wiki/File:K%C3%A4rntner_Ring_17_Cafe_Schwarzenberg,_Schubertring_14_%C3%96sterreichische_Vereinigung_f%C3%BCr_das_Gas-_und_Wasserfach,_Wien.JPG) | böhringer friedrich | CC BY-SA 3.0 at |
 | [Kärntnerstr 57.JPG](https://commons.wikimedia.org/wiki/File:K%C3%A4rntnerstr_57.JPG) | Erich Schmid (talk) | CC BY-SA 3.0 at |
 | [Kärtner Ring 14.jpg](https://commons.wikimedia.org/wiki/File:K%C3%A4rtner_Ring_14.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
 | [Palais Gomperz Sep 2006 005.jpg](https://commons.wikimedia.org/wiki/File:Palais_Gomperz_Sep_2006_005.jpg) | Gryffindor | CC BY 2.5 |
@@ -20,6 +21,13 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Palais Zeppezauer (cropped).jpg](https://commons.wikimedia.org/wiki/File:Palais_Zeppezauer_(cropped).jpg) | János Korom Dr. from Wien, Austria | CC BY-SA 2.0 |
 | [Palaiskoenigswarter.jpg](https://commons.wikimedia.org/wiki/File:Palaiskoenigswarter.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Parkring 20.JPG](https://commons.wikimedia.org/wiki/File:Parkring_20.JPG) | Thomas Ledl | CC BY-SA 3.0 at |
+| [Schubertring 4 2.jpg](https://commons.wikimedia.org/wiki/File:Schubertring_4_2.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
+| [Schubertring 4.jpg](https://commons.wikimedia.org/wiki/File:Schubertring_4.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
+| [Schubertring 6.jpg](https://commons.wikimedia.org/wiki/File:Schubertring_6.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
+| [Schubertring14.jpg](https://commons.wikimedia.org/wiki/File:Schubertring14.jpg) | Maclemo | CC BY-SA 3.0 |
+| [Schubertring4.jpg](https://commons.wikimedia.org/wiki/File:Schubertring4.jpg) | Maclemo | CC BY-SA 3.0 |
+| [Schubertring6.jpg](https://commons.wikimedia.org/wiki/File:Schubertring6.jpg) | Maclemo | CC BY-SA 3.0 |
+| [Schubertring8.jpg](https://commons.wikimedia.org/wiki/File:Schubertring8.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Stubenring14.jpg](https://commons.wikimedia.org/wiki/File:Stubenring14.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Stubenring16.jpg](https://commons.wikimedia.org/wiki/File:Stubenring16.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Wien 01 Kärntner Ring a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_K%C3%A4rntner_Ring_a.jpg) | Gugerell | CC0 |

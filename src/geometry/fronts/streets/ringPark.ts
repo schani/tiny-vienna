@@ -85,7 +85,7 @@ export const S2 = house({
   key: 'sr2', house: 'context-248', photos: ['commons:Johannesgasse 18.JPG', 'kartaview:19544712'],
   top: 25.5, foot: 5.25, wall: OCHRE, trim: OCHRE2, rough: OCHRE, base: GREY2, sashes: UMBRA, ground: { course: 0.95, len: 1.6, deep: 0.012, from: 0, to: 4.6, foot: [0.35, 0.05, '#8f8d88'] },
   sides: [
-    end2([4], 4.73, { bays: [{ x: 2.4, w: 2.7, hi: 3.9, lo: 0.05, kind: 'cafe', n: 3, doors: [1], m: OAK }], names: [[1.7, 'KOTOR', 'cafe']], ground: { wall: '#cfccc5' } }),
+    end2([4], 4.73, { bays: [{ x: 2.4, w: 2.7, hi: 3.9, lo: 0.05, kind: 'generic', n: 2, doors: [1], m: OAK }], ground: { wall: '#cfccc5' } }),
     { edges: [5, 6, 7], L: 14.34, x: s2, bays: s2.map((x, i) => ({ x, w: 1.65, hi: 4.35, lo: i === 2 ? 0.05 : 0.2, kind: 'home' as const, n: 1, doors: i === 2 ? [0] : [], m: 'metal#8b8f90' })), names: [[7.9, 'DEISL SAUNA', 'home']], ground: { wall: '#cfccc5' },
       draw: (q, L) => { front2(q, L, s2, false); rail2(q, L); const [a, b] = [s2[1] - 1.2, s2[4] + 0.3]; for (const x of [a + 0.35, (s2[1] + s2[2]) / 2, (s2[2] + s2[3]) / 2, b - 0.35]) stamp(q, 's2 console', x, 8.85, 0, (p) => { bracket(p, OCHRE2, 0, 0, 1.35, 0, 1.0, 0.4); mask(p, OCHRE2, 0, 0.12, 0.3, 0.36); }); q.box(OCHRE2, a, b, 10.22, 10.5, 0, 1.2, true); railing(q, OCHRE2, a + 0.1, b - 0.1, 10.5, 1.12, 0.92); for (let i = 1; i < 4; i++) { const x = a + (i * (b - a)) / 4; q.box(OCHRE2, x - 0.15, x + 0.15, 10.5, 11.44, 0.84, 1.18, true); } } },
     end2([8, 9], 4.48, { bays: [{ x: 2.25, w: 2.5, hi: 3.9, lo: 0.2, kind: 'bank', n: 2, m: 'metal#8b8f90' }] }),
