@@ -11,7 +11,7 @@
       }
       body {
         margin: 0;
-        background: #211913;
+        background: #181714;
         color: #f8f3e9;
         font:
           14px/1.45 system-ui,
@@ -26,7 +26,6 @@
       canvas:active {
         cursor: grabbing;
       }
-      nav,
       aside,
       #walk {
         position: fixed;
@@ -37,21 +36,45 @@
         box-shadow: 0 4px 24px #0003;
       }
       nav {
-        bottom: 20px;
-        left: 50%;
-        transform: translateX(-50%);
+        position: fixed;
+        inset: auto 0 0;
+        height: 60px;
+        justify-content: center;
+        border-top: 1px solid #c0a36a62;
+        background: #181714;
         display: flex;
         align-items: center;
         padding: 6px;
         white-space: nowrap;
         gap: 4px;
       }
+      nav span {
+        position: absolute;
+        left: 20px;
+        color: #dcc8a1;
+        letter-spacing: 0.04em;
+        font:
+          18px Georgia,
+          serif;
+      }
+      nav small {
+        position: absolute;
+        right: 20px;
+        color: #c9bfad;
+        font-size: 12px;
+      }
+      @media (max-width: 930px) {
+        nav span,
+        nav small {
+          display: none;
+        }
+      }
       button {
         background: transparent;
         border: 0;
         color: inherit;
         font: inherit;
-        padding: 9px 14px;
+        padding: 6px 12px;
         cursor: pointer;
         border-radius: 9px;
         touch-action: none;
@@ -125,7 +148,9 @@
   <body>
     <div id="loading">Loading the window…</div>
     <nav aria-label="Window comparison">
-      <button id="new" aria-pressed="true">New</button><button id="old" aria-pressed="false">Old</button><i></i>
+      <span>Demel &nbsp;·&nbsp; Kohlmarkt 14</span
+      ><small>Drag to look &nbsp;·&nbsp; Walk with W A S D or arrows</small
+      ><button id="new" aria-pressed="true">New</button><button id="old" aria-pressed="false">Old</button><i></i>
       <button id="day" aria-pressed="true">Day</button><button id="night" aria-pressed="false">Night</button
       ><i></i>
       <button id="how" aria-pressed="false">How it works</button>
@@ -134,15 +159,17 @@
       <h2>Demel · Kohlmarkt 14</h2>
       <p>Drag to look. Walk with the arrow keys or W A S D.</p>
       <p>
-        The gold line divides the pane into two triangles. Behind it, the shader finds the wall, then checks the
-        counter and window display.
+        Each pane has two triangles. The gold line shows where they meet. All three panes look into the same room.
       </p>
-      <img id="grid" alt="Twenty-five baked views of the display" />
-      <p>Each view has a depth map. White is farther into the display. Black is empty.</p>
+      <img id="grid" alt="Three of the nine views of the sales room" />
+      <p>
+        Three of nine views are shown above. Below are all nine depth maps. Lighter areas are farther away. Black
+        lets the walls show through.
+      </p>
       <img id="depth" alt="The corresponding depth maps" />
       <p>
-        As you move, the shader shifts pixels by their depth and blends nearby views. Old uses the city’s
-        procedural room shader.
+        The shader shifts the furniture by depth and blends adjacent views. The eggs, birds and cakes closest to
+        the glass are meshes. Old uses the city’s procedural room shader.
       </p>
     </aside>
     <div id="walk">
