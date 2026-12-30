@@ -1,6 +1,7 @@
 import type { FrontPlan, Pieces } from '../plan';
 import { F1, F2, F3, F4, F5sides, F6, f5 } from './franziskanerPlatz';
 import { W10, W13, W16, W5, W8 } from './franziskanerWeihburg';
+import { W11, W14, W21, W22, W3, W4, W9 } from './franziskanerWeihburg2';
 import { gather, house } from './viertelKit';
 
 /** The houses round Franziskanerplatz and in Weihburggasse, Ballgasse, Blumenstockgasse and Rauhensteingasse that have no model of their own, read off photographs; see ../README.md. */
@@ -19,5 +20,5 @@ const F5 = house({
   members: [{ is: 'cornice', y: [4.95, 5.3], d: 0.24, under: 'none' }, { is: 'belt', y: [17.55, 17.8], d: 0.18 }, { is: 'cornice', y: [19.4, 20.36], d: 0.6, under: 'none' }],
 });
 
-const all: { fronts: FrontPlan[]; pieces: Pieces } = gather([F1, F2, F3, F4, F5, F6, W5, W8, W10, W13, W16]);
+const all: { fronts: FrontPlan[]; pieces: Pieces } = gather([F1, F2, F3, F4, F5, F6, W5, W8, W10, W13, W16, W3, W4, W9, W11, W14, W21, W22]);
 export const { fronts, pieces } = all;

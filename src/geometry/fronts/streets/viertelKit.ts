@@ -1,8 +1,9 @@
+import type { Pt2 } from '../../../types';
 import type { Part, Mat } from '../../heroes/iconicKit';
 import type { DisplayTile } from '../../shopRooms';
 import type { FrontLine, FrontPlan, Pieces } from '../plan';
 import { from, ground, letters, type Ground, type Hole } from './herrengassePieces';
-import { glazed, slope } from './kaerntnerPieces';
+import { bow, glazed, high, slope } from './kaerntnerPieces';
 
 /** What the houses between Kärntner Straße and the Ring share: a house as one description, storeys as data and the ground floor as a list of openings, in metres from the left end of each side. */
 
@@ -82,3 +83,10 @@ export function pipe(q: Part, x: number, y: number, m: Mat = 'metal#7f8682', z =
   q.limb(m, [x, -0.6, z], [x, y - 0.35, z], 0.055, 0.055, 6); q.box(m, x - 0.13, x + 0.13, y - 0.4, y - 0.12, z - 0.1, z + 0.12); q.detail(0.08, () => { for (let v = 1.2; v < y - 1; v += 2.4) q.box(m, x - 0.08, x + 0.08, v, v + 0.05, 0, z + 0.07); });
 }
 export const shops = (xs: number[], o: Omit<Bay, 'x'>): Bay[] => same<Bay>(xs, o);
+
+/** bay of `n` windows side by side on an arc, over several storeys; returns the points of its foot */
+export function bowed(q: Part, o: { c: number; half: number; r: number; y0: number; y1: number; floors: Pt2[]; wall: Mat; sash: Mat; n?: number; pier?: number; rows?: number }): Pt2[] {
+  const { c, half, r, y0, y1, floors, wall, sash, n = 3, pier = 0.34, rows = 2 } = o, a = (Math.acos(half / r) * 180) / Math.PI, foot = bow(c, -Math.sqrt(r * r - half * half), r, 180 - a, a, n);
+  for (let i = 0; i < n; i++) q.on(foot[i], foot[i + 1], (p, l) => { const wins = floors.map(([lo, hi]) => ({ x: l / 2, w: l - pier, lo, hi })); high(p, wall, 0, l, y0, y1, wins, 0.16); for (const w of wins) { p.pane(w, -0.14, sash, l > 1.4 ? 2 : 1, rows, 0.06); p.box(wall, w.x - w.w / 2 - 0.06, w.x + w.w / 2 + 0.06, w.lo - 0.1, w.lo, 0, 0.09); } });
+  return foot;
+}
