@@ -52,6 +52,7 @@ import { FAR_ZOOM } from './render/detail';
 import { Canvases } from './render/canvases';
 import { coarseness, Shaper } from './render/shapes';
 import type { Area } from './render/detail';
+import { Courier } from './render/courier';
 import { seenFrom, Stage } from './render/stage';
 import { floodlight } from './render/floodlights';
 import type { Mover, TrafficData } from './geometry/life/types';
@@ -99,7 +100,7 @@ async function init() {
   // after an earlier visit the workers find all their work done, and need not read the files
   const again = !!(await fetchKept(`whole ${cell}`));
   const mark = `${cell} ${near ?? ''}`, params = new URLSearchParams(location.search), baking = params.has('bake');
-  if (!again && !baking && !builders.alone) builders.shipment = await Shipment.open(mark, (share) => loading.add(0.1 * share));
+  if (!again && !baking && !builders.alone) builders.receive(await Shipment.open(mark, (share) => loading.add(0.1 * share)));
   builders.tell({ do: 'open', files, around: near, landmarks: REPLACED, fonts: new URL('./fonts/', location.href).href, now: !again && !builders.shipment });
   const read = async <T,>(f: FileName, none: T): Promise<T> => (files[f] ? (JSON.parse(await files[f].text()) as T) : none);
   const data = await read<CityData>('city', null!);
@@ -126,6 +127,9 @@ async function init() {
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   meter(renderer);
+  // what the page has to ask the driver comes before the driver gets work: later each answer would take until that is done
+  renderer.capabilities.getMaxAnisotropy();
+  const courier = new Courier(renderer);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -149,6 +153,7 @@ async function init() {
   scene.add(fill);
   scene.fog = new THREE.FogExp2(0xffffff, 0.0002);
 
+  await courier.ready;
   // the driver compiles the common shader programs while the city is being built
   const samples = new THREE.Scene();
   samples.add(sampleMaterials());
@@ -205,7 +210,7 @@ async function init() {
   // messages only reach a new worker once the page has been idle for a moment
   await new Promise((r) => setTimeout(r));
   if (due()) await breath();
-  const covered = showCover(renderer);
+  const covered = showCover(renderer, files.cover);
   const raisedBuildings = raisedRecords(allBuildings);
 
   // statues on or against a facade go with their building
@@ -366,7 +371,8 @@ async function init() {
       living.settleParked(v.zoom, v.target);
     },
     cutaway,
-    shaper
+    shaper,
+    courier
   ));
 
   const wear = (m: THREE.Mesh) => {

@@ -11,13 +11,16 @@ export interface Manifest { build: string; mark: string; parts: Array<[work: str
 const FOLDER = './parts/';
 /** files on their way at the same time */
 const LANES = 6;
-/** Seconds: what would take longer over a slow line is built here instead, which takes about as long for all of them. The first look at the speed comes after so many: before, the line carries much else. */
-const PATIENCE = 24, LOOK = 5;
+/** Seconds: when so many are left on a slow line, the last parts are built here meanwhile. The first look at the speed comes after so many: before, the line carries much else. */
+const WORTH = 6, LOOK = 4;
 
 export class Shipment {
-  /** all that comes has come */
-  readonly over: Promise<unknown>;
   private readonly files = new Map<string, Promise<Blob | null>>();
+  private readonly queue: Array<{ file: string; bytes: number; done: (b: Blob | null) => void }>;
+  private readonly started = performance.now();
+  private got = 0;
+  /** parts that may be built at once while others come */
+  hands = 0;
 
   /** null if there is none for this version, or this device is shown other shapes */
   static async open(mark: string, more: (share: number) => void): Promise<Shipment | null> {
@@ -32,32 +35,36 @@ export class Shipment {
     }
   }
 
-  private constructor({ parts }: Manifest, more: (share: number) => void) {
-    const queue = parts.map(([work, file, bytes]) => {
+  private constructor({ parts }: Manifest, private readonly more: (share: number) => void) {
+    const all = parts.reduce((s, p) => s + p[2], 0);
+    this.queue = parts.map(([work, file, bytes]) => {
       let done!: (b: Blob | null) => void;
       this.files.set(work, new Promise((go) => (done = go)));
       return { file, bytes, done };
     });
-    const all = parts.reduce((s, p) => s + p[2], 0), started = performance.now();
-    let got = 0;
     const lane = async () => {
-      for (let next = queue.shift(); next; next = queue.shift()) {
+      for (let next = this.queue.shift(); next; next = this.queue.shift()) {
         const { file, bytes, done } = next;
         // what does not come is built like the others
         done(await fetch(FOLDER + file, { priority: 'high' }).then((r) => (r.ok ? r.blob() : null)).catch(() => null));
-        got += bytes;
-        more(bytes / all);
-        const spent = (performance.now() - started) / 1000;
-        if (spent < LOOK) continue;
-        let room = (got / spent) * (PATIENCE - spent);
-        const late = queue.findIndex((p) => (room -= p.bytes) < 0);
-        if (late >= 0) for (const slow of queue.splice(late)) {
-          slow.done(null);
-          more(slow.bytes / all);
-        }
+        this.got += bytes;
+        this.more(bytes / all);
+        this.share(all);
       }
     };
-    this.over = Promise.all(Array.from({ length: LANES }, lane));
+    for (let i = 0; i < LANES; i++) void lane();
+  }
+
+  /** Over a slow line both come towards each other: the first parts from there, the last ones from the workers here. */
+  private share(all: number): void {
+    const spent = (performance.now() - this.started) / 1000;
+    if (spent < LOOK) return;
+    while (this.hands > 0 && (this.queue.reduce((s, p) => s + p.bytes, 0) * spent) / this.got > WORTH) {
+      const last = this.queue.pop()!;
+      this.hands--;
+      last.done(null);
+      this.more(last.bytes / all);
+    }
   }
 
   has(work: Work): boolean {

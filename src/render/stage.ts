@@ -107,7 +107,6 @@ const ALL: Area = () => true;
 
 export class Stage {
   private readonly detail;
-  private readonly courier: Courier;
   private readonly grove;
   /** two take turns close up, so that one can be redrawn while the other is in use; the third covers the whole map */
   private readonly suns: Sun[];
@@ -177,12 +176,12 @@ export class Stage {
     /** `fine`: the cathedral is drawn by its finer shapes */
     private readonly settle: (view: CameraState, fine?: boolean) => void,
     private readonly cutaway: Pick<Cutaway, 'hold' | 'show'>,
-    shaper: Shaper
+    shaper: Shaper,
+    private readonly courier: Courier
   ) {
     const small = Math.min(window.innerWidth, window.innerHeight) < 600;
     this.detail = createDetail(parts.still, coarseness(), shaper);
     this.grove = createGrove(parts.grove);
-    this.courier = new Courier(renderer);
     const size = small ? 2048 : 4096;
     const newSun = (light: THREE.DirectionalLight): Sun => {
       light.castShadow = true;

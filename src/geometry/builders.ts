@@ -77,6 +77,12 @@ export class Builders {
     });
   }
 
+  receive(shipment: Shipment | null): void {
+    this.shipment = shipment;
+    // two are left to unwrap what comes
+    if (shipment) shipment.hands = Math.max(1, this.list.length - 2);
+  }
+
   /** for all of them, before the first job: the files, and what the page has made of them */
   tell(ask: Ask & { do: 'open' | 'site' }): void {
     for (const { worker } of this.list) worker.postMessage(ask);
@@ -93,16 +99,15 @@ export class Builders {
       const come = blob && (await this.ask<Built | null>({ do: 'unwrap', n: this.count++, work, have: [], blob }, order));
       this.coming--;
       if (come) return come;
-      const made = this.make(work, order, false, shipment.over);
+      const made = this.make(work, order, false, Promise.resolve());
       own = made.kept;
-      return made.built;
+      return made.built.finally(() => shipment.hands++);
     });
     return { built, kept: built.then(() => own ?? this.make(work, later, true).kept) };
   }
   private make(work: Work, order: () => number, spare = false, from: Promise<unknown> = this.shipment ? this.free : Promise.resolve()): { built: Promise<Built>; kept: Promise<Kept> } {
     const n = this.count++;
     const kept = new Promise<Kept>((go) => this.kept.set(n, go));
-    // a worker that builds does nothing else for seconds: first all that only has to be unwrapped
     const built = from.then(() => this.ask<Built>({ do: 'build', n, work, have: [], cover: null, spare }, order));
     return { kept, built };
   }
@@ -151,10 +156,14 @@ export class Builders {
     const { waiting, list } = this;
     if (!list.length) return void this.here();
     while (waiting.length) {
-      const free = list.slice(0, this.most).reduce((a, b) => (b.at.size < a.at.size ? b : a));
+      const load = (w: (typeof list)[number]) => w.at.size + (w.owes.size ? 0.5 : 0);
+      const free = list.slice(0, this.most).reduce((a, b) => (load(b) < load(a) ? b : a));
       if (free.at.size > 1) return;
       const orders = waiting.map((j) => j.order());
-      const [job] = waiting.splice(orders.indexOf(Math.min(...orders)), 1);
+      const first = orders.indexOf(Math.min(...orders));
+      // a worker that builds does nothing else for seconds: what only has to be unwrapped goes to another
+      if (waiting[first].ask.do === 'unwrap' && free.owes.size && list.slice(0, this.most).some((w) => !w.owes.size)) return;
+      const [job] = waiting.splice(first, 1);
       const { ask } = job;
       if (ask.do === 'unwrap') ask.have = [...pictures];
       if (ask.do === 'build') {
