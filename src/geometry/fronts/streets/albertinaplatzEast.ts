@@ -161,7 +161,7 @@ export function house1t(p: Part, L: number, ends: number[], mids: number[]): voi
 
 // ---------------------------------------------------------------- the monastery in Gluckgasse 4: grey plaster, windows that are only drawn
 
-const ASH: Mat = '#aaa79f', SAND: Mat = '#b3a88c', FRAME: Mat = '#b4aa90';
+const ASH: Mat = '#aaa79f', SAND: Mat = '#a5a196', FRAME: Mat = '#ada48f';
 function blind4(p: Part, o: Gap, sash = false): void { p.flat(sash ? 'glass#39434a' : '#a09c93', o.x - o.w / 2, o.x + o.w / 2, o.lo, o.hi, -0.16); if (sash) p.pane({ x: o.x, w: o.w, lo: o.lo, hi: o.hi }, -0.15, 'sash#4e3630', 2, 2, 0.06); hem(p, FRAME, o, 0, 0.17, 0.05); p.box(FRAME, o.x - o.w / 2 - 0.17, o.x - o.w / 2, o.lo, o.hi - (o.rise ?? 0), 0, 0.05); p.box(FRAME, o.x + o.w / 2, o.x + o.w / 2 + 0.17, o.lo, o.hi - (o.rise ?? 0), 0, 0.05); p.box('#6b665f', o.x - o.w / 2 - 0.25, o.x + o.w / 2 + 0.25, o.lo - 0.1, o.lo, 0, 0.12, true); }
 /** one of the two blocks: courses below, two storeys above */
 export function block4(p: Part, L: number, xs: number[], open: number[]): void {
