@@ -363,6 +363,14 @@ void main() {
   #include <fog_vertex>
 }`;
 
+/** Snow as it lies on boughs and twigs, thicker than the thin ones are themselves: how much of it is seen where the surface looks up by `up`. Runs after the shared light, whose snow is made for roofs and streets. */
+const SNOW = /* glsl */ `
+float gFlakes( vec3 w, float open, float up, float from, float to ) {
+  float heaps = 0.6 * gNoise( w.xz * 3.1 + w.y ) + 0.4 * gNoise( w.xz * 9.0 - w.y * 2.0 );
+  return gSnow * smoothstep( from, to, up + 0.7 * ( heaps - 0.5 ) ) * smoothstep( 0.02, 0.2, open * 4.0 );
+}
+const vec3 WHITE = vec3( 0.86, 0.9, 0.97 );`;
+
 const LEAF_FRAGMENT = /* glsl */ `
 varying vec2 vSpeed;
 varying vec3 vUvw, vAcross, vAlong, vTint, vFromUp, vFromDown;
@@ -376,6 +384,7 @@ uniform float uBare, uBloom;
 #include <fog_pars_fragment>
 #include <lights_pars_begin>
 #include <lights_lambert_pars_fragment>
+${SNOW}
 #include <shadowmap_pars_fragment>
 #ifdef VEIL
 void main() {
@@ -420,6 +429,12 @@ void main() {
   float specularStrength = 1.0;
   #include <lights_lambert_fragment>
   leaf = diffuseColor.rgb;
+  if ( gSnow > 0.0 ) {
+    // on needles in cushions, on bare twigs all along
+    float lies = gFlakes( gW, gS.y, gN.y * ( 0.55 + 0.45 * vLit.y ), mix( 0.2, - 0.6, wood ), mix( 0.65, 0.15, wood ) );
+    leaf = mix( leaf, WHITE, lies );
+    through *= 1.0 - lies;
+  }
   vec3 toSun = directionalLights[ 0 ].direction;
   float shade = 1.0;
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
@@ -511,7 +526,7 @@ Point point( int i ) {
   return p;
 }
 /** skin: way round, metres along, thickness, metres round; front: how a ribbon that faces the eye bulges towards it */
-struct Bough { vec3 was, p, n, front, foot, own; vec2 bark; vec4 skin; float sky, round_, high, solid; Tree tree; };
+struct Bough { vec3 was, p, n, front, foot, own; vec2 bark; vec4 skin; float sky, round_, high, solid, level, cap; Tree tree; };
 bool bough( out Bough b ) {
   int id;
   vec2 corner;
@@ -549,6 +564,13 @@ bool bough( out Bough b ) {
   b.skin = vec4( 0.0, far, r, a.thick * 6.283 );
   vec3 u = mix( a.side, z.side, s );
   Bent hung = blow( t, a.joint, ( m * vec4( at, 1.0 ) ).xyz, normalize( mat3( m ) * along ), normalize( mat3( m ) * u ) );
+  b.level = smoothstep( 0.03, 0.4, 1.0 - abs( hung.x.y ) );
+  b.cap = 0.0;
+  // so high lies the snow on it
+  float heap = 0.0;
+#ifdef SPEEDS
+  heap = gSnow * b.level * mix( 0.007, 0.03, smoothstep( 0.0, 0.05, r ) );
+#endif
 #ifdef SPEEDS
   b.was = vec3( 0.0 );
   if ( t.slot >= 0 && projectionMatrix[ 2 ][ 3 ] != 0.0 && distance( hung.p, cameraPosition ) < ${BLURRED.toFixed(1)} ) {
@@ -570,6 +592,11 @@ bool bough( out Bough b ) {
     float wide = max( true_, 0.5 / denseAt( p ) );
 #endif
     b.p = p + side * x * wide;
+    if ( heap > 0.0 ) {
+      heap *= smoothstep( 0.0, 0.5, abs( side.y ) );
+      if ( side.y * x > 0.0 ) b.p += side * x * heap;
+      b.cap = ( heap + wide * 0.35 * step( 0.001, heap ) ) / ( 2.0 * wide + heap );
+    }
     b.n = side * x;
     b.front = normalize( cross( side, hung.x ) );
     b.front *= sign( dot( b.front, look ) );
@@ -585,6 +612,7 @@ bool bough( out Bough b ) {
   // roots run out from an old trunk like buttresses
   float run = a.trunk ? exp( - max( 0.0, at.y ) / ( 0.03 + a.thick * 0.28 ) ) * smoothstep( 0.05, 0.3, a.thick ) : 0.0;
   b.p = hung.p + n * r * ( t.scale.x + t.scale.z ) * 0.5 * uneven * ( 1.0 + swell * ( 0.3 + 1.2 * pow( lobe, 2.5 ) ) + run * 2.4 * pow( lobe, 7.0 ) * ( 0.6 + 0.4 * sin( q * 2.0 + turn * 3.0 ) ) );
+  b.p.y += heap * smoothstep( 0.1, 0.7, n.y );
   b.n = normalize( n + vec3( 0.0, swell * 0.75, 0.0 ) );
   b.front = vec3( 0.0 );
   b.round_ = 0.0;
@@ -639,7 +667,7 @@ void main() {
   // of the light from the sides a bough gets one half, and more or less as it leans
   vFromUp = mix( down, up, clamp( 0.8 + 0.2 * n.y, 0.0, 1.0 ) ) * mix( 0.26, 1.0, sky );
   vFromDown = mix( down, up, clamp( 0.2 + 0.2 * n.y, 0.0, 1.0 ) ) * mix( 0.6, 1.0, sky );
-  vLit = vec4( mix( sky, 1.0, 0.1 ) * gCloud( place.xz ), sky, 0.0, 0.0 );
+  vLit = vec4( mix( sky, 1.0, 0.1 ) * gCloud( place.xz ), sky, b.level, b.cap );
   #include <fog_vertex>
 }`;
 const WOOD_FRAGMENT = /* glsl */ `
@@ -655,6 +683,7 @@ uniform highp sampler2DArray uBarkLook, uBarkForm;
 #include <fog_pars_fragment>
 #include <lights_pars_begin>
 #include <lights_lambert_pars_fragment>
+${SNOW}
 #include <shadowmap_pars_fragment>
 void main() {
   vec3 uvw = vec3( vSkin.xy, vLayer );
@@ -684,6 +713,13 @@ void main() {
   float specularStrength = 1.0;
   #include <lights_lambert_fragment>
   bark = diffuseColor.rgb;
+  if ( gSnow > 0.0 ) {
+    float heaps = 0.6 * gNoise( gW.xz * 2.3 + gW.y ) + 0.4 * gNoise( gW.xz * 7.0 - gW.y * 2.0 ), open = smoothstep( 0.02, 0.2, gS.y * 4.0 );
+    // on a thin bough a cap along its upper edge, on a stout one what looks up
+    float lies = vLit.w > 0.0 ? smoothstep( - 0.08, 0.08, 0.5 + 0.5 * abs( vRound ) * sign( nW0.y ) - 1.0 + vLit.w * ( 0.5 + heaps ) )
+      : vLit.z * smoothstep( 0.3, 0.55, nW0.y + 0.6 * ( heaps - 0.5 ) );
+    bark = mix( bark, WHITE, gSnow * open * lies );
+  }
   float shade = 1.0;
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
   DirectionalLightShadow q = directionalLightShadows[ 0 ];
@@ -738,7 +774,7 @@ const skin = (name: string, own: Record<string, { value: unknown }>, [live, cast
   if (cut) Object.assign(mat, { depthFunc: THREE.EqualDepth, depthWrite: false });
   mat.uniforms.uList = haze.uniforms.uList = veil.uniforms.uList = cuts.uniforms.uList = live;
   shadow.uniforms.uList = cast;
-  for (const m of new Set([mat, haze, veil, cuts])) mark(m, 'G_CLEAN');
+  for (const m of new Set([mat, haze, veil, cuts])) mark(m, 'G_CLEAN', 'G_NO_SNOW');
   return { mat, haze, shadow, veil, cuts, live, cast };
 };
 /** leaves and bark of all trees */
