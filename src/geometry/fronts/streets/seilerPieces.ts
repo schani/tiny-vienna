@@ -250,3 +250,69 @@ export const W27 = house({
   members: [],
 });
 
+
+// ---------------------------------------------------------------- Schellinggasse 3, corner of Himmelpfortgasse 27: cream, a round corner that goes up through all storeys
+
+const MILK: Mat = '#cbc7ba', MILK2: Mat = '#d1cdc1', X3s = even(1.6, 24.0, 9), X3h = even(1.7, 18.3, 7);
+const tight = (edge: number, L: number, window: boolean): Side => ({ edges: [edge], L, x: window ? [L / 2] : [], rows: Object.fromEntries([1, 2, 3, 4].map((k) => [k, { w: 1.0, head: 'none' as const, posts: undefined }])), bays: window ? [{ x: L / 2, w: L - 0.45, hi: 3.7, lo: 0.6, kind: 'restaurant', n: 1, m: 'metal#2f3330' }] : [], draw: (q) => { for (const y of [9.75, 14.6, 18.9]) ledge(q, MILK2, -0.05, L + 0.05, 0, [[0, y - 0.1], [0.18, y], [0.26, y + 0.2], [0, y + 0.28]]); if (window) q.balustrade(MILK2, 0.1, L - 0.1, 10.05, 0.7, 0.12, 0.22, 0.12); } });
+export const C3 = house({
+  key: 'se03', house: 'context-308', photos: ['commons:Haus-Schellinggasse 3-01.jpg'],
+  top: 24.4, foot: 4.9, wall: MILK, trim: MILK2, rough: MILK, sashes: WHITE, ground: { course: 0.5, len: 60, deep: 0.05, from: 0.8, to: 4.7, foot: [0.75, 0.08, '#a5a195'] },
+  sides: [
+    { edges: [0], L: 25.6, x: X3s, bays: shops(X3s.filter((_, i) => i !== 4), { w: 1.7, hi: 3.7, lo: 0.6, kind: 'bar', n: 1, m: 'metal#3b2c28' }), holes: [gate(X3s[4], 1.8, 3.9)], draw: (q) => { const c = X3s[4]; q.box(MILK2, c - 2.2, c + 2.2, 9.5, 9.8, 0, 1.05, true); q.balustrade(MILK2, c - 2.1, c + 2.1, 9.8, 0.8, 0.9, 0.26, 0.16); for (const s of [-1, 0, 1]) bracket(q, MILK2, c + s * 1.7, 8.5, 9.5, 0, 0.9, 0.34); q.on([X3s[7] + 1.3, 0.2], [X3s[7] + 1.3, 1.0], (p, l) => { p.box('#2d4a3c', 0, l, 5.2, 8.6, -0.06, 0.06, true); for (let k = 0; k < 4; k++) p.arc('#d8d2bf', l / 2, 8.05 - k * 0.8, 0.12, 0.24, 0.06, 0.075, k, k + Math.PI * 1.5, 9); }); } },
+    tight(1, 1.9, true), tight(2, 1.8, true), tight(3, 1.4, false), tight(4, 1.3, false), tight(5, 1.6, true),
+    { edges: [6], L: 19.9, x: X3h, bays: shops([X3h[0], X3h[1], X3h[2], X3h[4], X3h[5], X3h[6]], { w: 1.8, hi: 3.7, lo: 0.6, kind: 'restaurant', n: 1, m: 'metal#5b2a27' }), holes: [gate(X3h[3], 1.8, 3.9)] },
+  ],
+  rows: [
+    { y: [4.9, 9.4], w: 1.2, lo: 5.9, hi: 8.1, face: 'rough', course: 0.5, len: 1.1, deep: 0.04, frame: 0.1, sash: [2, 2] }, { y: [9.4, 14.2], w: 1.22, lo: 10.6, hi: 12.8, frame: 0.16, head: 'gable', frieze: 0.2, rise: 0.36, out: 0.3, apron: 'balusters', sash: [2, 2] },
+    { y: [14.2, 18.6], w: 1.2, lo: 14.95, hi: 17.0, frame: 0.16, head: 'slab', frieze: 0.18, out: 0.26, sash: [2, 2] }, { y: [18.6, 24.4], w: 1.12, lo: 19.4, hi: 21.0, frame: 0.1, posts: 'pilasters', sash: [2, 2] },
+  ],
+  members: [{ is: 'cornice', y: [4.6, 5.05], d: 0.26, under: 'none' }, { is: 'cornice', y: [8.9, 9.5], d: 0.3, under: 'none' }, { is: 'belt', y: [18.4, 18.62], d: 0.12 }, { is: 'cornice', y: [22.6, 24.42], d: 0.9, under: 'corbels', step: 0.7 }],
+});
+
+// ---------------------------------------------------------------- Hegelgasse 5, corner of Himmelpfortgasse 28: sand yellow blocks, tall lit arches, gables on scrolls
+
+const SAND5: Mat = '#c8bea5', SAND5B: Mat = '#cec5ae', X5h = even(1.7, 21.8, 8), X5g = even(1.7, 25.8, 9);
+const side5h = (edge: number, L: number, x: number[], door: number, balcony: boolean): Side => ({
+  edges: [edge], L, x, bays: arcade(x.filter((_, i) => i !== door), { w: 1.75, hi: 4.35, kind: 'fashion', m: 'metal#d3cdbb' }), holes: [gate(x[door], 1.9, 4.35)],
+  draw: (q) => { for (const v of x) { hem(q, SAND5B, { x: v, w: v === x[door] ? 1.9 : 1.75, lo: 0, hi: 4.35, rise: v === x[door] ? 0.95 : 0.875 }, 0.05, 0.34, 0.08); q.box(SAND5B, v - 0.16, v + 0.16, 4.35, 4.85, 0, 0.16); } if (balcony) { const [a, b] = [x[3] - 1.1, x[5] + 1.1]; q.box(SAND5B, a, b, 9.65, 9.95, 0, 1.0, true); rails(q, IRON, a + 0.05, b - 0.05, 9.95, 0.9, 0.95, 0.17, 0.045); for (const v of [x[3], x[4], x[5]]) for (const s of [-1, 1]) bracket(q, SAND5B, v + s * 0.75, 8.7, 9.65, 0, 0.85, 0.3); } },
+});
+export const G5 = house({
+  key: 'se07', house: 'context-342', photos: ['commons:Hegelgasse5.jpg'],
+  top: 25.5, foot: 5.4, wall: SAND5, trim: SAND5B, rough: SAND5, sashes: WHITE, ground: { course: 0.52, len: 1.3, deep: 0.05, from: 0.9, to: 5.2, foot: [0.85, 0.08, '#a79d85'] },
+  sides: [side5h(11, 23.5, X5h, 5, false), side5h(0, 27.5, X5g, 7, true)],
+  rows: [
+    { y: [5.4, 9.8], w: 1.25, lo: 6.3, hi: 8.4, face: 'rough', course: 0.5, len: 1.2, deep: 0.05, frame: 0.08, sash: [2, 2] }, { y: [9.8, 14.8], w: 1.25, lo: 10.95, hi: 13.25, frame: 0.16, head: 'gable', frieze: 0.22, rise: 0.4, out: 0.34, apron: 'balusters', sash: [2, 2] },
+    { y: [14.8, 19.4], w: 1.22, lo: 15.6, hi: 17.7, frame: 0.16, head: 'slab', frieze: 0.24, out: 0.3, sash: [2, 2] }, { y: [19.4, 25.5], w: 1.12, lo: 19.95, hi: 21.6, arch: true, frame: 0.14, sash: [2, 2] },
+  ],
+  members: [{ is: 'cornice', y: [5.1, 5.55], d: 0.28, under: 'none' }, { is: 'cornice', y: [9.2, 9.95], d: 0.36, under: 'teeth' }, { is: 'belt', y: [19.1, 19.4], d: 0.14 }, { is: 'cornice', y: [23.6, 25.52], d: 0.95, under: 'corbels', step: 0.75 }, { is: 'quoins', line: 0, at: [-1, 8], y: [10.0, 23.2], w: 0.85, d: 0.09, h: 0.5 }, { is: 'quoins', line: 1, at: [-1, 9], y: [10.0, 23.2], w: 0.85, d: 0.09, h: 0.5 }],
+});
+
+// ---------------------------------------------------------------- Weihburggasse 30, corner of Hegelgasse 2: dark yellow stone, pilasters between the windows, a round turret on the corner
+
+const UMBRA: Mat = '#b3a27f', UMBRA2: Mat = '#bbab89', X30h = even(1.7, 27.2, 9), X30w = even(3.2, 19.6, 6);
+const side30 = (edges: number[], L: number, x: number[], door: number): Side => ({
+  edges, L, x, holes: [gate(x[door], 1.9, 4.5), ...same<Hole>(x.filter((_, i) => i !== door), { w: 1.3, lo: 1.9, hi: 4.1, as: 'sash', m: WHITE, ring: 0.12, sill: true, wedge: 0 }), ...same<Hole>(x.filter((_, i) => i !== door), { w: 1.2, lo: 0.3, hi: 1.15, as: 'slot' })],
+  draw: (q) => { const c = x[door]; for (const s of [-1, 1]) { q.box(UMBRA2, c + s * 1.5 - 0.36, c + s * 1.5 + 0.36, -0.5, 1.2, 0, 0.95); q.column(UMBRA2, c + s * 1.5, 0.56, 1.2, 5.0, 0.26, 12); } q.box(UMBRA2, c - 2.1, c + 2.1, 5.0, 5.4, 0, 1.0, true); q.balustrade(UMBRA2, c - 2.0, c + 2.0, 5.4, 0.8, 0.85, 0.26, 0.16); },
+});
+export const W30 = house({
+  key: 'se30', house: 'context-305', photos: ['commons:Weihburggasse 30-IMG 1956a.jpg', 'commons:Haus-Weihburggasse 30-01.jpg'],
+  top: 24.7, foot: 5.2, wall: UMBRA, trim: UMBRA2, rough: UMBRA, sashes: WHITE, ground: { course: 0.52, len: 1.2, deep: 0.06, from: 1.55, to: 5.0, foot: [1.5, 0.1, '#9a8b6d'] },
+  sides: [
+    side30([4, 5, 6], 29.1, X30h, 1),
+    {
+      edges: [7, 8], L: 1.4, x: [],
+      draw: (q, L) => {
+        // turret of three quarters of a circle on brackets, a window to each side in every storey
+        const c = L / 2, r = 1.75, f = Array.from({ length: 11 }, (_, i): Pt2 => { const a = Math.PI * (1.18 - (i * 1.36) / 10); return [c + Math.cos(a) * r, 0.35 + Math.sin(a) * r]; }); for (let i = 0; i < 10; i++) q.on(f[i], f[i + 1], (p, l) => { p.flat(UMBRA, 0, l, 5.6, 25.6, 0); if (i % 3 === 1 || i === 5) for (const [lo, hi] of [[6.2, 8.3], [10.8, 13.1], [15.4, 17.4], [19.8, 21.4]]) { p.pane({ x: l / 2, w: l - 0.06, lo, hi }, 0.03, WHITE, 1, 2, 0.05); p.box(UMBRA2, 0, l, hi, hi + 0.18, 0, 0.09); p.box(UMBRA2, 0, l, lo - 0.14, lo, 0, 0.1); } });
+        q.run(f, [[-1.5, 4.3], [-0.9, 4.5], [-0.35, 5.0], [0.05, 5.5], [0.12, 5.6], [0, 5.75]], UMBRA2); for (const y of [9.6, 14.5, 18.9]) q.run(f, [[0, y - 0.1], [0.2, y], [0.3, y + 0.22], [0, y + 0.3]], UMBRA2); q.run(f, [[0, 23.6], [0.2, 23.8], [0.6, 24.6], [0.7, 24.9], [0.1, 25.0], [0.1, 25.7], [0.3, 25.85], [-1.6, 25.9]], UMBRA2);
+      },
+    },
+    side30([9, 10, 11, 12, 13, 14, 15], 21.2, X30w, 4),
+  ],
+  rows: [
+    { y: [5.2, 9.4], w: 1.25, lo: 6.2, hi: 8.3, face: 'bands', course: 0.5, deep: 0.05, frame: 0.12, sash: [2, 2] }, { y: [9.4, 14.3], w: 1.3, lo: 10.7, hi: 13.0, frame: 0.12, posts: 'pilasters', head: 'gable', frieze: 0.24, rise: 0.38, out: 0.34, apron: 'balusters', sash: [2, 2] },
+    { y: [14.3, 18.8], w: 1.25, lo: 15.3, hi: 17.4, frame: 0.12, posts: 'pilasters', head: 'slab', frieze: 0.22, out: 0.3, sash: [2, 2] }, { y: [18.8, 24.7], w: 1.15, lo: 19.7, hi: 21.3, frame: 0.14, posts: 'pilasters', sash: [2, 2] },
+  ],
+  members: [{ is: 'cornice', y: [4.95, 5.4], d: 0.3, under: 'none' }, { is: 'cornice', y: [9.0, 9.7], d: 0.36, under: 'teeth' }, { is: 'belt', y: [18.6, 18.85], d: 0.16 }, { is: 'cornice', y: [22.6, 24.72], d: 1.05, under: 'corbels', step: 0.7 }],
+});

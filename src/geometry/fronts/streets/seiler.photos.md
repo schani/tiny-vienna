@@ -6,7 +6,10 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | --- | --- | --- |
 | [Abensperg-Traun Weihburgg 26.JPG](https://commons.wikimedia.org/wiki/File:Abensperg-Traun_Weihburgg_26.JPG) | Erich Schmid | CC BY-SA 3.0 |
 | [Haus-Johannesgasse 14-01.jpg](https://commons.wikimedia.org/wiki/File:Haus-Johannesgasse_14-01.jpg) | Priwo | Public domain |
+| [Haus-Schellinggasse 3-01.jpg](https://commons.wikimedia.org/wiki/File:Haus-Schellinggasse_3-01.jpg) | Priwo | Public domain |
 | [Haus-Schellinggasse 5-01.jpg](https://commons.wikimedia.org/wiki/File:Haus-Schellinggasse_5-01.jpg) | Priwo | Public domain |
+| [Haus-Weihburggasse 30-01.jpg](https://commons.wikimedia.org/wiki/File:Haus-Weihburggasse_30-01.jpg) | Priwo | Public domain |
+| [Hegelgasse5.jpg](https://commons.wikimedia.org/wiki/File:Hegelgasse5.jpg) | Clemens | CC BY-SA 3.0 at |
 | [Hegelgasse8.jpg](https://commons.wikimedia.org/wiki/File:Hegelgasse8.jpg) | Clemens | CC BY-SA 3.0 at |
 | [Johannesgasse 14 Ansicht 2.jpg](https://commons.wikimedia.org/wiki/File:Johannesgasse_14_Ansicht_2.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Johannesgasse 14.jpg](https://commons.wikimedia.org/wiki/File:Johannesgasse_14.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
@@ -19,4 +22,5 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Seilerstätte 20-18.jpg](https://commons.wikimedia.org/wiki/File:Seilerst%C3%A4tte_20-18.jpg) | Erich Schmid | CC BY-SA 3.0 |
 | [Seilerstätte 24.jpg](https://commons.wikimedia.org/wiki/File:Seilerst%C3%A4tte_24.jpg) | Erich Schmid | CC BY-SA 3.0 |
 | [Weihburggasse 27.jpg](https://commons.wikimedia.org/wiki/File:Weihburggasse_27.jpg) | Joh. Springers Erben | CC BY-SA 4.0 |
+| [Weihburggasse 30-IMG 1956a.jpg](https://commons.wikimedia.org/wiki/File:Weihburggasse_30-IMG_1956a.jpg) | PictureObelix (talk) | CC BY 3.0 |
 | [Wien 01 Weihburggasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Weihburggasse_a.jpg) | Gugerell | CC0 |

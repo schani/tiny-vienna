@@ -1,8 +1,8 @@
 import type { Pt2 } from '../../../types';
-import type { Part, Mat } from '../../heroes/iconicKit';
+import { Part, type Mat } from '../../heroes/iconicKit';
 import type { DisplayTile } from '../../shopRooms';
 import type { FrontLine, FrontPlan, Pieces } from '../plan';
-import { from, ground, letters, type Ground, type Hole } from './herrengassePieces';
+import { ground, letters, type Ground, type Hole } from './herrengassePieces';
 import { bow, glazed, high, slope } from './kaerntnerPieces';
 
 /** What the houses between Kärntner Straße and the Ring share: a house as one description, storeys as data and the ground floor as a list of openings, in metres from the left end of each side. */
@@ -66,8 +66,9 @@ export interface House extends Omit<FrontPlan, 'lines' | 'shop' | 'open' | 'bare
 export function house(h: House): { front: FrontPlan; pieces: Pieces } {
   const { key, foot, ground: all = {}, sides, ...plan } = h, pieces: Pieces = {}, members = [...plan.members];
   sides.forEach(({ L, holes = [], bays = [], ground: own = {}, rise = [], draw }, i) => {
-    const name = `${key}${i}`; members.push({ is: 'piece', name, line: i, at: -1, y: 0 });
-    pieces[name] = from((q) => { ground(q, { length: L, top: foot, wall: plan.base ?? plan.wall, trim: plan.trim, course: 0, ...all, ...own, holes: [...holes, ...bays.map(gap)] }); for (const b of bays) bay(q, b); for (const [a, ya, b, yb] of rise) q.quad(plan.wall, [a, plan.top - 0.4, -0.01], [b, plan.top - 0.4, -0.01], [b, Math.max(yb, plan.top - 0.4), -0.01], [a, Math.max(ya, plan.top - 0.4), -0.01]); draw?.(q, L); });
+    const name = `${key}${i}`; members.push({ is: 'piece', name, line: i, at: Math.max(1, sides[i].x.length), y: 0 });
+    // stands at the right end, where the true length can be read: lengths written down are rounded, and a corner must not gape
+    pieces[name] = (p, { x0: long }) => { const q = new Part(); ground(q, { length: L, top: foot, wall: plan.base ?? plan.wall, trim: plan.trim, course: 0, ...all, ...own, holes: [...holes, ...bays.map(gap)] }); for (const b of bays) bay(q, b); for (const [a, ya, b, yb] of rise) q.quad(plan.wall, [a, plan.top - 0.4, -0.01], [b, plan.top - 0.4, -0.01], [b, Math.max(yb, plan.top - 0.4), -0.01], [a, Math.max(ya, plan.top - 0.4), -0.01]); draw?.(q, L); if (long > 0) for (let k = 0; k < q.pos.length; k += 3) q.pos[k] *= long / L; p.add(q, 0, 0, 0); };
   });
   const lines = sides.map(({ L, x, holes: _h, bays: _b, ground: _g, rise: _r, draw: _d, ...line }): FrontLine => ({ ...line, at: x.map((v) => v / L) }));
   return { front: { ...plan, shop: -1, open: true, bare: sides.flatMap((s) => s.edges), lines, rows: [{ y: [-1, -0.9], at: [] }, ...plan.rows.map((r, i) => (i || foot < 0 ? r : { ...r, y: [foot, r.y[1]] as [number, number] }))], members }, pieces };
