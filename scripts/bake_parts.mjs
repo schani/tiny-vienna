@@ -95,7 +95,8 @@ try {
   const order = [...queue];
   const lane = async () => {
     for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
-      const left = await run(`__bake.make(${JSON.stringify(id)})`);
+      const from = Date.now(), left = await run(`__bake.make(${JSON.stringify(id)})`);
+      const took = (Date.now() - from) / 1000;
       if (left.length) throw new Error(`the storage is full: ${left.length} pieces of ${id}`);
       const crates = [[id, await read(id, true)]];
       for (const name of new Set(picturesOf(crates[0][1]))) crates.push([name, await read(name)]);
@@ -104,9 +105,9 @@ try {
       const raw = Buffer.concat([length, head, ...crates.map(([, b]) => b)]), packed = deflateRawSync(raw, { level: 9 });
       const file = `${createHash('sha1').update(packed).digest('hex').slice(0, 12)}.bin`;
       await writeFile(join(dist, 'parts', file), packed);
-      done.set(id, [id, file, packed.length]);
+      done.set(id, [id, file, packed.length, +took.toFixed(2)]);
       if (process.env.RAW) await writeFile(join(process.env.RAW, `${id.replaceAll('/', '_')}.raw`), raw);
-      console.log(`${since()}: ${id}  ${(raw.length / 1e6).toFixed(1)} MB, packed ${(packed.length / 1e6).toFixed(1)}`);
+      console.log(`${since()}: ${id}  ${(raw.length / 1e6).toFixed(1)} MB, packed ${(packed.length / 1e6).toFixed(1)}, built in ${took.toFixed(1)} s`);
     }
   };
   await Promise.all(Array.from({ length: AT_ONCE }, lane));

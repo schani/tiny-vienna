@@ -47,8 +47,8 @@ export function coverKind(x: number, z: number): Ground {
   return kindOf(p[i * 3], p[i * 3 + 1], p[i * 3 + 2], i);
 }
 
-/** Packing takes half a second: a worker does it, or the page if there is none. */
-const packed = (file: Blob): Promise<Packed> =>
+/** Packing takes half a second: a worker does it, or the page if there is none. To be asked for before the line is full of other things. */
+export const packCover = (file: Blob): Promise<Packed> =>
   new Promise<Packed>((done, fail) => {
     const worker = new Worker(new URL('./cover.worker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data }: MessageEvent<Packed | null>) => {
@@ -61,9 +61,9 @@ const packed = (file: Blob): Promise<Packed> =>
   }).catch(async () => pack(await read(await file.arrayBuffer())));
 
 /** Hands the patches to the graphics card. */
-export async function showCover(renderer: THREE.WebGLRenderer, file: Blob | null): Promise<void> {
-  if (!file) return;
-  const { box: [x0, z0, step], strips, table, wide, soft, across } = await packed(file), row = ROW * TILE;
+export async function showCover(renderer: THREE.WebGLRenderer, packed: Promise<Packed> | null): Promise<void> {
+  if (!packed) return;
+  const { box: [x0, z0, step], strips, table, wide, soft, across } = await packed, row = ROW * TILE;
   // tens of megabytes in one go would hold up the page
   const store = new THREE.WebGLRenderTarget(row, strips.reduce((s, p) => s + p.length, 0) / row, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
   renderer.initRenderTarget(store);

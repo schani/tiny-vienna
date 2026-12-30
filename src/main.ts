@@ -4,7 +4,7 @@ import { G } from './render/shading';
 import './style.css';
 import type { BuildingRecord, CityData, FacadeRecord, LandmarkRecord, Mood } from './types';
 import { IsometricCameraController } from './camera';
-import { openCover, showCover } from './geometry/cover';
+import { openCover, packCover, showCover } from './geometry/cover';
 import { ROAD, TRACK } from './geometry/life/grid';
 import { Minimap } from './minimap';
 import { meter } from './render/meter';
@@ -28,7 +28,7 @@ import { setLifeView } from './geometry/life/kit';
 import { peopleFrom } from './geometry/life/bodyMesh';
 import { rideView } from './geometry/life/ride';
 import { dressShopFolk } from './geometry/shopFolk';
-import { dressCitizens, loadCitizens } from './geometry/life/citizens';
+import { dressCitizens, loadCitizens, shapeCitizens } from './geometry/life/citizens';
 import { loadDogs } from './geometry/life/dogs';
 import { buildLivingCity, type FollowMode } from './geometry/living';
 import { buildTrees } from './geometry/trees';
@@ -93,6 +93,7 @@ async function init() {
     loading.add(0.01);
     return [k, file];
   }))) as Files;
+  const patches = files.cover && packCover(files.cover);
   // for checks on small machines: only the houses within so many metres of the view, ?x=…&z=…&around=200
   const around = ['x', 'z', 'around'].map((k) => Number(new URLSearchParams(location.search).get(k)));
   const near = around[2] ? around : null;
@@ -127,11 +128,11 @@ async function init() {
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   meter(renderer);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   // what the page has to ask the driver comes before the driver gets work: later each answer would take until that is done
   renderer.capabilities.getMaxAnisotropy();
   const courier = new Courier(renderer);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   if (due()) await breath();
 
@@ -210,7 +211,7 @@ async function init() {
   // messages only reach a new worker once the page has been idle for a moment
   await new Promise((r) => setTimeout(r));
   if (due()) await breath();
-  const covered = showCover(renderer, files.cover);
+  const covered = showCover(renderer, patches);
   const raisedBuildings = raisedRecords(allBuildings);
 
   // statues on or against a facade go with their building
@@ -1150,8 +1151,8 @@ async function init() {
     }
     if (frameCount >= 3 && loading.over && !document.body.dataset.ready) {
       document.body.dataset.ready = '1';
-      // for whoever goes for a walk: the clouds lie at hand
-      setTimeout(() => void fetch('./data/sky/cumulus.bin', { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {}), 5000);
+      // for whoever goes for a walk: the clouds and the people lie at hand
+      setTimeout(() => void fetch('./data/sky/cumulus.bin', { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {}).then(shapeCitizens), 5000);
     }
   };
   const animate = (now: number) => {
