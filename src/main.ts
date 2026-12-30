@@ -127,11 +127,11 @@ async function init() {
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   meter(renderer);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   // what the page has to ask the driver comes before the driver gets work: later each answer would take until that is done
   renderer.capabilities.getMaxAnisotropy();
   const courier = new Courier(renderer);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   if (due()) await breath();
 
