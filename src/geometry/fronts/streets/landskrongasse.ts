@@ -56,7 +56,7 @@ const TOWNHOUSE: FrontPlan = {
 };
 
 // ---------------------------------------------------------------- numbers 4 and 6: smooth white walls with six rows of windows, thin ribs under the eaves
-const WHITE = '#cfcfcb', BUFF = '#b5a585', STONE = '#b3b2ab';
+const WHITE = '#cfcfcb', BUFF = '#b4a88f', STONE = '#b3b2ab';
 const row = (k: number, y0: number, top: number): FrontRow => ({ y: [k ? y0 + 0.75 + 3.05 * (k - 1) + 2.35 : y0, k === 5 ? top : y0 + 0.75 + 3.05 * k + 2.35], w: 1.12, lo: y0 + 0.95 + 3.05 * k, hi: y0 + 2.6 + 3.05 * k, frame: 0, sill: true, head: 'none', sash: [2, 1] });
 const ribs = (long: number, y: number): ((p: Part) => void) => (p) => { p.box('#c3c2bd', 0, long, y - 0.12, y, 0, 0.95, true); p.box('metal#80868a', 0, long, y, y + 0.05, 0, 1.0, true); p.detail(0.08, () => { for (let x = 0.2; x < long; x += 0.55) p.box('#b9b8b3', x - 0.06, x + 0.06, y - 0.3, y - 0.12, 0, 0.85, true); }); };
 const L4 = 7.31, X4 = [1.35, 3.65, 5.95], TOP4 = 25.9;
@@ -73,7 +73,7 @@ const FOUR: FrontPlan = {
 };
 const L6 = 25.65, X6 = from(1.55, 9, 2.82), GATE = X6[7], TOP6 = 25.24;
 pieces.laSix = all(ground(L6, 5.9, [shop(3.0, 3.4, 'home', { lo: 0.4, hi: 3.0 }), shop(7.6, 3.4, 'home', { lo: 0.4, hi: 3.0 }), shop(12.2, 3.4, 'restaurant', { lo: 0.04, hi: 3.0, enter: true }), shop(16.7, 3.2, 'restaurant', { lo: 0.4, hi: 3.0 }), { x: GATE, w: 2.2, hi: 5.7, is: 'open', deep: 1.4 }, { x: 24.1, w: 1.9, hi: 3.9, is: 'gate', m: 'sash#5d4a2f', leaves: 2, deep: 0.35 }], { wall: BUFF, foot: 0.3, footM: '#8b867c' }), (p) => {
-  p.detail(0.03, () => { for (const [a, b] of [[0, GATE - 1.6], [GATE + 1.6, L6]]) { for (let y = 0.6; y < 5.8; y += 0.32) p.box('#a49476', a, b, y, y + 0.012, 0, 0.003); } }); for (const [a, b] of [[0, GATE - 1.62], [GATE + 1.62, L6]]) { p.box(STONE, a, b, 5.9, 6.4, 0, 0.12, true); p.box(STONE, a, b, 6.28, 6.4, 0, 0.26, true); }
+  p.detail(0.03, () => { for (const [a, b] of [[0, GATE - 1.6], [GATE + 1.6, L6]]) { for (let y = 0.6; y < 5.8; y += 0.32) p.box('#a3977f', a, b, y, y + 0.012, 0, 0.003); } }); for (const [a, b] of [[0, GATE - 1.62], [GATE + 1.62, L6]]) { p.box(STONE, a, b, 5.9, 6.4, 0, 0.12, true); p.box(STONE, a, b, 6.28, 6.4, 0, 0.26, true); }
   // gateway: smooth stone round an opening with a pointed head, a flat gable on top, a red box with the name between them
   const [l, r] = [GATE - 1.62, GATE + 1.62], o: Pt2[] = [[GATE - 1.1, 0], [GATE - 1.1, 5.7], [GATE, 7.05], [GATE + 1.1, 5.7], [GATE + 1.1, 0]];
   for (const [a, b] of [[0, 1], [1, 2], [2, 3], [3, 4]]) { const [u, v] = [o[a], o[b]]; p.quad(STONE, [u[0], u[1], 0.2], [v[0], v[1], 0.2], [v[0], v[1], -1.4], [u[0], u[1], -1.4]); }
@@ -88,10 +88,10 @@ const SIX: FrontPlan = {
 };
 
 // ---------------------------------------------------------------- side of Hoher Markt 4: ochre plaster, long rows of narrow windows with brown frames
-const OCHRE = '#c5b189', L8 = 18.27, X8 = from(1.2, 10, 1.76), TOP8 = 25.28;
+const OCHRE = '#c5b492', L8 = 18.27, X8 = from(1.2, 10, 1.76), TOP8 = 25.28;
 pieces.laOchre = all(ground(L8, 4.7, [shop(2.6, 3.4, 'generic', { lo: 0.3 }), shop(6.9, 3.6, 'gift', { lo: 0.3 }), { x: 10.4, w: 1.5, hi: 2.9, is: 'door', m: 'sash#4c3a30', leaves: 2, deep: 0.35 }, shop(13.2, 2.6, 'generic2', { lo: 0.04, enter: true }), shop(16.4, 2.6, 'generic2', { lo: 0.3 })], { wall: '#b9b7b0', foot: 0.3, footM: '#807d77' }), (p) => { p.box('#a5a39c', 0, L8, 3.35, 3.5, 0, 0.35, true); p.box(OCHRE, 0, L8, 4.62, 4.72, 0, 0.08, true); ribs(L8, TOP8)(p);
   // brown shutters that roll down before some of the windows
-  for (let k = 0; k < 7; k++) X8.forEach((x, i) => { const c = chance(i + k * 13, 4); if (c > 0.6) p.box('#6f4c3b', x - 0.5, x + 0.5, 7.05 + 2.88 * k - (c > 0.85 ? 1.5 : 0.7), 7.04 + 2.88 * k, -0.1, -0.05, true); });
+  for (let k = 0; k < 7; k++) X8.forEach((x, i) => { const c = chance(i + k * 13, 4); if (c > 0.6) p.box('#6a4d40', x - 0.5, x + 0.5, 7.05 + 2.88 * k - (c > 0.85 ? 1.5 : 0.7), 7.04 + 2.88 * k, -0.1, -0.05, true); });
 });
 const OCHRES: FrontPlan = {
   house: 'context-369', photos: ['commons:Wien 01 Landskrongasse a.jpg'], shop: -1, open: true, bare: [1], top: TOP8, wall: OCHRE, trim: OCHRE, sashes: 'sash#d8d6cf',

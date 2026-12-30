@@ -5,10 +5,11 @@ import { rosette } from '../../heroes/ringOrnament';
 import { stamp } from '../../landmarks/palais-ephrussi/kit';
 import { chance, curl, ground, sprig } from './laneKit';
 import { from, NONE, place } from './lineKit';
+import * as bank from './schultergasseBank';
 import * as yard from './schultergasseYard';
 
 /** Schultergasse, from the Tuchlauben to the Jordangasse: the perfumer's corner house, the dark red number 3, the Sternhof with its cinema, and the backs of Wipplingerstraße 3 and 5. */
-export const pieces: Pieces = { ...yard.pieces };
+export const pieces: Pieces = { ...yard.pieces, ...bank.pieces };
 const shares = (long: number, xs: number[]): number[] => xs.map((x) => x / long);
 const GLASS = '#39434a';
 /** fills the upper corners of an opening so that they are round */
@@ -73,7 +74,7 @@ pieces.sgSide = (p) => {
   p.box('#c9cac5', 1.55, 2.3, 4.62, 5.08, 0.02, 0.36, true); p.detail(0.03, () => { p.arc('#6d6f6e', 1.85, 4.85, 0.05, 0.17, 0.36, 0.365, 0, Math.PI * 2, 12); for (let k = 0; k < 6; k++) p.box('#8f918d', 2.08, 2.26, 4.68 + k * 0.06, 4.7 + k * 0.06, 0.36, 0.364); });
 };
 const HUBER: FrontPlan = {
-  house: 'context-682', photos: ['commons:Schultergasse1.jpg', 'commons:Wien-Innenstadt die Schultergasse.JPG'], shop: -1, open: true, bare: [6, 7, 8], top: EDGE, wall: G, trim: T, sashes: SASH, lines: [{ edges: [6], at: [0.5] }, { edges: [7], at: [0.5] }, { edges: [8], at: [0.5] }], rows: [NONE],
+  house: 'context-682', photos: ['commons:Schultergasse1.jpg', 'commons:Wien-Innenstadt, die Schultergasse.JPG'], shop: -1, open: true, bare: [6, 7, 8], top: EDGE, wall: G, trim: T, sashes: SASH, lines: [{ edges: [6], at: [0.5] }, { edges: [7], at: [0.5] }, { edges: [8], at: [0.5] }], rows: [NONE],
   members: [
     { is: 'belt', y: [4.3, 4.62], d: 0.2 }, { is: 'belt', y: [8.0, 8.28], d: 0.24 }, { is: 'belt', y: [12.2, 12.62], d: 0.3, teeth: true }, { is: 'belt', y: [12.62, 12.72], d: 0.36 }, { is: 'belt', y: [16.72, 17.08], d: 0.28 }, { is: 'cornice', y: [19.95, EDGE], d: 0.95, under: 'corbels', step: 0.62, roof: 'metal#70777a' },
     place(0, LT, []).put('sgHuber'), place(1, LC, []).put('sgPier'), place(2, LS, []).put('sgSide'),
@@ -96,4 +97,4 @@ const WINERED: FrontPlan = {
   rows: [NONE, { y: [4.9, 9.05], w: 1.12, lo: 5.75, hi: 8.05, frame: 0.16, head: 'segment', frieze: 0.42, rise: 0.4, out: 0.42, sill: true, sash: [2, 2], face: 'joints', course: 0.5, len: 1.1 }, { y: [9.05, 13.05], w: 1.1, lo: 9.75, hi: 11.95, frame: 0.16, head: 'gable', frieze: 0.4, rise: 0.38, out: 0.4, sill: true, apron: 'panel', sash: [2, 2] }, { y: [13.05, 16.75], w: 1.08, lo: 13.75, hi: 15.75, frame: 0.15, head: 'slab', frieze: 0.25, out: 0.3, sill: true, apron: 'panel', sash: [2, 2] }, { y: [16.75, 20.1], w: 1.06, lo: 17.3, hi: 19.2, frame: 0.15, head: 'slab', out: 0.26, sill: true, sash: [2, 2] }, { y: [20.1, TOP3], w: 1.02, lo: 20.6, hi: 22.2, frame: 0.14, head: 'none', sill: true, sash: [2, 1] }],
   members: [{ is: 'belt', y: [4.9, 5.15], d: 0.2 }, { is: 'belt', y: [9.05, 9.35], d: 0.24 }, { is: 'belt', y: [13.05, 13.25], d: 0.16 }, { is: 'belt', y: [16.75, 16.95], d: 0.2 }, { is: 'belt', y: [20.1, 20.32], d: 0.16 }, { is: 'cornice', y: [22.85, TOP3], d: 0.95, under: 'corbels', step: 0.75, roof: 'metal#6f7476' }, place(0, L3, []).put('sgWine')] as FrontMember[],
 };
-export const fronts: FrontPlan[] = [HUBER, WINERED, ...yard.fronts];
+export const fronts: FrontPlan[] = [HUBER, WINERED, ...yard.fronts, ...bank.fronts];
