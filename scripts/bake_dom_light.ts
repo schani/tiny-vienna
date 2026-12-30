@@ -1,6 +1,6 @@
 /**
- * Bakes how daylight, lamps and the sun fill the inside of the cathedral, by following rays through its model; writes public/data/dom-light.bin.
- *   node scripts/bake_dom_light.mjs [quick] [lamps] [holes]      holes: only lists where one can see out;  lamps: only these anew, the rest stays as it is in the file
+ * Bakes how daylight, lamps and the sun fill the inside of the cathedral, or with `prunksaal` of the State Hall, by following rays through its model; writes public/data/dom-light.bin or prunksaal/light.bin.
+ *   node scripts/bake_dom_light.mjs [prunksaal] [quick] [lamps] [holes]      holes: only lists where one can see out;  lamps: only these anew, the rest stays as it is in the file
  * Of the lamps only what walls throw back: their own light is reckoned on the spot, see LIGHT in naveShader.ts.
  * After scripts/bake_dom_shape.mjs, when walls, windows or lamps have moved.
  */
@@ -12,24 +12,39 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import * as THREE from 'three';
 import { stands } from '../src/geometry/dom/statues';
 import { type Triangles, triangles } from './shape';
-import { type Figure, type Light, STUFF } from '../src/geometry/dom/insideKit';
+import type { Figure, Light } from '../src/geometry/dom/insideKit';
 import { DOM } from '../src/geometry/dom/hall';
+import { HALL } from '../src/geometry/prunksaal/hall';
+import { SHEET } from '../src/geometry/prunksaal/books';
 import { sunAt } from '../src/render/sky';
 
 type Grid = readonly number[];
-const BOX = DOM.box;
+const LIBRARY = process.argv.includes('prunksaal') || (!isMainThread && workerData.library), hall = LIBRARY ? HALL : DOM, STUFF = hall.stuff;
+const BOX = hall.box;
+/** what is particular to each: the open door, as the axis it lies across, its place there, which way is out, its middle along the other, half its width, its top; how the hall lies in the city, in degrees; places from which `holes` looks */
+const { door, turn, eyes } = LIBRARY
+  ? { door: { across: 2, at: 10.1, out: 1, mid: -29.6, half: 1.7, top: 3.8 }, turn: 127, eyes: () => [[-49, 6], [-49, 11], [-45, 13], [-42, 10.7], [-42, 14], [-47, 2], [-42, 2], [-36, 2], [-30, 2], [-29, 4], [-35, 11], [-30, 11], [-30, 15], [-26, 21], [-15, 11], [-15, 15], [-15, 24], [0, 11], [0, 16], [0, 22], [0, 30], [15, 11], [15, 20], [26, 11], [30, 16], [35, 24]].flatMap(([x, y]) => (x < -39 ? [-8, -4.4, 0] : x === 0 ? [-15, -8, 1.6, 8, 15] : y < 5 ? [-6, 0, 6] : [-4, 0, 4]).map((z) => [x, y, z])) }
+  : { door: { across: 0, at: -30.6, out: -1, mid: 0.8, half: 1.05, top: 5.2 }, turn: -35, eyes: null };
+/** whether a ray that meets nothing left by the door */
+const leaves = (x: number, y: number, z: number, X: number, Y: number, Z: number, slack = 0) => {
+  const [o, d, b, e] = door.across ? [z, Z, x, X] : [x, X, z, Z], q = (door.at - o) / d;
+  return d * door.out > 0 && (o - door.at) * door.out < 0 && Math.abs(b + e * q - door.mid) < door.half + slack && y + Y * q < door.top + slack;
+};
 const shared = (n: number) => new Float32Array(new SharedArrayBuffer(n * 4));
 
 interface Scene { tri: Float32Array; nor: Float32Array; col: Float32Array; /** 1: glass */ open: Uint8Array; box: Float32Array; kid: Int32Array; order: Int32Array; lights: Light[] }
 
 /** what a surface throws back, of its colour */
-const BACK: Partial<Record<(typeof STUFF)[number], number>> = { gilt: 0.7, brass: 0.6, iron: 0.4, plaster: 1, plain: 0.92, block: 0.92, paint: 0.25, script: 0.4, leaf: 0.6 };
+const BACK: Record<string, number> = { gilt: 0.7, brass: 0.6, iron: 0.4, plaster: 1, plain: 0.92, block: 0.92, paint: 0.25, script: 0.4, leaf: 0.6 };
 const FLOOR_COLOR = [0.42, 0.29, 0.22], CHOIR_COLOR = [0.3, 0.29, 0.27];
+/** what the lighting pass takes from pictures or draws by itself has these colours on the whole */
+const PLAIN_COLOR: Record<string, number[]> = LIBRARY ? { fresco: [0.40, 0.33, 0.25], slab: [0.37, 0.29, 0.22], glass: [0.86, 0.88, 0.87], book: [0, 1, 2].map((a) => SHEET.spines.reduce((s, q) => s + q.color[a], 0) / SHEET.spines.length) } : { glass: [0.62, 0.68, 0.69], stained: [0.20, 0.13, 0.15] };
 
 async function gather(root: string): Promise<Scene> {
   const from = (f: string, error: number) => triangles(`${root}/public/data/${f}.twg`, error);
-  const plan = JSON.parse(readFileSync(`${root}/public/data/dom/scene.json`, 'utf8')) as { lights: Light[]; figures: Figure[]; pictures: number[] };
-  const things: Array<{ s: Triangles; place?: THREE.Matrix4; tint?: THREE.Vector4 }> = [{ s: await from('dom/stone', 0.02) }, { s: await from('dom/panes', 0.02) }];
+  const plan = JSON.parse(readFileSync(`${root}/public/data/${hall.files.shapes}scene.json`, 'utf8')) as { lights: Light[]; figures: Figure[]; pictures: number[] };
+  const things: Array<{ s: Triangles; place?: THREE.Matrix4; tint?: THREE.Vector4 }> = [{ s: await from(`${hall.files.shapes}stone`, 0.02) }, { s: await from(`${hall.files.shapes}panes`, 0.02) }];
+  for (const { name, turns } of hall.files.more ?? []) { const s = await from(`${hall.files.shapes}${name}`, 0.02); for (const [x, z] of turns) things.push({ s, place: new THREE.Matrix4().makeScale(x, 1, z) }); }
   const scans = new Map<string, Triangles>();
   for (const f of stands(plan.figures)) {
     if (!scans.has(f.scan)) scans.set(f.scan, await from(`scans/${f.scan}`, 0.03));
@@ -60,7 +75,7 @@ async function gather(root: string): Promise<Scene> {
     const stuff = STUFF[tint ? tint.w : s.col[s.index[i] * 4 + 3]];
     for (let a = 0; a < 3; a++) {
       nor[t * 3 + a] = m[a] / l;
-      col[t * 3 + a] = stuff === 'floor' ? (c[0] > 0.5 ? FLOOR_COLOR : CHOIR_COLOR)[a] : stuff === 'glass' ? [0.62, 0.68, 0.69][a] : stuff === 'stained' ? [0.20, 0.13, 0.15][a] : stuff === 'flame' || stuff === 'lamp' ? 0 : Math.min(0.9, c[a] * (BACK[stuff] ?? 0.85));
+      col[t * 3 + a] = stuff === 'floor' ? (c[0] > 0.5 ? FLOOR_COLOR : CHOIR_COLOR)[a] : PLAIN_COLOR[stuff] ? PLAIN_COLOR[stuff][a] : stuff === 'flame' || stuff === 'lamp' ? 0 : Math.min(0.9, c[a] * (BACK[stuff] ?? 0.85));
     }
     open[t] = stuff === 'glass' || stuff === 'stained' ? 1 : 0;
   }
@@ -162,9 +177,9 @@ function holes(scene: Scene): number {
   const { cast, far } = tracer(scene), found = new Map<string, { n: number; at: number[]; lo: number[]; hi: number[] }>();
   let seed = 7, rays = 0, out = 0;
   const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
-  const eyes: number[][] = [];
-  for (const x of [-26, -20, -15.5, -8, -3.6, 4, 10, 16, 22, 25.5, 31, 38, 44, 51, 57, 62]) for (const d of [-26, -12, 0, 12, 26]) for (const y of [2, 7, 12, 17]) eyes.push([x + rnd(), y, 0.8 + d + rnd()]);
-  for (const [x, y, z] of eyes) {
+  const from: number[][] = eyes?.() ?? [];
+  if (!eyes) for (const x of [-26, -20, -15.5, -8, -3.6, 4, 10, 16, 22, 25.5, 31, 38, 44, 51, 57, 62]) for (const d of [-26, -12, 0, 12, 26]) for (const y of [2, 7, 12, 17]) from.push([x + rnd(), y, 0.8 + d + rnd()]);
+  for (const [x, y, z] of from) {
     // only from places with a floor and a vault
     if (cast(x, y, z, 0.001, -1, 0.001, 200, true) < 0 || cast(x, y, z, 0.001, 1, 0.001, 200, true) < 0) continue;
     const miss: number[][] = [];
@@ -176,12 +191,11 @@ function holes(scene: Scene): number {
     if (miss.length > 4000) continue; // stands outside
     for (const v of miss) {
       // the open door
-      const t = (-30.6 - x) / v[0];
-      if (t > 0 && Math.abs(z + v[2] * t - 0.8) < 1.3 && y + v[1] * t < 5.6) continue;
+      if (leaves(x, y, z, v[0], v[1], v[2], 0.3)) continue;
       out++;
       const near: number[] = [];
       for (let q = 1; q < 25; q++) { const e = 0.004 * q, w = v.map((b) => b + (rnd() - 0.5) * e); if (cast(x, y, z, w[0], w[1], w[2], 200, true) >= 0) near.push(far()); }
-      const l = near.sort((a, b) => a - b)[near.length >> 1] ?? 0, p = [x + v[0] * l, y + v[1] * l, z + v[2] * l - 0.8], key = p.map((b) => Math.round(b / 1.5)).join();
+      const l = near.sort((a, b) => a - b)[near.length >> 1] ?? 0, p = [x + v[0] * l, y + v[1] * l, z + v[2] * l - (LIBRARY ? 0 : 0.8)], key = p.map((b) => Math.round(b / 1.5)).join();
       const h = found.get(key);
       if (h) { h.n++; p.forEach((b, e) => { h.lo[e] = Math.min(h.lo[e], b); h.hi[e] = Math.max(h.hi[e], b); h.at[e] += b; }); } else found.set(key, { n: 1, at: [...p], lo: [...p], hi: [...p] });
     }
@@ -268,8 +282,7 @@ function run({ scene, kind, sun, n, rays, was, now, from, to, seed }: Task) {
       const t = cast(x, y, z, X, Y, Z, 200, true);
       if (t < 0) {
         // out by the open door
-        const q = (-30.6 - x) / X, dy_ = y + Y * q, dz_ = z + Z * q - 0.8;
-        if (X < 0 && x > -30.6 && Math.abs(dz_) < 1.05 && dy_ < 5.2) { if (kind === 'sky') add(0.5, 0.5, 0.5, X, Y, Z); } else back++;
+        if (leaves(x, y, z, X, Y, Z)) { if (kind === 'sky') add(0.5, 0.5, 0.5, X, Y, Z); } else back++;
         continue;
       }
       if (kind === 'direct') { if (!open[t] && nor[t * 3] * X + nor[t * 3 + 1] * Y + nor[t * 3 + 2] * Z > 0.05) back++; continue; }
@@ -332,7 +345,7 @@ if (!isMainThread) {
   const scene = await gather(root);
   say(`${scene.open.length} faces, ${scene.lights.length} lamps`);
   if (process.argv.includes('holes')) { holes(scene); process.exit(); }
-  const crew = Array.from({ length: Math.max(2, availableParallelism() - 2) }, () => new Worker(file, { workerData: { scene } }));
+  const crew = Array.from({ length: Math.max(2, availableParallelism() - 2) }, () => new Worker(file, { workerData: { scene, library: LIBRARY } }));
   const pass = (t: Omit<Task, 'scene' | 'from' | 'to' | 'seed'>) => {
     const all = t.n[0] * t.n[1] * t.n[2], size = 1500;
     let next = 0;
@@ -367,7 +380,7 @@ if (!isMainThread) {
   const byte = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
   const ways = (f: Field) => Uint8Array.from(f.dir, (v) => byte(v * 127.5 + 127.5));
   const out: Uint8Array[] = [];
-  const only = process.argv.includes('lamps'), target = `${root}/public/data/dom-light.bin`, cells = BOX.cells[0] * BOX.cells[1] * BOX.cells[2];
+  const only = process.argv.includes('lamps'), target = `${root}/public/data/${hall.files.light}`, cells = BOX.cells[0] * BOX.cells[1] * BOX.cells[2];
   const old = only ? gunzipSync(readFileSync(target)) : null, sky = old ? 4 + 12 * old.readFloatLE(0) : 0;
   for (const kind of old ? (['lamps'] as const) : (['sky', 'lamps'] as const)) {
     const f = await bake(kind, BOX.cells, [0, 1, 0], 700, 5);
@@ -382,8 +395,8 @@ if (!isMainThread) {
     say(`${(zip.length / 1e6).toFixed(2)} MB`);
     process.exit(0);
   }
-  // where the sun stands over the year, in the cathedral's axes
-  const TURN = THREE.MathUtils.degToRad(-35);
+  // where the sun stands over the year, in the hall's axes
+  const TURN = THREE.MathUtils.degToRad(turn);
   const suns: number[][] = [];
   const v = new THREE.Vector3();
   for (const [season, hours] of [['spring', [7, 9, 11, 13, 15, 17, 18.6]], ['summer', [6.5, 12.5, 18]], ['autumn', [8.5, 12.5, 16]], ['winter', [9, 11, 13, 15]]] as const)

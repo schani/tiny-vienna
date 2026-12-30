@@ -4,7 +4,8 @@ import { Clusters, List, setup, type Setup, type Shape, type View } from './clus
 import { type Glimpse, Lamps } from './candles';
 import { roughness } from './grain';
 import type { Hall } from './hall';
-import { ATLAS, DEPTH_FRAGMENT, glass, GLASS_VERTEX, light, PICTURE_FRAGMENT, PICTURE_VERTEX, SHAPE_FRAGMENT, SHAPE_VERTEX, through } from './naveShader';
+import { paper } from './paper';
+import { ATLAS, DEPTH_FRAGMENT, glass, GLASS_VERTEX, light, PICTURE_FRAGMENT, PICTURE_VERTEX, SHAPE_FRAGMENT, SHAPE_VERTEX, through, withBooks } from './naveShader';
 import { AO, BLUR, BRIGHT, dust, FLAME_FRAGMENT, FLAME_VERTEX, GATHER, HAND, MOTE_FRAGMENT, moteVertex, SETTLE, SPREAD, WHOLE_VERTEX, WRAP } from './navePasses';
 
 /**
@@ -125,10 +126,11 @@ export class Nave {
     this.inv.copy(place).invert();
     const gl = (this.gl = renderer.getContext() as WebGL2RenderingContext);
     this.clusters = new Clusters(gl);
+    const books = (code: string) => (hall.paint ? withBooks(code, hall) : code);
     const plain = SHAPE_FRAGMENT.replace('if ( vHigh < uCut ) discard;', '');
     this.programs = {
-      shape: new Program(gl, SHAPE_VERTEX, plain),
-      cut: new Program(gl, SHAPE_VERTEX, SHAPE_FRAGMENT),
+      shape: new Program(gl, books(SHAPE_VERTEX), books(plain)),
+      cut: new Program(gl, books(SHAPE_VERTEX), books(SHAPE_FRAGMENT)),
       depth: new Program(gl, SHAPE_VERTEX, DEPTH_FRAGMENT),
       glass: new Program(gl, GLASS_VERTEX, glass(hall)),
       picture: new Program(gl, PICTURE_VERTEX, PICTURE_FRAGMENT),
@@ -168,6 +170,7 @@ export class Nave {
       uSun: v(new THREE.Vector3(0, 1, 0)), uSunLight: v(new THREE.Color()), uZenith: v(new THREE.Color()), uHorizon: v(new THREE.Color()),
       uLamps: v(1), uTime: v(0), uDay: v(1), uGain: v(1),
     };
+    if (hall.paint) this.uniforms.uPaint = v(white);
     const u = this.uniforms, LIGHT = light(hall);
     const pass = (fragmentShader: string, own: U = {}, more: THREE.ShaderMaterialParameters = {}) =>
       new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: WHOLE_VERTEX, fragmentShader, depthTest: false, depthWrite: false, uniforms: own as THREE.ShaderMaterialParameters['uniforms'], ...more });
@@ -219,8 +222,8 @@ export class Nave {
   // ------------------------------------------------------------ what stands in it
 
   /** `room`: all that never moves; `door`: leaves of the door, which the city draws by itself for somebody outside */
-  furnish(room: { stone: Shape; panes: Shape; door: Shape; shell: Shape }, lights: Light[], flames: Flame[], pictures: Float32Array, sheet: THREE.Texture): void {
-    this.setups.push(setup(room.stone));
+  furnish(room: { stone: Array<{ shape: Shape; place?: THREE.Matrix4 }>; panes: Shape; door: Shape; shell: Shape }, lights: Light[], flames: Flame[], pictures: Float32Array, sheet: THREE.Texture): void {
+    this.setups.push(...room.stone.map((s) => setup(s.shape, s.place)));
     this.panes.push(setup(room.panes));
     this.leaves.push(setup(room.door));
     this.shell.push(setup(room.shell));
@@ -253,6 +256,12 @@ export class Nave {
     const random = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
     cloud('aMote', Float32Array.from({ length: 4 * 2600 }, random), this.passes.mote);
   }
+  /** fetches the hall's own picture and puts it together, a strip at a time */
+  async paper(base: string): Promise<void> {
+    const t = await paper(this.renderer, base, this.hall.paint!, () => this.gone);
+    if (t && !this.gone) this.uniforms.uPaint.value = t; else t?.dispose();
+  }
+  private gone = false;
   /** a statue; `cut`: what lies below, in its own measure, is not there */
   stand(shape: Shape, place: THREE.Matrix4, tint: THREE.Vector4, cut = -Infinity): void {
     const s = setup(shape, place, tint);
@@ -542,6 +551,7 @@ export class Nave {
     }
   }
   dispose(): void {
+    this.gone = true;
     this.release();
     this.clusters.dispose();
     this.lamps?.dispose();
@@ -551,7 +561,7 @@ export class Nave {
     gl.deleteTexture(this.atlas.depth);
     if (this.pictures) { gl.deleteVertexArray(this.pictures.vao); gl.deleteBuffer(this.pictures.buffer); this.pictures.sheet.dispose(); }
     for (const t of [this.shade, this.look.g, this.look.lit, this.look.room]) { t.depthTexture?.dispose(); t.dispose(); }
-    for (const k of ['uBath', 'uSuns', 'uGrain']) (this.uniforms[k].value as THREE.Texture | null)?.dispose();
+    for (const k of ['uBath', 'uSuns', 'uGrain', 'uPaint']) (this.uniforms[k]?.value as THREE.Texture | null)?.dispose();
     for (const m of Object.values(this.passes)) m.dispose();
     for (const m of this.air.children) (m as THREE.Mesh).geometry.dispose();
     this.renderer.resetState();

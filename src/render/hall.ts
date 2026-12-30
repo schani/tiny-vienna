@@ -13,7 +13,9 @@ export interface Hall {
   /** what its surfaces are made of; the place in the list goes with every corner */
   stuff: readonly string[];
   /** under public/data */
-  files: { shapes: string; light: string; sheet: string };
+  files: { shapes: string; light: string; sheet: string; /** shapes besides the one called stone, and how often: signs of x and z for each time */ more?: ReadonlyArray<{ name: string; turns: ReadonlyArray<readonly [number, number]> }> };
+  /** a picture for the lighting pass alone, w by h pixels: painted vaults at its top, from the row `spines` on the photographed backs of books */
+  paint?: { w: number; h: number; spines: number; vaults: string; backs: string };
   box: Box;
   /** cells of the grid that tells which lamps reach a place */
   lamps: V3;

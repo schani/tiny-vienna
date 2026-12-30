@@ -12,6 +12,7 @@ import { clearAround, Loading } from './poster';
 import { Walk } from './walk';
 import { Facade } from './render/facade';
 import { cathedralPlace } from './geometry/dom/place';
+import { LIBRARY, libraryPlace } from './geometry/prunksaal/place';
 import { Indoors } from './render/indoors';
 import { Satellite } from './satellite';
 import { ontoMap, OUTLINE_BOX } from './outline';
@@ -356,7 +357,11 @@ async function init() {
   const cathedral = new THREE.Matrix4().makeRotationY(THREE.MathUtils.degToRad(-35)).setPosition(219.82, 0, -275.37);
   const threshold = new THREE.Vector3(-34.5, 0, 0.8).applyMatrix4(cathedral);
   cathedral.elements[13] = groundHeight(threshold.x, threshold.z);
-  const indoors = new Indoors(renderer, [cathedralPlace(cathedral)], () => pipeline.sceneTarget, () => pipeline.grid);
+  // the State Hall stands in the axes of the library's outside
+  const library = new THREE.Matrix4().makeRotationY(LIBRARY.turn).setPosition(LIBRARY.x, 0, LIBRARY.z);
+  const portal = new THREE.Vector3(-29.6, 0, 12).applyMatrix4(library);
+  library.elements[13] = groundHeight(portal.x, portal.z);
+  const indoors = new Indoors(renderer, [cathedralPlace(cathedral), libraryPlace(library)], () => pipeline.sceneTarget, () => pipeline.grid);
   // the walls stand as high as on the map; the floor within lies lower, level with the pavement at the west door
   const walls = cathedral.clone();
   walls.elements[13] = buildingBase(allBuildings.findIndex((b) => b.name.startsWith('Stephansdom')));

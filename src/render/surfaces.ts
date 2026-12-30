@@ -194,11 +194,11 @@ ${list.map((s, i) => `  ${i ? '} else ' : ''}if ( ${s.is} ) ${i < list.length - 
 
 // ---------------------------------------------------------------- what a library has besides
 
-/** Backs of books off a sheet of photographed spines: 32 across, 8 down, their gilding in its alpha. The picture of directions holds where on the spine one is. */
+/** Backs of books off the photographed spines that lie under the hall's paintings: 128 across, 2 down, their gilding in the alpha. The picture of directions holds where on the spine one is. */
 export const BOOK_ = of('stuff == BOOK', /* glsl */ `    float kind = floor( base_.r * 255.0 + 0.5 );
-    vec2 on = vec2( nor_.zw ) / 65535.0, px = vec2( 64.0, 512.0 );
+    vec2 on = vec2( nor_.zw & 0xfffeu ) / 65534.0, px = vec2( 64.0, 512.0 );
     float lod = clamp( log2( max( wide * 1750.0, 1e-3 ) ), 0.0, 6.0 ), edge = 0.5 * exp2( lod );
-    #define SPINE( v_ ) textureLod( uBooks, ( vec2( mod( kind, 32.0 ), floor( kind / 32.0 ) ) + clamp( vec2( on.x, 1.0 - ( v_ ) ), min( edge / px, 0.5 ), 1.0 - min( edge / px, 0.5 ) ) ) / vec2( 32.0, 8.0 ), lod )
+    #define SPINE( v_ ) textureLod( uPaint, ( vec2( mod( kind, 128.0 ), floor( kind / 128.0 ) + 8.0 ) + clamp( vec2( on.x, 1.0 - ( v_ ) ), min( edge / px, 0.5 ), 1.0 - min( edge / px, 0.5 ) ) ) / vec2( 128.0, 10.0 ), lod )
     vec4 back_ = SPINE( on.y );
     // raised bands and tooling: what is lighter stands out
     float over = max( 1.0, exp2( lod ) ) / 512.0, rise = dot( SPINE( on.y + over ).rgb - SPINE( on.y - over ).rgb, vec3( 0.4, 0.5, 0.1 ) );
@@ -221,15 +221,23 @@ export const WALNUT_ = of('stuff == WALNUT', /* glsl */ `    vec3 a = abs( even 
     along += 0.10 * ( bend.rg - 0.5 ) + 0.022 * ( curl.rg - 0.5 );
     vec2 k1 = vec2( 4.2, 0.55 ), k2 = vec2( 17.0, 1.1 ), k3 = vec2( 90.0, 3.0 );
     vec4 ring = flatGrain( along * k1, dx * k1, dy * k1 ), line = flatGrain( along * k2, dx * k2, dy * k2 ), pore = flatGrain( along * k3, dx * k3, dy * k3 );
-    float dark = smoothstep( 0.42, 0.70, ring.r * 0.62 + line.r * 0.38 );
-    s.base *= mix( 1.28, 0.52, dark ) * ( 0.86 + 0.28 * pore.g );
-    s.base = mix( s.base, s.base * vec3( 1.22, 0.94, 0.66 ), smoothstep( 0.45, 0.75, bend.b ) );
+    float dark = smoothstep( 0.30, 0.80, ring.r * 0.55 + line.r * 0.45 );
+    s.base *= mix( 1.18, 0.66, dark ) * ( 0.88 + 0.24 * pore.g );
+    s.base = mix( s.base, s.base * vec3( 1.10, 0.99, 0.86 ), smoothstep( 0.45, 0.75, bend.b ) );
     s.rough = 0.24 + 0.16 * line.g + 0.14 * ( patch_.r - 0.5 );
     s.polish = 0.045;
     s.slope += ( lying ? vec3( 1.0, 0.0, 0.0 ) : across ) * ( pore.b - 0.5 ) * 0.05 + back( rough_( P, 1.3 ).yz ) * 0.010;
     endless( s, 0.012, 0.08, 10.0 );`);
-/** Colour on dry plaster, which has its place on the sheet of pictures: dull, a little uneven, with hair cracks close by. */
+/** Colour on dry plaster, of which `vaults` of the hall knows the picture: dull, a little uneven, with hair cracks close by. */
 export const FRESCO_ = of('stuff == FRESCO', /* glsl */ `    s.rough = 0.92;
+    s.base = vaults( P - vec3( 0.0, 8.9, 0.0 ), even, stepX, stepY );
+    if ( P.y < 21.0 && abs( P.x ) > 39.0 ) {
+      // stucco: the picture of a relief, what is bright stands out
+      float d = max( 0.0035, wide ), k = clamp( 0.012 / wide, 0.0, 1.0 );
+      vec3 p_ = P - vec3( 0.0, 8.9, 0.0 );
+      #define TALL( o_ ) dot( vaults( p_ + o_, even, stepX, stepY ), vec3( 0.3333 ) )
+      s.slope += - 0.022 / d * k * vec3( 0.0, TALL( vec3( 0.0, d, 0.0 ) ) - TALL( vec3( 0.0, - d, 0.0 ) ), TALL( vec3( 0.0, 0.0, d ) ) - TALL( vec3( 0.0, 0.0, - d ) ) );
+    }
     s.base *= 0.95 + 0.10 * patch_.r;
     float crack = abs( grit( P + 1.3 * vec3( patch_.r ), 0.42 ).r - 0.5 );
     s.base *= 1.0 - 0.22 * ( 1.0 - smoothstep( 0.0, 0.004 + wide * 1.5, crack ) ) * smoothstep( 0.55, 0.7, cloud.g ) * clamp( 0.008 / wide, 0.0, 1.0 );

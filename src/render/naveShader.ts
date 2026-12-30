@@ -77,6 +77,14 @@ void main() {
   uvec3 r = uvec3( clamp( vC.rgb, 0.0, 1.0 ) * 255.0 + 0.5 );
   oNor = uvec4( uvec2( ( fold( normalize( vN + 1e-7 ) ) * 0.5 + 0.5 ) * 65535.0 + 0.5 ), scan ? r.r * 256u + r.g : 32896u, scan ? r.b * 256u + 1u : 65280u );
 }`;
+/** the same for a hall with books: of a spine it keeps which one it is and the place on it, see `BOOK_` */
+export const withBooks = (code: string, { stuff }: Hall): string => {
+  const is = `vStuff == ${stuff.indexOf('book')}`;
+  const c = code
+    .replace('flat out int vStuff;', 'flat out int vStuff;\nflat out float vKind;').replace('  vHigh = aAt.y;', '  vHigh = aAt.y;\n  vKind = aCol.r;')
+    .replace('flat in int vStuff;', 'flat in int vStuff;\nflat in float vKind;');
+  return c.includes('oNor') ? c.replace(/\}$/, `  if ( ${is} ) { oBase.r = vKind; oNor.zw = uvec2( clamp( vC.gb, 0.0, 1.0 ) * 65534.0 ) & 0xfffeu; }\n}`) : c;
+};
 export const DEPTH_FRAGMENT = `#version 300 es
 precision mediump float;
 void main() {}`;

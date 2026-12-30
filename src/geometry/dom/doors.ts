@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { AXIS } from '../heroes/domRoof';
 import type { Tint, V2 } from '../heroes/churchKit';
 import { FLOOR, InKit } from './insideKit';
-import type { Leaves } from '../../render/indoors';
+import { Hung } from './hung';
 import { DOOR_TOP } from './shell';
 
 /** The two leaves of the Riesentor, oak with a glazed upper part. They stay shut until the church behind them can be entered. */
@@ -46,62 +46,8 @@ export function leaves(k: InKit, a: number): void {
   });
 }
 
-/** The same for the map and for who stands outside, lit like the city. */
-export class Doors implements Leaves {
-  readonly group = new THREE.Group();
-  private readonly wings: THREE.Object3D[] = [];
-  private readonly dark: THREE.Mesh;
-  private readonly stone = new THREE.MeshStandardMaterial({ color: '#6d655b', roughness: 0.95, emissive: '#a08a68', emissiveIntensity: 0 });
-  private readonly mats: THREE.MeshStandardMaterial[];
-
-  constructor(place: THREE.Matrix4) {
-    this.group.applyMatrix4(place);
-    const mat = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, ...o });
-    const [wood, metal, glass] = (this.mats = [mat({ roughness: 0.62 }), mat({ roughness: 0.4, metalness: 0.7 }), mat({ roughness: 0.12, transparent: true, opacity: 0.35 })]);
-    const front = new THREE.Group();
-    front.position.set(AT, 0, AXIS);
-    front.rotation.y = -Math.PI / 2;
-    this.group.add(front);
-    for (const s of [-1, 1]) {
-      const k = new InKit();
-      leaf(k, s);
-      const wing = new THREE.Group();
-      wing.position.x = s * HALF;
-      for (const { level, parts } of k.layers()) if (level === 'all' || level === 'near') for (const p of parts) {
-        const g = new THREE.BufferGeometry();
-        g.setAttribute('position', new THREE.BufferAttribute(p.pos, 3));
-        g.setAttribute('color', new THREE.BufferAttribute(p.col, 3));
-        g.setAttribute('normal', new THREE.BufferAttribute(p.nor, 3));
-        const m = new THREE.Mesh(g, p.finish === 'glass' ? glass : p.finish === 'wood' ? wood : metal);
-        m.receiveShadow = true;
-        wing.add(m);
-      }
-      this.wings.push(wing);
-      front.add(wing);
-    }
-    // the wall over them, between the lintel outside and the arch inside
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.36, 0.9), this.stone);
-    wall.position.set(0, DOOR_TOP + 0.16, 0.2);
-    front.add(wall);
-    // nothing to see behind them while they are shut
-    this.dark = new THREE.Mesh(new THREE.PlaneGeometry(2.2, DOOR_TOP), new THREE.MeshBasicMaterial({ color: '#0b0907' }));
-    this.dark.position.set(0, DOOR_TOP / 2, -0.12);
-    front.add(this.dark);
-    this.group.traverse((o) => (o.userData.moves = 0));
-  }
-  /** 0 shut .. 1 open */
-  set(open: number): void {
-    const e = open * open * (3 - 2 * open);
-    this.wings.forEach((w, i) => (w.rotation.y = (i ? -1 : 1) * OPEN * e));
-    this.dark.visible = open === 0;
-  }
-  /** the floodlights on the front reach the lintel, too: 0 off .. 1 */
-  lit(night: number): void {
-    this.stone.emissiveIntensity = 0.5 * night;
-  }
-  dispose(): void {
-    this.stone.dispose();
-    this.group.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
-    for (const m of this.mats) m.dispose();
-  }
-}
+/** The same for the map and for who stands outside, with the wall over them, between the lintel outside and the arch inside. */
+export const westDoor = (place: THREE.Matrix4) => new Hung(place, {
+  at: new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(AT, 0, AXIS), half: HALF, open: OPEN, leaf,
+  lintel: [2.6, 0.36, 0.9, DOOR_TOP + 0.16, 0.2], dark: [2.2, DOOR_TOP, -0.12],
+});

@@ -1,5 +1,5 @@
 import { type Opening, outline, type Tint, type V2, type V3 } from '../heroes/churchKit';
-import { BROWN, GOLD, type HallKit, WALNUT, WALNUT_DARK, WALNUT_LIGHT } from './kit';
+import { BROWN, GOLD, type HallKit, ROSE, WALNUT, WALNUT_DARK, WALNUT_LIGHT } from './kit';
 
 /** Carved, turned and gilt work that returns all over the hall. Every piece is drawn at the origin of its frame, looking toward +z. */
 
@@ -276,8 +276,8 @@ export function numeral(k: HallKit, text: string, h: number) {
 export function cartouche(k: HallKit, text: string, w: number, h: number, palms = 1) {
   const t = GOLD, a = w / 2, b = h / 2;
   const rim = (e: number, g = 0): V2 => { const [c, s] = [Math.cos(e), Math.sin(e)]; return [Math.sign(c) * Math.abs(c) ** 0.72 * (a + g), Math.sign(s) * Math.abs(s) ** 0.78 * (b + g) - (s > 0 ? 0.09 * h * Math.exp(-((c / 0.28) ** 2)) : 0)]; };
-  k.net('plain:#e9e3d2', 48, 8, (i, j) => { const v = j / 8, [x, y] = rim((i / 48) * TAU); return [x * v, y * v, 0.03 + 0.03 * Math.sqrt(1 - v * v * 0.9)]; }, true);
-  k.at(0, -h * 0.02, 0.0605, 0, () => numeral(k, text, h * 0.32));
+  k.net('plain:#a08c5c', 48, 8, (i, j) => { const v = j / 8, [x, y] = rim((i / 48) * TAU); return [x * v, y * v, 0.03 + 0.03 * Math.sqrt(1 - v * v * 0.9)]; }, true);
+  k.at(0, -h * 0.02, 0.0605, 0, () => k.own(() => numeral(k, text, h * 0.32)));
   k.slab('wood:#2b1a14', Array.from({ length: 48 }, (_, i) => rim((i / 48) * TAU, h * 0.05)), -0.02, 0.032);
   k.tube(t, Array.from({ length: 49 }, (_, i): V3 => [...rim((i / 48) * TAU, h * 0.02), 0.036]), h * 0.03, 9);
   const S = h / 0.45;
@@ -398,7 +398,7 @@ export function facing(k: HallKit, outer: V2[], o: V2[], deep: number) {
 }
 
 const LOW = [0.54, 0.47, 0.43, 0.39, 0.36, 0.33, 0.305, 0.28, 0.26, 0.245, 0.235, 0.225];
-const HIGH = [0.46, 0.44, 0.42, 0.39, 0.37, 0.35, 0.33, 0.31, 0.29, 0.275, 0.26, 0.25, 0.24, 0.23, 0.22];
+const HIGH = [0.52, 0.49, 0.47, 0.44, 0.42, 0.40, 0.375, 0.355, 0.335, 0.32, 0.305, 0.29];
 /** Case of the lower storey, w wide, its front at z = 0: plinth, veneered frame with an arched head, shelves, the number in its carving. `top`: where the ceiling under the gallery is. */
 export function lowCase(k: HallKit, w: number, top: number, text: string, round = true) {
   const stile = Math.min(0.2, w * 0.11), W = w - stile * 2, y0 = 0.6, y1 = round ? 5.28 : 4.98;
@@ -425,13 +425,19 @@ export function highCase(k: HallKit, w: number, y0: number, y1: number, text: st
   shelves(k, -o.w / 2, o.w / 2, o.y, HIGH.map((h) => h * f), -0.055, 0.32, arch, w > 2);
   void n;
   // its cornice stands out over gilt consoles
-  k.mould(WALNUT_LIGHT, [[-w / 2, -0.7], [-w / 2, 0], [w / 2, 0], [w / 2, -0.7]], [[0, y1 - c], [0.03, y1 - c], [0.03, y1 - c + 0.1], [0.05, y1 - c + 0.13], [0.05, y1 - 0.3], [0.09, y1 - 0.27], [0.12, y1 - 0.21], [0.24, y1 - 0.17], [0.25, y1 - 0.1], [0.3, y1 - 0.06], [0.33, y1 - 0.02], [0.33, y1], [0, y1 + 0.03]]);
+{
+    const way: V2[] = [[-w / 2, -0.7], [-w / 2, 0], [w / 2, 0], [w / 2, -0.7]], a = y1 - c, dark: Tint = 'red:#6b4a40', pale: Tint = 'red:#a37e6d';
+    k.mould(WALNUT, way, [[0, a], [0.03, a], [0.03, a + 0.1], [0.05, a + 0.13], [0.05, a + 0.2], [0, a + 0.2]]);
+    // the marble cornice of the hall goes round it
+    let h = a + 0.2;
+    for (const [t, d, o] of [[dark, 0.03, 0.07], [pale, 0.06, 0.1], [ROSE, 0.05, 0.15], [dark, 0.035, 0.17], [pale, 0.13, 0.31], [ROSE, 0.05, 0.35], [pale, 0.075, 0.4]] as Array<[Tint, number, number]>) { k.mould(t, way, [[0, h], [o - 0.02, h + 0.002], [o - 0.02, h + 0.012], [o, h + 0.016], [o, h + d - 0.01], [o - 0.006, h + d - 0.002], [0, h + d]]); h += d; }
+  }
   k.roof(WALNUT_DARK, [[-w / 2, y1 + 0.02, 0], [w / 2, y1 + 0.02, 0], [w / 2, y1 + 0.02, -0.7], [-w / 2, y1 + 0.02, -0.7]]);
   for (const s of [-1, 1]) k.at(s * (w / 2 - stile / 2), y1 - c + 0.02, 0.01, 0, () => { k.at(0, -0.3, 0.02, 0, () => acanthus(k, GOLD, 0.2, 0.36, 0.1)); k.at(0, -0.02, 0.05, 0, () => { for (const e of [-1, 1]) stem(k, GOLD, spiral(e * 0.06, 0.03, 0.05, 1.5, Math.PI / 2, -e, 16), () => 0.011, 6); }); husks(k, GOLD, 0.75, 0.1, (u) => ({ p: [0, -0.32 - u * 0.75, 0.01], tilt: 0 })); });
   k.at(0, arch(0) - 0.44, -0.03, 0, () => lambrequin(k, 0.28, o.w / 2 - 0.02, (x) => arch(x) - arch(0) + 0.44));
   k.at(0, arch(0) - 0.18, 0.03, 0, () => cartouche(k, text, 0.74, 0.38));
   // on top: scrolls rising to a shell, or a head in a medal
-  k.at(0, y1 + 0.02, 0.12, 0, () => {
+  k.at(0, y1, 0.16, 0, () => {
     if (crest === 'scroll') {
       for (const s of [-1, 1]) {
         stem(k, GOLD, [...swing([[s * w * 0.42, 0.02, 0], [s * w * 0.3, 0.07, 0], [s * w * 0.18, 0.2, 0], [s * 0.18, 0.36, 0]], 7)], (u) => mix(0.02, 0.028, u), 8);
@@ -441,7 +447,7 @@ export function highCase(k: HallKit, w: number, y0: number, y1: number, text: st
       }
       k.at(0, 0.3, 0.02, 0, () => { shell(k, GOLD, 0.17, 0.07); for (const s of [-1, 0, 1]) turned(k, s * 0.1, 0.1, 0, -s * 0.7, () => acanthus(k, GOLD, 0.14, s ? 0.24 : 0.3, 0.06, 0.8)); });
     }
-  });
+  }, [1.12, 1.75, 1.6]);
 }
 
 /** Column of the hall: brown plinth, gilt base, polished shaft with its swelling, gilt capital; `y` its measures from the floor */

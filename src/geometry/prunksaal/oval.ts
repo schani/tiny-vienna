@@ -228,15 +228,15 @@ export function dome(k: HallKit, t: Tint = 'fresco:#ffffff') {
     const R = 5;
     edge.forEach((p, i) => { const q = edge[(i + 1) % edge.length]; if (Number.isNaN(p[0]) || Number.isNaN(q[0])) return; const [a, b] = [rim(p), rim(q)], mix = (u: V2, v: V2, f: number): V2 => [u[0] + (v[0] - u[0]) * f, u[1] + (v[1] - u[1]) * f]; for (let r = 0; r < R; r++) quad(mix(a, p, r / R), mix(b, q, r / R), mix(b, q, (r + 1) / R), mix(a, p, (r + 1) / R)); });
     // reveal: outward to the window in the drum
-    const [cx, cz] = onOval(eye.at), l = Math.hypot(cx / OVAL.a ** 2, cz / OVAL.b ** 2), [nx, nz] = [cx / OVAL.a ** 2 / l, cz / OVAL.b ** 2 / l], from = Math.PI * (w === 0 ? -0.5 : w === 2 ? 0.5 : 0), to = from + Math.PI * (w === 1 ? 2 : 1), mid = onDome(eye.at, eye.y), out = 2.6, W = w === 1 ? 1.25 : 1.35, H = 1.35;
-    const far = (a: number): V3 => { const s = Math.cos(a) * W; return [mid[0] + nx * out - nz * s * -1 * (w === 2 ? 1 : 1) * -1, eye.y + 0.35 + Math.sin(a) * H, mid[2] + nz * out + nx * s * (w === 2 ? 1 : 1)]; };
-    k.net('plaster:#c3c6c2', w === 1 ? 48 : 24, 8, (i, j) => { const a = from + ((to - from) * i) / (w === 1 ? 48 : 24), p = onDome(eye.at + Math.cos(a) * eye.w, eye.y + Math.sin(a) * eye.h), q = far(a), f = j / 8, g = Math.sin(f * Math.PI) * 0.12; return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f + g * Math.sin(a), p[2] + (q[2] - p[2]) * f]; }, false);
-    const o = Array.from({ length: 25 }, (_, i) => far(from + ((to - from) * i) / 24)), m = far(Math.PI / 2 * 0), c0: V3 = [mid[0] + nx * out, eye.y + 0.35, mid[2] + nz * out]; void m;
+    const [cx, cz] = onOval(eye.at), l = Math.hypot(cx / OVAL.a ** 2, cz / OVAL.b ** 2), [nx, nz] = [cx / OVAL.a ** 2 / l, cz / OVAL.b ** 2 / l], from = Math.PI * (w === 0 ? -0.5 : w === 2 ? 0.5 : 0), to = from + Math.PI * (w === 1 ? 2 : 1), mid = onDome(eye.at, eye.y), out = 1.7, W = w === 1 ? 1.36 : 1.45, H = 1.46;
+    const far = (a: number): V3 => { const s = Math.cos(a) * W; return [mid[0] + nx * out - nz * s * -1 * (w === 2 ? 1 : 1) * -1, eye.y + 0.4 + Math.sin(a) * H, mid[2] + nz * out + nx * s * (w === 2 ? 1 : 1)]; };
+    k.net('plaster:#a3acb3', w === 1 ? 48 : 24, 8, (i, j) => { const a = from + ((to - from) * i) / (w === 1 ? 48 : 24), p = onDome(eye.at + Math.cos(a) * eye.w, eye.y + Math.sin(a) * eye.h), q = far(a), f = j / 8, g = Math.sin(f * Math.PI) * 0.12; return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f + g * Math.sin(a), p[2] + (q[2] - p[2]) * f]; }, false);
+    const o = Array.from({ length: 25 }, (_, i) => far(from + ((to - from) * i) / 24)), m = far(Math.PI / 2 * 0), c0: V3 = [mid[0] + nx * out, eye.y + 0.4, mid[2] + nz * out]; void m;
     for (let i = 0; i < 24; i++) k.tri('glass:#f3f1ea', c0, o[i + 1], o[i], 1);
     // iron bars and a gallery's rail with leaves before the glass
     const cell = (s: number, v: number, o2 = 0.1): V3 => [c0[0] - nx * o2 - nz * s, c0[1] + v, c0[2] - nz * o2 + nx * s];
-    for (let i = w === 0 ? 0 : -4; i <= (w === 2 ? 0 : 4); i++) { const s = i * 0.28, h = H * Math.sqrt(Math.max(0, 1 - (s / W) ** 2)); if (h > 0.05) k.limb('iron:#2a2725', cell(w === 2 ? s : s, -h), cell(s, h), 0.014, 0.014, 5); }
-    for (let j = -4; j <= 4; j++) { const v = j * 0.29, h = W * Math.sqrt(Math.max(0, 1 - (v / H) ** 2)); if (h > 0.05) k.limb('iron:#2a2725', cell(w === 0 ? 0 : -h, v), cell(w === 2 ? 0 : h, v), 0.014, 0.014, 5); }
+    for (let i = w === 0 ? 0 : -4; i <= (w === 2 ? 0 : 4); i++) { const s = i * 0.31, h = H * Math.sqrt(Math.max(0, 1 - (s / W) ** 2)); if (h > 0.05) k.limb('iron:#2a2725', cell(w === 2 ? s : s, -h), cell(s, h), 0.014, 0.014, 5); }
+    for (let j = -4; j <= 4; j++) { const v = j * 0.32, h = W * Math.sqrt(Math.max(0, 1 - (v / H) ** 2)); if (h > 0.05) k.limb('iron:#2a2725', cell(w === 0 ? 0 : -h, v), cell(w === 2 ? 0 : h, v), 0.014, 0.014, 5); }
   });
   // where the wall steps back the cornice has a top
   const ledge = Array.from({ length: 15 }, (_, i) => 18 + i * 2);
@@ -249,7 +249,11 @@ export function dome(k: HallKit, t: Tint = 'fresco:#ffffff') {
 
 /** all of the oval; numbers by the signs of x and z */
 export function oval(k: HallKit, no: Record<'--' | '-+' | '+-' | '++', OvalNumbers>) {
-  for (const x of [-1, 1]) for (const z of [-1, 1]) k.at(0, 0, 0, 0, () => { cases(k, no[`${x < 0 ? '-' : '+'}${z < 0 ? '-' : '+'}`]); bay(k); gallery(k); block(k); dome(k); }, [x, 1, z]);
+  for (const x of [-1, 1]) for (const z of [-1, 1]) k.at(0, 0, 0, 0, () => quarter(k, no[`${x < 0 ? '-' : '+'}${z < 0 ? '-' : '+'}`]), [x, 1, z]);
+  middle(k);
+}
+export function quarter(k: HallKit, no: OvalNumbers) { cases(k, no); bay(k); gallery(k); block(k); dome(k); }
+export function middle(k: HallKit) {
   for (const x of [-1, 1]) k.at(0, 0, 0, 0, () => arch(k), [x, 1, 1]);
   for (const z of [-1, 1]) k.at(0, 0, 0, 0, () => bayMiddle(k), [1, 1, z]);
 }

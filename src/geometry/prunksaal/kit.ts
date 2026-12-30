@@ -12,15 +12,15 @@ export const FLOOR = 8.9;
 export const STUFF = [...CHURCH, 'book', 'leather', 'walnut', 'fresco', 'slab'] as const;
 
 /** Colours by eye against photographs in even light: "State Hall of the Austrian National Library, 2019 (15)" and "Prunksaal Hofbibliothek Wien 2009 PD 20091008", Commons. */
-export const WALNUT: Tint = 'walnut:#8a5433';
-export const WALNUT_DARK: Tint = 'walnut:#6a3d25';
-export const WALNUT_LIGHT: Tint = 'walnut:#a0663c';
-export const GOLD: Tint = 'gilt:#d9a441';
-export const PALE: Tint = 'marble:#b9aea0';
+export const WALNUT: Tint = 'walnut:#634530';
+export const WALNUT_DARK: Tint = 'walnut:#452e21';
+export const WALNUT_LIGHT: Tint = 'walnut:#795538';
+export const GOLD: Tint = 'gilt:#dcb25c';
+export const PALE: Tint = 'marble:#b4a99c';
 export const GREY: Tint = 'marble:#aaa39a';
-export const ROSE: Tint = 'red:#a5705a';
-export const BROWN: Tint = 'red:#7d4433';
-export const DEEP: Tint = 'red:#5a2e24';
+export const ROSE: Tint = 'red:#866457';
+export const BROWN: Tint = 'red:#6f4538';
+export const DEEP: Tint = 'red:#4c2c26';
 export const WHITE: Tint = 'marble:#ddd8cd';
 export const LIME: Tint = 'plaster:#d9cfbb';
 
@@ -28,6 +28,10 @@ type Map3 = (p: V3) => V3;
 
 export class HallKit extends FineKit {
   readonly books: Books;
+  /** The hall is the same to all four sides, but for its books and the numbers of its cases. So one draws either what repeats, or only what does not. */
+  only: 'all' | 'frame' | 'own' = 'all';
+  private within = false;
+  own(draw: () => void) { if (this.only === 'frame') return; const was = this.within; this.within = true; draw(); this.within = was; }
   /** colours the walnut of one board: no two are cut from the same place */
   constructor(seed = 1) {
     super();
@@ -47,6 +51,7 @@ export class HallKit extends FineKit {
     this.bends.pop();
   }
   tri(t: Tint, a: V3, b: V3, c: V3, light = 1, uv?: [V2, V2, V2], nor?: [V3, V3, V3]) {
+    if (this.only === 'own' && !this.within) return;
     const bend = this.bends[this.bends.length - 1];
     if (!bend) return super.tri(t, a, b, c, light, uv, nor);
     // into the frame the bend was made in
@@ -101,6 +106,7 @@ export class HallKit extends FineKit {
   }
   /** a row of books in this frame: from x0 to x1 on a board at y, its front edge at z, `high` to the next */
   shelf(x0: number, x1: number, y: number, high: number, z: number, deep: number, only?: (s: Spine) => boolean) {
+    if (this.only === 'frame') return;
     // in a mirrored frame books are set from the other end, or their titles would read backward
     const back = this.mirrored, at = (u: number, v: number, d: number): V3 => this.out([back ? x1 - u : x0 + u, y + v, z - d]);
     const board: Board = {

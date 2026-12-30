@@ -29,6 +29,8 @@ export interface Gate {
   view: [number, number];
   /** the leaves open for somebody this near to that place along x */
   near: [number, number];
+  /** from where in the hall one cannot see the door, whichever way one looks */
+  blind?(p: THREE.Vector3): boolean;
 }
 /** where one can walk, in the hall's axes */
 export interface Ways {
@@ -92,15 +94,17 @@ interface Scene { lights: Light[]; figures: Figure[]; flames: Flame[]; solids: S
 /** Fetches a hall, but for its shapes, which come as they are looked at. Null when `wanted` no longer holds; else what stands in one's way. */
 export async function furnishNave(nave: Nave, base: string, target: () => THREE.WebGLRenderTarget, wanted: () => boolean): Promise<Solid[] | null> {
   const { hall } = nave, { shapes: dir } = hall.files, shape = (name: string) => nave.clusters.load(`${base}${dir}${name}.twg`);
-  const [scene, light, sheet, stone, panes, door, shell] = await Promise.all([
-    need(`${base}${dir}scene.json`, (r) => r.json() as Promise<Scene>), loadLight(base, hall), loadPictures(base, hall), shape('stone'), shape('panes'), shape('door'), shape('shell'),
+  const paint = hall.paint && nave.paper(base);
+  const [scene, light, sheet, stone, panes, door, shell, ...more] = await Promise.all([
+    need(`${base}${dir}scene.json`, (r) => r.json() as Promise<Scene>), loadLight(base, hall), loadPictures(base, hall), shape('stone'), shape('panes'), shape('door'), shape('shell'), ...(hall.files.more ?? []).map(({ name }) => shape(name)),
   ]);
   if (!wanted()) { sheet.dispose(); return null; }
-  nave.furnish({ stone, panes, door, shell }, scene.lights, scene.flames, new Float32Array(scene.pictures), sheet);
+  const turned = (hall.files.more ?? []).flatMap(({ turns }, i) => turns.map(([x, z]) => ({ shape: more[i], place: new THREE.Matrix4().makeScale(x, 1, z) })));
+  nave.furnish({ stone: [{ shape: stone }, ...turned], panes, door, shell }, scene.lights, scene.flames, new Float32Array(scene.pictures), sheet);
   const who = stands(scene.figures), shapes = new Map(await Promise.all([...new Set(who.map((s) => s.scan))].map(async (n) => [n, await nave.clusters.load(`${base}scans/${n}.twg`)] as const)));
   for (const s of who) nave.stand(shapes.get(s.scan)!, s.place, s.tint, s.cut);
   nave.light(light);
-  await nave.compile(target());
+  await Promise.all([nave.compile(target()), paint]);
   return wanted() ? scene.solids : null;
 }
 
@@ -236,6 +240,7 @@ export class Interior {
   doorway(camera: THREE.PerspectiveCamera, w: number, h: number): THREE.Vector4 | null {
     if (!this.ready || this.open === 0) return null;
     const { gate } = this.is, eye = this.before(camera.position);
+    if (gate.blind && eye.x > 0 && gate.blind(this.local(camera.position.x, camera.position.y, camera.position.z))) return null;
     if (Math.abs(eye.x) < 0.9 && Math.abs(eye.z) < gate.in[1] + 0.28 && eye.y < gate.top + 1.5) return new THREE.Vector4(0, 0, w, h);
     const m = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(this.gate);
     const lo = [1, 1], hi = [-1, -1];
