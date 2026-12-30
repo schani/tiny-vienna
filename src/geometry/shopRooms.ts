@@ -561,10 +561,11 @@ void sWall( vec3 p, int kind, float len, float seed ) {
     if ( abs( ( i + 0.5 ) * w ) < half_ - 0.5 && kind == 1 ) {
       put( max( box3( q, vec3( w * 0.36, 0.52, 0.03 ), 0.01 ), - box3( q, vec3( w * 0.36 - 0.07, 0.45, 0.2 ), 0.0 ) ), 7.0, vec4( 0.9 ) );
       put( box3( q - vec3( 0.0, 0.0, 0.02 ), vec3( w * 0.36 - 0.06, 0.46, 0.006 ), 0.0 ), 6.0, vec4( 2.0, q.xy, 0.0 ) );
-      // sconces between the mirrors
-      vec3 l = vec3( abs( q.x ) - w * 0.5, q.y - 0.05, p.z - 0.1 );
-      put( length( l * vec3( 1.0, 0.8, 1.0 ) ) - 0.055, 16.0, vec4( 0.7 ) );
     }
+    // sconces beside the mirrors, on the borders of the bays: whole ones, also where the next bay has no mirror
+    float at = floor( p.x / w + 0.5 ) * w;
+    if ( kind == 1 && abs( abs( at ) - w * 0.5 ) < half_ - 0.5 && abs( at ) < half_ )
+      put( length( vec3( p.x - at, 0.8 * ( q.y - 0.05 ), p.z - 0.1 ) ) - 0.055, 16.0, vec4( 0.7 ) );
     return;
   }
   // pictures: a few large ones, or the wall hung full of them
