@@ -121,6 +121,9 @@ export const WALLS: Wall[] = [
   { a: [345.95, -661.2], b: [342.5, -663.6], t: 0.27, foot: YARD - 0.2, top: -0.48, m: 'smooth', lip: 0.03 },
   // dark masonry at the back of the yard, under the corner house whose own walls end at the street
   { a: [352.42, -668.45], b: [345.8, -661.14], t: 0.35, foot: YARD - 0.2, top: -1.3, m: 'stone' },
+  // base of the house beside the stairs, whose own walls end higher up
+  { a: [322.6, -698.72], b: [319.0, -693.16], t: 0.3, foot: FOOT, top: REST + 1, m: 'stone' },
+  { a: [319.0, -693.21], b: [322.09, -691.13], t: 0.3, foot: FOOT, top: REST + 1, m: 'stone' },
   { a: [342.7, -664.17], b: [338.38, -667.2], t: 0.25, foot: SHELF - 0.2, top: -0.48, m: 'smooth', lip: 0.03 },
   { a: [338.38, -667.2], b: [336.15, -664.17], t: 0.25, foot: SHELF - 0.2, top: -0.48, m: 'smooth', lip: 0.03 },
   // older masonry under the steps to the shelf: rubble between piers
