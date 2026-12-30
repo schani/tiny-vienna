@@ -10,15 +10,16 @@ import type { DisplayTile } from '../shopRooms';
  * Graben front from reference/streets/graben/furn-3, furn-13, 11 and shop-1, Spiegelgasse front from Commons "Graben 10-Anker-Haus-IMG 9220a";
  * roof from the city's LOD2.1 model and the 2025 orthophoto.
  */
-const WALL = '#d9cda6';
-const BLOCK = '#e6dbb6';
-const TRIM = '#ece2c2';
+// wall, roof and sashes: medians of five photographs by day, a third of their colour taken away as for all painted walls
+const WALL = '#dacfb5';
+const BLOCK = '#e3d8bf';
+const TRIM = '#e7dec8';
 const IRON = '#6b6d6c';
 const IRON_DARK = '#404243';
 const RAIL = '#23272b';
-const COPPER = 'seam#5f8f86';
-const GREEN = '#6d9582';
-const SASH = '#54463a';
+const COPPER = 'seam#47796c';
+const GREEN = '#4b7d6e';
+const SASH = '#5f3d32';
 const DECK = '#8f8a80';
 
 const BALCONY = 8.75;
