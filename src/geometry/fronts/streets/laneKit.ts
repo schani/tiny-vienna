@@ -162,3 +162,14 @@ export const lantern = (y: number, out = 0.75, h = 0.62): Draw => (p, { x0: x })
 };
 /** panels in thin frames on a wall: [middle, width, foot, head] */
 export const sunk = (list: Array<[number, number, number, number]>, m: Mat, edge: Mat, d = 0.035, f = 0.07): Draw => (p) => { for (const [x, w, a, b] of list) { const [l, r] = [x - w / 2, x + w / 2]; p.box(m, l + f, r - f, a + f, b - f, 0, d * 0.4, true); for (const [u, v, e, g] of [[l, r, a, a + f], [l, r, b - f, b], [l, l + f, a + f, b - f], [r - f, r, a + f, b - f]]) p.box(edge, u, v, e, g, 0, d, true); } };
+
+/** plants in a flower box from x0 to x1: loose leaves at all angles over a dark heart, small blossoms between them; `y` the soil, `z` the middle, `d` half the depth, `h` how high they stand */
+export const plants = (q: Part, x0: number, x1: number, y: number, z: number, d: number, h: number, seed: number, flower?: Mat): void => q.detail(0.05, () => {
+  const n = Math.round((x1 - x0) * 150), GREENS: Mat[] = ['#4b5d33', '#5c6f3d', '#3f5030', '#6b7b48'];
+  for (let i = 0; i < n; i++) {
+    const [a, b, c, e, f] = [1, 2, 3, 4, 5].map((k) => chance(i, seed * 7 + k)), t = (i + a) / n, hill = 0.62 + 0.38 * Math.sin(t * 9 + seed), out = b * 2 - 1, x = x0 + (x1 - x0) * t, y0 = y + h * hill * (0.08 + 0.72 * c * (1 - 0.35 * Math.abs(out))), z0 = z + out * d;
+    const turn = e * Math.PI * 2, up = 0.25 + f * 0.9 - (Math.abs(out) > 0.6 ? 0.55 : 0), l = 0.08 + 0.07 * a, w = l * 0.4, u: V3 = [Math.cos(turn) * Math.cos(up), Math.sin(up), Math.sin(turn) * Math.cos(up)], v: V3 = [-Math.sin(turn), 0, Math.cos(turn)], P = (s: number, r: number, drop = 0): V3 => [x + u[0] * s + v[0] * r, y0 + u[1] * s - drop, z0 + u[2] * s + v[2] * r], [foot, L, R, tip] = [P(0, 0), P(l * 0.5, w), P(l * 0.5, -w), P(l, 0, l * 0.18)], m = GREENS[Math.floor(chance(i, seed + 11) * 4)];
+    for (const [r, s, o] of [[foot, L, tip], [foot, tip, R]]) { q.tri(m, r, s, o); q.tri(m, r, o, s); }
+    if (flower && i % 7 === 0) { const c0 = P(l * 0.7, 0, -0.02), r = 0.016 + 0.01 * b; for (let k = 0; k < 4; k++) { const g = (k * Math.PI) / 2, o: V3 = [c0[0] + Math.cos(g) * r, c0[1], c0[2] + Math.sin(g) * r], p: V3 = [c0[0] + Math.cos(g + Math.PI / 2) * r, c0[1], c0[2] + Math.sin(g + Math.PI / 2) * r]; q.tri(flower, p, o, [c0[0], c0[1] + r, c0[2]]); q.tri(flower, o, p, [c0[0], c0[1] - r, c0[2]]); } }
+  }
+});

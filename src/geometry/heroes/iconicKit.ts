@@ -687,7 +687,14 @@ export class Part {
       this.softs.all[a + i] = soft[i] ?? 0;
       this.slims.all[b + i] = (slim[i] ?? 0) * s;
     }
-    p.rooms.forEach((r, i) => (this.rooms[at + i] = r));
+    // the same window put down at another place shows another room and is lit on another evening
+    const other = x || y || z ? Math.floor(hash(x * 1.7 + y * 0.31, z * 2.3 + y * 1.1) * 16) : 0, swap = other > 0 && hash(z * 1.3 + y * 0.7, x * 2.9) < 0.5;
+    p.rooms.forEach((r, i) => {
+      const m = p.tint[i], lit = m.startsWith('warm#');
+      if (!r || !other || p.wares[i] !== undefined || (!lit && !m.startsWith('glass#'))) { this.rooms[at + i] = r; return; }
+      this.rooms[at + i] = r.map((v, k) => (k % 2 ? (other < 8 ? v : v > 1 - ROOMS / 2 ? v - ROOMS / 2 : v + ROOMS / 2) : (v + (other % 8) / 8) % 1));
+      if (swap) this.tint[at + i] = `${lit ? 'glass' : 'warm'}${m.slice(m.indexOf('#'))}` as Mat;
+    });
     p.wares.forEach((r, i) => (this.wares[at + i] = r));
   }
   /** what is drawn so far moves out with a wall that does not run straight: [x, z] of its corners, 0 beyond the ends of the front; long faces need a corner there */
