@@ -147,7 +147,21 @@ pieces.wo7 = (p) => {
   p.add(settle(q, L7, [FALL7, FALL7]), 0, 0, 0);
 };
 
+// ---------------------------------------------------------------- Wollzeile 12, about 1960: smooth yellowish plaster, six rows of plain windows of which the last two stand close, a slab over the shops
+const P12 = '#cac2aa', L12 = 22.33, W12: Mat = 'sash#d9d8d2', X12: Array<[number, number]> = [[1.72, 1.78], [5.95, 1.78], [10, 1.78], [14.25, 1.78], [18.1, 1.22], [20.5, 1.22]], Y12 = [5.0, 8.3, 11.6, 14.93, 18.25, 21.6], FALL12 = [-0.27, -0.27, -0.24, -0.22, -0.2, -0.18, -0.15, -0.13, -0.1, -0.07, -0.03, -0.02, 0, 0.02, 0.04, 0.06], H12 = 1.6;
+const plain12 = (w: number) => (q: Part): void => { q.pane({ x: 0, w, lo: 0, hi: H12 }, -0.17, W12, 2, 1, 0.075, GLASS); q.box(W12, -0.06, 0.06, 0, H12, -0.17, -0.11, true); q.box('metal#8c8a83', -w / 2 - 0.09, w / 2 + 0.09, -0.05, 0, -0.17, 0.07, true); q.stain(-w / 2 - 0.1, -w / 2 + 0.06, -0.75, -0.05, 0.004, true); q.stain(w / 2 - 0.06, w / 2 + 0.1, -0.6, -0.05, 0.004, true); };
+pieces.wo12 = (p) => {
+  const q = new Part(); q.wall(P12, 0, L12, 3.95, 24.72, X12.flatMap(([x, w]) => Y12.map((lo) => ({ x, w, lo, hi: lo + H12 }))), 0, 0.19); for (const [x, w] of X12) for (const y of Y12) stamp(q, `w12 ${w}`, x, y, 0, plain12(w)); joint(q, '#a8a18c', 10.97, 4.0, 10.97, 24.6, 0.03, 0.005); q.stain(0, L12, 23.6, 24.6, 0.005, false);
+  q.run([[0, 0], [L12, 0]], [[0, 24.6], [0.1, 24.61], [0.12, 24.66], [0.12, 24.76], [-0.3, 24.82]], 'metal#6d6a64'); q.box('#35322d', 1.15, 1.65, 4.3, 4.62, 0, 0.012, true); q.detail(0.02, () => { for (let k = 0; k < 5; k++) q.box('metal#77746c', 1.15, 1.65, 4.32 + k * 0.06, 4.345 + k * 0.06, 0.01, 0.03, true); });
+  q.box('#9d9789', 0, L12, 3.74, 3.95, 0, 0.42, true, 0.95); q.box('metal#5f5b54', 0, L12, 3.93, 3.98, 0, 0.45, true); q.quad('#7d786d', [0, 3.74, 0], [L12, 3.74, 0], [L12, 3.74, 0.42], [0, 3.74, 0.42], 0.6);
+  const K: Mat = 'sash#2c2d2c', S: Mat = 'metal#a3a29b', G = '#b5ad98'; for (const [a, b] of [[0, 0.3], [7.85, 8.2], [15.75, 16.1], [21.95, L12]]) q.box(G, a, b, -0.7, 3.76, -0.4, 0.02, true);
+  q.box(K, 0.3, 7.85, 2.95, 3.72, -0.05, 0.16, true); q.box('sash#d8d3c4', 8.2, 15.75, 2.98, 3.7, -0.05, 0.16, true); q.box('#c4bda9', 16.1, 21.95, 3.3, 3.74, -0.1, 0.05, true);
+  for (const [a, b, hi, kind, m, door] of [[0.3, 3.1, 2.95, 'bags', K, 0], [3.1, 4.6, 2.95, 'bags', K, 1], [4.6, 7.85, 2.95, 'bags', K, 0], [8.2, 11.1, 2.98, 'fashion', S, 0], [11.1, 12.7, 2.98, 'fashion', S, 1], [12.7, 15.75, 2.98, 'fashion', S, 0], [16.1, 17.55, 3.3, 'gift', S, 0], [17.55, 19.0, 3.3, 'gift', S, 0], [19.0, 20.4, 3.3, 'gift', S, 1], [20.4, 21.95, 3.3, 'gift', S, 0]] as const) { const z = door ? -0.45 : -0.14; q.shop(kind, a + 0.04, b - 0.04, door ? 0.04 : 0.42, hi - 0.05, z, { frame: m, unit: [a, b], seed: (a * 0.37) % 1, door: !!door }); for (const x of [a, b]) q.box(m, x - 0.04, x + 0.04, -0.4, hi, -0.5, -0.08, true); q.box(m, a, b, hi - 0.06, hi, -0.5, -0.06, true); if (door) q.box('#8f8b81', a, b, -0.7, 0.04, -0.5, 0, true); else { q.box('#8b877c', a, b, -0.7, 0.36, -0.3, -0.04, true); q.box(m, a, b, 0.36, 0.43, -0.2, -0.02, true); } }
+  p.add(settle(q, L12, [FALL12, FALL12]), 0, 0, 0);
+};
+
 export const fronts: FrontPlan[] = [
+  { house: 'w108566412', photos: ['commons:Wollzeile Wien 2022-08-08 01.jpg'], shop: -1, open: true, bare: [9], top: 24.8, wall: P12, trim: P12, sashes: W12, lines: [{ edges: [9], at: [0.5] }], rows: [NONE], members: [place(0, L12, []).put('wo12')] },
   { house: 'w109127531', photos: ['commons:Wollzeile7.JPG', 'commons:Haus-Wollzeile 9-01.jpg', 'commons:Wien Zentrum 2009 PD 20091006 028.JPG'], shop: -1, open: true, bare: [1, 2, 3, 4, 5], top: 19.1, wall: P7, trim: P7, sashes: W7, lines: [{ edges: [1, 2, 3, 4, 5], at: [0.5] }], rows: [NONE], members: [place(0, L7, []).put('wo7')] },
   { house: 'r1547777', photos: ['commons:Haus-Wollzeile 9-01.jpg', 'commons:Wollzeile 9 Innere Stadt Wien.JPG', 'commons:Wien Zentrum 2009 PD 20091006 028.JPG', 'commons:Wollzeile Wien 2022-08-08 01.jpg'], shop: -1, open: true, bare: [20, 19], top: 23.5, wall: Y9, trim: Y9, sashes: BR, lines: [{ edges: [20, 19], at: [0.5] }], rows: [NONE], members: [place(0, L9, []).put('wo9')] },
 ];

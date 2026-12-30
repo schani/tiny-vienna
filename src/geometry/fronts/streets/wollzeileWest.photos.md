@@ -14,3 +14,4 @@ Nothing of these pictures is in the app: they were looked at, and the fronts wer
 
 - Wollzeile 9: the upper half of the top row of windows and the cornice over it with its brackets; the row of small windows over the left shop behind the board that hung there; the shop left of the gate as it is today (the bookshop of the photographs has moved, so its boards carry no letters); the wall in the court.
 - Wollzeile 7: the lower half of the ground floor (the arched windows down to their sills, the leaves of the gate, the feet of the columns are seen only from the side); what stands behind the arched windows.
+- Wollzeile 12: seen only from the side, from sixty metres: the depth of the windows, how the shops under the slab are divided, and their names (left out).
