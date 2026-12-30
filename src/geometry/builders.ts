@@ -38,6 +38,11 @@ export class Builders {
   private readonly kept = new Map<number, (put: Kept) => void>();
   /** parts that came with the site */
   shipment: Shipment | null = null;
+  /** of those, the ones that are not ready yet */
+  coming = 0;
+  /** With these there, all that has to be built waits until the city is open: the page needs the machine for itself, and it would only take longer. */
+  release!: () => void;
+  private readonly free = new Promise<void>((go) => (this.release = go));
   private count = 0;
   private bench: Promise<Workshop> | null = null;
   private readonly told: Ask[] = [];
@@ -83,20 +88,22 @@ export class Builders {
     const { shipment } = this;
     if (!shipment?.has(work) || this.alone) return this.make(work, order);
     let own: Promise<Kept> | null = null;
+    this.coming++;
     const built = shipment.take(work).then(async (blob) => {
       const come = blob && (await this.ask<Built | null>({ do: 'unwrap', n: this.count++, work, have: [], blob }, order));
+      this.coming--;
       if (come) return come;
-      const made = this.make(work, order);
+      const made = this.make(work, order, false, shipment.over);
       own = made.kept;
       return made.built;
     });
     return { built, kept: built.then(() => own ?? this.make(work, later, true).kept) };
   }
-  private make(work: Work, order: () => number, spare = false): { built: Promise<Built>; kept: Promise<Kept> } {
+  private make(work: Work, order: () => number, spare = false, from: Promise<unknown> = this.shipment ? this.free : Promise.resolve()): { built: Promise<Built>; kept: Promise<Kept> } {
     const n = this.count++;
     const kept = new Promise<Kept>((go) => this.kept.set(n, go));
     // a worker that builds does nothing else for seconds: first all that only has to be unwrapped
-    const built = (this.shipment?.over ?? Promise.resolve()).then(() => this.ask<Built>({ do: 'build', n, work, have: [], cover: null, spare }, order));
+    const built = from.then(() => this.ask<Built>({ do: 'build', n, work, have: [], cover: null, spare }, order));
     return { kept, built };
   }
 

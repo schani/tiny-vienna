@@ -996,7 +996,7 @@ async function init() {
     setLifeView(painter.liveArea(), controller.zoom < FAR_ZOOM, controller.zoom);
     await painter.rehearse(pipeline.sceneTarget);
   };
-  let rehearsal: Promise<void> | null = null;
+  let rehearsal: Promise<void> | null = null, idle = 0;
   await new Promise<void>((done) => {
     const look = () => {
       sections.look();
@@ -1005,7 +1005,11 @@ async function init() {
       if (streets.furniture && streets.walk && clear > ENOUGH / 2) rehearsal ??= rehearse();
       // who has begun to look around gets the city as soon as the middle of the view stands, with blocks at its edges
       if ((sections.fine && statues.fine) || (early && clear > ENOUGH) || (loading.used && sections.stands(middle()))) done();
-      else setTimeout(look, 30);
+      else {
+        // all that came with the site stands, and more is needed
+        if (!builders.coming && ++idle > 20) builders.release();
+        setTimeout(look, 30);
+      }
     };
     look();
   });
@@ -1036,6 +1040,7 @@ async function init() {
   loading.open(clearAround(controller.state, sections.missing()));
   painter.covered = !loading.over;
   builders.ease(false);
+  builders.release();
   const seenAll = async () => {
     const from = { ...controller.state, target: controller.state.target.clone() }, painted = (s: Section) => joined.get(s)! <= painter.shown;
     while (!loading.over) {
