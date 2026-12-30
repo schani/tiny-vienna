@@ -84,7 +84,7 @@ export const G1 = house({
 
 // ---------------------------------------------------------------- Grünangergasse 3-5: ochre, rough blocks below, hoods by turns pointed and round
 
-const HAY: Mat = '#b89f78', HAY2: Mat = '#ae956e', X35 = even(1.55, 16.75, 7);
+const HAY: Mat = '#b9a88a', HAY2: Mat = '#af9e80', X35 = even(1.55, 16.75, 7);
 export const G35 = house({
   key: 'dg35', house: 'w169186427', photos: ['commons:Grünangergasse 3-5.jpg'],
   top: 24.7, foot: 4.4, wall: HAY, trim: HAY2, rough: HAY, base: '#b5ab99', sashes: WHITE, ground: { course: 0.6, len: 1.1, deep: 0.08, from: 0.6, to: 4.2, foot: [0.55, 0.1, '#9d9484'] },
@@ -98,7 +98,7 @@ function hoodOchre(q: Part, x: number, y: number, kind: number): void { stamp(q,
 
 // ---------------------------------------------------------------- Grünangergasse 6, Zu den sieben Brunnen: sage green, darker frames
 
-const SAGE6: Mat = '#9ca38c', SAGE6B: Mat = '#7a8070', X6 = [2.0, 5.2, 8.4, 11.5];
+const SAGE6: Mat = '#a2a698', SAGE6B: Mat = '#7f8378', X6 = [2.0, 5.2, 8.4, 11.5];
 export const G6 = house({
   key: 'dg6', house: 'w169186429', photos: ['commons:Gruenangergasse6.jpg', 'commons:Grünangergasse 6-IMG 2990.JPG'],
   top: 13.95, foot: 4.1, wall: SAGE6, trim: SAGE6B, rough: SAGE6, sashes: WHITE, ground: { course: 0.45, len: 60, deep: 0.05, from: 0.5, to: 3.9, foot: [0.45, 0.07, '#7e8073'] },
@@ -127,7 +127,7 @@ export const G8 = house({
 
 // ---------------------------------------------------------------- Grünangergasse 10, Zum grünen Anker: white with sand coloured frames, the Georgian inn
 
-const CHALK10: Mat = '#cfcdc6', SAND10: Mat = '#c0b08f', X10a = even(1.6, 16.0, 6), X10b = even(1.7, 27.0, 10), WOOD10: Mat = 'sash#5b3a28';
+const CHALK10: Mat = '#cfcdc6', SAND10: Mat = '#bfb39a', X10a = even(1.6, 16.0, 6), X10b = even(1.7, 27.0, 10), WOOD10: Mat = 'sash#5b3a28';
 export const G10 = house({
   key: 'dg10', house: 'w169186441', photos: ['commons:Gruenangergasse10.jpg', 'commons:Grünangergasse 10-IMG 2987.JPG'],
   top: 18.35, foot: 4.5, wall: CHALK10, trim: SAND10, sashes: WHITE, ground: { foot: [0.6, 0.05, '#aca796'] },
@@ -321,10 +321,10 @@ export const K9 = house({
 
 // ---------------------------------------------------------------- Kumpfgasse 5: pale yellow, corner blocks, hoods by turns round and straight, an old grey shop front
 
-const BUTTER: Mat = '#c8bd9c', BUTTER2: Mat = '#bcae88', X5k = even(1.7, 21.0, 9);
+const BUTTER: Mat = '#c9c0a8', BUTTER2: Mat = '#bdb296', X5k = even(1.7, 21.0, 9);
 export const K5 = house({
   key: 'dgk5', house: 'context-336', photos: ['commons:Haus-Kumpfgasse 5-01.jpg', 'commons:Haus-Kumpfgasse 3-01.jpg'],
-  top: 20.5, foot: 4.6, wall: BUTTER, trim: BUTTER2, base: '#c3b385', sashes: WHITE, ground: { course: 0.5, len: 60, deep: 0.045, from: 0.6, to: 4.1, foot: [0.7, 0.06, '#a7a496'] },
+  top: 20.5, foot: 4.6, wall: BUTTER, trim: BUTTER2, base: '#c2b795', sashes: WHITE, ground: { course: 0.5, len: 60, deep: 0.045, from: 0.6, to: 4.1, foot: [0.7, 0.06, '#a7a496'] },
   sides: [{
     edges: [0], L: 22.7, x: X5k, bays: [{ x: 13.9, w: 6.2, hi: 3.3, lo: 0.5, kind: 'art', n: 5, doors: [2], m: 'sash#8b8d87' }], holes: [{ x: 2.6, w: 2.7, lo: -1, hi: 3.2, as: 'door', m: 'sash#a9aaa4', ring: 0.0 }, ...barred([6.0, 8.6], { w: 1.2, hi: 3.2, bars: false }), ...barred([18.6], { w: 1.2, hi: 3.2, bars: false }), { x: 20.9, w: 1.2, lo: -1, hi: 3.3, as: 'door', m: 'sash#8f938c', light: 'glass', ring: 0.06 }],
     draw: (q, L) => { q.box('sash#8b8d87', 10.6, 17.2, 3.4, 4.05, 0, 0.2); q.box('sash#8b8d87', 10.5, 17.3, 4.05, 4.2, 0, 0.36, true); for (const x of [10.75, 17.05]) q.pilaster('sash#8b8d87', x, 0.3, 0, 3.4, 0, 0.16); for (const [a, s] of [[0, 1], [L, -1]] as const) corner(q, BUTTER2, a, s, 4.9, 19.4, 0.52, 0.4, 0.05); for (const [i, x] of X5k.entries()) { if (i % 2) { swan(q, BUTTER2, x, 7.78, 0.95); swan(q, BUTTER2, x, 11.52, 0.95); } for (const y of [5.12, 8.82, 12.5]) field(q, BUTTER2, x, 1.05, y - 0.02, y + 0.3); } q.detail(0.1, () => { for (let v = 0.2; v < L; v += 0.34) q.box(BUTTER2, v - 0.08, v + 0.08, 4.28, 4.42, 0, 0.14); }); },

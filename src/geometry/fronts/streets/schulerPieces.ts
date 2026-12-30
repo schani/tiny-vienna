@@ -17,14 +17,14 @@ const lampOn = (q: Part, x: number, y: number): void => { q.limb(IRON, [x, y + 0
 
 // ---------------------------------------------------------------- Domgasse 4, Trienter Hof: cream with ochre corner strips, gate with a medallion under broad wedge stones
 
-const STRAW: Mat = '#cdc5b1', OCHRE4: Mat = '#c0aa7e', X4 = even(1.7, 26.4, 9), G4x = X4[4];
+const STRAW: Mat = '#cdc5b1', OCHRE4: Mat = '#bfb195', X4 = even(1.7, 26.4, 9), G4x = X4[4];
 export const D4 = house({
   key: 'scd4', house: 'r2253270', photos: ['commons:Domgasse 14.JPG', 'commons:Domg.4 453.JPG', 'commons:Domgasse 03.JPG', 'commons:Domgasse 13.JPG'],
-  top: 20.95, foot: 5.1, wall: STRAW, trim: OCHRE4, base: '#c5b182', sashes: WHITE, ground: { course: 0.52, len: 60, deep: 0.04, from: 0.7, to: 4.7, foot: [0.7, 0.07, '#aaa595'] },
+  top: 20.95, foot: 5.1, wall: STRAW, trim: OCHRE4, base: '#c3b799', sashes: WHITE, ground: { course: 0.52, len: 60, deep: 0.04, from: 0.7, to: 4.7, foot: [0.7, 0.07, '#aaa595'] },
   sides: [{
     edges: seq(2, 0), L: 28.1, x: X4, holes: [{ x: G4x, w: 2.7, lo: -1, hi: 3.75, arch: true, as: 'door', m: 'sash#5a3021', light: 'wood', ring: 0 }, ...barred(X4.filter((_, i) => i !== 4), { w: 1.15, lo: 1.35, hi: 3.2, bars: false, ring: 0.16 })],
     draw: (q, L) => {
-      const c = G4x, S: Mat = '#cbbf9f', W: Mat = '#d6d2c6'; for (let k = 0; k < 7; k++) { const a = 0.12 + (k * (Math.PI - 0.24)) / 7, b = a + (Math.PI - 0.24) / 7 - 0.03, p = (r: number, t: number): Pt2 => [c + Math.cos(t) * r, 2.4 + Math.sin(t) * r * (r > 1.5 ? 0.98 : 1)]; q.prism(k === 3 ? W : S, [p(1.42, a), p(2.15, a), p(2.15, b), p(1.42, b)], 0, k === 3 ? 0.18 : 0.11); }
+      const c = G4x, S: Mat = '#cac1a9', W: Mat = '#d6d2c6'; for (let k = 0; k < 7; k++) { const a = 0.12 + (k * (Math.PI - 0.24)) / 7, b = a + (Math.PI - 0.24) / 7 - 0.03, p = (r: number, t: number): Pt2 => [c + Math.cos(t) * r, 2.4 + Math.sin(t) * r * (r > 1.5 ? 0.98 : 1)]; q.prism(k === 3 ? W : S, [p(1.42, a), p(2.15, a), p(2.15, b), p(1.42, b)], 0, k === 3 ? 0.18 : 0.11); }
       for (const s of [-1, 1]) q.box(S, c + s * 1.75 - 0.36, c + s * 1.75 + 0.36, -0.5, 2.5, 0, 0.11); const o = Array.from({ length: 15 }, (_, i): Pt2 => { const a = 0.2 + (i * (Math.PI - 0.4)) / 14; return [c + Math.cos(a) * 1.42, 2.42 + Math.sin(a) * 1.4]; }); rope(q, W, o, 0.12, 0.12);
       q.ball(W, [c, 4.25, 0.18], [0.3, 0.38, 0.07], 11); q.arc(W, c, 4.25, 0.3, 0.42, 0.12, 0.26, 0, Math.PI * 2, 16); mask(q, W, c, 4.24, 0.24, 0.42); q.detail(0.1, () => { for (const s of [-1, 1]) for (let i = 0; i < 4; i++) q.ball(W, [c + s * (0.5 + i * 0.16), 4.12 + Math.sin(i * 1.4) * 0.1, 0.16], [0.11, 0.07, 0.04], 6); });
       q.box('#26355c', c - 0.17, c + 0.17, 2.55, 2.85, -0.3, 0.1); letters(q, '#e6e4dc', '4', c, 2.7, 0.2, 0.103, 0.2, 0.002);
@@ -40,12 +40,12 @@ export const D4 = house({
 
 // ---------------------------------------------------------------- Schulerstraße 10 and Domgasse 7, hotel König von Ungarn: two bent low fronts, yellow, and a tall yellow gable with green shutters towards Grünangergasse
 
-const YOLK: Mat = '#c9b06b', YOLK2: Mat = '#bba264', SHUT: Mat = 'sash#b59a5c', CANA: Mat = '#d6cfbc', TXT: Mat = '#3a3226', X10 = [1.5, 4.0, 6.5, 9.0, 11.7, 14.2, 17.0, 19.6, 22.2, 24.9], X7 = [2.2, 5.0, 7.7, 10.5, 13.3, 16.1, 19.4];
+const YOLK: Mat = '#c9b782', YOLK2: Mat = '#bba977', SHUT: Mat = 'sash#b59a5c', CANA: Mat = '#d6cfbc', TXT: Mat = '#3a3226', X10 = [1.5, 4.0, 6.5, 9.0, 11.7, 14.2, 17.0, 19.6, 22.2, 24.9], X7 = [2.2, 5.0, 7.7, 10.5, 13.3, 16.1, 19.4];
 const fields10 = (q: Part, xs: number[]): void => { for (let i = 0; i + 1 < xs.length; i += 1) if (i % 2) q.box(YOLK2, (xs[i] + xs[i + 1]) / 2 - 0.36, (xs[i] + xs[i + 1]) / 2 + 0.36, 9.0, 10.7, 0, 0.03); for (const x of xs) { q.box(YOLK2, x - 0.62, x + 0.62, 8.0, 8.55, 0, 0.03); q.box(YOLK2, x - 0.62, x + 0.62, 4.75, 5.05, 0, 0.03); } };
 const lat = (q: Part, x: number, w: number, a: number, b: number): void => { for (let k = -6; k < 12; k++) for (const s of [1, -1]) { const y = a + k * 0.26, pts: Pt2[] = [[x - w / 2, s > 0 ? y : y + w * 1.3], [x + w / 2, s > 0 ? y + w * 1.3 : y]]; const cut = pts.map(([u, v]): Pt2 => [u, v]); const [p, r] = cut, k2 = (r[1] - p[1]) / (r[0] - p[0]), at = (v: number): number => p[0] + (v - p[1]) / k2; const lo = Math.max(a, Math.min(p[1], r[1])), hi = Math.min(b, Math.max(p[1], r[1])); if (hi - lo > 0.05) q.limb('metal#dcd9cf', [at(lo), lo, 0.14], [at(hi), hi, 0.14], 0.014, 0.014, 4); } for (const s of [-1, 1]) q.box('metal#dcd9cf', x + (s * w) / 2 - 0.025, x + (s * w) / 2 + 0.025, a, b, 0.1, 0.17); for (const y of [a, b]) q.box('metal#dcd9cf', x - w / 2, x + w / 2, y - 0.025, y + 0.025, 0.1, 0.17); };
 export const U10 = house({
   key: 'scu10', house: 'w169186442', photos: ['commons:Haus-Schulerstraße 10-01.jpg', 'commons:Wien 01 Schulerstraße a.jpg', 'commons:Wien-Innenstadt, die Schulerstraße.JPG', 'commons:Wien-Innenstadt, die Domgasse .JPG'],
-  top: 12.1, foot: 4.1, wall: YOLK, trim: '#c4ab6c', rough: YOLK, base: YOLK, sashes: WHITE, ground: { course: 0.48, len: 60, deep: 0.035, from: 0.8, to: 3.6, foot: [0.8, 0.05, '#c3b182'] },
+  top: 12.1, foot: 4.1, wall: YOLK, trim: '#c4b283', rough: YOLK, base: YOLK, sashes: WHITE, ground: { course: 0.48, len: 60, deep: 0.035, from: 0.8, to: 3.6, foot: [0.8, 0.05, '#c3b693'] },
   sides: [
     {
       edges: [7], L: 6.2, x: [3.3], rise: [[0, 18.8, 6.19, 11.99]], holes: [{ x: 3.1, w: 2.3, lo: -1, hi: 3.15, arch: true, as: 'way', deep: 7, m: '#6b604c', ring: 0 }], rows: { 1: { bays: { 0: { w: 1.2, lo: 5.3, hi: 7.0, head: 'slab', frieze: 0.24, out: 0.2 } } }, 2: { bays: { 0: { w: 1.2, lo: 9.1, hi: 10.7, head: 'slab', frieze: 0.2, out: 0.2 } } } },
@@ -69,12 +69,12 @@ export const U10 = house({
   rows: [
     { y: [4.1, 8.05], w: 1.1, lo: 5.15, hi: 7.15, frame: 0.12, sill: true, sash: [2, 3] }, { y: [8.05, 12.1], w: 1.08, lo: 8.7, hi: 10.6, frame: 0.12, sill: true, sash: [2, 3] },
   ],
-  members: [{ is: 'cornice', y: [3.62, 4.12], d: 0.14, under: 'none', m: '#c4b077' }, { is: 'cornice', y: [11.3, 12.12], d: 0.42, under: 'none', m: '#c4b077' }],
+  members: [{ is: 'cornice', y: [3.62, 4.12], d: 0.14, under: 'none', m: '#c4b48a' }, { is: 'cornice', y: [11.3, 12.12], d: 0.42, under: 'none', m: '#c4b48a' }],
 });
 
 // ---------------------------------------------------------------- Schulerstraße 7: sand coloured plaster in white frames, fluted frieze, the picture gallery behind black arches
 
-const MILK: Mat = '#d1cdc2', DUNE: Mat = '#c4b18a', BLK: Mat = 'sash#2b2523', X7s = even(1.5, 42.5, 16);
+const MILK: Mat = '#d1cdc2', DUNE: Mat = '#c5b698', BLK: Mat = 'sash#2b2523', X7s = even(1.5, 42.5, 16);
 export const S7 = house({
   key: 'scs7', house: 'w108566408', photos: ['commons:Haus-Schulerstraße 7-01.jpg', 'commons:Wien 01 Schulerstraße a.jpg'],
   top: 21.5, foot: 4.2, wall: DUNE, trim: MILK, base: '#d3d0c8', sashes: WHITE, ground: { foot: [0.35, 0.05, '#a9a59b'] },
