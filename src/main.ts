@@ -875,6 +875,8 @@ async function init() {
     return best;
   };
   const outside = () => ({ sun: atmosphere.light, sunLight: atmosphere.churchSun, zenith: atmosphere.look.churchZenith, horizon: atmosphere.look.churchHorizon, night: atmosphere.look.night, time: atmosphere.time });
+  /** how long a frame took before the picture was last made coarser; `spared`: until when that is of no use */
+  let was = 0, spared = 0;
   let cutOnMap = false;
   const setWalk = (on: boolean, x = controller.view.x, z = controller.view.z, azimuth = controller.view.azimuth) => {
     if (on === walk.on) return;
@@ -1086,8 +1088,6 @@ async function init() {
   let shone = 0, working = false;
   /** one frame from within the streets */
   const lately: number[] = [];
-  /** how long a frame took before the picture was last made coarser; `spared`: until when that is of no use */
-  let was = 0, spared = 0;
   const stroll = (dt: number, gap: number) => {
     lately.push(gap);
     if (lately.length === 50) {
