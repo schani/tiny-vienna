@@ -182,7 +182,7 @@ export const F6 = house({
         for (const x of X6.slice(0, 4).map((v, i) => (v + X6[i + 1]) / 2)) { q.limb(IRON, [x, 5.7, 0], [x, 6.3, 0.42], 0.025, 0.02, 5); q.ball('glow#e9e6dc', [x, 6.48, 0.45], 0.17, 10); }
         // coat of arms in a round hood over the middle window
         q.arc('#a9917f', c, 7.35, 0, 0.92, 0, 0.12, 0, Math.PI, 18); q.arc(ROSE6, c, 7.35, 0.86, 1.12, 0, 0.42, 0, Math.PI, 18); q.ball('#b7a891', [c, 7.7, 0.15], [0.3, 0.36, 0.14], 10); q.detail(0.12, () => { for (const s of [-1, 1]) for (let k = 0; k < 4; k++) q.ball('#b7a891', [c + s * (0.38 + k * 0.1), 7.55 + (k % 2) * 0.22, 0.12], [0.13, 0.12, 0.07], 6); });
-        letters(q, 'metal#b8923f', 'FISCHER', X6[4] - 1.55, 3.42, 0.28, 0.05, 1.5, 0.04); q.arc('metal#b8923f', X6[3] + 1.35, 2.25, 0, 0.36, 0, 0.05, 0, Math.PI * 2, 16);
+        letters(q, 'metal#b8923f', 'M.W. FISCHER', X6[4] - 1.75, 3.42, 0.24, 0.05, 2.1, 0.04); q.arc('metal#b8923f', X6[3] + 1.35, 2.25, 0, 0.36, 0, 0.05, 0, Math.PI * 2, 16);
         q.box('metal#6d4038', -0.02, 13.97, 18.72, 18.84, 0.2, 0.98); corner(q, '#c9b4a4', 0, 1, 7.6, 17.6, 0.02, 9); pipe(q, 0.05, 18.4, 'metal#6a4b43');
       },
     },
