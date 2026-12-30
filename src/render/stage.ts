@@ -24,7 +24,6 @@ import type { Grid } from '../postprocess/pipeline';
 import { isRoom, RoomView } from './rooms';
 import { only } from './meter';
 import type { Runs } from './runs';
-import { Curtain } from './curtain';
 import { Sieve } from './sieve';
 
 /**
@@ -186,7 +185,6 @@ export class Stage {
     private readonly courier: Courier
   ) {
     this.rooms = new RoomView(renderer);
-    this.curtain = new Curtain(renderer);
     const small = Math.min(window.innerWidth, window.innerHeight) < 600;
     this.detail = createDetail(parts.still, coarseness(), shaper);
     this.grove = createGrove(parts.grove);
@@ -889,7 +887,6 @@ export class Stage {
   leaveStreet(): void {
     this.onFoot.key = '';
     this.rooms.drop();
-    this.curtain.drop();
     this.behind = null;
     this.grove.behold(null);
     this.frontState = 'walked';
@@ -909,10 +906,6 @@ export class Stage {
     const { renderer, lights, live, detail, grove, onFoot: me, close, beyond } = this;
     this.job = null;
     this.frame++;
-    // while shapes and pictures arrive each answer of the driver would hold up the page
-    const calm = performance.now() - this.courier.at > 1500;
-    if (indoors.holds(camera.position)) this.curtain.drop();
-    else this.curtain.behold(camera, calm);
     this.noticeLight();
     const door = indoors.doorway(camera, target.width, target.height);
     const within = indoors.holds(camera.position);
@@ -1120,8 +1113,6 @@ export class Stage {
     G.gVeil.value.set(1 + (v - 0.65 * (veil.y * eye.x + veil.z * eye.z) - 1) * fair, 0.65 * veil.y * fair, 0.65 * veil.z * fair, fair > 0 ? 1 : 0);
     this.stamp(this.heaven, target);
     if (finer) facade.render(target, camera, { sky: lights.sky, fill: lights.fill, fog: this.scene.fog as THREE.FogExp2, night, windows }, this.behind ?? null);
-    // nothing that moves by itself is in the picture yet
-    if (!within && calm) this.curtain.take(target, camera, `${me.key} ${me.arrived}`);
 
     if (door && !within) {
       target.scissorTest = true;
@@ -1147,11 +1138,10 @@ export class Stage {
   }
 
   private readonly sieve = new Sieve();
-  private readonly curtain: Curtain;
   /** Leaves out of everything that is drawn meanwhile what cannot show, see runs.ts. */
   private sift(camera: THREE.Camera, draw: () => void): void {
     const { renderer, sieve } = this, { renderBufferDirect } = renderer;
-    sieve.behold(camera, this.curtain);
+    sieve.behold(camera);
     renderer.renderBufferDirect = (c, scene, geometry, material, object, group) => {
       const runs = geometry.userData.runs as Runs | undefined;
       if (runs && !(object as THREE.InstancedMesh).isInstancedMesh) only(sieve.pick(runs, object.matrixWorld, material.side === THREE.FrontSide));
