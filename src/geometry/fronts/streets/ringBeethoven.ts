@@ -5,7 +5,7 @@ import { bracket } from '../../landmarks/palais-ephrussi/kit';
 import { letters, type Hole } from './herrengassePieces';
 import { cartouche } from './kaerntnerPieces';
 import { plainRow, stucco } from './krugerPieces';
-import { archway, blocks, DARK, field, gable, OAK, pil, quoin, scrolls, shell, steps, terrace } from './ringKit';
+import { archway, blocks, DARK, field, gable, OAK, pil, quoin, scrolls, shell, steps, terrace } from './ringPieces';
 import { eaves, even, house, type House, type Side } from './viertelKit';
 
 /** Beethovenplatz: no. 2 and 3 (both Ritz-Carlton now), no. 4 and the Akademisches Gymnasium, after photographs of Commons. */

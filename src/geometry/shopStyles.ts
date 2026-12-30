@@ -29,6 +29,12 @@ export interface ShopStyle {
   canopy?: { col: THREE.Color; textCol: THREE.Color; depth: number };
   arched?: boolean;
   crest?: 'ends' | 'arms' | 'center' | 'fissure';
+  /** windows and doors of a stone front: bronze or wood; dark stone gets bronze by itself */
+  sash?: THREE.Color;
+  /** small showcases on the stone at both sides */
+  cases?: boolean;
+  /** a second front of the same shop at the left, in this stone, with its own second line */
+  annex?: { col: THREE.Color; share: number; sub?: string };
   /** small second line under the name */
   sub?: string;
   banner?: THREE.Color;
@@ -38,12 +44,15 @@ const C = (hex: string) => new THREE.Color(hex);
 const HAMTIL: Partial2 = { frame: 'wood', frameCol: '#6b4426', letters: 'sill', sillCol: '#1f6e5c', letterCol: '#f2f2ec', display: 'gift', noBlade: true, awningCol: undefined, icon: undefined };
 
 const GOLD = '#d9b45a';
-const LUXURY_STREETS = new Set(['Kohlmarkt', 'Graben', 'Tuchlauben', 'Bognergasse', 'Am Hof', 'Neuer Markt', 'Kärntner Straße', 'Stephansplatz', 'Michaelerplatz', 'Seilergasse', 'Spiegelgasse']);
+export const LUXURY_STREETS = new Set(['Kohlmarkt', 'Graben', 'Tuchlauben', 'Bognergasse', 'Am Hof', 'Neuer Markt', 'Kärntner Straße', 'Stephansplatz', 'Michaelerplatz', 'Seilergasse', 'Spiegelgasse']);
 const WOOD = ['#2b1d15', '#1c1a19', '#1f3328', '#3b2618', '#4a1c1c', '#22262c'];
 const AWNINGS = ['#7a1f24', '#1f4a32', '#2a2a2a', '#d8cbb0', '#5a3a24', '#8a2a2a', '#264a3a', '#efe8d8'];
 
-export type Partial2 = Partial<Omit<ShopStyle, 'frameCol' | 'fasciaCol' | 'letterCol' | 'sillCol'>> & {
+export type Partial2 = Partial<Omit<ShopStyle, 'sash' | 'annex' | 'frameCol' | 'fasciaCol' | 'letterCol' | 'sillCol'>> & {
   frameCol?: string;
+  sashCol?: string;
+  annexCol?: string;
+  annexSub?: string;
   sillCol?: string;
   fasciaCol?: string;
   letterCol?: string;
@@ -70,8 +79,8 @@ export type Partial2 = Partial<Omit<ShopStyle, 'frameCol' | 'fasciaCol' | 'lette
  * (reference/streets/meta-shops.json) belong here.
  */
 export const SHOP_OVERRIDES: Record<string, Partial2> = {
-  // reference/streets/shops/shop-3.jpg — black granite Loos portal, gilded capitals, oak inner frames
-  Knize: { frame: 'stone', frameCol: '#1d1c1f', fasciaCol: '#1d1c1f', letterCol: '#d6b45c', display: 'fashion', noBlade: true, crest: 'arms', sub: 'New York  ·  Paris  ·  Bad Gastein', maxSpan: 2 },
+  // reference/streets/shops/shop-3.jpg, commons: Knize2.JPG, Knize - Graben, Vienna (5373866890).jpg — black granite portal of Adolf Loos with rounded flanks, cherry-wood windows, two showcases; the younger front beside it in pale stone
+  Knize: { frame: 'stone', frameCol: '#1d1c1f', fasciaCol: '#1d1c1f', letterCol: '#d6b45c', display: 'fashion', noBlade: true, crest: 'arms', sub: 'New York\u2003Paris\u2003Bad Gastein', maxSpan: 3, sashCol: '#573a22', cases: true, annexCol: '#d9d4c8', annexSub: 'Prêt-à-porter', awningCol: undefined, bannerCol: undefined, arched: false },
   // shops/shop-2.jpg — Kohlmarkt 16, preserved Manz portal: black veined marble, gilt MANZ between double eagles
   n2699681946: { label: 'Manz', frame: 'stone', frameCol: '#1f1e22', fasciaCol: '#1f1e22', letterCol: '#d6b45c', display: 'books', noBlade: true, crest: 'ends', maxSpan: 2 },
   // shops/shop-5.jpg — long terracotta-red awning lettered in white, gilt camel sign on a bracket
@@ -368,11 +377,11 @@ export const SHOP_OVERRIDES: Record<string, Partial2> = {
     ])
   ),
   // commons: Generalihof 64121 in A-1010 Wien.jpg — Graben 13: white wall with gilt letters, black windows in reddish stone frames
-  'Anton Heldwein': { label: 'Heldwein', frame: 'stone', frameCol: '#e9e5dd', letters: 'wall', letterCol: '#a8843c', display: 'jewelry', noBlade: true, awningCol: undefined, arched: false, maxSpan: 2 },
+  'Anton Heldwein': { label: 'Heldwein', frame: 'stone', frameCol: '#e9e5dd', sashCol: '#2b231c', letterCol: '#a8843c', display: 'jewelry', noBlade: true, awningCol: undefined, arched: false, maxSpan: 2 },
   // commons: E. Braun & Co. Am Graben 8 Spiegelgasse in Wien.JPG — the portal of the old outfitter: green-black marble, bronze frames
   n2773679894: { frame: 'stone', frameCol: '#2b3732', fasciaCol: '#232d2a', letterCol: '#c9a04c', display: 'fashion', noBlade: true, awningCol: undefined, arched: false, maxSpan: 5 },
   // commons: Generalihof 64121 in A-1010 Wien.jpg — pale grey stone front, dark letters
-  Coccinelle: { frame: 'stone', frameCol: '#c9ccce', fasciaCol: '#c9ccce', letterCol: '#2b2b2b', display: 'bags', noBlade: true, awningCol: undefined, arched: false, maxSpan: 1 },
+  Coccinelle: { frame: 'stone', frameCol: '#c9ccce', fasciaCol: '#c9ccce', sashCol: '#2c2c2e', letterCol: '#2b2b2b', display: 'bags', noBlade: true, awningCol: undefined, arched: false, maxSpan: 1 },
   // commons: Wien 01 Bognergasse b.jpg — tall black openings in grey stone, white letters
   Prada: { frame: 'stone', frameCol: '#8f8a82', fasciaCol: '#151515', letterCol: '#f4f4f2', display: 'fashion', noBlade: true, awningCol: undefined, maxSpan: 2 },
   // commons: Wien 01 Bognergasse a.jpg — black fascia with pale metal letters, grey awnings
@@ -778,6 +787,9 @@ export function resolveShopStyle(poi: ShopPoi, street: string, hash: number, fac
     flags: p.flags,
     crest: p.crest,
     sub: p.sub,
+    sash: p.sashCol ? C(p.sashCol) : undefined,
+    cases: p.cases,
+    annex: p.annexCol ? { col: C(p.annexCol), share: 0.5, sub: p.annexSub } : undefined,
     arched: p.arched,
     canopy: p.canopyCol ? { col: C(p.canopyCol), textCol: C(p.canopyTextCol ?? GOLD), depth: p.canopyDepth ?? 2.4 } : undefined,
     banner: p.bannerCol ? C(p.bannerCol) : undefined,

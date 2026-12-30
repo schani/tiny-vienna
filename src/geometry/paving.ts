@@ -192,47 +192,55 @@ struct Stone {
   /** below 0 on the stone */
   float d, slant;
   vec4 h, k, fate;
+  /** ends and number of its course and of its place in it, and how far that course is pushed along */
+  vec3 row, col;
+  float shift;
 };
 vec4 pChips, pWide;
 /** 1 with the scans: stones are cut straighter than the made-up ones */
 float pReal = 0.0;
 /** how full of dirt the joints are, where the march ended, how much relief is left at this distance */
 float pFill = 0.0, pLow = 0.0, pRelief = 0.0;
+/** how far it is from here to where the stone rounds off: up to there its top is flat */
+float pFlat = 0.0;
+Stone pHere;
 vec2 pAt, pWarp;
-Stone pStoneAt( vec2 p ) {
-  Stone s;
+/** the stone at \`p\`; if that is still the one in \`s\`, its numbers are kept */
+void pStoneAt( inout Stone s, vec2 p, bool fresh ) {
   s.slant = 0.0;
   if ( pArc.x > 0.0 ) {
     float t = fract( p.x / pArc.x );
     p.y += pArc.y * 4.0 * t * ( 1.0 - t );
     s.slant = pArc.y * 4.0 * ( 1.0 - 2.0 * t ) / pArc.x;
   }
-  vec3 row = pCell( p.y / pStone.x, pLay.x, 3.7 );
-  float shift = pHash( vec2( row.z, 11.0 ) ).x * 9.0;
-  vec3 col = pCell( p.x / pStone.y + shift, pLay.y, row.z * 1.37 );
-  s.h = pHash( vec2( col.z, row.z ) + 0.5 );
-  vec2 size = vec2( ( col.y - col.x ) * pStone.y, ( row.y - row.x ) * pStone.x );
-  vec2 q = vec2( ( p.x / pStone.y + shift - col.x ) * pStone.y, p.y - row.x * pStone.x ) - size * 0.5;
+  vec2 u = p / pStone.yx;
+  if ( fresh || u.y < s.row.x || u.y > s.row.y || u.x + s.shift < s.col.x || u.x + s.shift > s.col.y ) {
+    s.row = pCell( u.y, pLay.x, 3.7 );
+    s.shift = pHash( vec2( s.row.z, 11.0 ) ).x * 9.0;
+    s.col = pCell( u.x + s.shift, pLay.y, s.row.z * 1.37 );
+    s.h = pHash( vec2( s.col.z, s.row.z ) + 0.5 );
+    s.k = pHash( vec2( s.row.z, s.col.z ) + 7.5 );
+    s.fate = pHash( vec2( s.col.z, s.row.z ) * 1.7 + 31.3 );
+    // joints are as wide as they came out, and edges get knocked off
+    s.half_ = vec2( ( s.col.y - s.col.x ) * pStone.y, ( s.row.y - s.row.x ) * pStone.x ) * 0.5 - pStone.z * ( 0.3 + 1.5 * s.k.yz * s.k.yz + 0.5 * s.k.zw ) - pStone.w * 0.1 * ( pWide.rg - 0.5 );
+    s.half_ -= pAge.x * ( 0.011 * ( pChips.r - 0.5 ) + 0.02 * smoothstep( 0.6, 0.78, pChips.r ) ) * ( 1.0 - 0.55 * pReal );
+  }
+  vec2 q = vec2( u.x + s.shift - 0.5 * ( s.col.x + s.col.y ), u.y - 0.5 * ( s.row.x + s.row.y ) ) * pStone.yx;
   // no two stones are cut alike
   q += vec2( - q.y, q.x ) * ( s.h.x - 0.5 ) * pLay.z * 1.2;
-  s.k = pHash( vec2( row.z, col.z ) + 7.5 );
   s.q = q;
   float corner = pStone.w * ( 0.5 + s.k.x ) * ( 1.0 - 0.6 * pReal );
-  // joints are as wide as they came out, and edges get knocked off
-  s.half_ = size * 0.5 - pStone.z * ( 0.3 + 1.5 * s.k.yz * s.k.yz + 0.5 * s.k.zw ) - pStone.w * 0.1 * ( pWide.rg - 0.5 );
-  s.half_ -= pAge.x * ( 0.011 * ( pChips.r - 0.5 ) + 0.02 * smoothstep( 0.6, 0.78, pChips.r ) ) * ( 1.0 - 0.55 * pReal );
   vec2 e = abs( q ) - s.half_ + corner;
   s.d = length( max( e, 0.0 ) ) + min( max( e.x, e.y ), 0.0 ) - corner;
   s.out_ = ( e.x > 0.0 && e.y > 0.0 ? normalize( e ) : e.x > e.y ? vec2( 1.0, 0.0 ) : vec2( 0.0, 1.0 ) ) * sign( q );
-  s.fate = pHash( vec2( col.z, row.z ) * 1.7 + 31.3 );
   if ( pAge.x > 0.0 && s.fate.x < 0.2 * pAge.x ) {
     // a corner has come off
     vec2 which = vec2( s.fate.y < 0.5 ? - 1.0 : 1.0, fract( s.fate.y * 2.0 ) < 0.5 ? - 1.0 : 1.0 );
     float off = dot( q * which - s.half_, normalize( vec2( 0.6 + s.fate.z, 0.6 + s.fate.w ) ) ) + 0.02 + 0.07 * s.fate.z * s.fate.w + 0.03 * ( pChips.r - 0.5 );
     if ( off > s.d ) { s.d = off; s.out_ = which * 0.7; }
   }
-  return s;
 }
+float pTop( Stone s ) { return - s.d - max( 0.0026, pEdge.x * ( 0.6 + 0.9 * pChips.g ) ); }
 float pRim( Stone s ) { return clamp( 1.0 + s.d / ( pEdge.x * ( 0.6 + 0.9 * pChips.g ) ), 0.0, 1.0 ); }
 /** metres below the highest stones */
 float pBelow( Stone s ) {
@@ -244,17 +252,28 @@ float pBelow( Stone s ) {
   return mix( max( bed, top + 0.001 ), max( top, 0.0 ), smoothstep( 0.0035, - 0.0025, s.d ) );
 }
 /** follows the sight line down to the stone it meets */
-void pMarch( inout vec2 at, float fine ) {
+void pMarch( inout vec2 at, inout Stone s, float fine ) {
   pRelief = 1.0 - smoothstep( 0.015, 0.045, fine );
+  pStoneAt( s, pWarp, true );
   if ( pRelief <= 0.0 ) return;
   vec2 way = pSight * pRelief;
   float steep = length( way ), most = pDepth.x + pDepth.y * 1.4;
   way *= min( 1.0, 9.0 / max( steep, 1e-4 ) );
   float count = ceil( mix( 7.0, 18.0, clamp( steep / 7.0, 0.0, 1.0 ) ) ), stride = most / count;
-  float t = 0.0, last = 0.0, over = 0.0, before = 0.0;
-  for ( float i = 0.0; i < count + 0.5; i ++ ) {
+  float t = 0.0, last = 0.0, over = 0.0, before = 0.0, start = 0.0;
+  // most sight lines meet the flat top of the stone they come in over, and where is reckoned
+  float flat_ = pTop( s ), run = length( way );
+  if ( flat_ > 0.0 ) {
+    t = pBelow( s ) / max( 0.3, 1.0 + 0.5 * pEdge.z * dot( way, s.k.xw * 2.0 - 1.0 ) );
+    if ( t * run <= flat_ ) { at += way * t; pWarp += way * t; pStoneAt( s, pWarp, false ); return; }
+    start = floor( flat_ / ( run * stride ) );
+    last = max( 0.0, start - 1.0 ) * stride;
+    t = 0.0;
+  }
+  for ( float i = start; i < count + 0.5; i ++ ) {
     t = i * stride;
-    over = pBelow( pStoneAt( pWarp + way * t ) ) - t;
+    pStoneAt( s, pWarp + way * t, false );
+    over = pBelow( s ) - t;
     if ( over <= 0.0 ) break;
     last = t; before = over;
   }
@@ -262,21 +281,27 @@ void pMarch( inout vec2 at, float fine ) {
     float a = last, b = t;
     for ( int i = 0; i < 4; i ++ ) {
       float m = 0.5 * ( a + b );
-      if ( pBelow( pStoneAt( pWarp + way * m ) ) > m ) a = m; else b = m;
+      pStoneAt( s, pWarp + way * m, false );
+      if ( pBelow( s ) > m ) a = m; else b = m;
     }
     t = b;
   }
   at += way * t;
   pWarp += way * t;
+  pStoneAt( s, pWarp, false );
 }
 /** \`to\`: metres along the texture coordinates per metre up, towards the sun */
 void pShade( vec2 to ) {
   if ( pRelief <= 0.0 || pLow < 0.002 ) return;
   to *= min( 1.0, 6.0 / max( length( to ), 1e-4 ) );
+  // nothing stands up from the flat top of a stone
+  if ( length( to ) * pLow * 0.875 < pFlat ) return;
   float blocked = 0.0;
+  Stone s = pHere;
   for ( float i = 1.0; i < 7.5; i ++ ) {
     float up = pLow * i / 8.0;
-    blocked = max( blocked, ( pLow - up - pBelow( pStoneAt( pWarp + to * up ) ) ) / ( 0.0012 + 0.12 * up ) );
+    pStoneAt( s, pWarp + to * up, false );
+    blocked = max( blocked, ( pLow - up - pBelow( s ) ) / ( 0.0012 + 0.12 * up ) );
   }
   pSun = 1.0 - pRelief * clamp( blocked, 0.0, 1.0 );
 }
@@ -306,9 +331,11 @@ vec3 pave( vec2 at ) {
   // joints swept full of dirt are nearly level with the stones
   pFill = max( 0.45 * pReal, smoothstep( 0.5, 0.74, texture( gGrain, at * 0.31 + 0.8 ).r ) );
   pWarp = at + pLay.w * ( vec2( broad.b, broad.a ) - 0.5 + 2.0 * ( pWide.rg - 0.5 ) * vec2( 0.4, 1.0 ) * ( 1.0 - 0.7 * pReal ) );
-  pMarch( at, fine );
-  Stone s = pStoneAt( pWarp );
+  Stone s;
+  pMarch( at, s, fine );
+  pHere = s;
   pLow = pBelow( s );
+  pFlat = pTop( s );
   vec4 grit = texture( gGrain, at * 1.7 ), wide = pWide, chips = pChips, h = s.h, k = s.k, fate = s.fate;
   vec2 q = s.q, out_ = s.out_, size = s.half_ * 2.0;
   float d = s.d, slant = s.slant;

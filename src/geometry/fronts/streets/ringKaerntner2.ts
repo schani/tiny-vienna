@@ -4,7 +4,7 @@ import { bracket } from '../../landmarks/palais-ephrussi/kit';
 import { letters } from './herrengassePieces';
 import { cartouche, eye } from './kaerntnerPieces';
 import { plainRow, stucco } from './krugerPieces';
-import { arches, archway, blocks, corbels, DARK, field, loggia, OAK, pil, railing, scrolls, steps, trellis, UMBRA, WHITE } from './ringKit';
+import { arches, archway, blocks, corbels, DARK, field, loggia, OAK, pil, railing, scrolls, steps, trellis, UMBRA, WHITE } from './ringPieces';
 import { eaves, house } from './viertelKit';
 
 /** Kärntner Ring, second part, after photographs of Commons. */

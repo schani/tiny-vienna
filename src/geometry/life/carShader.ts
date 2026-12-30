@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { G, mark } from '../../render/shading';
 import { lifeUniforms, RIDER } from './kit';
-import { plates } from './plates';
+import { PLATE_AT, plates, TAXI_AT } from './plates';
 
 /**
  * How cars look: lacquer under a clear coat, panes one can see through, lamps behind their covers, tyres, dirt. Colour, roughness and metal lie in the
@@ -88,6 +88,7 @@ float cClear = 1.0;
 /** light that reaches into hollows */
 float cShut = 1.0;
 int cKind = 0;
+${PLATE_AT}
 `;
 
 /** Colour and finish of the surface; runs once its normal is known. */
@@ -118,8 +119,7 @@ const SURFACE = /* glsl */ `
     base *= 1.0 + flakes * ( 0.45 * grain * grain - 0.15 ) * ( 1.0 - smoothstep( 0.0012, 0.005, pixel ) );
     rough = 0.045;
   } else if ( cKind == 7 ) {
-    vec2 of = vec2( mod( vState.x * 997.0, 4.0 ), mod( floor( vState.x * 997.0 / 4.0 ), 8.0 ) );
-    base = texture( uPlates, ( vec2( 0.0, 8.0 ) + vec2( floor( of.x ), - floor( of.y ) ) + clamp( vFin.zw, 0.01, 0.99 ) ) / vec2( 4.0, 9.0 ) ).rgb;
+    base = plateAt( uPlates, seed, vFin.zw );
     rough = 0.38;
   } else if ( cKind == 8 ) {
     float front = step( abs( vAt.z - uWheel.x ), abs( vAt.z - uWheel.y ) );
@@ -149,7 +149,7 @@ const SURFACE = /* glsl */ `
   } else if ( cKind == 5 ) glow = vec3( 1.0, 0.035, 0.02 ) * ( 1.5 * uNight * uDrives + 5.0 * vState.z * uDrives );
   else if ( cKind == 6 ) glow = vec3( 1.0, 0.32, 0.02 ) * 6.0 * vState.y;
   else if ( cKind == 12 ) {
-    base = texture( uPlates, clamp( vFin.zw, 0.02, 0.98 ) / vec2( 4.0, 9.0 ) ).rgb;
+    base = texture( uPlates, clamp( vFin.zw, 0.02, 0.98 ) / ${TAXI_AT} ).rgb;
     rough = 0.3;
     glow = base * base * ( 0.25 + 1.6 * uNight ) * uDrives;
   }

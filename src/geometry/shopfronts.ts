@@ -5,7 +5,7 @@ import type { BuildingArchetype } from '../palette';
 import { roomMaterial, roomOf, type DisplayTile, type Unit } from './shopRooms';
 import { createLetterAtlas, letterMaterial, measure, trimEnd, type Setting } from './shopLetters';
 import { createGlowTexture, createIconAtlas, createTrimAtlas, OPEN_ICONS, type Icon, type Trim, type UvRect } from './shopTextures';
-import { resolveShopStyle, type Partial2, type ShopStyle } from './shopStyles';
+import { LUXURY_STREETS, resolveShopStyle, type Partial2, type ShopStyle } from './shopStyles';
 import { mark } from '../render/shading';
 
 export interface ShopPoi {
@@ -343,6 +343,7 @@ export function buildShopfronts(
   const darkStone = new THREE.Color('#bdb3a2');
   const iron = new THREE.Color('#2a2826');
   const brass = new THREE.Color('#d6b04d');
+  const bronze = new THREE.Color('#5c4228');
   const R = trim.rect;
 
   /** Sets a sign inside maxW x maxH, in two lines where one would become too small; `cap`: height of the capitals. */
@@ -680,6 +681,10 @@ export function buildShopfronts(
     if (job.rustic) {
       st.frame = 'stone';
       st.frameCol = job.wallCol.clone();
+    } else if (LUXURY_STREETS.has(job.street) && h % 4 === 1) {
+      // black granite, green or red marble, as on the older portals of these streets
+      st.frame = 'stone';
+      st.frameCol = new THREE.Color(['#1d1c1f', '#2a3a33', '#46302b'][h >> 2]);
     }
     buildShop(F, s0, s1, 1, st, shopTop, job);
   }
@@ -690,7 +695,122 @@ export function buildShopfronts(
     for (let k = 0; k < n; k++) pane(F, s0 + ((s1 - s0) * k) / n, s0 + ((s1 - s0) * (k + 1)) / n, y0, y1, o, kind, frame, door, [s0, s1]);
   }
 
+  /**
+   * Front of polished stone (or, for a shop's second front, of plain stone) after the portals on the Graben: flanks that round into the opening,
+   * windows framed in bronze or wood on a low plinth, the door between them and further back, raised letters on the slab above.
+   */
+  function stonePortal(F: Frame, a: number, b: number, nb: number, st: ShopStyle, shopTop: number, dark: boolean, sign: [number, number] | null) {
+    const fc = st.frameCol;
+    const tex = R(dark ? 'polish' : 'stone');
+    const sash = st.sash ?? bronze;
+    const [oS, oG, oD] = [dark ? 0.24 : 0.14, 0.09, 0.03];
+    const head = Math.min(0.95, Math.max(0.6, shopTop * 0.25));
+    const top = shopTop - head;
+    const plinth = st.cases ? 0.44 : 0.32;
+    const flank = Math.min(0.85, Math.max(0.3, (b - a) * (st.cases ? 0.19 : 0.1)));
+    const bend = dark ? Math.min(0.32, flank * 0.42) : 0;
+    const bw = (b - a) / nb;
+    const doorBay = Math.floor((nb - 1) / 2);
+    box(trimB, F, a, b, top, shopTop, 0.02, oS, tex, st.fasciaCol && dark ? st.fasciaCol : fc);
+    box(trimB, F, a - 0.03, b + 0.03, shopTop, shopTop + 0.06, 0.02, oS + 0.035, tex, fc);
+    /** upright edge of the stone from (s, o) round to the window; to: +1 rightwards */
+    const round = (s: number, y0: number, y1: number, to: number, o0: number, o1: number, w: number) => {
+      const n = w > 0.2 ? 8 : 5;
+      for (let k = 0; k < n; k++) {
+        const [p, q] = [(k / n) * (Math.PI / 2), ((k + 1) / n) * (Math.PI / 2)];
+        const at = (t: number): [number, number] => [s + to * Math.sin(t) * w, o1 + (o0 - o1) * Math.cos(t)];
+        const [[sa, oa], [sb, ob]] = [at(p), at(q)];
+        const m = (p + q) / 2;
+        const out: Vec3 = [F.nx * Math.cos(m) + F.dx * to * Math.sin(m), 0, F.nz * Math.cos(m) + F.dz * to * Math.sin(m)];
+        trimB.quad(F.p(sa, y0, oa), F.p(sb, y0, ob), F.p(sb, y1, ob), F.p(sa, y1, oa), tex, fc, out);
+        if (y1 < 1) trimB.quad(F.p(sa, y1, oa), F.p(sb, y1, ob), F.p(sb, y1, 0.02), F.p(sa, y1, 0.02), tex, fc, [0, 1, 0]);
+      }
+    };
+    /** window or door in its frame, whose bars stand out before the glass */
+    const framed = (x0: number, x1: number, y0: number, y1: number, o: number, door = false) => {
+      const [t, d] = [0.05, 0.035];
+      glaze(F, x0, x1, y0, y1, o, st.display, sash, door);
+      for (const x of [x0, x1 - t]) box(trimB, F, x, x + t, y0, y1, o, o + d, R('plain'), sash);
+      box(trimB, F, x0 + t, x1 - t, y1 - t, y1, o, o + d, R('plain'), sash);
+      box(trimB, F, x0 + t, x1 - t, y0, y0 + (door ? 0.2 : t), o, o + d, R('plain'), sash);
+      if (y1 - y0 > 2.2) box(trimB, F, x0 + t, x1 - t, y0 + (door ? 2.2 : y1 - y0 - 0.5), y0 + (door ? 2.2 : y1 - y0 - 0.5) + 0.04, o, o + d, R('plain'), sash);
+      if (door) box(trimB, F, x0 + 0.09, x0 + 0.12, 0.85, 1.45, o + d, o + d + 0.05, R('pole'), brass);
+    };
+    for (let k = 0; k <= nb; k++) {
+      const x = a + k * bw;
+      const [l, r] = k === 0 ? [a, a + flank] : k === nb ? [b - flank, b] : [x - 0.2, x + 0.2];
+      const [bl, br] = [k === 0 ? 0 : bend, k === nb ? 0 : bend];
+      box(trimB, F, l + bl, r - br, 0, top, 0.02, oS, tex, fc);
+      if (br) round(r - br, 0, top, 1, oS, oG, br);
+      if (bl) round(l + bl, 0, top, -1, oS, oG, bl);
+      if (st.cases && (k === 0 || k === nb)) {
+        const w = Math.min(0.28, (r - l) / 2 - 0.05), m = k === 0 ? l + 0.06 + w : r - 0.06 - w;
+        if (w > 0.14) showcase(F, m, w, oS);
+      }
+    }
+    for (let k = 0; k < nb; k++) {
+      const x0 = a + k * bw + (k === 0 ? flank : 0.2);
+      const x1 = a + (k + 1) * bw - (k === nb - 1 ? flank : 0.2);
+      const W = x1 - x0;
+      if (W < 0.3) continue;
+      const shown = (p: number, q: number, l: boolean, r: boolean) => {
+        if (q - p < 0.25) return;
+        const e = Math.min(0.14, (q - p) / 3);
+        box(trimB, F, p + (l ? e : 0), q - (r ? e : 0), 0, plinth, 0.02, oS + 0.02, tex, fc);
+        if (l) round(p + e, 0, plinth, -1, oS + 0.02, oD, e);
+        if (r) round(q - e, 0, plinth, 1, oS + 0.02, oD, e);
+        framed(p, q, plinth, top, oG);
+      };
+      if (k !== doorBay || st.display === 'vacant' || st.noDoor) {
+        shown(x0, x1, false, false);
+        continue;
+      }
+      const dw = Math.min(1.05, W * 0.42);
+      const d0 = W > 2 ? (x0 + x1 - dw) / 2 : x1 - dw;
+      shown(x0, d0, false, true);
+      shown(d0 + dw, x1, true, false);
+      face(trimB, F, d0, d0 + dw, 0, 0.06, oS, tex, fc);
+      trimB.quad(F.p(d0, 0.06, oS), F.p(d0 + dw, 0.06, oS), F.p(d0 + dw, 0.06, oD), F.p(d0, 0.06, oD), tex, fc, [0, 1, 0]);
+      framed(d0, d0 + dw, 0.06, top, oD, true);
+    }
+    if (!sign || !st.label) return;
+    const col = lettering(st.letterCol, st.fasciaCol && dark ? st.fasciaCol : fc).clone();
+    if (dark && !col.equals(WHITE)) col.multiplyScalar(1.2);
+    const m = (sign[0] + sign[1]) / 2, w = sign[1] - sign[0] - (st.crest === 'arms' ? 1.5 : 0.5);
+    // letters of cast metal, 2 cm thick
+    [0.55, 0.7, 1].forEach((lit, i) =>
+      writeText(st.litSign ? litLetterB : letterB, F, st.label, st.setting, m, top + head * (st.sub ? 0.63 : 0.5), oS + 0.004 + i * 0.008, w, head * 0.66, col.clone().multiplyScalar(lit), !st.sub ? 0.4 : dark ? 0.46 : 0.3));
+    if (st.sub) writeText(letterB, F, st.sub, { face: 'grotesk', caps: true, track: 0.06 }, m, top + head * 0.2, oS + 0.006, w, head * 0.2, col, 0.1);
+    if (st.crest === 'arms') for (const x of [a + 0.42, b - 0.42]) coatOfArms(F, x, top + head * 0.28, head * 0.62, oS + 0.01);
+    if (st.crest === 'ends') for (const x of [a + 0.35, b - 0.35]) box(trimB, F, x - 0.2, x + 0.2, top + 0.12, shopTop - 0.12, oS, oS + 0.05, R('gilt'), brass);
+  }
+
+  /** flat glazed case on the stone, pale inside, with folded goods on three shelves */
+  function showcase(F: Frame, s: number, w: number, o: number) {
+    const [y0, y1, d] = [1.08, 2.04, 0.1];
+    box(trimB, F, s - w, s + w, y0, y1, o, o + 0.02, R('plain'), new THREE.Color('#cfc7b6'));
+    for (const x of [s - w, s + w - 0.025]) box(trimB, F, x, x + 0.025, y0, y1, o, o + d, R('plain'), bronze);
+    box(trimB, F, s - w, s + w, y0 - 0.025, y0, o, o + d, R('plain'), bronze);
+    box(trimB, F, s - w - 0.02, s + w + 0.02, y1, y1 + 0.07, o, o + d + 0.02, R('plain'), bronze);
+    const goods = ['#b8708c', '#8fa6c8', '#5b4a86', '#d8d2c8', '#8a2f3c', '#3b4a63'];
+    const first = Math.abs(Math.round(F.p(s, 0, 0)[0] * 7));
+    for (let k = 0; k < 3; k++) {
+      const y = y0 + 0.02 + (k * (y1 - y0)) / 3;
+      if (k) box(trimB, F, s - w + 0.025, s + w - 0.025, y - 0.012, y, o, o + d - 0.02, R('plain'), new THREE.Color('#8d8576'));
+      for (let j = 0; j < 3; j++) {
+        const c = new THREE.Color(goods[(first + k * 2 + j) % goods.length]);
+        const [x, q] = [s + (j - 1) * w * 0.12, w * (0.72 - 0.13 * j)];
+        box(trimB, F, x - q, x + q, y + j * 0.05, y + (j + 1) * 0.05, o + 0.02, o + d - 0.025 - j * 0.008, R('awning'), c);
+      }
+    }
+  }
+
   function buildShop(F: Frame, s0: number, s1: number, nb: number, st: ShopStyle, shopTop: number, job: StreetEdgeJob, vordach = false) {
+    if (st.annex && nb > 1 && !job.overlay) {
+      const m = s0 + (s1 - s0) * st.annex.share;
+      buildShop(F, s0, m, 1, { ...st, annex: undefined, cases: false, crest: undefined, frameCol: st.annex.col, fasciaCol: undefined, letterCol: new THREE.Color('#77716a'), litSign: false, sub: st.annex.sub, sash: bronze, blade: undefined, flags: undefined }, shopTop, job, vordach);
+      return buildShop(F, m, s1, 1, { ...st, annex: undefined }, shopTop, job, vordach);
+    }
     const a = s0 + 0.14;
     const b = s1 - 0.14;
     enter(F, a, b);
@@ -770,8 +890,13 @@ export function buildShopfronts(
       const open = st.letters === 'sill' || (!!job.rustic && (!label || st.letters !== 'fascia'));
       const glassTop = open ? shopTop : shopTop - fasciaH;
       const pil = stoneFrame ? 0.3 : 0.24;
-      const tex = stoneFrame ? R('stone') : R('plain');
+      const dark = stoneFrame && luma(fc) < 0.32;
+      const tex = R(dark ? 'polish' : stoneFrame ? 'stone' : 'plain');
+      const sash = st.sash ?? (dark ? bronze : fc);
       const arched = (job.arched || st.arched) && !vordach && st.crest !== 'fissure';
+      if ((dark || st.sash) && stoneFrame && !open && !arched && st.crest !== 'fissure' && st.letters !== 'wall') {
+        stonePortal(F, a, b, nb, st, shopTop, dark, signed ? [na, ne] : null);
+      } else {
       if (!open) {
         box(trimB, F, a, b, glassTop, shopTop, 0.02, o1 + 0.02, tex, st.fasciaCol ?? fc);
         if (st.crest !== 'fissure') box(trimB, F, a - 0.06, b + 0.06, shopTop, shopTop + 0.1, 0.02, o1 + 0.09, tex, fc.clone().multiplyScalar(1.15));
@@ -780,7 +905,7 @@ export function buildShopfronts(
         const x = a + k * bw;
         const pw = k === 0 || k === nb ? pil : pil * 0.7;
         const xl = k === 0 ? x : k === nb ? x - pw : x - pw / 2;
-        box(trimB, F, xl, xl + pw, 0, glassTop, 0.02, o1, stoneFrame ? R('stone') : R('fluted'), fc);
+        box(trimB, F, xl, xl + pw, 0, glassTop, 0.02, o1, stoneFrame ? tex : R('fluted'), fc);
       }
       // the arches take the place of the mezzanine windows
       if ((arched || st.crest === 'fissure') && job.gfTop > 6) face(trimB, F, a - 0.06, b + 0.06, shopTop, job.gfTop - 0.2, 0.008, R('plain'), job.wallCol.clone().multiply(PLASTER_TONE));
@@ -793,13 +918,13 @@ export function buildShopfronts(
         if (hasDoor) {
           const dw = Math.min(1.1, (x1 - x0) * 0.42);
           gx1 = x1 - dw - 0.08;
-          glaze(F, gx1 + 0.08, x1, 0.04, glassTop, 0.07, st.display, st.door === 'hoteldoor' ? brass : fc, true);
+          glaze(F, gx1 + 0.08, x1, 0.04, glassTop, 0.07, st.display, st.door === 'hoteldoor' ? brass : sash, true);
           box(trimB, F, gx1, gx1 + 0.08, 0, glassTop, 0.02, o1 - 0.04, R('plain'), fc);
           if (MENU.has(st.display) && k === nb - 1) face(trimB, F, b - pil + 0.01, b - 0.01, 1.3, 1.6, o1 + 0.012, R('menu'), WHITE);
         }
         box(trimB, F, x0, gx1, 0, riser, 0.02, o1 - 0.02, R(st.sillCol ? 'plain' : 'panel'), st.sillCol ?? fc);
         if (label && st.letters === 'sill') writeText(lettersTarget, F, label, st.setting, (x0 + gx1) / 2, 0.6, o1 - 0.01, gx1 - x0 - 0.1, 0.5, st.letterCol, 0.2);
-        glaze(F, x0, gx1, riser, glassTop, 0.08, st.display, fc);
+        glaze(F, x0, gx1, riser, glassTop, 0.08, st.display, sash);
         if (arched) {
           archFanlight(F, x0, x1, open ? shopTop : shopTop + 0.1, job, st.display === 'vacant' ? 'hotel' : st.display);
         }
@@ -833,6 +958,7 @@ export function buildShopfronts(
         slabs(F, a, b, glassTop, yT, o1 + 0.022, granite);
         for (const x of [a, b - pil]) slabs(F, x, x + pil, 0, glassTop, o1 + 0.002, granite);
         fissure(F, a + (b - a) * 0.56, glassTop, yT, o1 + 0.03);
+      }
       }
     }
 
@@ -912,10 +1038,10 @@ export function buildShopfronts(
         trimB.quad(F.p(s - w0 * h, y + y0 * h, d), F.p(s + w0 * h, y + y0 * h, d), F.p(s + w1 * h, y + y1 * h, d), F.p(s - w1 * h, y + y1 * h, d), R('plain'), c, F.out);
       }
     };
-    relief([[0, 0.05], [0.06, 0.2], [0.14, 0.34], [0.22, 0.4], [0.32, 0.37], [0.46, 0.33], [0.6, 0.3], [0.68, 0.24], [0.76, 0.12]], o, new THREE.Color('#5d6167'));
-    relief([[0.08, 0.02], [0.13, 0.12], [0.22, 0.2], [0.34, 0.23], [0.58, 0.23]], o + 0.012, new THREE.Color('#a3a7ac'));
-    relief([[0.12, 0.02], [0.17, 0.1], [0.26, 0.16], [0.36, 0.18], [0.54, 0.18]], o + 0.02, new THREE.Color('#74787e'));
-    relief([[0.74, 0.12], [0.8, 0.13], [0.86, 0.17], [0.92, 0.12], [0.96, 0.04], [1, 0.02]], o + 0.012, new THREE.Color('#a3a7ac'));
+    relief([[0, 0.05], [0.06, 0.2], [0.14, 0.34], [0.22, 0.4], [0.32, 0.37], [0.46, 0.33], [0.6, 0.3], [0.68, 0.24], [0.76, 0.12]], o, new THREE.Color('#2b2620'));
+    relief([[0.08, 0.02], [0.13, 0.12], [0.22, 0.2], [0.34, 0.23], [0.58, 0.23]], o + 0.012, new THREE.Color('#544c40'));
+    relief([[0.12, 0.02], [0.17, 0.1], [0.26, 0.16], [0.36, 0.18], [0.54, 0.18]], o + 0.02, new THREE.Color('#383127'));
+    relief([[0.74, 0.12], [0.8, 0.13], [0.86, 0.17], [0.92, 0.12], [0.96, 0.04], [1, 0.02]], o + 0.012, new THREE.Color('#544c40'));
   }
 
   /** Hollein's crack in the granite above the door: a bronze rim round a dark hollow full of steel tubes. */
@@ -1037,7 +1163,7 @@ export function buildShopfronts(
   };
 
   const trimMat = new THREE.MeshStandardMaterial({ map: trim.map, vertexColors: true, roughness: 0.32, metalness: 0.05 });
-  mark(trimMat, 'G_TIMBER');
+  mark(trimMat, 'G_TIMBER', 'G_PANES');
   const glassMat = roomMaterial();
   const letterMat = letterMaterial(letters.texture, '#5a4a30', 0.35);
   const litLetterMat = letterMaterial(letters.texture, '#fff2d0', 0.1);

@@ -7,7 +7,7 @@ import { oriel } from './bayKit';
 import { letters } from './herrengassePieces';
 import { high } from './kaerntnerPieces';
 import { bowHood, plainRow, stucco } from './krugerPieces';
-import { PartOf, arches, archway, blocks, col, corbels, DARK, drum, field, flanked, mansard, OAK, pierced, pil, quoin, scrolls, steps, swagged, terrace, trellis } from './ringKit';
+import { PartOf, arches, archway, blocks, col, corbels, DARK, drum, field, flanked, mansard, OAK, pierced, pil, quoin, scrolls, steps, swagged, terrace, trellis } from './ringPieces';
 import { eaves, even, house } from './viertelKit';
 
 /** Schubertring, even numbers, after photographs of Commons. */

@@ -7,7 +7,7 @@ import { balcony } from './bayKit';
 import { letters } from './herrengassePieces';
 import { cartouche, vase } from './kaerntnerPieces';
 import { plainRow, stucco } from './krugerPieces';
-import { archway, blocks, corbels, DARK, field, OAK, pil, portico, terrace, railing, scrolls, steps, UMBRA, WHITE } from './ringKit';
+import { archway, blocks, corbels, DARK, field, OAK, pil, portico, terrace, railing, scrolls, steps, UMBRA, WHITE } from './ringPieces';
 import { eaves, even, house, type Side } from './viertelKit';
 
 /** Parkring and Schubertring, after photographs of Commons and KartaView. */

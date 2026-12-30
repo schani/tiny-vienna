@@ -2,7 +2,7 @@ import type { Mat, Part } from '../../heroes/iconicKit';
 import { bracket } from '../../landmarks/palais-ephrussi/kit';
 import { cartouche } from './kaerntnerPieces';
 import { plainRow, stucco } from './krugerPieces';
-import { PartOf, archway, DARK, field, OAK, pil, quoin, scrolls, shell, swagged, terrace, trellis } from './ringKit';
+import { PartOf, archway, DARK, field, OAK, pil, quoin, scrolls, shell, swagged, terrace, trellis } from './ringPieces';
 import { eaves, even, house, type Side } from './viertelKit';
 
 /** Parkring 2 at Dr.-Karl-Lueger-Platz and Parkring 10 at Liebenberggasse, after photographs of Commons. */

@@ -4,7 +4,7 @@ import { bracket } from '../../landmarks/palais-ephrussi/kit';
 import { letters, type Hole } from './herrengassePieces';
 import { high, vase } from './kaerntnerPieces';
 import { plainRow, stucco } from './krugerPieces';
-import { arches, archway, col, DARK, field, gable, OAK, PartOf, pil, quoin, scrolls, shell, terrace, trellis, WHITE } from './ringKit';
+import { arches, archway, col, DARK, field, gable, OAK, PartOf, pil, quoin, scrolls, shell, terrace, trellis, WHITE } from './ringPieces';
 import { caryatid } from '../../heroes/palaceKit';
 import { eaves, even, house, type House, type Side } from './viertelKit';
 

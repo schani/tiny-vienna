@@ -16,10 +16,10 @@ const kind = (grows: string, leaf: string, bark: string, autumn: string, left = 
 
 const YELLOW = '#c4a02c #b08c2c #a69a3a';
 const KINDS: Record<string, Kind> = {
-  tilia: kind('lime young', 'tilia', 'furrowed', '#c0a032 #a88a30 #9c983c', 0.6),
+  tilia: kind('lime young', 'tilia', 'furrowed', '#d0ac30 #bc9a30 #a8a03c', 0.6),
   acer: kind('maple young', 'acer', 'furrowed', '#b4a83a #d6b02c #dba624 #d2902a #b86428', 0.65),
   platanus: kind('plane young', 'platanus', 'plane', '#a8862e #9a8a3a #8c8c44', 0.85),
-  aesculus: kind('chestnut young', 'aesculus', 'plates', '#a8742a #96602a #b08a34', 0.5),
+  aesculus: kind('chestnut young', 'aesculus', 'plates', '#bc8a30 #ac7430 #c49c3a', 0.5),
   celtis: kind('vase young', 'celtis', 'smooth', '#b8a040 #a49c44 #98964a', 0.75),
   sophora: kind('feather young', 'sophora', 'plates', '#9c9c40 #a8a03c #869048', 0.85),
   robinia: kind('feather young', 'robinia', 'oak', '#b4a848 #a0a04c #98984c', 0.65),

@@ -3,7 +3,7 @@ import type { Mat, Part } from '../../heroes/iconicKit';
 import { bracket } from '../../landmarks/palais-ephrussi/kit';
 import { letters, type Hole } from './herrengassePieces';
 import { plainRow, stucco } from './krugerPieces';
-import { archway, col, DARK, field, OAK, pil, portico, quoin, scrolls, shell, swagged, terrace, trellis } from './ringKit';
+import { archway, col, DARK, field, OAK, pil, portico, quoin, scrolls, shell, swagged, terrace, trellis } from './ringPieces';
 import { eaves, even, house, type House, type Side } from './viertelKit';
 
 /** Schwarzenbergplatz 2, 3, 15 and 16 with Lothringerstraße 3 to 7 and Canovagasse 7, after photographs of Commons. */

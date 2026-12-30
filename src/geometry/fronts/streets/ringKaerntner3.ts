@@ -4,7 +4,7 @@ import { bracket } from '../../landmarks/palais-ephrussi/kit';
 import { letters } from './herrengassePieces';
 import { cartouche } from './kaerntnerPieces';
 import { bowHood, plainRow, stucco } from './krugerPieces';
-import { arches, archway, attic, blocks, corbels, DARK, field, flanked, OAK, pil, scrolls, steps, swagged, terrace, trellis, UMBRA, WHITE } from './ringKit';
+import { arches, archway, attic, blocks, corbels, DARK, field, flanked, OAK, pil, scrolls, steps, swagged, terrace, trellis, UMBRA, WHITE } from './ringPieces';
 import { eaves, even, house, type Bay, type Side } from './viertelKit';
 
 /** Kärntner Ring, the even numbers and no. 15, after photographs of Commons. */

@@ -7,7 +7,7 @@ import { awning } from '../cloth';
 import { letters } from './herrengassePieces';
 import { eye } from './kaerntnerPieces';
 import { bowHood, plainRow, stucco } from './krugerPieces';
-import { PartOf, arches, archway, attic, blocks, col, corbels, DARK, field, flanked, OAK, pil, portico, quoin, railing, scrolls, steps, shell, gable, swagged, swell, terrace, trellis, WHITE } from './ringKit';
+import { PartOf, arches, archway, attic, blocks, col, corbels, DARK, field, flanked, OAK, pil, portico, quoin, railing, scrolls, steps, shell, gable, swagged, swell, terrace, trellis, WHITE } from './ringPieces';
 import { eaves, even, house, type House, type Side } from './viertelKit';
 
 /** Schubertring, odd numbers, and the Grand Ferdinand, after photographs of Commons. */

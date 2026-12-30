@@ -5,7 +5,7 @@ import { bracket, stamp } from '../../landmarks/palais-ephrussi/kit';
 import type { FrontRow } from '../plan';
 import { letters } from './herrengassePieces';
 import { plainRow } from './krugerPieces';
-import { arches, archway, attic, blocks, col, corbels, DARK, field, IRON, pil, portico, railing, scrolls, steps, UMBRA } from './ringKit';
+import { arches, archway, attic, blocks, col, corbels, DARK, field, IRON, pil, portico, railing, scrolls, steps, UMBRA } from './ringPieces';
 import { eaves, even, house } from './viertelKit';
 
 /** Kärntner Ring, after photographs of Commons, Panoramax and KartaView. */

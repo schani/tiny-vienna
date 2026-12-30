@@ -26,6 +26,8 @@ const CORRECTIONS: Record<string, Partial<Pick<BuildingRecord, 'roofColor' | 'wa
   w1105055550: { roofColor: '#6f5b4e', wallColor: '#ece4c6' },
   // Neue Burg, corps de logis: parapet
   r4523037: { h: 31 },
+  // Park Hyatt, Am Hof 2: its slopes are COPPER, below
+  w1435247368: { roofColor: '#7fa698' },
 };
 
 /**
@@ -126,6 +128,21 @@ const TUCHLAUBENHOF: Partial<BuildingRecord> = {
     [-43.01, -487.47], [-48.3, -483.17], [-46.73, -481.4], [-50.36, -478.01],
   ],
 };
+
+/** Slopes of green sheet that the picture from the air shows as grey, by house (commons: Am Hof 2 Ansicht 1.jpg). */
+// the hotel is on the map twice
+const COPPER: Record<string, string> = { w1435247368: '#7fa698', r1532161: '#7fa698' };
+
+export function sheathe(roofs: Roofs): Roofs {
+  for (const [id, color] of Object.entries(COPPER))
+    for (const f of roofs.models.get(id)?.faces ?? [])
+      if (f.material === RoofMaterial.Grey && f.pitch > 0.25) {
+        f.material = RoofMaterial.Copper;
+        // keeps how light each slope is next to the others
+        f.color.lerp(new THREE.Color(color), 0.85);
+      }
+  return roofs;
+}
 
 export function correct(data: CityData, roads: RoadsDetail | null): void {
   for (const b of data.buildings) if (BEDS.includes(b.id)) roads?.surfaces.push(['UN', 'WI', 0.34, 0, b.outer.flat()]);

@@ -3,7 +3,7 @@ import { bracket } from '../../landmarks/palais-ephrussi/kit';
 import { oriel } from './bayKit';
 import { letters } from './herrengassePieces';
 import { plainRow, stucco } from './krugerPieces';
-import { archway, DARK, drum, field, OAK, scrolls, shell, trellis, WHITE } from './ringKit';
+import { archway, DARK, drum, field, OAK, scrolls, shell, trellis, WHITE } from './ringPieces';
 import { eaves, even, house, type Side } from './viertelKit';
 
 /** Stubenring 2, 12, 20 and 22, after photographs of Commons and KartaView. */

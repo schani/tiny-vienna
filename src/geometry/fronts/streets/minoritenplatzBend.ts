@@ -29,23 +29,23 @@ export const DIETRICHSTEIN: Record<string, Stretch> = {
 };
 
 /** round or pointed gable on a ledge whose upper edge is at y, over half the width e */
-const gable = (t: Part, m: Mat, e: number, y: number, rise: number, round: boolean, d = 0.34): void => {
+const gable = (t: Part, m: Mat, e: number, y: number, rise: number, round: boolean, d = 0.42): void => {
   t.run([[-e, 0], [e, 0]], [[0, y - 0.2], [d * 0.45, y - 0.18], [d * 0.55, y - 0.1], [d * 0.95, y - 0.06], [d, y], [0, y + 0.03]], m);
   const n = round ? 7 : 2, R = (e * e + rise * rise) / (2 * rise), up = (x: number): number => y + (round ? Math.sqrt(R * R - x * x) - R + rise : rise * (1 - Math.abs(x) / e)), P = (i: number): Pt2 => { const x = e - (2 * e * i) / n; return [x, up(x)]; };
   for (let i = 0; i < n; i++) { const [a, b] = [P(i), P(i + 1)]; t.prism(m, [a, [a[0], a[1] + 0.16], [b[0], b[1] + 0.16], b], 0, d + 0.05); t.prism(m, [[a[0], Math.max(y, a[1] - 0.09)], a, b, [b[0], Math.max(y, b[1] - 0.09)]], 0, d * 0.7); t.prism(DIE.wall, [[a[0], y], [a[0], Math.max(y + 0.001, a[1] - 0.08)], [b[0], Math.max(y + 0.001, b[1] - 0.08)], [b[0], y]], 0, 0.09); }
 };
 /** frame with ears that end in small drops, frieze with a wedge in the middle */
 const frameOf = (t: Part, m: Mat, lo: number, hi: number, top: number): void => {
-  const h = DIE.w / 2; panel(t, m, -h - 0.17, h + 0.17, lo, hi + 0.17, 0, 0.17, 0.06); t.box(m, -h - 0.24, h + 0.24, hi + 0.15, top, 0, 0.05); t.prism(m, [[-0.1, hi + 0.12], [0.1, hi + 0.12], [0.15, top], [-0.15, top]], 0.04, 0.13);
+  const h = DIE.w / 2; panel(t, m, -h - 0.17, h + 0.17, lo, hi + 0.17, 0, 0.17, 0.09); t.box(m, -h - 0.24, h + 0.24, hi + 0.15, top, 0, 0.05); t.prism(m, [[-0.1, hi + 0.12], [0.1, hi + 0.12], [0.15, top], [-0.15, top]], 0.04, 0.13);
   for (const s of both) { t.box(m, s * (h + 0.22) - 0.13, s * (h + 0.22) + 0.13, hi + 0.1, hi + 0.38, 0, 0.1); t.box(m, s * (h + 0.26) - 0.05, s * (h + 0.26) + 0.05, hi - 0.5, hi + 0.12, 0, 0.06); t.detail(0.06, () => leaf(t, m, [s * (h + 0.26), hi - 0.45], [s * (h + 0.26), hi - 0.78], 0.1, 0.01, 0.05, 0, true)); }
 };
 const F1 = [4.35, 6.95, 7.62], F2 = [8.7, 11.35, 12.05];
 const storey = (y: readonly number[], hood: Hood | null) => (t: Part): void => {
   const m = DIE.trim, [lo, hi, top] = y; frameOf(t, m, lo, hi, top - 0.18); if (hood) gable(t, m, DIE.w / 2 + 0.44, top, hood === 'r' ? 0.42 : 0.5, hood === 'r');
-  if (y === F2) { ledge(t, m, 1.0, lo, 0.2); t.box(DIE.trim, -0.86, 0.86, lo - 0.52, lo - 0.16, 0, 0.03); t.box(DIE.wall, -0.72, 0.72, lo - 0.46, lo - 0.2, 0.03, 0.034); for (const s of both) t.box(m, s * 0.8 - 0.07, s * 0.8 + 0.07, lo - 0.42, lo - 0.16, 0.03, 0.12); }
+  if (y === F2) { ledge(t, m, 1.0, lo, 0.28); t.box(DIE.trim, -0.86, 0.86, lo - 0.52, lo - 0.16, 0, 0.03); t.box(DIE.wall, -0.72, 0.72, lo - 0.46, lo - 0.2, 0.03, 0.034); for (const s of both) t.box(m, s * 0.8 - 0.07, s * 0.8 + 0.07, lo - 0.42, lo - 0.16, 0.03, 0.12); }
 };
 const upper = (t: Part): void => {
-  const m = DIE.trim, h = DIE.w / 2, lo = 14.2; panel(t, m, -h - 0.15, h + 0.15, lo, 16.35, 0, 0.15, 0.05); for (const s of both) t.box(m, s * (h + 0.2) - 0.06, s * (h + 0.2) + 0.06, 15.75, 16.6, 0, 0.05); t.box(m, -h - 0.15, h + 0.15, 16.35, 16.62, 0, 0.04); ledge(t, m, 0.94, lo, 0.18);
+  const m = DIE.trim, h = DIE.w / 2, lo = 14.2; panel(t, m, -h - 0.15, h + 0.15, lo, 16.35, 0, 0.15, 0.08); for (const s of both) t.box(m, s * (h + 0.2) - 0.06, s * (h + 0.2) + 0.06, 15.75, 16.6, 0, 0.05); t.box(m, -h - 0.15, h + 0.15, 16.35, 16.62, 0, 0.04); ledge(t, m, 0.94, lo, 0.26);
   t.detail(0.07, () => { t.prism(m, [[-0.7, lo - 0.18], [-0.38, lo - 0.42], [0, lo - 0.62], [0.38, lo - 0.42], [0.7, lo - 0.18]], 0, 0.03); for (const s of both) { volute(t, m, s * 0.74, lo - 0.27, 0.01, 0.1, s === 1 ? 1 : -1, 0.05); leaf(t, m, [s * 0.1, lo - 0.3], [s * 0.6, lo - 0.24], 0.17, 0.03, 0.06, s * 0.07, true); leaf(t, m, [s * 0.05, lo - 0.42], [s * 0.4, lo - 0.46], 0.14, 0.03, 0.05, -s * 0.05, true); } rosette(t, m, 0, lo - 0.33, 0.03, 0.12); leaf(t, m, [0, lo - 0.45], [0, lo - 0.8], 0.16, 0.02, 0.07, 0, true); });
 };
 /** flower vase as they stand on the attic */
@@ -53,7 +53,7 @@ const urn = (q: Part, x: number, y: number, z: number, h: number): void => { con
 /** low wall with panels over the eaves, a vase on each end, scrolls that run out */
 const atticOf = (q: Part, [a, b]: Pt2): void => {
   const m = DIE.stone, z0 = -0.6, z1 = -0.15, y = 17.8, top = 18.95; q.box(m, a, b, y, top, z0, z1, true); panel(q, m, a + 0.95, b - 0.95, 18.2, 18.7, z1, 0.07, 0.03);
-  for (const [x, s] of [[a, -1], [b, 1]] as Array<[number, 1 | -1]>) { const c = x - s * 0.42; q.box(m, c - 0.45, c + 0.45, y, top, z0 - 0.06, z1 + 0.08, true); panel(q, m, c - 0.3, c + 0.3, 18.2, 18.75, z1 + 0.08, 0.06, 0.03); q.box(m, c - 0.52, c + 0.52, top, top + 0.16, z0 - 0.12, z1 + 0.16, true); urn(q, c, top + 0.16, (z0 + z1) / 2, 1.05); const o: Pt2[] = [[0, y], [0.8, y], [0.75, y + 0.22], [0.42, y + 0.3], [0.2, y + 0.55], [0.12, y + 0.95], [0, y + 1.0]].map(([u, v]): Pt2 => [x + s * (0.02 + u), v]); for (let i = 1; i + 1 < o.length; i++) { const p: Pt2[] = [o[0], o[i], o[i + 1]]; q.prism(m, s > 0 ? p : p.reverse(), z0 + 0.08, z1 - 0.04); } volute(q, m, x + s * 0.72, y + 0.16, z1 - 0.04, 0.16, s, 0.06); }
+  for (const [x, s] of [[a, -1], [b, 1]] as Array<[number, 1 | -1]>) { const c = x - s * 0.42; q.box(m, c - 0.45, c + 0.45, y, top, z0 - 0.06, z1 + 0.08, true); panel(q, m, c - 0.3, c + 0.3, 18.2, 18.75, z1 + 0.08, 0.06, 0.03); q.box(m, c - 0.52, c + 0.52, top, top + 0.16, z0 - 0.12, z1 + 0.16, true); urn(q, c, top + 0.16, (z0 + z1) / 2, 1.5); const o: Pt2[] = [[0, y], [0.8, y], [0.75, y + 0.22], [0.42, y + 0.3], [0.2, y + 0.55], [0.12, y + 0.95], [0, y + 1.0]].map(([u, v]): Pt2 => [x + s * (0.02 + u), v]); for (let i = 1; i + 1 < o.length; i++) { const p: Pt2[] = [o[0], o[i], o[i + 1]]; q.prism(m, s > 0 ? p : p.reverse(), z0 + 0.08, z1 - 0.04); } volute(q, m, x + s * 0.72, y + 0.16, z1 - 0.04, 0.16, s, 0.06); }
   q.box(m, a, b, top, top + 0.12, z0 - 0.08, z1 + 0.1, true);
 };
 /** dormer of white plaster with a round window or an arched one */
@@ -85,16 +85,18 @@ const stretch = (S: Stretch) => from((q) => {
   const line = (a: number, b: number, y: number, r: number, off: readonly number[]): void => { let at = a; for (const x of [...off, 1e3]) { const e = Math.min(b, x - r); if (e - at > 0.06) q.flat(DIE.groove, at, e, y, y + 0.03, 0.005); at = Math.max(at, x + r); if (at >= b) break; } };
   if (!G) { for (let k = 0; k < 10; k++) { const y = 0.82 + k * 0.315, r = y > 0.62 && y < 2.9 ? h + 0.2 : y > 3.55 ? 0 : 0.18; if (r) line(0, L, y, r, X); else q.flat(DIE.groove, 0, L, y, y + 0.03, 0.005); } if (L > 3) q.box(DIE.foot, 0, L, -1.2, 0.5, 0, 0.09); else q.box(DIE.foot, 0, L, -1.2, 0.5, 0, 0.09); }
   for (const [a, b] of S.cut) for (let k = 0; k < 38; k++) { const y = 4.4 + k * 0.325; if (y > 16.6) break; const f = y < 7.75 ? h + 0.36 : y < 8.35 ? (G ? 99 : h + 0.5) : y > 8.35 && y < 12.6 ? h + 0.36 : y > 13.4 ? h + 0.3 : 0; if (f === 99) continue; line(a, b, y, f, f ? X : []); }
-  if (!G) each(q, 'dietrichstein low', X, (t) => { ledge(t, DIE.trim, 0.95, 0.78, 0.13); t.prism(DIE.trim, [[-0.13, 2.86], [0.13, 2.86], [0.2, 3.56], [-0.2, 3.56]], 0, 0.06); });
+  if (!G) each(q, 'dietrichstein low', X, (t) => { ledge(t, DIE.trim, 0.95, 0.78, 0.22); t.prism(DIE.trim, [[-0.13, 2.86], [0.13, 2.86], [0.2, 3.56], [-0.2, 3.56]], 0, 0.06); });
   for (const [i, x] of X.entries()) { const [a, b] = [S.first[i], S.second[i]]; each(q, `dietrichstein first ${G ? 'gate' : a}`, [x], storey(F1, G ? null : a)); each(q, `dietrichstein second ${b}`, [x], storey(F2, b)); } each(q, 'dietrichstein upper', X, upper);
-  if (G) { gate(q, L); const t = new Part(), e = (X[1] - X[0]) / 2 + h + 0.46; gable(t, DIE.trim, e, F1[2], 0.98, false, 0.36); t.box(DIE.wall, -0.16, 0.16, 7.1, 7.44, 0, 0.1); leaf(t, DIE.trim, [0, 7.5], [0, 7.1], 0.24, 0.1, 0.08, 0, true); q.add(t, (X[0] + X[1]) / 2, 0, 0); }
+  if (G) { gate(q, L); const t = new Part(), e = (X[1] - X[0]) / 2 + h + 0.46; gable(t, DIE.trim, e, F1[2], 0.98, false, 0.46); t.box(DIE.wall, -0.16, 0.16, 7.1, 7.44, 0, 0.1); leaf(t, DIE.trim, [0, 7.5], [0, 7.1], 0.24, 0.1, 0.08, 0, true); q.add(t, (X[0] + X[1]) / 2, 0, 0); }
   if (S.attic) atticOf(q, S.attic); if (S.pipe !== undefined) pipe(q, S.pipe, 17.0, 0.12, 'metal#33312f'); for (const [x, k] of S.eyes ?? []) eye(q, x, k, S.steep ? -0.45 : -1.0); if (S.steep) { const [a, b] = S.steep; q.quad('#5d524b', [a, 17.86, 0.35], [b, 17.86, 0.35], [b, 19.1, -0.1], [a, 19.1, -0.1]); }
   if (S.plate) { const x = S.plate; q.prism('#dcdad2', [[x - 0.4, 2.75], [x - 0.33, 1.6], [x + 0.33, 1.6], [x + 0.4, 2.75]], 0.02, 0.06); letters(q, '#3a3a3b', 'W', x, 2.5, 0.24, 0.063, 0.3, 0.004, true); for (const [i, v] of ['PALAIS', 'DIETRICHSTEIN'].entries()) letters(q, '#4a4946', v, x, 2.24 - i * 0.14, 0.08, 0.063, 0.58, 0.003, true); }
   if (S.middle) {
     const t = new Part(), m = DIE.trim, e = L / 2 + 0.42, y = 17.72, rise = 2.0, d = 0.86; t.box(DIE.wall, -e + 0.3, e - 0.3, 17.0, y, -0.4, 0); for (const s of both) { const w = (o: Pt2[]): Pt2[] => (s > 0 ? o : o.map(([a, b]): Pt2 => [-a, b]).reverse()); for (const [k, u, z] of [[0.0, 0.2, d + 0.06], [-0.22, 0.0, d - 0.2], [-0.4, -0.22, d - 0.5]]) t.prism(m, w([[e, y + k], [e, y + u], [0, y + rise + u], [0, y + rise + k]]), -0.5, z); }
     t.prism(DIE.wall, [[-e + 0.2, y - 0.1], [e - 0.2, y - 0.1], [0, y + rise - 0.3]], -0.5, 0.06); for (const s of both) { tendrils(t, DIE.stone, s > 0 ? 0.5 : -2.9, s > 0 ? 2.9 : -0.5, y + 0.05, y + 0.62, 0.07, 5, 0.035); t.ball(DIE.stone, [s * 0.75, y + 0.72, 0.1], [0.13, 0.15, 0.1], 7); t.limb(DIE.stone, [s * 0.75, y + 0.6, 0.1], [s * 0.45, y + 0.2, 0.12], 0.13, 0.1, 6); t.limb(DIE.stone, [s * 0.45, y + 0.2, 0.12], [s * 0.95, y + 0.08, 0.12], 0.09, 0.05, 6); } t.ball(DIE.stone, [0, y + 0.85, 0.08], [0.24, 0.32, 0.1], 9);
-    crownedShield(t, '#c6c1b6', 0, y + rise + 0.05, 0.25, 1.75); t.detail(0.1, () => { for (const s of both) for (let k = 0; k < 4; k++) leaf(t, '#c6c1b6', [s * 0.3, y + rise + 0.5 + k * 0.28], [s * (0.95 - k * 0.1), y + rise + 0.75 + k * 0.3], 0.3, 0.2, 0.14, s * 0.1, true); });
-    for (const s of both) { t.box(DIE.stone, s * 3.95 - 0.5, s * 3.95 + 0.5, 17.8, 19.35, -1.0, -0.55, true); t.box(DIE.stone, s * 3.95 - 0.6, s * 3.95 + 0.6, 19.35, 19.5, -1.08, -0.47, true); urn(t, s * 3.95, 19.5, -0.78, 1.25); } q.add(t, L / 2, 0, 0);
+    crownedShield(t, '#c6c1b6', 0, y + rise + 0.05, 0.3, 2.3); t.detail(0.1, () => { for (const s of both) for (let k = 0; k < 4; k++) leaf(t, '#c6c1b6', [s * 0.4, y + rise + 0.6 + k * 0.38], [s * (1.25 - k * 0.13), y + rise + 0.95 + k * 0.4], 0.4, 0.26, 0.2, s * 0.1, true); });
+    // wings of the one on the right, lances and flags of the one on the left
+    for (const e of both) for (let k = 0; k < 4; k++) leaf(t, '#c6c1b6', [1.75 + e * 0.12, y + 2.9 - k * 0.12], [1.75 + e * (0.95 - k * 0.12), y + 3.35 - k * 0.36], 0.3, 0.05, 0.1, e * 0.12, true); t.limb('#c6c1b6', [-2.9, y + 1.3, 0.2], [-1.75, y + 3.2, 0.1], 0.05, 0.04, 5); t.ball('#c6c1b6', [-2.75, y + 1.35, 0.3], [0.42, 0.3, 0.2], 7);
+    for (const s of both) { t.box(DIE.stone, s * 3.95 - 0.5, s * 3.95 + 0.5, 17.8, 19.35, -1.0, -0.55, true); t.box(DIE.stone, s * 3.95 - 0.6, s * 3.95 + 0.6, 19.35, 19.5, -1.08, -0.47, true); urn(t, s * 3.95, 19.5, -0.78, 1.75); } q.add(t, L / 2, 0, 0);
   }
 });
 export const bend: Pieces = Object.fromEntries(Object.entries(DIETRICHSTEIN).map(([k, s]) => [`minoritenDietrichstein${k}`, stretch(s)]));

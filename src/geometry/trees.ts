@@ -1,4 +1,5 @@
 import { need } from '../need';
+import { feasts } from './christmas/firs';
 import * as THREE from 'three';
 import type { RoadRecord, TreeRecord } from '../types';
 import { isYoungBedTree } from './life/walkmap';
@@ -275,9 +276,11 @@ const TERRACE = -Math.atan2(4.56, 3.73);
 
 const STUMP = new THREE.Matrix4(), NONE = new THREE.Matrix4().makeScale(0, 0, 0);
 
-export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number = (t) => groundHeight(t.x, t.z), house: (x: number, z: number) => boolean = () => false, roads: RoadRecord[] = []): Trees {
+export function buildTrees(standing: TreeRecord[], rise: (t: TreeRecord) => number = (t) => groundHeight(t.x, t.z), house: (x: number, z: number) => boolean = () => false, roads: RoadRecord[] = []): Trees {
   const group = new THREE.Group();
   group.name = 'trees';
+  // the Christmas trees come last
+  const firs = feasts(), trees = [...standing, ...firs], feast = (i: number) => i >= standing.length;
   const year = newYear(), { leaf, wood } = skins(year);
   const { models } = catalogue as Head;
 
@@ -313,6 +316,10 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
   trees.forEach((t, i) => {
     const R = random(1 + (Math.floor(Math.abs(t.x * 7919 + t.z * 104729)) % 2147483000));
     R();
+    if (feast(i)) {
+      const { model, place, h, r, foot } = firs[i - standing.length];
+      return void slots.push({ girth: 1, clear: models[model].clear, model, place, scale: r / models[model].r, r, top: foot + h, luck: 0.4, stump: 0 });
+    }
     const young = isYoungBedTree(t), base = (young ? BED_TOP : (t.y ?? 0.12)) + rise(t);
     const r = young ? 1.1 + R() * 0.2 : t.r, h = young ? 4.4 : t.h;
     // the one of its kind that has to be stretched least; among equals chance decides
@@ -354,13 +361,15 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
     c.setRGB(0.5 + 0.5 * (c.r / 0.162), 0.5 + 0.5 * (c.g / 0.352), 0.5 + 0.5 * (c.b / 0.076));
     const mean = (c.r + 2 * c.g + c.b) / 4, gain = (0.9 + 0.2 * luck) * THREE.MathUtils.clamp(mean, 0.8, 1.2) / mean;
     c.setRGB(...(c.toArray().map((v) => THREE.MathUtils.clamp(v * gain, 0.65, 1.4)) as P3));
-    if (purple) c.set('#9b6a78').multiplyScalar(0.9 + 0.2 * luck);
+    if (purple) c.setRGB(0.62, 0.29, 0.6).multiplyScalar(0.9 + 0.2 * luck);
+    // and no two trees either: one a little darker, one yellower
+    else c.multiply(other.setRGB(0.88 + 0.17 * ((luck * 23) % 1), 1, 1.06 - 0.2 * ((luck * 23) % 1))).multiplyScalar(0.8 + 0.3 * ((luck * 7) % 1));
     // young leaves are thin and pale
     if (season === 'spring') c.multiply(other.setRGB(1.45, 1.5, 0.95));
     return c;
   };
 
-  const field = new Field(slots.map(({ model, place, r, top, scale, luck, girth, clear }, i) => ({ girth, clear, model, matrix: place, reach: r * 1.15, top: top + 0.5, scale, falls: !['pine', 'yew', 'fir'].includes(models[model].kind), bark: barkAt(kinds[i].bark), barkTone: 0.85 + 0.3 * luck })), models, leaf, wood, year.uBare, year.uTurn);
+  const field = new Field(slots.map(({ model, place, r, top, scale, luck, girth, clear }, i) => ({ girth, clear, model, still: feast(i), matrix: place, reach: r * 1.15, top: top + 0.5, scale, falls: !['pine', 'yew', 'fir'].includes(models[model].kind), bark: barkAt(kinds[i].bark), barkTone: 0.85 + 0.3 * luck })), models, leaf, wood, year.uBare, year.uTurn);
   group.add(field);
   const paint = (i: number, season: Season) => {
     const { bloom, leaf, left, autumn } = kinds[i], { luck } = slots[i];
@@ -383,7 +392,8 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
     await Promise.all([leafPicture(base), fetchFlora(renderer, base, (lists) => field.grown(renderer, lists))]);
   };
 
-  let cut = new Set<number>();
+  let cut = new Set<number>(), winter = false;
+  trees.forEach((_, i) => feast(i) && field.hide(i, true));
   let last = '';
   const keepClear: Trees['keepClear'] = (f, view) => {
     const key = f ? `${f.x}|${f.z}|${view.azimuth.toFixed(2)}|${view.elevation.toFixed(2)}` : '';
@@ -397,15 +407,15 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
         const along = x * dx + z * dz;
         const side = Math.abs(x * dz - z * dx);
         const { r, top } = slots[i];
-        if (along > -r - f.half * 0.5 && side < r + f.half && top > f.bottom + (along - r) * t) next.add(i);
+        if (!(feast(i) && !winter) && along > -r - f.half * 0.5 && side < r + f.half && top > f.bottom + (along - r) * t) next.add(i);
       });
     }
     let touched = false;
     for (const i of new Set([...cut, ...next])) {
       if (cut.has(i) === next.has(i)) continue;
       const { place, stump } = slots[i], gone = next.has(i);
-      field.hide(i, gone);
-      moveInstance(stumps, i, gone ? STUMP.makeScale(stump, 0.35, stump).setPosition(place.elements[12], place.elements[13], place.elements[14]) : NONE);
+      field.hide(i, gone || (feast(i) && !winter));
+      moveInstance(stumps, i, gone && !feast(i) ? STUMP.makeScale(stump, 0.35, stump).setPosition(place.elements[12], place.elements[13], place.elements[14]) : NONE);
       touched = true;
     }
     cut = next;
@@ -413,6 +423,8 @@ export function buildTrees(trees: TreeRecord[], rise: (t: TreeRecord) => number 
   };
   const litter = new THREE.Group();
   const setSeason: Trees['setSeason'] = (season) => {
+    winter = season === 'winter';
+    trees.forEach((_, i) => feast(i) && field.hide(i, !winter || cut.has(i)));
     if (season === 'autumn' && !litter.children.length)
       litter.add(...fallenLeaves(trees.flatMap((t, i) => (!kinds[i].autumn[0] || isYoungBedTree(t) ? [] : [{ x: t.x, z: t.z, leaf: kinds[i].leaf, r: slots[i].r, top: slots[i].top, base: (t.y ?? 0.12) + rise(t), color: tint(i, 'autumn', col).clone() }])), from));
     litter.visible = season === 'autumn';

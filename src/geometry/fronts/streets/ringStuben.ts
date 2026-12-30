@@ -4,7 +4,7 @@ import { bracket, stamp } from '../../landmarks/palais-ephrussi/kit';
 import { letters } from './herrengassePieces';
 import { rails } from './kaerntnerPieces';
 import { plainRow, stucco } from './krugerPieces';
-import { blocks, corbels, DARK, drum, field, OAK, pierced, pil, railing, scrolls, steps, trellis, UMBRA, WHITE } from './ringKit';
+import { blocks, corbels, DARK, drum, field, OAK, pierced, pil, railing, scrolls, steps, trellis, UMBRA, WHITE } from './ringPieces';
 import { eaves, even, house } from './viertelKit';
 
 /** Stubenring, after photographs of Commons and KartaView. */
