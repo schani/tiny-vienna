@@ -19,7 +19,7 @@ const line = (i: number, long: number, xs: number[]) => {
 };
 
 // ---------------------------------------------------------------- 3-4, Haus der Wiener Gastwirte: pale walls and ochre dressings, round bay at the corner of Kurrentgasse; there the school of the trade with a garage
-const PALE = '#d8d6cb', OCH = '#c6b091', FRAME = '#cbb698', COPPER = '#6d8f85';
+const PALE = '#d8d6cb', OCH = '#c4b292', FRAME = '#c8b798', COPPER = '#6d8f85';
 const K3 = line(0, 37.19, [1.5, 4.05, 6.6, 9.1, 11.65, 14.2, 16.7, 19.25, 21.8, 24.3, 26.8, 33.6]), A3 = line(1, 21.03, [3.05, 7.81, 10.65, 13.49, 16.33, 19.17]), F3 = A3.xs.slice(1);
 const plain3 = { arch: false, hi: 11.9 };
 const N3: FrontPlan = {
@@ -44,7 +44,7 @@ const low3 = { wall: OCH, h: 0.62, d: 0.05, gap: 0.05, from: 0.62, foot: 0.6, fo
 pieces.juGround31 = all(ground(21.03, 4.0, [win3(3.05, 1.3), win3(7.81), win3(10.65), { x: 13.49, w: 1.75, hi: 3.85, arch: true, is: 'door', m: 'sash#27412f', fan: 2.72, leaves: 2, trim: 0.26, tm: OCH, td: 0.1 }, win3(16.33), win3(19.17)], low3), whiteBars([[7.81, 1.5, 1.05, 3.0], [10.65, 1.5, 1.05, 3.0]], '#d6d6d1'), lattice([[16.33, 1.5, 1.05, 2.85], [19.17, 1.5, 1.05, 2.85]], '#d6d6d1'), cellarLights([[7.81, 1.3], [10.65, 1.3], [16.33, 1.3], [19.17, 1.3]].map(([x, w]) => [x, w] as [number, number]), '#9b9a96'));
 pieces.juDoor3 = innDoor(0.86, 3.83, 'sash#27412f', OCH, '3·4');
 const G3 = K3.xs.slice(3, 11), piers3 = [...G3.map((x) => x - 1.27), 28.05];
-pieces.juGround30 = all(ground(37.19, 4.0, [{ x: 2.55, w: 2.75, hi: 2.95, is: 'gate', leaves: 1, m: 'sash#2f5a42', parts: [0.25, 0.5, 0.75] }, { x: 6.3, w: 1.2, hi: 3.0, is: 'door', m: 'sash#5b3b26', fan: 2.35 }, ...G3.map((x) => ({ ...win3(x, 1.1), hi: 3.65 })), { ...win3(33.6, 1.2) }], { wall: OCH, foot: 0.45, footM: '#9b9a96', footD: 0.05 }), (p) => {
+pieces.juGround30 = all(ground(37.19, 4.0, [{ x: 2.55, w: 2.75, hi: 2.95, is: 'gate', leaves: 1, m: 'sash#2b3c2f', parts: [0.25, 0.5, 0.75] }, { x: 6.3, w: 1.2, hi: 3.0, is: 'door', m: 'sash#5b3b26', fan: 2.35 }, ...G3.map((x) => ({ ...win3(x, 1.1), hi: 3.65 })), { ...win3(33.6, 1.2) }], { wall: OCH, foot: 0.45, footM: '#9b9a96', footD: 0.05 }), (p) => {
   // flat piers with flared feet between the windows
   for (const x of piers3) { p.box(OCH, x - 0.36, x + 0.36, 1.25, 3.95, 0, 0.09); p.box(OCH, x - 0.42, x + 0.42, 1.12, 1.25, 0, 0.16, true); p.prism(OCH, [[x - 0.5, 0.45], [x + 0.5, 0.45], [x + 0.38, 1.12], [x - 0.38, 1.12]], 0, 0.14); p.box('#9b9a96', x - 0.52, x + 0.52, 0, 0.45, 0, 0.17); }
   p.detail(0.05, () => { for (const x of [...G3, 33.6]) { p.box('#2c2d2c', x - 0.42, x + 0.42, 0.2, 0.72, 0.052, 0.06); p.box('metal#8e9190', x - 0.46, x + 0.46, 0.7, 0.76, 0.05, 0.09); } });
