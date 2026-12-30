@@ -581,7 +581,8 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   const addParty: Crowd['addParty'] = (places, floor) => {
     const share = R(), guests: Array<{ ag: Agent; w: Walker; holds: GestureName }> = [];
     for (const [x, z, yaw] of places) {
-      const ag = stay(R() < 0.44 ? 'woman' : 'man', 'street', x, z, yaw);
+      // few of the women have a coat: more of them would meet their doubles
+      const ag = stay(R() < 0.34 ? 'woman' : 'man', 'street', x, z, yaw);
       if (!ag) continue;
       const r = R(), holds: GestureName = r < 0.42 ? 'mug' : r < 0.74 ? 'warm' : r < 0.86 ? 'pockets' : r < 0.94 ? 'folded' : 'free';
       ag.w.y = floor - 0.2;

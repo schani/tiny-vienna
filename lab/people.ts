@@ -100,7 +100,6 @@ sheet.frustumCulled = false;
 cover.add(sheet);
 
 interface View { cam: number[]; to: number[]; fov?: number; hour?: number; season?: string; weather?: string; w?: number; h?: number; time?: number }
-const wait = () => new Promise((r) => requestAnimationFrame(r));
 const look = async (v: View) => {
   const { w = 1100, h = 640 } = v;
   Object.assign(canvas.style, { width: `${w}px`, height: `${h}px` });
@@ -145,16 +144,11 @@ const look = async (v: View) => {
     scene.background = background;
     renderer.autoClear = true;
   });
-  pipeline.setEyes(1, 0);
-  draw();
-  pipeline.measure();
-  for (let k = 0; k < 6; k++) await wait();
-  const shade = pipeline.brightness ? THREE.MathUtils.clamp((0.12 / pipeline.brightness) ** 0.8, 1, 2.6) : 1;
   renderer.info.reset();
-  pipeline.setEyes(THREE.MathUtils.lerp(shade, 1, air.look.night) * air.glare ** -0.4, 0);
+  pipeline.setEyes(1.2, 0);
   draw();
   renderer.setRenderTarget(null);
-  return { triangles: renderer.info.render.triangles, brightness: pipeline.brightness, shade };
+  return { triangles: renderer.info.render.triangles };
 };
 Object.assign(window, { look, THREE, scene });
 for (let k = 0; k < 400; k++) { if (Array.from({ length: 46 }, (_, i) => isHere(i + 1)).every(Boolean)) break; await new Promise((r) => setTimeout(r, 100)); }
