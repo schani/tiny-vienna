@@ -1,0 +1,10 @@
+# Photographs the fronts were read off
+
+Nothing of these pictures is in the app: they were looked at, and the fronts were drawn after them.
+
+| Photograph | By | Licence |
+| --- | --- | --- |
+| [Wien 01 Lichtensteg a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Lichtensteg_a.jpg) | Gugerell | CC0 |
+| [13-05-24-wien-50mm-35.jpg](https://commons.wikimedia.org/wiki/File:13-05-24-wien-50mm-35.jpg) | Ralf Roletschek | CC BY-SA 3.0 |
+| [Hotel Topazz, Lichtensteg 3, Vienna.jpg](https://commons.wikimedia.org/wiki/File:Hotel_Topazz,_Lichtensteg_3,_Vienna.jpg) | Herzi Pinki | CC BY-SA 4.0 |
+| [413d6bbc](https://api.panoramax.xyz/?pic=413d6bbc-0d1f-4678-aa0a-7d02e49e45a1) | Panoramax, 11 July 2026 | CC BY-SA 4.0 |

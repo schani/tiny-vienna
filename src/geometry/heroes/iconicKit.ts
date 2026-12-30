@@ -206,7 +206,7 @@ export class Part {
     // openings one above the other: the wall is built in courses, each with one row of them
     const over = list.flatMap((a, i) => list.slice(i + 1).flatMap((b) => { const [u, v] = a.lo < b.lo ? [a, b] : [b, a]; return Math.abs(a.x - b.x) < (a.w + b.w) / 2 - 0.01 && u.hi < v.lo + 0.001 ? [[u.hi, v.lo]] : []; }));
     for (const [a, b] of over) {
-      const cut = [a, (a + b) / 2, b, ...list.flatMap((w) => [w.lo, w.hi])].find((y) => y >= a && y <= b && y > y0 && y < y1 && list.every((w) => w.hi <= y || w.lo >= y));
+      const cut = [(a + b) / 2, a, b, ...list.flatMap((w) => [w.lo, w.hi])].find((y) => y >= a && y <= b && y > y0 && y < y1 && list.every((w) => w.hi <= y || w.lo >= y));
       if (cut === undefined) continue;
       this.wall(m, x0, x1, y0, cut, wins.filter((w) => w.hi <= cut), z, depth);
       this.wall(m, x0, x1, cut, y1, wins.filter((w) => w.lo >= cut), z, depth);
