@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { groundHeight } from '../terrain';
 import { cell, type Motif } from './art';
+import bulbs from './bulbs.json';
+import { feasts } from './firs';
 import { FIR, Kit, rnd, rope, type V3 } from './kit';
 import { HUTS, PEOPLE, TABLES, UMBRELLAS } from './sites';
 import type { Kits } from './streets';
@@ -220,43 +222,24 @@ function furled(cloth: string, fine: boolean): THREE.BufferGeometry {
   return s.build();
 }
 
-/** Fir with bulbs and a star. */
-function tree(k: Kits, x: number, y: number, z: number, h: number, r: number) {
-  const s = k.solid.at(x, y, z, 0.3);
-  s.paint('#4a3424').box(0, -0.4, 0, 0.3, 1.6, 0.3);
-  s.paint('#16291b').turned(0, 0, 0, [[r * 0.5, 0.75], [r * 0.3, h * 0.5], [0.02, h - 0.1]], 10);
-  // drooping boughs, each a spine with twigs to both sides
-  const boughs = Math.round(h * 16);
-  for (let i = 0; i < boughs; i++) {
-    const t = Math.sqrt((i + 0.5) / boughs), a = i * 2.39996 + 1, y0 = h - 0.15 - (h - 0.85) * t, l = r * (t * (0.86 + 0.24 * rnd(i, 2)) + 0.05);
-    const [c, n] = [Math.cos(a), Math.sin(a)];
-    const at = (q: number, side: number, drop = 0): V3 => [n * l * q + c * side, y0 - l * (0.1 + 0.32 * q * q) - drop, c * l * q - n * side];
-    const twigs = 3 + Math.round(l * 2.2);
-    for (let q = 0; q < twigs; q++) {
-      const u = 0.3 + (0.62 * q) / twigs, w = l * 0.36 * (1.15 - u);
-      s.paint(FIR[(i + q) % 3], 0, 0.8 + 0.6 * rnd(i, q));
-      for (const e of [-1, 1]) {
-        const tri: V3[] = [at(u - 0.05, 0), at(u + 0.12, 0), at(u + 0.2, e * w, 0.05 * l)];
-        const up: V3[] = tri.map(() => [n * 0.5 + c * e * 0.4, 0.8, c * 0.5 - n * e * 0.4]);
-        s.tri(tri[0], tri[1], tri[2], undefined, undefined, undefined, up);
-        s.tri(tri[1], tri[0], tri[2], undefined, undefined, undefined, up);
-      }
+/** What hangs on the Christmas trees: bulbs at the tips of their boughs, see scripts/trees/bake.ts, and a star. */
+function dress(k: Kits) {
+  const at = new THREE.Vector3();
+  for (const { x, z, h, place, foot: y } of feasts()) {
+    const s = k.solid.at(0, 0, 0), n = Math.min(bulbs.length / 3, Math.round(h * 21));
+    for (let i = 0; i < n; i++) {
+      at.set(bulbs[i * 3], bulbs[i * 3 + 1], bulbs[i * 3 + 2]).multiplyScalar(0.01).applyMatrix4(place);
+      // a little outside of the needles, or half of them would be lost in there
+      const [dx, dz] = [at.x - x, at.z - z], out = 1 + 0.07 / Math.max(0.2, Math.hypot(dx, dz));
+      s.paint(BULB, 1).bulb(x + dx * out, at.y + 0.03, z + dz * out, 0.045 + h * 0.0006);
     }
-    const tip: V3[] = [at(0.85, -0.05 * l), at(0.85, 0.05 * l), at(1.05, 0)];
-    s.tri(tip[1], tip[0], tip[2]);
-    s.tri(tip[0], tip[1], tip[2]);
+    const w = 0.2 + h * 0.03, up = h + 0.08;
+    for (const q of [0, Math.PI / 2]) {
+      k.motifs.at(x, y, z, 0.3 + q).paint('#ffe6a8');
+      k.motifs.quad([-w, up, 0], [w, up, 0], [w, up + 2 * w, 0], [-w, up + 2 * w, 0], ...cell('star'));
+    }
+    k.lights.push({ x, y: y + h * 0.4, z, color: BULB, power: 0.9, reach: h + 6 });
   }
-  const n = Math.round(h * 18);
-  for (let i = 0; i < n; i++) {
-    const t = Math.sqrt((i + 0.5) / n), a = i * 2.39996;
-    s.paint(BULB, 1).bulb(Math.sin(a) * (r * t * 0.93 + 0.1), h - (h - 0.8) * t - r * t * 0.22, Math.cos(a) * (r * t * 0.93 + 0.1), 0.055);
-  }
-  k.motifs.at(x, y, z, 0.3).paint('#ffe6a8');
-  for (const q of [0, Math.PI / 2]) {
-    k.motifs.at(x, y, z, 0.3 + q);
-    k.motifs.quad([-0.45, h - 0.15, 0], [0.45, h - 0.15, 0], [0.45, h + 0.75, 0], [-0.45, h + 0.75, 0], ...cell('star'));
-  }
-  k.lights.push({ x, y: y + h * 0.4, z, color: BULB, power: 0.9, reach: h + 6 });
 }
 
 /** Board on two posts over a way in; the text reads from +z. */
@@ -319,10 +302,7 @@ export function buildMarkets(kits: Kits, material: THREE.Material): THREE.Instan
   motifs.at(punch[0], FLOOR + groundHeight(punch[0], punch[1]), punch[1], punch[2]).paint('#ffe2b0', 0, 0.4);
   motifs.quad([-1.8, 3.5, 1.6], [1.8, 3.5, 1.6], [1.8, 4.4, 1.6], [-1.8, 4.4, 1.6], ...cell('punch'));
 
-  tree(kits, 177.5, 0.3 + groundHeight(177.5, -236.5), -236.5, 12, 2.9);
-  tree(kits, -303, 0.3 + groundHeight(-303, -634.3), -634.3, 9, 2);
-  const [bx, bz] = HUTS.bar[0];
-  tree(kits, bx, 4.3 + groundHeight(bx, bz), bz, 4.5, 1.2);
+  dress(kits);
 
   // Am Hof: mast with a star, strings of bulbs to the huts around
   const mx = -168.5, mz = -537.2, my = FLOOR + groundHeight(mx, mz);

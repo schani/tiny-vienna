@@ -42,6 +42,7 @@ export const WAY = new THREE.Vector3(1, 0, 0.42).normalize();
 export const BLOW = /* glsl */ `
 uniform highp sampler2D uJoints, uBends;
 uniform float uShutter;
+uniform bool uMoving;
 #define WAY vec3( ${WAY.x.toFixed(4)}, 0.0, ${WAY.z.toFixed(4)} )
 float when;
 int past;
@@ -194,7 +195,8 @@ export class Wind {
     return this.count++;
   }
   update(renderer: THREE.WebGLRenderer): void {
-    wind.uMoving.value = this.near && G.gWind.value > 0.05;
+    // in a breeze leaves go by no more than a dot meanwhile
+    wind.uMoving.value = this.near && G.gWind.value > 0.6;
     if (!this.count || !wind.uJoints.value) return;
     const old = renderer.getRenderTarget(), { target } = this;
     target.scissorTest = true;
