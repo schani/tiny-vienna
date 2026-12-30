@@ -14,7 +14,10 @@ export const COLUMN = { x: 20.1, z: 2.43, r: 0.52 };
 export const BEAM = 0.7;
 export const END = 38.6;
 /** the vault: half width and rise over the crown of the cornice */
-export const VAULT = { a: 7.15, b: 6.05, y: 13.45 };
+export const VAULT = { a: 7.15, b: 5.75, y: 13.45 };
+/** Its section along a wing: at the arch to the oval, soon after it, before and at the wall over the columns, behind that wall, and at the end. It comes down steeply to the painted fields over the cornice: x, half width, rise. Three photographs whose cameras stand on the order of the columns ("2019 (11)", "ÖNB 4", "ÖNB 7") agree on it to 0.2 m. */
+export const SECTION: Array<[number, number, number]> = [[9.2, 6.5, 5.4], [9.9, 7.15, 5.75], [18.85, 7.15, 5.75], [19.42, 5.5, 4.35], [20.78, 5.5, 4.35], [21.35, 7.15, 5.75], [38.08, 7.15, 5.75], [38.65, 5.5, 4.35]];
+export const section = (x: number): V2 => { const S = SECTION; if (x <= S[0][0]) return [S[0][1], S[0][2]]; for (let i = 0; i + 1 < S.length; i++) if (x <= S[i + 1][0]) { const f = (x - S[i][0]) / (S[i + 1][0] - S[i][0]); return [S[i][1] + (S[i + 1][1] - S[i][1]) * f, S[i][2] + (S[i + 1][2] - S[i][2]) * f]; } return [S[7][1], S[7][2]]; };
 export const vault = (z: number, y = VAULT.y, a = VAULT.a, b = VAULT.b) => y + b * Math.sqrt(Math.max(0, 1 - (z / a) ** 2));
 /** front of the lower cases, of the upper ones, the wall behind, the outer wall */
 export const FRONT = 5.6, UPPER = 6.3, WALL = 7.06, OUTER = 9.05;
@@ -46,7 +49,7 @@ export const BULGES = [
  */
 export const OVAL = { a: 8.75, b: 14.2 };
 export const DOME = { y: 17.5, rise: 11.7, e: 1.8 };
-export const ARCH = { half: 6.6, rise: 6.4 };
+export const ARCH = { half: 6.5, rise: 5.4 };
 /** the piers between oval and wing: from x to x, face toward the axis */
 export const BLOCK = { x0: 7.6, x1: 10.5, z: 4.55 };
 /** window in the oval's end: half its width, springing; then the glass */
@@ -56,5 +59,8 @@ export const SPLIT = { from: 21.5, first: 35.3, second: 57.9, to: 80.6 };
 /** windows of the dome: angle, height of the middle, half width in degrees, half height */
 export const EYES = [{ at: 0, y: 22.2, w: 8, h: 1.8 }, { at: 39.3, y: 20.95, w: 7.7, h: 1.8 }, { at: 90, y: 22.4, w: 13.4, h: 1.75 }];
 export const onOval = (deg: number, k = 1): V2 => { const a = (deg * Math.PI) / 180; return [Math.cos(a) * OVAL.a * k, Math.sin(a) * OVAL.b * k]; };
+const ease = (a: number, b: number, v: number) => { const f = Math.max(0, Math.min(1, (v - a) / (b - a))); return f * f * (3 - 2 * f); };
+/** over the arches to the wings the wall steps back */
+export const back = (deg: number, y: number) => 0.8 * (1 - ease(25, 42, Math.min(Math.abs(deg % 180), 180 - Math.abs(deg % 180)))) * (1 - ease(20.4, 23.8, y));
 /** place on the painted wall and dome at an angle and height */
-export const onDome = (deg: number, y: number): [number, number, number] => { const h = Math.max(0, (y - DOME.y) / DOME.rise), [x, z] = onOval(deg, Math.max(0, 1 - h ** DOME.e) ** (1 / DOME.e)); return [x, y, z]; };
+export const onDome = (deg: number, y: number): [number, number, number] => { const h = Math.max(0, (y - DOME.y) / DOME.rise), [x, z] = onOval(deg, Math.max(0, 1 - h ** DOME.e) ** (1 / DOME.e)); return [x + Math.sign(x) * back(deg, y), y, z]; };

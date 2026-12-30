@@ -1,6 +1,6 @@
 import { type Opening, outline, type Tint, type V2, type V3 } from '../heroes/churchKit';
 import { arcOf, BROWN, DEEP, GOLD, type HallKit, LIME, ROSE, unit, WALNUT, WALNUT_DARK, WALNUT_LIGHT, Way } from './kit';
-import { ARCH, BAY, BLOCK, DOME, EYES, GALLERY, onDome, onOval, ORDER, OVAL, SPLIT, UPPER } from './plan';
+import { ARCH, BAY, BLOCK, DOME, EYES, GALLERY, onDome, onOval, ORDER, OVAL, section, SPLIT, UPPER } from './plan';
 import { acanthus, base, bracket, broadCapital, cartouche, cavity, corner, frame, facing, garland, husks, lambrequin, mouth, pier, post, rail, shell, shelves, swing } from './pieces';
 import { entablature, panes, spot } from './wing';
 
@@ -195,12 +195,12 @@ function block(k: HallKit) {
   k.deck(ROSE, [[x0 - 0.2, z - 0.3], [x1 + 0.3, z - 0.3], [x1 + 0.3, 7.2], [7.6, 7.2]], y.crown + 0.02);
   for (const x of [x0 + 0.66, x1 - 0.66]) k.at(x, GALLERY.soffit, z, Math.PI, () => k.one('bracket', () => bracket(k, 0.95, 1.35)));
 }
-/** the great arch between oval and wing, drawn from side to side */
+/** what is between the painted wall of the oval and the wing's vault, drawn from side to side */
 export function arch(k: HallKit, t: Tint = 'fresco:#ffffff') {
-  const N = 72;
-  k.net(t, 10, N, (i, j) => {
-    const f = i / 10, e = (j / N) * Math.PI, A = ARCH.half + (6.1 - ARCH.half) * f, B = ARCH.rise + (5.75 - ARCH.rise) * f, z = -Math.cos(e) * A, y = ORDER.crown + Math.sin(e) * B, a = Math.asin(Math.min(1, Math.abs(z) / OVAL.b)) / DEG, x = onDome(a, y)[0];
-    return [x + (10.92 - x) * f, y, z];
+  const N = 72, [A1, B1] = section(9.9);
+  k.net(t, 3, N, (i, j) => {
+    const f = i / 3, e = (j / N) * Math.PI, A = ARCH.half + (A1 - ARCH.half) * f, B = ARCH.rise + (B1 - ARCH.rise) * f, z = -Math.cos(e) * A, y = ORDER.crown + Math.sin(e) * B, x = onDome(Math.asin(Math.min(1, Math.abs(z) / OVAL.b)) / DEG, y)[0];
+    return [x + (9.9 - x) * f, y, z];
   });
 }
 /** painted wall and dome of a quarter, with holes for its windows and their splayed reveals */
@@ -238,6 +238,9 @@ export function dome(k: HallKit, t: Tint = 'fresco:#ffffff') {
     for (let i = w === 0 ? 0 : -4; i <= (w === 2 ? 0 : 4); i++) { const s = i * 0.28, h = H * Math.sqrt(Math.max(0, 1 - (s / W) ** 2)); if (h > 0.05) k.limb('iron:#2a2725', cell(w === 2 ? s : s, -h), cell(s, h), 0.014, 0.014, 5); }
     for (let j = -4; j <= 4; j++) { const v = j * 0.29, h = W * Math.sqrt(Math.max(0, 1 - (v / H) ** 2)); if (h > 0.05) k.limb('iron:#2a2725', cell(w === 0 ? 0 : -h, v), cell(w === 2 ? 0 : h, v), 0.014, 0.014, 5); }
   });
+  // where the wall steps back the cornice has a top
+  const ledge = Array.from({ length: 15 }, (_, i) => 18 + i * 2);
+  k.deck(WALNUT_DARK, [...ledge.map((d): V2 => onOval(d, 0.985)), ...[...ledge].reverse().map((d): V2 => { const [x, , z] = onDome(d, foot); return [x + 0.05, z + 0.05]; })], foot + 0.01);
   // crown of the dome
   const rY = Math.max(0, 1 - ((Y2 - DOME.y) / DOME.rise) ** DOME.e) ** (1 / DOME.e), all = C.flatMap((c, i) => (i ? c.slice(1) : c)), M = 26, h = (r: number) => DOME.y + DOME.rise * Math.max(0, 1 - r ** DOME.e) ** (1 / DOME.e);
   const p = (d: number, r: number): V3 => { const [x, z] = onOval(d, r); return [x, h(r), z]; }, n = (d: number, r: number): V3 => { if (r < 1e-4) return [0, -1, 0]; return nor(d, h(r)); };

@@ -1,6 +1,6 @@
 import { type Opening, outline, type Tint, type V2, type V3 } from '../heroes/churchKit';
 import { BROWN, DEEP, GOLD, GREY, type HallKit, LIME, PALE, ROSE, WALNUT, WALNUT_DARK, WALNUT_LIGHT, Way, WHITE } from './kit';
-import { BEAM, BULGES, CASES, COLUMN, END, FRONT, GALLERY, NICHES, ORDER, OUTER, PIER, swell, UPPER, VAULT, vault, WALL } from './plan';
+import { BEAM, BULGES, CASES, COLUMN, END, FRONT, GALLERY, NICHES, ORDER, OUTER, PIER, swell, section, UPPER, VAULT, vault, WALL } from './plan';
 import { acanthus, bracket, capital, cartouche, cavity, frame, highCase, lowCase, notched, pier, pillar, post, rail, rosette, shell, shelves, swing, turned } from './pieces';
 
 /** One wing of the State Hall, drawn quarter by quarter: x outward along the hall, z outward to the windows. */
@@ -280,12 +280,9 @@ export function end(k: HallKit, nos: { low: [string, string]; high: [string, str
 /** Barrel vault with splayed arches at both ends of each part, the walls that close it, the vaults of the two tall windows that cut into it. */
 export function ceiling(k: HallKit, t: Tint = 'fresco:#ffffff') {
   const { a, b, y } = VAULT, N = 64;
-  const ring = (x: number, A: number, B: number, u: number): V3 => { const e = u * Math.PI; return [x, y + Math.sin(e) * B, -Math.cos(e) * A]; };
-  const strip = (x0: number, x1: number, f0: V2, f1: V2, n: number) => k.net(t, n, N, (i, j) => { const f = i / n; return ring(x0 + (x1 - x0) * f, f0[0] + (f1[0] - f0[0]) * f, f0[1] + (f1[1] - f0[1]) * f, j / N); }, false);
-  const S: V2 = [6.1, 5.75], V: V2 = [a, b];
-  const w = NICHES[1], r = w.half, yw = 14.9;
-  strip(10.9, 12.3, S, V, 4); strip(12.3, 18.0, V, V, 10); strip(18.0, 19.3, V, S, 4);
-  strip(19.5, 20.9, S, V, 4); strip(20.9, w.x - r - 0.3, V, V, 14); strip(w.x + r + 0.3, 37.2, V, V, 12); strip(37.2, END + 0.05, V, S, 4);
+  const strip = (x0: number, x1: number, n: number) => k.net(t, n, N, (i, j) => { const x = x0 + ((x1 - x0) * i) / n, [A, B] = section(x), e = (j / N) * Math.PI; return [x, y + Math.sin(e) * B, -Math.cos(e) * A]; }, false);
+  const S = section(19.42), w = NICHES[1], r = w.half, yw = 14.9;
+  strip(9.9, 18.85, 14); strip(18.85, 19.42, 3); strip(20.78, 21.35, 3); strip(21.35, w.x - r - 0.3, 12); strip(w.x + r + 0.3, 38.08, 12); strip(38.08, END + 0.05, 3);
   // over the tall windows the vault opens; where the small vault meets it, both have the same height
   const z0 = (x: number) => { const h = yw + Math.sqrt(Math.max(0, r * r - (x - w.x) ** 2)); return a * Math.sqrt(Math.max(0, 1 - ((h - y) / b) ** 2)); };
   const x0 = w.x - r - 0.3, x1 = w.x + r + 0.3, n = 28;
@@ -297,7 +294,7 @@ export function ceiling(k: HallKit, t: Tint = 'fresco:#ffffff') {
     for (const e of [-1, 1]) { const x = w.x + e * r; k.net(LIME, 6, 6, (i, j) => { const h = y - 0.6 + ((yw - y + 0.6) * j) / 6, zz = h < y ? a : a * Math.sqrt(1 - ((h - y) / b) ** 2); return [x, h, s * (zz + ((OUTER - zz) * i) / 6)]; }, (e > 0) === (s > 0)); }
   }
   const lune = (x: number, f: number) => k.at(x, 0, 0, f > 0 ? Math.PI / 2 : -Math.PI / 2, () => k.sheet(t, Array.from({ length: N + 1 }, (_, i): V2 => { const e = (i / N) * Math.PI; return [Math.cos(e) * S[0], y + Math.sin(e) * S[1]]; }), [], 0));
-  lune(19.5, 1); lune(19.3, -1);
+  lune(20.78, 1); lune(19.42, -1);
   // end wall: a wide barred window in it
   const o: Opening = { x: 0, y: y + 0.02, w: 5.1, h: 3.3, top: 'seg' };
   k.at(END + 0.05, 0, 0, -Math.PI / 2, () => {
