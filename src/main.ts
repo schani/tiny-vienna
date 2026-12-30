@@ -4,7 +4,7 @@ import { G } from './render/shading';
 import './style.css';
 import type { BuildingRecord, CityData, FacadeRecord, LandmarkRecord, Mood } from './types';
 import { IsometricCameraController } from './camera';
-import { openCover, showCover } from './geometry/cover';
+import { openCover, packCover, showCover } from './geometry/cover';
 import { ROAD, TRACK } from './geometry/life/grid';
 import { Minimap } from './minimap';
 import { meter } from './render/meter';
@@ -93,6 +93,7 @@ async function init() {
     loading.add(0.01);
     return [k, file];
   }))) as Files;
+  const patches = files.cover && packCover(files.cover);
   // for checks on small machines: only the houses within so many metres of the view, ?x=…&z=…&around=200
   const around = ['x', 'z', 'around'].map((k) => Number(new URLSearchParams(location.search).get(k)));
   const near = around[2] ? around : null;
@@ -210,7 +211,7 @@ async function init() {
   // messages only reach a new worker once the page has been idle for a moment
   await new Promise((r) => setTimeout(r));
   if (due()) await breath();
-  const covered = showCover(renderer, files.cover);
+  const covered = showCover(renderer, patches);
   const raisedBuildings = raisedRecords(allBuildings);
 
   // statues on or against a facade go with their building
