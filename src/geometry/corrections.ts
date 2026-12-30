@@ -27,7 +27,7 @@ const CORRECTIONS: Record<string, Partial<Pick<BuildingRecord, 'roofColor' | 'wa
   // Neue Burg, corps de logis: parapet
   r4523037: { h: 31 },
   // Park Hyatt, Am Hof 2 (commons: Am Hof 2 Ansicht 1.jpg): pale green copper with standing seams
-  w1435247368: { roofColor: '#6f978a' },
+  w1435247368: { roofColor: '#5f9c8c' },
 };
 
 /**
