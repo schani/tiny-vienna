@@ -24,10 +24,11 @@ const glass = (x: number, w: number, o: Partial<Hole> = {}): Hole => ({ x, w, lo
 /** dark box of the blind at the head of a shop window */
 const blind = (q: Part, x: number, w: number): void => { q.box('#33353f', x - w / 2, x + w / 2, 3.62, 4.25, -0.12, 0.02); };
 const LA = 22.02, LB = 3.93, LC = 27.47, XA = [1.8, 4.55, 7.3, 10.05, 12.8, 15.5, 19.45], XC = even(2.35, 25.1, 9);
-const cloth = (q: Part, x: number, y: number): void => { fir(q, x, y, 0.42, 0.75); q.arc(GREEN, x, y, 0, 0.42, 0.62, 0.7, 0, Math.PI * 2, 14); };
+/** the fir on a disc that stands out over the street */
+const cloth = (q: Part, x: number, y: number): void => { for (const s of [0, 1]) { const v = x + (s ? 0.06 : -0.06); q.on(s ? [v, 1.2] : [v, 0.1], s ? [v, 0.1] : [v, 1.2], (p, l) => fir(p, l / 2, y, 0.48, 0)); } q.box('metal#6a6c6e', x - 0.02, x + 0.02, y + 0.3, y + 0.34, 0, 0.3); };
 const long = (edge: number, L: number, xs: number[], holes: Hole[], seed: number, more: (q: Part) => void): Side => ({ edges: [edge], L, x: xs, holes, draw: (q) => { frames(q, xs); crown(q, L); q.box(LEDGE, 0, L, 5.2, 5.5, 0, 0.16, true); q.box(LEDGE, 0, L, 5.36, 5.5, 0, 0.24, true); q.box(G, 0, L, 5.0, 5.2, 0, 0.03); veil(q, xs, V, seed); more(q); } });
 export const Bab9 = house({
-  key: 'bab9', house: 'context-1345', photos: ['commons:Babenbergerstraße 7+9 Vienna.jpg'], top: TOP, foot: 5.25, wall: W, trim: W, rough: G, base: G, sashes: F, ground: { course: 0.58, len: 60, deep: 0.03, from: 0.35, to: 5.0, foot: [0.35, 0.05, '#a99c86'] },
+  key: 'bab9', house: 'context-1345', photos: ['commons:Babenbergerstraße 7+9 Vienna.jpg', 'kartaview:2078338825'], top: TOP, foot: 5.25, wall: W, trim: W, rough: G, base: G, sashes: F, ground: { course: 0.58, len: 60, deep: 0.03, from: 0.35, to: 5.0, foot: [0.35, 0.05, '#a99c86'] },
   sides: [
     long(0, LA, XA, [{ x: 1.75, w: 1.7, lo: -1, hi: 4.0, as: 'door', m: 'sash#6a3b2b', light: 'glass', ring: 0, deep: 0.4 }, glass(4.55, 1.2), glass(7.3, 1.75), glass(10.05, 1.75), glass(12.8, 1.75), glass(15.5, 1.75), glass(19.45, 1.85)], 4, (q) => {
       // portal in a plate of reddish granite
@@ -38,7 +39,12 @@ export const Bab9 = house({
       for (let k = 0; k < 6; k++) { const x = a + 0.5 + k * 1.74; q.limb(S, [x, 25.4, z - 0.2], [x, y0 + 0.1, z - 0.2], 0.05, 0.05, 4); q.limb(S, [x + 0.7, 25.2, z - 1.6], [x, y1 - 0.4, z - 0.2], 0.04, 0.04, 4); } for (const y of [y0 - 0.28, y0 + 0.02]) q.box(S, a - 0.1, b + 0.1, y, y + 0.05, z - 0.24, z - 0.16);
     }),
     long(1, LB, [LB / 2], [{ x: LB / 2, w: 2.3, lo: -1, hi: 3.85, as: 'glazed', kind: 'food', m: RED, ring: 0, cols: 2, rows: 1, deep: 0.35 }], 2, (q) => { const c = LB / 2; joints(q, 0, LB, [c]); for (const s of [-1, 1]) { const a = c + s * 1.15, b = c + s * 1.42; q.box(RED, Math.min(a, b), Math.max(a, b), -0.6, 4.1, 0, 0.1); } q.box(RED, c - 1.42, c + 1.42, 3.85, 4.1, 0, 0.1); spar(q, c - 0.05, 4.62, 0.5); }),
-    long(2, LC, XC, XC.map((x, i) => (i === 4 ? { x, w: 1.6, lo: -1, hi: 3.2, as: 'door', m: 'sash#6a3b2b', light: 'glass', ring: 0.12, deep: 0.35 } : glass(x, i < 3 ? 1.6 : 1.45, i < 3 ? {} : { lo: 1.0, hi: 3.7 }))), 6, (q) => { joints(q, 0, LC, XC); for (const i of [0, 1, 2]) blind(q, XC[i], 1.6); cloth(q, 0.6, 4.2); letters(q, '#4a4038', '20', XC[4] + 1.15, 2.6, 0.26, 0.05, 0.36, 0.02, false); pipe(q, LC - 0.14, 22.6); }),
+    // the side on the Getreidemarkt after a street picture of 2024: broad joints like slabs, tall windows over a foot of mauve stone
+    long(2, LC, XC, XC.map((x, i) => (i === 7 ? { x, w: 1.7, lo: -1, hi: 4.6, as: 'glazed', kind: 'food', m: 'sash#c9c9c4', ring: 0, cols: 2, rows: 2, deep: 0.3 } : glass(x, 1.7, { lo: 1.4, hi: 4.6, m: 'sash#c9c9c4' }))), 6, (q) => {
+      q.box('#8f7f7b', 0, LC, -0.6, 1.3, 0, 0.1, true); q.box(G, XC[7] - 1.12, XC[7] - 0.85, -0.6, 4.6, 0, 0.11); q.box(G, XC[7] + 0.85, XC[7] + 1.12, -0.6, 4.6, 0, 0.11); q.box('#d3cfb9', XC[7] - 0.95, XC[7] + 1.2, 2.72, 2.86, 0, 0.75, true); q.box('#8b8468', XC[7] - 0.85, XC[7] - 0.42, -0.6, 2.72, -0.2, -0.04); q.box('#d3cdb6', XC[7] + 0.42, XC[7] + 0.85, -0.6, 2.72, -0.2, -0.04);
+      q.detail(0.05, () => { for (let i = 0; i + 1 < XC.length; i++) { const x = (XC[i] + XC[i + 1]) / 2; q.box(D, x - 0.015, x + 0.015, 5.5, 22.6, 0, 0.004); } for (const y of [9.6, 13.95, 18.2]) q.box(D, 0, LC, y - 0.015, y + 0.015, 0, 0.004); }); for (const x of XC) if (x !== XC[7]) blind(q, x, 1.7);
+      cloth(q, XC[7] - 1.25, 4.45); for (const s of [0, 1]) { const x = XC[7] - 1.25 + (s ? 0.06 : -0.06); q.on(s ? [x, 1.15] : [x, 0.1], s ? [x, 0.1] : [x, 1.15], (p, l) => { p.box(RED, 0, l, 3.55, 3.85, -0.06, 0); letters(p, '#ece8e4', 'SPAR', l / 2, 3.7, 0.2, 0, 0.75, 0.006, true); }); } letters(q, '#4a4038', '20', XC[7] + 1.0, 3.4, 0.22, 0.11, 0.3, 0.02, false); pipe(q, LC - 0.14, 22.6, 'metal#c6c2ba');
+    }),
   ],
   rows: plainRow([[5.25, 9.7, 6.1, 8.6], [9.7, 14.05, 10.55, 13.05], [14.05, 18.3, 14.9, 17.2], [18.3, TOP, 19.25, 21.35]], { w: 1.15, frame: 0, sill: false, sash: [2, 2] }, []),
   members: [{ is: 'cornice', y: [23.6, TOP], d: 0.8, under: 'none' }],
