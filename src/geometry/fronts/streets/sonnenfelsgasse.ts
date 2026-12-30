@@ -1,6 +1,6 @@
-import { type FrontMember, type FrontPlan, type FrontRow, type Pieces, spot } from '../plan';
+import { type FrontMember, type FrontPlan, type FrontRow, type FrontWindow, type Pieces, spot } from '../plan';
 import { all, bay, ground, type Hole, sunk } from './laneKit';
-import { banded } from './lugeckPieces';
+import { banded, mullions } from './lugeckPieces';
 import { kerbStone } from './schoenlaterngassePieces';
 import { dormers } from './stephansplatzPieces';
 import { basketBars, cellarDoor, cellarName, cellarSign, cloudLady, flowerDrops, ivyGate, lionGate, scrollCrests, shellCorbels, strapStrips, swungHoods, vineFields } from './sonnenfelsgassePieces';
@@ -21,12 +21,12 @@ const N3: FrontPlan = {
   lines: [{ edges: [2], at: shares(L3, X3) }],
   rows: [
     NONE,
-    { y: [4.85, 10.5], w: 1.3, lo: 5.95, hi: 8.6, frame: 0.17, sill: true, sash: [2, 4], bays: { 3: { w: 2.65, parts: 2, post: 0.16 } } },
-    { y: [10.5, 15.5], w: 1.3, lo: 11.25, hi: 13.45, frame: 0.17, sill: true, sash: [2, 4], bays: { 3: { w: 2.65, parts: 2, post: 0.16 } } },
-    { y: [15.5, 21.1], w: 1.3, lo: 16.35, hi: 18.45, frame: 0.15, sill: true, sash: [2, 4], bays: { 3: { w: 2.65, parts: 2, post: 0.16 } } },
+    { y: [4.85, 10.5], w: 1.3, lo: 5.95, hi: 8.6, frame: 0.17, sill: true, sash: [2, 4], bays: { 3: { w: 2.65, sash: [4, 4] } } },
+    { y: [10.5, 15.5], w: 1.3, lo: 11.25, hi: 13.45, frame: 0.17, sill: true, sash: [2, 4], bays: { 3: { w: 2.65, sash: [4, 4] } } },
+    { y: [15.5, 21.1], w: 1.3, lo: 16.35, hi: 18.45, frame: 0.15, sill: true, sash: [2, 4], bays: { 3: { w: 2.65, sash: [4, 4] } } },
   ],
   members: [
-    at3('soGround3'), at3('soCellar3', X3[3]), at3('soStrips3'), at3('soHoods3'), at3('soLady3', X3[3], 9.0), at3('soVines3'), at3('soName3', undefined, 5.2), at3('soSign3', 0.75, 5.7), at3('soDormers3'),
+    at3('soGround3'), at3('soPosts3'), at3('soCellar3', X3[3]), at3('soStrips3'), at3('soHoods3'), at3('soLady3', X3[3], 9.0), at3('soVines3'), at3('soName3', undefined, 5.2), at3('soSign3', 0.75, 5.7), at3('soDormers3'),
     { is: 'belt', y: [4.55, 4.72], d: 0.12 }, { is: 'belt', y: [4.72, 5.0], d: 0.3 }, { is: 'cornice', y: [19.8, 21.1], d: 0.75, under: 'none', roof: 'tile#7d4a3b' },
     { is: 'flag', at: [spot(shares(L3, X3), 19.0 / L3)], y: 4.3, flag: { m: ['#b3353b', '#dcdad4', '#b3353b'], pole: 1.6, rise: 38, w: 0.9, h: 1.4 } },
     { is: 'sign', at: spot(shares(L3, X3), 16.4 / L3), y: 3.75, sign: { w: 0.7, h: 0.7, s: ['SAMY', 'ARCHITEKT'], m: '#2b2c2a', ink: '#cfcf9a' } },
@@ -36,13 +36,14 @@ pieces.soGround3 = all(ground(L3, 4.85, [
   { x: 2.0, w: 1.9, lo: 0.15, hi: 3.3, is: 'shop', kind: 'generic', enter: true, m: WHITE, trim: 0.2, tm: '#dedbd3', td: 0.07 }, { x: 5.1, w: 1.35, lo: 0.65, hi: 3.3, is: 'shop', kind: 'generic', m: WHITE, trim: 0.2, tm: '#dedbd3', td: 0.07 }, { x: 7.95, w: 1.2, lo: 0.65, hi: 3.3, is: 'shop', kind: 'generic', m: WHITE, trim: 0.2, tm: '#dedbd3', td: 0.07 },
   { x: X3[3], w: 1.75, hi: 3.3, rise: 0.4, is: 'gate', m: 'sash#4a3529', deep: 0.45 }, { x: 14.4, w: 1.1, lo: 0.1, hi: 3.25, is: 'door', m: 'sash#8fa294', fan: 2.35, trim: 0.18, tm: '#dedbd3', td: 0.06 }, { x: 17.75, w: 1.5, lo: 0.75, hi: 3.2, is: 'shop', kind: 'generic', m: 'sash#7d6a55', trim: 0.18, tm: '#dedbd3', td: 0.06 },
 ], { wall: PALE, h: 0.5, d: 0.03, gap: 0.035, from: 0.55, foot: 0.5, footM: '#b5b0a6', footD: 0.05 }));
+pieces.soPosts3 = mullions([[X3[3], 5.95, 8.6], [X3[3], 11.25, 13.45], [X3[3], 16.35, 18.45]], 0.2, '#c0bbb0', '#c0bbb0');
 pieces.soCellar3 = cellarDoor('#c9c4b9', UMBER); pieces.soStrips3 = strapStrips(S3, [5.0, 9.75, 10.5, 18.9], 0.72, '#c3bfb5', UMBER);
 pieces.soHoods3 = swungHoods([...X3.filter((_, i) => i !== 3).flatMap((x): Array<[number, number, number, number]> => [[x, 1.02, 9.18, 0.52], [x, 1.0, 14.05, 0.5]]), [X3[3], 1.62, 14.05, 0.72]], UMBER, '#9d9484');
 pieces.soLady3 = cloudLady; pieces.soVines3 = scrollCrests([5.45, 10.85, 15.9].flatMap((y) => X3.map((x, i): [number, number, number, number] => [x, y - 0.22, i === 3 ? 1.1 : 0.62, 0.36])), '#a59c8b'); pieces.soName3 = cellarName(8.6, 16.0); pieces.soSign3 = cellarSign;
 pieces.soDormers3 = dormers([2.6, 6.3, 10.0, 13.6, 17.0].map((x): [number, number] => [x, 21.75]), -1.0, 3.2, 'tile#7d4a3b', '#b8784e', 1.1, 1.3);
 
 // ---------------------------------------------------------------- 5, Zur kleinen Weintraube
-const L5 = 12.45, X5 = [2.75, 6.7, 10.05], OLIVE = '#a49a82', OLIVET = '#a09680', at5 = placed(shares(L5, X5), L5), pair = (w: number): FrontRow['bays'] => ({ 0: { w, parts: 2, post: 0.2 }, 2: { w, parts: 2, post: 0.2 } });
+const L5 = 12.45, X5 = [2.75, 6.7, 10.05], OLIVE = '#a49a82', OLIVET = '#a09680', at5 = placed(shares(L5, X5), L5), pair = (w: number, up = 3): FrontRow['bays'] => ({ 0: { w, sash: [4, up] }, 2: { w, sash: [4, up] } });
 const N5: FrontPlan = {
   house: 'context-90', photos: ['commons:Wien 01 Sonnenfelsgasse 05 a.jpg', 'commons:Wien 01 Sonnenfelsgasse 03 a.jpg'],
   shop: -1, open: true, bare: [2], top: 19.6, wall: OLIVE, trim: OLIVET, sashes: WHITE,
@@ -52,10 +53,10 @@ const N5: FrontPlan = {
     { y: [4.45, 9.2], w: 1.15, lo: 5.2, hi: 7.25, frame: 0.05, sill: true, head: 'slab', frieze: 0.36, carved: true, out: 0.34, sash: [2, 3], bays: pair(2.4) },
     { y: [9.2, 12.6], w: 1.1, lo: 9.85, hi: 11.6, frame: 0.05, sill: true, head: 'slab', frieze: 0.24, carved: true, out: 0.32, sash: [2, 3], bays: pair(2.3) },
     { y: [12.6, 15.5], w: 1.05, lo: 13.05, hi: 14.6, frame: 0.04, sill: false, sash: [2, 3], bays: pair(2.2) },
-    { y: [15.5, 19.6], w: 1.05, lo: 16.2, hi: 17.7, frame: 0.04, sill: false, sash: [2, 2], bays: pair(2.15) },
+    { y: [15.5, 19.6], w: 1.05, lo: 16.2, hi: 17.7, frame: 0.04, sill: false, sash: [2, 2], bays: pair(2.15, 2) },
   ],
   members: [
-    at5('soGround5'), at5('soFields5'), at5('soSills5'), { is: 'quoins', at: [-1, 3], y: [4.7, 15.3], w: 0.75, h: 0.6, d: 0.05 },
+    at5('soGround5'), at5('soPosts5'), at5('soFields5'), at5('soSills5'), { is: 'quoins', at: [-1, 3], y: [4.7, 15.3], w: 0.75, h: 0.6, d: 0.05 },
     { is: 'belt', y: [4.3, 4.5], d: 0.16 }, { is: 'belt', y: [15.35, 15.6], d: 0.2 }, { is: 'cornice', y: [18.55, 19.6], d: 0.6, under: 'teeth', roof: 'metal#7a7f80' },
     { is: 'sign', at: spot(shares(L5, X5), 4.35 / L5), y: 3.95, sign: { w: 0.75, h: 1.05, s: ['all', 'isola'], m: '#c7cedb', ink: '#30486e', fill: 0.4 } }, { is: 'sign', at: spot(shares(L5, X5), 11.95 / L5), y: 3.9, sign: { w: 1.3, h: 0.55, s: ['2nd Deal'], m: '#232323', ink: '#dedbd2' } },
   ],
@@ -66,6 +67,7 @@ pieces.soGround5 = all(ground(L5, 4.45, [
   for (const [a, b] of [[0.2, 1.85], [3.75, 5.55]]) { p.box('#aeb9cc', a, b, 3.5, 4.05, 0, 0.12); p.box('#cfd6e0', a + 0.03, b - 0.03, 3.53, 4.02, 0.12, 0.125); p.text('#3b5480', "ALL'ISOLA", (a + b) / 2 + 0.2, 3.72, 0.19, 0.125, 0.004); p.box('#6c8fb8', a + 0.05, b - 0.05, 3.57, 3.63, 0.125, 0.128); }
   for (const [a, b] of [[0.25, 1.05], [4.5, 5.35]]) { p.box('#3c6a92', a, b, 0.75, 3.2, 0, 0.04); p.box('#c2d0da', a + 0.03, b - 0.03, 2.45, 3.17, 0.04, 0.043); p.box('#c8a44c', a + 0.12, b - 0.12, 2.6, 2.66, 0.043, 0.046); for (let i = 0; i < 9; i++) p.box('#a9c0d2', a + 0.1, b - 0.18 - (i % 3) * 0.08, 0.95 + i * 0.14, 0.975 + i * 0.14, 0.04, 0.043); } p.box('#2c4275', 6.95, 7.25, 3.62, 3.92, 0, 0.05); p.text('#dedfe0', '5', 7.1, 3.69, 0.16, 0.05, 0.004);
 });
+pieces.soPosts5 = mullions([X5[0], X5[2]].flatMap((x): Array<[number, number, number]> => [[x, 5.2, 7.25], [x, 9.85, 11.6], [x, 13.05, 14.6], [x, 16.2, 17.7]]), 0.2, OLIVET, OLIVET);
 pieces.soFields5 = vineFields([[X5[0], 8.85, 2.45, 0.85, false], [X5[1], 8.85, 1.2, 0.85, true], [X5[2], 8.85, 2.3, 0.85, false]], '#aaa089', '#93886f');
 pieces.soSills5 = (p) => { for (const [x, w] of [[X5[0], 1.4], [X5[1], 0.78], [X5[2], 1.35]]) { p.box(OLIVET, x - w, x + w, 12.78, 12.9, 0, 0.26, true); p.box('metal#6f7271', x - w - 0.02, x + w + 0.02, 12.9, 12.93, 0, 0.28, true); for (const s of [-1, 1]) p.box(OLIVET, x + s * (w - 0.2) - 0.09, x + s * (w - 0.2) + 0.09, 12.42, 12.78, 0, 0.16, true); } };
 
@@ -119,7 +121,7 @@ pieces.soGround13 = all(ground(L13, 4.65, [
 
 // ---------------------------------------------------------------- 15, corner of Schönlaterngasse
 const W15 = [8.22, 9.51, 0.71, 25.31], X15 = [[2.35, 5.85], [2.35, 6.75], [0.355], [2.2, 5.2, 8.2, 11.2, 14.2, 17.2, 20.2, 23.2]], CLAY = '#a59c8c', ROSE = '#c3b7a7', WEDGE = '#b3a88f', at15 = W15.map((w, i) => placed(shares(w, X15[i]), w, i));
-const wide15 = (w: number) => ({ w, parts: 2, post: 0.2 });
+const wide15 = (w: number): FrontWindow => ({ w, sash: [4, 3] });
 const N15: FrontPlan = {
   house: 'context-695', photos: ['commons:Wien 01 Sonnenfelsgasse 15 a.jpg', 'commons:Wien 01 Sonnenfelsgasse 15 b.jpg', 'commons:Wien 01 Sonnenfelsgasse 13 a.jpg'],
   shop: -1, open: true, bare: [2, 4, 5, 6], top: 16.4, wall: CLAY, trim: '#8d8474', sashes: WHITE,
@@ -132,7 +134,7 @@ const N15: FrontPlan = {
   ],
   members: [
     ...[0, 1, 2, 3].flatMap((i): FrontMember[] => [at15[i](`soGround15${i}`), { is: 'belt', line: i, y: [8.42, 8.58], d: 0.06 }, { is: 'belt', line: i, y: [12.22, 12.38], d: 0.06 }, { is: 'cornice', line: i, y: [15.5, 16.4], d: 0.55, under: 'none', roof: 'tile#6f4c40' }]),
-    at15[1]('soGate15', 2.35), at15[1]('soKerb15', 9.35),
+    at15[1]('soGate15', 2.35), at15[1]('soPosts15'), at15[1]('soKerb15', 9.35),
     { is: 'flag', line: 1, at: [spot(shares(W15[1], X15[1]), 4.6 / W15[1])], y: 5.0, flag: { m: ['#b3353b', '#dcdad4', '#b3353b'], pole: 1.6, rise: 38, w: 0.9, h: 1.4 } },
     { is: 'sign', line: 0, at: spot(shares(W15[0], X15[0]), 4.3 / W15[0]), y: 3.9, sign: { w: 0.6, h: 1.7, s: ['bor', 'ist', 'erie'], m: '#c9c6cc', ink: '#5a7a54', fill: 0.4 } }, { is: 'sign', line: 1, at: spot(shares(W15[1], X15[1]), 8.5 / W15[1]), y: 3.8, sign: { w: 0.75, h: 0.75, s: ['LA CAVE'], m: '#27463a', ink: '#c9b987', rim: true, fill: 0.3 } },
   ],
@@ -142,6 +144,7 @@ pieces.soGround150 = all(ground(W15[0], 4.4, [{ x: 2.35, w: 1.9, lo: 0.85, hi: 2
 pieces.soGround151 = all(ground(W15[1], 4.4, [{ x: 2.35, w: 1.95, hi: 2.95, arch: true, is: 'gate', m: 'sash#2b4a40', deep: 0.3, fan: 1.98, parts: [0.3, 0.7] }, { x: 5.6, w: 0.85, lo: 1.1, hi: 2.65, ...bask }, { x: 7.65, w: 1.15, hi: 2.75, is: 'door', rise: 0.42, m: 'sash#5b5850', deep: 0.3 }], rough), basketBars([[5.6, 0.85, 1.05, 2.65], [7.65, 1.15, 0.1, 2.75]], '#d2d0c9'), (p) => { p.box('#c8b43e', 0.25, 0.7, 1.45, 1.9, 0, 0.03); p.box('#2c4275', 0.35, 0.68, 3.05, 3.38, 0, 0.05); p.text('#dedfe0', '15', 0.515, 3.14, 0.16, 0.05, 0.004); });
 pieces.soGround152 = ground(W15[2], 4.4, [], rough);
 pieces.soGround153 = all(ground(W15[3], 4.4, X15[3].map((x, i): Hole => ({ x, w: 1.0, lo: 1.1, hi: 2.65 + (i % 3) * 0.02, ...bask })), rough), basketBars(X15[3].map((x, i): [number, number, number, number] => [x, 1.0, 1.05, 2.65 + (i % 3) * 0.02]), '#d2d0c9'));
+pieces.soPosts15 = mullions([[2.35, 5.45, 7.4], [2.35, 9.35, 11.1], [2.35, 12.95, 14.5]], 0.2, '#8d8474', '#8d8474');
 pieces.soGate15 = lionGate(0.98, 1.97, WEDGE, '#9a8f78'); pieces.soKerb15 = kerbStone('#a5a197');
 
 // ---------------------------------------------------------------- 17, the white house with the square bay
