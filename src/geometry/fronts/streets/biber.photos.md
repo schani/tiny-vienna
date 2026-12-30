@@ -20,6 +20,10 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Dr.-Karl-Lueger-Platz 18.JPG](https://commons.wikimedia.org/wiki/File:Dr.-Karl-Lueger-Platz_18.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Dr.-Karl-Lueger-Platz 19.JPG](https://commons.wikimedia.org/wiki/File:Dr.-Karl-Lueger-Platz_19.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Falkestraße 03.JPG](https://commons.wikimedia.org/wiki/File:Falkestra%C3%9Fe_03.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Georg-Coch-Platz 15.JPG](https://commons.wikimedia.org/wiki/File:Georg-Coch-Platz_15.JPG) | Buchhändler | CC BY-SA 4.0 |
+| [Georg-Coch-Platz 16.JPG](https://commons.wikimedia.org/wiki/File:Georg-Coch-Platz_16.JPG) | Buchhändler | CC BY-SA 4.0 |
+| [Georg-Coch-Platz 17.JPG](https://commons.wikimedia.org/wiki/File:Georg-Coch-Platz_17.JPG) | Buchhändler | CC BY-SA 4.0 |
+| [Georg-Coch-Platz 18.JPG](https://commons.wikimedia.org/wiki/File:Georg-Coch-Platz_18.JPG) | Buchhändler | CC BY-SA 4.0 |
 | [Wien - Rosenbursenstraße Biberstraße.jpg](https://commons.wikimedia.org/wiki/File:Wien_-_Rosenbursenstra%C3%9Fe_Biberstra%C3%9Fe.jpg) | Fred Romero from Paris, France | CC BY 2.0 |
 | [Wien 01 Dr.-Karl-Lueger-Platz a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Dr.-Karl-Lueger-Platz_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Rosenbursenstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Rosenbursenstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
