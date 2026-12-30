@@ -56,8 +56,8 @@ const side = (q: Part, o: Plan, seed: number): void => {
 export const Bib24 = house({
   key: 'bib24', house: 'context-2992', photos: ['commons:Wien 01 Wiesingerstraße a.jpg', 'commons:Biberstraße 30.JPG'], top: 25.5, foot: -0.9, wall: W, trim: S, base: P, sashes: D,
   sides: [
-    { edges: [1], L: 18.88, x: [], draw: (q, L) => { side(q, { L, wide: [6.95, 16.5], slim: [2.6], bay: 11.8, fore: [0, 4.9], left: 0.88, right: 0, no: '24', cafe: [2.6] }, 2); q.box('#24272c', 0.35, 1.05, 3.45, 3.7, 0.23, 0.27); letters(q, '#e8e8e4', '1. Biberstraße', 0.7, 3.57, 0.1, 0.272, 0.6, 0.004, true); pipe(q, L - 0.12, 24.5, '#cfccc4'); } },
     { edges: [0], L: 24.29, x: [], draw: (q, L) => { side(q, { L, wide: [7.6, 17.6], slim: [2.7, 22.0], bay: 12.75, fore: [19.7, L], left: 0, right: 0.88, no: '6', cafe: [7.6, 17.6, 22.0] }, 5); q.box('#24272c', L - 1.05, L - 0.3, 3.45, 3.7, 0.23, 0.27); letters(q, '#e8e8e4', '1. Wiesingerstraße', L - 0.675, 3.57, 0.095, 0.272, 0.66, 0.004, true); pipe(q, 0.12, 24.5, '#cfccc4'); } },
+    { edges: [1], L: 18.88, x: [], draw: (q, L) => { side(q, { L, wide: [6.95, 16.5], slim: [2.6], bay: 11.8, fore: [0, 4.9], left: 0.88, right: 0, no: '24', cafe: [2.6] }, 2); q.box('#24272c', 0.35, 1.05, 3.45, 3.7, 0.23, 0.27); letters(q, '#e8e8e4', '1. Biberstraße', 0.7, 3.57, 0.1, 0.272, 0.6, 0.004, true); pipe(q, L - 0.12, 24.5, '#cfccc4'); } },
   ],
   rows: [], members: [],
 });

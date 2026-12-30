@@ -33,3 +33,4 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Wien 01 Dr.-Karl-Lueger-Platz a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Dr.-Karl-Lueger-Platz_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Rosenbursenstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Rosenbursenstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Wiesingerstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Wiesingerstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
+| [Wiesingerstraße 9, Vienna.jpg](https://commons.wikimedia.org/wiki/File:Wiesingerstra%C3%9Fe_9,_Vienna.jpg) | Thomas Ledl | CC BY-SA 4.0 |
