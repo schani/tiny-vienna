@@ -2,14 +2,16 @@ import * as THREE from 'three';
 
 /**
  * What is seen through shop windows on foot. To follow a line of sight through a furnished room costs more than anything else in a street.
- * So it is done for every second dot of the frame, as on a chess board: the panes are drawn into a picture of their own, half as wide,
- * with nothing but the rooms on it. When they are drawn into the frame, each second dot finds its own there, and those between take
- * theirs from the four beside them. Frames, edges and reflections keep all dots.
+ * So it is done for every second dot of the frame, as on a chess board, which makes a picture of nothing but the rooms, half as wide as
+ * the frame. When the panes are drawn into the frame, each second dot finds its own there, and those between take theirs from the four
+ * beside them. Frames, edges and reflections keep all dots.
+ * And of that picture only every second row is new, the even and the odd ones by turns. The others are taken from the picture before:
+ * the new rows tell how far off things are there, so where they were in it.
  */
 export const roomView = {
   /** while the picture is made the depths of the frame, so that no hidden pane is worked out; afterwards the picture */
   uSeen: { value: null as THREE.Texture | null },
-  /** 0: no picture, 1: it is being made, 2: it is there; how far the lines of sight of two dots side by side are apart, at one metre */
+  /** 0: no picture, 1: it is being made, 2: it is there; which rows are being made, 2 more where a picture has not the digits to tell how far off things are */
   uSeenAs: { value: new THREE.Vector2() },
 };
 
@@ -21,7 +23,9 @@ export const SEEN = /* glsl */ `
 uniform highp sampler2D uSeen;
 uniform vec2 uSeenAs;
 /** the dot of the frame that is worked out here for the picture */
-ivec2 sDot() { ivec2 i = ivec2( gl_FragCoord.xy ); return ivec2( 2 * i.x + ( i.y & 1 ), i.y ); }
+ivec2 sDot() { return 2 * ivec2( gl_FragCoord.xy ) + ( int( uSeenAs.y ) & 1 ); }
+/** number of the shop and how far off what one sees there is, in one */
+float sMark( float mine, float far ) { return uSeenAs.y > 1.5 ? mine : mine + min( far, 127.0 ) / 128.0; }
 /** what the picture holds for a dot of the frame that has been worked out, if it shows the shop with this number */
 vec4 sPick( ivec2 i, float mine ) {
   vec4 c = texelFetch( uSeen, ivec2( i.x >> 1, i.y ), 0 );
@@ -48,28 +52,130 @@ vec4 sSeen( float mine ) {
 }
 `;
 
-export class RoomView {
-  private target: THREE.WebGLRenderTarget | null = null;
+/** the new rows and the picture before make the picture */
+const JOIN = /* glsl */ `
+precision highp float;
+precision highp int;
+uniform highp sampler2D uNew, uOld;
+uniform mat4 uBack, uWas;
+uniform vec3 uEye;
+uniform vec2 uFrame;
+uniform float uOdd, uKnown, uStill;
+layout( location = 0 ) out vec4 result;
+void main() {
+  ivec2 i = ivec2( gl_FragCoord.xy );
+  int odd = int( uOdd ), row = i.y & 1;
+  if ( row == odd ) {
+    vec4 c = texelFetch( uNew, ivec2( i.x, i.y >> 1 ), 0 );
+    result = vec4( c.rgb, floor( c.a ) );
+    return;
+  }
+  // the four new ones across the corners of this one
+  int low = ( i.y - 1 - odd ) >> 1, left = i.x - 1 + row;
+  ivec2 last = textureSize( uNew, 0 ) - 1;
+  vec4 four[ 4 ];
+  float mine = 0.0, off = 128.0;
+  for ( int k = 0; k < 4; k ++ ) {
+    four[ k ] = texelFetch( uNew, clamp( ivec2( left + ( k & 1 ), low + ( k >> 1 ) ), ivec2( 0 ), last ), 0 );
+    float far = fract( four[ k ].a );
+    if ( four[ k ].a >= 1.0 && far < off ) { off = far; mine = floor( four[ k ].a ); }
+  }
+  if ( mine == 0.0 ) { result = vec4( 0.0 ); return; }
+  vec3 least = vec3( 1e9 ), most = vec3( 0.0 ), sum = vec3( 0.0 );
+  float n = 0.0;
+  for ( int k = 0; k < 4; k ++ ) if ( floor( four[ k ].a ) == mine ) { vec3 c = four[ k ].rgb; least = min( least, c ); most = max( most, c ); sum += c; n += 1.0; }
+  result = vec4( sum / n, mine );
+  if ( uKnown < 0.5 ) return;
+  // where that was in the picture before
+  vec4 to = uBack * vec4( ( vec2( float( 2 * i.x + row ), float( i.y ) ) + 0.5 ) / uFrame * 2.0 - 1.0, 1.0, 1.0 );
+  vec4 was = uWas * vec4( uEye + normalize( to.xyz / to.w - uEye ) * off * 128.0, 1.0 );
+  vec2 q = ( was.xy / was.w * 0.5 + 0.5 ) * uFrame;
+  if ( was.w <= 0.0 || any( lessThan( q, vec2( 0.0 ) ) ) || any( greaterThanEqual( q, uFrame ) ) ) return;
+  int y = int( q.y );
+  float x = ( q.x - 0.5 - float( y & 1 ) ) * 0.5;
+  // what has not moved is taken as it is
+  if ( uStill > 0.5 ) { x = float( i.x ); y = i.y; }
+  int x0 = int( floor( x ) ), end = textureSize( uOld, 0 ).x - 1;
+  vec4 a = texelFetch( uOld, ivec2( clamp( x0, 0, end ), y ), 0 ), b = texelFetch( uOld, ivec2( clamp( x0 + 1, 0, end ), y ), 0 );
+  float wa = a.a == mine ? 1.0 - fract( x ) : 0.0, wb = b.a == mine ? fract( x ) : 0.0;
+  if ( wa + wb < 0.01 ) return;
+  vec3 old = ( a.rgb * wa + b.rgb * wb ) / ( wa + wb );
+  if ( uStill < 0.5 ) { vec3 more = 0.25 * ( most - least ) + 0.01; old = clamp( old, least - more, most + more ); }
+  result.rgb = max( old, vec3( 0.0 ) );
+}`;
 
-  constructor(private readonly renderer: THREE.WebGLRenderer) {}
+export class RoomView {
+  /** every second row, new */
+  private fresh: THREE.WebGLRenderTarget | null = null;
+  /** the picture and the one before */
+  private pictures: THREE.WebGLRenderTarget[] = [];
+  private odd = 0;
+  private known = false;
+  private fine = true;
+  private readonly was = new THREE.Matrix4();
+  private readonly now = new THREE.Matrix4();
+  private readonly lens = new THREE.Matrix4();
+  private readonly joint = new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3,
+    vertexShader: 'void main() { gl_Position = vec4( position.xy * 2.0, 0.0, 1.0 ); }',
+    fragmentShader: JOIN,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+    uniforms: {
+      uNew: { value: null }, uOld: { value: null }, uBack: { value: new THREE.Matrix4() }, uWas: { value: this.was }, uEye: { value: new THREE.Vector3() }, uFrame: { value: new THREE.Vector2() },
+      uOdd: { value: 0 }, uKnown: { value: 0 }, uStill: { value: 0 },
+    },
+  });
+  private readonly sheet = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.joint);
+  private readonly flat = new THREE.Camera();
+
+  constructor(private readonly renderer: THREE.WebGLRenderer) {
+    this.sheet.frustumCulled = false;
+  }
 
   /** `paint` draws the panes that may be in view. Afterwards, until `done`, they show the picture. */
   make(frame: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera, paint: (to: THREE.WebGLRenderTarget) => void): void {
-    const [w, h] = [Math.ceil(frame.width / 2), frame.height];
-    this.target ??= new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-    this.target.setSize(w, h);
+    const { renderer } = this, u = this.joint.uniforms;
+    const [w, h, rows] = [Math.ceil(frame.width / 2), frame.height, Math.ceil(frame.height / 2)];
+    if (this.fresh?.width !== w || this.fresh.height !== rows || this.pictures[0].height !== h) {
+      this.drop();
+      const plain = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
+      // number and distance need more digits than half a float has; phones without them make do with the new rows
+      this.fine = renderer.extensions.has('EXT_color_buffer_float');
+      this.fresh = new THREE.WebGLRenderTarget(w, rows, { ...plain, type: this.fine ? THREE.FloatType : THREE.HalfFloatType });
+      this.pictures = [0, 1].map(() => new THREE.WebGLRenderTarget(w, h, { ...plain, type: THREE.HalfFloatType, depthBuffer: false }));
+    }
+    const odd = (this.odd = 1 - this.odd), e = camera.projectionMatrix.elements;
+    this.now.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     roomView.uSeen.value = frame.depthTexture;
-    const e = camera.projectionMatrix.elements, [scale, aside] = [e[0], e[8]];
-    roomView.uSeenAs.value.set(1, 2 / (scale * frame.width));
-    // a frame an odd number of dots wide ends in the middle of the last of the picture
-    const part = frame.width / (2 * w);
-    e[0] = scale * part;
-    e[8] = aside * part + (part - 1) * e[11];
-    this.renderer.setRenderTarget(this.target);
-    this.renderer.clear();
-    paint(this.target);
-    [e[0], e[8]] = [scale, aside];
-    roomView.uSeen.value = this.target.texture;
+    roomView.uSeenAs.value.set(1, odd + (this.fine ? 0 : 2));
+    // each new dot stands exactly where its own is in the frame, which may be an odd number of dots wide or high
+    this.lens.copy(camera.projectionMatrix);
+    for (const [k, size, half] of [[0, frame.width, w], [5, h, rows]]) {
+      const part = size / (2 * half);
+      e[k] *= part;
+      e[8 + k / 5] = e[8 + k / 5] * part + (part - 1 + (0.5 - odd) / half) * e[11];
+    }
+    renderer.setRenderTarget(this.fresh);
+    renderer.clear();
+    paint(this.fresh);
+    camera.projectionMatrix.copy(this.lens);
+    const [picture, before] = this.pictures;
+    u.uNew.value = this.fresh.texture;
+    u.uOld.value = before.texture;
+    u.uBack.value.copy(this.now).invert();
+    u.uEye.value.setFromMatrixPosition(camera.matrixWorld);
+    u.uFrame.value.set(frame.width, h);
+    u.uOdd.value = odd;
+    u.uKnown.value = this.known && this.fine ? 1 : 0;
+    u.uStill.value = this.now.elements.every((v, i) => Math.abs(v - this.was.elements[i]) < 1e-7) ? 1 : 0;
+    renderer.setRenderTarget(picture);
+    renderer.render(this.sheet, this.flat);
+    this.was.copy(this.now);
+    this.known = true;
+    this.pictures.reverse();
+    roomView.uSeen.value = picture.texture;
     roomView.uSeenAs.value.x = 2;
   }
 
@@ -81,7 +187,10 @@ export class RoomView {
   /** not needed on the map */
   drop(): void {
     this.done();
-    this.target?.dispose();
-    this.target = null;
+    this.fresh?.dispose();
+    for (const t of this.pictures) t.dispose();
+    this.fresh = null;
+    this.pictures = [];
+    this.known = false;
   }
 }
