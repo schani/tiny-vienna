@@ -64,7 +64,7 @@ pieces.ahLamp7g = lantern(3.75, 0.6, 0.95);
 pieces.ahPlate7 = (p, { x0: x }) => { p.box('#d8d8d3', x - 0.36, x + 0.36, 3.3, 4.0, 0.05, 0.09); p.text('#4a4a48', 'W', x, 3.74, 0.18, 0.092, 0.004); for (let k = 0; k < 4; k++) p.box('#77766f', x - 0.24, x + 0.24, 3.4 + k * 0.075, 3.42 + k * 0.075, 0.09, 0.093); };
 
 // ---------------------------------------------------------------- 8, Schmales Haus
-const ROSE = '#9b625b', OLD = '#a39c8a', PALE = '#d5d3cb', A8 = line(0, 8.78, [1.55, 4.5, 7.4]);
+const ROSE = '#a87c75', OLD = '#a39c8a', PALE = '#d5d3cb', A8 = line(0, 8.78, [1.55, 4.5, 7.4]);
 const two = { 1: { w: 2.75, parts: 2, post: 0.16 } };
 const N8: FrontPlan = {
   house: 'context-859', photos: ['commons:Am Hof 07.JPG', 'commons:Wien Innere Stadt Am Hof 963.jpg'],

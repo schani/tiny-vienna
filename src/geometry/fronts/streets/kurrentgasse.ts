@@ -68,7 +68,7 @@ pieces.kuChildren2 = childrenGate(0.72, 4.1, '#d0cdc3');
 pieces.kuBars2 = (p) => { for (const x of [5.2, 8.2, 11.1]) p.detail(0.04, () => { for (let i = 0; i < 6; i++) p.limb('iron#b9b7ae', [x - 0.5 + i * 0.2, 4.62, 0.06], [x - 0.5 + i * 0.2, 6.68, 0.06], 0.013, 0.013, 4); for (const y of [4.95, 5.6, 6.3]) p.box('iron#b9b7ae', x - 0.58, x + 0.58, y, y + 0.03, 0.045, 0.075); }); };
 
 // ---------------------------------------------------------------- 4: yellow below a heavy ledge, pale above
-const HONEY = '#cdb980', MIST = '#d3d1ca', MISTT = '#c6c4bd', A4 = line(0, 14.2, [1.25, 3.4, 5.8, 8.75, 11.0, 13.05]);
+const HONEY = '#cfc198', MIST = '#d3d1ca', MISTT = '#c6c4bd', A4 = line(0, 14.2, [1.25, 3.4, 5.8, 8.75, 11.0, 13.05]);
 const N4: FrontPlan = {
   house: 'context-674', photos: ['commons:Wien01 Kurrentgasse04 2011-09-24 GuentherZ 0139.jpg', 'commons:Wien 01 Kurrentgasse a.jpg'],
   shop: -1, open: true, bare: [0], top: 17.4, wall: MIST, trim: MISTT, sashes: WHITE,
@@ -115,7 +115,7 @@ pieces.kuHoods6 = all(swingHoods(A6.xs.map((x) => [x, 7.42, H6, 'gable']), SUN, 
 pieces.kuGate6 = shellGate(1.02, 3.95, '#a99b80', '#6d655a'); pieces.kuShut6 = innShutters([1.8, 3.62, 9.0], 0.85, 2.8, 'sash#2c2622'); pieces.kuLamp6 = lantern(3.4, 0.24, 0.42);
 
 // ---------------------------------------------------------------- 12: the red house with the griffins over its gate
-const RED = '#ab7a70', REDD = '#a4746a', DOVE = '#bdb9ae', A12 = line(0, 3.42, [2.2]), B12 = line(1, 4.7, [2.35]), C12 = line(2, 14.55, [1.45, 4.3, 7.15, 10.0, 12.85]), L12 = [A12, B12, C12];
+const RED = '#c09b92', REDD = '#b8928a', DOVE = '#bdb9ae', A12 = line(0, 3.42, [2.2]), B12 = line(1, 4.7, [2.35]), C12 = line(2, 14.55, [1.45, 4.3, 7.15, 10.0, 12.85]), L12 = [A12, B12, C12];
 const win12 = { w: 1.12, frame: 0.17, sill: true, sash: [2, 3] as [number, number] }, twin = (o: Partial<FrontRow>): Partial<FrontRow> => ({ w: 2.35, sash: [4, 3], ...o });
 const N12: FrontPlan = {
   house: 'context-613', photos: ['commons:Kurrentg 12..jpg', 'commons:1010 Kurrentgasse 12 - Putti mit Greif spielend IMG 0758.jpg', 'commons:Wien kamienica Judenpl 3-4.jpg'],
