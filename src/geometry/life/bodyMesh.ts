@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { G as CITY, GRID_CELL, mark } from '../../render/shading';
 import type { Area } from '../../render/detail';
 import { onLifeView, lifeView } from './kit';
-import { citizenLooks, citizenShape, citizensReady, guise, isHere, REAL_OFF, SHADE_AS, strapped, WHO, WRAP } from './citizens';
+import { citizenLooks, citizenShape, citizensReady, guise, isHere, lightShade, REAL_OFF, SHADE_AS, strapped, WHO, WRAP } from './citizens';
 import type { BodyKind } from './figures';
 
 /**
@@ -670,7 +670,10 @@ export class BodyMesh {
     if (!shape.index!.count) return null;
     while (g && g.n === g.room) g = g.next;
     if (!g) {
-      g = this.group(shape, `thing ${thing}/${step}`, 12, this.kind, step < 2 ? shape : undefined);
+      // what lies on somebody throws no shade of its own
+      const shades = thing < MUG || (thing === WOOL_HAT && !step);
+      g = this.group(shape, `thing ${thing}/${step}`, 12, this.kind, step < 2 && shades ? shape : undefined);
+      g.mesh.castShadow = shades;
       g.next = this.crowd.get(key);
       this.crowd.set(key, g);
     }
@@ -685,6 +688,7 @@ export class BodyMesh {
     if (!g) {
       const shape = citizenShape(who, fine);
       g = this.group(shape, `${who}/${fine}`, 6, realLooks(), fine < SHADE_AS ? citizenShape(who, SHADE_AS) : fine === SHADE_AS ? shape : undefined);
+      lightShade(g.mesh, who, fine);
       g.next = this.crowd.get(key);
       this.crowd.set(key, g);
     }

@@ -146,7 +146,7 @@ const DRESSED = /* glsl */ `
     // strands are thin: from afar less of each is enough
     if ( c.a < 0.42 ) discard;
   // one size finer than usual: in the small ones a face is a few squeezed blocks, all red spots
-  } else c = texture( uFolkSkin, vec3( vSkin, vWho.x * 2.0 + vWho.y ), -1.0 );
+  } else c = texture( uFolkSkin, vec3( vSkin, vWho.x * 2.0 + vWho.y ), -1.0 - 0.6 * vWho.y );
   if ( vDye.a > 0.0 ) {
     float l = dot( c.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) / vDye.a;
     c.rgb = mix( c.rgb * dot( vDye.rgb, vec3( 0.333 ) ) / vDye.a, vDye.rgb * clamp( l, 0.0, 2.6 ), 0.88 );
@@ -180,7 +180,7 @@ export function citizenLooks(bones: string, uNow: THREE.IUniform, shade: (name: 
         // hair looks out of the head on either side of a strip
         .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif ( vWho.y > 1.5 ) { normal *= faceDirection; nonPerturbedNormal = normal; }');
     };
-    m.customProgramCacheKey = () => 'tiny-wien-citizen-v3';
+    m.customProgramCacheKey = () => 'tiny-wien-citizen-v4';
     const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
     depth.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, own);
@@ -205,6 +205,13 @@ export function citizenShape(who: number, fine: number): THREE.BufferGeometry {
   g.setAttribute('position', places!);
   g.setDrawRange(first, count);
   return g;
+}
+/** The sun throws the shade of a coarser shape: the same corners, other triangles. */
+export function lightShade(mesh: THREE.Mesh, who: number, fine: number): void {
+  if (fine >= SHADE_AS) return;
+  const { lods } = people[who - 1], [own, shade] = [lods[fine], lods[fine + 1]];
+  mesh.onBeforeShadow = (_r, _o, _c, _s, g) => g.setDrawRange(shade[0], shade[1]);
+  mesh.onAfterShadow = (_r, _o, _c, _s, g) => g.setDrawRange(own[0], own[1]);
 }
 export const citizensReady = (): boolean => people.length > 0;
 export const isHere = (who: number): boolean => here[who - 1] === true;
