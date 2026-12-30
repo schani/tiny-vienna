@@ -45,6 +45,7 @@ function packStatues(): Plugin {
 
 export default defineConfig(({ command }) => ({
   base: './',
+  build: { rollupOptions: { input: { city: 'index.html', demel: 'demo/demel/index.html' } } },
   plugins: [packStatues()],
   // none while developing: a worker would bring back the shapes of yesterday's code
   define: { __BUILD__: JSON.stringify(command === 'build' ? build() : '') },

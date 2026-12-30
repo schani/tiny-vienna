@@ -18,8 +18,8 @@ const YELLOW: Paint = { wall: '#cdb68d', trim: '#cab38a', rough: '#c8b087', low:
 const at = (q: Part, z: number, draw: (t: Part) => void): void => { const t = new Part(); draw(t); q.add(t, 0, 0, z); };
 
 // ---------------------------------------------------------------- windows
-const W2: Dress = { h: 0.5, lo: 11.45, hi: 13.95, f: [0.17, 0.08], con: 0.72, top: 14.78, out: 0.4, rise: 0.46, ap: { y: 10.42, as: 'bal', d: 0.2 } };
-const W3: Dress = { h: 0.5, lo: 15.95, hi: 18.3, f: [0.17, 0.08], top: 19.05, out: 0.34, ap: { y: 15.48, as: 'panel', d: 0.14 } };
+const W2: Dress = { h: 0.55, lo: 11.45, hi: 13.95, f: [0.17, 0.08], con: 0.72, top: 14.78, out: 0.4, rise: 0.46, ap: { y: 10.42, as: 'bal', d: 0.2 } };
+const W3: Dress = { h: 0.54, lo: 15.95, hi: 18.3, f: [0.17, 0.08], top: 19.05, out: 0.34, ap: { y: 15.48, as: 'panel', d: 0.14 } };
 const W4: Dress = { h: 0.45, lo: 20.62, hi: 22.42, f: [0.12, 0.05] };
 const M2: Dress = { h: 0.84, lo: 11.45, hi: 13.92, f: [0.14, 0.06], pier: { w: 0.36, d: 0.2, cap: 'ionic', flutes: 4 }, top: 15.22, out: 0.46, ap: { y: 10.42, as: 'bal', d: 0.22 } };
 const M3: Dress = { h: 0.84, lo: 16.3, hi: 18.6, f: [0.12, 0.06], pier: { w: 0.28, d: 0.16, cap: 'leaves', flutes: 3 }, top: 19.36, out: 0.44, rise: 0.5, ap: { y: 15.62, as: 'carve', d: 0.18 } };
@@ -100,7 +100,7 @@ const side = (c: Paint, L: number, xs: readonly number[], bays: readonly number[
 };
 const BB: Dress = { ...B2, ap: undefined };
 
-const rows: FrontRow[] = [none, { ...flat, y: [5.88, 10.0], lo: 6.46, hi: 9.12, w: 0.98, sash: two, face: 'rough', course: 0.45, len: 1.35, deep: 0.075 }, { ...flat, y: [10.0, 15.1], lo: 11.45, hi: 13.95, w: 1.0, sash: two }, { ...flat, y: [15.1, 20.1], lo: 15.95, hi: 18.3, w: 1.0, sash: two }, { ...flat, y: [20.1, 25.1], lo: 20.62, hi: 22.42, w: 0.9, sash: two }];
+const rows: FrontRow[] = [none, { ...flat, y: [5.88, 10.0], lo: 6.46, hi: 9.12, w: 1.04, sash: two, face: 'rough', course: 0.45, len: 1.35, deep: 0.075 }, { ...flat, y: [10.0, 15.1], lo: 11.45, hi: 13.95, w: 1.1, sash: two }, { ...flat, y: [15.1, 20.1], lo: 15.95, hi: 18.3, w: 1.08, sash: two }, { ...flat, y: [20.1, 25.1], lo: 20.62, hi: 22.42, w: 0.9, sash: two }];
 const bay = (o: Record<string, object>, ks: readonly number[]): Record<string, object> => Object.fromEntries(Object.entries(o).map(([r, w]) => [r, { bays: Object.fromEntries(ks.map((k) => [k, w])) }]));
 const midRows = (ks: number[]): FrontPlan['lines'][number]['rows'] => bay({ '1': { w: 1.9, sash: [1, 2] }, '2': { w: 1.68, hi: 13.92 }, '3': { w: 1.68, lo: 16.3, hi: 18.6 }, '4': { w: 1.2, lo: 20.86, hi: 22.95 } }, ks), bayRows = (ks: number[]): FrontPlan['lines'][number]['rows'] => bay({ '1': { w: 1.46 }, '2': { w: 1.52, hi: 14.1 }, '3': { w: 1.52, lo: 16.2, hi: 18.2 } }, ks);
 const members = (c: Paint): FrontMember[] => [{ is: 'cornice', y: [5.42, 5.96], d: 0.26, under: 'none' }, { is: 'belt', y: [6.16, 6.34], d: 0.13 }, { is: 'cornice', y: [9.5, 10.36], d: 0.52, under: 'teeth', step: 0.2 }, { is: 'belt', y: [10.3, 10.44], d: 0.24 }, { is: 'belt', y: [11.28, 11.44], d: 0.14 }, { is: 'cornice', y: [20.02, 20.5], d: 0.3, under: 'teeth', step: 0.17, m: c.trim }];

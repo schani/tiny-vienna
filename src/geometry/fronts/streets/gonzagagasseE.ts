@@ -16,7 +16,7 @@ const at = (q: Part, x: number, z: number, draw: (t: Part) => void): void => { c
 // ---------------------------------------------------------------- no. 13
 const C = { wall: '#cdc6b2', trim: '#c9c2ae', stone: '#b5aea4', shade: '#a29b89', sash: 'sash#3f2829', steel: 'metal#6f7577', glass: '#3c4a49' } as const;
 const L1 = 28.66, LF = 1.11, L2 = 27.73, X1 = Array.from({ length: 10 }, (_, i) => 2.72 + i * 2.645), X2 = Array.from({ length: 10 }, (_, i) => L2 - 2.05 - i * 2.57).reverse();
-const D1: Dress = { h: 0.55, lo: 7.35, hi: 9.55, f: [0.14, 0.07], con: 0.62, fz: 0.34, top: 10.8, out: 0.36 }, D2: Dress = { h: 0.49, lo: 11.58, hi: 13.75, f: [0.14, 0.07], con: 0.4, fz: 0.28, top: 14.56, out: 0.4, rise: 0.42 }, D3: Dress = { h: 0.48, lo: 15.66, hi: 17.75, f: [0.14, 0.06], top: 18.78, out: 0.34 }, D4: Dress = { h: 0.45, lo: 19.48, hi: 21.34, f: [0.14, 0.06] };
+const D1: Dress = { h: 0.6, lo: 7.35, hi: 9.55, f: [0.14, 0.07], con: 0.62, fz: 0.34, top: 10.8, out: 0.36 }, D2: Dress = { h: 0.55, lo: 11.58, hi: 13.75, f: [0.14, 0.07], con: 0.4, fz: 0.28, top: 14.56, out: 0.4, rise: 0.42 }, D3: Dress = { h: 0.52, lo: 15.66, hi: 17.75, f: [0.14, 0.06], top: 18.78, out: 0.34 }, D4: Dress = { h: 0.45, lo: 19.48, hi: 21.34, f: [0.14, 0.06] };
 const crown = (q: Part, x: number, hi: number): void => stamp(q, `gz13 crown ${hi}`, x, 0, 0, (t) => { for (let k = -2; k <= 2; k++) { const a = k * 0.2, w = k ? 0.06 : 0.09; t.prism(C.trim, [[a - w, hi + 0.1], [a + w, hi + 0.1], [a * 1.5 + w * 1.4, hi + (k ? 0.42 : 0.54)], [a * 1.5 - w * 1.4, hi + (k ? 0.42 : 0.54)]], 0.04, k ? 0.13 : 0.17); } });
 const slot = (x: number, w = 1.5, hi = 5.1): Hole => ({ x, w, lo: 0.1, hi, as: 'none', open: true, ring: 0 });
 const glass = (q: Part, x: number, w = 1.5, hi = 5.1): void => { q.pane({ x, w, lo: 0.1, hi }, -0.42, C.steel, 1, 0, 0.05, C.glass); for (const y of [2.5, 3.9]) q.box(C.steel, x - w / 2, x + w / 2, y - 0.025, y + 0.025, -0.42, -0.36); };
@@ -37,7 +37,7 @@ const no13C = base([{ ...G, a: 0, b: LF, holes: [] }], (q) => { deep(q, C.stone,
 const N13: FrontPlan = {
   house: 'context-1973', photos: ['commons:Gonzagagasse 19.JPG'], shop: -1, open: true, top: 24.4, wall: C.wall, trim: C.trim, rough: C.wall, sashes: C.sash,
   lines: [{ edges: [16], at: share(X2, L2) }, { edges: [17, 18], at: [0.5], rows: { '1': null, '2': null, '3': null, '4': null } }, { edges: [19], at: share(X1, L1) }],
-  rows: [none, { ...flat, y: [5.62, 11.1], lo: 7.35, hi: 9.55, w: 1.1, sash: two }, { ...flat, y: [11.1, 15.1], lo: 11.58, hi: 13.75, w: 0.98, sash: two }, { ...flat, y: [15.1, 19.1], lo: 15.66, hi: 17.75, w: 0.96, sash: two }, { ...flat, y: [19.1, 24.4], lo: 19.48, hi: 21.34, w: 0.9, sash: two }],
+  rows: [none, { ...flat, y: [5.62, 11.1], lo: 7.35, hi: 9.55, w: 1.2, sash: two }, { ...flat, y: [11.1, 15.1], lo: 11.58, hi: 13.75, w: 1.1, sash: two }, { ...flat, y: [15.1, 19.1], lo: 15.66, hi: 17.75, w: 1.04, sash: two }, { ...flat, y: [19.1, 24.4], lo: 19.48, hi: 21.34, w: 0.9, sash: two }],
   members: [...placed(S, [['No13W', 0], ['No13C', 1], ['No13G', 2]]), { is: 'cornice', y: [5.6, 6.46], d: 0.5, under: 'blocks', step: 0.4 }, { is: 'belt', y: [6.46, 6.62], d: 0.12 }, { is: 'belt', y: [10.92, 11.16], d: 0.14 }, { is: 'belt', y: [19.06, 19.18], d: 0.07 }, { is: 'belt', y: [22.12, 22.26], d: 0.1 }, { is: 'belt', y: [22.6, 22.82], d: 0.14, teeth: true }, { is: 'cornice', y: [22.9, 24.4], d: 0.95, under: 'corbels', step: 0.52, roof: 'metal#6b7174' }],
 };
 
