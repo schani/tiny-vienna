@@ -87,7 +87,7 @@ const no15 = base([{ a: 0, b: L15, top: 6.72, wall: V.low, trim: V.trim, course:
   eaves(q, m, [[-0.02, -0.4], [-0.02, 0], [L15 + 0.02, 0], [L15 + 0.02, -0.4]], { teeth: [23.7, 23.95], con: [24.1, 24.95], top: 25.85 }, 1.0, 0.98);
 });
 const N15: FrontPlan = {
-  house: 'context-1910', photos: ['commons:Haus Neutorgasse 15 01.JPG'], shop: -1, open: true, top: 25.85, wall: V.wall, trim: V.trim, rough: V.low, sashes: V.sash, lines: [{ edges: [21], at: share(X15, L15) }],
+  house: 'context-1910', photos: ['commons:Haus-Neutorgasse 15-01.jpg'], shop: -1, open: true, top: 25.85, wall: V.wall, trim: V.trim, rough: V.low, sashes: V.sash, lines: [{ edges: [21], at: share(X15, L15) }],
   rows: [none, { ...flat, y: [6.72, 9.95], lo: 6.8, hi: 8.98, w: 1.2, sash: two, wall: V.low, face: 'rough', course: 0.41, len: 0.96, deep: 0.05 }, { ...flat, y: [9.95, 15.0], lo: 11.05, hi: 13.05, w: 1.2, sash: two, face: 'joints', course: 0.4, len: 1.1, deep: 0.02 }, { ...flat, y: [15.0, 19.4], lo: 15.6, hi: 17.35, w: 1.16, sash: two, face: 'joints', course: 0.4, len: 1.1, deep: 0.02 }, { ...flat, y: [19.4, 25.85], lo: 20.0, hi: 21.8, w: 1.12, sash: two }],
   members: [...placed(S, [['No15', 0]])],
 };

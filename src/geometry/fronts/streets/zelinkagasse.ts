@@ -62,7 +62,7 @@ const no4 = base([{ a: 0, b: L4, top: 5.86, wall: M.low, trim: M.low, course: 0,
   gate4(q); q.run([[0, 0], [18.96, 0], [18.96, 0.1], [L4, 0.1]], [[0, 5.28], [0.06, 5.32], [0.1, 5.46], [0.3, 5.58], [0.36, 5.72], [0.42, 5.84], [-0.3, 5.92]], m);
 });
 const N4: FrontPlan = {
-  house: 'context-1932', photos: ['commons:Haus Zelinkagasse 4-01.jpg', 'commons:Wien 01 Zelinkagasse a.jpg', 'commons:Wien 01 Zelinkagasse b.jpg'], shop: -1, open: true, top: 25.35, wall: M.wall, trim: M.trim, sashes: M.sash,
+  house: 'context-1932', photos: ['commons:Haus-Zelinkagasse 4-01.jpg', 'commons:Wien 01 Zelinkagasse a.jpg', 'commons:Wien 01 Zelinkagasse b.jpg'], shop: -1, open: true, top: 25.35, wall: M.wall, trim: M.trim, sashes: M.sash,
   lines: [{ edges: [0], at: share(X4, L4) }], rows: [none, ...rows], members: [...placed(S, [['No4', 0], ['Up4', 0]])],
 };
 
@@ -91,7 +91,7 @@ const no6 = base([{ a: 0, b: L6, top: 5.86, wall: M.low, trim: M.low, course: 0,
   q.run(line.map(([x, z]): Pt2 => [x, z ? z : 0.06]), [[0, 4.6], [0.02, 4.62], [0.02, 4.76], [0.05, 4.78], [0.05, 4.92], [0.1, 4.98], [0, 5.02], [0, 5.36], [0.06, 5.4], [0.12, 5.52], [0.3, 5.6], [0.34, 5.74], [0.42, 5.84], [-0.4, 5.92]], m);
 });
 const N6: FrontPlan = {
-  house: 'context-1936', photos: ['commons:Haus Zelinkagasse 4-01.jpg', 'commons:Wien 01 Zelinkagasse a.jpg'], shop: -1, open: true, top: 25.35 + D6, wall: M.wall, trim: M.trim, sashes: M.sash,
+  house: 'context-1936', photos: ['commons:Haus-Zelinkagasse 4-01.jpg', 'commons:Wien 01 Zelinkagasse a.jpg'], shop: -1, open: true, top: 25.35 + D6, wall: M.wall, trim: M.trim, sashes: M.sash,
   lines: [{ edges: [0, 1, 2, 3, 4, 5, 6], at: share(X6, L6) }], rows: [none, ...up(rows)], members: [...placed(S, [['No6', 0], ['Up6', 0]])],
 };
 

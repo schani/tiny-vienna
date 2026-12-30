@@ -157,7 +157,7 @@ const no8G = base([{ ...G8, a: 0, b: K2, holes: KX.map((x, i) => hole(x + 0.1, 1
 const blue: FrontWindow = {}, off = Object.fromEntries(CR.map((_, i) => [i, null]));
 const X8 = [...CR, K1 - 10.5, K1 - 7.75, K1 - 3.2], X8t = [...CR, K1 - 10.5, K1 - 7.75, K1 - 3.95, K1 - 2.4];
 const N8: FrontPlan = {
-  house: 'context-2809', photos: ['commons:Gonzagagasse 12.JPG'], shop: -1, open: true, top: 24.7, wall: D.wall, trim: D.trim, sashes: D.sash, base: D.low,
+  house: 'context-2809', photos: ['commons:Gonzagagasse 12.jpg'], shop: -1, open: true, top: 24.7, wall: D.wall, trim: D.trim, sashes: D.sash, base: D.low,
   lines: [{ edges: [0], at: share(X8, K1), rows: { ...Object.fromEntries(['1', '2', '3'].map((k) => [k, { bays: { ...off, 8: { ...blue, w: 1.75, sash: [4, 2] as [number, number] } } }])), '4': { at: share(X8t, K1), bays: off } } }, { edges: [1], at: share(KX, K2) }],
   rows: [none, { ...flat, y: [3.85, 8.6], lo: 5.4, hi: 7.75, w: 1.1, sash: two, sill: true }, { ...flat, y: [8.6, 13.0], lo: 9.5, hi: 12.15, w: 1.08, sash: two, sill: true }, { ...flat, y: [13.0, 17.9], lo: 14.0, hi: 16.65, w: 1.08, sash: two, sill: true }, { ...flat, y: [17.9, 24.7], lo: 18.4, hi: 20.8, w: 1.0, arch: true, sash: two, sill: true }],
   members: [...placed(S, [['No8L', 0], ['No8G', 1]]), { is: 'cornice', y: [3.85, 4.36], d: 0.2, under: 'none' }, { is: 'belt', y: [17.86, 18.12], d: 0.1 }, { is: 'cornice', y: [22.14, 22.72], d: 0.42, under: 'none', roof: 'metal#6e7274' }, { is: 'belt', y: [22.72, 24.36], d: 0.008, m: D.attic }, { is: 'cornice', y: [24.4, 24.7], d: 0.4, under: 'none', roof: 'metal#6e7274' }],
