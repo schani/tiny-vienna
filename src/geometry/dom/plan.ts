@@ -1,3 +1,5 @@
+import type { Vector3 } from 'three';
+import type { Ways } from '../../render/indoors';
 import { AXIS } from '../heroes/domRoof';
 import { FLOOR, type Solid } from './insideKit';
 import { APSE, NAVE, STEPS, WALL, WEST_END } from './shell';
@@ -5,7 +7,7 @@ import { APSE, NAVE, STEPS, WALL, WEST_END } from './shell';
 /** Where one can walk in the cathedral, in its own axes: a raster of 10 cm. */
 const CELL = 0.1, X0 = -31, Z0 = -32, W = 1040, H = 660;
 
-export class Plan {
+export class Plan implements Ways {
   private readonly open = new Uint8Array(W * H);
 
   constructor(solids: Solid[]) {
@@ -38,23 +40,28 @@ export class Plan {
   }
 
   /** whether this place is under the vaults or in the walls around them */
-  static covers(x: number, z: number): boolean {
+  private static covers(x: number, z: number): boolean {
     const d = Math.abs(z - AXIS);
     return x > -30.7 && x < 73 && d < (x < WEST_END ? NAVE + 0.4 : x > 20.8 && x < 30.2 ? 31.2 : WALL + 0.6);
   }
-  /** `within`: whether whoever asks is in the porch or the church; null: not for this plan to say */
-  free(x: number, z: number, within: boolean): boolean | null {
+  covers({ x, y, z }: Vector3): boolean {
+    return y < 28 && Plan.covers(x, z);
+  }
+  /** in the porch or in the church */
+  under({ x, z }: Vector3): boolean {
+    return Plan.covers(x, z) || (x > -33.9 && x <= -30.7 && Math.abs(z - AXIS) < 1);
+  }
+  free({ x, z }: Vector3, from: Vector3): boolean | null {
     const d = z - AXIS;
     if (x < -35.8 || (x < -30.25 && Math.abs(d) > 1.7)) return null;
     // the square just before the porch, which the city takes for a wall, then porch and door
     if (x < -33.9) return true;
     if (x < -30.25) return Math.abs(d) < 0.98;
-    if (!within) return null;
+    if (!this.under(from)) return null;
     if (x < X0 + W * CELL && Math.abs(z - Z0 - (H * CELL) / 2) < (H * CELL) / 2) return this.open[Math.floor((z - Z0) / CELL) * W + Math.floor((x - X0) / CELL)] === 1 || (x < -29.6 && Math.abs(d) < 0.98);
     return null;
   }
-  /** height of the floor */
-  static floor(x: number, z: number): number {
+  floor({ x, z }: Vector3): number {
     const d = Math.abs(z - AXIS);
     if (d < NAVE + 0.9) for (const s of [...STEPS].reverse()) if (x > s.x) return s.y;
     // platform of the altar in the crossing

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { CityData, Pt2 } from '../../types';
 import { mark } from '../../render/shading';
+import { Greens } from '../greens';
 import { pilaster, statue } from '../heroes/eastKit';
 import { litSkins, meshes, Part, type Mat, type Win } from '../heroes/iconicKit';
 import { bands, caryatid, frame as panel, swag, waves } from '../heroes/palaceKit';
@@ -488,7 +489,8 @@ function dress(kind: string, usual: () => THREE.MeshStandardMaterial): THREE.Mes
 export function frontMeshes(parts: Array<{ part: Part; index: number }>): { list: THREE.Mesh[]; lit: THREE.MeshStandardMaterial[] } {
   const none = { buildings: [] } as unknown as CityData;
   const lots = new Map<string, { mat: THREE.Material; fine: number; shadow: boolean; geos: THREE.BufferGeometry[] }>();
-  for (const { part, index } of parts) for (const mesh of meshes(part, none, '', dress)) {
+  const greens = new Greens();
+  for (const { part, index } of parts) for (const mesh of meshes(part, none, '', dress, { greens, index })) {
     const g = mesh.geometry, fine = (mesh.userData.fine as number | undefined) ?? 0, mat = mesh.material as THREE.Material;
     g.setAttribute('aBld', new THREE.BufferAttribute(new Uint16Array(g.getAttribute('position').count).fill(index + 1), 1));
     const key = `${mat.uuid} ${fine}`;
@@ -506,6 +508,7 @@ export function frontMeshes(parts: Array<{ part: Part; index: number }>): { list
     if (fine) mesh.userData.fine = fine;
     return mesh;
   });
+  list.push(...greens.meshes(true));
   const shown = new Set(list.map((m) => m.material));
   return { list, lit: litSkins().filter((m) => shown.has(m)) };
 }

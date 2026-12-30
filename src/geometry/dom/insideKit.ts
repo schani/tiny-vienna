@@ -33,7 +33,7 @@ const INSIDE = new Map<Tint, Tint>([
 ]);
 
 /** something lit by itself: place, colour in linear light, strength in candela-like units, how far it is from being a point */
-export interface Light { at: V3; color: V3; power: number; /** where a spot shines, and the cosine of half its cone */ aim?: V3; cone?: number }
+export interface Light { at: V3; color: V3; power: number; /** where a spot shines, and the cosine of half its cone */ aim?: V3; cone?: number; /** an electric one, however warm its colour: it does not flicker */ steady?: boolean }
 /** a work of the sculpture kit standing here */
 export interface Figure { id: string; at: V3; turn: number; /** the part of it that is not its frame's */ own: number; h: number; /** what is lower than this above its foot is left out */ cut: number; /** stuff and colour of all of it; none: as it was sculpted */ tint?: Tint; /** room behind the middle and to each side; it moves forward or shrinks to keep to it */ back?: number; wide?: number; /** the thing it belongs to */ of?: string }
 /** what one cannot walk through: outlines in x, z */

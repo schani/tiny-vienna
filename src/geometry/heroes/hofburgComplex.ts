@@ -151,8 +151,16 @@ function buildHofbibliothek(
   }
 
   // 1. Walls: banded ground floor, string course, banded wings and smooth pavilion, main cornice on modillions
-  prism(grow(outline, 0.18), 0.62, 8.5, rusticMat); // above the foot that follows the ground
-  prism(grow(outline, 0.3), 0, 0.9, wallMat);
+  // the left portal leads into the State Hall (src/geometry/prunksaal), so there the wall is hollow
+  const WAY_IN = -29.6, hollow = outline.flatMap((p, i): UV[] => {
+    const q = outline[(i + 1) % outline.length], [a, b] = [Math.min(p[0], q[0]), Math.max(p[0], q[0])];
+    if (p[1] !== Z || q[1] !== Z || a > WAY_IN - 2.1 || b < WAY_IN + 2.1) return [p];
+    const cut: UV[] = [[WAY_IN - 2.1, Z], [WAY_IN - 2.1, 9.2], [WAY_IN + 2.1, 9.2], [WAY_IN + 2.1, Z]];
+    return [p, ...(p[0] < q[0] ? cut : cut.reverse())];
+  });
+  prism(grow(hollow, 0.18), 0.62, 6.82, rusticMat); // above the foot that follows the ground
+  prism(grow(outline, 0.18), 6.82, 8.5, rusticMat);
+  prism(grow(hollow, 0.3), 0, 0.9, wallMat);
   prism(grow(outline, 0.38), 8.5, 8.8, trimMat);
   for (const s of [-1, 1]) prism(rect(s * 10.9, s * END, -Z, Z), 8.8, CORNICE - 0.1, rusticMat);
   prism(pavilion, 8.8, CORNICE - 0.1, wallMat);
@@ -208,11 +216,21 @@ function buildHofbibliothek(
     const n = Math.round(w / 0.3);
     for (let k = 0; k < n; k++) baluster(p, x + ((k + 0.5) / n - 0.5) * w, 8.95, 0.24, 0.6);
   };
-  const portal = (p: THREE.Object3D, x: number, balcony: number) => {
-    panel(p, trimMat, x, 0, 4.3, 7.1, 2.1, 0.42, 0.3);
-    panel(p, doorMat, x, 0.2, 3.4, 6.4, 1.6, 0.46);
-    for (const s of [-0.8, 0.8]) panel(p, glassMat, x + s, 2.6, 0.95, 1.7, 0, 0.5);
-    box(p, darkMat, 0.08, 4.6, 0.04, x, 0.2, 0.48);
+  const portal = (p: THREE.Object3D, x: number, balcony: number, way = false) => {
+    if (way) {
+      // frame and reveal round the opening, and the wall beside it; the leaves belong to the hall
+      // both go up one side of the opening, over it and down the other
+      const over = (o: THREE.Shape) => { const q = o.getPoints(18), n = q.findIndex((v) => v.x > 0 && v.y === 0); return [...q.slice(n), ...q.slice(0, n)].filter((v, i, all) => i === 0 || v.distanceTo(all[i - 1]) > 1e-4); };
+      const hole = over(opening(3.4, 6.6, 1.6)).reverse(), low = (v: THREE.Vector2) => new THREE.Vector2(v.x, Math.max(0, v.y - 0.62));
+      const round = new THREE.Shape([...over(opening(4.3, 7.1, 2.1)), ...hole]), wall = new THREE.Shape([new THREE.Vector2(2.2, 0), new THREE.Vector2(2.2, 6.2), new THREE.Vector2(-2.2, 6.2), new THREE.Vector2(-2.2, 0), ...hole.map(low)]);
+      add(p, new THREE.ExtrudeGeometry(round, { depth: 1.02, bevelEnabled: false, curveSegments: 18 }), trimMat, x, 0, -0.6);
+      add(p, new THREE.ExtrudeGeometry(wall, { depth: 0.3, bevelEnabled: false }), rusticMat, x, 0.62, -0.12);
+    } else {
+      panel(p, trimMat, x, 0, 4.3, 7.1, 2.1, 0.42, 0.3);
+      panel(p, doorMat, x, 0.2, 3.4, 6.4, 1.6, 0.46);
+      for (const s of [-0.8, 0.8]) panel(p, glassMat, x + s, 2.6, 0.95, 1.7, 0, 0.5);
+      box(p, darkMat, 0.08, 4.6, 0.04, x, 0.2, 0.48);
+    }
     box(p, trimMat, balcony, 0.3, 1.5, x, 8.5, 0.75);
     box(p, trimMat, balcony, 0.16, 0.2, x, 9.6, 1.35);
     for (const s of [-1, 0, 1]) box(p, trimMat, 0.4, 0.8, 0.24, x + s * (balcony / 2 - 0.2), 8.8, 1.35);
@@ -257,7 +275,7 @@ function buildHofbibliothek(
       window(wing, s * 29.6, 9.9, 2.6, 4.4);
       window(wing, s * 29.6, 16.3, 2.6, 6, 1.3);
       keystone(wing, s * 29.6);
-      if (sz > 0) portal(wing, s * 29.6, 5.6);
+      if (sz > 0) portal(wing, s * 29.6, 5.6, s < 0);
     }
     const mid = at(0, sz * 17.6, ry);
     for (const x of [-6.75, -3.75, 3.75, 6.75]) pilaster(mid, x);

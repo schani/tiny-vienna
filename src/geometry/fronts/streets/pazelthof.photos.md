@@ -18,3 +18,7 @@ Nothing of these pictures is in the app: they were looked at, and the fronts wer
 | [Haus-Judenplatz 1-01.jpg](https://commons.wikimedia.org/wiki/File:Haus-Judenplatz_1-01.jpg) | Priwo | Public domain |
 | [Wien-Innenstadt, Häuser Judenplatz 1 und 2.JPG](https://commons.wikimedia.org/wiki/File:Wien-Innenstadt,_H%C3%A4user_Judenplatz_1_und_2.JPG) | Dguendel | CC BY 4.0 |
 | [Wien-Innenstadt, Haus Judenplatz 9.JPG](https://commons.wikimedia.org/wiki/File:Wien-Innenstadt,_Haus_Judenplatz_9.JPG) | Dguendel | CC BY 4.0 |
+
+## Inferred, not seen
+
+- The side to the Parisergasse repeats the axes of the front.

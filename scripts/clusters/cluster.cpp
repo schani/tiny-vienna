@@ -19,6 +19,7 @@
  *   page    u32 bytes of corners, u32 bytes of indices, both as meshoptimizer codes them, clusters, first cluster of each group
  *   corner  i32 place[3] in steps, i16 octahedral normal[2], u8 colour[4]
  *   cluster f32 centre[3], radius; i32 finer group or -1; u32 first index, number of indices
+ * pack.mjs beside this file then packs the pages, and only that goes to the page.
  * Pages run from coarse to fine; whatever a group refines lies in the same or an earlier page.
  */
 #include "meshoptimizer.h"

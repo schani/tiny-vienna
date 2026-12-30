@@ -3,6 +3,7 @@ import { backs } from './backs';
 import earcut from 'earcut';
 import type { CityData, Pt2 } from '../../types';
 import { Part, area, meshes, offset, type Mat, type V3, type Win } from './iconicKit';
+import { shrub } from './palaceKit';
 import { courtWall } from './looshaus';
 import { palmette, relief, scrollCapital, vase } from './ringOrnament';
 
@@ -1085,7 +1086,8 @@ function albertina(): { palace: Part; bastion: Part; deck: Part; stairs: Part; w
     ashlar(q, len, spread(0, len, Math.max(1, Math.round(len / 7))));
     crown(q, len);
     // clipped hedge along the promenade
-    q.box('#54703f', 0.6, len - 0.6, DECK, DECK + 1.25, -1.6, -0.7, true);
+    q.box('#2f4025', 0.75, len - 0.75, DECK, DECK + 1.0, -1.42, -0.88, true);
+    for (let x = 1; x < len - 0.8; x += 0.62) shrub(q, '#54703f', [x, DECK + 0.62, -1.15], [0.52, 0.66, 0.48]);
   });
   deck.on(NW, N0, (q, len) => {
     ashlar(q, len, []);

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Greens } from '../greens';
 import { Growing } from '../growing';
 import earcut from 'earcut';
 import type { CityData, Pt2 } from '../../types';
@@ -12,7 +13,7 @@ import { laidByHand, ROOF_SPAN, seamTexture, tileTexture } from '../roofSheets';
 /**
  * Building parts for the landmarks of the inner streets.
  * A colour is '#rrggbb', optionally with a surface in front of it: 'glass#…' dark pane, 'warm#…' pane lit in the evening,
- * 'sky#…' mirror glass, 'clear#…' glass to look through, 'hall#…' walls of a lit room behind it, 'dom#…' glass showing the cathedral, 'domwarm#…' the same, lit in the evening, 'metal#…', 'glow#…' lettering, 'lamp#…' white light boxes that are kept clean, and the textured ones, see TEXTURES.
+ * 'sky#…' mirror glass, 'clear#…' glass to look through, 'hall#…' walls of a lit room behind it, 'dom#…' glass showing the cathedral, 'domwarm#…' the same, lit in the evening, 'metal#…', 'glow#…' lettering, 'lamp#…' white light boxes that are kept clean, 'bush#…' the triangle of a shrub, see greens.ts, and the textured ones, see TEXTURES.
  */
 export type V3 = [number, number, number];
 export type Mat = string;
@@ -686,7 +687,14 @@ export class Part {
       this.softs.all[a + i] = soft[i] ?? 0;
       this.slims.all[b + i] = (slim[i] ?? 0) * s;
     }
-    p.rooms.forEach((r, i) => (this.rooms[at + i] = r));
+    // the same window put down at another place shows another room and is lit on another evening
+    const other = x || y || z ? Math.floor(hash(x * 1.7 + y * 0.31, z * 2.3 + y * 1.1) * 16) : 0, swap = other > 0 && hash(z * 1.3 + y * 0.7, x * 2.9) < 0.5;
+    p.rooms.forEach((r, i) => {
+      const m = p.tint[i], lit = m.startsWith('warm#');
+      if (!r || !other || p.wares[i] !== undefined || (!lit && !m.startsWith('glass#'))) { this.rooms[at + i] = r; return; }
+      this.rooms[at + i] = r.map((v, k) => (k % 2 ? (other < 8 ? v : v > 1 - ROOMS / 2 ? v - ROOMS / 2 : v + ROOMS / 2) : (v + (other % 8) / 8) % 1));
+      if (swap) this.tint[at + i] = `${lit ? 'glass' : 'warm'}${m.slice(m.indexOf('#'))}` as Mat;
+    });
     p.wares.forEach((r, i) => (this.wares[at + i] = r));
   }
   /** what is drawn so far moves out with a wall that does not run straight: [x, z] of its corners, 0 beyond the ends of the front; long faces need a corner there */
@@ -1072,8 +1080,8 @@ function skin(kind: string): THREE.MeshStandardMaterial {
   else if (kind === 'clear') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.06, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide })), 'G_CLEAN');
   else if (kind === 'hall') {
     // walls of a lit room behind glass: by night they glow faintly in the light of its lamps
-    mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.7, emissive: new THREE.Color('#8a6a3c'), emissiveIntensity: 0 })), 'G_CLEAN');
-    m.userData.share = 0.4;
+    mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.7, emissive: new THREE.Color('#8f7a55'), emissiveIntensity: 0 })), 'G_CLEAN');
+    m.userData.share = 0.26;
   } else if (kind === 'dom') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2 })), 'G_MIRROR');
   else if (kind === 'domwarm') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, emissive: new THREE.Color('#ffa440'), emissiveIntensity: 0 })), 'G_MIRROR');
   else if (kind === 'warm') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, map: (rooms ??= panes()), emissive: new THREE.Color('#ffa440'), emissiveIntensity: 0 });
@@ -1160,19 +1168,20 @@ const FINE = [0.065, 0.11, 0.17];
 
 /**
  * Meshes of a part, one per surface, tied to a building for the cutaway; without an id main.ts finds the building by position.
- * `dress`: another material for a kind of surface.
+ * `dress`: another material for a kind of surface. `beds`: where the shrubs go, and the number of their building, if the caller plants them.
  */
-export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string, usual: () => THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => usual()): THREE.Mesh[] {
+export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string, usual: () => THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => usual(), beds?: { greens: Greens; index: number }): THREE.Mesh[] {
   const index = data.buildings.findIndex((b) => b.id === id);
   const rgb = new Map<string, number[]>();
   interface Lot { kind: string; fine: number; pos: Growing; nor: Growing; col: Growing; uv: Growing; room: Growing; shop: Growing }
   const lots = new Map<string, Lot>();
   const [a, b, c, n, t, v] = Array.from({ length: 6 }, () => new THREE.Vector3());
-  const nor = normals(p), { pos, light, soft, slim } = p;
+  const nor = normals(p), { pos, light, soft, slim } = p, greens = beds?.greens ?? new Greens(), house = beds?.index ?? index;
   p.tint.forEach((m, i) => {
     const at = m.indexOf('#');
     const kind = m.slice(0, at);
     const hex = m.slice(at);
+    if (kind === 'bush') return greens.add(pos, i * 9, hex, house);
     const paned = kind === 'glass' || kind === 'warm' || kind === 'stain' || kind === 'shop';
     const w = slim[i];
     const fine = (w && !paned && FINE.find((f) => w < f)) || 0;
@@ -1212,7 +1221,7 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
     v.copy(n).cross(t);
     for (const q of [a, b, c]) lot.uv.two(q.dot(t) / size, q.dot(v) / size);
   });
-  return [...lots.values()].map(({ kind, fine, pos, nor, col, uv, room, shop }) => {
+  const solid = [...lots.values()].map(({ kind, fine, pos, nor, col, uv, room, shop }) => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos.take(), 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(nor.take(), 4, true));
@@ -1229,4 +1238,5 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
     if (index >= 0) tagMesh(mesh, () => index);
     return mesh;
   });
+  return beds ? solid : [...solid, ...greens.meshes(index >= 0)];
 }

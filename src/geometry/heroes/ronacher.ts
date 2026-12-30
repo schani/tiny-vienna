@@ -1,6 +1,7 @@
 import type { Pt2 } from '../../types';
 import { archWindow, bays, bend, corinthian, entablature, hoodWindow, joints, lines, pilaster, quoins } from './eastKit';
 import { offset, Part, type Mat, type V3, type Win } from './iconicKit';
+import { shrub } from './palaceKit';
 import { mask } from './ringOrnament';
 
 /** Etablissement Ronacher, Seilerstätte 9 */
@@ -465,7 +466,7 @@ export function buildRonacher(): Part {
     for (const x of lines(0, l, 24)) q.box(STEEL, x - 0.03, x + 0.03, 20.4, 21.5, -1.05, -0.98, true);
     for (const x of bays(4, l - 4, 15)) {
       q.box('#7b736a', x - 0.7, x + 0.7, DECK - 0.1, DECK + 0.4, -5.6, -5.1, true);
-      q.ball('#5f7646', [x, DECK + 0.62, -5.35], [0.68, 0.38, 0.36], 16);
+      for (const s of [-1, 1]) shrub(q, '#5f7646', [x + s * 0.32, DECK + 0.62, -5.35], [0.4, 0.38 + s * 0.06, 0.36]);
     }
   });
   hall(p);
