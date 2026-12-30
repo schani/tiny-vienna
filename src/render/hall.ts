@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import type { Visitors } from './guests';
 
 /** Halls one can walk into: what the renderer of insides (nave.ts) and the way in (indoors.ts) must know about each. Every hall has axes of its own, in metres: x along it, y up, 0 where the city has its ground. */
 
@@ -31,6 +32,8 @@ export interface Hall {
   mirror(eye: THREE.Vector3): number;
   /** whether the open leaves of the door are to be drawn for these eyes; from outside the city does it */
   leaves(eye: THREE.Vector3): boolean;
+  /** who visits it, see guests.ts */
+  visitors?: Visitors & { floor: number };
   /** parts of the shaders, see naveShader.ts */
   glsl: {
     /** `vec4 mosaic( vec2 q, float wide, vec3 paint )`: colour of the panes, and whether there is one */
@@ -42,5 +45,11 @@ export interface Hall {
     /** height over the floor */
     high: string;
     surfaces: string;
+    /** what eyes make of the baked light `r.light` with so much `day` and `uLamps`: they see into dark corners better than a camera */
+    eyes?: string;
+    /** shade of the visitors: `float crowd( vec3 p, vec3 n )`, `float unshaded( vec3 p, vec3 sun )` */
+    crowd?: string;
+    /** and of the colours of the whole picture, once they are used to them */
+    white?: V3;
   };
 }

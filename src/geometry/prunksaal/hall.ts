@@ -1,11 +1,13 @@
 import type { Hall } from '../../render/hall';
 import { BOOK_, CLOTH_, FRESCO_, GILT_, IRON_, LAMP_, LEATHER_, PAINT_, PLAIN_, PLASTER_, SKIN_, surfaces, WALNUT_, WAX_, WOOD_ } from '../../render/surfaces';
 import { FLOOR, STUFF } from './kit';
+import { crowd } from '../../render/crowd';
+import { MANY, VISITORS } from './visitors';
 import { AROUND, GLASS, PAINT, PANES, POLISHED_, SLAB_ } from './look';
 
 const ONE = [[1, 1]] as const, TWO = [[1, 1], [-1, 1]] as const, FOUR = [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 /** Files of which the hall is put together and how each is turned; books and numbers, which differ from side to side, are in `stone`. See inside.ts for what is in them. */
-export const PIECES = [{ name: 'side', turns: FOUR }, { name: 'end', turns: TWO }, { name: 'quarter', turns: FOUR }, { name: 'middle', turns: ONE }, { name: 'stairs', turns: ONE }] as const;
+export const PIECES = [{ name: 'side', turns: FOUR }, { name: 'end', turns: TWO }, { name: 'quarter', turns: FOUR }, { name: 'middle', turns: ONE }, { name: 'stairs', turns: ONE }, { name: 'things', turns: ONE }] as const;
 
 /** What the renderer of insides (src/render/nave.ts) has to know about the State Hall. Axes as in kit.ts, heights from the street. */
 export const HALL: Hall = {
@@ -26,8 +28,13 @@ export const HALL: Hall = {
   // on the stairs and below them the paving of the passage
   mirror: (eye) => (eye.y > FLOOR + 0.6 && eye.x > -43.6 ? FLOOR : 0.24),
   leaves: (eye) => eye.y < 7.5 && eye.x > -34 && eye.z < 10.1,
+  visitors: VISITORS,
   glsl: {
+    crowd: crowd(MANY),
     panes: PANES, around: AROUND, glass: GLASS, high: `( P.x < - 40.0 || P.y < 7.5 ? 1.4 : P.y - ${FLOOR} )`,
+    eyes: `  { float usual = dot( day, w ) * 0.008 + uLamps * 0.05, mine = dot( r.light, w ); r.light = mix( r.light, vec3( mine ), 0.3 ) * clamp( pow( usual / max( mine, usual * 0.02 ), 0.5 ), 0.6, 4.0 ); }
+`,
+    white: [0.72, 1, 1.6],
     surfaces: surfaces([PLAIN_, PLASTER_, POLISHED_, GILT_, WALNUT_, BOOK_, LEATHER_, FRESCO_, SLAB_, WOOD_, IRON_, CLOTH_, PAINT_, WAX_, SKIN_, LAMP_]),
   },
 };

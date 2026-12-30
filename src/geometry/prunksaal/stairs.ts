@@ -1,3 +1,4 @@
+import { lapis } from './lapidary';
 import { type Opening, outline, type Tint, type V2, type V3 } from '../heroes/churchKit';
 import { letters } from '../dom/insideKit';
 import { festoon, leaf } from '../dom/ornament';
@@ -164,16 +165,6 @@ function trims(k: HallKit, l: number, y: number, top: number) {
   k.mould(STUCCO, p, [[0, top - 0.42], [0.02, top - 0.41], [0.03, top - 0.36], [0.05, top - 0.34], [0.06, top - 0.22], [0.1, top - 0.2], [0.14, top - 0.13], [0.2, top - 0.1], [0.24, top - 0.04], [0.25, top], [0, top + 0.02]]);
 }
 
-/** a stone of the Roman camp in a wall, its field with the letters of a legionary's grave; only the frame and lines for now */
-function stone(k: HallKit, u: number, y: number, w: number, h: number, gable: boolean) {
-  k.at(u, y, 0, 0, () => {
-    const t: Tint = 'plain:#a59b88';
-    k.slab(t, gable ? [[-w / 2, 0], [w / 2, 0], [w / 2, h * 0.8], [0, h], [-w / 2, h * 0.8]] : [[-w / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, h]], -0.05, 0.05);
-    k.at(0, 0, 0.05, 0, () => frame(k, w * 0.8, h * 0.1, h * (gable ? 0.72 : 0.9), t, 0.03));
-    if (gable) k.at(0, h * 0.84, 0.05, 0, () => rosette(k, t, h * 0.045, 6));
-  });
-}
-
 /** portal, passage, staircase and the door of the hall as one sees it from the landing */
 export function stairs(k: HallKit) {
   const G = GROUND, { x0, x1, z0, z1 } = WELL, top = 6.15, high = 7.05, F = RISE;
@@ -198,8 +189,8 @@ export function stairs(k: HallKit) {
       const cut = f === 1 ? [[-long / 2, -(LINK.z1 - (P.z0 + P.z1) / 2)], [-(LINK.z0 - (P.z0 + P.z1) / 2), long / 2]] : [[-long / 2, long / 2]];
       for (const [a, b] of cut) k.mould(FOOT, [[a, 0], [b, 0]], [[0, G], [0.13, G], [0.13, G + 0.5], [0.11, G + 0.54], [0, G + 0.55]]);
       // stones of the Roman camp stand along both walls
-      const list = f === 1 ? [[-6.4, 0.95, 1.7, 1], [-4.3, 1.1, 1.2, 0], [-1.6, 0.9, 1.9, 1]] : [[-6.6, 1.0, 1.8, 1], [-4.2, 1.2, 1.3, 0], [-1.4, 0.9, 1.7, 1], [1.4, 1.0, 1.2, 0], [4.3, 0.95, 1.8, 1], [6.6, 1.1, 1.1, 0]];
-      for (const [u, w, h, g] of list) if (Math.abs(u) < long / 2 - 1) stone(k, u, G + 0.95, w, h, !!g);
+      const list = f === 1 ? [[-6.4, 0], [-4.3, 9], [-1.6, 2]] : [[-6.6, 7], [-4.2, 6], [-1.4, 10], [1.4, 3], [4.3, 11], [6.6, 4]];
+      for (const [u, no] of list) if (Math.abs(u) < long / 2 - 0.7) k.at(u, G + 0.95, 0, 0, () => lapis(k, no));
     });
   });
   // ------------------------------------------------------------ through the thick end of the hall's foot
@@ -258,6 +249,8 @@ export function stairs(k: HallKit) {
     k.wall(CHALK, -lx / 2, lx / 2, G, top, 0, o);
     trims2(o);
     for (const w of o) { panes(k, w, -0.72, 4, 8, 'wood:#cfc9bb'); k.surround(STUCCO, w, 0.14, -0.02, 0.04, true); k.surround(STUCCO, { ...w, w: w.w + 0.28, h: w.h + 0.14 }, 0.05, -0.02, 0.07, true); k.at(w.x, w.y + w.h + 0.16, 0.05, 0, () => shell(k, STUCCO, 0.2, 0.06, 7)); drapery(k, w.x - 0.95, w.x + 0.95, 5.0); }
+    // more of them beside the lower flight, each a hand higher than the one before
+    [[F.x1 + 0.95, 1], [F.x1 - 0.75, 5], [F.x1 - 2.45, 12], [F.x1 - 4.15, 8], [F.x1 - 5.85, 15]].forEach(([x, no]) => { const up = Math.max(0, (F.x1 - x) / (F.x1 - F.x0)); if (x - 0.5 > x0 && x + 0.5 < x1) k.at(x - mx, G + (HALF - G) * up + (up ? 1.25 : 0.95), 0, 0, () => k.one(`lapis${no}`, () => lapis(k, no))); });
     for (const x of [-7.3, -3.55, 0.15, 3.85]) pilaster(x);
   });
   function trims2(_o: Opening[]) { k.mould(STUCCO, [[-lx / 2, 0], [lx / 2, 0]], [[0, top - 0.42], [0.02, top - 0.41], [0.03, top - 0.36], [0.05, top - 0.34], [0.06, top - 0.22], [0.1, top - 0.2], [0.14, top - 0.13], [0.2, top - 0.1], [0.24, top - 0.04], [0.25, top], [0, top + 0.02]]); }

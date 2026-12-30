@@ -1,6 +1,6 @@
 import { type Opening, outline, type Tint, type V2, type V3 } from '../heroes/churchKit';
 import { arcOf, BROWN, DEEP, GOLD, type HallKit, LIME, ROSE, unit, WALNUT, WALNUT_DARK, WALNUT_LIGHT, Way } from './kit';
-import { ARCH, BAY, BLOCK, DOME, EYES, GALLERY, onDome, onOval, ORDER, OVAL, section, SPLIT, UPPER } from './plan';
+import { ARCH, BAY, BLOCK, DOME, EYES, FOOT, GALLERY, onDome, onOval, ORDER, OVAL, section, SPLIT, UPPER } from './plan';
 import { acanthus, base, bracket, broadCapital, cartouche, cavity, corner, frame, facing, garland, husks, lambrequin, mouth, pier, post, rail, shell, shelves, swing } from './pieces';
 import { entablature, panes, spot } from './wing';
 
@@ -100,7 +100,7 @@ function cases(k: HallKit, no: OvalNumbers) {
     cornice(k, [[cut[0], -0.3], [cut[0], 0], [cut[1] - half - 0.05, 0], [cut[1] - half - 0.05, 0.07], [cut[1] + half + 0.05, 0.07], [cut[1] + half + 0.05, 0], [cut[2] - half - 0.05, 0], [cut[2] - half - 0.05, 0.07], [cut[2] + half + 0.05, 0.07], [cut[2] + half + 0.05, 0], [cut[3], 0], [cut[3], -0.3]]);
     // marble round the window of the end, below and above
     const g = along(S.to) - 0.34, h = along(90) + 0.02;
-    k.mould(BROWN, [[g, 0], [h - BAY.half, 0]], [[0, 0], [0.05, 0], [0.05, 0.56], [0, ORDER.plinth]]);
+    k.mould(BROWN, [[g, 0], [h - BAY.half, 0]], [[0, 0], [0.05, 0], [0.05, 0.56], [0, FOOT]]);
   });
 }
 /** the deep bay of the tall window: marble arch on the oval's wall, a painted reveal in two steps, the glass far outside; below the gallery the same with a flat arch */

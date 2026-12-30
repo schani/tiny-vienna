@@ -85,6 +85,14 @@ export const SCANS = {
   kneeler: ['kneeler', 'Epitaph with a man kneeling before the cross, Stephansdom', 'up=y front=0', 'after "Stephansdom Wien 2009 66", Gryffindor, CC BY-SA 3.0, commons.wikimedia.org'],
   baroque: ['baroque', 'Epitaph with the Resurrection, Stephansdom', 'up=y front=0', 'after "Stephansdom Wien 2009 17", Gryffindor, CC BY-SA 3.0, commons.wikimedia.org'],
   rest: ['z21353317', 'Christus in der Rast', 'up=y front=0', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21353317'],
+  // the marble rulers of the National Library: carved out of one photograph each (scripts/statues/README.md)
+  charles: ['charles', 'Emperor Charles VI, State Hall of the National Library', 'up=y front=0', 'after "Statue Charles VI Prunksaal P P Strudel", Jebulon, CC0, commons.wikimedia.org'],
+  'ruler-laurel': ['ruler-laurel', 'King Ferdinand IV, State Hall of the National Library', 'up=y front=0', 'after "Statues in the State Hall of the Austrian National Library 04", Abxbay, CC BY-SA 4.0, commons.wikimedia.org'],
+  'ruler-lion': ['ruler-lion', 'Duke Rudolph III, State Hall of the National Library', 'up=y front=0', 'after "Statues in the State Hall of the Austrian National Library 05", Abxbay, CC BY-SA 4.0, commons.wikimedia.org'],
+  'ruler-blessing': ['ruler-blessing', 'King Philip II of Spain, State Hall of the National Library', 'up=y front=0', 'after "Statues in the State Hall of the Austrian National Library 06", Abxbay, CC BY-SA 4.0, commons.wikimedia.org'],
+  'ruler-baton': ['ruler-baton', 'Count Meinhard II of Görz-Tyrol, State Hall of the National Library', 'up=y front=0', 'after "Statues in the State Hall of the Austrian National Library 07", Abxbay, CC BY-SA 4.0, commons.wikimedia.org'],
+  'ruler-crossed': ['ruler-crossed', 'Archduke Maximilian III, State Hall of the National Library', 'up=y front=0', 'after "Wien-Innenstadt, Hofbibliothek, Statue-1", Dguendel, CC BY 4.0, commons.wikimedia.org'],
+  'ruler-wig': ['ruler-wig', 'King Charles II of Spain, State Hall of the National Library', 'up=y front=0', 'after "Wien-Innenstadt, Hofbibliothek, Statue-2", Dguendel, CC BY 4.0, commons.wikimedia.org'],
 };
 const out = join(import.meta.dirname, '../public/data/scans');
 mkdirSync(out, { recursive: true });
@@ -101,5 +109,5 @@ await Promise.all([0, 1, 2].map(async () => {
 }));
 writeFileSync(join(out, 'credits.json'), JSON.stringify(Object.fromEntries(Object.entries(SCANS).map(([k, [id, what, , by]]) => [k, by ? `${what}. ${by}` : `${what}. Cast ${id}, Statens Museum for Kunst, public domain`])), null, 1));
 // half as wide and half as deep as they are high
-const half = Object.keys(SCANS).sort().map((n) => { const f = readFileSync(join(out, `${n}.twg`)), v = (i) => f.readFloatLE(i * 4); return `  ${n}: [${((v(9) - v(6)) / 2).toFixed(3)}, ${((v(11) - v(8)) / 2).toFixed(3)}],`; });
+const half = Object.keys(SCANS).sort().map((n) => { const f = readFileSync(join(out, `${n}.twg`)), v = (i) => f.readFloatLE(i * 4); return `  ${/\W/.test(n) ? `'${n}'` : n}: [${((v(9) - v(6)) / 2).toFixed(3)}, ${((v(11) - v(8)) / 2).toFixed(3)}],`; });
 writeFileSync(join(import.meta.dirname, '../src/geometry/dom/scans.ts'), `/** Half as wide and half as deep as the scans are, of their height; written by scripts/bake_scans.mjs. */\nexport const HALF: Record<string, [number, number]> = {\n${half.join('\n')}\n};\n`);

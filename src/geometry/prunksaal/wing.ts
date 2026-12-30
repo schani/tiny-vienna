@@ -1,6 +1,6 @@
 import { type Opening, outline, type Tint, type V2, type V3 } from '../heroes/churchKit';
 import { BROWN, DEEP, GOLD, GREY, type HallKit, LIME, PALE, ROSE, WALNUT, WALNUT_DARK, WALNUT_LIGHT, Way, WHITE } from './kit';
-import { BEAM, BULGES, CASES, COLUMN, END, FRONT, GALLERY, NICHES, ORDER, OUTER, PIER, swell, section, UPPER, VAULT, vault, WALL } from './plan';
+import { BEAM, BULGES, CASES, COLUMN, END, FRONT, FOOT, GALLERY, NICHES, ORDER, OUTER, PIER, swell, section, UPPER, VAULT, vault, WALL } from './plan';
 import { acanthus, bracket, capital, cartouche, cavity, frame, highCase, lowCase, notched, pier, pillar, post, rail, rosette, shell, shelves, swing, turned } from './pieces';
 
 /** One wing of the State Hall, drawn quarter by quarter: x outward along the hall, z outward to the windows. */
@@ -38,9 +38,9 @@ function bulge(k: HallKit, plan: V2[], leaves: boolean) {
     k.wall(PALE, -l / 2, l / 2, 0, GALLERY.soffit, 0, [O(door), O(eye, 0.03)]);
     k.wall(ROSE, -l / 2, l / 2, GALLERY.soffit, ORDER.top, 0, [O(up)]);
     // plinth and door frame of brown marble with a lintel that swings with the wall
-    for (const s of [-1, 1]) k.at(0, 0, 0, 0, () => { const p: V2[] = s < 0 ? [[-l / 2, 0], [-0.47 - 0.28, 0]] : [[0.47 + 0.28, 0], [l / 2, 0]]; k.mould(BROWN, p, [[0, 0], [0.06, 0], [0.06, 0.52], [0.04, 0.58], [0.015, ORDER.plinth], [0, ORDER.plinth]]); });
+    for (const s of [-1, 1]) k.at(0, 0, 0, 0, () => { const p: V2[] = s < 0 ? [[-l / 2, 0], [-0.47 - 0.28, 0]] : [[0.47 + 0.28, 0], [l / 2, 0]]; k.mould(BROWN, p, [[0, 0], [0.06, 0], [0.06, 0.52], [0.04, 0.58], [0.015, FOOT], [0, FOOT]]); });
     for (const [b, o] of [[0.25, 0.07], [0.2, 0.09], [0.1, 0.075]]) k.surround(BROWN, door, b, -0.02, o);
-    for (const s of [-1, 1]) k.box(BROWN, s * 0.47, s * 0.8, 0, ORDER.plinth + 0.04, -0.05, 0.13);
+    for (const s of [-1, 1]) k.box(BROWN, s * 0.47, s * 0.8, 0, FOOT + 0.04, -0.05, 0.13);
     k.box(BROWN, -0.68, 0.68, 2.72, 3.02, -0.05, 0.07);
     k.mould(BROWN, [[-0.72, -0.02], [-0.72, 0.07], [0.72, 0.07], [0.72, -0.02]], [[0, 2.98], [0.02, 3.0], [0.03, 3.05], [0.09, 3.07], [0.1, 3.12], [0.16, 3.14], [0.2, 3.2], [0.21, 3.25], [0, 3.27]]);
     // bust niche
@@ -155,8 +155,8 @@ export function side(k: HallKit, nos: { low: string[]; high: string[]; jamb: str
       k.wall(PALE, -w / 2, w / 2, 0, GALLERY.soffit, 0, [arch]);
       k.sheet(BROWN, outline(arch), [], -0.3);
       for (const [b, o] of [[0.2, 0.05], [0.09, 0.075]]) k.surround(DEEP, arch, b, -0.02, o);
-      k.mould(BROWN, [[-w / 2, 0], [-0.86, 0]], [[0, 0], [0.05, 0], [0.05, 0.56], [0, ORDER.plinth]]);
-      k.mould(BROWN, [[0.86, 0], [w / 2, 0]], [[0, 0], [0.05, 0], [0.05, 0.56], [0, ORDER.plinth]]);
+      k.mould(BROWN, [[-w / 2, 0], [-0.86, 0]], [[0, 0], [0.05, 0], [0.05, 0.56], [0, FOOT]]);
+      k.mould(BROWN, [[0.86, 0], [w / 2, 0]], [[0, 0], [0.05, 0], [0.05, 0.56], [0, FOOT]]);
       k.wall(ROSE, -w / 2, w / 2, GALLERY.floor, ORDER.top, 0);
       k.box('plaster:#a9b09a', -w * 0.28, w * 0.28, GALLERY.floor + 0.4, ORDER.top - 0.35, -0.02, 0.01);
       for (const s of [-1, 1]) k.box('marble:#c9c2b4', s * (w / 2 - 0.02), s * (w / 2 - 0.3), GALLERY.floor, ORDER.top, -0.02, 0.03);
@@ -277,7 +277,7 @@ export function end(k: HallKit, nos: { low: [string, string]; high: [string, str
     const o: Opening = { x: 0, y: 0, w: 2.7, h: 4.72, fill: null, deep: 0.5 };
     k.wall(PALE, -2.0, 2.0, 0, ORDER.top, 0, [o]);
     for (const [b, d] of [[0.42, 0.1], [0.34, 0.16], [0.2, 0.13], [0.08, 0.17]]) k.surround(DEEP, o, b, -0.02, d);
-    for (const s of [-1, 1]) k.box(BROWN, s * 1.33, s * 1.82, 0, ORDER.plinth, -0.02, 0.2);
+    for (const s of [-1, 1]) k.box(BROWN, s * 1.33, s * 1.82, 0, FOOT, -0.02, 0.2);
     // swelling frieze with gilt sprays
     const wide = (y: number) => 1.42 + 0.34 * ((y - 5.1) / 0.75 - 0.5) ** 2 * 4 * ((y - 5.1) / 0.75 > 0.5 ? 1 : 0.4);
     k.net('marble:#c4bcae', 24, 10, (i, j) => { const y = 5.12 + (j / 10) * 0.76; return [((i / 24) * 2 - 1) * wide(y), y, 0.06 + 0.1 * Math.sin((j / 10) * Math.PI)]; });

@@ -470,7 +470,9 @@ void main() {
   return m;
 }
 let shadeOfPeople: THREE.ShaderMaterial | null = null;
-const realLooks = () => citizenLooks(`#define REAL\n${SKELETON}${WHO}${BONES}`, bodyClock, lampShade);
+/** the bones of a real person and how to read their corners; needs `#define REAL` before it */
+export const REAL_POSE = `${SKELETON}${WHO}${BONES}`;
+const realLooks = () => citizenLooks(`#define REAL\n${REAL_POSE}`, bodyClock, lampShade);
 /** what stays in the hands and on the backs of those who are drawn as real people */
 const CARRIED = (wears(WEAR.BACKPACK, WEAR.CROSSBODY, WEAR.CARRIER, WEAR.UMBRELLA, WEAR.PHONE, WEAR.FLAG, WEAR.BOOK, WEAR.CHESS, WEAR.BLANKET, WEAR.ACCORDION, WEAR.MOZART, WEAR.BOWLER) | 1) >>> 0;
 const bodyShade = () => (shadeOfPeople ??= lampShade('people', SKELETON + OWN + BONES, 'bPose( p, n );', { ...strapped, uNow: bodyClock }));
