@@ -2056,7 +2056,7 @@ export function buildBuildings(
     const facade = facades[b.id];
     const plan = roofs?.models.has(keys[idx]) ? FRONTS.get(b.id) : undefined;
     const archetype = facade?.kind ?? classifyBuildingArchetype(b);
-    const wallCol = new THREE.Color(plan?.wall ?? facade?.wall ?? resolveWallColor(b));
+    const wallCol = new THREE.Color(plan?.wall?.slice(plan.wall.indexOf('#')) ?? facade?.wall ?? resolveWallColor(b));
     const base = plan?.base ?? facade?.base ?? plan?.wall;
     const baseCol = base ? new THREE.Color(base) : wallCol;
     if (facade?.trim) trims.set(idx, new THREE.Color(facade.trim));
