@@ -6,7 +6,11 @@ import * as museum from './opernMuseum';
 import * as ring from './opernRing';
 import * as sued from './opernSued';
 import * as west from './opernWest';
+import * as apo from './schillerApo';
+import * as opg from './schillerOpg';
+import * as shof from './schillerHof';
+import * as nib from './schillerNib';
 import { gather } from './viertelKit';
 
 /** The quarter south-west of the Opera, read off photographs; see ../README.md. */
-export const { fronts, pieces } = gather([...Object.values(ring), ...Object.values(sued), ...Object.values(west), ...Object.values(burg), ...Object.values(gasse), ...Object.values(museum), ...Object.values(hanusch), ...Object.values(hof)]);
+export const { fronts, pieces } = gather([...Object.values(ring), ...Object.values(sued), ...Object.values(west), ...Object.values(burg), ...Object.values(gasse), ...Object.values(museum), ...Object.values(hanusch), ...Object.values(hof), ...Object.values(nib), ...Object.values(apo), ...Object.values(opg), ...Object.values(shof)]);
