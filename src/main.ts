@@ -44,7 +44,7 @@ import { buildScenes } from './geometry/scenes';
 import { buildChristmas, type Christmas } from './geometry/christmas';
 import { belowFloor, belowFree, belowKnown, belowStand, loadBelow } from './geometry/below';
 import { groundedModels } from './geometry/onGround';
-import { buildingBase, getRelief, fixedLift, groundHeight, layFoundations, levelUnder, loadTerrain, raisedRecords, standingLift, trueGroundUnder } from './geometry/terrain';
+import { buildingBase, getRelief, fixedLift, groundHeight, landmarkLift, layFoundations, levelUnder, loadTerrain, raisedRecords, standingLift, trueGroundUnder } from './geometry/terrain';
 import { bestView, buildStatues, loadStatueRecords, statueExtent, type StatueRecord } from './geometry/statues';
 import { Pipeline } from './postprocess/pipeline';
 import { Atmosphere } from './render/atmosphere';
@@ -210,7 +210,9 @@ async function init() {
     const y = r.y ?? 0.2;
     const wall = wallOf.get(r)!;
     const host = wall < 0 && y > 2 ? footprints.nearest(r.x, r.z, 24) : wall;
-    r.y = y + (host >= 0 ? fixedLift(host, r.x, y, r.z) : standingLift(r.x, y, r.z));
+    // on a garden wall that came with a landmark: as high as that
+    const own = r.wall && wall < 0 ? landmarkLift(r.wall) : undefined;
+    r.y = y + (own ?? (host >= 0 ? fixedLift(host, r.x, y, r.z) : standingLift(r.x, y, r.z)));
   }
 
   if (due()) await breath();
@@ -1101,7 +1103,7 @@ async function init() {
     // that fog lies over the roofs seen from above; in the street one stands in it
     const over = G.gMist.value.x;
     G.gMist.value.x = 0;
-    if (grid.busy || frameCount % 4 === 0) grid.step(dt);
+    if (grid.busy || frameCount % 4 === 0) grid.step(dt, false, 0.2);
     const e = camera.matrixWorld.elements, flat = Math.hypot(e[8], e[10]) || 1;
     setLifeView(painter.lifeArea(camera.position, -e[8] / flat, -e[10] / flat), false, 13);
     rideView.zoom = 9;

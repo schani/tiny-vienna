@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { G as CITY, GRID_CELL, mark } from '../../render/shading';
 import type { Area } from '../../render/detail';
 import { onLifeView, lifeView } from './kit';
-import { citizenLooks, citizenShape, citizensReady, guise, isHere, REAL_OFF, SHADE_AS, WHO } from './citizens';
+import { citizenLooks, citizenShape, citizensReady, guise, isHere, REAL_OFF, SHADE_AS, strapped, WHO, WRAP } from './citizens';
 import type { BodyKind } from './figures';
 
 /**
@@ -141,7 +141,7 @@ ${WALKED_ON}`;
 const OWN = /* glsl */ `
 attribute vec4 aChain;
 attribute vec4 aBone;
-`;
+${WRAP}`;
 const BONES = /* glsl */ `
 
 struct Bone { mat3 m; vec3 from; vec3 to; };
@@ -217,13 +217,17 @@ void bPose( inout vec3 p, inout vec3 n ) {
 #endif
     // lace and buttons lie on a thicker coat
     if ( bare && wear == ${WEAR.MOZART} ) { p.z += 0.03; p.y += 0.035; }
-    // straps lie on the clothes of a real person: further out in front, over the shoulder at its own height
+#ifndef REAL
+    // straps lie on the clothes of whoever wears them, and a backpack touches the back
     if ( bare && ( wear == ${WEAR.BACKPACK} || wear == ${WEAR.CROSSBODY} ) ) {
-      float man = step( 0.89, aChain.x ), top = smoothstep( aChain.x + 0.3, aChain.x + 0.46, p.y );
-      p.z += smoothstep( -0.12, 0.02, p.z ) * mix( 0.004, mix( -0.012, 0.033, smoothstep( aChain.x + 0.16, aChain.x + 0.46, p.y ) ), man );
-      p.y += top * mix( -0.042, 0.055, man ) * smoothstep( -0.16, -0.08, p.z );
-      if ( wear == ${WEAR.BACKPACK} ) p.z -= 0.012 * ( 1.0 - smoothstep( -0.12, -0.05, p.z ) );
+      bool pack = wear == ${WEAR.BACKPACK};
+      vec3 from = wrapFrom(), q = p - from, d = normalize( q );
+      float on = pack ? smoothstep( -0.1, -0.05, p.z ) : smoothstep( aChain.x + 0.12, aChain.x + 0.24, p.y );
+      float out_ = wrapFar( d ) + 0.012 + 0.008 * clamp( dot( n, d ) * 1.6, -1.0, 1.0 ) + ( int( aBone.z ) == ${TINT.BLACK} ? 0.004 : 0.0 );
+      if ( pack ) p.z += ( from.z - wrapFar( vec3( 0.0, 0.0, -1.0 ) ) + 0.095 ) * ( 1.0 - on );
+      p = mix( p, from + d * out_, on );
     }
+#endif
     p = bUpper( p, u );
     n = mix( n, bTorso * n, u );
   } else if ( part <= ${BONE.LEG_R} ) {
@@ -354,7 +358,7 @@ function bodyMaterial(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.82, metalness: 0 });
   mark(m, 'G_CLEAN', 'G_NO_SNOW');
   m.onBeforeCompile = (shader) => {
-    shader.uniforms.uNow = bodyClock;
+    Object.assign(shader.uniforms, strapped, { uNow: bodyClock });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${SKELETON}${OWN}${BONES}${fixedTint()}${LOOK}varying vec3 vTint, vOwn;\nvarying float vFade;`)
       .replace('#include <beginnormal_vertex>', 'vec3 bP = position, objectNormal = normal;\nbPose( bP, objectNormal );\nvTint = bTint();\nvOwn = position;\nvFade = bBody.w;')
@@ -363,7 +367,7 @@ function bodyMaterial(): THREE.MeshStandardMaterial {
       .replace('#include <common>', `#include <common>\nvarying vec3 vTint, vOwn;\nvarying float vFade;\n${CLOTH}`)
       .replace('#include <color_fragment>', 'if ( vFade > 0.0 && fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) ) < vFade ) discard;\ndiffuseColor.rgb *= vTint * cloth( vOwn );');
   };
-  m.customProgramCacheKey = () => 'tiny-wien-body-v3';
+  m.customProgramCacheKey = () => 'tiny-wien-body-v4';
   return (material = m);
 }
 
@@ -371,12 +375,12 @@ function bodyDepth(): THREE.MeshDepthMaterial {
   if (depth) return depth;
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   m.onBeforeCompile = (shader) => {
-    shader.uniforms.uNow = bodyClock;
+    Object.assign(shader.uniforms, strapped, { uNow: bodyClock });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${SKELETON}${OWN}${BONES}`)
       .replace('#include <begin_vertex>', 'vec3 transformed = position, bN = vec3( 0.0, 1.0, 0.0 );\nbPose( transformed, bN );');
   };
-  m.customProgramCacheKey = () => 'tiny-wien-body-depth-v2';
+  m.customProgramCacheKey = () => 'tiny-wien-body-depth-v3';
   return (depth = m);
 }
 
@@ -433,7 +437,7 @@ let shadeOfPeople: THREE.ShaderMaterial | null = null;
 const realLooks = () => citizenLooks(`#define REAL\n${SKELETON}${WHO}${BONES}`, bodyClock, lampShade);
 /** what stays in the hands and on the backs of those who are drawn as real people */
 const CARRIED = (wears(WEAR.BACKPACK, WEAR.CROSSBODY, WEAR.CARRIER, WEAR.UMBRELLA, WEAR.PHONE, WEAR.FLAG, WEAR.BOOK, WEAR.CHESS, WEAR.BLANKET, WEAR.ACCORDION, WEAR.MOZART, WEAR.BOWLER) | 1) >>> 0;
-const bodyShade = () => (shadeOfPeople ??= lampShade('people', SKELETON + OWN + BONES, 'bPose( p, n );', { uNow: bodyClock }));
+const bodyShade = () => (shadeOfPeople ??= lampShade('people', SKELETON + OWN + BONES, 'bPose( p, n );', { ...strapped, uNow: bodyClock }));
 
 /** what somebody is made of, if not a person */
 export interface Kind {

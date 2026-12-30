@@ -113,8 +113,12 @@ export interface FrontPlan {
   bare?: Array<number | [number, number, number]>;
   /** its upper end; higher walls of the roof model stay plain */
   top: number;
+  /** on a slope: metres that the pavement lies below the foot of the house, and the height up to which the front is drawn out for it; heights in the plan count from the pavement */
+  drop?: Span;
   /** height above which the roof model shows only a tower that this front brings itself */
   clear?: number;
+  /** parts of buildings with a record of their own (a dome) that this front brings itself: the city leaves them out */
+  parts?: string[];
   /** where the attic stands free above the roof behind: its lines, and how many metres of wall its back needs */
   back?: { line: number | number[]; down: number };
   /** colour of the shop zone where it is another */

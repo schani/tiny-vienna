@@ -856,6 +856,23 @@ function amalienWing(): Part {
   return p;
 }
 
+/** over the arch of a gate: head of a lion in a cloth that hangs from both sides of it, after Reichskanzleitrakt Balkon.JPG (Commons) */
+function lionCloth(q: Part, x: number) {
+  const z = FACE + 0.3;
+  q.ball('chalk', [x, 10.02, z + 0.12], [0.36, 0.42, 0.3], 12);
+  q.ball('chalk', [x, 9.86, z + 0.36], [0.19, 0.16, 0.16], 8);
+  for (const s of [-1, 1]) q.ball('chalk', [x + s * 0.27, 10.34, z + 0.1], [0.1, 0.13, 0.08], 6);
+  q.strands('chalk', Array.from({ length: 11 }, (_, i) => { const a = -0.5 + (i / 10) * (Math.PI + 1); return leaf([[x + Math.cos(a) * 0.32, 10.0 + Math.sin(a) * 0.36, z + 0.08], [x + Math.cos(a) * 0.5, 10.02 + Math.sin(a) * 0.52, z + 0.1], [x + Math.cos(a + 0.2) * 0.62, 10.0 + Math.sin(a + 0.2) * 0.6, z]], 0.12); }));
+  for (const s of [-1, 1]) {
+    // folds that sag from the head to the corner and fall beside the arch
+    for (let k = 0; k < 5; k++) {
+      const n = 9, sag = 0.12 + k * 0.17, pts = Array.from({ length: n }, (_, i): [number, number, number] => { const t = i / (n - 1); return [x + s * (0.5 + t * 2.45), 10.42 - k * 0.07 - Math.sin(Math.PI * t) * sag - t * 0.22, z + 0.02 + Math.sin(Math.PI * t) * 0.12]; });
+      q.tube('chalk', pts, pts.map((_, i) => 0.07 + 0.05 * Math.sin((Math.PI * i) / (n - 1))), 6);
+    }
+    for (let k = 0; k < 4; k++) q.tube('chalk', [[x + s * (2.7 + k * 0.17), 10.2, z + 0.06], [x + s * (2.74 + k * 0.18), 9.3, z + 0.08], [x + s * (2.72 + k * 0.2), 8.2 + (k % 2) * 0.22, z + 0.04]], [0.07, 0.09, 0.1], 6);
+  }
+}
+
 function reichskanzleiWing(): Part {
   const p = new Part();
   const q = new Part();
@@ -872,8 +889,8 @@ function reichskanzleiWing(): Part {
   const flanks = sides.flatMap((x) => [x - 5.1, x + 5.1]);
   const windows = [...plain, ...centre, ...flanks];
 
-  // the way to the Michaelerplatz goes through the southern gate
-  const way: Array<[number, number, number]> = [[south, 2.8, 6.9]];
+  // ways to the Michaelerplatz and to the Schauflergasse, see hofburgPassages.ts
+  const way = sides.map((x): [number, number, number] => [x, 2.8, 6.9]);
   pierced(q, 'grey', -L / 2, L / 2, STREET, 11.2, -0.4, FACE, way);
   q.box('putty', -L / 2, L / 2, 11.2, H, -0.4, FACE);
   // grooved lower storeys
@@ -940,7 +957,7 @@ function reichskanzleiWing(): Part {
   // gates and balconies on heavy scrolls
   passage(q, 'chalk', mid, 1.75, 6.1);
   q.pane('sash', mid, 1.6, 5.4, 6.1, FACE + 0.18, 10);
-  for (const x of sides) passage(q, 'chalk', x, 2.8, 6.9, FACE, x === south);
+  for (const x of sides) { passage(q, 'chalk', x, 2.8, 6.9, FACE, true); lionCloth(q, x); }
   const balcony = (x: number, w: number, posts: number[]) => {
     q.box('chalk', x - w / 2, x + w / 2, 10.9, 11.3, 0, FACE + 1.7);
     for (const b of posts) q.cheek('chalk', x + b, 0.7, [[FACE, 9.2], [FACE + 0.45, 9.35], [FACE + 1.4, 10.4], [FACE + 1.4, 10.9], [FACE, 10.9]]);

@@ -19,6 +19,8 @@ export const FAR_ZOOM = 2.1;
 /** Part of the map, as a test for things standing at x, z with radius r; `top`: their height, if it is known; `cell`: asks whether anything within `r` may lie inside, not for one thing of that size. */
 export type Area = (x: number, z: number, r: number, top?: number, cell?: boolean) => boolean;
 
+/** a disc on the ground */
+export interface Ring { x: number; z: number; r: number }
 export interface DetailView {
   zoom: number;
   /** only for its shadows */
@@ -32,6 +34,8 @@ export interface DetailView {
   inside: Area;
   /** leaves instances as they are */
   massesOnly?: boolean;
+  /** trees in here sway and cast their shadows anew in every frame, see `sway` */
+  swaying?: Ring;
 }
 
 export interface Detail {
@@ -278,14 +282,16 @@ function choose(swarm: Swarm, v: DetailView, mesh = swarm.mesh): void {
 }
 
 /** Chooses by itself what a picture needs of it, see geometry/flora/field.ts; `shades` cast its shadows. */
-interface Chooser { shades: THREE.Group; select: (v: DetailView) => void; stir: () => void }
+interface Chooser { shades: THREE.Group; behold: (see: Area | null) => void; select: (v: DetailView) => void; sway: (ring: Ring, texels: number) => THREE.Mesh[]; stir: () => void }
 
 /** Instances that move a little all the time and are drawn live; stand-ins cast their shadows into the still picture. */
 export interface Grove {
   select: (v: DetailView) => void;
+  /** Trees that choose for themselves are drawn only where `see` says so, for instance not behind houses; null: wherever the picture shows them. To be told when that changes. */
+  behold: (see: Area | null) => void;
   /** instances have changed */
   repack: () => void;
-  shades: { group: THREE.Group; select: (v: DetailView) => void };
+  shades: { group: THREE.Group; select: (v: DetailView) => void; /** what casts the shadows of the trees in there as they bend now; to be hidden again afterwards */ sway: (ring: Ring, texels: number) => THREE.Mesh[] };
 }
 export function createGrove(root: THREE.Object3D): Grove {
   const group = new THREE.Group();
@@ -312,6 +318,7 @@ export function createGrove(root: THREE.Object3D): Grove {
   });
   return {
     select: (v) => pairs.forEach(({ live }) => choose(live, v)),
+    behold: (see) => fields.forEach((f) => f.behold(see)),
     repack() {
       pairs.forEach(({ live, shade }) => (live.unpack(), shade?.unpack()));
       fields.forEach((f) => f.stir());
@@ -322,6 +329,7 @@ export function createGrove(root: THREE.Object3D): Grove {
         pairs.forEach(({ live, shade }) => shade && choose(shade, v, live.mesh));
         fields.forEach((f) => f.select(v));
       },
+      sway: (ring, texels) => fields.flatMap((f) => f.sway(ring, texels)),
     },
   };
 }
