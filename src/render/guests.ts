@@ -84,6 +84,7 @@ interface Group { is: Party; at: number; until: number; word: number; next: numb
 
 const VERTEX = /* glsl */ `
 #define REAL
+#define PI 3.14159265359
 ${REAL_POSE}
 uniform mat4 uClip;
 varying vec3 vN;

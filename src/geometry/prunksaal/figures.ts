@@ -1,8 +1,8 @@
 import { letters } from '../dom/insideKit';
 import type { Tint, V2, V3 } from '../heroes/churchKit';
-import { BROWN, GOLD, type HallKit } from './kit';
+import { BROWN, GOLD, type HallKit, Way } from './kit';
 import { acanthus, blade, husks, swing } from './pieces';
-import { COLUMN, ORDER, STAND } from './plan';
+import { BULGES, COLUMN, ORDER, STAND } from './plan';
 
 /**
  * Who stands in the hall: Charles VI on his pedestal in the middle, sixteen Habsburgs by Paul and Peter Strudel around him, eight on plinths of red marble before the pillars of the oval,
@@ -108,4 +108,9 @@ export function figures(k: HallKit) {
     k.box(BROWN, -1.27, 1.27, 0, ORDER.socle - 0.004, -0.68, 0.68);
     for (const [e, who] of [[1, a], [-1, b]] as Array<[number, Who]>) k.at(e * 0.6, ORDER.socle - 0.004, 0, (e * Math.PI) / 2, () => pedestal(k, who, TALL[who], 0, sz * e < 0));
   }));
+  // busts in the oval niches of the bulging walls: one of them is in "… stitched 8", the others stand in with him
+  for (const sx of [1, -1]) for (const sz of [1, -1]) BULGES.forEach((b, i) => {
+    const m = new Way(b).map(), p = m([0, 3.62 + 0.288, -0.05]), q = m([0, 3.9, 1]), [x, z] = [sx * p[0], sz * p[2]];
+    k.stand(`niche-bust${(i + (sx > 0 ? 0 : 1) + (sz > 0 ? 0 : 1)) % 2 ? '~' : ''}`, x, p[1], z, 0.75, Math.atan2(sx * (q[0] - p[0]), sz * (q[2] - p[2])), MARBLE);
+  });
 }

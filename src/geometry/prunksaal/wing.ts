@@ -35,7 +35,7 @@ function bulge(k: HallKit, plan: V2[], leaves: boolean) {
   k.bent(m, 0.09, () => {
     const door: Opening = { x: 0, y: 0, w: 0.94, h: 2.55, top: 'seg' }, eye: Opening = { x: 0, y: 3.62, w: 1.02, h: 1.36, top: 'oval' }, up: Opening = { x: 0, y: GALLERY.floor, w: 1.0, h: 2.9, top: 'seg' };
     const O = (o: Opening, d = 0.24) => ({ ...o, fill: null, deep: d });
-    k.wall(PALE, -l / 2, l / 2, 0, GALLERY.soffit, 0, [O(door), O(eye, 0.03)]);
+    k.wall(PALE, -l / 2, l / 2, 0, GALLERY.soffit, 0, [O(door), O(eye)]);
     k.wall(ROSE, -l / 2, l / 2, GALLERY.soffit, ORDER.top, 0, [O(up)]);
     // plinth and door frame of brown marble with a lintel that swings with the wall
     for (const s of [-1, 1]) k.at(0, 0, 0, 0, () => { const p: V2[] = s < 0 ? [[-l / 2, 0], [-0.47 - 0.28, 0]] : [[0.47 + 0.28, 0], [l / 2, 0]]; k.mould(BROWN, p, [[0, 0], [0.06, 0], [0.06, 0.52], [0.04, 0.58], [0.015, FOOT], [0, FOOT]]); });
@@ -47,8 +47,15 @@ function bulge(k: HallKit, plan: V2[], leaves: boolean) {
     k.surround(BROWN, eye, 0.13, -0.03, 0.05);
     k.surround(DEEP, eye, 0.045, -0.03, 0.075);
     k.surround(BROWN, { ...eye, w: eye.w + 0.26, y: eye.y - 0.13, h: eye.h + 0.26 }, 0.025, -0.02, 0.07);
-    const dome = (i: number, j: number): V3 => { const a = (i / 40) * Math.PI * 2, r = j / 12; return [Math.cos(a) * 0.51 * r, eye.y + 0.68 + Math.sin(a) * 0.68 * r, -0.03 - 0.3 * Math.sqrt(1 - r * r)]; };
-    k.net('plaster:#a39f9c', 40, 12, dome, true);
+    // open to the dark well of the stair, whose steps one sees go past behind the bust
+    k.at(0, 0, -0.24, 0, () => {
+      const [y0, y1, d, w] = [3.3, 5.7, -1.25, 0.72];
+      k.quad(LIME, [-w, y0, d], [w, y0, d], [w, y1, d], [-w, y1, d]);
+      k.quad(LIME, [-w, y0, 0], [-w, y0, d], [-w, y1, d], [-w, y1, 0]); k.quad(LIME, [w, y0, d], [w, y0, 0], [w, y1, 0], [w, y1, d]);
+      k.quad(LIME, [-w, y1, d], [w, y1, d], [w, y1, 0], [-w, y1, 0]); k.quad(LIME, [-w, y0, 0], [w, y0, 0], [w, y0, d], [-w, y0, d]);
+      for (let i = 0; i < 9; i++) k.box(GREY, -w, -0.3 + 0.02 * i, y0 + 0.2 + i * 0.19, y0 + 0.245 + i * 0.19, d + 0.05 * i, d + 0.34 + 0.05 * i);
+      k.box(GREY, -0.3, -0.2, y0, y1, d + 0.3, d + 0.4);
+    });
     frameOf(k, notched(l - 0.44, 3.42, 5.24, 0.2));
     k.at(0, eye.y + eye.h + 0.02, 0.07, 0, () => { shell(k, GOLD, 0.1, 0.04, 7); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) turned(k, s * (0.1 + i * 0.1), -0.02 - i * i * 0.02, 0, -s * (1.3 + i * 0.12), () => acanthus(k, GOLD, 0.08, 0.15, 0.03, 0.5)); });
     k.at(0, eye.y + 0.2, 0.0, 0, () => { k.lathe(WHITE, [[0.06, -0.12], [0.2, -0.05], [0.34, 0.03], [0.36, 0.07], [0.33, 0.09], [0, 0.09]], 0, 0, 24, [1, 0.55]); k.at(0, -0.02, 0.16, Math.PI, () => k.at(0, 0, 0, Math.PI, () => { for (let i = -3; i <= 3; i++) turned(k, i * 0.045, 0.0, 0.0, Math.PI - i * 0.22, () => acanthus(k, GOLD, 0.07, 0.17, 0.03, 0.5)); })); });

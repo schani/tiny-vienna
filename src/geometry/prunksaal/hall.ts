@@ -32,9 +32,9 @@ export const HALL: Hall = {
   glsl: {
     crowd: crowd(MANY),
     panes: PANES, around: AROUND, glass: GLASS, high: `( P.x < - 40.0 || P.y < 7.5 ? 1.4 : P.y - ${FLOOR} )`,
-    eyes: `  { float usual = dot( day, w ) * 0.008 + uLamps * 0.05, mine = dot( r.light, w ); r.light = mix( r.light, vec3( mine ), 0.3 ) * clamp( pow( usual / max( mine, usual * 0.02 ), 0.5 ), 0.6, 4.0 ); }
+    eyes: `  { float usual = dot( day, w ) * 0.008 + uLamps * 0.05, mine = dot( r.light, w ); r.light = mix( r.light, vec3( mine ), 0.18 ) * clamp( pow( usual / max( mine, usual * 0.02 ), 0.7 ), 0.5, 8.0 ); }
 `,
-    white: [0.72, 1, 1.6],
+    white: [0.84, 1, 1.27],
     surfaces: surfaces([PLAIN_, PLASTER_, POLISHED_, GILT_, WALNUT_, BOOK_, LEATHER_, FRESCO_, SLAB_, WOOD_, IRON_, CLOTH_, PAINT_, WAX_, SKIN_, LAMP_]),
   },
 };
