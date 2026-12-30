@@ -487,7 +487,9 @@ void sShelves( vec3 p, float half_, float top, float deep, int what, float seed 
   vec4 h = sHash( vec2( i + bay * 53.0, row + seed * 91.0 ) ), g = sHash( vec2( floor( i / 4.0 ) + bay * 17.0, row * 3.0 + seed * 57.0 ) );
   vec3 c = vec3( x + w * 0.5 - 0.02 - ( i + 0.5 ) * cell, y - 0.013, p.z );
   if ( abs( p.x ) > half_ || p.z > deep + 0.1 ) return;
-  if ( what == 0 ) {
+  // where the shelf ends in the middle of a niche nothing stands that would be cut through
+  if ( abs( p.x - c.x ) + min( cell * 0.5, 0.2 ) > half_ ) {
+  } else if ( what == 0 ) {
     float H = 0.19 + 0.05 * g.x + 0.05 * h.x;
     if ( h.z < 0.94 ) put( box3( c - vec3( 0.0, H * 0.5, deep * 0.45 ), vec3( cell * ( 0.36 + 0.13 * h.y ), H * 0.5, deep * 0.36 ), 0.003 ), 11.0, vec4( fract( g.y * 0.6 + h.w * 0.5 ), 0.0, c.y / H * 2.0 - 1.0, 1.0 ) );
   } else if ( what == 1 ) {
