@@ -1,10 +1,10 @@
 import type { Pt2 } from '../../../types';
-import { Part, type Mat, type Win } from '../../heroes/iconicKit';
+import { Part, type Mat, type V3, type Win } from '../../heroes/iconicKit';
 import { archivolt, joints } from '../arkaden/kit';
 import { balcony, shield } from '../arkaden/house';
 import { crossArch, groin, lantern, paving, soffit, type Paint, type Pier } from '../arkaden/passage';
 import { bevel, blocks, stamp } from '../palais-ephrussi/kit';
-import { BACK, INNER, IRON, LOW, OAK, RISE, ROUGH, SPRING, TRIM } from './paint';
+import { BACK, CUT, INNER, IRON, LOW, OAK, RISE, ROUGH, SPRING, TRIM } from './paint';
 
 /**
  * The covered walk along the Reichsratsstraße: piers of rough blocks, white groin vaults with ochre bands, and at the back in turn
@@ -112,6 +112,17 @@ function portal(p: Part, x: number): Win {
   return o;
 }
 
+/** boss of eight stone leaves where the groins meet, seen from below */
+const boss = (p: Part, x: number, y: number, z: number): void => stamp(p, 'boss13', x, y, z, (q) => {
+  const down = (m: Mat, a: V3, b: V3, c: V3): void => { const n = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]); if (n < 0) q.tri(m, a, b, c); else q.tri(m, a, c, b); };
+  for (let k = 0; k < 8; k++) {
+    const g = (k * Math.PI) / 4, long = k % 2 ? 0.4 : 0.54, drop = k % 2 ? 0.1 : 0.14, at = (r: number, w: number, d: number): V3 => [Math.cos(g) * r - Math.sin(g) * w, -d, Math.sin(g) * r + Math.cos(g) * w];
+    const L = [[0.08, 0.05, 0.02], [0.3, 0.13, 0], [0.55, 0.1, 0.02], [0.72, 0.17, -0.01], [0.9, 0.08, 0.01], [1, 0, -0.03]];
+    for (let i = 0; i + 1 < L.length; i++) for (const s of [-1, 1]) { const [u, v] = [L[i], L[i + 1]], ridge = (t: number[]): V3 => at(t[0] * long, 0, drop + 0.05 + t[2]), rim = (t: number[]): V3 => at(t[0] * long, s * t[1], drop + t[2] - 0.02); down(TRIM, ridge(u), rim(u), rim(v)); down(TRIM, ridge(u), rim(v), ridge(v)); down(CUT, rim(u), at(u[0] * long, s * u[1] * 0.6, 0), rim(v)); }
+  }
+  q.lathe(TRIM, [[0, -0.26], [0.07, -0.25], [0.1, -0.2], [0.13, -0.12]], 0, 0, 10);
+});
+
 export type Kind = 'balcony' | 'portal';
 /** the whole walk in the frame of the street front; `at` the bays: middle, radius, kind, ends of the bay from pier to pier (their middles) */
 export function passage(p: Part, piers: Pier[], at: Array<{ c: number; r: number; kind: Kind }>, length: number): void {
@@ -130,6 +141,7 @@ export function passage(p: Part, piers: Pier[], at: Array<{ c: number; r: number
     });
     soffit(p, { rough: ROUGH, smooth: LOW, trim: TRIM, wood: OAK }, c, SPRING, r, i === 0 || i === n - 1 ? 0.2 : -0.17, inner);
     groin(p, PAINT, v0, v1, -5.5, inner, INNER, RISE);
+    boss(p, (v0 + v1) / 2, INNER + RISE - 0.05, (inner - 5.5) / 2);
     if (i % 3 === 0) lantern(p, (v0 + v1) / 2, INNER + RISE - 0.08, (inner - 5.5) / 2);
     const [e, f] = [i ? a : 0, i < n - 1 ? b : length];
     const m = i === 0 || i === n - 1 ? (v0 + v1) / 2 : c;
