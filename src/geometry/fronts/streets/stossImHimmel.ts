@@ -10,7 +10,7 @@ export const pieces: Pieces = {};
 const [A, B, C, D]: Pt[] = [[51.92, -694.16], [63.42, -710.24], [45.91, -731.39], [35.08, -741.22]], far = (a: Pt, b: Pt): number => Math.hypot(b[0] - a[0], b[1] - a[1]);
 const seen = (a: Pt, b: Pt, q: Pt): Pt => { const l = far(a, b), [ux, uz] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], [x, z] = [q[0] - a[0], q[1] - a[1]]; return [x * ux + z * uz, -x * uz + z * ux]; };
 const L0 = far(A, B), L1 = far(B, C), L2 = far(C, D), TOP = 21.45;
-const W = '#cfc5ad', T = '#d5ccb3', R = '#cabfa8', DUST = '#a99d85', FOOT = '#a39a8b', WHITE: Mat = 'sash#dddcd8', GLASS = '#444c51', WOOD: Mat = 'sash#4e2a1c', DARKWOOD: Mat = 'sash#3b1f15', IRON: Mat = 'iron#232426', LEAD: Mat = 'metal#67625c';
+const W = '#d0c8b4', T = '#d6cfbb', R = '#cbc1ad', DUST = '#a99d85', FOOT = '#a39a8b', WHITE: Mat = 'sash#dddcd8', GLASS = '#444c51', WOOD: Mat = 'sash#4e2a1c', DARKWOOD: Mat = 'sash#3b1f15', IRON: Mat = 'iron#232426', LEAD: Mat = 'metal#67625c';
 const LEDGE = 5.3, S1 = 9.55, S2 = 13.85, BEL: Pt = [6.4, 8.85], F2: Pt = [10.75, 13.0], F3: Pt = [14.95, 16.8], F4: Pt = [18.25, 19.95];
 const AX = from(1.85, 7, 2.73), MID = AX[3], [M0, M1] = [(AX[1] + AX[2]) / 2, (AX[4] + AX[5]) / 2], BUMP = 0.12;
 const XB = from(1.75, 9, 2.95), XC = from(1.7, 5, 2.8);
