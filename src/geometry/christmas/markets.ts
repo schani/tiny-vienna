@@ -192,7 +192,7 @@ function dress(k: Kits) {
   }
 }
 
-/** Board on two posts over a way in; the text reads from +z. */
+/** Board on two posts over a way in; the text reads from both sides. */
 function gate(k: Kits, m: Motif, x: number, z: number, yaw: number, w: number, h: number, arch: boolean) {
   const y = FLOOR + groundHeight(x, z);
   const s = k.solid.at(x, y, z, yaw);
@@ -206,6 +206,13 @@ function gate(k: Kits, m: Motif, x: number, z: number, yaw: number, w: number, h
   top.forEach(([a, b]) => s.paint(BULB, 1).bulb(a, b + 0.03, 0.2, 0.055));
   k.motifs.at(x, y, z, yaw).paint('#ffd9a0', 0, 0.3);
   k.motifs.quad([-w / 2, 3.15, 0.02], [w / 2, 3.15, 0.02], [w / 2, 3.15 + h, 0.02], [-w / 2, 3.15 + h, 0.02], ...cell(m));
+  // the same from behind, with wood between the two
+  const back = arch ? -0.17 : -0.05;
+  if (!arch) {
+    s.paint('#b98d5b').box(0, 3.15 + h * 0.12, -0.015, w * 0.96, h * 0.56, 0.02);
+    s.box(0, 3.15 + h * 0.68, -0.015, w * 0.5, h * 0.17, 0.02);
+  }
+  k.motifs.quad([w / 2, 3.15, back], [-w / 2, 3.15, back], [-w / 2, 3.15 + h, back], [w / 2, 3.15 + h, back], ...cell(m));
   if (arch) for (const q of [-0.9, 0, 0.9]) k.motifs.paint('#ffe6a8').quad([q - 0.35, 3.2 + h, 0.05], [q + 0.35, 3.2 + h, 0.05], [q + 0.35, 3.9 + h, 0.05], [q - 0.35, 3.9 + h, 0.05], ...cell('star'));
   k.lights.push({ x: x + Math.sin(yaw), y: y + 3.4, z: z + Math.cos(yaw), color: BULB, power: 0.6, reach: 9 });
 }
