@@ -4,6 +4,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 
 | Photograph | By | Licence |
 | --- | --- | --- |
+| [Auwinkel 03.JPG](https://commons.wikimedia.org/wiki/File:Auwinkel_03.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Barbaragasse 04.JPG](https://commons.wikimedia.org/wiki/File:Barbaragasse_04.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Biberstraße 02.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_02.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Biberstraße 03.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_03.JPG) | Buchhändler | CC BY-SA 3.0 |
@@ -50,7 +51,9 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Wien 01 Barbaragasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Barbaragasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Dominikanerbastei a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Dominikanerbastei_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Dr.-Karl-Lueger-Platz a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Dr.-Karl-Lueger-Platz_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Postgasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Postgasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Predigergasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Predigergasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Rosenbursenstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Rosenbursenstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Wiesingerstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Wiesingerstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
+| [Wien, die Postgasse.jpg](https://commons.wikimedia.org/wiki/File:Wien,_die_Postgasse.jpg) | Dguendel | CC BY 4.0 |
 | [Wiesingerstraße 9, Vienna.jpg](https://commons.wikimedia.org/wiki/File:Wiesingerstra%C3%9Fe_9,_Vienna.jpg) | Thomas Ledl | CC BY-SA 4.0 |
