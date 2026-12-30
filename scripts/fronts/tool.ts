@@ -184,7 +184,9 @@ function hidden(plan: FrontPlan, pos: ArrayLike<number>): string[] {
           if (!span[i] || !st.label || st.letters === 'none' || st.letters === 'sill') return;
           const x0 = from + margin + owner.indexOf(i) * w + 0.14, x1 = from + margin + (owner.lastIndexOf(i) + 1) * w - 0.14, low = Math.min(shopTop - 0.45, plan.shop - 0.92);
           const [y0, y1] = st.frame === 'modern' ? [low + 0.1, low + 0.8] : st.letters === 'wall' ? [shopTop + 0.14, Math.min(plan.shop - 0.08, shopTop + 0.94)] : [shopTop - Math.min(0.9, Math.max(0.55, shopTop * 0.23)), shopTop + 0.1];
-          signs.push({ name: poi.name, x0, x1, y0, y1 });
+          // the name goes where the front leaves most room between its columns
+          const [n0, n1] = (plan.names ?? []).filter((c) => c[0] === e).map((c) => [Math.max(x0, e0 + c[1]), Math.min(x1, e0 + c[2])]).filter(([p, q]) => q - p > 0.8).sort((p, q) => q[1] - q[0] - (p[1] - p[0]))[0] ?? [x0, x1];
+          signs.push({ name: poi.name, x0: n0, x1: n1, y0, y1 });
         });
       });
     }

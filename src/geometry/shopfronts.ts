@@ -56,6 +56,8 @@ export interface StreetEdgeJob {
   style?: Partial2;
   /** stretches (metres from A) where the hero's own portal or columns stand */
   blocked?: Array<[number, number]>;
+  /** the only stretches (metres from A) where a name over a shop is not crossed by the house's own columns or figures */
+  names?: Array<[number, number]>;
   /** glazed mezzanine strip over the shop zone, closed by a fascia or coping */
   mezzanine?: Mezzanine;
   /** 1930s commercial base: continuous glazing under a black fascia band reaching up to the mezzanine */
@@ -699,6 +701,9 @@ export function buildShopfronts(
     const lettersTarget = st.litSign ? litLetterB : letterB;
     // a canopy would hide the wall above the windows, so the sign stands on its front edge
     const signed = !!label && st.letters !== 'none' && st.letters !== 'sill' && !vordach;
+    // between the columns of a photographed front, where they leave most room
+    const [na, ne] = (job.names ?? []).map(([p, q]) => [Math.max(a, p), Math.min(b, q)]).filter(([p, q]) => q - p > 0.8).sort((p, q) => q[1] - q[0] - (p[1] - p[0]))[0] ?? [a, b];
+    const nm = (na + ne) / 2, nw = ne - na;
     if (label && vordach && st.letters !== 'none') {
       const y = Math.min(shopTop - 0.05, 3.7);
       const bg = st.fasciaCol ?? (legible(st.letterCol, fc) ? fc : new THREE.Color('#1c1c1c'));
@@ -748,11 +753,11 @@ export function buildShopfronts(
         if (board) {
           const fasciaH = 0.66;
           box(trimB, F, a, b, top + 0.1, top + 0.14 + fasciaH, 0.0, 0.07, R('plain'), board);
-          writeText(lettersTarget, F, label, st.setting, (a + b) / 2, top + 0.14 + fasciaH / 2, 0.076, b - a - 0.3, fasciaH * 0.66, lettering(st.letterCol, board), 0.38);
+          writeText(lettersTarget, F, label, st.setting, nm, top + 0.14 + fasciaH / 2, 0.076, nw - 0.3, fasciaH * 0.66, lettering(st.letterCol, board), 0.38);
         } else {
           const y0 = top + 0.18;
           const hh = Math.max(0.22, Math.min(0.7, job.gfTop - 0.25 - y0));
-          writeText(lettersTarget, F, label, st.setting, (a + b) / 2, y0 + hh / 2, 0.03, b - a - 0.2, hh * 0.9, lettering(st.letterCol, job.wallCol), 0.45);
+          writeText(lettersTarget, F, label, st.setting, nm, y0 + hh / 2, 0.03, nw - 0.2, hh * 0.9, lettering(st.letterCol, job.wallCol), 0.45);
         }
       }
     } else {
@@ -806,11 +811,11 @@ export function buildShopfronts(
         const crown = job.arched || st.arched ? Math.min(bw / 2, job.gfTop - 0.45 - shopTop) + 0.3 : 0;
         const y0 = Math.min(shopTop + 0.14 + crown, job.gfTop - 0.6);
         const hh = Math.min(0.8, (crown || job.gfTop < 6 ? job.gfTop - 0.08 : 4.6) - y0);
-        writeText(lettersTarget, F, label, st.setting, (a + b) / 2, y0 + hh / 2, 0.03, b - a - 0.2, hh * 0.9, lettering(st.letterCol, job.wallCol), 0.55);
+        writeText(lettersTarget, F, label, st.setting, nm, y0 + hh / 2, 0.03, nw - 0.2, hh * 0.9, lettering(st.letterCol, job.wallCol), 0.55);
       } else if (signed && !open) {
         const col = lettering(st.letterCol, st.fasciaCol ?? fc);
-        writeText(lettersTarget, F, label, st.setting, (a + b) / 2, glassTop + fasciaH * (st.sub ? 0.62 : 0.5), o1 + 0.026, b - a - 0.5, fasciaH * 0.6, col, 0.38);
-        if (st.sub) writeText(lettersTarget, F, st.sub, { face: 'grotesk', caps: true, track: 0.06 }, (a + b) / 2, glassTop + fasciaH * 0.2, o1 + 0.026, b - a - 0.8, fasciaH * 0.2, col, 0.12);
+        writeText(lettersTarget, F, label, st.setting, nm, glassTop + fasciaH * (st.sub ? 0.62 : 0.5), o1 + 0.026, nw - 0.5, fasciaH * 0.6, col, 0.38);
+        if (st.sub) writeText(lettersTarget, F, st.sub, { face: 'grotesk', caps: true, track: 0.06 }, nm, glassTop + fasciaH * 0.2, o1 + 0.026, nw - 0.8, fasciaH * 0.2, col, 0.12);
       }
       const gold = brass;
       if (st.crest === 'ends') {
