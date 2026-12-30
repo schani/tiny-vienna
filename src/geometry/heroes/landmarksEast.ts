@@ -36,6 +36,8 @@ export function buildLandmarksEast(data: CityData, only?: string): HeroModuleRes
   const root = new THREE.Group();
   root.name = 'hero-landmarks-east';
   for (const [name, build] of BUILDINGS) if (!only || name === only) root.add(...(name === 'Imperial' ? meshes(build(), data) : backs(meshes(build(), data), name === 'Neue Aula' ? 0.12 : undefined)));
+  // its bastion wall runs along a street that falls away, up to 20 m from the palace
+  if (only === 'Palais Coburg') for (const m of root.children) m.userData.of = [490, 27];
   if (!only || only === 'Palais Coburg') for (const m of meshes(coburgLawn(), data)) {
     // of no building: it goes up and down with the ground
     m.geometry.setAttribute('aBld', new THREE.BufferAttribute(new Uint16Array(m.geometry.getAttribute('position').count), 1));

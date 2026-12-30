@@ -288,7 +288,8 @@ export class Workshop {
       if (!(o as THREE.Mesh).isMesh) return;
       tagMesh(o as THREE.Mesh, (x, z) => {
         if (whole !== undefined) return -1;
-        const i = footprints.nearest(x, z, 5, own);
+        // `of`: a point in the house that all of the model belongs to, garden walls far from it as well
+        const i = footprints.nearest(o.userData.of?.[0] ?? x, o.userData.of?.[1] ?? z, 5, own);
         return i >= 0 ? i : footprints.nearest(x, z, 24);
       });
     });

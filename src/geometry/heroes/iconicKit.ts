@@ -13,7 +13,7 @@ import { laidByHand, ROOF_SPAN, seamTexture, tileTexture } from '../roofSheets';
 /**
  * Building parts for the landmarks of the inner streets.
  * A colour is '#rrggbb', optionally with a surface in front of it: 'glass#…' dark pane, 'warm#…' pane lit in the evening,
- * 'sky#…' mirror glass, 'dom#…' glass showing the cathedral, 'domwarm#…' the same, lit in the evening, 'metal#…', 'glow#…' lettering, 'lamp#…' white light boxes that are kept clean, 'bush#…' the triangle of a shrub, see greens.ts, and the textured ones, see TEXTURES.
+ * 'sky#…' mirror glass, 'clear#…' glass to look through, 'hall#…' walls of a lit room behind it, 'dom#…' glass showing the cathedral, 'domwarm#…' the same, lit in the evening, 'metal#…', 'glow#…' lettering, 'lamp#…' white light boxes that are kept clean, 'bush#…' the triangle of a shrub, see greens.ts, and the textured ones, see TEXTURES.
  */
 export type V3 = [number, number, number];
 export type Mat = string;
@@ -1065,7 +1065,12 @@ function skin(kind: string): THREE.MeshStandardMaterial {
   const base = { vertexColors: true, roughness: 0.84 };
   if (kind === 'glass') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, map: (rooms ??= panes()) });
   else if (kind === 'sky') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2 });
-  else if (kind === 'dom') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2 })), 'G_MIRROR');
+  else if (kind === 'clear') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.06, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide })), 'G_CLEAN');
+  else if (kind === 'hall') {
+    // walls of a lit room behind glass: by night they glow faintly in the light of its lamps
+    mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.7, emissive: new THREE.Color('#8a6a3c'), emissiveIntensity: 0 })), 'G_CLEAN');
+    m.userData.share = 0.4;
+  } else if (kind === 'dom') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2 })), 'G_MIRROR');
   else if (kind === 'domwarm') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, emissive: new THREE.Color('#ffa440'), emissiveIntensity: 0 })), 'G_MIRROR');
   else if (kind === 'warm') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, map: (rooms ??= panes()), emissive: new THREE.Color('#ffa440'), emissiveIntensity: 0 });
   // like the shops next door in the evening: the kit's other surfaces shine a tenth less
@@ -1084,7 +1089,7 @@ function skin(kind: string): THREE.MeshStandardMaterial {
 }
 
 /** surfaces whose glow follows the time of day */
-export const litSkins = (): THREE.MeshStandardMaterial[] => ['warm', 'domwarm', 'glow', 'lamp', 'shop'].map(skin);
+export const litSkins = (): THREE.MeshStandardMaterial[] => ['warm', 'domwarm', 'glow', 'lamp', 'shop', 'hall'].map(skin);
 
 /** corner normals: flat, or shared where the faces of a curved piece meet at less than 60° */
 function normals({ pos, soft }: Part): Float32Array {
@@ -1215,7 +1220,7 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
       geo.setAttribute('aShop', new THREE.BufferAttribute(shop.take(), 4));
     }
     const mesh = new THREE.Mesh(geo, dress(kind, () => skin(kind)));
-    mesh.castShadow = kind !== 'shop' && (!fine || fine === FINE[2]);
+    mesh.castShadow = kind !== 'shop' && kind !== 'clear' && (!fine || fine === FINE[2]);
     mesh.receiveShadow = true;
     if (fine) mesh.userData.fine = fine;
     if (index >= 0) tagMesh(mesh, () => index);

@@ -2,6 +2,7 @@ import type { FrontPlan, FrontRow, Pieces } from '../plan';
 import type { Mat, Part, V3 } from '../../heroes/iconicKit';
 import { all, ground } from './laneKit';
 import { from, NONE, place } from './lineKit';
+import { placed } from './ringKit';
 
 export const pieces: Pieces = {};
 const WHITE = 'sash#d5d5d1';
@@ -95,7 +96,7 @@ const FIVE: FrontPlan = {
 };
 
 // ---------------------------------------------------------------- 7: Polish Institute at the corner to the Tiefer Graben
-const W7 = '#cbcac5', T7 = '#aaa8a2', F7 = '#a0927c', K7 = place(0, 4.82, [2.9]), M7 = place(2, 8.34, [2.35, 5.5]), N7 = place(3, 14.38, [1.5, 4.0, 6.5, 10.1, 12.7]), GREY = 'sash#8d918f';
+const W7 = '#cbcac5', T7 = '#aaa8a2', F7 = '#a0927c', K7 = place(0, 4.82, [2.9]), M7 = place(2, 8.34, [2.35, 5.5]);
 const LOW7 = { wall: W7, h: 0.36, len: 0.92, d: 0.02, gap: 0.02, foot: 0.72, footM: F7, footD: 0.04 };
 pieces.agSevenLeft = all(ground(4.82, 4.4, [{ x: 2.6, w: 1.2, lo: 2.95, hi: 3.95, is: 'window', m: 'sash#4a4d4d', sash: [1, 1], trim: 0.1, tm: T7, td: 0.03 }, { x: 2.5, w: 1.5, hi: 2.1, is: 'gate', m: WOOD, trim: 0.16, tm: F7, td: 0.05 }], LOW7), (p) => { for (const [x, t] of [[1.25, '5'], [3.85, '7']] as const) { p.box('#26282c', x - 0.13, x + 0.13, 2.45, 2.7, 0, 0.1); p.detail(0.02, () => p.text('#d8d8d4', t, x, 2.52, 0.12, 0.1, 0.004)); p.curve(() => p.ball('lamp#d9d6cc', [x, 2.8, 0.09], [0.06, 0.07, 0.06], 8)); } });
 pieces.agSevenStep = ground(1.51, 4.4, [], LOW7);
@@ -103,16 +104,14 @@ pieces.agSeven = all(ground(8.34, 4.4, [{ x: 2.35, w: 0.92, lo: 1.35, hi: 3.15, 
   p.box('#8c8878', 4.4, 5.9, 0, 0.18, 0, 0.5, true); p.box('#2b2b2b', 2.0, 2.7, 0.14, 0.52, 0.04, 0.06); p.box('#6f706c', 6.05, 6.5, 1.75, 2.15, 0, 0.05); p.box('#27315a', 6.85, 7.75, 3.72, 3.96, 0, 0.03); p.detail(0.02, () => p.text('#dcdcd8', '1.Am Gestade', 7.3, 3.79, 0.1, 0.03, 0.003)); p.box('#c9b33a', 7.75, 7.88, 3.0, 3.18, 0, 0.03);
   p.text('metal#3d4a43', 'POLNISCHES INSTITUT', 4.05, 8.98, 0.62, 0.1, 0.07, 6.5, true); p.detail(0.03, () => { for (let k = 0; k < 6; k++) p.limb('metal#55605a', [0.9 + k * 1.25, 9.2, 0], [0.9 + k * 1.25, 9.2, 0.1], 0.015, 0.015, 4); });
 });
-pieces.agSevenSide = all(ground(14.38, 4.4, [
-  { x: 1.4, w: 0.8, lo: 1.2, hi: 3.3, is: 'window', m: GREY, trim: 0.18, tm: '#9ea2a2', td: 0.04 }, { x: 3.7, w: 0.8, lo: 1.2, hi: 3.3, is: 'window', m: GREY, trim: 0.18, tm: '#9ea2a2', td: 0.04 }, { x: 5.95, w: 0.8, lo: 1.2, hi: 3.3, is: 'window', m: GREY, trim: 0.18, tm: '#9ea2a2', td: 0.04 }, { x: 9.3, w: 1.25, lo: 1.1, hi: 3.2, is: 'shop', m: GREY, kind: 'art', trim: 0.14, tm: '#9ea2a2', td: 0.04 }, { x: 12.6, w: 1.05, hi: 2.75, is: 'door', m: 'sash#4c4a44', trim: 0.16, tm: T7, td: 0.05 },
-], LOW7), (p) => { p.box('#27315a', 0.2, 1.05, 3.72, 3.96, 0, 0.03); p.prism(T7, [[7.95, 5.6], [8.65, 5.6], [8.8, 5.95], [7.8, 5.95]], 0, 0.45); for (const s of [-1, 1]) p.limb('#6b5a45', [8.3 + s * 0.42, 5.95, 0.05], [8.3 + s * 0.42, 7.9, 0.05], 0.05, 0.04, 6); p.prism('metal#5d5648', [[7.75, 7.9], [8.85, 7.9], [8.3, 8.35]], 0, 0.42); });
-const SEVEN: FrontPlan = {
-  house: 'context-1800', photos: ['commons:Am Gestade 07.JPG'], shop: -1, open: true, bare: [8, 9, 10, 0], top: 19.4, base: W7, wall: W7, trim: T7, sashes: WHITE,
-  lines: [{ edges: [8], at: K7.at }, { edges: [9], at: [0.5], rows: { 1: null, 2: null, 3: null, 4: null } }, { edges: [10], at: M7.at }, { edges: [0], at: N7.at }],
-  rows: [NONE, plain(4.4, 8.5, 5.75, 7.75, { face: 'joints', course: 0.42, len: 0.92, deep: 0.02 }), plain(8.5, 12.7, 10.1, 12.0), plain(12.7, 16.35, 13.9, 15.55), plain(16.35, 19.4, 17.05, 18.4)],
+// the two walls in the Tiefer Graben (lines 3 and 4) stand in tiefergrabenB.ts, after a photograph taken there
+const UP7 = { lines: [0, 1, 2] }, SEVEN: FrontPlan = {
+  house: 'context-1800', photos: ['commons:Am Gestade 07.JPG', 'commons:Hotel Orient 2.JPG'], shop: -1, open: true, bare: [8, 9, 10, 0, 1], top: 19.4, base: W7, wall: W7, trim: T7, sashes: WHITE,
+  lines: [{ edges: [8], at: K7.at }, { edges: [9], at: [0.5], rows: { 1: null, 2: null, 3: null, 4: null } }, { edges: [10], at: M7.at }, { edges: [0], at: [] }, { edges: [1], at: [] }],
+  rows: [NONE, plain(4.4, 8.5, 5.75, 7.75, { ...UP7, face: 'joints', course: 0.42, len: 0.92, deep: 0.02 }), plain(8.5, 12.7, 10.1, 12.0, UP7), plain(12.7, 16.35, 13.9, 15.55, UP7), plain(16.35, 19.4, 17.05, 18.4, UP7)],
   members: [
-    K7.put('agSevenLeft'), { is: 'piece', name: 'agSevenStep', line: 1, at: -1, y: 0 }, M7.put('agSeven'), N7.put('agSevenSide'), { is: 'statue', line: 3, at: [N7.on(8.3)], y: 5.95, h: 1.75, z: 0.2, m: '#7d6a52' },
-    { is: 'belt', y: [4.35, 4.62], d: 0.12 }, { is: 'belt', y: [8.4, 8.68], d: 0.14 }, { is: 'belt', y: [16.25, 16.45], d: 0.12 }, { is: 'cornice', y: [18.75, 19.4], d: 0.5, under: 'none', roof: 'metal#878b8a' },
+    K7.put('agSevenLeft'), { is: 'piece', name: 'agSevenStep', line: 1, at: -1, y: 0 }, M7.put('agSeven'), ...placed('orient', [['Aw', 3], ['Al', 3], ['Bw', 4], ['Bs', 4]]),
+    { is: 'belt', line: [0, 1, 2], y: [4.35, 4.62], d: 0.12 }, { is: 'belt', line: [0, 1, 2], y: [8.4, 8.68], d: 0.14 }, { is: 'belt', line: [0, 1, 2], y: [16.25, 16.45], d: 0.12 }, { is: 'cornice', line: [0, 1, 2], y: [18.75, 19.4], d: 0.5, under: 'none', roof: 'metal#878b8a' },
   ],
 };
 
