@@ -38,7 +38,7 @@ pieces.slFields3 = all(rimmed(X3.flatMap((x): Array<[number, number, number, num
 pieces.slLamp3 = lantern(3.55, 0.35, 0.42);
 
 // ---------------------------------------------------------------- 5, Heiligenkreuzerhof: the low wing of the chapel and the gate tower
-const LC = 9.6, XC = [1.5, 4.75, 8.0], WHITE = '#dbdad4', YOLK = '#c4a263', atC = placed(shares(LC, XC), LC), GREEN = 'sash#33463f';
+const LC = 9.6, XC = [1.5, 4.75, 8.0], WHITE = '#dbdad4', YOLK = '#be9f67', atC = placed(shares(LC, XC), LC), GREEN = 'sash#33463f';
 const CHAPEL: FrontPlan = {
   house: 'context-688', photos: ['commons:Schönlaterngasse, Vienna.jpg', 'commons:Die Schönlaterngasse in der Wiener Innenstadt. - panoramio.jpg'],
   shop: -1, open: true, bare: [8], top: 9.0, wall: WHITE, trim: YOLK, sashes: GREEN,
@@ -83,7 +83,7 @@ const TOWER: FrontPlan = {
   ],
 };
 pieces.slWallT = ground(LT, 4.75, [{ x: 2.65, w: 3.0, hi: 3.95, arch: true, is: 'open', trim: 0.34, tm: '#b0a78f', td: 0.14, ears: true, key: true }], { wall: WHITE, foot: 0.5, footM: '#b3a27c' });
-pieces.slGateT = (p, at) => { barrel(3.0, 3.95, 2.45, 7, WHITE)(p, at); lowGable(1.95, 4.15, '#b8ae94')(p, at); };
+pieces.slGateT = (p, at) => { barrel(3.0, 3.95, 2.45, 8.55, WHITE, true)(p, at); lowGable(1.95, 4.15, '#b8ae94')(p, at); };
 // Grashofgasse: arch to the court, one window, the abbey's painting across the bend of the wall
 pieces.slGrashof0 = all(ground(LG[0], 4.2, [{ x: 2.0, w: 1.35, lo: 1.0, hi: 3.0, is: 'window', m: 'sash#2f4a42', sash: [2, 2] }, { x: 6.3, w: 2.5, hi: 3.3, arch: true, is: 'open', trim: 0.32, tm: '#b3aa97', td: 0.12, ears: true, key: true }, { x: 10.0, w: 1.3, lo: 0.1, hi: 2.9, is: 'shop', kind: 'generic', enter: true, m: 'sash#2f4a42' }], { wall: PALE, foot: 0.5, footM: '#bcb8ad', footD: 0.05 }), blindFields([[9.4, 1.3, 17.2, 18.75], [9.4, 1.3, 5.4, 7.4]], PALE, PALED));
 pieces.slGrashof1 = all(ground(LG[1], 4.2, [{ x: 2.2, w: 1.5, lo: 0.8, hi: 2.9, is: 'window', m: 'sash#5b2f34', sash: [2, 2] }], { wall: PALE, foot: 0.5, footM: '#bcb8ad', footD: 0.05 }), blindFields([[2.2, 1.3, 17.2, 18.75], [2.2, 1.3, 5.4, 7.4]], PALE, PALED));
@@ -91,8 +91,8 @@ pieces.slGateG = barrel(2.5, 3.3, 2.05, 7, PALE); pieces.slArmsG = stoneArms('#a
 // ground floors of the court: windows and doors in turn, arches where the two passages come out
 const arches: Record<number, number> = { 17: 2, 20: 5 };
 for (const e of court) {
-  const [long, n] = COURT[e], xs = even(long, n), gate = arches[e], door = (i: number): boolean => (i * 7 + e) % 4 === 1;
-  pieces[`slCourt${e}`] = all(ground(long, 3.8, xs.map((x, i): Hole => i === gate ? { x, w: 2.5, hi: 3.2, arch: true, is: 'open', trim: 0.26, tm: '#b3aa97', td: 0.1, ears: true } : door(i) ? { x, w: 1.1, hi: 2.6, is: 'door', m: i % 2 ? 'sash#33463f' : 'sash#5a5a4c', fan: 2.1, trim: 0.14, tm: PALED, td: 0.04 } : { x, w: 1.0, lo: 1.0, hi: 2.5, is: 'window', m: DUN, sash: [2, 2], trim: 0.1, tm: PALED, td: 0.04 }), { wall: PALE, foot: 0.4, footM: '#bcb8ad', footD: 0.04 }), (p, at) => { if (gate !== undefined) barrel(2.5, 3.2, 1.95, 5, PALE)(p, { ...at, x0: xs[gate] }); for (let i = 2; i < n; i += 6) lantern(3.0, 0.6, 0.5)(p, { ...at, x0: xs[i] - long / n / 2 }); });
+  const [long, n] = COURT[e], gate = arches[e], xs = even(long, n).map((x, i) => (e === 20 && i === gate ? 17.85 : x)), door = (i: number): boolean => (i * 7 + e) % 4 === 1;
+  pieces[`slCourt${e}`] = all(ground(long, 3.8, xs.map((x, i): Hole => i === gate ? { x, w: 2.5, hi: 3.2, arch: true, is: 'open', trim: 0.26, tm: '#b3aa97', td: 0.1, ears: true } : door(i) ? { x, w: 1.1, hi: 2.6, is: 'door', m: i % 2 ? 'sash#33463f' : 'sash#5a5a4c', fan: 2.1, trim: 0.14, tm: PALED, td: 0.04 } : { x, w: 1.0, lo: 1.0, hi: 2.5, is: 'window', m: DUN, sash: [2, 2], trim: 0.1, tm: PALED, td: 0.04 }), { wall: PALE, foot: 0.4, footM: '#bcb8ad', footD: 0.04 }), (p, at) => { if (gate !== undefined && e !== 20) barrel(2.5, 3.2, 1.95, 5, PALE)(p, { ...at, x0: xs[gate] }); for (let i = 2; i < n; i += 6) lantern(3.0, 0.6, 0.5)(p, { ...at, x0: xs[i] - long / n / 2 }); });
 }
 pieces.slArmsT = towerArms('#c9c0a4', YOLK); pieces.slGableT = smallGable(0.95, YOLK, '#d9d2bd');
 

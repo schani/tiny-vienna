@@ -6,12 +6,12 @@ import { chance, curl, type Draw, type Pt } from './laneKit';
 /** What the wings round the Heiligenkreuzerhof have besides their gate tower. Pieces stand on the plane z = 0 of their front, x in metres from its left end. */
 
 /** dim passage under a barrel behind an arch, light at its end: width, crown, where the arch starts, depth */
-export const barrel = (w: number, h: number, s: number, deep: number, m: Mat): Draw => (p, { x0: x }) => {
+export const barrel = (w: number, h: number, s: number, deep: number, m: Mat, through = false): Draw => (p, { x0: x }) => {
   const n = 10; for (let k = 0; k < 3; k++) {
     const [z0, z1, l] = [-0.3 - (k * deep) / 3, -0.3 - ((k + 1) * deep) / 3, 0.8 - k * 0.12]; p.quad(m, [x - w / 2, 0, z0], [x - w / 2, 0, z1], [x - w / 2, s, z1], [x - w / 2, s, z0], l); p.quad(m, [x + w / 2, 0, z1], [x + w / 2, 0, z0], [x + w / 2, s, z0], [x + w / 2, s, z1], l); p.quad('#8b877d', [x - w / 2, 0.02, z0], [x + w / 2, 0.02, z0], [x + w / 2, 0.02, z1], [x - w / 2, 0.02, z1], l);
     for (let i = 0; i < n; i++) { const g = (j: number): Pt => [x + Math.cos((j / n) * Math.PI) * (w / 2), s + Math.sin((j / n) * Math.PI) * (h - s)], [a, b] = [g(i), g(i + 1)]; p.quad(m, [...a, z1], [...b, z1], [...b, z0], [...a, z0], l * 0.85); }
   }
-  p.flat('#b9bcb8', x - w / 2, x + w / 2, 0, h, -0.3 - deep, 1); p.ball('glow#f0dcae', [x, h - 0.5, -2.2], 0.12, 6);
+  if (!through) p.flat('#b9bcb8', x - w / 2, x + w / 2, 0, h, -0.3 - deep, 1); p.ball('glow#f0dcae', [x, h - 0.5, -2.2], 0.12, 6);
 };
 
 /** painting on the wall over Grashofgasse: the cross of the abbey between two coats of arms, below the abbey from the air. It lies across the bend of the wall at `bend`, behind which the wall comes forward by `slope` a metre */

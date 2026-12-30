@@ -40,12 +40,12 @@ export const painting: Draw = (p, { x0: x, y }) => {
   stroke(q, '#33302a', [[0.08, -0.25], [0.04, 0.2], [0.11, 0.5], [0.05, 0.8]], 0.075, 0.022);
   dabs(q, [[-0.36, -0.5, 0.12, 0.17, '#85674d', 12], [-0.1, -0.46, 0.1, 0.2, '#8f8a7d', 12], [0.27, -0.42, 0.17, 0.22, '#a3813f', 20], [0.36, -0.3, 0.08, 0.1, '#b99a55', 6], [0.02, -0.68, 0.12, 0.1, '#7a4636', 8], [-0.26, -0.7, 0.12, 0.08, '#a19478', 7], [0.46, -0.62, 0.1, 0.1, '#6f6d5c', 6]], 0.05, 0.026);
   for (const [a, b] of [[-0.35, -0.27], [-0.09, -0.2], [0.26, -0.14], [0.03, -0.53]]) q.arc('#b59c80', a, b, 0, 0.042, 0.03, 0.034, 0, Math.PI * 2, 7);
-  p.add(q, x, y, 0);
+  p.add(q, x, y, 0.02);
 };
-export const saint: Draw = (p, { x0: x, y }) => { const q = new Part(); shape(q, '#96989a', notched(0, 0, 0.86, 1.02, 0.2), 0.012); dabs(q, [[0, 0.05, 0.3, 0.36, '#8a8880', 14], [0, 0.25, 0.22, 0.14, '#a8a294', 9], [0.02, -0.12, 0.13, 0.24, '#8c6656', 16], [0.12, -0.06, 0.1, 0.16, '#a58c69', 8], [-0.08, -0.28, 0.1, 0.1, '#6d5a50', 6]], 0.05, 0.016); q.arc('#b59b82', 0.02, 0.2, 0, 0.055, 0.022, 0.027, 0, Math.PI * 2, 8); p.add(q, x, y, 0); };
+export const saint: Draw = (p, { x0: x, y }) => { const q = new Part(); shape(q, '#96989a', notched(0, 0, 0.86, 1.02, 0.2), 0.012); dabs(q, [[0, 0.05, 0.3, 0.36, '#8a8880', 14], [0, 0.25, 0.22, 0.14, '#a8a294', 9], [0.02, -0.12, 0.13, 0.24, '#8c6656', 16], [0.12, -0.06, 0.1, 0.16, '#a58c69', 8], [-0.08, -0.28, 0.1, 0.1, '#6d5a50', 6]], 0.05, 0.016); q.arc('#b59b82', 0.02, 0.2, 0, 0.055, 0.022, 0.027, 0, Math.PI * 2, 8); p.add(q, x, y, 0.02); };
 /** ridge turret of the abbey's chapel: a square shaft in dark copper with shutters, an onion, ball and cross; y is the ridge, z how far behind the front it stands */
 export const ridgeTurret = (z: number): Draw => (p, { x0: x, y }) => {
-  const DARK: Mat = 'metal#48524c', GREEN: Mat = 'metal#6f9384', w = 0.88, q = new Part(); q.box(GREEN, -w - 0.1, w + 0.1, y - 2.2, y + 0.35, -w - 0.1, w + 0.1); q.box(DARK, -w, w, y + 0.35, y + 4.1, -w, w);
+  const DARK: Mat = 'metal#434a46', GREEN: Mat = 'metal#6c8278', w = 0.88, q = new Part(); q.box(GREEN, -w - 0.04, w + 0.04, y - 2.2, y - 0.35, -w - 0.04, w + 0.04); q.box(DARK, -w, w, y - 0.35, y + 0.35, -w, w); q.box(DARK, -w, w, y + 0.35, y + 4.1, -w, w);
   for (let k = 0; k < 4; k++) { const s = new Part(); s.box(GREEN, -0.42, 0.42, y + 2.0, y + 3.55, w, w + 0.05); for (let i = 0; i < 7; i++) s.box(DARK, -0.35, 0.35, y + 2.1 + i * 0.2, y + 2.22 + i * 0.2, w + 0.05, w + 0.1); for (const u of [-w, w - 0.12]) s.box(GREEN, u, u + 0.12, y + 0.35, y + 4.1, w, w + 0.04); q.add(s, 0, 0, 0, (k * Math.PI) / 2); }
   for (const [r, a, b] of [[1.02, 4.0, 4.16], [1.14, 4.16, 4.3], [0.95, 4.3, 4.45]]) q.box(GREEN, -r, r, y + a, y + b, -r, r, true);
   q.curve(() => { q.lathe(GREEN, [[0.88, y + 4.45], [0.72, y + 4.62], [0.86, y + 4.85], [0.98, y + 5.15], [0.94, y + 5.5], [0.7, y + 5.85], [0.36, y + 6.1], [0.17, y + 6.35], [0.1, y + 6.7], [0.05, y + 7.1]], 0, 0, 12); q.ball('#b8954a', [0, y + 7.2, 0], [0.2, 0.2, 0.2], 9); });
