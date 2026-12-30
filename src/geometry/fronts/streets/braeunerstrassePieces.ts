@@ -2,11 +2,11 @@ import type { Pt2 } from '../../../types';
 import { Part, type Mat, type Win } from '../../heroes/iconicKit';
 import { crownedShield } from '../../heroes/edgeKit';
 import { reclining, statue } from '../../heroes/eastKit';
-import { caryatid, frame as panel, scroll, scrollwork, shell } from '../../heroes/palaceKit';
+import { frame as panel, scroll, scrollwork, shell } from '../../heroes/palaceKit';
 import { festoon, leaf, mask, rosette } from '../../heroes/ringOrnament';
 import { blocks } from '../../landmarks/palais-ephrussi/kit';
 import { each, from, ground, letters, type Hole } from './herrengassePieces';
-import { both, bowOf, drops, evenly, gabled, guard, hung, ledge, number, order, pipe, rings, rocaille, shelf, shutters, wave } from './suedwestKit';
+import { both, bowOf, drops, evenly, gabled, giant, guard, hung, ledge, number, order, pipe, rings, rocaille, shelf, shutters, wave } from './suedwestKit';
 
 /** What only the houses in the Bräunerstraße and the Habsburgergasse have. Each stands on the plane z = 0 of its front, metres from its left end. */
 
@@ -32,7 +32,7 @@ const nestroy = from((q) => {
   for (const s of both) { hung(q, m, C + s * 2.08, 4.35, 5.5, 0.85, 0.36, 0.9); q.detail(0.1, () => shell(q, m, C + s * 2.08, 4.7, 0.7, 0.2)); guard(q, C + s * 1.72, 0.22); q.box(foot, C + s * 1.95 - 0.36, C + s * 1.95 + 0.36, -1, 1.0, 0, 0.1); }
   hung(q, m, C, 4.5, 5.5, 0.6, 0.38, 0.45);
   // carved lines on the two leaves of the gate
-  q.detail(0.08, () => { for (const s of both) { rocaille(q, wood, 0.4, 0, 0, 0, false); leaf(q, wood, [C + s * 0.72, 3.25], [C + s * 0.72, 2.75], 0.3, -0.24, 0.06, 0, true); leaf(q, wood, [C + s * 0.4, 3.1], [C + s * 0.7, 3.3], 0.2, -0.24, 0.05, 0.1, true); leaf(q, wood, [C + s * 1.05, 3.05], [C + s * 0.75, 3.3], 0.2, -0.24, 0.05, 0.1, true); rosette(q, wood, C + s * 0.72, 1.15, -0.24, 0.13); } });
+  q.detail(0.08, () => { for (const s of both) { leaf(q, wood, [C + s * 0.72, 3.25], [C + s * 0.72, 2.75], 0.3, -0.24, 0.06, 0, true); leaf(q, wood, [C + s * 0.4, 3.1], [C + s * 0.7, 3.3], 0.2, -0.24, 0.05, 0.1, true); leaf(q, wood, [C + s * 1.05, 3.05], [C + s * 0.75, 3.3], 0.2, -0.24, 0.05, 0.1, true); rosette(q, wood, C + s * 0.72, 1.15, -0.24, 0.13); } });
   number(q, C - 1.42, 4.55, '3', '#e6e3da', 0.05); q.detail(0.02, () => panel(q, '#a8323a', C - 1.6, C - 1.24, 4.42, 4.68, 0.08, 0.02, 0.004));
   q.box('#e9e7e1', C - 2.85, C - 2.35, 3.5, 4.2, 0.04, 0.09); q.detail(0.05, () => { for (const s of both) for (let k = 0; k < 3; k++) q.prism(k === 1 ? '#e9e6e0' : '#a8272c', ((o: Pt2[]) => (s > 0 ? o : o.reverse()))([[C - 2.6 + s * 0.04, 4.1], [C - 2.6 + s * (0.2 + (k + 1) * 0.16), 4.62 + k * 0.1], [C - 2.6 + s * (0.2 + k * 0.16), 4.55 + k * 0.1 + 0.16]]), 0.1 + k * 0.02, 0.12 + k * 0.02); });
   pipe(q, 28.9, 19);
@@ -162,7 +162,7 @@ const burgund = from((q) => {
   // low storey between courses, two niches with shells
   q.run([[0, 0], [L, 0]], [[0, 3.46], [0.1, 3.5], [0.14, 3.68], [0.2, 3.76], [0, 3.86]], stone);
   const N = [(X[0] + X[1]) / 2, (X[1] + X[2]) / 2 + 0.02], wins: Win[] = X.map((x) => ({ x, w: 1.22, lo: 4.8, hi: 7.3 }));
-  q.wall(low, 0, L, 3.5, 8.95, wins, 0, 0.3); for (const w of wins) { q.casement(w, -0.2, BUR.sash, 2, 0); panel(q, low, w.x - 0.82, w.x + 0.82, 4.8, 7.5, 0, 0.2, 0.06); ledge(q, m, 0.86, 0, 0); { const t = new Part(); ledge(t, m, 0.88, 4.8, 0.18); q.add(t, w.x, 0, 0); } }
+  q.wall(low, 0, L, 3.5, 8.95, wins, 0, 0.3); for (const w of wins) { q.casement(w, -0.2, BUR.sash, 2, 0); panel(q, low, w.x - 0.82, w.x + 0.82, 4.8, 7.5, 0, 0.2, 0.06); { const t = new Part(); ledge(t, m, 0.88, 4.8, 0.18); q.add(t, w.x, 0, 0); } }
   blocks(q, low, 0.01, L - 0.01, 3.9, 8.0, 0.68, 0, 0.03, { len: 99, wins: [...wins.map((w) => ({ ...w, w: 1.66, lo: 4.6, hi: 7.5 })), ...N.map((x) => ({ x, w: 0.92, lo: 4.6, hi: 7.4 }))] });
   for (const x of N) { q.box('#b8a18a', x - 0.34, x + 0.34, 4.9, 6.75, 0, 0.012); q.arc('#8f7a66', x, 6.75, 0, 0.36, 0, 0.012, 0, Math.PI, 12); q.arc(m, x, 6.75, 0.36, 0.46, 0, 0.1, 0, Math.PI, 14); for (const s of both) q.box(m, x + s * 0.44 - 0.08, x + s * 0.44 + 0.08, 6.62, 6.75, 0, 0.1); shell(q, m, x, 6.74, 0.02, 0.32); }
   // ledge in waves, over it four atlantes on pedestals
@@ -170,7 +170,7 @@ const burgund = from((q) => {
   { const t = new Part(); wave(t, m, L / 2, 7.95, 0.42, (u) => up(L / 2 + (u * L) / 2), 0.3, 48); q.add(t, L / 2, 0, 0); }
   for (const x of P) { scroll(q, m, x, 7.55, 7.98, 0, 0.36, 0.42); q.detail(0.1, () => leaf(q, m, [x, 7.65], [x, 7.25], 0.32, 0, 0.1, 0, true)); }
   { const t = new Part(); crownedShield(t, GOLD, 0, 0, 0, 0.75); q.detail(0.1, () => q.add(t, X[1], 7.55, 0.05)); }
-  for (const [i, x] of P.entries()) { q.box(m, x - 0.34, x + 0.34, 8.2, 9.0, 0, 0.42); panel(q, m, x - 0.24, x + 0.24, 8.35, 8.9, 0.42, 0.05, 0.02); q.box(wall, x - 0.36, x + 0.36, 9.0, 11.75, 0, 0.08); caryatid(q, stone, x, 9.0, 0.28, 2.45, 0, i % 2 ? 1 : -1); q.box(m, x - 0.36, x + 0.36, 11.45, 11.62, 0, 0.5); q.box(m, x - 0.42, x + 0.42, 11.62, 11.86, 0, 0.56); }
+  for (const [i, x] of P.entries()) { q.box(m, x - 0.34, x + 0.34, 8.2, 9.0, 0, 0.42); panel(q, m, x - 0.24, x + 0.24, 8.35, 8.9, 0.42, 0.05, 0.02); q.box(wall, x - 0.36, x + 0.36, 9.0, 11.75, 0, 0.08); giant(q, stone, x, 9.0, 0.24, 2.5, i % 2 ? 1 : -1); q.box(m, x - 0.36, x + 0.36, 11.45, 11.62, 0, 0.5); q.box(m, x - 0.42, x + 0.42, 11.62, 11.86, 0, 0.56); }
   // ledge over the first floor, bent up over each window
   const up2 = (x: number): number => X.reduce((a, c) => { const u = Math.abs(x - c) / 0.8; return a + (u > 1 ? 0 : 0.34 * (0.5 + 0.5 * Math.cos(Math.PI * u))); }, 0);
   { const t = new Part(); wave(t, m, L / 2, 11.86, 0.46, (u) => up2(L / 2 + (u * L) / 2), 0.3, 48); q.add(t, L / 2, 0, 0); }

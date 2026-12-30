@@ -1,5 +1,5 @@
 import type { Pt2 } from '../../../types';
-import type { Mat, Part } from '../../heroes/iconicKit';
+import { Part, type Mat } from '../../heroes/iconicKit';
 import { frame as panel, scroll, shell } from '../../heroes/palaceKit';
 import { leaf, rosette } from '../../heroes/ringOrnament';
 import type { FrontMember, FrontPlan } from '../plan';
@@ -86,3 +86,22 @@ export const guard = (q: Part, x: number, z = 0.2, m: Mat = '#8f8a80'): void => 
 export const pipe = (q: Part, x: number, y1: number, z = 0.1, m: Mat = 'metal#6b6d6a'): void => q.limb(m, [x, 0.1, z], [x, y1, z], 0.055, 0.055, 7);
 /** plate of a street number */
 export const number = (q: Part, x: number, y: number, s: string, m: Mat = '#26345c', z = 0): void => { q.box(m, x - 0.17, x + 0.17, y - 0.12, y + 0.12, z, z + 0.03); q.detail(0.03, () => q.text('#e9e8e2', s, x, y - 0.06, 0.13, z + 0.032, 0, 6.4, true)); };
+/** bent naked giant with a cloth round the hips who carries something on neck and arms; h: from the foot to the load, `arm`: the side of the hand that holds the head */
+export function giant(p: Part, m: Mat, x: number, y: number, z: number, h: number, arm: 1 | -1): void {
+  const q = new Part(), limb = (a: [number, number, number], b: [number, number, number], r: number, s: number): void => q.limb(m, [a[0] * arm, a[1], a[2]], [b[0] * arm, b[1], b[2]], r, s, 7), ball = (c: [number, number, number], r: [number, number, number]): void => q.ball(m, [c[0] * arm, c[1], c[2]], r, 9);
+  // legs, one of them bent; hips, belly, chest, shoulders
+  limb([0.07, 0.03, 0.02], [0.075, 0.25, 0.05], 0.034, 0.045); limb([0.075, 0.25, 0.05], [0.05, 0.47, 0.03], 0.046, 0.068); limb([-0.12, 0.03, -0.01], [-0.09, 0.26, 0.09], 0.033, 0.045); limb([-0.09, 0.26, 0.09], [-0.045, 0.47, 0.03], 0.046, 0.068);
+  ball([0.075, 0.02, 0.06], [0.035, 0.02, 0.07]); ball([-0.12, 0.02, 0.03], [0.035, 0.02, 0.07]);
+  ball([0, 0.5, 0.03], [0.11, 0.075, 0.085]); ball([0.005, 0.6, 0.04], [0.092, 0.085, 0.075]); ball([0.01, 0.72, 0.045], [0.125, 0.1, 0.088]); for (const s of both) { ball([s * 0.052 + 0.01, 0.735, 0.105], [0.05, 0.036, 0.03]); ball([s * 0.128, 0.79, 0.03], [0.05, 0.048, 0.05]); }
+  // arms: one bent up behind the head, the other across it; bowed head with hair and beard
+  limb([0.13, 0.79, 0.03], [0.215, 0.9, 0.06], 0.042, 0.035); limb([0.215, 0.9, 0.06], [0.08, 0.99, 0.04], 0.034, 0.024); limb([-0.13, 0.79, 0.03], [-0.2, 0.93, 0.05], 0.042, 0.035); limb([-0.2, 0.93, 0.05], [-0.06, 0.985, 0.06], 0.034, 0.024);
+  ball([0.025, 0.885, 0.085], [0.05, 0.062, 0.056]); ball([0.02, 0.91, 0.06], [0.062, 0.055, 0.062]); ball([0.032, 0.845, 0.12], [0.034, 0.04, 0.03]);
+  // cloth knotted at the hip, its end hangs down between the legs
+  for (let i = 0; i < 5; i++) limb([-0.1 + i * 0.012, 0.52 - i * 0.022, 0.07 + i * 0.008], [0.1, 0.55 - i * 0.03, 0.06], 0.022, 0.02);
+  for (let i = 0; i < 4; i++) limb([0.03 - i * 0.025, 0.47, 0.1], [0.01 - i * 0.035, 0.24 + i * 0.03, 0.085], 0.024, 0.012);
+  p.add(q, x, y, z, 0, h);
+}
+/** letters that stand below each other on both sides of a narrow banner: middle of the top one at y */
+export function upright(q: Part, m: Mat, s: string, x: number, z: number, y: number, size: number, step: number): void {
+  q.detail(size * 0.2, () => { for (const e of both) q.on([x + e * 0.03, z + e * 0.5], [x + e * 0.03, z - e * 0.5], (t) => { for (const [i, c] of [...s].entries()) t.text(m, c, 0.5, y - i * step - size / 2, size, 0, 0, 6.4, true); }); });
+}
