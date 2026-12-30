@@ -2,7 +2,7 @@ import type { FrontMember, FrontPlan, FrontRow, Pieces } from '../plan';
 import { blackletter } from './blackletter';
 import type { Part } from '../../heroes/iconicKit';
 import { basket, swing, tag, volutes } from './hoodKit';
-import { all, curl, type Draw, ground, IRON, lantern } from './laneKit';
+import { all, curl, type Draw, ground, IRON } from './laneKit';
 import { NONE, place } from './lineKit';
 import { nameplate } from './nameplate';
 import * as two from './drahtgasseTwo';
@@ -45,7 +45,8 @@ pieces.dgFront3 = all(ground(11.43, 4.85, [
   for (let k = 0; k < 31; k++) p.box(k % 2 ? T3 : '#cabd9f', k % 2 ? 10.88 : 10.78, 11.43, 5.95 + k * 0.42, 6.33 + k * 0.42, 0, 0.06);
 });
 pieces.dgCorner3 = all(ground(4.88, 4.85, [{ x: 2.5, w: 1.2, lo: 0.85, hi: 3.7, is: 'shop', kind: 'home', m: '#c9c6ba', trim: 0.26, tm: S3, td: 0.06 }], { wall: S3, ...LOW3 }), (p, at) => {
-  lantern(5.55, 0.85, 0.85)(p, { ...at, x0: 0.75 }); p.box(IRON, 0.68, 0.82, 4.2, 4.75, 0, 0.09); nameplate('Drahtgasse', 1.05, 5.75)(p, { ...at, x0: 0.72 });
+  // the lantern hangs here already, from the city's list of lamps
+  nameplate('Drahtgasse', 1.05, 5.75)(p, { ...at, x0: 0.72 });
   hoods3(p, C3.xs[0]); p.box('#c9a21d', 0.15, 0.75, 1.0, 1.75, 0, 0.32); p.box('#b8921a', 0.12, 0.78, 1.75, 1.85, 0, 0.35, true);
 });
 pieces.dgEast3 = all(ground(15.25, 4.85, [

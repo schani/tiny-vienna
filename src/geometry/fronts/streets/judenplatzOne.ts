@@ -2,7 +2,7 @@ import type { FrontPlan, FrontRow, Pieces } from '../plan';
 import type { Part } from '../../heroes/iconicKit';
 import { nameplate } from './nameplate';
 import { peak, swing, tag } from './hoodKit';
-import { all, curl, type Draw, ground, type Hole, IRON, lantern, sprig } from './laneKit';
+import { all, curl, type Draw, ground, type Hole, IRON, sprig } from './laneKit';
 import { NONE, from, place } from './lineKit';
 
 export const pieces: Pieces = {};
@@ -29,7 +29,7 @@ const oval = (y: number, r: number, out: number): Draw => (p, { x0: x }) => {
 const band = (long: number, name: number): Draw => (p) => { p.box(B1, 0, long, 4.28, 5.3, 0, 0.05); p.box('#a39b6c', 0, long, 4.0, 4.16, 0, 0.1, true); p.box(CAP, 0, long, 4.16, 4.2, 0, 0.2); p.box(OCHRE, 0, long, 4.08, 4.16, 0, 0.18, true); p.box(BOARD, name - 1.95, name + 1.95, 4.45, 5.1, 0.05, 0.12); p.text('sash#d9dad4', 'BIERADIES', name, 4.55, 0.45, 0.12, 0.03, 6.6, true); };
 const arch1 = (x: number, door: boolean, w = 1.25): Hole => ({ x, w, lo: door ? undefined : 0.8, hi: 3.35, arch: true, is: 'shop', kind: 'restaurant', enter: door, m: 'sash#24402f', trim: 0.17, tm: OCHRE, td: 0.03, deep: 0.38 });
 const LOW1 = { wall: B1, foot: 0.6, footM: '#a59c86', footD: 0.03 };
-pieces.joJordan = all(ground(26.68, 5.4, X.map((x, k) => arch1(x, [1, 6, 9].includes(k), 1.15)), { ...LOW1, wall: W1 }), band(26.68, 23.6), (p, at) => { X.forEach((x, k) => axis(p, x, k > 8)); lantern(3.75, 0.7, 0.7)(p, { ...at, x0: 21.4 }); oval(4.35, 0.55, 0.85)(p, { ...at, x0: 24.6 }); oval(4.3, 0.42, 0.8)(p, { ...at, x0: 19.4 }); nameplate('Jordangasse', 1.0, 4.6)(p, { ...at, x0: 26.05 }); });
+pieces.joJordan = all(ground(26.68, 5.4, X.map((x, k) => arch1(x, [1, 6, 9].includes(k), 1.15)), { ...LOW1, wall: W1 }), band(26.68, 23.6), (p, at) => { X.forEach((x, k) => axis(p, x, k > 8)); oval(4.35, 0.55, 0.85)(p, { ...at, x0: 24.6 }); oval(4.3, 0.42, 0.8)(p, { ...at, x0: 19.4 }); nameplate('Jordangasse', 1.0, 4.6)(p, { ...at, x0: 26.05 }); });
 /** green blackboard with the brewer's badge */
 const menu = (x: number, w: number): Draw => (p) => { p.box(BOARD, x - w / 2, x + w / 2, 1.05, 2.45, 0, 0.05); p.box('sash#b03a2c', x - 0.13, x + 0.13, 2.22, 2.38, 0.05, 0.07); p.detail(0.02, () => { for (let k = 0; k < 11; k++) p.box('sash#a9b3a4', x - w * 0.4, x + w * (0.1 + 0.28 * ((k * 0.618) % 1)), 2.05 - k * 0.085, 2.075 - k * 0.085, 0.05, 0.052); }); p.limb(IRON, [x, 2.6, 0], [x, 2.6, 0.1], 0.03, 0.03, 5); };
 pieces.joFront = all(ground(9.67, 5.4, F.xs.map((x, k) => arch1(x, k === 0)), LOW1), band(9.67, 6.85), menu(0.85, 1.15), menu(4.0, 0.85), menu(6.7, 0.7), menu(9.2, 0.75), (p, at) => {

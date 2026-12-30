@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import type { BuildingRecord, CityData } from '../types';
+import type { BuildingRecord, CityData, Pt2 } from '../types';
 import { contextId } from './context';
 import type { RoadsDetail } from './streets';
-import { ringArea, RoofMaterial, roofKeys, type Roofs } from './roofModel';
+import { type OutlineEdge, ringArea, RoofMaterial, roofKeys, type Roofs } from './roofModel';
 import { isStand, STAND_HEIGHT } from './stands';
 
 /** What photographs show differently from the building records: read by the houses, the card and the highlight. */
@@ -94,8 +94,22 @@ const OPEN = new Set([...BEDS, 'w1008175560', contextId(72), contextId(382)]);
 export const isOpen = (b: { id: string }): boolean => OPEN.has(b.id);
 
 /** One level roof at the measured height, in place of the model's. Before the records take their heights from the model. */
+/** Eight walls have a slot under a metre wide right down between two high parts, through which one saw the sky: an error of the roof model. */
+function closeSlots(ring: Pt2[], outline: OutlineEdge[] | undefined): void {
+  outline?.forEach((edge, k) => {
+    const [p, q] = [ring[k], ring[(k + 1) % ring.length]];
+    if (!p || !q) return;
+    const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    edge.spans.forEach((s, j) => {
+      const [before, after] = [edge.spans[j - 1], edge.spans[j + 1]], top = Math.max(s.ya, s.yb) + 3;
+      if (before && after && (s.b - s.a) * long < 0.9 && before.yb > top && after.ya > top) [s.ya, s.yb] = [before.yb, after.ya];
+    });
+  });
+}
+
 export function levelRoofs(records: BuildingRecord[], roofs: Roofs | null): void {
   const keys = roofKeys(records);
+  records.forEach((b, i) => closeSlots(b.outer, roofs?.models.get(keys[i])?.outline[0]));
   records.forEach((b, i) => {
     const m = MEASURED[b.id];
     if (!m) return;
