@@ -100,7 +100,7 @@ const cavrianiHabsburg = from((q) => {
   // the right part of the ground floor keeps its courses
   blocks(q, '#cdb98d', P[2] + 0.4, L - 0.02, 0.6, 5.6, 0.62, 0, 0.05, { len: 1.3, wins: X.slice(6).map((x, i) => ({ x: i === 4 ? x - 0.1 : x, w: i < 2 ? 1.6 : 2.0, lo: 0.55, hi: 4.1 })) });
   // porch: two red columns, blocks of the entablature, balcony that bends forward
-  const red = '#7d3b40';
+  const red = '#6c5350';
   for (const s of both) {
     const x = C + s * 1.95; q.box(stone, x - 0.42, x + 0.42, -1, 0.5, 0, 1.0); q.lathe('#a19c94', [[0.42, 0.5], [0.42, 0.6], [0.36, 0.68], [0.38, 0.76], [0.3, 0.86]], x, 0.52, 16); q.lathe(red, [[0.29, 0.86], [0.3, 1.8], [0.25, 4.05]], x, 0.52, 16);
     q.lathe(stone, [[0.26, 4.05], [0.3, 4.1], [0.28, 4.2], [0.36, 4.5]], x, 0.52, 14); q.detail(0.1, () => { for (let i = 0; i < 6; i++) { const t = new Part(); leaf(t, stone, [0, 4.12], [0, 4.46], 0.2, 0.28, 0.08, 0, true); const a = (i / 6) * Math.PI * 2; q.add(t, x, 0, 0.52, a); } }); q.box(stone, x - 0.4, x + 0.4, 4.5, 4.62, 0.1, 0.94);
