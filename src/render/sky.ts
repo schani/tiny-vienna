@@ -88,7 +88,7 @@ const clear = (deg: number) => {
   return { sun: 125 * Math.exp(-0.26 / up), sky: 1.2 * (0.8 + 15.5 * Math.sqrt(up)) };
 };
 /** under a closed cover: the sky on open ground, in units of the picture, and how bright the cover is there on the whole */
-const COVERED = { rain: 2.8, snow: 2.9, fog: 2.7 };
+const COVERED = { rain: 3.4, snow: 3.5, fog: 3.2 };
 
 const luminance = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 /** what a blue sky sheds, less a quarter of its colour, which cameras balance away: paving in the shade has a Lab chroma of 1 to 4 on most photographs */
@@ -175,8 +175,9 @@ export function lookAt(deg: number, weather: { rain: number; snow: number; fog: 
     const late = THREE.MathUtils.lerp(0.6, 1, THREE.MathUtils.smoothstep(deg, -4, 12));
     out.skyPower = THREE.MathUtils.lerp(out.skyPower, (open / luminance(out.skyLight)) * late, grey * day);
     for (const c of [out.background, out.churchZenith, out.churchHorizon]) c.lerp(cloud, (0.9 - 0.3 * out.night) * grey);
-    // half again as bright overhead as in the middle, half as bright at its foot, as clouds are
-    const pale = cloud.clone().multiplyScalar(((open / Math.PI) * 0.82 * late) / luminance(cloud) / (0.1 + 0.9 * day)).lerp(cloud, out.night);
+    // Half again as bright overhead as in the middle, half as bright at its foot, as clouds are. Cameras hold such a sky back:
+    // on photographs walls and paving are nearer to it than they are to the eye
+    const pale = cloud.clone().multiplyScalar(((open / Math.PI) * 0.67 * late) / luminance(cloud) / (0.1 + 0.9 * day)).lerp(cloud, out.night);
     out.zenith.lerp(zenithHue.copy(pale).multiplyScalar(1 + 0.35 * day), (0.9 - 0.3 * out.night) * grey);
     out.horizon.lerp(horizonHue.copy(pale).multiplyScalar(1 - 0.2 * day), (0.9 - 0.3 * out.night) * grey);
     out.gain.lerp(new THREE.Color('#ffffff'), grey);

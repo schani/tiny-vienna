@@ -65,7 +65,7 @@ export interface Zone {
 }
 
 /** The round itself, storey by storey. */
-export function addRound(b: Bend, zone: Zone, building: number): void {
+export function addRound(b: Bend, zone: Zone, building: number, tongue = false): void {
   const { mb, sheet, y0, vScale, u, col } = zone;
   const y1 = zone.y1;
   if (y1 - y0 < 0.1) return;
@@ -115,6 +115,12 @@ export function addRound(b: Bend, zone: Zone, building: number): void {
         const q: Array<[number, number]> = s > 0 ? [[0, ya], [0, yb], [ob, yb], [0, ya], [ob, yb], [oa, ya]] : [[0, ya], [ob, yb], [0, yb], [0, ya], [oa, ya], [ob, yb]];
         for (const [o, y] of q) put(d, o, y, ...f);
       }
+  }
+  // a tongue behind each wall: where one ends a finger's breadth early, beside a shop window, one would see through the joint
+  if (tongue) for (const [t, s] of [[0, 1], [1, -1]]) {
+    const d = around(b, t), [x, z] = [b.c[0] + d[0] * (b.r - 0.015), b.c[1] + d[1] * (b.r - 0.015)];
+    const far: Pt2 = [x + d[1] * s * 0.06, z - d[0] * s * 0.06], [p, q]: Pt2[] = s > 0 ? [far, [x, z]] : [[x, z], far];
+    for (const [w, y] of [[p, y0], [p, y1], [q, y1], [p, y0], [q, y1], [q, y0]] as Array<[Pt2, number]>) mb.add(w[0], y, w[1], d[0], 0, d[1], uAt, v(y), col.r, col.g, col.b, building + 1);
   }
   mb.frame = null;
 }
