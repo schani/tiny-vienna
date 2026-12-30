@@ -28,7 +28,7 @@ const LA = 22.02, LB = 3.93, LC = 27.47, XA = [1.8, 4.55, 7.3, 10.05, 12.8, 15.5
 const cloth = (q: Part, x: number, y: number): void => { for (const s of [0, 1]) { const v = x + (s ? 0.06 : -0.06); q.on(s ? [v, 1.2] : [v, 0.1], s ? [v, 0.1] : [v, 1.2], (p, l) => fir(p, l / 2, y, 0.48, 0)); } q.box('metal#6a6c6e', x - 0.02, x + 0.02, y + 0.3, y + 0.34, 0, 0.3); };
 const long = (edge: number, L: number, xs: number[], holes: Hole[], seed: number, more: (q: Part) => void): Side => ({ edges: [edge], L, x: xs, holes, draw: (q) => { frames(q, xs); crown(q, L); q.box(LEDGE, 0, L, 5.2, 5.5, 0, 0.16, true); q.box(LEDGE, 0, L, 5.36, 5.5, 0, 0.24, true); q.box(G, 0, L, 5.0, 5.2, 0, 0.03); veil(q, xs, V, seed); more(q); } });
 export const Bab9 = house({
-  key: 'bab9', house: 'context-1345', photos: ['commons:Babenbergerstraße 7+9 Vienna.jpg', 'kartaview:2078338825'], top: TOP, foot: 5.25, wall: W, trim: W, rough: G, base: G, sashes: F, ground: { course: 0.58, len: 60, deep: 0.03, from: 0.35, to: 5.0, foot: [0.35, 0.05, '#a99c86'] },
+  key: 'bab9', house: 'context-1345', photos: ['commons:Babenbergerstraße 7,9, Vienna.jpg', 'kartaview:2078338825'], top: TOP, foot: 5.25, wall: W, trim: W, rough: G, base: G, sashes: F, ground: { course: 0.58, len: 60, deep: 0.03, from: 0.35, to: 5.0, foot: [0.35, 0.05, '#a99c86'] },
   sides: [
     long(0, LA, XA, [{ x: 1.75, w: 1.7, lo: -1, hi: 4.0, as: 'door', m: 'sash#6a3b2b', light: 'glass', ring: 0, deep: 0.4 }, glass(4.55, 1.2), glass(7.3, 1.75), glass(10.05, 1.75), glass(12.8, 1.75), glass(15.5, 1.75), glass(19.45, 1.85)], 4, (q) => {
       // portal in a plate of reddish granite
