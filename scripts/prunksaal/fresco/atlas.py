@@ -25,11 +25,16 @@ def arch(s):
     def f(u,v):
         q=np.pi*v; x=10.92-3.4*u; k=np.clip((x-8.0)/(10.92-8.0),0,1); a=AH+(6.1-AH)*k; b=AR+(5.75-AR)*k; return np.stack([s*x,VY+np.sin(q)*b,-np.cos(q)*a],-1)
     return f
-def lune(x): return lambda u,v: np.stack([np.full_like(u,x),VY+4.5*(1-v),(u*2-1)*5.7],-1)
+# the walls at the ends of a part, seen along the hall: 14.5 m wide, 5.843 m high; near its edge the vault comes forward to them
+def lune(x):
+    d={38.65:-.57,20.78:.57,19.42:-.57}[abs(x)]*np.sign(x)
+    def f(u,v):
+        y=VY+5.843*(1-v); z=(u*2-1)*7.25; e=np.hypot(z/7.15,(y-VY)/5.75); s=np.clip((e-.763)/.237,0,1); return np.stack([x+d*s,y,z],-1)
+    return f
 field('low',0,0,8192,1400,low); field('crown',0,1400,2400,1536,crown)
 field('war',2400,1400,2816,2048,vault(-1)); field('peace',5216,1400,2816,2048,vault(1))
 
-for n,x,px,py in [('l-38',-38.65,0,2936),('l+38',38.65,1200,2936),('l-19.5',-20.78,2400,3448),('l-19.3',-19.42,3600,3448),('l+19.3',19.42,4800,3448),('l+19.5',20.78,6000,3448)]: field(n,px,py,1200,480,lune(x))
+for i,(n,x) in enumerate([('l-38',-38.65),('l+38',38.65),('l-19.5',-20.78),('l-19.3',-19.42),('l+19.3',19.42),('l+19.5',20.78)]): field(n,i*1365,3448,1365,550,lune(x))
 def points(n,step=1):
     f=F[n]; u,v=np.meshgrid((np.arange(0,f['w'],step)+step/2)/f['w'],(np.arange(0,f['h'],step)+step/2)/f['h']); return f['f'](u,v)
 def normals(n,step=1):

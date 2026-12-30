@@ -16,7 +16,7 @@ export const END = 38.6;
 /** the vault: half width and rise over the crown of the cornice */
 export const VAULT = { a: 7.15, b: 5.75, y: 13.45 };
 /** Its section along a wing: at the arch to the oval, soon after it, before and at the wall over the columns, behind that wall, and at the end. It comes down steeply to the painted fields over the cornice: x, half width, rise. Three photographs whose cameras stand on the order of the columns ("2019 (11)", "ÖNB 4", "ÖNB 7") agree on it to 0.2 m. */
-export const SECTION: Array<[number, number, number]> = [[9.2, 6.5, 5.4], [9.9, 7.15, 5.75], [18.85, 7.15, 5.75], [19.42, 5.5, 4.35], [20.78, 5.5, 4.35], [21.35, 7.15, 5.75], [38.08, 7.15, 5.75], [38.65, 5.5, 4.35]];
+export const SECTION: Array<[number, number, number]> = [[9.3, 5.85, 4.85], [10.75, 5.85, 4.85], [10.95, 7.15, 5.75], [18.85, 7.15, 5.75], [19.42, 5.5, 4.35], [20.78, 5.5, 4.35], [21.35, 7.15, 5.75], [38.08, 7.15, 5.75], [38.65, 5.5, 4.35]];
 export const section = (x: number): V2 => { const S = SECTION; if (x <= S[0][0]) return [S[0][1], S[0][2]]; for (let i = 0; i + 1 < S.length; i++) if (x <= S[i + 1][0]) { const f = (x - S[i][0]) / (S[i + 1][0] - S[i][0]); return [S[i][1] + (S[i + 1][1] - S[i][1]) * f, S[i][2] + (S[i + 1][2] - S[i][2]) * f]; } return [S[7][1], S[7][2]]; };
 export const vault = (z: number, y = VAULT.y, a = VAULT.a, b = VAULT.b) => y + b * Math.sqrt(Math.max(0, 1 - (z / a) ** 2));
 /** front of the lower cases, of the upper ones, the wall behind, the outer wall */

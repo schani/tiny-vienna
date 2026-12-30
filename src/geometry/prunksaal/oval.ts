@@ -51,24 +51,25 @@ function scrollCase(k: HallKit, w: number, y0: number, y1: number, head: number,
   k.at(0, 0, -0.05, 0, () => cavity(k, W, y0 + 0.05, head + 0.02, 0.42));
   const drop = head - 0.66, sum = rows.reduce((s, h) => s + h + 0.028, 0), f = (drop + 0.08 - y0 - 0.08) / sum;
   shelves(k, -W / 2, W / 2, y0 + 0.08, rows.map((h) => (h + 0.028) * f - 0.028), -0.055, 0.34, () => 99, true, books);
-  k.at(0, drop, -0.03, 0, () => lambrequin(k, 0, W / 2 - 0.02, (x) => arch(x) - drop));
+  const big = y0 > 3 ? 1.6 : 1; // up there everything is carved larger
+  k.at(0, drop, -0.03, 0, () => lambrequin(k, 0, (W / 2 - 0.02) / big, (x) => (arch(x * big) - drop) / big), [big, big, 1.3]);
   for (const s of [-1, 1]) k.at(s * (W / 2), head, 0.03, 0, () => corner(k, 0.42), [s, 1, 1]);
-  k.at(0, head - 0.2, 0.035, 0, () => cartouche(k, text, 0.74, 0.40, 0.9));
+  k.at(0, head - (big > 1 ? 0.06 : 0.2), 0.035, 0, () => cartouche(k, text, big > 1 ? 1.0 : 0.74, big > 1 ? 0.54 : 0.40, 0.9));
 }
 /** wide case with a flat head: dark board with a gilt edge, plates between garlands above it */
 function wideCase(k: HallKit, w: number, y0: number, y1: number, head: number, texts: string[], rows: number[], fringe: boolean) {
   const stile = 0.15, W = w - stile * 2, o: V2[] = [[W / 2, y0 + 0.08], [W / 2, head], [-W / 2, head], [-W / 2, y0 + 0.08]];
   facing(k, [[-w / 2, y0], [w / 2, y0], [w / 2, y1], [-w / 2, y1]], o, 0.05);
   k.at(0, 0, -0.05, 0, () => cavity(k, W, y0 + 0.05, head + 0.02, 0.42));
-  const drop = fringe ? head - 0.2 : head, sum = rows.reduce((s, h) => s + h + 0.028, 0), f = (drop - y0 - 0.08) / sum;
+  const drop = fringe ? head - 0.32 : head, sum = rows.reduce((s, h) => s + h + 0.028, 0), f = (drop - y0 - 0.08) / sum;
   for (const s of [-1, 1]) shelves(k, s < 0 ? -W / 2 : 0.025, s < 0 ? -0.025 : W / 2, y0 + 0.08, rows.map((h) => (h + 0.028) * f - 0.028), -0.055, 0.34, () => 99, true);
   k.box(WALNUT, -0.03, 0.03, y0 + 0.08, head, -0.4, -0.03);
-  if (fringe) k.at(0, drop, -0.03, 0, () => lambrequin(k, 0, W / 2 - 0.01, () => 0.2));
+  if (fringe) k.at(0, drop, -0.03, 0, () => lambrequin(k, 0, (W / 2 - 0.01) / 1.6, () => 0.21), [1.6, 1.6, 1.3]);
   const m = (head + y1) / 2, n = texts.length, cell = W / n;
   texts.forEach((t, i) => k.at((i - (n - 1) / 2) * cell, m, 0.02, 0, () => {
-    cartouche(k, t, n > 1 ? 0.6 : 0.8, n > 1 ? 0.34 : 0.42, 0);
-    const a = n > 1 ? 0.42 : 0.55, b = cell / 2 - 0.06;
-    for (const s of [-1, 1]) garland(k, swing([[s * a, 0.02, 0.02], [s * (a * 0.55 + b * 0.45), -0.07, 0.035], [s * (b - 0.06), 0.12, 0.02], [s * b, 0.02, 0.02], [s * b, -0.2, 0.02]], 8), 0.05);
+    cartouche(k, t, n > 1 ? 0.92 : 0.8, n > 1 ? 0.52 : 0.42, 0);
+    const a = n > 1 ? 0.62 : 0.55, b = cell / 2 - 0.06;
+    for (const s of [-1, 1]) garland(k, swing([[s * a, 0.02, 0.02], [s * (a * 0.55 + b * 0.45), -0.07, 0.035], [s * (b - 0.06), 0.12, 0.02], [s * b, 0.02, 0.02], [s * b, -0.2, 0.02]], 8), n > 1 ? 0.1 : 0.06);
   }));
 }
 /** cornice of the walnut cases, projecting from its path */
@@ -89,9 +90,9 @@ function cases(k: HallKit, no: OvalNumbers) {
     k.mould(WALNUT, [[low[0], 0], [low[3] + 0.02, 0]], [[0, 0], [0.11, 0], [0.11, 0.1], [0.095, 0.13], [0.07, 0.15], [0.07, 0.40], [0.085, 0.42], [0.1, 0.45], [0.1, 0.475], [0.05, 0.5], [0, 0.56]]);
     // above
     const f = GALLERY.floor;
-    k.one('high case', () => put(cut[0], cut[1] - half, (w) => scrollCase(k, w, f + 0.12, y1, 12.5, no.high[0], HIGH)));
-    k.one('high case', () => put(cut[1] + half, cut[2] - half, (w) => wideCase(k, w, f + 0.12, y1, 12.12, [no.high[1], no.high[2]], HIGH, true)));
-    k.one('high case', () => put(cut[2] + half, cut[3], (w) => scrollCase(k, w, f + 0.12, y1, 12.5, no.high[3], HIGH)));
+    k.one('high case', () => put(cut[0], cut[1] - half, (w) => scrollCase(k, w, f + 0.12, y1, 12.2, no.high[0], HIGH)));
+    k.one('high case', () => put(cut[1] + half, cut[2] - half, (w) => wideCase(k, w, f + 0.12, y1, 11.86, [no.high[1], no.high[2]], HIGH, true)));
+    k.one('high case', () => put(cut[2] + half, cut[3], (w) => scrollCase(k, w, f + 0.12, y1, 12.2, no.high[3], HIGH)));
     k.box(WALNUT_DARK, cut[0], cut[3], f, f + 0.13, -0.1, 0.03);
     k.box(WALNUT, cut[0] - 0.03, cut[0] + 0.005, f, y1, -0.6, 0.02); k.box(WALNUT, cut[3] - 0.005, cut[3] + 0.03, f, y1, -0.5, 0.02);
     for (const x of [cut[1], cut[2]]) { k.box(WALNUT, x - half, x + half, f + 0.1, y1, -0.05, 0.06); k.at(x, 0, 0.06, 0, () => { frame(k, half * 2 - 0.12, f + 0.3, y1 - 0.1, WALNUT_LIGHT, 0.016); k.at(0, y1, 0, 0, () => console(k)); }); }
@@ -197,10 +198,10 @@ function block(k: HallKit) {
 }
 /** what is between the painted wall of the oval and the wing's vault, drawn from side to side */
 export function arch(k: HallKit, t: Tint = 'fresco:#ffffff') {
-  const N = 72, [A1, B1] = section(9.9);
-  k.net(t, 3, N, (i, j) => {
-    const f = i / 3, e = (j / N) * Math.PI, A = ARCH.half + (A1 - ARCH.half) * f, B = ARCH.rise + (B1 - ARCH.rise) * f, z = -Math.cos(e) * A, y = ORDER.crown + Math.sin(e) * B, x = onDome(Math.asin(Math.min(1, Math.abs(z) / OVAL.b)) / DEG, y)[0];
-    return [x + (9.9 - x) * f, y, z];
+  const N = 72, [A1, B1] = section(9.3);
+  k.net(t, 5, N, (i, j) => {
+    const f = i / 5, e = (j / N) * Math.PI, A = ARCH.half + (A1 - ARCH.half) * f, B = ARCH.rise + (B1 - ARCH.rise) * f, z = -Math.cos(e) * A, y = ORDER.crown + Math.sin(e) * B, x = onDome(Math.asin(Math.min(1, Math.abs(z) / OVAL.b)) / DEG, y)[0];
+    return [x + (9.3 - x) * f, y, z];
   });
 }
 /** painted wall and dome of a quarter, with holes for its windows and their splayed reveals */
@@ -228,10 +229,10 @@ export function dome(k: HallKit, t: Tint = 'fresco:#ffffff') {
     const R = 5;
     edge.forEach((p, i) => { const q = edge[(i + 1) % edge.length]; if (Number.isNaN(p[0]) || Number.isNaN(q[0])) return; const [a, b] = [rim(p), rim(q)], mix = (u: V2, v: V2, f: number): V2 => [u[0] + (v[0] - u[0]) * f, u[1] + (v[1] - u[1]) * f]; for (let r = 0; r < R; r++) quad(mix(a, p, r / R), mix(b, q, r / R), mix(b, q, (r + 1) / R), mix(a, p, (r + 1) / R)); });
     // reveal: outward to the window in the drum
-    const [cx, cz] = onOval(eye.at), l = Math.hypot(cx / OVAL.a ** 2, cz / OVAL.b ** 2), [nx, nz] = [cx / OVAL.a ** 2 / l, cz / OVAL.b ** 2 / l], from = Math.PI * (w === 0 ? -0.5 : w === 2 ? 0.5 : 0), to = from + Math.PI * (w === 1 ? 2 : 1), mid = onDome(eye.at, eye.y), out = 1.7, W = w === 1 ? 1.36 : 1.45, H = 1.46;
-    const far = (a: number): V3 => { const s = Math.cos(a) * W; return [mid[0] + nx * out - nz * s * -1 * (w === 2 ? 1 : 1) * -1, eye.y + 0.4 + Math.sin(a) * H, mid[2] + nz * out + nx * s * (w === 2 ? 1 : 1)]; };
+    const [cx, cz] = onOval(eye.at), l = Math.hypot(cx / OVAL.a ** 2, cz / OVAL.b ** 2), [nx, nz] = [cx / OVAL.a ** 2 / l, cz / OVAL.b ** 2 / l], from = Math.PI * (w === 0 ? -0.5 : w === 2 ? 0.5 : 0), to = from + Math.PI * (w === 1 ? 2 : 1), mid = onDome(eye.at, eye.y), out = 1.0, W = w === 1 ? 1.42 : 1.5, H = 1.52;
+    const far = (a: number): V3 => { const s = Math.cos(a) * W; return [mid[0] + nx * out - nz * s * -1 * (w === 2 ? 1 : 1) * -1, eye.y + 0.22 + Math.sin(a) * H, mid[2] + nz * out + nx * s * (w === 2 ? 1 : 1)]; };
     k.net('plaster:#a3acb3', w === 1 ? 48 : 24, 8, (i, j) => { const a = from + ((to - from) * i) / (w === 1 ? 48 : 24), p = onDome(eye.at + Math.cos(a) * eye.w, eye.y + Math.sin(a) * eye.h), q = far(a), f = j / 8, g = Math.sin(f * Math.PI) * 0.12; return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f + g * Math.sin(a), p[2] + (q[2] - p[2]) * f]; }, false);
-    const o = Array.from({ length: 25 }, (_, i) => far(from + ((to - from) * i) / 24)), m = far(Math.PI / 2 * 0), c0: V3 = [mid[0] + nx * out, eye.y + 0.4, mid[2] + nz * out]; void m;
+    const o = Array.from({ length: 25 }, (_, i) => far(from + ((to - from) * i) / 24)), m = far(Math.PI / 2 * 0), c0: V3 = [mid[0] + nx * out, eye.y + 0.22, mid[2] + nz * out]; void m;
     for (let i = 0; i < 24; i++) k.tri('glass:#f3f1ea', c0, o[i + 1], o[i], 1);
     // iron bars and a gallery's rail with leaves before the glass
     const cell = (s: number, v: number, o2 = 0.1): V3 => [c0[0] - nx * o2 - nz * s, c0[1] + v, c0[2] - nz * o2 + nx * s];

@@ -104,7 +104,7 @@ vec2 painted( int part, vec3 p ) {
   }
   if ( part == 1 ) return vec2( ( p.z / 10.95 + 1.0 ) * 1200.0, 1400.0 + ( p.x / 6.75 + 1.0 ) * 768.0 );
   // the band of coffers in the arch to the oval is painted like the next but one
-  if ( part == 2 ) return vec2( ( p.x < 0.0 ? 2400.0 : 5216.0 ) + clamp( ( ( abs( p.x ) < 10.53 ? mix( 13.40, 15.97, clamp( ( abs( p.x ) - 7.75 ) / 2.78, 0.0, 1.0 ) ) : abs( p.x ) ) - 9.2 ) / 29.45, 0.002, 0.998 ) * 2816.0, 1400.0 + clamp( atan( ( p.y - 13.45 ) / 5.75, - p.z / 7.15 ) / 3.14159265, 0.002, 0.998 ) * 2048.0 );
+  if ( part == 2 ) return vec2( ( p.x < 0.0 ? 2400.0 : 5216.0 ) + clamp( ( ( abs( p.x ) < 10.8 ? mix( 13.40, 15.97, clamp( ( abs( p.x ) - 9.3 ) / 1.45, 0.0, 1.0 ) ) : abs( p.x ) ) - 9.2 ) / 29.45, 0.002, 0.998 ) * 2816.0, 1400.0 + clamp( atan( ( p.y - 13.45 ) / 5.75, - p.z / 7.15 ) / 3.14159265, 0.002, 0.998 ) * 2048.0 );
   if ( part == 4 ) return vec2( 256.0 - p.z / 1.075 * 252.8, 3192.0 - ( p.y - 9.15 ) / 1.075 * 252.8 );
   float x = abs( p.x );
   if ( part == 5 ) {
@@ -116,10 +116,17 @@ vec2 painted( int part, vec3 p ) {
   float k = p.x < 0.0 ? ( x > 30.0 ? 0.0 : x > 20.1 ? 2.0 : 3.0 ) : x > 30.0 ? 1.0 : x > 20.1 ? 5.0 : 4.0;
   return vec2( ( k + clamp( ( p.z / 7.25 + 1.0 ) * 0.5, 0.003, 0.997 ) ) * 1365.0, 3448.0 + clamp( 1.0 - ( p.y - 13.45 ) / 5.843, 0.004, 0.996 ) * 550.0 );
 }
+/** a place on the slanted face of the arch as one sees it from the middle of the oval against the wall round it, where the picture has it */
+vec3 thrown( vec3 p ) {
+  vec3 d = p - vec3( 0.0, 2.0, 0.0 ), q = p;
+  for ( int i = 0; i < 3; i ++ ) q = vec3( 0.0, 2.0, 0.0 ) + d * ( ( 8.75 * sqrt( max( 0.1, 1.0 - q.z * q.z / 201.6 ) ) + 0.8 ) / max( 1.0, abs( d.x ) ) );
+  return q;
+}
 /** the picture there; dx, dy: how the place moves from pixel to pixel */
 vec3 vaults( vec3 p, vec3 n, vec3 dx, vec3 dy ) {
   float x = abs( p.x );
-  int part = x > 9.2 || ( x > 7.4 && abs( p.z ) < 6.6 && p.y < 19.0 && n.y < - 0.25 ) ? 2 : p.y > 24.6 ? 1 : 0;
+  int part = x > 9.29 ? 2 : p.y > 24.6 ? 1 : 0;
+  if ( part == 0 && x > 7.0 && length( vec2( p.z / 6.5, ( p.y - 13.45 ) / 5.4 ) ) < 0.997 ) { vec3 q = thrown( p ); dx = thrown( p + dx ) - q; dy = thrown( p + dy ) - q; p = q; }
   if ( x > 38.9 && p.y < 13.0 ) part = 4;
   else if ( part == 2 && abs( p.z ) > 5.4 ) {
     vec2 q = vec2( x - ( x > 23.0 ? 29.7 : 17.3 ), max( 0.0, p.y - 14.9 ) );
@@ -130,7 +137,7 @@ vec3 vaults( vec3 p, vec3 n, vec3 dx, vec3 dy ) {
   if ( part == 0 ) { u.x -= 8192.0 * floor( u.x / 8192.0 + 0.5 ); v.x -= 8192.0 * floor( v.x / 8192.0 + 0.5 ); }
   if ( part == 5 ) { u.x -= 1600.5 * floor( u.x / 1600.5 + 0.5 ); v.x -= 1600.5 * floor( v.x / 1600.5 + 0.5 ); }
   const vec2 size = vec2( ${PAINT.w}.0, ${PAINT.h}.0 );
-  return textureGrad( uPaint, at / size, u / size, v / size ).rgb * ( part == 2 && x < 10.53 ? vec3( 0.66, 0.64, 0.57 ) : vec3( 1.0 ) );
+  return textureGrad( uPaint, at / size, u / size, v / size ).rgb;
 }
 `;
 

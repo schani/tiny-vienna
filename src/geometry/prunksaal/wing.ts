@@ -308,7 +308,7 @@ export function ceiling(k: HallKit, t: Tint = 'fresco:#ffffff') {
   const { a, b, y } = VAULT, N = 64;
   const strip = (x0: number, x1: number, n: number) => k.net(t, n, N, (i, j) => { const x = x0 + ((x1 - x0) * i) / n, [A, B] = section(x), e = (j / N) * Math.PI; return [x, y + Math.sin(e) * B, -Math.cos(e) * A]; }, false);
   const S = section(19.42), w = NICHES[1], r = w.half, yw = 14.9;
-  strip(9.9, 18.85, 14); strip(18.85, 19.42, 3); strip(20.78, 21.35, 3); strip(21.35, w.x - r - 0.3, 12); strip(w.x + r + 0.3, 38.08, 12); strip(38.08, END + 0.05, 3);
+  strip(9.3, 10.75, 4); strip(10.75, 10.95, 2); strip(10.95, 18.85, 13); strip(18.85, 19.42, 3); strip(20.78, 21.35, 3); strip(21.35, w.x - r - 0.3, 12); strip(w.x + r + 0.3, 38.08, 12); strip(38.08, END + 0.05, 3);
   // over the tall windows the vault opens; where the small vault meets it, both have the same height
   const z0 = (x: number) => { const h = yw + Math.sqrt(Math.max(0, r * r - (x - w.x) ** 2)); return a * Math.sqrt(Math.max(0, 1 - ((h - y) / b) ** 2)); };
   const x0 = w.x - r - 0.3, x1 = w.x + r + 0.3, n = 28;

@@ -54,14 +54,18 @@ cr,cm=get('crown'); cr=rest(cr,cm)
 put('low',tone(lo,1.28,.93)); put('crown',tone(cr,1.28,.93))
 # --- fields over the cornice
 def aff(a,src,dst): h,w=a.shape[:2]; M=cv2.getAffineTransform(np.float32(src),np.float32(dst)); return cv2.warpAffine(a,M,(w,h),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
-q=1200/890; T=[[600,20],[24,478],[1176,478]]
-for n in ('l-19.3','l+19.3','l-19.5','l+19.5'):
-    a,m=get(n); a=rest(a,m)
-    if n=='l-19.5': a=aff(a,[[472*q,122*q],[52*q,338*q],[822*q,338*q]],T)
-    if n=='l+19.5': a=aff(a,[[447*q,72*q],[62*q,318*q],[830*q,318*q]],T)
-    g=np.percentile(a.mean(-1)[60:420,200:1000],60); a=a*(120/g); 
+# from the pixels of an older sheet, 890 wide for 11.4 m, to metres, to pixels of this
+Q=lambda x,y: [((x/890*2-1)*5.7/7.25+1)/2*1365,(1-((17.95-y/(480/(1200/890))*4.5)-13.45)/5.843)*550]
+M_=lambda z,y: [(z/7.25+1)/2*1365,(1-(y-13.45)/5.843)*550]
+T=[M_(0,17.76),M_(-5.47,13.47),M_(5.47,13.47)]
+for n in ('l-19.3','l+19.3','l-19.5','l+19.5','l-38','l+38'):
+    a,m=get(n); a=a.astype('f4')
+    if n[2:]=='38': a,m=fill(a,m,a[:, ::-1].copy(),m[:, ::-1].copy())
+    t={'l-19.5':[(472,122),(52,338),(822,338)],'l+19.5':[(447,72),(62,318),(830,318)]}.get(n)
+    if t: a=aff(a,[Q(*p) for p in t],T); m=(aff(np.dstack([m]*3),[Q(*p) for p in t],T)[...,0]>.99).astype('f4')
+    # the ring of coffers is the same left and right
+    a,m=fill(a,m,a[:, ::-1].copy(),m[:, ::-1].copy()); a=rest(a,m)
+    g=np.percentile(a.mean(-1)[150:530,300:1065],60); a=a*((105 if n[2:]=='38' else 120)/g)
     if n=='l-19.3': a=a*np.array([1.18,1.0,.95])
     put(n,a)
-for n in ('l-38','l+38'):
-    a,m=get(n); a,m=fill(a,m,a[:, ::-1].copy(),m[:, ::-1].copy()); a=rest(a,m); a=a*(105/np.percentile(a.mean(-1),60)); put(n,a)
-np.clip(A,0,255,out=A); A[atlas.H-600:]=np.where(A[atlas.H-600:].sum(-1,keepdims=True)>0,A[atlas.H-600:],90); cv2.imwrite(R0+'fres/atlas.png',A.astype('u1')); cv2.imwrite(R0+'tmp/v3.jpg',cv2.resize(A.astype('u1'),(2048,1024),interpolation=3))
+np.clip(A,0,255,out=A);  cv2.imwrite(R0+'fres/atlas.png',A.astype('u1')); cv2.imwrite(R0+'tmp/v3.jpg',cv2.resize(A.astype('u1'),(2048,1024),interpolation=3))
