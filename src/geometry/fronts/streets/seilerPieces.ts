@@ -85,7 +85,7 @@ export const S15 = house({
     },
     {
       edges: [0, 1], L: 29.3, x: X15b, holes: g15(X15b, [0, 1, 2, 3]), bays: shops([X15b[0], X15b[1], X15b[2], X15b[3]], { w: 1.85, hi: 3.9, lo: 0.5, kind: 'fashion', n: 1, m: 'metal#d6d3c9' }),
-      draw: (q) => { letters(q, '#26231f', 'PEEK & CO', 6.0, 4.35, 0.5, 0.08, 4.2, 0.06, false); rail(q, X15b[3] - 1.2, X15b[5] + 1.2, 9.6, 1.0, TAN15); for (const x of [X15b[3], X15b[4], X15b[5]]) for (const s of [-1, 1]) bracket(q, TAN15, x + s * 0.9, 8.6, 9.4, 0, 0.85, 0.32); },
+      draw: (q) => { rail(q, X15b[3] - 1.2, X15b[5] + 1.2, 9.6, 1.0, TAN15); for (const x of [X15b[3], X15b[4], X15b[5]]) for (const s of [-1, 1]) bracket(q, TAN15, x + s * 0.9, 8.6, 9.4, 0, 0.85, 0.32); },
     },
   ],
   rows: [
@@ -107,7 +107,7 @@ export const S24 = house({
     ...[16, 15, 14].map((e, i) => { const L = [2.25, 1.8, 1.8][i]; return { edges: [e], L, x: [L / 2], rows: Object.fromEntries([1, 2, 3, 4, 5].map((k) => [k, { w: L - 0.35, sash: [2, 2] as Both }])), bays: [{ x: L / 2, w: L - 0.4, hi: 3.4, lo: i === 1 ? 0 : 0.3, kind: 'fashion' as const, n: 1, doors: i === 1 ? [0] : [], m: 'metal#a5854f' as Mat }] }; }),
     {
       edges: [13], L: 19.1, x: X24, bays: [...shops([X24[0], X24[1]], { w: 2.4, hi: 3.4, lo: 0.3, kind: 'fashion', n: 2, m: 'metal#a5854f' }), ...shops([X24[3], X24[4]], { w: 2.4, hi: 3.4, lo: 0.3, kind: 'jewelry', n: 2, m: 'metal#a5854f' })], holes: [{ x: X24[2], w: 2.0, lo: -1, hi: 3.4, as: 'door', m: 'sash#33363a', light: 'glass', ring: 0.1 }],
-      draw: (q) => { letters(q, 'metal#b3904f', 'GUTMANN', X24[0] + 1.6, 3.95, 0.34, 0.04, 2.4, 0.04, false); const c = X24[2], o: Pt2[] = [[c - 5.6, 25.8], [c + 5.6, 25.8], [c + 5.6, 27.2], ...Array.from({ length: 13 }, (_, i): Pt2 => { const a = (i * Math.PI) / 12; return [c + Math.cos(a) * 4.6, 27.2 + Math.sin(a) * 2.4]; }), [c - 5.6, 27.2]]; q.prism(SNOW24, o, -0.6, 0.1); q.pane({ x: c, w: 5.6, lo: 23.75, hi: 25.45 }, 0.02, WIN24, 6, 2, 0.07); q.arc('sky#6f8191', c, 26.9, 0, 2.2, 0.1, 0.13, 0, Math.PI, 16); for (let k = 1; k < 6; k++) { const a = (k * Math.PI) / 6; q.limb(WIN24, [c, 26.9, 0.15], [c + Math.cos(a) * 2.2, 26.9 + Math.sin(a) * 2.2, 0.15], 0.035, 0.035, 4); } for (const s of [-1, 1]) q.box(SNOW24, c + s * 5.2 - 0.4, c + s * 5.2 + 0.4, 25.8, 28.2, -0.6, 0.2, true); },
+      draw: (q) => { for (const x of [X24[0], X24[1]]) letters(q, '#26282b', 'OUTLET', x, 2.85, 0.3, -0.13, 1.6, 0.004, false); const c = X24[2], o: Pt2[] = [[c - 5.6, 25.8], [c + 5.6, 25.8], [c + 5.6, 27.2], ...Array.from({ length: 13 }, (_, i): Pt2 => { const a = (i * Math.PI) / 12; return [c + Math.cos(a) * 4.6, 27.2 + Math.sin(a) * 2.4]; }), [c - 5.6, 27.2]]; q.prism(SNOW24, o, -0.6, 0.1); q.pane({ x: c, w: 5.6, lo: 23.75, hi: 25.45 }, 0.02, WIN24, 6, 2, 0.07); q.arc('sky#6f8191', c, 26.9, 0, 2.2, 0.1, 0.13, 0, Math.PI, 16); for (let k = 1; k < 6; k++) { const a = (k * Math.PI) / 6; q.limb(WIN24, [c, 26.9, 0.15], [c + Math.cos(a) * 2.2, 26.9 + Math.sin(a) * 2.2, 0.15], 0.035, 0.035, 4); } for (const s of [-1, 1]) q.box(SNOW24, c + s * 5.2 - 0.4, c + s * 5.2 + 0.4, 25.8, 28.2, -0.6, 0.2, true); },
     },
   ],
   rows: r24,

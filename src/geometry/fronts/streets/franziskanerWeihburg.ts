@@ -25,7 +25,7 @@ export const W5 = house({
       // wall paper with tendrils and roses
       const a = 3.6, b = L - 0.25; q.flat('#a7a79f', a, b, 3.05, 4.4, 0.015); q.detail(0.1, () => { const n = Math.round((b - a) / 0.62); for (let i = 0; i < n; i++) { const x = a + 0.3 + i * ((b - a - 0.3) / n), s = i % 2 ? 1 : -1; const p = Array.from({ length: 7 }, (_, k): Pt2 => { const t = (k * Math.PI) / 4; return [x + Math.cos(t) * (0.24 - k * 0.026), 4.12 + s * Math.sin(t) * (0.19 - k * 0.02)]; }); for (let k = 0; k < 6; k++) q.limb('#a48a58', [...p[k], 0.02], [...p[k + 1], 0.02], 0.022, 0.018, 3); for (let k = 0; k < 3; k++) q.ball(k ? '#6f7a62' : '#a26a62', [x + ((i * 7 + k * 5) % 9) * 0.05, 3.2 + ((i * 5 + k * 3) % 8) * 0.075, 0.02], [0.05, 0.05, 0.01], 5); } });
       corner(q, '#dad8d2', 0, 1, 4.7, 16.0, 0.8, 0.52, 0.04); corner(q, '#dad8d2', L, -1, 4.7, 16.0, 0.8, 0.52, 0.04); brackets(q, '#d8d6d0', X5, [5.35, 9.4, 13.15], 0.62);
-      q.on([11.85, 0.1], [11.85, 0.95], (p, l) => { p.box('#8fc0b8', 0, l, 3.4, 4.35, -0.02, 0.02, true); letters(p, '#26383a', 'pössl', l / 2, 3.9, 0.22, 0.022, 0.6, 0.003); });
+      q.on([11.85, 0.1], [11.85, 0.95], (p, l) => { p.box('#8fc0b8', 0, l, 3.4, 4.35, -0.02, 0.02, true); letters(p, '#26383a', 'gössl', l / 2, 3.9, 0.22, 0.022, 0.6, 0.003); });
       pipe(q, L - 0.12, 17.2, 'metal#a9aaa6');
     },
   }],

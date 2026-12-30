@@ -1,5 +1,6 @@
 import type { Pt2 } from '../../../types';
 import type { Mat, Part } from '../../heroes/iconicKit';
+import { sitting } from './stephansplatzFigures';
 import { mask } from '../../heroes/ringOrnament';
 import { corner } from './franziskanerPlatz';
 import { lantern, letters, type Hole } from './herrengassePieces';
@@ -51,7 +52,7 @@ export const B4 = house({
     draw: (q) => {
       for (const [x, w] of [[1.5, 1.4], [4.1, 1.4], [9.5, 1.75], [13.6, 1.95]] as Pt2[]) { hem(q, SAND4, { x, w, lo: 0, hi: 3.0 + (w > 1.5 ? 0.17 : 0), rise: w / 2 }, 0, 0.2, 0.06); for (const s of [-1, 1]) q.on(s < 0 ? [x - w / 2 - 0.72, 0.42] : [x + w / 2, 0.06], s < 0 ? [x - w / 2, 0.06] : [x + w / 2 + 0.72, 0.42], (p, l) => { p.box(BROWN, 0, l, 0.12, 2.9, -0.03, 0.03, true); p.detail(0.08, () => { for (const [a, b] of [[0.3, 1.0], [1.15, 1.9], [2.05, 2.75]]) p.box(BROWN, 0.1, l - 0.1, a, b, 0.03, 0.055); }); }); }
       const c = 6.7, o: Pt2[] = Array.from({ length: 13 }, (_, i) => { const t = -1 + i / 6; return [c + t * 1.25, 3.62 + (1 - t * t) * 0.62]; }); q.prism('#d3cbb8', [[c - 1.25, 3.6], [c + 1.25, 3.6], ...[...o].reverse()], 0, 0.08); for (let i = 0; i < 12; i++) q.limb(SAND4, [...o[i], 0.16], [...o[i + 1], 0.16], 0.1, 0.1, 6); ledge(q, SAND4, c - 1.35, c + 1.35, 0, [[0, 3.42], [0.16, 3.5], [0.24, 3.62], [0, 3.66]]);
-      hanging(q, 11.6, 3.95, 1.6, 0.5, '#8a5a2c', '#e6d6ac', ['zum Rauchfang']); pipe(q, 16.1, 17.3, 'metal#8d9294'); corner(q, SAND4, 16.2, -1, 4.8, 17.0, 0.02, 12);
+      hanging(q, 11.6, 3.95, 1.3, 0.5, '#a8772f', '#3a2c1c', ['FRANEK']); sitting(q, 'hygieia', 'metal#b8923f', 11.6, 2.6, 0.95, 0.46, Math.PI / 2); for (const s of [-1, 1]) q.limb(IRON, [11.6, 3.45, 0.95 + s * 0.1], [11.6, 3.7, 0.95 + s * 0.1], 0.008, 0.008, 3); pipe(q, 16.1, 17.3, 'metal#8d9294'); corner(q, SAND4, 16.2, -1, 4.8, 17.0, 0.02, 12);
     },
   }],
   rows: [
@@ -73,7 +74,7 @@ export const B6 = house({
       edges: [2], L: 18.5, x: X6b, holes: [{ x: 2.4, w: 2.5, lo: -1, hi: 3.0, as: 'door', m: FIR, rise: 0.4, ring: 0.16 }], bays: [{ x: 6.3, w: 1.35, hi: 2.85, kind: 'restaurant', n: 1, doors: [0], m: 'sash#3b2a20' }, { x: 9.1, w: 1.3, hi: 2.85, lo: 0.75, kind: 'restaurant', n: 1, m: 'sash#3b2a20' }, { x: 12.2, w: 1.35, hi: 2.85, kind: 'restaurant', n: 1, doors: [0], m: 'sash#3b2a20' }, { x: 15.6, w: 2.2, hi: 2.85, lo: 0.75, kind: 'restaurant', n: 2, m: 'sash#3b2a20' }],
       draw: (q) => {
         letters(q, '#4d4636', 'ZUM ALTEN BLUMENSTOCK', 2.4, 3.55, 0.24, 0.04, 2.9, 0.04); ledge(q, BUTTER, 0.8, 4.0, 0, [[0, 3.72], [0.14, 3.8], [0.18, 3.9], [0, 3.94]]);
-        for (const x of [5.25, 7.35, 8.1, 10.1, 11.2, 13.25]) { q.box(FIR, x - 0.33, x + 0.33, 0.5, 2.8, 0, 0.07); q.detail(0.06, () => { for (let k = 0; k < 9; k++) q.box('#9fae9a', x - 0.24, x + 0.24 - ((k * 7) % 4) * 0.07, 2.5 - k * 0.2, 2.53 - k * 0.2, 0.07, 0.074); }); } hanging(q, 0.5, 3.6, 0.7, 0.7, '#c08a3a', '#4b3a22', ['zum', 'Stock'], true);
+        for (const x of [5.25, 7.35, 8.1, 10.1, 11.2, 13.25]) { q.box(FIR, x - 0.33, x + 0.33, 0.5, 2.8, 0, 0.07); q.detail(0.06, () => { for (let k = 0; k < 9; k++) q.box('#9fae9a', x - 0.24, x + 0.24 - ((k * 7) % 4) * 0.07, 2.5 - k * 0.2, 2.53 - k * 0.2, 0.07, 0.074); }); } hanging(q, 0.5, 3.6, 0.7, 0.7, '#c08a3a', '#4b3a22', [], true);
       },
     },
   ],
@@ -99,10 +100,10 @@ export const B8 = house({
       draw: (q) => {
         const S: Mat = '#b3aa9b', c = 12.0; for (const s of [-1, 1]) q.box(S, c + s * 1.32 - 0.15, c + s * 1.32 + 0.15, -0.5, 2.6, 0, 0.12); for (let i = 0; i < 8; i++) { const a = -1 + i / 4, b = a + 0.25; q.prism(S, [[c + a * 1.45, 2.55 + (1 - a * a) * 0.5], [c + b * 1.45, 2.55 + (1 - b * b) * 0.5], [c + b * 1.5, 2.85 + (1 - b * b) * 0.5], [c + a * 1.5, 2.85 + (1 - a * a) * 0.5]], 0, 0.12); } q.box(S, c - 0.18, c + 0.18, 2.95, 3.4, 0, 0.17);
         q.box('#bab6ab', c - 1.15, c + 1.15, 3.45, 4.05, 0, 0.05); letters(q, '#7c4a3f', 'Der', c, 3.92, 0.13, 0.052, 0.4, 0.003); letters(q, '#7c4a3f', 'Bürgerlichen Tischler Herberg', c, 3.72, 0.15, 0.052, 2.0, 0.003); letters(q, '#7c4a3f', '1772', c, 3.54, 0.11, 0.052, 0.5, 0.003); q.box('#c8c6bd', c - 0.2, c + 0.2, 4.12, 4.42, 0.02, 0.06); letters(q, '#25272a', '8', c, 4.27, 0.18, 0.062, 0.3, 0.003);
-        lantern(q, 5.7, 2.6); q.arc('#c4b9a0', 8.7, 2.2, 0, 0.42, 0, 0.05, 0, Math.PI * 2, 18); letters(q, '#5b4a35', 'Tischler', 8.7, 2.2, 0.13, 0.052, 0.6, 0.003);
+        lantern(q, 5.7, 2.6); q.arc('#c4b9a0', 8.7, 2.2, 0, 0.42, 0, 0.05, 0, Math.PI * 2, 18); letters(q, '#5b4a35', 'TISCHLEREI', 8.7, 2.2, 0.13, 0.052, 0.6, 0.003);
       },
     },
-    { edges: [0], L: 13.9, x: X8b, holes: [{ x: 2.6, w: 1.2, lo: -1, hi: 2.6, as: 'door', m: 'sash#24382f', ring: 0.08 }, { x: 4.6, w: 1.2, lo: -1, hi: 2.6, as: 'door', m: 'sash#24382f', ring: 0.08 }, ...same<Hole>([7.2, 9.8, 12.4], { w: 1.05, lo: 0.95, hi: 2.6, as: 'sash', m: 'sash#2e3130', ring: 0.08, bars: true })], draw: (q) => { lantern(q, 8.5, 2.6); hanging(q, 6.0, 3.6, 0.7, 0.35, '#3b3d3a', '#cfcab8', ['Bundy'], false, 0.35); } },
+    { edges: [0], L: 13.9, x: X8b, holes: [{ x: 2.6, w: 1.2, lo: -1, hi: 2.6, as: 'door', m: 'sash#24382f', ring: 0.08 }, { x: 4.6, w: 1.2, lo: -1, hi: 2.6, as: 'door', m: 'sash#24382f', ring: 0.08 }, ...same<Hole>([7.2, 9.8, 12.4], { w: 1.05, lo: 0.95, hi: 2.6, as: 'sash', m: 'sash#2e3130', ring: 0.08, bars: true })], draw: (q) => { lantern(q, 8.5, 2.6);  } },
   ],
   rows: [
     { y: [4.3, 7.45], w: 1.15, lo: 4.85, hi: 6.55, face: 'joints', course: 0.55, len: 60, frame: 0.1, sash: [2, 3] }, { y: [7.45, 10.5], w: 1.12, lo: 8.0, hi: 9.7, frame: 0.1, sash: [2, 3] }, { y: [10.5, 13.4], w: 1.1, lo: 11.0, hi: 12.6, frame: 0.1, sash: [2, 3] }, { y: [13.4, 16.65], w: 1.05, lo: 13.8, hi: 15.15, frame: 0.09, sash: [2, 2] },
@@ -141,12 +142,12 @@ export const R3 = house({
   sides: [
     {
       edges: [8], L: 28.2, x: X3a, bays: [{ x: X3a[0], w: 1.5, hi: 3.1, lo: 0.6, kind: 'men', n: 1, m: 'metal#2f3234' }, { x: X3a[1], w: 1.4, hi: 3.1, kind: 'men', n: 1, doors: [0], m: 'metal#2f3234' }, { x: X3a[2], w: 1.5, hi: 3.1, lo: 0.6, kind: 'men', n: 1, m: 'metal#2f3234' }, ...shops([X3a[5], X3a[6], X3a[7]], { w: 1.4, hi: 3.0, lo: 0.7, kind: 'watches', n: 1, m: 'metal#2f3234' })], holes: [{ x: X3a[4] - 0.6, w: 2.1, lo: -1, hi: 3.35, as: 'door', m: 'sash#6b3b25', ring: 0 }, ...low3([X3a[8]])],
-      draw: (q) => { const S: Mat = '#a59b8b', c = X3a[4] - 0.6; for (const s of [-1, 1]) q.box(S, c + s * 1.22 - 0.19, c + s * 1.22 + 0.19, -0.5, 3.4, 0, 0.16); q.box(S, c - 1.42, c + 1.42, 3.35, 3.8, 0, 0.18, true); ledge(q, S, c - 1.45, c + 1.45, 0.16, [[0, 3.75], [0.12, 3.84], [0.18, 3.98], [0, 4.02]]); letters(q, '#5b4a42', 'ALEXANDER', X3a[1], 3.75, 0.36, 0.05, 2.4, 0.05); q.on([0.7, 0.35], [0.7, 0.95], (p, l) => { p.box('#d9d6ce', 0, l, 5.3, 8.4, -0.1, 0.1, true); [...'ALEXANDER'].forEach((t, i) => letters(p, '#2d2e30', t, l / 2, 8.12 - i * 0.32, 0.22, 0.103, 0.4, 0.003, false)); }); hanging(q, X3a[5] + 1.5, 4.0, 0.7, 0.7, '#d9d6cd', '#33302c', ['12'], true); },
+      draw: (q) => { const S: Mat = '#a59b8b', c = X3a[4] - 0.6; for (const s of [-1, 1]) q.box(S, c + s * 1.22 - 0.19, c + s * 1.22 + 0.19, -0.5, 3.4, 0, 0.16); q.box(S, c - 1.42, c + 1.42, 3.35, 3.8, 0, 0.18, true); ledge(q, S, c - 1.45, c + 1.45, 0.16, [[0, 3.75], [0.12, 3.84], [0.18, 3.98], [0, 4.02]]); letters(q, '#5b4a42', 'ALEXANDER', X3a[1], 3.75, 0.36, 0.05, 2.4, 0.05); q.on([0.7, 0.35], [0.7, 0.95], (p, l) => { p.box('#d9d6ce', 0, l, 5.3, 8.4, -0.1, 0.1, true); [...'ALEXANDER'].forEach((t, i) => letters(p, '#2d2e30', t, l / 2, 8.12 - i * 0.32, 0.22, 0.103, 0.4, 0.003, false)); }); hanging(q, X3a[5] + 1.5, 4.0, 0.7, 0.7, '#d9d6cd', '#33302c', [], true); },
     },
-    { edges: [7], L: 40.0, x: X3b, bays: [{ x: X3b[0], w: 1.9, hi: 3.0, lo: 0.6, kind: 'men', n: 1, m: 'metal#2f3234' }, { x: X3b[11], w: 1.3, hi: 2.9, kind: 'restaurant', n: 1, doors: [0], m: 'sash#4a2d24' }], holes: [...low3(X3b.slice(1, 11).filter((_, i) => i !== 4)), { x: X3b[5], w: 1.7, lo: -1, hi: 3.0, as: 'door', m: 'sash#4d3a2c', ring: 0.14 }, ...low3([X3b[12]])], draw: (q) => { hanging(q, X3b[10] + 1.4, 2.6, 0.75, 0.85, '#6b2925', '#e3ddcf', ['142'], true, 0.12); for (const i of [9, 10, 11]) lantern(q, X3b[i] + 1.5, 2.3); } },
+    { edges: [7], L: 40.0, x: X3b, bays: [{ x: X3b[0], w: 1.9, hi: 3.0, lo: 0.6, kind: 'men', n: 1, m: 'metal#2f3234' }, { x: X3b[11], w: 1.3, hi: 2.9, kind: 'restaurant', n: 1, doors: [0], m: 'sash#4a2d24' }], holes: [...low3(X3b.slice(1, 11).filter((_, i) => i !== 4)), { x: X3b[5], w: 1.7, lo: -1, hi: 3.0, as: 'door', m: 'sash#4d3a2c', ring: 0.14 }, ...low3([X3b[12]])], draw: (q) => { hanging(q, X3b[10] + 1.4, 2.6, 0.75, 0.85, '#6b2925', '#e3ddcf', [], true, 0.12); for (const i of [9, 10, 11]) lantern(q, X3b[i] + 1.5, 2.3); } },
     { edges: [6], L: 6.15, x: [1.6, 4.5], holes: low3([1.6, 4.5]) },
     { edges: [5], L: 1.15, x: [] }, { edges: [4], L: 1.6, x: [] },
-    { edges: [3], L: 15.6, x: X3c, holes: [...low3([X3c[0], X3c[2], X3c[4]]), { x: X3c[1], w: 1.2, lo: -1, hi: 2.8, as: 'door', m: 'sash#5a3a28', ring: 0.1 }, { x: X3c[3], w: 1.2, lo: -1, hi: 2.8, as: 'door', m: 'sash#5a3a28', ring: 0.1 }], draw: (q) => { for (const i of [0, 2, 3]) lantern(q, X3c[i] + 1.5, 2.3); q.box('#d6d1c4', X3c[2] - 1.9, X3c[2] + 1.9, 3.2, 3.7, 0.05, 0.12); letters(q, '#4a4138', 'zum kleinen Beisl', X3c[2], 3.45, 0.26, 0.125, 3.2, 0.004); } },
+    { edges: [3], L: 15.6, x: X3c, holes: [...low3([X3c[0], X3c[2], X3c[4]]), { x: X3c[1], w: 1.2, lo: -1, hi: 2.8, as: 'door', m: 'sash#5a3a28', ring: 0.1 }, { x: X3c[3], w: 1.2, lo: -1, hi: 2.8, as: 'door', m: 'sash#5a3a28', ring: 0.1 }], draw: (q) => { for (const i of [0, 2, 3]) lantern(q, X3c[i] + 1.5, 2.3); q.box('#d6d1c4', X3c[2] - 1.9, X3c[2] + 1.9, 3.2, 3.7, 0.05, 0.12); letters(q, '#4a4138', 'GIGERL', X3c[2], 3.45, 0.26, 0.125, 3.2, 0.004); } },
     { edges: [2, 1], L: 21.6, x: X3d, rise: [[17.11, 15.07, 19.3, 17.16]], holes: low3(X3d) },
     { edges: [0], L: 8.7, x: [1.6, 4.4, 7.1], rise: [[2.88, 22.64, 8.7, 16.37]], holes: low3([1.6, 4.4, 7.1]) },
   ],

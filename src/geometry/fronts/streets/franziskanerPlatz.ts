@@ -91,7 +91,7 @@ export const F2 = house({
 const CAFE: Mat = '#c9c0ad', SAGE: Mat = 'sash#5b7265', RUST: Mat = 'sash#6d4326';
 /** shop front of wood: base with panels, slim posts, board, ledge */
 function wooden(q: Part, m: Mat, a: number, b: number, hi: number, name: string, ink: Mat, kind: 'cafe' | 'restaurant', door: number): void {
-  const w = b - a, z = 0.16; q.box(m, a, b, 2.95, hi - 0.16, 0, z, true); ledge(q, m, a, b, z, [[0, hi - 0.22], [0.08, hi - 0.16], [0.2, hi - 0.06], [0.2, hi], [0, hi + 0.03]]); letters(q, ink, name, (a + b) / 2, 3.28, 0.34, z + 0.012, w * 0.76, 0.012, false); q.detail(0.08, () => { for (const [u, v] of [[a + 0.1, a + w - 0.1]]) { q.box(m, u, v, 3.0, 3.04, z, z + 0.03); q.box(m, u, v, 3.52, 3.56, z, z + 0.03); } });
+  const w = b - a, z = 0.16; q.box(m, a, b, 2.95, hi - 0.16, 0, z, true); ledge(q, m, a, b, z, [[0, hi - 0.22], [0.08, hi - 0.16], [0.2, hi - 0.06], [0.2, hi], [0, hi + 0.03]]); q.box('#1f2725', a + 0.3, b - 0.3, 3.06, 3.5, z, z + 0.012); letters(q, ink, name, (a + b) / 2, 3.28, 0.34, z + 0.014, w * 0.76, 0.012, false); q.detail(0.08, () => { for (const [u, v] of [[a + 0.1, a + w - 0.1]]) { q.box(m, u, v, 3.0, 3.04, z, z + 0.03); q.box(m, u, v, 3.52, 3.56, z, z + 0.03); } });
   for (const x of [a + 0.14, b - 0.14]) { q.box(m, x - 0.14, x + 0.14, -0.6, 2.95, 0, z); q.box(m, x - 0.09, x + 0.09, 0.9, 2.75, z, z + 0.04); q.box(m, x - 0.16, x + 0.16, -0.6, 0.5, 0, z + 0.05); }
   bay(q, { x: (a + b) / 2, w: w - 0.56, hi: 2.95, lo: 0.75, kind, n: 3, doors: [door], m, z: 0.02, seed: 0.4 });
 }
@@ -100,7 +100,7 @@ export const F3 = house({
   key: 'fr3', house: 'w185195990', photos: ['commons:Franziskanerplatz 02.jpg', 'commons:Franziskanerplatz 03.jpg', 'commons:Kleines Café.jpg', 'commons:Franziskanerplatz 3.jpg'],
   top: 17.15, foot: 4.0, wall: CAFE, trim: '#c4bba8', base: CAFE, sashes: 'sash#6f7a7c',
   sides: [
-    { edges: [0], L: 7.25, x: [2.3, 5.15], holes: [{ x: 3.6, w: 7.0, lo: -1, hi: 3.2, as: 'none', open: true, ring: 0 }], draw: (q) => { wooden(q, SAGE, 0.02, 3.62, 3.9, 'KLEINES CAFÉ', '#cfc9b4', 'cafe', 1); wooden(q, RUST, 3.66, 7.27, 3.9, 'CANTINETTA', '#c79c55', 'restaurant', 0); } },
+    { edges: [0], L: 7.25, x: [2.3, 5.15], holes: [{ x: 3.6, w: 7.0, lo: -1, hi: 3.2, as: 'none', open: true, ring: 0 }], draw: (q) => { wooden(q, SAGE, 0.02, 3.62, 3.9, 'KLEINES CAFÉ', '#cfc9b4', 'cafe', 1); wooden(q, RUST, 3.66, 7.27, 3.9, 'LA NORMA', '#c79c55', 'restaurant', 0); } },
     { edges: [1], L: 34.75, x: X3S, holes: [{ x: 17.4, w: 1.7, lo: -1, hi: 3.0, arch: true, as: 'door', ring: 0.2, light: 'glass' }, ...same<Hole>(X3S.filter((x) => Math.abs(x - 17.4) > 1.6), { w: 1.0, lo: 1.1, hi: 2.75, as: 'sash', m: 'sash#6f7a7c', ring: 0.12, out: 0.04, bars: true })], draw: (q) => { q.box(RUST, 0, 0.9, -0.5, 3.9, 0, 0.14); } },
     { edges: [2], L: 7.15, x: X3B, holes: same<Hole>(X3B, { w: 1.1, lo: 0.9, hi: 2.9, as: 'sash', m: 'sash#6f7a7c', ring: 0.12, out: 0.04 }) },
   ],
@@ -149,7 +149,7 @@ export const F5sides = {
   square: {
     edges: [10, 9, 8], L: 18.1, x: X5, ground: { course: 0.52, len: 40, deep: 0.03, from: 0.95, to: 4.75, foot: [0.9, 0.06, '#b9b0a0'] as [number, number, Mat] },
     bays: [
-      { x: X5[1], w: 1.55, hi: 3.65, lo: 0.9, kind: 'restaurant' as const, n: 1, board: 'GRILL', bh: 0.4, m: BLACK5 }, { x: X5[2], w: 1.55, hi: 3.65, lo: 0.9, kind: 'restaurant' as const, n: 1, board: 'WIEN', bh: 0.4, m: BLACK5 },
+      { x: X5[1], w: 1.55, hi: 3.65, lo: 0.9, kind: 'restaurant' as const, n: 1, board: 'ÖSTERREICH', bh: 0.4, m: BLACK5 }, { x: X5[2], w: 1.55, hi: 3.65, lo: 0.9, kind: 'restaurant' as const, n: 1, board: 'WIEN', bh: 0.4, m: BLACK5 },
       { x: X5[3], w: 1.7, hi: 3.65, kind: 'restaurant' as const, n: 1, doors: [0], board: 'RESTAURANT', bh: 0.4, m: BLACK5 }, { x: X5[4] - 0.2, w: 1.55, hi: 3.65, lo: 0.9, kind: 'restaurant' as const, n: 1, board: 'CARNUNTUM', bh: 0.4, m: BLACK5 },
     ],
     holes: [{ x: X5[0] - 0.05, w: 2.3, lo: -1, hi: 3.85, arch: true, as: 'way' as const, m: '#b3b0a8' as Mat, deep: 9, ring: 0.28, out: 0.12 }, { x: X5[5] - 0.05, w: 2.35, lo: -1, hi: 3.95, arch: true, as: 'door' as const, m: 'sash#2d3336' as Mat, light: 'glass' as const, ring: 0.26, out: 0.12 }],
@@ -182,7 +182,7 @@ export const F6 = house({
         for (const x of X6.slice(0, 4).map((v, i) => (v + X6[i + 1]) / 2)) { q.limb(IRON, [x, 5.7, 0], [x, 6.3, 0.42], 0.025, 0.02, 5); q.ball('glow#e9e6dc', [x, 6.48, 0.45], 0.17, 10); }
         // coat of arms in a round hood over the middle window
         q.arc('#a9917f', c, 7.35, 0, 0.92, 0, 0.12, 0, Math.PI, 18); q.arc(ROSE6, c, 7.35, 0.86, 1.12, 0, 0.42, 0, Math.PI, 18); q.ball('#b7a891', [c, 7.7, 0.15], [0.3, 0.36, 0.14], 10); q.detail(0.12, () => { for (const s of [-1, 1]) for (let k = 0; k < 4; k++) q.ball('#b7a891', [c + s * (0.38 + k * 0.1), 7.55 + (k % 2) * 0.22, 0.12], [0.13, 0.12, 0.07], 6); });
-        letters(q, 'metal#b8923f', 'M.W. FISCHER', X6[4] - 1.75, 3.42, 0.24, 0.05, 2.1, 0.04); q.arc('metal#b8923f', X6[3] + 1.35, 2.25, 0, 0.36, 0, 0.05, 0, Math.PI * 2, 16);
+        letters(q, 'metal#b8923f', 'FISCHER', X6[4] - 1.55, 3.42, 0.28, 0.05, 1.5, 0.04); q.arc('metal#b8923f', X6[3] + 1.35, 2.25, 0, 0.36, 0, 0.05, 0, Math.PI * 2, 16);
         q.box('metal#6d4038', -0.02, 13.97, 18.72, 18.84, 0.2, 0.98); corner(q, '#c9b4a4', 0, 1, 7.6, 17.6, 0.02, 9); pipe(q, 0.05, 18.4, 'metal#6a4b43');
       },
     },

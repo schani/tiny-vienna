@@ -151,7 +151,7 @@ export const A8 = house({
       // the belt over the first storey swings up over every window
       const pts: Pt2[] = [[0, 10.75]]; for (const x of X8) pts.push([x - 0.95, 10.75], [x - 0.6, 10.95], [x - 0.25, 11.4], [x + 0.25, 11.4], [x + 0.6, 10.95], [x + 0.95, 10.75]); pts.push([L, 10.75]); for (let i = 0; i + 1 < pts.length; i++) q.limb(CREAM8B, [...pts[i], 0.16], [...pts[i + 1], 0.16], 0.12, 0.12, 6);
       for (const [i, x] of X8.entries()) { stucco(q, CREAM8B, x, 10.75, 0.75, 0.75); q.detail(0.12, () => { for (const s of [-1, 1]) q.arc(CREAM8B, x + s * 0.42, 11.72, 0.06, 0.2, 0.05, 0.2, 0, Math.PI * 2, 10); }); if (i % 2) shellHood(q, CREAM8B, x, 14.75, 0.95); else { stucco(q, CREAM8B, x, 14.95, 0.8, 0.5); q.prism(CREAM8B, [[x - 0.95, 15.3], [x + 0.95, 15.3], [x, 15.8]], 0, 0.26); } }
-      hanging(q, 16.4, 2.9, 1.0, 0.34, '#d6cfae', '#5c3a28', ['Neue Neue']); lantern(q, X8[5] + 0.95, 3.3);
+      hanging(q, 16.4, 2.9, 1.0, 0.34, '#d6cfae', '#5c3a28', ['New York New York']); lantern(q, X8[5] + 0.95, 3.3);
     },
   }],
   rows: [
