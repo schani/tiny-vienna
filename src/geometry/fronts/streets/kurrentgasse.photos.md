@@ -9,6 +9,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Palais Obizzi Vienna July 2008 (1).JPG](https://commons.wikimedia.org/wiki/File:Palais_Obizzi_Vienna_July_2008_(1).JPG) | Gryffindor | CC BY 2.5 |
 | [Schulhof4.jpg](https://commons.wikimedia.org/wiki/File:Schulhof4.jpg) | Clemens | CC BY-SA 3.0 at |
 | [Wien 01 Kurrentgasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Kurrentgasse_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Kurrentgasse b.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Kurrentgasse_b.jpg) | Gugerell | CC0 |
 | [Wien 01 Steindlgasse 06 a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Steindlgasse_06_a.jpg) | Peter Gugerell | CC0 |
 | [Wien kamienica Judenpl 3-4.jpg](https://commons.wikimedia.org/wiki/File:Wien_kamienica_Judenpl_3-4.jpg) | Andrzej Otrębski | CC BY-SA 4.0 |
 | [Wien01 Kurrentgasse04 2011-09-24 GuentherZ 0139.jpg](https://commons.wikimedia.org/wiki/File:Wien01_Kurrentgasse04_2011-09-24_GuentherZ_0139.jpg) | GuentherZ (talk) | CC BY 3.0 |
