@@ -91,9 +91,12 @@ const FRONT = 0.78;
 const BOUNCE = /* glsl */ `${COMMON}
 uniform sampler3D tSky, tBefore;
 uniform vec3 uSun;
-uniform bool uFromSun, uWay;
+layout( location = 1 ) out vec4 ways;
+uniform bool uFromSun;
 /** height of the colours in the former result */
 uniform float uPart;
+/** this one only feeds the next */
+uniform bool uRough;
 vec3 former( vec3 c ) { vec3 q = textureLod( tBefore, vec3( c.xy, min( c.z, 1.0 - 0.5 / ${LAYERS.toFixed(1)} ) * uPart ), 0.0 ).rgb; return q * q * ( uFromSun ? ${SUN_MOST.toFixed(2)} : 1.0 ); }
 float sunlit( vec3 p ) {
   float s = 1.6;
@@ -108,7 +111,9 @@ void main() {
   vec3 p = outside( centre() );
   vec3 sum = vec3( 0.0 ), way = vec3( 0.0 );
   float weight = 0.0;
-  const int N = 48;
+  // cells deep in a house only serve passages, and what feeds the next bounce is averaged once more: a few rays do
+  bool buried = p.y > centre().y + 1.0;
+  int N = buried ? 12 : uRough ? 24 : 48;
   for ( int i = 0; i < N; i ++ ) {
     float y = 1.0 - ( 2.0 * float( i ) + 1.0 ) / float( N );
     float t = float( i ) * 2.39996;
@@ -126,7 +131,7 @@ void main() {
         vec4 sky = textureLod( tSky, cell( hit + n ), 0.0 );
         float open = clamp( sky.a * 0.5 + dot( n, sky.rgb - 0.5 ), 0.0, 1.0 );
         vec3 e = former( cell( hit + n ) ) * ( 1.0 - open ) / max( 0.2, 1.0 - sky.a * 0.5 );
-        if ( uFromSun ) e += max( 0.0, dot( n, uSun ) ) * ( uSun.y > 0.0 ? sunlit( hit + n * 0.6 ) : 0.0 );
+        if ( uFromSun ) { float facing = dot( n, uSun ); if ( facing > 0.0 && uSun.y > 0.0 ) e += facing * sunlit( hit + n * 0.6 ); }
         else e += vec3( open );
         e *= own;
         sum += e;
@@ -141,8 +146,9 @@ void main() {
     }
   }
   // deep in a house the light is that above its roof: a passage gets as much through its gates, but not the colour of the copper or tiles
-  if ( p.y > centre().y + 1.0 ) sum = vec3( dot( sum, vec3( 0.3, 0.6, 0.1 ) ) );
-  result = uWay ? vec4( way / max( weight, 1e-4 ) * 0.5 + 0.5, 1.0 ) : vec4( sqrt( min( sum / float( N ) / ( uFromSun ? ${SUN_MOST.toFixed(2)} : 1.0 ), 1.0 ) ), 1.0 );
+  if ( buried ) sum = vec3( dot( sum, vec3( 0.3, 0.6, 0.1 ) ) );
+  ways = vec4( way / max( weight, 1e-4 ) * 0.5 + 0.5, 1.0 );
+  result = vec4( sqrt( min( sum / float( N ) / ( uFromSun ? ${SUN_MOST.toFixed(2)} : 1.0 ), 1.0 ) ), 1.0 );
 }`;
 
 const LAMP_VERT = /* glsl */ `
@@ -204,8 +210,8 @@ export interface LightGrid {
   setLamps: (lamps: GridLamp[]) => void;
   /** more of the city stands: looks at it again; the lamps have to be set anew */
   renew: () => void;
-  /** does a share of the waiting work; `all` finishes it */
-  step: (dt: number, all?: boolean) => void;
+  /** does a share of the waiting work; `all` finishes it; `share`: the part of the time it may keep the graphics card once there is light to begin with */
+  step: (dt: number, all?: boolean, share?: number) => void;
   readonly busy: boolean;
 }
 
@@ -234,8 +240,27 @@ export function createLightGrid(renderer: THREE.WebGLRenderer, scene: THREE.Scen
   const stage = new THREE.Scene();
   stage.add(quad);
 
-  type Job = () => void;
+  /** `kind`: what tells how long it takes */
+  type Job = (() => void) & { kind?: string };
   const jobs: Job[] = [];
+  /** milliseconds of the graphics card per slice: as an M3 Pro takes them, until this one has been measured */
+  const cost: Record<string, number> = { sky: 3, bounce: 3, lamp: 3, pack: 0.5 };
+  const gl = renderer.getContext() as WebGL2RenderingContext, timer = gl.getExtension('EXT_disjoint_timer_query_webgl2') as { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null;
+  let clocked: { query: WebGLQuery; kind: string } | null = null;
+  /** does a slice, and takes its time if none is being taken */
+  const work = (job: Job) => {
+    if (clocked && gl.getQueryParameter(clocked.query, gl.QUERY_RESULT_AVAILABLE)) {
+      const { query, kind } = clocked, ms = gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6;
+      if (!gl.getParameter(timer!.GPU_DISJOINT_EXT) && ms > 0) cost[kind] += (THREE.MathUtils.clamp(ms, 0.5, 30) - cost[kind]) * 0.3;
+      gl.deleteQuery(query);
+      clocked = null;
+    }
+    if (!timer || clocked || !job.kind || gl.getQuery(timer.TIME_ELAPSED_EXT, gl.CURRENT_QUERY)) return job();
+    clocked = { query: gl.createQuery()!, kind: job.kind };
+    gl.beginQuery(timer.TIME_ELAPSED_EXT, clocked.query);
+    job();
+    gl.endQuery(timer.TIME_ELAPSED_EXT);
+  };
   const quietly = (draw: () => void) => {
     const { autoClear, shadowMap } = renderer;
     const target = renderer.getRenderTarget();
@@ -429,15 +454,15 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
 
   const shared = { tTop: { value: top.texture }, tGround: { value: ground }, tRoof: { value: roof.texture }, tWall: { value: wall }, uBox: { value: box }, uLayer: { value: 0 } };
   const skyMat = material(SKY, shared);
-  const bounceMat = material(BOUNCE, { ...shared, tSky: { value: sky.texture }, tBefore: { value: null }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uFromSun: { value: false }, uWay: { value: false }, uPart: { value: 1 } });
+  const bounceMat = material(BOUNCE, { ...shared, tSky: { value: sky.texture }, tBefore: { value: null }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uFromSun: { value: false }, uRough: { value: false }, uPart: { value: 1 } });
   const lampMat = material(LAMP, { ...shared, uDirection: { value: false } }, LAMP_VERT);
   Object.assign(lampMat, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, side: THREE.DoubleSide });
   const packMat = material(PACK, { ...shared, tLight: { value: null }, uDirection: { value: false } });
 
   /** a layer of a large map is drawn in strips, so that no frame waits for the graphics card */
   const strips = Math.max(1, Math.round((w * h) / 2.5e6));
-  const layers = (target: () => THREE.WebGL3DRenderTarget, mat: THREE.ShaderMaterial, set: () => void, what: THREE.Object3D = stage, cut = strips, above = 0): Job[] =>
-    Array.from({ length: LAYERS * cut }, (_, i) => () => {
+  const layers = (kind: string, target: () => THREE.WebGL3DRenderTarget, mat: THREE.ShaderMaterial, set: () => void, what: THREE.Object3D = stage, cut = strips): Job[] =>
+    Array.from({ length: LAYERS * cut }, (_, i) => Object.assign(() => {
       const k = Math.floor(i / cut), to = target();
       set();
       shared.uLayer.value = k;
@@ -445,10 +470,15 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
       renderer.autoClear = false;
       to.scissorTest = cut > 1;
       if (cut > 1) to.scissor.set(0, Math.floor(((i % cut) * to.height) / cut), to.width, Math.ceil(to.height / cut) + 1);
-      renderer.setRenderTarget(to, k + above);
+      renderer.setRenderTarget(to, k);
+      if (to.depth > LAYERS) {
+        // the ways the light comes from go into the upper half in the same go
+        gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, (renderer.properties.get(to.texture) as { __webglTexture: WebGLTexture }).__webglTexture, 0, k + LAYERS);
+        gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+      }
       renderer.render(what, camera);
       to.scissorTest = false;
-    });
+    }, { kind }));
 
   let sunBusy = false;
   let wanted: THREE.Vector3 | null = null;
@@ -458,16 +488,14 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
 
   /** one bounce into a grid, and with it the ways it comes from if that has room for them */
   const bounce = (fromSun: boolean, before: () => THREE.WebGL3DRenderTarget, into: () => THREE.WebGL3DRenderTarget): Job[] =>
-    Array.from({ length: into().depth / LAYERS }, (_, half) =>
-      layers(into, bounceMat, () => {
-        const u = bounceMat.uniforms, b = before();
-        u.tBefore.value = b.texture;
-        u.uPart.value = LAYERS / b.depth;
-        u.uSun.value.copy(lastSun);
-        u.uFromSun.value = fromSun;
-        u.uWay.value = half === 1;
-      }, stage, strips, half * LAYERS)
-    ).flat();
+    layers('bounce', into, bounceMat, () => {
+      const u = bounceMat.uniforms, b = before();
+      u.tBefore.value = b.texture;
+      u.uPart.value = LAYERS / b.depth;
+      u.uRough.value = into() === spare;
+      u.uSun.value.copy(lastSun);
+      u.uFromSun.value = fromSun;
+    }, stage, 2 * strips);
 
   const bakeSun = (dir: THREE.Vector3) => {
     sunBusy = true;
@@ -483,6 +511,8 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
 
   const setSun = (dir: THREE.Vector3) => {
     if (dir.angleTo(wanted ?? lastSun) > 0.02) wanted = dir.clone();
+    // whatever is still being done hurries as well
+    if (wanted && jobs.length && wanted.angleTo(lastSun) > 0.1) jumped = true;
   };
 
   const lampGeo = new THREE.InstancedBufferGeometry();
@@ -494,6 +524,8 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
   lampStage.add(lampMesh);
 
   let baked = false;
+  /** milliseconds that may still be spent */
+  let due = 0, stepped = 0, jumped = false;
   /** stands in the queue where the sky is done */
   const skied: Job = () => {};
   /** the lamps, while it is too bright for them: their two grids are a tenth of the memory of the whole city */
@@ -525,8 +557,8 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
         renderer.setRenderTarget(sum, k);
         renderer.clear();
       }),
-      ...layers(() => sum, lampMat, () => (lampMat.uniforms.uDirection.value = direction), lampStage, 1),
-      ...layers(() => into, packMat, () => {
+      ...layers('lamp', () => sum, lampMat, () => (lampMat.uniforms.uDirection.value = direction), lampStage, 1),
+      ...layers('pack', () => into, packMat, () => {
         packMat.uniforms.tLight.value = sum.texture;
         packMat.uniforms.uDirection.value = direction;
       }, stage, 1),
@@ -546,7 +578,7 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
       renderer.render(stage, camera);
       G.gGround.value = heights.texture;
     },
-    ...layers(() => sky, skyMat, () => {}),
+    ...layers('sky', () => sky, skyMat, () => {}),
     skied,
     ...bounce(false, () => skyBounce, () => spare),
     ...bounce(false, () => spare, () => skyBounce)
@@ -578,19 +610,33 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
     get busy() {
       return jobs.length > 0 || !!wanted;
     },
-    step(dt, all = false) {
-      if (unlit && G.gLampOn.value) setLamps(unlit);
+    step(dt, all = false, share = 0.5) {
+      const now = performance.now();
+      if (unlit && G.gLampOn.value) {
+        jumped = true;
+        setLamps(unlit);
+      }
       if (!jobs.length && !sunBusy && wanted) {
         const dir = wanted;
         wanted = null;
+        // after a jump of the clock the light is waited for, while the hours pass by nobody notices
+        jumped = dir.angleTo(lastSun) > 0.1;
         bakeSun(dir);
       }
       if (jobs.length)
         quietly(() => {
-          // as many a second where frames are slow, for a while
-          let left = all ? Infinity : THREE.MathUtils.clamp(Math.round(dt * 120), 2, 8);
-          while (jobs.length && left-- > 0) jobs.shift()!();
+          // The first light is wanted soon: as many slices a second where frames are slow. Later ones come while somebody looks around
+          if (all || !baked) for (let left = all ? Infinity : THREE.MathUtils.clamp(Math.round(dt * 160), 3, 10); jobs.length && left-- > 0; ) work(jobs.shift()!);
+          else {
+            // what a slice takes beyond its frame's share is made up for in the next ones
+            due = Math.min(due, 0) + Math.min(now - stepped, 100) * (jumped ? Math.max(share, 0.55) : share);
+            while (jobs.length && due > 0) {
+              due -= cost[jobs[0].kind ?? ''] ?? 4;
+              work(jobs.shift()!);
+            }
+          }
         });
+      stepped = now;
       if (all && wanted) this.step(dt, true);
       if (!jobs.length && !wanted) baked = true;
       if (fading) {

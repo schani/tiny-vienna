@@ -1099,7 +1099,7 @@ async function init() {
     // that fog lies over the roofs seen from above; in the street one stands in it
     const over = G.gMist.value.x;
     G.gMist.value.x = 0;
-    if (grid.busy || frameCount % 4 === 0) grid.step(dt);
+    if (grid.busy || frameCount % 4 === 0) grid.step(dt, false, 0.2);
     const e = camera.matrixWorld.elements, flat = Math.hypot(e[8], e[10]) || 1;
     setLifeView(painter.lifeArea(camera.position, -e[8] / flat, -e[10] / flat), false, 13);
     rideView.zoom = 9;
