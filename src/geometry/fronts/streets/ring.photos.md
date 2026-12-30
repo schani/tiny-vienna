@@ -124,9 +124,22 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Вена. Улица Цедлицгассе (Zedlitzgasse). - panoramio.jpg](https://commons.wikimedia.org/wiki/File:%D0%92%D0%B5%D0%BD%D0%B0._%D0%A3%D0%BB%D0%B8%D1%86%D0%B0_%D0%A6%D0%B5%D0%B4%D0%BB%D0%B8%D1%86%D0%B3%D0%B0%D1%81%D1%81%D0%B5_(Zedlitzgasse)._-_panoramio.jpg) | tiger rus | CC BY 3.0 |
 | [KartaView 19544649](https://kartaview.org/details/51054/353) | contributor of sequence 51054 | CC BY-SA 4.0 |
 | [KartaView 19544712](https://kartaview.org/details/51054/406) | contributor of sequence 51054 | CC BY-SA 4.0 |
+| [KartaView 2470021337](https://kartaview.org/details/10046297/16) | contributor of sequence 10046297 | CC BY-SA 4.0 |
+| [KartaView 2470022089](https://kartaview.org/details/10046297/37) | contributor of sequence 10046297 | CC BY-SA 4.0 |
+| [KartaView 2470023289](https://kartaview.org/details/10046297/60) | contributor of sequence 10046297 | CC BY-SA 4.0 |
+| [KartaView 2470025353](https://kartaview.org/details/10046297/107) | contributor of sequence 10046297 | CC BY-SA 4.0 |
+| [KartaView 2470025657](https://kartaview.org/details/10046297/112) | contributor of sequence 10046297 | CC BY-SA 4.0 |
+| [KartaView 2470028073](https://kartaview.org/details/10046297/164) | contributor of sequence 10046297 | CC BY-SA 4.0 |
+| [KartaView 2470028617](https://kartaview.org/details/10046297/178) | contributor of sequence 10046297 | CC BY-SA 4.0 |
+| [KartaView 2470029497](https://kartaview.org/details/10046297/194) | contributor of sequence 10046297 | CC BY-SA 4.0 |
+| [KartaView 2470029961](https://kartaview.org/details/10046297/204) | contributor of sequence 10046297 | CC BY-SA 4.0 |
+| [KartaView 2470034905](https://kartaview.org/details/10046297/309) | contributor of sequence 10046297 | CC BY-SA 4.0 |
+| [KartaView 2470040249](https://kartaview.org/details/10046297/420) | contributor of sequence 10046297 | CC BY-SA 4.0 |
+| [KartaView 2470041977](https://kartaview.org/details/10046297/455) | contributor of sequence 10046297 | CC BY-SA 4.0 |
 | [KartaView 2470396601](https://kartaview.org/details/10047673/57) | contributor of sequence 10047673 | CC BY-SA 4.0 |
 | [KartaView 2470399481](https://kartaview.org/details/10047673/143) | contributor of sequence 10047673 | CC BY-SA 4.0 |
 | [KartaView 2476097769](https://kartaview.org/details/10060617/335) | contributor of sequence 10060617 | CC BY-SA 4.0 |
+| [KartaView 2476099993](https://kartaview.org/details/10060617/475) | contributor of sequence 10060617 | CC BY-SA 4.0 |
 | [KartaView 2479146233](https://kartaview.org/details/10065721/499) | contributor of sequence 10065721 | CC BY-SA 4.0 |
 | [KartaView 2480192617](https://kartaview.org/details/10068633/52) | contributor of sequence 10068633 | CC BY-SA 4.0 |
 | [KartaView 2480192937](https://kartaview.org/details/10068633/72) | contributor of sequence 10068633 | CC BY-SA 4.0 |
