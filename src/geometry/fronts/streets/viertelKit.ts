@@ -104,7 +104,7 @@ function flag(q: Part, x: number, y: number, name: string): void {
   for (const s of [-1, 1]) q.on(s < 0 ? [x - 0.025, 0.2] : [x + 0.025, 1.08], s < 0 ? [x - 0.025, 1.08] : [x + 0.025, 0.2], (p, l) => { p.box(m, 0, l, y - h / 2, y + h / 2, -0.025, 0, true); lines.forEach((t, i) => letters(p, ink, t, l / 2, y + ((lines.length - 1) / 2 - i) * 0.25, 0.17, 0.003, l * 0.88, 0.003, false)); });
 }
 /** a place in metres as a number of axes, the inverse of `place` in build.ts */
-function byAxis(x: number[], L: number, v: number): number {
+export function byAxis(x: number[], L: number, v: number): number {
   const n = x.length; if (!n) return (v / L) * 2 - 1; if (v <= 0) return -1; if (v >= L) return n; if (v < x[0]) return v / x[0] - 1; if (v > x[n - 1]) return n - 1 + (v - x[n - 1]) / (L - x[n - 1]); const i = x.findIndex((a, k) => v >= a && v <= x[k + 1]); return i + (v - x[i]) / (x[i + 1] - x[i]);
 }
 /** low bands that would run across a door: on the sides with such a door they are drawn here, from opening to opening */

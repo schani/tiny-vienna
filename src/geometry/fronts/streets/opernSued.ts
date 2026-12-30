@@ -1,0 +1,173 @@
+import type { Pt2 } from '../../../types';
+import { Part, type Mat } from '../../heroes/iconicKit';
+import { bracket } from '../../landmarks/palais-ephrussi/kit';
+import { awning } from '../cloth';
+import { letters, type Hole } from './herrengassePieces';
+import { bow } from './kaerntnerPieces';
+import { plainRow, stucco } from './krugerPieces';
+import { frieze, peak, ribbons, rolled, sprig } from './opernPieces';
+import { arches, corbels, drum, field, gable, mansard, OAK, pil, steps, terrace, trellis, type Drum } from './ringPieces';
+import { eaves, even, house, pipe } from './viertelKit';
+
+/** South side of Opernring from no. 9 to no. 23, after photographs of Commons, Panoramax and KartaView, see photos.md. */
+
+const BLK: Mat = 'metal#2b2b2b', WHT: Mat = 'sash#d5d6d3';
+
+// ---------------------------------------------------------------- no. 9: pale grey-rose with joints, three storeys of the middle bound together by balconies with rings
+
+const W9: Mat = '#c8bfb9', S9: Mat = '#cec7c1', X9 = even(1.4, 23.1, 9), P9 = (X9[1] - X9[0]) / 2;
+const shop9 = (x: number, w: number, o: Partial<Hole> = {}): Hole => ({ x, w, lo: 0.45, hi: 3.3, as: 'shop', kind: 'jewelry', m: BLK, ring: 0.12, cols: 2, ...o });
+export const Op9 = house({
+  key: 'op9', house: 'r2994198', photos: ['commons:Opernring9.jpg', 'pmx:4e7118c9', 'pmx:c3f0c06b'], top: 25.0, foot: 4.5, wall: W9, trim: S9, rough: W9, base: W9, sashes: WHT, ground: { foot: [0.5, 0.05, '#8f8a84'], course: 0.62, len: 60, deep: 0.02, from: 0.5, to: 4.5 },
+  sides: [{ edges: [7], L: 24.53, x: X9,
+    holes: [shop9(1.55, 2.0, { kind: 'cafe' }), shop9(4.3, 2.3, { kind: 'cafe', as: 'glazed', lo: -1 }), shop9(7.0, 2.0, { kind: 'cafe' }), shop9(9.8, 2.5, { kind: 'watches', as: 'glazed', lo: -1, m: 'sash#3b332b' }), { x: X9[4], w: 1.65, lo: -1, hi: 3.55, as: 'door', m: OAK, ring: 0.2, deep: 0.45 }, shop9(15.3, 2.7, { kind: 'beauty', as: 'glazed', lo: -1 }), shop9(18.1, 2.0, { kind: 'beauty' }), shop9(20.65, 2.1, { kind: 'cafe', m: WHT }), shop9(23.05, 2.1, { kind: 'cafe', as: 'glazed', lo: -1, m: WHT })],
+    draw: (q, L) => {
+      const S = S9, mid = (i: number): boolean => i > 2 && i < 6, two = (i: number): boolean => i === 1 || i === 7;
+      for (const [i, x] of X9.entries()) {
+        // first floor
+        if (mid(i)) { q.box(S, x - 0.75, x + 0.75, 11.98, 12.34, 0, 0.03); frieze(q, S, x - 0.68, x + 0.68, 12.16, 0.24, 0.04); } else {
+          for (const s of [-1, 1]) { bracket(q, S, x + s * (two(i) ? 1.0 : 0.76), 11.72, two(i) ? 12.5 : 12.36, 0, 0.24, 0.17); if (two(i)) q.box(S, x + s * 1.0 - 0.17, x + s * 1.0 + 0.17, 8.95, 11.9, 0, 0.1, true); q.box(S, x + s * 0.92 - 0.14, x + s * 0.92 + 0.14, 8.5, 9.12, 0, two(i) ? 0.24 : 0.12, true); }
+          frieze(q, S, x - 0.62, x + 0.62, 12.14, 0.26, 0.04); q.box(S, x - 0.78, x + 0.78, 8.55, 9.05, 0, two(i) ? 0.16 : 0.03); q.detail(0.1, () => stucco(q, S, x, 8.8, 0.85));
+          if (two(i)) { q.box(S, x - 1.25, x + 1.25, 8.42, 8.56, 0, 0.36, true); for (const s of [-1, 1]) bracket(q, S, x + s * 0.92, 7.75, 8.42, 0, 0.32, 0.26); gable(q, S, W9, x, 12.5, 1.42, 0.42, 0.4); } else { q.box(S, x - 1.0, x + 1.0, 12.36, 12.48, 0, 0.26, true); q.box(S, x - 1.08, x + 1.08, 12.48, 12.6, 0, 0.34, true); }
+        }
+        // second floor: a band with rings below, small consoles above
+        if (i !== 4) { ribbons(q, S, x - (mid(i) ? 0.95 : P9 - 0.05), x + (mid(i) ? 0.95 : P9 - 0.05), 13.02, 13.5, 0.02, 0.34); q.detail(0.1, () => q.ball(S, [x, 13.26, 0.05], [0.24, 0.17, 0.06], 7)); }
+        if (!mid(i)) { for (const s of [-1, 1]) bracket(q, S, x + s * 0.78, 16.35, 16.85, 0, 0.2, 0.15); frieze(q, S, x - 0.64, x + 0.64, 16.66, 0.2, 0.03); }
+        // third floor
+        q.box(S, x - 0.82, x + 0.82, 17.55, 17.68, 0, 0.14, true); q.box(S, x - 0.7, x + 0.7, 17.36, 17.55, 0, 0.05); frieze(q, S, x - 0.6, x + 0.6, 20.44, 0.15, 0.02);
+        q.detail(0.1, () => { q.box(S, x - 0.5, x + 0.5, 23.42, 23.62, 0, 0.03); sprig(q, S, x, 23.52, 0.7, 0.18, 0.03); });
+      }
+      // the three axes in the middle stand out a little: flat strips over two storeys with discs, one entablature with a flat gable
+      const [a, b] = [X9[3], X9[5]]; for (const [y0, y1] of [[8.95, 11.9], [13.55, 16.2]]) for (const x of [a - P9 + 0.2, a + P9 - 0.24, X9[4] - P9 + 0.24, X9[4] + P9 - 0.24, b - P9 + 0.24, b + P9 - 0.2]) { q.box(S, x - 0.2, x + 0.2, y0, y1, 0, 0.09); q.box(S, x - 0.25, x + 0.25, y1, y1 + 0.14, 0, 0.13, true); if (y0 > 13) { q.arc(S, x, 14.85, 0.1, 0.17, 0.09, 0.13, 0, Math.PI * 2, 12); for (const s of [-0.09, 0.09]) bracket(q, S, x + s, 16.34, 16.95, 0, 0.26, 0.11); } }
+      for (const [y, h, d] of [[12.4, 0.1, 0.2], [12.5, 0.16, 0.3]]) q.box(S, a - P9 - 0.05, b + P9 + 0.05, y, y + h, 0, d, true); q.box(S, a - P9 + 0.02, b + P9 - 0.02, 16.34, 16.92, 0, 0.07); for (const x of [a, X9[4], b]) frieze(q, S, x - 0.8, x + 0.8, 16.62, 0.26, 0.08);
+      for (const [y, h, d] of [[16.92, 0.1, 0.24], [17.02, 0.16, 0.36]]) q.box(S, a - P9 - 0.06, b + P9 + 0.06, y, y + h, 0, d, true); gable(q, S, W9, X9[4], 17.02, 1.3, 0.36, 0.42);
+      // long balcony on six big consoles, its middle a step further out; a small one over it
+      const post = [a - P9 + 0.2, a + P9 - 0.3, b - P9 + 0.3, b + P9 - 0.2]; terrace(q, S, a - P9 - 0.05, a + P9 - 0.12, 8.55, 1.15, [a - P9 + 0.3, a + P9 - 0.42], { drop: 1.0, w: 0.4, rail: 'rings', h: 0.78, posts: [post[0], post[1]] }); terrace(q, S, b - P9 + 0.12, b + P9 + 0.05, 8.55, 1.15, [b - P9 + 0.42, b + P9 - 0.3], { drop: 1.0, w: 0.4, rail: 'rings', h: 0.78, posts: [post[2], post[3]] });
+      terrace(q, S, a + P9 - 0.1, b - P9 + 0.1, 8.55, 1.32, [a + P9 + 0.18, b - P9 - 0.18], { drop: 1.0, w: 0.4, rail: 'rings', h: 0.8, posts: [a + P9 + 0.08, b - P9 - 0.08] }); q.detail(0.1, () => { for (let v = a - P9 + 0.6; v < b + P9 - 0.4; v += 0.2) q.box(S, v, v + 0.1, 7.9, 8.02, 0, 0.1); });
+      terrace(q, S, X9[4] - 1.12, X9[4] + 1.12, 13.35, 0.95, [X9[4] - 0.88, X9[4] + 0.88], { drop: 0.85, w: 0.32, rail: 'rings', h: 0.72, posts: [X9[4] - 0.95, X9[4] + 0.95] }); for (const v of [-0.3, 0, 0.3]) bracket(q, S, X9[4] + v, 12.7, 13.05, 0, 0.5, 0.14);
+      q.box('#5b6347', X9[4] - 0.95, X9[4] + 0.95, 14.05, 14.2, 0.7, 0.92, true); q.detail(0.08, () => { for (let k = 0; k < 34; k++) q.ball(k % 3 ? '#8e3347' : '#556042', [X9[4] - 0.92 + (k * 1.84) / 33, 14.22 + ((k * 7) % 5) * 0.02, 0.8 + ((k * 3) % 4) * 0.045], 0.06, 4); });
+      corbels(q, S, 0.1, L - 0.1, 23.75, 24.3, 0.4, 0.68, 0.16); eaves(q, L, 25.0, 0.7, 0.55, -0.9, 'metal#74797b');
+      // ground floor
+      q.box(S, 19.35, L - 0.2, 3.5, 4.1, 0, 0.1, true); q.box('glow#e0d3a4', 21.1, 23.1, 3.55, 4.05, 0.1, 0.24, true); letters(q, '#3a342b', 'STEINMETZ-BUNDY', 15.3, 3.72, 0.26, 0.03, 2.6, 0.03, false); q.box('#2f2a25', 8.5, 11.1, 3.42, 3.92, 0, 0.09, true); letters(q, '#d8c9a4', 'HOLZKERN', 9.8, 3.67, 0.3, 0.1, 2.1, 0.02, false); awning(q, { m: 'cloth#7d7467', d: 0.9, drop: 0.4, valance: 0.2 }, 0.5, 8.1, 3.55, 0.05); pipe(q, L - 0.14, 24.0);
+    } }],
+  rows: plainRow([[4.5, 8.3, 5.35, 7.55], [8.3, 12.75, 9.1, 11.6], [12.75, 17.2, 13.65, 16.0], [17.2, 21.2, 17.75, 20.1], [21.2, 25.0, 21.75, 23.2]], { w: 1.2, frame: 0.12, sash: [2, 3], sill: false, face: 'joints', course: 0.5, len: 60, deep: 0.012 }, [{ w: 1.3, frame: 0.16, course: 0.62, deep: 0.02, sill: true, sash: [2, 2] }, {}, { head: 'slab', frieze: 0.6, out: 0.3 }, { head: 'slab', frieze: 0.24, out: 0.26 }, { w: 1.1 }]),
+  members: [{ is: 'cornice', y: [4.42, 4.75], d: 0.16, under: 'none' }, { is: 'belt', y: [8.3, 8.5], d: 0.14 }, { is: 'belt', y: [12.78, 12.98], d: 0.14 }, { is: 'belt', y: [13.5, 13.62], d: 0.11 }, { is: 'belt', y: [21.05, 21.25], d: 0.16 }, { is: 'cornice', y: [24.2, 25.0], d: 0.75, under: 'none' }],
+});
+
+// ---------------------------------------------------------------- no. 11: dark grey plaster of about 1910, a slanting bay between iron balconies, putti on the ledge; the bar below in black with brass rings
+
+const W11: Mat = '#918f88', S11: Mat = '#9a988f', K11: Mat = '#282726', X11 = [2.5, 5.05, 7.6, 16.95, 19.5, 22.05], IR: Mat = 'iron#2b2c2c';
+/** iron balcony whose slab ends in quarter circles; `oval`: white plates between scrolls in its rail */
+const round11 = (q: Part, x0: number, x1: number, y: number, oval: boolean): void => {
+  const d = 1.0, r = 0.75, pt = (z0: number): Pt2[] => { const e = z0; return [[x0 - e, 0], [x0 - e, d - r], ...[1, 2, 3].map((k): Pt2 => [x0 + r - (r + e) * Math.cos((k * Math.PI) / 6), d - r + (r + e) * Math.sin((k * Math.PI) / 6)]), ...[3, 2, 1].map((k): Pt2 => [x1 - r + (r + e) * Math.cos((k * Math.PI) / 6), d - r + (r + e) * Math.sin((k * Math.PI) / 6)]), [x1 + e, d - r], [x1 + e, 0]]; };
+  for (const [e, a, b] of [[-0.1, y - 0.3, y - 0.14], [0.04, y - 0.14, y]] as const) { const p = pt(e); for (let i = 0; i < p.length - 1; i++) { q.on(p[i], p[i + 1], (g, l) => g.flat(S11, 0, l, a, b, 0)); q.quad(S11, [p[i][0], a, 0], [p[i + 1][0], a, 0], [p[i + 1][0], a, p[i + 1][1]], [p[i][0], a, p[i][1]], 0.7); q.quad(S11, [p[i][0], b, p[i][1]], [p[i + 1][0], b, p[i + 1][1]], [p[i + 1][0], b, 0], [p[i][0], b, 0]); } }
+  const p = pt(-0.06); for (let i = 0; i < p.length - 1; i++) q.on(p[i], p[i + 1], (g, l) => { for (const v of [0.08, 0.86, 0.98]) g.box(IR, 0, l, y + v - 0.015, y + v + 0.015, -0.015, 0.015); if (l < 1.4 || !oval) { g.detail(0.06, () => { const n = Math.max(1, Math.round(l / 0.17)); for (let k = 0; k < n; k++) { const v = ((k + 0.5) * l) / n; g.box(IR, v - 0.009, v + 0.009, y + 0.08, y + 0.86, -0.009, 0.009); g.arc(IR, v, y + 0.46, 0.05, 0.068, -0.008, 0.01, 0, Math.PI * 2, 6); } }); return; } const n = 5; g.detail(0.07, () => { for (let k = 0; k < n; k++) { const v = ((k + 0.5) * l) / n; if (k % 2) g.prism('#b9b8b0', [[v - 0.24, y + 0.3], [v + 0.14, y + 0.3], [v + 0.24, y + 0.66], [v - 0.14, y + 0.66]], -0.01, 0.03); else g.add(((o) => { o.ball('#b9b8b0', [0, 0, 0], [0.27, 0.17, 0.03], 9); return o; })(new Part()), v, y + 0.48, 0.01); for (const s of [-1, 1]) for (const t of [0.3, 0.64]) g.arc(IR, v + s * 0.42, y + t, 0.07, 0.092, -0.01, 0.012, 0, Math.PI * 2, 9); } }); });
+};
+/** child of stone on the ledge, sitting or standing, seen from the street */
+const putto = (q: Part, x: number, y: number, z: number, h: number, s: 1 | -1): void => { const m = '#85837b', L = (a: [number, number, number], b: [number, number, number], r0: number, r1: number): void => q.limb(m, [x + s * a[0] * h, y + a[1] * h, z + a[2] * h], [x + s * b[0] * h, y + b[1] * h, z + b[2] * h], r0 * h, r1 * h, 6); L([-0.08, 0, 0.02], [-0.07, 0.42, 0], 0.07, 0.1); L([0.14, 0.02, 0.1], [0.07, 0.42, 0.02], 0.065, 0.1); L([0, 0.42, 0], [0, 0.72, 0], 0.15, 0.13); L([-0.12, 0.7, 0], [-0.3, 0.56, 0.12], 0.055, 0.045); L([0.12, 0.7, 0], [0.3, 0.86, 0.06], 0.055, 0.045); q.ball(m, [x, y + 0.88 * h, z + 0.02 * h], 0.12 * h, 7); };
+export const Op11 = house({
+  key: 'op11', house: 'w1306882667', photos: ['pmx:4e7118c9', 'kartaview:2080306537', 'kartaview:2075315465'], top: 25.6, foot: 8.35, wall: W11, trim: S11, base: K11, sashes: WHT, ground: { foot: [0.3, 0.03, '#1f1e1e'] },
+  sides: [{ edges: [9, 10], L: 24.47, x: X11,
+    holes: [{ x: 1.75, w: 2.0, lo: -1, hi: 3.3, as: 'glazed', kind: 'hotel', m: BLK, ring: 0, cols: 2 }, ...[[4.7, 2.6], [8.1, 2.9], [11.6, 2.9], [15.0, 2.7], [21.9, 3.4]].map(([x, w]): Hole => ({ x, w, lo: 0.6, hi: 3.3, as: 'shop', kind: 'bar', m: BLK, ring: 0, cols: 3 })), { x: 18.3, w: 2.2, lo: -1, hi: 3.3, as: 'glazed', kind: 'bar', m: BLK, ring: 0, cols: 2 },
+      ...[2.0, 3.7, 6.2, 7.9, 10.6, 12.25, 13.9, 16.6, 18.3, 20.8, 22.5].map((x): Hole => ({ x, w: 1.35, lo: 5.35, hi: 7.35, as: 'sash', m: 'sash#2d2c2b', ring: 0, cols: 2, rows: 1 }))],
+    draw: (q, L) => {
+      // upright brass rings in rows, a few hanging lower like chains
+      q.detail(0.06, () => { const n = Math.floor((L - 0.6) / 0.44); for (let k = 0; k < n; k++) { const x = 0.5 + k * 0.44, low = [0, 1, 1, 2, 2, 1, 0, 1, 1, 0][k % 10]; for (let j = 0; j < 2 + low; j++) if (!(j > 1 && k % 10 > 2 && k % 10 < 4 && j > 2)) q.arc('metal#8f7f62', x + (j % 2 ? 0.0 : 0.02), 4.85 - j * 0.42, 0.175, 0.205, 0.03, 0.055, 0, Math.PI * 2, 14); if (k % 10 !== 9) q.arc('metal#8f7f62', x, 7.78, 0.175, 0.205, 0.03, 0.055, 0, Math.PI * 2, 14); } });
+      q.box('#3a332c', 0.3, 5.4, 3.55, 4.45, 0.04, 0.95, true); letters(q, '#dcd8cc', 'Hotel', 1.75, 4.0, 0.62, 0.96, 2.0, 0.04, false); letters(q, 'glow#c9a75c', 'am Opernring', 4.1, 4.0, 0.36, 0.96, 2.0, 0.03, false); letters(q, 'metal#a5916c', 'PLATZHIRSCH', 11.6, 3.62, 0.34, 0.04, 3.4, 0.03, false);
+      // the ledge with reliefs between posts, children on the posts
+      steps(q, S11, 0, L, 8.3, [[0.16, 0.45], [0.18, 0.75], [0.1, 0.82]]); q.box('glow#d8b169', 0.3, L - 0.3, 8.26, 8.3, 0.1, 0.2, true);
+      for (const [a, b] of [[0.3, 8.9], [15.6, L - 0.3]]) { q.box(W11, a, b, 8.74, 9.7, 0.45, 0.6, true); q.box(S11, a - 0.05, b + 0.05, 9.7, 9.84, 0.38, 0.68, true); const n = 6, u = (b - a) / n; for (let k = 0; k <= n; k++) q.box(S11, a + k * u - 0.13, a + k * u + 0.13, 8.74, 9.72, 0.42, 0.68, true); for (let k = 0; k < n; k++) { q.box('#a9a79d', a + k * u + 0.24, a + (k + 1) * u - 0.24, 8.92, 9.55, 0.6, 0.62); const p = new Part(); stucco(p, '#a9a79d', a + (k + 0.5) * u, 9.24, 0.62); q.add(p, 0, 0, 0.61); } for (let k = 0; k < n; k++) if (k % 2 === (a > 9 ? 0 : 1)) putto(q, a + (k + 0.5) * u, 9.84, 0.53, 0.95, k % 4 ? 1 : -1); }
+      for (const x of [9.05, 15.42]) { putto(q, x, 8.9, 0.35, 2.0, x < 12 ? -1 : 1); q.ball('#85837b', [x, 11.2, 0.25], [0.42, 0.36, 0.3], 9); q.box(S11, x - 0.42, x + 0.42, 11.5, 11.68, 0, 0.55, true); }
+      // iron balconies on both sides, the uppermost longest and with plates in the rail
+      for (const [a, b] of [[1.5, 8.6], [15.95, 23.05]]) { round11(q, a, b, 12.75, false); round11(q, a, b, 16.8, false); round11(q, a, b, 20.85, true); q.box(S11, a - 0.4, b + 0.4, 24.3, 24.36, 0, 0.03); }
+      q.detail(0.1, () => { for (const x of [3.77, 6.32, 18.22, 20.77]) field(q, '#85837b', x - 0.5, x + 0.5, 21.5, 23.5, 0.02, 0.07); });
+      // the bay: five lights over four storeys, a relief under the third
+      const c = 12.25, plan: Pt2[] = [[c - 3.0, 0], [c - 2.05, 0.95], [c + 2.05, 0.95], [c + 3.0, 0]], F: Pt2[] = [[9.75, 12.0], [13.6, 16.0], [17.65, 20.05], [21.6, 23.6]], bay = new Part();
+      plan.slice(1).forEach((b, i) => bay.on(plan[i], b, (p, l) => { const xs = i === 1 ? [0.62, 2.05, 3.48] : [l / 2], w = i === 1 ? [0.78, 1.15, 0.78] : [0.72]; for (const [y0, y1, k] of [[8.74, 12.75, 0], [12.75, 16.8, 1], [16.8, 20.85, 2], [20.85, 24.5, 3]] as const) p.wall(W11, 0, l, y0, y1, xs.map((x, j) => ({ x, w: w[j], lo: F[k][0], hi: F[k][1] })), 0, 0.22); for (const [lo, hi] of F) xs.forEach((x, j) => p.pane({ x, w: w[j], lo, hi }, -0.16, WHT, w[j] > 1 ? 2 : 1, 2, 0.07)); for (const y of [9.6, 17.5, 21.45]) p.box(S11, -0.02, l + 0.02, y - 0.1, y + 0.05, 0, 0.09); for (const x of i === 1 ? [0.12, 1.32, 2.78, 3.98] : []) p.box(S11, x - 0.1, x + 0.1, 13.4, 16.3, 0, 0.06); p.box(S11, -0.05, l + 0.05, 13.26, 13.4, 0, 0.18, true); p.box(S11, -0.05, l + 0.05, 20.3, 20.42, 0, 0.12, true); p.box('#85837b', 0.05, l - 0.05, 12.2, 13.1, 0, 0.05); for (const x of i === 1 ? [0.7, 2.05, 3.4] : [l / 2]) { const g = new Part(); stucco(g, '#a3a198', x, 12.68, 0.75); p.add(g, 0, 0, 0.05); } }));
+      q.add(bay, 0, 0, 0); q.quad(W11, [c - 3.0, 8.74, 0], [c + 3.0, 8.74, 0], [c + 2.05, 8.74, 0.95], [c - 2.05, 8.74, 0.95], 0.7); q.quad(S11, [c - 2.05, 24.5, 0.95], [c + 2.05, 24.5, 0.95], [c + 3, 24.5, 0], [c - 3, 24.5, 0]);
+      // wide eaves on blocks, over them the slate roof with the big glazed dormer
+      q.detail(0.1, () => { for (let v = 0.2; v < L; v += 0.42) q.box(S11, v, v + 0.2, 24.62, 24.84, 0, 0.6, true); }); steps(q, S11, 0, L, 24.84, [[0.14, 0.95], [0.2, 1.15], [0.12, 1.25]]); q.quad('metal#6f7779', [0, 25.3, 1.25], [L, 25.3, 1.25], [L, 25.6, 0.5], [0, 25.6, 0.5]);
+      const high = new Part(); mansard(high, 0, L, 25.55, 28.6, [3.6, 6.9, 17.6, 20.9], { m: '#565c5f', stone: '#a9a79f', sash: WHT, w: 1.3, lo: 26.1, hi: 27.6, gable: false }); q.add(high, 0, 0, 0.1);
+      const D: Pt2[] = [[c - 2.3, 0], [c - 1.5, 1.0], [c + 1.5, 1.0], [c + 2.3, 0]]; for (let i = 0; i < 3; i++) q.on(D[i], D[i + 1], (p, l) => { p.wall('#b3b1a8', 0, l, 25.4, 30.2, [{ x: l / 2, w: l - 0.45, lo: 26.0, hi: 29.5 }], 0, 0.18); p.pane({ x: l / 2, w: l - 0.45, lo: 26.0, hi: 29.5 }, -0.12, WHT, i === 1 ? 4 : 1, 4, 0.06); p.box('#b3b1a8', -0.06, l + 0.06, 30.05, 30.25, -0.1, 0.12, true); }); q.quad('metal#6f7779', [D[0][0], 30.25, D[0][1]], [D[1][0], 30.25, D[1][1]], [c - 0.9, 30.9, -0.3], [c - 1.2, 30.9, -0.8]); q.quad('metal#6f7779', [D[1][0], 30.25, 1.0], [D[2][0], 30.25, 1.0], [c + 0.9, 30.9, -0.3], [c - 0.9, 30.9, -0.3]); q.quad('metal#6f7779', [D[2][0], 30.25, 1.0], [D[3][0], 30.25, 0], [c + 1.2, 30.9, -0.8], [c + 0.9, 30.9, -0.3]); pipe(q, 0.16, 24.6, 'metal#5d6a72');
+    } }],
+  rows: plainRow([[8.35, 12.75, 8.95, 11.8], [12.75, 16.8, 12.85, 15.75], [16.8, 20.85, 16.9, 19.8], [20.85, 25.6, 20.95, 23.75]], { w: 1.25, frame: 0, sash: undefined, sill: false }),
+  members: [{ is: 'belt', y: [12.68, 12.74], d: 0.02 }],
+});
+
+// ---------------------------------------------------------------- no. 17 and Robert-Stolz-Platz 4: white-grey, round corner with two balconies, blocks on the mezzanine, arches below
+
+const W17: Mat = '#ccc7b9', S17: Mat = '#d1ccbf', R17: Mat = '#c6c1b3', B17: Mat = 'sash#3b322c';
+const dress17 = (q: Part, L: number, xs: number[], x0 = 0, plainTop = false): void => {
+  const S = S17; for (const x of xs) {
+    for (const s of [-1, 1]) { bracket(q, S, x + s * 0.86, 12.35, 13.05, 0, 0.3, 0.19); q.box(S, x + s * 0.86 - 0.12, x + s * 0.86 + 0.12, 9.95, 12.35, 0, 0.08); bracket(q, S, x + s * 0.62, 14.1, 14.42, 0, 0.16, 0.14); bracket(q, S, x + s * 0.78, 17.0, 17.4, 0, 0.18, 0.14); if (!plainTop) q.box(S, x + s * 1.12 - 0.17, x + s * 1.12 + 0.17, 18.9, 22.1, 0, 0.06); }
+    q.box(S, x - 0.16, x + 0.16, 12.36, 12.95, 0, 0.16, true); sprig(q, S, x - 0.44, 12.72, 0.4, 0.2, 0.04); sprig(q, S, x + 0.44, 12.72, 0.4, 0.2, 0.04); q.box(S, x - 0.78, x + 0.78, 14.3, 14.45, 0, 0.18, true); sprig(q, S, x, 17.2, 0.7, 0.22, 0.03);
+  }
+  // rosettes in rings between the consoles of the cornice
+  q.detail(0.1, () => { const n = Math.round((L - x0) / 1.25), u = (L - x0) / n; for (let k = 0; k < n; k++) { const x = x0 + (k + 0.5) * u; q.arc(S, x, 23.55, 0.2, 0.27, 0, 0.06, 0, Math.PI * 2, 12); for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; q.ball(S, [x + Math.cos(a) * 0.1, 23.55 + Math.sin(a) * 0.1, 0.03], [0.055, 0.055, 0.03], 4); } } }); eaves(q, L, 26.0, 0.8, 0.3, -0.9, 'metal#6d7376');
+};
+const arch17 = (xs: number[], o: Partial<Hole> = {}): Hole[] => arches(xs, 1.55, 4.15, { as: 'shop', kind: 'art', lo: 0.35, m: BLK, ring: 0.14, wedge: 0.5, cols: 1, rows: 1, ...o });
+/** the round corner: three windows on an arc between half columns; a chord from the end of one wall to the beginning of the other, seen from the short edge between them */
+const corner17 = (q0: Part): void => q0.on([0.499, -6.291], [4.104, 1.057], (q, L) => {
+  const S = S17, c = L / 2, o = { c, half: c, sag: 3.728, n: 7, wall: W17, trim: S, sash: B17, cols: 2, rows: 2, smooth: 3 }, g3 = { 1: 1.12, 3: 1.3, 5: 1.12 };
+  const low = drum(q, { ...o, y0: 0, y1: 0, floors: [], glass: {}, wall: R17 }), mezz = low, up = drum(q, { ...o, y0: 9.0, y1: 26.0, floors: [[9.6, 12.35], [14.35, 16.8], [18.95, 21.5]], glass: g3 });
+  low.each((p, l, i) => { if (i % 2) { p.wall(R17, 0, l, -0.6, 5.25, [{ x: l / 2, w: 1.3, lo: 0.3, hi: 4.2, arch: true }], 0, 0.14); p.shop('art', l / 2 - 0.65, l / 2 + 0.65, 0.3, 4.2, -0.12, { frame: BLK, arch: 0.65, unit: [-4, 4], seed: 0.3 }); p.arc(S, l / 2, 3.55, 0.65, 0.8, 0, 0.12, 0, Math.PI, 14); for (const s of [-1, 1]) p.box(S, l / 2 + s * 0.72 - 0.08, l / 2 + s * 0.72 + 0.08, -0.6, 3.55, 0, 0.1); if (i === 3) letters(p, '#3a3835', 'PHILEAS', l / 2, 3.45, 0.2, 0.05, 1.05, 0.01, true); } else { p.flat(R17, 0, l, -0.6, 5.25, 0); for (let y = 0.6; y < 4.6; y += 0.55) p.box(R17, 0.04, l - 0.04, y + 0.03, y + 0.52, 0, 0.05); p.box('#aaa393', -0.02, l + 0.02, -0.6, 0.62, 0, 0.12); } });
+  mezz.each((p, l, i) => { if (i % 2) { const v = [-1, 1].map((s) => ({ x: l / 2 + s * 0.38, w: 0.52, lo: 5.95, hi: 8.15 })); p.wall(S, 0, l, 5.25, 9.0, v, 0, 0.15); for (const w of v) p.pane(w, -0.12, B17, 1, 2, 0.05); p.box(S, l / 2 - 0.8, l / 2 + 0.8, 5.8, 5.93, 0, 0.12, true); return; } p.flat(W17, 0, l, 5.25, 9.0, 0); for (let y = 5.8; y < 8.3; y += 0.5) p.box(W17, 0.05, l - 0.05, y + 0.03, y + 0.47, 0, 0.05); });
+  up.each((p, l, i) => { if (i % 2) { for (const [y, d] of [[13.05, 0.3], [17.4, 0.26]]) p.box(S, 0.05, l - 0.05, y, y + 0.14, 0, d, true); for (const [lo, hi] of [[9.6, 12.35], [14.35, 16.8], [18.95, 21.5]]) for (const s of [-1, 1]) p.box(S, l / 2 + s * 0.72 - 0.08, l / 2 + s * 0.72 + 0.08, lo, hi + 0.12, 0, 0.08); sprig(p, S, l / 2, 12.75, 0.8, 0.26, 0.03); sprig(p, S, l / 2, 17.12, 0.8, 0.22, 0.03); } else for (const [y0, y1] of [[9.6, 13.0], [14.3, 17.4], [18.9, 22.1]]) pil(p, S, l / 2, 0.52, y0, y1, 0.16, { ionic: true, flutes: false }); p.detail(0.1, () => { p.arc(S, l / 2, 23.55, 0.2, 0.27, 0, 0.06, 0, Math.PI * 2, 12); p.ball(S, [l / 2, 23.55, 0.03], [0.11, 0.11, 0.05], 6); for (const v of [0.2, 0.5, 0.8]) bracket(p, S, l * v, 24.3, 24.95, 0, 0.5, 0.2); }); });
+  const R = (d: Drum, list: Array<[number, number, number]>): void => list.forEach(([a, b, e]) => d.rim(a, b, e)); R(up, [[4.95, 5.12, 0.18], [5.12, 5.3, 0.28], [8.55, 8.75, 0.16], [13.55, 13.7, 0.2], [18.1, 18.3, 0.2], [22.3, 22.5, 0.16], [24.1, 24.25, 0.14], [24.95, 25.2, 0.72], [25.2, 25.6, 0.86], [25.6, 26.0, 0.98]]);
+  // two balconies round it with balusters
+  for (const [y, e, n] of [[9.0, 1.05, 5], [13.95, 0.85, 7]]) { up.rim(y - 0.3, y - 0.14, e - 0.08); up.rim(y - 0.14, y, e + 0.06); const p = bow(c, -(((c * c + 3.728 ** 2) / (2 * 3.728)) - 3.728), (c * c + 3.728 ** 2) / (2 * 3.728) + e - 0.12, 180 - 5.2, 5.2, n); for (let i = 0; i < n; i++) q.on(p[i], p[i + 1], (g, l) => g.balustrade(S, 0.12, l - 0.12, y, 0.88, 0, 0.27, 0.2)); for (const v of p) q.box(S, v[0] - 0.16, v[0] + 0.16, y, y + 0.94, v[1] - 0.16, v[1] + 0.16, true); up.each((g, l, i) => { if (i % 2 === 0) bracket(g, S, l / 2, y - 1.1, y - 0.3, 0, e * 0.8, 0.34); }); }
+  // flat roof with the fan of glass on it
+  const r = (c * c + 3.728 ** 2) / (2 * 3.728), z = -(r - 3.728), t = bow(c, z, r + 0.98, 180 - 5.2, 5.2, 14); for (let i = 0; i < 14; i++) q.quad('metal#6d7376', [t[i][0], 26.0, t[i][1]], [t[i + 1][0], 26.0, t[i + 1][1]], [c, 26.7, z], [c, 26.7, z]); const f = bow(c, z, r - 0.6, 176, 4, 10); for (let i = 0; i <= 10; i++) { q.limb('metal#c9ccca', [c, 28.6, z], [f[i][0], 27.9, f[i][1]], 0.03, 0.02, 4); if (i < 10) q.limb('metal#c9ccca', [f[i][0], 27.9, f[i][1]], [f[i + 1][0], 27.9, f[i + 1][1]], 0.02, 0.02, 4); if (i % 3 === 0) q.limb('metal#c9ccca', [f[i][0], 26.2, f[i][1]], [f[i][0], 27.9, f[i][1]], 0.03, 0.03, 4); }
+});
+const XS17 = even(1.45, 17.0, 7), X17: number[] = [], X17b = [0.95, 3.3, 5.65], X17c = [1.9, 5.17, 8.44], X17d = [1.8, 4.9, 8.0];
+export const Op17 = house({
+  key: 'op17', house: 'r2990917', photos: ['pmx:ed72ab83', 'kartaview:2076515801', 'kartaview:2076514681', 'commons:Wien 01 Robert-Stolz-Platz a.jpg'], top: 26.0, foot: 5.2, wall: W17, trim: S17, rough: R17, base: R17, sashes: B17, ground: { foot: [0.62, 0.1, '#aaa393'], course: 0.55, len: 1.5, deep: 0.05, from: 0.62, to: 4.75 },
+  sides: [
+    { edges: [16], L: 19.18, x: XS17, holes: [{ x: XS17[0], w: 1.45, lo: -1, hi: 4.15, arch: true, as: 'door', m: OAK, light: 'glass', ring: 0.14, wedge: 0.5, deep: 0.5 }, ...arch17(XS17.slice(1))], draw: (q, L) => { dress17(q, L, XS17); pipe(q, 0.15, 24.8); } },
+    { edges: [14], L: 1.82, x: [] }, { edges: [12], L: 1.56, x: [] },
+    { edges: [10], L: 1.68, x: [], draw: (q) => corner17(q) },
+    { edges: [7], L: 1.92, x: X17, draw: (q, L) => dress17(q, L, [], 0.9) },
+    { edges: [5], L: 6.66, x: X17b, holes: arch17(X17b, { w: 1.45, wedge: 0.4 }), draw: (q, L) => dress17(q, L, X17b, 0, true) },
+    { edges: [3], L: 10.34, x: X17c, holes: [...arch17([X17c[0], X17c[2]], { kind: 'gift', w: 1.7 }), { x: X17c[1], w: 1.8, lo: -1, hi: 4.3, arch: true, as: 'door', m: OAK, light: 'glass', ring: 0.2, wedge: 0.55, deep: 0.5 }], draw: (q, L) => {
+      dress17(q, L, X17c); for (const x of [0.35, 3.5, 6.85, 10.0]) { pil(q, S17, x, 0.5, 14.3, 17.6, 0.14, { flutes: true }); pil(q, S17, x, 0.5, 18.5, 22.2, 0.12, { flutes: false }); } for (const s of [0.25, L - 0.25]) for (let y = 5.6; y < 8.6; y += 0.5) q.box(R17, s - 0.22, s + 0.22, y, y + 0.44, 0, 0.09);
+      terrace(q, S17, 0.4, L - 0.4, 9.0, 0.95, [0.75, 3.55, 6.8, L - 0.75], { drop: 1.0, w: 0.4, rail: 'stone', h: 0.86 }); for (const x of [X17c[0], X17c[2]]) { const n = 6; for (let i = 0; i < n; i++) { const a = (k: number): Pt2 => [x - 1.15 + (2.3 * k) / n, 0.98 + 0.5 * Math.sin((k * Math.PI) / n)]; q.on(a(i), a(i + 1), (p, l) => { p.box(S17, 0, l, 8.7, 9.0, -0.35, 0.06, true); p.balustrade(S17, 0.01, l - 0.01, 9.0, 0.86, 0, 0.25, 0.2); }); q.quad(S17, [a(i)[0], 8.7, 0.9], [a(i + 1)[0], 8.7, 0.9], [...[a(i + 1)[0], 8.7, a(i + 1)[1]]] as [number, number, number], [a(i)[0], 8.7, a(i)[1]], 0.7); } }
+    } },
+    { edges: [1], L: 10.35, x: X17d, holes: [...arch17(X17d, { kind: 'gift', w: 1.7 })], draw: (q, L) => { dress17(q, L, X17d); letters(q, '#c4a25a', 'Trachten', X17d[2], 3.2, 0.26, -0.05, 1.4, 0.015, true); pipe(q, 0.16, 24.8); } },
+  ],
+  rows: plainRow([[5.2, 9.0, 5.95, 8.15], [9.0, 13.75, 9.9, 12.3], [13.75, 18.2, 14.5, 16.75], [18.2, 26.0, 19.0, 21.5]], { w: 1.2, frame: 0.13, sash: [2, 2], sill: false, face: 'joints', course: 0.42, len: 60, deep: 0.014 }, [{ w: 1.45, parts: 2, post: 0.3, sash: undefined, frame: 0.12, face: 'rough', course: 0.5, len: 1.0, deep: 0.05, sill: true }, { head: 'slab', frieze: 0.66, out: 0.4, apron: 'balusters' }, { head: 'slab', frieze: 0.62, out: 0.3 }, { face: 'plain', sill: true }]),
+  members: [{ is: 'cornice', y: [4.95, 5.3], d: 0.26, under: 'none', line: [0, 4, 5, 6, 7] }, { is: 'belt', y: [8.6, 8.95], d: 0.2, line: [0, 4, 5, 6, 7] }, { is: 'belt', y: [13.62, 13.82], d: 0.18, line: [0, 4, 5, 6, 7] }, { is: 'belt', y: [18.1, 18.32], d: 0.18, line: [0, 4, 5, 6, 7] }, { is: 'belt', y: [22.3, 22.5], d: 0.16, line: [0, 4, 5, 6, 7] }, { is: 'cornice', y: [24.1, 26.0], d: 0.95, under: 'corbels', step: 0.62, line: [0, 4, 5, 6, 7] }],
+});
+
+// ---------------------------------------------------------------- no. 19: grey, of the thirties before their time: a shallow bow with iron balconies, one storey more over its roof; the cinema's board on the left
+
+const W19: Mat = '#a5a296', S19: Mat = '#aba89c', D19: Mat = '#35363a', X19 = [1.45, 3.75, 20.85, 23.15], NEON: Mat = 'glow#e8542c';
+/** letters one over the other */
+const upright = (q: Part, m: Mat, s: string, x: number, y: number, h: number, z: number, step = h * 1.25): void => [...s].forEach((t, i) => { if (t !== ' ') letters(q, m, t, x, y - i * step, h, z, h * 1.2, 0.03, false); });
+export const Op19 = house({
+  key: 'op19', house: 'r2990918', photos: ['pmx:05fae6f4', 'pmx:15140192', 'kartaview:2080327145'], top: 20.9, foot: 5.1, wall: W19, trim: S19, base: D19, sashes: WHT, ground: { foot: [0.35, 0.03, '#2a2a2c'] },
+  sides: [{ edges: [3], L: 24.57, x: X19,
+    holes: [{ x: 2.3, w: 3.4, lo: -1, hi: 2.9, as: 'glazed', kind: 'cafe', m: BLK, ring: 0, cols: 3 }, { x: 6.0, w: 1.9, lo: 0.7, hi: 3.7, as: 'shop', kind: 'bar', m: BLK, ring: 0, cols: 2 }, { x: 8.7, w: 1.7, lo: -1, hi: 3.7, as: 'door', m: 'sash#4b2f29', ring: 0, deep: 0.5 }, { x: 11.6, w: 2.2, lo: 0.5, hi: 3.7, as: 'shop', kind: 'restaurant', m: BLK, ring: 0, cols: 1 }, { x: 14.7, w: 2.5, lo: 0.5, hi: 3.7, as: 'shop', kind: 'restaurant', m: BLK, ring: 0, cols: 2 }, { x: 18.0, w: 2.5, lo: -1, hi: 3.7, as: 'glazed', kind: 'restaurant', m: BLK, ring: 0, cols: 2 }, { x: 21.9, w: 3.6, lo: 0.5, hi: 3.7, as: 'shop', kind: 'restaurant', m: BLK, ring: 0, cols: 3 }],
+    draw: (q, L) => {
+      const c = 12.28, half = 6.9, sag = 1.25, r = (half * half + sag * sag) / (2 * sag), a = (Math.acos(half / r) * 180) / Math.PI, zc = sag - r, F: Pt2[] = [[9.35, 11.75], [13.15, 15.55], [16.95, 19.25]], G: Mat = '#c6c4b9';
+      const d = drum(q, { c, half, sag, n: 5, y0: 0, y1: 0, floors: [], wall: W19, trim: S19, sash: WHT, glass: {}, smooth: 3 });
+      d.each((p, l, i) => {
+        const end = i === 0 || i === 4, w = end ? 1.25 : 1.95, wins = [{ x: l / 2, w: 1.75, lo: 5.75, hi: 7.8 }, ...F.map(([lo, hi]) => ({ x: l / 2, w, lo: end ? lo : lo - 0.75, hi }))]; p.wall(W19, 0, l, 5.1, 20.3, wins, 0, 0.24); for (const [k, v] of wins.entries()) { for (const s of [-1, 1]) p.box(S19, v.x + s * (v.w / 2 + 0.07) - 0.07, v.x + s * (v.w / 2 + 0.07) + 0.07, v.lo, v.hi + 0.12, 0, 0.05); p.box(S19, v.x - v.w / 2, v.x + v.w / 2, v.hi, v.hi + 0.12, 0, 0.05); p.pane(v, -0.16, k ? WHT : 'sash#393a3a', end && k ? 4 : 3, end && k ? 6 : 2, 0.06); }
+        for (const x of [0, l]) p.box(S19, x - 0.16, x + 0.16, 8.5, 20.2, 0, 0.1); if (end) for (const [lo] of F) p.box(S19, 0.3, l - 0.3, lo - 0.2, lo - 0.08, 0, 0.16, true);
+      });
+      for (const [y0, y1, e] of [[8.12, 8.3, 0.2], [8.3, 8.5, 0.12], [12.05, 12.18, 0.12], [15.85, 15.98, 0.12], [19.75, 19.95, 0.35], [19.95, 20.3, 0.85]]) d.rim(y0, y1, e);
+      // balconies that follow the bow, posts with panels of close lattice between them
+      const at = (e: number, k: number, n = 12): Pt2 => { const t = 180 - a - ((180 - 2 * a) * (0.17 + (0.66 * k) / n)), u = (t * Math.PI) / 180; return [c + (r + e) * Math.cos(u), zc + (r + e) * Math.sin(u)]; };
+      for (const [n, y] of [8.62, 12.42, 16.22].entries()) { const e = 1.15; for (let k = 0; k < 12; k++) { const [p0, p1, b0, b1] = [at(e, k), at(e, k + 1), at(0, k), at(0, k + 1)]; q.on(p0, p1, (p, l) => { p.box(S19, 0, l, y - 0.3, y, -0.1, 0); if (n < 2 || k > 1) { for (const v of [0.12, 0.92]) p.box('iron#3d4240', 0, l, y + v - 0.02, y + v + 0.02, -0.1, -0.06); p.box('iron#3d4240', -0.03, 0.03, y, y + 0.95, -0.12, -0.04, true); p.detail(0.06, () => { for (const s of [0, 1, 2, 3, 4, 5]) p.box('iron#3d4240', 0.1 + (s * (l - 0.2)) / 5 - 0.008, 0.1 + (s * (l - 0.2)) / 5 + 0.008, y + 0.12, y + 0.92, -0.09, -0.07); for (const v of [0.28, 0.44, 0.6, 0.76]) p.box('iron#3d4240', 0.05, l - 0.05, y + v - 0.008, y + v + 0.008, -0.09, -0.07); }); } else p.box('#c9c4a6', 0, l, y, y + 0.9, -0.1, -0.06, true); if (n === 2) p.box('metal#8a8d8a', 0, l, y + 1.12, y + 1.15, -0.1, -0.07); }); q.quad(S19, [b0[0], y - 0.3, b0[1]], [b1[0], y - 0.3, b1[1]], [p1[0], y - 0.3, p1[1]], [p0[0], y - 0.3, p0[1]], 0.7); q.quad(S19, [p0[0], y, p0[1]], [p1[0], y, p1[1]], [b1[0], y, b1[1]], [b0[0], y, b0[1]]); } for (const k of [0, 12]) { const [u, v] = k ? [at(e, k), at(0, k)] : [at(0, k), at(e, k)]; q.on(u, v, (p, l) => { p.box(S19, 0, l, y - 0.3, y, -0.02, 0); for (const h of [0.12, 0.92]) p.box('iron#3d4240', 0, l, y + h - 0.02, y + h + 0.02, -0.03, 0); p.detail(0.06, () => { for (let s = 0.15; s < l; s += 0.16) p.box('iron#3d4240', s - 0.008, s + 0.008, y + 0.12, y + 0.92, -0.02, 0); }); }); } }
+      // the storey over the roof of the bow: windows in fours, one of them on a small bow of its own; flat eaves far out
+      const t = drum(q, { c, half: half - 0.3, sag: 1.05, n: 5, y0: 0, y1: 0, floors: [], wall: W19, trim: S19, sash: WHT, glass: {}, smooth: 3 }); t.each((p, l, i) => { const n = i % 2 ? 3 : 4, e = i % 2 ? 0.4 : 0.22, u = (l - 2 * e) / n, v = Array.from({ length: n }, (_, k) => ({ x: e + (k + 0.5) * u, w: u - 0.16, lo: 21.05, hi: 23.45 })); p.wall(W19, 0, l, 20.3, 24.3, v, 0, 0.2); for (const w of v) p.pane(w, -0.13, WHT, 1, 2, 0.06); p.box(S19, e - 0.08, l - e + 0.08, 20.9, 21.03, 0, 0.1, true); });
+      t.rim(24.1, 24.3, 0.5); t.rim(24.3, 24.52, 1.05, 'metal#767b7c'); { const p = bow(c, zc - 0.2, r + 0.9, 180 - a, a, 12), y = 24.52; for (let i = 0; i < 12; i++) q.quad('metal#767b7c', [p[i][0], y, p[i][1]], [p[i + 1][0], y, p[i + 1][1]], [p[i + 1][0], y + 0.4, -1.5], [p[i][0], y + 0.4, -1.5]); const g = bow(c, zc, r + 0.85, 180 - a, a, 12); for (let i = 0; i < 12; i++) q.quad('metal#767b7c', [g[i][0], 20.3, g[i][1]], [g[i + 1][0], 20.3, g[i + 1][1]], [g[i + 1][0], 20.5, -0.2], [g[i][0], 20.5, -0.2]); }
+      q.flat(W19, 0, L, 24.5, 25.0, 0.03); // flat ends: storeys set back over them
+      for (const [x0, x1] of [[0, c - half + 0.42], [c + half - 0.42, L]]) { steps(q, S19, x0, x1, 20.35, [[0.16, 0.35], [0.2, 0.7]]); q.quad('metal#767b7c', [x0, 20.7, 0.7], [x1, 20.7, 0.7], [x1, 21.4, 0.03], [x0, 21.4, 0.03]); q.flat(W19, x0, x1, 21.3, 24.85, 0.03); q.box('metal#767b7c', x0, x1, 24.7, 24.95, 0, 0.35, true); q.pane({ x: (x0 + x1) / 2, w: 2.2, lo: 21.9, hi: 23.7 }, 0.04, WHT, 3, 1, 0.06); for (const y of [8.2, 12.0, 15.8]) q.box(S19, x0, x1, y, y + 0.14, 0, 0.1); for (const x of [x0 + 0.18, (x0 + x1) / 2, x1 - 0.22]) q.box(S19, x - 0.14, x + 0.14, 8.4, 20.3, 0, 0.07); }
+      // cinema: board with films under its name; the dark front of the noodle bar with neon letters
+      q.box('#4a2024', 0.25, 4.5, 5.0, 5.75, 0, 0.5, true); letters(q, '#e6e2d8', 'BURG KINO', 2.37, 5.38, 0.52, 0.51, 3.9, 0.04, false); q.box('metal#6a6b6a', 0.25, 4.5, 3.1, 5.0, 0, 0.46, true); q.box('#dfe0dc', 0.35, 4.4, 3.2, 4.92, 0.46, 0.49, true); letters(q, '#b0262a', 'THE THIRD MAN', 2.37, 4.6, 0.36, 0.5, 3.7, 0.01, false); letters(q, '#34333a', 'DER DRITTE MANN', 2.37, 4.15, 0.22, 0.5, 2.8, 0.01, false); letters(q, '#34333a', 'ENGLISH ORIGINAL VERSION', 2.37, 3.85, 0.16, 0.5, 3.2, 0.01, false); letters(q, '#b0262a', 'SA  SO', 2.37, 3.48, 0.24, 0.5, 1.6, 0.01, false); q.detail(0.08, () => { for (const y of [3.68, 4.34]) q.box('#a9aaa6', 0.4, 4.35, y - 0.01, y + 0.01, 0.49, 0.5); });
+      q.box('#3d3e42', 4.7, L - 0.1, 3.8, 5.05, 0, 0.14, true); for (const x of [4.85, 7.35, 10.15, 13.05, 16.35, 19.7, L - 0.3]) q.box('#2e2e31', x - 0.2, x + 0.2, -0.6, 3.8, 0, 0.14, true); letters(q, NEON, 'hao', 18.4, 4.45, 0.8, 0.16, 1.7, 0.05, false); upright(q, NEON, 'NOODLE  TEA', 13.05, 3.45, 0.22, 0.16); upright(q, NEON, 'RESTAURANT', 16.35, 3.45, 0.22, 0.16); for (const x of [6.0, 11.4, 14.7, 21.8]) q.box('glow#d6b866', x - 0.09, x + 0.09, 5.02, 5.1, 0.1, 0.24, true);
+      awning(q, { m: 'cloth#6b6a67', d: 1.5, drop: 0.5, valance: 0.2 }, 20.0, 23.9, 3.6, 0.15); pipe(q, 0.15, 20.0, 'metal#6b6e6b');
+    } }],
+  rows: plainRow([[5.1, 8.3, 5.75, 7.8], [8.3, 12.1, 9.1, 11.3], [12.1, 15.9, 12.9, 15.1], [15.9, 20.9, 16.7, 18.9]], { w: 1.15, frame: 0.1, sash: undefined, sill: true }, [{ w: 1.7 }]),
+  members: [],
+});
