@@ -2,7 +2,8 @@
 export const WALL = '#dad7cd';
 export const TRIM = '#dfdcd3';
 export const LOW = '#d3d0c7';
-export const ROUGH = '#cfccc3';
+/** drawn as worked stone, see `rock` in vault.ts */
+export const ROUGH = 'ashlar#dedbd2';
 export const BACK = '#d9d7cf';
 export const CUT = '#a5a298';
 export const SASH = '#4f382f';
