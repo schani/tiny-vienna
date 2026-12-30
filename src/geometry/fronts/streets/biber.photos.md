@@ -16,6 +16,8 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Biberstraße 13.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_13.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Biberstraße 14.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_14.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Biberstraße 15.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_15.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 29.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_29.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 30.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_30.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Biberstraße 8 - Falkestraße 5, 2020-09-12.jpg](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_8_-_Falkestra%C3%9Fe_5,_2020-09-12.jpg) | Shai68 | CC BY-SA 4.0 |
 | [Dr.-Karl-Lueger-Platz 18.JPG](https://commons.wikimedia.org/wiki/File:Dr.-Karl-Lueger-Platz_18.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Dr.-Karl-Lueger-Platz 19.JPG](https://commons.wikimedia.org/wiki/File:Dr.-Karl-Lueger-Platz_19.JPG) | Buchhändler | CC BY-SA 3.0 |
