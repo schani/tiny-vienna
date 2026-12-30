@@ -210,7 +210,7 @@ class Ambient {
 const scaleOf = (m: ArrayLike<number>): number => Math.hypot(m[4], m[5], m[6]);
 
 /** Where a tree stands. `reach`: metres its crown goes out from there, `scale`: how much it is stretched, up and across */
-export interface Stand { model: number; matrix: THREE.Matrix4; reach: number; top: number; scale: number; falls: boolean; bark: number; barkTone: number; /** of its trunk, against the model */ girth: number; /** height of the lowest limbs, metres of the model */ clear: number }
+export interface Stand { model: number; matrix: THREE.Matrix4; reach: number; top: number; scale: number; falls: boolean; bark: number; barkTone: number; /** of its trunk, against the model */ girth: number; /** height of the lowest limbs, metres of the model */ clear: number; /** no gust bends it: it is held by ropes */ still?: boolean }
 
 /** The trees stand in this; three asks it before it draws (as it asks a `LOD`), and it chooses what they need. */
 export class Field extends THREE.LOD {
@@ -468,11 +468,11 @@ export class Field extends THREE.LOD {
     this.crowns.fill(0);
     const thick = !flat && !this.bare.value;
     for (let k = 0; k < n; k++) {
-      const i = order[k], buried = thick && this.buried(i, camera), slot = bends ? this.wind.take(i, this.models[stands[i].model].joints.count, flat ? 0 : away[i]) : -1;
+      const i = order[k], buried = thick && this.buried(i, camera), slot = bends && !stands[i].still ? this.wind.take(i, this.models[stands[i].model].joints.count, flat ? 0 : away[i]) : -1;
       this.slots[i] = slot;
       this.need(live, i, across / (flat ? 1 : away[i]), FEW * fine * (flat ? 1 : coarse(away[i])), (this.bare.value ? 0.2 : 1.3) * fine, fine, slot, !flat, buried);
     }
-    if (!flat) for (const i of unseen) this.slots[i] = this.wind.take(i, this.models[stands[i].model].joints.count, Math.hypot(stands[i].matrix.elements[12] - e[12], stands[i].matrix.elements[14] - e[14]));
+    if (!flat) for (const i of unseen) if (!stands[i].still) this.slots[i] = this.wind.take(i, this.models[stands[i].model].joints.count, Math.hypot(stands[i].matrix.elements[12] - e[12], stands[i].matrix.elements[14] - e[14]));
     live.finish(tall);
     this.torn.from(flat || this.bare.value ? [] : [...order.subarray(0, Math.min(n, Torn.TREES))].filter((i) => away[i] < 45 && stands[i].falls && stands[i].reach > 2), (i) => {
       const { matrix: { elements: m }, top, reach } = stands[i], foot = m[13] + this.stands[i].clear * scaleOf(m), at = this.placeOf(i);
