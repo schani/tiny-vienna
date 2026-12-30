@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Greens } from '../greens';
 import { Growing } from '../growing';
 import earcut from 'earcut';
 import type { CityData, Pt2 } from '../../types';
@@ -12,7 +13,7 @@ import { laidByHand, ROOF_SPAN, seamTexture, tileTexture } from '../roofSheets';
 /**
  * Building parts for the landmarks of the inner streets.
  * A colour is '#rrggbb', optionally with a surface in front of it: 'glass#…' dark pane, 'warm#…' pane lit in the evening,
- * 'sky#…' mirror glass, 'dom#…' glass showing the cathedral, 'domwarm#…' the same, lit in the evening, 'metal#…', 'glow#…' lettering, 'lamp#…' white light boxes that are kept clean, and the textured ones, see TEXTURES.
+ * 'sky#…' mirror glass, 'dom#…' glass showing the cathedral, 'domwarm#…' the same, lit in the evening, 'metal#…', 'glow#…' lettering, 'lamp#…' white light boxes that are kept clean, 'bush#…' the triangle of a shrub, see greens.ts, and the textured ones, see TEXTURES.
  */
 export type V3 = [number, number, number];
 export type Mat = string;
@@ -1134,19 +1135,20 @@ const FINE = [0.065, 0.11, 0.17];
 
 /**
  * Meshes of a part, one per surface, tied to a building for the cutaway; without an id main.ts finds the building by position.
- * `dress`: another material for a kind of surface.
+ * `dress`: another material for a kind of surface. `beds`: where the shrubs go, and the number of their building, if the caller plants them.
  */
-export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string, usual: () => THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => usual()): THREE.Mesh[] {
+export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string, usual: () => THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => usual(), beds?: { greens: Greens; index: number }): THREE.Mesh[] {
   const index = data.buildings.findIndex((b) => b.id === id);
   const rgb = new Map<string, number[]>();
   interface Lot { kind: string; fine: number; pos: Growing; nor: Growing; col: Growing; uv: Growing; room: Growing; shop: Growing }
   const lots = new Map<string, Lot>();
   const [a, b, c, n, t, v] = Array.from({ length: 6 }, () => new THREE.Vector3());
-  const nor = normals(p), { pos, light, soft, slim } = p;
+  const nor = normals(p), { pos, light, soft, slim } = p, greens = beds?.greens ?? new Greens(), house = beds?.index ?? index;
   p.tint.forEach((m, i) => {
     const at = m.indexOf('#');
     const kind = m.slice(0, at);
     const hex = m.slice(at);
+    if (kind === 'bush') return greens.add(pos, i * 9, hex, house);
     const paned = kind === 'glass' || kind === 'warm' || kind === 'stain' || kind === 'shop';
     const w = slim[i];
     const fine = (w && !paned && FINE.find((f) => w < f)) || 0;
@@ -1186,7 +1188,7 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
     v.copy(n).cross(t);
     for (const q of [a, b, c]) lot.uv.two(q.dot(t) / size, q.dot(v) / size);
   });
-  return [...lots.values()].map(({ kind, fine, pos, nor, col, uv, room, shop }) => {
+  const solid = [...lots.values()].map(({ kind, fine, pos, nor, col, uv, room, shop }) => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos.take(), 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(nor.take(), 4, true));
@@ -1203,4 +1205,5 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
     if (index >= 0) tagMesh(mesh, () => index);
     return mesh;
   });
+  return beds ? solid : [...solid, ...greens.meshes(index >= 0)];
 }

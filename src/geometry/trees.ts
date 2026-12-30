@@ -15,6 +15,7 @@ import { fallenLeaves } from './flora/litter';
 import { fetchFlora } from './flora/load';
 import { newYear, skins } from './flora/materials';
 import { entryOf, roadways } from './flora/register';
+import { onTerraces } from './flora/terraces';
 import type { P3 } from './kit';
 import type { Season } from '../render/sky';
 
@@ -276,11 +277,11 @@ const TERRACE = -Math.atan2(4.56, 3.73);
 
 const STUMP = new THREE.Matrix4(), NONE = new THREE.Matrix4().makeScale(0, 0, 0);
 
-export function buildTrees(standing: TreeRecord[], rise: (t: TreeRecord) => number = (t) => groundHeight(t.x, t.z), house: (x: number, z: number) => boolean = () => false, roads: RoadRecord[] = []): Trees {
+export function buildTrees(known: TreeRecord[], rise: (t: TreeRecord) => number = (t) => groundHeight(t.x, t.z), house: (x: number, z: number) => boolean = () => false, roads: RoadRecord[] = []): Trees {
   const group = new THREE.Group();
   group.name = 'trees';
   // the Christmas trees come last
-  const firs = feasts(), trees = [...standing, ...firs], feast = (i: number) => i >= standing.length;
+  const standing = onTerraces(known), firs = feasts(), trees = [...standing, ...firs], feast = (i: number) => i >= standing.length;
   const year = newYear(), { leaf, wood } = skins(year);
   const { models } = catalogue as Head;
 

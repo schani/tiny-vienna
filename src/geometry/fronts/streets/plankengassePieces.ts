@@ -1,5 +1,6 @@
 import type { Pt2 } from '../../../types';
 import { Part, type Mat } from '../../heroes/iconicKit';
+import { cone } from '../../heroes/palaceKit';
 import { statue } from '../../heroes/eastKit';
 import { frame as panel, scroll, volute } from '../../heroes/palaceKit';
 import { leaf, rosette } from '../../heroes/ringOrnament';
@@ -96,7 +97,7 @@ const ketS = from((q) => {
   const { trim: m, foot, spiegel: L } = KET, X = cloisterAxes.ketS, a = L - 4.9;
   ground(q, { length: a, top: 4.95, wall: '#c4c1ba', trim: m, foot: [0.75, 0.05, foot], course: 0, holes: X.slice(0, 6).map((x, i): Hole => ({ x, w: 1.55, lo: i % 3 === 1 ? 0.12 : 0.55, hi: 3.95, arch: true, as: i % 3 === 1 ? 'glazed' : 'shop', kind: 'antiques', m: 'sash#4a4038', ring: 0.14, out: 0.04 })) });
   q.add(((t) => { ground(t, { length: 4.9, top: 4.9, wall: YELLOW, trim: YELLOW, foot: [0.62, 0.03, GREEN], course: 0, holes: [kettnerArch(X[7] - a)] }); kettner(t, [X[7] - a], 0, 4.9); return t; })(new Part()), a, 0, 0); q.box('#3a3c3a', a - 0.05, a + 0.05, 0, 4.9, 0, 0.06); letters(q, GREEN, 'Kettner', L - 1.05, 4.12, 0.42, 0.02, 1.6, 0.05, true); belt(q, m, 0, a); cloister(q, 'ket', KET, L, X);
-  for (const s of both) { const x = X[7] + s * 1.35; q.box('#33353a', x - 0.24, x + 0.24, 0, 0.62, 0.2, 0.68); q.lathe('#35502f', [[0.3, 0.6], [0.34, 0.8], [0.26, 1.2], [0.12, 1.55], [0, 1.72]], x, 0.44, 9); }
+  for (const s of both) { const x = X[7] + s * 1.35; q.box('#33353a', x - 0.24, x + 0.24, 0, 0.62, 0.2, 0.68); cone(q, '#35502f', [x, 0.6, 0.44], 0.33, 1.12); }
 });
 const ketP = from((q) => {
   const { trim: m, foot, planken: L } = KET, X = cloisterAxes.ketP, G = X[7], b = G - 2.55, left = X.slice(0, 7), R = L - G - 2.55;

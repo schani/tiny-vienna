@@ -776,7 +776,7 @@ export function raiseBuildings(root: THREE.Object3D, kind: Kind, done?: (mesh: T
   const reach = kind === 'house' ? FLOOR_TOP : FOOT + 0.01;
   for (const mesh of meshesOf(root)) {
     const inst = mesh as THREE.InstancedMesh;
-    if (inst.isInstancedMesh) raiseInstances(inst, lift);
+    if (inst.isInstancedMesh) raiseInstances(inst, mesh.userData.rigid ? (_x, _y, _z, b) => buildingBase(b) : lift);
     else {
       // stonework that goes on below the street
       if (mesh.userData.rigid) raiseMesh(mesh, (_x, _y, _z, b) => buildingBase(b), Infinity, -Infinity);

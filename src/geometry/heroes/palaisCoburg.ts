@@ -1,7 +1,7 @@
 import type { Pt2 } from '../../types';
 import { archWindow, bays, corinthian, entablature, hoodWindow, ionic, lines, pilaster, voussoirs } from './eastKit';
 import { Part, type V3, type Win } from './iconicKit';
-import { shrub, volute } from './palaceKit';
+import { cone, shrub, volute } from './palaceKit';
 
 /**
  * Palais Coburg (Karl Schleps, 1845; "MDCCCLXIV" on the attic) above the Coburgbastei, with the front of Seilerstätte 1.
@@ -438,7 +438,7 @@ function garden(p: Part) {
     for (const x of [0, l]) q.quad(GREENGLASS, [x, 0.3, x ? 0 : -3], [x, 0.3, x ? -3 : 0], [x, hi, x ? -3 : 0], [x, hi, x ? 0 : -3]);
     for (const [x, h] of [[1.5, 1.9], [2.3, 1.2], [l - 3.6, 2.1], [l - 2.8, 1.1]]) {
       q.box('#54524f', x - 0.32, x + 0.32, 0.2, 0.85, 0.4, 1.04, true);
-      q.lathe(BOX, [[0.34, 0.85], [0.3, 1.2], [0, 0.85 + h]], x, 0.72, 7);
+      cone(q, BOX, [x, 0.85, 0.72], 0.34, h);
     }
     const c = l + 1.85;
     q.box('sky#86b4ba', c - 1.75, c + 1.75, TERRACE, 9.7, -4.3, -0.9, true);
@@ -446,9 +446,7 @@ function garden(p: Part) {
     for (const y of [TERRACE + 1.9, 9.65]) q.box('#7d9a9c', c - 1.8, c + 1.8, y, y + 0.1, -4.35, -0.85, true);
   });
 
-  // plane tree in the east
-  p.limb('#7a6a58', [525.8, TERRACE, 18.6], [526, TERRACE + 6, 18.9], 0.42, 0.3, 7);
-  for (const [x, y, z, r] of [[526, 9.5, 19, 4.2], [523, 8.2, 17.4, 2.9], [529.2, 8.4, 18, 3], [525, 8, 22, 2.9], [527.4, 11.6, 17.6, 2.8]]) shrub(p, BOX, [x, TERRACE + y, z], [r, r * 0.8, r]);
+  // its trees are in flora/terraces.ts
 
   // long pool with stone rims
   p.on([494.4, 56.4], [514.4, 39.6], (q, l) => {

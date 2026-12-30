@@ -1,6 +1,6 @@
 import type { Pt2 } from '../../types';
 import { offset, Part, type Mat, type V3, type Win } from './iconicKit';
-import { passage, roof, scroll, swag } from './palaceKit';
+import { cone, passage, roof, scroll, swag } from './palaceKit';
 import { foliage, underRoof } from './edgeKit';
 import { court, Lean, setBack } from './westKit';
 import { FERSTEL } from './westRoofs';
@@ -135,7 +135,7 @@ function ground(p: Part, len: number, bay: Bay) {
       for (let i = 0; i < 3; i++) p.box(PLINTH, w.x - 1.2, w.x + 1.2, 0.2, 0.75 - i * 0.18, -0.6, 0.5 + i * 0.36);
       for (const s of [-1, 1]) {
         p.box('#3d2f33', w.x + s * 1.6 - 0.28, w.x + s * 1.6 + 0.28, 0.2, 1.2, 0.5, 1.05, true);
-        p.lathe('#3e5c33', [[0.32, 1.2], [0.36, 1.5], [0.12, 2.25], [0, 2.4]], w.x + s * 1.6, 0.78, 7);
+        cone(p, '#3e5c33', [w.x + s * 1.6, 1.2, 0.78], 0.36, 1.2);
       }
       for (const x of [w.x, w.x + bay.step]) {
         p.limb('#b9b6ae', [x, 6.1, 0.1], [x, 7.4, 1.5], 0.05, 0.05, 4);
