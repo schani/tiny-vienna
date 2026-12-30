@@ -27,6 +27,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Bösendorferstraße 13.JPG](https://commons.wikimedia.org/wiki/File:B%C3%B6sendorferstra%C3%9Fe_13.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Bösendorferstraße 15.JPG](https://commons.wikimedia.org/wiki/File:B%C3%B6sendorferstra%C3%9Fe_15.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Bösendorferstraße 16.JPG](https://commons.wikimedia.org/wiki/File:B%C3%B6sendorferstra%C3%9Fe_16.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Bösendorferstraße 19.JPG](https://commons.wikimedia.org/wiki/File:B%C3%B6sendorferstra%C3%9Fe_19.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Cafe Museum 1.JPG](https://commons.wikimedia.org/wiki/File:Cafe_Museum_1.JPG) | Mary2605 | CC BY-SA 3.0 |
 | [Cafe Museum Friedrichstrasse 2011.jpg](https://commons.wikimedia.org/wiki/File:Cafe_Museum_Friedrichstrasse_2011.jpg) | Loimo | CC BY-SA 4.0 |
 | [Cafe Museum aussen Strasse.jpg](https://commons.wikimedia.org/wiki/File:Cafe_Museum_aussen_Strasse.jpg) | Vindobohann | CC BY-SA 3.0 |
