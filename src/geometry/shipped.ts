@@ -11,8 +11,8 @@ export interface Manifest { build: string; mark: string; parts: Array<[work: str
 const FOLDER = './parts/';
 /** files on their way at the same time */
 const LANES = 6;
-/** Seconds: what would take longer over a slow line is built here instead. The first look at the speed comes after so many. */
-const PATIENCE = 12, LOOK = 1.5;
+/** Seconds: what would take longer over a slow line is built here instead, which takes about as long for all of them. The first look at the speed comes after so many: before, the line carries much else. */
+const PATIENCE = 24, LOOK = 5;
 
 export class Shipment {
   /** all that comes has come */
