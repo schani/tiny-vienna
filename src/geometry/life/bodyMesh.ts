@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { G as CITY, GRID_CELL, mark } from '../../render/shading';
 import type { Area } from '../../render/detail';
 import { onLifeView, lifeView } from './kit';
-import { citizenLooks, citizenShape, citizensReady, guise, isHere, REAL_OFF, SHADE_AS, strapped, WHO, WRAP } from './citizens';
+import { citizenLooks, citizenShape, citizensReady, guise, isHere, lightShade, REAL_OFF, SHADE_AS, strapped, WHO, WRAP } from './citizens';
 import type { BodyKind } from './figures';
 
 /**
@@ -16,7 +16,7 @@ export const BONE = { TORSO: 0, LEG_L: 1, LEG_R: 2, ARM_L: 3, ARM_R: 4, HEAD: 5,
 /** Colours: the first seven are chosen per person, 7-10 depend on what they wear, the rest are fixed. */
 export const TINT = {
   TOP: 0, BOTTOM: 1, SKIN: 2, HAIR: 3, ACCENT: 4, SHOES: 5, COAT: 6, FOREARM: 7, SLEEVE: 8, SHIN: 9, THIGH: 10,
-  WHITE: 11, GOLD: 12, BLACK: 13, RED: 14, STEEL: 15, WOOD: 16, PAPER: 17, LIPS: 18, GREEN: 19,
+  WHITE: 11, GOLD: 12, BLACK: 13, RED: 14, STEEL: 15, WOOD: 16, PAPER: 17, LIPS: 18, GREEN: 19, MUG: 20,
 } as const;
 const FIXED = ['#ece9e2', '#b8933f', '#1c1b1d', '#8d2327', '#8b8f94', '#7a5a3c', '#e9e0cc', '#a8584c', '#4f6b45'];
 
@@ -26,6 +26,14 @@ export const WEAR = {
   BACKPACK: 14, CROSSBODY: 15, CARRIER: 16, UMBRELLA: 17, SCARF: 18, PHONE: 19, FLAG: 20, MOZART: 21, ACCORDION: 22, SHIRTFRONT: 23, VEIL: 24,
   BLANKET: 25, CHESS: 26, BOOK: 27, BARE_FOREARMS: 28, BARE_SHINS: 29, BARE_ARMS: 30, TIGHTS: 31,
 } as const;
+/** A mug of punch in the right hand. No bit of the mask is left for it: see `mug` in Look. */
+export const MUG = 32;
+/** Scarf and knitted hat that fit the real people, who have them on by the bits of SCARF and BEANIE; both lie round where the neck begins. */
+export const WOOL_SCARF = 33, WOOL_HAT = 34;
+/** glazes: those of the three markets */
+const GLAZES = ['#6e1a18', '#1f3a57', '#b9ad92'];
+/** where the hand holds it, seen from the wrist of an arm that hangs down */
+const GRIP = 'vec3( - 0.052, - 0.092, 0.018 )';
 export const wears = (...w: number[]): number => w.reduce((m, b) => m | (1 << b), 0) >>> 0;
 
 /** floats per person: place 4, turn 4, left foot 4, right foot 4, left arm 4, right arm 4, body 4 */
@@ -146,7 +154,7 @@ const BONES = /* glsl */ `
 
 struct Bone { mat3 m; vec3 from; vec3 to; };
 vec3 bAt( Bone b, vec3 p ) { return b.to + b.m * ( p - b.from ); }
-bool bWears( int g ) { return ( ( iLookB.w >> uint( g ) ) & 1u ) == 1u; }
+bool bWears( int g ) { return g == ${MUG} ? ( iLookA.w >> 26 ) > 0u : ( ( iLookB.w >> uint( g < 32 ? g : 0 ) ) & 1u ) == 1u; }
 
 mat3 bTorso; vec3 bWaist, bShift;
 vec3 bUpper( vec3 p, float w ) { return bShift + bWaist + mix( p - bWaist, bTorso * ( p - bWaist ), w ); }
@@ -174,8 +182,8 @@ void bLeg( vec3 hip, vec3 chainY, vec4 foot, float yaw, float bend, out Bone thi
   sole = Bone( mat3( cross( uu, ff ), uu, ff ), vec3( hip.x, chainY.z, hip.z ), ankle );
 }
 
-void bArm( vec4 arm, out Bone upper, out Bone fore ) {
-  vec3 at = vec3( aChain.xy, aBone.w );
+/** at: the shoulder */
+void bArm( vec4 arm, vec3 at, float elbow, out Bone upper, out Bone fore ) {
   float s = sign( at.x ), a = 0.055;
   vec3 u = vec3( s * sin( a ), - cos( arm.x ) * cos( a ), sin( arm.x ) * cos( a ) );
   vec3 f = vec3( 0.0, sin( arm.x ), cos( arm.x ) );
@@ -188,7 +196,7 @@ void bArm( vec4 arm, out Bone upper, out Bone fore ) {
   mat3 turn = mat3( vec3( 1.0 - k * ( c.y * c.y + c.z * c.z ), k * c.x * c.y + c.z, k * c.x * c.z - c.y ),
                     vec3( k * c.x * c.y - c.z, 1.0 - k * ( c.x * c.x + c.z * c.z ), k * c.y * c.z + c.x ),
                     vec3( k * c.x * c.z + c.y, k * c.y * c.z - c.x, 1.0 - k * ( c.x * c.x + c.y * c.y ) ) );
-  fore = Bone( turn * upper.m, vec3( at.x, aChain.z, at.z ), at + u * ( aChain.y - aChain.z ) );
+  fore = Bone( turn * upper.m, vec3( at.x, elbow, at.z ), at + u * ( at.y - elbow ) );
 }
 
 void bPose( inout vec3 p, inout vec3 n ) {
@@ -226,6 +234,13 @@ void bPose( inout vec3 p, inout vec3 n ) {
       float out_ = wrapFar( d ) + 0.012 + 0.008 * clamp( dot( n, d ) * 1.6, -1.0, 1.0 ) + ( int( aBone.z ) == ${TINT.BLACK} ? 0.004 : 0.0 );
       if ( pack ) p.z += ( from.z - wrapFar( vec3( 0.0, 0.0, -1.0 ) ) + 0.095 ) * ( 1.0 - on );
       p = mix( p, from + d * out_, on );
+    }
+    if ( wear == ${WOOL_SCARF} ) {
+      // the end that hangs down lies on the coat
+      float on = aChain.y * smoothstep( -0.05, -0.13, p.y );
+      p += neckOf();
+      vec3 from = wrapFrom(), q = p - from, d = normalize( q );
+      p = mix( p, from + d * ( wrapFar( d ) + 0.014 + 0.01 * clamp( dot( n, d ) * 1.6, -1.0, 1.0 ) ), on );
     }
 #endif
     p = bUpper( p, u );
@@ -269,14 +284,30 @@ void bPose( inout vec3 p, inout vec3 n ) {
     mat3 m = mat3( cy, 0.0, - sy, 0.0, 1.0, 0.0, sy, 0.0, cy ) * mat3( 1.0, 0.0, 0.0, 0.0, cp, sp, 0.0, - sp, cp );
     bWaist.y = aChain.x;
     // the head of a real man sits higher and is rounder
+#ifndef REAL
+    if ( wear == ${WOOL_HAT} ) { neck = neckOf(); p += neck; } else
+#endif
     if ( bare ) { float up = aChain.y > 1.45 ? 0.066 : 0.012; p.xz *= 1.1; p.y += up; p.z += 0.014; neck.y += up; }
     p = bUpper( neck + m * ( p - neck ), 1.0 );
     n = bTorso * m * n;
   } else if ( part <= ${BONE.HANGS_R} ) {
     vec4 arm = part == ${BONE.ARM_L} || part == ${BONE.HANGS_L} ? bArmL : bArmR;
     Bone upper, fore;
-    bArm( arm, upper, fore );
     bWaist.y = aChain.y * 0.63;
+#ifndef REAL
+    if ( wear == ${MUG} ) {
+      // held level in the hand, and tipped only to drink
+      vec3 at = vec3( aChain.xy, aBone.w );
+      vec2 below = aChain.zw;
+      if ( bare ) armOf( at, below );
+      bArm( arm, at, below.x, upper, fore );
+      float tip = - 0.85 * smoothstep( 0.62, 0.86, arm.x ), c = cos( tip ), s = sin( tip );
+      mat3 m = mat3( 1.0, 0.0, 0.0, 0.0, c, s, 0.0, - s, c );
+      p = bUpper( bAt( fore, vec3( at.x, below.y, at.z ) + ${GRIP} ), 1.0 ) + m * p;
+      n = m * n;
+    } else {
+#endif
+    bArm( arm, vec3( aChain.xy, aBone.w ), aChain.z, upper, fore );
     if ( part >= ${BONE.HANGS_L} ) {
       vec3 wrist = vec3( aChain.x, aChain.w, aBone.w );
       p = bUpper( bAt( fore, wrist ), 1.0 ) + p - wrist;
@@ -296,6 +327,9 @@ void bPose( inout vec3 p, inout vec3 n ) {
       p = bUpper( mix( a, b, u ), 1.0 );
       n = bTorso * mix( ma * n, mb * n, u );
     }
+#ifndef REAL
+    }
+#endif
   } else if ( part == ${BONE.WING} ) {
     // from the shoulder, the outer half once more
     float s = sign( aChain.x ), a = s * bArmL.x * ( 1.0 + 0.5 * u );
@@ -324,6 +358,7 @@ vec3 bTint() {
   vec3 c;
   if ( slot < 4 ) c = bColor( iLookA[ slot ] );
   else if ( slot < 7 ) c = bColor( iLookB[ slot - 4 ] );
+  else if ( slot == ${TINT.MUG} ) c = GLAZE[ int( iLookA.w >> 26 ) - 1 ];
   else c = FIXED_TINT[ slot - 11 ];
   return c * shade;
 }
@@ -331,7 +366,8 @@ vec3 bTint() {
 
 const fixedTint = () => {
   const c = new THREE.Color();
-  return `const vec3 FIXED_TINT[ ${FIXED.length} ] = vec3[ ${FIXED.length} ]( ${FIXED.map((h) => `vec3( ${c.set(h).toArray().map((v) => v.toFixed(4)).join(', ')} )`).join(', ')} );\n`;
+  const list = (name: string, of: string[]) => `const vec3 ${name}[ ${of.length} ] = vec3[ ${of.length} ]( ${of.map((h) => `vec3( ${c.set(h).toArray().map((v) => v.toFixed(4)).join(', ')} )`).join(', ')} );\n`;
+  return list('FIXED_TINT', FIXED) + list('GLAZE', GLAZES);
 };
 
 /** threads, and wear in patches; both fade before they would shimmer */
@@ -367,7 +403,7 @@ function bodyMaterial(): THREE.MeshStandardMaterial {
       .replace('#include <common>', `#include <common>\nvarying vec3 vTint, vOwn;\nvarying float vFade;\n${CLOTH}`)
       .replace('#include <color_fragment>', 'if ( vFade > 0.0 && fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) ) < vFade ) discard;\ndiffuseColor.rgb *= vTint * cloth( vOwn );');
   };
-  m.customProgramCacheKey = () => 'tiny-wien-body-v4';
+  m.customProgramCacheKey = () => 'tiny-wien-body-v6';
   return (material = m);
 }
 
@@ -380,7 +416,7 @@ function bodyDepth(): THREE.MeshDepthMaterial {
       .replace('#include <common>', `#include <common>\n${SKELETON}${OWN}${BONES}`)
       .replace('#include <begin_vertex>', 'vec3 transformed = position, bN = vec3( 0.0, 1.0, 0.0 );\nbPose( transformed, bN );');
   };
-  m.customProgramCacheKey = () => 'tiny-wien-body-depth-v3';
+  m.customProgramCacheKey = () => 'tiny-wien-body-depth-v5';
   return (depth = m);
 }
 
@@ -468,12 +504,22 @@ export interface Look {
   girth: number;
   /** 0..1 of the trouser legs */
   wide: number;
+  /** a mug in the hand, 1.. of GLAZES */
+  mug?: number;
+  /** 0..1, who of the real people it is; else chance decides */
+  who?: number;
+  /** only of those in coat or jacket */
+  warm?: boolean;
+  /** colour of the scarf over a real coat */
+  scarf?: number;
 }
 
 /** metres from somebody on foot at which people change to their middle and to their far shape */
 const STEPS_OFF = [26, 95];
 /** the same for what real people carry */
 const THINGS_OFF = [10, 40];
+/** bit, shape, and up to how far it is drawn */
+const WOOL = [[WEAR.SCARF, WOOL_SCARF, 42], [WEAR.BEANIE, WOOL_HAT, 80]] as const;
 const bodies: BodyMesh[] = [];
 /** Somebody on foot sees people at every distance at once: each gets the shape that is enough for theirs. null: the map, where all have the same. To be called after everybody has moved. */
 export function peopleFrom(eye: THREE.Vector3 | null): void {
@@ -484,14 +530,17 @@ export function peopleFrom(eye: THREE.Vector3 | null): void {
 const PLAIN = wears(WEAR.VEIL, WEAR.GOWN);
 /** worn with a suit */
 const SUIT = wears(WEAR.SHIRTFRONT, WEAR.MOZART, WEAR.BOWLER);
-const NOT_REAL = wears(WEAR.SKIRT, WEAR.TIGHTS, WEAR.BARE_SHINS, WEAR.COAT, WEAR.JACKET, WEAR.SHIRTFRONT, WEAR.CAP, WEAR.BEANIE, WEAR.SUNHAT, WEAR.SCARF, WEAR.BEARD, WEAR.BARE_ARMS, WEAR.BARE_FOREARMS);
+const NOT_REAL = wears(WEAR.SKIRT, WEAR.TIGHTS, WEAR.BARE_SHINS, WEAR.COAT, WEAR.JACKET, WEAR.SHIRTFRONT, WEAR.CAP, WEAR.SUNHAT, WEAR.BEARD, WEAR.BARE_ARMS, WEAR.BARE_FOREARMS);
 
 /** Of a figure only one thing that somebody carries, over the same corners. */
-const carriedOf = (g: THREE.BufferGeometry, thing: number): THREE.BufferGeometry => {
+const carriedOf = (g: THREE.BufferGeometry, thing: number): THREE.BufferGeometry => partOf(g, (wear) => wear === thing);
+/** The rest: a plain figure without what only real people wear. */
+const plainOf = (g: THREE.BufferGeometry): THREE.BufferGeometry => partOf(g, (wear) => wear !== WOOL_SCARF && wear !== WOOL_HAT);
+const partOf = (g: THREE.BufferGeometry, wanted: (wear: number) => boolean): THREE.BufferGeometry => {
   const out = new THREE.BufferGeometry(), index = g.index!, bone = g.getAttribute('aBone'), kept: number[] = [];
   for (const [n, a] of Object.entries(g.attributes)) out.setAttribute(n, a);
   for (let i = 0; i < index.count; i += 3) {
-    if (Math.round(bone.getX(index.getX(i))) >> 4 === thing) kept.push(index.getX(i), index.getX(i + 1), index.getX(i + 2));
+    if (wanted(Math.round(bone.getX(index.getX(i))) >> 4)) kept.push(index.getX(i), index.getX(i + 1), index.getX(i + 2));
   }
   out.setIndex(kept);
   return out;
@@ -518,6 +567,8 @@ export class BodyMesh {
   count = 0;
   private readonly shapes: THREE.InstancedBufferGeometry[];
   private readonly plain: THREE.BufferGeometry[];
+  /** with the wool of the real people */
+  private readonly whole: THREE.BufferGeometry[];
   /** see carriedOf, by thing and fineness */
   private readonly things = new Map<number, THREE.BufferGeometry>();
   private readonly poses: THREE.InstancedInterleavedBuffer;
@@ -544,7 +595,8 @@ export class BodyMesh {
     this.poses = new THREE.InstancedInterleavedBuffer(new Float32Array(capacity * POSE), POSE, 1);
     this.poses.setUsage(THREE.DynamicDrawUsage);
     this.looks = new THREE.InstancedInterleavedBuffer(new Uint32Array(capacity * 8), 8, 1);
-    this.plain = [shapes.near, shapes.mid, shapes.far];
+    this.whole = [shapes.near, shapes.mid, shapes.far];
+    this.plain = real ? this.whole.map(plainOf) : this.whole;
     this.shapes = this.plain.map((g) => BodyMesh.dressed(g, this.poses, this.looks));
     this.mesh = this.drawnAs(this.shapes[lifeView.lod], name);
     bodies.push(this);
@@ -614,11 +666,14 @@ export class BodyMesh {
   private holding(thing: number, step: number): Group | null {
     const key = -(thing * 4 + step);
     let shape = this.things.get(key), g = this.crowd.get(key);
-    if (!shape) this.things.set(key, (shape = carriedOf(this.plain[step], thing)));
+    if (!shape) this.things.set(key, (shape = carriedOf(this.whole[step], thing)));
     if (!shape.index!.count) return null;
     while (g && g.n === g.room) g = g.next;
     if (!g) {
-      g = this.group(shape, `thing ${thing}/${step}`, 12, this.kind, step < 2 ? shape : undefined);
+      // what lies on somebody throws no shade of its own
+      const shades = thing < MUG || (thing === WOOL_HAT && !step);
+      g = this.group(shape, `thing ${thing}/${step}`, 12, this.kind, step < 2 && shades ? shape : undefined);
+      g.mesh.castShadow = shades;
       g.next = this.crowd.get(key);
       this.crowd.set(key, g);
     }
@@ -633,6 +688,7 @@ export class BodyMesh {
     if (!g) {
       const shape = citizenShape(who, fine);
       g = this.group(shape, `${who}/${fine}`, 6, realLooks(), fine < SHADE_AS ? citizenShape(who, SHADE_AS) : fine === SHADE_AS ? shape : undefined);
+      lightShade(g.mesh, who, fine);
       g.next = this.crowd.get(key);
       this.crowd.set(key, g);
     }
@@ -670,6 +726,12 @@ export class BodyMesh {
         const thing = 31 - Math.clz32(rest & -rest), g = this.holding(thing, d < THINGS_OFF[0] ? 0 : d < THINGS_OFF[1] ? 1 : 2);
         if (g) BodyMesh.copy(g, p, o, look, l, ((1 << thing) | 1) >>> 0);
       }
+      for (const [bit, thing, until] of WOOL) {
+        const g = look[l + 7] >>> bit & 1 && d < until ? this.holding(thing, d < 5 ? 0 : d < 16 ? 1 : 2) : null;
+        if (g) BodyMesh.copy(g, p, o, look, l, 1);
+      }
+      const mug = look[l + 3] >>> 26 && this.holding(MUG, d < 4 ? 0 : d < 14 ? 1 : 2);
+      if (mug) BodyMesh.copy(mug, p, o, look, l, 1);
     }
     for (const g of groups) {
       g.mesh.visible = g.n > 0;
@@ -707,15 +769,15 @@ export class BodyMesh {
   dress(i: number, l: Look, plain = false): void {
     const byte = (v: number) => Math.max(0, Math.min(255, Math.round(v * 255)));
     // costumes and what covers a face or a whole body are for the plain figures
-    const g = this.real && !plain && !(l.mask & PLAIN) ? guise(this.real, (Math.imul(i + 1, 0x9e3779b1) >>> 0) / 2 ** 32, (l.mask & SUIT) !== 0, (l.mask & (1 << WEAR.MOZART)) !== 0) : null;
+    const g = this.real && !plain && !(l.mask & PLAIN) ? guise(this.real, l.who ?? (Math.imul(i + 1, 0x9e3779b1) >>> 0) / 2 ** 32, (l.mask & SUIT) !== 0, (l.mask & (1 << WEAR.MOZART)) !== 0, l.warm) : null;
     if (g) {
       // the plain figure that stands in from afar wears the same
       const hex = (k: number) => parseInt(g.person.far[k].slice(1), 16);
       if (l.mask & ((1 << WEAR.JACKET) | (1 << WEAR.COAT))) l = { ...l, top: l.coat };
       l = { ...l, top: g.dye & 1 && g.person.mean[0] ? l.top : hex(0), bottom: g.dye & 2 && g.person.mean[1] ? l.bottom : hex(1), skin: hex(2), hair: hex(3), shoes: hex(4), mask: (l.mask & ~NOT_REAL) >>> 0, girth: 0.24 };
-      l.coat = l.top;
+      l.coat = l.scarf ?? l.top;
     }
-    this.look.set([l.top + byte(l.girth) * 2 ** 24, l.bottom + byte(l.wide) * 2 ** 24, l.skin + (g?.who ?? 0) * 2 ** 24, l.hair + (g?.dye ?? 0) * 2 ** 24, l.accent, l.shoes, l.coat, l.mask], i * 8);
+    this.look.set([l.top + byte(l.girth) * 2 ** 24, l.bottom + byte(l.wide) * 2 ** 24, l.skin + (g?.who ?? 0) * 2 ** 24, l.hair + ((g?.dye ?? 0) + 4 * (l.mug ?? 0)) * 2 ** 24, l.accent, l.shoes, l.coat, l.mask], i * 8);
     if (this.at[i] >= 0) this.recolor(this.at[i]);
   }
 

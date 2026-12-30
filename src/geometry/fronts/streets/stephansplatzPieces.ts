@@ -497,25 +497,54 @@ const curl = (p: Part, m: Mat, x: number, y: number, r: number, w: number, a0: n
   }
 };
 
-const FADED = ['#7f7a78', '#6d7279', '#8f6b58', '#a48a62', '#74574f'];
+// after its restoration, before 2022: a ground of violet blue and brown, ornament in cream, red and pale blue
+const FADED = ['#cdbb93', '#a3abc8', '#8b4540', '#b99a62', '#6d4a3c'];
 /** faded painting between two arches: a figure before a red shell between twisted posts, seen from the front */
 function allegory(p: Part, x: number, y0: number, y1: number, i: number): void {
   const z = 0.012, h = y1 - y0, half = 0.5, top = y0 + h * 0.74;
-  p.flat('#7c7470', x - half - 0.08, x + half + 0.08, y0, top + 0.1, z);
-  for (const s of [-1, 1]) { p.flat('#93795a', x + s * half - 0.045, x + s * half + 0.045, y0 + 0.25, top, z + 0.003); p.detail(0.05, () => { for (let k = 0; k < 9; k++) p.flat('#5f514b', x + s * half - 0.04, x + s * half + 0.04, y0 + 0.36 + k * 0.17, y0 + 0.42 + k * 0.17, z + 0.006); }); }
-  p.flat('#86806f', x - half, x + half, y0 + 0.04, y0 + 0.2, z + 0.004);
+  p.flat('#8f7258', x - half - 0.08, x + half + 0.08, y0, top + 0.1, z);
+  for (const s of [-1, 1]) { p.flat('#c0a267', x + s * half - 0.045, x + s * half + 0.045, y0 + 0.25, top, z + 0.003); p.detail(0.05, () => { for (let k = 0; k < 9; k++) p.flat('#5b3a30', x + s * half - 0.04, x + s * half + 0.04, y0 + 0.36 + k * 0.17, y0 + 0.42 + k * 0.17, z + 0.006); }); }
+  p.flat('#c9b48c', x - half, x + half, y0 + 0.04, y0 + 0.2, z + 0.004);
   // shell in fingers of red
-  for (let k = 0; k < 7; k++) { const a = 0.25 + (k * (Math.PI - 0.5)) / 6, c = Math.cos(a), s = Math.sin(a), [u, v] = [-s * 0.075, c * 0.075]; p.quad(k % 2 ? '#7d3f3a' : '#8e4a42', [x + c * 0.1, top - 0.3 + s * 0.1, z + 0.004], [x + c * 0.44 - u, top - 0.3 + s * 0.44 - v, z + 0.004], [x + c * 0.48, top - 0.3 + s * 0.48, z + 0.004], [x + c * 0.44 + u, top - 0.3 + s * 0.44 + v, z + 0.004]); }
+  for (let k = 0; k < 7; k++) { const a = 0.25 + (k * (Math.PI - 0.5)) / 6, c = Math.cos(a), s = Math.sin(a), [u, v] = [-s * 0.075, c * 0.075]; p.quad(k % 2 ? '#7e3029' : '#9a453c', [x + c * 0.1, top - 0.3 + s * 0.1, z + 0.004], [x + c * 0.44 - u, top - 0.3 + s * 0.44 - v, z + 0.004], [x + c * 0.48, top - 0.3 + s * 0.48, z + 0.004], [x + c * 0.44 + u, top - 0.3 + s * 0.44 + v, z + 0.004]); }
   // figure in a long robe
-  const robe = i % 2 ? '#9a8a78' : '#8c5f50', skin = '#b09880', b = y0 + 0.3, f = top - 0.32 - b;
+  const robe = i % 2 ? '#7488b8' : '#cfc09c', skin = '#d3b08e', b = y0 + 0.3, f = top - 0.32 - b;
   p.quad(robe, [x - 0.24, b, z + 0.008], [x + 0.2, b, z + 0.008], [x + 0.13, b + f * 0.82, z + 0.008], [x - 0.13, b + f * 0.82, z + 0.008]);
-  p.quad('#a29889', [x - 0.02, b, z + 0.01], [x + 0.17, b, z + 0.01], [x + 0.1, b + f * 0.62, z + 0.01], [x + 0.02, b + f * 0.62, z + 0.01]);
+  p.quad(i % 2 ? '#c8cbd6' : '#8a9a6c', [x - 0.02, b, z + 0.01], [x + 0.17, b, z + 0.01], [x + 0.1, b + f * 0.62, z + 0.01], [x + 0.02, b + f * 0.62, z + 0.01]);
   p.quad(skin, [x + 0.08, b + f * 0.7, z + 0.01], [x + 0.32, b + f * 0.5, z + 0.01], [x + 0.35, b + f * 0.56, z + 0.01], [x + 0.12, b + f * 0.8, z + 0.01]);
   p.arc(skin, x, b + f * 0.93, 0, f * 0.075, z, z + 0.012, 0, Math.PI * 2, 10);
 }
 
 /** painted storeys of the house Zum goldenen Becher, seen before its plaster. `piers`: middles between the arches */
-const WORN: Mat[] = ['#8c7565', '#917967', '#867062', '#886a5a', '#847564', '#957e69', '#807064', '#8d7a6c', '#83655a', '#8f7a60'];
+const WORN: Mat[] = ['#7076a0', '#7d7f9f', '#8f7560', '#8b705a', '#7378a3', '#9a8064', '#6e7298', '#83807f', '#7e6653', '#a08a6c'];
+/** dense painting of leaves between x0 and x1: stems that wind upwards, leaves and flowers on both sides, each second one turned the other way */
+const leaves = (p: Part, x0: number, x1: number, y0: number, y1: number, free: (x: number, y: number) => boolean, seed: number, z = 0.014, cell = 0.3): void => p.detail(0.09, () => {
+  const [n, k] = [Math.max(1, Math.round((x1 - x0) / cell)), Math.max(1, Math.round((y1 - y0) / cell))], [w, h] = [(x1 - x0) / n, (y1 - y0) / k];
+  for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) {
+    // left and right half mirror each other
+    const m = Math.min(i, n - 1 - i), luck = chance(m * 11 + j * 29, seed), s = (i < n / 2 ? 1 : -1) * ((m + j) % 2 ? 1 : -1);
+    const [x, y] = [x0 + (i + 0.5) * w, y0 + (j + 0.5) * h];
+    if (free(x, y) || luck < 0.12) continue;
+    const r = Math.min(w, h) * (0.3 + luck * 0.12), a = (j % 2 ? 0.9 : -0.7), c = FADED[Math.floor(chance(m * 5 + j * 3, seed + 4) * 4)];
+    curl(p, c, x, y, r, 0.035, s > 0 ? a : Math.PI - a, s > 0 ? a + 4.4 : Math.PI - a - 4.4, z + ((i + j) % 2) * 0.002);
+    // leaf that leaves the stem, flower in its eye
+    const [u, v] = [x + s * r * 1.15, y - r * 0.8];
+    p.tri(FADED[(m + j) % 2 ? 0 : 1], [u, v, z], [u + r * 0.7, v + r * 0.5, z], [u + r * 0.1, v + r * 0.85, z]);
+    if (luck > 0.5) p.arc(luck > 0.8 ? '#8b3f38' : luck > 0.65 ? '#c9a656' : '#5d6493', x, y, 0, r * 0.42, z, z + 0.003, 0, Math.PI * 2, 6);
+  }
+});
+/** white blinds let down behind panes: [middle, width, sill, head], round above where `arch` says so */
+export const drawn = (list: Array<[number, number, number, number]>, arch: boolean, m: Mat = 'sash#d9d7d1', z = -0.188): Draw => (p) => list.forEach(([x, w, lo, hi]) => {
+  const spring = arch ? hi - w / 2 : hi;
+  p.flat(m, x - w / 2 + 0.03, x + w / 2 - 0.03, lo + 0.03, spring, z);
+  if (arch) p.arc(m, x, spring, 0, w / 2 - 0.03, z - 0.004, z, 0, Math.PI, 14);
+});
+/** painted band round the corner tower, between the heads of its arches and the string course over them */
+export const paintedDrum = (path: Path, from: number, to: number, bandsY: Array<[number, number]>): Draw => (p) => {
+  for (let i = from; i < to; i++) p.on(path[i], path[i + 1], (q, long) => {
+    for (const [a, b] of bandsY) { q.flat('#7a7ea6', 0, long, a, b, 0.01); daub(q, 0, long, a, b, () => false, 40 + i, 0.012); leaves(q, 0.02, long - 0.02, a + 0.02, b - 0.02, () => false, 60 + i, 0.02, 0.26); q.flat('#6b3a34', 0, long, b - 0.05, b, 0.026); }
+  });
+};
 /** worn painting: patches of uneven shape and colour between x0 and x1, but not where `free` says so */
 const daub = (p: Part, x0: number, x1: number, y0: number, y1: number, free: (x: number, y: number) => boolean, seed: number, z = 0.006): void => p.detail(0.3, () => {
   const step = 0.21, [n, k] = [Math.max(1, Math.round((x1 - x0) / step)), Math.max(1, Math.round((y1 - y0) / step))], [w, h] = [(x1 - x0) / n, (y1 - y0) / k];
@@ -530,47 +559,49 @@ const daub = (p: Part, x0: number, x1: number, y0: number, y1: number, free: (x:
 });
 export const becherPaint = (piers: number[], heads: number[], axes4: number[], long: number, scrolls = true): Draw => (p) => {
   // the ground of the painting: worn, now brown, now green or grey; free of the windows
-  const wins = axes4.flatMap((x) => [x - 1.5, x + 1.5]);
-  daub(p, 0.03, long - 0.03, 14.62, 18.2, (x, y) => wins.some((w) => Math.abs(x - w) < 0.86 && y < 17.75) || (scrolls && Math.abs(x - long / 2) < 0.8 && y < 17.6), 3);
-  piers.forEach((x, i) => allegory(p, x, 14.75, 17.15, i));
+  const wins = axes4.flatMap((x) => [x - 1.5, x + 1.5]), plates: Array<[number, number, number]> = scrolls ? [[long / 2 - 3.0, 17.7, 0.95], [long / 2 + 3.0, 17.7, 0.95], [long / 2, 17.97, 0.95]] : [];
+  const open = (x: number, y: number) => wins.some((w) => Math.abs(x - w) < 0.86 && y < 17.75) || (scrolls && Math.abs(x - long / 2) < 0.8 && y < 17.6);
+  daub(p, 0.03, long - 0.03, 14.62, 18.2, open, 3);
+  leaves(p, 0.05, long - 0.05, 14.64, 18.16, (x, y) => open(x, y) || piers.some((q) => Math.abs(x - q) < 0.6 && y < 17.2) || plates.some(([a, b, w]) => Math.abs(x - a) < w && Math.abs(y - b) < 0.2), 5);
+  piers.forEach((x, i) => { allegory(p, x, 14.75, 17.15, i); if (scrolls) p.text('#6b2f28', i ? 'Sage' : 'Geschichte', x, 14.8, 0.11, 0.022, 0.003, 5, true); });
   // first floor: a painted square with a ring over a plain field, a strip of pattern between them
   for (const x of heads) {
     if (scrolls && Math.abs(x - long / 2) < 0.1) continue;
     const [u, v] = [Math.max(0.06, x - 0.46), Math.min(long - 0.06, x + 0.46)];
-    p.flat('#8f7a69', u, v, 12.72, 13.72, 0.012); p.flat('#7d5a4b', u, v, 12.42, 12.62, 0.012); p.flat('#b79d80', u, v, 10.2, 12.32, 0.01);
+    p.flat('#8c6a54', u - 0.05, v + 0.05, 10.12, 13.78, 0.008);
+    p.flat('#7a7ea6', u, v, 12.72, 13.72, 0.012); p.flat('#9a7a5c', u, v, 12.42, 12.62, 0.012); p.flat('#cdc2a5', u, v, 10.2, 12.32, 0.01);
     daub(p, u, v, 12.74, 13.7, () => false, 7, 0.014);
-    p.arc('#a98f6c', x, 13.22, 0.24, 0.29, 0.02, 0.026, 0, Math.PI * 2, 14); p.arc('#7a4f44', x, 13.22, 0, 0.2, 0.02, 0.024, 0, Math.PI * 2, 10);
-    p.detail(0.04, () => { for (const s of [-1, 1]) for (const t of [-1, 1]) curl(p, '#a99a80', x + s * 0.32, 13.22 + t * 0.36, 0.09, 0.035, s > 0 ? -0.6 : Math.PI + 0.6, s > 0 ? 3.8 : Math.PI - 3.8, 0.018); for (let k = 0; k < 5; k++) p.flat('#a98f6c', x - 0.4 + k * 0.17, x - 0.32 + k * 0.17, 12.48, 12.56, 0.016); });
+    leaves(p, u + 0.02, v - 0.02, 12.75, 13.69, (a, b) => Math.hypot(a - x, b - 13.22) < 0.25, 9, 0.022, 0.2);
+    p.arc('#c9a656', x, 13.22, 0.2, 0.26, 0.024, 0.028, 0, Math.PI * 2, 16); p.arc('#a9824e', x, 13.22, 0, 0.21, 0.022, 0.026, 0, Math.PI * 2, 12);
+    p.detail(0.04, () => { for (let k = 0; k < 6; k++) { const a = u + ((k + 0.5) * (v - u)) / 6; curl(p, '#d3c095', a, 12.52, 0.045, 0.022, k % 2 ? 0 : Math.PI, k % 2 ? 4.4 : Math.PI + 4.4, 0.016); } });
   }
-  // scrolls and flowers under the string course, each side the mirror of the other
-  p.detail(0.05, () => {
-    const n = Math.round(long / 0.62);
-    for (let i = 0; i < n; i++) {
-      const x = ((i + 0.5) * long) / n, s = x < long / 2 ? 1 : -1, y = 17.98 + (i % 2) * 0.14;
-      curl(p, FADED[i % 3 === 0 ? 1 : 0], x, y, 0.15, 0.06, s > 0 ? -0.6 : Math.PI + 0.6, s > 0 ? 4.2 : Math.PI - 4.2, 0.014);
-      curl(p, FADED[2 + (i % 3)], x + s * 0.24, y - 0.16, 0.08, 0.05, 0, s * 5.2, 0.015);
-      p.arc(i % 2 ? '#8e4a42' : '#a8925f', x + s * 0.02, y, 0, 0.055, 0.012, 0.018, 0, Math.PI * 2, 7);
-    }
-  });
-  // string of red under it
-  p.flat('#7a4a44', 0.02, long - 0.02, 18.2, 18.34, 0.013);
+  // string of red under the string course
+  p.flat('#7c332c', 0.02, long - 0.02, 18.2, 18.34, 0.013);
   if (scrolls) {
-    for (const [x, w, s] of [[long / 2, 0.98, 'ZVM GOLDENEN BECHER'], [long / 2 - 3.0, 0.92, ''], [long / 2 + 3.0, 0.92, '']] as const) {
-      const y = s ? 17.86 : 17.4;
-      p.flat('#a2835a', x - w, x + w, y - (s ? 0.13 : 0.2), y + (s ? 0.13 : 0.24), 0.02);
-      if (s) p.text('#6b2f28', s, x, y - 0.075, 0.15, 0.022, 0.004, 5.6, true);
-      else p.detail(0.03, () => { for (const [k, a, b] of [[0, 0.78, 0.7], [1, 0.72, 0.8]]) p.flat('#7a5038', x - w * a, x + w * b, y + 0.07 - k * 0.15, y + 0.115 - k * 0.15, 0.022); });
-      for (const t of [-1, 1]) curl(p, '#a2835a', x + t * w, y, 0.09, 0.05, t > 0 ? -1.5 : Math.PI + 1.5, t > 0 ? 3 : Math.PI - 3, 0.02);
+    // name of the house over the middle, a couplet on each side of it
+    for (const [k, [x, y, w]] of plates.entries()) {
+      const h = k === 2 ? 0.13 : 0.24, m = k === 2 ? '#d0ae62' : '#ceb88e';
+      p.flat('#7b5540', x - w - 0.03, x + w + 0.03, y - h - 0.03, y + h + 0.03, 0.019); p.flat(m, x - w, x + w, y - h, y + h, 0.022);
+      for (const t of [-1, 1]) { curl(p, m, x + t * w, y - h * 0.4, h * 0.45, 0.05, t > 0 ? -1.5 : Math.PI + 1.5, t > 0 ? 2.4 : Math.PI - 2.4, 0.024); curl(p, '#d3c095', x + t * w * 0.5, y + h + 0.05, 0.08, 0.035, t > 0 ? 0 : Math.PI, t > 0 ? 3.6 : Math.PI - 3.6, 0.02); }
+      if (k === 2) p.text('#5e241f', 'ZVM GOLDENEN BECHER', x, y - 0.065, 0.13, 0.024, 0.004, 5.6, true);
+      else (k ? ['Im V\u00f6lkersturm Roms Feste schwand', 'Voll Kraft das deutsche Wien erstand'] : ['Das neue Haus mit altem Schild', 'Preist unsere Stadt in Wort und Bild']).forEach((t, i) => p.text('#5e241f', t, x, y + 0.05 - i * 0.16, 0.075, 0.024, 0.003, 5.5, true));
+    }
+    // heads of emperors in gilt rings at both ends
+    for (const [x, name] of [[0.42, 'MARC AVREL'], [long - 0.42, 'OTTO D. GROSSE']] as const) {
+      p.arc('#8a7258', x, 17.68, 0, 0.25, 0.02, 0.024, 0, Math.PI * 2, 16); p.arc('metal#b8934a', x, 17.68, 0.2, 0.26, 0.022, 0.028, 0.3, Math.PI * 1.8, 16);
+      p.arc('#d6c19a', x + 0.02, 17.71, 0, 0.1, 0.024, 0.028, 0, Math.PI * 2, 10); p.quad('#a9402f', [x - 0.14, 17.49, 0.026], [x + 0.14, 17.49, 0.026], [x + 0.06, 17.63, 0.026], [x - 0.06, 17.63, 0.026]);
+      p.text('#6b2f28', name, x, 17.33, 0.05, 0.022, 0.003, 5.5, true);
     }
   }
   // third floor: narrow fields with gilded heads between the windows
   heads.forEach((x, i) => {
-    p.flat('#7a6154', x - 0.4, x + 0.4, 18.78, 20.7, 0.01); daub(p, x - 0.39, x + 0.39, 18.8, 20.68, () => false, i + 11, 0.012);
+    p.flat('#4d3431', x - 0.4, x + 0.4, 18.78, 20.7, 0.01); 
+    leaves(p, x - 0.38, x + 0.38, 18.82, 20.66, (u, v) => Math.hypot(u - x, v - 19.8) < 0.3, i + 21, 0.018, 0.24);
     p.arc('metal#c79a3c', x, 19.8, 0.17, 0.22, 0.01, 0.018, 0, Math.PI * 2, 14);
-    p.arc(i % 2 ? '#8f5a4c' : '#59605e', x, 19.8, 0, 0.15, 0.01, 0.02, 0, Math.PI * 2, 10);
+    p.arc(i % 2 ? '#7a7ea6' : '#8b4540', x, 19.8, 0, 0.15, 0.01, 0.02, 0, Math.PI * 2, 10);
     p.detail(0.04, () => { for (const s of [-1, 1]) for (const [y, r] of [[20.35, 0.13], [19.3, 0.14], [19.0, 0.09]]) curl(p, FADED[(i + (y > 20 ? 1 : 3)) % 5], x + s * 0.19, y, r, 0.045, s > 0 ? -0.8 : Math.PI + 0.8, s > 0 ? 4 : Math.PI - 4, 0.014); });
   });
-  axes4.forEach((x) => lozenges(p, x - 0.49, x + 0.49, 22.0, 24.55, 0.01, '#9a806a', '#5c4a40'));
+  axes4.forEach((x) => lozenges(p, x - 0.49, x + 0.49, 22.0, 24.55, 0.01, '#a8917a', '#5f483c'));
 };
 
 /** consoles in pairs beside the windows under the great balcony, pilasters down from them */
@@ -628,10 +659,10 @@ export const marbles = (list: Array<[number, number, number]>, m: Mat, stone: Ma
 /** blind niche with a shell and a goblet between the arches of the second floor */
 export const goblet: Draw = (p, { x0: x, y }) => {
   const [w, spring, gold] = [0.46, y + 1.64, 'metal#c2973f'];
-  p.arc('#bfae93', x, spring, w, w + 0.24, 0, 0.13, 0, Math.PI, 16);
-  p.flat('#756a63', x - w, x + w, y, spring, 0.012);
-  for (let k = 0; k < 9; k++) { const a = (k * Math.PI) / 9, b = ((k + 1) * Math.PI) / 9; p.tri(k % 2 ? '#a88a56' : '#66574c', [x, spring, 0.05], [x + Math.cos(a) * w, spring + Math.sin(a) * w, 0.015], [x + Math.cos(b) * w, spring + Math.sin(b) * w, 0.015]); }
-  p.box('#bfae93', x - w, x + w, y - 0.16, y, 0, 0.2);
+  p.arc('#d1c6ac', x, spring, w, w + 0.24, 0, 0.13, 0, Math.PI, 16);
+  p.flat('#6f74a0', x - w, x + w, y, spring, 0.012);
+  for (let k = 0; k < 9; k++) { const a = (k * Math.PI) / 9, b = ((k + 1) * Math.PI) / 9; p.tri(k % 2 ? '#94493f' : '#6a302a', [x, spring, 0.05], [x + Math.cos(a) * w, spring + Math.sin(a) * w, 0.015], [x + Math.cos(b) * w, spring + Math.sin(b) * w, 0.015]); }
+  p.box('#d1c6ac', x - w, x + w, y - 0.16, y, 0, 0.2);
   p.lathe(gold, [[0.2, y], [0.2, y + 0.05], [0.06, y + 0.16], [0.05, y + 0.34], [0.09, y + 0.4], [0.05, y + 0.46], [0.2, y + 0.62], [0.22, y + 0.95], [0.25, y + 1.0], [0.12, y + 1.14], [0.04, y + 1.2], [0.05, y + 1.3], [0, y + 1.36]], x, 0.14, 12);
 };
 
@@ -712,6 +743,49 @@ export const glassSlope = (path: Path, y0: number, y1: number, front: number, ba
 
 // ---------------------------------------------------------------- 6, Zwettlhof
 
+/** still life printed over the panes of the museum, painted in patches: glasses, ewer, fruit, bread, a lobster; between x `a` and `b`, up to `top` */
+const stillLife = (p: Part, a: number, b: number, top: number, z: number): void => {
+  // measures of the photograph: 615 wide, 522 high, from the upper left corner
+  const k = (b - a) / 615, X = (u: number) => Math.min(b - 0.05, Math.max(a + 0.05, a + u * k)), Y = (v: number) => top - v * (top / 522);
+  let lay = 0, seed = 0;
+  const blob = (m: Mat, u: number, v: number, ru: number, rv: number, turn = 0, rough = 0.12): void => {
+    const n = Math.max(ru, rv) > 25 ? 14 : 9, d = z + 0.001 + lay++ * 0.00012, [c, s] = [Math.cos(turn), Math.sin(turn)]; seed++;
+    // round in the light from the upper left: dark at the edge, brighter ring by ring towards it
+    const hex = m.slice(m.indexOf('#') + 1), tint = (f: number): Mat => `sash#${[0, 2, 4].map((e) => Math.min(255, Math.round(parseInt(hex.slice(e, e + 2), 16) * f)).toString(16).padStart(2, '0')).join('')}` as Mat;
+    const soft = Math.min(ru, rv) > 11 ? [[1, 0.5], [0.88, 0.72], [0.72, 0.9], [0.52, 1.05], [0.3, 1.2]] : Math.min(ru, rv) > 6 ? [[1, 0.62], [0.7, 1.05], [0.32, 1.35]] : [[1, 1]];
+    soft.forEach(([f, l], g) => {
+      const e = d + g * 0.0004, [u0, v0] = [u - (1 - f) * ru * 0.32, v - (1 - f) * rv * 0.36];
+      const at = Array.from({ length: n }, (_, q): V3 => { const t = (q / n) * Math.PI * 2, r = f * (1 - rough + chance(q, seed + 90) * rough * 2), [x, y] = [Math.cos(t) * ru * r, Math.sin(t) * rv * r]; return [X(u0 + x * c - y * s), Y(v0 + x * s + y * c), e]; });
+      const mid: V3 = [X(u0), Y(v0), e];
+      for (let q = 0; q < n; q++) p.tri(tint(l), mid, at[(q + 1) % n], at[q]);
+    });
+  };
+  const many = (m: Mat[], u: number, v: number, ru: number, rv: number, r: number, n: number): void => { for (let q = 0; q < n; q++) { const t = q * 2.4, e = Math.sqrt((q + 0.5) / n); blob(m[q % m.length], u + Math.cos(t) * ru * e, v + Math.sin(t) * rv * e, r, r, 0, 0.06); } };
+  p.flat('sash#a9b5b0', a, b, Y(200), top, z); p.flat('sash#312b23', a, X(405), Y(338), Y(195), z + 0.0005); p.flat('sash#3d3a2c', X(520), b, Y(325), Y(150), z + 0.0005); p.flat('sash#8c6a3a', X(405), X(520), Y(200), Y(150), z + 0.0005);
+  // tall glasses, a stand with a lemon, leaves of the vine
+  blob('sash#1f1a18', 175, 60, 15, 62, 0, 0.03); blob('sash#2a211d', 232, 62, 30, 58, 0, 0.05); blob('sash#4d4036', 222, 40, 6, 28, 0, 0.05);
+  many(['sash#5a4b2b', 'sash#46391f', 'sash#6c5a30', 'sash#3b3222'], 320, 85, 58, 42, 17, 16);
+  blob('sash#c48e42', 165, 160, 52, 36); blob('sash#3a332b', 98, 117, 54, 11, 0.05, 0.05); blob('sash#b4943c', 122, 90, 24, 23, 0, 0.04); blob('sash#d0b866', 116, 83, 9, 8); blob('sash#443c31', 106, 160, 9, 38, 0, 0.08);
+  // ewer with its handle, a dish beside it
+  for (let q = 0; q < 12; q++) { const at = (e: number, r: number): V3 => { const t = -1.9 + e * 0.32; return [X(468 + Math.cos(t) * r), Y(66 + Math.sin(t) * r * 0.9), z + 0.002]; }; p.quad(q < 5 ? 'sash#5a463a' : 'sash#33251e', at(q + 1, 28), at(q + 1, 37), at(q, 37), at(q, 28)); }
+  blob('sash#33251e', 440, 128, 48, 44, 0, 0.04); blob('sash#33251e', 442, 55, 17, 36, 0, 0.04); blob('sash#33251e', 400, 75, 8, 40, -0.25, 0.05); blob('sash#7b6350', 424, 116, 7, 20, 0.2); blob('sash#9a8672', 437, 50, 3, 14);
+  blob('sash#4a382c', 545, 110, 48, 19, -0.06); blob('sash#77614c', 540, 104, 30, 6, -0.06);
+  // grapes and peaches, a porcelain bowl
+  many(['sash#94a083', 'sash#b6ba9e', 'sash#7f8b70', 'sash#c6c7ad'], 330, 175, 74, 48, 10, 44); many(['sash#9c4f45', 'sash#b2685a', 'sash#7a3a38'], 272, 127, 38, 18, 9, 14);
+  blob('sash#b9c3ca', 197, 153, 34, 28, -0.1, 0.03); many(['sash#5a6e8d', 'sash#8da0b5'], 197, 153, 22, 16, 5, 9);
+  blob('sash#bd4f36', 308, 182, 26, 24, 0, 0.05); blob('sash#d9825a', 302, 175, 11, 10); blob('sash#dcb980', 326, 218, 25, 22, 0, 0.05); blob('sash#c9764c', 285, 220, 20, 17, 0, 0.05);
+  // bread, fowl and a ham on dishes
+  many(['sash#80623a', 'sash#94743f', 'sash#5d472b', 'sash#a98850'], 55, 215, 52, 48, 21, 15); blob('sash#8f6034', 165, 240, 62, 52, -0.4); blob('sash#b98b57', 150, 228, 34, 26, -0.5); blob('sash#d3b689', 185, 262, 24, 22); blob('sash#85552d', 210, 205, 18, 42, 0.5);
+  blob('sash#58513f', 135, 302, 66, 12, 0.04, 0.04); blob('sash#bfb796', 40, 285, 36, 9, 0.2); blob('sash#8c8a5a', 12, 270, 16, 10, -0.4);
+  // lobster over the edge of the table, the cloth under it
+  for (const [u, v, r, t] of [[330, 375, 38, 0.5], [365, 350, 30, 1.1], [300, 358, 30, 0.1], [388, 395, 22, 1.3]]) blob('sash#8c8b81', u, v, r, r * 1.3, t, 0.2);
+  blob('sash#ab3d28', 320, 268, 78, 22, -0.12); blob('sash#b5472f', 262, 300, 17, 38, 0.25); blob('sash#b5472f', 305, 318, 38, 13, -0.2); blob('sash#cf6a4b', 335, 258, 46, 7, -0.12); blob('sash#8d2f20', 375, 262, 26, 20, 0.2);
+  for (let q = 0; q < 6; q++) blob('sash#9b3625', 290 + q * 16, 292, 3, 15, 0.3);
+  // fish and bottles at the right edge
+  blob('sash#7a786c', 560, 172, 62, 17, -0.2); blob('sash#a5a294', 570, 164, 40, 6, -0.2); blob('sash#5a4a36', 510, 185, 46, 14, 0.15);
+  blob('sash#232019', 556, 270, 26, 54, 0, 0.05); many(['sash#55542f', 'sash#6d6a3e', 'sash#3d3b24'], 585, 240, 28, 46, 14, 10);
+};
+
 /** arcade of the Zwettlhof, before the wall: a round arch with a shop under every window, two high gates in brown stone, between them the glass front of the Dom Museum. `names`: over the shops, by axis */
 export const arcade = (long: number, axes: number[], names: Record<number, string>): Draw => (p) => {
   const [z, top, r, spring] = [0.44, 5.62, 1.02, 3.5], wall = '#cac9c5', brown = '#988f7f', dark = 'sash#25302e', gates = [7, 10], box = [8, 9];
@@ -737,7 +811,8 @@ export const arcade = (long: number, axes: number[], names: Record<number, strin
     // fanlight over a board with the name, a door in every second shop
     const f = z - 0.09, back = z - 0.1;
     p.arc('sky#7d8583', x, spring, 0, r, back - 0.01, back, 0, Math.PI, 20); p.flat('sky#7d8583', x - r, x + r, 3.3, spring, back);
-    for (const t of [0.25, 0.5, 0.75]) p.limb(dark, [x, 3.42, f], [x + Math.cos(t * Math.PI) * r, spring + Math.sin(t * Math.PI) * r, f], 0.025, 0.025, 4);
+    // joints between the wedges of the arch
+    p.detail(0.02, () => { for (let q = 1; q < 10; q++) { const t = (q * Math.PI) / 10, [c, e] = [Math.cos(t), Math.sin(t)], far = Math.min(r + 0.75, (top - 0.3 - spring) / Math.max(0.2, e)); p.quad('#a3a19a', [x + c * (r + 0.25) + e * 0.008, spring + e * (r + 0.25) - c * 0.008, z + 0.006], [x + c * far + e * 0.008, spring + e * far - c * 0.008, z + 0.006], [x + c * far - e * 0.008, spring + e * far + c * 0.008, z + 0.006], [x + c * (r + 0.25) - e * 0.008, spring + e * (r + 0.25) + c * 0.008, z + 0.006]); } });
     p.arc(dark, x, spring, r - 0.07, r, f - 0.02, f + 0.03, 0, Math.PI, 20);
     p.box(kirche ? '#24443a' : '#33302d', x - r, x + r, 2.86, 3.34, back - 0.02, z + (kirche ? 0.1 : -0.02));
     if (names[i]) p.text('sash#e6e1d2', names[i], x, 3.02, Math.min(0.18, 1.75 / (names[i].length * 0.75)), z + (kirche ? 0.1 : -0.02), 0.012, 6);
@@ -753,22 +828,32 @@ export const arcade = (long: number, axes: number[], names: Record<number, strin
     p.arc(brown, x, c, h + 0.02, h + 0.16, f, f + 0.05, 0, Math.PI, 22); p.arc(brown, x, c, h + 0.3, h + 0.36, f, f + 0.035, 0, Math.PI, 22);
     p.box(brown, x - e, x + e, high - 0.14, high, f, f + 0.06); p.quad(brown, [x - e, high, f + 0.06], [x + e, high, f + 0.06], [x + e, high, z], [x - e, high, z]);
     const d = z - 0.1;
-    p.arc(wood, x, c, 0, h, d - 0.01, d, 0, Math.PI, 22); p.flat(wood, x - h, x + h, 0, c, d);
-    for (const t of [0.2, 0.4, 0.6, 0.8]) p.limb('sash#2c201a', [x, c + 0.05, d + 0.02], [x + Math.cos(t * Math.PI) * h, c + Math.sin(t * Math.PI) * h, d + 0.02], 0.03, 0.03, 4);
-    p.box(wood, x - h, x + h, c - 0.14, c + 0.08, d, d + 0.07); p.box('sash#2c201a', x - 0.03, x + 0.03, 0, c - 0.14, d, d + 0.04);
-    for (const s of [-1, 1]) for (const [lo, hi] of [[0.25, 1.05], [1.2, 2.35], [2.5, 3.4]]) { p.box(wood, x + s * 0.62 - 0.45, x + s * 0.62 + 0.45, lo, hi, d, d + 0.035); p.box('sash#46342a', x + s * 0.62 - 0.32, x + s * 0.62 + 0.32, lo + 0.12, hi - 0.12, d + 0.035, d + 0.06); }
+    // boards of dark wood fill the arch, below them the gate stands open on the passage
+    const lo = 3.1, far = 0.2, dim = 'sash#241b15';
+    p.arc(wood, x, c, 0, h, d - 0.01, d, 0, Math.PI, 22); p.flat(wood, x - h, x + h, lo, c, d);
+    p.detail(0.02, () => { for (let u = -h + 0.16; u < h; u += 0.16) p.flat(dim, x + u - 0.006, x + u + 0.006, lo + 0.1, c + Math.sqrt(Math.max(0, h * h - u * u)) - 0.05, d + 0.003); });
+    p.box('sash#33201a', x - h, x + h, lo - 0.02, lo + 0.14, d, d + 0.08); p.box('sash#33201a', x - h, x + h, 3.94, 4.04, d, d + 0.05); p.box('sash#33201a', x - 0.05, x + 0.05, lo, c + h - 0.02, d, d + 0.05);
+    p.flat(dim, x - h, x + h, 0, lo, far - 0.004); p.quad('sash#8a8177', [x - h, 0.02, z], [x + h, 0.02, z], [x + h, 0.1, far], [x - h, 0.1, far]);
+    // far end of the passage, lit from the hall on one side
+    p.quad('sash#6a4e2f', [x + 0.42, 0.14, far], [x + h, 0.05, far], [x + h, lo, far], [x + 0.42, lo - 0.35, far]); p.quad('sash#3a2b1f', [x - h, 0.05, far], [x - 0.5, 0.14, far], [x - 0.5, lo - 0.35, far], [x - h, lo, far]);
+    p.flat('sash#8f8064', x - 0.3, x + 0.32, 0.16, 2.35, far + 0.004); p.flat('glow#d8b67c', x + 0.62, x + 0.98, 1.1, 2.3, far + 0.008); p.flat(dim, x - 0.02, x + 0.03, 0.16, 2.35, far + 0.008);
+    // leaves of the gate, folded back against its sides
+    for (const s of [-1, 1]) p.box('sash#33201a', Math.min(x + s * h, x + s * (h - 0.09)), Math.max(x + s * h, x + s * (h - 0.09)), 0.04, lo, far, d + 0.02);
+    if (i === 10) { p.box('sash#26324f', x - 0.17, x + 0.17, 4.42, 4.68, d + 0.05, d + 0.07); p.text('sash#e8e6df', '6', x, 4.48, 0.16, d + 0.07, 0.003, 0.3); }
   }
   // the glass front of the museum: dark panes, behind the last two below the lit hall with its stair
   const steel = 'metal#4a4f50', g = 0.7, u = (k: number) => a + ((b - a) * k) / 5, hall = u(3) + 0.06;
   p.box('#3a3d3c', a, b, 0, 4.9, 0, 0.3); for (const x of [a, b]) p.quad('metal#4a4f50', [x, 0, x > a ? g : 0], [x, 0, x > a ? 0 : g], [x, 4.9, x > a ? 0 : g], [x, 4.9, x > a ? g : 0]);
   for (let k = 0; k < 5; k++) { p.flat(['sky#2b3334', 'sky#353e3e', 'sky#2f3737', 'sky#394241', 'sky#303939'][k], u(k), u(k + 1), 2.55, 4.86, g - 0.06); if (k < 3) p.flat(['sky#323a3a', 'sky#2a3132', 'sky#363f3e'][k], u(k), u(k + 1), 0.06, 2.55, g - 0.06); }
-  p.flat('#a88150', hall, b - 0.04, 0.06, 2.55, 0.305); p.box('#7c6243', hall, b - 0.04, 0.02, 0.08, 0.3, g - 0.06); p.box('glow#efdcb2', hall + 0.1, b - 0.14, 2.44, 2.5, 0.32, 0.56);
-  for (let k = 0; k < 9; k++) { const x = hall + 0.35 + k * 0.2, y = 0.1 + k * 0.17; p.box('#d5c7ac', x, x + 0.26, y, y + 0.05, 0.31, 0.58); p.box('#8d7450', x + 0.1, x + 0.13, y + 0.05, y + 0.95, 0.55, 0.57); if (k < 8) p.limb('#6a5539', [x + 0.115, y + 0.95, 0.56], [x + 0.315, y + 1.12, 0.56], 0.025, 0.025, 5); }
-  for (let k = 0; k <= 5; k++) p.box(steel, u(k) - 0.035, u(k) + 0.035, 0, 4.86, g - 0.07, g + 0.02);
-  for (const y of [0.03, 2.55, 4.82]) p.box(steel, a, b, y - 0.035, y + 0.035, g - 0.07, g + 0.015);
+  p.flat('#a88150', hall, b - 0.04, 0.06, 2.95, 0.305); p.box('#7c6243', hall, b - 0.04, 0.02, 0.08, 0.3, g - 0.06); p.box('glow#efdcb2', hall + 0.1, b - 0.14, 2.84, 2.9, 0.32, 0.56);
+  for (let k = 0; k < 9; k++) { const x = hall + 0.35 + k * 0.2, y = 0.1 + k * 0.17; p.box('#8a6538', x, x + 0.21, 0.06, y, 0.31, 0.5); p.box('#d5c7ac', x, x + 0.26, y, y + 0.05, 0.31, 0.58); p.box('#8d7450', x + 0.1, x + 0.13, y + 0.05, y + 0.95, 0.55, 0.57); if (k < 8) p.limb('#6a5539', [x + 0.115, y + 0.95, 0.56], [x + 0.315, y + 1.12, 0.56], 0.025, 0.025, 5); }
+  stillLife(p, a, b, 4.8, g - 0.055);
+  for (const k of [0, 5]) p.box(steel, u(k) - 0.05, u(k) + 0.05, 0, 4.86, g - 0.07, g + 0.02);
+  for (const x of [a + (b - a) * 0.66, a + (b - a) * 0.845]) p.box(steel, x - 0.03, x + 0.03, 0, 2.9, g - 0.07, g + 0.015);
+  for (const y of [0.03, 4.82]) p.box(steel, a, b, y - 0.035, y + 0.035, g - 0.07, g + 0.015);
   p.box(steel, a - 0.02, b + 0.02, 4.86, 5.0, 0, g + 0.1, true);
-  p.text('sash#e8e8e3', 'DOM', a + 1.0, 1.75, 0.42, g - 0.055, 0.01, 6); p.text('sash#e8e8e3', 'MUSEUM', a + 1.45, 1.18, 0.42, g - 0.055, 0.01, 6);
-  p.text('#c0532f', 'DOM MUSEUM WIEN', (a + b) / 2 + 1.7, 5.14, 0.32, z, 0.05, 6.2);
+  p.text('sash#e8e8e3', 'Dom', a + 1.55, 1.35, 0.4, g - 0.05, 0.01, 6); p.text('sash#e8e8e3', 'Museum', a + 1.98, 0.85, 0.4, g - 0.05, 0.01, 6);
+  for (const [t, x] of [['Dom Museum', a + 4.3], ['Wien', a + 6.95]] as const) p.text('sash#bd4f2c', t, x, top + 0.09, 0.36, z + 0.05, 0.06, 6.2);
 };
 
 /** mast on the square before the house, with the arm its banner hangs from; x and z of its foot */

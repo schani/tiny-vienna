@@ -27,7 +27,25 @@ const mid11 = (xs: number[]): Draw => fan(xs.map((x): [number, number, number, n
 pieces.teShield11 = (p, { x0: x, y }) => { const q = new Part(), m = '#c9c8c2'; q.curve(() => { q.ball(m, [0, 0, 0.05], [0.4, 0.5, 0.1], 12); q.ball('metal#1c1d20', [0, 0, 0.1], [0.27, 0.36, 0.1], 12); for (const s of [-1, 1]) { q.ball(m, [s * 0.5, 0.34, 0.12], [0.12, 0.2, 0.11], 7); q.ball(m, [s * 0.5, 0.62, 0.13], 0.1, 7); q.limb(m, [s * 0.5, 0.2, 0.13], [s * 0.62, -0.08, 0.16], 0.075, 0.05, 6); q.limb(m, [s * 0.46, 0.46, 0.16], [s * 0.22, 0.52, 0.16], 0.045, 0.035, 5); } }); for (const s of [-1, 1]) { curl(q, m, s * 0.34, 0.42, 0.13, s, 0, 0.16); curl(q, m, s * 0.24, -0.48, 0.13, -s, 0, 0.16); } palmette(q, m, 0, 0.48, 0.03, 0.4, 0.26, 0.1, 5); p.add(q, x, y, 0); };
 const raised = (p: Part, s: string, x: number, h: number, y = 4.33): void => { p.text('#55504f', s, x, y, h, 0.05, 0.1, 6.6, true); p.text('#c9c6c1', s, x, y, h, 0.151, 0.012, 6.6, true); };
 pieces.teFoot113 = all(foot11(11.66, linen(S11[3].xs), S11[3].xs), mid11(S11[3].xs), cases([3.15, 5.87, 8.62, 11.2], 0.72), (p) => raised(p, 'THEODOR GUNKEL', 6.9, 0.56));
-pieces.teFoot115 = all(foot11(28.9, [...linen([1.9, 5.0]), { x: 8.9, w: 4.4, lo: 0.3, hi: 3.3, is: 'shop', kind: 'home', m: BLACK, deep: 0.3 }, { x: 12.6, w: 1.6, hi: 3.3, is: 'shop', kind: 'home', m: BLACK, enter: true, deep: 0.3 }, { x: 16.2, w: 3.2, lo: 0.4, hi: 3.1, is: 'shop', kind: 'generic', m: BLACK }, { x: 19.4, w: 1.9, hi: 3.3, arch: true, is: 'gate', m: 'sash#4a382c', trim: 0.2, tm: T11 }, { x: 23.2, w: 3.0, lo: 0.4, hi: 3.1, is: 'shop', kind: 'sweets', m: 'sash#6b4526' }, { x: 26.8, w: 2.4, lo: 0.05, hi: 3.1, is: 'shop', kind: 'sweets', m: 'sash#6b4526', enter: true }], [1.9, 5.0]), mid11(S11[5].xs), cases([3.45], 0.72), (p) => { raised(p, '& COMP.', 2.1, 0.5); p.box('#2b2c2e', 6.3, 13.7, 3.4, 4.75, 0, 0.16, true); p.box('#dddcd8', 6.45, 13.55, 3.5, 4.6, 0.16, 0.2); for (const x of [6.38, 13.62]) p.box('#2b2c2e', x - 0.1, x + 0.1, 0, 3.4, 0, 0.16); p.box('#9c6a3c', 21.4, 28.3, 3.3, 4.2, 0, 0.12, true); });
+/** hand of a sign writer: strokes in units of the height, as bold as `r` */
+const hand = (p: Part, m: Mat, strokes: Pt[][], x: number, y: number, h: number, z: number, r: number): void => { for (const s of strokes) for (let i = 0; i + 1 < s.length; i++) p.limb(m, [x + s[i][0] * h, y + s[i][1] * h, z], [x + s[i + 1][0] * h, y + s[i + 1][1] * h, z], r, r, 5); };
+const FELBER: Pt[][] = [[[0.62, 1.0], [0.3, 0.98], [0.2, 0.5], [0.08, -0.1]], [[0.1, 0.52], [0.5, 0.58]], [[0.42, 0.22], [0.66, 0.34], [0.62, 0.48], [0.5, 0.42], [0.48, 0.1], [0.62, 0.0], [0.78, 0.12]], [[0.78, 0.12], [1.0, 0.9], [0.9, 0.95], [0.84, 0.2], [0.94, 0.02], [1.08, 0.2]], [[1.08, 0.2], [1.32, 0.9], [1.22, 0.96], [1.14, 0.1], [1.26, 0.02], [1.4, 0.2], [1.3, 0.44], [1.18, 0.34]], [[1.5, 0.22], [1.72, 0.34], [1.68, 0.48], [1.57, 0.42], [1.54, 0.1], [1.68, 0.0], [1.84, 0.14]], [[1.84, 0.0], [1.96, 0.46], [2.0, 0.36], [2.18, 0.46]], [[0.3, -0.22], [1.95, -0.06]]];
+/** the baker's front in reddish wood: a gilt board with its name, white fields with the round sign of the house of Felber, a canopy of sheet metal, a second gilt board over the window */
+const baker = (p: Part, a: number, b: number): void => {
+  const wood = '#89603a', dark = '#73502f', gilt = '#b8944e', mid = (a + b) / 2, post = 0.42;
+  p.box(wood, a, b, 3.42, 5.1, 0, 0.12); p.box(wood, a, a + post, 0, 3.42, 0, 0.12); p.box(wood, b - post, b, 0, 3.42, 0, 0.12); p.box(wood, a + post, b - post, 2.72, 3.42, 0, 0.12); p.box(dark, a - 0.03, b + 0.03, 5.02, 5.12, 0, 0.2, true); p.box('#8a857b', a, b, 0, 0.42, 0.12, 0.14);
+  const frame = (x0: number, x1: number, y0: number, y1: number, m: Mat): void => { p.box(m, x0, x1, y0, y1, 0.12, 0.128); p.detail(0.03, () => { for (const [u, v, e, g] of [[x0 - 0.05, x1 + 0.05, y0 - 0.05, y0], [x0 - 0.05, x1 + 0.05, y1, y1 + 0.05], [x0 - 0.05, x0, y0, y1], [x1, x1 + 0.05, y0, y1]]) p.box(dark, u, v, e, g, 0.12, 0.155, true); }); };
+  frame(a + 0.12, b - 0.12, 4.46, 4.94, gilt); p.text('#3b2a1c', 'Der Bäcker', mid, 4.56, 0.34, 0.13, 0.02, 6.2, true);
+  frame(a + 0.12, a + post, 3.62, 4.26, '#d3d0c6'); frame(b - post, b - 0.12, 3.62, 4.26, '#d3d0c6'); frame(a + post + 0.18, b - post - 0.18, 3.62, 4.26, '#d3d0c6');
+  p.curve(() => { p.arc(wood, mid, 3.94, 0, 0.5, 0.128, 0.17, 0, Math.PI * 2, 22); p.arc('#1d1c1a', mid, 3.94, 0, 0.41, 0.17, 0.18, 0, Math.PI * 2, 22); }); hand(p, '#d8c93e', FELBER, mid - 0.31, 3.84, 0.29, 0.185, 0.013);
+  p.box('metal#8d9294', a - 0.05, b + 0.05, 3.4, 3.45, 0.1, 0.95, true); p.detail(0.04, () => { for (const x of [a + 0.2, mid, b - 0.2]) p.limb('metal#6d7274', [x, 3.95, 0.13], [x, 3.45, 0.85], 0.012, 0.012, 4); });
+  frame(a + post + 0.1, b - post - 0.1, 2.86, 3.24, gilt); p.text('#5a4326', 'Unser Brot. Tradition', mid, 2.96, 0.2, 0.13, 0.01, 6.0, true);
+  for (const x of [a + post / 2, b - post / 2]) for (const [y0, y1] of [[0.55, 1.5], [1.65, 2.6], [2.86, 3.24]]) frame(x - 0.11, x + 0.11, y0, y1, wood);
+};
+pieces.teFoot115 = all(foot11(28.9, [...linen([1.9, 5.0]), { x: 8.3, w: 3.4, lo: 0.3, hi: 3.25, is: 'shop', kind: 'beauty', m: BLACK, deep: 0.3 }, { x: 11.0, w: 1.6, hi: 3.25, is: 'shop', kind: 'beauty', m: BLACK, enter: true, deep: 0.3 }, { x: 14.4, w: 4.2, lo: 0.3, hi: 3.25, is: 'shop', kind: 'beauty', m: BLACK, deep: 0.3 }, ...linen([18.9]), { x: 23.4, w: 3.0, lo: 0.42, hi: 2.72, is: 'shop', kind: 'sweets', m: 'sash#7c4e27' }, { x: 26.6, w: 2.6, lo: 0.05, hi: 2.72, is: 'shop', kind: 'sweets', m: 'sash#7c4e27', enter: true }], [1.9, 5.0, 18.9]), mid11(S11[5].xs), cases([3.45], 0.72), (p) => {
+  raised(p, '& COMP.', 2.1, 0.5); raised(p, 'GUNKEL', 18.95, 0.5); p.box('#2b2c2e', 6.3, 16.75, 3.32, 4.75, 0, 0.16, true); p.box('#dddcd8', 6.45, 16.6, 3.46, 4.62, 0.16, 0.2); p.text('#8b8d8f', 'puredayspa', 13.4, 3.9, 0.34, 0.2, 0.006, 6.6); for (const x of [6.38, 16.67]) p.box('#2b2c2e', x - 0.1, x + 0.1, 0, 3.4, 0, 0.16);
+  baker(p, 21.45, 28.45);
+});
 pieces.teFoot112 = all(foot11(26.9, [...from(1.0, 5, 2.95).map((x, i): Hole => i === 2 ? { x, w: 1.9, hi: 3.3, arch: true, is: 'gate', m: 'sash#4a382c' } : { x, w: 1.5, lo: 0.9, hi: 2.95, is: 'window', m: WHITE, sash: [2, 2] }), ...linen(from(15.75, 4, 2.95))], from(1.0, 9, 2.95)), mid11(S11[2].xs), cases([17.22, 20.17, 23.12], 0.72), (p) => raised(p, 'THEODOR GUNKEL', 21.6, 0.56));
 pieces.teFoot110 = all(foot11(27.58, S11[0].xs.map((x, i): Hole => i === 5 ? { x, w: 1.9, hi: 3.3, arch: true, is: 'gate', m: 'sash#4a382c' } : { x, w: 1.5, lo: 0.9, hi: 2.95, is: 'window', m: WHITE, sash: [2, 2] }), S11[0].xs), mid11(S11[0].xs));
 pieces.teFoot111 = foot11(1.91, [], []); pieces.teFoot114 = foot11(0.29, [], []);
@@ -37,7 +55,7 @@ const POSTS11 = [0.4, ...from(3.45, 4, 3.1), 15.85];
 pieces.teStrips11 = all(strips(POSTS11, 9.3, 16.75, T11), strips(POSTS11, 17.45, 21.05, T11, 0.12));
 const straight: FrontWindow = { head: 'slab', frieze: 0.28, out: 0.3 }, gable: FrontWindow = { head: 'gable', frieze: 0.28, rise: 0.4, out: 0.3 }, five = (o: FrontWindow): Record<number, FrontWindow> => ({ 0: o, 1: o, 2: o, 3: o, 4: o });
 const N11: FrontPlan = {
-  house: 'context-633', photos: ['commons:Haus-Tuchlauben 11-01.jpg'], shop: -1, open: true, bare: [0, 1, 2, 3, 4, 5], top: 21.95, wall: W11, trim: T11, sashes: WHITE, rough: G11,
+  house: 'context-633', photos: ['commons:Haus-Tuchlauben 11-01.jpg', 'commons:Wien 01 Tuchlauben a.jpg'], shop: -1, open: true, bare: [0, 1, 2, 3, 4, 5], top: 21.95, wall: W11, trim: T11, sashes: WHITE, rough: G11,
   lines: S11.map((s, i) => ({ edges: [i], at: s.at, rows: i === 5 ? { 2: { bays: five(gable) } } : undefined })) as FrontPlan['lines'],
   rows: [
     NONE,
@@ -50,7 +68,8 @@ const N11: FrontPlan = {
     { is: 'belt', y: [5.12, 5.42], d: 0.24, m: LEDGE11 }, { is: 'belt', y: [8.6, 9.0], d: 0.34 }, { is: 'belt', y: [9.0, 9.3], d: 0.12 }, { is: 'cornice', y: [16.75, 17.35], d: 0.42, under: 'teeth', step: 0.2 }, { is: 'cornice', y: [21.1, 21.95], d: 0.55, under: 'none', roof: 'metal#5c6163' },
     { is: 'pediment', line: 5, over: [S11[5].on(0.02), S11[5].on(MID)], y: 21.95, h: 1.75, d: 0.5 },
     ...S11.map((s, i) => s.put(`teFoot11${i}`)), S11[5].put('teStrips11'), S11[2].put('teShield11', 26.2, 3.0),
-    ...([[3, S11[3].xs], [5, [1.9, 5.0]], [2, from(15.75, 4, 2.95)]] as Array<[number, number[]]>).map(([line, xs]): FrontMember => ({ is: 'awning', line, at: xs.map((x) => S11[line].on(x)), w: 2.0, y: 4.2, awning: { m: HOOD11, d: 0.95, drop: 1.25, valance: 0.18, cut: 'scallops', shape: 'basket' } } as FrontMember)),
+    ...([[3, S11[3].xs], [5, [1.9, 5.0, 18.9]], [2, from(15.75, 4, 2.95)]] as Array<[number, number[]]>).map(([line, xs]): FrontMember => ({ is: 'awning', line, at: xs.map((x) => S11[line].on(x)), w: 2.0, y: 4.2, awning: { m: HOOD11, d: 0.95, drop: 1.25, valance: 0.18, cut: 'scallops', shape: 'basket' } } as FrontMember)),
+    { is: 'awning', line: 5, at: [S11[5].on(14.2)], w: 4.4, y: 3.4, awning: { m: '#aba49c', d: 1.7, drop: 0.95, valance: 0.04, cut: 'straight' } },
   ] as FrontMember[],
 };
 

@@ -122,6 +122,8 @@ function faults(plan: FrontPlan, home: string): string[] {
     if (top - plan.top > 2.5 && !plan.clear) out.push(`? line ${k}: walls of the roof model go on to ${top.toFixed(1)}, ${(top - plan.top).toFixed(1)} m above top`);
     if (plan.top - top > 2.5 && !(plan.back && [plan.back.line].flat().includes(k) && plan.back.down > plan.top - top)) out.push(`? line ${k}: top is ${(plan.top - top).toFixed(1)} m above the walls of the roof model (${top.toFixed(1)}): nothing behind it`);
   }
+  // such a row is a blank wall at the front's plane: it stands before the doors and shops that the pieces draw
+  if (plan.open) for (const [k, r] of plan.rows.entries()) if (!r.lines && r.y[0] < 1 && r.y[1] > 1 && r.at?.length === 0) out.push(`row ${k}: a wall without windows from ${r.y[0]} to ${r.y[1]} m closes the ground floor; let the row end below the pavement`);
   const lines = layLines(plan, ring, toRing);
   const low = -Math.min(0, ...lines.filter((l) => l.length > 3).flatMap((l) => pavement(plan.house, l.a as P, l.b as P, 4)));
   if (low - (plan.drop?.[0] ?? 0) > 0.6) out.push(`? the pavement lies up to ${low.toFixed(1)} m below the foot of this house${plan.drop ? `, drop is only ${plan.drop[0]}` : ''}: see "drop" in README.md`);
@@ -152,6 +154,30 @@ function faults(plan: FrontPlan, home: string): string[] {
     if (o.is === 'piece' && !PIECES[o.name]) out.push(`no piece called ${o.name}`);
     for (const k of [o.line ?? 0].flat()) if (!plan.lines[k]) out.push(`${o.is}: no line ${k}`);
   }
+  return out;
+}
+
+/** ends of the ground floor where nothing at all stands: the city leaves its wall out there, so one would look into the house (in the middle of a front it is a window or a shop, whose room is drawn elsewhere) */
+function gaps(plan: FrontPlan, pos: ArrayLike<number>): string[] {
+  const b = data.buildings.find((q) => q.id === plan.house)!, { ring, toRing } = laid(b.outer as P[]), out: string[] = [], at = 1.2, step = 0.05;
+  if (!plan.open || !plan.bare) return out;
+  // cut through all triangles at that height, seen from above
+  const cut: Array<[P, P]> = [];
+  for (let i = 0; i < pos.length; i += 9) {
+    const v = [0, 3, 6].map((k) => [pos[i + k], pos[i + k + 1], pos[i + k + 2]]);
+    if (Math.min(v[0][1], v[1][1], v[2][1]) > at || Math.max(v[0][1], v[1][1], v[2][1]) < at) continue;
+    const c = v.flatMap((p, k): P[] => { const q = v[(k + 1) % 3]; if ((p[1] - at) * (q[1] - at) >= 0) return []; const t = (at - p[1]) / (q[1] - p[1]); return [[p[0] + (q[0] - p[0]) * t, p[2] + (q[2] - p[2]) * t]]; });
+    if (c.length === 2) cut.push([c[0], c[1]]);
+  }
+  layLines(plan, ring, toRing).forEach((l, k) => {
+    if (!plan.lines[k].edges.every((e) => plan.bare!.includes(e)) || l.length < 0.15) return;
+    const ux = (l.b[0] - l.a[0]) / l.length, uz = (l.b[1] - l.a[1]) / l.length, full = new Uint8Array(Math.ceil(l.length / step));
+    for (const c of cut) {
+      const [s, t] = c.map((q) => (q[0] - l.a[0]) * ux + (q[1] - l.a[1]) * uz), [m, n] = c.map((q) => (q[0] - l.a[0]) * uz - (q[1] - l.a[1]) * ux);
+      if (Math.max(Math.abs(m), Math.abs(n)) < 2.5) full.fill(1, Math.max(0, Math.floor(Math.min(s, t) / step)), Math.max(0, Math.ceil(Math.max(s, t) / step)));
+    }
+    for (let i = 0; i < full.length; i++) if (!full[i]) { let j = i; while (j < full.length && !full[j]) j++; if ((j - i) * step > 0.09 && (i < 2 || j > full.length - 2)) out.push(`? line ${k}: nothing stands on the ground from ${(i * step).toFixed(2)} to ${(j * step).toFixed(2)} m`); i = j; }
+  });
   return out;
 }
 
@@ -218,7 +244,7 @@ function check(only?: string): boolean {
       if (!wrong.some((w) => /no such|no roof|has only|no piece|no line/.test(w))) {
         const { ring, toRing } = laid(data.buildings.find((b) => b.id === plan.house)!.outer as P[]), p = drawFront(plan, ring, toRing);
         if (p.pos.some((v) => !Number.isFinite(v))) wrong.push('corners that are no numbers');
-        wrong.push(...hidden(plan, p.pos));
+        wrong.push(...hidden(plan, p.pos), ...gaps(plan, p.pos));
         sum += p.tint.length;
         note = `${p.tint.length} triangles, ${p.slim.filter((w) => !w || w >= 0.17).length} from afar`;
       }

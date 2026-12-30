@@ -26,8 +26,8 @@ const BUILDINGS: Array<[string, () => Part]> = [
   ['Palais Erzherzog Ludwig Viktor', buildPalaisLudwigViktor],
 ];
 
-/** garden terrace of the Palais Coburg */
-const terrace = (b: BuildingRecord) => b.address === 'Coburgbastei' && b.h < 5;
+/** garden terrace of the Palais Coburg; not by height, which the city's roof model corrects */
+const terrace = (b: BuildingRecord) => b.id === 'context-907' || b.id === 'context-909';
 
 const RONACHER = ['w33720936', 'w1039514308', 'w1039514309', 'w1039514310', 'w1039514311'];
 

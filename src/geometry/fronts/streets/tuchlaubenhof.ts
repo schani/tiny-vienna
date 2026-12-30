@@ -115,6 +115,8 @@ pieces.thLamps = (p) => p.on(ARC_A[8], A3, (s) => { for (const [k, x] of [2.5, 9
 pieces.thGlass = (p) => p.on(ARC_A[8], A3, (s, l) => {
   const w = 7.75, foot = 27.1, rise = 2.1, m = 'metal#5f6b70', n = Math.round((l + 1) / 1.6), at = (t: number): Pt => [t * w, foot + rise * (1 - Math.abs(2 * t - 1))];
   s.detail(0.07, () => { for (let k = 0; k <= n; k++) { const x = -1 + ((l + 1) * k) / n; for (const [a, b] of [[0, 0.5], [0.5, 1]]) { const [u, v] = [at(a), at(b)]; s.limb(m, [x, u[1], u[0]], [x, v[1], v[0]], 0.05, 0.05, 4); } if (k % 2 === 0) { s.limb(m, [x, foot + 0.05, 0], [x, foot + rise * 0.55, w / 2], 0.02, 0.02, 4); s.limb(m, [x, foot + rise * 0.55, w / 2], [x, foot + 0.05, w], 0.02, 0.02, 4); s.limb(m, [x, foot + rise * 0.55, w / 2], [x, foot + rise, w / 2], 0.02, 0.02, 4); } } });
+  // panes between the rafters, laid on the bars
+  for (let k = 0; k < n; k++) for (const [a, b] of [[0, 0.5], [0.5, 1]]) { const [x0, x1] = [-1 + ((l + 1) * k) / n + 0.03, -1 + ((l + 1) * (k + 1)) / n - 0.03], [u, v] = [at(a), at(b)]; s.quad('clear#cfdde2', [x0, u[1] + 0.07, u[0]], [x0, v[1] + 0.07, v[0]], [x1, v[1] + 0.07, v[0]], [x1, u[1] + 0.07, u[0]]); }
   s.detail(0.05, () => { for (const t of [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1]) { const u = at(t), r = t === 0 || t === 0.5 || t === 1 ? 0.06 : 0.025; s.limb(m, [-1, u[1] + 0.04, u[0]], [l, u[1] + 0.04, u[0]], r, r, 4); } });
 });
 

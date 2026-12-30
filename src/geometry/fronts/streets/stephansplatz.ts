@@ -1,7 +1,8 @@
 import type { Win } from '../../heroes/iconicKit';
 import { spot, type FrontMember, type FrontPlan, type FrontRow, type Pieces } from '../plan';
+import { all } from './laneKit';
 import {
-  arcade, becherPaint, becherTurret, blinds, cafe, churArms, churBase, churPortal, consoles, curled, dormers, fields, glassBox, glassSlope, goblet, joinSeam, lanterns, lozengeFields, marbleBase, marbles, mast, ordenHall,
+  arcade, becherPaint, becherTurret, blinds, cafe, churArms, churBase, churPortal, consoles, curled, drawn, paintedDrum, dormers, fields, glassBox, glassSlope, goblet, joinSeam, lanterns, lozengeFields, marbleBase, marbles, mast, ordenHall,
   ordenSkirt, portal, redAttic, seams, shared, slate, strips, terrace,
 } from './stephansplatzPieces';
 
@@ -46,7 +47,7 @@ pieces.stephansplatzSeams6 = (p, at) => N6.rows.slice(0, 4).forEach((r) => {
 });
 
 pieces.stephansplatzMast6 = mast(33.5, 11.0, 9, 1.12);
-pieces.stephansplatzArcade6 = arcade(L6, X6, { 3: 'KECKSILBER', 4: 'SEIDENSTICKER', 5: 'VINOTHEK', 6: 'LUXARDO', 11: 'KUNST UND KIRCHE', 12: 'KUNST UND KIRCHE', 13: 'KUNST UND KIRCHE', 14: 'KUNST UND KIRCHE' });
+pieces.stephansplatzArcade6 = arcade(L6, X6, { 3: 'KECKSILBER', 4: 'SEIDENSTICKER', 5: 'VINOTHEK', 6: 'LUXARDO', 11: 'Kunst und Kirche', 12: 'Kunst und Kirche', 13: 'Kunst und Kirche', 14: 'Kunst und Kirche' });
 
 const L5 = 47.1, A5 = Array.from({ length: 13 }, (_, i) => (2.55 + i * 3.46) / L5);
 /** Stephansplatz 5, Domherrenhof: cream, sunk fields with a frieze on the first floor, gables on brackets above, a cornice on long consoles */
@@ -252,16 +253,16 @@ pieces.stephansplatzDormers4 = dormers([[3.0, 20.0], [13.9, 20.0], [17.6, 20.0]]
 
 // the outline of the two painted houses in the measures of their fronts: x along the front, z out of it
 const PATHB: Array<[number, number]> = [[0, 0], [12.03, 0], [12.67, 0.64], [13.67, 0.87], [14.64, 0.42], [15.31, -0.06], [15.73, -1.14], [15.42, -2.3], [14.65, -3.08], [15.27, -18.52]];
-const LB = 12.03, XB = [1.5, 4.5, 6.0, 7.5, 10.5], OCHRE = '#bda486', MARBLE = '#a5786c';
+const LB = 12.03, XB = [1.5, 4.5, 6.0, 7.5, 10.5], OCHRE = '#c9bb9d', MARBLE = '#97685b';
 const LW = 15.45, XW = [1.75, 4.7, 7.65, 10.6, 13.55];
 const facet = (w: number): FrontPlan['lines'][number]['rows'] => ({
   0: null, 1: { w, lo: 10.62, hi: 13.32, frame: 0.1, sill: false, bays: {} }, 2: { w, lo: 15.1, hi: 17.22, frame: 0.1, sill: false, bays: {}, wall: OCHRE },
   3: { w: w - 0.14, lo: 18.85, hi: 20.35, arch: true, frame: 0.08, bays: {} }, 4: { w: w - 0.14, lo: 21.95, hi: 24.15, parts: 1, frame: 0.08, bays: {} },
 });
-/** Stock-im-Eisen-Platz 2 / Singerstraße 1, Zum goldenen Becher: ochre stone with faded paintings, a round corner under a lantern, a balcony all along the top floor */
+/** Stock-im-Eisen-Platz 2 / Singerstraße 1, Zum goldenen Becher: pale stone with paintings as restored by 2022 (darker and worn in the pictures of 2013 and 2018), a round corner under a lantern, a balcony all along the top floor */
 const NB: FrontPlan = {
   house: 'w185195996', photos: ['commons:Stock im Eisen square - Vienna.jpg', 'commons:Wien - Stefansplatz (42807086240).jpg', 'stephansplatz/furn-13.jpg'],
-  shop: 4.9, top: 25.6, base: '#8f7f6e', wall: OCHRE, trim: '#c3aa8c', rough: '#a58d72', sashes: 'sash#5b322d',
+  shop: 4.9, top: 25.6, base: '#8f7f6e', wall: OCHRE, trim: '#d1c6ac', rough: '#bdae8e', sashes: 'sash#5b322d',
   lines: [
     { edges: [22, 21], at: shares(LB, XB) },
     { edges: [20], at: [], rows: { 0: null, 1: null, 2: null, 3: null, 4: null } },
@@ -272,7 +273,7 @@ const NB: FrontPlan = {
   rows: [
     { y: [4.9, 9.7], at: shares(LB, [2.2, 5.95, 10.0]), w: 3.7, lo: 5.35, hi: 8.05, parts: 3, post: 0.1, frame: 0, sill: false, wall: '#cfc8ba', trim: 'metal#e3e3df', sashes: 'metal#d4d4d0', bays: { 0: { w: 2.2, parts: 2 } } },
     { y: [9.7, 14.3], w: 1.12, lo: 10.62, hi: 13.4, arch: true, frame: 0.26, sash: [2, 0] },
-    { y: [14.3, 18.45], w: 1.12, lo: 15.05, hi: 17.22, arch: true, frame: 0.26, head: 'key', sash: [2, 0], wall: '#8c7565', bays: { 2: null } },
+    { y: [14.3, 18.45], w: 1.12, lo: 15.05, hi: 17.22, arch: true, frame: 0.26, head: 'key', sash: [2, 0], wall: '#7a7ea6', bays: { 2: null } },
     { y: [18.45, 21.5], w: 1.05, lo: 18.78, hi: 20.52, frame: 0.14, sill: false, sash: [2, 0], bays: { 2: null } },
     { y: [21.5, 25.1], w: 1.42, lo: 21.92, hi: 24.3, arch: true, parts: 2, post: 0.18, frame: 0.12, sill: false, sash: [1, 0], bays: { 2: null } },
   ],
@@ -280,9 +281,9 @@ const NB: FrontPlan = {
     { is: 'belt', y: [9.62, 9.98], d: 0.26 }, { is: 'belt', y: [14.08, 14.55], d: 0.36, teeth: true }, { is: 'belt', y: [18.32, 18.64], d: 0.22 },
     { is: 'cornice', y: [24.8, 25.6], d: 0.55, under: 'corbels', step: 1.5, roof: 'metal#6e3631' },
     { is: 'balcony', over: [0.86, 3.14], y: 10.3, d: 1.0, rail: 'scroll', drop: 1.0, step: 2.0 },
-    ...['Cafe', 'Paint', 'Consoles', 'Marbles', 'Terrace', 'Turret', 'Attic', 'Lanterns'].map((n): FrontMember => ({ is: 'piece', name: `stephansplatzBecher${n}`, at: -1, y: 0 })),
+    ...['Cafe', 'Paint', 'Consoles', 'Marbles', 'Terrace', 'Turret', 'Attic', 'Lanterns', 'Drum', 'Blinds'].map((n): FrontMember => ({ is: 'piece', name: `stephansplatzBecher${n}`, at: -1, y: 0 })),
     { is: 'piece', name: 'stephansplatzGoblet', at: 2, y: 15.05 },
-    ...['Paint', 'Consoles'].map((n): FrontMember => ({ is: 'piece', name: `stephansplatzBecher${n}W`, line: 8, at: -1, y: 0 })),
+    ...['Paint', 'Consoles', 'Blinds'].map((n): FrontMember => ({ is: 'piece', name: `stephansplatzBecher${n}W`, line: 8, at: -1, y: 0 })),
     { is: 'text', s: 'CAFE KONDITOREI', at: 3.75, y: 4.32, h: 0.44, m: 'sash#77736c', plate: 'metal#e2e1dc', z: 0.1 },
   ],
 };
@@ -290,15 +291,18 @@ const beside = (xs: number[], d: number) => xs.flatMap((x) => [x - d, x + d]);
 pieces.stephansplatzBecherCafe = cafe(LB, [[1.1, 3.3, 2], [4.1, 7.8, 3], [8.15, 11.85, 3]], 5.35, 8.05);
 pieces.stephansplatzBecherPaint = becherPaint([3.0, 9.0], [0.32, 3.0, 6.0, 9.0, 11.7], [3.0, 6.0, 9.0], LB);
 pieces.stephansplatzBecherPaintW = becherPaint(XW.slice(1).map((x) => x - 1.475), XW.slice(1).map((x) => x - 1.475), XW.slice(1).map((x) => x - 1.475), LW, false);
-pieces.stephansplatzBecherConsoles = consoles(beside([1.5, 4.5, 7.5, 10.5], 0.86), 20.0, 21.44, 0.86, '#b89e80', '#c3aa8c', 18.64);
-pieces.stephansplatzBecherConsolesW = consoles(beside(XW, 0.86), 20.0, 21.44, 0.86, '#b89e80', '#c3aa8c', 18.64);
-pieces.stephansplatzBecherMarbles = marbles([[5.25, 10.95, 12.78], [6.75, 10.95, 12.78], [5.25, 15.05, 16.6], [6.75, 15.05, 16.6]], MARBLE, '#c3aa8c');
-pieces.stephansplatzBecherTerrace = terrace(PATHB, 21.85, 1.0, '#bda486');
-pieces.stephansplatzBecherTurret = becherTurret(PATHB, '#bda486', MARBLE);
+pieces.stephansplatzBecherConsoles = consoles(beside([1.5, 4.5, 7.5, 10.5], 0.86), 20.0, 21.44, 0.86, '#c6b796', '#d1c6ac', 18.64);
+pieces.stephansplatzBecherConsolesW = consoles(beside(XW, 0.86), 20.0, 21.44, 0.86, '#c6b796', '#d1c6ac', 18.64);
+pieces.stephansplatzBecherMarbles = marbles([[5.25, 10.95, 12.78], [6.75, 10.95, 12.78], [5.25, 15.05, 16.6], [6.75, 15.05, 16.6]], MARBLE, '#d1c6ac');
+pieces.stephansplatzBecherTerrace = terrace(PATHB, 21.85, 1.0, OCHRE);
+pieces.stephansplatzBecherTurret = becherTurret(PATHB, OCHRE, MARBLE);
 pieces.stephansplatzBecherAttic = redAttic(0.1, 11.7, 25.68, 26.95, -0.45, 9);
 pieces.stephansplatzBecherLanterns = lanterns([4.05, 7.95], 10.32, 0.86);
 pieces.stephansplatzGoblet = goblet;
 
+pieces.stephansplatzBecherDrum = paintedDrum(PATHB, 1, 8, [[17.42, 18.3], [13.52, 14.06]]);
+pieces.stephansplatzBecherBlinds = all(drawn([1.5, 4.5, 7.5, 10.5].map((x) => [x, 1.12, 15.05, 17.22]), true), drawn([1.5, 4.5, 7.5, 10.5].map((x) => [x, 1.05, 18.78, 20.52]), false), drawn([1.5, 10.5].map((x) => [x, 1.12, 10.62, 13.4]), true));
+pieces.stephansplatzBecherBlindsW = all(drawn([XW[0], XW[2], XW[3]].map((x) => [x, 1.12, 15.05, 17.22]), true), drawn([XW[1], XW[2], XW[4]].map((x) => [x, 1.05, 18.78, 20.52]), false));
 const PATH2: Array<[number, number]> = [[0, 0], [17.79, 0.49], [20.14, 0], [21.54, -1.41], [23.09, -7.16]];
 const L2 = 17.8, X2 = [2.2, 6.65, 11.1, 15.55], WHITE = '#d9d6d2', BROWN = '#7f706a', RED = '#8c4038';
 const twins: NonNullable<FrontPlan['lines'][number]['rows']> = { 0: null, ...Object.fromEntries([[9.8, 12.75], [14.45, 16.75], [18.75, 20.3], [22.0, 24.2]].map(([lo, hi], i) => [i + 1, { w: 1.62, lo, hi, arch: true, parts: 2, post: 0.24, frame: 0.12, sill: false, head: 'none', bays: {} }])) };

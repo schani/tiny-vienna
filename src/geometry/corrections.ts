@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import type { BuildingRecord, CityData } from '../types';
+import type { BuildingRecord, CityData, Pt2 } from '../types';
 import { contextId } from './context';
 import type { RoadsDetail } from './streets';
-import { ringArea, RoofMaterial, roofKeys, type Roofs } from './roofModel';
+import { type OutlineEdge, ringArea, RoofMaterial, roofKeys, type Roofs } from './roofModel';
 import { isStand, STAND_HEIGHT } from './stands';
 
 /** What photographs show differently from the building records: read by the houses, the card and the highlight. */
@@ -28,6 +28,8 @@ const CORRECTIONS: Record<string, Partial<Pick<BuildingRecord, 'roofColor' | 'wa
   r4523037: { h: 31 },
   // Park Hyatt, Am Hof 2: its slopes are COPPER, below
   w1435247368: { roofColor: '#7fa698' },
+  // Tuchlauben 8 (commons: Schönbrunnerhaus Tuchlaubenseite.jpg): red tiles between edges of copper
+  r1362149: { roofColor: '#a0543f' },
 };
 
 /**
@@ -94,8 +96,36 @@ const OPEN = new Set([...BEDS, 'w1008175560', contextId(72), contextId(382)]);
 export const isOpen = (b: { id: string }): boolean => OPEN.has(b.id);
 
 /** One level roof at the measured height, in place of the model's. Before the records take their heights from the model. */
+/** Eight walls have a slot under a metre wide right down between two high parts, through which one saw the sky: an error of the roof model. */
+function closeSlots(ring: Pt2[], outline: OutlineEdge[] | undefined): void {
+  outline?.forEach((edge, k) => {
+    const [p, q] = [ring[k], ring[(k + 1) % ring.length]];
+    if (!p || !q) return;
+    const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    edge.spans.forEach((s, j) => {
+      const [before, after] = [edge.spans[j - 1], edge.spans[j + 1]], top = Math.max(s.ya, s.yb) + 3;
+      if (before && after && (s.b - s.a) * long < 0.9 && before.yb > top && after.ya > top) [s.ya, s.yb] = [before.yb, after.ya];
+    });
+  });
+}
+
+/** Eaves that run straight on over a portal although the outline steps out there: roof surfaces up to 0.6 m outside the line from one point to the other end on it. */
+const STRAIGHT_EAVES: Record<string, [Pt2, Pt2]> = {
+  // Palais Collalto towards Schulhof (pmx:bffafcb6-0b8a-4b39-8d03-33a8309b5f6a)
+  'context-588': [[-96.3, -558.34], [-65.09, -554.12]],
+};
+function straighten([a, b]: [Pt2, Pt2], rings: Pt2[][]): void {
+  const long = Math.hypot(b[0] - a[0], b[1] - a[1]), [ux, uz] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
+  for (const ring of rings) ring.forEach(([x, z], i) => {
+    const t = (x - a[0]) * ux + (z - a[1]) * uz, out = (z - a[1]) * ux - (x - a[0]) * uz;
+    if (t > 0 && t < long && out > 0 && out < 0.6) ring[i] = [x + uz * out, z - ux * out];
+  });
+}
+
 export function levelRoofs(records: BuildingRecord[], roofs: Roofs | null): void {
   const keys = roofKeys(records);
+  records.forEach((b, i) => { const line = STRAIGHT_EAVES[b.id], model = line && roofs?.models.get(keys[i]); if (model) for (const f of model.faces) if (f.rings.every((r) => r !== b.outer)) straighten(line, f.rings); });
+  records.forEach((b, i) => closeSlots(b.outer, roofs?.models.get(keys[i])?.outline[0]));
   records.forEach((b, i) => {
     const m = MEASURED[b.id];
     if (!m) return;
