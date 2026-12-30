@@ -449,7 +449,7 @@ float gPolish = 0.0;
 void gStonework( inout vec3 c, vec2 at, float above ) {
   float most = max( c.r, max( c.g, c.b ) ), tint = ( most - min( c.r, min( c.g, c.b ) ) ) / max( most, 0.004 );
   vec4 cloud = texture( gGrain, at * 0.23 );
-  float marble = smoothstep( 0.3, 0.5, tint ), near = 1.0 - smoothstep( 0.004, 0.013, gPixel );
+  float marble = smoothstep( 0.25, 0.42, tint ), near = 1.0 - smoothstep( 0.004, 0.013, gPixel );
   vec3 stone = c * ( 0.8 + 0.4 * cloud.r );
   if ( marble < 1.0 && near > 0.0 ) {
     float sparks = 0.0, grain = 0.0;

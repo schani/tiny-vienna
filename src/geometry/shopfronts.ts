@@ -684,7 +684,7 @@ export function buildShopfronts(
     } else if (LUXURY_STREETS.has(job.street) && h % 4 === 1) {
       // black granite, green or red marble, as on the older portals of these streets
       st.frame = 'stone';
-      st.frameCol = new THREE.Color(['#1d1c1f', '#1f3329', '#42201b'][h >> 2]);
+      st.frameCol = new THREE.Color(['#1d1c1f', '#2a3a33', '#46302b'][h >> 2]);
     }
     buildShop(F, s0, s1, 1, st, shopTop, job);
   }
@@ -892,6 +892,7 @@ export function buildShopfronts(
       const pil = stoneFrame ? 0.3 : 0.24;
       const dark = stoneFrame && luma(fc) < 0.32;
       const tex = R(dark ? 'polish' : stoneFrame ? 'stone' : 'plain');
+      const sash = st.sash ?? (dark ? bronze : fc);
       const arched = (job.arched || st.arched) && !vordach && st.crest !== 'fissure';
       if ((dark || st.sash) && stoneFrame && !open && !arched && st.crest !== 'fissure' && st.letters !== 'wall') {
         stonePortal(F, a, b, nb, st, shopTop, dark, signed ? [na, ne] : null);
@@ -917,13 +918,13 @@ export function buildShopfronts(
         if (hasDoor) {
           const dw = Math.min(1.1, (x1 - x0) * 0.42);
           gx1 = x1 - dw - 0.08;
-          glaze(F, gx1 + 0.08, x1, 0.04, glassTop, 0.07, st.display, st.door === 'hoteldoor' ? brass : fc, true);
+          glaze(F, gx1 + 0.08, x1, 0.04, glassTop, 0.07, st.display, st.door === 'hoteldoor' ? brass : sash, true);
           box(trimB, F, gx1, gx1 + 0.08, 0, glassTop, 0.02, o1 - 0.04, R('plain'), fc);
           if (MENU.has(st.display) && k === nb - 1) face(trimB, F, b - pil + 0.01, b - 0.01, 1.3, 1.6, o1 + 0.012, R('menu'), WHITE);
         }
         box(trimB, F, x0, gx1, 0, riser, 0.02, o1 - 0.02, R(st.sillCol ? 'plain' : 'panel'), st.sillCol ?? fc);
         if (label && st.letters === 'sill') writeText(lettersTarget, F, label, st.setting, (x0 + gx1) / 2, 0.6, o1 - 0.01, gx1 - x0 - 0.1, 0.5, st.letterCol, 0.2);
-        glaze(F, x0, gx1, riser, glassTop, 0.08, st.display, fc);
+        glaze(F, x0, gx1, riser, glassTop, 0.08, st.display, sash);
         if (arched) {
           archFanlight(F, x0, x1, open ? shopTop : shopTop + 0.1, job, st.display === 'vacant' ? 'hotel' : st.display);
         }
