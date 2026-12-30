@@ -167,7 +167,7 @@ const METER = 16;
 /** brightness of a view that needs no getting used to */
 const SHADE = 0.2;
 /** how far they open at most, by day and at dusk, which has to stay dark. Fitted to 71 photographs of these streets: walls and paving come to L 41 on them, to 29 on the darkest tenth */
-const WIDEST = [1.25, 7];
+const WIDEST = [1.25, 9];
 /**
  * Eyes that get used to the shade of a narrow street: how much wider they open for what was drawn last, without the sky.
  * Laid thinly over what they were, in one pixel of its own, so that nothing has to come back from the graphics card.
@@ -185,7 +185,9 @@ void main() {
     sum += log2( max( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ), 0.001 ) );
     n += 1.0;
   }
-  float wide = n < ${(METER * METER * 0.02).toFixed(1)} ? 1.0 : clamp( pow( ${SHADE} / exp2( sum / n ), 0.8 ), 1.0, uMost );
+  // in a deep lane there is nothing bright left that would hold them back
+  float want = ${SHADE} / exp2( sum / n );
+  float wide = n < ${(METER * METER * 0.02).toFixed(1)} ? 1.0 : clamp( pow( want, 0.8 ) * pow( max( 1.0, want / 2.0 ), 0.6 ), 1.0, uMost );
   gl_FragColor = vec4( wide, 0.0, 0.0, uShare );
 }`;
 
@@ -328,7 +330,10 @@ export class Pipeline {
         vec3 tonemapColor(vec3 hdr) {
           // eyes and cameras draw the shade up and leave walls in the sun and the sky nearly as they are
           float bright = dot(hdr, vec3(0.2126, 0.7152, 0.0722)) * vExposure;
-          hdr *= vOpen * (bright + 0.25) / (0.25 + vOpen * bright);
+          float knee = 0.25 + 0.025 * max(0.0, vOpen - 1.5);
+          hdr *= vOpen * (bright + knee) / (knee + vOpen * bright);
+          // where all light comes from the blue of the sky, white is taken for white after a while: a part of the blue goes
+          hdr *= mix(vec3(1.0), vec3(1.06, 1.0, 0.88), smoothstep(1.3, 4.5, vOpen));
           if (uInside >= 1.0) return linearToSRGB(acesFilm(hdr * (1.12 * vExposure)));
           vec3 c = agx(hdr * vExposure);
           return uInside > 0.0 ? mix(c, linearToSRGB(acesFilm(hdr * (1.12 * vExposure))), uInside) : c;
