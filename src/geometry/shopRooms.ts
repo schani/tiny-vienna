@@ -1134,10 +1134,10 @@ float sSunny( vec2 off ) {
 float sWhere = 0.0;
 /** what one sees from \`eye\` along \`way\`, both in the room; px: metres across a pixel at one metre; off: metres from the eye to the pane */
 vec3 sSee( vec3 from, vec3 way, float px, float off, float power ) {
-  // One loop for everything, as the room must be written into the program only once: first along the line of sight, then four steps for
-  // the slope, two for the corners, the rest towards the lamp.
+  // One loop for everything, as the room must be written into the program only once: first along the line of sight, then three steps for
+  // the slope, one for the corners, the rest towards the lamp.
   int most = px > 0.012 ? 60 : 200, stage = 0, step_ = 0;
-  float t = 0.0, id = 0.0, dark = 0.0, hidden = 1.0, s = 0.05, e = 0.001, far_ = 1.0, wide_ = 0.0, reach_ = 0.0, h_ = 1.0;
+  float t = 0.0, id = 0.0, dark = 0.0, hidden = 1.0, s = 0.05, e = 0.001, far_ = 1.0, wide_ = 0.0, reach_ = 0.0, h_ = 1.0, near_ = 0.0;
   vec3 p = from, n = vec3( 0.0 ), at3 = from, k = vec3( 0.0 ), to = vec3( 0.0, 1.0, 0.0 );
   vec4 at = vec4( 0.0 ), key = vec4( 0.0 );
   float lamps = 0.0, sunny = 0.0, last = 1.0;
@@ -1186,7 +1186,7 @@ vec3 sSee( vec3 from, vec3 way, float px, float off, float power ) {
         stage = 5;
         at3 += way * 0.02;
         continue;
-      } else if ( sNear < 0.0012 + px * ( t + max( 0.3, off ) ) * 0.5 || t > 14.0 || i >= most ) {
+      } else if ( sNear < 0.0012 + px * ( t + max( 0.3, off ) ) * 0.75 || t > 14.0 || i >= most ) {
         p = at3;
         id = sId;
         at = sAt;
@@ -1196,24 +1196,23 @@ vec3 sSee( vec3 from, vec3 way, float px, float off, float power ) {
         else if ( id == 23.0 && sCeil == 0 ) { n = vec3( 0.0, - 1.0, 0.0 ); ready = true; }
         stage = 1;
         e = 0.0015 + px * ( t + off ) * 0.4;
-        k = vec3( - 1.0, - 1.0, 1.0 );
+        // towards the eye, as nothing need be told about the inside of things
+        // and with the bare room, which had been left out on the way
+        near_ = min( sNear, min( min( p.x, sBox.x - p.x ), min( sBox.z - p.z, sCeil == 0 ? min( p.y, sBox.y - p.y ) : p.y ) ) );
+        k = vec3( way.x > 0.0 ? - 1.0 : 1.0, 0.0, 0.0 );
         at3 = p + k * e;
       } else { t = t < end ? min( t + d, end ) : t + d; at3 = from + way * t; }
     } else if ( stage == 1 ) {
-      n += k * sNear;
+      n += k * ( sNear - near_ );
       step_ ++;
-      k = step_ == 1 ? vec3( - 1.0, 1.0, - 1.0 ) : step_ == 2 ? vec3( 1.0, - 1.0, - 1.0 ) : vec3( 1.0 );
+      k = step_ == 1 ? vec3( 0.0, way.y > 0.0 ? - 1.0 : 1.0, 0.0 ) : vec3( 0.0, 0.0, - 1.0 );
       at3 = p + k * e;
-      if ( step_ == 4 ) {
+      if ( step_ == 3 ) {
         n = length( n ) > 1e-6 ? normalize( n ) : - way;
         ready = true;
       }
     } else if ( stage == 2 ) {
-      dark += max( 0.0, 0.09 - sNear ) * 5.0;
-      stage = 3;
-      at3 = p + n * 0.32;
-    } else if ( stage == 3 ) {
-      dark += max( 0.0, 0.32 - sNear ) * 1.5;
+      dark = max( 0.0, 0.2 - sNear ) * 4.4;
       if ( dot( n, to ) <= 0.0 ) break;
       // what is a few dots wide throws no shadow that shows
       if ( wide_ > 0.02 ) { hidden = 1.0 / ( 1.0 + 4.0 * dark ); break; }
@@ -1253,7 +1252,7 @@ vec3 sSee( vec3 from, vec3 way, float px, float off, float power ) {
 #endif
       if ( wide_ > 0.05 ) break;
       stage = 2;
-      at3 = p + n * 0.09;
+      at3 = p + n * 0.2;
     }
   }
   hidden = clamp( hidden, 0.0, 1.0 );
@@ -1286,9 +1285,11 @@ vec3 sSee( vec3 from, vec3 way, float px, float off, float power ) {
   if ( sLamps != 3 && px < 0.03 ) {
     vec2 many = sLampGrid(), cell = sBox.xz / many;
     float high = sLampAt( from ).y - ( sLamps == 1 ? 0.06 : 0.0 ), size = sLamps == 0 || sLamps == 5 ? 0.0006 : 0.0022, glow = 0.0;
-    for ( int k = 0; k < 40; k ++ ) {
-      vec2 i = vec2( mod( float( k ), many.x ), floor( float( k ) / many.x ) );
+    for ( int k = 0; k < 8; k ++ ) {
+      // of each row the one that the line comes nearest to
+      vec2 i = vec2( 0.0, float( k ) );
       if ( i.y >= many.y ) break;
+      i.x = clamp( floor( ( from.x + way.x * ( ( i.y + 0.5 ) * cell.y - from.z ) / max( way.z, 1e-3 ) ) / cell.x ), 0.0, many.x - 1.0 );
       vec3 l = vec3( ( i.x + 0.5 ) * cell.x, high, ( i.y + 0.5 ) * cell.y ) - from;
       float along = dot( l, way );
       vec3 off = l - way * along;
