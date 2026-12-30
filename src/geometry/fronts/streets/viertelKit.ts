@@ -49,6 +49,8 @@ export interface Side extends Omit<FrontLine, 'at'> {
   holes?: Hole[];
   bays?: Bay[];
   ground?: Partial<Ground>;
+  /** shops as the shop data has them: metres from the left, name, what they sell; the name goes on the board of the nearest shop window, or on a sign that stands out where there is none */
+  names?: Array<[number, string, Kind?]>;
   /** walls of gables of the city's roof over the upper end of the front: from x, y to x, y */
   rise?: Array<[number, number, number, number]>;
   /** all that is drawn by hand on this side, metres from its left end */
@@ -60,17 +62,38 @@ export interface House extends Omit<FrontPlan, 'lines' | 'shop' | 'open' | 'bare
   /** upper end of the ground floor */
   foot: number;
   ground?: Partial<Ground>;
+  /** names of shops by the number of the side, for sides made by a function */
+  shopNames?: Record<number, NonNullable<Side['names']>>;
   sides: Side[];
+}
+const SIGN: Array<[Mat, Mat]> = [['#26292c', '#e2ddd0'], ['#5c2524', '#e3d6b8'], ['#263f34', '#dfd8c4'], ['#2a3550', '#dedcd4'], ['#d9d4c7', '#3a3632'], ['#7d6a4a', '#efe8d8']];
+/** boards with the names of the shops on their windows; returns the signs that are left over, clear of all openings */
+function named(names: NonNullable<Side['names']>, bays: Bay[], holes: Hole[], L: number): { bays: Bay[]; signs: Array<[number, string]> } {
+  const out = bays.map((b) => ({ ...b })), taken = new Set<number>(), signs: Array<[number, string]> = [];
+  for (const [x, name, kind] of names) {
+    const off = (b: Bay): number => Math.max(0, Math.abs(b.x - x) - b.w / 2), i = out.map((b, k) => [off(b), k]).filter(([d, k]) => d < 2.6 && !taken.has(k)).sort((a, b) => a[0] - b[0])[0]?.[1];
+    if (i !== undefined) { const [bm, ink] = SIGN[(name.length * 7 + Math.round(x)) % SIGN.length], b = out[i]; taken.add(i); Object.assign(b, { board: name, kind: kind ?? b.kind }, b.board ? {} : { bm: b.m && name.length % 3 ? b.m : bm, ink: b.m && name.length % 3 ? '#e4dfd2' : ink, bh: Math.min(0.5, 0.24 + b.w * 0.09) }); continue; }
+    const all = [...out, ...holes], clear = (v: number): boolean => v > 0.35 && v < L - 0.35 && all.every((o) => Math.abs(o.x - v) > o.w / 2 + 0.16), at = Array.from({ length: 60 }, (_, k) => x + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.12).find(clear) ?? Math.min(L - 0.4, Math.max(0.4, x));
+    signs.push([at, name]);
+  }
+  return { bays: out, signs };
+}
+/** board across the wall on a bracket, its name in one or two lines */
+function flag(q: Part, x: number, y: number, name: string): void {
+  const [m, ink] = SIGN[(name.length * 5 + 1) % SIGN.length], words = name.split(' '), half = Math.ceil(words.length / 2), lines = words.length > 1 && name.length > 7 ? [words.slice(0, half).join(' '), words.slice(half).join(' ')] : [name], h = lines.length > 1 ? 0.56 : 0.4;
+  q.limb('iron#26282b', [x, y + h / 2 + 0.08, 0], [x, y + h / 2 + 0.08, 1.12], 0.018, 0.018, 5); q.box('iron#26282b', x - 0.05, x + 0.05, y - 0.1, y + h / 2 + 0.2, 0, 0.03);
+  for (const s of [-1, 1]) q.on(s < 0 ? [x - 0.025, 0.2] : [x + 0.025, 1.08], s < 0 ? [x - 0.025, 1.08] : [x + 0.025, 0.2], (p, l) => { p.box(m, 0, l, y - h / 2, y + h / 2, -0.025, 0, true); lines.forEach((t, i) => letters(p, ink, t, l / 2, y + ((lines.length - 1) / 2 - i) * 0.25, 0.17, 0.003, l * 0.88, 0.003, false)); });
 }
 /** plan and pieces of one house */
 export function house(h: House): { front: FrontPlan; pieces: Pieces } {
-  const { key, foot, ground: all = {}, sides, ...plan } = h, pieces: Pieces = {}, members = [...plan.members];
-  sides.forEach(({ L, holes = [], bays = [], ground: own = {}, rise = [], draw }, i) => {
+  const { key, foot, ground: all = {}, shopNames: extra = {}, sides, ...plan } = h, pieces: Pieces = {}, members = [...plan.members];
+  sides.forEach(({ L, holes = [], bays: plain = [], ground: own = {}, rise = [], names, draw }, i) => {
     const name = `${key}${i}`; members.push({ is: 'piece', name, line: i, at: Math.max(1, sides[i].x.length), y: 0 });
     // stands at the right end, where the true length can be read: lengths written down are rounded, and a corner must not gape
-    pieces[name] = (p, { x0: long }) => { const q = new Part(); ground(q, { length: L, top: foot, wall: plan.base ?? plan.wall, trim: plan.trim, course: 0, ...all, ...own, holes: [...holes, ...bays.map(gap)] }); for (const b of bays) bay(q, b); for (const [a, ya, b, yb] of rise) q.quad(plan.wall, [a, plan.top - 0.4, 0.012], [b, plan.top - 0.4, 0.012], [b, Math.max(yb, plan.top - 0.4), 0.012], [a, Math.max(ya, plan.top - 0.4), 0.012]); draw?.(q, L); if (long > 0) for (let k = 0; k < q.pos.length; k += 3) q.pos[k] *= long / L; p.add(q, 0, 0, 0); };
+    const { bays, signs } = named(names ?? extra[i] ?? [], plain, holes, L);
+    pieces[name] = (p, { x0: long }) => { const q = new Part(); ground(q, { length: L, top: foot, wall: plan.base ?? plan.wall, trim: plan.trim, course: 0, ...all, ...own, holes: [...holes, ...bays.map(gap)] }); for (const b of bays) bay(q, b); for (const [x, s] of signs) flag(q, x, Math.min(3.2, foot > 0 ? foot - 0.75 : 3.2), s); for (const [a, ya, b, yb] of rise) q.quad(plan.wall, [a, plan.top - 0.4, 0.012], [b, plan.top - 0.4, 0.012], [b, Math.max(yb, plan.top - 0.4), 0.012], [a, Math.max(ya, plan.top - 0.4), 0.012]); draw?.(q, L); if (long > 0) for (let k = 0; k < q.pos.length; k += 3) q.pos[k] *= long / L; p.add(q, 0, 0, 0); };
   });
-  const lines = sides.map(({ L, x, holes: _h, bays: _b, ground: _g, rise: _r, draw: _d, ...line }): FrontLine => ({ ...line, at: x.map((v) => v / L) }));
+  const lines = sides.map(({ L, x, holes: _h, bays: _b, ground: _g, rise: _r, names: _n, draw: _d, ...line }): FrontLine => ({ ...line, at: x.map((v) => v / L) }));
   return { front: { ...plan, shop: -1, open: true, bare: sides.flatMap((s) => s.edges), lines, rows: [{ y: [-1, -0.9], at: [] }, ...plan.rows.map((r, i) => (i || foot < 0 ? r : { ...r, y: [foot, r.y[1]] as [number, number] }))], members }, pieces };
 }
 export const gather = (list: Array<{ front: FrontPlan; pieces: Pieces }>): { fronts: FrontPlan[]; pieces: Pieces } => ({ fronts: list.map((h) => h.front), pieces: Object.assign({}, ...list.map((h) => h.pieces)) as Pieces });

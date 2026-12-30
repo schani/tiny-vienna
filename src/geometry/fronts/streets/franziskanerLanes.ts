@@ -24,11 +24,11 @@ export const B5 = house({
   top: 20.35, foot: 4.85, wall: LILAC, trim: PALE5, sashes: WIN5, ground: { course: 0.48, len: 60, deep: 0.03, from: 0.75, to: 4.0, foot: [0.7, 0.06, '#a9a5a3'] },
   sides: [
     {
-      edges: [0], L: 25.4, x: XB5, bays: [{ x: 1.8, w: 1.7, hi: 3.0, lo: 0.7, kind: 'restaurant', n: 1, m: 'sash#7a5536' }, { x: 5.6, w: 2.1, hi: 3.3, arch: true, kind: 'restaurant', n: 2, doors: [0, 1], m: 'sash#5d3f29' }, { x: 9.0, w: 1.4, hi: 3.0, lo: 0.7, kind: 'restaurant', n: 1, m: 'sash#7a5536' }, { x: 17.9, w: 1.3, hi: 3.0, lo: 0.7, kind: 'restaurant', n: 1, m: 'sash#7a5536' }],
+      edges: [0], names: [[24, 'Cafe Neko', 'cafe']], L: 25.4, x: XB5, bays: [{ x: 1.8, w: 1.7, hi: 3.0, lo: 0.7, kind: 'restaurant', n: 1, m: 'sash#7a5536' }, { x: 5.6, w: 2.1, hi: 3.3, arch: true, kind: 'restaurant', n: 2, doors: [0, 1], m: 'sash#5d3f29' }, { x: 9.0, w: 1.4, hi: 3.0, lo: 0.7, kind: 'restaurant', n: 1, m: 'sash#7a5536' }, { x: 17.9, w: 1.3, hi: 3.0, lo: 0.7, kind: 'restaurant', n: 1, m: 'sash#7a5536' }],
       holes: [{ x: 12.0, w: 1.3, lo: 0.9, hi: 2.95, as: 'sash', m: 'sash#7a5536', ring: 0.08 }, { x: 14.9, w: 1.5, lo: -1, hi: 3.25, arch: true, as: 'door', m: 'sash#4a3626', light: 'glass', ring: 0.18 }, ...same<Hole>([20.7, 23.6], { w: 1.15, lo: 0.9, hi: 2.9, as: 'sash', m: WIN5, ring: 0.1, sill: true })],
       draw: (q) => {
-        q.box('#e2ddcf', 3.9, 7.7, 3.55, 4.25, 0.02, 0.16); letters(q, '#3b3733', 'RESTAURANT', 6.0, 4.05, 0.24, 0.165, 1.9, 0.004); letters(q, '#3b3733', 'KAISERSTADT WIEN', 6.0, 3.74, 0.24, 0.165, 2.8, 0.004); q.ball('#8b2d27', [4.35, 3.92, 0.17], [0.16, 0.2, 0.02], 7);
-        hanging(q, 8.1, 3.9, 0.95, 0.95, '#1f4a35', '#e0dccf', ['Gösser'], true); for (const x of [3.9, 7.4]) { q.box('sash#2e4a3b', x - 0.24, x + 0.24, 1.5, 2.3, 0, 0.16); q.box('#d8d4c4', x - 0.17, x + 0.17, 1.6, 2.15, 0.16, 0.165); }
+        q.box('#e2ddcf', 3.9, 7.7, 3.55, 4.25, 0.02, 0.16); letters(q, '#3b3733', 'RISTORANTE', 6.0, 4.05, 0.24, 0.165, 1.9, 0.004); letters(q, '#3b3733', 'IL MELOGRANO', 6.0, 3.74, 0.24, 0.165, 2.8, 0.004); q.ball('#8b2d27', [4.35, 3.92, 0.17], [0.16, 0.2, 0.02], 7);
+        hanging(q, 8.1, 3.9, 0.95, 0.95, '#1f4a35', '#e0dccf', ['Il', 'Melograno'], true); for (const x of [3.9, 7.4]) { q.box('sash#2e4a3b', x - 0.24, x + 0.24, 1.5, 2.3, 0, 0.16); q.box('#d8d4c4', x - 0.17, x + 0.17, 1.6, 2.15, 0.16, 0.165); }
         const c = 14.9; hem(q, PALE5, { x: c, w: 1.5, lo: 0, hi: 3.25, rise: 0.75 }, 0.2, 0.34, 0.12); pipe(q, 25.3, 19.6, 'metal#7c7f83');
       },
     },
@@ -71,9 +71,9 @@ export const B6 = house({
   sides: [
     { edges: [3], L: 10.4, x: X6a, holes: same<Hole>(X6a, { w: 1.1, lo: 1.0, hi: 2.85, as: 'sash', m: 'sash#e2e0d9', ring: 0.1, sill: true, bars: true }) },
     {
-      edges: [2], L: 18.5, x: X6b, holes: [{ x: 2.4, w: 2.5, lo: -1, hi: 3.0, as: 'door', m: FIR, rise: 0.4, ring: 0.16 }], bays: [{ x: 6.3, w: 1.35, hi: 2.85, kind: 'restaurant', n: 1, doors: [0], m: 'sash#3b2a20' }, { x: 9.1, w: 1.3, hi: 2.85, lo: 0.75, kind: 'restaurant', n: 1, m: 'sash#3b2a20' }, { x: 12.2, w: 1.35, hi: 2.85, kind: 'restaurant', n: 1, doors: [0], m: 'sash#3b2a20' }, { x: 15.6, w: 2.2, hi: 2.85, lo: 0.75, kind: 'restaurant', n: 2, m: 'sash#3b2a20' }],
+      edges: [2], names: [[15.6, 'All Reis', 'restaurant']], L: 18.5, x: X6b, holes: [{ x: 2.4, w: 2.5, lo: -1, hi: 3.0, as: 'door', m: FIR, rise: 0.4, ring: 0.16 }], bays: [{ x: 6.3, w: 1.35, hi: 2.85, kind: 'restaurant', n: 1, doors: [0], m: 'sash#3b2a20' }, { x: 9.1, w: 1.3, hi: 2.85, lo: 0.75, kind: 'restaurant', n: 1, m: 'sash#3b2a20' }, { x: 12.2, w: 1.35, hi: 2.85, kind: 'restaurant', n: 1, doors: [0], m: 'sash#3b2a20' }, { x: 15.6, w: 2.2, hi: 2.85, lo: 0.75, kind: 'restaurant', n: 2, m: 'sash#3b2a20' }],
       draw: (q) => {
-        letters(q, '#4d4636', 'ZUM ALTEN BLUMENSTOCK', 2.4, 3.55, 0.24, 0.04, 2.9, 0.04); ledge(q, BUTTER, 0.8, 4.0, 0, [[0, 3.72], [0.14, 3.8], [0.18, 3.9], [0, 3.94]]);
+        letters(q, '#4d4636', 'RESTAURANT BUKOWINA', 2.4, 3.55, 0.24, 0.04, 2.9, 0.04); ledge(q, BUTTER, 0.8, 4.0, 0, [[0, 3.72], [0.14, 3.8], [0.18, 3.9], [0, 3.94]]);
         for (const x of [5.25, 7.35, 8.1, 10.1, 11.2, 13.25]) { q.box(FIR, x - 0.33, x + 0.33, 0.5, 2.8, 0, 0.07); q.detail(0.06, () => { for (let k = 0; k < 9; k++) q.box('#9fae9a', x - 0.24, x + 0.24 - ((k * 7) % 4) * 0.07, 2.5 - k * 0.2, 2.53 - k * 0.2, 0.07, 0.074); }); } hanging(q, 0.5, 3.6, 0.7, 0.7, '#c08a3a', '#4b3a22', [], true);
       },
     },
@@ -100,7 +100,7 @@ export const B8 = house({
       draw: (q) => {
         const S: Mat = '#b3aa9b', c = 12.0; for (const s of [-1, 1]) q.box(S, c + s * 1.32 - 0.15, c + s * 1.32 + 0.15, -0.5, 2.6, 0, 0.12); for (let i = 0; i < 8; i++) { const a = -1 + i / 4, b = a + 0.25; q.prism(S, [[c + a * 1.45, 2.55 + (1 - a * a) * 0.5], [c + b * 1.45, 2.55 + (1 - b * b) * 0.5], [c + b * 1.5, 2.85 + (1 - b * b) * 0.5], [c + a * 1.5, 2.85 + (1 - a * a) * 0.5]], 0, 0.12); } q.box(S, c - 0.18, c + 0.18, 2.95, 3.4, 0, 0.17);
         q.box('#bab6ab', c - 1.15, c + 1.15, 3.45, 4.05, 0, 0.05); letters(q, '#7c4a3f', 'Der', c, 3.92, 0.13, 0.052, 0.4, 0.003); letters(q, '#7c4a3f', 'Bürgerlichen Tischler Herberg', c, 3.72, 0.15, 0.052, 2.0, 0.003); letters(q, '#7c4a3f', '1772', c, 3.54, 0.11, 0.052, 0.5, 0.003); q.box('#c8c6bd', c - 0.2, c + 0.2, 4.12, 4.42, 0.02, 0.06); letters(q, '#25272a', '8', c, 4.27, 0.18, 0.062, 0.3, 0.003);
-        lantern(q, 5.7, 2.6); q.arc('#c4b9a0', 8.7, 2.2, 0, 0.42, 0, 0.05, 0, Math.PI * 2, 18); letters(q, '#5b4a35', 'TISCHLEREI', 8.7, 2.2, 0.13, 0.052, 0.6, 0.003);
+        lantern(q, 5.7, 2.6); q.arc('#c4b9a0', 8.7, 2.2, 0, 0.42, 0, 0.05, 0, Math.PI * 2, 18); letters(q, '#5b4a35', 'CA CONTEMPORARY', 8.7, 2.2, 0.13, 0.052, 0.6, 0.003);
       },
     },
     { edges: [0], L: 13.9, x: X8b, holes: [{ x: 2.6, w: 1.2, lo: -1, hi: 2.6, as: 'door', m: 'sash#24382f', ring: 0.08 }, { x: 4.6, w: 1.2, lo: -1, hi: 2.6, as: 'door', m: 'sash#24382f', ring: 0.08 }, ...same<Hole>([7.2, 9.8, 12.4], { w: 1.05, lo: 0.95, hi: 2.6, as: 'sash', m: 'sash#2e3130', ring: 0.08, bars: true })], draw: (q) => { lantern(q, 8.5, 2.6);  } },
@@ -122,7 +122,7 @@ export const R1 = house({
   sides: [
     { edges: [6, 5, 4], L: 16.5, x: XW1, bays: shops([XW1[0], XW1[1], XW1[2], XW1[3]], { w: 1.9, hi: 3.3, lo: 0.5, kind: 'fashion2', n: 1, m: 'metal#383b3d' }), holes: [{ x: XW1[4] - 0.2, w: 1.5, lo: -1, hi: 3.3, arch: true, as: 'door', m: 'sash#47362a', light: 'glass', ring: 0.18 }], draw: (q, L) => { letters(q, '#a8332e', 'Dornbirner Sparkasse', L - 2.6, 3.72, 0.4, 0.05, 4.6, 0.06); carved1(q, XW1); } },
     { edges: [3], L: 1.25, x: [] },
-    { edges: [2, 1], L: 22.8, x: XR1, bays: [{ x: 1.9, w: 2.4, hi: 3.3, lo: 0.4, kind: 'bank', n: 2, doors: [0], m: 'metal#8b8e8f' }], holes: [...slim([XR1[1] + 0.4, XR1[2], XR1[3], XR1[5], XR1[6], XR1[7]]), { x: XR1[4], w: 1.9, lo: -1, hi: 3.3, as: 'door', m: 'sash#4d3326', light: 'glass', ring: 0.16 }], draw: (q) => { letters(q, '#a8332e', 'Dornbirner Sparkasse', 2.9, 3.72, 0.4, 0.05, 4.4, 0.06); carved1(q, XR1); q.box('#a8332e', 5.6, 6.3, 4.6, 5.3, 0.5, 0.56, true); letters(q, '#ece8de', 'S', 5.95, 4.95, 0.5, 0.565, 0.5, 0.01); q.limb(IRON, [5.95, 5.0, 0], [5.95, 5.0, 0.5], 0.025, 0.025, 4); } },
+    { edges: [2, 1], names: [[17.7, 'Kleiderreinigung', 'home']], L: 22.8, x: XR1, bays: [{ x: 1.9, w: 2.4, hi: 3.3, lo: 0.4, kind: 'bank', n: 2, doors: [0], m: 'metal#8b8e8f' }], holes: [...slim([XR1[1] + 0.4, XR1[2], XR1[3], XR1[5], XR1[6], XR1[7]]), { x: XR1[4], w: 1.9, lo: -1, hi: 3.3, as: 'door', m: 'sash#4d3326', light: 'glass', ring: 0.16 }], draw: (q) => { letters(q, '#a8332e', 'Dornbirner Sparkasse', 2.9, 3.72, 0.4, 0.05, 4.4, 0.06); carved1(q, XR1); q.box('#a8332e', 5.6, 6.3, 4.6, 5.3, 0.5, 0.56, true); letters(q, '#ece8de', 'S', 5.95, 4.95, 0.5, 0.565, 0.5, 0.01); q.limb(IRON, [5.95, 5.0, 0], [5.95, 5.0, 0.5], 0.025, 0.025, 4); } },
     { edges: [0], L: 25.0, x: XB1, holes: [...slim(XB1.filter((_, i) => i !== 3)), { x: XB1[3], w: 1.5, lo: -1, hi: 3.2, as: 'door', m: 'sash#4d3326', ring: 0.14 }], draw: (q) => carved1(q, XB1) },
   ],
   rows: [
@@ -166,7 +166,7 @@ export const R4 = house({
   top: 17.5, foot: 4.75, wall: OAT, trim: OAT2, base: '#d0ccc1', sashes: 'sash#e0ded7', ground: { foot: [0.8, 0.06, '#aaa598'] },
   sides: [
     { edges: [0], L: 6.85, x: X4b, rise: [[1.55, 15.97, 6.9, 18.75]], holes: [{ x: 1.75, w: 1.15, lo: -1, hi: 3.0, as: 'door', m: 'sash#3b3f41', ring: 0.16 }, { x: 5.0, w: 1.9, lo: -1, hi: 3.15, arch: true, as: 'door', m: WOOD4, light: 'wood', ring: 0.22 }], draw: (q) => { hoods4(q, X4b); pipe(q, 6.75, 17, 'metal#8c908f'); } },
-    { edges: [1], L: 8.35, x: X4a, rise: [[0.88, 19.23, 8.3, 15.39]], holes: [{ x: 1.75, w: 2.2, lo: -1, hi: 3.2, arch: true, as: 'door', m: WOOD4, light: 'wood', ring: 0.24, out: 0.08 }, { x: 4.4, w: 1.15, lo: -1, hi: 3.0, as: 'door', m: WOOD4, light: 'glass', ring: 0.16 }], bays: [{ x: 6.95, w: 1.75, hi: 3.35, lo: 0.6, kind: 'sweets', n: 1, m: WOOD4, board: 'BÄCKEREI', bh: 0.5, bm: '#4a2c20', ink: '#e6dcc4' }], draw: (q) => { hoods4(q, X4a); hanging(q, 3.2, 3.8, 0.9, 0.6, '#ddd8ca', '#3f2b20', ['Wenninger']); lantern(q, 5.7, 2.6); } },
+    { edges: [1], L: 8.35, x: X4a, rise: [[0.88, 19.23, 8.3, 15.39]], holes: [{ x: 1.75, w: 2.2, lo: -1, hi: 3.2, arch: true, as: 'door', m: WOOD4, light: 'wood', ring: 0.24, out: 0.08 }, { x: 4.4, w: 1.15, lo: -1, hi: 3.0, as: 'door', m: WOOD4, light: 'glass', ring: 0.16 }], bays: [{ x: 6.95, w: 1.75, hi: 3.35, lo: 0.6, kind: 'sweets', n: 1, m: WOOD4 }], draw: (q) => { hoods4(q, X4a); lantern(q, 5.7, 2.6); } },
   ],
   rows: [
     { y: [4.75, 9.0], w: 1.2, lo: 5.55, hi: 7.8, frame: 0.16, sash: [2, 3] }, { y: [9.0, 12.4], w: 1.18, lo: 9.6, hi: 11.5, frame: 0.16, apron: 'panel', sash: [2, 3] }, { y: [12.4, 17.5], w: 1.15, lo: 12.95, hi: 14.7, frame: 0.15, sash: [2, 3] },

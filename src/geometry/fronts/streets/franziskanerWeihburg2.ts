@@ -19,7 +19,7 @@ export const W3 = house({
   key: 'fr03', house: 'r1541789', photos: ['commons:Haus-Weihburggasse 3-01.jpg', 'commons:Hotel Kaiserin Elisabeth.jpg', 'commons:Weihburggasse 3-IMG 1872.JPG'],
   top: 21.6, foot: 5.4, wall: OCH3, trim: '#c9b68c', base: YEL3, rough: YEL3, sashes: 'sash#e3e1da', ground: { course: 0.56, len: 60, deep: 0.03, from: 0.7, to: 4.9, foot: [0.65, 0.06, '#a99a80'] },
   sides: [{
-    edges: [33, 32, 31], L: 33.4, x: X3,
+    edges: [33, 32, 31], names: [[1.6, 'cigars', 'tobacco'], [8.2, 'ALEXANDRE SHOP', 'bags']], L: 33.4, x: X3,
     bays: [shop3(X3[0], 'ERLMEIER', 'fashion'), shop3(X3[2], 'BURTON', 'fashion2'), shop3(X3[4], 'JOVANOVIC', 'luxury'), shop3(X3[6], 'JOVANOVIC', 'fashion'), shop3(X3[7] + 0.4, 'COIFFEUR', 'hair'), { x: X3[8] + 1.35, w: 2.2, hi: 3.5, kind: 'hotel', n: 3, doors: [1], m: 'sash#4b2a1d' }],
     holes: same<Hole>([X3[1], X3[3], X3[5], X3[10]], { w: 1.25, lo: 1.0, hi: 3.2, as: 'sash', m: PLUM, ring: 0.16, out: 0.05 }),
     draw: (q, L) => {
@@ -61,12 +61,12 @@ export const W4 = house({
     { edges: [1], L: 14.85, x: XW, bays: [arch4(XW[0], 'restaurant', GREEN4), arch4(XW[1], 'fashion', BROWN4), arch4(XW[2], 'home', BROWN4, true), arch4(XW[3], 'fashion', BROWN4)], draw: (q) => { lamp4(q, 0.35, 2.85, true); q.box('glow#dcd6c8', XW[2] - 1.0, XW[2] + 1.0, 4.65, 5.3, 0.5, 0.75, true); letters(q, '#5c5347', 'HUBER & LERNER', XW[2], 4.98, 0.24, 0.755, 1.8, 0.01, false); } },
     { edges: [2], L: 1.2, x: [] },
     {
-      edges: [3], L: 27.4, x: XM, holes: [{ x: XM[3], w: 2.5, lo: -1, hi: 4.75, arch: true, as: 'door', m: 'sash#4a2a20', light: 'glass', ring: 0.28, out: 0.12 }],
+      edges: [3], names: [[22.1, 'MARCCAIN', 'fashion']], L: 27.4, x: XM, holes: [{ x: XM[3], w: 2.5, lo: -1, hi: 4.75, arch: true, as: 'door', m: 'sash#4a2a20', light: 'glass', ring: 0.28, out: 0.12 }],
       bays: [arch4(XM[0], 'fashion', BROWN4), arch4(XM[1], 'luxury', BROWN4, true), { x: XM[2] - 0.15, w: 2.7, hi: 3.95, lo: 0.6, kind: 'beauty', n: 3, doors: [1], m: 'sash#6b3324', board: 'HAND & FUSSPFLEGE', bh: 0.55, ink: '#d9c08b' }, arch4(XM[4], 'fashion', BROWN4), arch4(XM[5], 'jewelry', BROWN4), arch4(XM[6], 'shoes', BROWN4, true)],
       draw: (q) => { stony(q, TRIM4, XM[2] - 1.35, XM[4] + 1.35, 5.95, 1.35, [], 0.4); for (const x of [XM[2] - 0.95, XM[3] - 1.75, XM[3] + 1.75, XM[4] + 0.95]) { bracket(q, TRIM4, x, 4.0, 5.7, 0, 1.15, 0.5); mask(q, TRIM4, x, 4.35, 0.6, 0.3); } },
     },
     { edges: [4], L: 1.05, x: [] },
-    { edges: [5], L: 14.8, x: XW, bays: XW.map((x, i) => arch4(x, (['fashion', 'fashion', 'bags', 'men'] as const)[i], BROWN4, i === 1)), draw: (q) => { q.on([13.7, 0.1], [13.7, 1.3], (p, l) => { p.box('#1f1f21', 0, l, 4.6, 5.7, -0.05, 0.05, true); letters(p, '#dcdad4', 'MARCCAIN', l / 2, 5.15, 0.22, 0.052, 1.0, 0.004, false); }); } },
+    { edges: [5], names: [[6.6, 'Sluka', 'cafe']], L: 14.8, x: XW, bays: XW.map((x, i) => arch4(x, (['fashion', 'fashion', 'bags', 'men'] as const)[i], BROWN4, i === 1)), draw: (q) => { q.on([13.7, 0.1], [13.7, 1.3], (p, l) => { p.box('#1f1f21', 0, l, 4.6, 5.7, -0.05, 0.05, true); letters(p, '#dcdad4', 'MARCCAIN', l / 2, 5.15, 0.22, 0.052, 1.0, 0.004, false); }); } },
   ],
   rows: [
     { y: [5.75, 10.6], w: 1.4, lo: 6.7, hi: 9.35, head: 'slab', frieze: 0.34, out: 0.36, carved: true, posts: 'pilasters', frame: 0.1, apron: 'panel', sash: [2, 3] },
@@ -118,7 +118,7 @@ export const W9 = house({
   key: 'fr09', house: 'w185195997', photos: ['commons:Liliengasse3.jpg', 'commons:Liliengasse 3, Vienna.jpg', 'commons:Wien Lilienfelderhof.jpg', 'commons:Wien - Weihburggasse - View NE & Up on Corner Building Liliengasse - Weihburggasse - Secession I.jpg'],
   top: 24.4, clear: 24.4, foot: 4.15, wall: CREAM9, trim: CREAM9, base: MARBLE, sashes: WHITE9,
   sides: [
-    { edges: [0], L: 25.5, x: M9L, holes: holes9(25.5, 4, -1), draw: (q, L) => { side9(q, L, -1, M9L); crown9(q, -1, L); } },
+    { edges: [0], names: [[3.1, 'Theater im Zentrum'], [12.8, 'COCONUT CURRY', 'fastfood']], L: 25.5, x: M9L, holes: holes9(25.5, 4, -1), draw: (q, L) => { side9(q, L, -1, M9L); crown9(q, -1, L); } },
     { edges: [1], L: 31.3, x: M9R, holes: holes9(31.3, 5, 1), draw: (q, L) => { side9(q, L, 1, M9R); crown9(q, 1, L); const C = CREAM9; q.figure(C, 0.1, 27.0, 0.15, 2.4, {}); for (const s of [-1, 1]) q.limb(C, [0.1 + s * 0.2, 28.9, 0.2], [0.1 + s * 0.95, 28.8, 0.1 - (s < 0 ? 0.7 : 0)], 0.12, 0.09, 6); } },
   ],
   rows: [
@@ -204,7 +204,7 @@ export const W21 = house({
     draw: (q, L) => {
       const S: Mat = '#7d7263', c = X21[4] - 1.0; for (const x of [X21[0] + 0.2, X21[1] + 0.15, X21[2] + 0.1, X21[5] - 0.6, X21[6] - 0.4, X21[7] - 0.2]) hem(q, '#d6d3cb', { x, w: 1.5, lo: 0, hi: 3.35, rise: 0.75 }, 0.05, 0.28, 0.07);
       for (const s of [-1, 1]) { q.pilaster(S, c + s * 1.4, 0.42, 0, 3.7, 0, 0.24); bracket(q, S, c + s * 1.4, 3.2, 3.9, 0.15, 0.6, 0.38); } ledge(q, S, c - 1.85, c + 1.85, 0.1, [[0, 3.75], [0.3, 3.9], [0.5, 4.1], [0.5, 4.2], [0, 4.28]]); q.detail(0.12, () => { for (let k = -4; k <= 4; k++) q.ball(S, [c + k * 0.24, 3.55 + (k % 2 ? 0.05 : 0.14), 0.22], [0.13, 0.12, 0.08], 6); });
-      q.on([0.5, 0.1], [0.5, 1.15], (p, l) => { p.arc('#2d4668', l / 2, 3.95, 0, 0.52, -0.03, 0.03, 0, Math.PI * 2, 18); letters(p, '#e2e4e4', 'der große bär', l / 2, 4.15, 0.15, 0.032, 0.8, 0.003); letters(p, '#e2e4e4', 'GOLDSCHMIEDE', l / 2, 3.72, 0.09, 0.032, 0.6, 0.003, false); }); q.on([L - 5.2, 0.1], [L - 5.2, 1.2], (p, l) => { p.arc('#3f6b50', l / 2, 3.95, 0, 0.45, -0.03, 0.03, 0, Math.PI * 2, 16); letters(p, '#e4e4da', 'GLASEREI', l / 2, 4.05, 0.17, 0.032, 0.78, 0.003); letters(p, '#e4e4da', 'Gegr. 1842', l / 2, 3.82, 0.11, 0.032, 0.6, 0.003); });
+      q.on([0.5, 0.1], [0.5, 1.15], (p, l) => { p.arc('#2d4668', l / 2, 3.95, 0, 0.52, -0.03, 0.03, 0, Math.PI * 2, 18); letters(p, '#e2e4e4', 'der große bär', l / 2, 4.15, 0.15, 0.032, 0.8, 0.003); letters(p, '#e2e4e4', 'GOLDSCHMIEDE', l / 2, 3.72, 0.09, 0.032, 0.6, 0.003, false); }); q.on([L - 5.2, 0.1], [L - 5.2, 1.2], (p, l) => { p.arc('#3f6b50', l / 2, 3.95, 0, 0.45, -0.03, 0.03, 0, Math.PI * 2, 16); letters(p, '#e4e4da', 'KUNST-', l / 2, 4.05, 0.17, 0.032, 0.78, 0.003); letters(p, '#e4e4da', 'VERMITTLUNG', l / 2, 3.82, 0.11, 0.032, 0.6, 0.003); });
       pipe(q, 0.1, 18.4, 'metal#8c9496');
     },
   }],
@@ -230,7 +230,7 @@ export const W22 = house({
     { edges: [7], L: 4.85, x: [2.4], bays: [{ x: 2.4, w: 1.7, hi: 3.3, arch: true, kind: 'cafe', n: 2, doors: [0, 1], m: GREEN22 }], draw: (q, L) => { q.box('#cbbf9f', -0.2, L + 0.2, 4.62, 4.82, 0, 1.15, true); rails(q, IRON, -0.1, L + 0.1, 4.82, 0.95, 1.05, 0.2, 0.05); for (const x of [0.4, 1.7, 3.1, L - 0.4]) bracket(q, '#cbbf9f', x, 3.8, 4.62, 0, 0.9, 0.3); lantern(q, 0.6, 2.5); } },
     { edges: [6], L: 4.4, x: [2.2], rise: [[2.85, 23.33, 4.4, 21.78], [0.0, 21.24, 2.85, 23.4]], bays: [{ x: 2.2, w: 1.5, hi: 3.3, lo: 0.6, arch: true, kind: 'cafe', n: 1, m: GREEN22 }], draw: (q, L) => { q.box('#cbbf9f', -0.2, L * 0.7, 4.62, 4.82, 0, 1.0, true); rails(q, IRON, -0.1, L * 0.7, 4.82, 0.95, 0.92, 0.2, 0.05); } },
     {
-      edges: [5], L: 33.9, x: X22, holes: [win22(X22[1]), win22(X22[2]), { x: X22[4], w: 2.5, lo: -1, hi: 3.45, as: 'way', deep: 9, m: '#a89a78', ring: 0.18, out: 0.1 }, win22(X22[3]), win22(X22[8]), win22(X22[9]), win22(X22[10])],
+      edges: [5], names: [[2.7, 'Tina blue', 'fashion'], [17.3, 'Ribs of Vienna', 'restaurant'], [22.1, 'Poppys', 'fashion2'], [28.8, 'Atelier Munro', 'men']], L: 33.9, x: X22, holes: [win22(X22[1]), win22(X22[2]), { x: X22[4], w: 2.5, lo: -1, hi: 3.45, as: 'way', deep: 9, m: '#a89a78', ring: 0.18, out: 0.1 }, win22(X22[3]), win22(X22[8]), win22(X22[9]), win22(X22[10])],
       bays: [{ x: X22[0] + 0.1, w: 2.0, hi: 3.3, lo: 0.7, arch: true, kind: 'cafe', n: 1, m: GREEN22 }, { x: X22[6] - 1.0, w: 3.6, hi: 3.4, lo: 0.55, kind: 'antiques', n: 3, doors: [0], m: 'sash#2f5746', board: 'Antiquitäten', bh: 0.55, bm: '#3a5a48', ink: '#cdb676' }, { x: X22[7] - 0.3, w: 1.9, hi: 3.3, lo: 0.6, kind: 'hair', n: 1, m: 'sash#2f5746' }],
       draw: (q) => { const c = X22[4], S: Mat = '#cdc4ab'; for (const s of [-1, 1]) { q.box(S, c + s * 1.55 - 0.18, c + s * 1.55 + 0.18, -0.5, 3.6, 0, 0.2); } const g: Pt2[] = Array.from({ length: 13 }, (_, i) => { const t = -1 + i / 6; return [c + t * 1.95, 3.85 + (Math.abs(t) < 0.45 ? 0.55 * Math.cos(t * 1.11 * Math.PI) ** 0.6 : 0)]; }); for (let i = 0; i < 12; i++) q.limb(S, [...g[i], 0.24], [...g[i + 1], 0.24], 0.12, 0.12, 6); mask(q, S, c, 3.75, 0.1, 0.3); q.box('#c25a2a', c - 2.1, c - 1.75, 2.0, 3.0, 0.2, 0.26); },
     },
