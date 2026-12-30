@@ -1,5 +1,6 @@
 import type { FrontPlan, Pieces } from '../plan';
 import { none, setOf } from './suedwestKit';
+import { PAIR, T7, tein7 } from './teinfaltstrasseCorner';
 import { T3, T9, tein } from './teinfaltstrassePieces';
 
 /** Teinfaltstraße between Freyung and Burgtheater, read off photographs storey by storey; see ../README.md. */
@@ -31,5 +32,16 @@ const N3: FrontPlan = {
     ...([[0, -1, 0.95], [0, 4, 0.36], [4, -1, 0.36], [4, 4, 0.95]] as const).map(([line, k, w]) => ({ is: 'quoins' as const, line, at: [k], y: [9.2, 24.9] as [number, number], w, d: 0.1, h: 0.42 }))],
 };
 
-export const fronts: FrontPlan[] = [N3, N9];
-export const pieces: Pieces = tein;
+// ---------------------------------------------------------------- no. 7, corner of the Rosengasse
+
+const b7 = { ...bare, sash: [2, 2] as [number, number], face: 'joints' as const, course: 0.42, len: 1.3 }, walls7 = { ...b7, lines: [0, 3], ...PAIR }, one7 = (lo: number, hi: number) => ({ 2: { w: 1.05, parts: 1, lo, hi } }), sides7 = (row: object): FrontPlan['rows'] => [0, 3].map((line) => ({ ...walls7, ...row, lines: [line], ...(line === 0 ? { bays: undefined } : {}) }) as FrontPlan['rows'][number]);
+const N7: FrontPlan = {
+  house: 'context-1412', photos: ['commons:Haus-Teinfaltstraße 7-01.jpg'], shop: -1, open: true, top: 24.85, wall: T7.wall, trim: T7.trim, sashes: T7.sash,
+  lines: [{ edges: [26], at: share(T7.pairs, T7.rose) }, { edges: [27], at: [] }, { edges: [28], at: [0.5] }, { edges: [0], at: share(T7.axes, T7.long) }],
+  rows: [{ ...none, lines: [0, 2, 3] }, ...sides7({ y: [8.3, 13.2], lo: 9.6, hi: 12.15, arch: true, bays: one7(9.6, 12.15) }), ...sides7({ y: [13.2, 18.0], lo: 13.95, hi: 16.35, arch: true, bays: one7(13.95, 16.35) }), ...sides7({ y: [18.0, 21.4], lo: 18.3, hi: 20.42, bays: one7(18.3, 20.42) }), ...sides7({ y: [21.4, 24.85], lo: 21.6, hi: 23.3, arch: true, bays: { 2: { w: 1.0, parts: 1 } } }),
+    { ...b7, lines: [2], at: [], y: [8.8, 21.4] }, { ...b7, lines: [2], y: [21.4, 24.85], w: 1.16, lo: 21.5, hi: 23.28, arch: true }, { ...bare, lines: [1], at: [], y: [-1, 8.3], wall: T7.low }, { ...bare, lines: [1], at: [], y: [8.3, 24.85] }],
+  members: [...set('SevenRose', 0), ...set('SevenCorner', 2), ...set('SevenLong', 3), { is: 'cornice', y: [8.16, 8.76], d: 0.4, under: 'none', line: [0, 1, 3] }, { is: 'belt', y: [17.72, 18.02], d: 0.14 }, { is: 'belt', y: [21.2, 21.52], d: 0.16 }, { is: 'cornice', y: [23.95, 24.9], d: 0.75, under: 'corbels', step: 0.95, roof: 'metal#6d6f70' }],
+};
+
+export const fronts: FrontPlan[] = [N3, N7, N9];
+export const pieces: Pieces = { ...tein, ...tein7 };
