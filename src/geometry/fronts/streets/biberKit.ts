@@ -15,7 +15,7 @@ export const bowRim = (q: Part, m: Mat, x: number, half: number, out: number, y0
 /** bowed balcony: slab with a moulded edge, on two scrolls if `drop`, iron rail, balusters or a cut parapet on it */
 export const bowBalcony = (q: Part, m: Mat, x: number, half: number, y: number, out: number, o: { drop?: number; h?: number; rail?: 'iron' | 'stone' | 'none'; w?: number } = {}): void => {
   const { drop = 0, h = 0.9, rail = 'iron', w = 0.28 } = o, A = arcOn(x, half, out), n = Math.max(6, Math.round((2 * A.t * A.r) / 0.45)); for (const [a, b, e] of [[y - 0.3, y - 0.16, 0], [y - 0.16, y, 0.1]]) bowRim(q, m, x, half, out, a, b, e, 0.3);
-  for (let i = 0; i < n; i++) { const a = A.at(-A.t + (2 * A.t * i) / n), b = A.at(-A.t + (2 * A.t * (i + 1)) / n); q.quad(m, [a[0], y, 0], [a[0], y, a[1]], [b[0], y, b[1]], [b[0], y, 0]); q.quad(m, [b[0], y - 0.3, 0], [b[0], y - 0.3, b[1]], [a[0], y - 0.3, a[1]], [a[0], y - 0.3, 0], 0.7); }
+  for (let i = 0; i < n; i++) { const a = A.at(-A.t + (2 * A.t * i) / n), b = A.at(-A.t + (2 * A.t * (i + 1)) / n); q.quad(m, [a[0], y, 0], [a[0], y, a[1]], [b[0], y, b[1]], [b[0], y, 0]); q.quad(m, [b[0], y - 0.28, 0], [b[0], y - 0.28, b[1]], [a[0], y - 0.28, a[1]], [a[0], y - 0.28, 0], 0.7); }
   if (drop) for (const s of [-1, 1]) bracket(q, m, x + s * half * 0.68, y - 0.3 - drop, y - 0.3, 0, out * 0.62, w);
   if (rail === 'iron') bowRail(q, x, half, out - 0.06, y, h); if (rail === 'stone') { bowRim(q, m, x, half, out, y, y + 0.12, 0, 0.22); bowRim(q, m, x, half, out, y + h - 0.14, y + h, 0.03, 0.26); const k = Math.round((2 * A.t * A.r) / 0.24); for (let i = 0; i < k; i++) { const p = A.at(-A.t + (2 * A.t * (i + 0.5)) / k, -0.11); q.baluster(m, p[0], p[1], y + 0.12, y + h - 0.14, 0.07); } }
 };
