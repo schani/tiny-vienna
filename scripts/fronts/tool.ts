@@ -122,6 +122,8 @@ function faults(plan: FrontPlan, home: string): string[] {
     if (top - plan.top > 2.5 && !plan.clear) out.push(`? line ${k}: walls of the roof model go on to ${top.toFixed(1)}, ${(top - plan.top).toFixed(1)} m above top`);
     if (plan.top - top > 2.5 && !(plan.back && [plan.back.line].flat().includes(k) && plan.back.down > plan.top - top)) out.push(`? line ${k}: top is ${(plan.top - top).toFixed(1)} m above the walls of the roof model (${top.toFixed(1)}): nothing behind it`);
   }
+  // such a row is a blank wall at the front's plane: it stands before the doors and shops that the pieces draw
+  if (plan.open) for (const [k, r] of plan.rows.entries()) if (!r.lines && r.y[0] < 1 && r.y[1] > 1 && r.at?.length === 0) out.push(`row ${k}: a wall without windows from ${r.y[0]} to ${r.y[1]} m closes the ground floor; let the row end below the pavement`);
   const lines = layLines(plan, ring, toRing);
   const low = -Math.min(0, ...lines.filter((l) => l.length > 3).flatMap((l) => pavement(plan.house, l.a as P, l.b as P, 4)));
   if (low - (plan.drop?.[0] ?? 0) > 0.6) out.push(`? the pavement lies up to ${low.toFixed(1)} m below the foot of this house${plan.drop ? `, drop is only ${plan.drop[0]}` : ''}: see "drop" in README.md`);

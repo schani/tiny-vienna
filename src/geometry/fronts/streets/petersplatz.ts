@@ -114,7 +114,7 @@ const MOZART: FrontPlan = {
   house: 'r2474005', photos: ['commons:Milchgasse z04.jpg', 'commons:Milchgasse z05.jpg', 'commons:Milchgasse z03.jpg', 'commons:Milchgasse z01.jpg', 'commons:Wien-Innenstadt, die Milchgasse.JPG'], shop: -1, open: true, bare: [0, 1, 2, 3], top: 23.7, base: W8, wall: W8, trim: T8, sashes: RED,
   lines: [{ edges: [3], at: P8.at, rows: sideRows([0, 3], [0, 3]) }, { edges: [2], at: M8.at, rows: sideRows([0, 7]) }, { edges: [1], at: K8.at, rows: { 1: { bays: { 0: null } }, 2: { bays: { 0: null } }, 3: { bays: { 0: null } }, 4: { bays: { 0: null } } } }, { edges: [0], at: T6.at, rows: sideRows([0, 5], [0, 5]) }],
   rows: [
-    { ...NONE, y: [0, 7.19] },
+    NONE,
     { y: [7.19, 11.59], w: 1.32, lo: 7.91, hi: 10.96, arch: true, frame: 0.16, head: 'none', sill: false, rail: true, sash: [2, 2] },
     { y: [11.59, 15.14], w: 1.3, lo: 12.48, hi: 14.26, frame: 0.17, head: 'gable', frieze: 0.15, rise: 0.36, out: 0.34, sill: true, apron: 'panel', sash: [2, 2] },
     { y: [15.14, 18.53], w: 1.25, lo: 15.61, hi: 17.55, frame: 0.12, head: 'none', sill: true, sash: [2, 2] },
@@ -244,7 +244,7 @@ const PARISH: FrontPlan = {
   house: 'w107968780', photos: ['commons:Petersplatz 6 Pfarrhof.jpg', 'commons:Petersplatz 6-6A.jpg', 'commons:Petersplatz 6, Wien.jpg', 'commons:Wien kamienica Peterspl 6.jpg', 'commons:Petersplatz 6 IMG 5720 Fassadendetail.JPG'], shop: -1, open: true, bare: [0], top: GY, base: W6, wall: W6, trim: O6, sashes: DARK,
   lines: [{ edges: [0], at: F6.at }],
   rows: [
-    { ...NONE, y: [0, 3.45] },
+    NONE,
     { y: [3.45, 6.8], w: 1.26, lo: 4.55, hi: 6.37, frame: 0, head: 'none', sill: false, sash: [2, 2] }, { y: [6.8, 10.65], w: 1.26, lo: 8.4, hi: 10.2, frame: 0, head: 'none', sill: false, sash: [2, 2] },
     { y: [10.65, 14.4], w: 1.24, lo: 12.15, hi: 13.9, frame: 0, head: 'none', sill: false, sash: [2, 2] }, { y: [14.4, GY], w: 1.22, lo: 15.65, hi: 17.4, frame: 0, head: 'none', sill: false, sash: [2, 2] },
   ],
@@ -288,7 +288,7 @@ const WANDL: FrontPlan = {
   house: 'w93793264', photos: ['commons:Petersplatz 9.jpg', 'commons:Wien 01 Petersplatz a.jpg'], shop: -1, open: true, bare: [23], top: 24.8, base: B9, wall: W9, trim: T9, sashes: 'sash#4a3029',
   lines: [{ edges: [23], at: F9.at }],
   rows: [
-    { ...NONE, y: [0, 6.95] },
+    NONE,
     ...[[6.95, 10.95, 7.42, 10.3], [10.95, 14.5, 11.3, 13.85], [14.5, 17.85, 14.8, 17.05], [17.85, 20.95, 18.3, 20.3]].map(([a, b, lo, hi]) => ({ y: [a, b] as [number, number], w: 1.62, lo, hi, frame: 0, head: 'none' as const, sill: false, sash: [2, 1] as [number, number], bays: { 0: { w: 2.3 }, 4: { w: 2.3 } } })),
     { y: [20.95, 24.8], w: 1.7, lo: 21.9, hi: 22.76, arch: true, frame: 0, head: 'none', sill: false, sash: [2, 1], bays: { 0: { w: 1.6, lo: 22.4, hi: 23.1, arch: false, frame: 0.1 }, 4: { w: 1.6, lo: 22.4, hi: 23.1, arch: false, frame: 0.1 } } },
   ],
@@ -340,7 +340,7 @@ const DANCE: FrontPlan = {
   house: 'w93793262', photos: ['commons:Wien 01 Petersplatz a.jpg'], shop: -1, open: true, bare: [5, 6], top: EY, base: G10, wall: W10, trim: T10, sashes: WHITE10,
   lines: [{ edges: [5, 6], at: F10.at }],
   rows: [
-    { ...NONE, y: [0, 4.0] }, { y: [4.0, 7.45], w: 1.18, lo: 4.72, hi: 6.5, frame: 0.16, head: 'none', sill: true, sash: [2, 2] },
+    NONE, { y: [4.0, 7.45], w: 1.18, lo: 4.72, hi: 6.5, frame: 0.16, head: 'none', sill: true, sash: [2, 2] },
     { y: [7.45, 11.2], w: 1.18, lo: 8.2, hi: 10.15, frame: 0.16, head: 'none', sill: false, sash: [2, 2] }, { y: [11.2, EY], w: 1.18, lo: 11.9, hi: 13.95, frame: 0.14, head: 'none', sill: false, sash: [2, 2] },
   ],
   members: [F10.put('ppDanceBase'), F10.put('ppDance'), { is: 'belt', y: [3.9, 4.18], d: 0.22 }, { is: 'belt', y: [6.98, 7.12], d: 0.06 }, { is: 'cornice', y: [14.55, EY], d: 0.55, under: 'none', roof: 'metal#6f8077' }],

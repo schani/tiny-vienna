@@ -32,7 +32,7 @@ pieces.agOneDormer = (p, { x0: x }) => dormer(p, x, 13.3, 1.15, 1.35, 'metal#4f5
 const ONE: FrontPlan = {
   house: 'context-2077', photos: ['commons:Am Gestade 04.JPG'], shop: -1, open: true, bare: [4, 5, 6, 7], top: 13.4, drop: [4.45, 13.4], base: W1, wall: W1, trim: T1, sashes: S1,
   lines: [{ edges: [4], at: A1.at }, { edges: [5], at: B1.at }, { edges: [6], at: C1.at }, { edges: [7], at: D1.at }],
-  rows: [{ ...NONE, y: [0, u(4.0)] }, plain(u(4.0), u(7.8), u(5.05), u(6.95), { w: 1.15 }), plain(u(7.8), u(11.1), u(8.85), u(10.5), { w: 1.12 }), plain(u(11.1), u(14.1), u(12.0), u(13.45), { w: 1.08 }), plain(u(14.1), 13.4, u(14.9), u(16.1), { w: 1.05 })],
+  rows: [NONE, plain(u(4.0), u(7.8), u(5.05), u(6.95), { w: 1.15 }), plain(u(7.8), u(11.1), u(8.85), u(10.5), { w: 1.12 }), plain(u(11.1), u(14.1), u(12.0), u(13.45), { w: 1.08 }), plain(u(14.1), 13.4, u(14.9), u(16.1), { w: 1.05 })],
   members: [
     A1.put('agOneBend'), B1.put('agOneSide'), C1.put('agOneBend'), D1.put('agOne'), D1.put('agOneDormer', 3.5), D1.put('agOneDormer', 7.7), B1.put('agOneDormer', 6.4),
     { is: 'belt', y: [u(7.65), u(7.95)], d: 0.05 }, { is: 'belt', y: [u(11.0), u(11.28)], d: 0.05 }, { is: 'belt', y: [u(14.0), u(14.25)], d: 0.05 }, { is: 'cornice', y: [u(17.0), 13.4], d: 0.5, under: 'none', roof: 'metal#6d7274' },
@@ -60,7 +60,7 @@ pieces.agThree = all(ground(11.34, 3.45, [
 const THREE: FrontPlan = {
   house: 'context-2078', photos: ['commons:Am Gestade 05.JPG'], shop: -1, open: true, bare: [8], top: 16.95, base: Y3, wall: Y3, trim: G3, sashes: WHITE,
   lines: [{ edges: [8], at: A3.at }],
-  rows: [{ ...NONE, y: [0, 3.45] }, plain(3.45, 7.2, 4.8, 6.55, { w: 1.12 }), plain(7.2, 10.8, 8.5, 10.12), plain(10.8, 13.8, 11.85, 13.22), plain(13.8, 16.95, 14.72, 15.95, { w: 1.02 })],
+  rows: [NONE, plain(3.45, 7.2, 4.8, 6.55, { w: 1.12 }), plain(7.2, 10.8, 8.5, 10.12), plain(10.8, 13.8, 11.85, 13.22), plain(13.8, 16.95, 14.72, 15.95, { w: 1.02 })],
   members: [A3.put('agThree'), { is: 'belt', y: [3.4, 3.7], d: 0.05 }, { is: 'belt', y: [7.12, 7.42], d: 0.05 }, { is: 'belt', y: [10.7, 10.98], d: 0.05 }, { is: 'belt', y: [13.7, 13.94], d: 0.05 }, { is: 'cornice', y: [16.4, 16.95], d: 0.42, under: 'none', roof: '#6a655c' }],
 };
 
@@ -90,7 +90,7 @@ const small = (lo: number, hi: number): Partial<FrontRow> => ({ w: 0.98, lo, hi,
 const FIVE: FrontPlan = {
   house: 'context-2079', photos: ['commons:Am Gestade 06.JPG'], shop: -1, open: true, bare: [9], top: 11.9, base: W5, wall: W5, trim: O5, sashes: WHITE,
   lines: [{ edges: [9], at: A5.at }],
-  rows: [{ ...NONE, y: [0, 2.6] }, plain(2.6, 6.1, 3.55, 5.25, small(3.55, 5.25)), plain(6.1, 9.8, 7.05, 8.65, small(7.05, 8.65)), plain(9.8, 11.9, 10.2, 10.95, { ...small(10.2, 10.95), sash: [2, 1], sill: false })],
+  rows: [NONE, plain(2.6, 6.1, 3.55, 5.25, small(3.55, 5.25)), plain(6.1, 9.8, 7.05, 8.65, small(7.05, 8.65)), plain(9.8, 11.9, 10.2, 10.95, { ...small(10.2, 10.95), sash: [2, 1], sill: false })],
   members: [A5.put('agFive'), { is: 'belt', y: [2.5, 2.74], d: 0.05 }, { is: 'belt', y: [6.02, 6.24], d: 0.05 }, { is: 'belt', y: [9.78, 9.98], d: 0.05 }, { is: 'cornice', y: [11.25, 11.9], d: 0.55, under: 'none', roof: '#5f5a52' }],
 };
 
@@ -109,7 +109,7 @@ pieces.agSevenSide = all(ground(14.38, 4.4, [
 const SEVEN: FrontPlan = {
   house: 'context-1800', photos: ['commons:Am Gestade 07.JPG'], shop: -1, open: true, bare: [8, 9, 10, 0], top: 19.4, base: W7, wall: W7, trim: T7, sashes: WHITE,
   lines: [{ edges: [8], at: K7.at }, { edges: [9], at: [0.5], rows: { 1: null, 2: null, 3: null, 4: null } }, { edges: [10], at: M7.at }, { edges: [0], at: N7.at }],
-  rows: [{ ...NONE, y: [0, 4.4] }, plain(4.4, 8.5, 5.75, 7.75, { face: 'joints', course: 0.42, len: 0.92, deep: 0.02 }), plain(8.5, 12.7, 10.1, 12.0), plain(12.7, 16.35, 13.9, 15.55), plain(16.35, 19.4, 17.05, 18.4)],
+  rows: [NONE, plain(4.4, 8.5, 5.75, 7.75, { face: 'joints', course: 0.42, len: 0.92, deep: 0.02 }), plain(8.5, 12.7, 10.1, 12.0), plain(12.7, 16.35, 13.9, 15.55), plain(16.35, 19.4, 17.05, 18.4)],
   members: [
     K7.put('agSevenLeft'), { is: 'piece', name: 'agSevenStep', line: 1, at: -1, y: 0 }, M7.put('agSeven'), N7.put('agSevenSide'), { is: 'statue', line: 3, at: [N7.on(8.3)], y: 5.95, h: 1.75, z: 0.2, m: '#7d6a52' },
     { is: 'belt', y: [4.35, 4.62], d: 0.12 }, { is: 'belt', y: [8.4, 8.68], d: 0.14 }, { is: 'belt', y: [16.25, 16.45], d: 0.12 }, { is: 'cornice', y: [18.75, 19.4], d: 0.5, under: 'none', roof: 'metal#878b8a' },

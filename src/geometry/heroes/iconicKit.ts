@@ -203,6 +203,15 @@ export class Part {
   /** wall at z with openings and their reveals back to z - depth */
   wall(m: Mat, x0: number, x1: number, y0: number, y1: number, wins: Win[] = [], z = 0, depth = 0.28) {
     const list = wins.filter((w) => w.hi > y0 && w.lo < y1).sort((a, b) => a.x - b.x);
+    // openings one above the other: the wall is built in courses, each with one row of them
+    const over = list.flatMap((a, i) => list.slice(i + 1).flatMap((b) => { const [u, v] = a.lo < b.lo ? [a, b] : [b, a]; return Math.abs(a.x - b.x) < (a.w + b.w) / 2 - 0.01 && u.hi < v.lo + 0.001 ? [[u.hi, v.lo]] : []; }));
+    for (const [a, b] of over) {
+      const cut = [a, (a + b) / 2, b, ...list.flatMap((w) => [w.lo, w.hi])].find((y) => y >= a && y <= b && y > y0 && y < y1 && list.every((w) => w.hi <= y || w.lo >= y));
+      if (cut === undefined) continue;
+      this.wall(m, x0, x1, y0, cut, wins.filter((w) => w.hi <= cut), z, depth);
+      this.wall(m, x0, x1, cut, y1, wins.filter((w) => w.lo >= cut), z, depth);
+      return;
+    }
     let x = x0;
     const back = z - depth;
     for (const o of list) {

@@ -146,7 +146,7 @@ const N6: FrontPlan = {
   house: 'w110548914', photos: ['commons:Goldschmiedgasse 12.JPG', 'commons:Goldschmiedgasse 6-IMG 9498.JPG', 'commons:Goldschmiedgasse 11.JPG'], shop: -1, open: true, bare: [5, 6, 7, 8, 9], top: 25.4, base: '#b9b2a2', wall: Y6, trim: T6, rough: '#b7af9f', sashes: WHITE,
   lines: [{ edges: [5], at: L6.at }, { edges: [6], at: [0.5], rows: GAPS }, { edges: [7], at: M6.at, rows: { 1: { head: 'none', face: 'plain', w: 1.55, frame: 0.14 }, 2: { head: 'segment', posts: undefined, w: 1.4, frame: 0.14, frieze: 0.2, rise: 0.4 }, 3: { w: 1.4 } } }, { edges: [8], at: [0.5], rows: GAPS }, { edges: [9], at: R6.at }],
   rows: [
-    { y: [0, 8.05], at: [] },
+    NONE,
     { y: [8.05, 12.4], w: 1.9, lo: 8.95, hi: 11.65, frame: 0.16, head: 'none', sill: true, sash: [2, 2], face: 'rough', course: 0.42, len: 0.95, deep: 0.08 },
     { y: [12.4, 17.3], w: 1.6, lo: 14.15, hi: 16.4, posts: 'columns', head: 'gable', frieze: 0.25, rise: 0.6, out: 0.4, carved: true, sill: true, sash: [2, 2], face: 'joints', course: 0.5, len: 3 },
     { y: [17.3, 21.2], w: 1.5, lo: 18.0, hi: 20.1, frame: 0.18, head: 'slab', frieze: 0.4, carved: true, out: 0.34, sill: true, sash: [2, 2], face: 'joints', course: 0.5, len: 3 },
@@ -196,7 +196,7 @@ const N8: FrontPlan = {
   house: 'r6526922', photos: ['commons:Goldschmiedgasse 14.JPG', 'commons:Goldschmiedgasse 8-IMG 9501.JPG'], shop: -1, open: true, bare: [0], top: 23.5, base: '#c3b1a5', wall: Y8, trim: T8, rough: '#c3c0b6', sashes: WHITE,
   lines: [{ edges: [0], at: S8.at }],
   rows: [
-    { y: [0, 4.9], at: [] },
+    NONE,
     { y: [4.9, 9.0], at: [6.6, 11.85, 17.6].map((x) => x / 21.08), w: 3.7, lo: 5.75, hi: 7.85, parts: 3, post: 0.1, frame: 0.08, sill: true, sash: [2, 2], face: 'joints', course: 0.45, len: 3, bays: { 1: { w: 1.5, parts: 1 } } },
     { y: [9.0, 13.85], w: 1.2, lo: 10.2, hi: 12.5, frame: 0.16, sill: true, sash: [2, 2], bays: odd({ head: 'segment', posts: 'columns', frieze: 0.35, rise: 0.45, out: 0.42 }) },
     { y: [13.85, 17.9], w: 1.15, lo: 14.6, hi: 16.65, frame: 0.16, sill: true, sash: [2, 2], bays: odd({ head: 'broken', carved: true, frieze: 0.35, rise: 0.4, out: 0.36 }) },
