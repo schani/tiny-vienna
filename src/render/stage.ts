@@ -909,8 +909,10 @@ export class Stage {
     const { renderer, lights, live, detail, grove, onFoot: me, close, beyond } = this;
     this.job = null;
     this.frame++;
+    // while shapes and pictures arrive each answer of the driver would hold up the page
+    const calm = performance.now() - this.courier.at > 1500;
     if (indoors.holds(camera.position)) this.curtain.drop();
-    else this.curtain.behold(camera);
+    else this.curtain.behold(camera, calm);
     this.noticeLight();
     const door = indoors.doorway(camera, target.width, target.height);
     const within = indoors.holds(camera.position);
@@ -1119,7 +1121,7 @@ export class Stage {
     this.stamp(this.heaven, target);
     if (finer) facade.render(target, camera, { sky: lights.sky, fill: lights.fill, fog: this.scene.fog as THREE.FogExp2, night, windows }, this.behind ?? null);
     // nothing that moves by itself is in the picture yet
-    if (!within) this.curtain.take(target, camera, `${me.key} ${me.arrived}`);
+    if (!within && calm) this.curtain.take(target, camera, `${me.key} ${me.arrived}`);
 
     if (door && !within) {
       target.scissorTest = true;

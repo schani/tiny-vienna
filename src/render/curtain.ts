@@ -10,6 +10,8 @@ import * as THREE from 'three';
 const BLOCK = 32, SLACK = 0.25;
 /** frames from one look to the next; and blocks around one that may matter once somebody has moved */
 const PAUSE = 3, REACH = 7;
+/** Reading waits until the driver has done all it was given: frames to wait at most after it took more than so many milliseconds. */
+const LONGEST = 240, SLOW = 5;
 /** a floor 1.6 m below the eye: how much one over the distance changes from block to block, times what a block is wide one metre away; with some to spare */
 const SLOPE = 0.8;
 
@@ -56,6 +58,7 @@ export class Curtain {
   private coming: WebGLSync | null = null;
   private raw = new Float32Array(0);
   private wait = 0;
+  private pause = PAUSE;
   /** the picture on its way, and the one that has come */
   private asked = new Look();
   private had = new Look();
@@ -91,7 +94,7 @@ export class Curtain {
     const { renderer } = this;
     if (this.coming || --this.wait > 0 || !renderer.extensions.has('EXT_color_buffer_float')) return;
     if (this.known && this.askedFor === shapes && this.had.like(camera)) return;
-    this.wait = PAUSE;
+    this.wait = this.pause;
     this.askedFor = shapes;
     const [w, h] = [Math.ceil(frame.width / BLOCK), Math.ceil(frame.height / BLOCK)], gl = renderer.getContext() as WebGL2RenderingContext;
     if (this.target?.width !== w || this.target.height !== h) {
@@ -126,15 +129,17 @@ export class Curtain {
     this.askedFor = '';
   }
 
-  /** A new frame: takes in what has come, and allows for the way from there to here. */
-  behold(camera: THREE.PerspectiveCamera): void {
+  /** A new frame: takes in what has come, and allows for the way from there to here. `calm`: nothing else is on its way to the driver. */
+  behold(camera: THREE.PerspectiveCamera, calm: boolean): void {
     const gl = this.renderer.getContext() as WebGL2RenderingContext;
-    if (this.coming && gl.getSyncParameter(this.coming, gl.SYNC_STATUS) === gl.SIGNALED) {
+    if (calm && this.coming && gl.getSyncParameter(this.coming, gl.SYNC_STATUS) === gl.SIGNALED) {
       gl.deleteSync(this.coming);
       this.coming = null;
+      const start = performance.now();
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.buffer);
       gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, this.raw);
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      this.pause = performance.now() - start > SLOW ? Math.min(LONGEST, this.pause * 4) : Math.max(PAUSE, this.pause >> 1);
       const { width, height } = this.target!, [n, f] = this.range, ahead = (d: number) => (d >= 1 ? Infinity : (n * f) / (f - d * (f - n)));
       if (this.far.length !== width * height) [this.far, this.near, this.open] = [0, 1, 2].map(() => new Float32Array(width * height)) as [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>];
       for (let i = 0; i < this.far.length; i++) [this.far[i], this.near[i]] = [ahead(this.raw[i * 4]), ahead(this.raw[i * 4 + 1])];
