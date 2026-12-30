@@ -4,9 +4,10 @@ import type { Pt2 } from '../../../types';
 import { stamp } from '../../landmarks/palais-ephrussi/kit';
 import { NONE, place } from './lineKit';
 import * as fleischmarkt6 from './bauernmarktCorner';
+import * as white from './bauernmarktWhite';
 
 /** The two new hotels at the Lichtensteg: the dark Topazz with its oval windows, and the white Lamée over the Café Bloom. */
-export const pieces: Pieces = { ...fleischmarkt6.pieces };
+export const pieces: Pieces = { ...fleischmarkt6.pieces, ...white.pieces };
 
 // ---------------------------------------------------------------- Hotel Topazz: one skin of small brown tiles from the Kramergasse round into the Lichtensteg, s metres along it
 const SKIN = 'marble#51443f', RING = 'metal#36383c', BLACK = 'metal#17181a', GOLD = 'metal#a5814a', TOP = 24.8;
@@ -190,4 +191,4 @@ const LAMEE: FrontPlan = {
   house: 'context-2', photos: ['commons:Wien 01 Lichtensteg a.jpg'], shop: -1, open: true, bare: [0, 1, 2], top: ROOF, wall: PALE, trim: PALE, sashes: INK,
   lines: [{ edges: [0], at: [0.5] }, { edges: [1], at: [0.5] }, { edges: [2], at: [0.5] }], rows: [NONE], members: [place(0, 5.09, []).put('liLameeNorth'), place(1, LL, []).put('liLamee'), place(2, 7.7, []).put('liLameeSouth')],
 };
-export const fronts: FrontPlan[] = [TOPAZZ, LAMEE, ...fleischmarkt6.fronts];
+export const fronts: FrontPlan[] = [TOPAZZ, LAMEE, ...fleischmarkt6.fronts, ...white.fronts];
