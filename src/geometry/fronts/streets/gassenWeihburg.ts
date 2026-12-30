@@ -112,6 +112,8 @@ export const Wh19 = house({
   key: 'wh19', house: 'w185944296', photos: ['commons:Weihburggasse 21-IMG 1942a.jpg', 'commons:Haus-Weihburggasse 21-01.jpg'], top: 14.2, foot: 5.6, wall: W19, trim: G19, base: W19, sashes: 'sash#dcdad3', ground: { course: 0, foot: [1.25, 0.05, '#b0a99b'] },
   sides: [{ edges: [0], L: 11.33, x: [2.0, 6.2, 10.42], holes: [{ x: 1.75, w: 1.15, lo: -1, hi: 2.45, as: 'door', m: 'sash#4c463c', ring: 0.12 }], draw: (q, L) => {
     for (const x of [2.0, 6.2, 10.42]) { for (const s of [-1, 1]) { q.box(G19, x + s * 0.63 - 0.11, x + s * 0.63 + 0.11, 7.3, 9.75, 0, 0.035); q.box('#85888a', x + s * 0.755 - 0.015, x + s * 0.755 + 0.015, 7.28, 9.78, 0, 0.045); } q.box(G19, x - 0.74, x + 0.74, 9.55, 9.76, 0, 0.035); q.box(G19, x - 0.74, x + 0.74, 7.25, 7.5, 0, 0.05); }
+    // behind the seam between ground floor and storey, else the sky shows through a hair's breadth
+    q.box(W19, 0.1, L - 0.1, 5.4, 5.8, -0.07, -0.015);
     pipe(q, L - 0.12, 13.6); q.box('metal#4b4e50', 0, L, 13.75, 14.2, 0, 0.36, true); q.box('metal#5b5f61', 0, L, 14.12, 14.26, 0, 0.5, true);
   } }],
   rows: [{ y: [5.6, 14.2], lo: 7.55, hi: 9.5, w: 1.04, frame: 0, sill: false, sash: [2, 3] }], members: [],

@@ -1509,6 +1509,9 @@ function furledCloth(k: Kit): Kit {
   return k.add(g, '#ddd6c5').ring(0.13, 0.03, '#b9b09c', 0, 1.74, 0, 0, 0);
 }
 
+/** cafés whose house front has an awning over the tables (geometry/fronts): their umbrellas would stick through the cloth */
+const UNDER_AWNING = new Set(['Chamäleon', 'All Reis']);
+
 function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (x: number, z: number) => boolean): Xf[] {
   const tables: Xf[] = [];
   const chairs: Xf[][] = [[], []];
@@ -1617,7 +1620,7 @@ function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (
     const cw = g.w / uc,
       cd = g.d / ur;
     const furl = g.k === 'glass' && !!(g as { furl?: number }).furl;
-    const umb = !!g.col && !furl;
+    const umb = !!g.col && !furl && !UNDER_AWNING.has(g.n);
     for (let i = 0; i < uc; i++) {
       for (let j = 0; j < ur; j++) {
         const lx = -g.w / 2 + cw * (i + 0.5);
