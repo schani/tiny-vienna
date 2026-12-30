@@ -61,7 +61,7 @@ const no5R2 = low5(LR[1], XR2, [...arch5(XR2.slice(1)), { x: XR2[0], w: 2.4, lo:
 
 // ---------------------------------------------------------------- no. 1: apricot house with quoins at its end parts, richer towards Renngasse, plain towards Hohenstaufengasse
 
-const W1 = { wall: '#cdb59b', trim: '#cbb196', rough: '#c5aa8f', foot: '#9f9b94', sash: 'sash#57423b' } as const, T1 = W1.trim, G1 = { top: 5.25, wall: '#b99f85', trim: T1, rough: W1.rough, course: 0.52, foot: [0.7, 0.08, W1.foot] as [number, number, Mat] };
+const W1 = { wall: '#cdb59b', trim: '#cbb196', rough: '#c5aa8f', foot: '#9f9b94', sash: 'sash#5a3b30' } as const, T1 = W1.trim, G1 = { top: 5.25, wall: '#b99f85', trim: T1, rough: W1.rough, course: 0.52, foot: [0.7, 0.08, W1.foot] as [number, number, Mat] };
 const E1 = [3.51, 5.95, 5.96, 5.31] as const, M1 = 23.81, XM = axes(M1, 8, 1.35, 2.1), H1 = 23.33, XH = axes(H1, 8, 1.5);
 const arch1 = (xs: readonly number[], w: number): Hole[] => at(xs, { w, lo: 0.8, hi: 4.05, arch: true, as: 'sash', m: 'sash#33302d', ring: 0.16, out: 0.06, wedge: 0.6, cols: 2, rows: 1, deep: 0.3 });
 /** iron bars and the fan of a round window */

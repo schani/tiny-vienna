@@ -11,7 +11,7 @@ import { smoothRing } from './werdertorgasseA';
 
 /** Zelinkagasse 4 and 6: two houses under one cornice, cream above and yellower below, sixteen axes of gables, meander and running waves; photographs in zelinkagasse.photos.md */
 const S = 'zelinka', flat = { frame: 0, sill: false } as const, two: [number, number] = [2, 2];
-const M = { wall: '#b7b2a2', trim: '#bbb6a7', low: '#b4ab8f', shade: '#8d887a', sash: 'sash#57413b', dark: 'sash#33332f', door: 'sash#5a4230', foot: '#a89f86' };
+const M = { wall: '#b7b2a2', trim: '#bbb6a7', low: '#b4ab8f', shade: '#8d887a', sash: 'sash#5a3a30', dark: 'sash#33332f', door: 'sash#5a4230', foot: '#a89f86' };
 const at = (q: Part, x: number, z: number, draw: (t: Part) => void): void => { const t = new Part(); draw(t); q.add(t, x, 0, z); };
 
 const D2: Dress = { h: 0.575, lo: 11.3, hi: 13.7, f: [0.2, 0.06], con: 0.7, fz: 0.4, top: 14.85, out: 0.42, rise: 0.72 };

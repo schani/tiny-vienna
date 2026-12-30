@@ -39,7 +39,7 @@ const knobs = (q: Part, m: Mat, x0: number, x1: number, y0: number, y1: number, 
 
 // ---------------------------------------------------------------- no. 4, Palais von Foerster: pink wall cut like brick, cream dressings, nine round arches between rough stones
 
-const W4 = { wall: '#c9baa8', trim: '#d5cbb6', low: '#ccbea6', rough: '#bfae90', foot: '#a39a8c', sash: 'sash#4c3b35', glass: '#2f4a44' } as const, T4 = W4.trim, L4 = 29.03, X4 = [1.8, 5.4, 8.6, 11.75, 14.9, 18.3, 21.35, 24.4, 27.4], D4 = 14.9, WIN4 = X4.filter((x) => x !== D4), R4 = 1.0, Y4 = 5.34;
+const W4 = { wall: '#c9baa8', trim: '#d5cbb6', low: '#ccbea6', rough: '#bfae90', foot: '#a39a8c', sash: 'sash#4d352b', glass: '#2f4a44' } as const, T4 = W4.trim, L4 = 29.03, X4 = [1.8, 5.4, 8.6, 11.75, 14.9, 18.3, 21.35, 24.4, 27.4], D4 = 14.9, WIN4 = X4.filter((x) => x !== D4), R4 = 1.0, Y4 = 5.34;
 const RICH4 = [1.8, D4, 27.4], CALM4 = X4.filter((x) => !RICH4.includes(x));
 const f1 = (rich: boolean): Dress => ({ half: 0.6, lo: 9.6, hi: 12.4, frame: 0.23, out: 0.12, hood: rich ? ['level', 12.95, 0.42] : ['round', 12.95, 0.44, 0.72], bracket: 0.55, sill: 0.3 });
 const up4: Dress[] = [{ half: 0.6, lo: 14.68, hi: 17.02, frame: 0.2, out: 0.11, hood: ['gable', 17.74, 0.42, 0.72], bracket: 0.45, frieze: 'blocks' }, { half: 0.56, lo: 19.1, hi: 21.2, frame: 0.2, out: 0.1, key: 'stone', sill: 0.24, feet: true }, { half: 0.52, lo: 23.12, hi: 24.68, frame: 0.13, out: 0.07 }];

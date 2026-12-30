@@ -12,7 +12,7 @@ import { ledge, number } from './suedwestKit';
 
 /** Börsegasse 10 at the corner of Werdertorgasse: white house of the 1870s, nine axes, two balconies over the gate, two storeys of glass on the roof. The pieces stand on the plane z = 0 of their fronts, metres from the left end. */
 
-const W = { wall: '#d3d1ca', trim: '#d9d7d0', field: '#c6c3bb', sash: 'sash#dfdeda', wood: 'sash#5a4237', sill: '#77766f', slab: '#c4c0b2' } as const, T = W.trim;
+const W = { wall: '#d3d1ca', trim: '#d9d7d0', field: '#c6c3bb', sash: 'sash#dfdeda', wood: 'sash#5d3a2a', sill: '#77766f', slab: '#c4c0b2' } as const, T = W.trim;
 const L = 29.7, X = [2.66, 6.15, 8.97, 11.85, 15.0, 18.15, 20.87, 23.6, 26.9], GATE = 4, LW = 20.96, XW = [3.1, 5.75, 8.4, 11.05, 13.7, 16.35, 19.1];
 /** chain of five upright rings between two panels, under a window */
 const chain = (t: Part, y: number): void => t.detail(0.08, () => { for (let k = -2; k < 3; k++) for (let j = 0; j < 8; j++) { const p = (i: number, w: number): Pt2 => { const a = (i / 8) * Math.PI * 2; return [k * 0.23 + Math.cos(a) * 0.115 * w, y + Math.sin(a) * 0.24 * w]; }; t.prism(T, [p(j, 0.62), p(j, 1), p(j + 1, 1), p(j + 1, 0.62)], 0, 0.06); } for (const s of [-1, 1]) panel(t, T, s * 0.78 - 0.13, s * 0.78 + 0.13, y - 0.24, y + 0.24, 0, 0.05, 0.05); });

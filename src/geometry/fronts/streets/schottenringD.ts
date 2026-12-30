@@ -10,7 +10,7 @@ import { base, none, placed, plateOf, share } from './ringKit';
 import { archPane, corner, gallery, lid, S } from './schottenringA';
 
 /** Schottenring 19, corner of Börsegasse: white house of 2016 with a shop zone in the colour of sandstone round its corner, a portico at the Ring and a tower roof of slate with skewed panes at either end of Börsegasse. Its far part lies in the next record (2331), whose zero is 2.24 m lower: `UP`. The pieces stand on the plane z = 0 of their fronts, metres from the left end, heights from the zero of the corner. */
-const W = { wall: '#d5d4d1', trim: '#dbdad7', field: '#cfceca', stone: '#bfb3a2', sash: 'sash#745446', steel: 'sash#4d5257', slate: '#4a4747', zinc: 'metal#8e9290', iron: 'iron#23292c' } as const, T = W.trim;
+const W = { wall: '#d5d4d1', trim: '#dbdad7', field: '#cfceca', stone: '#bfb3a2', sash: 'sash#7a4b36', steel: 'sash#4d5257', slate: '#4a4747', zinc: 'metal#8e9290', iron: 'iron#23292c' } as const, T = W.trim;
 const UP = 2.24, LR = 7.65, LM = 23.31, LB = 8.58, LC = 17.92, LD = 11.2, LE = 8.97, LF = 8.62;
 const XM = Array.from({ length: 7 }, (_, i) => 1.65 + i * 3.2), XC = [1.9, 4.82, 7.74, 10.67, 13.59, 16.52], XD = [1.4, 4.32, 7.25, 10.17];
 

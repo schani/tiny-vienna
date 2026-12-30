@@ -21,7 +21,7 @@ const no13E = base([{ ...G, a: 0, b: LE, holes: XE.map((x) => arch(x, 1.3, 4.47)
   for (const x of XE.slice(0, 4)) axis(q, x); between(q, LE, XE, 0.84); bay(q, XE[4], 3.9, LE - XE[4]); quoins(q, 0, 1); attic(q, XE); joints(q, LE, [...XE.slice(0, 4).map((x) => [x, 0.92] as const), [XE[4], 1.75]]);
   deep(q, 0, LE); bluePlate(q, 20.3, 4.42, 0.075, 'Eßlinggasse', undefined, 0.85); lamps(q, [19.7, 14.7]);
 });
-const no13N = base([{ ...G, a: 0, b: LN, holes: XN.map((x, i): Hole => (i === 4 ? { x, w: 1.3, lo: -0.62, hi: 4.47, arch: true, as: 'door', m: 'sash#4c3b31', light: 'glass', ring: 0, deep: 0.42 } : arch(x, i ? 1.36 : 1.8, i ? 4.47 : 4.65))) }], (q) => {
+const no13N = base([{ ...G, a: 0, b: LN, holes: XN.map((x, i): Hole => (i === 4 ? { x, w: 1.3, lo: -0.62, hi: 4.47, arch: true, as: 'door', m: 'sash#4d3426', light: 'glass', ring: 0, deep: 0.42 } : arch(x, i ? 1.36 : 1.8, i ? 4.47 : 4.65))) }], (q) => {
   const D = XN[4], A = XN.map((x, i) => [x, i ? 0.68 : 0.9, i ? 3.79 : 3.75] as const).filter((_, i) => i !== 4);
   rocks(q, LN, A, XN.map((x, i) => [x, i ? 0.79 : 1.12] as const), [D - 1.32, D + 1.32]); for (const [x, r, y] of A) { vault(q, x, y, r); arched(q, x, r * 2, y + r, -0.5, 'sash#4a3a30', K, 3.3); }
   for (const x of XN.slice(1)) axis(q, x); between(q, LN, XN, 0.84); bay(q, XN[0], XN[0], 3.86); quoins(q, LN, -1); attic(q, XN); joints(q, LN, [[XN[0], 1.75], ...XN.slice(1).map((x) => [x, 0.92] as const)]);

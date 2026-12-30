@@ -44,7 +44,7 @@ const hole = (d: Door, x: number): Hole => {
   const round = { x, w: 1.64, lo: 0.4, hi: 4.9, arch: true, ring: 0.05, out: 0.04, wedge: 0.52, half: 1.32, m: 'sash#232323' } as const, square = { x, w: 1.74, lo: 0.4, hi: 4.96, ring: 0.06, out: 0.04, m: 'sash#4a342b' } as const;
   if (d === 'health') return { ...square, as: 'none', open: true }; if (d === 'healthArch') return { ...round, as: 'none', open: true };
   if (d === 'arch') return { ...round, as: 'shop', kind: 'fashion' }; if (d === 'archDoor') return { ...round, lo: 0.02, as: 'glazed', kind: 'fashion' };
-  if (d === 'wood') return { ...round, lo: 0, as: 'door', m: 'sash#493832' }; if (d === 'gate') return { x, w: 2.3, lo: 0, hi: 5.3, arch: true, as: 'way', ring: 0.16, out: 0.1, wedge: 0.4, half: 1.5 };
+  if (d === 'wood') return { ...round, lo: 0, as: 'door', m: 'sash#4a3128' }; if (d === 'gate') return { x, w: 2.3, lo: 0, hi: 5.3, arch: true, as: 'way', ring: 0.16, out: 0.1, wedge: 0.4, half: 1.5 };
   if (d === 'shut') return { ...round, lo: 0, as: 'door', m: 'sash#a89c86' }; return { ...square, w: 1.5, as: 'shop', kind: 'art' };
 };
 const part = (P: Part24) => {

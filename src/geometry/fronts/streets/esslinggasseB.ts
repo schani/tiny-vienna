@@ -81,7 +81,7 @@ const N6: FrontPlan = {
 
 // ---------------------------------------------------------------- nos. 8 and 10: brick storeys over a light ground floor, a loggia and two standing women at either end
 
-const B = { wall: '#cbc4b5', trim: '#d5d0c4', brick: '#796058', rough: '#c3bbab', shade: '#a9a294', sash: 'sash#2f3331', wood: 'sash#2b2522' } as const, L8 = 45.3;
+const B = { wall: '#cbc4b5', trim: '#d5d0c4', brick: '#8b6457', rough: '#c3bbab', shade: '#a9a294', sash: 'sash#2f3331', wood: 'sash#2b2522' } as const, L8 = 45.3;
 const X8 = [3.26, ...Array.from({ length: 12 }, (_, i) => 7.36 + i * 2.78), 42.04];
 const axis8 = (q: Part, x: number): void => stamp(q, 'es8 axis', x, 0, 0, (t) => {
   // first storey: window between two flat piers

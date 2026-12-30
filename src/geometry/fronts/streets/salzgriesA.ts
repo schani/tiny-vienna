@@ -15,7 +15,7 @@ import { smoothRing } from './werdertorgasseA';
  * at the corner two bays with columns and white figures, in Salztorgasse a gate between dark columns. The survey cuts the house at a tile border: record 2037 holds its left end.
  */
 const S = 'salzgries', flat = { frame: 0, sill: false } as const, two: [number, number] = [2, 2];
-const M = { wall: '#c7c3b8', trim: '#cac6bb', low: '#c5c0b4', rough: '#a29b8f', shade: '#8f897d', ledge: '#aaa498', foot: '#b9b5ac', sash: 'sash#644439', wood: 'sash#694a3a', gate: 'sash#7a5031', dark: '#77767a', figure: '#d2d0c8' };
+const M = { wall: '#c7c3b8', trim: '#cac6bb', low: '#c5c0b4', rough: '#a29b8f', shade: '#8f897d', ledge: '#aaa498', foot: '#b9b5ac', sash: 'sash#6a3a2b', wood: 'sash#6e4129', gate: 'sash#7a5031', dark: '#77767a', figure: '#d2d0c8' };
 const at = (q: Part, x: number, z: number, draw: (t: Part) => void): void => { const t = new Part(); draw(t); q.add(t, x, 0, z); };
 const LA = 7.86, LB = 13.73, LC = 24.75, OUT = 0.2, TOP = 25.35, G = 4.9;
 /** axes, the bay (its axis and its inner end) of the three stretches */

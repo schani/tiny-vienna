@@ -21,7 +21,7 @@ export const lucarne = (q: Part, x: number, y: number, w: number, h: number, z: 
 // ---------------------------------------------------------------- no. 13
 
 /** Schottenring 13, corner of Wipplingerstraße: yellow house with giant pilasters, a pair of balconies on each end part, a lit column with the owner's name at the corner and a mansard with two towers. A second front in the same record follows in Wipplingerstraße. */
-const W = { wall: '#dfd0a8', trim: '#cfcbc6', field: '#c0bab3', rough: '#b9b4ae', low: '#b7b1aa', sash: 'sash#5b4239', wood: 'sash#33302e', roof: '#6d6765' } as const, T = W.trim;
+const W = { wall: '#dfd0a8', trim: '#cfcbc6', field: '#c0bab3', rough: '#b9b4ae', low: '#b7b1aa', sash: 'sash#5f3a2c', wood: 'sash#33302e', roof: '#6d6765' } as const, T = W.trim;
 const LA = 23.45, LT = 7.68, LM = 18.96, LE = 7.64, TX = 3.8, XM = [1.4, 4.63, 7.86, 11.1, 14.33, 17.56], XE = 3.75, XA = [3.55, 6.45, 9.45, 12.45, 15.45, 20.05];
 /** giant pilaster over two storeys with a leaf capital, the smaller one of the top storey over it */
 const giant = (q: Part, x: number): void => stamp(q, 'sr13 giant', x, 0, 0, (t) => {
@@ -64,7 +64,7 @@ const far = (q: Part, x: number): void => stamp(q, 'sr13 far', x, 0, 0, (t) => {
 });
 const GP = { wall: P.low, rough: P.low, trim: PT, course: 0.42, len: 9, deep: 0.05, top: 6.4, foot: [0.95, 0.08, P.low] as [number, number, Mat] };
 const low = (x: number): Hole[] => [{ x, w: 1.15, lo: 2.25, hi: 4.3, as: 'sash', m: W.sash, ring: 0.14, sill: true }, { x, w: 1.1, lo: -0.1, hi: 0.72, as: 'slot' }];
-const no13P = base([{ ...GP, a: 0, b: LP, holes: [...XP.slice(0, 5).flatMap(low), { x: XP[5], w: 2.0, lo: -0.4, hi: 4.55, as: 'door', m: 'sash#48362f', arch: true, light: 'glass', ring: 0.22, out: 0.12 }] }], (q) => { for (const x of XP) far(q, x); for (const x of [15.35, 18.05]) corner(q, PT, x - 0.24, 1, [[10.5, 19.0]], 0.48, 0.48, 0.09, 1.0); for (const u of [-1.32, 1.32]) { q.box(PT, XP[5] + u - 0.17, XP[5] + u + 0.17, -0.8, 5.2, 0, 0.16); q.box(PT, XP[5] + u - 0.22, XP[5] + u + 0.22, 4.95, 5.2, 0, 0.22); } });
+const no13P = base([{ ...GP, a: 0, b: LP, holes: [...XP.slice(0, 5).flatMap(low), { x: XP[5], w: 2.0, lo: -0.4, hi: 4.55, as: 'door', m: 'sash#4a2f25', arch: true, light: 'glass', ring: 0.22, out: 0.12 }] }], (q) => { for (const x of XP) far(q, x); for (const x of [15.35, 18.05]) corner(q, PT, x - 0.24, 1, [[10.5, 19.0]], 0.48, 0.48, 0.09, 1.0); for (const u of [-1.32, 1.32]) { q.box(PT, XP[5] + u - 0.17, XP[5] + u + 0.17, -0.8, 5.2, 0, 0.16); q.box(PT, XP[5] + u - 0.22, XP[5] + u + 0.22, 4.95, 5.2, 0, 0.22); } });
 const no13Q = base([{ ...GP, a: 0, b: LQ, holes: XQ.flatMap(low) }], (q) => { for (const x of XQ) far(q, x); });
 const blank = (o: { wall: string; trim: string; top: number }, b: number) => base([{ ...o, course: 0, a: 0, b, holes: [] }]);
 const partP = { '1': { y: [6.4, 10.4] as [number, number], lo: 6.96, hi: 9.25, w: 1.1, face: 'joints' as const, wall: P.wall }, '2': { y: [10.4, 15.6] as [number, number], lo: 11.4, hi: 13.8, w: 1.15, face: 'plain' as const, wall: P.wall }, '3': { y: [15.6, 20.4] as [number, number], lo: 15.92, hi: 18.15, w: 1.1, wall: P.wall }, '4': { y: [20.4, 24.95] as [number, number], lo: 20.45, hi: 22.3, w: 1.0, wall: P.wall } };

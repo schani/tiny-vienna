@@ -13,7 +13,7 @@ import { ledge } from './suedwestKit';
 
 /** Börseplatz 3, corner of Eßlinggasse: cream house over two storeys of rock-faced stone. In each street a bay of one wide axis at the corner with a balcony and two standing women under a gable; white storey of the 2000s over the cornice. The pieces stand on the plane z = 0 of their fronts, metres from the left end. */
 
-export const W = { wall: '#d3cfc2', trim: '#dad6ca', stone: '#cdc8ba', rough: '#beb8a8', field: '#c8c3b4', sash: 'sash#573e37', steel: 'metal#6d7376', dark: '#3a2f29' } as const, T = W.trim;
+export const W = { wall: '#d3cfc2', trim: '#dad6ca', stone: '#cdc8ba', rough: '#beb8a8', field: '#c8c3b4', sash: 'sash#5b362b', steel: 'metal#6d7376', dark: '#3a2f29' } as const, T = W.trim;
 const LB = 28.53, LC = 21.12, XB = [...Array.from({ length: 7 }, (_, i) => 2.15 + i * 2.88), 24.66], XC = [3.87, 9.15, 12.0, 14.85, 17.7];
 
 /** rock-faced block with a bevelled margin */
@@ -65,7 +65,7 @@ export const rocks = (q: Part, len: number, arches: ReadonlyArray<readonly [numb
 /** posts between the paired windows of the white storey */
 export const attic = (q: Part, xs: readonly number[]): void => { for (const x of xs) { q.box('#dcdad4', x - 0.07, x + 0.07, 24.95, 25.85, -0.16, 0.02); } };
 export const arch = (x: number, w: number, hi: number): Hole => ({ x, w, lo: 0, hi, arch: true, as: 'none', open: true });
-const no3B = base([{ ...G, a: 0, b: LB, holes: XB.map((x, i) => (i === 3 ? { x, w: 1.3, lo: 0, hi: 4.47, arch: true, as: 'door' as const, m: 'sash#55382f', light: 'glass' as const, ring: 0, deep: 0.42 } : arch(x, i < 3 ? 1.2 : i === 7 ? 1.8 : 1.36, i === 7 ? 4.65 : 4.47))) }], (q) => {
+const no3B = base([{ ...G, a: 0, b: LB, holes: XB.map((x, i) => (i === 3 ? { x, w: 1.3, lo: 0, hi: 4.47, arch: true, as: 'door' as const, m: 'sash#5a2f22', light: 'glass' as const, ring: 0, deep: 0.42 } : arch(x, i < 3 ? 1.2 : i === 7 ? 1.8 : 1.36, i === 7 ? 4.65 : 4.47))) }], (q) => {
   const A = XB.map((x, i) => [x, i < 3 ? 0.6 : i === 3 ? 0.65 : i === 7 ? 0.9 : 0.68, i < 3 ? 3.87 : i === 7 ? 3.75 : 3.79] as const).filter((_, i) => i !== 3), D = XB[3];
   rocks(q, LB, A, XB.map((x, i) => [x, i === 7 ? 1.12 : 0.79] as const), [D - 1.32, D + 1.32]); for (const [x, r, y] of A) vault(q, x, y, r); for (let i = 0; i < 7; i++) axis(q, XB[i]); between(q, LB, XB, 0.84); bay(q, XB[7], 3.86, LB - XB[7]); quoins(q, 0, 1); attic(q, XB); joints(q, LB, [...XB.slice(0, 7).map((x) => [x, 0.92] as const), [XB[7], 1.75]]);
   // gate with its gable, no. 3 on two small shields
