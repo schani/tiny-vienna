@@ -1,7 +1,7 @@
 import type { FrontPlan, FrontRow, Pieces } from '../plan';
 import type { Part } from '../../heroes/iconicKit';
 import { nameplate } from './nameplate';
-import { swing, tag } from './hoodKit';
+import { peak, swing, tag } from './hoodKit';
 import { all, curl, type Draw, ground, type Hole, IRON, lantern, sprig } from './laneKit';
 import { NONE, from, place } from './lineKit';
 
@@ -15,8 +15,7 @@ const axis = (p: Part, x: number, blind: boolean): void => {
   swing(p, T1, CAP, x, 8.42, 1.78, 0, 0.32, 'flat', 0.22); swing(p, T1, CAP, x, 16.22, 1.72, 0, 0.3, 'flat', 0.2);
   // gable of the second floor on two small brackets
   p.box(T1, x - 0.72, x + 0.72, 12.1, 12.62, 0, 0.03); for (const s of [-1, 1]) tag(p, T1, x + s * 0.62, 12.64, 0.17, 0.5, 0.13);
-  p.box(T1, x - 0.95, x + 0.95, 12.62, 12.78, 0, 0.3, true); p.prism(T1, [[x - 0.86, 12.78], [x + 0.86, 12.78], [x, 13.12]], 0, 0.1); for (const s of [-1, 1]) { const q = [[x + s * 0.98, 12.76], [x, 13.16], [x, 13.32], [x + s * 0.98, 12.92]] as Array<[number, number]>; p.prism(T1, s > 0 ? q : [...q].reverse(), 0, 0.32); }
-  p.quad(CAP, [x - 1.0, 12.93, 0.33], [x, 13.34, 0.33], [x, 13.36, 0], [x - 1.0, 12.95, 0]); p.quad(CAP, [x, 13.34, 0.33], [x + 1.0, 12.93, 0.33], [x + 1.0, 12.95, 0], [x, 13.36, 0]);
+  peak(p, T1, CAP, x, 12.62, 1.92, 0.36, 0.32);
   if (blind) for (const [a, b] of [[5.7, 7.8], [10.05, 11.85], [14.05, 15.7]]) { p.box(T1, x - 0.66, x + 0.66, a, b + 0.12, 0, 0.05); p.box(W1, x - 0.5, x + 0.5, a, b, 0.05, 0.055); p.box(T1, x - 0.84, x + 0.84, a - 0.14, a, 0, 0.16, true); }
 };
 /** oval board of the brewery on an arm with two scrolls, `out` from the wall */

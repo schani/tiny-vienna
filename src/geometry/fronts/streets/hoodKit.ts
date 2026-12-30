@@ -4,9 +4,9 @@ import { chance, curl, type Pt, sprig } from './laneKit';
 
 /** What the houses of the late baroque share: hoods that swing up over the windows, scrollwork under them, balconies of wrought iron that swell out. All on the plane z = 0. */
 
-/** how far a hood is up at `t`, -1 to 1 along it: flat ends, between them a gable that sweeps up, a round, or a wave with a dip at the shoulders */
-export type Swing = 'gable' | 'round' | 'flat';
-const lift = (s: Swing, t: number): number => { const g = Math.max(0, 1 - Math.abs(t) / 0.74); return s === 'flat' ? 0 : s === 'round' ? Math.sin(Math.min(1, g * 1.35) * Math.PI / 2) ** 1.6 : (g < 0.3 ? g * g / 0.6 : g - 0.15) / 0.85; };
+/** how far a hood is up at `t`, -1 to 1 along it: flat ends and between them a gable that sweeps up or a round; `arc`: a part of a circle from end to end */
+export type Swing = 'gable' | 'round' | 'flat' | 'arc';
+const lift = (s: Swing, t: number): number => { const g = Math.max(0, 1 - Math.abs(t) / 0.74); return s === 'flat' ? 0 : s === 'arc' ? 1 - t * t : s === 'round' ? Math.sin(Math.min(1, g * 1.35) * Math.PI / 2) ** 1.6 : (g < 0.3 ? g * g / 0.6 : g - 0.15) / 0.85; };
 /** a hood: middle, foot of its ends, width, rise, how far out; `cap`: sheet metal on it */
 export const swing = (p: Part, m: Mat, cap: Mat, x: number, y: number, w: number, rise: number, d: number, s: Swing, h = 0.3): void => {
   const n = s === 'flat' ? 1 : 16, steps: Pt[] = [[0.3, 0], [0.36, 0.3], [0.72, 0.42], [0.8, 0.74], [1, 0.8], [1, 1]], at = (i: number): Pt => { const t = (i / n) * 2 - 1; return [x + (t * w) / 2, y + rise * lift(s, t)]; };
@@ -17,6 +17,12 @@ export const swing = (p: Part, m: Mat, cap: Mat, x: number, y: number, w: number
     p.quad(cap, [a, ya + h, d], [b, yb + h, d], [b, yb + h + 0.07, 0], [a, ya + h + 0.07, 0]);
   }
   for (const e of [-1, 1]) for (let k = 0; k + 1 < steps.length; k++) { const u = x + (e * w) / 2, [f, v] = steps[k], [g, r] = steps[k + 1]; const q: V3[] = [[u, y + v * h, 0], [u, y + v * h, f * d], [u, y + r * h, g * d], [u, y + r * h, 0]]; p.quad(m, ...((e > 0 ? [q[1], q[0], q[3], q[2]] : q) as [V3, V3, V3, V3]), 0.9); }
+};
+/** a straight gable on a ledge over a window: middle, foot, width, rise, how far out; `cap`: sheet metal on it */
+export const peak = (p: Part, m: Mat, cap: Mat, x: number, y: number, w: number, rise: number, d: number): void => {
+  const h = w / 2, t = 0.16; p.box(m, x - h, x + h, y, y + t, 0, d, true); p.prism(m, [[x - h * 0.9, y + t], [x + h * 0.9, y + t], [x, y + t + rise * 0.94]], 0, d * 0.32);
+  for (const s of [-1, 1]) { const q: Pt[] = [[x + s * h, y + t], [x, y + t + rise], [x, y + 2 * t + rise], [x + s * h, y + 2 * t]]; p.prism(m, s > 0 ? q : [...q].reverse(), 0, d); }
+  p.quad(cap, [x - h - 0.02, y + 2 * t + 0.01, d + 0.02], [x, y + 2 * t + rise + 0.01, d + 0.02], [x, y + 2 * t + rise + 0.03, 0], [x - h - 0.02, y + 2 * t + 0.03, 0]); p.quad(cap, [x, y + 2 * t + rise + 0.01, d + 0.02], [x + h + 0.02, y + 2 * t + 0.01, d + 0.02], [x + h + 0.02, y + 2 * t + 0.03, 0], [x, y + 2 * t + rise + 0.03, 0]);
 };
 /** two long scrolls that lean on each other under a hood, a shell between them */
 export const volutes = (p: Part, m: Mat, x: number, y: number, w: number, h: number, z = 0): void => p.detail(0.06, () => {
