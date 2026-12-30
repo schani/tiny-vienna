@@ -1,0 +1,48 @@
+import { mask } from '../../heroes/ringOrnament';
+import type { Mat, Part } from '../../heroes/iconicKit';
+import { bracket } from '../../landmarks/palais-ephrussi/kit';
+import { bands, bowBalcony, cartouche, garlands } from './biberKit';
+import { jamb, sillOn, sprigs } from './biberTrim';
+import { storeyWall, type Win } from './biberWall';
+import { letters } from './herrengassePieces';
+import { trellis } from './ringPieces';
+import { house, pipe } from './viertelKit';
+
+/** Wiesingerstraße 3 (about 1905): white, two wide axes and three slim ones between, balustrade in three bows, small iron balconies one above the other, a long one under a great round gable with an arched window. Walls drawn by the piece itself. After the edge of a photograph, ground floor inferred, see photos.md. */
+
+const W: Mat = '#e2e2e0', S: Mat = '#e6e6e4', R: Mat = '#dddcd8', P: Mat = '#c0bdb6', D: Mat = 'sash#e2e2dc', IRON: Mat = 'iron#2b2d30', LEAD: Mat = 'metal#788289', DARK: Mat = 'sash#303437';
+const L0 = 19.5, C = 9.75, WIDE = [2.5, L0 - 2.5], SLIM = [6.4, C, 13.1], V: Array<[number, number]> = [[6.0, 8.1], [10.3, 12.75], [14.7, 16.95], [18.9, 21.05], [22.95, 25.0]], G0 = 5.0, G1 = L0 - 5.0;
+const wins = (k: number): Win[] => [...WIDE.map((x) => ({ x, w: 1.95, lo: V[k][0], hi: V[k][1] })), ...SLIM.map((x) => ({ x, w: 1.08, lo: V[k][0], hi: V[k][1] }))].sort((a, b) => a.x - b.x);
+const balcony = (q: Part, x: number, half: number, y: number, out: number): void => { q.box(S, x - half - 0.05, x + half + 0.05, y - 0.16, y, 0, out + 0.05, true); q.box(S, x - half + 0.05, x + half - 0.05, y - 0.28, y - 0.16, 0, out - 0.08, true); for (const [a, b] of [[[x - half, 0], [x - half, out]], [[x - half, out], [x + half, out]], [[x + half, out], [x + half, 0]]] as Array<[[number, number], [number, number]]>) q.on(a, b, (g, l) => trellis(g, 0, l, y, 0.98, 0, IRON)); };
+/** leaf work over a window: shield, sprays to both sides, drops */
+const crown = (q: Part, x: number, y: number, w: number): void => { cartouche(q, S, x, y, 0.62, 0.62, 0.04); sprigs(q, S, x, y - 0.05, w, 0.36, 0.05); q.detail(0.07, () => { for (const s of [-1, 1]) for (let k = 0; k < 4; k++) q.ball(S, [x + s * w * 0.5, y - 0.12 - k * 0.15, 0.04], [0.075 - k * 0.012, 0.09, 0.05], 4); }); };
+const LINES: Array<[number, number, number, Mat]> = [[4.9, 5.04, 0.1, S], [5.04, 5.22, 0.24, S], [5.22, 5.25, 0.26, LEAD], [9.2, 9.34, 0.12, S], [9.34, 9.54, 0.26, S], [9.54, 9.57, 0.28, LEAD], [22.05, 22.2, 0.12, S], [22.2, 22.36, 0.26, S], [22.36, 22.39, 0.28, LEAD]];
+export const Wies3 = house({
+  key: 'wies3', house: 'context-2991', photos: ['commons:Biberstraße 14.JPG'], top: 27.3, foot: -0.9, wall: W, trim: S, base: P, sashes: D,
+  sides: [{ edges: [4], L: L0, x: [], draw: (q, L) => {
+    const door: Win = { x: C, w: 1.7, lo: -0.6, hi: 3.7 }, ground: Win[] = [{ x: 2.5, w: 2.5, lo: -0.3, hi: 3.7 }, { x: 6.4, w: 1.5, lo: -0.3, hi: 3.7 }, door, { x: 13.1, w: 1.5, lo: -0.3, hi: 3.7 }, { x: L - 2.5, w: 2.5, lo: -0.3, hi: 3.7 }]; q.wall(W, 0, L, -0.6, 5.0, ground, 0, 0.4); bands(q, R, 0, L, 0.85, 4.8, ground.map((v) => ({ ...v, w: v.w + 0.2 })), 0.44, 0.07);
+    const Y = [5.0, 9.4, 13.9, 18.0, 22.2, 27.2]; for (let k = 0; k < 5; k++) storeyWall(q, W, D, 0, L, Y[k], Y[k + 1], wins(k), { seed: k * 3 + 2 }); bands(q, R, 0, L, 5.35, 9.1, wins(0).map((v) => ({ ...v, w: v.w + 0.24 })), 0.46, 0.07); for (const [y0, y1, e, m] of LINES) q.box(m, 0, L, y0, y1, 0, e, true);
+    for (const [k, v] of V.entries()) for (const x of [...WIDE, ...SLIM]) { const w = WIDE.includes(x) ? 1.95 : 1.08; jamb(q, S, x, w / 2, ...v, 0.12, 0.06); sillOn(q, S, x, w / 2 + 0.2, v[0], 0.16); if (WIDE.includes(x) && k) crown(q, x, v[1] + 0.62, w * 0.95); if (k === 3 && w > 1.5) q.box(S, x - w / 2 - 0.2, x + w / 2 + 0.2, v[1] + 0.14, v[1] + 0.26, 0, 0.14, true); }
+    // flat strips at both ends and beside the middle
+    for (const [a, b] of [[0, 0.55], [L - 0.55, L]]) bands(q, W, a, b, 9.7, 26.0, [], 0.6, 0.05); for (const x of [G0 - 0.35, G1 + 0.35]) { q.box(S, x - 0.28, x + 0.28, 9.6, 21.9, 0, 0.09); q.box(S, x - 0.34, x + 0.34, 21.3, 21.6, 0, 0.16, true); garlands(q, S, x, 21.2, 0.7, 0.55, 0.09); }
+    // balustrade in three bows on scrolls, busts on posts between the windows over it
+    q.box(S, G0 - 0.2, G1 + 0.2, 9.5, 9.72, 0, 0.5, true); for (const x of SLIM) bowBalcony(q, S, x, 1.5, 9.85, 1.05, { rail: 'stone', h: 0.86 }); for (const x of [8.08, 11.42, G0 - 0.1, G1 + 0.1]) { bracket(q, S, x, 8.35, 9.5, 0, 0.62, 0.3); q.box(S, x - 0.24, x + 0.24, 9.6, 10.85, 0, 0.52, true); q.box(S, x - 0.29, x + 0.29, 10.85, 11.0, 0, 0.58, true); if (x > G0 && x < G1) { mask(q, S, x, 11.42, 0.24, 0.62); q.prism(S, [[x - 0.12, 11.0], [x + 0.12, 11.0], [x + 0.26, 11.25], [x - 0.26, 11.25]], 0.06, 0.38); crown(q, x, 13.35, 0.8); } }
+    // iron balconies: one for each slim window, one in the middle, a long one
+    for (const x of SLIM) { balcony(q, x, 0.85, 14.3, 0.72); for (const s of [-1, 1]) bracket(q, S, x + s * 0.55, 13.5, 14.02, 0, 0.5, 0.18); crown(q, x, 17.45, 0.9); } balcony(q, C, 0.9, 18.5, 0.75); for (const s of [-1, 1]) bracket(q, S, C + s * 0.6, 17.75, 18.22, 0, 0.5, 0.18); balcony(q, C, (G1 - G0) / 2 + 0.15, 22.55, 1.05); for (const x of [G0 + 0.2, 8.08, 11.42, G1 - 0.2]) { bracket(q, S, x, 21.2, 22.25, 0, 0.8, 0.28); }
+    // eaves over the wide axes, great gable between them
+    for (const [a, b] of [[0, G0 - 0.05], [G1 + 0.05, L]]) { for (const [y0, y1, e] of [[26.2, 26.35, 0.12], [26.75, 26.95, 0.34], [26.95, 27.15, 0.6], [27.15, 27.28, 0.72]]) q.box(S, a, b, y0, y1, 0, e, true); q.box(LEAD, a, b, 27.28, 27.32, -0.1, 0.75); q.detail(0.08, () => { for (let x = a + 0.3; x < b; x += 0.55) q.box(S, x - 0.08, x + 0.08, 26.5, 26.75, 0, 0.28); }); garlands(q, S, (a + b) / 2, 26.15, 1.6, 0.5, 0.03); }
+    const H = (G1 - G0) / 2, y0 = 26.9, rise = 4.1, T = 0.18, n = 20, top = (x: number): number => y0 + rise * Math.sqrt(Math.max(0, 1 - ((x - C) / H) ** 2)); const arch: Win = { x: C, w: 3.3, lo: 25.75, hi: 28.75, arch: true };
+    q.box(W, G0, G1, 25.05, 25.75, 0, T); const R0 = 1.65, yb = arch.hi - R0; for (let k = 0; k < n; k++) { const a = G0 + ((G1 - G0) * k) / n, b = G0 + ((G1 - G0) * (k + 1)) / n, hole = (x: number): number => (Math.abs(x - C) < R0 ? yb + Math.sqrt(R0 * R0 - (x - C) ** 2) : 25.75), mid = (a + b) / 2, open = Math.abs(mid - C) < R0, lo0 = open ? hole(a) : 25.75, lo1 = open ? hole(b) : 25.75; q.quad(W, [a, lo0, T], [b, lo1, T], [b, top(b), T], [a, top(a), T]); q.quad(W, [b, 25.6, -1.2], [a, 25.6, -1.2], [a, top(a), -1.2], [b, top(b), -1.2]); for (const [e0, e1, z, m] of [[-0.42, -0.12, T + 0.14, S], [-0.12, 0.16, T + 0.36, S]] as const) { q.quad(m, [a, top(a) + e0, z], [b, top(b) + e0, z], [b, top(b) + e1, z], [a, top(a) + e1, z]); q.quad(m, [b, top(b) + e0, z], [a, top(a) + e0, z], [a, top(a) + e0, T], [b, top(b) + e0, T], 0.75); } q.quad(LEAD, [a, top(a) + 0.16, T + 0.4], [b, top(b) + 0.16, T + 0.4], [b, top(b) + 0.2, -1.3], [a, top(a) + 0.2, -1.3]); }
+    for (const x of [G0, G1]) q.box(W, x - 0.25, x + 0.25, 25.05, 27.4, -1.2, T + 0.3, true);
+    q.box('sash#33424a', C - R0, C + R0, 25.75, yb, 0.02, 0.03); q.arc('sash#33424a', C, yb, 0, R0, 0.02, 0.03, 0, Math.PI, 18); for (const v of [-0.62, 0.62]) { q.box(S, C + v - 0.12, C + v + 0.12, 25.75, yb + 1.4, 0.03, T + 0.05); } for (const v of [-1.12, 0, 1.12]) q.box(D, C + v - 0.035, C + v + 0.035, 25.75, yb + (v ? 1.15 : 1.6), 0.03, 0.09); q.box(D, C - R0, C + R0, yb - 0.05, yb + 0.05, 0.03, 0.1); q.box(D, C - R0, C + R0, 25.75, 25.85, 0.03, 0.1); q.arc(D, C, yb, R0 - 0.08, R0, 0.03, 0.1, 0, Math.PI, 18); q.arc(S, C, yb, R0, R0 + 0.22, T, T + 0.12, 0, Math.PI, 18); for (const s of [-1, 1]) q.box(S, C + s * (R0 + 0.11) - 0.11, C + s * (R0 + 0.11) + 0.11, 25.75, yb, T, T + 0.12);
+    cartouche(q, S, C, 29.45, 1.0, 1.0, T); q.detail(0.1, () => { for (const s of [-1, 1]) for (let k = 0; k < 10; k++) { const t = k / 9, a = Math.PI / 2 - s * (0.28 + t * 1.0), r = 2.45; q.ball(S, [C + Math.cos(a) * r * 1.25, 26.9 + Math.sin(a) * r * 1.1, T], [0.2 - t * 0.07, 0.17 - t * 0.05, 0.12], 5); } });
+    bowBalcony(q, S, C, 2.0, 25.75, 0.95, { drop: 0.35, h: 0.95 });
+    // sheet metal of the roof beside the gable
+    q.prism(LEAD, [[3.8, 27.3], [L - 4.0, 27.3], [L - 5.05, 28.46], [4.85, 28.46]], -0.05, 0.03);
+    // ground floor
+    for (const v of ground) if (v !== door) { const a = v.x - v.w / 2, b = v.x + v.w / 2, m = v.w > 2 ? 3 : 2; q.box('glass#3d484b', a, b, 0, v.hi, -0.34, -0.33); q.box(DARK, a, b, -0.3, 0.45, -0.34, -0.24); for (const y of [2.8, v.hi - 0.1]) q.box(DARK, a, b, y, y + 0.1, -0.33, -0.22); for (let k = 0; k <= m; k++) { const x = a + (k * (v.w - 0.08)) / m; q.box(DARK, x, x + 0.08, 0, v.hi, -0.33, -0.22); } jamb(q, S, v.x, v.w / 2, 0.85, v.hi, 0.1, 0.08); }
+    jamb(q, S, C, 0.85, 0.1, 3.7, 0.22, 0.16); cartouche(q, S, C, 4.3, 0.9, 0.6, 0.14); sprigs(q, S, C, 4.25, 2.0, 0.3, 0.1); q.box('sash#2f2723', C - 0.85, C + 0.85, 0, 3.7, -0.38, -0.36); for (const s of [-1, 1]) { q.box('sash#3f342e', C + s * 0.42 - 0.34, C + s * 0.42 + 0.34, 0.25, 0.95, -0.36, -0.33); q.box('glass#3b474a', C + s * 0.42 - 0.3, C + s * 0.42 + 0.3, 1.1, 2.5, -0.36, -0.345); } q.box('glass#3b474a', C - 0.78, C + 0.78, 2.75, 3.62, -0.36, -0.34); q.box('#8f8b83', C - 0.85, C + 0.85, -0.6, 0.1, -0.4, 0.05); let x = 0; for (const v of [...ground, { x: 99, w: 0 }]) { const e = v.w ? v.x - v.w / 2 : L; q.box(P, x, e, -0.6, 0.75, 0, 0.13, true); x = v.x + v.w / 2; }
+    q.box('#24305c', C + 1.25, C + 1.57, 2.6, 2.88, 0.08, 0.12); letters(q, '#e8e8e4', '3', C + 1.41, 2.74, 0.16, 0.122, 0.26, 0.004, true); pipe(q, 0.14, 26.0, '#d5d5d2'); pipe(q, L - 0.14, 26.0, '#d5d5d2');
+  } }],
+  rows: [], members: [],
+});
