@@ -75,21 +75,22 @@ pieces.wo27Side = (p) => {
 const low27 = (): Part => { const g = new Part(), w = 1.12, h = 1.22; leaves(g, w, h, -0.16); for (const s of [-1, 1]) g.box(WHITE, s < 0 ? -w / 2 - 0.08 : w / 2, s < 0 ? -w / 2 : w / 2 + 0.08, -0.08, h + 0.08, -0.05, 0.04, true); g.box(WHITE, -w / 2, w / 2, h, h + 0.08, -0.05, 0.04, true); g.box(WHITE, -w / 2, w / 2, -0.08, 0, -0.05, 0.05, true); for (const y of [0.4, 0.8]) g.limb(IRON, [-w / 2, y, -0.02], [w / 2, y, -0.02], 0.012, 0.012, 4); return g; };
 
 // ---------------------------------------------------------------- Wollzeile 25, house of the Depauli foundation, 1902: eleven axes about a middle, two of them stand forward with balconies on scrolls, small gable over the eaves
-const U = '#b6b7a9', B = '#a9a290', FOOTING = '#a39c8b', LW = 29.53, MID = LW / 2, LEADS: Mat = 'metal#8b8d8b', RIS = 7.92, STEP = 0.13;
+const U = '#b6b7a9', B = '#a9a290', FOOTING = '#a39c8b', LW = 29.53, MID = LW / 2, RIS = 7.92, STEP = 0.13;
 const both = (...x: number[]): number[] => x.flatMap((v) => (v ? [-v, v] : [0])).sort((a, b) => a - b).map((v) => MID + v);
 const AXES = both(0, 2.66, 5.33, RIS), PAIR = both(11.4, 12.95), STRIPS = both(1.33, 4), PILS = both(RIS - 1.36, RIS + 1.36), FALL25 = [0.07, 0.04, 0.01, -0.02, -0.05, -0.09, -0.13, -0.16, -0.19, -0.22, -0.26, -0.31, -0.35, -0.38, -0.41, -0.44, -0.47, -0.5, -0.54, -0.57, -0.61];
 const FWD: Pt[] = [[0, 0], [MID - RIS - 1.8, 0], [MID - RIS - 1.8, STEP], [MID - RIS + 1.8, STEP], [MID - RIS + 1.8, 0], [MID + RIS - 1.8, 0], [MID + RIS - 1.8, STEP], [MID + RIS + 1.8, STEP], [MID + RIS + 1.8, 0], [LW, 0]];
 const on25 = (x: number): number => (Math.abs(Math.abs(x - MID) - RIS) < 1.8 ? STEP : 0);
+export const LEADS: Mat = 'metal#8b8d8b';
 /** window of two leaves under a cross light, sheet metal on its sill; `n`: three parts instead */
 const cross = (q: Part, w: number, h: number, n = 2): void => { q.pane({ x: 0, w, lo: 0, hi: h }, -0.24, WHITE, n, 0, 0.085, GLASS); if (n === 2) q.box(WHITE, -0.065, 0.065, 0, h * 0.66, -0.24, -0.18, true); q.box(WHITE, -w / 2, w / 2, h * 0.655, h * 0.655 + 0.09, -0.24, -0.16, true); q.box(LEADS, -w / 2 - 0.03, w / 2 + 0.03, -0.045, 0.005, -0.24, 0.07, true); };
 /** frame of three steps; `ear`: how far it stands out at its head */
 const steps = (q: Part, m: Mat, w: number, h: number, b: number, ear = 0): void => { const e = w / 2; for (const [f, d] of [[1, 0.03], [0.66, 0.055], [0.3, 0.035]]) { const g = b * f; for (const s of [-1, 1]) q.box(m, s < 0 ? -e - g : e, s < 0 ? -e : e + g, 0, h, 0, d, true); q.box(m, -e - g - (f === 1 ? ear : 0), e + g + (f === 1 ? ear : 0), h, h + g, 0, d, true); } if (ear) for (const s of [-1, 1]) q.box(m, s < 0 ? -e - b - ear : e + b, s < 0 ? -e - b : e + b + ear, h - 0.3, h, 0, 0.03, true); };
 /** flat strip with a sunk field */
-const field = (q: Part, m: Mat, w: number, y0: number, y1: number, d = 0.045): void => { q.box(m, -w / 2, w / 2, y0, y1, 0, d, true); q.detail(0.04, () => { const [e, g] = [w / 2 - 0.1, 0.035]; for (const [a, b, u, v] of [[-e, -e + g, y0 + 0.12, y1 - 0.12], [e - g, e, y0 + 0.12, y1 - 0.12], [-e, e, y0 + 0.12, y0 + 0.12 + g], [-e, e, y1 - 0.12 - g, y1 - 0.12]]) q.box(m, a, b, u, v, d, d + 0.022, true); }); };
+export const field = (q: Part, m: Mat, w: number, y0: number, y1: number, d = 0.045): void => { q.box(m, -w / 2, w / 2, y0, y1, 0, d, true); q.detail(0.04, () => { const [e, g] = [w / 2 - 0.1, 0.035]; for (const [a, b, u, v] of [[-e, -e + g, y0 + 0.12, y1 - 0.12], [e - g, e, y0 + 0.12, y1 - 0.12], [-e, e, y0 + 0.12, y0 + 0.12 + g], [-e, e, y1 - 0.12 - g, y1 - 0.12]]) q.box(m, a, b, u, v, d, d + 0.022, true); }); };
 /** piece drawn with its face to the side: [out from the wall, height][], `w` thick */
-const cheek = (q: Part, m: Mat, o: Pt[], x: number, w: number): void => { const g = new Part(); g.prism(m, o, -w / 2, w / 2); q.add(g, x, 0, 0, -Math.PI / 2); };
+export const cheek = (q: Part, m: Mat, o: Pt[], x: number, w: number): void => { const g = new Part(); g.prism(m, o, -w / 2, w / 2); q.add(g, x, 0, 0, -Math.PI / 2); };
 /** acanthus: leaves that fan up and out of one point */
-const leafage = (q: Part, m: Mat, x: number, y: number, r: number, n = 7, z = 0.03, a0 = 0.15, a1 = Math.PI - 0.15): void => { for (let k = 0; k < n; k++) sprig(q, m, x, y, a0 + ((a1 - a0) * k) / (n - 1), r * (0.8 + 0.2 * Math.sin((Math.PI * k) / (n - 1))), r * 0.42, z, 0.05); };
+export const leafage = (q: Part, m: Mat, x: number, y: number, r: number, n = 7, z = 0.03, a0 = 0.15, a1 = Math.PI - 0.15): void => { for (let k = 0; k < n; k++) sprig(q, m, x, y, a0 + ((a1 - a0) * k) / (n - 1), r * (0.8 + 0.2 * Math.sin((Math.PI * k) / (n - 1))), r * 0.42, z, 0.05); };
 /** woman's head with loose hair and a drop of fruit under it */
 const head = (q: Part): void => {
   q.ball(U, [0, 0, 0.1], [0.12, 0.17, 0.13], 8); q.ball(U, [0, -0.02, 0.22], [0.024, 0.045, 0.03], 5); q.ball(U, [0, 0.11, 0.09], [0.16, 0.13, 0.12], 7);
@@ -111,10 +112,10 @@ const corbel = (q: Part): void => {
 /** openwork of stone: a flower between scrolls that run out to both sides */
 const lace = (q: Part, m: Mat, w: number, h: number, back: Mat): void => { q.box(back, -w / 2, w / 2, 0, h, -0.02, 0.004, true, 0.45); for (const s of [-1, 1]) { const [e, c] = [w / 2, h / 2]; q.limb(m, [0, h * 0.12, 0.04], [s * e * 0.34, h * 0.85, 0.04], 0.035, 0.035, 4); q.limb(m, [s * e * 0.12, h * 0.86, 0.04], [s * e * 0.5, h * 0.14, 0.04], 0.035, 0.035, 4); q.arc(m, s * e * 0.62, c * 0.95, h * 0.2, h * 0.31, 0, 0.07, s > 0 ? 0.6 : Math.PI - 5.6, (s > 0 ? 0.6 : Math.PI - 5.6) + 5, 11); q.ball(m, [s * e * 0.62, c * 0.95, 0.04], [h * 0.09, h * 0.09, 0.04], 5); q.arc(m, s * e * 0.88, c * 1.2, h * 0.12, h * 0.21, 0, 0.06, s > 0 ? 2.4 : -1.9, (s > 0 ? 2.4 : -1.9) + 4.4, 9); q.limb(m, [s * e * 0.74, h * 0.14, 0.03], [s * e * 0.98, h * 0.1, 0.03], 0.03, 0.03, 4); sprig(q, m, s * e * 0.45, c, s > 0 ? 0.9 : Math.PI - 0.9, h * 0.35, h * 0.2, 0.02); } rosette(q, m, 0, h * 0.5, 0.03, h * 0.24); };
 const lozenge = (q: Part, m: Mat, w: number, h: number): void => { for (const [a, b] of [[[-w / 2, 0], [0, h / 2]], [[0, h / 2], [w / 2, 0]], [[w / 2, 0], [0, -h / 2]], [[0, -h / 2], [-w / 2, 0]]]) q.limb(m, [a[0], a[1], 0.015], [b[0], b[1], 0.015], 0.028, 0.028, 4); q.limb(m, [-w * 0.27, 0, 0.012], [w * 0.27, 0, 0.012], 0.03, 0.03, 4); };
-const HOOD: Pt[] = [[0, 0], [0.07, 0.02], [0.1, 0.1], [0.3, 0.17], [0.38, 0.2], [0.38, 0.27], [0, 0.32]];
+export const HOOD: Pt[] = [[0, 0], [0.07, 0.02], [0.1, 0.1], [0.3, 0.17], [0.38, 0.2], [0.38, 0.27], [0, 0.32]];
 /** bracket of a hood: small scroll with grooves */
 const mini = (q: Part, x: number, y: number): void => { cheek(q, U, [[0, 0], [0.09, 0.03], [0.12, 0.2], [0.26, 0.38], [0.26, 0.5], [0, 0.5]], x, 0.2); curl(q, U, x, y * 0 + 0.09, 0.09, 1, 0.08, 0.14); q.box(U, x - 0.13, x + 0.13, 0.44, 0.5, 0, 0.29, true); };
-const hung = (q: Part, m: Mat, prof: Pt[], x0: number, x1: number, y: number, z = 0): void => q.run([[x0, z], [x1, z]], prof.map(([d, h]): Pt => [d, y + h]), m);
+export const hung = (q: Part, m: Mat, prof: Pt[], x0: number, x1: number, y: number, z = 0): void => q.run([[x0, z], [x1, z]], prof.map(([d, h]): Pt => [d, y + h]), m);
 
 const F1 = 9.45, F2 = 13.22, F3 = 17.08, F4 = 20.82, H1 = 1.98, H2 = 2.05, H3 = 1.86, H4 = 1.75, MZ = 5.98, HM = 1.98, WIN = 0.98;
 const first = (q: Part): void => { cross(q, WIN, H1); steps(q, B, WIN, H1, 0.24); q.prism(B, [[-0.13, H1 + 0.02], [0.13, H1 + 0.02], [0.23, H1 + 0.52], [-0.23, H1 + 0.52]], 0, 0.13); q.detail(0.05, () => { leafage(q, B, 0, H1 + 0.16, 0.24, 5, 0.13); q.ball(B, [0, H1 + 0.2, 0.15], [0.07, 0.09, 0.04], 6); }); q.box(B, -0.27, 0.27, H1 + 0.5, H1 + 0.56, 0, 0.17, true); };
@@ -164,7 +165,7 @@ const gate25 = (q: Part): void => {
   q.curve(() => { for (let k = 0; k < 9; k++) { const a = Math.PI * (0.06 + k * 0.11), r = 0.5 + 0.06 * Math.sin((Math.PI * k) / 8); q.limb(B, [0, 8.02, 0.18], [Math.cos(a) * r, 8.02 + Math.sin(a) * r * 0.92, 0.3], 0.035, 0.09, 6); } }); q.ball(B, [0, 8.02, 0.22], [0.13, 0.1, 0.1], 7); for (const s of [-1, 1]) { curl(q, B, s * 0.5, 7.98, 0.12, s, 0.03, 0.2); sprig(q, B, s * 0.58, 8.0, s > 0 ? 0.3 : Math.PI - 0.3, 0.32, 0.14, 0.05); }
 };
 /** letters drawn out to a width */
-const wide = (q: Part, m: Mat, t: string, x: number, y: number, h: number, w: number, z: number, d: number): void => { const g = new Part(); g.text(m, t, 0, y, h, z, d); const { pos } = g; let e = 0.01; for (let i = 0; i < pos.length; i += 3) e = Math.max(e, Math.abs(pos[i])); for (let i = 0; i < pos.length; i += 3) pos[i] *= w / 2 / e; q.add(g, x, 0, 0); };
+export const wide = (q: Part, m: Mat, t: string, x: number, y: number, h: number, w: number, z: number, d: number): void => { const g = new Part(); g.text(m, t, 0, y, h, z, d); const { pos } = g; let e = 0.01; for (let i = 0; i < pos.length; i += 3) e = Math.max(e, Math.abs(pos[i])); for (let i = 0; i < pos.length; i += 3) pos[i] *= w / 2 / e; q.add(g, x, 0, 0); };
 /** shops: glass in thin bars to the left of the gate, white piers with a black board and a blue shop to the right */
 const shops25 = (q: Part): void => {
   const y = 4.98, G: Mat = 'metal#5b5f5c', cuts = [0.14, 2.6, 5.05, 7.5, 9.95, 12.4]; q.wall(FOOTING, 0, 13.25, -0.7, 5.42, [{ x: 6.27, w: 12.4, lo: -0.7, hi: y }], 0.02, 0.4); q.box(FOOTING, 0, 13.2, 5.1, 5.18, 0.02, 0.09, true);
