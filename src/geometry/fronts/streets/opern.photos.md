@@ -4,7 +4,8 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 
 | Photograph | By | Licence |
 | --- | --- | --- |
-| [Babenbergerstraße 7,9, Vienna.jpg](https://commons.wikimedia.org/wiki/File:Babenbergerstra%C3%9Fe_7,9,_Vienna.jpg) | Herzi Pinki | CC BY-SA 4.0 |
+| [Babenbergerstraße 04.JPG](https://commons.wikimedia.org/wiki/File:Babenbergerstra%C3%9Fe_04.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Babenbergerstraße 05.JPG](https://commons.wikimedia.org/wiki/File:Babenbergerstra%C3%9Fe_05.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Cafe Museum 1.JPG](https://commons.wikimedia.org/wiki/File:Cafe_Museum_1.JPG) | Mary2605 | CC BY-SA 3.0 |
 | [Cafe Museum Friedrichstrasse 2011.jpg](https://commons.wikimedia.org/wiki/File:Cafe_Museum_Friedrichstrasse_2011.jpg) | Loimo | CC BY-SA 4.0 |
 | [Cafe Museum aussen Strasse.jpg](https://commons.wikimedia.org/wiki/File:Cafe_Museum_aussen_Strasse.jpg) | Vindobohann | CC BY-SA 3.0 |

@@ -7,17 +7,16 @@ import { balcony, oriel } from './bayKit';
 import { letters, type Hole } from './herrengassePieces';
 import { bow } from './kaerntnerPieces';
 import { bowHood, plainRow, stucco } from './krugerPieces';
-import { frieze, ribbons, sprig } from './opernPieces';
+import { maiden, frieze, ribbons, sprig } from './opernPieces';
 import { arches, archway, col, corbels, field, gable, OAK, pierced, pil, railing, steps, terrace, trellis } from './ringPieces';
 import { eaves, even, house, pipe } from './viertelKit';
+import { B5, cafe5, CL3, corner5, dress3, dress5, R5, round3, rows5, S3, S5, W3, W5 } from './westPieces';
 
 /** The west end of Opernring and Burgring: no. 21 and 23, Burgring 1 and 3, Babenbergerstraße 5. After photographs of Commons, Panoramax and KartaView, see photos.md. */
 
 const BLK: Mat = 'metal#2b2b2b', WHT: Mat = 'sash#d5d6d3';
 /** rounds the upper corners of an opening in the wall, so that it ends in a flat arch */
 const soft = (q: Part, m: Mat, x: number, w: number, hi: number, r = 0.24): void => { for (const s of [-1, 1]) { const c = Array.from({ length: 5 }, (_, i): Pt2 => { const a = (i / 4) * (Math.PI / 2); return [x + s * (w / 2 - w * 0.4 * (1 - Math.sin(a))), hi - r * (1 - Math.cos(a))]; }), o: Pt2[] = [[x + s * w / 2, hi + 0.01], ...c]; q.prism(m, s > 0 ? o : [...o].reverse(), -0.17, 0.03); } };
-/** two flat strips side by side with a cap and a foot */
-const pair = (q: Part, m: Mat, x: number, y0: number, y1: number, w = 0.3, gap = 0.26, d = 0.12): void => { for (const s of [-1, 1]) { const c = x + s * (w + gap) / 2; q.box(m, c - w / 2, c + w / 2, y0, y1, 0, d); q.box(m, c - w / 2 - 0.05, c + w / 2 + 0.05, y1 - 0.12, y1, 0, d + 0.06, true); q.box(m, c - w / 2 - 0.03, c + w / 2 + 0.03, y1 - 0.42, y1 - 0.36, 0, d + 0.03); q.box(m, c - w / 2 - 0.05, c + w / 2 + 0.05, y0, y0 + 0.18, 0, d + 0.05, true); } };
 
 // ---------------------------------------------------------------- Opernring 21: grey-white, a stone bay of two storeys on consoles over the door, masks in the hoods
 
@@ -101,14 +100,14 @@ const cafe1 = (x: number, o: Partial<Hole> = {}): Hole => ({ x, w: 1.75, lo: 0.5
 export const Bu1 = house({
   key: 'bu1', house: 'context-611', photos: ['kartaview:2080328841', 'kartaview:2080331225', 'pmx:b50a3446', 'pmx:378df9f2'], top: 23.6, foot: 4.8, wall: W1, trim: S1, rough: W1, base: G1, sashes: WHT, ground: { foot: [0.4, 0.05, '#8f897c'], course: 0.5, len: 1.3, deep: 0.03, from: 0.4, to: 4.4 },
   sides: [
-    { edges: [14], L: 22.3, x: X1e, holes: X1e.map((x, i): Hole => (i === 2 ? { x, w: 1.75, lo: -1, hi: 3.75, arch: true, as: 'door', m: OAK, light: 'glass', ring: 0.12, wedge: 0.55, deep: 0.45 } : cafe1(x, i === 7 ? { as: 'glazed', lo: -1 } : {}))), draw: (q, L) => { dress1(q, L, X1e); letters(q, 'metal#c9c5b8', 'burg.ring1', 14.0, 4.35, 0.42, 0.08, 2.9, 0.05, false); awning(q, { m: 'cloth#c9c6bd', d: 1.7, drop: 0.55, valance: 0.18 }, 8.6, 21.7, 3.25, 0.12); pipe(q, 0.15, 20.4); } },
+    { edges: [14], L: 22.3, x: X1e, holes: X1e.map((x, i): Hole => (i === 2 ? { x, w: 1.75, lo: -1, hi: 3.75, arch: true, as: 'door', m: OAK, light: 'glass', ring: 0.12, wedge: 0.55, deep: 0.45 } : cafe1(x, i === 7 ? { as: 'glazed', lo: -1 } : {}))), draw: (q, L) => { dress1(q, L, X1e); letters(q, 'metal#4d4a45', 'burg.ring1', 14.0, 4.55, 0.42, 0.13, 2.9, 0.05, false); awning(q, { m: 'cloth#c9c6bd', d: 1.7, drop: 0.55, valance: 0.18 }, 8.6, 21.7, 3.25, 0.12); pipe(q, 0.15, 20.4); } },
     { edges: [15], L: 0.87, x: [], holes: [], draw: (q, L) => { const S = S1; for (const [y0, y1] of [[5.75, 8.45], [9.95, 12.6]]) { q.box(S, 0.18, L - 0.18, y0, y1, 0, 0.09); q.box(S, 0.12, L - 0.12, y1 - 0.14, y1, 0, 0.15, true); } corbels(q, S, 0, L, 20.6, 21.15, 0.55, 0.5, 0.18); q.box(S, -0.1, L + 0.1, 21.95, 23.3, 0.0, 0.5, true); q.flat(W1, 0, L, 21.9, 23.6, 0.03); } },
     { edges: [16], L: 21.27, x: X1, holes: [cafe1(X1[0], { as: 'glazed', lo: -1 }), cafe1(X1[1]), cafe1(X1[2]), cafe1(X1[3], { w: 2.1, hi: 4.0, wedge: 0, m: 'sash#4a4b48' }), { x: 14.95, w: 4.2, lo: -1, hi: 3.55, as: 'none', open: true, ring: 0 }, cafe1(X1[6] - 0.1, { w: 1.8, hi: 3.9, kind: 'bar' })],
       bays: [{ x: 14.95, w: 4.2, hi: 3.55, lo: 0.75, kind: 'books', n: 3, doors: [1], m: 'sash#41231f' }], draw: (q, L) => {
         dress1(q, L, X1); q.box('#d3d1ca', X1[3] - 1.35, X1[3] + 1.42, 3.0, 4.75, 0, 0.0); q.box('#43241f', 12.65, 17.25, 3.5, 4.75, 0, 0.28, true); q.box('#1f1c1b', 12.8, 17.1, 3.62, 4.62, 0.28, 0.32, true); letters(q, 'metal#b89a55', 'ANTIQUARIAT', 14.95, 4.28, 0.42, 0.33, 3.7, 0.015, true); letters(q, 'metal#b89a55', 'BURGVERLAG SEIT 1920', 14.95, 3.82, 0.2, 0.33, 3.2, 0.01, true); for (const x of [12.72, 17.18]) q.box('#43241f', x - 0.13, x + 0.13, -0.6, 3.5, 0, 0.16, true);
         // iron balcony over four axes, its green gone pale
         const [a, b] = [X1[2] - 1.15, X1[5] + 1.15]; { const c = X1[6] - 0.1, m: Mat = '#d3d1ca'; q.wall(m, 17.32, L, 0.4, 4.6, [{ x: c, w: 1.82, lo: -1, hi: 3.91, arch: true }], 0.07, 0.1); q.detail(0.08, () => { for (let k = 0; k < 9; k++) { const w = (k + 0.5) / 9 * Math.PI, u: Pt2[] = [[-0.13, 0.95], [0.13, 0.95], [0.19, 1.42], [-0.19, 1.42]].map(([t, d]): Pt2 => [c + Math.cos(w) * d + Math.sin(w) * t, 3.0 + Math.sin(w) * d - Math.cos(w) * t]); q.prism(m, u, 0.07, 0.1); } }); q.arc('#d9d6cc', c, 2.75, 0, 0.62, 0.07, 0.13, 0, Math.PI * 2, 22); q.arc('#c0562f', c, 2.75, 0.3, 0.56, 0.13, 0.135, 0.3, 2.7, 10); q.arc('#2b3a55', c, 2.75, 0.3, 0.56, 0.13, 0.135, 3.4, 5.9, 10); q.arc('#e0b23e', c, 2.75, 0, 0.26, 0.13, 0.14, 0, Math.PI * 2, 12); } q.box(S1, a, b, 9.28, 9.5, 0, 0.95, true); for (const x of [a + 0.3, ...X1.slice(2, 5).map((v) => v + 1.5), b - 0.3]) bracket(q, S1, x, 8.75, 9.28, 0, 0.7, 0.2); for (const [p0, p1] of [[[a + 0.05, 0], [a + 0.05, 0.88]], [[a + 0.05, 0.88], [b - 0.05, 0.88]], [[b - 0.05, 0.88], [b - 0.05, 0]]] as Array<[Pt2, Pt2]>) q.on(p0, p1, (p, l) => trellis(p, 0, l, 9.5, 0.95, 0, LIN));
-        const RED: Mat = '#9c2a30'; q.box('#a9a59b', 1.2, 10.2, 4.98, 5.04, 0.12, 0.2); q.box('#a9a59b', 11.3, 19.0, 4.98, 5.04, 0.12, 0.2); letters(q, RED, 'CHRISTIAN MUCHA VERLAG', 5.4, 5.3, 0.46, 0.2, 7.6, 0.08, false); letters(q, RED, 'MG MEDIENGRUPPE', 15.2, 5.3, 0.46, 0.2, 6.0, 0.08, false); letters(q, 'metal#c9c5b8', 'burg.ring1', 5.9, 4.35, 0.42, 0.08, 2.9, 0.05, false);
+        const RED: Mat = '#9c2a30'; q.box('#a9a59b', 1.2, 10.2, 4.98, 5.04, 0.12, 0.2); q.box('#a9a59b', 11.3, 19.0, 4.98, 5.04, 0.12, 0.2); letters(q, RED, 'CHRISTIAN MUCHA VERLAG', 5.4, 5.3, 0.46, 0.2, 7.6, 0.08, false); letters(q, RED, 'MG MEDIENGRUPPE', 15.2, 5.3, 0.46, 0.2, 6.0, 0.08, false); letters(q, 'metal#4d4a45', 'burg.ring1', 5.9, 4.55, 0.42, 0.13, 2.9, 0.05, false);
         q.box('metal#55534f', 0.4, 9.0, 3.02, 3.12, 0.02, 0.9, true); for (const x of [2.95, 6.0]) { q.box('#2f2e2d', x - 0.28, x + 0.28, 1.2, 2.3, 0, 0.08, true); q.box('#cfcabb', x - 0.22, x + 0.22, 1.28, 2.22, 0.08, 0.085); } pipe(q, L - 0.15, 20.4);
       } },
   ],
@@ -118,21 +117,7 @@ export const Bu1 = house({
 
 // ---------------------------------------------------------------- Burgring 3 and Babenbergerstraße 1: green plaster, cream strips, round windows at the ends and on the cut corner
 
-const W3: Mat = '#969f8d', S3: Mat = '#d0cbbb', CL3: Mat = '#c8c4b6', X3 = [2.2, 5.95, 9.2, 12.4, 15.65, 19.38], X3c = [1.72], X3b = [2.5, 7.0, 10.5, 14.0, 17.5, 21.0, 25.6];
-/** `ends`: axes between paired strips, `a`, `b`: the reach of each */
-const dress3 = (q: Part, L: number, xs: number[], ends: Array<[number, number, number]>): void => {
-  const S = S3, R: Array<[number, number, number, number]> = [[5.3, 9.0, 6.15, 8.5], [9.85, 13.4, 10.55, 12.85], [14.05, 17.45, 14.8, 16.85], [18.05, 20.95, 18.65, 20.5]];
-  for (const [x, a, b] of ends) for (const [y0, y1, lo, hi] of R) {
-    for (const s of [-1, 1]) { pair(q, S, x + s * 1.28 + (s < 0 ? Math.min(0, a - (x - 1.75)) * 0 : 0), y0 + 0.1, y1); if (s < 0 ? x - a > 2.4 : b - x > 2.4) pair(q, S, s < 0 ? a + 0.5 : b - 0.5, y0 + 0.1, y1); } q.arc(S, x, hi - 0.575, 0.575, 0.73, 0, 0.09, 0, Math.PI, 12); for (const s of [-1, 1]) q.box(S, x + s * 0.65 - 0.075, x + s * 0.65 + 0.075, lo, hi - 0.575, 0, 0.09); q.box(S, x - 0.09, x + 0.09, hi - 0.08, hi + 0.26, 0, 0.16, true); if (y0 > 6) railing(q, S, x - 0.62, x + 0.62, y0, 0.18, lo - y0 - 0.1); q.box(S, a, b, y1, y1 + 0.16, 0, 0.18, true); q.box(S, a, b, y1 + 0.16, y1 + 0.4, 0, 0.1); q.box(S, a, b, y1 + 0.4, y1 + 0.54, 0, 0.22, true);
-  }
-  for (const x of xs.filter((v) => !ends.some(([e]) => e === v))) {
-    for (const s of [-1, 1]) { for (const [lo, hi] of [[6.15, 8.45], [10.55, 12.75]]) q.box(S, x + s * 0.74 - 0.1, x + s * 0.74 + 0.1, lo, hi + 0.1, 0, 0.09); bracket(q, S, x + s * 0.92, 8.35, 9.05, 0, 0.26, 0.16); bracket(q, S, x + s * 0.92, 12.65, 13.3, 0, 0.28, 0.16); }
-    q.box(S, x - 0.84, x + 0.84, 8.55, 9.05, 0, 0.05); q.detail(0.1, () => { stucco(q, S, x, 8.8, 0.85); stucco(q, S, x, 13.06, 0.85); }); q.box(S, x - 0.84, x + 0.84, 12.85, 13.3, 0, 0.05); gable(q, S, W3, x, 13.3, 1.18, 0.36, 0.36); q.box(S, x - 1.1, x + 1.1, 9.05, 9.25, 0, 0.32, true);
-    ribbons(q, S, x - 0.8, x + 0.8, 9.9, 10.4, 0.03, 0.4); q.box(S, x - 0.8, x + 0.8, 5.35, 6.0, 0, 0.05); q.box(S, x - 0.82, x + 0.82, 14.15, 14.6, 0, 0.05); q.box(S, x - 0.9, x + 0.9, 17.05, 17.18, 0, 0.18, true); q.box(S, x - 0.82, x + 0.82, 18.12, 18.48, 0, 0.05); q.box(S, x - 0.84, x + 0.84, 20.7, 20.82, 0, 0.14, true);
-  }
-  corbels(q, S, 0.05, L - 0.05, 21.9, 22.55, 0.6, 0.5, 0.2); frieze(q, S, 0.1, L - 0.1, 21.68, 0.24, 0.02); q.flat(CL3, 0, L, 23.2, 25.0, 0.03); const n = Math.max(1, Math.round(L / 3.4)), u = L / n; for (let k = 0; k <= n; k++) q.box(CL3, Math.max(0, k * u - 0.32), Math.min(L, k * u + 0.32), 23.2, 24.75, 0.15, 0.55, true); q.box(CL3, 0, L, 23.2, 23.5, 0.17, 0.5); q.box(CL3, 0, L, 24.5, 24.75, 0.17, 0.53, true); for (let k = 0; k < n; k++) q.balustrade(CL3, k * u + 0.34, (k + 1) * u - 0.34, 23.5, 1.0, 0.34, 0.25, 0.18);
-};
-const round3 = (l: number[]): Record<string, object> => Object.fromEntries([1, 2, 3, 4].map((r) => [r, { bays: Object.fromEntries(l.map((i) => [i, { arch: true, frame: 0, head: 'none', sash: [2, 2], w: 1.15 }])) }]));
+const X3 = [2.2, 5.95, 9.2, 12.4, 15.65, 19.38], X3c = [1.72], X3b = [2.5, 7.0, 10.5, 14.0, 17.5, 21.0, 25.6];
 export const Bu3 = house({
   key: 'bu3', house: 'context-541', photos: ['kartaview:2080330825', 'kartaview:2080331225', 'pmx:a3bca577', 'pmx:b50a3446'], top: 25.0, foot: 5.0, wall: W3, trim: S3, rough: W3, base: CL3, sashes: WHT, ground: { foot: [0.45, 0.05, '#97927f'], course: 0.5, len: 60, deep: 0.015, from: 0.45, to: 4.2 },
   sides: [
@@ -151,25 +136,22 @@ export const Bu3 = house({
 
 // ---------------------------------------------------------------- Babenbergerstraße 5: rose plaster and cream stone, heavy consoles in pairs with small windows between them under the eaves
 
-const W5: Mat = '#c8bab0', S5: Mat = '#d3cdc1', R5: Mat = '#cfc9be', B5: Mat = 'sash#4d3833';
-const dress5 = (q: Part, L: number, xs: number[], y: number, high = false): void => {
-  const S = S5; for (const x of xs) for (const [k, [lo, hi]] of [[6.0, 8.3], [10.35, 12.6], [14.6, 16.7], [18.7, 20.5]].entries()) { for (const s of [-1, 1]) { q.box(S, x + s * 0.78 - 0.13, x + s * 0.78 + 0.13, lo - 0.1, hi + 0.12, 0, 0.09); q.box(S, x + s * 0.78 - 0.16, x + s * 0.78 + 0.16, hi + 0.12, hi + 0.22, 0, 0.14, true); bracket(q, S, x + s * 0.78, hi + 0.22, hi + 0.62, 0, 0.24, 0.17); } q.box(S, x - 0.62, x + 0.62, hi + 0.22, hi + 0.58, 0, 0.04); if (k < 2) q.detail(0.1, () => sprig(q, S, x, hi + 0.4, 0.8, 0.26, 0.04)); q.box(S, x - 1.02, x + 1.02, hi + 0.62, hi + 0.74, 0, 0.28, true); q.box(S, x - 1.08, x + 1.08, hi + 0.74, hi + 0.86, 0, 0.36, true); q.box(S, x - 0.95, x + 0.95, lo - 0.24, lo - 0.1, 0, 0.16, true); q.box(S, x - 0.66, x + 0.66, lo - 0.66, lo - 0.34, 0, 0.04); }
-  if (high) for (const x of xs) { for (const s of [-1, 1]) q.box(S, x + s * 0.8 - 0.1, x + s * 0.8 + 0.1, 22.2, 24.5, 0, 0.08); }
-  // frieze: leaf consoles two by two over the piers, small square windows over the axes
-  const mid = [0.3, ...xs.slice(1).map((x, i) => (x + xs[i]) / 2), L - 0.3]; for (const [i, x] of mid.entries()) for (const s of i === 0 ? [0, 1] : i === mid.length - 1 ? [0, -1] : [-0.5, 0.5]) { const c = x + s * 0.56; bracket(q, S, c, y + 0.75, y + 2.2, 0, 0.72, 0.3); q.detail(0.1, () => { for (let k = 0; k < 4; k++) q.ball(S, [c, y + 0.72 - k * 0.12, 0.07], [0.13 - k * 0.025, 0.08, 0.06], 5); }); } for (const x of xs) { q.box(S, x - 0.42, x + 0.42, y + 0.95, y + 1.65, 0, 0.06); q.box('#2f3436', x - 0.3, x + 0.3, y + 1.06, y + 1.54, 0.06, 0.065); } q.detail(0.1, () => { for (let v = 0.15; v < L - 0.1; v += 0.4) q.box(S, v, v + 0.2, y + 2.2, y + 2.4, 0, 0.8, true); });
-};
-const cafe5 = (x: number, o: Partial<Hole> = {}): Hole => ({ x, w: 1.5, lo: 0.5, hi: 3.85, arch: true, as: 'shop', kind: 'restaurant', m: 'sash#4d3833', ring: 0.14, wedge: 0.5, cols: 2, ...o });
-const rows5 = (extra: Array<[number, number, number, number]>, top: number) => plainRow([[5.0, 9.4, 6.0, 8.3], [9.4, 13.7, 10.35, 12.6], [13.7, 17.8, 14.6, 16.7], [17.8, extra.length ? 21.8 : top, 18.7, 20.5], ...extra], { w: 1.2, frame: 0.08, sash: [2, 2], sill: false });
-const corner5 = (q: Part, L: number): void => { const S = S5; if (L > 0.8) for (const [a, b] of [[5.4, 9.1], [9.8, 13.4], [14.1, 17.5], [18.2, 21.7]]) pil(q, S, L / 2, 0.5, a, b, 0.12, { flutes: false }); bracket(q, S, L / 2, 22.95, 24.4, 0, 0.72, 0.28); eaves(q, L, 25.2, 0.9, 0.4, -0.9, 'metal#7d9088'); };
-const X5a = [1.45, 4.25, 7.05, 9.85], X5b = even(1.45, 12.3, 5);
+const X5m = [1.75, 4.42, 5.65, 6.88, 9.55], X5t = even(1.75, 9.55, 4), X5a = [1.45, 4.25, 7.05, 9.85], X5b = even(1.45, 12.3, 5);
 export const Ba5a = house({
-  key: 'ba5a', house: 'context-1386', photos: ['commons:Wien 01 Babenbergerstraße a.jpg', 'commons:Babenbergerstraße 7,9, Vienna.jpg'], top: 28.0, foot: 5.0, wall: W5, trim: S5, rough: R5, base: R5, sashes: B5, ground: { foot: [0.5, 0.06, '#9d968a'], course: 0.5, len: 1.4, deep: 0.035, from: 0.5, to: 4.6 },
-  sides: [{ edges: [2, 3], L: 11.29, x: X5a, holes: [cafe5(X5a[0]), { x: X5a[1], w: 1.7, lo: -1, hi: 3.95, arch: true, as: 'door', m: OAK, light: 'glass', ring: 0.16, wedge: 0.5, deep: 0.5 }, cafe5(X5a[2], { as: 'glazed', lo: -1 }), cafe5(X5a[3])], draw: (q, L) => { dress5(q, L, X5a, 25.0, true); for (const s of [0.36, L - 0.36]) for (const [a, b] of [[5.4, 9.1], [9.8, 13.4], [14.1, 17.5], [18.2, 21.5]]) pil(q, S5, s, 0.55, a, b, 0.14, { flutes: false }); terrace(q, S5, X5a[1] - 1.2, X5a[2] + 1.2, 9.5, 0.95, [X5a[1] - 0.95, X5a[1] + 1.4, X5a[2] + 0.95], { drop: 0.85, w: 0.36, rail: 'stone', h: 0.86 }); eaves(q, L, 28.0, 0.9, 0.4, -0.9, 'metal#6b7174'); } }],
-  rows: rows5([[21.8, 28.0, 22.4, 24.2]], 28.0),
+  key: 'ba5a', house: 'context-1386', photos: ['commons:Babenbergerstraße 05.JPG', 'commons:Babenbergerstraße 04.JPG', 'commons:Wien 01 Babenbergerstraße a.jpg'], top: 28.0, foot: 5.0, wall: W5, trim: S5, rough: R5, base: R5, sashes: B5, ground: { foot: [0.5, 0.06, '#9d968a'], course: 0.5, len: 1.4, deep: 0.035, from: 0.5, to: 4.6 },
+  sides: [{ edges: [2, 3], L: 11.29, x: X5m, rows: Object.fromEntries([1, 2, 3].map((r) => [r, { bays: { 1: { w: 0.86 }, 3: { w: 0.86 } } }])), holes: [cafe5(X5a[0]), { x: X5a[1], w: 1.7, lo: -1, hi: 3.95, arch: true, as: 'door', m: OAK, light: 'glass', ring: 0.16, wedge: 0.5, deep: 0.5 }, cafe5(X5a[2], { as: 'glazed', lo: -1 }), cafe5(X5a[3])], draw: (q, L) => {
+    const S = S5, x = X5m[2]; dress5(q, L, [X5m[0], X5m[4]], 25.0, false, X5t); for (const s of [0.36, L - 0.36]) for (const [a, b] of [[5.4, 9.1], [9.8, 13.4], [14.1, 17.5], [18.2, 21.5]]) pil(q, S, s, 0.55, a, b, 0.14, { flutes: false });
+    // group of three windows: strips with scrolls in the first and third floor, in the second two maidens carry a shelf on small corbels
+    for (const [lo, hi] of [[6.0, 8.3], [14.6, 16.7]]) { for (const v of [-1.82, -0.66, 0.66, 1.82]) { q.box(S, x + v - 0.12, x + v + 0.12, lo - 0.1, hi + 0.12, 0, 0.1); q.box(S, x + v - 0.15, x + v + 0.15, hi + 0.12, hi + 0.22, 0, 0.15, true); bracket(q, S, x + v, hi + 0.22, hi + 0.62, 0, 0.26, 0.17); } q.box(S, x - 2.0, x + 2.0, hi + 0.24, hi + 0.56, 0, 0.05); q.box(S, x - 2.12, x + 2.12, hi + 0.62, hi + 0.74, 0, 0.3, true); q.box(S, x - 2.18, x + 2.18, hi + 0.74, hi + 0.86, 0, 0.38, true); q.box(S, x - 2.05, x + 2.05, lo - 0.24, lo - 0.1, 0, 0.17, true); }
+    for (const s of [-1, 1]) { pil(q, S, x + s * 1.86, 0.34, 10.2, 12.75, 0.42, { leafy: true }); q.box(S, x + s * 0.68 - 0.27, x + s * 0.68 + 0.27, 9.6, 10.28, 0, 0.62, true); maiden(q, S, x + s * 0.68, 10.28, 0.34, 2.36, s as 1 | -1); q.box(S, x + s * 0.68 - 0.2, x + s * 0.68 + 0.2, 12.62, 12.78, 0.1, 0.56, true); } q.box(S, x - 2.08, x + 2.08, 12.78, 12.94, 0, 0.6, true); corbels(q, S, x - 2.05, x + 2.05, 12.94, 13.24, 0.62, 0.32, 0.16); q.box(S, x - 2.2, x + 2.2, 13.24, 13.42, 0, 0.8, true);
+    for (const v of X5t) for (const s of [-1, 1]) q.box(S, v + s * 0.98 - 0.32, v + s * 0.98 + 0.32, 22.35, 24.25, 0, 0.03); for (const v of X5t) for (const s of [-1, 1]) q.box(S, v + s * 0.63 - 0.05, v + s * 0.63 + 0.05, 22.3, 24.3, 0, 0.07);
+    q.box(S, x - 2.05, x + 2.05, 9.5, 9.6, 0, 0.66, true); eaves(q, L, 28.0, 0.9, 0.4, -0.9, 'metal#6b7174');
+  } }],
+  rows: rows5([[21.8, 28.0, 22.4, 24.2]], 28.0).map((r, i) => (i === 4 ? { ...r, at: X5t.map((v) => v / 11.29) } : r)),
   members: [{ is: 'cornice', y: [4.85, 5.2], d: 0.24, under: 'none' }, { is: 'belt', y: [9.3, 9.55], d: 0.2 }, { is: 'belt', y: [13.62, 13.85], d: 0.18 }, { is: 'belt', y: [17.7, 17.92], d: 0.18 }, { is: 'belt', y: [21.7, 22.0], d: 0.24 }, { is: 'belt', y: [24.9, 25.1], d: 0.16 }, { is: 'cornice', y: [27.4, 28.0], d: 1.0, under: 'none' }],
 });
 export const Ba5b = house({
-  key: 'ba5b', house: 'context-1388', photos: ['commons:Wien 01 Babenbergerstraße a.jpg', 'commons:Babenbergerstraße 7,9, Vienna.jpg'], top: 25.2, foot: 5.0, wall: W5, trim: S5, rough: R5, base: R5, sashes: B5, ground: { foot: [0.5, 0.06, '#9d968a'], course: 0.5, len: 1.4, deep: 0.035, from: 0.5, to: 4.6 },
+  key: 'ba5b', house: 'context-1388', photos: ['commons:Babenbergerstraße 05.JPG', 'commons:Babenbergerstraße 04.JPG', 'commons:Wien 01 Babenbergerstraße a.jpg'], top: 25.2, foot: 5.0, wall: W5, trim: S5, rough: R5, base: R5, sashes: B5, ground: { foot: [0.5, 0.06, '#9d968a'], course: 0.5, len: 1.4, deep: 0.035, from: 0.5, to: 4.6 },
   sides: [
     { edges: [4], L: 14.54, x: X5b, holes: [cafe5(X5b[0]), cafe5(X5b[1]), cafe5(X5b[2], { as: 'glazed', lo: -1 }), cafe5(X5b[3]), cafe5(X5b[4])], draw: (q, L) => { dress5(q, L, X5b, 22.2); for (const [a, b] of [[5.4, 9.1], [9.8, 13.4], [14.1, 17.5], [18.2, 21.7]]) pil(q, S5, L - 0.4, 0.55, a, b, 0.14, { flutes: false }); eaves(q, L, 25.2, 0.9, 0.4, -0.9, 'metal#7d9088'); pipe(q, 0.16, 24.0); } },
     { edges: [5], L: 0.54, x: [], holes: [], draw: (q, L) => corner5(q, L) },
