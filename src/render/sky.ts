@@ -100,9 +100,9 @@ const BLUE = new THREE.Color(0.602, 0.67, 0.782);
 const DAYLIGHT: Array<{ at: number; unit: number; sun: THREE.Color; zenith: THREE.Color; horizon: THREE.Color }> = (
   [
     [8, 6, 0.3, '#ffc78c', [0.075, 0.18, 0.36], [0.66, 0.5, 0.36]],
-    [17, 11.5, 0.5, '#ffe3bf', [0.055, 0.155, 0.36], [0.45, 0.46, 0.5]],
-    [30, 14.2, 0.65, '#fff1dc', [0.052, 0.16, 0.38], [0.34, 0.43, 0.56]],
-    [45, 15.4, 0.65, '#fff5e2', [0.055, 0.17, 0.4], [0.33, 0.43, 0.58]],
+    [17, 11.5, 0.65, '#ffe3bf', [0.055, 0.155, 0.36], [0.45, 0.46, 0.5]],
+    [30, 14.2, 0.85, '#fff1dc', [0.052, 0.16, 0.38], [0.34, 0.43, 0.56]],
+    [45, 15.4, 0.85, '#fff5e2', [0.055, 0.17, 0.4], [0.33, 0.43, 0.58]],
   ] as Array<[number, number, number, string, [number, number, number], [number, number, number]]>
 ).map(([at, unit, white, sun, zenith, horizon]) => {
   const light = new THREE.Color(sun), cast = [light.r, light.g, light.b].map((v) => v ** -white);

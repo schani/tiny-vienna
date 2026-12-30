@@ -107,6 +107,8 @@ vec4 gTurf( vec2 p ) {
 `;
 
 export const PARS = /* glsl */ `
+// how much of the paint's colour light keeps that a street throws back
+#define G_TINT 0.35
 uniform highp sampler3D gSky, gSkyBounce, gSunBounceA, gSunBounceB, gLamps, gLampDir;
 uniform sampler2D gGround;
 #ifndef G_PAVED
@@ -164,11 +166,13 @@ vec3 gIndirect( vec3 w, vec3 n, vec4 sky, vec3 skyColor, vec3 groundColor ) {
   vec3 c = gCell( w + n * 2.6 );
   vec3 warm = gSunMix < 1.0 ? gBounced( gSunBounceA, c, n ) : vec3( 0.0 );
   if ( gSunMix > 0.0 ) warm = mix( warm, gBounced( gSunBounceB, c, n ), gSunMix );
-  // the colours of the houses are those of their paint; panes, dirt and stone in between are greyer
-  warm = mix( vec3( dot( warm, vec3( 0.3, 0.6, 0.1 ) ) ), warm, 0.75 );
+  // the grid knows the paint of the houses; a third of a front is panes, and dirt and stone in between are greyer
+  vec3 cool = gBounced( gSkyBounce, c, n );
+  warm = mix( vec3( dot( warm, vec3( 0.3, 0.6, 0.1 ) ) ), warm, G_TINT );
+  cool = mix( vec3( dot( cool, vec3( 0.3, 0.6, 0.1 ) ) ), cool, G_TINT );
   // 1 where the sky is seen down to the horizon, 0 where only the zenith is
   float wide = clamp( 2.0 - 2.0 * sky.y / max( sky.w, 0.02 ), 0.0, 1.0 );
-  vec3 e = skyColor * seen * mix( gDome.y, 1.0, wide ) * mix( gDome.x, 1.0, clamp( n.y, 0.0, 1.0 ) ) + gBounced( gSkyBounce, c, n ) * skyColor + warm * ${SUN_MOST.toFixed(2)} * gSunLight;
+  vec3 e = skyColor * seen * mix( gDome.y, 1.0, wide ) * mix( gDome.x, 1.0, clamp( n.y, 0.0, 1.0 ) ) + cool * skyColor + warm * ${SUN_MOST.toFixed(2)} * gSunLight;
   if ( gLampOn > 0.0 ) {
     c = gCell( w + n * 0.9 );
     vec3 l = texture( gLamps, c ).rgb;

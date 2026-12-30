@@ -1,0 +1,56 @@
+# Photographs the fronts of Biberstraße, Dominikanerbastei, Wiesingerstraße, Falkestraße, Rosenbursenstraße and the streets round them were read off
+
+Nothing of these pictures is in the app: they were looked at to count axes and storeys and to judge heights, members and colours. `commons:` in the data is Wikimedia Commons.
+
+| Photograph | By | Licence |
+| --- | --- | --- |
+| [Barbaragasse 04.JPG](https://commons.wikimedia.org/wiki/File:Barbaragasse_04.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 02.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_02.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 03.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_03.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 04.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_04.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 05.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_05.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 06.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_06.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 07.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_07.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 10.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_10.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 11.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_11.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 12.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_12.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 13.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_13.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 14.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_14.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 15.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_15.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 29.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_29.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 30.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_30.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 31.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_31.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 32.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_32.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 8 - Falkestraße 5, 2020-09-12.jpg](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_8_-_Falkestra%C3%9Fe_5,_2020-09-12.jpg) | Shai68 | CC BY-SA 4.0 |
+| [Dominikanerbastei 02.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_02.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Dominikanerbastei 02a.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_02a.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Dominikanerbastei 03.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_03.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Dominikanerbastei 06.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_06.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Dominikanerbastei 07.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_07.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Dominikanerbastei 08.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_08.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Dominikanerbastei 09.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_09.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Dominikanerbastei 10.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_10.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Dominikanerbastei 10.jpg](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_10.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
+| [Dominikanerbastei 11.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_11.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Dominikanerbastei 13.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_13.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Dominikanerbastei 15.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_15.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Dominikanerbastei 17.jpg](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_17.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
+| [Dominikanerbastei5.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei5.JPG) | Clemens Mosch | CC BY-SA 4.0 |
+| [Dr.-Karl-Lueger-Platz 18.JPG](https://commons.wikimedia.org/wiki/File:Dr.-Karl-Lueger-Platz_18.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Dr.-Karl-Lueger-Platz 19.JPG](https://commons.wikimedia.org/wiki/File:Dr.-Karl-Lueger-Platz_19.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Falkestraße 03.JPG](https://commons.wikimedia.org/wiki/File:Falkestra%C3%9Fe_03.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Falkestraße 04.JPG](https://commons.wikimedia.org/wiki/File:Falkestra%C3%9Fe_04.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Franz-Josefs-Kai 5, Wien.jpg](https://commons.wikimedia.org/wiki/File:Franz-Josefs-Kai_5,_Wien.jpg) | Thomas Ledl | CC BY 4.0 |
+| [Georg-Coch-Platz 15.JPG](https://commons.wikimedia.org/wiki/File:Georg-Coch-Platz_15.JPG) | Buchhändler | CC BY-SA 4.0 |
+| [Georg-Coch-Platz 16.JPG](https://commons.wikimedia.org/wiki/File:Georg-Coch-Platz_16.JPG) | Buchhändler | CC BY-SA 4.0 |
+| [Georg-Coch-Platz 17.JPG](https://commons.wikimedia.org/wiki/File:Georg-Coch-Platz_17.JPG) | Buchhändler | CC BY-SA 4.0 |
+| [Georg-Coch-Platz 18.JPG](https://commons.wikimedia.org/wiki/File:Georg-Coch-Platz_18.JPG) | Buchhändler | CC BY-SA 4.0 |
+| [Predigergasse5.JPG](https://commons.wikimedia.org/wiki/File:Predigergasse5.JPG) | Clemens Mosch | CC BY-SA 4.0 |
+| [Wien - Rosenbursenstraße Biberstraße.jpg](https://commons.wikimedia.org/wiki/File:Wien_-_Rosenbursenstra%C3%9Fe_Biberstra%C3%9Fe.jpg) | Fred Romero from Paris, France | CC BY 2.0 |
+| [Wien 01 Barbaragasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Barbaragasse_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Dominikanerbastei a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Dominikanerbastei_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Dr.-Karl-Lueger-Platz a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Dr.-Karl-Lueger-Platz_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Predigergasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Predigergasse_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Rosenbursenstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Rosenbursenstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Wiesingerstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Wiesingerstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
+| [Wiesingerstraße 9, Vienna.jpg](https://commons.wikimedia.org/wiki/File:Wiesingerstra%C3%9Fe_9,_Vienna.jpg) | Thomas Ledl | CC BY-SA 4.0 |

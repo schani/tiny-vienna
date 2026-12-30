@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CameraState, IsometricCameraController } from '../camera';
 import { coarseness, type Shaper } from './shapes';
 import { MIDDLE, OUTLINE } from '../outline';
-import { createDetail, createGrove, FAR_ZOOM, type Area, type DetailView } from './detail';
+import { createDetail, createGrove, distant, FAR_ZOOM, type Area, type DetailView } from './detail';
 import type { Cutaway } from '../geometry/cutaway';
 import { blank, Layer, newWarp, ranging, type Rect, setLayer, shifted, underlay, warpTo } from './layer';
 import { heaven } from './heaven';
@@ -1019,7 +1019,16 @@ export class Stage {
         return through(x, z, r) && !(top !== undefined && behind?.hides(x - r, z - r, x + r, z + r, top));
       };
       const glows = (m: THREE.Mesh) => [m.material].flat().some((q) => (q as THREE.MeshStandardMaterial).emissive?.getHex() || (q as THREE.Material).blending !== THREE.NormalBlending || !(q as THREE.MeshStandardMaterial).isMeshStandardMaterial);
-      const few = (list: THREE.Mesh[]) => list.flatMap((m) => ((m as THREE.InstancedMesh).isInstancedMesh ? (handful(m as THREE.InstancedMesh, worth(glows(m))) ?? []) : [m]));
+      const some = (m: THREE.InstancedMesh): THREE.Mesh[] => {
+        const wanted = worth(glows(m)), d = distant(m);
+        if (d) {
+          const beyond = (x: number, z: number, r: number) => Math.hypot(x - spot.x, z - spot.z) - r > d.from;
+          const far = handful(d.mesh, (x, z, r, top) => beyond(x, z, r) && wanted(x, z, r, top));
+          if (far !== d.mesh) return [handful(m, (x, z, r, top) => !beyond(x, z, r) && wanted(x, z, r, top)), far].filter((q) => !!q);
+        }
+        return [handful(m, wanted)].filter((q) => !!q);
+      };
+      const few = (list: THREE.Mesh[]) => list.flatMap((m) => ((m as THREE.InstancedMesh).isInstancedMesh ? some(m as THREE.InstancedMesh) : [m]));
       me.small = few(seen.filter((m) => (m as THREE.InstancedMesh).isInstancedMesh && !isClear(m)));
       me.near = masses(seen).filter((m) => (away.set(m, reach(m)), away.get(m)! - ball.radius < NEAR + 6));
       me.clear = few(seen.filter((m) => isClear(m) && ((m as THREE.InstancedMesh).isInstancedMesh || me.near.includes(m))));

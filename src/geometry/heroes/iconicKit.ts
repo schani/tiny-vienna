@@ -1172,7 +1172,7 @@ const FINE = [0.065, 0.11, 0.17];
  * Meshes of a part, one per surface, tied to a building for the cutaway; without an id main.ts finds the building by position.
  * `dress`: another material for a kind of surface. `beds`: where the shrubs go, and the number of their building, if the caller plants them.
  */
-export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string, usual: () => THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => usual(), beds?: { greens: Greens; index: number }): THREE.Mesh[] {
+export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string, usual: () => THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => usual(), beds?: { greens: Greens; index: number; paint?: (hex: string) => string }): THREE.Mesh[] {
   const index = data.buildings.findIndex((b) => b.id === id);
   const rgb = new Map<string, number[]>();
   interface Lot { kind: string; fine: number; pos: Growing; nor: Growing; col: Growing; uv: Growing; room: Growing; shop: Growing }
@@ -1192,10 +1192,10 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
     if (!lot) lots.set(key, (lot = { kind, fine, pos: new Growing(Float32Array), nor: new Growing(Int8Array), col: new Growing(Float32Array), uv: new Growing(Float32Array), room: new Growing(Float32Array), shop: new Growing(Float32Array) }));
     const seen = p.rooms[i];
     // a room behind the glass brings its own colours; the tint of the glass only leans on them
-    const tinted = seen && kind !== 'stain' && kind !== 'shop', shade = `${tinted ? '*' : ''}${hex}`;
+    const tinted = seen && kind !== 'stain' && kind !== 'shop', paint = kind ? undefined : beds?.paint, shade = `${tinted ? '*' : paint ? '+' : ''}${hex}`;
     let tone = rgb.get(shade);
     if (!tone) {
-      const q = new THREE.Color(hex);
+      const q = new THREE.Color(paint ? paint(hex) : hex);
       if (tinted) q.multiplyScalar(0.62 / Math.max(q.r, q.g, q.b, 0.02)).lerp(new THREE.Color(1, 1, 1), 0.55);
       rgb.set(shade, (tone = q.toArray()));
     }

@@ -104,6 +104,8 @@ export function buildLivingCity(
     traffic = await buildTraffic(T, grid);
     await breath();
     for (const { x, z, r } of Object.values(SCENE_SPOTS).flat()) grid.stampCircle(x, z, r, BLOCK);
+    // nobody walks through the awnings over the sunken way of Griechengasse 3
+    grid.stampLine([[473.3, -585.9], [497.1, -572.1]], 2.2, BLOCK);
     traffic.fence(grid);
     await breath();
     crowd = await buildCrowd(T, grid, 9000, (out) => {

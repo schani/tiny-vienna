@@ -60,9 +60,28 @@ import * as castelletto from './castelletto';
 import * as griechengasse from './griechengasse';
 import * as griechenkirche from './griechenkirche';
 import * as rabensteigCrow from './rabensteigCrow';
+import * as rabensteigThree from './rabensteigThree';
+import * as judengasseCorner from './judengasseCorner';
+import * as seitenstettenhof from './seitenstettenhof';
+import * as judengasse14 from './judengasse14';
+import * as judengasse11 from './judengasse11';
+import * as judengasse9 from './judengasse9';
+import * as judengasse7 from './judengasse7';
+import * as friedmannplatz2 from './friedmannplatz2';
+import * as judengasseFour from './judengasseFour';
+import * as sterngasse3 from './sterngasse3';
+import * as ruprechtsplatz1 from './ruprechtsplatz1';
+import * as ruprechtsstiege1 from './ruprechtsstiege1';
+import * as vorlaufhof from './vorlaufhof';
+import * as marcaurel5 from './marcaurel5';
+import * as marcaurel3 from './marcaurel3';
+import * as judengasseThree from './judengasseThree';
+import * as judengasse1a from './judengasse1a';
 import * as wollzeileOdd from './wollzeileOdd';
 import * as wollzeileWest from './wollzeileWest';
 import * as gassen from './gassen';
+import * as opern from './opern';
+import * as biber from './biber';
 import * as fleischmarkt from './fleischmarkt';
 import * as schoenlaterngasse from './schoenlaterngasse';
 import * as sonnenfelsgasse from './sonnenfelsgasse';
@@ -108,4 +127,131 @@ import * as reichsratsstrasse from './reichsratsstrasse';
 import * as stadiongasse from './stadiongasse';
 
 /** One file for each street, so that several people can work at the same time. A house on a corner belongs to the one that comes first here. */
-export const STREETS: Record<string, { fronts: FrontPlan[]; pieces: Pieces }> = { graben, kaerntner, kohlmarkt, stephansplatz, rotenturm, neuerMarkt, josefsplatz, herrengasse, hoherMarkt, lugeck, albertinaplatz, franziskaner, himmelpfort, johannes, seiler, singer, domgasse, kruger, walfisch, mahler, schelling, ring, wollzeile, clusius, wollzeileMiddle, rabensteig, bermuda, rabensteigCrow, rotenturmCurve, rotenturmReliefs, castelletto, griechengasse, griechenkirche, wollzeileOdd, wollzeileWest, gassen, fleischmarkt, schoenlaterngasse, sonnenfelsgasse, baeckerstrasse, kurrentgasse, amHof, judenplatz, tuchlauben, brandstaette, bauernmarkt, braeunerstrasse, dorotheergasse, plankengasse, spiegelgasse, bankgasse, loewelstrasse, teinfaltstrasse, minoritenplatz, schottengasse, schauflergasse, helferstorferstrasse, wipplingerstrasse, renngasse, hohenstaufengasse, boersegasse, boerseplatz, schottenring, neutorgasse, esslinggasse, gonzagagasse, rudolfsplatz, werdertorgasse, zelinkagasse, concordiaplatz, salzgries, heinrichsgasse, tiefergraben, goldschmiedgasse, petersplatz, amGestade, drahtgasse, pazelthof, schulhof, steindlgasse, faerbergasse, ertlgasse, lichtensteg, landskrongasse, schultergasse, jasomirgottstrasse, collalto, eisgruebl, schwertgasse, stossImHimmel, salvatorgasse, parisergasse, fischerstiege, fischerstiegeEven, seitzergasse, rathausstrasse, grillparzerstrasse, ebendorferstrasse, liebiggasse, landesgerichtsstrasse, doblhoffgasse, reichsratsstrasse, stadiongasse, universitaetsstrasse, schmerlingplatz, bartensteingasse, moelkerbastei };
+export const STREETS: Record<string, { fronts: FrontPlan[]; pieces: Pieces }> = {
+  graben,
+  kaerntner,
+  kohlmarkt,
+  stephansplatz,
+  rotenturm,
+  neuerMarkt,
+  josefsplatz,
+  herrengasse,
+  hoherMarkt,
+  lugeck,
+  albertinaplatz,
+  franziskaner,
+  himmelpfort,
+  johannes,
+  seiler,
+  singer,
+  domgasse,
+  kruger,
+  walfisch,
+  mahler,
+  schelling,
+  ring,
+  wollzeile,
+  clusius,
+  wollzeileMiddle,
+  rabensteig,
+  bermuda,
+  rabensteigCrow,
+  rabensteigThree,
+  judengasseCorner,
+  seitenstettenhof,
+  judengasse14,
+  judengasse11,
+  judengasse9,
+  judengasse7,
+  friedmannplatz2,
+  judengasseThree,
+  judengasse1a,
+  judengasseFour,
+  sterngasse3,
+  ruprechtsplatz1,
+  ruprechtsstiege1,
+  vorlaufhof,
+  marcaurel5,
+  marcaurel3,
+  rotenturmCurve,
+  rotenturmReliefs,
+  castelletto,
+  griechengasse,
+  griechenkirche,
+  wollzeileOdd,
+  wollzeileWest,
+  gassen,
+  fleischmarkt,
+  schoenlaterngasse,
+  sonnenfelsgasse,
+  baeckerstrasse,
+  kurrentgasse,
+  amHof,
+  judenplatz,
+  tuchlauben,
+  brandstaette,
+  bauernmarkt,
+  braeunerstrasse,
+  dorotheergasse,
+  plankengasse,
+  spiegelgasse,
+  bankgasse,
+  loewelstrasse,
+  teinfaltstrasse,
+  minoritenplatz,
+  schottengasse,
+  schauflergasse,
+  helferstorferstrasse,
+  wipplingerstrasse,
+  renngasse,
+  hohenstaufengasse,
+  boersegasse,
+  boerseplatz,
+  schottenring,
+  neutorgasse,
+  esslinggasse,
+  gonzagagasse,
+  rudolfsplatz,
+  werdertorgasse,
+  zelinkagasse,
+  concordiaplatz,
+  salzgries,
+  heinrichsgasse,
+  tiefergraben,
+  goldschmiedgasse,
+  petersplatz,
+  amGestade,
+  drahtgasse,
+  pazelthof,
+  schulhof,
+  steindlgasse,
+  faerbergasse,
+  ertlgasse,
+  lichtensteg,
+  landskrongasse,
+  schultergasse,
+  jasomirgottstrasse,
+  collalto,
+  eisgruebl,
+  schwertgasse,
+  stossImHimmel,
+  salvatorgasse,
+  parisergasse,
+  fischerstiege,
+  fischerstiegeEven,
+  seitzergasse,
+  rathausstrasse,
+  grillparzerstrasse,
+  ebendorferstrasse,
+  liebiggasse,
+  landesgerichtsstrasse,
+  doblhoffgasse,
+  reichsratsstrasse,
+  stadiongasse,
+  universitaetsstrasse,
+  schmerlingplatz,
+  bartensteingasse,
+  moelkerbastei,
+  biber,
+  opern,
+};

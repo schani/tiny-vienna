@@ -229,7 +229,7 @@ def mini():
     b = Body.of(read('SM_Mini2021Parked')); b = b.take(~np.isin(b.g, ['M_License1', 'M_GlassInt_Mini2021'])); g = b.g; lamp = g == 'M_Lights_Mini2021'; inner = g == 'M_Interior_Mini2021'
     b.pictures('M_Interior_Mini2021_d', 'M_Interior_Mini2021_ormh', inner | lamp); b.pictures('M_WheelsFixed_d', 'M_WheelsFixed_ormh', g == 'M_wheels_fixed')
     b.scale(.838, .795, .845); m = b.mid
-    b.look(g == 'M_Bodywork_Mini2021', PAINT); b.look(inner & (m[:, 1] > 1.29) & (b.n.mean(1)[:, 1] > .2) & (np.abs(m[:, 2] + .5) < 1.05), PAINT)
+    b.look(g == 'M_Bodywork_Mini2021', PAINT); b.look(inner & (m[:, 1] > 1.29) & (b.n.mean(1)[:, 1] > -.2), OWN, '#0d0e10', .1, 0)  # the whole roof with its rim: black, as many of them have it
     pane = g == 'M_GlassExt_Mini2021'; b.look(pane, GLASS, np.full(3, .68), .02, 0); b.look(pane & (m[:, 1] < .9), COVER, '#ffffff', .02, 0)
     b.look(lamp & (m[:, 2] > 1), OWN, None, .08, 1); k, lo, hi = b.pieces(); small = ((hi - lo).max(1) < .12)[k]; b.look(lamp & (m[:, 2] > 1) & small, HEAD, '#c9ced2', .05, 1); b.look(lamp & (m[:, 2] > 1) & ~small & (b.c.max(1) > .35), HEAD, '#9aa0a5', .15, 1); b.look(lamp & (m[:, 2] < -1), TAIL, '#c01018', .15, 0)
     b = b.without([(0, .74, 1.7, .13, .06, .12), (0, .97, -1.68, .15, .06, .1), (.25, .62, 1.8, .12, .12, .2)])
