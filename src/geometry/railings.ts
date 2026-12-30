@@ -114,6 +114,14 @@ class Cast {
       this.quad(at(r, -0.02, i), at(r, -0.02, i + 1), at(r, 0.02, i + 1), at(r, 0.02, i), rim);
     }
   }
+  /** the two faces of such a ring only */
+  disc(z: number, y: number, r: number, w: number, c: string, rim: string, n: number): void {
+    const at = (q: number, x: number, i: number) => { const a = (i / n) * 2 * Math.PI; return [x, y + Math.sin(a) * q, z + Math.cos(a) * q]; };
+    for (let i = 0; i < n; i++) for (const f of [1, -1]) {
+      const o = [at(r + w, f * 0.008, i), at(r + w, f * 0.008, i + 1), at(r, f * 0.02, i + 1), at(r, f * 0.02, i)];
+      if (f > 0) this.quad(o[3], o[2], o[1], o[0], rim, rim, c, c); else this.quad(o[0], o[1], o[2], o[3], c, c, rim, rim);
+    }
+  }
   shape(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
@@ -178,6 +186,25 @@ function bayFar(paint: Paint): THREE.BufferGeometry {
     const z = -e + (i + 0.5) * STEP;
     q.turn(z, [[0.016, WALL, iron], [0.016, TOP, iron]], 3);
     q.lily(z, TOP + (i % 2 ? 0.06 : 0.16), 0.21, gold, gold, true);
+  }
+  return joined(q.shape());
+}
+
+/** the same for who stands some way off: every ornament still in its place, of a few triangles each */
+function bayWalk(paint: Paint): THREE.BufferGeometry {
+  const q = new Cast(), { iron, gold } = paint, e = BAY / 2;
+  for (const [y, h] of [[FOOT, 0.05], [MID, 0.05], [TOP, 0.036]]) rail(q, y, -e, e, paint, h);
+  for (let i = 0; i < BARS; i++) {
+    const z = -e + (i + 0.5) * STEP, half = z + STEP / 2, stem = i % 2 ? 0.05 : 0.15;
+    q.turn(z, [[0.026, WALL, iron], [0.026, FOOT, iron]], 3);
+    for (const [a, b] of [[FOOT, FRIEZE - 0.058], [FRIEZE + 0.058, MID]]) q.box(-0.014, 0.014, a, b, z - 0.014, z + 0.014, iron, true, false);
+    q.turn(z, [[0.0135, MID, iron], [0.0135, TOP + stem, iron]], 3);
+    q.disc(z, FRIEZE, 0.043, 0.02, iron, gold, 6);
+    q.lily(z, TOP + 0.02 + stem, 0.21, gold, i % 2 ? gold : iron, true);
+    if (i === BARS - 1) continue;
+    for (const [y, h] of [[FRIEZE + 0.012, 0.165], [FRIEZE - 0.012, -0.165], [MID + 0.03, 0.235]]) q.lily(half, y, h, gold, iron, true);
+    q.turn(half, [[0, FOOT + 0.03, gold], [0.028, FOOT + 0.08, gold], [0, FOOT + 0.17, gold]], 3);
+    for (const y of [FOOT, MID]) q.turn(half, [[0, y - 0.11, gold], [0.028, y - 0.04, gold]], 3);
   }
   return joined(q.shape());
 }
@@ -392,7 +419,7 @@ export function buildRailings(group: THREE.Group, height: (x: number, z: number)
   for (const style of ['gilt', 'iron', 'low'] as const) {
     const plain = style === 'low', near = plain ? low(false) : bay(paints[style]), far = plain ? low(true) : bayFar(paints[style]);
     const im = instancedM(group, near, matOf(style), bays[style], true, `railing-${style}`);
-    if (im) setShapes(im, near, far, CLOSE);
+    if (im) setShapes(im, near, far, CLOSE, far, plain ? far : bayWalk(paints[style]), 40);
     if (plain) {
       const q = new Cast();
       q.turn(0, [[0.034, WALL, BLACK], [0.034, 2.42, BLACK], [0.05, 2.44, BLACK], [0.05, 2.47, BLACK], [0.02, 2.5, BLACK], [0.045, 2.56, BLACK], [0.03, 2.62, BLACK], [0, 2.66, BLACK]], 10);

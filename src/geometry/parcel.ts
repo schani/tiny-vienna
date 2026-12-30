@@ -36,7 +36,7 @@ interface PackedMesh {
   userData: Record<string, unknown>;
   instances?: { count: number; matrix: Float32Array; color: Float32Array | null };
   /** other shapes for other zooms, see `setShapes` */
-  twins?: { near: number; far: number; mid: number; close: number };
+  twins?: { near: number; far: number; mid: number; close: number; walk?: number; from: number };
 }
 export interface Parcel { name: string; matrix: number[]; geometries: PackedGeometry[]; textures: PackedTexture[]; materials: PackedMaterial[]; meshes: PackedMesh[] }
 
@@ -151,7 +151,7 @@ export function pack(root: THREE.Object3D, extra: THREE.Material[] = [], stocks 
       flags: { castShadow: m.castShadow, receiveShadow: m.receiveShadow, renderOrder: m.renderOrder, visible: m.visible, frustumCulled: m.frustumCulled },
       userData: m.userData,
       instances: m.isInstancedMesh ? { count: m.count, matrix: array(m.instanceMatrix.array as Float32Array), color: m.instanceColor ? array(m.instanceColor.array as Float32Array) : null } : undefined,
-      twins: twins && { near: shapeOf(twins.near), far: shapeOf(twins.far), mid: shapeOf(twins.mid), close: twins.close },
+      twins: twins && { near: shapeOf(twins.near), far: shapeOf(twins.far), mid: shapeOf(twins.mid), close: twins.close, walk: twins.walk && shapeOf(twins.walk), from: twins.from },
     });
   });
   const wanted = extra.map(mat);
@@ -209,7 +209,7 @@ export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Materi
   };
   const attribute = (a: PackedAttribute) => (a.per ? new THREE.InstancedBufferAttribute(a.array, a.size, a.normalized, a.per) : new THREE.BufferAttribute(a.array, a.size, a.normalized));
   // only of shapes that stand in many places: no worker takes their arrays away
-  const repeated = new Set(p.meshes.flatMap((m) => (m.instances ? [m.geometry, ...(m.twins ? [m.twins.near, m.twins.far, m.twins.mid] : [])] : [])));
+  const repeated = new Set(p.meshes.flatMap((m) => (m.instances ? [m.geometry, ...(m.twins ? [m.twins.near, m.twins.far, m.twins.mid, ...(m.twins.walk === undefined ? [] : [m.twins.walk])] : [])] : [])));
   for (const m of p.meshes) if (!m.instances) repeated.delete(m.geometry);
   const geometries = p.geometries.map((g, i) => {
     const geo = new THREE.BufferGeometry();
@@ -290,7 +290,7 @@ export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Materi
       inst.count = m.instances.count;
       inst.instanceMatrix = new THREE.InstancedBufferAttribute(m.instances.matrix, 16);
       if (m.instances.color) inst.instanceColor = new THREE.InstancedBufferAttribute(m.instances.color, 3);
-      if (m.twins) setShapes(inst, geometries[m.twins.near], geometries[m.twins.far], m.twins.close, geometries[m.twins.mid]);
+      if (m.twins) setShapes(inst, geometries[m.twins.near], geometries[m.twins.far], m.twins.close, geometries[m.twins.mid], m.twins.walk === undefined ? undefined : geometries[m.twins.walk], m.twins.from);
       mesh = inst;
     } else mesh = new THREE.Mesh(m.geometry < 0 ? sketch(m.userData.shape as Result) : geometries[m.geometry], own);
     mesh.name = m.name;

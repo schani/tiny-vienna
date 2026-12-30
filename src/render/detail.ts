@@ -96,9 +96,9 @@ const twin = (mesh: THREE.Mesh, geometry: THREE.BufferGeometry): THREE.Mesh => {
 function renumber(mesh: THREE.InstancedMesh): void {
   const ids = mesh.geometry.getAttribute('aBld'), all = shapes.get(mesh);
   if (!all || !ids || isConstant(ids)) return;
-  for (const k of ['near', 'mid', 'far'] as const) {
+  for (const k of ['near', 'mid', 'far', 'walk'] as const) {
     const g = all[k];
-    if (g === mesh.geometry) continue;
+    if (!g || g === mesh.geometry) continue;
     const own = new THREE.BufferGeometry();
     for (const [name, a] of Object.entries(g.attributes)) own.setAttribute(name, a);
     own.setAttribute('aBld', ids);
@@ -278,14 +278,27 @@ export function tintInstance(mesh: THREE.InstancedMesh, i: number, c: THREE.Colo
   mesh.instanceColor!.needsUpdate = true;
 }
 
-/** Shapes of an instanced mesh from zoom `close` on and from afar, and one between; may change at any time. */
-const shapes = new WeakMap<THREE.InstancedMesh, { near: THREE.BufferGeometry; far: THREE.BufferGeometry; close: number; mid: THREE.BufferGeometry }>();
-export const setShapes = (mesh: THREE.InstancedMesh, near: THREE.BufferGeometry, far: THREE.BufferGeometry, close = FAR_ZOOM, mid = far): void => {
-  shapes.set(mesh, { near, far, close, mid });
+/** Shapes of an instanced mesh from zoom `close` on and from afar, and one between; may change at any time. `walk`: the shape that will do for who walks at least `from` metres away. */
+interface Shapes { near: THREE.BufferGeometry; far: THREE.BufferGeometry; close: number; mid: THREE.BufferGeometry; walk?: THREE.BufferGeometry; from: number }
+const shapes = new WeakMap<THREE.InstancedMesh, Shapes>();
+export const setShapes = (mesh: THREE.InstancedMesh, near: THREE.BufferGeometry, far: THREE.BufferGeometry, close = FAR_ZOOM, mid = far, walk?: THREE.BufferGeometry, from = 0): void => {
+  shapes.set(mesh, { near, far, close, mid, walk, from });
   reshape(mesh, near);
 };
 
 export const shapesIn = (mesh: THREE.Object3D) => shapes.get(mesh as THREE.InstancedMesh);
+
+const distants = new WeakMap<THREE.InstancedMesh, THREE.InstancedMesh>();
+/** The same instances in the shape for those at least `from` metres away from who walks; null if there is none, or if the mesh shows another one than its finest now. */
+export function distant(mesh: THREE.InstancedMesh): { mesh: THREE.InstancedMesh; from: number } | null {
+  const s = shapes.get(mesh), { walk } = s ?? {};
+  if (!s || !walk || mesh.geometry !== s.near) return null;
+  for (const [name, a] of Object.entries(s.near.attributes)) if (isConstant(a) && !walk.getAttribute(name)) walk.setAttribute(name, a);
+  let d = distants.get(mesh);
+  // everything but the shape is read from the mesh itself, as it is at that moment
+  if (!d) distants.set(mesh, (d = Object.create(mesh, { geometry: { get: () => shapes.get(mesh)!.walk } }) as THREE.InstancedMesh));
+  return { mesh: d, from: s.from };
+}
 
 /** Shows the instances and shapes that `v` needs. */
 function choose(swarm: Swarm, v: DetailView, mesh = swarm.mesh): void {
