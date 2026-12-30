@@ -27,6 +27,8 @@ export interface Dress {
   fz?: number;
   /** upper edge of the straight part of the hood */
   top?: number; out?: number; rise?: number; round?: boolean;
+  /** half the width of the hood, and where its brackets stand, when they are not those of the frame */
+  eave?: number; stand?: number;
   /** field in the gable */
   field?: Mat;
   /** below the sill: balusters, sunk field, plain, carved */
@@ -59,9 +61,9 @@ export const window = (q: Part, m: Mat, x: number, o: Dress, z = 0): void => sta
   ledge(t, m, w + 0.06, lo, Math.max(0.14, (o.ap?.d ?? 0) + 0.07));
   if (o.top !== undefined) {
     const y1 = o.top, base = hi + f[0]; if (o.fz) carve(t, m, 0, (base + y1 - 0.24) / 2, h * 0.92, o.fz, 0.06, false);
-    if (con) for (const s of [-1, 1]) { const c = s * (w + 0.1); scroll(t, m, c, y1 - 0.24 - con, y1 - 0.24, 0, out * 0.72, 0.17); t.detail(0.09, () => leaf(t, m, [c, y1 - 0.24 - con * 0.9], [c, y1 - 0.24 - con * 1.55], 0.15, 0.04, 0.08, 0, true)); }
-    roofed(t, m, w - 0.2, base, y1, { out, rise: o.rise, round: o.round, brackets: 0 });
-    if (o.rise && o.field) { const c = w + 0.02, r = o.rise; t.prism(o.field, o.round ? [[-c, y1], [c, y1], [c * 0.6, y1 + r * 0.62], [0, y1 + r * 0.94], [-c * 0.6, y1 + r * 0.62]] : [[-c, y1], [c, y1], [0, y1 + r * 0.92]], 0, 0.12); t.detail(0.09, () => { rosette(t, m, 0, y1 + o.rise! * 0.42, 0.12, Math.min(0.2, o.rise! * 0.34)); for (const s of [-1, 1]) leaf(t, m, [s * 0.12, y1 + 0.12], [s * c * 0.72, y1 + 0.08], o.rise! * 0.3, 0.12, 0.05, 0, true); }); }
+    if (con) for (const s of [-1, 1]) { const c = s * (o.stand ?? w + 0.1); scroll(t, m, c, y1 - 0.24 - con, y1 - 0.24, 0, out * 0.72, 0.17); t.detail(0.09, () => leaf(t, m, [c, y1 - 0.24 - con * 0.9], [c, y1 - 0.24 - con * 1.55], 0.15, 0.04, 0.08, 0, true)); }
+    roofed(t, m, o.eave ? o.eave - 0.42 : w - 0.2, base, y1, { out, rise: o.rise, round: o.round, brackets: 0 });
+    if (o.rise && o.field) { const c = o.eave ? o.eave - 0.2 : w + 0.02, r = o.rise; t.prism(o.field, o.round ? [[-c, y1], [c, y1], [c * 0.6, y1 + r * 0.62], [0, y1 + r * 0.94], [-c * 0.6, y1 + r * 0.62]] : [[-c, y1], [c, y1], [0, y1 + r * 0.92]], 0, 0.12); t.detail(0.09, () => { rosette(t, m, 0, y1 + o.rise! * 0.42, 0.12, Math.min(0.2, o.rise! * 0.34)); for (const s of [-1, 1]) leaf(t, m, [s * 0.12, y1 + 0.12], [s * c * 0.72, y1 + 0.08], o.rise! * 0.3, 0.12, 0.05, 0, true); }); }
   }
   if (o.key === 'head') mask(t, m, 0, hi + 0.16, 0.1, 0.36); else if (o.key === 'scroll') scroll(t, m, 0, hi - 0.02, hi + 0.4, 0, 0.2, 0.2); else if (o.key === 'rose') t.detail(0.09, () => { rosette(t, m, 0, hi + 0.2, 0.06, 0.18); for (const s of [-1, 1]) leaf(t, m, [s * 0.08, hi + 0.2], [s * h * 0.8, hi + 0.18], 0.14, 0.06, 0.05, 0, true); });
 });
