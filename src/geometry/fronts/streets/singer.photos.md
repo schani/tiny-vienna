@@ -38,3 +38,4 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Singerstraße 20 Eingang.jpg](https://commons.wikimedia.org/wiki/File:Singerstra%C3%9Fe_20_Eingang.jpg) | Thomas Ledl | CC BY-SA 4.0 |
 | [Singerstraße 20-IMG 2974.JPG](https://commons.wikimedia.org/wiki/File:Singerstra%C3%9Fe_20-IMG_2974.JPG) | PictureObelix (talk) | CC BY 3.0 |
 | [Singerstraße 28-IMG 2981.JPG](https://commons.wikimedia.org/wiki/File:Singerstra%C3%9Fe_28-IMG_2981.JPG) | PictureObelix (talk) | CC BY 3.0 |
+| [Wohn- und Geschäftshaus Singerstraße 6, Vienna.jpg](https://commons.wikimedia.org/wiki/File:Wohn-_und_Gesch%C3%A4ftshaus_Singerstra%C3%9Fe_6,_Vienna.jpg) | Thomas Ledl | CC BY 4.0 |

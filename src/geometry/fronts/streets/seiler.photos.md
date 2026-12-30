@@ -4,6 +4,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 
 | Photograph | By | Licence |
 | --- | --- | --- |
+| [Abensperg-Traun Portal Weihburgg 26.JPG](https://commons.wikimedia.org/wiki/File:Abensperg-Traun_Portal_Weihburgg_26.JPG) | Erich Schmid | CC BY-SA 3.0 |
 | [Abensperg-Traun Weihburgg 26.JPG](https://commons.wikimedia.org/wiki/File:Abensperg-Traun_Weihburgg_26.JPG) | Erich Schmid | CC BY-SA 3.0 |
 | [Haus-Johannesgasse 14-01.jpg](https://commons.wikimedia.org/wiki/File:Haus-Johannesgasse_14-01.jpg) | Priwo | Public domain |
 | [Haus-Schellinggasse 3-01.jpg](https://commons.wikimedia.org/wiki/File:Haus-Schellinggasse_3-01.jpg) | Priwo | Public domain |
