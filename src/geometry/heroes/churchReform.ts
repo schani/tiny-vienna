@@ -1,7 +1,7 @@
 import type { Kit, Opening, V2, V3 } from './churchKit';
 import { band, cornice, flags, rect } from './churchKit';
 
-// three photographs with a white house in the same shade beside it; the pilasters are only a little paler than the wall
+// both photographs show a white house in the same shade beside it; the pilasters are only a little paler than the wall
 /** colours read off two photographs, Wien - Reformierte Stadtkirche (1) and (2), by C.Stadler/Bwag on Wikimedia Commons, CC BY-SA 4.0 */
 const YELLOW = '#ddb976';
 const GROOVE = '#c6a05e';
