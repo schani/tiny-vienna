@@ -207,7 +207,14 @@ export class Part {
     const over = list.flatMap((a, i) => list.slice(i + 1).flatMap((b) => { const [u, v] = a.lo < b.lo ? [a, b] : [b, a]; return Math.abs(a.x - b.x) < (a.w + b.w) / 2 - 0.01 && u.hi < v.lo + 0.001 ? [[u.hi, v.lo]] : []; }));
     for (const [a, b] of over) {
       const cut = [(a + b) / 2, a, b, ...list.flatMap((w) => [w.lo, w.hi])].find((y) => y >= a && y <= b && y > y0 && y < y1 && list.every((w) => w.hi <= y || w.lo >= y));
-      if (cut === undefined) continue;
+      if (cut === undefined) {
+        // no course goes through: a tall opening stands beside them, so the wall is parted between the two first
+        const side = list.flatMap((w) => [w.x - w.w / 2, w.x + w.w / 2]).find((x) => x > x0 + 0.001 && x < x1 - 0.001 && list.some((w) => w.x < x) && list.some((w) => w.x > x) && list.every((w) => w.x + w.w / 2 <= x + 0.0001 || w.x - w.w / 2 >= x - 0.0001));
+        if (side === undefined) continue;
+        this.wall(m, x0, side, y0, y1, wins.filter((w) => w.x < side), z, depth);
+        this.wall(m, side, x1, y0, y1, wins.filter((w) => w.x > side), z, depth);
+        return;
+      }
       this.wall(m, x0, x1, y0, cut, wins.filter((w) => w.hi <= cut), z, depth);
       this.wall(m, x0, x1, cut, y1, wins.filter((w) => w.lo >= cut), z, depth);
       return;

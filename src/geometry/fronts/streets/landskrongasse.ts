@@ -3,9 +3,10 @@ import type { Part, Win } from '../../heroes/iconicKit';
 import type { Pt2 } from '../../../types';
 import { all, ground, type Hole } from './laneKit';
 import { from, NONE, place } from './lineKit';
+import * as generali from './landskrongasseGenerali';
 
 /** Landskrongasse from the Bauernmarkt to the Tuchlauben, house by house after photographs. */
-export const pieces: Pieces = {};
+export const pieces: Pieces = { ...generali.pieces };
 const shares = (long: number, xs: number[]): number[] => xs.map((x) => x / long);
 const shop = (x: number, w: number, kind: Hole['kind'], o: Partial<Hole> = {}): Hole => ({ x, w, lo: 0.5, hi: 3.1, is: 'shop', kind, m: 'sash#34373a', deep: 0.18, ...o });
 
@@ -91,4 +92,4 @@ const OCHRES: FrontPlan = {
   house: 'context-369', photos: ['commons:Wien 01 Landskrongasse a.jpg'], shop: -1, open: true, bare: [1], top: TOP8, wall: OCHRE, trim: OCHRE, sashes: 'sash#6a4a38',
   lines: [{ edges: [1], at: shares(L8, X8) }], rows: [NONE, ...from(0, 7, 1).map((k): FrontRow => ({ y: [4.7 + 2.88 * k, k === 6 ? TOP8 : 4.7 + 2.88 * (k + 1)], w: 1.05, lo: 5.5 + 2.88 * k, hi: 7.05 + 2.88 * k, frame: 0, sill: true, head: 'none', sash: [2, 1] }))], members: [place(0, L8, []).put('laOchre')],
 };
-export const fronts: FrontPlan[] = [TOWNHOUSE, FOUR, SIX, OCHRES];
+export const fronts: FrontPlan[] = [TOWNHOUSE, FOUR, SIX, OCHRES, ...generali.fronts];
