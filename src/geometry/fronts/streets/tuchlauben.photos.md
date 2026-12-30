@@ -22,6 +22,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Tuchlauben 5 Version 2.jpg](https://commons.wikimedia.org/wiki/File:Tuchlauben_5_Version_2.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Wien (29720188347).jpg](https://commons.wikimedia.org/wiki/File:Wien_(29720188347).jpg) | Fred Romero from Paris, France | CC BY 2.0 |
 | [Wien - Wohnhaus, Tuchlauben 1.JPG](https://commons.wikimedia.org/wiki/File:Wien_-_Wohnhaus,_Tuchlauben_1.JPG) | C.Stadler/Bwag | CC BY-SA 4.0 |
+| [Wien 01 Tuchlauben 04 a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Tuchlauben_04_a.jpg) | Peter Gugerell | CC0 |
 | [Wien 01 Tuchlauben 17 a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Tuchlauben_17_a.jpg) | Peter Gugerell | CC0 |
 | [Wien Innere Stadt Tuchlauben 1 961.jpg](https://commons.wikimedia.org/wiki/File:Wien_Innere_Stadt_Tuchlauben_1_961.jpg) | GFreihalter | CC BY-SA 3.0 |
 | [Wien Tuchlauben Bognergasse Naglergasse.jpg](https://commons.wikimedia.org/wiki/File:Wien_Tuchlauben_Bognergasse_Naglergasse.jpg) | Photo: Andreas Praefcke | CC BY 3.0 |
