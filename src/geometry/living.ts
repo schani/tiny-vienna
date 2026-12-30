@@ -4,6 +4,7 @@ import { breath } from '../render/breath';
 import { GROWTH } from '../outline';
 import * as THREE from 'three';
 import type { CityData } from '../types';
+import { FLOOR, PEOPLE, TABLES } from './christmas/sites';
 import { BLOCK, type WalkCells, WalkGrid } from './life/grid';
 import { SCENE_SPOTS } from './scenes';
 import { BodyMesh, P, POSE } from './life/bodyMesh';
@@ -111,6 +112,7 @@ export function buildLivingCity(
     }, road);
     for (const d of traffic.drivers) crowd.addStatic('driver', d.x, d.z, d.yaw);
     await breath();
+    for (const places of parties()) crowd.addParty(places, FLOOR);
     const R = rng(99);
     for (const [x, z, yaw] of seats) {
       if (R() > 0.55) continue;
@@ -267,6 +269,18 @@ export function buildLivingCity(
     },
   };
   return system;
+}
+
+/** who stands together at the Christmas markets: those round one table, and those who stand close to each other elsewhere */
+function parties(): number[][][] {
+  const near = (p: number[], q: number[], r: number) => Math.hypot(p[0] - q[0], p[1] - q[1]) < r;
+  const tables = TABLES.map((t) => PEOPLE.filter((p) => near(p, t, 0.95))), others = PEOPLE.filter((p) => !TABLES.some((t) => near(p, t, 0.95))), rest: number[][][] = [];
+  for (const p of others) {
+    const there = rest.find((g) => g.length < 4 && g.some((q) => near(p, q, 1.35)));
+    if (there) there.push(p);
+    else rest.push([p]);
+  }
+  return [...tables, ...rest].filter((g) => g.length);
 }
 
 interface Pigeons {

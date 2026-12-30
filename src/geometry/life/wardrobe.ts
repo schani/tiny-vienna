@@ -36,7 +36,7 @@ const BAGS = ['#2a2422', '#6b4630', '#8c6a48', '#1b1b1d', '#4a2c2c', '#b59f7c', 
 const PACKS = ['#26282c', '#3a4438', '#2e3b52', '#5c5f63', '#6d3034', '#1d1e20', '#7a6a4c'];
 const PAPER = ['#e8e2d4', '#c9a878', '#1f1f22', '#b8433d', '#d9b63f', '#e9e6e0', '#5f8a5a'];
 const HATS = ['#22242a', '#c9bea6', '#7a2c31', '#3b485c', '#8a8a86', '#e0dbcf', '#5a5f4c', '#a89a80'];
-const SCARVES = ['#7a2f35', '#6a6c70', '#b7a17c', '#2f3a4f', '#8f9a8c', '#c9c2b4', '#a5583f'];
+export const SCARVES = ['#7a2f35', '#6a6c70', '#b7a17c', '#2f3a4f', '#8f9a8c', '#c9c2b4', '#a5583f'];
 const SNEAKERS = ['#e4e1da', '#dedbd3', '#2a2a2c', '#8d8c88', '#3a4252', '#c9c4b8'];
 const LEATHER = ['#1f1b19', '#3a2a20', '#5c3f2a', '#241f1d', '#6f4d33'];
 export const UMBRELLAS = ['#1c1e23', '#23293a', '#5e262c', '#1c1d20', '#38463c', '#4a4c52', '#8a8478', '#22242a', '#7c3a3a'];
@@ -145,5 +145,6 @@ export function outfit(R: () => number, kind: BodyKind, role: Role, season: Seas
     look.accent = hex('#4a4338');
   }
   look.mask = wears(...wear);
+  if (wear.includes(W.SCARF)) look.scarf = R() < 0.35 ? look.accent : hex(pick(R, SCARVES));
   return look;
 }

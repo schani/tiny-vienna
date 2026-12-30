@@ -132,7 +132,6 @@ sheet.frustumCulled = false;
 cover.add(sheet);
 
 interface View { cam: number[]; to: number[]; fov?: number; hour?: number; season?: string; weather?: string; w?: number; h?: number; lod?: number }
-const wait = () => new Promise((r) => requestAnimationFrame(r));
 const look = async (v: View) => {
   const { w = 1100, h = 640 } = v;
   Object.assign(canvas.style, { width: `${w}px`, height: `${h}px` });
@@ -142,7 +141,6 @@ const look = async (v: View) => {
   camera.lookAt(...(v.to as [number, number, number]));
   camera.updateMatrixWorld();
   Object.assign(air, { clock: v.hour ?? 13, season: v.season ?? 'summer', weather: v.weather ?? 'clear' });
-  G.gLift.value = 1;
   for (let k = 0; k < 2; k++) air.update(0.5, camera, 14, false, true);
   (scene.fog as THREE.FogExp2).density = 0.00055;
   G.gHaze.value = 0;
@@ -176,21 +174,16 @@ const look = async (v: View) => {
     renderer.clear();
     const { background } = scene;
     scene.background = null;
-    renderer.render(cover, flat);
     renderer.render(scene, camera);
+    renderer.render(cover, flat);
     scene.background = background;
     renderer.autoClear = true;
   });
-  pipeline.setEyes(1, 0);
-  draw();
-  pipeline.measure();
-  for (let k = 0; k < 6; k++) await wait();
-  const shade = pipeline.brightness ? THREE.MathUtils.clamp((0.12 / pipeline.brightness) ** 0.8, 1, 2.6) : 1;
   renderer.info.reset();
-  pipeline.setEyes(THREE.MathUtils.lerp(shade, 1, air.look.night) * air.glare ** -0.4, 0);
+  pipeline.setEyes(1.2, 0);
   draw();
   renderer.setRenderTarget(null);
-  return { triangles: renderer.info.render.triangles, held, brightness: pipeline.brightness, shade };
+  return { triangles: renderer.info.render.triangles, held };
 };
 Object.assign(window, { look, spots, THREE, scene });
 for (const f of fleets) f.commit(9, () => true, { x: 0, z: 0 });
