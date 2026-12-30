@@ -21,6 +21,8 @@ const line = (i: number, long: number, xs: number[]) => {
 };
 /** the same thing, moved so far to the right */
 const beside = (x: number, draw: Draw): Draw => (p, at) => { const q = new Part(); draw(q, at); p.add(q, x, 0, 0); };
+/** barred window of a ground floor on the side street */
+const side = (x: number, m: string, tm: string, w = 1.1): Hole => ({ x, w, lo: 1.2, hi: 2.95, is: 'window', m, trim: 0.15, tm, td: 0.05, bars: 'bars' });
 const WHITE = 'sash#e2e1dc', BROWN = 'sash#4a342b', FLAG = ['#b3353b', '#dcdad4', '#b3353b'];
 
 // ---------------------------------------------------------------- 6, Figlmüller
@@ -240,11 +242,12 @@ pieces.baLedge220 = wavingLedge(A22.xs, 0.1, A22.long - 0.1, 22.55, 0.82, SHELLD
 pieces.baBar22 = innBar(11.0, 17.4, 4.75); pieces.baLamps22 = wallLanterns([10.5, 13.0, 15.5, 17.9], 2.35);
 
 // ---------------------------------------------------------------- 5
-const BISQUE = '#c5bfb1', HAY = '#bfaf8c', HAYL = '#c4b792', A5 = line(0, 13.22, [1.55, 4.7, 8.05, 11.45]);
+const BISQUE = '#c5bfb1', HAY = '#bfaf8c', HAYL = '#c4b792', A5 = line(0, 13.22, [1.55, 4.7, 8.05, 11.45]), S5 = line(1, 13.58, [1.9, 5.15, 8.45, 11.7]);
 const N5: FrontPlan = {
   house: 'context-697', photos: ['commons:Bäckerstraße 5.jpg'],
-  shop: -1, open: true, bare: [1], top: 19.9, wall: BISQUE, trim: HAY, sashes: WHITE,
-  lines: [{ edges: [1], at: A5.at }],
+  shop: -1, open: true, bare: [1, 3], top: 19.9, wall: BISQUE, trim: HAY, sashes: WHITE,
+  // on Sonnenfelsgasse no photograph: the same storeys, all hoods level
+  lines: [{ edges: [1], at: A5.at }, { edges: [3], at: S5.at, rows: { 1: { bays: {} }, 2: { bays: {} } } }],
   rows: [
     NONE,
     { y: [4.6, 9.3], w: 1.15, lo: 5.85, hi: 7.95, frame: 0.18, sill: true, apron: 'panel', head: 'slab', frieze: 0.28, out: 0.34, sash: [2, 3], bays: { 1: { head: 'gable', rise: 0.42 }, 2: { head: 'gable', rise: 0.42 } } },
@@ -253,17 +256,18 @@ const N5: FrontPlan = {
     { y: [16.3, 19.9], w: 1.05, lo: 17.0, hi: 18.35, frame: 0.12, sill: true, sash: [2, 2] },
   ],
   members: [
-    A5.put('baGround5'), A5.put('baCases5'), { is: 'belt', y: [4.45, 4.8], d: 0.22 }, { is: 'belt', y: [5.55, 5.7], d: 0.1 }, { is: 'belt', y: [12.75, 12.95], d: 0.1 }, { is: 'belt', y: [16.2, 16.4], d: 0.1 }, { is: 'cornice', y: [18.95, 19.9], d: 0.6, under: 'none', roof: 'metal#77756a' },
+    A5.put('baGround5'), S5.put('baSide5'), A5.put('baCases5'), { is: 'belt', y: [4.45, 4.8], d: 0.22 }, { is: 'belt', y: [5.55, 5.7], d: 0.1 }, { is: 'belt', y: [12.75, 12.95], d: 0.1 }, { is: 'belt', y: [16.2, 16.4], d: 0.1 }, { is: 'cornice', y: [18.95, 19.9], d: 0.6, under: 'none', roof: 'metal#77756a' },
     { is: 'sign', at: A5.on(12.75), y: 3.8, sign: { w: 0.8, h: 1.15, s: ['Mamaia', 'Zipfer'], m: '#dddcd6', ink: '#2a2a2a', rim: true, fill: 0.32 } },
   ],
 };
 pieces.baGround5 = all(ground(A5.long, 4.6, [
   { x: 1.0, w: 0.95, hi: 2.85, is: 'door', m: 'sash#b9b2a2', deep: 0.5 }, { x: 4.75, w: 1.0, lo: 0.1, hi: 2.95, is: 'shop', kind: 'restaurant', enter: true, m: 'sash#2b2b28' }, { x: 8.7, w: 2.45, hi: 3.65, arch: true, is: 'gate', m: 'sash#1f1f1d', deep: 0.45, trim: 0.55, tm: '#a99d88', td: 0.12, ears: true, parts: [0.5] }, { x: 12.15, w: 1.6, lo: 0.1, hi: 3.1, is: 'shop', kind: 'restaurant', enter: true, m: 'sash#2b2b28' },
 ], { wall: HAYL, h: 0.42, len: 1.3, d: 0.025, gap: 0.03, from: 1.1, foot: 1.05, footM: '#a39c8c', footD: 0.04 }), (p) => { p.text('#33322e', 'MAMAIA', 4.75, 3.35, 0.42, 0.03, 0.05, 6.4, true); for (const x of [6.85, 10.55]) p.arc('#8a5a4a', x, 4.05, 0, 0.13, 0.02, 0.06, 0, Math.PI * 2, 12); for (const [x, y] of [[8.1, 1.4], [8.1, 2.2]]) p.box('#b3a56a', x - 0.22, x + 0.22, y, y + 0.6, -0.42, -0.38); });
+pieces.baSide5 = ground(S5.long, 4.6, [side(1.9, WHITE, HAY), { x: 5.15, w: 2.3, hi: 3.5, arch: true, is: 'gate', m: 'sash#2e2a27', deep: 0.4, trim: 0.32, tm: '#a99d88', td: 0.1, ears: true }, side(8.45, WHITE, HAY), side(11.7, WHITE, HAY)], { wall: HAYL, h: 0.42, len: 1.3, d: 0.025, gap: 0.03, from: 1.1, foot: 1.05, footM: '#a39c8c', footD: 0.04 });
 pieces.baCases5 = cases([[3.7, 1.35, 0.75, 1.05], [5.95, 1.25, 0.85, 1.3]], 'sash#2b2b28', '#b7ae88');
 
 // ---------------------------------------------------------------- 7, Haus Stampa: the long front with the arch at its end and the raised part at the other
-const GREIGE = '#bfbbb0', STRAW = '#c4b48e', A7 = line(0, 7.69, [2.0, 5.5]), B7 = line(1, 10.78, [1.3, 4.8, 8.3]), C7 = line(2, 6.58, [1.4, 5.1]), L7 = [A7, B7, C7], SHUT = 'sash#54382a';
+const GREIGE = '#bfbbb0', STRAW = '#c4b48e', A7 = line(0, 7.69, [2.0, 5.5]), B7 = line(1, 10.78, [1.3, 4.8, 8.3]), C7 = line(2, 6.58, [1.4, 5.1]), L7 = [A7, B7, C7], SHUT = 'sash#54382a', S7 = line(2, 25.25, [1.75, 4.85, 7.95, 11.05, 14.2, 17.3, 20.4, 23.5]);
 const rows7: FrontRow[] = [
   NONE,
   { y: [4.2, 8.45], w: 1.15, lo: 5.2, hi: 7.2, frame: 0.18, sill: true, apron: 'panel', head: 'slab', frieze: 0.2, out: 0.34, sash: [2, 3] },
@@ -273,10 +277,10 @@ const rows7: FrontRow[] = [
 const belts7 = (i: number): FrontMember[] => [{ is: 'belt', line: i, y: [3.95, 4.3], d: 0.2 }, { is: 'belt', line: i, y: [8.35, 8.55], d: 0.09 }, { is: 'belt', line: i, y: [12.05, 12.25], d: 0.09 }];
 const N7: FrontPlan = {
   house: 'context-696', photos: ['commons:Bäckerstr Nr 7.jpg'],
-  shop: -1, open: true, bare: [3, 5, 6], top: 16.0, wall: GREIGE, trim: STRAW, sashes: 'sash#a9adac',
-  lines: [{ edges: [3], at: B7.at }, { edges: [5, 6], at: C7.at }], rows: rows7,
+  shop: -1, open: true, bare: [3, 5, 6, 8], top: 16.0, wall: GREIGE, trim: STRAW, sashes: 'sash#a9adac',
+  lines: [{ edges: [3], at: B7.at }, { edges: [5, 6], at: C7.at }, { edges: [8], at: S7.at }], rows: rows7, // on Sonnenfelsgasse no photograph: the same storeys
   members: [
-    ...[0, 1].flatMap((i): FrontMember[] => [...belts7(i), { is: 'cornice', line: i, y: [15.0, 16.0], d: 0.7, under: 'none', roof: 'metal#7a7f7a' }]), { ...B7.put('baGround71'), line: 0 }, { ...C7.put('baGround72'), line: 1 }, { ...C7.put('baArch7', 2.75), line: 1 }, { ...C7.put('baPlanks7', 2.75), line: 1 }, { is: 'quoins', line: 1, at: [2], y: [0.4, 14.9], w: 0.75, h: 0.62, d: 0.05 },
+    S7.put('baSide7'), ...[0, 1, 2].flatMap((i): FrontMember[] => [...belts7(i), { is: 'cornice', line: i, y: [15.0, 16.0], d: 0.7, under: 'none', roof: 'metal#7a7f7a' }]), { ...B7.put('baGround71'), line: 0 }, { ...C7.put('baGround72'), line: 1 }, { ...C7.put('baArch7', 2.75), line: 1 }, { ...C7.put('baPlanks7', 2.75), line: 1 }, { is: 'quoins', line: 1, at: [2], y: [0.4, 14.9], w: 0.75, h: 0.62, d: 0.05 },
     { is: 'sign', line: 1, at: C7.on(5.3), y: 3.65, sign: { w: 0.95, h: 0.6, s: ['VIENNA', 'BAG'], m: '#d9d8d3', ink: '#2c2c2c' } },
   ],
 };
@@ -291,14 +295,16 @@ const low7 = { wall: STRAW, h: 0.36, d: 0.03, gap: 0.03, from: 2.0, foot: 0.95, 
 pieces.baGround70 = ground(A7.long, 4.2, [pane7(1.5), pane7(4.0, true), pane7(6.4)], low7);
 pieces.baGround71 = all(ground(B7.long, 4.2, [pane7(1.4), pane7(4.0), pane7(6.5, true), pane7(9.1)], low7), letters('SCHWANDA', 4.6, 7.6, 3.2, 0.42, 0.12, '#3a322b'), letters('BERGSPORT', 3.0, 4.1, 3.24, 0.17, 0.1, '#3a322b'));
 pieces.baGround72 = ground(C7.long, 4.2, [{ x: 2.75, w: 2.4, hi: 3.3, arch: true, is: 'gate', m: 'sash#6f7b78', deep: 0.35, trim: 0.34, tm: '#c4b48e', td: 0.14, key: true, ears: true, parts: [0.999] }, { x: 5.65, w: 1.1, lo: 0.1, hi: 2.7, is: 'shop', kind: 'bags', enter: true, m: BROWN }], low7);
+pieces.baSide7 = ground(S7.long, 4.2, [side(1.75, BROWN, STRAW), side(4.85, BROWN, STRAW), pane7(7.95), pane7(11.05, true), { x: 14.2, w: 2.3, hi: 3.3, arch: true, is: 'gate', m: 'sash#6f7b78', deep: 0.35, trim: 0.3, tm: '#c4b48e', td: 0.1, ears: true }, side(17.3, BROWN, STRAW), side(20.4, BROWN, STRAW), { x: 23.5, w: 1.1, hi: 2.85, is: 'door', m: 'sash#6f7b78', fan: 2.2, trim: 0.16, tm: STRAW, td: 0.06 }], low7);
 pieces.baArch7 = risenLedge(2.0, 4.06, 0.62, STRAW); pieces.baPlanks7 = plankGate(1.2, 2.1, -0.28, 'sash#5d6866', '#566260');
 
 // ---------------------------------------------------------------- 9, the dark house with the Kaffee Alt Wien
-const SMOKE = '#8d8579', SMOKED = '#7f776a', A9 = line(0, 25.79, [1.9, 4.55, 7.6, 11.9, 15.9, 19.1, 22.5]);
+const SMOKE = '#8d8579', SMOKED = '#7f776a', A9 = line(0, 25.79, [1.9, 4.55, 7.6, 11.9, 15.9, 19.1, 22.5]), B9 = line(1, 28.64, [1.9, 5.0, 8.1, 11.2, 14.3, 17.4, 20.5, 23.6, 26.7]), C9 = line(2, 26.18, [1.9, 5.1, 8.3, 11.5, 14.7, 17.9, 21.1, 24.3]);
 const N9: FrontPlan = {
   house: 'context-698', photos: ['commons:Bäckerstraße Nr 9.jpg'],
-  shop: -1, open: true, bare: [17], top: 16.3, wall: SMOKE, trim: SMOKED, sashes: 'sash#d6d3ca',
-  lines: [{ edges: [17], at: A9.at }],
+  shop: -1, open: true, bare: [17, 18, 19], top: 16.3, wall: SMOKE, trim: SMOKED, sashes: 'sash#d6d3ca',
+  // in the lane at its end and on Sonnenfelsgasse no photograph: the same storeys
+  lines: [{ edges: [17], at: A9.at }, { edges: [18], at: B9.at, rows: { 1: { bays: {} } } }, { edges: [19], at: C9.at, rows: { 1: { bays: {} } } }],
   rows: [
     NONE,
     { y: [4.5, 8.55], w: 1.2, lo: 5.35, hi: 7.25, frame: 0.16, sill: true, head: 'slab', frieze: 0.26, out: 0.36, sash: [2, 3], bays: { 3: { w: 1.85, sash: [4, 3] } } },
@@ -306,7 +312,7 @@ const N9: FrontPlan = {
     { y: [12.1, 16.3], w: 1.1, lo: 12.85, hi: 14.25, frame: 0.16, sill: false, sash: [2, 3] },
   ],
   members: [
-    A9.put('baGround9'), A9.put('baNiche9', 10.05, 5.25), A9.put('baCrest9', 11.9), A9.put('baKaffee9'), A9.put('baMorawa9'), A9.put('baDormer9'), { is: 'quoins', at: [-1], y: [4.6, 15.2], w: 0.75, h: 0.55, d: 0.05 },
+    A9.put('baGround9'), B9.put('baLane9'), C9.put('baSide9'), A9.put('baNiche9', 10.05, 5.25), A9.put('baCrest9', 11.9), A9.put('baKaffee9'), A9.put('baMorawa9'), A9.put('baDormer9'), { is: 'quoins', at: [-1], y: [4.6, 15.2], w: 0.75, h: 0.55, d: 0.05 },
     { is: 'belt', y: [4.4, 4.62], d: 0.07 }, { is: 'belt', y: [8.45, 8.65], d: 0.07 }, { is: 'cornice', y: [15.35, 16.3], d: 0.55, under: 'none', roof: 'metal#6a6a66' },
   ],
 };
@@ -315,6 +321,9 @@ pieces.baGround9 = all(ground(A9.long, 4.5, [
   { x: 1.9, w: 1.25, lo: 1.0, hi: 3.0, is: 'shop', ...kaffee9 }, { x: 4.2, w: 1.15, lo: 0.1, hi: 3.0, is: 'shop', enter: true, ...kaffee9 }, { x: 7.0, w: 1.25, lo: 1.0, hi: 3.0, is: 'shop', ...kaffee9 }, { x: 10.9, w: 2.3, hi: 3.7, arch: true, is: 'gate', m: 'sash#9a6638', deep: 0.4, trim: 0.42, tm: '#77716a', td: 0.16, ears: true, key: true, parts: [0.32, 0.86] },
   { x: 15.3, w: 1.35, lo: 0.95, hi: 3.0, is: 'window', m: 'sash#cbc8be', sash: [2, 3], ...frame9 }, { x: 18.9, w: 1.5, hi: 3.2, is: 'door', leaves: 2, m: 'sash#7b4a32', fan: 2.35, bars: 'bars', ...frame9 }, { x: 22.7, w: 1.45, lo: 0.95, hi: 3.0, is: 'window', m: 'sash#cbc8be', sash: [2, 3], ...frame9 },
 ], { wall: SMOKE, foot: 0.65, footM: '#9b958a', footD: 0.04 }), (p) => { for (const [x, w] of [[0.65, 0.7], [3.1, 0.55], [5.5, 0.7], [8.35, 0.8]]) { p.box('#26282a', x - w / 2, x + w / 2, 0.85, 2.7, 0, 0.05); p.box('#b99a3e', x - w / 2, x + w / 2, 2.7, 3.05, 0, 0.06); for (let k = 0; k < 11; k++) p.box('#8e8c84', x - w / 2 + 0.06, x + w / 2 - 0.1 - (k % 3) * 0.05, 1.0 + k * 0.15, 1.02 + k * 0.15, 0.05, 0.053); } p.box('#6d665c', 9.7, 12.1, 4.5, 5.0, 0, 0.03); });
+const low9 = { wall: SMOKE, foot: 0.65, footM: '#9b958a', footD: 0.04 }, bar9 = (x: number): Hole => ({ ...side(x, 'sash#cbc8be', '#857d70', 1.2), hi: 2.9 });
+pieces.baLane9 = ground(B9.long, 4.5, B9.xs.map((x, i): Hole => i === 6 ? { x, w: 1.2, hi: 2.8, is: 'door', m: 'sash#7b4a32', fan: 2.15, ...frame9 } : bar9(x)), low9);
+pieces.baSide9 = ground(C9.long, 4.5, C9.xs.map((x, i): Hole => i === 3 ? { x, w: 2.4, hi: 3.5, arch: true, is: 'gate', m: 'sash#7b4a32', deep: 0.4, trim: 0.36, tm: '#77716a', td: 0.12, ears: true, key: true } : i === 6 ? { x, w: 1.2, hi: 2.8, is: 'door', m: 'sash#7b4a32', fan: 2.15, ...frame9 } : bar9(x)), low9);
 pieces.baNiche9 = oldNiche; pieces.baCrest9 = blackCrest(1.25, 7.92, 5.35); pieces.baKaffee9 = letters('KAFFEE ALT WIEN', 1.8, 7.4, 3.5, 0.42, 0.14, '#26282a'); pieces.baMorawa9 = letters('MORAWA', 17.0, 21.4, 3.65, 0.62, 0.14, '#5b5a45');
 pieces.baDormer9 = dormers([[5.2, 17.1]], -0.6, 2.8, 'metal#7b8080', '#b9b7ae', 1.1, 1.2);
 
