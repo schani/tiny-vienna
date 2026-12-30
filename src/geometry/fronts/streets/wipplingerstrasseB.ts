@@ -5,6 +5,7 @@ import { leaf, mask, rosette, wreath } from '../../heroes/ringOrnament';
 import { GOLD, type FrontPlan, type Pieces } from '../plan';
 import { letters, type Hole } from './herrengassePieces';
 import { bay, bayCornice, dressAll, loft, type BayFloor, type Dress } from './houseKit';
+import { nineLine, nineMembers } from './judenplatzNine';
 import { orb, tube } from './minoritenplatzPieces';
 import { at, base, carve, none, pil, placed, plateOf, share } from './ringKit';
 import { number, pipe, wave } from './suedwestKit';
@@ -93,10 +94,10 @@ const no13 = base([{ top: 7.0, wall: W13.wall, rough: W13.rough, trim: T13, cour
   number(q, 0.32, 2.4, '13', '#26345c', 0); pipe(q, 13.0, 23, 0.12);
 });
 const N13: FrontPlan = {
-  house: 'context-1731', photos: ['commons:Haus-Wipplingerstraße 13-01.jpg', 'commons:Wipplingerstraße 13, Vienna, 2018 (I).jpg'], shop: -1, open: true, top: 25.3, wall: W13.wall, trim: W13.trim, rough: W13.rough, sashes: W13.sash,
-  lines: [{ edges: [9], at: share(X13, 13.12) }],
+  house: 'context-1731', photos: ['commons:Haus-Wipplingerstraße 13-01.jpg', 'commons:Wipplingerstraße 13, Vienna, 2018 (I).jpg', 'commons:Wien-Innenstadt, Haus Judenplatz 9.JPG'], shop: -1, open: true, top: 25.3, wall: W13.wall, trim: W13.trim, rough: W13.rough, sashes: W13.sash,
+  lines: [{ edges: [9], at: share(X13, 13.12) }, nineLine],
   rows: [none, { y: [7.0, 12.1], lo: 8.3, hi: 10.6, w: 0.94, frame: 0, sill: false, face: 'rough', course: 0.4, len: 1.3, deep: 0.04 }, { y: [12.1, 16.1], lo: 12.48, hi: 14.5, w: 0.92, frame: 0, sill: false, face: 'rough', course: 0.4, len: 1.3, deep: 0.04 }, { y: [16.1, 19.8], lo: 16.3, hi: 18.15, w: 0.92, frame: 0, sill: false }, { y: [19.8, 25.3], lo: 20.0, hi: 21.75, w: 0.92, frame: 0, sill: false }],
-  members: [...placed(S, [['No13', 0]]), { is: 'belt', y: [7.0, 7.46], d: 0.36, teeth: true }, { is: 'belt', y: [15.95, 16.18], d: 0.16 }, { is: 'cornice', y: [23.75, 25.1], d: 0.95, under: 'corbels', step: 0.58, roof: 'metal#8a8f8f' }],
+  members: [...placed(S, [['No13', 0]]), { is: 'belt', line: 0, y: [7.0, 7.46], d: 0.36, teeth: true }, { is: 'belt', line: 0, y: [15.95, 16.18], d: 0.16 }, { is: 'cornice', line: 0, y: [23.75, 25.1], d: 0.95, under: 'corbels', step: 0.58, roof: 'metal#8a8f8f' }, ...nineMembers],
 };
 
 // ---------------------------------------------------------------- no. 12: white house of 1907 with turquoise heads, wreaths and a waving gable

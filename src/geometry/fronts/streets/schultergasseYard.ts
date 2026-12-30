@@ -1,0 +1,98 @@
+import type { FrontMember, FrontPlan, Pieces } from '../plan';
+import type { Mat, Part, V3, Win } from '../../heroes/iconicKit';
+import type { Pt2 } from '../../../types';
+import { dressAll } from './houseKit';
+import { all, chance, curl, ground, type Hole } from './laneKit';
+import { from, NONE, place } from './lineKit';
+import { number } from './suedwestKit';
+import { stamp } from '../../landmarks/palais-ephrussi/kit';
+import { pairs5, post5, seam5, singles5, W5 } from './wipplingerstrassePieces';
+
+/** The Sternhof on the corner of the Jordangasse, yellow, with the cinema in it, and what Wipplingerstraße 3 and 5 turn to the Schultergasse. */
+export const pieces: Pieces = {};
+const shares = (long: number, xs: number[]): number[] => xs.map((x) => x / long);
+
+// ---------------------------------------------------------------- Sternhof: courses in the two lower storeys, arches on the street, hoods on consoles, the memorial on the round corner
+const Y = '#cbbf98', YT = '#d0c5a2', JOINT = '#a99b77', FOOT = '#87867f', SASH = 'sash#d9dad6', DARK = 'sash#34312c', LA = 25.64, LB = 0.98, LC = 17.73, TOP = 19.4;
+const XA = from(1.55, 10, 2.5), XC = [2.35, 5.2, 7.9, 10.6, 13.3, 16.0];
+const arch = (x: number, k: number): Hole => ({ x, w: 1.24, lo: k % 3 === 2 ? 0 : 1.02, hi: 3.25, arch: true, is: k % 3 === 2 ? 'door' : 'window', m: DARK, leaves: 2, deep: 0.38, sash: [2, 1], trim: 0.15, tm: YT, td: 0.03 });
+/** joints between the courses, cut by what stands before them */
+const joints = (p: Part, long: number, y0: number, y1: number, gaps: Array<[number, number, number, number]>): void => p.detail(0.05, () => { for (let y = y0; y < y1; y += 0.58) { const c = gaps.filter((g) => y > g[2] && y < g[3]).sort((a, b) => a[0] - b[0]); let s = 0; for (const [a, b] of [...c.map((g): [number, number] => [g[0], g[1]]), [long, long] as [number, number]]) { if (a - s > 0.06) p.box(JOINT, s, a, y - 0.022, y + 0.022, 0, 0.006); s = Math.max(s, b); } } });
+const consoles = (p: Part, xs: number[], w: number[]): void => xs.forEach((x, i) => { for (const s of [-1, 1]) stamp(p, 'sy console', x + s * (w[i] / 2 + 0.24), 0, 0, (q) => { q.box(YT, -0.1, 0.1, 7.55, 8.22, 0, 0.1, true); q.box(YT, -0.12, 0.12, 8.06, 8.22, 0, 0.3, true); q.detail(0.05, () => { curl(q, YT, 0, 7.98, 0.1, 1, 0.04, 0.26); curl(q, YT, 0, 7.62, 0.07, -1, 0.04, 0.16); for (let k = 0; k < 6; k++) q.limb(YT, [-0.05, 7.66 + k * 0.05, 0.12], [0.05, 7.66 + k * 0.05, 0.12], 0.02, 0.02, 4); for (let k = 0; k < 3; k++) q.ball(YT, [-0.07 + k * 0.07, 7.5, 0.06], [0.03, 0.05, 0.04], 5); }); }); });
+/** brackets under the sills of the second storey, panels under the upper ones */
+const sills = (p: Part, xs: number[]): void => { for (const x of xs) stamp(p, 'sy sill', x, 0, 0, (q) => { for (const s of [-1, 1]) { q.box(YT, s * 0.62 - 0.1, s * 0.62 + 0.1, 8.92, 9.2, 0, 0.2, true); q.box(YT, s * 0.62 - 0.07, s * 0.62 + 0.07, 8.72, 8.92, 0, 0.12, true); q.box(YT, s * 0.78 - 0.08, s * 0.78 + 0.08, 11.45, 11.95, 0, 0.16, true); } q.box(YT, -0.6, 0.6, 12.72, 12.92, 0, 0.04, true); }); };
+const flood = (p: Part, x: number, y: number): void => { p.limb('sash#dddcd6', [x, y, 0], [x, y + 0.02, 1.15], 0.025, 0.025, 5); p.box('sash#c9cac6', x - 0.07, x + 0.07, y - 0.02, y + 0.16, 1.1, 1.24, true); p.box('sash#8a8c8b', x - 0.13, x + 0.13, y - 0.14, y + 0.02, 1.02, 1.2, true); };
+const NAME = 'metal#b69a45';
+pieces.syLane = (p) => {
+  const holes = XA.map(arch); ground(LA, 4.3, holes, { wall: Y, foot: 0.95, footM: FOOT, footD: 0.05 })(p, undefined as never);
+  joints(p, LA, 1.4, 4.0, holes.map((h) => [h.x - 0.79, h.x + 0.79, 0, 3.42])); joints(p, LA, 4.95, 8.5, XA.map((x) => [x - 0.8, x + 0.8, 4.9, 8.5])); consoles(p, XA, XA.map(() => 1.16)); sills(p, XA);
+  // the cinema's iron arm with its name on both sides, struts, a net under the letters; lamps on long tubes, the flag, the letters at the corner
+  { const x = 5.3, I = 'iron#2b2a29', o: Array<[V3, V3]> = [[[x, 7.0, 0], [x, 7.0, 2.35]], [[x, 5.95, 0.1], [x, 6.2, 2.35]], [[x, 7.0, 2.35], [x, 6.2, 2.35]], [[x, 6.2, 2.35], [x, 4.95, 0.95]], [[x, 4.95, 0.95], [x, 4.95, 0]], [[x, 6.98, 0.05], [x, 4.95, 0.05]], [[x, 5.0, 0], [x, 6.6, 2.0]]]; for (const [a, b] of o) p.limb(I, a, b, 0.028, 0.028, 5); p.detail(0.03, () => { for (let k = 1; k < 16; k++) p.limb(I, [x, 5.98, k * 0.14], [x, 5.2 + Math.max(0, k * 0.14 - 0.95) * 0.75, k * 0.14], 0.005, 0.005, 3); }); for (const e of [1, -1]) p.on(e > 0 ? [x + 0.03, 2.3] : [x - 0.03, 0.1], e > 0 ? [x + 0.03, 0.1] : [x - 0.03, 2.3], (q, l) => q.text('sash#8f8f8a', 'ARTIS', l / 2, 6.32, 0.52, 0.0, 0.02, 6, true)); }
+  for (const x of [9.5, 12.2, 14.9, 17.6, 20.3]) flood(p, x, 4.78 + chance(x) * 0.12);
+  p.text(NAME, 'ARTIS', XA[7], 3.66, 0.42, 0.04, 0.08, 6, true);
+};
+pieces.syJordan = (p) => {
+  const holes: Hole[] = [{ x: 2.35, w: 2.0, lo: 0.95, hi: 3.45, arch: true, is: 'open', deep: 0.28, trim: 0.18, tm: YT, td: 0.03 }, arch(XC[1], 0), { x: XC[2], w: 1.7, hi: 3.35, arch: true, is: 'shop', kind: 'cinema', enter: true, m: DARK, deep: 0.6, trim: 0.15, tm: YT, td: 0.03 }, { ...arch(XC[3], 0), w: 0.9 }, ...XC.slice(4).map((x): Hole => ({ x, w: 1.6, lo: 0.98, hi: 3.3, arch: true, is: 'shop', kind: 'cinema', m: DARK, deep: 0.3, trim: 0.15, tm: YT, td: 0.03 }))]; ground(LC, 4.3, holes, { wall: Y, foot: 0.95, footM: FOOT, footD: 0.05 })(p, undefined as never);
+  joints(p, LC, 1.4, 4.0, holes.map((h) => [h.x - h.w / 2 - 0.18, h.x + h.w / 2 + 0.18, 0, 3.62])); joints(p, LC, 4.95, 8.5, XC.map((x, k) => [x - (k ? 0.8 : 0.94), x + (k ? 0.8 : 0.94), 4.9, 8.5])); consoles(p, XC, XC.map((_, k) => (k ? 1.16 : 1.44))); sills(p, XC);
+  // case for the posters: glass under a dark head with the name in gold, sheets in black and white, a strip at the foot
+  const x = 2.35, r = 1.0, y = 2.45; p.flat('#2f3236', x - r, x + r, 0.95, y, -0.26); p.arc('#3a4145', x, y, 0, r, -0.28, -0.26, 0, Math.PI, 18); p.box('sash#6f7371', x - r, x + r, 0.95, 1.25, -0.26, -0.22); p.box('#23262a', x - r, x + r, 2.3, 2.36, -0.26, -0.2);
+  for (const [k, a] of [-0.92, -0.18, 0.54].entries()) { const w = k === 2 ? 0.36 : 0.66, h = k === 2 ? 0.52 : 0.96; p.box('#a9acae', x + a, x + a + w, 1.32, 1.32 + h, -0.26, -0.235); p.detail(0.05, () => { p.box('#3b3e42', x + a + 0.04, x + a + w - 0.04, 1.36 + h * 0.18, 1.28 + h, -0.235, -0.232); p.ball('#7f8386', [x + a + w * 0.45, 1.32 + h * 0.72, -0.235], [0.09, 0.11, 0.012], 7); p.ball('#22252a', [x + a + w * 0.52, 1.32 + h * 0.46, -0.235], [0.2, 0.2, 0.012], 7); p.box('#c9cbcc', x + a + 0.06, x + a + w - 0.1, 1.36, 1.41, -0.235, -0.231); }); }
+  p.text(NAME, 'ARTIS', x, 2.72, 0.3, -0.25, 0, 5.6, true); p.detail(0.03, () => { p.text(NAME, 'INTERNATIONAL', x, 2.5, 0.11, -0.25, 0, 6.6); p.text('sash#d9dad7', 'OV-CINEMA', x + 0.2, 1.05, 0.12, -0.215, 0, 6); }); p.box(YT, x - 1.2, x + 1.2, 0.83, 0.95, 0, 0.12, true);
+  p.text(NAME, 'KINO', 1.15, 4.1, 0.52, 0.2, 0.1, 6, true); p.text(NAME, 'ARTIS', XC[2] - 0.2, 3.66, 0.42, 0.04, 0.08, 6, true); p.text(NAME, 'KINO', 14.4, 3.66, 0.42, 0.04, 0.08, 6, true); flood(p, 0.6, 4.85); flood(p, 4.6, 4.8);
+};
+/** the corner with the memorial of the architect who died here: red marble in a frame of stone, his head in bronze in a round niche over it, and a bronze plate below */
+pieces.syCorner = (p) => {
+  const S = '#b6aba0', BR = 'metal#4c5b55', M = LB / 2; p.wall(Y, 0, LB, 0, 4.3, [], 0, 0.2); p.box(FOOT, 0, LB, 0, 0.95, 0, 0.05, true); joints(p, LB, 1.4, 4.0, []); joints(p, LB, 4.95, 8.6, [[0, LB, 5.6, 6.4], [0, LB, 6.6, 8.6]]);
+  p.text(NAME, 'TIS', M, 4.1, 0.52, 0.2, 0.1, 6, true); p.box('#4a403a', 0.0, LB, 3.84, 4.02, 0.1, 0.2, true); p.detail(0.03, () => p.text('sash#d8d4cc', 'INTERNATIONAL', M, 3.89, 0.085, 0.204, 0, 6.4));
+  p.box(BR, M - 0.36, M + 0.36, 5.72, 6.26, 0, 0.05, true); p.detail(0.03, () => { for (let k = 0; k < 9; k++) p.box('metal#5f6e67', M - 0.28 + chance(k) * 0.06, M + 0.28 - chance(k, 2) * 0.06, 6.17 - k * 0.048, 6.185 - k * 0.048, 0.05, 0.054); });
+  p.box(S, M - 0.45, M + 0.45, 6.82, 8.05, 0, 0.09, true); p.box(S, M - 0.36, M + 0.36, 6.72, 6.82, 0, 0.08, true); p.box('marble#8d6a68', M - 0.32, M + 0.32, 7.02, 7.95, 0.09, 0.1); p.detail(0.03, () => { for (let k = 0; k < 11; k++) { const w = k === 5 || k === 6 ? 0.27 : 0.16 + chance(k, 3) * 0.09, h = k === 5 || k === 6 ? 0.045 : 0.022; p.box('metal#c4a869', M - w, M + w, 7.88 - k * 0.078, 7.88 - k * 0.078 + h, 0.1, 0.103); } });
+  for (const s of [-1, 1]) { p.box(S, s * 0.39 + M - 0.05, s * 0.39 + M + 0.05, 6.9, 8.05, 0.09, 0.14, true); p.detail(0.05, () => { for (let k = 0; k < 4; k++) p.ball(BR, [M + s * 0.4, 7.94 - k * 0.09, 0.15], [0.05, 0.055, 0.04], 5); p.ball(BR, [M + s * 0.4, 6.92, 0.11], [0.03, 0.03, 0.03], 6); for (let k = 0; k < 4; k++) p.ball(BR, [M + s * 0.4, 8.32 + k * 0.08, 0.13], [0.05, 0.05, 0.04], 5); }); }
+  const lid = (y: number, w: number, d: number, rise: number, m: Mat): void => { const n = 12; for (let i = 0; i < n; i++) { const f = (t: number): Pt2 => [M + ((t / n) * 2 - 1) * w, y + rise * Math.sin((Math.PI * t) / n)], [a, b] = [f(i), f(i + 1)]; p.quad(m, [a[0], a[1], d], [b[0], b[1], d], [b[0], b[1] + 0.13, d + 0.05], [a[0], a[1] + 0.13, d + 0.05]); p.quad(m, [a[0], a[1], 0], [b[0], b[1], 0], [b[0], b[1], d], [a[0], a[1], d], 0.7); p.quad('metal#7d8f8a', [a[0], a[1] + 0.13, d + 0.05], [b[0], b[1] + 0.13, d + 0.05], [b[0], b[1] + 0.18, 0], [a[0], a[1] + 0.18, 0]); } };
+  lid(8.06, 0.58, 0.24, 0.07, S); p.box(S, M - 0.4, M + 0.4, 8.2, 8.92, 0, 0.08, true); p.arc('#4a5a54', M, 8.56, 0, 0.29, 0.08, 0.09, 0, Math.PI * 2, 18); lid(8.9, 0.44, 0.2, 0.16, S);
+  p.curve(() => { p.ball(BR, [M - 0.02, 8.66, 0.14], [0.1, 0.13, 0.08], 10); p.ball(BR, [M + 0.06, 8.62, 0.12], [0.13, 0.17, 0.07], 8); p.ball(BR, [M + 0.02, 8.38, 0.12], [0.24, 0.13, 0.08], 8); p.ball(BR, [M - 0.12, 8.63, 0.14], [0.03, 0.03, 0.03], 5); });
+};
+pieces.syBend = (p) => { p.wall(Y, 0, LB, 0, 4.3, [], 0, 0.2); p.box(FOOT, 0, LB, 0, 0.95, 0, 0.05, true); joints(p, LB, 1.4, 4.0, []); joints(p, LB, 4.95, 8.6, []); p.text(NAME, 'AR', 0.52, 4.1, 0.52, 0.2, 0.1, 6, true); };
+const STERNHOF: FrontPlan = {
+  house: 'context-628', photos: ['commons:Wien 01 Schultergasse a.jpg', 'commons:Schultergasse, Wien.jpeg', 'commons:Wien-Innenstadt, die Schultergasse.JPG', 'commons:Sternhof, Sterbehaus von J. B. Fischer von Erlach.jpg'], shop: -1, open: true, bare: [0, 1, 14, 15], top: TOP, wall: Y, trim: YT, sashes: SASH,
+  lines: [{ edges: [14], at: shares(LA, XA) }, { edges: [15], at: [0.5], rows: { 1: null, 2: null, 3: null, 4: null } }, { edges: [0], at: [0.5], rows: { 1: null, 2: null, 3: null, 4: null } }, { edges: [1], at: shares(LC, XC), rows: { 1: { bays: { 0: { w: 1.44 } } } } }],
+  rows: [NONE, { y: [4.3, 8.7], w: 1.16, lo: 5.2, hi: 7.5, frame: 0.13, head: 'slab', frieze: 0.55, out: 0.42, sill: true, sash: [2, 2] }, { y: [8.7, 12.6], w: 1.14, lo: 9.35, hi: 11.45, frame: 0.13, head: 'slab', frieze: 0.42, out: 0.36, sill: true, sash: [2, 2] }, { y: [12.6, 15.9], w: 1.1, lo: 13.05, hi: 14.95, frame: 0.13, head: 'slab', frieze: 0.16, out: 0.24, sill: true, sash: [2, 2] }, { y: [15.9, TOP], w: 1.08, lo: 16.3, hi: 17.85, frame: 0.12, head: 'none', sill: true, sash: [2, 1] }],
+  members: [{ is: 'belt', y: [4.3, 4.62], d: 0.16 }, { is: 'belt', y: [12.45, 12.6], d: 0.1 }, { is: 'belt', y: [15.75, 15.95], d: 0.16 }, { is: 'cornice', y: [18.45, TOP], d: 0.8, under: 'blocks', step: 0.6, roof: 'metal#767a78' }, place(0, LA, []).put('syLane'), place(1, LB, []).put('syBend'), place(2, LB, []).put('syCorner'), place(3, LC, []).put('syJordan')] as FrontMember[],
+};
+
+// ---------------------------------------------------------------- Jordangasse 7a: goes on beside Judenplatz 1 in a warmer yellow, arches on the street, ledges on brackets over the windows
+const CREAM = '#cfc3a4', CT = '#d3c9ae', L7A = 21.17, X7A = from(1.5, 8, 2.6), T7A = 20.3;
+pieces.sj7a = (p) => {
+  const holes = X7A.map((x, k): Hole => (k === 4 ? { x, w: 1.5, hi: 3.3, arch: true, is: 'door', m: 'sash#4d3c30', leaves: 2, deep: 0.45, trim: 0.2, tm: '#b9a67e', td: 0.05 } : { x, w: 1.2, lo: 0.95, hi: 3.15, arch: true, is: 'window', m: 'sash#3d3a35', deep: 0.4, sash: [2, 1], trim: 0.2, tm: '#b9a67e', td: 0.05 })); ground(L7A, 4.5, holes, { wall: '#c8bb99', foot: 0.8, footM: '#a28c6c', footD: 0.03 })(p, undefined as never);
+  for (const x of X7A) stamp(p, 'sj hood', x, 0, 0, (q) => { for (const y of [8.05, 12.15]) for (const s of [-1, 1]) { q.box(CT, s * 0.6 - 0.08, s * 0.6 + 0.08, y - 0.1, y + 0.18, 0, 0.18, true); q.detail(0.05, () => { curl(q, CT, s * 0.6, y - 0.08, 0.08, s, 0, 0.14); q.limb(CT, [s * 0.6, y - 0.14, 0.06], [s * 0.6, y - 0.32, 0.03], 0.05, 0.02, 5); }); } });
+  p.limb('metal#7d7a72', [L7A - 0.12, 0.2, 0.09], [L7A - 0.12, T7A - 0.6, 0.09], 0.055, 0.055, 7);
+};
+const JORDAN7A: FrontPlan = {
+  house: 'context-612', photos: ['commons:Wien 01 Jordangasse a.jpg'], shop: -1, open: true, bare: [21], top: T7A, wall: CREAM, trim: CT, sashes: 'sash#cfc9ba', lines: [{ edges: [21], at: shares(L7A, X7A) }],
+  rows: [NONE, { y: [4.5, 8.9], w: 1.04, lo: 5.65, hi: 7.75, frame: 0.13, head: 'slab', frieze: 0.34, out: 0.4, sash: [2, 3] }, { y: [8.9, 13.2], w: 1.02, lo: 9.85, hi: 11.8, frame: 0.13, head: 'slab', frieze: 0.36, out: 0.4, sill: true, sash: [2, 3] }, { y: [13.2, 16.9], w: 1.0, lo: 13.9, hi: 15.6, frame: 0.13, head: 'slab', frieze: 0.12, out: 0.24, sill: true, sash: [2, 3] }, { y: [16.9, T7A], w: 1.0, lo: 17.45, hi: 18.85, frame: 0.12, head: 'none', sill: true, sash: [2, 2] }],
+  members: [{ is: 'belt', y: [4.4, 4.62], d: 0.14 }, { is: 'belt', y: [5.35, 5.45], d: 0.07 }, { is: 'belt', y: [16.85, 17.0], d: 0.1 }, { is: 'cornice', y: [19.5, T7A], d: 0.6, under: 'none', roof: 'metal#7a7772' }, place(0, L7A, []).put('sj7a')] as FrontMember[],
+};
+export const fronts: FrontPlan[] = [STERNHOF, JORDAN7A];
+
+// ---------------------------------------------------------------- Schultergasse 4, back of Wipplingerstraße 3: a white front with a pent cover, small windows over it, a deep ledge, smooth ochre above
+const O = '#bba473', O2 = '#c3ae80', WHITE = '#c9c9c4', L4 = 15.48, X4 = [1.55, 4.1, 6.6, 9.3, 11.7, 14.05], T4 = 25.1;
+pieces.sg4 = (p) => {
+  const low = X4.map((x, k): Win => ({ x, w: k === 0 ? 0.75 : 1.05, lo: k === 0 ? 0.95 : 0.05, hi: 3.05 })), rows: Pt2[] = [[4.45, 5.3], [6.05, 8.65], [10.3, 12.35], [13.75, 15.7], [17.1, 19.0], [20.45, 22.15]], wins = rows.flatMap(([lo, hi], k) => X4.map((x): Win => ({ x, w: k ? 1.05 : 0.95, lo, hi })));
+  p.wall(O, 0, L4, 4.05, T4, wins, 0, 0.3); wins.forEach((w, k) => { p.casement(w, -0.25, SASH, k < 6 ? 1 : 2, 0, k % 5 === 2 ? '#7b858a' : '#454d50'); p.box('#6f6b60', w.x - w.w / 2 - 0.05, w.x + w.w / 2 + 0.05, w.lo - 0.04, w.lo, -0.02, 0.09, true); });
+  p.wall(WHITE, 0, L4, 0, 3.95, low, 0.16, 0.5); for (const e of [0, L4]) p.quad(WHITE, ...((e ? [[e, 0, 0.16], [e, 0, 0], [e, 3.95, 0], [e, 3.95, 0.16]] : [[e, 0, 0], [e, 0, 0.16], [e, 3.95, 0.16], [e, 3.95, 0]]) as [V3, V3, V3, V3])); p.box('metal#6c6d6b', 0, L4, 3.95, 4.02, 0, 0.27, true); p.quad('metal#77797a', [0, 4.02, 0.26], [L4, 4.02, 0.26], [L4, 4.1, 0], [0, 4.1, 0]);
+  low.forEach((w, k) => { const [a, b] = [w.x - w.w / 2, w.x + w.w / 2]; if (k === 3 || k === 0) p.pane(w, -0.22, 'sash#2c2d2e', 1, 0, 0.06, '#2a2f31'); else p.shop('home', a, b, 0.05, 3.05, -0.25, { frame: 'sash#a9b3ab', door: k !== 2, unit: [2.5, 14.6] }); p.box('sash#55585a', w.x - 0.22, w.x + 0.02, 3.3, 3.5, 0.16, 0.34, true); if (!k) p.box('#5c5b58', a - 0.05, b + 0.05, 0.89, 0.95, 0.1, 0.24, true); });
+  p.box('sash#2e2f2f', 1.35, 1.75, 0.2, 0.62, 0.16, 0.17); p.box('#8a8984', X4[1] - 0.75, X4[1] + 0.75, 0, 0.16, 0.16, 0.5, true); p.box('#8f8e89', X4[4] - 0.7, X4[4] + 0.7, 0, 0.14, 0.16, 0.45, true);
+  p.run([[0, 0], [L4, 0]], [[0, 9.05], [0.05, 9.1], [0.12, 9.3], [0.34, 9.52], [0.46, 9.56], [0.46, 9.68], [0, 9.8]], O); p.box('metal#55534f', 0, L4, 9.68, 9.72, 0, 0.5, true); p.run([[0, 0], [L4, 0]], [[0, 24.2], [0.1, 24.3], [0.42, 24.7], [0.5, 24.75], [0.5, 25.02], [0, T4]], O2); p.box('metal#7d6f58', 0, L4, 25.0, T4, 0, 0.56, true);
+  p.limb('metal#85898c', [8.05, 4.1, 0.09], [8.05, 9.1, 0.09], 0.065, 0.065, 8); p.limb('metal#85898c', [8.05, 9.1, 0.09], [8.05, 9.75, 0.55], 0.065, 0.065, 8); p.limb('metal#85898c', [8.05, 9.75, 0.55], [8.05, 10.3, 0.09], 0.065, 0.065, 8); p.limb('metal#85898c', [8.05, 10.3, 0.09], [8.05, 24.8, 0.09], 0.065, 0.065, 8); p.detail(0.05, () => { for (const y of [6, 12.5, 15.5, 18.5, 21.5]) p.arc('metal#6f7376', 8.05, y, 0.06, 0.1, 0.02, 0.16, 0, Math.PI * 2, 8); }); number(p, 7.35, 4.9, '4', '#26345c', 0.01);
+};
+
+// ---------------------------------------------------------------- Schultergasse 6, back of Wipplingerstraße 5: piers of rough blocks from the pavement to the ledge, wide windows between them
+const L6 = 15.5, LN = 2.21, X6 = [2.45, 5.95, 8.75, 11.45, 14.0], W6 = [2.6, 1.55, 1.5, 1.45, 1.35], BROWN = 'sash#4a3a30';
+const rough = (p: Part, a: number, b: number, seed: number): void => { p.box(W5.trim, a - 0.08, b + 0.08, 0.05, 0.95, 0, 0.24, true); p.box(W5.trim, a - 0.04, b + 0.04, 0.95, 1.12, 0, 0.18, true); for (let k = 0; k < 14; k++) { const y = 1.14 + k * 0.425; if (y > 7.2) break; p.box(W5.rough, a, b, y, y + 0.37, 0, 0.07, true); const n = Math.max(3, Math.round((b - a) / 0.16)); p.detail(0.08, () => { for (let i = 0; i < n; i++) for (const j of [0, 1]) { const c = chance(i + k * 9 + j * 50, seed), u = a + 0.02 + ((b - a - 0.04) * i) / n, w = (b - a - 0.04) / n; p.prism(W5.rough, [[u, y + 0.02 + j * 0.17], [u + w, y + 0.02 + j * 0.17], [u + w, y + 0.18 + j * 0.17], [u, y + 0.18 + j * 0.17]], 0.07, 0.09 + c * 0.05); } }); } p.box(W5.trim, a - 0.06, b + 0.06, 7.1, 7.32, 0, 0.2, true); };
+pieces.sg6 = all((p) => {
+  const shop = X6.map((x, k): Win => ({ x, w: W6[k], lo: k ? 0.5 : 0.35, hi: 3.55 })), mezz = X6.map((x, k): Win => ({ x, w: W6[k], lo: 4.75, hi: 7.0 })); p.wall(W5.wall, 0, L6, 0, 7.72, [...shop, ...mezz], 0, 0.34); p.box(W5.foot, 0, L6, 0, 0.3, 0, 0.05, true);
+  shop.forEach((w, k) => { p.shop(k ? 'home' : 'gift', w.x - w.w / 2, w.x + w.w / 2, w.lo, w.hi, -0.3, { frame: BROWN, unit: [1.1, 14.7], seed: 0.4 }); if (!k) p.box(BROWN, w.x - 1.3, w.x + 1.3, 1.2, 1.3, -0.3, -0.2, true); p.box(BROWN, w.x - w.w / 2, w.x + w.w / 2, w.lo, w.lo + 0.12, -0.3, -0.2, true); const [a, b] = [w.x - w.w / 2, w.x + w.w / 2]; for (const [x0, x1, y0, y1] of [[a, b, 3.72, 3.78], [a, b, 4.16, 4.22], [a, a + 0.06, 3.78, 4.16], [b - 0.06, b, 3.78, 4.16]]) p.box(W5.trim, x0, x1, y0, y1, 0, 0.05, true); if (k) p.box('sash#3c3e40', w.x - 0.45, w.x + 0.45, 0.02, 0.26, 0.05, 0.06); });
+  mezz.forEach((w, k) => { p.casement(w, -0.28, BROWN, k ? 2 : 3, 0, '#4a4f50'); p.box('metal#6f6c67', w.x - w.w / 2 - 0.05, w.x + w.w / 2 + 0.05, 4.66, 4.75, 0, 0.16, true); }); seam5(p, 0, L6);
+  const ends = [0.12, ...X6.flatMap((x, k) => [x - W6[k] / 2 - 0.12, x + W6[k] / 2 + 0.12]), L6 - 0.12]; for (let i = 0; i < ends.length; i += 2) rough(p, ends[i], ends[i + 1], i + 1);
+}, (p) => { dressAll(p, 'w5 pair', W5.trim, [X6[0]], pairs5); post5(p, [X6[0]]); dressAll(p, 'w5 single', W5.trim, X6.slice(1), singles5); });
+pieces.sg6nose = all((p) => { const x = LN / 2, door: Win = { x, w: 1.2, lo: 0.05, hi: 3.55 }, up: Win = { x, w: 1.2, lo: 4.75, hi: 7.0 }; p.wall(W5.wall, 0, LN, 0, 7.72, [door, up], 0, 0.34); p.shop('gift', x - 0.6, x + 0.6, 0.05, 3.55, -0.3, { frame: BROWN, door: true }); p.casement(up, -0.28, BROWN, 2, 0, '#4a4f50'); p.box('metal#6f6c67', x - 0.65, x + 0.65, 4.66, 4.75, 0, 0.16, true); seam5(p, 0, LN); rough(p, 0.03, 0.42, 21); rough(p, LN - 0.42, LN - 0.03, 22); }, (p) => dressAll(p, 'w5 single', W5.trim, [LN / 2], singles5));
+export const X6S = X6.map((x) => x / L6);

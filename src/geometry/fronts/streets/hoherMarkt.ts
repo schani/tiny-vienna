@@ -34,6 +34,8 @@ const ankerRows: FrontRow[] = [
   { y: [18.7, 22.95], w: 1.5, lo: 19.55, hi: 21.75, frame: 0.1, sash: [2, 0] },
   { y: [22.95, 28.4], w: 1.9, lo: 23.75, hi: 25.45, arch: true, parts: 2, post: 0.46, frame: 0.07, sill: true, sash: [1, 0] },
 ];
+/** the two short walls at the back, towards the Fischhof */
+const LF = 6.67, XF = [1.57, 4.9], LY = 5.52;
 const ankerCornice: FrontMember[] = [
   { is: 'belt', y: [8.55, 8.74], d: 0.16, m: TRIM }, { is: 'belt', y: [9.3, 9.48], d: 0.14, m: TRIM }, { is: 'belt', y: [10.28, 10.46], d: 0.2, m: TRIM },
   { is: 'belt', y: [26.35, 26.62], d: 0.24, m: TRIM }, { is: 'belt', y: [28.2, 28.72], d: 0.28, teeth: true, m: TRIM },
@@ -41,16 +43,18 @@ const ankerCornice: FrontMember[] = [
 ];
 const ANKERHOF: FrontPlan = {
   house: 'context-780', photos: ['pmx:516be64c-fc6c-4b24-83e9-f77fe22d3a2c', 'pmx:9c006182-072a-4e72-ade8-88121c0a9f17', 'pmx:2fd1fca5-9408-4e66-87aa-ad11ee839e2a'],
-  shop: -1, open: true, bare: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], top: 30.3, wall: STONE, trim: TRIM, rough: '#c4bfb4', sashes: 'sash#e2e0da',
+  shop: -1, open: true, bare: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], top: 30.3, wall: STONE, trim: TRIM, rough: '#c4bfb4', sashes: 'sash#e2e0da',
   lines: [
     { edges: [0, 1, 2], at: shares(LJ, XJ), rows: plainJ(9) },
     { edges: [3, 4, 5, 6, 7], at: shares(LH, XH) },
     { edges: [8, 9], at: [], rows: { 1: null, 2: null, 3: null, 4: null, 5: null } },
     { edges: [10], at: shares(LB, XB), rows: plainJ(0) },
+    { edges: [11], at: [], rows: { 1: null, 2: null, 3: null, 4: null, 5: null } },
+    { edges: [12], at: shares(LF, XF), rows: { 1: { w: 1.85, sash: [3, 1] }, 2: { w: 1.85, sash: [3, 2] }, 5: null } },
   ],
   rows: ankerRows,
   members: [
-    ...ankerCornice,
+    ...ankerCornice.map((m): FrontMember => ({ ...m, line: 'y' in m && Array.isArray(m.y) && m.y[0] > 26 ? [0, 1, 2, 3] : [0, 1, 2, 3, 4, 5] })), { is: 'belt', y: [26.2, 26.36], d: 0.1, line: [4, 5], m: TRIM }, { is: 'belt', y: [14.62, 15.2], d: 0.12, line: [4, 5], m: TRIM }, { is: 'cornice', y: [27.5, 28.4], d: 0.75, under: 'none', line: [4, 5], m: TRIM, roof: 'metal#77857c' }, { is: 'piece', name: 'hoherMarktGarage', line: 5, at: -1, y: 0 }, { is: 'piece', name: 'hoherMarktYard', line: 4, at: -1, y: 0 },
     ...[0, 1, 2, 3].flatMap((line): FrontMember[] => [{ is: 'piece', name: `hoherMarktGround${line}`, line, at: -1, y: 0 }, { is: 'piece', name: `hoherMarktKey${line}`, line, at: -1, y: 14.62 }]),
     { is: 'pilaster', line: 1, at: [spot(shares(LH, XH), 1.0 / LH), spot(shares(LH, XH), 30.72 / LH)], w: 1.35, y: [15.32, 26.35], d: 0.2, order: 'plain' },
     { is: 'piece', name: 'hoherMarktColumns', line: 1, at: -1, y: 0 }, { is: 'piece', name: 'hoherMarktAnkerDress', line: 1, at: -1, y: 0 },
@@ -61,6 +65,13 @@ const ANKERHOF: FrontPlan = {
     { is: 'piece', name: 'hoherMarktMansard', line: 1, at: -1, y: 0 }, { is: 'piece', name: 'hoherMarktDormers', line: 1, at: -1, y: 0 }, { is: 'piece', name: 'hoherMarktSlants', line: 0, at: -1, y: 0 },
   ],
 };
+// Fischhof: gate of the garage with ribs and a high dark panel, beside it a glazed door; some blinds of the storey over the frieze are down
+pieces.hoherMarktGarage = (p) => {
+  p.wall(STONE, 0, LF, 0, 5.2, [{ x: XF[0], w: 2.6, lo: 0.02, hi: 4.55 }, { x: XF[1], w: 1.75, lo: 0.02, hi: 4.55 }], 0, 0.35); for (const [a, b] of [[0, XF[0] - 1.48], [XF[0] + 1.48, XF[1] - 1.06], [XF[1] + 1.06, LF]]) p.box('#a7a298', a, b, 0, 0.7, 0, 0.03);
+  p.box('#45494d', XF[0] - 1.3, XF[0] + 1.3, 2.85, 4.55, -0.33, -0.27, true); p.box('sash#3c4044', XF[0] - 1.3, XF[0] + 1.3, 0.02, 2.85, -0.35, -0.3); p.detail(0.03, () => { for (let y = 0.1; y < 2.8; y += 0.23) p.box('sash#51565a', XF[0] - 1.28, XF[0] + 1.28, y, y + 0.17, -0.3, -0.285); }); p.box('sash#d8d4c4', XF[0] - 0.75, XF[0] - 0.1, 2.95, 3.12, -0.27, -0.26); p.box('sash#cfcabb', XF[0] - 0.18, XF[0] + 0.18, 1.35, 1.65, -0.285, -0.275);
+  p.box('#45494d', XF[1] - 0.875, XF[1] + 0.875, 2.6, 4.55, -0.33, -0.27, true); p.pane({ x: XF[1], w: 1.75, lo: 0.02, hi: 2.6 }, -0.3, 'sash#3c4044', 3, 2, 0.06, '#565d61'); for (const x of XF) { const h = x === XF[0] ? 1.3 : 0.875; for (const s of [-1, 1]) p.box(TRIM, x + s * (h + 0.09) - 0.09, x + s * (h + 0.09) + 0.09, 0, 4.72, 0, 0.05, true); p.box(TRIM, x - h - 0.18, x + h + 0.18, 4.55, 4.72, 0, 0.07, true); p.box('#c4c0b6', x - 0.72, x + 0.72, 15.6, 17.82, -0.2, -0.16, true); }
+};
+pieces.hoherMarktYard = (p) => { p.wall(STONE, 0, LY, 0, 5.2, [], 0, 0.1); p.box('#a7a298', 0, LY, 0, 0.7, 0, 0.03); };
 const doors = (xs: number[], w = 2.7): Array<[number, number, number]> => xs.map((x) => [x, w, 4.6]);
 const H = [0, 1, 2, 4, 5, 6].map((i) => XH[i]);
 pieces.hoherMarktGround1 = (p, at) => {
