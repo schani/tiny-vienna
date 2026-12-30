@@ -121,8 +121,8 @@ export interface Host {
 /** `near`: fine shapes are shown there; `area`: what is seen; `pixel`: its width in metres */
 export interface View { x: number; z: number; near: boolean; area: Area; pixel: number; /** the same for pictures at a place `far` metres away, of which more shows than of shapes */ dot: (far: number) => number }
 
-/** Fine shapes for parts that came with the site are built after all that is in view, and before the rest of the city. */
-const LATER = 2500;
+/** Fine shapes for parts that came with the site are built after all that is in view, and before the rest of the city; but at once within so many metres of its middle, where a walk would begin. */
+const LATER = 2500, HERE = 70;
 
 type State = 'away' | 'coming' | 'here' | 'lost';
 interface Piece { key: string; section: Section; note: PieceNote; x: number; z: number; r: number; /** its quarters: a circle around all of it reaches far into the neighbours */ spots: Spot[]; state: State; blob: Blob | null; /** once it lies in the storage */ kept: boolean; /** when it was last wanted */ last: number }
@@ -158,7 +158,7 @@ export class Sections {
     const drawn = new Promise<void>((go) => (pictures = go));
     const stored: Array<Promise<Kept>> = [];
     for (const section of this.list) {
-      const { built, kept } = this.builders.build(section.work, () => this.order(section), () => this.order(section) + (this.host.views()[0].near ? 0 : LATER));
+      const { built, kept } = this.builders.build(section.work, () => this.order(section), () => this.order(section) + (this.host.views()[0].near ? 0 : this.away(section) < HERE ? -2000 : LATER));
       const shared = section.work.kind === 'shops';
       stored.push(kept);
       void built.then(async (b) => {
@@ -230,6 +230,11 @@ export class Sections {
     this.busy = false;
   }
 
+  /** metres from the middle of the view; of a large part only a corner may be close */
+  private away(s: Section): number {
+    const [now] = this.host.views();
+    return s.spots ? s.spots.reduce((least, [x, z, r]) => Math.min(least, Math.max(0, Math.hypot(x - now.x, z - now.z) - r)), Infinity) : Math.hypot(s.x - now.x, s.z - now.z);
+  }
   /** what is in view first, from the middle outwards; then the rest */
   private order(s: Section): number {
     if (s.work.kind === 'shops') return -2;
@@ -237,8 +242,7 @@ export class Sections {
     // people and traffic take the page a while to set up: it has time for that while the houses are built
     if (s.work.kind === 'walk') return 0;
     const [now, ...next] = this.host.views();
-    // of a large part only a corner may be close
-    const far = s.spots ? s.spots.reduce((least, [x, z, r]) => Math.min(least, Math.max(0, Math.hypot(x - now.x, z - now.z) - r)), Infinity) : Math.hypot(s.x - now.x, s.z - now.z);
+    const far = this.away(s);
     // landmarks take longest, the cathedral above all: the last ones must not keep the first view waiting alone
     if (shows(now.area, s)) return s.work.kind !== 'landmark' ? far : far / (s.work.id.startsWith('stephansdom/') ? 8 : 2);
     return next.some((v) => shows(v.area, s)) ? 2000 + far : 5000 + far;

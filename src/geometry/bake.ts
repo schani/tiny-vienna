@@ -3,6 +3,7 @@ import { crate, uncrate } from '../render/crate';
 import type { Result } from '../render/weld';
 import type { Builders } from './builders';
 import { fetchKept } from './store';
+import { thin } from './thin';
 import { strides, type Built, type Work } from './works';
 
 /** Behind ?bake, for scripts/bake_parts.mjs: no picture is drawn. Parts are built one by one as it asks for them, and it gets them small enough for the way over the net. */
@@ -53,7 +54,8 @@ export function bake(builders: Builders, list: Array<{ work: Work }>, mark: stri
     if (!bytes) throw new Error(`${key} was not kept`);
     if (part) {
       const built = await uncrate<Built>(bytes);
-      bytes = (await crate(built, strides(built), stepsOf(built))).buffer as ArrayBuffer;
+      await thin(built, list.find((s) => s.work.id === key)!.work.kind);
+      bytes = (await crate(built, strides(built), stepsOf(built), true)).buffer as ArrayBuffer;
     }
     const url = await new Promise<string>((go) => {
       const f = new FileReader();
