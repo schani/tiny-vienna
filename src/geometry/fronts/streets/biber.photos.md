@@ -1,0 +1,34 @@
+# Photographs the fronts of Biberstraße, Dominikanerbastei, Wiesingerstraße, Falkestraße, Rosenbursenstraße and the streets round them were read off
+
+Nothing of these pictures is in the app: they were looked at to count axes and storeys and to judge heights, members and colours. `commons:` in the data is Wikimedia Commons.
+
+| Photograph | By | Licence |
+| --- | --- | --- |
+| [Biberstraße 02.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_02.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 03.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_03.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 04.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_04.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 05.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_05.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 06.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_06.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 07.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_07.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 10.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_10.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 11.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_11.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 12.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_12.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 13.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_13.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 14.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_14.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 15.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_15.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 29.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_29.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 30.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_30.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 31.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_31.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 32.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_32.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Biberstraße 8 - Falkestraße 5, 2020-09-12.jpg](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_8_-_Falkestra%C3%9Fe_5,_2020-09-12.jpg) | Shai68 | CC BY-SA 4.0 |
+| [Dr.-Karl-Lueger-Platz 18.JPG](https://commons.wikimedia.org/wiki/File:Dr.-Karl-Lueger-Platz_18.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Dr.-Karl-Lueger-Platz 19.JPG](https://commons.wikimedia.org/wiki/File:Dr.-Karl-Lueger-Platz_19.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Falkestraße 03.JPG](https://commons.wikimedia.org/wiki/File:Falkestra%C3%9Fe_03.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Franz-Josefs-Kai 5, Wien.jpg](https://commons.wikimedia.org/wiki/File:Franz-Josefs-Kai_5,_Wien.jpg) | Thomas Ledl | CC BY 4.0 |
+| [Georg-Coch-Platz 15.JPG](https://commons.wikimedia.org/wiki/File:Georg-Coch-Platz_15.JPG) | Buchhändler | CC BY-SA 4.0 |
+| [Georg-Coch-Platz 16.JPG](https://commons.wikimedia.org/wiki/File:Georg-Coch-Platz_16.JPG) | Buchhändler | CC BY-SA 4.0 |
+| [Georg-Coch-Platz 17.JPG](https://commons.wikimedia.org/wiki/File:Georg-Coch-Platz_17.JPG) | Buchhändler | CC BY-SA 4.0 |
+| [Georg-Coch-Platz 18.JPG](https://commons.wikimedia.org/wiki/File:Georg-Coch-Platz_18.JPG) | Buchhändler | CC BY-SA 4.0 |
+| [Wien - Rosenbursenstraße Biberstraße.jpg](https://commons.wikimedia.org/wiki/File:Wien_-_Rosenbursenstra%C3%9Fe_Biberstra%C3%9Fe.jpg) | Fred Romero from Paris, France | CC BY 2.0 |
+| [Wien 01 Dr.-Karl-Lueger-Platz a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Dr.-Karl-Lueger-Platz_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Rosenbursenstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Rosenbursenstra%C3%9Fe_a.jpg) | Gugerell | CC0 |

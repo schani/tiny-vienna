@@ -1,0 +1,45 @@
+import type { Mat, Part } from '../../heroes/iconicKit';
+import { bracket } from '../../landmarks/palais-ephrussi/kit';
+import { stucco } from './krugerPieces';
+import { field, gable, IRON, pil, shell, steps } from './ringPieces';
+
+/** What the houses round Schillerplatz have in common: frames, sills and hoods of windows, friezes, giant pilasters. All in metres from the left end of a side. */
+
+/** moulded frame of an opening: strips at its sides and over it, a thin ledge on top */
+export const jamb = (q: Part, m: Mat, x: number, half: number, lo: number, hi: number, w = 0.15, d = 0.08): void => { for (const s of [-1, 1]) { const a = x + s * half, b = a + s * w; q.box(m, Math.min(a, b), Math.max(a, b), lo, hi, 0, d); } q.box(m, x - half - w, x + half + w, hi, hi + w, 0, d); q.box(m, x - half - w - 0.04, x + half + w + 0.04, hi + w, hi + w + 0.06, 0, d + 0.05, true); };
+/** sill, on two small scrolls if `feet` */
+export const sillOn = (q: Part, m: Mat, x: number, half: number, y: number, out = 0.2, feet = true): void => { q.box(m, x - half, x + half, y - 0.13, y, 0, out, true); if (feet) for (const s of [-1, 1]) bracket(q, m, x + s * (half - 0.16), y - 0.42, y - 0.13, 0, out * 0.8, 0.15); };
+/** flat bow with an empty field, light enough for long rows */
+export const bow = (q: Part, m: Mat, wall: Mat, x: number, y: number, half: number, rise: number, out: number): void => { q.box(m, x - half, x + half, y, y + 0.13, 0, out, true); shell(q, m, x, y + 0.13, half, rise, out, 0.13); const p: Array<[number, number]> = [[x + half, y + 0.13]]; for (let i = 0; i <= 8; i++) { const a = 1 - i / 4; p.push([x + a * half, y + 0.14 + (1 - a * a) * rise]); } q.prism(wall, p, 0, 0.07); };
+/** hood over a window: gable, bow or shelf, its foot at y, on scrolls of length `drop` */
+export const hoodOn = (q: Part, m: Mat, wall: Mat, x: number, y: number, half: number, kind: 'g' | 'b' | 's', o: { out?: number; rise?: number; drop?: number; w?: number; carved?: boolean } = {}): void => {
+  const { out = 0.42, rise = 0.55, drop = 0.6, w = 0.18, carved } = o; if (drop) for (const s of [-1, 1]) bracket(q, m, x + s * (half - 0.2), y - drop, y, 0, out * 0.8, w);
+  if (kind === 'g') gable(q, m, wall, x, y, half, rise, out); else if (kind === 'b') bow(q, m, wall, x, y, half, rise, out); else { q.box(m, x - half + 0.08, x + half - 0.08, y, y + 0.1, 0, out - 0.1, true); q.box(m, x - half, x + half, y + 0.1, y + 0.22, 0, out, true); }
+  if (carved) stucco(q, m, x, y - drop * 0.45, half * 0.75);
+};
+/** fills the upper corners of a square opening, so that it ends in a flat arch, and lays a rim with a keystone round it */
+export const flatBow = (q: Part, m: Mat, wall: Mat, x: number, w: number, hi: number, o: { rise?: number; rim?: number; d?: number; key?: number } = {}): void => {
+  const { rise = 0.2, rim = 0.15, d = 0.09, key = 0.3 } = o, h = w / 2, r = (h * h + rise * rise) / (2 * rise), c = hi - r, a = Math.asin(h / r), n = 5;
+  for (const s of [-1, 1]) { const p: Array<[number, number]> = [[x + s * h, hi]]; for (let i = 0; i <= n; i++) { const t = (i / n) * a; p.push([x + s * Math.sin(t) * r, c + Math.cos(t) * r]); } q.prism(wall, s > 0 ? p.reverse() : p, -0.16, 0); }
+  if (rim) { q.arc(m, x, c, r, r + rim, 0, d, Math.PI / 2 - a, Math.PI / 2 + a, 8); q.arc(m, x, c, r + rim, r + rim + 0.06, 0, d + 0.06, Math.PI / 2 - a - 0.03, Math.PI / 2 + a + 0.03, 8); }
+  if (key) q.prism(m, [[x - 0.1, hi - 0.03], [x + 0.1, hi - 0.03], [x + 0.15, hi + key], [x - 0.15, hi + key]], 0, d + 0.12);
+};
+/** iron rail with a large rose in every field, between posts of stone; for long balconies */
+export const grate = (q: Part, x0: number, x1: number, y: number, h: number, z: number, m: Mat = IRON): void => { for (const v of [0.07, h - 0.03]) q.box(m, x0, x1, y + v - 0.02, y + v + 0.02, z - 0.02, z + 0.02); q.detail(0.06, () => { const n = Math.max(1, Math.round((x1 - x0) / 0.62)), u = (x1 - x0) / n, c = y + 0.07 + (h - 0.1) / 2, r = (h - 0.1) / 2; for (let k = 0; k <= n; k++) q.box(m, x0 + k * u - 0.014, x0 + k * u + 0.014, y, y + h, z - 0.014, z + 0.014); for (let k = 0; k < n; k++) { const e = x0 + (k + 0.5) * u; q.arc(m, e, c, r * 0.32, r * 0.42, z - 0.01, z + 0.012, 0, Math.PI * 2, 7); for (const s of [-1, 1]) for (const t of [-1, 1]) q.arc(m, e + s * u * 0.3, c + t * r * 0.52, r * 0.2, r * 0.3, z - 0.008, z + 0.01, s > 0 ? -Math.PI / 2 : Math.PI / 2, s > 0 ? Math.PI : Math.PI * 2, 5); } }); };
+/** balcony of stone on scrolls with iron between its posts: slab from y - 0.3 to y */
+export const landing = (q: Part, m: Mat, x0: number, x1: number, y: number, out: number, at: number[], o: { drop?: number; w?: number; h?: number; posts?: number[] } = {}): void => {
+  const { drop = 1.2, w = 0.42, h = 0.92, posts = [] } = o; for (const x of at) bracket(q, m, x, y - 0.3 - drop, y - 0.3, 0, out * 0.88, w); steps(q, m, x0 - 0.06, x1 + 0.06, y - 0.3, [[0.14, out], [0.16, out + 0.12]]);
+  const s = [x0, ...posts, x1]; for (const x of s) q.box(m, x - 0.15, x + 0.15, y, y + h + 0.06, out - 0.28, out + 0.04, true); for (let i = 0; i < s.length - 1; i++) grate(q, s[i] + 0.15, s[i + 1] - 0.15, y, h, out - 0.12); for (const x of [x0, x1]) q.on([x, 0], [x, out - 0.2], (p, l) => grate(p, 0, l, y, h, 0));
+};
+/** row of rings with small upright bars between them */
+export const ringRow = (q: Part, m: Mat, x0: number, x1: number, y: number, h: number, step = h * 1.5, z = 0): void => q.detail(0.1, () => { const n = Math.max(1, Math.round((x1 - x0) / step)), u = (x1 - x0) / n; for (let k = 0; k < n; k++) { const c = x0 + (k + 0.5) * u; q.arc(m, c, y, h * 0.27, h * 0.44, z, z + 0.05, 0, Math.PI * 2, 8); q.box(m, c + u / 2 - 0.045, c + u / 2 + 0.045, y - h * 0.4, y + h * 0.4, z, z + 0.05); } });
+/** upright panel with leaves and buds in relief */
+export const relief = (q: Part, m: Mat, x: number, w: number, y0: number, y1: number, z = 0): void => { field(q, m, x - w / 2, x + w / 2, y0, y1, z + 0.05, Math.min(0.06, w * 0.16)); const r = w * 0.27, n = Math.max(1, Math.round((y1 - y0) / (w * 1.5))), u = (y1 - y0 - 0.12) / n; q.detail(0.1, () => { for (let k = 0; k < n; k++) { const c = y0 + 0.06 + (k + 0.5) * u, d = z + 0.045; for (const s of [-1, 1]) q.prism(m, s > 0 ? [[x, c - u * 0.4], [x + r, c + u * 0.02], [x + r * 0.75, c + u * 0.3], [x, c - u * 0.05]] : [[x, c - u * 0.4], [x, c - u * 0.05], [x - r * 0.75, c + u * 0.3], [x - r, c + u * 0.02]], z, d); q.box(m, x - r * 0.4, x + r * 0.4, c + u * 0.16, c + u * 0.42, z, d + 0.02); } }); };
+/** running tendrils: open rings that turn up and down in turn, a bud in each */
+export const tendrils = (q: Part, m: Mat, x0: number, x1: number, y: number, h: number, step = h * 1.15, z = 0): void => q.detail(0.1, () => { const n = Math.max(1, Math.round((x1 - x0) / step)), u = (x1 - x0) / n; for (let k = 0; k < n; k++) { const c = x0 + (k + 0.5) * u, up = k % 2 === 0, a = up ? -0.5 : Math.PI - 0.5; q.arc(m, c, y, h * 0.3, h * 0.42, z, z + 0.05, a, a + Math.PI * 1.5, 7); q.box(m, c - h * 0.12, c + h * 0.12, y - h * 0.12, y + h * 0.12, z, z + 0.07); const e = c + u / 2, s = up ? 1 : -1; q.prism(m, [[e - u * 0.2, y + s * h * 0.1 - 0.04], [e + u * 0.05, y + s * h * 0.36 - 0.02], [e + u * 0.18, y + s * h * 0.16], [e, y + s * h * 0.02]][s > 0 ? 'reverse' : 'slice']() as Array<[number, number]>, z, z + 0.05); } });
+/** small pilaster with a capital of a few leaves */
+export const slim = (q: Part, m: Mat, x: number, w: number, y0: number, y1: number, d: number): void => { const c = y1 - w * 1.15; q.box(m, x - w / 2, x + w / 2, y0, c, 0, d); q.box(m, x - w / 2 - 0.02, x + w / 2 + 0.02, c, c + 0.05, 0, d + 0.03); q.prism(m, [[x - w * 0.42, c + 0.05], [x + w * 0.42, c + 0.05], [x + w * 0.66, y1 - 0.08], [x - w * 0.66, y1 - 0.08]], 0, d + 0.04); for (const s of [-1, 1]) q.arc(m, x + s * w * 0.55, y1 - 0.08 - w * 0.2, 0, w * 0.2, 0, d + 0.09, 0, Math.PI * 2, 6); q.box(m, x - w * 0.72, x + w * 0.72, y1 - 0.08, y1, 0, d + 0.08, true); };
+/** blocks with a joint between them, all of one length, at the edge of a corner part */
+export const bosses = (q: Part, m: Mat, x: number, y0: number, y1: number, s: 1 | -1, w: number, d = 0.12, step = 0.38): void => { const n = Math.round((y1 - y0) / step), u = (y1 - y0) / n, a = Math.min(x, x + s * w), b = Math.max(x, x + s * w); q.box(m, a, b, y0, y1, 0, d * 0.35); for (let k = 0; k < n; k++) q.box(m, a - (s < 0 ? 0.1 : 0), b + (s > 0 ? 0.1 : 0), y0 + k * u + u * 0.18, y0 + (k + 1) * u - u * 0.18, 0, d); };
+/** pilaster through two storeys: panel with tendrils at its foot, flutes, capital of leaves */
+export const giant = (q: Part, m: Mat, x: number, w: number, y0: number, y1: number, d: number, panel: number): void => { q.box(m, x - w / 2 - 0.06, x + w / 2 + 0.06, y0, y0 + 0.22, 0, d + 0.06, true); q.box(m, x - w / 2, x + w / 2, y0 + 0.22, y0 + panel, 0, d); relief(q, m, x, w * 0.78, y0 + 0.35, y0 + panel - 0.12, d); q.box(m, x - w / 2 - 0.05, x + w / 2 + 0.05, y0 + panel, y0 + panel + 0.12, 0, d + 0.05, true); pil(q, m, x, w * 0.9, y0 + panel + 0.12, y1, d, { leafy: true, flutes: true }); };

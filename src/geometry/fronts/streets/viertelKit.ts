@@ -53,8 +53,8 @@ export interface Side extends Omit<FrontLine, 'at'> {
   ground?: Partial<Ground>;
   /** shops as the shop data has them: metres from the left, name, what they sell; the name goes on the board of the nearest shop window, or on a sign that stands out where there is none */
   names?: Array<[number, string, Kind?]>;
-  /** walls of gables of the city's roof over the upper end of the front: from x, y to x, y */
-  rise?: Array<[number, number, number, number]>;
+  /** walls of gables of the city's roof over the upper end of the front: from x, y to x, y; a colour of its own where it is a piece of the roof */
+  rise?: Array<[number, number, number, number, Mat?]>;
   /** stretches of the ground floor that stand out with the storeys over them: from, to, metres before the wall; holes and shops between them stand in their plane; a fourth number leaves out so many metres of the ground floor at the right end (at the left end if negative), for a gate that two houses share and that `draw` builds */
   fore?: Array<[number, number, number, number?]>;
   /** on a slope, with `drop` in the plan: metres that the pavement of this side lies above the foot of the house; the ground floor is pressed together between it and the first floor. Heights still count from this side's own pavement */
@@ -104,7 +104,7 @@ function flag(q: Part, x: number, y: number, name: string): void {
   for (const s of [-1, 1]) q.on(s < 0 ? [x - 0.025, 0.2] : [x + 0.025, 1.08], s < 0 ? [x - 0.025, 1.08] : [x + 0.025, 0.2], (p, l) => { p.box(m, 0, l, y - h / 2, y + h / 2, -0.025, 0, true); lines.forEach((t, i) => letters(p, ink, t, l / 2, y + ((lines.length - 1) / 2 - i) * 0.25, 0.17, 0.003, l * 0.88, 0.003, false)); });
 }
 /** a place in metres as a number of axes, the inverse of `place` in build.ts */
-function byAxis(x: number[], L: number, v: number): number {
+export function byAxis(x: number[], L: number, v: number): number {
   const n = x.length; if (!n) return (v / L) * 2 - 1; if (v <= 0) return -1; if (v >= L) return n; if (v < x[0]) return v / x[0] - 1; if (v > x[n - 1]) return n - 1 + (v - x[n - 1]) / (L - x[n - 1]); const i = x.findIndex((a, k) => v >= a && v <= x[k + 1]); return i + (v - x[i]) / (x[i + 1] - x[i]);
 }
 /** low bands that would run across a door: on the sides with such a door they are drawn here, from opening to opening */
@@ -141,7 +141,7 @@ export function house(h: House): { front: FrontPlan; pieces: Pieces } {
       ground(q, { ...base, length: L, holes: [...holes.filter(back), ...bays.filter(back).map(gap), ...fore.map(([a, b]): Hole => ({ x: (a + b) / 2, w: b - a - 0.02, lo: -1, hi: foot, as: 'none', open: true, ring: 0 }))] }); for (const b of bays.filter(back)) bay(q, b);
       for (const [a, b, d, off] of fore) { const r = new Part(), here = <T extends { x: number }>(l: T[]): T[] => l.filter((o) => o.x > a && o.x < b).map((o) => { const u = (o as { unit?: [number, number] }).unit; return { ...o, x: o.x - a, ...(u ? { unit: [u[0] - a, u[1] - a] as [number, number] } : {}) }; }), list = here(bays); ground(r, { ...base, length: b - a, holes: [...here(holes), ...list.map(gap)] }); for (const v of list) bay(r, v); q.add(r, a, 0, d); if (off >= 0) q.quad(base.wall, [a, -0.6, 0], [a, -0.6, d], [a, foot, d], [a, foot, 0]); if (off <= 0) q.quad(base.wall, [b, -0.6, d], [b, -0.6, 0], [b, foot, 0], [b, foot, d]); q.quad(base.wall, [a, foot, d], [b, foot, d], [b, foot, 0], [a, foot, 0]); }
       for (const [m, across] of cut[i]) { const e = sides[i].edges, n = e.length, by = n > 1 ? e[1] - e[0] : sides.flatMap((s) => (s.edges.length > 1 ? [s.edges[1] - s.edges[0]] : []))[0] ?? 0, step = Math.abs(by) === 1 ? by : 0; cutBelt(q, (m.m ?? plan.trim) as Mat, m, L, across, fore, step ? [next([e[0] - step]), next([e[n - 1] + step])] : [next([e[0] - 1, e[0] + 1]), next([e[0] - 1, e[0] + 1])]); }
-      for (const [x, s] of signs) flag(q, x, Math.min(3.2, foot > 0 ? foot - 0.75 : 3.2), s); for (const [a, ya, b, yb] of rise) q.quad(plan.wall, [a, plan.top - 0.4, 0.012], [b, plan.top - 0.4, 0.012], [b, Math.max(yb, plan.top - 0.4), 0.012], [a, Math.max(ya, plan.top - 0.4), 0.012]); draw?.(q, L);
+      for (const [x, s] of signs) flag(q, x, Math.min(3.2, foot > 0 ? foot - 0.75 : 3.2), s); for (const [a, ya, b, yb, m] of rise) q.quad(m ?? plan.wall, [a, plan.top - 0.4, 0.012], [b, plan.top - 0.4, 0.012], [b, Math.max(yb, plan.top - 0.4), 0.012], [a, Math.max(ya, plan.top - 0.4), 0.012]); draw?.(q, L);
       if (up !== undefined && plan.drop) { const [d, t] = plan.drop, y0 = (up + d) / (1 + d / t); for (let k = 1; k < q.pos.length; k += 3) { const y = q.pos[k]; if (y < foot) q.pos[k] = y > 0 ? y0 + (y * (foot - y0)) / foot : y0 + y; } }
       if (long > 0) for (let k = 0; k < q.pos.length; k += 3) q.pos[k] *= long / L; p.add(q, 0, 0, 0); };
   });
