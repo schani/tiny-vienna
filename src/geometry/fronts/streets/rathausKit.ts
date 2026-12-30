@@ -1,11 +1,11 @@
 import { Part, type Mat, type Win } from '../../heroes/iconicKit';
 import { scroll } from '../../heroes/palaceKit';
-import { leaf } from '../../heroes/ringOrnament';
+import { leaf, mask } from '../../heroes/ringOrnament';
 import { bevel, stamp } from '../../landmarks/palais-ephrussi/kit';
 import type { FrontMember, FrontPlan, FrontRow, FrontWindow, Pieces } from '../plan';
 import { IRON, type Hole } from './herrengassePieces';
 import { base, none, placed, share, type Stretch } from './ringKit';
-import { deep, lift, onAxes, window, type Dress } from './textilKit';
+import { bayWalls, deck, deep, lift, onAxes, round, window, type Dress } from './textilKit';
 
 /**
  * Houses of the city hall quarter, written in metres as read from the photographs, which were flattened into elevations with a camera
@@ -176,3 +176,14 @@ export const openGable = (q: Part, m: Mat, x: number, half: number, y: number, r
   const u = half * gap, up = y + rise * (1 - gap);
   for (const s of [-1, 1]) { const f = (o: Array<[number, number]>): Array<[number, number]> => (s > 0 ? o.map(([a, b]): [number, number] => [a, b]).reverse() : o.map(([a, b]): [number, number] => [-a, b])); t.prism(m, f([[u, up], [u, up + 0.14], [half, y + 0.13], [half, y]]), 0, out + 0.02); t.prism(m, f([[u, y], [u, up], [half, y]]), 0, out * 0.4); }
 });
+/** moulded frame round an arched window: half its width, springing, width and depth of the frame; `foot` where its sides begin */
+export const archFrame = (q: Part, m: Mat, x: number, half: number, foot: number, hi: number, o: { w?: number; d?: number; z?: number; key?: 'head' | 'scroll' } = {}): void => { const { w = 0.16, d = 0.08, z = 0, key } = o; stamp(q, `rathaus arch ${m}${half}${foot}${hi}${w}${d}${key}`, x, 0, z, (t) => { const y = hi - half; for (const [a, b, e] of [[0, 0.55, d * 0.6], [0.55, 1, d]]) { t.arc(m, 0, y, half + w * a, half + w * b, 0, e, 0, Math.PI, 14); for (const s of [-1, 1]) t.box(m, s > 0 ? half + w * a : -half - w * b, s > 0 ? half + w * b : -half - w * a, foot, y, 0, e); } if (key) { t.prism(m, [[-0.1, hi - 0.03], [0.1, hi - 0.03], [0.15, hi + 0.32], [-0.15, hi + 0.32]], 0, d + 0.08); if (key === 'head') t.detail(0.09, () => mask(t, m, 0, hi + 0.2, d + 0.06, 0.32)); } }); };
+/** bay on a plan with several sides: `pts` from left to right, walls with their windows, mouldings all round, `foot` its underside */
+export interface Bay { pts: Array<[number, number]>; m: Mat; trim: Mat; shade: Mat; sash: Mat; foot: number; top: number; floors: Array<{ lo: number; hi: number; /** width by side; 0: none */ w: number[]; n?: number[] }>; bands: Array<[number, number, number, boolean?]>; piers?: number }
+export const bay = (q: Part, o: Bay): void => {
+  const { pts, m, trim, foot, top } = o, cuts = [foot, ...o.floors.slice(1).map((f, i) => (o.floors[i].hi + f.lo) / 2), top];
+  o.floors.forEach((f, k) => bayWalls(q, pts, { y0: cuts[k], y1: cuts[k + 1], wall: m, trim, holes: (i, l) => { const w = f.w[i], n = f.n?.[i] ?? 1; return w ? Array.from({ length: n }, (_, j) => ({ x: (l * (j + 0.5)) / n, w, lo: f.lo, hi: f.hi, as: 'sash' as const, m: o.sash, ring: 0, cols: w < 0.7 ? 1 : 2 })) : []; } }));
+  for (const [y0, y1, d, teeth] of o.bands) round(q, trim, pts, y0, y1, d, teeth);
+  deck(q, o.shade, pts, foot, false, 0.7); deck(q, trim, pts, top, true);
+  if (o.piers) for (const f of o.floors) for (let i = 0; i + 1 < pts.length; i++) q.on(pts[i], pts[i + 1], (t, l) => { const w = f.w[i], n = f.n?.[i] ?? 1; for (let j = 0; j <= n; j++) { const c = Math.max(o.piers! / 2, Math.min(l - o.piers! / 2, (l * j) / n)); void w; t.box(trim, c - o.piers! / 2, c + o.piers! / 2, f.lo - 0.02, f.hi, 0, 0.06); t.box(trim, c - o.piers! / 2 - 0.03, c + o.piers! / 2 + 0.03, f.hi, f.hi + 0.12, 0, 0.1); t.box(trim, c - o.piers! / 2 - 0.03, c + o.piers! / 2 + 0.03, f.lo - 0.02, f.lo + 0.1, 0, 0.09); } });
+};
