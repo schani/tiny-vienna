@@ -5,6 +5,15 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | Photograph | By | Licence |
 | --- | --- | --- |
 | [Babenbergerstraße 7,9, Vienna.jpg](https://commons.wikimedia.org/wiki/File:Babenbergerstra%C3%9Fe_7,9,_Vienna.jpg) | Herzi Pinki | CC BY-SA 4.0 |
+| [Operngasse 02.JPG](https://commons.wikimedia.org/wiki/File:Operngasse_02.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Operngasse 03.JPG](https://commons.wikimedia.org/wiki/File:Operngasse_03.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Operngasse 04.JPG](https://commons.wikimedia.org/wiki/File:Operngasse_04.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Operngasse 06.JPG](https://commons.wikimedia.org/wiki/File:Operngasse_06.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Operngasse 08.JPG](https://commons.wikimedia.org/wiki/File:Operngasse_08.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Operngasse 2.jpg](https://commons.wikimedia.org/wiki/File:Operngasse_2.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
+| [Operngasse 4.jpg](https://commons.wikimedia.org/wiki/File:Operngasse_4.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
+| [Operngasse Hanuschgasse 2023-07-29 Karyatiden 1.jpg](https://commons.wikimedia.org/wiki/File:Operngasse_Hanuschgasse_2023-07-29_Karyatiden_1.jpg) | Manfred Werner (Tsui) | CC BY-SA 4.0 |
+| [Operngasse2.jpg](https://commons.wikimedia.org/wiki/File:Operngasse2.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Opernring15.jpg](https://commons.wikimedia.org/wiki/File:Opernring15.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Opernring21.jpg](https://commons.wikimedia.org/wiki/File:Opernring21.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Opernring7.jpg](https://commons.wikimedia.org/wiki/File:Opernring7.jpg) | Maclemo | CC BY-SA 3.0 |
@@ -12,8 +21,14 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Robert-Stolz-Platz Wien 2022-08-08 01.jpg](https://commons.wikimedia.org/wiki/File:Robert-Stolz-Platz_Wien_2022-08-08_01.jpg) | Leonhard Lenz | CC0 |
 | [Robert-Stolz-Platz Wien 2022-08-08 02.jpg](https://commons.wikimedia.org/wiki/File:Robert-Stolz-Platz_Wien_2022-08-08_02.jpg) | Leonhard Lenz | CC0 |
 | [Wien 01 Babenbergerstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Babenbergerstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Goethegasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Goethegasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Robert-Stolz-Platz a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Robert-Stolz-Platz_a.jpg) | Gugerell | CC0 |
+| [Wien, die Philharmonikerstraße, Blick zum Haus Hanuschgasse 3.jpg](https://commons.wikimedia.org/wiki/File:Wien,_die_Philharmonikerstra%C3%9Fe,_Blick_zum_Haus_Hanuschgasse_3.jpg) | Dguendel | CC BY 4.0 |
+| [Wien-Operngasse 01.JPG](https://commons.wikimedia.org/wiki/File:Wien-Operngasse_01.JPG) | Traumrune | CC BY-SA 3.0 |
+| [Wien-Operngasse 02.JPG](https://commons.wikimedia.org/wiki/File:Wien-Operngasse_02.JPG) | Traumrune | CC BY-SA 3.0 |
 | [Wien01 Opernring023 2017-06-17 GuentherZ GD Suppé 0004.jpg](https://commons.wikimedia.org/wiki/File:Wien01_Opernring023_2017-06-17_GuentherZ_GD_Supp%C3%A9_0004.jpg) | GuentherZ | CC BY 3.0 |
+| [KartaView 2075312569](https://kartaview.org/details/9421609/263) | contributor of sequence 9421609 | CC BY-SA 4.0 |
+| [KartaView 2075314937](https://kartaview.org/details/9421609/413) | contributor of sequence 9421609 | CC BY-SA 4.0 |
 | [KartaView 2075315465](https://kartaview.org/details/9421609/445) | contributor of sequence 9421609 | CC BY-SA 4.0 |
 | [KartaView 2076514681](https://kartaview.org/details/9426265/131) | contributor of sequence 9426265 | CC BY-SA 4.0 |
 | [KartaView 2076515801](https://kartaview.org/details/9426265/197) | contributor of sequence 9426265 | CC BY-SA 4.0 |
@@ -26,6 +41,8 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [KartaView 2475378073](https://kartaview.org/details/10059161/30) | contributor of sequence 10059161 | CC BY-SA 4.0 |
 | [KartaView 2475654377](https://kartaview.org/details/10059737/68) | contributor of sequence 10059737 | CC BY-SA 4.0 |
 | [KartaView 2475656745](https://kartaview.org/details/10059737/135) | contributor of sequence 10059737 | CC BY-SA 4.0 |
+| [KartaView 31131956](https://kartaview.org/details/165102/330) | contributor of sequence 165102 | CC BY-SA 4.0 |
+| [KartaView 31131957](https://kartaview.org/details/165102/331) | contributor of sequence 165102 | CC BY-SA 4.0 |
 | [Panoramax 05fae6f4-d761-42e1-9dc6-7b351c67d105](https://api.panoramax.xyz/#focus=pic&pic=05fae6f4-d761-42e1-9dc6-7b351c67d105) | Robot8A | CC BY-SA 4.0 |
 | [Panoramax 15140192-c30d-4a62-9d2f-7bc4df128f6e](https://api.panoramax.xyz/#focus=pic&pic=15140192-c30d-4a62-9d2f-7bc4df128f6e) | Robot8A | CC BY-SA 4.0 |
 | [Panoramax 378df9f2-d30c-4f4d-87f7-c6138e9d29f7](https://api.panoramax.xyz/#focus=pic&pic=378df9f2-d30c-4f4d-87f7-c6138e9d29f7) | Robot8A | CC BY-SA 4.0 |
