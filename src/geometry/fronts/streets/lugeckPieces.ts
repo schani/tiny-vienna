@@ -55,7 +55,7 @@ const SAND = '#c9bfb1', HOF = '#d9d6d0', HOFT = '#dedbd5', LINE = '#a9a69f', WOO
 
 /** a round tower on its bowl before the corner: axis, and to which side the street turns away (1: to the right) */
 const tower = (cx: number, cz: number, s: number): Draw => (p) => {
-  const R = 3.3, t = new Part(), cols = [0, 32, 65].map((d) => (d * Math.PI) / 180), A0 = -0.72, A1 = 2.0;
+  const R = 3.3, t = new Part(), cols = [0, 32, 65].map((d) => (d * Math.PI) / 180), A0 = -0.72, A1 = s < 0 ? 2.1 : 2.0; // the left one meets the side wall a little farther round
   // `a`: angle outwards; the parts below are drawn from left to right whichever side the tower is on
   const span = (a: number, b: number): Pt => (s > 0 ? [a, b] : [-b, -a]);
   const turn = (m: Mat, prof: Pt2[], a = A0, b = A1, seg = 16): void => { const [u, v] = span(a, b); t.lathe(m, prof, 0, 0, Math.max(9, seg), u, v); };
@@ -80,10 +80,10 @@ const tower = (cx: number, cz: number, s: number): Draw => (p) => {
   for (const a of between) on(a, R, (q) => { q.box(HOFT, -0.2, 0.2, 19.3, 19.62, 0, 0.2, true); q.curve(() => { q.ball(HOFT, [0, 19.28, 0.1], [0.17, 0.2, 0.13], 7); q.ball(HOFT, [0, 18.95, 0.05], [0.09, 0.22, 0.07], 6); }); q.box(HOFT, -0.3, 0.3, 22.75, 23.2, 0, 0.12); q.curve(() => { q.ball(HOFT, [0, 22.72, 0.12], [0.24, 0.2, 0.12], 7); q.ball(HOFT, [0.02, 22.35, 0.07], [0.15, 0.24, 0.08], 6); q.ball(HOFT, [0, 22.0, 0.05], [0.07, 0.2, 0.06], 6); }); });
   turn(HOFT, [[R, 23.2], [R + 0.12, 23.28], [R + 0.12, 23.42], [R + 0.3, 23.6], [R + 0.5, 23.92], [R + 0.72, 24.06], [R + 0.72, 24.34], [R + 0.8, 24.42], [R + 0.8, 24.5]], A0 - 0.12, A1 + 0.12, 20); turn(ZINC, [[R + 0.8, 24.5], [R - 0.05, 24.66]], A0 - 0.12, A1 + 0.12, 20);
   // the bowl: lobes over a ring of leaves
-  turn(HOFT, [[1.9, 6.98], [2.45, 7.25], [2.95, 7.65], [3.25, 8.1], [3.38, 8.42], [3.5, 8.46], [3.5, 8.58], [3.42, 8.62], [3.42, 8.74], [3.6, 8.82], [3.6, 8.94], [R, 9.0]], A0 + 0.05, A1 - 0.05, 18);
+  turn(HOFT, [[1.9, 6.98], [2.45, 7.25], [2.95, 7.65], [3.25, 8.1], [3.38, 8.42], [3.5, 8.46], [3.5, 8.58], [3.42, 8.62], [3.42, 8.74], [3.6, 8.82], [3.6, 8.94], [R, 9.0]], A0 + 0.05, s < 0 ? 2.25 : A1 - 0.05, 18);
   for (let k = 0; k < 25; k++) on(A0 + 0.14 + k * 0.102, 0, (q) => q.curve(() => { q.limb(HOFT, [0, 8.42, 3.3], [0, 7.95, 3.12], 0.1, 0.17, 6); q.limb(HOFT, [0, 7.95, 3.12], [0, 7.5, 2.66], 0.17, 0.11, 6); if (k % 2) { q.ball(HOFT, [0, 7.15, 2.4], [0.24, 0.17, 0.2], 6); q.limb(HOFT, [0, 7.2, 2.3], [0.1, 6.75, 2.0], 0.13, 0.04, 5); } }));
   // ground floor: a pier of large blocks between two tall openings, cut away under the bowl
-  const r0 = 3.02, open = 0.97, g = Math.asin((open + 0.06) / r0), mids = [-0.33, 0.83], ends = [A0 - 0.05, mids[0] - g, mids[0] + g, mids[1] - g, mids[1] + g, A1];
+  const r0 = 3.02, open = 0.97, g = Math.asin((open + 0.06) / r0), mids = [-0.33, 0.83], ends = [A0 - 0.05, mids[0] - g, mids[0] + g, mids[1] - g, mids[1] + g, s < 0 ? 2.32 : A1];
   const block: Pt2[] = [[r0 + 0.03, 0], [r0 + 0.03, 0.62]]; for (let y = 0.62; y < 7.1; y += 0.72) block.push([r0, y], [r0, y + 0.67], [r0 - 0.045, y + 0.67], [r0 - 0.045, y + 0.72]);
   for (let i = 0; i < ends.length; i += 2) turn(HOF, block, ends[i], ends[i + 1], 9);
   mids.forEach((a, i) => on(a, r0 * Math.cos(g), (q) => {
