@@ -656,6 +656,17 @@ ${NOOK_AT}
           // Grade
           // by day light and film do it all
           float graded = max(uInside, uNightFactor);
+          if (graded < 1.0) {
+            // Compared with 41 photographs from the same places, walls in the sun came out too dull and dark things too pale, like
+            // seen through a veil: more light with a soft shoulder, then darks and lights pulled apart round the middle grey
+            // (the map from above has its light already)
+            float more = mix(1.08, 1.4, uFoot), apart = mix(1.2, 1.42, uFoot);
+            vec3 lit = pow(max(col, vec3(0.0)), vec3(2.2)) * more;
+            lit = pow(lit / (1.0 + lit * (1.0 - 1.0 / more)), vec3(1.0 / 2.2));
+            float l = clamp(dot(lit, vec3(0.2126, 0.7152, 0.0722)), 1e-4, 1.0);
+            float drawn = l < 0.45 ? 0.45 * pow(l / 0.45, apart) : 1.0 - 0.55 * pow((1.0 - l) / 0.55, apart);
+            col = mix(clamp(lit * (drawn / l), 0.0, 1.0), col, graded);
+          }
           col = clamp(col * uGain + uLift * (1.0 - col) * graded, 0.0, 1.0);
           col = mix(vec3(luma(col)), col, mix(1.0, uSaturation, graded));
           col = clamp((col - 0.5) * mix(1.0, uContrast, graded) + 0.5, 0.0, 1.0);
