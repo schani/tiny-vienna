@@ -9,12 +9,15 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Haus-Tuchlauben 19-01.jpg](https://commons.wikimedia.org/wiki/File:Haus-Tuchlauben_19-01.jpg) | Priwo | Public domain |
 | [Haus-Tuchlauben 21-01.jpg](https://commons.wikimedia.org/wiki/File:Haus-Tuchlauben_21-01.jpg) | Priwo | Public domain |
 | [Haus-Tuchlauben 23-01.jpg](https://commons.wikimedia.org/wiki/File:Haus-Tuchlauben_23-01.jpg) | Priwo | Public domain |
+| [Louis Vuitton Tuchlauben 3-7, 1010 Wien.JPG](https://commons.wikimedia.org/wiki/File:Louis_Vuitton_Tuchlauben_3-7,_1010_Wien.JPG) | Feel free to use my photos, but please mention me as the author and if you want send me a  message. or (rufre@lenz-nenning.at) | CC BY-SA 3.0 at |
 | [Mascaron Schönbrunnerhaus 01.jpg](https://commons.wikimedia.org/wiki/File:Mascaron_Sch%C3%B6nbrunnerhaus_01.jpg) | Herzi Pinki | CC BY-SA 4.0 |
 | [Milchgasse2.jpg](https://commons.wikimedia.org/wiki/File:Milchgasse2.jpg) | Clemens | CC BY-SA 3.0 at |
 | [Schönbrunnerhaus Tuchlaubenseite.jpg](https://commons.wikimedia.org/wiki/File:Sch%C3%B6nbrunnerhaus_Tuchlaubenseite.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Tuchlauben 18.jpg](https://commons.wikimedia.org/wiki/File:Tuchlauben_18.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
 | [Tuchlauben 19, Madonnamedaillon im 1. Stock 01.jpg](https://commons.wikimedia.org/wiki/File:Tuchlauben_19,_Madonnamedaillon_im_1._Stock_01.jpg) | Herzi Pinki | CC BY-SA 4.0 |
 | [Tuchlauben 19.jpg](https://commons.wikimedia.org/wiki/File:Tuchlauben_19.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
+| [Tuchlauben 5 Version 1.jpg](https://commons.wikimedia.org/wiki/File:Tuchlauben_5_Version_1.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
+| [Tuchlauben 5 Version 2.jpg](https://commons.wikimedia.org/wiki/File:Tuchlauben_5_Version_2.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Wien (29720188347).jpg](https://commons.wikimedia.org/wiki/File:Wien_(29720188347).jpg) | Fred Romero from Paris, France | CC BY 2.0 |
 | [Wien - Wohnhaus, Tuchlauben 1.JPG](https://commons.wikimedia.org/wiki/File:Wien_-_Wohnhaus,_Tuchlauben_1.JPG) | C.Stadler/Bwag | CC BY-SA 4.0 |
 | [Wien 01 Tuchlauben 17 a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Tuchlauben_17_a.jpg) | Peter Gugerell | CC0 |
