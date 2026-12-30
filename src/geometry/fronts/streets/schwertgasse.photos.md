@@ -22,3 +22,9 @@ Nothing of these pictures is in the app: they were looked at, and the fronts wer
 | [Wien Schwertgasse 3 Portal Atlant links.jpg](https://commons.wikimedia.org/wiki/File:Wien_Schwertgasse_3_Portal_Atlant_links.jpg) | Photo: Andreas Praefcke | CC BY 3.0 |
 | [Wien Schwertgasse 3 Portal Atlant rechts.jpg](https://commons.wikimedia.org/wiki/File:Wien_Schwertgasse_3_Portal_Atlant_rechts.jpg) | Photo: Andreas Praefcke | CC BY 3.0 |
 | [Wien Schwertgasse 3 Portal Hausschild.jpg](https://commons.wikimedia.org/wiki/File:Wien_Schwertgasse_3_Portal_Hausschild.jpg) | Photo: Andreas Praefcke | CC BY 3.0 |
+| [Schwertgasse 2.jpg](https://commons.wikimedia.org/wiki/File:Schwertgasse_2.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
+| [Wien-Schwertgasse-02-Tischzeugfabrik Carl Siegl-2005-gje.jpg](https://commons.wikimedia.org/wiki/File:Wien-Schwertgasse-02-Tischzeugfabrik_Carl_Siegl-2005-gje.jpg) | Gerd Eichmann | CC BY-SA 4.0 |
+| [Wien-Schwertgasse-04-Tischzeugfabrik Carl Siegl-2005-gje.jpg](https://commons.wikimedia.org/wiki/File:Wien-Schwertgasse-04-Tischzeugfabrik_Carl_Siegl-2005-gje.jpg) | Gerd Eichmann | CC BY-SA 4.0 |
+| [Wien Innere Stadt Schwertgasse 2 021.jpg](https://commons.wikimedia.org/wiki/File:Wien_Innere_Stadt_Schwertgasse_2_021.jpg) | GFreihalter | CC BY-SA 4.0 |
+| [Wien Innere Stadt Schwertgasse 4 020.jpg](https://commons.wikimedia.org/wiki/File:Wien_Innere_Stadt_Schwertgasse_4_020.jpg) | GFreihalter | CC BY-SA 4.0 |
+| [Wien Innere Stadt Schwertgasse 4 024.jpg](https://commons.wikimedia.org/wiki/File:Wien_Innere_Stadt_Schwertgasse_4_024.jpg) | GFreihalter | CC BY-SA 4.0 |

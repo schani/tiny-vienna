@@ -11,6 +11,8 @@ export const IRON = 'iron#26272a';
 export const chance = (i: number, k = 1): number => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
 export const all = (...list: Draw[]): Draw => (p, at) => list.forEach((d) => d(p, at));
 
+/** what a line from left to right leaves open below a level, filled */
+export const over = (q: Part, m: Mat, line: Pt[], top: number, z0: number, z1: number): void => { for (let i = 0; i + 1 < line.length; i++) { const [a, b] = [line[i], line[i + 1]]; if (b[0] - a[0] > 1e-3 && top - Math.min(a[1], b[1]) > 1e-3) q.prism(m, [a, b, [b[0], top], [a[0], top]], z0, z1); } };
 /** a small leaf of two faces from (x, y) in the direction `a`, `l` long and `w` wide */
 export const sprig = (p: Part, m: Mat, x: number, y: number, a: number, l: number, w: number, z: number, d = 0.03): void => {
   const [c, s] = [Math.cos(a), Math.sin(a)], tip: V3 = [x + c * l, y + s * l, z + d * 0.4], foot: V3 = [x, y, z + d], [u, v] = [x + c * l * 0.42, y + s * l * 0.42];

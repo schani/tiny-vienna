@@ -3,8 +3,10 @@ import { type Mat, Part, type V3, type Win } from '../../heroes/iconicKit';
 import { mask } from '../../heroes/ringOrnament';
 import { stamp } from '../../landmarks/palais-ephrussi/kit';
 import { swing, tag, volutes } from './hoodKit';
-import { chance, curl, type Pt, sprig } from './laneKit';
+import { chance, curl, over, type Pt, sprig } from './laneKit';
 import { from, NONE, place } from './lineKit';
+import * as eck from './schwertgasseEck';
+import * as zwettl from './schwertgasseZwettl';
 
 /**
  * Zu den sieben Schwertern, Schwertgasse 3: a grey front of sixteen axes of about 1720 with a portal carried by two atlantes, a Pietà under a canopy over it,
@@ -17,8 +19,6 @@ const seen = (a: Pt, b: Pt, q: Pt): Pt => { const l = far(a, b), [ux, uz] = [(b[
 const L0 = far(K0, K1), L1 = far(K1, K2), L2 = far(K2, K3), PORTAL = 29.75, TOP = 19.0;
 const W = '#aeaaa0', G = '#9c978c', T = '#98948a', H = '#827e76', STONE = '#8f8d87', STATUE = '#b4aea2', FOOT = '#999ba0', DUST = '#7d7a72', PALE: Mat = 'sash#e2e2df', GLASS = '#434d53', LEAD: Mat = 'metal#7b7d7e', WOOD: Mat = 'sash#5e2d1c', GILT: Mat = 'metal#b98f3a';
 const BEL: Pt = [6.85, 9.1], SECOND: Pt = [11.2, 13.15], THIRD: Pt = [14.95, 16.75], LEDGE = 5.3;
-/** what a line from left to right leaves open below a level, filled */
-const over = (q: Part, m: Mat, line: Pt[], top: number, z0: number, z1: number): void => { for (let i = 0; i + 1 < line.length; i++) { const [a, b] = [line[i], line[i + 1]]; if (b[0] - a[0] > 1e-3 && top - Math.min(a[1], b[1]) > 1e-3) q.prism(m, [a, b, [b[0], top], [a[0], top]], z0, z1); } };
 type Bone = [V3, V3, number, number];
 const bones = (q: Part, m: Mat, list: Bone[], n = 7): void => { for (const [a, b, r, s] of list) { q.limb(m, a, b, r, s, n); q.ball(m, b, s, n); } };
 
@@ -208,4 +208,5 @@ export const fronts: FrontPlan[] = [{
   house: 'context-1861', photos: ['commons:Wien Schwertgasse 3.jpg', 'commons:Schwertgasse 3 IMG 6978.JPG', 'commons:Schwertgasse 3 IMG 6982.JPG', 'commons:Schwertgasse 3 IMG 6979 Fassadendetail.JPG'], shop: -1, open: true, top: TOP, wall: W, trim: T, sashes: PALE,
   lines: [{ edges: [11], at: [0.5] }, { edges: [12, 13, 14, 15], at: [0.5] }, { edges: [16], at: [0.5] }], rows: [NONE],
   members: [place(0, L0, []).put('sgFront'), place(1, L1, []).put('sgLeft'), place(1, L1, []).put('sgPortal'), place(1, L1, []).put('sgLedges'), place(2, L2, []).put('sgRight')],
-}];
+}, ...zwettl.fronts, ...eck.fronts];
+Object.assign(pieces, zwettl.pieces, eck.pieces);
