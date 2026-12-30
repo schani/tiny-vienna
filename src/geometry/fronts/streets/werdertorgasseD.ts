@@ -1,7 +1,7 @@
 import type { Pt2 } from '../../../types';
 import { Part, type V3 } from '../../heroes/iconicKit';
 import type { FrontPlan, Pieces } from '../plan';
-import { placed } from './ringKit';
+import { none, placed } from './ringKit';
 
 /**
  * Franz-Josefs-Kai 51 with Werdertorgasse 19, a new house that folds in and out: white ledges at every floor, between them brown sheets
@@ -94,7 +94,8 @@ const sideW = (q: Part): void => {
   lowFace(q, W, 16.3, 17.1, 0.01, (t, l) => { t.pane({ x: l / 2, w: l, lo: 0.05, hi: 3.6 }, 0.01, 'sash#1f2427', 1, 1, 0.07, '#3d5450'); });
 };
 const sideK = (q: Part): void => { ledges(q, edge({ ...K, from: 2.12 })); skin(q, K); glass(q, K, 2.2, 5.8, 'pharmacy', [0, 14.5], 5); glass(q, K, 5.8, 8.1, 'pharmacy', [0, 14.5], 5); glass(q, K, 8.1, 14.5, 'pharmacy', [0, 14.5], 5); glass(q, K, 14.5, 20.8, 'generic', [14.5, 29], 6); glass(q, K, 20.8, 29.08, 'generic', [14.5, 29], 6); sign(q, K, 6.95); lowFace(q, K, 8.5, 10.6, 0.02, (t, l) => t.text('#d3d3cd', 'APOTHEKE', l / 2, 2.3, 0.24, 0.03, 0.02)); };
-const rows: FrontPlan['rows'] = [{ y: [-1, B[6]], at: [] }], same = { photos: ['commons:Franz-Josefs-Kai 51 Wien 01.jpg', 'commons:Franz-Josefs-Kai 51 Wien 02.jpg'], shop: -1, open: true, top: B[6], wall: C.dark, trim: C.slab, rows };
+// the wall behind the ledges begins over the shop windows, whose rooms lie behind it
+const rows: FrontPlan['rows'] = [none, { y: [2.9, B[6]], at: [] }], same = { photos: ['commons:Franz-Josefs-Kai 51 Wien 01.jpg', 'commons:Franz-Josefs-Kai 51 Wien 02.jpg'], shop: -1, open: true, top: B[6], wall: C.dark, trim: C.slab, rows };
 export const frontsD: FrontPlan[] = [
   { ...same, house: 'context-2287', lines: [{ edges: [4], at: [] }, { edges: [5], at: [] }], members: placed(S, [['No19', 0]]) },
   { ...same, house: 'context-2289', lines: [{ edges: [2, 3, 4, 5], at: [] }], members: [] },

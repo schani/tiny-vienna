@@ -99,7 +99,7 @@ const ledges34 = (q: Part): void => {
 const sign34 = (q: Part): void => { const x = 6.95, z = 0.25, w = 1.35, y0 = 2.95, y1 = 3.72; q.box('#d9d7cf', x - 0.06, x + 0.06, y0, y1, z, z + w); for (const y of [y0 + 0.08, y1 - 0.08]) q.box(A.gut, x - 0.02, x + 0.02, y - 0.02, y + 0.02, 0, z); for (const s of [-1, 1]) q.on(s > 0 ? [x + 0.06, z + w] : [x - 0.06, z], s > 0 ? [x + 0.06, z] : [x - 0.06, z + w], (t, l) => { t.text('#1e1c1a', 'ORIENT', l / 2, 3.38, 0.26, 0.001, 0.008, 5.2, true); t.text('#1e1c1a', 'BAR', l / 2, 3.03, 0.26, 0.001, 0.008, 5.6, true); }); };
 export const frontsB: FrontPlan[] = [
   { house: 'context-2146', photos: ['commons:Hotel Orient 2.JPG', 'commons:Wien 01 Tiefer Graben a.jpg'], shop: -1, open: true, top: TOP, wall: O.wall, trim: O.trim, sashes: O.wood, lines: [{ edges: [0], at: [] }], rows: [none], members: placed(S, [['Up', 0], ['Low', 0]]) },
-  { house: 'context-1800', photos: ['commons:Hotel Orient 2.JPG'], shop: -1, open: true, top: EAVE + 0.2, wall: A.wall, trim: A.trim, sashes: A.wood, lines: [{ edges: [0], at: [] }, { edges: [1], at: [] }], rows: [none], members: placed(S, [['Aw', 0], ['Al', 0], ['Bw', 1], ['Bs', 1]]) },
+  // number 34 is Am Gestade 7: its plan is in amGestade.ts and uses the pieces below for its two walls in the Tiefer Graben
 ];
 export const tiefergrabenB: Pieces = {
   [`${S}Up`]: hotel, [`${S}Low`]: low,
