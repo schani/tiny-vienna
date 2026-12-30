@@ -264,21 +264,36 @@ export function classifyBuildingArchetype(b: BuildingRecord): BuildingArchetype 
   return 'gruenderzeit';
 }
 
-/** Lab chroma of a colour in linear light: 0 grey, 10 cream, 40 the yellow of Schönbrunn */
-function chroma({ r, g, b }: THREE.Color): number {
+/** Lab lightness, a and b of a colour in linear light */
+function lab({ r, g, b }: THREE.Color): [number, number, number] {
   const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
   const [x, y, z] = [f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505), f(0.2126 * r + 0.7152 * g + 0.0722 * b), f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089)];
-  return Math.hypot(500 * (x - y), 200 * (y - z));
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+/** Lab chroma: 0 grey, 10 cream, 40 the yellow of Schönbrunn */
+const chroma = (c: THREE.Color): number => Math.hypot(...(lab(c).slice(1) as [number, number]));
+/** the same colour, no brighter, with `k` times its strength */
+function weaker(c: THREE.Color, k: number): string {
+  const y = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  return `#${new THREE.Color(y + (c.r - y) * k, y + (c.g - y) * k, y + (c.b - y) * k).getHexString()}`;
+}
+/**
+ * Paint of the fronts drawn after photographs: creams were read off walls in the sun. On 78 pairs of a photograph and the same place here
+ * whites and the clear yellows (from chroma 23 on) were right, the creams between them half as strong again as they should be.
+ */
+export function frontPaint(noted: string): string {
+  const c = new THREE.Color(noted), [light, a, b] = lab(c), was = Math.hypot(a, b);
+  if (was <= 4 || was >= 23 || light < 60 || b < 0 || Math.abs(a) > 0.55 * b) return noted;
+  return weaker(c, (was < 16 ? 4 + 0.6 * (was - 4) : 11.2 + 1.686 * (was - 16)) / was);
 }
 /**
  * The colours of walls were noted too yellow, as the sun shows them. Measured against photographs of nineteen of the same walls: whites are right,
  * creams have nearly twice the colour they should, clear yellows half as much again.
  */
 export function paintOf(noted: string): string {
-  const c = new THREE.Color(noted), was = chroma(c), y = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  const c = new THREE.Color(noted), was = chroma(c);
   if (was <= 5) return noted;
-  const k = (was < 20 ? 5 + 0.42 * (was - 5) : 11.3 + 0.83 * (was - 20)) / was;
-  return `#${c.setRGB(y + (c.r - y) * k, y + (c.g - y) * k, y + (c.b - y) * k).getHexString()}`;
+  return weaker(c, (was < 20 ? 5 + 0.42 * (was - 5) : 11.3 + 0.83 * (was - 20)) / was);
 }
 /** the notes of public/data/facades.json with paint as it is */
 export function painted(notes: Record<string, FacadeRecord>): Record<string, FacadeRecord> {

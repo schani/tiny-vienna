@@ -335,7 +335,7 @@ export class Pipeline {
           float knee = 0.25 + 0.025 * max(0.0, vOpen - 1.5);
           hdr *= vOpen * (bright + knee) / (knee + vOpen * bright);
           // where all light comes from the blue of the sky, white is taken for white after a while: a part of the blue goes
-          hdr *= mix(vec3(1.0), vec3(1.06, 1.0, 0.88), smoothstep(1.3, 4.5, vOpen));
+          hdr *= mix(vec3(1.0), mix(vec3(1.03, 1.0, 0.94), vec3(1.06, 1.0, 0.88), uNightFactor), smoothstep(1.3, 4.5, vOpen));
           if (uInside >= 1.0) return linearToSRGB(acesFilm(hdr * (1.12 * vExposure)));
           vec3 c = agx(hdr * vExposure);
           return uInside > 0.0 ? mix(c, linearToSRGB(acesFilm(hdr * (1.12 * vExposure))), uInside) : c;
