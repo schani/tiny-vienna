@@ -62,8 +62,8 @@ export type Level = 'near' | 'mid' | 'far';
 /** stand-ins may stray this far from the true shape, in metres */
 const STRAY: Record<Level, number> = { near: 0, mid: 0.05, far: 0.07 };
 const LEVELS: Record<Level, Lod> = { near: { over: 0, upTo: FINE }, mid: { over: FINE, upTo: COARSE }, far: { over: COARSE } };
-/** side and height of the blocks into which the stonework is cut */
-const BLOCKS: Record<Level, V2> = { near: [26, 32], mid: [26, 32], far: [56, 70] };
+/** Side and height of the blocks into which the stonework is cut. The same for all levels: where one is still to come, the next one of the same block stands in for it. */
+const BLOCK: V2 = [26, 32];
 
 /** the same drawing at both levels, where the parts differ in themselves */
 const both = (draw: () => void): [() => void, () => void] => [draw, draw];
@@ -181,7 +181,7 @@ export class DomKit extends Kit {
     for (const level of ['near', 'mid', 'far', 'deepest'] as const) {
       this.buf = level === 'deepest' ? this.deepest : this.twins[level];
       const as = level === 'deepest' ? 'near' : level;
-      for (const m of super.meshes(mats)) for (const [block, part] of blocks(m, BLOCKS[as])) {
+      for (const m of super.meshes(mats)) for (const [block, part] of blocks(m, BLOCK)) {
         part.userData.lod = { ...LEVELS[as], block };
         if (level === 'deepest') part.userData.rigid = true;
         list.push(part);

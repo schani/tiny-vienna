@@ -52,6 +52,7 @@ import { FAR_ZOOM } from './render/detail';
 import { Canvases } from './render/canvases';
 import { coarseness, Shaper } from './render/shapes';
 import type { Area } from './render/detail';
+import { Courier } from './render/courier';
 import { seenFrom, Stage } from './render/stage';
 import { floodlight } from './render/floodlights';
 import type { Mover, TrafficData } from './geometry/life/types';
@@ -66,6 +67,7 @@ import type { GridLamp } from './render/lightGrid';
 import { eveningAt, seasonOf, type Season, type Weather } from './render/sky';
 import { painted, resolveWallColor } from './palette';
 import { Tour } from './tour';
+import { Shipment } from './geometry/shipped';
 
 /** stacks that smoke */
 const SMOKING = 140;
@@ -97,7 +99,9 @@ async function init() {
   const cell = coarseness();
   // after an earlier visit the workers find all their work done, and need not read the files
   const again = !!(await fetchKept(`whole ${cell}`));
-  builders.tell({ do: 'open', files, around: near, landmarks: REPLACED, now: !again });
+  const mark = `${cell} ${near ?? ''}`, params = new URLSearchParams(location.search), baking = params.has('bake');
+  if (!again && !baking && !builders.alone) builders.receive(await Shipment.open(mark, (share) => loading.add(0.1 * share)));
+  builders.tell({ do: 'open', files, around: near, landmarks: REPLACED, fonts: new URL('./fonts/', location.href).href, now: !again && !builders.shipment });
   const read = async <T,>(f: FileName, none: T): Promise<T> => (files[f] ? (JSON.parse(await files[f].text()) as T) : none);
   const data = await read<CityData>('city', null!);
   await breath();
@@ -125,6 +129,9 @@ async function init() {
   meter(renderer);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // what the page has to ask the driver comes before the driver gets work: later each answer would take until that is done
+  renderer.capabilities.getMaxAnisotropy();
+  const courier = new Courier(renderer);
 
   if (due()) await breath();
 
@@ -146,6 +153,7 @@ async function init() {
   scene.add(fill);
   scene.fog = new THREE.FogExp2(0xffffff, 0.0002);
 
+  await courier.ready;
   // the driver compiles the common shader programs while the city is being built
   const samples = new THREE.Scene();
   samples.add(sampleMaterials());
@@ -196,12 +204,13 @@ async function init() {
   share(landmarks, records, records.flatMap((b, i) => (heroSkipIds.has(b.id) ? [i] : [])));
   const everywhere = { x: 0, z: 0, reach: 1e4, records: [] };
   const list: Section[] = [{ work: { kind: 'shops', id: 'shops' }, ...everywhere }, { work: { kind: 'furniture', id: 'furniture' }, ...everywhere }, { work: { kind: 'walk', id: 'walk' }, ...everywhere }, ...grounds(roadsDetail), ...squares(records, skip), ...landmarks];
-  builders.tell({ do: 'site', site: { relief: getRelief(), skip, replaced: REPLACED, clearings, cell, mark: `${cell} ${near ?? ''}` } });
+  builders.tell({ do: 'site', site: { relief: getRelief(), skip, replaced: REPLACED, clearings, cell, mark } });
+  if (baking) return (await import('./geometry/bake')).bake(builders, list, mark);
   void tidy();
   // messages only reach a new worker once the page has been idle for a moment
   await new Promise((r) => setTimeout(r));
   if (due()) await breath();
-  const covered = showCover(renderer);
+  const covered = showCover(renderer, files.cover);
   const raisedBuildings = raisedRecords(allBuildings);
 
   // statues on or against a facade go with their building
@@ -362,7 +371,8 @@ async function init() {
       living.settleParked(v.zoom, v.target);
     },
     cutaway,
-    shaper
+    shaper,
+    courier
   ));
 
   const wear = (m: THREE.Mesh) => {
@@ -920,7 +930,6 @@ async function init() {
   });
 
   // URL query presets for instant multi-quadrant verification
-  const params = new URLSearchParams(location.search);
   const view = params.get('view');
   const presets: Record<string, [number, number, number, number]> = {
     staatsoper: [-65, 325, 2.75, -32],
@@ -993,7 +1002,7 @@ async function init() {
     setLifeView(painter.liveArea(), controller.zoom < FAR_ZOOM, controller.zoom);
     await painter.rehearse(pipeline.sceneTarget);
   };
-  let rehearsal: Promise<void> | null = null;
+  let rehearsal: Promise<void> | null = null, idle = 0;
   await new Promise<void>((done) => {
     const look = () => {
       sections.look();
@@ -1002,7 +1011,11 @@ async function init() {
       if (streets.furniture && streets.walk && clear > ENOUGH / 2) rehearsal ??= rehearse();
       // who has begun to look around gets the city as soon as the middle of the view stands, with blocks at its edges
       if ((sections.fine && statues.fine) || (early && clear > ENOUGH) || (loading.used && sections.stands(middle()))) done();
-      else setTimeout(look, 30);
+      else {
+        // all that came with the site stands, and more is needed
+        if (!builders.coming && ++idle > 20) builders.release();
+        setTimeout(look, 30);
+      }
     };
     look();
   });
@@ -1033,6 +1046,7 @@ async function init() {
   loading.open(clearAround(controller.state, sections.missing()));
   painter.covered = !loading.over;
   builders.ease(false);
+  builders.release();
   const seenAll = async () => {
     const from = { ...controller.state, target: controller.state.target.clone() }, painted = (s: Section) => joined.get(s)! <= painter.shown;
     while (!loading.over) {

@@ -111,6 +111,8 @@ export interface FrontPlan {
   open?: boolean;
   /** where pieces of this front draw the ground floor, so that shopfronts.ts puts nothing there: whole edges, or stretches [edge, from, to] in metres from the edge's left end as seen from the street; with `open` the city leaves out its wall under `shop` on whole edges too */
   bare?: Array<number | [number, number, number]>;
+  /** where columns or figures of this front stand before the shops: the stretches [edge, from, to] between them that take the names over the shops, in metres as in `bare` */
+  names?: Array<[number, number, number]>;
   /** its upper end; higher walls of the roof model stay plain */
   top: number;
   /** on a slope: metres that the pavement lies below the foot of the house, and the height up to which the front is drawn out for it; heights in the plan count from the pavement */

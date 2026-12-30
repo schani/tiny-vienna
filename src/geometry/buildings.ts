@@ -1911,7 +1911,7 @@ export function buildBuildings(
     }
 
     const numbers = numbersByBuilding.get(b.id) ?? [];
-    const bare = roofs?.models.has(keys[bIdx]) ? FRONTS.get(b.id)?.bare : undefined;
+    const front = roofs?.models.has(keys[bIdx]) ? FRONTS.get(b.id) : undefined, bare = front?.bare;
     for (const [e, [street, kind]] of streetEdges) {
       if (bare?.some((o) => typeof o === 'number' && toRing(o) === e)) continue;
       const pois = (poisByBuilding.get(b.id) ?? [])
@@ -1923,6 +1923,7 @@ export function buildBuildings(
       // the end of the edge is its left one from the street; what pieces of a front draw themselves is cut out
       const [A, B] = [ring[e], ring[(e + 1) % n]], L = edgeLen(e), cuts = (bare ?? []).flatMap((o) => (typeof o !== 'number' && toRing(o[0]) === e ? [[o[1], o[2]]] : [])).sort((p, q) => p[0] - q[0]);
       const left = [0, ...cuts.map((c) => c[1])], right = [...cuts.map((c) => c[0]), L];
+      const names = (front?.names ?? []).filter((o) => toRing(o[0]) === e);
       const from = (l: number): Pt2 => (l <= 0 ? B : l >= L ? A : [B[0] + ((A[0] - B[0]) * l) / L, B[1] + ((A[1] - B[1]) * l) / L]);
       left.forEach((l, k) => {
         const r = right[k];
@@ -1946,6 +1947,7 @@ export function buildBuildings(
           arched: arch ?? (gfTop >= 6 && (archetype === 'palais' || archetype === 'gruenderzeit') && bHash % 2 === 0),
           ...(b.id === 'r2474079' ? RIBBON_BASE : {}),
           ...(gaps ? { blocked: stretches(p, q, gaps) } : {}),
+          ...(names.length ? { names: names.map(([, f, t]): [number, number] => [r - t, r - f]) } : {}),
         });
       });
     }
@@ -2189,7 +2191,9 @@ export function buildBuildings(
         if (!open && k <= n) open = { a: s, b: s, top };
       }
     });
-    const isFront = (e: number) => !doubled.has(e) && (!outline || (outline[e].spans.length > 0 && (!outline[e].party || streetEdges.has(e))));
+    // a front from photographs draws its walls to the very corner: a round beside it would be left open
+    const drawnApart = new Set(plan?.lines.flatMap((l) => l.edges.map(toRing)));
+    const isFront = (e: number) => !doubled.has(e) && !drawnApart.has(e) && (!outline || (outline[e].spans.length > 0 && (!outline[e].party || streetEdges.has(e))));
     const bends = bendsOf(outer, isFront, archetype === 'modern' ? 0.07 : 0.17);
     const reaches = reachOf(outer);
     const cutsOf = (e: number): [number, number] => [bends[e]?.cut ?? 0, bends[(e + 1) % nRing]?.cut ?? 0];
