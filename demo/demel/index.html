@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Demel · Kohlmarkt 14, Vienna</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #211913;
+        color: #f8f3e9;
+        font:
+          14px/1.45 system-ui,
+          sans-serif;
+      }
+      canvas {
+        position: fixed;
+        inset: 0;
+        touch-action: none;
+        cursor: grab;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+      nav,
+      aside,
+      #walk {
+        position: fixed;
+        background: #181714e8;
+        backdrop-filter: blur(14px);
+        border: 1px solid #ffffff32;
+        border-radius: 14px;
+        box-shadow: 0 4px 24px #0003;
+      }
+      nav {
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        padding: 6px;
+        white-space: nowrap;
+        gap: 4px;
+      }
+      button {
+        background: transparent;
+        border: 0;
+        color: inherit;
+        font: inherit;
+        padding: 9px 14px;
+        cursor: pointer;
+        border-radius: 9px;
+        touch-action: none;
+      }
+      button[aria-pressed='true'] {
+        background: #f5ead3;
+        color: #231c12;
+      }
+      button:hover:not([aria-pressed='true']) {
+        background: #ffffff21;
+      }
+      i {
+        height: 21px;
+        width: 1px;
+        background: #fff3;
+        margin: 0 3px;
+      }
+      aside {
+        top: 16px;
+        right: 16px;
+        width: min(330px, 92vw);
+        padding: 18px;
+        max-height: 75vh;
+        overflow: auto;
+      }
+      h2 {
+        font: 24px Georgia;
+        margin: 0;
+      }
+      p {
+        margin: 8px 0;
+      }
+      img {
+        display: block;
+        width: 100%;
+        border-radius: 4px;
+        background: #111;
+      }
+      #walk {
+        display: none;
+        left: 12px;
+        bottom: 88px;
+        padding: 4px;
+        grid-template-columns: repeat(3, 1fr);
+        user-select: none;
+      }
+      #walk button {
+        font-size: 20px;
+      }
+      #loading {
+        position: fixed;
+        inset: 47% 0 auto;
+        text-align: center;
+      }
+      @media (pointer: coarse) {
+        #walk {
+          display: grid;
+        }
+      }
+      @media (max-width: 480px) {
+        button {
+          padding: 9px 7px;
+        }
+        nav {
+          font-size: 13px;
+          gap: 2px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="loading">Loading the window…</div>
+    <nav aria-label="Window comparison">
+      <button id="new" aria-pressed="true">New</button><button id="old" aria-pressed="false">Old</button><i></i>
+      <button id="day" aria-pressed="true">Day</button><button id="night" aria-pressed="false">Night</button
+      ><i></i>
+      <button id="how" aria-pressed="false">How it works</button>
+    </nav>
+    <aside hidden>
+      <h2>Demel · Kohlmarkt 14</h2>
+      <p>Drag to look. Walk with the arrow keys or W A S D.</p>
+      <p>
+        The gold line divides the pane into two triangles. Behind it, the shader finds the wall, then checks the
+        counter and window display.
+      </p>
+      <img id="grid" alt="Twenty-five baked views of the display" />
+      <p>Each view has a depth map. White is farther into the display. Black is empty.</p>
+      <img id="depth" alt="The corresponding depth maps" />
+      <p>
+        As you move, the shader shifts pixels by their depth and blends nearby views. Old uses the city’s
+        procedural room shader.
+      </p>
+    </aside>
+    <div id="walk">
+      <span></span><button data-key="w" aria-label="Forward">↑</button><span></span
+      ><button data-key="a" aria-label="Left">←</button><button data-key="s" aria-label="Back">↓</button
+      ><button data-key="d" aria-label="Right">→</button>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
