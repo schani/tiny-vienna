@@ -6,6 +6,7 @@ import { plainRow } from './krugerPieces';
 import { hood } from './ringHegel';
 import { archway, corbels, field, IRON, OAK, scrolls } from './ringPieces';
 import { facing } from './ringSigns';
+import { bracket } from '../../landmarks/palais-ephrussi/kit';
 import { eaves, even, house, pipe } from './viertelKit';
 
 /** Krugerstraße 6 and 10 with Alte Walfischgasse 9, Walfischgasse 3 to 5: houses that only show at the edge of photographs of their neighbours; see photos.md. */
@@ -127,4 +128,38 @@ export const Wf01 = house({
   ],
   rows: plainRow([[4.5, 8.6, 5.05, 7.55], ...LIST1], { w: 1.3, frame: 0, sash: [2, 2], sill: false, face: 'joints', course: 0.5, len: 60, deep: 0.03 }, [{ w: 1.9, arch: true, course: 0.52 }]),
   members: [{ is: 'cornice', y: [8.25, 8.6], d: 0.32, under: 'none' }, { is: 'belt', y: [13.0, 13.16], d: 0.12 }, { is: 'belt', y: [17.3, 17.46], d: 0.12 }, { is: 'cornice', y: [21.3, 21.55], d: 0.18, under: 'none' }, { is: 'cornice', y: [25.75, 26.6], d: 0.86, under: 'none' }],
+});
+
+// ---------------------------------------------------------------- Walfischgasse 6: ochre rough plaster of the fifties; the middle stands out over the street on brackets of green bronze, smooth and pale green, French windows in frames of stone; dark stone below
+
+const OC6: Mat = '#b1a486', OC6b: Mat = '#a5987b', GN6: Mat = '#b9b9a0', ST6: Mat = '#75726b', ST6b: Mat = '#817e76', FR6: Mat = '#96948d', WH6: Mat = 'sash#d9dad8', BR6: Mat = 'metal#4f6f63';
+const X6e = [1.35, 3.35, 5.35], X6w = [21.2, 23.2, 25.2], C6 = [8.55, 11.7, 14.85, 18.0], F6 = Array.from({ length: 6 }, (_, i): [number, number] => [7.35 + i * 2.97, 9.0 + i * 2.97]);
+export const Wf06 = house({
+  key: 'wf06', house: 'w185905037', photos: ['pmx:61061f7e', 'commons:Pension Suzanne, Walfischgasse 4, Vienna.jpg'], top: 24.6, foot: 6.55, wall: OC6, trim: OC6b, base: ST6, sashes: WH6, ground: { trim: ST6b, course: 0.78, len: 1.3, deep: 0.012, from: 0.5, to: 6.3, foot: [0.45, 0.04, '#5f5d58'] },
+  sides: [{ edges: [0], L: 26.54, x: [...X6e, ...X6w],
+    holes: [glass(2.3, 3.0, 'generic2', 'metal#8a8d8e', 3.2, { cols: 2 }), glass(5.6, 2.4, 'generic2', 'metal#8a8d8e', 3.2, { cols: 2 }), { x: 8.4, w: 1.9, lo: -1, hi: 3.1, as: 'door', m: 'metal#7f7a6c', light: 'glass', ring: 0.08, deep: 0.5 }, glass(12.0, 4.0, 'gift', 'metal#2c2e30', 3.2, { cols: 3 }), glass(16.8, 3.2, 'generic2', 'metal#8a8d8e', 3.2, { cols: 2 }), { x: 19.9, w: 1.7, lo: -1, hi: 3.0, as: 'door', m: 'sash#a08145', light: 'glass', ring: 0.06, deep: 0.35 }, glass(23.6, 4.4, 'fastfood', 'metal#2c2e30', 3.2, { cols: 3 })],
+    draw: (q, L) => {
+      const a = 6.75, b = 19.8, out = 0.85;
+      // row of low windows in the stone, between narrow piers
+      for (const x of [1.35, 3.35, 5.35, 8.2, 9.9, 12.4, 14.1, 16.6, 18.3, 21.2, 23.2, 25.2]) { q.pane({ x, w: 1.25, lo: 4.5, hi: 5.85 }, 0.02, WH6, 2, 1, 0.05); q.box(ST6b, x - 0.72, x + 0.72, 4.38, 4.5, 0, 0.14, true); q.box(ST6b, x - 0.72, x + 0.72, 5.85, 5.95, 0, 0.1, true); for (const s of [-1, 1]) q.box(ST6b, x + s * 0.67 - 0.05, x + s * 0.67 + 0.05, 4.5, 5.85, 0, 0.1, true); }
+      q.box(ST6b, 0, L, 3.62, 3.8, 0, 0.1, true); q.box(ST6b, 0, L, 6.4, 6.6, 0, 0.12, true);
+      // the middle: its front, both cheeks, soffit and brackets
+      const wins = (l: number): Array<{ x: number; w: number; lo: number; hi: number }> => F6.flatMap(([lo, hi]) => C6.map((x) => ({ x: x - a, w: 1.12, lo: lo - 0.3, hi })).filter((w) => w.x < l));
+      q.on([a, out], [b, out], (p, l) => {
+        high(p, GN6, 0, l, 6.62, 24.0, wins(l), 0.18);
+        for (const w of wins(l)) { p.pane(w, -0.15, WH6, 2, 1, 0.07); for (const s of [-1, 1]) p.box(FR6, w.x + s * 0.7 - 0.14, w.x + s * 0.7 + 0.14, w.lo - 0.24, w.hi + 0.24, 0, 0.07, true); p.box(FR6, w.x - 0.84, w.x + 0.84, w.hi, w.hi + 0.26, 0, 0.07, true); p.box(FR6, w.x - 0.84, w.x + 0.84, w.lo - 0.26, w.lo, 0, 0.09, true);
+          // rail bulging a little, with small scrolls
+          p.box(IRON, w.x - 0.6, w.x + 0.6, w.lo + 0.86, w.lo + 0.9, 0.0, 0.12); p.box(IRON, w.x - 0.6, w.x + 0.6, w.lo + 0.08, w.lo + 0.11, 0.0, 0.1); p.detail(0.05, () => { for (let k = 0; k <= 8; k++) { const v = w.x - 0.54 + k * 0.135; p.limb(IRON, [v, w.lo + 0.1, 0.08], [v, w.lo + 0.45, 0.17], 0.009, 0.009, 4); p.limb(IRON, [v, w.lo + 0.45, 0.17], [v, w.lo + 0.88, 0.1], 0.009, 0.009, 4); } }); }
+      });
+      for (const [x0, z0, x1, z1] of [[a, 0, a, out], [b, out, b, 0]] as const) q.on([x0, z0], [x1, z1], (p, l) => p.flat(GN6, 0, l, 6.62, 24.0, 0)); q.box(FR6, a - 0.02, b + 0.02, 6.55, 6.68, 0, out + 0.03, true);
+      for (const x of [7.4, 10.1, 13.28, 16.4, 19.15]) { q.box(BR6, x - 0.24, x + 0.24, 6.32, 6.54, 0, 0.8, true); bracket(q, BR6, x, 5.7, 6.34, 0, 0.72, 0.3); q.ball(BR6, [x, 6.2, 0.62], [0.16, 0.13, 0.13], 8); q.ball(BR6, [x, 5.82, 0.2], [0.13, 0.13, 0.13], 7); }
+      // edge of the flat roof with a rail, plants behind it
+      q.box('metal#777d80', a - 0.1, b + 0.1, 24.0, 24.2, 0, out + 0.16, true); q.railing('iron#6d7375', a, b, 24.2, 0.95, out, 0.13, 0.018); for (const s of [[0, a], [b, L]] as const) q.railing('iron#6d7375', s[0], s[1], 24.64, 0.85, 0.1, 0.13, 0.018);
+      for (const x of [...X6e, ...X6w]) for (const [lo] of F6) q.box(OC6b, x - 0.56, x + 0.56, lo - 0.07, lo, 0, 0.1, true); pipe(q, 0.12, 24.2); pipe(q, L - 0.12, 24.2);
+      // shops: the shipping shop's dark boards, the noodle bar's small sign over the street
+      q.box('#232527', 9.8, 14.2, 3.24, 3.9, 0, 0.12, true); letters(q, '#dcdad2', 'MAIL BOXES ETC.', 12.0, 3.57, 0.34, 0.125, 3.9, 0.008, false); q.box('#26282a', 21.3, 25.9, 3.24, 3.86, 0, 0.12, true); letters(q, '#e2e0d8', 'NOODLE KING', 23.6, 3.55, 0.36, 0.125, 3.6, 0.008, false); letters(q, '#d8d5cc', 'Vienna Immobilien', 4.6, 3.42, 0.24, 0.02, 3.0, 0.015, false);
+      facing(q, 26.2, 0.2, 1.0, (p, l) => { p.box('#232725', 0, l, 3.95, 4.6, -0.07, 0, true); letters(p, '#dfe0da', 'NOODLE', l / 2, 4.42, 0.17, 0.004, 0.7, 0.003, false); letters(p, '#8fb04a', 'KING', l / 2, 4.14, 0.2, 0.004, 0.62, 0.003, false); });
+    } }],
+  rows: plainRow(F6.map(([lo, hi], i): [number, number, number, number] => [i ? lo - 0.78 : 6.55, i === 5 ? 24.6 : lo + 2.19, lo, hi]), { w: 1.02, frame: 0, sash: [2, 1], sill: false }),
+  members: [{ is: 'cornice', y: [24.3, 24.6], d: 0.3, under: 'none' }],
 });
