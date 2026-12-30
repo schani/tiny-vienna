@@ -40,7 +40,7 @@ const cavRows: FrontPlan['rows'] = [
 ];
 const wide = { w: 2.3, parts: 2, post: 0.18 };
 const B8: FrontPlan = {
-  house: 'r150038', photos: ['commons:Bräunerstr 8.jpg', 'commons:Habsburgergasse 5 IMG 2633.jpg'], shop: -1, open: true, top: 22.8, wall: CAV.wall, trim: CAV.trim, sashes: CAV.sash,
+  house: 'r150038', photos: ['commons:Bräunerstr 8.jpg', 'commons:Habsburgergasse 5-IMG 2633.JPG'], shop: -1, open: true, top: 22.8, wall: CAV.wall, trim: CAV.trim, sashes: CAV.sash,
   lines: [{ edges: [15, 14, 13, 12], at: part(CAV), rows: Object.fromEntries([1, 2, 3, 4].map((k) => [k, { bays: { 3: wide } }])) }, { edges: [6], at: part(CAVH) }],
   rows: cavRows,
   members: [
@@ -56,7 +56,7 @@ const B8: FrontPlan = {
 // ---------------------------------------------------------------- Bräunerstraße 10, Hohenfeldsches Freihaus
 
 const B10: FrontPlan = {
-  house: 'w35265234', photos: ['commons:Bräunerstraße 10 IMG 2598.jpg', 'commons:Hohenfeldschesfreihaus1.jpg', 'commons:Hohenfeldschesfreihaus2.jpg'], shop: -1, open: true, top: 19.4, wall: HOH.wall, trim: HOH.trim, sashes: HOH.sash,
+  house: 'w35265234', photos: ['commons:Bräunerstraße 10-IMG 2598.JPG', 'commons:Hohenfeldschesfreihaus1.jpg', 'commons:Hohenfeldschesfreihaus2.jpg'], shop: -1, open: true, top: 19.4, wall: HOH.wall, trim: HOH.trim, sashes: HOH.sash,
   lines: [{ edges: [24], n: 0 }, { edges: [23], at: part(HOH), out: [[2.5, 5.5, 0.14]] }],
   rows: [
     none,
@@ -76,7 +76,7 @@ const B10: FrontPlan = {
 // ---------------------------------------------------------------- Habsburgergasse 4, Zum burgundischen Kreuz
 
 const H4: FrontPlan = {
-  house: 'w107971973', photos: ['commons:Habsburggasse 4 IMG 2617.jpg'], shop: -1, open: true, top: 23.7, wall: BUR.wall, trim: BUR.trim, sashes: BUR.sash,
+  house: 'w107971973', photos: ['commons:Habsburggasse 4-IMG 2617.JPG'], shop: -1, open: true, top: 23.7, wall: BUR.wall, trim: BUR.trim, sashes: BUR.sash,
   lines: [{ edges: [3], at: part(BUR) }],
   rows: [
     none,
@@ -91,7 +91,7 @@ const H4: FrontPlan = {
 // ---------------------------------------------------------------- Habsburgergasse 3
 
 const H3: FrontPlan = {
-  house: 'r18269258', photos: ['commons:Habsbergergasse 3 IMG 2625.jpg'], shop: -1, open: true, top: 26.8, wall: BUN.wall, trim: BUN.trim, sashes: BUN.sash,
+  house: 'r18269258', photos: ['commons:Habsbergergasse 3-IMG 2625.JPG'], shop: -1, open: true, top: 26.8, wall: BUN.wall, trim: BUN.trim, sashes: BUN.sash,
   lines: [{ edges: [1], at: part(BUN) }],
   rows: [
     none,
