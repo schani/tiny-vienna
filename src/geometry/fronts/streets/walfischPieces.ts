@@ -20,7 +20,7 @@ export const aedicule = (q: Part, m: Mat, x: number, lo: number, hi: number, w: 
 
 // ---------------------------------------------------------------- no. 13 (Akademiestraße 1a): yellow stone colour in cushions, storeys of brick, corner bays, urns on the cornice
 
-const STRAW: Mat = '#c3b9a2', STRAW2: Mat = '#cbc2ad', CLINKER: Mat = 'brick#a08d76', PINE: Mat = 'sash#2c4442';
+const STRAW: Mat = '#c3b9a2', STRAW2: Mat = '#cbc2ad', CLINKER: Mat = 'clinker#a08d76', PINE: Mat = 'sash#2c4442';
 const X13a = even(1.45, 12.5, 5), X13w = [2.6, 6.7, 9.75, 12.8, 15.85, 18.9, 21.95, 25.0, 27.6];
 const cushions = { course: 0.46, len: 0.92, deep: 0.1, from: 0.9, to: 4.9, foot: [0.9, 0.12, '#aea48f'] as [number, number, Mat] };
 const arch13 = { w: 1.9, hi: 4.1, lo: 0.55, arch: true, kind: 'art' as const, n: 1, m: PINE };
@@ -53,7 +53,7 @@ export const W13 = house({
 
 // ---------------------------------------------------------------- no. 11: white with panels of yellow brick and much stucco, a high gable over the pavilion
 
-const LIME: Mat = '#d0ccc2', LIME2: Mat = '#d6d3ca', GOLDB: Mat = 'brick#b5a078', X11w = [1.8, 4.7, 7.6, 10.5, 13.6, 16.6, 19.5], X11a = even(1.8, 19.6, 7), X11g = [2.1, 4.9, 7.7, 10.5, 13.3];
+const LIME: Mat = '#d0ccc2', LIME2: Mat = '#d6d3ca', GOLDB: Mat = 'clinker#bfa883', X11w = [1.8, 4.7, 7.6, 10.5, 13.6, 16.6, 19.5], X11a = even(1.8, 19.6, 7), X11g = [2.1, 4.9, 7.7, 10.5, 13.3];
 /** toothed edge of white stone round the windows of the brick storeys, a mask with sprays over each */
 const toothed = (q: Part, xs: number[], w: number): void => { for (const x of xs) for (const [lo, hi] of [[11.0, 13.3], [15.3, 17.4], [18.9, 20.8]]) { for (const s of [-1, 1]) { q.box(LIME2, x + s * (w / 2 + 0.16) - 0.13, x + s * (w / 2 + 0.16) + 0.13, lo - 0.3, hi + 0.25, 0, 0.07); q.detail(0.1, () => { for (let y = lo - 0.2; y < hi; y += 0.56) q.box(LIME2, x + s * (w / 2 + 0.4) - 0.13, x + s * (w / 2 + 0.4) + 0.13, y, y + 0.28, 0, 0.06); }); } if (hi < 20) { stucco(q, LIME2, x, hi + 0.5, 0.85); mask(q, LIME2, x, hi + 0.42, 0.06, 0.42); } } };
 const richBand = (q: Part, L: number, xs: number[]): void => { q.box(LIME2, 0, L, 21.35, 21.5, 0, 0.14); q.detail(0.12, () => { for (const x of xs) stucco(q, LIME2, x, 21.95, 1.5); }); for (const x of [1.6, L - 1.6]) { stucco(q, LIME2, x, 14.35, 2.1); mask(q, LIME2, x, 14.35, 0.1, 0.55); } };

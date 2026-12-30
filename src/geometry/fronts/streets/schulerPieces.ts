@@ -46,7 +46,7 @@ const lat = (q: Part, x: number, w: number, a: number, b: number): void => { for
 /** small roof of pale glass over a door: panes between thin ribs, falling from y0 at the wall to y1 at its edge */
 const glassRoof = (q: Part, c: number, w: number, y0: number, y1: number, out: number): void => {
   const x = (i: number): number => c - w / 2 + (i * w) / 4, G: Mat = '#aebab7', R: Mat = 'metal#8b9290', at = (z: number): number => y0 + ((y1 - y0) * z) / out;
-  for (let i = 0; i < 4; i++) { const l = x(i) + 0.015, r = x(i + 1) - 0.015, z = out + 0.04, t = 0.02; q.quad(G, [l, at(z) + t, z], [r, at(z) + t, z], [r, y0 + t, 0], [l, y0 + t, 0]); q.quad(G, [l, y0, 0], [r, y0, 0], [r, at(z), z], [l, at(z), z]); q.quad('#8fa39d', [l, at(z), z], [r, at(z), z], [r, at(z) + t, z], [l, at(z) + t, z]); }
+  for (let i = 0; i < 4; i++) { const l = x(i) + 0.015, r = x(i + 1) - 0.015, z = out + 0.04, t = 0.02; q.quad(G, [l, at(z) + t, z], [r, at(z) + t, z], [r, y0 + t, 0], [l, y0 + t, 0]); q.quad('#dde5e2', [l, y0, 0], [r, y0, 0], [r, at(z), z], [l, at(z), z]); q.quad('#8fa39d', [l, at(z), z], [r, at(z), z], [r, at(z) + t, z], [l, at(z) + t, z]); }
   for (let i = 0; i < 5; i++) q.limb(R, [x(i), y0 - 0.025, 0], [x(i), at(out) - 0.025, out], 0.02, 0.016, 5);
   q.limb(R, [x(0), at(out) - 0.03, out], [x(4), at(out) - 0.03, out], 0.018, 0.018, 5); q.box(R, x(0), x(4), y0 - 0.06, y0 + 0.03, 0, 0.04, true);
   for (const i of [0, 4]) q.limb(R, [x(i), y0 - 0.62, 0.02], [x(i), at(out * 0.8) - 0.03, out * 0.8], 0.016, 0.014, 5);
