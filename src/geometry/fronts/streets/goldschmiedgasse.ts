@@ -4,8 +4,9 @@ import { rosette } from '../../heroes/ringOrnament';
 import { stamp } from '../../landmarks/palais-ephrussi/kit';
 import { all, bay, curl, type Draw, sprig } from './laneKit';
 import { from, NONE, place } from './lineKit';
+import * as seven from './goldschmiedgasseSeven';
 
-export const pieces: Pieces = {};
+export const pieces: Pieces = { ...seven.pieces };
 const WHITE = 'sash#d9d8d3', BLACK = 'metal#202124', CAP = 'metal#6f7678';
 const list = (n: number, f: (k: number) => FrontMember): FrontMember[] => Array.from({ length: n }, (_, k) => f(k));
 
@@ -241,4 +242,4 @@ const N5: FrontPlan = {
     { is: 'cornice', y: [24.6, 26.7], d: 1.05, under: 'corbels', step: 0.72, roof: CAP },
   ],
 };
-export const fronts: FrontPlan[] = [N4, N6, N8, N5];
+export const fronts: FrontPlan[] = [N4, N6, N8, N5, ...seven.fronts];
