@@ -5,6 +5,8 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | Photograph | By | Licence |
 | --- | --- | --- |
 | [At Vienna 2025 125.jpg](https://commons.wikimedia.org/wiki/File:At_Vienna_2025_125.jpg) | Photograph by Mike Peel (www.mikepeel.net). | CC BY-SA 4.0 |
+| [Haus-Tuchlauben 11-01.jpg](https://commons.wikimedia.org/wiki/File:Haus-Tuchlauben_11-01.jpg) | Priwo | Public domain |
+| [Haus-Tuchlauben 14-01.jpg](https://commons.wikimedia.org/wiki/File:Haus-Tuchlauben_14-01.jpg) | Priwo | Public domain |
 | [Haus-Tuchlauben 18-01.jpg](https://commons.wikimedia.org/wiki/File:Haus-Tuchlauben_18-01.jpg) | Priwo | Public domain |
 | [Haus-Tuchlauben 19-01.jpg](https://commons.wikimedia.org/wiki/File:Haus-Tuchlauben_19-01.jpg) | Priwo | Public domain |
 | [Haus-Tuchlauben 21-01.jpg](https://commons.wikimedia.org/wiki/File:Haus-Tuchlauben_21-01.jpg) | Priwo | Public domain |
