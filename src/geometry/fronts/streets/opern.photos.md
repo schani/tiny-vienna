@@ -28,9 +28,14 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Bösendorferstraße 15.JPG](https://commons.wikimedia.org/wiki/File:B%C3%B6sendorferstra%C3%9Fe_15.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Bösendorferstraße 16.JPG](https://commons.wikimedia.org/wiki/File:B%C3%B6sendorferstra%C3%9Fe_16.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Bösendorferstraße 19.JPG](https://commons.wikimedia.org/wiki/File:B%C3%B6sendorferstra%C3%9Fe_19.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Bösendorferstraße 20.JPG](https://commons.wikimedia.org/wiki/File:B%C3%B6sendorferstra%C3%9Fe_20.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Bösendorferstraße 21.JPG](https://commons.wikimedia.org/wiki/File:B%C3%B6sendorferstra%C3%9Fe_21.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Bösendorferstraße 22.JPG](https://commons.wikimedia.org/wiki/File:B%C3%B6sendorferstra%C3%9Fe_22.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Bösendorferstraße 23.JPG](https://commons.wikimedia.org/wiki/File:B%C3%B6sendorferstra%C3%9Fe_23.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Cafe Museum 1.JPG](https://commons.wikimedia.org/wiki/File:Cafe_Museum_1.JPG) | Mary2605 | CC BY-SA 3.0 |
 | [Cafe Museum Friedrichstrasse 2011.jpg](https://commons.wikimedia.org/wiki/File:Cafe_Museum_Friedrichstrasse_2011.jpg) | Loimo | CC BY-SA 4.0 |
 | [Cafe Museum aussen Strasse.jpg](https://commons.wikimedia.org/wiki/File:Cafe_Museum_aussen_Strasse.jpg) | Vindobohann | CC BY-SA 3.0 |
+| [Dumbastraße 04.JPG](https://commons.wikimedia.org/wiki/File:Dumbastra%C3%9Fe_04.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Elisabethstraße 02.JPG](https://commons.wikimedia.org/wiki/File:Elisabethstra%C3%9Fe_02.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Elisabethstraße 03.JPG](https://commons.wikimedia.org/wiki/File:Elisabethstra%C3%9Fe_03.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Elisabethstraße 04.JPG](https://commons.wikimedia.org/wiki/File:Elisabethstra%C3%9Fe_04.JPG) | Buchhändler | CC BY-SA 3.0 |
@@ -95,6 +100,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Wien - Wohn- u. Geschäftshaus, Operngasse 16.JPG](https://commons.wikimedia.org/wiki/File:Wien_-_Wohn-_u._Gesch%C3%A4ftshaus,_Operngasse_16.JPG) | C.Stadler/Bwag | CC BY-SA 4.0 |
 | [Wien 01 Akademiestraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Akademiestra%C3%9Fe_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Babenbergerstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Babenbergerstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Dumbastraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Dumbastra%C3%9Fe_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Elisabethstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Elisabethstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Eschenbachgasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Eschenbachgasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Gauermanngasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Gauermanngasse_a.jpg) | Gugerell | CC0 |
