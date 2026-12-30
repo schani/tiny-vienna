@@ -10,7 +10,7 @@ import { MeshoptEncoder } from 'meshoptimizer/encoder';
 const KINDS = { Int8Array, Uint8Array, Uint8ClampedArray, Int16Array, Uint16Array, Int32Array, Uint32Array, Float32Array, Float64Array } as const;
 type Kind = keyof typeof KINDS;
 /** how an array lies in the crate */
-interface Note { $: Kind; from: number; bytes: number; length: number; /** bytes per corner if packed */ per?: number; /** corners of triangles */ index?: true; zip?: true; /** rounded to this, see `rounded` */ step?: number }
+interface Note { $: Kind; from: number; bytes: number; length: number; /** bytes per corner if packed */ per?: number; /** corners of triangles */ index?: true; zip?: true; /** rounded to this, see `rounded` */ step?: number; /** see `recalled` */ again?: true }
 
 /** below this many bytes packing is not worth it */
 const SMALL = 2048;
@@ -21,7 +21,7 @@ const PICTURE = 16384;
 export const cratesReady = Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
 
 /** Reads the arrays before it returns: they may be moved on at once. `per`: bytes per corner of those that hold corners; 0 for an index. `steps`: places that may be rounded to so much, and how many numbers make one. */
-export function crate(value: unknown, per: Map<TypedArray, number>, steps?: Map<TypedArray, { step: number; size: number }>): Promise<Uint8Array> {
+export function crate(value: unknown, per: Map<TypedArray, number>, steps?: Map<TypedArray, { step: number; size: number }>, /** it is to be sent, zipped */ sent = false): Promise<Uint8Array> {
   const parts: Array<Uint8Array | Promise<Uint8Array>> = [];
   const notes: Note[] = [];
   const seen = new Map<object, number>();
@@ -41,7 +41,11 @@ export function crate(value: unknown, per: Map<TypedArray, number>, steps?: Map<
       parts.push(MeshoptEncoder.encodeIndexBuffer(raw, a.length, a.BYTES_PER_ELEMENT));
     } else if (raw.length >= SMALL && size && size % 4 === 0 && size <= 256) {
       note.per = size;
-      parts.push(MeshoptEncoder.encodeVertexBuffer(raw, raw.length / size, size));
+      // colours and directions of a house are few, over and over
+      if (sent && (size === 4 || size === 8) && !(a instanceof Float32Array)) {
+        note.again = true;
+        parts.push(recalled(raw, size));
+      } else parts.push(MeshoptEncoder.encodeVertexBuffer(raw, raw.length / size, size));
     } else if (raw.length >= PICTURE) {
       note.zip = true;
       parts.push(through(raw, new CompressionStream('deflate-raw')));
@@ -73,12 +77,13 @@ export async function uncrate<T>(buffer: ArrayBuffer): Promise<T> {
   const length = new DataView(buffer).getUint32(0, true), start = (8 + length + 7) & ~7;
   const [notes, text] = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 8, length))) as [Note[], string];
   const arrays = await Promise.all(
-    notes.map(async ({ $, from, bytes, length: n, per, index, zip, step }) => {
+    notes.map(async ({ $, from, bytes, length: n, per, index, zip, step, again }) => {
       const raw = new Uint8Array(buffer, start + from, bytes), Of = KINDS[$];
       if (zip) return new Of((await through(raw, new DecompressionStream('deflate-raw'))).buffer as ArrayBuffer);
       if (step) return unrounded(raw, n, step, per!);
       const out = new Of(n), into = new Uint8Array(out.buffer);
-      if (index) MeshoptDecoder.decodeIndexBuffer(into, n, Of.BYTES_PER_ELEMENT, raw);
+      if (again) recall(raw, out.buffer, n * Of.BYTES_PER_ELEMENT, per!);
+      else if (index) MeshoptDecoder.decodeIndexBuffer(into, n, Of.BYTES_PER_ELEMENT, raw);
       else if (per) MeshoptDecoder.decodeVertexBuffer(into, into.length / per, per, raw);
       else into.set(raw);
       return out;
@@ -144,4 +149,53 @@ function unrounded(raw: Uint8Array, length: number, step: number, size: number):
     for (let k = 0; k < size; k++) out[i * size + k] = places[at + k];
   }
   return out;
+}
+
+/** so many are remembered, those used last first */
+const RECENT = 255;
+/**
+ * Four or eight bytes a corner, of which there are few different ones: for each corner its place among those used last, from 1, or 0 for a new one.
+ * The new ones follow, first all their first bytes, as the difference to the one before. Made to be zipped, too.
+ */
+function recalled(raw: Uint8Array, size: number): Uint8Array {
+  const from = new Uint32Array(raw.slice().buffer), wide = size / 4, n = raw.length / size, code = new Uint8Array(n), fresh = new Uint32Array(from.length), recent = new Uint32Array(RECENT * wide);
+  let have = 0, news = 0;
+  for (let i = 0; i < n; i++) {
+    const a = from[i * wide], b = from[i * wide + wide - 1];
+    let at = 0;
+    while (at < have && (recent[at * wide] !== a || recent[at * wide + wide - 1] !== b)) at++;
+    if (at < have) code[i] = at + 1;
+    else {
+      fresh[news * wide] = a;
+      fresh[news * wide + wide - 1] = b;
+      news++;
+      at = have < RECENT ? have++ : RECENT - 1;
+    }
+    recent.copyWithin(wide, 0, at * wide);
+    recent[0] = a;
+    recent[wide - 1] = b;
+  }
+  const bytes = new Uint8Array(fresh.buffer), out = new Uint8Array(n + news * size);
+  out.set(code);
+  for (let k = 0; k < size; k++) for (let i = 0; i < news; i++) out[n + k * news + i] = bytes[i * size + k] - (i ? bytes[(i - 1) * size + k] : 0);
+  return out;
+}
+function recall(raw: Uint8Array, into: ArrayBuffer, length: number, size: number): void {
+  const n = length / size, news = (raw.length - n) / size, wide = size / 4, fresh = new Uint8Array(news * size);
+  for (let k = 0; k < size; k++) for (let i = 0, last = 0; i < news; i++) fresh[i * size + k] = last = (last + raw[n + k * news + i]) & 255;
+  const words = new Uint32Array(fresh.buffer), out = new Uint32Array(into, 0, n * wide), recent = new Uint32Array(RECENT * wide);
+  let have = 0, next = 0;
+  for (let i = 0; i < n; i++) {
+    let at = raw[i] - 1;
+    if (!at) {
+      out[i * wide] = recent[0];
+      out[i * wide + wide - 1] = recent[wide - 1];
+      continue;
+    }
+    const found = at > 0, from = found ? recent : words, w = (found ? at : next++) * wide, a = from[w], b = from[w + wide - 1];
+    if (!found) at = have < RECENT ? have++ : RECENT - 1;
+    recent.copyWithin(wide, 0, at * wide);
+    recent[0] = out[i * wide] = a;
+    recent[wide - 1] = out[i * wide + wide - 1] = b;
+  }
 }

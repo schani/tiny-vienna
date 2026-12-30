@@ -53,7 +53,7 @@ export function bake(builders: Builders, list: Array<{ work: Work }>, mark: stri
     if (!bytes) throw new Error(`${key} was not kept`);
     if (part) {
       const built = await uncrate<Built>(bytes);
-      bytes = (await crate(built, strides(built), stepsOf(built))).buffer as ArrayBuffer;
+      bytes = (await crate(built, strides(built), stepsOf(built), true)).buffer as ArrayBuffer;
     }
     const url = await new Promise<string>((go) => {
       const f = new FileReader();

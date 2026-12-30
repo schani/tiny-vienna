@@ -11,6 +11,8 @@ export interface Manifest { build: string; mark: string; parts: Array<[work: str
 const FOLDER = './parts/';
 /** files on their way at the same time; many servers get no more than six at once from a browser, and the page needs other things too */
 const LANES = 5;
+/** Where one connection carries all of them there may be more, until so many bytes are on their way: between small files the line would stand idle. */
+const MANY = 24, ENOUGH = 8e6;
 /** Seconds: when so many are left on a slow line, some parts are built here meanwhile. */
 const WORTH = 6;
 /** Bytes that have to have come before anything is known about the line. */
@@ -27,9 +29,16 @@ function speed(): number | null {
   return bytes < KNOWN ? null : (bytes / Math.max(1, busy)) * 1000;
 }
 
+interface Part { file: string; bytes: number; took: number; done: (b: Blob | null) => void }
+
 export class Shipment {
   private readonly files = new Map<string, Promise<Blob | null>>();
-  private readonly queue: Array<{ file: string; bytes: number; took: number; done: (b: Blob | null) => void }>;
+  private readonly queue: Part[];
+  /** files and bytes on their way */
+  private lanes = 0;
+  private coming = 0;
+  /** one connection carries all files */
+  private readonly shared = (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).some((r) => r.name.endsWith('/parts/index.json') && /^h[23]/.test(r.nextHopProtocol));
   private readonly started = performance.now();
   private got = 0;
   /** parts that may be built at once while others come */
@@ -57,17 +66,24 @@ export class Shipment {
       this.files.set(work, new Promise((go) => (done = go)));
       return { file, bytes, took, done };
     });
-    const lane = async () => {
-      for (let next = this.queue.shift(); next; next = this.queue.shift()) {
-        const { file, bytes, done } = next;
-        // what does not come is built like the others
-        done(await fetch(FOLDER + file, { priority: 'high' }).then((r) => (r.ok ? r.blob() : null)).catch(() => null));
-        this.got += bytes;
-        this.more(bytes / this.all);
-        this.share();
-      }
-    };
-    for (let i = 0; i < LANES; i++) void lane();
+    this.go();
+  }
+
+  private go(): void {
+    while (this.queue.length && (this.lanes < LANES || (this.shared && this.lanes < MANY && this.coming < ENOUGH))) void this.bring(this.queue.shift()!);
+  }
+  private async bring({ file, bytes, done }: Part): Promise<void> {
+    this.lanes++;
+    this.coming += bytes;
+    // what does not come is built like the others
+    const blob = await fetch(FOLDER + file, { priority: 'high' }).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
+    this.lanes--;
+    this.coming -= bytes;
+    this.got += bytes;
+    done(blob);
+    this.more(bytes / this.all);
+    this.go();
+    this.share();
   }
 
   /** Over a slow line the workers here build meanwhile what is large and quickly made, but not what is about to come. */
