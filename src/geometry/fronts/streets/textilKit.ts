@@ -1,5 +1,5 @@
 import type { Pt2 } from '../../../types';
-import type { Mat, Part, V3 } from '../../heroes/iconicKit';
+import { Part, type Mat, type V3 } from '../../heroes/iconicKit';
 import { frame as panel, scroll } from '../../heroes/palaceKit';
 import { leaf, mask, rosette } from '../../heroes/ringOrnament';
 import { stamp } from '../../landmarks/palais-ephrussi/kit';
@@ -7,6 +7,7 @@ import { curl } from './boersegasseF';
 import { opening, type Hole } from './herrengassePieces';
 import { carve, roofed } from './ringKit';
 import { ledge } from './suedwestKit';
+import type { Place } from '../plan';
 
 /** What the corner houses of the textile quarter share: the dress of a window written as data, bays with three sides, balconies. */
 
@@ -86,3 +87,19 @@ export const bayWalls = (q: Part, pts: readonly Pt2[], w: BayWall): void => { fo
 export const deck = (q: Part, m: Mat, pts: readonly Pt2[], y: number, up: boolean, light = 1): void => { for (let i = 1; i + 1 < pts.length; i++) { const p = (k: number): V3 => [pts[k][0], y, pts[k][1]]; if (up) q.tri(m, p(0), p(i), p(i + 1), light); else q.tri(m, p(0), p(i + 1), p(i), light); } };
 /** moulding round a bay */
 export const round = (q: Part, m: Mat, pts: readonly Pt2[], y0: number, y1: number, d: number, teeth = false): void => { const h = y1 - y0; q.run([...pts], [[0, y0], [d * 0.24, y0 + h * 0.1], [d * 0.3, y0 + h * 0.36], [d * 0.62, y0 + h * 0.46], [d * 0.7, y0 + h * 0.7], [d * 0.95, y0 + h * 0.84], [d, y1], [-0.04, y1 + 0.05]], m); if (teeth) for (let i = 0; i + 1 < pts.length; i++) q.on(pts[i], pts[i + 1], (t, l) => t.detail(0.06, () => t.dentils(m, 0.05, l - 0.05, y0 + h * 0.2, y0 + h * 0.44, 0, d * 0.55, 0.14))); };
+
+/** the same storeys, bands and pieces for a neighbour whose zero lies `d` lower */
+export const lift = (d: number): { up: <X>(r: X) => X; raise: (f: (p: Part, a: Place) => void) => (p: Part, a: Place) => void } => {
+  const up = <X>(r: X): X => (Array.isArray(r) ? r.map(up) : r && typeof r === 'object' ? Object.fromEntries(Object.entries(r).map(([k, v]) => [k, k === 'y' ? (Array.isArray(v) ? v.map((n: number) => n + d) : (v as number) + d) : k === 'lo' || k === 'hi' ? (v as number) + d : typeof v === 'object' && k !== 'sash' ? up(v) : v])) : r) as X;
+  return { up, raise: (f) => (p, a) => { const t = new Part(); f(t, a); p.add(t, 0, d, 0); } };
+};
+/** main cornice drawn along a line of points, with teeth and scrolled brackets under it, so that it may stop, jump and turn a corner */
+export const eaves = (q: Part, m: Mat, pts: Pt2[], y: { teeth: [number, number]; con: [number, number]; top: number }, d = 1.1, step = 0.72): void => {
+  const [t0, t1] = y.teeth, [b0, b1] = y.con; q.run(pts, [[0, t0 - 0.16], [0.06, t0 - 0.12], [0.08, t0], [0.05, t0 + 0.01], [0.05, t1 - 0.02], [0.24, t1], [0.3, t1 + 0.08], [0.08, t1 + 0.12], [0.08, b1 - 0.1], [d * 0.72, b1], [d * 0.78, b1 + 0.08], [d * 0.9, b1 + 0.1], [d * 0.9, b1 + (y.top - b1) * 0.55], [d * 0.97, y.top - 0.14], [d, y.top], [-0.5, y.top + 0.08]], m);
+  for (let i = 0; i + 1 < pts.length; i++) q.on(pts[i], pts[i + 1], (t, l) => {
+    if (l < 0.5) return; t.detail(0.1, () => { const n = Math.round(l / 0.34); for (let k = 0; k < n; k++) t.box(m, ((k + 0.25) * l) / n, ((k + 0.75) * l) / n, t0 + 0.06, t1, 0.05, 0.22); });
+    const n = Math.max(1, Math.round(l / step)); for (let k = 0; k < n; k++) stamp(t, `textil console ${m}${b0}${b1}${d}`, ((k + 0.5) * l) / n, 0, 0, (u) => { scroll(u, m, 0, b0, b1 - 0.06, 0.06, d * 0.6, 0.24); u.box(m, -0.17, 0.17, b1 - 0.1, b1, 0.06, d * 0.7); u.detail(0.1, () => leaf(u, m, [0, b1 - 0.2], [0, b0 + 0.1], 0.22, d * 0.42, 0.08, 0, true)); });
+  });
+};
+/** upright field with a carved plant */
+export const plantField = (q: Part, m: Mat, x: number, w: number, y0: number, y1: number, z: number): void => stamp(q, `textil plant ${m}${w}${y0}${y1}`, x, 0, z, (t) => { panel(t, m, -w / 2, w / 2, y0, y1, 0, 0.06, 0.05); t.detail(0.1, () => { const h = y1 - y0, c = (y0 + y1) / 2; mask(t, m, 0, c + h * 0.08, 0.02, h * 0.17); for (const s of [-1, 1]) { leaf(t, m, [s * w * 0.05, y0 + h * 0.1], [s * w * 0.34, y0 + h * 0.36], w * 0.26, 0.01, 0.06, s * 0.06, true); leaf(t, m, [s * w * 0.3, c - h * 0.08], [s * w * 0.12, c + h * 0.02], w * 0.2, 0.01, 0.05, 0, true); leaf(t, m, [s * w * 0.1, c + h * 0.16], [s * w * 0.36, y1 - h * 0.1], w * 0.26, 0.01, 0.06, -s * 0.06, true); } }); });
