@@ -12,15 +12,17 @@ import { broad, helmet, narrow, pilaster, portal } from './marcaurel5Tower';
 
 /** Marc-Aurel-Straße 5, corner of the Vorlaufstraße: twelve and nine axes and a tower with a copper helmet over the narrow front. See marcaurel5.photos.md. */
 export const pieces: Pieces = {};
-const OUT = 0.15, unit = (a: Pt, b: Pt): Pt => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }, go = (p: Pt, d: Pt, t: number, o = 0): Pt => [p[0] + d[0] * t - d[1] * o, p[1] + d[1] * t + d[0] * o];
-const cross = (p: Pt, d: Pt, q: Pt, e: Pt): Pt => { const k = d[0] * e[1] - d[1] * e[0], t = ((q[0] - p[0]) * e[1] - (q[1] - p[1]) * e[0]) / k; return go(p, d, t); };
+const OUT = 0.15;
+export const unit = (a: Pt, b: Pt): Pt => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+export const go = (p: Pt, d: Pt, t: number, o = 0): Pt => [p[0] + d[0] * t - d[1] * o, p[1] + d[1] * t + d[0] * o];
+export const cross = (p: Pt, d: Pt, q: Pt, e: Pt): Pt => { const k = d[0] * e[1] - d[1] * e[0], t = ((q[0] - p[0]) * e[1] - (q[1] - p[1]) * e[0]) / k; return go(p, d, t); };
 const V0: Pt = [213.27, -710.53], VD = unit(V0, [216.18, -677.9]), FM: Pt = [219.065, -670.255], FD: Pt = [0.9276, 0.3736], M0: Pt = [225.76, -673.85], M9: Pt = [245.3, -690.47], MD = unit(M0, M9);
 const FO = go(FM, FD, 0, 0.3), L = cross(go(V0, VD, 0, OUT), VD, FO, FD), R = cross(go(M0, MD, 0, OUT), MD, FO, FD), LV = (L[0] - V0[0]) * VD[0] + (L[1] - V0[1]) * VD[1], TR = (R[0] - M0[0]) * MD[0] + (R[1] - M0[1]) * MD[1], LM = Math.hypot(M9[0] - M0[0], M9[1] - M0[1]), VS = 32.85;
 const VB = go(V0, VD, LV), MA = go(M0, MD, TR);
 const VX = Array.from({ length: 12 }, (_, i) => 1.32 + i * 2.78), MX = Array.from({ length: 9 }, (_, i) => 0.95 + i * 2.97);
 
 /** moulding along a line on the map, mitred at the corners and closed flat at both ends */
-const ledge = (W: Part, path: Pt[], prof: Pt[], m: Mat, caps: [boolean, boolean] = [true, true]): void => {
+export const ledge = (W: Part, path: Pt[], prof: Pt[], m: Mat, caps: [boolean, boolean] = [true, true]): void => {
   const at = path.map((p, i): [Pt, Pt] => { const a = i ? unit(path[i - 1], p) : unit(p, path[1]), b = i + 1 < path.length ? unit(p, path[i + 1]) : a, n: Pt = [-a[1] - b[1], a[0] + b[0]], k = -a[1] * n[0] + a[0] * n[1]; return [p, [n[0] / k, n[1] / k]]; }), pt = ([p, n]: [Pt, Pt], [d, y]: Pt): V3 => [p[0] + n[0] * d, y, p[1] + n[1] * d];
   for (let i = 0; i + 1 < path.length; i++) for (let j = 0; j + 1 < prof.length; j++) W.quad(m, pt(at[i], prof[j]), pt(at[i + 1], prof[j]), pt(at[i + 1], prof[j + 1]), pt(at[i], prof[j + 1]));
   const t = earcut(prof.flat()); for (const [k, e] of [[0, at[0]], [1, at[at.length - 1]]] as Array<[number, [Pt, Pt]]>) if (caps[k]) for (let i = 0; i < t.length; i += 3) { const [a, b, c] = [prof[t[i]], prof[t[i + 1]], prof[t[i + 2]]], ccw = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0; if (ccw === (k === 0)) W.tri(m, pt(e, a), pt(e, b), pt(e, c)); else W.tri(m, pt(e, a), pt(e, c), pt(e, b)); }
@@ -100,7 +102,7 @@ const roof = (W: Part): void => {
   for (const [x, z, ry, l2, w, y0, y1] of [[222.29, -681.62, 1.48, 2.8, 0.55, 27.8, 30.0], [224.4, -681.6, -0.7, 2.6, 0.9, 28, 30.7], [221.73, -687.15, 1.48, 2.6, 0.8, 27.6, 30.1], [222.0, -692.74, 1.48, 3.6, 0.6, 28, 30.4], [219.8, -709.4, 1.48, 1.4, 0.8, 28, 30.4], [230.9, -687.6, -0.7, 5.2, 0.8, 27.6, 30.6], [234.4, -690.6, -0.7, 3.0, 1.0, 28, 30.7], [238.3, -693.6, -0.7, 2.8, 0.6, 28, 30.7]]) { const c = new Part(); c.box(FIRE, -l2 / 2, l2 / 2, y0, y1, -w / 2, w / 2, true); c.box('#8d867b', -l2 / 2 - 0.06, l2 / 2 + 0.06, y1 - 0.12, y1, -w / 2 - 0.06, w / 2 + 0.06, true); for (let k = 0; k < Math.floor(l2 / 0.55); k++) c.lathe('#8a5b47', [[0.11, y1], [0.1, y1 + 0.42]], -l2 / 2 + 0.3 + k * 0.55, 0, 8); W.add(c, x, 0, z, ry); }
 };
 /** from places on the map to the first line of the plan */
-const home = (p: Part, W: Part, [ax, az]: Pt, [bx, bz]: Pt): void => { const l = Math.hypot(bx - ax, bz - az), [ux, uz] = [(bx - ax) / l, (bz - az) / l]; p.add(W, -(ax * ux + az * uz), 0, ax * uz - az * ux, Math.atan2(uz, ux)); };
+export const home = (p: Part, W: Part, [ax, az]: Pt, [bx, bz]: Pt): void => { const l = Math.hypot(bx - ax, bz - az), [ux, uz] = [(bx - ax) / l, (bz - az) / l]; p.add(W, -(ax * ux + az * uz), 0, ax * uz - az * ux, Math.atan2(uz, ux)); };
 pieces.marcaurel5 = (p) => {
   const W = new Part(); side(W, V0, VB, [[-1.89, -1.48, -1.13, -0.81, -0.5, -0.2, 0.13, 0.38], [-1.81, -1.46, -1.1, -0.82, -0.52, -0.22, 0.1, 0.36]], vorlauf); side(W, MA, M9, [[0.33, 0.14, -0.04, -0.2, -0.42, -0.66, -0.82, -1.12], [0.34, 0.15, -0.04, -0.2, -0.42, -0.66, -0.82, -1.08]], marcAurel); side(W, L, R, [[0.39, 0.35], [0.44, 0.4]], (g, l) => { const q = new Part(); narrow(q, l / 2, 0.38); g.add(q, l / 2, 0, 0); }); W.on(L, R, (g, l) => { const q = new Part(); helmet(q, l / 2); g.add(q, l / 2, 0, 0); }); around(W); roof(W); home(p, W, V0, [216.18, -677.9]);
 };
