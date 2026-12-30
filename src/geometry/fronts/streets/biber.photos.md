@@ -32,3 +32,4 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Wien - Rosenbursenstraße Biberstraße.jpg](https://commons.wikimedia.org/wiki/File:Wien_-_Rosenbursenstra%C3%9Fe_Biberstra%C3%9Fe.jpg) | Fred Romero from Paris, France | CC BY 2.0 |
 | [Wien 01 Dr.-Karl-Lueger-Platz a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Dr.-Karl-Lueger-Platz_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Rosenbursenstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Rosenbursenstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Wiesingerstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Wiesingerstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
