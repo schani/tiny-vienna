@@ -11,7 +11,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 
 ## Inferred, not seen
 
-- Low part with the gate: only its right half is in the picture; the left window of each storey repeats the right one, and the gate stands in the middle. Of the blue plate only "…nhof" is seen, read as Lazenhof, the old lane beside it.
+- Low part with the gate: only its right half is in the wide picture; the left window of each storey repeats the right one, and the gate stands in the middle. The plate “1., Lazenhof” with the ledge below it is seen from near.
 - Ground floor under the red letters: its upper half is seen from the front, the lower half only obliquely behind a car.
 - Upper storeys of the first axis of the main block repeat the second.
 - The roof is the one of the map, with a strip of tiles down to the eaves of the photograph.
