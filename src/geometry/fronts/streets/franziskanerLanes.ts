@@ -147,8 +147,8 @@ export const R3 = house({
     { edges: [6], L: 6.15, x: [1.6, 4.5], holes: low3([1.6, 4.5]) },
     { edges: [5], L: 1.15, x: [] }, { edges: [4], L: 1.6, x: [] },
     { edges: [3], L: 15.6, x: X3c, holes: [...low3([X3c[0], X3c[2], X3c[4]]), { x: X3c[1], w: 1.2, lo: -1, hi: 2.8, as: 'door', m: 'sash#5a3a28', ring: 0.1 }, { x: X3c[3], w: 1.2, lo: -1, hi: 2.8, as: 'door', m: 'sash#5a3a28', ring: 0.1 }], draw: (q) => { for (const i of [0, 2, 3]) lantern(q, X3c[i] + 1.5, 2.3); q.box('#d6d1c4', X3c[2] - 1.9, X3c[2] + 1.9, 3.2, 3.7, 0.05, 0.12); letters(q, '#4a4138', 'zum kleinen Beisl', X3c[2], 3.45, 0.26, 0.125, 3.2, 0.004); } },
-    { edges: [2, 1], L: 21.6, x: X3d, holes: low3(X3d) },
-    { edges: [0], L: 8.7, x: [1.6, 4.4, 7.1], holes: low3([1.6, 4.4, 7.1]) },
+    { edges: [2, 1], L: 21.6, x: X3d, rise: [[17.11, 15.07, 19.3, 17.16]], holes: low3(X3d) },
+    { edges: [0], L: 8.7, x: [1.6, 4.4, 7.1], rise: [[2.88, 22.64, 8.7, 16.37]], holes: low3([1.6, 4.4, 7.1]) },
   ],
   rows: [
     { y: [4.7, 8.5], w: 1.2, lo: 5.3, hi: 7.5, frame: 0.15, apron: 'panel', sash: [2, 3] }, { y: [8.5, 12.0], w: 1.18, lo: 9.1, hi: 11.0, frame: 0.15, head: 'slab', frieze: 0.12, out: 0.2, sash: [2, 3] }, { y: [12.0, 16.5], w: 1.12, lo: 12.6, hi: 14.15, frame: 0.13, sash: [2, 2] },
@@ -164,8 +164,8 @@ export const R4 = house({
   key: 'frr4', house: 'w170277879', photos: ['commons:Rauhensteingasse 4-IMG 3039.JPG', 'commons:Haus-Rauhensteingasse 4-01.jpg'],
   top: 17.5, foot: 4.75, wall: OAT, trim: OAT2, base: '#d0ccc1', sashes: 'sash#e0ded7', ground: { foot: [0.8, 0.06, '#aaa598'] },
   sides: [
-    { edges: [0], L: 6.85, x: X4b, holes: [{ x: 1.75, w: 1.15, lo: -1, hi: 3.0, as: 'door', m: 'sash#3b3f41', ring: 0.16 }, { x: 5.0, w: 1.9, lo: -1, hi: 3.15, arch: true, as: 'door', m: WOOD4, light: 'wood', ring: 0.22 }], draw: (q) => { hoods4(q, X4b); pipe(q, 6.75, 17, 'metal#8c908f'); } },
-    { edges: [1], L: 8.35, x: X4a, holes: [{ x: 1.75, w: 2.2, lo: -1, hi: 3.2, arch: true, as: 'door', m: WOOD4, light: 'wood', ring: 0.24, out: 0.08 }, { x: 4.4, w: 1.15, lo: -1, hi: 3.0, as: 'door', m: WOOD4, light: 'glass', ring: 0.16 }], bays: [{ x: 6.95, w: 1.75, hi: 3.35, lo: 0.6, kind: 'sweets', n: 1, m: WOOD4, board: 'BÄCKEREI', bh: 0.5, bm: '#4a2c20', ink: '#e6dcc4' }], draw: (q) => { hoods4(q, X4a); hanging(q, 3.2, 3.8, 0.9, 0.6, '#ddd8ca', '#3f2b20', ['Wenninger']); lantern(q, 5.7, 2.6); } },
+    { edges: [0], L: 6.85, x: X4b, rise: [[1.55, 15.97, 6.9, 18.75]], holes: [{ x: 1.75, w: 1.15, lo: -1, hi: 3.0, as: 'door', m: 'sash#3b3f41', ring: 0.16 }, { x: 5.0, w: 1.9, lo: -1, hi: 3.15, arch: true, as: 'door', m: WOOD4, light: 'wood', ring: 0.22 }], draw: (q) => { hoods4(q, X4b); pipe(q, 6.75, 17, 'metal#8c908f'); } },
+    { edges: [1], L: 8.35, x: X4a, rise: [[0.88, 19.23, 8.3, 15.39]], holes: [{ x: 1.75, w: 2.2, lo: -1, hi: 3.2, arch: true, as: 'door', m: WOOD4, light: 'wood', ring: 0.24, out: 0.08 }, { x: 4.4, w: 1.15, lo: -1, hi: 3.0, as: 'door', m: WOOD4, light: 'glass', ring: 0.16 }], bays: [{ x: 6.95, w: 1.75, hi: 3.35, lo: 0.6, kind: 'sweets', n: 1, m: WOOD4, board: 'BÄCKEREI', bh: 0.5, bm: '#4a2c20', ink: '#e6dcc4' }], draw: (q) => { hoods4(q, X4a); hanging(q, 3.2, 3.8, 0.9, 0.6, '#ddd8ca', '#3f2b20', ['Wenninger']); lantern(q, 5.7, 2.6); } },
   ],
   rows: [
     { y: [4.75, 9.0], w: 1.2, lo: 5.55, hi: 7.8, frame: 0.16, sash: [2, 3] }, { y: [9.0, 12.4], w: 1.18, lo: 9.6, hi: 11.5, frame: 0.16, apron: 'panel', sash: [2, 3] }, { y: [12.4, 17.5], w: 1.15, lo: 12.95, hi: 14.7, frame: 0.15, sash: [2, 3] },
