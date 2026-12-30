@@ -7,15 +7,10 @@ import { awning } from '../cloth';
 import { letters } from './herrengassePieces';
 import { eye } from './kaerntnerPieces';
 import { bowHood, plainRow, stucco } from './krugerPieces';
-import { PartOf, arches, archway, attic, blocks, col, corbels, DARK, field, flanked, OAK, pil, portico, quoin, railing, scrolls, steps, swagged, swell, terrace, trellis, WHITE } from './ringKit';
+import { PartOf, arches, archway, attic, blocks, col, corbels, DARK, field, flanked, OAK, pil, portico, quoin, railing, scrolls, steps, shell, gable, swagged, swell, terrace, trellis, WHITE } from './ringKit';
 import { eaves, even, house, type House, type Side } from './viertelKit';
 
 /** Schubertring, odd numbers, and the Grand Ferdinand, after photographs of Commons. */
-
-/** hood in the form of a bow as a real shell: from x - half to x + half, its springing at y */
-const shell = (q: Part, m: Mat, x: number, y: number, half: number, rise: number, out: number, t = 0.16): void => { const n = 10; for (let k = 0; k < n; k++) { const a = -1 + (2 * k) / n, b = a + 2 / n, f = (v: number): number => y + (1 - v * v) * rise; q.quad(m, [x + a * half, f(a), out], [x + b * half, f(b), out], [x + b * half, f(b) + t, out], [x + a * half, f(a) + t, out]); q.quad(m, [x + a * half, f(a) + t, out], [x + b * half, f(b) + t, out], [x + b * half, f(b) + t + 0.04, 0], [x + a * half, f(a) + t + 0.04, 0]); q.quad(m, [x + b * half, f(b), out], [x + a * half, f(a), out], [x + a * half, f(a), 0], [x + b * half, f(b), 0], 0.7); } for (const s of [-1, 1]) q.box(m, x + s * half - 0.02, x + s * half + 0.02, y, y + t, 0, out); };
-/** flat gable with a sunk field */
-const gable = (q: Part, m: Mat, wall: Mat, x: number, y: number, half: number, rise: number, out: number): void => { q.box(m, x - half, x + half, y, y + 0.14, 0, out, true); q.prism(m, [[x - half, y + 0.14], [x + half, y + 0.14], [x, y + 0.14 + rise]], 0, out - 0.02); q.prism(wall, [[x - half * 0.76, y + 0.2], [x + half * 0.76, y + 0.2], [x, y + 0.08 + rise * 0.86]], 0, out); };
 
 // ---------------------------------------------------------------- no. 1 to 3 (Johannesgasse 20): cream-grey, a tower at the corner with twin arches, three balconies over a porch
 

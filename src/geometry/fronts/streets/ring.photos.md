@@ -8,7 +8,13 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Christinengasse 02.JPG](https://commons.wikimedia.org/wiki/File:Christinengasse_02.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Christinenhof (22603) IMG 6978.jpg](https://commons.wikimedia.org/wiki/File:Christinenhof_(22603)_IMG_6978.jpg) | Tokfo | CC0 |
 | [Christinenhof, Schubertring 01.jpg](https://commons.wikimedia.org/wiki/File:Christinenhof,_Schubertring_01.jpg) | Herzi Pinki | CC BY-SA 4.0 |
+| [Cobdengasse 04.JPG](https://commons.wikimedia.org/wiki/File:Cobdengasse_04.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Falkestr8.jpg](https://commons.wikimedia.org/wiki/File:Falkestr8.jpg) | Clemens | CC BY-SA 3.0 at |
+| [Falkestraße 02.JPG](https://commons.wikimedia.org/wiki/File:Falkestra%C3%9Fe_02.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Gartenbaupromenade 05.JPG](https://commons.wikimedia.org/wiki/File:Gartenbaupromenade_05.JPG) | Buchhändler | CC BY-SA 4.0 |
+| [Gartenbaupromenade 06 Nr.2-4 Hotel Marriott.JPG](https://commons.wikimedia.org/wiki/File:Gartenbaupromenade_06_Nr.2-4_Hotel_Marriott.JPG) | Buchhändler | CC BY-SA 4.0 |
 | [Grandferdinand.jpg](https://commons.wikimedia.org/wiki/File:Grandferdinand.jpg) | Clemens Mosch | CC BY-SA 4.0 |
+| [Hotel Marriott Vienna.jpg](https://commons.wikimedia.org/wiki/File:Hotel_Marriott_Vienna.jpg) | Thomas Ledl | CC BY-SA 3.0 |
 | [Johannesgasse 18.JPG](https://commons.wikimedia.org/wiki/File:Johannesgasse_18.JPG) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Kaerntnerring10.jpg](https://commons.wikimedia.org/wiki/File:Kaerntnerring10.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Kaerntnerring12.jpg](https://commons.wikimedia.org/wiki/File:Kaerntnerring12.jpg) | Maclemo | CC BY-SA 3.0 |
@@ -20,12 +26,20 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Kärntner Ring 17 Cafe Schwarzenberg, Schubertring 14 Österreichische Vereinigung für das Gas- und Wasserfach, Wien.JPG](https://commons.wikimedia.org/wiki/File:K%C3%A4rntner_Ring_17_Cafe_Schwarzenberg,_Schubertring_14_%C3%96sterreichische_Vereinigung_f%C3%BCr_das_Gas-_und_Wasserfach,_Wien.JPG) | böhringer friedrich | CC BY-SA 3.0 at |
 | [Kärntnerstr 57.JPG](https://commons.wikimedia.org/wiki/File:K%C3%A4rntnerstr_57.JPG) | Erich Schmid (talk) | CC BY-SA 3.0 at |
 | [Kärtner Ring 14.jpg](https://commons.wikimedia.org/wiki/File:K%C3%A4rtner_Ring_14.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
+| [Liebenberggasse 7.JPG](https://commons.wikimedia.org/wiki/File:Liebenberggasse_7.JPG) | Thomas Ledl | CC BY-SA 3.0 at |
+| [Liebenberggasse7.jpg](https://commons.wikimedia.org/wiki/File:Liebenberggasse7.jpg) | Clemens | CC BY-SA 3.0 at |
 | [Palais Gomperz Sep 2006 005.jpg](https://commons.wikimedia.org/wiki/File:Palais_Gomperz_Sep_2006_005.jpg) | Gryffindor | CC BY 2.5 |
+| [Palais Helfert Vienna April 2007 001.jpg](https://commons.wikimedia.org/wiki/File:Palais_Helfert_Vienna_April_2007_001.jpg) | Gryffindor | CC BY-SA 3.0 |
+| [Palais Helfert-Parkring 18.JPG](https://commons.wikimedia.org/wiki/File:Palais_Helfert-Parkring_18.JPG) | Erich Schmid | CC BY-SA 3.0 |
 | [Palais Königswarter Sep 2006 004.jpg](https://commons.wikimedia.org/wiki/File:Palais_K%C3%B6nigswarter_Sep_2006_004.jpg) | Gryffindor | CC BY 2.5 |
 | [Palais Königswarter-Kärntnerring 4.JPG](https://commons.wikimedia.org/wiki/File:Palais_K%C3%B6nigswarter-K%C3%A4rntnerring_4.JPG) | Erich Schmid | CC BY-SA 3.0 |
 | [Palais Zeppezauer (cropped).jpg](https://commons.wikimedia.org/wiki/File:Palais_Zeppezauer_(cropped).jpg) | János Korom Dr. from Wien, Austria | CC BY-SA 2.0 |
 | [Palaiskoenigswarter.jpg](https://commons.wikimedia.org/wiki/File:Palaiskoenigswarter.jpg) | Maclemo | CC BY-SA 3.0 |
+| [Parkring 18.JPG](https://commons.wikimedia.org/wiki/File:Parkring_18.JPG) | Thomas Ledl | CC BY-SA 3.0 at |
+| [Parkring 2 - 2015.jpg](https://commons.wikimedia.org/wiki/File:Parkring_2_-_2015.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Parkring 20.JPG](https://commons.wikimedia.org/wiki/File:Parkring_20.JPG) | Thomas Ledl | CC BY-SA 3.0 at |
+| [Parkring Mariott.JPG](https://commons.wikimedia.org/wiki/File:Parkring_Mariott.JPG) | Thomas Ledl | CC BY-SA 4.0 |
+| [Parkring2.jpg](https://commons.wikimedia.org/wiki/File:Parkring2.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Schubertring 4 2.jpg](https://commons.wikimedia.org/wiki/File:Schubertring_4_2.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
 | [Schubertring 4.jpg](https://commons.wikimedia.org/wiki/File:Schubertring_4.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Schubertring 6.jpg](https://commons.wikimedia.org/wiki/File:Schubertring_6.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
@@ -42,7 +56,13 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Schubertring9.jpg](https://commons.wikimedia.org/wiki/File:Schubertring9.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Stubenring14.jpg](https://commons.wikimedia.org/wiki/File:Stubenring14.jpg) | Maclemo | CC BY-SA 3.0 |
 | [Stubenring16.jpg](https://commons.wikimedia.org/wiki/File:Stubenring16.jpg) | Maclemo | CC BY-SA 3.0 |
+| [Stubenring2.JPG](https://commons.wikimedia.org/wiki/File:Stubenring2.JPG) | User:My Friend | CC BY-SA 3.0 |
+| [Stubenring22.JPG](https://commons.wikimedia.org/wiki/File:Stubenring22.JPG) | Clemens Mosch | CC BY-SA 4.0 |
+| [Wien 01 Julius-Raab-Platz a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Julius-Raab-Platz_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Kärntner Ring a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_K%C3%A4rntner_Ring_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Liebenberggasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Liebenberggasse_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Rosenbursenstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Rosenbursenstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Stubenring a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Stubenring_a.jpg) | Gugerell | CC0 |
 | [Wien Stubenring 4.JPG](https://commons.wikimedia.org/wiki/File:Wien_Stubenring_4.JPG) | Thomas Ledl | CC BY-SA 3.0 at |
 | [KartaView 19544649](https://kartaview.org/details/51054/353) | contributor of sequence 51054 | CC BY-SA 4.0 |
 | [KartaView 19544712](https://kartaview.org/details/51054/406) | contributor of sequence 51054 | CC BY-SA 4.0 |

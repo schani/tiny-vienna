@@ -7,7 +7,7 @@ import { balcony } from './bayKit';
 import { letters } from './herrengassePieces';
 import { cartouche, vase } from './kaerntnerPieces';
 import { plainRow, stucco } from './krugerPieces';
-import { archway, blocks, corbels, DARK, field, OAK, pil, portico, railing, scrolls, steps, UMBRA, WHITE } from './ringKit';
+import { archway, blocks, corbels, DARK, field, OAK, pil, portico, terrace, railing, scrolls, steps, UMBRA, WHITE } from './ringKit';
 import { eaves, even, house, type Side } from './viertelKit';
 
 /** Parkring and Schubertring, after photographs of Commons and KartaView. */
@@ -97,4 +97,36 @@ export const S2 = house({
   ],
   rows: plainRow([[5.25, 10.1, 6.6, 9.25], [10.1, 15.1, 11.7, 14.15], [15.1, 19.65, 16.4, 18.75], [19.65, 25.5, 20.7, 22.65]], { w: 1.2, sash: [2, 3], frame: 0.18, sill: true, ...bossy }, [{}, {}, {}, { sash: [2, 2], frame: 0.14 }]),
   members: [{ is: 'cornice', y: [23.95, 25.55], d: 0.85, under: 'none' }],
+});
+
+// ---------------------------------------------------------------- Parkring 18, Palais Helfert (Himmelpfortgasse 30): the lighter sister of no. 20 with giant fluted pilasters, shop fronts of glass between rustic piers
+
+const SAND18: Mat = '#c7c1b2', SAND18b: Mat = '#cfcabc', X18 = even(2.35, 24.95, 7), H18 = even(2.2, 20.8, 6);
+const upper18 = (q: Part, L: number, xs: number[], ledge: number[], out: number[]): void => {
+  const S = SAND18b; steps(q, S, 0, L, 5.2, [[0.14, 0.12], [0.18, 0.24]]); steps(q, S, 0, L, 9.72, [[0.16, 0.12], [0.14, 0.26], [0.12, 0.4]]); blocks(q, S, 0, L, 9.56, 9.72, 0.1, 0.24, 0.14); q.box(S, 0, L, 9.2, 9.56, 0, 0.06);
+  for (const [i, x] of xs.entries()) {
+    if (!ledge.includes(i)) for (const s of [-1, 1]) { bracket(q, S, x + s * 0.92, 5.62, 6.35, 0, 0.3, 0.26); q.box(S, x - 0.75, x + 0.75, 5.75, 6.2, 0, 0.05); if (s > 0) q.detail(0.1, () => stucco(q, S, x, 5.98, 0.55)); }
+    if (out.includes(i)) { for (const s of [-1, 1]) bracket(q, S, x + s * 0.8, 9.1, 10.1, 0, 0.95, 0.32); balcony(q, S, x - 1.12, x + 1.12, 10.38, 1.1, 'stone'); } else { q.balustrade(S, x - 0.8, x + 0.8, 10.24, 0.84, 0.3, 0.24, 0.2); for (const s of [-1, 1]) q.box(S, x + s * 0.98 - 0.17, x + s * 0.98 + 0.17, 10.24, 11.16, 0, 0.42, true); }
+    q.detail(0.12, () => cartouche(q, S, x, 14.5, 0.8, 0.02)); q.detail(0.1, () => { for (const s of [-1, 1]) scrolls(q, S, x + s * 0.9 - 0.13, x + s * 0.9 + 0.13, 17.6, 0.5); });
+  }
+  // giant pilasters over two storeys on pedestals
+  for (const v of [0.42, ...xs.slice(1).map((x, i) => (x + xs[i]) / 2), L - 0.42]) { q.box(S, v - 0.42, v + 0.42, 10.24, 11.3, 0, 0.26, true); q.box(S, v - 0.48, v + 0.48, 11.3, 11.42, 0, 0.32, true); pil(q, S, v, 0.62, 11.42, 18.9, 0.18, { flutes: true, leafy: true }); }
+  for (const [i, x] of xs.entries()) { archway(q, S, x, 1.15, 22.75, { rim: 0.2, d: 0.08, key: 0.22 }); for (const s of [-1, 1]) pil(q, S, x + s * 0.98, 0.3, 19.9, 22.95, 0.12); const n = xs[i + 1]; if (n) { const [a, b] = [x + 1.22, n - 1.22]; if (b - a > 0.35) { field(q, S, a, b, 20.2, 21.5); q.detail(0.1, () => { q.arc(S, (a + b) / 2, 22.2, 0.16, 0.36, 0, 0.08, 0, Math.PI * 2, 12); mask(q, S, (a + b) / 2, 22.1, 0.03, 0.3); }); } } }
+  scrolls(q, S, 0.2, L - 0.2, 23.3, 0.4, 0.02); corbels(q, S, 0, L, 23.6, 24.35, 0.66, 0.92, 0.24); eaves(q, L, 25.12, 0.7, 0.5, -1.2, 'metal#8a5a4c');
+};
+const ledge18 = (q: Part, a: number, b: number, xs: number[]): void => { q.box(SAND18b, a, b, 5.3, 5.56, 0, 0.62, true); for (const x of xs) { for (const s of [-1, 1]) q.box(SAND18b, x + s * 0.88 - 0.24, x + s * 0.88 + 0.24, 5.56, 6.5, 0, 0.36, true); railing(q, 'metal#3c4245', x - 0.62, x + 0.62, 5.56, 0.42, 0.95); } };
+export const P18 = house({
+  key: 'pk18', house: 'context-279', photos: ['commons:Palais Helfert-Parkring 18.JPG', 'commons:Parkring 18.JPG', 'commons:Palais Helfert Vienna April 2007 001.jpg'],
+  top: 25.0, foot: 5.0, wall: SAND18, trim: SAND18b, rough: SAND18, base: SAND18, sashes: WHITE, ground: { course: 0.5, len: 60, deep: 0.03, from: 0.6, to: 4.9, foot: [0.6, 0.06, '#b5b0a4'] },
+  sides: [
+    { edges: [10], L: 27.3, x: X18, bays: [{ x: 3.9, w: 5.2, hi: 3.5, lo: 0.25, kind: 'generic', n: 4, m: DARK }, { x: 9.55, w: 1.5, hi: 3.5, lo: 0.05, kind: 'generic', n: 1, m: DARK }, ...[X18[4] - 0.3, X18[5] - 0.2].map((x, i) => ({ x, w: 2.3, hi: 3.5, lo: 0.05, kind: 'home' as const, n: 2, doors: [i], m: 'metal#8f9494' as Mat })), { x: 24.4, w: 3.9, hi: 3.5, lo: 0.4, kind: 'home', n: 2, m: 'metal#8f9494' }],
+      holes: [{ x: X18[3] - 0.5, w: 2.1, lo: -1, hi: 3.5, as: 'door', m: UMBRA, light: 'glass', ring: 0.05 }], rows: { 2: { bays: head20(7, 1) } },
+      draw: (q, L) => { upper18(q, L, X18, [2, 3, 4], []); ledge18(q, X18[2] - 1.5, X18[4] + 1.5, [X18[2], X18[3], X18[4]]); q.box('metal#3d474d', 0.8, L - 0.6, 3.52, 3.72, 0, 0.1, true); } },
+    { edges: [11], L: 0.63, x: [], draw: (q, L) => eaves(q, L, 25.12, 0.7, 0.5, -1.2, 'metal#8a5a4c') },
+    { edges: [12], L: 23.0, x: H18, bays: [{ x: 2.5, w: 3.6, hi: 3.5, lo: 0.4, kind: 'home', n: 2, m: 'metal#8f9494' }], holes: [{ x: 12.1, w: 2.0, lo: -1, hi: 4.0, arch: true, as: 'door', m: OAK, light: 'glass', ring: 0.2 }, ...[6.4, 9.4, 15.6, 18.4, 21.0].map((x) => ({ x, w: 1.4, lo: 0.9, hi: 3.5, as: 'sash' as const, m: DARK, ring: 0.1 }))], rows: { 2: { bays: head20(6) } },
+      draw: (q, L) => { upper18(q, L, H18, [0, 5], [0, 5]); for (const x of [H18[0], H18[5]]) terrace(q, SAND18b, x - 1.3, x + 1.3, 5.62, 1.0, [x - 0.95, x + 0.95], { drop: 0.95, w: 0.36, h: 0.9 }); } },
+  ],
+  rows: plainRow([[5.0, 10.1, 6.5, 9.2], [10.1, 16.0, 11.45, 14.2], [16.0, 19.6, 16.55, 18.6], [19.6, 25.0, 20.35, 22.75]], { w: 1.25, sash: [2, 2], frame: 0.2, sill: false }, [
+    { face: 'rough', course: 0.5, len: 1.0, deep: 0.08, posts: 'columns', head: 'none' }, { face: 'joints', course: 0.42, len: 0.95, deep: 0.02, head: 'gable', rise: 0.5, frieze: 0.62, out: 0.5, carved: true }, { face: 'joints', course: 0.42, len: 0.95, deep: 0.02, sill: true }, { w: 1.15, arch: true, frame: 0, sill: true }]),
+  members: [{ is: 'cornice', y: [19.05, 19.62], d: 0.46, under: 'teeth' }, { is: 'cornice', y: [23.55, 25.1], d: 0.85, under: 'none' }],
 });
