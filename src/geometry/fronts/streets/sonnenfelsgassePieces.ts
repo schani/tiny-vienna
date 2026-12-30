@@ -45,7 +45,7 @@ export const cloudLady: Draw = (p, { x0: x, y }) => {
 /** door of the cellar between two flat piers with carved heads, under its board */
 export const cellarDoor = (m: Mat, dark: Mat): Draw => (p, { x0: x }) => {
   for (const s of [-1, 1]) { const u = x + s * 1.42; p.box(m, u - 0.32, u + 0.32, 0, 0.75, 0, 0.2, true); p.box(m, u - 0.27, u + 0.27, 0.75, 3.55, 0, 0.14); p.box(m, u - 0.17, u + 0.17, 1.0, 3.3, 0.14, 0.165); p.box(m, u - 0.34, u + 0.34, 3.55, 3.68, 0, 0.2, true); p.box(m, u - 0.32, u + 0.32, 3.68, 4.42, 0, 0.17, true); p.detail(0.06, () => { palmette(p, dark, u, 3.78, 0.17, 0.46, 0.5, 0.06, 5); for (const r of [-1, 1]) curl(p, dark, u + r * 0.2, 4.24, 0.1, r, 0.16, 0.25); }); }
-  p.box('#b98f3f', x - 1.05, x + 1.05, 3.5, 4.36, 0.02, 0.09); p.box('#8b6a30', x - 1.0, x + 1.0, 3.55, 4.31, 0.09, 0.095); p.box('#c0964a', x - 0.96, x + 0.96, 3.59, 4.27, 0.095, 0.1); p.text('#5d2f26', 'STADTHEURIGER', x, 3.82, 0.24, 0.1, 0.03, 6.4, true);
+  p.box('#b98f3f', x - 1.05, x + 1.05, 3.5, 4.36, 0.02, 0.09); p.box('#8b6a30', x - 1.0, x + 1.0, 3.55, 4.31, 0.09, 0.095); p.box('#c0964a', x - 0.96, x + 0.96, 3.59, 4.27, 0.095, 0.1); p.text('#5d2f26', 'STADTHEURIGER', x, 3.84, 0.2, 0.1, 0.03, 6.4, true);
 };
 /** wrought arm with a white board curved at its foot, the name on both sides; stands out from the wall */
 export const cellarSign: Draw = (p, { x0: x, y }) => {

@@ -1,4 +1,5 @@
 import { type FrontMember, type FrontPlan, type FrontRow, type Pieces, spot } from '../plan';
+import { all, ground, type Draw, type Hole, lantern } from './laneKit';
 import { banded, bracketPairs, cases, diamonds, dress6, figlArch, figlGround, flatArcade, flatCourses, hofBack, hofFront, madonna, mezzanine, mullions, passage, ringBand, stoneBow, taverns, vaseGate, watchSign, zeltGround, zeltStucco } from './lugeckPieces';
 
 /** Lugeck and the beginnings of Wollzeile and Bäckerstraße, house by house after photographs; how the plans are written: ../README.md */
@@ -6,11 +7,11 @@ export const pieces: Pieces = {};
 const shares = (long: number, xs: number[]): number[] => xs.map((x) => x / long);
 
 // ---------------------------------------------------------------- Regensburger Hof, Lugeck 4
-/** its two long sides with the short pieces beside the towers: no photograph shows them whole */
+/** its two long sides with the short pieces beside the towers: no photograph shows them whole, one the ground floor on Bäckerstraße */
 const SIDES = [0, 1, 5, 6];
 const HOF: FrontPlan = {
   house: 'w109296057', photos: ['pmx:d5c6b5f3-9e7f-4f3c-a1b8-013c1d971d51', 'commons:Lugeck.jpg', 'commons:Lugeck 2.jpg', 'commons:Regensburger Hof from above.jpg', 'commons:Wien 01 Lugeck a.jpg'],
-  shop: -1, open: true, bare: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 25, 26, 27, 28, 29, 30, 31], top: 25.3, clear: 24, wall: '#d9d6d0', trim: '#dedbd5', rough: '#d3d0ca', sashes: 'sash#4a2f27',
+  shop: -1, open: true, bare: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 23, 24, 25, 26, 27, 28, 29, 30, 31], top: 25.3, clear: 24, wall: '#d9d6d0', trim: '#dedbd5', rough: '#d3d0ca', sashes: 'sash#4a2f27',
   lines: [
     { edges: [11], n: 7, pad: [1.7, 1.7] }, { edges: [10], n: 1, pad: [1.6, 1.9] }, { edges: [9, 8, 7, 6, 5, 4, 3], at: [] },
     { edges: [2, 1, 0], at: [3.3 / 13.26, 9.94 / 13.26], out: [[-1, 2, -1.2]], rows: { 0: null, 1: null } },
@@ -18,7 +19,6 @@ const HOF: FrontPlan = {
   ],
   rows: [
     { y: [-1, -0.9], at: [] },
-    { y: [-0.9, 4.4], at: [], lines: SIDES },
     { y: [4.4, 8.2], w: 1.35, lo: 4.9, hi: 7.0, arch: true, frame: 0, sill: false, face: 'joints', course: 0.72, len: 40, lines: SIDES },
     { y: [8.2, 11.95], w: 1.05, lo: 9.1, hi: 11.0, frame: 0.1, sill: true, lines: SIDES },
     { y: [11.95, 15.75], w: 1.05, lo: 13.2, hi: 15.2, frame: 0.1, sill: true, lines: SIDES },
@@ -26,11 +26,29 @@ const HOF: FrontPlan = {
     { y: [20, 25.3], w: 1.05, lo: 20.7, hi: 22.5, frame: 0.1, sill: true, lines: SIDES },
   ],
   members: [
-    { is: 'piece', name: 'lugeckHof', line: 3, at: -1, y: 0 },
+    { is: 'piece', name: 'lugeckHof', line: 3, at: -1, y: 0 }, ...SIDES.map((line, i): FrontMember => ({ is: 'piece', name: `lugeckHofSide${i}`, line, at: -1, y: 0 })),
+    { is: 'sign', line: 6, at: 6, y: 3.5, sign: { w: 1.0, h: 0.62, s: ['AFTERWORK', 'HAIRCUT'], m: '#d9d8d4', ink: '#26262a' } },
     ...SIDES.flatMap((line): FrontMember[] => [{ is: 'belt', line, y: [11.75, 12.15], d: 0.26 }, { is: 'belt', line, y: [12.88, 13.04], d: 0.14 }, { is: 'cornice', line, y: [23.2, 24.5], d: 0.75, under: 'none', roof: 'metal#868e95' }]),
     { is: 'awning', line: 3, at: [0, 1], w: 3.0, y: 7.45, z: -0.2, awning: { m: '#9ea263', d: 1.5, drop: 0.95, valance: 0.24 } },
   ],
 };
+/** ground floor of the long sides: white piers on granite feet, deep openings in dark wood between them, slats over the panes, a tablet in an oval; seen on Bäckerstraße, drawn alike on Sonnenfelsgasse */
+const hofSide = (long: number, xs: number[], kinds: Hole['kind'][], oval?: number): Draw => all(
+  ground(long, 4.4, xs.map((x, i): Hole => kinds[i] ? { x, w: 1.75, lo: i % 3 === 1 ? 0.12 : 0.4, hi: 3.2, is: 'shop', kind: kinds[i], enter: i % 3 === 1, m: 'sash#4a2f27', deep: 0.42 } : { x, w: 1.5, hi: 3.2, is: 'door', leaves: 2, m: 'sash#4a2f27', deep: 0.42, fan: 2.45 }), { wall: '#d9d6d0', foot: 0.12, footM: '#a8a49c', footD: 0.03 }),
+  (p) => {
+    xs.forEach((x) => { p.box('#3b2a25', x - 0.88, x + 0.88, 3.2, 3.95, 0, 0.02); p.detail(0.05, () => { for (let k = 0; k < 7; k++) p.box('#33241f', x - 0.82, x + 0.82, 3.27 + k * 0.095, 3.31 + k * 0.095, 0.02, 0.05, true); }); p.box('#dedbd5', x - 0.98, x + 0.98, 3.95, 4.08, 0, 0.16, true); });
+    const cuts = [0, ...xs.slice(1).map((x, i) => (x + xs[i]) / 2), long];
+    cuts.forEach((c, i) => {
+      const [a, b] = [i ? c - 0.42 : 0, i < cuts.length - 1 ? c + 0.42 : long], [u, v] = i === 0 ? [0, Math.max(0.3, xs[0] - 1.0)] : i === cuts.length - 1 ? [Math.min(long - 0.3, xs[xs.length - 1] + 1.0), long] : [a, b];
+      p.box('#a8a49c', u - (i ? 0.05 : 0), v + (i < cuts.length - 1 ? 0.05 : 0), 0, 0.62, 0, 0.24, true); p.box('#dedbd5', u, v, 0.62, 1.75, 0, 0.2); p.prism('#dedbd5', [[u, 1.75], [v, 1.75], [v, 1.95], [u, 1.95]], 0, 0.14); p.box('#dedbd5', u, v, 1.95, 3.7, 0, 0.11); p.box('#dedbd5', u - (i ? 0.05 : 0), v + (i < cuts.length - 1 ? 0.05 : 0), 3.7, 3.9, 0, 0.17, true);
+      if (i % 3 === 1) lantern(2.95, 0.55, 0.45)(p, { x0: (u + v) / 2 } as Parameters<Draw>[1]);
+    });
+    if (oval !== undefined) p.curve(() => { for (const [r, m, d] of [[1.12, '#dedbd5', 0.17], [1, '#b7a493', 0.18]] as Array<[number, string, number]>) { const o = Array.from({ length: 18 }, (_, k): [number, number] => [oval + Math.cos((k / 18) * Math.PI * 2) * 0.3 * r, 2.85 + Math.sin((k / 18) * Math.PI * 2) * 0.55 * r]); p.prism(m, o, 0.1, d); } });
+  },
+);
+const HX = (long: number): number[] => Array.from({ length: 7 }, (_, i) => 1.7 + (i * (long - 3.4)) / 6);
+pieces.lugeckHofSide0 = hofSide(21.82, HX(21.82), ['gift', 'books', 'gift', undefined, 'art', 'art', 'restaurant']); pieces.lugeckHofSide1 = hofSide(3.88, [1.94], ['restaurant']);
+pieces.lugeckHofSide2 = hofSide(4.08, [2.04], ['restaurant']); pieces.lugeckHofSide3 = hofSide(21.53, HX(21.53), ['restaurant', 'restaurant', 'bar', 'generic', undefined, 'hair', 'hair'], HX(21.53)[4] + 1.52);
 pieces.lugeckHof = (p, at) => { hofFront(p, at); hofBack(p, at); };
 
 
@@ -143,11 +161,13 @@ const K2: FrontPlan = {
 
 // ---------------------------------------------------------------- Bäckerstraße 3
 const LB = 21.8, XB = [1.5, 4.8, 7.55, 10.9, 14.25, 17.0, 20.3], CREAM = '#d5cfc3', YOLK = '#c2a062', STONE = '#b3a89c';
+const LB2 = 23.65, XB2 = [1.7, 4.55, 7.45, 10.35, 13.3, 16.2, 19.1, 21.95];
 const swung: Partial<FrontRow> = { head: 'swung', frieze: 0.42, rise: 0.62, out: 0.34 };
 const B3: FrontPlan = {
   house: 'r1549888', photos: ['commons:Bäckerstraße 3.jpg'],
-  shop: -1, open: true, bare: [8], top: 17.7, wall: CREAM, trim: YOLK, sashes: 'sash#3a2822',
-  lines: [{ edges: [8], at: shares(LB, XB) }],
+  shop: -1, open: true, bare: [0, 8, 14], top: 17.7, wall: CREAM, trim: YOLK, sashes: 'sash#3a2822',
+  // on Sonnenfelsgasse and round its corner no photograph: the same storeys without the swung hoods
+  lines: [{ edges: [8], at: shares(LB, XB) }, { edges: [14], at: shares(LB2, XB2), rows: { 1: { bays: {} }, 2: { bays: {} } } }, { edges: [0], at: [0.5], rows: { 1: { bays: {} }, 2: { bays: {} } } }],
   rows: [
     { y: [-1, -0.9], at: [] },
     { y: [4.55, 9.95], w: 1.4, lo: 5.6, hi: 8.25, frame: 0.2, sill: true, apron: 'panel', head: 'slab', frieze: 0.42, out: 0.3, sash: [2, 4], bays: { 2: swung, 3: { ...swung, lo: 4.98, sill: false, rise: 0.75 }, 4: swung } },
@@ -157,10 +177,15 @@ const B3: FrontPlan = {
   members: [
     { is: 'piece', name: 'lugeckGround3B', at: -1, y: 0 }, { is: 'piece', name: 'lugeckGate3B', at: 3, y: 0 }, { is: 'piece', name: 'lugeckStrips3B', at: -1, y: 0 },
     { is: 'belt', y: [4.4, 4.62], d: 0.16, m: STONE }, { is: 'belt', y: [15.98, 16.1], d: 0.08 }, { is: 'cornice', y: [16.25, 17.7], d: 0.75, under: 'none', roof: 'tile#5f544c' },
-    { is: 'panel', at: [0, 1, 5, 6], w: 1.5, y: [13.42, 13.75], d: 0.04 },
+    { is: 'panel', at: [0, 1, 5, 6], w: 1.5, y: [13.42, 13.75], d: 0.04 }, { is: 'panel', line: 1, at: XB2.map((_, i) => i), w: 1.5, y: [13.42, 13.75], d: 0.04 },
+    { is: 'piece', name: 'lugeckSide3B', line: 1, at: -1, y: 0 }, { is: 'piece', name: 'lugeckEnd3B', line: 2, at: -1, y: 0 },
   ],
 };
 pieces.lugeckGround3B = flatCourses(LB, 4.45, [[1.5, 1.7, 0.85, 3.4, 'shop'], [4.4, 1.7, 0, 3.4, 'door'], [7.25, 1.75, 0.85, 3.4, 'shop'], [10.9, 3.4, 0, 3.9, 'door'], [14.4, 1.8, 0.55, 3.45, 'shop'], [17.2, 1.75, 0.55, 3.45, 'shop'], [20.2, 1.7, 0.55, 3.45, 'shop']], STONE, '#92887d');
+const barred = (x: number): Hole => ({ x, w: 1.25, lo: 1.15, hi: 3.0, is: 'window', m: 'sash#3a2822', trim: 0.16, tm: STONE, td: 0.06, bars: 'bars' });
+const low3B = { wall: STONE, h: 0.48, d: 0.035, gap: 0.045, from: 0.8, foot: 0.75, footM: '#92887d', footD: 0.06 };
+pieces.lugeckSide3B = all(ground(LB2, 4.45, [barred(1.7), barred(4.55), barred(7.45), { x: 10.35, w: 2.5, hi: 3.45, arch: true, is: 'gate', m: 'sash#40302a', deep: 0.4, trim: 0.3, tm: '#cbc7bc', td: 0.12, key: true, ears: true }, barred(13.3), barred(16.2), { x: 19.1, w: 1.15, hi: 2.95, is: 'door', leaves: 2, fan: 2.3, m: 'sash#40302a', trim: 0.18, tm: '#cbc7bc', td: 0.07 }, barred(21.95)], low3B), lantern(3.75, 0.7, 0.6));
+pieces.lugeckEnd3B = ground(2.95, 4.45, [barred(1.475)], low3B);
 pieces.lugeckGate3B = vaseGate('#cbc7bc', 'sash#40302a');
 pieces.lugeckStrips3B = banded([[0.1, 0.55], [2.75, 3.6], [6.05, 6.5], [15.3, 15.75], [18.2, 19.05], [21.25, 21.7]], [[4.75, 9.9], [10.0, 15.9]], 0.82, CREAM, 0.035);
 
