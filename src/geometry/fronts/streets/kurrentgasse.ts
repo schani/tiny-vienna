@@ -3,9 +3,10 @@ import { banded, mullions } from './lugeckPieces';
 import { all, ground, type Hole, lantern, sunk } from './laneKit';
 import { notches } from './schoenlaterngassePieces';
 import { childrenGate, griffinGate, hungAprons, innShutters, museumGable, museumName, piercedBalcony, pipe, shellGate, swingHoods } from './kurrentgassePieces';
+import { fronts as ten, pieces as piecesTen } from './kurrentgasse10';
 
 /** Kurrentgasse from the watch museum to Judenplatz, and Schulhof 4 */
-export const pieces: Pieces = {};
+export const pieces: Pieces = { ...piecesTen };
 const NONE: FrontRow = { y: [-1, -0.9], at: [] }, WHITE = 'sash#dcdcd8', BROWN = 'sash#4a3a33';
 const shares = (long: number, xs: number[]): number[] => xs.map((x) => x / long);
 const line = (i: number, long: number, xs: number[]) => {
@@ -163,4 +164,4 @@ pieces.kuGround9 = ground(24.27, 5.2, [...[12.75, 15.0, 20.7, 22.95].map((x): Ho
 pieces.kuDress9 = all(swingHoods(turn(9.35, 0, 0.95), CHALKT, CHALKT, 0.6), swingHoods(turn(14.15, 1, 0.95), CHALKT, CHALKT, 0.55), hungAprons(X9.flatMap((x): Array<[number, number, number, number]> => [[x, 10.95, 0.86, 0.75], [x, 15.95, 0.84, 0.7]]), CHALKT), sunk(X9.map((x) => [x, 1.35, 5.28, 5.7]), CHALK, CHALKT, 0.05, 0.08), banded([[11.6, 11.95], [23.85, 24.27]], [[5.3, 18.7]], 0.5, CHALKT, 0.03));
 pieces.kuBalcony9 = piercedBalcony(2.15, 5.05, CHALKT);
 
-export const fronts: FrontPlan[] = [N1, N2, N4, N6, N12, N9];
+export const fronts: FrontPlan[] = [N1, N2, N4, N6, N12, N9, ...ten];

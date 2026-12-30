@@ -6,7 +6,7 @@ import { all, curl, type Draw, ground, type Hole, type Pt } from './laneKit';
 
 /** Bauernmarkt 2, the house of the Assicurazioni Generali: its corner with the arch, two gilt figures in the spandrels and two pairs of white columns over the pedestals. */
 export const pieces: Pieces = {};
-const NONE: FrontRow = { y: [-1, -0.9], at: [] }, W = '#b7ae9e', T = '#a59b89', STONE = '#a2a099', PALE = '#c5c3bb', CREAM = '#c9c3b2', OCHRE = '#b39a62', GILT = 'metal#c79f45', CAP = 'metal#6a706d', WHITE = 'sash#d9d8d3', BROWN = 'sash#33251e', BLACK = 'sash#1d1e1f';
+const NONE: FrontRow = { y: [-1, -0.9], at: [] }, W = '#b7ae9e', T = '#a49d90', STONE = '#a2a099', PALE = '#c5c3bb', CREAM = '#c9c3b2', OCHRE = '#a3916a', GILT = 'metal#c79f45', CAP = 'metal#6a706d', WHITE = 'sash#d9d8d3', BROWN = 'sash#33251e', BLACK = 'sash#1d1e1f';
 const place = (i: number, long: number, xs: number[]) => {
   const at = xs.map((x) => x / long), on = (x: number): number => spot(at, x / long); return { at, long, xs, on, put: (name: string, x?: number, y = 0): FrontMember => ({ is: 'piece', name, line: i, at: x === undefined ? -1 : on(x), y }) };
 };
@@ -55,8 +55,8 @@ pieces.bgPortal = (p) => {
   for (const s of [A, B]) { p.box(STONE, s[0], s[1], 0, 6.95, -0.6, 0.14); box(p, '#8f8d85', s, 0, 0.5, 0.14, 0.26, true); blocks(p, s, 0.5, 6.6, 0.14); box(p, STONE, s, 6.6, 6.72, 0.14, 0.3, true); }
   p.wall(STONE, SPAN[0], SPAN[1], 0, 6.95, [{ x: C, w: WAY, lo: 0, hi: CROWN, arch: true }], IN, 0.45);
   // yellow ground behind the figures, the arch over it
-  for (const [a, b] of [[SPAN[0] + 0.02, C - 0.2], [C + 0.2, SPAN[1] - 0.02]]) p.flat('#b5a067', a, b, SPRING + (WAY / 2 + 0.34) * Math.sin(1.45), 6.72, IN + 0.02);
-  for (const s of [-1, 1]) { const out = s < 0 ? SPAN[0] + 0.02 : SPAN[1] - 0.02, n = 7; for (let k = 0; k < n; k++) { const t0 = (k / n) * 1.45, t1 = ((k + 1) / n) * 1.45, r = WAY / 2 + 0.34, a: Pt = [C + s * Math.cos(t0) * r, SPRING + Math.sin(t0) * r], b: Pt = [C + s * Math.cos(t1) * r, SPRING + Math.sin(t1) * r], q: V3[] = [[a[0], a[1], IN + 0.02], [out, a[1], IN + 0.02], [out, b[1], IN + 0.02], [b[0], b[1], IN + 0.02]]; if (Math.abs(out - a[0]) > 0.01) { if (s > 0) p.quad('#b5a067', q[0], q[1], q[2], q[3]); else p.quad('#b5a067', q[1], q[0], q[3], q[2]); } } }
+  for (const [a, b] of [[SPAN[0] + 0.02, C - 0.2], [C + 0.2, SPAN[1] - 0.02]]) p.flat('#a5976f', a, b, SPRING + (WAY / 2 + 0.34) * Math.sin(1.45), 6.72, IN + 0.02);
+  for (const s of [-1, 1]) { const out = s < 0 ? SPAN[0] + 0.02 : SPAN[1] - 0.02, n = 7; for (let k = 0; k < n; k++) { const t0 = (k / n) * 1.45, t1 = ((k + 1) / n) * 1.45, r = WAY / 2 + 0.34, a: Pt = [C + s * Math.cos(t0) * r, SPRING + Math.sin(t0) * r], b: Pt = [C + s * Math.cos(t1) * r, SPRING + Math.sin(t1) * r], q: V3[] = [[a[0], a[1], IN + 0.02], [out, a[1], IN + 0.02], [out, b[1], IN + 0.02], [b[0], b[1], IN + 0.02]]; if (Math.abs(out - a[0]) > 0.01) { if (s > 0) p.quad('#a5976f', q[0], q[1], q[2], q[3]); else p.quad('#a5976f', q[1], q[0], q[3], q[2]); } } }
   for (const [r0, r1, d] of [[0, 0.2, 0.16], [0.2, 0.36, 0.24]]) { p.arc(STONE, C, SPRING, WAY / 2 + r0, WAY / 2 + r1, IN, IN + d, 0, Math.PI, 20); }
   for (const s of [-1, 1]) { const x = C + s * (WAY / 2 + 0.2); p.box(STONE, x - 0.2, x + 0.2, 0, SPRING - 0.2, IN, IN + 0.12); p.box(STONE, x - 0.26, x + 0.26, SPRING - 0.2, SPRING, IN, IN + 0.3, true); spandrel(p, s as 1 | -1, s < 0); }
   p.prism(STONE, [[C - 0.2, CROWN - 0.06], [C + 0.2, CROWN - 0.06], [C + 0.33, 6.72], [C - 0.33, 6.72]], IN, IN + 0.42); p.detail(0.08, () => { p.ball(STONE, [C, 6.32, IN + 0.44], [0.17, 0.22, 0.07], 8); for (const s of [-1, 1]) curl(p, STONE, C + s * 0.17, 6.06, 0.08, s, IN + 0.42, IN + 0.5); });
