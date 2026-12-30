@@ -5,7 +5,7 @@ import type { FrontMember } from '../plan';
 import { S } from './ebendorferstrasseA';
 import type { Hole } from './herrengassePieces';
 import { bluePlate } from './hohenstaufengassePieces';
-import { archFrame, at, consoles, facetRing, fan, house, passageDoor, run, type Band, type Side, type Storey } from './rathausKit';
+import { archFrame, at, namePlate, consoles, facetRing, fan, house, passageDoor, run, type Band, type Side, type Storey } from './rathausKit';
 import { carve } from './ringKit';
 import { deck, leafCap, parapet, round, type Dress } from './textilKit';
 
@@ -65,7 +65,7 @@ const joined = { 1: { band: ONE } };
 const E: Side = {
   edges: [0], L: LE, xs: XE, band: [LOW, ROUGH], out: [[0, EE, OUT]], turn: [OUT, 0], rows: joined,
   base: [{ ...G, a: 0, b: EE, z: OUT, holes: [upper(3.2), glass(3.2, [0.6, 6])] }, { ...G, a: EE, b: LE, holes: [...XE.filter((x) => x > 5 && x !== GATE).flatMap((x) => [upper(x), under(x)]), { x: GATE, w: 3.2, lo: -1.6, hi: 4.9, as: 'none', open: true, ring: 0 }] }],
-  more: (q) => { above(q, [3.2], OUT); above(q, XE.slice(1), 0); strip(q, 0.3, OUT); strip(q, EE - 0.32, OUT); lower(q, [3.2], OUT, [3.2]); lower(q, XE.filter((x) => x > 5 && x !== GATE), 0); portal(q); bluePlate(q, 0.85, 2.72, OUT + 0.12, 'Ebendorferstraße', '', 0.96); },
+  more: (q) => { above(q, [3.2], OUT); above(q, XE.slice(1), 0); strip(q, 0.3, OUT); strip(q, EE - 0.32, OUT); lower(q, [3.2], OUT, [3.2]); lower(q, XE.filter((x) => x > 5 && x !== GATE), 0); portal(q); namePlate(q, GATE - 2.1, 1.7, 0.16, 'URBAN ROOMS', '#2b2d2f', 0.62); bluePlate(q, 0.85, 2.72, OUT + 0.12, 'Ebendorferstraße', '', 0.96); },
 };
 const N: Side = {
   edges: [17], L: LG, xs: XL, band: [LOW, ROUGH], out: [[EL, LG, OUT]], turn: [0, OUT], rows: joined,
