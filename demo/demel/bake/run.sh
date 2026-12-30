@@ -25,12 +25,13 @@ run 400 node_modules/.bin/esbuild "$src/street.ts" --bundle --platform=node --fo
 run 700 node "$work/street.mjs" "$work"
 cd "$work"
 run 500 python -I "$src/pack.py" "$maps" exterior
-for i in {0..18}; do
+for i in {0..19}; do
   [[ -e done$i ]] && continue
   case $i in
     0|1|2) width=1280; samples=80;;
     3) width=2304; samples=54;;
     4|5|6|7) width=1536; samples=48;;
+    19) width=2560; samples=64;;
     17|18) width=768; samples=84;;
     *) width=2048; samples=64;;
   esac

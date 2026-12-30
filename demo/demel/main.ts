@@ -51,7 +51,7 @@ const glass = new T.ShaderMaterial({
    vec2 uv=(pane+d*13.+vec2(42,11))/vec2(84,36);
    uv+=.00016*sin(pane.xy*9.+pane.yx*3.);
    vec3 image=texture(reflected,clamp(uv,.001,.999)).rgb;
-   float F=.093+.62*pow(1.-cosTheta,4.);
+   float F=.108+.62*pow(1.-cosTheta,4.);
    // Screen blending leaves reflected light most visible over dark areas.
    vec3 c=image*F*mix(1.49,.97,evening);
    if(diagram)c=mix(c,vec3(1.,.79,.33),1.-smoothstep(.0008,.0024,abs(local.x-local.y)));
@@ -162,7 +162,11 @@ el('day').onclick = () => lighting(0);
 el('how').onclick = () => {
   const info = document.querySelector('aside')!;
   info.hidden = !info.hidden;
-  if (!info.hidden) compare(false);
+  if (!info.hidden) {
+    compare(false);
+    (el('grid') as HTMLImageElement).src = path('counter-day-1.webp');
+    (el('depth') as HTMLImageElement).src = path('guide.png');
+  }
   pressed('how', !info.hidden);
   diagram.value = !info.hidden;
 };
@@ -227,8 +231,6 @@ async function init() {
   const [depth] = await Promise.all([load(path('range.png')), lighting(0)]);
   depth.magFilter = depth.minFilter = T.NearestFilter;
   uniforms.distances.value = depth;
-  (el('grid') as HTMLImageElement).src = path('counter-day-1.webp');
-  (el('depth') as HTMLImageElement).src = path('guide.png');
   el('loading').remove();
   renderer.setAnimationLoop(frame);
   Object.assign(window, {

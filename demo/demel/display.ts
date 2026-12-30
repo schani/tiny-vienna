@@ -92,17 +92,20 @@ export function displays(scene: T.Scene, evening: { value: number }, reflectedSt
     col=clamp((col-.245)*1.085+.225,0.,1.);
     col*=mix(.77,1.,pow(edge,.62));
     col*=mix(vec3(1.),vec3(.93,.775,.685),gold);
+    float sugar=(1.-gold)*(1.-chocolate);
+    col=mix(col,clamp((col-.49)*1.34+.495,0.,1.),sugar);
     float cocoa=chocolate*smoothstep(-.03,.09,col.r-col.b);
-    col=mix(col,pow(col,vec3(1.96,2.12,2.13))*vec3(.64,.53,.48),cocoa);
+    col=mix(col,pow(col,vec3(1.96,2.12,2.13))*vec3(.48,.46,.46),cocoa);
     vec2 streetUV=(p.xy+13.*reflected.xy/max(.05,reflected.z)+vec2(42,11))/vec2(84,36);
-    vec3 houses=textureLod(reflectedStreet,clamp(streetUV,.002,.998),2.2).rgb;
+    vec3 houses=textureLod(reflectedStreet,clamp(streetUV,.002,.998),4.6).rgb;
     vec3 glint=front*(houses-.25)*vec3(1.,.97,.88);
     float rib=sin(2.*3.14159*at.x*3.*36.+.5*sin(h*42.));
-    col*=1.+gold*(.065*rib-.13-.17*max(0.,-reflected.y));
-    col+=glint*(gold*.36+cocoa*.32);
+    col*=1.+gold*(.028*rib-.13-.17*max(0.,-reflected.y));
+    col+=glint*(gold*.34+cocoa*.117);
     col*=.73+.27*smoothstep(.0,.14,h);
-    col+=vec3(1.,.9,.67)*front*((.066+.38*chocolate)*glaze+strip*(.164*gold+.19*chocolate));
-    col+=vec3(.184,.158,.086)*gold*evening;
+    col+=vec3(1.,.9,.67)*front*((.066+.46*chocolate)*glaze+strip*(.164*gold+.19*chocolate));
+    col+=vec3(.174,.153,.106)*gold*evening;
+    col+=evening*sugar*vec3(.062,.052,.042);
     gl_FragColor=vec4(col,1.);
    }`,
   });

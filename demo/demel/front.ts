@@ -254,8 +254,8 @@ export function front(scene: T.Scene, material: T.ShaderMaterial, glass: T.Shade
   cam.updateProjectionMatrix();
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.normalBias = 0.002;
-  sun.shadow.bias = -0.00009;
+  sun.shadow.normalBias = 0.009;
+  sun.shadow.bias = -0.00049;
   const lights = openings.map(({ x }) => {
     const light = new T.PointLight(0xffcc85, 0, 4);
     light.position.set(x, 1.72, 0.806);
@@ -269,7 +269,7 @@ export function front(scene: T.Scene, material: T.ShaderMaterial, glass: T.Shade
       for (const pane of portals) pane.material = previous ? old : material;
     },
     light(night: boolean) {
-      sky.intensity = night ? 0.231 : 1.65;
+      sky.intensity = night ? 0.243 : 1.81;
       sun.intensity = night ? 0.053 : 1.65;
       for (const light of lights) light.intensity = night ? 2.63 : 0;
       old.emissiveIntensity = night ? 1 : 0;

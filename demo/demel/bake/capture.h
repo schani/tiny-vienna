@@ -41,8 +41,8 @@ void denoise(vector<Pixel> &pixels, int w, int h, int stride) {
 void render(int index, int w, int spp) {
   pass = index;
   double start = omp_get_wtime();
-  bool egg = index < 3, wall = index >= 3 && index < 8, truth = index >= 17;
-  int h = egg ? w : wall && index != 3 ? w * 3 / 4 : truth ? w : w / 2;
+  bool egg = index < 3, wall = index >= 3 && index < 8, truth = index == 17 || index == 18, rear = index == 19;
+  int h = rear ? 512 : egg ? w : wall && index != 3 ? w * 3 / 4 : truth ? w : w / 2;
   vector<Pixel> pixels(w * h);
 #pragma omp parallel for schedule(dynamic, 2) num_threads(6)
   for (int y = 0; y < h; y++)
@@ -60,6 +60,8 @@ void render(int index, int w, int spp) {
           V out = radial((u - .5f) * tau - pi / 2);
           o = V{2.05f + .815f * (index - 1), .71f + v * 1.2f * s, .42f} + out * .335f;
           d = out * (-1);
+        } else if (rear) {
+          d = V{(u - .5f) * 8.6f, .92f + v * 1.6f, 4.8f} - o;
         } else if (wall) {
           V target{(u - .5f) * 8.6f, 4.1f * v, 5.6};
           if (index == 4 || index == 5)
@@ -75,7 +77,7 @@ void render(int index, int w, int spp) {
           d = V{(u - .5f) * 8.6f, 4.3f * v - .1f, 2.65f} - o;
         }
         float z;
-        Light l = trace(o, d, egg ? 1 : wall ? 2 : truth ? 4 : 3, 0, z);
+        Light l = trace(o, d, egg ? 1 : rear ? 6 : index == 3 ? 5 : wall ? 2 : truth ? 4 : 3, 0, z);
         if (z > .00001 && (!egg || dot(d, d) * (z - o.z) * (z - o.z) < .125)) {
           if (!hits) {
             px.n = normal;
@@ -122,7 +124,7 @@ void render(int index, int w, int spp) {
   string name = to_string(index);
   writeImage("day" + name, day, w, h, false);
   writeImage("night" + name, night, w, h, false);
-  if (!wall && !egg && !truth) {
+  if (!wall && !egg && !truth && !rear) {
     FILE *f = fopen(("depth" + name + ".raw").c_str(), "wb");
     fwrite(depth.data(), 1, depth.size(), f);
     fclose(f);

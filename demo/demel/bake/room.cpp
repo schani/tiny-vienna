@@ -260,7 +260,11 @@ void cake(V p, int i) {
 }
 #include "salon.h"
 RTCDevice device;
-RTCScene scenes[5];
+RTCScene scenes[7];
+// Two visibility masks for the back wall. Only primary rays use these.
+// Indirect light and mirror rays always see the complete room.
+vector<Tri> faces[2];
+vector<int> source[2];
 int offset[4]{};
 void build() {
   device = rtcNewDevice("threads=5");
@@ -283,6 +287,24 @@ void build() {
     rtcAttachGeometryByID(scenes[i], g, i);
     if (i > 1)
       rtcAttachGeometryByID(scenes[4], g, i);
+    rtcReleaseGeometry(g);
+  }
+  for (int i = offset[2]; i < offset[3]; ++i) {
+    int foreground = 0;
+    for (auto [lo, hi] : rearGoods)
+      if (i >= lo && i < hi)
+        foreground = 1;
+    faces[foreground].push_back(ids[i]);
+    source[foreground].push_back(i);
+  }
+  for (int i : {0, 1}) {
+    auto g = rtcNewGeometry(device, RTC_GEOMETRY_TYPE_TRIANGLE);
+    rtcSetSharedGeometryBuffer(g, RTC_BUFFER_TYPE_VERTEX, 0, RTC_FORMAT_FLOAT3, points.data(), 0, sizeof(V),
+                               points.size());
+    rtcSetSharedGeometryBuffer(g, RTC_BUFFER_TYPE_INDEX, 0, RTC_FORMAT_UINT3, faces[i].data(), 0, sizeof(Tri),
+                               faces[i].size());
+    rtcCommitGeometry(g);
+    rtcAttachGeometryByID(scenes[5+i], g, 5+i);
     rtcReleaseGeometry(g);
   }
   for (auto scene : scenes)
@@ -329,7 +351,8 @@ Light trace(V o, V d, int scene, int bounce, float &depth) {
   }
   V p = o + d * h.ray.tfar;
   depth = p.z;
-  int index = offset[h.hit.geomID] + h.hit.primID;
+  int index = h.hit.geomID >= 5 ? source[h.hit.geomID - 5][h.hit.primID]
+                                : offset[h.hit.geomID] + h.hit.primID;
   auto [a, b, c] = ids[index];
   Mat m = mats[index];
   V n = unit(normals[a] * (1 - h.hit.u - h.hit.v) + normals[b] * h.hit.u + normals[c] * h.hit.v);

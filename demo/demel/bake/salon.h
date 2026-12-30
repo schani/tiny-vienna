@@ -248,6 +248,7 @@ void sconce(V p) {
   lathe(p - Z * .184, {{-.12, 0}, {-.09, .045}, {-.05, .017}, {0, .043}, {.06, .072}, {.069, .01}}, gilt, 20);
   ball(p - Z * .183 + Y * .14, .063, bulb, 16, {1, 1.39, 1});
 }
+vector<pair<int,int>> rearGoods;
 void salon() {
   box({0, -.06, 3}, 9, .12, 6, rgb(0xdddddd, .083, .085, 6));
   box({0, 4.16, 3}, 9, .12, 6, cream);
@@ -320,6 +321,7 @@ void salon() {
     }
     console({x, 3.684, 5.21});
     counter({x, 0, 4.937}, 2.715, 4);
+    int start = ids.size();
     if (j == 0)
       shopStand({x, 1.037, 4.663});
     if (j == 1) {
@@ -336,6 +338,7 @@ void salon() {
         else
           cake(p, i);
       }
+    rearGoods.emplace_back(start, ids.size());
   }
   for (float x : {-4.122f, -1.38f, 1.38f, 4.122f}) {
     box({x, 1.88, 5.273}, .364, 3.81, .304, white);

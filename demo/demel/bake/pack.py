@@ -78,9 +78,10 @@ def interior():
         for i in range(3):
             eggs.paste(get(i), (1280*i,0))
         web(eggs, f'eggs-{time}', 95)
-        room = Image.new('RGB', (4608,2304))
+        room = Image.new('RGBA', (4608,2816))
+        room.paste(get(19), (0,0))
         for i, at in enumerate([(0,0),(2304,0),(0,1152),(1536,1152),(3072,1152)]):
-            room.paste(get(i+3), at)
+            room.paste(get(i+3), (at[0], at[1]+512))
         web(room, f'room-{time}', 92)
         # Encode row by row to avoid holding two copies of the full atlas.
         for row in range(3):
