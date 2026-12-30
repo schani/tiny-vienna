@@ -17,7 +17,7 @@ const line = (i: number, long: number, xs: number[]) => {
 };
 
 // ---------------------------------------------------------------- 1, on the narrow end between Naglergasse and Bognergasse: two round towers on caryatids, a gable between them
-const GREY = '#c0c0bc', GREYT = '#c6c6c2', LEAD = '#7f888b', SLATE = '#55585b', CREAM = '#cdc3a2', LOOK: DrumLook = { wall: GREY, trim: GREYT, sash: WHITE, roof: LEAD };
+const GREY = '#c0c0bc', GREYT = '#c6c6c2', LEAD = '#7f888b', SLATE = '#55585b', CREAM = '#cbc5b4', LOOK: DrumLook = { wall: GREY, trim: GREYT, sash: WHITE, roof: LEAD };
 // left to right: the far part on Naglergasse, step, the part that stands out, step, narrow part, tower, front, tower, Bognergasse in three
 const T1 = [line(0, 5.99, [1.5, 4.4]), line(1, 1.55, [0.78]), line(2, 8.0, [1.4, 4.0, 6.6]), line(3, 1.42, [0.72]), line(4, 2.83, [1.35]), line(5, 8, [4]), line(6, 6.9, [2.25, 3.45, 4.65]), line(7, 7.1, [3.5]), line(8, 4.5, [1.55, 3.55]), line(9, 4.37, [2.2]), line(10, 8.28, [1.5, 4.2, 6.9])];
 const EDGES = [[29, 30], [31], [0], [1], [2], [3, 4, 5, 6, 7, 8, 9], [10], [11, 12, 13, 14, 15], [16], [17], [18]], F1 = T1[6];
@@ -47,7 +47,7 @@ const shop1 = (x: number, w: number, o: Partial<Hole> = {}): Hole => ({ x, w, hi
 pieces.tuGround1 = all(ground(6.9, 6.0, [shop1(0.95, 1.2, { unit: [0.35, 6.55] }), shop1(3.45, 2.5, { enter: true, unit: [0.35, 6.55] }), shop1(5.95, 1.2, { unit: [0.35, 6.55] })], { wall: PANEL }), moved(0, ground(6.9, 2.75, [up1(0.95, 1.2), up1(3.45, 2.9), up1(5.95, 1.2)], { wall: PANEL }), 6.0), shoulders([[0.95, 0.6, 8.35], [3.45, 1.45, 8.35], [5.95, 0.6, 8.35]], GREYT, PANEL), panelShop(6.9, [[0.17, 0.32], [1.87, 0.5], [5.03, 0.5], [6.73, 0.32]], 3.5, 6.0, PANEL),
   behind([[-2.01, -2.37], [-2.1, -1.5], [-0.7, 0], [0, 0]], 8.95, GREY), behind([[6.9, 0], [7.4, 0], [9.9, -1.25], [10.26, -1.9]], 8.95, GREY), lionDrops([-0.36], 7.9, GREYT, -1), lionDrops([7.2], 7.9, GREYT, 1));
 pieces.tuTowers1 = all(...TOWERS.map((t) => drumTower(t, LEVELS, 34.9, LOOK)), maiden(-1.8, -0.35, [2.95, 7.4, 8.9], -0.72, 2.2, -1.64, -0.6, CREAM, GREY, 1), maiden(8.95, -0.12, [2.95, 7.4, 8.9], 0.45, 2.2, 8.96, -0.5, CREAM, GREY, -1));
-pieces.tuBalcony1 = twinBalcony(0.6, 6.3, 1.2, GREYT, '#c9bc96');
+pieces.tuBalcony1 = twinBalcony(0.6, 6.3, 1.2, GREYT, '#c8c1ac');
 pieces.tuDress1 = all(archTriple(3.45, 15.0, 17.15, 1.2, GREYT), ringAprons([[0.55, 26.4], [6.35, 26.4]], GREYT));
 pieces.tuGable1 = all(ringGable(3.45, 2.95, 27.85, 34.0, GREY, GREYT, LEAD), slateBox(-0.4, 7.4, 27.9, 31.3, -0.7, -1.7, 5.2, SLATE, LEAD, [0.6, 6.3]));
 pieces.tuLetters1 = (p) => { p.text('#26272a', 'CHANEL', 3.45, 3.72, 0.3, 0.02, 0.05, 6.4); };
@@ -60,7 +60,7 @@ for (const [k, list] of Object.entries(LOW1)) { const l = T1[Number(k)], arched 
 pieces.tuRoof18 = slateBox(0.2, 8.9, 27.9, 31.0, -0.6, -1.6, 4.4, SLATE, LEAD, [1.2, 2.3, 3.4]); pieces.tuRoof110 = () => undefined; pieces.tuRoof12 = () => undefined;
 
 // ---------------------------------------------------------------- 18, cream house with a bay on a fluted shell; three shops in dark metal below
-const C18 = '#cac3b0', CT18 = '#cfc8b6', S18 = '#bcb4a0', A18 = line(0, 12.19, [2.35, 6.1, 9.84]), P18 = [2.35, 9.84], pair = (xs: number[], d: number, long: number): number[] => xs.flatMap((x) => [(x - d) / long, (x + d) / long]);
+const C18 = '#ccc4b4', CT18 = '#cfc8b6', S18 = '#bcb4a0', A18 = line(0, 12.19, [2.35, 6.1, 9.84]), P18 = [2.35, 9.84], pair = (xs: number[], d: number, long: number): number[] => xs.flatMap((x) => [(x - d) / long, (x + d) / long]);
 const N18: FrontPlan = {
   house: 'context-615', photos: ['commons:Tuchlauben 18.jpg', 'commons:Haus-Tuchlauben 18-01.jpg'], shop: -1, open: true, bare: [0], top: 27.7, wall: C18, trim: CT18, sashes: WHITE, rough: S18,
   lines: [{ edges: [0], at: A18.at }],
@@ -138,7 +138,7 @@ const N21: FrontPlan = {
 };
 const shop21 = (x: number, w: number, enter = false): Hole => ({ x, w, lo: 0.1, hi: 3.3, is: 'shop', kind: 'home', m: 'sash#2a2d2d', enter });
 pieces.tuGround21 = all(ground(15.3, 4.7, [shop21(2.95, 3.9, true), shop21(7.65, 3.5), shop21(12.45, 4.2)], { wall: M21 }), marbleBand(15.3, 3.45, 4.72, M21), (p) => {
-  const w = '#d6d6d3'; for (const d of [-0.018, 0.018]) { p.text(w, 'COR', 2.0 + d, 3.92, 0.5, 0.12, 0.05); p.text(w, 'interl\u00fcbke', 4.35 + d, 4.0, 0.36, 0.12, 0.04); } for (const [a, b, c, e] of [[3.2, 5.5, 3.86, 3.92], [3.2, 5.5, 4.48, 4.54], [3.2, 3.26, 3.86, 4.54], [5.44, 5.5, 3.86, 4.54]]) p.box(w, a, b, c, e, 0.1, 0.15);
+  const w = '#d6d6d3'; p.text(w, 'COR', 2.0, 3.92, 0.5, 0.12, 0.05); p.text(w, 'interl\u00fcbke', 4.35, 4.0, 0.36, 0.12, 0.04); for (const [a, b, c, e] of [[3.2, 5.5, 3.86, 3.92], [3.2, 5.5, 4.48, 4.54], [3.2, 3.26, 3.86, 4.54], [5.44, 5.5, 3.86, 4.54]]) p.box(w, a, b, c, e, 0.1, 0.15);
   p.arc('#d6d6d3', 0.5, 2.95, 0, 0.19, 0.0, 0.03, 0, Math.PI * 2, 14); p.text('#26282c', '21', 0.5, 2.88, 0.15, 0.031, 0.003);
 });
 pieces.tuPiers21 = all(shieldPiers([[0.48, 0.92], [5.42, 0.92], [9.88, 0.92], [14.82, 0.92]], 4.72, 8.1, T21, '#46504d'), mullions([[7.65, 4.95, 7.95]], 0.34, T21, T21));
@@ -148,7 +148,7 @@ pieces.tuDress21 = all(garlandArch([[2.95, 2.5, 9.35, 11.55, 0.5], [12.35, 2.5, 
 pieces.tuTop21 = all(swungParapet(15.3, 7.65, 24.9, 29.35, 2.0, G21, T21, LID, WHITE), eggBand(0.7, 14.6, 24.0, 0.42, T21, [5.4, 9.9]), flowerUrns([[0.5, 20.85, 2], [14.8, 20.85, 2]], T21));
 
 // ---------------------------------------------------------------- 23, three windows wide, cream and pale green under a bell gable
-const Y23 = '#cdc8b4', F23 = '#bdc1b3', X23 = [0.98, 3.29, 5.68], A23 = line(0, 7.16, X23), B23 = 'sash#1f1f21';
+const Y23 = '#cdc8b4', F23 = '#c0c3b8', X23 = [0.98, 3.29, 5.68], A23 = line(0, 7.16, X23), B23 = 'sash#1f1f21';
 const N23: FrontPlan = {
   house: 'context-647', photos: ['commons:Haus-Tuchlauben 23-01.jpg'], shop: -1, open: true, bare: [6], top: 20.4, wall: Y23, trim: Y23, sashes: WHITE,
   lines: [{ edges: [6], at: A23.at }],

@@ -55,7 +55,7 @@ export const bandGate = (x: number, half: number, hi: number, y0: number, y1: nu
 export const rayBoard = (w: number, h: number, a: string, b: string): Draw => (p, { x0: x, y }) => {
   p.box('#40464e', x - w / 2, x + w / 2, y, y + h, 0, 0.14); const n = 16, z = 0.145, c: Pt = [0, 0], rim = (k: number): Pt => { const t = (k / n) * Math.PI, u = Math.cos(t), v = Math.sin(t), f = Math.min(w / 2 / Math.max(0.001, Math.abs(u)), h / Math.max(0.001, v)); return [u * f, v * f]; };
   for (let k = 0; k < n; k++) { const [s, e] = [rim(k), rim(k + 1)], m = ['#b8773a', '#3f5f85', '#c2925a', '#55778a'][k % 4]; p.tri(m, [x + c[0], y + 0.01, z], [x + s[0], y + s[1] * 0.98 + 0.01, z], [x + e[0], y + e[1] * 0.98 + 0.01, z]); if (Math.abs(s[1] - e[1]) > 0.01 && Math.abs(s[0] - e[0]) > 0.01) { const q: Pt = [Math.sign(s[0] + e[0]) * (w / 2), h]; p.tri(m, [x + s[0], y + s[1] * 0.98 + 0.01, z], [x + q[0], y + q[1] * 0.98 + 0.01, z], [x + e[0], y + e[1] * 0.98 + 0.01, z]); } }
-  for (const d of [-0.012, 0.012]) { p.text('#8e2a2c', a, x - w * 0.19 + d, y + h * 0.24, h * 0.56, z + 0.004, 0.05, 6.4, true); p.text('#8e2a2c', b, x + w * 0.27 + d, y + h * 0.24, h * 0.52, z + 0.004, 0.05, 6.4, true); }
+  p.text('#8e2a2c', a, x - w * 0.19, y + h * 0.24, h * 0.56, z + 0.004, 0.05, 6.4, true); p.text('#8e2a2c', b, x + w * 0.27, y + h * 0.24, h * 0.52, z + 0.004, 0.05, 6.4, true);
 };
 
 // ---------------------------------------------------------------- 21, "Zum schwarzen Bock": round bay under a gable that swings
@@ -181,4 +181,4 @@ export const plainDormers = (xs: number[], y: number, back: number, wall: Mat, m
 /** plain ledges over windows, without brackets: [middle, width, foot] */
 export const plainHoods = (list: V3[], m: Mat, cap: Mat): Draw => (p) => { for (const [x, w, y] of list) { const k = w / 2; p.box(m, x - k + 0.1, x + k - 0.1, y - 0.1, y, 0, 0.1, true); p.box(m, x - k + 0.04, x + k - 0.04, y, y + 0.09, 0, 0.19, true); p.box(m, x - k, x + k, y + 0.09, y + 0.17, 0, 0.29, true); p.quad(cap, [x - k - 0.01, y + 0.175, 0.31], [x + k + 0.01, y + 0.175, 0.31], [x + k - 0.05, y + 0.27, 0], [x - k + 0.05, y + 0.27, 0]); } };
 /** upright bars that go on into the round heads of wide windows: [middle, half distance, foot, crown] */
-export const archBars = (list: Array<[number, number, number, number]>, m: Mat): Draw => (p) => { for (const [x, k, a, b] of list) for (const s of [-1, 1]) p.box(m, x + s * k - 0.035, x + s * k + 0.035, a, b, -0.2 + 0.05, -0.2 + 0.1); };
+export const archBars = (list: Array<[number, number, number, number]>, m: Mat): Draw => (p) => { for (const [x, k, a, b] of list) for (const s of [-1, 1]) p.box(m, x + s * k - 0.045, x + s * k + 0.045, a, b, -0.2 + 0.05, -0.2 + 0.1); };

@@ -196,7 +196,7 @@ const N11o: FrontPlan = {
 pieces.ahName11 = (p) => p.text('#dfe1df', 'GENERALI', 1.4, 28.3, 0.85, -0.1, 0.12, 6.2, true);
 
 // ---------------------------------------------------------------- 2, once the Länderbank, now the Park Hyatt
-const LIME = '#c4bcac', LIMET = '#c8c1b2', PLINTH = '#cac3b6', COPPER = '#8db1a4', HY = 42.11, FWD = 0.95, H0 = 8.83, H1 = 33.9;
+const LIME = '#c4baa9', LIMET = '#c8bfaf', PLINTH = '#cac3b6', COPPER = '#b4c6bf', HY = 42.11, FWD = 0.95, H0 = 8.83, H1 = 33.9;
 const WING = [3.53, 7.28, 35.05, 38.66], CENTRE = [11.95, 16.65, 21.25, 25.95, 30.6], H2 = line(0, HY, [3.53, 7.28, ...CENTRE, 35.05, 38.66]), HB = line(1, 22.01, Array.from({ length: 6 }, (_, i) => 1.95 + i * 3.62));
 /** the other street sides go on in the same way, with shops on Bognergasse: edge, length, line */
 const REST2 = ([[8, 42.85, 12], [7, 6.18, 2], [6, 7.19, 2], [5, 54.22, 15]] as Array<[number, number, number]>).map(([edge, long, n], i): [number, number, ReturnType<typeof line>] => [edge, long, line(2 + i, long, even(long, n))]);
