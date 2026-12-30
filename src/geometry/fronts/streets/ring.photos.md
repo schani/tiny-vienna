@@ -96,7 +96,9 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Wien 01 Lothringerstraße b.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Lothringerstra%C3%9Fe_b.jpg) | Gugerell | CC0 |
 | [Wien 01 Pestalozzigasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Pestalozzigasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Rosenbursenstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Rosenbursenstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Schwarzenbergstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Schwarzenbergstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Stubenring a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Stubenring_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Walfischgasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Walfischgasse_a.jpg) | Gugerell | CC0 |
 | [Wien Innere Stadt Beethovenplatz 4 921.jpg](https://commons.wikimedia.org/wiki/File:Wien_Innere_Stadt_Beethovenplatz_4_921.jpg) | GFreihalter | CC BY-SA 3.0 |
 | [Wien Innere Stadt Beethovenplatz 4 922.jpg](https://commons.wikimedia.org/wiki/File:Wien_Innere_Stadt_Beethovenplatz_4_922.jpg) | GFreihalter | CC BY-SA 3.0 |
 | [Wien Palais Ofenheim.jpg](https://commons.wikimedia.org/wiki/File:Wien_Palais_Ofenheim.jpg) | Invisigoth67 | CC BY-SA 3.0 |
@@ -108,6 +110,9 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [KartaView 2470399481](https://kartaview.org/details/10047673/143) | contributor of sequence 10047673 | CC BY-SA 4.0 |
 | [KartaView 2476097769](https://kartaview.org/details/10060617/335) | contributor of sequence 10060617 | CC BY-SA 4.0 |
 | [KartaView 2479146233](https://kartaview.org/details/10065721/499) | contributor of sequence 10065721 | CC BY-SA 4.0 |
+| [KartaView 2480192617](https://kartaview.org/details/10068633/52) | contributor of sequence 10068633 | CC BY-SA 4.0 |
+| [KartaView 2480192937](https://kartaview.org/details/10068633/72) | contributor of sequence 10068633 | CC BY-SA 4.0 |
+| [KartaView 2480193881](https://kartaview.org/details/10068633/127) | contributor of sequence 10068633 | CC BY-SA 4.0 |
 | [KartaView 2480194313](https://kartaview.org/details/10068633/157) | contributor of sequence 10068633 | CC BY-SA 4.0 |
 | [KartaView 2480196025](https://kartaview.org/details/10068633/263) | contributor of sequence 10068633 | CC BY-SA 4.0 |
 | [KartaView 2480196665](https://kartaview.org/details/10068633/305) | contributor of sequence 10068633 | CC BY-SA 4.0 |
