@@ -7,6 +7,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Brandstätte 02.JPG](https://commons.wikimedia.org/wiki/File:Brandst%C3%A4tte_02.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Curhaus Wien.jpg](https://commons.wikimedia.org/wiki/File:Curhaus_Wien.jpg) | the photographer named on the page | CC BY-SA 3.0 |
 | [Domherrenhof Stephansplatz 5.jpg](https://commons.wikimedia.org/wiki/File:Domherrenhof_Stephansplatz_5.jpg) | Anna reg | CC BY-SA 3.0 at |
+| [Kardinal-Innitzer-Hof 03, Vienna.jpg](https://commons.wikimedia.org/wiki/File:Kardinal-Innitzer-Hof_03,_Vienna.jpg) (the mosaic is laid after it) | Herzi Pinki | CC BY-SA 4.0 |
 | [Kardinal-Innitzer-Hof 04, Vienna.jpg](https://commons.wikimedia.org/wiki/File:Kardinal-Innitzer-Hof_04,_Vienna.jpg) | Herzi Pinki | CC BY-SA 4.0 |
 | [Stephansplatz 10 and 9, Vienna.jpg](https://commons.wikimedia.org/wiki/File:Stephansplatz_10_and_9,_Vienna.jpg) | Herzi Pinki | CC BY-SA 4.0 |
 | [Stephansplatz 4.jpg](https://commons.wikimedia.org/wiki/File:Stephansplatz_4.jpg) | Erich Schmid | CC BY-SA 3.0 |
