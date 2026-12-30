@@ -17,6 +17,7 @@ import * as baeckerstrasse from './baeckerstrasse';
 import * as kurrentgasse from './kurrentgasse';
 import * as amHof from './amHof';
 import * as judenplatz from './judenplatz';
+import * as tuchlauben from './tuchlauben';
 
 /** One file for each street, so that several people can work at the same time. A house on a corner belongs to the one that comes first here. */
-export const STREETS: Record<string, { fronts: FrontPlan[]; pieces: Pieces }> = { graben, kaerntner, kohlmarkt, stephansplatz, rotenturm, neuerMarkt, josefsplatz, herrengasse, hoherMarkt, lugeck, albertinaplatz, fleischmarkt, schoenlaterngasse, sonnenfelsgasse, baeckerstrasse, kurrentgasse, amHof, judenplatz };
+export const STREETS: Record<string, { fronts: FrontPlan[]; pieces: Pieces }> = { graben, kaerntner, kohlmarkt, stephansplatz, rotenturm, neuerMarkt, josefsplatz, herrengasse, hoherMarkt, lugeck, albertinaplatz, fleischmarkt, schoenlaterngasse, sonnenfelsgasse, baeckerstrasse, kurrentgasse, amHof, judenplatz, tuchlauben };
