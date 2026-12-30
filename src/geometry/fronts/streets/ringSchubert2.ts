@@ -133,65 +133,6 @@ export const Sch7 = house({
   members: [{ is: 'cornice', y: [5.45, 6.05], d: 0.34, under: 'blocks' }, { is: 'cornice', y: [10.2, 10.75], d: 0.28, under: 'teeth' }, { is: 'belt', y: [18.45, 18.62], d: 0.14 }, { is: 'cornice', y: [21.55, 24.62], d: 1.02, under: 'corbels', step: 0.72 }],
 });
 
-// ---------------------------------------------------------------- no. 9 and 11, Christinenhof: two houses with one portal; women carry its balcony, boys the pillars above; ornaments of terracotta
-
-const MILK9: Mat = '#d2cdc1', MILK9b: Mat = '#d9d4c9', TERRA: Mat = '#b59a80', SASH9: Mat = 'sash#3c3f41', STAT: Mat = '#cdc7ba';
-/** what stands before the walls of both houses; pairs: middles of twin windows between pilasters, plain: single axes */
-const side9 = (q: Part, L: number, plain: number[], pairs: number[], at: (x: number) => number): void => {
-  const S = MILK9b;
-  for (const x of plain) { const e = new PartOf(q, at(x)), p = e.q; p.box(S, x - 1.0, x + 1.0, 6.7, 6.85, 0, 0.2, true); field(p, TERRA, x - 0.6, x + 0.6, 6.2, 6.62, 0.05, 0.05); scrolls(p, TERRA, x - 0.55, x + 0.55, 6.41, 0.28);
-    for (const s of [-1, 1]) { bracket(p, TERRA, x + s * 0.82, 9.65, 10.35, 0, 0.26, 0.16); p.box(S, x + s * 0.96 - 0.34, x + s * 0.96 + 0.34, 10.35, 10.52, 0, 0.42, true); bracket(p, TERRA, x + s * 0.7, 18.2, 18.55, 0, 0.2, 0.12); } shell(p, S, x, 10.4, 0.68, 0.52, 0.42, 0.16); p.prism(TERRA, [[x - 0.62, 9.75], [x + 0.62, 9.75], [x + 0.55, 10.25], [x + 0.3, 10.62], [x - 0.3, 10.62], [x - 0.55, 10.25]], 0, 0.06); mask(p, TERRA, x, 10.2, 0.08, 0.36);
-    scrolls(p, TERRA, x - 0.55, x + 0.55, 11.35, 0.28); scrolls(p, TERRA, x - 0.6, x + 0.6, 14.35, 0.24); eye(p, TERRA, x + 1.2 < L ? x + 1.2 : x - 1.2, 22.05, 0.12, 0.02); scrolls(p, TERRA, x - 0.6, x + 0.6, 22.05, 0.3); e.done(); }
-  for (const c of pairs) { const e = new PartOf(q, at(c)), p = e.q;
-    for (const [lo, hi, h] of [[6.95, 10.35, 0.26], [11.95, 14.75, 0.24], [16.1, 18.6, 0.2], [19.55, 21.7, 0.2]] as Array<[number, number, number]>) { for (const u of [-1.95, 1.95]) { pil(p, S, c + u, 0.5, lo, hi, 0.16, { leafy: true }); p.box(TERRA, c + u - 0.26, c + u + 0.26, hi - 0.62, hi - 0.2, 0.16, 0.2); } p.box(S, c - 2.25, c + 2.25, hi, hi + h, 0, 0.26, true); }
-    for (const y of [10.85, 15.35, 19.2]) for (const u of [-1.3, -0.65, 0, 0.65, 1.3]) p.box(TERRA, c + u - 0.22, c + u + 0.22, y - 0.12, y + 0.12, 0, 0.05); for (const u of [-1.05, 0, 1.05]) scrolls(p, TERRA, c + u - 0.4, c + u + 0.4, 9.95, 0.24); e.done(); }
-  eaves(q, L, 24.62, 0.7, 0.4, -0.8, 'metal#7c817d'); q.detail(0.1, () => { for (let k = 0; k < Math.round(L / 0.8); k++) q.box(TERRA, (k + 0.3) * 0.8, (k + 0.7) * 0.8, 22.9, 23.1, 0, 0.05); });
-};
-/** half of the portal: from its middle at `c` towards `s`; both halves meet at the border of the houses */
-const portal9 = (q: Part, c: number, s: 1 | -1, d: number): void => {
-  const S = MILK9b, e = new PartOf(q, d), p = e.q, X = (u: number): number => c + s * u, bx = (m: Mat, u0: number, u1: number, y0: number, y1: number, z0: number, z1: number, soft = true): void => p.box(m, Math.min(X(u0), X(u1)), Math.max(X(u0), X(u1)), y0, y1, z0, z1, soft);
-  // woman on her block, the pier over her head
-  bx('#bcb6aa', 1.72, 2.72, -0.6, 1.05, 0, 0.92); caryatid(p, STAT, X(2.22), 1.05, 0.5, 3.15, 0, s); bx(S, 1.82, 2.62, 4.25, 4.45, 0, 0.95); bx(S, 1.95, 2.5, 4.45, 5.75, 0, 0.78); p.box('#26282a', X(2.22) - 0.16, X(2.22) + 0.16, 4.95, 5.25, 0.78, 0.82);
-  bx(S, 1.75, 2.75, 5.75, 6.05, 0, 1.0); bx(S, 1.9, 2.6, 6.05, 7.0, 0.35, 1.02); bx(S, 1.8, 2.7, 7.0, 7.14, 0.3, 1.1); bracket(p, S, X(0.0), 4.75, 5.75, 0, 0.9, 0.4);
-  bx(S, 2.75, 6.0, 5.75, 6.05, 0, 0.55); p.balustrade(S, Math.min(X(2.75), X(5.4)), Math.max(X(2.75), X(5.4)), 6.05, 0.92, 0.42, 0.25, 0.22); bx(S, 5.4, 5.95, 6.05, 7.1, 0, 0.62); q.detail(0.1, () => { for (let k = 0; k < 4; k++) { bx(k % 2 ? TERRA : S, 3.0 + k * 0.7, 3.4 + k * 0.7, 5.1, 5.55, 0, 0.07); } });
-  // giant pilasters with a pair of boys under the capital
-  for (const u of [2.22, 5.72]) { bx(S, u - 0.32, u + 0.32, 6.1, 11.6, 0, 0.24); bx(TERRA, u - 0.4, u + 0.4, 7.15, 7.45, 0, 0.32); bx(TERRA, u - 0.34, u + 0.34, 11.6, 11.75, 0, 0.32); bx(TERRA, u - 0.44, u + 0.44, 11.75, 12.0, 0, 0.46); bx(S, u - 0.36, u + 0.36, 12.0, 12.3, 0, 0.46); for (const k of [-1, 1]) p.figure(STAT, X(u) + k * 0.17, 12.3, 0.24, 1.62, { reach: [k * 0.12, 1.05, 0.1] }); bx(S, u - 0.4, u + 0.4, 14.05, 14.2, 0, 0.56); bx(S, u - 0.48, u + 0.48, 14.2, 14.4, 0, 0.66); bx(S, u - 0.34, u + 0.34, 14.4, 15.4, 0, 0.44); bx(S, u - 0.48, u + 0.48, 15.4, 15.75, 0, 0.62); bx(S, u - 0.26, u + 0.26, 15.75, 21.1, 0, 0.18); bx(TERRA, u - 0.34, u + 0.34, 21.1, 21.45, 0, 0.26); bx(S, u - 0.28, u + 0.28, 21.45, 22.6, 0, 0.26); for (const k of [-1, 1]) p.arc(S, X(u) + k * 0.24, 22.4, 0.02, 0.16, 0, 0.34, 0, Math.PI * 2, 9); }
-  // over the first floor: a ledge with two women lying on it
-  bx(TERRA, 0, 1.8, 10.1, 10.3, 0, 0.08); bx(S, 0, 1.95, 10.55, 10.7, 0, 0.45); bx(S, 0, 2.05, 10.7, 10.86, 0, 0.58); recliner(p, STAT, X(0.62), 10.95, 0.36, 1.75, s);
-  bx(S, 0, 5.95, 14.95, 15.15, 0, 0.3); bx(TERRA, 2.8, 5.2, 15.2, 15.5, 0, 0.06); bx(S, 0, 5.95, 15.6, 15.75, 0, 0.4);
-  e.done();
-};
-/** bows of the two balconies in the middle: the lower on the women, the upper on a bowl over a slender pillar */
-const bows9 = (q: Part, c: number, d: number): void => { const S = MILK9b, e = new PartOf(q, d), p = e.q; swell(p, S, c - 1.9, c + 1.9, 6.05, 0.78, { bulge: 0.55, h: 0.95 }); swell(p, S, c - 1.75, c + 1.75, 15.75, 0.2, { bulge: 0.95, h: 0.85, rail: 'cut' }); p.lathe(S, [[0.1, 11.4], [0.15, 11.6], [0.12, 13.6], [0.2, 13.75], [0.28, 14.0], [0.75, 14.5], [0.8, 14.75], [0, 14.8]], c, 0.08, 14); e.done(); };
-const rows9 = plainRow([[5.75, 11.0, 6.95, 9.55], [11.0, 15.4, 11.95, 14.1], [15.4, 19.1, 16.15, 18.05], [19.1, 24.6, 19.75, 21.3]], { w: 1.2, frame: 0.14, sash: [2, 2], sill: false, face: 'joints', course: 0.42, len: 60, deep: 0.018 }, [{}, { head: 'gable', frieze: 0.42, rise: 0.36, out: 0.34, sill: true }, { head: 'slab', frieze: 0.42, out: 0.32, sill: true }, { sill: true, w: 1.1 }]);
-/** windows of the pavilions and the portal have no hoods of their own */
-const bare9 = (ks: number[]): Side['rows'] => Object.fromEntries([1, 2, 3, 4].map((r) => [r, { bays: Object.fromEntries(ks.map((k) => [k, { head: 'none' as const, w: 1.12 }])) }]));
-const look9 = { photos: ['commons:Schubertring9.jpg', 'commons:Schubertring 9 gesamt.jpg', 'commons:Christinenhof (22603) IMG 6978.jpg', 'commons:Christinengasse 01.JPG', 'commons:Christinenhof, Schubertring 01.jpg'], top: 24.6, foot: 5.75, wall: MILK9, trim: MILK9b, rough: MILK9, base: MILK9, sashes: SASH9, ground: { course: 0.52, len: 60, deep: 0.03, from: 0.8, to: 5.0, foot: [0.8, 0.07, '#b2aca0'] as [number, number, Mat] }, rows: rows9, members: [{ is: 'cornice', y: [5.6, 6.0], d: 0.36, under: 'none' }, { is: 'cornice', y: [10.95, 11.15], d: 0.16, under: 'none' }, { is: 'cornice', y: [15.4, 15.65], d: 0.22, under: 'none' }, { is: 'belt', y: [22.6, 22.75], d: 0.12 }, { is: 'cornice', y: [23.15, 24.62], d: 0.92, under: 'corbels', step: 0.8 }] as House['members'] } satisfies Partial<House>;
-const shop9 = (x: number, w: number, kind: 'food' | 'bank' | 'generic' | 'hotel' | 'bar' = 'generic', doors: number[] = []) => ({ x, w, hi: 4.0, lo: 0.3, kind, n: Math.max(1, Math.round(w / 1.2)), doors, m: DARK });
-export const Sch9 = house({
-  ...look9, key: 'rs9', house: 'context-456',
-  sides: [
-    { edges: [13, 14, 15, 16, 17, 18], L: 25.3, x: [2.2, 4.0, 7.9, 10.6, 13.3, 16.0, 20.5, 22.4], fore: [[6.16, 17.5, -0.42]], rows: bare9([0, 1, 6, 7]), bays: [shop9(8.4, 2.4), shop9(15.2, 2.6)], holes: [...[2.2, 4.0].map((x) => ({ x, w: 1.1, lo: 0.9, hi: 4.0, as: 'sash' as const, m: SASH9, ring: 0.12 })), { x: 11.9, w: 1.9, lo: -1, hi: 4.3, arch: true, as: 'door', m: OAK, light: 'glass', ring: 0.24, deep: 0.4 }, { x: 21.5, w: 2.6, lo: 0.4, hi: 4.1, as: 'shop', kind: 'generic', m: DARK, ring: 0.16 }],
-      draw: (q, L) => { side9(q, L, [7.9, 10.6, 13.3, 16.0], [3.1, 21.45], (x) => (x > 6.16 && x < 17.5 ? -0.42 : 0)); for (const [x, s] of [[0, 1], [6.16, -1], [17.5, 1], [L, -1]] as const) quoin(q, MILK9b, x, 6.1, 22.5, s, { w: 0.5, h: 0.5, d: 0.05 }); } },
-    { edges: [0, 1, 2, 3, 4, 5, 6, 7, 8], L: 24.05, x: [2.45, 4.35, 9.05, 11.65, 14.25, 16.85, 20.0, 23.2], fore: [[0, 6.82, 0.2], [18.17, 24.05, 0.6, 1.5]], rows: bare9([0, 1, 6, 7]), names: [[17.1, 'ANKER', 'food']], bays: [shop9(9.4, 2.6), shop9(12.6, 2.4), shop9(16.2, 3.0, 'food', [1])], holes: [{ x: 3.4, w: 2.8, lo: 0.4, hi: 4.1, as: 'shop', kind: 'generic', m: DARK, ring: 0.18 }, { x: 19.8, w: 1.9, lo: 0.4, hi: 3.9, as: 'shop', kind: 'generic', m: DARK, ring: 0.16 }],
-      draw: (q, L) => {
-        side9(q, L, [9.05, 11.65, 14.25, 16.85], [3.4], (x) => (x < 6.8 ? 0.2 : 0)); portal9(q, L, -1, 0.6); bows9(q, L, 0.6); const e = new PartOf(q, 0.6), S = MILK9b, G: Mat = 'sash#4a4f50';
-        // the arched door of both houses, 3 m wide
-        e.q.on([L - 1.5, 0], [L + 1.5, 0], (p) => { p.wall(MILK9, 0, 3, -1, 5.75, [{ x: 1.5, w: 2.98, lo: -1, hi: 4.55, arch: true }], 0, 0.34); p.pane({ x: 1.5, w: 3.0, lo: 3.05, hi: 4.55, arch: true }, -0.35, G, 3, 0, 0.08, '#3b4448'); for (const s of [-1, 1]) { p.box(G, 1.5 + s * 0.74 - 0.72, 1.5 + s * 0.74 + 0.72, -0.6, 3.0, -0.5, -0.36, true); field(p, G, Math.min(1.5 + s * 0.14, 1.5 + s * 1.34), Math.max(1.5 + s * 0.14, 1.5 + s * 1.34), 0.3, 1.3, -0.3); field(p, G, Math.min(1.5 + s * 0.14, 1.5 + s * 1.34), Math.max(1.5 + s * 0.14, 1.5 + s * 1.34), 1.45, 2.85, -0.3); } archway(p, S, 1.5, 3.0, 4.55, { rim: 0.3, d: 0.14, key: 0.2 }); q.detail(0.06, () => { for (let k = 0; k < 13; k++) { const a = (k / 12) * Math.PI; p.box(S, 1.5 + Math.cos(a) * 1.63 - 0.05, 1.5 + Math.cos(a) * 1.63 + 0.05, 3.05 + Math.sin(a) * 1.63 - 0.05, 3.05 + Math.sin(a) * 1.63 + 0.05, 0.1, 0.19); } }); for (const s of [-1, 1]) q.detail(0.08, () => { for (let k = 0; k < 14; k++) p.box(S, 1.5 + s * 1.63 - 0.05, 1.5 + s * 1.63 + 0.05, 0.2 + k * 0.2, 0.3 + k * 0.2, 0, 0.08); }); }); e.done();
-        quoin(q, MILK9b, 6.82, 6.1, 22.5, -1, { w: 0.5, h: 0.5, d: 0.26 });
-      } },
-  ],
-});
-export const Sch11 = house({
-  ...look9, key: 'rs11', house: 'context-405',
-  sides: [
-    { edges: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], L: 22.3, x: [0.85, 4.04, 7.2, 9.8, 12.4, 15.0, 18.45, 20.35], fore: [[0, 5.72, 0.6, -1.5], [16.33, 22.3, 0.3]], rows: bare9([0, 1, 6, 7]), bays: [shop9(7.6, 2.6, 'bank'), shop9(11.2, 2.8, 'bar'), shop9(14.6, 2.4, 'bar')], holes: [{ x: 4.3, w: 1.9, lo: 0.4, hi: 3.9, as: 'shop', kind: 'generic', m: DARK, ring: 0.16 }, { x: 19.4, w: 2.6, lo: -1, hi: 3.7, as: 'glazed', kind: 'hotel', m: DARK, ring: 0.18 }],
-      draw: (q, L) => { side9(q, L, [7.2, 9.8, 12.4, 15.0], [19.4], (x) => (x > 16.3 ? 0.3 : 0)); portal9(q, 0, 1, 0.6); letters(q, '#4a4c4e', 'HOTEL AM SCHUBERTRING', 19.35, 5.2, 0.3, 0.33, 4.8, 0.05, false); letters(q, '#4a4c4e', 'Schubert Bar', 12.6, 5.2, 0.36, 0.03, 3.4, 0.05); q.box('cloth#6d6a66', 17.7, 21.1, 3.5, 4.1, 0.3, 2.0, true); quoin(q, MILK9b, 16.33, 6.1, 22.5, 1, { w: 0.5, h: 0.5, d: 0.36 }); } },
-    { edges: [10, 11], L: 1.95, x: [], draw: (q, L) => { const S = MILK9b; for (let k = 0; k < 32; k++) q.box(S, 0.03, L - 0.03, 6.15 + k * 0.51, 6.15 + k * 0.51 + 0.46, 0, 0.06, true); 'HOTEL'.split('').forEach((t, i) => letters(q, '#8d9090', t, L / 2, 14.6 - i * 1.3, 0.85, 0.25, 0.9, 0.12, false)); eaves(q, L, 24.62, 0.7, 0.4, -0.8, 'metal#7c817d'); } },
-    { edges: [12, 13, 14, 15], L: 24.4, x: [2.95, 4.85, ...even(8.9, 23.0, 6)], fore: [[0, 7.5, 0.0]], rows: bare9([0, 1]), names: [], bays: [shop9(3.9, 2.8, 'hotel'), shop9(9.4, 2.4, 'hotel'), shop9(12.6, 2.4, 'hotel')], holes: [{ x: 16.3, w: 1.9, lo: -1, hi: 4.3, arch: true, as: 'door', m: OAK, light: 'glass', ring: 0.24, deep: 0.4 }, ...[19.8, 22.6].map((x) => ({ x, w: 1.4, lo: 0.8, hi: 4.0, as: 'sash' as const, m: SASH9, ring: 0.14 }))], draw: (q, L) => { side9(q, L, even(8.9, 23.0, 6), [3.9], () => 0); letters(q, '#4a4c4e', 'AM SCHUBERTRING', 3.9, 5.2, 0.3, 0.03, 4.4, 0.05, false); terrace(q, MILK9b, 14.9, 17.7, 6.0, 0.95, [15.2, 17.4], { drop: 0.9, w: 0.36, h: 0.85 }); quoin(q, MILK9b, 0, 6.1, 22.5, 1, { w: 0.5, h: 0.5, d: 0.05 }); quoin(q, MILK9b, 7.5, 6.1, 22.5, -1, { w: 0.5, h: 0.5, d: 0.05 }); } },
-  ],
-});
-
 // ---------------------------------------------------------------- no. 10 to 12, Grand Ferdinand: 1950s front of pale yellow stone, five rows of square windows in white frames, red awnings between black piers
 
 const LIME: Mat = '#d3cab1', LIME2: Mat = '#ddd6c2', X10 = even(1.5, 46.76, 16), BLK: Mat = 'metal#26272a';

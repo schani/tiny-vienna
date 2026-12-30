@@ -29,6 +29,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Fichtegasse 08.JPG](https://commons.wikimedia.org/wiki/File:Fichtegasse_08.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Fichtegasse 09.JPG](https://commons.wikimedia.org/wiki/File:Fichtegasse_09.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Fichtegasse 11.JPG](https://commons.wikimedia.org/wiki/File:Fichtegasse_11.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Fichtegasse 12.JPG](https://commons.wikimedia.org/wiki/File:Fichtegasse_12.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Fichtegasse 3.jpg](https://commons.wikimedia.org/wiki/File:Fichtegasse_3.jpg) | Erich Schmid | CC BY-SA 3.0 |
 | [Fichtegasse 5.jpg](https://commons.wikimedia.org/wiki/File:Fichtegasse_5.jpg) | Erich Schmid | CC BY-SA 3.0 |
 | [Gartenbaupromenade 05.JPG](https://commons.wikimedia.org/wiki/File:Gartenbaupromenade_05.JPG) | Buchhändler | CC BY-SA 4.0 |
@@ -67,6 +68,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Parkring 20.JPG](https://commons.wikimedia.org/wiki/File:Parkring_20.JPG) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Parkring Mariott.JPG](https://commons.wikimedia.org/wiki/File:Parkring_Mariott.JPG) | Thomas Ledl | CC BY-SA 4.0 |
 | [Parkring2.jpg](https://commons.wikimedia.org/wiki/File:Parkring2.jpg) | Maclemo | CC BY-SA 3.0 |
+| [Pestalozzigasse4.JPG](https://commons.wikimedia.org/wiki/File:Pestalozzigasse4.JPG) | Maclemo | CC BY-SA 3.0 |
 | [Schubertring 4 2.jpg](https://commons.wikimedia.org/wiki/File:Schubertring_4_2.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
 | [Schubertring 4.jpg](https://commons.wikimedia.org/wiki/File:Schubertring_4.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Schubertring 6.jpg](https://commons.wikimedia.org/wiki/File:Schubertring_6.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
@@ -88,8 +90,11 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Stubenring22.JPG](https://commons.wikimedia.org/wiki/File:Stubenring22.JPG) | Clemens Mosch | CC BY-SA 4.0 |
 | [Wien - Akademisches Gymnasium (2).JPG](https://commons.wikimedia.org/wiki/File:Wien_-_Akademisches_Gymnasium_(2).JPG) | C.Stadler/Bwag | CC BY-SA 4.0 |
 | [Wien 01 Christinengasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Christinengasse_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Fichtegasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Fichtegasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Hegelgasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Hegelgasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Julius-Raab-Platz a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Julius-Raab-Platz_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Kantgasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Kantgasse_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Kantgasse b.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Kantgasse_b.jpg) | Gugerell | CC0 |
 | [Wien 01 Kärntner Ring a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_K%C3%A4rntner_Ring_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Liebenberggasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Liebenberggasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Lothringerstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Lothringerstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
