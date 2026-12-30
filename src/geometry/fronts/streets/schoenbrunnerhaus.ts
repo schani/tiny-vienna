@@ -8,7 +8,7 @@ import { type Bow, bowRing, roundBay } from './tuchlaubenMiddle';
 
 /** The Schönbrunnerhaus, Tuchlauben 8: it stands free between Tuchlauben, Milchgasse and the lane to Petersplatz. */
 export const pieces: Pieces = {};
-const STONE = '#c6c4bc', FIELD = '#d2caaf', TRIM = '#c0bcb1', BAND = '#bcb8ad', COPPER = '#86a99b', TILE = 'tile#8f4a38', WHITE = 'sash#d8d8d4';
+const STONE = '#c6c4bc', FIELD = '#d0cbbb', TRIM = '#c0bcb1', BAND = '#bcb8ad', COPPER = '#86a99b', TILE = 'tile#8f4a38', WHITE = 'sash#d8d8d4';
 
 // ---------------------------------------------------------------- ornament
 /** small bowed balcony with fat balusters, a shouting mask between leaves and two scrolled brackets under it: middle, floor, half width; `lean`: along the lanes, with fewer faces */
