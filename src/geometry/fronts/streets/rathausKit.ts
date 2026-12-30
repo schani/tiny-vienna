@@ -166,3 +166,13 @@ export const field = (q: Part, m: Mat, a: number, b: number, y0: number, y1: num
 /** n points in even steps from a to b, both ends included */
 export const run = (a: number, b: number, n: number): number[] => Array.from({ length: n }, (_, i) => +(a + ((b - a) * i) / Math.max(1, n - 1)).toFixed(3));
 export { IRON };
+/** three wedges as a keystone, the middle one higher */
+export const fan = (q: Part, m: Mat, x: number, y0: number, y1: number, d: number, z = 0): void => stamp(q, `rathaus fan ${m}${y0}${y1}${d}`, x, 0, z, (t) => { t.prism(m, [[-0.13, y0], [0.13, y0], [0.21, y1], [-0.21, y1]], 0, d); for (const s of [-1, 1]) { const o: Array<[number, number]> = [[s * 0.16, y0], [s * 0.4, y0], [s * 0.56, y1 - 0.12], [s * 0.24, y1 - 0.12]]; t.prism(m, s > 0 ? o : o.reverse(), 0, d * 0.62); } });
+/** column of bossed stones, long and short in turn, middle x */
+export const cornerStones = (q: Part, m: Mat, x: number, w: number, y0: number, y1: number, z = 0, h = 0.44, d = 0.07): void => { const n = Math.round((y1 - y0) / h), s = (y1 - y0) / n; stamp(q, `rathaus stones ${m}${w}${y0}${y1}${h}${d}`, x, 0, z, (t) => { for (let i = 0; i < n; i++) { const u = (i % 2 ? w * 0.78 : w) / 2; bevel(t, m, [[-u, y0 + i * s + 0.03], [u, y0 + i * s + 0.03], [u, y0 + (i + 1) * s - 0.03], [-u, y0 + (i + 1) * s - 0.03]], d, 0.04, 0.03); } }); };
+/** hood with a gable open in the middle, half its width, y the upper edge of its straight part */
+export const openGable = (q: Part, m: Mat, x: number, half: number, y: number, rise: number, out: number, gap = 0.3, z = 0): void => stamp(q, `rathaus open ${m}${half}${y}${rise}${out}${gap}`, x, 0, z, (t) => {
+  t.run([[-half, 0], [half, 0]], [[0, y - 0.24], [out * 0.55, y - 0.22], [out * 0.62, y - 0.14], [out * 0.95, y - 0.1], [out, y], [0, y + 0.03]], m);
+  const u = half * gap, up = y + rise * (1 - gap);
+  for (const s of [-1, 1]) { const f = (o: Array<[number, number]>): Array<[number, number]> => (s > 0 ? o.map(([a, b]): [number, number] => [a, b]).reverse() : o.map(([a, b]): [number, number] => [-a, b])); t.prism(m, f([[u, up], [u, up + 0.14], [half, y + 0.13], [half, y]]), 0, out + 0.02); t.prism(m, f([[u, y], [u, up], [half, y]]), 0, out * 0.4); }
+});
