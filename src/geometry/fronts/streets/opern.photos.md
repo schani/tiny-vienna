@@ -53,6 +53,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Elisabethstraße 18.JPG](https://commons.wikimedia.org/wiki/File:Elisabethstra%C3%9Fe_18.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Elisabethstraße 19.JPG](https://commons.wikimedia.org/wiki/File:Elisabethstra%C3%9Fe_19.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Elisabethstraße 20.JPG](https://commons.wikimedia.org/wiki/File:Elisabethstra%C3%9Fe_20.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Eschenbachgasse 02.JPG](https://commons.wikimedia.org/wiki/File:Eschenbachgasse_02.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Eschenbachgasse 03.JPG](https://commons.wikimedia.org/wiki/File:Eschenbachgasse_03.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Eschenbachgasse 04.JPG](https://commons.wikimedia.org/wiki/File:Eschenbachgasse_04.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Eschenbachgasse 05.JPG](https://commons.wikimedia.org/wiki/File:Eschenbachgasse_05.JPG) | Buchhändler | CC BY-SA 3.0 |
