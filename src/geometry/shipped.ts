@@ -44,7 +44,7 @@ export class Shipment {
       for (let next = queue.shift(); next; next = queue.shift()) {
         const { file, bytes, done } = next;
         // what does not come is built like the others
-        done(await fetch(FOLDER + file).then((r) => (r.ok ? r.blob() : null)).catch(() => null));
+        done(await fetch(FOLDER + file, { priority: 'high' }).then((r) => (r.ok ? r.blob() : null)).catch(() => null));
         got += bytes;
         more(bytes / all);
         const spent = (performance.now() - started) / 1000;
