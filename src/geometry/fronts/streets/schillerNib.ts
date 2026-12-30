@@ -36,9 +36,9 @@ const XF = [3.76, ...even(8.17, 25.93, 7)], XN = even(1.315, 53.925, 21), XM = e
 const one = (L: number, o: { hole?: Partial<Hole>; draw?: (q: Part, L: number) => void; land?: boolean; w?: number } = {}): { L: number; x: number[]; holes: Hole[]; draw: (q: Part, L: number) => void } => ({ L, x: [L / 2], holes: [arch(L / 2, { w: 1.9, lo: 0.5, hi: 4.9, ...o.hole })], draw: (q, l) => { dress(q, l, [[l / 2, 'g']]); corner(q, 0, l, l / 2, o); veil(q, [l / 2], V, Math.round(l * 3)); o.draw?.(q, l); } });
 const GATE = XN[6];
 export const Fr8 = house({
-  key: 'sn8', house: 'context-359', photos: ['commons:Wien - Miethaus, Friedrichstraße 8.JPG', 'commons:Wien 01 Nibelungengasse a.jpg', 'commons:Wien 01 Makartgasse a.jpg', 'kartaview:2475665369', 'kartaview:2475665065'], top: 27.2, foot: 7.2, wall: W, trim: S, rough: Q, base: Q, sashes: FR, ground: { course: 0.44, len: 0.98, deep: 0.07, to: 5.6, foot: [0.75, 0.12, PLI] },
+  key: 'sn8', house: 'context-359', photos: ['commons:Wien - Miethaus, Friedrichstraße 8.JPG', 'commons:Wien 01 Nibelungengasse a.jpg', 'commons:Wien 01 Makartgasse a.jpg', 'kartaview:2475665369', 'kartaview:2475665065'], top: 27.2, foot: 7.2, drop: [0.9, 7.2], wall: W, trim: S, rough: Q, base: Q, sashes: FR, ground: { course: 0.44, len: 0.98, deep: 0.07, to: 5.6, foot: [0.75, 0.12, PLI] },
   sides: [
-    { edges: [32], L: 27.48, x: XF, ground: { course: 0 }, rows: { 1: { bays: { 0: { parts: 1 } } } }, holes: [
+    { edges: [32], up: -0.9, L: 27.48, x: XF, ground: { course: 0 }, rows: { 1: { bays: { 0: { parts: 1 } } } }, holes: [
       { x: 4.4, w: 1.5, lo: -1, hi: 2.35, as: 'glazed', kind: 'fashion', m: GRY, ring: 0, cols: 1, deep: 0.6 }, ...[[1.35, 1.1], [7.6, 1.6]].map(([x, w]): Hole => ({ x, w, lo: 0.55, hi: 2.2, as: 'shop', kind: 'fashion', m: GRY, ring: 0, cols: 1 })),
       { x: 10.1, w: 1.7, lo: 0.15, hi: 3.0, as: 'shop', kind: 'restaurant', m: GRY, ring: 0, cols: 1, unit: [9.2, 14.9] }, { x: 12.1, w: 2.1, lo: -1, hi: 3.0, as: 'glazed', kind: 'restaurant', m: GRY, ring: 0, cols: 2, unit: [9.2, 14.9] }, { x: 14.0, w: 1.5, lo: 0.15, hi: 3.0, as: 'shop', kind: 'restaurant', m: GRY, ring: 0, cols: 1, unit: [9.2, 14.9] },
       { x: 15.75, w: 1.1, lo: 0.85, hi: 2.7, as: 'shop', kind: 'gift', m: 'sash#5d2f22', ring: 0, cols: 1, unit: [15.2, 18.0] }, { x: 17.15, w: 1.35, lo: -1, hi: 2.7, as: 'glazed', kind: 'gift', m: 'sash#5d2f22', ring: 0, cols: 1, unit: [15.2, 18.0] },
@@ -56,22 +56,22 @@ export const Fr8 = house({
       q.box(BLK, 18.2, 27.15, 3.15, 4.05, 0, 0.2, true); for (const [a, b] of [[18.2, 18.44], [20.76, 20.99], [23.01, 23.24], [26.96, 27.15]]) q.box(BLK, a, b, 0, 3.15, 0, 0.12, true); q.box(BLK, 18.2, 27.15, -0.6, 0.24, -0.15, 0.08);
       for (const x of XF.slice(3)) { if (x < 16) continue; q.pane({ x, w: 1.7, lo: 4.08, hi: 4.93, arch: true }, 0.01, 'sash#dcdad2', 4, 0, 0.05); q.arc(S, x, 4.08, 0.85, 0.99, 0, 0.12, 0, Math.PI, 14); for (let k = -3; k <= 3; k++) { const a = k * 0.42, t = (r: number, e: number): [number, number] => [x + Math.sin(a + e) * r, 4.08 + Math.cos(a + e) * r]; q.prism(Q, [t(1.0, -0.17), t(1.0, 0.17), t(1.32, 0.17), t(1.32, -0.17)].reverse(), 0, k ? 0.08 : 0.14); } }
     } },
-    { edges: [33], L: 0.3, x: [], holes: [] },
-    { edges: [34], ...one(6.72, { land: true }) },
-    { edges: [35], L: 3.76, x: [1.88], holes: [arch(1.88, { as: 'glazed', kind: 'generic', w: 1.9, lo: -1, hi: 4.9, m: BLK, cols: 2, wedge: 0.46 })], draw: (q, L) => { dress(q, L, [[1.88, 'g']]); veil(q, [1.88], V, 6); q.box('#a5a29a', 0.85, 2.9, -0.5, 0.16, 0, 0.5, true); q.box('#24467a', 0.25, 0.8, 5.05, 5.25, 0.08, 0.1, true); } },
-    { edges: [36], ...one(7.6, { land: true, hole: { lo: 0.4 } }) },
-    { edges: [37], L: 0.3, x: [], holes: [] },
-    { edges: [38], L: 55.24, x: XN, names: [[21.0, 'der Salon', 'beauty']], holes: XN.map((x, i) => (i === 6 ? arch(x, { as: 'door', w: 1.7, lo: -1, m: 'sash#4a3a35', light: 'glass', wedge: 0.4 }) : i === 7 || i === 8 ? arch(x, { as: 'shop', kind: 'beauty', lo: 0.5, unit: [XN[7] - 0.8, XN[8] + 0.8] }) : arch(x, { w: 1.4 }))), draw: (q, L) => {
+    { edges: [33], up: -0.8, L: 0.3, x: [], holes: [] },
+    { edges: [34], up: -0.75, ...one(6.72, { land: true }) },
+    { edges: [35], up: -0.65, L: 3.76, x: [1.88], holes: [arch(1.88, { as: 'glazed', kind: 'generic', w: 1.9, lo: -1, hi: 4.9, m: BLK, cols: 2, wedge: 0.46 })], draw: (q, L) => { dress(q, L, [[1.88, 'g']]); veil(q, [1.88], V, 6); q.box('#a5a29a', 0.85, 2.9, -0.5, 0.16, 0, 0.5, true); q.box('#24467a', 0.25, 0.8, 5.05, 5.25, 0.08, 0.1, true); } },
+    { edges: [36], up: -0.55, ...one(7.6, { land: true, hole: { lo: 0.4 } }) },
+    { edges: [37], up: -0.5, L: 0.3, x: [], holes: [] },
+    { edges: [38], up: -0.1, L: 55.24, x: XN, names: [[21.0, 'der Salon', 'beauty']], holes: XN.map((x, i) => (i === 6 ? arch(x, { as: 'door', w: 1.7, lo: -1, m: 'sash#4a3a35', light: 'glass', wedge: 0.4 }) : i === 7 || i === 8 ? arch(x, { as: 'shop', kind: 'beauty', lo: 0.5, unit: [XN[7] - 0.8, XN[8] + 0.8] }) : arch(x, { w: 1.4 }))), draw: (q, L) => {
       dress(q, L, XN.map((x): Win => [x, 'b'])); veil(q, XN, V, 1); for (const c of [3, 10, 17]) land(q, XN[c - 1] - 1.35, XN[c + 1] + 1.35, [XN[c] - 3.9, XN[c] - 1.31, XN[c] + 1.31, XN[c] + 3.9], [XN[c] - 1.31, XN[c] + 1.31]);
       q.detail(0.1, () => mask(q, S, GATE, 4.95, 0.12, 0.5)); q.box('#b9b2a0', GATE - 0.9, GATE + 0.9, -0.4, 0.13, 0, 0.4, true); q.box('#cdd2d2', GATE + 1.05, GATE + 1.4, 1.5, 2.0, 0.07, 0.1, true); pipe(q, 0.14, 25.2); pipe(q, L - 0.14, 25.2); q.box('#24467a', L / 2, L / 2 + 0.6, 5.05, 5.25, 0.08, 0.1, true);
     } },
-    { edges: [39], L: 0.33, x: [], holes: [] },
-    { edges: [40], ...one(7.86, { land: true, hole: { as: 'shop', kind: 'generic', m: 'sash#4a3a35', lo: 0.5 }, draw: (q) => { q.box('#a93029', 0.5, 2.3, 3.3, 3.95, 0.07, 0.2, true); letters(q, '#e8e4dc', 'Birner', 1.4, 3.62, 0.42, 0.205, 1.5, 0.012, true); } }) },
-    { edges: [0], ...one(6.74) },
-    { edges: [1], L: 0.27, x: [], holes: [] },
-    { edges: [2], L: 22.33, x: XM, holes: XM.map((x, i) => arch(x, i === 1 ? { as: 'door', lo: -1, m: 'sash#8a5a34', light: 'glass', w: 1.6 } : { w: 1.55, m: 'sash#cfcab8' })), draw: (q, L) => { dress(q, L, XM.map((x): Win => [x, 'b'])); veil(q, XM, V, 4); for (const x of XM.filter((_, i) => i !== 1)) q.box('#cbc8bb', x - 0.7, x + 0.7, 0.8, 3.95, -0.17, -0.15); q.box('#dedcd2', XM[5] - 0.9, XM[5] + 0.9, 4.0, 4.5, 0.4, 0.46, true); for (const s of [-1, 1]) bracket(q, S, XM[5] + s * 0.7, 4.1, 4.4, 0, 0.42, 0.06); } },
-    { edges: [3], L: 0.3, x: [], holes: [] },
-    { edges: [4], ...one(6.56, { hole: { w: 2.7, lo: -1, hi: 4.95, as: 'door', m: 'sash#bdb08c', light: 'wood', wedge: 0.42 } }) },
+    { edges: [39], up: 0.3, L: 0.33, x: [], holes: [] },
+    { edges: [40], up: 0.35, ...one(7.86, { land: true, hole: { as: 'shop', kind: 'generic', m: 'sash#4a3a35', lo: 0.5 }, draw: (q) => { q.box('#a93029', 0.5, 2.3, 3.3, 3.95, 0.07, 0.2, true); letters(q, '#e8e4dc', 'Birner', 1.4, 3.62, 0.42, 0.205, 1.5, 0.012, true); } }) },
+    { edges: [0], up: 0.35, ...one(6.74) },
+    { edges: [1], up: 0.3, L: 0.27, x: [], holes: [] },
+    { edges: [2], up: 0.2, L: 22.33, x: XM, holes: XM.map((x, i) => arch(x, i === 1 ? { as: 'door', lo: -1, m: 'sash#8a5a34', light: 'glass', w: 1.6 } : { w: 1.55, m: 'sash#cfcab8' })), draw: (q, L) => { dress(q, L, XM.map((x): Win => [x, 'b'])); veil(q, XM, V, 4); for (const x of XM.filter((_, i) => i !== 1)) q.box('#cbc8bb', x - 0.7, x + 0.7, 0.8, 3.95, -0.17, -0.15); q.box('#dedcd2', XM[5] - 0.9, XM[5] + 0.9, 4.0, 4.5, 0.4, 0.46, true); for (const s of [-1, 1]) bracket(q, S, XM[5] + s * 0.7, 4.1, 4.4, 0, 0.42, 0.06); } },
+    { edges: [3], up: 0.05, L: 0.3, x: [], holes: [] },
+    { edges: [4], up: 0, ...one(6.56, { hole: { w: 2.7, lo: -1, hi: 4.95, as: 'door', m: 'sash#bdb08c', light: 'wood', wedge: 0.42 } }) },
   ],
   rows: plainRow([[7.2, 10.75, 7.5, 9.95], [10.75, 16.8, 11.75, 14.75], [16.8, 20.9, 17.55, 19.75], [20.9, 27.2, 22, 24.2]], { w: 1.15, frame: 0, sash: [2, 3], sill: false, face: 'plain' }, [{ face: 'rough', course: 0.42, len: 1.05, deep: 0.05 }, {}, {}, { w: 1.12 }]),
   members: [{ is: 'belt', y: [6.2, 6.38], d: 0.2 }, { is: 'belt', y: [6.38, 6.55], d: 0.34 }, { is: 'belt', y: [7.2, 7.42], d: 0.14 }, { is: 'belt', y: [10.75, 10.98], d: 0.18 }, { is: 'belt', y: [11.35, 11.58], d: 0.22 }, { is: 'belt', y: [20.45, 20.62], d: 0.08 }, { is: 'cornice', y: [20.92, 21.5], d: 0.5, under: 'none' }, { is: 'cornice', y: [26.42, 27.2], d: 1.05, under: 'none' }],
