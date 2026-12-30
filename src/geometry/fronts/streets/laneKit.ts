@@ -73,14 +73,15 @@ export interface GroundOptions {
 /** wall of a ground floor with all its openings */
 export const ground = (long: number, top: number, holes: Hole[], o: GroundOptions): Draw => (p) => {
   const wins = holes.map((k): Win => ({ x: k.x, w: k.w, lo: k.lo ?? 0, hi: k.hi, arch: k.arch })), grow = (t: number) => holes.map((k, i): Win => { const g = (k.trim ?? 0) * t; return { ...wins[i], w: k.w + g * 2, hi: k.hi + g, lo: wins[i].lo && k.trim ? wins[i].lo - g : wins[i].lo }; });
-  p.wall(o.wall, 0, long, 0, top, wins, 0, 0.3);
+  // the sides of the openings reach back to the deepest pane
+  const back = Math.max(0.3, ...holes.map((k) => k.deep ?? 0.22)); p.wall(o.wall, 0, long, 0, top, wins, 0, back);
   if (o.h) p.courses(o.wall, 0, long, o.from ?? (o.foot ?? 0) + 0.02, top, 0, o.d ?? 0.035, o.h, grow(1), o.len ?? 0, o.gap ?? 0.05);
   if (o.foot) { const cuts = holes.filter((k) => (k.lo ?? 0) < o.foot! - 0.02).map((k): Pt => [k.x - k.w / 2 - (k.trim ?? 0), k.x + k.w / 2 + (k.trim ?? 0)]).sort((a, b) => a[0] - b[0]); let s = 0; for (const [a, b] of [...cuts, [long, long] as Pt]) { if (a - s > 0.05) { p.box(o.footM ?? o.wall, s, a, 0, o.foot - 0.05, 0, o.footD ?? 0.07); p.box(o.footM ?? o.wall, s, a, o.foot - 0.05, o.foot, 0, (o.footD ?? 0.07) * 0.6, true); } s = Math.max(s, b); } }
   holes.forEach((k, i) => {
     const [x, w, lo, hi] = [k.x, k.w, k.lo ?? 0, k.hi], [a, b] = [x - w / 2, x + w / 2], z = -(k.deep ?? 0.22), m = k.m ?? 'sash#3c2e26', spring = k.arch ? hi - w / 2 : hi - (k.rise ?? 0);
     // a low arch is a part of a circle, a high one the half of an ellipse
     const oval = (k.rise ?? 0) > w * 0.3, flat = (t: number): number => hi - (k.rise ?? 0) * (oval ? 1 - Math.sqrt(Math.max(0, 1 - t * t)) : t * t), n = oval ? 16 : 8, step = (j: number): number => (oval ? -Math.cos((j / n) * Math.PI) : (j / n) * 2 - 1);
-    if (k.rise) for (let j = 0; j < n; j++) { const [s, t] = [step(j), step(j + 1)], [u, v] = [x + (s * w) / 2, x + (t * w) / 2]; p.quad(o.wall, [u, flat(s), 0], [v, flat(t), 0], [v, hi, 0], [u, hi, 0]); p.quad(o.wall, [u, flat(s), -0.3], [v, flat(t), -0.3], [v, flat(t), 0], [u, flat(s), 0], 0.8); }
+    if (k.rise) for (let j = 0; j < n; j++) { const [s, t] = [step(j), step(j + 1)], [u, v] = [x + (s * w) / 2, x + (t * w) / 2]; p.quad(o.wall, [u, flat(s), 0], [v, flat(t), 0], [v, hi, 0], [u, hi, 0]); p.quad(o.wall, [u, flat(s), -back], [v, flat(t), -back], [v, flat(t), 0], [u, flat(s), 0], 0.8); }
     if (k.trim) {
       const t = k.trim, d = k.td ?? 0.09, tm = k.tm ?? o.wall, jamb = k.arch || k.rise ? spring : hi;
       for (const s of [-1, 1]) for (const [e, f, g] of [[0, 0.62, 0.65], [0.62, 1, 1]]) { const [u, v] = [x + s * (w / 2 + t * e), x + s * (w / 2 + t * f)]; p.box(tm, Math.min(u, v), Math.max(u, v), lo ? lo - 0.02 : 0, jamb, 0, d * g); }

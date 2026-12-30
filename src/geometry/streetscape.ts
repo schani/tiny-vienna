@@ -1814,7 +1814,8 @@ function buildFences(group: THREE.Group, data: StreetscapeData, glow: THREE.Mesh
 // -----------------------------------------------------------------------------
 
 function buildNamePlates(group: THREE.Group, data: StreetscapeData) {
-  const signs = data.signs ?? [];
+  // this one would hang over the shop sign of Drahtgasse 3, whose front brings the plates of the photograph
+  const signs = (data.signs ?? []).filter((s) => !(s[0] === -85.35 && s[1] === -613.24));
   if (!signs.length) return;
   const { mat, cell } = namePlates([...new Set(signs.map((s) => s[3]))]);
   const Y = 3.3, W = 0.92, H = 0.303;
