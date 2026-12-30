@@ -1,5 +1,6 @@
 import { type FrontMember, type FrontPlan, type FrontRow, type FrontWindow, type Pieces, spot } from '../plan';
 import { all, ground, type Hole, IRON, lantern, sunk } from './laneKit';
+import { barrel, blindFields, mural, stoneArms } from './heiligenkreuzerhofPieces';
 import { dormers } from './stephansplatzPieces';
 import { basilisk, cornerBay, fairLantern, gableWall, kerbStone, lowGable, notches, painting, rimmed, saint, slopedAttic, smallGable, smithSign, towerArms } from './schoenlaterngassePieces';
 
@@ -8,7 +9,7 @@ export const pieces: Pieces = {};
 const shares = (long: number, xs: number[]): number[] => xs.map((x) => x / long);
 const NONE: FrontRow = { y: [-1, -0.9], at: [] };
 /** pieces that stand at a place in metres on a front with these axes */
-const placed = (at: number[], long: number) => (name: string, x?: number, y = 0, line = 0): FrontMember => ({ is: 'piece', name, line, at: x === undefined ? -1 : spot(at, x / long), y });
+const placed = (at: number[], long: number, home = 0) => (name: string, x?: number, y = 0, line = home): FrontMember => ({ is: 'piece', name, line, at: x === undefined ? -1 : spot(at, x / long), y });
 
 // ---------------------------------------------------------------- 3, Zum Basilisk
 const L3 = 18, X3 = [1.7, 4.15, 6.6, 9.05, 11.5, 13.95, 16.3], SAND = '#c9c0ab', SANDT = '#bdb5a3', LEAF = 'sash#3c4e49', CREAM = '#d8ceb0';
@@ -47,25 +48,51 @@ const CHAPEL: FrontPlan = {
 };
 pieces.slGroundC = all(ground(LC, 3.35, [{ x: 1.2, w: 1.3, hi: 2.1, is: 'gate', m: GREEN }, { x: 4.7, w: 1.65, lo: 0.35, hi: 2.45, arch: true, is: 'gate', m: 'sash#365048', trim: 0.17, tm: '#c9bfa6', td: 0.06 }, { x: 8.3, w: 1.0, lo: 0.9, hi: 1.85, is: 'window', m: GREEN, bars: 'mesh', trim: 0.1, tm: '#c9b98e', td: 0.05 }], { wall: WHITE, foot: 0.32, footM: '#b3a27c', footD: 0.05 }), (p) => { for (const x of [2.75, 6.9]) { p.box('#242a27', x - 0.4, x + 0.4, 1.35, 2.2, 0, 0.05); for (let i = 0; i < 5; i++) p.box('#9b978a', x - 0.28, x + 0.2 - (i % 2) * 0.12, 1.5 + i * 0.12, 1.52 + i * 0.12, 0.05, 0.053); } p.box(WHITE, 0, LC, 3.15, 3.35, 0, 0.05); });
 
-const LT = 5.3, XT = [2.65], atT = placed([0.5], LT), t = (o: FrontWindow): FrontWindow => ({ w: 1.2, frame: 0.22, sill: true, head: 'none', ...o });
+/** the whole Heiligenkreuzerhof: its lines are the edges of the outline one after the other, from Grashofgasse (0, 1) over the backs (2 to 13) round the court (14 to 21) to the tower on Schönlaterngasse (22) */
+const LT = 5.3, XT = [2.65], atT = placed([0.5], LT, 22), t = (o: FrontWindow): FrontWindow => ({ w: 1.2, frame: 0.22, sill: true, head: 'none', ...o });
+const COURT: Record<number, [number, number, number]> = { 14: [21.72, 7, 14.8], 15: [16.04, 5, 16.6], 16: [38.33, 12, 14.8], 17: [18.19, 5, 15.1], 18: [48.71, 16, 15.1], 19: [33.27, 11, 15.1], 20: [22.3, 7, 14.8] }, court = Object.keys(COURT).map(Number), BACKS: Record<number, [number, number]> = { 6: [37.57, 11], 12: [30.76, 9] };
+const even = (long: number, n: number): number[] => Array.from({ length: n }, (_, i) => ((i + 0.5) * long) / n), PALE = '#d9d8d1', PALED = '#cfcdc4', DUN = 'sash#4d4a3f', LG = [10.99, 16.58], XG = [2.2, 5.9], atG = placed(shares(LG[0], XG), LG[0]);
+const lineH = (e: number): FrontPlan['lines'][number] => e === 22 ? { edges: [22], at: [0.5] } : e === 0 ? { edges: [0], at: shares(LG[0], XG) } : { edges: [e], at: COURT[e] ? shares(COURT[e][0], even(COURT[e][0], COURT[e][1])) : BACKS[e] ? shares(BACKS[e][0], even(...BACKS[e])) : [0.5] };
+const plainH: FrontWindow = { w: 1.05, frame: 0.12, sill: true, sash: [2, 3] }, hoodH: FrontWindow = { ...plainH, head: 'slab', frieze: 0.14, out: 0.26 };
 const TOWER: FrontPlan = {
-  house: 'context-372', photos: ['commons:Schönlaterngasse, Vienna.jpg', 'commons:Die Schönlaterngasse in der Wiener Innenstadt. - panoramio.jpg', 'commons:WienHeiligenkreuzerhof.jpg'],
-  shop: -1, open: true, bare: [22], top: 18.75, wall: WHITE, trim: YOLK, sashes: GREEN,
-  lines: [{ edges: [22], at: [0.5] }],
-  rows: [NONE, { y: [4.7, 9.6], ...t({ lo: 5.4, hi: 7.6 }), sash: [2, 3] }, { y: [9.6, 13.9], ...t({ lo: 10.0, hi: 12.0 }), sash: [2, 3] }, { y: [13.9, 18.75], ...t({ lo: 14.7, hi: 16.4 }), sash: [2, 2] }],
+  house: 'context-372', photos: ['commons:Schönlaterngasse, Vienna.jpg', 'commons:Die Schönlaterngasse in der Wiener Innenstadt. - panoramio.jpg', 'commons:WienHeiligenkreuzerhof.jpg', 'commons:Wien 01 Grashofgasse a.jpg', 'commons:Wien, Heiligenkreuzerhof, Eingang Grashofgasse.jpg'],
+  shop: -1, open: true, bare: [0, 1, ...court, 22], top: 18.75, wall: WHITE, trim: YOLK, sashes: GREEN,
+  lines: Array.from({ length: 23 }, (_, e) => lineH(e)),
+  rows: [
+    { ...NONE, lines: [0, 1, ...court, 22] },
+    ...([{ y: [4.7, 9.6], ...t({ lo: 5.4, hi: 7.6 }), sash: [2, 3] }, { y: [9.6, 13.9], ...t({ lo: 10.0, hi: 12.0 }), sash: [2, 3] }, { y: [13.9, 18.75], ...t({ lo: 14.7, hi: 16.4 }), sash: [2, 2] }] as FrontRow[]).map((r): FrontRow => ({ ...r, lines: [22] })),
+    // round the court: three storeys under a low eave
+    ...([{ y: [3.8, 7.5], ...hoodH, lo: 4.75, hi: 6.55 }, { y: [7.5, 10.9], ...hoodH, lo: 8.2, hi: 9.95 }] as FrontRow[]).map((r): FrontRow => ({ ...r, lines: court, wall: PALE, trim: PALED, sashes: DUN })),
+    ...court.map((e): FrontRow => ({ y: [10.9, COURT[e][2]], ...plainH, lo: 11.45, hi: 12.95, sash: [2, 2], lines: [e], wall: PALE, trim: PALED, sashes: DUN })),
+    // Grashofgasse
+    ...([{ y: [4.2, 8.45], ...hoodH, w: 1.3, lo: 5.4, hi: 7.4 }, { y: [8.45, 12.2], ...hoodH, w: 1.3, lo: 9.25, hi: 11.1 }, { y: [12.2, 16.1], ...plainH, w: 1.3, lo: 12.95, hi: 14.7 }, { y: [16.1, 21], ...plainH, w: 1.25, lo: 17.2, hi: 18.75, sash: [2, 2] }] as FrontRow[]).flatMap((r): FrontRow[] => [{ ...r, lines: [0], wall: PALE, trim: PALED, sashes: DUN }, { y: r.y, at: [], lines: [1], wall: PALE }]),
+    // the backs towards the yards, without photographs: plain windows
+    ...([[4.75, 6.5], [8.2, 9.9], [11.45, 12.9]] as Array<[number, number]>).map(([lo, hi], i): FrontRow => ({ y: [[3.8, 7.5], [7.5, 10.9], [10.9, 14.7]][i] as [number, number], ...plainH, lo, hi, lines: [6, 12], wall: PALE, trim: PALED, sashes: DUN })), { y: [0, 3.8], ...plainH, lo: 1.1, hi: 2.6, lines: [6, 12], wall: PALE, trim: PALED, sashes: DUN }, { y: [0, 14.7], at: [], lines: [2, 3, 4, 5, 7, 8, 9, 10, 11, 13, 21], wall: PALE, trim: PALED }, { y: [14.7, 20.6], ...plainH, lo: 15.6, hi: 17.2, lines: [12], wall: PALE, trim: PALED, sashes: DUN },
+  ],
   members: [
-    atT('slGateT', XT[0]), atT('slWallT'), atT('slArmsT', XT[0], 13.1), atT('slGableT', XT[0], 8.05), atT('slGableT', XT[0], 16.75),
-    ...[0.42, 4.88].map((x): FrontMember => ({ is: 'panel', at: [spot([0.5], x / LT)], w: 0.6, y: [5.2, 17.4], d: 0.07 })), { is: 'panel', at: [0], w: 1.9, y: [5.2, 17.4], d: 0.04 },
-    { is: 'belt', y: [4.75, 5.05], d: 0.16, m: YOLK }, { is: 'belt', y: [9.5, 9.66], d: 0.1, m: YOLK }, { is: 'cornice', y: [17.5, 18.75], d: 0.6, under: 'none', roof: 'metal#4f5a55' },
-    { is: 'flag', at: [spot([0.5], 1.2 / LT)], y: 5.2, flag: { m: ['#b3353b', '#dcdad4', '#b3353b'], pole: 1.7, rise: 40, w: 0.9, h: 1.5 } },
+    ...([
+      atT('slGateT', XT[0]), atT('slWallT'), atT('slArmsT', XT[0], 13.1), atT('slGableT', XT[0], 8.05), atT('slGableT', XT[0], 16.75),
+      ...[0.42, 4.88].map((x): FrontMember => ({ is: 'panel', at: [spot([0.5], x / LT)], w: 0.6, y: [5.2, 17.4], d: 0.07 })), { is: 'panel', at: [0], w: 1.9, y: [5.2, 17.4], d: 0.04 },
+      { is: 'belt', y: [4.75, 5.05], d: 0.16, m: YOLK }, { is: 'belt', y: [9.5, 9.66], d: 0.1, m: YOLK }, { is: 'cornice', y: [17.5, 18.75], d: 0.6, under: 'none', roof: 'metal#4f5a55' },
+      { is: 'flag', at: [spot([0.5], 1.2 / LT)], y: 5.2, flag: { m: ['#b3353b', '#dcdad4', '#b3353b'], pole: 1.7, rise: 40, w: 0.9, h: 1.5 } },
+    ] as FrontMember[]).map((o): FrontMember => ({ ...o, line: 22 })),
+    ...court.flatMap((e): FrontMember[] => [{ is: 'piece', name: `slCourt${e}`, line: e, at: -1, y: 0 }, { is: 'belt', line: e, y: [3.62, 3.85], d: 0.12, m: PALED }, { is: 'cornice', line: e, y: [COURT[e][2] - 0.75, COURT[e][2]], d: 0.45, under: 'none', roof: 'tile#6f4c40', m: PALED }]),
+    ...[0, 1].flatMap((i): FrontMember[] => [{ is: 'belt', line: i, y: [4.0, 4.3], d: 0.16, m: PALED }, { is: 'belt', line: i, y: [15.75, 16.2], d: 0.3, m: PALED }, { is: 'cornice', line: i, y: [20.2, 21], d: 0.4, under: 'none', roof: 'metal#8d9290', m: PALED }]),
+    atG('slGrashof0'), { is: 'piece', name: 'slGrashof1', line: 1, at: -1, y: 0 }, atG('slGateG', 6.3), atG('slArmsG', 4.05, 5.35), atG('slMural'),
   ],
 };
 pieces.slWallT = ground(LT, 4.75, [{ x: 2.65, w: 3.0, hi: 3.95, arch: true, is: 'open', trim: 0.34, tm: '#b0a78f', td: 0.14, ears: true, key: true }], { wall: WHITE, foot: 0.5, footM: '#b3a27c' });
-pieces.slGateT = (p, { x0: x, ...o }) => {
-  // dim passage to the court under a barrel, light at its end
-  const [w, h, s] = [3.0, 3.95, 2.45], n = 10, deep = 7; for (let k = 0; k < 3; k++) { const [z0, z1, l] = [-0.3 - (k * deep) / 3, -0.3 - ((k + 1) * deep) / 3, 0.8 - k * 0.12]; p.quad(WHITE, [x - w / 2, 0, z0], [x - w / 2, 0, z1], [x - w / 2, s, z1], [x - w / 2, s, z0], l); p.quad(WHITE, [x + w / 2, 0, z1], [x + w / 2, 0, z0], [x + w / 2, s, z0], [x + w / 2, s, z1], l); p.quad('#8b877d', [x - w / 2, 0.02, z0], [x + w / 2, 0.02, z0], [x + w / 2, 0.02, z1], [x - w / 2, 0.02, z1], l); for (let i = 0; i < n; i++) { const g = (j: number): [number, number] => [x + Math.cos((j / n) * Math.PI) * (w / 2), s + Math.sin((j / n) * Math.PI) * (h - s)], [a, b] = [g(i), g(i + 1)]; p.quad(WHITE, [...a, z1], [...b, z1], [...b, z0], [...a, z0], l * 0.85); } }
-  p.flat('#b9bcb8', x - w / 2, x + w / 2, 0, h, -0.3 - deep, 1); lowGable(1.95, 4.15, '#b8ae94')(p, { x0: x, ...o }); p.ball('glow#f0dcae', [x, 3.4, -2.2], 0.14, 6);
-};
+pieces.slGateT = (p, at) => { barrel(3.0, 3.95, 2.45, 7, WHITE)(p, at); lowGable(1.95, 4.15, '#b8ae94')(p, at); };
+// Grashofgasse: arch to the court, one window, the abbey's painting across the bend of the wall
+pieces.slGrashof0 = all(ground(LG[0], 4.2, [{ x: 2.0, w: 1.35, lo: 1.0, hi: 3.0, is: 'window', m: 'sash#2f4a42', sash: [2, 2] }, { x: 6.3, w: 2.5, hi: 3.3, arch: true, is: 'open', trim: 0.32, tm: '#b3aa97', td: 0.12, ears: true, key: true }, { x: 10.0, w: 1.3, lo: 0.1, hi: 2.9, is: 'shop', kind: 'generic', enter: true, m: 'sash#2f4a42' }], { wall: PALE, foot: 0.5, footM: '#bcb8ad', footD: 0.05 }), blindFields([[9.4, 1.3, 17.2, 18.75], [9.4, 1.3, 5.4, 7.4]], PALE, PALED));
+pieces.slGrashof1 = all(ground(LG[1], 4.2, [{ x: 2.2, w: 1.5, lo: 0.8, hi: 2.9, is: 'window', m: 'sash#5b2f34', sash: [2, 2] }], { wall: PALE, foot: 0.5, footM: '#bcb8ad', footD: 0.05 }), blindFields([[2.2, 1.3, 17.2, 18.75], [2.2, 1.3, 5.4, 7.4]], PALE, PALED));
+pieces.slGateG = barrel(2.5, 3.3, 2.05, 7, PALE); pieces.slArmsG = stoneArms('#a39c8b'); pieces.slMural = mural(8.7, 15.1, 8.9, 14.95, LG[0], 0.0875, 16.2);
+// ground floors of the court: windows and doors in turn, arches where the two passages come out
+const arches: Record<number, number> = { 17: 2, 20: 5 };
+for (const e of court) {
+  const [long, n] = COURT[e], xs = even(long, n), gate = arches[e], door = (i: number): boolean => (i * 7 + e) % 4 === 1;
+  pieces[`slCourt${e}`] = all(ground(long, 3.8, xs.map((x, i): Hole => i === gate ? { x, w: 2.5, hi: 3.2, arch: true, is: 'open', trim: 0.26, tm: '#b3aa97', td: 0.1, ears: true } : door(i) ? { x, w: 1.1, hi: 2.6, is: 'door', m: i % 2 ? 'sash#33463f' : 'sash#5a5a4c', fan: 2.1, trim: 0.14, tm: PALED, td: 0.04 } : { x, w: 1.0, lo: 1.0, hi: 2.5, is: 'window', m: DUN, sash: [2, 2], trim: 0.1, tm: PALED, td: 0.04 }), { wall: PALE, foot: 0.4, footM: '#bcb8ad', footD: 0.04 }), (p, at) => { if (gate !== undefined) barrel(2.5, 3.2, 1.95, 5, PALE)(p, { ...at, x0: xs[gate] }); for (let i = 2; i < n; i += 6) lantern(3.0, 0.6, 0.5)(p, { ...at, x0: xs[i] - long / n / 2 }); });
+}
 pieces.slArmsT = towerArms('#c9c0a4', YOLK); pieces.slGableT = smallGable(0.95, YOLK, '#d9d2bd');
 
 // ---------------------------------------------------------------- 4, the yellow house with the round bay on the corner
