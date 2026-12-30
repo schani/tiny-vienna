@@ -1,5 +1,6 @@
 import type { FrontPlan, Pieces } from '../plan';
 import { H3, H6, X3, X6L, X6R, helferstorfer } from './helferstorferstrassePieces';
+import { H2, PARTS, block } from './helferstorferstrasseBlock';
 import { none, placed, share } from './ringKit';
 
 /** Helferstorferstraße, read off photographs storey by storey; see ../README.md. */
@@ -31,5 +32,16 @@ const N6: FrontPlan = {
   members: [...placed('helferstorfer', [['No6L', 0], ['No6C', 1], ['No6R', 2]]), { is: 'belt', y: [6.18, 6.5], d: 0.22 }, { is: 'belt', y: [9.28, 9.88], d: 0.28, teeth: true }, { is: 'belt', y: [18.08, 18.86], d: 0.34 }, { is: 'belt', y: [21.45, 21.75], d: 0.14 }, { is: 'cornice', y: [22.4, 24.05], d: 0.95, under: 'corbels', step: 0.95 }],
 };
 
-export const fronts: FrontPlan[] = [N3, N6];
-export const pieces: Pieces = helferstorfer;
+// ---------------------------------------------------------------- nos. 2 and 4 with Rockhgasse 2: one house in several parts
+
+const blockParts = ([['RockEnd', PARTS.RockEnd.edges], ['StepD', [1]], ['RockMid', PARTS.RockMid.edges], ['StepE', [3]], ['RockLong', PARTS.RockLong.edges], ['RockBay', PARTS.RockBay.edges], ['Corner', PARTS.Corner.edges], ['Bay', PARTS.Bay.edges], ['StepA', [8]], ['Plain', PARTS.Plain.edges], ['StepB', [10]], ['Middle', PARTS.Middle.edges], ['StepC', [14]], ['Far', PARTS.Far.edges]] as Array<[string, number[]]>);
+const wide = { frame: 0, sill: false } as const;
+const N24: FrontPlan = {
+  house: 'context-1637', photos: ['commons:Helferstorferstrasse 2 - 1.jpg', 'commons:Helferstorferstrasse 2 - 2.jpg', 'commons:Helferstorferstrasse 2 - 3.jpg', 'commons:Giebel Helferstorferstr 4 Rockhgasse 2 vom Juridicum.jpg', 'commons:Wien 01 Rockhgasse b.jpg', 'commons:Wien 01 Rockhgasse e.jpg', 'commons:Wien 01 Helferstorferstraße a.jpg'], shop: -1, open: true, top: 25.05, clear: 28.85, wall: H2.wall, trim: H2.trim, rough: H2.rough, sashes: H2.sash,
+  lines: blockParts.map(([k, edges]) => { const p = PARTS[k]; return p ? { edges, at: share([...p.plain, ...p.proud].sort((a, b) => a - b), p.length), ...(p.out ? { out: [p.out] } : {}) } : { edges }; }),
+  rows: [none, { ...wide, y: [6.7, 11.5], w: 1.24, lo: 7.7, hi: 10.25, face: 'rough', course: 0.48, len: 1.5, deep: 0.08 }, { ...wide, y: [11.5, 16.3], w: 1.22, lo: 12.52, hi: 14.84, face: 'joints', course: 0.5, len: 1.6 }, { ...wide, y: [16.3, 20.2], w: 1.18, lo: 16.84, hi: 18.78, face: 'joints', course: 0.5, len: 1.6 }, { ...wide, y: [20.2, 25.05], w: 1.06, lo: 20.74, hi: 22.38, face: 'joints', course: 0.5, len: 1.6 }],
+  members: [...placed('helferstorferBlock', blockParts.map(([k], i) => [k, i])), { is: 'belt', y: [6.64, 7.04], d: 0.24 }, { is: 'belt', y: [11.28, 11.76], d: 0.44, teeth: true }, { is: 'belt', y: [20.1, 20.52], d: 0.34 }, { is: 'belt', y: [23.55, 23.95], d: 0.28, teeth: true }, { is: 'cornice', y: [24.0, 25.05], d: 0.95, under: 'corbels', step: 0.92 }],
+};
+
+export const fronts: FrontPlan[] = [N3, N6, N24];
+export const pieces: Pieces = { ...helferstorfer, ...block };
