@@ -1,0 +1,65 @@
+import type { Pt2 } from '../../../types';
+import type { Part } from '../../heroes/iconicKit';
+import { frame as panel, scroll } from '../../heroes/palaceKit';
+import { leaf, mask } from '../../heroes/ringOrnament';
+import { statue } from '../../heroes/eastKit';
+import { blocks, stamp } from '../../landmarks/palais-ephrussi/kit';
+import type { FrontPlan, Pieces } from '../plan';
+import { leaves, letters } from './herrengassePieces';
+import { dressAll, shell } from './houseKit';
+import { orb } from './minoritenplatzPieces';
+import { none, pil, placed, share } from './ringKit';
+import { plainRows } from './renngassePieces';
+import { ledge, number } from './suedwestKit';
+import { settle } from './wipplingerstrasseC';
+
+/** Renngasse 20, school of the city at the corner of Börsegasse: rough ground floors, fluted pilasters over two storeys, a porch of four columns with four women on it. Pavement up to 2.4 m under the foot of the house. */
+
+const W = { wall: '#c4bbab', trim: '#c7bfb0', rough: '#b9b0a0', stone: '#d4cebf', sash: 'sash#dad9d2' } as const, T = W.trim, R = W.rough;
+const L = 47.68, M = L / 2, SIDE = 23.46, flip = (l: readonly number[]): number[] => [...l].reverse().map((x) => L - x);
+const X0 = [2.2, 5.0, 7.75], X1 = [12.45, 15.25, 17.95], XP = [21.3, M, 26.38], X = [...X0, ...X1, ...XP, ...flip(X1), ...flip(X0)], PIL = [0.5, 3.6, 6.38, 9.25, 11.0, 13.85, 16.6, 19.25, 20.1, 22.55], PILS = [...PIL, ...flip(PIL)], QUOIN = [10.12, L - 10.12];
+const XS = [2.1, 4.75, 7.4, 10.35, 13.1, 16.05, 18.7, 21.35], PS = [0.5, 3.42, 6.08, 11.73, 17.38, 20.04, 22.96], QS = [8.88, 14.58];
+/** rough ground floor and mezzanine; `arches`: axes whose low windows are round, `gap`: where the porch stands */
+const low = (q: Part, len: number, xs: readonly number[], arches: readonly number[], y0: (x: number) => [number, number], gap?: [number, number]): void => {
+  const out = 0.24, el = gap ? out : 0, er = gap ? 0 : out, half = 0.62, inGap = (x: number): boolean => !!gap && x > gap[0] && x < gap[1], own = xs.filter((x) => !inGap(x)), spans: Pt2[] = gap ? [[-el, gap[0]], [gap[1], len]] : [[0, len + er]];
+  const w0 = own.map((x) => { const [lo, hi] = y0(x); return { x, w: 1.2, lo, hi, arch: arches.includes(x) }; }), w1 = own.map((x) => ({ x, w: half * 2, lo: 3.2, hi: 5.66 }));
+  for (const [a, b] of spans) {
+    const u = w0.filter((v) => v.x > a && v.x < b), v = w1.filter((e) => e.x > a && e.x < b); q.wall(W.wall, a, b, -3.2, 1.7, u, out, 0.2); q.wall(W.wall, Math.max(a, 0), Math.min(b, len), 1.6, 6.3, v, 0, 0.3); if (a >= 0) q.quad(W.wall, [a, -3.2, 0], [a, -3.2, out], [a, 1.7, out], [a, 1.7, 0]); if (b <= len) q.quad(W.wall, [b, -3.2, out], [b, -3.2, 0], [b, 1.7, 0], [b, 1.7, out]);
+    blocks(q, R, a + 0.02, b - 0.02, -2.2, 1.58, 0.42, out, 0.06, { len: 1.15, wins: u.map((e) => ({ x: e.x, w: e.w + 0.36, lo: e.lo - 0.05, hi: e.hi + 0.2 })) }); blocks(q, R, Math.max(a, 0) + 0.02, Math.min(b, len) - 0.02, 1.98, 6.12, 0.46, 0, 0.07, { len: 1.15, wins: v.map((e) => ({ x: e.x, w: e.w + 0.7, lo: 1.98, hi: e.hi + 0.62 })) });
+    q.run([[a, 0], [b, 0]], [[0.24, 1.58], [0.3, 1.62], [0.36, 1.76], [0.4, 1.8], [0.4, 1.88], [0, 1.97]], T);
+  }
+  for (const e of w0) { q.casement(e, out - 0.17, W.sash, 2, e.hi - e.lo > 1.2 ? 0 : 1); const s = e.arch ? e.hi - 0.6 : e.hi; for (const k of [-1, 1]) q.box(T, e.x + k * 0.69 - 0.09, e.x + k * 0.69 + 0.09, e.lo, s, out, out + 0.07); if (e.arch) { q.arc(T, e.x, s, 0.6, 0.78, out, out + 0.07, 0, Math.PI, 10); stamp(q, 'r20 shell', e.x, e.hi, out, (t) => shell(t, T, 0.12, 0.42, 0.42, 0.02)); } else q.box(T, e.x - 0.78, e.x + 0.78, e.hi, e.hi + 0.18, out, out + 0.07); if (e.hi - e.lo < 1) for (let k = -2; k < 3; k++) for (const s2 of [-1, 1]) q.limb('iron#4a4742', [e.x + k * 0.24 - s2 * 0.12, e.lo, out - 0.05], [e.x + k * 0.24 + s2 * 0.12, e.hi, out - 0.05], 0.012, 0.012, 4); }
+  for (const e of w1) { q.casement(e, -0.22, W.sash, 2, 0); }
+  dressAll(q, 'r20 low', T, own, [{ half, lo: 3.2, hi: 5.66, frame: 0.2, out: 0.1, sill: 0.3, below: ['panel', 2.06] }]); for (const x of own) stamp(q, 'r20 lowb', x, 0, 0, (t) => { t.prism(T, [[-0.2, 5.62], [0.2, 5.62], [0.33, 6.24], [-0.33, 6.24]], 0, 0.2); for (const s of [-1, 1]) scroll(t, T, s * 0.84, 2.2, 3.02, 0, 0.26, 0.24); });
+};
+/** pilasters over two storeys, the strips of the storey over them, rough strips between the parts of the house */
+const high = (q: Part, len: number, xs: readonly number[], ps: readonly number[], quoins: readonly number[]): void => {
+  for (const x of ps) { stamp(q, 'r20 ped', x, 0, 0, (t) => { t.box(R, -0.46, 0.46, 6.72, 7.6, 0, 0.24); t.box(T, -0.52, 0.52, 7.6, 7.95, 0, 0.3); t.detail(0.08, () => { for (let k = 0; k < 4; k++) for (const y of [6.95, 7.35]) orb(t, R, [-0.33 + k * 0.22, y, 0.24], [0.1, 0.14, 0.035], 5, 2); }); }); pil(q, T, x, 0.78, 7.95, 16.1, 0.2, 0, { flutes: 6, cap: 1.1 }); stamp(q, 'r20 strip', x, 0, 0, (t) => { t.box(T, -0.32, 0.32, 17.7, 20.0, 0, 0.12); t.box(T, -0.38, 0.38, 19.72, 19.8, 0, 0.16); t.box(T, -0.42, 0.42, 20.0, 20.2, 0, 0.2); t.box(T, -0.38, 0.38, 17.7, 17.85, 0, 0.16); t.box(T, -0.3, 0.3, 22.2, 24.3, 0.05, 0.12); }); }
+  for (const x of quoins) for (let y = 6.75, k = 0; y < 20.4; y += 0.46, k++) q.box(R, x - (k % 2 ? 0.2 : 0.27), x + (k % 2 ? 0.2 : 0.27), y + 0.02, y + 0.44, 0, 0.1);
+  dressAll(q, 'r20 up', T, xs, [{ half: 0.66, lo: 8.0, hi: 10.45, frame: 0.2, out: 0.09, hood: ['level', 11.15, 0.34], bracket: 0 }, { half: 0.66, lo: 12.8, hi: 15.15, frame: 0.2, out: 0.09, sill: 0.3 }, { half: 0.64, lo: 17.78, hi: 19.85, frame: 0.18, out: 0.09 }, { half: 0.5, lo: 22.75, hi: 23.95, frame: 0.13, out: 0.09 }]);
+  for (const x of xs) stamp(q, 'r20 key', x, 0, 0, (t) => { t.box(T, -0.98, 0.98, 12.0, 12.4, 0, 0.06); t.detail(0.06, () => { for (let k = 0; k < 9; k++) { const u = -0.86 + k * 0.215; panel(t, T, u - 0.09, u + 0.09, 12.08, 12.32, 0.06, 0.035, 0.025); } }); ledge(t, T, 0.98, 12.5, 0.12); });
+};
+const lid = (q: Part, a: number, b: number, d: number): void => { q.run([[a, 0], [b, 0]], [[0.05, 24.3], [0.14, 24.36], [0.18, 24.5], [d * 0.9, 24.58], [d, 24.7], [d, 24.8]], T); q.run([[a, 0], [b, 0]], [[d, 24.8], [d + 0.03, 24.83], [-0.5, 24.95]], 'metal#73797a'); };
+/** porch over the door: pedestals, columns, entablature with the name, women with their gifts */
+const porch = (q: Part): void => {
+  const cols = [19.95, 22.42, 25.26, 27.73], a = 19.3, b = 28.38, z = 0.82; const d = [XP[0], XP[2]]; q.wall(W.wall, a, b, -3.2, 3.0, [{ x: d[0], w: 1.0, lo: -0.45, hi: 0.72 }, { x: M, w: 1.7, lo: -0.6, hi: 2.7, arch: true }, { x: d[1], w: 1.0, lo: -0.45, hi: 0.72 }], 0.1, 0.2); q.wall(W.wall, a, b, 3.0, 6.3, [{ x: d[0], w: 1.24, lo: 3.2, hi: 5.5 }, { x: M, w: 1.7, lo: 3.55, hi: 5.5 }, { x: d[1], w: 1.24, lo: 3.2, hi: 5.5 }], 0.1, 0.2);
+  for (const x of [XP[0], XP[2]]) { q.casement({ x, w: 1.0, lo: -0.45, hi: 0.72 }, 0.02, W.sash, 1, 0); q.casement({ x, w: 1.24, lo: 3.2, hi: 5.5 }, -0.1, W.sash, 2, 0); panel(q, T, x - 0.82, x + 0.82, 3.2, 5.7, 0.1, 0.2, 0.09); ledge(q, T, 1.0, 3.2, 0.36); for (const s of [-1, 1]) scroll(q, T, x + s * 0.86, 2.24, 3.02, 0.1, 0.26, 0.22); panel(q, T, x - 0.7, x + 0.7, 2.2, 2.95, 0.1, 0.05, 0.03); q.run([[x - 1.1, 0.1], [x + 1.1, 0.1]], [[0, 1.62], [0.14, 1.68], [0.24, 1.82], [0.24, 1.9], [0, 1.96]], T); q.run([[x - 1.1, 0.1], [x + 1.1, 0.1]], [[0, 0.8], [0.12, 0.84], [0.24, 0.96], [0.24, 1.02], [0, 1.05]], T); panel(q, T, x - 0.66, x + 0.66, -0.5, 0.78, 0.1, 0.14, 0.06);
+    const t = new (q.constructor as new () => Part)(); mask(t, W.stone, 0, 1.36, 0.02, 0.44, true); for (const s of [-1, 1]) { t.limb(W.stone, [s * 0.2, 1.24, 0.08], [s * 0.45, 1.16, 0.1], 0.1, 0.11, 6); t.limb(W.stone, [s * 0.45, 1.16, 0.1], [s * 0.72, 1.42, 0.06], 0.11, 0.07, 6); t.detail(0.1, () => { for (let k = 0; k < 7; k++) orb(t, W.stone, [s * (0.22 + k * 0.08), 1.2 + 0.05 * Math.sin(k * 2.2) + (k > 4 ? 0.1 * (k - 4) : 0), 0.16], [0.07, 0.07, 0.06], 5, 3); }); leaf(t, W.stone, [s * 0.72, 1.4], [s * 0.86, 1.1], 0.16, 0.04, 0.06, 0, true); } q.add(t, x, 0, 0.1); }
+  // door with its arch, two children over it, and a herm between two windows
+  q.box('sash#6d4a30', M - 0.85, M + 0.85, 1.72, 1.88, 0.0, 0.12); leaves(q, 'sash#6d4a30', M, 1.7, -0.6, 1.74, 0.02, true); q.pane({ x: M, w: 1.7, lo: 1.85, hi: 2.7, arch: true }, 0.03, 'sash#6d4a30', 2, 0, 0.06, '#3c4649'); q.arc(T, M, 1.85, 0.85, 1.02, 0.1, 0.22, 0, Math.PI, 14); q.arc(T, M, 1.85, 1.02, 1.2, 0.1, 0.28, 0, Math.PI, 14); for (const s of [-1, 1]) { q.box(T, M + s * 1.03 - 0.17, M + s * 1.03 + 0.17, -0.6, 1.62, 0.1, 0.24); q.run(s < 0 ? [[M - 1.24, 0.1], [M - 0.83, 0.1]] : [[M + 0.83, 0.1], [M + 1.24, 0.1]], [[0, 1.6], [0.18, 1.66], [0.26, 1.8], [0.26, 1.88], [0, 1.9]], T); }
+  for (const s of [-1, 1]) { const K = W.stone, c = M + s * 0.6; orb(q, K, [c, 3.32, 0.34], [0.14, 0.17, 0.15], 8, 5); orb(q, K, [c - s * 0.02, 3.42, 0.3], [0.16, 0.12, 0.16], 7, 4); q.limb(K, [c, 3.18, 0.3], [c + s * 0.14, 2.82, 0.3], 0.13, 0.12, 7); q.limb(K, [c + s * 0.14, 2.82, 0.3], [c + s * 0.42, 2.66, 0.36], 0.1, 0.08, 6); q.limb(K, [c + s * 0.42, 2.66, 0.36], [c + s * 0.4, 2.3, 0.32], 0.07, 0.05, 6); q.limb(K, [c - s * 0.1, 3.12, 0.36], [M + s * 0.18, 3.2, 0.42], 0.055, 0.045, 5); q.limb(K, [c + s * 0.12, 3.1, 0.32], [c + s * 0.3, 2.84, 0.4], 0.055, 0.045, 5); q.casement({ x: M + s * 0.5, w: 0.68, lo: 3.55, hi: 5.5 }, -0.1, W.sash, 1, 0); } orb(q, W.stone, [M, 3.22, 0.36], [0.2, 0.16, 0.13], 8, 4); q.box(T, M - 0.19, M + 0.19, 3.5, 5.5, -0.1, 0.12);
+  { const K = W.stone; q.box(K, M - 0.2, M + 0.2, 3.42, 3.72, 0.1, 0.42); q.lathe(K, [[0.17, 3.72], [0.12, 3.8], [0.1, 3.95], [0.13, 4.3], [0.2, 4.62], [0.15, 4.78], [0.19, 4.98], [0.07, 5.08]], M, 0.27, 9); for (const s of [-1, 1]) q.limb(K, [M + s * 0.18, 4.98, 0.28], [M + s * 0.06, 4.72, 0.44], 0.05, 0.04, 5); orb(q, K, [M, 5.2, 0.28], [0.1, 0.13, 0.12], 8, 5); q.box(K, M - 0.2, M + 0.2, 5.34, 5.5, 0.1, 0.46); } panel(q, T, M - 1.02, M + 1.02, 3.55, 5.7, 0.1, 0.17, 0.09); number(q, XP[2] + 0.1, 2.58, '20', '#d8d6cf', 0.13); letters(q, '#26282c', '20', XP[2] + 0.1, 2.58, 0.15, 0.164, 0.22, 0.004);
+  for (const x of cols) { q.box(W.wall, x - 0.6, x + 0.6, -3.2, 0.2, 0.1, z + 0.6); q.box(T, x - 0.66, x + 0.66, 0.2, 0.42, 0.1, z + 0.66); q.box(W.wall, x - 0.66, x + 0.66, -3.2, -0.55, 0.1, z + 0.66); q.lathe(T, [[0.56, 0.42], [0.58, 0.5], [0.52, 0.58], [0.47, 0.62], [0.52, 0.68], [0.5, 0.74], [0.44, 0.8]], x, z, 16); q.curve(() => q.lathe(W.wall, [[0.43, 0.8], [0.43, 2.4], [0.37, 5.1]], x, z, 18)); q.lathe(T, [[0.37, 5.02], [0.42, 5.05], [0.42, 5.1], [0.37, 5.13], [0.37, 5.24], [0.5, 5.36]], x, z, 16); q.box(T, x - 0.52, x + 0.52, 5.36, 5.5, z - 0.52, z + 0.52); }
+  q.box(W.wall, a, b, 5.5, 6.3, 0.1, z + 0.42); const o: Pt2[] = [[a, 0], [a, z + 0.42], [b, z + 0.42], [b, 0]]; q.run(o, [[0, 5.5], [0.03, 5.52], [0.03, 5.64], [0.07, 5.66], [0.07, 5.72], [0, 5.74]], T); q.run(o, [[0, 6.2], [0.1, 6.24], [0.42, 6.42], [0.5, 6.58], [0.5, 6.66], [0, 6.74]], T); q.dentils(T, a, b, 6.22, 6.4, z + 0.42, z + 0.78, 0.42, 0.22); letters(q, '#8a3529', 'SCHULE DER STADT WIEN', M, 5.98, 0.34, z + 0.42, 5.6, 0.04, false); q.quad('metal#7b8081', [a, 6.72, 1.6], [b, 6.72, 1.6], [b, 6.76, 0], [a, 6.76, 0]);
+  for (const [i, x] of cols.entries()) { q.box(W.wall, x - 0.42, x + 0.42, 6.7, 7.7, 0.4, 1.24); q.box(T, x - 0.48, x + 0.48, 7.5, 7.64, 0.34, 1.3); q.box(W.wall, x - 0.36, x + 0.36, 7.7, 7.92, 0.46, 1.18); statue(q, W.stone, x, 7.92, z, 2.35, [3, 1, 2, 0][i]); }
+};
+const school = (q: Part): void => { low(q, L, X, X0, (x) => (x < 9 ? [-1.35, 0.42] : x < 20 ? [-1.1, 0.5] : [0.2, 0.86]), [19.3, 28.38]); porch(q); high(q, L, X, PILS, QUOIN); lid(q, 0, 10.6, 0.95); lid(q, L - 10.6, L, 0.95); lid(q, 10.6, L - 10.6, 0.4); settle(q, [[0, -1.9], [4.9, -1.61], [9.7, -1.32], [14.6, -0.95], [19.45, -0.58], [24, -0.3], [28.4, 0], [L, 0]]); };
+const side = (q: Part): void => { low(q, SIDE, XS, XS.slice(5), () => [-1.5, 0.42]); high(q, SIDE, XS, PS, QS); lid(q, 0, SIDE, 0.95); settle(q, [[0, -2.44], [9.4, -2.18], [18.8, -1.97], [SIDE, -1.9]]); };
+const N20: FrontPlan = {
+  house: 'context-1805', photos: ['commons:Haus-Renngasse 20-01.jpg', 'commons:Renngasse 20 Detail.jpg'], shop: -1, open: true, top: 24.8, wall: W.wall, trim: T, rough: R, sashes: W.sash,
+  lines: [{ edges: Array.from({ length: 20 }, (_, i) => i), at: share(X, L) }, { edges: [24], at: share(XS, SIDE) }],
+  rows: [none, ...plainRows([[[6.3, 11.9], 8.0, 10.45, 1.32], [[11.9, 17.4], 12.8, 15.15, 1.32], [[17.4, 22.0], 17.78, 19.85, 1.28], [[22.0, 24.8], 22.75, 23.95, 1.0]])],
+  members: [...placed('renn', [['School', 0], ['SchoolSide', 1]]), { is: 'cornice', y: [6.22, 6.7], d: 0.5, under: 'teeth' }, { is: 'belt', y: [7.72, 7.96], d: 0.14 }, { is: 'belt', y: [16.2, 16.42], d: 0.12 }, { is: 'cornice', y: [17.0, 17.66], d: 0.55, under: 'teeth' }, { is: 'belt', y: [20.3, 20.46], d: 0.1 }, { is: 'cornice', y: [20.95, 22.1], d: 0.95, under: 'corbels', step: 0.72, roof: 'metal#73797a' }],
+};
+export const frontsB: FrontPlan[] = [N20];
+export const rennB: Pieces = { rennSchool: school, rennSchoolSide: side };
