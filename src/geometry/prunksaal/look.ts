@@ -111,7 +111,7 @@ vec2 painted( int part, vec3 p ) {
     // cheeks and vaults of the window niches: a lattice next to the window, scrolls before it; along them upward, over the arch and down
     float dx = abs( x - ( x > 23.0 ? 29.7 : 17.3 ) ), w = 9.05 - abs( p.z ) + max( 0.0, ( x > 23.0 ? 1.8 : 0.82 ) - dx );
     float up = p.y < 14.9 ? p.y : 14.9 + 1.55 * asin( clamp( ( p.y - 14.9 ) / 1.55, 0.0, 1.0 ) );
-    return vec2( 640.0 + fract( up / 2.6 + 0.98 ) * 1600.5, 2936.0 + ( w < 0.56 ? 510.0 - w * 335.0 : 316.0 - min( w - 0.56, 0.93 ) * 335.0 ) );
+    return vec2( 640.0 + fract( up / 2.6 + 0.98 ) * 1600.5, 2936.0 + ( w < 0.56 ? 510.0 - w * 335.0 : 316.0 - ( 0.93 - abs( mod( w - 0.56, 1.86 ) - 0.93 ) ) * 335.0 ) );
   }
   float k = p.x < 0.0 ? ( x > 30.0 ? 0.0 : x > 20.1 ? 2.0 : 3.0 ) : x > 30.0 ? 1.0 : x > 20.1 ? 5.0 : 4.0;
   return vec2( ( k + clamp( ( p.z / 7.25 + 1.0 ) * 0.5, 0.003, 0.997 ) ) * 1365.0, 3448.0 + clamp( 1.0 - ( p.y - 13.45 ) / 5.843, 0.004, 0.996 ) * 550.0 );
@@ -159,7 +159,7 @@ vec3 around( vec3 p, vec3 r, float rough ) {
 /** Clear panes, a little uneven. The city behind them is no more than one makes out past the glare: the square's palaces on one side, the trees of the garden on the other. */
 export const GLASS = /* glsl */ `  if ( stuff == GLASS || stuff == STAINED ) {
     vec4 w = grit( P, 1.3 ), w2 = grit( P * vec3( 1.0, 0.3, 1.0 ), 6.0 );
-    vec3 out_ = normalize( - V + 0.012 * back( w.ba - 0.5 ) + 0.004 * back( w2.ba - 0.5 ) );
+    vec3 out_ = normalize( - V + 0.004 * back( w.ba - 0.5 ) + 0.0007 * back( w2.ba - 0.5 ) );
     vec3 day = ( uZenith * 0.45 + uHorizon * 0.55 ) * uDay;
     vec3 sky = mix( uHorizon, uZenith, clamp( 1.3 * out_.y, 0.0, 1.0 ) ) * uDay;
     float through = max( 0.0, dot( out_, uSun ) );
@@ -170,13 +170,17 @@ export const GLASS = /* glsl */ `  if ( stuff == GLASS || stuff == STAINED ) {
     vec3 t = max( ( lo - P ) / out_, ( hi - P ) / out_ ), h = P + out_ * clamp( min( t.x, min( t.y, t.z ) ), 0.0, 400.0 ), to = normalize( h - from );
     vec2 at = vec2( ( 0.5 + atan( to.x, max( 1e-3, side_o * to.z ) ) / 3.14159265 ) * 4096.0, ( 22.0 - degrees( asin( clamp( to.y, - 1.0, 1.0 ) ) ) ) / 60.0 * 1024.0 );
     at = clamp( at, vec2( 4.0 ), vec2( 4092.0, 1020.0 ) ) + vec2( side_o > 0.0 ? 0.0 : 4096.0, ${PAINT.outside}.0 );
-    vec4 seen = textureLod( uPaint, at / vec2( ${PAINT.w}.0, ${PAINT.h}.0 ), log2( max( 1.0, wide / away * 1304.0 ) ) );
+    at /= vec2( ${PAINT.w}.0, ${PAINT.h}.0 );
+    float level_ = log2( max( 1.0, wide / away * 1304.0 ) );
+    vec4 seen = textureLod( uPaint, at, level_ );
     // it was taken without sun; that comes on what faces it
-    vec3 city = seen.rgb * ( day * 0.55 + uSunLight * max( 0.0, dot( vec3( 0.0, 0.0, - side_o ), uSun ) ) * 0.32 );
-    // behind some of the dark panes there is light in the evening
+    vec3 city = seen.rgb * ( day * 0.55 + uSunLight * max( 0.0, dot( vec3( 0.0, 0.0, - side_o ), uSun ) ) * 0.12 );
+    // behind some of the panes, which are darker than the walls round them, there is light in the evening
     vec2 c = floor( vec2( ( h.x + h.z ) / 3.4, ( h.y - 1.0 ) / 4.6 ) );
-    city += uLamps * ( 1.0 - uDay ) * step( 0.62, hash( c ) ) * smoothstep( 0.16, 0.05, dot( seen.rgb, vec3( 0.3333 ) ) ) * step( 1.0, h.y ) * step( h.y, 22.0 ) * vec3( 0.9, 0.55, 0.25 );
-    sky = mix( sky, city, seen.a );
+    float pane = smoothstep( 0.62, 0.40, dot( seen.rgb, vec3( 0.3333 ) ) / max( 0.02, dot( textureLod( uPaint, at, 5.0 ).rgb, vec3( 0.3333 ) ) ) );
+    city += uLamps * ( 1.0 - uDay ) * ( 0.03 * seen.rgb * vec3( 1.0, 0.72, 0.42 ) + 0.28 * step( 0.6, hash( c ) ) * pane * step( 1.0, h.y ) * step( h.y, 19.0 ) * vec3( 0.9, 0.55, 0.25 ) );
+    // out of the round windows of the dome one sees but sky
+    sky = mix( sky, city, seen.a * step( P.y, 27.0 ) );
     // dust and rain on it
     vec3 glow = sky * ( 0.86 + 0.10 * w.r ) + day * 0.05 * ( 0.4 + w2.r );
     outColor = vec4( glow * paint + around( P, reflect( - V, even ), 0.1 ) * ( 0.04 + 0.5 * pow( 1.0 - max( 0.0, dot( even, V ) ), 5.0 ) ), 1.0 );

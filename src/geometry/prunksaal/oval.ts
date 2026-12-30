@@ -111,13 +111,13 @@ function bay(k: HallKit) {
     const E = Math.PI / 2, n = 20, top = y0 ? 99 : GALLERY.soffit;
     // face of the marble frame, upright part and arch, following the wall
     const f = (r: number, g: number, o: number): V3 => { const [x, v] = g <= 0 ? [r, y + g * (y - y0)] : ring(r, g * E, y, rise + (r - h) * (y0 ? 1 : 0.8)); return [x, Math.min(top, v), wallZ(Math.min(8, x)) - o]; };
-    const R = [[h, -0.3], [h, 0.05], [h + 0.1, 0.05], [h + 0.12, 0.025], [h + 0.42, 0.025], [h + 0.45, 0.07], [h + out, 0.07], [h + out, -0.02]];
+    const R = [[h, -0.06], [h, 0.05], [h + 0.1, 0.05], [h + 0.12, 0.025], [h + 0.42, 0.025], [h + 0.45, 0.07], [h + out, 0.07], [h + out, -0.02]];
     k.smooth(() => { for (let i = -6; i < n; i++) for (let j = 0; j + 1 < R.length; j++) { const [a, b] = [i < 0 ? i / 6 : i / n, i + 1 <= 0 ? (i + 1) / 6 : (i + 1) / n], [p, q] = [R[j], R[j + 1]]; k.quad(j === 3 ? BROWN : DEEP, f(p[0], a, p[1]), f(p[0], b, p[1]), f(q[0], b, q[1]), f(q[0], a, q[1])); } }, 20);
     // reveal: to a second, narrower arch, then to the window
     const z1 = 15.75, r1 = y0 ? 1.52 : 1.6, t: Tint = 'plaster:#c9cbbf';
     const g = (r: number, u: number, ri: number, zz: number): V3 => { const [x, v] = u <= 0 ? [r, y + u * (y - y0)] : ring(r, u * E, y, ri); return [x, v, zz]; };
     const strip = (a: (u: number) => V3, b: (u: number) => V3, tt: Tint) => k.net(tt, 30, 5, (i, j) => { const u = i < 8 ? i / 8 - 1 : (i - 8) / 22, [p, q] = [a(u), b(u)], f = j / 5; return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, p[2] + (q[2] - p[2]) * f]; }, true);
-    strip((u) => { const p = g(h, u, rise, 0); return [p[0], p[1], wallZ(p[0]) - 0.01]; }, (u) => g(h, u, rise, z1), t);
+    strip((u) => { const p = g(h, u, rise, 0); return [p[0], p[1], wallZ(p[0]) + 0.05]; }, (u) => g(h, u, rise, z1), t);
     strip((u) => g(h, u, rise, z1), (u) => g(r1, u, rise * 0.86, z1), 'marble:#b7b2a6');
     strip((u) => g(r1, u, rise * 0.86, z1), (u) => g(r1 - 0.08, u, rise * 0.84, Z), t);
   }

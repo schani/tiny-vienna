@@ -198,7 +198,7 @@ ${list.map((s, i) => `  ${i ? '} else ' : ''}if ( ${s.is} ) ${i < list.length - 
 export const BOOK_ = of('stuff == BOOK', /* glsl */ `    float kind = floor( base_.r * 255.0 + 0.5 );
     vec2 on = vec2( nor_.zw & 0xfffeu ) / 65534.0, px = vec2( 64.0, 512.0 );
     float lod = clamp( log2( max( wide * 1750.0, 1e-3 ) ), 0.0, 6.0 ), edge = 0.5 * exp2( lod );
-    #define SPINE( v_ ) textureLod( uPaint, ( vec2( mod( kind, 128.0 ), floor( kind / 128.0 ) + 8.0 ) + clamp( vec2( on.x, 1.0 - ( v_ ) ), min( edge / px, 0.5 ), 1.0 - min( edge / px, 0.5 ) ) ) / vec2( 128.0, 10.0 ), lod )
+    #define SPINE( v_ ) textureLod( uPaint, ( vec2( mod( kind, 128.0 ), floor( kind / 128.0 ) + 8.0 ) + clamp( vec2( on.x, 1.0 - ( v_ ) ), min( edge / px, 0.5 ), 1.0 - min( edge / px, 0.5 ) ) ) / vec2( 128.0, 12.0 ), lod )
     vec4 back_ = SPINE( on.y );
     // raised bands and tooling: what is lighter stands out
     float over = max( 1.0, exp2( lod ) ) / 512.0, rise = dot( SPINE( on.y + over ).rgb - SPINE( on.y - over ).rgb, vec3( 0.4, 0.5, 0.1 ) );
