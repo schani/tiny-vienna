@@ -109,16 +109,18 @@ function closeSlots(ring: Pt2[], outline: OutlineEdge[] | undefined): void {
   });
 }
 
-/** Eaves that run straight on over a portal although the outline steps out there: roof surfaces up to 0.6 m outside the line from one point to the other end on it. */
-const STRAIGHT_EAVES: Record<string, [Pt2, Pt2]> = {
+/** Eaves that run straight on over a portal although the outline steps out there: roof surfaces up to 0.6 m (or the number given) outside the line from one point to the other end on it. */
+const STRAIGHT_EAVES: Record<string, [Pt2, Pt2, number?]> = {
   // Palais Collalto towards Schulhof (pmx:bffafcb6-0b8a-4b39-8d03-33a8309b5f6a)
   'context-588': [[-96.3, -558.34], [-65.09, -554.12]],
+  // Palais Pergen, Wollzeile 7: only the portal steps out (commons: Wollzeile7.JPG)
+  'w109127531': [[341.99, -335.6], [357.71, -324.33], 0.9],
 };
-function straighten([a, b]: [Pt2, Pt2], rings: Pt2[][]): void {
+function straighten([a, b, most = 0.6]: [Pt2, Pt2, number?], rings: Pt2[][]): void {
   const long = Math.hypot(b[0] - a[0], b[1] - a[1]), [ux, uz] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
   for (const ring of rings) ring.forEach(([x, z], i) => {
     const t = (x - a[0]) * ux + (z - a[1]) * uz, out = (z - a[1]) * ux - (x - a[0]) * uz;
-    if (t > 0 && t < long && out > 0 && out < 0.6) ring[i] = [x + uz * out, z - ux * out];
+    if (t > 0 && t < long && out > 0 && out < most) ring[i] = [x + uz * out, z - ux * out];
   });
 }
 
