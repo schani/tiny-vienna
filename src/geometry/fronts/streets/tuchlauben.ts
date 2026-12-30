@@ -6,9 +6,10 @@ import { banded, mullions } from './lugeckPieces';
 import { keys, moved, shoulders } from './amHofPieces';
 import { archTriple, behind, type Drum, drumTower, type DrumLook, lionDrops, maiden, panelShop, ringAprons, ringGable, scrollBows, slateBox, twinBalcony } from './tuchlaubenPieces';
 import { archBars, bandGate, beadArch, bellGable, type Bow, bowPairs, bowRail, bowRing, crestLedge, drops, eggBand, fields, flowerUrns, frameEars, garlandArch, hermStrips, madonnaOval, marbleBand, metalLoft, plainDormers, plainHoods, rayBoard, rayFloor, roundBay, shellFoot, shieldPiers, shoulderSprigs, softBay, softRing, swungParapet, tailBrackets, vineHood } from './tuchlaubenMiddle';
+import { front as N8, pieces as pieces8 } from './schoenbrunnerhaus';
 
 /** Tuchlauben, from the Graben to Hoher Markt */
-export const pieces: Pieces = {};
+export const pieces: Pieces = { ...pieces8 };
 const NONE: FrontRow = { y: [-1, -0.9], at: [] }, WHITE = 'sash#dcdcd8';
 const line = (i: number, long: number, xs: number[]) => {
   const at = xs.map((x) => x / long), on = (x: number): number => spot(at, x / long);
@@ -169,4 +170,4 @@ pieces.tuGround23 = ground(7.16, 4.5, [{ x: 1.1, w: 1.7, lo: 0.1, hi: 3.1, is: '
 pieces.tuFields23 = all(plainHoods(X23.flatMap((x): V3[] => [[x, 1.75, 7.5], [x, 1.75, 14.62]]), Y23, 'metal#6f6a60'), fields([2.14, 4.49].flatMap((x) => ([[4.85, 7.75], [8.4, 11.1], [11.75, 14.9], [15.2, 17.6]] as Array<[number, number]>).map(([a, b]): [number, number, number, number] => [x, 0.62, a, b])), F23, Y23), fields(X23.map((x): [number, number, number, number] => [x, 0.95, 7.95, 8.55]), F23, Y23), fields(X23.flatMap((x): Array<[number, number, number, number]> => [[x, 0.95, 11.65, 12.15], [x, 0.95, 15.02, 15.48]]), F23, Y23, 0.1), fields([[0.85, 1.1, 18.75, 20.1], [3.5, 1.0, 18.75, 20.1], [6.25, 1.2, 18.75, 20.1]], F23, Y23), banded([[0, 0.18], [6.78, 7.16]], [[4.65, 11.25], [11.55, 17.7]], 0.55, Y23, 0.04));
 pieces.tuGable23 = bellGable([[0, 20.56], [0.35, 20.72], [0.75, 21.12], [1.2, 21.62], [1.6, 22.2], [1.95, 22.85], [2.3, 23.35], [2.75, 23.68], [3.2, 23.82], [3.6, 23.85], [4.0, 23.82], [4.45, 23.68], [4.9, 23.35], [5.25, 22.85], [5.6, 22.2], [5.96, 21.62], [6.41, 21.12], [6.81, 20.72], [7.16, 20.56]], 20.4, F23, Y23, 'metal#6d5a50', WHITE, [3.6, 0.62, 21.55, 22.4]);
 
-export const fronts: FrontPlan[] = [N1, N18, N19, N21, N23];
+export const fronts: FrontPlan[] = [N1, N8, N18, N19, N21, N23];
