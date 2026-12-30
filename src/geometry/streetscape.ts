@@ -1510,7 +1510,7 @@ function furledCloth(k: Kit): Kit {
 }
 
 /** cafés whose house front has an awning over the tables (geometry/fronts): their umbrellas would stick through the cloth */
-const UNDER_AWNING = new Set(['Chamäleon', 'All Reis']);
+const UNDER_AWNING = new Set(['Chamäleon', 'All Reis', 'Trattoria Salieri', 'Da Gennaro', 'Eissalon Tuchlauben']);
 
 function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (x: number, z: number) => boolean): Xf[] {
   const tables: Xf[] = [];
