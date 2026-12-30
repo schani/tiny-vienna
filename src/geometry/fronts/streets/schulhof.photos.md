@@ -10,3 +10,7 @@ Nothing of these pictures is in the app: they were looked at, and the fronts wer
 | [Wien 01 Kleeblattgasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Kleeblattgasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Schulhof a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Schulhof_a.jpg) | Gugerell | CC0 |
 | [Schulhof6.jpg](https://commons.wikimedia.org/wiki/File:Schulhof6.jpg) | Clemens | CC BY-SA 3.0 at |
+
+## Inferred, not seen
+
+- Schulhof 6: the axes to the Parisergasse.

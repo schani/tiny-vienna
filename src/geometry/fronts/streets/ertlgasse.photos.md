@@ -17,3 +17,9 @@ Nothing of these pictures is in the app: they were looked at, and the fronts wer
 | [Wien 01 Ertlgasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Ertlgasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Bauernmarkt a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Bauernmarkt_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Kramergasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Kramergasse_a.jpg) | Gugerell | CC0 |
+
+## Inferred, not seen
+
+- Bauernmarkt 14: the part that stands back, the left half of the ground floor in the Kramergasse, the ground floor in the Ertlgasse, the third axis in the south.
+- Bauernmarkt 16: the third opening, the middle of the ground floor in the Ertlgasse, the number of eight axes.
+- Bauernmarkt 18: the doors in the last two arches.

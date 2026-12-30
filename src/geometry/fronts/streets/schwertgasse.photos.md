@@ -28,3 +28,9 @@ Nothing of these pictures is in the app: they were looked at, and the fronts wer
 | [Wien Innere Stadt Schwertgasse 2 021.jpg](https://commons.wikimedia.org/wiki/File:Wien_Innere_Stadt_Schwertgasse_2_021.jpg) | GFreihalter | CC BY-SA 4.0 |
 | [Wien Innere Stadt Schwertgasse 4 020.jpg](https://commons.wikimedia.org/wiki/File:Wien_Innere_Stadt_Schwertgasse_4_020.jpg) | GFreihalter | CC BY-SA 4.0 |
 | [Wien Innere Stadt Schwertgasse 4 024.jpg](https://commons.wikimedia.org/wiki/File:Wien_Innere_Stadt_Schwertgasse_4_024.jpg) | GFreihalter | CC BY-SA 4.0 |
+
+## Inferred, not seen
+
+- Schwertgasse 3: the ten axes left of the portal are counted in a slanting view; what the tall openings are; the red gable follows the survey of the roofs.
+- Schwertgasse 4: heights of the second to fourth upper storey, kinds of the shops.
+- Schwertgasse 2: the windows of the bay at the far left, the boards ATELIER and WINEBAR; names of the shops are from an older photograph.
