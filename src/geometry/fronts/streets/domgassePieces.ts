@@ -62,9 +62,9 @@ export const G1 = house({
   key: 'dg1', house: 'context-270', photos: ['commons:Gruenangergasse1.jpg', 'commons:Grünangergasse 1 Wien 2009 PD IMG 7247.JPG', 'commons:Wien 01 Grünangergasse a.jpg', 'commons:Wien 01 Kumpfgasse b.jpg'],
   top: 21.7, foot: 5.0, wall: SNOW1, trim: SNOW2, base: '#cbc9c1', sashes: WHITE, ground: { foot: [0.6, 0.05, '#a9a69d'] },
   sides: [
-    { edges: [7], L: 69.0, x: X1k, holes: barred(X1k.filter((_, i) => i % 5 !== 2)).concat(same<Hole>(X1k.filter((_, i) => i % 5 === 2), { w: 1.6, lo: -1, hi: 2.9, as: 'door', m: 'sash#4c5350', ring: 0.12 })), rows: { 1: { head: 'none' }, 2: { head: 'none' }, 3: { head: 'none' } } },
-    { edges: [8], L: 18.6, x: X1s, bays: shops(X1s, { w: 1.9, hi: 3.3, lo: 0.6, kind: 'fashion', n: 1, m: 'metal#4c4a46' }) },
-    { edges: [0], L: 39.5, x: X1a, holes: barred(X1a.filter((_, i) => i > 4)), bays: shops(X1a.slice(0, 5), { w: 1.6, hi: 2.9, lo: 0.6, kind: 'art', n: 1, m: 'metal#3b3d3d' }), draw: (q, L) => { q.box('#8fa89c', L - 3.0, L - 1.6, 3.7, 4.4, 0.02, 0.06); letters(q, '#33403b', 'Neuberger Hof', L - 2.3, 4.05, 0.2, 0.062, 1.2, 0.003); } },
+    { edges: [7], names: [[29.7, 'Weibels Wirtshaus', 'restaurant']], L: 69.0, x: X1k, holes: barred(X1k.filter((_, i) => i % 5 !== 2)).concat(same<Hole>(X1k.filter((_, i) => i % 5 === 2), { w: 1.6, lo: -1, hi: 2.9, as: 'door', m: 'sash#4c5350', ring: 0.12 })), rows: { 1: { head: 'none' }, 2: { head: 'none' }, 3: { head: 'none' } } },
+    { edges: [8], names: [[4.1, 'First American Bar', 'bar']], L: 18.6, x: X1s, bays: shops(X1s, { w: 1.9, hi: 3.3, lo: 0.6, kind: 'fashion', n: 1, m: 'metal#4c4a46' }) },
+    { edges: [0], names: [[4.3, 'Re.', 'fashion']], L: 39.5, x: X1a, holes: barred(X1a.filter((_, i) => i > 4)), bays: shops(X1a.slice(0, 5), { w: 1.6, hi: 2.9, lo: 0.6, kind: 'art', n: 1, m: 'metal#3b3d3d' }), draw: (q, L) => { q.box('#8fa89c', L - 3.0, L - 1.6, 3.7, 4.4, 0.02, 0.06); letters(q, '#33403b', 'Neuberger Hof', L - 2.3, 4.05, 0.2, 0.062, 1.2, 0.003); } },
     { edges: [1], L: 0.41, x: [] },
     {
       edges: [2], L: 4.7, x: [2.35], holes: [{ x: 2.35, w: 2.3, lo: -1, hi: 3.55, arch: true, as: 'door', m: 'sash#22322c', light: 'glass', ring: 0 }],
@@ -116,7 +116,7 @@ export const G8 = house({
   key: 'dg8', house: 'r1570349', photos: ['commons:Kipflhaus.JPG', 'commons:Gruenangergasse8.jpg'],
   top: 15.6, foot: 4.2, wall: BUN, trim: BUN2, base: '#cbc6ba', sashes: WHITE, ground: { course: 0.55, len: 60, deep: 0.03, from: 0.6, to: 3.9, foot: [0.55, 0.06, '#a8a193'] },
   sides: [{
-    edges: [7, 6, 5, 4, 3, 2], L: 19.9, x: X8, holes: [{ x: 7.8, w: 2.2, lo: -1, hi: 3.3, arch: true, as: 'door', m: 'sash#5a2f22', light: 'wood', ring: 0.26, out: 0.1 }, ...barred([1.55, 4.15, 11.6, 14.3, 17.2], { m: 'sash#4c3a30', w: 1.2, hi: 2.8 })],
+    edges: [7, 6, 5, 4, 3, 2], names: [[10.4, 'AISAWAN', 'beauty']], L: 19.9, x: X8, holes: [{ x: 7.8, w: 2.2, lo: -1, hi: 3.3, arch: true, as: 'door', m: 'sash#5a2f22', light: 'wood', ring: 0.26, out: 0.1 }, ...barred([1.55, 4.15, 11.6, 14.3, 17.2], { m: 'sash#4c3a30', w: 1.2, hi: 2.8 })],
     draw: (q) => { const c = 7.8; for (const s of [-1, 1]) bracket(q, BUN2, c + s * 1.7, 3.4, 4.35, 0, 0.45, 0.3); const o = Array.from({ length: 11 }, (_, i): Pt2 => { const t = -1 + i / 5; return [c + t * 2.2, 4.45 + Math.cos(t * Math.PI) * 0.1]; }); rope(q, BUN2, o, 0.36, 0.15); for (const y of [5.6, 7.1]) { q.ball(BUN2, [c, y, 0.04], [0.32, 0.36, 0.08], 9); q.detail(0.1, () => { for (const s of [-1, 1]) { q.arc(BUN2, c + s * 0.3, y + 0.24, 0.05, 0.14, 0, 0.09, 0, Math.PI * 1.7, 9); q.ball(BUN2, [c + s * 0.32, y - 0.18, 0.05], [0.14, 0.1, 0.05], 6); } q.arc(BUN2, c, y - 0.02, 0.09, 0.18, 0.1, 0.15, Math.PI * 1.1, Math.PI * 1.9, 8); }); } for (const x of X8) field(q, BUN2, x, 1.1, 8.62, 9.0); for (const x of X8) { q.arc(BUN2, x, 12.05, 0.0, 0.02, 0, 0.02, 0, Math.PI, 4); field(q, '#c5bba3', x, 1.0, 11.9, 12.2); } },
   }],
   rows: [
@@ -133,7 +133,7 @@ export const G10 = house({
   top: 18.35, foot: 4.5, wall: CHALK10, trim: SAND10, sashes: WHITE, ground: { foot: [0.6, 0.05, '#aca796'] },
   sides: [
     { edges: [10], L: 17.6, x: X10a, bays: shops([9.4, 12.6, 15.6], { w: 1.9, hi: 2.7, lo: 0.8, kind: 'restaurant', n: 2, m: WOOD10 }), holes: barred([1.8, 4.8]) },
-    { edges: [9], L: 28.7, x: X10b, bays: shops([2.2, 5.2, 8.2], { w: 2.1, hi: 2.75, lo: 0.8, kind: 'restaurant', n: 2, m: WOOD10 }), holes: [{ x: 14.4, w: 1.9, lo: -1, hi: 3.2, arch: true, as: 'door', m: 'sash#2f2b27', light: 'glass', ring: 0.24 }, ...barred([11.3, 17.6, 20.8, 23.9, 27.0])], draw: (q) => { q.box(SAND10, 12.7, 16.1, 3.75, 4.3, 0, 0.09); for (const s of [-1, 1]) bracket(q, SAND10, 14.4 + s * 1.45, 3.1, 3.8, 0, 0.24, 0.22); hanging(q, 9.8, 5.2, 0.95, 1.9, '#a5333a', '#ece6dc', ['', '', 'TIFLIS']); letters(q, 'metal#8a5a34', 'RESTAURANT', 5.2, 3.5, 0.36, 0.05, 3.2, 0.05, false); } },
+    { edges: [9], names: [[20.3, 'Ma Creperie', 'restaurant']], L: 28.7, x: X10b, bays: shops([2.2, 5.2, 8.2], { w: 2.1, hi: 2.75, lo: 0.8, kind: 'restaurant', n: 2, m: WOOD10 }), holes: [{ x: 14.4, w: 1.9, lo: -1, hi: 3.2, arch: true, as: 'door', m: 'sash#2f2b27', light: 'glass', ring: 0.24 }, ...barred([11.3, 17.6, 20.8, 23.9, 27.0])], draw: (q) => { q.box(SAND10, 12.7, 16.1, 3.75, 4.3, 0, 0.09); for (const s of [-1, 1]) bracket(q, SAND10, 14.4 + s * 1.45, 3.1, 3.8, 0, 0.24, 0.22); hanging(q, 9.8, 5.2, 0.95, 1.9, '#a5333a', '#ece6dc', ['', '', 'TIFLIS']); letters(q, 'metal#8a5a34', 'RESTAURANT', 5.2, 3.5, 0.36, 0.05, 3.2, 0.05, false); } },
   ],
   rows: [
     { y: [4.5, 9.0], w: 1.25, lo: 5.5, hi: 7.7, frame: 0.24, sill: true, head: 'key', frieze: 0.24, out: 0.2, sash: [2, 3] }, { y: [9.0, 12.5], w: 1.22, lo: 9.6, hi: 11.3, frame: 0.2, sill: true, head: 'slab', frieze: 0.18, out: 0.2, sash: [2, 3] }, { y: [12.5, 15.5], w: 1.2, lo: 13.0, hi: 14.55, frame: 0.18, sill: true, head: 'slab', frieze: 0.1, out: 0.16, sash: [2, 3] }, { y: [15.5, 18.35], w: 1.12, lo: 15.85, hi: 16.95, frame: 0.14, sill: false, sash: [2, 2] },
@@ -158,7 +158,7 @@ export const D1 = house({
     {
       edges: [1], L: 7.9, x: [], bays: [{ x: 1.7, w: 1.7, hi: 3.3, lo: 0.7, kind: 'restaurant', n: 2, m: 'sash#7a5637' }, { x: 4.4, w: 1.7, hi: 3.4, kind: 'restaurant', n: 2, doors: [0], m: 'sash#7a5637' }], rows: { 1: { at: X1u.map((x) => x / 7.9), w: 1.35, sash: [2, 3] } },
       draw: (q, L) => {
-        const c = 3.9, O: Mat = '#a8966f'; arched1(q, X1u, [1.35, 1.35], L); lamps1(q, [3.0, 6.0]); letters(q, '#2c2a28', 'GASTWIRTSCHAFT', 4.4, 3.95, 0.34, 0.03, 3.4, 0.02);
+        const c = 3.9, O: Mat = '#a8966f'; arched1(q, X1u, [1.35, 1.35], L); lamps1(q, [3.0, 6.0]); letters(q, '#2c2a28', 'SCHNITZEL ONE', 4.4, 3.95, 0.34, 0.03, 3.4, 0.02);
         // glazed bay over four storeys between thin timbered posts
         q.on([c - 1.75, 0], [c - 1.75, 0.95], (p, l) => high(p, O, 0, l, 8.35, 21.4, [9.0, 12.5, 16.0, 19.0].map((y) => ({ x: l / 2, w: 0.55, lo: y, hi: y + 1.95 })), 0.12)); q.on([c + 1.75, 0.95], [c + 1.75, 0], (p, l) => high(p, O, 0, l, 8.35, 21.4, [9.0, 12.5, 16.0, 19.0].map((y) => ({ x: l / 2, w: 0.55, lo: y, hi: y + 1.95 })), 0.12));
         q.on([c - 1.75, 0.95], [c + 1.75, 0.95], (p, l) => { const wins = [9.0, 12.5, 16.0, 19.0].map((y) => ({ x: l / 2, w: 2.9, lo: y, hi: y + 1.95 })); high(p, O, 0, l, 8.35, 21.4, wins, 0.14); for (const w of wins) { p.pane(w, -0.12, WHITE, 5, 2, 0.07); p.box(O, 0, l, w.lo - 0.22, w.lo - 0.06, 0, 0.1); p.box(O, 0, l, w.hi + 0.1, w.hi + 0.26, 0, 0.12); field(p, FAWN, l / 2, 2.6, w.lo - 0.62, w.lo - 0.3); } for (const x of [0.12, l - 0.12]) p.column(O, x, 0.06, 8.4, 21.3, 0.09, 7); });
@@ -294,7 +294,7 @@ export const S24 = house({
   key: 'dgs24', house: 'context-341', photos: ['commons:Haus-Riemergasse 4-01.jpg'],
   top: 28.6, foot: 4.6, wall: '#cac7be', trim: '#d1cec6', rough: '#cac7be', sashes: WHITE, ground: { course: 0.5, len: 60, deep: 0.05, from: 0.7, to: 4.3, foot: [0.65, 0.07, '#a5a198'] },
   sides: [
-    { edges: [13], L: 27.3, x: X24r, bays: shops(X24r.filter((_, i) => i !== 4 && i < 7), { w: 1.7, hi: 3.3, lo: 0.6, kind: 'art', n: 1, m: 'metal#4c4a46' }), holes: [{ x: X24r[4], w: 1.8, lo: -1, hi: 3.5, arch: true, as: 'door', m: 'sash#4a3628', light: 'glass', ring: 0.2 }, ...barred(X24r.slice(7))], draw: (q) => { const [a, b] = [X24r[3] - 1.1, X24r[5] + 1.1]; q.box('#d1cec6', a, b, 9.25, 9.55, 0, 0.95, true); rails(q, IRON, a, b, 9.55, 0.9, 0.9, 0.18, 0.045); } },
+    { edges: [13], names: [[5.9, 'Golser Bier & Wein Bar', 'bar'], [13.2, 'Danuta Niestroj', 'fashion']], L: 27.3, x: X24r, bays: shops(X24r.filter((_, i) => i !== 4 && i < 7), { w: 1.7, hi: 3.3, lo: 0.6, kind: 'art', n: 1, m: 'metal#4c4a46' }), holes: [{ x: X24r[4], w: 1.8, lo: -1, hi: 3.5, arch: true, as: 'door', m: 'sash#4a3628', light: 'glass', ring: 0.2 }, ...barred(X24r.slice(7))], draw: (q) => { const [a, b] = [X24r[3] - 1.1, X24r[5] + 1.1]; q.box('#d1cec6', a, b, 9.25, 9.55, 0, 0.95, true); rails(q, IRON, a, b, 9.55, 0.9, 0.9, 0.18, 0.045); } },
     { edges: [14], L: 12.0, x: X24s, bays: shops(X24s, { w: 1.9, hi: 3.3, lo: 0.6, kind: 'fashion', n: 1, m: 'metal#4c4a46' }) },
   ],
   rows: [

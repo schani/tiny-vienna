@@ -1,3 +1,4 @@
+import { letters } from './herrengassePieces';
 import type { Pt2 } from '../../../types';
 import { bend, pilaster, statue } from '../../heroes/eastKit';
 import { frame, scrollwork, shell, swag } from '../../heroes/palaceKit';
@@ -799,7 +800,7 @@ export function blank8a(p: Part, L: number): void {
   p.box(con, 0, L, 6.75, 7.4, 0, 0.42, true); p.box(con, 0, L, 6.7, 7.2, -0.4, 0.02, true); p.box('metal#7d8080', 0, L, 25.95, 26.4, 0, 0.42, true); p.box('metal#9b9d9c', 0, L, 26.4, 26.46, -0.2, 0.46); slope(p, 0, L, 26.46, 0.4, 27.75, 0.24, GRAPH);
   // ground: glass of the restaurant between piers of slabs
   for (const [a, b] of [[0, 0.6], [4.7, 5.5], [9.5, L]]) { p.box(stone, a, b, -0.5, 6.8, -0.4, 0.1); p.detail(0.05, () => { for (let y = 0.7; y < 6.7; y += 0.78) p.box('#8f8d87', a - 0.005, b + 0.005, y, y + 0.025, 0.08, 0.104); }); p.box('#8f8c85', a - 0.01, b + 0.01, -0.5, 0.3, -0.3, 0.12); }
-  for (const [l, r] of [[0.6, 4.7], [5.5, 9.5]]) { glazed(p, { kind: 'restaurant', from: 0.4, width: 9.4, seed: 0.35 }, l, r, 0.05, 3.1, -0.3, dark, 4, [], 0.05); p.box('metal#3a2622', l, r, 3.1, 4.0, -0.3, -0.02); p.flat('glass#2b343a', l, r, 4.0, 6.8, -0.3); for (let k = 0; k <= 4; k++) p.box(dark, l + (k * (r - l)) / 4 - 0.04, l + (k * (r - l)) / 4 + 0.04, 4.0, 6.8, -0.32, -0.22); p.box(dark, l, r, 5.9, 5.98, -0.32, -0.22); }
+  for (const [l, r] of [[0.6, 4.7], [5.5, 9.5]]) { glazed(p, { kind: 'sweets', from: 0.4, width: 9.4, seed: 0.35 }, l, r, 0.05, 3.1, -0.3, dark, 4, [], 0.05); p.box('metal#3a2622', l, r, 3.1, 4.0, -0.3, -0.02); letters(p, '#dccfae', 'LA CURE GOURMANDE', (l + r) / 2, 3.55, 0.36, -0.018, 3.5, 0.02); p.flat('glass#2b343a', l, r, 4.0, 6.8, -0.3); for (let k = 0; k <= 4; k++) p.box(dark, l + (k * (r - l)) / 4 - 0.04, l + (k * (r - l)) / 4 + 0.04, 4.0, 6.8, -0.32, -0.22); p.box(dark, l, r, 5.9, 5.98, -0.32, -0.22); }
 }
 /** the same house, last stretch: bands of bronze windows with toothed sheets between them, slim piers of slabs under them; `narrow`: the return beside the blank wall */
 export function bands8a(p: Part, L: number, axes: number[], narrow: boolean): void {

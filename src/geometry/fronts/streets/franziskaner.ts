@@ -9,7 +9,7 @@ import { gather, house } from './viertelKit';
 
 /** Franziskanerplatz 5 and Ballgasse 5: grey sand, gables over the windows, a balcony of stone */
 const F5 = house({
-  key: 'fr5', house: 'r1570359', photos: ['commons:Wien 01 Franziskanerplatz a.jpg', 'commons:Franziskanerplatz Wien 2022-08-08 02.jpg', 'commons:Franziskanerplatz 5.jpg', 'commons:Ballgasse 18.JPG', 'commons:Wien 01 Ballgasse a.jpg'],
+  key: 'fr5', shopNames: { 1: [[6.6, 'Mama\'s Ramen', 'restaurant']], 2: [[4.3, 'Pepper and Ginny', 'food']] }, house: 'r1570359', photos: ['commons:Wien 01 Franziskanerplatz a.jpg', 'commons:Franziskanerplatz Wien 2022-08-08 02.jpg', 'commons:Franziskanerplatz 5.jpg', 'commons:Ballgasse 18.JPG', 'commons:Wien 01 Ballgasse a.jpg'],
   top: 20.35, drop: [0.9, 5.0], foot: 5.1, wall: f5.SAND5, trim: f5.TRIM5, sashes: 'sash#dedcd6',
   sides: [F5sides.square, ...F5sides.lane],
   rows: [

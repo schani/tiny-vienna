@@ -20,7 +20,7 @@ export const W5 = house({
   key: 'fr05', house: 'w108573902', photos: ['commons:Weihburggasse5.JPG', 'commons:Weihburggasse5renoviert.JPG'],
   top: 17.75, foot: 4.55, wall: WHITE5, trim: '#d8d6d0', sashes: 'sash#e2e1dc',
   sides: [{
-    edges: [11], L: 14.05, x: X5, holes: [{ x: 1.75, w: 1.9, lo: -1, hi: 3.2, as: 'door', m: 'sash#4a3529', light: 'glass', ring: 0.18 }], bays: [{ x: 5.7, w: 3.6, hi: 2.95, lo: 0.6, kind: 'restaurant', n: 3, m: 'sash#5d5a50' }, { x: 10.9, w: 5.0, hi: 2.95, lo: 0.6, kind: 'restaurant', n: 4, doors: [1], m: 'sash#5d5a50' }],
+    edges: [11], names: [[8.3, 'Rinderwahn', 'restaurant']], L: 14.05, x: X5, holes: [{ x: 1.75, w: 1.9, lo: -1, hi: 3.2, as: 'door', m: 'sash#4a3529', light: 'glass', ring: 0.18 }], bays: [{ x: 5.7, w: 3.6, hi: 2.95, lo: 0.6, kind: 'restaurant', n: 3, m: 'sash#5d5a50' }, { x: 10.9, w: 5.0, hi: 2.95, lo: 0.6, kind: 'restaurant', n: 4, doors: [1], m: 'sash#5d5a50' }],
     draw: (q, L) => {
       // wall paper with tendrils and roses
       const a = 3.6, b = L - 0.25; q.flat('#a7a79f', a, b, 3.05, 4.4, 0.015); q.detail(0.1, () => { const n = Math.round((b - a) / 0.62); for (let i = 0; i < n; i++) { const x = a + 0.3 + i * ((b - a - 0.3) / n), s = i % 2 ? 1 : -1; const p = Array.from({ length: 7 }, (_, k): Pt2 => { const t = (k * Math.PI) / 4; return [x + Math.cos(t) * (0.24 - k * 0.026), 4.12 + s * Math.sin(t) * (0.19 - k * 0.02)]; }); for (let k = 0; k < 6; k++) q.limb('#a48a58', [...p[k], 0.02], [...p[k + 1], 0.02], 0.022, 0.018, 3); for (let k = 0; k < 3; k++) q.ball(k ? '#6f7a62' : '#a26a62', [x + ((i * 7 + k * 5) % 9) * 0.05, 3.2 + ((i * 5 + k * 3) % 8) * 0.075, 0.02], [0.05, 0.05, 0.01], 5); } });

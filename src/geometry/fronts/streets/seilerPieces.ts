@@ -37,7 +37,7 @@ const side16 = (edge: number, L: number, x: number[], ors: number[], kinds: Arra
 });
 const corner16 = (edge: number, L: number, text?: string) => ({ edges: [edge], L, x: [L / 2], bays: [{ x: L / 2, w: Math.min(2.0, L - 0.5), hi: 4.3, lo: 0.5, arch: true, kind: 'art' as const, n: 1, m: 'metal#3a3632' as Mat }], draw: (q: Part): void => { heads16(q, L / 2, 8.55); rail(q, -0.1, L + 0.1, 5.75, 1.0, CREAM16B); if (text) letters(q, '#7d725e', text, L / 2, 19.35, 0.42, 0.05, L * 0.95, 0.05); slope(q, 0, L, 24.75, 0.42, 28.45, 0.06, '#6b6058'); for (const x of [0.05, L - 0.05]) q.column(CREAM16B, x, 0.2, 10.9, 19.0, 0.2, 10); } });
 export const S16 = house({
-  key: 'se16', house: 'w149297033', photos: ['commons:Seilerstätte 16.jpg', 'commons:Seilerstätte 16, Vienna.jpg', 'commons:Seilerstätte 16 Residenz-Haus.jpg'],
+  key: 'se16', shopNames: { 2: [[1.3, 'TIAN', 'restaurant']], 4: [[5.6, 'Galerie Krinzinger', 'art'], [15.7, 'Christian Seibold', 'fashion'], [25.4, 'Ronacher', 'cafe']] }, house: 'w149297033', photos: ['commons:Seilerstätte 16.jpg', 'commons:Seilerstätte 16, Vienna.jpg', 'commons:Seilerstätte 16 Residenz-Haus.jpg'],
   top: 24.8, foot: 5.3, wall: CREAM16, trim: CREAM16B, sashes: WHITE, ground: { course: 0.55, len: 60, deep: 0.05, from: 0.9, to: 5.0, foot: [0.85, 0.08, '#a8a193'] },
   sides: [side16(33, 21.6, even(1.8, 19.8, 6), [1, 4], ['art', 'art', 'cafe']), corner16(32, 3.55), corner16(31, 2.8, 'RESIDENZ-HOF'), corner16(30, 2.3), side16(29, 29.2, even(1.8, 27.4, 8), [1, 6], ['bar', 'bar', 'restaurant', 'gift'])],
   rows: rows16.map((r, i) => (i === 3 ? { ...r, y: [19.6, 24.8] as Both } : r)),
@@ -49,11 +49,11 @@ export const S16 = house({
 const PALE18: Mat = '#cdc5aa', DARK18: Mat = '#4a403d', X18 = [2.2, 5.8, 10.2, 14.6, 18.2], X18b = even(2.0, 17.2, 5);
 const r18 = (y: Both, lo: number, hi: number, w = 1.75): FrontRow => ({ y, w, lo, hi, frame: 0.05, sash: [3, 2] });
 export const S18 = house({
-  key: 'se18', house: 'w186463784', photos: ['commons:Seilerstätte 20-18.jpg'],
+  key: 'se18', shopNames: { 1: [[1.1, 'BABOR', 'beauty']] }, house: 'w186463784', photos: ['commons:Seilerstätte 20-18.jpg'],
   top: 26.5, foot: 4.75, wall: PALE18, trim: '#d2cbb3', base: DARK18, sashes: WHITE,
   sides: [
     {
-      edges: [5], L: 20.4, x: X18, holes: [{ x: X18[2], w: 1.9, lo: -1, hi: 3.0, as: 'door', m: 'sash#2f2622', light: 'glass', ring: 0.12 }], bays: [{ x: 4.0, w: 5.6, hi: 3.7, lo: 0.6, kind: 'antiques', n: 5, doors: [2], m: 'sash#2f2622' }, { x: 15.3, w: 5.0, hi: 3.7, lo: 0.6, kind: 'beauty', n: 3, doors: [2], m: 'metal#bdbab0' }], rows: { 2: { bays: { 2: null } }, 3: { bays: { 2: null } }, 4: { bays: { 2: null } }, 5: { bays: { 2: null } } },
+      edges: [5], names: [[2.1, 'Auf Der Seil', 'home'], [8.2, 'Harris Tweed', 'men']], L: 20.4, x: X18, holes: [{ x: X18[2], w: 1.9, lo: -1, hi: 3.0, as: 'door', m: 'sash#2f2622', light: 'glass', ring: 0.12 }], bays: [{ x: 4.0, w: 5.6, hi: 3.7, lo: 0.6, kind: 'antiques', n: 5, doors: [2], m: 'sash#2f2622' }, { x: 15.3, w: 5.0, hi: 3.7, lo: 0.6, kind: 'beauty', n: 3, doors: [2], m: 'metal#bdbab0' }], rows: { 2: { bays: { 2: null } }, 3: { bays: { 2: null } }, 4: { bays: { 2: null } }, 5: { bays: { 2: null } } },
       draw: (q, L) => {
         const c = X18[2], f: Pt2[] = [[c - 1.55, 0], [c - 0.85, 0.8], [c + 0.85, 0.8], [c + 1.55, 0]]; for (let i = 0; i < 3; i++) q.on(f[i], f[i + 1], (p, l) => { p.flat(PALE18, 0, l, 8.3, 20.9, 0); for (const lo of [9.0, 12.2, 15.4, 18.6]) { const w = i === 1 ? 1.25 : 0.5; p.pane({ x: l / 2, w, lo, hi: lo + 1.95 }, 0.02, WHITE, i === 1 ? 2 : 1, 2, 0.06); } }); q.run(f, [[-0.8, 7.3], [-0.45, 7.5], [-0.05, 8.1], [0.06, 8.3], [0, 8.4]], PALE18); q.run(f, [[0, 20.7], [0.12, 20.8], [0.12, 21.0], [-0.8, 21.05]], PALE18); rails(q, IRON, c - 0.85, c + 0.85, 21.05, 0.8, 0.75, 0.16, 0.04);
         ledge(q, PALE18, c - 1.75, c + 1.75, 0, [[0, 7.45], [0.35, 7.6], [0.45, 7.85], [0, 7.95]]); for (const s of [-1, 1]) bracket(q, PALE18, c + s * 1.35, 6.9, 7.6, 0, 0.35, 0.35); q.quad('sky#7e8c8e', [c - 1.7, 3.5, 1.5], [c + 1.7, 3.5, 1.5], [c + 1.7, 4.2, 0.05], [c - 1.7, 4.2, 0.05]); for (const s of [-1, 1]) q.limb(IRON, [c + s * 1.6, 2.7, 0.02], [c + s * 1.6, 3.5, 1.4], 0.03, 0.03, 5);
@@ -84,7 +84,7 @@ export const S15 = house({
       }, rows: { 2: { bays: { 5: null } }, 3: { bays: { 5: null } } },
     },
     {
-      edges: [0, 1], L: 29.3, x: X15b, holes: g15(X15b, [0, 1, 2, 3]), bays: shops([X15b[0], X15b[1], X15b[2], X15b[3]], { w: 1.85, hi: 3.9, lo: 0.5, kind: 'fashion', n: 1, m: 'metal#d6d3c9' }),
+      edges: [0, 1], names: [[0.4, 'Goldinvest', 'jewelry'], [9, 'la bella Bianca', 'beauty'], [16.6, 's\' Müllerbeisl', 'restaurant']], L: 29.3, x: X15b, holes: g15(X15b, [0, 1, 2, 3]), bays: shops([X15b[0], X15b[1], X15b[2], X15b[3]], { w: 1.85, hi: 3.9, lo: 0.5, kind: 'fashion', n: 1, m: 'metal#d6d3c9' }),
       draw: (q) => { rail(q, X15b[3] - 1.2, X15b[5] + 1.2, 9.6, 1.0, TAN15); for (const x of [X15b[3], X15b[4], X15b[5]]) for (const s of [-1, 1]) bracket(q, TAN15, x + s * 0.9, 8.6, 9.4, 0, 0.85, 0.32); },
     },
   ],
@@ -107,7 +107,7 @@ export const S24 = house({
     ...[16, 15, 14].map((e, i) => { const L = [2.25, 1.8, 1.8][i]; return { edges: [e], L, x: [L / 2], rows: Object.fromEntries([1, 2, 3, 4, 5].map((k) => [k, { w: L - 0.35, sash: [2, 2] as Both }])), bays: [{ x: L / 2, w: L - 0.4, hi: 3.4, lo: i === 1 ? 0 : 0.3, kind: 'fashion' as const, n: 1, doors: i === 1 ? [0] : [], m: 'metal#a5854f' as Mat }] }; }),
     {
       edges: [13], L: 19.1, x: X24, bays: [...shops([X24[0], X24[1]], { w: 2.4, hi: 3.4, lo: 0.3, kind: 'fashion', n: 2, m: 'metal#a5854f' }), ...shops([X24[3], X24[4]], { w: 2.4, hi: 3.4, lo: 0.3, kind: 'jewelry', n: 2, m: 'metal#a5854f' })], holes: [{ x: X24[2], w: 2.0, lo: -1, hi: 3.4, as: 'door', m: 'sash#33363a', light: 'glass', ring: 0.1 }],
-      draw: (q) => { for (const x of [X24[0], X24[1]]) letters(q, '#26282b', 'OUTLET', x, 2.85, 0.3, -0.13, 1.6, 0.004, false); const c = X24[2], o: Pt2[] = [[c - 5.6, 25.8], [c + 5.6, 25.8], [c + 5.6, 27.2], ...Array.from({ length: 13 }, (_, i): Pt2 => { const a = (i * Math.PI) / 12; return [c + Math.cos(a) * 4.6, 27.2 + Math.sin(a) * 2.4]; }), [c - 5.6, 27.2]]; q.prism(SNOW24, o, -0.6, 0.1); q.pane({ x: c, w: 5.6, lo: 23.75, hi: 25.45 }, 0.02, WIN24, 6, 2, 0.07); q.arc('sky#6f8191', c, 26.9, 0, 2.2, 0.1, 0.13, 0, Math.PI, 16); for (let k = 1; k < 6; k++) { const a = (k * Math.PI) / 6; q.limb(WIN24, [c, 26.9, 0.15], [c + Math.cos(a) * 2.2, 26.9 + Math.sin(a) * 2.2, 0.15], 0.035, 0.035, 4); } for (const s of [-1, 1]) q.box(SNOW24, c + s * 5.2 - 0.4, c + s * 5.2 + 0.4, 25.8, 28.2, -0.6, 0.2, true); },
+      draw: (q) => { for (const x of [X24[0], X24[1]]) letters(q, '#26282b', 'FÜRST', x, 2.85, 0.3, -0.13, 1.6, 0.004, false); const c = X24[2], o: Pt2[] = [[c - 5.6, 25.8], [c + 5.6, 25.8], [c + 5.6, 27.2], ...Array.from({ length: 13 }, (_, i): Pt2 => { const a = (i * Math.PI) / 12; return [c + Math.cos(a) * 4.6, 27.2 + Math.sin(a) * 2.4]; }), [c - 5.6, 27.2]]; q.prism(SNOW24, o, -0.6, 0.1); q.pane({ x: c, w: 5.6, lo: 23.75, hi: 25.45 }, 0.02, WIN24, 6, 2, 0.07); q.arc('sky#6f8191', c, 26.9, 0, 2.2, 0.1, 0.13, 0, Math.PI, 16); for (let k = 1; k < 6; k++) { const a = (k * Math.PI) / 6; q.limb(WIN24, [c, 26.9, 0.15], [c + Math.cos(a) * 2.2, 26.9 + Math.sin(a) * 2.2, 0.15], 0.035, 0.035, 4); } for (const s of [-1, 1]) q.box(SNOW24, c + s * 5.2 - 0.4, c + s * 5.2 + 0.4, 25.8, 28.2, -0.6, 0.2, true); },
     },
   ],
   rows: r24,
@@ -136,7 +136,7 @@ const long14 = (edges: number[], L: number, n: number, portal: number) => {
   };
 };
 export const J14 = house({
-  key: 'se14', house: 'r121001', photos: ['commons:Haus-Johannesgasse 14-01.jpg', 'commons:Johannesgasse 14.jpg', 'commons:Johannesgasse 14 Ansicht 2.jpg'],
+  key: 'se14', shopNames: { 4: [[24.7, 'Haarstudio-Wien', 'hair']], 9: [[2, 'Mama Leone', 'restaurant']] }, house: 'r121001', photos: ['commons:Haus-Johannesgasse 14-01.jpg', 'commons:Johannesgasse 14.jpg', 'commons:Johannesgasse 14 Ansicht 2.jpg'],
   top: 24.5, foot: 5.3, wall: STONE14, trim: STONE14B, rough: STONE14, sashes: BR14, ground: { course: 0.52, len: 60, deep: 0.05, from: 1.0, to: 5.0, foot: [0.95, 0.09, '#a69e8e'] },
   sides: [long14([11], 20.6, 7, 3), strip14(13, 6.2, false), strip14(14, 6.1, false), { edges: [15], L: 1.6, x: [] }, long14([16, 17], 35.0, 11, 5), { edges: [18], L: 2.3, x: [] }, strip14(19, 4.0, true), { edges: [0], L: 1.9, x: [] }, { edges: [1], L: 1.6, x: [] }, long14([2, 3, 4], 23.1, 8, 4)],
   rows: [
@@ -151,7 +151,7 @@ const CORN: Mat = '#cbc2a4', CORN2: Mat = '#d0c8ad', BR5: Mat = 'sash#544236';
 const side5 = (edge: number, L: number, n: number, shopKind: Bay['kind'], door: number) => { const x = even(Math.min(1.7, L / 2 - 0.05), Math.max(L - 1.7, L / 2 + 0.05), n).slice(0, n); return { edges: [edge], L, x: n === 1 ? [L / 2] : x, bays: arcade((n === 1 ? [L / 2] : x).filter((_, i) => i !== door), { w: 1.6, hi: 3.9, kind: shopKind }), holes: door >= 0 ? [gate(x[door], 1.9, 4.0)] : [] }; };
 const awn5 = { m: '#8d8271', d: 1.7, drop: 0.55, valance: 0.24, s: 'huth', ink: '#e0d8c4' };
 export const C5 = house({
-  key: 'se05', house: 'r2509773', photos: ['commons:Haus-Schellinggasse 5-01.jpg'],
+  key: 'se05', shopNames: { 0: [[5, 'Mama Kraft', 'restaurant']], 2: [[2.1, 'Mama & der Bulle', 'restaurant']], 3: [[24.7, 'Huth Gastwirtschaft', 'restaurant']] }, house: 'r2509773', photos: ['commons:Haus-Schellinggasse 5-01.jpg'],
   top: 25.35, foot: 5.0, wall: CORN, trim: CORN2, rough: CORN, sashes: BR5, ground: { course: 0.5, len: 60, deep: 0.05, from: 0.9, to: 4.8, foot: [0.85, 0.08, '#aaa187'] },
   sides: [side5(6, 5.3, 1, 'gift', -1), side5(4, 11.1, 3, 'restaurant', -1), side5(2, 5.4, 1, 'restaurant', -1), side5(0, 29.1, 9, 'restaurant', 4)],
   rows: [
@@ -168,7 +168,7 @@ const side8 = (edge: number, L: number, x: number[], door: number) => ({
   draw: (q: Part): void => { const c = x[door]; for (const s of [-1, 1]) { q.pilaster(OAT8B, c + s * 1.75, 0.5, 0.9, 4.9, 0, 0.26); bracket(q, OAT8B, c + s * 1.75, 4.5, 5.4, 0.1, 0.6, 0.36); } const o = Array.from({ length: 11 }, (_, i): Pt2 => { const t = -1 + i / 5; return [c + t * 2.3, 5.75 + (1 - t * t) * 0.75]; }); q.prism(OAT8, [[c - 2.3, 5.6], [c + 2.3, 5.6], ...[...o].reverse()], 0, 0.3); for (let i = 0; i < 10; i++) q.limb(OAT8B, [...o[i], 0.5], [...o[i + 1], 0.5], 0.13, 0.13, 6); ledge(q, OAT8B, c - 2.3, c + 2.3, 0.1, [[0, 5.4], [0.4, 5.52], [0.5, 5.72], [0, 5.78]]); for (const v of x) { hem(q, OAT8B, { x: v, w: v === c ? 2.4 : 1.8, lo: 0, hi: v === c ? 4.3 : 4.0, rise: v === c ? 1.2 : 0.9 }, 0.1, 0.42, 0.1); for (const s of [-1, 1]) for (const y of [7.15, 8.2, 9.25]) q.box(OAT8B, v + s * 0.86 - 0.2, v + s * 0.86 + 0.2, y, y + 0.42, 0.04, 0.12); } },
 });
 export const G8 = house({
-  key: 'se08', house: 'r2509766', photos: ['commons:Hegelgasse8.jpg'],
+  key: 'se08', shopNames: { 0: [[13.3, 'Elissar', 'restaurant']], 1: [[16.1, 'Roo Bar', 'bar']] }, house: 'r2509766', photos: ['commons:Hegelgasse8.jpg'],
   top: 25.2, foot: 6.25, wall: OAT8, trim: OAT8B, rough: OAT8, sashes: 'sash#4d3a31', ground: { course: 0.5, len: 60, deep: 0.05, from: 0.9, to: 6.0, foot: [0.85, 0.09, '#a8a497'] },
   sides: [side8(1, 24.8, X8b, 4), side8(0, 30.0, X8a, 4)],
   rows: [
@@ -184,7 +184,7 @@ const end16 = (edge: number, L: number) => ({ edges: [edge], L, x: [L / 2], bays
 export const J16 = house({
   key: 'se09', house: 'r121002', photos: ['commons:Johannesgasse16.jpg'],
   top: 25.6, foot: 5.0, wall: PINK16, trim: PINK16B, rough: PINK16, sashes: 'sash#dad8d2', ground: { course: 0.5, len: 60, deep: 0.05, from: 0.9, to: 4.8, foot: [0.85, 0.08, '#a89890'] },
-  sides: [end16(15, 4.4), { edges: [13], L: 13.8, x: X16c, bays: arcade(X16c.filter((_, i) => i !== 2), { w: 1.6, hi: 3.7, kind: 'cafe' }), holes: [gate(X16c[2], 1.9, 3.9)] }, end16(11, 3.9), { edges: [10], L: 26.8, x: X16d, bays: arcade(X16d.filter((_, i) => i !== 4), { w: 1.6, hi: 3.7, kind: 'cafe' }), holes: [gate(X16d[4], 1.9, 3.9)] }],
+  sides: [end16(15, 4.4), { edges: [13], names: [[0.4, 'das Hegel', 'cafe']], L: 13.8, x: X16c, bays: arcade(X16c.filter((_, i) => i !== 2), { w: 1.6, hi: 3.7, kind: 'cafe' }), holes: [gate(X16c[2], 1.9, 3.9)] }, end16(11, 3.9), { edges: [10], names: [[4.2, 'Hotschiwu', 'food']], L: 26.8, x: X16d, bays: arcade(X16d.filter((_, i) => i !== 4), { w: 1.6, hi: 3.7, kind: 'cafe' }), holes: [gate(X16d[4], 1.9, 3.9)] }],
   rows: [
     { y: [5.0, 9.6], w: 1.25, lo: 6.0, hi: 8.2, face: 'rough', course: 0.5, len: 1.1, deep: 0.04, frame: 0.12, sash: [2, 2] }, { y: [9.6, 14.4], w: 1.25, lo: 10.75, hi: 13.0, frame: 0.16, head: 'slab', frieze: 0.22, out: 0.3, apron: 'balusters', posts: 'pilasters', sash: [2, 2] }, { y: [14.4, 18.8], w: 1.22, lo: 15.35, hi: 17.35, frame: 0.16, head: 'gable', frieze: 0.14, rise: 0.36, out: 0.28, sash: [2, 2] }, { y: [18.8, 25.6], w: 1.15, lo: 19.5, hi: 21.3, frame: 0.16, sash: [2, 2] },
   ],
@@ -197,7 +197,7 @@ const GREY26: Mat = '#b9b5a9', GREY26B: Mat = '#c0bcb1', X26a = even(1.7, 20.9, 
 const pane26 = (xs: number[], door: number): Bay[] => xs.filter((_, i) => i !== door).map((x) => ({ x, w: 1.9, hi: 4.6, lo: 0.4, kind: 'fashion', n: 1, m: 'metal#9db0ad' }));
 const round26 = (edge: number, L: number): Side => ({ edges: [edge], L, x: L > 1.45 ? [L / 2] : [], rows: { 1: { w: 1.0 }, 2: { w: 1.05, head: 'none' as const, posts: undefined, apron: undefined, frame: 0.08 }}, bays: [{ x: L / 2, w: L - 0.4, hi: 4.6, lo: 0.4, kind: 'fashion' as const, n: 1, m: 'metal#9db0ad' as Mat }], draw: (q: Part): void => { for (const y of [10.0, 15.3]) { q.box(GREY26B, -0.12, L + 0.12, y - 0.35, y, 0, 0.5, true); q.balustrade(GREY26B, 0, L, y, 0.8, 0.4, 0.24, 0.14); } } });
 export const W26 = house({
-  key: 'se26', house: 'r2468819', photos: ['commons:Abensperg-Traun Weihburgg 26.JPG', 'commons:Abensperg-Traun Portal Weihburgg 26.JPG', 'commons:Wien 01 Weihburggasse a.jpg'],
+  key: 'se26', shopNames: { 7: [[4.3, 'Wiener Aktionismus Museum', 'art']] }, house: 'r2468819', photos: ['commons:Abensperg-Traun Weihburgg 26.JPG', 'commons:Abensperg-Traun Portal Weihburgg 26.JPG', 'commons:Wien 01 Weihburggasse a.jpg'],
   top: 25.05, foot: 5.5, wall: GREY26, trim: GREY26B, rough: GREY26, sashes: BR26, ground: { course: 0.55, len: 60, deep: 0.05, from: 0.9, to: 5.3, foot: [0.85, 0.09, '#9d998e'] },
   sides: [
     { edges: [8], L: 22.6, x: X26a, bays: pane26(X26a, -1) },
@@ -259,9 +259,9 @@ export const C3 = house({
   key: 'se03', house: 'context-308', photos: ['commons:Haus-Schellinggasse 3-01.jpg'],
   top: 24.4, foot: 4.9, wall: MILK, trim: MILK2, rough: MILK, sashes: WHITE, ground: { course: 0.5, len: 60, deep: 0.05, from: 0.8, to: 4.7, foot: [0.75, 0.08, '#a5a195'] },
   sides: [
-    { edges: [0], L: 25.6, x: X3s, bays: shops(X3s.filter((_, i) => i !== 4), { w: 1.7, hi: 3.7, lo: 0.6, kind: 'bar', n: 1, m: 'metal#3b2c28' }), holes: [gate(X3s[4], 1.8, 3.9)], draw: (q) => { const c = X3s[4]; q.box(MILK2, c - 2.2, c + 2.2, 9.5, 9.8, 0, 1.05, true); q.balustrade(MILK2, c - 2.1, c + 2.1, 9.8, 0.8, 0.9, 0.26, 0.16); for (const s of [-1, 0, 1]) bracket(q, MILK2, c + s * 1.7, 8.5, 9.5, 0, 0.9, 0.34); q.on([X3s[7] + 1.3, 0.2], [X3s[7] + 1.3, 1.0], (p, l) => { p.box('#2d4a3c', 0, l, 5.2, 8.6, -0.06, 0.06, true); for (let k = 0; k < 4; k++) p.arc('#d8d2bf', l / 2, 8.05 - k * 0.8, 0.12, 0.24, 0.06, 0.075, k, k + Math.PI * 1.5, 9); }); } },
+    { edges: [0], names: [[3.6, 'Nagano', 'restaurant']], L: 25.6, x: X3s, bays: shops(X3s.filter((_, i) => i !== 4), { w: 1.7, hi: 3.7, lo: 0.6, kind: 'bar', n: 1, m: 'metal#3b2c28' }), holes: [gate(X3s[4], 1.8, 3.9)], draw: (q) => { const c = X3s[4]; q.box(MILK2, c - 2.2, c + 2.2, 9.5, 9.8, 0, 1.05, true); q.balustrade(MILK2, c - 2.1, c + 2.1, 9.8, 0.8, 0.9, 0.26, 0.16); for (const s of [-1, 0, 1]) bracket(q, MILK2, c + s * 1.7, 8.5, 9.5, 0, 0.9, 0.34); q.on([X3s[7] + 1.3, 0.2], [X3s[7] + 1.3, 1.0], (p, l) => { p.box('#2d4a3c', 0, l, 5.2, 8.6, -0.06, 0.06, true); for (let k = 0; k < 4; k++) p.arc('#d8d2bf', l / 2, 8.05 - k * 0.8, 0.12, 0.24, 0.06, 0.075, k, k + Math.PI * 1.5, 9); }); } },
     tight(1, 1.9, true), tight(2, 1.8, true), tight(3, 1.4, false), tight(4, 1.3, false), tight(5, 1.6, true),
-    { edges: [6], L: 19.9, x: X3h, bays: shops([X3h[0], X3h[1], X3h[2], X3h[4], X3h[5], X3h[6]], { w: 1.8, hi: 3.7, lo: 0.6, kind: 'restaurant', n: 1, m: 'metal#5b2a27' }), holes: [gate(X3h[3], 1.8, 3.9)] },
+    { edges: [6], names: [[15, 'Chuan', 'restaurant']], L: 19.9, x: X3h, bays: shops([X3h[0], X3h[1], X3h[2], X3h[4], X3h[5], X3h[6]], { w: 1.8, hi: 3.7, lo: 0.6, kind: 'restaurant', n: 1, m: 'metal#5b2a27' }), holes: [gate(X3h[3], 1.8, 3.9)] },
   ],
   rows: [
     { y: [4.9, 9.4], w: 1.2, lo: 5.9, hi: 8.1, face: 'rough', course: 0.5, len: 1.1, deep: 0.04, frame: 0.1, sash: [2, 2] }, { y: [9.4, 14.2], w: 1.22, lo: 10.6, hi: 12.8, frame: 0.16, head: 'gable', frieze: 0.2, rise: 0.36, out: 0.3, apron: 'balusters', sash: [2, 2] },
@@ -278,7 +278,7 @@ const side5h = (edge: number, L: number, x: number[], door: number, balcony: boo
   draw: (q) => { for (const v of x) { hem(q, SAND5B, { x: v, w: v === x[door] ? 1.9 : 1.75, lo: 0, hi: 4.35, rise: v === x[door] ? 0.95 : 0.875 }, 0.05, 0.34, 0.08); q.box(SAND5B, v - 0.16, v + 0.16, 4.35, 4.85, 0, 0.16); } if (balcony) { const [a, b] = [x[3] - 1.1, x[5] + 1.1]; q.box(SAND5B, a, b, 9.65, 9.95, 0, 1.0, true); rails(q, IRON, a + 0.05, b - 0.05, 9.95, 0.9, 0.95, 0.17, 0.045); for (const v of [x[3], x[4], x[5]]) for (const s of [-1, 1]) bracket(q, SAND5B, v + s * 0.75, 8.7, 9.65, 0, 0.85, 0.3); } },
 });
 export const G5 = house({
-  key: 'se07', house: 'context-342', photos: ['commons:Hegelgasse5.jpg'],
+  key: 'se07', shopNames: { 1: [[7.7, 'Color House Vienna', 'hair']] }, house: 'context-342', photos: ['commons:Hegelgasse5.jpg'],
   top: 25.5, foot: 5.4, wall: SAND5, trim: SAND5B, rough: SAND5, sashes: WHITE, ground: { course: 0.52, len: 1.3, deep: 0.05, from: 0.9, to: 5.2, foot: [0.85, 0.08, '#a79d85'] },
   sides: [side5h(11, 23.5, X5h, 5, false), side5h(0, 27.5, X5g, 7, true)],
   rows: [

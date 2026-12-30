@@ -43,7 +43,7 @@ const GREY4: Mat = '#8f908f', X4 = wide(21.4, 5, 0.2);
 export const S4 = house({
   key: 'sm04', house: 'w170277872', photos: ['commons:Singerstr4.JPG'],
   top: 24.5, foot: 5.3, wall: GREY4, trim: '#c7c4ba', base: '#b7b0a2', sashes: 'sash#cfccc3',
-  sides: [{ edges: [0], L: 21.4, x: X4, holes: X4.map((x, i) => open(x, i === 4 ? 3.3 : 3.7, 3.7)), draw: (q, L) => { X4.forEach((x, i) => big(q, x, i === 4 ? 3.3 : 3.7, i === 4 ? 0.05 : 0.45, 3.7, 'fastfood', 2, 'metal#2c2d2d', i === 4 ? -0.6 : -0.2, i === 4 ? [0, 1] : i === 1 ? [1] : [])); letters(q, 'glow#dcdcd8', "McDonald's", L * 0.45, 4.5, 0.95, 0.16, 6.4, 0.16, false); q.box('metal#8d8f8e', 0, L, 5.2, 5.32, 0, 0.12); } }],
+  sides: [{ edges: [0], names: [[17.1, 'Akakiko', 'fastfood']], L: 21.4, x: X4, holes: X4.map((x, i) => open(x, i === 4 ? 3.3 : 3.7, 3.7)), draw: (q, L) => { X4.forEach((x, i) => big(q, x, i === 4 ? 3.3 : 3.7, i === 4 ? 0.05 : 0.45, 3.7, 'fastfood', 2, 'metal#2c2d2d', i === 4 ? -0.6 : -0.2, i === 4 ? [0, 1] : i === 1 ? [1] : [])); letters(q, 'glow#dcdcd8', "McDonald's", L * 0.45, 4.5, 0.95, 0.16, 6.4, 0.16, false); q.box('metal#8d8f8e', 0, L, 5.2, 5.32, 0, 0.12); } }],
   rows: ([[5.3, 9.7], [9.7, 13.7], [13.7, 17.4], [17.4, 21.0], [21.0, 24.5]] as Both[]).map(([a, b], i): FrontRow => ({ y: [a, b], w: 2.75, lo: a + 0.85, hi: a + (i ? 2.7 : 3.1), frame: 0.07, sash: [4, 1] })),
   members: [{ is: 'cornice', y: [24.15, 24.52], d: 0.28, under: 'none' }],
 });
@@ -56,7 +56,7 @@ export const S6 = house({
   top: 24.75, foot: 4.8, wall: IVORY, trim: '#c1b89f', base: '#cfcfcb', sashes: WHITE,
   sides: [{
     edges: [27], L: 16.5, x: X6, holes: [open(3.1, 5.2, 3.0), open(9.3, 5.6, 3.7), { x: 14.6, w: 1.7, lo: -1, hi: 3.1, as: 'door', m: 'sash#6a4530', light: 'glass', ring: 0.12 }],
-    draw: (q) => { big(q, 3.1, 5.2, 0.5, 3.0, 'jewelry', 4, 'metal#8d8a80', -0.18, [1]); const D: Mat = '#33333a'; for (const [x, w, d] of [[7.4, 1.7, false], [9.3, 1.3, true], [11.2, 1.7, false]] as Array<[number, number, boolean]>) big(q, x, w, d ? 0.05 : 0.5, 2.8, 'fashion', 1, 'metal#26262a', -0.16, d ? [0] : []); q.box(D, 6.5, 12.1, 2.8, 3.85, 0, 0.1, true); for (const x of [6.52, 8.44, 10.16, 12.08]) q.box(D, x - 0.22, x + 0.22, -0.5, 2.85, -0.25, 0.1); letters(q, '#dcdad4', 'windsor.', 9.0, 3.3, 0.5, 0.105, 2.4, 0.02, false); q.on([12.5, 0.15], [12.5, 1.25], (p, l) => { p.box(D, 0, l, 3.7, 4.5, -0.08, 0.08, true); letters(p, '#dcdad4', 'windsor.', l / 2, 4.1, 0.26, 0.082, 0.9, 0.005, false); }); },
+    draw: (q) => { big(q, 3.1, 5.2, 0.5, 3.0, 'jewelry', 4, 'metal#8d8a80', -0.18, [1]); const D: Mat = '#33333a'; for (const [x, w, d] of [[7.4, 1.7, false], [9.3, 1.3, true], [11.2, 1.7, false]] as Array<[number, number, boolean]>) big(q, x, w, d ? 0.05 : 0.5, 2.8, 'fashion', 1, 'metal#26262a', -0.16, d ? [0] : []); q.box(D, 6.5, 12.1, 2.8, 3.85, 0, 0.1, true); for (const x of [6.52, 8.44, 10.16, 12.08]) q.box(D, x - 0.22, x + 0.22, -0.5, 2.85, -0.25, 0.1); letters(q, '#dcdad4', 'BILLA', 9.0, 3.3, 0.5, 0.105, 2.4, 0.02, false); q.on([12.5, 0.15], [12.5, 1.25], (p, l) => { p.box(D, 0, l, 3.7, 4.5, -0.08, 0.08, true); letters(p, '#dcdad4', 'BILLA', l / 2, 4.1, 0.26, 0.082, 0.9, 0.005, false); }); },
   }],
   rows: [
     { y: [4.8, 8.7], w: 1.25, lo: 5.55, hi: 7.6, arch: true, frame: 0.18, sill: true, head: 'slab', frieze: 0.2, out: 0.3, sash: [2, 3] }, { y: [8.7, 12.8], w: 1.22, lo: 9.6, hi: 11.6, frame: 0.18, sill: true, head: 'slab', frieze: 0.18, out: 0.28, sash: [2, 3] }, { y: [12.8, 16.4], w: 1.2, lo: 13.55, hi: 15.4, frame: 0.12, sill: true, sash: [2, 3] }, { y: [16.4, 20.1], w: 1.18, lo: 17.2, hi: 19.0, frame: 0.12, sill: true, sash: [2, 3] }, { y: [20.1, 24.75], w: 1.15, lo: 20.8, hi: 22.4, frame: 0.12, sash: [2, 2] },
@@ -79,7 +79,7 @@ const glass8 = (edges: number[], L: number, cs: number[], w: number): Side => ({
 });
 const C8 = wide(57.0, 13, 0.5);
 export const S8 = house({
-  key: 'sm08', house: 'w108573905', photos: ['commons:Liliengasse 2 Gesamt.jpg', 'commons:Haus-Liliengasse 2-01.jpg'],
+  key: 'sm08', shopNames: { 0: [[3, 'Kitz', 'fashion']], 2: [[25.2, 'Eden Bar', 'bar'], [33.3, 'Herrenfriseur Gihl', 'hair'], [47, 'Hartmann Wien', 'optician']], 4: [[0.6, 'Novita', 'fashion']] }, house: 'w108573905', photos: ['commons:Liliengasse 2 Gesamt.jpg', 'commons:Haus-Liliengasse 2-01.jpg'],
   top: 25.05, foot: 9.9, wall: STONE8, trim: '#cfc9be', base: PANEL8, sashes: 'sash#5a564e',
   sides: [glass8([6], 8.9, [2.4, 6.5], 3.5), { edges: [7], L: 1.0, x: [], ground: { wall: PANEL8 } }, glass8([8], 57.0, C8, 3.7), { edges: [9], L: 0.85, x: [], ground: { wall: PANEL8 } }, glass8([10], 10.3, [2.75, 7.55], 4.1)],
   rows: [
@@ -142,7 +142,7 @@ export const S13 = house({
   key: 'sm13', house: 'r1570350', photos: ['commons:Nikolaigasse2.jpg'],
   top: 17.55, foot: 4.4, wall: WHITE13, trim: '#d1d1cc', base: '#c3c3bd', sashes: WHITE, ground: { course: 0.55, len: 60, deep: 0.025, from: 0.5, to: 4.2 },
   sides: [
-    { edges: [7], L: 21.2, x: X13, rise: [[7.95, 17.65, 10.31, 21.12], [10.31, 21.12, 12.65, 17.67]], holes: [...low13(X13.filter((_, i) => i !== 3)), { x: X13[3], w: 1.7, lo: -1, hi: 3.1, arch: true, as: 'door', m: 'sash#4d4238', light: 'wood', ring: 0.18 }] },
+    { edges: [7], names: [[10, 'Buongustaio', 'food'], [19.8, 'Sura', 'restaurant']], L: 21.2, x: X13, rise: [[7.95, 17.65, 10.31, 21.12], [10.31, 21.12, 12.65, 17.67]], holes: [...low13(X13.filter((_, i) => i !== 3)), { x: X13[3], w: 1.7, lo: -1, hi: 3.1, arch: true, as: 'door', m: 'sash#4d4238', light: 'wood', ring: 0.18 }] },
     { edges: [5], L: 17.3, x: even(1.6, 15.7, 5), holes: [...same<Hole>([10.6, 14.6], { w: 3.0, lo: -1, hi: 2.7, as: 'door', m: 'sash#bdbdb7', ring: 0.06 }), { x: 7.4, w: 1.2, lo: -1, hi: 2.6, as: 'door', m: 'sash#3f4240', ring: 0.06 }, ...low13([1.7, 4.6])] },
   ],
   rows: [
@@ -160,7 +160,7 @@ export const S27 = house({
   key: 'sm27', house: 'context-244', photos: ['commons:Singerstrasse 27.jpg', 'commons:Haus-Riemergasse 15-01.jpg', 'commons:20250502 Singerstraße 27 Vienna.jpg'],
   top: 26.15, foot: 4.7, wall: FAIR, trim: FAIR2, rough: FAIR, base: '#c9c7c0', sashes: WHITE, ground: { foot: [0.5, 0.05, '#a9a69e'] },
   sides: [
-    { edges: [0], L: 32.4, x: X27r, holes: shops27([4.0, 9.6, 21.4, 27.6]).concat({ x: 15.6, w: 1.9, lo: -1, hi: 3.4, arch: true, as: 'door', m: 'sash#4b3a2c', light: 'glass', ring: 0.2 }), draw: (q) => { for (const x of [4.0, 9.6, 21.4, 27.6]) big(q, x, 4.4, 0.6, 3.5, 'food', 4, 'metal#8b8e8d'); balcony27(q, X27r[7] - 1.1, X27r[9] + 1.1, 9.9); } },
+    { edges: [0], names: [[21.3, 'Qui Fashion', 'fashion']], L: 32.4, x: X27r, holes: shops27([4.0, 9.6, 21.4, 27.6]).concat({ x: 15.6, w: 1.9, lo: -1, hi: 3.4, arch: true, as: 'door', m: 'sash#4b3a2c', light: 'glass', ring: 0.2 }), draw: (q) => { for (const x of [4.0, 9.6, 21.4, 27.6]) big(q, x, 4.4, 0.6, 3.5, 'food', 4, 'metal#8b8e8d'); balcony27(q, X27r[7] - 1.1, X27r[9] + 1.1, 9.9); } },
     {
       edges: [1], L: 6.3, x: [], holes: [open(3.15, 3.0, 3.5)],
       draw: (q, L) => {
@@ -169,7 +169,7 @@ export const S27 = house({
       },
     },
     {
-      edges: [2], L: 45.4, x: X27, holes: [...shops27([4.2, 9.9, 15.9, 30.6, 36.2, 41.8]), { x: X27[GATE] - 0.2, w: 2.0, lo: -1, hi: 3.6, arch: true, as: 'door', m: 'sash#4b3a2c', light: 'glass', ring: 0 }, open(20.3, 2.2, 3.4)],
+      edges: [2], names: [[2.1, 'Emanuel Layr', 'art'], [15.6, 'Hair Loft', 'hair'], [21.4, 'Sasu', 'bags']], L: 45.4, x: X27, holes: [...shops27([4.2, 9.9, 15.9, 30.6, 36.2, 41.8]), { x: X27[GATE] - 0.2, w: 2.0, lo: -1, hi: 3.6, arch: true, as: 'door', m: 'sash#4b3a2c', light: 'glass', ring: 0 }, open(20.3, 2.2, 3.4)],
       draw: (q) => {
         for (const [i, x] of [4.2, 9.9, 15.9, 30.6, 36.2, 41.8].entries()) big(q, x, 4.4, i === 3 ? 0.4 : 0.6, 3.5, i === 4 ? 'tobacco' : i === 5 ? 'art' : i === 3 ? 'fashion' : 'food', 4, i === 3 ? 'metal#26282a' : i === 5 ? 'sash#6d2a24' : 'metal#8b8e8d', -0.2, i > 2 ? [2] : []); big(q, 20.3, 2.2, 0.6, 3.4, 'art', 2, 'metal#8b8e8d');
         q.box('#b9502c', 34.0, 38.4, 3.55, 4.3, 0, 0.12); letters(q, '#ece6da', 'TABAK TRAFIK', 36.4, 3.92, 0.44, 0.125, 3.4, 0.006, false); q.box('#6d2a24', 39.6, 44.0, 3.55, 4.2, 0, 0.12); letters(q, '#dcc48c', 'RAHMENHANDLUNG', 41.8, 3.87, 0.36, 0.125, 3.9, 0.006, false);
