@@ -1,5 +1,6 @@
 import type { FrontMember, FrontPlan, Pieces } from '../plan';
 import { BUN, BUR, CAV, CAVH, HOH, NES, braeuner } from './braeunerstrassePieces';
+import { MUK, SCH, SEM, SES, STE, ZEH, houses } from './braeunerstrasseHouses';
 import { none, setOf } from './suedwestKit';
 
 /** Bräunerstraße and Habsburgergasse from the Graben to the Stallburg, read off photographs storey by storey; see ../README.md. */
@@ -106,5 +107,99 @@ const H3: FrontPlan = {
   ],
 };
 
-export const fronts: FrontPlan[] = [B3, B8, B10, H4, H3];
-export const pieces: Pieces = braeuner;
+// ---------------------------------------------------------------- Bräunerstraße 4–6: Steiger's foundation, and the shoemaker Scheer in the same house
+
+const steigerRows: FrontPlan['rows'] = [
+  none,
+  { y: [4.4, 8.4], w: 1.16, lo: 5.08, hi: 7.25, frame: 0, sill: false, face: 'joints', course: 0.3, len: 0.75, deep: 0.012 },
+  { y: [8.4, 12.6], w: 1.14, lo: 9.12, hi: 11.4, frame: 0, sill: false, face: 'joints', course: 0.3, len: 0.75, deep: 0.012 },
+  { y: [12.6, 16.3], w: 1.1, lo: 13.27, hi: 15.2, frame: 0, sill: false, sash: [2, 2] },
+  { y: [16.3, 22.1], w: 1.08, lo: 17.02, hi: 18.85, frame: 0.1, sill: false, sash: [2, 2] },
+];
+const steigerMembers: FrontMember[] = [{ is: 'belt', y: [20.0, 20.25], d: 0.1 }, { is: 'cornice', y: [20.95, 22.1], d: 0.72, under: 'corbels', step: 0.47, roof: 'metal#69655f' }];
+const B4: FrontPlan = {
+  house: 'r2480160', photos: ['commons:Braeunerstr10.jpg', 'commons:Bräunerstraße 08.JPG', 'commons:Bräunerstraße 09.JPG', 'commons:Bräunerstraße 10.JPG'], shop: -1, open: true, top: 22.1, wall: STE.wall, trim: STE.trim, sashes: STE.sash,
+  lines: [{ edges: [0], at: part(STE) }], rows: steigerRows,
+  members: [...set('Steiger', 0), ...steigerMembers, { is: 'awning', line: 0, over: [-0.4, 4.9], y: 3.75, z: 0.1, awning: { m: '#e6e5e0', d: 1.7, drop: 0.7, valance: 0.26, s: 'DA GENNARO', ink: '#a33a34' } }],
+};
+const B4S: FrontPlan = {
+  house: 'w185706554', photos: ['commons:Bräunerstraße 08.JPG', 'commons:Braeunerstr10.jpg'], shop: -1, open: true, top: 22.1, wall: STE.wall, trim: STE.trim, sashes: STE.sash,
+  lines: [{ edges: [0], at: part(SCH) }], rows: steigerRows, members: [...set('Scheer', 0), ...steigerMembers],
+};
+
+// ---------------------------------------------------------------- Bräunerstraße 5
+
+const B5: FrontPlan = {
+  house: 'r1540890', photos: ['commons:Bräunerstraße 12.JPG', 'commons:Bräunerstraße 13.JPG', 'commons:Bräunerstraße 14.JPG', 'commons:Bräunerstraße 15.JPG'], shop: -1, open: true, top: 23.3, wall: MUK.wall, trim: MUK.trim, sashes: MUK.sash,
+  lines: [{ edges: [4], at: part(MUK) }],
+  rows: [
+    none,
+    { y: [5.2, 11.5], w: 1.4, lo: 6.62, hi: 9.6, frame: 0.1, sill: false, sash: [2, 4] },
+    { y: [11.5, 16], w: 1.4, lo: 12.3, hi: 14.6, frame: 0.1, sill: false },
+    { y: [16, 19.8], w: 1.36, lo: 16.9, hi: 18.95, frame: 0, sill: false },
+    { y: [19.8, 23.3], w: 1.32, lo: 20.35, hi: 21.8, frame: 0.12, sash: [2, 2] },
+  ],
+  members: [
+    ...set('Muk', 0), ...set('MukUp', 0),
+    { is: 'belt', y: [6.46, 6.64], d: 0.12 }, { is: 'belt', y: [11.35, 11.55], d: 0.12 }, { is: 'belt', y: [19.75, 19.95], d: 0.12 },
+    { is: 'cornice', y: [22.1, 23.3], d: 0.95, under: 'corbels', step: 0.98, roof: 'metal#6d706e' },
+    { is: 'balcony', at: [5], w: 4.3, y: 5.62, d: 1.05, rail: 'bars', drop: 0.2, step: 0.5 },
+    flag(0, 4.35, 6.8, ['#c92b36'], undefined, '#1b1b1d', 1.1, 1.7), flag(0, 5.65, 6.8, ['#c92b36'], undefined, '#1b1b1d', 1.1, 1.7),
+  ],
+};
+
+// ---------------------------------------------------------------- Habsburgergasse 10
+
+const H10: FrontPlan = {
+  house: 'w107974074', photos: ['commons:Habsburgergasse10.jpg', 'commons:Habsburgergasse10-DSC02192.JPG'], shop: 5.8, top: 25, wall: ZEH.wall, trim: ZEH.trim, sashes: ZEH.sash,
+  lines: [{ edges: [16], at: part(ZEH) }],
+  rows: [
+    { y: [5.8, 9.75], at: ZEH.pairs.map((x) => x / ZEH.length), w: 3.3, lo: 6.65, hi: 9.15, frame: 0, sill: false, sash: [4, 3] },
+    { y: [9.75, 14], w: 1.15, lo: 11.0, hi: 13.15, frame: 0, sill: false },
+    { y: [14, 18.9], w: 1.08, lo: 15.3, hi: 17.5, frame: 0, sill: false, sash: [3, 3] },
+    { y: [18.9, 25], w: 1.05, lo: 19.7, hi: 21.6, frame: 0.05, sill: false },
+  ],
+  members: [...set('Zehn', 0), { is: 'cornice', y: [22.75, 25], d: 0.6, under: 'none', roof: 'metal#75736e' }],
+};
+
+// ---------------------------------------------------------------- Habsburgergasse 6–8
+
+const H6: FrontPlan = {
+  house: 'w107970444', photos: ['commons:Habsburgergasse 8-IMG 2611.JPG', 'commons:Habsburgergasse 6-IMG 2613.JPG'], shop: -1, open: true, top: 25.65, wall: SES.wall, trim: SES.trim, sashes: SES.sash,
+  lines: [{ edges: [9], at: part(SES), out: [[4.46, 7.54, 0.14]] }],
+  rows: [
+    none,
+    { y: [9.75, 14.4], w: 1.24, lo: 10.9, hi: 13.4, frame: 0, sill: false },
+    { y: [14.4, 18.75], w: 1.24, lo: 15.2, hi: 17.44, arch: true, frame: 0, sill: false },
+    { y: [18.75, 22.2], w: 1.2, lo: 19.36, hi: 20.85, frame: 0, sill: false, sashes: 'sash#8d5f4c' },
+    { y: [22.2, 25.65], w: 1.12, lo: 22.84, hi: 23.85, frame: 0.1, sill: false, sash: [2, 1], sashes: 'sash#8d5f4c' },
+  ],
+  members: [
+    ...set('Sechs', 0), ...set('SechsUp', 0),
+    { is: 'belt', y: [9.25, 9.75], d: 0.32 }, { is: 'belt', y: [10.72, 10.9], d: 0.16 }, { is: 'belt', y: [15.0, 15.2], d: 0.14 }, { is: 'belt', y: [18.75, 18.95], d: 0.12 }, { is: 'belt', y: [22.1, 22.35], d: 0.16 },
+    { is: 'cornice', y: [24.3, 25.65], d: 0.9, under: 'corbels', step: 0.92, roof: 'metal#8e8d88' },
+  ],
+};
+
+// ---------------------------------------------------------------- Habsburgergasse 7
+
+const four = { w: 2.05, parts: 1, sash: [4, 3] as [number, number] };
+const H7: FrontPlan = {
+  house: 'r18269259', photos: ['commons:Habsburgergasse 7-IMG 2650.JPG', 'commons:Habsburgergasse 7-IMG 2646.JPG', 'commons:Burgenländisches Priesterseminar.jpg'], shop: -1, open: true, top: 23.8, wall: SEM.wall, trim: SEM.trim, sashes: SEM.sash,
+  lines: [{ edges: [0], at: part(SEM), out: [[3.32, 4.68, 0.28]] }],
+  rows: [
+    none,
+    { y: [6.1, 10], w: 1.2, lo: 6.55, hi: 9.0, frame: 0, sill: false, bays: { 4: four } },
+    { y: [10, 13.8], w: 1.12, lo: 10.62, hi: 12.45, frame: 0, sill: false, bays: { 4: four } },
+    { y: [13.8, 17.4], w: 1.1, lo: 14.47, hi: 16.05, frame: 0, sill: false, bays: { 4: four } },
+    { y: [17.4, 23.8], w: 1.08, lo: 17.97, hi: 19.45, frame: 0, sill: false, bays: { 4: four } },
+  ],
+  members: [
+    ...set('Seminar', 0), ...set('SeminarUp', 0),
+    { is: 'belt', y: [6.05, 6.5], d: 0.24 }, { is: 'cornice', y: [21.9, 23.8], d: 0.85, under: 'none', roof: 'metal#6f716e' },
+    { is: 'pediment', over: [3.32, 4.68], y: 23.7, h: 1.7, d: 0.75 },
+  ],
+};
+
+export const fronts: FrontPlan[] = [B3, B8, B10, H4, H3, B4, B4S, B5, H10, H6, H7];
+export const pieces: Pieces = { ...braeuner, ...houses };
