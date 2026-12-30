@@ -32,6 +32,7 @@ import * as rudolfsplatz from './rudolfsplatz';
 import * as werdertorgasse from './werdertorgasse';
 import * as esslinggasse from './esslinggasse';
 import * as gonzagagasse from './gonzagagasse';
+import * as salzgries from './salzgries';
 import * as concordiaplatz from './concordiaplatz';
 import * as zelinkagasse from './zelinkagasse';
 import * as fleischmarkt from './fleischmarkt';
@@ -41,4 +42,4 @@ import * as baeckerstrasse from './baeckerstrasse';
 import * as kurrentgasse from './kurrentgasse';
 
 /** One file for each street, so that several people can work at the same time. A house on a corner belongs to the one that comes first here. */
-export const STREETS: Record<string, { fronts: FrontPlan[]; pieces: Pieces }> = { graben, kaerntner, kohlmarkt, stephansplatz, rotenturm, neuerMarkt, josefsplatz, herrengasse, hoherMarkt, lugeck, albertinaplatz, fleischmarkt, schoenlaterngasse, sonnenfelsgasse, baeckerstrasse, kurrentgasse, braeunerstrasse, dorotheergasse, plankengasse, spiegelgasse, bankgasse, loewelstrasse, teinfaltstrasse, minoritenplatz, schottengasse, schauflergasse, helferstorferstrasse, wipplingerstrasse, renngasse, hohenstaufengasse, boersegasse, boerseplatz, schottenring, neutorgasse, esslinggasse, gonzagagasse, rudolfsplatz, werdertorgasse, zelinkagasse, concordiaplatz };
+export const STREETS: Record<string, { fronts: FrontPlan[]; pieces: Pieces }> = { graben, kaerntner, kohlmarkt, stephansplatz, rotenturm, neuerMarkt, josefsplatz, herrengasse, hoherMarkt, lugeck, albertinaplatz, fleischmarkt, schoenlaterngasse, sonnenfelsgasse, baeckerstrasse, kurrentgasse, braeunerstrasse, dorotheergasse, plankengasse, spiegelgasse, bankgasse, loewelstrasse, teinfaltstrasse, minoritenplatz, schottengasse, schauflergasse, helferstorferstrasse, wipplingerstrasse, renngasse, hohenstaufengasse, boersegasse, boerseplatz, schottenring, neutorgasse, esslinggasse, gonzagagasse, rudolfsplatz, werdertorgasse, zelinkagasse, concordiaplatz, salzgries };
