@@ -1,5 +1,5 @@
 import { panels } from '../kit/eastPrint.ts';
-import { BoxGeometry, CylinderGeometry } from 'three';
+import { BoxGeometry, CircleGeometry, CylinderGeometry } from 'three';
 import { studio, brass, finish, bulb, till } from '../kit/east.ts';
 import { fittings, veneer, crystal } from '../kit/eastFit.ts';
 import { forms } from '../kit/eastForm.ts';
@@ -8,7 +8,7 @@ export function room() {
   const { at, box, round, oval, print, pose, put, jitter, rand, strip } = s;
   const { hoop, cord, loft } = forms(s),
     f = fittings(s);
-  const lacquer = finish(0xa44227, 0.468),
+  const lacquer = { ...finish(0xae4022, 0.59), ior: 1.19 },
     velvet = finish(0x971f25, 0.722),
     mahogany = veneer(0x612719),
     trim = finish(0xc4823d, 0.29, 0.662);
@@ -17,14 +17,21 @@ export function room() {
     silver = finish(0xe0d9d2, 0.172, 0.841);
   s.shell(lacquer, 0x704d31, lacquer, [-0.76, 0.76], [-0.72, -2.72, -5.041, -7.502], 245);
   // Alternating terracotta and charcoal diamonds in the hexagonal mosaic.
-  const tiles = [0xbc8050, 0xca8d50, 0xdb9d5d, 0xdda570, 0x473328, 0x2d2521, 0xae4e2a, 0x9b4932];
-  for (let j = 0; j < 170; j++)
-    for (let i = -42; i <= 41; i++) {
-      const x = i + 0.5 * (j % 2),
-        a = Math.round(x + j * 0.86 + 96) % 16,
-        b = Math.round(x - j * 0.86 + 160) % 16;
-      const t = a < 2 || b < 2 ? 4 : a > 13 || b > 13 ? 6 : 0;
-      round(tiles[t + Math.floor(rand() * (t ? 2 : 4))], x * 0.0594, 0.006, -0.035 - j * 0.05145, 0.03385, 0.012, 0.03385, 6);
+  // A full bed of grout lies just under the glazed faces. Work in metres so both
+  // diagonals have the same slope, independent of the offset hexagon rows.
+  box(0x784d32, 0, 0.0057, -4.38, 5.1, 0.0114, 8.759, 0);
+  const tiles = [0xb77c50, 0xbd8656, 0xc58a58, 0xcc905c, 0x3c3128, 0x343129, 0x9b472c, 0xac512f];
+  const pitch = 0.0204,
+    step = pitch * Math.sqrt(0.75);
+  for (let j = 0; j < 495; j++)
+    for (let i = -124; i < 124; i++) {
+      const x = (i + 0.5 * (j % 2)) * pitch,
+        z = -0.012 - j * step;
+      const a = (x + z + 16.2) % 0.9,
+        b = (x - z + 16.2) % 0.9;
+      const t = a < 0.058 || b < 0.058 ? 4 : a > 0.844 || b > 0.844 ? 6 : 0;
+      const color = tiles[t + Math.floor(rand() * (t ? 2 : 4))];
+      put('tessera', () => new CircleGeometry(0.01138, 6, Math.PI / 6), color, pose(x, 0.012, z, 0, -Math.PI / 2));
     }
   box(mahogany, 0.928, 0.0125, -0.39, 0.986, 0.001, 0.238, 0);
   at(0.928, 0.0131, -0.39, 0, () => panels(s, 'floor', 2, 1, 0, 0, 0, 0.984, 0.236), -Math.PI / 2);
@@ -351,5 +358,8 @@ export function room() {
   }
   box(silver, -0.862, 1.231, -8.336, 1.034, 0.349, 0.456, 0.046);
   for (let k = -3; k <= 3; k++) round(white, -0.865 + k * 0.118, 1.444, -8.353, 0.034, 0.077, 0.048);
+  // Light power comes from the analytic lamps. The 12-sample tracer also
+  // sees the opal glass in glossy bounces. Keep its radiance warm and low.
+  for (const t of s.room.things) if (t.surface.glow) t.surface = { ...t.surface, glow: [1.36, 0.704, 0.246] };
   return s.room;
 }
