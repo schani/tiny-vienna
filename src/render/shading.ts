@@ -301,13 +301,12 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   bronze = mix( bronze, pale, 0.7 * smoothstep( 0.35, 0.92, washed ) );
   bronze = mix( bronze, bronze * vec3( 1.25, 0.93, 0.66 ), 0.5 * ( 1.0 - smoothstep( 0.1, 0.45, washed ) ) );
   bronze *= 0.86 + 0.5 * ( grit.g - 0.36 );
-  // Keep the scan's dark flanks. Narrow channels run down vertical surfaces.
-  vec4 channel = gAround( p, w.y, side, vec2( 1.7, 0.17 ) );
-  float rivulet = channel.g - 0.5 + 0.28 * ( grit.g - 0.5 );
-  float slopeMask = 1.0 - smoothstep( 0.42, 0.9, abs( n.y ) );
-  bronze = mix( plain, bronze, 0.41 ) * ( 1.0 + slopeMask * clamp( 1.9 * rivulet * smoothstep( 0.03, 0.22, light ), -0.72, 0.55 ) );
-  bronze *= mix( vec3( 1.42, 0.91, 0.81 ), vec3( 1.0 ), smoothstep( 0.018, 0.14, light ) );
-  bronze *= 1.0 + 0.55 * ( grit.g - 0.5 );
+  // Let texture break up the boundary between exposed copper and dark bronze.
+  float edge = smoothstep( 0.03, 0.14, light ) * ( 1.0 - smoothstep( 0.14, 0.35, light ) );
+  float speckle = grit.g - 0.5;
+  bronze = mix( plain, bronze, 0.28 ) * ( 1.0 + ( 0.38 + edge ) * speckle );
+  bronze *= 1.0 - 0.76 * smoothstep( 0.045, 0.2, light ) * smoothstep( 0.56, 0.65, grit.g + 0.22 * ( grit.r - 0.5 ) );
+  bronze *= mix( vec3( 1.31, 0.94, 0.86 ), vec3( 1.0 ), smoothstep( 0.018, 0.14, light ) );
   // stone: crusts of soot where no rain gets, runs from the ledges, grey-green growth low down
   float crust = smoothstep( 0.6, - 0.25, ( 0.5 + 0.42 * n.y ) * open + 1.1 * run + 0.6 * ( blot.r - 0.5 ) );
   float drip = smoothstep( 0.03, 0.22, run ) * smoothstep( 0.85, 0.3, abs( n.y ) );
@@ -742,7 +741,7 @@ vec3 gEven = normal;
   // little sticks to glass
 #ifdef G_STATUE
   float oxidation = smoothstep( 0.025, 0.27, clean.g );
-  roughnessFactor = mix( roughnessFactor, mix( 0.31, 0.81, oxidation ), smoothstep( 0.45, 0.7, vMetal ) );
+  roughnessFactor = mix( roughnessFactor, mix( 0.245, 0.81, oxidation ), smoothstep( 0.45, 0.7, vMetal ) );
 #endif
   float rough = smoothstep( 0.15, 0.4, roughnessFactor );
   diffuseColor.rgb = mix( clean, diffuseColor.rgb, 0.25 + 0.75 * rough );
