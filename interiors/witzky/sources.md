@@ -5,3 +5,5 @@
 * [Marco Verch's street photograph](https://foto.wuestenigel.com/fiaker-mit-weiszen-pferden-vor-dem-stephansdom-in-wien/) (CC BY 2.0) shows green and gold COUNTRY & TRACHTEN lettering. The horses obscure much of the lower window.
 
 Building r1541660 has a custom frontage in erzbischoeflichesPalais.ts. The tall arch 13.5 m along the corner–knee wing nearest the shop pin is 2.10 m wide, sill 0.75 m, crown 4.35 m. The masonry masks the corners. I placed the two figures on a sill inside that arch. The hanging version of the lettering, headboard, cabinet positions, price cards, floorboards, stair rise, room width and depth, stock arrangements and lighting are estimates. The drawings and fabric repeat were made for this model. All source photographs were used for reference only.
+
+The upper sign now hangs in an open gallery view. The additional garment rails, handbag hooks, pleated apron, gathered sleeves and fine floral weave interpret the shop's gallery and clothing photographs.
