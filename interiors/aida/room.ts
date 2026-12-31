@@ -1,3 +1,5 @@
+import { panels } from '../kit/eastPrint.ts';
+import { grain } from '../kit/westFit.ts';
 import { ExtrudeGeometry, Shape } from 'three';
 import { studio, finish, brass, bulb } from '../kit/east.ts';
 import { chrome, cream, mirror, details } from '../kit/west.ts';
@@ -156,7 +158,8 @@ export function room(): Interior {
   for (const y of [0.512, 0.858])
     for (let i = 0; i < 3; i++)
       for (let j = 0; j < 3 - i; j++) at(0.432 + j * 0.095, y, -1.144 - i * 0.105, jitter(0.13), () => pastry(y < 0.8 ? 2 : 5));
-  box({ ...finish(0xffffff, 0.87), map: 'interiors/aida/mat.png' }, 0.03, 0.006, -0.424, 1.28, 0.012, 0.678, 0);
+  box(0x573328, 0.03, 0.006, -0.424, 1.28, 0.012, 0.678, 0);
+  at(0.03, 0.0121, -0.424, 0, () => panels(s, 'mat', 3, 2, 0, 0, 0, 1.28, 0.678), -Math.PI / 2);
   for (const [x, y, i] of [
     [-0.23, 1.97, 1],
     [0.06, 2.033, 3],
@@ -367,5 +370,6 @@ export function room(): Interior {
     round(bulb, x, 2.105, -1.322, 0.044, 0.005);
     s.room.lamps.push({ kind: 'disc', at: [x, 2.093, -1.322], r: 0.041, beam: 25, to: [0, -1, 0], lm: 103, color: [1, 0.665, 0.335] });
   }
+  grain(s, 'stone', 0.256);
   return s.room;
 }
