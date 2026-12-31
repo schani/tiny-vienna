@@ -160,9 +160,10 @@ export class Part {
     this.tri(m, a, c, d, light);
   }
   /** Local coordinates edge to edge. Each pair of UV units encodes a bend
-   * in radians and a stable pane number for the reflection shader. */
-  curtain(m: Mat, w: number, y0: number, y1: number, z: number, seed: number, angle = 0, light = 1) {
-    const u = 2 * Math.round(angle / 0.025), v = 2 * seed;
+   * in radians and a stable pane number. The low digits of the second
+   * number locate the pane between floor and ceiling (up to three rows). */
+  curtain(m: Mat, w: number, y0: number, y1: number, z: number, seed: number, angle = 0, light = 1, row = 0, rows = 1) {
+    const u = 2 * Math.round(angle / 0.025), v = 2 * (9 * seed + 3 * (rows - 1) + row);
     this.rooms[this.tint.length] = [u, v, u + 1, v, u + 1, v + 1];
     this.rooms[this.tint.length + 1] = [u, v, u + 1, v + 1, u, v + 1];
     this.flat(m, 0, w, y0, y1, z, light);

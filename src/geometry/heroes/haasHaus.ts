@@ -44,10 +44,13 @@ const rand = (a: number, b: number) => {
 };
 
 function mirror(p: Part, w: number, y0: number, rows: number, h: number, key: number, angle = 0) {
+  const storey = Math.round(TIER / h);
   for (let r = 0; r < rows; r++) {
     const y = y0 + r * h;
-    const lit = rand(key, r + y0) < 0.3 ? 'domwarm' : 'dom';
-    p.curtain(`${lit}#637481`, w, y, y + h, 0, Math.floor(rand(key, r + 7) * 64), angle, 0.78 + rand(key + 5, r) * 0.26);
+    // A room spans several panes. Align the lights across steps in the wall.
+    const floor = Math.floor((y + 0.5 * h - BASE) / TIER);
+    const lit = rand(Math.floor(key / 3), floor) < 0.42 ? 'domwarm' : 'dom';
+    p.curtain(`${lit}#637481`, w, y, y + h, 0, Math.floor(rand(key, r + 7) * 64), angle, 0.78 + rand(key + 5, r) * 0.26, r % storey, storey);
     p.flat(FRAME, 0, w, y - 0.03, y + 0.03, 0.02);
   }
   p.flat(FRAME, -0.03, 0.03, y0, y0 + rows * h, 0.02);

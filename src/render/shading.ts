@@ -961,6 +961,18 @@ chunk.lights_fragment_maps += /* glsl */ `
     lean.x += uv.x * seed.x * 0.025;
     n = normalize( n + vec3( n.z * lean.x, lean.y, -n.x * lean.x ) );
     silver = mix( 0.20, 0.67, smoothstep( 2., 9., gAbove ) );
+    if ( totalEmissiveRadiance.r > 0.001 ) {
+      // Where the line of sight through the glass meets the illuminated
+      // ceiling. The recessed light strip moves behind the outer mullions.
+      float rows = 1. + mod( floor( seed.y / 3. ), 3. );
+      float level = ( mod( seed.y, 3. ) + uv.y + 0.5 ) / rows;
+      vec3 toEye = geometryViewDir * mat3( viewMatrix );
+      float run = ( 1. - level ) * 3.95 * max( 0.01, dot( toEye, n ) ) / max( 0.04, -toEye.y );
+      float strip = 1. - smoothstep( 0.05, 0.16, abs( run - 1.6 ) );
+      float glow = 0.10 + 0.14 * smoothstep( 0., 0.85, level ) + 0.32 * exp( -abs( run - 1.6 ) ) + 0.58 * strip;
+      float frame = smoothstep( 0.0, 0.09, min( level, 1. - level ) );
+      totalEmissiveRadiance *= glow * frame * ( 0.70 + 0.30 * gHash( seed + 7. ) );
+    }
 #endif
     vec3 eye = geometryViewDir * mat3( viewMatrix );
     vec3 ray = reflect( -eye, n );
