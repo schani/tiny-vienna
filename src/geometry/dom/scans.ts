@@ -29,7 +29,7 @@ export const HALF: Record<string, [number, number]> = {
   gazing: [0.201, 0.140],
   gregory: [0.407, 0.218],
   immaculata: [0.204, 0.145],
-  jerome: [0.407, 0.225],
+  jerome: [0.407, 0.229],
   king: [0.373, 0.408],
   kneeler: [0.398, 0.033],
   kunigunde: [0.155, 0.134],
