@@ -12,16 +12,26 @@ out.mkdir(parents=True, exist_ok=True)
 meta = json.loads(Path('room.json').read_text())
 ap = meta['aperture']
 w, h, d = ap['x1'] - ap['x0'], ap['y1'] - ap['y0'], meta['size'][2]
-width, height = 384, 240
+atlas_w, atlas_h = 1920, 1200
 n = 48
 occupied = np.zeros((n, n, n), bool)
-depth = np.zeros((height*5+96, width*5), np.uint8)
-day, lamp = [Image.new('RGB', (width*5, height*5)) for _ in range(2)]
-u = (np.arange(width) + .5) / width
-v = 1 - (np.arange(height)[:, None] + .5) / height
+depth = np.zeros((atlas_h+96, atlas_w), np.uint8)
+day, lamp = [Image.new('RGB', (atlas_w, atlas_h)) for _ in range(2)]
+# A 5-by-5 block at the centre of a 7-by-7 atlas. The 24 remaining
+# views sit on its rim. The same addresses serve colour and depth.
 for i in range(25):
     col, row = i % 5, i // 5
-    x, y = width*col, height*row
+    k = i - int(i > 12)
+    if i == 12:
+        tx, ty, cells = 1, 1, 5
+    elif k < 14:
+        tx, ty, cells = k % 7, k//7*6, 1
+    else:
+        tx, ty, cells = (k-14)//5*6, 1+(k-14)%5, 1
+    x, y = tx*270, ty*168
+    width, height = cells*270, cells*168
+    u = (np.arange(width, dtype='f') + .5) / width
+    v = 1 - (np.arange(height, dtype='f')[:, None] + .5) / height
     for canvas, prefix in [(day, ''), (lamp, 'lamp')]:
         tile = Image.open(f'{prefix}{i+4}.png').resize((width,height), Image.Resampling.LANCZOS)
         canvas.paste(tile, (x,y))
@@ -43,7 +53,7 @@ for axis, length in enumerate((d,h,w)):
     dist = np.moveaxis(result, 0, axis)
 guide = np.maximum(0, np.sqrt(dist)-np.linalg.norm([w,h,d])/n)
 for i, layer in enumerate(guide):
-    x, y = i%40*n, height*5+(i//40)*n
+    x, y = i%40*n, atlas_h+(i//40)*n
     depth[y:y+n, x:x+n] = np.floor(layer*255/max(w,h,d))
 (out/'range.gz').write_bytes(gzip.compress(depth.tobytes(), compresslevel=7, mtime=0))
 day.save('day.png')

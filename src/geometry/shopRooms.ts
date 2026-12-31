@@ -1356,8 +1356,8 @@ if ( follow && !isOrthographic && vInterior > 0. && length(vEye) < 22. ) {
     if(any(lessThan(pos,vec2(0)))||any(greaterThan(pos,vec2(1))))break;
     vec2 slope=-vec2(dot(toEye,vec3(vOut.z,0.,-vOut.x)),toEye.y)/vFacing;
     slope*=iSize[slot].xy/vec2(w,h);
-    float lod=clamp(log2(max(.01,px*min(384./w,240./h))),0.,4.);
-    captured=iTrace(slot,pos,slope,smoothstep(0.,1.45,emissive.r),lod,capturedDistance);
+    float lod=clamp(log2(max(.01,px*min(1350./w,840./h))),0.,4.);
+    captured=.60*iTrace(slot,pos,slope,smoothstep(0.,1.45,emissive.r),lod,capturedDistance);
     capturedDistance/=vFacing;
     share=item.y*(1.-smoothstep(14.,22.,length(vEye)));
     break;
