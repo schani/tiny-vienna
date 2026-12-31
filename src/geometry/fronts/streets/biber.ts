@@ -31,6 +31,14 @@ import * as postgasse from './biberPostgasse';
 import * as altpost from './biberAltpost';
 import * as rad from './biberRad';
 import * as quai from './biberQuai';
+import * as turm from './biberTurm';
+import * as neunzehn from './biberNeunzehn';
+import * as schweden from './biberSchweden';
+import * as kaidrei from './biberKaiDrei';
+import * as kaieins from './biberKaiEins';
+import * as adagio from './biberAdagio';
+import * as urania from './biberUrania';
+import * as dreier from './biberDreier';
 
 /** The streets round Biberstraße, Dominikanerbastei and Wiesingerstraße; one file for every few houses. */
-export const { fronts, pieces } = gather([...Object.values(eins), ...Object.values(drei), ...Object.values(vier), ...Object.values(fuenf), ...Object.values(sieben), ...Object.values(acht), ...Object.values(neun), ...Object.values(zehn), ...Object.values(elf), ...Object.values(zwoelf), ...Object.values(billa), ...Object.values(coch), ...Object.values(gelb), ...Object.values(saeulen), ...Object.values(kai), ...Object.values(xpedit), ...Object.values(kopf), ...Object.values(giebel), ...Object.values(grau), ...Object.values(zwilling), ...Object.values(simonis), ...Object.values(kardos), ...Object.values(vasen), ...Object.values(ranner), ...Object.values(auwinkel), ...Object.values(tor), barbara.Dom7, ...Object.values(prediger), postgasse.Post6, altpost.Dom15, ...Object.values(rad), ...Object.values(quai)]);
+export const { fronts, pieces } = gather([...Object.values(eins), ...Object.values(drei), ...Object.values(vier), ...Object.values(fuenf), ...Object.values(sieben), ...Object.values(acht), ...Object.values(neun), ...Object.values(zehn), ...Object.values(elf), ...Object.values(zwoelf), ...Object.values(billa), ...Object.values(coch), ...Object.values(gelb), ...Object.values(saeulen), ...Object.values(kai), ...Object.values(xpedit), ...Object.values(kopf), ...Object.values(giebel), ...Object.values(grau), ...Object.values(zwilling), ...Object.values(simonis), ...Object.values(kardos), ...Object.values(vasen), ...Object.values(ranner), ...Object.values(auwinkel), ...Object.values(tor), barbara.Dom7, ...Object.values(prediger), postgasse.Post6, altpost.Dom15, ...Object.values(rad), ...Object.values(quai), ...Object.values(turm), ...Object.values(neunzehn), ...Object.values(schweden), ...Object.values(kaidrei), ...Object.values(kaieins), ...Object.values(adagio), ...Object.values(urania), ...Object.values(dreier)]);
