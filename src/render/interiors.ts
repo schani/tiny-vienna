@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { need } from '../need';
 import list from '../geometry/interiors.json';
 import { interiorUniforms as u, refreshInterior } from './interiorShader';
 
@@ -59,10 +60,12 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
     const shop = list[id],
       dir = '../interiors/' + shop.slug + (close ? '/close/' : '/');
     try {
-      const data = await fetch(new URL(dir + 'range.gz', base));
-      if (!data.ok || !data.body) throw Error('Missing depth');
-      const bytes = new Uint8Array(await new Response(data.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-      if (bytes.length !== width * (height + 96)) throw Error('Incomplete depth');
+      const bytes = await need(new URL(dir + 'range.gz', base).href, async (data) => {
+        if (!data.body) throw Error('Missing depth');
+        const raw = new Uint8Array(await new Response(data.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+        if (raw.length !== width * (height + 96)) throw Error('Incomplete depth');
+        return raw;
+      });
       const day = await decode(dir + 'day.ktx2'),
         lamp = await decode(dir + 'lamp.ktx2');
       const block = astc ? 6 : 4;
