@@ -66,7 +66,7 @@ async function farPart(from: number, to: number): Promise<ArrayBuffer> {
 export interface Statues {
   group: THREE.Group;
   /** picks near or far shapes for a view */
-  select: (view: { zoom: number; target: THREE.Vector3; azimuth: number; elevation: number }, hidden: (r: StatueRecord) => boolean, shown: StatueRecord | null, fine?: boolean) => void;
+  select: (view: { camera?: THREE.PerspectiveCamera; zoom: number; target: THREE.Vector3; azimuth: number; elevation: number }, hidden: (r: StatueRecord) => boolean, shown: StatueRecord | null, fine?: boolean) => void;
   /** Fetches the shapes that the views need, the first view first, then those around, and lets go of others when they become too many. `prefetch`: also fetch statues outside the current views. */
   look: (views: Array<{ x: number; z: number; area: Area }>, zoom: number, prefetch?: boolean) => void;
   /** nothing is missing in the first two views last looked at */
@@ -80,6 +80,10 @@ export interface Statues {
 interface Slot {
   r: StatueRecord;
   g: THREE.Group;
+  centre: THREE.Vector3;
+  /** World-space spacing divided by the allowed error in physical pixels. */
+  detail: number;
+  detailed?: boolean;
   far?: THREE.Mesh;
   near?: THREE.Mesh;
   loading?: boolean;
@@ -101,8 +105,12 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
     g.position.set(r.x, r.y ?? STREET_Y, r.z);
     g.rotation.y = a;
     g.scale.setScalar(r.scale ?? 1);
-    slots.push({ r, g });
     g.updateMatrixWorld(true);
+    const [near, far] = r.lods;
+    const centre = new THREE.Vector3(...near.c).applyMatrix4(g.matrixWorld);
+    const size = Math.max(...near.hi.map((v, i) => v - near.lo[i])) * g.scale.x;
+    // A few flat reliefs have no far scan. Ask for them at 32 pixels across.
+    slots.push({ r, g, centre, detail: size / (far.n ? 2.4 * Math.sqrt(far.n) : 32) });
     group.add(g);
   }
   group.traverse((o) => {
@@ -251,20 +259,32 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
       })
       .catch(() => (slot.loading = false));
   };
-  const select: Statues['select'] = ({ zoom, target, azimuth, elevation }, hidden, shown, fine = false) => {
+  const select: Statues['select'] = ({ camera, zoom, target, azimuth, elevation }, hidden, shown, fine = false) => {
     const close = zoom >= NEAR_ZOOM;
     // generous half view width in metres at this zoom
     const reach = 700 / zoom + 30;
+    const focal = camera ? window.innerHeight * window.devicePixelRatio / (2 * Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV()) / 2)) : 0;
     const back = new THREE.Vector3().setFromSphericalCoords(1, Math.PI / 2 - elevation, azimuth);
     const from = new THREE.Vector3();
     for (const slot of slots) {
       // the finer shapes of the cathedral come with saints of their own; what else is on it is as dark as they are
       const { id } = slot.r, dom = fine && id.startsWith('dom-');
       slot.g.visible = !hidden(slot.r) && !(dom && id.startsWith('dom-heilige-'));
-      // as seen on the screen: what is high up may stand far behind
-      const inReach = close && from.copy(slot.g.position).sub(target).projectOnPlane(back).length() < reach;
+      // The map projects onto a plane. In perspective a turn in place
+      // changes neither the distance to the scan nor its projected spacing.
+      let inReach: boolean;
+      if (camera) {
+        const distance = camera.position.distanceTo(slot.centre);
+        const limit = slot.detail * focal;
+        // Fetch ahead of the switch and retain detail on the way out.
+        inReach = distance < limit + 18;
+        slot.detailed = distance < limit + (slot.detailed ? 9 : 0);
+      } else {
+        slot.detailed = undefined;
+        inReach = close && from.copy(slot.g.position).sub(target).projectOnPlane(back).length() < reach;
+      }
       if (slot.g.visible && inReach && !slot.near && !slot.loading) loadNear(slot);
-      const showNear = inReach && !!slot.near;
+      const showNear = (slot.detailed ?? inReach) && !!slot.near;
       if (slot.near) slot.near.visible = showNear;
       if (slot.far) slot.far.visible = !showNear;
       for (const m of [slot.far, slot.near]) if (m) m.material = slot.r === shown ? shownStatueMaterial : dom ? sootyStatueMaterial : statueMaterial;

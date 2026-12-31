@@ -24,6 +24,8 @@ export type Area = (x: number, z: number, r: number, top?: number, cell?: boolea
 /** a disc on the ground */
 export interface Ring { x: number; z: number; r: number }
 export interface DetailView {
+  /** Keep the supplied statue scans across both street shadow cameras. */
+  street?: boolean;
   zoom: number;
   /** only for its shadows */
   shade?: boolean;
@@ -547,7 +549,10 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
           const pixel = (s.steps && instead.get(s.steps)) || width;
           const fine = s.mesh.userData.fine * v.sharpness < 1 || (!!s.lod && (pixel <= s.lod.over || pixel > (s.lod.upTo ?? Infinity)));
           const { off } = s.mesh.userData;
-          const far = (isFar || !s.near.length) && !!s.far.length;
+          // Adopted scans keep their own mesh. Their empty near list would
+          // otherwise select the second reduction even in the close camera.
+          const scan = v.street && s.guest && s.mesh.userData.record;
+          const far = !scan && (isFar || !s.near.length) && !!s.far.length;
           for (const m of s.far) m.visible = far && !fine && !off && (!s.guest || s.mesh.visible);
           if (!s.guest) for (const m of s.near) m.visible = !fine && !far && !off;
           else if (far) s.mesh.visible = false;

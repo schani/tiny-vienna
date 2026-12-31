@@ -405,7 +405,7 @@ async function init() {
     controller,
     () => pipeline.grid,
     (v, fine) => {
-      statues.select(walk.on ? { ...v, zoom: 28 } : v, statueHidden, shownStatue, fine);
+      statues.select(walk.on ? { ...v, camera: walk.camera } : v, statueHidden, shownStatue, fine);
       living.settleParked(v.zoom, v.target);
     },
     cutaway,

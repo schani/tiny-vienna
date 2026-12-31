@@ -1154,7 +1154,7 @@ export class Stage {
           return d - r < 14 || d - r < 40 + 105 * r;
         };
         this.settle({ zoom: 7.9, azimuth: Math.atan2(e[8], e[10]), elevation: 0.3, target: spot }, finer);
-        detail.select({ zoom: 12, sharpness: 60, key, inside, withTop: true });
+        detail.select({ zoom: 12, sharpness: 60, key, inside, withTop: true, street: true });
         // gather static near meshes (360° cheap sphere filter; horizon occlusion is tested lazily per turn) and all reachable instanced meshes
         const glows = (m: THREE.Mesh) => [m.material].flat().some((q) => (q as THREE.MeshStandardMaterial).emissive?.getHex() || (q as THREE.Material).blending !== THREE.NormalBlending || !(q as THREE.MeshStandardMaterial).isMeshStandardMaterial);
         const spotInst: typeof me.spotInst = [];
@@ -1179,7 +1179,7 @@ export class Stage {
         };
         for (const r of this.parts.still) walkNear(r);
         spotNear.sort((a, b) => a.d - b.d);
-        detail.select({ zoom: 1, sharpness: 9, key: spotKey, inside: ALL, massesOnly: true });
+        detail.select({ zoom: 1, sharpness: 9, key: spotKey, inside: ALL, massesOnly: true, street: true });
         const spotFar: typeof me.spotFar = [];
         for (const m of this.gather(20, null)) {
           if ((m as THREE.InstancedMesh).isInstancedMesh || isClear(m)) continue;
