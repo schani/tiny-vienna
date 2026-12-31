@@ -11,12 +11,21 @@ for (const dir of readdirSync(base).sort()) {
   const p = shops.find((p) => p.b === shop.building && p.name === shop.name);
   if (!p || dir !== slug) throw Error('Cannot match ' + file);
   const ring = buildings.find((b) => b.id === shop.building).outer;
+  // The source outlines use both winding orders. The approach vector and
+  // the sample of pavement elevation must always point into the street.
+  const area = ring.reduce((sum, [x, z], i) => {
+    const [u, v] = ring[(i + 1) % ring.length];
+    return sum + x * v - z * u;
+  }, 0);
   const [x0, z0] = ring[p.e],
-    [x1, z1] = ring[(p.e + 1) % ring.length];
+    [x1, z1] = ring[slug === 'bucherer' ? 14 : (p.e + 1) % ring.length];
   const length = Math.hypot(x1 - x0, z1 - z0);
-  // The second opening in the hand-built front at Brandstätte 5.
-  const at = slug === 'vomfass' ? 1 - 6.1 / length : p.t;
-  const point = ring[p.e].map((x, i) => x + (ring[(p.e + 1) % ring.length][i] - x) * at);
+  const nx = (Math.sign(area) * (z1 - z0)) / length,
+    nz = (Math.sign(area) * (x0 - x1)) / length;
+  // Use the window centres of the hand-built fronts instead of the POI
+  // at the corner. Palais Equitable spans vertices 11 to 14.
+  const at = slug === 'vomfass' ? 1 - 6.1 / length : slug === 'bucherer' ? 1 - 2.75 / length : p.t;
+  const recess = slug === 'bucherer' ? 0.42 : 0;
   const w = a.x1 - a.x0,
     h = a.y1 - a.y0;
   const close = existsSync(base + dir + '/close/range.gz');
@@ -34,10 +43,10 @@ for (const dir of readdirSync(base).sort()) {
     ...shop,
     slug,
     close,
-    nx: (z1 - z0) / length,
-    nz: (x0 - x1) / length,
-    x: point[0],
-    z: point[1],
+    nx,
+    nz,
+    x: x0 + (x1 - x0) * at - nx * recess,
+    z: z0 + (z1 - z0) * at - nz * recess,
     w,
     h,
     sill: a.y0,
