@@ -100,7 +100,7 @@ function pulpit(k: InKit, x: number, d: number) {
       // the basket
       const c = P(2.35, 1.72, 0), y = 2.62, r = 0.98;
       k.at(c[0], 0, c[2], 0, () => {
-        // "Vienna - Cathedral" by MatthiasKabel and "Stephansdom Kanzelkorb" by Uoaei1, Commons: six-sided; the fathers' panels are reliefs after Derschueler's photographs
+        // "Vienna - Cathedral" by MatthiasKabel and "Stephansdom Kanzelkorb" by Uoaei1, Commons: six-sided; the fathers are modelled after Derschueler's photographs
         const T = 1.27, ap = 0.93, w = ap * Math.tan(Math.PI / 6), a0 = (327 * Math.PI) / 180;
         const hex = (r: number): V2[] => Array.from({ length: 6 }, (_, i): V2 => [(Math.cos(a0 + ((i + 0.5) * TAU) / 6) * r) / Math.cos(Math.PI / 6), (Math.sin(a0 + ((i + 0.5) * TAU) / 6) * r) / Math.cos(Math.PI / 6)]);
         k.deck(CARVED, hex(ap - 0.02), y);
