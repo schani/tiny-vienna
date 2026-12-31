@@ -10,7 +10,7 @@ export function appendScan(file: string, steps: MeshData[]) {
     const n = data.readUInt32LE(at), count = data.readUInt32LE(at + 4);
     at += 8;
     const offset = mesh.pos.length / 3;
-    for (let i = 0; i < n * 3; i++, at += 2) mesh.pos.push(data.readInt16LE(at) / 5000);
+    for (let i = 0; i < n * 3; i++, at += 2) mesh.pos.push(data.readInt16LE(at) / 4000);
     for (let i = 0; i < n * 3; i++) mesh.nrm.push(data.readInt8(at++) / 127);
     for (let i = 0; i < n * 3; i++) mesh.col.push(data[at++]);
     for (let i = 0; i < count; i++, at += 4) mesh.idx.push(offset + data.readUInt32LE(at));

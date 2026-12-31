@@ -4,7 +4,7 @@ Each gzip file is an editable mesh source for the work with the same id. Credits
 
 The two consecutive records are the close and distant meshes. Each starts with two little-endian uint32 counts (vertices, indices). Arrays follow in this order.
 
-* Position triples in local metres, signed int16 divided by 5000, front along +Z and up along +Y
+* Position triples in local metres, signed int16 divided by 4000, front along +Z and up along +Y
 * Normal triples, signed int8 divided by 127
 * sRGB triples, unsigned bytes
 * Triangle indices, zero-based little-endian uint32

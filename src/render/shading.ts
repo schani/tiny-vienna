@@ -301,6 +301,13 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   bronze = mix( bronze, pale, 0.7 * smoothstep( 0.35, 0.92, washed ) );
   bronze = mix( bronze, bronze * vec3( 1.25, 0.93, 0.66 ), 0.5 * ( 1.0 - smoothstep( 0.1, 0.45, washed ) ) );
   bronze *= 0.86 + 0.5 * ( grit.g - 0.36 );
+  // Keep the scan's dark flanks. Narrow channels run down vertical surfaces.
+  vec4 channel = gAround( p, w.y, side, vec2( 1.7, 0.17 ) );
+  float rivulet = channel.g - 0.5 + 0.28 * ( grit.g - 0.5 );
+  float slopeMask = 1.0 - smoothstep( 0.42, 0.9, abs( n.y ) );
+  bronze = mix( plain, bronze, 0.41 ) * ( 1.0 + slopeMask * clamp( 1.9 * rivulet * smoothstep( 0.03, 0.22, light ), -0.72, 0.55 ) );
+  bronze *= mix( vec3( 1.42, 0.91, 0.81 ), vec3( 1.0 ), smoothstep( 0.018, 0.14, light ) );
+  bronze *= 1.0 + 0.55 * ( grit.g - 0.5 );
   // stone: crusts of soot where no rain gets, runs from the ledges, grey-green growth low down
   float crust = smoothstep( 0.6, - 0.25, ( 0.5 + 0.42 * n.y ) * open + 1.1 * run + 0.6 * ( blot.r - 0.5 ) );
   float drip = smoothstep( 0.03, 0.22, run ) * smoothstep( 0.85, 0.3, abs( n.y ) );
@@ -312,6 +319,7 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   stone = mix( stone, light * vec3( 1.25, 1.18, 0.95 ), 0.5 * smoothstep( 0.64, 0.7, grit.r ) * step( 0.2, n.y ) );
   // green water runs from the bronze over its base
   stone = mix( stone, ( 0.05 + light ) * vec3( 0.55, 0.86, 0.72 ), 0.4 * smoothstep( 0.1, 0.25, vMetal ) * smoothstep( 0.42, 0.68, blot.r ) * smoothstep( - 0.1, 0.25, run ) * step( - 0.4, n.y ) );
+  stone *= 1.0 + 1.25 * ( grit.g - 0.5 );
   c = mix( stone, bronze, metal );
   // gold does not tarnish, it only gets dusty
   c = mix( c, plain * ( 0.88 + 0.3 * ( blot.r - 0.5 ) + 0.25 * ( grit.g - 0.5 ) ), 0.8 * smoothstep( 0.3, 0.18, plain.b / max( 0.01, plain.r ) ) * smoothstep( 0.3, 0.45, plain.g / max( 0.01, plain.r ) ) * smoothstep( 0.1, 0.22, light ) );
@@ -732,6 +740,10 @@ vec3 gEven = normal;
   gPatina( diffuseColor.rgb, gW, gN, gAbove, clamp( gS.w + 2.0 * dot( gN, gS.xyz ), 0.0, 1.0 ) );
 #ifdef STANDARD
   // little sticks to glass
+#ifdef G_STATUE
+  float oxidation = smoothstep( 0.025, 0.27, clean.g );
+  roughnessFactor = mix( roughnessFactor, mix( 0.31, 0.81, oxidation ), smoothstep( 0.45, 0.7, vMetal ) );
+#endif
   float rough = smoothstep( 0.15, 0.4, roughnessFactor );
   diffuseColor.rgb = mix( clean, diffuseColor.rgb, 0.25 + 0.75 * rough );
   gLean *= rough;
