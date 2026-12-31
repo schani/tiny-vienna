@@ -337,6 +337,23 @@ export function room() {
     }
     f.tube(0, 2.815, 0.157, 1.191, 618);
   });
+  // Slatted timber below the handbag shelves, with a light fabric
+  // lining above it like the backdrop behind the pair of dirndls.
+  box(dark, 0, 1.693, -1.143, 2.526, 2.028, 0.063);
+  for (let i = -19; i <= 19; i++)
+    box(oak, i * 0.063, 1.169, -1.099, 0.048, 0.933, 0.033, 0.004);
+  box(oak, 0, 1.654, -1.087, 2.525, 0.051, 0.072, 0.005);
+  box(linen, 0, 2.18, -1.105, 2.511, 0.996, 0.019);
+  box(oak, 0, 2.691, -1.081, 2.531, 0.045, 0.104, 0.005);
+  for (const a of [-1, 1]) {
+    box(oak, a * 0.863, 2.723, -1.071, 0.341, 0.914, 0.055);
+    box(linen, a * 0.863, 2.725, -1.036, 0.314, 0.868, 0.021);
+    for (let j = 0; j < 2; j++) {
+      const y = 1.653 + j * 0.314;
+      box(oak, a * 0.868, y, -0.92, 0.357, 0.029, 0.354);
+      at(a * 0.868, y + 0.016, -0.887, -0.11 * a, () => bag(2 + j + a));
+    }
+  }
   box(dark, 0, 0.392, -0.536, 2.092, 0.76, 1.062);
   box(oak, 0, 0.79, -0.536, 2.096, 0.036, 1.062);
   at(0.276, 0.808, -0.55, -0.097, figure.bind(null, false), 0, 0, 1.092);

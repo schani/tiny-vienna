@@ -161,7 +161,15 @@ export function room(): Interior {
       });
     }
 
-    pane(s, x, 1.6, z - 0.365, w, 1.052);
+    // Walnut and bronze surround a recessed leather back. The door
+    // between cabinets retains a clear view into the sales room.
+    box(walnut, x, 1.596, z - 0.332, w, 1.079, 0.046);
+    const lining = finish(0x81644e, 0.79);
+    for (let j = 0; j < n; j++) {
+      const X = x + ((j - (n - 1) / 2) * w) / n;
+      box(lining, X, 1.596, z - 0.303, w / n - 0.017, 1.033, 0.018, 0.008);
+      if (j) box(bronze, X - w / (2 * n), 1.596, z - 0.298, 0.009, 1.036, 0.012);
+    }
     for (const t of [-1, 1]) {
       pane(s, x + (t * w) / 2, 1.6, z, 0.73, 1.052, Math.PI / 2);
       for (const q of [-1, 1]) box(bronze, x + t * (w / 2 - 0.008), 1.6, z + q * 0.365, 0.016, 1.054, 0.016);

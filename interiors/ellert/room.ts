@@ -148,6 +148,17 @@ export function room() {
         box(black, sign * (w / 2 - 0.021), 1.59375, 0, 0.042, 1.7235, 0.866);
         box(brass, sign * (w / 2 - 0.021), 1.59375, 0.436, 0.017, 1.7235, 0.008);
       }
+      // The black shopfront frames a shallow, suede-lined cabinet. The
+      // sales room is visible through the door between the banks of cases.
+      const lining = { ...finish(right ? 0x6b4035 : 0x523129, 0.88), ior: 1.12 };
+      box(walnut, 0, 1.594, -0.329, w - 0.068, 1.735, 0.048);
+      const panels = right ? 4 : 3;
+      const step = (w - 0.086) / panels;
+      for (let i = 0; i < panels; i++) {
+        const u = (i + 0.5 - panels / 2) * step;
+        box(lining, u, 1.594, -0.299, step - 0.009, 1.715, 0.015, 0.005);
+        if (i) box(brass, u - step / 2, 1.594, -0.299, 0.005, 1.708, 0.009);
+      }
       // Both inner returns are visible near the pane at oblique angles.
       for (const a of [-1, 1])
         at(a * (w / 2 - 0.042), 0.732, 0, (-a * Math.PI) / 2, () => {
