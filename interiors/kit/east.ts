@@ -46,9 +46,10 @@ export function studio(
           .multiply(new Matrix4().makeRotationZ(roll))
           .setPosition(x, y, z),
       );
-  function at(x: number, y: number, z: number, yaw: number, draw: () => void, pitch = 0, roll = 0) {
+  function at(x: number, y: number, z: number, yaw: number, draw: () => void, pitch = 0, roll = 0, scale = 1) {
     const parent = frame;
     frame = pose(x, y, z, yaw, pitch, roll);
+    if (scale !== 1) frame.multiply(new Matrix4().makeScale(scale, scale, scale));
     draw();
     frame = parent;
   }
@@ -103,10 +104,13 @@ export function studio(
     const w = width,
       h = height,
       d = depth;
-    box(floor, 0, -0.05, -d / 2, w, 0.1, d, 0);
-    box(ceiling, 0, h + 0.05, -d / 2, w, 0.1, d, 0);
-    box(wall, 0, h / 2, -d - 0.05, w, h, 0.1, 0);
-    for (const s of [-1, 1]) box(wall, s * (w / 2 + 0.05), h / 2, -d / 2, 0.1, h, d, 0);
+    // BoxGeometry stores Float32 vertices. Match the front translation to the
+    // stored half-depth so a rounding error cannot put a lip outside the glass.
+    const halfDepth = Math.fround(d / 2);
+    box(floor, 0, -0.05, -halfDepth, w, 0.1, d, 0);
+    box(ceiling, 0, h + 0.05, -halfDepth, w, 0.1, d, 0);
+    box(wall, 0, h / 2, -2 * halfDepth - 0.05, w, h, 0.1, 0);
+    for (const s of [-1, 1]) box(wall, s * (w / 2 + 0.05), h / 2, -halfDepth, 0.1, h, d, 0);
     for (const x of lampX)
       for (const z of lampZ) {
         round(0x74706b, x, h - 0.014, z, 0.105, 0.028);
@@ -114,7 +118,7 @@ export function studio(
         room.lamps.push({ kind: 'disc', at: [x, h - 0.042, z], to: [0, -1, 0], beam: 59, r: 0.078, lm, color: [1, 0.825, 0.65] });
       }
   }
-  return { room, box, round, oval, print, disc, at, rand, jitter, strip, shell };
+  return { room, pose, put, box, round, oval, print, disc, at, rand, jitter, strip, shell };
 }
 export type Studio = ReturnType<typeof studio>;
 
