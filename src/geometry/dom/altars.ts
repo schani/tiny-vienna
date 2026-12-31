@@ -1,3 +1,4 @@
+import { capital, cornice, finial, scroll, spandrel, swag, vine, wing } from './pock';
 import { AXIS } from '../heroes/domRoof';
 import { band, outline, type Tint, type V2, type V3 } from '../heroes/churchKit';
 import { FLOOR, type InKit } from './insideKit';
@@ -274,6 +275,13 @@ export function painting(k: InKit, pic: Sheet, y: number, w: number, kind: 'roun
       k.picture('paint:#ffffff', -w / 2, w / 2, 0, h, 0.01, cut, p);
       const ring = [...p, p[0]], s = w * 0.045 + 0.02;
       const out = (b: number) => ring.map(([x, v]): V2 => [x * (1 + (2 * b) / w), h / 2 + (v - h / 2) * (1 + (2 * b) / h)]);
+      if (pic === 'stephanus' || pic === 'kroenung') {
+        // A thin muted gilt sight edge within stepped black marble.
+        for (const [b, width, depth] of [[0.143, 0.113, 0.089], [0.075, 0.09, 0.065], [0.101, 0.033, 0.099], [0.044, 0.022, 0.078]])
+          k.bars(BLACK, [{ p: out(b), w: width, d: depth }], 0, 0, 0);
+        k.bars('gilt:#997340', [{ p: out(0.014), w: 0.036, d: 0.047 }], 0, 0, 0);
+        return;
+      }
       if (o.band) k.bars(o.band, [{ p: out(s * 1.6), w: s * 2.2, d: 0.13 }], 0, 0, 0);
       k.bars(o.frame ?? GOLD, [{ p: out(s * 0.42), w: s, d: 0.11 }, { p: out(s * 0.95), w: s * 0.5, d: 0.15 }], 0, 0, 0);
       k.fine(() => {
@@ -416,7 +424,7 @@ function potted(k: InKit, x: number, y: number, z: number, s: number, seed: numb
  */
 export function highAltar(k: InKit, y: number) {
   k.one('high altar', () => {
-    const PALE_: Tint = 'skin:#a39684', DULL: Tint = 'marble:#605b55', SHINE: Tint = 'marble:#262b2f';
+    const PALE_: Tint = 'skin:#a39684', DULL: Tint = 'marble:#4b443f', SHINE: Tint = 'marble:#262b2f';
     const w = 3.5, cut = SHEET.stephanus, h = (w * (cut[3] - cut[1]) * RATIO) / (cut[2] - cut[0]);
     const foot = y + 2.3, cap = foot + h + 0.32, E = 0.95, up = cap + E, X = 3.12, B = 3.92;
     for (let i = 0; i < 3; i++) k.box(i % 2 ? PINK : RED, -4.3 + i * 0.2, 4.3 - i * 0.2, y + i * 0.15 - 0.02, y + (i + 1) * 0.15, -0.6, 4.1 - i * 0.4);
@@ -447,8 +455,8 @@ export function highAltar(k: InKit, y: number) {
     k.box(BLACK, -2.2, 2.2, Y + 0.9, foot - 0.02, -0.4, 0.95);
     k.mould(BLACK, [[-2.2, 0.95], [2.2, 0.95]], [[0, foot - 0.2], [0.05, foot - 0.16], [0.08, foot - 0.08], [0.08, foot - 0.02], [0, foot]]);
     k.sheet('marble:#3a3733', [[-1.9, Y + 1.0], [1.9, Y + 1.0], [1.9, foot - 0.24], [-1.9, foot - 0.24]], [], 0.956);
-    for (const s of [-1, 1]) { festoon(k, PALE_, [s * 0.16, foot - 0.32, 0.99], [s * 0.98, foot - 0.32, 0.99], 0.2, 0.07, 3 + s); festoon(k, PALE_, [s * 0.98, foot - 0.32, 0.99], [s * 1.8, foot - 0.32, 0.99], 0.2, 0.07, 8 + s); }
-    k.stand('mask', 0, foot - 0.72, 1.0, 0.44, 0, PALE_, 0, { back: 0.02 });
+    for (const s of [-1, 1]) for (const x of [0.225, 0.98]) swag(k, s * x, s * (x < 0.9 ? 0.98 : 1.8), foot - 0.32, 0.99, 0.2, 0.07);
+    k.stand('putto', 0, foot - 0.638, 1.0, 0.214, 0, PALE_, 0, { back: 0.02 });
     // plinth with coats of arms
     k.box(BLACK, -B - 0.9, B + 0.9, Y - 0.02, foot - 0.1, -0.55, 0.85);
     k.mould(BLACK, [[-B - 0.9, -0.55], [-B - 0.9, 0.85], [B + 0.9, 0.85], [B + 0.9, -0.55]], [[0.09, Y - 0.02], [0.09, Y + 0.2], [0.03, Y + 0.28], [0, Y + 0.3]]);
@@ -464,17 +472,13 @@ export function highAltar(k: InKit, y: number) {
       const Z = 1.02, R = 0.3, z0 = foot, mid = foot + 1.62;
       k.lathe(PALE_, [[R * 1.5, z0], [R * 1.5, z0 + 0.08], [R * 1.42, z0 + 0.13], [R * 1.2, z0 + 0.17], [R * 1.18, z0 + 0.21], [R * 1.3, z0 + 0.26], [R * 1.2, z0 + 0.31], [R * 1.04, z0 + 0.33]], c, Z, 36);
       k.lathe(SHINE, [[R, z0 + 0.32], [R, z0 + 0.92], [R * 1.06, z0 + 0.94], [R * 1.06, z0 + 0.98], [R, z0 + 1.0], [R, mid], [R * 1.06, mid + 0.02], [R * 1.06, mid + 0.06], [R, mid + 0.08], [R * 0.99, mid + 1], [R * 0.88, cap - 0.74], [R * 0.98, cap - 0.72], [R * 0.98, cap - 0.66], [R * 0.86, cap - 0.64]], c, Z, 48);
-      k.fine(() => k.at(c, 0, Z, 0, () => {
-        for (const q of [0, 1]) {
-          const at = (u: number, d = 0): V3 => { const a = u * Math.PI * 4 + q * Math.PI; return [Math.sin(a) * (R + 0.008 + d), z0 + 1.03 + u * (mid - z0 - 1.06), Math.cos(a) * (R + 0.008 + d)]; };
-          k.tube('marble:#3b3f42', Array.from({ length: 70 }, (_, i) => at(i / 69)), 0.02, 7);
-          for (let i = 1; i < 26; i++) { const e = at(i / 26, 0.006); k.at(e[0], e[1], e[2], Math.atan2(e[0], e[2]), () => { leaf(k, 'marble:#3b3f42', (i % 2 ? 1 : -1) * 0.03, i % 2 ? 0.01 : -0.11, 0, 0.09, 0.11, 0.02); k.ball('marble:#3b3f42', [(i % 2 ? -1 : 1) * 0.035, 0, 0.012], 0.018, 7); }); }
-        }
-      }));
-      // its pale capital, borrowed from the kit's column
-      k.column(PALE_, c, Z, cap - 0.72, cap, R * 0.98, 'corinth', 24, PALE_);
-      // grey pilasters behind
-      for (const [q, d] of [[2.34, 0.42], [3.62, 0.3]]) { k.box(DULL, s * q - 0.3, s * q + 0.3, foot, cap - 0.62, 0, d); k.pilaster(DULL, s * q, foot, cap, 0.56, d, 0.06, 'corinth', PALE_); }
+      k.at(c, 0, Z, 0, () => vine(k, z0 + 1.04, R));
+      capital(k, c, cap, Z, true);
+      for (const [q, d] of [[2.34, 0.42], [3.62, 0.3]]) {
+        k.box(DULL, s * q - 0.3, s * q + 0.3, foot, cap - 0.62, 0, d + 0.06);
+        k.box(DULL, s * q - 0.33, s * q + 0.33, foot, foot + 0.16, 0, d + 0.16);
+        capital(k, s * q, cap, d + 0.06, false);
+      }
     }
     // body
     k.slab(BLACK, [[-B, foot - 0.12], [B, foot - 0.12], [B, cap + 0.2], [-B, cap + 0.2]], -0.5, 0.26);
@@ -483,11 +487,16 @@ export function highAltar(k: InKit, y: number) {
     k.bars(BLACK, [{ p: [...outline({ x: 0, y: foot, w: w + 0.44, h: h + 0.27, top: 'round' }).slice(1), [-(w + 0.44) / 2, foot]], w: 0.2, d: 0.2 }, { p: [...outline({ x: 0, y: foot, w: w + 0.2, h: h + 0.16, top: 'round' }).slice(1), [-(w + 0.2) / 2, foot]], w: 0.09, d: 0.12 }], 0, 0, 0.33);
     painting(k, 'stephanus', foot + 0.02, w, 'round', 0.34, { band: BLACK });
     // carved leaves in the corners over the arch, a winged head between them
-    k.stand('mask', 0, cap - 0.22, 0.62, 0.78, 0, PALE_, 0, { back: 0.05 });
+    k.stand('putto', 0, cap + 0.21, 0.728, 0.35, 0, PALE_, 0, { back: 0.05 });
+    finial(k, 0, cap + 0.11, 0.59, 0.175);
+    // Recessed beds of the two carved panels, following the arch below.
     for (const s of [-1, 1]) {
-      festoon(k, PALE_, [s * 0.34, cap + 0.28, 0.62], [s * 1.62, cap - 0.36, 0.64], 0.2, 0.11, 20 + s);
-      k.volute(PALE_, s * 1.76, cap - 0.44, 0.13, 0.4, 0.52, s);
-      k.fine(() => { for (let i = 0; i < 4; i++) k.at(s * (1.78 + i * 0.02), cap - 0.72 - i * 0.17, 0.44, 0, () => leaf(k, PALE_, 0, 0, 0, 0.2 - i * 0.02, -0.22, 0.05)); });
+      const bed: V2[] = Array.from({ length: 21 }, (_, i) => {
+        const x = 0.24 + i * 0.087;
+        return [s * x, cap - 2.06 + Math.sqrt(2.028 ** 2 - x * x)];
+      });
+      k.slab(BLACK, [...bed, [s * 1.98, cap - 0.08], [s * 0.24, cap + 0.87]], 0.24, 0.49);
+      k.one('festoon', () => spandrel(k, s, cap));
     }
     // over the pillars pieces of the beam, each with its half of a gable; a low whole one before them
     const D = 1.42;
@@ -501,17 +510,18 @@ export function highAltar(k: InKit, y: number) {
       k.slab(BLACK, s > 0 ? [[2.1, y0 - 0.02], [4.2, y0 - 0.02], [2.1, y0 + 0.62]] : [[-4.2, y0 - 0.02], [-2.1, y0 - 0.02], [-2.1, y0 + 0.62]], -0.3, D - 0.06);
       k.bars(BLACK, [{ p: s > 0 ? [[2.0, y0 + 0.72], [4.4, y0 + 0.02]] : [[-4.4, y0 + 0.02], [-2.0, y0 + 0.72]], w: 0.16, d: 0.34 }], 0, 0, D - 0.12);
       k.fine(() => {
-        for (let i = 0; i < 9; i++) k.box(PALE_, s * (2.12 + i * 0.235) - 0.045, s * (2.12 + i * 0.235) + 0.045, cap + E * 0.5, cap + E * 0.62, D, D + 0.14);
-        for (let i = 0; i < 9; i++) { const u = (i + 0.6) / 9.4, x = s * (2.05 + u * 2.25), v = y0 + 0.6 - u * 0.66; if (v > y0 + 0.02) k.box(PALE_, x - 0.04, x + 0.04, v - 0.06, v + 0.03, D - 0.05, D + 0.1); }
+        cornice(k, BLACK, s * 2.14, s * 4.09, cap + E * 0.66, cap + E * 0.66, D + 0.217, 6);
+        cornice(k, BLACK, s * 2.12, s * 4.1, y0 + 0.535, y0 - 0.025, D + 0.04, 6);
         for (const q of [2.5, 3.72]) { k.stand('cherub', s * q, cap + 0.06, D + 0.13, 0.36, 0, PALE_, 0, { back: 0.04 }); }
-        festoon(k, PALE_, [s * 2.7, cap + 0.36, D + 0.07], [s * 3.5, cap + 0.36, D + 0.07], 0.14, 0.055, 30 + s);
+        swag(k, s * 2.7, s * 3.5, cap + 0.34, D + 0.09, 0.14, 0.055);
       });
     }
     const T0 = cap + 0.42, T1 = up + 0.62;
     k.slab(BLACK, [[-2.12, T0 - 0.1], [-1.9, T0 - 0.24], [0, T1 - 0.42], [1.9, T0 - 0.24], [2.12, T0 - 0.1], [2.12, T0 + 0.1], [0, T1], [-2.12, T0 + 0.1]].map(([a, b]): V2 => [a, b]), 0.2, 0.86);
     k.slab(BLACK, [[-2.05, cap - 0.1], [2.05, cap - 0.1], [2.05, up + 0.3], [-2.05, up + 0.3]], -0.5, 0.3);
     for (const [o, wide, d] of [[0.1, 0.12, 0.42], [-0.02, 0.1, 0.3], [-0.2, 0.06, 0.16]]) k.bars(BLACK, [{ p: [[-2.22, T0 + o - 0.02], [0, T1 + o], [2.22, T0 + o - 0.02]], w: wide, d }], 0, 0, 0.84);
-    k.fine(() => { for (let i = 0; i < 19; i++) { const x = -1.98 + i * 0.22, v = T1 - (Math.abs(x) / 2.12) * (T1 - T0 - 0.1) - 0.13; k.box(PALE_, x - 0.045, x + 0.045, v - 0.05, v + 0.05, 0.84, 1.04); } });
+    k.bars(BLACK, [{ p: [[-2.12, T0 - 0.045], [0, T1 - 0.127], [2.12, T0 - 0.045]], w: 0.176, d: 0.21 }], 0, 0, 0.844);
+    for (const s of [-1, 1]) cornice(k, BLACK, 0, s * 2.12, T1 - 0.127, T0 - 0.045, 1.133, 6);
     // upper storey: the crowning of the Virgin between angels
     const t0 = up + 0.5, kc = SHEET.kroenung, W2 = 2.5, H2 = (W2 * (kc[3] - kc[1]) * RATIO) / (kc[2] - kc[0]), T = H2 + 0.62, M = 2.26;
     k.box(BLACK, -M - 0.06, M + 0.06, up - 0.05, t0 + 0.02, -0.45, 0.52);
@@ -521,15 +531,18 @@ export function highAltar(k: InKit, y: number) {
       const c = s * 1.9;
       k.box(BLACK, c - 0.32, c + 0.32, up - 0.02, t0 + 0.12, 0.3, 1.12);
       k.mould(BLACK, [[c - 0.32, 0.3], [c - 0.32, 1.12], [c + 0.32, 1.12], [c + 0.32, 0.3]], [[0, t0], [0.05, t0 + 0.04], [0.06, t0 + 0.12], [0, t0 + 0.13]]);
-      k.fine(() => { for (const [a, b] of [[0, 0.09], [0, -0.09], [0.07, 0], [-0.07, 0]]) k.at(c + a, (up + t0) / 2 + b, 1.12, 0, () => k.ball(PALE_, [0, 0, 0], [0.045, 0.05, 0.02], 8)); });
+      finial(k, c, (up + t0) / 2, 1.12, 0.157);
       k.stand(s < 0 ? 'angel' : 'gazing', c, t0 + 0.13, 0.74, 1.7, -s * 0.08, PALE_, 0, { back: 0.3, wide: 0.4 });
-      // the volute each carries
-      k.volute(PALE_, c - s * 0.13, t0 + T - 0.2, 0.15, 0.36, 0.72, s); k.volute(PALE_, c + s * 0.17, t0 + T - 0.23, 0.12, 0.36, 0.7, -s);
+      // The volutes rest on a block carried over the angel.
+      k.box(PALE_, c - 0.24, c + 0.24, t0 + T - 0.296, t0 + T - 0.07, 0.35, 0.726);
+      k.box(PALE_, c - 0.32, c + 0.32, t0 + T - 0.087, t0 + T - 0.03, 0.35, 0.84);
+      scroll(k, c - s * 0.13, t0 + T - 0.2, 0.745, 0.15, s);
+      scroll(k, c + s * 0.17, t0 + T - 0.23, 0.74, 0.12, -s);
       // bishops further out, on pedestals over the half gables
       const b = s * 3.16;
       k.box(BLACK, b - 0.42, b + 0.42, cap + E * 0.7, up + 0.78, 0.1, 1.0);
       k.mould(BLACK, [[b - 0.42, 0.1], [b - 0.42, 1.0], [b + 0.42, 1.0], [b + 0.42, 0.1]], [[0, up + 0.6], [0.04, up + 0.64], [0.08, up + 0.7], [0.08, up + 0.78], [-0.2, up + 0.785]]);
-      k.fine(() => { for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2 + 0.3; k.ball(PALE_, [b + Math.cos(a) * 0.075, up + 0.4 + Math.sin(a) * 0.075, 1.0], [0.045, 0.045, 0.02], 8); } });
+      finial(k, b, up + 0.4, 1.0, 0.129);
       k.stand(s < 0 ? 'stanislaus' : 'bishop', b, up + 0.785, 0.56, 2.15, -s * 0.12, PALE_);
       // black vase on the corner
       k.at(s * 4.02, cap + E * 0.86, 0.9, 0, () => k.lathe(SHINE, [[0.13, 0], [0.13, 0.1], [0.05, 0.16], [0.05, 0.24], [0.2, 0.36], [0.22, 0.48], [0.12, 0.6], [0.08, 0.66], [0.12, 0.7], [0.03, 0.78], [0.05, 0.84], [0.001, 0.9]], 0, 0, 24));
@@ -539,10 +552,10 @@ export function highAltar(k: InKit, y: number) {
     k.deck(BLACK, [[-M, -0.45], [-M, 0.98], [-1.36, 0.98], [-1.36, 0.44], [1.36, 0.44], [1.36, 0.98], [M, 0.98], [M, -0.45]], t1 + 0.57);
     k.box(BLACK, -M, M, t1 - 0.05, t1 + 0.56, -0.4, 0.4);
     // winged head on the frieze
-    k.stand('cherub', 0, t1 + 0.02, 0.7, 0.46, 0, PALE_, 0, { back: 0.05 });
+    k.stand('putto', 0, t1 + 0.053, 0.684, 0.316, 0, PALE_, 0, { back: 0.03 });
     for (const s of [-1, 1]) {
-      k.fine(() => { for (let i = 0; i < 7; i++) k.at(s * 0.1, t1 + 0.34 - i * 0.03, 0.5, 0, () => k.tube(PALE_, [[0, 0, 0], [s * 0.34, 0.05 - i * 0.02, 0.05], [s * (0.95 - i * 0.09), 0.06 - i * 0.045, 0.02]], 0.028 - i * 0.0015, 7)); });
-      festoon(k, PALE_, [s * 1.45, t1 + 0.36, 1.02], [s * 2.1, t1 + 0.36, 1.02], 0.1, 0.05, 40 + s);
+      wing(k, s, t1);
+      swag(k, s * 1.45, s * 2.1, t1 + 0.36, 1.02, 0.1, 0.05);
       // the two halves of a round gable
       const c: V2[] = Array.from({ length: 17 }, (_, i): V2 => { const u = i / 16; return [s * (2.3 - u * 1.05), t1 + 0.6 + 0.56 * Math.sin(u * 1.5)]; });
       k.slab(BLACK, s > 0 ? [[c[16][0], t1 + 0.56], [2.3, t1 + 0.56], ...c] : [...[...c].reverse(), [-2.3, t1 + 0.56], [c[16][0], t1 + 0.56]], -0.1, 0.92);
@@ -554,10 +567,10 @@ export function highAltar(k: InKit, y: number) {
       k.stand(s < 0 ? 'winged' : 'gazing', s * 0.79, t1 + 0.74, 0.68, 1.2, -s * 0.3, PALE_, 0, { wide: 0.5, back: 0.3 });
     }
     k.box(BLACK, -0.42, 0.42, t1 + 0.5, t1 + 1.12, -0.1, 0.72);
-    k.fine(() => { for (const [a, b] of [[0, 0.1], [0, -0.1], [0.09, 0], [-0.09, 0]]) k.ball(PALE_, [a, t1 + 0.86 + b, 0.72], [0.055, 0.06, 0.025], 8); });
+    finial(k, 0, t1 + 0.86, 0.72, 0.122);
     clouds(k, PALE_, (u) => [(u - 0.5) * 2.3, t1 + 0.72 + 0.34 * Math.cos((u - 0.5) * 3.4), 0.12], (u) => 0.13 + 0.11 * Math.sin(u * Math.PI), 2.3, 12);
-    k.at(0, t1 + 2.35, -0.02, 0, () => rays(k, GOLD, 1.12, 0.36, 17, 6));
-    k.stand('immaculata', 0, t1 + 1.12, 0.46, 2.3, 0, 'gilt:#c79a4e');
+    k.at(0, t1 + 2.18, -0.02, 0, () => rays(k, 'gilt:#917041', 0.86, 0.31, 11, 6));
+    k.stand('immaculata', 0, t1 + 1.12, 0.46, 1.85, 0, PALE_);
 
     // the saints of the land before the pillars
     k.stand('leopold', -2.2, foot, 1.2, 2.45, 0.1, PALE_, 0, { wide: 0.44 });
