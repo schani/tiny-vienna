@@ -118,6 +118,11 @@ const STRAIGHT_EAVES: Record<string, [Pt2, Pt2, number?]> = {
   // Wollzeile 13: only the balcony and its columns step out (commons: Wien 01 Wollzeile 13 a.jpg)
   'r1550007': [[402.72, -294.58], [422.72, -282.61], 0.9],
 };
+/** Awnings and slivers in the block model that would float over the pavement: roof surfaces around these places are left out. */
+export const LOOSE: Record<string, Pt2[]> = {
+  // old main post, Fleischmarkt 19: the café's awning, which its front draws itself, and a sliver before the north corner
+  'context-2692': [[597.97, -480.6], [627.62, -549.1]],
+};
 function straighten([a, b, most = 0.6]: [Pt2, Pt2, number?], rings: Pt2[][]): void {
   const long = Math.hypot(b[0] - a[0], b[1] - a[1]), [ux, uz] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
   for (const ring of rings) ring.forEach(([x, z], i) => {
@@ -126,9 +131,16 @@ function straighten([a, b, most = 0.6]: [Pt2, Pt2, number?], rings: Pt2[][]): vo
   });
 }
 
+/** a small surface with its corners' middle within half a metre of the place */
+export const isLoose = (ring: Pt2[], [x, z]: Pt2): boolean => ring.length < 6 && Math.hypot(ring.reduce((a, p) => a + p[0], 0) / ring.length - x, ring.reduce((a, p) => a + p[1], 0) / ring.length - z) < 0.5;
+
 export function levelRoofs(records: BuildingRecord[], roofs: Roofs | null): void {
   const keys = roofKeys(records);
   records.forEach((b, i) => { const line = STRAIGHT_EAVES[b.id], model = line && roofs?.models.get(keys[i]); if (model) for (const f of model.faces) if (f.rings.every((r) => r !== b.outer)) straighten(line, f.rings); });
+  records.forEach((b, i) => {
+    const places = LOOSE[b.id], model = places && roofs?.models.get(keys[i]);
+    if (model) roofs!.models.set(keys[i], { ...model, faces: model.faces.filter((f) => !places.some((p) => isLoose(f.rings[0], p))) });
+  });
   records.forEach((b, i) => closeSlots(b.outer, roofs?.models.get(keys[i])?.outline[0]));
   records.forEach((b, i) => {
     const m = MEASURED[b.id];
