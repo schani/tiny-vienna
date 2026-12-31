@@ -249,6 +249,10 @@ const PATINA = /* glsl */ `
 vec4 gGrit( vec2 p ) {
   return 0.5 + 0.72 * ( texture( gGrain, p ) + texture( gGrain, mat2( 0.31, 0.53, - 0.53, 0.31 ) * p + 0.37 ) - 1.0 );
 }
+vec4 gGritLod( vec2 p, float lod ) {
+  mat2 m = mat2( 0.31, 0.53, - 0.53, 0.31 );
+  return 0.5 + 0.72 * ( textureLod( gGrain, p, lod ) + textureLod( gGrain, m * p + 0.37, lod - 0.7 ) - 1.0 );
+}
 /** how far the normal leans out of the smooth surface, in the world */
 vec3 gLean = vec3( 0.0 );
 /** how far a tile lies out of the plane of its roof, along x and z */
@@ -321,9 +325,8 @@ float gBack = 1.0;
 float gBack = 0.0;
 #endif
 /** The same walls, with the marks as they were photographed. */
-void gPhotographed( inout vec3 c, vec2 at, vec3 n, float above, float under ) {
-  vec2 ax = dFdx( at ), ay = dFdy( at );
-  vec4 roam = texture( gGrain, at * vec2( 0.017, 0.013 ) );
+void gPhotographed( inout vec3 c, vec2 at, vec2 ax, vec2 ay, float gLod, vec3 n, float above, float under ) {
+  vec4 roam = textureLod( gGrain, at * vec2( 0.017, 0.013 ), gLod - 5.88 );
   Scan fine = gScanRaw( S_PLASTER, at, ax, ay );
   Scan old = gScan( S_AGED, at * 0.62, ax * 0.62, ay * 0.62, roam.r );
   // light and dark places of a weathered wall, larger than life and as they are
@@ -379,7 +382,7 @@ void gPhotographed( inout vec3 c, vec2 at, vec3 n, float above, float under ) {
     open = mix( open, brick.open, bare );
   }
   // what was drawn by hand is never quite level
-  slope += ( texture( gGrain, at * vec2( 0.043, 0.037 ) + 0.2 ).ba - 0.5 ) * ( 0.03 + 0.06 * gWorn );
+  slope += ( textureLod( gGrain, at * vec2( 0.043, 0.037 ) + 0.2, gLod - 4.54 ).ba - 0.5 ) * ( 0.03 + 0.06 * gWorn );
   c *= mix( 0.6, 1.0, open );
   gLean = - ( abs( n.x ) > abs( n.z ) ? vec3( 0.0, slope.y, slope.x ) : vec3( slope.x, slope.y, 0.0 ) );
 }
@@ -387,15 +390,18 @@ void gPhotographed( inout vec3 c, vec2 at, vec3 n, float above, float under ) {
  * Render ages by water. Under the eaves it stays dry and keeps its soot, further down rain washes it in long fingers,
  * at the foot it is splashed from below and damp from within. Only there does the coat come off.
  */
-void gRender( inout vec3 c, vec2 at, vec3 n, float above, float under ) {
+void gRender( inout vec3 c, vec2 at, vec2 ax, vec2 ay, vec3 n, float above, float under ) {
+  float gLod = log2( max( 1e-4, max( length( ax ), length( ay ) ) * 256.0 ) );
   if ( gScanOn[ S_PLASTER ] * gScanOn[ S_AGED ] * gScanOn[ S_MOSSY ] * gScanOn[ S_FLAKING ] > 0.0 ) {
-    gPhotographed( c, at, n, above, under );
+    gPhotographed( c, at, ax, ay, gLod, n, above, under );
     return;
   }
-  vec4 broad = texture( gGrain, at * 0.071 );
-  vec4 grit = gGrit( at * 0.83 );
+  vec4 broad = textureLod( gGrain, at * 0.071, gLod - 3.82 );
+  vec4 grit = gGritLod( at * 0.83, gLod - 0.27 );
   float grey = dot( c, vec3( 0.3, 0.55, 0.15 ) );
-  float finger = 0.55 * texture( gGrain, vec2( at.x * 0.13, at.y * 0.009 + 0.3 ) ).r + 0.3 * texture( gGrain, vec2( at.x * 0.57, at.y * 0.017 ) ).r + 0.15 * texture( gGrain, vec2( at.x * 2.3, at.y * 0.043 + 0.4 ) ).r - 0.5;
+  float finger = 0.55 * textureLod( gGrain, vec2( at.x * 0.13, at.y * 0.009 + 0.3 ), gLod - 2.94 ).r
+    + 0.3 * textureLod( gGrain, vec2( at.x * 0.57, at.y * 0.017 ), gLod - 0.81 ).r
+    + 0.15 * textureLod( gGrain, vec2( at.x * 2.3, at.y * 0.043 + 0.4 ), gLod + 1.2 ).r - 0.5;
   float eaves = 40.0;
 #ifdef G_FLOOD
   eaves = vFlood.w - at.y;
@@ -405,7 +411,7 @@ void gRender( inout vec3 c, vec2 at, vec3 n, float above, float under ) {
   // most rain comes from the west and north-west; narrow lanes and courtyards get none
   float rain = clamp( 0.45 - 0.55 * dot( n.xz, vec2( 0.83, 0.55 ) ), 0.0, 1.0 ) * ( 1.0 - under );
   float soot = 0.14 + 0.5 * dry + 0.4 * low * ( 1.0 - 0.4 * rain ) + 0.24 * under;
-  float trail = smoothstep( 0.02, 0.2, finger ) * smoothstep( 0.3, 0.7, texture( gGrain, vec2( at.x * 0.09, at.y * 0.031 + 0.7 ) ).r );
+  float trail = smoothstep( 0.02, 0.2, finger ) * smoothstep( 0.3, 0.7, textureLod( gGrain, vec2( at.x * 0.09, at.y * 0.031 + 0.7 ), gLod - 3.47 ).r );
   soot += ( 0.34 + 0.3 * gBack ) * trail - 0.16 * rain * smoothstep( 0.0, - 0.16, finger );
   soot *= 0.1 + gWorn;
   // the street splashes knee-high
@@ -416,7 +422,7 @@ void gRender( inout vec3 c, vec2 at, vec3 n, float above, float under ) {
   c *= 1.0 + 0.07 * ( grit.r - 0.5 ) + 0.09 * ( broad.g - 0.5 );
   // damp climbs to an uneven line and leaves salt there
   float wet = smoothstep( 0.45, 0.8, gWorn );
-  float tide = 0.3 + 1.3 * smoothstep( 0.35, 0.7, texture( gGrain, vec2( at.x * 0.061, 0.37 ) ).r ) + 1.2 * ( broad.r - 0.5 ) + 0.5 * ( texture( gGrain, at * vec2( 0.31, 0.19 ) ).r - 0.5 ) + 0.3 * ( grit.r - 0.5 ) - above;
+  float tide = 0.3 + 1.3 * smoothstep( 0.35, 0.7, textureLod( gGrain, vec2( at.x * 0.061, 0.37 ), gLod - 4.04 ).r ) + 1.2 * ( broad.r - 0.5 ) + 0.5 * ( textureLod( gGrain, at * vec2( 0.31, 0.19 ), gLod - 1.69 ).r - 0.5 ) + 0.3 * ( grit.r - 0.5 ) - above;
   c *= mix( vec3( 1.0 ), vec3( 0.76, 0.755, 0.72 ), wet * smoothstep( - 0.25, 0.2, tide ) );
   c = mix( c, vec3( grey * 1.08 ), 0.22 * wet * smoothstep( - 0.4, - 0.1, tide ) * smoothstep( 0.12, - 0.08, tide ) );
   // scrawls rolled over in a paint that never quite matches
@@ -444,9 +450,9 @@ void gRender( inout vec3 c, vec2 at, vec3 n, float above, float under ) {
   c *= 1.0 + 0.1 * rim - 0.16 * smoothstep( 0.1, 0.0, loose ) * off;
   // the float left long waves and strokes, the mortar is sandy
   float close = 1.0 - smoothstep( 0.05, 0.14, gPixel );
-  vec4 stroke = texture( gGrain, vec2( at.x * 0.29 + at.y * 0.07, at.y * 0.41 ) );
-  vec4 sand = texture( gGrain, at * 2.3 );
-  vec2 slope = ( texture( gGrain, at * vec2( 0.043, 0.037 ) + 0.2 ).ba - 0.5 ) * ( 0.16 + 0.2 * gWorn ) + ( texture( gGrain, at * vec2( 0.017, 0.014 ) + 0.6 ).ba - 0.5 ) * 0.22 + ( ( stroke.ba - 0.5 ) * 0.055 + ( grit.ba - 0.5 ) * 0.075 ) * close + ( sand.ba - 0.5 ) * 0.13 * ( 1.0 - smoothstep( 0.012, 0.04, gPixel ) );
+  vec4 stroke = textureLod( gGrain, vec2( at.x * 0.29 + at.y * 0.07, at.y * 0.41 ), gLod - 1.29 );
+  vec4 sand = textureLod( gGrain, at * 2.3, gLod + 1.2 );
+  vec2 slope = ( textureLod( gGrain, at * vec2( 0.043, 0.037 ) + 0.2, gLod - 4.54 ).ba - 0.5 ) * ( 0.16 + 0.2 * gWorn ) + ( textureLod( gGrain, at * vec2( 0.017, 0.014 ) + 0.6, gLod - 5.88 ).ba - 0.5 ) * 0.22 + ( ( stroke.ba - 0.5 ) * 0.055 + ( grit.ba - 0.5 ) * 0.075 ) * close + ( sand.ba - 0.5 ) * 0.13 * ( 1.0 - smoothstep( 0.012, 0.04, gPixel ) );
   slope += ( grit.ba - 0.5 ) * 1.6 * rim * close;
   gLean = - ( abs( n.x ) > abs( n.z ) ? vec3( 0.0, slope.y, slope.x ) : vec3( slope.x, slope.y, 0.0 ) );
 }
@@ -490,12 +496,14 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
 #endif
   bool alongZ = abs( n.x ) > abs( n.z );
   float side = alongZ ? w.z : w.x;
+  vec2 wx = dFdx( w.xz ), wy = dFdy( w.xz );
 #ifdef G_PLASTER
+  vec2 wallAt = vec2( side, w.y ), wallAx = dFdx( wallAt ), wallAy = dFdy( wallAt );
   if ( abs( n.y ) < 0.3 ) {
 #if defined( G_BACK ) && defined( G_FLOOD )
     gWorn = 0.4 + 0.6 * gHash( vec2( floor( vFlood.z + 0.5 ), 5.0 ) );
 #endif
-    if ( gWall > 0.0 ) gRender( c, vec2( side, w.y ), n, above, smoothstep( 0.55, 0.15, seen ) );
+    if ( gWall > 0.0 ) gRender( c, wallAt, wallAx, wallAy, n, above, smoothstep( 0.55, 0.15, seen ) );
     c = mix( clean * ( 1.0 - 0.1 * gWorn ), c, gWall );
     // the whitest lime is off-white after a year in the street
     c *= 1.0 - 0.18 * smoothstep( 0.45, 0.8, dot( c, vec3( 0.3, 0.6, 0.1 ) ) );
@@ -504,7 +512,7 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   }
 #endif
   // some houses were painted last year, others long ago
-  float age = smoothstep( 0.3, 0.72, texture( gGrain, w.xz * 0.0061 ).r );
+  float age = smoothstep( 0.3, 0.72, textureLod( gGrain, w.xz * 0.0061, log2( max( 1e-4, max( length( wx ), length( wy ) ) * 256.0 * 0.0061 ) ) ).r );
   float grey = dot( c, vec3( 0.3, 0.55, 0.15 ) );
   if ( abs( n.y ) < 0.93 ) {
     vec4 broad = texture( gGrain, vec2( side, w.y ) * 0.071 );
