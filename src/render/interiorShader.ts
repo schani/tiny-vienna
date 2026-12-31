@@ -187,13 +187,15 @@ float iCloseDepth(int k,vec2 point,float z,vec4 room,out vec2 q){
   vec3 sampleAt=iAddress(k,q);
   return iRead(ivec2(sampleAt.xy),int(sampleAt.z),room.z);
 }
-float iCloseGap(int k,vec2 point,float z,vec4 room,float f){
+// A clear sightline in either capture proves air. Keep both depths so
+// the march can land on a thin surface before stepping across its edge.
+vec2 iCloseRange(int k,vec2 point,float z,vec4 room){
   vec2 q;
   float a=iCloseDepth(k,point,z,room,q);
   float b=iCloseDepth(k+1,point,z,room,q);
-  return max(a*smoothstep(0.,.05,1.-f),b*smoothstep(0.,.05,f))-z;
+  return vec2(min(a,b),max(a,b));
 }
-vec4 iClose(vec2 uv,vec2 slope,vec4 room,float night,float distance,out float hit){
+vec4 iClose(int slot,vec2 uv,vec2 slope,vec4 room,float night,float distance,out float hit){
   vec2 origin=uv*room.xy+vec2(0.,room.w);
   iFine=iDetail==vInterior;
   // Towards either edge select cameras which still see the ray.
@@ -206,16 +208,72 @@ vec4 iClose(vec2 uv,vec2 slope,vec4 room,float night,float distance,out float hi
   // frusta first overlap just behind the glass. Start one march step in
   // so the opening between them is not mistaken for a surface at z=0.
   float f=fract(cam),lo=0.,hi=iFine&&room.x>12.64 ? .014 : 0.;
+  float beyond=0.,before=0.;
   for(int n=0;n<60;n++){
-    if(iCloseGap(k,origin+slope*hi,hi,room,f)<=0.||hi>=room.z)break;
+    vec2 depths=iCloseRange(k,origin+slope*hi,hi,room);
+    before=depths.y;
+    if(before<=hi||hi>=room.z)break;
+    beyond=before;
     lo=hi;
-    hi=min(room.z,hi+.014+.106*hi);
+    float stepDepth=hi+.014+.106*hi;
+    if(depths.x>hi+.0002)stepDepth=min(stepDepth,depths.x);
+    hi=min(room.z,stepDepth);
   }
   for(int n=0;n<6;n++){
     float t=.5*(lo+hi);
-    if(iCloseGap(k,origin+slope*t,t,room,f)>0.)lo=t;else hi=t;
+    float d=iCloseRange(k,origin+slope*t,t,room).y;
+    if(d>t){lo=t;beyond=d;}else{hi=t;before=d;}
   }
   hit=.5*(lo+hi);
+
+  // At a silhouette the sign can flip across empty space. Reproject
+  // the last visible background depth instead of stretching the edge.
+  if(iFine&&hit-before>.011+.005*hit){
+    float rear=clamp(beyond,hit,room.z);
+    float bestScore=1.e5;
+    vec3 best=vec3(0.);
+    for(int j=0;j<12;j++){
+      int v=(f>.5?k+1:k)+((j+1)/2)*(j%2==0?-1:1);
+      if(v<0||v>11)continue;
+      vec2 q;
+      float d=iCloseDepth(v,origin+slope*rear,rear,room,q);
+      if(d<hit-.008)continue;
+      vec3 sampleAt=iAddress(v,q);
+      float diff=abs(d-rear);
+      if(diff>=bestScore)continue;
+      // Reject foreground contamination in the bilinear footprint.
+      // If no cleaner view exists, sample the background texel alone.
+      ivec2 low=ivec2(clamp(sampleAt.xy-.5,vec2(0.),iAtlas-2.));
+      float closest=room.z;
+      for(int m=0;m<4;m++)
+        closest=min(closest,iRead(low+ivec2(m&1,m>>1),int(sampleAt.z),room.z));
+      float cost=diff+(closest<rear-.065?.3:0.);
+      if(closest<rear-.065)sampleAt.xy=floor(sampleAt.xy)+.5;
+      if(cost<bestScore){
+        bestScore=cost;
+        best=iColour(clamp(sampleAt.xy,vec2(.5),iAtlas-.5)/iAtlas,int(sampleAt.z),0.,night);
+        if(cost<.016+.010*rear)break;
+      }
+    }
+    if(bestScore<1.e4){hit=rear;return vec4(best*best,1.);}
+    // The whole horizontal row may be occluded. Try other heights
+    // in the main set, then let iWindow trace its normal fallback.
+    vec2 a=room.z*slope/room.xy-(uv-vec2(.5,iSize[slot].w));
+    for(int j=0;j<5;j++){
+      ivec2 ij=ivec2(2,2+((j+1)/2)*(j%2==0?-1:1));
+      vec2 q=uv+(a-iK(ij))*(rear/(room.z+rear));
+      if(any(lessThan(q,vec2(0.)))||any(greaterThanEqual(q,vec2(1.))))continue;
+      float d=iRead(iPixel(q,ij),slot,room.z);
+      if(d<rear-.09)continue;
+      vec4 rect=iRect(ij);
+      vec2 st=rect.xy+clamp(rect.zw*vec2(q.x,1.-q.y),vec2(.5),rect.zw-.5);
+      best=iColour(st/iAtlas,slot,0.,night);
+      hit=rear;
+      return vec4(best*best,1.);
+    }
+    return vec4(0.);
+  }
+
   vec4 sum=vec4(0.);
   float closeUp=1.-smoothstep(.95,1.2,distance);
   float aligned=1.-smoothstep(.035,.11,abs(origin.y-.62*slope.y-1.70));
@@ -311,7 +369,7 @@ vec3 iWindow(int slot,vec2 pos,vec2 slope,float night,float lod,float distance,o
     // Work relative to the rescaled 1.70 m eye. Move both the aperture
     // and the ray's origin by the same amount in the close camera frame.
     float sill=1.70-(1.70-iRoom[slot].z)*iSize[slot].y/iRoom[slot].w;
-    vec4 local=iClose(pos,slope,vec4(iSize[slot].xyz,sill),night,distance,z);
+    vec4 local=iClose(slot,pos,slope,vec4(iSize[slot].xyz,sill),night,distance,z);
     // Beyond a metre, prefer the central capture for distant surfaces and
     // for rays departing vertically from the close cameras' common eye.
     float dy=abs(pos.y*iSize[slot].y+sill-.62*slope.y-1.70);
