@@ -220,7 +220,7 @@ vec3 gAcross( vec3 w, vec3 r, vec3 n, float steps ) {
     sky = mix( sky, 0.8 * gHorizon + 0.16 * gSunLight, 0.8 * smoothstep( 0.52, 0.68, heap ) );
   }
   if ( hit == 0.0 ) return sky;
-  float rim = gPaneBlur > 0. ? smoothstep( -gPaneBlur, 0., skyline ) : 0.;
+  float rim = gPaneBlur > 0. && r.y > .04 ? smoothstep( -gPaneBlur, 0., skyline ) : 0.;
   for ( int i = 0; i < 5; i ++ ) {
     float half1 = 0.5 * ( before + hit );
     vec3 p = w + r * half1;
