@@ -8,7 +8,7 @@ export function room() {
   const { at, box, round, oval, print, pose, put, jitter, rand, strip } = s;
   const { hoop, cord, loft } = forms(s),
     f = fittings(s);
-  const lacquer = { ...finish(0xae4022, 0.59), ior: 1.19 },
+  const lacquer = { ...finish(0xc64419, 0.59), ior: 1.19 },
     velvet = finish(0x971f25, 0.722),
     mahogany = veneer(0x612719),
     trim = finish(0xc4823d, 0.29, 0.662);
@@ -30,7 +30,7 @@ export function room() {
       const a = (x + z + 16.2) % 0.9,
         b = (x - z + 16.2) % 0.9;
       const t = a < 0.058 || b < 0.058 ? 4 : a > 0.844 || b > 0.844 ? 6 : 0;
-      const color = tiles[t + Math.floor(rand() * (t ? 2 : 4))];
+      const color = t === 4 && (i + 2 * j) % 5 === 0 ? ((i + j) % 3 === 0 ? 0x211d1a : 0x1d524f) : tiles[t + Math.floor(rand() * (t ? 2 : 4))];
       put('tessera', () => new CircleGeometry(0.01138, 6, Math.PI / 6), color, pose(x, 0.012, z, 0, -Math.PI / 2));
     }
   box(mahogany, 0.928, 0.0125, -0.39, 0.986, 0.001, 0.238, 0);
@@ -40,16 +40,16 @@ export function room() {
     box(lacquer, 1.892 * a, 3.241, -4.383, 1.314, 0.272, 8.75);
     box(bulb, 1.231 * a, 3.282, -4.383, 0.008, 0.024, 8.745);
     box(brass, 1.218 * a, 3.148, -4.383, 0.034, 0.042, 8.745);
-    for (const z of [-0.963, -2.986, -5.009, -7.032]) at(a * 1.152, 3.252, z, Math.PI / 2, () => strip(0, 0, 0, 1.944, 263));
+    for (const z of [-0.963, -2.986, -5.009, -7.032]) at(a * 1.152, 3.252, z, Math.PI / 2, () => strip(0, 0, 0, 1.944, 816));
   }
-  box(marble, 0, 3.376, -4.383, 2.465, 0.008, 8.745);
+  box(finish(0xffdb9d, 0.69), 0, 3.376, -4.383, 2.465, 0.008, 8.745);
   f.camera(1.768, -0.917, 3.103);
   f.speaker(-1.511, -2.261, 3.103);
   f.vent(1.922, -4.025, 3.103);
   function globe(x: number, y: number, z: number) {
     oval(bulb, x, y, z, 0.106, 0.106, 0.106, 24);
-    const v = pose(x, y, z + 0.12).elements;
-    s.room.lamps.push({ kind: 'ball', at: [v[12], v[13], v[14]], lm: 84, r: 0.05, color: [1, 0.669, 0.37] });
+    const v = pose(x, y, z - 0.117).elements;
+    s.room.lamps.push({ kind: 'ball', at: [v[12], v[13], v[14]], lm: 238, r: 0.089, color: [1, 0.669, 0.37] });
   }
   function bench(w: number) {
     box(mahogany, 0, 0.206, 0, w, 0.388, 0.581);
@@ -98,14 +98,15 @@ export function room() {
     hoop(trim, 0, h + 0.099, 0, 0.213, 0.004);
     at(0, h, 0, Math.PI, () => {
       for (const a of [-1, 1]) round(mahogany, 0.16 * a, 0.122, 0.142, 0.016, 0.233);
+      const rise = tall ? 0.143 : 0;
       for (const r of [0.223, 0.194])
         loft(
           velvet,
           [
             [0.138, r, r],
             [0.169, r + 0.008, r + 0.008],
-            [0.439, r + 0.021, r + 0.021, 0.026],
-            [0.463, r + 0.013, r + 0.013, 0.026],
+            [0.439 + rise, r + 0.021, r + 0.021, 0.026],
+            [0.463 + rise, r + 0.013, r + 0.013, 0.026],
           ],
           36,
           0,
@@ -115,9 +116,9 @@ export function room() {
         cord(velvet, 0.016, [
           [a * 0.191, 0.14, 0.084],
           [a * 0.198, 0.282, 0.096],
-          [a * 0.201, 0.457, 0.116],
+          [a * 0.201, 0.457 + rise, 0.116],
         ]);
-      for (const y of [0.14, 0.459])
+      for (const y of [0.14, 0.459 + rise])
         cord(
           trim,
           0.014,
@@ -325,7 +326,8 @@ export function room() {
   for (let j = 0; j < 3; j++) {
     const y = 1.526 + j * 0.476;
     box(trim, 0, y, -8.461, 4.936, 0.034, 0.458);
-    f.tube(0, y - 0.037, -8.263, 4.859, 427);
+    strip(0, y + 0.078, -8.279, 4.795, 1140);
+    f.tube(0, y - 0.037, -8.263, 4.859, 744);
     for (let k = -21; k <= 21; k++) {
       if (rand() < 0.086) continue;
       const h = 0.157 + rand() * 0.089;
@@ -361,5 +363,8 @@ export function room() {
   // Light power comes from the analytic lamps. The 12-sample tracer also
   // sees the opal glass in glossy bounces. Keep its radiance warm and low.
   for (const t of s.room.things) if (t.surface.glow) t.surface = { ...t.surface, glow: [1.36, 0.704, 0.246] };
+  for (const a of [-1, 1])
+    for (const z of [-1.19, -3.383, -5.568, -7.714]) at(1.381 * a, 2.994, z, Math.PI / 2, () => strip(0, 0, 0, 2.07, 632));
+  for (const lamp of s.room.lamps) if (lamp.kind !== 'disc') lamp.color = [1, 0.566, 0.247];
   return s.room;
 }
