@@ -77,7 +77,8 @@ export async function fetchScans(renderer: THREE.WebGLRenderer, base = 'data/sur
   arrived.format = astc ? 'ASTC 6x6' : 'BC7';
   const start = performance.now();
   const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
-  const textures = formats.map((f, i) => {
+  const textures: WebGLTexture[] = [];
+  for (const [i, f] of formats.entries()) {
     const t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
     gl.texStorage3D(gl.TEXTURE_2D_ARRAY, LEVELS, f, SIZE, SIZE, NAMES.length);
@@ -86,9 +87,11 @@ export async function fetchScans(renderer: THREE.WebGLRenderer, base = 'data/sur
     if (aniso) gl.texParameterf(gl.TEXTURE_2D_ARRAY, aniso.TEXTURE_MAX_ANISOTROPY_EXT, i ? 4 : 8);
     // three only binds it
     Object.assign(renderer.properties.get(i ? SCANS.gScanN.value : SCANS.gScanC.value) as object, { __webglTexture: t, __webglInit: true });
-    return t;
-  });
-  renderer.state.unbindTexture();
+    textures.push(t);
+    renderer.state.unbindTexture();
+    // to find the memory takes the driver a tenth of a second
+    await new Promise((r) => requestAnimationFrame(r));
+  }
   const workers = [0, 1].map(() => new Worker(new URL('./scans.worker.ts', import.meta.url), { type: 'module' }));
   const waiting = new Map<number, (m: { levels?: Uint8Array[]; size?: number; error?: string }) => void>();
   for (const w of workers) w.onmessage = ({ data }) => (waiting.get(data.id)?.(data), waiting.delete(data.id));

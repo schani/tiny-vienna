@@ -18,12 +18,13 @@ import type { Picture } from './pictures';
 import type { Welded } from './weld';
 import { breath } from './breath';
 import { Courier } from './courier';
-import { request } from './programs';
+import { request, requestBothSides } from './programs';
 import { G } from './shading';
 import type { Grid } from '../postprocess/pipeline';
 import { isRoom, RoomView } from './rooms';
 import { only } from './meter';
 import type { Runs } from './runs';
+import { realLooks } from '../geometry/life/bodyMesh';
 import { Sieve } from './sieve';
 
 /**
@@ -874,6 +875,24 @@ export class Stage {
       if (d - r < 14) return true;
       return d - r < 40 + 105 * r && dx * fx + dz * fz > 0.42 * d - r * 1.3;
     };
+  }
+
+  /** Asks for the programs that nothing but a walk needs: without them the first step would take half a second. */
+  prepareStreet(target: THREE.WebGLRenderTarget): void {
+    const { renderer } = this;
+    this.clouds ??= new Cumulus(renderer, './data/');
+    this.quad.material = this.heaven;
+    request(renderer, this.cover, this.coverCamera, target);
+    for (const [scene, quad, camera, materials, to] of [this.rooms.pass, this.clouds.pass]) for (const m of materials) {
+      quad.material = m;
+      request(renderer, scene, camera, to);
+    }
+    // people close by look like real ones, and nobody has met any yet
+    const { material, depth } = realLooks(), body = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(3, 3)), material);
+    body.castShadow = body.receiveShadow = true;
+    body.customDepthMaterial = depth;
+    request(renderer, this.scene, this.outlook, target, true, body);
+    requestBothSides(renderer);
   }
 
   /** The pictures of the map are not needed on foot, and large. */

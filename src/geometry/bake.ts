@@ -1,10 +1,13 @@
 import type { TypedArray } from 'three';
 import { crate, uncrate } from '../render/crate';
 import type { Result } from '../render/weld';
+import type { Area } from '../render/detail';
 import type { Builders } from './builders';
+import { shows, type Section } from './sections';
+import { EVERYWHERE } from './shipped';
 import { fetchKept } from './store';
 import { thin } from './thin';
-import { strides, type Built, type Work } from './works';
+import { strides, type Built } from './works';
 
 /** Behind ?bake, for scripts/bake_parts.mjs: no picture is drawn. Parts are built one by one as it asks for them, and it gets them small enough for the way over the net. */
 
@@ -42,7 +45,13 @@ function stepsOf({ parcel }: Built): Map<TypedArray, { step: number; size: numbe
   return steps;
 }
 
-export function bake(builders: Builders, list: Array<{ work: Work }>, mark: string): void {
+/** `clear`: how far the start picture may open while a part is missing, in metres up the screen; `area`: what the opening view shows in a window so many times as wide as it is high */
+export function bake(builders: Builders, list: Section[], mark: string, clear: (s: Section) => number, area: (wide: number) => Area): void {
+  /** What the opening view shows in such windows: the parts, and how far it could open without them. What is not tied to a place is needed first. */
+  const seen = (wides: number[]): Array<[id: string, clear: number]> => {
+    const areas = wides.map(area), always = ({ work }: Section) => EVERYWHERE.includes(work.id);
+    return list.filter((s) => always(s) || areas.some((a) => shows(a, s))).map((s): [string, number] => [s.work.id, always(s) ? -1 : clear(s)]).sort((a, b) => a[1] - b[1]);
+  };
   /** Builds a part. What the storage would not take of it. */
   const make = async (id: string): Promise<string[]> => {
     const { built, kept } = builders.build(list.find((s) => s.work.id === id)!.work, () => 0);
@@ -64,5 +73,5 @@ export function bake(builders: Builders, list: Array<{ work: Work }>, mark: stri
     });
     return url.slice(url.indexOf(',') + 1);
   };
-  Object.assign(window, { __bake: { build: __BUILD__, mark, list: list.map((s) => s.work.id), make, read } });
+  Object.assign(window, { __bake: { build: __BUILD__, mark, seen, make, read } });
 }

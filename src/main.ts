@@ -34,11 +34,12 @@ import { dressCitizens, loadCitizens, shapeCitizens } from './geometry/life/citi
 import { loadDogs } from './geometry/life/dogs';
 import { buildLivingCity, type FollowMode } from './geometry/living';
 import { buildTrees } from './geometry/trees';
+import { Beyond } from './render/beyond';
 import { Horizon } from './render/horizon';
 import { LANDMARK_FILES, landmarkSections, REPLACED, WALKS } from './geometry/heroes';
 import { covered as underBridge } from './geometry/landmarks/hohe-bruecke/level';
 import { Builders } from './geometry/builders';
-import { grounds, Sections, share, squares, type Host, type Section, type View } from './geometry/sections';
+import { grounds, placesOf, Sections, share, squares, type Host, type Section, type View } from './geometry/sections';
 import { fetchKept, keep, tidy } from './geometry/store';
 import type { Built, FileName, Files, Work } from './geometry/works';
 import replaced from './geometry/replaced.json';
@@ -103,7 +104,7 @@ async function init() {
   // after an earlier visit the workers find all their work done, and need not read the files
   const again = !!(await fetchKept(`whole ${cell}`));
   const mark = `${cell} ${near ?? ''}`, params = new URLSearchParams(location.search), baking = params.has('bake');
-  if (!again && !baking && !builders.alone) builders.receive(await Shipment.open(mark, (share) => loading.add(0.1 * share)));
+  if (!again && !baking && !builders.alone) builders.receive(await Shipment.open(mark, loading.covers, (share) => loading.add(0.1 * share)));
   builders.tell({ do: 'open', files, around: near, landmarks: REPLACED, fonts: new URL('./fonts/', location.href).href, now: !again && !builders.shipment });
   const read = async <T,>(f: FileName, none: T): Promise<T> => (files[f] ? (JSON.parse(await files[f].text()) as T) : none);
   const data = await read<CityData>('city', null!);
@@ -134,6 +135,7 @@ async function init() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   // what the page has to ask the driver comes before the driver gets work: later each answer would take until that is done
   renderer.capabilities.getMaxAnisotropy();
+  for (const name of ['WEBGL_compressed_texture_s3tc', 'WEBGL_compressed_texture_s3tc_srgb', 'WEBGL_compressed_texture_astc', 'EXT_texture_compression_bptc', 'EXT_texture_filter_anisotropic', 'EXT_color_buffer_float', 'WEBGL_multi_draw']) renderer.extensions.has(name);
   const courier = new Courier(renderer);
 
   if (due()) await breath();
@@ -208,7 +210,7 @@ async function init() {
   const everywhere = { x: 0, z: 0, reach: 1e4, records: [] };
   const list: Section[] = [{ work: { kind: 'shops', id: 'shops' }, ...everywhere }, { work: { kind: 'furniture', id: 'furniture' }, ...everywhere }, { work: { kind: 'walk', id: 'walk' }, ...everywhere }, ...grounds(roadsDetail), ...squares(records, skip), ...landmarks];
   builders.tell({ do: 'site', site: { relief: getRelief(), skip, replaced: REPLACED, clearings, cell, mark } });
-  if (baking) return (await import('./geometry/bake')).bake(builders, list, mark);
+  if (baking) return (await import('./geometry/bake')).bake(builders, list, mark, (s) => clearAround(controller.state, placesOf(s)), (wide) => seenFrom(controller.state, wide, 20));
   void tidy();
   // messages only reach a new worker once the page has been idle for a moment
   await new Promise((r) => setTimeout(r));
@@ -366,11 +368,17 @@ async function init() {
   const walls = cathedral.clone();
   walls.elements[13] = buildingBase(allBuildings.findIndex((b) => b.name.startsWith('Stephansdom')));
   const facade = new Facade(renderer, walls, () => pipeline.sceneTarget);
+  // what the streets look out on where the map ends
+  const beyond = new Beyond(
+    { sun, sky: skyLight, direction: atmosphere.light },
+    () => allBuildings.flatMap((b, i) => (b.isPart ? [] : [{ outer: b.outer, top: buildingBase(i) + b.h }])),
+    (part) => (pipeline.prepare(scene, controller.camera, part), compiled(renderer))
+  );
   const painter = (stage = new Stage(
     renderer,
     scene,
     { sun, sky: skyLight, fill, direction: atmosphere.light },
-    { still: [masses, paving, statues.group, trees.litter, seasonal, living.parked], grove: trees.group, moving: [living.group, scenes.group, highlights, indoors.doors.group, blades] },
+    { still: [masses, paving, statues.group, trees.litter, seasonal, living.parked], grove: trees.group, moving: [living.group, scenes.group, highlights, indoors.doors.group, blades, beyond.group] },
     controller,
     () => pipeline.grid,
     (v, fine) => {
@@ -989,6 +997,7 @@ async function init() {
   pipeline.prepare(scene, controller.camera);
   painter.prepare(pipeline.sceneTarget);
   await covered;
+  if (!loading.covers) builders.shipment?.view(sections.whenNeeded());
   go();
   const roofOf = roofKeys(allBuildings);
   // a house somebody can walk through does not hide what lies behind it
@@ -1011,7 +1020,7 @@ async function init() {
     setLifeView(painter.liveArea(), controller.zoom < FAR_ZOOM, controller.zoom);
     await painter.rehearse(pipeline.sceneTarget);
   };
-  let rehearsal: Promise<void> | null = null, idle = 0;
+  let rehearsal: Promise<void> | null = null, idle = 0, calm = 0, looks = 0;
   await new Promise<void>((done) => {
     const look = () => {
       sections.look();
@@ -1021,8 +1030,12 @@ async function init() {
       // who has begun to look around gets the city as soon as the middle of the view stands, with blocks at its edges
       if ((sections.fine && statues.fine) || (early && clear > ENOUGH) || (loading.used && sections.stands(middle()))) done();
       else {
-        // all that came with the site stands, and more is needed
-        if (!builders.coming && ++idle > 20) builders.release();
+        // somebody looks around: what is in the middle now comes first, and is enough
+        if (loading.used && looks++ % 10 === 0) builders.shipment?.view(sections.whenNeeded(middle()));
+        // what mostly is enough has come, but this window shows more
+        if (builders.quiet && ++calm > 5) builders.shipment!.wider();
+        // all that came with the site for this view stands, and more is needed
+        if (builders.quiet && (++idle > 20 || loading.used)) builders.release();
         setTimeout(look, 30);
       }
     };
@@ -1054,10 +1067,18 @@ async function init() {
   painter.covered = !loading.over;
   builders.ease(false);
   builders.release();
+  builders.shipment?.rest();
   const seenAll = async () => {
+    let striding = false;
     const from = { ...controller.state, target: controller.state.target.clone() }, painted = (s: Section) => joined.get(s)! <= painter.shown;
     while (!loading.over) {
       const whole = sections.fine && statues.fine && !sections.missing(painted, host.views()[0].area).length;
+      // all is built and the view is painted for a last time: now the first step of a walk can get ready without taking the machine from anybody
+      if (whole && !striding) {
+        striding = true;
+        painter.prepareStreet(pipeline.sceneTarget);
+        void compiled(renderer);
+      }
       loading.clear(whole ? Infinity : clearAround(from, sections.missing(painted)));
       await new Promise((r) => setTimeout(r, 150));
     }
@@ -1180,6 +1201,7 @@ async function init() {
     scenes.update(dt, controller.view, fountainHidden);
     if (cutaway.update(dt, controller.view)) painter.touch('cut');
     if (trees.keepClear(cutaway.focus, controller.view)) painter.regrow();
+    beyond.update(walk.on && loading.over, atmosphere.look, atmosphere.season);
     if (walk.on) {
       stroll(dt, gap);
       loading.update(dt);

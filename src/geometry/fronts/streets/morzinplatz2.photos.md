@@ -12,6 +12,6 @@ Corner of Morzinplatz and Marc-Aurel-Straße 10–12 (city model: 2758). Nothing
 
 - The last four axes towards Marc-Aurel-Straße 8 are seen at a flat angle and partly behind a tree; their windows and gables go on in the rhythm of the near half, their ground floor is a row of plain arches.
 - Morzinplatz: the lower half of the first two axes stands behind a tree; the glass front is seen as far as the second axis, its door there is a guess.
-- The glass front is drawn as a dark pane with the arches of the old wall in it, not as clear glass. Leaves, lions and ornaments are simplified.
+- The green panes of the glass front stand before the old wall with its arches; how the wall looks behind the reflections on the square, and what hangs inside, is not seen. Leaves, lions and ornaments are simplified.
 - The photographs show the house with the signs of the bank; whether these still hang is not known.
 - Curtains, roof (city model) and back.

@@ -144,6 +144,35 @@ export const cumulus = { uHeaps: { value: null as THREE.Texture | null }, uHeaps
 /** how much of the sun comes through over the streets: at the eye, and how that changes eastwards and southwards by the metre */
 export const veil = new THREE.Vector3(1, 0, 0);
 
+/** bytes in one frame: 19 MB at once would hold up the page for a tenth of a second */
+const SLAB = 1.5e6;
+/** Takes a volume to the graphics card slab by slab; three only binds it afterwards. */
+async function pour(renderer: THREE.WebGLRenderer, t: THREE.Data3DTexture, data: Uint8Array): Promise<void> {
+  const gl = renderer.getContext() as WebGL2RenderingContext, { width: w, height: h, depth: d } = t.image, four = t.format === THREE.RGBAFormat;
+  const volume = gl.createTexture()!, layer = data.length / d, layers = Math.max(1, Math.floor(SLAB / layer)), way = (v: THREE.Wrapping) => (v === THREE.RepeatWrapping ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+  const bind = () => {
+    renderer.state.activeTexture(gl.TEXTURE0);
+    renderer.state.bindTexture(gl.TEXTURE_3D, volume);
+  };
+  bind();
+  gl.texStorage3D(gl.TEXTURE_3D, 1, four ? gl.RGBA8 : gl.R8, w, h, d);
+  for (const [what, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, way(t.wrapS)], [gl.TEXTURE_WRAP_T, way(t.wrapT)], [gl.TEXTURE_WRAP_R, way(t.wrapR)]]) gl.texParameteri(gl.TEXTURE_3D, what, v);
+  for (let z = 0; z < d; z += layers) {
+    const n = Math.min(layers, d - z);
+    bind();
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, z, w, h, n, four ? gl.RGBA : gl.RED, gl.UNSIGNED_BYTE, data.subarray(z * layer, (z + n) * layer));
+    await new Promise((r) => requestAnimationFrame(r));
+  }
+  (t.image as unknown as { data: Uint8Array | null }).data = null;
+  Object.assign(renderer.properties.get(t) as object, { __webglTexture: volume, __webglInit: true });
+}
+
+/** what a pass draws with, and into */
+export type Pass = [THREE.Scene, THREE.Mesh, THREE.Camera, THREE.Material[], THREE.WebGLRenderTarget];
+
 export class Cumulus {
   private state: 'none' | 'coming' | 'here' | 'failed' = 'none';
   private readonly quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)));
@@ -195,23 +224,21 @@ export class Cumulus {
     try {
       const raw = await need(`${this.base}sky/cumulus.bin`, async (r) => new Uint8Array(await new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()));
       let from = 0;
-      const next = (name: string, w: number, h: number, d: number, channels: number, repeat = false): Uint8Array => {
+      const next = async (name: string, w: number, h: number, d: number, channels: number, repeat = false): Promise<Uint8Array> => {
         const n = w * h * d * channels, data = raw.slice(from, (from += n)), t = new THREE.Data3DTexture(data, w, h, d);
         t.format = channels === 4 ? THREE.RGBAFormat : THREE.RedFormat;
         t.minFilter = t.magFilter = THREE.LinearFilter;
         t.wrapS = t.wrapR = THREE.RepeatWrapping;
         t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
         t.unpackAlignment = 1;
-        t.needsUpdate = true;
-        // the graphics card has it now
-        t.onUpdate = () => void ((t.image as unknown as { data: Uint8Array | null }).data = null);
+        await pour(this.renderer, t, data);
         this.uniforms[name].value = t;
         return data;
       };
-      const field = next('field', 384, 128, 384, 1);
-      next('fine', 96, 96, 96, 1, true);
-      next('gaps', 192, 64, 192, 1);
-      next('shape', 192, 64, 192, 4);
+      const field = await next('field', 384, 128, 384, 1);
+      await next('fine', 96, 96, 96, 1, true);
+      await next('gaps', 192, 64, 192, 1);
+      await next('shape', 192, 64, 192, 4);
       const c = new Uint8Array(96 * 32 * 96);
       for (let z = 0, o = 0; z < 96; z++) for (let y = 0; y < 32; y++) for (let x = 0; x < 96; x++) c[o++] = (field[((z * 4 + 1) * 128 + y * 4 + 1) * 384 + x * 4 + 1] + field[((z * 4 + 3) * 128 + y * 4 + 3) * 384 + x * 4 + 3]) >> 1;
       this.coarse = c;
@@ -220,6 +247,11 @@ export class Cumulus {
       this.state = 'failed';
       console.error('no clouds', e);
     }
+  }
+
+  /** what it draws with, for having the programs made beforehand */
+  get pass(): Pass {
+    return [this.scene, this.quad, this.camera, [this.sun, this.blur, this.paint], this.deep as unknown as THREE.WebGLRenderTarget];
   }
 
   private draw(m: THREE.RawShaderMaterial, target: THREE.WebGLRenderTarget | THREE.WebGL3DRenderTarget, layer = 0): void {

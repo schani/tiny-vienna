@@ -624,9 +624,14 @@ export class Part {
     if ((b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) > 0) this.tri(m, a, b, c);
     else this.tri(m, a, c, b);
   }
-  /** moulding [outward, height][] carried along points that run left to right seen from outside; one colour per step or one for all */
-  run(pts: Pt2[], profile: Pt2[], m: Mat | Mat[], closed = false) {
-    const rows = profile.map(([d, y]) => offset(pts, d, closed).map(([x, z]): V3 => [x, y, z]));
+  /**
+   * moulding [outward, height][] carried along points that run left to right seen from outside; one colour per step or one for all.
+   * The ends of an open run are filled as a fan from the first point, which gives spikes where the profile is hollow: `ends` says for the
+   * left and the right end whether it is closed by a flat face of exactly the profile, or left open. With `ends` the mitre is a full one
+   * at sharp corners too, where it is otherwise cut back
+   */
+  run(pts: Pt2[], profile: Pt2[], m: Mat | Mat[], closed = false, ends?: [boolean, boolean]) {
+    const rows = profile.map(([d, y]) => offset(pts, d, closed, ends ? 0.02 : 0.3).map(([x, z]): V3 => [x, y, z]));
     const n = closed ? pts.length : pts.length - 1;
     for (let j = 0; j + 1 < rows.length; j++)
       for (let i = 0; i < n; i++) {
@@ -634,6 +639,18 @@ export class Part {
         this.quad(typeof m === 'string' ? m : m[j], rows[j][i], rows[j][k], rows[j + 1][k], rows[j + 1][i]);
       }
     if (closed) return;
+    if (ends) {
+      const t = earcut(profile.flat());
+      for (const [at, shut] of ends.entries())
+        for (let k = 0; shut && k < t.length; k += 3) {
+          const [[a, u], [b, v], [c, w]] = [profile[t[k]], profile[t[k + 1]], profile[t[k + 2]]], i = at ? pts.length - 1 : 0;
+          const left = (b - a) * (w - u) - (v - u) * (c - a) > 0;
+          const [x, y, z] = [rows[t[k]][i], rows[t[k + 1]][i], rows[t[k + 2]][i]], mat = typeof m === 'string' ? m : m[Math.min(t[k], m.length - 1)];
+          if (left === !at) this.tri(mat, x, y, z);
+          else this.tri(mat, x, z, y);
+        }
+      return;
+    }
     for (const i of [0, pts.length - 1])
       for (let j = 1; j + 1 < rows.length; j++) {
         const [a, b, c] = [rows[0][i], rows[j][i], rows[j + 1][i]];
@@ -754,7 +771,7 @@ export function area(r: Pt2[]): number {
 }
 
 /** points moved outward by d with mitred corners; outward is to the left of the walk on the map */
-export function offset(pts: Pt2[], d: number, closed: boolean): Pt2[] {
+export function offset(pts: Pt2[], d: number, closed: boolean, least = 0.3): Pt2[] {
   const n = pts.length;
   const normal = (i: number): Pt2 => {
     const [a, b] = [pts[(i + n) % n], pts[(i + 1 + n) % n]];
@@ -764,7 +781,7 @@ export function offset(pts: Pt2[], d: number, closed: boolean): Pt2[] {
   return pts.map(([x, z], i) => {
     const e = closed || i > 0 ? normal(i - 1) : normal(i);
     const f = closed || i < n - 1 ? normal(i) : normal(i - 1);
-    const k = Math.max(0.3, (1 + e[0] * f[0] + e[1] * f[1]) / 2) * 2;
+    const k = Math.max(least, (1 + e[0] * f[0] + e[1] * f[1]) / 2) * 2;
     return [x + ((e[0] + f[0]) * d) / k, z + ((e[1] + f[1]) * d) / k];
   });
 }

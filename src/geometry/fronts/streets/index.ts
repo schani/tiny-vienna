@@ -79,6 +79,12 @@ import * as sterngasse11 from './sterngasse11';
 import * as sterngasse6a from './sterngasse6a';
 import * as marcaurel7 from './marcaurel7';
 import * as morzinplatz2 from './morzinplatz2';
+import * as vorlauf5 from './vorlauf5';
+import * as marcaurel4 from './marcaurel4';
+import * as vorlauf4 from './vorlauf4';
+import * as vorlauf3 from './vorlauf3';
+import * as mercure from './mercure';
+import * as fleischmarkt26 from './fleischmarkt26';
 import * as judengasseThree from './judengasseThree';
 import * as judengasse1a from './judengasse1a';
 import * as wollzeileOdd from './wollzeileOdd';
@@ -181,6 +187,12 @@ export const STREETS: Record<string, { fronts: FrontPlan[]; pieces: Pieces }> = 
   sterngasse6a,
   marcaurel7,
   morzinplatz2,
+  vorlauf5,
+  marcaurel4,
+  vorlauf4,
+  vorlauf3,
+  mercure,
+  fleischmarkt26,
   rotenturmCurve,
   rotenturmReliefs,
   castelletto,
