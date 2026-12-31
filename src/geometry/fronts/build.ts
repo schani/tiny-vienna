@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { CityData, Pt2 } from '../../types';
 import { mark } from '../../render/shading';
+import { free } from '../../render/free';
 import { Greens } from '../greens';
 import { pilaster, statue } from '../heroes/eastKit';
 import { litSkins, meshes, Part, type Mat, type Win } from '../heroes/iconicKit';
@@ -491,18 +492,23 @@ export function frontMeshes(parts: Array<{ part: Part; index: number }>): { list
   const none = { buildings: [] } as unknown as CityData;
   const lots = new Map<string, { mat: THREE.Material; fine: number; shadow: boolean; geos: THREE.BufferGeometry[] }>();
   const greens = new Greens();
-  for (const { part, index } of parts) for (const mesh of meshes(part, none, '', dress, { greens, index, paint: frontPaint })) {
-    const g = mesh.geometry, fine = (mesh.userData.fine as number | undefined) ?? 0, mat = mesh.material as THREE.Material;
-    g.setAttribute('aBld', new THREE.BufferAttribute(new Uint16Array(g.getAttribute('position').count).fill(index + 1), 1));
-    const key = `${mat.uuid} ${fine}`;
-    if (mat === skins.get('stain') || mat === skins.get('clear')) mesh.castShadow = false;
-    const lot = lots.get(key);
-    if (lot) lot.geos.push(g);
-    else lots.set(key, { mat, fine, shadow: mesh.castShadow, geos: [g] });
+  for (const { part, index } of parts) {
+    for (const mesh of meshes(part, none, '', dress, { greens, index, paint: frontPaint })) {
+      const g = mesh.geometry, fine = (mesh.userData.fine as number | undefined) ?? 0, mat = mesh.material as THREE.Material;
+      g.setAttribute('aBld', new THREE.BufferAttribute(new Uint16Array(g.getAttribute('position').count).fill(index + 1), 1));
+      const key = `${mat.uuid} ${fine}`;
+      if (mat === skins.get('stain') || mat === skins.get('clear')) mesh.castShadow = false;
+      const lot = lots.get(key);
+      if (lot) lot.geos.push(g);
+      else lots.set(key, { mat, fine, shadow: mesh.castShadow, geos: [g] });
+    }
+    part.free();
   }
   clearStamps();
   const list = [...lots.values()].map(({ mat, fine, shadow, geos }) => {
-    const mesh = new THREE.Mesh(geos.length > 1 ? mergeGeometries(geos) : geos[0], mat);
+    const geo = geos.length > 1 ? mergeGeometries(geos) : geos[0];
+    if (geos.length > 1) for (const g of geos) for (const a of Object.values(g.attributes)) free(a.array);
+    const mesh = new THREE.Mesh(geo, mat);
     mesh.name = 'front';
     mesh.castShadow = shadow;
     mesh.receiveShadow = true;

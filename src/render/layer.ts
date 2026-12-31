@@ -31,10 +31,14 @@ export class Layer {
   /** the `painted` they were taken of */
   ranged: Rect | null = null;
 
-  constructor(readonly w: number, readonly h: number) {
+  constructor(readonly w: number, readonly h: number, r11 = false) {
     const depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
     depthTexture.minFilter = depthTexture.magFilter = THREE.NearestFilter;
     this.target = new THREE.WebGLRenderTarget(w, h, { count: 3, type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, stencilBuffer: false, depthTexture });
+    if (r11) {
+      this.target.textures[0].format = THREE.RGBFormat;
+      this.target.textures[0].internalFormat = 'R11F_G11F_B10F';
+    }
     this.target.textures[1].type = this.target.textures[2].type = THREE.UnsignedByteType;
     this.ranges = TILES.map((t) => new THREE.WebGLRenderTarget(Math.ceil(w / t), Math.ceil(h / t), { format: THREE.RGFormat, type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false }));
   }

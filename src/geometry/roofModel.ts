@@ -1,5 +1,6 @@
 import { isStand } from './stands';
 import * as THREE from 'three';
+import { free } from '../render/free';
 import type { BuildingRecord, Pt2 } from '../types';
 
 /** Roofs of the City of Vienna LOD2.1 model, coloured from the orthophoto and cut to our outlines by scripts/build_roofs.py. */
@@ -92,14 +93,33 @@ export interface RoofModel {
   ground: number;
 }
 
+export interface RoofModels {
+  has(id: string): boolean;
+  get(id: string): RoofModel | undefined;
+  set(id: string, model: RoofModel): void;
+}
+
+interface RoofStore {
+  index: Map<string, number>;
+  ox: Float64Array;
+  oz: Float64Array;
+  ground: Float64Array;
+  start: Int32Array;
+  unseen: Uint8Array;
+  v: Int16Array;
+  overrides: Map<string, RoofModel>;
+}
+
 export interface Roofs {
-  models: Map<string, RoofModel>;
+  models: RoofModels;
   /** photographed roof colour of buildings the model lacks */
   colors: Map<string, string>;
   /** raised OSM parts that the model shows on the building below */
   merged: Set<string>;
   /** colour of ridges, hips and verges where they are painted: scripts/build_ridges.py */
   ridges?: Record<string, [number, number, number]>;
+  /** compact binary backing for lazy decoding */
+  _store?: RoofStore;
 }
 
 /** Sheet metal and slate mirror the sky in the photo; the renderer adds that itself. */
@@ -109,60 +129,197 @@ function withoutSky(c: THREE.Color, material: RoofMaterial): THREE.Color {
   return c.lerp(new THREE.Color(grey, grey, grey), 0.7);
 }
 
+function decodeModel(store: RoofStore, slot: number): RoofModel {
+  const { v } = store;
+  const ox = store.ox[slot], oz = store.oz[slot], ground = store.ground[slot], unseen = !!store.unseen[slot];
+  let i = store.start[slot];
+  const cm = () => v[i++] / 100;
+  const point = (): Pt2 => [ox + cm(), oz + cm()];
+  const list = <T>(n: number, read: () => T): T[] => Array.from({ length: n }, read);
+  const [nFaces, nSteps, nRings] = [v[i++], v[i++], v[i++]];
+  const faces = list(nFaces, (): RoofFace => {
+    const c0 = v[i++] & 0xffff;
+    const c1 = v[i++] & 0xffff;
+    const gx = v[i++] / 1500;
+    const gz = v[i++] / 1500;
+    const y0 = cm();
+    const rings = list(v[i++], () => list(v[i++], point));
+    const [x0, z0] = rings[0][0];
+    return {
+      rings,
+      material: c0 >> 8,
+      color: withoutSky(new THREE.Color().setRGB((c0 & 255) / 255, (c1 >> 8) / 255, (c1 & 255) / 255, THREE.SRGBColorSpace), c0 >> 8),
+      gx,
+      gz,
+      pitch: Math.hypot(gx, gz),
+      y: (x, z) => y0 + gx * (x - x0) + gz * (z - z0),
+    };
+  });
+  const steps = list(nSteps, (): StepWall => ({ p: point(), q: point(), topP: cm(), topQ: cm(), bottomP: cm(), bottomQ: cm() }));
+  const outline = list(nRings, () =>
+    list(v[i++], (): OutlineEdge => {
+      const flags = v[i++];
+      let spans: WallSpan[];
+      if (flags & 4) {
+        const y = cm();
+        spans = [{ a: 0, b: 1, ya: y, yb: y }];
+      } else spans = list(flags >> 3, () => ({ a: v[i++] / 10000, b: v[i++] / 10000, ya: cm(), yb: cm() }));
+      return { party: !!(flags & 1), street: !!(flags & 2), spans };
+    })
+  );
+  const pieces = list(v[i++], (): RoofPiece => {
+    const c0 = v[i++] & 0xffff;
+    const c1 = v[i++] & 0xffff;
+    const [x, z] = point();
+    const color = new THREE.Color().setRGB((c0 & 255) / 255, (c1 >> 8) / 255, (c1 & 255) / 255, THREE.SRGBColorSpace);
+    return { kind: c0 >> 8, color, x, z, angle: -v[i++] / 10000, l: cm(), w: cm(), h: cm(), y: cm(), gx: v[i++] / 1500, gz: v[i++] / 1500 };
+  });
+  return { faces, steps, outline, pieces, unseen, ground };
+}
+
+/** advances past faces and steps of a model in the binary array to the start of its outline */
+function skipToOutline(v: Int16Array, start: number): { i: number; nRings: number } {
+  let i = start;
+  const nFaces = v[i++], nSteps = v[i++], nRings = v[i++];
+  for (let f = 0; f < nFaces; f++) {
+    i += 5;
+    const nFaceRings = v[i++];
+    for (let r = 0; r < nFaceRings; r++) i += 1 + v[i] * 2;
+  }
+  i += nSteps * 8;
+  return { i, nRings };
+}
+
 export function parseRoofs(buf: ArrayBuffer): Roofs {
   const headLength = new DataView(buf).getUint32(0, true);
   const header = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, headLength))) as Array<[string, number, number, number, string | null, number, number]>;
   const v = new Int16Array(buf, 4 + headLength);
-  const roofs: Roofs = { models: new Map(), colors: new Map(), merged: new Set() };
-  for (const [id, ox, oz, start, flat, ground, unseen] of header) {
-    if (start === -1) roofs.colors.set(id, flat!);
-    if (start === -2) roofs.merged.add(id);
-    if (start < 0) continue;
-    let i = start;
-    const cm = () => v[i++] / 100;
-    const point = (): Pt2 => [ox + cm(), oz + cm()];
-    const list = <T>(n: number, read: () => T): T[] => Array.from({ length: n }, read);
-    const [nFaces, nSteps, nRings] = [v[i++], v[i++], v[i++]];
-    const faces = list(nFaces, (): RoofFace => {
-      const c0 = v[i++] & 0xffff;
-      const c1 = v[i++] & 0xffff;
-      const gx = v[i++] / 1500;
-      const gz = v[i++] / 1500;
-      const y0 = cm();
-      const rings = list(v[i++], () => list(v[i++], point));
-      const [x0, z0] = rings[0][0];
-      return {
-        rings,
-        material: c0 >> 8,
-        color: withoutSky(new THREE.Color().setRGB((c0 & 255) / 255, (c1 >> 8) / 255, (c1 & 255) / 255, THREE.SRGBColorSpace), c0 >> 8),
-        gx,
-        gz,
-        pitch: Math.hypot(gx, gz),
-        y: (x, z) => y0 + gx * (x - x0) + gz * (z - z0),
-      };
-    });
-    const steps = list(nSteps, (): StepWall => ({ p: point(), q: point(), topP: cm(), topQ: cm(), bottomP: cm(), bottomQ: cm() }));
-    const outline = list(nRings, () =>
-      list(v[i++], (): OutlineEdge => {
-        const flags = v[i++];
-        let spans: WallSpan[];
-        if (flags & 4) {
-          const y = cm();
-          spans = [{ a: 0, b: 1, ya: y, yb: y }];
-        } else spans = list(flags >> 3, () => ({ a: v[i++] / 10000, b: v[i++] / 10000, ya: cm(), yb: cm() }));
-        return { party: !!(flags & 1), street: !!(flags & 2), spans };
-      })
-    );
-    const pieces = list(v[i++], (): RoofPiece => {
-      const c0 = v[i++] & 0xffff;
-      const c1 = v[i++] & 0xffff;
-      const [x, z] = point();
-      const color = new THREE.Color().setRGB((c0 & 255) / 255, (c1 >> 8) / 255, (c1 & 255) / 255, THREE.SRGBColorSpace);
-      return { kind: c0 >> 8, color, x, z, angle: -v[i++] / 10000, l: cm(), w: cm(), h: cm(), y: cm(), gx: v[i++] / 1500, gz: v[i++] / 1500 };
-    });
-    roofs.models.set(id, { faces, steps, outline, pieces, unseen: !!unseen, ground });
+  const colors = new Map<string, string>();
+  const merged = new Set<string>();
+  let count = 0;
+  for (const [, , , start] of header) if (start >= 0) count++;
+  const index = new Map<string, number>();
+  const ox = new Float64Array(count), oz = new Float64Array(count), ground = new Float64Array(count);
+  const start = new Int32Array(count), unseen = new Uint8Array(count);
+  let slot = 0;
+  for (const [id, x, z, s, flat, g, u] of header) {
+    if (s === -1) colors.set(id, flat!);
+    if (s === -2) merged.add(id);
+    if (s < 0) continue;
+    index.set(id, slot);
+    ox[slot] = x;
+    oz[slot] = z;
+    ground[slot] = g;
+    start[slot] = s;
+    unseen[slot] = u ? 1 : 0;
+    slot++;
   }
-  return roofs;
+  const overrides = new Map<string, RoofModel>();
+  const store: RoofStore = { index, ox, oz, ground, start, unseen, v, overrides };
+  const models: RoofModels = {
+    has: (id) => overrides.has(id) || index.has(id),
+    get: (id) => {
+      const over = overrides.get(id);
+      if (over) return over;
+      const k = index.get(id);
+      return k !== undefined ? decodeModel(store, k) : undefined;
+    },
+    set: (id, model) => {
+      overrides.set(id, model);
+    },
+  };
+  return { models, colors, merged, _store: store };
+}
+
+/** Releases the binary buffer backing a Roofs instance once nobody reads it again. */
+export function freeRoofs(roofs: Roofs | null): void {
+  if (!roofs?._store) return;
+  free(roofs._store.v);
+  roofs._store.index.clear();
+  roofs._store.overrides.clear();
+  roofs._store = undefined;
+}
+
+/** Checks without decoding the full model whether any edge of `outline[0]` has a narrow slot that `closeSlots` would bridge. */
+export function hasNarrowSlot(roofs: Roofs | null, key: string, ring: Pt2[]): boolean {
+  const store = roofs?._store;
+  if (!store) return !!roofs?.models.has(key);
+  const over = store.overrides.get(key);
+  if (over) {
+    const o = over.outline[0];
+    if (!o) return false;
+    for (let k = 0; k < o.length; k++) {
+      const p = ring[k], q = ring[(k + 1) % ring.length];
+      if (!p || !q) continue;
+      const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      const spans = o[k].spans;
+      for (let j = 1; j < spans.length - 1; j++) {
+        const s = spans[j], before = spans[j - 1], after = spans[j + 1], top = Math.max(s.ya, s.yb) + 3;
+        if ((s.b - s.a) * long < 0.9 && before.yb > top && after.ya > top) return true;
+      }
+    }
+    return false;
+  }
+  const slot = store.index.get(key);
+  if (slot === undefined) return false;
+  const { v } = store;
+  let { i, nRings } = skipToOutline(v, store.start[slot]);
+  if (!nRings) return false;
+  const nEdges = v[i++];
+  for (let k = 0; k < nEdges; k++) {
+    const flags = v[i++];
+    if (flags & 4) {
+      i++;
+      continue;
+    }
+    const nSpans = flags >> 3;
+    const base = i;
+    i += nSpans * 4;
+    if (nSpans < 3) continue;
+    const p = ring[k], q = ring[(k + 1) % ring.length];
+    if (!p || !q) continue;
+    const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    for (let j = 1; j < nSpans - 1; j++) {
+      const o = base + j * 4;
+      const a = v[o] / 10000, b = v[o + 1] / 10000, ya = v[o + 2] / 100, yb = v[o + 3] / 100;
+      const beforeYb = v[o - 1] / 100, afterYa = v[o + 6] / 100;
+      const top = Math.max(ya, yb) + 3;
+      if ((b - a) * long < 0.9 && beforeYb > top && afterYa > top) return true;
+    }
+  }
+  return false;
+}
+
+/** Lowest wall height per edge of `outline[0]`, without decoding faces, steps or pieces. */
+export function eavesMin(roofs: Roofs | null, key: string, base: number): number[] | null {
+  const store = roofs?._store;
+  if (!store) return roofs?.models.get(key)?.outline[0]?.map((e) => base + Math.min(...e.spans.flatMap((s) => [s.ya, s.yb]))) ?? null;
+  const over = store.overrides.get(key);
+  if (over) return over.outline[0]?.map((e) => base + Math.min(...e.spans.flatMap((s) => [s.ya, s.yb]))) ?? null;
+  const slot = store.index.get(key);
+  if (slot === undefined) return null;
+  const { v } = store;
+  let { i, nRings } = skipToOutline(v, store.start[slot]);
+  if (!nRings) return null;
+  const nEdges = v[i++];
+  const out = new Array<number>(nEdges);
+  for (let k = 0; k < nEdges; k++) {
+    const flags = v[i++];
+    if (flags & 4) {
+      out[k] = base + v[i++] / 100;
+    } else {
+      const nSpans = flags >> 3;
+      let low = Infinity;
+      for (let j = 0; j < nSpans; j++) {
+        i += 2;
+        const ya = v[i++] / 100, yb = v[i++] / 100;
+        if (ya < low) low = ya;
+        if (yb < low) low = yb;
+      }
+      out[k] = base + low;
+    }
+  }
+  return out;
 }
 
 /** the keys of the records in `Roofs`: a building split into several outlines repeats its id */
@@ -202,9 +359,53 @@ export function roofTone(roofs: Roofs | null, key: string): THREE.Color | undefi
 /** records with the height and kind of roof the model shows */
 export function withRealHeights(buildings: BuildingRecord[], roofs: Roofs | null): BuildingRecord[] {
   const keys = roofKeys(buildings);
+  const store = roofs?._store;
   return buildings.map((b, i) => {
-    const faces = roofs?.models.get(keys[i])?.faces;
-    if (!faces?.length || isStand(b)) return b;
+    if (isStand(b) || !roofs) return b;
+    const key = keys[i];
+    if (store && !store.overrides.has(key)) {
+      const slot = store.index.get(key);
+      if (slot === undefined) return b;
+      const { v } = store;
+      const ox = store.ox[slot], oz = store.oz[slot];
+      let p = store.start[slot];
+      const nFaces = v[p++];
+      p += 2; // nSteps, nRings
+      if (!nFaces) return b;
+      let top = 0, all = 0, level = 0;
+      for (let f = 0; f < nFaces; f++) {
+        const material = (v[p++] & 0xffff) >> 8;
+        p++; // c1
+        const gx = v[p++] / 1500, gz = v[p++] / 1500, y0 = v[p++] / 100;
+        const pitch = Math.hypot(gx, gz);
+        const nFaceRings = v[p++];
+        const nPts = v[p++];
+        const ringBase = p;
+        p += nPts * 2;
+        for (let r = 1; r < nFaceRings; r++) p += 1 + v[p] * 2;
+        let area2 = 0;
+        for (let k = 0; k < nPts; k++) {
+          const nk = (k + 1) % nPts;
+          const x1 = ox + v[ringBase + k * 2] / 100, z1 = oz + v[ringBase + k * 2 + 1] / 100;
+          const x2 = ox + v[ringBase + nk * 2] / 100, z2 = oz + v[ringBase + nk * 2 + 1] / 100;
+          area2 += x1 * z2 - x2 * z1;
+        }
+        const area = Math.abs(area2) / 2;
+        all += area;
+        if (material === RoofMaterial.Flat || pitch < 0.14) level += area;
+        if (area > 6) {
+          const x0 = ox + v[ringBase] / 100, z0 = oz + v[ringBase + 1] / 100;
+          for (let k = 0; k < nPts; k++) {
+            const x = ox + v[ringBase + k * 2] / 100, z = oz + v[ringBase + k * 2 + 1] / 100;
+            const y = y0 + gx * (x - x0) + gz * (z - z0);
+            if (y > top) top = y;
+          }
+        }
+      }
+      return { ...b, h: top || b.h, roofShape: level > all * 0.65 ? 'flat' : b.roofShape === 'flat' ? 'pitched' : b.roofShape };
+    }
+    const faces = roofs.models.get(key)?.faces;
+    if (!faces?.length) return b;
     let top = 0;
     let all = 0;
     let level = 0;

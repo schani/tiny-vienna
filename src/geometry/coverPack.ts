@@ -1,3 +1,5 @@
+import { free } from '../render/free';
+
 /** The file that scripts/build_cover.py writes, and how it goes to the graphics card. Without three: a worker of its own does this. */
 export type Box = [x0: number, z0: number, x1: number, z1: number];
 export interface Cover {
@@ -55,14 +57,14 @@ export async function read(packed: ArrayBuffer): Promise<Cover> {
   return cover;
 }
 /** rows of tiles that go to the graphics card at once */
-const STRIP = 16;
+export const STRIP = 16;
 /** pixels of the patches in one of the soft picture for afar */
 export const COARSE = 8;
 /** cells along a tile of the picture, and tiles in a row of it */
 export const TILE = 16, ROW = 256;
 
 /** `strips`: rows of tiles; `table`: `wide` half floats by four, see below; `soft`: the picture for afar, `across` wide */
-export interface Packed { box: [x0: number, z0: number, step: number]; strips: Uint8Array[]; table: Uint16Array; wide: number; soft: Uint8Array; across: number }
+export interface Packed { box: [x0: number, z0: number, step: number]; w: number; h: number; palette: Uint8Array; strips: Uint8Array[]; table: Uint16Array; wide: number; soft: Uint8Array; across: number }
 
 /** Most of the city is street or one large roof: only tiles with a border in them are kept, and one of each plain kind. `where`: the tiles in their places */
 function tiled({ w, h, cells }: Cover): { tiles: Uint8Array; count: number; where: Uint32Array; across: number; down: number } {
@@ -72,6 +74,7 @@ function tiled({ w, h, cells }: Cover): { tiles: Uint8Array; count: number; wher
     if ((count + 1) * TILE * TILE > tiles.length) {
       const more = new Uint8Array(tiles.length * 2);
       more.set(tiles);
+      free(tiles);
       tiles = more;
     }
     return count++;
@@ -103,7 +106,7 @@ const half = (v: number): number => {
 const linear = (c: number): number => (c < 0.04045 ? c * 0.0773993808 : Math.pow(c * 0.9478672986 + 0.0521327014, 2.4));
 
 export function pack(cover: Cover): Packed {
-  const { w, h, palette, cells, x0, z0, step } = cover, { tiles, count, where, across, down } = tiled(cover), row = ROW * TILE, strips: Uint8Array[] = [];
+  const { w, h, palette, cells, x0, z0, step } = cover, pal = palette.slice(), { tiles, count, where, across, down } = tiled(cover), row = ROW * TILE, strips: Uint8Array[] = [];
   for (let n = 0; n < count; n += ROW * STRIP) {
     const high = Math.min(STRIP, Math.ceil((count - n) / ROW)), picture = new Uint8Array(row * high * TILE);
     for (let k = n; k < Math.min(count, n + ROW * high); k++) {
@@ -112,11 +115,12 @@ export function pack(cover: Cover): Packed {
     }
     strips.push(picture);
   }
+  free(tiles);
 
   // the colours in the first row, below them column and row of the tile for each place
   const wide = Math.max(256, across), table = new Uint16Array(wide * (down + 1) * 4);
   for (let i = 0; i < 256; i++) {
-    const [r, g, b] = [palette[i * 3], palette[i * 3 + 1], palette[i * 3 + 2]];
+    const [r, g, b] = [pal[i * 3], pal[i * 3 + 1], pal[i * 3 + 2]];
     table.set([linear(r / 255), linear(g / 255), linear(b / 255), kindOf(r, g, b, i)].map(half), i * 4);
   }
   const small = Array.from({ length: Math.max(ROW, Math.ceil(count / ROW)) }, (_, i) => half(i));
@@ -125,6 +129,7 @@ export function pack(cover: Cover): Packed {
     table[o * 4] = small[n % ROW];
     table[o * 4 + 1] = small[(n / ROW) | 0];
   });
+  free(where);
 
   const [fw, fh] = [Math.floor(w / COARSE), Math.floor(h / COARSE)];
   const soft = new Uint8Array(fw * fh * 4);
@@ -134,21 +139,24 @@ export function pack(cover: Cover): Packed {
       for (let u = 1; u < COARSE; u += 2) {
         const k = cells[(j * COARSE + v) * w + i * COARSE + u];
         if (!k) continue;
-        r += palette[k * 3];
-        g += palette[k * 3 + 1];
-        b += palette[k * 3 + 2];
+        r += pal[k * 3];
+        g += pal[k * 3 + 1];
+        b += pal[k * 3 + 2];
         n++;
       }
     if (n) soft.set([r / n, g / n, b / n, 255], (j * fw + i) * 4);
   }
+  free(cells);
   // colour runs over the eaves, or streets would darken them in the smaller pictures
+  const had = new Uint8Array(soft.length);
   for (let round = 0; round < 6; round++) {
-    const had = soft.slice();
+    had.set(soft);
     for (let j = 1; j < fh - 1; j++) for (let i = 1; i < fw - 1; i++) {
       const o = (j * fw + i) * 4;
       if (had[o + 3]) continue;
       for (const q of [o - 4, o + 4, o - fw * 4, o + fw * 4]) if (had[q + 3]) soft.set(had.subarray(q, q + 4), o);
     }
   }
-  return { box: [x0, z0, step], strips, table, wide, soft, across: fw };
+  free(had);
+  return { box: [x0, z0, step], w, h, palette: pal, strips, table, wide, soft, across: fw };
 }

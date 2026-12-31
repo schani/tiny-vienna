@@ -51,8 +51,10 @@ worker.onmessage = ({ data }) => {
     // one after the other: they share what they draw with, and what is not put away yet takes up memory
     last = last.then(async () => {
       const { built, moved, kept } = await shop.build(work, new Set(have), cover);
-      if (spare) worker.postMessage({ n, built: null });
-      else worker.postMessage({ n, built }, [...moved, ...measuredAll(built)]);
+      if (spare) {
+        for (const buf of moved) (buf as ArrayBuffer & { transfer?: (n: number) => void }).transfer?.(0);
+        worker.postMessage({ n, built: null });
+      } else worker.postMessage({ n, built }, [...moved, ...measuredAll(built)]);
       worker.postMessage({ n, kept: await kept, pieces: spare && built.pieces });
       // one part that cannot be built leaves a gap, not an empty city
     }).catch((e) => worker.postMessage({ n, error: String((e as Error).stack ?? e) }));
