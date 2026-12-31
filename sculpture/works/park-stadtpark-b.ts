@@ -21,8 +21,8 @@ export function beard(c: Ctx, o: { long?: number; wide?: number; point?: number;
 }
 
 function schindler(s: Sculpt) {
-  s.block([0, 0.461, 1.247], [1.215, 0.306, 0.039], '#bbb8b0');
-  letter(s, 'J.E SCHINDLER', [0, 0.46, 1.265], 0.116, 0.99, '#918e87', { face: 'roman', depth: 0.014 });
+  s.block([0, 0.461, 1.247], [1.215, 0.306, 0.039], '#c5c2bc');
+  letter(s, 'J. E. SCHINDLER', [0, 0.46, 1.2675], 0.126, 1.03, '#78756e', { face: 'roman', depth: 0, fat: 0.012 });
 }
 // ------------------------------------------------------------------ Zelinka
 /** toga-like cloak thrown round a bust from the own right shoulder over the breast to the left */
@@ -40,7 +40,17 @@ export const swathe = (c: Ctx, o: { amp?: number; folds?: number; seed?: number;
   ], { folds: o.folds ?? 5, amp: o.amp ?? 0.045, top: 0.85, drift: 0.4, seed: o.seed ?? 3, thick: 0.045, clear: 0.004, fall: 0.2 }), 0.014 * s.scale, 0.8);
 };
 function zelinka(s: Sculpt) {
-  for (const [str, y, h, wd] of [['DEM ANDENKEN', 1.955, 0.022, 0.15], ['Dr ANDREAS ZELINKA', 1.905, 0.028, 0.235], ['BÜRGERMEISTERS', 1.86, 0.024, 0.18], ['DER STADT WIEN', 1.82, 0.024, 0.19], ['1861-1868', 1.75, 0.026, 0.13]] as const) say(s, str.toUpperCase(), [0, y, 0.365], h, -wd, '#d9a441', { depth: 0.007, bend: 0.358 });
+  // The dedication follows the convex bronze oval.
+  for (const [text, y, h, width] of [
+    ['Dem Andenken', 1.938, 0.027, 0.185],
+    ['Dr ANDREAS ZELINKA', 1.88, 0.036, 0.252],
+    ['Bürgermeisters', 1.824, 0.026, 0.17],
+    ['der Stadt Wien', 1.775, 0.025, 0.182],
+    ['von', 1.747, 0.012, 0.026],
+    ['1861–1868.', 1.714, 0.024, 0.139],
+  ] as const) letter(s, text, [0.011, y, 0.364], h, width, '#edc47c', {
+    face: 'roman', small: 0.78, depth: 0.007, fat: 0.014, on: (x, y) => -2.06 * (x - 0.011) ** 2 - 0.21 * (y - 1.84) ** 2,
+  });
 }
 // ------------------------------------------------------------------ Donauweibchen
 function weibchen(s: Sculpt) {
