@@ -213,26 +213,8 @@ function labor(s: Sculpt) {
 
 /** Ernst Mach, bust of white marble on polished red granite */
 function mach(s: Sculpt) {
-  s.nearTris = 42000; s.farTris = 1100; const m = '#7c443a'; s.block([0, 0.18, 0], [0.64, 0.36, 0.6], m); s.block([0, 0.9, 0], [0.55, 1.08, 0.5], m);
+  const m = '#7c443a'; s.block([0, 0.18, 0], [0.64, 0.36, 0.6], m); s.block([0, 0.9, 0], [0.55, 1.08, 0.5], m);
   for (const [t, h, y] of [['ERNST', 0.088, 1.225], ['MACH', 0.088, 1.115], ['1838–1916', 0.075, 1.015]] as const) letter(s, t, [-0.02, y, 0.251], h, 0.215, '#d8c9bf', { face: 'sans', depth: 0.002, fat: 0.02 });
-  s.tone = '#f1ede4';
-  bust(s, 1.44, 1.24, { muscle: 0, age: 0.5, girth: 1.04, headScale: 1.24, head: { yaw: 0, pitch: 5 }, traits: { nose: 1.15, long: 1.0, jaw: 1.05, brow: 1.35, frown: 0.7, hollow: 0.05, eyes: 0.8 } }, 0.31, 0.206, 0.203, (c) => {
-    vest(c, { w: 0.19, low: 0.02 }); for (const e of SIDES) sleeve(c, e, 0.08, { amp: 0.004, folds: 4, end: 1.2 });
-    const G = coat(c, { w: 0.205, waist: 0.21, front: [30, 20, 9, 8], hem: 0.8, folds: 5, amp: 0.004, thick: 0.018, seed: 3 });
-    c.p(() => { revers(c, G, { y: 0.12, w: 0.09, notch: 0.2, thick: 0.004 }); });
-    c.f(() => {
-      const { H } = grown(c, 1.24), lock = (P: V3[], r: number, k: number) => { const p = spline(P, 5); s.tube(p, p.map((_, i) => r * Math.sin(0.6 + (i / p.length) * 2.2)), { k }); };
-      grownMass(c, 1.24, { brow: 0.72, temple: 0.6, thick: (t) => 0.004 + 0.005 * Math.min(1, t / 70), strands: 20, fine: 0.0006, locks: 5, deep: 0.0012, sweep: 1, nape: -1.05, burns: -0.7, edge: 0.3 });
-      // full smooth beard, square below, softly parted into locks
-      s.tube([H(0, -0.09, 0.072), H(0, -0.125, 0.086), H(0, -0.165, 0.084), H(0, -0.188, 0.074)], [0.04, 0.043, 0.036, 0.018], { k: 0.012 });
-      for (const q of SIDES) {
-        s.tube([H(q * 0.07, -0.02, 0.012), H(q * 0.066, -0.066, 0.032), H(q * 0.047, -0.11, 0.06), H(q * 0.026, -0.16, 0.074)], [0.01, 0.021, 0.034, 0.028], { k: 0.014 });
-        for (let i = 0; i < 9; i++) { const u = (i + 0.3) / 9, d = 0.004 * Math.sin(i * 2.6); lock([H(q * (0.079 - 0.05 * u), -0.03 - 0.05 * u, 0.02 + 0.075 * u), H(q * (0.08 - 0.055 * u) + d, -0.075 - 0.035 * u, 0.045 + 0.065 * u), H(q * (0.066 - 0.05 * u) - d, -0.12 - 0.025 * u, 0.078 + 0.045 * u), H(q * (0.046 - 0.04 * u) + d, -0.168 - 0.018 * u, 0.084 + 0.012 * u)], 0.0085, 0.0045); }
-        for (let e = 0; e < 5; e++) lock([H(q * 0.002, -0.04 - e * 0.004, 0.112 - e * 0.001), H(q * 0.026, -0.047 - e * 0.006, 0.119), H(q * 0.048, -0.07 - e * 0.006, 0.107), H(q * (0.058 - e * 0.003), -0.1 - e * 0.005, 0.093), H(q * (0.052 - e * 0.004), -0.128 - e * 0.002, 0.088)], 0.0108, 0.0045);
-        s.tube(spline([H(q * 0.014, 0.019, 0.097), H(q * 0.035, 0.028, 0.094), H(q * 0.057, 0.018, 0.075)], 4), 0.007, { k: 0.006 });
-      }
-    });
-  }, 0, 1);
 }
 /** Ivan Franko, bronze bust with embroidered shirt on a round column of red granite with a cartouche */
 function franko(s: Sculpt) {

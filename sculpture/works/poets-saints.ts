@@ -979,31 +979,6 @@ export default works(
       s.stack([{ w: 0.66, d: 0.66, h: 1.06, m: g }, { w: 0.6, d: 0.6, h: 0.08, m: g }], 0.6);
       s.block([0, 1.34, 0.331], [0.65, 0.155, 0.006], '#6e3a2e');
       letter(s, 'WEINHEBER', [0, 1.34, 0.334], 0.09, 0.56, '#d6d2ca', { face: 'sans', depth: 0.006 });
-      s.tone = '#3f372d';
-      s.at({ pos: [0, -1.56, -0.02], scale: 2.15 }, () => s.piece(() => {
-        const b = bodyOf(s, {
-          dress: 'nude', muscle: 0, girth: 1.12, hair: 'none', age: 0.45, head: { pitch: 1 },
-          traits: { jaw: 1.12, long: 1.03, chin: 1.12, nose: 1.08, hollow: -0.15, brow: 1.1, frown: 0.28, smile: -0.25, lips: 0.85, eyes: 1.05 },
-          handL: [0.36, 0.86, 0], handR: [-0.36, 0.86, 0],
-        });
-        const { H } = b;
-        s.limb(H(0, -0.04, -0.03), b.T(0, 0.56, 0.0), 0.058, 0.06, { k: 0.03 });
-        onHead(b, () => {
-          // thick hair rising from the low brow in a high wave and combed back
-          bridge(b, 1.15);
-          mane(b, { brow: 0.42, temple: 0.46, edge: 0.26, locks: 5.6, deep: 0.0028, strands: 17, fine: 0.0018, sweep: 0.12, wave: 0.2, thick: (t, u) => 0.0075 + 0.027 * hump(t, 72, 34) * (1 - u * u) + 0.007 * hump(t, 115, 40) * (1 - u * u) });
-          // full lids over deep eyes
-          for (const sx of [-1, 1]) s.tube(spline([H(sx * 0.021, -0.0125, 0.078), H(sx * 0.033, -0.0185, 0.0755), H(sx * 0.046, -0.0135, 0.067)], 3), 0.0036, { k: 0.008 });
-        });
-        // neck cut level, tapering to the plinth
-        for (const sx of [-1, 1]) s.slab(b.T(sx * 0.289, 0.36, 0), [0.45, 0.5, 0.8], 0.004, { cut: true, k: 0.02, rz: sx * 6 });
-        s.slab(b.T(0, 0.45, 0.35), [0.6, 0.27, 0.5], 0.004, { cut: true, k: 0.02, rx: 8 });
-        s.slab(b.T(0, 0.45, -0.34), [0.6, 0.35, 0.5], 0.004, { cut: true, k: 0.02 });
-        saw(s, 1.535);
-      }, 0.03));
-      // the information panel at the rim
-      s.block([1.9, 0.6, 1.3], [0.06, 1.2, 0.06], 'iron');
-      s.block([1.9, 1.15, 1.3], [0.7, 0.5, 0.04], 'steel', { ry: -30 });
     },
   },
   {
