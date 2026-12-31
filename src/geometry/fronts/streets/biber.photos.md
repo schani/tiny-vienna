@@ -38,8 +38,11 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Dominikanerbastei 15.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_15.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Dominikanerbastei 17.jpg](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_17.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
 | [Dominikanerbastei5.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei5.JPG) | Clemens Mosch | CC BY-SA 4.0 |
+| [Dr.-Karl-Lueger-Platz 16.jpg](https://commons.wikimedia.org/wiki/File:Dr.-Karl-Lueger-Platz_16.jpg) | Buchhändler | CC BY-SA 3.0 |
 | [Dr.-Karl-Lueger-Platz 18.JPG](https://commons.wikimedia.org/wiki/File:Dr.-Karl-Lueger-Platz_18.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Dr.-Karl-Lueger-Platz 19.JPG](https://commons.wikimedia.org/wiki/File:Dr.-Karl-Lueger-Platz_19.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Dr.-Karl-Lueger-Platz 2 Palais Klein Ansicht 1.jpg](https://commons.wikimedia.org/wiki/File:Dr.-Karl-Lueger-Platz_2_Palais_Klein_Ansicht_1.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
+| [Dr.-Karl-Lueger-Platz 2 Palais Klein Ansicht 2.jpg](https://commons.wikimedia.org/wiki/File:Dr.-Karl-Lueger-Platz_2_Palais_Klein_Ansicht_2.jpg) | Thomas Ledl | CC BY-SA 3.0 at |
 | [Falkestraße 03.JPG](https://commons.wikimedia.org/wiki/File:Falkestra%C3%9Fe_03.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Falkestraße 04.JPG](https://commons.wikimedia.org/wiki/File:Falkestra%C3%9Fe_04.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Franz-Josefs-Kai 5, Wien.jpg](https://commons.wikimedia.org/wiki/File:Franz-Josefs-Kai_5,_Wien.jpg) | Thomas Ledl | CC BY 4.0 |
@@ -49,7 +52,10 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Georg-Coch-Platz 16.JPG](https://commons.wikimedia.org/wiki/File:Georg-Coch-Platz_16.JPG) | Buchhändler | CC BY-SA 4.0 |
 | [Georg-Coch-Platz 17.JPG](https://commons.wikimedia.org/wiki/File:Georg-Coch-Platz_17.JPG) | Buchhändler | CC BY-SA 4.0 |
 | [Georg-Coch-Platz 18.JPG](https://commons.wikimedia.org/wiki/File:Georg-Coch-Platz_18.JPG) | Buchhändler | CC BY-SA 4.0 |
+| [Palais Klein-Dr Karl Lueger Platz 2.JPG](https://commons.wikimedia.org/wiki/File:Palais_Klein-Dr_Karl_Lueger_Platz_2.JPG) | Erich Schmid | CC BY-SA 3.0 |
 | [Predigergasse5.JPG](https://commons.wikimedia.org/wiki/File:Predigergasse5.JPG) | Clemens Mosch | CC BY-SA 4.0 |
+| [Schallautzerstraße 4.jpg](https://commons.wikimedia.org/wiki/File:Schallautzerstra%C3%9Fe_4.jpg) | Thomas Ledl | CC BY-SA 3.0 |
+| [Sgraffito Schallautzerstraße 4.jpg](https://commons.wikimedia.org/wiki/File:Sgraffito_Schallautzerstra%C3%9Fe_4.jpg) | Herzi Pinki | CC BY-SA 4.0 |
 | [Wien - Rosenbursenstraße Biberstraße.jpg](https://commons.wikimedia.org/wiki/File:Wien_-_Rosenbursenstra%C3%9Fe_Biberstra%C3%9Fe.jpg) | Fred Romero from Paris, France | CC BY 2.0 |
 | [Wien 01 Auwinkel a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Auwinkel_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Barbaragasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Barbaragasse_a.jpg) | Gugerell | CC0 |
@@ -58,6 +64,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Wien 01 Julius-Raab-Platz a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Julius-Raab-Platz_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Postgasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Postgasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Predigergasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Predigergasse_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Reischachstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Reischachstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Rosenbursenstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Rosenbursenstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Wiesingerstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Wiesingerstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
 | [Wien, die Postgasse.jpg](https://commons.wikimedia.org/wiki/File:Wien,_die_Postgasse.jpg) | Dguendel | CC BY 4.0 |
