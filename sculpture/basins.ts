@@ -5,21 +5,28 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MeshoptDecoder } from 'meshoptimizer/decoder';
+import { FOUNTAINS } from '../src/geometry/scenes/fountainWater.ts';
+import { statueBytes, type StatueLod } from '../src/geometry/statueBytes.ts';
 
+await MeshoptDecoder.ready;
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const data = join(root, 'public/data');
-const records: Array<{ id: string; lods: Array<{ off: number; n: number; i: number; wide: boolean; c: number[]; s: number }> }> = JSON.parse(readFileSync(join(data, 'statues.json'), 'utf8'));
-const lin = (v: number) => Math.pow(v / 255, 2.2);
+const records: Array<{ id: string; lods: StatueLod[] }> = JSON.parse(readFileSync(join(data, 'statues.json'), 'utf8'));
+const lin = Uint16Array.from({ length: 256 }, (_, v) => Math.pow(v / 255, 2.2) * 65535);
 const area = (o: number[][]) => o.reduce((s, [x, z], i) => { const [a, b] = o[(i + 1) % o.length]; return s + x * b - a * z; }, 0) / 2;
 
 const out: Record<string, number[][]> = {};
 for (const { id, lods: [l] } of records) {
   const file = readFileSync(join(data, 'statues', `${id}.bin`));
-  const bin = file.buffer.slice(file.byteOffset, file.byteOffset + file.length) as ArrayBuffer;
+  const bin = statueBytes(file, l);
   const pos = new Int16Array(bin, 0, l.n * 4), nor = new Int8Array(bin, l.n * 8, l.n * 4), rgb = new Uint8Array(bin, l.n * 12, l.n * 4);
   const idx = l.wide ? new Uint32Array(bin, l.n * 16, l.i) : new Uint16Array(bin, l.n * 16, l.i);
   // the same test as in src/geometry/statueMesh.ts
-  const isWater = (v: number) => { const [r, g, b] = [lin(rgb[v * 4]), lin(rgb[v * 4 + 1]), lin(rgb[v * 4 + 2])]; return b > g && b - r > 0.25 && nor[v * 4 + 1] > 120; };
+  const isWater = (v: number) => {
+    const i = v * 4, r = lin[rgb[i]], g = lin[rgb[i + 1]], b = lin[rgb[i + 2]];
+    return b > g && b - r >= 16000 && g - r >= 13000 && nor[i + 1] > 120;
+  };
   /** edges that belong to one triangle only, by height */
   const edges = new Map<string, Map<string, [string, string]>>();
   for (let t = 0; t < l.i; t += 3) {
@@ -47,9 +54,13 @@ for (const { id, lods: [l] } of records) {
         a = b;
       }
       const o = loop.map((q) => q.split(',').map(Number));
-      if (Math.abs(area(o)) > 0.4) (out[id] ??= []).push([Number(y), ...o.flat()]);
+      // The small upper bowl in the Volksgarten measures 0.32 m².
+      if (Math.abs(area(o)) > 0.28) (out[id] ??= []).push([Number(y), ...o.flat()]);
     }
   }
+}
+for (const [id, fountain] of Object.entries(FOUNTAINS)) {
+  if (fountain.water.length && !out[id]) throw new Error('Missing basin for ' + id);
 }
 writeFileSync(join(root, 'src/geometry/scenes/basins.json'), JSON.stringify(out));
 for (const [id, list] of Object.entries(out)) console.log(id, list.map((o) => `${o[0]} (${(o.length - 1) / 2})`).join(' '));

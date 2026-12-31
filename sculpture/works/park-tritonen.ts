@@ -42,7 +42,7 @@ const wreath = (s: Sculpt, H: (x: number, y: number, z: number) => V3, y = 0.075
 const locks = (s: Sculpt, H: (x: number, y: number, z: number) => V3, from: V3, to: V3[], n = 5, r = 0.012) => { for (let i = 0; i < n; i++) { const o: V3 = [Math.sin(i * 2.4) * 0.018, 0, Math.cos(i * 2.4) * 0.018]; const p = spline([H(from[0] + o[0], from[1], from[2] + o[2]), ...to.map((t, k): V3 => add(add(t, mul(o, 1.2)), [0.012 * Math.sin(k * 2 + i), 0, 0.012 * Math.cos(k * 2.3 + i)]))], 4); s.tube(p, p.map((_, k) => r * (1.2 - 0.8 * (k / (p.length - 1)) ** 2)), { k: 0.004 }); } };
 const pool = (s: Sculpt) => {
   s.lathe([[3.9, -0.1], [3.9, 0.16], [3.86, 0.24], [3.78, 0.28], [3.62, 0.28], [3.55, 0.24], [3.52, 0.16], [3.52, -0.05]], '#dcd8cc', 72);
-  s.lathe([[4.75, -0.05], [4.75, 0.05], [4.3, 0.06]], '#a89d8c', 24); s.lathe([[4.32, 0.02], [4.3, 0.065], [3.88, 0.09]], '#6f8a45', 48);
+  s.lathe([[4.75, -0.05], [4.75, 0.05], [4.3, 0.06]], '#a89d8c', 24);
   s.water(ring2(3.54, 48), 0.13);
 };
 

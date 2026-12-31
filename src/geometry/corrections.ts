@@ -205,12 +205,25 @@ export function sheathe(roofs: Roofs): Roofs {
   return roofs;
 }
 
-/** The two planted beds that come in the building data rather than in roads-detail.json. */
-export const bedSurfaces = (buildings: BuildingRecord[]): RoadsDetail['surfaces'] =>
-  buildings.filter((b) => BEDS.includes(b.id)).map((b) => ['UN', 'WI', 0.34, 0, b.outer.flat()]);
+/** The narrow lawns between the stone coping and the path are absent from the survey.
+ * Give them the same surface and grass as the lawns alongside them, with a hole for each pool. */
+function poolLawn(x: number, z: number, inner = 3.88, outer = 4.46): RoadsDetail['surfaces'][number] {
+  const ring = (r: number) => Array.from({ length: 48 }, (_, i) => {
+    const angle = (i * Math.PI) / 24;
+    return [x + r * Math.sin(angle), z + r * Math.cos(angle)];
+  }).flat();
+  return ['UN', 'WI', 0.3, 0, ring(outer), ring(inner)];
+}
+
+export function bedSurfaces(buildings: BuildingRecord[]): RoadsDetail['surfaces'] {
+  const beds: RoadsDetail['surfaces'] = buildings.filter((b) => BEDS.includes(b.id)).map((b) => ['UN', 'WI', 0.34, 0, b.outer.flat()]);
+  beds.push(poolLawn(-696, 228.3), poolLawn(-736, 183.1), poolLawn(-672.5, 126.2), poolLawn(-632.4, 171.7));
+  beds.push(poolLawn(-605, -152.6, 6.07, 7.28));
+  return beds;
+}
 
 export function correct(data: CityData, roads: RoadsDetail | null): void {
-  for (const b of data.buildings) if (BEDS.includes(b.id)) roads?.surfaces.push(['UN', 'WI', 0.34, 0, b.outer.flat()]);
+  roads?.surfaces.push(...bedSurfaces(data.buildings));
   data.buildings = data.buildings.filter((b) => !isOpen(b));
   data.buildings.push({ ...data.buildings.find((b) => b.id === 'r6526923')!, ...TUCHLAUBENHOF });
   for (const b of data.buildings) {

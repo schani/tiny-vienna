@@ -57,14 +57,15 @@ function zelinka(s: Sculpt) {
 function weibchen(s: Sculpt) {
   const m = '#ebe9e3', M = '#f3f1ec', w = 0.36;
   s.nearTris = 60000; s.farTris = 5000;
-  s.lathe([[1.62, 0], [1.62, 0.3], [1.58, 0.34], [1.4, 0.34], [1.38, 0.3], [1.38, 0.1]], '#cfccc4', 48);
-  s.water(1.39, 0.24);
+  // Two octagonal steps below the four drinking bowls.
+  s.stack([{ r: 1.51, n: 8, h: 0.09, m: '#a39d93' }, { r: 1.15, n: 8, h: 0.12, m: '#b6afa4' }]);
   s.stack([{ w: 1.0, d: 1.0, h: 0.42, m }, { w: 0.94, d: 0.94, w2: 0.78, d2: 0.78, h: 0.1, m }, { w: 0.72, d: 0.72, h: 1.12, m }, { w: 0.76, d: 0.76, h: 0.05, m }, { w: 0.8, d: 0.8, w2: 1.04, d2: 1.04, h: 0.1, m }, { w: 1.06, d: 1.06, h: 0.07, m }, { w: 0.98, d: 0.98, w2: 0.66, d2: 0.66, h: 0.06, m }, { w: 0.64, d: 0.64, h: 0.14, m }], 0.05);
   s.tone = m;
   for (const t of [0, 90, 180, 270]) s.at({ ry: t }, () => {
     for (const q of SIDES) s.block([q * 0.27, 1.13, w + 0.006], [0.03, 0.9, 0.02], m);
     for (const y of [0.7, 1.57]) s.block([0, y, w + 0.006], [0.57, 0.03, 0.02], m);
     s.lathe([[0.02, 0.62], [0.12, 0.64], [0.3, 0.74], [0.38, 0.84], [0.4, 0.9], [0.4, 0.93], [0.35, 0.93], [0.33, 0.86], [0.1, 0.8]], m, 28, 0, w + 0.24);
+    s.lathe([[0.12, 0.19], [0.12, 0.26], [0.078, 0.31], [0.078, 0.59], [0.12, 0.65]], m, 16, 0, w + 0.24);
     s.water(0.34, 0.9, 0, w + 0.24);
     s.piece(() => { lionMask(s, [0, 1.25, w + 0.01], 0.115); s.tube([[0, 1.2, w + 0.06], [0, 1.195, w + 0.13]], 0.016, { k: 0.004 }); }, 0.0145);
   });
@@ -193,7 +194,7 @@ function pinguine(s: Sculpt) {
     return Math.max(pave(x, z) + w, -(pond(x, z)), y - 0.06 + g - 0.004 * Math.sin(x * 9 + z * 5) * Math.sin(z * 8), -y - 0.12) * 0.8;
   }, [0.2, 0, 0.6], 3.2, { m: st, k: 0.005 }), 0.036);
   const inn = POND.map(([x, z]): V2 => { const c: V2 = [0.0, 0.5], l = Math.hypot(x - c[0], z - c[1]); return [x + ((x - c[0]) / l) * 0.03, z + ((z - c[1]) / l) * 0.03]; });
-  s.water(inn as never, 0.015);
+  s.pool(inn, 0.015);
   // the curved dry-stone wall, its lobes left and right, and the bronze plate the birds stand on
   const W: V3[] = [[-0.46, 0, -0.78], [-0.36, 0, -0.9], [-0.16, 0, -1.08], [0.08, 0, -1.12], [0.3, 0, -1.0], [0.47, 0, -0.86], [0.54, 0, -0.8]];
   const seg = (x: number, z: number) => { let d = 1e9, u = 0, l = 0; for (let i = 0; i + 1 < W.length; i++) { const [a, , c] = W[i], ex = W[i + 1][0] - a, ez = W[i + 1][2] - c, L = Math.hypot(ex, ez), t = Math.max(0, Math.min(1, ((x - a) * ex + (z - c) * ez) / L / L)), q = Math.hypot(x - a - ex * t, z - c - ez * t); if (q < d) { d = q; u = l + t * L; } l += L; } return [d - 0.115 - 0.05 * Math.min(1, Math.abs(u / 1.15 - 0.5) * 2) ** 2, u]; };
@@ -216,7 +217,7 @@ export default works(
   { ...w, id: 'donauweibchen', name: 'Donauweibchen Fountain', artist: 'Hanns Gasser', year: '1862', photo: 'donauweibchen', x: 719.2, z: 213.3, facing: 233,
     about: 'The Danube maiden of the Viennese legend, who warned the fishermen of floods, carries two fishes in the folds of her dress.', build: weibchen,
     jets: [0, 90, 180, 270].map((t) => { const a = t * D2R; return { from: [Math.sin(a) * 0.49, 1.2, Math.cos(a) * 0.49], v: [Math.sin(a) * 0.55, 0, Math.cos(a) * 0.55] }; }) },
-  { ...w, id: 'pinguine', name: 'Penguins at the Bird Bath', artist: 'Mario Petrucci', year: '1953', photo: 'pinguine', x: 644.3, z: 177.3, facing: 235, clear: 2.4,
+  { ...w, id: 'pinguine', name: 'Penguins at the Bird Bath', artist: 'Mario Petrucci', year: '1953', photo: 'pinguine', x: 644.3, z: 177.3, y: 0.36, facing: 235, clear: 2.4,
     about: 'Four bronze penguins at a little pond made for the birds of the park to drink from.', build: pinguine,
     jets: [{ from: [0.04, 0.8, -0.95], v: [0.35, 0.5, 0.75] }, { from: [0.02, 0.2, 0.26], v: [-0.2, 0.1, 0.05] }] },
   { ...w, id: 'quelle', name: 'Freeing of the Spring', artist: 'Josef Heu', year: '1903', photo: 'quelle', x: 794.2, z: 139.4, facing: 121, clear: 5,

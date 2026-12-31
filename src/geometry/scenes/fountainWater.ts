@@ -108,7 +108,21 @@ const rotenturm: Fountain = {
 
 const BOWLS: [string, string] = ['#8d8d66', '#6f7050'];
 
+const tritonPool: Fountain = { water: ['#85928a', '#556d68'], island: [0, 0, 1.22] };
+
 export const FOUNTAINS: Record<string, Fountain> = {
+  'mt-triton-hofmann': tritonPool,
+  'mt-triton-haerdtl': tritonPool,
+  'mt-triton-lap': tritonPool,
+  'mt-triton-elder': tritonPool,
+  pinguine: { water: ['#95825d', '#635235'], lively: 0.48 },
+  donauweibchen: { water: ['#b2c0b9', '#86938e'], lively: 0.5 },
+  quelle: { water: ['#968e74', '#675c46'] },
+  hannakenbrunnen: { water: ['#aaa38b', '#78735c'] },
+  volksgartenbrunnen: { water: ['#a6b0a3', '#68776d'], lively: 1.2 },
+  'volksgartenbrunnen-becken': { water: ['#878862', '#515c3e'], island: [0, 0, 1.05], lively: 0.72 },
+  'elisabeth-brunnen': { water: ['#9f9f85', '#666b57'] },
+  'elisabeth-schale': { water: ['#a1aa98', '#677669'], lively: 1.2 },
   donnerbrunnen: {
     water: ['#a9d2c9', '#7fbab1'],
     jets: [

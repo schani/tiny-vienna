@@ -29,7 +29,7 @@ function build(s: Sculpt) {
   for (const e of SIDES) { s.block([e * 1.24, 0.3, 0.46], [0.29, 0.6, 0.92], ST); s.block([e * 1.24, 0.62, 0.46], [0.31, 0.07, 0.96], ST); }
   // basin: belly under a rounded rim
   const half = (g: number, back = 0.0): V2[] => [...Array.from({ length: 25 }, (_, i): V2 => { const a = (i / 24) * Math.PI, c = Math.cos(a), q = Math.sin(a); return [Math.sign(c) * Math.abs(c) ** 0.75 * (1.06 + g), 0.55 + q ** 0.85 * (0.98 + g)]; }), [-1.06 - g, back], [1.06 + g, back]];
-  { const prof: V2[] = [[0, -0.12], [0.07, -0.09], [0.1, -0.035], [0.25, -0.005], [0.4, -0.02], [0.52, -0.05], [0.55, 0.01], [0.6, 0.035], [0.645, 0.02], [0.66, -0.02]]; for (let i = 0; i + 1 < prof.length; i++) { const A = half(prof[i][1]), B = half(prof[i + 1][1]), a1 = half(-0.13), n = 25; for (let k = 0; k + 1 < n; k++) { const f = (P: V2[], Q: V2[]): V2[] => [P[k], P[k + 1], Q[k + 1], Q[k]]; s.frustum(f(A, a1), f(B, a1), prof[i][0], prof[i + 1][0], ST); } } s.water(half(-0.12), 0.56); }
+  { const prof: V2[] = [[0, -0.12], [0.07, -0.09], [0.1, -0.035], [0.25, -0.005], [0.4, -0.02], [0.52, -0.05], [0.55, 0.01], [0.6, 0.035], [0.645, 0.02], [0.66, -0.02]]; for (let i = 0; i + 1 < prof.length; i++) { const A = half(prof[i][1]), B = half(prof[i + 1][1]), a1 = half(-0.13), n = 25; for (let k = 0; k + 1 < n; k++) { const f = (P: V2[], Q: V2[]): V2[] => [P[k], P[k + 1], Q[k + 1], Q[k]]; s.frustum(f(A, a1), f(B, a1), prof[i][0], prof[i + 1][0], ST); } } s.frustum(half(-0.12), half(-0.12), 0.05, 0.1, ST); }
   s.piece(() => {
     crest(s);
     // rock with the ledge she sits on

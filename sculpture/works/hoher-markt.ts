@@ -641,7 +641,7 @@ function surround(s: Sculpt) {
       s.frustum(top, top, 0.99, 1.03, PALE);
       s.frustum(o(2.08), o(2.08), 0, 1.03, PALE, false);
     }
-    s.water([...Array.from({ length: 24 }, (_, i) => p(2.12, 2 + (i / 23) * (n - 4))), [1.5 * q, 1.9 * q], [1.5 * q, -1.9 * q]], 0.8);
+    s.water([...Array.from({ length: 24 }, (_, i) => p(2.12, 2 + (i / 23) * (n - 4))), [1.5 * q, -1.9 * q], [1.5 * q, 1.9 * q]], 0.8);
     // shell on a rock with dolphins' bodies wound round it
     s.at({ pos: [4.55 * q, 0.6, 0], ry: 90 * q }, () => {
       s.piece(() => {
