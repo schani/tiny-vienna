@@ -164,8 +164,11 @@ vec3 gIndirect( vec3 w, vec3 n, vec4 sky, vec3 skyColor, vec3 groundColor ) {
 #endif
   if ( gOn <= 0.0 ) return plain;
   vec3 c = gCell( w + n * 2.6 );
-  vec3 warm = gSunMix < 1.0 ? gBounced( gSunBounceA, c, n ) : vec3( 0.0 );
-  if ( gSunMix > 0.0 ) warm = mix( warm, gBounced( gSunBounceB, c, n ), gSunMix );
+  vec3 warm = vec3( 0.0 );
+  if ( gSunLight.r + gSunLight.g + gSunLight.b > 0.001 ) {
+    warm = gSunMix < 1.0 ? gBounced( gSunBounceA, c, n ) : vec3( 0.0 );
+    if ( gSunMix > 0.0 ) warm = mix( warm, gBounced( gSunBounceB, c, n ), gSunMix );
+  }
   // the grid knows the paint of the houses; a third of a front is panes, and dirt and stone in between are greyer
   vec3 cool = gBounced( gSkyBounce, c, n );
   warm = mix( vec3( dot( warm, vec3( 0.3, 0.6, 0.1 ) ) ), warm, G_TINT );
@@ -206,10 +209,10 @@ vec3 gAcross( vec3 w, vec3 r, vec3 n, float steps ) {
     far *= grow;
   }
   vec3 sky = mix( gHorizon, gZenith, pow( clamp( r.y, 0.0, 1.0 ), 0.55 ) ) * gSkyPower;
-  if ( r.y > 0.02 ) {
+  if ( r.y > 0.02 && gClouds > 0.01 ) {
     vec2 q = r.xz / ( r.y + 0.09 ) * 0.62 + gTime * vec2( 0.0042, 0.0016 );
     float heap = 0.5 * gNoise( q ) + 0.27 * gNoise( q * 2.07 + 3.1 ) + 0.15 * gNoise( q * 4.3 + 9.0 );
-    sky = mix( sky, 0.8 * gHorizon + 0.16 * gSunLight, 0.8 * smoothstep( 0.52, 0.68, heap ) * step( 0.01, gClouds ) );
+    sky = mix( sky, 0.8 * gHorizon + 0.16 * gSunLight, 0.8 * smoothstep( 0.52, 0.68, heap ) );
   }
   if ( hit == 0.0 ) return sky;
   for ( int i = 0; i < 5; i ++ ) {
@@ -324,9 +327,9 @@ void gPhotographed( inout vec3 c, vec2 at, vec3 n, float above, float under ) {
   Scan fine = gScanRaw( S_PLASTER, at, ax, ay );
   Scan old = gScan( S_AGED, at * 0.62, ax * 0.62, ay * 0.62, roam.r );
   // light and dark places of a weathered wall, larger than life and as they are
-  Scan runs = gScan( S_RUNS, at * vec2( 0.9, 0.4 ), ax * vec2( 0.9, 0.4 ), ay * vec2( 0.9, 0.4 ), roam.g );
-  Scan foul = gScan( S_MOSSY, at * 0.55, ax * 0.55, ay * 0.55, fract( roam.r + 0.4 ) );
-  float stain = smoothstep( 1.05, 0.25, dot( foul.tone, vec3( 0.3, 0.55, 0.15 ) ) ), run = smoothstep( 1.12, 0.55, runs.tone.g );
+  vec4 runs = gScanColor( S_RUNS, at * vec2( 0.9, 0.4 ), ax * vec2( 0.9, 0.4 ), ay * vec2( 0.9, 0.4 ), roam.g );
+  vec4 foul = gScanColor( S_MOSSY, at * 0.55, ax * 0.55, ay * 0.55, fract( roam.r + 0.4 ) );
+  float stain = smoothstep( 1.05, 0.25, dot( foul.rgb, vec3( 0.3, 0.55, 0.15 ) ) ), run = smoothstep( 1.12, 0.55, runs.g );
   float grey = dot( c, vec3( 0.3, 0.55, 0.15 ) );
   // a coat of paint is even: it hides the mortar's clouds, but not its grain and the waves the float has left. Blotches make it concrete
   c *= mix( vec3( 1.0 ), fine.tone, 0.4 ) * mix( vec3( 1.0 ), old.tone, 0.05 + 0.2 * gWorn * gWorn + 0.2 * gBack );
@@ -352,9 +355,11 @@ void gPhotographed( inout vec3 c, vec2 at, vec3 n, float above, float under ) {
   float wet = smoothstep( 0.4, 0.8, gWorn );
   float tide = 0.4 + 1.5 * smoothstep( 0.35, 0.7, roam.r ) + 1.3 * ( stain - 0.4 ) - above;
   float damp = wet * smoothstep( - 0.3, 0.25, tide );
-  c *= mix( vec3( 1.0 ), foul.tone * vec3( 0.86, 0.87, 0.8 ), damp * 0.85 );
+  if ( damp > 0.0 ) {
+    c *= mix( vec3( 1.0 ), foul.rgb * vec3( 0.86, 0.87, 0.8 ), damp * 0.85 );
+    slope += gScan( S_MOSSY, at * 0.55, ax * 0.55, ay * 0.55, fract( roam.r + 0.4 ) ).slope * damp * 0.8;
+  }
   c = mix( c, vec3( grey * 1.05 ), 0.2 * wet * smoothstep( - 0.4, - 0.1, tide ) * smoothstep( 0.12, - 0.08, tide ) );
-  slope += foul.slope * damp * 0.8;
   // where damp sits for decades the paint scales off the undercoat, on backs down to the brick
   float loose = tide - 0.7 + 1.5 * ( roam.b - 0.5 ) - 1.1 * ( 1.0 - smoothstep( 0.6, 0.95, gWorn ) );
   float scaly = smoothstep( - 0.25, 0.2, loose ) * step( 0.55, gWorn );
@@ -483,17 +488,14 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
 #ifdef G_PLASTER
   vec3 clean = c;
 #endif
-  // some houses were painted last year, others long ago
-  float age = smoothstep( 0.3, 0.72, texture( gGrain, w.xz * 0.0061 ).r );
   bool alongZ = abs( n.x ) > abs( n.z );
   float side = alongZ ? w.z : w.x;
-  float grey = dot( c, vec3( 0.3, 0.55, 0.15 ) );
 #ifdef G_PLASTER
   if ( abs( n.y ) < 0.3 ) {
 #if defined( G_BACK ) && defined( G_FLOOD )
     gWorn = 0.4 + 0.6 * gHash( vec2( floor( vFlood.z + 0.5 ), 5.0 ) );
 #endif
-    gRender( c, vec2( side, w.y ), n, above, smoothstep( 0.55, 0.15, seen ) );
+    if ( gWall > 0.0 ) gRender( c, vec2( side, w.y ), n, above, smoothstep( 0.55, 0.15, seen ) );
     c = mix( clean * ( 1.0 - 0.1 * gWorn ), c, gWall );
     // the whitest lime is off-white after a year in the street
     c *= 1.0 - 0.18 * smoothstep( 0.45, 0.8, dot( c, vec3( 0.3, 0.6, 0.1 ) ) );
@@ -501,6 +503,9 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
     return;
   }
 #endif
+  // some houses were painted last year, others long ago
+  float age = smoothstep( 0.3, 0.72, texture( gGrain, w.xz * 0.0061 ).r );
+  float grey = dot( c, vec3( 0.3, 0.55, 0.15 ) );
   if ( abs( n.y ) < 0.93 ) {
     vec4 broad = texture( gGrain, vec2( side, w.y ) * 0.071 );
     vec4 grit = gGrit( vec2( side, w.y ) * 0.83 );
@@ -526,9 +531,9 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
         vec2 at = vec2( dot( w, along ), dot( w, rise ) ), ax = dFdx( at ), ay = dFdy( at );
         vec4 roam = texture( gGrain, at * vec2( 0.021, 0.017 ) );
         // lichen in crusts, and what the rain has brought down
-        Scan crust = gScan( S_MOSSY, at * 0.8, ax * 0.8, ay * 0.8, roam.r ), wash = gScan( S_RUNS, at * vec2( 0.8, 0.35 ), ax * vec2( 0.8, 0.35 ), ay * vec2( 0.8, 0.35 ), roam.g );
+        vec4 crust = gScanColor( S_MOSSY, at * 0.8, ax * 0.8, ay * 0.8, roam.r ), wash = gScanColor( S_RUNS, at * vec2( 0.8, 0.35 ), ax * vec2( 0.8, 0.35 ), ay * vec2( 0.8, 0.35 ), roam.g );
         float lies = tile * ( 0.25 + 0.6 * north + 0.25 * age ), metal = 1.0 - tile;
-        c *= mix( vec3( 1.0 ), crust.tone * vec3( 0.98, 1.0, 0.95 ), min( 0.8, lies ) ) * mix( 1.0, wash.tone.g, 0.35 + 0.35 * age );
+        c *= mix( vec3( 1.0 ), crust.rgb * vec3( 0.98, 1.0, 0.95 ), min( 0.8, lies ) ) * mix( 1.0, wash.g, 0.35 + 0.35 * age );
         gLean = gLean * 0.4 - along * gTile.x - rise * gTile.y;
       }
       c *= gGap;
@@ -539,8 +544,9 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
     } else if ( gScanOn[ S_WOOD ] > 0.0 && vMapUv.x < 0.4375 && vMapUv.y > 0.4375 && ( vMapUv.y < 0.875 || vMapUv.x < 0.375 ) ) {
       // joinery on the sheet of trims (shopTextures.ts): the grain of the wood under many coats of paint, which wears off where hands and feet get to it
       vec2 at = vec2( side, w.y ), ax = dFdx( at ), ay = dFdy( at );
-      Scan wood = gScan( S_WOOD, at, ax, ay, texture( gGrain, at * vec2( 0.09, 0.02 ) ).r ), foul = gScan( S_MOSSY, at * 0.8, ax * 0.8, ay * 0.8, 0.3 );
-      float worn = 0.12 + 0.4 * smoothstep( 0.8, 0.0, above ), stain = smoothstep( 1.05, 0.25, dot( foul.tone, vec3( 0.3, 0.55, 0.15 ) ) );
+      Scan wood = gScan( S_WOOD, at, ax, ay, texture( gGrain, at * vec2( 0.09, 0.02 ) ).r );
+      vec4 foul = gScanColor( S_MOSSY, at * 0.8, ax * 0.8, ay * 0.8, 0.3 );
+      float worn = 0.12 + 0.4 * smoothstep( 0.8, 0.0, above ), stain = smoothstep( 1.05, 0.25, dot( foul.rgb, vec3( 0.3, 0.55, 0.15 ) ) );
       c *= mix( vec3( 1.0 ), wood.tone, worn ) * ( 1.0 - 0.45 * stain * smoothstep( 0.7, 0.0, above ) - 0.08 * stain );
       vec2 slope = wood.slope * ( 0.16 + 0.35 * worn );
       gLean = - ( alongZ ? vec3( 0.0, slope.y, slope.x ) : vec3( slope.x, slope.y, 0.0 ) ) * ( 1.0 - abs( n.y ) );
@@ -553,16 +559,16 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
       float bare = 1.0 - smoothstep( 0.25, 0.6, ( max( c.r, max( c.g, c.b ) ) - min( c.r, min( c.g, c.b ) ) ) / max( 0.02, max( c.r, max( c.g, c.b ) ) ) ) * 0.7;
       Scan face = gScan( S_STONE, at, ax, ay, roam.r );
       Scan pits = gScanRaw( S_AGED, at * 0.8, ax * 0.8, ay * 0.8 );
-      Scan runs = gScan( S_RUNS, at * vec2( 1.2, 0.5 ), ax * vec2( 1.2, 0.5 ), ay * vec2( 1.2, 0.5 ), roam.g );
-      Scan foul = gScan( S_MOSSY, at * 0.55, ax * 0.55, ay * 0.55, fract( roam.r + 0.4 ) );
-      float stain = smoothstep( 1.05, 0.25, dot( foul.tone, vec3( 0.3, 0.55, 0.15 ) ) ), run = smoothstep( 1.12, 0.55, runs.tone.g );
+      vec4 runs = gScanColor( S_RUNS, at * vec2( 1.2, 0.5 ), ax * vec2( 1.2, 0.5 ), ay * vec2( 1.2, 0.5 ), roam.g );
+      vec4 foul = gScanColor( S_MOSSY, at * 0.55, ax * 0.55, ay * 0.55, fract( roam.r + 0.4 ) );
+      float stain = smoothstep( 1.05, 0.25, dot( foul.rgb, vec3( 0.3, 0.55, 0.15 ) ) ), run = smoothstep( 1.12, 0.55, runs.g );
       c *= mix( vec3( 1.0 ), face.tone * mix( vec3( 1.0 ), pits.tone, 0.3 + 0.3 * age ), bare );
       float dirt = ( 0.12 + 0.22 * age ) * stain + ( 0.16 + 0.24 * age ) * run * smoothstep( 0.03, 0.2, seen ) * smoothstep( 0.3, 0.6, roam.a ) + 0.1 * under * ( 0.4 + 0.8 * stain ) + 0.25 * smoothstep( - 0.2, - 0.7, n.y );
       float damp = smoothstep( 0.25, - 0.45, above - 0.5 * stain - 0.6 * roam.r - 0.25 * age );
       dirt += damp * ( 0.1 + 0.35 * stain );
       c *= mix( vec3( 1.0 ), vec3( 0.4, 0.36, 0.31 ), min( 0.8, dirt ) );
       c = mix( c, vec3( grey ), 0.12 * age );
-      c = mix( c, c * mix( foul.tone, vec3( dot( foul.tone, vec3( 0.333 ) ) ), 0.5 ), damp * 0.5 * bare );
+      c = mix( c, c * mix( foul.rgb, vec3( dot( foul.rgb, vec3( 0.333 ) ) ), 0.5 ), damp * 0.5 * bare );
       c *= gGap;
       vec2 slope = gTile + ( face.slope * 1.5 + pits.slope * ( 0.6 + 0.4 * age ) ) * bare;
       c *= mix( 1.0, face.open * pits.open, 0.4 * bare );
@@ -641,8 +647,8 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
         // walkers push the loose stones to the sides, and rain leaves its marks
         float lies = smoothstep( 0.5, 0.75, texture( gGrain, p * 0.13 ).r + 0.35 * ( loose.up - 0.5 ) ) * 0.75;
         s = gScanMix( s, loose, lies );
-        Scan trace = gScan( S_GUSS, p * 0.6, ax * 0.6, ay * 0.6, roam.b );
-        c *= vec3( 0.72, 0.69, 0.63 ) * s.tone * mix( vec3( 1.0 ), trace.tone * trace.tone, 0.7 ) * ( 0.9 + 0.3 * ( roam.r - 0.5 ) );
+        vec4 trace = gScanColor( S_GUSS, p * 0.6, ax * 0.6, ay * 0.6, roam.b );
+        c *= vec3( 0.72, 0.69, 0.63 ) * s.tone * mix( vec3( 1.0 ), trace.rgb * trace.rgb, 0.7 ) * ( 0.9 + 0.3 * ( roam.r - 0.5 ) );
 #elif defined( G_SOIL )
         s = gScan( S_SOIL, p, ax, ay, roam.r );
         c *= vec3( 0.8, 0.74, 0.66 ) * s.tone;

@@ -114,8 +114,8 @@ vec3 pPatina( vec3 color, vec2 at, float fine, inout float rough ) {
   if ( gScanOn[ S_GUSS ] > 0.0 ) {
     // water, dust and feet as they were photographed, at twice their size
     vec4 roam = texture( gGrain, at * 0.0137 + 0.31 );
-    Scan old = gScan( S_GUSS, at * 0.47, pAx * 0.47, pAy * 0.47, roam.r );
-    float mark_ = dot( old.tone, vec3( 0.3, 0.55, 0.15 ) );
+    vec4 old = gScanColor( S_GUSS, at * 0.47, pAx * 0.47, pAy * 0.47, roam.r );
+    float mark_ = dot( old.rgb, vec3( 0.3, 0.55, 0.15 ) );
     color *= mix( 1.0, 0.22 + 0.78 * mark_ * mark_, pAge.y * 0.85 ) * mix( vec3( 1.0 ), vec3( 1.06, 1.05, 1.03 ) - vec3( 0.22, 0.23, 0.25 ) * smoothstep( 0.38, 0.7, roam.r ), pAge.y );
     if ( fine < 0.03 ) {
       // trodden chewing gum, thickest where people stand about
@@ -123,7 +123,7 @@ vec3 pPatina( vec3 color, vec2 at, float fine, inout float rough ) {
       vec4 h = pHash( c + 91.7 );
       if ( h.x < pAge.y * mix( 0.02, 0.16, smoothstep( 0.4, 0.7, roam.g ) ) ) {
         vec2 o = ( g - c - 0.25 - 0.5 * h.yz ) * 0.31;
-        float r = 0.005 + 0.009 * h.w * h.w, d = length( o ) + 0.05 * old.high;
+        float r = 0.005 + 0.009 * h.w * h.w, d = length( o ) + 0.05 * ( old.a - 0.5 ) * gScanDeep[ S_GUSS ];
         color *= mix( 1.0, mix( 0.66, 1.16, step( 0.8, fract( h.w * 13.0 ) ) ), smoothstep( r + fine * 0.6 + 0.001, r - fine * 0.6 - 0.001, d ) * ( 1.0 - smoothstep( 0.012, 0.03, fine ) ) );
       }
     }
@@ -325,12 +325,23 @@ vec3 pHeaps( vec2 p ) {
 vec3 pave( vec2 at ) {
   pReal = gScanOn[ S_GRANITE ];
   float fine = max( length( dFdx( at ) ), length( dFdy( at ) ) );
+  float near = 1.0 - smoothstep( 0.35, 0.95, fine / min( pStone.x, pStone.y ) );
   vec4 broad = texture( gGrain, at * 0.021 );
   pWide = texture( gGrain, at * 0.16 );
+  pWarp = at + pLay.w * ( vec2( broad.b, broad.a ) - 0.5 + 2.0 * ( pWide.rg - 0.5 ) * vec2( 0.4, 1.0 ) * ( 1.0 - 0.7 * pReal ) );
+  if ( near <= 0.0 ) {
+    pRelief = 0.0;
+    pSlope = vec2( 0.0 );
+    pRough = 0.9;
+    if ( pReal > 0.0 ) pOpen = textureLod( gScanN, vec3( 0.0, 0.0, float( S_GRANITE ) ), 10.0 ).a * textureLod( gScanN, vec3( 0.0, 0.0, float( S_ASPHALT ) ), 10.0 ).a;
+    vec4 mixed = texture( gGrain, at / ( 128.0 * vec2( pStone.y, pStone.x ) ) + 0.17 );
+    vec3 far = pMean * ( 1.0 + ( 0.4 * ( mixed.r - 0.5 ) + 0.16 * ( pWide.r - 0.5 ) ) * ( 1.0 - 0.6 * pArc.z ) ) * mix( vec3( 1.04, 1.0, 0.94 ), vec3( 0.97, 1.0, 1.05 ), mixed.g );
+    far *= pHeaps( pWarp );
+    return pPatina( far, at, fine, pRough );
+  }
   pChips = texture( gGrain, at * 1.13 + 0.4 );
   // joints swept full of dirt are nearly level with the stones
   pFill = max( 0.45 * pReal, smoothstep( 0.5, 0.74, texture( gGrain, at * 0.31 + 0.8 ).r ) );
-  pWarp = at + pLay.w * ( vec2( broad.b, broad.a ) - 0.5 + 2.0 * ( pWide.rg - 0.5 ) * vec2( 0.4, 1.0 ) * ( 1.0 - 0.7 * pReal ) );
   Stone s;
   pMarch( at, s, fine );
   pHere = s;
@@ -416,11 +427,13 @@ vec3 pave( vec2 at ) {
   }
 
   // from afar only the mean is left
-  float near = 1.0 - smoothstep( 0.35, 0.95, fine / min( pStone.x, pStone.y ) );
   // but light and dark stones never lie quite evenly: a patch of them is still a little lighter than the next
-  vec4 mixed = texture( gGrain, at / ( 128.0 * vec2( pStone.y, pStone.x ) ) + 0.17 );
-  vec3 far = pMean * ( 1.0 + ( 0.4 * ( mixed.r - 0.5 ) + 0.16 * ( wide.r - 0.5 ) ) * ( 1.0 - 0.6 * pArc.z ) ) * mix( vec3( 1.04, 1.0, 0.94 ), vec3( 0.97, 1.0, 1.05 ), mixed.g );
-  if ( near < 1.0 ) far *= pHeaps( pWarp );
+  vec3 far = color;
+  if ( near < 1.0 ) {
+    vec4 mixed = texture( gGrain, at / ( 128.0 * vec2( pStone.y, pStone.x ) ) + 0.17 );
+    far = pMean * ( 1.0 + ( 0.4 * ( mixed.r - 0.5 ) + 0.16 * ( wide.r - 0.5 ) ) * ( 1.0 - 0.6 * pArc.z ) ) * mix( vec3( 1.04, 1.0, 0.94 ), vec3( 0.97, 1.0, 1.05 ), mixed.g );
+    far *= pHeaps( pWarp );
+  }
   pSlope *= near;
   pRough = mix( 0.9, pRough, near );
   return pPatina( mix( far, color, near ), at, fine, pRough );
@@ -430,11 +443,11 @@ vec3 pave( vec2 at ) {
 const SEALED = /* glsl */ `
 vec3 pave( vec2 at ) {
   float fine = max( length( dFdx( at ) ), length( dFdy( at ) ) );
-  vec4 grit = texture( gGrain, at * 1.9 );
   vec4 mid = texture( gGrain, at * 0.11 );
   vec4 wide = texture( gGrain, at * 0.019 );
-  vec3 color = pTones[ 0 ] * ( 1.0 + 0.4 * ( grit.g - 0.5 ) + 0.22 * ( mid.r - 0.5 ) + 0.2 * ( wide.r - 0.5 ) );
   float pReal = gScanOn[ S_ASPHALT ];
+  vec4 grit = pReal > 0.0 ? vec4( 0.5 ) : texture( gGrain, at * 1.9 );
+  vec3 color;
   Scan skin = gScanNone;
   float weak = smoothstep( 0.5, 0.6, wide.r * 0.75 + texture( gGrain, at * 0.043 + 0.17 ).r * 0.25 );
   if ( pReal > 0.0 ) {
@@ -451,30 +464,35 @@ vec3 pave( vec2 at ) {
     color = pTones[ 0 ] * mix( vec3( 1.0 ), skin.tone, 0.9 ) * ( 1.0 + 0.14 * ( mid.r - 0.5 ) + 0.16 * ( wide.r - 0.5 ) );
     pOpen = skin.open;
     pSlope = skin.slope;
-  } else
-  // light chippings
-  color += 0.09 * smoothstep( 0.66, 0.78, grit.g ) * ( 1.0 - smoothstep( 0.004, 0.012, fine ) );
+  } else {
+    color = pTones[ 0 ] * ( 1.0 + 0.4 * ( grit.g - 0.5 ) + 0.22 * ( mid.r - 0.5 ) + 0.2 * ( wide.r - 0.5 ) );
+    // light chippings
+    color += 0.09 * smoothstep( 0.66, 0.78, grit.g ) * ( 1.0 - smoothstep( 0.004, 0.012, fine ) );
+  }
   // mended patches with sealed edges
-  vec3 row = pCell( at.y / pArc.y, 0.42, 5.3 );
-  vec3 col = pCell( at.x / pArc.x + pHash( vec2( row.z, 2.0 ) ).x * 5.0, 0.42, row.z );
-  vec4 h = pHash( vec2( col.z, row.z ) + 0.5 );
-  vec2 size = vec2( ( col.y - col.x ) * pArc.x, ( row.y - row.x ) * pArc.y ) * 0.5;
-  vec2 q = vec2( ( at.x / pArc.x + pHash( vec2( row.z, 2.0 ) ).x * 5.0 - col.x ) * pArc.x, at.y - row.x * pArc.y ) - size;
   if ( pArc.w > 0.0 ) {
     // cast in fields, each a little different, with a cut filled with tar between them
     vec2 f = at / pArc.xy, c = floor( f + 0.5 ), o = abs( f - c ) * pArc.xy;
     color *= 0.95 + 0.1 * pHash( floor( f ) + 2.5 ).x;
     float cut = min( o.x, o.y );
     color *= 1.0 - 0.6 * smoothstep( 0.008 + fine * 0.6, 0.002, cut ) * min( 1.0, 0.012 / max( fine, 1e-4 ) );
-  } else if ( h.x > 0.72 ) {
-    vec4 fray = texture( gGrain, at * 0.42 + 0.7 );
-    // cut by hand, a little askew, and frayed since
-    q += vec2( - q.y, q.x ) * 0.09 * ( h.w - 0.5 );
-    vec2 e = abs( q ) - size * ( 0.35 + 0.55 * h.zw ) + 0.16 * ( mid.rb - 0.5 ) + 0.05 * ( fray.rg - 0.5 );
-    float d = max( e.x, e.y );
-    color *= mix( 1.0, 0.8 + 0.34 * h.y, smoothstep( fine, - fine, d ) );
-    color *= 1.0 - 0.5 * smoothstep( 0.5, 0.62, fray.r * 0.6 + mid.g * 0.4 + 0.2 * h.y ) * smoothstep( 0.024 + fine, 0.006, abs( d ) ) * min( 1.0, 0.03 / max( fine, 1e-4 ) );
-    pSlope += - 0.7 * smoothstep( 0.022, 0.0, abs( d ) ) * sign( q ) * ( e.x > e.y ? vec2( 1.0, 0.0 ) : vec2( 0.0, 1.0 ) );
+  } else {
+    vec3 row = pCell( at.y / pArc.y, 0.42, 5.3 );
+    float rShift = pHash( vec2( row.z, 2.0 ) ).x * 5.0;
+    vec3 col = pCell( at.x / pArc.x + rShift, 0.42, row.z );
+    vec4 h = pHash( vec2( col.z, row.z ) + 0.5 );
+    if ( h.x > 0.72 ) {
+      vec2 size = vec2( ( col.y - col.x ) * pArc.x, ( row.y - row.x ) * pArc.y ) * 0.5;
+      vec2 q = vec2( ( at.x / pArc.x + rShift - col.x ) * pArc.x, at.y - row.x * pArc.y ) - size;
+      vec4 fray = texture( gGrain, at * 0.42 + 0.7 );
+      // cut by hand, a little askew, and frayed since
+      q += vec2( - q.y, q.x ) * 0.09 * ( h.w - 0.5 );
+      vec2 e = abs( q ) - size * ( 0.35 + 0.55 * h.zw ) + 0.16 * ( mid.rb - 0.5 ) + 0.05 * ( fray.rg - 0.5 );
+      float d = max( e.x, e.y );
+      color *= mix( 1.0, 0.8 + 0.34 * h.y, smoothstep( fine, - fine, d ) );
+      color *= 1.0 - 0.5 * smoothstep( 0.5, 0.62, fray.r * 0.6 + mid.g * 0.4 + 0.2 * h.y ) * smoothstep( 0.024 + fine, 0.006, abs( d ) ) * min( 1.0, 0.03 / max( fine, 1e-4 ) );
+      pSlope += - 0.7 * smoothstep( 0.022, 0.0, abs( d ) ) * sign( q ) * ( e.x > e.y ? vec2( 1.0, 0.0 ) : vec2( 0.0, 1.0 ) );
+    }
   }
   // seams between the lengths that were laid in one go
   if ( pAge.x > 0.0 ) {
@@ -492,8 +510,9 @@ vec3 pave( vec2 at ) {
     if ( fine < 0.02 ) pSlope += ( texture( gGrain, at * 0.71 + 0.5 ).rg - 0.5 ) * 0.8 * weak * smoothstep( 0.03, 0.0, c.x );
   }
   // it was spread by hand and has given way since: broad hollows, ruts, coarse chippings
-  vec4 lie = texture( gGrain, at * 0.037 + 0.4 ), rough = texture( gGrain, at * 0.71 );
-  pSlope += ( lie.ba - 0.5 ) * 0.2 + ( mid.ba - 0.5 ) * 0.17 + ( rough.ba - 0.5 ) * 0.2 * ( 1.0 - smoothstep( 0.02, 0.08, fine ) );
+  vec4 lie = texture( gGrain, at * 0.037 + 0.4 );
+  pSlope += ( lie.ba - 0.5 ) * 0.2 + ( mid.ba - 0.5 ) * 0.17;
+  if ( fine < 0.08 ) pSlope += ( texture( gGrain, at * 0.71 ).ba - 0.5 ) * 0.2 * ( 1.0 - smoothstep( 0.02, 0.08, fine ) );
   color *= 1.0 - 0.13 * smoothstep( 0.5, 0.75, lie.r );
   if ( pReal <= 0.0 ) pSlope += ( grit.ba - 0.5 ) * 0.7 * ( 1.0 - smoothstep( 0.01, 0.03, fine ) );
   pRough = pReal > 0.0 ? clamp( skin.rough, 0.6, 1.0 ) : 0.86 + 0.1 * grit.g;
@@ -581,24 +600,33 @@ diffuseColor.rgb *= 0.8;
 #endif
 diffuseColor.rgb *= mix( 0.55, 1.0, pOpen );`;
 const NORMAL = /* glsl */ `
-#if defined( P_STONES ) && NUM_DIR_LIGHTS > 0
-if ( dot( pU, pU ) > 0.0 ) {
-  vec3 sun = directionalLights[ 0 ].direction;
-  float high = dot( sun, normal );
-  if ( high > 0.0 ) pShade( vec2( dot( sun, pU ) / dot( pU, pU ), dot( sun, pV ) / dot( pV, pV ) ) / max( 0.05, high ) );
-}
-#endif
 normal = normalize( normal - pSlope.x * pU - pSlope.y * pV );
 `;
+const SHADE_SUN = /* glsl */ `
+#if defined( P_STONES ) && UNROLLED_LOOP_INDEX == 0
+if ( directLight.color.r + directLight.color.g + directLight.color.b > 0.001 && dot( pU, pU ) > 0.0 ) {
+  vec3 sun = directionalLights[ 0 ].direction;
+  float high = dot( sun, nonPerturbedNormal );
+  if ( high > 0.0 ) {
+    pShade( vec2( dot( sun, pU ) / dot( pU, pU ), dot( sun, pV ) / dot( pV, pV ) ) / max( 0.05, high ) );
+    directLight.color *= pSun;
+  }
+}
+#endif`;
 
 function hook(uniforms: Record<string, THREE.IUniform>, body: string, shader: THREE.WebGLProgramParametersWithUniforms): void {
   Object.assign(shader.uniforms, uniforms);
+  const dirIdx = THREE.ShaderChunk.lights_fragment_begin.indexOf('#if ( NUM_DIR_LIGHTS > 0 )');
+  const lightsDir = THREE.ShaderChunk.lights_fragment_begin.slice(0, dirIdx) + THREE.ShaderChunk.lights_fragment_begin.slice(dirIdx).replace(
+    'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );',
+    `${SHADE_SUN}\n\t\tRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );`
+  );
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', `#include <common>\n${COMMON}${body}`)
     .replace('#include <map_fragment>', COLOR)
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = pRough;')
     .replace('#include <normal_fragment_maps>', NORMAL)
-    .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('gCloud( gW.xz );', 'gCloud( gW.xz ) * pSun;'));
+    .replace('#include <lights_fragment_begin>', lightsDir);
 }
 
 const tones = (list: string[]) => Array.from({ length: 8 }, (_, i) => new THREE.Color(list[i % list.length]));

@@ -162,7 +162,7 @@ if ( ! blank && middling > 0.0 ) {
   // every field between the mouldings was plastered and painted on another day
   plaster *= 0.965 + 0.07 * fHash( cell * vec2( 1.0, 3.0 ) + floor( at.y * 2.0 ) * 0.5 ) * middling;
 }
-if ( ! blank && near > 0.0 ) {
+if ( ! blank && near > 0.0 && within < 1.0 ) {
   float strand = gNoise( vec2( spread.x * 9.0, spread.y * 0.6 ) );
   float cloud = gNoise( spread * vec2( 1.7, 0.5 ) );
   // no rain gets under what sticks out: soot, thinning downwards; on top lies dust, which rain splashes up the wall
@@ -203,60 +203,67 @@ float facing = dot( toSun, fFlat );
 vec2 sunward = vec2( dot( toSun, T ), dot( toSun, B ) ) / max( 0.15, facing );
 sunward *= min( 1.0, 1.5 / length( sunward * size ) );
 if ( middling > 0.0 && facing > 0.0 && ! blank && ! solid ) {
-  float dark = 0.0, foot = ( face.r - ${WALL_LEVEL.toFixed(2)} ) * ${RELIEF.toFixed(2)};
-  float looks = near > 0.0 ? 12.0 : 4.0;
-  for ( float i = 1.0; i <= looks; i ++ ) {
-    float up = uDeep.z * i / looks;
-    if ( foot + up > uDeep.z ) break;
-    dark = max( dark, smoothstep( 0.0, 0.02, fOut( at + sunward * up, cell.y ) - foot - up ) );
+  float dark = 0.0;
+  if ( within < 1.0 ) {
+    float foot = ( face.r - ${WALL_LEVEL.toFixed(2)} ) * ${RELIEF.toFixed(2)};
+    float looks = near > 0.0 ? 12.0 : 4.0;
+    for ( float i = 1.0; i <= looks; i ++ ) {
+      float up = uDeep.z * i / looks;
+      if ( foot + up > uDeep.z ) break;
+      dark = max( dark, smoothstep( 0.0, 0.02, fOut( at + sunward * up, cell.y ) - foot - up ) );
+    }
   }
-  float inner = smoothstep( - 0.03, 0.02, fEdge( seen + sunward * uDeep.x, hole, size ) );
+  float inner = within > 0.0 ? smoothstep( - 0.03, 0.02, fEdge( seen + sunward * uDeep.x, hole, size ) ) : 0.0;
   fSun = 1.0 - mix( middling * dark * 0.95, max( near, 0.7 * middling ) * inner * beyond, within );
 }
 #endif
-float pick = fHash( cell + 0.5 ), other = fHash( cell + 19.7 );
-vec2 pane = ( seen + slant * 0.16 * near - hole.xy ) / ( hole.zw - hole.xy );
-if ( other > 0.5 ) pane.x = 1.0 - pane.x;
-float room = floor( pick * 16.0 );
-vec2 inRoom = clamp( pane, 0.02, 0.98 );
-vec2 grain = vec2( 1.0 / 8.0, 0.5 ) / ( hole.zw - hole.xy );
-vec3 behind = textureGrad( uRooms, ( vec2( mod( room, 8.0 ), floor( room / 8.0 ) ) + inRoom ) * vec2( 0.125, 0.5 ), gx * grain, gy * grain ).rgb;
-// each casement leans a little differently and shows another piece of sky or of the house across the street
-float leaf = pane.x < 0.5 ? 0.0 : 1.0;
-float tilt = fHash( cell + leaf * 3.1 + 7.3 );
-float sheen = smoothstep( 0.15, 0.95, pane.y * 0.75 + ( tilt - 0.5 ) * 0.9 + 0.22 * gNoise( pane * vec2( 1.3, 2.1 ) + tilt * 40.0 ) );
-// from afar the sky in them is painted, from close by it is looked up, see gAcross
-vec3 glass = mix( behind * 0.62 + mix( vec3( 0.012, 0.016, 0.02 ), vec3( 0.13, 0.17, 0.21 ), sheen ), behind * 0.45 + 0.004, near );
-vec3 sash = uFrame * deep.g * ( 0.96 + 0.06 * other );
-float isGlass = deep.b * beyond;
-vec3 opening = mix( sash, glass, deep.b );
-// reveal: soffit dark, sill bright
-vec2 out2 = ( seen - 0.5 * ( hole.xy + hole.zw ) ) * size;
-vec2 half2 = 0.5 * ( hole.zw - hole.xy ) * size;
-float upper = out2.y - half2.y, lower = - half2.y - out2.y, aside = abs( out2.x ) - half2.x;
-float jamb = upper > max( lower, aside ) ? 0.5 : lower > aside ? 0.97 : 0.74;
-opening = mix( trim * jamb, opening, beyond );
-// the reveal keeps the light out of its corners
-opening *= 1.0 - near * 0.3 * smoothstep( - 0.16, 0.0, fEdge( seen, hole, size ) ) * beyond;
-diffuseColor.rgb = mix( plaster, opening, within );
-fGloss = isGlass * within;
-if ( fGloss * near > 0.01 ) {
-  gPane = fGloss * near;
-  // drawn glass is wavy, and no casement hangs quite straight
-  vec2 q = ( cell + seen ) * size * vec2( 3.1, 1.7 ) + tilt * 57.0;
-  float here = gNoise( q ) + 0.4 * gNoise( q * 2.7 );
-  vec2 wave = vec2( gNoise( q + vec2( 0.15, 0.0 ) ) + 0.4 * gNoise( q * 2.7 + vec2( 0.4, 0.0 ) ), gNoise( q + vec2( 0.0, 0.15 ) ) + 0.4 * gNoise( q * 2.7 + vec2( 0.0, 0.4 ) ) ) - here;
-  vec2 lean = 0.05 * ( vec2( tilt, fHash( cell + leaf * 5.7 + 2.9 ) ) - 0.5 ) + 0.07 * wave;
-  gPaneTo = normalize( fFlat + normalize( T ) * lean.x + normalize( B ) * lean.y );
+if ( within > 0.0 ) {
+  float pick = fHash( cell + 0.5 ), other = fHash( cell + 19.7 );
+  vec2 pane = ( seen + slant * 0.16 * near - hole.xy ) / ( hole.zw - hole.xy );
+  if ( other > 0.5 ) pane.x = 1.0 - pane.x;
+  float room = floor( pick * 16.0 );
+  vec2 inRoom = clamp( pane, 0.02, 0.98 );
+  vec2 grain = vec2( 1.0 / 8.0, 0.5 ) / ( hole.zw - hole.xy );
+  vec3 behind = textureGrad( uRooms, ( vec2( mod( room, 8.0 ), floor( room / 8.0 ) ) + inRoom ) * vec2( 0.125, 0.5 ), gx * grain, gy * grain ).rgb;
+  // each casement leans a little differently and shows another piece of sky or of the house across the street
+  float leaf = pane.x < 0.5 ? 0.0 : 1.0;
+  float tilt = fHash( cell + leaf * 3.1 + 7.3 );
+  float sheen = smoothstep( 0.15, 0.95, pane.y * 0.75 + ( tilt - 0.5 ) * 0.9 + 0.22 * gNoise( pane * vec2( 1.3, 2.1 ) + tilt * 40.0 ) );
+  // from afar the sky in them is painted, from close by it is looked up, see gAcross
+  vec3 glass = mix( behind * 0.62 + mix( vec3( 0.012, 0.016, 0.02 ), vec3( 0.13, 0.17, 0.21 ), sheen ), behind * 0.45 + 0.004, near );
+  vec3 sash = uFrame * deep.g * ( 0.96 + 0.06 * other );
+  float isGlass = deep.b * beyond;
+  vec3 opening = mix( sash, glass, deep.b );
+  // reveal: soffit dark, sill bright
+  vec2 out2 = ( seen - 0.5 * ( hole.xy + hole.zw ) ) * size;
+  vec2 half2 = 0.5 * ( hole.zw - hole.xy ) * size;
+  float upper = out2.y - half2.y, lower = - half2.y - out2.y, aside = abs( out2.x ) - half2.x;
+  float jamb = upper > max( lower, aside ) ? 0.5 : lower > aside ? 0.97 : 0.74;
+  opening = mix( trim * jamb, opening, beyond );
+  // the reveal keeps the light out of its corners
+  opening *= 1.0 - near * 0.3 * smoothstep( - 0.16, 0.0, fEdge( seen, hole, size ) ) * beyond;
+  diffuseColor.rgb = mix( plaster, opening, within );
+  fGloss = isGlass * within;
+  if ( fGloss * near > 0.01 ) {
+    gPane = fGloss * near;
+    // drawn glass is wavy, and no casement hangs quite straight
+    vec2 q = ( cell + seen ) * size * vec2( 3.1, 1.7 ) + tilt * 57.0;
+    float here = gNoise( q ) + 0.4 * gNoise( q * 2.7 );
+    vec2 wave = vec2( gNoise( q + vec2( 0.15, 0.0 ) ) + 0.4 * gNoise( q * 2.7 + vec2( 0.4, 0.0 ) ), gNoise( q + vec2( 0.0, 0.15 ) ) + 0.4 * gNoise( q * 2.7 + vec2( 0.0, 0.4 ) ) ) - here;
+    vec2 lean = 0.05 * ( vec2( tilt, fHash( cell + leaf * 5.7 + 2.9 ) ) - 0.5 ) + 0.07 * wave;
+    gPaneTo = normalize( fFlat + normalize( T ) * lean.x + normalize( B ) * lean.y );
+  }
+  float lit = step( 0.52, fHash( cell + 41.3 ) );
+  vec3 lamp = mix( vec3( 1.0, 0.8, 0.52 ), vec3( 1.0, 0.92, 0.78 ), other );
+  fGlow = fGloss * lit * lamp * ( 0.42 + 0.85 * behind.r + 0.25 * pane.y );
+} else {
+  diffuseColor.rgb = plaster;
 }
 gWall = 1.0 - within;
-float lit = step( 0.52, fHash( cell + 41.3 ) );
-vec3 lamp = mix( vec3( 1.0, 0.8, 0.52 ), vec3( 1.0, 0.92, 0.78 ), other );
-fGlow = fGloss * lit * lamp * ( 0.42 + 0.85 * behind.r + 0.25 * pane.y );
 `;
 
 const BUMP = /* glsl */ `
-if ( near > 0.0 && ! blank && ! solid ) {
+if ( near > 0.0 && ! blank && ! solid && fGloss < 1.0 ) {
   vec2 spot = mix( at, seen, within );
   // from close by the slope is that of a few texels, not of a pixel, or edges break into steps
   vec2 e = max( 1.7 * uGrid.xy / uSheet, vec2( pixel ) / size );
