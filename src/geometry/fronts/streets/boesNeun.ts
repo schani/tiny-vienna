@@ -40,7 +40,7 @@ const low = (q: Part, x: number, half = 0.6): void => {
   for (const s of [-1, 1]) { const e = x + s * (half + 0.33); bracket(q, S, e, 4.72, 5.34, 0, 0.36, 0.18); q.detail(0.1, () => q.ball(S, [e, 4.66, 0.08], [0.06, 0.09, 0.06], 5)); } steps(q, S, x - half - 0.5, x + half + 0.5, 5.34, [[0.08, 0.36], [0.12, 0.44], [0.06, 0.48]]);
   steps(q, S, x - half - 0.52, x + half + 0.52, 2.5, [[0.09, 0.3], [0.11, 0.38]]); q.box(S, x - half - 0.44, x + half + 0.44, 2.3, 2.5, 0, 0.09); for (const s of [-1, 1]) q.box(S, x + s * (half - 0.05) - 0.12, x + s * (half - 0.05) + 0.12, 2.26, 2.5, 0, 0.24);
 };
-const cellar = (q: Part, x: number): void => { const w = 0.42; q.box('#2b2a28', x - w, x + w, 0.35, 1.5, -0.42, -0.38); for (const s of [-1, 1]) q.quad(FOOT, [x + s * w, 0.35, s > 0 ? 0 : -0.4], [x + s * w, 0.35, s > 0 ? -0.4 : 0], [x + s * w, 1.5, s > 0 ? -0.4 : 0], [x + s * w, 1.5, s > 0 ? 0 : -0.4]); q.box(GREY, x - w, x + w, -1.2, 0.35, -0.4, 0.03, true); for (const y of [0.35, 0.92]) grate(q, x - w, x + w, y, 0.57, -0.06, 'iron#7d725a'); };
+const cellar = (q: Part, x: number): void => { const w = 0.42; q.box('#2b2a28', x - w, x + w, 0.35, 1.5, -0.28, -0.24); q.box(GREY, x - w, x + w, -1.2, 0.35, -0.4, 0.03, true); for (const y of [0.35, 0.92]) grate(q, x - w, x + w, y, 0.57, -0.06, 'iron#7d725a'); };
 const PIERFOOT: Pt2[] = [[0, 0.3], [0.17, 0.31], [0.2, 0.36], [0.17, 0.42], [0.08, 0.48], [0.08, 0.5], [0, 0.54]], LEDGE: Pt2[] = [[0, 1.52], [0.07, 1.54], [0.12, 1.64], [0.26, 1.7], [0.26, 1.82], [0.2, 1.86], [0.12, 1.96], [0, 1.99]];
 const body = (q: Part, L: number, X: number[], kinds: string, e: Ends, seed: number): void => {
   const P = line(L, e), run = (l: Pt2[], m: Mat = S): void => q.run(P, l, m);

@@ -4,6 +4,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 
 | Photograph | By | Licence |
 | --- | --- | --- |
+| [Auwinkel 03.JPG](https://commons.wikimedia.org/wiki/File:Auwinkel_03.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Barbaragasse 04.JPG](https://commons.wikimedia.org/wiki/File:Barbaragasse_04.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Biberstraße 02.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_02.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Biberstraße 03.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_03.JPG) | Buchhändler | CC BY-SA 3.0 |
@@ -33,6 +34,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Dominikanerbastei 10.jpg](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_10.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
 | [Dominikanerbastei 11.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_11.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Dominikanerbastei 13.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_13.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Dominikanerbastei 14.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_14.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Dominikanerbastei 15.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_15.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Dominikanerbastei 17.jpg](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_17.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
 | [Dominikanerbastei5.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei5.JPG) | Clemens Mosch | CC BY-SA 4.0 |
@@ -41,16 +43,36 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Falkestraße 03.JPG](https://commons.wikimedia.org/wiki/File:Falkestra%C3%9Fe_03.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Falkestraße 04.JPG](https://commons.wikimedia.org/wiki/File:Falkestra%C3%9Fe_04.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Franz-Josefs-Kai 5, Wien.jpg](https://commons.wikimedia.org/wiki/File:Franz-Josefs-Kai_5,_Wien.jpg) | Thomas Ledl | CC BY 4.0 |
+| [Franz-Josefs-Kai 7–9, Vienna, 2018 (I).jpg](https://commons.wikimedia.org/wiki/File:Franz-Josefs-Kai_7%E2%80%939,_Vienna,_2018_(I).jpg) | Eva Maria Mandl | CC BY-SA 4.0 |
+| [Franz-Josefs-Kai 7–9, Vienna, 2018 (II).jpg](https://commons.wikimedia.org/wiki/File:Franz-Josefs-Kai_7%E2%80%939,_Vienna,_2018_(II).jpg) | Eva Maria Mandl | CC BY-SA 4.0 |
 | [Georg-Coch-Platz 15.JPG](https://commons.wikimedia.org/wiki/File:Georg-Coch-Platz_15.JPG) | Buchhändler | CC BY-SA 4.0 |
 | [Georg-Coch-Platz 16.JPG](https://commons.wikimedia.org/wiki/File:Georg-Coch-Platz_16.JPG) | Buchhändler | CC BY-SA 4.0 |
 | [Georg-Coch-Platz 17.JPG](https://commons.wikimedia.org/wiki/File:Georg-Coch-Platz_17.JPG) | Buchhändler | CC BY-SA 4.0 |
 | [Georg-Coch-Platz 18.JPG](https://commons.wikimedia.org/wiki/File:Georg-Coch-Platz_18.JPG) | Buchhändler | CC BY-SA 4.0 |
 | [Predigergasse5.JPG](https://commons.wikimedia.org/wiki/File:Predigergasse5.JPG) | Clemens Mosch | CC BY-SA 4.0 |
 | [Wien - Rosenbursenstraße Biberstraße.jpg](https://commons.wikimedia.org/wiki/File:Wien_-_Rosenbursenstra%C3%9Fe_Biberstra%C3%9Fe.jpg) | Fred Romero from Paris, France | CC BY 2.0 |
+| [Wien 01 Auwinkel a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Auwinkel_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Barbaragasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Barbaragasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Dominikanerbastei a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Dominikanerbastei_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Dr.-Karl-Lueger-Platz a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Dr.-Karl-Lueger-Platz_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Julius-Raab-Platz a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Julius-Raab-Platz_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Postgasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Postgasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Predigergasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Predigergasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Rosenbursenstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Rosenbursenstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Wiesingerstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Wiesingerstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
+| [Wien, die Postgasse.jpg](https://commons.wikimedia.org/wiki/File:Wien,_die_Postgasse.jpg) | Dguendel | CC BY 4.0 |
 | [Wiesingerstraße 9, Vienna.jpg](https://commons.wikimedia.org/wiki/File:Wiesingerstra%C3%9Fe_9,_Vienna.jpg) | Thomas Ledl | CC BY-SA 4.0 |
+| [KartaView 153853027](https://kartaview.org/details/959763/149) | contributor of sequence 959763 | CC BY-SA 4.0 |
+| [KartaView 153853029](https://kartaview.org/details/959763/150) | contributor of sequence 959763 | CC BY-SA 4.0 |
+| [KartaView 153853045](https://kartaview.org/details/959763/158) | contributor of sequence 959763 | CC BY-SA 4.0 |
+| [KartaView 153853049](https://kartaview.org/details/959763/160) | contributor of sequence 959763 | CC BY-SA 4.0 |
+| [KartaView 2077217641](https://kartaview.org/details/9435721/74) | contributor of sequence 9435721 | CC BY-SA 4.0 |
+| [KartaView 2093566793](https://kartaview.org/details/9494329/238) | contributor of sequence 9494329 | CC BY-SA 4.0 |
+| [KartaView 2093569337](https://kartaview.org/details/9494329/268) | contributor of sequence 9494329 | CC BY-SA 4.0 |
+| [KartaView 2093573641](https://kartaview.org/details/9494329/310) | contributor of sequence 9494329 | CC BY-SA 4.0 |
+| [KartaView 2177324265](https://kartaview.org/details/9778985/289) | contributor of sequence 9778985 | CC BY-SA 4.0 |
+| [KartaView 2177385417](https://kartaview.org/details/9778985/389) | contributor of sequence 9778985 | CC BY-SA 4.0 |
+| [KartaView 2177392729](https://kartaview.org/details/9778985/405) | contributor of sequence 9778985 | CC BY-SA 4.0 |
+| [KartaView 2177428009](https://kartaview.org/details/9778985/393) | contributor of sequence 9778985 | CC BY-SA 4.0 |
+| [KartaView 30956132](https://kartaview.org/details/164768/89) | contributor of sequence 164768 | CC BY-SA 4.0 |
+| [KartaView 30956133](https://kartaview.org/details/164768/90) | contributor of sequence 164768 | CC BY-SA 4.0 |

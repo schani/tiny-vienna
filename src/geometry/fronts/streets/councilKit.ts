@@ -5,12 +5,23 @@ import type { Pt } from './laneKit';
 /** What the houses share that the city built round the Fischerstiege after 1950: plain plaster, white casements of two leaves in thin moulded frames, ledges of stone, rough walls below them, and streets that fall by a whole storey along one front. */
 export const PLASTER = '#cdc8b9', ROUGH = '#a69f91', STONE = '#8d8a82', WHITE: Mat = 'sash#dcdbd5', RIM = '#c4c1b6', LEAD: Mat = 'metal#5f5d58', GLASS = '#46525a', IRON: Mat = 'iron#232426', TILE = '#6e4a3c';
 
+type Row = [number[], number[]];
+const fall = (row: number[], t: number): number => { const u = Math.min(Math.max(t, 0), 1) * (row.length - 1), i = Math.min(Math.floor(u), row.length - 2); return row[i] + (row[i + 1] - row[i]) * (u - i); };
+/** height at which something must be drawn below 4.3 m to stand at `y` when the terrain has moved it by the slope `d` */
+const raised = (y: number, d: number): number => (d < 0 ? (y >= 1 ? y : y - d <= 0.35 ? y - d : (y - d / 0.65) / (1 - d / 0.65)) : y - d <= 0.35 ? y - d : (y - (4.3 * d) / 3.95) / (1 - d / 3.95));
 /** Pieces are drawn at the heights they shall have. The terrain lowers whatever lies below 1 m by the slope of the pavement (and lifts what lies below 4.3 m where that is higher): this turns it back. `falls`: ground over the foot of the house at even steps along the front, at the wall and 1.5 m before it. */
-export const settle = (q: Part, long: number, falls: [number[], number[]]): Part => {
-  const { pos } = q, at = (row: number[], x: number): number => { const t = Math.min(Math.max(x / long, 0), 1) * (row.length - 1), i = Math.min(Math.floor(t), row.length - 2); return row[i] + (row[i + 1] - row[i]) * (t - i); };
+export const settle = (q: Part, long: number, falls: Row): Part => {
+  const { pos } = q;
+  for (let i = 0; i < pos.length; i += 3) { const y = pos[i + 1]; if (y >= 4.3) continue; const [a, b] = falls.map((row) => fall(row, pos[i] / long)); pos[i + 1] = raised(y, a + (b - a) * Math.min(2, Math.max(0, pos[i + 2] / 1.5))); }
+  return q;
+};
+/** The same for what runs round the corners of a house, a ledge or a plinth drawn along `path` ([x, z][], left to right seen from outside): `falls` has one pair of rows for every side of the path. */
+export const settleAlong = (q: Part, path: Array<[number, number]>, falls: Row[]): Part => {
+  const { pos } = q, sides = falls.map((rows, i) => { const [a, b] = [path[i], path[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return { a, l, x: (b[0] - a[0]) / l, z: (b[1] - a[1]) / l, rows }; });
   for (let i = 0; i < pos.length; i += 3) {
-    const y = pos[i + 1]; if (y >= 4.3) continue; const [a, b] = falls.map((row) => at(row, pos[i])), d = a + (b - a) * Math.min(2, Math.max(0, pos[i + 2] / 1.5));
-    if (d < 0) pos[i + 1] = y >= 1 ? y : y - d <= 0.35 ? y - d : (y - d / 0.65) / (1 - d / 0.65); else pos[i + 1] = y - d <= 0.35 ? y - d : (y - (4.3 * d) / 3.95) / (1 - d / 3.95);
+    const y = pos[i + 1]; if (y >= 4.3) continue; let near = Infinity, d = 0;
+    for (const { a, l, x, z, rows } of sides) { const u = pos[i] - a[0], v = pos[i + 2] - a[1], t = u * x + v * z, out = v * x - u * z, far = Math.hypot(out, Math.max(0, -t, t - l)); if (far >= near - 1e-6) continue; near = far; const [p, r] = rows.map((row) => fall(row, t / l)); d = p + (r - p) * Math.min(2, Math.max(0, out / 1.5)); }
+    pos[i + 1] = raised(y, d);
   }
   return q;
 };

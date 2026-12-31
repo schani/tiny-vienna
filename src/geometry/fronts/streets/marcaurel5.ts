@@ -22,11 +22,7 @@ const VB = go(V0, VD, LV), MA = go(M0, MD, TR);
 const VX = Array.from({ length: 12 }, (_, i) => 1.32 + i * 2.78), MX = Array.from({ length: 9 }, (_, i) => 0.95 + i * 2.97);
 
 /** moulding along a line on the map, mitred at the corners and closed flat at both ends */
-export const ledge = (W: Part, path: Pt[], prof: Pt[], m: Mat, caps: [boolean, boolean] = [true, true]): void => {
-  const at = path.map((p, i): [Pt, Pt] => { const a = i ? unit(path[i - 1], p) : unit(p, path[1]), b = i + 1 < path.length ? unit(p, path[i + 1]) : a, n: Pt = [-a[1] - b[1], a[0] + b[0]], k = -a[1] * n[0] + a[0] * n[1]; return [p, [n[0] / k, n[1] / k]]; }), pt = ([p, n]: [Pt, Pt], [d, y]: Pt): V3 => [p[0] + n[0] * d, y, p[1] + n[1] * d];
-  for (let i = 0; i + 1 < path.length; i++) for (let j = 0; j + 1 < prof.length; j++) W.quad(m, pt(at[i], prof[j]), pt(at[i + 1], prof[j]), pt(at[i + 1], prof[j + 1]), pt(at[i], prof[j + 1]));
-  const t = earcut(prof.flat()); for (const [k, e] of [[0, at[0]], [1, at[at.length - 1]]] as Array<[number, [Pt, Pt]]>) if (caps[k]) for (let i = 0; i < t.length; i += 3) { const [a, b, c] = [prof[t[i]], prof[t[i + 1]], prof[t[i + 2]]], ccw = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0; if (ccw === (k === 0)) W.tri(m, pt(e, a), pt(e, b), pt(e, c)); else W.tri(m, pt(e, a), pt(e, c), pt(e, b)); }
-};
+export const ledge = (W: Part, path: Pt[], prof: Pt[], m: Mat, caps: [boolean, boolean] = [true, true]): void => W.run(path, prof, m, false, caps);
 const teeth = (W: Part, a: Pt, b: Pt, draw: (g: Part, l: number) => void): void => W.on(a, b, (g, l) => draw(g, l));
 
 // ---------------------------------------------------------------- storeys
