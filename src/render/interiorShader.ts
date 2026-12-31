@@ -241,10 +241,13 @@ vec3 iWindow(int slot,vec2 pos,vec2 slope,float night,float lod,float distance,o
   vec3 colour=vec3(0.);
   float z=0.;
   if(fade>0.){
-    vec4 local=iClose(pos,slope,vec4(iSize[slot].xyz,iRoom[slot].z),night,distance,z);
+    // Work relative to the rescaled 1.70 m eye. Move both the aperture
+    // and the ray's origin by the same amount in the close camera frame.
+    float sill=1.70-(1.70-iRoom[slot].z)*iSize[slot].y/iRoom[slot].w;
+    vec4 local=iClose(pos,slope,vec4(iSize[slot].xyz,sill),night,distance,z);
     // Beyond a metre, prefer the central capture for distant surfaces and
     // for rays departing vertically from the close cameras' common eye.
-    float dy=abs(pos.y*iSize[slot].y+iRoom[slot].z-.62*slope.y-1.70);
+    float dy=abs(pos.y*iSize[slot].y+sill-.62*slope.y-1.70);
     float angle=dy/(.62+z);
     float detail=(1.-smoothstep(.08,.49,angle))*(1.-smoothstep(.85,2.4,z));
     fade*=local.a*mix(1.,detail,smoothstep(1.,1.8,distance));

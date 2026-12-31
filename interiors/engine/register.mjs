@@ -7,7 +7,7 @@ const table = [];
 for (const dir of readdirSync(base).sort()) {
   const file = base + dir + '/room.json';
   if (!existsSync(file)) continue;
-  const { shop, slug, size, aperture: a } = read(file);
+  const { shop, slug, size, aperture: a, top } = read(file);
   const p = shops.find((p) => p.b === shop.building && p.name === shop.name);
   if (!p || dir !== slug) throw Error('Cannot match ' + file);
   const ring = buildings.find((b) => b.id === shop.building).outer;
@@ -32,6 +32,7 @@ for (const dir of readdirSync(base).sort()) {
     w,
     h,
     sill: a.y0,
+    top: top ?? a.y1,
     d: size[2],
     bounds,
   });

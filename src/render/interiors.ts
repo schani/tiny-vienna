@@ -106,8 +106,7 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
       u.iSize.value[slot].set(shop.w, shop.h, shop.d, (1.68 - shop.sill) / shop.h);
       // Bespoke masonry openings are taller than the standard shop units.
       // Scale the captured aperture to them instead of stretching its last row.
-      const tops: Record<string, number> = { vomfass: 3.6, diglas: 3.3, bucherer: 4.3, trzesniewski: 4.15 };
-      const openingHeight = (tops[shop.slug] ?? shop.sill + shop.h) - shop.sill;
+      const openingHeight = shop.top - shop.sill;
       u.iRoom.value[slot].set(id + 1, 0, shop.sill, openingHeight);
       u.iCount.value = Math.max(u.iCount.value, slot + 1);
       residents[slot] = id;
