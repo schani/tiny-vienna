@@ -134,6 +134,7 @@ async function init() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   // what the page has to ask the driver comes before the driver gets work: later each answer would take until that is done
   renderer.capabilities.getMaxAnisotropy();
+  for (const name of ['WEBGL_compressed_texture_s3tc', 'WEBGL_compressed_texture_s3tc_srgb', 'WEBGL_compressed_texture_astc', 'EXT_texture_compression_bptc', 'EXT_texture_filter_anisotropic', 'EXT_color_buffer_float', 'WEBGL_multi_draw']) renderer.extensions.has(name);
   const courier = new Courier(renderer);
 
   if (due()) await breath();
@@ -1061,9 +1062,16 @@ async function init() {
   builders.release();
   builders.shipment?.rest();
   const seenAll = async () => {
+    let striding = false;
     const from = { ...controller.state, target: controller.state.target.clone() }, painted = (s: Section) => joined.get(s)! <= painter.shown;
     while (!loading.over) {
       const whole = sections.fine && statues.fine && !sections.missing(painted, host.views()[0].area).length;
+      // all is built and the view is painted for a last time: now the first step of a walk can get ready without taking the machine from anybody
+      if (whole && !striding) {
+        striding = true;
+        painter.prepareStreet(pipeline.sceneTarget);
+        void compiled(renderer);
+      }
       loading.clear(whole ? Infinity : clearAround(from, sections.missing(painted)));
       await new Promise((r) => setTimeout(r, 150));
     }

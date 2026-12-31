@@ -55,10 +55,7 @@ export class Courier {
 
   /** another size of a picture, see render/pictures.ts */
   hang(picture: Picture, pixels: Uint8Array, small: boolean): Promise<void> {
-    return (this.last = this.last.then(() => {
-      exchange(this.renderer, picture, pixels, small);
-      return this.rest(pixels.length);
-    }));
+    return (this.last = this.last.then(() => exchange(this.renderer, picture, pixels, small, (bytes) => this.rest(bytes))));
   }
 
   /** Resolves when they are on their way. */
