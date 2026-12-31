@@ -140,7 +140,7 @@ const gasse: Side = {
     letters(t, '#efe9dc', 'DER MANN', (a + b) / 2, y0 - 0.1, 0.14, d + 0.002, 2, 0.004, true);
   }),
 };
-export const b5 = house('moelker', 'B5', { id: 'context-1471', photos: ['commons:Moelkerbastei5.jpg', 'commons:Schottengasse 21.JPG', 'commons:Schottengasse 22.JPG', 'commons:Schottengasse 23.JPG', 'commons:Schottengasse 24.JPG', 'commons:Caryatid-Mölker Bastei 5, Vienna.jpg'], top: 24.94, wall: M.cream, trim: M.cream, sash: C.sash, foot: C.granite, storeys: [], sides: [bastei, gasse] });
+export const b5 = house('moelker', 'B5', { id: 'context-1471', photos: ['commons:Moelkerbastei5.jpg', 'commons:Schottengasse 21.JPG', 'commons:Schottengasse 22.JPG', 'commons:Schottengasse 23.JPG', 'commons:Schottengasse 24.JPG', 'commons:Caryatid Mölker Bastei 5, Vienna.jpg'], top: 24.94, wall: M.cream, trim: M.cream, sash: C.sash, foot: C.granite, storeys: [], sides: [bastei, gasse] });
 
 // ---------------------------------------------------------------- the tower on the corner
 
