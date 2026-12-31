@@ -4,13 +4,11 @@ const read = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const shops = read('public/data/shops.json').pois;
 const buildings = read('public/data/innere-stadt.json').buildings;
 const table = [];
-// Keep the procedural frontage until the in-city views have been reviewed.
-const pending = new Set(['diglas', 'cafe-europe', 'trzesniewski', 'zanoni', 'haas-haas']);
 for (const dir of readdirSync(base).sort()) {
-  if (pending.has(dir)) continue;
   const file = base + dir + '/room.json';
   if (!existsSync(file)) continue;
-  const { shop, slug, size, aperture: a, top } = read(file);
+  const { shop, slug, size, aperture: a, top, bay } = read(file);
+  if (slug === "diglas" && !bay) continue;
   const p = shops.find((p) => p.b === shop.building && p.name === shop.name);
   if (!p || dir !== slug) throw Error('Cannot match ' + file);
   const ring = buildings.find((b) => b.id === shop.building).outer;
@@ -27,14 +25,14 @@ for (const dir of readdirSync(base).sort()) {
     nz = (Math.sign(area) * (x0 - x1)) / length;
   // Use the window centres of the hand-built fronts instead of the POI
   // at the corner. Palais Equitable spans vertices 11 to 14.
-  const at = slug === 'vomfass' ? 1 - 6.1 / length : slug === 'bucherer' ? 1 - 2.75 / length : p.t;
-  const recess = slug === 'bucherer' ? 0.42 : 0;
+  const at = bay ? 1 - (bay[0] + bay[1]) / (2 * length) : slug === 'vomfass' ? 1 - 6.1 / length : slug === 'bucherer' ? 1 - 2.75 / length : p.t;
+  const recess = bay ? 0.16 : slug === 'bucherer' ? 0.42 : 0;
   const w = a.x1 - a.x0,
     h = a.y1 - a.y0;
   // The masonry covers the edges of a uniformly enlarged image. Diglas
   // spans a whole side of the building and needs a vertical crop as well.
   const physicalHeight = (top ?? a.y1) - a.y0;
-  const scale = Math.max(physicalHeight / h, slug === 'diglas' ? 16.53 / w : 0);
+  const scale = Math.max(physicalHeight / h, bay ? (bay[1] - bay[0]) / w : slug === 'diglas' ? 16.53 / w : 0);
   const projection = [w * scale, h * scale];
   const ratio = projection[0] / w / (projection[1] / h);
   if (!(ratio >= 0.9 && ratio <= 1.1)) throw Error('Distorted projection at ' + slug);
@@ -62,6 +60,7 @@ for (const dir of readdirSync(base).sort()) {
     sill: a.y0,
     top: top ?? a.y1,
     projection,
+    bay: bay ?? [],
     d: size[2],
     bounds,
   });

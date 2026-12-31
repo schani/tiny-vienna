@@ -926,6 +926,7 @@ async function init() {
       clearFollow();
       tour.set(false);
       if (!walk.enter(x, z, azimuth)) return;
+      requestInteriors(walk.at.x, walk.at.z, 0);
       inspectorEl.hidden = true;
       leaveStatue();
       clearHighlight();
@@ -1159,6 +1160,10 @@ async function init() {
     return groundHeight(x,z) + on.height(x,z,on.free(x,z,ROAD | TRACK) ? 0.32 : 0.2);
   };
   let updateInteriors: ReturnType<typeof interiors> | undefined;
+  function requestInteriors(x: number, z: number, dt: number) {
+    if (walk.on && document.body.dataset.ready === "1" && living.grid())
+      (updateInteriors ??= interiors(renderer, pavement))(x, z, dt, atmosphere.look.windows);
+  }
   const stroll = (dt: number, gap: number) => {
     lately.push(gap);
     if (lately.length === 50) {
@@ -1183,7 +1188,7 @@ async function init() {
     }
     walk.update(dt);
     const { at, camera, azimuth } = walk;
-    if (document.body.dataset.ready) (updateInteriors ??= interiors(renderer,pavement))(at.x, at.z, dt);
+    requestInteriors(at.x, at.z, dt);
     // nobody on the street minds those below it
     living.walker = Math.abs(at.y - groundHeight(at.x, at.z)) < 2 ? at : null;
     controller.place(at.x, at.y, at.z, azimuth, 14);

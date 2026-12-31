@@ -5,17 +5,21 @@ interface File { startTranscoding(): boolean; getLevels(): number; getImageTrans
 interface Basis { initializeBasis(): void; KTX2File: new (bytes: Uint8Array) => File }
 
 let basis: Promise<Basis> | undefined;
-const load = async (base: string): Promise<Basis> => {
-  const code = await need(`${base}basis/basis_transcoder.js`, (r) => r.text());
+const load = async (base: string, code?: string, wasmBinary?: ArrayBuffer): Promise<Basis> => {
+  code ??= await need(`${base}basis/basis_transcoder.js`, (r) => r.text());
   const make = new Function(`${code};return BASIS;`)() as (o: object) => Promise<Basis>;
-  const b = await make({ locateFile: (f: string) => `${base}basis/${f}` });
+  const b = await make({ wasmBinary, locateFile: (f: string) => `${base}basis/${f}` });
   b.initializeBasis();
   return b;
 };
 
-self.onmessage = async ({ data: { id, base, file, format } }: MessageEvent<{ id: number; base: string; file: string; format: number }>) => {
+self.onmessage = async ({ data: { id, base, file, format, source, code, wasmBinary } }: MessageEvent<{ id: number; base: string; file: string; format: number; source?: ArrayBuffer; code?: string; wasmBinary?: ArrayBuffer }>) => {
   try {
-    const [b, bytes] = await Promise.all([(basis ??= load(base)), need(base + file, (r) => r.arrayBuffer())]);
+    if (code) {
+      await (basis ??= load(base, code, wasmBinary));
+      return;
+    }
+    const [b, bytes] = await Promise.all([(basis ??= load(base)), source ?? need(base + file, (r) => r.arrayBuffer())]);
     const f = new b.KTX2File(new Uint8Array(bytes));
     if (!f.startTranscoding()) throw new Error('not a picture');
     const levels: Uint8Array[] = [];
@@ -28,6 +32,7 @@ self.onmessage = async ({ data: { id, base, file, format } }: MessageEvent<{ id:
     f.delete();
     postMessage({ id, levels, size: bytes.byteLength }, { transfer: levels.map((l) => l.buffer) });
   } catch (e) {
+    if (code) { basis = undefined; return; }
     postMessage({ id, error: String(e) });
   }
 };
