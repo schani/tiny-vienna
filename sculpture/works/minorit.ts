@@ -1,5 +1,5 @@
-import { add, lerp, type V3 } from '../lib/math.ts';
-import { human, putto, type HumanOpt, type Joints } from '../lib/figure.ts';
+import { add, type V3 } from '../lib/math.ts';
+import { human, type HumanOpt, type Joints } from '../lib/figure.ts';
 import type { Sculpt } from '../lib/sculpt.ts';
 import { works, type Work } from '../lib/work.ts';
 import { inChurch } from '../churchPlaces.ts';
@@ -9,23 +9,6 @@ import { lobedLeaf } from './saints.ts';
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 const STONE = '#d3c4a3';
 
-/** slender figure in gown and mantle, cloth drawn over the front and falling in folds at the own `fall` side */
-function gothic(s: Sculpt, k: number, o: HumanOpt, extra: (j: Joints) => void = () => {}, fall: 1 | -1 = 1) {
-  s.nearTris = 15000;
-  s.farTris = 500;
-  s.at({ scale: k }, () => s.piece(() => {
-    s.tone = STONE;
-    const j = human(s, { dress: 'robe', tone: STONE, girth: 0.92, headScale: 1.1, footL: [0.13, 0.07, 0.1], footR: [-0.12, 0.07, 0.14], ...o });
-    s.focus(j.head, 0.18);
-    s.tone = STONE;
-    const f = fall;
-    mantle(s, [[[-0.2, 1.49, 0.02], [0, 1.43, 0.13], [0.2, 1.49, 0.02]], [[-0.27, 1.32, 0.06], [0, 1.26, 0.17], [0.27, 1.32, 0.06]]], { folds: 5, amp: 0.015 });
-    mantle(s, [[[-f * 0.24, 1.04, 0.1], [0, 1.02, 0.18], [f * 0.22, 1.12, 0.12]], [[-f * 0.28, 0.8, 0.14], [0, 0.78, 0.25], [f * 0.27, 1.0, 0.14]], [[-f * 0.28, 0.56, 0.14], [0, 0.54, 0.26], [f * 0.29, 0.86, 0.13]]], { folds: 6, amp: 0.035 });
-    mantle(s, [[[f * 0.2, 1.12, 0.14], [f * 0.27, 1.12, 0.06], [f * 0.29, 1.12, -0.04]], [[f * 0.23, 0.74, 0.18], [f * 0.32, 0.7, 0.08], [f * 0.34, 0.7, -0.06]], [[f * 0.24, 0.42, 0.19], [f * 0.35, 0.3, 0.08], [f * 0.34, 0.24, -0.06]]], { folds: 5, amp: 0.045 });
-    mantle(s, [[[-f * 0.22, 1.46, -0.08], [-f * 0.29, 1.38, 0], [-f * 0.31, 1.26, 0.06]], [[-f * 0.26, 0.8, -0.12], [-f * 0.35, 0.76, -0.02], [-f * 0.33, 0.8, 0.08]], [[-f * 0.24, 0.16, -0.12], [-f * 0.34, 0.14, -0.02], [-f * 0.3, 0.18, 0.08]]], { folds: 4, amp: 0.04 });
-    extra(j);
-  }, 0.042));
-}
 /** cloth over head and shoulders, the face free */
 function veil(s: Sculpt, j: Joints, long = 0.3) {
   const h = j.head;
@@ -33,51 +16,80 @@ function veil(s: Sculpt, j: Joints, long = 0.3) {
   s.detail(() => mantle(s, [arc(0.16, 0.03, 0.05, 20), arc(0.12, 0.1, 0.11, 45), arc(0.02, 0.122, 0.135, 62), arc(-0.12, 0.13, 0.13, 66, -0.01), arc(-long, 0.19, 0.12, 70, -0.02)], { folds: 6, amp: 0.012, top: 0.1, thick: 0.02 }), 0.024);
 }
 
-const evangelist = (s: Sculpt) => gothic(s, 0.7, { hair: 'curly', side: -5, head: { yaw: 6, pitch: 2 }, handL: [0.18, 1.2, 0.28], elbowL: [1, -0.6, 0], fistL: true, handR: [-0.06, 1.16, 0.26], elbowR: [-1, -0.5, 0], palmR: { palm: [0.2, 0, -1], dir: [0.9, 0.3, 0.2], curl: 0.2 } }, (j) => {
-  s.at({ pos: [0.18, 1.12, 0.32] }, () => s.lathe([[0.07, 0], [0.07, 0.02], [0.025, 0.05], [0.022, 0.12], [0.036, 0.14], [0.024, 0.16], [0.05, 0.2], [0.078, 0.27], [0.086, 0.34], [0.07, 0.34], [0, 0.26]], STONE, 24));
-  mantle(s, [[lerp(j.elbowL, j.handL, 0.4), lerp(j.elbowL, j.handL, 0.8), add(j.handL, [0, -0.02, 0.05])], [[0.34, 0.9, 0.12], [0.28, 0.88, 0.2], [0.16, 0.9, 0.3]], [[0.36, 0.68, 0.12], [0.28, 0.62, 0.2], [0.18, 0.66, 0.28]]], { folds: 4, amp: 0.03 });
-});
-const baptist = (s: Sculpt) => gothic(s, 0.72, { hair: 'long', beard: 'full', side: 4, head: { yaw: 16, pitch: 10 }, handL: [0.26, 1.2, 0.24], elbowL: [1, -0.7, 0], palmL: { palm: [-0.4, 0.6, 0.3], dir: [0, 0.6, 0.8], curl: 0.3 }, handR: [0.02, 1.2, 0.26], elbowR: [-1, -0.5, 0], palmR: { palm: [0.2, 0, -1], dir: [0.8, 0.5, 0.2], curl: 0.2 } }, () => {
-  // disc with the lamb
-  s.at({ pos: [0.27, 1.36, 0.3], rx: 90 }, () => { s.lathe([[0, -0.012], [0.14, -0.012], [0.15, 0], [0.15, 0.025], [0.13, 0.025], [0.125, 0.005], [0, 0.005]], STONE, 36); });
-  s.piece(() => { s.ell([0.265, 1.355, 0.315], [0.065, 0.036, 0.018], { k: 0.01 }); s.ell([0.335, 1.4, 0.32], [0.03, 0.022, 0.016], { k: 0.01 }); for (const x of [0.22, 0.245, 0.29, 0.31]) s.limb([x, 1.34, 0.315], [x, 1.28, 0.315], 0.009, 0.008, { k: 0.004 }); s.limb([0.25, 1.36, 0.325], [0.24, 1.46, 0.322], 0.006, 0.006, { k: 0 }); }, 0.012);
-});
-const elder = (s: Sculpt) => gothic(s, 0.76, { hair: 'long', beard: 'long', age: 0.9, side: -4, head: { yaw: 14, pitch: 4 }, handL: [0.3, 1.04, 0.24], elbowL: [1, -0.4, 0], palmL: { palm: [-0.8, 0.4, 0], dir: [-0.2, 0.4, 0.8], curl: 0.4 }, handR: [-0.24, 1.06, 0.24], elbowR: [-1, -0.4, 0], fistR: true }, () => {
-  s.slab([0.35, 1.1, 0.24], [0.07, 0.4, 0.24], 0.01, { rz: -6 });
-  s.limb([-0.27, 0.5, 0.26], [-0.22, 1.14, 0.26], 0.02, 0.022, { k: 0.004 });
-}, -1);
-const bagBearer = (s: Sculpt) => gothic(s, 0.68, { female: true, hair: 'wavy', side: 6, head: { yaw: 14, pitch: 8, tilt: 8 }, handR: [-0.27, 1.08, 0.24], elbowR: [-1, -0.4, 0], fistR: true, handL: [0.06, 1.14, 0.25], elbowL: [1, -0.4, 0], palmL: { palm: [0, 0.2, -1], dir: [-0.9, 0.1, 0.2], curl: 0.3 } }, () => {
-  const m = '#50695c';
-  s.piece(() => { s.limb([-0.28, 1.12, 0.28], [-0.3, 0.82, 0.28], 0.008, 0.008, { m, k: 0 }); s.tube([[-0.3, 0.84, 0.28], [-0.3, 0.74, 0.28], [-0.3, 0.62, 0.28]], [0.02, 0.05, 0.06], { m, k: 0 }); }, 0.017);
-});
-const margaret = (s: Sculpt) => gothic(s, 0.7, { female: true, hair: 'long', side: -5, head: { yaw: 6, pitch: 0 }, handR: [-0.36, 1.06, 0.2], elbowR: [-1, 0, -0.3], fistR: true, handL: [0.28, 1.18, 0.24], elbowL: [1, -0.6, 0], palmL: { palm: [-0.4, 0, -0.9], dir: [0, 1, 0.1], curl: 0.4 } }, (j) => {
-  veil(s, j);
-  s.piece(() => {
-    const m = '#5b6a63';
-    s.limb([-0.37, 1.02, 0.24], [-0.39, 1.16, 0.25], 0.012, 0.012, { m, k: 0 });
-    s.limb([-0.45, 1.13, 0.26], [-0.32, 1.16, 0.24], 0.012, 0.012, { m, k: 0 });
-    s.limb([-0.39, 1.15, 0.25], [-0.5, 1.72, 0.25], 0.017, 0.006, { m, k: 0, squash: [[0, 0, 1], 0.4] });
-  }, 0.012);
-  // little dragon on her hand
-  s.piece(() => {
-    s.tube([[0.2, 1.24, 0.28], [0.29, 1.29, 0.3], [0.36, 1.34, 0.3], [0.37, 1.4, 0.32]], [0.02, 0.04, 0.032, 0.028], { k: 0.01 });
-    s.ell([0.37, 1.41, 0.35], [0.026, 0.024, 0.04], { k: 0.008 });
-    for (const f of [-1, 1]) { s.ball([0.37 + f * 0.022, 1.44, 0.33], 0.012, { k: 0.006 }); s.limb([0.33 + f * 0.03, 1.31, 0.32], [0.33 + f * 0.05, 1.25, 0.34], 0.012, 0.01, { k: 0.006 }); }
-    s.tube([[0.2, 1.24, 0.28], [0.15, 1.2, 0.3], [0.17, 1.15, 0.31]], [0.018, 0.012, 0.006], { k: 0.006 });
-  }, 0.012);
-}, -1);
-const philip = (s: Sculpt) => gothic(s, 0.72, { hair: 'long', beard: 'short', side: 5, head: { yaw: -16, pitch: 4 }, handR: [-0.22, 1.36, 0.2], elbowR: [-1, -0.8, 0], palmR: { palm: [0.2, 0, 1], dir: [0.1, 1, 0.1], curl: 0.3 }, handL: [0.12, 1.0, 0.28], elbowL: [1, -0.3, 0], fistL: true }, () => {
-  s.slab([0.1, 1.16, 0.33], [0.05, 0.86, 0.045], 0.004, { rz: -8 });
-  s.slab([0.13, 1.4, 0.335], [0.26, 0.05, 0.045], 0.004, { rz: -8 });
-});
-function madonna(s: Sculpt) {
-  gothic(s, 0.72, { female: true, hair: 'long', hat: 'crown', side: -9, twist: 6, head: { yaw: 16, pitch: 4, tilt: -4 }, handL: [0.28, 1.12, 0.22], elbowL: [1, -0.5, 0], palmL: { palm: [-0.4, 0.6, 0.4], dir: [-0.2, 0.4, 0.9], curl: 0.4 }, handR: [0.0, 1.04, 0.28], elbowR: [-1, -0.5, 0], palmR: { palm: [0, 1, 0], dir: [0.8, 0.1, 0.4], curl: 0.4 } }, (j) => {
-    s.piece(() => { const at = (u: number): V3 => add(j.chest, [-0.11 + u * 0.18, 0.12 - Math.sin(u * Math.PI) * 0.16 - u * 0.06, 0.135 + 0.03 * Math.sin(u * Math.PI)]); for (const i of range(14)) s.ball(at(i / 13), 0.011, { k: 0.003 }); }, 0.012);
-    s.at({ pos: [0.3, 1.0, 0.14], ry: -20, scale: 0.44 }, () => putto(s, { wings: false, tone: STONE, hair: 'curly', girth: 1, pelvis: [0, 0.5, 0], head: { yaw: -30, pitch: 0 }, footL: [0.12, 0.1, 0.24], footR: [-0.12, 0.08, 0.2], kneeL: [0.2, 0.5, 1], kneeR: [-0.2, 0.5, 1], handR: [-0.42, 0.98, 0.1], handL: [0.28, 0.76, 0.24] }));
+/** The octagonal foot of the carving sits on the leaf console. */
+function foot(s: Sculpt) {
+  s.tone = STONE;
+  s.stack([
+    { n: 8, r: 0.224, h: 0.009 },
+    { n: 8, r: 0.222, r2: 0.201, h: 0.01 },
+    { n: 8, r: 0.201, h: 0.019 },
+    { n: 8, r: 0.201, r2: 0.218, h: 0.007 },
+    { n: 8, r: 0.218, h: 0.007 },
+  ], -0.032);
+}
+
+const metal = '#485951';
+
+function ursula(s: Sculpt) {
+  foot(s);
+  // Three arrows fan out below the fist. The tips overlap above it.
+  for (const i of [-1, 0, 1]) {
+    s.at({ pos: [-0.109 + i * 0.009, 0.814, 0.2], rz: -5 + 6 * i }, () => {
+      s.lathe([[0, -0.256], [0.004, -0.256], [0.004, 0.135], [0.014, 0.131], [0, 0.195]], metal, 12);
+      for (const side of [-1, 1]) {
+        s.block([side * 0.011, -0.19, 0], [0.019, 0.133, 0.005], metal);
+        for (const j of range(12)) {
+          s.block([side * 0.011, -0.246 + j * 0.01, 0.003], [0.023, 0.002, 0.002], metal, { rz: side * -26 });
+        }
+      }
+    });
+  }
+}
+
+function margaret(s: Sculpt) {
+  foot(s);
+  s.at({ pos: [-0.267, 0.706, 0.21], rz: 14 }, () => {
+    s.block([0, 0.051, 0], [0.129, 0.014, 0.018], metal);
+    s.lathe([[0, -0.069], [0.015, -0.069], [0.009, -0.059], [0.009, 0.054], [0, 0.054]], STONE, 16);
+    s.piece(() => s.tube([[0, 0.05, 0], [0, 0.39, 0], [0, 0.448, 0]], [0.014, 0.009, 0.001], { m: metal, k: 0, squash: [[0, 0, 1], 0.37] }), 0.004);
   });
 }
-const gildedLeft = (s: Sculpt) => gothic(s, 0.86, { hair: 'curly', side: 4, head: { yaw: 20, pitch: 6 }, handR: [-0.1, 1.24, 0.24], elbowR: [-1, -0.6, 0], palmR: { palm: [0, 0, -1], dir: [0.7, 0.6, 0.1], curl: 0.2 }, handL: [0.24, 1.02, 0.24], elbowL: [1, -0.4, 0], palmL: { palm: [-0.4, 0.4, -0.6], dir: [-0.6, 0.3, 0.6], curl: 0.4 } }, () => s.slab([0.16, 1.06, 0.29], [0.18, 0.24, 0.05], 0.01, { rz: 12, ry: 14 }));
-const veiledRight = (s: Sculpt) => gothic(s, 0.86, { female: true, hair: 'long', side: -5, head: { yaw: -18, pitch: 8 }, handR: [-0.06, 1.2, 0.26], elbowR: [-1, -0.5, 0], palmR: { palm: [0.3, 0, -1], dir: [0.6, 0.7, 0.2], curl: 0.2 }, handL: [0.26, 1.06, 0.24], elbowL: [1, -0.4, 0], palmL: { palm: [-0.8, 0.2, -0.3], dir: [-0.2, 0.4, 0.8], curl: 0.4 } }, (j) => { veil(s, j, 0.36); s.slab([0.2, 1.12, 0.28], [0.15, 0.22, 0.05], 0.01, { ry: 10 }); }, -1);
+
+function philip(s: Sculpt) {
+  foot(s);
+  s.at({ pos: [0.231, 0.87, 0.163], rz: -7, ry: 8 }, () => {
+    s.block([0, 0, 0], [0.048, 0.233, 0.165], STONE);
+    for (const x of [-0.028, 0.028]) s.block([x, 0, 0], [0.009, 0.25, 0.174], STONE);
+  });
+}
+
+/** The trefoils on the narrow crown of the mullion statue. */
+function madonna(s: Sculpt) {
+  foot(s);
+  s.at({ pos: [-0.035, 1.214, -0.046] }, () => {
+    s.lathe([[0.047, -0.011], [0.077, -0.005], [0.076, 0.008], [0.08, 0.026], [0.083, 0.029], [0.082, 0.034], [0.066, 0.034], [0.047, -0.011]], STONE, 48);
+    s.piece(() => {
+      for (const i of range(6)) {
+        s.at({ ry: 60 * i }, () => {
+          s.limb([0, 0.028, 0.075], [0, 0.051, 0.084], 0.009, 0.007, { k: 0.002 });
+          for (const j of [-1, 0, 1]) s.ell([j * 0.021, j ? 0.05 : 0.055, 0.085], [0.017, 0.014, 0.011], { k: 0.003, rz: j * 33 });
+        });
+      }
+    }, 0.003);
+  });
+}
+
+function pierFoot(s: Sculpt) {
+  s.at({ scale: 1.23 }, () => foot(s));
+}
+
+function annunciationMary(s: Sculpt) {
+  pierFoot(s);
+  s.at({ pos: [0.184, 0.999, 0.226], rz: 12, ry: -12 }, () => {
+    s.block([0, 0, 0], [0.156, 0.128, 0.074], STONE);
+    for (const z of [-0.042, 0.042]) s.block([0, 0, z], [0.17, 0.139, 0.012], STONE);
+  });
+}
 
 /** Crucifixion over the mullion, mourning women left, the centurion's group right; origin at the lintel's middle */
 function tympanum(s: Sculpt) {
@@ -199,14 +211,14 @@ const big = (y: number, scale: number) => [-1, 1].map((f) => ({ ...at(f * 4.62, 
 export default works(
   part('tympanon', 'Kreuzigung', 'Relief over the west door: Christ on the cross, mourning women and the centurion.', at(0, 5.04, -0.3), tympanum),
   part('madonna', 'Madonna am Mittelpfeiler', 'Crowned Virgin with the child on the mullion.', at(0, FOOT, 0.14), madonna),
-  part('johannes-ev', 'Johannes der Evangelist', 'Saint John with the chalice.', jamb(0, -1, FOOT), evangelist),
-  part('taeufer', 'Johannes der Täufer', 'The Baptist with the lamb on a disc.', jamb(1, -1, FOOT), baptist),
-  part('apostel', 'Bärtiger Heiliger', 'Bearded saint with book and staff.', jamb(2, -1, FOOT), elder),
-  part('heilige', 'Heilige', 'Saint with a hanging tassel in the hand.', jamb(0, 1, FOOT), bagBearer),
+  part('johannes-ev', 'Johannes der Evangelist', 'Saint John with the chalice.', jamb(0, -1, FOOT), foot),
+  part('taeufer', 'Johannes der Täufer', 'The Baptist with the lamb on a disc.', jamb(1, -1, FOOT), foot),
+  part('apostel', 'Apostel Philippus', 'Saint Philip with book and cross.', jamb(2, -1, FOOT), philip),
+  part('heilige', 'Heilige Ursula', 'Saint Ursula with arrows.', jamb(0, 1, FOOT), ursula),
   part('margarete', 'Heilige Margarete', 'Saint Margaret with sword and dragon.', jamb(1, 1, FOOT), margaret),
-  part('philippus', 'Heiliger mit Kreuz', 'Saint with a hand cross.', jamb(2, 1, FOOT), philip),
-  part('links', 'Heiliger am linken Pfeiler', 'Figure on the left pier of the portal.', at(-4.62, 5.5, 1.12, 14), gildedLeft),
-  part('rechts', 'Heilige am rechten Pfeiler', 'Veiled figure with a book on the right pier.', at(4.62, 5.5, 1.12, -14), veiledRight),
+  part('philippus', 'Heilige Helena', 'Saint Helena with the cross.', jamb(2, 1, FOOT), foot),
+  part('links', 'Erzengel Gabriel', 'The Annunciation, Gabriel on the left pier.', at(-4.62, 5.5, 1.12, 14), pierFoot),
+  part('rechts', 'Maria', 'The Annunciation, Mary with a book on the right pier.', at(4.62, 5.5, 1.12, -14), annunciationMary),
   part('baldachin', 'Baldachine', 'Canopies over the figures of the portal.', c0, canopy, [...c1, ...big(7.7, 1.5)]),
   part('konsole', 'Konsolen', 'Leaf consoles under the figures of the portal.', k0, console_, [...k1, ...big(5.5, 1.3)]),
   part('krabben', 'Krabben und Kreuzblumen', 'Crockets and finials of the portal.', at(0, 0, 1.3), crockets),
