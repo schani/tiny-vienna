@@ -1,0 +1,45 @@
+import type { Pt2 } from '../../../types';
+import type { Mat, Part, V3 } from '../../heroes/iconicKit';
+import { downpipe } from './biberKoelln';
+import type { Win } from './biberWall';
+import { letters } from './herrengassePieces';
+import { flush, joints, ledge, number, swung } from './naglerKit';
+import { even, house, type Bay } from './viertelKit';
+
+/** Naglergasse 11: greenish yellow, box bay over three storeys on a pointed foot, dark red windows in cream frames, wall that swings up over the eave, bakery below. After a photograph taken from Am Hof; the side to the Haarhof continued in the same manner without a photograph. See photos.md. */
+
+const Y: Mat = '#b89c62', YJ: Mat = '#8f7748', T: Mat = '#cfc3a4', H: Mat = '#b5a077', LEAD: Mat = 'metal#5d5a50', SASH: Mat = 'sash#52282a', WHITE: Mat = '#cfcabd';
+const L = 5.37, S: Pt2[] = [[5.5, 7.4], [8.9, 10.7], [12.1, 13.8]], C = 2.12, BH = 1.08, OUT = 0.6, EDGE: Pt2[] = [[0, 0], [L, 0]];
+const SHOP: Bay = { x: 2.82, w: 3.4, hi: 2.95, kind: 'food', m: 'metal#2b2826', n: 3, doors: [0], z: -0.35 };
+const cream = (q: Part, x: number, h: number, lo: number, hi: number): void => { for (const s of [-1, 1]) q.box(T, x + s * (h + 0.09) - 0.09, x + s * (h + 0.09) + 0.09, lo, hi, 0, 0.03); q.box(T, x - h - 0.18, x + h + 0.18, hi, hi + 0.2, 0, 0.03); };
+const hooded = (q: Part, x: number, h: number, y: number, d = 0.14): void => { q.run([[x - h, 0], [x + h, 0]], [[0, y], [0.04, y + 0.02], [d * 0.7, y + 0.1], [d, y + 0.16]], T); q.box(LEAD, x - h - 0.02, x + h + 0.02, y + 0.16, y + 0.185, 0, d + 0.02, true); };
+const oriel = (q: Part): void => {
+  const a = C - BH, b = C + BH, way: Pt2[] = [[a, 0], [a, OUT], [b, OUT], [b, 0]];
+  way.slice(0, 3).forEach((u, i) => q.on(u, way[i + 1], (p, l) => { const c = l / 2, front = i === 1, o = S.map(([lo, hi]): Win => ({ x: c, w: front ? 1.22 : 0.3, lo: lo + 0.05, hi: hi + 0.12 })); p.wall(Y, 0, l, 4.9, 14.55, o, 0, 0.1); o.forEach((v, k) => { flush(p, v, SASH, k * 2 + 1, front ? 2 : 2, -0.08); const h = v.w / 2; for (const s of [-1, 1]) p.box(T, c + s * (h + 0.07) - 0.07, c + s * (h + 0.07) + 0.07, v.lo, v.hi, 0, 0.03); p.box(T, c - h - 0.14, c + h + 0.14, v.hi, v.hi + 0.18, 0, 0.03); }); }));
+  for (const [lo, hi] of S) { q.run(way, [[0, lo - 0.15], [0.05, lo - 0.13], [0.1, lo - 0.05], [0.12, lo]], H); q.run(way, [[0.14, lo], [0.14, lo + 0.03], [0, lo + 0.05]], LEAD); if (hi < 13) { q.run(way, [[0, hi + 0.38], [0.05, hi + 0.4], [0.12, hi + 0.5], [0.15, hi + 0.56]], T); q.run(way, [[0.17, hi + 0.56], [0.17, hi + 0.59], [0, hi + 0.63]], LEAD); } }
+  q.run(way, [[0, 14.3], [0.05, 14.32], [0.12, 14.44], [0.17, 14.52]], T); { const e = 0.2, y = 14.52, t = 15.0, f: V3[] = [[a - e, y, 0], [a - e, y, OUT + e], [b + e, y, OUT + e], [b + e, y, 0]], g: V3[] = [[a + 0.45, t, 0], [b - 0.45, t, 0]]; q.quad(LEAD, f[1], f[2], g[1], g[0]); q.tri(LEAD, f[0], f[1], g[0]); q.tri(LEAD, f[2], f[3], g[1]); q.quad(T, f[0], f[3], f[2], f[1]); q.detail(0.03, () => { for (let k = 0; k <= 4; k++) { const u = k / 4; q.limb('metal#6d6a60', [f[1][0] + (f[2][0] - f[1][0]) * u, y + 0.01, OUT + e], [g[0][0] + (g[1][0] - g[0][0]) * u, t, 0.02], 0.014, 0.014, 4); } }); }
+  // foot: slab and a pyramid that comes to a point on the wall
+  q.box(Y, a, b, 4.62, 4.92, 0, OUT); q.box(WHITE, a - 0.1, b + 0.1, 4.48, 4.66, 0, OUT + 0.1, true); { const y = 4.48, p: V3 = [C, 3.35, 0.02], f: V3[] = [[a - 0.02, y, 0], [a - 0.02, y, OUT], [b + 0.02, y, OUT], [b + 0.02, y, 0]]; for (let k = 0; k < 3; k++) q.tri(WHITE, p, f[k + 1], f[k], k === 1 ? 0.9 : 0.75); }
+};
+const street = (q: Part): void => {
+  const X = [4.05], w = S.map(([lo, hi]) => X.map((x): Win => ({ x, w: 1.02, lo, hi }))), cut = [4.3, 8.1, 11.3, 14.9]; w.forEach((v, i) => { q.wall(Y, 0, L, cut[i], cut[i + 1], v, 0, 0.12); v.forEach((o) => { flush(q, o, SASH, i * 3 + 2); cream(q, o.x, 0.51, o.lo, o.hi); hooded(q, o.x, 0.74, o.hi + 0.36); ledge(q, H, LEAD, o.x, 0.72, o.lo, 0.1); }); });
+  oriel(q);
+  // belt under the attic, wall that swings up to a level top
+  q.run(EDGE, [[0, 14.85], [0.05, 14.87], [0.08, 15.0], [0.17, 15.08], [0.19, 15.2]], T); q.run(EDGE, [[0.21, 15.19], [0.21, 15.22], [0, 15.3]], LEAD); const o: Win = { x: 2.95, w: 1.02, lo: 15.5, hi: 17.05 }; swung(q, Y, T, LEAD, [[0.02, 17.85], [0.5, 17.85], [0.62, 17.95], [0.82, 18.25], [1.0, 18.65], [1.12, 19.2], [2.7, 19.24], [4.3, 19.2], [4.42, 18.65], [4.62, 18.2], [4.9, 17.92], [5.35, 17.88]], 15.2, [o]); flush(q, o, SASH, 3, 2, -0.08); cream(q, o.x, 0.51, o.lo, o.hi); ledge(q, H, LEAD, o.x, 0.6, o.lo, 0.08); q.run([[1.0, 0.02], [4.42, 0.02]], [[0, 18.95], [0.05, 18.97], [0.14, 19.08], [0.18, 19.2]], T); q.lathe('metal#4a4b4b', [[0.06, 17.88], [0.06, 18.1], [0.14, 18.14], [0.16, 18.24], [0.04, 18.32]], 0.25, -0.2, 9);
+  // ground floor: coursed, cream ledge broken by the foot of the bay, bakery under a small glass roof
+  joints(q, YJ, 0, L, 0.5, 4.1, 0.42, 0, [{ x: 2.82, w: 3.5, lo: -1, hi: 3.75 }]); for (const [a, b] of [[0, C - 0.98], [C + 0.98, L]] as Pt2[]) { q.run([[a, 0], [b, 0]], [[0, 4.12], [0.05, 4.14], [0.07, 4.26], [0.15, 4.34], [0.17, 4.44]], WHITE); q.box(LEAD, a, b, 4.44, 4.47, 0, 0.19, true); }
+  q.box('glass#5c6a6c', 1.1, 4.55, 3.0, 3.03, 0, 0.7, true); q.box('metal#8c8f90', 1.08, 4.57, 2.97, 3.06, 0.68, 0.72, true); for (const x of [1.3, 2.8, 4.35]) q.limb('metal#8c8f90', [x, 3.05, 0.6], [x, 3.4, 0.02], 0.012, 0.012, 4); letters(q, 'glow#d9d6cd', 'CAFÉ', 1.72, 3.3, 0.3, 0.03, 0.95, 0.03, false); letters(q, '#2d5fa3', 'Der', 2.68, 3.34, 0.38, 0.03, 0.62, 0.03, true); letters(q, '#b03327', 'Mann', 3.65, 3.34, 0.38, 0.03, 1.15, 0.03, true);
+  q.box('brass#a98d45', 0.28, 0.98, 1.15, 2.45, 0, 0.025, true); q.detail(0.02, () => { for (let k = 0; k < 9; k++) q.box('#6d5a2c', 0.36, 0.9 - (k % 3) * 0.08, 1.25 + k * 0.13, 1.27 + k * 0.13, 0.025, 0.028); }); number(q, 0.62, 2.72, '11'); q.box('#393836', 4.68, 5.12, 1.5, 2.3, 0, 0.04, true); q.box('#b9a98c', 4.74, 5.06, 1.72, 2.1, 0.04, 0.043);
+  { const x = 0.55, y = 3.35, z = 0.5; q.limb('iron#2a2b2c', [x, y - 0.35, 0], [x, y - 0.1, z], 0.02, 0.02, 5); q.lathe('iron#2a2b2c', [[0.02, y - 0.14], [0.08, y - 0.04], [0.1, y]], x, z, 6); q.lathe('glow#e6dcc0', [[0.1, y], [0.16, y + 0.36]], x, z, 6); q.lathe('iron#2a2b2c', [[0.2, y + 0.36], [0.08, y + 0.52], [0.09, y + 0.6], [0, y + 0.72]], x, z, 6); }
+  for (const s of [-1, 1]) q.on(s < 0 ? [5.0, 0.2] : [5.08, 0.75], s < 0 ? [5.0, 0.75] : [5.08, 0.2], (p, l) => { p.prism('#d2cdc0', Array.from({ length: 14 }, (_, i): Pt2 => [l / 2 + Math.cos((i * Math.PI) / 7) * 0.24, 3.72 + Math.sin((i * Math.PI) / 7) * 0.4]), -0.04, 0); p.prism('#8a4a2c', Array.from({ length: 10 }, (_, i): Pt2 => [l / 2 + Math.cos((i * Math.PI) / 5) * 0.14, 3.72 + Math.sin((i * Math.PI) / 5) * 0.2]), 0, 0.004); }); q.limb('iron#2a2b2c', [5.04, 4.02, 0], [5.04, 4.02, 0.5], 0.016, 0.016, 5); downpipe(q, L - 0.06, 0.4, 17.6, 'metal#b59d68');
+};
+/** side to the Haarhof: same storeys, simple hoods */
+const lane = (q: Part, l: number): void => {
+  const X = even(1.7, l - 2.2, 6), cut = [4.3, 8.1, 11.3, 15.9]; S.forEach(([lo, hi], i) => { const v = X.map((x): Win => ({ x, w: 0.98, lo, hi })); q.wall(Y, 0, l, cut[i], cut[i + 1], v, 0, 0.12); v.forEach((o, k) => { flush(q, o, SASH, i * 5 + k); cream(q, o.x, 0.49, o.lo, o.hi); ledge(q, H, LEAD, o.x, 0.7, o.lo, 0.1); if (i < 2) hooded(q, o.x, 0.72, o.hi + 0.36); }); });
+  const e: Pt2[] = [[0, 0], [l, 0]]; q.run(e, [[0, 4.12], [0.05, 4.14], [0.07, 4.26], [0.15, 4.34], [0.17, 4.44]], WHITE); q.box(LEAD, 0, l, 4.44, 4.47, 0, 0.19, true); q.run(e, [[0, 14.85], [0.05, 14.87], [0.08, 15.0], [0.17, 15.08], [0.19, 15.2]], T); q.run(e, [[0.21, 15.19], [0.21, 15.22], [0, 15.3]], LEAD); q.run(e, [[0, 15.85], [0.08, 15.88], [0.1, 16.0], [0.3, 16.14], [0.34, 16.3]], T); q.run(e, [[0.37, 16.29], [0.37, 16.34], [0, 16.5]], LEAD); joints(q, YJ, 0, l, 0.5, 4.1, 0.42, 0, SIDE.map((b) => ({ x: b.x, w: b.w + 0.3, lo: -1, hi: b.hi + 0.3 }))); for (const b of SIDE) cream(q, b.x, b.w / 2, b.lo ?? -0.9, b.hi); q.box('sash#3a2a20', 9.9, 13.1, 3.2, 3.7, 0, 0.08, true); letters(q, 'brass#b59a5a', 'BIERHOF', 11.5, 3.46, 0.32, 0.082, 2.4, 0.012, true); downpipe(q, 0.2, 0.3, 15.9, 'metal#b59d68');
+};
+const SIDE: Bay[] = [{ x: 2.4, w: 1.1, hi: 2.85, lo: 1.0, kind: 'food', m: 'sash#3a2a20', n: 1 }, { x: 5.4, w: 1.1, hi: 2.85, lo: 1.0, kind: 'food', m: 'sash#3a2a20', n: 1 }, { x: 8.4, w: 1.1, hi: 2.85, lo: 1.0, kind: 'food', m: 'sash#3a2a20', n: 1 }, { x: 11.5, w: 1.4, hi: 2.9, kind: 'food', m: 'sash#3a2a20', n: 2, doors: [0, 1] }, { x: 14.6, w: 1.1, hi: 2.85, lo: 1.0, kind: 'food', m: 'sash#3a2a20', n: 1 }];
+export const Nagler11 = house({
+  key: 'nagler11', house: 'w107906470', photos: ['commons:Naglergasse 11.jpg', 'commons:Wien 01 Naglergasse a.jpg'], top: 16.5, foot: 4.3, wall: Y, trim: T, base: Y, sashes: SASH, rows: [], members: [], ground: { foot: [0.4, 0.02, '#a08a5c'] },
+  sides: [{ edges: [0], L: 18.83, x: [], bays: SIDE, draw: lane }, { edges: [1], L, x: [], bays: [SHOP], draw: street }],
+});
