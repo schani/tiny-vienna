@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Lod } from '../geometry/mergeStatic';
-import { compact, countUses } from './compact';
-import { isDense, pool, shapesOf, sketch, type Shaper } from './shapes';
+import { compact, countUses, release } from './compact';
+import { free } from './free';
+import { isDense, pool, poolStatic, shapesOf, sketch, type Shaper } from './shapes';
 import type { Result, Welded } from './weld';
 import { isConstant, reshape } from './programs';
 
@@ -216,7 +217,9 @@ class Swarm {
           mesh.geometry.setAttribute('aBld', attr);
           renumber(mesh);
         }
+        const oldTo = p.to;
         Object.assign(p, { attr, to: data.array, base: at, stride: each });
+        if (oldTo !== p.all) free(oldTo);
       }
       s.heap = { data, base };
       base += s.total * each;
@@ -430,6 +433,7 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       const results = list.flatMap((m) => (m.userData.shape as Result | undefined) ?? []);
       pool([...results.map((r) => r.near), ...results.map((r) => r.coarse)], [...results, ...results]);
       const swarms: Swarm[] = [];
+      const plain: THREE.Mesh[] = [];
       for (const mesh of list) {
         if ((mesh as THREE.InstancedMesh).isInstancedMesh) {
           if ((mesh as THREE.InstancedMesh).count && mesh.userData.moves !== 0) swarms.push(new Swarm(mesh as THREE.InstancedMesh));
@@ -438,6 +442,7 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
         const { shape, piece } = mesh.userData as { shape?: Result; piece?: [string, number] };
         if (!shape) {
           compact(mesh.geometry);
+          plain.push(mesh);
           continue;
         }
         const s: Split = { mesh, near: piece ? [] : [mesh], far: [], lod: mesh.userData.lod, steps: mesh.userData.steps };
@@ -453,6 +458,7 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
         arrive(s, shape);
         splits.push(s);
       }
+      if (plain.length) poolStatic(plain);
       Swarm.bundle(swarms);
       flock.push(...swarms);
     },
@@ -497,7 +503,12 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       if ((mesh as THREE.InstancedMesh).isInstancedMesh) return void flock.push(new Swarm(mesh as THREE.InstancedMesh));
       const s = { mesh, near: [], far: [], guest: true };
       splits.push(s);
-      void shaper.shape(mesh, Math.min(cell, STATUE), 'keep').then((r) => splits.includes(s) && arrive(s, r));
+      void shaper.shape(mesh, Math.min(cell, STATUE), 'keep').then((r) => {
+        if (!splits.includes(s)) return;
+        arrive(s, r);
+        const col = mesh.geometry.getAttribute('color');
+        if (col) release(col);
+      });
     },
     release(meshes) {
       const gone = new Set(meshes);
