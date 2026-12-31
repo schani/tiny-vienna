@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
-slug=${1:?Usage: interiors/render.sh slug [quick|bake]}
+slug=${1:?Usage: interiors/render.sh slug [quick|bake|reference]}
 [[ "$slug" =~ ^[a-zA-Z0-9_-]+$ ]] || exit 2
 root="$HOME/.cache/tw-scratch"
 tool=$(cd "$(dirname "$0")" && pwd)
 mode=${2:-bake}
 case $mode in
   quick) folder=$slug ;;
+  reference) folder=reference-$slug ;;
   bake) folder=bake-$slug ;;
   *) exit 2 ;;
 esac

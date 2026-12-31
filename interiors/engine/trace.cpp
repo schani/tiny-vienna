@@ -33,8 +33,6 @@ V randomDir() {
   float y = 2 * rnd() - 1;
   return radial(tau * rnd()) * sqrtf(1 - y * y) + Y * y;
 }
-#include <array>
-#include <stdexcept>
 struct Mat {
   V color;
   float rough, metal, clear, ior;
@@ -250,12 +248,49 @@ struct Pixel {
 unsigned char channel(float x) {
   return 255 * powf(sat(x * (1.7f * x + .15f) / (x * (1.65f * x + .59f) + .17f)), .47f);
 }
-void render(int index, int width, int height, int spp) {
+// Three scales of guided filtering. Plane distance, rather than a raw
+// depth difference, lets a slanting ceiling and the floor gather light.
+void denoise(vector<Pixel> &image, int width, int height, int stride, V eye) {
+  const auto previous = image;
+#pragma omp parallel for num_threads(6)
+  for (int y = 0; y < height; y++)
+    for (int x = 0; x < width; x++) {
+      int i = y * width + x;
+      const auto &p = previous[i];
+      float sum = 0;
+      Light light{};
+      const V ray{x0 + (x+.5f)*(x1-x0)/width-eye.x, ay1 - (y+.5f)*(ay1-ay0)/height-eye.y, -eye.z};
+      for (int v = -2; v <= 2; v++)
+        for (int u = -2; u <= 2; u++) {
+          int xx = x + u*stride, yy = y + v*stride;
+          if (xx < 0 || xx >= width || yy < 0 || yy >= height) continue;
+          const auto &q = previous[yy * width + xx];
+          V delta = p.color - q.color, dn = p.normal - q.normal;
+          V across{(xx-x)*(x1-x0)/width, -(yy-y)*(ay1-ay0)/height, 0};
+          V separation = ray*((q.z-p.z)/eye.z) + across*(1+q.z/eye.z);
+          float e = fabs(dot(separation,p.normal))*85 + dot(dn,dn)*12 + dot(delta,delta)*85;
+          if (e>6) continue;
+          V day = p.L.sky - q.L.sky, lamp = p.L.lamp - q.L.lamp;
+          if (stride>1)
+            e += 6*(dot(day,day)+dot(lamp,lamp))/(.14f+dot(p.L.sky,p.L.sky)+dot(p.L.lamp,p.L.lamp));
+          float w=expf(-e-.32f*(u*u+v*v));
+          sum+=w;
+          light = light + q.L * (one * w);
+        }
+      image[i].L = light * (one * (1/sum));
+    }
+}
+
+void render(int index, int width, int height, int spp, bool reference = false) {
   double start = omp_get_wtime();
   vector<Pixel> pixels(width * height);
   float cx = (x0 + x1) * .5, cy = (ay0 + ay1) * .5;
-  float dist = index == 0 ? .55 : index == 1 ? 2 : index == 2 ? 5 : 2.4;
+  float dist = index == 0 ? (reference ? .6 : .55) : index == 1 ? 2 : index == 2 ? 5 : 2.4;
   V eye{cx + (index == 3 ? -.63f * (x1 - x0) : 0), 1.68f, dist};
+  if (reference) {
+    eye.y = 1.7;
+    if (index == 0) eye.x += (x1-x0)*(x1-x0>4 ? .23f : -.21f);
+  }
   bool capture = index >= 4;
   if (capture) {
     // The five rows cluster around the height of a walking eye. +Y is up.
@@ -285,28 +320,16 @@ void render(int index, int width, int height, int spp) {
         px.L = px.L + Light{cap(s.sky), cap(s.lamp)} * (one * (1.f / spp));
       }
     }
+  for (int stride : {1,2,4}) denoise(pixels,width,height,stride,eye);
   vector<unsigned char> rgb(width * height * 3), lamps(rgb.size()), z(width * height);
 #pragma omp parallel for num_threads(6)
   for (int y = 0; y < height; y++)
     for (int x = 0; x < width; x++) {
       int i = y * width + x;
       auto &p = pixels[i];
-      float sum = 0;
-      Light light{};
-      for (int v = -2; v <= 2; v++)
-        for (int u = -2; u <= 2; u++) {
-          int xx = x + u, yy = y + v;
-          if (xx < 0 || xx >= width || yy < 0 || yy >= height)
-            continue;
-          auto &q = pixels[yy * width + xx];
-          V delta = p.color - q.color;
-          float w = expf(-.28 * (u * u + v * v) - fabs(q.z - p.z) * 38 - 10 * (1 - dot(p.normal, q.normal)) -
-                         dot(delta, delta) * 65);
-          sum += w;
-          light = light + q.L * (one * w);
-        }
-      V c = (light.sky + light.lamp) * (.86 / sum);
-      V b = (light.sky * .024 + light.lamp) * (1.43 / sum);
+      const auto &light = p.L;
+      V c = (light.sky + light.lamp) * .86;
+      V b = (light.sky * .024 + light.lamp) * 1.43;
       lamps[i * 3] = channel(b.x);
       lamps[i * 3 + 1] = channel(b.y);
       lamps[i * 3 + 2] = channel(b.z);
@@ -326,7 +349,7 @@ void render(int index, int width, int height, int spp) {
       throw runtime_error("Cannot write " + file);
   };
   save(name, rgb);
-  if (capture) {
+  if (capture || reference) {
     save("lamp" + name, lamps);
     im.format = PNG_FORMAT_GRAY;
     save("z" + name, z);
@@ -343,10 +366,15 @@ int main(int argc, char **argv) {
       if (filesystem::exists(done) && filesystem::exists(file) &&
           (i < 4 || (filesystem::exists("lamp" + file) && filesystem::exists("z" + file))))
         continue;
-      render(i, 480, 384, spp);
+      // The central camera supplies fine detail to all views.
+      if (i == 16) render(i, 1350, 840, max(spp,64));
+      else render(i, 480, 384, spp);
       if (auto marker = fopen(done.c_str(), "w"))
         fclose(marker);
     }
+  } else if (argc > 1 && string(argv[1]) == "reference") {
+    for (int i = 0; i < 4; i++)
+      render(i, 1350, 840, 64, true);
   } else
     for (int i = 0; i < 4; i++)
       render(i, 800, clamp(int(800 * (ay1 - ay0) / (x1 - x0)), 250, 740), 12);
