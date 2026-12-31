@@ -28,13 +28,20 @@ for (const dir of readdirSync(base).sort()) {
   const recess = slug === 'bucherer' ? 0.42 : 0;
   const w = a.x1 - a.x0,
     h = a.y1 - a.y0;
+  // The masonry covers the edges of a uniformly enlarged image. Diglas
+  // spans a whole side of the building and needs a vertical crop as well.
+  const physicalHeight = (top ?? a.y1) - a.y0;
+  const scale = Math.max(physicalHeight / h, slug === 'diglas' ? 16.53 / w : 0);
+  const projection = [w * scale, h * scale];
+  const ratio = projection[0] / w / (projection[1] / h);
+  if (!(ratio >= 0.9 && ratio <= 1.1)) throw Error('Distorted projection at ' + slug);
   const close = existsSync(base + dir + '/close/range.gz');
   if (close) {
     const eye = a.y0 + ((1.7 - a.y0) * h) / ((top ?? a.y1) - a.y0);
     // Legacy captures all used a fixed eye at 1.70 metres.
     const row = read(base + dir + '/close/room.json').closeEye ?? 1.7;
     const error = Math.abs(eye - row);
-    console.log(slug, 'mapped', eye.toFixed(3), 'captured', row.toFixed(3), 'delta', error.toFixed(3));
+    console.log(slug, 'mapped', eye.toFixed(3), 'captured', row.toFixed(3), 'delta', error.toFixed(3), 'scale x/y', ratio.toFixed(3));
     if (!(error <= 0.1)) throw Error('Close camera row outside the 10 cm tolerance at ' + slug);
   }
   // The opening can be much narrower than the interior of the shop.
@@ -51,6 +58,7 @@ for (const dir of readdirSync(base).sort()) {
     h,
     sill: a.y0,
     top: top ?? a.y1,
+    projection,
     d: size[2],
     bounds,
   });

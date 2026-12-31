@@ -104,9 +104,13 @@ function crest(p: Part, x: number, hw: number, y: number, z = 0, m = TRIM, bronz
   for (const s of [-1, 1]) p.arc(m, x + s * hw * 0.9, y + hw * 0.16, 0.1, 0.2, z, z + 0.32, 0, Math.PI * 2, 12);
 }
 
-function shop(p: Part, w: Win, model = 0) {
-  if (model) {
-    p.shop('watches', w.x - w.w / 2, w.x + w.w / 2, w.lo, 4.3, -0.42, { model, frame: NAVY });
+interface WatchWindow {
+  model: number;
+  unit: Pt2;
+}
+function shop(p: Part, w: Win, display?: WatchWindow) {
+  if (display) {
+    p.shop('watches', w.x - w.w / 2, w.x + w.w / 2, w.lo, 4.3, -0.42, { ...display, frame: NAVY });
     p.box(NAVY, w.x - 0.06, w.x + 0.06, w.lo, 4.3, -0.42, -0.36);
   } else p.pane({ ...w, hi: 4.3 }, -0.42, NAVY, 2, 1, 0.12, '#5a6468');
   p.box(NAVY, w.x - w.w / 2, w.x + w.w / 2, 4.3, 5.05, -0.45, -0.24);
@@ -114,12 +118,12 @@ function shop(p: Part, w: Win, model = 0) {
 }
 
 /** rusticated shop storey, fascia and mezzanine */
-function lower(p: Part, len: number, bays: Bay[], w = 2.35, skip = -1, model = 0) {
+function lower(p: Part, len: number, bays: Bay[], w = 2.35, skip = -1, display?: WatchWindow) {
   const shops = bays.map((b): Win => ({ x: b.x, w, lo: 0.5, hi: 7.1 }));
   p.wall(BASE, 0, len, 0.2, 7.5, shops, 0, 0.45);
   p.courses(BASE, 0, len, 1.25, 7.1, 0, 0.09, 0.62, shops.map((s) => ({ ...s, w: s.w + 0.3 })), 1.4);
   p.courses(PLINTH, 0, len, 0.2, 1.2, 0, 0.17, 1, shops, 0, 0.02);
-  shops.forEach((s, i) => i !== skip && shop(p, s, model));
+  shops.forEach((s, i) => i !== skip && shop(p, s, i === shops.length - 1 ? display : undefined));
   p.box(NAVY, 0, len, 7.52, 8.38, 0, 0.18);
   p.box(TRIM, 0, len, 8.38, 8.55, 0, 0.26);
   const mezz = bays.map((b): Win => ({ x: b.x, w, lo: 8.8, hi: 10.95 }));
@@ -342,7 +346,16 @@ function side(p: Part, len: number, pavs: Array<[number, number]>, bays: Bay[], 
   for (const [a, b, z] of parts) {
     const q = new Part();
     const list = bays.filter((k) => k.x > a && k.x < b).map((k) => ({ ...k, x: k.x - a }));
-    lower(q, b - a, list, list[0].pav ? 2.35 : 2.05, -1, a === m1 ? lastModel : 0);
+    // The last two windows on Kärntner Straße share the two vitrines.
+    // Preserve the watches’ aspect ratio across the granite pier.
+    const room = interiors[lastModel - 1];
+    const scale = room ? room.projection[0] / room.w : 1;
+    const centre = len - 2.75 - a - 1.425 * scale;
+    const half = (room?.projection[0] ?? 0) * 0.5;
+    const display: WatchWindow | undefined = lastModel && a >= m0
+      ? { model: lastModel, unit: [centre - half, centre + half] }
+      : undefined;
+    lower(q, b - a, list, list[0].pav ? 2.35 : 2.05, -1, display);
     upper(q, b - a, list);
     if (list[0].pav) balcony(q, list[0].x - 1.95, list[0].x + 1.95, [list[0].x - 1.7, list[0].x + 1.7]);
     else balcony(q, 0.1, b - a - 0.1, [0.45, ...list.slice(1).map((k, i) => (k.x + list[i].x) / 2), b - a - 0.45], 0, 1.1);

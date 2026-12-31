@@ -1345,15 +1345,16 @@ if ( follow && !isOrthographic && vInterior > 0. && length(vEye) < 22. ) {
     if(item.x!=vInterior)continue;
     float h=item.w;
     float above=cameraPosition.y-toEye.y*length(vEye)-iFloor[slot];
-    // Standard fronts have a symmetric reveal around the glazed area.
-    // Keep a metre in the capture equal to a metre on the street.
-    float reveal=.5*(vShop.y-iSize[slot].x);
-    if(reveal<0. || reveal>.31)reveal=0.;
-    float w=vShop.y-2.*reveal;
-    vec2 pos=clamp(vec2((vRoom.w+pane.x-reveal)/w,(above-item.z)/h),vec2(.0001),vec2(.9999));
+    // Each window crops the same room. Preserve the physical scale in
+    // both directions and anchor vertical cropping at a pedestrian's eye.
+    vec2 frame=iProjection[slot];
+    if(vShop.y>frame.x+.62)frame*=vShop.y/frame.x;
+    vec2 centre=vec2(.5,(1.70-item.z)/h);
+    vec2 offset=vec2(vRoom.w+pane.x-.5*vShop.y,above-1.70);
+    vec2 pos=clamp(centre+offset/frame,vec2(.0001),vec2(.9999));
     vec2 slope=-vec2(dot(toEye,vec3(vOut.z,0.,-vOut.x)),toEye.y)/vFacing;
-    slope*=iSize[slot].xy/vec2(w,h);
-    float lod=clamp(log2(max(.01,px*min(1350./w,840./h))),0.,4.);
+    slope*=iSize[slot].xy/frame;
+    float lod=clamp(log2(max(.01,px*min(1350./frame.x,840./frame.y))),0.,4.);
     float night=smoothstep(0.,1.45,emissive.r);
     captured=iWindow(slot,pos,slope,night,lod,vFacing*length(vEye),capturedDistance);
     // Let warm lamps stand out at dusk, with a soft shoulder for highlights.

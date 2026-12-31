@@ -12,6 +12,7 @@ export const interiorUniforms = {
   iRoom: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   iBounds: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   iSize: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
+  iProjection: { value: Array.from({ length: 8 }, () => new THREE.Vector2()) },
   iFloor: { value: new Float32Array(8) },
   iNear: { value: new THREE.Vector4() },
   iCount: { value: 0 },
@@ -21,6 +22,7 @@ export const INTERIOR = /* glsl */ `
 uniform highp sampler2DArray iLight, iDepth;
 uniform vec4 iRoom[8], iSize[8], iBounds[8];
 uniform int iCount;
+uniform vec2 iProjection[8];
 uniform float iFloor[8];
 uniform vec4 iNear;
 flat varying float vInterior;

@@ -103,6 +103,7 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
         u.iNear.value.set(id + 1, slot, 0, shop.slug === 'heindl' ? 1 : 0);
         return;
       }
+      u.iProjection.value[slot].fromArray(shop.projection);
       u.iFloor.value[slot] = pavement(shop.x + 0.7 * shop.nx, shop.z + 0.7 * shop.nz);
       u.iBounds.value[slot].fromArray(shop.bounds);
       u.iSize.value[slot].set(shop.w, shop.h, shop.d, (1.68 - shop.sill) / shop.h);
@@ -141,7 +142,7 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
     const distance = list.map((p) => {
       const dx = x - p.x,
         dz = z - p.z;
-      return Math.hypot(dx * p.nx + dz * p.nz, Math.max(0, Math.abs(dx * p.nz - dz * p.nx) - p.w * 0.5));
+      return Math.hypot(dx * p.nx + dz * p.nz, Math.max(0, Math.abs(dx * p.nz - dz * p.nx) - p.projection[0] * 0.5));
     });
     const nearest = distance
       .map((_, i) => i)
