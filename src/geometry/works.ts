@@ -162,9 +162,9 @@ export class Workshop {
   }
 
   /** What a file that came with the site has of a part; the fine shapes have to be built. Null if it cannot be read. */
-  async unwrap(work: Work, blob: Blob, have: ReadonlySet<string>): Promise<{ built: Built; moved: Transferable[] } | null> {
+  async unwrap(work: Work, blob: Blob, common: Blob | null, have: ReadonlySet<string>): Promise<{ built: Built; moved: Transferable[] } | null> {
     try {
-      const crates = await unload(blob);
+      const crates = await unload(blob, common);
       const built = await this.recall(work.id, have, async (key) => crates.get(key) ?? null);
       return built && { built, moved: movable(built) };
     } catch (e) {
