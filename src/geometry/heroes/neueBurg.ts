@@ -1407,9 +1407,9 @@ const SEAMED = new Set<Tint>(['copper', 'patch']);
 export function partMeshes(part: Part, { stone, gold, glass, tile, seam }: ReturnType<typeof partMaterials>, b: number): THREE.Mesh[] {
   const meshes: THREE.Mesh[] = [];
   const { count: total, pos: pPos, tint: pTint, light: pLight, nor: pNor } = part.raw;
-  const kindOf = TINT_LIST.map((t) => (t === 'gold' ? 3 : t === 'glass' ? 4 : TILED.has(t) ? 1 : SEAMED.has(t) ? 2 : 0));
-  const mats = [stone, tile, seam, gold, glass];
-  const counts = [0, 0, 0, 0, 0];
+  const kindOf = TINT_LIST.map((t) => (t === 'letter' ? 5 : t === 'gold' ? 3 : t === 'glass' ? 4 : TILED.has(t) ? 1 : SEAMED.has(t) ? 2 : 0));
+  const mats = [stone, tile, seam, gold, glass, stone];
+  const counts = mats.map(() => 0);
   for (let i = 0; i < total; i++) counts[kindOf[pTint[i]]]++;
   for (let mIdx = 0; mIdx < mats.length; mIdx++) {
     const count = counts[mIdx];
@@ -1461,7 +1461,11 @@ export function partMeshes(part: Part, { stone, gold, glass, tile, seam }: Retur
       geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     }
     const mesh = new THREE.Mesh(geo, mat);
-    mesh.castShadow = mesh.receiveShadow = true;
+    // Painted strokes sit just 2 cm off their backing. They must not be
+    // welded into the masonry or cast a shadow over the inscription.
+    mesh.receiveShadow = true;
+    mesh.castShadow = mIdx !== 5;
+    if (mIdx === 5) mesh.name = 'inscription';
     tagMesh(mesh, () => b);
     meshes.push(mesh);
   }
