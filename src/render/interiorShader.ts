@@ -186,6 +186,9 @@ vec4 iClose(vec2 uv,vec2 slope,vec4 room,float night,float distance,out float hi
   }
   hit=.5*(lo+hi);
   vec4 sum=vec4(0.);
+  float closeUp=1.-smoothstep(.95,1.2,distance);
+  float confidence=-1.;
+  vec3 nearest=vec3(0.);
   for(int j=-1;j<=2;j++){
     int v=k+j;
     if(v<0||v>11)continue;
@@ -208,16 +211,30 @@ vec4 iClose(vec2 uv,vec2 slope,vec4 room,float night,float distance,out float hi
         vec2 area=1.-abs(offset-part);
         coverage+=area.x*area.y/(1.+err*err);
       }
-      visibility=mix(coverage,visibility,smoothstep(.95,1.2,distance));
+      visibility=mix(visibility,coverage,closeUp);
     }
     w*=visibility;
     vec2 st=(tile+vec2(q.x,1.-q.y))*iFilm/iAtlas;
     vec3 light=textureLod(iLight,vec3(st,iNear.y*2.),0.).rgb;
     if(night>.001)light=mix(light,textureLod(iLight,vec3(st,iNear.y*2.+1.),0.).rgb,night);
+    if(closeUp>0.){
+      // At silhouettes the ray can fall between two quantized depths.
+      // Prefer the shortest baseline among equally plausible views.
+      float score=visibility-(.012+.22*closeUp)*abs(float(j)-f);
+      if(score>confidence){confidence=score;nearest=light;}
+      w*=mix(1.,smoothstep(.08,.63,visibility),closeUp);
+    }
     sum+=vec4(light,1.)*w;
   }
   vec3 c=sum.rgb/max(sum.a,1e-6);
-  return vec4(c*c,smoothstep(.003,.045,sum.a));
+  float alpha=smoothstep(.003,.045,sum.a);
+  if(closeUp>0. && confidence>-.5){
+    // A distant capture here would draw a second, displaced outline.
+    float repair=closeUp*(1.-smoothstep(.05,.35,sum.a));
+    c=mix(c,nearest,repair);
+    alpha=mix(alpha,1.,closeUp);
+  }
+  return vec4(c*c,alpha);
 }
 vec3 iWindow(int slot,vec2 pos,vec2 slope,float night,float lod,float distance,out float hit){
   float fade=iNear.x==vInterior?iNear.z*(1.-smoothstep(3.1,3.9,distance)):0.;
