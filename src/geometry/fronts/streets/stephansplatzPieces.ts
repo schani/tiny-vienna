@@ -1,3 +1,4 @@
+import interiors from '../../interiors.json';
 import { sitting } from './stephansplatzFigures';
 import { offset, Part, type Mat, type V3, type Win } from '../../heroes/iconicKit';
 import { bands, scrollwork, swag } from '../../heroes/palaceKit';
@@ -430,7 +431,11 @@ export const ordenHall = (axes: number[], long: number): Draw => (p) => {
   // shopfront of dark green wood in the corner, a curved roof of sheet metal over it
   const [a, b, g] = [21.75, long - 0.35, 'sash#22312f'], w = b - a;
   q.box(g, a, b, 0, 3.15, 0, 0.5);
-  q.shop('cafe', a + 0.2, a + w * 0.31, 0.05, 2.42, 0.505, { frame: g, unit: [a, a + w * 0.48], door: true }); q.shop('cafe', a + w * 0.34, a + w * 0.47, 0.5, 2.42, 0.505, { frame: g, unit: [a, a + w * 0.48] }); q.flat('sash#3d403d', a + w * 0.52, b - 0.25, 0.1, 2.35, 0.505);
+  const model = 1 + interiors.findIndex((r) => r.building === 'r20567' && r.name === 'Haas & Haas');
+  const unit: [number, number] = model ? [a + 0.2, a + w * 0.47] : [a, a + w * 0.48];
+  q.shop('cafe', a + 0.2, a + w * 0.31, 0.05, 2.42, 0.505, { frame: g, unit, model, door: true });
+  q.shop('cafe', a + w * 0.34, a + w * 0.47, 0.5, 2.42, 0.505, { frame: g, unit, model });
+  q.flat('sash#3d403d', a + w * 0.52, b - 0.25, 0.1, 2.35, 0.505);
   q.detail(0.05, () => { for (let y = 0.2; y < 2.3; y += 0.14) q.flat('#1a2220', a + w * 0.52, b - 0.25, y, y + 0.02, 0.508); for (let x = a + w * 0.52; x < b - 0.25; x += 0.14) q.flat('#1a2220', x, x + 0.02, 0.1, 2.35, 0.508); });
   for (const u of [a + 0.12, a + w * 0.32, a + w * 0.49, b - 0.12]) q.box(g, u - 0.09, u + 0.09, 0, 2.5, 0.5, 0.58);
   q.box(g, a, b, 2.42, 3.05, 0.5, 0.6); q.box('metal#c9a24a', a + 0.3, a + w * 0.47, 2.52, 2.93, 0.6, 0.62); q.text('sash#4a2f1e', 'HAAS & HAAS', a + 0.3 + (w * 0.47 - 0.3) / 2, 2.63, 0.17, 0.62, 0.008, 5.6, true); q.text('sash#c8b88c', 'CLUB STEPHANSPLATZ 4', a + w * 0.74, 2.68, 0.11, 0.6, 0.008, 5.6);
