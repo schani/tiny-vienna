@@ -66,7 +66,7 @@ vec4 heaps( vec2 uv ) {
 void main() {
   vec4 far = uWorld * vec4( vAt, 1.0, 1.0 );
   vec3 d = normalize( far.xyz / far.w - uEye );
-  float up = max( d.y, 0.0 );
+  float up = max( d.y, 0.0 ), grain = length( fwidth( d ) );
   // clear air is a deep blue overhead, and whitish only along the roofs
   float blue = ( 1.0 - uNight ) * ( 1.0 - uCover ) * smoothstep( 0.05, 0.3, uTowards.y );
   float near = max( dot( d, uTowards ), 0.0 );
@@ -80,9 +80,18 @@ void main() {
   float day = 1.0 - uNight;
   c += uSunColor * ( 0.05 * pow( near, 8.0 ) + 0.16 * pow( near, 90.0 ) ) * day * ( 1.0 - 0.8 * uCover );
   if ( uNight > 0.66 && up > 0.02 ) {
-    vec3 s = floor( d * 210.0 );
-    float star = hash( s.xy + s.z * 17.0 );
-    c += step( 0.9975, star ) * smoothstep( 0.66, 0.85, uNight ) * smoothstep( 0.05, 0.4, up ) * 0.5 * fract( star * 9173.0 );
+    // points of light a pixel or two wide, few of them bright: one place in every cell of a grid on the faces of a cube
+    vec3 q = abs( d );
+    float face = q.y >= max( q.x, q.z ) ? 0.0 : q.x > q.z ? 1.0 + step( 0.0, d.x ) : 3.0 + step( 0.0, d.z );
+    vec2 on = ( face < 0.5 ? d.xz / q.y : face < 2.5 ? d.zy / q.x : d.xy / q.z ) * 110.0, cell = floor( on ), key = cell + face * 431.0;
+    float star = hash( key + 7.0 );
+    if ( star > 0.9955 ) {
+      vec2 at = 0.2 + 0.6 * vec2( hash( key + 91.0 ), hash( key + 173.0 ) );
+      float much = fract( star * 9173.0 ), wide = grain * mix( 0.8, 1.5, much * much );
+      float off = length( on - cell - at ) / 110.0 / length( vec3( on / 110.0, 1.0 ) );
+      c += mix( vec3( 1.0, 0.86, 0.7 ), vec3( 0.8, 0.9, 1.0 ), fract( star * 5171.0 ) ) * ( 0.1 + 0.9 * pow( much, 5.0 ) ) * ( 1.0 - smoothstep( 0.25 * wide, wide, off ) )
+        * smoothstep( 0.66, 0.85, uNight ) * smoothstep( 0.05, 0.4, up );
+    }
   }
   c += uSunColor * smoothstep( 0.99985, 0.99996, near ) * mix( 9.0, 2.0, uNight ) * ( 1.0 - uCover );
   // fair weather: heaps that have volume, and thin ice above them; the disc of the sun goes behind both
