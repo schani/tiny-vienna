@@ -7,3 +7,5 @@ The plush red seats, white tablecloths, ribbed vaults, dark panelling, black pia
 The unit on r1541740 edge 2 in the Clusiushaus group (clusius.ts) spans 8.679771 m. The three windows run 0.240–2.809, 2.977–4.523 and 5.871–8.440 m from the left with a 0.55 m sill. The door occupies 4.603–5.703 m down to 0.04 m. The head is 2.8875 m.
 
 The framed street scenes are original pen-and-ink style illustrations inspired by the wall pictures in the café's wide view. The camera angle does not resolve their actual subjects.
+
+The [wide view](https://wollzeile.diglas.at/images/interior-wide.webp) also shows a newspaper, coffee and polished veined stone at the front. The paper here is an invented issue with a hand-set masthead and schematic columns. I brought the central chandelier and the spring of the vaults down to read through the city opening. The pendant cut and number of drops, case angle and arrangement on the near table are estimates.
