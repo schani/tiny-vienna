@@ -1356,7 +1356,10 @@ if ( follow && !isOrthographic && vInterior > 0. && length(vEye) < 22. ) {
     float lod=clamp(log2(max(.01,px*min(1350./w,840./h))),0.,4.);
     float night=smoothstep(0.,1.45,emissive.r);
     captured=iWindow(slot,pos,slope,night,lod,vFacing*length(vEye),capturedDistance);
-    captured*=mix(.34,.52,night);
+    // Let warm lamps stand out at dusk, with a soft shoulder for highlights.
+    captured*=mix(.34,1.08,night);
+    vec3 bright=max(vec3(0.),captured-.76);
+    captured+=bright/(1.+bright*4.)-bright;
     capturedDistance/=vFacing;
     share=item.y*(1.-smoothstep(14.,22.,length(vEye)));
     break;
@@ -1427,7 +1430,9 @@ if ( making ) { gl_FragColor = vec4( room, follow ? sMark( mine, sWhere ) : 0.0 
 #ifdef G_PANES
 if ( vInterior>0. && iCount>0 && !isOrthographic ) {
   gPaneTo = normalize(mat3(viewMatrix)*vOut);
-  gPaneShine = mix(.085,.038,smoothstep(.0,1.45,emissive.r));
+  float brightGlass=smoothstep(.015,.28,dot(room,vec3(.213,.715,.072)));
+  gPaneShine=mix(.077,.037,smoothstep(.0,1.45,emissive.r))*(1.-.62*brightGlass);
+  gPaneBlur=.026;
   gPane = open;
 }
 #endif

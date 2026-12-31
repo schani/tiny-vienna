@@ -1063,7 +1063,7 @@ export function buildShopfronts(
       }
     }
 
-    if (st.lit && st.display !== 'vacant') glowPool(F, a, b, 2.4);
+    if ((st.lit || model) && st.display !== 'vacant') glowPool(F, a, b, model ? 3.1 : 2.4);
   }
 
   function slabs(F: Frame, s0: number, s1: number, y0: number, y1: number, o: number, c: THREE.Color) {

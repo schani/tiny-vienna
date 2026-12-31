@@ -129,7 +129,7 @@ vec3 gSunPart = vec3( 0.0 );
 float gBehind = 0.0;
 #ifdef G_PANES
 /** how much of what is drawn here is a window pane or as smooth as one, what that throws back of light from straight ahead, and which way it leans */
-float gPane = 0.0, gPaneShine = 0.17;
+float gPane = 0.0, gPaneShine = 0.17, gPaneBlur = 0.0;
 vec3 gPaneTo = vec3( 0.0, 0.0, 1.0 );
 #endif
 
@@ -199,12 +199,17 @@ vec3 gSkyImage( vec3 r, float rough ) {
 vec3 gAcross( vec3 w, vec3 r, vec3 n, float steps ) {
   float flatway = max( length( r.xz ), 0.05 ), far = 2.2 / flatway, before = 0.8 / flatway, hit = 0.0;
   float grow = pow( 40.0, 1.0 / steps );
+  float skyline = 1.;
   for ( float i = 0.0; i < steps; i ++ ) {
     vec3 p = w + r * far;
     vec2 at = ( p.xz - gBox.xy ) / gBox.zw;
     if ( at != clamp( at, 0.0, 1.0 ) ) break;
     vec2 high = textureLod( gGround, at, 0.0 ).rg;
-    if ( max( high.x, high.y ) > p.y ) { hit = far; break; }
+    // Keep the angular margin to the roof so the reflected skyline can
+    // soften without a second march or another texture.
+    float clearance = p.y - max( high.x, high.y );
+    skyline = min( skyline, clearance / far );
+    if ( clearance < 0. ) { hit = far; break; }
     before = far;
     far *= grow;
   }
@@ -215,6 +220,7 @@ vec3 gAcross( vec3 w, vec3 r, vec3 n, float steps ) {
     sky = mix( sky, 0.8 * gHorizon + 0.16 * gSunLight, 0.8 * smoothstep( 0.52, 0.68, heap ) );
   }
   if ( hit == 0.0 ) return sky;
+  float rim = gPaneBlur > 0. ? smoothstep( -gPaneBlur, 0., skyline ) : 0.;
   for ( int i = 0; i < 5; i ++ ) {
     float half1 = 0.5 * ( before + hit );
     vec3 p = w + r * half1;
@@ -238,7 +244,7 @@ vec3 gAcross( vec3 w, vec3 r, vec3 n, float steps ) {
     seen *= 1.0 - 0.62 * hole.x * hole.y;
     seen *= 1.0 + 0.22 * smoothstep( 0.05, 0.0, abs( fract( q.y ) - 0.04 ) ) - 0.2 * smoothstep( 0.07, 0.0, abs( fract( q.y ) - 0.95 ) );
   }
-  return mix( seen, sky, 0.12 * smoothstep( 40.0, 160.0, hit ) );
+  return mix( seen, sky, max( rim, 0.12 * smoothstep( 40.0, 160.0, hit ) ) );
 }
 #endif
 `;

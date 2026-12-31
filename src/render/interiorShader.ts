@@ -170,7 +170,7 @@ float iCloseGap(int k,vec2 point,float z,vec4 room,float f){
   float b=iCloseDepth(k+1,point,z,room,q);
   return max(a*smoothstep(0.,.05,1.-f),b*smoothstep(0.,.05,f))-z;
 }
-vec4 iClose(vec2 uv,vec2 slope,vec4 room,float night,out float hit){
+vec4 iClose(vec2 uv,vec2 slope,vec4 room,float night,float distance,out float hit){
   vec2 origin=uv*room.xy+vec2(0.,room.w);
   float cam=clamp((origin.x-.62*slope.x)*11./room.x,0.,10.99999);
   int k=int(cam);
@@ -194,8 +194,23 @@ vec4 iClose(vec2 uv,vec2 slope,vec4 room,float night,out float hit){
     if(d<0.)continue;
     float e=(d-hit)/(.017+.006*hit);
     float w=max(0.,1.-abs(float(j)-f))+.035;
-    w/=1.+e*e;
     vec2 tile=vec2(v%4,v/4);
+    float visibility=1./(1.+e*e);
+    if(distance<1.2 && j>=0 && j<=1){
+      // Bilinear colour already integrates four texels. Integrate the
+      // visibility of the same footprint, never interpolate the two depths.
+      vec2 grid=q*iFilm-.5,part=fract(grid);
+      float coverage=0.;
+      for(int b=0;b<4;b++){
+        vec2 offset=vec2(b&1,b>>1);
+        vec2 pixel=tile*iFilm+clamp(floor(grid)+offset,vec2(0.),iFilm-1.);
+        float err=(iRead(ivec2(pixel),int(iNear.y),room.z)-hit)/(.017+.006*hit);
+        vec2 area=1.-abs(offset-part);
+        coverage+=area.x*area.y/(1.+err*err);
+      }
+      visibility=mix(coverage,visibility,smoothstep(.95,1.2,distance));
+    }
+    w*=visibility;
     vec2 st=(tile+vec2(q.x,1.-q.y))*iFilm/iAtlas;
     vec3 light=textureLod(iLight,vec3(st,iNear.y*2.),0.).rgb;
     if(night>.001)light=mix(light,textureLod(iLight,vec3(st,iNear.y*2.+1.),0.).rgb,night);
@@ -209,7 +224,7 @@ vec3 iWindow(int slot,vec2 pos,vec2 slope,float night,float lod,float distance,o
   vec3 colour=vec3(0.);
   float z=0.;
   if(fade>0.){
-    vec4 local=iClose(pos,slope,vec4(iSize[slot].xyz,iRoom[slot].z),night,z);
+    vec4 local=iClose(pos,slope,vec4(iSize[slot].xyz,iRoom[slot].z),night,distance,z);
     // Beyond a metre, prefer the central capture for distant surfaces and
     // for rays departing vertically from the close cameras' common eye.
     float dy=abs(pos.y*iSize[slot].y+iRoom[slot].z-.62*slope.y-1.70);
