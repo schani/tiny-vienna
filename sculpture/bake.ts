@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { MeshoptEncoder } from 'meshoptimizer/encoder';
 import { Sculpt, type MeshData } from './lib/sculpt.ts';
+import { appendScan } from './scans/read.ts';
 import type { Work } from './lib/work.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -43,7 +44,13 @@ async function loadWorks(): Promise<Array<{ work: Work; key: string; file: strin
     const helpers = helpersOf(file);
     const key = helpers.length ? helpers.reduce((h, f) => h.update(readFileSync(f)), createHash('sha1').update(own)).digest('hex').slice(0, 12) : own;
     const mod = (await import(file)) as { default: Work[] };
-    for (const work of mod.default) out.push({ work, key, file });
+    for (const work of mod.default) {
+      const scan = join(here, 'scans', work.id + '.gz');
+      const hash = existsSync(scan)
+        ? createHash('sha1').update(key).update(readFileSync(join(here, 'scans/read.ts'))).update(readFileSync(scan)).digest('hex').slice(0, 12)
+        : key;
+      out.push({ work, key: hash, file });
+    }
   }
   return out;
 }
@@ -219,7 +226,10 @@ if (!isMainThread) {
       const t = performance.now();
       const s = new Sculpt();
       work.build(s);
-      const { bin, lods } = encode(LODS.map((l) => s.bake(l)));
+      const steps = LODS.map((l) => s.bake(l));
+      const scan = join(here, 'scans', id + '.gz');
+      if (existsSync(scan)) appendScan(scan, steps);
+      const { bin, lods } = encode(steps);
       writeFileSync(join(cacheDir, `${id}.bin`), bin);
       writeFileSync(join(cacheDir, `${id}.json`), JSON.stringify({ key, lods }));
       parentPort!.postMessage({ id, ok: true, tris: lods[0].i / 3, size: lods[0].hi.map((h, i) => +(h - lods[0].lo[i]).toFixed(1)), ms: Math.round(performance.now() - t) });

@@ -293,12 +293,13 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   float light = dot( c, vec3( 0.3, 0.55, 0.15 ) );
   float open = 0.35 + 0.65 * smoothstep( 0.1, 0.7, seen );
   // bronze: rain turns it pale green, shelter leaves it black-brown
-  float washed = ( 0.36 + 0.42 * n.y ) * open + 1.5 * run + 0.9 * ( blot.r - 0.5 ) + 0.35 * ( grit.r - 0.5 );
+  // Exposure sets the large forms. Keep streaks weaker than the change from a ledge to its underside.
+  float washed = ( 0.43 + 0.36 * n.y ) * open + 0.43 * run + 0.10 * ( blot.r - 0.5 ) + 0.12 * ( grit.r - 0.5 );
   vec3 black = mix( c * vec3( 0.34, 0.31, 0.27 ), vec3( 0.021, 0.02, 0.016 ), 0.35 );
   vec3 pale = mix( c * 1.35, vec3( 0.27, 0.47, 0.4 ), 0.3 + 0.4 * smoothstep( 0.05, 0.3, light ) );
   vec3 bronze = mix( black, c, smoothstep( 0.02, 0.42, washed ) );
-  bronze = mix( bronze, pale, 0.9 * smoothstep( 0.42, 0.86, washed ) );
-  bronze = mix( bronze, bronze * vec3( 1.25, 0.93, 0.66 ), 0.7 * smoothstep( 0.54, 0.7, blot.g * 0.4 + blot.r * 0.6 ) * smoothstep( 0.6, 0.2, washed ) );
+  bronze = mix( bronze, pale, 0.7 * smoothstep( 0.35, 0.92, washed ) );
+  bronze = mix( bronze, bronze * vec3( 1.25, 0.93, 0.66 ), 0.5 * ( 1.0 - smoothstep( 0.1, 0.45, washed ) ) );
   bronze *= 0.86 + 0.5 * ( grit.g - 0.36 );
   // stone: crusts of soot where no rain gets, runs from the ledges, grey-green growth low down
   float crust = smoothstep( 0.6, - 0.25, ( 0.5 + 0.42 * n.y ) * open + 1.1 * run + 0.6 * ( blot.r - 0.5 ) );
