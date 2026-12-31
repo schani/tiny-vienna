@@ -67,7 +67,12 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Wien 01 Reischachstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Reischachstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Rosenbursenstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Rosenbursenstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Wiesingerstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Wiesingerstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Wolfengasse 04 a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Wolfengasse_04_a.jpg) | Peter Gugerell | CC0 |
+| [Wien 01 Wolfengasse 04 b.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Wolfengasse_04_b.jpg) | Peter Gugerell | CC0 |
+| [Wien 01 Wolfengasse 04 c.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Wolfengasse_04_c.jpg) | Peter Gugerell | CC0 |
+| [Wien 01 Wolfengasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Wolfengasse_a.jpg) | Gugerell | CC0 |
 | [Wien, die Postgasse.jpg](https://commons.wikimedia.org/wiki/File:Wien,_die_Postgasse.jpg) | Dguendel | CC BY 4.0 |
+| [Wien-Innenstadt, Haus Wolfengasse 4.JPG](https://commons.wikimedia.org/wiki/File:Wien-Innenstadt,_Haus_Wolfengasse_4.JPG) | Dguendel | CC BY 4.0 |
 | [Wiesingerstraße 9, Vienna.jpg](https://commons.wikimedia.org/wiki/File:Wiesingerstra%C3%9Fe_9,_Vienna.jpg) | Thomas Ledl | CC BY-SA 4.0 |
 | [KartaView 153853027](https://kartaview.org/details/959763/149) | contributor of sequence 959763 | CC BY-SA 4.0 |
 | [KartaView 153853029](https://kartaview.org/details/959763/150) | contributor of sequence 959763 | CC BY-SA 4.0 |
