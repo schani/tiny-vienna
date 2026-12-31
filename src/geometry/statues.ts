@@ -263,7 +263,7 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
       slot.g.visible = !hidden(slot.r) && !(dom && id.startsWith('dom-heilige-'));
       // as seen on the screen: what is high up may stand far behind
       const inReach = close && from.copy(slot.g.position).sub(target).projectOnPlane(back).length() < reach;
-      if (inReach && !slot.near && !slot.loading) loadNear(slot);
+      if (slot.g.visible && inReach && !slot.near && !slot.loading) loadNear(slot);
       const showNear = inReach && !!slot.near;
       if (slot.near) slot.near.visible = showNear;
       if (slot.far) slot.far.visible = !showNear;
