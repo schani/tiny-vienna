@@ -31,7 +31,8 @@ export interface Section {
   spots?: Array<[x: number, z: number, r: number, top: number]>;
 }
 /** whether an area shows something of a part */
-export const shows = (area: Area, { spots, x, z, reach }: Section): boolean => (spots ? spots.some((s) => area(...s)) : area(x, z, reach));
+type Place = Pick<Section, 'x' | 'z' | 'reach' | 'spots'>;
+export const shows = (area: Area, { spots, x, z, reach }: Place): boolean => (spots ? spots.some((s) => area(...s)) : area(x, z, reach));
 
 /** where a part stands; of a large one only a corner may be close */
 export const placesOf = (s: Section): Spot[] => s.spots ?? [[s.x, s.z, s.reach, 0]];
@@ -304,7 +305,11 @@ export class Sections {
   }
 
   /** where the large pictures hang; the first has brought it */
-  private readonly walls = new Map<Picture, Section[]>();
+  private readonly walls = new Map<Picture, Place[]>();
+  /** The picture is on walls that belong to no part, see render/beyond.ts. */
+  hangsAlso(t: THREE.Texture, places: Place[]): void {
+    for (const [p, list] of this.walls) if (p.textures.includes(t)) this.walls.set(p, [...list, ...places]);
+  }
   /** whether a view shows more of a picture than its small copy has */
   private tells(v: View, p: Picture): boolean {
     return v.near && v.dot(0) < p.below && this.walls.get(p)!.some((s) => shows(v.area, s) && v.dot(Math.max(0, Math.hypot(s.x - v.x, s.z - v.z) - s.reach)) < p.below);

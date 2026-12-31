@@ -554,6 +554,68 @@ export const plinthSheet = (style: PlinthStyle): Sheet => {
   });
 };
 
+/** Ground floors beyond the edge of the map, where no shops are built: one axis of a shop, a shop with its door, a window in rusticated render and a house door, storey by storey */
+export const streetSheet = (): Sheet => {
+  const wall = (k: Cell, o: Opening, courses: boolean) => {
+    if (courses) bands(k, 0.62, 4.1, 0.5, 0.05);
+    k.mould(-k.w / 2, 0, k.w / 2, 0.62, [[0, 0.05, 0.6], [0.9, 0.05, 0.68], [1, 0.01, 0.74]], 0);
+    course(k, 4.6, 0.3, 0.13);
+    if (!courses) for (const s of [-1, 1]) k.post(s * 1.42 - 0.09, 0.62, s * 1.42 + 0.09, 4.05, [[0, 0.01, 0.9], [0.2, 0.05, 1], [0.8, 0.05, 1], [1, 0.01, 0.9]]);
+  };
+  const board = (k: Cell, o: Opening) => {
+    k.mould(-o.half - 0.1, o.y1 + 0.08, o.half + 0.1, o.y1 + 0.62, [[0, 0.05, 0.86], [0.1, 0.07, 1], [0.86, 0.07, 1], [0.9, 0.11, 1], [1, 0.11, 1]], 0.6);
+    k.below(-o.half - 0.1, o.half + 0.1, o.y1 + 0.08, 0.2, 0.2);
+  };
+  const pane = (k: Cell, x0: number, y0: number, x1: number, y1: number) => {
+    k.rect(x0 - 0.02, y0 - 0.02, x1 + 0.02, y1 + 0.02, { out: -0.09, shade: 0.7 });
+    k.rect(x0, y0, x1, y1, { out: -0.11, shade: 0.5, blue: 1 });
+  };
+  const leaf = (k: Cell, x0: number, x1: number, low: number, high: number) => {
+    k.rect(x0, low, x1, high, { out: -0.05, shade: 1 });
+    for (const [a, b] of [[0.12, 0.72], [0.86, 1.2], [1.34, high - low - 0.14]]) {
+      k.rect(x0 + 0.11, low + a, x1 - 0.11, low + b, { out: -0.075, shade: 0.66 });
+      k.rect(x0 + 0.15, low + a + 0.05, x1 - 0.15, low + b - 0.03, { out: -0.055, shade: 0.94 });
+    }
+  };
+  const shop: Opening = { half: 1.2, y0: 0.34, y1: 3.42 }, entry: Opening = { half: 1.2, y0: 0.04, y1: 3.42 }, window: Opening = { half: 0.62, y0: 1.3, y1: 3.42 }, door: Opening = { half: 0.98, y0: 0.02, y1: 3.62 };
+  return sheet({
+    axis: 3, storey: 4.6, across: 1, size: [256, 1024], perUnit: 4, recess: 0.24, frame: '#4b443b',
+    rows: [
+      { window: shop, draw: (k, o) => {
+        wall(k, o, false);
+        k.rect(-o.half, o.y0, o.half, o.y1, { out: -0.06, shade: 0.94 });
+        pane(k, -o.half + 0.07, o.y0 + 0.3, o.half - 0.07, 2.66);
+        for (const s of [-1, 1]) pane(k, s < 0 ? -o.half + 0.07 : 0.035, 2.76, s < 0 ? -0.035 : o.half - 0.07, o.y1 - 0.07);
+        board(k, o);
+      } },
+      { window: entry, draw: (k, o) => {
+        wall(k, o, false);
+        k.rect(-o.half, o.y0, o.half, o.y1, { out: -0.06, shade: 0.94 });
+        pane(k, -o.half + 0.07, 0.62, -0.02, 2.66);
+        pane(k, 0.16, 0.36, o.half - 0.16, 2.5);
+        for (const s of [-1, 1]) pane(k, s < 0 ? -o.half + 0.07 : 0.1, 2.76, s < 0 ? -0.02 : o.half - 0.07, o.y1 - 0.07);
+        board(k, o);
+      } },
+      { window, draw: (k, o) => {
+        wall(k, o, true);
+        surround(k, o, 0.16, 0.05);
+        sash(k, o, { transom: 0.68 });
+        sill(k, o, 0.18);
+        k.shape([[-0.12, o.y1 - 0.02], [-0.19, o.y1 + 0.46], [0.19, o.y1 + 0.46], [0.12, o.y1 - 0.02]], { out: 0.1, shade: 1, blue: 1 });
+      } },
+      { window: door, draw: (k, o) => {
+        wall(k, o, true);
+        for (const s of [-1, 1]) k.post(s * 1.17 - 0.15, 0, s * 1.17 + 0.15, 3.78, [[0, 0.02, 0.88], [0.15, 0.1, 1], [0.85, 0.1, 1], [1, 0.02, 0.88]]);
+        leaf(k, -o.half + 0.05, -0.02, o.y0, 2.68);
+        leaf(k, 0.02, o.half - 0.05, o.y0, 2.68);
+        k.mould(-o.half, 2.68, o.half, 2.86, [[0, -0.05, 0.85], [0.4, 0.01, 1], [1, 0.01, 1]], 0);
+        for (const s of [-1, 0, 1]) pane(k, s * 0.62 - 0.27, 2.94, s * 0.62 + 0.27, o.y1 - 0.08);
+        hood(k, o, 3.74, 0.42, 0.24);
+      } },
+    ],
+  });
+};
+
 /** What stands behind the glass: sixteen rooms with curtains, blinds or nothing at the window */
 export function roomsTexture(): THREE.CanvasTexture {
   const [W, H] = [128, 256];
