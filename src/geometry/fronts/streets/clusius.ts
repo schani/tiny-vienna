@@ -58,15 +58,11 @@ const face = (q: Part, long: number, pairs: number[], ones: number[], seed: numb
 };
 /** ground floor of the café from `a` to `b`: rose plaster, white windows of three panes between cream strips, dark stone foot */
 const cafe = (q: Part, a: number, b: number, wins: Pt[], door?: number): void => {
-  const shop = door === undefined ? [] : interiors.filter((r) => r.slug === 'diglas' || r.slug.startsWith('diglas-'));
+  const model = door === undefined ? 0 : 1 + interiors.findIndex((r) => r.slug === 'diglas');
   const LO = 0.4, HI = 3.38; q.wall(ROSE, a, b, -0.75, 3.5, [...wins.map(([x, w]) => ({ x, w, lo: LO, hi: HI })), ...(door === undefined ? [] : [{ x: door, w: 1.9, lo: -0.75, hi: HI }])], 0, 0.24); q.wall(ROSE, a, b, 3.5, BAND, [], 0, 0.1);
   let from = a; for (const [x, w] of [...wins, ...(door === undefined ? [] : [[door, 1.9] as Pt])].sort((u, v) => u[0] - v[0])) { const open = x === door; q.box(STONE, from, x - w / 2, -0.75, 0.3, 0, 0.05, true); if (!open) q.box(STONE, x - w / 2, x + w / 2, -0.75, 0.3, 0, 0.05, true); from = x + w / 2;
     for (const s of [-1, 1]) { const [u0, u1] = [x + s * (w / 2), x + s * (w / 2 + 0.17)].sort((c, d) => c - d); q.box(CREAM, u0, u1, 0.3, 3.36, 0, 0.055, true); q.box(CREAM, u0 - 0.03, u1 + 0.03, 3.24, 3.42, 0, 0.09, true); }
-    if (open) continue;
-    const view = shop.find((r) => !r.bay.length || (r.bay[0] <= x && x <= r.bay[1]));
-    const model = view ? interiors.indexOf(view) + 1 : 0;
-    const unit: Pt = view?.bay.length ? [view.bay[0], view.bay[1]] : [a, b];
-    q.shop('cafe', x - w / 2 + 0.08, x + w / 2 - 0.08, LO + 0.08, HI - 0.08, -0.16, { frame: WHITE, unit, seed: 0.31, model }); const F: Mat = WHITE; for (const s of [-1, 1]) q.box(F, s < 0 ? x - w / 2 : x + w / 2 - 0.09, s < 0 ? x - w / 2 + 0.09 : x + w / 2, LO, HI, -0.2, -0.06, true); for (const [y, h] of [[LO, 0.1], [1.34, 0.08], [2.3, 0.1], [HI - 0.1, 0.1]]) q.box(F, x - w / 2, x + w / 2, y, y + h, -0.2, -0.06, true); q.box(CREAM, x - w / 2 - 0.05, x + w / 2 + 0.05, 0.3, LO, -0.2, 0.1, true); if (!model) q.detail(0.05, () => { const g: Mat = 'glow#e0a878'; q.limb(g, [x, 0.98, -0.12], [x, 1.2, -0.12], 0.17, 0.06, 9); }); }
+    if (open) continue; q.shop('cafe', x - w / 2 + 0.08, x + w / 2 - 0.08, LO + 0.08, HI - 0.08, -0.16, { frame: WHITE, unit: [a, b], seed: 0.31, model }); const F: Mat = WHITE; for (const s of [-1, 1]) q.box(F, s < 0 ? x - w / 2 : x + w / 2 - 0.09, s < 0 ? x - w / 2 + 0.09 : x + w / 2, LO, HI, -0.2, -0.06, true); for (const [y, h] of [[LO, 0.1], [1.34, 0.08], [2.3, 0.1], [HI - 0.1, 0.1]]) q.box(F, x - w / 2, x + w / 2, y, y + h, -0.2, -0.06, true); q.box(CREAM, x - w / 2 - 0.05, x + w / 2 + 0.05, 0.3, LO, -0.2, 0.1, true); q.detail(0.05, () => { const g: Mat = 'glow#e0a878'; q.limb(g, [x, 0.98, -0.12], [x, 1.2, -0.12], 0.17, 0.06, 9); }); }
   q.box(STONE, from, b, -0.75, 0.3, 0, 0.05, true);
 };
 /** black ground floor of the shop beside it, with a white band over it */
