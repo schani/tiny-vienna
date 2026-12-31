@@ -42,7 +42,7 @@ const bring = async (file: string): Promise<Blob | null> => {
     await dropCachedFile(url);
   }
   try {
-    const res = await fetch(url, { priority: 'high' });
+    const res = await fetch(url, { priority: 'high', cache: 'no-cache' });
     if (!res.ok || res.status !== 200) return null;
     const blob = await res.blob();
     if (!blob.size) return null;

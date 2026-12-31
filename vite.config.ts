@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync } from 'node:fs';
 import { readFile, unlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
@@ -64,7 +64,7 @@ function frontsIndex(): Plugin {
   };
 }
 
-/** Changes with everything the city is built from: what browsers keep of it is then built anew, see src/geometry/store.ts. */
+/** Changes with everything the city is built from: what browsers keep of its built shapes is then built anew, see src/geometry/store.ts. */
 function build(): string {
   const hash = createHash('sha1');
   const add = (path: string) => {
@@ -74,10 +74,30 @@ function build(): string {
   add('src');
   add('public/fonts');
   if (existsSync('package-lock.json')) add('package-lock.json');
-  // the large pictures and scans are not built into shapes; hash cached startup data and tree assets so __BUILD__ invalidates them on deploy
+  // the large pictures and scans are not built into shapes
   for (const f of readdirSync('public/data').sort()) if (/\.(json|bin)$/.test(f) && statSync(join('public/data', f)).size < 18e6) add(join('public/data', f));
-  if (existsSync('public/data/dogs.jpg')) add('public/data/dogs.jpg');
-  if (existsSync('public/data/trees')) add('public/data/trees');
+  return hash.digest('hex').slice(0, 12);
+}
+
+/** Covers __BUILD__ plus every file under public/data/ (including statues, scans, dom, prunksaal, sky, people, trees, large bins) so fileCache.ts never serves a stale file after any deploy. */
+function filesHash(buildId: string): string {
+  const hash = createHash('sha1').update(buildId);
+  const chunk = Buffer.allocUnsafe(1 << 20);
+  const walk = (p: string) => {
+    if (statSync(p).isDirectory()) {
+      for (const f of readdirSync(p).sort()) walk(join(p, f));
+      return;
+    }
+    hash.update(p);
+    const fd = openSync(p, 'r');
+    try {
+      let n = 0;
+      while ((n = readSync(fd, chunk, 0, chunk.length, null)) > 0) hash.update(chunk.subarray(0, n));
+    } finally {
+      closeSync(fd);
+    }
+  };
+  if (existsSync('public/data')) walk('public/data');
   return hash.digest('hex').slice(0, 12);
 }
 
@@ -131,12 +151,14 @@ function packData(): Plugin {
 
 export default defineConfig(({ command }) => {
   const fronts = frontsIndex();
+  const buildId = command === 'build' ? build() : '';
+  const filesId = command === 'build' ? filesHash(buildId) : '';
   return {
     base: './',
     build: { rollupOptions: { input: { city: 'index.html', demel: 'demo/demel/index.html' } } },
     plugins: [fronts, packStatues(), packData()],
     // none while developing: a worker would bring back the shapes of yesterday's code
-    define: { __BUILD__: JSON.stringify(command === 'build' ? build() : '') },
+    define: { __BUILD__: JSON.stringify(buildId), __FILES__: JSON.stringify(filesId) },
     // workers load the landmarks and street fronts one by one
     worker: { format: 'es', plugins: () => [fronts] },
     server: {

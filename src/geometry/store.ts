@@ -15,8 +15,8 @@ let drawer: Promise<Cache | null> | undefined;
 const open = () =>
   (drawer ??= (async () => {
     // while the site is being worked on every build is a new one
-    if (typeof caches === 'undefined' || !__BUILD__) return null;
     try {
+      if (typeof caches === 'undefined' || !__BUILD__) return null;
       return await caches.open(NAME + __BUILD__);
     } catch {
       return null;
@@ -26,8 +26,8 @@ const address = (key: string) => `https://tiny-wien.invalid/${encodeURIComponent
 
 /** Throws away what older versions have left. Call once. */
 export async function tidy(): Promise<void> {
-  if (typeof caches === 'undefined') return;
   try {
+    if (typeof caches === 'undefined') return;
     for (const k of await caches.keys()) if (k.startsWith(NAME) && k !== NAME + __BUILD__ && k !== fileCacheName()) await caches.delete(k);
   } catch { /* no storage, nothing to tidy */ }
 }
