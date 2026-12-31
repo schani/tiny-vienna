@@ -265,22 +265,30 @@ export function room(): Interior {
   for (let j = -1; j <= 1; j++) box(brass, -2.214 + j * 0.553, 3.203, -8.382, 0.021, 1.204, 0.018);
   for (let k = -3; k <= 3; k++) box(brass, 0.381 * k, 2.011, -8.406, 0.016, 3.29, 0.019);
   box(0x4c352d, 0, 3.793, -4.25, 4.627, 0.092, 8.49);
-  for (const z of [-1.39, -4.047, -6.72]) {
+  // Keep the nearest chandelier readable through the ice cream window.
+  for (const z of [-2.45, -4.55, -6.72]) {
+    const front = z > -3;
+    const arms = front ? 6 : 12;
     const x = -0.31;
     round(cream, x, 3.733, z, 0.533, 0.028);
     ring(brass, x, 3.716, z, 0.529, 0.013);
-    rod(black, [x, 2.513, z], [x, 3.724, z], 0.019);
-    for (let j = 0; j < 12; j++) {
-      const a = (j * Math.PI) / 6,
-        h = 2.652 + (j % 2) * 0.245,
-        r = j % 2 ? 0.351 : 0.508;
+    rod(black, [x, 2.513, z], [x, 3.724, z], front ? 0.035 : 0.019);
+    for (let j = 0; j < arms; j++) {
+      const a = (2 * j * Math.PI) / arms,
+        h = front ? 2.755 : 2.652 + (j % 2) * 0.245,
+        r = front ? 0.481 : j % 2 ? 0.351 : 0.508;
       const X = x + r * Math.sin(a),
         Z = z + r * Math.cos(a);
-      curve(black, 0.018, [x, h, z], [(x + X) / 2, h - 0.184, (z + Z) / 2], [X, h - 0.141, Z], [X, h, Z]);
+      curve(black, front ? 0.041 : 0.018, [x, h, z], [(x + X) / 2, h - 0.184, (z + Z) / 2], [X, h - 0.141, Z], [X, h, Z]);
       round(black, X, h, Z, 0.065, 0.042, 0.071);
       oval(bulb, X, h + 0.094, Z, 0.036, 0.078, 0.036);
+      if (front) continue;
       oval(glass, X, h - 0.245, Z, 0.028, 0.081, 0.028);
       rod(brass, [X, h - 0.144, Z], [X, h - 0.216, Z], 0.004);
+    }
+    if (front) {
+      oval(black, x, 2.627, z, 0.245, 0.202, 0.245);
+      ring(brass, x, 2.627, z, 0.244, 0.018);
     }
     turned(black, x, 2.382, z, [
       [0, 0],
