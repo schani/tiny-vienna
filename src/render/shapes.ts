@@ -1,3 +1,4 @@
+import { rememberPanes } from '../geometry/shopFolk';
 import * as THREE from 'three';
 import { bufferOf, handOver, release, strideOf } from './compact';
 import { free } from './free';
@@ -134,6 +135,7 @@ export function poolStatic(meshes: THREE.Mesh[]): void {
       free(old);
     }
 
+    rememberPanes(g);
     const canPool =
       seenGeo.get(g) === 1 &&
       !g.groups.length &&
@@ -239,6 +241,7 @@ export function shapesOf({ arrays, index, chunks, shared, runs }: Welded, { layo
     for (const { name, value } of constants) g.setAttribute(name, constant(...value));
     g.setIndex(numbers);
     g.setDrawRange(first + from, count);
+    rememberPanes(g);
     if (runs) g.userData.runs = { all: runs, first: measured, many: runsIn(count), from: first + from, count } satisfies Runs;
     measured += runsIn(count);
     g.boundingBox = new THREE.Box3(new THREE.Vector3(...box.slice(0, 3)), new THREE.Vector3(...box.slice(3)));

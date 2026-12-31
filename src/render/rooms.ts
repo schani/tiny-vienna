@@ -1,3 +1,4 @@
+import { drawShopFolk, shopFolk } from '../geometry/shopFolk';
 import { interiorRevision } from './interiorShader';
 import * as THREE from 'three';
 import type { Pass } from './cumulus';
@@ -108,6 +109,8 @@ void main() {
 }`;
 
 export class RoomView {
+  /** Visible skin, clothes and hair, with the same alternating projection as fresh. */
+  private figures: THREE.WebGLRenderTarget | null = null;
   /** every second row, new */
   private fresh: THREE.WebGLRenderTarget | null = null;
   /** the picture and the one before */
@@ -140,7 +143,7 @@ export class RoomView {
   }
 
   /** `paint` draws the panes that may be in view. Afterwards, until `done`, they show the picture. */
-  make(frame: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera, state: string, paint: (to: THREE.WebGLRenderTarget) => void): void {
+  make(frame: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera, state: string, panes: THREE.Mesh[], paint: (to: THREE.WebGLRenderTarget) => void): void {
     const { renderer } = this, u = this.joint.uniforms;
     const [w, h, rows] = [Math.ceil(frame.width / 2), frame.height, Math.ceil(frame.height / 2)];
     if (this.fresh?.width !== w || this.fresh.height !== rows || this.pictures[0].height !== h) {
@@ -179,6 +182,12 @@ export class RoomView {
       this.fresh.scissorTest = true;
       this.fresh.scissor.set(0, y0, w, y1 - y0);
     } else this.fresh.scissorTest = false;
+    // The six successive bands share a camera, light state and parity. Reuse the same visibility
+    // buffer for all six instead of transforming every triangle again for each narrow strip.
+    if (shopFolk.uShopFolkHere.value && (!patch || band % BANDS === 0)) {
+      this.figures ??= new THREE.WebGLRenderTarget(w, rows, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+      drawShopFolk(renderer, camera, panes, this.figures);
+    }
     renderer.setRenderTarget(this.fresh);
     renderer.clear();
     paint(this.fresh);
@@ -237,6 +246,9 @@ export class RoomView {
   /** not needed on the map */
   drop(): void {
     this.done();
+    this.figures?.dispose();
+    this.figures = null;
+    shopFolk.uShopFolk.value = null;
     this.fresh?.dispose();
     for (const t of this.pictures) t.dispose();
     this.fresh = null;
