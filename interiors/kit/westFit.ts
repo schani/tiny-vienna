@@ -62,3 +62,23 @@ export function ceiling(s: Studio, tracks: number[], lm: number, color = 0x28232
     round(0xd6cdb7, x - t * 0.66, h - 0.063, z, 0.064, 0.024, 0.073);
   }
 }
+
+// Keep repeatable material samples at physical scale even on long runs of joinery.
+export function grain(s: Studio, name: string, sample: number) {
+  for (const { geometry: g, surface } of s.room.things) {
+    if (!surface.map?.endsWith('/' + name + '.png')) continue;
+    const { uv, position: p } = g.attributes;
+    if (!uv) continue;
+    g.computeBoundingBox();
+    const { max, min } = g.boundingBox!;
+    const x = max.x - min.x,
+      y = max.y - min.y,
+      z = max.z - min.z;
+    for (let j = 0; j < p.count; j++) {
+      const n = g.attributes.normal;
+      const u = Math.abs(n.getX(j)) > 0.7 ? z : x,
+        v = Math.abs(n.getY(j)) > 0.7 ? z : y;
+      uv.setXY(j, uv.getX(j) * Math.max(1, u / sample), uv.getY(j) * Math.max(1, v / sample));
+    }
+  }
+}

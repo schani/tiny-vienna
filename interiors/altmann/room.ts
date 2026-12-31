@@ -1,3 +1,5 @@
+import { panels } from '../kit/eastPrint.ts';
+import { grain } from '../kit/westFit.ts';
 import { studio, finish, brass, till } from '../kit/east.ts';
 import { cream, details, mirror } from '../kit/west.ts';
 import { glass, pane } from '../kit/westFit.ts';
@@ -287,7 +289,7 @@ export function room(): Interior {
     for (let j = 0; j < 3; j++)
       at(t * 1.859, 3.278, -0.855 - j * 1.646, (-t * Math.PI) / 2, () => {
         box(cream, 0, 0, 0, 1.64, 0.423, 0.049);
-        print('frieze', 0, 0, 0.025, 1.621, 0.394);
+        panels(s, 'frieze', 5, 1, 0, 0, 0.025, 1.621, 0.394);
       });
   // Tilted sample lids with a praline in each cup.
   for (const x of [-1.382, -0.799, -0.151, 0.439]) {
@@ -312,5 +314,6 @@ export function room(): Interior {
   }
   for (let j = 0; j < 8; j++) box(0xb59b7a, 0, 3.728, -0.39 - j * 0.676, 3.369, 0.004, 0.006, 0);
   for (const x of [-1.287, 1.287]) for (let i = 0; i < 10; i++) box(dark, x, 3.726, -1.453 - i * 0.021, 0.368, 0.008, 0.01, 0);
+  grain(s, 'walnut', 0.128);
   return s.room;
 }

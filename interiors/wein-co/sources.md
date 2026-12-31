@@ -7,3 +7,5 @@ The dedicated jsMiddle front in jasomirgottstrasse.ts replaces the regular shopf
 Five little landscape illustrations stand in for the wine-country photography. The labels and signs use EB Garamond and Jost. Oak grain is procedural.
 
 The upper course of bottles, stacks of six-packs, warm timber tops and mixed-format frames follow jaso_1. The right-hand return, exact lighting layout, cover illustrations, carton markings and vintages are invented. The three bottle posters use hand-drawn silhouettes and type. The ceiling is intentionally darker to keep the view from outside focused on the stock.
+
+The near-window bottle labels, carton stamps and placards have been typeset again at print resolution. The vineyard and sparkling-wine campaign closest to the opening use tiled drawings.

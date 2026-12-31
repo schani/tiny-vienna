@@ -1,3 +1,5 @@
+import { panels } from '../kit/eastPrint.ts';
+import { grain } from '../kit/westFit.ts';
 import { studio, finish, brass, bulb, till } from '../kit/east.ts';
 import { cream, details } from '../kit/west.ts';
 import { vessels } from '../kit/westVessels.ts';
@@ -101,7 +103,8 @@ export function room(): Interior {
         y = 3.546 + jitter(0.103);
       box(oak, 0, y, -0.091, w + 0.06, h + 0.06, 0.07);
       box(black, 0, y, -0.052, w + 0.02, h + 0.02, 0.013);
-      print(index % 3 === 1 ? 'campaign' + (((index % 3) + Math.floor(index / 3)) % 3) : 'vine' + (index % 5), 0, y, -0.044, w, h);
+      if (index === 0 || index === 5) panels(s, 'vine0', 3, 2, 0, y, -0.044, w, h);
+      else print(index % 3 === 1 ? 'campaign' + (((index % 3) + Math.floor(index / 3)) % 3) : 'vine' + (index % 5), 0, y, -0.044, w, h);
       print('plaque' + (index % 8), 0, y - h * 0.405, -0.043, w * 0.91, h * 0.139);
       for (const t of [-1, 1]) box(black, t * w * 0.41, y, -0.166, 0.018, 0.144, 0.079);
     });
@@ -213,10 +216,12 @@ export function room(): Interior {
     [0.099, 2.12, -1.274, 0.493, 0.317, 0],
   ]) {
     box(oak, x, y, z, w, h, 0.035);
-    print(i === 4 ? 'campaign0' : i === 1 ? 'campaign1' : 'campaign2', x, y, z + 0.019, w - 0.04, h - 0.039);
+    if (i === 4) panels(s, 'campaign0', 2, 2, x, y, z + 0.019, w - 0.04, h - 0.039);
+    else print(i === 1 ? 'campaign1' : 'campaign2', x, y, z + 0.019, w - 0.04, h - 0.039);
     print('plaque' + i, x, y - h * 0.31, z + 0.02, w * 0.73, h * 0.241);
     for (const t of [-1, 1]) rod(black, [x + t * w * 0.394, y + h / 2, z], [x + t * w * 0.394, 5.15, z], 0.009);
   }
   for (const l of s.room.lamps) if (l.kind === 'strip') l.color = [1, 0.79, 0.61];
+  grain(s, 'oak', 0.128);
   return s.room;
 }

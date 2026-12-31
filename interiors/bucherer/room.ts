@@ -1,3 +1,4 @@
+import { grain } from '../kit/westFit.ts';
 import { studio, finish, brass, bulb } from '../kit/east.ts';
 import { chrome, cream, details, mirror } from '../kit/west.ts';
 import { glass, pane, ceiling } from '../kit/westFit.ts';
@@ -362,5 +363,6 @@ export function room(): Interior {
   at(1.249, 0.01, -2.392, -0.53, () => chair(green));
   at(2.418, 0.01, -3.151, -1.16, () => chair(leather));
   for (let j = 0; j < 4; j++) for (const t of [-1, 1]) box(bronze, t * 3.434, 1.906, -0.28 - j * 1.025, 0.013, 3.789, 0.021);
+  grain(s, 'walnut', 0.128);
   return s.room;
 }
