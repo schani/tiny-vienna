@@ -45,6 +45,8 @@ export interface StageParts {
   grove: THREE.Object3D;
   /** drawn live in every frame */
   moving: THREE.Object3D[];
+  /** static city beyond the map edge: drawn on foot with spatial/horizon culling and static shadows only */
+  beyond?: THREE.Group;
 }
 
 export interface StageLights {
@@ -985,6 +987,15 @@ export class Stage {
       grove.shades.select(seen);
       const list = this.gather(-1, null).filter((m) => m.castShadow);
       list.push(...(grove.shades.group.children as THREE.Mesh[]).filter((m) => m.visible));
+      if (!far && this.parts.beyond?.visible) {
+        const pad = r * 1.42;
+        for (const o of this.parts.beyond.children) {
+          const m = o as THREE.Mesh;
+          const b = m.geometry?.boundingBox;
+          if (!m.castShadow || !b) continue;
+          if (b.max.x >= x - pad && b.min.x <= x + pad && b.max.z >= z - pad && b.min.z <= z + pad) list.push(m);
+        }
+      }
       let first = true;
       for (const slice of cutUp(list)) {
         this.castShadows(sun.light, slice.meshes, first);
@@ -1232,7 +1243,17 @@ export class Stage {
     gl.depthRange(brim, 1);
     renderer.setRenderTarget(target);
     live.fog = this.scene.fog;
-    live.children = [lamp(all), lights.sky, lights.fill, this.parts.grove, ...this.parts.moving];
+    const beyondVisible: THREE.Object3D[] = [];
+    if (this.parts.beyond?.visible) {
+      const behind = this.behind;
+      for (const o of this.parts.beyond.children) {
+        const m = o as THREE.Mesh;
+        const b = m.geometry?.boundingBox;
+        if (behind && b && behind.hides(b.min.x, b.min.z, b.max.x, b.max.z, b.max.y + 1)) continue;
+        beyondVisible.push(m);
+      }
+    }
+    live.children = [lamp(all), lights.sky, lights.fill, this.parts.grove, ...this.parts.moving, ...beyondVisible];
     renderer.render(live, this.outlook);
     draw(all, seen([...me.small, ...(grove.shades.group.children as THREE.Mesh[]), ...me.clear]), this.outlook);
     gl.depthRange(0, 1);
