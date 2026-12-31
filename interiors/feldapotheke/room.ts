@@ -1,3 +1,4 @@
+import { panels } from '../kit/eastPrint.ts';
 import { TorusGeometry } from 'three';
 import { fittings, veneer } from '../kit/eastFit.ts';
 import { studio, finish, brass, bulb, till } from '../kit/east.ts';
@@ -96,7 +97,7 @@ export function room() {
     for (let j = 0; j < 4; j++)
       at(0.008, 0.757 + j * 0.008, 0.097, jitter(0.27), () => {
         box(enamel, 0, 0, 0, 0.193, 0.008, 0.26);
-        print('avene', 0, 0.0043, 0, 0.188, 0.254, -Math.PI / 2);
+        print('leaflet', 0, 0.0043, 0, 0.188, 0.254, -Math.PI / 2);
       });
     at(0.148, 0.753, -0.123, 0, () => bottle(2, true));
   });
@@ -314,7 +315,7 @@ export function room() {
       }
       const px = right ? 0.384 : 0.091;
       box(enamel, px, 1.717, -0.148, 0.768, 1.064, 0.018);
-      print(right ? 'glow' : 'avene', px, 1.717, -0.138, 0.762, 1.054);
+      panels(s, right ? 'glow' : 'avene', 2, right ? 4 : 3, px, 1.717, -0.138, 0.762, 1.054);
       for (const side of [-1, 1]) round(brass, px + side * 0.31, 2.5105, -0.148, 0.002, 0.523, 0.002, 6);
       const n = right ? 3 : 2;
       for (let i = 0; i < n; i++) {
