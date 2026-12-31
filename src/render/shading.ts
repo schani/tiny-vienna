@@ -245,6 +245,31 @@ float gBay( vec3 w, vec3 r, vec2 centre, float radius, float top ) {
   return smoothstep( 0., 0.12, b ) * smoothstep( -0.06, 0.06, disc )
        * smoothstep( -0.15, 0.15, top - w.y - max( 0., t ) * r.y );
 }
+// Along a nearby frontage the distance seen by the probe can be quite
+// different from the distance along the pane's ray. Intersect the surveyed
+// wall first. The capture supplies colour, never the outline of the roof.
+float gFront( vec2 w, vec2 r, vec2 a, vec2 b ) {
+  vec2 side = b - a, n = vec2( side.y, -side.x );
+  float den = dot( n, r );
+  if ( abs( den ) < 0.001 ) return 1e3;
+  float t = dot( n, a - w ) / den;
+  float u = dot( w - a + r * t, side );
+  return t > 0. && u >= 0. && u <= dot( side, side ) ? t : 1e3;
+}
+vec3 gFrontColour( vec3 d, vec3 sky, float height ) {
+  vec4 h = gSector( d );
+  float fit = 1. - smoothstep( 0.6, 3., abs( h.a - length( d ) ) );
+  if ( fit < 1. ) {
+    // The parapet can hide the cornice from the probe, or a nearer
+    // mullion can cover the ray. Borrow light from the storey below.
+    d.y -= 4.;
+    vec4 below = gSector( d );
+    float ok = 1. - smoothstep( 0.8, 3., abs( below.a - length( d ) ) );
+    vec3 fill = ( 0.19 * gHorizon + 0.07 * gZenith ) * gSkyPower;
+    h.rgb = mix( mix( fill, below.rgb, ok ), h.rgb, fit );
+  }
+  return mix( h.rgb, sky, smoothstep( 30.15, 30.6, height ) );
+}
 vec3 gCurtain( vec3 w, vec3 r, float above ) {
   vec3 o = w - gMirrorAt.xyz;
   float along = dot( o, r ), lateral = max( 0., dot( o, o ) - along * along );
@@ -272,6 +297,34 @@ vec3 gCurtain( vec3 w, vec3 r, float above ) {
   }
   vec3 shade = ( 0.08 * gHorizon + 0.035 * gZenith ) * gSkyPower;
   if ( recess >= 1. ) return shade;
+  if ( haas ) {
+    // The two blocks beside the square (w110546361 to the north,
+    // w185195993 and w185195996 to the south) have large parallax.
+    // Sampling past their eaves can put a roof in otherwise clear sky.
+    float front = 1e3;
+    if ( r.z < -0.5 ) {
+      front = gFront( w.xz, r.xz, vec2( 117.09, -279.71 ), vec2( 137.23, -264.5 ) );
+    } else if ( r.z > 0.25 ) {
+      front = min( gFront( w.xz, r.xz, vec2( 144.36, -210.54 ), vec2( 152.56, -230.40 ) ),
+                   gFront( w.xz, r.xz, vec2( 152.56, -230.40 ), vec2( 173.28, -227.17 ) ) );
+    }
+    if ( front < 100. ) {
+      float y = above + front * r.y;
+      vec3 sky = gGlassSky( r );
+      vec3 image = y > 30.6 ? sky : gFrontColour( o + front * r, sky, y );
+      return mix( image, shade, recess );
+    }
+    // Against clear sky the narrow upper spire has no second surface
+    // behind it. The zero-depth background makes bilinear depth equal
+    // to coverage times range. Marching through those partial texels
+    // instead would invent a dark foreground edge several metres away.
+    if ( r.x > 0.32 && above + t * r.y > 78. && abs( w.z + t * r.z + 240. ) < 12. ) {
+      vec3 d = o + t * r;
+      vec4 hit = gSector( d );
+      float cover = min( 1., hit.a / length( d ) );
+      return mix( hit.rgb + ( 1. - cover ) * gGlassSky( r ), shade, recess );
+    }
+  }
   for ( int i = 0; i < 4; ++i ) {
     vec4 hit = gSector( o + t * r );
     if ( hit.a <= 0.0 || ( haas && hit.a < 20. ) ) break;
