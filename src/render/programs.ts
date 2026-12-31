@@ -84,8 +84,12 @@ function look(renderer: THREE.WebGLRenderer): void {
   }
   if (!fence && waiting.length) {
     const programs = renderer.info.programs!, before = programs.length;
-    const batch = liveCompile ? AT_ONCE_LIVE : AT_ONCE;
-    while (waiting.length && programs.length < before + batch) waiting.shift()!();
+    // while loading in batches, smaller ones once the city is open; when all is there one at a time, so that no step on foot waits for several
+    const still = document.body.dataset.ready === '1', batch = still ? 1 : liveCompile ? AT_ONCE_LIVE : AT_ONCE, t0 = performance.now();
+    while (waiting.length && programs.length < before + batch) {
+      waiting.shift()!();
+      if (still && performance.now() - t0 > 6) break;
+    }
     fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
   }

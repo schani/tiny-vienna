@@ -61,7 +61,7 @@ uniform highp sampler2D uNew, uOld;
 uniform mat4 uBack, uWas;
 uniform vec3 uEye;
 uniform vec2 uFrame;
-uniform float uOdd, uKnown, uStill;
+uniform float uOdd, uKnown, uStill, uPatch;
 layout( location = 0 ) out vec4 result;
 void main() {
   ivec2 i = ivec2( gl_FragCoord.xy );
@@ -71,6 +71,7 @@ void main() {
     result = vec4( c.rgb, floor( c.a ) );
     return;
   }
+  if ( uPatch > 0.5 ) discard;
   // the four new ones across the corners of this one
   int low = ( i.y - 1 - odd ) >> 1, left = i.x - 1 + row;
   ivec2 last = textureSize( uNew, 0 ) - 1;
@@ -113,6 +114,8 @@ export class RoomView {
   private odd = 0;
   private known = false;
   private fine = true;
+  private stillFrames = 0;
+  private lastState = '';
   private readonly was = new THREE.Matrix4();
   private readonly now = new THREE.Matrix4();
   private readonly lens = new THREE.Matrix4();
@@ -125,7 +128,7 @@ export class RoomView {
     toneMapped: false,
     uniforms: {
       uNew: { value: null }, uOld: { value: null }, uBack: { value: new THREE.Matrix4() }, uWas: { value: this.was }, uEye: { value: new THREE.Vector3() }, uFrame: { value: new THREE.Vector2() },
-      uOdd: { value: 0 }, uKnown: { value: 0 }, uStill: { value: 0 },
+      uOdd: { value: 0 }, uKnown: { value: 0 }, uStill: { value: 0 }, uPatch: { value: 0 },
     },
   });
   private readonly sheet = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.joint);
@@ -136,7 +139,7 @@ export class RoomView {
   }
 
   /** `paint` draws the panes that may be in view. Afterwards, until `done`, they show the picture. */
-  make(frame: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera, paint: (to: THREE.WebGLRenderTarget) => void): void {
+  make(frame: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera, state: string, paint: (to: THREE.WebGLRenderTarget) => void): void {
     const { renderer } = this, u = this.joint.uniforms;
     const [w, h, rows] = [Math.ceil(frame.width / 2), frame.height, Math.ceil(frame.height / 2)];
     if (this.fresh?.width !== w || this.fresh.height !== rows || this.pictures[0].height !== h) {
@@ -147,8 +150,18 @@ export class RoomView {
       this.fresh = new THREE.WebGLRenderTarget(w, rows, { ...plain, type: this.fine ? THREE.FloatType : THREE.HalfFloatType });
       this.pictures = [0, 1].map(() => new THREE.WebGLRenderTarget(w, h, { ...plain, type: THREE.HalfFloatType, depthBuffer: false }));
     }
-    const odd = (this.odd = 1 - this.odd), e = camera.projectionMatrix.elements;
     this.now.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    const still = this.known && this.fine && state === this.lastState && this.now.elements.every((v, i) => Math.abs(v - this.was.elements[i]) < 1e-7);
+    this.lastState = state;
+    if (still) this.stillFrames++;
+    else this.stillFrames = 0;
+
+    // Once both parities have been rendered for a still camera and unchanged light, refresh 1/6th of the screen per frame in place (full screen every 12 frames: zero spikes, smooth cloud/shopFolk updates).
+    const BANDS = 6;
+    const patch = this.stillFrames >= 2;
+    const band = patch ? (this.stillFrames - 2) % (BANDS * 2) : 0;
+    const odd = patch ? (band >= BANDS ? 1 : 0) : (this.odd = 1 - this.odd);
+    const e = camera.projectionMatrix.elements;
     roomView.uSeen.value = frame.depthTexture;
     roomView.uSeenAs.value.set(1, odd + (this.fine ? 0 : 2));
     // each new dot stands exactly where its own is in the frame, which may be an odd number of dots wide or high
@@ -158,10 +171,36 @@ export class RoomView {
       e[k] *= part;
       e[8 + k / 5] = e[8 + k / 5] * part + (part - 1 + (0.5 - odd) / half) * e[11];
     }
+    const y0 = patch ? Math.floor(((band % BANDS) * rows) / BANDS) : 0;
+    const y1 = patch ? Math.floor((((band % BANDS) + 1) * rows) / BANDS) : rows;
+    if (patch) {
+      this.fresh.scissorTest = true;
+      this.fresh.scissor.set(0, y0, w, y1 - y0);
+    } else this.fresh.scissorTest = false;
     renderer.setRenderTarget(this.fresh);
     renderer.clear();
     paint(this.fresh);
+    this.fresh.scissorTest = false;
     camera.projectionMatrix.copy(this.lens);
+
+    if (patch) {
+      // pictures[1] is the last finished complete picture; overwrite only row == odd in the active band (uOld is unused -> no feedback loop)
+      const current = this.pictures[1];
+      const py0 = y0 * 2, py1 = Math.min(h, y1 * 2);
+      current.scissorTest = true;
+      current.scissor.set(0, py0, w, py1 - py0);
+      u.uNew.value = this.fresh.texture;
+      u.uOld.value = null;
+      u.uOdd.value = odd;
+      u.uPatch.value = 1;
+      renderer.setRenderTarget(current);
+      renderer.render(this.sheet, this.flat);
+      current.scissorTest = false;
+      roomView.uSeen.value = current.texture;
+      roomView.uSeenAs.value.x = 2;
+      return;
+    }
+
     const [picture, before] = this.pictures;
     u.uNew.value = this.fresh.texture;
     u.uOld.value = before.texture;
@@ -170,7 +209,8 @@ export class RoomView {
     u.uFrame.value.set(frame.width, h);
     u.uOdd.value = odd;
     u.uKnown.value = this.known && this.fine ? 1 : 0;
-    u.uStill.value = this.now.elements.every((v, i) => Math.abs(v - this.was.elements[i]) < 1e-7) ? 1 : 0;
+    u.uStill.value = still ? 1 : 0;
+    u.uPatch.value = 0;
     renderer.setRenderTarget(picture);
     renderer.render(this.sheet, this.flat);
     this.was.copy(this.now);
@@ -200,5 +240,7 @@ export class RoomView {
     this.fresh = null;
     this.pictures = [];
     this.known = false;
+    this.stillFrames = 0;
+    this.lastState = '';
   }
 }

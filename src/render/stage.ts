@@ -26,6 +26,7 @@ import { isRoom, RoomView } from './rooms';
 import { only } from './meter';
 import type { Runs } from './runs';
 import { realLooks } from '../geometry/life/bodyMesh';
+import { shopFolk } from '../geometry/shopFolk';
 import { Sieve } from './sieve';
 
 /**
@@ -44,6 +45,8 @@ export interface StageParts {
   grove: THREE.Object3D;
   /** drawn live in every frame */
   moving: THREE.Object3D[];
+  /** static city beyond the map edge: drawn on foot with spatial/horizon culling and static shadows only */
+  beyond?: THREE.Group;
 }
 
 export interface StageLights {
@@ -116,6 +119,8 @@ export class Stage {
   private readonly grove;
   /** two take turns close up, so that one can be redrawn while the other is in use; the third covers the whole map */
   private readonly suns: Sun[];
+  private stillSpare: Sun | null = null;
+  private stillJob: { sun: Sun; slices: Array<{ meshes: THREE.Mesh[]; cost: number }>; idx: number; state: string; cast: string; x: number; y: number; z: number; seen: DetailView } | null = null;
   private readonly shade = new THREE.DirectionalLight();
   private front: Layer | null = null;
   private spare: Layer | null = null;
@@ -143,6 +148,8 @@ export class Stage {
 
   private look = 0;
   private shape = 0;
+  /** city-wide geometry changes that matter to the whole-city shadow map (not individual statues streaming in) */
+  private majorShape = 0;
   /** buildings that sink to show a street, seen only from close by */
   private cut = 0;
   /** parts of the city that have come since the start */
@@ -221,15 +228,16 @@ export class Stage {
     }
   }
 
-  /** Something still has changed: only how it is lit, its shape and shadow as well, or just the buildings that sink. */
-  touch(what: 'look' | 'shape' | 'cut'): void {
+  /** Something still has changed: only how it is lit, its shape and shadow as well, or just the buildings that sink. `city`: affects the whole-city shadow map. */
+  touch(what: 'look' | 'shape' | 'cut', city = false): void {
     this[what]++;
+    if (what === 'shape' && city) this.majorShape++;
   }
 
   /** Statues or Christmas huts have arrived; `seen`: they matter to the picture. */
   welcome(far: THREE.Mesh[], seen = true): void {
     far.forEach(this.detail.adopt);
-    if (seen) this.touch('shape');
+    if (seen) this.shape++;
   }
 
   /** Statues out of view are let go. */
@@ -244,7 +252,7 @@ export class Stage {
     part.traverse((o) => (o as THREE.Mesh).isMesh && list.push(o as THREE.Mesh));
     void this.courier.send(list);
     if (instead) this.detail.discard(instead);
-    this.touch('shape');
+    this.touch('shape', true);
     return ++this.joined;
   }
 
@@ -264,12 +272,12 @@ export class Stage {
   /** Things that stand still have got finer shapes, which cast much the same shadows. */
   refined(): void {
     this.fine++;
-    this.onFoot.key = '';
+    this.onFoot.key = this.onFoot.spotKey = '';
   }
 
   strip(piece: string): void {
-    const { near, clear } = this.onFoot;
-    if (this.detail.strip(piece).some((m) => near.includes(m) || clear.includes(m))) this.onFoot.key = '';
+    const { near, clear, spotNear } = this.onFoot;
+    if (this.detail.strip(piece).some((m) => near.includes(m) || clear.includes(m) || spotNear.some((s) => s.m === m))) this.onFoot.key = this.onFoot.spotKey = '';
   }
 
   /** A picture gets other pixels. `seen`: whether the view shows the difference. */
@@ -291,7 +299,7 @@ export class Stage {
   /** the trees have changed */
   regrow(): void {
     this.grove.repack();
-    this.touch('shape');
+    this.touch('shape', true);
   }
 
   /** Leaves only the coarse shapes visible, of the whole city. */
@@ -541,7 +549,7 @@ export class Stage {
   }
 
   private get castNow(): string {
-    return `${this.shape} ${this.lights.direction.toArray().map((v) => v.toFixed(2))}`;
+    return `${this.majorShape} ${this.lights.direction.toArray().map((v) => v.toFixed(2))}`;
   }
 
   /** Pixels per metre that shapes are chosen for. */
@@ -854,7 +862,20 @@ export class Stage {
   private readonly close = new THREE.PerspectiveCamera();
   private readonly beyond = new THREE.PerspectiveCamera();
   private readonly outlook = new THREE.PerspectiveCamera();
-  private readonly onFoot = { key: '', arrived: 0, at: 0, near: [] as THREE.Mesh[], far: [] as THREE.Mesh[], small: [] as THREE.Mesh[], clear: [] as THREE.Mesh[] };
+  private readonly onFoot = {
+    key: '',
+    spotKey: '',
+    arrived: 0,
+    at: 0,
+    through: ALL as Area,
+    spotNear: [] as Array<{ m: THREE.Mesh; cx: number; cz: number; r: number; d: number; clear: boolean; hidden: number }>,
+    spotFar: [] as Array<{ m: THREE.Mesh; cx: number; cz: number; r: number; hidden: number }>,
+    spotInst: [] as Array<{ m: THREE.InstancedMesh; clear: boolean; glow: boolean }>,
+    near: [] as THREE.Mesh[],
+    far: [] as THREE.Mesh[],
+    small: [] as THREE.Mesh[],
+    clear: [] as THREE.Mesh[],
+  };
 
   /** what houses hide from the street; null: nothing */
   horizon: Horizon | null = null;
@@ -904,10 +925,20 @@ export class Stage {
 
   /** Paints the map anew after a walk. */
   leaveStreet(): void {
-    this.onFoot.key = '';
+    this.onFoot.key = this.onFoot.spotKey = '';
+    this.onFoot.near = this.onFoot.far = this.onFoot.small = this.onFoot.clear = [];
+    this.onFoot.spotNear = [];
+    this.onFoot.spotFar = [];
+    this.onFoot.spotInst = [];
     this.rooms.drop();
     this.behind = null;
     this.grove.behold(null);
+    this.stillJob = null;
+    if (this.stillSpare) {
+      this.maps.get(this.stillSpare.light)?.dispose();
+      this.maps.delete(this.stillSpare.light);
+      this.stillSpare = null;
+    }
     this.frontState = 'walked';
     // the shadows of the whole city are good enough for a first picture of coarse shapes
     for (const s of this.suns) if (s.r !== WHOLE) s.state = '';
@@ -949,38 +980,132 @@ export class Stage {
     const e = camera.matrixWorld.elements;
     const flat = Math.hypot(e[8], e[10]) || 1;
     const turn = Math.round(Math.atan2(-e[8] / flat, -e[10] / flat) / (Math.PI / 8)) * (Math.PI / 8);
-    const spot = new THREE.Vector3(Math.round(eye.x / 6) * 6, eye.y, Math.round(eye.z / 6) * 6);
+    const step = within ? 2 : 6;
+    const spot = new THREE.Vector3(Math.round(eye.x / step) * step, eye.y, Math.round(eye.z / step) * step);
     renderer.autoClear = false;
 
     // shadows: the houses around, then the whole city for what lies further off
     const [still, all, map] = this.suns;
     const state = `walk|${this.shape}|${this.lights.direction.toArray().map((v) => v.toFixed(3))}`;
+    const gatherStill = (x: number, z: number, r: number, far: boolean, seen: DetailView): THREE.Mesh[] => {
+      detail.select(seen);
+      const list = this.gather(-1, null).filter((m) => m.castShadow);
+      if (!far && this.parts.beyond?.visible) {
+        const pad = r * 1.42;
+        for (const o of this.parts.beyond.children) {
+          const m = o as THREE.Mesh;
+          const b = m.geometry?.boundingBox;
+          if (!m.castShadow || !b) continue;
+          if (b.max.x >= x - pad && b.min.x <= x + pad && b.max.z >= z - pad && b.min.z <= z + pad) list.push(m);
+        }
+      }
+      return list;
+    };
     const cast = (sun: Sun, r: number, far: boolean) => {
       this.aimSun(sun, { x: eye.x, y: eye.y - 1.7, z: eye.z, r }, 0);
       const { x, z } = eye;
       const seen: DetailView = { zoom: far ? 1 : 12, shade: true, sharpness: far ? 1.2 : 12, texels: texelsOf(sun), key: `walk ${x} ${z} ${r}`, inside: far ? ALL : (px, pz, pr) => Math.hypot(px - x, pz - z) < r * 1.42 + pr, swaying: far ? undefined : { x, z, r: SWAYING } };
-      detail.select(seen);
+      const list = gatherStill(x, z, r, far, seen);
       grove.shades.select(seen);
-      const list = this.gather(-1, null).filter((m) => m.castShadow);
       list.push(...(grove.shades.group.children as THREE.Mesh[]).filter((m) => m.visible));
       let first = true;
-      for (const slice of cutUp(list)) {
+      for (const slice of cutUp(list, far ? 50000 : 1_000_000)) {
         this.castShadows(sun.light, slice.meshes, first);
         first = false;
       }
       sun.state = state;
       sun.cast = this.castNow;
       sun.at = performance.now();
-      me.key = '';
+      me.key = me.spotKey = '';
     };
     // while statues arrive one after the other their shadows may come a little later, many together
     const due = (sun: Sun, had: string, wants: string, pause: number) => {
       const bare = (v: string) => v.replace(/\d+/, '');
       return had !== wants && (bare(had) !== bare(wants) || performance.now() - (sun.at ?? 0) > pause);
     };
-    // tens of millions of triangles in one frame: the one on the map will do, and not every breath of the sun counts
-    if (map.r !== WHOLE || due(map, map.cast, this.castNow, 8000)) cast(map, WHOLE, true);
-    if (still.r !== SHADED || due(still, still.state, state, 1500) || Math.hypot(still.x - eye.x, still.z - eye.z) > 32) cast(still, SHADED, false);
+    const finer = facade.ready && !within;
+    const spotKey = `${spot.x} ${Math.round(eye.y / 1.5)} ${spot.z} ${this.shape} ${within} ${finer}`;
+    const fresh = detail.arrived() !== me.arrived && performance.now() - me.at > 400;
+    const willSpotChange = spotKey !== me.spotKey || fresh;
+    const stillDist = Math.hypot(still.x - eye.x, still.z - eye.z);
+    const needSyncStill = still.r !== SHADED || stillDist > 64;
+    // tens of millions of triangles in one frame: the one on the map will do, and never stack it onto the first street frame's still cast
+    if (map.r !== WHOLE || (!needSyncStill && !this.stillJob && due(map, map.cast, this.castNow, 8000))) cast(map, WHOLE, true);
+    if (needSyncStill) {
+      this.stillJob = null;
+      cast(still, SHADED, false);
+    } else {
+      let startedStill = false;
+      if (!this.stillJob && (!willSpotChange || stillDist > 45) && (due(still, still.state, state, 1500) || stillDist > 20)) {
+        if (!this.stillSpare) {
+          const light = new THREE.DirectionalLight();
+          light.castShadow = true;
+          light.shadow.mapSize.copy(still.light.shadow.mapSize);
+          light.shadow.camera.near = still.light.shadow.camera.near;
+          light.shadow.camera.far = still.light.shadow.camera.far;
+          this.stillSpare = { light, x: 0, z: 0, r: 0, state: '', cast: '' };
+        }
+        const spare = this.stillSpare, { x, z } = eye, y = eye.y - 1.7;
+        this.aimSun(spare, { x, y, z, r: SHADED }, 0);
+        const seen: DetailView = { zoom: 12, shade: true, sharpness: 12, texels: texelsOf(spare), key: `walk ${x} ${z} ${SHADED}`, inside: (px, pz, pr) => Math.hypot(px - x, pz - z) < SHADED * 1.42 + pr, swaying: { x, z, r: SWAYING } };
+        const list = gatherStill(x, z, SHADED, false, seen);
+        const inst: THREE.Mesh[] = [], statics: THREE.Mesh[] = [];
+        for (const m of list) ((m as THREE.InstancedMesh).isInstancedMesh ? inst : statics).push(m);
+        // draw instanced casters now while their 360-degree shadow packing is active, clearing the spare map; static casters slice across following frames
+        this.castShadows(spare.light, inst, true);
+        for (const s of me.spotNear) s.m.visible = true;
+        for (const s of me.spotFar) s.m.visible = true;
+        me.key = '';
+        this.stillJob = { sun: spare, slices: cutUp(statics, 350000), idx: 0, state, cast: this.castNow, x, y, z, seen };
+        startedStill = true;
+      }
+      if (!startedStill && this.stillJob) {
+        const job = this.stillJob;
+        if (job.idx < job.slices.length) {
+          const raw = job.slices[job.idx].meshes;
+          const active: THREE.Mesh[] = [], wasVis: boolean[] = [];
+          for (const m of raw) {
+            if (!m.parent) continue;
+            active.push(m);
+            wasVis.push(m.visible);
+            m.visible = true;
+          }
+          this.castShadows(job.sun.light, active, false);
+          for (let i = 0; i < active.length; i++) active[i].visible = wasVis[i];
+          job.idx++;
+        } else {
+          grove.shades.select(job.seen);
+          const trees = (grove.shades.group.children as THREE.Mesh[]).filter((m) => m.visible);
+          this.castShadows(job.sun.light, trees, false);
+          const spareMap = this.maps.get(job.sun.light), stillMap = this.maps.get(still.light);
+          if (spareMap && stillMap) {
+            this.maps.set(still.light, spareMap);
+            this.maps.set(job.sun.light, stillMap);
+            still.light.shadow.map = { texture: spareMap.depthTexture } as unknown as THREE.WebGLRenderTarget;
+            job.sun.light.shadow.map = { texture: stillMap.depthTexture } as unknown as THREE.WebGLRenderTarget;
+            still.light.position.copy(job.sun.light.position);
+            still.light.target.position.copy(job.sun.light.target.position);
+            still.light.target.updateMatrixWorld();
+            still.light.updateMatrixWorld();
+            still.light.shadow.camera.copy(job.sun.light.shadow.camera);
+            still.light.shadow.camera.updateProjectionMatrix();
+            still.light.shadow.camera.updateMatrixWorld();
+            still.light.shadow.matrix.copy(job.sun.light.shadow.matrix);
+            still.light.shadow.bias = job.sun.light.shadow.bias;
+            still.light.shadow.normalBias = job.sun.light.shadow.normalBias;
+            still.x = job.sun.x;
+            still.z = job.sun.z;
+            still.r = job.sun.r;
+            still.state = job.state;
+            still.cast = job.cast;
+            still.at = performance.now();
+            this.copied = '';
+          }
+          this.stillJob = null;
+          me.key = '';
+        }
+      }
+    }
     // who moves throws a shadow onto a copy of that
     this.aimSun(all, { x: still.x, y: still.light.target.position.y, z: still.z, r: SHADED }, 0);
     if (!all.light.shadow.map) this.castShadows(all.light, [], true);
@@ -992,80 +1117,140 @@ export class Stage {
     for (const m of swaying) m.visible = false;
 
     // the cathedral by its finer shapes, in the shade of what stands round it
-    const finer = facade.ready && !within;
     const carved = (m: THREE.Mesh) => [m.material].flat().some((q) => q.userData.carved);
-    if (finer) facade.castSun(lights.direction, () => {
-      detail.select({ zoom: 1, shade: true, sharpness: 1.2, key: 'facade', inside: ALL });
-      me.key = '';
-      return this.gather(-1, null).filter((m) => m.castShadow && !carved(m));
-    });
-    const key = `${spot.x} ${spot.z} ${turn.toFixed(2)} ${this.shape} ${within} ${finer}`;
-    // after a start or a turn fine shapes come one per frame for a minute; to list the view anew takes longer than to draw it
-    if (key !== me.key || (detail.arrived() !== me.arrived && performance.now() - me.at > 400)) {
-      Object.assign(me, { key, arrived: detail.arrived(), at: performance.now() });
-      const ahead = this.streetArea(spot, Math.sin(turn), Math.cos(turn));
-      const through = within ? indoors.outlook(spot, 4.5) : ALL;
-      const behind = (this.behind = within ? null : this.horizon?.from(spot.x, eye.y, spot.z) ?? null);
-      grove.behold(behind && ((x, z, r, top) => !(top !== undefined && behind.hides(x - r, z - r, x + r, z + r, top))));
-      const inside: Area = (x, z, r, top) => ahead(x, z, r) && through(x, z, r) && !(top !== undefined && behind?.hides(x - r, z - r, x + r, z + r, top));
-      const nearby = (d: number, within: boolean): Area => (x, z, r, top, cell) => {
-        const away = Math.hypot(x - spot.x, z - spot.z);
-        return inside(x, z, r, top) && (cell ? (within ? away - r < d : away + r >= d) : away < d === within);
-      };
-      this.settle({ zoom: 7.9, azimuth: Math.atan2(e[8], e[10]), elevation: 0.3, target: spot }, finer);
-      detail.select({ zoom: 12, sharpness: 60, key, inside });
-      const loose = new Set<THREE.Mesh>();
-      const seen = this.gather(20, loose);
-      seen.push(...loose);
-      const near = new THREE.Vector3();
-      const reach = (m: THREE.Mesh) => {
-        if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
-        ball.copy(m.geometry.boundingSphere!).applyMatrix4(m.matrixWorld);
-        near.copy(ball.center).sub(eye).setY(0);
-        return near.length();
-      };
-      const away = new Map<THREE.Object3D, number>();
-      const masses = (list: THREE.Mesh[]) => list.filter((m) => {
-        if ((m as THREE.InstancedMesh).isInstancedMesh) return false;
-        reach(m);
-        if (!inside(ball.center.x, ball.center.z, ball.radius)) return false;
-        const { boundingBox: b } = m.geometry;
-        return !b || !behind?.hidesBox(box.copy(b).applyMatrix4(m.matrixWorld));
+    if (finer) {
+      let ran = false;
+      facade.castSun(lights.direction, () => {
+        ran = true;
+        detail.select({ zoom: 1, shade: true, sharpness: 1.2, key: 'facade', inside: ALL });
+        return this.gather(-1, null).filter((m) => m.castShadow && !carved(m));
       });
+      if (ran) {
+        for (const s of me.spotNear) s.m.visible = true;
+        for (const s of me.spotFar) s.m.visible = true;
+        me.key = '';
+      }
+    }
+    const key = `${spotKey} ${turn.toFixed(2)}`;
+    // after a start or a turn fine shapes come one per frame for a minute; to list the view anew takes longer than to draw it
+    const spotChanged = spotKey !== me.spotKey || fresh;
+    if (spotChanged || key !== me.key) {
+      const fx = Math.sin(turn), fz = Math.cos(turn);
+      const ahead = this.streetArea(spot, fx, fz);
+      if (spotChanged) {
+        me.spotKey = spotKey;
+        me.arrived = detail.arrived();
+        me.at = performance.now();
+        me.through = within ? indoors.outlook(spot, 1.6) : ALL;
+        const behind = (this.behind = this.horizon?.from(spot.x, eye.y, spot.z) ?? null);
+        grove.behold(behind && ((x, z, r, top) => !(top !== undefined && behind.hides(x - r, z - r, x + r, z + r, top))));
+        const { through } = me;
+        const inside: Area = (x, z, r, top) => ahead(x, z, r) && through(x, z, r) && !(top !== undefined && behind?.hides(x - r, z - r, x + r, z + r, top));
+        const reach360: Area = (x, z, r) => {
+          const d = Math.hypot(x - spot.x, z - spot.z);
+          return d - r < 14 || d - r < 40 + 105 * r;
+        };
+        this.settle({ zoom: 7.9, azimuth: Math.atan2(e[8], e[10]), elevation: 0.3, target: spot }, finer);
+        detail.select({ zoom: 12, sharpness: 60, key, inside, withTop: true });
+        // gather static near meshes (360° cheap sphere filter; horizon occlusion is tested lazily per turn) and all reachable instanced meshes
+        const glows = (m: THREE.Mesh) => [m.material].flat().some((q) => (q as THREE.MeshStandardMaterial).emissive?.getHex() || (q as THREE.Material).blending !== THREE.NormalBlending || !(q as THREE.MeshStandardMaterial).isMeshStandardMaterial);
+        const spotInst: typeof me.spotInst = [];
+        const spotNear: typeof me.spotNear = [];
+        const walkNear = (o: THREE.Object3D) => {
+          if ((o as THREE.InstancedMesh).isInstancedMesh) {
+            spotInst.push({ m: o as THREE.InstancedMesh, clear: isClear(o as THREE.Mesh), glow: glows(o as THREE.Mesh) });
+            return;
+          }
+          if (!o.visible) return;
+          if ((o as THREE.Mesh).isMesh) {
+            const m = o as THREE.Mesh;
+            if (!(finer && carved(m))) {
+              if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+              ball.copy(m.geometry.boundingSphere!).applyMatrix4(m.matrixWorld);
+              const cx = ball.center.x, cz = ball.center.z, r = ball.radius;
+              const d = Math.hypot(cx - spot.x, cz - spot.z);
+              if (d - r < NEAR + 6 && reach360(cx, cz, r) && through(cx, cz, r)) spotNear.push({ m, cx, cz, r, d, clear: isClear(m), hidden: 0 });
+            }
+          }
+          for (const c of o.children) walkNear(c);
+        };
+        for (const r of this.parts.still) walkNear(r);
+        spotNear.sort((a, b) => a.d - b.d);
+        detail.select({ zoom: 1, sharpness: 9, key: spotKey, inside: ALL, massesOnly: true });
+        const spotFar: typeof me.spotFar = [];
+        for (const m of this.gather(20, null)) {
+          if ((m as THREE.InstancedMesh).isInstancedMesh || isClear(m)) continue;
+          if (finer && carved(m)) continue;
+          if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+          ball.copy(m.geometry.boundingSphere!).applyMatrix4(m.matrixWorld);
+          const cx = ball.center.x, cz = ball.center.z, r = ball.radius;
+          const d = Math.hypot(cx - spot.x, cz - spot.z);
+          // roofs hide what is low and far
+          if (d + r <= NEAR - 6 || (d - r >= 480 && ball.center.y + r <= 95) || !reach360(cx, cz, r) || !through(cx, cz, r)) continue;
+          spotFar.push({ m, cx, cz, r, hidden: 0 });
+        }
+        // so that what is drawn next finds everything visible
+        for (const s of spotNear) s.m.visible = true;
+        me.spotNear = spotNear;
+        me.spotFar = spotFar;
+        me.spotInst = spotInst;
+        detail.sweep();
+      } else {
+        const { behind } = this, { through } = me;
+        const inside: Area = (x, z, r, top) => ahead(x, z, r) && through(x, z, r) && !(top !== undefined && behind?.hides(x - r, z - r, x + r, z + r, top));
+        detail.select({ zoom: 12, sharpness: 60, key, inside, swarmsOnly: true, withTop: true });
+      }
+      me.key = key;
+      const { behind } = this, { through } = me;
+      const inside: Area = (x, z, r, top) => ahead(x, z, r) && through(x, z, r) && !(top !== undefined && behind?.hides(x - r, z - r, x + r, z + r, top));
+      const nearby = (d: number, close: boolean): Area => (x, z, r, top, cell) => {
+        const away = Math.hypot(x - spot.x, z - spot.z);
+        return inside(x, z, r, top) && (cell ? (close ? away - r < d : away + r >= d) : away < d === close);
+      };
+      const inFront = (cx: number, cz: number, r: number) => {
+        const dx = cx - spot.x, dz = cz - spot.z, d = Math.hypot(dx, dz);
+        return d - r < 14 || dx * fx + dz * fz > 0.42 * d - r * 1.3;
+      };
+      const shownBy = (s: { m: THREE.Mesh; hidden: number }): boolean => {
+        if (!s.hidden) {
+          const { boundingBox: b } = s.m.geometry;
+          s.hidden = b && behind?.hidesBox(box.copy(b).applyMatrix4(s.m.matrixWorld)) ? 2 : 1;
+        }
+        return s.hidden === 1;
+      };
       // of things that stand about in numbers only those ahead, as long as they are some pixels wide; lights carry further
       const worth = (glow: boolean): Area => (x, z, r, top) => {
         const dx = x - spot.x, dz = z - spot.z, d = Math.hypot(dx, dz);
-        if (d - r > 14 && (dx * Math.sin(turn) + dz * Math.cos(turn) < 0.42 * d - r * 1.3 || d > (glow ? 500 : 60) + 900 * r)) return false;
+        if (d - r > 14 && (dx * fx + dz * fz < 0.42 * d - r * 1.3 || d > (glow ? 500 : 60) + 900 * r)) return false;
         return through(x, z, r) && !(top !== undefined && behind?.hides(x - r, z - r, x + r, z + r, top));
       };
-      const glows = (m: THREE.Mesh) => [m.material].flat().some((q) => (q as THREE.MeshStandardMaterial).emissive?.getHex() || (q as THREE.Material).blending !== THREE.NormalBlending || !(q as THREE.MeshStandardMaterial).isMeshStandardMaterial);
-      const some = (m: THREE.InstancedMesh): THREE.Mesh[] => {
-        const wanted = worth(glows(m)), d = distant(m);
+      const some = (m: THREE.InstancedMesh, glow: boolean): THREE.Mesh[] => {
+        const wanted = worth(glow), d = distant(m);
         if (d) {
-          const beyond = (x: number, z: number, r: number) => Math.hypot(x - spot.x, z - spot.z) - r > d.from;
-          const far = handful(d.mesh, (x, z, r, top) => beyond(x, z, r) && wanted(x, z, r, top));
-          if (far !== d.mesh) return [handful(m, (x, z, r, top) => !beyond(x, z, r) && wanted(x, z, r, top)), far].filter((q) => !!q);
+          const over = (x: number, z: number, r: number) => Math.hypot(x - spot.x, z - spot.z) - r > d.from;
+          const far = handful(d.mesh, (x, z, r, top) => over(x, z, r) && wanted(x, z, r, top));
+          if (far !== d.mesh) return [handful(m, (x, z, r, top) => !over(x, z, r) && wanted(x, z, r, top)), far].filter((q) => !!q);
         }
         return [handful(m, wanted)].filter((q) => !!q);
       };
-      const few = (list: THREE.Mesh[]) => list.flatMap((m) => ((m as THREE.InstancedMesh).isInstancedMesh ? some(m as THREE.InstancedMesh) : [m]));
-      me.small = few(seen.filter((m) => (m as THREE.InstancedMesh).isInstancedMesh && !isClear(m)));
-      me.near = masses(seen).filter((m) => (away.set(m, reach(m)), away.get(m)! - ball.radius < NEAR + 6));
-      me.clear = few(seen.filter((m) => isClear(m) && ((m as THREE.InstancedMesh).isInstancedMesh || me.near.includes(m))));
-      me.near = me.near.filter((m) => !isClear(m)).sort((a, b) => away.get(a)! - away.get(b)!);
-      detail.select({ zoom: 1, sharpness: 9, key, inside, massesOnly: true });
-      me.far = masses(this.gather(20, null)).filter((m) => {
-        if (isClear(m)) return false;
-        const d = reach(m);
-        // roofs hide what is low and far
-        return d + ball.radius > NEAR && (d - ball.radius < 480 || ball.center.y + ball.radius > 95);
-      });
-      if (finer) for (const k of ['near', 'far', 'clear'] as const) me[k] = me[k].filter((m) => !carved(m));
-      // so that what is drawn next finds everything visible
-      for (const m of [...me.near, ...me.clear]) m.visible = true;
+      me.near = [];
+      me.clear = [];
+      for (const s of me.spotNear) {
+        if (!inFront(s.cx, s.cz, s.r) || !shownBy(s)) continue;
+        if (s.clear) me.clear.push(s.m);
+        else me.near.push(s.m);
+      }
+      me.far = [];
+      for (const s of me.spotFar) if (inFront(s.cx, s.cz, s.r) && shownBy(s)) me.far.push(s.m);
+      me.small = [];
+      for (const { m, clear, glow } of me.spotInst) {
+        if (!m.visible) continue;
+        const out = some(m, glow);
+        if (clear) me.clear.push(...out);
+        else me.small.push(...out);
+      }
       grove.select({ zoom: 5, sharpness: 9, key: `${key} far`, inside: nearby(38, false) });
       grove.shades.select({ zoom: 20, sharpness: 60, key: `${key} near`, inside: nearby(38, true) });
-      detail.sweep();
     }
 
     const { near: n, far: f } = camera;
@@ -1111,7 +1296,8 @@ export class Stage {
       draw(all, near.filter((m) => !isRoom(m)), close);
       // the rooms behind shop windows for every second dot, where they show
       if (panes.length) {
-        this.rooms.make(target, close, (to) => draw(all, panes, close, to));
+        const roomState = `${this.look}|${this.shape}|${me.arrived}|${within}|${windows.toFixed(2)}|${shopFolk.uShopFolkHere.value}|${panes.length}`;
+        this.rooms.make(target, close, roomState, (to) => draw(all, panes, close, to));
         draw(all, panes, close);
         this.rooms.done();
       }
@@ -1154,7 +1340,17 @@ export class Stage {
     gl.depthRange(brim, 1);
     renderer.setRenderTarget(target);
     live.fog = this.scene.fog;
-    live.children = [lamp(all), lights.sky, lights.fill, this.parts.grove, ...this.parts.moving];
+    const beyondVisible: THREE.Object3D[] = [];
+    if (this.parts.beyond?.visible) {
+      const behind = this.behind;
+      for (const o of this.parts.beyond.children) {
+        const m = o as THREE.Mesh;
+        const b = m.geometry?.boundingBox;
+        if (behind && b && behind.hides(b.min.x, b.min.z, b.max.x, b.max.z, b.max.y + 1)) continue;
+        beyondVisible.push(m);
+      }
+    }
+    live.children = [lamp(all), lights.sky, lights.fill, this.parts.grove, ...this.parts.moving, ...beyondVisible];
     renderer.render(live, this.outlook);
     draw(all, seen([...me.small, ...(grove.shades.group.children as THREE.Mesh[]), ...me.clear]), this.outlook);
     gl.depthRange(0, 1);

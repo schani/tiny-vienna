@@ -395,13 +395,14 @@ async function init() {
         const those = lamps.filter((l) => l.reach > 12);
         lamps.push(...at.filter((p) => those.every((l) => Math.hypot(l.x - p.x, l.z - p.z) > 17)).map((p) => ({ ...p, color: '#ffe6c4', power: 9, reach: 25, down: true })));
         grid.setLamps(shining());
-      } }
+      } },
+    () => stage?.touch('shape')
   );
   const painter = (stage = new Stage(
     renderer,
     scene,
     { sun, sky: skyLight, fill, direction: atmosphere.light },
-    { still: [masses, paving, statues.group, trees.litter, seasonal, living.parked], grove: trees.group, moving: [living.group, scenes.group, highlights, indoors.doors.group, blades, beyond.group] },
+    { still: [masses, paving, statues.group, trees.litter, seasonal, living.parked], grove: trees.group, moving: [living.group, scenes.group, highlights, indoors.doors.group, blades], beyond: beyond.group },
     controller,
     () => pipeline.grid,
     (v, fine) => {
