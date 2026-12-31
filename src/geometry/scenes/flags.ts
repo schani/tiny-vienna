@@ -3,7 +3,7 @@ import { mark } from '../../render/shading';
 import type { CityData } from '../../types';
 import { contextId } from '../context';
 import { isOpen } from '../corrections';
-import { ORIGIN, TURN } from '../heroes/neueBurg';
+import { ORIGIN, TURN } from '../heroes/neueBurgSite';
 import { buildingBase, groundHeight } from '../terrain';
 
 type V3 = [number, number, number];

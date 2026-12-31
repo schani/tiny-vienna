@@ -67,7 +67,11 @@ export function unify(root: THREE.Object3D, squash: (m: THREE.Material) => void,
 
 const waiting: Array<() => void> = [];
 /** how many programs the driver gets at once: it compiles one after the other, and all that is drawn meanwhile waits behind them */
-const AT_ONCE = 6;
+const AT_ONCE = 6, AT_ONCE_LIVE = 4;
+let liveCompile = false;
+export function setProgramsLive(live: boolean): void {
+  liveCompile = live;
+}
 /** passed as soon as the driver has worked off the last lot; asking the programs themselves would hold up the page */
 let fence: WebGLSync | null = null;
 let looking = false;
@@ -80,7 +84,12 @@ function look(renderer: THREE.WebGLRenderer): void {
   }
   if (!fence && waiting.length) {
     const programs = renderer.info.programs!, before = programs.length;
-    while (waiting.length && programs.length < before + AT_ONCE) waiting.shift()!();
+    // while loading in batches, smaller ones once the city is open; when all is there one at a time, so that no step on foot waits for several
+    const still = document.body.dataset.ready === '1', batch = still ? 1 : liveCompile ? AT_ONCE_LIVE : AT_ONCE, t0 = performance.now();
+    while (waiting.length && programs.length < before + batch) {
+      waiting.shift()!();
+      if (still && performance.now() - t0 > 6) break;
+    }
     fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
   }
@@ -170,12 +179,13 @@ export async function compiled(renderer: THREE.WebGLRenderer): Promise<void> {
   const open = new Set(renderer.info.programs as unknown as Program[]);
   while (looking || open.size) {
     for (const p of open) {
-      if (looking || !p.isReady()) continue;
+      if (!p.isReady()) continue;
       open.delete(p);
       p.getUniforms();
       p.getAttributes();
       if (due()) await breath();
     }
+    if (!looking && !open.size) break;
     await new Promise((r) => setTimeout(r, 4));
     if (looking) for (const p of renderer.info.programs as unknown as Program[]) open.add(p);
   }

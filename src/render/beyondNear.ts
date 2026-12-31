@@ -74,6 +74,50 @@ function edged(mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
   return mat;
 }
 
+const SECTOR = 320;
+/** Splits a non-indexed BufferGeometry into spatial grid cells so frustum and horizon culling can skip unseen sectors. */
+function splitByGrid(g: THREE.BufferGeometry, cell: number): THREE.BufferGeometry[] {
+  const pos = g.getAttribute('position') as THREE.BufferAttribute;
+  const tris = Math.floor(pos.count / 3);
+  if (!tris) return [];
+  const buckets = new Map<string, number[]>();
+  const pa = pos.array;
+  for (let t = 0; t < tris; t++) {
+    const i = t * 9;
+    const cx = (pa[i] + pa[i + 3] + pa[i + 6]) / 3;
+    const cz = (pa[i + 2] + pa[i + 5] + pa[i + 8]) / 3;
+    const key = `${Math.floor(cx / cell)},${Math.floor(cz / cell)}`;
+    let list = buckets.get(key);
+    if (!list) buckets.set(key, (list = []));
+    list.push(t);
+  }
+  if (buckets.size <= 1) {
+    g.computeBoundingBox();
+    g.computeBoundingSphere();
+    return [g];
+  }
+  const entries = Object.entries(g.attributes) as Array<[string, THREE.BufferAttribute]>;
+  const out: THREE.BufferGeometry[] = [];
+  for (const list of buckets.values()) {
+    const sub = new THREE.BufferGeometry();
+    const vCount = list.length * 3;
+    for (const [name, attr] of entries) {
+      const sz = attr.itemSize, src = attr.array;
+      const dst = new (src.constructor as new (n: number) => THREE.TypedArray)(vCount * sz);
+      for (let k = 0; k < list.length; k++) {
+        const s0 = list[k] * 3 * sz, d0 = k * 3 * sz;
+        for (let j = 0; j < 3 * sz; j++) dst[d0 + j] = src[s0 + j];
+      }
+      sub.setAttribute(name, new THREE.BufferAttribute(dst, sz, attr.normalized));
+    }
+    sub.computeBoundingBox();
+    sub.computeBoundingSphere();
+    out.push(sub);
+  }
+  g.dispose();
+  return out;
+}
+
 /** walls that share a sheet of windows */
 class Skin {
   readonly corners: Corners;
@@ -88,16 +132,18 @@ class Skin {
     this.edge.four(house.seed, house.eaves, house.low, house.way);
     if (this.framed) this.trim.push(...trim.toArray().map((t) => Math.round(Math.sqrt(Math.min(1, t)) * 255)), 0);
   }
-  mesh(): THREE.Mesh | null {
+  meshes(): THREE.Mesh[] {
     const n = this.corners.count;
-    if (!n) return null;
+    if (!n) return [];
     const g = this.corners.geometry(false);
     if (this.framed) g.setAttribute('aTrim', new THREE.BufferAttribute(Uint8Array.from(this.trim), 4, true));
     g.setAttribute('aEdge', this.edge.take(4));
     g.setAttribute('aShade', new THREE.BufferAttribute(new Float32Array(n).fill(-99), 1));
-    const m = new THREE.Mesh(g, this.mat);
-    Object.assign(m, { castShadow: true, receiveShadow: true, frustumCulled: false });
-    return m;
+    return splitByGrid(g, SECTOR).map((sub) => {
+      const m = new THREE.Mesh(sub, this.mat);
+      Object.assign(m, { castShadow: true, receiveShadow: true, frustumCulled: true, matrixAutoUpdate: false, matrixWorldAutoUpdate: false });
+      return m;
+    });
   }
 }
 /** `way`: where the stretch of wall that is being drawn faces, 0 for south */
@@ -132,7 +178,7 @@ export function buildFronts(fronts: Front[], surface: Surface): { meshes: THREE.
     all.push(street);
     for (const f of fronts) front(f, skins, street, plaster);
   } else for (const f of fronts) front(f, skins, null, plaster);
-  return { meshes: all.map((s) => s.mesh()).filter((m) => !!m), lit };
+  return { meshes: all.flatMap((s) => s.meshes()), lit };
 }
 
 const WHITE = new THREE.Color('#e4dfd3'), STONE = new THREE.Color('#a39d92');
@@ -327,8 +373,10 @@ export function buildPaving(g: Paved, surface: Surface): THREE.Mesh[] {
   return [...parts].flatMap(([name, c]) => {
     const mat = surface(name) ?? surface('surface-asphalt');
     if (!mat || !c.count) return [];
-    const m = new THREE.Mesh(c.geometry(false), mat);
-    Object.assign(m, { name: `beyond ${name}`, receiveShadow: true, frustumCulled: false });
-    return [m];
+    return splitByGrid(c.geometry(false), SECTOR).map((sub) => {
+      const m = new THREE.Mesh(sub, mat);
+      Object.assign(m, { name: `beyond ${name}`, receiveShadow: true, frustumCulled: true, matrixAutoUpdate: false, matrixWorldAutoUpdate: false });
+      return m;
+    });
   });
 }

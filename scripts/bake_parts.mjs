@@ -99,6 +99,24 @@ try {
     return { notes, text, start: (8 + head + 7) & ~7 };
   };
   const picturesOf = (crate) => JSON.parse(opened(crate).text).parcel.textures.filter((t) => t.mark).map((t) => `${t.whole ? 'small' : 'picture'} ${t.mark}`);
+  /** Deterministic build cost from geometry corners and mesh count, so two bakes of one commit always ship the same parts. */
+  const costOf = (crate) => {
+    const { notes, text } = opened(crate), { parcel } = JSON.parse(text);
+    let corners = 0;
+    for (const g of parcel.geometries ?? []) {
+      const pa = g.attributes?.position;
+      if (pa?.array?.$at !== undefined) corners += (notes[pa.array.$at]?.length ?? 0) / (pa.size || 3);
+    }
+    for (const m of parcel.meshes ?? []) {
+      const pl = m.userData?.shape?.layout?.find((l) => l.name === 'position');
+      if (!pl) continue;
+      for (const tier of [m.userData.shape.near, m.userData.shape.coarse]) {
+        const ref = tier?.arrays?.[pl.at];
+        if (ref?.$at !== undefined) corners += (notes[ref.$at]?.length ?? 0) / (pl.stride || pl.size || 3);
+      }
+    }
+    return corners + (parcel.meshes?.length ?? 0) * 1000;
+  };
   const made = new Map(), queue = [...wanted];
   const lane = async () => {
     for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
@@ -107,7 +125,7 @@ try {
       if (left.length) throw new Error(`the storage is full: ${left.length} pieces of ${id}`);
       const crates = [[id, await read(id, true)]];
       for (const name of new Set(picturesOf(crates[0][1]))) crates.push([name, await read(name)]);
-      made.set(id, { crates, took });
+      made.set(id, { crates, took, cost: costOf(crates[0][1]) });
       if (process.env.RAW) await writeFile(join(process.env.RAW, `${id.replaceAll('/', '_')}.raw`), Buffer.concat(crates.map(([, b]) => b)));
     }
   };
@@ -156,11 +174,12 @@ try {
   };
   const same = await pack(Buffer.concat(pieces), { level: 9 });
 
-  // first what the city opens with, then what takes the longest to build for its size, as far as there is room
-  const gain = (id) => (far.get(id) < MIDDLE ? Infinity : made.get(id).took / made.get(id).packed.length);
+  // first what the city opens with, then highest deterministic geometry cost per packed byte, as far as there is room
+  const order = new Map(wanted.map((id, i) => [id, i]));
+  const gain = (id) => (far.get(id) < MIDDLE ? Infinity : made.get(id).cost / made.get(id).packed.length);
   let room = MOST - same.length;
   const chosen = new Set();
-  for (const id of [...wanted].sort((a, b) => (gain(b) === gain(a) ? 0 : gain(b) - gain(a)))) {
+  for (const id of [...wanted].sort((a, b) => (gain(b) === gain(a) ? order.get(a) - order.get(b) : gain(b) - gain(a)))) {
     const size = made.get(id).packed.length;
     if (size > room && gain(id) !== Infinity) continue;
     chosen.add(id);

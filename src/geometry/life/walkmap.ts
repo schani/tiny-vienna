@@ -1,4 +1,4 @@
-import { NEUE_BURG_STEPS } from '../heroes/neueBurg';
+import { NEUE_BURG_STEPS } from '../heroes/neueBurgSite';
 import { passable, RUNS } from '../railings';
 import { OUTLINE, OUTLINE_BOX } from '../../outline';
 import type { CityData, Pt2 } from '../../types';
