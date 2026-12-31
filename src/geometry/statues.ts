@@ -192,6 +192,8 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
 
   let told: ReturnType<typeof setTimeout> | undefined;
   const nearFiles = new Map<string, Promise<Uint8Array>>();
+  /** one after the other: at the start of a walk many come at once */
+  let placing: Promise<unknown> = Promise.resolve();
   const loadNear = (slot: (typeof slots)[number]) => {
     slot.loading = true;
     const { id } = slot.r;
@@ -199,8 +201,8 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
     if (!nearFiles.has(id)) nearFiles.set(id, nearShape(id).finally(() => nearFiles.delete(id)));
     nearFiles
       .get(id)!
-      .then((buf) => {
-        slot.near = place(slot, buf, 0);
+      .then(async (buf) => {
+        await (placing = placing.then(() => (due() ? breath() : undefined)).then(() => void (slot.near = place(slot, buf, 0))).catch(() => (slot.loading = false)));
         // one new picture for all that come together
         told ??= setTimeout(() => {
           told = undefined;
