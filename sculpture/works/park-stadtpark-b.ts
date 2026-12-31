@@ -21,61 +21,8 @@ export function beard(c: Ctx, o: { long?: number; wide?: number; point?: number;
 }
 
 function schindler(s: Sculpt) {
-  const m = '#e9e6de', M = '#f1eee6';
-  s.nearTris = 58000; s.farTris = 4500;
-  s.stack([{ w: 2.15, d: 2.0, h: 0.22, m: '#cfccc3' }, { w: 1.56, d: 1.62, h: 0.2, m }, { w: 1.44, d: 1.5, h: 0.05, m }, { w: 1.4, d: 1.46, w2: 1.16, d2: 1.22, h: 0.09, m }], 0);
-  s.stack([{ w: 1.12, d: 1.18, h: 0.44, m }], 0.56);
-  s.block([0, 1.05, 0], [1.2, 0.1, 1.26], m);
-  letter(s, 'J.E SCHINDLER', [0.02, 0.78, 0.592], 0.135, 0.9, m, { face: 'roman', depth: 0.018 });
-  s.tone = M;
-  s.at({ pos: [0.0, 1.08, 0.0] }, () => {
-    s.piece(() => {
-      rock(s, [0.02, 0.34, -0.14], [0.54, 0.6, 0.44], { seed: 3, rough: 0.018 });
-      rock(s, [0.3, 0.42, 0.06], [0.34, 0.56, 0.4], { seed: 8, rough: 0.016 });
-      rock(s, [0.34, 0.9, -0.3], [0.32, 0.66, 0.24], { seed: 5, rough: 0.016 });
-      rock(s, [0.05, 0.02, 0.18], [0.54, 0.1, 0.44], { seed: 2, rough: 0.012 });
-    }, 0.03);
-    man(s, 1.24, {
-      ...STAND, headScale: 1.08, girth: 1.02, pelvis: [0, 0.72, -0.1], lean: -3, twist: 8, head: { yaw: -22, pitch: 6, tilt: -2 }, age: 0.35, traits: { nose: 1.1, hook: 0.1, hollow: 0, brow: 1.05, frown: 0.3, eyes: 0.95 },
-      footR: [-0.17, 0.09, 0.24], kneeR: [-0.2, 0.35, 1], footL: [0.06, 0.36, 0.5], kneeL: [0.22, 0.6, 1], toes: 8, level: 0.5,
-      handR: [-0.13, 0.9, 0.2], elbowR: [-1, -0.25, -0.2], palmR: { palm: [0.2, -0.9, 0.2], dir: [0.75, -0.3, 0.5], curl: 0.55, spread: 0.15 },
-      handL: [0.48, 0.9, 0.08], elbowL: [0.8, 0.45, -0.3], palmL: { palm: [-0.5, -0.4, -0.7], dir: [0.12, -0.95, 0.2], curl: 0.4, spread: 0.15 },
-    }, (c) => {
-      const { j, T } = c;
-      vest(c, { w: 0.178, low: 0.0 });
-      trousers(c, { r: 0.078, end: 0.2, hem: 0.06 });
-      for (const sg of SIDES) { const [K, F] = legOf(j, sg); s.limb(lerp(K, F, 0.45), lerp(K, F, 0.97), 0.052, 0.044, { k: 0.01 }); shoe(c, sg, { toe: 8 }); sleeve(c, sg, 0.064, { amp: 0.018, folds: 6, end: 1.82 }); }
-      const G = coat(c, { w: 0.2, waist: 0.2, front: [36, 34, 44, 60], hem: 0.5, at: [0, 0, -0.12], flare: 0.27, folds: 7, amp: 0.028, seed: 5 });
-      // working coat over the thighs: long over the right knee, thrown up over the left thigh
-      veil(s, [
-        [T(-0.2, 0.08, 0.02), T(-0.1, 0.05, 0.15), T(0.06, 0.05, 0.15), T(0.19, 0.08, 0.05)],
-        [[-0.3, 0.78, 0.12], [-0.17, 0.84, 0.28], [0.06, 0.84, 0.26], [0.3, 0.8, 0.1]],
-        [[-0.34, 0.6, 0.26], [-0.2, 0.68, 0.46], [0.04, 0.78, 0.34], [0.36, 0.7, 0.18]],
-        [[-0.36, 0.32, 0.22], [-0.22, 0.3, 0.45], [-0.03, 0.52, 0.42], [0.4, 0.58, 0.2]],
-        [[-0.34, 0.16, 0.16], [-0.24, 0.14, 0.38], [-0.08, 0.34, 0.4], [0.42, 0.5, 0.16]],
-      ], { folds: 7, amp: 0.035, top: 0.5, drift: 1.2, seed: 14, thick: 0.036, clear: 0.004 }, 0.02 * 1.24);
-      c.p(() => {
-        revers(c, G, { y: 0.12, w: 0.075, notch: 0.24 });
-        // soft collar and flowing cravat
-        s.ring(T(0, 0.565, 0.004), 0.06, 0.02, sub(T(0, 1, 0.18), T(0, 0, 0)), { k: 0.004 });
-        for (const q of SIDES) {
-          s.sheet([[T(q * 0.012, 0.6, 0.08), T(q * 0.055, 0.61, 0.045)], [T(q * 0.045, 0.53, 0.115), T(q * 0.09, 0.55, 0.07)]], 0.014, { k: 0.004 });
-          s.ell(T(q * 0.036, 0.515, 0.13), [0.038, 0.024, 0.017], { k: 0.005, rz: q * -14 });
-          s.tube([T(q * 0.008, 0.51, 0.135), T(q * 0.028, 0.46, 0.15), T(q * 0.05, 0.4, 0.155)], [0.012, 0.022, 0.024], { k: 0.005, folds: { n: 4, amp: 0.004 } } as never);
-        }
-        s.ball(T(0, 0.52, 0.14), 0.019, { k: 0.004 });
-        buttons(c, 0.005, 0.42, 0.005, 0.12, 6, 0.0115);
-        for (const [y, r] of [[0.22, 0.012], [0.15, 0.013], [0.09, 0.013]]) crease(c, [[-0.13, y + 0.03], [-0.04, y], [0.05, y + 0.005], [0.13, y + 0.03]], r);
-        // bunch of field flowers in the right hand
-        const g = add(j.handR, [0.07, -0.01, 0.07]);
-        for (let i = 0; i < 16; i++) { const a = i * 2.4, r = 0.012 + 0.0028 * i, e = add(g, [0.1 + 0.05 * Math.sin(i * 1.7), 0.02 + Math.sin(a) * r, Math.cos(a) * r + 0.02]); s.tube([g, lerp(g, e, 0.6), e], 0.0065, { k: 0.004 }); s.ball(e, 0.015 + 0.004 * (i % 3), { k: 0.004 }); s.ball(add(e, [0.012, 0.01, 0.008]), 0.011, { k: 0.003 }); }
-      });
-      c.f(() => {
-        mass(c, { brow: 0.6, temple: 0.6, thick: (t, u) => 0.01 + 0.012 * Math.max(0, Math.sin((t - 30) * Math.PI / 130)) - 0.003 * Math.abs(u), strands: 13, fine: 0.0018, locks: 5, deep: 0.004, sweep: 0.5, wave: 0.5, nape: -0.9, burns: -0.5, edge: 0.14 });
-        beard(c, { long: 0.022, point: 0.35 });
-      });
-    }, 0.0155);
-  });
+  s.block([0, 0.461, 1.247], [1.215, 0.306, 0.039], '#bbb8b0');
+  letter(s, 'J.E SCHINDLER', [0, 0.46, 1.265], 0.116, 0.99, '#918e87', { face: 'roman', depth: 0.014 });
 }
 // ------------------------------------------------------------------ Zelinka
 /** toga-like cloak thrown round a bust from the own right shoulder over the breast to the left */
@@ -93,59 +40,7 @@ export const swathe = (c: Ctx, o: { amp?: number; folds?: number; seed?: number;
   ], { folds: o.folds ?? 5, amp: o.amp ?? 0.045, top: 0.85, drift: 0.4, seed: o.seed ?? 3, thick: 0.045, clear: 0.004, fall: 0.2 }), 0.014 * s.scale, 0.8);
 };
 function zelinka(s: Sculpt) {
-  const R = 'redGranite', B = '#6fa392', D = '#55766a';
-  s.nearTris = 64000; s.farTris = 5000;
-  const oct = (w: number, c: number): V2[] => [[w - c, w], [w, w - c], [w, c - w], [w - c, -w], [c - w, -w], [-w, c - w], [-w, w - c], [c - w, w]];
-  const tone = '#b07a68'; void R;
-  s.frustum(oct(1.0, 0.02), oct(1.0, 0.02), 0, 0.14, tone);
-  s.frustum(oct(0.76, 0.02), oct(0.76, 0.02), 0.14, 0.5, tone);
-  for (const [w, w2, y0, y1] of [[0.68, 0.68, 0.5, 0.54], [0.68, 0.585, 0.54, 0.64], [0.55, 0.55, 0.64, 1.0], [0.57, 0.6, 1.0, 1.05], [0.62, 0.62, 1.05, 1.1], [0.62, 0.56, 1.1, 1.13]] as const) s.frustum(oct(w, 0.19), oct(w2, 0.19 * (w2 / w)), y0, y1, tone);
-  // bronze pillar, round with a flaring foot
-  s.lathe([[0.4, 1.13], [0.4, 1.18], [0.37, 1.2], [0.385, 1.235], [0.34, 1.27], [0.315, 1.34], [0.295, 1.5], [0.285, 1.8], [0.285, 2.12], [0.31, 2.15], [0.31, 2.18], [0.33, 2.2], [0.35, 2.27], [0.36, 2.3], [0.41, 2.34], [0.425, 2.36], [0.425, 2.4], [0.3, 2.43], [0.3, 2.48], [0.275, 2.5], [0.275, 2.58], [0.2, 2.6]], D, 40);
-  s.tone = D;
-  for (let i = 0; i < 40; i++) { const a = (i / 40) * TAU; s.block([Math.sin(a) * 0.335, 2.225, Math.cos(a) * 0.335], [0.026, 0.03, 0.02], D, { ry: a / D2R }); }
-  for (const t of [0, 180]) s.at({ ry: t }, () => {
-    // cartouche with its scrolled frame, a lion's mask below
-    s.piece(() => {
-      const at = (x: number, y: number, d = 0): V3 => { const q = x / 0.29; return [Math.sin(q) * (0.29 + d), y, Math.cos(q) * (0.29 + d)]; };
-      const oval = (a: number, b: number, d: number) => Array.from({ length: 25 }, (_, i) => at(Math.sin((i / 24) * TAU) * a, 1.83 + Math.cos((i / 24) * TAU) * b, d));
-      s.tube(oval(0.145, 0.19, 0.012), 0.016, { k: 0.004 }); s.tube(oval(0.172, 0.222, 0.004), 0.013, { k: 0.004 });
-      for (const q of SIDES) {
-        s.tube(spline([at(q * 0.02, 2.1, 0.02), at(q * 0.09, 2.09, 0.03), at(q * 0.13, 2.04, 0.03), at(q * 0.1, 2.0, 0.03)], 4), 0.017, { k: 0.005 });
-        s.tube(spline([at(q * 0.21, 2.02, 0.02), at(q * 0.2, 1.9, 0.02), at(q * 0.225, 1.76, 0.02), at(q * 0.2, 1.62, 0.03), at(q * 0.15, 1.58, 0.03), at(q * 0.17, 1.64, 0.035)], 4), 0.015, { k: 0.005 });
-        s.tube(spline([at(q * 0.06, 1.44, 0.04), at(q * 0.13, 1.4, 0.05), at(q * 0.19, 1.45, 0.05), at(q * 0.17, 1.52, 0.04), at(q * 0.13, 1.49, 0.05)], 4), 0.015, { k: 0.005 });
-      }
-      s.ell(at(0, 2.1, 0.03), [0.03, 0.045, 0.03], { k: 0.01 });
-      lionMask(s, at(0, 1.5, 0.02), 0.085);
-      s.tube([at(-0.1, 1.33, 0.02), at(0, 1.3, 0.03), at(0.1, 1.33, 0.02)], 0.012, { k: 0.004 });
-    }, 0.0105);
-    for (const [str, y, h, wd] of [['DEM ANDENKEN', 1.955, 0.022, 0.15], ['Dr ANDREAS ZELINKA', 1.905, 0.028, 0.235], ['BÜRGERMEISTERS', 1.86, 0.024, 0.18], ['DER STADT WIEN', 1.82, 0.024, 0.19], ['1861-1868', 1.75, 0.026, 0.13]] as const) say(s, str.toUpperCase(), [0, y, 0.296], h, -wd, '#d9a441', { depth: 0.004, bend: 0.292 });
-  });
-  // at either side a child above a rope of fruit and flowers reaching the ground
-  for (const t of [68, 248, 112, 292]) s.at({ ry: t }, () => {
-    if (t === 68 || t === 248) pose(s, { p: [0, 1.86, 0.36], up: [0, 1, 0.12], front: [0, 0, 1], k: 0.42, child: true, hair: 'curly', head: { yaw: -20, pitch: 14 }, handL: [0.07, 1.98, 0.44], elbowL: [1, -0.4, 0.2], handR: [-0.08, 1.93, 0.45], elbowR: [-1, -0.4, 0.2], footL: [0.05, 1.62, 0.4], footR: [-0.05, 1.62, 0.4], cell: 0.0125 });
-    s.piece(() => fruits(s, t === 68 || t === 248 ? [[0, 1.78, 0.35], [0.03, 1.6, 0.375], [-0.02, 1.4, 0.39], [0.03, 1.22, 0.46]] : [[-0.06, 1.95, 0.32], [0.02, 1.7, 0.33], [-0.03, 1.4, 0.37], [0.0, 1.22, 0.46]], (u) => 0.045 + 0.045 * u, { n: 46, seed: t }), 0.0135);
-    s.piece(() => { for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU; s.ell([Math.sin(a) * 0.045, 1.185, 0.5 + Math.cos(a) * 0.045], [0.032, 0.05, 0.032], { k: 0.004 }); } }, 0.0125);
-  });
-  s.tone = B;
-  const K = 1.5;
-  s.at({ pos: [0, 2.56 - 1.06 * K, -0.02] }, () => man(s, K, {
-    ...STAND, headScale: 1.03, girth: 1.04, twist: -4, head: { yaw: -4, pitch: 3 }, age: 0.4, traits: { nose: 1.08, hook: 0.1, hollow: -0.1, long: 1.02, jaw: 1.02, chin: 1.05, brow: 1.0, lips: 0.95 },
-  }, (c) => {
-    const { T } = c;
-    vest(c, { w: 0.18, low: 0.05 });
-    const G = coat(c, { w: 0.21, waist: 0.2, front: [30, 24, 18, 18], hem: 0.8, flare: 0.22, folds: 5, amp: 0.008, clear: false });
-    c.p(() => {
-      revers(c, G, { y: 0.24, w: 0.08, notch: 0.2 });
-      for (const h of [0.545, 0.57, 0.595]) s.ring(T(0, h, 0.004), 0.06, 0.018, sub(T(0, 1, 0.16), T(0, 0, 0)), { k: 0.006 });
-      for (const q of SIDES) s.sheet([[T(q * 0.02, 0.615, 0.078), T(q * 0.055, 0.63, 0.045)], [T(q * 0.018, 0.575, 0.09), T(q * 0.062, 0.58, 0.055)]], 0.011, { k: 0.003 });
-      necktie(c, 'cravat', 0.42);
-    });
-    swathe(c, { amp: 0.05 });
-    s.detail(() => s.tube(spline([T(-0.16, 0.555, 0.03), T(-0.1, 0.44, 0.15), T(0.02, 0.36, 0.19), T(0.14, 0.42, 0.15), T(0.2, 0.52, 0.04)], 4), 0.026, { k: 0.014, folds: { n: 4, amp: 0.006, twist: 1 } } as never), 0.014 * K, 0.8);
-    c.f(() => mass(c, { brow: 0.52, temple: 0.62, thick: (t, u) => 0.012 + 0.016 * Math.max(0, Math.sin((t - 30) * D2R * 1.3)) + 0.012 * Math.abs(u), strands: 9, fine: 0.0024, locks: 4, deep: 0.009, sweep: 0.5, wave: 1.0, nape: -0.95, burns: -0.7, edge: 0.13 }));
-    saw(s, 1.06, { x: 0.27, y: 1.3, deg: 64 });
-  }, 0.0145));
+  for (const [str, y, h, wd] of [['DEM ANDENKEN', 1.955, 0.022, 0.15], ['Dr ANDREAS ZELINKA', 1.905, 0.028, 0.235], ['BÜRGERMEISTERS', 1.86, 0.024, 0.18], ['DER STADT WIEN', 1.82, 0.024, 0.19], ['1861-1868', 1.75, 0.026, 0.13]] as const) say(s, str.toUpperCase(), [0, y, 0.365], h, -wd, '#d9a441', { depth: 0.007, bend: 0.358 });
 }
 // ------------------------------------------------------------------ Donauweibchen
 function weibchen(s: Sculpt) {
