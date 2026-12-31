@@ -129,6 +129,9 @@ export interface View { x: number; z: number; near: boolean; area: Area; pixel: 
 /** Fine shapes for parts that came with the site are built after all that is in view, and before the rest of the city; first of them those within so many metres of its middle, where a walk would begin. */
 const LATER = 2500, HERE = 70, SOON = 1900;
 
+/** Whoever zooms out often comes back to the same place: only after so many milliseconds without need are fine shapes let go of while none are shown at all. */
+const RETURN = 20000;
+
 type State = 'away' | 'coming' | 'here' | 'lost';
 interface Piece { key: string; section: Section; note: PieceNote; x: number; z: number; r: number; /** its quarters: a circle around all of it reaches far into the neighbours */ spots: Spot[]; state: State; blob: Blob | null; /** once it lies in the storage */ kept: boolean; /** when it was last wanted */ last: number; lastAt: number }
 
@@ -299,7 +302,7 @@ export class Sections {
     const farOnly = views.every((v) => !v.near);
     const idle = this.pieces.filter((p) => p.state === 'here' && p.last < this.clock).sort((a, b) => a.last - b.last);
     for (const p of idle) {
-      if (this.held <= this.budget && (!farOnly || now - p.lastAt < 2000)) break;
+      if (this.held <= this.budget && (!farOnly || now - p.lastAt < RETURN)) break;
       p.state = 'away';
       this.held -= p.note.bytes;
       this.host.strip(p.key);

@@ -465,7 +465,7 @@ async function init() {
       }
       const look = (s: typeof controller.state, slack: number): View => ({ x: s.target.x, z: s.target.z, near: s.zoom > FAR_ZOOM * 0.85, area: seenFrom(s, canvasSize(), slack), pixel: 1 / painter.sharpness(s.zoom), dot: () => painter.dot(s.zoom) });
       // whoever looks from further up pans further, but would hardly see the fine shapes come in at the edge
-      return [look(controller.state, 20), look(controller.heading, 20), look(controller.heading, THREE.MathUtils.clamp(120 / controller.heading.zoom, 20, 60))];
+      return [look(controller.state, 20), look(controller.heading, 20), look(controller.heading, THREE.MathUtils.clamp(25 * controller.heading.zoom, 50, 160))];
     },
   };
   const sections = new Sections(builders, list, host, Math.min(window.innerWidth, window.innerHeight) < 600 ? 1e8 : 1.6e8);
