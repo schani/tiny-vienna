@@ -38,6 +38,11 @@ export class Builders {
   private readonly kept = new Map<number, (put: Kept) => void>();
   /** parts that came with the site */
   shipment: Shipment | null = null;
+  /** part ids already stored in Cache Storage from an earlier visit */
+  private cached: ReadonlySet<string> = new Set();
+  haveCached(ids: ReadonlySet<string>): void {
+    this.cached = ids;
+  }
   /** its parts that have come and are being unwrapped */
   private opening = 0;
   /** all that was sent for has come and is ready */
@@ -105,6 +110,7 @@ export class Builders {
   /** `kept` resolves once the fine shapes are put away. `later`: when a part that has come with the site is to be built for these. */
   build(work: Work, order: () => number, later = order): { built: Promise<Built>; kept: Promise<Kept> } {
     if (work.kind === 'houses') this.housesLeft++;
+    if (this.cached.has(work.id)) return this.make(work, order, false, Promise.resolve());
     const { shipment } = this;
     if (!shipment?.has(work) || this.alone) return this.make(work, order);
     let own: Promise<Kept> | null = null;
@@ -113,6 +119,7 @@ export class Builders {
       const come = blob && (await this.ask<Built | null>({ do: 'unwrap', n: this.count++, work, have: [], blob, common: await shipment.common }, order));
       this.opening--;
       if (come) return come;
+      if (blob) shipment.evict(work.id);
       const made = this.make(work, order, false, Promise.resolve());
       own = made.kept;
       return made.built.finally(() => {

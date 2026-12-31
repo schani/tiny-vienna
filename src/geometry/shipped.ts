@@ -1,3 +1,4 @@
+import { dropCachedFile, getCachedFile, putCachedFile } from '../fileCache';
 import type { Work } from './works';
 
 /**
@@ -30,7 +31,27 @@ function speed(): number | null {
 }
 
 /** null if it does not come: what is in it is built like the others */
-const bring = (file: string): Promise<Blob | null> => fetch(FOLDER + file, { priority: 'high' }).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
+const bring = async (file: string): Promise<Blob | null> => {
+  const url = FOLDER + file;
+  const hit = await getCachedFile(url);
+  if (hit) {
+    try {
+      const blob = await hit.blob();
+      if (blob.size > 0) return blob;
+    } catch { /* fall through */ }
+    await dropCachedFile(url);
+  }
+  try {
+    const res = await fetch(url, { priority: 'high' });
+    if (!res.ok || res.status !== 200) return null;
+    const blob = await res.blob();
+    if (!blob.size) return null;
+    void putCachedFile(url, blob, res.headers.get('content-type'));
+    return blob;
+  } catch {
+    return null;
+  }
+};
 
 /** Parts that are not tied to a place: every view needs them. */
 export const EVERYWHERE = ['shops', 'furniture', 'walk', 'ground'];
@@ -58,13 +79,29 @@ export class Shipment {
   private readonly before = speed();
 
   /** null if there is none for this version, or this device is shown other shapes. `usual`: the page opens where most do; if not, `view` has to tell what comes first. */
-  static async open(mark: string, usual: boolean, more: (share: number) => void): Promise<Shipment | null> {
+  static async open(mark: string, usual: boolean, more: (share: number) => void, skip?: ReadonlySet<string>): Promise<Shipment | null> {
     if (!__BUILD__) return null;
     try {
-      const res = await fetch(`${FOLDER}index.json`, { cache: 'no-cache' });
-      if (!res.ok) return null;
-      const list = (await res.json()) as Manifest;
-      return list.build === __BUILD__ && list.mark === mark ? new Shipment(list, usual, more) : null;
+      const url = `${FOLDER}index.json`;
+      let list: Manifest | null = null;
+      const hit = await getCachedFile(url);
+      if (hit) {
+        try {
+          const parsed = (await hit.json()) as Manifest;
+          if (parsed.build === __BUILD__ && parsed.mark === mark) list = parsed;
+        } catch { /* evict below */ }
+        if (!list) await dropCachedFile(url);
+      }
+      if (!list) {
+        const res = await fetch(url, { cache: 'no-cache' });
+        if (!res.ok) return null;
+        const blob = await res.blob();
+        const parsed = JSON.parse(await blob.text()) as Manifest;
+        if (parsed.build !== __BUILD__ || parsed.mark !== mark) return null;
+        void putCachedFile(url, blob, 'application/json');
+        list = parsed;
+      }
+      return new Shipment(list, usual, more, skip);
     } catch {
       return null;
     }
@@ -72,18 +109,27 @@ export class Shipment {
 
   /** what several parts have in them */
   readonly common: Promise<Blob | null>;
+  private readonly fileOf = new Map<string, string>();
   /** bytes the city opens with, and the share of them that has been told */
   private all: number;
   private told = 0;
-  private constructor({ parts, common, first }: Manifest, usual: boolean, private readonly more: (share: number) => void) {
+  private constructor({ parts, common, first }: Manifest, usual: boolean, private readonly more: (share: number) => void, skip?: ReadonlySet<string>) {
     this.common = bring(common);
-    this.all = parts.slice(0, usual ? first : parts.length).reduce((s, p) => s + p[2], 0);
-    this.queue = parts.map(([id, file, bytes, took], i) => {
+    const needed = parts.map((p, i) => ({ p, i })).filter(({ p }) => !skip?.has(p[0]));
+    this.all = Math.max(1, needed.reduce((s, { p, i }) => s + ((usual ? i < first : true) ? p[2] : 0), 0));
+    this.queue = needed.map(({ p: [id, file, bytes, took], i }) => {
       let done!: (b: Blob | null) => void;
       this.files.set(id, new Promise((go) => (done = go)));
+      this.fileOf.set(id, file);
       return { id, file, bytes, took, when: (usual ? i < first : EVERYWHERE.includes(id)) ? 0 : 1, done };
     });
     this.go();
+  }
+
+  /** Evicts a cached shipped part if unpacking failed, so a future load fetches fresh bytes. */
+  evict(id: string): void {
+    const file = this.fileOf.get(id);
+    if (file) void dropCachedFile(FOLDER + file);
   }
 
   /** The page shows another view than most: `rank` tells for a part whether the city cannot open without it, and what comes before what. */

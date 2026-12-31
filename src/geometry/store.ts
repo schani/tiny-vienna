@@ -4,6 +4,7 @@
  * Where there is no storage, or no room, the caller gets the bytes back as a `Blob` and keeps them itself.
  */
 
+import { fileCacheName } from '../fileCache';
 import { free } from '../render/free';
 
 const NAME = 'tiny-wien-';
@@ -27,8 +28,29 @@ const address = (key: string) => `https://tiny-wien.invalid/${encodeURIComponent
 export async function tidy(): Promise<void> {
   if (typeof caches === 'undefined') return;
   try {
-    for (const k of await caches.keys()) if (k.startsWith(NAME) && k !== NAME + __BUILD__) await caches.delete(k);
+    for (const k of await caches.keys()) if (k.startsWith(NAME) && k !== NAME + __BUILD__ && k !== fileCacheName()) await caches.delete(k);
   } catch { /* no storage, nothing to tidy */ }
+}
+
+/** Part ids already stored for `mark` in this build's cache (so a repeat visit can recall them even if an earlier visit ended before `whole`). */
+export async function keptParts(mark: string): Promise<Set<string>> {
+  const out = new Set<string>();
+  try {
+    const cache = await open();
+    if (!cache) return out;
+    const prefix = `${mark}/`;
+    for (const req of await cache.keys()) {
+      const idx = req.url.indexOf('.invalid/');
+      if (idx < 0) continue;
+      const key = decodeURIComponent(req.url.slice(idx + 9));
+      if (!key.startsWith(prefix)) continue;
+      const rest = key.slice(prefix.length);
+      if (rest.startsWith('picture ') || rest.startsWith('small ')) continue;
+      // Only top-level part drawers (work ids may contain one slash like "stephansdom/nave", "landmarks/khm", "houses 0 -2 / 0 -3", whereas fine pieces append "/<pieceKey>")
+      out.add(rest);
+    }
+  } catch { /* ignore */ }
+  return out;
 }
 
 let room: Promise<number> | undefined;

@@ -74,8 +74,10 @@ function build(): string {
   add('src');
   add('public/fonts');
   if (existsSync('package-lock.json')) add('package-lock.json');
-  // the large pictures and scans are not built into shapes
+  // the large pictures and scans are not built into shapes; hash cached startup data and tree assets so __BUILD__ invalidates them on deploy
   for (const f of readdirSync('public/data').sort()) if (/\.(json|bin)$/.test(f) && statSync(join('public/data', f)).size < 18e6) add(join('public/data', f));
+  if (existsSync('public/data/dogs.jpg')) add('public/data/dogs.jpg');
+  if (existsSync('public/data/trees')) add('public/data/trees');
   return hash.digest('hex').slice(0, 12);
 }
 

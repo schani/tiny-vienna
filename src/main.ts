@@ -1,3 +1,4 @@
+import { dropCachedParts } from './fileCache';
 import { maybeGunzip, need } from './need';
 import * as THREE from 'three';
 import { G } from './render/shading';
@@ -42,7 +43,7 @@ import { LANDMARK_FILES, landmarkSections, REPLACED, WALKS } from './geometry/he
 import { covered as underBridge } from './geometry/landmarks/hohe-bruecke/level';
 import { Builders } from './geometry/builders';
 import { grounds, placesOf, Sections, share, squares, type Host, type Section, type View } from './geometry/sections';
-import { fetchKept, keep, tidy } from './geometry/store';
+import { fetchKept, keep, keptParts, tidy } from './geometry/store';
 import type { Built, FileName, Files, Work } from './geometry/works';
 import replaced from './geometry/replaced.json';
 import { buildScenes } from './geometry/scenes';
@@ -106,10 +107,11 @@ async function init() {
   const around = ['x', 'z', 'around'].map((k) => Number(new URLSearchParams(location.search).get(k)));
   const near = around[2] ? around : null;
   const cell = coarseness();
-  // after an earlier visit the workers find all their work done, and need not read the files
-  const again = !!(await fetchKept(`whole ${cell}`));
   const mark = `${cell} ${near ?? ''}`, params = new URLSearchParams(location.search), baking = params.has('bake');
-  if (!again && !baking && !builders.alone) builders.receive(await Shipment.open(mark, loading.covers, (share) => loading.add(0.1 * share)));
+  // after an earlier visit the workers find all (or some) of their work done, and need not re-download cached parts
+  const [again, kept] = await Promise.all([fetchKept(`whole ${cell}`).then(Boolean), baking ? Promise.resolve(new Set<string>()) : keptParts(mark)]);
+  if (kept.size) builders.haveCached(kept);
+  if (!again && !baking && !builders.alone) builders.receive(await Shipment.open(mark, loading.covers, (share) => loading.add(0.1 * share), kept));
   builders.tell({ do: 'open', files, around: near, landmarks: REPLACED, fonts: new URL('./fonts/', location.href).href, now: !again && !builders.shipment });
   const read = async <T,>(f: FileName, none: T): Promise<T> => (files[f] ? (JSON.parse(await files[f].text()) as T) : none);
   const data = await read<CityData>('city', null!);
@@ -1118,7 +1120,11 @@ async function init() {
   void seenAll();
 
   void (builders.alone ? sections.complete : Promise.resolve()).then(() => canvases.collect(scene));
-  void sections.stored.then((all) => all && !near && void keep(`whole ${cell}`, new Uint8Array(1)));
+  void sections.stored.then((all) => {
+    if (!all || near) return;
+    void keep(`whole ${cell}`, new Uint8Array(1));
+    void dropCachedParts();
+  });
   void sections.complete.then(async () => {
     // the parts that came late take part in the light, and smoke
     if (late) {
