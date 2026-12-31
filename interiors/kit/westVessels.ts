@@ -6,10 +6,10 @@ import { details } from './west.ts';
 export function vessels(s: Studio) {
   const { turned, wrap } = details(s);
   const { round, jitter } = s;
-  const glass = [0x364827, 0x44352b, 0x849144, 0xbb9b5f, 0xb2674c].map((c) => ({ ...finish(c, 0.09), clear: 0.52, ior: 1.51 }));
+  const glass = [0x101714, 0x190f10, 0x1e250f, 0x373016, 0x48272a].map((c) => ({ ...finish(c, 0.043), clear: 0.185, ior: 1.51 }));
   const cork = finish(0xc2986a, 0.66);
   const foils = [0x7e232b, 0x3e3029, 0x9a7c45, 0xe8cd80, 0x3a262f, 0xc5c6af].map((c) => finish(c, 0.27, 0.41));
-  const liquids = [0x341922, 0x3d161d, 0x9c9d46, 0xd4b761, 0xdc8352].map((c) => finish(c, 0.08));
+  const liquids = [0x341922, 0x3d161d, 0x393613, 0x7e621c, 0x7f3627].map((c) => finish(c, 0.08));
   function wine(x: number, y: number, z: number, i: number, angle = 0) {
     const k = [2, 0, 3, 1, 2, 4, 1, 0][i],
       r = [0.039, 0.041, 0.037, 0.04, 0.042, 0.041, 0.04, 0.037][i],
@@ -37,7 +37,7 @@ export function vessels(s: Studio) {
         [h - 0.007, 0.013],
         [h - 0.007, 0],
       ],
-      18,
+      16,
     );
     turned(
       liquids[k],
@@ -56,14 +56,14 @@ export function vessels(s: Studio) {
         [h - 0.039, 0.011],
         [h - 0.039, 0],
       ],
-      16,
+      10,
     );
     round(cork, x, y + h - 0.021, z, 0.01, 0.026, 0.01, 12);
     const foil = foils[i % foils.length];
     round(foil, x, y + h - 0.027, z, 0.015, 0.039, 0.015, 18);
     round(foil, x, y + h - 0.008, z, 0.017, 0.016, 0.017, 18);
     round(0xe7c281, x, y + h - 0.038, z, 0.0154, 0.002, 0.0154, 16);
-    wrap('label' + i, x, y + 0.102, z, r + 0.0004, 0.103, 2.44, angle + jitter(0.165));
+    wrap('label' + i, x, y + 0.102, z, r + 0.0004, [0.099, 0.074, 0.117, 0.09, 0.105, 0.082, 0.113, 0.096][i], 2.44, angle + jitter(0.165));
   }
   function jar(x: number, y: number, z: number, i: number, ceramic: boolean, turn = 0) {
     const r = ceramic ? 0.074 : 0.058,

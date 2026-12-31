@@ -5,3 +5,5 @@
 The dedicated jsMiddle front in jasomirgottstrasse.ts replaces the regular shopfront on edge 3 of w110548898. The first opening spans x 0.75–6.05 m, y 0.35–4.95 m at the display and 0.05–4.4 m at the door, which is recessed a further 0.83 m. The model uses one plane covering both. The display is composed for that opening. Depth, street-facing arrangement, vintages and labels are inferred. No photography in the model.
 
 Five little landscape illustrations stand in for the wine-country photography. The labels and signs use EB Garamond and Jost. Oak grain is procedural.
+
+The upper course of bottles, stacks of six-packs, warm timber tops and mixed-format frames follow jaso_1. The right-hand return, exact lighting layout, cover illustrations, carton markings and vintages are invented. The three bottle posters use hand-drawn silhouettes and type. The ceiling is intentionally darker to keep the view from outside focused on the stock.
