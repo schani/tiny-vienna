@@ -220,8 +220,8 @@ vec3 gAcross( vec3 w, vec3 r, vec3 n, float steps ) {
   }
   vec3 p = w + r * hit, back = vec3( r.x, 0.0, r.z ) / flatway;
   float street = gStreet( p.xz ), up = p.y - street;
-  // light that comes from there, just outside of it; a wall right beside the pane has the light of the pane, a step back would still be inside of it
-  vec3 c = gCell( mix( w + n * 1.6, p - r * min( 2.0, 0.4 * hit ), smoothstep( 4.0, 10.0, hit ) ) );
+  // light that comes from there, just outside of it
+  vec3 c = gCell( p - r * min( 2.0, 0.4 * hit ) );
   vec3 way = up > 1.0 ? back : r;
   vec3 warm = gSunMix < 1.0 ? gBounced( gSunBounceA, c, way ) : vec3( 0.0 );
   if ( gSunMix > 0.0 ) warm = mix( warm, gBounced( gSunBounceB, c, way ), gSunMix );
