@@ -12,6 +12,8 @@ export const interiorUniforms = {
   iRoom: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   iBounds: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   iSize: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
+  iFloor: { value: new Float32Array(8) },
+  iNear: { value: new THREE.Vector3() },
   iCount: { value: 0 },
 };
 
@@ -19,6 +21,8 @@ export const INTERIOR = /* glsl */ `
 uniform highp sampler2DArray iLight, iDepth;
 uniform vec4 iRoom[8], iSize[8], iBounds[8];
 uniform int iCount;
+uniform float iFloor[8];
+uniform vec3 iNear;
 flat varying float vInterior;
 const vec2 iAtlas=vec2(1920.,1200.);
 vec4 iRect(ivec2 ij){
@@ -107,10 +111,13 @@ vec3 iTrace(int slot,vec2 uv,vec2 slope,float night,float lod,out float hit){
     vec2 diff=a-iK(ij),q=uv+diff*(hit/(D+hit));
     if(any(lessThan(q,vec2(0)))||any(greaterThanEqual(q,vec2(1))))continue;
     float z=iRead(iPixel(q,ij),slot,D);
-    if(z<=0. || (n>=4 && abs(z-hit)>.14))continue;
+    if(z<=0.)continue;
     vec2 t=1.-abs(vec2(o)-f);
     float weight=fine?8./(1.+.12*dot(diff,diff)):n<4?t.x*t.y:1./(1.+dot(diff,diff));
     float error=(z-hit)/(.022+.007*hit);
+    // A view seeing only a nearer occluder must not tint the wall behind it.
+    if(n>=5 && z>hit) error*=.4;
+    if(z<hit-.085)weight*=.00002;
     float quality=1./(1.+error*error);
     weight*=quality*quality;
     // Avoid foreground colours bleeding across the silhouette.
@@ -133,7 +140,7 @@ vec3 iTrace(int slot,vec2 uv,vec2 slope,float night,float lod,out float hit){
   }
   // A grazing ray can leave every pinhole's field. Clamp to the rim
   // of the nearest camera rather than introduce a black texel.
-  if(sum.a<1e-11){
+  if(sum.a<1e-22){
     ivec2 ij=ivec2(round(cell));
     vec4 rect=iRect(ij);
     vec2 q=uv+(a-iK(ij))*(hit/(D+hit));
@@ -144,5 +151,72 @@ vec3 iTrace(int slot,vec2 uv,vec2 slope,float night,float lod,out float hit){
   }
   vec3 c=sum.rgb/sum.a;
   return c*c;
+}
+// Twelve short-baseline pinholes share a single additional layer for the
+// nearest window. Their image planes are cropped about each pinhole.
+const vec2 iFilm=vec2(480.,400.);
+float iCloseDepth(int k,vec2 point,float z,vec4 room,out vec2 q){
+  vec2 centre=vec2(float(k)*room.x/11.,1.70);
+  vec2 at=centre+(point-centre)*(.62/(.62+z));
+  q=.5+(at-centre)/vec2(1.8,1.5);
+  if(any(lessThan(q,vec2(.001)))||any(greaterThan(q,vec2(.999)))||
+     at.x<0.||at.x>room.x||at.y<room.w||at.y>room.w+room.y)return -1.;
+  ivec2 tile=ivec2(k%4,k/4);
+  return iRead(ivec2((vec2(tile)+q)*iFilm),int(iNear.y),room.z);
+}
+float iCloseGap(int k,vec2 point,float z,vec4 room,float f){
+  vec2 q;
+  float a=iCloseDepth(k,point,z,room,q);
+  float b=iCloseDepth(k+1,point,z,room,q);
+  return max(a*smoothstep(0.,.05,1.-f),b*smoothstep(0.,.05,f))-z;
+}
+vec4 iClose(vec2 uv,vec2 slope,vec4 room,float night,out float hit){
+  vec2 origin=uv*room.xy+vec2(0.,room.w);
+  float cam=clamp((origin.x-.62*slope.x)*11./room.x,0.,10.99999);
+  int k=int(cam);
+  float f=fract(cam),lo=0.,hi=0.;
+  for(int n=0;n<60;n++){
+    if(iCloseGap(k,origin+slope*hi,hi,room,f)<=0.||hi>=room.z)break;
+    lo=hi;
+    hi=min(room.z,hi+.014+.106*hi);
+  }
+  for(int n=0;n<6;n++){
+    float t=.5*(lo+hi);
+    if(iCloseGap(k,origin+slope*t,t,room,f)>0.)lo=t;else hi=t;
+  }
+  hit=.5*(lo+hi);
+  vec4 sum=vec4(0.);
+  for(int j=-1;j<=2;j++){
+    int v=k+j;
+    if(v<0||v>11)continue;
+    vec2 q;
+    float d=iCloseDepth(v,origin+slope*hit,hit,room,q);
+    if(d<0.)continue;
+    float e=(d-hit)/(.017+.006*hit);
+    float w=max(0.,1.-abs(float(j)-f))+.035;
+    w/=1.+e*e;
+    vec2 tile=vec2(v%4,v/4);
+    vec2 st=(tile+vec2(q.x,1.-q.y))*iFilm/iAtlas;
+    vec3 light=textureLod(iLight,vec3(st,iNear.y*2.),0.).rgb;
+    if(night>.001)light=mix(light,textureLod(iLight,vec3(st,iNear.y*2.+1.),0.).rgb,night);
+    sum+=vec4(light,1.)*w;
+  }
+  vec3 c=sum.rgb/max(sum.a,1e-6);
+  return vec4(c*c,smoothstep(.003,.045,sum.a));
+}
+vec3 iWindow(int slot,vec2 pos,vec2 slope,float night,float lod,float distance,out float hit){
+  float fade=iNear.x==vInterior?iNear.z*(1.-smoothstep(.78,1.55,distance)):0.;
+  vec3 colour=vec3(0.);
+  float z=0.;
+  if(fade>0.){
+    vec4 local=iClose(pos,slope,vec4(iSize[slot].xyz,iRoom[slot].z),night,z);
+    fade*=local.a;
+    colour=local.rgb;
+  }
+  hit=z;
+  if(fade==1.)return colour;
+  vec3 farColour=iTrace(slot,pos,slope,night,lod,hit);
+  hit=mix(hit,z,fade);
+  return mix(farColour,colour,fade);
 }
 `;

@@ -1343,21 +1343,20 @@ if ( follow && !isOrthographic && vInterior > 0. && length(vEye) < 22. ) {
   for(int slot=0;slot<iCount;slot++){
     vec4 item=iRoom[slot];
     if(item.x!=vInterior)continue;
-    // The roof plan can move the head of the shopfront. A low inset
-    // door (Wein & Co) still shares the head of its display window.
-    float top=vShop.x+size.y-item.z;
-    float h=top<item.w-.4?item.w:top;
+    float h=item.w;
+    float above=cameraPosition.y-toEye.y*length(vEye)-iFloor[slot];
     // Standard fronts have a symmetric reveal around the glazed area.
     // Keep a metre in the capture equal to a metre on the street.
     float reveal=.5*(vShop.y-iSize[slot].x);
     if(reveal<0. || reveal>.31)reveal=0.;
     float w=vShop.y-2.*reveal;
-    vec2 pos=vec2((vRoom.w+pane.x-reveal)/w,(vShop.x+pane.y-item.z)/h);
-    if(any(lessThan(pos,vec2(0)))||any(greaterThan(pos,vec2(1))))break;
+    vec2 pos=clamp(vec2((vRoom.w+pane.x-reveal)/w,(above-item.z)/h),vec2(.0001),vec2(.9999));
     vec2 slope=-vec2(dot(toEye,vec3(vOut.z,0.,-vOut.x)),toEye.y)/vFacing;
     slope*=iSize[slot].xy/vec2(w,h);
     float lod=clamp(log2(max(.01,px*min(1350./w,840./h))),0.,4.);
-    captured=.60*iTrace(slot,pos,slope,smoothstep(0.,1.45,emissive.r),lod,capturedDistance);
+    float night=smoothstep(0.,1.45,emissive.r);
+    captured=iWindow(slot,pos,slope,night,lod,vFacing*length(vEye),capturedDistance);
+    captured*=mix(.34,.52,night);
     capturedDistance/=vFacing;
     share=item.y*(1.-smoothstep(14.,22.,length(vEye)));
     break;
@@ -1425,7 +1424,13 @@ if ( follow && share<1. ) {
 }
 if (share>0.) { room=mix(room,captured,share); sWhere=mix(sWhere,capturedDistance,share); }
 if ( making ) { gl_FragColor = vec4( room, follow ? sMark( mine, sWhere ) : 0.0 ); return; }
-float sheen = isOrthographic ? 0.05 : 0.02;
+#ifdef G_PANES
+if ( vInterior>0. && iCount>0 && !isOrthographic ) {
+  gPaneTo = normalize(mat3(viewMatrix)*vOut);
+  gPaneShine = mix(.085,.038,smoothstep(.0,1.45,emissive.r));
+  gPane = open;
+}
+#endif
 vec3 frameCol = vColor * ( inner < 0.012 ? 0.7 : 1.0 );
 if ( door ) {
   vec2 grip = abs( pane - vec2( size.x - 0.15, 1.1 ) );
@@ -1441,6 +1446,7 @@ vec3 lit = room * open;
 export const roomMaterial = (): THREE.MeshStandardMaterial => furnished(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0 }));
 /** Puts the shop behind the pane. */
 export function furnished(mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  mat.defines = { ...mat.defines, G_PANES: '' };
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, shopFolk, roomView, interiorUniforms);
     shader.vertexShader = shader.vertexShader

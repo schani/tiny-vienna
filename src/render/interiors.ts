@@ -9,7 +9,7 @@ const next = () => new Promise<void>((resolve) => requestAnimationFrame(() => re
 
 /** One shared pair of arrays. Replacing a layer releases the previous occupant
  * without allocating another texture or changing the shader's sampler count. */
-export function interiors(renderer: THREE.WebGLRenderer) {
+export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z: number) => number) {
   const gl = renderer.getContext() as WebGL2RenderingContext;
   const astc = gl.getExtension('WEBGL_compressed_texture_astc');
   const bc = gl.getExtension('EXT_texture_compression_bptc');
@@ -18,6 +18,8 @@ export function interiors(renderer: THREE.WebGLRenderer) {
   // BC7 uses 4x4 blocks. Limit its mip chain to stay under 8 MiB including depth.
   const levels = astc ? 5 : 2;
   const target = gl.TEXTURE_2D_ARRAY;
+  const near = list.some((p) => p.close) && !location.search.includes('noClose');
+  const layers = slots + Number(near);
   function alloc(tex: THREE.DataArrayTexture, colour: boolean) {
     const t = gl.createTexture()!;
     gl.bindTexture(target, t);
@@ -27,7 +29,7 @@ export function interiors(renderer: THREE.WebGLRenderer) {
       colour ? format! : gl.R8,
       width,
       colour ? height : height + 96,
-      colour ? slots * 2 : slots,
+      colour ? layers * 2 : layers,
     );
     gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, colour ? gl.LINEAR_MIPMAP_LINEAR : gl.NEAREST);
     gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, colour ? gl.LINEAR : gl.NEAREST);
@@ -53,8 +55,9 @@ export function interiors(renderer: THREE.WebGLRenderer) {
   }
   async function load(id: number, slot: number) {
     busy = true;
+    const close = slot === slots;
     const shop = list[id],
-      dir = '../interiors/' + shop.slug + '/';
+      dir = '../interiors/' + shop.slug + (close ? '/close/' : '/');
     try {
       const data = await fetch(new URL(dir + 'range.gz', base));
       if (!data.ok || !data.body) throw Error('Missing depth');
@@ -73,8 +76,11 @@ export function interiors(renderer: THREE.WebGLRenderer) {
         depth = alloc(u.iDepth.value, false);
         await next();
       }
-      u.iRoom.value[slot].set(0, 0, 0, 0);
-      residents[slot] = -1;
+      if (close) u.iNear.value.set(0, 0, 0);
+      else {
+        u.iRoom.value[slot].set(0, 0, 0, 0);
+        residents[slot] = -1;
+      }
       gl.bindTexture(target, depth);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
@@ -87,13 +93,18 @@ export function interiors(renderer: THREE.WebGLRenderer) {
           gl.compressedTexSubImage3D(target, l, 0, 0, slot * 2 + k, width >> l, height >> l, 1, format!, images[l]);
         renderer.state.unbindTexture();
       }
+      if (close) {
+        u.iNear.value.set(id + 1, slot, 0);
+        return;
+      }
+      u.iFloor.value[slot] = pavement(shop.x + 0.7 * shop.nx, shop.z + 0.7 * shop.nz);
       u.iBounds.value[slot].fromArray(shop.bounds);
       u.iSize.value[slot].set(shop.w, shop.h, shop.d, (1.68 - shop.sill) / shop.h);
       u.iRoom.value[slot].set(id + 1, 0, shop.sill, shop.h);
       u.iCount.value = Math.max(u.iCount.value, slot + 1);
       residents[slot] = id;
     } catch (e) {
-      retry.set(id, performance.now() + 30000);
+      retry.set(close ? -id - 1 : id, performance.now() + 30000);
       worker?.terminate();
       worker = undefined;
       console.warn('Interior unavailable', shop.slug, e);
@@ -107,15 +118,36 @@ export function interiors(renderer: THREE.WebGLRenderer) {
         v.y = Math.min(1, v.y + dt * 2.5);
         refreshInterior();
       }
+    if (u.iNear.value.x && u.iNear.value.z < 1) {
+      u.iNear.value.z = Math.min(1, u.iNear.value.z + dt * 3);
+      refreshInterior();
+    }
     const now = performance.now();
     if (busy || now - last < 300) return;
     last = now;
-    const distance = list.map((p) => Math.hypot(p.x - x, p.z - z));
+    const distance = list.map((p) => {
+      const dx = x - p.x,
+        dz = z - p.z;
+      return Math.hypot(dx * p.nx + dz * p.nz, Math.max(0, Math.abs(dx * p.nz - dz * p.nx) - p.w * 0.5));
+    });
     const nearest = distance
       .map((_, i) => i)
       .filter((i) => distance[i] < 44)
       .sort((a, b) => distance[a] - distance[b])
       .slice(0, slots);
+    const first = nearest[0];
+    if (
+      near &&
+      first !== undefined &&
+      list[first].close &&
+      distance[first] < 6 &&
+      residents.includes(first) &&
+      u.iNear.value.x !== first + 1 &&
+      (retry.get(-first - 1) ?? 0) < now
+    ) {
+      void load(first, slots);
+      return;
+    }
     const id = nearest.find((i) => !residents.includes(i) && (retry.get(i) ?? 0) < now);
     if (id === undefined) return;
     const slot = residents.includes(-1) ? residents.indexOf(-1) : residents.findIndex((i) => !nearest.includes(i));

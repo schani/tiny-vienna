@@ -170,6 +170,7 @@ float visible(V p, V q, float radius) {
   return tr;
 }
 thread_local float depth;
+thread_local bool first;
 thread_local V guide, pigment;
 Light trace(V o, V d, int bounce = 0, int step = 0) {
   RTCRayHit h{};
@@ -200,8 +201,8 @@ Light trace(V o, V d, int bounce = 0, int step = 0) {
   }
   float f0 = powf((m.ior - 1) / (m.ior + 1), 2), f = f0 + (1 - f0) * powf(1 - sat(-dot(n, d)), 5);
   V refl = unit(d - n * (2 * dot(n, d)) + randomDir() * (m.rough * m.rough));
-  if (m.clear > 0 && step < 8 && rnd() < m.clear) {
-    if (rnd() < f)
+  if (m.clear > 0 && step < 8 && ((first && !bounce && m.clear>.65) || rnd()<m.clear)) {
+    if (!(first && !bounce) && rnd() < f)
       return trace(p + n * .0002, refl, bounce + 1, step + 1);
     return trace(p + d * .00025, d, bounce, step + 1) * (one * .9 + base * .1);
   }
@@ -250,7 +251,8 @@ unsigned char channel(float x) {
 }
 // Three scales of guided filtering. Plane distance, rather than a raw
 // depth difference, lets a slanting ceiling and the floor gather light.
-void denoise(vector<Pixel> &image, int width, int height, int stride, V eye) {
+void denoise(vector<Pixel> &image, int width, int height, int stride, V eye, float x, float y, float w, float h) {
+  float left=x-w*.5f, top=y+h*.5f;
   const auto previous = image;
 #pragma omp parallel for num_threads(6)
   for (int y = 0; y < height; y++)
@@ -259,14 +261,14 @@ void denoise(vector<Pixel> &image, int width, int height, int stride, V eye) {
       const auto &p = previous[i];
       float sum = 0;
       Light light{};
-      const V ray{x0 + (x+.5f)*(x1-x0)/width-eye.x, ay1 - (y+.5f)*(ay1-ay0)/height-eye.y, -eye.z};
+      const V ray{left + (x+.5f)*w/width-eye.x, top - (y+.5f)*h/height-eye.y, -eye.z};
       for (int v = -2; v <= 2; v++)
         for (int u = -2; u <= 2; u++) {
           int xx = x + u*stride, yy = y + v*stride;
           if (xx < 0 || xx >= width || yy < 0 || yy >= height) continue;
           const auto &q = previous[yy * width + xx];
           V delta = p.color - q.color, dn = p.normal - q.normal;
-          V across{(xx-x)*(x1-x0)/width, -(yy-y)*(ay1-ay0)/height, 0};
+          V across{(xx-x)*w/width, -(yy-y)*h/height, 0};
           V separation = ray*((q.z-p.z)/eye.z) + across*(1+q.z/eye.z);
           float e = fabs(dot(separation,p.normal))*85 + dot(dn,dn)*12 + dot(delta,delta)*85;
           if (e>6) continue;
@@ -292,7 +294,15 @@ void render(int index, int width, int height, int spp, bool reference = false) {
     if (index == 0) eye.x += (x1-x0)*(x1-x0>4 ? .23f : -.21f);
   }
   bool capture = index >= 4;
-  if (capture) {
+  bool close = index >= 29;
+  float spanX=x1-x0, spanY=ay1-ay0;
+  if (close) {
+    cx += ((index-29)/11.f-.5f)*spanX;
+    cy = 1.70f;
+    eye = {cx,cy,.62f};
+    spanX=1.8f;
+    spanY=1.5f;
+  } else if (capture) {
     // The five rows cluster around the height of a walking eye. +Y is up.
     const float kx[] = {-1.5, -.5, 0, .5, 1.5}, ky[] = {-1.65, -.39, 0, .39, 1.65};
     int k = index - 4;
@@ -306,7 +316,12 @@ void render(int index, int width, int height, int spp, bool reference = false) {
       auto &px = pixels[i];
       for (int k = 0; k < spp; k++) {
         float u = (x + (k ? rnd() : .5f)) / width, v = 1 - (y + (k ? rnd() : .5f)) / height;
-        V q{cx + (u - .5f) * (x1 - x0), cy + (v - .5f) * (ay1 - ay0), 0};
+        V q{cx + (u - .5f) * spanX, cy + (v - .5f) * spanY, 0};
+        if (close && (q.x<x0 || q.x>x1 || q.y<ay0 || q.y>ay1)) {
+          px.z=D;
+          break;
+        }
+        first = !k;
         depth = D;
         guide = {};
         pigment = {};
@@ -320,7 +335,7 @@ void render(int index, int width, int height, int spp, bool reference = false) {
         px.L = px.L + Light{cap(s.sky), cap(s.lamp)} * (one * (1.f / spp));
       }
     }
-  for (int stride : {1,2,4}) denoise(pixels,width,height,stride,eye);
+  for (int stride : {1,2,4}) denoise(pixels,width,height,stride,eye,cx,cy,spanX,spanY);
   vector<unsigned char> rgb(width * height * 3), lamps(rgb.size()), z(width * height);
 #pragma omp parallel for num_threads(6)
   for (int y = 0; y < height; y++)
@@ -372,6 +387,9 @@ int main(int argc, char **argv) {
       if (auto marker = fopen(done.c_str(), "w"))
         fclose(marker);
     }
+  } else if (argc > 1 && string(argv[1]) == "close") {
+    for (int i=29; i<41; i++)
+      render(i,480,400,getenv("SPP") ? atoi(getenv("SPP")) : 48);
   } else if (argc > 1 && string(argv[1]) == "reference") {
     for (int i = 0; i < 4; i++)
       render(i, 1350, 840, 64, true);

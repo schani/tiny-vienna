@@ -17,6 +17,16 @@ n = 48
 occupied = np.zeros((n, n, n), bool)
 depth = np.zeros((atlas_h+96, atlas_w), np.uint8)
 day, lamp = [Image.new('RGB', (atlas_w, atlas_h)) for _ in range(2)]
+if sys.argv[2] == 'close':
+    for i in range(12):
+        x, y = (i%4)*480, (i//4)*400
+        for canvas, prefix in [(day, ''), (lamp, 'lamp')]:
+            canvas.paste(Image.open(f'{prefix}{i+29}.png'), (x,y))
+        depth[y:y+400,x:x+480] = np.asarray(Image.open(f'z{i+29}.png'))[::-1]
+    (out/'range.gz').write_bytes(gzip.compress(depth.tobytes(), compresslevel=7, mtime=0))
+    day.save('day.png')
+    lamp.save('lamp.png')
+    sys.exit(0)
 # A 5-by-5 block at the centre of a 7-by-7 atlas. The 24 remaining
 # views sit on its rim. The same addresses serve colour and depth.
 for i in range(25):
