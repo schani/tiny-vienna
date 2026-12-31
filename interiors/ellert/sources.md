@@ -7,3 +7,5 @@ The city unit on edge 5 of r1527377 is 8.807571 m wide. Relative to its left edg
 The oblique view exposes the inner returns of the showcases. Their warm suede lining, brass ribs and small campaign panels are inferred. The necklace display now uses 41 rounded sections with the chain following the local elliptical cross-section and a separately set pendant.
 
 The suede back and brass divisions behind the two display tiers are inferred from the dark case recesses in the exterior photo. The doorway keeps the view into the sales room.
+
+The inner walnut lobby door and its brass trim are an inferred addition to close the view between the display cases.

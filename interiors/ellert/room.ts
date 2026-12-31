@@ -226,6 +226,22 @@ export function room() {
   stand(-2.912, 2.886, false);
   stand(-0.419, 1.986, false);
   stand(2.934, 2.844, true);
+  // Set the inner walnut door into a recess behind the glass entrance.
+  at(1.043, 0, -1.025, 0, () => {
+    box(walnut, 0, 1.752, 0, 1.55, 3.504, 0.084);
+    box(black, 0, 1.268, 0.049, 0.976, 2.536, 0.029);
+    box(walnut, 0, 1.252, 0.071, 0.902, 2.475, 0.028, 0.007);
+    for (const side of [-1, 1]) {
+      box(brass, side * 0.391, 1.268, 0.086, 0.005, 2.251, 0.003);
+      box(walnut, side * 0.495, 1.734, 0.095, 0.055, 3.468, 0.185);
+    }
+    for (const y of [0.145, 2.391]) box(brass, 0, y, 0.086, 0.787, 0.006, 0.004);
+    print('name', 0, 1.675, 0.087, 0.426, 0.114);
+    round(brass, 0.316, 1.119, 0.139, 0.014, 0.424, 0.014, 16);
+    for (const y of [0.951, 1.287]) box(brass, 0.316, y, 0.111, 0.019, 0.019, 0.065);
+    box(brass, 0, 0.066, 0.086, 0.894, 0.099, 0.006);
+    f.tube(0, 2.541, 0.252, 0.786, 154);
+  });
   // The showroom clock and a shallow sales niche on the walnut partition.
   at(-3.62, 0, -3.752, Math.PI / 2, () => {
     box(walnut, 0, 1.6, 0, 4.972, 3.198, 0.178);
