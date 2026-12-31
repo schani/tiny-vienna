@@ -15,7 +15,7 @@ import { ownGlow } from '../shopfronts';
 /**
  * Building parts for the landmarks of the inner streets.
  * A colour is '#rrggbb', optionally with a surface in front of it: 'glass#…' dark pane, 'warm#…' pane lit in the evening,
- * 'sky#…' mirror glass, 'clear#…' glass to look through, 'hall#…' walls of a lit room behind it, 'dom#…' glass showing the cathedral, 'domwarm#…' the same, lit in the evening, 'metal#…', 'glow#…' lettering, 'lamp#…' white light boxes that are kept clean, 'bush#…' the triangle of a shrub, see greens.ts, and the textured ones, see TEXTURES.
+ * 'sky#…' mirror glass, 'clear#…' glass to look through, 'hall#…' walls of a lit room behind it, 'dom#…' curtain glass with local reflections, 'domwarm#…' the same, lit in the evening, 'metal#…', 'glow#…' lettering, 'lamp#…' white light boxes that are kept clean, 'bush#…' the triangle of a shrub, see greens.ts, and the textured ones, see TEXTURES.
  */
 export type V3 = [number, number, number];
 export type Mat = string;
@@ -158,6 +158,14 @@ export class Part {
   quad(m: Mat, a: V3, b: V3, c: V3, d: V3, light = 1) {
     this.tri(m, a, b, c, light);
     this.tri(m, a, c, d, light);
+  }
+  /** Local coordinates edge to edge. Each pair of UV units encodes a bend
+   * in radians and a stable pane number for the reflection shader. */
+  curtain(m: Mat, w: number, y0: number, y1: number, z: number, seed: number, angle = 0, light = 1) {
+    const u = 2 * Math.round(angle / 0.025), v = 2 * seed;
+    this.rooms[this.tint.length] = [u, v, u + 1, v, u + 1, v + 1];
+    this.rooms[this.tint.length + 1] = [u, v, u + 1, v + 1, u, v + 1];
+    this.flat(m, 0, w, y0, y1, z, light);
   }
   /** upright rectangle facing +z */
   flat(m: Mat, x0: number, x1: number, y0: number, y1: number, z: number, light = 1) {
@@ -1111,8 +1119,8 @@ function skin(kind: string): THREE.MeshStandardMaterial {
   if (m) return m;
   const base = { vertexColors: true, roughness: 0.84 };
   if (kind === 'glass') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, map: (rooms ??= panes()) });
-  else if (kind === 'sky') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2 });
-  else if (kind === 'clear') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.06, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide })), 'G_CLEAN');
+  else if (kind === 'sky') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2 })), 'G_GLAZING');
+  else if (kind === 'clear') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.06, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide })), 'G_CLEAN', 'G_GLAZING');
   else if (kind === 'hall') {
     // walls of a lit room behind glass: by night they glow faintly in the light of its lamps
     mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.7, emissive: new THREE.Color('#8f7a55'), emissiveIntensity: 0 })), 'G_CLEAN');
@@ -1222,7 +1230,8 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
     const kind = m.slice(0, at);
     const hex = m.slice(at);
     if (kind === 'bush') return greens.add(pos, i * 9, hex, house);
-    const paned = kind === 'glass' || kind === 'warm' || kind === 'stain' || kind === 'shop';
+    const curtain = kind === 'dom' || kind === 'domwarm';
+    const paned = curtain || kind === 'glass' || kind === 'warm' || kind === 'stain' || kind === 'shop';
     const w = slim[i];
     const fine = (w && !paned && FINE.find((f) => w < f)) || 0;
     const key = `${kind}|${fine}`;
@@ -1230,7 +1239,7 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
     if (!lot) lots.set(key, (lot = { kind, fine, pos: new Growing(Float32Array), nor: new Growing(Int8Array), col: new Growing(Float32Array), uv: new Growing(Float32Array), room: new Growing(Float32Array), shop: new Growing(Float32Array) }));
     const seen = p.rooms[i];
     // a room behind the glass brings its own colours; the tint of the glass only leans on them
-    const tinted = seen && kind !== 'stain' && kind !== 'shop', paint = kind ? undefined : beds?.paint, shade = `${tinted ? '*' : paint ? '+' : ''}${hex}`;
+    const tinted = seen && !curtain && kind !== 'stain' && kind !== 'shop', paint = kind ? undefined : beds?.paint, shade = `${tinted ? '*' : paint ? '+' : ''}${hex}`;
     let tone = rgb.get(shade);
     if (!tone) {
       const q = new THREE.Color(paint ? paint(hex) : hex);

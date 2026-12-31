@@ -66,7 +66,6 @@ import type { Mover, TrafficData } from './geometry/life/types';
 import { createLightGrid } from './render/lightGrid';
 import type { Gaze, Turf } from './geometry/turf';
 import { compiled, isConstant, setProgramsLive, unify } from './render/programs';
-import { createMirror, type Mirror } from './render/mirror';
 import { sampleMaterials } from './render/samples';
 import { fetchScans, SCANS } from './render/scans';
 import { breath, due } from './render/breath';
@@ -314,7 +313,6 @@ async function init() {
     walls: allBuildings.map((b) => ({ outer: b.outer, color: facades?.[b.id]?.wall ?? `#${resolveWallColor(b).getHexString()}` })),
   });
   let christmas: Christmas | null = null;
-  let mirror: Mirror | null = null;
 
   renderer.shadowMap.autoUpdate = false;
   // most of the city lies only on the graphics card
@@ -459,7 +457,6 @@ async function init() {
         streets[work.kind] = b;
         if (streets.furniture && streets.walk) laid({ ...streets.furniture, walk: streets.walk.walk });
       }
-      if (dom.children.length === 3) mirror ??= createMirror(renderer, scene, dom, new THREE.Vector3(122, groundHeight(122, -238) + 24, -240));
       if (shown) shine(atmosphere.look);
       pipeline.prepare(scene, controller.camera, group);
     },
@@ -1274,7 +1271,6 @@ async function init() {
     controller.update(dt);
     atmosphere.update(dt, controller.camera, controller.zoom, cutaway.open);
     const v = controller.view;
-    if (mirror?.update(atmosphere.light, atmosphere.look.night, frameCount > 2 && v.zoom > FAR_ZOOM && Math.hypot(v.x - 125, v.z + 255) < 700 / v.zoom)) painter.touch('look');
     // The light is worked out bit by bit, quickly while the picture still stands for the city. The map is painted anew when that shows
     grid.step(dt, false, loading.over ? 0.35 : 0.8);
     const light = G.gOn.value + G.gSunMix.value;

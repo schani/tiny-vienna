@@ -43,13 +43,11 @@ const rand = (a: number, b: number) => {
   return k - Math.floor(k);
 };
 
-/** mirror glass in panes; shade darkens what reflects the houses opposite */
-function mirror(p: Part, w: number, y0: number, rows: number, h: number, key: number, shade: (y: number) => number, m = '#a0b3c0') {
+function mirror(p: Part, w: number, y0: number, rows: number, h: number, key: number, angle = 0) {
   for (let r = 0; r < rows; r++) {
     const y = y0 + r * h;
-    const k = shade(y + h / 2);
     const lit = rand(key, r + y0) < 0.3 ? 'domwarm' : 'dom';
-    p.flat(`${lit}${k < 0.5 ? '#4a5864' : m}`, 0, w, y, y + h, 0, (k < 0.5 ? 0.9 : 0.72 + y / 90) + rand(key + 5, r) * 0.26);
+    p.curtain(`${lit}#637481`, w, y, y + h, 0, Math.floor(rand(key, r + 7) * 64), angle, 0.78 + rand(key + 5, r) * 0.26);
     p.flat(FRAME, 0, w, y - 0.03, y + 0.03, 0.02);
   }
   p.flat(FRAME, -0.03, 0.03, y0, y0 + rows * h, 0.02);
@@ -97,7 +95,7 @@ function curvedFront(p: Part) {
       q.pane(w, -0.2, 'metal#9aa3a6', 1, 1, 0.08, '#667a86');
       for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
         const [a, b]: Pt2[] = [[m + sx * 0.78, sy < 0 ? w.lo : w.hi], [m + sx * m, sy < 0 ? y0 : y0 + TIER]];
-        const o: V3[] = [[a[0], a[1] - 0.07, 0.015], [b[0], b[1] - 0.07, 0.015], [b[0], b[1] + 0.07, 0.015], [a[0], a[1] + 0.07, 0.015]];
+        const o: V3[] = [[a[0], a[1] - 0.026, 0.015], [b[0], b[1] - 0.026, 0.015], [b[0], b[1] + 0.026, 0.015], [a[0], a[1] + 0.026, 0.015]];
         if (sx > 0) q.quad(JOINT, o[0], o[1], o[2], o[3]);
         else q.quad(JOINT, o[1], o[0], o[3], o[2]);
       }
@@ -115,9 +113,7 @@ function curvedFront(p: Part) {
     const y0 = BASE + 0.1 + Math.min(5, tier) * TIER;
     p.on(walk(FRONT, s, -0.3), walk(FRONT, Math.min(LENGTH, s + w), -0.3), (q, len) => {
       const rows = Math.round((DECK - 0.2 - y0) / (TIER / 3));
-      // silhouette of the opposite corner house
-      const roof = s > 25 ? 13 : s > 19 ? 18.5 - Math.abs(s - 21.5) * 1.2 : s > 13.4 && s < 16 ? 22.5 : 0;
-      if (rows > 0) mirror(q, len, y0, rows, TIER / 3, i, (y) => (y < roof ? 0 : 1));
+      if (rows > 0) mirror(q, len, y0, rows, TIER / 3, i);
     });
   }
   p.run(ends, [[-0.4, 28], [0.1, 28.1], [0.1, 28.45], [-0.5, 28.45], [-0.5, DECK]], STEEL);
@@ -127,7 +123,7 @@ function curvedFront(p: Part) {
   });
 }
 
-function drum(p: Part, [x, z]: Pt2, r: number, y0: number, y1: number, rows: number, n: number, from: number, to: number, frame: string, spire = 0) {
+function drum(p: Part, [x, z]: Pt2, r: number, y0: number, y1: number, rows: number, n: number, from: number, to: number, frame: string) {
   for (let i = 0; i < n; i++) {
     const a = [i, i + 1].map((k): Pt2 => {
       const t = from + ((to - from) * k) / n;
@@ -135,8 +131,7 @@ function drum(p: Part, [x, z]: Pt2, r: number, y0: number, y1: number, rows: num
     });
     p.on(a[0], a[1], (q, len) => {
       const h = (y1 - y0) / rows;
-      const near = Math.min(...[0.32, 0.62].map((c) => Math.abs((i + 0.5) / n - c))) * n;
-      mirror(q, len, y0, rows, h, i + r * 7, (y) => (spire && near < 1.4 - ((y - y0) / (y1 - y0)) * 1.5 ? 0 : 1));
+      mirror(q, len, y0, rows, h, i + r * 7, (to - from) / n);
       if (frame) {
         q.box(frame, -0.06, 0.06, y0, y1, 0, 0.1);
         for (const y of [y0, (y0 + y1) / 2 - 0.05]) q.box(frame, 0, len, y, y + 0.1, 0, 0.1);
@@ -187,8 +182,8 @@ function tower(p: Part) {
   rail(circle(TOWER, 5.2, a0, a1, 22), 12, 1.05);
   rail([[120.8, -243.6], [122.8, -242.6], [126.9, -243.8]], 11.9, 1.05);
   p.lathe('#3a4240', [[3.9, 12], [3.9, 14.6]], ...TOWER, 20);
-  drum(p, TOWER, 4.95, 14.5, 22.4, 4, 17, a0, a1, '', 1);
-  drum(p, LOBE, 3.4, 13.9, 21.6, 4, 9, b0, b1, '', 1);
+  drum(p, TOWER, 4.95, 14.5, 22.4, 4, 17, a0, a1, '');
+  drum(p, LOBE, 3.4, 13.9, 21.6, 4, 9, b0, b1, '');
   ring(TOWER, 4.95, a0, a1, [[-4, 14.45], [0.06, 14.5], [0.06, 14.7]], '#7f8886');
   ring(LOBE, 3.4, b0, b1, [[-3, 13.85], [0.06, 13.9], [0.06, 14.1]], '#7f8886');
   ring(TOWER, 5, a0, 3.1, [[0, 22.3], [0.3, 22.6], [0.3, 23], [0.62, 23.2], [0.62, 23.7], [0.45, 24], [0.3, 24.5]]);
@@ -203,7 +198,7 @@ function tower(p: Part) {
   p.on(end, [126.2, -258.2], (q, len) => {
     for (let i = 0; i < 5; i++) {
       const s = new Part();
-      mirror(s, len / 5, 24.4, 2, 3.85, i + 40, () => 1, '#979fa6');
+      mirror(s, len / 5, 24.4, 2, 3.85, i + 40);
       q.add(s, (i * len) / 5, 0, 0);
       q.box(STEEL, (i * len) / 5 - 0.06, (i * len) / 5 + 0.06, 24.4, 32.1, 0, 0.1);
     }

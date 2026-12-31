@@ -1,3 +1,4 @@
+import { cumulus, FOLD } from './cumulus';
 import * as THREE from 'three';
 import { grainTexture } from './grain';
 import { SCAN_PARS, SCANS } from './scans';
@@ -54,10 +55,11 @@ export const G = {
   /** 1 close up, 0 from afar: surface marks smaller than a pixel only flicker */
   gClose: { value: 1 },
   gFlood: { value: 0 },
-  /** what the Haas-Haus reflects, the middle of the picture on the glass, and the way across it */
+  /** Local reflection atlas and probe centre, with the initial ray distance in w */
   gMirror: { value: null as THREE.Texture | null },
-  gMirrorAt: { value: new THREE.Vector3() },
-  gMirrorAcross: { value: new THREE.Vector2(1, 0) },
+  gMirrorAt: { value: new THREE.Vector4(0, 0, 0, 0) },
+  ...cumulus,
+  gCoverSky: { value: 0.4 },
   gGrain: { value: grainTexture() },
   /** what the roofs are covered with, see geometry/cover.ts */
   gCover: { value: null as THREE.Texture | null },
@@ -119,8 +121,13 @@ uniform vec3 gSunLight, gZenith, gHorizon, gEarth;
 uniform vec2 gMist, gDome;
 #ifdef G_MIRROR
 uniform sampler2D gMirror;
-uniform vec3 gMirrorAt;
-uniform vec2 gMirrorAcross;
+uniform vec4 gMirrorAt;
+#endif
+#if defined(G_MIRROR) || defined(G_GLAZING)
+uniform sampler2D uHeaps;
+uniform vec2 uHeapsGone;
+uniform float uHeapsHere, gCoverSky;
+${FOLD}
 #endif
 uniform float gOn, gLampOn, gSunMix, gOpen, gSkyPower, gTime, gClouds, gSnow, gWet, gClose, gFlood, gBlades;
 /** what the sun itself adds to the colour */
@@ -191,6 +198,54 @@ vec3 gSkyImage( vec3 r, float rough ) {
   vec3 sky = mix( gHorizon, gZenith, pow( clamp( r.y, 0.0, 1.0 ), 0.55 ) );
   return mix( gEarth, mix( sky, 0.5 * ( gHorizon + gZenith ), rough * 0.6 ), up ) * gSkyPower;
 }
+#if defined(G_MIRROR) || defined(G_GLAZING)
+// Same moving field and lighting as heaven.ts, one tap through the glass.
+vec3 gGlassSky( vec3 r ) {
+  vec3 sky = gSkyImage( r, 0.0 );
+  float fair = uHeapsHere * ( 1. - smoothstep( 0.2, 0.7, gCoverSky ) );
+  if ( r.y > 0.003 && fair > 0.0 ) {
+    vec4 h = textureLod( uHeaps, skyFold( skyBefore( r, uHeapsGone ) ), 0.0 );
+    vec3 dome = mix( 0.12 * gHorizon + 0.95 * gZenith, 0.55 * gHorizon + 0.45 * gZenith, 0.8 );
+    vec3 cloud = ( gSunLight * 0.8 * h.r * h.r + dome * 2.4 * h.g * h.g ) * gSkyPower;
+    float distance_ = 15300. * h.b * h.b / max( h.a, 0.05 );
+    sky += fair * smoothstep( 0.003, 0.05, r.y ) * exp( -0.00006 * distance_ ) * ( cloud - sky * h.a );
+  }
+  if ( r.y > 0.015 && fair < 1. ) {
+    vec2 q = r.xz / ( r.y + 0.09 ) * 0.62 + gTime * vec2( 0.0042, 0.0016 );
+    float edge = mix( 0.60, 0.30, gCoverSky );
+    float thick = gNoise( q ) * 0.5 + gNoise( mat2( 0.8, 0.6, -0.6, 0.8 ) * q * 2.07 + 3.1 ) * 0.25 + 0.12;
+    sky *= 1. + ( 1. - fair ) * smoothstep( edge, edge + 0.17, thick ) * ( thick - 0.52 ) * 0.36;
+  }
+  return sky;
+}
+#endif
+#ifdef G_MIRROR
+// The depth in alpha is distance from the probe, in metres. Each lookup
+// intersects that sphere from the actual pane, then projects the new point.
+vec4 gSector( vec3 d ) {
+  vec2 a = abs( d.xz );
+  float major = max( a.x, a.y );
+  if ( abs( d.y ) >= 1.65 * major ) return vec4( 0.0 );
+  vec2 face = a.x > a.y ? vec2( 0., step( d.x, 0. ) ) : vec2( 1., step( d.z, 0. ) );
+  float u = a.x > a.y ? sign( d.x ) * d.z : -sign( d.z ) * d.x;
+  vec2 at = clamp( 0.5 + 0.5 * vec2( u, d.y / 1.65 ) / major, 0.0005, 0.9995 );
+  return textureLod( gMirror, ( face + at ) * 0.5, 0.0 );
+}
+vec3 gCurtain( vec3 w, vec3 r ) {
+  vec3 o = w - gMirrorAt.xyz;
+  float along = dot( o, r ), lateral = max( 0., dot( o, o ) - along * along );
+  float t = gMirrorAt.w;
+  for ( int i = 0; i < 4; ++i ) {
+    vec4 hit = gSector( o + t * r );
+    if ( hit.a <= 0.0 ) break;
+    float next = sqrt( max( 0., hit.a * hit.a - lateral ) ) - along;
+    if ( next < 1. || hit.a * hit.a <= lateral ) break;
+    if ( abs( next - t ) < 0.12 || i == 3 ) return hit.rgb;
+    t = next;
+  }
+  return gGlassSky( r );
+}
+#endif
 #ifdef G_PANES
 /**
  * What a window at w shows along r: sky and clouds above the roofs, or the house across the street, found in the heights of the city.
@@ -213,12 +268,16 @@ vec3 gAcross( vec3 w, vec3 r, vec3 n, float steps ) {
     before = far;
     far *= grow;
   }
+#if defined(G_MIRROR) || defined(G_GLAZING)
+  vec3 sky = gGlassSky( r );
+#else
   vec3 sky = mix( gHorizon, gZenith, pow( clamp( r.y, 0.0, 1.0 ), 0.55 ) ) * gSkyPower;
   if ( r.y > 0.02 && gClouds > 0.01 ) {
     vec2 q = r.xz / ( r.y + 0.09 ) * 0.62 + gTime * vec2( 0.0042, 0.0016 );
     float heap = 0.5 * gNoise( q ) + 0.27 * gNoise( q * 2.07 + 3.1 ) + 0.15 * gNoise( q * 4.3 + 9.0 );
     sky = mix( sky, 0.8 * gHorizon + 0.16 * gSunLight, 0.8 * smoothstep( 0.52, 0.68, heap ) );
   }
+#endif
   // Over a wide square the reflection march can run out of range before
   // meeting the paving. Fade the sky near the horizon only for missed rays,
   // so the last ground sample does not cut a hard line through the window.
@@ -874,15 +933,6 @@ swap('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, direct
   chunk.lights_fragment_begin = `${before}directLight.color *= gCloud( gW.xz );${after.replace(lit, `${lit}\n#if UNROLLED_LOOP_INDEX == 0\n\t\tgSunPart = reflectedLight.directDiffuse + reflectedLight.directSpecular;\n#endif`)}`;
 }
 chunk.lights_fragment_maps += /* glsl */ `
-#ifdef G_MIRROR
-  {
-    vec3 from = gW - gMirrorAt;
-    vec2 at = 0.5 + vec2( - dot( from.xz, gMirrorAcross ), from.y ) / 27.0;
-    vec4 seen = all( equal( at, clamp( at, 0.0, 1.0 ) ) ) ? textureLod( gMirror, at, 0.0 ) : vec4( 0.0 );
-    totalEmissiveRadiance = mix( totalEmissiveRadiance, max( totalEmissiveRadiance, seen.rgb * 0.75 ), seen.a );
-    diffuseColor.rgb *= 0.85 - 0.8 * seen.a;
-  }
-#endif
 #if defined( G_LEAF ) && NUM_DIR_LIGHTS > 0
   // sun through the leaves
   irradiance += directionalLights[ 0 ].color * gCloud( gW.xz ) * 0.3 * max( 0.0, 0.25 - dot( geometryNormal, directionalLights[ 0 ].direction ) );
@@ -894,6 +944,38 @@ chunk.lights_fragment_maps += /* glsl */ `
 #if defined( RE_IndirectSpecular )
   vec3 gR = reflect( - geometryViewDir, geometryNormal ) * mat3( viewMatrix );
   float gDull = 1.0;
+#if defined(G_MIRROR) || defined(G_GLAZING)
+  {
+    vec3 n = gN;
+    float silver = 0.26;
+#ifndef OPAQUE
+    // At grazing incidence the reflection covers the room behind the pane.
+    diffuseColor.a = mix( diffuseColor.a, 1., pow( 1. - abs( dot( geometryViewDir, geometryNormal ) ), 5. ) );
+#endif
+#ifdef G_MIRROR
+    // UVs run edge to edge on each pane. A small tilt and the slope of a
+    // shallow paraboloid, with a cylindrical bend on the two round bays.
+    vec2 seed = floor( vUv * 0.5 + 0.25 );
+    vec2 uv = vUv - 2. * seed - 0.5;
+    vec2 lean = 0.008 * ( vec2( gHash( seed ), gHash( seed + 3. ) ) - 0.5 ) + 0.007 * uv;
+    lean.x += uv.x * seed.x * 0.025;
+    n = normalize( n + vec3( n.z * lean.x, lean.y, -n.x * lean.x ) );
+    silver = mix( 0.20, 0.67, smoothstep( 2., 9., gAbove ) );
+#endif
+    vec3 eye = geometryViewDir * mat3( viewMatrix );
+    vec3 ray = reflect( -eye, n );
+    float f = silver + ( 1. - silver ) * pow( 1. - clamp( dot( eye, n ), 0., 1. ), 5. );
+#ifdef G_MIRROR
+    vec3 image = gMirrorAt.w > 0. && distance( gW, gMirrorAt.xyz ) < 42. ? gCurtain( gW, ray ) : gAcross( gW, ray, n, 16. );
+#else
+    vec3 image = gAcross( gW, ray, n, 12. );
+#endif
+    totalEmissiveRadiance = mix( totalEmissiveRadiance, image * vec3( 0.89, 0.96, 1. ), f );
+    reflectedLight.directDiffuse *= 1. - f;
+    material.diffuseColor *= 1. - f;
+    gDull = 0.;
+  }
+#endif
 #ifdef G_PANES
 #ifdef G_PANE
   // the material is nothing but glass
@@ -947,6 +1029,8 @@ THREE.Material.prototype.customProgramCacheKey = function (this: THREE.Material)
 };
 
 /** Paving cleared of snow, things kept clean, and so on. */
-export function mark(mat: THREE.Material, ...flags: Array<'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_PANES' | 'G_PANE' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE' | 'G_SHARP' | 'G_STAIN'>): void {
+export function mark(mat: THREE.Material, ...flags: Array<'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_GLAZING' | 'G_PANES' | 'G_PANE' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE' | 'G_SHARP' | 'G_STAIN'>): void {
+  if (flags.includes('G_MIRROR') || flags.includes('G_GLAZING')) flags.push('G_PANES');
+  if (flags.includes('G_MIRROR')) mat.defines = { ...mat.defines, USE_UV: '' };
   mat.defines = { ...mat.defines, ...Object.fromEntries(flags.map((f) => [f, ''])) };
 }
