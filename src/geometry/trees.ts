@@ -402,6 +402,7 @@ export function buildTrees(known: TreeRecord[], rise: (t: TreeRecord) => number 
   let from = './data/';
   const load = async (renderer: THREE.WebGLRenderer, base: string): Promise<void> => {
     from = base;
+    field.prepare(renderer);
     await Promise.all([leafPicture(base), fetchFlora(renderer, base, (lists) => field.grown(renderer, lists))]);
   };
 

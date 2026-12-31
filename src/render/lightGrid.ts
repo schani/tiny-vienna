@@ -642,6 +642,7 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
     if (many) (o as THREE.InstancedMesh).setColorAt(0, new THREE.Color());
     kinds.add(o);
   }
+  kinds.add(new THREE.Mesh(box1, heightMat));
   request(renderer, kinds, camera, roof);
 
   return {

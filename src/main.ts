@@ -379,6 +379,8 @@ async function init() {
   const portal = new THREE.Vector3(-29.6, 0, 12).applyMatrix4(library);
   library.elements[13] = groundHeight(portal.x, portal.z);
   const indoors = new Indoors(renderer, [cathedralPlace(cathedral), libraryPlace(library)], () => pipeline.sceneTarget, () => pipeline.grid);
+  // precompile the church/library doors alongside the rest of the initial scene
+  pipeline.prepare(scene, controller.camera, indoors.doors.group);
   // the walls stand as high as on the map; the floor within lies lower, level with the pavement at the west door
   const walls = cathedral.clone();
   walls.elements[13] = buildingBase(allBuildings.findIndex((b) => b.name.startsWith('Stephansdom')));
@@ -1071,8 +1073,8 @@ async function init() {
   if (late) {
     stands = await makeStands();
     for (const [, m] of stands) {
-      cutaway.adopt(m);
       m.castShadow = m.receiveShadow = true;
+      cutaway.adopt(m);
       masses.add(m);
     }
   }
