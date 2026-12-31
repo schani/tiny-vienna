@@ -3,6 +3,7 @@ import { groundHeight } from '../geometry/terrain';
 import { breath } from './breath';
 import { G } from './shading';
 import type { Season } from './sky';
+import { GLASS, STONE, TILES } from './votivkirche';
 import type { TreeRecord } from '../types';
 import type { Front, Paved } from './beyondNear';
 
@@ -26,7 +27,7 @@ const NEW = 1, PLAIN = 2, ROOF = 3, GROUND = 4, WATER = 7, CROWN = 8;
 /** road, paving, grass, water */
 const FLOOR = ['#72716f', '#8f8d88', '#6f7a4c', '#5b665c'];
 
-class Mesh {
+export class Mesh {
   readonly at: number[] = [];
   readonly face: number[] = [];
   readonly paint: number[] = [];
@@ -304,6 +305,28 @@ void main() {
       seen = 0.42 + 0.3 * q.y;
       lit *= 0.8;
     }
+  } else if ( kind == ${STONE} || kind == ${GLASS} ) {
+    // light sandstone in blocks, some of them browner; soot stays where no rain comes
+    if ( ! gl_FrontFacing ) n = - n;
+    vec2 block = vec2( vOn.x / 0.95 + 0.5 * mod( floor( vOn.y / 0.45 ), 2.0 ), vOn.y / 0.45 );
+    float fine = smoothstep( 260.0, 90.0, vFar ), one = hash( floor( block ) + seed );
+    paint *= 0.82 + 0.2 * noise( vAt.xz * 0.6 + vAt.y * vec2( 0.21, 0.13 ) ) + 0.16 * noise( vAt.xy * 0.23 + vAt.z * 0.2 );
+    paint *= mix( vec3( 1.0 ), mix( vec3( 0.8, 0.74, 0.66 ), vec3( 1.06 ), one ), 0.75 * fine );
+    paint *= ( 1.0 - 0.3 * smoothstep( 0.1, - 0.7, n.y ) ) * ( 0.92 + 0.13 * smoothstep( 15.0, 55.0, vOn.y ) );
+    seen = vOn.z * ( 0.75 + 0.25 * smoothstep( 0.0, 25.0, vOn.y ) );
+    if ( kind == ${GLASS} ) {
+      paint = vec3( 0.03, 0.032, 0.036 ) * ( 0.7 + 0.8 * one );
+      gloss = 0.35;
+    }
+  } else if ( kind == ${TILES} ) {
+    // the glazed tiles lie in a net of lozenges, in each a small cross
+    vec2 q = vec2( vOn.x / 3.1, vOn.y / 4.2 ), d = abs( fract( vec2( q.x + q.y, q.x - q.y ) ) - 0.5 );
+    float wide = max( 0.02, fwidth( q.x ) + fwidth( q.y ) ), line = smoothstep( 0.4 - wide, 0.4 + wide, max( d.x, d.y ) );
+    float inner = smoothstep( 0.2 + wide, 0.2 - wide, max( d.x, d.y ) ) * smoothstep( 0.06 - wide, 0.06 + wide, min( d.x, d.y ) );
+    float sharp = smoothstep( 0.9, 0.3, wide );
+    paint = mix( vec3( 0.27, 0.27, 0.235 ), mix( vec3( 0.42, 0.43, 0.36 ), vec3( 0.075, 0.066, 0.055 ), max( line, inner ) ), sharp );
+    paint *= 0.85 + 0.25 * noise( vAt.xz * 0.5 + vAt.y );
+    seen = 0.92;
   } else {
     float grain = noise( vAt.xz * 0.35 ) * 0.6 + noise( vAt.xz * 2.7 ) * 0.4;
     paint *= 0.86 + 0.28 * grain;
@@ -445,7 +468,8 @@ export class Beyond {
     // a server that knows no such file may send a page instead
     if (!res.ok || res.headers.get('content-type')?.includes('text/html')) throw new Error(String(res.status));
     const { mesh, crowns, tops, fronts, paved, grown } = unpack(await res.arrayBuffer()), { surface, trees, hung } = this.loans;
-    const { buildFronts, buildPaving, lampsOver } = await import('./beyondNear');
+    const [{ buildFronts, buildPaving, lampsOver }, { votivkirche }] = await Promise.all([import('./beyondNear'), import('./votivkirche')]);
+    votivkirche(mesh, tops);
     await breath();
     const houses = buildFronts(fronts, surface);
     await breath();
