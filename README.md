@@ -168,6 +168,7 @@ Open issues are in [TODO.md](TODO.md).
 
 - © OpenStreetMap contributors (ODbL).
 - Stadt Wien – data.wien.gv.at (CC BY 4.0): street surfaces, trees, stops, LOD2.1 roof model, surface model, ground model, orthophoto; also `reference/streets/ortho`.
+- Goethe monument, adapted from [Johann Wolfgang von Goethe COVID-19](https://doi.org/10.5281/zenodo.21490144), www.noe-3d.at, [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Portrait adapted from the [Berlin City Museum bust](https://doi.org/10.5281/zenodo.10298452), stadtmuseumBLN, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), reshaped to fit the [unmasked views](https://commons.wikimedia.org/wiki/Category:Goethe_monument,_Vienna).
 - Statue photos: Wikimedia Commons, credited on each card and in `public/photos/statues/credits.json`.
 - Paintings in the Stephansdom (`public/data/dom-pictures.jpg`, CC BY-SA 4.0): works of the 17th and 18th centuries, straightened out of photos by Der Kompakte, Uoaei1 and Ricardalovesmonuments on Wikimedia Commons (CC BY-SA 3.0); links in `reference/photos/dom-inside/credits.json`.
 - Stained glass in the Stephansdom (in the same picture; sources in `reference/photos/dom-glass/`): 17 Austrian panes of 1340–50 in The Metropolitan Museum of Art, New York, public domain (the file names are the museum's object numbers, `https://www.metmuseum.org/art/collection/search/471878` and so on), and Friedrich von Schmidt's design for a window of the cathedral, public domain, from Wikimedia Commons.
