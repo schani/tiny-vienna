@@ -1347,11 +1347,16 @@ if ( follow && !isOrthographic && vInterior > 0. && length(vEye) < 22. ) {
     // door (Wein & Co) still shares the head of its display window.
     float top=vShop.x+size.y-item.z;
     float h=top<item.w-.4?item.w:top;
-    vec2 pos=vec2((vRoom.w+pane.x)/vShop.y,(vShop.x+pane.y-item.z)/h);
+    // Standard fronts have a symmetric reveal around the glazed area.
+    // Keep a metre in the capture equal to a metre on the street.
+    float reveal=.5*(vShop.y-iSize[slot].x);
+    if(reveal<0. || reveal>.31)reveal=0.;
+    float w=vShop.y-2.*reveal;
+    vec2 pos=vec2((vRoom.w+pane.x-reveal)/w,(vShop.x+pane.y-item.z)/h);
     if(any(lessThan(pos,vec2(0)))||any(greaterThan(pos,vec2(1))))break;
     vec2 slope=-vec2(dot(toEye,vec3(vOut.z,0.,-vOut.x)),toEye.y)/vFacing;
-    slope*=iSize[slot].xy/vec2(vShop.y,h);
-    float lod=clamp(log2(max(.01,px*min(384./vShop.y,240./h))),0.,4.);
+    slope*=iSize[slot].xy/vec2(w,h);
+    float lod=clamp(log2(max(.01,px*min(384./w,240./h))),0.,4.);
     captured=iTrace(slot,pos,slope,smoothstep(0.,1.45,emissive.r),lod,capturedDistance);
     capturedDistance/=vFacing;
     share=item.y*(1.-smoothstep(14.,22.,length(vEye)));
