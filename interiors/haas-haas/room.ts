@@ -1,5 +1,5 @@
 import { CylinderGeometry } from 'three';
-import { studio, finish, brass, till } from '../kit/east.ts';
+import { studio, finish, brass, till, bulb } from '../kit/east.ts';
 import { fittings, veneer } from '../kit/eastFit.ts';
 import { details, cream, mirror } from '../kit/west.ts';
 import { grain } from '../kit/westFit.ts';
@@ -34,8 +34,8 @@ export function room(): Interior {
     geometry.computeVertexNormals();
     s.room.things.push({ geometry, surface: finish(c, 0.81) });
   }
-  vault(1.79, -Math.fround(3.49), Math.fround(6.98), 0xf7efd9);
-  for (const z of [-0.366, -2.83, -5.32, -6.83]) vault(1.76, z, 0.106, 0xdac6a8);
+  vault(1.79, -Math.fround(3.49), Math.fround(6.98), 0xfff8e9);
+  for (const z of [-0.366, -2.83, -5.32, -6.83]) vault(1.76, z, 0.106, 0xe8d8ba);
   for (const z of [-1.271, -3.464, -5.742]) pendant(-0.108, 2.744, z, brass, 1150);
   speaker(0.273, -2.29, 4.174);
   // The black domed caddies stand behind wide, polished dividing stiles.
@@ -90,7 +90,17 @@ export function room(): Interior {
       }
       for (let k = 0; k <= n; k++) box(mahogany, (k - n / 2) * 0.286, 1.796, -0.058, 0.036, 2.209, 0.159);
       for (let j = 0; j < 4; j++) box(j === 2 ? brass : mahogany, 0, 2.914 + j * 0.037, 0, w + 0.006 * j, 0.037, 0.333 + j * 0.025);
-      for (let j = 1; j <= levels; j++) strip(0, 0.645 + j * 0.446, 0.196, w * 0.946, 188 * w);
+      for (let j = 1; j <= levels; j++) {
+        const y = 0.645 + j * 0.446;
+        // The lip projects just past the lids, lighting the front of the labels.
+        box(mahogany, 0, y + 0.027, 0.171, w - 0.018, 0.026, 0.108);
+        for (let k = 0; k < n; k++) {
+          const u = (k - (n - 1) / 2) * 0.286;
+          round(brass, u, y + 0.007, 0.197, 0.026, 0.014, 0.026, 14);
+          round(bulb, u, y - 0.001, 0.197, 0.021, 0.003, 0.021, 14);
+        }
+        strip(0, y - 0.019, 0.248, w * 0.946, 188 * w);
+      }
     });
     for (let k = 0; k < n; k++)
       for (let l = 0; l < levels; l++) {
@@ -219,6 +229,10 @@ export function room(): Interior {
     box(green, 0, 0, 0, 0.39, 0.594, 0.023);
     print('menu', 0, 0, 0.013, 0.364, 0.551);
   });
+  for (const light of s.room.lamps) {
+    light.lm *= 1.8;
+    if (light.kind === 'strip') light.color = [1, 0.796, 0.594];
+  }
   grain(s, 'east-veneer', 0.093);
   return s.room;
 }
