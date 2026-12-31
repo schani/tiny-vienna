@@ -1,3 +1,4 @@
+import { panels } from '../kit/eastPrint.ts';
 import { fittings, veneer } from '../kit/eastFit.ts';
 import { Shape, ExtrudeGeometry, CylinderGeometry, TorusGeometry } from 'three';
 import { studio, finish, brass, glass, till, bulb } from '../kit/east.ts';
@@ -203,8 +204,8 @@ export function room() {
   for (const side of [-1, 1])
     at(6.75 * side, 0, -0.482, (-side * Math.PI) / 2, () => {
       box(wine, 0, 1.475, 0.015, 0.919, 2.923, 0.03);
-      print('city' + (side === 1 ? 1 : 2), 0, 2.137, 0.031, 0.842, 0.665);
-      print('shop', 0, 1.572, 0.031, 0.82, 0.224);
+      panels(s, 'poster' + (side === 1 ? 1 : 2), 2, 2, 0, 2.137, 0.031, 0.842, 0.665);
+      panels(s, 'shop', 4, 1, 0, 1.572, 0.031, 0.82, 0.224);
       for (let j = 0; j < 4; j++) {
         const y = 0.427 + j * 0.261;
         box(timber, 0, y, 0.161, 0.886, 0.026, 0.259);
@@ -377,7 +378,7 @@ export function room() {
   at(-2.787, 0.01, -0.43, 0.18, rack, 0, 0, 1.12);
   round(iron, -2.787, 2.054, -0.43, 0.012, 0.179);
   box(wine, -2.787, 2.226, -0.43, 0.623, 0.201, 0.039);
-  print('hat', -2.787, 2.226, -0.409, 0.607, 0.184);
+  panels(s, 'widehat', 2, 1, -2.787, 2.226, -0.409, 0.607, 0.184);
   magnets(-1.858, -0.557, 0.804, 10);
   // Curved wooden umbrella handles. The folded canopies sit in a broad brass bin.
   round(wine, -1.901, 0.254, -0.289, 0.218, 0.488, 0.235);
@@ -422,7 +423,8 @@ export function room() {
     for (let i = 0; i < 4; i++)
       at(side * 6.604, 3.478, -1.479 - i * 0.895, (-side * Math.PI) / 2, () => {
         box(brass, 0, 0, 0, 0.827, 0.957, 0.039);
-        print('gold' + (i % 3), 0, 0, 0.02, 0.791, 0.921);
+        if (i === 0) panels(s, 'goldframe', 2, 2, 0, 0, 0.02, 0.791, 0.921);
+        else print('gold' + (i % 3), 0, 0, 0.02, 0.791, 0.921);
       });
   }
   for (const [x, z, yaw] of [
@@ -435,7 +437,7 @@ export function room() {
       box(veneer(0x6f1b22), 0, 1.31, -0.026, 1.955, 2.602, 0.052);
       shelves(x < 0 ? 1 : 0);
       f.tube(0, 2.179, 0.401, 1.912, 492);
-      print('shop', 0, 2.39, 0.063, 1.159, 0.31);
+      panels(s, 'shop', 4, 1, 0, 2.39, 0.063, 1.159, 0.31);
     });
   }
   // Cloth pennants, following the sag of the wire behind the window.
@@ -500,7 +502,7 @@ export function room() {
     box(wine, 0, 0.473, 0, 3.891, 0.926, 0.755);
     box(timber, 0, 0.966, 0, 3.95, 0.06, 0.802);
     till(s, 0.744, 0.996, 0.031);
-    print('shop', 0, 0.514, 0.379, 2.106, 0.582);
+    panels(s, 'shop', 4, 1, 0, 0.514, 0.379, 2.106, 0.582);
     for (let i = 0; i < 8; i++) at(-1.648 + i * 0.249, 0.996, 0.208, jitter(0.11), () => gift(i));
   });
   // The postcard wall across the open gallery.

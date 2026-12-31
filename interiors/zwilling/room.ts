@@ -1,3 +1,4 @@
+import { panels } from '../kit/eastPrint.ts';
 import { fittings, veneer } from '../kit/eastFit.ts';
 import { ExtrudeGeometry, Shape, TorusGeometry } from 'three';
 import { studio, finish, bulb, till, type Finish } from '../kit/east.ts';
@@ -199,7 +200,7 @@ export function room() {
     at(2.893 * side, 0, -0.53, (-side * Math.PI) / 2, () => {
       box(ash, 0, 1.626, 0, 1.04, 3.24, 0.012);
       for (const a of [-1, 1]) box(steel, a * 0.464, 1.613, 0.011, 0.009, 3.192, 0.009);
-      print('sign', 0, 2.205, 0.008, 0.884, 0.218);
+      panels(s, 'sign', 3, 1, 0, 2.205, 0.008, 0.884, 0.218);
       box(walnut, 0, 2.714, 0.017, 0.846, 0.64, 0.022);
       if (side === 1) {
         for (const x of [-0.192, 0.192])
@@ -280,7 +281,7 @@ export function room() {
     for (let j = -7; j <= 7; j++) box(walnut, j * 0.103, 3.075, -0.073, 0.066, 0.584, 0.012);
     f.tube(0, 2.825, 0.133, 1.494, 146);
     box(black, 0, 2.627, 0.003, 1.566, 0.284, 0.41);
-    print('sign', 0, 2.627, 0.209, 1.069, 0.251);
+    panels(s, 'sign', 3, 1, 0, 2.627, 0.209, 1.069, 0.251);
   }
   for (let i = 0; i < 3; i++) {
     for (const side of [-1, 1]) at(2.65 * side, 0.008, -1.87 - 1.59 * i, (-side * Math.PI) / 2, () => rack(side === 1));
@@ -289,7 +290,7 @@ export function room() {
   at(-0.171, 0.008, -5.435, 0, () => {
     base(2.99, 0.738, 0.954);
     till(s, -0.847, 0.954, 0);
-    print('sign', 0, 0.478, 0.386, 1.34, 0.31);
+    panels(s, 'sign', 3, 1, 0, 0.478, 0.386, 1.34, 0.31);
     for (let j = 0; j < 4; j++) at(-0.112 + j * 0.386, 0.954, 0.117, jitter(0.14), () => pot((j + 4) % 7, true));
   });
   at(0.374, 0.008, -3.136, 0.025, () => {
@@ -365,7 +366,7 @@ export function room() {
         () => {
           box(walnut, 0, 0.179, 0, 0.435, 0.362, 0.024);
           box(i === 1 ? ivory : ash, 0, 0.18, 0.013, 0.412, 0.344, 0.004);
-          if (i === 1) print('sign', 0, 0.182, 0.016, 0.369, 0.087);
+          if (i === 1) panels(s, 'sign', 3, 1, 0, 0.182, 0.016, 0.369, 0.087);
           else for (let j = -1; j <= 1; j++) at(0.034, 0.192 + 0.093 * j, 0.028, 0, () => knife(j + 1));
           for (const side of [-1, 1]) box(steel, side * 0.143, 0.016, 0.016, 0.053, 0.031, 0.008);
         },
@@ -392,13 +393,13 @@ export function room() {
     for (let j = 0; j < 19; j++) box(j % 2 ? 0xc8915c : 0xdcb178, 0.559 + j * 0.017, 1.755, 0.296, 0.003, 2.59, 0.001, 0);
     // Reuse the same bevel, rivets and scales at exhibition scale.
     at(0.835, 1.407, 0.362, 0, () => knife(0), 0, -1.53, 5);
-    print('sign', 0.713, 2.846, 0.3, 0.333, 0.081);
-    at(0.669, 1.646, 0.372, 0, () => print('sign', 0, 0, 0, 0.194, 0.048), 0, -1.53);
+    panels(s, 'sign', 3, 1, 0.713, 2.846, 0.3, 0.333, 0.081);
+    at(0.669, 1.646, 0.372, 0, () => panels(s, 'sign', 3, 1, 0, 0, 0, 0.194, 0.048), 0, -1.53);
     for (const sign of [-1, 1]) box(edge, 0.713 + sign * 0.179, 1.755, 0.299, 0.009, 2.621, 0.012);
   });
   at(1.403, 0.008, -0.532, 0, () => {
     base(2.566, 0.849, 0.629);
-    print('staub', 0, 0.344, 0.442, 0.331, 0.311);
+    panels(s, 'staub', 2, 1, 0, 0.344, 0.442, 0.331, 0.311);
     for (let j = -3; j <= 3; j++) {
       const x = j * 0.353,
         h = [0.17, 0.309, 0.514, 0.452, 0.358, 0.257, 0.182][j + 3];
@@ -416,7 +417,7 @@ export function room() {
     }
     // Red cast iron display behind the left edge of this pane.
     box(0xf1e6d8, 0, 2.662, -0.025, 2.544, 0.607, 0.04);
-    print('staub', -0.799, 2.661, -0.0049, 0.505, 0.462);
+    panels(s, 'staub', 2, 1, -0.799, 2.661, -0.0049, 0.505, 0.462);
     for (const i of [-1, 0, 1])
       at(0.432 + i * 0.469, 2.663, 0.0285, 0, () => {
         at(
@@ -434,7 +435,7 @@ export function room() {
         );
       });
     strip(0, 2.21, 0.08, 2.46, 869);
-    for (const x of [-0.706, 0, 0.706]) print('staub', x, [0.784, 0.851, 0.756][x < 0 ? 0 : x > 0 ? 2 : 1], 0.012, 0.152, 0.145);
+    for (const x of [-0.706, 0, 0.706]) panels(s, 'staub', 2, 1, x, [0.784, 0.851, 0.756][x < 0 ? 0 : x > 0 ? 2 : 1], 0.012, 0.152, 0.145);
     box(black, 0, 2.273, 0, 2.548, 0.066, 0.074);
     for (const x of [-1.18, 1.18]) round(steel, x, 2.884, 0, 0.005, 1.156);
     for (let i = -3; i <= 3; i++) {
