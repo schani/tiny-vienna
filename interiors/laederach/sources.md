@@ -5,4 +5,4 @@
 
 Edge 0 of r2480129 in graben.ts has four bays of 3.577 m. The pharmacy occupies one and Läderach two. After 0.28 m casing and 0.12 m reveals the latter opens 6.753 m at y 0.02–3.30. The relative distances between cases, continuation of the shelves, slab flavours and prices are inferred. No photograph is used as a texture.
 
-Lettering uses Jost and EB Garamond. The amber front is built from illuminated relief pieces. Slat grain is procedural.
+Lettering uses Jost and EB Garamond. The veining of the amber front and the slat grain are procedural. The tilt of the radial trays, five package designs, mirrored finish on the counter, suspended track lighting and gift-box arrangements are interpretations of the photos. The countertop is opaque reflective metal to stand in for the reflective dark glass.
