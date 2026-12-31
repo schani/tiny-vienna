@@ -473,7 +473,9 @@ export class Beyond {
     await breath();
     const houses = buildFronts(fronts, surface);
     await breath();
-    this.group.add(...houses.meshes, ...buildPaving(paved, surface));
+    const pavedMeshes = buildPaving(paved, surface);
+    await breath();
+    this.group.add(...houses.meshes, ...pavedMeshes);
     // their windows are seen from as close as those of the city
     const places = fronts.map(({ x, z }) => ({ x: x[0], z: z[0], reach: 25 }));
     for (const m of houses.lit) hung(m.map!, places);
@@ -489,11 +491,13 @@ export class Beyond {
       Object.assign(m, { castShadow: true, frustumCulled: true, matrixAutoUpdate: false, matrixWorldAutoUpdate: false });
       return m;
     });
+    await breath();
     const heads = splitMesh(crowns, 320, true).map((g) => {
       const m = new THREE.Mesh(g, material);
       Object.assign(m, { castShadow: false, frustumCulled: true, matrixAutoUpdate: false, matrixWorldAutoUpdate: false });
       return m;
     });
+    await breath();
     const shades = new Shades([...bodies, ...heads, ...houses.meshes].map((m) => m.geometry), tops);
     this.group.add(...bodies, ...heads);
     await this.compile(this.group);

@@ -80,7 +80,13 @@ function look(renderer: THREE.WebGLRenderer): void {
   }
   if (!fence && waiting.length) {
     const programs = renderer.info.programs!, before = programs.length;
-    while (waiting.length && programs.length < before + AT_ONCE) waiting.shift()!();
+    // During startup compile in batches; once the city is live, compile at most 1 new program per tick to avoid 300-450 ms stalls
+    const live = typeof document !== 'undefined' && document.body?.dataset.ready === '1';
+    const limit = live ? 1 : AT_ONCE, t0 = performance.now();
+    while (waiting.length && programs.length < before + limit) {
+      waiting.shift()!();
+      if (live && performance.now() - t0 > 6) break;
+    }
     fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
   }
