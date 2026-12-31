@@ -18,6 +18,7 @@ import type { Picture } from './pictures';
 import type { Welded } from './weld';
 import { breath } from './breath';
 import { Courier } from './courier';
+import { depthOnlyTarget } from './depthTarget';
 import { request, requestBothSides } from './programs';
 import { G } from './shading';
 import type { Grid } from '../postprocess/pipeline';
@@ -362,7 +363,7 @@ export class Stage {
     slices.children = [this.frontSun.light, lights.sky, lights.fill, ...this.parts.still];
     renderer.compile(slices, front!.camera);
     slices.children = [];
-    const tiny = new Layer(1, 1);
+    const tiny = new Layer(1, 1, renderer.extensions.has('EXT_color_buffer_float'));
     setLayer(this.shift, 0, front, this.warps[0]);
     this.stamp(this.shift, tiny.target);
     tiny.dispose();
@@ -451,7 +452,7 @@ export class Stage {
   private fresh(old: Layer | null, w: number, h: number): Layer {
     if (old?.w === w && old.h === h) return old;
     old?.dispose();
-    return new Layer(w, h);
+    return new Layer(w, h, this.renderer.extensions.has('EXT_color_buffer_float'));
   }
 
   /** how far the middle of the view is from the middle of a picture, as a share of the margin */
@@ -757,10 +758,9 @@ export class Stage {
     const { renderer, casting, casters } = this, { shadow } = light;
     let map = this.maps.get(light);
     if (!map) {
-      // three packs the depths into a picture of colours and sorts by others of 24 bits: here the 16 bits it sorts by are read as well, a third of the memory
-      const { x, y } = shadow.mapSize, depths = new THREE.DepthTexture(x, y, THREE.UnsignedShortType);
-      depths.minFilter = depths.magFilter = THREE.NearestFilter;
-      map = new THREE.WebGLRenderTarget(x, y, { format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: depths });
+      // three packs the depths into a picture of colours and sorts by others of 24 bits: here the 16 bits it sorts by are read as well, depth-only with no color attachment
+      const { x, y } = shadow.mapSize;
+      map = depthOnlyTarget(renderer, x, y, { type: THREE.UnsignedShortType, filter: THREE.NearestFilter });
       this.maps.set(light, map);
       shadow.camera.updateProjectionMatrix();
     }
@@ -1197,7 +1197,7 @@ export class Stage {
     renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, frame(from));
     renderer.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, frame(to));
     gl.disable(gl.SCISSOR_TEST);
-    gl.blitFramebuffer(...whole, ...whole, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+    gl.blitFramebuffer(...whole, ...whole, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
     renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
     renderer.setRenderTarget(null);
   }
