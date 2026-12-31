@@ -48,6 +48,7 @@ export class Builders {
   release!: () => void;
   private readonly free = new Promise<void>((go) => (this.release = go));
   private count = 0;
+  private housesLeft = 0;
   private bench: Promise<Workshop> | null = null;
   private readonly told: Ask[] = [];
   /** they can work even while the page is busy */
@@ -97,6 +98,7 @@ export class Builders {
 
   /** `kept` resolves once the fine shapes are put away. `later`: when a part that has come with the site is to be built for these. */
   build(work: Work, order: () => number, later = order): { built: Promise<Built>; kept: Promise<Kept> } {
+    if (work.kind === 'houses') this.housesLeft++;
     const { shipment } = this;
     if (!shipment?.has(work) || this.alone) return this.make(work, order);
     let own: Promise<Kept> | null = null;
@@ -145,6 +147,7 @@ export class Builders {
 
   /** All is built and put away: fresh workers take over, which hold nothing of the city until one of its parts has to be built again. */
   dismiss(): void {
+    layCover(null);
     if (!this.list.length) return;
     for (const w of this.list) w.worker.terminate();
     this.waiting.push(...this.under.values());
@@ -191,7 +194,7 @@ export class Builders {
       if (ask.do !== 'build') continue;
       ask.cover = null;
       // every square has its own
-      if (!waiting.some(({ ask: a }) => a.do === 'build' && a.work.kind === 'houses')) layCover(null);
+      if (ask.work.kind === 'houses' && --this.housesLeft <= 0) layCover(null);
     }
   }
 
@@ -232,6 +235,7 @@ export class Builders {
       try {
         if (ask.do === 'build') {
           const { built, kept } = await shop.build(ask.work, pictures);
+          if (ask.work.kind === 'houses' && --this.housesLeft <= 0) layCover(null);
           done(built as never);
           this.kept.get(ask.n)?.({ blobs: await kept, pieces: null });
         }

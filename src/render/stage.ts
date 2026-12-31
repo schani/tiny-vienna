@@ -18,6 +18,7 @@ import type { Picture } from './pictures';
 import type { Welded } from './weld';
 import { breath } from './breath';
 import { Courier } from './courier';
+import { depthOnlyTarget } from './depthTarget';
 import { request, requestBothSides } from './programs';
 import { G } from './shading';
 import type { Grid } from '../postprocess/pipeline';
@@ -25,6 +26,7 @@ import { isRoom, RoomView } from './rooms';
 import { only } from './meter';
 import type { Runs } from './runs';
 import { realLooks } from '../geometry/life/bodyMesh';
+import { shopFolk } from '../geometry/shopFolk';
 import { Sieve } from './sieve';
 
 /**
@@ -142,6 +144,8 @@ export class Stage {
 
   private look = 0;
   private shape = 0;
+  /** city-wide geometry changes that matter to the whole-city shadow map (not individual statues streaming in) */
+  private majorShape = 0;
   /** buildings that sink to show a street, seen only from close by */
   private cut = 0;
   /** parts of the city that have come since the start */
@@ -223,12 +227,13 @@ export class Stage {
   /** Something still has changed: only how it is lit, its shape and shadow as well, or just the buildings that sink. */
   touch(what: 'look' | 'shape' | 'cut'): void {
     this[what]++;
+    if (what === 'shape') this.majorShape++;
   }
 
   /** Statues or Christmas huts have arrived; `seen`: they matter to the picture. */
   welcome(far: THREE.Mesh[], seen = true): void {
     far.forEach(this.detail.adopt);
-    if (seen) this.touch('shape');
+    if (seen) this.shape++;
   }
 
   /** Statues out of view are let go. */
@@ -263,12 +268,12 @@ export class Stage {
   /** Things that stand still have got finer shapes, which cast much the same shadows. */
   refined(): void {
     this.fine++;
-    this.onFoot.key = '';
+    this.onFoot.key = this.onFoot.spotKey = '';
   }
 
   strip(piece: string): void {
-    const { near, clear } = this.onFoot;
-    if (this.detail.strip(piece).some((m) => near.includes(m) || clear.includes(m))) this.onFoot.key = '';
+    const { near, clear, spotNear } = this.onFoot;
+    if (this.detail.strip(piece).some((m) => near.includes(m) || clear.includes(m) || spotNear.some((s) => s.m === m))) this.onFoot.key = this.onFoot.spotKey = '';
   }
 
   /** A picture gets other pixels. `seen`: whether the view shows the difference. */
@@ -362,7 +367,7 @@ export class Stage {
     slices.children = [this.frontSun.light, lights.sky, lights.fill, ...this.parts.still];
     renderer.compile(slices, front!.camera);
     slices.children = [];
-    const tiny = new Layer(1, 1);
+    const tiny = new Layer(1, 1, renderer.extensions.has('EXT_color_buffer_float'));
     setLayer(this.shift, 0, front, this.warps[0]);
     this.stamp(this.shift, tiny.target);
     tiny.dispose();
@@ -451,7 +456,7 @@ export class Stage {
   private fresh(old: Layer | null, w: number, h: number): Layer {
     if (old?.w === w && old.h === h) return old;
     old?.dispose();
-    return new Layer(w, h);
+    return new Layer(w, h, this.renderer.extensions.has('EXT_color_buffer_float'));
   }
 
   /** how far the middle of the view is from the middle of a picture, as a share of the margin */
@@ -540,7 +545,7 @@ export class Stage {
   }
 
   private get castNow(): string {
-    return `${this.shape} ${this.lights.direction.toArray().map((v) => v.toFixed(2))}`;
+    return `${this.majorShape} ${this.lights.direction.toArray().map((v) => v.toFixed(2))}`;
   }
 
   /** Pixels per metre that shapes are chosen for. */
@@ -757,10 +762,9 @@ export class Stage {
     const { renderer, casting, casters } = this, { shadow } = light;
     let map = this.maps.get(light);
     if (!map) {
-      // three packs the depths into a picture of colours and sorts by others of 24 bits: here the 16 bits it sorts by are read as well, a third of the memory
-      const { x, y } = shadow.mapSize, depths = new THREE.DepthTexture(x, y, THREE.UnsignedShortType);
-      depths.minFilter = depths.magFilter = THREE.NearestFilter;
-      map = new THREE.WebGLRenderTarget(x, y, { format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: depths });
+      // three packs the depths into a picture of colours and sorts by others of 24 bits: here the 16 bits it sorts by are read as well, depth-only with no color attachment
+      const { x, y } = shadow.mapSize;
+      map = depthOnlyTarget(renderer, x, y, { type: THREE.UnsignedShortType, filter: THREE.NearestFilter });
       this.maps.set(light, map);
       shadow.camera.updateProjectionMatrix();
     }
@@ -854,7 +858,20 @@ export class Stage {
   private readonly close = new THREE.PerspectiveCamera();
   private readonly beyond = new THREE.PerspectiveCamera();
   private readonly outlook = new THREE.PerspectiveCamera();
-  private readonly onFoot = { key: '', arrived: 0, at: 0, near: [] as THREE.Mesh[], far: [] as THREE.Mesh[], small: [] as THREE.Mesh[], clear: [] as THREE.Mesh[] };
+  private readonly onFoot = {
+    key: '',
+    spotKey: '',
+    arrived: 0,
+    at: 0,
+    through: ALL as Area,
+    spotNear: [] as Array<{ m: THREE.Mesh; cx: number; cz: number; r: number; d: number; clear: boolean; hidden: number }>,
+    spotFar: [] as Array<{ m: THREE.Mesh; cx: number; cz: number; r: number; hidden: number }>,
+    spotInst: [] as Array<{ m: THREE.InstancedMesh; clear: boolean; glow: boolean }>,
+    near: [] as THREE.Mesh[],
+    far: [] as THREE.Mesh[],
+    small: [] as THREE.Mesh[],
+    clear: [] as THREE.Mesh[],
+  };
 
   /** what houses hide from the street; null: nothing */
   horizon: Horizon | null = null;
@@ -904,7 +921,11 @@ export class Stage {
 
   /** Paints the map anew after a walk. */
   leaveStreet(): void {
-    this.onFoot.key = '';
+    this.onFoot.key = this.onFoot.spotKey = '';
+    this.onFoot.near = this.onFoot.far = this.onFoot.small = this.onFoot.clear = [];
+    this.onFoot.spotNear = [];
+    this.onFoot.spotFar = [];
+    this.onFoot.spotInst = [];
     this.rooms.drop();
     this.behind = null;
     this.grove.behold(null);
@@ -915,6 +936,7 @@ export class Stage {
     this.noticeLight();
     this.plan();
     while (this.job) this.portion();
+    this.detail.sweep();
   }
 
   /**
@@ -948,7 +970,8 @@ export class Stage {
     const e = camera.matrixWorld.elements;
     const flat = Math.hypot(e[8], e[10]) || 1;
     const turn = Math.round(Math.atan2(-e[8] / flat, -e[10] / flat) / (Math.PI / 8)) * (Math.PI / 8);
-    const spot = new THREE.Vector3(Math.round(eye.x / 6) * 6, eye.y, Math.round(eye.z / 6) * 6);
+    const step = within ? 2 : 6;
+    const spot = new THREE.Vector3(Math.round(eye.x / step) * step, eye.y, Math.round(eye.z / step) * step);
     renderer.autoClear = false;
 
     // shadows: the houses around, then the whole city for what lies further off
@@ -970,7 +993,7 @@ export class Stage {
       sun.state = state;
       sun.cast = this.castNow;
       sun.at = performance.now();
-      me.key = '';
+      me.key = me.spotKey = '';
     };
     // while statues arrive one after the other their shadows may come a little later, many together
     const due = (sun: Sun, had: string, wants: string, pause: number) => {
@@ -995,76 +1018,131 @@ export class Stage {
     const carved = (m: THREE.Mesh) => [m.material].flat().some((q) => q.userData.carved);
     if (finer) facade.castSun(lights.direction, () => {
       detail.select({ zoom: 1, shade: true, sharpness: 1.2, key: 'facade', inside: ALL });
-      me.key = '';
+      me.key = me.spotKey = '';
       return this.gather(-1, null).filter((m) => m.castShadow && !carved(m));
     });
-    const key = `${spot.x} ${spot.z} ${turn.toFixed(2)} ${this.shape} ${within} ${finer}`;
+    const spotKey = `${spot.x} ${Math.round(eye.y / 1.5)} ${spot.z} ${this.shape} ${within} ${finer}`;
+    const key = `${spotKey} ${turn.toFixed(2)}`;
     // after a start or a turn fine shapes come one per frame for a minute; to list the view anew takes longer than to draw it
-    if (key !== me.key || (detail.arrived() !== me.arrived && performance.now() - me.at > 400)) {
-      Object.assign(me, { key, arrived: detail.arrived(), at: performance.now() });
-      const ahead = this.streetArea(spot, Math.sin(turn), Math.cos(turn));
-      const through = within ? indoors.outlook(spot, 4.5) : ALL;
-      const behind = (this.behind = within ? null : this.horizon?.from(spot.x, eye.y, spot.z) ?? null);
-      grove.behold(behind && ((x, z, r, top) => !(top !== undefined && behind.hides(x - r, z - r, x + r, z + r, top))));
+    const fresh = detail.arrived() !== me.arrived && performance.now() - me.at > 400;
+    const spotChanged = spotKey !== me.spotKey || fresh;
+    if (spotChanged || key !== me.key) {
+      const fx = Math.sin(turn), fz = Math.cos(turn);
+      const ahead = this.streetArea(spot, fx, fz);
+      if (spotChanged) {
+        me.spotKey = spotKey;
+        me.arrived = detail.arrived();
+        me.at = performance.now();
+        me.through = within ? indoors.outlook(spot, 1.6) : ALL;
+        const behind = (this.behind = this.horizon?.from(spot.x, eye.y, spot.z) ?? null);
+        grove.behold(behind && ((x, z, r, top) => !(top !== undefined && behind.hides(x - r, z - r, x + r, z + r, top))));
+        const { through } = me;
+        const inside: Area = (x, z, r, top) => ahead(x, z, r) && through(x, z, r) && !(top !== undefined && behind?.hides(x - r, z - r, x + r, z + r, top));
+        const reach360: Area = (x, z, r) => {
+          const d = Math.hypot(x - spot.x, z - spot.z);
+          return d - r < 14 || d - r < 40 + 105 * r;
+        };
+        this.settle({ zoom: 7.9, azimuth: Math.atan2(e[8], e[10]), elevation: 0.3, target: spot }, finer);
+        detail.select({ zoom: 12, sharpness: 60, key, inside, withTop: true });
+        // gather static near meshes (360° cheap sphere filter; horizon occlusion is tested lazily per turn) and all reachable instanced meshes
+        const glows = (m: THREE.Mesh) => [m.material].flat().some((q) => (q as THREE.MeshStandardMaterial).emissive?.getHex() || (q as THREE.Material).blending !== THREE.NormalBlending || !(q as THREE.MeshStandardMaterial).isMeshStandardMaterial);
+        const spotInst: typeof me.spotInst = [];
+        const spotNear: typeof me.spotNear = [];
+        const walkNear = (o: THREE.Object3D) => {
+          if ((o as THREE.InstancedMesh).isInstancedMesh) {
+            spotInst.push({ m: o as THREE.InstancedMesh, clear: isClear(o as THREE.Mesh), glow: glows(o as THREE.Mesh) });
+            return;
+          }
+          if (!o.visible) return;
+          if ((o as THREE.Mesh).isMesh) {
+            const m = o as THREE.Mesh;
+            if (!(finer && carved(m))) {
+              if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+              ball.copy(m.geometry.boundingSphere!).applyMatrix4(m.matrixWorld);
+              const cx = ball.center.x, cz = ball.center.z, r = ball.radius;
+              const d = Math.hypot(cx - spot.x, cz - spot.z);
+              if (d - r < NEAR + 6 && reach360(cx, cz, r) && through(cx, cz, r)) spotNear.push({ m, cx, cz, r, d, clear: isClear(m), hidden: 0 });
+            }
+          }
+          for (const c of o.children) walkNear(c);
+        };
+        for (const r of this.parts.still) walkNear(r);
+        spotNear.sort((a, b) => a.d - b.d);
+        detail.select({ zoom: 1, sharpness: 9, key: spotKey, inside: ALL, massesOnly: true });
+        const spotFar: typeof me.spotFar = [];
+        for (const m of this.gather(20, null)) {
+          if ((m as THREE.InstancedMesh).isInstancedMesh || isClear(m)) continue;
+          if (finer && carved(m)) continue;
+          if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+          ball.copy(m.geometry.boundingSphere!).applyMatrix4(m.matrixWorld);
+          const cx = ball.center.x, cz = ball.center.z, r = ball.radius;
+          const d = Math.hypot(cx - spot.x, cz - spot.z);
+          // roofs hide what is low and far
+          if (d + r <= NEAR - 6 || (d - r >= 480 && ball.center.y + r <= 95) || !reach360(cx, cz, r) || !through(cx, cz, r)) continue;
+          spotFar.push({ m, cx, cz, r, hidden: 0 });
+        }
+        // so that what is drawn next finds everything visible
+        for (const s of spotNear) s.m.visible = true;
+        me.spotNear = spotNear;
+        me.spotFar = spotFar;
+        me.spotInst = spotInst;
+        detail.sweep();
+      } else {
+        const { behind } = this, { through } = me;
+        const inside: Area = (x, z, r, top) => ahead(x, z, r) && through(x, z, r) && !(top !== undefined && behind?.hides(x - r, z - r, x + r, z + r, top));
+        detail.select({ zoom: 12, sharpness: 60, key, inside, swarmsOnly: true, withTop: true });
+      }
+      me.key = key;
+      const { behind } = this, { through } = me;
       const inside: Area = (x, z, r, top) => ahead(x, z, r) && through(x, z, r) && !(top !== undefined && behind?.hides(x - r, z - r, x + r, z + r, top));
-      const nearby = (d: number, within: boolean): Area => (x, z, r, top, cell) => {
+      const nearby = (d: number, close: boolean): Area => (x, z, r, top, cell) => {
         const away = Math.hypot(x - spot.x, z - spot.z);
-        return inside(x, z, r, top) && (cell ? (within ? away - r < d : away + r >= d) : away < d === within);
+        return inside(x, z, r, top) && (cell ? (close ? away - r < d : away + r >= d) : away < d === close);
       };
-      this.settle({ zoom: 7.9, azimuth: Math.atan2(e[8], e[10]), elevation: 0.3, target: spot }, finer);
-      detail.select({ zoom: 12, sharpness: 60, key, inside });
-      const loose = new Set<THREE.Mesh>();
-      const seen = this.gather(20, loose);
-      seen.push(...loose);
-      const near = new THREE.Vector3();
-      const reach = (m: THREE.Mesh) => {
-        if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
-        ball.copy(m.geometry.boundingSphere!).applyMatrix4(m.matrixWorld);
-        near.copy(ball.center).sub(eye).setY(0);
-        return near.length();
+      const inFront = (cx: number, cz: number, r: number) => {
+        const dx = cx - spot.x, dz = cz - spot.z, d = Math.hypot(dx, dz);
+        return d - r < 14 || dx * fx + dz * fz > 0.42 * d - r * 1.3;
       };
-      const away = new Map<THREE.Object3D, number>();
-      const masses = (list: THREE.Mesh[]) => list.filter((m) => {
-        if ((m as THREE.InstancedMesh).isInstancedMesh) return false;
-        reach(m);
-        if (!inside(ball.center.x, ball.center.z, ball.radius)) return false;
-        const { boundingBox: b } = m.geometry;
-        return !b || !behind?.hidesBox(box.copy(b).applyMatrix4(m.matrixWorld));
-      });
+      const shownBy = (s: { m: THREE.Mesh; hidden: number }): boolean => {
+        if (!s.hidden) {
+          const { boundingBox: b } = s.m.geometry;
+          s.hidden = b && behind?.hidesBox(box.copy(b).applyMatrix4(s.m.matrixWorld)) ? 2 : 1;
+        }
+        return s.hidden === 1;
+      };
       // of things that stand about in numbers only those ahead, as long as they are some pixels wide; lights carry further
       const worth = (glow: boolean): Area => (x, z, r, top) => {
         const dx = x - spot.x, dz = z - spot.z, d = Math.hypot(dx, dz);
-        if (d - r > 14 && (dx * Math.sin(turn) + dz * Math.cos(turn) < 0.42 * d - r * 1.3 || d > (glow ? 500 : 60) + 900 * r)) return false;
+        if (d - r > 14 && (dx * fx + dz * fz < 0.42 * d - r * 1.3 || d > (glow ? 500 : 60) + 900 * r)) return false;
         return through(x, z, r) && !(top !== undefined && behind?.hides(x - r, z - r, x + r, z + r, top));
       };
-      const glows = (m: THREE.Mesh) => [m.material].flat().some((q) => (q as THREE.MeshStandardMaterial).emissive?.getHex() || (q as THREE.Material).blending !== THREE.NormalBlending || !(q as THREE.MeshStandardMaterial).isMeshStandardMaterial);
-      const some = (m: THREE.InstancedMesh): THREE.Mesh[] => {
-        const wanted = worth(glows(m)), d = distant(m);
+      const some = (m: THREE.InstancedMesh, glow: boolean): THREE.Mesh[] => {
+        const wanted = worth(glow), d = distant(m);
         if (d) {
-          const beyond = (x: number, z: number, r: number) => Math.hypot(x - spot.x, z - spot.z) - r > d.from;
-          const far = handful(d.mesh, (x, z, r, top) => beyond(x, z, r) && wanted(x, z, r, top));
-          if (far !== d.mesh) return [handful(m, (x, z, r, top) => !beyond(x, z, r) && wanted(x, z, r, top)), far].filter((q) => !!q);
+          const over = (x: number, z: number, r: number) => Math.hypot(x - spot.x, z - spot.z) - r > d.from;
+          const far = handful(d.mesh, (x, z, r, top) => over(x, z, r) && wanted(x, z, r, top));
+          if (far !== d.mesh) return [handful(m, (x, z, r, top) => !over(x, z, r) && wanted(x, z, r, top)), far].filter((q) => !!q);
         }
         return [handful(m, wanted)].filter((q) => !!q);
       };
-      const few = (list: THREE.Mesh[]) => list.flatMap((m) => ((m as THREE.InstancedMesh).isInstancedMesh ? some(m as THREE.InstancedMesh) : [m]));
-      me.small = few(seen.filter((m) => (m as THREE.InstancedMesh).isInstancedMesh && !isClear(m)));
-      me.near = masses(seen).filter((m) => (away.set(m, reach(m)), away.get(m)! - ball.radius < NEAR + 6));
-      me.clear = few(seen.filter((m) => isClear(m) && ((m as THREE.InstancedMesh).isInstancedMesh || me.near.includes(m))));
-      me.near = me.near.filter((m) => !isClear(m)).sort((a, b) => away.get(a)! - away.get(b)!);
-      detail.select({ zoom: 1, sharpness: 9, key, inside, massesOnly: true });
-      me.far = masses(this.gather(20, null)).filter((m) => {
-        if (isClear(m)) return false;
-        const d = reach(m);
-        // roofs hide what is low and far
-        return d + ball.radius > NEAR && (d - ball.radius < 480 || ball.center.y + ball.radius > 95);
-      });
-      if (finer) for (const k of ['near', 'far', 'clear'] as const) me[k] = me[k].filter((m) => !carved(m));
-      // so that what is drawn next finds everything visible
-      for (const m of [...me.near, ...me.clear]) m.visible = true;
+      me.near = [];
+      me.clear = [];
+      for (const s of me.spotNear) {
+        if (!inFront(s.cx, s.cz, s.r) || !shownBy(s)) continue;
+        if (s.clear) me.clear.push(s.m);
+        else me.near.push(s.m);
+      }
+      me.far = [];
+      for (const s of me.spotFar) if (inFront(s.cx, s.cz, s.r) && shownBy(s)) me.far.push(s.m);
+      me.small = [];
+      for (const { m, clear, glow } of me.spotInst) {
+        if (!m.visible) continue;
+        const out = some(m, glow);
+        if (clear) me.clear.push(...out);
+        else me.small.push(...out);
+      }
       grove.select({ zoom: 5, sharpness: 9, key: `${key} far`, inside: nearby(38, false) });
       grove.shades.select({ zoom: 20, sharpness: 60, key: `${key} near`, inside: nearby(38, true) });
-      detail.sweep();
     }
 
     const { near: n, far: f } = camera;
@@ -1110,7 +1188,8 @@ export class Stage {
       draw(all, near.filter((m) => !isRoom(m)), close);
       // the rooms behind shop windows for every second dot, where they show
       if (panes.length) {
-        this.rooms.make(target, close, (to) => draw(all, panes, close, to));
+        const roomState = `${this.look}|${this.shape}|${me.arrived}|${within}|${windows.toFixed(2)}|${shopFolk.uShopFolkHere.value}|${panes.length}`;
+        this.rooms.make(target, close, roomState, (to) => draw(all, panes, close, to));
         draw(all, panes, close);
         this.rooms.done();
       }
@@ -1196,7 +1275,7 @@ export class Stage {
     renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, frame(from));
     renderer.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, frame(to));
     gl.disable(gl.SCISSOR_TEST);
-    gl.blitFramebuffer(...whole, ...whole, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+    gl.blitFramebuffer(...whole, ...whole, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
     renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
     renderer.setRenderTarget(null);
   }

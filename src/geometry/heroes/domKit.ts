@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { free } from '../../render/free';
+import { Growing } from '../growing';
 import type { Lod } from '../mergeStatic';
 import { laidByHand } from '../roofSheets';
 import { ashlar, band, blank, chance as hash, Kit, mottle, outline, pattern, seams, smooth, type Opening, type Tint, type V2, type V3 } from './churchKit';
@@ -102,7 +104,7 @@ function blocks(m: THREE.Mesh, [side, height]: V2): Array<[string, THREE.Mesh]> 
     if (list) list.push(i / 9);
     else cells.set(key, [i / 9]);
   }
-  return [...cells].map(([key, tris]) => {
+  const parts = [...cells].map(([key, tris]): [string, THREE.Mesh] => {
     const g = new THREE.BufferGeometry();
     for (const [name, { array, itemSize }] of Object.entries(from.attributes) as Array<[string, THREE.BufferAttribute]>) {
       const n = itemSize * 3;
@@ -114,6 +116,8 @@ function blocks(m: THREE.Mesh, [side, height]: V2): Array<[string, THREE.Mesh]> 
     part.castShadow = part.receiveShadow = true;
     return [key, part];
   });
+  for (const a of Object.values(from.attributes)) free(a.array);
+  return parts;
 }
 
 /** Kit with the cathedral's tracery and its recurring stonework */
@@ -774,7 +778,13 @@ export function weather(g: THREE.BufferGeometry, soot: (x: number, y: number, z:
   const sizes = attributes.map(([, a]) => a.itemSize);
   const src = attributes.map(([, a]) => a.array as Float32Array);
   const pi = attributes.findIndex(([name]) => name === 'position');
-  const out: number[][] = attributes.map(() => []);
+  const out = attributes.map(() => new Growing(Float32Array));
+  const put = (dst: Growing, a: ArrayLike<number>, o: number, s: number) => {
+    if (s === 3) dst.three(a[o], a[o + 1], a[o + 2]);
+    else if (s === 2) dst.two(a[o], a[o + 1]);
+    else if (s === 4) dst.four(a[o], a[o + 1], a[o + 2], a[o + 3]);
+    else for (let k = 0; k < s; k++) dst.one(a[o + k]);
+  };
   type Vertex = number[][];
   const vertex = (i: number): Vertex => src.map((a, q) => Array.from(a.subarray(i * sizes[q], (i + 1) * sizes[q])));
   const middle = (a: Vertex, b: Vertex): Vertex => a.map((v, q) => v.map((c, n) => (c + b[q][n]) / 2));
@@ -785,7 +795,7 @@ export function weather(g: THREE.BufferGeometry, soot: (x: number, y: number, z:
     const long = Math.max(ab, bc, ca);
     const area = Math.sqrt(Math.max(0, (ab + bc + ca) * (ab + bc - ca) * (ab - bc + ca) * (bc + ca - ab))) / 4 / RISE;
     if (long < LIMIT || area < least) {
-      for (const v of [a, b, c]) v.forEach((n, q) => out[q].push(...n));
+      for (const v of [a, b, c]) for (let q = 0; q < sizes.length; q++) put(out[q], v[q], 0, sizes[q]);
     } else if (long === ab) {
       const m = middle(a, b);
       split(a, m, c);
@@ -806,10 +816,17 @@ export function weather(g: THREE.BufferGeometry, soot: (x: number, y: number, z:
     const o = i * 3;
     if (unseen(at, o)) continue;
     const small = [[0, 3], [3, 6], [6, 0]].every(([a, b]) => Math.hypot(at[o + a] - at[o + b], (at[o + a + 1] - at[o + b + 1]) * RISE, at[o + a + 2] - at[o + b + 2]) < LIMIT);
-    if (small) src.forEach((a, q) => { for (let j = i * sizes[q]; j < (i + 3) * sizes[q]; j++) out[q].push(a[j]); });
-    else split(vertex(i), vertex(i + 1), vertex(i + 2));
+    if (small) {
+      for (let q = 0; q < src.length; q++) {
+        const a = src[q], s = sizes[q], dst = out[q], base = i * s;
+        put(dst, a, base, s);
+        put(dst, a, base + s, s);
+        put(dst, a, base + s * 2, s);
+      }
+    } else split(vertex(i), vertex(i + 1), vertex(i + 2));
   }
-  attributes.forEach(([name], q) => g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(out[q]), sizes[q])));
+  attributes.forEach(([name], q) => g.setAttribute(name, new THREE.BufferAttribute(out[q].take(), sizes[q])));
+  for (const a of src) free(a);
   const p = g.attributes.position.array as Float32Array;
   const n = g.attributes.normal.array as Float32Array;
   const c = g.attributes.color.array as Float32Array;

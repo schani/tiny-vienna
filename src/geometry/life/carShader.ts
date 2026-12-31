@@ -79,7 +79,7 @@ if ( cKind > 12.5 && ! cGlow ) cAt = uDrives * uNight > 0.02 ? cAt * vec3( 7.0, 
 `;
 
 const FRAGMENT = /* glsl */ `
-uniform sampler2D uPlates, gTop, gWalls;
+uniform sampler2D uPlates, gWalls;
 uniform float uNight, uDrives;
 uniform vec4 uWheel;
 ${VARYINGS}
@@ -205,8 +205,7 @@ export const WORLD = /* glsl */ `
 /** set for what is far off: a street of plain walls will do */
 bool cPlain = false;
 float cTop( vec2 p ) {
-  vec2 u = ( p - gBox.xy ) / gBox.zw;
-  return textureLod( gTop, vec2( u.x, 1.0 - u.y ), 0.0 ).r;
+  return textureLod( gGround, ( p - gBox.xy ) / gBox.zw, 0.0 ).g;
 }
 vec3 cSky( vec3 r ) {
   float y = max( r.y, 0.0 );
@@ -446,7 +445,7 @@ export function carMaterials({ wheel, drives }: CarLook, far: boolean): { solid:
     Object.assign(m.defines!, glass && { CAR_GLASS: '' }, far && { CAR_FAR: '' });
     m.shadowSide = THREE.DoubleSide;
     m.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, lifeUniforms, own, { uPlates: { value: plates() }, gTop: G.gTop, gWalls: G.gWalls });
+      Object.assign(shader.uniforms, lifeUniforms, own, { uPlates: { value: plates() }, gWalls: G.gWalls });
       shader.vertexShader = vertex(shader.vertexShader, true);
       shader.fragmentShader = fragment(shader.fragmentShader);
     };

@@ -7,6 +7,7 @@ import { roofSeams, roofTiles } from './hofburgSkins';
 import { laidByHand } from '../roofSheets';
 import { acanthus, acanthusFlat, shell, skin, type Strand, swag } from './hofburgOrnament';
 import { mark } from '../../render/shading';
+import { free } from '../../render/free';
 
 /**
  * Neue Burg and Corps de Logis.
@@ -61,6 +62,17 @@ export type Tint = keyof typeof COLORS;
 type V3 = [number, number, number];
 
 const RGB = Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, new THREE.Color(v).toArray()])) as Record<Tint, number[]>;
+const TINT_LIST = Object.keys(COLORS) as Tint[];
+const TINT_ID = Object.fromEntries(TINT_LIST.map((k, i) => [k, i])) as Record<Tint, number>;
+const TINT_RGB = TINT_LIST.map((k) => RGB[k]);
+
+const grow = <T extends Float32Array | Uint8Array | Int8Array>(a: T, need: number, min: number): T => {
+  if (need <= a.length) return a;
+  const b = new (a.constructor as new (n: number) => T)(Math.max(need, a.length * 2, min));
+  b.set(a);
+  free(a);
+  return b;
+};
 
 type Opening = { cx: number; hw: number; lo: number; hi: number; round?: 'top' | 'all' };
 /** half width an opening takes out of the course between y0 and y1 */
@@ -75,23 +87,60 @@ function spread(o: Opening, y0: number, y1: number): number {
 
 /** A piece of building: coloured triangles, front toward +z. */
 export class Part {
-  pos: number[] = [];
-  tint: Tint[] = [];
-  light: number[] = [];
-  /** corner normals of round parts by triangle; the others are flat */
-  round = new Map<number, number[]>();
+  private _pos = new Float32Array(0);
+  private _tint = new Uint8Array(0);
+  private _light = new Float32Array(0);
+  /** corner normals of round parts (9 Int8 per triangle); 0,0,0 for flat ones */
+  private _nor = new Int8Array(0);
+  count = 0;
   private n = 0;
 
+  private push(m: Tint, a: V3, b: V3, c: V3, light: number): number {
+    const i = this.count++;
+    const p = i * 9;
+    this._pos = grow(this._pos, p + 9, 9 * 64);
+    this._tint = grow(this._tint, i + 1, 64);
+    this._light = grow(this._light, i + 1, 64);
+    this._nor = grow(this._nor, p + 9, 9 * 64);
+    const pos = this._pos;
+    pos[p] = a[0]; pos[p + 1] = a[1]; pos[p + 2] = a[2];
+    pos[p + 3] = b[0]; pos[p + 4] = b[1]; pos[p + 5] = b[2];
+    pos[p + 6] = c[0]; pos[p + 7] = c[1]; pos[p + 8] = c[2];
+    this._tint[i] = TINT_ID[m];
+    this._light[i] = light;
+    return i;
+  }
   tri(m: Tint, a: V3, b: V3, c: V3, light = 1) {
-    this.pos.push(...a, ...b, ...c);
-    this.tint.push(m);
-    this.light.push(light);
+    this.push(m, a, b, c, light);
   }
   /** triangle with its corner normals */
   soft(m: Tint, a: V3, b: V3, c: V3, na: V3, nb: V3, nc: V3) {
-    this.round.set(this.tint.length, [...na, ...nb, ...nc]);
-    this.tri(m, a, b, c);
+    const p = this.push(m, a, b, c, 1) * 9, nor = this._nor;
+    const put = (o: number, v: V3) => {
+      nor[o] = Math.max(-127, Math.min(127, Math.round(v[0] * 127)));
+      nor[o + 1] = Math.max(-127, Math.min(127, Math.round(v[1] * 127)));
+      nor[o + 2] = Math.max(-127, Math.min(127, Math.round(v[2] * 127)));
+    };
+    put(p, na);
+    put(p + 3, nb);
+    put(p + 6, nc);
   }
+  dim(k: number) {
+    for (let i = 0; i < this.count; i++) this._light[i] *= k;
+  }
+  free() {
+    free(this._pos);
+    free(this._tint);
+    free(this._light);
+    free(this._nor);
+    this._pos = new Float32Array(0);
+    this._tint = new Uint8Array(0);
+    this._light = new Float32Array(0);
+    this._nor = new Int8Array(0);
+    this.count = 0;
+  }
+  /** internal accessors for partMeshes */
+  get raw() { return { count: this.count, pos: this._pos, tint: this._tint, light: this._light, nor: this._nor }; }
   quad(m: Tint, a: V3, b: V3, c: V3, d: V3, light = 1) {
     this.tri(m, a, b, c, light);
     this.tri(m, a, c, d, light);
@@ -375,16 +424,30 @@ export class Part {
     this.strands('trim', shell(cx, y0 + 1.86, z + 0.1, 0.34, 5));
   }
   add(p: Part, x: number, y: number, z: number, ry = 0, s = 1) {
-    const c = Math.cos(ry) * s;
-    const n = Math.sin(ry) * s;
-    for (const [i, d] of p.round) {
-      const e: number[] = [];
-      for (let k = 0; k < 9; k += 3) e.push((d[k] * c + d[k + 2] * n) / s, d[k + 1], (d[k + 2] * c - d[k] * n) / s);
-      this.round.set(this.tint.length + i, e);
+    const m = p.count;
+    if (!m) return;
+    const cos = Math.cos(ry), sin = Math.sin(ry), c = cos * s, n = sin * s;
+    const base = this.count, total = base + m;
+    this.count = total;
+    this._pos = grow(this._pos, total * 9, 9 * 64);
+    this._tint = grow(this._tint, total, 64);
+    this._light = grow(this._light, total, 64);
+    this._nor = grow(this._nor, total * 9, 9 * 64);
+    const sp = p._pos, dp = this._pos, sn = p._nor, dn = this._nor;
+    for (let i = 0, o = base * 9, end = m * 9; i < end; i += 3, o += 3) {
+      const px = sp[i], py = sp[i + 1], pz = sp[i + 2];
+      dp[o] = x + px * c + pz * n;
+      dp[o + 1] = y + py * s;
+      dp[o + 2] = z - px * n + pz * c;
+      const nx = sn[i], ny = sn[i + 1], nz = sn[i + 2];
+      if (nx | ny | nz) {
+        dn[o] = Math.max(-127, Math.min(127, Math.round(nx * cos + nz * sin)));
+        dn[o + 1] = ny;
+        dn[o + 2] = Math.max(-127, Math.min(127, Math.round(nz * cos - nx * sin)));
+      }
     }
-    for (let i = 0; i < p.pos.length; i += 3) this.pos.push(x + p.pos[i] * c + p.pos[i + 2] * n, y + p.pos[i + 1] * s, z - p.pos[i] * n + p.pos[i + 2] * c);
-    for (const t of p.tint) this.tint.push(t);
-    for (const l of p.light) this.light.push(l);
+    this._tint.set(p._tint.subarray(0, m), base);
+    this._light.set(p._light.subarray(0, m), base);
   }
 }
 
@@ -686,7 +749,7 @@ function pavilion(w: number, loggia = false): Part {
     q.box('trim', s * m - 0.4, s * m + 0.4, PED, PED + 0.7, 0, 0.75);
   }
   if (loggia) {
-    q.light = q.light.map((l) => l * 0.72);
+    q.dim(0.72);
     p.add(q, 0, 0, -LOGGIA);
     p.quad('trim', [-h, NOBILE + 0.02, 0.4], [h, NOBILE + 0.02, 0.4], [h, NOBILE + 0.02, -LOGGIA], [-h, NOBILE + 0.02, -LOGGIA]);
     p.quad('shade', [-h, ARCHITRAVE, -LOGGIA], [h, ARCHITRAVE, -LOGGIA], [h, ARCHITRAVE, 0.4], [-h, ARCHITRAVE, 0.4]);
@@ -1348,27 +1411,48 @@ const TILED = new Set<Tint>(['tile', 'tileBrown']);
 const SEAMED = new Set<Tint>(['copper', 'patch']);
 export function partMeshes(part: Part, { stone, gold, glass, tile, seam }: ReturnType<typeof partMaterials>, b: number): THREE.Mesh[] {
   const meshes: THREE.Mesh[] = [];
-  for (const [mat, wants] of [[stone, (t: Tint) => t !== 'gold' && t !== 'glass' && !TILED.has(t) && !SEAMED.has(t)], [tile, (t: Tint) => TILED.has(t)], [seam, (t: Tint) => SEAMED.has(t)], [gold, (t: Tint) => t === 'gold'], [glass, (t: Tint) => t === 'glass']] as const) {
-    const count = part.tint.reduce((n, t) => n + (wants(t) ? 1 : 0), 0);
+  const { count: total, pos: pPos, tint: pTint, light: pLight, nor: pNor } = part.raw;
+  const kindOf = TINT_LIST.map((t) => (t === 'gold' ? 3 : t === 'glass' ? 4 : TILED.has(t) ? 1 : SEAMED.has(t) ? 2 : 0));
+  const mats = [stone, tile, seam, gold, glass];
+  const counts = [0, 0, 0, 0, 0];
+  for (let i = 0; i < total; i++) counts[kindOf[pTint[i]]]++;
+  for (let mIdx = 0; mIdx < mats.length; mIdx++) {
+    const count = counts[mIdx];
     if (!count) continue;
+    const mat = mats[mIdx];
     const pos = new Float32Array(count * 9), col = new Float32Array(count * 9);
-    const soft: Array<[number, number[]]> = [];
+    const softAt: number[] = [];
+    const softSrc: number[] = [];
     let to = 0;
-    part.tint.forEach((t, i) => {
-      if (!wants(t)) return;
-      const n = part.round.get(i);
-      if (n) soft.push([to, n]);
-      for (let k = 0; k < 9; k++, to++) {
-        pos[to] = part.pos[i * 9 + k];
-        col[to] = RGB[t][k % 3] * part.light[i];
+    for (let i = 0; i < total; i++) {
+      const tid = pTint[i];
+      if (kindOf[tid] !== mIdx) continue;
+      const base = i * 9;
+      if (pNor[base] | pNor[base + 1] | pNor[base + 2] | pNor[base + 3] | pNor[base + 4] | pNor[base + 5] | pNor[base + 6] | pNor[base + 7] | pNor[base + 8]) {
+        softAt.push(to);
+        softSrc.push(base);
       }
-    });
+      const rgb = TINT_RGB[tid], l = pLight[i];
+      const r = rgb[0] * l, g = rgb[1] * l, bl = rgb[2] * l;
+      for (let k = 0; k < 9; k += 3) {
+        pos[to] = pPos[base + k];
+        pos[to + 1] = pPos[base + k + 1];
+        pos[to + 2] = pPos[base + k + 2];
+        col[to] = r;
+        col[to + 1] = g;
+        col[to + 2] = bl;
+        to += 3;
+      }
+    }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     geo.computeVertexNormals();
     const normals = geo.getAttribute('normal').array;
-    for (const [at, n] of soft) normals.set(n, at);
+    for (let s = 0; s < softAt.length; s++) {
+      const at = softAt[s], src = softSrc[s];
+      for (let k = 0; k < 9; k++) normals[at + k] = pNor[src + k] / 127;
+    }
     // coverings lie along the eaves and up the slope, in metres
     if (mat === tile || mat === seam) {
       const uv = new Float32Array(count * 6);
@@ -1386,6 +1470,7 @@ export function partMeshes(part: Part, { stone, gold, glass, tile, seam }: Retur
     tagMesh(mesh, () => b);
     meshes.push(mesh);
   }
+  part.free();
   return meshes;
 }
 

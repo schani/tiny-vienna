@@ -9,19 +9,24 @@ const clip = new THREE.Matrix4(), back = new THREE.Matrix4(), spot = new THREE.V
 export class Sieve {
   private look = 0;
   private readonly eye = new THREE.Vector3();
-  /** of the picture, their fronts inside; and as a shape sees them */
-  private readonly planes = Array.from({ length: 6 }, () => new THREE.Vector4());
+  /** of the picture, their fronts inside; and as a shape sees them, with |n| cached */
+  private readonly world = new Float64Array(24);
+  private readonly worldAbs = new Float64Array(18);
   private readonly own = new Float64Array(24);
+  private readonly ownAbs = new Float64Array(18);
 
   /** to be called whenever the camera may have changed */
   behold(camera: THREE.Camera): void {
     this.look++;
     this.eye.setFromMatrixPosition(camera.matrixWorld);
     const m = clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements;
-    this.planes.forEach((p, i) => {
-      const r = i >> 1, s = i & 1 ? -1 : 1;
-      p.set(m[3] + s * m[r], m[7] + s * m[4 + r], m[11] + s * m[8 + r], m[15] + s * m[12 + r]);
-    });
+    const W = this.world, A = this.worldAbs;
+    for (let i = 0; i < 6; i++) {
+      const r = i >> 1, s = i & 1 ? -1 : 1, o = i * 4, a = i * 3;
+      const x = m[3] + s * m[r], y = m[7] + s * m[4 + r], z = m[11] + s * m[8 + r], w = m[15] + s * m[12 + r];
+      W[o] = x; W[o + 1] = y; W[o + 2] = z; W[o + 3] = w;
+      A[a] = Math.abs(x); A[a + 1] = Math.abs(y); A[a + 2] = Math.abs(z);
+    }
   }
 
   /** `faced`: only the fronts of its triangles are drawn */
@@ -29,20 +34,48 @@ export class Sieve {
     const { all, first, many, from, count } = runs;
     const picked = (runs.picked ??= { look: 0, faced, counts: new Int32Array(8), offsets: new Int32Array(8), n: 0, corners: 0 });
     if (picked.look === this.look && picked.faced === faced) return picked;
-    Object.assign(picked, { look: this.look, faced });
-    const e = place.elements, P = this.own;
-    this.planes.forEach(({ x, y, z, w }, i) => {
-      for (let k = 0; k < 4; k++) P[i * 4 + k] = x * e[k * 4] + y * e[k * 4 + 1] + z * e[k * 4 + 2] + (k === 3 ? w : 0);
-    });
-    const { x: ex, y: ey, z: ez } = spot.copy(this.eye).applyMatrix4(back.copy(place).invert());
-    let { counts, offsets } = picked, n = 0, corners = 0, last = -9;
-    runs: for (let r = 0, o = first * WIDE; r < many; r++, o += WIDE) {
-      const hx = (all[o + 3] - all[o]) / 2, hy = (all[o + 4] - all[o + 1]) / 2, hz = (all[o + 5] - all[o + 2]) / 2;
-      const cx = all[o] + hx, cy = all[o + 1] + hy, cz = all[o + 2] + hz;
-      for (let i = 0; i < 24; i += 4) {
-        const a = P[i], b = P[i + 1], c = P[i + 2];
-        if (a * cx + b * cy + c * cz + P[i + 3] + Math.abs(a) * hx + Math.abs(b) * hy + Math.abs(c) * hz < 0) continue runs;
+    picked.look = this.look;
+    picked.faced = faced;
+    const e = place.elements;
+    let P: Float64Array, A: Float64Array, ex: number, ey: number, ez: number;
+    if (e[12] === 0 && e[13] === 0 && e[14] === 0 && e[0] === 1 && e[5] === 1 && e[10] === 1 && e[15] === 1
+      && e[1] === 0 && e[2] === 0 && e[3] === 0 && e[4] === 0 && e[6] === 0 && e[7] === 0 && e[8] === 0 && e[9] === 0 && e[11] === 0) {
+      P = this.world;
+      A = this.worldAbs;
+      ex = this.eye.x; ey = this.eye.y; ez = this.eye.z;
+    } else {
+      P = this.own;
+      A = this.ownAbs;
+      const W = this.world;
+      for (let i = 0; i < 6; i++) {
+        const o = i * 4, a = i * 3;
+        const x = W[o], y = W[o + 1], z = W[o + 2], w = W[o + 3];
+        const px = x * e[0] + y * e[1] + z * e[2];
+        const py = x * e[4] + y * e[5] + z * e[6];
+        const pz = x * e[8] + y * e[9] + z * e[10];
+        P[o] = px; P[o + 1] = py; P[o + 2] = pz;
+        P[o + 3] = x * e[12] + y * e[13] + z * e[14] + w;
+        A[a] = Math.abs(px); A[a + 1] = Math.abs(py); A[a + 2] = Math.abs(pz);
       }
+      const s = spot.copy(this.eye).applyMatrix4(back.copy(place).invert());
+      ex = s.x; ey = s.y; ez = s.z;
+    }
+    const p0x = P[0], p0y = P[1], p0z = P[2], p0w = P[3], a0x = A[0], a0y = A[1], a0z = A[2];
+    const p1x = P[4], p1y = P[5], p1z = P[6], p1w = P[7], a1x = A[3], a1y = A[4], a1z = A[5];
+    const p2x = P[8], p2y = P[9], p2z = P[10], p2w = P[11], a2x = A[6], a2y = A[7], a2z = A[8];
+    const p3x = P[12], p3y = P[13], p3z = P[14], p3w = P[15], a3x = A[9], a3y = A[10], a3z = A[11];
+    const p4x = P[16], p4y = P[17], p4z = P[18], p4w = P[19], a4x = A[12], a4y = A[13], a4z = A[14];
+    const p5x = P[20], p5y = P[21], p5z = P[22], p5w = P[23], a5x = A[15], a5y = A[16], a5z = A[17];
+    let { counts, offsets } = picked, n = 0, corners = 0, last = -9;
+    for (let r = 0, o = first * WIDE; r < many; r++, o += WIDE) {
+      const hx = (all[o + 3] - all[o]) * 0.5, hy = (all[o + 4] - all[o + 1]) * 0.5, hz = (all[o + 5] - all[o + 2]) * 0.5;
+      const cx = all[o] + hx, cy = all[o + 1] + hy, cz = all[o + 2] + hz;
+      if (p0x * cx + p0y * cy + p0z * cz + p0w + a0x * hx + a0y * hy + a0z * hz < 0) continue;
+      if (p1x * cx + p1y * cy + p1z * cz + p1w + a1x * hx + a1y * hy + a1z * hz < 0) continue;
+      if (p2x * cx + p2y * cy + p2z * cz + p2w + a2x * hx + a2y * hy + a2z * hz < 0) continue;
+      if (p3x * cx + p3y * cy + p3z * cz + p3w + a3x * hx + a3y * hy + a3z * hz < 0) continue;
+      if (p4x * cx + p4y * cy + p4z * cz + p4w + a4x * hx + a4y * hy + a4z * hz < 0) continue;
+      if (p5x * cx + p5y * cy + p5z * cz + p5w + a5x * hx + a5y * hy + a5z * hz < 0) continue;
       const open = all[o + 9];
       if (faced && open < 1) {
         const a = all[o + 6], b = all[o + 7], c = all[o + 8], dx = cx - ex, dy = cy - ey, dz = cz - ez;
@@ -67,7 +100,8 @@ export class Sieve {
       }
       last = r;
     }
-    Object.assign(picked, { n, corners });
+    picked.n = n;
+    picked.corners = corners;
     return picked;
   }
 }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Greens } from '../greens';
 import { Growing } from '../growing';
+import { free } from '../../render/free';
 import earcut from 'earcut';
 import type { CityData, Pt2 } from '../../types';
 import { tagMesh } from '../cutaway';
@@ -46,13 +47,13 @@ export const JOINT = 0.42;
  * its old self behind there whenever it grows.
  */
 class Row {
-  private view: Float64Array | null = null;
+  private view: Float32Array | null = null;
   length: number;
-  constructor(public all: Float64Array, public size: number) {
+  constructor(public all: Float32Array, public size: number) {
     this.length = all.length;
   }
   static of(v: ArrayLike<number>, size: number): Row {
-    return new Row(Float64Array.from(v), size);
+    return new Row(Float32Array.from(v), size);
   }
   /** makes room for so many more, and says where they go */
   room(n: number): number {
@@ -60,8 +61,9 @@ class Row {
     this.length += n;
     if (this.length > this.all.length) {
       const old = this.all;
-      this.all = new Float64Array(Math.max(this.length, old.length * 2, 8 * this.size));
+      this.all = new Float32Array(Math.max(this.length, old.length * 2, 8 * this.size));
       this.all.set(old);
+      free(old);
     }
     this.view = null;
     return at;
@@ -70,11 +72,17 @@ class Row {
     const at = this.room(1);
     this.all[at] = v;
   }
-  get(): Float64Array {
+  get(): Float32Array {
     return (this.view ??= this.all.subarray(0, this.length));
   }
+  release(): void {
+    free(this.all);
+    this.all = NOTHING;
+    this.length = 0;
+    this.view = null;
+  }
 }
-const NOTHING = new Float64Array(0);
+const NOTHING = new Float32Array(0);
 
 export class Part {
   private places = new Row(NOTHING, 9);
@@ -83,16 +91,25 @@ export class Part {
   private slims = new Row(NOTHING, 1);
   tint: Mat[] = [];
   /** the lists may be read and changed in place; they are of the length they had when they were asked for */
-  get pos(): Float64Array { return this.places.get(); }
-  set pos(v: ArrayLike<number>) { this.places = Row.of(v, 9); }
-  get light(): Float64Array { return this.lights.get(); }
-  set light(v: ArrayLike<number>) { this.lights = Row.of(v, 1); }
+  get pos(): Float32Array { return this.places.get(); }
+  set pos(v: ArrayLike<number>) { this.places.release(); this.places = Row.of(v, 9); }
+  get light(): Float32Array { return this.lights.get(); }
+  set light(v: ArrayLike<number>) { this.lights.release(); this.lights = Row.of(v, 1); }
   /** number of the curved piece a triangle belongs to, 0 for flat ones, negative for a roof face shaded as one plane */
-  get soft(): Float64Array { return this.softs.get(); }
-  set soft(v: ArrayLike<number>) { this.softs = Row.of(v, 1); }
+  get soft(): Float32Array { return this.softs.get(); }
+  set soft(v: ArrayLike<number>) { this.softs.release(); this.softs = Row.of(v, 1); }
   /** width in metres of the detail a triangle belongs to; from afar it is left out */
-  get slim(): Float64Array { return this.slims.get(); }
-  set slim(v: ArrayLike<number>) { this.slims = Row.of(v, 1); }
+  get slim(): Float32Array { return this.slims.get(); }
+  set slim(v: ArrayLike<number>) { this.slims.release(); this.slims = Row.of(v, 1); }
+  free(): void {
+    this.places.release();
+    this.lights.release();
+    this.softs.release();
+    this.slims.release();
+    this.tint.length = 0;
+    this.rooms.length = 0;
+    this.wares.length = 0;
+  }
   /** room behind a pane, by triangle: u and v of its corners */
   rooms: Array<number[] | undefined> = [];
   /** what the shop behind a pane of `shop` is like, by triangle; see shopRooms.ts */
@@ -1137,7 +1154,10 @@ function normals({ pos, soft }: Part): Float32Array {
     face[o + 2] = nz / l;
     for (let k = 0; k < 9; k++) out[i + k] = face[o + (k % 3)];
   }
-  if (soft.length * 9 !== pos.length) return out;
+  if (soft.length * 9 !== pos.length) {
+    free(face);
+    return out;
+  }
   const heads = new Map<number, number>();
   const next: number[] = [];
   for (let from = 0, to = 0; from < soft.length; from = to) {
@@ -1179,6 +1199,7 @@ function normals({ pos, soft }: Part): Float32Array {
       out[c * 3 + 2] = z / l;
     }
   }
+  free(face);
   return out;
 }
 
@@ -1240,6 +1261,7 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
     v.copy(n).cross(t);
     for (const q of [a, b, c]) lot.uv.two(q.dot(t) / size, q.dot(v) / size);
   });
+  free(nor);
   const solid = [...lots.values()].map(({ kind, fine, pos, nor, col, uv, room, shop }) => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos.take(), 3));
