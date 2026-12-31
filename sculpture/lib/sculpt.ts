@@ -115,6 +115,8 @@ export class Sculpt {
   private pending: Array<() => void> = [];
   /** triangle budget of the far mesh; default follows the cell sizes */
   farTris?: number;
+  /** Metres above the ground occupied by a polished granite base. */
+  granite?: [number, number, 'porphyry'?];
   /** upper limit for the near mesh */
   nearTris?: number;
   /** how far heads come before bodies in the far mesh (with farTris) */

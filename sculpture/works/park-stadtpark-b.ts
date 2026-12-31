@@ -40,6 +40,7 @@ export const swathe = (c: Ctx, o: { amp?: number; folds?: number; seed?: number;
   ], { folds: o.folds ?? 5, amp: o.amp ?? 0.045, top: 0.85, drift: 0.4, seed: o.seed ?? 3, thick: 0.045, clear: 0.004, fall: 0.2 }), 0.014 * s.scale, 0.8);
 };
 function zelinka(s: Sculpt) {
+  s.granite = [0.12, 1.129];
   // The dedication follows the convex bronze oval.
   for (const [text, y, h, width] of [
     ['Dem Andenken', 1.938, 0.027, 0.185],

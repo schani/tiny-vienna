@@ -272,16 +272,15 @@ float gGap = 1.0;
 /** metres across a pixel */
 float gPixel = 0.05;
 #ifdef G_STATUE
-/** 1 letters, 0.8 bronze, 0.3 stone below bronze, 0 other stone */
+/** 1 letters, 0.8 bronze, 0.3 stone below bronze, 0.08 granite, 0.04 porphyry, 0 other stone */
 varying float vMetal;
 /** the grain seen from whichever side the surface faces */
 vec4 gAround( vec2 p, float y, float side, vec2 scale ) {
   return mix( texture( gGrain, vec2( p.x, y ) * scale ), texture( gGrain, vec2( p.y, y ) * scale + 0.43 ), side );
 }
-// Potassium feldspar with black mica in polished red granite.
-float gRedGranite( vec3 c ) {
-  return smoothstep( 0.19, 0.33, c.r ) * smoothstep( 1.8, 2.3, c.r / max( c.g, 0.01 ) )
-       * smoothstep( 0.18, 0.24, c.b / max( c.r, 0.01 ) ) * ( 1.0 - smoothstep( 0.81, 0.91, vMetal ) );
+// The fourth colour byte marks polished granite regardless of the colour of its feldspar.
+float gGranite() {
+  return 1.0 - smoothstep( 0.001, 0.006, min( abs( vMetal - 0.08 ), abs( vMetal - 0.04 ) ) );
 }
 void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   vec2 p = vec2( 0.8 * w.x + 0.6 * w.z, 0.6 * w.x - 0.8 * w.z );
@@ -315,13 +314,20 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   bronze *= mix( vec3( 1.31, 0.94, 0.86 ), vec3( 1.0 ), smoothstep( 0.018, 0.14, light ) );
   // Fine crystals in white marble, coarser grains and rain tracks in granite.
   float marble = smoothstep( 0.49, 0.73, light );
-  float crust = 1.0 - smoothstep( -0.25, 0.6, ( 0.5 + 0.42 * n.y ) * open + 1.1 * run + 0.6 * ( blot.r - 0.5 ) );
-  float drip = smoothstep( 0.03, 0.22, run ) * ( 1.0 - smoothstep( 0.3, 0.85, abs( n.y ) ) );
+  float crust = 1.0 - smoothstep( -0.25, 0.6, ( 0.5 + 0.42 * n.y ) * open + 0.4 * run + 0.6 * ( blot.r - 0.5 ) );
+  // On stone only the exposed sides below wet edges darken. Wind and shelter break up long runs.
+  float drip = smoothstep( 0.08, 0.24, run ) * smoothstep( 0.34, 0.65, blot.g )
+             * smoothstep( 0.16, 0.65, seen ) * ( 1.0 - smoothstep( 0.12, 0.55, abs( n.y ) ) );
   vec3 stone = c * ( 1.0 - mix( 0.33, 0.08, marble ) * crust * crust - mix( 0.16, 0.04, marble ) * drip );
   stone *= 1.0 + mix( 0.64, 0.13, marble ) * speckle;
-  float mica = 1.0 - smoothstep( 0.32, 0.45, grit.g );
-  stone *= 1.0 - 0.78 * mica * gRedGranite( plain );
-  stone *= 1.0 - 0.35 * ( 1.0 - marble ) * smoothstep( 0.14, 0.29, run ) * ( 1.0 - abs( n.y ) );
+  // Black mica, pale quartz and larger patches of feldspar.
+  if ( gGranite() > 0.0 ) {
+    float crystal = mix( grit.g, texture( gGrain, w.xz * 3.1 ).g, smoothstep( 0.5, 0.8, abs( n.y ) ) );
+    float mica = 1.0 - smoothstep( 0.30, 0.46, crystal );
+    float quartz = smoothstep( 0.53, 0.67, crystal );
+    float contrast = vMetal < 0.06 ? 0.24 : 1.0;
+    stone = mix( stone, mix( stone * ( 1.0 - 0.85 * mica ), vec3( 0.69 ), 0.26 * quartz ), contrast * gGranite() );
+  }
   // Only a narrow trace of verdigris directly below a bronze casting.
   float wash = smoothstep( 0.1, 0.25, vMetal ) * smoothstep( 0.5, 0.68, blot.r ) * smoothstep( 0.04, 0.25, run );
   stone = mix( stone, light * vec3( 0.55, 0.86, 0.72 ), 0.12 * wash );
@@ -751,7 +757,7 @@ vec3 gEven = normal;
              * ( 1.0 - smoothstep( 0.12, 0.22, clean.b / max( clean.r, 0.01 ) ) );
   float oxidation = smoothstep( 0.025, 0.27, clean.g );
   roughnessFactor = mix( roughnessFactor, mix( 0.355, 0.81, oxidation ), smoothstep( 0.45, 0.7, vMetal ) );
-  roughnessFactor = mix( roughnessFactor, 0.26, gRedGranite( clean ) );
+  roughnessFactor = mix( roughnessFactor, 0.26, gGranite() );
   roughnessFactor = mix( roughnessFactor, 0.18, gold );
   metalnessFactor = mix( metalnessFactor, 0.91, gold );
 #endif

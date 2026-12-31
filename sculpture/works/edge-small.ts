@@ -392,11 +392,11 @@ export default works(
     clear: 3,
     build: (s) => {
       s.tone = ST;
-      s.block([0, 0.2, 0], [1.7, 0.4, 1.27], ST);
+      s.block([0, 0.2, 0], [1.7, 0.4, 1.27], '#cdccc9');
       s.nearOnly(() => {
         s.block([0, 0.13, 0], [1.704, 0.008, 1.274], '#a79f90');
       });
-      for (const [t, h, y, w] of [['DEM MEISTER VOLKSTVMLICHER SCHAVSPIELKVNST', 0.034, 0.343, 1.6], ['ALEXANDER GIRARDI', 0.047, 0.284, 0.815], ['1850–1918', 0.033, 0.23, 0.405], ['DAS DANKBARE WIEN', 0.037, 0.153, 0.73]] as Array<[string, number, number, number]>) letter(s, t, [0, y, 0.6355], h, w, '#aaa191', spaced(t, h, w, { face: 'sans', depth: 0.014 }));
+      for (const [t, h, y, w] of [['DEM MEISTER VOLKSTVMLICHER SCHAVSPIELKVNST', 0.034, 0.343, 1.6], ['ALEXANDER GIRARDI', 0.047, 0.284, 0.815], ['1850–1918', 0.033, 0.23, 0.405], ['DAS DANKBARE WIEN', 0.037, 0.153, 0.73]] as Array<[string, number, number, number]>) letter(s, t, [0, y, 0.6355], h, w, '#726e69', spaced(t, h, w, { face: 'sans', depth: 0.014 }));
     },
   },
   {

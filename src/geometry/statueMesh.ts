@@ -163,8 +163,11 @@ export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08): THREE.M
         lin[i + 3] = Math.max(19660, lin[i + 3]);
     }
   }
-  // raised letters
-  for (let i = 3; i < lin.length; i += 4) if (!rgb[i]) lin[i] = 65535;
+  // Raised letters and polished stone take priority over runoff from the bronze.
+  for (let i = 3; i < lin.length; i += 4) {
+    if (!rgb[i]) lin[i] = 65535;
+    else if (rgb[i] === 128 || rgb[i] === 64) lin[i] = rgb[i] === 128 ? 5243 : 2621;
+  }
   const paint = new THREE.InterleavedBuffer(lin, 4);
   g.setAttribute('color', new THREE.InterleavedBufferAttribute(paint, 3, 0, true));
   g.setAttribute('aMetal', new THREE.InterleavedBufferAttribute(paint, 1, 3, true));

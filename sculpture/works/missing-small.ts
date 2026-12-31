@@ -470,17 +470,32 @@ export default works(
     build: (s) => {
       s.nearTris = 78000;
       const pale = '#d6cfbf', gran = '#a3a29c', top = 2.88;
+      // Close the recess where the scan meets the water. The square tray of
+      // gravel sits behind the fluted lip, with an overflow across its front.
+      s.block([0, 0.305, -0.23], [3.5, 0.64, 0.44], '#887c66');
+      s.block([0, 0.645, 0.12], [2.22, 0.54, 0.46], '#534e43');
+      s.block([0, 0.98, 0.31], [2.34, 0.17, 0.73], '#41403d');
+      s.nearOnly(() => {
+        const gravel = ['#827761', '#b4a186', '#d3be99', '#998c78', '#c5bca9', '#a99a84'];
+        for (let i = 0; i < 108; i++) {
+          const x = (i % 18 - 8.5) * 0.123 + 0.028 * Math.sin(i * 5);
+          const z = Math.floor(i / 18) * 0.114 + 0.026 * Math.cos(i * 7);
+          const y = 1.06 + 0.145 * (1 - x * x * 0.78) * (1 - z * 1.55) + 0.025 * Math.sin(i * 13);
+          const r = 0.077 + 0.02 * Math.cos(i * 4);
+          s.lathe([[r * 0.8, y - 0.065], [r * 1.2, y], [r * 0.7, y + r * 0.46], [0, y + r * 0.63]], gravel[Math.floor((0.5 + 0.499 * Math.sin(99 * i)) * gravel.length)], 6, x, z, 1, 0.86);
+        }
+      });
       // gadrooned basin on its foot
       const half = (r: number, y: number, z0 = 0.2, d = 0.62): V3[] => Array.from({ length: 25 }, (_, i): V3 => { const a = Math.PI * (i / 24); return [Math.cos(a) * r, y, z0 + Math.sin(a) * r * d]; });
       const flat = (pts: V3[]): Array<[number, number]> => pts.map((p) => [p[0], p[2]]);
-      s.frustum(flat(half(1.12, 0)), flat(half(1.08, 0)), 0.0, 0.42, '#5f5e5a');
-      s.frustum(flat(half(1.1, 0)), flat(half(1.42, 0)), 0.42, 0.62, '#66655f');
-      s.frustum(flat(half(1.42, 0)), flat(half(1.47, 0)), 0.62, 0.8, '#6e6c66');
+      s.frustum(flat(half(1.12, 0)), flat(half(1.08, 0)), 0.0, 0.42, '#403e39');
+      s.frustum(flat(half(1.1, 0)), flat(half(1.42, 0)), 0.42, 0.62, '#47443c');
+      s.frustum(flat(half(1.42, 0)), flat(half(1.47, 0)), 0.62, 0.8, '#555149');
       s.piece(() => {
         const rim = Array.from({ length: 19 }, (_, i) => Math.PI * ((i + 0.5) / 19));
         for (const a of rim) {
           const c: V3 = [Math.cos(a) * 1.47, 0.86, 0.2 + Math.sin(a) * 0.92];
-          s.limb([c[0] * 0.9, 0.91, 0.2 + (c[2] - 0.2) * 0.87], c, 0.07, 0.135, { m: gran, k: 0.012, squash: [[0, 1, 0], 0.5] });
+          s.limb([c[0] * 0.9, 0.91, 0.2 + (c[2] - 0.2) * 0.87], c, 0.07, 0.135, { m: '#797570', k: 0.012, squash: [[0, 1, 0], 0.5] });
           s.limb([c[0] * 0.98, 0.8, 0.2 + (c[2] - 0.2) * 0.96], [c[0] * 0.93, 0.7, 0.2 + (c[2] - 0.2) * 0.92], 0.09, 0.09, { m: '#74726b', k: 0.1 });
         }
       }, 0.022);
