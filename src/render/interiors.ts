@@ -87,6 +87,7 @@ export function interiors(renderer: THREE.WebGLRenderer) {
           gl.compressedTexSubImage3D(target, l, 0, 0, slot * 2 + k, width >> l, height >> l, 1, format!, images[l]);
         renderer.state.unbindTexture();
       }
+      u.iBounds.value[slot].fromArray(shop.bounds);
       u.iSize.value[slot].set(shop.w, shop.h, shop.d, (1.68 - shop.sill) / shop.h);
       u.iRoom.value[slot].set(id + 1, 0, shop.sill, shop.h);
       u.iCount.value = Math.max(u.iCount.value, slot + 1);

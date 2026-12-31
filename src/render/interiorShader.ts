@@ -10,13 +10,14 @@ export const interiorUniforms = {
   iLight: { value: new THREE.DataArrayTexture(null, 1, 1, 1) },
   iDepth: { value: new THREE.DataArrayTexture(null, 1, 1, 1) },
   iRoom: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
+  iBounds: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   iSize: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   iCount: { value: 0 },
 };
 
 export const INTERIOR = /* glsl */ `
 uniform highp sampler2DArray iLight, iDepth;
-uniform vec4 iRoom[8], iSize[8];
+uniform vec4 iRoom[8], iSize[8], iBounds[8];
 uniform int iCount;
 flat varying float vInterior;
 const vec2 iTile=vec2(384.,240.);
@@ -60,7 +61,8 @@ vec3 iTrace(int slot,vec2 uv,vec2 slope,float night,float lod,out float hit){
   vec2 r=slope/size.xy,a=D*r-(uv-centre);
   vec2 cell=iCell(a),f=fract(cell);
   ivec2 base=ivec2(cell);
-  vec2 end=mix(uv,1.-uv,step(vec2(0),r))/max(abs(r),vec2(1e-6));
+  vec4 bounds=iBounds[slot];
+  vec2 end=mix(uv-bounds.xy,bounds.zw-uv,step(vec2(0),r))/max(abs(r),vec2(1e-6));
   float limit=min(D,min(end.x,end.y));
   float axial=inversesqrt(1.+dot(slope,slope));
   float lo=0.,hi=0.;
@@ -77,17 +79,19 @@ vec3 iTrace(int slot,vec2 uv,vec2 slope,float night,float lod,out float hit){
   hit=.5*(lo+hi);
   vec4 sum=vec4(0.);
   for(int n=0;n<29;n++){
-    if(n==4&&sum.a>1e-5)break;
+    // A weak ray at a silhouette must not suppress the wider search.
+    if(n==4&&sum.a>.035)break;
     ivec2 o=ivec2(n&1,n>>1);
     ivec2 ij=n<4?base+o:ivec2((n-4)%5,(n-4)/5);
     vec2 diff=a-iK(ij),q=uv+diff*(hit/(D+hit));
     if(any(lessThan(q,vec2(0)))||any(greaterThanEqual(q,vec2(1))))continue;
     float z=iRead(iPixel(q,ij),slot,D);
-    if(z<=0.)continue;
+    if(z<=0. || (n>=4 && abs(z-hit)>.14))continue;
     vec2 t=1.-abs(vec2(o)-f);
     float weight=n<4?t.x*t.y:1./(1.+dot(diff,diff));
-    float error=25.*(z-hit);
-    weight/=1.+error*error;
+    float error=(z-hit)/(.022+.007*hit);
+    float quality=1./(1.+error*error);
+    weight*=quality*quality;
     // Avoid foreground colours bleeding across the silhouette.
     vec2 grid=q*iTile-.5;
     ivec2 low=ivec2(floor(grid));
@@ -96,7 +100,7 @@ vec3 iTrace(int slot,vec2 uv,vec2 slope,float night,float lod,out float hit){
       ivec2 p=clamp(low+ivec2(k&1,k>>1),ivec2(0),ivec2(iTile)-1);
       delta=max(delta,abs(iRead(ivec2(iTile)*ij+p,slot,D)-hit));
     }
-    if(delta>.09){ weight*=.2; q=(floor(q*iTile)+.5)/iTile; }
+    if(delta>.09){ weight*=.28; q=(floor(q*iTile)+.5)/iTile; }
     vec2 margin=vec2(.5*exp2(lod))/iTile;
     vec2 st=(vec2(ij)+clamp(vec2(q.x,1.-q.y),margin,1.-margin))*.2;
     vec3 light=textureLod(iLight,vec3(st,float(slot*2)),lod).rgb;
