@@ -43,6 +43,7 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
   let light: WebGLTexture, depth: WebGLTexture;
   const residents = Array<number>(slots).fill(-1);
   const retry = new Map<number, number>();
+  let previousX = 0, previousZ = 0;
   let busy = false,
     last = 0;
   const base = new URL('data/surfaces/', document.baseURI).href;
@@ -127,6 +128,10 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
     }
     const now = performance.now();
     if (busy || now - last < 300) return;
+    const elapsed = (now - last) / 1000;
+    const dx = x - previousX, dz = z - previousZ;
+    previousX = x;
+    previousZ = z;
     last = now;
     const distance = list.map((p) => {
       const dx = x - p.x,
@@ -139,11 +144,16 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
       .sort((a, b) => distance[a] - distance[b])
       .slice(0, slots);
     const first = nearest[0];
+    // A runner covers six metres in less than the fade time. Give the nearest
+    // display roughly a second of advance notice when moving towards it.
+    const front = list[first];
+    const approach = front ? Math.max(0, -(dx * front.nx + dz * front.nz) / elapsed) : 0;
+    const preload = Math.min(22, Math.max(6, 1.1 * approach));
     if (
       near &&
       first !== undefined &&
       list[first].close &&
-      distance[first] < 6 &&
+      distance[first] < preload &&
       residents.includes(first) &&
       u.iNear.value.x !== first + 1 &&
       (retry.get(-first - 1) ?? 0) < now
