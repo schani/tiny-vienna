@@ -90,7 +90,7 @@ export function room() {
       w = i % 3 === 0 ? 0.078 : 0.07,
       h = i % 3 === 0 ? 0.158 : 0.145;
     box(white, 0, 0.006, 0, 0.063, 0.012, 0.042, 0.005);
-    round(white, 0, 0.022, -0.006, 0.009, 0.028);
+    box(white, 0, 0.016, -0.046, 0.051, 0.032, 0.078, 0.005);
     lead(0.347);
     at(
       0,
@@ -112,7 +112,7 @@ export function room() {
         }
         maker(h * 0.523, -0.00425, 0.0094);
       },
-      -0.227 + jitter(0.013),
+      -1.09 + jitter(0.013),
     );
   }
   function mac(i: number) {
@@ -163,7 +163,7 @@ export function room() {
         box(black, 0, 0.091, 0.004, 0.261, 0.18, 0.001);
         print('screen' + (i % 6), 0, 0.091, 0.0047, 0.248, 0.158);
       },
-      -0.63,
+      -0.95,
     );
     lead(0.316);
   }
@@ -175,7 +175,7 @@ export function room() {
           box(side, a * 1.421, 0.396, b * 0.573, 0.128, 0.792, 0.124, 0.009);
           box(graphite, a * 1.421, 0.005, b * 0.573, 0.115, 0.01, 0.113, 0.001);
         }
-      box(side, 0, 0.834, 0, 2.97, 0.091, 1.27, 0.01);
+      box(side, 0, 0.821, 0, 2.97, 0.117, 1.27, 0.016);
       for (const a of [-1, 1]) box(maple, 0, 0.888, a * 0.323, 2.971, 0.017, 0.625, 0.007);
       box(0x64452d, 0, 0.881, 0, 2.49, 0.003, 0.02, 0);
       for (const a of [-1, 1]) box(maple, a * 1.363, 0.888, 0, 0.244, 0.017, 0.021, 0.001);
@@ -196,7 +196,7 @@ export function room() {
     });
   }
   for (const a of [-1, 1]) {
-    for (let k = 0; k < 3; k++) table(a > 0 ? 2.082 : -2.836, -1.062 - k * 3.012, 0, (k + (a > 0 ? 0 : 1)) % 3);
+    for (let k = 0; k < 3; k++) table(a > 0 ? 2.082 : -2.836, -1.52 - k * 2.83, 0, (k + (a > 0 ? 0 : 1)) % 3);
     table(a * 2.756, -10.266, Math.PI / 2, a > 0 ? 2 : 0);
   }
   // The Forum piers frame open stair passages, visible to either side of the screen.

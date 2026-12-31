@@ -132,8 +132,9 @@ export function room() {
     s.room.lamps.push({ kind: 'ball', at: [x, level + 0.038, z], lm: j === 0 ? 843 : 523, r: 0.274, color: [1, 0.638, 0.34] });
   }
   for (const x of [-2.967, 0, 2.967]) {
-    chandelier(x, -1.602, x ? 1 : 0);
-    chandelier(x, -5.901, x ? 3 : 2);
+    // Keep direct warm light at the front without projecting loose crystals.
+    strip(x, 3.06, -1.602, 1.08, x ? 523 : 843);
+    chandelier(x, -7.92, x ? 3 : 2);
   }
   function chair() {
     for (const a of [-1, 1])
@@ -354,10 +355,16 @@ export function room() {
       for (const b of [-1, 1]) round(brass, a * (w * 0.5 - 0.032), 1.147, b * 0.36, 0.014, 0.861);
       at(a * (w / 2 - 0.014), 1.143, 0, (a * Math.PI) / 2, () => f.windowGlass(0, 0, 0, 0.736, 0.849));
     }
+    if (id === 1) {
+      box(mahogany, 0, 1.161, -0.391, w, 0.912, 0.047);
+      box(cream, 0, 1.162, -0.361, w - 0.042, 0.848, 0.018);
+      for (const a of [-1, 1]) box(brass, a * w * 0.237, 1.141, -0.35, 0.009, 0.841, 0.009);
+    }
     box(cream, 0, 0.717, 0, w, 0.032, 0.849);
     for (let j = 0; j < (id === 1 ? 2 : 3); j++) {
       const y = 0.733 + j * (id === 1 ? 0.405 : 0.283);
-      if (j) f.windowGlass(0, y, 0, w - 0.051, 0.714, -Math.PI / 2);
+      if (j && id === 1) box(cream, 0, y - 0.009, 0, w - 0.051, 0.018, 0.714);
+      else if (j) f.windowGlass(0, y, 0, w - 0.051, 0.714, -Math.PI / 2);
       box(brass, 0, y + 0.006, 0.368, w, 0.012, 0.013);
       const n = Math.floor((w - 0.052) / 0.33);
       for (let k = 0; k < n; k++) {
@@ -380,7 +387,8 @@ export function room() {
       }
       f.tube(0, y + (id === 1 ? 0.369 : 0.249), 0.285, w - 0.085, 151 * w);
     }
-    f.windowGlass(0, 1.59, 0, w, 0.764, -Math.PI / 2);
+    if (id === 1) box(cream, 0, 1.58, 0, w, 0.021, 0.764);
+    else f.windowGlass(0, 1.59, 0, w, 0.764, -Math.PI / 2);
     for (const a of [-1, 1]) box(brass, 0, 1.58, a * 0.375, w, 0.021, 0.015);
     for (const a of [-1, 1])
       at(a * 0.754, 1.591, -0.02, jitter(0.146), () => {
@@ -408,9 +416,9 @@ export function room() {
     }
     box(mahogany, 0, 1.767, 0, 0.481, 0.133, 0.023);
     print('shop', 0, 1.767, 0.012, 0.463, 0.112);
-    f.windowGlass(0, 1.154, 0.381, w - 0.024, 0.841);
+    if (id !== 1) f.windowGlass(0, 1.154, 0.381, w - 0.024, 0.841);
   }
-  at(2.85, 0, -0.787, -0.239, () => casework(2.527, 1));
+  at(2.85, 0, -0.742, -0.015, () => casework(2.527, 1));
   at(-0.27, 0, -4.236, 0, () => casework(3.157, 4));
   at(2.847, 0.012, -3.956, -0.311, () => {
     for (const x of [-0.678, 0.678]) for (const z of [-0.446, 0.446]) round(black, x, 0.3015, z, 0.029, 0.603, 0.047);

@@ -7,3 +7,5 @@ The reference shows a very light floor, warm stone piers, uninterrupted luminous
 The house w108559406 is surveyed in kaerntner.ts. The city gives Apple an 11.114369 m frontage on edge 15. From the left the panes lie at 0.300–2.674, 2.884–4.293, 5.662–8.231 and 8.441–10.814 m, sill 0.40 m. The door spans 4.373–5.452 m with a threshold at 0.04 m. The city head is 2.8875 m.
 
 The 2.97 × 1.27 m table top, 0.90 m working height, room depth of 14.724 m, 3.94 m ceiling height and arrangement around the off-centre door are perspective estimates. I used the photographed phone size, six places, room bays and tiled floor as scale cues. The wider corner and upper storey are outside this opening. The exact product mix and cable positions are inferred.
+
+For the street view the front fixtures sit farther inside, with thicker maple edges and phones and tablets tilted back on low stands.
