@@ -463,7 +463,7 @@ async function init() {
       if (shown) shine(atmosphere.look);
       pipeline.prepare(scene, controller.camera, group);
     },
-    furnish: (piece, fine, seen) => painter.furnish(piece, fine, seen),
+    furnish: (batch) => painter.furnish(batch),
     strip: (piece) => painter.strip(piece),
     hang: (picture, pixels, small, seen) => painter.hang(picture, pixels, small, seen),
     views: (): View[] => {
