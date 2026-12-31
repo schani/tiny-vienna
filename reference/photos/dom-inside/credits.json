@@ -100,5 +100,17 @@
   "artist": "Clementine Vulgate, Latin text",
   "license": "Public domain",
   "page": "https://ebible.org/latVUC/LUK02.htm"
+ },
+ "hoch3.jpg": {
+  "title": "Stephansdom Hochaltar .jpg",
+  "artist": "Ricardalovesmonuments",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Stephansdom_Hochaltar_.jpg"
+ },
+ "bwag.jpg": {
+  "title": "Wien - Stephansdom, Hochalter.JPG",
+  "artist": "C.Stadler/Bwag",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_-_Stephansdom%2C_Hochalter.JPG"
  }
 }

@@ -165,14 +165,14 @@ export const CLOTH_ = of('stuff == CLOTH', /* glsl */ `    // warp and weft
     s.rough = 1.0;
     s.sheen = 0.35;
     endless( s, 0.10, 0.12, 8.0 );`);
-export const PAINT_ = of('stuff == PAINT || stuff == SCRIPT', /* glsl */ `    s.rough = stuff == PAINT ? 0.26 + 0.12 * patch_.r : 0.5;
+export const PAINT_ = of('stuff == PAINT || stuff == SCRIPT', /* glsl */ `    // A broad, faint reflection from varnish. Pock painted on metal plates.
     if ( stuff == PAINT ) {
-      // canvas under old varnish, crackled
-      vec2 u = q * 2400.0; float seen = clamp( 0.00025 / max( wide, 1e-6 ) - 0.3, 0.0, 1.0 );
-      s.slope += ( across * cos( u.x ) * sin( u.y ) + vec3( 0.0, sin( u.x ) * cos( u.y ), 0.0 ) ) * 0.12 * seen + ( across * ( grit( P, 2.3 ).b - 0.5 ) + vec3( 0.0, grit( P, 2.3 ).a - 0.5, 0.0 ) ) * 0.05;
-      vec3 k = nodules( q * 60.0 + 1.5 * vec2( grit( P, 3.0 ).r, grit( P + 2.0, 3.0 ).r ) );
-      s.base *= 1.0 - 0.45 * ( 1.0 - smoothstep( 0.0, 0.05 + 60.0 * wide, k.x ) ) * clamp( 0.0012 / wide, 0.0, 1.0 );
-    } else endless( s, 0.05, 0.10, 6.0 );`);
+      s.rough = 0.55 + 0.08 * patch_.r;
+      s.polish = 0.009;
+    } else {
+      s.rough = 0.68;
+      s.polish = 0.016;
+    }`);
 export const WAX_ = of('stuff == WAX', /* glsl */ `    s.rough = 0.38 + 0.2 * patch_.g;
     s.wax = 1.0;
     // the flame shines through the upper end

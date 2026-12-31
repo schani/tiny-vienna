@@ -4,6 +4,7 @@ import { Clusters, List, setup, type Setup, type Shape, type View } from './clus
 import { type Glimpse, Lamps } from './candles';
 import { roughness } from './grain';
 import type { Hall } from './hall';
+import { DomDetail } from './domDetail';
 import { paper } from './paper';
 import { ATLAS, DEPTH_FRAGMENT, glass, GLASS_VERTEX, light, PICTURE_FRAGMENT, PICTURE_VERTEX, SHAPE_FRAGMENT, SHAPE_VERTEX, through, withBooks } from './naveShader';
 import { AO, BLUR, BRIGHT, dust, FLAME_FRAGMENT, FLAME_VERTEX, GATHER, HAND, MOTE_FRAGMENT, moteVertex, SETTLE, SPREAD, WHOLE_VERTEX, WRAP } from './navePasses';
@@ -102,6 +103,7 @@ export class Nave {
   private readonly atlas: { frame: WebGLFramebuffer; depth: WebGLTexture };
   private made: { g: THREE.WebGLRenderTarget; lit: THREE.WebGLRenderTarget; halves: THREE.WebGLRenderTarget[]; quarters: THREE.WebGLRenderTarget[]; glare: THREE.WebGLRenderTarget[]; past: THREE.WebGLRenderTarget[]; low: THREE.WebGLRenderTarget; under: THREE.WebGLRenderTarget; key: string } | null = null;
   private readonly look: { g: THREE.WebGLRenderTarget; lit: THREE.WebGLRenderTarget; room: THREE.WebGLRenderTarget; done: number };
+  private readonly detail?: DomDetail;
   private pictures: { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; count: number; sheet: THREE.Texture } | null = null;
   private shadeFor = '';
   private towards: THREE.Vector3[] = [];
@@ -123,6 +125,7 @@ export class Nave {
 
   /** `place`: from the hall's axes to the world */
   constructor(private readonly renderer: THREE.WebGLRenderer, readonly place: THREE.Matrix4, readonly hall: Hall) {
+    if (hall.key === 'dom') this.detail = new DomDetail(renderer);
     this.inv.copy(place).invert();
     const gl = (this.gl = renderer.getContext() as WebGL2RenderingContext);
     this.clusters = new Clusters(gl);
@@ -362,6 +365,7 @@ export class Nave {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, (this.renderer.properties.get(pictures.sheet) as { __webglTexture: WebGLTexture }).__webglTexture);
     gl.uniform1i(p.of('uSheet'), 0);
+    if (p === this.programs.picture) this.detail?.bind(gl, p);
     gl.bindVertexArray(pictures.vao);
     gl.drawArrays(gl.TRIANGLES, 0, pictures.count);
     gl.bindVertexArray(null);
@@ -553,6 +557,7 @@ export class Nave {
   dispose(): void {
     this.gone = true;
     this.release();
+    this.detail?.dispose();
     this.clusters.dispose();
     this.lamps?.dispose();
     const { gl } = this;
@@ -590,6 +595,7 @@ export class Nave {
     renderer.resetState();
     this.castSun();
     const eye = this.local(new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld));
+    this.detail?.near(eye);
     this.castLamps(4, eye);
     if (!door || this.look.done < this.hall.places.length * 6) this.capture();
 
