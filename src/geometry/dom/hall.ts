@@ -96,6 +96,19 @@ const FLOOR_: Surface = { is: 'stuff == FLOOR', does: /* glsl */ `    // squares
     s.under = 1.0;
     endless( s, 0.010 + 0.02 * worn, 0.07, 6.0 );` };
 
+// The altar spots rise from 0.07 to 0.34 with the other lamps (place.ts).
+// Dim their effect on the pictures as the nave darkens, including the
+// reflection off the varnish. Leave the gilding, lettering and paper alone.
+const ALTAR_: Surface = {
+  is: PAINT_.is,
+  does: /* glsl */ `${PAINT_.does}
+    if ( stuff == PAINT ) {
+      float dim = 1.0 / ( 1.0 + 8.1 * max( 0.0, uLamps - 0.07 ) );
+      s.base *= dim;
+      s.polish *= dim;
+    }`,
+};
+
 export const DOM: Hall = {
   key: 'dom',
   title: 'Stephansdom',
@@ -109,5 +122,5 @@ export const DOM: Hall = {
   room: { wide: 9, deep: 6, low: 0.2, high: 24 },
   mirror: (eye) => (eye.x > 33.8 && Math.abs(eye.z - 0.8) < 6 ? 0.72 : 0.24),
   leaves: (eye) => eye.x > -31,
-  glsl: { panes: PANES, around: AROUND, glass: GLASS, high: 'P.y', surfaces: surfaces([BLOCK_, PLAIN_, PLASTER_, MARBLE_, GILT_, WOOD_, IRON_, CLOTH_, PAINT_, FLOOR_, WAX_, SKIN_, LAMP_]) },
+  glsl: { panes: PANES, around: AROUND, glass: GLASS, high: 'P.y', surfaces: surfaces([BLOCK_, PLAIN_, PLASTER_, MARBLE_, GILT_, WOOD_, IRON_, CLOTH_, ALTAR_, FLOOR_, WAX_, SKIN_, LAMP_]) },
 };
