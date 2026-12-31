@@ -6,20 +6,35 @@ import { room } from 'shop-model';
 
 const r: Interior = room();
 const dir = process.argv[2];
-const { things, lamps, size, aperture: a, slug, shop, side } = r;
+const { things, lamps, size, shop, side } = r;
+const slug = process.argv[3] ?? r.slug;
+const a = { ...r.aperture };
+// A capture can cover just part of a wide frontage. Preserve the complete
+// daylight aperture in every set so light transport agrees between windows.
+const pairs: Record<string, [number, number]> = {
+  diglas: [1.49, 5.32],
+  'diglas-centre': [5.81, 11.44],
+  'diglas-right': [11.48, 15.28],
+};
+const bay = pairs[slug];
+if (bay) {
+  const metre = (a.x1 - a.x0) / 16.53;
+  a.x1 = a.x0 + metre * bay[1];
+  a.x0 += metre * bay[0];
+}
 // Several hand-built masonry fronts are taller than the modelled aperture.
 // Put the pinholes at the corresponding height of a 1.70 m pedestrian.
 const tops: Record<string, number> = { vomfass: 3.6, diglas: 3.3, bucherer: 4.3, trzesniewski: 4.15 };
-const top = tops[slug];
+const top = tops[r.slug];
 const closeEye = a.y0 + ((1.7 - a.y0) * (a.y1 - a.y0)) / ((top ?? a.y1) - a.y0);
-writeFileSync(dir + '/room.json', JSON.stringify({ size, aperture: a, slug, shop, side, top, closeEye }));
+writeFileSync(dir + '/room.json', JSON.stringify({ size, aperture: a, slug, shop, side, top, closeEye, bay }));
 const fd = openSync(dir + '/scene', 'w');
 function emit(...n: number[]) {
   if (!n.every(Number.isFinite)) throw Error('Invalid number in scene ' + n);
   writeSync(fd, new Float32Array(n));
 }
 const maps = [...new Set(things.map((t) => t.surface.map).filter(Boolean))];
-emit(...size, a.x0, a.x1, a.y0, a.y1, closeEye, lamps.length, maps.length);
+emit(...size, a.x0, a.x1, a.y0, a.y1, closeEye, r.aperture.x0, r.aperture.x1, lamps.length, maps.length);
 for (const l of lamps)
   emit(
     ['ball', 'disc', 'strip'].indexOf(l.kind),
