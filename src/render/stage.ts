@@ -26,6 +26,7 @@ import { isRoom, RoomView } from './rooms';
 import { only } from './meter';
 import type { Runs } from './runs';
 import { realLooks } from '../geometry/life/bodyMesh';
+import { shopFolk } from '../geometry/shopFolk';
 import { Sieve } from './sieve';
 
 /**
@@ -1187,7 +1188,8 @@ export class Stage {
       draw(all, near.filter((m) => !isRoom(m)), close);
       // the rooms behind shop windows for every second dot, where they show
       if (panes.length) {
-        this.rooms.make(target, close, (to) => draw(all, panes, close, to));
+        const roomState = `${this.look}|${this.shape}|${me.arrived}|${within}|${windows.toFixed(2)}|${shopFolk.uShopFolkHere.value}|${panes.length}`;
+        this.rooms.make(target, close, roomState, (to) => draw(all, panes, close, to));
         draw(all, panes, close);
         this.rooms.done();
       }
