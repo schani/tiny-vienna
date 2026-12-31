@@ -169,6 +169,7 @@ Open issues are in [TODO.md](TODO.md).
 - © OpenStreetMap contributors (ODbL).
 - Stadt Wien – data.wien.gv.at (CC BY 4.0): street surfaces, trees, stops, LOD2.1 roof model, surface model, ground model, orthophoto; also `reference/streets/ortho`.
 - Goethe monument, adapted from [Johann Wolfgang von Goethe COVID-19](https://doi.org/10.5281/zenodo.21490144), www.noe-3d.at, [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Portrait adapted from the [Berlin City Museum bust](https://doi.org/10.5281/zenodo.10298452), stadtmuseumBLN, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), reshaped to fit the [unmasked views](https://commons.wikimedia.org/wiki/Category:Goethe_monument,_Vienna).
+- [Franz Schubert](https://doi.org/10.5281/zenodo.21489452), www.noe-3d.at, [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Adapted for the city with revised geometry, colour and levels of detail.
 - [Johann-Strauß-Denkmal](https://doi.org/10.5281/zenodo.21488242), www.noe-3d.at, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adapted for the city with revised geometry, colour and levels of detail.
 - Statue photos: Wikimedia Commons, credited on each card and in `public/photos/statues/credits.json`.
 - Paintings in the Stephansdom (`public/data/dom-pictures.jpg`, CC BY-SA 4.0): works of the 17th and 18th centuries, straightened out of photos by Der Kompakte, Uoaei1 and Ricardalovesmonuments on Wikimedia Commons (CC BY-SA 3.0); links in `reference/photos/dom-inside/credits.json`.
