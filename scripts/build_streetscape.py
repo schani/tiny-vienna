@@ -477,6 +477,10 @@ def build_lamps(ctx, osm_nodes):
     for x, z in raw:
         if not ctx.in_bounds(x, z, 30):
             continue
+        # Two mapped light points are on the steps of the Strauss monument.
+        # Photographs show no freestanding lanterns on the landing.
+        if (r2(x), r2(z)) in ((675.55, 256.01), (678.45, 252.50)):
+            continue
         if near_any(x, z, fountains, 7.5):
             continue  # floodlights on the balustrades above the Michaelertrakt fountains
         F = ctx.F

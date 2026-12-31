@@ -15,7 +15,7 @@ function ground(s: Sculpt) {
   course(3.1, 0.064, 0.38, 3);
   course(2.47, 0.38, 0.69, 4);
   // The first moulding of the central pedestal sits below the scan cut.
-  s.block([0, 0.76, 0.495], [1.21, 0.15, 1.22], 'graniteLight');
+  s.block([0, 0.76, 0.495], [1.21, 0.15, 1.22], '#d8dce0');
   for (const side of [-1, 1]) {
     const x = side * 3.615;
     s.block([x, 0.33, 0.46], [1.12, 0.72, 5.12], '#747a81');

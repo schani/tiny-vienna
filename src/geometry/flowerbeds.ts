@@ -339,15 +339,27 @@ export function straussGarden(soil: THREE.Texture): THREE.Group {
     const a = Math.PI * (i / 32 - 0.5);
     return [4.66 * Math.sin(a), 3.56 + 2.8 * Math.cos(a)];
   });
-  const group = buildFlowerBeds([{ outer: arc, holes: [], y: 0, shrubs: false, formal: true }], soil);
-  const near = hedge(0.49, 0.42, 0.29, '#334d29', 78, 108, 0.17);
-  const far = hedge(0.49, 0.42, 0.29, '#334d29', 78, 23, 0.34);
-  const border = new THREE.InstancedMesh(near, plantMat(), arc.length - 1);
+  const beds: Bed[] = [{ outer: arc, holes: [], y: 0, shrubs: false, formal: true }];
+  for (const x of [-3.615, 3.615]) {
+    beds.push({
+      outer: [[x - 0.39, 1.65], [x + 0.39, 1.65], [x + 0.39, 2.81], [x - 0.39, 2.81]],
+      holes: [], y: 0.97, shrubs: false, formal: true,
+    });
+  }
+  const group = buildFlowerBeds(beds, soil);
+  const near = hedge(0.49, 0.42, 0.34, '#334d29', 78, 108, 0.17);
+  const far = hedge(0.49, 0.42, 0.34, '#334d29', 78, 23, 0.34);
+  // Stagger the leafy inner row behind the joins in the outer one.
+  const border = new THREE.InstancedMesh(near, plantMat(), 2 * arc.length - 3);
+  const random = rng(1921);
   const m = new THREE.Matrix4();
   for (let i = 0; i < border.count; i++) {
-    const [x, z] = arc[i], [u, v] = arc[i + 1];
-    m.makeRotationY(Math.atan2(z - v, u - x)).scale(new THREE.Vector3(Math.hypot(u - x, v - z) / 0.47, 1, 1));
-    border.setMatrixAt(i, m.setPosition((x + u) / 2, 0, (z + v) / 2));
+    const k = Math.floor(i / 2), inner = i % 2;
+    const [x, z] = arc[k], [u, v] = arc[k + 1 + inner];
+    const yaw = Math.atan2(z - v, u - x), width = Math.hypot(u - x, v - z) / (1 + inner);
+    m.makeRotationY(yaw + (random() > 0.5 ? Math.PI : 0)).scale(new THREE.Vector3(width / 0.44, 0.96 + random() * 0.08, 1));
+    const inset = inner * 0.06;
+    border.setMatrixAt(i, m.setPosition((x + u) / 2 - inset * Math.sin(yaw), -inset, (z + v) / 2 - inset * Math.cos(yaw)));
   }
   border.castShadow = border.receiveShadow = true;
   setShapes(border, near, far, 6);

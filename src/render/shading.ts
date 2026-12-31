@@ -742,7 +742,7 @@ vec3 gEven = normal;
   float gold = smoothstep( 0.29, 0.47, clean.r ) * smoothstep( 0.1, 0.2, clean.g )
              * ( 1.0 - smoothstep( 0.12, 0.22, clean.b / max( clean.r, 0.01 ) ) );
   float oxidation = smoothstep( 0.025, 0.27, clean.g );
-  roughnessFactor = mix( roughnessFactor, mix( 0.245, 0.81, oxidation ), smoothstep( 0.45, 0.7, vMetal ) );
+  roughnessFactor = mix( roughnessFactor, mix( 0.355, 0.81, oxidation ), smoothstep( 0.45, 0.7, vMetal ) );
   roughnessFactor = mix( roughnessFactor, 0.18, gold );
   metalnessFactor = mix( metalnessFactor, 0.91, gold );
 #endif
