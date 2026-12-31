@@ -32,7 +32,10 @@ export interface Section {
 }
 /** whether an area shows something of a part */
 type Place = Pick<Section, 'x' | 'z' | 'reach' | 'spots'>;
-const shows = (area: Area, { spots, x, z, reach }: Place): boolean => (spots ? spots.some((s) => area(...s)) : area(x, z, reach));
+export const shows = (area: Area, { spots, x, z, reach }: Place): boolean => (spots ? spots.some((s) => area(...s)) : area(x, z, reach));
+
+/** where a part stands; of a large one only a corner may be close */
+export const placesOf = (s: Section): Spot[] => s.spots ?? [[s.x, s.z, s.reach, 0]];
 
 /** houses above which a square is cut into four: less is built for a view that only shows its corner */
 const CROWDED = 80;
@@ -249,6 +252,15 @@ export class Sections {
     return next.some((v) => shows(v.area, s)) ? 2000 + far : 5000 + far;
   }
 
+  /** For parts that come with the site: 0 the city opens with it, 1 the view shows it, 2 neither; and what comes before what. `first`: the area that is enough to open. */
+  whenNeeded(first?: Area): (id: string) => [when: number, order: number] {
+    const { area } = this.host.views()[0], all = new Map(this.list.map((s) => [s.work.id, s]));
+    return (id) => {
+      const s = all.get(id);
+      return !s ? [2, 0] : [shows(first ?? area, s) ? 0 : shows(area, s) ? 1 : 2, this.order(s)];
+    };
+  }
+
   get whole(): boolean {
     return !this.left && !this.failed.size;
   }
@@ -266,7 +278,7 @@ export class Sections {
 
   /** the places of all that does not stand yet, or that `seen` denies; `area`: only what that shows */
   missing(seen: (s: Section) => boolean = () => true, area?: Area): Spot[] {
-    return this.list.flatMap((s): Spot[] => (s.work.kind === 'walk' || (area && !shows(area, s)) || this.failed.has(s) || (this.arrived.has(s) && seen(s)) ? [] : s.spots ?? [[s.x, s.z, s.reach, 0]]));
+    return this.list.flatMap((s): Spot[] => (s.work.kind === 'walk' || (area && !shows(area, s)) || this.failed.has(s) || (this.arrived.has(s) && seen(s)) ? [] : placesOf(s)));
   }
 
   /** Call now and then: fetches the fine shapes the views need, and lets go of others when there are too many. */

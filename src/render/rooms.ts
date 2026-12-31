@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Pass } from './cumulus';
 
 /**
  * What is seen through shop windows on foot. To follow a line of sight through a furnished room costs more than anything else in a street.
@@ -182,6 +183,13 @@ export class RoomView {
   done(): void {
     roomView.uSeen.value = null;
     roomView.uSeenAs.value.x = 0;
+  }
+
+  /** what it draws with, for having the program made beforehand */
+  get pass(): Pass {
+    const scene = new THREE.Scene();
+    scene.add(this.sheet);
+    return [scene, this.sheet, this.flat, [this.joint], new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false })];
   }
 
   /** not needed on the map */

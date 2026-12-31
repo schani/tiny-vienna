@@ -98,23 +98,42 @@ export const enter = (mark: string, size: Picture['size'], first: THREE.Texture)
 /** `span`: see `spanOf` */
 export const hung = (p: Picture, span: number | undefined): void => void (p.below = Math.max(p.below, span ? (1.5 * DOWN * span) / Math.sqrt(p.size.width * p.size.height) : UNKNOWN));
 
-/** Another size of a picture takes its place, between two frames. */
-export function exchange(renderer: THREE.WebGLRenderer, p: Picture, data: Uint8Array, small: boolean): void {
+/** bytes that go across in one piece: all of a large picture would hold up the page for a tenth of a second and more */
+const STRIP = 2e6;
+/** Another size of a picture takes its place once all of it is on the graphics card. `rest` is told how many bytes went across, and waits if that is enough for one frame. */
+export async function exchange(renderer: THREE.WebGLRenderer, p: Picture, data: Uint8Array, small: boolean, rest: (bytes: number) => Promise<void>): Promise<void> {
   const [width, height] = [p.size.width, p.size.height].map((n) => (small ? Math.floor(n / DOWN) : n));
-  const source = new THREE.Source({ data, width, height }), [first, ...more] = p.textures;
+  const source = new THREE.Source({ data, width, height }), first = p.textures[0].clone(), { flipY } = first;
+  first.source = source;
+  // three only makes room for it
+  source.dataReady = false;
+  first.needsUpdate = true;
+  renderer.initTexture(first);
+  const gl = renderer.getContext() as WebGL2RenderingContext, picture = (renderer.properties.get(first) as { __webglTexture: WebGLTexture }).__webglTexture, row = width * 4, rows = Math.max(1, Math.floor(STRIP / row));
+  const bind = () => {
+    renderer.state.activeTexture(gl.TEXTURE0);
+    renderer.state.bindTexture(gl.TEXTURE_2D, picture);
+  };
+  for (let y = 0; y < height; y += rows) {
+    const n = Math.min(rows, height - y);
+    bind();
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, flipY);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, first.premultiplyAlpha);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, flipY ? height - y - n : y, width, n, gl.RGBA, gl.UNSIGNED_BYTE, data.subarray(y * row, (y + n) * row));
+    await rest(n * row);
+  }
+  bind();
+  gl.generateMipmap(gl.TEXTURE_2D);
+  source.dataReady = true;
+  free(data);
+  (source.data as { data: unknown }).data = null;
   for (const t of p.textures) {
     t.dispose();
     t.source = source;
-  }
-  first.needsUpdate = true;
-  first.onUpdate = () => {
-    free(data);
-    (source.data as { data: unknown }).data = null;
-  };
-  renderer.initTexture(first);
-  // these find it on the graphics card
-  for (const t of more) {
+    // it finds the picture on the graphics card
     t.version++;
     renderer.initTexture(t);
   }
+  first.dispose();
 }

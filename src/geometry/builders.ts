@@ -10,7 +10,7 @@ export type Ask =
   | { do: 'open'; files: Files; around: number[] | null; landmarks: string[]; /** folder of the typefaces */ fonts: string; /** reads the files at once, not when the first job needs them */ now: boolean }
   | { do: 'site'; site: Site }
   | { do: 'build'; n: number; work: Work; have: string[]; cover: Cover | null; /** the page has it, only the storage has not */ spare: boolean }
-  | { do: 'unwrap'; n: number; work: Work; have: string[]; blob: Blob }
+  | { do: 'unwrap'; n: number; work: Work; have: string[]; blob: Blob; /** what several parts have in them */ common: Blob | null }
   | { do: 'fine'; n: number; work: string; key: string; blob: Blob | null }
   | { do: 'picture'; n: number; key: string; blob: Blob | null; small: Parameters<Workshop['picture']>[2] };
 export type Answer = { n: number; built: Built | null } | { n: number; fine: Fine | null } | { n: number; picture: Uint8Array | null } | { n: number; kept: Record<string, Blob>; pieces?: PieceNote[] | false } | { n: number; error: string } | 'awake';
@@ -38,8 +38,12 @@ export class Builders {
   private readonly kept = new Map<number, (put: Kept) => void>();
   /** parts that came with the site */
   shipment: Shipment | null = null;
-  /** of those, the ones that are not ready yet */
-  coming = 0;
+  /** its parts that have come and are being unwrapped */
+  private opening = 0;
+  /** all that was sent for has come and is ready */
+  get quiet(): boolean {
+    return !!this.shipment?.quiet && !this.opening;
+  }
   /** With these there, all that has to be built waits until the city is open: the page needs the machine for itself, and it would only take longer. */
   release!: () => void;
   private readonly free = new Promise<void>((go) => (this.release = go));
@@ -96,10 +100,10 @@ export class Builders {
     const { shipment } = this;
     if (!shipment?.has(work) || this.alone) return this.make(work, order);
     let own: Promise<Kept> | null = null;
-    this.coming++;
     const built = shipment.take(work).then(async (blob) => {
-      const come = blob && (await this.ask<Built | null>({ do: 'unwrap', n: this.count++, work, have: [], blob }, order));
-      this.coming--;
+      this.opening++;
+      const come = blob && (await this.ask<Built | null>({ do: 'unwrap', n: this.count++, work, have: [], blob, common: await shipment.common }, order));
+      this.opening--;
       if (come) return come;
       const made = this.make(work, order, false, Promise.resolve());
       own = made.kept;

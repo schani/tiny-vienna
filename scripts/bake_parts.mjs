@@ -1,7 +1,7 @@
 /**
  * Builds the parts of the city that the opening view shows, once for all visitors: node scripts/bake_parts.mjs [dist] [how many at a time]
- * Opens the finished site with ?bake in a headless Chromium (CHROME, or the first one found), lets it build the parts named in
- * scripts/first_view.json and writes them to <dist>/parts, see src/geometry/shipped.ts. Without them every browser builds all by itself.
+ * Opens the finished site with ?bake in a headless Chromium (CHROME, or the first one found), asks it which parts the opening view shows, lets it
+ * build them and writes those that are worth it to <dist>/parts, see src/geometry/shipped.ts. Without them every browser builds all by itself.
  */
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -10,10 +10,18 @@ import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
-import { deflateRawSync } from 'node:zlib';
+import { promisify } from 'node:util';
+import { deflateRaw } from 'node:zlib';
 
 const dist = resolve(process.argv[2] ?? 'dist'), AT_ONCE = Number(process.argv[3] ?? 4);
-const wanted = JSON.parse(await readFile(new URL('./first_view.json', import.meta.url), 'utf8'));
+/** windows, wide by high, whose opening view is to be there soon */
+const WINDOWS = [[1200, 800], [1440, 820]];
+/** Bytes of all files together (MOST=… in millions): every visitor loads them, and the place where the site lies holds only so much. */
+const MOST = Number(process.env.MOST ?? 60) * 1e6;
+/** Without a part the start picture can open only so many metres up the screen from its middle. Those under this always come: the page waits for 110, see ENOUGH in src/main.ts. */
+const MIDDLE = 140;
+/** what several parts have in them and is at least so many bytes long lies in a file of its own */
+const SAME = 256;
 const chrome = process.env.CHROME ?? ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(existsSync);
 if (!chrome) throw new Error('no Chromium found, set CHROME');
 
@@ -79,20 +87,19 @@ try {
     if (Date.now() - started > 240000) throw new Error('the page did not get ready');
     await new Promise((r) => setTimeout(r, 300));
   }
-  const { build, mark, list } = await run('({ build: __bake.build, mark: __bake.mark, list: __bake.list })');
-  console.log(`${since()}: the page is ready, ${wanted.length} of ${list.length} parts to build`);
-  const gone = wanted.filter((id) => !list.includes(id));
-  if (gone.length) console.warn('no longer in the city:', gone.join(', '));
+  const { build, mark, seen } = await run(`({ build: __bake.build, mark: __bake.mark, seen: __bake.seen(${JSON.stringify(WINDOWS.map(([w, h]) => w / h))}) })`);
+  const wanted = seen.map(([id]) => id), far = new Map(seen);
+  console.log(`${since()}: the page is ready, its opening view shows ${wanted.length} parts`);
   await rm(join(dist, 'parts'), { recursive: true, force: true });
   await mkdir(join(dist, 'parts'), { recursive: true });
   const read = async (key, part = false) => Buffer.from(await run(`__bake.read(${JSON.stringify(key)}, ${part})`), 'base64');
-  /** names of the pictures in the crate of a part, see src/render/crate.ts */
-  const picturesOf = (crate) => {
-    const [, text] = JSON.parse(crate.subarray(8, 8 + crate.readUInt32LE(0)).toString());
-    return JSON.parse(text).parcel.textures.filter((t) => t.mark).map((t) => `${t.whole ? 'small' : 'picture'} ${t.mark}`);
+  /** what a crate says about what is in it, see src/render/crate.ts, and where that begins */
+  const opened = (crate) => {
+    const head = crate.readUInt32LE(0), [notes, text] = JSON.parse(crate.subarray(8, 8 + head).toString());
+    return { notes, text, start: (8 + head + 7) & ~7 };
   };
-  const done = new Map(), queue = wanted.filter((id) => list.includes(id));
-  const order = [...queue];
+  const picturesOf = (crate) => JSON.parse(opened(crate).text).parcel.textures.filter((t) => t.mark).map((t) => `${t.whole ? 'small' : 'picture'} ${t.mark}`);
+  const made = new Map(), queue = [...wanted];
   const lane = async () => {
     for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
       const from = Date.now(), left = await run(`__bake.make(${JSON.stringify(id)})`);
@@ -100,20 +107,74 @@ try {
       if (left.length) throw new Error(`the storage is full: ${left.length} pieces of ${id}`);
       const crates = [[id, await read(id, true)]];
       for (const name of new Set(picturesOf(crates[0][1]))) crates.push([name, await read(name)]);
-      const head = Buffer.from(JSON.stringify(crates.map(([name, b]) => [name, b.length]))), length = Buffer.alloc(4);
-      length.writeUInt32LE(head.length);
-      const raw = Buffer.concat([length, head, ...crates.map(([, b]) => b)]), packed = deflateRawSync(raw, { level: 9 });
-      const file = `${createHash('sha1').update(packed).digest('hex').slice(0, 12)}.bin`;
-      await writeFile(join(dist, 'parts', file), packed);
-      done.set(id, [id, file, packed.length, +took.toFixed(2)]);
-      if (process.env.RAW) await writeFile(join(process.env.RAW, `${id.replaceAll('/', '_')}.raw`), raw);
-      console.log(`${since()}: ${id}  ${(raw.length / 1e6).toFixed(1)} MB, packed ${(packed.length / 1e6).toFixed(1)}, built in ${took.toFixed(1)} s`);
+      made.set(id, { crates, took });
+      if (process.env.RAW) await writeFile(join(process.env.RAW, `${id.replaceAll('/', '_')}.raw`), Buffer.concat(crates.map(([, b]) => b)));
     }
   };
   await Promise.all(Array.from({ length: AT_ONCE }, lane));
-  const parts = order.map((id) => done.get(id));
-  await writeFile(join(dist, 'parts', 'index.json'), JSON.stringify({ build, mark, parts }));
-  console.log(`${since()}: ${parts.length} parts, ${(parts.reduce((s, p) => s + p[2], 0) / 1e6).toFixed(1)} MB`);
+  console.log(`${since()}: all are built`);
+
+  // the same tree, lamp or picture stands in many parts: once is enough
+  const times = new Map(), hash = (b) => createHash('sha1').update(b).digest('base64');
+  for (const part of made.values()) {
+    part.cuts = part.crates.map(([, crate]) => {
+      const { notes, start } = opened(crate);
+      return notes.filter((n) => n.bytes >= SAME).map((n) => {
+        const bytes = crate.subarray(start + n.from, start + n.from + n.bytes), key = hash(bytes);
+        times.set(key, (times.get(key) ?? 0) + 1);
+        return { at: start + n.from, bytes, key };
+      }).sort((a, b) => a.at - b.at);
+    });
+  }
+  const places = new Map(), pieces = [];
+  let end = 0;
+  const pack = promisify(deflateRaw);
+  await Promise.all(wanted.map(async (id) => {
+    const part = made.get(id), rest = [], names = part.crates.map(([name, crate], i) => {
+      let from = 0;
+      const cuts = part.cuts[i].filter((c) => times.get(c.key) > 1).map(({ at, bytes, key }) => {
+        if (!places.has(key)) {
+          places.set(key, end);
+          pieces.push(bytes);
+          end += bytes.length;
+        }
+        rest.push(crate.subarray(from, at));
+        from = at + bytes.length;
+        return [at, places.get(key), bytes.length];
+      });
+      rest.push(crate.subarray(from));
+      return [name, crate.length, cuts];
+    });
+    const head = Buffer.from(JSON.stringify(names)), length = Buffer.alloc(4);
+    length.writeUInt32LE(head.length);
+    part.packed = await pack(Buffer.concat([length, head, ...rest]), { level: 9 });
+  }));
+  const put = async (packed) => {
+    const file = `${createHash('sha1').update(packed).digest('hex').slice(0, 12)}.bin`;
+    await writeFile(join(dist, 'parts', file), packed);
+    return file;
+  };
+  const same = await pack(Buffer.concat(pieces), { level: 9 });
+
+  // first what the city opens with, then what takes the longest to build for its size, as far as there is room
+  const gain = (id) => (far.get(id) < MIDDLE ? Infinity : made.get(id).took / made.get(id).packed.length);
+  let room = MOST - same.length;
+  const chosen = new Set();
+  for (const id of [...wanted].sort((a, b) => (gain(b) === gain(a) ? 0 : gain(b) - gain(a)))) {
+    const size = made.get(id).packed.length;
+    if (size > room && gain(id) !== Infinity) continue;
+    chosen.add(id);
+    room -= size;
+  }
+  const parts = [], mb = (n) => (n / 1e6).toFixed(1);
+  for (const id of wanted) {
+    const { packed, took } = made.get(id);
+    console.log(`${id}  ${Math.max(0, far.get(id)).toFixed(0)} m, packed ${(packed.length / 1e6).toFixed(2)} MB, built in ${took.toFixed(1)} s${chosen.has(id) ? '' : '  - every browser builds it itself'}`);
+    if (chosen.has(id)) parts.push([id, await put(packed), packed.length, +took.toFixed(2)]);
+  }
+  await writeFile(join(dist, 'parts', 'index.json'), JSON.stringify({ build, mark, common: await put(same), first: parts.filter(([id]) => far.get(id) < MIDDLE).length, parts }));
+  console.log(`${since()}: ${parts.length} of the ${wanted.length} parts in view, ${mb(parts.reduce((s, p) => s + p[2], same.length))} MB, of these ${mb(same.length)} in common`);
+  if (room < 0) console.warn(`${mb(-room)} MB more than there is room for: what lies around the middle alone takes that much`);
   await quit(0);
 } catch (e) {
   console.error(e);

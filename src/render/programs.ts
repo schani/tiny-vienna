@@ -115,19 +115,30 @@ export function request(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
       const key = `${depth.uuid}${side}${!!map}${!!alphaMap}${material.alphaTest > 0}${(o as THREE.InstancedMesh).isInstancedMesh}`;
       if (askedDepth.has(key)) continue;
       askedDepth.add(key);
-      waiting.push(() => {
+      const ask = (side: THREE.Side) => {
         // as three sets it up when drawing shadows
         Object.assign(depth, { side, map, alphaMap, alphaTest: material.alphaTest });
         const { fog } = scene;
         scene.fog = null;
         compile(renderer, twin(o, depth), scene, camera, target);
         scene.fog = fog;
-      });
+      };
+      waiting.push(() => ask(side));
+      if (side !== THREE.BackSide) continue;
+      if (both) both.push(() => ask(THREE.DoubleSide));
+      else waiting.push(() => ask(THREE.DoubleSide));
     }
   });
   if (!looking) look(renderer);
 }
 const askedDepth = new Set<string>();
+/** Shadows close by are cast by both sides of a wall: programs for that wait until somebody may go for a walk. Null: they no longer do. */
+let both: Array<() => void> | null = [];
+export function requestBothSides(renderer: THREE.WebGLRenderer): void {
+  waiting.push(...(both ?? []));
+  both = null;
+  if (!looking) look(renderer);
+}
 /** as three draws the shadow of what brings nothing of its own for that */
 const DEPTH = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
 
