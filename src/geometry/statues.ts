@@ -37,8 +37,8 @@ const STREET_Y = 0.2;
 /** Below this camera zoom the far meshes are drawn. */
 const NEAR_ZOOM = 3.2;
 
-export const loadStatueRecords = async (): Promise<StatueRecord[]> => {
-  const records: StatueRecord[] = await need('./data/statues.json', (r) => r.json());
+export const loadStatueRecords = async (blob?: Blob | null): Promise<StatueRecord[]> => {
+  const records: StatueRecord[] = blob ? (JSON.parse(await blob.text()) as StatueRecord[]) : await need('./data/statues.json', (r) => r.json());
   return records.flatMap((r) => [r, ...(r.also ?? []).map((place) => ({ ...r, y: undefined, scale: undefined, ...place }))]);
 };
 

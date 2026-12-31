@@ -62,7 +62,7 @@ import { floodlight } from './render/floodlights';
 import type { Mover, TrafficData } from './geometry/life/types';
 import { createLightGrid } from './render/lightGrid';
 import type { Gaze, Turf } from './geometry/turf';
-import { compiled, isConstant, unify } from './render/programs';
+import { compiled, isConstant, setProgramsLive, unify } from './render/programs';
 import { createMirror, type Mirror } from './render/mirror';
 import { sampleMaterials } from './render/samples';
 import { fetchScans, SCANS } from './render/scans';
@@ -89,15 +89,18 @@ async function init() {
   const inspDesc = document.getElementById('insp-desc')!;
   const inspMeta = document.getElementById('insp-meta')!;
 
+  const terrainP = loadTerrain();
+  const viewsP = need('./data/statue-views.json', (r) => r.json() as Promise<Record<string, [number, number]>>);
   const figures = Promise.all([loadDogs('./data/'), loadCitizens('./data/')]);
   // the workers read the files themselves: as text they need no copying
   const names: Record<FileName, string> = { city: 'innere-stadt.json', shops: 'shops.json', streetscape: 'streetscape.json', roads: 'roads-detail.json', meta: 'context-meta.json', facades: 'facades.json', roofs: 'roofs.bin', ridges: 'ridges.json', cover: 'cover.bin', traffic: 'traffic.json', statues: 'statues.json' };
+  let patches: ReturnType<typeof packCover> | null = null;
   const files = Object.fromEntries(await Promise.all(Object.entries(names).map(async ([k, f]) => {
     const file = await need(`./data/${f}`, (r) => r.blob()).catch(() => null);
+    if (k === 'cover' && file) patches = packCover(file);
     loading.add(0.01);
-    return [k, file];
+    return [k, file] as const;
   }))) as Files;
-  const patches = files.cover && packCover(files.cover);
   // for checks on small machines: only the houses within so many metres of the view, ?x=…&z=…&around=200
   const around = ['x', 'z', 'around'].map((k) => Number(new URLSearchParams(location.search).get(k)));
   const near = around[2] ? around : null;
@@ -113,10 +116,10 @@ async function init() {
   const roadsDetail = await read<RoadsDetail | null>('roads', null);
   await breath();
   const [statueRecords, shops, contextMeta, views, ridges, facades, streetscape] = await Promise.all([
-    loadStatueRecords(), read<ShopData>('shops', null!), read<ContextMeta>('meta', []),
-    need('./data/statue-views.json', (r) => r.json() as Promise<Record<string, [number, number]>>),
+    loadStatueRecords(files.statues), read<ShopData>('shops', null!), read<ContextMeta>('meta', []),
+    viewsP,
     read<Roofs['ridges']>('ridges', {}), read<Record<string, FacadeRecord>>('facades', {}).then(painted), read<StreetscapeData | null>('streetscape', null),
-    loadTerrain(),
+    terrainP,
   ]);
   setStreetscapeData(streetscape);
   const roofs = openRoofs((await files.roofs?.arrayBuffer()) ?? null, ridges);
@@ -131,6 +134,8 @@ async function init() {
   setStreetscapeSurfaces(roadsDetail, data.parks);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  // in production builds skip synchronous getShaderInfoLog / getProgramInfoLog IPC round-trips on every program
+  renderer.debug.checkShaderErrors = !__BUILD__;
   meter(renderer);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1071,6 +1076,7 @@ async function init() {
   await Promise.all([compiled(renderer), painter.ready, leaves]);
   await painter.finish();
   loading.open(clearAround(controller.state, sections.missing()));
+  setProgramsLive(true);
   if (early) statues.look(host.views(), controller.zoom, false);
   painter.covered = !loading.over;
   builders.ease(false);
