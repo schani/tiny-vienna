@@ -72,13 +72,13 @@ export const SCANS = {
   ludwig: ['z21488200', 'Hl. Ludwig', 'up=y front=0 low=0.062', 'www.noe-3d.at, CC0, doi.org/10.5281/zenodo.21488200'],
   antonius: ['z21492171', 'Hl. Antonius', 'up=y front=0', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21492171'],
   simeon: ['z21530934', 'The Prophet Simeon', 'up=y front=0', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21530934'],
-  // the four fathers on the cathedral's own pulpit and its builder at the window: reliefs worked out of photographs (scripts/photo_relief.py)
+  // the four fathers on the cathedral's own pulpit and its builder at the window: after photographs on Commons
   ambrose: ['ambrose', 'Saint Ambrose, pulpit of the Stephansdom', 'up=y front=0', 'after "Ambrosius-Pulpit", Derschueler, CC BY-SA 3.0, commons.wikimedia.org'],
   augustine: ['augustine', 'Saint Augustine, pulpit of the Stephansdom', 'up=y front=0', 'after "Augustinus-Pulpit", Derschueler, CC BY-SA 3.0, commons.wikimedia.org'],
-  gregory: ['gregory', 'Saint Gregory, pulpit of the Stephansdom', 'up=y front=0', 'after "Gregor-Pulpit", Derschueler, CC BY-SA 3.0, commons.wikimedia.org'],
+  gregory: ['gregory', 'Saint Gregory, pulpit of the Stephansdom', 'up=y front=0', 'modelled after Derschueler, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Gregor-Pulpit.jpg. Face adapted from the cast of Il Zuccone, KAS440, SMK Open, CC0'],
   jerome: ['jerome', 'Saint Jerome, pulpit of the Stephansdom', 'up=y front=0', 'after "Hieronymus-Pulpit", Derschueler, CC BY-SA 3.0, commons.wikimedia.org'],
   gazer: ['gazer', 'The man at the window, pulpit of the Stephansdom', 'up=y front=0', 'after "Der Fenstergucker", Werner100359, CC BY-SA 3.0, commons.wikimedia.org'],
-  // tombs along the aisles, made the same way
+  // tombs along the aisles, reliefs from photographs (scripts/photo_relief.py)
   provost: ['provost', 'Grave slab of a provost, 1503, Stephansdom', 'up=y front=0', 'after "Stephansdom Wien 2009 39", Gryffindor, CC BY-SA 3.0, commons.wikimedia.org'],
   ensign: ['ensign', 'Grave slab of a standard-bearer, Stephansdom', 'up=y front=0', 'after "Stephansdom Wien 2009 36", Gryffindor, CC BY-SA 3.0, commons.wikimedia.org'],
   arms: ['arms', 'Grave slab with coats of arms, Stephansdom', 'up=y front=0', 'after "Stephansdom Wien 2009 37", Gryffindor, CC BY-SA 3.0, commons.wikimedia.org'],

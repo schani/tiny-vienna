@@ -27,7 +27,7 @@ export const HALF: Record<string, [number, number]> = {
   francis: [0.187, 0.187],
   gazer: [0.340, 0.192],
   gazing: [0.201, 0.140],
-  gregory: [0.421, 0.232],
+  gregory: [0.407, 0.218],
   immaculata: [0.204, 0.145],
   jerome: [0.402, 0.207],
   king: [0.373, 0.408],
