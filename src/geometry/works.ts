@@ -1,18 +1,20 @@
 import * as THREE from 'three';
 import { countUses } from '../render/compact';
-import { crate, cratesReady, uncrate } from '../render/crate';
+import { crate, cratesReady } from '../render/crate';
 import { free } from '../render/free';
 import type { GridLamp } from '../render/lightGrid';
 import { cityLamps } from '../render/lamps';
 import { lanternLight } from './fronts/lanterns';
+import { loadFrontsFor } from './fronts/load';
 import { recipesOf, redraw, wipe } from '../render/recipes';
 import { isDense, taskFor, type Rights } from '../render/shapes';
-import { memoryOf, shape, type Result, type Welded } from '../render/weld';
+import { shape, type Result, type Welded } from '../render/weld';
 import type { BuildingRecord, CityData, FacadeRecord } from '../types';
 import { buildBuildings } from './buildings';
 import { bedSurfaces } from './corrections';
 import { layCover, readCover, type Box, type Cover } from './cover';
 import { tagMesh } from './cutaway';
+import { corners, fetchFine, fetchPicture, movable, recall, strides, unwrapPart } from './drawers';
 import { indexFootprints, type Footprints } from './footprints';
 import { buildFurniture, buildGround } from './ground';
 import { WALKS } from './heroes';
@@ -21,20 +23,23 @@ import { buildHeroShopfronts } from './heroShopfronts';
 import { openRoofs, prepare, recordsOf, SQUARE, type ContextMeta } from './houseWorks';
 import type { WalkCells } from './life/grid';
 import { buildWalkMap, type RoadsDetailLite } from './life/walkmap';
-import { gauge, shrink } from '../render/pictures';
+import { gauge } from '../render/pictures';
 import { mergeStatic, type Lod } from './mergeStatic';
 import { pack, type Parcel } from './parcel';
 import type { Roofs } from './roofModel';
 import type { ShopData } from './shopfronts';
 import { painted } from '../palette';
 import { buildStands } from './stands';
-import { unload } from './shipped';
 import { typefaces } from './typefaces';
 import { fetchKept, keep } from './store';
+import { maybeGunzip } from '../need';
 import { buildStreets, type RoadsDetail, type Tile } from './streets';
+import { readRoads, readRoadsContext } from './roadsPack';
 import { buildCrossing, holdsBridge } from './landmarks/hohe-bruecke/paving';
 import { setStreetscapeData, setStreetscapeSurfaces, type StreetscapeData, type StreetscapeResult } from './streetscape';
 import { buildingBase, drape, groundHeight, landmarkLift, raiseBuildings, setRelief, settle, thingGround, type Relief } from './terrain';
+
+export { strides };
 
 /**
  * Builds parts of the city ready to draw: a square of houses, a landmark, the ground. Runs in workers, or on the page where those cannot draw.
@@ -123,11 +128,10 @@ export class Workshop {
     const faces = typefaces(fonts);
     const json = async <T>(f: FileName, none: T): Promise<T> => (files[f] ? (JSON.parse(await files[f].text()) as T) : none);
     const bin = async (f: FileName) => (await files[f]?.arrayBuffer()) ?? null;
-    const [data, shops, streetscape, roads, meta, notes, ridges, roofsBin] = await Promise.all([
-      json<CityData>('city', null!), json<ShopData>('shops', null!), json<StreetscapeData | null>('streetscape', null), json<RoadsDetail | null>('roads', null),
-      json<ContextMeta>('meta', []), json<Record<string, FacadeRecord>>('facades', {}), json<Roofs['ridges']>('ridges', {}), bin('roofs'),
+    const [data, shops, streetscape, context, meta, notes, ridges, roofsBin] = await Promise.all([
+      json<CityData>('city', null!), json<ShopData>('shops', null!), json<StreetscapeData | null>('streetscape', null), readRoadsContext(files.roads),
+      json<ContextMeta>('meta', []), json<Record<string, FacadeRecord>>('facades', {}), json<Roofs['ridges']>('ridges', {}), bin('roofs').then((b) => (b ? maybeGunzip(b) : null)),
     ]);
-    const context = roads?.context;
     const facades = painted(notes);
     setStreetscapeData(streetscape);
     await Promise.all([cratesReady, faces]);
@@ -139,9 +143,8 @@ export class Workshop {
   }
 
   private async loadRoads(beds: RoadsDetail['surfaces']): Promise<RoadsDetail | null> {
-    const file = this.given.files.roads;
-    if (!file) return null;
-    const roads = JSON.parse(await file.text()) as RoadsDetail;
+    const roads = await readRoads(this.given.files.roads);
+    if (!roads) return null;
     roads.surfaces.push(...beds);
     return roads;
   }
@@ -150,14 +153,14 @@ export class Workshop {
   async build(work: Work, have: ReadonlySet<string>, cover?: Cover | null): Promise<{ built: Built; moved: Transferable[]; kept: Promise<Record<string, Blob>> }> {
     await this.told;
     const drawer = `${this.site.mark}/${work.id}`;
-    const old = await this.recall(work.id, have, (key) => fetchKept(`${this.site.mark}/${key}`));
+    const old = await recall(work.id, have, (key) => fetchKept(`${this.site.mark}/${key}`));
     if (old) return { built: old, moved: movable(old), kept: Promise.resolve({}) };
     const city = await (this.city ??= this.open(this.given));
     if (work.kind === 'shops') redraw();
     // on the page all of it is there
     if (work.kind === 'houses' && typeof window === 'undefined') layCover(cover ?? (await readCover(this.given.files.cover, work.box)));
     const fine: Pieces = new Map();
-    const made = work.kind === 'houses' ? this.houses(city, work.records, work.id, fine) : work.kind === 'shops' ? this.shops(city, fine) : work.kind === 'ground' ? await this.ground(city, work, fine) : work.kind === 'furniture' ? await this.furniture(city, fine) : work.kind === 'walk' ? await this.walk(city) : await this.landmark(city, work, fine);
+    const made = work.kind === 'houses' ? await this.houses(city, work.records, work.id, fine) : work.kind === 'shops' ? this.shops(city, fine) : work.kind === 'ground' ? await this.ground(city, work, fine) : work.kind === 'furniture' ? await this.furniture(city, fine) : work.kind === 'walk' ? await this.walk(city) : await this.landmark(city, work, fine);
     if (work.kind === 'houses' && typeof window === 'undefined') layCover(null);
     const { group, extra, ...rest } = made;
     const lists = { windows: [], hero: [], globes: [], halos: [], ...extra } as Record<'windows' | 'hero' | 'globes' | 'halos', THREE.Material[]>;
@@ -175,47 +178,21 @@ export class Workshop {
   }
 
   /** What a file that came with the site has of a part; the fine shapes have to be built. Null if it cannot be read. */
-  async unwrap(work: Work, blob: Blob, common: Blob | null, have: ReadonlySet<string>): Promise<{ built: Built; moved: Transferable[] } | null> {
-    try {
-      const crates = await unload(blob, common);
-      const built = await this.recall(work.id, have, async (key) => crates.get(key) ?? null);
-      return built && { built, moved: movable(built) };
-    } catch (e) {
-      console.warn(`${work.id} has to be built:`, e);
-      return null;
-    }
+  unwrap(work: Work, blob: Blob, common: Blob | null, have: ReadonlySet<string>): Promise<{ built: Built; moved: Transferable[] } | null> {
+    return unwrapPart(work, blob, common, have);
   }
 
   /** The fine shapes of a piece; `blob` if the storage did not take them. Null if they are gone. */
-  async fine(work: string, key: string, blob: Blob | null): Promise<Fine | null> {
-    await cratesReady;
-    const bytes = (await blob?.arrayBuffer()) ?? (await fetchKept(`${this.site.mark}/${work}/${key}`));
-    return bytes && uncrate<Fine>(bytes);
+  fine(work: string, key: string, blob: Blob | null): Promise<Fine | null> {
+    return fetchFine(this.site.mark, work, key, blob);
   }
 
   /** The pixels of a large picture, in the same way; `small`: only its small copy, `curved` if its colours are sRGB */
-  async picture(key: string, blob: Blob | null, small: { width: number; height: number; curved: boolean } | null): Promise<Uint8Array | null> {
-    await cratesReady;
-    const bytes = (await blob?.arrayBuffer()) ?? (await fetchKept(`${this.site.mark}/${key}`));
-    if (!bytes) return null;
-    const all = new Uint8Array((await uncrate<Uint8Array>(bytes)).buffer as ArrayBuffer);
-    return small ? shrink(all, small.width, small.height, small.curved).data : all;
+  picture(key: string, blob: Blob | null, small: { width: number; height: number; curved: boolean } | null): Promise<Uint8Array | null> {
+    return fetchPicture(this.site.mark, key, blob, small);
   }
 
   // ---------- what lies in the drawers ----------
-
-  private async recall(drawer: string, have: ReadonlySet<string>, open: (key: string) => Promise<ArrayBuffer | null>): Promise<Built | null> {
-    const bytes = await open(drawer);
-    if (!bytes) return null;
-    const built = await uncrate<Built>(bytes);
-    const pictures = await Promise.all(built.parcel.textures.map(async (t) => {
-      if (t.data || !t.mark || have.has(t.mark)) return true;
-      const found = await open(`${t.whole ? 'small' : 'picture'} ${t.mark}`);
-      if (found) t.data = await uncrate<Uint8Array>(found);
-      return !!found;
-    }));
-    return pictures.every(Boolean) ? built : null;
-  }
 
   private async putAway(drawer: string, built: Built, fine: Pieces, whole: Map<string, Uint8Array | Uint8ClampedArray>): Promise<Record<string, Blob>> {
     const { textures } = built.parcel;
@@ -255,9 +232,10 @@ export class Workshop {
 
   // ---------- the parts of the city ----------
 
-  private houses({ records, number, shops, roofs, facades, footprints }: Open, wanted: number[], id: string, fine: Pieces) {
+  private async houses({ records, number, shops, roofs, facades, footprints }: Open, wanted: number[], id: string, fine: Pieces) {
     const mine = new Set(wanted);
-    const { group, emissiveMaterials, kitMaterials, chimneyTops, lights } = buildBuildings(records, (b) => !mine.has(number.get(b)!), shops, roofs, facades);
+    const loadedFronts = await loadFrontsFor(wanted.map((i) => records[i].id));
+    const { group, emissiveMaterials, kitMaterials, chimneyTops, lights } = buildBuildings(records, (b) => !mine.has(number.get(b)!), shops, roofs, facades, loadedFronts);
     let total = 0;
     group.traverse((o) => {
       const m = o as THREE.Mesh;
@@ -468,35 +446,4 @@ function quarter(m: THREE.Mesh, tile: Tile | null = null, side = SQUARE, wide = 
   for (const [, a] of attrs) free(a.array);
   m.removeFromParent();
   return parts;
-}
-
-/** notes how many bytes each corner takes */
-function corners(w: Welded, per: Map<THREE.TypedArray, number>): void {
-  const count = w.chunks.length ? w.arrays[0].length / 3 : 0;
-  if (!count) return;
-  for (const a of w.arrays) per.set(a, a.byteLength / count);
-  per.set(w.index, 0);
-}
-export function strides({ parcel }: Built): Map<THREE.TypedArray, number> {
-  const per = new Map<THREE.TypedArray, number>();
-  for (const g of parcel.geometries) {
-    for (const a of Object.values(g.attributes)) per.set(a.array, a.size * a.array.BYTES_PER_ELEMENT);
-    if (g.index) per.set(g.index.array, 0);
-  }
-  for (const m of parcel.meshes) {
-    const s = m.userData.shape as Result | undefined;
-    if (s?.near) corners(s.near, per);
-    if (s?.coarse) corners(s.coarse, per);
-    if (m.instances) per.set(m.instances.matrix, 64);
-  }
-  return per;
-}
-
-/** the memory of something that came out of a drawer */
-function movable({ parcel, walk }: Built): Transferable[] {
-  const all = new Set<Transferable>(walk ? [walk.cells.buffer, walk.heights.buffer, walk.surf.buffer] as ArrayBuffer[] : []);
-  for (const a of strides({ parcel } as Built).keys()) all.add(a.buffer as ArrayBuffer);
-  for (const t of parcel.textures) if (t.data) all.add(t.data.buffer as ArrayBuffer);
-  for (const m of parcel.meshes) if (m.userData.shape) for (const a of memoryOf(m.userData.shape as Result)) all.add(a);
-  return [...all];
 }

@@ -7,9 +7,18 @@ import type { BuildingRecord, Pt2 } from '../types';
  */
 
 /** directions all round; and as many are looked up in one go first */
-const BINS = 1024, BLOCK = 16, FULL = BINS / (2 * Math.PI);
+const BINS = 1024, MASK = BINS - 1, BLOCK = 16, BLOCK_SHIFT = 4, BLOCK_MASK = BLOCK - 1, FULL = BINS / (2 * Math.PI);
 /** metres: houses up to so far away hide what lies further off than that */
 const RINGS = [14, 22, 34, 52, 80, 120, 175, 250];
+const COS = new Float64Array(BINS), SIN = new Float64Array(BINS);
+for (let k = 0; k < BINS; k++) {
+  const w = k / FULL;
+  COS[k] = Math.cos(w);
+  SIN[k] = Math.sin(w);
+}
+const ringOf = (d: number): number =>
+  d <= RINGS[0] ? 0 : d <= RINGS[1] ? 1 : d <= RINGS[2] ? 2 : d <= RINGS[3] ? 3
+  : d <= RINGS[4] ? 4 : d <= RINGS[5] ? 5 : d <= RINGS[6] ? 6 : d <= RINGS[7] ? 7 : -1;
 /** the walker is somewhere in a square of 6 m: seen from so many places in it, each way */
 const PLACES = 5, SIDE = 1.5;
 const AROUND = (((PLACES - 1) / 2) * SIDE) * Math.SQRT2;
@@ -83,9 +92,14 @@ export class Horizon {
       block(p);
     }
     const { high } = this.all;
-    high.set(this.places[0].high);
-    for (const p of this.places.slice(1, this.open)) for (let k = 0; k < high.length; k++) if (p.high[k] < high[k]) high[k] = p.high[k];
-    block(this.all);
+    if (this.open) {
+      high.set(this.places[0].high);
+      for (let i = 1; i < this.open; i++) {
+        const ph = this.places[i].high;
+        for (let k = 0; k < high.length; k++) if (ph[k] < high[k]) high[k] = ph[k];
+      }
+      block(this.all);
+    }
     return this;
   }
 
@@ -101,11 +115,11 @@ export class Horizon {
       // where the wall cuts the rays: (ax, az) + t (dx, dz)
       const dx = bx - ax, dz = bz - az, across = ax * dz - az * dx;
       if (up > 0) for (let k = Math.ceil(from); k <= to; k++) {
-        const w = k / FULL, d = across / (Math.cos(w) * dz - Math.sin(w) * dx);
+        const q = k & MASK, d = across / (COS[q] * dz - SIN[q] * dx);
         if (!(d > 0.3)) continue;
-        const ring = RINGS.findIndex((r) => d <= r);
-        if (ring < 0) continue;
-        const at = ring * BINS + ((k % BINS) + BINS) % BINS, slope = up / d;
+        const r = ringOf(d);
+        if (r < 0) continue;
+        const at = r * BINS + q, slope = up / d;
         if (slope > high[at]) high[at] = slope;
       }
       [ax, az, a] = [bx, bz, b];
@@ -138,8 +152,8 @@ export class Horizon {
     const wide = (Math.asin(Math.min(1, Math.hypot(x1 - x0, z1 - z0) / 2 / away)) + Math.asin(Math.min(1, AROUND / middle))) * FULL;
     const base = ring * BINS, end = Math.ceil(mid + wide);
     for (let k = Math.floor(mid - wide); k <= end; ) {
-      const q = (k + 4 * BINS) % BINS;
-      if (q % BLOCK === 0 && k + BLOCK - 1 <= end && low[(base + q) / BLOCK] > slope) {
+      const q = k & MASK;
+      if ((q & BLOCK_MASK) === 0 && k + BLOCK - 1 <= end && low[(base + q) >> BLOCK_SHIFT] > slope) {
         k += BLOCK;
         continue;
       }
@@ -156,18 +170,22 @@ export class Horizon {
     if (ring < 0) return true;
     const slope = (top - this.y) / near;
     const mid = Math.atan2((z0 + z1) / 2 - z, (x0 + x1) / 2 - x) * FULL;
-    let from = 0, to = 0;
-    for (const [cx, cz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) {
-      let d = Math.atan2(cz - z, cx - x) * FULL - mid;
-      if (d > BINS / 2) d -= BINS;
-      else if (d < -BINS / 2) d += BINS;
-      from = Math.min(from, d);
-      to = Math.max(to, d);
-    }
+    let from = 0, to = 0, d = Math.atan2(z0 - z, x0 - x) * FULL - mid;
+    if (d > BINS / 2) d -= BINS; else if (d < -BINS / 2) d += BINS;
+    if (d < from) from = d; if (d > to) to = d;
+    d = Math.atan2(z0 - z, x1 - x) * FULL - mid;
+    if (d > BINS / 2) d -= BINS; else if (d < -BINS / 2) d += BINS;
+    if (d < from) from = d; if (d > to) to = d;
+    d = Math.atan2(z1 - z, x0 - x) * FULL - mid;
+    if (d > BINS / 2) d -= BINS; else if (d < -BINS / 2) d += BINS;
+    if (d < from) from = d; if (d > to) to = d;
+    d = Math.atan2(z1 - z, x1 - x) * FULL - mid;
+    if (d > BINS / 2) d -= BINS; else if (d < -BINS / 2) d += BINS;
+    if (d < from) from = d; if (d > to) to = d;
     const base = ring * BINS, end = Math.ceil(mid + to);
     for (let k = Math.floor(mid + from); k <= end; ) {
-      const q = (k + 2 * BINS) % BINS;
-      if (q % BLOCK === 0 && k + BLOCK - 1 <= end && low[(base + q) / BLOCK] > slope) {
+      const q = k & MASK;
+      if ((q & BLOCK_MASK) === 0 && k + BLOCK - 1 <= end && low[(base + q) >> BLOCK_SHIFT] > slope) {
         k += BLOCK;
         continue;
       }

@@ -38,6 +38,11 @@ export class Builders {
   private readonly kept = new Map<number, (put: Kept) => void>();
   /** parts that came with the site */
   shipment: Shipment | null = null;
+  /** part ids already stored in Cache Storage from an earlier visit */
+  private cached: ReadonlySet<string> = new Set();
+  haveCached(ids: ReadonlySet<string>): void {
+    this.cached = ids;
+  }
   /** its parts that have come and are being unwrapped */
   private opening = 0;
   /** all that was sent for has come and is ready */
@@ -47,6 +52,12 @@ export class Builders {
   /** With these there, all that has to be built waits until the city is open: the page needs the machine for itself, and it would only take longer. */
   release!: () => void;
   private readonly free = new Promise<void>((go) => (this.release = go));
+  /** Rebuilding fine shapes of already-shipped parts waits until the opening view is ready (or the camera comes close), so workers build what is still missing first. */
+  private settle!: () => void;
+  private readonly settled = new Promise<void>((go) => (this.settle = go));
+  ready(): void {
+    this.settle();
+  }
   private count = 0;
   private housesLeft = 0;
   private bench: Promise<Workshop> | null = null;
@@ -99,6 +110,7 @@ export class Builders {
   /** `kept` resolves once the fine shapes are put away. `later`: when a part that has come with the site is to be built for these. */
   build(work: Work, order: () => number, later = order): { built: Promise<Built>; kept: Promise<Kept> } {
     if (work.kind === 'houses') this.housesLeft++;
+    if (this.cached.has(work.id)) return this.make(work, order, false, Promise.resolve());
     const { shipment } = this;
     if (!shipment?.has(work) || this.alone) return this.make(work, order);
     let own: Promise<Kept> | null = null;
@@ -107,6 +119,7 @@ export class Builders {
       const come = blob && (await this.ask<Built | null>({ do: 'unwrap', n: this.count++, work, have: [], blob, common: await shipment.common }, order));
       this.opening--;
       if (come) return come;
+      if (blob) shipment.evict(work.id);
       const made = this.make(work, order, false, Promise.resolve());
       own = made.kept;
       return made.built.finally(() => {
@@ -114,7 +127,7 @@ export class Builders {
         shipment.share();
       });
     });
-    return { built, kept: built.then(() => own ?? this.make(work, later, true).kept) };
+    return { built, kept: built.then(() => own ?? this.make(work, later, true, this.settled).kept) };
   }
   private make(work: Work, order: () => number, spare = false, from: Promise<unknown> = this.shipment ? this.free : Promise.resolve()): { built: Promise<Built>; kept: Promise<Kept> } {
     const n = this.count++;
@@ -169,7 +182,7 @@ export class Builders {
     if (!list.length) return void this.here();
     while (waiting.length) {
       const crew = list.slice(0, this.most), idle = crew.filter((w) => !w.owes.size), load = (w: (typeof list)[number]) => w.at.size + (w.owes.size ? 0.5 : 0);
-      const orders = waiting.map((j) => j.order()), next = waiting.map((_, i) => i).sort((a, b) => orders[a] - orders[b]);
+      const orders = waiting.map((j) => j.order() - (j.ask.do === 'unwrap' ? 1000 : 0)), next = waiting.map((_, i) => i).sort((a, b) => orders[a] - orders[b]);
       let first = -1, free = crew[0];
       for (const i of next) {
         // a worker that builds does nothing else for seconds: what only has to be unwrapped or fetched goes to another

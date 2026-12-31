@@ -36,6 +36,10 @@ export interface DetailView {
   inside: Area;
   /** leaves instances as they are */
   massesOnly?: boolean;
+  /** updates only instanced swarms, leaving static splits untouched */
+  swarmsOnly?: boolean;
+  /** pass each instance's world top (y + r) to `inside` (for on-foot horizon culling) */
+  withTop?: boolean;
   /** trees in here sway and cast their shadows anew in every frame, see `sway` */
   swaying?: Ring;
 }
@@ -152,16 +156,17 @@ class Swarm {
     const scale = new THREE.Vector3();
     const m = new THREE.Matrix4();
     const c = new THREE.Vector3();
-    const at = new Float32Array(this.total * 3);
+    const at = new Float32Array(this.total * 4);
     let size = 0, girth = 0;
     for (let i = 0; i < this.total; i++) {
       mesh.getMatrixAt(i, m);
       m.premultiply(mesh.matrixWorld);
       c.copy(s.center).applyMatrix4(m);
       const r = s.radius * m.getMaxScaleOnAxis();
-      at[i * 3] = c.x;
-      at[i * 3 + 1] = c.z;
-      at[i * 3 + 2] = r;
+      at[i * 4] = c.x;
+      at[i * 4 + 1] = c.z;
+      at[i * 4 + 2] = r;
+      at[i * 4 + 3] = c.y + r;
       size = Math.max(size, r * 2);
       scale.setFromMatrixScale(m).multiply(box);
       const { x, y, z } = scale;
@@ -169,7 +174,7 @@ class Swarm {
     }
     this.size = size;
     this.girth = girth;
-    const cellOf = Int32Array.from({ length: this.total }, (_, i) => Math.floor(at[i * 3] / CELL) * 4096 + Math.floor(at[i * 3 + 1] / CELL));
+    const cellOf = Int32Array.from({ length: this.total }, (_, i) => Math.floor(at[i * 4] / CELL) * 4096 + Math.floor(at[i * 4 + 1] / CELL));
     const order = Uint32Array.from({ length: this.total }, (_, i) => i).sort((a, b) => cellOf[a] - cellOf[b]);
     this.where = new Uint32Array(this.total);
     order.forEach((i, k) => (this.where[i] = k));
@@ -180,15 +185,15 @@ class Swarm {
       });
       return to;
     };
-    this.at = sorted(at, 3);
+    this.at = sorted(at, 4);
     for (const attr of attributes) this.parts.push({ attr, all: sorted(attr.array as THREE.TypedArray, attr.itemSize), size: attr.itemSize, to: attr.array, base: 0, stride: attr.itemSize });
     this.cells = [];
     for (let from = 0, to = 0; from < this.total; from = to) {
       const cell = cellOf[order[from]];
       while (to < this.total && cellOf[order[to]] === cell) to++;
-      const x = (Math.floor(this.at[from * 3] / CELL) + 0.5) * CELL, z = (Math.floor(this.at[from * 3 + 1] / CELL) + 0.5) * CELL;
+      const x = (Math.floor(this.at[from * 4] / CELL) + 0.5) * CELL, z = (Math.floor(this.at[from * 4 + 1] / CELL) + 0.5) * CELL;
       let r = 0;
-      for (let i = from; i < to; i++) r = Math.max(r, Math.hypot(this.at[i * 3] - x, this.at[i * 3 + 1] - z) + this.at[i * 3 + 2]);
+      for (let i = from; i < to; i++) r = Math.max(r, Math.hypot(this.at[i * 4] - x, this.at[i * 4 + 1] - z) + this.at[i * 4 + 2]);
       this.cells.push([x, z, r, from, to]);
     }
   }
@@ -238,14 +243,16 @@ class Swarm {
     this.shown = '';
   }
 
-  pack(inside: Area, key: string): void {
+  pack(inside: Area, key: string, withTop = false): void {
     if (key === this.shown) return;
     this.shown = key;
+    const { at } = this;
     let n = 0;
     for (const [x, z, r, from, to] of this.cells) {
       if (!inside(x, z, r, undefined, true)) continue;
       for (let i = from; i < to; i++) {
-        if (!inside(this.at[i * 3], this.at[i * 3 + 1], this.at[i * 3 + 2])) continue;
+        const o = i * 4;
+        if (!inside(at[o], at[o + 1], at[o + 2], withTop ? at[o + 3] : undefined)) continue;
         for (const { to, base, stride, all, size } of this.parts) for (let k = 0; k < size; k++) to[base + n * stride + k] = all[i * size + k];
         n++;
       }
@@ -312,7 +319,7 @@ function choose(swarm: Swarm, v: DetailView, mesh = swarm.mesh): void {
   const shape = shapes.get(mesh);
   if (shape) reshape(swarm.mesh, isFar ? shape.far : v.zoom < shape.close * (v.shade ? 3 : 1) ? shape.mid : shape.near);
   if (!swarm.mesh.visible) return;
-  swarm.pack(v.inside, v.key);
+  swarm.pack(v.inside, v.key, v.withTop);
   swarm.mesh.visible = swarm.mesh.count > 0;
 }
 
@@ -528,21 +535,23 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       meshes.forEach((m) => this.discard(m));
     },
     select(v) {
-      const isFar = v.zoom < FAR_ZOOM, width = v.shade ? Infinity : 1 / v.sharpness;
-      // where a level is still to come its block shows the next one
-      const instead = new Map<string, number>();
-      for (const { lod, near, steps } of levels.sort((a, b) => a.lod!.over - b.lod!.over)) {
-        const now = instead.get(steps!) ?? width;
-        if (!near.length && now > lod!.over && now <= lod!.upTo!) instead.set(steps!, lod!.upTo! * 1.0001);
-      }
-      for (const s of splits) {
-        const pixel = (s.steps && instead.get(s.steps)) || width;
-        const fine = s.mesh.userData.fine * v.sharpness < 1 || (!!s.lod && (pixel <= s.lod.over || pixel > (s.lod.upTo ?? Infinity)));
-        const { off } = s.mesh.userData;
-        const far = (isFar || !s.near.length) && !!s.far.length;
-        for (const m of s.far) m.visible = far && !fine && !off && (!s.guest || s.mesh.visible);
-        if (!s.guest) for (const m of s.near) m.visible = !fine && !far && !off;
-        else if (far) s.mesh.visible = false;
+      if (!v.swarmsOnly) {
+        const isFar = v.zoom < FAR_ZOOM, width = v.shade ? Infinity : 1 / v.sharpness;
+        // where a level is still to come its block shows the next one
+        const instead = new Map<string, number>();
+        for (const { lod, near, steps } of levels.sort((a, b) => a.lod!.over - b.lod!.over)) {
+          const now = instead.get(steps!) ?? width;
+          if (!near.length && now > lod!.over && now <= lod!.upTo!) instead.set(steps!, lod!.upTo! * 1.0001);
+        }
+        for (const s of splits) {
+          const pixel = (s.steps && instead.get(s.steps)) || width;
+          const fine = s.mesh.userData.fine * v.sharpness < 1 || (!!s.lod && (pixel <= s.lod.over || pixel > (s.lod.upTo ?? Infinity)));
+          const { off } = s.mesh.userData;
+          const far = (isFar || !s.near.length) && !!s.far.length;
+          for (const m of s.far) m.visible = far && !fine && !off && (!s.guest || s.mesh.visible);
+          if (!s.guest) for (const m of s.near) m.visible = !fine && !far && !off;
+          else if (far) s.mesh.visible = false;
+        }
       }
       if (!v.massesOnly) for (const swarm of flock) choose(swarm, v);
     },

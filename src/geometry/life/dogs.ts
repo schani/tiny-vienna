@@ -1,4 +1,4 @@
-import { need } from '../../need';
+import { maybeGunzip, need } from '../../need';
 import * as THREE from 'three';
 import { mark } from '../../render/shading';
 import { bodyClock, lampShade, SKELETON, type Kind, type Shapes } from './bodyMesh';
@@ -117,10 +117,17 @@ function kind(b: Breed, coat: THREE.Texture): Kind {
   return { material: m, depth, shade: lampShade('dogs', SKELETON + POSE, 'dPose( p, n );', own) };
 }
 
+/** Sample dog materials for early shader compilation before dogs.bin arrives. */
+export function dogSample(coat: THREE.Texture): { material: THREE.Material; depth: THREE.Material } {
+  const z: P2[] = [[0, 0], [0, 0], [0, 0], [0, 0]];
+  const { material, depth } = kind({ name: '', fore: z, hind: z, wide: [0, 0], neck: [[0, 0], [0, 0]], tail: null, lods: [] }, coat);
+  return { material, depth };
+}
+
 /** To be called before the crowd is built; without the file nobody has a dog. */
 export async function loadDogs(base: string): Promise<void> {
   try {
-    const [data, coat] = await Promise.all([need(`${base}dogs.bin`, (r) => r.arrayBuffer()), need(`${base}dogs.jpg`, async (r) => new THREE.Texture(await createImageBitmap(await r.blob())))]);
+    const [data, coat] = await Promise.all([need(`${base}dogs.bin`, (r) => r.arrayBuffer().then(maybeGunzip)), need(`${base}dogs.jpg`, async (r) => new THREE.Texture(await createImageBitmap(await r.blob())))]);
     coat.colorSpace = THREE.SRGBColorSpace;
     coat.flipY = false;
     coat.needsUpdate = true;

@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import earcut from 'earcut';
 import { fitBays, straightRuns } from './bays';
 import { drawFront, frontMeshes } from './fronts/build';
-import { FRONTS } from './fronts';
+import { BASE_PIECES } from './fronts/basePieces';
+import type { LoadedFronts } from './fronts/load';
+import type { FrontPlan } from './fronts/plan';
 import { lanterns, type Lantern } from './fronts/lanterns';
 import type { BuildingRecord, FacadeFeature, FacadeRecord, Pt2 } from '../types';
 import { furnishTerraces } from './terraces';
@@ -1812,8 +1814,11 @@ export function buildBuildings(
   shouldSkip?: (b: BuildingRecord) => boolean,
   shops?: ShopData,
   roofs?: Roofs | null,
-  facades: Record<string, FacadeRecord> = {}
+  facades: Record<string, FacadeRecord> = {},
+  loadedFronts?: LoadedFronts
 ): BuildingsBuildResult {
+  const frontsMap: ReadonlyMap<string, FrontPlan> = loadedFronts?.fronts ?? new Map();
+  const frontPieces = loadedFronts?.pieces ?? BASE_PIECES;
   const poisByBuilding = new Map<string, ShopPoi[]>();
   for (const p of shops?.pois ?? []) {
     const list = poisByBuilding.get(p.b) ?? [];
@@ -1866,7 +1871,7 @@ export function buildBuildings(
     }
 
     const numbers = numbersByBuilding.get(b.id) ?? [];
-    const front = roofs?.models.has(keys[bIdx]) ? FRONTS.get(b.id) : undefined, bare = front?.bare;
+    const front = roofs?.models.has(keys[bIdx]) ? frontsMap.get(b.id) : undefined, bare = front?.bare;
     for (const [e, [street, kind]] of streetEdges) {
       if (bare?.some((o) => typeof o === 'number' && toRing(o) === e)) continue;
       const pois = (poisByBuilding.get(b.id) ?? [])
@@ -1990,7 +1995,7 @@ export function buildBuildings(
   const keys = roofKeys(buildings);
   const trims = new Map<number, THREE.Color>();
 
-  const brought = new Set(roofs ? [...FRONTS.values()].flatMap((p) => p.parts ?? []) : []);
+  const brought = roofs && loadedFronts ? loadedFronts.brought : new Set<string>();
 
   for (let idx = 0; idx < buildings.length; idx++) {
     const b = buildings[idx];
@@ -2009,7 +2014,7 @@ export function buildBuildings(
     const holes = (b.holes || []).filter((h) => h.length >= 3).map((h) => ensureWinding(h, false));
 
     const facade = facades[b.id];
-    const plan = roofs?.models.has(keys[idx]) ? FRONTS.get(b.id) : undefined;
+    const plan = roofs?.models.has(keys[idx]) ? frontsMap.get(b.id) : undefined;
     const archetype = facade?.kind ?? classifyBuildingArchetype(b);
     const wallCol = new THREE.Color((plan?.wall && frontPaint(plan.wall.slice(plan.wall.indexOf('#')))) ?? facade?.wall ?? resolveWallColor(b));
     const base = plan?.base ?? facade?.base ?? plan?.wall, stone = base?.slice(Math.max(0, base.indexOf('#')));
@@ -2164,7 +2169,7 @@ export function buildBuildings(
       const planned = new Set(plan?.lines.flatMap((l) => l.edges.map(toRing)));
       const hollow = plan?.open && plan.bare ? new Set(plan.bare.flatMap((o) => (typeof o === 'number' ? [toRing(o)] : []))) : undefined;
       const behind = outline.map((edge, e) => (planned.has(e) ? { ...edge, spans: edge.spans.filter((s) => Math.min(s.ya, s.yb) > plan!.top + 0.5 && Math.max(s.ya, s.yb) < (plan!.clear ?? Infinity)) } : edge));
-      if (plan) fronts.push({ part: drawFront(plan, outer, toRing, facade?.kind), index: idx });
+      if (plan) fronts.push({ part: drawFront(plan, outer, toRing, facade?.kind, frontPieces), index: idx });
       outer.forEach((p1, e) => {
         const p2 = outer[(e + 1) % nRing];
         const edge = outline[e];

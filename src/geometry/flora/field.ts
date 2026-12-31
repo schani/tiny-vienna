@@ -5,6 +5,7 @@ import type { Grown, Lists } from './flora.worker';
 import { Torn } from './torn';
 import { G } from '../../render/shading';
 import { Wind, wind } from './wind';
+import { request } from '../../render/programs';
 import { AMBIENT_FRAGMENT, coarse, FEW, FEW_SHADED, flora, share, type Skin } from './materials';
 
 /**
@@ -183,6 +184,10 @@ class Ambient {
     this.scene.add(quad);
     this.scene.matrixWorldAutoUpdate = false;
   }
+  /** precompiles the ambient pass shader so the first draw never stalls */
+  prepare(renderer: THREE.WebGLRenderer): void {
+    request(renderer, this.scene, this.camera, this.target);
+  }
   /** where the sun stood in the last picture */
   readonly sun = new THREE.Vector3(0, 1, 0);
   private sky?: THREE.HemisphereLight;
@@ -298,6 +303,10 @@ export class Field extends THREE.LOD {
     return (Math.floor(i / each) * WIDE + (i % each) * 7) * 4;
   }
 
+  /** precompiles the tree ambient pass shader in parallel while flora loads */
+  prepare(renderer: THREE.WebGLRenderer): void {
+    this.ambient.prepare(renderer);
+  }
   /** `gone`: leaves it has lost, 0 to 1; `candles`: 1 white, 2 red */
   paint(i: number, c: THREE.Color, leaf: number, gone: number, candles = 0): void {
     const at = this.placeOf(i);

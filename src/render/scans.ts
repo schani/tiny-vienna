@@ -62,6 +62,22 @@ Scan gScan( int k, vec2 p, vec2 dx, vec2 dy, float wander ) {
   Scan a = gScanRaw( k, p + oa, dx, dy ), b = gScanRaw( k, p + ob, dx, dy );
   return gScanMix( a, b, smoothstep( 0.35, 0.65, f + 0.3 * ( b.up - a.up ) * ( 1.0 - abs( 2.0 * f - 1.0 ) / 0.4 ) ) );
 }
+/** Same as gScanRaw / gScan, but reads colour and height only (skips gScanN where slope, roughness and hollows are unused). */
+vec4 gScanColorRaw( int k, vec2 p, vec2 dx, vec2 dy ) {
+  float s = 1.0 / gScanSize[ k ];
+  vec2 at = vec2( p.x, - p.y ) * s;
+  dx = vec2( dx.x, - dx.y ) * s; dy = vec2( dy.x, - dy.y ) * s;
+  vec4 c = textureGrad( gScanC, vec3( at, float( k ) ), dx, dy );
+  return vec4( c.rgb / 0.214, c.a );
+}
+vec4 gScanColor( int k, vec2 p, vec2 dx, vec2 dy, float wander ) {
+  float l = wander * 9.0, i = floor( l ), f = l - i;
+  vec2 oa = fract( sin( vec2( 3.0, 7.0 ) * i ) * 43.7 ) * gScanSize[ k ], ob = fract( sin( vec2( 3.0, 7.0 ) * ( i + 1.0 ) ) * 43.7 ) * gScanSize[ k ];
+  if ( f < 0.3 ) return gScanColorRaw( k, p + oa, dx, dy );
+  if ( f > 0.7 ) return gScanColorRaw( k, p + ob, dx, dy );
+  vec4 a = gScanColorRaw( k, p + oa, dx, dy ), b = gScanColorRaw( k, p + ob, dx, dy );
+  return mix( a, b, smoothstep( 0.35, 0.65, f + 0.3 * ( b.a - a.a ) * ( 1.0 - abs( 2.0 * f - 1.0 ) / 0.4 ) ) );
+}
 `;
 
 /** what has come, for reports */

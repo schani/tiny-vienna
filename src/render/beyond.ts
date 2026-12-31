@@ -436,7 +436,7 @@ export class Beyond {
   };
 
   /** `near`: the houses along the edge; `compile`: has the program made before it is drawn with */
-  constructor(private readonly lights: BeyondLights, private readonly near: () => Neighbour[], private readonly compile: (part: THREE.Object3D) => Promise<unknown>, private readonly loans: Loans) {
+  constructor(private readonly lights: BeyondLights, private readonly near: () => Neighbour[], private readonly compile: (part: THREE.Object3D) => Promise<unknown>, private readonly loans: Loans, private readonly onReady?: () => void) {
     this.group.visible = false;
   }
 
@@ -473,7 +473,9 @@ export class Beyond {
     await breath();
     const houses = buildFronts(fronts, surface);
     await breath();
-    this.group.add(...houses.meshes, ...buildPaving(paved, surface));
+    const pavedMeshes = buildPaving(paved, surface);
+    await breath();
+    this.group.add(...houses.meshes, ...pavedMeshes);
     // their windows are seen from as close as those of the city
     const places = fronts.map(({ x, z }) => ({ x: x[0], z: z[0], reach: 25 }));
     for (const m of houses.lit) hung(m.map!, places);
@@ -484,17 +486,82 @@ export class Beyond {
         for (let k = 0; k < n; k++) tops.push(x + ((bx - x) * k) / n, z + ((bz - z) * k) / n, top);
       });
     const material = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: this.uniforms, fog: true, toneMapped: false, side: THREE.DoubleSide });
-    const [body, heads] = [mesh, crowns].map((m) => new THREE.Mesh(geometryOf(m), material));
-    body.castShadow = true;
-    body.frustumCulled = heads.frustumCulled = false;
-    const shades = new Shades([body, heads, ...houses.meshes].map((m) => m.geometry), tops);
-    this.group.add(body, heads);
+    const bodies = splitMesh(mesh, 320, false).map((g) => {
+      const m = new THREE.Mesh(g, material);
+      Object.assign(m, { castShadow: true, frustumCulled: true, matrixAutoUpdate: false, matrixWorldAutoUpdate: false });
+      return m;
+    });
+    await breath();
+    const heads = splitMesh(crowns, 320, true).map((g) => {
+      const m = new THREE.Mesh(g, material);
+      Object.assign(m, { castShadow: false, frustumCulled: true, matrixAutoUpdate: false, matrixWorldAutoUpdate: false });
+      return m;
+    });
+    await breath();
+    const shades = new Shades([...bodies, ...heads, ...houses.meshes].map((m) => m.geometry), tops);
+    this.group.add(...bodies, ...heads);
     await this.compile(this.group);
     trees.more(grown);
     this.loans.lamps(lampsOver(paved));
     this.lit = houses.lit;
     this.shades = shades;
+    this.onReady?.();
   }
+}
+
+/** Splits an indexed Beyond Mesh into spatial grid sectors with tight bounds (billboard crowns padded by their max half-size). */
+function splitMesh(mesh: Mesh, cell: number, billboard: boolean): THREE.BufferGeometry[] {
+  const { at, face, paint, on, kind, index } = mesh;
+  const tris = Math.floor(index.length / 3);
+  if (!tris) return [];
+  const buckets = new Map<string, number[]>();
+  for (let t = 0; t < tris; t++) {
+    const a = index[t * 3] * 3, b = index[t * 3 + 1] * 3, c = index[t * 3 + 2] * 3;
+    const cx = (at[a] + at[b] + at[c]) / 3;
+    const cz = (at[a + 2] + at[b + 2] + at[c + 2]) / 3;
+    const key = `${Math.floor(cx / cell)},${Math.floor(cz / cell)}`;
+    let list = buckets.get(key);
+    if (!list) buckets.set(key, (list = []));
+    list.push(t);
+  }
+  const out: THREE.BufferGeometry[] = [];
+  for (const list of buckets.values()) {
+    const sub = new Mesh();
+    const map = new Map<number, number>();
+    let maxR = 0, maxH = 0;
+    for (let k = 0; k < list.length; k++) {
+      const base = list[k] * 3;
+      for (let j = 0; j < 3; j++) {
+        const vi = index[base + j];
+        let ni = map.get(vi);
+        if (ni === undefined) {
+          ni = sub.at.length / 3;
+          map.set(vi, ni);
+          sub.at.push(at[vi * 3], at[vi * 3 + 1], at[vi * 3 + 2]);
+          sub.face.push(face[vi * 3], face[vi * 3 + 1], face[vi * 3 + 2]);
+          sub.paint.push(paint[vi * 3], paint[vi * 3 + 1], paint[vi * 3 + 2]);
+          const o = vi * 4;
+          sub.on.push(on[o], on[o + 1], on[o + 2], on[o + 3]);
+          if (billboard) {
+            if (on[o + 2] > maxR) maxR = on[o + 2];
+            if (on[o + 3] > maxH) maxH = on[o + 3];
+          }
+          sub.kind.push(kind[vi * 2], kind[vi * 2 + 1]);
+        }
+        sub.index.push(ni);
+      }
+    }
+    const g = geometryOf(sub);
+    g.computeBoundingBox();
+    if (billboard && g.boundingBox) {
+      g.boundingBox.min.x -= maxR; g.boundingBox.max.x += maxR;
+      g.boundingBox.min.y -= maxH; g.boundingBox.max.y += maxH;
+      g.boundingBox.min.z -= maxR; g.boundingBox.max.z += maxR;
+    }
+    g.boundingSphere = g.boundingBox!.getBoundingSphere(new THREE.Sphere());
+    out.push(g);
+  }
+  return out;
 }
 
 export function geometryOf(mesh: Mesh): THREE.BufferGeometry {

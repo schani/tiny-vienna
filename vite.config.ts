@@ -1,12 +1,70 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync } from 'node:fs';
 import { readFile, unlink, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import { gzip } from 'node:zlib';
+import { deflateRaw, gzip } from 'node:zlib';
+import { buildSync } from 'esbuild';
 import { defineConfig, type Plugin } from 'vite';
+import { encodeRoadsPayload } from './src/geometry/roadsPack';
 
-/** Changes with everything the city is built from: what browsers keep of it is then built anew, see src/geometry/store.ts. */
+/** Builds a small lookup table (house -> street chunks, absorbed parts, lazy street loaders) so workers only load the streets they build. */
+function frontsIndex(): Plugin {
+  const ID = 'virtual:fronts-index', RESOLVED = '\0' + ID;
+  let cached: string | null = null;
+  const generate = (): string => {
+    const entry = resolve('src/geometry/fronts/streets/index.ts');
+    const src = readFileSync(entry, 'utf8');
+    const fileOf: Record<string, string> = {};
+    for (const [, name, rel] of src.matchAll(/import\s+\*\s+as\s+(\w+)\s+from\s+['"]\.\/([^'"]+)['"]/g)) fileOf[name] = rel;
+    const out = buildSync({ entryPoints: [entry], bundle: true, write: false, format: 'cjs', platform: 'node', external: ['three'], logLevel: 'silent' });
+    // Evaluate in a short-lived child process so transitive module initialisers (e.g. MessageChannel in breath.ts) cannot leave open handles in Vite.
+    const extract = `
+      const code = require('fs').readFileSync(0, 'utf8');
+      const mod = { exports: {} };
+      new Function('require', 'module', 'exports', code)(require, mod, mod.exports);
+      const streets = mod.exports.STREETS || {};
+      const pieceStreet = {};
+      for (const [s, m] of Object.entries(streets)) for (const k of Object.keys(m.pieces || {})) pieceStreet[k] = s;
+      const houseStreets = {}, brought = new Set();
+      for (const [s, m] of Object.entries(streets)) {
+        for (const p of m.fronts) {
+          const list = new Set([s]);
+          for (const mem of p.members) if (mem.is === 'piece' && mem.name && pieceStreet[mem.name]) list.add(pieceStreet[mem.name]);
+          houseStreets[p.house] = [...list];
+          if (p.parts) for (const id of p.parts) brought.add(id);
+        }
+      }
+      process.stdout.write(JSON.stringify({ keys: Object.keys(streets), houseStreets, brought: [...brought] }));
+      process.exit(0);
+    `;
+    const raw = execFileSync(process.execPath, ['-e', extract], {
+      input: out.outputFiles[0].text,
+      encoding: 'utf8',
+      maxBuffer: 16 * 1024 * 1024,
+      env: { ...process.env, NODE_PATH: resolve('node_modules') },
+    });
+    const { keys, houseStreets, brought } = JSON.parse(raw) as { keys: string[]; houseStreets: Record<string, string[]>; brought: string[] };
+    const loaders = keys.map((s) => `${JSON.stringify(s)}:()=>import(${JSON.stringify(resolve('src/geometry/fronts/streets', `${fileOf[s]}.ts`))})`).join(',');
+    return `export const HOUSE_STREETS=${JSON.stringify(houseStreets)};export const BROUGHT=${JSON.stringify(brought)};export const LOAD_STREET={${loaders}};`;
+  };
+  return {
+    name: 'fronts-index',
+    configureServer(server) {
+      server.watcher.on('change', (file) => {
+        if (!file.includes('/geometry/fronts/streets/')) return;
+        cached = null;
+        const mod = server.moduleGraph.getModuleById(RESOLVED);
+        if (mod) server.moduleGraph.invalidateModule(mod);
+      });
+    },
+    resolveId(id) { return id === ID ? RESOLVED : undefined; },
+    load(id) { return id === RESOLVED ? (cached ??= generate()) : undefined; },
+  };
+}
+
+/** Changes with everything the city is built from: what browsers keep of its built shapes is then built anew, see src/geometry/store.ts. */
 function build(): string {
   const hash = createHash('sha1');
   const add = (path: string) => {
@@ -18,6 +76,28 @@ function build(): string {
   if (existsSync('package-lock.json')) add('package-lock.json');
   // the large pictures and scans are not built into shapes
   for (const f of readdirSync('public/data').sort()) if (/\.(json|bin)$/.test(f) && statSync(join('public/data', f)).size < 18e6) add(join('public/data', f));
+  return hash.digest('hex').slice(0, 12);
+}
+
+/** Covers __BUILD__ plus every file under public/data/ (including statues, scans, dom, prunksaal, sky, people, trees, large bins) so fileCache.ts never serves a stale file after any deploy. */
+function filesHash(buildId: string): string {
+  const hash = createHash('sha1').update(buildId);
+  const chunk = Buffer.allocUnsafe(1 << 20);
+  const walk = (p: string) => {
+    if (statSync(p).isDirectory()) {
+      for (const f of readdirSync(p).sort()) walk(join(p, f));
+      return;
+    }
+    hash.update(p);
+    const fd = openSync(p, 'r');
+    try {
+      let n = 0;
+      while ((n = readSync(fd, chunk, 0, chunk.length, null)) > 0) hash.update(chunk.subarray(0, n));
+    } finally {
+      closeSync(fd);
+    }
+  };
+  if (existsSync('public/data')) walk('public/data');
   return hash.digest('hex').slice(0, 12);
 }
 
@@ -43,16 +123,47 @@ function packStatues(): Plugin {
   };
 }
 
-export default defineConfig(({ command }) => ({
-  base: './',
-  build: { rollupOptions: { input: { city: 'index.html', demel: 'demo/demel/index.html' } } },
-  plugins: [packStatues()],
-  // none while developing: a worker would bring back the shapes of yesterday's code
-  define: { __BUILD__: JSON.stringify(command === 'build' ? build() : '') },
-  // workers load the landmarks one by one
-  worker: { format: 'es' },
-  server: {
-    port: 5173,
-    open: false,
-  },
-}));
+/** Packs roads-detail.json into a lossless deflated binary and pre-gzips large .bin files for static hosts (GitHub Pages) that do not compress .bin responses. */
+function packData(): Plugin {
+  let out = '';
+  return {
+    name: 'pack-data',
+    apply: 'build',
+    configResolved(c) { out = c.build.outDir; },
+    async closeBundle() {
+      const roadsJson = join(out, 'data/roads-detail.json');
+      if (existsSync(roadsJson)) {
+        const payload = encodeRoadsPayload(JSON.parse(await readFile(roadsJson, 'utf8')));
+        await writeFile(join(out, 'data/roads-detail.bin'), await promisify(deflateRaw)(payload, { level: 9 }));
+        await unlink(roadsJson);
+      }
+      const gz = promisify(gzip);
+      await Promise.all(['data/roofs.bin', 'data/terrain.bin', 'data/dogs.bin', 'data/trees/trees.bin'].map(async (rel) => {
+        const p = join(out, rel);
+        if (!existsSync(p)) return;
+        const raw = await readFile(p);
+        if (raw.length >= 2 && raw[0] === 0x1f && raw[1] === 0x8b) return;
+        await writeFile(p, await gz(raw, { level: 9 }));
+      }));
+    },
+  };
+}
+
+export default defineConfig(({ command }) => {
+  const fronts = frontsIndex();
+  const buildId = command === 'build' ? build() : '';
+  const filesId = command === 'build' ? filesHash(buildId) : '';
+  return {
+    base: './',
+    build: { rollupOptions: { input: { city: 'index.html', demel: 'demo/demel/index.html' } } },
+    plugins: [fronts, packStatues(), packData()],
+    // none while developing: a worker would bring back the shapes of yesterday's code
+    define: { __BUILD__: JSON.stringify(buildId), __FILES__: JSON.stringify(filesId) },
+    // workers load the landmarks and street fronts one by one
+    worker: { format: 'es', plugins: () => [fronts] },
+    server: {
+      port: 5173,
+      open: false,
+    },
+  };
+});
