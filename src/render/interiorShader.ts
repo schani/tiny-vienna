@@ -13,7 +13,7 @@ export const interiorUniforms = {
   iBounds: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   iSize: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   iFloor: { value: new Float32Array(8) },
-  iNear: { value: new THREE.Vector3() },
+  iNear: { value: new THREE.Vector4() },
   iCount: { value: 0 },
 };
 
@@ -22,7 +22,7 @@ uniform highp sampler2DArray iLight, iDepth;
 uniform vec4 iRoom[8], iSize[8], iBounds[8];
 uniform int iCount;
 uniform float iFloor[8];
-uniform vec3 iNear;
+uniform vec4 iNear;
 flat varying float vInterior;
 const vec2 iAtlas=vec2(1920.,1200.);
 vec4 iRect(ivec2 ij){
@@ -187,6 +187,8 @@ vec4 iClose(vec2 uv,vec2 slope,vec4 room,float night,float distance,out float hi
   hit=.5*(lo+hi);
   vec4 sum=vec4(0.);
   float closeUp=1.-smoothstep(.95,1.2,distance);
+  float aligned=1.-smoothstep(.035,.11,abs(origin.y-.62*slope.y-1.70));
+  float recovery=closeUp*iNear.w*aligned;
   float confidence=-1.;
   vec3 nearest=vec3(0.);
   for(int j=-1;j<=2;j++){
@@ -217,22 +219,22 @@ vec4 iClose(vec2 uv,vec2 slope,vec4 room,float night,float distance,out float hi
     vec2 st=(tile+vec2(q.x,1.-q.y))*iFilm/iAtlas;
     vec3 light=textureLod(iLight,vec3(st,iNear.y*2.),0.).rgb;
     if(night>.001)light=mix(light,textureLod(iLight,vec3(st,iNear.y*2.+1.),0.).rgb,night);
-    if(closeUp>0.){
+    if(recovery>0.){
       // At silhouettes the ray can fall between two quantized depths.
       // Prefer the shortest baseline among equally plausible views.
       float score=visibility-(.012+.22*closeUp)*abs(float(j)-f);
       if(score>confidence){confidence=score;nearest=light;}
-      w*=mix(1.,smoothstep(.08,.63,visibility),closeUp);
+      w*=mix(1.,smoothstep(.08,.63,visibility),recovery);
     }
     sum+=vec4(light,1.)*w;
   }
   vec3 c=sum.rgb/max(sum.a,1e-6);
   float alpha=smoothstep(.003,.045,sum.a);
-  if(closeUp>0. && confidence>-.5){
+  if(recovery>0. && confidence>-.5){
     // A distant capture here would draw a second, displaced outline.
-    float repair=closeUp*(1.-smoothstep(.05,.35,sum.a));
+    float repair=recovery*(1.-smoothstep(.05,.35,sum.a));
     c=mix(c,nearest,repair);
-    alpha=mix(alpha,1.,closeUp);
+    alpha=mix(alpha,1.,recovery);
   }
   return vec4(c*c,alpha);
 }

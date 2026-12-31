@@ -80,7 +80,7 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
         depth = alloc(u.iDepth.value, false);
         await next();
       }
-      if (close) u.iNear.value.set(0, 0, 0);
+      if (close) u.iNear.value.set(0, 0, 0, 0);
       else {
         u.iRoom.value[slot].set(0, 0, 0, 0);
         residents[slot] = -1;
@@ -98,7 +98,9 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
         renderer.state.unbindTexture();
       }
       if (close) {
-        u.iNear.value.set(id + 1, slot, 0);
+        // Only the flat medallions passed the close-up silhouette check.
+        // Elsewhere, fall back to the wider grid at disocclusions.
+        u.iNear.value.set(id + 1, slot, 0, shop.slug === 'heindl' ? 1 : 0);
         return;
       }
       u.iFloor.value[slot] = pavement(shop.x + 0.7 * shop.nx, shop.z + 0.7 * shop.nz);
