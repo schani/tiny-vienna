@@ -2017,7 +2017,8 @@ export function buildBuildings(
     if (facade?.trim) trims.set(idx, new THREE.Color(facade.trim));
     const roofCol = resolveRoofColor(b, archetype, roofs?.colors.get(keys[idx]));
     const known = roofs?.models.get(keys[idx]);
-    const model = known && plan?.clear ? without(known, plan.clear) : known;
+    const cut = known && plan?.clear ? without(known, plan.clear) : known, high = plan?.tilted;
+    const model = cut && high ? { ...cut, faces: cut.faces.filter((f) => f.rings[0].every((p) => f.y(p[0], p[1]) < high)) } : cut;
     const upperStyle: UpperStyle = facade?.win ?? archetype;
     const upperMb = upperBuilders[upperStyle];
     const [usualBay, cols, twoStoreys] = upperGrid[upperStyle];

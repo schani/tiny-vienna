@@ -119,6 +119,8 @@ export interface FrontPlan {
   drop?: Span;
   /** height above which the roof model shows only a tower that this front brings itself */
   clear?: number;
+  /** the roof model's faces that reach above this height anywhere are left out, for a wrongly tilted face whose place this front covers */
+  tilted?: number;
   /** parts of buildings with a record of their own (a dome) that this front brings itself: the city leaves them out */
   parts?: string[];
   /**
