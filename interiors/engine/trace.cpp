@@ -211,7 +211,9 @@ Light trace(V o, V d, int bounce = 0, int step = 0) {
   float r2 = dot(l, l);
   l = unit(l);
   float sky = 1.65 * sat(dot(n, l)) * sat(l.z) * (x1 - x0) * (ay1 - ay0) / (pi * r2 + .12);
-  Light result{V{.81, .91, 1} * (.042 + min(4.f, sky) * visible(p, q, 0)), V{.034, .029, .023}};
+  // Limit the constant fill near edges. Direct sources already cast their own shadows.
+  float fill = bounce ? 1.f : .12f + .88f * visible(p, p + unit(n + randomDir()) * .32f, 0);
+  Light result{V{.81, .91, 1} * (.042 * fill + min(4.f, sky) * visible(p, q, 0)), V{.034, .029, .023} * fill};
   if (lights.size()) {
     int ns = min(4, int(lights.size()));
     for (int j = 0; j < ns; j++) {
@@ -336,6 +338,7 @@ void render(int index, int width, int height, int spp, bool reference = false) {
       }
     }
   for (int stride : {1,2,4}) denoise(pixels,width,height,stride,eye,cx,cy,spanX,spanY);
+  const float gain = getenv("DAY_GAIN") ? atof(getenv("DAY_GAIN")) : 1.f;
   vector<unsigned char> rgb(width * height * 3), lamps(rgb.size()), z(width * height);
 #pragma omp parallel for num_threads(6)
   for (int y = 0; y < height; y++)
@@ -343,7 +346,7 @@ void render(int index, int width, int height, int spp, bool reference = false) {
       int i = y * width + x;
       auto &p = pixels[i];
       const auto &light = p.L;
-      V c = (light.sky + light.lamp) * .86;
+      V c = (light.sky * .80 + light.lamp * .48) * gain;
       V b = (light.sky * .024 + light.lamp) * 1.43;
       lamps[i * 3] = channel(b.x);
       lamps[i * 3 + 1] = channel(b.y);
@@ -388,8 +391,15 @@ int main(int argc, char **argv) {
         fclose(marker);
     }
   } else if (argc > 1 && string(argv[1]) == "close") {
-    for (int i=29; i<41; i++)
-      render(i,480,400,getenv("SPP") ? atoi(getenv("SPP")) : 48);
+    for (int i = 29; i < 41; i++) {
+      string file = to_string(i) + ".png", done = file + ".done";
+      if (filesystem::exists(done) && filesystem::exists(file) &&
+          filesystem::exists("lamp" + file) && filesystem::exists("z" + file))
+        continue;
+      render(i, 480, 400, getenv("SPP") ? atoi(getenv("SPP")) : 48);
+      if (auto marker = fopen(done.c_str(), "w"))
+        fclose(marker);
+    }
   } else if (argc > 1 && string(argv[1]) == "reference") {
     for (int i = 0; i < 4; i++)
       render(i, 1350, 840, 64, true);

@@ -31,11 +31,17 @@ run 350 node_modules/.bin/esbuild "$tool/engine/export.ts" --bundle --platform=n
 run 800 node "$dir/export.mjs" "$dir"
 echo "Pictures in $dir"
 cd "$dir"
-if [[ $mode == bake ]]; then
+case $slug in
+  heindl) gain=.85 ;;
+  aida) gain=.92 ;;
+  *) gain=1 ;;
+esac
+export DAY_GAIN=${DAY_GAIN:-$gain}
+if [[ $mode == bake || $mode == close ]]; then
   # Reuse only completed views of this exact scene with the same tracer and sample count.
-  { sha256sum scene trace; echo "${SPP:-32}"; } > signature.next
+  { sha256sum scene trace; echo "$mode ${SPP:-default} $DAY_GAIN"; } > signature.next
   if ! cmp -s signature.next signature; then rm -f -- *.png.done; fi
   mv signature.next signature
 fi
-mb=$((320 + $(cat triangles) / 3600))
+mb=$((320 + $(cat triangles) / 3600 + $(stat -c %s scene) / 1048576))
 flock -w 7000 "$HOME/.cache/tw-render.lock" "$root/room.sh" "${RENDER_MB:-$mb}" nice ./trace "$mode"
