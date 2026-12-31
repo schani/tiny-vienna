@@ -2,6 +2,7 @@ import type { FrontPlan, Pieces } from '../plan';
 import { type Mat, Part, type Win } from '../../heroes/iconicKit';
 import type { Pt } from './laneKit';
 import { NONE, place } from './lineKit';
+import { settleAlong } from './councilKit';
 import { go, home, ledge, unit } from './marcaurel5';
 import { balusters, block, column, courses, field, fifth, fourth, JOINT, LEAD, lines, lion, LOW, lowRail, mezz, modillion, ornament, PALE, quoin, relief, rim, rough, S1, S2, S3, S4, S5, second, SHADE, sill, third, TRIM, WALL } from './morzinplatz2Parts';
 import { side } from './seitenstettenhof';
@@ -115,10 +116,8 @@ const LEDGES: Array<[Mat, Pt[], number]> = [
   [TRIM, [[-0.1, 21.28], [0.8, 21.28], [0.82, 21.5], [0.86, 21.52], [0.88, 21.62], [0.95, 21.7], [1.02, 21.88], [1.04, 22.02], [-0.1, 22.04]], 0], [LEAD, [[1.02, 22.0], [1.07, 22.01], [1.08, 22.1], [1.05, 22.1], [-0.4, 22.36], [-0.4, 22.0]], 0],
 ];
 const NF = [[-4.97, -5.17, -5.36, -5.53, -5.5], [-5.19, -5.37, -5.57, -5.58, -5.55]], MF = [FALL, [-5.5, -5.34, -5.14, -4.96, -4.89, -4.66, -4.45, -4.25, -4.09, -3.85, -3.69, -3.55, -3.12, -3.14]];
-/** the terrain lowers what lies below 1 m by the slope of the street: turned back here for ledges that run round the corner */
-const low = (q: Part): void => { const { pos } = q, row = (f: number[], t: number): number => { const u = Math.min(Math.max(t, 0), 1) * (f.length - 1), i = Math.min(Math.floor(u), f.length - 2); return f[i] + (f[i + 1] - f[i]) * (u - i); }; for (let i = 0; i < pos.length; i += 3) { if (pos[i + 1] >= 1) continue; const x = pos[i] - K[0], z = pos[i + 2] - K[1], m = x * MD[0] + z * MD[1], n = x * ND[0] + z * ND[1], long_ = m > -n, o = Math.max(0, long_ ? -x * MD[1] + z * MD[0] : -x * ND[1] + z * ND[0]) / 1.5, t = long_ ? m / LM : 1 + n / LN, f = long_ ? MF : NF, a = row(f[0], t), d = a + (row(f[1], t) - a) * Math.min(2, o), y = pos[i + 1]; pos[i + 1] = y - d <= 0.35 ? y - d : (y - d / 0.65) / (1 - d / 0.65); } };
 pieces.morzinplatz2 = (p) => {
-  mid2 = new Part(); const W = new Part(); side(W, N0, K, [NF[0], NF[1]], north); side(W, K, M1, [MF[0], MF[1]], long); for (const [m, prof, push] of LEDGES) { const q = new Part(); round(q, prof, m, push); if (prof[0][1] < 1) low(q); W.add(q, 0, 0, 0); } home(p, W, N0, K);
+  mid2 = new Part(); const W = new Part(); side(W, N0, K, [NF[0], NF[1]], north); side(W, K, M1, [MF[0], MF[1]], long); for (const [m, prof, push] of LEDGES) { const q = new Part(); round(q, prof, m, push); if (prof[0][1] < 1) settleAlong(q, [N0, K, M1], [[NF[0], NF[1]], [MF[0], MF[1]]]); W.add(q, 0, 0, 0); } home(p, W, N0, K);
 };
 const E = [19, 0, 1, 2];
 export const fronts: FrontPlan[] = [{ house: 'context-2758', photos: ['commons:Marc-Aurel-Straße 10-12 1407.JPG', 'commons:Marc-Aurel-Straße 10-12 1408.JPG', 'commons:Haus-Marc-Aurel-Straße 10-12-01.jpg'], shop: -1, open: true, bare: E, top: 22, wall: WALL, trim: TRIM, sashes: 'sash#c9c8c3', lines: E.map((e) => ({ edges: [e], at: [0.5] })), rows: [NONE], members: [place(0, LN, []).put('morzinplatz2')] }];
