@@ -57,7 +57,7 @@ const lineH = (e: number): FrontPlan['lines'][number] => e === 22 ? { edges: [22
 const plainH: FrontWindow = { w: 1.05, frame: 0.12, sill: true, sash: [2, 3] }, hoodH: FrontWindow = { ...plainH, head: 'slab', frieze: 0.14, out: 0.26 };
 const TOWER: FrontPlan = {
   house: 'context-372', photos: ['commons:Schönlaterngasse, Vienna.jpg', 'commons:Die Schönlaterngasse in der Wiener Innenstadt. - panoramio.jpg', 'commons:WienHeiligenkreuzerhof.jpg', 'commons:Wien 01 Grashofgasse a.jpg', 'commons:Wien Heiligenkreuzerhof Eingang Grashofgasse.jpg'],
-  shop: -1, open: true, bare: [0, 1, ...court, 22], top: 18.75, wall: WHITE, trim: YOLK, sashes: GREEN,
+  stray: [512.8, -439.2], shop: -1, open: true, bare: [0, 1, ...court, 22], top: 18.75, wall: WHITE, trim: YOLK, sashes: GREEN,
   lines: Array.from({ length: 23 }, (_, e) => lineH(e)),
   rows: [
     { ...NONE, lines: [0, 1, ...court, 22] },

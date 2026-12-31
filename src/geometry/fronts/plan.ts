@@ -121,6 +121,8 @@ export interface FrontPlan {
   clear?: number;
   /** the roof model's faces that reach above this height anywhere are left out, for a wrongly tilted face whose place this front covers */
   tilted?: number;
+  /** a place [x, z]: the roof model's face over it is left out, for one that hangs in the air */
+  stray?: [number, number];
   /** parts of buildings with a record of their own (a dome) that this front brings itself: the city leaves them out */
   parts?: string[];
   /**
