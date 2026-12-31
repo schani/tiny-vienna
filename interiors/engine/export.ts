@@ -40,4 +40,5 @@ for(const {geometry:g,surface:s,places} of things){
  triangles+=index.length*matrices.length/3;
 }
 emit(0);closeSync(fd);
+writeFileSync(dir+"/triangles",String(triangles));
 console.log(slug,triangles,'triangles',lamps.length,'lamps');

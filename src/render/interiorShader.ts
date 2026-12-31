@@ -2,6 +2,8 @@ import * as THREE from 'three';
 
 // Eight shared layers of ranges and sixteen layers of compressed radiance.
 // A slot's id stays zero until both lights and its distance field are uploaded.
+export let interiorRevision = 0;
+export function refreshInterior() { interiorRevision++; }
 export const interiorUniforms = {
   iLight: { value: new THREE.DataArrayTexture(null, 1, 1, 1) },
   iDepth: { value: new THREE.DataArrayTexture(null, 1, 1, 1) },
@@ -94,7 +96,7 @@ vec3 iTrace(int slot,vec2 uv,vec2 slope,float night,float lod,out float hit){
     }
     if(delta>.09){ weight*=.2; q=(floor(q*iTile)+.5)/iTile; }
     vec2 margin=vec2(.5*exp2(lod))/iTile;
-    vec2 st=(vec2(ij)+clamp(q,margin,1.-margin))*.2;
+    vec2 st=(vec2(ij)+clamp(vec2(q.x,1.-q.y),margin,1.-margin))*.2;
     vec3 light=textureLod(iLight,vec3(st,float(slot*2)),lod).rgb;
     if(night>.001)light=mix(light,textureLod(iLight,vec3(st,float(slot*2+1)),lod).rgb,night);
     sum+=vec4(light,1.)*weight;

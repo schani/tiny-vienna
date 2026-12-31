@@ -1,3 +1,4 @@
+import { INTERIOR, interiorUniforms } from '../render/interiorShader';
 import { SHOP_FOLK, shopFolk } from './shopFolk';
 import * as THREE from 'three';
 import { roomView, roomy, SEEN } from '../render/rooms';
@@ -85,6 +86,7 @@ const ROOMS: Record<Exclude<DisplayTile, 'vacant'>, Room> = {
 
 /** The shop a pane belongs to, in metres along the front from its left end. */
 export interface Unit {
+  model?: number;
   /** place of its left end in the street frame */
   from: number;
   width: number;
@@ -109,7 +111,9 @@ export function roomOf(kind: Exclude<DisplayTile, 'vacant'>, w: number, h: numbe
   // bit 22: a door, bit 23: nothing stands behind this pane
   const code = pick(room.goods, 1) + 16 * pick(room.hall, 2) + 256 * pick(room.back, 3) + 4096 * pick(room.side, 4) + 65536 * pick(room.lamps, 5) + 524288 * pick(room.ceiling ?? [Ceiling.Flat, Ceiling.Flat, Ceiling.Coffers], 6) + 2097152 * (room.serves ? 1 : 0) + 4194304 * (door ? 1 : 0) + 8388608 * (empty ? 1 : 0);
   const cm = (v: number) => Math.min(4095, Math.max(0, Math.round(v * 100)));
-  return { room: [w, h, code, x], shop: [y, unit.width, unit.seed, cm(run[0]) * 4096 + cm(run[1])] };
+  // A negative width also holds the model number, without a new vertex stream.
+  const span = unit.model ? -(unit.model * 64 + unit.width) : unit.width;
+  return { room: [w, h, code, x], shop: [y, span, unit.seed, cm(run[0]) * 4096 + cm(run[1])] };
 }
 type Four = [number, number, number, number];
 
@@ -1333,7 +1337,28 @@ else if ( follow && uSeenAs.x == 2.0 ) {
   room = seen.rgb;
   follow = seen.w < 0.5;
 }
-if ( follow ) {
+vec3 captured = vec3(0.);
+float share = 0., capturedDistance = 0.;
+if ( follow && !isOrthographic && vInterior > 0. && length(vEye) < 22. ) {
+  for(int slot=0;slot<iCount;slot++){
+    vec4 item=iRoom[slot];
+    if(item.x!=vInterior)continue;
+    // The roof plan can move the head of the shopfront. A low inset
+    // door (Wein & Co) still shares the head of its display window.
+    float top=vShop.x+size.y-item.z;
+    float h=top<item.w-.4?item.w:top;
+    vec2 pos=vec2((vRoom.w+pane.x)/vShop.y,(vShop.x+pane.y-item.z)/h);
+    if(any(lessThan(pos,vec2(0)))||any(greaterThan(pos,vec2(1))))break;
+    vec2 slope=-vec2(dot(toEye,vec3(vOut.z,0.,-vOut.x)),toEye.y)/vFacing;
+    slope*=iSize[slot].xy/vec2(vShop.y,h);
+    float lod=clamp(log2(max(.01,px*min(384./vShop.y,240./h))),0.,4.);
+    captured=iTrace(slot,pos,slope,smoothstep(0.,1.45,emissive.r),lod,capturedDistance);
+    capturedDistance/=vFacing;
+    share=item.y*(1.-smoothstep(14.,22.,length(vEye)));
+    break;
+  }
+}
+if ( follow && share<1. ) {
   sSeed = vShop.z;
   sA = sHash( vec2( sSeed * 811.0, 1.5 ) );
   sB = sHash( vec2( sSeed * 677.0, 8.5 ) );
@@ -1393,6 +1418,7 @@ if ( follow ) {
 #endif
   room = sSee( seenAt, normalize( into ), isOrthographic ? max( cone_, 0.004 ) : cone_, isOrthographic ? 0.0 : length( vEye ), power );
 }
+if (share>0.) { room=mix(room,captured,share); sWhere=mix(sWhere,capturedDistance,share); }
 if ( making ) { gl_FragColor = vec4( room, follow ? sMark( mine, sWhere ) : 0.0 ); return; }
 float sheen = isOrthographic ? 0.05 : 0.02;
 vec3 frameCol = vColor * ( inner < 0.012 ? 0.7 : 1.0 );
@@ -1411,20 +1437,23 @@ export const roomMaterial = (): THREE.MeshStandardMaterial => furnished(new THRE
 /** Puts the shop behind the pane. */
 export function furnished(mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, shopFolk, roomView);
+    Object.assign(shader.uniforms, shopFolk, roomView, interiorUniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec4 aRoom, aShop;
+flat varying float vInterior;
 flat varying vec4 vRoom, vShop;
 flat varying vec3 vOut;
 varying vec2 vPane;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vRoom = aRoom;
 vShop = aShop;
+vInterior = max( 0., floor( -aShop.y / 64. ) );
+if ( vInterior > 0. ) vShop.y = -aShop.y - vInterior * 64.;
 vPane = uv * aRoom.xy;
 vOut = normalize( vec3( normal.x, 0.0, normal.z ) );`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${ROOM}${SEEN}`)
+      .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${ROOM}${SEEN}${INTERIOR}`)
       .replace('#include <color_fragment>', PANE)
       // the glass is clean and mirrors the street and the sky, the frame is painted
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( 0.26, isOrthographic ? 0.3 : 0.06, open );')

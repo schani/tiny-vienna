@@ -7,6 +7,7 @@ engine="$scratch/interiors/engine"
 export TMPDIR="${CAPTURE_DIR:-$engine/$slug}"
 src=$(cd "$(dirname "$0")" && pwd)
 out="${OUTPUT:-$PWD/public/data/interiors/$slug}"
+repo=$PWD
 cd "$TMPDIR"
 basis="${BASISU:-$scratch/surfaces/src/basis_universal/bin/basisu}"
 "$scratch/room.sh" 450 nice "${PYTHON:-$engine/env/bin/python}" -I "$src/engine/pack.py" "$out"
@@ -17,3 +18,7 @@ bytes=$(stat -c %s "$out"/{range.gz,day.ktx2,lamp.ktx2} | awk '{n+=$1} END {prin
 echo "$bytes bytes"
 test "$bytes" -le 5000000
 cp room.json "$out/room.json"
+if [[ -z ${OUTPUT:-} ]]; then
+  cd "$repo"
+  node "$src/engine/register.mjs"
+fi

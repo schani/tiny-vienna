@@ -1,0 +1,98 @@
+import * as THREE from 'three';
+import list from '../geometry/interiors.json';
+import { interiorUniforms as u, refreshInterior } from './interiorShader';
+
+const slots = Math.min(8,list.length);
+const width = 1920, height = 1200, levels = 5;
+const next = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+
+/** One shared pair of arrays. Replacing a layer releases the previous occupant
+ * without allocating another texture or changing the shader's sampler count. */
+export function interiors(renderer: THREE.WebGLRenderer) {
+  const gl = renderer.getContext() as WebGL2RenderingContext;
+  const astc = gl.getExtension('WEBGL_compressed_texture_astc');
+  const bc = gl.getExtension('EXT_texture_compression_bptc');
+  const format = astc?.COMPRESSED_RGBA_ASTC_6x6_KHR ?? bc?.COMPRESSED_RGBA_BPTC_UNORM_EXT;
+  if (!format || !slots || location.search.includes('noInteriors')) return () => {};
+  const target = gl.TEXTURE_2D_ARRAY;
+  function alloc(tex: THREE.DataArrayTexture, colour: boolean) {
+    const t = gl.createTexture()!;
+    gl.bindTexture(target,t);
+    gl.texStorage3D(target,colour?levels:1,colour?format!:gl.R8,width,colour?height:height+96,colour?slots*2:slots);
+    gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,colour?gl.LINEAR_MIPMAP_LINEAR:gl.NEAREST);
+    gl.texParameteri(target,gl.TEXTURE_MAG_FILTER,colour?gl.LINEAR:gl.NEAREST);
+    gl.texParameteri(target,gl.TEXTURE_MAX_LEVEL,colour?levels-1:0);
+    Object.assign(renderer.properties.get(tex) as object,{__webglTexture:t,__webglInit:true});
+    renderer.state.unbindTexture();
+    return t;
+  }
+  let worker: Worker | undefined;
+  let light: WebGLTexture, depth: WebGLTexture;
+  const residents = Array<number>(slots).fill(-1);
+  const retry = new Map<number,number>();
+  let busy=false, last=0;
+  const base=new URL('data/surfaces/',document.baseURI).href;
+  function decode(file:string) {
+    return new Promise<Uint8Array[]>((resolve,reject)=>{
+      worker ??= new Worker(new URL('./scans.worker.ts',import.meta.url),{type:'module'});
+      worker.onerror=reject;
+      worker.onmessage=({data})=>data.levels?resolve(data.levels):reject(Error(data.error));
+      worker.postMessage({id:0,base,file,format:astc?31:6});
+    });
+  }
+  async function load(id:number, slot:number) {
+    busy=true;
+    const shop=list[id], dir='../interiors/'+shop.slug+'/';
+    try {
+      const data=await fetch(new URL(dir+'range.gz',base));
+      if(!data.ok||!data.body)throw Error('Missing depth');
+      const bytes=new Uint8Array(await new Response(data.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+      if(bytes.length!==width*(height+96))throw Error('Incomplete depth');
+      const day=await decode(dir+'day.ktx2'), lamp=await decode(dir+'lamp.ktx2');
+      const block=astc?6:4;
+      for(const images of [day,lamp])for(let l=0;l<levels;l++)
+        if(images[l]?.byteLength!==Math.ceil((width>>l)/block)*Math.ceil((height>>l)/block)*16)throw Error('Incomplete colour');
+      if(!light) {
+        light=alloc(u.iLight.value,true);
+        await next();
+        depth=alloc(u.iDepth.value,false);
+        await next();
+      }
+      u.iRoom.value[slot].set(0,0,0,0);
+      residents[slot]=-1;
+      gl.bindTexture(target,depth);
+      gl.texSubImage3D(target,0,0,0,slot,width,height+96,1,gl.RED,gl.UNSIGNED_BYTE,bytes);
+      renderer.state.unbindTexture();
+      for(const [k,images] of [day,lamp].entries()){
+        await next();
+        gl.bindTexture(target,light);
+        for(let l=0;l<levels;l++) gl.compressedTexSubImage3D(target,l,0,0,slot*2+k,width>>l,height>>l,1,format!,images[l]);
+        renderer.state.unbindTexture();
+      }
+      u.iSize.value[slot].set(shop.w,shop.h,shop.d,(1.68-shop.sill)/shop.h);
+      u.iRoom.value[slot].set(id+1,0,shop.sill,shop.h);
+      u.iCount.value=Math.max(u.iCount.value,slot+1);
+      residents[slot]=id;
+    } catch(e) {
+      retry.set(id,performance.now()+30000);
+      worker?.terminate(); worker=undefined;
+      console.warn('Interior unavailable',shop.slug,e);
+    } finally { busy=false; }
+  }
+  return (x:number,z:number,dt:number) => {
+    for (const v of u.iRoom.value) if(v.x && v.y<1) {
+      v.y=Math.min(1,v.y+dt*2.5);
+      refreshInterior();
+    }
+    const now=performance.now();
+    if(busy||now-last<300)return;
+    last=now;
+    const distance=list.map(p=>Math.hypot(p.x-x,p.z-z));
+    const nearest=distance.map((_,i)=>i).filter(i=>distance[i]<44)
+      .sort((a,b)=>distance[a]-distance[b]).slice(0,slots);
+    const id=nearest.find(i=>!residents.includes(i)&&(retry.get(i)??0)<now);
+    if(id===undefined)return;
+    const slot=residents.includes(-1)?residents.indexOf(-1):residents.findIndex(i=>!nearest.includes(i));
+    if(slot>=0)void load(id,slot);
+  };
+}

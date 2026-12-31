@@ -30,6 +30,7 @@ import { getStreetscapeData, setStreetscapeData, setStreetscapeSurfaces, type St
 import { setLifeView } from './geometry/life/kit';
 import { peopleFrom } from './geometry/life/bodyMesh';
 import { rideView } from './geometry/life/ride';
+import { interiors } from './render/interiors';
 import { dressShopFolk } from './geometry/shopFolk';
 import { dressCitizens, loadCitizens, shapeCitizens } from './geometry/life/citizens';
 import { loadDogs } from './geometry/life/dogs';
@@ -1129,6 +1130,7 @@ async function init() {
   let shone = 0, working = false;
   /** one frame from within the streets */
   const lately: number[] = [];
+  let updateInteriors: ReturnType<typeof interiors> | undefined;
   const stroll = (dt: number, gap: number) => {
     lately.push(gap);
     if (lately.length === 50) {
@@ -1153,6 +1155,7 @@ async function init() {
     }
     walk.update(dt);
     const { at, camera, azimuth } = walk;
+    if (document.body.dataset.ready) (updateInteriors ??= interiors(renderer))(at.x, at.z, dt);
     // nobody on the street minds those below it
     living.walker = Math.abs(at.y - groundHeight(at.x, at.z)) < 2 ? at : null;
     controller.place(at.x, at.y, at.z, azimuth, 14);

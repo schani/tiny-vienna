@@ -1,3 +1,4 @@
+import interiors from './interiors.json';
 import * as THREE from 'three';
 import { note } from '../render/recipes';
 import { Corners, Extra } from './growing';
@@ -382,9 +383,10 @@ export function buildShopfronts(
 
   /** the shop being built: all its panes look into the same room */
   let unit: Unit = { from: 0, width: 4, seed: 0 };
+  let model = 0;
   const enter = (F: Frame, s0: number, s1: number) => {
     const [x, , z] = F.p(s0, 0, 0);
-    unit = { from: s0, width: s1 - s0, seed: ((Math.imul(Math.round(x * 53) ^ Math.imul(Math.round(z * 97), 31), 0x9e3779b1) >>> 9) % 9973) / 9973 };
+    unit = { from: s0, model, width: s1 - s0, seed: ((Math.imul(Math.round(x * 53) ^ Math.imul(Math.round(z * 97), 31), 0x9e3779b1) >>> 9) % 9973) / 9973 };
   };
   /** a glazed opening with a lit room behind; the colour is that of its frame; `floor`: how high the room lies above the street */
   const pane = (F: Frame, s0: number, s1: number, y0: number, y1: number, o: number, kind: DisplayTile, frame: THREE.Color, door = false, run: [number, number] = [s0, s1], floor = 0) => {
@@ -489,7 +491,9 @@ export function buildShopfronts(
       } else if (owner >= 0) {
         const { poi } = pois[owner];
         const st = styles.get(poi)!;
+        model = 1 + interiors.findIndex((r) => r.building === poi.b && r.name === poi.name);
         buildShop(F, s0, s1, k - i + 1, st, shopTop, job, vordach);
+        model = 0;
         stats.placed[poi.cat] = (stats.placed[poi.cat] || 0) + 1;
       } else if (job.ribbon || job.rustic) {
         buildGeneric(F, s0, s1, shopTop, job, i);
