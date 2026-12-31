@@ -966,12 +966,6 @@ export default works(
     photo: 'weinheber',
     clear: 4,
     build: (s) => {
-      // turf hollow: a low grassy rim falling in to the exposed foundation
-      const grass = '#4a6a30';
-      const ring = (r: number) => Array.from({ length: 20 }, (_, i): [number, number] => [Math.sin((i / 20) * 6.283) * r, Math.cos((i / 20) * 6.283) * r * 0.85]);
-      s.frustum(ring(3.2), ring(2.6), 0, 0.35, grass);
-      s.frustum(ring(1.35), ring(2.6), 0.0, 0.35, grass, false);
-      s.water(ring(1.35), 0.02, 0, 0, grass);
       // rough concrete foundation, then the granite block with its recessed top
       s.block([0, 0.3, 0], [1.05, 0.6, 1.05], '#9b9a94');
       s.block([0, 0.62, 0], [1.1, 0.05, 1.1], '#8b8a84');
