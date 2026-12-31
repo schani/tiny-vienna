@@ -3,7 +3,7 @@ import { setShapes } from '../render/detail';
 import { mark } from '../render/shading';
 import type { Pt2 } from '../types';
 import { rng } from './life/kit';
-import { bush, plantMat } from './trees';
+import { bush, hedge, plantMat } from './trees';
 import { Growing } from './growing';
 
 /**
@@ -17,6 +17,7 @@ export interface Bed {
   holes: Pt2[][];
   y: number;
   shrubs: boolean;
+  formal?: boolean;
 }
 type Time = 'spring' | 'summer' | 'autumn' | 'winter';
 
@@ -269,6 +270,11 @@ export function buildFlowerBeds(beds: Bed[], soil: THREE.Texture): THREE.Group {
         continue;
       }
       const size = 0.86 + 0.34 * R();
+      if (bed.formal) {
+        grow(Math.round((z - z0) / (step * 0.87)) % 3 === 0 ? 'cushion1' : 'cushion4', x, y, z, yaw, size);
+        if (R() < 0.18) grow('box', x, y + 0.1, z, yaw, 0.15 + 0.06 * R());
+        continue;
+      }
       if (d < middle) grow(`cushion${colours[d < middle * 0.55 || middle === Infinity ? 0 : 1]}`, x, y, z, yaw, size);
       else {
         // tulips stand between forget-me-nots, sage by itself
@@ -297,6 +303,7 @@ export function buildFlowerBeds(beds: Bed[], soil: THREE.Texture): THREE.Group {
   const petals = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, side: THREE.DoubleSide });
   mark(petals, 'G_CLEAN');
   const CUSHIONS: Array<[string, string, string]> = [['#8a5cc4', '#b48fe0', '#f2cf4a'], ['#f4ead2', '#fffaf0', '#e9b93c'], ['#d6456a', '#ee86a2', '#f5e08a'], ['#e9a51f', '#f6cc4e', '#5a2c14']];
+  if (grown.has('cushion4')) CUSHIONS.push(['#731f25', '#a43139', '#e0ad56']);
   const TULIPS = [['#c22a2c', '#e2584a'], ['#efc23a', '#f7dd7c'], ['#d9618f', '#f3b3c8']], SAGE = ['#5a4bb0', '#c93436', '#7f9bd8'];
   const LEAVES = ['#4b6b35', '#5c7a3a', '#3f5c34'];
   const kinds: Array<[string, THREE.BufferGeometry, THREE.BufferGeometry, THREE.Material, Time[] | null]> = [
@@ -323,5 +330,29 @@ export function buildFlowerBeds(beds: Bed[], soil: THREE.Texture): THREE.Group {
     group.add(mesh);
     if (times) mesh.userData.seasons = times;
   }
+  return group;
+}
+
+/** The clipped box and alternating rows of flowers below the Strauss monument. */
+export function straussGarden(soil: THREE.Texture): THREE.Group {
+  const arc: Pt2[] = Array.from({ length: 33 }, (_, i) => {
+    const a = Math.PI * (i / 32 - 0.5);
+    return [4.66 * Math.sin(a), 3.56 + 2.8 * Math.cos(a)];
+  });
+  const group = buildFlowerBeds([{ outer: arc, holes: [], y: 0, shrubs: false, formal: true }], soil);
+  const near = hedge(0.49, 0.42, 0.29, '#334d29', 78, 108, 0.17);
+  const far = hedge(0.49, 0.42, 0.29, '#334d29', 78, 23, 0.34);
+  const border = new THREE.InstancedMesh(near, plantMat(), arc.length - 1);
+  const m = new THREE.Matrix4();
+  for (let i = 0; i < border.count; i++) {
+    const [x, z] = arc[i], [u, v] = arc[i + 1];
+    m.makeRotationY(Math.atan2(z - v, u - x)).scale(new THREE.Vector3(Math.hypot(u - x, v - z) / 0.47, 1, 1));
+    border.setMatrixAt(i, m.setPosition((x + u) / 2, 0, (z + v) / 2));
+  }
+  border.castShadow = border.receiveShadow = true;
+  setShapes(border, near, far, 6);
+  group.add(border);
+  group.position.set(678.7, 0.2, 255);
+  group.rotation.y = THREE.MathUtils.degToRad(180 - 309);
   return group;
 }

@@ -9,125 +9,18 @@ import { boss, cable, field, leaf, plate } from '../ornament.ts';
 import { D2R, SIDES, TAU, around, buttons, cling, coat, crease, legOf, man, mass, necktie, patch, pose, pulls, revers, ribbonWall, saw, shoe, sleeve, softRect, stud, trousers, vest, type Ctx, type V2 } from './park-lib.ts';
 
 const STAND: HumanOpt = { muscle: 0, hair: 'none', handL: [0.34, 0.92, 0], handR: [-0.34, 0.92, 0] };
-/** open book in the plane of the lap: page edges and swelling leaves */
-function book(s: Sculpt, w: number, h: number, t = 0.03) {
-  const N = 9, pg = (q: number): V3[][] => [0, 1].map((e) => Array.from({ length: N }, (_, i): V3 => { const u = i / (N - 1); return [q * u * w, t * (0.35 + 1.1 * Math.sin(Math.min(1, u * 1.5) * Math.PI * 0.62)) * (1 - 0.35 * u), (e - 0.5) * h]; }));
-  s.piece(() => { for (const q of SIDES) { s.sheet(pg(q), 0.012, { k: 0.003 }); s.sheet(pg(q).map((r) => r.map(([x, y, z]): V3 => [x * 1.03, y * 0.35 - 0.006, z * 1.05])), 0.014, { k: 0.003 }); s.slab([q * w * 0.52, t * 0.35, 0], [w * 0.94, t * 0.8, h * 0.97], 0.004, { k: 0.003 }); } s.tube([[0, t * 0.9, -h / 2], [0, t * 0.9, h / 2]], 0.0075, { k: 0.004, cut: true }); }, 0.011 * s.scale);
-}
-
-// ------------------------------------------------------------------ Schubert
-/** Kundmann's reliefs: a seated muse with her lyre on the sphinx; for the sides a boy leads instead */
-function muse(s: Sculpt, side: 0 | 1 | -1) {
-  const M = '#fffcf4', q = side || 1, C = 0.0135, P = (px: number, py: number, z = 0): V3 => [q * ((px - 1087) / 386), (560 - py) / 386, z];
-  s.at({}, () => {
-    s.block([0, 0.55, -0.03], [1.06, 1.1, 0.06], M);
-    s.tone = M;
-    if (!side) {
-      s.piece(() => {
-        // sphinx lying to the left, her tail rolled up on the right
-        s.tube(spline([P(1290, 470, 0.0), P(1220, 450, 0.03), P(1120, 430, 0.03), P(1020, 390, 0.045), P(985, 370, 0.05)], 4), [0.03, 0.05, 0.065, 0.075, 0.08, 0.08, 0.078, 0.075, 0.075, 0.072, 0.07, 0.066, 0.06, 0.056, 0.052, 0.05, 0.05], { k: 0.02 });
-        for (const [a, b, c] of [[P(1000, 400, 0.05), P(950, 455, 0.05), P(905, 465, 0.04)], [P(985, 385, 0.03), P(935, 405, 0.03), P(890, 408, 0.02)], [P(1240, 455, 0.03), P(1270, 480, 0.03), P(1290, 480, 0.02)]]) { s.tube([a, b, c], [0.045, 0.034, 0.028], { k: 0.012 }); s.ball(c, 0.032, { k: 0.01 }); }
-        s.tube(spline([P(1210, 380, 0.01), P(1260, 340, 0.015), P(1285, 290, 0.01), P(1262, 262, 0.01), P(1240, 285, 0.012)], 4), 0.012, { k: 0.006 });
-      }, C);
-      pose(s, { p: P(985, 392, 0.05), front: [0.35, 0, 0.93], k: 0.45, look: [0.4, 0.2, 0.9], female: true, hair: 'long', handL: P(1045, 400, 0.1), handR: P(930, 400, 0.05), footL: P(1000, 470, -0.1), footR: P(990, 470, -0.1), kneeL: [0, 0, -1], kneeR: [0, 0, -1], cell: C, face: false });
-    } else pose(s, { p: P(960, 380, 0.03), front: [0.4 * q, 0, 0.9], k: 0.42, child: true, hair: 'curly', look: [0.6 * q, 0.3, 0.7], handL: P(q > 0 ? 1030 : 930, 330, 0.08), handR: P(q > 0 ? 930 : 1030, 330, 0.08), footL: P(970, 500, 0.02), footR: P(940, 500, 0.02), cell: C, face: false });
-    const L = P(1145, 262, 0.1), up = P(1165, 215, 0.09);
-    pose(s, { p: P(1112, 345, 0.05), up: [-0.12 * q, 1, 0], front: [0.1 * q, 0, 1], k: 0.5, look: [0.1, 0.12, 1], female: true, hair: 'long', locks: { ends: -0.1, flip: 0.05 }, handL: q > 0 ? up : P(1055, 270, 0.06), elbowL: q > 0 ? [0.5, -0.6, 0.5] : [0.5, -0.6, 0.3], handR: q > 0 ? P(1130, 275, 0.13) : up, elbowR: [-0.5, -0.8, 0.3], footL: P(1175, 505, 0.09), kneeL: [0.3 * q, 0.4, 1], footR: P(1120, 500, 0.11), kneeR: [-0.4 * q, 0.5, 1], cell: C, face: false });
-    s.piece(() => {
-      drape(s, [[P(1055, 330, 0.02), P(1080, 335, 0.13), P(1150, 335, 0.14), P(1185, 335, 0.03)], [P(1050, 380, 0.02), P(1085, 375, 0.2), P(1165, 380, 0.2), P(1210, 385, 0.02)], [P(1085, 450, 0.02), P(1110, 450, 0.17), P(1185, 455, 0.16), P(1225, 455, 0.02)], [P(1100, 520, 0.01), P(1130, 515, 0.12), P(1190, 520, 0.12), P(1235, 505, 0.01)]], { folds: 9, amp: 0.014, thick: 0.018, seed: 3, top: 0.5, clear: 0.004 });
-      drape(s, [[P(960, 455, 0.02), P(990, 450, 0.05)], [P(1010, 500, 0.03), P(1030, 480, 0.05)], [P(1080, 545, 0.02), P(1110, 510, 0.04)]], { folds: 3, amp: 0.01, thick: 0.016, clear: false });
-      // lyre and the veil blown round her head
-      for (const w of [-1, 1]) s.tube(spline([L, add(L, [w * 0.05, 0.02, 0]), add(L, [w * 0.052, 0.09, 0]), add(L, [w * 0.035, 0.13, 0]), add(L, [w * 0.055, 0.17, 0])], 3), 0.0105, { k: 0.004 });
-      s.limb(add(L, [-0.055, 0.145, 0]), add(L, [0.055, 0.145, 0]), 0.009, 0.009, { k: 0.003 });
-      for (const w of [-0.018, 0, 0.018]) s.limb(add(L, [w, 0.01, 0]), add(L, [w, 0.145, 0]), 0.0062, 0.0062, { k: 0.001 });
-      for (const d of [0, 0.022]) s.tube(spline([P(1050, 235, 0.03), P(1035, 200, 0.04 + d), P(1060, 160 - d * 300, 0.04), P(1110, 165 - d * 200, 0.04), P(1170, 215, 0.02), P(1235, 225, 0.0)], 4), 0.012, { k: 0.008 });
-      s.tube(spline([P(1190, 235, 0.02), P(1230, 260, 0.03), P(1215, 320, 0.03), P(1240, 380, 0.01)], 4), 0.011, { k: 0.008 });
-    }, 0.0115);
-  });
-}
 function schubert(s: Sculpt) {
-  const g = '#d9c3b0', M = '#fffcf4';
-  s.nearTris = 80000;
-  s.farTris = 7000;
-  s.stack([{ w: 3.7, h: 0.34, m: g }, { w: 2.85, h: 0.34, m: g }, { w: 1.93, h: 0.2, m: g }, { w: 1.93, w2: 1.78, d2: 1.78, h: 0.08, m: g }, { w: 1.74, w2: 1.72, d2: 1.72, h: 0.68, m: g }, { w: 1.62, h: 0.2, m: g }, { w: 1.36, h: 1.1, m: g }, { w: 1.62, h: 0.09, m: g }, { w: 1.66, h: 0.06, w2: 1.82, d2: 1.82, m: g }, { w: 1.86, h: 0.08, m: g }], 0);
-  for (const x of SIDES) for (const z of SIDES) s.stack([{ w: 0.31, h: 0.06, m: g }, { w: 0.27, h: 0.9, m: g }, { w: 0.29, h: 0.03, m: g }, { w: 0.28, h: 0.04, m: g }, { w: 0.32, h: 0.07, m: g }], 1.84, x * 0.66, z * 0.66);
-  const y1 = 3.17;
-  s.lathe([[0.68, y1], [0.72, y1 + 0.02], [0.72, y1 + 0.1], [0.68, y1 + 0.13], [0, y1 + 0.13]], g, 40, 0, 0.13);
-  s.stack([{ w: 1.42, h: 0.1, m: g }], y1);
-  s.stack([{ w: 1.24, h: 0.12, m: M }], y1 + 0.1, 0, -0.05);
-  s.lathe([[0.6, y1 + 0.13], [0.6, y1 + 0.22], [0, y1 + 0.22]], M, 40, 0, 0.13);
-  ([[0, 0], [90, 1], [-90, -1]] as const).forEach(([ry, k]) => s.at({ ry }, () => s.at({ pos: [0, 1.85, 0.72] }, () => muse(s, k as 0 | 1 | -1))));
-  s.at({ pos: [0, 0, 0.868] }, () => { for (const [t, y, h, w] of [['FRANZ SCHUBERT.', 1.4, 0.125, 1.32], ['SEINEM ANDENKEN', 1.245, 0.045, 0], ['DER WIENER MÄNNERGESANG-VEREIN', 1.165, 0.045, 0], ['MDCCCLXXII', 1.085, 0.045, 0]] as const) { try { letter(s, t, [0, y, 0], h, w || undefined, '#d9b04a', { face: 'roman', depth: 0.003, track: 0.06 }); } catch { letter(s, t.replace('Ä', 'AE'), [0, y, 0], h, w || undefined, '#d9b04a', { face: 'roman', depth: 0.003, track: 0.06 }); } } });
-  s.tone = M;
-  s.at({ pos: [0, y1 + 0.22, -0.06] }, () => {
-    // chair: legs with a lion's paw, arm rests, round back
-    s.at({ scale: 1.5 }, () => {
-      for (const q of SIDES) { s.block([q * 0.36, 0.3, -0.1], [0.09, 0.52, 0.5]); s.block([q * 0.37, 0.64, -0.06], [0.1, 0.07, 0.52]); s.block([q * 0.37, 0.04, -0.1], [0.1, 0.08, 0.52]); }
-      s.block([0, 0.4, -0.1], [0.72, 0.1, 0.6]);
-      const b = Array.from({ length: 9 }, (_, i): V2 => { const a = (-90 + i * 22.5) * D2R; return [Math.sin(a) * 0.41, -0.2 - Math.cos(a) * 0.24]; });
-      for (let i = 0; i < 8; i++) { const t: V2[] = [b[i], b[i + 1], [b[i + 1][0] * 0.86, -0.2 + (b[i + 1][1] + 0.2) * 0.8], [b[i][0] * 0.86, -0.2 + (b[i][1] + 0.2) * 0.8]]; s.frustum(t, t, 0, 0.8); }
-      s.piece(() => { for (const q of SIDES) { s.tube(spline([[q * 0.39, 0.66, 0.2], [q * 0.4, 0.58, 0.26], [q * 0.39, 0.4, 0.22], [q * 0.4, 0.2, 0.25], [q * 0.4, 0.06, 0.27]], 3), [0.05, 0.06, 0.066, 0.064, 0.058, 0.05, 0.046, 0.042, 0.04, 0.04, 0.042, 0.046, 0.05], { k: 0.01 }); for (let i = -1; i < 2; i++) s.ell([q * 0.4 + i * 0.026, 0.035, 0.31], [0.018, 0.026, 0.035], { k: 0.005 }); } }, 0.026);
-    });
-    man(s, 1.5, {
-      ...STAND, girth: 1.12, headScale: 1.12, pelvis: [0, 0.6, -0.12], lean: 1, twist: 3, head: { yaw: 14, pitch: -5 }, age: 0.35,
-      traits: { nose: 1.04, hook: 0.1, hollow: -0.85, jaw: 1.06, chin: 1.12, lips: 0.95, brow: 0.95, frown: 0.3, long: 0.94, eyes: 1.05 },
-      footL: [0.03, 0.09, 0.42], kneeL: [0.12, 0.6, 1], footR: [-0.2, 0.08, 0.22], kneeR: [-0.2, 0.5, 1], toes: 6,
-      handR: [-0.33, 0.97, 0.17], elbowR: [-1, -0.7, -0.1], holdR: [0.1, 0.95, 0.3], gripRadius: 0.009, handL: [0.3, 0.855, 0.27], elbowL: [1, -0.3, -0.3], palmL: { palm: [-0.35, -0.85, 0.1], dir: [-0.75, -0.1, 0.5], curl: 0.35, spread: 0.2 },
-    }, (c) => {
-      const { j, T } = c;
-      vest(c, { w: 0.184, low: 0.02 });
-      trousers(c, { r: 0.08 });
-      for (const sg of SIDES) shoe(c, sg, { toe: 6 });
-      sleeve(c, 1, 0.062, { amp: 0.018, folds: 5, end: 1.8 });
-      sleeve(c, -1, 0.062, { amp: 0.018, folds: 5, end: 1.78 });
-      const G = coat(c, { w: 0.2, waist: 0.19, front: [34, 40, 50, 60], hem: 0.62, at: [0, 0, -0.1], flare: 0.24, folds: 5, amp: 0.015 });
-      s.limb(add(j.gripR, [-0.01, -0.07, -0.025]), add(j.gripR, [0.012, 0.11, 0.035]), 0.0085, 0.005, { k: 0.002 });
-      c.p(() => {
-        revers(c, G, { y: 0.0, w: 0.058, notch: 0.02 });
-        necktie(c, 'bow');
-        for (const q of SIDES) s.ell(T(q * 0.045, 0.545, 0.115), [0.046, 0.022, 0.018], { k: 0.006, rz: q * -8 });
-        // wide lapels of the waistcoat
-        for (const q of SIDES) patch(c, [[[q * 0.05, 0.5], [q * 0.1, 0.48]], [[q * 0.035, 0.42], [q * 0.105, 0.4]], [[q * 0.012, 0.33], [q * 0.045, 0.34]]], 0.014, 0.006);
-        buttons(c, 0, 0.3, 0, 0.1, 5, 0.0105);
-        for (const [y, r] of [[0.24, 0.01], [0.19, 0.011], [0.14, 0.012], [0.09, 0.012]]) crease(c, [[-0.13, y + 0.025], [-0.04, y], [0.05, y + 0.004], [0.13, y + 0.03]], r);
-      });
-      // the great cloak: over the lap and the legs, and in a long bow from the left shoulder to the ground
-      const cl = (rows: V3[][], o: object) => s.detail(() => drape(s, rows, { thick: 0.032, clear: 0.008, ...o }), 0.021 * 1.5, 0.8);
-      cl([
-        [[-0.34, 0.74, -0.08], [-0.24, 0.77, 0.16], [-0.04, 0.745, 0.17], [0.16, 0.775, 0.2], [0.33, 0.75, -0.02]],
-        [[-0.38, 0.58, 0.06], [-0.27, 0.66, 0.38], [-0.04, 0.62, 0.38], [0.14, 0.72, 0.44], [0.34, 0.62, 0.14]],
-        [[-0.42, 0.3, 0.12], [-0.3, 0.35, 0.44], [-0.1, 0.34, 0.45], [0.06, 0.46, 0.5], [0.32, 0.36, 0.28]],
-        [[-0.45, 0.03, 0.12], [-0.33, 0.02, 0.48], [-0.14, 0.03, 0.47], [0.02, 0.3, 0.48], [0.14, 0.2, 0.42], [0.36, 0.03, 0.32]],
-      ], { folds: 7, amp: 0.045, top: 0.3, seed: 12, hem: 0.02, drift: 1.6, thick: 0.045 });
-      // left: from the shoulder over the arm; right: slipped to the elbow; between them down the back
-      cl([
-        [T(0.05, 0.56, -0.09), T(0.13, 0.555, -0.03), T(0.15, 0.51, 0.06)],
-        [[0.22, 1.16, -0.2], [0.33, 1.14, -0.02], [0.29, 1.08, 0.1]],
-        [[0.36, 0.86, -0.2], [0.5, 0.84, 0.04], [0.42, 0.8, 0.17]],
-        [[0.41, 0.45, -0.2], [0.57, 0.45, 0.06], [0.45, 0.45, 0.22]],
-        [[0.38, 0.03, -0.2], [0.49, 0.03, 0.05], [0.41, 0.03, 0.28]],
-      ], { folds: 4, amp: 0.045, top: 0.35, seed: 5, hem: 0.02, thick: 0.045 });
-      cl([
-        [[-0.38, 0.93, 0.03], [-0.44, 0.9, -0.08], [-0.34, 1.0, -0.22]],
-        [[-0.4, 0.7, 0.08], [-0.47, 0.7, -0.05], [-0.37, 0.75, -0.24]],
-        [[-0.41, 0.4, 0.08], [-0.46, 0.4, -0.06], [-0.38, 0.45, -0.24]],
-        [[-0.42, 0.03, 0.1], [-0.47, 0.03, -0.06], [-0.38, 0.03, -0.26]],
-      ], { folds: 4, amp: 0.035, top: 0.5, seed: 8, hem: 0.02, thick: 0.045 });
-      cl([
-        [T(-0.17, 0.42, -0.14), T(-0.06, 0.56, -0.12), T(0.06, 0.57, -0.12), T(0.16, 0.5, -0.12)],
-        [[-0.36, 0.95, -0.24], [-0.12, 1.0, -0.36], [0.12, 1.0, -0.36], [0.33, 1.0, -0.22]],
-        [[-0.42, 0.5, -0.3], [-0.14, 0.5, -0.5], [0.14, 0.5, -0.5], [0.42, 0.5, -0.28]],
-        [[-0.42, 0.03, -0.3], [-0.16, 0.03, -0.52], [0.16, 0.03, -0.52], [0.42, 0.03, -0.28]],
-      ], { folds: 8, amp: 0.04, top: 0.4, seed: 2, hem: 0.02, thick: 0.045 });
-      s.at({ pos: [0.02, 0.8, 0.245], rx: 20, ry: -6, rz: 3 }, () => book(s, 0.29, 0.31, 0.022));
-      c.f(() => {
-        mass(c, { brow: 0.56, temple: 0.46, nape: -0.8, burns: -0.62, edge: 0.13, thick: (t, u) => 0.024 + 0.02 * Math.abs(u) ** 2, curl: [0.034, 0.018, 0.004] });
-      });
-    }, 0.0185);
-  });
+  // The scan ends at the top of the granite steps.
+  s.stack([{ w: 3.54, d: 3.72, h: 0.19, m: '#baa89b' }, { w: 3.1, d: 3.22, h: 0.18, m: '#c4b0a0' }], 0);
+  // Gilded inscription on the granite beneath the front relief.
+  for (const [text, y, height, width] of [
+    ['FRANZ SCHUBERT.', 1.196, 0.118, 1.45],
+    ['SEINEM ANDENKEN', 1.05, 0.045, 0.61],
+    ['DER WIENER MÆNNERGESANG-VEREIN', 0.966, 0.045, 1.23],
+    ['MDCCCLXXII.', 0.891, 0.045, 0.49],
+  ] as const) letter(s, text, [0, y, 1.069], height, width, '#edc566', { face: 'roman', depth: 0.011, track: 0.06 });
 }
 
-// ------------------------------------------------------------------ Bruckner
 function bruckner(s: Sculpt) {
   const m = '#f7f7f4';
   s.nearTris = 60000;

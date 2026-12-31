@@ -352,8 +352,8 @@ export default works(
     clear: 7,
     build: (s) => {
       // The scanned plinth bows out towards the Ring. The cast letters follow that curve.
-      s.at({ pos: [0, 1.685, 1.478], rx: -2 }, () =>
-        letter(s, 'GOETHE', [0, 0, 0], 0.135, 0.79, '#425e53', { face: 'sans', depth: 0.027, track: 0.12, bend: 1.43 }));
+      s.at({ pos: [0, 1.685, 1.475], rx: -2 }, () =>
+        letter(s, 'GOETHE', [0, 0, 0], 0.135, 0.79, '#425e53', { face: 'sans', depth: 0.034, track: 0.23, bend: 1.12 }));
       s.at({ pos: [0, 1.69, -1.50], ry: 180 }, () => {
         s.block([0, 0, 0], [1.77, 0.58, 0.05], 'bronzeDark');
         inscribe(s, [['ERRICHTET VOM', 0.072, 0.16, 0.92], ['WIENER-GOETHE-VEREIN', 0.106, 0, 1.63],
