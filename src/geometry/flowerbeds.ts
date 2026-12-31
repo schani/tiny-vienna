@@ -4,6 +4,7 @@ import { mark } from '../render/shading';
 import type { Pt2 } from '../types';
 import { rng } from './life/kit';
 import { bush, plantMat } from './trees';
+import { Growing } from './growing';
 
 /**
  * Flower beds and shrubberies as they are: a low stone edge, heaped soil, and plants one by one. Low cushions run along the edge,
@@ -150,12 +151,15 @@ const tidy = (r: Pt2[]) => r.filter(([x, z], i) => { const [a, b] = r[(i + r.len
 export function buildFlowerBeds(beds: Bed[], soil: THREE.Texture): THREE.Group {
   const group = new THREE.Group();
   group.name = 'flower-beds';
-  const pos: number[][] = [[], []], nrm: number[][] = [[], []], uv: number[][] = [[], []], col: number[][] = [[], []];
+  const pos = [new Growing(Float32Array), new Growing(Float32Array)];
+  const nrm = [new Growing(Float32Array), new Growing(Float32Array)];
+  const uv = [new Growing(Float32Array), new Growing(Float32Array)];
+  const col = [new Growing(Float32Array), new Growing(Float32Array)];
   const put = (k: number, p: V, n: V, u: number, v: number, g: number, tint: V = [1, 1, 1]) => {
-    pos[k].push(...p);
-    nrm[k].push(...n);
-    uv[k].push(u, v);
-    col[k].push(tint[0] * g, tint[1] * g, tint[2] * g);
+    pos[k].three(p[0], p[1], p[2]);
+    nrm[k].three(n[0], n[1], n[2]);
+    uv[k].two(u, v);
+    col[k].three(tint[0] * g, tint[1] * g, tint[2] * g);
   };
   const quad = (a: V, b: V, c: V, d: V, n: V, u0: number, u1: number, w: number, g: number) => {
     const l: Array<[V, number, number]> = [[a, u0, 0], [b, u1, 0], [c, u1, w]];
@@ -278,10 +282,10 @@ export function buildFlowerBeds(beds: Bed[], soil: THREE.Texture): THREE.Group {
   const solid = (k: number, name: string, mat: THREE.MeshStandardMaterial) => {
     if (!pos[k].length) return;
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos[k], 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm[k], 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv[k], 2));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(col[k], 3));
+    g.setAttribute('position', new THREE.BufferAttribute(pos[k].take(), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(nrm[k].take(), 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(uv[k].take(), 2));
+    g.setAttribute('color', new THREE.BufferAttribute(col[k].take(), 3));
     const m = new THREE.Mesh(g, mat);
     m.name = name;
     m.castShadow = m.receiveShadow = true;

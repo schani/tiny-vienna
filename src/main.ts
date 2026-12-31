@@ -4,7 +4,7 @@ import { G } from './render/shading';
 import './style.css';
 import type { BuildingRecord, CityData, FacadeRecord, LandmarkRecord, Mood } from './types';
 import { IsometricCameraController } from './camera';
-import { openCover, packCover, showCover } from './geometry/cover';
+import { openPacked, packCover, showCover } from './geometry/cover';
 import { ROAD, TRACK } from './geometry/life/grid';
 import { Minimap } from './minimap';
 import { meter } from './render/meter';
@@ -21,7 +21,7 @@ import { groupBuildings, landmarkOf } from './landmarks';
 import { createHighlighter } from './geometry/highlighter';
 import { openRoofs, prepare, recordsOf, type ContextMeta } from './geometry/houseWorks';
 import type { ShopData } from './geometry/shopfronts';
-import { roofKeys, roofTone, type Roofs } from './geometry/roofModel';
+import { eavesMin, freeRoofs, roofKeys, roofTone, type Roofs } from './geometry/roofModel';
 import { isStand } from './geometry/stands';
 import { createCutaway, depthFor, patch } from './geometry/cutaway';
 import { indexFootprints } from './geometry/footprints';
@@ -113,17 +113,18 @@ async function init() {
   const read = async <T,>(f: FileName, none: T): Promise<T> => (files[f] ? (JSON.parse(await files[f].text()) as T) : none);
   const data = await read<CityData>('city', null!);
   await breath();
-  const roadsDetail = await read<RoadsDetail | null>('roads', null);
+  let roadsDetail: RoadsDetail | null = await read<RoadsDetail | null>('roads', null);
   await breath();
-  const [statueRecords, shops, contextMeta, views, ridges, facades, streetscape] = await Promise.all([
+  const [statueRecords, shops, metaLoaded, views, ridges, facadesLoaded, streetscape] = await Promise.all([
     loadStatueRecords(files.statues), read<ShopData>('shops', null!), read<ContextMeta>('meta', []),
     viewsP,
     read<Roofs['ridges']>('ridges', {}), read<Record<string, FacadeRecord>>('facades', {}).then(painted), read<StreetscapeData | null>('streetscape', null),
     terrainP,
   ]);
+  let contextMeta: ContextMeta | null = metaLoaded;
+  let facades: Record<string, FacadeRecord> | null = facadesLoaded;
   setStreetscapeData(streetscape);
-  const roofs = openRoofs((await files.roofs?.arrayBuffer()) ?? null, ridges);
-  await openCover((await files.cover?.arrayBuffer()) ?? null);
+  let roofs: Roofs | null = openRoofs((await files.roofs?.arrayBuffer()) ?? null, ridges);
   loading.add(0, 'Building the city…');
   prepare(data, roadsDetail, near, REPLACED);
   // the landmarks with a file of their own are listed like the others
@@ -131,7 +132,7 @@ async function init() {
     const { lat, lon } = data.meta.center, [x, z] = f.at;
     data.landmarks.push({ id, name: f.title, subtitle: f.kicker, description: f.about, x, z, view: f.view, lat: lat - z / 111320, lon: lon + x / (111320 * Math.cos((lat * Math.PI) / 180)) });
   }
-  setStreetscapeSurfaces(roadsDetail, data.parks);
+  if (builders.alone) setStreetscapeSurfaces(roadsDetail, data.parks);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   // in production builds skip synchronous getShaderInfoLog / getProgramInfoLog IPC round-trips on every program
@@ -185,6 +186,7 @@ async function init() {
 
   // the city model's buildings, then the blocks at the map edge
   const { records, buildings: allBuildings } = recordsOf(data, roadsDetail?.context, contextMeta, roofs);
+  contextMeta = null;
   if (due()) await breath();
   const footprints = indexFootprints(allBuildings);
   if (due()) await breath();
@@ -208,7 +210,7 @@ async function init() {
     return statueRecords.some((r) => r.x > Math.min(...xs) - 1 && r.x < Math.max(...xs) + 1 && r.z > Math.min(...zs) - 1 && r.z < Math.max(...zs) + 1);
   };
   const heroSkipIds = new Set(REPLACED);
-  const skip = new Set(records.flatMap((b, i) => (heroSkipIds.has(b.id) || isStatuePlinth(b) || facades[b.id]?.copyOf || isStand(b) ? [i] : [])));
+  const skip = new Set(records.flatMap((b, i) => (heroSkipIds.has(b.id) || isStatuePlinth(b) || facades?.[b.id]?.copyOf || isStand(b) ? [i] : [])));
   const clearings = statueRecords.filter((r) => r.clear).map((r) => ({ x: r.x, z: r.z, r: r.clear! }));
   if (due()) await breath();
   const landmarks = landmarkSections();
@@ -216,12 +218,15 @@ async function init() {
   const everywhere = { x: 0, z: 0, reach: 1e4, records: [] };
   const list: Section[] = [{ work: { kind: 'shops', id: 'shops' }, ...everywhere }, { work: { kind: 'furniture', id: 'furniture' }, ...everywhere }, { work: { kind: 'walk', id: 'walk' }, ...everywhere }, ...grounds(roadsDetail), ...squares(records, skip), ...landmarks];
   builders.tell({ do: 'site', site: { relief: getRelief(), skip, replaced: REPLACED, clearings, cell, mark } });
-  if (baking) return (await import('./geometry/bake')).bake(builders, list, mark, (s) => clearAround(controller.state, placesOf(s)), (wide) => seenFrom(controller.state, wide, 20));
+  if (baking) {
+    await openPacked(patches);
+    return (await import('./geometry/bake')).bake(builders, list, mark, (s) => clearAround(controller.state, placesOf(s)), (wide) => seenFrom(controller.state, wide, 20));
+  }
   void tidy();
   // messages only reach a new worker once the page has been idle for a moment
   await new Promise((r) => setTimeout(r));
   if (due()) await breath();
-  const covered = showCover(renderer, patches);
+  const covered = showCover(renderer, patches, !again);
   const raisedBuildings = raisedRecords(allBuildings);
 
   // statues on or against a facade go with their building
@@ -240,6 +245,7 @@ async function init() {
   const cutaway = createCutaway(allBuildings, footprints, groupOf, (i) => allBuildings[i].name.startsWith('Stephansdom') || isStand(allBuildings[i]), (i) => floodlight(allBuildings[i]), (i) => (allBuildings[i].name.startsWith('Stephansdom') ? 0 : heroSkipIds.has(allBuildings[i].id) ? 0.5 : 1));
   if (due()) await breath();
   const scenes = buildScenes(data, getStreetscapeData(), statueRecords);
+  if (!builders.alone) setStreetscapeData(null);
   scene.add(scenes.group);
   let shownStatue: StatueRecord | null = null;
   const statueHidden = (r: StatueRecord) => r !== shownStatue && cutaway.isFlat(wallOf.get(r)!);
@@ -301,7 +307,7 @@ async function init() {
     floor: paving,
     ground: groundHeight,
     coarsen: () => stage?.coarsen(),
-    walls: allBuildings.map((b) => ({ outer: b.outer, color: facades[b.id]?.wall ?? `#${resolveWallColor(b).getHexString()}` })),
+    walls: allBuildings.map((b) => ({ outer: b.outer, color: facades?.[b.id]?.wall ?? `#${resolveWallColor(b).getHexString()}` })),
   });
   let christmas: Christmas | null = null;
   let mirror: Mirror | null = null;
@@ -458,11 +464,13 @@ async function init() {
         const { x, z } = walk.at, disc = (reach: number) => (px: number, pz: number, r: number) => Math.hypot(px - x, pz - z) < reach + r;
         // the picture is about as high as it is far away
         const dot = (far: number) => far * painter.dot(660);
-        return [{ x, z, near: true, area: disc(150), pixel: 0, dot }, { x, z, near: true, area: disc(330), pixel: 0.1, dot }];
+        // Facade replaces the cathedral's outside within its fetch zone on foot
+        const skip = Math.hypot(x - 205, z + 285) < 210 ? (s: Section) => s.work.id.startsWith('stephansdom/') : undefined;
+        return [{ x, z, near: true, area: disc(145), pixel: 0, dot, skip }, { x, z, near: true, area: disc(220), pixel: 0.1, dot, skip }];
       }
       const look = (s: typeof controller.state, slack: number): View => ({ x: s.target.x, z: s.target.z, near: s.zoom > FAR_ZOOM * 0.85, area: seenFrom(s, canvasSize(), slack), pixel: 1 / painter.sharpness(s.zoom), dot: () => painter.dot(s.zoom) });
       // whoever looks from further up pans further, but would hardly see the fine shapes come in at the edge
-      return [look(controller.state, 20), look(controller.heading, 20), look(controller.heading, THREE.MathUtils.clamp(25 * controller.heading.zoom, 50, 160))];
+      return [look(controller.state, 20), look(controller.heading, 20), look(controller.heading, THREE.MathUtils.clamp(120 / controller.heading.zoom, 20, 60))];
     },
   };
   const sections = new Sections(builders, list, host, Math.min(window.innerWidth, window.innerHeight) < 600 ? 1e8 : 1.6e8);
@@ -877,6 +885,7 @@ async function init() {
   }, (x, z, from) => indoors.free(x, z, from) ?? belowFree(x, z, from.y), belowStand);
   const mapCanvas = document.getElementById('minimap') as HTMLCanvasElement;
   const minimap = new Minimap(mapCanvas, data, roadsDetail, allBuildings, data.landmarks);
+  roadsDetail = null;
   const walkBar = document.getElementById('walk-bar')!;
   const streetSign = document.getElementById('walk-street')!;
   const streetName = (x: number, z: number): string => {
@@ -1015,8 +1024,8 @@ async function init() {
   // a house somebody can walk through does not hide what lies behind it
   const passable = new Set(WALKS.flatMap((w) => w.open.flatMap((ring) => ring.flatMap(([x, z]) => footprints.at(x, z)))));
   const byPlan = (i: number): boolean => !skip.has(i) && !passable.has(i);
-  painter.horizon = params.has('allhouses') ? null : new Horizon(raisedBuildings, byPlan, (i) => roofs?.models.get(roofOf[i])?.outline[0]?.map((e) => buildingBase(i) + Math.min(...e.spans.flatMap((s) => [s.ya, s.yb]))) ?? null);
-  const makeStands = (ahead?: Area) => sections.standIns(allBuildings, (i) => ({ wall: facades[allBuildings[i].id]?.wall, roof: roofTone(roofs, roofOf[i]) }), ahead);
+  painter.horizon = params.has('allhouses') ? null : new Horizon(raisedBuildings, byPlan, (i) => eavesMin(roofs, roofOf[i], buildingBase(i)));
+  const makeStands = (ahead?: Area) => sections.standIns(allBuildings, (i) => ({ wall: facades?.[allBuildings[i].id]?.wall, roof: roofTone(roofs, roofOf[i]) }), ahead);
   /** What has to stand before the city opens, if a picture covers the rest: metres up the screen from its middle. */
   const ENOUGH = 110;
   const early = loading.covers && !builders.alone;
@@ -1064,6 +1073,10 @@ async function init() {
       masses.add(m);
     }
   }
+  freeRoofs(roofs);
+  roofs = null;
+  facades = null;
+  roofOf.length = 0;
   rise();
   grid.setLamps(shining());
   shown = true;

@@ -1,6 +1,7 @@
 import type { TypedArray } from 'three';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { MeshoptEncoder } from 'meshoptimizer/encoder';
+import { free } from './free';
 
 /**
  * Turns what a worker has built into one row of bytes and back, so that the browser can keep it: numbers and texts as JSON,
@@ -78,7 +79,10 @@ async function join(parts: Array<Uint8Array | Promise<Uint8Array>>, notes: Note[
   const out = new Uint8Array(start + at);
   new DataView(out.buffer).setUint32(0, head.length, true);
   out.set(head, 8);
-  packed.forEach((p, i) => out.set(p, start + notes[i].from));
+  packed.forEach((p, i) => {
+    out.set(p, start + notes[i].from);
+    free(p);
+  });
   return out;
 }
 
@@ -146,6 +150,7 @@ function rounded(a: TypedArray, step: number, size: number): Uint8Array | null {
       put(4 + 3 * count + 3 * next * k, next, i, (d << 1) ^ (d >> 31));
       last = v;
     }
+  free(which);
   return out;
 }
 function unrounded(raw: Uint8Array, length: number, step: number, size: number): Float32Array {
@@ -192,6 +197,9 @@ function recalled(raw: Uint8Array, size: number): Uint8Array {
   const bytes = new Uint8Array(fresh.buffer), out = new Uint8Array(n + news * size);
   out.set(code);
   for (let k = 0; k < size; k++) for (let i = 0; i < news; i++) out[n + k * news + i] = bytes[i * size + k] - (i ? bytes[(i - 1) * size + k] : 0);
+  free(from);
+  free(code);
+  free(fresh);
   return out;
 }
 function recall(raw: Uint8Array, into: ArrayBuffer, length: number, size: number): void {

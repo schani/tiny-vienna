@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import { release } from '../render/compact';
 import { free } from '../render/free';
 import { sketch } from '../render/shapes';
-import { memoryOf, type Result } from '../render/weld';
+import { memoryOf, shortNormals, type Result } from '../render/weld';
 import { setShapes, shapesIn } from '../render/detail';
 import { album, enter, gauge, hung, shrunk, spanOf, type Picture } from '../render/pictures';
 import { recipesOf, stock, type Recipe, type RecipeName } from '../render/recipes';
@@ -179,9 +180,20 @@ function lay(tex: THREE.Texture, t: PackedTexture): THREE.Texture {
 
 /** the corners of shapes that many parts of the city have in common */
 const corners = new Map<string, THREE.BufferAttribute>();
-function common(a: PackedAttribute): THREE.BufferAttribute {
-  const { array, size, normalized } = a;
-  if (array.byteLength > 1 << 16) return new THREE.BufferAttribute(array, size, normalized);
+function common(a: PackedAttribute, name?: string): THREE.BufferAttribute {
+  let { array, size, normalized } = a;
+  if (name === 'normal' && array instanceof Float32Array && size === 3) {
+    const small = shortNormals(array);
+    free(array);
+    array = small;
+    size = 4;
+    normalized = true;
+  }
+  if (array.byteLength > 1 << 16) {
+    const made = new THREE.BufferAttribute(array, size, normalized);
+    release(made);
+    return made;
+  }
   const bytes = new Uint8Array(array.buffer, array.byteOffset, array.byteLength);
   let [p, q] = [0x811c9dc5, 0x9e3779b9];
   for (const v of bytes) {
@@ -195,6 +207,7 @@ function common(a: PackedAttribute): THREE.BufferAttribute {
     return known;
   }
   const made = new THREE.BufferAttribute(array, size, normalized);
+  release(made);
   corners.set(key, made);
   return made;
 }
@@ -216,7 +229,7 @@ export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Materi
   for (const m of p.meshes) if (!m.instances) repeated.delete(m.geometry);
   const geometries = p.geometries.map((g, i) => {
     const geo = new THREE.BufferGeometry();
-    for (const [n, a] of Object.entries(g.attributes)) geo.setAttribute(n, repeated.has(i) && !a.per ? common(a) : attribute(a));
+    for (const [n, a] of Object.entries(g.attributes)) geo.setAttribute(n, repeated.has(i) && !a.per ? common(a, n) : attribute(a));
     if (g.index) geo.setIndex(repeated.has(i) ? common(g.index) : attribute(g.index));
     geo.groups = g.groups;
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3().fromArray(g.sphere), g.sphere[3]);

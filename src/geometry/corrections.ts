@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { BuildingRecord, CityData, Pt2 } from '../types';
 import { contextId } from './context';
 import type { RoadsDetail } from './streets';
-import { type OutlineEdge, ringArea, RoofMaterial, roofKeys, type Roofs } from './roofModel';
+import { hasNarrowSlot, type OutlineEdge, ringArea, RoofMaterial, roofKeys, type Roofs } from './roofModel';
 import { isStand, STAND_HEIGHT } from './stands';
 
 /** What photographs show differently from the building records: read by the houses, the card and the highlight. */
@@ -136,12 +136,23 @@ export const isLoose = (ring: Pt2[], [x, z]: Pt2): boolean => ring.length < 6 &&
 
 export function levelRoofs(records: BuildingRecord[], roofs: Roofs | null): void {
   const keys = roofKeys(records);
-  records.forEach((b, i) => { const line = STRAIGHT_EAVES[b.id], model = line && roofs?.models.get(keys[i]); if (model) for (const f of model.faces) if (f.rings.every((r) => r !== b.outer)) straighten(line, f.rings); });
+  records.forEach((b, i) => {
+    const line = STRAIGHT_EAVES[b.id], model = line && roofs?.models.get(keys[i]);
+    if (!model) return;
+    for (const f of model.faces) if (f.rings.every((r) => r !== b.outer)) straighten(line, f.rings);
+    roofs!.models.set(keys[i], model);
+  });
   records.forEach((b, i) => {
     const places = LOOSE[b.id], model = places && roofs?.models.get(keys[i]);
     if (model) roofs!.models.set(keys[i], { ...model, faces: model.faces.filter((f) => !places.some((p) => isLoose(f.rings[0], p))) });
   });
-  records.forEach((b, i) => closeSlots(b.outer, roofs?.models.get(keys[i])?.outline[0]));
+  records.forEach((b, i) => {
+    if (!hasNarrowSlot(roofs, keys[i], b.outer)) return;
+    const model = roofs!.models.get(keys[i]);
+    if (!model) return;
+    closeSlots(b.outer, model.outline[0]);
+    roofs!.models.set(keys[i], model);
+  });
   records.forEach((b, i) => {
     const m = MEASURED[b.id];
     if (!m) return;
@@ -180,15 +191,23 @@ const TUCHLAUBENHOF: Partial<BuildingRecord> = {
 const COPPER: Record<string, string> = { w1435247368: '#7fa698' };
 
 export function sheathe(roofs: Roofs): Roofs {
-  for (const [id, color] of Object.entries(COPPER))
-    for (const f of roofs.models.get(id)?.faces ?? [])
+  for (const [id, color] of Object.entries(COPPER)) {
+    const model = roofs.models.get(id);
+    if (!model) continue;
+    for (const f of model.faces)
       if (f.material === RoofMaterial.Grey && f.pitch > 0.25) {
         f.material = RoofMaterial.Copper;
         // keeps how light each slope is next to the others
         f.color.lerp(new THREE.Color(color), 0.85);
       }
+    roofs.models.set(id, model);
+  }
   return roofs;
 }
+
+/** The two planted beds that come in the building data rather than in roads-detail.json. */
+export const bedSurfaces = (buildings: BuildingRecord[]): RoadsDetail['surfaces'] =>
+  buildings.filter((b) => BEDS.includes(b.id)).map((b) => ['UN', 'WI', 0.34, 0, b.outer.flat()]);
 
 export function correct(data: CityData, roads: RoadsDetail | null): void {
   for (const b of data.buildings) if (BEDS.includes(b.id)) roads?.surfaces.push(['UN', 'WI', 0.34, 0, b.outer.flat()]);

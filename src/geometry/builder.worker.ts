@@ -74,15 +74,19 @@ worker.onmessage = ({ data }) => {
       const haveSet = new Set(have);
       const old = await recallKept(site!.mark, work.id, haveSet);
       if (old) {
-        if (spare) worker.postMessage({ n, built: null });
-        else worker.postMessage({ n, built: old.built }, [...old.moved, ...measuredAll(old.built)]);
+        if (spare) {
+          for (const buf of old.moved) (buf as ArrayBuffer & { transfer?: (n: number) => void }).transfer?.(0);
+          worker.postMessage({ n, built: null });
+        } else worker.postMessage({ n, built: old.built }, [...old.moved, ...measuredAll(old.built)]);
         worker.postMessage({ n, kept: {}, pieces: false });
         return;
       }
       const shop = await getShop();
       const { built, moved, kept } = await shop.build(work, haveSet, cover);
-      if (spare) worker.postMessage({ n, built: null });
-      else worker.postMessage({ n, built }, [...moved, ...measuredAll(built)]);
+      if (spare) {
+        for (const buf of moved) (buf as ArrayBuffer & { transfer?: (n: number) => void }).transfer?.(0);
+        worker.postMessage({ n, built: null });
+      } else worker.postMessage({ n, built }, [...moved, ...measuredAll(built)]);
       worker.postMessage({ n, kept: await kept, pieces: spare && built.pieces });
       // one part that cannot be built leaves a gap, not an empty city
     }).catch((e) => worker.postMessage({ n, error: String((e as Error).stack ?? e) }));

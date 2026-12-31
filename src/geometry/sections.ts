@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { breath, due } from '../render/breath';
 import type { Area } from '../render/detail';
+import { free } from '../render/free';
 import type { BuildingRecord } from '../types';
 import { resolveRoofColor, resolveWallColor } from '../palette';
 import earcut from 'earcut';
@@ -122,17 +123,17 @@ export interface Host {
   /** the view, and where it is heading */
   views: () => View[];
 }
-/** `near`: fine shapes are shown there; `area`: what is seen; `pixel`: its width in metres */
-export interface View { x: number; z: number; near: boolean; area: Area; pixel: number; /** the same for pictures at a place `far` metres away, of which more shows than of shapes */ dot: (far: number) => number }
+/** `near`: fine shapes are shown there; `area`: what is seen; `pixel`: its width in metres; `skip`: sections whose fine shapes another renderer replaces */
+export interface View { x: number; z: number; near: boolean; area: Area; pixel: number; /** the same for pictures at a place `far` metres away, of which more shows than of shapes */ dot: (far: number) => number; skip?: (section: Section) => boolean }
 
 /** Fine shapes for parts that came with the site are built after all that is in view, and before the rest of the city; first of them those within so many metres of its middle, where a walk would begin. */
 const LATER = 2500, HERE = 70, SOON = 1900;
 
 type State = 'away' | 'coming' | 'here' | 'lost';
-interface Piece { key: string; section: Section; note: PieceNote; x: number; z: number; r: number; /** its quarters: a circle around all of it reaches far into the neighbours */ spots: Spot[]; state: State; blob: Blob | null; /** once it lies in the storage */ kept: boolean; /** when it was last wanted */ last: number }
+interface Piece { key: string; section: Section; note: PieceNote; x: number; z: number; r: number; /** its quarters: a circle around all of it reaches far into the neighbours */ spots: Spot[]; state: State; blob: Blob | null; /** once it lies in the storage */ kept: boolean; /** when it was last wanted */ last: number; lastAt: number }
 
 /** whether a view shows the fine shapes of a piece */
-const needs = (v: View, p: Piece): boolean => v.near && v.pixel <= p.note.upTo && p.spots.some((s) => v.area(...s));
+const needs = (v: View, p: Piece): boolean => v.near && v.pixel <= p.note.upTo && !v.skip?.(p.section) && p.spots.some((s) => v.area(...s));
 
 export class Sections {
   private readonly pieces: Piece[] = [];
@@ -175,7 +176,7 @@ export class Sections {
           for (const note of b.pieces) {
             const [x0, z0, x1, z1] = note.box;
             const [w, d] = [(x1 - x0) / 4, (z1 - z0) / 4], r = Math.hypot(w, d);
-            this.pieces.push({ key: note.key, section, note, x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: 2 * r, spots: [1, 3].flatMap((i) => [1, 3].map((j): Spot => [x0 + i * w, z0 + j * d, r, note.top])), state: 'away', blob: null, kept: false, last: 0 });
+            this.pieces.push({ key: note.key, section, note, x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: 2 * r, spots: [1, 3].flatMap((i) => [1, 3].map((j): Spot => [x0 + i * w, z0 + j * d, r, note.top])), state: 'away', blob: null, kept: false, last: 0, lastAt: 0 });
           }
           this.host.land(section, b, group, materials);
         });
@@ -283,21 +284,22 @@ export class Sections {
 
   /** Call now and then: fetches the fine shapes the views need, and lets go of others when there are too many. */
   look(): void {
-    const views = this.host.views();
+    const views = this.host.views(), now = performance.now();
     this.clock++;
     for (const v of views) {
       if (!v.near) continue;
       for (const p of this.pieces) {
         if (!needs(v, p)) continue;
         p.last = this.clock;
+        p.lastAt = now;
         if (p.state === 'away' && p.kept) void this.fetch(p);
       }
     }
     this.hang(views);
-    if (this.held <= this.budget) return;
+    const farOnly = views.every((v) => !v.near);
     const idle = this.pieces.filter((p) => p.state === 'here' && p.last < this.clock).sort((a, b) => a.last - b.last);
     for (const p of idle) {
-      if (this.held <= this.budget) break;
+      if (this.held <= this.budget && (!farOnly || now - p.lastAt < 2000)) break;
       p.state = 'away';
       this.held -= p.note.bytes;
       this.host.strip(p.key);
@@ -356,7 +358,25 @@ export class Sections {
       this.rebuild(p.section);
       return;
     }
+    if (!this.host.views().some((v) => needs(v, p))) {
+      for (const w of fine) {
+        free(w.index);
+        for (const a of w.arrays) free(a);
+      }
+      this.held -= p.note.bytes;
+      p.state = 'away';
+      return;
+    }
     await this.put(() => this.rank(p), async () => {
+      if (!this.host.views().some((v) => needs(v, p))) {
+        for (const w of fine) {
+          free(w.index);
+          for (const a of w.arrays) free(a);
+        }
+        this.held -= p.note.bytes;
+        p.state = 'away';
+        return;
+      }
       await this.host.furnish(p.key, fine, () => needs(this.host.views()[0], p));
       p.state = 'here';
     });

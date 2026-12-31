@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { countUses } from '../render/compact';
 import { crate, cratesReady } from '../render/crate';
+import { free } from '../render/free';
 import type { GridLamp } from '../render/lightGrid';
 import { cityLamps } from '../render/lamps';
 import { lanternLight } from './fronts/lanterns';
@@ -10,6 +11,7 @@ import { isDense, taskFor, type Rights } from '../render/shapes';
 import { shape, type Result, type Welded } from '../render/weld';
 import type { BuildingRecord, CityData, FacadeRecord } from '../types';
 import { buildBuildings } from './buildings';
+import { bedSurfaces } from './corrections';
 import { layCover, readCover, type Box, type Cover } from './cover';
 import { tagMesh } from './cutaway';
 import { corners, fetchFine, fetchPicture, movable, recall, strides, unwrapPart } from './drawers';
@@ -100,7 +102,7 @@ type Pieces = Map<string, { list: Fine; upTo: number; /** on the map */ around: 
 /** corners above which a mesh is shown coarsely from afar */
 const DENSE = 700;
 
-interface Open { data: CityData; records: BuildingRecord[]; buildings: BuildingRecord[]; footprints: Footprints; roofs: Roofs | null; roads: RoadsDetail | null; shops: ShopData; facades: Record<string, FacadeRecord>; number: Map<BuildingRecord, number> }
+interface Open { data: CityData; records: BuildingRecord[]; buildings: BuildingRecord[]; footprints: Footprints; roofs: Roofs | null; beds: RoadsDetail['surfaces']; shops: ShopData; facades: Record<string, FacadeRecord>; number: Map<BuildingRecord, number> }
 
 export class Workshop {
   private city: Promise<Open> | null = null;
@@ -128,13 +130,23 @@ export class Workshop {
       json<CityData>('city', null!), json<ShopData>('shops', null!), json<StreetscapeData | null>('streetscape', null), json<RoadsDetail | null>('roads', null),
       json<ContextMeta>('meta', []), json<Record<string, FacadeRecord>>('facades', {}), json<Roofs['ridges']>('ridges', {}), bin('roofs'),
     ]);
+    const context = roads?.context;
     const facades = painted(notes);
     setStreetscapeData(streetscape);
     await Promise.all([cratesReady, faces]);
     const roofs = openRoofs(roofsBin, ridges);
-    prepare(data, roads, around, landmarks);
-    const { records, buildings } = recordsOf(data, roads?.context, meta, roofs);
-    return { data, records, buildings, footprints: indexFootprints(buildings), roofs, roads, shops, facades, number: new Map(records.map((b, i) => [b, i])) };
+    const beds = bedSurfaces(data.buildings);
+    prepare(data, null, around, landmarks);
+    const { records, buildings } = recordsOf(data, context, meta, roofs);
+    return { data, records, buildings, footprints: indexFootprints(buildings), roofs, beds, shops, facades, number: new Map(records.map((b, i) => [b, i])) };
+  }
+
+  private async loadRoads(beds: RoadsDetail['surfaces']): Promise<RoadsDetail | null> {
+    const file = this.given.files.roads;
+    if (!file) return null;
+    const roads = JSON.parse(await file.text()) as RoadsDetail;
+    roads.surfaces.push(...beds);
+    return roads;
   }
 
   /** `have`: marks of pictures the page has; `cover`: of the roofs around, if the page has it; `kept`: what the page must hold on to itself, once all is put away */
@@ -149,6 +161,7 @@ export class Workshop {
     if (work.kind === 'houses' && typeof window === 'undefined') layCover(cover ?? (await readCover(this.given.files.cover, work.box)));
     const fine: Pieces = new Map();
     const made = work.kind === 'houses' ? await this.houses(city, work.records, work.id, fine) : work.kind === 'shops' ? this.shops(city, fine) : work.kind === 'ground' ? await this.ground(city, work, fine) : work.kind === 'furniture' ? await this.furniture(city, fine) : work.kind === 'walk' ? await this.walk(city) : await this.landmark(city, work, fine);
+    if (work.kind === 'houses' && typeof window === 'undefined') layCover(null);
     const { group, extra, ...rest } = made;
     const lists = { windows: [], hero: [], globes: [], halos: [], ...extra } as Record<'windows' | 'hero' | 'globes' | 'halos', THREE.Material[]>;
     const names = Object.keys(lists) as Array<keyof typeof lists>;
@@ -199,6 +212,7 @@ export class Workshop {
       const blob = await keep(`${this.site.mark}/${key}`, await bytes);
       if (blob) rest[key] = blob;
     }
+    for (const pixels of whole.values()) free(pixels);
     for (const [key, bytes] of shapes) {
       const blob = await keep(`${drawer}/${key}`, await bytes);
       if (blob) rest[key] = blob;
@@ -208,6 +222,10 @@ export class Workshop {
       let all = true;
       for (const [key, bytes] of pictures) all = !(await keep(key, await bytes)) && all;
       if (all) await keep(drawer, await main);
+      else free(await main);
+    } else {
+      for (const [, bytes] of pictures) free(await bytes);
+      free(await main);
     }
     return rest;
   }
@@ -218,7 +236,7 @@ export class Workshop {
     const mine = new Set(wanted);
     const loadedFronts = await loadFrontsFor(wanted.map((i) => records[i].id));
     const { group, emissiveMaterials, kitMaterials, chimneyTops, lights } = buildBuildings(records, (b) => !mine.has(number.get(b)!), shops, roofs, facades, loadedFronts);
-    this.raise(group, footprints, new Set(wanted), 'house', (m) => put(m, id, fine, this.site.cell, 'sole'));
+    this.raise(group, footprints, new Set(wanted), 'house', (m) => quarter(m, null, SQUARE / 2, 120000).forEach((q) => put(q, `${id} ${squareOf(q, null, SQUARE / 2)}`, fine, this.site.cell, 'sole')));
     const chimneys = chimneyTops.map((c) => {
       const building = footprints.nearest(c.x, c.z, 3);
       return { ...c, y: c.y + buildingBase(building), building };
@@ -291,24 +309,30 @@ export class Workshop {
     };
   }
 
-  private async ground({ data, roads }: Open, { id, tile }: Work & { kind: 'ground' }, fine: Pieces) {
+  private async ground({ data, beds }: Open, { id, tile }: Work & { kind: 'ground' }, fine: Pieces) {
+    const roads = await this.loadRoads(beds);
     const group = tile ? await buildStreets(roads!, data, tile) : await buildGround(data, roads);
     if (tile && holdsBridge(tile)) group.add(await buildCrossing(buildStreets, roads!, data));
     await this.lay(group, id, fine, tile);
     return { group, extra: {} };
   }
 
-  private async furniture({ data, roads, records, footprints }: Open, fine: Pieces) {
+  private async furniture({ data, beds, records, footprints }: Open, fine: Pieces) {
+    const roads = await this.loadRoads(beds);
     setStreetscapeSurfaces(roads, data.parks);
-    const list = this.given.files.streetscape;
-    settle(list ? (JSON.parse(await list.text()).off ?? []) : []);
-    const { group, lampGlobeMat, lampHaloMat, seats, chairs } = await buildFurniture(data, (x, z) => footprints.at(x, z).some((i) => records[i].h >= 1), this.site.clearings);
-    group.updateMatrixWorld(true);
-    group.traverse((o) => {
-      if (o.name === 'lamps-wall') tagMesh(o as THREE.Mesh, (x, z) => footprints.nearest(x, z, 2));
-    });
-    await this.lay(group, 'furniture', fine, null, true);
-    return { group, extra: { globes: [lampGlobeMat], halos: [lampHaloMat] }, lamps: cityLamps(group, lampGlobeMat, [], thingGround), seats, chairs };
+    try {
+      const list = this.given.files.streetscape;
+      settle(list ? (JSON.parse(await list.text()).off ?? []) : []);
+      const { group, lampGlobeMat, lampHaloMat, seats, chairs } = await buildFurniture(data, (x, z) => footprints.at(x, z).some((i) => records[i].h >= 1), this.site.clearings);
+      group.updateMatrixWorld(true);
+      group.traverse((o) => {
+        if (o.name === 'lamps-wall') tagMesh(o as THREE.Mesh, (x, z) => footprints.nearest(x, z, 2));
+      });
+      await this.lay(group, 'furniture', fine, null, true);
+      return { group, extra: { globes: [lampGlobeMat], halos: [lampHaloMat] }, lamps: cityLamps(group, lampGlobeMat, [], thingGround), seats, chairs };
+    } finally {
+      setStreetscapeSurfaces(null);
+    }
   }
 
   private async lay(group: THREE.Group, name: string, fine: Pieces, tile: Tile | null = null, things = false): Promise<void> {
@@ -317,8 +341,8 @@ export class Workshop {
     group.updateMatrixWorld(true);
   }
 
-  private async walk({ data, roads }: Open) {
-    const [traffic, statues, streets] = await Promise.all((['traffic', 'statues', 'streetscape'] as const).map(async (f) => (this.given.files[f] ? JSON.parse(await this.given.files[f].text()) : null)));
+  private async walk({ data, beds }: Open) {
+    const [roads, traffic, statues, streets] = await Promise.all([this.loadRoads(beds), ...(['traffic', 'statues', 'streetscape'] as const).map(async (f) => (this.given.files[f] ? JSON.parse(await this.given.files[f].text()) : null))]);
     const walk = traffic && buildWalkMap(data, traffic, statues ?? [], streets, roads as RoadsDetailLite | null, WALKS).parts;
     return { group: new THREE.Group(), extra: {}, walk };
   }
@@ -347,39 +371,57 @@ function put(m: THREE.Mesh, piece: string, fine: Pieces, cell: number, rights: R
 }
 
 /** `tile`: what reaches over its edge stays with the squares in it, or each neighbour would get a sliver */
-const square = (x: number, z: number, tile: Tile | null): string => {
+const square = (x: number, z: number, tile: Tile | null, side = SQUARE): string => {
   if (tile) [x, z] = [Math.max(tile[0], Math.min(tile[2] - 1, x)), Math.max(tile[1], Math.min(tile[3] - 1, z))];
-  return `${Math.floor(x / SQUARE)} ${Math.floor(z / SQUARE)}`;
+  return `${Math.floor(x / side)} ${Math.floor(z / side)}`;
 };
-const squareOf = (m: THREE.Mesh, tile: Tile | null = null): string => {
+const squareOf = (m: THREE.Mesh, tile: Tile | null = null, side = SQUARE): string => {
   m.geometry.computeBoundingBox();
   const c = m.geometry.boundingBox!.getCenter(new THREE.Vector3()).applyMatrix4(m.matrixWorld);
-  return square(c.x, c.z, tile);
+  return square(c.x, c.z, tile, side);
 };
 
 /** corners above which a wide mesh is cut */
 const WIDE = 20000;
 /** Cuts a wide mesh along the squares, triangle by triangle. */
-function quarter(m: THREE.Mesh, tile: Tile | null = null): THREE.Mesh[] {
-  if (!isDense(m, WIDE)) return [m];
+function quarter(m: THREE.Mesh, tile: Tile | null = null, side = SQUARE, wide = WIDE): THREE.Mesh[] {
+  if (!isDense(m, wide)) return [m];
   const { geometry: g } = m, n = g.getAttribute('position').count / 3, p = g.getAttribute('position').array, e = m.matrixWorld.elements;
-  const of = new Map<string, number[]>();
+  const cells = new Map<string, number>();
+  const counts: number[] = [];
+  const tag = new Uint16Array(n);
   for (let t = 0; t < n; t++) {
     const i = t * 9, x = (p[i] + p[i + 3] + p[i + 6]) / 3, y = (p[i + 1] + p[i + 4] + p[i + 7]) / 3, z = (p[i + 2] + p[i + 5] + p[i + 8]) / 3;
-    const key = square(e[0] * x + e[4] * y + e[8] * z + e[12], e[2] * x + e[6] * y + e[10] * z + e[14], tile);
-    const list = of.get(key);
-    if (list) list.push(t);
-    else of.set(key, [t]);
-  }
-  if (of.size < 2) return [m];
-  const parts = [...of.values()].map((list) => {
-    const part = new THREE.BufferGeometry();
-    for (const [name, a] of Object.entries(g.attributes) as Array<[string, THREE.BufferAttribute]>) {
-      const s = a.itemSize * 3, to = new (a.array.constructor as new (n: number) => THREE.TypedArray)(list.length * s);
-      const from = a.array;
-      for (let k = 0, o = 0; k < list.length; k++) for (let i = list[k] * s, end = i + s; i < end; i++) to[o++] = from[i];
-      part.setAttribute(name, new THREE.BufferAttribute(to, a.itemSize, a.normalized));
+    const key = square(e[0] * x + e[4] * y + e[8] * z + e[12], e[2] * x + e[6] * y + e[10] * z + e[14], tile, side);
+    let id = cells.get(key);
+    if (id === undefined) {
+      id = counts.length;
+      cells.set(key, id);
+      counts.push(0);
     }
+    tag[t] = id;
+    counts[id]++;
+  }
+  if (counts.length < 2) {
+    free(tag);
+    return [m];
+  }
+  const attrs = Object.entries(g.attributes) as Array<[string, THREE.BufferAttribute]>;
+  const geos = counts.map(() => new THREE.BufferGeometry());
+  for (const [name, a] of attrs) {
+    const s = a.itemSize * 3, from = a.array, Ctor = from.constructor as new (k: number) => THREE.TypedArray;
+    const outs = counts.map((c) => new Ctor(c * s));
+    const curs = new Int32Array(counts.length);
+    for (let t = 0; t < n; t++) {
+      const id = tag[t], dst = outs[id];
+      let o = curs[id];
+      for (let i = t * s, end = i + s; i < end; i++) dst[o++] = from[i];
+      curs[id] = o;
+    }
+    for (let id = 0; id < counts.length; id++) geos[id].setAttribute(name, new THREE.BufferAttribute(outs[id], a.itemSize, a.normalized));
+  }
+  free(tag);
+  const parts = geos.map((part) => {
     const mesh = m.clone(false);
     mesh.geometry = part;
     mesh.userData = { ...m.userData };
@@ -387,6 +429,7 @@ function quarter(m: THREE.Mesh, tile: Tile | null = null): THREE.Mesh[] {
     mesh.updateMatrixWorld(true);
     return mesh;
   });
+  for (const [, a] of attrs) free(a.array);
   m.removeFromParent();
   return parts;
 }

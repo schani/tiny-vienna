@@ -4,6 +4,8 @@
  * Where there is no storage, or no room, the caller gets the bytes back as a `Blob` and keeps them itself.
  */
 
+import { free } from '../render/free';
+
 const NAME = 'tiny-wien-';
 /** bytes at most, and part of what the browser would give us */
 const MOST = 1.6e9, SHARE = 0.4;
@@ -46,10 +48,12 @@ const LOOK = 5e7;
 
 /** null if it is kept */
 export async function keep(key: string, bytes: Uint8Array): Promise<Blob | null> {
+  const len = bytes.length;
   const blob = new Blob([bytes as BlobPart]);
+  free(bytes);
   const cache = await open();
   if (written > LOOK) [room, written] = [undefined, 0];
-  if (!cache || (written += bytes.length) > (await left())) return blob;
+  if (!cache || (written += len) > (await left())) return blob;
   try {
     await cache.put(address(key), new Response(blob));
     return null;

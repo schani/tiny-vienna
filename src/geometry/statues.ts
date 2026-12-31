@@ -1,6 +1,7 @@
 import { need } from '../need';
 import * as THREE from 'three';
 import { breath, due } from '../render/breath';
+import { release } from '../render/compact';
 import type { Area } from '../render/detail';
 import type { BuildingRecord } from '../types';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
@@ -237,7 +238,11 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
     nearFiles
       .get(id)!
       .then(async (buf) => {
-        await (placing = placing.then(() => (due() ? breath() : undefined)).then(() => void (slot.near = place(slot, buf, 0))).catch(() => (slot.loading = false)));
+        await (placing = placing.then(() => (due() ? breath() : undefined)).then(() => {
+          const m = (slot.near = place(slot, buf, 0));
+          const col = m.geometry.getAttribute('color');
+          if (col) release(col);
+        }).catch(() => (slot.loading = false)));
         // one new picture for all that come together
         told ??= setTimeout(() => {
           told = undefined;
