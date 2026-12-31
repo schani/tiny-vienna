@@ -8,7 +8,7 @@ import { Corners } from './growing';
 import earcut from 'earcut';
 import type { CityData, Pt2 } from '../types';
 import { onGround } from './flora/terraces';
-import { buildFlowerBeds } from './flowerbeds';
+import { buildFlowerBeds, straussGarden } from './flowerbeds';
 import { buildGrime } from './grime';
 import { isPaving, pavingMaterial } from './paving';
 import { buildRamps, rampAt, type Ramp } from './ramps';
@@ -356,6 +356,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
     return b;
   };
 
+  if (mine(678.7, 255)) group.add(straussGarden(surfTex('soil').tex));
   group.add(buildFlowerBeds(own.filter((s) => s.key === 'flower' || s.key === 'shrub').map((s) => ({ outer: s.outer, holes: s.holes, y: s.y, shrubs: s.key === 'shrub' })), surfTex('soil').tex));
 
   const tmpC = new THREE.Color();

@@ -14,11 +14,11 @@ function schubert(s: Sculpt) {
   s.stack([{ w: 3.54, d: 3.72, h: 0.19, m: '#baa89b' }, { w: 3.1, d: 3.22, h: 0.18, m: '#c4b0a0' }], 0);
   // Gilded inscription on the granite beneath the front relief.
   for (const [text, y, height, width] of [
-    ['FRANZ SCHUBERT.', 1.336, 0.118, 1.45],
-    ['SEINEM ANDENKEN', 1.194, 0.045, 0.61],
-    ['DER WIENER MAENNERGESANGS-VEREIN', 1.118, 0.045, 1.23],
-    ['MDCCCLXXII.', 1.038, 0.045, 0.49],
-  ] as const) letter(s, text, [0, y - 0.14, 1.069], height, width, '#d9b04a', { face: 'roman', depth: 0.011, track: 0.06 });
+    ['FRANZ SCHUBERT.', 1.196, 0.118, 1.45],
+    ['SEINEM ANDENKEN', 1.05, 0.045, 0.61],
+    ['DER WIENER MÆNNERGESANG-VEREIN', 0.966, 0.045, 1.23],
+    ['MDCCCLXXII.', 0.891, 0.045, 0.49],
+  ] as const) letter(s, text, [0, y, 1.069], height, width, '#edc566', { face: 'roman', depth: 0.011, track: 0.06 });
 }
 
 function bruckner(s: Sculpt) {

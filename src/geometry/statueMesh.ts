@@ -144,10 +144,25 @@ export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08): THREE.M
     // in the pond all of it goes under
     if (nor[i + 1] > 120 || sink > 0.5) pos[i + 1] = Math.max(-32767, pos[i + 1] - sink / l.s);
   }
-  let metal = 0;
-  for (let i = 0; i < rgb.length; i += 4) metal += (lin[i + 3] = bronze(rgb[i], rgb[i + 1], rgb[i + 2]) * 52428) / 52428;
-  const stained = metal > l.n * STAINS ? 0.3 * 65535 : 0;
-  for (let i = 3; i < lin.length; i += 4) lin[i] = Math.max(stained, lin[i]);
+  let metal = 0, x0 = 32767, x1 = -32767, z0 = 32767, z1 = -32767, top = -32767;
+  for (let i = 0; i < rgb.length; i += 4) {
+    const amount = bronze(rgb[i], rgb[i + 1], rgb[i + 2]);
+    lin[i + 3] = amount * 52428;
+    if (!rgb[i + 3] || amount < 0.6) continue;
+    metal += amount;
+    x0 = Math.min(x0, pos[i]);
+    x1 = Math.max(x1, pos[i]);
+    z0 = Math.min(z0, pos[i + 2]);
+    z1 = Math.max(z1, pos[i + 2]);
+    top = Math.max(top, pos[i + 1]);
+  }
+  // Water from the casting cannot reach the outer edges of the steps.
+  if (metal > l.n * STAINS) {
+    for (let i = 0; i < lin.length; i += 4) {
+      if (pos[i + 1] < top && pos[i] >= x0 && pos[i] <= x1 && pos[i + 2] >= z0 && pos[i + 2] <= z1)
+        lin[i + 3] = Math.max(19660, lin[i + 3]);
+    }
+  }
   // raised letters
   for (let i = 3; i < lin.length; i += 4) if (!rgb[i]) lin[i] = 65535;
   const paint = new THREE.InterleavedBuffer(lin, 4);

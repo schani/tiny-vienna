@@ -127,7 +127,7 @@ uniform float gOn, gLampOn, gSunMix, gOpen, gSkyPower, gTime, gClouds, gSnow, gW
 vec3 gSunPart = vec3( 0.0 );
 // how far what is seen lies behind the surface that is drawn, along the sight line in metres
 float gBehind = 0.0;
-#ifdef G_PANES
+#if defined( G_PANES ) || defined( G_STATUE )
 /** how much of what is drawn here is a window pane or as smooth as one, what that throws back of light from straight ahead, and which way it leans */
 float gPane = 0.0, gPaneShine = 0.17, gPaneBlur = 0.0;
 vec3 gPaneTo = vec3( 0.0, 0.0, 1.0 );
@@ -191,7 +191,7 @@ vec3 gSkyImage( vec3 r, float rough ) {
   vec3 sky = mix( gHorizon, gZenith, pow( clamp( r.y, 0.0, 1.0 ), 0.55 ) );
   return mix( gEarth, mix( sky, 0.5 * ( gHorizon + gZenith ), rough * 0.6 ), up ) * gSkyPower;
 }
-#ifdef G_PANES
+#if defined( G_PANES ) || defined( G_STATUE )
 /**
  * What a window at w shows along r: sky and clouds above the roofs, or the house across the street, found in the heights of the city.
  * n: out of the wall it sits in; steps: how carefully to look.
@@ -308,18 +308,15 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   vec4 rain = gAround( p, w.y, side, vec2( 1.6, 0.34 ) );
   bronze *= 1.0 - 0.76 * smoothstep( 0.045, 0.2, light ) * smoothstep( 0.55, 0.64, mix( rain.g, grit.g, 0.25 + 0.7 * smoothstep( 0.35, 0.8, abs( n.y ) ) ) + 0.24 * ( grit.r - 0.5 ) );
   bronze *= mix( vec3( 1.31, 0.94, 0.86 ), vec3( 1.0 ), smoothstep( 0.018, 0.14, light ) );
-  // stone: crusts of soot where no rain gets, runs from the ledges, grey-green growth low down
-  float crust = smoothstep( 0.6, - 0.25, ( 0.5 + 0.42 * n.y ) * open + 1.1 * run + 0.6 * ( blot.r - 0.5 ) );
-  float drip = smoothstep( 0.03, 0.22, run ) * smoothstep( 0.85, 0.3, abs( n.y ) );
-  vec3 stone = c * ( 0.94 + 0.26 * ( grit.g - 0.5 ) + 0.22 * ( blot.r - 0.5 ) );
-  stone = mix( stone, vec3( light ) * vec3( 0.36, 0.33, 0.29 ), 0.8 * crust * crust );
-  stone *= mix( vec3( 1.0 ), vec3( 0.6, 0.57, 0.52 ), 0.6 * drip );
-  float growth = smoothstep( 0.38, 0.8, blot.g * 0.3 + blot.r * 0.7 ) * max( smoothstep( 1.4, 0.0, above ), smoothstep( 0.6, 0.95, n.y ) );
-  stone = mix( stone, light * vec3( 0.62, 0.66, 0.42 ), 0.5 * growth );
-  stone = mix( stone, light * vec3( 1.25, 1.18, 0.95 ), 0.5 * smoothstep( 0.64, 0.7, grit.r ) * step( 0.2, n.y ) );
-  // green water runs from the bronze over its base
-  stone = mix( stone, ( 0.05 + light ) * vec3( 0.55, 0.86, 0.72 ), 0.4 * smoothstep( 0.1, 0.25, vMetal ) * smoothstep( 0.42, 0.68, blot.r ) * smoothstep( - 0.1, 0.25, run ) * step( - 0.4, n.y ) );
-  stone *= 1.0 + 1.25 * ( grit.g - 0.5 );
+  // Fine crystals in white marble, coarser grains and rain tracks in granite.
+  float marble = smoothstep( 0.49, 0.73, light );
+  float crust = 1.0 - smoothstep( -0.25, 0.6, ( 0.5 + 0.42 * n.y ) * open + 1.1 * run + 0.6 * ( blot.r - 0.5 ) );
+  float drip = smoothstep( 0.03, 0.22, run ) * ( 1.0 - smoothstep( 0.3, 0.85, abs( n.y ) ) );
+  vec3 stone = c * ( 1.0 - mix( 0.33, 0.08, marble ) * crust * crust - mix( 0.16, 0.04, marble ) * drip );
+  stone *= 1.0 + mix( 0.64, 0.13, marble ) * speckle;
+  // Only a narrow trace of verdigris directly below a bronze casting.
+  float wash = smoothstep( 0.1, 0.25, vMetal ) * smoothstep( 0.5, 0.68, blot.r ) * smoothstep( 0.04, 0.25, run );
+  stone = mix( stone, light * vec3( 0.55, 0.86, 0.72 ), 0.12 * wash );
   c = mix( stone, bronze, metal );
   // gold does not tarnish, it only gets dusty
   c = mix( c, plain * ( 0.88 + 0.3 * ( blot.r - 0.5 ) + 0.25 * ( grit.g - 0.5 ) ), 0.8 * smoothstep( 0.3, 0.18, plain.b / max( 0.01, plain.r ) ) * smoothstep( 0.3, 0.45, plain.g / max( 0.01, plain.r ) ) * smoothstep( 0.1, 0.22, light ) );
@@ -328,7 +325,7 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   // chisel, casting skin and a hundred years of rain
   vec2 slope = ( grit.ba - 0.5 ) * 0.42 + ( blot.ba - 0.5 ) * 0.2;
   vec2 t = mix( vec2( 0.8, 0.6 ), vec2( 0.6, - 0.8 ), side );
-  gLean = - vec3( t.x * slope.x, slope.y, t.y * slope.x ) * ( 1.0 - smoothstep( 0.012, 0.05, gPixel ) );
+  gLean = - vec3( t.x * slope.x, slope.y, t.y * slope.x ) * ( 1.0 - 0.8 * marble * ( 1.0 - metal ) ) * ( 1.0 - smoothstep( 0.012, 0.05, gPixel ) );
 }
 #else
 #ifdef G_PLASTER
@@ -741,8 +738,13 @@ vec3 gEven = normal;
 #ifdef STANDARD
   // little sticks to glass
 #ifdef G_STATUE
+  // Bright gilding follows the same skyline as glass. Keep the dark bronze matt.
+  float gold = smoothstep( 0.29, 0.47, clean.r ) * smoothstep( 0.1, 0.2, clean.g )
+             * ( 1.0 - smoothstep( 0.12, 0.22, clean.b / max( clean.r, 0.01 ) ) );
   float oxidation = smoothstep( 0.025, 0.27, clean.g );
   roughnessFactor = mix( roughnessFactor, mix( 0.245, 0.81, oxidation ), smoothstep( 0.45, 0.7, vMetal ) );
+  roughnessFactor = mix( roughnessFactor, 0.18, gold );
+  metalnessFactor = mix( metalnessFactor, 0.91, gold );
 #endif
   float rough = smoothstep( 0.15, 0.4, roughnessFactor );
   diffuseColor.rgb = mix( clean, diffuseColor.rgb, 0.25 + 0.75 * rough );
@@ -907,6 +909,13 @@ chunk.lights_fragment_maps += /* glsl */ `
 #if defined( RE_IndirectSpecular )
   vec3 gR = reflect( - geometryViewDir, geometryNormal ) * mat3( viewMatrix );
   float gDull = 1.0;
+#ifdef G_STATUE
+  if ( metalnessFactor > 0.5 && gPixel < 0.045 ) {
+    float shine = 1.0 - smoothstep( 0.018, 0.045, gPixel );
+    radiance += shine * gAcross( gW, gR, gN, 9.0 );
+    gDull -= shine;
+  }
+#endif
 #ifdef G_PANES
 #ifdef G_PANE
   // the material is nothing but glass
