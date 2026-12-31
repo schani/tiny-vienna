@@ -95,7 +95,13 @@ function curvedFront(p: Part) {
       const m = len / 2;
       const w: Win = { x: m, w: 1.55, lo: y0 + 1.2, hi: y0 + 2.75 };
       q.wall(STONE, 0, len, y0, y0 + TIER, [w], 0, 0.22);
-      q.pane(w, -0.2, 'metal#9aa3a6', 1, 1, 0.08, '#667a86');
+      // The square openings reflect the same skyline as the curtain wall.
+      q.on([m - w.w / 2, -0.2], [m + w.w / 2, -0.2], (s, width) => {
+        const lit = rand(c, t) < 0.42 ? 'domwarm' : 'dom';
+        s.curtain(`${lit}#465152`, width, w.lo, w.hi, 0, 5 * c + t);
+        for (const x of [0, width - 0.08]) s.box(STEEL, x, x + 0.08, w.lo, w.hi, 0, 0.045);
+        for (const y of [w.lo, w.hi - 0.08]) s.box(STEEL, 0.08, width - 0.08, y, y + 0.08, 0, 0.045);
+      });
       for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
         const [a, b]: Pt2[] = [[m + sx * 0.78, sy < 0 ? w.lo : w.hi], [m + sx * m, sy < 0 ? y0 : y0 + TIER]];
         const o: V3[] = [[a[0], a[1] - 0.026, 0.015], [b[0], b[1] - 0.026, 0.015], [b[0], b[1] + 0.026, 0.015], [a[0], a[1] + 0.026, 0.015]];

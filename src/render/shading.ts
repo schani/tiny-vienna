@@ -231,19 +231,51 @@ vec4 gSector( vec3 d ) {
   vec2 at = clamp( 0.5 + 0.5 * vec2( u, d.y / 1.65 ) / major, 0.0005, 0.9995 );
   return textureLod( gMirror, ( face + at ) * 0.5, 0.0 );
 }
-vec3 gCurtain( vec3 w, vec3 r ) {
+// A probe outside a concave corner cannot see the backs of the adjacent
+// bays. Intersect their curved envelopes locally. Soften the silhouette
+// over the width of a mullion, and keep only ambient light in this recess.
+float gBay( vec3 w, vec3 r, vec2 centre, float radius, float top ) {
+  vec2 d = centre - w.xz;
+  float a = max( 0.0001, dot( r.xz, r.xz ) );
+  float b = dot( r.xz, d );
+  float disc = b * b - a * ( dot( d, d ) - radius * radius );
+  float t = ( b - sqrt( max( 0., disc ) ) ) / a;
+  // Where arcs overlap the entry can already be behind the pane.
+  // Only count inward rays there, never the pane's own convex surface.
+  return smoothstep( 0., 0.12, b ) * smoothstep( -0.06, 0.06, disc )
+       * smoothstep( -0.15, 0.15, top - w.y - max( 0., t ) * r.y );
+}
+vec3 gCurtain( vec3 w, vec3 r, float above ) {
   vec3 o = w - gMirrorAt.xyz;
   float along = dot( o, r ), lateral = max( 0., dot( o, o ) - along * along );
   float t = gMirrorAt.w;
+  bool haas = gMirrorAt.w > 40.;
+  float recess = 0.;
+  if ( haas ) {
+    vec3 local = vec3( w.x, above, w.z );
+    recess = max( gBay( local, r, vec2( 130.4, -250.2 ), 4.95, 33.3 ),
+             max( gBay( local, r, vec2( 125.6, -249. ), 3.4, 27.2 ),
+                  gBay( local, r, vec2( 104., -259. ), 23.65, 28.4 ) ) );
+    // Start the east-facing rays at the depth of the west front or
+    // south tower. A fixed short first step can clear a narrow spire
+    // entirely, leaving no depth sample from which to refine the hit.
+    if ( r.x > 0.32 ) t = ( ( r.z < -0.32 * r.x ? 191. : 226. ) - w.x ) / r.x;
+  }
+  vec3 shade = ( 0.08 * gHorizon + 0.035 * gZenith ) * gSkyPower;
+  if ( recess >= 1. ) return shade;
   for ( int i = 0; i < 4; ++i ) {
     vec4 hit = gSector( o + t * r );
-    if ( hit.a <= 0.0 ) break;
+    if ( hit.a <= 0.0 || ( haas && hit.a < 20. ) ) break;
     float next = sqrt( max( 0., hit.a * hit.a - lateral ) ) - along;
     if ( next < 1. || hit.a * hit.a <= lateral ) break;
-    if ( abs( next - t ) < 0.12 || i == 3 ) return hit.rgb;
+    float error = abs( next - t );
+    if ( error < 0.12 || i == 3 ) {
+      float miss = smoothstep( 0.75, 4., error );
+      return mix( hit.rgb, shade, max( recess, miss ) );
+    }
     t = next;
   }
-  return gGlassSky( r );
+  return mix( gGlassSky( r ), shade, recess );
 }
 #endif
 #ifdef G_PANES
@@ -957,17 +989,22 @@ chunk.lights_fragment_maps += /* glsl */ `
     // shallow paraboloid, with a cylindrical bend on the two round bays.
     vec2 seed = floor( vUv * 0.5 + 0.25 );
     vec2 uv = vUv - 2. * seed - 0.5;
-    vec2 lean = 0.008 * ( vec2( gHash( seed ), gHash( seed + 3. ) ) - 0.5 ) + 0.007 * uv;
-    lean.x += uv.x * seed.x * 0.025;
+    vec2 lean = 0.003 * ( vec2( gHash( seed ), gHash( seed + 3. ) ) - 0.5 ) + 0.002 * uv;
+    // The geometry already turns from facet to facet. Only a fraction
+    // of that turn is continuous within the individual sheets.
+    lean.x += uv.x * min( 0.012, seed.x * 0.001 );
     n = normalize( n + vec3( n.z * lean.x, lean.y, -n.x * lean.x ) );
-    silver = mix( 0.20, 0.67, smoothstep( 2., 9., gAbove ) );
+    silver = mix( 0.20, 0.51, smoothstep( 2., 9., gAbove ) );
+    // The floor edge, ceiling and blind behind each pane share the
+    // perspective of the room lights, including during daylight.
+    float rows = 1. + mod( floor( seed.y / 3. ), 3. );
+    float level = ( mod( seed.y, 3. ) + uv.y + 0.5 ) / rows;
+    vec3 toEye = geometryViewDir * mat3( viewMatrix );
+    float run = ( 1. - level ) * 3.95 * max( 0.01, dot( toEye, n ) ) / max( 0.04, -toEye.y );
+    float ceiling = 1. - smoothstep( 1.8, 2.0, run );
+    float blind = smoothstep( 0.66, 0.68, level + 0.35 * ( gHash( seed + 7. ) - 0.5 ) );
+    material.diffuseColor *= 0.22 + 0.28 * ceiling + 0.25 * blind;
     if ( totalEmissiveRadiance.r > 0.001 ) {
-      // Where the line of sight through the glass meets the illuminated
-      // ceiling. The recessed light strip moves behind the outer mullions.
-      float rows = 1. + mod( floor( seed.y / 3. ), 3. );
-      float level = ( mod( seed.y, 3. ) + uv.y + 0.5 ) / rows;
-      vec3 toEye = geometryViewDir * mat3( viewMatrix );
-      float run = ( 1. - level ) * 3.95 * max( 0.01, dot( toEye, n ) ) / max( 0.04, -toEye.y );
       float strip = 1. - smoothstep( 0.05, 0.16, abs( run - 1.6 ) );
       float glow = 0.10 + 0.14 * smoothstep( 0., 0.85, level ) + 0.32 * exp( -abs( run - 1.6 ) ) + 0.58 * strip;
       float frame = smoothstep( 0.0, 0.09, min( level, 1. - level ) );
@@ -978,7 +1015,10 @@ chunk.lights_fragment_maps += /* glsl */ `
     vec3 ray = reflect( -eye, n );
     float f = silver + ( 1. - silver ) * pow( 1. - clamp( dot( eye, n ), 0., 1. ), 5. );
 #ifdef G_MIRROR
-    vec3 image = gMirrorAt.w > 0. && distance( gW, gMirrorAt.xyz ) < 42. ? gCurtain( gW, ray ) : gAcross( gW, ray, n, 16. );
+    vec3 image = gMirrorAt.w > 0. && distance( gW, gMirrorAt.xyz ) < 42. ? gCurtain( gW, ray, gAbove ) : gAcross( gW, ray, n, 16. );
+    float grey = dot( image, vec3( 0.213, 0.715, 0.072 ) );
+    image = mix( image, vec3( grey ), 0.48 ) * vec3( 0.99, 1.04, 0.89 );
+    image *= 0.81 + 0.19 * smoothstep( 0., 0.045, min( level, 1. - level ) );
 #else
     vec3 image = gAcross( gW, ray, n, 12. );
 #endif
