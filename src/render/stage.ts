@@ -1297,7 +1297,7 @@ export class Stage {
       // the rooms behind shop windows for every second dot, where they show
       if (panes.length) {
         const roomState = `${this.look}|${this.shape}|${me.arrived}|${within}|${windows.toFixed(2)}|${shopFolk.uShopFolkHere.value}|${panes.length}`;
-        this.rooms.make(target, close, roomState, (to) => draw(all, panes, close, to));
+        this.rooms.make(target, close, roomState, panes, (to) => draw(all, panes, close, to));
         draw(all, panes, close);
         this.rooms.done();
       }
