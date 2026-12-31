@@ -1,0 +1,7 @@
+# Trześniewski, Dorotheergasse 1
+
+* [Vienna Tourist Board, photos © Trześniewski](https://www.wien.info/en/dine-drink/viennese-cuisine/trzesniewski-362100), no open licence. Long transverse glazed buffet, wood panels, chrome pendant shades, stacked plates, white menus, green bottles, square pier, silver taps, wall clock with letters. The portrait is replaced by typography.
+* [Branch page](https://www.trzesniewski.at/filialen/dorotheergasse), Trześniewski, no open licence. The shop's own frontage drawing shows the counter spanning the view through the open doors. [History](https://www.trzesniewski.at/geschichte) describes the combed spreads.
+* [Julia X Eats](https://juliaxeats.com/buffet-trzesniewski-dorotheergasse-vienna-a-cheap-eats-bite-sized-classic/), © Julia X Eats, no open licence. Rye slices, fork marks, the little cards and illustrated assortment guide. [The Discoveries Of](https://www.thediscoveriesof.com/trzesniewski-vienna-review/), © The Discoveries Of, no open licence. Beer mugs, white plates, dark green table tops.
+
+City unit w135593627 edge 0, 6.373294 m less two 60 mm reveals, y 0.02–3.30. No separate street model for this frontage. Distance from the customer tables to the counter, the return shelving and scale and suspension of the guides are inferred. The assortment is representative. All lettering and the sandwich chart were drawn from scratch with Jost, Tinos and EB Garamond. No photograph is used in the model.
