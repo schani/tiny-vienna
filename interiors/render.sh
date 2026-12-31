@@ -23,4 +23,4 @@ run 350 node_modules/.bin/esbuild "$tool/engine/export.ts" --bundle --platform=n
 run 800 node "$dir/export.mjs" "$dir"
 echo "Pictures in $dir"
 cd "$dir"
-flock -w 7000 "$HOME/.cache/tw-render.lock" "$root/room.sh" "${RENDER_MB:-1500}" nice ./trace "${2:-quick}"
+flock -w 7000 "$HOME/.cache/tw-render.lock" "$root/room.sh" "${RENDER_MB:-1500}" nice ./trace "${2:-bake}"

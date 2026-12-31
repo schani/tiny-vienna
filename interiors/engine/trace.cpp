@@ -170,7 +170,7 @@ float visible(V p, V q, float radius) {
   return tr;
 }
 thread_local float depth;
-thread_local V guide;
+thread_local V guide, pigment;
 Light trace(V o, V d, int bounce = 0, int step = 0) {
   RTCRayHit h{};
   if (!hit(o, d, 100, h))
@@ -196,6 +196,7 @@ Light trace(V o, V d, int bounce = 0, int step = 0) {
   if (!bounce && (!step || m.clear < .75)) {
     depth = -p.z;
     guide = n;
+    pigment = base;
   }
   float f0 = powf((m.ior - 1) / (m.ior + 1), 2), f = f0 + (1 - f0) * powf(1 - sat(-dot(n, d)), 5);
   V refl = unit(d - n * (2 * dot(n, d)) + randomDir() * (m.rough * m.rough));
@@ -208,7 +209,7 @@ Light trace(V o, V d, int bounce = 0, int step = 0) {
   V q{x0 + rnd() * (x1 - x0), ay0 + rnd() * (ay1 - ay0), .001}, l = q - p;
   float r2 = dot(l, l);
   l = unit(l);
-  float sky = 3.1 * sat(dot(n, l)) * sat(l.z) * (x1 - x0) * (ay1 - ay0) / (pi * r2 + .12);
+  float sky = 1.65 * sat(dot(n, l)) * sat(l.z) * (x1 - x0) * (ay1 - ay0) / (pi * r2 + .12);
   Light result{V{.81, .91, 1} * (.042 + min(4.f, sky) * visible(p, q, 0)), V{.034, .029, .023}};
   if (lights.size()) {
     int ns = min(4, int(lights.size()));
@@ -223,7 +224,7 @@ Light trace(V o, V d, int bounce = 0, int step = 0) {
       float power = lamp.lm / (4 * pi);
       if (lamp.kind == 1)
         power *= 2 * sat((-dot(dir, unit(lamp.to)) - lamp.cone) * 12) / max(.02f, 1 - lamp.cone);
-      float e = sat(dot(n, dir)) * power * lights.size() / ns / (500 * (rr + .04));
+      float e = sat(dot(n, dir)) * power * lights.size() / ns / (730 * (rr + .04));
       if (e > 0)
         result.lamp = result.lamp + lamp.color * (min(8.f, e) * visible(p, t, lamp.r * 1.5 + .01));
     }
@@ -242,7 +243,7 @@ Light trace(V o, V d, int bounce = 0, int step = 0) {
 struct Pixel {
   Light L;
   float z;
-  V normal;
+  V normal, color;
 };
 unsigned char channel(float x) {
   return 255 * powf(sat(x * (1.7f * x + .15f) / (x * (1.65f * x + .59f) + .17f)), .47f);
@@ -253,6 +254,13 @@ void render(int index, int width, int height, int spp) {
   float cx = (x0 + x1) * .5, cy = (ay0 + ay1) * .5;
   float dist = index == 0 ? .55 : index == 1 ? 2 : index == 2 ? 5 : 2.4;
   V eye{cx + (index == 3 ? -.63f * (x1 - x0) : 0), 1.68f, dist};
+  bool capture = index >= 4;
+  if (capture) {
+    // The five rows cluster around the height of a walking eye. +Y is up.
+    const float kx[] = {-1.5, -.5, 0, .5, 1.5}, ky[] = {-1.65, -.39, 0, .39, 1.65};
+    int k = index - 4;
+    eye = {cx - kx[k % 5] * (x1 - x0), 1.68f - ky[k / 5] * (ay1 - ay0), D};
+  }
 #pragma omp parallel for num_threads(6) schedule(dynamic, 2)
   for (int y = 0; y < height; y++)
     for (int x = 0; x < width; x++) {
@@ -264,15 +272,18 @@ void render(int index, int width, int height, int spp) {
         V q{cx + (u - .5f) * (x1 - x0), cy + (v - .5f) * (ay1 - ay0), 0};
         depth = D;
         guide = {};
+        pigment = {};
         Light s = trace(q, unit(q - eye));
         if (!k) {
           px.z = depth;
           px.normal = guide;
+          px.color = pigment;
         }
-        px.L = px.L + s * (one * (1.f / spp));
+        auto cap = [](V v) { return V{min(v.x, 6.f), min(v.y, 6.f), min(v.z, 6.f)}; };
+        px.L = px.L + Light{cap(s.sky), cap(s.lamp)} * (one * (1.f / spp));
       }
     }
-  vector<unsigned char> rgb(width * height * 3);
+  vector<unsigned char> rgb(width * height * 3), lamps(rgb.size()), z(width * height);
 #pragma omp parallel for num_threads(6)
   for (int y = 0; y < height; y++)
     for (int x = 0; x < width; x++) {
@@ -286,13 +297,18 @@ void render(int index, int width, int height, int spp) {
           if (xx < 0 || xx >= width || yy < 0 || yy >= height)
             continue;
           auto &q = pixels[yy * width + xx];
-          V delta = p.L.sky + p.L.lamp - q.L.sky - q.L.lamp;
+          V delta = p.color - q.color;
           float w = expf(-.28 * (u * u + v * v) - fabs(q.z - p.z) * 38 - 10 * (1 - dot(p.normal, q.normal)) -
-                         dot(delta, delta) * 6);
+                         dot(delta, delta) * 65);
           sum += w;
           light = light + q.L * (one * w);
         }
-      V c = (light.sky + light.lamp) * (1 / sum);
+      V c = (light.sky + light.lamp) * (.86 / sum);
+      V b = (light.sky * .024 + light.lamp) * (1.43 / sum);
+      lamps[i * 3] = channel(b.x);
+      lamps[i * 3 + 1] = channel(b.y);
+      lamps[i * 3 + 2] = channel(b.z);
+      z[i] = clamp(int(255 * sqrtf(sat(p.z / D)) + .5), 1, 255);
       rgb[i * 3] = channel(c.x);
       rgb[i * 3 + 1] = channel(c.y);
       rgb[i * 3 + 2] = channel(c.z);
@@ -304,10 +320,22 @@ void render(int index, int width, int height, int spp) {
   im.format = PNG_FORMAT_RGB;
   string name = to_string(index) + ".png";
   png_image_write_to_file(&im, name.c_str(), 0, rgb.data(), 0, nullptr);
+  if (capture) {
+    png_image_write_to_file(&im, ("lamp" + name).c_str(), 0, lamps.data(), 0, nullptr);
+    im.format = PNG_FORMAT_GRAY;
+    png_image_write_to_file(&im, ("z" + name).c_str(), 0, z.data(), 0, nullptr);
+  }
   fprintf(stderr, "%s %.2fs\n", name.c_str(), omp_get_wtime() - start);
 }
-int main() {
+int main(int argc, char **argv) {
   setup();
-  for (int i = 0; i < 4; i++)
-    render(i, 800, clamp(int(800 * (ay1 - ay0) / (x1 - x0)), 250, 740), 8);
+  if (argc > 1 && string(argv[1]) == "bake") {
+    int spp = getenv("SPP") ? atoi(getenv("SPP")) : 32;
+    for (int i = 4; i < 29; i++)
+      render(i, 480, 384, spp);
+    for (int i = 0; i < 4; i++)
+      render(i, 480, 384, spp);
+  } else
+    for (int i = 0; i < 4; i++)
+      render(i, 800, clamp(int(800 * (ay1 - ay0) / (x1 - x0)), 250, 740), 12);
 }
