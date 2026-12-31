@@ -85,7 +85,7 @@ export const SCANS = {
   kneeler: ['kneeler', 'Epitaph with a man kneeling before the cross, Stephansdom', 'up=y front=0', 'after "Stephansdom Wien 2009 66", Gryffindor, CC BY-SA 3.0, commons.wikimedia.org'],
   baroque: ['baroque', 'Epitaph with the Resurrection, Stephansdom', 'up=y front=0', 'after "Stephansdom Wien 2009 17", Gryffindor, CC BY-SA 3.0, commons.wikimedia.org'],
   rest: ['z21353317', 'Christus in der Rast', 'up=y front=0', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21353317'],
-  // the marble rulers of the National Library: carved out of one photograph each (scripts/statues/README.md)
+  // the marble rulers of the National Library: carved out of one photograph each (scripts/prunksaal/statues/README.md)
   charles: ['charles', 'Emperor Charles VI, State Hall of the National Library', 'up=y front=0', 'after "Statue Charles VI Prunksaal P P Strudel", Jebulon, CC0, commons.wikimedia.org'],
   'niche-bust': ['niche-bust', 'Bust in an oval niche, State Hall of the National Library', 'up=y front=0', 'after "Prunksaal Hofbibliothek Wien stitched 8", Politikaner, CC BY-SA 3.0, commons.wikimedia.org'],
   'ruler-laurel': ['ruler-laurel', 'King Ferdinand IV, State Hall of the National Library', 'up=y front=0', 'after "Statues in the State Hall of the Austrian National Library 04", Abxbay, CC BY-SA 4.0, commons.wikimedia.org'],

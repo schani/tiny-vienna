@@ -53,6 +53,7 @@ All from Wikimedia Commons. The paintings are by Daniel Gran (1694–1757). Both
 - [Statues in the State Hall of the Austrian National Library 07.jpg](https://commons.wikimedia.org/wiki/File%3AStatues_in_the_State_Hall_of_the_Austrian_National_Library_07.jpg), Abxbay, CC BY-SA 4.0
 - [Wien-Innenstadt, Hofbibliothek, Statue-1.JPG](https://commons.wikimedia.org/wiki/File%3AWien-Innenstadt%2C_Hofbibliothek%2C_Statue-1.JPG), Dguendel, CC BY 4.0
 - [Wien-Innenstadt, Hofbibliothek, Statue-2.JPG](https://commons.wikimedia.org/wiki/File%3AWien-Innenstadt%2C_Hofbibliothek%2C_Statue-2.JPG), Dguendel, CC BY 4.0
+- [Prunksaal Hofbibliothek Wien stitched 8.jpg](https://commons.wikimedia.org/wiki/File%3APrunksaal_Hofbibliothek_Wien_stitched_8.jpg), Politikaner, CC BY-SA 3.0 (the bust of the oval niches, `niche-bust`)
 
 Shapes by TripoSG (MIT) and Depth Anything 3 mono large (Apache-2.0) from these photographs; how it goes is in `scripts/prunksaal/statues/README.md`.
 
