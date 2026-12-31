@@ -16,6 +16,7 @@ import { leafCap, pier, type Dress } from './textilKit';
  * manner of the rest.
  */
 type V2 = [number, number];
+type V3 = [number, number, number];
 const M = { wall: '#d2d0cb', trim: '#d6d4cf', low: '#b1aca2', rough: '#a5a097', shade: '#8e8a82', foot: '#98948c', sash: 'sash#5b3a30', sash1: 'sash#4a342c', oak: 'wood#4a3226', grey: '#8f9396', green: '#1f5a3e', dark: 'wood#26221f', red: '#9c2530' } as const;
 const L = 23.74, X = Array.from({ length: 9 }, (_, i) => +(1.62 + i * 2.535).toFixed(3)), MID = X[4], TOP = 22.9;
 const d3: Dress = { h: 0.54, lo: 10.95, hi: 13.1, f: [0.13, 0.05], pier: { w: 0.2, d: 0.1, cap: 'leaves', foot: 0.2 }, fz: 0.3, top: 13.86, out: 0.45, eave: 1.14, ap: { y: 10.16, as: 'bal' } };
@@ -27,7 +28,18 @@ const strip = (q: Part, x: number, y0: number, y1: number): void => stamp(q, `lg
 /** stack of rough blocks between two windows */
 const stack = (q: Part, a: number, b: number, y0: number, y1: number, n: number): void => { const h = (y1 - y0) / n; for (let i = 0; i < n; i++) { const [u, v] = [y0 + i * h + 0.03, y0 + (i + 1) * h - 0.03]; bevel(q, M.rough, [[a, u], [b, u], [b, v], [a, v]], 0.16, 0.05, 0.06); pocked(q, M.rough, a + 0.09, b - 0.09, u + 0.08, v - 0.08, 0.155, { step: 0.24, d: 0.04 }); } };
 /** row of small roses, each in a ring */
-const roses = (q: Part, m: string, a: number, b: number, y: number, r: number): void => q.detail(0.07, () => { const n = Math.max(1, Math.round((b - a) / (r * 2.6))); for (let i = 0; i < n; i++) { const x = a + ((i + 0.5) * (b - a)) / n; q.arc(m, x, y, r * 0.72, r, 0, 0.035, 0, Math.PI * 2, 8); q.ball(m, [x, y, 0.01], [r * 0.4, r * 0.4, 0.04], 5); } });
+const roses = (q: Part, m: string, a: number, b: number, y: number, r: number): void => q.detail(0.07, () => {
+  const n = Math.max(1, Math.round((b - a) / (r * 2.6))), c = Array.from({ length: 8 }, (_, i): V2 => [Math.cos((i + 0.5) * Math.PI / 4), Math.sin((i + 0.5) * Math.PI / 4)]);
+  for (let i = 0; i < n; i++) {
+    const x = a + ((i + 0.5) * (b - a)) / n;
+    c.forEach((u, k) => {
+      const v = c[(k + 1) % 8], at = (w: V2, s: number, z: number): V3 => [x + w[0] * r * s, y + w[1] * r * s, z];
+      q.quad(m, at(u, 0.7, 0.035), at(u, 1, 0.03), at(v, 1, 0.03), at(v, 0.7, 0.035)); q.quad(m, at(u, 1, 0.03), at(u, 1, 0), at(v, 1, 0), at(v, 1, 0.03));
+      // a flower in the ring
+      q.tri(m, at(u, 0.42, 0.005), at(v, 0.42, 0.005), [x, y, 0.045]);
+    });
+  }
+});
 
 const lower = (q: Part): void => {
   const m = M.low;
