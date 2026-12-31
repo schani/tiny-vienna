@@ -259,7 +259,16 @@ vec3 gCurtain( vec3 w, vec3 r, float above ) {
     // Start the east-facing rays at the depth of the west front or
     // south tower. A fixed short first step can clear a narrow spire
     // entirely, leaving no depth sample from which to refine the hit.
-    if ( r.x > 0.32 ) t = ( ( r.z < -0.32 * r.x ? 191. : 226. ) - w.x ) / r.x;
+    if ( r.x > 0.32 ) {
+      // The two west spires are eleven metres apart in depth. Split
+      // around their midpoint as seen from the pane, not the probe.
+      float east = 226.;
+      if ( r.z < -0.32 * r.x ) {
+        vec2 middle = vec2( 196.5, -290.6 ) - w.xz;
+        east = middle.x * r.z < middle.y * r.x ? 202. : 191.;
+      }
+      t = ( east - w.x ) / r.x;
+    }
   }
   vec3 shade = ( 0.08 * gHorizon + 0.035 * gZenith ) * gSkyPower;
   if ( recess >= 1. ) return shade;
