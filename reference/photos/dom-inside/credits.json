@@ -82,5 +82,41 @@
   "artist": "Uoaei1",
   "license": "CC BY-SA 3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Wiener-Neust%C3%A4dter_Altar_Sonntagsseite.JPG"
+ },
+ "mohr.png": {
+  "title": "Autograph Mohr Stille Nacht.png (500 px)",
+  "artist": "Joseph Mohr, music by Franz Xaver Gruber, c. 1820–25. Digitised by Stille Nacht Gesellschaft",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Autograph_Mohr_Stille_Nacht.png"
+ },
+ "john": {
+  "title": "John 1:1–14, Clementine Vulgate",
+  "artist": "Clementine Vulgate, Latin text",
+  "license": "Public domain",
+  "page": "https://ebible.org/latVUC/JHN01.htm"
+ },
+ "luke": {
+  "title": "Luke 2:1–14, Clementine Vulgate",
+  "artist": "Clementine Vulgate, Latin text",
+  "license": "Public domain",
+  "page": "https://ebible.org/latVUC/LUK02.htm"
+ },
+ "hoch3.jpg": {
+  "title": "Stephansdom Hochaltar .jpg",
+  "artist": "Ricardalovesmonuments",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Stephansdom_Hochaltar_.jpg"
+ },
+ "bwag.jpg": {
+  "title": "Wien - Stephansdom, Hochalter.JPG",
+  "artist": "C.Stadler/Bwag",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_-_Stephansdom%2C_Hochalter.JPG"
+ },
+ "dom.jpg": {
+  "title": "Wien Dom St. Stephan Innen Hochaltar.JPG (1920 px)",
+  "artist": "Zairon",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Dom_St._Stephan_Innen_Hochaltar.JPG"
  }
 }
