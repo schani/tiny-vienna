@@ -45,7 +45,7 @@ function emperor(k: HallKit) {
     const top = y1 + 0.265;
     run(...Array.from({ length: 7 }, (_, i): Row => { const u = i / 6, v = (1 - u) ** 2; return [top + 0.07 * u, 0.37 + 0.04 * v, 0.27 + 0.03 * v]; })); run([top + 0.07, 0.37, 0.27], [top + 0.15, 0.37, 0.27]); lid(k, TAN, [top + 0.15, 0.37, 0.27]);
     // he was photographed with these steps under him, a tenth of his picture's height: they are cut off him
-    k.stand('charles', 0, top + 0.148 - 0.106 * 2.3, 0, 2.3, 0, IVORY, 0.1 * 2.3);
+    k.stand('charles', 0, top + 0.148 - 0.106 * 2.3, 0, 2.3, -0.9, IVORY, 0.1 * 2.3);
     for (let s = 0; s < 4; s++) k.at(0, 0, 0, (s * Math.PI) / 2, () => {
       const lean = (u: number, v: number, o: number): V3 => { const [h] = at(bell, v), d = (at(bell, v + 0.01)[0] - at(bell, v - 0.01)[0]) / 0.02, l = Math.hypot(1, d); return [u, v + (-d * o) / l, h + o / l]; };
       const edge = (v: number) => at(bell, v)[1] - 0.065, [a, b] = [y0 + 0.07, y1 - 0.075];
