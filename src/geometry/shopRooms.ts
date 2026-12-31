@@ -1209,6 +1209,9 @@ vec3 sSee( vec3 from, vec3 way, float px, float off, float power ) {
     } else if ( stage == 2 ) {
       dark = max( 0.0, 0.2 - sNear ) * 4.4;
       if ( dot( n, to ) <= 0.0 ) break;
+      // Boards are thinner than a shadow step. Estimate the light reaching into the bay
+      // from its open front instead of alternately hitting and missing successive shelves.
+      if ( id == 21. ) { hidden = smoothstep( -.08, .33, at.z ) / ( 1. + 2. * dark ); break; }
       // what is a few dots wide throws no shadow that shows
       if ( wide_ > 0.02 ) { hidden = 1.0 / ( 1.0 + 4.0 * dark ); break; }
       stage = 4;
