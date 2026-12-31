@@ -28,6 +28,25 @@ const tops: Record<string, number> = { vomfass: 3.6, diglas: 3.3, bucherer: 4.3,
 const top = tops[r.slug];
 const closeEye = a.y0 + ((1.7 - a.y0) * (a.y1 - a.y0)) / ((top ?? a.y1) - a.y0);
 writeFileSync(dir + '/room.json', JSON.stringify({ size, aperture: a, slug, shop, side, top, closeEye, bay }));
+// These printed tags are wider than their lettering is tall. Preserve the
+// plane transforms so the shader can draw their ink at screen resolution.
+if (slug === 'aida') {
+  const cards = [];
+  for (const { surface, geometry, places } of things) {
+    if (!surface.map?.includes('/tag')) continue;
+    geometry.computeBoundingBox();
+    const { min, max } = geometry.boundingBox!;
+    for (const { elements: m } of places ?? []) {
+      cards.push({
+        name: surface.map, w: max.x - min.x, h: max.y - min.y,
+        center: [m[12] - a.x0, m[13], -m[14]],
+        right: [m[0], m[1], -m[2]], up: [m[4], m[5], -m[6]],
+      });
+    }
+  }
+  if (cards.length > 24) throw Error('Price tag table overflow');
+  writeFileSync(dir + '/cards.json', JSON.stringify(cards));
+}
 const fd = openSync(dir + '/scene', 'w');
 function emit(...n: number[]) {
   if (!n.every(Number.isFinite)) throw Error('Invalid number in scene ' + n);

@@ -20,7 +20,7 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
   const levels = astc ? 5 : 2;
   const target = gl.TEXTURE_2D_ARRAY;
   const near = list.some((p) => p.close) && !location.search.includes('noClose');
-  const layers = slots + Number(near);
+  const layers = slots + (near ? 4 : 0);
   function alloc(tex: THREE.DataArrayTexture, colour: boolean) {
     const t = gl.createTexture()!;
     gl.bindTexture(target, t);
@@ -41,7 +41,7 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
   }
   let worker: Promise<Worker> | undefined;
   let light: WebGLTexture, depth: WebGLTexture;
-  const residents = Array<number>(layers).fill(-1);
+  const residents = Array<number>(slots + Number(near)).fill(-1);
   const active = new Map<number, number>(); // slot -> reserved shop
   const retry = new Map<number, number>();
   const base = new URL('data/surfaces/', document.baseURI).href;
@@ -115,7 +115,7 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
         }
         if (bytes) {
           await next();
-          if (close) u.iNear.value.set(0, 0, 0, 0);
+          if (close) { u.iNear.value.set(0, 0, 0, 0); u.iDetail.value = 0; }
           else u.iRoom.value[slot].set(0, 0, 0, 0);
           residents[slot] = -1;
           gl.bindTexture(target, depth);
@@ -154,19 +154,96 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
       dirty = true;
     }
   }
+  // A single four-layer bank belongs to the nearest opening. Publish its
+  // number only once every tile is present, never mid-replacement.
+  let wanted = -1;
+  async function detail(id: number, k: number, looking = false) {
+    const start = slots, replace = residents[start] !== id;
+    const dir = new URL('../interiors/' + list[id].slug + '/detail/', base).href;
+    active.set(start, id);
+    const read = (url: string, n: number) => need(dir + url, async r => {
+      const bytes = new Uint8Array(await new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+      if (bytes.length !== n) throw Error('Incomplete detail data');
+      return bytes;
+    }, { priority: 'high' });
+    try {
+      const tile = async (n: number) => {
+        const [pixels] = await need(dir + (k ? 'lamp' : 'day') + n + '.ktx2', r => r.arrayBuffer(),
+          { priority: replace ? 'high' : 'low' }).then(decode);
+        if (pixels?.length !== width * height * 16 / (astc ? 36 : 16)) throw Error('Incomplete detail image');
+        return pixels;
+      };
+      async function lightTiles() {
+        if (looking) return Promise.all([0, 1, 2, 3].map(tile));
+        const pair = await Promise.all([0, 1].map(tile));
+        if (wanted !== id) return pair;
+        return pair.concat(await Promise.all([2, 3].map(tile)));
+      }
+      const ranges = () => replace && wanted === id ? read('range.gz', width * height * 4) : undefined;
+      const tags = () => replace && wanted === id && list[id].cards ? read('cards.gz', width * 96 + 1152) : undefined;
+      // At the pane, enqueue the complete current view in one turn. Waiting
+      // for a decode between requests puts each behind more street traffic.
+      const [tiles, bytes, cards] = looking
+        ? await Promise.all([lightTiles(), ranges(), tags()])
+        : [await lightTiles(), await ranges(), await tags()];
+      if (wanted !== id || tiles.length !== 4) return;
+      const upload = uploads.then(async () => {
+        if (bytes) {
+          u.iNear.value.set(0, 0, 0, 0);
+          residents[start] = -1;
+          u.iPrint.value = 0;
+          if (cards) u.iCards.value.set(new Float32Array(cards.buffer, 0, 288));
+        }
+        for (let i = 0; i < 4; i++) {
+          const slot = start + i;
+          if (bytes) {
+            await next();
+            gl.bindTexture(target, depth);
+            gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+            gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+            gl.texSubImage3D(target, 0, 0, 0, slot, width, height, 1, gl.RED, gl.UNSIGNED_BYTE,
+              bytes.subarray(i * width * height, (i + 1) * width * height));
+            if (!i && cards) gl.texSubImage3D(target, 0, 0, height, slot, width, 96, 1, gl.RED, gl.UNSIGNED_BYTE, cards.subarray(1152));
+            renderer.state.unbindTexture();
+          }
+          await next();
+          gl.bindTexture(target, light);
+          gl.compressedTexSubImage3D(target, 0, 0, 0, slot * 2 + k, width, height, 1, format!, tiles[i]);
+          renderer.state.unbindTexture();
+        }
+        u.iMode.value.fill(replace ? k : 2, start, start + 4);
+        if (replace) {
+          residents[start] = id;
+          u.iNear.value.set(id + 1, start, 0, list[id].slug === 'heindl' ? 1 : 0);
+          u.iDetail.value = id + 1;
+          u.iPrint.value = Number(!!cards);
+        }
+        refreshInterior();
+      });
+      uploads = upload.catch(() => {});
+      await upload;
+    } catch (e) {
+      retry.set(-id - 1, performance.now() + 30000);
+      console.warn('Interior detail unavailable', list[id].slug, e);
+    } finally {
+      active.delete(start);
+      dirty = true;
+    }
+  }
   let previousX = 0, previousZ = 0, last = 0, dirty = true;
-  return (x: number, z: number, dt: number, windows: number) => {
+  return (x: number, z: number, dt: number, windows: number, azimuth: number) => {
     for (const v of u.iRoom.value)
       if (v.x && v.y < 1) {
         v.y = Math.min(1, v.y + dt * 2.5);
         refreshInterior();
       }
-    if (u.iNear.value.x && u.iNear.value.z < 1) {
-      u.iNear.value.z = Math.min(1, u.iNear.value.z + dt * 3);
+    const fade = u.iNear.value.x === wanted + 1 ? 1 : 0;
+    if (u.iNear.value.x && u.iNear.value.z !== fade) {
+      u.iNear.value.z = THREE.MathUtils.clamp(u.iNear.value.z + dt * (fade ? 3.4 : -5), 0, 1);
       refreshInterior();
     }
     const now = performance.now();
-    if (active.size >= 2 || (!dirty && dt && now - last < 300)) return;
+    if (!dirty && dt && now - last < 150) return;
     dirty = false;
     const elapsed = last ? Math.max(0.001, (now - last) / 1000) : Infinity;
     const dx = x - previousX, dz = z - previousZ;
@@ -184,11 +261,11 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
       .sort((a, b) => distance[a] - distance[b])
       .slice(0, slots);
     const first = nearest[0];
-    // A runner covers six metres in less than the fade time. Give the nearest
-    // display roughly a second of advance notice when moving towards it.
+    // Prefetch along the approach, never for a second nearby shop.
     const front = list[first];
-    const approach = front ? Math.max(0, -(dx * front.nx + dz * front.nz) / elapsed) : 0;
-    const preload = Math.min(22, Math.max(6, 1.1 * approach));
+    const approach = front ? -(dx * front.nx + dz * front.nz) / elapsed : 0;
+    const close = near && front?.close && distance[first] < (approach > .15 ? 3.4 : 3);
+    wanted = close ? first : -1;
     const lamp = Number(windows >= 0.725);
     const blending = windows > 0.027 && windows < 1.423;
     function request(id: number, close: boolean, priority: RequestPriority, complete = false) {
@@ -200,13 +277,20 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
         if (slot < 0) slot = residents.findIndex((r, i) => i < slots && !active.has(i) && !nearest.includes(r));
       }
       if (slot < 0 || active.has(slot)) return;
+      if (close && residents[slot] !== id && u.iNear.value.z > 0) return;
       const mode = u.iMode.value[slot];
+      if (close && list[id].fine) {
+        if (residents[slot] !== id) {
+          const facing = front.nx * Math.sin(azimuth) + front.nz * Math.cos(azimuth);
+          void detail(id, lamp, distance[id] < 1.5 && facing > .5);
+        } else if (mode !== 2 && (complete || mode !== lamp || blending)) void detail(id, 1 - mode);
+        return;
+      }
       if (residents[slot] !== id) void load(id, slot, lamp, priority);
       else if (mode !== 2 && (complete || mode !== lamp || blending)) void load(id, slot, 1 - mode, priority);
     }
     if (first === undefined) return;
     request(first, false, 'high');
-    const close = near && front.close && distance[first] < preload;
     const primary = residents.indexOf(first);
     if (close && primary >= 0 && primary < slots && (!blending || u.iMode.value[primary] === 2))
       request(first, true, 'high');

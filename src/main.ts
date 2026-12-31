@@ -1159,7 +1159,7 @@ async function init() {
   let updateInteriors: ReturnType<typeof interiors> | undefined;
   function requestInteriors(x: number, z: number, dt: number) {
     if (walk.on && document.body.dataset.ready === "1" && living.grid())
-      (updateInteriors ??= interiors(renderer, pavement))(x, z, dt, atmosphere.look.windows);
+      (updateInteriors ??= interiors(renderer, pavement))(x, z, dt, atmosphere.look.windows, walk.azimuth);
   }
   const stroll = (dt: number, gap: number) => {
     lately.push(gap);

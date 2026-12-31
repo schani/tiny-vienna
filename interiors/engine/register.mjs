@@ -5,9 +5,9 @@ const shops = read('public/data/shops.json').pois;
 const buildings = read('public/data/innere-stadt.json').buildings;
 const table = [];
 for (const dir of readdirSync(base).sort()) {
-  const file = base + dir + '/room.json';
+  const file = 'interiors/registry/' + dir + '.json';
   if (!existsSync(file)) continue;
-  const { shop, slug, size, aperture: a, top, bay } = read(file);
+  const { shop, slug, size, aperture: a, top, bay, closeEye } = read(file);
   if (slug === "diglas" && !bay) continue;
   const p = shops.find((p) => p.b === shop.building && p.name === shop.name);
   if (!p || dir !== slug) throw Error('Cannot match ' + file);
@@ -36,11 +36,13 @@ for (const dir of readdirSync(base).sort()) {
   const projection = [w * scale, h * scale];
   const ratio = projection[0] / w / (projection[1] / h);
   if (!(ratio >= 0.9 && ratio <= 1.1)) throw Error('Distorted projection at ' + slug);
-  const close = existsSync(base + dir + '/close/range.gz');
+  const fine = existsSync(base + dir + '/detail/range.gz');
+  const cards = fine && existsSync(base + dir + '/detail/cards.gz');
+  const close = fine || existsSync(base + dir + '/close/range.gz');
   if (close) {
     const eye = a.y0 + ((1.7 - a.y0) * h) / ((top ?? a.y1) - a.y0);
     // Legacy captures all used a fixed eye at 1.70 metres.
-    const row = read(base + dir + '/close/room.json').closeEye ?? 1.7;
+    const row = closeEye ?? 1.7;
     const error = Math.abs(eye - row);
     console.log(slug, 'mapped', eye.toFixed(3), 'captured', row.toFixed(3), 'delta', error.toFixed(3), 'scale x/y', ratio.toFixed(3));
     if (!(error <= 0.1)) throw Error('Close camera row outside the 10 cm tolerance at ' + slug);
@@ -51,6 +53,8 @@ for (const dir of readdirSync(base).sort()) {
     ...shop,
     slug,
     close,
+    fine,
+    cards,
     nx,
     nz,
     x: x0 + (x1 - x0) * at - nx * recess,
