@@ -256,9 +256,9 @@ export class Stage {
   }
 
   /** The fine shapes of a piece have come. `seen`: whether it is in view. */
-  async furnish(piece: string, fine: Welded[], seen: () => boolean): Promise<void> {
-    await this.detail.furnish(piece, fine, (meshes) => this.courier.send(meshes));
-    if (seen()) this.fine++;
+  async furnish(batch: Array<{ piece: string; fine: Welded[]; seen: () => boolean }>): Promise<void> {
+    await this.detail.furnish(batch, (meshes) => this.courier.send(meshes));
+    if (batch.some((b) => b.seen())) this.fine++;
   }
 
   /** Things that stand still have got finer shapes, which cast much the same shadows. */

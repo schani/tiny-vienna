@@ -180,14 +180,16 @@ function lay(tex: THREE.Texture, t: PackedTexture): THREE.Texture {
 
 /** the corners of shapes that many parts of the city have in common */
 const corners = new Map<string, THREE.BufferAttribute>();
-function common(a: PackedAttribute, name?: string): THREE.BufferAttribute {
+function common(a: PackedAttribute, name?: string, canFree = true): THREE.BufferAttribute {
   let { array, size, normalized } = a;
+  let own = canFree;
   if (name === 'normal' && array instanceof Float32Array && size === 3) {
     const small = shortNormals(array);
-    free(array);
+    if (own) free(array);
     array = small;
     size = 4;
     normalized = true;
+    own = true;
   }
   if (array.byteLength > 1 << 16) {
     const made = new THREE.BufferAttribute(array, size, normalized);
@@ -203,7 +205,7 @@ function common(a: PackedAttribute, name?: string): THREE.BufferAttribute {
   const key = `${array.constructor.name} ${size} ${normalized} ${array.length} ${p} ${q}`;
   const known = corners.get(key);
   if (known) {
-    free(array);
+    if (own) free(array);
     return known;
   }
   const made = new THREE.BufferAttribute(array, size, normalized);
@@ -227,10 +229,16 @@ export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Materi
   // only of shapes that stand in many places: no worker takes their arrays away
   const repeated = new Set(p.meshes.flatMap((m) => (m.instances ? [m.geometry, ...(m.twins ? [m.twins.near, m.twins.far, m.twins.mid, ...(m.twins.walk === undefined ? [] : [m.twins.walk])] : [])] : [])));
   for (const m of p.meshes) if (!m.instances) repeated.delete(m.geometry);
+  const uses = new Map<ArrayBufferLike, number>();
+  const countArr = (a: PackedAttribute) => uses.set(a.array.buffer, (uses.get(a.array.buffer) ?? 0) + 1);
+  for (const g of p.geometries) {
+    for (const a of Object.values(g.attributes)) countArr(a);
+    if (g.index) countArr(g.index);
+  }
   const geometries = p.geometries.map((g, i) => {
     const geo = new THREE.BufferGeometry();
-    for (const [n, a] of Object.entries(g.attributes)) geo.setAttribute(n, repeated.has(i) && !a.per ? common(a, n) : attribute(a));
-    if (g.index) geo.setIndex(repeated.has(i) ? common(g.index) : attribute(g.index));
+    for (const [n, a] of Object.entries(g.attributes)) geo.setAttribute(n, repeated.has(i) && !a.per ? common(a, n, uses.get(a.array.buffer) === 1) : attribute(a));
+    if (g.index) geo.setIndex(repeated.has(i) ? common(g.index, undefined, uses.get(g.index.array.buffer) === 1) : attribute(g.index));
     geo.groups = g.groups;
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3().fromArray(g.sphere), g.sphere[3]);
     geo.boundingBox = new THREE.Box3(new THREE.Vector3().fromArray(g.box), new THREE.Vector3().fromArray(g.box, 3));

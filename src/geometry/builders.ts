@@ -172,10 +172,11 @@ export class Builders {
       const orders = waiting.map((j) => j.order()), next = waiting.map((_, i) => i).sort((a, b) => orders[a] - orders[b]);
       let first = -1, free = crew[0];
       for (const i of next) {
-        // a worker that builds does nothing else for seconds: what only has to be unwrapped goes to another
-        const able = waiting[i].ask.do === 'unwrap' && idle.length ? idle : crew;
+        // a worker that builds does nothing else for seconds: what only has to be unwrapped or fetched goes to another
+        const { do: kind } = waiting[i].ask;
+        const able = kind !== 'build' && idle.length ? idle : crew;
         free = able.reduce((a, b) => (load(b) < load(a) ? b : a));
-        if (free.at.size > 1) continue;
+        if (free.at.size > (kind === 'fine' ? 3 : 1)) continue;
         first = i;
         break;
       }

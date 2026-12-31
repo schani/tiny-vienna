@@ -113,10 +113,11 @@ function round(points: Array<[number, number]>): { x: number; z: number; reach: 
 }
 
 /** What the sections ask of the page. */
+export interface FurnishItem { piece: string; fine: Fine; seen: () => boolean }
 export interface Host {
   /** puts a part in its place */
   land: (section: Section, built: Built, group: THREE.Group, materials: THREE.Material[]) => void;
-  furnish: (piece: string, fine: Fine, seen: () => boolean) => Promise<void>;
+  furnish: (batch: FurnishItem[]) => Promise<void>;
   /** gives a picture other pixels, those of its small copy or all of them */
   hang: (picture: Picture, pixels: Uint8Array, small: boolean, seen: () => boolean) => Promise<void>;
   strip: (piece: string) => void;
@@ -131,6 +132,8 @@ const LATER = 2500, HERE = 70, SOON = 1900;
 
 /** Whoever zooms out often comes back to the same place: only after so many milliseconds without need are fine shapes let go of while none are shown at all. */
 const RETURN = 20000;
+/** Ready fine pieces share one upload turn and repaint up to this many bytes (still paced per frame by Courier). */
+const BATCH = 64e6;
 
 type State = 'away' | 'coming' | 'here' | 'lost';
 interface Piece { key: string; section: Section; note: PieceNote; x: number; z: number; r: number; /** its quarters: a circle around all of it reaches far into the neighbours */ spots: Spot[]; state: State; blob: Blob | null; /** once it lies in the storage */ kept: boolean; /** when it was last wanted */ last: number; lastAt: number }
@@ -143,7 +146,7 @@ export class Sections {
   private held = 0;
   private clock = 0;
   /** what has come and waits for its place in the city */
-  private readonly landing: Array<{ order: () => number; land: () => void | Promise<void>; done: () => void; fail: (e: unknown) => void }> = [];
+  private readonly landing: Array<{ order: () => number; land: () => void | Promise<void>; done: () => void; fail: (e: unknown) => void; fine?: { p: Piece; fine: Fine } }> = [];
   private busy = false;
   private left: number;
   /** parts that could not be built: blocks stand there for good */
@@ -227,12 +230,56 @@ export class Sections {
     while (this.landing.length) {
       if (due()) await breath();
       const orders = this.landing.map((l) => l.order());
-      const [{ land, done, fail }] = this.landing.splice(orders.indexOf(Math.min(...orders)), 1);
+      const [first] = this.landing.splice(orders.indexOf(Math.min(...orders)), 1);
+      if (!first.fine) {
+        try {
+          await first.land();
+          first.done();
+        } catch (e) {
+          first.fail(e);
+        }
+        continue;
+      }
+      const views = this.host.views();
+      const firstSeen = needs(views[0], first.fine.p);
+      const group = [first];
+      let bytes = first.fine.p.note.bytes;
+      while (bytes < BATCH) {
+        let best = -1, bestOrder = Infinity;
+        for (let i = 0; i < this.landing.length; i++) {
+          const item = this.landing[i];
+          if (!item.fine || bytes + item.fine.p.note.bytes > BATCH) continue;
+          if (firstSeen && !needs(views[0], item.fine.p)) continue;
+          const o = item.order();
+          if (o < bestOrder) [best, bestOrder] = [i, o];
+        }
+        if (best < 0) break;
+        const [next] = this.landing.splice(best, 1);
+        group.push(next);
+        bytes += next.fine!.p.note.bytes;
+      }
+      const live: typeof group = [];
+      for (const item of group) {
+        const { p, fine } = item.fine!;
+        if (!views.some((v) => needs(v, p))) {
+          for (const w of fine) {
+            free(w.index);
+            for (const a of w.arrays) free(a);
+          }
+          this.held -= p.note.bytes;
+          p.state = 'away';
+          item.done();
+        } else live.push(item);
+      }
+      if (!live.length) continue;
       try {
-        await land();
-        done();
+        await this.host.furnish(live.map(({ fine: f }) => ({ piece: f!.p.key, fine: f!.fine, seen: () => needs(this.host.views()[0], f!.p) })));
+        for (const item of live) {
+          item.fine!.p.state = 'here';
+          item.done();
+        }
       } catch (e) {
-        fail(e);
+        for (const item of live) item.fail(e);
       }
     }
     this.busy = false;
@@ -370,18 +417,9 @@ export class Sections {
       p.state = 'away';
       return;
     }
-    await this.put(() => this.rank(p), async () => {
-      if (!this.host.views().some((v) => needs(v, p))) {
-        for (const w of fine) {
-          free(w.index);
-          for (const a of w.arrays) free(a);
-        }
-        this.held -= p.note.bytes;
-        p.state = 'away';
-        return;
-      }
-      await this.host.furnish(p.key, fine, () => needs(this.host.views()[0], p));
-      p.state = 'here';
+    await new Promise<void>((done, fail) => {
+      this.landing.push({ order: () => this.rank(p), land: () => undefined, done, fail, fine: { p, fine } });
+      if (!this.busy) void this.work();
     });
   }
 

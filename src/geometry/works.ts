@@ -258,7 +258,21 @@ export class Workshop {
   private houses({ records, number, shops, roofs, facades, footprints }: Open, wanted: number[], id: string, fine: Pieces) {
     const mine = new Set(wanted);
     const { group, emissiveMaterials, kitMaterials, chimneyTops, lights } = buildBuildings(records, (b) => !mine.has(number.get(b)!), shops, roofs, facades);
-    this.raise(group, footprints, new Set(wanted), 'house', (m) => quarter(m, null, SQUARE / 2, 120000).forEach((q) => put(q, `${id} ${squareOf(q, null, SQUARE / 2)}`, fine, this.site.cell, 'sole')));
+    let total = 0;
+    group.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh && !(m as THREE.InstancedMesh).isInstancedMesh) total += m.geometry.getAttribute('position')?.count ?? 0;
+    });
+    let tile: Tile | null = null;
+    if (!id.includes('/') && total > 2_200_000) {
+      const [, gx, gz] = id.split(' ').map(Number);
+      tile = [gx * SQUARE, gz * SQUARE, (gx + 1) * SQUARE, (gz + 1) * SQUARE];
+    }
+    this.raise(group, footprints, new Set(wanted), 'house', (m) =>
+      tile
+        ? quarter(m, tile, SQUARE / 2, 120000).forEach((q) => put(q, `${id} ${squareOf(q, tile, SQUARE / 2)}`, fine, this.site.cell, 'sole'))
+        : put(m, id, fine, this.site.cell, 'sole')
+    );
     const chimneys = chimneyTops.map((c) => {
       const building = footprints.nearest(c.x, c.z, 3);
       return { ...c, y: c.y + buildingBase(building), building };
