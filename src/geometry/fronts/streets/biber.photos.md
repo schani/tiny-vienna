@@ -34,6 +34,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Dominikanerbastei 10.jpg](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_10.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
 | [Dominikanerbastei 11.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_11.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Dominikanerbastei 13.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_13.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [Dominikanerbastei 14.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_14.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Dominikanerbastei 15.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_15.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Dominikanerbastei 17.jpg](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_17.jpg) | Ricardalovesmonuments | CC BY-SA 3.0 |
 | [Dominikanerbastei5.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei5.JPG) | Clemens Mosch | CC BY-SA 4.0 |
@@ -59,3 +60,6 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Wien 01 Wiesingerstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Wiesingerstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
 | [Wien, die Postgasse.jpg](https://commons.wikimedia.org/wiki/File:Wien,_die_Postgasse.jpg) | Dguendel | CC BY 4.0 |
 | [Wiesingerstraße 9, Vienna.jpg](https://commons.wikimedia.org/wiki/File:Wiesingerstra%C3%9Fe_9,_Vienna.jpg) | Thomas Ledl | CC BY-SA 4.0 |
+| [KartaView 153853027](https://kartaview.org/details/959763/149) | contributor of sequence 959763 | CC BY-SA 4.0 |
+| [KartaView 153853029](https://kartaview.org/details/959763/150) | contributor of sequence 959763 | CC BY-SA 4.0 |
+| [KartaView 2077217641](https://kartaview.org/details/9435721/74) | contributor of sequence 9435721 | CC BY-SA 4.0 |
