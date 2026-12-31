@@ -12,7 +12,7 @@ const { things, lamps, size, aperture: a, slug, shop, side } = r;
 const tops: Record<string, number> = { vomfass: 3.6, diglas: 3.3, bucherer: 4.3, trzesniewski: 4.15 };
 const top = tops[slug];
 const closeEye = a.y0 + ((1.7 - a.y0) * (a.y1 - a.y0)) / ((top ?? a.y1) - a.y0);
-writeFileSync(dir + '/room.json', JSON.stringify({ size, aperture: a, slug, shop, side, top }));
+writeFileSync(dir + '/room.json', JSON.stringify({ size, aperture: a, slug, shop, side, top, closeEye }));
 const fd = openSync(dir + '/scene', 'w');
 function emit(...n: number[]) {
   if (!n.every(Number.isFinite)) throw Error('Invalid number in scene ' + n);

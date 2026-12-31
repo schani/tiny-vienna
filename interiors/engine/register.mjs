@@ -19,12 +19,21 @@ for (const dir of readdirSync(base).sort()) {
   const point = ring[p.e].map((x, i) => x + (ring[(p.e + 1) % ring.length][i] - x) * at);
   const w = a.x1 - a.x0,
     h = a.y1 - a.y0;
+  const close = existsSync(base + dir + '/close/range.gz');
+  if (close) {
+    const eye = a.y0 + ((1.7 - a.y0) * h) / ((top ?? a.y1) - a.y0);
+    // Legacy captures all used a fixed eye at 1.70 metres.
+    const row = read(base + dir + '/close/room.json').closeEye ?? 1.7;
+    const error = Math.abs(eye - row);
+    console.log(slug, 'mapped', eye.toFixed(3), 'captured', row.toFixed(3), 'delta', error.toFixed(3));
+    if (!(error <= 0.1)) throw Error('Close camera row outside the 10 cm tolerance at ' + slug);
+  }
   // The opening can be much narrower than the interior of the shop.
   const bounds = [(-size[0] / 2 - a.x0) / w, -a.y0 / h, (size[0] / 2 - a.x0) / w, (size[1] - a.y0) / h];
   table.push({
     ...shop,
     slug,
-    close: existsSync(base + dir + '/close/range.gz'),
+    close,
     nx: (z1 - z0) / length,
     nz: (x0 - x1) / length,
     x: point[0],
