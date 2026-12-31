@@ -5,17 +5,24 @@ interface File { startTranscoding(): boolean; getLevels(): number; getImageTrans
 interface Basis { initializeBasis(): void; KTX2File: new (bytes: Uint8Array) => File }
 
 let basis: Promise<Basis> | undefined;
-const load = async (base: string): Promise<Basis> => {
-  const code = await need(`${base}basis/basis_transcoder.js`, (r) => r.text());
+const load = async (base: string, warm = false): Promise<Basis> => {
+  const [code, wasmBinary] = await Promise.all([
+    need(`${base}basis/basis_transcoder.js`, (r) => r.text(), warm ? { priority: 'high' } : undefined),
+    warm ? need(`${base}basis/basis_transcoder.wasm`, (r) => r.arrayBuffer(), { priority: 'high' }) : undefined,
+  ]);
   const make = new Function(`${code};return BASIS;`)() as (o: object) => Promise<Basis>;
-  const b = await make({ locateFile: (f: string) => `${base}basis/${f}` });
+  const b = await make({ wasmBinary, locateFile: (f: string) => `${base}basis/${f}` });
   b.initializeBasis();
   return b;
 };
 
-self.onmessage = async ({ data: { id, base, file, format } }: MessageEvent<{ id: number; base: string; file: string; format: number }>) => {
+self.onmessage = async ({ data: { id, base, file, format, source, warm } }: MessageEvent<{ id: number; base: string; file: string; format: number; source?: ArrayBuffer; warm?: boolean }>) => {
   try {
-    const [b, bytes] = await Promise.all([(basis ??= load(base)), need(base + file, (r) => r.arrayBuffer())]);
+    if (warm) {
+      await (basis ??= load(base, true));
+      return;
+    }
+    const [b, bytes] = await Promise.all([(basis ??= load(base)), source ?? need(base + file, (r) => r.arrayBuffer())]);
     const f = new b.KTX2File(new Uint8Array(bytes));
     if (!f.startTranscoding()) throw new Error('not a picture');
     const levels: Uint8Array[] = [];
@@ -28,6 +35,7 @@ self.onmessage = async ({ data: { id, base, file, format } }: MessageEvent<{ id:
     f.delete();
     postMessage({ id, levels, size: bytes.byteLength }, { transfer: levels.map((l) => l.buffer) });
   } catch (e) {
+    if (warm) { basis = undefined; return; }
     postMessage({ id, error: String(e) });
   }
 };
