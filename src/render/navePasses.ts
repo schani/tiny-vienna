@@ -1,5 +1,5 @@
 import type { Hall } from './hall';
-import { bath, GRAIN, NOISE, WHOLE } from './naveShader';
+import { bath, FACING, GRAIN, NOISE, WHOLE } from './naveShader';
 
 /** Passages over the whole picture of the inside of a hall, and what floats in its air; see nave.ts. */
 
@@ -20,13 +20,14 @@ uniform mat3 uLook;
 uniform float uFrame;
 ${METRES}
 ${UNFOLD}
+${FACING}
 vec3 spot( vec2 at ) { float z = metres( textureLod( tDepth, at, 0.0 ).r ); return vec3( ( at * 2.0 - 1.0 - uShift ) * uLens, - 1.0 ) * z; }
 void main() {
   vec3 p = spot( vAt );
   if ( textureLod( tDepth, vAt, 0.0 ).r >= 1.0 ) { outColor = vec4( 1.0, 0.5, 0.5, 0.5 ); return; }
   vec2 size = vec2( textureSize( tNor, 0 ) );
   vec3 n = uLook * unfold( vec2( texelFetch( tNor, ivec2( vAt * size ), 0 ).xy ) / 65535.0 * 2.0 - 1.0 ), v = normalize( - p );
-  if ( dot( n, v ) < 0.0 ) n = normalize( n - 1.02 * dot( n, v ) * v );
+  n = facingNormal( n, v );
   p += n * 0.002 + v * 0.0012 * - p.z;
   float noise = fract( 52.9829189 * fract( dot( gl_FragCoord.xy + 5.588238 * uFrame, vec2( 0.06711056, 0.00583715 ) ) ) );
   float other = fract( dot( gl_FragCoord.xy, vec2( 0.754877, 0.569840 ) ) + uFrame * 0.61803 );

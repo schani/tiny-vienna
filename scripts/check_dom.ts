@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { FineKit } from '../src/geometry/dom/fineKit';
 import { layout } from '../src/geometry/dom/inside';
 import { stands } from '../src/geometry/dom/statues';
+import { winding } from './domFacing';
 import { triangles } from './shape';
 
 const CELL = 0.025;
@@ -80,9 +81,16 @@ function fill(thing: number, l: ArrayLike<number>, t: number) {
 }
 const k = new FineKit(), soup: number[][] = [];
 const broken = new Set<string>();
-k.heed = (thing, a, b, c) => {
+const shell = new Map<string, number[]>();
+k.heed = (thing, a, b, c, tint) => {
   // a corner that is nowhere, or a normal that is none, stops the bake
   if (![...a, ...b, ...c].every(Number.isFinite)) { if (!broken.has(thing)) console.log(`no such place in ${thing}: ${[a, b, c].map((p) => p.map((v) => v.toFixed(2)).join(' ')).join(', ')}`, new Error().stack?.split('\n').slice(2, 8).join('\n')); broken.add(thing); process.exitCode = 1; return; }
+  if (!thing) {
+    const key = tint.includes(':') ? tint.split(':')[0] : 'plain';
+    if (!shell.has(key)) shell.set(key, []);
+    shell.get(key)!.push(...a, ...b, ...c);
+    return;
+  }
   const i = id(thing), l = (soup[i] ??= []);
   l.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
 };
@@ -97,12 +105,14 @@ figures.forEach((f, i) => {
   const s = shapes.get(f.scan)!, me = id(`${k.figures[i].of ?? ''}/=${k.figures[i].id}:${f.scan}#${i}`), v = new THREE.Vector3(), p: number[] = [];
   for (let q = 0; q < s.pos.length; q += 3) p.push(...v.fromArray(s.pos, q).applyMatrix4(f.place).toArray());
   size.set(me, { foot: k.figures[i].at[1], h: k.figures[i].h });
+  const flip = f.place.determinant() < 0;
   const low = f.cut > -1e9 ? k.figures[i].at[1] + f.cut * k.figures[i].h : -9e9;
   for (let t = 0; t < s.index.length; t += 3) {
-    const [a, b, c] = [0, 1, 2].map((e) => p.slice(s.index[t + e] * 3, s.index[t + e] * 3 + 3));
+    const [a, b, c] = (flip ? [0, 2, 1] : [0, 1, 2]).map((e) => p.slice(s.index[t + e] * 3, s.index[t + e] * 3 + 3));
     if (Math.max(a[1], b[1], c[1]) >= low) (soup[me] ??= []).push(...a, ...b, ...c);
   }
 });
+const reversed = winding([...soup, ...shell.values()], [...names, ...Array.from(shell.keys(), key => 'shell ' + key)], all);
 for (close of [false, true]) {
   soup.forEach((l, i) => { for (let t = 0; t < l.length; t += 9) fill(i, l, t); });
   say(close ? `${filled} cells` : `${many.reduce((n, v) => n + v, 0)} blocks`);
@@ -132,4 +142,4 @@ else {
   for (const [t, [n, c, w]] of [...kinds].sort((a, b) => b[1][1] - a[1][1])) console.log(`${String(n).padStart(4)} times ${String(c).padStart(6)} cells  ${t}   x ${w}`);
 }
 console.log(`${names.length} things, ${filled} cells, ${bad} pairs run into each other`);
-process.exit(bad ? 1 : 0);
+process.exit(bad || reversed || broken.size ? 1 : 0);

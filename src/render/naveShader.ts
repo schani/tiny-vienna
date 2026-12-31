@@ -40,6 +40,14 @@ export const FROM_CORNER = /* glsl */ `
 vec3 unfold( vec2 o ) { vec3 v = vec3( o, 1.0 - abs( o.x ) - abs( o.y ) ); if ( v.z < 0.0 ) v.xy = ( 1.0 - abs( v.yx ) ) * vec2( v.x < 0.0 ? - 1.0 : 1.0, v.y < 0.0 ? - 1.0 : 1.0 ); return normalize( v ); }
 vec2 fold( vec3 n ) { vec2 p = n.xy / ( abs( n.x ) + abs( n.y ) + abs( n.z ) ); return n.z < 0.0 ? ( 1.0 - abs( p.yx ) ) * vec2( p.x < 0.0 ? - 1.0 : 1.0, p.y < 0.0 ? - 1.0 : 1.0 ) : p; }
 `;
+// A smoothed normal can lean just beyond the silhouette. Keep it tangent
+// there, but turn a two-sided surface over for both lighting and occlusion.
+export const FACING = /* glsl */ `
+vec3 facingNormal( vec3 n, vec3 v ) {
+  float c = dot( n, v );
+  return c < -0.25 ? -n : c < 0.0 ? normalize( n - 1.01 * c * v ) : n;
+}
+`;
 export const SHAPE_VERTEX = /* glsl */ `#version 300 es
 precision highp float;
 precision highp int;
@@ -276,6 +284,7 @@ ${what(stuff)}
 ${NOISE}
 ${STAIN}
 ${glsl.panes}
+${FACING}
 ${FROM_CORNER}
 const float PI = 3.14159265;
 
@@ -459,7 +468,7 @@ void main() {
   // blue noise would be better still; this one has no lumps, and moves on with every picture
   chance = fract( 52.9829189 * fract( dot( gl_FragCoord.xy + 5.588238 * uFrame, vec2( 0.06711056, 0.00583715 ) ) ) );
   vec3 even = unfold( vec2( nor_.xy ) / 65535.0 * 2.0 - 1.0 );
-  if ( dot( even, V ) < 0.0 ) even = dot( even, V ) < - 0.25 ? - even : normalize( even - dot( even, V ) * 1.01 * V );
+  even = facingNormal( even, V );
   wide = uWide * away;
   {
     // rays of the neighbours against the plane of the surface
