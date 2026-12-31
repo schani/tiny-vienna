@@ -1,4 +1,6 @@
-import { CylinderGeometry, ExtrudeGeometry, Matrix4, Shape } from 'three';
+import { panels } from '../kit/eastPrint.ts';
+import { grain } from '../kit/westFit.ts';
+import { PlaneGeometry, CylinderGeometry, ExtrudeGeometry, Matrix4, Shape } from 'three';
 import { studio, finish, till, brass, bulb } from '../kit/east.ts';
 import { cream, chrome, details } from '../kit/west.ts';
 import { glass, ceiling, pane } from '../kit/westFit.ts';
@@ -17,49 +19,95 @@ export function room(): Interior {
   for (let k = -5; k <= 5; k++)
     for (let j = 0; j < 9; j++)
       box([0xbba08a, 0xaf937b, 0xbca487][Math.floor(rand() * 3)], k * 0.65, 0.005, -0.341 - j * 0.683, 0.648, 0.01, 0.681, 0.002);
-  // Whole sheets of FrischSchoggi. Small excursions on each broken edge, a bevel
-  // around the top, and nuts embedded deep enough that cut faces peek out.
-  function slab(x: number, y: number, z: number, i: number, top: boolean) {
-    const a = jitter(0.041),
-      shape = new Shape();
-    for (let j = 0; j < 4; j++)
-      for (let k = 0; k < 11; k++) {
-        const p = k / 11,
-          u = [-0.169 + 0.338 * p, 0.169, 0.169 - 0.338 * p, -0.169][j] + jitter(0.004),
-          v = [-0.141, -0.141 + 0.282 * p, 0.141, 0.141 - 0.282 * p][j] + jitter(0.005);
-        if (j + k === 0) shape.moveTo(u, v);
-        else shape.lineTo(u, v);
-      }
-    shape.closePath();
-    const geometry = new ExtrudeGeometry(shape, { depth: 0.013, bevelThickness: 0.002, bevelSize: 0.0018, bevelSegments: 1 })
-      .rotateX(-Math.PI / 2)
-      .rotateY(a)
-      .translate(x, y + 0.002, z);
-    s.room.things.push({ geometry, surface: flavours[i] });
-    at(x, y, z, a, () => {
-      for (let u = -5; u <= 5; u++)
-        for (let v = -4; v <= 4; v++) {
-          if (!top && Math.abs(u) < 5 && Math.abs(v) < 4) continue;
-          if (rand() < 0.18) continue;
-          const nut = i === 1 ? 0x728238 : i === 2 ? 0xbb2845 : rand() > 0.46 ? 0xe7bd82 : 0xb17c49;
-          at(0.029 * u + jitter(0.004), 0.016, 0.028 * v + jitter(0.004), rand() * Math.PI, () => {
-            oval(i === 5 || rand() < 0.4 ? flavours[i] : nut, 0, 0, 0, 0.012, 0.006, 0.009, 8);
-            if (top && rand() < 0.45) oval(0xf6d693, 0.003, 0.004, 0.002, 0.005, 0.002, 0.004, 6);
-          });
+  // A continuous poured skin. The same irregular perimeter supplies the top,
+  // the snapped edge and the underside. A few nuts break through at their tips.
+  function slab(x: number, y: number, z: number, i: number, top: boolean, chip = false) {
+    const a = chip ? jitter(0.51) : jitter(0.105);
+    const W = chip ? 0.084 : 0.157 + jitter(0.004),
+      H = chip ? 0.051 : 0.137 + jitter(0.006);
+    const cols = chip ? 54 : top ? 104 : 22,
+      rows = chip ? 34 : top ? 90 : 18;
+    const g = new PlaneGeometry(2 * W, 2 * H, cols, rows),
+      p = g.attributes.position;
+    const phase = rand() * 6,
+      corner = rand() * 0.022 + 0.018;
+    const chips = [rand(), rand(), rand(), rand()].map((u) => (u < 0.56 ? 0 : 0.23 * u));
+    for (let k = 0; k < p.count; k++) {
+      let u = p.getX(k),
+        v = p.getY(k);
+      const sx = Math.sign(u),
+        sy = Math.sign(v);
+      const cut = chips[(sx > 0 ? 2 : 0) + (sy > 0 ? 1 : 0)];
+      const dx = Math.max(0, Math.abs(u) - W + corner),
+        dy = Math.max(0, Math.abs(v) - H + corner);
+      const bend = (dx * dy) / (corner * corner);
+      u -= sx * bend * corner * (0.27 + cut);
+      v -= sy * bend * corner * (0.27 + 0.72 * cut);
+      if (chip) u *= 0.68 + (0.29 * v) / H;
+      u *= 1 + 0.021 * Math.sin(phase + 42 * v) + 0.011 * Math.cos(144 * v) + 0.005 * Math.sin(437 * v);
+      v *= 1 + 0.029 * Math.sin(phase + 31 * u) + 0.012 * Math.cos(122 * u) + 0.006 * Math.sin(492 * u);
+      p.setXYZ(k, u, v, 0.014 + 0.0014 * Math.sin(54 * u + phase) * Math.cos(47 * v) + 0.00046 * Math.sin(223 * u + 119 * v));
+    }
+    const exposed: [number, number, number][] = [];
+    const centres: [number, number][] = [];
+    for (let trial = 0; trial < (chip ? 120 : top ? 1000 : 180); trial++) {
+      const U = jitter(W - 0.012),
+        V = jitter(H - 0.012);
+      if (chip && Math.abs(U) > (W - 0.015) * (0.62 + (0.28 * V) / H)) continue;
+      if (Math.abs(U) > W - 0.033 && Math.abs(V) > H - 0.032) continue;
+      if (centres.some(([u, v]) => (U - u) ** 2 + (V - v) ** 2 < 0.017 ** 2)) continue;
+      centres.push([U, V]);
+      const radius = 0.012 + jitter(0.002),
+        height = 0.0066 + jitter(0.0021);
+      if (top && rand() < 0.114) exposed.push([U, V, height]);
+      const c = Math.round(((U / W + 1) * cols) / 2),
+        r = Math.round(((1 - V / H) * rows) / 2);
+      for (let j = Math.max(0, r - 8); j <= Math.min(rows, r + 8); j++)
+        for (let l = Math.max(0, c - 8); l <= Math.min(cols, c + 8); l++) {
+          const k = j * (cols + 1) + l,
+            d = ((p.getX(k) - U) ** 2 + (p.getY(k) - V) ** 2) / (radius * radius);
+          if (d < 1) p.setZ(k, p.getZ(k) + height * (1 - d) ** 1.45);
         }
+    }
+    const outline = new Shape();
+    const add = (k: number) => outline.lineTo(p.getX(k), p.getY(k));
+    outline.moveTo(p.getX(0), p.getY(0));
+    for (let k = 1; k <= cols; k++) add(k);
+    for (let j = 1; j <= rows; j++) add(j * (cols + 1) + cols);
+    for (let k = cols - 1; k >= 0; k--) add(rows * (cols + 1) + k);
+    for (let j = rows - 1; j >= 1; j--) add(j * (cols + 1));
+    outline.closePath();
+    // The crust ends at a level rim, below the relief.
+    for (let r = 0; r <= rows; r++)
+      for (let c = 0; c <= cols; c++) if (r === 0 || c === 0 || r === rows || c === cols) p.setZ(r * (cols + 1) + c, 0.012);
+    g.computeVertexNormals();
+    const sides = new ExtrudeGeometry(outline, { bevelEnabled: false, depth: 0.012 });
+    // Discard the flat upper cap under the chocolate relief.
+    const q = sides.attributes.position,
+      idx: number[] = [];
+    for (let j = 0; j < q.count; j += 3) if (q.getZ(j) < 0.01 || q.getZ(j + 1) < 0.01 || q.getZ(j + 2) < 0.01) idx.push(j, j + 1, j + 2);
+    sides.setIndex(idx);
+    for (const geometry of [g, sides])
+      s.room.things.push({
+        geometry: geometry
+          .rotateX(-Math.PI / 2)
+          .rotateY(a)
+          .translate(x, y, z),
+        surface: flavours[i],
+      });
+    at(x, y, z, a, () => {
+      for (const [u, v, h] of exposed)
+        oval(finish(i === 1 ? 0x79833c : i === 2 ? 0x9a3548 : 0xbc8b61, 0.67), u, 0.012 + h, -v, 0.0065, 0.0038, 0.0063, 12);
     });
   }
   box(dark, -2.187, 0.409, -0.529, 2.251, 0.798, 0.883);
-  box(
-    { ...finish(0xffffff, 0.17), map: 'interiors/laederach/amber.png', glow: [0.16, 0.036, 0.003] },
-    -2.187,
-    0.436,
-    -0.083,
-    2.187,
-    0.68,
-    0.016,
-    0,
-  );
+  box(dark, -2.187, 0.436, -0.083, 2.187, 0.68, 0.016, 0);
+  panels(s, 'amber', 5, 2, -2.187, 0.436, -0.0749, 2.187, 0.68);
+  for (const t of s.room.things)
+    if (t.surface.map?.includes('/amber-')) {
+      t.surface.glow = [0.136, 0.027, 0.003];
+      t.surface.roughness = 0.17;
+    }
   strip(-2.187, 0.809, -0.047, 2.155, 190);
   for (const y of [0.094, 0.775, 0.824]) box(gold, -2.187, y, -0.077, 2.238, 0.024, 0.017);
   box(chrome, -2.187, 0.827, -0.522, 2.261, 0.038, 0.89);
@@ -70,7 +118,12 @@ export function room(): Interior {
         y = 0.846 + 0.224 * j;
       if (j) box(dark, x, 0.958, z, 0.365, 0.224, 0.38);
       const n = 6 + Math.floor(rand() * 4);
-      for (let k = 0; k < n; k++) slab(x + jitter(0.004), y + k * 0.024, z + jitter(0.006), (i + 3 * j) % 6, k === n - 1);
+      const flavour = [
+        [0, 3, 0, 5, 0, 4],
+        [5, 1, 4, 0, 2, 0],
+      ][j][i];
+      for (let k = 0; k < n; k++) slab(x + jitter(0.004), y + k * 0.021, z + jitter(0.006), flavour, k === n - 1);
+      if ((i + j * 3) % 4 === 0) slab(x + jitter(0.038), y + n * 0.021, z + jitter(0.033), flavour, true, true);
       at(
         x + jitter(0.05),
         y + 0.047,
@@ -78,7 +131,7 @@ export function room(): Interior {
         jitter(0.04),
         () => {
           box(cream, 0, 0, 0, 0.153, 0.087, 0.005);
-          print('tag' + ((i + 3 * j) % 6), 0, 0, 0.0029, 0.151, 0.084);
+          print('tag' + flavour, 0, 0, 0.0029, 0.151, 0.084);
         },
         -0.19,
       );
@@ -249,5 +302,6 @@ export function room(): Interior {
   at(1.32, 0, -3.745, -0.21, () => bay(2.08, 2));
   at(-2.16, 0, -2.59, 0.19, () => bay(1.81));
   for (const lamp of s.room.lamps) if (lamp.kind === 'strip') lamp.color = [1, 0.682, 0.41];
+  grain(s, 'oak', 0.128);
   return s.room;
 }
