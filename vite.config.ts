@@ -4,9 +4,10 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { readFile, unlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import { gzip } from 'node:zlib';
+import { deflateRaw, gzip } from 'node:zlib';
 import { buildSync } from 'esbuild';
 import { defineConfig, type Plugin } from 'vite';
+import { encodeRoadsPayload } from './src/geometry/roadsPack';
 
 /** Builds a small lookup table (house -> street chunks, absorbed parts, lazy street loaders) so workers only load the streets they build. */
 function frontsIndex(): Plugin {
@@ -100,12 +101,38 @@ function packStatues(): Plugin {
   };
 }
 
+/** Packs roads-detail.json into a lossless deflated binary and pre-gzips large .bin files for static hosts (GitHub Pages) that do not compress .bin responses. */
+function packData(): Plugin {
+  let out = '';
+  return {
+    name: 'pack-data',
+    apply: 'build',
+    configResolved(c) { out = c.build.outDir; },
+    async closeBundle() {
+      const roadsJson = join(out, 'data/roads-detail.json');
+      if (existsSync(roadsJson)) {
+        const payload = encodeRoadsPayload(JSON.parse(await readFile(roadsJson, 'utf8')));
+        await writeFile(join(out, 'data/roads-detail.bin'), await promisify(deflateRaw)(payload, { level: 9 }));
+        await unlink(roadsJson);
+      }
+      const gz = promisify(gzip);
+      await Promise.all(['data/roofs.bin', 'data/terrain.bin', 'data/dogs.bin', 'data/trees/trees.bin'].map(async (rel) => {
+        const p = join(out, rel);
+        if (!existsSync(p)) return;
+        const raw = await readFile(p);
+        if (raw.length >= 2 && raw[0] === 0x1f && raw[1] === 0x8b) return;
+        await writeFile(p, await gz(raw, { level: 9 }));
+      }));
+    },
+  };
+}
+
 export default defineConfig(({ command }) => {
   const fronts = frontsIndex();
   return {
     base: './',
     build: { rollupOptions: { input: { city: 'index.html', demel: 'demo/demel/index.html' } } },
-    plugins: [fronts, packStatues()],
+    plugins: [fronts, packStatues(), packData()],
     // none while developing: a worker would bring back the shapes of yesterday's code
     define: { __BUILD__: JSON.stringify(command === 'build' ? build() : '') },
     // workers load the landmarks and street fronts one by one

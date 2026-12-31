@@ -32,7 +32,9 @@ import { painted } from '../palette';
 import { buildStands } from './stands';
 import { typefaces } from './typefaces';
 import { fetchKept, keep } from './store';
+import { maybeGunzip } from '../need';
 import { buildStreets, type RoadsDetail, type Tile } from './streets';
+import { readRoads, readRoadsContext } from './roadsPack';
 import { buildCrossing, holdsBridge } from './landmarks/hohe-bruecke/paving';
 import { setStreetscapeData, setStreetscapeSurfaces, type StreetscapeData, type StreetscapeResult } from './streetscape';
 import { buildingBase, drape, groundHeight, landmarkLift, raiseBuildings, setRelief, settle, thingGround, type Relief } from './terrain';
@@ -126,11 +128,10 @@ export class Workshop {
     const faces = typefaces(fonts);
     const json = async <T>(f: FileName, none: T): Promise<T> => (files[f] ? (JSON.parse(await files[f].text()) as T) : none);
     const bin = async (f: FileName) => (await files[f]?.arrayBuffer()) ?? null;
-    const [data, shops, streetscape, roads, meta, notes, ridges, roofsBin] = await Promise.all([
-      json<CityData>('city', null!), json<ShopData>('shops', null!), json<StreetscapeData | null>('streetscape', null), json<RoadsDetail | null>('roads', null),
-      json<ContextMeta>('meta', []), json<Record<string, FacadeRecord>>('facades', {}), json<Roofs['ridges']>('ridges', {}), bin('roofs'),
+    const [data, shops, streetscape, context, meta, notes, ridges, roofsBin] = await Promise.all([
+      json<CityData>('city', null!), json<ShopData>('shops', null!), json<StreetscapeData | null>('streetscape', null), readRoadsContext(files.roads),
+      json<ContextMeta>('meta', []), json<Record<string, FacadeRecord>>('facades', {}), json<Roofs['ridges']>('ridges', {}), bin('roofs').then((b) => (b ? maybeGunzip(b) : null)),
     ]);
-    const context = roads?.context;
     const facades = painted(notes);
     setStreetscapeData(streetscape);
     await Promise.all([cratesReady, faces]);
@@ -142,9 +143,8 @@ export class Workshop {
   }
 
   private async loadRoads(beds: RoadsDetail['surfaces']): Promise<RoadsDetail | null> {
-    const file = this.given.files.roads;
-    if (!file) return null;
-    const roads = JSON.parse(await file.text()) as RoadsDetail;
+    const roads = await readRoads(this.given.files.roads);
+    if (!roads) return null;
     roads.surfaces.push(...beds);
     return roads;
   }

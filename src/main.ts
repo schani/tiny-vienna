@@ -1,4 +1,4 @@
-import { need } from './need';
+import { maybeGunzip, need } from './need';
 import * as THREE from 'three';
 import { G } from './render/shading';
 import './style.css';
@@ -26,6 +26,7 @@ import { isStand } from './geometry/stands';
 import { createCutaway, depthFor, patch } from './geometry/cutaway';
 import { indexFootprints } from './geometry/footprints';
 import type { RoadsDetail } from './geometry/streets';
+import { readRoads } from './geometry/roadsPack';
 import { getStreetscapeData, setStreetscapeData, setStreetscapeSurfaces, type StreetscapeData } from './geometry/streetscape';
 import { setLifeView } from './geometry/life/kit';
 import { peopleFrom } from './geometry/life/bodyMesh';
@@ -93,7 +94,7 @@ async function init() {
   const viewsP = need('./data/statue-views.json', (r) => r.json() as Promise<Record<string, [number, number]>>);
   const figures = Promise.all([loadDogs('./data/'), loadCitizens('./data/')]);
   // the workers read the files themselves: as text they need no copying
-  const names: Record<FileName, string> = { city: 'innere-stadt.json', shops: 'shops.json', streetscape: 'streetscape.json', roads: 'roads-detail.json', meta: 'context-meta.json', facades: 'facades.json', roofs: 'roofs.bin', ridges: 'ridges.json', cover: 'cover.bin', traffic: 'traffic.json', statues: 'statues.json' };
+  const names: Record<FileName, string> = { city: 'innere-stadt.json', shops: 'shops.json', streetscape: 'streetscape.json', roads: __BUILD__ ? 'roads-detail.bin' : 'roads-detail.json', meta: 'context-meta.json', facades: 'facades.json', roofs: 'roofs.bin', ridges: 'ridges.json', cover: 'cover.bin', traffic: 'traffic.json', statues: 'statues.json' };
   let patches: ReturnType<typeof packCover> | null = null;
   const files = Object.fromEntries(await Promise.all(Object.entries(names).map(async ([k, f]) => {
     const file = await need(`./data/${f}`, (r) => r.blob()).catch(() => null);
@@ -113,7 +114,7 @@ async function init() {
   const read = async <T,>(f: FileName, none: T): Promise<T> => (files[f] ? (JSON.parse(await files[f].text()) as T) : none);
   const data = await read<CityData>('city', null!);
   await breath();
-  let roadsDetail: RoadsDetail | null = await read<RoadsDetail | null>('roads', null);
+  let roadsDetail: RoadsDetail | null = await readRoads(files.roads);
   await breath();
   const [statueRecords, shops, metaLoaded, views, ridges, facadesLoaded, streetscape] = await Promise.all([
     loadStatueRecords(files.statues), read<ShopData>('shops', null!), read<ContextMeta>('meta', []),
@@ -124,7 +125,7 @@ async function init() {
   let contextMeta: ContextMeta | null = metaLoaded;
   let facades: Record<string, FacadeRecord> | null = facadesLoaded;
   setStreetscapeData(streetscape);
-  let roofs: Roofs | null = openRoofs((await files.roofs?.arrayBuffer()) ?? null, ridges);
+  let roofs: Roofs | null = openRoofs(files.roofs ? await maybeGunzip(await files.roofs.arrayBuffer()) : null, ridges);
   loading.add(0, 'Building the city…');
   prepare(data, roadsDetail, near, REPLACED);
   // the landmarks with a file of their own are listed like the others
