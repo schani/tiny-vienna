@@ -367,7 +367,7 @@ function put(m: THREE.Mesh, piece: string, fine: Pieces, cell: number, rights: R
   if (!isDense(m, DENSE) || m.name === 'shop-glow') return;
   gauge(m);
   const mat = m.material as THREE.Material;
-  if (!recipesOf(mat).length && !Object.values(mat).some((v) => (v as THREE.Texture | null)?.isTexture)) m.geometry.deleteAttribute('uv');
+  if (mat.defines?.USE_UV === undefined && !recipesOf(mat).length && !Object.values(mat).some((v) => (v as THREE.Texture | null)?.isTexture)) m.geometry.deleteAttribute('uv');
   m.updateMatrixWorld(true);
   const result: Result = shape(taskFor(m, 0, cell, rights));
   m.userData.shape = result;

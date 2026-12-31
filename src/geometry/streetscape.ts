@@ -947,7 +947,9 @@ function buildUtilities(group: THREE.Group, data: StreetscapeData, isClear: (x: 
     ef.box(0.1, 3.1, 0.1, C.steelDark, sx * 0.95, 1.55, sz * 0.95);
   ef.box(2.1, 0.2, 2.1, C.steelDark, 0, 3.15, 0);
   instanced(group, ef, bodyMat, elev, true, 'elevator');
-  instanced(group, new THREE.BoxGeometry(1.9, 3.0, 1.9).translate(0, 1.5, 0), new THREE.MeshStandardMaterial({ color: C.glass, transparent: true, opacity: 0.45, roughness: 0.1 }), elev, false);
+  const liftGlass = new THREE.MeshStandardMaterial({ color: C.glass, transparent: true, opacity: 0.45, roughness: 0.1 });
+  mark(liftGlass, 'G_GLAZING');
+  instanced(group, new THREE.BoxGeometry(1.9, 3.0, 1.9).translate(0, 1.5, 0), liftGlass, elev, false);
 
   // Würstelstand: stand-up tables in front of the counter, glowing counter strip
   const tables: Xf[] = [];
@@ -976,6 +978,7 @@ function buildUtilities(group: THREE.Group, data: StreetscapeData, isClear: (x: 
 
 /** clear glass of railings and shelters */
 const paneMat = new THREE.MeshStandardMaterial({ color: '#cfe3ea', transparent: true, opacity: 0.35, roughness: 0.1 });
+mark(paneMat, 'G_GLAZING');
 
 function buildStairwells(group: THREE.Group, data: StreetscapeData, glow: THREE.MeshStandardMaterial) {
   if (!data.stairwells.length) return;
@@ -1335,7 +1338,9 @@ function buildPavilions(group: THREE.Group, data: StreetscapeData, glow: THREE.M
     }
   }
   still(group, solid, bodyMat);
-  group.add(new THREE.Mesh(glass.shape(), new THREE.MeshStandardMaterial({ color: '#b9d2d2', transparent: true, opacity: 0.38, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false })));
+  const glazing = new THREE.MeshStandardMaterial({ color: '#b9d2d2', transparent: true, opacity: 0.38, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false });
+  mark(glazing, 'G_GLAZING');
+  group.add(new THREE.Mesh(glass.shape(), glazing));
   still(group, lit, glow, false);
 }
 
