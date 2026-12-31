@@ -67,7 +67,7 @@ vector<unsigned> material;
 vector<Lamp> lights;
 vector<Map> maps;
 RTCScene scene;
-float W, H, D, x0, x1, ay0, ay1;
+float W, H, D, x0, x1, ay0, ay1, closeEye;
 FILE *in;
 template <class T> T readOne() {
   T t;
@@ -87,6 +87,7 @@ void setup() {
   x1 = number();
   ay0 = number();
   ay1 = number();
+  closeEye = number();
   int nl = number(), nm = number();
   for (int i = 0; i < nl; i++)
     lights.push_back(readOne<Lamp>());
@@ -300,7 +301,7 @@ void render(int index, int width, int height, int spp, bool reference = false) {
   float spanX=x1-x0, spanY=ay1-ay0;
   if (close) {
     cx += ((index-29)/11.f-.5f)*spanX;
-    cy = 1.70f;
+    cy = closeEye;
     eye = {cx,cy,.62f};
     spanX=1.8f;
     spanY=1.5f;

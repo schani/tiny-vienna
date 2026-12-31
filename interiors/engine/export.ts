@@ -7,14 +7,19 @@ import { room } from 'shop-model';
 const r: Interior = room();
 const dir = process.argv[2];
 const { things, lamps, size, aperture: a, slug, shop, side } = r;
-writeFileSync(dir + '/room.json', JSON.stringify({ size, aperture: a, slug, shop, side }));
+// Several hand-built masonry fronts are taller than the modelled aperture.
+// Put the pinholes at the corresponding height of a 1.70 m pedestrian.
+const tops: Record<string, number> = { vomfass: 3.6, diglas: 3.3, bucherer: 4.3, trzesniewski: 4.15 };
+const top = tops[slug];
+const closeEye = a.y0 + ((1.7 - a.y0) * (a.y1 - a.y0)) / ((top ?? a.y1) - a.y0);
+writeFileSync(dir + '/room.json', JSON.stringify({ size, aperture: a, slug, shop, side, top }));
 const fd = openSync(dir + '/scene', 'w');
 function emit(...n: number[]) {
   if (!n.every(Number.isFinite)) throw Error('Invalid number in scene ' + n);
   writeSync(fd, new Float32Array(n));
 }
 const maps = [...new Set(things.map((t) => t.surface.map).filter(Boolean))];
-emit(...size, a.x0, a.x1, a.y0, a.y1, lamps.length, maps.length);
+emit(...size, a.x0, a.x1, a.y0, a.y1, closeEye, lamps.length, maps.length);
 for (const l of lamps)
   emit(
     ['ball', 'disc', 'strip'].indexOf(l.kind),
