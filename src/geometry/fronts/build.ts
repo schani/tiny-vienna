@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { CityData, Pt2 } from '../../types';
 import { mark } from '../../render/shading';
+import { free } from '../../render/free';
 import { Greens } from '../greens';
 import { pilaster, statue } from '../heroes/eastKit';
 import { litSkins, meshes, Part, type Mat, type Win } from '../heroes/iconicKit';
@@ -14,9 +15,15 @@ import { archivolt, fluted, frame, hooded, joints, keystone, lesene, lights, ten
 import { along, bevel, blocks, bracket, clearStamps, hash, stamp, teeth } from '../landmarks/palais-ephrussi/kit';
 import { FOOT, PLINTH } from '../terrain';
 import { awning, banner, flag } from './cloth';
-import type { FrontLine, FrontMember, FrontPlan, FrontRow, FrontWindow } from './plan';
-import { PIECES } from './pieces';
+import type { FrontLine, FrontMember, FrontPlan, FrontRow, FrontWindow, Pieces } from './plan';
+import { BASE_PIECES } from './basePieces';
 import { hang } from './signs';
+
+let defaultPieces: Pieces = BASE_PIECES;
+/** Registers the full piece table for offline tools that import pieces.ts directly. */
+export function setDefaultPieces(pieces: Pieces): void {
+  defaultPieces = pieces;
+}
 
 /**
  * Builds the front of a house from what photographs show of it (plan.ts): walls with openings as deep as they are, mouldings that run
@@ -293,7 +300,7 @@ function winged(p: Part, m: Mat, x: number, y: number, z: number, h: number): vo
   p.add(q, x, y, z, 0, h);
 }
 
-function member(p: Part, plan: FrontPlan, lines: Line[], o: FrontMember): void {
+function member(p: Part, plan: FrontPlan, lines: Line[], o: FrontMember, pieces: Pieces): void {
   const m = tone(plan, o.m, plan.trim);
   if (o.is === 'belt') { for (const path of paths(lines, o.line)) belt(p, m, path, o.y, o.d, o.teeth); return; }
   if (o.is === 'cornice') { for (const path of paths(lines, o.line)) cornice(p, m, path, o); return; }
@@ -309,14 +316,14 @@ function member(p: Part, plan: FrontPlan, lines: Line[], o: FrontMember): void {
   const few = o.is === 'balustrade' || o.is === 'frieze';
   for (const i of o.line === undefined ? (few && !o.over ? lines.keys() : [0]) : [o.line].flat()) {
     const l = lines[i];
-    p.on(l.a, l.b, (q) => onLine(q, plan, l, o, m));
+    p.on(l.a, l.b, (q) => onLine(q, plan, l, o, m, pieces));
   }
 }
 
 /** the points between n even parts of a to b */
 const evenly = (a: number, b: number, n: number): number[] => Array.from({ length: Math.max(0, n - 1) }, (_, i) => a + ((b - a) * (i + 1)) / n);
 
-function onLine(q: Part, plan: FrontPlan, l: Line, o: FrontMember, m: Mat): void {
+function onLine(q: Part, plan: FrontPlan, l: Line, o: FrontMember, m: Mat, pieces: Pieces): void {
   const X = (k: number) => place(l, k), D = (x: number) => sectionAt(l, x).d;
   /** stretches in one plane from axis to axis */
   const each = (over: [number, number] | undefined, draw: (a: number, b: number, t: Part) => void) => {
@@ -427,16 +434,16 @@ function onLine(q: Part, plan: FrontPlan, l: Line, o: FrontMember, m: Mat): void
         q.box(m, x - o.w * 0.55, x + o.w * 0.55, o.y[1] - 0.1, o.y[1], z, z + 0.5);
       }
       return;
-    case 'crystal': { const [a, b] = o.over.map(X); PIECES[o.cage ? 'cage' : 'crystal'](q, { x0: a, x1: b, y: o.y, h: o.h, deep: o.deep, m }); return; }
+    case 'crystal': { const [a, b] = o.over.map(X); pieces[o.cage ? 'cage' : 'crystal'](q, { x0: a, x1: b, y: o.y, h: o.h, deep: o.deep, m }); return; }
     case 'shop': { const [a, b] = o.over.map(X), unit = o.unit?.map(X) as Pt2 | undefined; q.shop(o.kind, a, b, ...o.y, D((a + b) / 2) + (o.z ?? 0.03), { ...o, unit }); return; }
-    case 'piece': PIECES[o.name](q, { x0: X(o.at), x1: X(o.at), y: o.y, h: 0, deep: 0, m }); return;
+    case 'piece': pieces[o.name](q, { x0: X(o.at), x1: X(o.at), y: o.y, h: 0, deep: 0, m }); return;
   }
 }
 
 // ---------------------------------------------------------------- the whole
 
 /** front of a house on its outline `ring`, clockwise on the map; `kind`: what facades.json calls the house */
-export function drawFront(plan: FrontPlan, ring: Pt2[], toRing: (e: number) => number, kind?: BuildingArchetype): Part {
+export function drawFront(plan: FrontPlan, ring: Pt2[], toRing: (e: number) => number, kind?: BuildingArchetype, pieces: Pieces = defaultPieces): Part {
   const reveal = plan.reveal ?? (kind === 'palais' || kind === 'biedermeier' ? FLUSH : REVEAL);
   const p = new Part();
   const lines = layLines(plan, ring, toRing);
@@ -448,7 +455,7 @@ export function drawFront(plan: FrontPlan, ring: Pt2[], toRing: (e: number) => n
   for (const path of paths(lines)) if (lines.some((l) => l.sections.some((s) => s.d > 0.02))) p.run(path, [[-1.6, plan.shop], [0, plan.shop]], plan.wall);
   // where the attic stands free above the house it has a thickness and a back
   if (plan.back) for (const path of paths(lines, plan.back.line)) p.run(path, [[0, plan.top], [-0.45, plan.top], [-0.45, plan.top - plan.back.down]], plan.wall);
-  for (const o of plan.members) member(p, plan, lines, o);
+  for (const o of plan.members) member(p, plan, lines, o, pieces);
   if (plan.drop) reachDown(p, ...plan.drop);
   return p;
 }
@@ -491,18 +498,23 @@ export function frontMeshes(parts: Array<{ part: Part; index: number }>): { list
   const none = { buildings: [] } as unknown as CityData;
   const lots = new Map<string, { mat: THREE.Material; fine: number; shadow: boolean; geos: THREE.BufferGeometry[] }>();
   const greens = new Greens();
-  for (const { part, index } of parts) for (const mesh of meshes(part, none, '', dress, { greens, index, paint: frontPaint })) {
-    const g = mesh.geometry, fine = (mesh.userData.fine as number | undefined) ?? 0, mat = mesh.material as THREE.Material;
-    g.setAttribute('aBld', new THREE.BufferAttribute(new Uint16Array(g.getAttribute('position').count).fill(index + 1), 1));
-    const key = `${mat.uuid} ${fine}`;
-    if (mat === skins.get('stain') || mat === skins.get('clear')) mesh.castShadow = false;
-    const lot = lots.get(key);
-    if (lot) lot.geos.push(g);
-    else lots.set(key, { mat, fine, shadow: mesh.castShadow, geos: [g] });
+  for (const { part, index } of parts) {
+    for (const mesh of meshes(part, none, '', dress, { greens, index, paint: frontPaint })) {
+      const g = mesh.geometry, fine = (mesh.userData.fine as number | undefined) ?? 0, mat = mesh.material as THREE.Material;
+      g.setAttribute('aBld', new THREE.BufferAttribute(new Uint16Array(g.getAttribute('position').count).fill(index + 1), 1));
+      const key = `${mat.uuid} ${fine}`;
+      if (mat === skins.get('stain') || mat === skins.get('clear')) mesh.castShadow = false;
+      const lot = lots.get(key);
+      if (lot) lot.geos.push(g);
+      else lots.set(key, { mat, fine, shadow: mesh.castShadow, geos: [g] });
+    }
+    part.free();
   }
   clearStamps();
   const list = [...lots.values()].map(({ mat, fine, shadow, geos }) => {
-    const mesh = new THREE.Mesh(geos.length > 1 ? mergeGeometries(geos) : geos[0], mat);
+    const geo = geos.length > 1 ? mergeGeometries(geos) : geos[0];
+    if (geos.length > 1) for (const g of geos) for (const a of Object.values(g.attributes)) free(a.array);
+    const mesh = new THREE.Mesh(geo, mat);
     mesh.name = 'front';
     mesh.castShadow = shadow;
     mesh.receiveShadow = true;

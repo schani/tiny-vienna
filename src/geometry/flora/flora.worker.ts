@@ -1,4 +1,4 @@
-import { need } from '../../need';
+import { maybeGunzip, need } from '../../need';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { half, squeeze } from '../../render/squeeze';
 import { fold, JOINT, LONGEST, packJoints, POINT, REACH, SHOOT, THICKEST, WIDE, type Model } from './format';
@@ -151,7 +151,7 @@ self.onmessage = async ({ data: q }: MessageEvent<Ask>) => {
     const url = 'trees' in q ? q.trees : 'leaf' in q ? q.leaf : 'boughs' in q ? q.boughs : q.bark;
     if ('trees' in q) {
       await MeshoptDecoder.ready;
-      const buf = await need(url, (r) => r.arrayBuffer());
+      const buf = await need(url, (r) => r.arrayBuffer().then(maybeGunzip));
       // whole rows of the textures they go into
       const rows = (n: number) => Math.ceil(n / WIDE) * WIDE * 4;
       const shoots = new Uint32Array(rows(q.models.reduce((n, m) => n + m.shoots, 0))), points: number[] = [], models: Grown[] = [], joints = new Float32Array(rows(q.models.reduce((n, m) => n + m.joints * 2, 0)));

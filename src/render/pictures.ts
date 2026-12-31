@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { free } from './free';
+import { DOWN, shrink } from './shrink';
+
+export { shrink };
 
 /**
  * From above, the graphics card reads only the smaller copies of the large pictures on walls and roofs, and the pictures themselves
  * would take up half a gigabyte: the page holds a sixteenth of each, and the whole one while a view is close enough to tell.
  */
 
-/** sides of the small picture as a share of the large one: it is what the graphics card would make of it two steps down */
-const DOWN = 4;
 /** pixels below which it is not worth it */
 const LARGE = 512 * 512;
 /** width of a pixel in the view, in metres, that tells the two apart if nobody has measured how the picture lies on its walls */
@@ -46,34 +47,9 @@ export function spanOf(m: THREE.Material, t: THREE.Texture): number | undefined 
   return span && span / Math.sqrt(Math.abs(t.repeat.x * t.repeat.y));
 }
 
-const LINEAR = Float32Array.from({ length: 256 }, (_, i) => new THREE.Color().setRGB(i / 255, 0, 0, THREE.SRGBColorSpace).r);
-let coded: Uint8Array | null = null;
 /** The small picture, or null for one that has to stay as it is. */
 export const shrunk = (t: THREE.Texture, data: Uint8Array | Uint8ClampedArray, w: number, h: number): ReturnType<typeof shrink> | null =>
   w * h < LARGE || Math.min(w, h) < 64 || data.length !== w * h * 4 || !t.generateMipmaps || t.minFilter !== THREE.LinearMipmapLinearFilter || t.format !== THREE.RGBAFormat || t.type !== THREE.UnsignedByteType ? null : shrink(data, w, h, t.colorSpace === THREE.SRGBColorSpace);
-/** `curved`: its colours are sRGB */
-export function shrink(data: Uint8Array | Uint8ClampedArray, w: number, h: number, curved: boolean): { data: Uint8Array; width: number; height: number } {
-  const [width, height] = [w, h].map((n) => Math.floor(n / DOWN)), out = new Uint8Array(width * height * 4);
-  coded ??= Uint8Array.from({ length: 4097 }, (_, i) => Math.round(255 * new THREE.Color(i / 4096, 0, 0).convertLinearToSRGB().r));
-  for (let y = 0; y < height; y++) {
-    const y0 = Math.floor((y * h) / height), y1 = Math.floor(((y + 1) * h) / height);
-    for (let x = 0; x < width; x++) {
-      const x0 = Math.floor((x * w) / width), x1 = Math.floor(((x + 1) * w) / width), n = (x1 - x0) * (y1 - y0);
-      let r = 0, g = 0, b = 0, a = 0;
-      for (let v = y0; v < y1; v++)
-        for (let o = (v * w + x0) * 4, end = (v * w + x1) * 4; o < end; o += 4) {
-          if (curved) (r += LINEAR[data[o]]), (g += LINEAR[data[o + 1]]), (b += LINEAR[data[o + 2]]);
-          else (r += data[o]), (g += data[o + 1]), (b += data[o + 2]);
-          a += data[o + 3];
-        }
-      const o = (y * width + x) * 4;
-      if (curved) (out[o] = coded[Math.round((r / n) * 4096)]), (out[o + 1] = coded[Math.round((g / n) * 4096)]), (out[o + 2] = coded[Math.round((b / n) * 4096)]);
-      else (out[o] = r / n + 0.5), (out[o + 1] = g / n + 0.5), (out[o + 2] = b / n + 0.5);
-      out[o + 3] = a / n + 0.5;
-    }
-  }
-  return { data: out, width, height };
-}
 
 /** A large picture on the page. */
 export interface Picture {

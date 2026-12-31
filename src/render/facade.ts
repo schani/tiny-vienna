@@ -3,6 +3,7 @@ import { FLOODS } from './floods';
 import * as THREE from 'three';
 import { OUTSIDE } from '../geometry/dom/outside';
 import { Clusters, List, setup, type Setup, type View } from './clusters';
+import { depthOnlyTarget } from './depthTarget';
 import { AO_OUT, FACADE, HAND_OUT, LAMP_ROW, LAMPS } from './facadeShader';
 import { roughness } from './grain';
 import { halton, heed, Program } from './nave';
@@ -73,12 +74,8 @@ class Outside {
     const gl = (this.gl = renderer.getContext() as WebGL2RenderingContext);
     this.clusters = new Clusters(gl, 3.2e6, 9.5e6);
     this.programs = { shape: new Program(gl, SHAPE_VERTEX, SHAPE_FRAGMENT.replace('if ( vHigh < uCut ) discard;', '')), depth: new Program(gl, SHAPE_VERTEX, DEPTH_FRAGMENT) };
-    this.shade = new THREE.WebGLRenderTarget(SHADE, SHADE, { type: THREE.UnsignedByteType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-    const depth = new THREE.DepthTexture(SHADE, SHADE, THREE.UnsignedIntType);
-    depth.compareFunction = THREE.LessEqualCompare;
-    depth.minFilter = depth.magFilter = THREE.LinearFilter;
-    this.shade.depthTexture = depth;
-    renderer.resetState();
+    this.shade = depthOnlyTarget(renderer, SHADE, SHADE, { type: THREE.UnsignedIntType, filter: THREE.LinearFilter, compare: THREE.LessEqualCompare });
+    const depth = this.shade.depthTexture!;
     const u: U = (this.uniforms = {
       ...G,
       tBase: v(null), tNor: v(null), tDepth: v(null), uWorld: v(new THREE.Matrix4()), uClip: v(new THREE.Matrix4()), uPlace: v(place), uLook: v(new THREE.Matrix3()),
@@ -247,11 +244,9 @@ class Outside {
     u.uLampsLit.value = 0;
     if (on <= 0) return;
     if (!this.lampShade) {
-      const [w, h] = [TILE * LAMP_ROW, (TILE * LAMPS) / LAMP_ROW], depth = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
-      depth.compareFunction = THREE.LessEqualCompare;
-      depth.minFilter = depth.magFilter = THREE.LinearFilter;
-      this.lampShade = new THREE.WebGLRenderTarget(w, h, { type: THREE.UnsignedByteType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: depth });
-      u.uLampShade.value = depth;
+      const [w, h] = [TILE * LAMP_ROW, (TILE * LAMPS) / LAMP_ROW];
+      this.lampShade = depthOnlyTarget(renderer, w, h, { type: THREE.UnsignedIntType, filter: THREE.LinearFilter, compare: THREE.LessEqualCompare });
+      u.uLampShade.value = this.lampShade.depthTexture;
       lampOf.fill(-1);
     }
     const now = performance.now(), fresh = lampOf.indexOf(-1);

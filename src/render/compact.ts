@@ -100,7 +100,9 @@ export function compact(g: THREE.BufferGeometry): void {
 /** The page no longer reads these corners; they go as soon as the graphics card has them. */
 export function release(a: Attribute): void {
   const b = bufferOf(a);
+  if (!b.array) return;
   const drop = () => {
+    uploaded.add(b);
     free(b.array);
     (b as { array: THREE.TypedArray | null }).array = null;
   };

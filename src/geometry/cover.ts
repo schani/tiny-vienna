@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { breath, due } from '../render/breath';
+import { free } from '../render/free';
 import { note } from '../render/recipes';
 import { G } from '../render/shading';
-import { COARSE, Ground, kindOf, pack, read, ROW, TILE, type Box, type Cover, type Packed } from './coverPack';
+import { COARSE, Ground, kindOf, pack, read, ROW, STRIP, TILE, type Box, type Cover, type Packed } from './coverPack';
 
 export { Ground, type Box, type Cover };
 
@@ -11,39 +12,113 @@ export { Ground, type Box, type Cover };
  * The roof materials take their colour from it wherever it knows one.
  */
 let cover: Cover | null = null;
+/** Compact tiled form kept on the page until every square of houses has its piece. */
+let packedCover: { box: Packed['box']; w: number; h: number; palette: Uint8Array; strips: Uint8Array[]; table: Uint16Array; wide: number; releaseTable: () => void } | null = null;
+
+/** Exact integer decode of IEEE 754 half-float values (0..2048). */
+const unhalf = (h: number): number => {
+  if (!h) return 0;
+  const e = ((h >> 10) & 31) - 15;
+  const m = (h & 1023) | 1024;
+  return e >= 10 ? m << (e - 10) : m >> (10 - e);
+};
 
 export async function openCover(packed: ArrayBuffer | null): Promise<void> {
-  cover = packed && (await read(packed));
+  layCover(packed && (await read(packed)));
 }
+
+/** Keeps the already-tiled patches for cutting house squares (used by ?bake, which does not call showCover). */
+export async function openPacked(packed: Promise<Packed> | null): Promise<void> {
+  if (!packed) return;
+  const { box, w, h, palette, strips, table, wide, soft } = await packed;
+  free(soft);
+  packedCover = { box, w, h, palette, strips, table, wide, releaseTable: () => free(table) };
+}
+
 /** All of it takes up over a hundred megabytes: the workers get only what lies around their houses, and once they all have it the page lets go. */
 export function cutCover([x0, z0, x1, z1]: Box, of = cover): Cover | null {
-  if (!of) return null;
   const clamp = (v: number, most: number) => Math.max(0, Math.min(most, v));
-  const [i0, i1] = [x0 - 3, x1 + 3].map((x) => clamp(Math.floor((x - of.x0) / of.step), of.w));
-  const [j0, j1] = [z0 - 3, z1 + 3].map((z) => clamp(Math.floor((z - of.z0) / of.step), of.h));
-  const cells = new Uint8Array((i1 - i0) * (j1 - j0));
-  for (let j = j0; j < j1; j++) cells.set(of.cells.subarray(j * of.w + i0, j * of.w + i1), (j - j0) * (i1 - i0));
-  return { w: i1 - i0, h: j1 - j0, x0: of.x0, z0: of.z0, step: of.step, left: i0, top: j0, palette: of.palette.slice(), cells };
+  if (of) {
+    const [i0, i1] = [x0 - 3, x1 + 3].map((x) => clamp(Math.floor((x - of.x0) / of.step), of.w));
+    const [j0, j1] = [z0 - 3, z1 + 3].map((z) => clamp(Math.floor((z - of.z0) / of.step), of.h));
+    const cells = new Uint8Array((i1 - i0) * (j1 - j0));
+    for (let j = j0; j < j1; j++) cells.set(of.cells.subarray(j * of.w + i0, j * of.w + i1), (j - j0) * (i1 - i0));
+    return { w: i1 - i0, h: j1 - j0, x0: of.x0, z0: of.z0, step: of.step, left: i0, top: j0, palette: of.palette.slice(), cells };
+  }
+  const p = packedCover;
+  if (!p) return null;
+  const [bx0, bz0, step] = p.box;
+  const [i0, i1] = [x0 - 3, x1 + 3].map((x) => clamp(Math.floor((x - bx0) / step), p.w));
+  const [j0, j1] = [z0 - 3, z1 + 3].map((z) => clamp(Math.floor((z - bz0) / step), p.h));
+  const outW = i1 - i0, outH = j1 - j0, cells = new Uint8Array(outW * outH);
+  if (outW > 0 && outH > 0) {
+    const rowWidth = ROW * TILE;
+    const ti0 = Math.floor(i0 / TILE), ti1 = Math.floor((i1 - 1) / TILE);
+    const tj0 = Math.floor(j0 / TILE), tj1 = Math.floor((j1 - 1) / TILE);
+    for (let tj = tj0; tj <= tj1; tj++) {
+      const v0 = Math.max(0, j0 - tj * TILE), v1 = Math.min(TILE, j1 - tj * TILE);
+      const tRowOff = (tj + 1) * p.wide;
+      for (let ti = ti0; ti <= ti1; ti++) {
+        const o = (tRowOff + ti) * 4;
+        const col = unhalf(p.table[o]), tRow = unhalf(p.table[o + 1]);
+        const strip = p.strips[(tRow / STRIP) | 0];
+        const baseY = (tRow % STRIP) * TILE, baseX = col * TILE;
+        const u0 = Math.max(0, i0 - ti * TILE), u1 = Math.min(TILE, i1 - ti * TILE);
+        const len = u1 - u0;
+        for (let v = v0; v < v1; v++) {
+          const src = (baseY + v) * rowWidth + baseX + u0;
+          const dst = (tj * TILE + v - j0) * outW + (ti * TILE + u0 - i0);
+          cells.set(strip.subarray(src, src + len), dst);
+        }
+      }
+    }
+  }
+  return { w: outW, h: outH, x0: bx0, z0: bz0, step, left: i0, top: j0, palette: p.palette.slice(), cells };
 }
-export const layCover = (c: Cover | null): void => void (cover = c);
-export const readCover = async (file: Blob | null, box: Box): Promise<Cover | null> => file && cutCover(box, await read(await file.arrayBuffer()));
+
+export function layCover(c: Cover | null): void {
+  if (cover && cover !== c) free(cover.cells);
+  cover = c;
+  if (!c && packedCover) {
+    for (const s of packedCover.strips) free(s);
+    packedCover.releaseTable();
+    packedCover = null;
+  }
+}
+
+export async function readCover(file: Blob | null, box: Box): Promise<Cover | null> {
+  if (!file) return null;
+  const full = await read(await file.arrayBuffer());
+  const piece = cutCover(box, full);
+  free(full.cells);
+  return piece;
+}
 
 const at = (x: number, z: number): number => {
-  if (!cover) return 0;
-  const i = Math.floor((x - cover.x0) / cover.step) - cover.left, j = Math.floor((z - cover.z0) / cover.step) - cover.top;
-  return i < 0 || j < 0 || i >= cover.w || j >= cover.h ? 0 : cover.cells[j * cover.w + i];
+  if (cover) {
+    const i = Math.floor((x - cover.x0) / cover.step) - cover.left, j = Math.floor((z - cover.z0) / cover.step) - cover.top;
+    return i < 0 || j < 0 || i >= cover.w || j >= cover.h ? 0 : cover.cells[j * cover.w + i];
+  }
+  const p = packedCover;
+  if (!p) return 0;
+  const i = Math.floor((x - p.box[0]) / p.box[2]), j = Math.floor((z - p.box[1]) / p.box[2]);
+  if (i < 0 || j < 0 || i >= p.w || j >= p.h) return 0;
+  const o = (((j / TILE) | 0) + 1) * p.wide + ((i / TILE) | 0);
+  const col = unhalf(p.table[o * 4]), tRow = unhalf(p.table[o * 4 + 1]);
+  return p.strips[(tRow / STRIP) | 0][((tRow % STRIP) * TILE + (j % TILE)) * (ROW * TILE) + col * TILE + (i % TILE)];
 };
+const activePalette = (): Uint8Array => (cover ?? packedCover)!.palette;
 /** colour of the roof at a place, null where it is not known */
 export function coverColor(x: number, z: number): THREE.Color | null {
   const i = at(x, z);
   if (i < 2) return null;
-  const p = cover!.palette;
+  const p = activePalette();
   return new THREE.Color().setRGB(p[i * 3] / 255, p[i * 3 + 1] / 255, p[i * 3 + 2] / 255, THREE.SRGBColorSpace);
 }
 export function coverKind(x: number, z: number): Ground {
   const i = at(x, z);
   if (!i) return Ground.Plain;
-  const p = cover!.palette;
+  const p = activePalette();
   return kindOf(p[i * 3], p[i * 3 + 1], p[i * 3 + 2], i);
 }
 
@@ -60,10 +135,10 @@ export const packCover = (file: Blob): Promise<Packed> =>
     worker.postMessage(file);
   }).catch(async () => pack(await read(await file.arrayBuffer())));
 
-/** Hands the patches to the graphics card. */
-export async function showCover(renderer: THREE.WebGLRenderer, packed: Promise<Packed> | null): Promise<void> {
+/** Hands the patches to the graphics card. `keep`: retain the tiled strips until `layCover(null)` so house builders can cut pieces from them. */
+export async function showCover(renderer: THREE.WebGLRenderer, packed: Promise<Packed> | null, keep = false): Promise<void> {
   if (!packed) return;
-  const { box: [x0, z0, step], strips, table, wide, soft, across } = await packed, row = ROW * TILE;
+  const { box, w, h, palette, strips, table, wide, soft, across } = await packed, [x0, z0, step] = box, row = ROW * TILE;
   // tens of megabytes in one go would hold up the page
   const store = new THREE.WebGLRenderTarget(row, strips.reduce((s, p) => s + p.length, 0) / row, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
   renderer.initRenderTarget(store);
@@ -79,16 +154,34 @@ export async function showCover(renderer: THREE.WebGLRenderer, packed: Promise<P
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, from, row, strip.length / row, gl.RED, gl.UNSIGNED_BYTE, strip);
     from += strip.length / row;
+    if (!keep) free(strip);
     if (due()) await breath();
   }
   const colors = new THREE.DataTexture(table, wide, table.length / wide / 4, THREE.RGBAFormat, THREE.HalfFloatType);
   colors.needsUpdate = true;
+  let uploaded = false, cutDone = !keep;
+  const dropTable = () => {
+    if (!uploaded || !cutDone) return;
+    free(table);
+    (colors.image as { data: unknown }).data = null;
+  };
+  colors.onUpdate = () => {
+    uploaded = true;
+    dropTable();
+  };
+  if (keep) {
+    packedCover = { box, w, h, palette, strips, table, wide, releaseTable: () => { cutDone = true; dropTable(); } };
+  }
   const far = new THREE.DataTexture(soft, across, soft.length / across / 4, THREE.RGBAFormat, THREE.UnsignedByteType);
   far.colorSpace = THREE.SRGBColorSpace;
   far.generateMipmaps = true;
   far.minFilter = THREE.LinearMipmapLinearFilter;
   far.magFilter = THREE.LinearFilter;
   far.needsUpdate = true;
+  far.onUpdate = () => {
+    free(soft);
+    (far.image as { data: unknown }).data = null;
+  };
 
   G.gCover.value = fine;
   G.gCoverColors.value = colors;

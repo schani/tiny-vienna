@@ -91,6 +91,142 @@ export function pool(list: Array<Welded | null>, layouts: Result[]): void {
   }
 }
 
+/** Puts small arrays of non-dense static meshes arriving together into shared buffers, and frees CPU copies once uploaded. */
+export function poolStatic(meshes: THREE.Mesh[]): void {
+  const seenGeo = new Map<THREE.BufferGeometry, number>();
+  const seenArray = new Map<THREE.TypedArray, number>();
+  for (const m of meshes) seenGeo.set(m.geometry, (seenGeo.get(m.geometry) ?? 0) + 1);
+  for (const g of seenGeo.keys()) {
+    const own = new Set<THREE.TypedArray>();
+    for (const a of Object.values(g.attributes)) {
+      if (isConstant(a) || (a as THREE.InstancedBufferAttribute).isInstancedBufferAttribute) continue;
+      const arr = bufferOf(a).array;
+      if (arr) own.add(arr);
+    }
+    if (g.index?.array) own.add(g.index.array);
+    for (const arr of own) seenArray.set(arr, (seenArray.get(arr) ?? 0) + 1);
+  }
+
+  type Ref = { g: THREE.BufferGeometry; name: string; attr: THREE.BufferAttribute | THREE.InterleavedBufferAttribute };
+  type Part = { array: THREE.TypedArray; base: number; refs: Ref[] };
+  const vHeaps = new Map<string, { of: THREE.TypedArray; stride: number; size: number; parts: Part[] }>();
+  const iHeaps = new Map<string, { of: THREE.TypedArray; size: number; parts: Array<{ g: THREE.BufferGeometry; array: THREE.TypedArray; base: number }> }>();
+  const toRelease: Array<THREE.BufferAttribute | THREE.InterleavedBufferAttribute> = [];
+  const handledGeo = new Set<THREE.BufferGeometry>();
+
+  for (const m of meshes) {
+    const g = m.geometry;
+    if (handledGeo.has(g)) continue;
+    handledGeo.add(g);
+    const pos = g.getAttribute('position');
+    if (!pos || !pos.count) continue;
+    if (!g.boundingBox) g.computeBoundingBox();
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    const still = m.userData.moves === undefined;
+    if (!still) continue;
+
+    if (g.index && g.index.array instanceof Uint32Array && pos.count <= 65535 && seenGeo.get(g) === 1 && seenArray.get(g.index.array) === 1) {
+      const old = g.index.array;
+      const small = new Uint16Array(old.length);
+      small.set(old);
+      g.setIndex(new THREE.BufferAttribute(small, 1));
+      seenArray.set(small, 1);
+      free(old);
+    }
+
+    const canPool =
+      seenGeo.get(g) === 1 &&
+      !g.groups.length &&
+      !Object.keys(g.morphAttributes).length &&
+      g.drawRange.start === 0;
+    if (!canPool) {
+      for (const a of Object.values(g.attributes)) if (!isConstant(a) && !(a as THREE.InstancedBufferAttribute).isInstancedBufferAttribute) toRelease.push(a);
+      if (g.index) toRelease.push(g.index);
+      continue;
+    }
+
+    const byBuf = new Map<THREE.BufferAttribute | THREE.InterleavedBuffer, Ref[]>();
+    for (const [name, a] of Object.entries(g.attributes)) {
+      if (isConstant(a) || (a as THREE.InstancedBufferAttribute).isInstancedBufferAttribute) continue;
+      const b = bufferOf(a);
+      const list = byBuf.get(b) ?? [];
+      list.push({ g, name, attr: a });
+      byBuf.set(b, list);
+    }
+    const vertCount = Math.min(g.drawRange.count, pos.count);
+    let pooledAnyAttr = false;
+    for (const [b, refs] of byBuf) {
+      const stride = strideOf(b);
+      if (b.array && b.array.byteLength > 0 && b.array.byteLength <= SMALL && b.array.length % stride === 0 && seenArray.get(b.array) === 1) {
+        const key = `${b.array.constructor.name}:${stride}`;
+        let heap = vHeaps.get(key);
+        if (!heap) vHeaps.set(key, (heap = { of: b.array, stride, size: 0, parts: [] }));
+        heap.parts.push({ array: b.array, base: heap.size, refs });
+        heap.size += b.array.length;
+        pooledAnyAttr = true;
+      } else {
+        toRelease.push(refs[0].attr);
+      }
+    }
+    if (pooledAnyAttr && !g.index) g.setDrawRange(0, vertCount);
+    if (g.index) {
+      const idx = g.index;
+      if (idx.array && idx.array.byteLength > 0 && idx.array.byteLength <= SMALL && seenArray.get(idx.array) === 1) {
+        const key = idx.array.constructor.name;
+        let heap = iHeaps.get(key);
+        if (!heap) iHeaps.set(key, (heap = { of: idx.array, size: 0, parts: [] }));
+        heap.parts.push({ g, array: idx.array, base: heap.size });
+        heap.size += idx.array.length;
+      } else {
+        toRelease.push(idx);
+      }
+    }
+  }
+
+  for (const { of, stride, size, parts } of vHeaps.values()) {
+    if (parts.length < 2) {
+      for (const p of parts) toRelease.push(p.refs[0].attr);
+      continue;
+    }
+    const all = new (of.constructor as new (n: number) => THREE.TypedArray)(size);
+    for (const { array, base } of parts) {
+      all.set(array, base);
+      free(array);
+    }
+    const buf = new THREE.InterleavedBuffer(all, stride);
+    let firstAttr: THREE.InterleavedBufferAttribute | null = null;
+    for (const { base, refs } of parts) {
+      for (const { g, name, attr } of refs) {
+        const off = (attr as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute ? (attr as THREE.InterleavedBufferAttribute).offset : 0;
+        const next = new THREE.InterleavedBufferAttribute(buf, attr.itemSize, base + off, attr.normalized);
+        g.setAttribute(name, next);
+        firstAttr ??= next;
+      }
+    }
+    if (firstAttr) toRelease.push(firstAttr);
+  }
+
+  for (const { of, size, parts } of iHeaps.values()) {
+    if (parts.length < 2) {
+      for (const p of parts) if (p.g.index) toRelease.push(p.g.index);
+      continue;
+    }
+    const all = new (of.constructor as new (n: number) => THREE.TypedArray)(size);
+    for (const { array, base } of parts) {
+      all.set(array, base);
+      free(array);
+    }
+    const sharedIdx = new THREE.BufferAttribute(all, 1);
+    for (const { g, array, base } of parts) {
+      g.setIndex(sharedIdx);
+      g.setDrawRange(base, array.length);
+    }
+    toRelease.push(sharedIdx);
+  }
+
+  for (const a of toRelease) release(a);
+}
+
 /** One geometry for each chunk; they share their buffers. `last`: the page lets go of those once the graphics card has them. */
 export function shapesOf({ arrays, index, chunks, shared, runs }: Welded, { layout, constants }: Result, last = true): THREE.BufferGeometry[] {
   const buffers = arrays.map((array, i) => shared?.buffers[i]?.buffer ?? new THREE.InterleavedBuffer(array, layout.find((l) => l.at === i)!.stride));

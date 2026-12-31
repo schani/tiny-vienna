@@ -34,13 +34,13 @@ precision highp float;
 precision highp sampler3D;
 in vec2 vUv;
 layout( location = 0 ) out vec4 result;
-uniform sampler2D tTop, tGround, tRoof, tWall;
+uniform sampler2D tGround, tRoof, tWall;
 uniform vec4 uBox;
 uniform float uLayer;
 vec2 at( vec2 xz ) { return ( xz - uBox.xy ) / uBox.zw; }
 // the pictures from above have north on top
 vec2 seen( vec2 xz ) { vec2 u = at( xz ); return vec2( u.x, 1.0 - u.y ); }
-float top( vec2 xz ) { return max( textureLod( tTop, seen( xz ), 0.0 ).r, textureLod( tGround, at( xz ), 0.0 ).r + 0.2 ); }
+float top( vec2 xz ) { vec2 g = textureLod( tGround, at( xz ), 0.0 ).rg; return max( g.y, g.x + 0.2 ); }
 float street( vec2 xz ) { return textureLod( tGround, at( xz ), 0.0 ).r; }
 vec3 cell( vec3 w ) { return vec3( at( w.xz ), pow( clamp( ( w.y - street( w.xz ) ) / ${GRID_TOP.toFixed(1)}, 0.0, 1.0 ), ${(1 / GRID_CURVE).toFixed(4)} ) ); }
 vec3 centre() {
@@ -135,7 +135,7 @@ void main() {
         bool wall = h - before > 2.5 && last.y > before + 0.4;
         vec3 n = wall ? - normalize( vec3( d.x, 0.0, d.z ) + 1e-5 ) : vec3( 0.0, 1.0, 0.0 );
         vec3 hit = wall ? mix( last, q, 0.3 ) : vec3( last.x, h + 0.4, last.z );
-        vec3 own = wall ? textureLod( tWall, at( q.xz ), 0.0 ).rgb * ${FRONT} : textureLod( tRoof, seen( q.xz ), 2.0 ).rgb;
+        vec3 own = wall ? textureLod( tWall, at( q.xz ), 0.0 ).rgb * ${FRONT} : textureLod( tRoof, seen( q.xz ), 1.0 ).rgb;
         vec4 sky = textureLod( tSky, cell( hit + n ), 0.0 );
         float open = clamp( sky.a * 0.5 + dot( n, sky.rgb - 0.5 ), 0.0, 1.0 );
         vec3 e = former( cell( hit + n ) ) * ( 1.0 - open ) / max( 0.2, 1.0 - sky.a * 0.5 );
@@ -293,8 +293,10 @@ export function createLightGrid(renderer: THREE.WebGLRenderer, scene: THREE.Scen
   above.updateMatrixWorld();
 
   const flat = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false } as const;
-  const top = new THREE.WebGLRenderTarget(w, h, { ...flat, format: THREE.RedFormat, type: THREE.HalfFloatType });
-  const roof = new THREE.WebGLRenderTarget(w, h, { ...flat, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true });
+  let top: THREE.WebGLRenderTarget | null = null;
+  const [rw, rh] = [Math.round(w / 2), Math.round(h / 2)];
+  const roof = new THREE.WebGLRenderTarget(rw, rh, { ...flat, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, depthBuffer: false });
+  let roofDepth: WebGLRenderbuffer | null = null;
   const heightMat = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     vertexShader: /* glsl */ `varying float vY;
@@ -359,23 +361,42 @@ void main() {
     tray.children = meshes;
     tray.overrideMaterial = heights ? heightMat : null;
     renderer.autoClear = false;
+    if (!heights && first) {
+      renderer.initRenderTarget(roof);
+      roofDepth ??= gl.createRenderbuffer()!;
+      gl.bindRenderbuffer(gl.RENDERBUFFER, roofDepth);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, rw, rh);
+      const fb = (renderer.properties.get(roof) as { __webglFramebuffer: WebGLFramebuffer }).__webglFramebuffer;
+      renderer.state.bindFramebuffer(gl.FRAMEBUFFER, fb);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, roofDepth);
+      gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+    }
     renderer.setRenderTarget(target);
     if (first) {
       renderer.setClearColor(0x000000, 1);
-      renderer.clear();
+      renderer.clear(true, true, false);
       // where nothing stands the ground counts, and that lies below zero down by the canal
-      if (heights) (renderer.getContext() as WebGL2RenderingContext).clearBufferfv(6144, 0, [-500, 0, 0, 1]);
+      if (heights) gl.clearBufferfv(6144, 0, [-500, 0, 0, 1]);
     }
     roof.texture.generateMipmaps = last;
     renderer.render(tray, above);
     tray.children = [];
     meshes.forEach((m, i) => ([m.material, m.visible] = was[i]));
     if (!last || heights) return;
+    if (roofDepth) {
+      const fb = (renderer.properties.get(roof) as { __webglFramebuffer: WebGLFramebuffer }).__webglFramebuffer;
+      renderer.state.bindFramebuffer(gl.FRAMEBUFFER, fb);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, null);
+      gl.deleteRenderbuffer(roofDepth);
+      roofDepth = null;
+      renderer.setRenderTarget(null);
+    }
     for (const f of flats.values()) f.dispose();
     flats.clear();
   };
   /** Colours and heights of the whole city, tens of millions of triangles: a share at a time. */
   const shot = () => {
+    top ??= new THREE.WebGLRenderTarget(w, h, { ...flat, format: THREE.RedFormat, type: THREE.HalfFloatType });
     const shown = new Map<THREE.Object3D, boolean>(), of = (root: THREE.Object3D) => {
       const out: THREE.Mesh[] = [];
       root.traverseVisible((o) => (o as THREE.Mesh).isMesh && out.push(o as THREE.Mesh));
@@ -417,7 +438,7 @@ void main() {
 layout( location = 0 ) out vec4 result;
 uniform sampler2D tTop, tGround;
 void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop, vec2( vUv.x, 1.0 - vUv.y ), 0.0 ).r, 0.0, 1.0 ); }`,
-    uniforms: { tTop: { value: top.texture }, tGround: { value: ground } },
+    uniforms: { tTop: { value: null as THREE.Texture | null }, tGround: { value: ground } },
     depthTest: false,
     depthWrite: false,
   });
@@ -442,6 +463,7 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
   wall.colorSpace = THREE.SRGBColorSpace;
   wall.generateMipmaps = false;
   wall.minFilter = THREE.LinearFilter;
+  wall.onUpdate = () => { paint.width = paint.height = 0; };
 
   // --- grids ---------------------------------------------------------------------------------------------------------------
   const grid = (cell: number, type: THREE.TextureDataType = THREE.UnsignedByteType, halves = 1) => {
@@ -455,12 +477,13 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
   const twofold = () => grid(COARSE, THREE.UnsignedByteType, 2);
   const skyBounce = twofold();
   const sunBounce = [twofold(), twofold()];
-  /** for the bounces before the last one, of the sky and of the sun */
-  const spare = grid(COARSE);
+  /** for the bounces before the last one, of the sky and of the sun: allocated only while baking */
+  let spare: THREE.WebGL3DRenderTarget | null = null;
+  const getSpare = () => (spare ??= grid(COARSE));
   const lampLight = grid(FINE);
   const lampDir = grid(FINE);
 
-  const shared = { tTop: { value: top.texture }, tGround: { value: ground }, tRoof: { value: roof.texture }, tWall: { value: wall }, uBox: { value: box }, uLayer: { value: 0 } };
+  const shared = { tGround: { value: heights.texture }, tRoof: { value: roof.texture }, tWall: { value: wall }, uBox: { value: box }, uLayer: { value: 0 } };
   const skyMat = material(SKY, shared);
   const bounceMat = material(BOUNCE, { ...shared, tSky: { value: sky.texture }, tBefore: { value: null }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uFromSun: { value: false }, uRough: { value: false }, uPart: { value: 1 } });
   const lampMat = material(LAMP, { ...shared, uDirection: { value: false } }, LAMP_VERT);
@@ -510,7 +533,7 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
     lastSun.copy(dir);
     const back = sunBounce[1 - front];
     const now = sunBounce[front];
-    jobs.push(...bounce(true, () => now, () => spare), ...bounce(true, () => spare, () => back), () => {
+    jobs.push(...bounce(true, () => now, getSpare), ...bounce(true, getSpare, () => back), () => {
       front = 1 - front;
       fading = front ? 1 : -1;
       sunBusy = false;
@@ -581,21 +604,25 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
   const look = () => jobs.push(
     shot,
     () => {
+      heightsMat.uniforms.tTop.value = top!.texture;
       quad.material = heightsMat;
       renderer.setRenderTarget(heights);
       renderer.render(stage, camera);
+      heightsMat.uniforms.tTop.value = null;
+      top!.dispose();
+      top = null;
       G.gGround.value = heights.texture;
+      shared.tGround.value = heights.texture;
     },
     ...layers('sky', () => sky, skyMat, () => {}),
     skied,
-    ...bounce(false, () => skyBounce, () => spare),
-    ...bounce(false, () => spare, () => skyBounce)
+    ...bounce(false, () => skyBounce, getSpare),
+    ...bounce(false, getSpare, () => skyBounce)
   );
   look();
 
   G.gBox.value.copy(box);
   G.gGround.value = ground;
-  G.gTop.value = top.texture;
   G.gWalls.value = wall;
   G.gSky.value = sky.texture;
   G.gSkyBounce.value = skyBounce.texture;
@@ -615,6 +642,7 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
     if (many) (o as THREE.InstancedMesh).setColorAt(0, new THREE.Color());
     kinds.add(o);
   }
+  kinds.add(new THREE.Mesh(box1, heightMat));
   request(renderer, kinds, camera, roof);
 
   return {
@@ -654,7 +682,13 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
         });
       stepped = now;
       if (all && wanted) this.step(dt, true);
-      if (!jobs.length && !wanted) baked = true;
+      if (!jobs.length && !wanted) {
+        baked = true;
+        if (spare) {
+          spare.dispose();
+          spare = null;
+        }
+      }
       if (fading) {
         G.gSunMix.value = THREE.MathUtils.clamp(G.gSunMix.value + fading * (all ? 1 : dt * 4), 0, 1);
         if (G.gSunMix.value === (fading > 0 ? 1 : 0)) fading = 0;

@@ -264,10 +264,10 @@ export function materials(): [THREE.MeshStandardMaterial, THREE.MeshDepthMateria
   // the underbody alone is so close to the road that the bias of the shadow lets stripes of sun through
   material.shadowSide = THREE.DoubleSide;
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, lifeUniforms, rideUniforms, { gTop: G.gTop, gWalls: G.gWalls });
+    Object.assign(shader.uniforms, lifeUniforms, rideUniforms, { gWalls: G.gWalls });
     shader.vertexShader = vertex(shader.vertexShader, true, plate, dest);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform sampler2D uAtlas, uAtlasKind, gTop, gWalls;\nuniform float uNight;\n${VARYINGS}`)
+      .replace('#include <common>', `#include <common>\nuniform sampler2D uAtlas, uAtlasKind, gWalls;\nuniform float uNight;\n${VARYINGS}`)
       .replace('#include <color_fragment>', SURFACE)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rRough;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += rGlow;')
