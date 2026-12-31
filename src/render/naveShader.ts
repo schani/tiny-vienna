@@ -1,3 +1,4 @@
+import { DETAIL_UV } from './domDetail';
 import type { Box, Hall } from './hall';
 
 /**
@@ -100,19 +101,31 @@ uniform mat4 uClip;
 out vec3 vN;
 out vec2 vUv;
 out vec2 vWhat;
-void main() { vN = aNor; vUv = aUv; vWhat = aWhat; gl_Position = uClip * vec4( aAt, 1.0 ); }`;
+out vec3 vDetail;
+${DETAIL_UV}
+void main() { vDetail = detailUv(aUv); vN = aNor; vUv = aUv; vWhat = aWhat; gl_Position = uClip * vec4( aAt, 1.0 ); }`;
 export const PICTURE_FRAGMENT = /* glsl */ `#version 300 es
 precision highp float;
 precision highp int;
 in vec3 vN;
 in vec2 vUv;
 in vec2 vWhat;
-uniform sampler2D uSheet;
+uniform sampler2D uSheet, uPrint, uChoir, uAisles;
+uniform vec3 uDetail;
+in vec3 vDetail;
 layout( location = 0 ) out vec4 oBase;
 layout( location = 1 ) out uvec4 oNor;
 ${FROM_CORNER}
 void main() {
-  oBase = vec4( sqrt( texture( uSheet, vUv ).rgb * vWhat.y ), vWhat.x / 255.0 );
+  vec3 color;
+  if (vUv.x > 1.0) {
+    color = mix(vec3(0.84, 0.77, 0.64), texture(uPrint, vUv - vec2(1,0)).rgb, uDetail.x);
+  } else {
+    color = texture(uSheet, vUv).rgb;
+    if (vDetail.z > 1.5 && uDetail.z > 0.0) color = mix(color, texture(uAisles, vDetail.xy).rgb, uDetail.z);
+    else if (vDetail.z > 0.5 && vDetail.z < 1.5 && uDetail.y > 0.0) color = mix(color, texture(uChoir, vDetail.xy).rgb, uDetail.y);
+  }
+  oBase = vec4( sqrt( color * vWhat.y ), vWhat.x / 255.0 );
   oNor = uvec4( uvec2( ( fold( normalize( vN ) ) * 0.5 + 0.5 ) * 65535.0 + 0.5 ), 32896u, 65280u );
 }`;
 /** what the sun sees of the stained windows, which are on that sheet, too */

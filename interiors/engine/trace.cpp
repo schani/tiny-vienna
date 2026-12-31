@@ -67,7 +67,7 @@ vector<unsigned> material;
 vector<Lamp> lights;
 vector<Map> maps;
 RTCScene scene;
-float W, H, D, x0, x1, ay0, ay1, closeEye;
+float W, H, D, x0, x1, ay0, ay1, closeEye, lightX0, lightX1;
 FILE *in;
 template <class T> T readOne() {
   T t;
@@ -88,6 +88,8 @@ void setup() {
   ay0 = number();
   ay1 = number();
   closeEye = number();
+  lightX0 = number();
+  lightX1 = number();
   int nl = number(), nm = number();
   for (int i = 0; i < nl; i++)
     lights.push_back(readOne<Lamp>());
@@ -208,10 +210,10 @@ Light trace(V o, V d, int bounce = 0, int step = 0) {
     return trace(p + d * .00025, d, bounce, step + 1) * (one * .9 + base * .1);
   }
   p = p + n * .00024;
-  V q{x0 + rnd() * (x1 - x0), ay0 + rnd() * (ay1 - ay0), .001}, l = q - p;
+  V q{lightX0 + rnd() * (lightX1 - lightX0), ay0 + rnd() * (ay1 - ay0), .001}, l = q - p;
   float r2 = dot(l, l);
   l = unit(l);
-  float sky = 1.65 * sat(dot(n, l)) * sat(l.z) * (x1 - x0) * (ay1 - ay0) / (pi * r2 + .12);
+  float sky = 1.65 * sat(dot(n, l)) * sat(l.z) * (lightX1 - lightX0) * (ay1 - ay0) / (pi * r2 + .12);
   // Limit the constant fill near edges. Direct sources already cast their own shadows.
   float fill = bounce ? 1.f : .12f + .88f * visible(p, p + unit(n + randomDir()) * .32f, 0);
   Light result{V{.81, .91, 1} * (.042 * fill + min(4.f, sky) * visible(p, q, 0)), V{.034, .029, .023} * fill};

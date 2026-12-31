@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // Eight shared layers of ranges and sixteen layers of compressed radiance.
-// A slot's id stays zero until both lights and its distance field are uploaded.
+// Show each slot as soon as its depth and the current light are available.
 export let interiorRevision = 0;
 export function refreshInterior() {
   interiorRevision++;
@@ -14,6 +14,7 @@ export const interiorUniforms = {
   iSize: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   iProjection: { value: Array.from({ length: 8 }, () => new THREE.Vector2()) },
   iFloor: { value: new Float32Array(8) },
+  iMode: { value: new Float32Array(9) }, // day only, lamp only, or both
   iNear: { value: new THREE.Vector4() },
   iCount: { value: 0 },
 };
@@ -23,7 +24,7 @@ uniform highp sampler2DArray iLight, iDepth;
 uniform vec4 iRoom[8], iSize[8], iBounds[8];
 uniform int iCount;
 uniform vec2 iProjection[8];
-uniform float iFloor[8];
+uniform float iFloor[8], iMode[9];
 uniform vec4 iNear;
 flat varying float vInterior;
 const vec2 iAtlas=vec2(1920.,1200.);
@@ -78,6 +79,14 @@ float iGap(float z,float D,int slot,vec2 uv,vec2 a,ivec2 base,vec2 f){
     }
   }
   return farthest-z;
+}
+vec3 iColour(vec2 st,int slot,float lod,float night){
+  float mode=iMode[slot];
+  float layer=float(slot*2);
+  if(mode==1.)return textureLod(iLight,vec3(st,layer+1.),lod).rgb;
+  vec3 c=textureLod(iLight,vec3(st,layer),lod).rgb;
+  if(mode==2.&&night>.001)c=mix(c,textureLod(iLight,vec3(st,layer+1.),lod).rgb,night);
+  return c;
 }
 vec3 iTrace(int slot,vec2 uv,vec2 slope,float night,float lod,out float hit){
   vec4 size=iSize[slot];
@@ -136,8 +145,7 @@ vec3 iTrace(int slot,vec2 uv,vec2 slope,float night,float lod,out float hit){
     float l=fine?lod:max(0.,lod-2.32);
     vec2 margin=vec2(.5*exp2(ceil(l)))/tile;
     vec2 st=(rect.xy+tile*clamp(vec2(q.x,1.-q.y),margin,1.-margin))/iAtlas;
-    vec3 light=textureLod(iLight,vec3(st,float(slot*2)),l).rgb;
-    if(night>.001)light=mix(light,textureLod(iLight,vec3(st,float(slot*2+1)),l).rgb,night);
+    vec3 light=iColour(st,slot,l,night);
     sum+=vec4(light,1.)*weight;
   }
   // A grazing ray can leave every pinhole's field. Clamp to the rim
@@ -147,8 +155,7 @@ vec3 iTrace(int slot,vec2 uv,vec2 slope,float night,float lod,out float hit){
     vec4 rect=iRect(ij);
     vec2 q=uv+(a-iK(ij))*(hit/(D+hit));
     vec2 st=(rect.xy+clamp(vec2(q.x,1.-q.y)*rect.zw,vec2(.5),rect.zw-.5))/iAtlas;
-    vec3 nearColour=textureLod(iLight,vec3(st,float(slot*2)),0.).rgb;
-    if(night>.001)nearColour=mix(nearColour,textureLod(iLight,vec3(st,float(slot*2+1)),0.).rgb,night);
+    vec3 nearColour=iColour(st,slot,0.,night);
     return nearColour*nearColour;
   }
   vec3 c=sum.rgb/sum.a;
@@ -219,8 +226,7 @@ vec4 iClose(vec2 uv,vec2 slope,vec4 room,float night,float distance,out float hi
     }
     w*=visibility;
     vec2 st=(tile+vec2(q.x,1.-q.y))*iFilm/iAtlas;
-    vec3 light=textureLod(iLight,vec3(st,iNear.y*2.),0.).rgb;
-    if(night>.001)light=mix(light,textureLod(iLight,vec3(st,iNear.y*2.+1.),0.).rgb,night);
+    vec3 light=iColour(st,int(iNear.y),0.,night);
     if(recovery>0.){
       // At silhouettes the ray can fall between two quantized depths.
       // Prefer the shortest baseline among equally plausible views.

@@ -33,7 +33,7 @@ const isPlain = (m: THREE.Material): m is THREE.MeshStandardMaterial => m.type =
 const done = new WeakSet<THREE.Material>();
 /** whether a material reads texture coordinates; those that `unify` gave a white texture need none */
 export const showsTexture = (m: THREE.Material): boolean =>
-  !done.has(m) || m.customProgramCacheKey() !== '|squash' || Object.values(m).some((v) => (v as THREE.Texture | null)?.isTexture && v !== WHITE);
+  m.defines?.USE_UV !== undefined || !done.has(m) || m.customProgramCacheKey() !== '|squash' || Object.values(m).some((v) => (v as THREE.Texture | null)?.isTexture && v !== WHITE);
 
 /** `early`: only the materials; the shapes are not finished yet */
 export function unify(root: THREE.Object3D, squash: (m: THREE.Material) => void, depthFor: (o: THREE.Mesh) => THREE.Material, early = false): void {

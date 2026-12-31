@@ -133,9 +133,9 @@ function wall(p: Part, ring: Pt2[]) {
       else {
         q.box(BRONZE, 0, l, 12.5, 13.6, 0, 0.5);
         q.box(BRONZE, 0, l, 4.4, 5.6, 0, 0.5);
-        q.flat('warm#4c3c2b', 0, l, 5.6, 8.7, 0.12);
+        q.curtain('domwarm#4c3c2b', l, 5.6, 8.7, 0.12, i);
         q.flat(TEAL, 0, l, 8.7, 9.35, 0.14);
-        q.flat('warm#574531', 0, l, 9.35, 12.5, 0.12, 1.1);
+        q.curtain('domwarm#574531', l, 9.35, 12.5, 0.12, N + i, 0, 1.1);
         if (i % 3 === 1) q.box('#2f2b29', 0, 0.06, 5.6, 12.5, 0.12, 0.2);
         // drapes behind the panes
         q.box('#6d5843', l * 0.3, l * 0.42, 6 + (i % 4) * 0.2, 8.2, 0.12, 0.14);
@@ -158,15 +158,15 @@ function frame(p: Part, len: number) {
   // lift shaft
   const [a, b, d, h] = [6.1, 8.9, 1.3, 29.4];
   const back = -1.2;
-  p.box('glass#a3bfba', a, b, 0.2, h, back, d);
+  p.box('dom#a3bfba', a, b, 0.2, h, back, d);
   for (let y = 0.2, k = 0; y < h; y += 3.1, k++) {
     p.box(STEEL, a - 0.04, b + 0.04, y, y + 0.1, back, d + 0.05);
-    if (k % 2) p.box('glass#b3cbc6', a + 0.12, (a + b) / 2 - 0.06, y + 0.1, Math.min(h, y + 3.1), 0, d + 0.02);
-    else p.box('glass#8fada8', (a + b) / 2 + 0.06, b - 0.12, y + 0.1, Math.min(h, y + 3.1), 0, d + 0.02);
+    if (k % 2) p.box('dom#b3cbc6', a + 0.12, (a + b) / 2 - 0.06, y + 0.1, Math.min(h, y + 3.1), 0, d + 0.02);
+    else p.box('dom#8fada8', (a + b) / 2 + 0.06, b - 0.12, y + 0.1, Math.min(h, y + 3.1), 0, d + 0.02);
   }
   for (const x of [a, (a + b) / 2, b]) p.box(STEEL, x - 0.06, x + 0.06, 0.2, h + 0.1, d - 0.02, d + 0.08);
   for (const x of [a - 0.05, b - 0.05]) for (const z of [-0.3, 0.5]) p.box(STEEL, x, x + 0.1, 0.2, h, z, z + 0.1);
-  p.box('warm#b9c7c1', a + 0.25, b - 0.25, 15.8, 18.2, 0, d + 0.04);
+  p.box('domwarm#b9c7c1', a + 0.25, b - 0.25, 15.8, 18.2, 0, d + 0.04);
   p.box(STEEL, a + 0.15, b - 0.15, 15.4, 15.8, 0, d + 0.06);
 
   const [lo, hi] = [5.4, 31.6];

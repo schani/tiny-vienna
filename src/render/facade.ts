@@ -307,7 +307,7 @@ class Outside {
   }
 
   /** Into `target`, in front of or behind what is there already by its depths. `behind`: the houses that hide it. */
-  render(target: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera, around: Surroundings, behind: Hiding | null): void {
+  render(target: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera, around: Surroundings, behind: Hiding | null, mirror: boolean): void {
     const { renderer, uniforms: u, passes, clusters } = this;
     const W = target.width, H = target.height, [w, h] = [Math.round(W * this.fine), Math.round(H * this.fine)], m = this.fit(w, h, W, H);
     const auto = renderer.autoClear;
@@ -338,7 +338,7 @@ class Outside {
     this.count.draws = this.list.n;
     if (!this.list.n) {
       // what it looked like before is of no use when it comes into view
-      this.still = 0;
+      if (!mirror) this.still = 0;
       renderer.autoClear = auto;
       return;
     }
@@ -389,7 +389,7 @@ class Outside {
     this.paint(passes.light, m.lit);
 
     const moved = this.before.elements.some((e, i) => Math.abs(e - straight.elements[i]) > 2e-5 * Math.max(1, Math.abs(e)));
-    this.still = Math.min(this.still + 1, moved ? 10 : 40);
+    if (!mirror) this.still = Math.min(this.still + 1, moved ? 10 : 40);
     const T = passes.gather.uniforms, [now, old] = m.past;
     T.tNow.value = m.lit.texture;
     T.tBefore.value = old.texture;
@@ -397,13 +397,17 @@ class Outside {
     T.uInner.value.set(w, h);
     T.uOuter.value.set(W, H);
     T.uJitter.value.copy(jitter);
-    T.uFresh.value = Math.max(moved ? 0.1 : 0.045, 1 / this.still);
+    T.uFresh.value = mirror ? 1 : Math.max(moved ? 0.1 : 0.045, 1 / this.still);
     T.uLoose.value = moved ? 1.25 : 2.2;
     now.scissorTest = false;
     within(now, true);
     this.paint(passes.gather, now);
-    m.past.reverse();
-    this.before.copy(straight);
+    // The reflection borrows the scratch target. Keep the street's history
+    // and previous view intact for the next camera pass.
+    if (!mirror) {
+      m.past.reverse();
+      this.before.copy(straight);
+    }
     const hand = passes.hand.uniforms;
     hand.tPicture.value = now.texture;
     hand.uCity.value.set(camera.near, camera.far);
@@ -484,9 +488,9 @@ export class Facade {
   castSun(towards: THREE.Vector3, houses: () => THREE.Object3D[]): void {
     this.self!.castSun(towards, G.gSunLight.value.g, houses);
   }
-  render(target: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera, around: Surroundings, behind: Hiding | null): void {
+  render(target: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera, around: Surroundings, behind: Hiding | null, mirror = false): void {
     const self = this.self!, fine = Math.min(1, Math.sqrt(MOST / (target.width * target.height))) * this.thrift;
     if (Math.abs(self.fine - fine) > 0.02) self.fine = fine;
-    self.render(target, camera, around, behind);
+    self.render(target, camera, around, behind, mirror);
   }
 }

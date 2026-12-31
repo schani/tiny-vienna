@@ -15,7 +15,9 @@ esac
 dir="${CAPTURE_DIR:-$root/interiors/engine/$folder}"
 mkdir -p "$dir"
 export TMPDIR="$dir" MAGICK_THREAD_LIMIT=1
-model="$PWD/interiors/$slug/room.ts"
+source_slug=$slug
+case $slug in diglas-centre|diglas-right) source_slug=diglas ;; esac
+model="$PWD/interiors/$source_slug/room.ts"
 test -f "$model" || { echo "Missing $model"; exit 1; }
 m=${EMBREE_DIR:-"$root/interiors/engine/env/lib/python3.12/site-packages/mitsuba"}
 if [[ ! -e "$m/libembree3.so" ]]; then
@@ -28,7 +30,7 @@ if [[ ! -x "$dir/trace" || "$tool/engine/trace.cpp" -nt "$dir/trace" ]]; then
   run 550 g++ -O3 -ffast-math -fopenmp -std=c++20 -I"$m/include" -L"$m" -Wl,-rpath,"$m" "$tool/engine/trace.cpp" -lembree3 -lpng -o "$dir/trace"
 fi
 run 350 node_modules/.bin/esbuild "$tool/engine/export.ts" --bundle --platform=node --format=esm --alias:shop-model="$model" --outfile="$dir/export.mjs"
-run 800 node "$dir/export.mjs" "$dir"
+run 800 node "$dir/export.mjs" "$dir" "$slug"
 echo "Pictures in $dir"
 cd "$dir"
 case $slug in

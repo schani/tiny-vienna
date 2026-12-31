@@ -1,3 +1,4 @@
+import { Mirror } from './mirror';
 import * as THREE from 'three';
 import type { CameraState, IsometricCameraController } from '../camera';
 import { coarseness, type Shaper } from './shapes';
@@ -856,6 +857,7 @@ export class Stage {
 
   // ---------- on foot ----------
 
+  private readonly mirror = new Mirror();
   private readonly heaven = heaven();
   private clouds: Cumulus | null = null;
   private cloudsAt = 0;
@@ -925,6 +927,7 @@ export class Stage {
 
   /** Paints the map anew after a walk. */
   leaveStreet(): void {
+    this.mirror.drop();
     this.onFoot.key = this.onFoot.spotKey = '';
     this.onFoot.near = this.onFoot.far = this.onFoot.small = this.onFoot.clear = [];
     this.onFoot.spotNear = [];
@@ -1281,6 +1284,20 @@ export class Stage {
       this.slices.children = [];
       this.slices.fog = this.heldFog;
     };
+    // Capture a sector before the street takes the colour and depth buffers.
+    // The walker's horizon culls precisely the houses we need behind them.
+    if (!within) this.mirror.step(camera, target, this.look, finer, (c, cathedral) => {
+      const behind = this.behind;
+      this.behind = null;
+      renderer.setRenderTarget(target);
+      renderer.clear();
+      const sector = me.spotNear.filter(({ m, clear, cx, cz, r }) =>
+        !clear && !isRoom(m) && Math.hypot(cx - c.position.x, cz - c.position.z) < 105 + r &&
+        !(m.material as THREE.Material).defines?.hasOwnProperty('G_MIRROR'));
+      draw(all, sector.map(({ m }) => m), c);
+      this.behind = behind;
+      if (cathedral) facade.render(target, c, { sky: lights.sky, fill: lights.fill, fog: this.scene.fog as THREE.FogExp2, night, windows }, null, true);
+    }, (m, to) => this.stamp(m, to));
     target.scissorTest = within;
     if (within) target.scissor.copy(door!);
     renderer.setRenderTarget(target);
@@ -1297,7 +1314,7 @@ export class Stage {
       // the rooms behind shop windows for every second dot, where they show
       if (panes.length) {
         const roomState = `${this.look}|${this.shape}|${me.arrived}|${within}|${windows.toFixed(2)}|${shopFolk.uShopFolkHere.value}|${panes.length}`;
-        this.rooms.make(target, close, roomState, (to) => draw(all, panes, close, to));
+        this.rooms.make(target, close, roomState, panes, (to) => draw(all, panes, close, to));
         draw(all, panes, close);
         this.rooms.done();
       }
@@ -1319,6 +1336,7 @@ export class Stage {
     s.uTime.value = G.gTime.value;
     s.uCover.value = 1 - G.gClouds.value / Math.max(0.05, 0.42 * (1 - night)) * 0.86;
     if (night > 0.95) s.uCover.value = 0.4;
+    G.gCoverSky.value = s.uCover.value;
     s.uNight.value = night;
     this.clouds ??= new Cumulus(renderer, './data/');
     const now = performance.now();

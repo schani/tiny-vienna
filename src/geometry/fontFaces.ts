@@ -1,6 +1,6 @@
 export type Face =
   | 'grotesk' | 'bold' | 'light' | 'geometric' | 'heavy' | 'condensed' | 'didone' | 'roman' | 'classic' | 'humanist'
-  | 'script' | 'slab' | 'rounded' | 'italic' | 'jugendstil';
+  | 'script' | 'slab' | 'rounded' | 'italic' | 'jugendstil' | 'clarendon';
 
 /** How a sign is set: typeface, capitals, gap between letters in parts of the type size. */
 export interface Setting {
@@ -26,4 +26,5 @@ export const FONTS: Record<Face, string> = {
   rounded: '700 # "Arial Rounded MT Bold", "Varela Round", "Avenir Next", Verdana, sans-serif',
   italic: 'italic 600 # Baskerville, Georgia, "Times New Roman", "Noto Serif", serif',
   jugendstil: '700 # "Herculanum", "Copperplate", "Copperplate Gothic Bold", "Palatino Linotype", Georgia, serif',
+  clarendon: '700 # "Superclarendon", Clarendon, Rockwell, "Roboto Slab", Georgia, serif',
 };

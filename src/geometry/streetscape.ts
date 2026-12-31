@@ -5,8 +5,9 @@ import { bush, hedge, plantMat } from './trees';
 import { setShapes } from '../render/detail';
 import { mark } from '../render/shading';
 import { CLOSE, instanced, instancedM, Kit, still, type P3, type Xf } from './kit';
-import { namePlates, printMat, printSheet, type Print } from './prints';
+import { plateEnamel, printMat, printSheet, type Print } from './prints';
 import { buildRailings, RUNS } from './railings';
+import { createLetterAtlas, letterMaterial, measure, type Setting } from './shopLetters';
 import { terraceLevel } from './terrace';
 
 // Street furniture at real OSM / Stadt Wien OGD positions (scripts/build_streetscape.py).
@@ -946,7 +947,9 @@ function buildUtilities(group: THREE.Group, data: StreetscapeData, isClear: (x: 
     ef.box(0.1, 3.1, 0.1, C.steelDark, sx * 0.95, 1.55, sz * 0.95);
   ef.box(2.1, 0.2, 2.1, C.steelDark, 0, 3.15, 0);
   instanced(group, ef, bodyMat, elev, true, 'elevator');
-  instanced(group, new THREE.BoxGeometry(1.9, 3.0, 1.9).translate(0, 1.5, 0), new THREE.MeshStandardMaterial({ color: C.glass, transparent: true, opacity: 0.45, roughness: 0.1 }), elev, false);
+  const liftGlass = new THREE.MeshStandardMaterial({ color: C.glass, transparent: true, opacity: 0.45, roughness: 0.1 });
+  mark(liftGlass, 'G_GLAZING');
+  instanced(group, new THREE.BoxGeometry(1.9, 3.0, 1.9).translate(0, 1.5, 0), liftGlass, elev, false);
 
   // Würstelstand: stand-up tables in front of the counter, glowing counter strip
   const tables: Xf[] = [];
@@ -975,6 +978,7 @@ function buildUtilities(group: THREE.Group, data: StreetscapeData, isClear: (x: 
 
 /** clear glass of railings and shelters */
 const paneMat = new THREE.MeshStandardMaterial({ color: '#cfe3ea', transparent: true, opacity: 0.35, roughness: 0.1 });
+mark(paneMat, 'G_GLAZING');
 
 function buildStairwells(group: THREE.Group, data: StreetscapeData, glow: THREE.MeshStandardMaterial) {
   if (!data.stairwells.length) return;
@@ -1334,7 +1338,9 @@ function buildPavilions(group: THREE.Group, data: StreetscapeData, glow: THREE.M
     }
   }
   still(group, solid, bodyMat);
-  group.add(new THREE.Mesh(glass.shape(), new THREE.MeshStandardMaterial({ color: '#b9d2d2', transparent: true, opacity: 0.38, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false })));
+  const glazing = new THREE.MeshStandardMaterial({ color: '#b9d2d2', transparent: true, opacity: 0.38, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false });
+  mark(glazing, 'G_GLAZING');
+  group.add(new THREE.Mesh(glass.shape(), glazing));
   still(group, lit, glow, false);
 }
 
@@ -1749,21 +1755,34 @@ function buildNamePlates(group: THREE.Group, data: StreetscapeData) {
   // left out: one over the shop sign of Drahtgasse 3, whose front brings the plates of the photograph, and one before a shop window of Bauernmarkt 14; moved: on to the pier at the corner of Bauernmarkt 24
   const signs = (data.signs ?? []).filter((s) => !(s[0] === -85.35 && s[1] === -613.24) && !(s[0] === 220.19 && s[1] === -442.46)).map((s): typeof s => (s[0] === 325.58 && s[1] === -573.94 ? [325.95, -574.35, ...s.slice(2)] as unknown as typeof s : s));
   if (!signs.length) return;
-  const { mat, cell } = namePlates([...new Set(signs.map((s) => s[3]))]);
   const Y = 3.3, W = 0.92, H = 0.303;
   const xfs = signs.map(([x, z, yaw, , more = 0]): Xf => [x + Math.sin(yaw) * 0.09, gy(x + Math.sin(yaw), z + Math.cos(yaw)) + Y + more, z + Math.cos(yaw) * 0.09, yaw]);
   instanced(group, new Kit().pad(W + 0.01, H + 0.01, 0.03, 0.006, '#161c3c'), bodyMat, xfs, false, 'name-plates');
-  const faces = signs.map(([, , yaw, name], i) => {
-    const g = new THREE.PlaneGeometry(W, H);
-    const [u0, v0, u1, v1] = cell(name);
-    const uv = g.getAttribute('uv');
-    for (let k = 0; k < 4; k++) uv.setXY(k, u0 + (u1 - u0) * uv.getX(k), v0 + (v1 - v0) * uv.getY(k));
-    return g.translate(0, 0, 0.017).rotateY(yaw).translate(xfs[i][0], xfs[i][1], xfs[i][2]);
-  });
-  const mesh = new THREE.Mesh(mergeGeometries(faces), mat);
+  const faces = signs.map(([, , yaw], i) => new THREE.PlaneGeometry(W, H).translate(0, 0, 0.017).rotateY(yaw).translate(...xfs[i].slice(0, 3) as P3));
+  const mesh = new THREE.Mesh(mergeGeometries(faces), plateEnamel());
   mesh.name = 'name-plates';
   mesh.receiveShadow = true;
   group.add(mesh);
+  // the names: white Clarendon, set narrow
+  const setting: Setting = { face: 'clarendon' }, SIZE = 0.13, white = new THREE.Color('#f8f7f2');
+  const text = (name: string) => `1., ${name}`;
+  const atlas = createLetterAtlas(signs.map((s) => ({ text: text(s[3]), setting })));
+  const quads: THREE.BufferGeometry[] = [];
+  signs.forEach(([, , yaw, name], i) => {
+    const m = measure(text(name), setting);
+    const narrow = SIZE * Math.min(0.66, 0.79 / SIZE / (m.left + m.right)), from = -((m.right - m.left) / 2) * narrow;
+    for (const { rect, x0, x1, y0, y1 } of atlas.letters(text(name), setting)) {
+      const g = new THREE.PlaneGeometry((x1 - x0) * narrow, (y1 - y0) * SIZE);
+      const uv = g.getAttribute('uv');
+      for (let k = 0; k < 4; k++) uv.setXY(k, uv.getX(k) ? rect.u1 : rect.u0, uv.getY(k) ? rect.v1 : rect.v0);
+      g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12).map((_, k) => white.toArray()[k % 3]), 3));
+      quads.push(g.translate(from + ((x0 + x1) / 2) * narrow, -0.046 + ((y0 + y1) / 2) * SIZE, 0.0185).rotateY(yaw).translate(...xfs[i].slice(0, 3) as P3));
+    }
+  });
+  const names = new THREE.Mesh(mergeGeometries(quads), letterMaterial(atlas.texture, '#000000', 0.05));
+  names.name = 'name-plate-letters';
+  names.receiveShadow = true;
+  group.add(names);
 }
 
 /** Clock over the jeweller's at Kohlmarkt 1, square to the wall (kohlmarkt/11.jpg, furn-3.jpg). */
