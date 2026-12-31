@@ -258,7 +258,7 @@ export class Workshop {
   private houses({ records, number, shops, roofs, facades, footprints }: Open, wanted: number[], id: string, fine: Pieces) {
     const mine = new Set(wanted);
     const { group, emissiveMaterials, kitMaterials, chimneyTops, lights } = buildBuildings(records, (b) => !mine.has(number.get(b)!), shops, roofs, facades);
-    this.raise(group, footprints, new Set(wanted), 'house', (m) => put(m, id, fine, this.site.cell, 'sole'));
+    this.raise(group, footprints, new Set(wanted), 'house', (m) => quarter(m, null, SQUARE / 2, 120000).forEach((q) => put(q, `${id} ${squareOf(q, null, SQUARE / 2)}`, fine, this.site.cell, 'sole')));
     const chimneys = chimneyTops.map((c) => {
       const building = footprints.nearest(c.x, c.z, 3);
       return { ...c, y: c.y + buildingBase(building), building };
@@ -393,39 +393,57 @@ function put(m: THREE.Mesh, piece: string, fine: Pieces, cell: number, rights: R
 }
 
 /** `tile`: what reaches over its edge stays with the squares in it, or each neighbour would get a sliver */
-const square = (x: number, z: number, tile: Tile | null): string => {
+const square = (x: number, z: number, tile: Tile | null, side = SQUARE): string => {
   if (tile) [x, z] = [Math.max(tile[0], Math.min(tile[2] - 1, x)), Math.max(tile[1], Math.min(tile[3] - 1, z))];
-  return `${Math.floor(x / SQUARE)} ${Math.floor(z / SQUARE)}`;
+  return `${Math.floor(x / side)} ${Math.floor(z / side)}`;
 };
-const squareOf = (m: THREE.Mesh, tile: Tile | null = null): string => {
+const squareOf = (m: THREE.Mesh, tile: Tile | null = null, side = SQUARE): string => {
   m.geometry.computeBoundingBox();
   const c = m.geometry.boundingBox!.getCenter(new THREE.Vector3()).applyMatrix4(m.matrixWorld);
-  return square(c.x, c.z, tile);
+  return square(c.x, c.z, tile, side);
 };
 
 /** corners above which a wide mesh is cut */
 const WIDE = 20000;
 /** Cuts a wide mesh along the squares, triangle by triangle. */
-function quarter(m: THREE.Mesh, tile: Tile | null = null): THREE.Mesh[] {
-  if (!isDense(m, WIDE)) return [m];
+function quarter(m: THREE.Mesh, tile: Tile | null = null, side = SQUARE, wide = WIDE): THREE.Mesh[] {
+  if (!isDense(m, wide)) return [m];
   const { geometry: g } = m, n = g.getAttribute('position').count / 3, p = g.getAttribute('position').array, e = m.matrixWorld.elements;
-  const of = new Map<string, number[]>();
+  const cells = new Map<string, number>();
+  const counts: number[] = [];
+  const tag = new Uint16Array(n);
   for (let t = 0; t < n; t++) {
     const i = t * 9, x = (p[i] + p[i + 3] + p[i + 6]) / 3, y = (p[i + 1] + p[i + 4] + p[i + 7]) / 3, z = (p[i + 2] + p[i + 5] + p[i + 8]) / 3;
-    const key = square(e[0] * x + e[4] * y + e[8] * z + e[12], e[2] * x + e[6] * y + e[10] * z + e[14], tile);
-    const list = of.get(key);
-    if (list) list.push(t);
-    else of.set(key, [t]);
-  }
-  if (of.size < 2) return [m];
-  const parts = [...of.values()].map((list) => {
-    const part = new THREE.BufferGeometry();
-    for (const [name, a] of Object.entries(g.attributes) as Array<[string, THREE.BufferAttribute]>) {
-      const s = a.itemSize * 3, to = new (a.array.constructor as new (n: number) => THREE.TypedArray)(list.length * s);
-      const from = a.array;
-      for (let k = 0, o = 0; k < list.length; k++) for (let i = list[k] * s, end = i + s; i < end; i++) to[o++] = from[i];
-      part.setAttribute(name, new THREE.BufferAttribute(to, a.itemSize, a.normalized));
+    const key = square(e[0] * x + e[4] * y + e[8] * z + e[12], e[2] * x + e[6] * y + e[10] * z + e[14], tile, side);
+    let id = cells.get(key);
+    if (id === undefined) {
+      id = counts.length;
+      cells.set(key, id);
+      counts.push(0);
     }
+    tag[t] = id;
+    counts[id]++;
+  }
+  if (counts.length < 2) {
+    free(tag);
+    return [m];
+  }
+  const attrs = Object.entries(g.attributes) as Array<[string, THREE.BufferAttribute]>;
+  const geos = counts.map(() => new THREE.BufferGeometry());
+  for (const [name, a] of attrs) {
+    const s = a.itemSize * 3, from = a.array, Ctor = from.constructor as new (k: number) => THREE.TypedArray;
+    const outs = counts.map((c) => new Ctor(c * s));
+    const curs = new Int32Array(counts.length);
+    for (let t = 0; t < n; t++) {
+      const id = tag[t], dst = outs[id];
+      let o = curs[id];
+      for (let i = t * s, end = i + s; i < end; i++) dst[o++] = from[i];
+      curs[id] = o;
+    }
+    for (let id = 0; id < counts.length; id++) geos[id].setAttribute(name, new THREE.BufferAttribute(outs[id], a.itemSize, a.normalized));
+  }
+  free(tag);
+  const parts = geos.map((part) => {
     const mesh = m.clone(false);
     mesh.geometry = part;
     mesh.userData = { ...m.userData };
@@ -433,7 +451,7 @@ function quarter(m: THREE.Mesh, tile: Tile | null = null): THREE.Mesh[] {
     mesh.updateMatrixWorld(true);
     return mesh;
   });
-  for (const a of Object.values(g.attributes)) free(a.array);
+  for (const [, a] of attrs) free(a.array);
   m.removeFromParent();
   return parts;
 }

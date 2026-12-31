@@ -915,6 +915,7 @@ export class Stage {
     this.noticeLight();
     this.plan();
     while (this.job) this.portion();
+    this.detail.sweep();
   }
 
   /**

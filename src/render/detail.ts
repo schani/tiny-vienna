@@ -468,7 +468,10 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       const ready = own.flatMap((s, i) => [[s, made(s, fine[i], s.plan!)] as const]);
       await send(ready.flatMap(([s, shapes]) => shapes.map((g) => new THREE.Mesh(g, s.mesh.material))));
       arrivals++;
-      for (const [s, shapes] of ready) if (!s.near.length) show(s, shapes);
+      for (const [s, shapes] of ready) {
+        if (!s.near.length) show(s, shapes);
+        else trash.push(...shapes);
+      }
     },
     strip(piece) {
       const had: THREE.Mesh[] = [];
