@@ -7,3 +7,5 @@
 The depth, till position, lighting power and product assortment are estimates. I separated the cameos from the opaque advertising background to keep a view into the room. The cartons, cameo illustrations, text and indicative prices are original drawings using Jost, EB Garamond, Tinos and Pinyon Script from the project (OFL).
 
 The Galleria photo also shows an easel, gift towers and mixed stock on the upper shelves. I inferred the basket weave, small cartons and open praline selections from that assortment. The baskets, menu board, shelf lights and services overhead have estimated dimensions.
+
+The branch photo resolves a pair of figures on a yellow field. The identities, costume, hair and lettering are interpretive drawings based on the Mozart Kugeln and Sissi Taler assortment. The 704 mm medallions use 2880 samples across, divided into quadrants for the bake. The ribbon, menu and shop signs are also tiled at source resolution.

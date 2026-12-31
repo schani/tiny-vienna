@@ -1,3 +1,4 @@
+import { panels, cameo } from '../kit/eastPrint.ts';
 import { fittings, veneer, crystal as glass } from '../kit/eastFit.ts';
 import { ExtrudeGeometry, Shape, TorusGeometry } from 'three';
 import { brass, bulb, finish, studio, till } from '../kit/east.ts';
@@ -8,10 +9,10 @@ export function room() {
   const cocoa = veneer(0x5b3224),
     cherry = finish(0xb40e24, 0.24),
     custard = 0xf0c97e;
-  shell(0xf7dfb7, 0x948578, 0xfff8ed, [-2.22, -0.5, 1.53, 2.53], [-0.62, -2.32, -4.1, -5.78], 760);
+  shell(0xf7dfb7, 0x766451, 0xd4c7ad, [-2.22, -0.5, 1.53, 2.53], [-0.62, -2.32, -4.1, -5.78], 760);
   for (let i = -5; i <= 5; i++)
     for (let j = 0; j < 11; j++)
-      box([0xeadacb, 0xe8d9cb, 0xe8d8c8][Math.floor(rand() * 3)], i * 0.6, 0.005, -0.3 - j * 0.6, 0.597, 0.01, 0.597, 0.001);
+      box([0xbda995, 0xc9b099, 0xbca798][Math.floor(rand() * 3)], i * 0.6, 0.005, -0.3 - j * 0.6, 0.594, 0.01, 0.594, 0.002);
   const colors = [0xd52325, 0xe7bc6b, 0x6b3430, 0xffebcf, 0x9a192a, 0x94a755, 0xd58452, 0xda6b84];
   function pack(i: number) {
     box(colors[i], 0, 0.09, 0, 0.143, 0.18, 0.07);
@@ -44,7 +45,7 @@ export function room() {
       }
   }
   const f = fittings(s);
-  f.ceiling(405, 28);
+  f.ceiling(154, 22);
   f.camera(-1.014, -0.725);
   f.vent(0.516, -1.53);
   f.vent(-1.475, -3.326);
@@ -104,7 +105,7 @@ export function room() {
     box(custard, 0, 2.51, 0.02, 1.49, 0.35, 0.36);
     for (const y of [2.346, 2.672]) box(brass, 0, y, 0.204, 1.486, 0.012, 0.006);
     for (let j = -2; j <= 2; j++) box(cocoa, j * 0.287, 0.234, 0.206, 0.281, 0.399, 0.016);
-    if (rand() < 0.438) print('sign', 0, 2.51, 0.203, 0.541, 0.261);
+    if (rand() < 0.438) panels(s, 'sign', 2, 1, 0, 2.51, 0.203, 0.541, 0.261);
     for (const side of [-1, 1]) box(cocoa, side * 0.735, 1.4, 0.02, 0.02, 1.86, 0.36);
     for (let k = 0; k < 6; k++) {
       const y = 0.49 + k * 0.303;
@@ -112,7 +113,7 @@ export function room() {
       box(brass, 0, y, 0.204, 1.44, 0.006, 0.004);
       const start = Math.floor(rand() * 8);
       for (const x of [-0.47, 0, 0.47]) print('price' + (k % 2), x, y, 0.207, 0.086, 0.04);
-      if (k % 2 === 1) strip(0, y - 0.038, 0.161, 1.373, 97);
+      if (k % 2 === 1) strip(0, y - 0.038, 0.161, 1.373, 192);
       if (k === 5 && start % 2 === 0) {
         for (let j = -1; j <= 1; j++) at(j * 0.435, y + 0.02, 0.018, jitter(0.14), () => hamper(start + j + 1), 0, 0, 0.918);
         continue;
@@ -131,14 +132,14 @@ export function room() {
           });
     }
     box(bulb, 0, 2.322, 0.155, 1.39, 0.014, 0.024);
-    strip(0, 2.304, 0.18, 1.36, 249);
+    strip(0, 2.304, 0.18, 1.36, 389);
   }
   for (const side of [-1, 1])
     at(side * 3.33, 0, -0.48, (-side * Math.PI) / 2, () => {
       box(cocoa, 0, 1.56, 0, 0.94, 3.1, 0.02);
       for (let i = -6; i <= 6; i++) box(i % 4 === 0 ? brass : 0x633829, i * 0.071, 1.56, 0.017, 0.059, 3.08, 0.014);
       box(brass, 0, 1.84, 0.03, 0.78, 0.415, 0.012);
-      print('sign', 0, 1.84, 0.037, 0.75, 0.385);
+      panels(s, 'sign', 2, 1, 0, 1.84, 0.037, 0.75, 0.385);
     });
   for (let i = 0; i < 4; i++) {
     at((i - 1.5) * 1.51, 0, -6.39, 0, bay);
@@ -167,14 +168,14 @@ export function room() {
     for (const x of [-1.328, 0.328]) box(brass, x, 1.11, 0.309, 0.013, 0.288, 0.013);
   });
   box(cherry, 0, 2.52, -6.173, 1.06, 0.5, 0.024);
-  print('sign', 0, 2.52, -6.16, 1.03, 0.49);
+  panels(s, 'sign', 2, 1, 0, 2.52, -6.16, 1.03, 0.49);
   for (const [x, w] of [
     [-2.13, 2.18],
     [1.62, 3.07],
   ]) {
     box(cherry, x, 2.643, -0.044, w, 0.39, 0.015);
-    print('ribbon', x, 2.68, -0.036, w, 0.314);
-    strip(x, 2.49, -0.25, w * 0.87, 651);
+    panels(s, 'ribbon', 6, 1, x, 2.68, -0.036, w, 0.314);
+    strip(x, 2.49, -0.25, w * 0.87, 412);
     for (const [y, dy, f] of [
       [2.53, -0.16, cherry],
       [2.37, -0.016, brass],
@@ -205,7 +206,7 @@ export function room() {
       0,
       () => {
         box(cocoa, 0, 0, 0, 0.609, 0.928, 0.049);
-        print('menu', 0, 0, 0.025, 0.59, 0.906);
+        panels(s, 'menu', 2, 4, 0, 0, 0.025, 0.59, 0.906);
       },
       -0.176,
     );
@@ -214,14 +215,25 @@ export function room() {
     at(3.134 * side, 0, -3.242, (-side * Math.PI) / 2, () => {
       box(cocoa, 0, 2.937, -0.035, 4.508, 0.483, 0.29);
       for (let i = -17; i <= 17; i++) box(i % 6 ? 0x713d2b : brass, i * 0.128, 2.936, 0.115, 0.019, 0.468, 0.011);
-      f.tube(0, 2.712, 0.241, 4.442, 753);
+      f.tube(0, 2.712, 0.241, 4.442, 522);
     });
   // Two suspended medallions leave a view of the shop between and around them.
   for (let i = 0; i < 2; i++)
     at(0.94 + i * 1.33, 1.85, -0.35, jitter(0.085), () => {
       for (const x of [-0.15, 0.15]) round(brass, x, 0.863, 0, 0.002, 1.114, 0.002, 6);
-      at(0, 0, 0, 0, () => round(brass, 0, 0, 0, 0.368, 0.036, 0.368, 80), Math.PI / 2);
-      s.disc('Cameo' + i, 0, 0, 0.0181, 0.352);
+      at(0, 0, 0, 0, () => round(brass, 0, 0, 0, 0.368, 0.036, 0.368, 192), Math.PI / 2);
+      at(
+        0,
+        0,
+        -0.027,
+        0,
+        () => {
+          round(0xf5cc51, 0, 0, 0, 0.425, 0.016, 0.425, 192);
+          round(brass, 0, -0.009, 0, 0.432, 0.002, 0.432, 192);
+        },
+        Math.PI / 2,
+      );
+      cameo(s, 'Cameo' + i, 0.0181, 0.352);
     });
   for (const [x, w] of [
     [-2.15, 1.63],
@@ -230,7 +242,7 @@ export function room() {
   ])
     at(x, 0.01, x === 0.6 ? -2.3 : -0.434, 0, () => {
       table(w, 0.59);
-      if (x !== 0.6) print('sign', 0, 0.321, 0.373, 0.63, 0.301);
+      if (x !== 0.6) panels(s, 'sign', 2, 1, 0, 0.321, 0.373, 0.63, 0.301);
       for (let k = 0; k < 3; k++) {
         const n = Math.floor(w / 0.17) - k;
         const y = 0.626 + k * 0.2,
@@ -258,7 +270,7 @@ export function room() {
             else if (k === 1 && x > 1 && j % 6 < 3) {
               // Upright round gift tins.
               at(0, 0.078, 0, 0, () => round(cherry, 0, 0, 0, 0.078, 0.068, 0.078, 36), Math.PI / 2);
-              s.disc('Cameo' + (j % 2), 0, 0.078, 0.0341, 0.074);
+              at(0, 0.078, 0, 0, () => cameo(s, 'Cameo' + (j % 2), 0.0341, 0.074));
             } else {
               const id = (k + Math.floor(j / 3) + (x < 0 ? 1 : 0)) % 5;
               pack(id);
