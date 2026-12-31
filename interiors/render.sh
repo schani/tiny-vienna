@@ -4,7 +4,7 @@ slug=${1:?Usage: interiors/render.sh slug [quick]}
 [[ "$slug" =~ ^[a-zA-Z0-9_-]+$ ]] || exit 2
 root="$HOME/.cache/tw-scratch"
 tool=$(cd "$(dirname "$0")" && pwd)
-dir="$root/interiors/engine/$slug"
+dir="${CAPTURE_DIR:-$root/interiors/engine/$slug}"
 mkdir -p "$dir"
 export TMPDIR="$dir" MAGICK_THREAD_LIMIT=1
 model="$PWD/interiors/$slug/room.ts"
