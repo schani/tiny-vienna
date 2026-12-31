@@ -59,16 +59,22 @@ const comforted = (s: Sculpt) => base(s, 1.17, () => {
   s.at({ pos: [0.36, 0.42, 0.1], ry: -20, scale: 0.72 }, () => { angel(s, { tone: STONE, hair: 'curly', dress: 'robe', pelvis: [0, 0.6, 0], head: { yaw: -24, pitch: -10 }, footL: [0.1, 0.02, 0], footR: [-0.1, 0.0, 0.1], handR: [-0.16, 0.92, 0.24], handL: [0.1, 1.26, 0.2] }, [[[-0.3, 0.2, -0.12], [-0.42, 0.5, -0.12], [-0.3, -0.2, -0.1]], [[0.3, 0.2, -0.12], [0.42, 0.5, -0.12], [0.3, -0.2, -0.1]]]); });
   s.lathe([[0, 1.46], [0.04, 1.47], [0.02, 1.5], [0.05, 1.54], [0.075, 1.6], [0.07, 1.65], [0, 1.65]], 'gold', 20, 0.4, 0.27);
 });
-/** Jesuit with both arms spread, open book in the left hand */
-const preacher = (s: Sculpt) => base(s, 1.17, () => {
-  const j = apostle(s, { tone: STONE, hair: 'balding', beard: 'short', headScale: 1.06, side: 4, head: { yaw: -8, pitch: -8 }, footR: [-0.13, 0.07, 0.14], footL: [0.13, 0.07, 0], kneeR: [-0.1, 0.1, 1], handR: [-0.52, 1.52, 0.16], elbowR: [-0.8, -0.8, 0], palmR: { palm: [0.3, 0.4, 0.8], dir: [-0.4, 0.9, 0.1], curl: 0.2, spread: 0.4 }, handL: [0.42, 1.24, 0.26], elbowL: [0.8, -0.8, 0], palmL: { palm: [-0.2, 0.7, 0.5], dir: [0.3, 0.6, 0.5], curl: 0.4 } });
-  s.focus(j.head, 0.18);
-  s.tone = STONE;
-  mantle(s, [[[-0.22, 1.16, 0.12], [0, 1.1, 0.19], [0.22, 1.16, 0.12]], [[-0.28, 0.98, 0.13], [0, 0.88, 0.24], [0.3, 1.02, 0.12]], [[-0.3, 0.7, 0.14], [0.02, 0.76, 0.27], [0.32, 0.9, 0.12]]], { folds: 5, amp: 0.045, drift: -0.5 });
-  for (const f of [-1, 1]) { const h = f > 0 ? j.handL : j.handR; mantle(s, [[add(h, [-f * 0.08, -0.04, -0.03]), add(h, [-f * 0.05, -0.05, 0.04])], [add(h, [-f * 0.06, -0.3, -0.05]), add(h, [-f * 0.02, -0.32, 0.03])], [add(h, [-f * 0.1, -0.56, -0.07]), add(h, [-f * 0.05, -0.6, 0.0])]], { folds: 3, amp: 0.04 }); }
-  sides(s, 0.38);
-  for (const f of [-1, 1]) s.slab(add(j.handL, [f * 0.085 - 0.06, 0.08, 0.05]), [0.17, 0.25, 0.035], 0.006, { ry: 6 - f * 14, rx: -12, rz: -18 });
-});
+/** The hand closes over the gilt fore edge. Only the first page faces the street. */
+function preacher(s: Sculpt) {
+  s.stack([{ w: 0.875, d: 0.59, h: 0.07, m: STONE }], -0.034, 0.095, 0.11);
+  s.at({ pos: [0.264, 1.373, 0.325], rz: -23, ry: 6 }, () => {
+    s.block([0, 0, -0.03], [0.233, 0.323, 0.075], 'gold');
+    for (let i = 0; i < 4; i++) s.block([0.117, 0, -0.056 + i * 0.016], [0.005, 0.322, 0.004], '#a97c38');
+    s.block([-0.018, 0, 0.012], [0.191, 0.318, 0.015], STONE);
+    for (const [i, t] of ['AD', 'MAIOR', 'EM'].entries()) {
+      letter(s, t, [-0.018, 0.083 - i * 0.062, 0.021], 0.041, i === 1 ? 0.17 : 0.079, 'gold');
+    }
+  });
+  s.at({ pos: [-0.08, 0.088, 0.294], rz: 20 }, () => {
+    s.block([0, 0, 0], [0.381, 0.082, 0.247], STONE);
+    for (const y of [-0.05, 0.05]) s.block([0, y, 0], [0.396, 0.017, 0.259], STONE);
+  });
+}
 /** missionary in a cope with gilt lining, right arm over the head; a kneeling man before them */
 const baptiser = (s: Sculpt) => base(s, 1.17, () => {
   const j = apostle(s, { tone: STONE, hair: 'short', beard: 'short', headScale: 1.06, side: 4, head: { yaw: -20, pitch: 14 }, footL: [0.14, 0.07, 0.1], handR: [-0.24, 1.84, 0.2], elbowR: [-1, 0.2, 0], palmR: { palm: [0.6, -0.6, 0.4], dir: [0.7, 0.4, 0.3], curl: 0.4 }, handL: [0.26, 1.12, 0.26], elbowL: [1, -0.4, 0], palmL: { palm: [-0.4, 0.4, -0.6], dir: [-0.5, 0.3, 0.7], curl: 0.4 } });
@@ -134,7 +140,7 @@ export default works(
   part('kind', 'Heiliger mit Kind', 'Bearded saint carrying a child; upper row.', -5.35, 17.66, father),
   part('ruestung', 'Heiliger in Rüstung', 'Crowned figure in Roman armour with a gilt book; upper row.', 5.35, 17.66, armoured),
   part('engel', 'Heilige mit Engel', 'Saint leaning towards an angel; upper row, far right.', 10.1, 17.66, comforted),
-  part('prediger', 'Jesuit mit Buch', 'Preaching Jesuit with spread arms; lower row, left.', -10.1, 13.72, preacher),
+  part('prediger', 'Jesuit mit Buch', 'Preaching Jesuit with a gilt-edged book above a chained figure. Lower row, left.', -10.1, 13.72, preacher),
   part('taufe', 'Missionar', 'Missionary with a kneeling man; lower row, right.', 10.1, 13.72, baptiser),
   part('adler', 'Doppeladler', 'Gilt imperial eagle over the door.', 0, 7.92, eagle, 0.13),
   part('fries-unten', 'Stifterinschrift', 'Dedication to Saints Ignatius and Francis Xavier by Ferdinand II, 1627.', 0, 11.8, frieze(['SSQ✦', 'IGNATII✦ET FRAN', 'CISCI', 'XAVE', 'RII✦', 'FERDINANDVS✦II✦', 'IMPE', 'RATOR✦STA', 'TVIT', '✦M✦DC✦XX', 'VII✦']), 0.058),
