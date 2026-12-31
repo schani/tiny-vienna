@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { type Figure, STUFF } from './insideKit';
 import { HALF } from './scans';
+import { pierSaint } from './piers';
 
 /** Which scan stands where. The names are those of scripts/bake_scans.mjs. */
 export interface Stand { scan: string; place: THREE.Matrix4; /** colour in linear light, and stuff */ tint: THREE.Vector4; /** what lies lower, as a share of the height, is not there */ cut: number }
@@ -32,6 +33,10 @@ export const half = (scan: string) => HALF[scan];
 
 /** no two alike stand near each other, as far as there are enough */
 export function stands(figures: Figure[]): Stand[] {
+  figures = figures.map((f) => {
+    const id = pierSaint(f);
+    return id ? { ...f, id } : f;
+  });
   const done: Array<{ key: string; at: number[] }> = [];
   // the ones asked for by name count from the start, so that a double of theirs is not put near them
   for (const f of figures) if (HALF[f.id]) done.push({ key: `${f.id},1`, at: f.at });
