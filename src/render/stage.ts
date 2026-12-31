@@ -1303,9 +1303,10 @@ export class Stage {
       }
     }
     gl.depthRange(cut, 1);
+    // far shapes are geometry- and state-switch-bound: let Three sort by program/material + front-to-back
+    renderer.setOpaqueSort(null as unknown as () => number);
     draw(map, seen(me.far), beyond);
     gl.depthRange(0, 1);
-    renderer.setOpaqueSort(null as unknown as () => number);
 
     const s = this.heaven.uniforms;
     s.uWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
@@ -1366,10 +1367,14 @@ export class Stage {
   /** Leaves out of everything that is drawn meanwhile what cannot show, see runs.ts. */
   private sift(camera: THREE.Camera, draw: () => void): void {
     const { renderer, sieve } = this, { renderBufferDirect } = renderer;
-    sieve.behold(camera);
+    sieve.behold(camera, this.behind);
     renderer.renderBufferDirect = (c, scene, geometry, material, object, group) => {
       const runs = geometry.userData.runs as Runs | undefined;
-      if (runs && !(object as THREE.InstancedMesh).isInstancedMesh) only(sieve.pick(runs, object.matrixWorld, material.side === THREE.FrontSide));
+      if (runs && !(object as THREE.InstancedMesh).isInstancedMesh) {
+        const p = sieve.pick(runs, object.matrixWorld, material.side === THREE.FrontSide, object);
+        if (!p.n) return;
+        only(p);
+      }
       renderBufferDirect(c, scene, geometry, material, object, group);
       only(null);
     };
