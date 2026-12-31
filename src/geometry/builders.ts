@@ -47,6 +47,12 @@ export class Builders {
   /** With these there, all that has to be built waits until the city is open: the page needs the machine for itself, and it would only take longer. */
   release!: () => void;
   private readonly free = new Promise<void>((go) => (this.release = go));
+  /** Rebuilding fine shapes of already-shipped parts waits until the opening view is ready (or the camera comes close), so workers build what is still missing first. */
+  private settle!: () => void;
+  private readonly settled = new Promise<void>((go) => (this.settle = go));
+  ready(): void {
+    this.settle();
+  }
   private count = 0;
   private bench: Promise<Workshop> | null = null;
   private readonly told: Ask[] = [];
@@ -112,7 +118,7 @@ export class Builders {
         shipment.share();
       });
     });
-    return { built, kept: built.then(() => own ?? this.make(work, later, true).kept) };
+    return { built, kept: built.then(() => own ?? this.make(work, later, true, this.settled).kept) };
   }
   private make(work: Work, order: () => number, spare = false, from: Promise<unknown> = this.shipment ? this.free : Promise.resolve()): { built: Promise<Built>; kept: Promise<Kept> } {
     const n = this.count++;
@@ -166,7 +172,7 @@ export class Builders {
     if (!list.length) return void this.here();
     while (waiting.length) {
       const crew = list.slice(0, this.most), idle = crew.filter((w) => !w.owes.size), load = (w: (typeof list)[number]) => w.at.size + (w.owes.size ? 0.5 : 0);
-      const orders = waiting.map((j) => j.order()), next = waiting.map((_, i) => i).sort((a, b) => orders[a] - orders[b]);
+      const orders = waiting.map((j) => j.order() - (j.ask.do === 'unwrap' ? 1000 : 0)), next = waiting.map((_, i) => i).sort((a, b) => orders[a] - orders[b]);
       let first = -1, free = crew[0];
       for (const i of next) {
         // a worker that builds does nothing else for seconds: what only has to be unwrapped goes to another

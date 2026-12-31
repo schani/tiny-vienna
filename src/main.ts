@@ -1031,7 +1031,7 @@ async function init() {
   await new Promise<void>((done) => {
     const look = () => {
       sections.look();
-      statues.look(host.views(), controller.zoom);
+      if (!early) statues.look(host.views(), controller.zoom, false);
       const clear = clearAround(controller.state, sections.missing());
       if (streets.furniture && streets.walk && clear > ENOUGH / 2) rehearsal ??= rehearse();
       // who has begun to look around gets the city as soon as the middle of the view stands, with blocks at its edges
@@ -1071,6 +1071,7 @@ async function init() {
   await Promise.all([compiled(renderer), painter.ready, leaves]);
   await painter.finish();
   loading.open(clearAround(controller.state, sections.missing()));
+  if (early) statues.look(host.views(), controller.zoom, false);
   painter.covered = !loading.over;
   builders.ease(false);
   builders.release();
@@ -1090,6 +1091,7 @@ async function init() {
       await new Promise((r) => setTimeout(r, 150));
     }
     painter.covered = false;
+    builders.ready();
     while (!sections.fine) await new Promise((r) => setTimeout(r, 300));
     builders.ease(true);
   };
@@ -1200,8 +1202,10 @@ async function init() {
     }
     if (frameCount % 120 === 60) canvases.release();
     if (frameCount % 6 === 0) {
+      const views = host.views();
+      if (views[0].near) builders.ready();
       sections.look();
-      statues.look(host.views(), walk.on ? 28 : Math.max(controller.zoom, controller.heading.zoom));
+      statues.look(views, walk.on ? 28 : Math.max(controller.zoom, controller.heading.zoom), loading.over);
     }
     living.update(dt);
     christmas?.update(dt);

@@ -47,8 +47,8 @@ const bytesOf = (l: StatueLod) => l.n * 16 + l.i * (l.wide ? 4 : 2);
 const codedOf = (l: StatueLod) => l.len.reduce((a, b) => a + b);
 /** bytes of shapes that are held, on small devices less */
 const HELD = Math.min(window.innerWidth, window.innerHeight) < 600 ? 3e7 : 7e7;
-/** Statues that are fetched together, and unneeded bytes between two that cost less than another request. */
-const TOGETHER = 24, BETWEEN = 3e4;
+/** Statues that are fetched together (by unique mesh), and unneeded bytes between two that cost less than another request, and max bytes per range request. */
+const TOGETHER = 256, BETWEEN = 65536, SPAN = 1.5e6;
 
 let whole: Promise<ArrayBuffer> | null = null;
 /** Part of the file with the far meshes. Servers that know no parts send all of it. */
@@ -66,8 +66,8 @@ export interface Statues {
   group: THREE.Group;
   /** picks near or far shapes for a view */
   select: (view: { zoom: number; target: THREE.Vector3; azimuth: number; elevation: number }, hidden: (r: StatueRecord) => boolean, shown: StatueRecord | null, fine?: boolean) => void;
-  /** Fetches the shapes that the views need, the first view first, then those around, and lets go of others when they become too many. */
-  look: (views: Array<{ x: number; z: number; area: Area }>, zoom: number) => void;
+  /** Fetches the shapes that the views need, the first view first, then those around, and lets go of others when they become too many. `prefetch`: also fetch statues outside the current views. */
+  look: (views: Array<{ x: number; z: number; area: Area }>, zoom: number, prefetch?: boolean) => void;
   /** nothing is missing in the first two views last looked at */
   readonly fine: boolean;
   /** whether its shape has arrived */
@@ -124,35 +124,58 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
   };
 
   let busy = false, fine = false, unseen = false;
-  /** the far meshes of some statues, neighbours in the file with one request */
+  /** the far meshes of some statues, neighbours in the file with one request; copies sharing one mesh are fetched and decoded once */
   const fetchFar = async (some: Slot[], seen: boolean) => {
     busy = true;
-    for (const slot of some) slot.asked = Infinity;
-    const runs: Array<{ from: number; to: number; slots: Slot[] }> = [];
-    for (const slot of some.sort((a, b) => a.r.lods[1].off - b.r.lods[1].off)) {
-      const l = slot.r.lods[1], last = runs[runs.length - 1], to = l.off + codedOf(l);
-      if (last && l.off - last.to < BETWEEN) {
-        last.to = Math.max(last.to, to);
-        last.slots.push(slot);
-      } else runs.push({ from: l.off, to, slots: [slot] });
+    // group by offset so `also` copies are downloaded and meshopt-decoded once
+    const byOff = new Map<number, Slot[]>();
+    for (const slot of some) {
+      slot.asked = Infinity;
+      const off = slot.r.lods[1].off, list = byOff.get(off);
+      if (list) list.push(slot);
+      else byOff.set(off, [slot]);
     }
-    await Promise.all(runs.map(async (run) => {
-      const come: THREE.Mesh[] = [];
-      try {
-        const [bin] = await Promise.all([farPart(run.from, run.to), MeshoptDecoder.ready]);
-        for (const slot of run.slots) {
-          if (due()) await breath();
-          const l = slot.r.lods[1], at = l.off - run.from;
-          come.push((slot.far = place(slot, new Uint8Array(bin, at, codedOf(l)), 1)));
+    const groups = [...byOff.entries()].sort((a, b) => a[0] - b[0]);
+    const runs: Array<{ from: number; to: number; groups: Array<[number, Slot[]]> }> = [];
+    for (const entry of groups) {
+      const [off, list] = entry, l = list[0].r.lods[1], last = runs[runs.length - 1], to = off + codedOf(l);
+      if (last && off - last.to < BETWEEN && to - last.from <= SPAN) {
+        last.to = Math.max(last.to, to);
+        last.groups.push(entry);
+      } else runs.push({ from: off, to, groups: [entry] });
+    }
+    // at most two range requests at a time so parts and data keep the rest of the line
+    const queue = [...runs];
+    const lane = async () => {
+      for (let run = queue.shift(); run; run = queue.shift()) {
+        const come: THREE.Mesh[] = [];
+        try {
+          const [bin] = await Promise.all([farPart(run.from, run.to), MeshoptDecoder.ready]);
+          for (const [off, list] of run.groups) {
+            if (due()) await breath();
+            const l = list[0].r.lods[1], decoded = statueBytes(new Uint8Array(bin, off - run.from, codedOf(l)), l);
+            list.forEach((slot, idx) => {
+              const m = statueMesh(idx ? decoded.slice(0) : decoded, l, slot.r.id === 'herkules' ? 0.6 : undefined);
+              m.userData.record = slot.r;
+              m.updateMatrix();
+              m.matrixAutoUpdate = false;
+              m.visible = false;
+              slot.g.add(m);
+              m.updateMatrixWorld();
+              held += bytesOf(l);
+              come.push((slot.far = m));
+            });
+          }
+        } catch {
+          for (const [, list] of run.groups) for (const slot of list) if (!slot.far) slot.asked = performance.now() + 5000;
         }
-      } catch {
-        for (const slot of run.slots) if (!slot.far) slot.asked = performance.now() + 5000;
+        if (come.length) arrived(come, [], seen);
       }
-      if (come.length) arrived(come, [], seen);
-    }));
+    };
+    await Promise.all([lane(), lane()]);
     busy = false;
   };
-  const look: Statues['look'] = (views, zoom) => {
+  const look: Statues['look'] = (views, zoom, prefetch = true) => {
     const now = performance.now();
     const ranked = slots.map((slot) => {
       const { position: p } = slot.g, l = slot.r.lods[0], size = Math.max(l.hi[0] - l.lo[0], l.hi[1] - l.lo[1]) * (slot.r.scale ?? 1);
@@ -164,11 +187,23 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
     const missing = ranked.filter(({ slot }) => !slot.far && slot.r.lods[1].n);
     fine = !missing.some(({ k }) => k < 2);
     if (!busy) {
-      const due = missing.filter(({ slot, k }) => (slot.asked ?? 0) < now && (k < views.length || held < HELD * 0.8));
+      // before the opening view is ready fetch only what is in view (k < 2); margin and off-screen statues follow once ready
+      const limit = prefetch ? views.length : 2;
+      const due = missing.filter(({ slot, k }) => (slot.asked ?? 0) < now && (k < limit || (prefetch && held < HELD * 0.8)));
       const seen = due.length > 0 && due[0].k < views.length;
       if (due.length) {
-        void fetchFar(due.filter(({ k }) => k < views.length === seen).slice(0, TOGETHER).map(({ slot }) => slot), seen);
-        unseen ||= !seen;
+        const picked: Slot[] = [], offs = new Set<number>();
+        for (const { slot, k } of due) {
+          if ((k < views.length) !== seen) continue;
+          const off = slot.r.lods[1].off;
+          if (!offs.has(off) && offs.size >= TOGETHER) continue;
+          offs.add(off);
+          picked.push(slot);
+        }
+        if (picked.length) {
+          void fetchFar(picked, seen);
+          unseen ||= !seen;
+        }
       } else if (unseen) {
         // their shadows
         unseen = false;
