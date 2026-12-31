@@ -305,7 +305,8 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   float edge = smoothstep( 0.03, 0.14, light ) * ( 1.0 - smoothstep( 0.14, 0.35, light ) );
   float speckle = grit.g - 0.5;
   bronze = mix( plain, bronze, 0.28 ) * ( 1.0 + ( 0.38 + edge ) * speckle );
-  bronze *= 1.0 - 0.76 * smoothstep( 0.045, 0.2, light ) * smoothstep( 0.56, 0.65, grit.g + 0.22 * ( grit.r - 0.5 ) );
+  vec4 rain = gAround( p, w.y, side, vec2( 1.6, 0.34 ) );
+  bronze *= 1.0 - 0.76 * smoothstep( 0.045, 0.2, light ) * smoothstep( 0.55, 0.64, mix( rain.g, grit.g, 0.25 + 0.7 * smoothstep( 0.35, 0.8, abs( n.y ) ) ) + 0.24 * ( grit.r - 0.5 ) );
   bronze *= mix( vec3( 1.31, 0.94, 0.86 ), vec3( 1.0 ), smoothstep( 0.018, 0.14, light ) );
   // stone: crusts of soot where no rain gets, runs from the ledges, grey-green growth low down
   float crust = smoothstep( 0.6, - 0.25, ( 0.5 + 0.42 * n.y ) * open + 1.1 * run + 0.6 * ( blot.r - 0.5 ) );
