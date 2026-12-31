@@ -39,7 +39,7 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
     renderer.state.unbindTexture();
     return t;
   }
-  let worker: Worker | undefined;
+  let worker: Promise<Worker> | undefined;
   let light: WebGLTexture, depth: WebGLTexture;
   const residents = Array<number>(layers).fill(-1);
   const active = new Map<number, number>(); // slot -> reserved shop
@@ -50,26 +50,33 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
   let uploads = Promise.resolve();
   function decoder() {
     if (!worker) {
-      worker = new Worker(new URL('./scans.worker.ts', import.meta.url), { type: 'module' });
-      worker.onerror = (event) => {
+      const w = new Worker(new URL('./scans.worker.ts', import.meta.url), { type: 'module' });
+      w.onerror = (event) => {
         for (const task of pending.values()) task.reject(Error(event.message));
         pending.clear();
-        worker?.terminate();
+        w.terminate();
         worker = undefined;
       };
-      worker.onmessage = ({ data }) => {
+      w.onmessage = ({ data }) => {
         const task = pending.get(data.id);
         pending.delete(data.id);
         if (data.levels) task?.resolve(data.levels);
         else task?.reject(Error(data.error));
       };
-      // Fetch the transcoder while the first pair of pictures is in flight.
-      worker.postMessage({ base, warm: true });
+      // Start both decoder files in the same turn as the pictures. Waiting
+      // for worker startup puts them behind hundreds of street requests.
+      worker = Promise.all([
+        need(base + 'basis/basis_transcoder.js', (r) => r.text(), { priority: 'high' }),
+        need(base + 'basis/basis_transcoder.wasm', (r) => r.arrayBuffer(), { priority: 'high' }),
+      ]).then(([code, wasmBinary]) => {
+        w.postMessage({ base, code, wasmBinary }, [wasmBinary]);
+        return w;
+      }, () => w); // The worker can also load Basis on demand.
     }
     return worker;
   }
-  function decode(source: ArrayBuffer) {
-    const w = decoder();
+  async function decode(source: ArrayBuffer) {
+    const w = await decoder();
     const id = ++sequence;
     return new Promise<Uint8Array[]>((resolve, reject) => {
       pending.set(id, { resolve, reject });

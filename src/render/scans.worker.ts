@@ -5,21 +5,18 @@ interface File { startTranscoding(): boolean; getLevels(): number; getImageTrans
 interface Basis { initializeBasis(): void; KTX2File: new (bytes: Uint8Array) => File }
 
 let basis: Promise<Basis> | undefined;
-const load = async (base: string, warm = false): Promise<Basis> => {
-  const [code, wasmBinary] = await Promise.all([
-    need(`${base}basis/basis_transcoder.js`, (r) => r.text(), warm ? { priority: 'high' } : undefined),
-    warm ? need(`${base}basis/basis_transcoder.wasm`, (r) => r.arrayBuffer(), { priority: 'high' }) : undefined,
-  ]);
+const load = async (base: string, code?: string, wasmBinary?: ArrayBuffer): Promise<Basis> => {
+  code ??= await need(`${base}basis/basis_transcoder.js`, (r) => r.text());
   const make = new Function(`${code};return BASIS;`)() as (o: object) => Promise<Basis>;
   const b = await make({ wasmBinary, locateFile: (f: string) => `${base}basis/${f}` });
   b.initializeBasis();
   return b;
 };
 
-self.onmessage = async ({ data: { id, base, file, format, source, warm } }: MessageEvent<{ id: number; base: string; file: string; format: number; source?: ArrayBuffer; warm?: boolean }>) => {
+self.onmessage = async ({ data: { id, base, file, format, source, code, wasmBinary } }: MessageEvent<{ id: number; base: string; file: string; format: number; source?: ArrayBuffer; code?: string; wasmBinary?: ArrayBuffer }>) => {
   try {
-    if (warm) {
-      await (basis ??= load(base, true));
+    if (code) {
+      await (basis ??= load(base, code, wasmBinary));
       return;
     }
     const [b, bytes] = await Promise.all([(basis ??= load(base)), source ?? need(base + file, (r) => r.arrayBuffer())]);
@@ -35,7 +32,7 @@ self.onmessage = async ({ data: { id, base, file, format, source, warm } }: Mess
     f.delete();
     postMessage({ id, levels, size: bytes.byteLength }, { transfer: levels.map((l) => l.buffer) });
   } catch (e) {
-    if (warm) { basis = undefined; return; }
+    if (code) { basis = undefined; return; }
     postMessage({ id, error: String(e) });
   }
 };
