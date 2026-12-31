@@ -6,7 +6,7 @@ import { letters, type Hole } from './herrengassePieces';
 import type { Win } from './biberWall';
 import { house } from './viertelKit';
 
-/** Jakobergasse 4 / An der Hülben 2: yellow house of the 1890s; two hewn storeys with wide arched gates, half columns over two storeys on scrolls, broken gables with shields over arched windows, stone and iron balconies between them, round bay on a shell of stone at the corner with a curved gable on top. After photographs, which show the southern end and the corner best; the middle of both sides is partly inferred. See photos.md. */
+/** Jakobergasse 4 / An der Hülben 2: yellow house of the 1890s; two hewn storeys with wide arched gates, half columns over two storeys on scrolls, broken gables with shields over arched windows, stone and iron balconies between them, round bay on a ring of fluted stone with a lion's head at the corner with a curved gable on top. After photographs, which show the southern end and the corner best; the middle of both sides is partly inferred. See photos.md. */
 
 const Y: Mat = '#c4b992', T: Mat = '#c9be9a', T2: Mat = '#b3a882', J: Mat = '#837a5e', SASH: Mat = 'sash#d8d6cd', PL: Mat = '#53534f', LEAD: Mat = 'metal#6a6c69', IRON: Mat = 'iron#2b2d2e', GREY: Mat = '#6c6d6b', DARK: Mat = '#25282a', TILE: Mat = '#8d4a3a';
 const LA = 19.81, LB = 24.91, TOP = 25.3;
@@ -18,8 +18,9 @@ const over = (q: Part, p: Pt2[], prof: Array<[Pt2[], Mat]>): void => { for (cons
 const MAIN: Array<[Pt2[], Mat]> = [[[[0, 12.72], [0.08, 12.75], [0.1, 12.88], [0.22, 12.95], [0.24, 13.02], [0.36, 13.08], [0.38, 13.2]], T], [[[0.4, 13.19], [0.4, 13.23], [0, 13.3]], LEAD]];
 const UPPER: Array<[Pt2[], Mat]> = [[[[0, 20.62], [0.05, 20.64], [0.05, 20.78], [0.09, 20.8], [0.09, 20.92]], T], [[[0, 21.3], [0.09, 21.32], [0.12, 21.42]], T], [[[0.12, 21.58], [0.3, 21.6], [0.32, 21.72], [0.42, 21.8], [0.43, 21.92]], T], [[[0.46, 21.91], [0.46, 21.95], [0, 22.02]], LEAD]];
 const EAVE: Array<[Pt2[], Mat]> = [[[[0, 24.28], [0.05, 24.3], [0.06, 24.4]], T], [[[0, 24.78], [0.5, 24.8], [0.52, 24.92], [0.62, 25.0], [0.64, 25.14]], T], [[[0.67, 25.13], [0.68, 25.2], [0, 25.45]], LEAD]];
+const CORNICE: Pt2[] = [[0, 8.3], [0.07, 8.32], [0.1, 8.44], [0.2, 8.5], [0.22, 8.58], [0.3, 8.62], [0.31, 8.74]], LEADS: Pt2[] = [[0.33, 8.73], [0.33, 8.77], [0, 8.85]];
 /** hewn courses of the two lower storeys, windows of the mezzanine */
-const lower = (q: Part, L: number, gates: Array<[number, number]>, xs: number[]): void => {
+const lower = (q: Part, L: number, gates: Array<[number, number]>, xs: number[], from: number, to: number): void => {
   const v = xs.map((x): Win => ({ x, w: 0.98, lo: 5.85, hi: 7.75 })), arcs = gates.map(([x, w]): Win => ({ x, w, lo: -1, hi: 4.15 })), G = 4.75; const cut = (y: number, x: number, w: number): number => { const e = w / 2, t = Math.abs(x) / e; return t >= 1 ? 0 : 3.0 + 1.15 * Math.sqrt(1 - t ** 2.4) - y; };
   // wall round the flat arches
   const ends = [0, ...gates.flatMap(([x, w]) => [x - w / 2, x + w / 2]), L]; for (let i = 0; i < ends.length; i += 2) q.flat(Y, ends[i], ends[i + 1], -0.9, G, 0); for (const [x, w] of gates) { const n = 14; for (let k = 0; k < n; k++) { const [a, b] = [k, k + 1].map((i) => -w / 2 * Math.cos((i * Math.PI) / n)), [ya, yb] = [a, b].map((u) => Math.max(3.0, 3.0 + Math.max(0, cut(3.0, u, w)))); q.quad(Y, [x + a, ya, 0], [x + b, yb, 0], [x + b, G, 0], [x + a, G, 0]); q.quad(T, [x + a, ya, -0.55], [x + b, yb, -0.55], [x + b, yb, 0.05], [x + a, ya, 0.05]); q.quad(T, [x + a, ya, 0.05], [x + b, yb, 0.05], [x + b * 1.06, yb + 0.1, 0.05], [x + a * 1.06, ya + 0.1, 0.05]); }
@@ -28,8 +29,11 @@ const lower = (q: Part, L: number, gates: Array<[number, number]>, xs: number[])
     q.detail(0.03, () => { for (let k = -4; k <= 4; k++) { const u = (k * w) / 11, y = 3.0 + cut(3.0, u, w) + 0.12, e = u * 1.28; q.limb(J, [x + u * 1.02, y, 0.012], [x + e, 4.72, 0.012], 0.014, 0.014, 4); } }); }
   q.wall(Y, 0, L, G, 8.5, v, 0, 0.24); const pad = arcs.map((o) => ({ ...o, w: o.w * 1.12 })), wide = v.map((o) => ({ ...o, w: o.w + 0.34, lo: o.lo - 0.42 })); q.courses(J, 0, L, 0.95, G, 0, 0.01, 0.475, pad, 0, 0); q.courses(J, 0, L, 5.32, 8.2, 0, 0.01, 0.48, wide, 0, 0); q.courses(Y, 0, L, 0.95, G, 0, 0.045, 0.475, pad, 0, 0.045); q.courses(Y, 0, L, 5.32, 8.2, 0, 0.045, 0.48, wide, 0, 0.045); q.box(Y, 0, L, G, 5.29, 0, 0.05, true);
   { let a = 0; for (const o of [...arcs.map((g) => [g.x - g.w / 2, g.x + g.w / 2]), [L, L]]) { if (o[0] > a) { q.box(PL, a, o[0], -0.9, 0.9, -0.05, 0.075, true); q.box(PL, a, o[0], 0.78, 0.92, 0, 0.1, true); } a = o[1]; } }
-  for (const [k, o] of v.entries()) { sash(q, o, k * 3 + 1, -0.22); const h = o.w / 2; for (const s of [-1, 1]) q.box(T2, o.x + s * (h + 0.07) - 0.07, o.x + s * (h + 0.07) + 0.07, o.lo, o.hi + 0.1, -0.05, 0.02); q.box(T, o.x - h - 0.16, o.x + h + 0.16, o.lo - 0.1, o.lo, -0.2, 0.14, true); q.box(Y, o.x - h - 0.12, o.x + h + 0.12, o.lo - 0.42, o.lo - 0.1, 0, 0.055); bracket(q, T, o.x, 7.86, 8.24, 0.02, 0.14, 0.2); }
-  over(q, [[0, 0], [L, 0]], [[[[0, 8.02], [0.05, 8.04], [0.06, 8.2]], T], [[[0, 8.3], [0.07, 8.32], [0.1, 8.44], [0.2, 8.5], [0.22, 8.58], [0.3, 8.62], [0.31, 8.74]], T], [[[0.33, 8.73], [0.33, 8.77], [0, 8.85]], LEAD]]);
+  for (const [k, o] of v.entries()) { sash(q, o, k * 3 + 1, -0.22); const h = o.w / 2; for (const s of [-1, 1]) q.box(T2, o.x + s * (h + 0.07) - 0.07, o.x + s * (h + 0.07) + 0.07, o.lo, o.hi + 0.1, -0.05, 0.02); q.box(T, o.x - h - 0.16, o.x + h + 0.16, o.lo - 0.1, o.lo, -0.2, 0.14, true); q.box(Y, o.x - h - 0.12, o.x + h + 0.12, o.lo - 0.42, o.lo - 0.1, 0, 0.055); if (o.x > from && o.x < to) bracket(q, T, o.x, 7.86, 8.24, 0.02, 0.14, 0.2); }
+  over(q, [[from, 0], [to, 0]], [[[[0, 8.02], [0.05, 8.04], [0.06, 8.2]], T], [CORNICE, T], [LEADS, LEAD]]);
+  // towards the corner the cornice sweeps up into the one of the bay
+  const s = from > 0 ? -1 : 1, x0 = s > 0 ? to : from, n = 9, rise = (k: number): number => { const t = k / n; return 0.55 * t * t * (3 - 2 * t); };
+  for (let k = 0; k < n; k++) for (const [prof, m] of [[CORNICE, T], [LEADS, LEAD]] as Array<[Pt2[], Mat]>) for (let j = 0; j + 1 < prof.length; j++) { const [l, r] = s > 0 ? [k, k + 1] : [k + 1, k], at = (i: number, [z, y]: Pt2): [number, number, number] => [x0 + s * i * 0.088, y + rise(i), z]; q.quad(m, at(l, prof[j]), at(r, prof[j]), at(r, prof[j + 1]), at(l, prof[j + 1])); }
 };
 const shield = (q: Part, x: number, y: number, z: number, s: number): void => { q.ball(T, [x, y, z], [0.17 * s, 0.24 * s, 0.09], 8); q.detail(0.05, () => { q.arc(T2, x, y, 0.19 * s, 0.25 * s, z - 0.05, z + 0.05, 0, Math.PI * 2, 12); for (const e of [-1, 1]) { q.arc(T, x + e * 0.27 * s, y + 0.18 * s, 0, 0.11 * s, z - 0.05, z + 0.06, 0, Math.PI * 2, 7); q.arc(T, x + e * 0.24 * s, y - 0.2 * s, 0, 0.1 * s, z - 0.05, z + 0.06, 0, Math.PI * 2, 7); q.limb(T2, [x + e * 0.2 * s, y - 0.28 * s, z], [x + e * 0.52 * s, y - 0.36 * s, z - 0.04], 0.05 * s, 0.025 * s, 5); } q.ball(T2, [x, y + 0.3 * s, z], [0.1 * s, 0.07 * s, 0.07], 6); }); };
 const flourish = (q: Part, x: number, y: number, w: number): void => q.detail(0.05, () => { q.ball(T, [x, y + 0.05, 0.05], [0.1, 0.11, 0.07], 6); for (const s of [-1, 1]) { q.limb(T, [x + s * 0.09, y + 0.04, 0.05], [x + s * w * 0.32, y + 0.12, 0.04], 0.045, 0.035, 5); q.arc(T, x + s * w * 0.36, y + 0.05, 0, 0.08, 0, 0.08, 0, Math.PI * 2, 7); } });
@@ -70,19 +74,59 @@ const upper = (q: Part, L: number, pairs: Pt2[], mids: Pt2[], cols: number[], fr
   over(q, [[from, 0], [to, 0]], EAVE); const n = Math.round((to - from) / 0.86); for (let k = 0; k <= n; k++) bracket(q, T, from + 0.18 + (k * (to - from - 0.36)) / n, 24.4, 24.8, 0.02, 0.44, 0.2);
 };
 /** round bay on the corner: facets round C, angles in degrees from the direction of the side An der Hülben */
-const RAD = 2.3, C: Pt2 = [20.05, -1.31], ANG = [145, 131, 118, 90, 81, 72, 45, 36, 27, -1, -14, -28], OPEN = [2, 5, 8];
+const RAD = 2.3, C: Pt2 = [20.05, -1.31], ANG = [145, 128, 106, 94, 83, 62, 54, 33, 22, 10, -12, -28], OPEN = [1, 4, 6, 9];
 const at = (a: number, r = RAD): Pt2 => [C[0] + Math.cos((a * Math.PI) / 180) * r, C[1] + Math.sin((a * Math.PI) / 180) * r];
+/** the wall below is rounded: arc round C2 between the two sides */
+const C2: Pt2 = [19.81, -1.65], R2 = 1.65, TURN = 63;
+const low = (a: number): Pt2 => [C2[0] + Math.cos((a * Math.PI) / 180) * R2, C2[1] + Math.sin((a * Math.PI) / 180) * R2];
+const rounded = (q: Part): void => {
+  const n = 9; for (let k = 0; k < n; k++) q.on(low(90 - (TURN * k) / n), low(90 - (TURN * (k + 1)) / n), (p, l) => { p.flat(Y, 0, l, -0.9, 9.1, 0); for (const [y0, y1, h] of [[0.95, 4.75, 0.475], [5.32, 7.72, 0.48]]) { p.courses(J, 0, l, y0, y1, 0, 0.01, h, [], 0, 0); p.courses(Y, -0.004, l + 0.004, y0, y1, 0, 0.045, h, [], 0, 0.045); } p.box(Y, -0.004, l + 0.004, 4.75, 5.29, 0, 0.05, true); p.box(PL, 0, l, -0.9, 0.9, -0.05, 0.075, true); p.box(PL, 0, l, 0.78, 0.92, 0, 0.1, true); });
+};
+/** distance from C to the wall below in the direction a */
+const reach = (a: number): number => {
+  const w = (a * Math.PI) / 180, d: Pt2 = [Math.cos(w), Math.sin(w)], e = ((90 - TURN) * Math.PI) / 180, m: Pt2 = [Math.cos(e), Math.sin(e)], t1 = d[1] > 0.01 ? -C[1] / d[1] : 99; if (C[0] + d[0] * t1 <= C2[0]) return Math.min(RAD, t1);
+  const nd = m[0] * d[0] + m[1] * d[1], t2 = nd > 0.01 ? (R2 - m[0] * (C[0] - C2[0]) - m[1] * (C[1] - C2[1])) / nd : 99, g = [C[0] + d[0] * t2 - low(90 - TURN)[0], C[1] + d[1] * t2 - low(90 - TURN)[1]]; if (g[0] * m[1] - g[1] * m[0] > 0) return Math.min(RAD, t2);
+  const f = [C[0] - C2[0], C[1] - C2[1]], b = f[0] * d[0] + f[1] * d[1]; return -b + Math.sqrt(Math.max(0, b * b - f[0] ** 2 - f[1] ** 2 + R2 ** 2));
+};
+/** point of the ring of stone under the bay: angle, turn of its profile (0 at the wall, 90 on the outside), height over the surface */
+const skin = (a: number, u: number, up = 0): [number, number, number] => { const v = (u * Math.PI) / 180, w = reach(a), [x, z] = at(a, w + (2.24 - w) * Math.sin(v) + up * Math.sin(v)); return [x, 7.84 + 1.18 * (1 - Math.cos(v)) - up * Math.cos(v), z]; };
+const ring8 = (q: Part): void => {
+  const U = [0, 16, 32, 48, 64, 80, 90], patch = (m: Mat, a: number, b: number, ha: number, hb: number, us = U): void => { for (let j = 0; j + 1 < us.length; j++) q.quad(m, skin(a, us[j], ha), skin(b, us[j], hb), skin(b, us[j + 1], hb), skin(a, us[j + 1], ha)); };
+  // round ribs with a sharp groove and a thin fillet between them, two smooth bands with a leaf
+  const bands8: Pt2[] = [[126, 119], [-3, -10]], runs: Array<[number, number, number]> = [[145, 126, 5], [119, -3, 30], [-10, -29, 5]];
+  for (const [a, b, n] of runs) for (let k = 0; k < n; k++) { const s = (a - b) / n, x = a - s * k, H = [0, 0.05, 0.068, 0.05, 0], F = [0.0, 0.18, 0.4, 0.62, 0.8]; for (let i = 0; i < 4; i++) patch(T, x - s * F[i], x - s * F[i + 1], H[i], H[i + 1]); patch(T2, x - s * 0.8, x - s * 0.86, 0, 0.02); patch(T2, x - s * 0.86, x - s * 0.94, 0.02, 0.02); patch(T2, x - s * 0.94, x - s, 0.02, 0); }
+  for (const [a, b] of bands8) { patch(T, a, a, 0, 0.1); patch(T, a, b, 0.1, 0.1); patch(T, b, b, 0.1, 0); const c = (a + b) / 2; q.detail(0.05, () => { for (let k = -2; k <= 2; k++) q.limb(T2, skin(c, 52, 0.1), skin(c + k * 1.3, 84 - Math.abs(k) * 5, 0.13), 0.035, 0.05, 5); q.ball(T2, skin(c, 50, 0.12), [0.07, 0.06, 0.07], 6); for (let k = 0; k < 7; k++) { const x = a - ((k + 0.5) * (a - b)) / 7; q.limb(T2, skin(x, 14, 0.1), skin(x, 40, 0.1), 0.014, 0.014, 4); } }); }
+};
+/** lion's head with its skin spread to both sides, paws, scroll stone under it */
+const lion = (q: Part): void => {
+  const m = 58; q.on(at(m + 7, reach(m)), at(m - 7, reach(m)), (p, l) => { const c = l / 2; bracket(p, T, c, 7.16, 7.95, 0.02, 0.42, 0.36); p.detail(0.04, () => { for (let k = -1; k <= 1; k++) p.limb(T2, [c + k * 0.1, 7.38, 0.17], [c + k * 0.1, 7.72, 0.33], 0.028, 0.028, 5); }); });
+  const n = 9, rows = 4; for (const s of [-1, 1]) {
+    const f = (i: number, j: number): [number, number, number] => { const t = i / n, hi = 78 - 20 * Math.sin(t * Math.PI * 0.9) - 6 * t, lo = 8 + 9 * Math.sin(t * Math.PI * 2.1) ** 2 + 6 * t; return skin(m + s * (4 + 23 * t), lo + ((hi - lo) * j) / rows, 0.085 + (j === 0 || j === rows ? -0.02 : 0.045 * Math.sin(i * 2.3 + j * 1.9))); };
+    for (let i = 0; i < n; i++) for (let j = 0; j < rows; j++) { const [a, b] = s > 0 ? [i + 1, i] : [i, i + 1]; q.quad(T, f(a, j), f(b, j), f(b, j + 1), f(a, j + 1)); }
+    q.detail(0.04, () => { for (let k = 0; k < 4; k++) q.limb(T, skin(m + s * 24, 62, 0.1), skin(m + s * (28 + k * 0.5), 76 - k * 9, 0.14), 0.05, 0.028, 5); q.limb(T, skin(m + s * 26, 30, 0.1), skin(m + s * 28.5, 4, 0.08), 0.07, 0.03, 6); });
+    { const c = skin(m + s * 6.5, 22, 0.1); q.ball(T, c, [0.12, 0.1, 0.12], 7); q.detail(0.04, () => { for (let k = -1.5; k < 2; k++) q.ball(T2, skin(m + s * 6.5 + k * 1.5, 12, 0.16), [0.035, 0.05, 0.045], 5); }); }
+  }
+  q.on(at(m + 10, 2.2), at(m - 10, 2.2), (p, l) => {
+    const c = l / 2, y = 8.5; p.ball(T, [c, y, 0.06], [0.25, 0.3, 0.24], 10); p.ball(T, [c, y - 0.02, 0.26], [0.1, 0.17, 0.12], 8); p.ball(T, [c, y - 0.1, 0.32], [0.125, 0.085, 0.12], 8);
+    p.detail(0.05, () => {
+      p.ball(T2, [c, y - 0.055, 0.43], [0.055, 0.035, 0.03], 6); p.ball('#51463a', [c, y - 0.205, 0.3], [0.09, 0.05, 0.1], 7); p.ball(T, [c, y - 0.27, 0.29], [0.085, 0.045, 0.1], 7); for (const s of [-1, 1]) { p.ball(T, [c + s * 0.1, y + 0.11, 0.255], [0.085, 0.035, 0.06], 6); p.ball('#6d604c', [c + s * 0.095, y + 0.065, 0.268], [0.034, 0.02, 0.02], 5); p.ball(T, [c + s * 0.15, y - 0.04, 0.2], [0.08, 0.12, 0.08], 6); p.arc(T, c + s * 0.27, y + 0.22, 0.03, 0.085, 0.0, 0.12, 0, Math.PI * 2, 8); p.limb(T, [c + s * 0.05, y - 0.1, 0.42], [c + s * 0.11, y - 0.18, 0.36], 0.035, 0.03, 5); }
+      // mane in locks, longer below
+      for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2, d = 1 + 0.35 * Math.max(0, -Math.sin(a)), w = 0.06 * Math.sin(k * 2.7), x = Math.cos(a), v = Math.sin(a); if (Math.abs(a - Math.PI * 1.5) < 0.2) continue; p.limb(k % 2 ? T : T2, [c + x * 0.19, y + v * 0.23, 0.2], [c + x * 0.29 * d + w * v, y + v * 0.35 * d + w * x, 0.08], 0.065, 0.035, 5); }
+      for (const s of [-1, 0, 1]) p.limb(T, [c + s * 0.05, y - 0.3, 0.26], [c + s * 0.09, y - 0.5, 0.14], 0.05, 0.02, 5);
+    });
+  });
+};
 const tower = (q: Part): void => {
   const ring = ANG.map((a) => at(a)), R: Array<[number, number, number, number]> = [[9.0, 13.05, 9.75, 11.8], [13.05, 17.6, 13.95, 16.1], [17.6, 21.35, 18.2, 20.05], [21.35, 25.2, 22.35, 23.95]];
   for (let i = 0; i + 1 < ring.length; i++) q.on(ring[i], ring[i + 1], (p, l) => { const open = OPEN.includes(i); for (const [r, [y0, y1, lo, hi]] of R.entries()) {
-    const w = Math.min(0.98, l - 0.12), v: Win[] = open ? [{ x: l / 2, w, lo, hi, arch: r === 1 }] : []; p.wall(Y, 0, l, y0, y1, v, 0, 0.2); if (!r) p.courses(Y, 0, l, 9.35, 12.5, 0, 0.03, 0.5, v.map((o) => ({ ...o, w: o.w + 0.1, lo: o.lo - 0.4, hi: o.hi + 0.2 })), 0, 0.03);
-    for (const o of v) { sash(p, o, r + i, -0.18); p.box(T, 0.02, l - 0.02, lo - 0.12, lo, -0.18, 0.12, true); if (r === 1) { p.arc(T, l / 2, hi - w / 2, w / 2, w / 2 + 0.12, 0, 0.06, 0, Math.PI, 12); shield(p, l / 2, hi + 0.42, 0.12, 0.85); } else p.box(T, 0.03, l - 0.03, hi, hi + 0.13, 0, 0.06); if (r === 0) shield(p, l / 2, 12.3, 0.1, 0.8); if (r === 2) flourish(p, l / 2, hi + 0.2, w); }
-    if (!open && r > 0 && i % 3 === 1) p.box(T, l * 0.12, l * 0.88, y0 + 0.4, y1 - 0.75, 0, 0.05); } });
+    const w = Math.min(0.98, l - 0.12), v: Win[] = open ? [{ x: l / 2, w, lo, hi, arch: r === 1 }] : []; p.wall(Y, 0, l, y0, y1, v, 0, 0.2); if (!r) p.courses(Y, -0.005, l + 0.005, 9.35, 12.5, 0, 0.03, 0.5, v.map((o) => ({ ...o, w: o.w + 0.1, lo: o.lo - 0.4, hi: o.hi + 0.2 })), 0, 0.03);
+    for (const o of v) { sash(p, o, r + i, -0.18); if (r) p.box(T, 0.02, l - 0.02, lo - 0.12, lo, -0.18, 0.12, true); if (r === 1) { p.arc(T, l / 2, hi - w / 2, w / 2, w / 2 + 0.12, 0, 0.06, 0, Math.PI, 12); shield(p, l / 2, hi + 0.42, 0.14, 1.05); } else p.box(T, 0.03, l - 0.03, hi, hi + 0.13, 0, 0.06); if (r === 0) shield(p, l / 2, 12.3, 0.1, 0.8); if (r === 2) flourish(p, l / 2, hi + 0.2, w); }
+    if (!open && r > 0 && (i === 2 || i === 8)) p.box(T, l * 0.12, l * 0.88, y0 + 0.4, y1 - 0.75, 0, 0.05); } });
   const run = (o: Array<[Pt2[], Mat]>): void => over(q, ring, o); run([[[[0, 9.0], [0.08, 9.02], [0.1, 9.14], [0.22, 9.2], [0.23, 9.3]], T], [[[0.25, 9.29], [0.25, 9.33], [0, 9.4]], LEAD]]); run(MAIN); run(UPPER); run([[[[0, 17.3], [0.08, 17.32], [0.1, 17.45], [0.2, 17.5], [0.21, 17.58]], T], [[[0.22, 17.57], [0.22, 17.6], [0, 17.66]], LEAD]]);
-  // shell of stone that carries it, with a lion's head
-  const S: Array<[number, number]> = [[6.35, 0.16], [6.55, 0.42], [6.95, 0.85], [7.5, 1.35], [8.1, 1.82], [8.6, 2.12], [9.0, 2.3]]; const O = (f: number, a: number): Pt2 => { const h = Math.max(0, 1 - f / 2.3), e = at(a, 2.3 * (f / 2.3)); return [e[0] + (20.42 - C[0]) * h, e[1] + (0.12 - C[1]) * h]; };
-  for (let j = 0; j + 1 < S.length; j++) for (let k = 0; k < 24; k++) { const a = 145 - (173 * k) / 24, b = 145 - (173 * (k + 1)) / 24, ra = (k % 2 ? 1 : 0.95), rb = (k % 2 ? 0.95 : 1), [y0, f0] = S[j], [y1, f1] = S[j + 1], p = (y: number, f: number, g: number): [number, number, number] => { const [x, z] = O(f, g); return [x, y, z]; }; q.quad(k % 2 ? T : T2, p(y0, f0 * ra, a), p(y0, f0 * rb, b), p(y1, f1 * (j + 2 === S.length ? 1 : rb), b), p(y1, f1 * (j + 2 === S.length ? 1 : ra), a)); }
-  const m = O(1.55, 58); q.ball(T, [m[0] + 0.12, 7.75, m[1] + 0.2], [0.34, 0.38, 0.34], 9); q.detail(0.06, () => { for (const s of [-1, 1]) { q.ball(T2, [m[0] + 0.12 + s * 0.24, 8.05, m[1] + 0.2 - s * 0.14], [0.13, 0.15, 0.12], 6); q.ball(T2, [m[0] + 0.12 + s * 0.3, 7.6, m[1] + 0.2 - s * 0.18], [0.13, 0.22, 0.12], 6); } q.ball(T2, [m[0] + 0.28, 7.62, m[1] + 0.47], [0.13, 0.12, 0.13], 6); });
+  // breasts under the lowest windows: one over the middle pair, one at each side, on small fluted scrolls
+  for (const [a, b] of [[128, 106], [94, 22], [10, -12]]) { const n = Math.max(2, Math.round((a - b) / 9)); for (let k = 0; k < n; k++) q.on(at(a - ((a - b) * k) / n), at(a - ((a - b) * (k + 1)) / n), (p, l) => { p.box(Y, 0, l, 9.4, 9.62, 0, 0.06); p.box(T, -0.01, l + 0.01, 9.62, 9.72, -0.18, 0.17, true); p.box(LEAD, -0.01, l + 0.01, 9.72, 9.75, -0.18, 0.19); }); }
+  for (const a of [126, 108, 91, 62, 54, 25, 8, -10]) q.on(at(a + 2), at(a - 2), (p, l) => { bracket(p, T, l / 2, 9.3, 9.63, 0.05, 0.12, 0.13); });
+  ring8(q); lion(q);
   // top: cornice that rises in a bow over the middle, shield, low dome of red tiles
   const bow = (a: number): number => Math.max(0, Math.cos(((a - 58) / 48) * (Math.PI / 2))) * (Math.abs(a - 58) < 48 ? 1.15 : 0), n = 26, A = Array.from({ length: n + 1 }, (_, k) => 145 - (173 * k) / n); for (let k = 0; k < n; k++) { const [a, b] = [A[k], A[k + 1]], [ya, yb] = [a, b].map((v) => 24.75 + bow(v)), P = (g: number, r: number, y: number): [number, number, number] => { const [x, z] = at(g, r); return [x, y, z]; }; q.quad(Y, P(a, 2.3, 24.7), P(b, 2.3, 24.7), P(b, 2.3, yb + 0.05), P(a, 2.3, ya + 0.05)); for (const [r0, d0, r1, d1, m] of [[2.32, 0, 2.6, 0.06, T], [2.6, 0.06, 2.62, 0.2, T], [2.62, 0.2, 2.8, 0.28, T], [2.8, 0.28, 2.81, 0.44, T], [2.84, 0.43, 2.84, 0.49, LEAD], [2.84, 0.49, 2.0, 0.66, LEAD]] as Array<[number, number, number, number, Mat]>) q.quad(m, P(a, r0, ya + d0), P(b, r0, yb + d0), P(b, r1, yb + d1), P(a, r1, ya + d1)); const D: Pt2[] = [[2.05, 25.35], [1.95, 26.3], [1.62, 27.1], [1.05, 27.7], [0.4, 28.0], [0.02, 28.05]]; for (let j = 0; j + 1 < D.length; j++) q.quad(TILE, P(a, D[j][0], D[j][1]), P(b, D[j][0], D[j][1]), P(b, D[j + 1][0], D[j + 1][1]), P(a, D[j + 1][0], D[j + 1][1])); }
   q.on(at(74, 2.31), at(42, 2.31), (p, l) => { shield(p, l / 2, 24.98, 0.1, 1.7); }); q.lathe(LEAD, [[0.16, 28.0], [0.1, 28.3], [0.15, 28.45], [0.04, 28.65], [0.02, 29.3], [0, 29.3]], C[0], C[1], 8);
@@ -96,13 +140,13 @@ const gate = (q: Part, x: number, w: number, kind: 0 | 1 | 2): void => {
 const HULB: Array<[number, number, 0 | 1 | 2]> = [[4.2, 3.2, 0], [9.7, 2.9, 0], [15.0, 2.9, 0]], JAK: Array<[number, number, 0 | 1 | 2]> = [[4.0, 2.4, 2], [8.3, 2.4, 1], [12.6, 2.4, 2], [16.9, 2.4, 2], [21.7, 2.4, 2]];
 const holes = (l: Array<[number, number, number]>): Hole[] => l.map(([x, w, k]) => (k === 2 ? { x, w: w + 0.0, lo: 0.42, hi: 2.95, as: 'shop', kind: 'art', m: 'metal#43403c', cols: 2, ring: 0, deep: 0.52 } : { x, w, lo: -0.9, hi: 3.0, as: 'none', open: true, ring: 0 }) as Hole);
 export const Gelbeck = house({
-  key: 'gelbeck', house: 'context-236', photos: ['commons:An der Hülben 03.JPG', 'commons:An der Hülben 02.JPG', 'commons:Wien 01 Jakobergasse a.jpg', 'commons:Vue de la rue Jakobergasse (Vienne, août 2019).jpg', 'commons:Wien 01 An der Hülben a.jpg'], top: TOP, foot: 3.0, wall: Y, trim: T, base: Y, sashes: SASH, rows: [], members: [], ground: { foot: [0.01, 0.01, PL] },
+  key: 'gelbeck', house: 'context-236', photos: ['commons:An der Hülben 03.JPG', 'commons:An der Hülben 02.JPG', 'commons:Püttlingerhof Jakobergasse 4, Lion head 01.jpg', 'commons:Wien 01 Jakobergasse a.jpg', 'commons:Vue de la rue Jakobergasse (Vienne, août 2019).jpg', 'commons:Wien 01 An der Hülben a.jpg'], top: TOP, foot: 3.0, wall: Y, trim: T, base: Y, sashes: SASH, rows: [], members: [], ground: { foot: [0.01, 0.01, PL] },
   sides: [
-    { edges: [14], L: LA, x: [], holes: holes(HULB), draw: (q) => { lower(q, LA, HULB.map(([x, w]) => [x, w]), [2.85, 5.28, 8.55, 10.85, 14.1, 16.5]); upper(q, LA, [[2.85, 5.28], [14.1, 16.5]], [[8.55, 10.85]], [1.2, 6.1, 13.0], 0, 18.2); for (const g of HULB) gate(q, ...g); tower(q); } },
-    { edges: [15], L: 0.89, x: [], draw: (q, L) => { q.box(Y, -0.02, L + 0.02, -0.9, 25, -0.3, 0, true); q.courses(Y, 0, L, 0.95, 8.2, 0, 0.045, 0.475, [], 0, 0.035); q.box(PL, 0, L, -0.9, 0.9, 0, 0.075, true); } },
-    { edges: [16], L: 0.88, x: [], draw: (q, L) => { q.box(Y, -0.02, L + 0.02, -0.9, 25, -0.3, 0, true); q.courses(Y, 0, L, 0.95, 8.2, 0, 0.045, 0.475, [], 0, 0.035); q.box(PL, 0, L, -0.9, 0.9, 0, 0.075, true); } },
+    { edges: [14], L: LA, x: [], holes: holes(HULB), draw: (q) => { lower(q, LA, HULB.map(([x, w]) => [x, w]), [2.85, 5.28, 8.55, 10.85, 14.1, 16.5, 18.9], 0, 17.35); rounded(q); upper(q, LA, [[2.85, 5.28], [14.1, 16.5]], [[8.55, 10.85]], [1.2, 6.1, 13.0], 0, 18.2); for (const g of HULB) gate(q, ...g); tower(q); } },
+    { edges: [15], L: 0.89, x: [], draw: (q, L) => { q.box(Y, -0.02, L + 0.02, -0.9, 25, -0.3, 0, true); } },
+    { edges: [16], L: 0.88, x: [], draw: (q, L) => { q.box(Y, -0.02, L + 0.02, -0.9, 25, -0.3, 0, true); } },
     { edges: [17], L: LB, x: [], holes: holes(JAK), draw: (q) => {
-      lower(q, LB, JAK.map(([x, w]) => [x, w]), [3.4, 5.85, 9.5, 11.75, 15.35, 17.75, 21.05, 23.3]); upper(q, LB, [[3.4, 5.85], [15.35, 17.75]], [[9.5, 11.75], [21.05, 23.3]], [2.1, 7.2, 14.1, 19.0], 0.9, LB); for (const g of JAK) gate(q, ...g);
+      lower(q, LB, JAK.map(([x, w]) => [x, w]), [0.9, 3.4, 5.85, 9.5, 11.75, 15.35, 17.75, 21.05, 23.3], 2.5, LB); upper(q, LB, [[3.4, 5.85], [15.35, 17.75]], [[9.5, 11.75], [21.05, 23.3]], [2.1, 7.2, 14.1, 19.0], 0.9, LB); for (const g of JAK) gate(q, ...g);
       for (const [x, w, t] of [[12.6, 1.9, 'ATELIER DOWNTOWN'], [19.35, 1.35, 'KUNSTHANDWERK|LORE BITTMANN']] as Array<[number, number, string]>) { const l = t.split('|'), y = l.length > 1 ? 2.3 : 3.32; q.box('#e0ddd2', x - w / 2, x + w / 2, y - 0.16 * l.length, y + 0.14 * l.length, l.length > 1 ? 0.04 : -0.42, l.length > 1 ? 0.08 : -0.38, true); l.forEach((s, i) => letters(q, '#33302b', s, x, y - 0.01 + (l.length / 2 - 0.5 - i) * 0.24, 0.13, l.length > 1 ? 0.082 : -0.378, w * 0.88, 0.006, true)); }
     } },
   ],
