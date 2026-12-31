@@ -47,6 +47,10 @@ All from Wikimedia Commons. The paintings are by Daniel Gran (1694–1757). Both
 ## `public/data/scans/charles`, `ruler-*`: the marble rulers, carved out of
 
 - [Statue Charles VI Prunksaal P P Strudel.jpg](https://commons.wikimedia.org/wiki/File%3AStatue_Charles_VI_Prunksaal_P_P_Strudel.jpg), Jebulon, CC0
+- [Nationalbibliothek (DSC02689).jpg](https://commons.wikimedia.org/wiki/File%3ANationalbibliothek_%28DSC02689%29.jpg), Simon Legner, CC BY-SA 4.0
+- [Wien - Prunksaal der Hofbibliothek 20180506-20.jpg](https://commons.wikimedia.org/wiki/File%3AWien_-_Prunksaal_der_Hofbibliothek_20180506-20.jpg), Pymouss, CC BY-SA 4.0
+- [Denkmal Kaiser Karl VI.JPG](https://commons.wikimedia.org/wiki/File%3ADenkmal_Kaiser_Karl_VI.JPG), Mihaela Nancu, CC BY-SA 4.0
+- [Statue Kaiser Karl VI.JPG](https://commons.wikimedia.org/wiki/File%3AStatue_Kaiser_Karl_VI.JPG), Mihaela Nancu, CC BY-SA 4.0
 - [Statues in the State Hall of the Austrian National Library 04.jpg](https://commons.wikimedia.org/wiki/File%3AStatues_in_the_State_Hall_of_the_Austrian_National_Library_04.jpg), Abxbay, CC BY-SA 4.0
 - [Statues in the State Hall of the Austrian National Library 05.jpg](https://commons.wikimedia.org/wiki/File%3AStatues_in_the_State_Hall_of_the_Austrian_National_Library_05.jpg), Abxbay, CC BY-SA 4.0
 - [Statues in the State Hall of the Austrian National Library 06.jpg](https://commons.wikimedia.org/wiki/File%3AStatues_in_the_State_Hall_of_the_Austrian_National_Library_06.jpg), Abxbay, CC BY-SA 4.0

@@ -8,7 +8,7 @@ import { BULGES, COLUMN, ORDER, STAND } from './plan';
  * Who stands in the hall: Charles VI on his pedestal in the middle, sixteen Habsburgs by Paul and Peter Strudel around him, eight on plinths of red marble before the pillars of the oval,
  * eight in pairs between column and pier. Measured in "Prunksaal Hofbibliothek Wien 2009 PD 20091008 051", "… stitched 8", "Innere Stadt, 1010 Vienna (66)" and "Statues in the State Hall … 01", Commons.
  */
-const TAN: Tint = 'marble:#bf9f78', STONE: Tint = 'marble:#aaa196', BLACK: Tint = 'marble:#1b1f1b', SLAB: Tint = 'skin:#c9c0b2', RED: Tint = 'red:#7a4334';
+const TAN: Tint = 'marble:#bf9f78', STONE: Tint = 'marble:#aaa091', BLACK: Tint = 'marble:#1b1f1b', SLAB: Tint = 'skin:#c9c0b2', RED: Tint = 'red:#7a4530';
 export const MARBLE: Tint = 'skin:#d6cec2';
 /** the emperor's marble is yellower than the others' */
 const IVORY: Tint = 'skin:#d3c3a6';
@@ -27,25 +27,26 @@ const WORDS = ['IMP.CAES', 'CAROLO AVSTRIO', 'D.LEOP.AVG.F.AVG', 'HERCVLI MVSARV
 function emperor(k: HallKit) {
   const Y = 0.166;
   k.at(0, Y, 0, 0, () => {
-    eight(k, TAN, [[0, 0.8, 0.58], [0.3, 0.8, 0.58]]);
+    eight(k, TAN, [[0, 0.8, 0.615], [0.3, 0.8, 0.615]]);
     // the foot in two rolls and a hollow, drawn in runs so that its edges stay sharp
     const run = (...p: Row[]) => eight(k, TAN, p);
     const bow = (y0: number, y1: number, h0: number, h1: number, c0: number, c1: number, out: number): Row[] => Array.from({ length: 9 }, (_, i): Row => { const a = (i / 8) * Math.PI, u = (1 - Math.cos(a)) / 2, o = Math.sin(a) * out; return [y0 + (y1 - y0) * u, h0 + (h1 - h0) * u + o, c0 + (c1 - c0) * u + o * 0.8]; });
-    run([0.3, 0.8, 0.58], [0.3, 0.79, 0.575]); run(...bow(0.3, 0.36, 0.785, 0.77, 0.572, 0.56, 0.022)); run([0.36, 0.77, 0.56], [0.36, 0.755, 0.55], [0.375, 0.755, 0.55]);
-    run(...Array.from({ length: 9 }, (_, i): Row => { const u = i / 8, v = 1 - Math.sqrt(1 - (1 - u) ** 2); return [0.375 + 0.075 * u, 0.67 + 0.085 * v, 0.485 + 0.065 * v]; }));
-    run([0.45, 0.67, 0.485], [0.462, 0.67, 0.485], [0.462, 0.672, 0.486]); run(...bow(0.462, 0.505, 0.668, 0.655, 0.484, 0.475, 0.018)); run([0.505, 0.655, 0.475], [0.505, 0.62, 0.45], [0.53, 0.62, 0.45]);
+    run([0.3, 0.8, 0.615], [0.3, 0.79, 0.61]); run(...bow(0.3, 0.36, 0.785, 0.77, 0.606, 0.594, 0.022)); run([0.36, 0.77, 0.594], [0.36, 0.755, 0.584], [0.375, 0.755, 0.584]);
+    run(...Array.from({ length: 9 }, (_, i): Row => { const u = i / 8, v = 1 - Math.sqrt(1 - (1 - u) ** 2); return [0.375 + 0.075 * u, 0.67 + 0.085 * v, 0.51 + 0.074 * v]; }));
+    run([0.45, 0.67, 0.51], [0.462, 0.67, 0.51], [0.462, 0.672, 0.511]); run(...bow(0.462, 0.505, 0.668, 0.655, 0.509, 0.499, 0.018)); run([0.505, 0.655, 0.499], [0.505, 0.62, 0.472], [0.53, 0.62, 0.472]);
     // the bell
-    const y0 = 0.53, y1 = 1.27, bell: Row[] = Array.from({ length: 25 }, (_, i) => { const u = i / 24, v = (1 - u) ** 2.3; return [y0 + (y1 - y0) * u, 0.405 + 0.2 * v + 0.012 * (1 - u), 0.268 + 0.17 * v]; });
+    const y0 = 0.53, y1 = 1.27, bell: Row[] = Array.from({ length: 25 }, (_, i) => { const u = i / 24, v = (1 - u) ** 2.3; return [y0 + (y1 - y0) * u, 0.405 + 0.2 * v + 0.012 * (1 - u), 0.298 + 0.174 * v]; });
     eight(k, TAN, bell);
-    // head: hollow, roll, wide slab
-    run([y1, 0.405, 0.268], [y1, 0.42, 0.278], [y1 + 0.02, 0.42, 0.278]); run(...bow(y1 + 0.02, y1 + 0.05, 0.42, 0.42, 0.278, 0.278, 0.014)); run([y1 + 0.05, 0.42, 0.278], [y1 + 0.085, 0.43, 0.285]);
-    run(...Array.from({ length: 9 }, (_, i): Row => { const a = (i / 8) * Math.PI / 2; return [y1 + 0.085 + 0.075 * Math.sin(a), 0.43 + 0.1 * (1 - Math.cos(a)), 0.285 + 0.065 * (1 - Math.cos(a))]; }));
-    run([y1 + 0.16, 0.53, 0.35], [y1 + 0.16, 0.55, 0.365], [y1 + 0.175, 0.55, 0.365]); run(...bow(y1 + 0.175, y1 + 0.25, 0.55, 0.535, 0.365, 0.355, 0.03)); run([y1 + 0.25, 0.535, 0.355], [y1 + 0.265, 0.46, 0.33]);
-    lid(k, TAN, [y1 + 0.265, 0.46, 0.33]);
-    const top = y1 + 0.265;
-    run(...Array.from({ length: 7 }, (_, i): Row => { const u = i / 6, v = (1 - u) ** 2; return [top + 0.07 * u, 0.37 + 0.04 * v, 0.27 + 0.03 * v]; })); run([top + 0.07, 0.37, 0.27], [top + 0.15, 0.37, 0.27]); lid(k, TAN, [top + 0.15, 0.37, 0.27]);
-    // he was photographed with these steps under him, a tenth of his picture's height: they are cut off him
-    k.stand('charles', 0, top + 0.148 - 0.106 * 2.3, 0, 2.3, -0.9, IVORY, 0.1 * 2.3);
+    // head: two rolls, a hollow, the thick round slab; on it a step that sweeps in, and the block his feet and the hem of his cloak reach over
+    const at2 = (y: number, h: number): Row => [y1 + y, h, h * (0.74 + 0.4 * Math.min(0.1, Math.max(0, h - 0.42)))], roll = (a: number, b: number, h: number, out: number) => run(...bow(y1 + a, y1 + b, h, h, at2(0, h)[2], at2(0, h)[2], out));
+    run([y1, 0.405, 0.298], at2(0, 0.42), at2(0.012, 0.42)); roll(0.012, 0.034, 0.42, 0.012); run(at2(0.034, 0.42), at2(0.034, 0.412), at2(0.046, 0.412));
+    run(...Array.from({ length: 11 }, (_, i): Row => { const a = (i / 10) * Math.PI / 2; return at2(0.046 + 0.1 * Math.sin(a), 0.412 + 0.105 * (1 - Math.cos(a))); }));
+    run(at2(0.146, 0.517), at2(0.146, 0.53), at2(0.158, 0.53)); roll(0.158, 0.248, 0.53, 0.036); run(at2(0.248, 0.53), at2(0.25, 0.46)); lid(k, TAN, at2(0.25, 0.462));
+    run(at2(0.25, 0.462), at2(0.27, 0.462), at2(0.27, 0.45)); run(...Array.from({ length: 11 }, (_, i): Row => { const a = (i / 10) * Math.PI / 2; return at2(0.27 + 0.055 * (1 - Math.cos(a)), 0.45 - 0.115 * Math.sin(a)); }));
+    run(at2(0.325, 0.335), at2(0.337, 0.335)); lid(k, TAN, at2(0.337, 0.335));
+    run(at2(0.337, 0.243), at2(0.409, 0.243), at2(0.415, 0.238)); lid(k, TAN, at2(0.415, 0.238));
+    // carved in metres of the hall out of five photographs around him; the tail of his cloak hangs over the plinth
+    k.stand('charles', -0.029, 1.847 - Y, 0.040, 1.996, 0, IVORY);
     for (let s = 0; s < 4; s++) k.at(0, 0, 0, (s * Math.PI) / 2, () => {
       const lean = (u: number, v: number, o: number): V3 => { const [h] = at(bell, v), d = (at(bell, v + 0.01)[0] - at(bell, v - 0.01)[0]) / 0.02, l = Math.hypot(1, d); return [u, v + (-d * o) / l, h + o / l]; };
       const edge = (v: number) => at(bell, v)[1] - 0.065, [a, b] = [y0 + 0.07, y1 - 0.075];
@@ -73,13 +74,13 @@ function emperor(k: HallKit) {
   });
 }
 /** red marble under a statue of the oval: who stands on it, his height with the slab he is cut from */
-function plinth(k: HallKit, who: string, h: number, turn: number, mirror = false) {
+function plinth(k: HallKit, who: Who, h: number, turn: number, mirror = false) {
   const w = 0.4, d = 0.35, y = 0.84;
   k.mould(RED, [[-w, d], [w, d], [w, -d], [-w, -d]], [[0.012, 0], [0.012, 0.05], [0, 0.06], [0, y - 0.012], [-0.012, y], [-d, y]], true);
-  k.at(0, y, 0, 0, () => k.stand(`ruler-${who}${mirror ? '~' : ''}`, 0, -0.004, 0, h, turn, MARBLE));
+  k.at(0, y, 0, 0, () => k.stand(`ruler-${who}${mirror ? '~' : ''}`, MIDDLE[who][0] * (mirror ? -1 : 1), -0.004, MIDDLE[who][1], h, turn, MARBLE));
 }
 /** Stone pedestal of the pairs, a hollow die between a moulded foot and a wide cap, a sunk field on every side */
-function pedestal(k: HallKit, who: string, h: number, turn: number, mirror = false) {
+function pedestal(k: HallKit, who: Who, h: number, turn: number, mirror = false) {
   const P: V2[] = [[-0.33, 0.33], [0.33, 0.33], [0.33, -0.33], [-0.33, -0.33]], hollow = Array.from({ length: 13 }, (_, i): V2 => { const u = i / 12; return [0.155 * (1 - u) ** 2.4, 0.2 + 0.47 * u]; });
   k.mould(STONE, P, [[0.24, 0], [0.24, 0.085], [0.23, 0.095], [0.225, 0.105], [0.21, 0.13], [0.185, 0.145], [0.185, 0.16], [0.175, 0.18], [0.155, 0.19], ...hollow, [0.012, 0.67], [0.012, 0.69], [0.03, 0.7], [0.036, 0.715], [0.075, 0.755], [0.085, 0.76], [0.085, 0.775], [0.125, 0.785], [0.13, 0.8], [0.125, 0.835], [0.1, 0.85], [-0.33, 0.855]], true);
   for (let s = 0; s < 4; s++) k.at(0, 0, 0, (s * Math.PI) / 2, () => {
@@ -87,13 +88,14 @@ function pedestal(k: HallKit, who: string, h: number, turn: number, mirror = fal
     const E: V2[] = [...Array.from({ length: 9 }, (_, i): V2 => [1, 0.25 + 0.36 * (i / 8)]), ...Array.from({ length: 9 }, (_, i): V2 => [-1, 0.61 - 0.36 * (i / 8)]), [1, 0.25]];
     k.rib(STONE, E, lean, 0.028, 0.011);
   });
-  k.at(0, 0.85, 0, 0, () => k.stand(`ruler-${who}${mirror ? '~' : ''}`, 0, 0, 0, h, turn, MARBLE));
+  k.at(0, 0.85, 0, 0, () => k.stand(`ruler-${who}${mirror ? '~' : ''}`, MIDDLE[who][0] * (mirror ? -1 : 1), 0, MIDDLE[who][1], h, turn, MARBLE));
 }
 void acanthus; void husks; void SLAB;
 
 /** six of them were photographed well enough to be carved anew; who stands where follows the same pictures as far as they show it */
 export type Who = 'laurel' | 'lion' | 'blessing' | 'baton' | 'crossed' | 'wig';
 export const TALL: Record<Who, number> = { laurel: 1.96, lion: 1.93, blessing: 1.95, baton: 1.95, crossed: 1.93, wig: 1.98 };
+const MIDDLE: Record<Who, V2> = { laurel: [0.047, 0.143], lion: [0.149, 0.100], blessing: [0.040, 0.065], baton: [0.120, 0.058], crossed: [0.116, 0.062], wig: [-0.018, 0.027] };
 /** before the pillars: signs of x and z, and how they are turned from facing the middle */
 const OVAL_: Array<[Who, number, number, 0 | 1, number]> = [
   ['blessing', 1, 1, 0, 0], ['crossed', -1, 1, 0, 0], ['baton', 1, 1, 1, 0], ['laurel', -1, 1, 1, 0],

@@ -426,7 +426,7 @@ export function highCase(k: HallKit, w: number, y0: number, y1: number, text: st
   void n;
   // its cornice stands out over gilt consoles
 {
-    const way: V2[] = [[-w / 2, -0.7], [-w / 2, 0], [w / 2, 0], [w / 2, -0.7]], a = y1 - c, dark: Tint = 'red:#6b4a40', pale: Tint = 'red:#a37e6d';
+    const way: V2[] = [[-w / 2, -0.7], [-w / 2, 0], [w / 2, 0], [w / 2, -0.7]], a = y1 - c, dark: Tint = 'red:#6b4d3b', pale: Tint = 'red:#a38266';
     k.mould(WALNUT, way, [[0, a], [0.03, a], [0.03, a + 0.1], [0.05, a + 0.13], [0.05, a + 0.2], [0, a + 0.2]]);
     // the marble cornice of the hall goes round it
     let h = a + 0.2;

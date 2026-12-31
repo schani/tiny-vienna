@@ -1,9 +1,9 @@
 import type { Hall } from '../../render/hall';
-import { BOOK_, CLOTH_, FRESCO_, GILT_, IRON_, LAMP_, LEATHER_, PAINT_, PLAIN_, PLASTER_, SKIN_, surfaces, WALNUT_, WAX_, WOOD_ } from '../../render/surfaces';
+import { BOOK_, CLOTH_, FRESCO_, GILT_, IRON_, LAMP_, LEATHER_, PAINT_, PLAIN_, PLASTER_, surfaces, WALNUT_, WAX_, WOOD_ } from '../../render/surfaces';
 import { FLOOR, STUFF } from './kit';
 import { crowd } from '../../render/crowd';
 import { MANY, VISITORS } from './visitors';
-import { AROUND, GLASS, PAINT, PANES, POLISHED_, SLAB_ } from './look';
+import { AROUND, GLASS, PAINT, PANES, POLISHED_, SLAB_, STATUE_ } from './look';
 
 const ONE = [[1, 1]] as const, TWO = [[1, 1], [-1, 1]] as const, FOUR = [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 /** Files of which the hall is put together and how each is turned; books and numbers, which differ from side to side, are in `stone`. See inside.ts for what is in them. */
@@ -35,6 +35,6 @@ export const HALL: Hall = {
     eyes: `  { float usual = dot( day, w ) * 0.008 + uLamps * 0.05, mine = dot( r.light, w ); r.light = mix( r.light, vec3( mine ), 0.18 ) * clamp( pow( usual / max( mine, usual * 0.02 ), 0.7 ), 0.5, 8.0 ); }
 `,
     white: [0.84, 1, 1.27],
-    surfaces: surfaces([PLAIN_, PLASTER_, POLISHED_, GILT_, WALNUT_, BOOK_, LEATHER_, FRESCO_, SLAB_, WOOD_, IRON_, CLOTH_, PAINT_, WAX_, SKIN_, LAMP_]),
+    surfaces: surfaces([PLAIN_, PLASTER_, POLISHED_, GILT_, WALNUT_, BOOK_, LEATHER_, FRESCO_, SLAB_, WOOD_, IRON_, CLOTH_, PAINT_, WAX_, STATUE_, LAMP_]),
   },
 };

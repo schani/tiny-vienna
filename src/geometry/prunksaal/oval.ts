@@ -118,7 +118,7 @@ function bay(k: HallKit) {
     const g = (r: number, u: number, ri: number, zz: number): V3 => { const [x, v] = u <= 0 ? [r, y + u * (y - y0)] : ring(r, u * E, y, ri); return [x, v, zz]; };
     const strip = (a: (u: number) => V3, b: (u: number) => V3, tt: Tint) => k.net(tt, 30, 5, (i, j) => { const u = i < 8 ? i / 8 - 1 : (i - 8) / 22, [p, q] = [a(u), b(u)], f = j / 5; return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, p[2] + (q[2] - p[2]) * f]; }, true);
     strip((u) => { const p = g(h, u, rise, 0); return [p[0], p[1], wallZ(p[0]) + 0.05]; }, (u) => g(h, u, rise, z1), t);
-    strip((u) => g(h, u, rise, z1), (u) => g(r1, u, rise * 0.86, z1), 'marble:#b7b2a6');
+    strip((u) => g(h, u, rise, z1), (u) => g(r1, u, rise * 0.86, z1), 'marble:#b7b1a1');
     strip((u) => g(r1, u, rise * 0.86, z1), (u) => g(r1 - 0.08, u, rise * 0.84, Z), t);
   }
 }
@@ -187,7 +187,7 @@ function gallery(k: HallKit) {
 }
 /** the pier between oval and wing: two shafts side by side toward the passage, brackets that carry the gallery */
 function block(k: HallKit) {
-  const { x0, x1, z } = BLOCK, y = ORDER, t: Tint = 'marble:#b0a89c';
+  const { x0, x1, z } = BLOCK, y = ORDER, t: Tint = 'marble:#b0a797';
   k.box(t, x0 + 0.12, x1 - 0.12, 0, y.top, z + 0.14, 5.12);
   k.box(t, 8.35, x1 - 0.12, 0, y.top, 5.0, UPPER + 0.4);
   for (const x of [x0 + 0.66, x1 - 0.66]) k.at(x, 0, z + 0.36, 0, () => k.one('pier', () => pier(k, t, ORDER, 0.62, 0.36)));

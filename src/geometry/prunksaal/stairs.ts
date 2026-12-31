@@ -25,7 +25,7 @@ export const HALF = GROUND / 2;
 /** height of the way on a flight, 0 at its foot .. 1 */
 const TREAD = (RISE.x1 - RISE.x0) / (RISE.rows - 1);
 
-const CHALK: Tint = 'plaster:#d8d3c8', STUCCO: Tint = 'plaster:#e2ddd2', OCHRE: Tint = 'marble:#a88f66', STEP: Tint = 'marble:#8f8b83', FOOT: Tint = 'marble:#9a988f', SLABS: Tint = 'slab:#8f887c';
+const CHALK: Tint = 'plaster:#d8d3c8', STUCCO: Tint = 'plaster:#e2ddd2', OCHRE: Tint = 'marble:#a88f66', STEP: Tint = 'marble:#8f8a7f', FOOT: Tint = 'marble:#9a978a', SLABS: Tint = 'slab:#8f887c';
 
 /** a wall seen from the room: `f` way it faces, 0 = +z, 1 = +x, 2 = -z, 3 = -x; u runs to the right */
 const facing = (k: HallKit, x: number, z: number, f: number, draw: () => void) => k.at(x, 0, z, (f * Math.PI) / 2, draw);

@@ -171,7 +171,7 @@ export function ladder(k: HallKit, y = 3.3) {
 }
 /** Globe of Vincenzo Coronelli, 1693, 110 cm across, 185 high: brass meridian, an eight-sided horizon on four twisted bars, a six-sided foot in red and gold on lion's paws. `map`: where it is on the sheet. */
 export function globe(k: HallKit, map: [number, number, number, number], spin: number) {
-  const R = 0.55, C = 1.17, PAINTED: Tint = 'paint:#ffffff', LAC: Tint = 'red:#6d1a14';
+  const R = 0.55, C = 1.17, PAINTED: Tint = 'paint:#ffffff', LAC: Tint = 'red:#6d1b12';
   // the ball, its axis tilted as the pole stands over Vienna
   const tilt = 0.72, on = (a: number, b: number): V3 => { const x = Math.cos(b) * Math.sin(a), y = Math.sin(b), z = Math.cos(b) * Math.cos(a); return [x, C + (y * Math.cos(tilt) - z * Math.sin(tilt)) * 1, z * Math.cos(tilt) + y * Math.sin(tilt)].map((q, i) => (i === 1 ? C + (q - C) * R : q * R)) as V3; };
   const nx = 48, ny = 24, uv = (i: number, j: number): V2 => [map[0] + (((i / nx + 0) % 1.0001) * (map[2] - map[0])), map[1] + (j / ny) * (map[3] - map[1])];
