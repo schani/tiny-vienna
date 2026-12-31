@@ -1,5 +1,16 @@
 [
   {
+    "name": "Aida",
+    "building": "w185195996",
+    "slug": "aida",
+    "x": 147.61464,
+    "z": -207.99992,
+    "w": 2.21967,
+    "h": 2.8475,
+    "sill": 0.04,
+    "d": 5.7
+  },
+  {
     "name": "Heindl",
     "building": "w110546361",
     "slug": "heindl",
