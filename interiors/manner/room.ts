@@ -1,3 +1,6 @@
+import { ShapePath, ShapeGeometry } from 'three';
+import lettering from './lettering.json' with { type: 'json' };
+import { panels } from '../kit/eastPrint.ts';
 import { fittings } from '../kit/eastFit.ts';
 import { CircleGeometry, PlaneGeometry, TorusGeometry } from 'three';
 import { studio, finish, bulb, till, brass } from '../kit/east.ts';
@@ -74,7 +77,8 @@ export function room() {
   positions.setY(0, cut);
   for (let j = 0; j < positions.count; j++)
     fan.attributes.uv.setXY(j, 0.5 + positions.getX(j) / 2.1, (positions.getY(j) - cut) / (radius - cut));
-  s.put('fan', () => fan, { ...finish(0xffffff, 0.33), map: 'interiors/manner/blind.png', glow: [0.083, 0.024, 0.014] }, s.pose(0, 3.3, -0.022));
+  s.put('fan', () => fan, finish(0xea8874, 0.33), s.pose(0, 3.3, -0.022));
+  panels(s, 'blind', 2, 1, 0, 3.918, -0.02, 0.769, 0.297);
   for (const r of [1.016, 0.978])
     s.put(
       'edging' + r,
@@ -161,7 +165,37 @@ export function room() {
   }
   for (const side of [-1, 1])
     at(side * 2.892, 0, -3.8, (-side * Math.PI) / 2, () => {
-      if (side === 1) print('script', 0, 2.018, 0.004, 6.71, 2.11);
+      if (side === 1) {
+        // The side wall is wider than a single high-resolution bake texture.
+        // Build the Pinyon Script outlines directly, including the letter counters.
+        box(0xfac4b6, 0, 2.018, 0.002, 6.71, 2.11, 0.004, 0.001);
+        const shapes = lettering.flatMap((letter) => {
+          const path = new ShapePath();
+          for (const [start, ...segments] of letter) {
+            path.moveTo(start[0], start[1]);
+            for (const [a, b, c, d, e, f] of segments) {
+              if (e !== undefined) path.bezierCurveTo(a, b, c, d, e, f);
+              else if (c !== undefined) path.quadraticCurveTo(a, b, c, d);
+              else path.lineTo(a, b);
+            }
+          }
+          return path.toShapes(false);
+        });
+        const letters = new ShapeGeometry(shapes, 8);
+        letters.computeBoundingBox();
+        const { min, max } = letters.boundingBox!;
+        letters.center().scale(6.68 / (max.x - min.x), 1.93 / (max.y - min.y), 1);
+        // Keep the tiny triangular joins of the script facing the aisle.
+        const idx = letters.index!,
+          p = letters.attributes.position;
+        for (let i = 0; i < idx.count; i += 3) {
+          const a = idx.getX(i),
+            b = idx.getX(i + 1),
+            c = idx.getX(i + 2);
+          if ((p.getX(b) - p.getX(a)) * (p.getY(c) - p.getY(a)) < (p.getY(b) - p.getY(a)) * (p.getX(c) - p.getX(a))) idx.setXYZ(i, a, c, b);
+        }
+        s.put('script', () => letters, 0x143580, s.pose(0, 2.018, 0.005));
+      }
       for (let k = 0; k < 3; k++) {
         strip((k - 1) * 2.182, 1.49, 0.411, 1.95, 255);
         for (let j = 0; j < 6; j++) box(0xa79581, (k - 1) * 2.182, 0.396 + j * 0.274, 0.217, 0.021, 0.036, 0.396);
@@ -240,7 +274,7 @@ export function room() {
       if (z < -1) print('logo', 0, 0.873, d / 2 + 0.008, 0.353, 0.111);
       if (z > -1) {
         box(milk, 0, 1.035, 0.411, 0.61, 0.21, 0.014);
-        print('card', 0, 1.035, 0.419, 0.589, 0.193);
+        panels(s, 'card', 2, 1, 0, 1.035, 0.419, 0.589, 0.193);
         at(
           0.578,
           1.059,
