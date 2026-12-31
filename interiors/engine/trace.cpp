@@ -305,8 +305,8 @@ void render(int index, int width, int height, int spp, bool reference = false) {
     cx += ((index-29)/11.f-.5f)*spanX;
     cy = closeEye;
     eye = {cx,cy,.62f};
-    spanX=1.8f;
-    spanY=1.5f;
+    spanX=width==960 ? 1.152f : 1.8f;
+    spanY=height==800 ? .96f : 1.5f;
   } else if (capture) {
     // The five rows cluster around the height of a walking eye. +Y is up.
     const float kx[] = {-1.5, -.5, 0, .5, 1.5}, ky[] = {-1.65, -.39, 0, .39, 1.65};
@@ -393,13 +393,14 @@ int main(int argc, char **argv) {
       if (auto marker = fopen(done.c_str(), "w"))
         fclose(marker);
     }
-  } else if (argc > 1 && string(argv[1]) == "close") {
+  } else if (argc > 1 && (string(argv[1]) == "close" || string(argv[1]) == "detail")) {
+    int factor = string(argv[1]) == "detail" ? 2 : 1;
     for (int i = 29; i < 41; i++) {
       string file = to_string(i) + ".png", done = file + ".done";
       if (filesystem::exists(done) && filesystem::exists(file) &&
           filesystem::exists("lamp" + file) && filesystem::exists("z" + file))
         continue;
-      render(i, 480, 400, getenv("SPP") ? atoi(getenv("SPP")) : 48);
+      render(i, 480*factor, 400*factor, getenv("SPP") ? atoi(getenv("SPP")) : 48);
       if (auto marker = fopen(done.c_str(), "w"))
         fclose(marker);
     }

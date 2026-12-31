@@ -1440,7 +1440,7 @@ if ( making ) { gl_FragColor = vec4( room, follow ? sMark( mine, sWhere ) : 0.0 
 if ( vInterior>0. && iCount>0 && !isOrthographic ) {
   gPaneTo = normalize(mat3(viewMatrix)*vOut);
   float brightGlass=smoothstep(.015,.28,dot(room,vec3(.213,.715,.072)));
-  gPaneShine=mix(.077,.037,smoothstep(.0,1.45,emissive.r))*(1.-.62*brightGlass);
+  gPaneShine=mix(.044,.037,smoothstep(.0,1.45,emissive.r))*(1.-.62*brightGlass);
   gPaneBlur=.026;
   gPane = open;
 }

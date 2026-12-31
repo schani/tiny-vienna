@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
-slug=${1:?Usage: interiors/render.sh slug [quick|bake|reference|close]}
+slug=${1:?Usage: interiors/render.sh slug [quick|bake|reference|close|detail]}
 [[ "$slug" =~ ^[a-zA-Z0-9_-]+$ ]] || exit 2
 root="$HOME/.cache/tw-scratch"
 tool=$(cd "$(dirname "$0")" && pwd)
 mode=${2:-bake}
 case $mode in
   quick) folder=$slug ;;
+  detail) folder=detail-$slug ;;
   close) folder=close-$slug ;;
   reference) folder=reference-$slug ;;
   bake) folder=bake-$slug ;;
@@ -39,11 +40,12 @@ case $slug in
   *) gain=1 ;;
 esac
 export DAY_GAIN=${DAY_GAIN:-$gain}
-if [[ $mode == bake || $mode == close ]]; then
+if [[ $mode == bake || $mode == close || $mode == detail ]]; then
   # Reuse only completed views of this exact scene with the same tracer and sample count.
   { sha256sum scene trace; echo "$mode ${SPP:-default} $DAY_GAIN"; } > signature.next
   if ! cmp -s signature.next signature; then rm -f -- *.png.done; fi
   mv signature.next signature
 fi
 mb=$((320 + $(cat triangles) / 3600 + $(stat -c %s scene) / 1048576))
+if [[ $mode == detail ]]; then mb=$((mb + 120)); fi
 flock -w 7000 "$HOME/.cache/tw-render.lock" "$root/room.sh" "${RENDER_MB:-$mb}" nice ./trace "$mode"

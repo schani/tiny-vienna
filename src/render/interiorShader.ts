@@ -14,7 +14,10 @@ export const interiorUniforms = {
   iSize: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   iProjection: { value: Array.from({ length: 8 }, () => new THREE.Vector2()) },
   iFloor: { value: new Float32Array(8) },
-  iMode: { value: new Float32Array(9) }, // day only, lamp only, or both
+  iMode: { value: new Float32Array(12) }, // day only, lamp only, or both
+  iPrint: { value: 0 },
+  iCards: { value: new Float32Array(288) },
+  iDetail: { value: 0 },
   iNear: { value: new THREE.Vector4() },
   iCount: { value: 0 },
 };
@@ -24,7 +27,7 @@ uniform highp sampler2DArray iLight, iDepth;
 uniform vec4 iRoom[8], iSize[8], iBounds[8];
 uniform int iCount;
 uniform vec2 iProjection[8];
-uniform float iFloor[8], iMode[9];
+uniform float iFloor[8], iMode[12], iDetail;
 uniform vec4 iNear;
 flat varying float vInterior;
 const vec2 iAtlas=vec2(1920.,1200.);
@@ -161,17 +164,28 @@ vec3 iTrace(int slot,vec2 uv,vec2 slope,float night,float lod,out float hit){
   vec3 c=sum.rgb/sum.a;
   return c*c;
 }
-// Twelve short-baseline pinholes share a single additional layer for the
-// nearest window. Their image planes are cropped about each pinhole.
-const vec2 iFilm=vec2(480.,400.);
+// Twelve 960 x 800 crops stacked two across and six high in four
+// consecutive layers. Depth and colour run from the bottom row up.
+bool iFine;
+vec2 iFilm;
+vec3 iAddress(int k,vec2 q){
+  if(!iFine)return vec3((vec2(k%4,k/4)+q)*iFilm,iNear.y);
+  vec2 p=(vec2(k%2,k/2)+q)*iFilm;
+  float layer=floor(p.y/1200.);
+  p.y-=layer*1200.;
+  return vec3(p,iNear.y+layer);
+}
 float iCloseDepth(int k,vec2 point,float z,vec4 room,out vec2 q){
   vec2 centre=vec2(float(k)*room.x/11.,1.70);
   vec2 at=centre+(point-centre)*(.62/(.62+z));
-  q=.5+(at-centre)/vec2(1.8,1.5);
+  q=.5+(at-centre)/(iFine?vec2(1.152,.96):vec2(1.8,1.5));
+  // The lowest 64 rows continue the view to 72 cm below eye level.
+  // The two images have identical pinholes but different pixel densities.
+  if(iFine)q.y=.08+q.y*(q.y<0. ? .32 : .92);
   if(any(lessThan(q,vec2(.001)))||any(greaterThan(q,vec2(.999)))||
      at.x<0.||at.x>room.x||at.y<room.w||at.y>room.w+room.y)return -1.;
-  ivec2 tile=ivec2(k%4,k/4);
-  return iRead(ivec2((vec2(tile)+q)*iFilm),int(iNear.y),room.z);
+  vec3 sampleAt=iAddress(k,q);
+  return iRead(ivec2(sampleAt.xy),int(sampleAt.z),room.z);
 }
 float iCloseGap(int k,vec2 point,float z,vec4 room,float f){
   vec2 q;
@@ -181,9 +195,17 @@ float iCloseGap(int k,vec2 point,float z,vec4 room,float f){
 }
 vec4 iClose(vec2 uv,vec2 slope,vec4 room,float night,float distance,out float hit){
   vec2 origin=uv*room.xy+vec2(0.,room.w);
-  float cam=clamp((origin.x-.62*slope.x)*11./room.x,0.,10.99999);
+  iFine=iDetail==vInterior;
+  // Towards either edge select cameras which still see the ray.
+  float shift=.62*slope.x;
+  if(iFine)shift=clamp(shift,-.405,.405);
+  float cam=clamp((origin.x-shift)*11./room.x,0.,10.99999);
+  iFilm=iFine?vec2(960.,800.):vec2(480.,400.);
   int k=int(cam);
-  float f=fract(cam),lo=0.,hi=0.;
+  // When the camera step exceeds the guarded crop width, neighbouring
+  // frusta first overlap just behind the glass. Start one march step in
+  // so the opening between them is not mistaken for a surface at z=0.
+  float f=fract(cam),lo=0.,hi=iFine&&room.x>12.64 ? .014 : 0.;
   for(int n=0;n<60;n++){
     if(iCloseGap(k,origin+slope*hi,hi,room,f)<=0.||hi>=room.z)break;
     lo=hi;
@@ -197,7 +219,7 @@ vec4 iClose(vec2 uv,vec2 slope,vec4 room,float night,float distance,out float hi
   vec4 sum=vec4(0.);
   float closeUp=1.-smoothstep(.95,1.2,distance);
   float aligned=1.-smoothstep(.035,.11,abs(origin.y-.62*slope.y-1.70));
-  float recovery=closeUp*iNear.w*aligned;
+  float recovery=closeUp*(iFine ? 1. : iNear.w)*aligned;
   float confidence=-1.;
   vec3 nearest=vec3(0.);
   for(int j=-1;j<=2;j++){
@@ -208,25 +230,27 @@ vec4 iClose(vec2 uv,vec2 slope,vec4 room,float night,float distance,out float hi
     if(d<0.)continue;
     float e=(d-hit)/(.017+.006*hit);
     float w=max(0.,1.-abs(float(j)-f))+.035;
-    vec2 tile=vec2(v%4,v/4);
+    vec3 sampleAt=iAddress(v,q);
     float visibility=1./(1.+e*e);
-    if(distance<1.2 && j>=0 && j<=1){
+    if(!iFine && distance<1.2 && j>=0 && j<=1){
       // Bilinear colour already integrates four texels. Integrate the
       // visibility of the same footprint, never interpolate the two depths.
       vec2 grid=q*iFilm-.5,part=fract(grid);
       float coverage=0.;
       for(int b=0;b<4;b++){
         vec2 offset=vec2(b&1,b>>1);
-        vec2 pixel=tile*iFilm+clamp(floor(grid)+offset,vec2(0.),iFilm-1.);
+        vec2 pixel=vec2(v%4,v/4)*iFilm+clamp(floor(grid)+offset,vec2(0.),iFilm-1.);
         float err=(iRead(ivec2(pixel),int(iNear.y),room.z)-hit)/(.017+.006*hit);
         vec2 area=1.-abs(offset-part);
         coverage+=area.x*area.y/(1.+err*err);
       }
       visibility=mix(visibility,coverage,closeUp);
     }
+    // Prefer a consistent silhouette over a blend with the distant shelf.
+    if(iFine)visibility*=mix(.12,1.,smoothstep(.08,.55,visibility));
     w*=visibility;
-    vec2 st=(tile+vec2(q.x,1.-q.y))*iFilm/iAtlas;
-    vec3 light=iColour(st,int(iNear.y),0.,night);
+    vec2 st=iFine?sampleAt.xy:(vec2(v%4,v/4)+vec2(q.x,1.-q.y))*iFilm;
+    vec3 light=iColour(clamp(st,vec2(.5),iAtlas-.5)/iAtlas,int(sampleAt.z),0.,night);
     if(recovery>0.){
       // At silhouettes the ray can fall between two quantized depths.
       // Prefer the shortest baseline among equally plausible views.
@@ -246,8 +270,41 @@ vec4 iClose(vec2 uv,vec2 slope,vec4 room,float night,float distance,out float hi
   }
   return vec4(c*c,alpha);
 }
+// Tiny price cards occupy a fraction of a pixel in the reprojected depth
+// image. Intersect their original printed planes at the walking eye instead.
+uniform vec4 iCards[72];
+uniform float iPrint;
+vec3 iPrintAt(vec3 c,vec2 origin,vec2 slope,float hit){
+  vec2 xy=origin+slope*hit;
+  ivec2 cell=ivec2(floor((xy+vec2(1.,0.))*vec2(64.,32.)));
+  if(cell.x<0||cell.x>=256||cell.y<0||cell.y>=96)return c;
+  int index=int(255.*texelFetch(iDepth,ivec3(cell+ivec2(0,1200),int(iNear.y)),0).r+.5)-1;
+  if(index<0||index>=24)return c;
+  vec4 mid=iCards[index*3],right=iCards[index*3+1],up=iCards[index*3+2];
+  vec3 n=cross(right.xyz,up.xyz), ray=vec3(slope,1.),offset=mid.xyz-vec3(origin,0.);
+  float z=dot(n,offset)/dot(n,ray);
+  if(abs(hit-z)>.052)return c;
+  vec3 d=ray*z-offset;
+  vec2 q=vec2(dot(d,right.xyz)/right.w,dot(d,up.xyz)/up.w)+.5;
+  if(any(lessThan(q,vec2(.005)))||any(greaterThan(q,vec2(.995))))return c;
+  vec2 p=q*vec2(192.,96.)-.5;
+  ivec3 a=ivec3(ivec2(floor(p))+ivec2(256+192*int(mid.w),1200),int(iNear.y));
+  vec2 f=fract(p);
+  float ink=mix(mix(texelFetch(iDepth,a,0).r,texelFetch(iDepth,a+ivec3(1,0,0),0).r,f.x),
+                mix(texelFetch(iDepth,a+ivec3(0,1,0),0).r,texelFetch(iDepth,a+ivec3(1,1,0),0).r,f.x),f.y);
+  vec3 paper=mix(c,vec3(1.,.78,.84)*max(.6,c.r),.72);
+  return mix(paper,vec3(.09,.024,.038),ink);
+}
 vec3 iWindow(int slot,vec2 pos,vec2 slope,float night,float lod,float distance,out float hit){
-  float fade=iNear.x==vInterior?iNear.z*(1.-smoothstep(3.1,3.9,distance)):0.;
+  float fade=iNear.x==vInterior?iNear.z*(1.-smoothstep(1.,1.6,distance)):0.;
+  if(fade>0.&&iDetail==vInterior){
+    // Feather across the combined field. Rounding to a single camera
+    // here cuts dark vertical stripes through wide windows.
+    float eye=(1.7-iRoom[slot].z)*iSize[slot].y/iRoom[slot].w;
+    float y=pos.y*iSize[slot].y-eye;
+    vec2 margin=vec2(.686-abs(.62*slope.x),min(.48-y,.72+y));
+    fade*=smoothstep(.005,.125,min(margin.x,margin.y));
+  }
   vec3 colour=vec3(0.);
   float z=0.;
   if(fade>0.){
@@ -262,6 +319,7 @@ vec3 iWindow(int slot,vec2 pos,vec2 slope,float night,float lod,float distance,o
     float detail=(1.-smoothstep(.08,.49,angle))*(1.-smoothstep(.85,2.4,z));
     fade*=local.a*mix(1.,detail,smoothstep(1.,1.8,distance));
     colour=local.rgb;
+    if(iFine&&iPrint>0.)colour=iPrintAt(colour,pos*iSize[slot].xy+vec2(0.,sill),slope,z);
   }
   hit=z;
   if(fade==1.)return colour;
