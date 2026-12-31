@@ -1,3 +1,4 @@
+import { panels } from '../kit/eastPrint.ts';
 import { fittings, veneer } from '../kit/eastFit.ts';
 import { CylinderGeometry } from 'three';
 import { studio, brass, finish, till, bulb } from '../kit/east.ts';
@@ -27,12 +28,12 @@ export function room() {
       for (let i = 0; i < 27; i++) box(timber, (i - 13) * 0.225, 2.984, 0.365, 0.012, 0.396, 0.014);
       f.tube(0, 2.696, 0.401, 6.13, 966);
       box(timber, -side * 2.746, 1.368, 0.171, 0.683, 2.72, 0.34);
-      print('red', -side * 2.746, 2.125, 0.342, 0.657, 0.265);
+      panels(s, 'red', 3, 1, -side * 2.746, 2.125, 0.342, 0.657, 0.265);
     });
   box(timber, 0, 2.971, -6.466, 5.177, 0.508, 0.505);
   box(brass, 0, 2.759, -6.188, 5.158, 0.016, 0.007);
   f.tube(0, 2.708, -6.143, 4.366, 766);
-  print('header', 0, 2.997, -6.19, 1.167, 0.467);
+  panels(s, 'header', 3, 1, 0, 2.997, -6.19, 1.167, 0.467);
   for (let i = -3; i <= 3; i++)
     for (let j = 0; j < 9; j++) box(rand() > 0.5 ? 0xeadccb : 0xe8d9c6, i * 0.742, 0.004, -0.374 - j * 0.746, 0.74, 0.008, 0.744, 0.001);
   // Crimped ends of a wrapper. Two collars with a twist between them, ending
@@ -91,9 +92,9 @@ export function room() {
     box(timber, 0, 1.362, 0.025, 1.456, 2.708, 0.05);
     box(timber, 0, 0.292, 0.195, 1.456, 0.568, 0.29);
     box(rouge, 0, 0.281, 0.346, 1.314, 0.357, 0.012);
-    print('red', 0, 0.281, 0.3521, 0.806, 0.308);
+    panels(s, 'red', 3, 1, 0, 0.281, 0.3521, 0.806, 0.308);
     box(timber, 0, 2.45, 0.186, 1.456, 0.532, 0.272);
-    print('header', 0, 2.45, 0.323, 1.177, 0.457);
+    panels(s, 'header', 3, 1, 0, 2.45, 0.323, 1.177, 0.457);
     for (const a of [-1, 1]) {
       box(timber, a * 0.711, 1.38, 0.198, 0.034, 1.608, 0.296);
       box(brass, a * 0.711, 1.38, 0.348, 0.006, 1.608, 0.004);
@@ -164,7 +165,7 @@ export function room() {
     const w = 0.232 * n,
       d = 0.388;
     base(w, d, 0.78);
-    if (!raised) print('red', 0, n === 9 ? 0.644 : 0.445, d / 2 + 0.001, n === 9 ? 0.425 : 0.781, n === 9 ? 0.165 : 0.303);
+    if (!raised) panels(s, 'red', 3, 1, 0, n === 9 ? 0.644 : 0.445, d / 2 + 0.001, n === 9 ? 0.425 : 0.781, n === 9 ? 0.165 : 0.303);
     for (const x of [-0.8, -0.4, 0.4, 0.8]) box(0x2e100b, x, 0.442, d / 2 + 0.001, 0.004, 0.575, 0.002, 0);
     for (let i = 0; i <= n; i++) at((i - n / 2) * 0.232, 0.909, 0, Math.PI / 2, () => f.windowGlass(0, 0, 0, d, 0.258));
     for (const z of [-0.192, 0.192]) {
@@ -219,7 +220,7 @@ export function room() {
   at(-1.725, 0, -0.444, 0, () => {
     base(1.125, 0.717, 0.613);
     for (let j = -2; j <= 2; j++) box(rouge, j * 0.213, 0.316, 0.363, 0.205, 0.384, 0.008);
-    print('cream', 0, 0.346, 0.368, 0.8, 0.315);
+    panels(s, 'cream', 3, 1, 0, 0.346, 0.368, 0.8, 0.315);
     for (const x of [-0.411, 0.411]) print('price', x, 0.576, 0.367, 0.116, 0.049);
     for (let k = 0; k < 4; k++) {
       const y = 0.613 + 0.125 * k,
@@ -260,14 +261,14 @@ export function room() {
   at(-0.63, 0, -4.94, 0, () => {
     base(2.54, 0.768, 0.953);
     till(s, -0.746, 0.953, 0.034);
-    print('header', 0, 0.54, 0.385, 1.145, 0.457);
+    panels(s, 'header', 3, 1, 0, 0.54, 0.385, 1.145, 0.457);
     for (let j = 0; j < 8; j++) at(-0.294 + j * 0.19, 0.953, 0.233, jitter(0.06), () => carton(j));
   });
   for (const side of [-1, 1])
     at(side * 2.593, 0, -0.523, (-side * Math.PI) / 2, () => {
       box(timber, 0, 1.388, 0, 1.013, 2.76, 0.012);
       for (const x of [-0.456, 0.456]) box(brass, x, 1.388, 0.011, 0.007, 2.633, 0.008);
-      print('header', 0, 2.206, 0.008, 0.85, 0.347);
+      panels(s, 'header', 3, 1, 0, 2.206, 0.008, 0.85, 0.347);
       for (let i = 0; i < 4; i++) {
         const y = 0.536 + i * 0.341;
         box(timber, 0, y, 0.101, 0.882, 0.036, 0.19);
@@ -283,7 +284,7 @@ export function room() {
       f.tube(0, y - 0.043, 0.291, 1.02, 153);
       for (let j = -2; j <= 2; j++) at(j * 0.203, y + 0.021, 0.139, jitter(0.161), () => (j % 2 ? stack(y > 1.8 ? 2 : 3) : carton(j + 2)));
     }
-    print('red', 0, 2.37, -0.004, 1.023, 0.382);
+    panels(s, 'red', 3, 1, 0, 2.37, -0.004, 1.023, 0.382);
     f.tube(0, 2.656, 0.129, 1.085, 242);
   });
   // Tasting bags
@@ -297,7 +298,7 @@ export function room() {
         0,
         () => {
           box(cream, 0, 0, 0, 0.155, 0.207, 0.013);
-          print('cream', 0, 0.024, 0.0067, 0.146, 0.057);
+          panels(s, 'cream', 3, 1, 0, 0.024, 0.0067, 0.146, 0.057);
         },
         -0.101,
       );
