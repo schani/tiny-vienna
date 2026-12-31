@@ -1,8 +1,9 @@
 import { runsOf } from '../render/runs';
 import type { Result, Welded } from '../render/weld';
 import type { Answer, Ask } from './builders';
-import { FONTS } from './shopLetters';
-import { Workshop, type Built } from './works';
+import { fetchFine, fetchPicture, recallKept, unwrapPart } from './drawers';
+import { FONTS } from './fontFaces';
+import type { Built, Site, Workshop } from './works';
 
 const worker = self as unknown as { document: unknown; onmessage: (e: MessageEvent<Ask>) => void; postMessage: (m: Answer, t?: Transferable[]) => void };
 
@@ -38,19 +39,48 @@ worker.postMessage('awake');
 const measured = <W extends Welded>(w: W | null): ArrayBuffer[] => (w ? [(w.runs = runsOf(w)).buffer as ArrayBuffer] : []);
 const measuredAll = ({ parcel }: Built): ArrayBuffer[] => [...new Set(parcel.meshes.flatMap((m) => (m.userData.shape as Result | undefined) ?? []))].flatMap((s) => [s.near, s.coarse].flatMap(measured));
 
-let shop: Workshop;
+let opened: (Ask & { do: 'open' }) | null = null;
+let site: Site | null = null;
+let siteReady!: () => void;
+const hasSite = new Promise<void>((go) => (siteReady = go));
+let shopP: Promise<Workshop> | null = null;
+const getShop = (): Promise<Workshop> =>
+  (shopP ??= import('./works').then(({ Workshop: W }) => {
+    const shop = new W(opened!);
+    if (site) shop.setSite(site);
+    return shop;
+  }));
+
 let last: Promise<unknown> = Promise.resolve();
 worker.onmessage = ({ data }) => {
-  if (data.do === 'open') shop = new Workshop(data);
-  else if (data.do === 'site') shop.setSite(data.site);
-  else if (data.do === 'fine') void shop.fine(data.work, data.key, data.blob).then((fine) => worker.postMessage({ n: data.n, fine }, fine?.flatMap((w) => [...[...w.arrays, w.index].map((a) => a.buffer as ArrayBuffer), ...measured(w)])));
-  else if (data.do === 'picture') void shop.picture(data.key, data.blob, data.small).then((picture) => worker.postMessage({ n: data.n, picture }, picture ? [picture.buffer] : []));
-  else if (data.do === 'unwrap') void shop.unwrap(data.work, data.blob, data.common, new Set(data.have)).then((all) => worker.postMessage({ n: data.n, built: all && all.built }, all ? [...all.moved, ...measuredAll(all.built)] : []));
-  else {
+  if (data.do === 'open') {
+    opened = data;
+    if (data.now) void getShop();
+  } else if (data.do === 'site') {
+    site = data.site;
+    siteReady();
+    if (shopP) void shopP.then((s) => s.setSite(data.site));
+  } else if (data.do === 'fine') {
+    void hasSite.then(() => fetchFine(site!.mark, data.work, data.key, data.blob)).then((fine) => worker.postMessage({ n: data.n, fine }, fine?.flatMap((w) => [...[...w.arrays, w.index].map((a) => a.buffer as ArrayBuffer), ...measured(w)])));
+  } else if (data.do === 'picture') {
+    void hasSite.then(() => fetchPicture(site!.mark, data.key, data.blob, data.small)).then((picture) => worker.postMessage({ n: data.n, picture }, picture ? [picture.buffer] : []));
+  } else if (data.do === 'unwrap') {
+    void unwrapPart(data.work, data.blob, data.common, new Set(data.have)).then((all) => worker.postMessage({ n: data.n, built: all && all.built }, all ? [...all.moved, ...measuredAll(all.built)] : []));
+  } else {
     const { n, work, have, cover, spare } = data;
     // one after the other: they share what they draw with, and what is not put away yet takes up memory
     last = last.then(async () => {
-      const { built, moved, kept } = await shop.build(work, new Set(have), cover);
+      await hasSite;
+      const haveSet = new Set(have);
+      const old = await recallKept(site!.mark, work.id, haveSet);
+      if (old) {
+        if (spare) worker.postMessage({ n, built: null });
+        else worker.postMessage({ n, built: old.built }, [...old.moved, ...measuredAll(old.built)]);
+        worker.postMessage({ n, kept: {}, pieces: false });
+        return;
+      }
+      const shop = await getShop();
+      const { built, moved, kept } = await shop.build(work, haveSet, cover);
       if (spare) worker.postMessage({ n, built: null });
       else worker.postMessage({ n, built }, [...moved, ...measuredAll(built)]);
       worker.postMessage({ n, kept: await kept, pieces: spare && built.pieces });

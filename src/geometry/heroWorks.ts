@@ -1,34 +1,26 @@
-import * as THREE from 'three';
 import type { BuildingRecord, CityData } from '../types';
 import type { HeroModuleResult } from './heroTypes';
-import { buildHofburgComplex } from './heroes/hofburgComplex';
-import { buildIconicBuildings } from './heroes/iconicBuildings';
-import { buildLandmarksEast } from './heroes/landmarksEast';
-import { buildLandmarksInner } from './heroes/landmarksInner';
-import { buildLandmarksWest } from './heroes/landmarksWest';
-import { buildNeueBurg } from './heroes/neueBurg';
-import { buildStaatsoperAndAlbertina } from './heroes/staatsoperAndAlbertina';
-import { buildViennaChurches } from './heroes/viennaChurches';
-import { buildStephansdom, type DomShare } from './stephansdom';
+import type { DomShare } from './stephansdom';
 
-/** Finds the module that builds a landmark. */
+/** Finds the module that builds a landmark, loading each lazily so workers need not fetch or compile every hero up front. */
 
 const isDom = (b: BuildingRecord) => b.name.startsWith('Stephansdom');
-const dom = (data: CityData, share?: string): HeroModuleResult => {
+const dom = async (data: CityData, share?: string): Promise<HeroModuleResult> => {
+  const { buildStephansdom } = await import('./stephansdom');
   const { group, lit } = buildStephansdom(data.buildings.filter(isDom), share as DomShare);
   return { group, emissiveMaterials: lit, skipIds: [], skipPredicate: isDom };
 };
 /** `only`: the part after the slash in heroes.ts */
-const HEROES: Record<string, (data: CityData, only?: string) => HeroModuleResult> = {
+const HEROES: Record<string, (data: CityData, only?: string) => Promise<HeroModuleResult>> = {
   stephansdom: dom,
-  staatsoper: buildStaatsoperAndAlbertina,
-  hofburg: buildHofburgComplex,
-  neueBurg: buildNeueBurg,
-  churches: buildViennaChurches,
-  iconic: buildIconicBuildings,
-  inner: buildLandmarksInner,
-  west: buildLandmarksWest,
-  east: buildLandmarksEast,
+  staatsoper: async (data) => (await import('./heroes/staatsoperAndAlbertina')).buildStaatsoperAndAlbertina(data),
+  hofburg: async (data) => (await import('./heroes/hofburgComplex')).buildHofburgComplex(data),
+  neueBurg: async (data) => (await import('./heroes/neueBurg')).buildNeueBurg(data),
+  churches: async (data, only) => (await import('./heroes/viennaChurches')).buildViennaChurches(data, only),
+  iconic: async (data, only) => (await import('./heroes/iconicBuildings')).buildIconicBuildings(data, only),
+  inner: async (data, only) => (await import('./heroes/landmarksInner')).buildLandmarksInner(data, only),
+  west: async (data, only) => (await import('./heroes/landmarksWest')).buildLandmarksWest(data, only),
+  east: async (data, only) => (await import('./heroes/landmarksEast')).buildLandmarksEast(data, only),
 };
 
 const LANDMARKS = import.meta.glob<{ default: (data: CityData) => HeroModuleResult }>('./landmarks/*.ts');
@@ -41,7 +33,7 @@ export async function buildHero(name: string, data: CityData, all: BuildingRecor
     const ids = new Set([...replaces, ...hero.skipIds]);
     return { hero, own: (b) => ids.has(b.id) || !!hero.skipPredicate?.(b) };
   }
-  const hero = HEROES[module](data, only);
+  const hero = await HEROES[module](data, only);
   const ids = new Set(hero.skipIds);
   return { hero, own: (b) => ids.has(b.id) || !!hero.skipPredicate?.(b) };
 }
