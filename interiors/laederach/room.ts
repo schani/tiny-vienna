@@ -1,3 +1,5 @@
+import { panels } from '../kit/eastPrint.ts';
+import { grain } from '../kit/westFit.ts';
 import { CylinderGeometry, ExtrudeGeometry, Matrix4, Shape } from 'three';
 import { studio, finish, till, brass, bulb } from '../kit/east.ts';
 import { cream, chrome, details } from '../kit/west.ts';
@@ -37,29 +39,53 @@ export function room(): Interior {
       .translate(x, y + 0.002, z);
     s.room.things.push({ geometry, surface: flavours[i] });
     at(x, y, z, a, () => {
+      const used: [number, number][] = [];
       for (let u = -5; u <= 5; u++)
         for (let v = -4; v <= 4; v++) {
           if (!top && Math.abs(u) < 5 && Math.abs(v) < 4) continue;
           if (rand() < 0.18) continue;
           const nut = i === 1 ? 0x728238 : i === 2 ? 0xbb2845 : rand() > 0.46 ? 0xe7bd82 : 0xb17c49;
-          at(0.029 * u + jitter(0.004), 0.016, 0.028 * v + jitter(0.004), rand() * Math.PI, () => {
-            oval(i === 5 || rand() < 0.4 ? flavours[i] : nut, 0, 0, 0, 0.012, 0.006, 0.009, 8);
-            if (top && rand() < 0.45) oval(0xf6d693, 0.003, 0.004, 0.002, 0.005, 0.002, 0.004, 6);
-          });
+          let X = 0.029 * u + jitter(0.002),
+            Z = 0.028 * v + jitter(0.002);
+          if (top) {
+            for (let trial = 0; trial < 27; trial++) {
+              X = jitter(0.149);
+              Z = jitter(0.121);
+              if (!used.some(([x, z]) => Math.hypot(X - x, Z - z) < 0.024)) break;
+            }
+            if (used.some(([x, z]) => Math.hypot(X - x, Z - z) < 0.024)) continue;
+            used.push([X, Z]);
+          }
+          at(
+            X,
+            top ? 0.015 + jitter(0.003) : 0.016,
+            Z,
+            rand() * Math.PI,
+            () => {
+              const whole = top && (i === 0 || i === 3 || i === 4 || i === 5);
+              if (whole) {
+                const shell = rand() < 0.16 ? flavours[i] : rand() < 0.51 ? 0xb36a30 : 0xd08b42;
+                oval(shell, 0, 0.001, 0, 0.0116, 0.0102, 0.0109, 14);
+                oval(0xf6cf8a, 0.001, 0.0094, 0.001, 0.0058, 0.0026, 0.0064, 10);
+                for (let q = -1; q <= 1; q++) oval(0x874520, q * 0.0034, 0.007, -0.006, 0.00062, 0.002, 0.0028, 6);
+              } else oval(rand() < 0.27 ? flavours[i] : nut, 0, 0, 0, 0.011, 0.006, 0.009, 10);
+              if (top && !whole && rand() < 0.45) oval(0xf6d693, 0.003, 0.004, 0.002, 0.005, 0.002, 0.004, 6);
+            },
+            0,
+            0,
+            top ? 0.9 + jitter(0.1) : 1,
+          );
         }
     });
   }
   box(dark, -2.187, 0.409, -0.529, 2.251, 0.798, 0.883);
-  box(
-    { ...finish(0xffffff, 0.17), map: 'interiors/laederach/amber.png', glow: [0.16, 0.036, 0.003] },
-    -2.187,
-    0.436,
-    -0.083,
-    2.187,
-    0.68,
-    0.016,
-    0,
-  );
+  box(dark, -2.187, 0.436, -0.083, 2.187, 0.68, 0.016, 0);
+  panels(s, 'amber', 5, 2, -2.187, 0.436, -0.0749, 2.187, 0.68);
+  for (const t of s.room.things)
+    if (t.surface.map?.includes('/amber-')) {
+      t.surface.glow = [0.136, 0.027, 0.003];
+      t.surface.roughness = 0.17;
+    }
   strip(-2.187, 0.809, -0.047, 2.155, 190);
   for (const y of [0.094, 0.775, 0.824]) box(gold, -2.187, y, -0.077, 2.238, 0.024, 0.017);
   box(chrome, -2.187, 0.827, -0.522, 2.261, 0.038, 0.89);
@@ -70,7 +96,11 @@ export function room(): Interior {
         y = 0.846 + 0.224 * j;
       if (j) box(dark, x, 0.958, z, 0.365, 0.224, 0.38);
       const n = 6 + Math.floor(rand() * 4);
-      for (let k = 0; k < n; k++) slab(x + jitter(0.004), y + k * 0.024, z + jitter(0.006), (i + 3 * j) % 6, k === n - 1);
+      const flavour = [
+        [0, 3, 0, 5, 0, 4],
+        [5, 1, 4, 0, 2, 0],
+      ][j][i];
+      for (let k = 0; k < n; k++) slab(x + jitter(0.004), y + k * 0.024, z + jitter(0.006), flavour, k === n - 1);
       at(
         x + jitter(0.05),
         y + 0.047,
@@ -78,7 +108,7 @@ export function room(): Interior {
         jitter(0.04),
         () => {
           box(cream, 0, 0, 0, 0.153, 0.087, 0.005);
-          print('tag' + ((i + 3 * j) % 6), 0, 0, 0.0029, 0.151, 0.084);
+          print('tag' + flavour, 0, 0, 0.0029, 0.151, 0.084);
         },
         -0.19,
       );
@@ -249,5 +279,6 @@ export function room(): Interior {
   at(1.32, 0, -3.745, -0.21, () => bay(2.08, 2));
   at(-2.16, 0, -2.59, 0.19, () => bay(1.81));
   for (const lamp of s.room.lamps) if (lamp.kind === 'strip') lamp.color = [1, 0.682, 0.41];
+  grain(s, 'oak', 0.128);
   return s.room;
 }
