@@ -899,7 +899,17 @@ export function buildShopfronts(
       }
     } else if (st.frame === 'modern') {
       face(trimB, F, a - 0.06, b + 0.06, 0.0, top + 0.12, 0.012, R('plain'), fc);
-      for (let k = 0; k < nb; k++) {
+      // The gate leaves only 6.22 m of the projected 8.56 m bookshop.
+      // Align the entrance with the clear aisle between the book tables.
+      const bookshop = model && interiors[model - 1].slug === 'dombuchhandlung';
+      if (bookshop) {
+        const aisle = (a + b) * 0.5 + 1.02;
+        glaze(F, a + 0.06, aisle - 0.48, 0.12, top, 0.03, st.display, fc);
+        glaze(F, aisle - 0.4, aisle + 0.4, 0.02, top, 0.03, st.display, fc, true);
+        glaze(F, aisle + 0.48, b - 0.06, 0.12, top, 0.03, st.display, fc);
+        for (const x of [aisle - 0.44, aisle + 0.44])
+          box(trimB, F, x - 0.04, x + 0.04, 0, top, 0.012, 0.06, R('plain'), fc);
+      } else for (let k = 0; k < nb; k++) {
         const x0 = a + k * bw + 0.06;
         const x1 = a + (k + 1) * bw - 0.06;
         if (k === doorBay && st.display !== 'vacant') {
