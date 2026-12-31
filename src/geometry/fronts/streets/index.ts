@@ -78,6 +78,7 @@ import * as marcaurel3 from './marcaurel3';
 import * as sterngasse11 from './sterngasse11';
 import * as sterngasse6a from './sterngasse6a';
 import * as marcaurel7 from './marcaurel7';
+import * as morzinplatz2 from './morzinplatz2';
 import * as judengasseThree from './judengasseThree';
 import * as judengasse1a from './judengasse1a';
 import * as wollzeileOdd from './wollzeileOdd';
@@ -179,6 +180,7 @@ export const STREETS: Record<string, { fronts: FrontPlan[]; pieces: Pieces }> = 
   sterngasse11,
   sterngasse6a,
   marcaurel7,
+  morzinplatz2,
   rotenturmCurve,
   rotenturmReliefs,
   castelletto,
