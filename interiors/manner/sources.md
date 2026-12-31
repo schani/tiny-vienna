@@ -5,3 +5,5 @@
 The architectural model in erzbischoeflichesPalais.ts uses its own windows. The arch closest to the shop point is 2.10 m wide from 0.75 to 4.35 m, with a spring at 3.30 m. The opening follows this arch. Room depth, cross vault profile, till position, spacing and number of islands, wattage and present-day selection are estimates. Original package artwork and lettering in the project's OFL fonts, including Pinyon Script. Prices are illustrative.
 
 [The manufacturer's range](https://shop.manner.com/unsere-marken) informed the yellow Napoli packets, Casali and Victor Schmidt lettering. The cut wafers have five separate pressed sheets and four filling layers. Mosaic tiles, counter cards and the blind are all drawings.
+
+The shortened blind keeps the view into the bronze vault open. The shop photographs put the large script on a side wall. I repeated it on the far wall so it can be seen from the narrow arch. The length of the stepped left counter, the arrangement of open packs and the upward-facing spots are inferred.

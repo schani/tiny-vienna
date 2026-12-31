@@ -7,3 +7,5 @@ The fit-out is a reconstruction from other Lindt stores. I could not confirm a p
 Room depth, pendant count, arrangement of the display furniture, till, product mix and prices inferred. The labels are original drawings with the project's OFL Pinyon Script, EB Garamond and Jost.
 
 The multicoloured recess above the register and the small suspended chandelier follow the closer boutique view. The second chandelier and front bin position are inferred. Each foil parcel, flared end and cell divider is modelled separately.
+
+The dispensing bags, uneven mound profile, double row of divided bins and dark cornices follow the close boutique view. The wrapped centres here are 28 mm in diameter. Behind the visible layers a dark foil-coloured core stands in for the hidden mass of sweets. The precise light positions, vents and wall trim are estimates.

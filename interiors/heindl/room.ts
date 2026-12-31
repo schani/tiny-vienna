@@ -1,10 +1,11 @@
-import { ExtrudeGeometry, Shape } from 'three';
-import { brass, bulb, finish, studio, till, glass } from '../kit/east.ts';
+import { fittings, veneer, crystal as glass } from '../kit/eastFit.ts';
+import { ExtrudeGeometry, Shape, TorusGeometry } from 'three';
+import { brass, bulb, finish, studio, till } from '../kit/east.ts';
 
 export function room() {
   const s = studio('heindl', 'Heindl', 'w110546361', 6.68, 3.27, 6.6, 6.5611, 3.2, 0.02);
   const { box, at, rand, jitter, shell, strip, oval, print, round } = s;
-  const cocoa = 0x392321,
+  const cocoa = veneer(0x5b3224),
     cherry = finish(0xb40e24, 0.24),
     custard = 0xf0c97e;
   shell(0xf7dfb7, 0x948578, 0xfff8ed, [-2.22, -0.5, 1.53, 2.53], [-0.62, -2.32, -4.1, -5.78], 760);
@@ -42,10 +43,68 @@ export function room() {
         for (let l = -1; l <= 1; l++) oval(brass, x + l * 0.006, 0.057 - Math.abs(l) * 0.001, z, 0.0013, 0.001, 0.007, 8);
       }
   }
+  const f = fittings(s);
+  f.ceiling(405, 28);
+  f.camera(-1.014, -0.725);
+  f.vent(0.516, -1.53);
+  f.vent(-1.475, -3.326);
+  f.speaker(1.396, -5.187);
+  f.sprinkler(2.361, -1.363);
+  function selection(i: number) {
+    box(cherry, 0, 0.027, 0, 0.32, 0.054, 0.194, 0.007);
+    box(brass, 0, 0.049, 0, 0.323, 0.005, 0.196, 0.002);
+    at(0, 0.054, 0, 0, tray);
+    at(
+      0,
+      0.054,
+      -0.098,
+      0,
+      () => {
+        box(cherry, 0, 0.096, 0, 0.319, 0.192, 0.021);
+        print('selection', 0, 0.096, 0.011, 0.313, 0.187);
+        for (const x of [-0.117, 0.117]) box(brass, x, 0.011, 0.011, 0.036, 0.02, 0.003);
+      },
+      -0.083 - i * 0.021,
+    );
+    print('hand', 0, 0.025, 0.098, 0.104, 0.048);
+  }
+  function hamper(i: number) {
+    round(0x965529, 0, 0.052, 0, 0.123, 0.104, 0.172, 24);
+    for (let j = 0; j < 7; j++)
+      s.put(
+        'wicker' + j,
+        () => new TorusGeometry(0.126 + j * 0.007, 0.006, 5, 24),
+        j % 2 ? custard : brass,
+        s.pose(0, 0.01 + j * 0.014, 0, 0, Math.PI / 2),
+      );
+    s.put('basket', () => new TorusGeometry(0.168, 0.011, 6, 24, Math.PI), 0xd89c59, s.pose(0, 0.093, 0));
+    for (const sign of [-1, 1]) at(sign * 0.067, 0.104, -0.044, sign * 0.08, () => pack((i + sign + 1) % 8), 0, -sign * 0.12, 0.85);
+    at(0, 0.104, 0.067, 0, () => parcel(i), 0, 0, 0.84);
+    for (const sign of [-1, 1])
+      s.put(
+        'bow',
+        () => new TorusGeometry(0.034, 0.012, 6, 20).scale(1, 0.53, 1),
+        cherry,
+        s.pose(sign * 0.03, 0.267, 0.015, 0, 0, sign * 0.383),
+      );
+    oval(cherry, 0, 0.267, 0.023, 0.016);
+  }
+  function smallStack(id: number) {
+    const n = 2 + Math.floor(rand() * 4);
+    for (let i = 0; i < n; i++)
+      at(jitter(0.004), i * 0.039, 0, jitter(0.053), () => {
+        box(colors[id], 0, 0.0195, 0, 0.131, 0.039, 0.144);
+        box(brass, 0, 0.029, 0, 0.133, 0.005, 0.146, 0.002);
+        print(String(id), 0, 0.0394, 0, 0.128, 0.141, -Math.PI / 2);
+      });
+  }
   function bay() {
     box(cocoa, 0, 1.35, -0.18, 1.49, 2.68, 0.04);
     box(cocoa, 0, 0.24, 0.02, 1.49, 0.46, 0.36);
     box(custard, 0, 2.51, 0.02, 1.49, 0.35, 0.36);
+    for (const y of [2.346, 2.672]) box(brass, 0, y, 0.204, 1.486, 0.012, 0.006);
+    for (let j = -2; j <= 2; j++) box(cocoa, j * 0.287, 0.234, 0.206, 0.281, 0.399, 0.016);
+    if (rand() < 0.438) print('sign', 0, 2.51, 0.203, 0.541, 0.261);
     for (const side of [-1, 1]) box(cocoa, side * 0.735, 1.4, 0.02, 0.02, 1.86, 0.36);
     for (let k = 0; k < 6; k++) {
       const y = 0.49 + k * 0.303;
@@ -53,15 +112,26 @@ export function room() {
       box(brass, 0, y, 0.204, 1.44, 0.006, 0.004);
       const start = Math.floor(rand() * 8);
       for (const x of [-0.47, 0, 0.47]) print('price' + (k % 2), x, y, 0.207, 0.086, 0.04);
+      if (k % 2 === 1) strip(0, y - 0.038, 0.161, 1.373, 97);
+      if (k === 5 && start % 2 === 0) {
+        for (let j = -1; j <= 1; j++) at(j * 0.435, y + 0.02, 0.018, jitter(0.14), () => hamper(start + j + 1), 0, 0, 0.918);
+        continue;
+      }
       if (k === 4 && start % 2) {
         for (let j = -4; j <= 4; j++) at(j * 0.155, y + 0.02, 0.103, jitter(0.18), () => parcel(j));
         continue;
       }
       for (let i = 0; i < 9; i++)
-        at((i - 4) * 0.159 + jitter(0.003), y + 0.02, 0.12 + jitter(0.022), jitter(0.07), () => pack((start + Math.floor(i / 3)) % 8));
+        if (rand() > 0.071)
+          at((i - 4) * 0.159 + jitter(0.003), y + 0.02, 0.089 + jitter(0.024), jitter(0.091), () => {
+            const id = (start + Math.floor(i / 3)) % 8;
+            if (rand() < 0.246) smallStack(id);
+            else if (rand() < 0.171) parcel(i);
+            else at(0, 0, 0, 0, () => pack(id), 0, 0, 0.763 + rand() * 0.246);
+          });
     }
     box(bulb, 0, 2.322, 0.155, 1.39, 0.014, 0.024);
-    strip(0, 2.304, 0.18, 1.36, 315);
+    strip(0, 2.304, 0.18, 1.36, 249);
   }
   for (const side of [-1, 1])
     at(side * 3.33, 0, -0.48, (-side * Math.PI) / 2, () => {
@@ -78,14 +148,22 @@ export function room() {
     box(cocoa, 0, h / 2, 0, w, h, 0.72, 0.018);
     box(cherry, 0, h / 2, 0.365, w - 0.05, h - 0.08, 0.01);
     box(brass, 0, h - 0.04, 0.372, w - 0.07, 0.012, 0.004);
+    box(brass, 0, 0.049, 0.372, w - 0.07, 0.008, 0.004);
+    for (const side of [-1, 1]) {
+      box(brass, side * (w / 2 - 0.039), h / 2, 0.372, 0.008, h - 0.088, 0.004);
+      box(brass, (side * w) / 2, h - 0.044, 0, 0.008, 0.008, 0.688, 0.002);
+    }
     box(custard, 0, h + 0.018, 0, w + 0.02, 0.036, 0.76, 0.012);
   }
   at(-1.35, 0.01, -4.55, 0, () => {
     table(2.75, 0.93);
+    print('selection', -0.178, 0.486, 0.374, 0.922, 0.528);
+
     till(s, 0.83, 0.966, 0);
     for (let k = 0; k < 2; k++) for (let j = 0; j < 5; j++) at(-1.16 + j * 0.326, 0.966, k * 0.21 - 0.08, jitter(0.04), tray);
-    box(glass, -0.5, 1.11, 0.321, 1.67, 0.288, 0.006);
-    box(glass, -0.5, 1.26, 0.05, 1.67, 0.01, 0.55);
+    f.windowGlass(-0.5, 1.11, 0.321, 1.67, 0.288);
+    strip(-0.5, 1.225, 0.245, 1.573, 253);
+    f.windowGlass(-0.5, 1.26, 0.05, 1.67, 0.55, -Math.PI / 2);
     for (const x of [-1.328, 0.328]) box(brass, x, 1.11, 0.309, 0.013, 0.288, 0.013);
   });
   box(cherry, 0, 2.52, -6.173, 1.06, 0.5, 0.024);
@@ -94,9 +172,9 @@ export function room() {
     [-2.13, 2.18],
     [1.62, 3.07],
   ]) {
-    box(cherry, x, 2.68, -0.044, w, 0.316, 0.015);
+    box(cherry, x, 2.643, -0.044, w, 0.39, 0.015);
     print('ribbon', x, 2.68, -0.036, w, 0.314);
-    strip(x, 2.49, -0.25, w * 0.87, 300);
+    strip(x, 2.49, -0.25, w * 0.87, 651);
     for (const [y, dy, f] of [
       [2.53, -0.16, cherry],
       [2.37, -0.016, brass],
@@ -116,6 +194,28 @@ export function room() {
       });
     }
   }
+  // Sloped notice board on a folding brass easel.
+  at(-1.994, 0.01, -1.324, 0.192, () => {
+    for (const x of [-0.246, 0.246])
+      for (const sign of [-1, 1]) at(x, 0.69, sign * 0.134, 0, () => box(brass, 0, 0, 0, 0.022, 1.406, 0.027), -sign * 0.176);
+    at(
+      0,
+      1.014,
+      0.139,
+      0,
+      () => {
+        box(cocoa, 0, 0, 0, 0.609, 0.928, 0.049);
+        print('menu', 0, 0, 0.025, 0.59, 0.906);
+      },
+      -0.176,
+    );
+  });
+  for (const side of [-1, 1])
+    at(3.134 * side, 0, -3.242, (-side * Math.PI) / 2, () => {
+      box(cocoa, 0, 2.937, -0.035, 4.508, 0.483, 0.29);
+      for (let i = -17; i <= 17; i++) box(i % 6 ? 0x713d2b : brass, i * 0.128, 2.936, 0.115, 0.019, 0.468, 0.011);
+      f.tube(0, 2.712, 0.241, 4.442, 753);
+    });
   // Two suspended medallions leave a view of the shop between and around them.
   for (let i = 0; i < 2; i++)
     at(0.94 + i * 1.33, 1.85, -0.35, jitter(0.085), () => {
@@ -135,11 +235,26 @@ export function room() {
         const n = Math.floor(w / 0.17) - k;
         const y = 0.626 + k * 0.2,
           z = 0.23 - k * 0.236;
+        if (k === 0 && x < 0) {
+          for (let j = -1; j <= 1; j++) at(j * 0.498, y, 0.247, jitter(0.051), () => hamper(j + 3), 0, 0, 0.724);
+          for (const j of [-1, 1]) at(0.25 * j, y, 0.225, jitter(0.048), () => parcel(j + 2));
+          continue;
+        }
+        if (k === 0 && x > 1) {
+          for (let j = -3; j <= 3; j++) at(j * 0.353, y, 0.261, jitter(0.04), () => selection(j + 3));
+          continue;
+        }
+        if (k === 2 && x === 0.6) {
+          box(cherry, 0, y - 0.2, z, w - 0.045, 0.4, 0.22);
+          for (let j = -1; j <= 1; j++) at(0.482 * j, y, z, jitter(0.142), () => hamper(j + 3));
+          continue;
+        }
         if (k) box(cherry, 0, y - k * 0.1, z, w - 0.045, k * 0.2, 0.22);
         for (let j = 0; j < n; j++) {
           const a = (j - (n - 1) / 2) * 0.166;
           at(a, y, z + jitter(0.013), jitter(0.12), () => {
-            if ((k === 2 && j % 5 < 2) || (x < 0 && k === 0)) parcel(j);
+            if (k === 2 && j % 5 < 2) parcel(j);
+            else if (k === 1 && j % 5 === 3) smallStack(j % 7);
             else if (k === 1 && x > 1 && j % 6 < 3) {
               // Upright round gift tins.
               at(0, 0.078, 0, 0, () => round(cherry, 0, 0, 0, 0.078, 0.068, 0.078, 36), Math.PI / 2);

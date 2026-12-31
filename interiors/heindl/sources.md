@@ -5,3 +5,5 @@
 - The N11 facade and shopfront layout give 7.910 m along the street, two bays with a 6.681 m unit after margins and end setbacks. The modern frame takes another 60 mm on each side. The aperture begins at the door sill and ends 450 mm below the shop head at 3.20 m.
 
 The depth, till position, lighting power and product assortment are estimates. I separated the cameos from the opaque advertising background to keep a view into the room. The cartons, cameo illustrations, text and indicative prices are original drawings using Jost, EB Garamond, Tinos and Pinyon Script from the project (OFL).
+
+The Galleria photo also shows an easel, gift towers and mixed stock on the upper shelves. I inferred the basket weave, small cartons and open praline selections from that assortment. The baskets, menu board, shelf lights and services overhead have estimated dimensions.
