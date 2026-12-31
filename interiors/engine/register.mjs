@@ -11,14 +11,16 @@ for (const dir of readdirSync(base).sort()) {
   const p = shops.find((p) => p.b === shop.building && p.name === shop.name);
   if (!p || dir !== slug) throw Error('Cannot match ' + file);
   const ring = buildings.find((b) => b.id === shop.building).outer;
-  const point = ring[p.e].map((x, i) => x + (ring[(p.e + 1) % ring.length][i] - x) * p.t);
+  const [x0, z0] = ring[p.e],
+    [x1, z1] = ring[(p.e + 1) % ring.length];
+  const length = Math.hypot(x1 - x0, z1 - z0);
+  // The second opening in the hand-built front at Brandstätte 5.
+  const at = slug === 'vomfass' ? 1 - 6.1 / length : p.t;
+  const point = ring[p.e].map((x, i) => x + (ring[(p.e + 1) % ring.length][i] - x) * at);
   const w = a.x1 - a.x0,
     h = a.y1 - a.y0;
   // The opening can be much narrower than the interior of the shop.
   const bounds = [(-size[0] / 2 - a.x0) / w, -a.y0 / h, (size[0] / 2 - a.x0) / w, (size[1] - a.y0) / h];
-  const [x0, z0] = ring[p.e],
-    [x1, z1] = ring[(p.e + 1) % ring.length];
-  const length = Math.hypot(x1 - x0, z1 - z0);
   table.push({
     ...shop,
     slug,

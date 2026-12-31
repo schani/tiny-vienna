@@ -56,7 +56,7 @@ export interface Hole {
   fan?: number;
   /** leaves of the gate and where their panels part, 0 to 1 */
   leaves?: number; parts?: number[];
-  kind?: Exclude<DisplayTile, 'vacant'>; unit?: Pt; enter?: boolean;
+  kind?: Exclude<DisplayTile, 'vacant'>; unit?: Pt; enter?: boolean; model?: number;
   sash?: [number, number];
   bars?: 'bars' | 'mesh';
   /** frame of stone or plaster: width, colour, how far it stands out; `key`: with a keystone; `ears`: imposts where the arch starts */
@@ -103,7 +103,7 @@ export const ground = (long: number, top: number, holes: Hole[], o: GroundOption
     } else if (k.is === 'window') {
       p.casement(wins[i], z, m, ...(k.sash ?? [2, 2])); if (!k.trim) p.box(o.wall, a - 0.06, b + 0.06, lo - 0.09, lo, 0, 0.09, true);
     } else if (k.is === 'shop') {
-      const foot = Math.max(lo, 0.04), opt = { frame: m, unit: k.unit ?? [a, b] as Pt, seed: chance(i, long) }, c = 0.06;
+      const foot = Math.max(lo, 0.04), opt = { frame: m, model: k.model, unit: k.unit ?? [a, b] as Pt, seed: chance(i, long) }, c = 0.06;
       if (k.arch) { p.shop(k.kind ?? 'generic', a, b, foot, hi, z, { ...opt, door: k.enter, arch: w / 2 }); p.arc(m, x, spring, w / 2 - c, w / 2, z, z + 0.08, 0, Math.PI, 14); if (!lo) p.box(m, a, b, spring - 0.04, spring + 0.04, z, z + 0.07, true); }
       else p.shop(k.kind ?? 'generic', a, b, foot, hi, z, { ...opt, door: k.enter });
       for (const u of k.enter ? [a + c / 2, x, b - c / 2] : w > 2.6 ? [a + c / 2, x, b - c / 2] : [a + c / 2, b - c / 2]) p.box(m, u - c / 2, u + c / 2, foot, spring - 0.01, z, z + 0.08);
