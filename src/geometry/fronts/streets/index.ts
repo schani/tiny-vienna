@@ -72,6 +72,13 @@ import * as judengasseFour from './judengasseFour';
 import * as sterngasse3 from './sterngasse3';
 import * as ruprechtsplatz1 from './ruprechtsplatz1';
 import * as ruprechtsstiege1 from './ruprechtsstiege1';
+import * as vorlaufhof from './vorlaufhof';
+import * as marcaurel5 from './marcaurel5';
+import * as marcaurel3 from './marcaurel3';
+import * as sterngasse11 from './sterngasse11';
+import * as sterngasse6a from './sterngasse6a';
+import * as marcaurel7 from './marcaurel7';
+import * as morzinplatz2 from './morzinplatz2';
 import * as judengasseThree from './judengasseThree';
 import * as judengasse1a from './judengasse1a';
 import * as wollzeileOdd from './wollzeileOdd';
@@ -118,7 +125,9 @@ import * as universitaetsstrasse from './universitaetsstrasse';
 import * as schmerlingplatz from './schmerlingplatz';
 import * as bartensteingasse from './bartensteingasse';
 import * as landesgerichtsstrasse from './landesgerichtsstrasse';
+import * as moelkerbastei from './moelkerbastei';
 import * as doblhoffgasse from './doblhoffgasse';
+import * as reichsratsstrasse from './reichsratsstrasse';
 import * as stadiongasse from './stadiongasse';
 
 /** One file for each street, so that several people can work at the same time. A house on a corner belongs to the one that comes first here. */
@@ -165,6 +174,13 @@ export const STREETS: Record<string, { fronts: FrontPlan[]; pieces: Pieces }> = 
   sterngasse3,
   ruprechtsplatz1,
   ruprechtsstiege1,
+  vorlaufhof,
+  marcaurel5,
+  marcaurel3,
+  sterngasse11,
+  sterngasse6a,
+  marcaurel7,
+  morzinplatz2,
   rotenturmCurve,
   rotenturmReliefs,
   castelletto,
@@ -238,10 +254,12 @@ export const STREETS: Record<string, { fronts: FrontPlan[]; pieces: Pieces }> = 
   liebiggasse,
   landesgerichtsstrasse,
   doblhoffgasse,
+  reichsratsstrasse,
   stadiongasse,
   universitaetsstrasse,
   schmerlingplatz,
   bartensteingasse,
+  moelkerbastei,
   biber,
   opern,
 };

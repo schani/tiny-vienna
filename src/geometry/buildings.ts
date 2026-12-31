@@ -16,6 +16,7 @@ import { buildRoofPieces, type Cover, deckItems, type PlacedPiece } from './roof
 import {
   type BuildingArchetype,
   classifyBuildingArchetype,
+  frontPaint,
   hashString,
   resolveRoofColor,
   resolveWallColor,
@@ -2010,9 +2011,9 @@ export function buildBuildings(
     const facade = facades[b.id];
     const plan = roofs?.models.has(keys[idx]) ? FRONTS.get(b.id) : undefined;
     const archetype = facade?.kind ?? classifyBuildingArchetype(b);
-    const wallCol = new THREE.Color(plan?.wall?.slice(plan.wall.indexOf('#')) ?? facade?.wall ?? resolveWallColor(b));
-    const base = plan?.base ?? facade?.base ?? plan?.wall;
-    const baseCol = base ? new THREE.Color(base.slice(Math.max(0, base.indexOf('#')))) : wallCol; // without the name of the material before it
+    const wallCol = new THREE.Color((plan?.wall && frontPaint(plan.wall.slice(plan.wall.indexOf('#')))) ?? facade?.wall ?? resolveWallColor(b));
+    const base = plan?.base ?? facade?.base ?? plan?.wall, stone = base?.slice(Math.max(0, base.indexOf('#')));
+    const baseCol = stone ? new THREE.Color(base === facade?.base ? stone : frontPaint(stone)) : wallCol; // without the name of the material before it
     if (facade?.trim) trims.set(idx, new THREE.Color(facade.trim));
     const roofCol = resolveRoofColor(b, archetype, roofs?.colors.get(keys[idx]));
     const known = roofs?.models.get(keys[idx]);
