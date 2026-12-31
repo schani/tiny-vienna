@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { countUses } from '../render/compact';
 import { crate, cratesReady, uncrate } from '../render/crate';
+import { free } from '../render/free';
 import type { GridLamp } from '../render/lightGrid';
 import { cityLamps } from '../render/lamps';
 import { lanternLight } from './fronts/lanterns';
@@ -222,6 +223,7 @@ export class Workshop {
       const blob = await keep(`${this.site.mark}/${key}`, await bytes);
       if (blob) rest[key] = blob;
     }
+    for (const pixels of whole.values()) free(pixels);
     for (const [key, bytes] of shapes) {
       const blob = await keep(`${drawer}/${key}`, await bytes);
       if (blob) rest[key] = blob;
@@ -231,6 +233,10 @@ export class Workshop {
       let all = true;
       for (const [key, bytes] of pictures) all = !(await keep(key, await bytes)) && all;
       if (all) await keep(drawer, await main);
+      else free(await main);
+    } else {
+      for (const [, bytes] of pictures) free(await bytes);
+      free(await main);
     }
     return rest;
   }
@@ -409,6 +415,7 @@ function quarter(m: THREE.Mesh, tile: Tile | null = null): THREE.Mesh[] {
     mesh.updateMatrixWorld(true);
     return mesh;
   });
+  for (const a of Object.values(g.attributes)) free(a.array);
   m.removeFromParent();
   return parts;
 }
