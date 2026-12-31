@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Lod } from '../geometry/mergeStatic';
+import { breath, due } from './breath';
 import { compact, countUses, release } from './compact';
 import { free } from './free';
 import { isDense, pool, poolStatic, shapesOf, sketch, type Shaper } from './shapes';
@@ -48,8 +49,8 @@ export interface Detail {
   select: (v: DetailView) => void;
   /** Another part of the city, in place: its shapes are finished, and the fine ones may still be to come. */
   take: (root: THREE.Object3D) => void;
-  /** The fine shapes of a piece have come, in the order of its meshes; `send` may take a while. */
-  furnish: (piece: string, fine: Welded[], send: (meshes: THREE.Mesh[]) => Promise<void>) => Promise<void>;
+  /** The fine shapes of one or more pieces have come, in the order of their meshes; `send` may take a while. */
+  furnish: (batch: Array<{ piece: string; fine: Welded[] }>, send: (meshes: THREE.Mesh[]) => Promise<void>) => Promise<void>;
   /** Lets go of the fine shapes of a piece; the coarse ones stand in for them. The meshes that had them. */
   strip: (piece: string) => THREE.Mesh[];
   /** Takes a mesh away for good. */
@@ -469,10 +470,14 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       Swarm.bundle(swarms);
       flock.push(...swarms);
     },
-    async furnish(piece, fine, send) {
-      const own = pieces.get(piece) ?? [];
-      pool(own.map((_, i) => fine[i]), own.map((s) => s.plan!));
-      const ready = own.flatMap((s, i) => [[s, made(s, fine[i], s.plan!)] as const]);
+    async furnish(batch, send) {
+      const ready: Array<[Split, THREE.BufferGeometry[]]> = [];
+      for (const { piece, fine } of batch) {
+        if (ready.length && due()) await breath();
+        const own = pieces.get(piece) ?? [];
+        pool(own.map((_, i) => fine[i]), own.map((s) => s.plan!));
+        for (let i = 0; i < own.length; i++) ready.push([own[i], made(own[i], fine[i], own[i].plan!)]);
+      }
       await send(ready.flatMap(([s, shapes]) => shapes.map((g) => new THREE.Mesh(g, s.mesh.material))));
       arrivals++;
       for (const [s, shapes] of ready) {
