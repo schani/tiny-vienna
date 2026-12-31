@@ -25,6 +25,7 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Biberstraße 31.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_31.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Biberstraße 32.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_32.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Biberstraße 8 - Falkestraße 5, 2020-09-12.jpg](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_8_-_Falkestra%C3%9Fe_5,_2020-09-12.jpg) | Shai68 | CC BY-SA 4.0 |
+| [Die Köllnerhofgasse zwischen Lugeck und Fleischmarkt in der Wiener Innenstadt - panoramio.jpg](https://commons.wikimedia.org/wiki/File:Die_K%C3%B6llnerhofgasse_zwischen_Lugeck_und_Fleischmarkt_in_der_Wiener_Innenstadt_-_panoramio.jpg) | Martin Furtschegger | CC BY 3.0 |
 | [Dominikanerbastei 02.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_02.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Dominikanerbastei 02a.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_02a.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Dominikanerbastei 03.JPG](https://commons.wikimedia.org/wiki/File:Dominikanerbastei_03.JPG) | Buchhändler | CC BY-SA 3.0 |
@@ -54,8 +55,13 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Georg-Coch-Platz 16.JPG](https://commons.wikimedia.org/wiki/File:Georg-Coch-Platz_16.JPG) | Buchhändler | CC BY-SA 4.0 |
 | [Georg-Coch-Platz 17.JPG](https://commons.wikimedia.org/wiki/File:Georg-Coch-Platz_17.JPG) | Buchhändler | CC BY-SA 4.0 |
 | [Georg-Coch-Platz 18.JPG](https://commons.wikimedia.org/wiki/File:Georg-Coch-Platz_18.JPG) | Buchhändler | CC BY-SA 4.0 |
+| [Grashofgasse 1. Bezirk Wien 2009 PD IMG 68834.JPG](https://commons.wikimedia.org/wiki/File:Grashofgasse_1._Bezirk_Wien_2009_PD_IMG_68834.JPG) | Politikaner | CC BY-SA 3.0 |
+| [Grashofgasse 1. Bezirk Wien IMG 6884.JPG](https://commons.wikimedia.org/wiki/File:Grashofgasse_1._Bezirk_Wien_IMG_6884.JPG) | Politikaner | CC BY-SA 3.0 |
+| [Koellnerhofgasse3.jpg](https://commons.wikimedia.org/wiki/File:Koellnerhofgasse3.jpg) | Clemens | CC BY-SA 3.0 at |
+| [Koellnerhofgasse4.jpg](https://commons.wikimedia.org/wiki/File:Koellnerhofgasse4.jpg) | Clemens | CC BY-SA 3.0 at |
 | [Palais Klein-Dr Karl Lueger Platz 2.JPG](https://commons.wikimedia.org/wiki/File:Palais_Klein-Dr_Karl_Lueger_Platz_2.JPG) | Erich Schmid | CC BY-SA 3.0 |
 | [Predigergasse5.JPG](https://commons.wikimedia.org/wiki/File:Predigergasse5.JPG) | Clemens Mosch | CC BY-SA 4.0 |
+| [Püttlingerhof Jakobergasse 4, Lion head 01.jpg](https://commons.wikimedia.org/wiki/File:P%C3%BCttlingerhof_Jakobergasse_4,_Lion_head_01.jpg) | Herzi Pinki | CC BY-SA 4.0 |
 | [Schallautzerstraße 4.jpg](https://commons.wikimedia.org/wiki/File:Schallautzerstra%C3%9Fe_4.jpg) | Thomas Ledl | CC BY-SA 3.0 |
 | [Sgraffito Schallautzerstraße 4.jpg](https://commons.wikimedia.org/wiki/File:Sgraffito_Schallautzerstra%C3%9Fe_4.jpg) | Herzi Pinki | CC BY-SA 4.0 |
 | [Vue de la rue Jakobergasse (Vienne, août 2019).jpg](https://commons.wikimedia.org/wiki/File:Vue_de_la_rue_Jakobergasse_(Vienne,_ao%C3%BBt_2019).jpg) | Benoît Prieur | CC0 |
@@ -65,8 +71,10 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Wien 01 Barbaragasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Barbaragasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Dominikanerbastei a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Dominikanerbastei_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Dr.-Karl-Lueger-Platz a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Dr.-Karl-Lueger-Platz_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Grashofgasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Grashofgasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Jakobergasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Jakobergasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Julius-Raab-Platz a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Julius-Raab-Platz_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Köllnerhofgasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_K%C3%B6llnerhofgasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Postgasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Postgasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Predigergasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Predigergasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Reischachstraße a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Reischachstra%C3%9Fe_a.jpg) | Gugerell | CC0 |
@@ -76,8 +84,11 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Wien 01 Wolfengasse 04 b.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Wolfengasse_04_b.jpg) | Peter Gugerell | CC0 |
 | [Wien 01 Wolfengasse 04 c.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Wolfengasse_04_c.jpg) | Peter Gugerell | CC0 |
 | [Wien 01 Wolfengasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Wolfengasse_a.jpg) | Gugerell | CC0 |
+| [Wien Zentrum ed 2009 PD a 20091007 066.JPG](https://commons.wikimedia.org/wiki/File:Wien_Zentrum_ed_2009_PD_a_20091007_066.JPG) | Politikaner | CC BY-SA 3.0 |
 | [Wien, die Postgasse.jpg](https://commons.wikimedia.org/wiki/File:Wien,_die_Postgasse.jpg) | Dguendel | CC BY 4.0 |
 | [Wien-Innenstadt, Haus Wolfengasse 4.JPG](https://commons.wikimedia.org/wiki/File:Wien-Innenstadt,_Haus_Wolfengasse_4.JPG) | Dguendel | CC BY 4.0 |
+| [Wien-Innenstadt, die Köllnerhofgasse.JPG](https://commons.wikimedia.org/wiki/File:Wien-Innenstadt,_die_K%C3%B6llnerhofgasse.JPG) | Dguendel | CC BY 4.0 |
+| [Wien08 075 (3156480641).jpg](https://commons.wikimedia.org/wiki/File:Wien08_075_(3156480641).jpg) | János Korom Dr. from Wien, Austria | CC BY-SA 2.0 |
 | [Wiesingerstraße 9, Vienna.jpg](https://commons.wikimedia.org/wiki/File:Wiesingerstra%C3%9Fe_9,_Vienna.jpg) | Thomas Ledl | CC BY-SA 4.0 |
 | [KartaView 153853027](https://kartaview.org/details/959763/149) | contributor of sequence 959763 | CC BY-SA 4.0 |
 | [KartaView 153853029](https://kartaview.org/details/959763/150) | contributor of sequence 959763 | CC BY-SA 4.0 |
