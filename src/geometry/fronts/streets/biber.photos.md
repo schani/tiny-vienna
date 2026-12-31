@@ -4,6 +4,8 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 
 | Photograph | By | Licence |
 | --- | --- | --- |
+| [An der Hülben 02.JPG](https://commons.wikimedia.org/wiki/File:An_der_H%C3%BClben_02.JPG) | Buchhändler | CC BY-SA 3.0 |
+| [An der Hülben 03.JPG](https://commons.wikimedia.org/wiki/File:An_der_H%C3%BClben_03.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Auwinkel 03.JPG](https://commons.wikimedia.org/wiki/File:Auwinkel_03.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Barbaragasse 04.JPG](https://commons.wikimedia.org/wiki/File:Barbaragasse_04.JPG) | Buchhändler | CC BY-SA 3.0 |
 | [Biberstraße 02.JPG](https://commons.wikimedia.org/wiki/File:Biberstra%C3%9Fe_02.JPG) | Buchhändler | CC BY-SA 3.0 |
@@ -56,11 +58,14 @@ Nothing of these pictures is in the app: they were looked at to count axes and s
 | [Predigergasse5.JPG](https://commons.wikimedia.org/wiki/File:Predigergasse5.JPG) | Clemens Mosch | CC BY-SA 4.0 |
 | [Schallautzerstraße 4.jpg](https://commons.wikimedia.org/wiki/File:Schallautzerstra%C3%9Fe_4.jpg) | Thomas Ledl | CC BY-SA 3.0 |
 | [Sgraffito Schallautzerstraße 4.jpg](https://commons.wikimedia.org/wiki/File:Sgraffito_Schallautzerstra%C3%9Fe_4.jpg) | Herzi Pinki | CC BY-SA 4.0 |
+| [Vue de la rue Jakobergasse (Vienne, août 2019).jpg](https://commons.wikimedia.org/wiki/File:Vue_de_la_rue_Jakobergasse_(Vienne,_ao%C3%BBt_2019).jpg) | Benoît Prieur | CC0 |
 | [Wien - Rosenbursenstraße Biberstraße.jpg](https://commons.wikimedia.org/wiki/File:Wien_-_Rosenbursenstra%C3%9Fe_Biberstra%C3%9Fe.jpg) | Fred Romero from Paris, France | CC BY 2.0 |
+| [Wien 01 An der Hülben a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_An_der_H%C3%BClben_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Auwinkel a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Auwinkel_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Barbaragasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Barbaragasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Dominikanerbastei a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Dominikanerbastei_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Dr.-Karl-Lueger-Platz a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Dr.-Karl-Lueger-Platz_a.jpg) | Gugerell | CC0 |
+| [Wien 01 Jakobergasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Jakobergasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Julius-Raab-Platz a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Julius-Raab-Platz_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Postgasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Postgasse_a.jpg) | Gugerell | CC0 |
 | [Wien 01 Predigergasse a.jpg](https://commons.wikimedia.org/wiki/File:Wien_01_Predigergasse_a.jpg) | Gugerell | CC0 |
