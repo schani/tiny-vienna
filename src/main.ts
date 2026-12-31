@@ -1062,7 +1062,11 @@ async function init() {
         // what mostly is enough has come, but this window shows more
         if (builders.quiet && ++calm > 5) builders.shipment!.wider();
         // all that came with the site for this view stands, and more is needed
-        if (builders.quiet && (++idle > 20 || loading.used)) builders.release();
+        if (builders.quiet && (++idle > 20 || loading.used)) {
+          builders.release();
+          // whoever comes in close up waits for the fine shapes as well; from afar they have time until the city is open
+          if (host.views()[0].near) builders.ready();
+        }
         setTimeout(look, 30);
       }
     };
