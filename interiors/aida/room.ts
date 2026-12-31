@@ -11,6 +11,7 @@ export function room(): Interior {
   const { box, round, oval, at, jitter, rand, print, strip, shell } = s;
   const { rod, ring, curve, wrap } = details(s);
 
+  const steel = finish(0xbebcb9, 0.41, 0.52);
   const rose = finish(0xee9db6, 0.23),
     stone = { ...finish(0xffffff, 0.3), map: 'interiors/aida/stone.png' },
     black = finish(0x32292b, 0.24);
@@ -81,18 +82,17 @@ export function room(): Interior {
       [0.465, 0.865, 0.067, cream],
     ] as const)
       box(f, 0, y, 0, w + 0.008, h, d);
-    for (const side of [-1, 1]) box(glass, side * (w / 2 - 0.006), 0.873, -0.03, 0.009, 0.748, 0.73, 0.001);
+    // Keep one front sheet per bay. Thin parallel panes shimmer between bake views.
     for (let l = 0; l < 2; l++) {
       const z = -0.058 * l,
         y = 0.5 + l * 0.351;
-      box(l ? glass : cream, 0, y, z, w - 0.024, 0.015, 0.74 - 0.12 * l, 0.002);
-      box(chrome, 0, y, z + 0.37 - 0.06 * l, w, 0.023, 0.016);
-      box(bulb, 0, y + 0.314, z + 0.245, w - 0.03, 0.012, 0.018);
+      box(l ? steel : cream, 0, y - 0.005, z, w, 0.025, 0.74 - 0.12 * l, 0.003);
+      // The hidden source lights the food without a second bright line below the shelf.
       strip(0, y + 0.29, z + 0.23, w - 0.06, n * 320);
       for (let j = 0; j < n; j++) {
         const x = (j - (n - 1) / 2) * 0.34,
           i = (j + l * 3) % 6;
-        box(chrome, x, y + 0.015, z, 0.326, 0.015, 0.5);
+        box(steel, x, y + 0.015, z, 0.326, 0.015, 0.5);
         box(cream, x, y + 0.024, z, 0.316, 0.004, 0.49, 0.001);
         for (let a = -1; a <= 1; a++)
           for (let b = 0; b < 4; b++) {
@@ -129,9 +129,9 @@ export function room(): Interior {
       for (const t of [-1, 1]) oval(chrome, x + 0.151 * t, 0.275, 0.395, 0.004, 0.004, 0.002, 6);
     }
 
-    box(chrome, 0, 1.228, -0.064, w, 0.036, 0.683);
+    box(steel, 0, 1.228, -0.064, w, 0.036, 0.683);
     box(cream, 0, 1.252, -0.064, w, 0.014, 0.676);
-    for (let j = 0; j <= n; j += 2) at((j - n / 2) * 0.34, 0.858, 0.346, 0, () => box(chrome, 0, 0, 0, 0.012, 0.74, 0.018), -0.233);
+    for (const side of [-1, 1]) at(side * (w / 2 - 0.011), 0.858, 0.346, 0, () => box(steel, 0, 0, 0, 0.022, 0.74, 0.026), -0.233);
   }
   at(-0.83, 0, -1.37, 0, () => casework(7));
   at(1.036, 0, -1.594, 0.56, () => casework(3));
@@ -148,12 +148,13 @@ export function room(): Interior {
   }
   corner(0, 0.46, 0.388, finish(0x635753));
   corner(0.46, 0.039, 0.425, cream);
-  corner(0.5, 0.012, 0.37, chrome);
-  corner(0.844, 0.014, 0.313, glass);
+  corner(0.5, 0.012, 0.37, steel);
+  corner(0.833, 0.025, 0.27, steel);
+  pane(s, 0.574, 0.858, -1.027, 0.428, 0.746, 0.014, -0.233);
   corner(1.21, 0.049, 0.267, cream);
-  for (const y of [0.08, 0.167, 0.38, 0.5, 0.852, 1.23]) {
-    const front = y < 0.5 ? 0.417 : 0.37 - (y - 0.5) * 0.15;
-    rod(y === 0.167 ? rose : chrome, [0.36, y, -1.37 + front], [0.604 + 0.531 * front, y, -1.323 + 0.847 * front], 0.014);
+  for (const y of [0.08, 0.167, 0.38]) {
+    const front = 0.417;
+    rod(y === 0.167 ? rose : steel, [0.36, y, -1.37 + front], [0.604 + 0.531 * front, y, -1.323 + 0.847 * front], 0.014);
   }
   for (const y of [0.512, 0.858])
     for (let i = 0; i < 3; i++)
