@@ -1,4 +1,14 @@
-import { TorusGeometry, Matrix4, Vector3, CylinderGeometry, TubeGeometry, CatmullRomCurve3, type BufferGeometry } from 'three';
+import {
+  LatheGeometry,
+  Vector2,
+  TorusGeometry,
+  Matrix4,
+  Vector3,
+  CylinderGeometry,
+  TubeGeometry,
+  CatmullRomCurve3,
+  type BufferGeometry,
+} from 'three';
 import { finish, type Finish, type Studio } from './east.ts';
 import type { Thing } from '../types.ts';
 
@@ -41,5 +51,27 @@ export function details(s: Studio) {
     const line = new CatmullRomCurve3(p.map((v) => new Vector3(...v)));
     add('curve' + [r, ...p.flat()], () => new TubeGeometry(line, p.length * 4, r, 6, false), f, new Matrix4());
   }
-  return { ring, rod, curve };
+  // Turn a profile about y. Each pair is [height, radius], from foot to lip.
+  function turned(f: Finish, x: number, y: number, z: number, profile: [number, number][], segments = 24) {
+    add(
+      'lathe' + [segments, ...profile.flat()],
+      () =>
+        new LatheGeometry(
+          profile.map(([h, r]) => new Vector2(r, h)),
+          segments,
+        ),
+      f,
+      new Matrix4().makeTranslation(x, y, z),
+    );
+  }
+  // Keep the paper just proud of the glass on round jars, avoiding floating corners.
+  function wrap(id: string, x: number, y: number, z: number, r: number, h: number, arc: number, turn: number) {
+    add(
+      'wrap' + [r, h, arc],
+      () => new CylinderGeometry(r, r, h, 16, 1, true, -arc / 2, arc),
+      { ...finish(0xffffff, 0.46), map: 'interiors/' + s.room.slug + '/' + id + '.png' },
+      new Matrix4().makeRotationY(turn).setPosition(x, y, z),
+    );
+  }
+  return { ring, rod, curve, turned, wrap };
 }
