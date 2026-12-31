@@ -103,8 +103,8 @@ export function buildSheets(sheets: Sheet[], cell: number, shared: Record<string
   return { mesh, uniforms };
 }
 
-/** most fountains */
-export const SLOTS = 32;
+/** One visibility flag per fountain, including the paired bowls and wall fountains. */
+export const SLOTS = 40;
 
 export interface WaterUniforms extends Record<string, THREE.IUniform> {
   /** seconds */
