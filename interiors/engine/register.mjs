@@ -3,6 +3,28 @@ const base = 'public/data/interiors/';
 const read = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const shops = read('public/data/shops.json').pois;
 const buildings = read('public/data/innere-stadt.json').buildings;
+// Bay assignment in shopfronts.ts can move an opening several metres
+// along its wall from the address pin. Offsets are measured from the pin
+// to the centre of the glazed unit, positive to the pedestrian's right.
+// In particular Graben-Apotheke and Läderach share the same wall.
+const along = {
+  'aida': 1.571,
+  'altmann': -1.272,
+  'apple': 4.208,
+  'cafe-am-dom': -1.583,
+  'cafe-europe': 0.457,
+  'dombuchhandlung': 0.98,
+  'ellert': 4.285,
+  'graben-apotheke': 1.936,
+  'heindl': -0.443,
+  'laederach': 4.04,
+  'lindt': 1.156,
+  'meinl': -2.379,
+  'schoenbichler': -1.043,
+  'world-of-souvenirs': 5.388,
+  'zanoni': -2.517,
+  'zwilling': 1.96,
+};
 const table = [];
 for (const dir of readdirSync(base).sort()) {
   const file = 'interiors/registry/' + dir + '.json';
@@ -57,8 +79,8 @@ for (const dir of readdirSync(base).sort()) {
     cards,
     nx,
     nz,
-    x: x0 + (x1 - x0) * at - nx * recess,
-    z: z0 + (z1 - z0) * at - nz * recess,
+    x: x0 + (x1 - x0) * at - nx * recess + nz * (along[slug] ?? 0),
+    z: z0 + (z1 - z0) * at - nz * recess - nx * (along[slug] ?? 0),
     w,
     h,
     sill: a.y0,
