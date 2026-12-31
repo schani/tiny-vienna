@@ -103,7 +103,7 @@ const ALTAR_: Surface = {
   is: PAINT_.is,
   does: /* glsl */ `${PAINT_.does}
     if ( stuff == PAINT ) {
-      float dim = 1.0 / ( 1.0 + 6.6 * max( 0.0, uLamps - 0.07 ) );
+      float dim = 1.0 / ( 1.0 + 8.1 * max( 0.0, uLamps - 0.07 ) );
       s.base *= dim;
       s.polish *= dim;
     }`,
