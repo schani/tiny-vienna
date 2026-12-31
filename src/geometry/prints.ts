@@ -424,54 +424,42 @@ export const printMat = () => (paper ??= new THREE.MeshStandardMaterial({ map: p
 
 const PW = 340, PH = 112;
 /**
- * Street name plates of the 1st district: white Clarendon on dark blue enamel, notched white line
- * (reference/streets/items/street-sign/furn-1.jpg). Material and, for each name, its cell.
+ * Enamel of the street name plates of the 1st district: dark blue with a notched white line and four screws
+ * (reference/streets/items/street-sign/furn-1.jpg). All share it, the names stand on it as letters of their own.
  */
-export function namePlates(names: string[]): { mat: THREE.MeshStandardMaterial; cell: (name: string) => [number, number, number, number] } {
-  const SCALE = 0.6;
-  const cols = 6, rowsUp = Math.ceil(names.length / cols);
+export function plateEnamel(): THREE.MeshStandardMaterial {
   const c = document.createElement('canvas');
-  c.width = Math.round(cols * PW * SCALE);
-  c.height = Math.round(Math.max(1, rowsUp) * PH * SCALE);
+  c.width = PW * 3;
+  c.height = PH * 3;
   const x = c.getContext('2d')!;
-  x.scale(c.width / cols / PW, c.height / rowsUp / PH);
-  names.forEach((name, i) => {
-    x.save();
-    x.translate((i % cols) * PW, Math.floor(i / cols) * PH);
-    fill(x, '#1b2348', PW, PH);
-    x.strokeStyle = '#f4f3ee';
-    x.lineWidth = 3;
-    const a = 9, n = 13;
-    x.beginPath();
-    x.moveTo(a + n, a);
-    x.lineTo(PW - a - n, a);
-    x.arc(PW - a, a, n, Math.PI, Math.PI / 2, true);
-    x.lineTo(PW - a, PH - a - n);
-    x.arc(PW - a, PH - a, n, -Math.PI / 2, Math.PI, true);
-    x.lineTo(a + n, PH - a);
-    x.arc(a, PH - a, n, 0, -Math.PI / 2, true);
-    x.lineTo(a, a + n);
-    x.arc(a, a, n, Math.PI / 2, 0, true);
-    x.closePath();
-    x.stroke();
+  x.scale(3, 3);
+  fill(x, '#1b2348', PW, PH);
+  x.strokeStyle = '#f4f3ee';
+  x.lineWidth = 3;
+  const a = 9, n = 13;
+  x.beginPath();
+  x.moveTo(a + n, a);
+  x.lineTo(PW - a - n, a);
+  x.arc(PW - a, a, n, Math.PI, Math.PI / 2, true);
+  x.lineTo(PW - a, PH - a - n);
+  x.arc(PW - a, PH - a, n, -Math.PI / 2, Math.PI, true);
+  x.lineTo(a + n, PH - a);
+  x.arc(a, PH - a, n, 0, -Math.PI / 2, true);
+  x.lineTo(a, a + n);
+  x.arc(a, a, n, Math.PI / 2, 0, true);
+  x.closePath();
+  x.stroke();
+  for (const px of [7, PW - 7]) for (const py of [7, PH - 7]) {
     x.fillStyle = '#c9ccd0';
-    for (const px of [7, PW - 7]) for (const py of [7, PH - 7]) {
-      x.beginPath();
-      x.arc(px, py, 2.6, 0, 7);
-      x.fill();
-    }
-    // the letters are drawn narrow
-    x.translate(PW / 2, 0);
-    x.scale(0.66, 1);
-    line(x, `1., ${name}`, 0, PH / 2 + 17, `700 48px ${SLAB}`, '#f8f7f2', (PW - 48) / 0.66, 'center');
-    x.restore();
-  });
-  const mat = new THREE.MeshStandardMaterial({ map: smooth(c, false), roughness: 0.3 });
-  return {
-    mat,
-    cell: (name) => {
-      const i = names.indexOf(name), px = i % cols, py = Math.floor(i / cols);
-      return [px / cols, 1 - (py + 1) / rowsUp, (px + 1) / cols, 1 - py / rowsUp];
-    },
-  };
+    x.beginPath();
+    x.arc(px, py, 2.6, 0, 7);
+    x.fill();
+    x.strokeStyle = '#6d7076';
+    x.lineWidth = 0.7;
+    x.beginPath();
+    x.moveTo(px - 1.7, py - 0.9);
+    x.lineTo(px + 1.7, py + 0.9);
+    x.stroke();
+  }
+  return new THREE.MeshStandardMaterial({ map: smooth(c, false), roughness: 0.3 });
 }
