@@ -205,12 +205,17 @@ vec4 iClose(vec2 uv,vec2 slope,vec4 room,float night,out float hit){
   return vec4(c*c,smoothstep(.003,.045,sum.a));
 }
 vec3 iWindow(int slot,vec2 pos,vec2 slope,float night,float lod,float distance,out float hit){
-  float fade=iNear.x==vInterior?iNear.z*(1.-smoothstep(.78,1.55,distance)):0.;
+  float fade=iNear.x==vInterior?iNear.z*(1.-smoothstep(3.1,3.9,distance)):0.;
   vec3 colour=vec3(0.);
   float z=0.;
   if(fade>0.){
     vec4 local=iClose(pos,slope,vec4(iSize[slot].xyz,iRoom[slot].z),night,z);
-    fade*=local.a;
+    // Beyond a metre, prefer the central capture for distant surfaces and
+    // for rays departing vertically from the close cameras' common eye.
+    float dy=abs(pos.y*iSize[slot].y+iRoom[slot].z-.62*slope.y-1.70);
+    float angle=dy/(.62+z);
+    float detail=(1.-smoothstep(.08,.49,angle))*(1.-smoothstep(.85,2.4,z));
+    fade*=local.a*mix(1.,detail,smoothstep(1.,1.8,distance));
     colour=local.rgb;
   }
   hit=z;
