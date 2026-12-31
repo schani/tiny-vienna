@@ -16,32 +16,8 @@ const box = (c: Ctx, x: number, y0: number, z0: number, z1: number) => { const {
 const stubble = (c: Ctx) => { const { s, H } = c; s.ell(H(0, -0.094, 0.058), [0.05, 0.043, 0.043], { k: 0.012 }); for (const q of SIDES) s.tube([H(q * 0.069, -0.02, 0.012), H(q * 0.063, -0.06, 0.03), H(q * 0.042, -0.092, 0.056)], [0.009, 0.015, 0.02], { k: 0.012 }); for (let i = 0; i < 22; i++) { const a = -1.3 + (2.6 * i) / 21; s.tube([H(Math.sin(a) * 0.055, -0.072, 0.052 + Math.cos(a) * 0.045), H(Math.sin(a) * 0.046, -0.12, 0.052 + Math.cos(a) * 0.04)], [0.005, 0.003], { k: 0.004 }); } moustache(c, { w: 0.026, drop: 0.012, r: 0.0062, n: 3 }); };
 
 function koerner(s: Sculpt) {
-  s.nearTris = 38000; s.farTris = 3500;
-  s.block([0, 0.35, 0], [1.05, 0.9, 0.95], '#b9b2a4'); s.block([0, 0.83, 0], [0.98, 0.06, 0.88], '#b9b2a4');
-  s.at({ pos: [0, 0, 0.476] }, () => say(s, 'THEODOR KÖRNER', [0, 0.45, 0], 0.075, 0.8, '#5c564c', { face: 'sans' }));
-  s.tone = '#6f8f86';
-  s.at({ pos: [0, 0.86, 0] }, () => man(s, 1.36, { ...STAND, headScale: 1.02, girth: 1.02, head: { yaw: 2, pitch: -3 }, age: 0.7, traits: { nose: 1.05, jaw: 1.0, brow: 1.15, eyes: 0.95, lips: 0.9, hollow: 0.1 } as never,
-    footL: [0.11, 0.075, 0.04], footR: [-0.11, 0.075, 0.02], toes: 8, handL: [0.1, 0.95, -0.24], elbowL: [1, 0, -0.1], handR: [-0.1, 0.97, -0.25], elbowR: [-1, 0, -0.1] }, (c) => {
-    const { T } = c;
-    c.f(() => stubble(c));
-    trousers(c, { r: 0.066, amp: 0.004 });
-    for (const q of SIDES) shoe(c, q, { toe: 8 });
-    // the long coat falls like a block, the arms beside it, one front laid far over the other
-    c.s.detail(() => { drape(c.s, [arc(c, 0.585, 0.07, 0.066, 0, -0.01), arc(c, 0.54, 0.105, 0.08, 0, -0.008), arc(c, 0.505, 0.205, 0.1, 0, -0.005), arc(c, 0.44, 0.21, 0.128), arc(c, 0.36, 0.196, 0.15, 0, 0.005), arc(c, 0.18, 0.172, 0.15), arc(c, 0.0, 0.19, 0.165), arc(c, -0.3, 0.198, 0.172), arc(c, -0.53, 0.2, 0.175)], { closed: true, clear: false, folds: 4, amp: 0.003, thick: 0.035, seed: 3 } as never); const S = c.s;
-      for (const q of SIDES) { const a = T(q * 0.215, 0.462, -0.01), e = T(q * 0.262, 0.17, -0.045), h = T(q * 0.13, 0.0, -0.2); S.limb(a, e, 0.066, 0.056, { k: 0.03 }); S.limb(e, h, 0.055, 0.047, { k: 0.02 }); S.limb(T(q * 0.12, 0.51, -0.015), T(q * 0.215, 0.48, -0.01), 0.05, 0.052, { k: 0.05 }); }
-    }, 0.0185 * 1.36, 0.8);
-    c.p(() => {
-      const S = c.s;
-      const on = (x: number, y: number, d: number): V3 => { let z = 0.3; while (z > 0 && S.probe(T(x, y, z)) > 0.001) z -= 0.002; return T(x, y, z + d); };
-      const I = spline([[0.066, 0.56, 0], [0.076, 0.5, 0], [0.036, 0.37, 0], [-0.026, 0.24, 0], [-0.054, 0.155, 0]] as V3[], 4), O = spline([[0.1, 0.565, 0], [0.15, 0.46, 0], [0.135, 0.33, 0], [0.058, 0.215, 0], [-0.046, 0.15, 0]] as V3[], 4), n = I.length - 1;
-      const panel = [0.15, 0.05, -0.1, -0.25, -0.4, -0.52].map((y) => [-0.055, 0.0, 0.05, 0.1, 0.14].map((x, k) => on(x, y, [0.008, 0.008, 0.006, 0.002, -0.006][k])));
-      const lap = I.map((a, k) => [0, 0.3, 0.65, 1].map((u, m) => { const q = lerp(a, O[k], u); return on(q[0], q[1], [0.016, 0.018, 0.014, 0.008][m] * (k === n ? 0.6 : 1)); }));
-      const edge = spline([[-0.078, 0.56, 0], [-0.045, 0.47, 0], [0.036, 0.365, 0]] as V3[], 4).map((q) => on(q[0], q[1], 0.004));
-      S.sheet(panel, 0.018, { k: 0.008 }); S.sheet(lap, 0.02, { k: 0.004 }); S.tube(edge, 0.011, { k: 0.005 });
-      crease(c, [[-0.17, 0.165], [-0.1, 0.16], [-0.06, 0.158]], 0.009);
-      S.tube(hoop([0, 0, 0], 0.074, 0.07, 62, 298, 12).map((q) => T(q[0], 0.575, q[2] - 0.012)), 0.017, { k: 0.01 });
-    });
-  }));
+  s.block([0, 0.074, 0], [1.04, 0.18, 1.18], 'graniteGrey');
+  say(s, 'THEODOR KÖRNER', [0, 0.48, 0.529], 0.07, 0.68, '#716c61', { face: 'sans', depth: 0.006 });
 }
 function seitz(s: Sculpt) {
   const m = '#cfc8b8';
@@ -78,26 +54,7 @@ function popper(s: Sculpt) {
   }, 0.0165));
 }
 function schaerf(s: Sculpt) {
-  const v = '#59666a';
-  s.nearTris = 38000; s.farTris = 3000;
-  s.block([0, 0.18, 0], [0.92, 0.56, 0.92], 'graniteGrey');
-  s.tone = v;
-  // rough bronze stele, as if wrapped in cloth
-  s.piece(() => {
-    s.shape((x, y, z) => {
-      const t = (y - 0.46) / 1.62, w = 0.27 + 0.035 * t, d = 0.25 + 0.03 * t, q = [Math.abs(x) - w, Math.abs(y - 1.26) - 0.8, Math.abs(z) - d], o = Math.hypot(...q.map((v) => Math.max(v, 0))) + Math.min(Math.max(...q), 0) - 0.03;
-      return (o + 0.009 * Math.sin(y * 21 + 5 * Math.sin(x * 6 + z * 5)) * Math.sin(x * 9 - z * 11 + y * 3) + 0.006 * Math.sin(x * 37 + 3 * Math.sin(y * 19)) * Math.sin(y * 43 + z * 31) + 0.014 * Math.sin(x * 4 + z * 7 + y * 2.4)) * 0.7;
-    }, [0, 1.26, 0], 0.98, { k: 0.02 });
-    // threads and folds pressed into the skin
-    for (let i = 0; i < 16; i++) { const y = 1.05 + i * 0.058, z = 0.29 + 0.02 * ((y - 0.46) / 1.62); s.tube([-1, -0.6, -0.2, 0.2, 0.6, 1].map((u, k): V3 => [u * 0.27, y - 0.09 * (1 - u * u) + 0.025 * Math.sin(k * 2.1 + i), z + 0.004]), 0.006, { k: 0.008 }); }
-    for (let i = 0; i < 12; i++) { const y = 0.6 + i * 0.12; s.tube([-1, -0.4, 0.3, 1].map((u, k): V3 => [0.305 + 0.02 * ((y - 0.46) / 1.62), y + 0.08 * u + 0.03 * Math.sin(k * 3 + i), u * 0.23]), 0.008, { k: 0.01 }); }
-  }, 0.024);
-  s.at({ pos: [0.02, 0.62, 0.3], rx: -8 }, () => { s.block([0, 0, 0], [0.5, 0.2, 0.03], '#6b797b'); say(s, 'DR. ADOLF SCHÄRF', [0, 0.04, 0.016], 0.055, 0.44, '#93a09f', { face: 'sans', depth: 0.006 }); say(s, '1890 - 1965', [0, -0.045, 0.016], 0.055, 0.32, '#93a09f', { face: 'sans', depth: 0.006 }); });
-  const K = 1.45;
-  s.at({ pos: [0, 2.02 - 1.52 * K, 0.0] }, () => man(s, K, { ...STAND, dress: 'nude', muscle: 0.3, girth: 1.02, headScale: 1.05, head: { yaw: 0, pitch: -6 }, age: 0.8, traits: { nose: 1.15, hook: 0.15, jaw: 1.02, chin: 1.06, brow: 1.05, hollow: 0.45, lips: 1.0 } as never }, (c) => {
-    box(c, 0.1, 1.5, -0.13, 0.13);
-    c.f(() => { mass(c, { brow: 0.8, temple: 0.82, thick: () => 0.004, strands: 20, fine: 0.0012, deep: 0.0012, nape: -0.85, burns: -0.4, edge: 0.14 }); });
-  }, 0.0165));
+  s.at({ pos: [0, 0.455, 0.194], rx: -30 }, () => { s.block([0, 0, 0], [0.455, 0.172, 0.03], '#475152'); say(s, 'DR. ADOLF SCHÄRF', [0, 0.04, 0.016], 0.046, 0.409, '#757c7b', { face: 'sans', depth: 0.006 }); say(s, '1890 - 1965', [0, -0.045, 0.016], 0.046, 0.32, '#757c7b', { face: 'sans', depth: 0.006 }); });
 }
 function renner(s: Sculpt) {
   const g = '#77766f', d = '#4d4f52', st = '#b7bbb9', N = 12, R = 2.75, H = 4.6;

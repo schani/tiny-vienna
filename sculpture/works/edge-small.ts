@@ -391,65 +391,12 @@ export default works(
     photo: 'girardi',
     clear: 3,
     build: (s) => {
-      s.nearTris = 60000;
-      s.farTris = 8000;
       s.tone = ST;
       s.block([0, 0.2, 0], [1.7, 0.4, 1.27], ST);
       s.nearOnly(() => {
         s.block([0, 0.13, 0], [1.704, 0.008, 1.274], '#a79f90');
       });
       for (const [t, h, y, w] of [['DEM MEISTER VOLKSTVMLICHER SCHAVSPIELKVNST', 0.034, 0.343, 1.6], ['ALEXANDER GIRARDI', 0.047, 0.284, 0.815], ['1850–1918', 0.033, 0.23, 0.405], ['DAS DANKBARE WIEN', 0.037, 0.153, 0.73]] as Array<[string, number, number, number]>) letter(s, t, [0, y, 0.6355], h, w, '#aaa191', spaced(t, h, w, { face: 'sans', depth: 0.014 }));
-      s.block([0, 0.49, 0], [1.13, 0.18, 0.7], ST);
-      s.at({ pos: [0, 0.58, 0], scale: 1.4 }, () => {
-        // rough slab the legs grow out of
-        s.piece(() => {
-          s.slab([0.0, 0.42, -0.18], [0.72, 0.84, 0.1], 0.006, { k: 0.01 });
-          for (let i = 0; i < 90; i++) {
-            const x = -0.33 + 0.66 * ((i * 0.618) % 1), y = 0.03 + 0.77 * ((i * 0.377) % 1);
-            s.ell([x, y, -0.13], [0.045, 0.05, 0.014], { k: 0.02, rz: i * 37 });
-          }
-          for (let i = 0; i < 9; i++) s.limb([-0.1 + i * 0.028, 0.0, -0.1], [-0.05 + i * 0.016, 0.62 - 0.03 * (i % 3), -0.12], 0.035, 0.02, { k: 0.02 });
-        }, 0.018);
-        s.piece(() => {
-          const j = human(s, {
-            dress: 'breeches', hair: 'wavy', headScale: 1.08, girth: 1.0, age: 0.6, traits: { smile: 1, long: 1.08, jaw: 1.04, nose: 1.1, hollow: 0.4 }, head: { yaw: 14, pitch: 2, tilt: 2 },
-            pelvis: [-0.02, 0.95, 0.03], side: -2, footL: [0.17, 0.08, 0.14], footR: [-0.15, 0.08, 0.06], toes: 16,
-            handR: [-0.3, 0.77, 0.08], elbowR: [-0.25, 0, -1], fistR: true, handL: [0.02, 1.13, 0.27], elbowL: [1, -0.5, -0.1], palmL: { palm: [-0.2, -0.2, -1], dir: [-1, -0.45, 0.1], curl: 0.5 },
-          });
-          const H = onHead(j);
-          const p = j.pelvis;
-          // waistcoat with its buttons, points below the belt
-          drape(s, [[0.4, 0.15, 0.125], [0.22, 0.165, 0.137], [0.08, 0.16, 0.135], [0.02, 0.165, 0.138]].map(([y, rx, rz], i) => Array.from({ length: 13 }, (_, k): V3 => { const a = ((k / 12) * 2 - 1) * 1.7; return add(p, [Math.sin(a) * rx, y - (i === 3 ? 0.05 * Math.max(0, 1 - Math.abs(Math.abs(a) - 0.3) * 2.4) : 0), Math.cos(a) * rz]); })), { folds: 5, amp: 0.004, thick: 0.022, top: 1 });
-          for (let i = 0; i < 6; i++) s.ball(add(p, [-0.012, 0.36 - i * 0.055, 0.152 - (i < 1 ? 0.012 : 0)]), 0.011, { k: 0.002 });
-          for (const q of [-1, 1]) s.sheet([[add(p, [q * 0.04, 0.47, 0.1]), add(p, [q * 0.09, 0.47, 0.08])], [add(p, [q * 0.03, 0.42, 0.135]), add(p, [q * 0.1, 0.4, 0.12])], [add(p, [q * 0.005, 0.35, 0.15]), add(p, [q * 0.035, 0.36, 0.15])]], 0.012, { k: 0.004 });
-          // jacket hanging open to the thigh
-          drape(s, ([[0.5, 0.15, 0.1, 0.55], [0.36, 0.175, 0.145, 0.62], [0.16, 0.175, 0.15, 0.78], [-0.02, 0.195, 0.165, 0.8], [-0.29, 0.225, 0.19, 0.78]] as number[][]).map(([y, rx, rz, a0]) => Array.from({ length: 15 }, (_, k): V3 => { const a = a0 + (k / 14) * (2 * Math.PI - 2 * a0); return add(p, [Math.sin(a) * rx, y, Math.cos(a) * rz]); })), { folds: 9, amp: 0.014, thick: 0.026, top: 0.3, fall: 0.5, hem: 0.004, seed: 2 });
-          for (const q of [-1, 1] as const) arm(s, j, q, 0.053);
-          // collar and lapels
-          s.sheet([0.0, 1].map((v) => Array.from({ length: 13 }, (_, k): V3 => { const a = 0.75 + (k / 12) * (2 * Math.PI - 1.5); const r = 0.078 + 0.034 * v; return add(j.neck, [Math.sin(a) * r, 0.045 - 0.055 * v - 0.03 * Math.max(0, Math.cos(a)), Math.cos(a) * r * 0.95]); })), 0.022, { k: 0.004 });
-          for (const q of [-1, 1]) {
-            s.sheet([[add(p, [q * 0.075, 0.5, 0.095]), add(p, [q * 0.155, 0.47, 0.085])], [add(p, [q * 0.085, 0.42, 0.135]), add(p, [q * 0.18, 0.41, 0.118])], [add(p, [q * 0.1, 0.3, 0.15]), add(p, [q * 0.165, 0.32, 0.138])], [add(p, [q * 0.128, 0.18, 0.135]), add(p, [q * 0.14, 0.18, 0.132])]], 0.02, { k: 0.004 });
-            s.slab(add(p, [q * 0.185, -0.03, 0.11]), [0.09, 0.03, 0.02], 0.004, { k: 0.004, ry: q * 50 });
-          }
-          // cravat in soft folds
-          s.ring(add(j.neck, [0, 0.03, 0.008]), 0.062, 0.022, [0, 1, 0.12], { k: 0.01 });
-          s.ell(add(j.neck, [0, 0.0, 0.082]), [0.024, 0.02, 0.018], { k: 0.004 });
-          for (const [x, l] of [[-0.02, 0.1], [0.014, 0.13], [0.03, 0.08]]) s.tube([add(j.neck, [x * 0.4, -0.005, 0.085]), add(j.neck, [x, -l * 0.6, 0.102]), add(j.neck, [x * 1.4, -l, 0.105])], [0.012, 0.022, 0.018], { k: 0.005 });
-          // boxy tool with an upright handle under the left arm
-          const b = add(p, [0.16, 0.21, 0.165]);
-          s.slab(b, [0.09, 0.055, 0.07], 0.004, { k: 0.004, rz: 4 }); s.slab(add(b, [-0.012, 0.075, 0]), [0.028, 0.11, 0.03], 0.004, { k: 0.004, rz: -6 });
-          // stick showing below the left hand
-          s.limb(add(j.gripL, [0.0, -0.09, 0.0]), add(j.gripL, [0.015, 0.0, 0]), 0.013, 0.013, { k: 0.004 });
-          // stockings gathered under the knee, buckled shoes
-          for (const [K, F] of [[j.kneeL, j.footL], [j.kneeR, j.footR]]) { s.ring(lerp(K, F, 0.14), 0.058, 0.011, norm(sub(K, F)), { k: 0.006 }); s.slab(add(F, [0, 0.0, 0.085]), [0.05, 0.02, 0.03], 0.004, { k: 0.004, rx: 30 }); }
-          // hat hanging from the right hand, its crown outward
-          const h = add(j.handR, [-0.035, -0.16, 0.03]);
-          s.drum(add(h, [0.03, 0, 0]), add(h, [0.045, 0, 0]), 0.135, { k: 0.006 }); s.ring(add(h, [0.036, 0, 0]), 0.132, 0.014, [1, 0.05, 0], { k: 0.006 });
-          s.limb(add(h, [0.03, 0, 0]), add(h, [-0.065, 0.0, 0]), 0.088, 0.078, { k: 0.01 });
-          // hair waved back from the forehead
-          for (let i = 0; i < 9; i++) { const x = (i - 4) * 0.018; s.tube([H(x, 0.085, 0.068), H(x * 1.15 + 0.008, 0.108, 0.045), H(x * 1.3, 0.112, 0.0), H(x * 1.3, 0.095, -0.05)], [0.007, 0.013, 0.013, 0.009], { k: 0.006 }); }
-        }, 0.0165);
-      });
     },
   },
   {

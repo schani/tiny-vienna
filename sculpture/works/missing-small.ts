@@ -450,11 +450,9 @@ export default works(
       const g = 'conglomerate';
       s.block([0, 0.12, 0], [1.1, 0.28, 0.92], g);
       s.stack([{ w: 0.87, d: 0.72, h: 0.42, m: g }], 0.26);
-      s.block([0.02, 0.705, 0], [0.76, 0.05, 0.6], '#434b48');
       s.block([0, 0.47, 0.365], [0.32, 0.2, 0.014], '#34393a');
       for (const x of [-0.16, 0.16]) s.at({ pos: [x, 0.47, 0.368] }, () => s.lathe([[0, -0.112], [0.017, -0.112], [0.015, 0], [0.017, 0.112], [0, 0.112]], '#5b4d3f', 8));
       inscribe(s, [['San Francesco', 0.032, 0.514, 0.24], ["D' Assisi", 0.032, 0.457, 0.16], ['1182 - 1226', 0.02, 0.411, 0.126]], 0.3735, '#14181a', { face: 'textura' });
-      s.at({ pos: [0.02, 0.735, -0.02], scale: 1.06 }, () => francis(s, '#5f6d6c'));
     },
   },
   {
@@ -471,82 +469,7 @@ export default works(
     jets: Array.from({ length: 11 }, (_, i) => { const a = Math.PI * ((i + 1.5) / 13); return { from: [Math.cos(a) * 1.6, 0.86, 0.2 + Math.sin(a) * 1.03] as V3, v: [Math.cos(a) * 0.12, 0, Math.sin(a) * 0.12] as V3, n: 5 }; }),
     build: (s) => {
       s.nearTris = 78000;
-      const stone = '#a99d80';
-      const rough = '#9c8f72';
-      const pale = '#d6cfbf';
-      const gran = '#a3a29c';
-      const top = 2.88;
-      const R = 1.17;
-      const spring = 1.2;
-      // wall round the arch, cut into its opening
-      const N = 20;
-      for (let i = 0; i < N; i++) {
-        const [a, b] = [i, i + 1].map((q) => Math.PI * (q / N));
-        const o: Array<[number, number]> = [[Math.cos(a) * R, spring + Math.sin(a) * R], [Math.cos(b) * R, spring + Math.sin(b) * R], [Math.cos(b) * R, top], [Math.cos(a) * R, top]];
-        s.at({ rx: -90 }, () => s.frustum(o, o, -0.12, 0.62, stone));
-      }
-      for (const q of [-1, 1]) s.block([q * 1.41, 1.44, -0.25], [0.48, 2.88, 0.74], stone);
-      s.block([0, 1.45, -0.72], [6.1, 2.86, 0.28], '#8d7c60');
-      // fan of slabs at the back of the niche
-      for (let r = 0; r < 2; r++)
-        for (let i = 0; i < 5 + r * 2; i++) {
-          const n = 5 + r * 2;
-          const [a, b] = [i + 0.03, i + 0.97].map((q) => Math.PI * (q / n));
-          const [r0, r1] = r ? [0.66, 1.16] : [0.08, 0.63];
-          const o = [[a, r0], [(a + b) / 2, r0], [b, r0], [b, r1], [(a + b) / 2, r1], [a, r1]].map(([t, q]): [number, number] => [Math.cos(t) * q, spring + Math.sin(t) * q]);
-          s.at({ rx: -90 }, () => s.frustum(o, o, 0.55, 0.6, ['#8f7e62', '#857458', '#9a8a6c'][(i * 2 + r) % 3]));
-        }
-      // arch stones: long wedges, and short ones that carry the scallops
-      for (let i = 0; i < 13; i++) {
-        const long = i % 2 === 1 || i === 6;
-        const [a, b] = [i + 0.04, i + 0.96].map((q) => Math.PI * (q / 13));
-        const r1 = long ? 1.68 : 1.42;
-        const o = [[a, R - 0.01], [(a + b) / 2, R - 0.01], [b, R - 0.01], [b, r1], [a, r1]].map(([t, q]): [number, number] => [Math.max(-1.63, Math.min(1.63, Math.cos(t) * q)), Math.min(top - 0.02, spring + Math.sin(t) * q)]);
-        s.at({ rx: -90 }, () => s.frustum(o, o, long ? -0.19 : -0.15, 0.2, i % 3 ? stone : '#a99676'));
-      }
-      s.piece(() => {
-        for (const i of [0, 2, 4, 8, 10, 12]) {
-          const a = Math.PI * ((i + 0.5) / 13);
-          s.at({ pos: [Math.cos(a) * 1.21, spring + Math.sin(a) * 1.21, 0.165], rz: (a * 180) / Math.PI - 90, scale: 0.2 }, () => scallop(s, '#a89677'));
-        }
-      }, 0.013);
-      // rusticated piers on granite feet
-      for (const q of [-1, 1]) {
-        s.block([q * 2.33, 0.3, -0.18], [1.5, 0.66, 1.0], gran);
-        s.stack([{ w: 1.5, d: 1, w2: 1.4, d2: 0.9, h: 0.07, m: gran }], 0.63, q * 2.33, -0.18);
-        s.block([q * 2.33, 1.78, -0.25], [1.32, 2.2, 0.98], stone);
-        for (let i = 0; i < 4; i++) {
-          const y = 0.94 + i * 0.555;
-          s.block([q * 2.33, y, -0.22], [1.4, 0.27, 1.02], rough);
-          s.nearOnly(() => { for (let k = 0; k < 15; k++) s.block([q * 2.33 - 0.65 + k * 0.093, y - 0.05 + 0.035 * Math.sin(k * 2.3 + i), 0.29], [0.045, 0.13 + 0.05 * Math.sin(k * 1.7 + i * 2), 0.02], '#a89b7d'); });
-        }
-      }
-      // garland, its ends hanging, and the satyr on the keystone
-      s.piece(() => {
-        for (const q of [-1, 1]) {
-          const line = spline([[q * 0.28, 2.72, 0.22], [q * 0.6, 2.56, 0.27], [q * 1.0, 2.58, 0.27], [q * 1.4, 2.74, 0.24], [q * 1.56, 2.6, 0.24], [q * 1.57, 2.28, 0.22]], 7);
-          s.tube(line, 0.055, { m: rough, k: 0.02 });
-          line.forEach((c, i) => {
-            const fat = 0.7 + 0.5 * Math.sin((i / (line.length - 1)) * Math.PI * 1.7);
-            for (let k = 0; k < 3; k++) {
-              const a = k * 2.1 + i * 1.3;
-              const p: V3 = [c[0] + 0.03 * Math.sin(i * 3 + k), c[1] + Math.sin(a) * 0.075 * fat, c[2] + 0.03 + Math.abs(Math.cos(a)) * 0.055 * fat];
-              if ((i + k) % 3) s.ball(p, 0.036 + 0.018 * Math.abs(Math.sin(i * 1.9 + k)), { m: stone, k: 0.008 });
-              else s.limb(p, [p[0] + 0.09 * Math.cos(a), p[1] + 0.08 * Math.sin(a * 1.7), p[2] + 0.02], 0.032, 0.008, { m: stone, k: 0.008, squash: [[0, 0, 1], 0.5] });
-            }
-          });
-        }
-      }, 0.014);
-      s.piece(() => s.at({ pos: [0, 2.56, 0.29], scale: 0.86 }, () => satyr(s, '#a5926f')), 0.0125);
-      // rubble heaped in the niche behind a zinc trough
-      s.block([0, 1.11, -0.2], [2.4, 0.16, 0.86], '#6d7a80');
-      s.piece(() => {
-        for (let i = 0; i < 260; i++) {
-          const x = Math.sin(i * 12.9) * 1.06;
-          const u = 0.5 + 0.5 * Math.sin(i * 7.7 + 1);
-          s.ell([x, 1.19 + u * 0.3 * (1 - (x / 1.1) ** 2), 0.12 - u * 0.52], [0.055 + 0.02 * Math.sin(i), 0.036, 0.045], { m: ['#a99373', '#8f7d66', '#bfae92'][i % 3], k: 0.002, ry: i * 37, rz: i * 23 });
-        }
-      }, 0.017);
+      const pale = '#d6cfbf', gran = '#a3a29c', top = 2.88;
       // gadrooned basin on its foot
       const half = (r: number, y: number, z0 = 0.2, d = 0.62): V3[] => Array.from({ length: 25 }, (_, i): V3 => { const a = Math.PI * (i / 24); return [Math.cos(a) * r, y, z0 + Math.sin(a) * r * d]; });
       const flat = (pts: V3[]): Array<[number, number]> => pts.map((p) => [p[0], p[2]]);
