@@ -1,0 +1,11 @@
+# Apple Kärntner Straße · Kärntner Straße 11
+
+[Apple's opening announcement](https://www.apple.com/newsroom/2018/02/apple-opens-its-first-store-in-austria-saturday/) includes the [corner and storefront](https://www.apple.com/newsroom/images/live-action/new-store-opening/vienna_apple_store_exterior_022118_big.jpg.large_2x.jpg), [wide view of tables and Forum](https://www.apple.com/newsroom/images/live-action/new-store-opening/vienna_apple_wide_interior_shot_022118_big.jpg.large_2x.jpg) and [sample cases](https://www.apple.com/newsroom/images/live-action/new-store-opening/vienna_apple_employees_with_iphone_cases_022118_big.jpg.large_2x.jpg). Photographs © Apple, no separate photographer or free licence identified. All photographs were used only for measurement and observation. No people are modelled.
+
+The reference shows a very light floor, warm stone piers, uninterrupted luminous ceiling panels separated by narrow metal tracks, pale timber tables with chunky square legs, a narrow power slot and two opposing rows of devices. I counted six phones down the long edge of the nearest table. The wall bays include headphones, a coloured grid of cases, white accessory boxes and three dark picture panels. A framed luminous Forum display and low stools terminate the long view. The screen drawings, the black patterned Vienna motif and the case samples are original artwork. The products follow the opening-era photograph. There is no claim that the stock is current.
+
+The house w108559406 is surveyed in kaerntner.ts. The city gives Apple an 11.114369 m frontage on edge 15. From the left the panes lie at 0.300–2.674, 2.884–4.293, 5.662–8.231 and 8.441–10.814 m, sill 0.40 m. The door spans 4.373–5.452 m with a threshold at 0.04 m. The city head is 2.8875 m.
+
+The 2.97 × 1.27 m table top, 0.90 m working height, room depth of 14.724 m, 3.94 m ceiling height and arrangement around the off-centre door are perspective estimates. I used the photographed phone size, six places, room bays and tiled floor as scale cues. The wider corner and upper storey are outside this opening. The exact product mix and cable positions are inferred.
+
+For the street view the front fixtures sit farther inside, with thicker maple edges and phones and tablets tilted back on low stands.

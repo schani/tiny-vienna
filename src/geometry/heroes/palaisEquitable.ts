@@ -1,3 +1,4 @@
+import interiors from '../interiors.json';
 import type { BuildingRecord, Pt2 } from '../../types';
 import { offset, Part, type Mat, type V3, type Win } from './iconicKit';
 import { courtWall } from './looshaus';
@@ -103,19 +104,26 @@ function crest(p: Part, x: number, hw: number, y: number, z = 0, m = TRIM, bronz
   for (const s of [-1, 1]) p.arc(m, x + s * hw * 0.9, y + hw * 0.16, 0.1, 0.2, z, z + 0.32, 0, Math.PI * 2, 12);
 }
 
-function shop(p: Part, w: Win) {
-  p.pane({ ...w, hi: 4.3 }, -0.42, NAVY, 2, 1, 0.12, '#5a6468');
+interface WatchWindow {
+  model: number;
+  unit: Pt2;
+}
+function shop(p: Part, w: Win, display?: WatchWindow) {
+  if (display) {
+    p.shop('watches', w.x - w.w / 2, w.x + w.w / 2, w.lo, 4.3, -0.42, { ...display, frame: NAVY });
+    p.box(NAVY, w.x - 0.06, w.x + 0.06, w.lo, 4.3, -0.42, -0.36);
+  } else p.pane({ ...w, hi: 4.3 }, -0.42, NAVY, 2, 1, 0.12, '#5a6468');
   p.box(NAVY, w.x - w.w / 2, w.x + w.w / 2, 4.3, 5.05, -0.45, -0.24);
   p.pane({ ...w, lo: 5.05 }, -0.42, NAVY, 1, 1, 0.12, '#667277');
 }
 
 /** rusticated shop storey, fascia and mezzanine */
-function lower(p: Part, len: number, bays: Bay[], w = 2.35, skip = -1) {
+function lower(p: Part, len: number, bays: Bay[], w = 2.35, skip = -1, display?: WatchWindow) {
   const shops = bays.map((b): Win => ({ x: b.x, w, lo: 0.5, hi: 7.1 }));
   p.wall(BASE, 0, len, 0.2, 7.5, shops, 0, 0.45);
   p.courses(BASE, 0, len, 1.25, 7.1, 0, 0.09, 0.62, shops.map((s) => ({ ...s, w: s.w + 0.3 })), 1.4);
   p.courses(PLINTH, 0, len, 0.2, 1.2, 0, 0.17, 1, shops, 0, 0.02);
-  shops.forEach((s, i) => i !== skip && shop(p, s));
+  shops.forEach((s, i) => i !== skip && shop(p, s, i === shops.length - 1 ? display : undefined));
   p.box(NAVY, 0, len, 7.52, 8.38, 0, 0.18);
   p.box(TRIM, 0, len, 8.38, 8.55, 0, 0.26);
   const mezz = bays.map((b): Win => ({ x: b.x, w, lo: 8.8, hi: 10.95 }));
@@ -332,13 +340,22 @@ function portal(p: Part, c: number) {
 }
 
 /** street wing between two pavilions; `pavs` give their extents along the front */
-function side(p: Part, len: number, pavs: Array<[number, number]>, bays: Bay[]) {
+function side(p: Part, len: number, pavs: Array<[number, number]>, bays: Bay[], lastModel = 0) {
   const [[, m0], [m1]] = pavs;
   const parts: Array<[number, number, number]> = [[0, m0, 0], [m0, m1, -0.35], [m1, len, 0]];
   for (const [a, b, z] of parts) {
     const q = new Part();
     const list = bays.filter((k) => k.x > a && k.x < b).map((k) => ({ ...k, x: k.x - a }));
-    lower(q, b - a, list, list[0].pav ? 2.35 : 2.05);
+    // The last two windows on Kärntner Straße share the two vitrines.
+    // Preserve the watches’ aspect ratio across the granite pier.
+    const room = interiors[lastModel - 1];
+    const scale = room ? room.projection[0] / room.w : 1;
+    const centre = len - 2.75 - a - 1.425 * scale;
+    const half = (room?.projection[0] ?? 0) * 0.5;
+    const display: WatchWindow | undefined = lastModel && a >= m0
+      ? { model: lastModel, unit: [centre - half, centre + half] }
+      : undefined;
+    lower(q, b - a, list, list[0].pav ? 2.35 : 2.05, -1, display);
     upper(q, b - a, list);
     if (list[0].pav) balcony(q, list[0].x - 1.95, list[0].x + 1.95, [list[0].x - 1.7, list[0].x + 1.7]);
     else balcony(q, 0.1, b - a - 0.1, [0.45, ...list.slice(1).map((k, i) => (k.x + list[i].x) / 2), b - a - 0.45], 0, 1.1);
@@ -379,7 +396,7 @@ export function buildEquitable(b: BuildingRecord): Part {
   // Kärntner Straße, south to north
   const east = Math.hypot(ne[0] - r[11][0], ne[1] - r[11][1]);
   const mid = (a: number, n: number, step: number): Bay[] => Array.from({ length: n }, (_, i) => ({ x: a + i * step }));
-  p.on(r[11], ne, (q, len) => side(q, len, [[0, 6.6], [east - 5.5, east]], [{ x: 3.4, pav: true }, ...mid(8.45, 9, 2.82), { x: east - 2.75, pav: true }]));
+  p.on(r[11], ne, (q, len) => side(q, len, [[0, 6.6], [east - 5.5, east]], [{ x: 3.4, pav: true }, ...mid(8.45, 9, 2.82), { x: east - 2.75, pav: true }], 1 + interiors.findIndex((r) => r.slug === 'bucherer')));
   // Seilergasse, north to south
   p.on(nw, r[27], (q, len) => side(q, len, [[0, 5.7], [len - 5.7, len]], [{ x: 2.85, pav: true }, ...mid(7.35, 9, 3.08), { x: len - 2.85, pav: true }]));
 

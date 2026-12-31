@@ -1,3 +1,4 @@
+import interiors from '../../interiors.json';
 import type { FrontMember, FrontPlan, Pieces } from '../plan';
 import type { Mat, Part, Win } from '../../heroes/iconicKit';
 import type { Pt2 } from '../../../types';
@@ -54,7 +55,9 @@ const above = (p: Part, long: number, xs: number[], mid: boolean): void => {
 /** the shops: openings in slabs of granite whose glass is set back on the slant, piers in courses, one house door */
 const base = (p: Part, long: number, bays: Array<[number, number, Exclude<DisplayTile, 'vacant'>]>, door?: number): void => {
   const w = bays.map(([a, b]): Win => ({ x: (a + b) / 2, w: b - a, lo: 0.05, hi: 5.0 })); if (door) w.push({ x: door, w: 1.7, lo: 0, hi: 3.6 }); w.sort((a, b) => a.x - b.x); p.wall(G, 0, long, 0, 6.2, w, 0, 1.0);
-  for (const [k, [a, b, kind]] of bays.entries()) { const m = a + (b - a) * (k % 2 ? 0.36 : 0.62), [l, r] = k % 2 ? [m, b] : [a, m], [u, v] = k % 2 ? [a, m] : [m, b]; p.shop(kind, l, r, 0.35, 4.95, -0.12, { frame: STEEL, unit: [a, b] }); p.box('#8d8c88', l, r, 0, 0.35, -0.2, 0, true); p.shop(kind, u, v, 0.05, 4.4, -0.95, { frame: STEEL, unit: [a, b], door: true }); p.box(STEEL, u, v, 4.4, 5.0, -0.96, -0.9, true); const [f, g] = k % 2 ? [-0.95, -0.12] : [-0.12, -0.95]; p.quad('glass#4a5a62', [m, 0.35, f], [m, 0.35, g], [m, 4.95, g], [m, 4.95, f]); for (const z of [-0.12, -0.95]) p.box(STEEL, m - 0.035, m + 0.035, 0.05, 5.0, z - 0.04, z + 0.04); p.box(STEEL, l, r, 4.92, 5.0, -0.16, -0.08, true); }
+  for (const [k, [a, b, kind]] of bays.entries()) {
+    const model = kind === 'tech' ? 1 + interiors.findIndex((r) => r.building === 'w110548898' && r.name === 'Wein & Co') : 0;
+    const m = a + (b - a) * (k % 2 ? 0.36 : 0.62), [l, r] = k % 2 ? [m, b] : [a, m], [u, v] = k % 2 ? [a, m] : [m, b]; p.shop(kind, l, r, 0.35, 4.95, -0.12, { frame: STEEL, model, unit: [a, b] }); p.box('#8d8c88', l, r, 0, 0.35, -0.2, 0, true); p.shop(kind, u, v, 0.05, 4.4, -0.95, { frame: STEEL, model, unit: [a, b], door: true }); p.box(STEEL, u, v, 4.4, 5.0, -0.96, -0.9, true); const [f, g] = k % 2 ? [-0.95, -0.12] : [-0.12, -0.95]; p.quad('glass#4a5a62', [m, 0.35, f], [m, 0.35, g], [m, 4.95, g], [m, 4.95, f]); for (const z of [-0.12, -0.95]) p.box(STEEL, m - 0.035, m + 0.035, 0.05, 5.0, z - 0.04, z + 0.04); p.box(STEEL, l, r, 4.92, 5.0, -0.16, -0.08, true); }
   const cuts = [0, ...w.flatMap((o) => [o.x - o.w / 2, o.x + o.w / 2]), long]; for (let i = 0; i < cuts.length; i += 2) { const [a, b] = [cuts[i] + 0.12, cuts[i + 1] - 0.12]; if (b - a > 0.3) p.detail(0.06, () => { for (let k = 0; k < 9; k++) p.box(T2, a, b, 0.5 + k * 0.62, 1.02 + k * 0.62, 0, 0.055, true); }); if (b - a > 0.6) p.lathe('#2b2d2e', [[0.09, 5.15], [0.1, 5.3], [0, 5.32]], (a + b) / 2, 0.16, 10); } p.box('#8f8e89', 0, long, 0, 0.3, 0, 0.03);
   if (door) { p.box('sash#3d3631', door - 0.85, door + 0.85, 0, 3.6, -0.6, -0.5); for (const s of [-1, 1]) { p.box('sash#4d443d', door + s * 0.42 - 0.34, door + s * 0.42 + 0.34, 0.15, 1.1, -0.5, -0.46, true); p.pane({ x: door + s * 0.42, w: 0.62, lo: 1.25, hi: 2.7 }, -0.49, 'sash#4d443d', 1, 0, 0.05, '#2d3436'); } }
 };

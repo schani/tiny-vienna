@@ -1,3 +1,4 @@
+import interiors from '../../interiors.json';
 import { type FrontMember, type FrontPlan, type FrontRow, type FrontWindow, type Pieces, spot } from '../plan';
 import type { Mat, Part } from '../../heroes/iconicKit';
 import { drawnFigure, type Paints, shape, stroke } from '../../heroes/ringOrnament';
@@ -63,7 +64,8 @@ const N3: FrontPlan = {
 // ---------------------------------------------------------------- Brandstätte 5: smooth house of the fifties, slabs of brown stone below, windows of three lights
 const W5 = '#bcb7ad', STONE5 = '#918778', FRAME5 = '#cfcbc2', LEDGE5 = '#78716a', GLASSY = '#5d6b72';
 const S5 = [place(0, 20.28, from(2.1, 5, 4.0)), place(1, 15.47, [1.95, 5.75, 9.6, 13.4])];
-const foot5 = (s: typeof S5[0], enter: number, kinds: Array<Hole['kind']>): Draw => all(ground(s.long, 5.3, s.xs.map((x, k) => show(x, 2.9, kinds[k % kinds.length], k === enter, { hi: 3.6 })), { wall: STONE5, foot: 0.4, footM: '#5d564e' }), moved(0, ground(s.long, 3.5, s.xs.map((x): Hole => ({ x, w: 2.7, lo: 0.55, hi: 2.35, is: 'window', m: WHITE, sash: [4, 1], trim: 0.09, tm: FRAME5, td: 0.03 })), { wall: STONE5 }), 5.3), (p) => p.detail(0.03, () => { for (const y of [4.25, 5.3, 8.2]) p.flat('#6f665a', 0, s.long, y, y + 0.025, 0.006); s.xs.forEach((x, k) => { const m = (x + (s.xs[k + 1] ?? s.long + 1.5)) / 2; if (m < s.long) p.flat('#6f665a', m - 0.012, m + 0.012, 0.4, 8.8, 0.006); }); }));
+const vomFass = 1 + interiors.findIndex((r) => r.slug === 'vomfass');
+const foot5 = (s: typeof S5[0], enter: number, kinds: Array<Hole['kind']>): Draw => all(ground(s.long, 5.3, s.xs.map((x, k) => show(x, 2.9, kinds[k % kinds.length], k === enter, { hi: 3.6, model: s === S5[0] && k === 1 ? vomFass : 0 })), { wall: STONE5, foot: 0.4, footM: '#5d564e' }), moved(0, ground(s.long, 3.5, s.xs.map((x): Hole => ({ x, w: 2.7, lo: 0.55, hi: 2.35, is: 'window', m: WHITE, sash: [4, 1], trim: 0.09, tm: FRAME5, td: 0.03 })), { wall: STONE5 }), 5.3), (p) => p.detail(0.03, () => { for (const y of [4.25, 5.3, 8.2]) p.flat('#6f665a', 0, s.long, y, y + 0.025, 0.006); s.xs.forEach((x, k) => { const m = (x + (s.xs[k + 1] ?? s.long + 1.5)) / 2; if (m < s.long) p.flat('#6f665a', m - 0.012, m + 0.012, 0.4, 8.8, 0.006); }); }));
 pieces.brFoot50 = foot5(S5[0], 3, ['home', 'home', 'gift']); pieces.brFoot51 = foot5(S5[1], 1, ['home', 'home', 'sweets', 'gift']);
 const roofRail = (long: number, a: number): Draw => (p) => { p.box(CAP3, a, long, 26.5, 26.56, -0.5, 0.12, true); p.detail(0.05, () => { for (const y of [27.0, 27.45]) p.limb('iron#4d6a5c', [a, y, 0], [long, y, 0], 0.02, 0.02, 4); for (let x = a; x <= long + 0.01; x += 0.17) p.limb('iron#4d6a5c', [x, 26.55, 0], [x, 27.45, 0], 0.009, 0.009, 4); }); };
 pieces.brRail50 = roofRail(20.28, 9); pieces.brRail51 = roofRail(15.47, 0);

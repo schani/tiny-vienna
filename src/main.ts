@@ -32,6 +32,7 @@ import { getStreetscapeData, setStreetscapeData, setStreetscapeSurfaces, type St
 import { setLifeView } from './geometry/life/kit';
 import { peopleFrom } from './geometry/life/bodyMesh';
 import { rideView } from './geometry/life/ride';
+import { interiors } from './render/interiors';
 import { dressShopFolk } from './geometry/shopFolk';
 import { dressCitizens, loadCitizens, shapeCitizens } from './geometry/life/citizens';
 import { loadDogs } from './geometry/life/dogs';
@@ -1151,6 +1152,13 @@ async function init() {
   let shone = 0, working = false;
   /** one frame from within the streets */
   const lately: number[] = [];
+  // Use the same raised paving that carries the walker. A shop's floor
+  // stays fixed at its threshold as the street rises or falls beside it.
+  const pavement = (x: number,z: number) => {
+    const on = living.grid()!;
+    return groundHeight(x,z) + on.height(x,z,on.free(x,z,ROAD | TRACK) ? 0.32 : 0.2);
+  };
+  let updateInteriors: ReturnType<typeof interiors> | undefined;
   const stroll = (dt: number, gap: number) => {
     lately.push(gap);
     if (lately.length === 50) {
@@ -1175,6 +1183,7 @@ async function init() {
     }
     walk.update(dt);
     const { at, camera, azimuth } = walk;
+    if (document.body.dataset.ready) (updateInteriors ??= interiors(renderer,pavement))(at.x, at.z, dt);
     // nobody on the street minds those below it
     living.walker = Math.abs(at.y - groundHeight(at.x, at.z)) < 2 ? at : null;
     controller.place(at.x, at.y, at.z, azimuth, 14);

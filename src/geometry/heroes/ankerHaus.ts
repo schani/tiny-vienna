@@ -1,3 +1,4 @@
+import interiors from '../interiors.json';
 import type { BuildingRecord, Pt2 } from '../../types';
 import { area, Part, type V3, type Win } from './iconicKit';
 import { bands, plainRows, roof, roofAt, scroll, swag } from './palaceKit';
@@ -29,8 +30,8 @@ const FLOORS: Pt2[] = [[9.75, 12.45], [13.9, 16.4], [17.75, 20.2], [21.4, 24]];
 type Shop = [at: number, name: string, wares: Exclude<DisplayTile, 'vacant'>];
 
 /** panes between iron bars, with the shop behind them */
-function sheets(p: Part, a: number, b: number, lo: number, hi: number, z: number, cols: number, rows: number, kind: Shop[2], unit: Pt2, floor = 0) {
-  p.shop(kind, a, b, lo, hi, z, { frame: IRON_DARK, unit, floor, seed: ((unit[0] * 7.3 + floor) % 1 + 1) % 1 });
+function sheets(p: Part, a: number, b: number, lo: number, hi: number, z: number, cols: number, rows: number, kind: Shop[2], unit: Pt2, floor = 0, model = 0) {
+  p.shop(kind, a, b, lo, hi, z, { frame: IRON_DARK, unit, floor, model, seed: ((unit[0] * 7.3 + floor) % 1 + 1) % 1 });
   p.detail(0.06, () => {
     for (let i = 0; i <= cols; i++) { const x = a + ((b - a) * i) / cols; p.box(IRON, Math.max(a, x - 0.035), Math.min(b, x + 0.035), lo, hi, z, z + 0.05); }
     for (let i = 0; i <= rows; i++) { const y = lo + ((hi - lo) * i) / rows; p.box(IRON, a, b, Math.max(lo, y - 0.035), Math.min(hi, y + 0.035), z, z + 0.05); }
@@ -46,7 +47,9 @@ function ironFront(p: Part, len: number, bays: number, names: Shop[]) {
     const [a, b] = [i * w + 0.2, (i + 1) * w - 0.2], unit: Pt2 = [owner.indexOf(owner[i]) * w + 0.2, (owner.lastIndexOf(owner[i]) + 1) * w - 0.2];
     // upstairs up to three bays are one room
     const from = i - (i % 3), above: Pt2 = [from * w + 0.2, Math.min(bays, from + 3) * w - 0.2];
-    sheets(p, a, b, 0.75, 4.15, -0.3, Math.max(2, Math.round((b - a) / 1.4)), 1, owner[i][2], unit);
+    // The buffet sign at 72% of the frontage is over the fifth bay.
+    const model = owner[i][1] === 'TRZESNIEWSKI' && i === 4 ? 1 + interiors.findIndex((r) => r.slug === 'trzesniewski') : 0;
+    sheets(p, a, b, 0.75, 4.15, -0.3, Math.max(2, Math.round((b - a) / 1.4)), 1, owner[i][2], model ? [a, b] : unit, 0, model);
     sheets(p, a, b, 5.05, 8.05, -0.2, Math.max(2, Math.round((b - a) / 0.95)), 3, 'loft', above, 4.75);
     p.box(IRON_DARK, a, b, 0.2, 0.75, -0.35, -0.22);
   }

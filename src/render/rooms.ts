@@ -1,3 +1,4 @@
+import { interiorRevision } from './interiorShader';
 import * as THREE from 'three';
 import type { Pass } from './cumulus';
 
@@ -151,6 +152,7 @@ export class RoomView {
       this.pictures = [0, 1].map(() => new THREE.WebGLRenderTarget(w, h, { ...plain, type: THREE.HalfFloatType, depthBuffer: false }));
     }
     this.now.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    state += `|${interiorRevision}`;
     const still = this.known && this.fine && state === this.lastState && this.now.elements.every((v, i) => Math.abs(v - this.was.elements[i]) < 1e-7);
     this.lastState = state;
     if (still) this.stillFrames++;

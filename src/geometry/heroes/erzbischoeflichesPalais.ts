@@ -1,3 +1,4 @@
+import interiors from '../interiors.json';
 import type { BuildingRecord, Pt2 } from '../../types';
 import { Part, type V3, type Win } from './iconicKit';
 import { foliage } from './edgeKit';
@@ -59,9 +60,13 @@ const quoins = (p: Part, x: number, y0: number, y1: number, side: 1 | -1) => {
 
 const arches = (xs: number[], skip: (x: number) => boolean): Win[] => xs.filter((x) => !skip(x)).map((x) => ({ x, w: 2.1, lo: 0.2, hi: 4.35, arch: true }));
 
-function shops(p: Part, wins: Win[], trim: string) {
+interface ArchShop { at: number; name: string }
+function shops(p: Part, wins: Win[], trim: string, shop?: ArchShop) {
+  const model = shop ? 1 + interiors.findIndex((r) => r.building === 'r1541660' && r.name === shop.name) : 0;
   for (const w of wins) {
-    p.pane({ ...w, lo: 0.75 }, -0.35, '#5a4636', 2, 0, 0.09, '#46423c');
+    if (model && shop && Math.abs(w.x - shop.at) < 0.01)
+      p.shop(shop.name === 'Manner Shop Wien 1' ? 'sweets' : 'fashion', w.x - w.w / 2, w.x + w.w / 2, 0.75, w.hi, -0.35, { frame: '#5a4636', arch: 1.05, model });
+    else p.pane({ ...w, lo: 0.75 }, -0.35, '#5a4636', 2, 0, 0.09, '#46423c');
     p.box('#6f6152', w.x - w.w / 2, w.x + w.w / 2, 0.2, 0.75, -0.38, -0.28);
     p.surround(trim, w, 0, 0.26, 0.15, 0);
     p.box(trim, w.x - 0.17, w.x + 0.17, w.hi - 0.05, w.hi + 0.5, 0, 0.24);
@@ -69,7 +74,7 @@ function shops(p: Part, wins: Win[], trim: string) {
 }
 
 /** tall range: arches, main floor under cartouches, low top storey */
-function tall(p: Part, len: number, xs: number[], o: { gate?: number; ends?: [boolean, boolean] } = {}) {
+function tall(p: Part, len: number, xs: number[], o: { shop?: ArchShop; gate?: number; ends?: [boolean, boolean] } = {}) {
   const g = o.gate;
   const near = (x: number) => g !== undefined && Math.abs(x - g) < 2.6;
   const low = arches(xs, near);
@@ -81,7 +86,7 @@ function tall(p: Part, len: number, xs: number[], o: { gate?: number; ends?: [bo
   p.wall(NEW.wall, 0, len, 12.2, 16.4, top, 0, 0.22);
   bands(p, NEW.base, 0, len, 0.75, 5.6, 0, 0.09, 0.6, [...low, ...door].map((w) => ({ ...w, w: w.w + 0.5 })));
   p.box(NEW.trim, 0, len, 5.65, 5.95, 0, 0.22);
-  shops(p, low, NEW.trim);
+  shops(p, low, NEW.trim, o.shop);
   p.box(NEW.trim, 0, len, 12.35, 12.5, 0, 0.07);
   main.forEach((w) => {
     p.pane(w, -0.2, WHITE, w.x === g ? 4 : 2, 4, 0.08, GLASS);
@@ -163,7 +168,7 @@ export function buildErzbischof(b: BuildingRecord): Part {
   const [m0, m1] = [27.55, 33.05];
   const seven = (len: number, near: 0 | 1) => Array.from({ length: 7 }, (_, i) => (near ? 2.15 + i * 3.85 : len - 2.15 - (6 - i) * 3.85));
   p.on(line(0), line(m0), (q, len) => tall(q, len, seven(len, 0), { ends: [true, false] }));
-  p.on(line(m1), corner, (q, len) => tall(q, len, seven(len, 1), { ends: [false, true] }));
+  p.on(line(m1), corner, (q, len) => tall(q, len, seven(len, 1), { shop: { at: 2.15 + 5 * 3.85, name: 'Manner Shop Wien 1' }, ends: [false, true] }));
   p.on(line(m0), line(m0, 0), (q, len) => q.flat(WALL, 0, len, 0.2, 16.6, 0));
   p.on(line(m1, 0), line(m1), (q, len) => q.flat(WALL, 0, len, 0.2, 16.6, 0));
   p.on(line(m0, 0), line(m1, 0), (q, len) => {
@@ -176,7 +181,7 @@ export function buildErzbischof(b: BuildingRecord): Part {
     const n = 12;
     tall(q, len, Array.from({ length: n }, (_, i) => ((i + 0.5) * len) / n), { ends: [true, true] });
   });
-  p.on(corner, knee, (q, len) => tall(q, len, [4, 8.8, 13.5], { ends: [true, false] }));
+  p.on(corner, knee, (q, len) => tall(q, len, [4, 8.8, 13.5], { shop: { at: 13.5, name: 'Trachtensalon Witzky' }, ends: [true, false] }));
   p.run([o[0], line(0), line(m0), line(m0, 0), line(m1, 0), line(m1), corner, knee, [242.6, -336.8]], crown(17.05), crownM);
 
   // Stephansplatz with the choir of St. Andrew's chapel

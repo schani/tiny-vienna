@@ -375,9 +375,9 @@ export class Part {
    * The room needs no space, so the pane may lie right before a wall. `frame`: colour of the narrow frame along each sheet.
    * `unit`: from and to of the whole shop, so that all its panes look into one room; `floor`: height of its floor; `arch`: rise of a round top.
    */
-  shop(kind: Exclude<DisplayTile, 'vacant'>, x0: number, x1: number, y0: number, y1: number, z: number, o: { frame?: Mat; unit?: Pt2; seed?: number; door?: boolean; floor?: number; arch?: number } = {}) {
+  shop(kind: Exclude<DisplayTile, 'vacant'>, x0: number, x1: number, y0: number, y1: number, z: number, o: { frame?: Mat; unit?: Pt2; model?: number; seed?: number; door?: boolean; floor?: number; arch?: number } = {}) {
     const [from, to] = o.unit ?? [x0, x1], w = x1 - x0, h = y1 - y0, m = `shop${(o.frame ?? '#2b2420').replace(/^[^#]*/, '')}`;
-    const unit = { from, width: to - from, seed: o.seed ?? hash(from * 1.7 + to * 5.3, h + z * 3) }, rise = Math.min(o.arch ?? 0, w / 2, h);
+    const unit = { from, model: o.model, width: to - from, seed: o.seed ?? hash(from * 1.7 + to * 5.3, h + z * 3) }, rise = Math.min(o.arch ?? 0, w / 2, h);
     const n = rise ? 1 : o.door ? (w > 1.5 ? 2 : 1) : Math.max(1, Math.round(w / 2.4));
     for (let k = 0; k < n; k++) {
       const a = x0 + (w * k) / n, b = x0 + (w * (k + 1)) / n, ware = roomOf(kind, b - a, h, a - from, y0 - (o.floor ?? 0), unit, [x0 - from, x1 - from], !!o.door);

@@ -1,3 +1,4 @@
+import interiors from './interiors.json';
 import * as THREE from 'three';
 import { note } from '../render/recipes';
 import { Corners, Extra } from './growing';
@@ -382,9 +383,10 @@ export function buildShopfronts(
 
   /** the shop being built: all its panes look into the same room */
   let unit: Unit = { from: 0, width: 4, seed: 0 };
+  let model = 0;
   const enter = (F: Frame, s0: number, s1: number) => {
     const [x, , z] = F.p(s0, 0, 0);
-    unit = { from: s0, width: s1 - s0, seed: ((Math.imul(Math.round(x * 53) ^ Math.imul(Math.round(z * 97), 31), 0x9e3779b1) >>> 9) % 9973) / 9973 };
+    unit = { from: s0, model, width: s1 - s0, seed: ((Math.imul(Math.round(x * 53) ^ Math.imul(Math.round(z * 97), 31), 0x9e3779b1) >>> 9) % 9973) / 9973 };
   };
   /** a glazed opening with a lit room behind; the colour is that of its frame; `floor`: how high the room lies above the street */
   const pane = (F: Frame, s0: number, s1: number, y0: number, y1: number, o: number, kind: DisplayTile, frame: THREE.Color, door = false, run: [number, number] = [s0, s1], floor = 0) => {
@@ -489,7 +491,9 @@ export function buildShopfronts(
       } else if (owner >= 0) {
         const { poi } = pois[owner];
         const st = styles.get(poi)!;
+        model = 1 + interiors.findIndex((r) => r.building === poi.b && r.name === poi.name);
         buildShop(F, s0, s1, k - i + 1, st, shopTop, job, vordach);
+        model = 0;
         stats.placed[poi.cat] = (stats.placed[poi.cat] || 0) + 1;
       } else if (job.ribbon || job.rustic) {
         buildGeneric(F, s0, s1, shopTop, job, i);
@@ -691,7 +695,9 @@ export function buildShopfronts(
 
   /** panes no wider than sheets of glass are made */
   function glaze(F: Frame, s0: number, s1: number, y0: number, y1: number, o: number, kind: DisplayTile, frame: THREE.Color, door = false) {
-    const n = door ? (s1 - s0 > 1.5 ? 2 : 1) : Math.max(1, Math.round((s1 - s0) / 2.4));
+    // The bookshop has a pair of narrow panes on each side of its door.
+    const books = model && interiors[model - 1].slug === 'dombuchhandlung';
+    const n = door ? (s1 - s0 > 1.5 ? 2 : 1) : books ? 2 : Math.max(1, Math.round((s1 - s0) / 2.4));
     for (let k = 0; k < n; k++) pane(F, s0 + ((s1 - s0) * k) / n, s0 + ((s1 - s0) * (k + 1)) / n, y0, y1, o, kind, frame, door, [s0, s1]);
   }
 
@@ -893,7 +899,17 @@ export function buildShopfronts(
       }
     } else if (st.frame === 'modern') {
       face(trimB, F, a - 0.06, b + 0.06, 0.0, top + 0.12, 0.012, R('plain'), fc);
-      for (let k = 0; k < nb; k++) {
+      // The gate leaves only 6.22 m of the projected 8.56 m bookshop.
+      // Align the entrance with the clear aisle between the book tables.
+      const bookshop = model && interiors[model - 1].slug === 'dombuchhandlung';
+      if (bookshop) {
+        const aisle = (a + b) * 0.5 + 1.02;
+        glaze(F, a + 0.06, aisle - 0.48, 0.12, top, 0.03, st.display, fc);
+        glaze(F, aisle - 0.4, aisle + 0.4, 0.02, top, 0.03, st.display, fc, true);
+        glaze(F, aisle + 0.48, b - 0.06, 0.12, top, 0.03, st.display, fc);
+        for (const x of [aisle - 0.44, aisle + 0.44])
+          box(trimB, F, x - 0.04, x + 0.04, 0, top, 0.012, 0.06, R('plain'), fc);
+      } else for (let k = 0; k < nb; k++) {
         const x0 = a + k * bw + 0.06;
         const x1 = a + (k + 1) * bw - 0.06;
         if (k === doorBay && st.display !== 'vacant') {
@@ -1059,7 +1075,7 @@ export function buildShopfronts(
       }
     }
 
-    if (st.lit && st.display !== 'vacant') glowPool(F, a, b, 2.4);
+    if ((st.lit || model) && st.display !== 'vacant') glowPool(F, a, b, model ? 3.1 : 2.4);
   }
 
   function slabs(F: Frame, s0: number, s1: number, y0: number, y1: number, o: number, c: THREE.Color) {
