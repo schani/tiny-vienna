@@ -23,10 +23,8 @@ function pool(s: Sculpt) {
   const sg = path[3].n[0] * path[3].p[0] + path[3].n[1] * path[3].p[1] > 0 ? 1 : -1; for (const q of path) q.n = [q.n[0] * sg, q.n[1] * sg];
   const ring = [...path, path[0]];
   sweep(s, ring, -0.2, [[-0.3, 0.07, 0.24, 0.24], [0.07, 0.33, 0.17, 0.17], [0.33, 0.37, 0.18, 0.25], [0.37, 0.47, 0.26, 0.26], [0.47, 0.52, 0.26, 0.2]], SW);
-  // water in five pieces, so that every one is convex
-  const water = (p: V2[]) => s.water(p, W0);
-  water(arc(0, 3.66, 4.7, -106, 106, 24)); water(arc(0, -3.66, 4.7, 74, 286, 24)); water(arc(7.25, 0, 3.66, -5, 185, 20)); water(arc(-7.25, 0, 3.66, 175, 365, 20)); water([[7.1, 5.0], [7.1, -5.0], [-7.1, -5.0], [-7.1, 5.0]].map(([x, z]): V2 => [x * 0.93, z]));
-  for (const e of SIDES) water([[6.5, 4.5], [7.3, 3.75], [7.3, -3.75], [6.5, -4.5]].map(([x, z]): V2 => [x * e, z * e]));
+  // One continuous waterline just inside the coping, including the stepped corners.
+  s.pool(path.map(({ p, n }) => [p[0] - 0.18 * n[0], p[1] - 0.18 * n[1]]), W0);
   // reeds and lily pads
   onlyNear(s, () => { const h = (i: number, k: number) => { const v = Math.sin(i * 91.7 + k * 47.3) * 9973; return v - Math.floor(v); };
     [[-2.6, -3.9], [2.2, -5.0], [5.4, 1.2], [-5.6, 1.6], [4.1, 3.2], [-1.0, 5.2], [-7.6, -1.0]].forEach(([x, z], g) => { for (let i = 0; i < 26; i++) { const a = h(i, g) * TAU, r = 0.55 * Math.sqrt(h(i, g + 9)), l = 0.7 + 0.5 * h(i, g + 3), d: V3 = [Math.cos(a) * 0.18, l, Math.sin(a) * 0.18], p: V3 = [x + Math.cos(a) * r, W0 - 0.05, z + Math.sin(a) * r]; cable(s, [p, add(p, mul(d, 0.6)), add(p, [d[0] * 1.5, d[1], d[2] * 1.5])], (t: number) => 0.007 * (1 - 0.8 * t), { m: '#5f7a3c', n: 3, front: null }); } });

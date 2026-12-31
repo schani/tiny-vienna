@@ -1,3 +1,4 @@
+import earcut from 'earcut';
 import { IDENT, add, applyXf, applyR, compose, cross, dot, euler, len, mul, norm, sub, type V3, type Xf } from './math.ts';
 import { shade } from './materials.ts';
 
@@ -629,7 +630,14 @@ export class Sculpt {
     }
   }
 
-  /** Flat still water disc / polygon. */
+  /** A concave pool needs a triangulated floor. A fan at the centre can cross the bank. */
+  pool(outline: Array<[number, number]>, y: number) {
+    const triangles = earcut(outline.flat());
+    const p = outline.map(([x, z]) => this.P([x, y, z]));
+    for (let i = 0; i < triangles.length; i += 3) this.tri(p[triangles[i]], p[triangles[i + 2]], p[triangles[i + 1]], 'water');
+  }
+
+  /** Flat still water disc or convex polygon. */
   water(outline: Array<[number, number]> | number, y: number, cx = 0, cz = 0, m = 'water') {
     const o: Array<[number, number]> =
       typeof outline === 'number'

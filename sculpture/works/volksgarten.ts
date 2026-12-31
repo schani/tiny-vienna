@@ -17,10 +17,9 @@ function tritonNymphe(s: Sculpt) {
   s.nearTris = 120000;
   s.farTris = 14000;
   s.headFocus = 2;
-  // basin with its sloping inner wall, water, sedum and grass round it, posts with a chain
+  // basin with its sloping inner wall, water, sedum up to the lawn, posts with a chain
   s.lathe([[5.32, 0], [5.3, 0.36], [5.26, 0.42], [5.0, 0.42], [4.94, 0.38], [4.6, 0.02]], st, 64);
   s.water(circle(4.86), 0.17);
-  s.lathe([[7.3, 0.0], [7.28, 0.05], [6.1, 0.07]], '#6f8f3c', 48);
   s.lathe([[6.12, 0.0], [6.06, 0.15], [5.4, 0.17], [5.3, 0.1]], '#8a4a42', 48);
   const N = 26;
   const post = (i: number): V3 => { const a = (i / N) * 2 * Math.PI; return [Math.sin(a) * 7.22, 0, Math.cos(a) * 7.22]; };
