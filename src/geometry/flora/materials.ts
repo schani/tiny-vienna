@@ -433,11 +433,15 @@ void main() {
   float specularStrength = 1.0;
   #include <lights_lambert_fragment>
   leaf = diffuseColor.rgb;
+  // A tuft reflects light between needles even when little passes through
+  // each needle. The back of a single flat leaf misses this diffuse light.
+  vec3 tuft = leaf * clamp( 1.25 - 2.5 * form.r, 0.0, 1.0 ) * ( 1.0 - wood ) * ( 1.0 - red );
   if ( gSnow > 0.0 ) {
     // on needles in cushions, on bare twigs all along
     float lies = gFlakes( gW, gS.y, gN.y * ( 0.55 + 0.45 * vLit.y ), mix( 0.2, - 0.6, wood ), mix( 0.65, 0.15, wood ) );
     leaf = mix( leaf, WHITE, lies );
     through *= 1.0 - lies;
+    tuft *= 1.0 - lies;
   }
   vec3 toSun = directionalLights[ 0 ].direction;
   float shade = 1.0;
@@ -464,6 +468,14 @@ void main() {
   float rise = 0.5 + 0.5 * nW.y;
   vec3 seen = mix( vFromDown, vFromUp, rise ), behind = mix( vFromUp, vFromDown, rise );
   vec3 light = gSunPart + RECIPROCAL_PI * deep * ( leaf * seen + through * behind );
+  // Overcast daylight still reaches the gaps between needles.
+  // In direct sun the ordinary reflection and transmission already suffice.
+#if NUM_HEMI_LIGHTS > 0
+  vec3 scattered = 0.56 * hemisphereLights[ 0 ].skyColor + 0.22 * directionalLights[ 0 ].color;
+  vec3 bounce = vec3( 0.80, 1.0, 0.72 ) * scattered * tuft * clamp( 1.0 - 2.0 * sun.g, 0.0, 1.0 );
+  light += RECIPROCAL_PI * deep * bounce;
+#endif
+
   // hair and wax are rough: of the sky they show no picture, only its light from that side
   light += RECIPROCAL_PI * dull * graze * deep * ( 1.0 - wood ) * mix( vFromDown, vFromUp, 0.5 + 0.5 * ( reflect( - viewDir, normal ) * mat3( viewMatrix ) ).y );
 #if NUM_DIR_LIGHTS > 1
