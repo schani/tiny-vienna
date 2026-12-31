@@ -78,7 +78,7 @@ export type Work =
   | { kind: 'walk'; id: string };
 
 /** Part of the city whose fine shapes come and go together. */
-export interface PieceNote { key: string; box: Box; /** height above the ground */ top: number; bytes: number; /** meshes in it */ count: number; /** only for views in which a pixel is at most so many metres wide */ upTo: number }
+export interface PieceNote { error: number; key: string; box: Box; /** height above the ground */ top: number; bytes: number; /** meshes in it */ count: number; /** only for views in which a pixel is at most so many metres wide */ upTo: number }
 export interface Built {
   parcel: Parcel;
   pieces: PieceNote[];
@@ -99,7 +99,7 @@ export interface Built {
 }
 /** the fine shapes of a piece, in the order of the meshes that name it */
 export type Fine = Welded[];
-type Pieces = Map<string, { list: Fine; upTo: number; /** on the map */ around: THREE.Box3 }>;
+type Pieces = Map<string, { error: number; list: Fine; upTo: number; /** on the map */ around: THREE.Box3 }>;
 
 /** corners above which a mesh is shown coarsely from afar */
 const DENSE = 700;
@@ -171,7 +171,7 @@ export class Workshop {
     if (work.kind === 'houses' && typeof window === 'undefined') wipe(drawn.filter((t) => !t.name.startsWith('kit-')));
     let from = 0;
     const by = Object.fromEntries(names.map((n) => [n, numbers.slice(from, (from += lists[n].length))])) as Record<keyof typeof lists, number[]>;
-    const pieces = [...fine].map(([key, { list, upTo, around: { min, max } }]): PieceNote => ({ key, upTo, box: [min.x, min.z, max.x, max.z], count: list.length, top: max.y - groundHeight((min.x + max.x) / 2, (min.z + max.z) / 2) + 5, bytes: list.reduce((sum, w) => sum + w.index.byteLength + w.arrays.reduce((s, a) => s + a.byteLength, 0), 0) }));
+    const pieces = [...fine].map(([key, { list, error, upTo, around: { min, max } }]): PieceNote => ({ key, error, upTo, box: [min.x, min.z, max.x, max.z], count: list.length, top: max.y - groundHeight((min.x + max.x) / 2, (min.z + max.z) / 2) + 5, bytes: list.reduce((sum, w) => sum + w.index.byteLength + w.arrays.reduce((s, a) => s + a.byteLength, 0), 0) }));
     const built: Built = { parcel, pieces, ...by, lamps: [], chimneys: [], steam: [], seats: [], chairs: [], replaced: [], walk: null, ...rest };
     if (built.walk) moved.push(...movable({ ...built, parcel: { ...parcel, geometries: [], meshes: [], textures: [] } }));
     return { built, moved, kept: this.putAway(drawer, built, fine, whole) };
@@ -364,7 +364,7 @@ export class Workshop {
 
 /** Makes a finished mesh small, and puts its fine shape to those of its piece. */
 function put(m: THREE.Mesh, piece: string, fine: Pieces, cell: number, rights: Rights): void {
-  if (!isDense(m, DENSE) || m.name === 'shop-glow') return;
+  if (!isDense(m, DENSE) || m.name === 'shop-glow' || m.name === 'inscription') return;
   gauge(m);
   const mat = m.material as THREE.Material;
   if (mat.defines?.USE_UV === undefined && !recipesOf(mat).length && !Object.values(mat).some((v) => (v as THREE.Texture | null)?.isTexture)) m.geometry.deleteAttribute('uv');
@@ -377,8 +377,9 @@ function put(m: THREE.Mesh, piece: string, fine: Pieces, cell: number, rights: R
   // letters stay as well: they lie where they do in the picture that comes with them
   if (!result.near || (!result.coarse?.chunks.length && !lod?.upTo) || recipesOf(mat).some(([name]) => name === 'letters')) return;
   const upTo = lod?.upTo ?? Infinity, key = lod?.upTo ? `${m.userData.steps} ${upTo}` : piece;
-  const own = fine.get(key) ?? { list: [], upTo, around: new THREE.Box3() };
+  const own = fine.get(key) ?? { list: [], error: 0, upTo, around: new THREE.Box3() };
   for (const { box } of result.near.chunks) own.around.union(new THREE.Box3().setFromArray(box).applyMatrix4(m.matrixWorld));
+  own.error = Math.max(own.error, (result.error ?? upTo) * m.matrixWorld.getMaxScaleOnAxis());
   m.userData.piece = [key, own.list.push(result.near) - 1];
   result.near = null;
   fine.set(key, own);

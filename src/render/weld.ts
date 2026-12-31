@@ -49,6 +49,8 @@ export interface Result {
   constants: Array<{ name: string; value: number[] }>;
   near: Welded | null;
   coarse: Welded | null;
+  /** typical displacement in local units, including detail lost to collapsed triangles */
+  error?: number;
 }
 
 /** corners above which tiles pay for their extra draw calls */
@@ -245,7 +247,7 @@ function weld(pos: Float32Array, others: Array<{ array: THREE.TypedArray; stride
  * Coarse twin for the view from afar: corners snap to a grid, triangles that collapse go. Corners in one cell share a position,
  * so no gaps open; colour, normal and building stay per corner. Returns the positions, and which corners they were.
  */
-function coarsen(position: Float32Array, cell: number): { pos: Float32Array; source: Uint32Array } {
+function coarsen(position: Float32Array, cell: number): { pos: Float32Array; source: Uint32Array; error: number } {
   const corners = position.length / 3;
   let bits = 1;
   while (1 << bits < corners * 1.4) bits++;
@@ -285,6 +287,9 @@ function coarsen(position: Float32Array, cell: number): { pos: Float32Array; sou
     sum[k * 3 + 2] += z - c * cell;
     many[k]++;
   }
+  // Choose one position per cell, also where a flat face meets curved
+  // ornament. Snapping them separately would tear open triangle fans.
+  const weight = new Float32Array(n);
   const keep = new Uint32Array(corners / 3);
   let kept = 0;
   slot.fill(-1);
@@ -306,20 +311,49 @@ function coarsen(position: Float32Array, cell: number): { pos: Float32Array; sou
       cells(k, q3);
       if (p3[0] === q3[0] && p3[1] === q3[1] && p3[2] === q3[2]) continue triangles;
     }
+    // A thin moulding may have hundreds of vertices beside just one corner
+    // of the wall. Let the largest surviving face anchor that cell instead
+    // of pulling the wall through the moulding. The rest keep their mean.
+    const area = areaSquared(position, t * 3);
+    if (area > cell ** 4) for (let j = t; j < t + 3; j++) {
+      const k = of[j];
+      if (area <= weight[k]) continue;
+      weight[k] = area;
+      sum[k * 3] = position[j * 3] - cx[k] * cell;
+      sum[k * 3 + 1] = position[j * 3 + 1] - cy[k] * cell;
+      sum[k * 3 + 2] = position[j * 3 + 2] - cz[k] * cell;
+      many[k] = 1;
+    }
     slot[h] = t;
     keep[kept++] = t;
   }
   const pos = new Float32Array(kept * 9), source = new Uint32Array(kept * 3);
-  for (let i = 0; i < kept; i++)
+  let spread = 0;
+  for (let i = 0; i < kept; i++) {
+    const start = keep[i], out = i * 9;
+    let shift = 0;
     for (let k = 0; k < 3; k++) {
-      const t = keep[i] + k, s = of[t], to = (i * 3 + k) * 3;
+      const t = start + k, s = of[t], to = out + k * 3;
       source[i * 3 + k] = t;
-      pos[to] = cx[s] * cell + sum[s * 3] / many[s];
-      pos[to + 1] = cy[s] * cell + sum[s * 3 + 1] / many[s];
-      pos[to + 2] = cz[s] * cell + sum[s * 3 + 2] / many[s];
+      const x = cx[s] * cell + sum[s * 3] / many[s], y = cy[s] * cell + sum[s * 3 + 1] / many[s], z = cz[s] * cell + sum[s * 3 + 2] / many[s];
+      pos[to] = x;
+      pos[to + 1] = y;
+      pos[to + 2] = z;
+      shift += (x - position[t * 3]) ** 2 + (y - position[t * 3 + 1]) ** 2 + (z - position[t * 3 + 2]) ** 2;
     }
-  for (const a of [slot, of, cx, cy, cz, sum, many, keep]) free(a);
-  return { pos, source };
+    spread += shift;
+  }
+  const lost = 1 - kept * 3 / corners;
+  const error = Math.sqrt(spread / Math.max(1, kept * 3) + lost * (cell * 0.15) ** 2);
+  for (const a of [slot, of, cx, cy, cz, sum, many, keep, weight]) free(a);
+  return { pos, source, error };
+}
+
+/** Squared double area. */
+function areaSquared(p: Float32Array, i: number): number {
+  const a = p[i + 3] - p[i], b = p[i + 4] - p[i + 1], c = p[i + 5] - p[i + 2];
+  const x = p[i + 6] - p[i], y = p[i + 7] - p[i + 1], z = p[i + 8] - p[i + 2];
+  return (b * z - c * y) ** 2 + (c * x - a * z) ** 2 + (a * y - b * x) ** 2;
 }
 
 /** x, y, z of every corner of every triangle */
@@ -343,7 +377,8 @@ export function shape({ id, index, parts: [first, ...rest], near, coarse }: Task
   ];
   const result: Result = { id, layout, constants, near: null, coarse: null };
   if (coarse) {
-    const { pos, source } = coarsen(position, coarse.cell);
+    const { pos, source, error } = coarsen(position, coarse.cell);
+    result.error = error;
     if (index) for (let i = 0; i < source.length; i++) source[i] = index[source[i]];
     result.coarse = weld(pos, buffers, source, coarse.tile);
     free(pos);
