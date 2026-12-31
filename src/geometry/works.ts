@@ -10,6 +10,7 @@ import { isDense, taskFor, type Rights } from '../render/shapes';
 import { memoryOf, shape, type Result, type Welded } from '../render/weld';
 import type { BuildingRecord, CityData, FacadeRecord } from '../types';
 import { buildBuildings } from './buildings';
+import { bedSurfaces } from './corrections';
 import { layCover, readCover, type Box, type Cover } from './cover';
 import { tagMesh } from './cutaway';
 import { indexFootprints, type Footprints } from './footprints';
@@ -98,7 +99,7 @@ type Pieces = Map<string, { list: Fine; upTo: number; /** on the map */ around: 
 /** corners above which a mesh is shown coarsely from afar */
 const DENSE = 700;
 
-interface Open { data: CityData; records: BuildingRecord[]; buildings: BuildingRecord[]; footprints: Footprints; roofs: Roofs | null; roads: RoadsDetail | null; shops: ShopData; facades: Record<string, FacadeRecord>; number: Map<BuildingRecord, number> }
+interface Open { data: CityData; records: BuildingRecord[]; buildings: BuildingRecord[]; footprints: Footprints; roofs: Roofs | null; beds: RoadsDetail['surfaces']; shops: ShopData; facades: Record<string, FacadeRecord>; number: Map<BuildingRecord, number> }
 
 export class Workshop {
   private city: Promise<Open> | null = null;
@@ -126,13 +127,23 @@ export class Workshop {
       json<CityData>('city', null!), json<ShopData>('shops', null!), json<StreetscapeData | null>('streetscape', null), json<RoadsDetail | null>('roads', null),
       json<ContextMeta>('meta', []), json<Record<string, FacadeRecord>>('facades', {}), json<Roofs['ridges']>('ridges', {}), bin('roofs'),
     ]);
+    const context = roads?.context;
     const facades = painted(notes);
     setStreetscapeData(streetscape);
     await Promise.all([cratesReady, faces]);
     const roofs = openRoofs(roofsBin, ridges);
-    prepare(data, roads, around, landmarks);
-    const { records, buildings } = recordsOf(data, roads?.context, meta, roofs);
-    return { data, records, buildings, footprints: indexFootprints(buildings), roofs, roads, shops, facades, number: new Map(records.map((b, i) => [b, i])) };
+    const beds = bedSurfaces(data.buildings);
+    prepare(data, null, around, landmarks);
+    const { records, buildings } = recordsOf(data, context, meta, roofs);
+    return { data, records, buildings, footprints: indexFootprints(buildings), roofs, beds, shops, facades, number: new Map(records.map((b, i) => [b, i])) };
+  }
+
+  private async loadRoads(beds: RoadsDetail['surfaces']): Promise<RoadsDetail | null> {
+    const file = this.given.files.roads;
+    if (!file) return null;
+    const roads = JSON.parse(await file.text()) as RoadsDetail;
+    roads.surfaces.push(...beds);
+    return roads;
   }
 
   /** `have`: marks of pictures the page has; `cover`: of the roofs around, if the page has it; `kept`: what the page must hold on to itself, once all is put away */
@@ -147,6 +158,7 @@ export class Workshop {
     if (work.kind === 'houses' && typeof window === 'undefined') layCover(cover ?? (await readCover(this.given.files.cover, work.box)));
     const fine: Pieces = new Map();
     const made = work.kind === 'houses' ? this.houses(city, work.records, work.id, fine) : work.kind === 'shops' ? this.shops(city, fine) : work.kind === 'ground' ? await this.ground(city, work, fine) : work.kind === 'furniture' ? await this.furniture(city, fine) : work.kind === 'walk' ? await this.walk(city) : await this.landmark(city, work, fine);
+    if (work.kind === 'houses' && typeof window === 'undefined') layCover(null);
     const { group, extra, ...rest } = made;
     const lists = { windows: [], hero: [], globes: [], halos: [], ...extra } as Record<'windows' | 'hero' | 'globes' | 'halos', THREE.Material[]>;
     const names = Object.keys(lists) as Array<keyof typeof lists>;
@@ -319,24 +331,30 @@ export class Workshop {
     };
   }
 
-  private async ground({ data, roads }: Open, { id, tile }: Work & { kind: 'ground' }, fine: Pieces) {
+  private async ground({ data, beds }: Open, { id, tile }: Work & { kind: 'ground' }, fine: Pieces) {
+    const roads = await this.loadRoads(beds);
     const group = tile ? await buildStreets(roads!, data, tile) : await buildGround(data, roads);
     if (tile && holdsBridge(tile)) group.add(await buildCrossing(buildStreets, roads!, data));
     await this.lay(group, id, fine, tile);
     return { group, extra: {} };
   }
 
-  private async furniture({ data, roads, records, footprints }: Open, fine: Pieces) {
+  private async furniture({ data, beds, records, footprints }: Open, fine: Pieces) {
+    const roads = await this.loadRoads(beds);
     setStreetscapeSurfaces(roads, data.parks);
-    const list = this.given.files.streetscape;
-    settle(list ? (JSON.parse(await list.text()).off ?? []) : []);
-    const { group, lampGlobeMat, lampHaloMat, seats, chairs } = await buildFurniture(data, (x, z) => footprints.at(x, z).some((i) => records[i].h >= 1), this.site.clearings);
-    group.updateMatrixWorld(true);
-    group.traverse((o) => {
-      if (o.name === 'lamps-wall') tagMesh(o as THREE.Mesh, (x, z) => footprints.nearest(x, z, 2));
-    });
-    await this.lay(group, 'furniture', fine, null, true);
-    return { group, extra: { globes: [lampGlobeMat], halos: [lampHaloMat] }, lamps: cityLamps(group, lampGlobeMat, [], thingGround), seats, chairs };
+    try {
+      const list = this.given.files.streetscape;
+      settle(list ? (JSON.parse(await list.text()).off ?? []) : []);
+      const { group, lampGlobeMat, lampHaloMat, seats, chairs } = await buildFurniture(data, (x, z) => footprints.at(x, z).some((i) => records[i].h >= 1), this.site.clearings);
+      group.updateMatrixWorld(true);
+      group.traverse((o) => {
+        if (o.name === 'lamps-wall') tagMesh(o as THREE.Mesh, (x, z) => footprints.nearest(x, z, 2));
+      });
+      await this.lay(group, 'furniture', fine, null, true);
+      return { group, extra: { globes: [lampGlobeMat], halos: [lampHaloMat] }, lamps: cityLamps(group, lampGlobeMat, [], thingGround), seats, chairs };
+    } finally {
+      setStreetscapeSurfaces(null);
+    }
   }
 
   private async lay(group: THREE.Group, name: string, fine: Pieces, tile: Tile | null = null, things = false): Promise<void> {
@@ -345,8 +363,8 @@ export class Workshop {
     group.updateMatrixWorld(true);
   }
 
-  private async walk({ data, roads }: Open) {
-    const [traffic, statues, streets] = await Promise.all((['traffic', 'statues', 'streetscape'] as const).map(async (f) => (this.given.files[f] ? JSON.parse(await this.given.files[f].text()) : null)));
+  private async walk({ data, beds }: Open) {
+    const [roads, traffic, statues, streets] = await Promise.all([this.loadRoads(beds), ...(['traffic', 'statues', 'streetscape'] as const).map(async (f) => (this.given.files[f] ? JSON.parse(await this.given.files[f].text()) : null))]);
     const walk = traffic && buildWalkMap(data, traffic, statues ?? [], streets, roads as RoadsDetailLite | null, WALKS).parts;
     return { group: new THREE.Group(), extra: {}, walk };
   }
