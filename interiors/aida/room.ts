@@ -1,13 +1,14 @@
 import { ExtrudeGeometry, Shape } from 'three';
-import { studio, finish, glass as sheet, brass, bulb } from '../kit/east.ts';
+import { studio, finish, brass, bulb } from '../kit/east.ts';
 import { chrome, cream, mirror, details } from '../kit/west.ts';
+import { glass, pane } from '../kit/westFit.ts';
 import type { Interior } from '../types.ts';
 
 export function room(): Interior {
   const s = studio('aida', 'Aida', 'w185195996', 5.8, 3.4, 5.7, 2.21967, 2.8875);
   const { box, round, oval, at, jitter, rand, print, strip, shell } = s;
-  const { rod, ring, curve } = details(s);
-  const glass = { ...sheet, clear: 0.992 };
+  const { rod, ring, curve, wrap } = details(s);
+
   const rose = finish(0xee9db6, 0.23),
     stone = { ...finish(0xffffff, 0.3), map: 'interiors/aida/stone.png' },
     black = finish(0x32292b, 0.24);
@@ -15,7 +16,7 @@ export function room(): Interior {
     berry = finish(0xc91c31, 0.17),
     icing = finish(0xff81aa, 0.22);
   const paper = [0xf8b8c9, 0x553026, 0xf9eacb, 0xa02639];
-  shell(0xd6cabe, stone, 0xece6dd, [-1.75, 0.1, 1.94], [-0.58, -2.52, -4.85], 555);
+  shell(0xb69b87, stone, 0x978881, [-1.75, 0.1, 1.94], [-0.58, -2.52, -4.85], 339);
   for (let i = -2; i <= 2; i++) box(chrome, i * 1.1, 3.397, -2.85, 0.006, 0.006, 5.7, 0);
   for (let i = 1; i <= 5; i++) box(chrome, 0, 3.397, -i, 5.8, 0.006, 0.006, 0);
   function gift(x: number, y: number, z: number, i: number, k = 1) {
@@ -37,6 +38,18 @@ export function room(): Interior {
     });
   }
   function pastry(i: number) {
+    if (i === 5 || i === 2)
+      for (let j = 0; j < 28; j++) {
+        const a = (j * Math.PI) / 14;
+        round(0xc57c31, 0.039 * Math.sin(a), 0.018, 0.039 * Math.cos(a), 0.0025, 0.021, 0.004, 6);
+      }
+    if (i === 0 || i === 4)
+      for (let j = 0; j < 11; j++) {
+        const x = 0.029 * Math.sin(j * 0.64);
+        oval(i === 4 ? 0x718444 : 0x3e2016, x, 0.031 + 0.023 * Math.cos(j * 0.64), 0.0478, 0.004, 0.003, 0.0016, 6);
+      }
+    if (i === 3) for (let j = 0; j < 8; j++) box(0x9d5b39, -0.0315 + j * 0.009, 0.0603, 0, 0.0017, 0.0006, 0.087, 0);
+
     const f = [cocoa, icing, berry, cream, 0xacbd71, 0xb48358][i];
     if (i === 2 || i === 5) {
       round(0xc68443, 0, 0.014, 0, 0.036, 0.028, 0.044, 20);
@@ -73,7 +86,7 @@ export function room(): Interior {
       box(l ? glass : cream, 0, y, z, w - 0.024, 0.015, 0.74 - 0.12 * l, 0.002);
       box(chrome, 0, y, z + 0.37 - 0.06 * l, w, 0.023, 0.016);
       box(bulb, 0, y + 0.314, z + 0.245, w - 0.03, 0.012, 0.018);
-      strip(0, y + 0.29, z + 0.23, w - 0.06, 1550);
+      strip(0, y + 0.29, z + 0.23, w - 0.06, n * 320);
       for (let j = 0; j < n; j++) {
         const x = (j - (n - 1) / 2) * 0.34,
           i = (j + l * 3) % 6;
@@ -81,7 +94,7 @@ export function room(): Interior {
         box(cream, x, y + 0.024, z, 0.316, 0.004, 0.49, 0.001);
         for (let a = -1; a <= 1; a++)
           for (let b = 0; b < 4; b++) {
-            if (rand() < 0.12 && b > 1) continue;
+            if (rand() < 0.044 && b > 1) continue;
             at(x + a * 0.101 + jitter(0.004), y + 0.026, z + 0.18 - 0.117 * b + jitter(0.004), jitter(0.085), () => pastry(i));
           }
         at(
@@ -97,7 +110,23 @@ export function room(): Interior {
         );
       }
     }
-    at(0, 0.858, 0.346, 0, () => box(glass, 0, 0, 0, w, 0.746, 0.007, 0.001), -0.233);
+    const yaw = n === 7 ? 0 : 0.56;
+    pane(
+      s,
+      n === 7 ? -0.83 : 1.036 + 0.346 * Math.sin(yaw),
+      0.858,
+      n === 7 ? -1.024 : -1.594 + 0.346 * Math.cos(yaw),
+      w,
+      0.746,
+      yaw,
+      -0.233,
+    );
+    for (let j = 0; j < n; j++) {
+      const x = (j - (n - 1) / 2) * 0.34;
+      for (let k = -5; k <= 5; k++) box(black, x + k * 0.026, 0.277, 0.393, 0.014, 0.073, 0.004, 0.001);
+      for (const t of [-1, 1]) oval(chrome, x + 0.151 * t, 0.275, 0.395, 0.004, 0.004, 0.002, 6);
+    }
+
     box(chrome, 0, 1.228, -0.064, w, 0.036, 0.683);
     box(cream, 0, 1.252, -0.064, w, 0.014, 0.676);
     for (let j = 0; j <= n; j += 2) at((j - n / 2) * 0.34, 0.858, 0.346, 0, () => box(chrome, 0, 0, 0, 0.012, 0.74, 0.018), -0.233);
@@ -147,7 +176,7 @@ export function room(): Interior {
       jitter(0.18),
     );
   }
-  for (const l of s.room.lamps) if (l.kind === 'strip') l.color = [1, 0.63, 0.255];
+  for (const l of s.room.lamps) if (l.kind === 'strip') l.color = [1, 0.506, 0.119];
   for (let i = 0; i < 6; i++) gift(-1.82 + i * 0.228, 1.259, -1.19, [1, 2, 2, 3, 0, 1][i], 0.84 + 0.26 * rand());
   // Domed whole cakes, with piping and chocolate wafers.
   for (let j = 0; j < 3; j++) {
@@ -163,6 +192,15 @@ export function room(): Interior {
       oval(cream, X, 1.41, Z, 0.021, 0.014, 0.021);
       oval(j === 1 ? berry : 0x421e14, X, 1.426, Z, 0.011, 0.013, 0.01);
     }
+    for (let k = 0; k < 48; k++) {
+      const a = (k * Math.PI) / 24;
+      at(x + 0.146 * Math.sin(a), 1.331, z + 0.146 * Math.cos(a), a, () => {
+        oval(j === 1 ? cream : 0x3e190e, 0, 0, 0, 0.008, 0.047, 0.003, 8);
+        oval(cream, 0, -0.046, 0, 0.009, 0.005, 0.009, 8);
+      });
+    }
+    round(j === 1 ? cocoa : cream, x, 1.407, z, 0.047, 0.004, 0.047, 32);
+    at(x, 1.409, z, 0, () => print('sign', 0, 0.001, 0, 0.077, 0.038, -Math.PI / 2));
     if (j !== 1) {
       round(glass, x, 1.364, z, 0.164, 0.164, 0.16, 48);
       oval(glass, x, 1.447, z, 0.16, 0.035, 0.16, 32);
@@ -192,12 +230,13 @@ export function room(): Interior {
   for (let i = -2; i <= 2; i++) {
     const x = i * 1.108;
     box(black, x, 2.16, -5.67, 1.099, 2.18, 0.052);
-    if (i === 0 || i === 2) continue;
+    if (i === 0) continue;
     for (let j = 0; j < 4; j++) {
       const y = 1.34 + j * 0.39;
+      strip(x, y - 0.048, -5.275, 0.944, 72);
       box(black, x, y, -5.445, 1.104, 0.042, 0.39);
       for (let k = -2; k <= 2; k++)
-        if (rand() > 0.15) gift(x + k * 0.204, y + 0.021, -5.39, (j + i + 4 + (k > 0 ? 1 : 0)) % 4, 0.91 + rand() * 0.18);
+        if (rand() > 0.025) gift(x + k * 0.204, y + 0.021, -5.39, (j + i + 4 + (k > 0 ? 1 : 0)) % 4, 0.91 + rand() * 0.18);
     }
   }
   box(chrome, 0.12, 1.37, -5.24, 0.99, 0.62, 0.58, 0.04);
@@ -226,6 +265,107 @@ export function room(): Interior {
     ring(chrome, 1.91, 0.28, z, 0.166, 0.012);
     rod(chrome, [1.744, 0.28, z], [2.076, 0.28, z], 0.009);
     round(rose, 1.91, 0.747, z, 0.186, 0.098, 0.19);
+  }
+  // The large, dark standing assortments above the pink pelmet.
+  for (const [x, y, z] of [
+    [0.57, 2.735, -1.556],
+    [0.197, 2.477, -1.623],
+    [-1.605, 2.735, -1.618],
+  ]) {
+    box(cocoa, x, y, z, 0.346, 0.367, 0.048);
+    for (const t of [-1, 1]) {
+      box(brass, x + 0.162 * t, y, z + 0.025, 0.005, 0.342, 0.006);
+      box(brass, x, y + 0.169 * t, z + 0.026, 0.328, 0.005, 0.006);
+    }
+    for (let k = -2; k <= 2; k++)
+      for (let l = -2; l <= 2; l++) {
+        const X = x + 0.059 * k,
+          Y = y + 0.059 * l;
+        oval(0x301910, X, Y, z + 0.026, 0.026, 0.026, 0.005, 10);
+        oval([cream, 0xb67342, 0x804532, icing][(k + l + 4) % 4], X, Y, z + 0.036, 0.021, 0.021, 0.014);
+        oval(brass, X, Y + 0.006, z + 0.05, 0.004, 0.004, 0.002, 8);
+      }
+  }
+  for (const x of [0.57, -1.605]) box(cocoa, x, 2.374, x < 0 ? -1.618 : -1.556, 0.341, 0.352, 0.071);
+  box(cocoa, 0.197, 2.245, -1.623, 0.346, 0.094, 0.048);
+  // Repeated mirror piers and shelves at the standing tables.
+  for (const t of [-1, 1])
+    at(t * 2.856, 0, -1.19, (-t * Math.PI) / 2, () => {
+      box(mirror, 0, 1.706, 0, 2.343, 3.37, 0.072);
+      for (let k = -2; k <= 2; k++) box(chrome, k * 0.538, 1.706, 0.041, 0.014, 3.37, 0.01);
+      for (const h of [0.087, 1.27, 2.96]) box(chrome, 0, h, 0.041, 2.343, 0.021, 0.01);
+      box(rose, 0, 2.017, 0.112, 1.812, 0.057, 0.148);
+      for (let k = -3; k <= 3; k++) gift(k * 0.238, 2.046, 0.119, (k + 4) % 4, 0.904);
+      strip(0, 2.419, 0.221, 1.899, 132);
+    });
+  for (const x of [-0.674, 0.772]) {
+    box(chrome, x, 3.384, -1.917, 0.543, 0.032, 0.241);
+    for (let k = -5; k <= 5; k++) box(black, x, 3.365, -1.917 + k * 0.019, 0.492, 0.006, 0.009, 0);
+  }
+  for (const lamp of s.room.lamps)
+    if (lamp.kind === 'disc') {
+      lamp.beam = 38;
+      lamp.color = [1, 0.737, 0.52];
+    }
+  // Gift cylinders in folded clear wrapping behind the counter cakes.
+  for (const [x, z, i] of [
+    [-0.807, -1.575, 2],
+    [-0.586, -1.594, 1],
+    [0.469, -1.339, 3],
+    [0.672, -1.493, 0],
+    [1.301, -1.718, 2],
+  ]) {
+    const y = 1.259,
+      h = 0.248 + jitter(0.038);
+    round(paper[i], x, y + h / 2, z, 0.087, h, 0.087, 32);
+    ring(brass, x, y + 0.011, z, 0.087, 0.004);
+    ring(brass, x, y + h - 0.008, z, 0.087, 0.004);
+    wrap('gift' + i, x, y + h * 0.504, z, 0.0875, 0.173, 2.31, 0);
+    round(glass, x, y + h + 0.06, z, 0.093, 0.12, 0.017, 20);
+    round(brass, x, y + h + 0.12, z, 0.029, 0.02, 0.028, 24);
+    for (let k = 0; k < 11; k++) {
+      const a = 2.4 * k;
+      rod(
+        k % 4 ? glass : brass,
+        [x, y + h + 0.127, z],
+        [x + 0.071 * Math.cos(a), y + h + 0.23 + jitter(0.029), z + 0.071 * Math.sin(a)],
+        0.007,
+        0.016,
+        5,
+      );
+    }
+    for (const t of [-1, 1])
+      curve(
+        rose,
+        0.005,
+        [x, y + h + 0.131, z],
+        [x + t * 0.068, y + h + 0.16, z + 0.022],
+        [x + t * 0.072, y + h + 0.122, z + 0.044],
+        [x, y + h + 0.131, z + 0.026],
+      );
+  }
+  // Two banks of coffee controls, group heads and black portafilter grips.
+  box(chrome, 0.12, 1.048, -4.798, 0.922, 0.024, 0.205);
+  for (let j = -15; j <= 15; j++) box(black, 0.12 + j * 0.029, 1.061, -4.799, 0.006, 0.002, 0.171, 0);
+  for (let j = -2; j <= 2; j++) {
+    const x = 0.12 + j * 0.161;
+    box(chrome, x, 1.502, -4.916, 0.144, 0.052, 0.021);
+    for (let k = -1; k <= 1; k++) oval(k === 0 ? rose : black, x + k * 0.037, 1.502, -4.903, 0.009, 0.009, 0.004, 8);
+    round(black, x, 1.36, -4.877, 0.049, 0.024);
+    round(chrome, x, 1.322, -4.877, 0.011, 0.058);
+    rod(black, [x, 1.36, -4.85], [x + 0.022, 1.343, -4.677], 0.011, 0.021);
+    for (let k = 0; k < 3; k++) ring(cream, x + 0.05, 1.719 + k * 0.074, -5.122, 0.024, 0.004, 0, 16);
+    round(cream, x, 1.071, -4.816, 0.063, 0.012);
+    round(rose, x, 1.114, -4.816, 0.034, 0.072, 0.049);
+  }
+  box(black, 0.12, 1.594, -4.942, 0.917, 0.097, 0.028);
+  print('sign', 0.12, 1.594, -4.926, 0.178, 0.086);
+  // Polished nosing and compact downlights above the pastry counter.
+  box(chrome, -0.47, 2.197, -1.143, 3.567, 0.009, 0.012);
+  for (const x of [-1.861, -1.04, -0.342, 0.518, 1.058]) {
+    round(chrome, x, 2.114, -1.322, 0.057, 0.015);
+    round(bulb, x, 2.105, -1.322, 0.044, 0.005);
+    s.room.lamps.push({ kind: 'disc', at: [x, 2.093, -1.322], r: 0.041, beam: 25, to: [0, -1, 0], lm: 103, color: [1, 0.665, 0.335] });
   }
   return s.room;
 }
