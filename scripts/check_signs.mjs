@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync, writeFileSync, rmSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { Ray, Vector3 } from 'three';
 import { build } from 'esbuild';
 import { GROUND, layGround, groundFiles } from './relief.mjs';
 
@@ -11,7 +12,14 @@ const root = process.cwd(),
 const path = 'public/data/streetscape.json',
   raw = readFileSync(path, 'utf8');
 const json = (name) => JSON.parse(readFileSync('public/data/' + name + '.json'));
-const signs = JSON.parse(raw).signs;
+// --review file.json takes a subset of the current sign tuples for a second
+// pass with pedestrian sight lines and a wider search along the wall.
+const all = JSON.parse(raw).signs;
+const review = process.argv.includes('--review');
+const selected = review ? new Set(JSON.parse(readFileSync(process.argv[process.argv.indexOf('--review') + 1])).map((s) => JSON.stringify(s))) : null;
+const signs = review ? all.filter((s) => selected.has(JSON.stringify(s))) : all;
+const reach = review ? 11 : 3.65,
+  mid = review ? 165 : 77;
 const log = (...args) => {
   if (process.env.DEBUG) console.error(Math.round(performance.now()), Math.round(process.memoryUsage().rss / 1e6), ...args);
 };
@@ -128,7 +136,7 @@ async function geometry() {
         if (
           signs.some(([a, c]) => {
             const t = Math.min(1, Math.max(0, ((a - x) * dx + (c - z) * dz) / (dx * dx + dz * dz)));
-            return (a - x - t * dx) ** 2 + (c - z - t * dz) ** 2 < 13;
+            return (a - x - t * dx) ** 2 + (c - z - t * dz) ** 2 < (review ? 121 : 13);
           })
         )
           return i;
@@ -159,7 +167,7 @@ async function geometry() {
   const tasks = files.filter(([, f]) => f.replaces.some((id) => ids.has(id))).map(([name, f]) => ['landmarks/' + name, f.replaces]);
   for (const [name, [x, z, r]] of Object.entries(M.PLACES)) {
     if (name.startsWith('stephansdom') && !near.some((i) => buildings[i].name.startsWith('Stephansdom'))) continue;
-    if (signs.some(([a, b]) => Math.hypot(a - x, b - z) < r + 3)) tasks.push([name, []]);
+    if (signs.some(([a, b]) => Math.hypot(a - x, b - z) < r + (review ? reach : 3))) tasks.push([name, []]);
   }
 
   for (const [name, ids] of tasks) {
@@ -180,7 +188,7 @@ async function geometry() {
 }
 // 4 cm columns, 3 cm rows. Keep the nearest surface to the street, in millimetres,
 // plus two bits for masonry, trim, openings and lettering. No city-sized depth map.
-const W = 155,
+const W = 2 * mid + 1,
   H = 155,
   none = -32768,
   plates = [],
@@ -191,10 +199,21 @@ function prepare(M) {
       nx = Math.sin(a),
       nz = Math.cos(a);
     const floor = (x, z) => M.groundHeight(x + 0.09 * nx, z + 0.09 * nz) + M.gy(x + nx, z + nz);
-    const p = { s, x, z, nx, nz, floor, y: floor(x, z) + 3.3, grid: new Int16Array(W * H).fill(none) };
+    const p = {
+      triangles: [],
+      pavement: (x, z) => M.groundHeight(x, z) + M.gy(x, z),
+      s,
+      x,
+      z,
+      nx,
+      nz,
+      floor,
+      y: floor(x, z) + 3.3,
+      grid: new Int16Array(W * H).fill(none),
+    };
     plates.push(p);
-    for (let i = Math.floor((x - 3.65) / 8); i <= Math.floor((x + 3.65) / 8); i++)
-      for (let j = Math.floor((z - 3.65) / 8); j <= Math.floor((z + 3.65) / 8); j++) {
+    for (let i = Math.floor((x - reach) / 8); i <= Math.floor((x + reach) / 8); i++)
+      for (let j = Math.floor((z - reach) / 8); j <= Math.floor((z + reach) / 8); j++) {
         const key = i * 10000 + j;
         if (!cells.has(key)) cells.set(key, []);
         cells.get(key).push(p);
@@ -217,8 +236,12 @@ function project(p, t, kind, sheet) {
   const a = (t[0] - x) * nz - (t[2] - z) * nx,
     b = (t[3] - x) * nz - (t[5] - z) * nx,
     c = (t[6] - x) * nz - (t[8] - z) * nx;
-  const l = Math.max(0, Math.ceil(77 + 25 * Math.min(a, b, c))),
-    r = Math.min(W - 1, Math.floor(77 + 25 * Math.max(a, b, c)));
+  if (review && Math.min(a, b, c) <= 0.5 && Math.max(a, b, c) >= -0.5) {
+    const depth = (j) => (t[j] - x) * nx + (t[j + 2] - z) * nz;
+    if (Math.max(depth(0), depth(3), depth(6)) > 0.105 && Math.min(depth(0), depth(3), depth(6)) <= 8.1) p.triangles.push(t.slice(0, 9));
+  }
+  const l = Math.max(0, Math.ceil(mid + 25 * Math.min(a, b, c))),
+    r = Math.min(W - 1, Math.floor(mid + 25 * Math.max(a, b, c)));
   if (l > r) return;
   const u = t[1] - p.y,
     v = t[4] - p.y,
@@ -237,7 +260,7 @@ function project(p, t, kind, sheet) {
   for (let j = bottom; j <= top; j++) {
     const y = (j - 37) * 0.03 - u;
     for (let i = l; i <= r; i++) {
-      const x = (i - 77) * 0.04 - a;
+      const x = (i - mid) * 0.04 - a;
       const h = (x * (w - u) - y * (c - a)) / det,
         k = (y * (b - a) - x * (v - u)) / det;
       if (h < -1e-6 || k < -1e-6 || h + k > 1.000001) continue;
@@ -298,11 +321,11 @@ function scan(group, M) {
               for (const p of near)
                 if (
                   p.y + 3.6 >= Math.min(t[1], t[4], t[7]) &&
-                  p.y - 1.2 <= Math.max(t[1], t[4], t[7]) &&
-                  p.x >= l - 3.65 &&
-                  p.x <= r + 3.65 &&
-                  p.z >= b - 3.65 &&
-                  p.z <= f + 3.65
+                  p.y - (review ? 2.5 : 1.2) <= Math.max(t[1], t[4], t[7]) &&
+                  p.x >= l - reach &&
+                  p.x <= r + reach &&
+                  p.z >= b - reach &&
+                  p.z <= f + reach
                 )
                   project(p, t, kind, sheet);
           }
@@ -338,7 +361,8 @@ function inspect(p, i, j) {
 // Candidate centres range from 2.52 to 4.98 m high and up to 2.48 m
 // either way along the front. Prefer lifting over lowering into pedestrians.
 const moves = [];
-for (let i = -62; i <= 62; i++) for (let j = -26; j <= 56; j++) moves.push({ i, j, cost: Math.hypot(i * 0.04, j * 0.03) * (j < 0 ? 1.4 : 1) });
+for (let i = review ? -150 : -62; i <= (review ? 150 : 62); i++)
+  for (let j = -26; j <= 56; j++) moves.push({ i, j, cost: Math.hypot(i * 0.04, j * 0.03) * (j < 0 ? 1.4 : 1) });
 moves.sort((a, b) => a.cost - b.cost);
 const round = (n) => Math.round(n * 1000) / 1000;
 function choose(p) {
@@ -356,7 +380,7 @@ function choose(p) {
     const tight = level > 0;
     for (const { i, j, cost } of moves) {
       if (cost > score) break;
-      const k = i + 77,
+      const k = i + mid,
         l = j + 37,
         centre = grid[l * W + k],
         depth = centre >> 2;
@@ -389,8 +413,13 @@ function choose(p) {
       const a = round(x + i * 0.04 * nz + off * nx - 0.073 * Math.sin(angle)),
         b = round(z - i * 0.04 * nx + off * nz - 0.073 * Math.cos(angle));
       const more = round(p.y + j * 0.03 - p.floor(a, b) - 3.3);
+      if (review && (Math.abs(off) > 0.45 || Math.hypot(a - x, b - z) > 6 || Math.abs(angle - yaw) > 0.08)) continue;
       if (more < -0.8 || more > 1.7) continue;
-      if (plates.some((q) => q !== p && Math.hypot(q.s[0] - a, q.s[1] - b) < 1.12)) continue;
+      if (
+        (review && all.some((q) => q !== p.s && Math.hypot(q[0] - a, q[1] - b) < 1.12)) ||
+        plates.some((q) => q !== p && q.s && Math.hypot(q.s[0] - a, q.s[1] - b) < 1.12)
+      )
+        continue;
       const distance = Math.hypot(cost, off - 0.073);
       if (distance < score) {
         best = [a, b, angle, name, more];
@@ -401,17 +430,92 @@ function choose(p) {
   }
   return best;
 }
+// Trace from the enamel toward the eye. Include projecting horizontal
+// surfaces, which have no area in a front elevation.
+function sight(p, more) {
+  const { x, z, nx, nz, y, triangles } = p;
+  const ray = new Ray(),
+    hit = new Vector3(),
+    a = new Vector3(),
+    b = new Vector3(),
+    c = new Vector3();
+  return [4, 6, 8].map((d) => {
+    const ex = x + d * nx,
+      ez = z + d * nz;
+    const eye = new Vector3(ex, p.pavement(ex, ez) + 1.68, ez);
+    return [
+      [-0.46, -0.1515],
+      [0.46, -0.1515],
+      [0, 0],
+      [-0.46, 0.1515],
+      [0.46, 0.1515],
+    ]
+      .map(([u, v]) => {
+        ray.origin.set(x + 0.107 * nx + u * nz, y + more + v, z + 0.107 * nz - u * nx);
+        ray.direction.subVectors(eye, ray.origin).normalize();
+        return triangles.some(
+          (t) =>
+            ray.intersectTriangle(a.fromArray(t), b.fromArray(t, 3), c.fromArray(t, 6), false, hit) &&
+            hit.distanceTo(ray.origin) < eye.distanceTo(ray.origin),
+        )
+          ? 'X'
+          : '.';
+      })
+      .join('');
+  });
+}
+function lift(p) {
+  const base = p.s[4] ?? 0,
+    before = sight(p, base);
+  console.log(p.s[3], base, before);
+  if (!before.join('').includes('X')) return;
+  for (let n = 1; base + 0.01 * n <= 1.700001; n++) {
+    const h = round(base + 0.01 * n);
+    const row = 37 + Math.round(h / 0.03);
+    if (p.grid[row * W + mid] & 3) continue;
+    if (Object.values(inspect(p, mid, 37 + Math.round(h / 0.03))).some(Boolean)) continue;
+    const after = sight(p, h);
+    // Allow 2 cm below the enamel for the rim and rounding.
+    if (
+      !after.join('').includes('X') &&
+      !sight(p, h - 0.02)
+        .join('')
+        .includes('X')
+    ) {
+      console.log('lift', h, after);
+      return [...p.s.slice(0, 4), h];
+    }
+  }
+  console.log('no lift');
+}
+
 function report() {
   const counts = {};
   let bad = 0,
     moved = 0;
   for (const p of plates) {
-    const f = inspect(p, 77, 37 + Math.round((p.s[4] ?? 0) / 0.03));
+    const f = inspect(p, mid, 37 + Math.round((p.s[4] ?? 0) / 0.03));
     const flags = Object.keys(f).filter((k) => f[k]);
     if (3.3 + (p.s[4] ?? 0) > 5 || 3.3 + (p.s[4] ?? 0) < 2.5) flags.push('height');
-    if (!flags.length) continue;
+    if (!flags.length) {
+      if (!review) continue;
+      const next = lift(p);
+      if (next) {
+        p.s = next;
+        moved++;
+      }
+      continue;
+    }
     bad++;
     for (const k of flags) counts[k] = (counts[k] ?? 0) + 1;
+    if (review && (f.hidden || f.letter)) {
+      const other = all.find((q) => q !== p.s && q[3] === p.s[3] && Math.hypot(q[0] - p.x, q[1] - p.z) <= 60 && !signs.includes(q));
+      if (other) {
+        console.log('drop', p.s, 'near', other);
+        p.s = null;
+        continue;
+      }
+    }
     const next = choose(p);
     console.log(JSON.stringify(p.s), flags.map((k) => k + '=' + (f[k] ?? p.s[4])).join(' '), '->', next ? JSON.stringify(next) : 'no free wall');
     if (next) {
@@ -419,11 +523,13 @@ function report() {
       moved++;
     }
   }
-  // There are no duplicate names within 45 m in the current survey. Retain
-  // unresolved plates and report them instead of deleting a street's only sign.
+
   console.log(signs.length, 'plates,', bad, 'affected,', moved, 'moves', counts);
   if (process.argv.includes('--write')) {
-    const updated = raw.replace(JSON.stringify(signs), JSON.stringify(plates.map((p) => p.s)));
+    const updated = raw.replace(
+      JSON.stringify(all),
+      JSON.stringify(all.map((s) => (signs.includes(s) ? plates[signs.indexOf(s)].s : s)).filter(Boolean)),
+    );
     if (updated === raw && moved) throw Error('unknown signs format');
     writeFileSync(path, updated);
   }
