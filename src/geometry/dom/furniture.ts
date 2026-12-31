@@ -893,24 +893,50 @@ function book(k: InKit, x: number, y: number, z: number, turn: number, w: number
     for (const e of [-0.3, 0, 0.3]) k.tube('gilt:#b98f45', Array.from({ length: 7 }, (_, j): V3 => { const a = (j / 6) * Math.PI; return [-w / 2 - Math.sin(a) * h * 0.24, h / 2 - Math.cos(a) * h * 0.5, e * l]; }), 0.0016, 5);
   });
 }
-/** open book lying on a desk that rises away from the reader by `lean` radians: two blocks of leaves bulging from the fold, lines of print, a ribbon */
-function openBook(k: InKit, x: number, y: number, z: number, w: number, l: number, lean: number) {
+/** Pixel rectangles in scripts/dom_print.py. U above 1 distinguishes the print sheet from the stained glass. */
+function printed(k: InKit, rect: number[], at: (u: number, v: number) => V3, nx = 1, ny = 1) {
+  const [x, y, w, h] = rect;
+  const uv = (u: number, v: number): V2 => [1 + (x + u * w) / 2048, 1 - (y + (1 - v) * h) / 2880];
+  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+    const [a, b, c, d] = [i / nx, (i + 1) / nx, j / ny, (j + 1) / ny];
+    k.tri('script:#ffffff', at(a, c), at(b, c), at(b, d), 1, [uv(a, c), uv(b, c), uv(b, d)]);
+    k.tri('script:#ffffff', at(a, c), at(b, d), at(a, d), 1, [uv(a, c), uv(b, d), uv(a, d)]);
+  }
+}
+
+/** Sewn sections fan out from the gutter. The printed surface itself follows the curl. */
+function openBook(k: InKit, x: number, y: number, z: number, w: number, l: number, lean: number, spread: number) {
   k.at(x, y, z, 0, () => {
-    const [c, s] = [Math.cos(lean), Math.sin(lean)], on = (u: number, v: number, d: number): V3 => [u, v * s + d * c, -v * c + d * s], rise = (u: number) => 0.006 + 0.022 * Math.sin(Math.min(1, Math.abs(u) / (w / 2)) * Math.PI * 0.75 + 0.35);
-    k.quad('cloth:#5a1a1c', on(-w / 2 - 0.008, -0.006, 0.002), on(w / 2 + 0.008, -0.006, 0.002), on(w / 2 + 0.008, l + 0.006, 0.002), on(-w / 2 - 0.008, l + 0.006, 0.002));
-    const PAGE: Tint = 'cloth:#e6decb';
-    k.net(PAGE, 24, 1, (i, j) => { const u = (i / 12 - 1) * (w / 2); return on(u, j * l, rise(u)); });
-    k.net(PAGE, 24, 1, (i, j) => { const u = (i / 12 - 1) * (w / 2); return on(u, 0, j ? rise(u) : 0.002); });
-    for (const e of [-1, 1]) { const u = (e * w) / 2, q = [on(u, 0, 0.002), on(u, l, 0.002), on(u, l, rise(u)), on(u, 0, rise(u))]; if (e > 0) k.quad(PAGE, q[0], q[1], q[2], q[3]); else k.quad(PAGE, q[1], q[0], q[3], q[2]); }
-    for (const e of [-1, 1]) for (let i = 0; i < 13; i++) {
-      const v = l * (0.88 - i * 0.06), a = e < 0 ? -w * 0.45 : w * 0.06, b = a + w * 0.39 * (i % 5 === 4 ? 0.5 : 0.96 + 0.04 * Math.sin(i * 7)), t: Tint = i % 5 === 0 ? 'cloth:#8a2a22' : 'cloth:#3a3531';
-      for (let q = 0; q < 6; q++) { const [f, g] = [a + ((b - a) * (q + 0.06)) / 6, a + ((b - a) * (q + 0.9)) / 6]; k.quad(t, on(f, v, rise(f) + 0.0008), on(g, v, rise(g) + 0.0008), on(g, v + l * 0.018, rise(g) + 0.0008), on(f, v + l * 0.018, rise(f) + 0.0008)); }
+    const c = Math.cos(lean), s = Math.sin(lean), scale = w / 0.5;
+    const on = (u: number, v: number, d: number): V3 => [u, v * s + d * c, -v * c + d * s];
+    const at = (u: number, v: number, layer = 1) => {
+      const r = Math.abs(2 * u - 1);
+      const arch = 0.012 + 0.019 * (1 - Math.exp(-r * 9)) - 0.012 * r * r;
+      const wave = 0.0016 * r * Math.sin(v * 8 + u * 12) + 0.002 * Math.cos(u * 14 + v);
+      return on(w * (u - 0.5), l * v, 0.005 + layer * scale * (arch + wave));
+    };
+    const cover: Tint = 'cloth:#691d28', b = w / 2 + 0.006, h = l + 0.006;
+    for (const side of [-1, 1]) {
+      const a = side < 0 ? -b : 0, d = side > 0 ? b : 0;
+      k.quad(cover, on(a, -0.006, 0.005), on(d, -0.006, 0.005), on(d, h, 0.005), on(a, h, 0.005));
+      k.quad(cover, on(a, -0.006, 0), on(d, -0.006, 0), on(d, -0.006, 0.005), on(a, -0.006, 0.005));
+      k.quad(cover, on(d, h, 0), on(a, h, 0), on(a, h, 0.005), on(d, h, 0.005));
+      k.quad(cover, on(b * side, side > 0 ? -0.006 : h, 0), on(b * side, side > 0 ? h : -0.006, 0), on(b * side, side > 0 ? h : -0.006, 0.005), on(b * side, side > 0 ? -0.006 : h, 0.005));
     }
-    k.quad('cloth:#7e2333', on(-0.004, -0.05, 0.012), on(0.004, -0.05, 0.012), on(0.004, l, 0.012), on(-0.004, l, 0.012));
+    const edges: Tint[] = ['cloth:#c8b080', 'cloth:#e4d4ae', 'cloth:#f1e1be', 'cloth:#d6c59f'];
+    for (let i = 0; i < 9; i++) {
+      const edge = edges[i % edges.length], depth = (j: number) => (i + j) / 9;
+      for (const end of [0, 1]) {
+        k.net(edge, 24, 1, (q, j) => at(end ? 1 - q / 24 : q / 24, end, depth(j)));
+        k.net(edge, 5, 1, (q, j) => at(end, end ? q / 5 : 1 - q / 5, depth(j)));
+      }
+    }
+    k.smooth(() => printed(k, [[4, 4, 2040, 1432], [4, 1444, 1528, 1104], [1542, 1446, 500, 368]][spread], at, 24, 5));
+    k.quad('cloth:#922238', on(-0.004, -0.045, 0.006), on(0.004, -0.045, 0.006), on(0.004, 0.04, 0.008), on(-0.004, 0.04, 0.008));
   });
 }
 /** table at the door with leaflets in a rack and a few hymn books */
-function bookTable(k: InKit) {
+function bookTable(k: InKit, carol: boolean) {
   k.one('table', () => {
     k.box(OAK, -0.46, 0.46, 0.06, 0.92, -0.27, 0.16);
     const all: V2[] = [[-0.46, -0.27], [-0.46, 0.16], [0.46, 0.16], [0.46, -0.27]];
@@ -923,7 +949,8 @@ function bookTable(k: InKit) {
       const C: Tint[] = ['cloth:#7e2333', 'cloth:#2f4a6b', 'cloth:#48603f', 'cloth:#3b2a22', 'cloth:#7e2333'];
       let y = 0.96;
       for (let i = 0; i < 4; i++) { const h = 0.022 + 0.008 * k.rnd(); book(k, -0.3 + (k.rnd() - 0.5) * 0.02, y, 0.04, (k.rnd() - 0.5) * 0.35, 0.13, 0.185, h, C[i]); y += h + 0.0005; }
-      book(k, -0.1, 0.96, 0.07, 0.4, 0.125, 0.18, 0.026, C[4]);
+      if (carol) openBook(k, -0.091, 0.961, 0.145, 0.208, 0.153, 0, 2);
+      else book(k, -0.1, 0.96, 0.07, 0.4, 0.125, 0.18, 0.026, C[4]);
       // rack of three steps
       for (let q = 0; q < 3; q++) {
         const z = 0.05 - q * 0.085, v = 0.96 + q * 0.07;
@@ -934,11 +961,11 @@ function bookTable(k: InKit) {
           const [a, b, lean] = [x - 0.045, x + 0.045, -0.035];
           // a pile of leaflets leaning back
           const p = (u: number, w: number, d: number): V3 => [u, v + w * 0.17, z + 0.001 + lean * w - d];
-          k.quad(c, p(a, 0, 0), p(b, 0, 0), p(b, 1, 0), p(a, 1, 0));
+          printed(k, [8 + (i + 4 * q) * 170, 2560, 160, 312], (u, v) => p(a + (b - a) * u, v, 0));
           k.quad(c, p(a, 1, 0), p(b, 1, 0), p(b, 1, deep_), p(a, 1, deep_));
           for (const [e, f] of [[a, 1], [b, -1]]) k.quad(c, ...(f > 0 ? [p(e, 0, deep_), p(e, 0, 0), p(e, 1, 0), p(e, 1, deep_)] : [p(e, 0, 0), p(e, 0, deep_), p(e, 1, deep_), p(e, 1, 0)]) as [V3, V3, V3, V3]);
-          k.quad('cloth:#6b1f3a', p(a + 0.008, 0.62, -0.0006), p(b - 0.008, 0.62, -0.0006), p(b - 0.008, 0.9, -0.0006), p(a + 0.008, 0.9, -0.0006));
-          for (let g = 0; g < 4; g++) k.quad('cloth:#5b5650', p(a + 0.012, 0.5 - g * 0.09, -0.0006), p(b - 0.012 - 0.02 * k.rnd(), 0.5 - g * 0.09, -0.0006), p(b - 0.012 - 0.02 * k.rnd(), 0.52 - g * 0.09, -0.0006), p(a + 0.012, 0.52 - g * 0.09, -0.0006));
+          // Keep the seeded placement of the remaining furniture stable.
+          for (let n = 0; n < 8; n++) k.rnd();
         }
       }
     });
@@ -1036,10 +1063,10 @@ export function furniture(k: InKit) {
       for (const turn of [0, 1, 2, 3]) k.at(0, 0, 0, (turn * Math.PI) / 2, () => k.at(0, 0, turn % 2 ? 1.15 : 0.55, 0, () => arcade(turn % 2 ? 0.5 : 1.09, turn % 2 ? 2 : 5)));
     });
     k.one('cloth', () => { for (const turn of [0, Math.PI]) k.at(0, 0, 0, turn, () => linen(k, 1.37, 1.6, 0, 0.72, 0.26)); });
-    k.fine(() => { crucifix(k, 0, 1.608, 0.243, 0.62); k.at(0.42, 1.608, -0.2, Math.PI, () => { k.quad(OAK, [-0.17, 0.02, 0.12], [0.17, 0.02, 0.12], [0.17, 0.13, -0.12], [-0.17, 0.13, -0.12]); k.box(OAK, -0.17, 0.17, 0, 0.02, -0.12, 0.12); k.box(OAK, -0.15, 0.15, 0.02, 0.11, -0.12, -0.1); openBook(k, 0, 0.024, 0.115, 0.29, 0.22, 0.4); }); });
+    k.fine(() => { crucifix(k, 0, 1.608, 0.243, 0.62); k.at(0.42, 1.608, -0.2, Math.PI, () => { k.quad(OAK, [-0.17, 0.02, 0.12], [0.17, 0.02, 0.12], [0.17, 0.13, -0.12], [-0.17, 0.13, -0.12]); k.box(OAK, -0.17, 0.17, 0, 0.02, -0.12, 0.12); k.box(OAK, -0.15, 0.15, 0.02, 0.11, -0.12, -0.1); openBook(k, 0, 0.024, 0.115, 0.29, 0.22, 0.4, 1); }); });
     for (const s of [-1, 1]) { candlestick(k, s * 1.1, 1.61, 0, 0.22, SILVER, 0.3); }
     flowers(k, 1.75, FLOOR + 0.3, 1.25, 1.0, 'cloth:#e8c33c', 'marble:#7d6f60', 18);
-    k.at(-3.0, FLOOR + 0.3, 1.5, 0.35, () => { k.slab('marble:#d2c8b8', [[-0.32, 0], [0.32, 0], [0.38, 1.05], [-0.38, 1.05]], -0.2, 0.2); k.quad(BRASS, [-0.36, 1.06, 0.24], [0.36, 1.06, 0.24], [0.36, 1.24, -0.2], [-0.36, 1.24, -0.2]); openBook(k, 0, 1.068, 0.225, 0.5, 0.36, 0.39); });
+    k.at(-3.0, FLOOR + 0.3, 1.5, 0.35, () => { k.slab('marble:#d2c8b8', [[-0.32, 0], [0.32, 0], [0.38, 1.05], [-0.38, 1.05]], -0.2, 0.2); k.quad(BRASS, [-0.36, 1.06, 0.24], [0.36, 1.06, 0.24], [0.36, 1.24, -0.2], [-0.36, 1.24, -0.2]); openBook(k, 0, 1.068, 0.225, 0.5, 0.36, 0.39, 0); });
     k.block(-1.4, 1.4, -0.75, 0.75);
     k.block(-3.45, -2.6, 1.2, 1.8);
     k.at(0, 9.0, -3.2, 0, () => crucified(k, 3.9));
@@ -1123,7 +1150,7 @@ export function furniture(k: InKit) {
       k.block(s * -2.75 - 0.4, s * -2.75 + 0.4, 0.55, 1.45);
     });
     stand(k, -19.4, s * 3.9, Math.PI / 2 + s * 0.5, s > 0 ? ['STEPHANSDOM', 'WILLKOMMEN IN DER KIRCHE', 'DES HEILIGEN STEPHANUS', 'BITTE SPRECHEN SIE LEISE', 'KEIN BLITZLICHT'] : ['WELCOME', 'TO ST. STEPHENS CATHEDRAL', 'PLEASE SPEAK QUIETLY', 'NO FLASH PHOTOGRAPHY']);
-    k.at(-20.9, FLOOR, AXIS + s * 4.12, Math.PI / 2, () => { bookTable(k); k.block(-0.55, 0.55, -0.35, 0.25); });
+    k.at(-20.9, FLOOR, AXIS + s * 4.12, Math.PI / 2, () => { bookTable(k, s > 0); k.block(-0.55, 0.55, -0.35, 0.25); });
   }
   stand(k, 2.6, -1.95, -0.6, ['DIE KANZEL', 'UM 1500', 'DIE VIER KIRCHENLEHRER', 'AMBROSIUS UND HIERONYMUS', 'GREGOR UND AUGUSTINUS', 'UNTEN DER FENSTERGUCKER']);
   stand(k, 50.6, 14.2, 2.4, ['KAISER FRIEDRICH III.', 'HOCHGRAB AUS ROTEM MARMOR', 'BEGONNEN VON', 'NIKLAUS GERHAERT', 'VOLLENDET 1513']);
