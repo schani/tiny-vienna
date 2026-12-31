@@ -3,7 +3,9 @@ import * as THREE from 'three';
 // Eight shared layers of ranges and sixteen layers of compressed radiance.
 // A slot's id stays zero until both lights and its distance field are uploaded.
 export let interiorRevision = 0;
-export function refreshInterior() { interiorRevision++; }
+export function refreshInterior() {
+  interiorRevision++;
+}
 export const interiorUniforms = {
   iLight: { value: new THREE.DataArrayTexture(null, 1, 1, 1) },
   iDepth: { value: new THREE.DataArrayTexture(null, 1, 1, 1) },

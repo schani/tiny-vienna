@@ -6,7 +6,9 @@
 #include <png.h>
 #include <string>
 #include <vector>
-#include <webp/encode.h>
+#include <filesystem>
+#include <stdexcept>
+#include <array>
 using namespace mitsuba;
 using namespace std;
 constexpr float pi = 3.14159265f, tau = 2 * pi;
@@ -319,11 +321,15 @@ void render(int index, int width, int height, int spp) {
   im.height = height;
   im.format = PNG_FORMAT_RGB;
   string name = to_string(index) + ".png";
-  png_image_write_to_file(&im, name.c_str(), 0, rgb.data(), 0, nullptr);
+  auto save = [&](const string &file, const vector<unsigned char> &data) {
+    if (!png_image_write_to_file(&im, file.c_str(), 0, data.data(), 0, nullptr))
+      throw runtime_error("Cannot write " + file);
+  };
+  save(name, rgb);
   if (capture) {
-    png_image_write_to_file(&im, ("lamp" + name).c_str(), 0, lamps.data(), 0, nullptr);
+    save("lamp" + name, lamps);
     im.format = PNG_FORMAT_GRAY;
-    png_image_write_to_file(&im, ("z" + name).c_str(), 0, z.data(), 0, nullptr);
+    save("z" + name, z);
   }
   fprintf(stderr, "%s %.2fs\n", name.c_str(), omp_get_wtime() - start);
 }
@@ -331,10 +337,16 @@ int main(int argc, char **argv) {
   setup();
   if (argc > 1 && string(argv[1]) == "bake") {
     int spp = getenv("SPP") ? atoi(getenv("SPP")) : 32;
-    for (int i = 4; i < 29; i++)
+    for (int j = 0; j < 29; j++) {
+      int i = (j + 4) % 29;
+      string file = to_string(i) + ".png", done = file + ".done";
+      if (filesystem::exists(done) && filesystem::exists(file) &&
+          (i < 4 || (filesystem::exists("lamp" + file) && filesystem::exists("z" + file))))
+        continue;
       render(i, 480, 384, spp);
-    for (int i = 0; i < 4; i++)
-      render(i, 480, 384, spp);
+      if (auto marker = fopen(done.c_str(), "w"))
+        fclose(marker);
+    }
   } else
     for (int i = 0; i < 4; i++)
       render(i, 800, clamp(int(800 * (ay1 - ay0) / (x1 - x0)), 250, 740), 12);

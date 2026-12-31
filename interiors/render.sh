@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
-slug=${1:?Usage: interiors/render.sh slug [quick]}
+slug=${1:?Usage: interiors/render.sh slug [quick|bake]}
 [[ "$slug" =~ ^[a-zA-Z0-9_-]+$ ]] || exit 2
 root="$HOME/.cache/tw-scratch"
 tool=$(cd "$(dirname "$0")" && pwd)
-dir="${CAPTURE_DIR:-$root/interiors/engine/$slug}"
+mode=${2:-bake}
+case $mode in
+  quick) folder=$slug ;;
+  bake) folder=bake-$slug ;;
+  *) exit 2 ;;
+esac
+dir="${CAPTURE_DIR:-$root/interiors/engine/$folder}"
 mkdir -p "$dir"
 export TMPDIR="$dir" MAGICK_THREAD_LIMIT=1
 model="$PWD/interiors/$slug/room.ts"
@@ -23,5 +29,11 @@ run 350 node_modules/.bin/esbuild "$tool/engine/export.ts" --bundle --platform=n
 run 800 node "$dir/export.mjs" "$dir"
 echo "Pictures in $dir"
 cd "$dir"
+if [[ $mode == bake ]]; then
+  # Reuse only completed views of this exact scene with the same tracer and sample count.
+  { sha256sum scene trace; echo "${SPP:-32}"; } > signature.next
+  if ! cmp -s signature.next signature; then rm -f -- *.png.done; fi
+  mv signature.next signature
+fi
 mb=$((320 + $(cat triangles) / 3600))
-flock -w 7000 "$HOME/.cache/tw-render.lock" "$root/room.sh" "${RENDER_MB:-$mb}" nice ./trace "${2:-bake}"
+flock -w 7000 "$HOME/.cache/tw-render.lock" "$root/room.sh" "${RENDER_MB:-$mb}" nice ./trace "$mode"
