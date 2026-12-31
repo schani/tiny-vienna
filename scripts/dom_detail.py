@@ -1,6 +1,6 @@
 """python -I scripts/dom_detail.py <originals folder> <basisu>
 Use original Commons files named as in reference/photos/dom-inside/credits.json,
-including hoch3.jpg and bwag.jpg (full size). The small sheet remains the fallback.
+including hoch3.jpg and bwag.jpg (full size) and dom.jpg (1920 px). The small sheet remains the fallback.
 Needs Pillow, numpy and OpenCV. Keep the texture rectangles in domDetail.ts in sync.
 """
 from pathlib import Path
@@ -50,6 +50,29 @@ weight = .60*np.clip(1-blur(np.abs(diff).mean(axis=2))/19,0,1)
 m = Image.fromarray(np.clip(a+diff*weight[:,:,None]+.28*(blur(b)-blur(a)),0,255).astype('uint8'))
 m = ImageEnhance.Contrast(m).enhance(1.16)
 m = ImageEnhance.Color(m).enhance(1.16)
+# The statue's banner obscures the raised arm. Zairon's photograph from
+# further left sees the arm, torso and shoulder behind it. Register just this
+# strip by the hands, the two heads and the elbow, matching the darker exposure.
+other = crop('dom', [(683,1691),(851,1691),(851,2091),(683,2091)], (260,620),1920)
+patch = cv2.GaussianBlur(np.float32(other),(0,0),1.4)
+patch = np.minimum(255,patch*[1.69,2.4,1.85]+[40,12,0])
+mask = np.zeros((620,260),np.uint8)
+cv2.fillPoly(mask,[np.int32([(43,110),(90,110),(94,181),(70,220),(87,304),
+                           (76,367),(21,439),(0,453),(0,381),(17,290),(30,215)])],255)
+# Along the extreme left both photos have a shaft. Continue the shadows
+# beside it only in the overlap, clear of faces.
+overlap = np.zeros_like(mask)
+cv2.fillPoly(overlap,[np.int32([(0,211),(37,218),(39,315),(66,390),(60,429),
+                                (0,478)])],255)
+part = np.array(m)[912:1532,:260].copy()
+w = cv2.GaussianBlur(mask,(0,0),6)[:,:,None]/255
+part = part*(1-w)+patch*w
+shade = cv2.GaussianBlur(overlap,(0,0),9)[:,:,None]/255
+shadow = np.float32(part[485:595,25:95])
+part = np.uint8(part*(1-shade)+cv2.resize(shadow,(260,620))*shade)
+m.paste(Image.fromarray(part),(0,912))
+# The photograph cuts into the frame at the lower corners.
+m = m.crop((15,0,912,1519)).resize(size,Image.Resampling.LANCZOS)
 high = Image.new('RGB',(960,1920))
 paste(high,(16,8),detail(m))
 paste(high,(16,1560),detail(crop('hoch3',[(377,271),(529,269),(532,376),(378,378)],(512,336),960)))
