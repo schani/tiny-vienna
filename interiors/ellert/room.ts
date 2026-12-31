@@ -30,46 +30,54 @@ export function room() {
     print('tag' + (i % 4), 0, 0.014, 0.0062, 0.079, 0.026);
   }
   function bust(i: number, h: number) {
-    const mat = i % 4 === 2 ? black : ivory;
+    const mat = { ...finish([0xede1cc, 0x624038, 0x262131, 0xf8e8cb, 0xdfc9a7][i % 5], 0.84), ior: 1.18 };
     const metal = [gold, steel, rose][i % 3];
     box(mat, 0, 0.017, 0, 0.264, 0.034, 0.147, 0.012);
-    loft(
-      mat,
-      [
-        [0.032, 0.084, 0.064],
-        [h * 0.32, 0.111, 0.074],
-        [h * 0.61, 0.158, 0.098],
-        [h * 0.74, 0.145, 0.092],
-        [h * 0.825, 0.079, 0.069],
-        [h, 0.069, 0.062],
-        [h + 0.001, 0.001, 0.001],
-      ],
-      64,
-    );
+    // Sample an oval neck, rounded shoulder and breast, then drape the chain
+    // on the same section at each height. No separate triangular shoulder caps.
+    const profile = (u: number) => {
+      const shoulder = 1 / (1 + Math.exp((u - 0.788) * 36));
+      return [
+        0.066 + (0.017 + 0.075 * Math.sin((Math.min(1, u / 0.644) * Math.PI) / 2) ** 2) * shoulder,
+        0.057 + (0.006 + 0.036 * Math.sin((Math.min(1, u / 0.662) * Math.PI) / 2) ** 2) * shoulder,
+        0.022 * (0.64 - u),
+      ];
+    };
+    const sections: [number, number, number, number][] = [];
+    for (let k = 0; k <= 40; k++) {
+      const u = 0.095 + (0.883 * k) / 40,
+        [x, z, c] = profile(u);
+      sections.push([u * h, x, z, c]);
+    }
+    sections.push([h, 0.061, 0.051, -0.008], [h + 0.002, 0.001, 0.001, -0.008]);
+    loft(mat, sections, 64);
     const layers = i % 2 ? 1 : 2;
     for (let j = 0; j < layers; j++) {
       const point = (t: number): [number, number, number] => {
-        const x = 0.073 * t;
-        const y = h * (0.42 + 0.1 * j + (0.49 - 0.1 * j) * Math.abs(t) ** 1.47);
-        const z = 0.098 - 0.047 * Math.abs(t) ** 4 + 0.006 * j;
+        const u = 0.424 + 0.106 * j + (0.528 - 0.106 * j) * Math.abs(t) ** 1.58;
+        const [rx, rz, c] = profile(u);
+        const angle = t * 1.73;
+        const x = (rx + 0.005) * Math.sin(angle),
+          y = h * u,
+          z = c + (rz + 0.005) * Math.cos(angle);
         return [x, y, z];
       };
       cord(
         metal,
-        0.00127,
+        0.0026,
         Array.from({ length: 25 }, (_, k) => point((k - 12) / 12)),
         52,
       );
       for (let k = -23; k <= 23; k++) {
         const [x, y, z] = point(k / 23);
-        const r = i % 3 === 0 ? 0.00385 : k % 5 === 0 ? 0.0031 : 0.0018;
+        const r = i % 3 === 0 ? 0.005 : k % 5 === 0 ? 0.0042 : 0.0028;
         oval(i % 3 === 0 ? finish(0xffead6, 0.177, 0.144) : metal, x, y, z, r, r, r, 8);
       }
     }
-    at(0, h * 0.42 - 0.014, 0.102, 0, () => {
-      hoop(metal, 0, 0, 0, 0.014, 0.002, true);
-      at(0, 0, 0, 0, () => stone(i, 0.009), Math.PI / 2);
-      for (let k = 0; k < 14; k++) oval(gems[0], 0.014 * Math.sin(k * 0.449), 0.014 * Math.cos(k * 0.449), 0.002, 0.00189, 0.00189, 0.00189, 6);
+    at(0, h * 0.424 - 0.019, 0.1, 0, () => {
+      hoop(metal, 0, 0, 0, 0.018, 0.0028, true);
+      at(0, 0, 0, 0, () => stone(i + 1, 0.012), Math.PI / 2);
+      for (let k = 0; k < 14; k++) oval(gems[0], 0.018 * Math.sin(k * 0.449), 0.018 * Math.cos(k * 0.449), 0.002, 0.00189, 0.00189, 0.00189, 6);
     });
   }
   function ringBox(i: number) {
@@ -88,7 +96,7 @@ export function room() {
       -0.355,
     );
     for (const a of [-1, 1]) {
-      hoop(a === 1 ? gold : steel, a * 0.02, 0.063, 0.009, 0.014, 0.002, true);
+      hoop(a === 1 ? gold : steel, a * 0.02, 0.063, 0.009, 0.018, 0.0028, true);
       at(a * 0.02, 0.08, 0.009, 0, () => stone(i, 0.005));
     }
   }
@@ -140,6 +148,26 @@ export function room() {
         box(black, sign * (w / 2 - 0.021), 1.59375, 0, 0.042, 1.7235, 0.866);
         box(brass, sign * (w / 2 - 0.021), 1.59375, 0.436, 0.017, 1.7235, 0.008);
       }
+      // Both inner returns are visible near the pane at oblique angles.
+      for (const a of [-1, 1])
+        at(a * (w / 2 - 0.042), 0.732, 0, (-a * Math.PI) / 2, () => {
+          const suede = { ...finish(0x653624, 0.837), ior: 1.13 };
+          box(suede, 0, 0.86, 0.006, 0.854, 1.72, 0.012);
+          for (let k = -7; k <= 7; k++) box(k % 4 === 0 ? brass : walnut, k * 0.056, 0.86, 0.015, 0.009, 1.719, 0.006);
+          for (const y of [0.323, 1.198]) {
+            box(gold, 0, y, 0.021, 0.433, 0.453, 0.009);
+            print('house' + (right ? 2 : x < -1 ? 0 : 1), 0, y, 0.026, 0.425, 0.446);
+            if (right) {
+              for (let i = 0; i < 35; i++)
+                oval(i % 4 ? ivory : gold, 0.117 * Math.sin(i * 0.17952), y + 0.101 * Math.cos(i * 0.17952), 0.034, 0.009);
+              at(0, y - 0.113, 0.04, 0, () => stone(2, 0.018), Math.PI / 2);
+            } else {
+              s.disc('face2', 0, y, 0.028, 0.104);
+              hoop(brass, 0, y, 0.032, 0.111, 0.007, true);
+              for (const r of [-1.034, 1.12]) at(0, y, 0.034, 0, () => box(gold, 0, 0.042, 0, 0.006, 0.084, 0.004), 0, r);
+            }
+          }
+        });
       const logo = right ? 2 : x < -1 ? 0 : 1;
       at(right ? 0.478 : -0.254, 2.013, -0.367, 0, () => {
         box(brass, 0, 0, 0, 0.483, 0.507, 0.028);
@@ -162,14 +190,14 @@ export function room() {
           box(brass, 0, y - 0.008, 0.402, w - 0.084, 0.015, 0.006);
           f.tube(0, y - 0.045, 0.231, w - 0.132, 212 * w);
         }
-        const n = Math.floor((w - 0.119) / (right ? 0.355 : 0.223));
+        const n = Math.floor((w - 0.165) / (right ? 0.355 : 0.223));
         for (let k = 0; k < n; k++) {
-          const u = ((k - (n - 1) / 2) * (w - 0.118)) / n;
-          const rise = 0.023 + Math.floor(rand() * 5) * 0.037;
+          const u = ((k - (n - 1) / 2) * (w - 0.17)) / n;
+          const rise = 0.023 + Math.floor(rand() * 5) * 0.032;
           if (!(j && k % 5 === 1))
             at(u, y, -0.131 + jitter(0.034), jitter(0.114), () => {
               box(k % 3 === 1 ? walnut : ivory, 0, rise / 2, 0, right ? 0.322 : 0.186, rise, 0.228);
-              at(0, rise, 0, 0, () => (right ? bust(k + j * 3, 0.29 + rand() * 0.128) : watch(k + j)));
+              at(0, rise, 0, 0, () => (right ? bust(k + j * 3, 0.311 + rand() * 0.108) : watch(k + j)));
             });
           at(u, y, 0.201 + jitter(0.037), jitter(0.102), () => {
             if ((k + j) % 3 === 1) watch(k + 2);
@@ -295,5 +323,6 @@ export function room() {
     box(bulb, 0, 3.367, z + 0.15, 8.762, 0.028, 0.012);
     strip(0, 3.429, z, 8.54, 815);
   }
+  for (const t of s.room.things) if (t.surface.glow) t.surface = { ...t.surface, glow: [2.6, 1.86, 1.13] };
   return s.room;
 }
