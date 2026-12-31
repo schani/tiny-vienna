@@ -77,13 +77,21 @@ const saint = ({ at, h = 1.95, about = 'Statue in a canopied niche on the outsid
     ...base, ...w, artist: '', year, about, x: first.x, z: first.z, y: first.y, facing: first.facing, scale: first.scale, also,
     build: (s) => {
       s.tone = STONE;
-      s.nearTris = 26000;
+      const deacon = pose.scannedHead;
+      s.nearTris = deacon ? 84000 : 26000;
       s.farTris = 1400;
       plinth(s);
+      if (deacon) s.lathe([[0, 0.04], [0.285, 0.04], [0.28, 0.076], [0, 0.076]], STONE, 12);
       s.at({ pos: [0, 0.05, 0] }, () => s.piece(() => {
         const j = human(s, { dress: 'robe', toes: 14, footL: [0.12, 0.08, 0.1], footR: [-0.12, 0.08, 0.05], headScale: 1.08, ...pose });
         dress(s, j);
-      }, 0.024));
+        if (deacon) {
+          // Turned collar at the neck of the dalmatic.
+          s.detail(() => {
+            for (const y of [1.485, 1.505]) s.ring([0, y, 0], 0.103, 0.011, [0, 1, 0], { k: 0.003 });
+          }, 0.006);
+        }
+      }, deacon ? 0.012 : 0.024));
     },
   };
 };
@@ -154,18 +162,18 @@ export default works(
   saint({
     id: 'dom-laurentius', name: 'Hl. Laurentius', about: 'St Lawrence with the gridiron of his martyrdom, one of three statues under the west gallery.',
     at: [spot(-32.33, 27.6, -3.4, -90)],
-    pose: { hair: 'tonsure', head: { pitch: 8 }, handR: [-0.27, 1.12, 0.14], elbowR: [-1, -0.4, -0.2], holdR: [0, 1, 0], handL: [0.2, 1.24, 0.24], elbowL: [1, -0.6, 0], palmL: { palm: [0, 0, -1], dir: [-0.3, 1, 0], curl: 0.4 } },
+    pose: { scannedHead: true, head: { pitch: 8 }, handR: [-0.29, 1.12, 0.29], elbowR: [-0.55, -1, -0.45], holdR: [0, 1, 0], handL: [0.2, 1.24, 0.29], elbowL: [0.56, -1, -0.38], holdL: [0.1, 1, 0] },
     dress: (s, j) => {
       gown(s, { rx: 0.25 });
       // gridiron held against his side, palm branch in the other hand
       const g = j.gripR;
       s.detail(() => {
-        for (let i = 0; i < 5; i++) s.limb([-0.38 + i * 0.045, 0.42, 0.17], [-0.38 + i * 0.045, 0.98, 0.17], 0.011, 0.011, { k: 0.002 });
-        for (const y of [0.42, 0.7, 0.98]) s.limb([-0.4, y, 0.17], [-0.18, y, 0.17], 0.013, 0.013, { k: 0.002 });
-        s.limb([-0.29, 0.98, 0.17], add(g, [0, 0.1, 0]), 0.014, 0.014, { k: 0.002 });
-        for (let i = 0; i < 7; i++) for (const e of [-1, 1]) s.limb([0.2 + i * 0.008, 1.28 + i * 0.05, 0.27], [0.2 + e * 0.06, 1.36 + i * 0.05, 0.28], 0.014, 0.006, { k: 0.004 });
-        s.limb([0.19, 1.05, 0.27], [0.26, 1.7, 0.27], 0.013, 0.008, { k: 0.004 });
-      }, 0.013);
+        for (let i = 0; i < 5; i++) s.limb([-0.38 + i * 0.045, 0.42, 0.34], [-0.38 + i * 0.045, 0.98, 0.34], 0.011, 0.011, { k: 0.002 });
+        for (const y of [0.42, 0.7, 0.98]) s.limb([-0.4, y, 0.34], [-0.18, y, 0.34], 0.013, 0.013, { k: 0.002 });
+        s.limb([-0.29, 0.98, 0.34], add(g, [0, 0.1, 0]), 0.014, 0.014, { k: 0.002 });
+        for (let i = 0; i < 7; i++) for (const e of [-1, 1]) s.limb([0.2 + i * 0.008, 1.28 + i * 0.05, 0.29], [0.2 + i * 0.008 + e * 0.056, 1.36 + i * 0.05, 0.28], 0.014, 0.006, { k: 0.004 });
+        s.limb([0.19, 1.05, 0.29], [0.26, 1.7, 0.29], 0.013, 0.008, { k: 0.004 });
+      }, 0.005);
       // wide sleeves of the dalmatic
       for (const [E, H, x] of [[j.elbowL, j.handL, 1], [j.elbowR, j.handR, -1]] as Array<[V3, V3, number]>) cloth(s, [[add(E, [x * 0.02, 0.07, 0.04]), add(H, [0, 0.06, 0.03])], [add(E, [x * 0.03, -0.14, 0.03]), add(H, [0, -0.1, 0.02])], [add(E, [x * 0.03, -0.42, 0.02]), add(H, [0, -0.3, 0.02])]], { folds: 4, amp: 0.025 });
       mantle(s, j, 1, { seed: 6 });
@@ -174,15 +182,20 @@ export default works(
   saint({
     id: 'dom-stephanus', name: 'Hl. Stephanus', about: 'St Stephen, patron of the cathedral, as a deacon with a book and the stones of his martyrdom; middle statue under the west gallery.',
     at: [spot(-32.33, 27.6, 0.8, -90)],
-    pose: { hair: 'curly', handR: [-0.2, 1.2, 0.25], elbowR: [-1, -0.6, 0], palmR: { palm: [0.2, 1, 0], dir: [0.3, 0.1, 1], curl: 0.3 }, handL: [0.2, 1.2, 0.25], elbowL: [1, -0.6, 0], palmL: { palm: [0, 1, 0], dir: [-0.4, 0.1, 1], curl: 0.5 } },
+    pose: { scannedHead: true, handR: [-0.2, 1.2, 0.25], elbowR: [-0.56, -1, -0.38], palmR: { palm: [0.2, 1, 0], dir: [0.3, 0.1, 1], curl: 0.3 }, handL: [0.2, 1.2, 0.25], elbowL: [0.56, -1, -0.38], palmL: { palm: [0, 1, 0], dir: [-0.4, 0.1, 1], curl: 0.5 } },
     dress: (s, j) => {
       gown(s, { rx: 0.23, rz: 0.19, from: 1.3, folds: 17 });
       cloth(s, [[1.36, 0.17, 0.13], [1.1, 0.22, 0.17], [0.7, 0.25, 0.2], [0.34, 0.265, 0.215]].map(([y, a, b]) => Array.from({ length: 14 }, (_, i): V3 => { const t = (i / 14) * Math.PI * 2; return [Math.sin(t) * a, y, 0.01 + Math.cos(t) * b]; })), { closed: true, folds: 13, amp: 0.026, seed: 8 });
       for (const [E, H, x] of [[j.elbowL, j.handL, 1], [j.elbowR, j.handR, -1]] as Array<[V3, V3, number]>) cloth(s, [[add(E, [x * 0.04, 0.08, 0]), add(H, [0, 0.07, -0.04])], [add(E, [x * 0.05, -0.12, 0]), add(H, [0, -0.1, -0.05])], [add(E, [x * 0.05, -0.4, 0.02]), add(H, [x * 0.02, -0.34, -0.05])]], { folds: 5, amp: 0.025 });
       s.detail(() => {
-        book(s, add(j.handR, [0.03, 0.17, 0.06]), { rx: -12, ry: 14 });
+        s.at({ pos: add(j.handR, [0.03, 0.17, 0.06]), rx: -12, ry: 14 }, () => {
+          book(s, [0, 0, 0]);
+          s.slab([0, 0, 0.046], [0.018, 0.17, 0.012], 0.003);
+          s.slab([0, 0.035, 0.046], [0.11, 0.018, 0.012], 0.003);
+          for (const x of [-0.07, 0.07]) for (const y of [-0.1, 0.1]) s.ell([x, y, 0.044], [0.011, 0.011, 0.007]);
+        });
         for (const p of [[0, 0.07, 0.03], [-0.07, 0.06, 0.05], [-0.03, 0.12, 0.03]] as V3[]) s.ell(add(j.handL, p), [0.045, 0.036, 0.042], { k: 0.004 });
-      }, 0.012);
+      }, 0.005);
     },
   }),
   saint({

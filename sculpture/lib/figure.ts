@@ -58,6 +58,8 @@ export interface HumanOpt {
   locks?: Locks;
   /** head, hair and hat get their own finer piece (default true). false keeps the head at the body's cell. */
   face?: boolean;
+  /** Keep the neck and pose, with the head supplied by the scan. */
+  scannedHead?: boolean;
   /** extra length of the neck in metres */
   neck?: number;
   /** head size factor (1 = life; heroic statues seen from below often 1.08-1.12) */
@@ -510,18 +512,20 @@ export function human(s: Sculpt, o: HumanOpt = {}): Joints {
     if (o.epaulettes) for (const S of [SL, SR]) s.ell(add(S, [0, 0.05, 0]), [0.085, 0.035, 0.075], { m: o.epaulettes, k: 0.005 });
 
     // ------------------------------------------------ head, hair, beard, hat
-    const hair = o.hair ?? (child ? 'curly' : 'short');
-    const covered = hair === 'long' || hair === 'allonge' || hair === 'bob' || hair === 'wavy' || hair === 'wig' || hair === 'queue' || o.hat === 'hood';
-    const inHead = <R>(fn: () => R) => (fine ? own(fn) : fn());
-    inHead(() => {
-      if (fine) s.limb(lerp(neck, head, 0.3), H(0, -0.05, -0.012), 0.044 * g, 0.046, { m: skin, k: 0.03 });
-      sculptHead(s, H, HB, hh, skin, { fem, child, age: o.age ?? 0, shout: !!o.shout, ears: !covered, traits: o.traits });
-    });
-    s.focus(H(0, -0.01, 0.045), 0.15 * hh);
-    // hair and hats need less resolution than the face
-    const hc2 = Math.min(bodyCell, hc * 1.3);
-    if (hair !== 'bald' && hair !== 'none' || o.beard) own(() => sculptHair(s, H, HB, hh, hairT, hair, o.beard, child, o.locks), hc);
-    if (o.hat) own(() => sculptHat(s, H, HB, hh, o.hat!, o.hat === 'halo' ? o.hatTone ?? 'gold' : o.hatTone ?? hairT, skin, neck, look, hUp, o.locks?.roomy), hc2);
+    if (!o.scannedHead) {
+      const hair = o.hair ?? (child ? 'curly' : 'short');
+      const covered = hair === 'long' || hair === 'allonge' || hair === 'bob' || hair === 'wavy' || hair === 'wig' || hair === 'queue' || o.hat === 'hood';
+      const inHead = <R>(fn: () => R) => (fine ? own(fn) : fn());
+      inHead(() => {
+        if (fine) s.limb(lerp(neck, head, 0.3), H(0, -0.05, -0.012), 0.044 * g, 0.046, { m: skin, k: 0.03 });
+        sculptHead(s, H, HB, hh, skin, { fem, child, age: o.age ?? 0, shout: !!o.shout, ears: !covered, traits: o.traits });
+      });
+      s.focus(H(0, -0.01, 0.045), 0.15 * hh);
+      // hair and hats need less resolution than the face
+      const hc2 = Math.min(bodyCell, hc * 1.3);
+      if (hair !== 'bald' && hair !== 'none' || o.beard) own(() => sculptHair(s, H, HB, hh, hairT, hair, o.beard, child, o.locks), hc);
+      if (o.hat) own(() => sculptHat(s, H, HB, hh, o.hat!, o.hat === 'halo' ? o.hatTone ?? 'gold' : o.hatTone ?? hairT, skin, neck, look, hUp, o.locks?.roomy), hc2);
+    }
 
     return { head, neck, chest, pelvis, shoulderL: SL, shoulderR: SR, elbowL: EL, elbowR: ER, handL: AL, handR: AR, gripL: GL, gripR: GR, kneeL: KL, kneeR: KR, footL: FL, footR: FR, look, headUp: hUp };
   }));
