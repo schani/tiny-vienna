@@ -34,6 +34,7 @@ import { dressCitizens, loadCitizens, shapeCitizens } from './geometry/life/citi
 import { loadDogs } from './geometry/life/dogs';
 import { buildLivingCity, type FollowMode } from './geometry/living';
 import { buildTrees } from './geometry/trees';
+import { Beyond } from './render/beyond';
 import { Horizon } from './render/horizon';
 import { LANDMARK_FILES, landmarkSections, REPLACED, WALKS } from './geometry/heroes';
 import { covered as underBridge } from './geometry/landmarks/hohe-bruecke/level';
@@ -366,11 +367,17 @@ async function init() {
   const walls = cathedral.clone();
   walls.elements[13] = buildingBase(allBuildings.findIndex((b) => b.name.startsWith('Stephansdom')));
   const facade = new Facade(renderer, walls, () => pipeline.sceneTarget);
+  // what the streets look out on where the map ends
+  const beyond = new Beyond(
+    { sun, sky: skyLight, direction: atmosphere.light },
+    () => allBuildings.flatMap((b, i) => (b.isPart ? [] : [{ outer: b.outer, top: buildingBase(i) + b.h }])),
+    (part) => (pipeline.prepare(scene, controller.camera, part), compiled(renderer))
+  );
   const painter = (stage = new Stage(
     renderer,
     scene,
     { sun, sky: skyLight, fill, direction: atmosphere.light },
-    { still: [masses, paving, statues.group, trees.litter, seasonal, living.parked], grove: trees.group, moving: [living.group, scenes.group, highlights, indoors.doors.group, blades] },
+    { still: [masses, paving, statues.group, trees.litter, seasonal, living.parked], grove: trees.group, moving: [living.group, scenes.group, highlights, indoors.doors.group, blades, beyond.group] },
     controller,
     () => pipeline.grid,
     (v, fine) => {
@@ -1180,6 +1187,7 @@ async function init() {
     scenes.update(dt, controller.view, fountainHidden);
     if (cutaway.update(dt, controller.view)) painter.touch('cut');
     if (trees.keepClear(cutaway.focus, controller.view)) painter.regrow();
+    beyond.update(walk.on && loading.over, atmosphere.look, atmosphere.season);
     if (walk.on) {
       stroll(dt, gap);
       loading.update(dt);
