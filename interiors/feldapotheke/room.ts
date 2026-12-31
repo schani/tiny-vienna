@@ -1,0 +1,204 @@
+import { studio, finish, glass, brass, bulb, till } from '../kit/east.ts';
+
+export function room() {
+  const s = studio('feldapotheke', 'Alte Feldapotheke', 'w93793263', 5.39, 3.36, 6.21, 4.78796, 2.8875);
+  const { box, round, at, oval, print, rand, jitter, strip } = s;
+  const walnut = 0x4c3021,
+    alder = 0x92623b,
+    enamel = finish(0xfff8e4, 0.17),
+    amber = finish(0x5a2a0b, 0.16),
+    stone = finish(0x242327, 0.24);
+  const palettes = [0xc9a764, 0xf48454, 0x9f2339, 0x2271aa, 0x588678, 0x819d39];
+  s.shell(0xe6dfcc, 0xc5bdb0, 0xfff9ed, [-1.77, -0.42, 0.92, 1.92], [-0.42, -2.77, -4.98], 570);
+  for (const x of [-1.29, 1.29])
+    for (const z of [-1.87, -4.19]) {
+      for (const end of [-1, 1]) round(0x989484, x + end * 0.56, 3.235, z, 0.009, 0.25);
+      box(0xaba696, x, 3.09, z, 1.34, 0.045, 0.185);
+      box(bulb, x, 3.03, z, 1.326, 0.075, 0.179, 0.013);
+      strip(x, 2.966, z, 1.32, 940);
+    }
+  function bottle(i: number, jar: boolean) {
+    const f = jar ? enamel : amber;
+    round(f, 0, 0.066, 0, 0.049, 0.132, 0.049, 20);
+    round(f, 0, 0.142, 0, 0.049, 0.02, 0.033, 20);
+    round(f, 0, 0.159, 0, 0.026, 0.014);
+    round(jar ? enamel : stone, 0, 0.176, 0, 0.036, 0.02);
+    round(brass, 0, 0.166, 0, 0.036, 0.003);
+    box(enamel, 0, 0.076, 0.046, 0.077, 0.045, 0.009, 0.004);
+    print('jar' + i, 0, 0.076, 0.0506, 0.075, 0.039);
+  }
+  function product(i: number, k: number) {
+    const c = palettes[i];
+    if (k === 0) {
+      box(enamel, 0, 0.087, 0, 0.104, 0.174, 0.067, 0.003);
+      print(String(i), 0, 0.087, 0.0336, 0.102, 0.171);
+    } else if (k === 1) {
+      round(enamel, 0, 0.077, 0, 0.044, 0.154);
+      round(c, 0, 0.166, 0, 0.041, 0.024);
+      round(enamel, 0, 0.19, 0, 0.011, 0.024);
+      box(enamel, 0.013, 0.207, 0, 0.055, 0.01, 0.022);
+      print(String(i), 0, 0.083, 0.0441, 0.055, 0.096);
+    } else {
+      round(c, 0, 0.016, 0, 0.031, 0.032);
+      round(enamel, 0, 0.09, 0, 0.032, 0.116, 0.048, 20);
+      round(enamel, 0, 0.158, 0, 0.048, 0.02, 0.041, 20);
+      print(String(i), 0, 0.093, 0.047, 0.06, 0.102);
+    }
+  }
+  // Label drawers, porcelain and amber apothecary vessels.
+  function bank() {
+    box(walnut, 0, 1.2595, 0.026, 1.62, 2.509, 0.052);
+    box(walnut, 0, 0.418, 0.188, 1.62, 0.836, 0.272);
+    for (let i = -2; i <= 2; i++)
+      for (let j = 0; j < 5; j++) {
+        const x = i * 0.314,
+          y = 0.132 + j * 0.154;
+        box(alder, x, y, 0.335, 0.307, 0.146, 0.022);
+        box(brass, x, y, 0.351, 0.116, 0.049, 0.01);
+        box(enamel, x, y, 0.357, 0.103, 0.035, 0.002);
+        oval(brass, x, y - 0.044, 0.355, 0.023, 0.009, 0.014);
+      }
+    for (const sign of [-1, 1]) box(alder, sign * 0.789, 1.677, 0.204, 0.042, 1.682, 0.304);
+    for (let i = 0; i < 7; i++) {
+      const y = 0.855 + i * 0.272;
+      box(walnut, 0, y, 0.21, 1.536, 0.034, 0.316);
+      box(alder, 0, y, 0.377, 1.536, 0.036, 0.018);
+      if (i === 6) break;
+      for (let j = 0; j < 12; j++)
+        at((j - 5.5) * 0.126 + jitter(0.003), y + 0.017, 0.238 + jitter(0.034), jitter(0.12), () => bottle((i + j) % 5, i % 3 === 1));
+    }
+    box(alder, 0, 2.548, 0.22, 1.65, 0.068, 0.42, 0.011);
+    strip(0, 2.485, 0.402, 1.49, 235);
+  }
+  for (const side of [-1, 1]) {
+    at(side * 1.524, 0, -6.205, 0, bank);
+    for (let i = 0; i < 2; i++)
+      at(side * 2.69, 0, -1.97 - i * 1.68, (-side * Math.PI) / 2, () => {
+        box(0xccbaa2, 0, 1.19, 0.035, 1.635, 2.38, 0.07);
+        box(walnut, 0, 0.23, 0.173, 1.635, 0.46, 0.206);
+        for (let k = 0; k < 7; k++) {
+          const y = 0.47 + 0.261 * k;
+          box(glass, 0, y, 0.204, 1.63, 0.02, 0.268);
+          box(brass, 0, y, 0.34, 1.63, 0.016, 0.006);
+          for (let j = 0; j < 13; j++)
+            at((j - 6) * 0.124 + jitter(0.003), y + 0.01, 0.25 + jitter(0.02), jitter(0.09), () =>
+              product((k + i + Math.floor(j / 4)) % 6, (k + Math.floor(j / 3)) % 3),
+            );
+        }
+      });
+  }
+  box(alder, 0, 1.23, -6.16, 1.406, 2.46, 0.1);
+  box(walnut, 0, 1.25, -6.096, 1.22, 2.38, 0.028);
+  box(0xb4aaa0, 0, 1.22, -6.074, 1.145, 2.29, 0.016);
+  box(stone, 0, 2.864, -6.16, 0.434, 0.434, 0.1);
+  print('clock', 0, 2.864, -6.109, 0.412, 0.412);
+  function counter(w: number) {
+    box(walnut, 0, 0.328, 0, w, 0.656, 0.631, 0.012);
+    box(glass, 0, 0.816, 0.308, w, 0.32, 0.009);
+    for (const side of [-1, 1]) box(alder, side * (w / 2 - 0.02), 0.816, 0, 0.04, 0.32, 0.6);
+    box(glass, 0, 0.987, 0, w, 0.022, 0.637);
+    for (const y of [0.638, 0.982]) box(brass, 0, y, 0.326, w, 0.019, 0.014);
+    for (let j = 0; j < Math.floor(w / 0.135) - 1; j++) at(-w / 2 + 0.151 + j * 0.135, 0.656, 0.147, jitter(0.08), () => product(j % 6, 0));
+  }
+  at(-0.055, 0, -4.717, 0, () => {
+    counter(4.36);
+    till(s, -0.51, 0.998, 0);
+    print('sign', 0, 0.372, 0.316, 1.69, 0.346);
+  });
+  at(-1.88, 0, -3.31, Math.PI / 2, () => counter(2.13));
+  function tinsel(x: number, y: number, z: number, length: number, col: number) {
+    const count = Math.floor(length / 0.008);
+    for (let i = 0; i < count; i++) {
+      const a = i * 2.4;
+      at(
+        x + length * (i / count - 0.5),
+        y + 0.033 * Math.sin(a),
+        z + 0.032 * Math.cos(a),
+        jitter(1),
+        () => {
+          box(i % 5 === 0 ? brass : finish(col, 0.27, 0.54), 0, 0, 0, 0.013, 0.122, 0.003, 0.001);
+        },
+        jitter(0.91),
+        jitter(1.45),
+      );
+    }
+  }
+  for (const [x, w, right] of [
+    [-1.77, 1.23, 0],
+    [1.255, 2.26, 1],
+  ])
+    at(x, 0, -0.39, 0, () => {
+      box(stone, 0, 0.228, 0, w, 0.456, 0.71, 0.011);
+      box(enamel, 0, 0.48, 0, w, 0.048, 0.705);
+      for (let i = 0; i < Math.floor(w / 0.051); i++) {
+        const v = i * 0.051 - w / 2 + 0.03;
+        box(i % 4 ? 0xf5e1b5 : 0xe8c47f, v, 1.572, -0.333, 0.036, 2.136, 0.023);
+      }
+      box(stone, 0, 2.804, 0.011, w, 0.064, 0.685);
+      box(0xe4d4b1, 0, 2.706, -0.333, w, 0.132, 0.023);
+      for (const side of [-1, 1]) {
+        box(stone, side * (w / 2 - 0.022), 1.638, -0.307, 0.042, 2.268, 0.023);
+        box(stone, side * (w / 2 - 0.014), 1.638, 0.332, 0.028, 2.268, 0.028);
+        round(stone, side * w * 0.33, 2.725, 0.124, 0.066, 0.094);
+        round(bulb, side * w * 0.33, 2.676, 0.124, 0.054, 0.004);
+      }
+      strip(0, 2.701, 0.05, w * 0.9, 795);
+      // A fine chain of warm points along the cornice and three clear stars.
+      for (let j = 0; j < Math.floor(w / 0.039); j++) {
+        const u = -w / 2 + 0.03 + j * 0.039;
+        const len = 0.062 + (0.107 + 0.096 * Math.cos(16 * u)) * rand();
+        round(brass, u, 2.77 - len / 2, 0.273, 0.001, len, 0.001, 5);
+        oval(j % 3 ? brass : bulb, u, 2.77 - len, 0.273, 0.005, 0.011, 0.005, 8);
+      }
+      for (const u of [-0.342, 0.023, 0.367]) {
+        const h = 2.35 + jitter(0.159);
+        round(brass, u * w, (2.771 + h) / 2, 0.232, 0.0015, 2.771 - h, 0.0015, 5);
+        for (let j = 0; j < 4; j++)
+          at(
+            u * w,
+            h,
+            0.232,
+            0.12,
+            () => {
+              box(j % 2 ? brass : enamel, 0, 0, 0, 0.011, 0.148, 0.009);
+              for (const end of [-1, 1]) oval(enamel, 0, end * 0.074, 0, 0.008, 0.013, 0.006);
+            },
+            0,
+            (Math.PI * j) / 4,
+          );
+      }
+      const px = right ? 0.384 : 0.091;
+      box(enamel, px, 1.717, -0.148, 0.768, 1.064, 0.018);
+      print(right ? 'glow' : 'avene', px, 1.717, -0.138, 0.762, 1.054);
+      for (const side of [-1, 1]) round(brass, px + side * 0.31, 2.5105, -0.148, 0.002, 0.523, 0.002, 6);
+      const n = right ? 3 : 2;
+      for (let i = 0; i < n; i++) {
+        const a = (i - (n - 1) / 2) * (right ? 0.627 : 0.533),
+          h = 0.164 + (i === 1 ? 0.273 : 0.073);
+        box(right ? brass : enamel, a, 0.504 + h / 2, -0.058, right ? 0.49 : 0.442, h, 0.295, 0.009);
+        for (let j = -1; j <= 1; j++) at(a + j * 0.128, 0.504 + h, -0.02 + jitter(0.04), jitter(0.15), () => product(right ? 0 : 1, j + 1));
+      }
+      for (let j = 0; j < Math.floor(w / 0.139) - 1; j++) {
+        if (j % 5 === 2) continue;
+        at(-w / 2 + 0.151 + j * 0.139, 0.504, 0.183 + jitter(0.016), jitter(0.16), () => product(right ? j % 2 : 1, j % 3));
+      }
+      tinsel(0, 0.596, 0.277, w - 0.195, 0xe2ad37);
+      if (!right) {
+        for (let i = 0; i < 3; i++)
+          at(-0.437, 1.404 + i * 0.253, -0.099, 0, () => {
+            box(enamel, 0, 0, 0, 0.184, 0.184, 0.036);
+            print('1', 0, 0, 0.019, 0.134, 0.179);
+          });
+        round(brass, -0.437, 1.808, -0.128, 0.003, 1.928);
+      }
+      if (right) {
+        at(-0.674, 1.693, -0.029, 0, () => tinsel(0, 0, 0, 1.35, 0x118354), 0, 1.48);
+        for (const j of [-1, 0, 1]) {
+          const y = 2.187 + jitter(0.21);
+          round(brass, j * 0.743, (y + 2.772) / 2, 0.189, 0.002, 2.772 - y, 0.002, 6);
+          oval(j ? brass : 0xae2433, j * 0.743, y, 0.189, 0.069);
+        }
+      }
+    });
+  return s.room;
+}
