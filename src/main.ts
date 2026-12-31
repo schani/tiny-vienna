@@ -916,7 +916,6 @@ async function init() {
   let cutOnMap = false;
   const setWalk = (on: boolean, x = controller.view.x, z = controller.view.z, azimuth = controller.view.azimuth) => {
     if (on === walk.on) return;
-    if (on) requestInteriors(x, z, 0);
     if (on && !belowKnown()) {
       // quays and subways have to be known before one can stand on them
       void loadBelow().then(() => setWalk(true, x, z, azimuth));
@@ -927,6 +926,7 @@ async function init() {
       clearFollow();
       tour.set(false);
       if (!walk.enter(x, z, azimuth)) return;
+      requestInteriors(walk.at.x, walk.at.z, 0);
       inspectorEl.hidden = true;
       leaveStatue();
       clearHighlight();
@@ -1161,7 +1161,7 @@ async function init() {
   };
   let updateInteriors: ReturnType<typeof interiors> | undefined;
   function requestInteriors(x: number, z: number, dt: number) {
-    if (document.body.dataset.ready && living.grid())
+    if (walk.on && document.body.dataset.ready === "1" && living.grid())
       (updateInteriors ??= interiors(renderer, pavement))(x, z, dt, atmosphere.look.windows);
   }
   const stroll = (dt: number, gap: number) => {
