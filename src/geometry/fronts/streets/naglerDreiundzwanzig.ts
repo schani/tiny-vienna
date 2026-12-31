@@ -1,0 +1,35 @@
+import type { Pt2 } from '../../../types';
+import type { Mat, Part } from '../../heroes/iconicKit';
+import { downpipe } from './biberKoelln';
+import type { Win } from './biberWall';
+import type { Hole } from './herrengassePieces';
+import { flush, joints, ledge, number } from './naglerKit';
+import { house } from './viertelKit';
+
+/** Naglergasse 23: small house, yellow blocks below, patchy white above with yellow hoods and fields with cut corners, windows of dark brown, white stone frames, a whitewashed guard stone. After a photograph. See photos.md. */
+
+const Y: Mat = '#bfa56b', YJ: Mat = '#8f7a4c', W: Mat = '#c8c3b9', P: Mat = '#c0b08d', RIM: Mat = '#a3906a', H: Mat = '#b79f6c', LEAD: Mat = 'metal#5a5549', SASH: Mat = 'sash#46362d', STONE: Mat = '#cbc9c3', FOOT: Mat = '#a6a5a2', GREEN: Mat = 'sash#1f2a25';
+const L = 6.66, X = [1.5, 3.5, 5.35], S: Pt2[] = [[4.5, 6.45], [7.95, 9.6], [11.0, 12.45]], DOOR = { x: 1.5, w: 1.25, lo: -0.6, hi: 2.95, as: 'none', open: true, ring: 0 } as Hole, WIN = { x: 4.45, w: 0.92, lo: 1.3, hi: 2.85, as: 'none', open: true, ring: 0 } as Hole;
+const street = (q: Part): void => {
+  const cut = [4.35, 7.2, 10.3, 13.75], rows = S.map(([lo, hi]) => X.map((x): Win => ({ x, w: 1.06, lo, hi }))); rows.forEach((v, i) => { q.wall(W, 0, L, cut[i], cut[i + 1], v, 0, 0.12); v.forEach((o, k) => flush(q, o, SASH, i * 2 + k, 2)); });
+  // blocks of the ground floor and of the strip at the right end
+  q.box(Y, 0, L, 3.4, 4.36, 0, 0.012); joints(q, YJ, 0, L, 0.95, 4.3, 0.42, 0.92, [{ x: 1.5, w: 1.75, lo: -1, hi: 3.25 }, { x: 4.45, w: 1.4, lo: 0.95, hi: 3.35 }], 0.012); q.box(Y, L - 0.42, L, 4.35, 13.4, 0, 0.02, true); joints(q, YJ, L - 0.42, L, 4.72, 13.3, 0.42, 0, [], 0.02);
+  X.forEach((x, k) => { const h = 0.53; rows.forEach((v, i) => { const o = v[k], y = o.hi + 0.42; ledge(q, H, LEAD, x, h + 0.15, o.lo, 0.15); if (i < 2) { q.run([[x - h - 0.1, 0], [x + h + 0.1, 0]], [[0, y], [0.05, y + 0.02], [0.08, y + 0.12], [0.2, y + 0.2], [0.21, y + 0.27]], H); q.box(LEAD, x - h - 0.12, x + h + 0.12, y + 0.27, y + 0.295, 0, 0.23, true);
+    // field with corners cut in, its plaster patched
+    const a = y + 0.42, b = S[i + 1][0] - 0.28, c = 0.11, r = h - 0.02, line: Pt2[] = [[x - r + c, a], [x + r - c, a], [x + r - c, a + c], [x + r, a + c], [x + r, b - c], [x + r - c, b - c], [x + r - c, b], [x - r + c, b], [x - r + c, b - c], [x - r, b - c], [x - r, a + c], [x - r + c, a + c]]; q.box(P, x - h - 0.1, x + h + 0.1, y + 0.3, S[i + 1][0] - 0.17, 0, 0.012); line.forEach((p, n) => { const g = line[(n + 1) % line.length]; q.limb(RIM, [p[0], p[1], 0.014], [g[0], g[1], 0.014], 0.016, 0.016, 4); }); q.prism('#cbbd9b', [[x - 0.3, a + 0.18], [x - 0.02, a + 0.12], [x + 0.2, a + 0.26], [x + 0.26, b - 0.3], [x + 0.02, b - 0.14], [x - 0.22, b - 0.24]], 0.012, 0.0145); }
+    q.box(W, x - h - 0.09, x + h + 0.09, o.hi, o.hi + 0.09, 0, 0.02); }); });
+  // stains under the sills
+  q.detail(0.05, () => { for (let k = 0; k < 9; k++) { const x = [0.45, 2.5, 4.42][k % 3] + ((k * 0.37) % 0.24) - 0.1, y = 4.9 + ((k * 2.9) % 8), h = 0.25 + (k % 3) * 0.2; q.prism('#b5ada0', [[x - 0.05, y], [x + 0.04, y - 0.05], [x + 0.07, y + h * 0.6], [x, y + h], [x - 0.06, y + h * 0.5]], 0, 0.004); } });
+  q.run([[0, 0], [L, 0]], [[0, 13.2], [0.05, 13.22], [0.07, 13.36]], H); q.run([[0, 0], [L, 0]], [[0, 13.85], [0.08, 13.88], [0.1, 14.02], [0.3, 14.18], [0.42, 14.28], [0.44, 14.44], [0.52, 14.52]], H); q.box(H, 0, L, 13.7, 13.9, 0, 0.012); q.run([[0, 0], [L, 0]], [[0.55, 14.5], [0.56, 14.6], [0, 14.85]], LEAD); q.box('metal#8f9497', 0, L, 14.48, 14.6, 0.52, 0.66, true); downpipe(q, 0.12, 3.35, 14.2); downpipe(q, L - 0.12, 0.6, 14.2);
+  // door: white stone, sign of glass over it, dark green leaves with brass rings
+  { const x = 1.5, h = 0.625; for (const s of [-1, 1]) { const a = x + s * h, b = a + s * 0.24; q.box(STONE, Math.min(a, b), Math.max(a, b), -0.9, 2.95, -0.3, 0.07); q.box(STONE, Math.min(b, b + s * 0.05), Math.max(b, b + s * 0.05), 1.95, 2.12, 0, 0.09, true); } q.box(STONE, x - h - 0.24, x + h + 0.24, 2.95, 3.2, -0.3, 0.07, true); q.box(STONE, x - h - 0.28, x + h + 0.28, 3.2, 3.26, 0, 0.11, true); q.box('#a9aba6', x - h, x + h, 2.5, 2.95, -0.34, -0.1, true); q.box('#8b8e89', x - 0.5, x + 0.5, 2.58, 2.88, -0.1, -0.097); q.box('sash#211d1a', x - h, x + h, 2.44, 2.5, -0.34, -0.06, true); q.box(GREEN, x - h, x + h, 0.1, 2.46, -0.34, -0.3);
+    for (const s of [-1, 1]) { const c = x + s * h * 0.5; for (const [y0, y1] of [[0.3, 0.95], [1.1, 1.75], [1.9, 2.32]]) { q.box('sash#2a3831', c - 0.23, c + 0.23, y0, y1, -0.3, -0.275, true); q.box(GREEN, c - 0.17, c + 0.17, y0 + 0.06, y1 - 0.06, -0.275, -0.262, true); } q.arc('brass#b08f4b', c, 1.5, 0.05, 0.068, -0.265, -0.245, 0, Math.PI * 2, 12); } q.box('sash#2a3831', x - 0.02, x + 0.02, 0.1, 2.44, -0.3, -0.26); q.box('#e4e2da', x + 0.24, x + 0.34, 1.12, 1.24, -0.262, -0.258); q.box('#6e4a40', x - h - 0.3, x + h + 0.3, -0.9, 0.1, -0.35, 0.3, true); }
+  // window with a flat arch, a white board behind the glass and a grating of a fan
+  { const x = 4.45, h = 0.46, arc = (r: number, up: number): Pt2[] => Array.from({ length: 9 }, (_, i): Pt2 => { const v = -1 + i / 4; return [x + v * r, up - 0.16 * v * v]; }); q.box('sash#2c2723', x - h, x + h, 1.3, 2.85, -0.14, -0.13); q.box('#c4c5c5', x - h + 0.05, x + h - 0.05, 1.38, 2.2, -0.13, -0.11); q.box('#a5a6a6', x - 0.005, x + 0.005, 1.38, 2.2, -0.11, -0.108); q.box('sash#2c2723', x - h, x + h, 2.2, 2.28, -0.13, -0.07, true); q.box('#8b8d8c', x - 0.16, x + 0.16, 2.36, 2.72, -0.13, -0.09, true); q.detail(0.03, () => { for (let k = 0; k < 6; k++) q.box('#5d5f5f', x - 0.14, x + 0.14, 2.39 + k * 0.054, 2.415 + k * 0.054, -0.09, -0.085); }); const lo = arc(h, 2.85), hi = arc(h + 0.2, 3.12); for (let i = 0; i < 8; i++) q.prism(STONE, [lo[i], lo[i + 1], hi[i + 1], hi[i]], -0.14, 0.05); for (const s of [-1, 1]) q.box(STONE, x + s * (h + 0.1) - 0.1, x + s * (h + 0.1) + 0.1, 1.1, 2.97, -0.02, 0.05); q.box(STONE, x - h - 0.2, x + h + 0.2, 1.08, 1.3, -0.14, 0.08, true); }
+  // plinth with two gratings, guard stone, plate, camera
+  q.box(FOOT, 2.38, L, -0.9, 0.93, 0, 0.03, true); q.box(FOOT, 0, 0.6, -0.9, 0.93, 0, 0.03, true); for (const [x, w] of [[4.0, 0.2], [4.55, 0.32]]) { q.box('#6b6c6b', x - w / 2, x + w / 2, 0.2, 0.75, 0.03, 0.04); q.detail(0.03, () => { for (let k = 1; k < 10; k++) q.box('#8e8f8d', x - w / 2, x + w / 2, 0.2 + k * 0.053, 0.215 + k * 0.053, 0.04, 0.05); }); } q.lathe('#b9b7b1', [[0.36, -0.6], [0.37, 0.35], [0.33, 0.62], [0.2, 0.78], [0, 0.82]], 3.05, 0.02, 12); q.ball('#b3b1ab', [3.3, 0.45, 0.06], [0.3, 0.36, 0.24], 8); q.box('#55534f', 3.22, 3.4, 0.3, 0.56, 0.27, 0.3); number(q, 2.62, 3.35, '23', 0.012); q.box('metal#b9bab8', 0.75, 1.05, 4.0, 4.14, 0, 0.3, true);
+};
+export const Nagler23 = house({
+  key: 'nagler23', house: 'context-597', photos: ['commons:WienNaglergasse23.JPG', 'commons:Naglergasse 21 gesamt.JPG'], top: 14.85, foot: 4.35, wall: Y, trim: H, base: Y, sashes: SASH, rows: [], members: [], ground: { foot: [0.01, 0.01, FOOT] },
+  sides: [{ edges: [7], L, x: [], holes: [DOOR, WIN], draw: street }],
+});
