@@ -1,6 +1,7 @@
 """Street name plates at the corners: `signs` of <checkout>/public/data/streetscape.json, as [x, z, yaw, name].
 
 Usage: build_street_signs.py <checkout>
+After merging any previous survey with keep_inner.py, run node --max-old-space-size=330 scripts/check_signs.mjs --write in the checkout to fit the plates to the modelled fronts.
 Names and streets: OpenStreetMap; the corner of a crossing that carries the plate is a guess.
 """
 import json

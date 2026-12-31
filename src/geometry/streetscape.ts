@@ -1752,8 +1752,7 @@ function buildFences(group: THREE.Group, glow: THREE.MeshStandardMaterial) {
 // -----------------------------------------------------------------------------
 
 function buildNamePlates(group: THREE.Group, data: StreetscapeData) {
-  // left out: one over the shop sign of Drahtgasse 3, whose front brings the plates of the photograph, and one before a shop window of Bauernmarkt 14; moved: on to the pier at the corner of Bauernmarkt 24
-  const signs = (data.signs ?? []).filter((s) => !(s[0] === -85.35 && s[1] === -613.24) && !(s[0] === 220.19 && s[1] === -442.46)).map((s): typeof s => (s[0] === 325.58 && s[1] === -573.94 ? [325.95, -574.35, ...s.slice(2)] as unknown as typeof s : s));
+  const signs = data.signs ?? [];
   if (!signs.length) return;
   const Y = 3.3, W = 0.92, H = 0.303;
   const xfs = signs.map(([x, z, yaw, , more = 0]): Xf => [x + Math.sin(yaw) * 0.09, gy(x + Math.sin(yaw), z + Math.cos(yaw)) + Y + more, z + Math.cos(yaw) * 0.09, yaw]);
