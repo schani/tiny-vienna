@@ -25,6 +25,8 @@ export const DOOR = -30.3;
 export const DOOR_TOP = 5.25;
 /** west end of the aisles, before the chapels beside the towers */
 export const WEST_END = -18.6;
+// Both reveals meet at the same opening 70 cm behind the aisle wall.
+const CHAPEL_GATE = (AISLE + WALL) / 2 + 3.2;
 const TOWER_HALL = { x: [21.4, 29.6] as V2, d: 31 };
 /** polygon of the high choir */
 export const APSE: V2[] = [[64.1, 5.75], [69.2, 5.75], [72.1, 2.5], [72.1, -2.5], [69.2, -5.75], [64.1, -5.75]];
@@ -159,7 +161,7 @@ function arcade(k: InKit, c: Ceiling, x0: number, x1: number, s: number, foot = 
     const arch = (n: number, list: V2[]) => {
       const rows = list.map(([b, z]) => line(b, n).map(([x, y]): V3 => [x, y, AXIS + s * PIER + z * half]));
       k.smooth(() => {
-        for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i < n; i++) k.quad(STONE, rows[j][i], rows[j + 1][i], rows[j + 1][i + 1], rows[j][i + 1]);
+        for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i < n; i++) k.quad(STONE, rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]);
       }, 55);
     };
     k.either(() => arch(36, prof), () => arch(36, prof.filter((_, i) => i % 3 === 0 || i === prof.length - 1)));
@@ -170,7 +172,9 @@ function arcade(k: InKit, c: Ceiling, x0: number, x1: number, s: number, foot = 
       const tops = Array.from({ length: 41 }, (_, i): V2 => { const x = x1 + ((x0 - x1) * i) / 40; return [x, c.at(x, d + e * 0.02) + 0.12]; });
       k.at(0, 0, AXIS + d, e > 0 ? 0 : Math.PI, () => k.sheet(ASHLAR, [[x0, foot], ...inner, [x1, foot], ...tops].map(([x, y]): V2 => [e > 0 ? x : -x, y]), [], 0));
     }
-    k.quad(STONE, [x0, foot, AXIS + s * NAVE], [x0, foot, AXIS + s * AISLE], [mid - hw, foot, AXIS + s * AISLE], [mid - hw, foot, AXIS + s * NAVE]);
+    // Both springers face down, in both rows of the arcade.
+    const z = AXIS + s * PIER;
+    k.quad(STONE, [x0, foot, z - half], [mid - hw, foot, z - half], [mid - hw, foot, z + half], [x0, foot, z + half]);
   });
 }
 
@@ -325,7 +329,7 @@ function apse(k: InKit, c: Ceiling) {
   const field = (a: V2, b: V2, high: (u: number) => number) => k.net('plaster:#c2b7a0', 28, 28, (p, q) => {
     const u = p / 28, v = Math.sin((q / 28) * (Math.PI / 2));
     return [mid[0] + (a[0] + (b[0] - a[0]) * u - mid[0]) * v, foot + (top - foot) * (1 - (1 - groin(v)) * (1 - (p % 28 ? high(u) : 0))), AXIS + (a[1] + (b[1] - a[1]) * u) * v];
-  }, true);
+  });
   sides.forEach(([a, b], i) => {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const w = i === 2 ? 2.5 : 2.6;
@@ -376,7 +380,7 @@ function westEnd(k: InKit, c: Ceiling) {
   // vault of the hall, and the arch before it: three times as wide as high
   const x = [-30.2, -20.4];
   const f = (d: number) => deck - 0.75 - 2.5 * (1 - Math.sqrt(Math.max(0, 1 - (d / (NAVE + 0.02)) ** 2)));
-  k.net('plaster:#b0a48d', 6, 36, (i, j) => { const d = -NAVE + (j / 36) * 2 * NAVE; return [x[0] + (i / 6) * (x[1] - x[0]), f(d), AXIS + d]; }, true);
+  k.net('plaster:#b0a48d', 6, 36, (i, j) => { const d = -NAVE + (j / 36) * 2 * NAVE; return [x[0] + (i / 6) * (x[1] - x[0]), f(d), AXIS + d]; });
   for (const e of [-29.9, -26.8, -23.6, -20.5]) {
     const p: V3[] = [], n: V3[] = [];
     for (let i = 0; i <= 30; i++) { const d = NAVE * 0.995 * Math.sin(((i / 30) * 2 - 1) * (Math.PI / 2)); p.push([e, f(d) + 0.02, AXIS + d]); n.push([0, 1, 0]); }
@@ -457,7 +461,7 @@ export function shell(k: InKit): Ceiling {
     e([EAST, 13.9], [EAST, AISLE], gothic(0, 3, 4, 'four', { tint: FIGURES }), { shafts: [], bare: s > 0 ? [[-9, -2.9]] : [[2.9, 9]] });
 
     // west end of the aisle: wall with the gate of the chapel
-    const g: Glazed = { x: s > 0 ? -3.2 : 3.2, y: 0.2, w: 2.3, h: 5.4, top: 'gothic', fill: null, splay: 0.4, deep: 0.8, hood: true, jamb: PALE };
+    const g: Glazed = { x: s * ((AISLE + WALL) / 2 - CHAPEL_GATE), y: 0.2, w: 2.3, h: 5.4, top: 'gothic', fill: null, splay: 0.4, deep: 0.7, hood: true, jamb: PALE };
     wall(k, c, s > 0 ? [WEST_END, WALL] : [WEST_END, -AISLE], s > 0 ? [WEST_END, AISLE] : [WEST_END, -WALL], [g], { shafts: [] });
     chapel(k, s);
   }
@@ -534,7 +538,7 @@ function chapel(k: InKit, s: number) {
   const w = (p: V2, q: V2, wins: Glazed[]) => wall(k, box, s > 0 ? q : [p[0], -p[1]], s > 0 ? p : [q[0], -q[1]], wins, { sill: 0, shafts: [] });
   const X = (x: number) => (s > 0 ? -24.9 - x : x + 24.9);
   w([-30.4, b], [-19.4, b], [-28.3, -22.55].map((x) => gothic(X(x), 2.7, 3, x < -25 ? 'five' : 'chapel3', { y: 3.7, h: 8 })));
-  w([-19.4, b], [-19.4, a], [{ x: s > 0 ? 1.62 - 0 : -1.62, y: 0.2, w: 2.3, h: 5.4, top: 'gothic', fill: null, splay: 0.1, deep: 0.1, hood: false }]);
+  w([-19.4, b], [-19.4, a], [{ x: s * (CHAPEL_GATE - (a + b) / 2), y: 0.2, w: 2.3, h: 5.4, top: 'gothic', fill: null, splay: 0.1, deep: 0.1, hood: false }]);
   w([-19.4, a], [-30.4, a], []);
   w([-30.4, a], [-30.4, b], []);
   k.deck('floor:#ffffff', [[-30.4, AXIS + s * a], [-19.4, AXIS + s * a], [-19.4, AXIS + s * b], [-30.4, AXIS + s * b]], FLOOR);

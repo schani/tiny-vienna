@@ -48,7 +48,7 @@ export class InKit extends DomKit {
   readonly solids: Solid[] = [];
   readonly flames: Flame[] = [];
   /** heard for every triangle, with the name of the thing it belongs to; for scripts/check_dom.ts */
-  heed: ((thing: string, a: V3, b: V3, c: V3) => void) | null = null;
+  heed: ((thing: string, a: V3, b: V3, c: V3, tint: Tint) => void) | null = null;
   private thing = '';
   private things = 0;
 
@@ -75,7 +75,9 @@ export class InKit extends DomKit {
 
   tri(t: Tint, a: V3, b: V3, c: V3, light = 1, uv?: [V2, V2, V2], nor?: [V3, V3, V3]) {
     super.tri(this.tinted(t), a, b, c, light, uv, nor);
-    if (this.heed && this.thing && (!this.level || this.level === 'near')) this.heed(this.thing, this.place(a), this.place(b), this.place(c));
+    // Match Kit.tri's winding in a mirrored frame. Even unnamed vaults
+    // and floors participate in the visibility check.
+    if (this.heed && (!this.level || this.level === 'near')) this.heed(this.thing, this.place(a), this.place(this.flip ? c : b), this.place(this.flip ? b : c), t);
   }
   /** with seven numbers an acanthus leaf w wide and h tall, its tip curling out; else a flat one, as outside */
   leaf(t: Tint, x: number, y: number, z: number, w: number, h: number, out?: number) {
