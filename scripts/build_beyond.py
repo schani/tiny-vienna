@@ -3,8 +3,11 @@
 What lies beyond the edge of the map and is seen from its streets -> public/data/beyond.bin, read by src/render/beyond.ts.
 
 Plain houses, the ground between them, water and trees, coarse: from the City of Vienna's LOD2.1 roof model, the
-Flächen-Mehrzweckkarte, the ground model, the orthophoto and the tree register (data.wien.gv.at, CC BY 4.0). Fronts are made up in the
-shader: storeys and window axes by the size of each wall. Only what somebody on foot can see over the houses is kept.
+Flächen-Mehrzweckkarte, the ground model, the orthophoto, the tree register and the building register (year, number of
+storeys, whether the front is still the old one; all data.wien.gv.at, CC BY 4.0). Which windows a front has is made up from
+that: up to CLOSE metres from the edge in src/render/beyondNear.ts with the materials of the city, further off in the shader.
+Up to NEAR metres the ground is laid with asphalt, slabs, grass, kerbs and zebra crossings of the survey. Only what somebody
+on foot can see over the houses is kept. The Votivkirche is left out, it is drawn by hand in src/render/votivkirche.ts.
 
 Raw files that the other scripts have no use for are fetched once to scripts/raw_beyond.
 Run after build_roads.py, ramps.py and build_terrain.py; needs numpy, scipy, shapely 2.1 with GEOS 3.12, pillow. About three minutes, 1 GB.
@@ -26,6 +29,8 @@ import numpy as np
 import shapely
 from PIL import Image, ImageDraw
 from scipy.ndimage import map_coordinates, uniform_filter
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from shapely.geometry import LineString, MultiPoint, Point, Polygon, box
 from shapely.ops import polygonize, unary_union
 from shapely.strtree import STRtree
@@ -53,8 +58,14 @@ OFTEN = 40
 WALL, FACE, SQUARE = 44, 150, 150
 # close to the edge one may stand where none of those did who were asked
 HERE_ALL = 70
-# metres from the edge up to which cornices stand out
-CLOSE = 54
+# windows, but no mouldings where fewer sight lines than that end
+SELDOM = 1000
+# metres from the edge up to which houses, and the ground, are drawn with the materials of the city
+CLOSE, NEAR = 95, 60
+# kerbs with a top of their own, and outlines of paving that follow the survey closely
+FINE = 18
+# and trees are those of the city
+GROWN = 84
 # whole numbers in the file: metres, and the middle of the map
 UNIT, MID = 0.05, (0.0, -350.0)
 
@@ -226,16 +237,52 @@ class Sight:
 
 # --- houses ---
 
-# plain Vienna plaster as measured on photographs of the streets within, quiet; and the later houses
-PLASTER = ["#d8d3c6", "#cfc8b9", "#d9d5cb", "#c9c4b7", "#d5ccb8", "#c8beac", "#c1bbb0", "#dcd7ca", "#cdc4b1", "#d2cfc7", "#c6bca9", "#d8cfba"]
-LATER = ["#c9c8c3", "#b9b7b1", "#d3d1ca", "#aeaca6"]
+# what the walls of the inner city are painted with (public/data/facades.json, corrected as in src/palette.ts), in the same shares; and the later houses
+PLASTER = ["#e2ddd2", "#a8a398", "#d8d3cb", "#c8b192", "#ddd3b9", "#d4d5d3", "#c7c0b1", "#d2c8b2", "#dad2c5", "#cfcfcc", "#bfb8a3", "#c0beac", "#d9d0be", "#d4c199", "#cdc6b8", "#d6c9bd", "#b1a89a", "#dedad0", "#c9b8ae",
+           "#dcd3c7", "#cdc4b2", "#c0b5a5", "#d8d5cb", "#d4c0a2", "#e4e1da", "#ccc8bd", "#b8b9bb", "#ccc0b0", "#d9d3c0", "#c6c8bc", "#b9a58e", "#dbd6cd"]
+LATER = ["#c9c8c3", "#b9b7b1", "#d3d1ca", "#aeaca6", "#a89f92", "#c2c4c4", "#bdb3a2"]
 STONE = "#cbc4b4"
 TILE = ["#8c6253", "#84594b", "#936a59", "#7d5a4e"]
 # churches and halls without rows of windows: a place inside, and the paint
 SOLEMN = {"Votivkirche": (-807, -1039, 60, "#cfc8b8"), "Karlskirche": (141, 873, 48, "#dcd8cd")}
+# with a model of its own, src/render/votivkirche.ts
+MODELLED = ("Votivkirche",)
 # seen on a photograph (KartaView 30956133): the ministry by the Aspernbrücke, dark green glass with piers of brick
 KNOWN = [(1189, -504, "#66716b")]
+# the Rossauer Kaserne, which the list of houses leaves out: brick of 1869
+BARRACKS = (-150, -1350, 100, "#a06a54")
 OLD, NEW, PLAIN = 0, 1, 2
+# last year of a period, and its number in the file, times 64; what is later is NEW
+PERIODS = ((1855, 1), (1893, 2), (1919, 3))
+
+
+def year_of(p):
+    """when a house was built, or the middle of the period"""
+    n = [int(v) for v in re.findall(r"\d{4}", p.get("L_BAUJ") or "")]
+    return p.get("BAUJAHR") or (1960 if n == [1945] else sum(n) // len(n) if n else None)
+
+
+def fetch_wfs(name, path, keep):
+    """[keep(feature)] of a layer of the city's map server, around the map; the server is often overloaded and then answers 500"""
+    if not os.path.exists(path):
+        s, w, n, e, k, found = 48.1962, 16.3498, 48.2255, 16.3902, 6, {}
+        base = f"https://data.wien.gv.at/daten/geo?service=WFS&version=1.1.0&request=GetFeature&typeName=ogdwien:{name}&srsName=EPSG:4326&outputFormat=json"
+        for i in range(k):
+            for j in range(k):
+                b = [s + (n - s) * j / k, w + (e - w) * i / k, s + (n - s) * (j + 1) / k, w + (e - w) * (i + 1) / k]
+                for _ in range(40):
+                    r = subprocess.run(["curl", "-sS", "-f", "-m", "60", "-A", AGENT, base + "&bbox=" + ",".join(f"{v:.6f}" for v in b) + ",urn:ogc:def:crs:EPSG::4326"], capture_output=True)
+                    try:
+                        for f in json.loads(r.stdout)["features"]:
+                            found[f["id"]] = [round(c, 7) for c in f["geometry"]["coordinates"]] + keep(f["properties"])
+                        break
+                    except ValueError:
+                        time.sleep(3)
+                time.sleep(1.5)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(sorted(found.values(), key=lambda v: v[:2]), f, ensure_ascii=False, separators=(",", ":"))
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
 
 
 def plane(pts):
@@ -248,9 +295,33 @@ def height(f, x, z):
     return f[0] * x + f[1] * z + f[2]
 
 
+def pointed(roof):
+    """The faces, those that meet in a point above all their other corners joined to a level one; and [(place inside it, point)]"""
+    meet = defaultdict(list)
+    for i, rings in enumerate(roof):
+        r = rings[0]
+        k = int(np.argmax(r[:, 2]))
+        if len(rings) == 1 and r[k, 2] - r[:, 2].min() > 1.2 and np.sort(r[:, 2])[-2] < r[k, 2] - 0.3:
+            meet[tuple(np.round(r[k], 1))].append(i)
+    gone, more, tips = set(), [], []
+    for tip, ids in meet.items():
+        if len(ids) < 3 or gone & set(ids):
+            continue
+        p = unary_union([Polygon(roof[i][0][:, :2]).buffer(0.03) for i in ids])
+        if p.geom_type != "Polygon" or p.area < 9 or not p.contains(Point(tip[:2])) or p.exterior.distance(Point(tip[:2])) < 0.8:
+            continue
+        gone |= set(ids)
+        foot = float(np.median(np.concatenate([np.delete(roof[i][0], int(np.argmax(roof[i][0][:, 2])), 0)[:, 2] for i in ids])))
+        ring = np.array(p.simplify(0.1).exterior.coords[:-1])
+        more.append([np.c_[ring, np.full(len(ring), foot)]])
+        tips.append(tip)
+    return [r for i, r in enumerate(roof) if i not in gone] + more, tips
+
+
 def pieces_of(job):
-    """The roof as few faces that fit together without gaps: [(polygon, plane, lowest, highest)]"""
+    """The roof as few faces that fit together without gaps: [(polygon, plane, lowest, highest, tip)]; a pointed roof over a tower or bay is one of them, level at its foot, with the place of its `tip`"""
     roof, fine = job
+    roof, tips = pointed(roof)
     faces = []
     for rings in roof:
         p = Polygon(rings[0][:, :2], [r[:, :2] for r in rings[1:]])
@@ -260,6 +331,9 @@ def pieces_of(job):
         if p is None or p.area < 0.3:
             continue
         f = plane(rings[0])
+        # a single slanting face as wide as a tower is a mistake of the survey: they are flat
+        if math.hypot(f[0], f[1]) > 1 and p.area > 30 and p.area > 0.045 * p.length ** 2 and len(roof) < 4:
+            f = np.array([0, 0, np.median(rings[0][:, 2])])
         if math.hypot(f[0], f[1]) < 16:
             faces.append([p, f, rings[0][:, 2].min(), rings[0][:, 2].max()])
     if not faces:
@@ -308,9 +382,10 @@ def pieces_of(job):
         (loose if k < 0 else regions[k]).append(cells[n])
     shapes = [[unary_union(v), *grouped[k][1:]] for k, v in regions.items()]
     shapes = [[p, *s[1:]] for s in shapes for p in polys(s[0])] + [[p, None, 0, 0] for p in loose]
+    peaks = [Point(t[:2]) for t in tips]
     # dormers, chimneys and strips go with the face they share most of their outline with
     while len(shapes) > 1:
-        small = [s for s in shapes if s[1] is None or s[0].area < 40 / fine or s[0].area / s[0].length < 1 / fine]
+        small = [s for s in shapes if s[1] is None or not any(s[0].contains(t) for t in peaks) and (s[0].area < 40 / fine or s[0].area / s[0].length < 1 / fine)]
         if not small:
             break
         s = min(small, key=lambda s: s[0].area)
@@ -328,7 +403,34 @@ def pieces_of(job):
     if not shapes:
         return []
     simple = shapely.coverage_simplify([Polygon(s[0].exterior, [h for h in s[0].interiors if Polygon(h).area > 12]) for s in shapes], 2.4 / fine)
-    return [(p, s[1], s[2], s[3]) for s, q in zip(shapes, simple) for p in polys(q, 3)]
+    tip_in = lambda p, f: next((t for t, q in zip(tips, peaks) if abs(f[0]) + abs(f[1]) < 0.01 and p.contains(q)), None)
+    return [(p, s[1], s[2], s[3], tip_in(p, s[1])) for s, q in zip(shapes, simple) for p in polys(q, 3)]
+
+
+class Eaves:
+    """How high the surveyed roof lies just inside the outline of its house: merged faces would lift hips and mansards there to gables."""
+
+    def __init__(self, roof):
+        self.faces = [(Polygon(r[0][:, :2]).buffer(0), plane(r[0]), r[0][:, 2].min(), r[0][:, 2].max()) for r in roof]
+        self.faces = [f for f in self.faces if not f[0].is_empty and math.hypot(f[1][0], f[1][1]) < 16]
+        self.inner = [f[0].representative_point() for f in self.faces]
+
+    def of(self, p):
+        """the faces that a merged one is made of"""
+        p = p.buffer(0.3)
+        return [f for f, q in zip(self.faces, self.inner) if p.contains(q)]
+
+    def at(self, c, ways, among):
+        """`c`: a corner; `ways`: its neighbours before and after it, the house on the left of the way"""
+        found = []
+        for q, side in zip(ways, (1, -1)):
+            d = (np.array(q) - c) / max(1e-6, math.dist(q, c))
+            s = Point(np.array(c) + d * min(0.6, math.dist(q, c) / 2) + np.array([d[1], -d[0]]) * side * 0.45)
+            near = [f for f in among if f[0].distance(s) < 1.4]
+            if near:
+                least = min(f[0].distance(s) for f in near)
+                found.append(max(float(np.clip(height(f[1], *c), f[2], f[3])) for f in near if f[0].distance(s) < least + 0.01))
+        return min(found) if found else None
 
 
 def hex3(c):
@@ -347,11 +449,15 @@ def roof_paint(rgb, f, seed):
 
 
 def houses(plate, model, sight, ground, photo):
+    # year, storeys, whether the front is the one it was built with
+    known_ = fetch_wfs("GEBAEUDEINFOOGD", os.path.join(RAW, "houses.json"), lambda p: [year_of(p), p.get("GESCH_ANZ"), p.get("ORIG_FASS")])
+    doors = STRtree([Point((q[0] - CENTER_LON) * METERS_PER_DEG_LON, (CENTER_LAT - q[1]) * METERS_PER_DEG_LAT) for q in known_])
+    told, stat = 0, []
     print("houses", flush=True)
     keep = [k for k in range(len(model)) if sight.count[k] >= OFTEN]
     solemn_at = lambda x, z: next((c for a, b, r, c in SOLEMN.values() if math.hypot(x - a, z - b) < r), None)
     with get_context("fork").Pool(2) as pool:
-        made = pool.map(pieces_of, [(model[k][1], 6 if solemn_at(*model[k][1][0][0][0, :2]) else 1.4 if plate.distance(Point(model[k][1][0][0][0, :2])) < 40 else 0.8) for k in keep], chunksize=8)
+        made = pool.map(pieces_of, [(model[k][1], 6 if solemn_at(*model[k][1][0][0][0, :2]) else 1.7 if plate.distance(Point(model[k][1][0][0][0, :2])) < CLOSE else 0.8) for k in keep], chunksize=8)
     prints = [unary_union([p for p, *_ in m]).buffer(0) if m else Polygon() for m in made]
     around = STRtree(prints)
     walls, fronts, verts, tris, paints = [], [], [], [], []
@@ -366,18 +472,46 @@ def houses(plate, model, sight, ground, photo):
         if top - foot < 3.2:
             continue
         solemn = solemn_at(x, z)
+        if solemn and any(math.hypot(x - a, z - b) < r for k_, (a, b, r, _) in SOLEMN.items() if k_ in MODELLED):
+            continue
         away = plate.distance(prints[n])
         close = away < HERE_ALL
+        usual = sum(p.area * p_[2] for p, *p_ in parts) / sum(p.area for p, *_ in parts) - DATUM - foot
         steep = sum(p.area for p, f, *_ in parts if math.hypot(f[0], f[1]) > 0.2) / prints[n].area
-        style = PLAIN if solemn or prints[n].area < 60 else OLD if steep > 0.4 or 17 < top - foot < 28 and seed % 3 else NEW
+        style = PLAIN if solemn or prints[n].area < 60 else OLD if usual < 36 and (steep > 0.15 or seed % 3) else NEW
+        notes = [known_[i][2:] for i in doors.query_nearest(prints[n], max_distance=14) if known_[i][2]] if style != PLAIN else []
+        year, storeys, own = notes[0] if notes else (0, 0, -1)
+        brick = math.hypot(x - BARRACKS[0], z - BARRACKS[1]) < BARRACKS[2] and BARRACKS[3]
+        if brick:
+            year = 1869
+        if year:
+            told += 1
+            style = OLD if year < 1920 else NEW
+            style = NEW if usual > 36 else style
+            style += next((64 * k for y, k in PERIODS if year < y), 0) + (0 if own else 256)
         known = next((c for a, b, c in KNOWN if prints[n].area > 2000 and prints[n].distance(Point(a, b)) < 12), None)
-        paint = solemn or known or (PLASTER[seed % len(PLASTER)] if style != NEW else LATER[seed % len(LATER)])
+        paint = solemn or known or brick or (PLASTER[seed % len(PLASTER)] if style & 15 != NEW else LATER[seed % len(LATER)])
+        sides = {}
+        for i, (p, *_) in enumerate(parts):
+            for r in shapely.get_rings(shapely.orient_polygons(p)):
+                q = list(r.coords)
+                for a, b in zip(q, q[1:]):
+                    sides[a, b] = i
+        outside = {}
+        for (p, q), i in sides.items():
+            if (q, p) not in sides:
+                outside.setdefault((p, i), [None, None])[1] = q
+                outside.setdefault((q, i), [None, None])[0] = p
+        raw = Eaves(model[k][1])
         # heights at the corners: faces that meet there within half a metre meet exactly
         corners = defaultdict(list)
-        for i, (p, f, lo, hi) in enumerate(parts):
+        for i, (p, f, lo, hi, _) in enumerate(parts):
+            # a low annex that was joined to it does not count
+            mine = [q for q in raw.of(p) if q[3] > lo - 1.5]
             for r in (p.exterior, *p.interiors):
                 for c in r.coords[:-1]:
-                    corners[c].append((float(np.clip(height(f, *c), lo - 0.2, hi + 0.2)) - DATUM, i))
+                    h = raw.at(c, [w or c for w in outside[c, i]], mine) if (c, i) in outside else None
+                    corners[c].append((float(np.clip(height(f, *c), lo - 0.2, hi + 0.2) if h is None else h) - DATUM, i))
         level = {}
         for c, hs in corners.items():
             hs.sort()
@@ -388,12 +522,6 @@ def houses(plate, model, sight, ground, photo):
                         level[c, i] = sum(q[0] for q in run) / len(run)
                     run = []
                 run.append(h)
-        sides = {}
-        for i, (p, *_) in enumerate(parts):
-            for r in shapely.get_rings(shapely.orient_polygons(p)):
-                q = list(r.coords)
-                for a, b in zip(q, q[1:]):
-                    sides[a, b] = i
         # faces of the roof
         for i, (p, f, *_) in enumerate(parts):
             spots = np.array([(c.x, c.y) for c in shapely.get_parts(shapely.points(np.stack(np.meshgrid(np.arange(p.bounds[0], p.bounds[2], 1.4) + 0.7, np.arange(p.bounds[1], p.bounds[3], 1.4) + 0.7), -1).reshape(-1, 2)))]).reshape(-1, 2)
@@ -404,8 +532,12 @@ def houses(plate, model, sight, ground, photo):
                 continue
             c = roof_paint(photo.at(spots[:, 0], spots[:, 1]), f, seed)
             at = {}
-            for t in polys(shapely.constrained_delaunay_triangles(p)):
-                t = t.exterior.coords[:-1]
+            tip = parts[i][4]
+            ring = p.exterior.coords
+            fan = [(a, b, tip[:2]) for a, b in zip(ring, ring[1:])] if tip else [t.exterior.coords[:-1] for t in polys(shapely.constrained_delaunay_triangles(p))]
+            if tip:
+                level[tip[:2], i] = tip[2] - DATUM
+            for t in fan:
                 if len(t) != 3 or any((q, i) not in level for q in t):
                     continue
                 # seen from above they turn the way that three.js calls the front
@@ -418,11 +550,14 @@ def houses(plate, model, sight, ground, photo):
                 tris.append([at[q] for q in t])
                 paints.append(c)
         # steps in the roof
-        def shown(a, b):
-            """whether anybody looks at a wall from its outer side, the right one of the way from a to b"""
+        def looks(a, b):
+            """how many sight lines end at a wall from its outer side, the right one of the way from a to b"""
             d = np.array([b[1] - a[1], a[0] - b[0]]) / math.dist(a, b)
             q = np.linspace(a, b, 2 + int(math.dist(a, b) / 1.2))
-            return max(sight.of(sight.before, *(q + d * o).T).sum() for o in (0.9, 2.2)) >= (2 if close else WALL)
+            return max(sight.of(sight.before, *(q + d * o).T).sum() for o in (0.9, 2.2))
+
+        def shown(a, b):
+            return looks(a, b) >= (2 if close else WALL)
         outer = defaultdict(list)
         for (a, b), i in sides.items():
             j = sides.get((b, a))
@@ -434,7 +569,7 @@ def houses(plate, model, sight, ground, photo):
                 # the upper part of a tower has windows like the rest
                 lift = min(level.get((q, i), 0) for q in (a, b))
                 tower = style != PLAIN and min(up) > 7 and math.dist(a, b) > 5
-                fronts.append((math.dist(a, b), foot, lift, style, hex3(paint), seed) if tower else (0, 0, 0, PLAIN, hex3(paint), seed))
+                fronts.append((math.dist(a, b), foot, lift, style, hex3(paint), seed, 0) if tower else (0, 0, 0, PLAIN, hex3(paint), seed, 0))
                 walls.append((*a, *b, *(min(level.get((q, j), 0), level.get((q, i), 0)) for q in (a, b)), level.get((a, i), 0), level.get((b, i), 0), len(fronts) - 1, 0.0))
         # outer walls, strung together to fronts as long as they run on
         while outer:
@@ -452,12 +587,13 @@ def houses(plate, model, sight, ground, photo):
             chain = chain[first:] + chain[:first]
             runs = [[chain[0]]]
             for s, t in zip(chain, chain[1:]):
-                if bend(s, t) > 0.2:
+                # a new front where the wall turns, or its upper edge steps
+                if bend(s, t) > 0.2 or abs(level.get((s[1], s[2]), top) - level.get((t[0], t[2]), top)) > 1.5:
                     runs.append([])
                 runs[-1].append(t)
             for run in runs:
                 length = sum(math.dist(a, b) for a, b, _ in run)
-                if length < 0.6 or not any(shown(a, b) for a, b, _ in run):
+                if length < 0.05 or not any(shown(a, b) for a, b, _ in run):
                     continue
                 p, q = np.array(run[0][0]), np.array(run[-1][1])
                 d = (q - p) / max(1e-6, np.hypot(*(q - p)))
@@ -472,16 +608,34 @@ def houses(plate, model, sight, ground, photo):
                 # how high the house next door reaches there
                 over = float(np.median(sight.of(sight.tops, *(np.linspace(p, q, 5) + (off - (p + q) / 2) * 2.2).T))) if beside else low
                 kind = style if length > 3.4 and eaves - over > (5 if over == low else 7) else PLAIN
-                # a sixteenth: with a cornice
-                if kind != PLAIN and not beside and length > 3 and plate.distance(Point(off)) < CLOSE:
-                    kind += 16
-                fronts.append((length, low, eaves, kind, hex3(paint), seed))
+                # sixteen: drawn with the materials of the city; and another: over a lower house
+                if not solemn and plate.distance(Point(off)) < CLOSE:
+                    kind += 16 if not beside else 32
+                    # that seldom looked at does without mouldings
+                    often = max(looks(a, b) for a, b, _ in run)
+                    stat.append((often, length, prints[n].distance(plate)))
+                    kind += 512 if often < SELDOM else 0
+                fronts.append((length, low, eaves, kind, hex3(paint), seed, (storeys or 0) if over == low and eaves - low > (top - foot) * 0.6 else 0))
                 u = 0.0
                 for a, b, i in run:
                     walls.append((*a, *b, min(foot, low) - 0.6, min(foot, low) - 0.6, level.get((a, i), eaves), level.get((b, i), eaves), len(fronts) - 1, u))
                     u += math.dist(a, b)
-    drawn = sum(6 if fronts[w[8]][3] >= 16 and math.dist(w[:2], w[2:4]) > 1.2 else 2 for w in walls)
-    print(len(keep), "houses,", len(walls), "walls,", len(fronts), "fronts,", drawn, "triangles of them,", len(tris), "of roofs", flush=True)
+    # houses are made simpler one by one: where two stand side by side their corners meet again
+    ends = [(k, e) for k, w in enumerate(walls) if fronts[w[8]][3] & 48 for e in (0, 2)]
+    spots = shapely.points([walls[k][e:e + 2] for k, e in ends])
+    pairs = STRtree(spots).query(spots, predicate="dwithin", distance=0.6)
+    _, group = connected_components(coo_matrix((np.ones(len(pairs[0])), pairs), shape=(len(spots), len(spots))))
+    where = shapely.get_coordinates(spots)
+    middle = np.stack([np.bincount(group, where[:, i]) / np.bincount(group) for i in (0, 1)], 1)[group]
+    for (k, e), at, to in zip(ends, where, middle):
+        if 0 < np.hypot(*(to - at)) < 0.8:
+            w = list(walls[k])
+            w[e:e + 2] = to
+            walls[k] = tuple(w)
+    near = [f for f in fronts if f[3] & 48]
+    print(len(keep), "houses,", told, "of them known,", len(walls), "walls,", len(fronts), "fronts,", len(near), "of them close by,", round(sum(f[0] for f in near)), "m;", len(tris), "triangles of roofs", flush=True)
+    if os.environ.get('BEYOND_STAT'):
+        np.save(os.environ['BEYOND_STAT'], np.array(stat))
     return walls, fronts, verts, tris, paints
 
 
@@ -494,9 +648,70 @@ KINDS = {
 }
 
 
-def shares(parts):
+# close to the edge: what the city's own materials are called, and whether it lies higher than the roadway
+PAVED = [("asphalt", 0), ("asphalt", 1), ("guss", 1), ("sett", 0), ("sett", 1), ("granite", 1), ("concrete", 1), ("grass", 1), ("gravel", 1)]
+KERB = 0.12
+CARRIAGEWAY = {"FF", "NN", "TR", "TS", "PA", "OG"}
+LAID = {"AB": "asphalt", "RA": "asphalt", "HA": "asphalt", "SM": "asphalt", "MO": "asphalt", "GA": "guss", "GP": "granite", "SB": "granite", "GM": "sett", "GO": "sett", "KL": "sett", "KS": "gravel", "HS": "granite",
+        "ZB": "concrete", "ZP": "concrete", "WI": "grass", "BL": "grass", "ST": "grass", "KB": "gravel"}
+SURVEYED = {
+    "Fahrbahn": 0, "Ruhender Verkehr": 0, "Zebrastreifen": 0, "Fahrbahnschwelle": 0, "Private Verkehrsfläche": 0, "Gleiskörper Wiener Linien": 0, "Gleiskörper Bahn": 8, "Schienenbereich": 0,
+    "Gehsteig": 2, "Verkehrsinsel": 2, "Gehweg, Radweg": 1, "Befestigte Fläche": 1, "Sonstige Verkehrsfläche": 1, "Innenhof": 6, "Stiege": 6, "Grünfläche": 7, "Sonstige Grünfläche": 7, "Wiese": 7, "Sportfeld": 8,
+}
+
+
+def paved(zone, sheets):
+    """[(number in PAVED, polygon)]: what the ground close to the edge is laid with: by the street register, and where that has nothing by the Flächen-Mehrzweckkarte."""
+    with open(os.path.join(HERE, "ogd", "SISBELAGOGD.json"), encoding="utf-8") as f:
+        records = json.load(f)["features"]
+    by, left = defaultdict(list), zone
+    box_ = shapely.prepared.prep(zone)
+    for r in records:
+        t, m = r["properties"].get("TYPE") or "", r["properties"].get("BELAG") or ""
+        if t == "BL" or not r["geometry"]:
+            continue
+        g = shapely.transform(shapely.geometry.shape(r["geometry"]), lambda a: np.c_[(a[:, 0] - CENTER_LON) * METERS_PER_DEG_LON, (CENTER_LAT - a[:, 1]) * METERS_PER_DEG_LAT])
+        if box_.intersects(g):
+            low = t in CARRIAGEWAY
+            k = LAID.get(m, "asphalt" if low else "guss")
+            k = "asphalt" if low and k in ("guss", "concrete", "granite", "gravel") else k
+            by[PAVED.index((k, 0 if low and k != "grass" else 1))].append(shapely.make_valid(g))
+    for layer, k in SURVEYED.items():
+        by[100 + k] += [p for p in sheets.get(layer, []) if box_.intersects(p)]
+    out = []
+    for k in [*range(len(PAVED)), *(100 + k for k in range(len(PAVED)))]:
+        if by[k]:
+            # joints of a hand's breadth between the surveyed fields close
+            g = unary_union(by[k]).buffer(0.06, join_style=2).buffer(-0.05, join_style=2).intersection(left)
+            out += [(k % 100, p) for p in polys(shapely.set_precision(g, 0.01), 0.001)]
+            left = left.difference(g)
+    return out + [(2, p) for p in polys(left, 0.001)]
+
+
+def stripes(rings):
+    """The bars of zebra crossings, half a metre wide with as much between them, along the way one walks."""
+    out = []
+    for g in rings:
+        r = g.minimum_rotated_rectangle.exterior.coords
+        if len(r) < 5:
+            continue
+        # traffic runs along the short side
+        a, b = max(((r[0], r[1]), (r[1], r[2])), key=lambda e: math.dist(*e))
+        l = math.dist(a, b)
+        d, n = np.array([(b[0] - a[0]) / l, (b[1] - a[1]) / l]), int((l + 0.5) // 1)
+        o = np.array(a) + d * (l - n + 0.5) / 2
+        e = np.array([-d[1], d[0]]) * 30
+        for k in range(n):
+            p, q = o + d * k, o + d * (k + 0.5)
+            for bar in polys(g.intersection(Polygon([p - e, q - e, q + e, p + e])), 0.3):
+                bar = bar.minimum_rotated_rectangle
+                out.append(list(bar.exterior.coords)[:4])
+    return out
+
+
+def shares(parts, least=6.0, wide=1.0):
     """Leftovers and strips less than a metre wide go to the neighbour they touch most: left out, they would be holes."""
-    scrap = [p.area < 6 or p.buffer(-0.5).is_empty for _, p in parts]
+    scrap = [p.area < least or p.buffer(-wide / 2).is_empty for _, p in parts]
     big, bits = [q for q, s in zip(parts, scrap) if not s], [p for (_, p), s in zip(parts, scrap) if s]
     tree, more = STRtree([p for _, p in big]), defaultdict(list)
     for p in bits:
@@ -511,15 +726,19 @@ def floor(plate, sight, ground):
     """The ground that is seen, cut along a net of squares that grow with the distance; along the edge it is all but that of the map itself."""
     print("ground", flush=True)
     fmzk.WINDOW = (900, 339900, 4500, 342700)
-    areas = defaultdict(list)
+    areas, sheets = defaultdict(list), defaultdict(list)
     for sheet in fmzk.SHEETS:
         for t, ps in fmzk.shapes(os.path.join(fmzk.RAW, f"{sheet}_fmzk.zip")):
-            if t["LAYER"] in KINDS:
-                areas[KINDS[t["LAYER"]]] += [shapely.make_valid(Polygon(r[0], r[1:])) for r in ps]
+            if t["LAYER"] in KINDS or t["LAYER"] in SURVEYED:
+                sheets[t["LAYER"]] += [shapely.make_valid(Polygon(r[0], r[1:])) for r in ps]
+    for layer, ps in sheets.items():
+        if layer in KINDS:
+            areas[KINDS[layer]] += ps
     reach = plate.buffer(REACH - 30).simplify(15)
     # the plate is bare for a metre along the outline; along the rivers its models end with it
     start = plate.buffer(-1.0, join_style=2).simplify(0.35)
     left = reach.difference(start)
+    zone = plate.buffer(NEAR).simplify(0.6)
     lay = {}
     for kind, close in ((WATER, 1.5), (GREEN, 1.2), (ROAD, 1.5)):
         g = unary_union([p for p in areas[kind] if p.intersects(reach)]).buffer(close, join_style=2).buffer(-2 * close, join_style=2).buffer(close, join_style=2)
@@ -527,14 +746,37 @@ def floor(plate, sight, ground):
         g = unary_union(polys(g.intersection(left if kind == WATER else left.intersection(plate.buffer(110 if kind == GREEN else 40))), 220))
         lay[kind] = g
         left = left.difference(g)
+        if kind == WATER:
+            close_by, left = left.intersection(zone), left.difference(zone)
     lay[PAVE] = left
     shapes, kinds = shares([(k, p) for k, g in lay.items() for p in polys(g, 0.001)])
     shapes = list(shapely.coverage_simplify(shapes, 18, simplify_boundary=False))
     tree = STRtree(shapes)
     # what is still open between them
     whole = unary_union(shapes)
-    holes = polys(whole.buffer(0.6, join_style=2).buffer(-0.6, join_style=2).difference(whole), 0.02)
+    holes = polys(whole.buffer(0.6, join_style=2).buffer(-0.6, join_style=2).difference(whole).difference(zone), 0.02)
     gaps = STRtree(holes)
+
+    # close by, the ground as it is laid; its fields share their corners
+    joined = paved(close_by, sheets)
+    for least, wide in ((3, 0.4), (9, 0.9)):
+        shapes_, kinds_ = shares(joined, least, wide)
+        joined = [(k, p) for k in sorted(set(kinds_)) for p in polys(unary_union([q for q, j in zip(shapes_, kinds_) if j == k]))]
+    # further off with fewer corners
+    first, fields = plate.buffer(FINE), []
+    for part, coarse in ((first, 2.5), (zone.difference(first), 8)):
+        cut = [(k, q) for k, p in joined for q in polys(shapely.set_precision(p.intersection(part), 0.01), 0.02)]
+        fields += [(k, q) for (k, _), p in zip(cut, shapely.coverage_simplify([p for _, p in cut], coarse, simplify_boundary=False)) for q in polys(p, 0.02)]
+    # pits of trees and other small fields that were lost on the way are filled with earth and grass
+    laid = unary_union([p for _, p in fields])
+    fields += [(7 if p.area > 0.4 else 0, p) for p in polys(shapely.set_precision(close_by.difference(laid.buffer(0.005)), 0.01), 0.01)]
+    field_at = STRtree([p for _, p in fields])
+    high = unary_union([p for k, p in fields if PAVED[k][1]])
+    low = unary_union([p for k, p in fields if not PAVED[k][1]])
+    kerbs = shapely.get_parts(shapely.line_merge(shapely.multilinestrings([g for g in shapely.get_parts(low.boundary.intersection(high.boundary)) if g.geom_type == "LineString"])))
+    kerbs = [k.simplify(0.14) for k in kerbs if k.length > 0.4]
+    kerb_at = STRtree(kerbs)
+    print(len(fields), "fields of paving,", round(sum(k.length for k in kerbs)), "m of kerb", flush=True)
 
     edge = plate.exterior
     size = {}
@@ -556,9 +798,9 @@ def floor(plate, sight, ground):
         # along the edge every bit counts: it closes the joint to the ground of the map
         if far < 1:
             gx, gz = np.meshgrid(np.arange(x - 4, x + s + 5, 2), np.arange(z - 4, z + s + 5, 2))
-        if sight.of(sight.floor, gx, gz).sum() < (1 if far < 1 else SQUARE):
+        if sight.of(sight.floor, gx, gz).sum() < (1 if far < 1 else 30 if far < NEAR else SQUARE):
             return
-        if s > (16 if far < 2 else 32 if far < 16 else 64) or (s == 16 and far < 1 and bent(x, z, s)):
+        if s > (16 if far < 2 else 32 if far < NEAR else 64) or (s == 16 and far < 1 and bent(x, z, s)):
             for i in (0, 1):
                 for j in (0, 1):
                     split(x + i * s / 2, z + j * s / 2, s / 2)
@@ -611,6 +853,22 @@ def floor(plate, sight, ground):
             verts.append((x, z, y))
         return index[key]
     banks = []
+    pv, pt, pk, rows, at_ = [], [], [], [], {}
+
+    def lay_down(x, z, y):
+        key = (round(x / UNIT), round(z / UNIT), round(y / 0.01))
+        if key not in at_:
+            at_[key] = len(pv)
+            pv.append((x, z, y))
+        return at_[key]
+
+    def level_at(x, z):
+        q = square(x, z)
+        if q is None:
+            return None
+        s, h = q[2], [node(q[0] + i * q[2], q[1] + j * q[2]) for i, j in ((0, 0), (1, 0), (1, 1), (0, 1))]
+        a, b = (x - q[0]) / s, (z - q[1]) / s
+        return h[0] * (1 - a) + h[1] * (a - b) + h[2] * b if a >= b else h[0] * (1 - b) + h[3] * (b - a) + h[2] * a
     for (x, z), s in size.items():
         h = [node(x, z), node(x + s, z), node(x + s, z + s), node(x, z + s)]
         for half in (((0, 0), (1, 0), (1, 1)), ((0, 0), (1, 1), (0, 1))):
@@ -620,6 +878,29 @@ def floor(plate, sight, ground):
             def y(p, q):
                 a, b = (p - x) / s, (q - z) / s
                 return h[0] * (1 - a) + h[1] * (a - b) + h[2] * b if first else h[0] * (1 - b) + h[3] * (b - a) + h[2] * a
+            for i in field_at.query(t, predicate="intersects"):
+                k = fields[i][0]
+                up = KERB * PAVED[k][1]
+                for p in polys(shapely.intersection(fields[i][1], t, grid_size=UNIT), 0.004):
+                    for c in polys(shapely.constrained_delaunay_triangles(p)):
+                        c = c.exterior.coords[:-1]
+                        if (c[1][0] - c[0][0]) * (c[2][1] - c[0][1]) - (c[1][1] - c[0][1]) * (c[2][0] - c[0][0]) > 0:
+                            c = c[::-1]
+                        if len({(round(q[0] / UNIT), round(q[1] / UNIT)) for q in c}) == 3:
+                            pt.append([lay_down(*q, y(*q) + up) for q in c])
+                            pk.append(k)
+            for i in kerb_at.query(t, predicate="intersects"):
+                for line in shapely.get_parts(shapely.intersection(kerbs[i], t)):
+                    if line.geom_type == "LineString" and line.length > 0.08:
+                        q = list(line.coords)
+                        for a, b in zip(q, q[1:]):
+                            l = math.dist(a, b)
+                            if l < 0.08:
+                                continue
+                            # the pavement lies on the left of the way
+                            m = Point((a[0] + b[0]) / 2 + (b[1] - a[1]) / l * 0.12, (a[1] + b[1]) / 2 - (b[0] - a[0]) / l * 0.12)
+                            a, b = (a, b) if high.contains(m) else (b, a)
+                            rows.append((*a, *b, y(*a), y(*b)))
             parts = [[i, p] for i in tree.query(t, predicate="intersects") for p in polys(shapely.intersection(shapes[i], t, grid_size=UNIT), 0.001)]
             # all on one net, so that neighbours meet in the same corners and no sky shines through; a sliver goes to the neighbour it touches most: left out, it would be a hole
             parts.sort(key=lambda q: -q[1].area)
@@ -649,35 +930,21 @@ def floor(plate, sight, ground):
                             if line.geom_type == "LineString" and start.boundary.distance(line.centroid) > 0.5:
                                 q = list(line.coords)
                                 banks += [(*a, *b, level - 0.3, level - 0.3, y(*a), y(*b)) for a, b in zip(q, q[1:])]
-    print(len(tris), "triangles of ground,", len(banks), "of banks", flush=True)
-    return verts, tris, kind, banks
+    bars = []
+    for bar in stripes([p for p in sheets["Zebrastreifen"] if zone.contains(p.centroid) and not start.contains(p.centroid)]):
+        h = [level_at(*q) for q in bar]
+        if None not in h:
+            bars.append([(*q, v) for q, v in zip(bar, h)])
+    rows.sort(key=lambda r: plate.distance(Point(r[:2])) > FINE)
+    print(len(tris), "triangles of ground,", len(banks), "of banks,", len(pt), "of paving,", len(rows), "kerbs,", len(bars), "bars", flush=True)
+    return (verts, tris, kind, banks), (pv, pt, pk, rows, bars, sum(1 for r in rows if plate.distance(Point(r[:2])) <= FINE))
 
 
 # --- trees ---
 
 
 def fetch_trees():
-    path = os.path.join(RAW, "trees.json")
-    if not os.path.exists(path):
-        s, w, n, e, k, found = 48.1962, 16.3498, 48.2255, 16.3902, 6, {}
-        base = "https://data.wien.gv.at/daten/geo?service=WFS&version=1.1.0&request=GetFeature&typeName=ogdwien:BAUMKATOGD&srsName=EPSG:4326&outputFormat=json"
-        for i in range(k):
-            for j in range(k):
-                b = [s + (n - s) * j / k, w + (e - w) * i / k, s + (n - s) * (j + 1) / k, w + (e - w) * (i + 1) / k]
-                # the server is often overloaded and then answers 500
-                for _ in range(40):
-                    r = subprocess.run(["curl", "-sS", "-f", "-m", "60", "-A", AGENT, base + "&bbox=" + ",".join(f"{v:.6f}" for v in b) + ",urn:ogc:def:crs:EPSG::4326"], capture_output=True)
-                    try:
-                        for f in json.loads(r.stdout)["features"]:
-                            found[f["id"]] = [round(c, 7) for c in f["geometry"]["coordinates"]] + [f["properties"].get(q) for q in ("GATTUNG_ART", "BAUMHOEHE", "KRONENDURCHMESSER")]
-                        break
-                    except ValueError:
-                        time.sleep(3)
-                time.sleep(1.5)
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(sorted(found.values(), key=lambda v: v[:2]), f, ensure_ascii=False, separators=(",", ":"))
-    with open(path, encoding="utf-8") as f:
-        return json.load(f)
+    return fetch_wfs("BAUMKATOGD", os.path.join(RAW, "trees.json"), lambda p: [p.get(q) for q in ("GATTUNG_ART", "BAUMHOEHE", "KRONENDURCHMESSER")])
 
 
 def trees(plate, sight, ground):
@@ -687,21 +954,27 @@ def trees(plate, sight, ground):
         if plate.contains(Point(x, z)) or sight.of(sight.floor, [x], [z])[0] < 130:
             continue
         h, d = 3.0 + 5 * ((high or 2) - 0.5), 1.5 + 3 * ((wide or 2) - 0.5)
-        out.append((x, z, float(ground.survey([x], [z])[0]), min(h, 26), min(max(d, 3), 15)))
-    print(len(out), "trees")
+        genus = (name or "").split(" ")[0].lower() if plate.distance(Point(x, z)) < GROWN else ""
+        out.append((x, z, float(ground.survey([x], [z])[0]), min(h, 26), min(max(d, 3), 15), genus))
+    # those with a genus are drawn like the trees of the city
+    out.sort(key=lambda t: (t[5] == "", t[5]))
+    print(len(out), "trees,", sum(1 for t in out if t[5]), "of them close by")
     return out
 
 
 # --- the file ---
 
 
-def pack(houses, floor, trees):
-    """Eight counts as little-endian uint32, then for each list its columns, one after the other; whole numbers are UNIT metres from MID.
+def pack(houses, floor, near, trees):
+    """Sixteen counts as little-endian uint32, then for each list its columns, one after the other; whole numbers are UNIT metres from MID.
     Within a column each number is the difference to the one before, with its sign in the lowest bit."""
     walls, fronts, rv, rt, rp = houses
     gv, gt, gk, banks = floor
     short = lambda v, o=0.0: np.round((np.asarray(v, float) - o) / UNIT).astype(np.int64)
-    out = [struct.pack("<8I", len(walls), len(fronts), len(rv), len(rt), len(gv), len(gt), len(banks), len(trees))]
+    pv, pt, pk, rows, bars, close_kerbs = near
+    names = sorted({t[5] for t in trees} - {""})
+    words = " ".join(names).encode()
+    out = [struct.pack("<16I", len(walls), len(fronts), len(rv), len(rt), len(gv), len(gt), len(banks), len(trees), len(pv), len(pt), len(rows), len(bars), len(words), close_kerbs, 0, 0), words, b" " * (-len(words) % 4)]
 
     def bytes_of(n):
         """low bytes, then high ones"""
@@ -737,6 +1010,7 @@ def pack(houses, floor, trees):
     for i in range(3):
         column([q[4][i] for q in f])
     column([q[5] for q in f])
+    column([q[6] for q in f])
     for v, t in ((rv, rt), (gv, gt)):
         v = np.array(v, float).reshape(-1, 3)
         column(short(v[:, 0], MID[0]))
@@ -749,9 +1023,25 @@ def pack(houses, floor, trees):
         else:
             column(gk)
     line(banks, 8)
-    t = np.array(trees, float).reshape(-1, 5)
+    t = np.array([q[:5] for q in trees], float).reshape(-1, 5)
     for i, o in ((0, MID[0]), (1, MID[1]), (2, -STREET), (3, 0), (4, 0)):
         column(short(t[:, i], o))
+    column([names.index(q[5]) + 1 if q[5] else 0 for q in trees])
+    # heights of paving in centimetres
+    fine = lambda v: np.round((np.asarray(v, float) + STREET) * 100).astype(np.int64)
+    v = np.array(pv, float).reshape(-1, 3)
+    column(short(v[:, 0], MID[0]))
+    column(short(v[:, 1], MID[1]))
+    column(fine(v[:, 2]))
+    corners(pt)
+    column(pk)
+    for a, n in ((np.array(rows, float).reshape(-1, 6), 2), (np.array(bars, float).reshape(-1, 12), 4)):
+        for k in range(n):
+            w = 2 if n == 2 else 3
+            column(short(a[:, k * w], MID[0]))
+            column(short(a[:, k * w + 1], MID[1]))
+        for k in range(n):
+            column(fine(a[:, 4 + k] if n == 2 else a[:, 3 * k + 2]))
     return b"".join(out)
 
 
@@ -779,7 +1069,7 @@ def main():
                 pickle.dump((model, sight), f)
     made = houses(plate, model, sight, ground, Photo())
     ground_ = floor(plate, sight, ground)
-    data = pack(made, ground_, trees(plate, sight, ground))
+    data = pack(made, *ground_, trees(plate, sight, ground))
     with open(OUT, "wb") as f:
         f.write(data)
     import gzip

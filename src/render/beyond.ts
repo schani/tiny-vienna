@@ -1,21 +1,28 @@
 import * as THREE from 'three';
+import { groundHeight } from '../geometry/terrain';
+import { breath } from './breath';
 import { G } from './shading';
 import type { Season } from './sky';
+import type { TreeRecord } from '../types';
+import type { Front, Paved } from './beyondNear';
 
 /**
  * What lies beyond the edge of the map, for somebody on foot who looks out of a street there: plain houses, ground, water and trees, coarse
- * (public/data/beyond.bin, made by scripts/build_beyond.py from the city's survey). One mesh in one draw call, with a small shader of its own
+ * (public/data/beyond.bin, made by scripts/build_beyond.py from the city's survey). Houses and ground of the first hundred metres show the
+ * materials of the city (beyondNear.ts) and trees there are the city's own; what lies further off is one mesh with a small shader of its own
  * that needs no picture: storeys and windows are worked out from the size of each wall.
  * It is fetched when somebody walks for the first time and the city stands. Without the file all goes on as if there were nothing.
  */
 
 export interface BeyondLights { sun: THREE.DirectionalLight; sky: THREE.HemisphereLight; direction: THREE.Vector3 }
+/** what the city lends: a material by the name of its mesh or picture, its trees, notice that its large pictures hang here as well, and its light for more lamps */
+export interface Loans { surface: (name: string) => THREE.MeshStandardMaterial | undefined; trees: { more: (t: TreeRecord[]) => void; outside: (yes: boolean) => void }; hung: (picture: THREE.Texture, places: Array<{ x: number; z: number; reach: number }>) => void; lamps: (at: Array<{ x: number; y: number; z: number }>) => void }
 /** a house on the map: it throws its shadow over the edge */
 export interface Neighbour { outer: Array<[number, number]>; top: number }
 
 const UNIT = 0.05, MID = [0, -350] as const, STREET = 0.2;
-/** kinds of surfaces; the first three as in the file, there 16 more with a cornice */
-const OLD = 0, PLAIN = 2, ROOF = 3, GROUND = 4, WATER = 7, CROWN = 8, TRIM = 9;
+/** kinds of surfaces; the first three as in the file: there 16 more for fronts in the materials of the city, 32 for those over a lower house, 64 times the period, 256 for a front that has lost its ornament, 512 for one seldom seen */
+const NEW = 1, PLAIN = 2, ROOF = 3, GROUND = 4, WATER = 7, CROWN = 8;
 /** road, paving, grass, water */
 const FLOOR = ['#72716f', '#8f8d88', '#6f7a4c', '#5b665c'];
 
@@ -42,14 +49,15 @@ class Mesh {
   }
 }
 
+const CONIFERS = new Set(['pinus', 'taxus', 'picea', 'abies', 'cedrus', 'thuja', 'chamaecyparis', 'platycladus', 'cupressocyparis', 'calocedrus', 'sequoiadendron']);
 const rgb = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
-/** the mesh out of the file; `tops`: x, z and height of places that throw shadows */
-export function unpack(buf: ArrayBuffer): { mesh: Mesh; tops: number[] } {
-  const count = new Uint32Array(buf, 0, 8);
-  const [nWalls, nFronts, nCorners, nRoofs, nPoints, nFloors, nBanks, nTrees] = count;
-  let at = 32;
-  const bytes = new Uint8Array(buf);
+/** the meshes out of the file: houses with ground, and simple crowns; `tops`: x, z and height of places that throw shadows */
+export function unpack(buf: ArrayBuffer): { mesh: Mesh; crowns: Mesh; tops: number[]; fronts: Front[]; paved: Paved; grown: TreeRecord[] } {
+  const count = new Uint32Array(buf, 0, 16);
+  const [nWalls, nFronts, nCorners, nRoofs, nPoints, nFloors, nBanks, nTrees, nLaid, nPaved, nKerbs, nBars, nWords, nClose] = count;
+  const bytes = new Uint8Array(buf), genera = new TextDecoder().decode(bytes.subarray(64, 64 + nWords)).split(' ');
+  let at = 64 + Math.ceil(nWords / 4) * 4;
   const pair = (n: number, i: number) => bytes[at + i] | (bytes[at + n + i] << 8);
   /** each is the difference to the one before, its sign in the lowest bit */
   const column = (n: number): Int16Array => {
@@ -73,36 +81,25 @@ export function unpack(buf: ArrayBuffer): { mesh: Mesh; tops: number[] } {
   };
   const lengths = (n: number, o = 0) => Float32Array.from(column(n), (v) => v * UNIT + o);
   const lines = (n: number) => [lengths(n, MID[0]), lengths(n, MID[0]), lengths(n, MID[1]), lengths(n, MID[1]), lengths(n), lengths(n), lengths(n), lengths(n)];
-  const mesh = new Mesh(), tops: number[] = [];
+  const mesh = new Mesh(), crowns = new Mesh(), tops: number[] = [], near = new Map<number, Front>();
 
   const [ax, bx, az, bz, a0, b0, a1, b1] = lines(nWalls), frontOf = column(nWalls), along = lengths(nWalls);
-  const long = lengths(nFronts), low = lengths(nFronts), eaves = lengths(nFronts), style = column(nFronts), tints = [0, 1, 2].map(() => column(nFronts)), seeds = column(nFronts);
+  const long = lengths(nFronts), low = lengths(nFronts), eaves = lengths(nFronts), style = column(nFronts), tints = [0, 1, 2].map(() => column(nFronts)), seeds = column(nFronts), floors_ = column(nFronts);
   for (let i = 0; i < nWalls; i++) {
     const f = frontOf[i], dx = bx[i] - ax[i], dz = bz[i] - az[i], l = Math.hypot(dx, dz) || 1, n = [dz / l, 0, -dx / l];
     // file and picture have the same colours, light is counted without gamma in the shader
     const c = tints.map((t) => t[f]), kind = style[f] & 15, seed = seeds[f];
+    for (let d = 0; d <= l; d += 1.5) tops.push(ax[i] + (dx * d) / l, az[i] + (dz * d) / l, a1[i] + ((b1[i] - a1[i]) * d) / l);
+    if (style[f] & 48) {
+      const known = near.get(f);
+      if (known) known.x.push(bx[i]), known.z.push(bz[i]), known.top.push(b1[i]);
+      else near.set(f, { x: [ax[i], bx[i]], z: [az[i], bz[i]], top: [a1[i], b1[i]], low: low[f], eaves: eaves[f], modern: kind === NEW, blank: kind === PLAIN, over: !!(style[f] & 32), period: (style[f] >> 6) & 3, stripped: !!(style[f] & 256), seldom: !!(style[f] & 512), storeys: floors_[f], paint: c, seed });
+      continue;
+    }
     const put = (x: number, y: number, z: number, u: number) => mesh.corner(x, y, z, n, c, kind, seed, u, y - low[f], long[f], eaves[f] - low[f]);
     // seen from outside a front runs from the right to the left
     const [p, q, r, s] = [put(ax[i], a0[i], az[i], along[i]), put(bx[i], b0[i], bz[i], along[i] + l), put(bx[i], b1[i], bz[i], along[i] + l), put(ax[i], a1[i], az[i], along[i])];
     mesh.quad(p, s, r, q);
-    for (let d = 0; d <= l; d += 1.5) tops.push(ax[i] + (dx * d) / l, az[i] + (dz * d) / l, a1[i] + ((b1[i] - a1[i]) * d) / l);
-    if (style[f] < 16) continue;
-    // main cornice
-    const strip = (rows: number[][], from: (k: 0 | 1) => number) => {
-      const light = c.map((v) => Math.min(255, v * 1.03 + 3));
-      for (let k = 0; k + 1 < rows.length; k++) {
-        const [[d, y], [e, w]] = [rows[k], rows[k + 1]], t = Math.hypot(e - d, w - y) || 1;
-        const m = [(n[0] * (w - y)) / t, -(e - d) / t, (n[2] * (w - y)) / t];
-        const [o, v] = [d * 0.9, e * 0.9];
-        const place = (end: 0 | 1, out: number, up: number, by: number) => {
-          const [x, z, s] = end ? [bx[i], bz[i], 1] : [ax[i], az[i], -1];
-          return mesh.corner(x + n[0] * out + (dx / l) * by * s, from(end) + up, z + n[2] * out + (dz / l) * by * s, m, light, TRIM, seed);
-        };
-        mesh.quad(place(0, d, y, o), place(0, e, w, v), place(1, e, w, v), place(1, d, y, o));
-      }
-    };
-    const deep = kind === OLD ? 0.62 : 0.3;
-    if (l > 1.2) strip([[0, -deep * 1.3], [deep, -deep * 0.5], [deep, 0.06]], (k) => (k ? b1[i] : a1[i]));
   }
 
   // roofs and ground
@@ -136,14 +133,26 @@ export function unpack(buf: ArrayBuffer): { mesh: Mesh; tops: number[] } {
     mesh.quad(put(x0, y0, z0), put(x0, h0, z0), put(x1, h1, z1), put(x1, y1, z1));
   }
 
-  // trees turn to whoever looks
-  const tx = lengths(nTrees, MID[0]), tz = lengths(nTrees, MID[1]), ty = lengths(nTrees), high = lengths(nTrees), wide = lengths(nTrees), leaves = rgb('#5f6b3c');
+  // simple trees turn to whoever looks
+  const tx = lengths(nTrees, MID[0]), tz = lengths(nTrees, MID[1]), ty = lengths(nTrees), high = lengths(nTrees), wide = lengths(nTrees), genus = column(nTrees), leaves = rgb('#5f6b3c'), grown: TreeRecord[] = [];
   for (let i = 0; i < nTrees; i++) {
+    if (genus[i]) {
+      const s = genera[genus[i] - 1];
+      grown.push({ x: tx[i], z: tz[i], h: high[i], r: wide[i] / 2, conifer: CONIFERS.has(s), s, col: '#6f8a4a', off: ty[i] - STREET - groundHeight(tx[i], tz[i]) });
+      continue;
+    }
     const seed = (i * 37) % 251, half = high[i] / 2 + 0.2;
-    const [a, b, d, e] = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => mesh.corner(tx[i], ty[i] + half - 0.2, tz[i], [0, 1, 0], leaves, CROWN, seed, u, v, wide[i] / 2 + 0.4, half));
-    mesh.quad(a, b, d, e);
+    const [a, b, d, e] = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => crowns.corner(tx[i], ty[i] + half - 0.2, tz[i], [0, 1, 0], leaves, CROWN, seed, u, v, wide[i] / 2 + 0.4, half));
+    crowns.quad(a, b, d, e);
   }
-  return { mesh, tops };
+
+  const cm = (n: number) => Float32Array.from(column(n), (v) => v / 100);
+  const paved: Paved = { x: lengths(nLaid, MID[0]), z: lengths(nLaid, MID[1]), y: cm(nLaid), faces: corners(nPaved * 3), kind: column(nPaved), kerbs: [], close: nClose, bars: [] };
+  for (const [list, n, places] of [[paved.kerbs, nKerbs, 2], [paved.bars, nBars, 4]] as const) {
+    for (let k = 0; k < places; k++) list.push(lengths(n, MID[0]), lengths(n, MID[1]));
+    for (let k = 0; k < places; k++) list.push(cm(n));
+  }
+  return { mesh, crowns, tops, fronts: [...near.values()], paved, grown };
 }
 
 const VERTEX = /* glsl */ `
@@ -261,15 +270,15 @@ void main() {
   } else if ( kind == ${PLAIN} ) {
     paint *= 0.88 + 0.2 * noise( vAt.xz * 0.4 + vAt.y * 0.3 );
     seen = 0.45;
-  } else if ( kind == ${TRIM} ) {
-    seen = n.y < - 0.2 ? 0.24 : 0.5;
   } else if ( kind == ${ROOF} ) {
     paint *= 0.86 + 0.24 * noise( vAt.xz * 0.7 );
     seen = 0.92;
   } else if ( kind == ${CROWN} ) {
     // the crown begins a quarter of the height above the ground
     vec2 q = vec2( vOn.x, ( vOn.y - 0.25 ) / 0.75 ), at = q * vOn.zw * vec2( 1.0, 0.75 );
-    float leaf = noise( at * 1.1 + seed ) * 0.55 + noise( at * 3.1 + seed ) * 0.3 + noise( at * 8.0 ) * 0.15, r = length( q );
+    // boughs reach out by different lengths, clumps of leaves hang on them, and between those one sees the sky
+    float r = length( q ), boughs = noise( at * 0.42 + seed * 1.7 ), fine = mix( noise( at * 7.0 ), 0.5, smoothstep( 90.0, 220.0, vFar ) );
+    float leaf = noise( at * 1.1 + seed ) * 0.5 + noise( at * 2.9 + seed ) * 0.32 + fine * 0.18;
     bool wood = abs( at.x + 0.12 * sin( vOn.y * 5.0 + seed ) ) < 0.17 - 0.1 * vOn.y && vOn.y < 0.1;
     vec3 side = n, back = vec3( - side.z, 0.0, side.x );
     if ( wood ) {
@@ -285,13 +294,13 @@ void main() {
         if ( twigs < 0.5 + 0.22 * r || r > 0.96 ) discard;
         paint = vec3( 0.09, 0.075, 0.062 );
       } else {
-        if ( r > 0.72 + 0.42 * ( leaf - 0.2 ) ) discard;
+        if ( r > 0.5 + 0.55 * boughs + 0.5 * ( leaf - 0.45 ) || leaf < 0.27 + 0.2 * r * boughs ) discard;
         paint = mix( paint * ( 0.75 + 0.5 * hue ), mix( vec3( 0.36, 0.2, 0.05 ), vec3( 0.3, 0.13, 0.05 ), hue ), uAutumn );
         // clumps of leaves with dark gaps between
-        paint *= 0.45 + 1.0 * leaf;
+        paint *= 0.35 + 1.2 * leaf;
       }
-      // round
-      n = normalize( side * q.x + vec3( 0.0, q.y + 0.25, 0.0 ) + back * sqrt( max( 0.0, 1.0 - dot( q, q ) ) ) );
+      // round, each clump by itself as well
+      n = normalize( side * q.x + vec3( 0.0, q.y + 0.25 + 1.4 * ( leaf - 0.5 ), 0.0 ) + back * sqrt( max( 0.0, 1.0 - dot( q, q ) ) ) );
       seen = 0.42 + 0.3 * q.y;
       lit *= 0.8;
     }
@@ -319,7 +328,7 @@ void main() {
   vec3 e = uSky * seen * ( 0.72 + 0.28 * n.y ) + uSky * uEarth * 0.28 + uSun * 0.085;
   // the lamps stand at the height of the first floor: little of them comes up to cornices and roofs
   float up = kind == ${CROWN} ? ( vOn.y + 1.0 ) * vOn.w : max( 0.0, vOn.y );
-  e += vec3( 1.0, 0.72, 0.44 ) * gLampOn * 0.9 * exp( - up / 7.0 ) * ( kind == ${ROOF} || kind == ${TRIM} ? 0.05 : kind == ${CROWN} ? 0.35 : 1.0 );
+  e += vec3( 1.0, 0.76, 0.5 ) * gLampOn * ( 0.2 + 0.75 * smoothstep( 0.35, 0.75, noise( vAt.xz * 0.055 ) ) ) * exp( - up / 7.0 ) * ( kind == ${ROOF} ? 0.05 : kind == ${CROWN} ? 0.35 : 1.0 );
   vec3 c = paint * 0.31831 * ( uSun * to + e );
   if ( gloss > 0.0 ) {
     // what stands or lies behind: sky over roofs
@@ -341,11 +350,12 @@ class Shades {
   private readonly z0: number;
   private readonly w: number;
   private readonly tops: Float32Array;
-  private readonly next: Float32Array;
+  private readonly parts: Array<{ geometry: THREE.BufferGeometry; next: Float32Array }>;
+  private part = 0;
   private readonly sun = new THREE.Vector3(0, -1, 0);
   private at = -1;
 
-  constructor(private readonly geometry: THREE.BufferGeometry, tops: number[]) {
+  constructor(geometries: THREE.BufferGeometry[], tops: number[]) {
     let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
     for (let i = 0; i < tops.length; i += 3) [x0, z0, x1, z1] = [Math.min(x0, tops[i]), Math.min(z0, tops[i + 1]), Math.max(x1, tops[i]), Math.max(z1, tops[i + 1])];
     [this.x0, this.z0] = [x0, z0];
@@ -355,7 +365,7 @@ class Shades {
       const k = Math.floor((tops[i + 1] - z0) / CELL) * this.w + Math.floor((tops[i] - x0) / CELL);
       this.tops[k] = Math.max(this.tops[k], tops[i + 2]);
     }
-    this.next = new Float32Array(geometry.getAttribute('position').count);
+    this.parts = geometries.map((geometry) => ({ geometry, next: new Float32Array(geometry.getAttribute('position').count) }));
   }
 
   /** How high the shadows reach at each corner, some corners in each frame; anew when the sun has moved on. */
@@ -363,14 +373,14 @@ class Shades {
     if (this.at < 0) {
       if (this.sun.dot(sun) > 0.9997) return;
       this.sun.copy(sun);
-      this.at = 0;
+      this.at = this.part = 0;
     }
-    const p = this.geometry.getAttribute('position').array, n = this.geometry.getAttribute('normal').array, { tops, next, w, x0, z0, sun: { x, y, z } } = this;
+    const { geometry, next } = this.parts[this.part], p = geometry.getAttribute('position').array, normal = geometry.getAttribute('normal'), n = normal.array, each = normal.itemSize, { tops, w, x0, z0, sun: { x, y, z } } = this;
     const flat = Math.hypot(x, z) || 1e-3, fall = y / flat, [dx, dz] = [x / flat, z / flat], rows = tops.length / w;
     const end = Math.min(next.length, this.at + AT_ONCE);
     for (let i = this.at; i < end; i++) {
       // from a wall one starts before it
-      const [u, v] = [(p[i * 3] + (n[i * 3] / 127) * 3.2 - x0) / CELL, (p[i * 3 + 2] + (n[i * 3 + 2] / 127) * 3.2 - z0) / CELL];
+      const [u, v] = [(p[i * 3] + (n[i * each] / 127) * 3.2 - x0) / CELL, (p[i * 3 + 2] + (n[i * each + 2] / 127) * 3.2 - z0) / CELL];
       let most = -99;
       for (let t = 3; t < FAR; t += 3) {
         const a = Math.floor(u + (dx * t) / CELL), b = Math.floor(v + (dz * t) / CELL);
@@ -382,10 +392,10 @@ class Shades {
     }
     this.at = end;
     if (end < next.length) return;
-    this.at = -1;
-    const a = this.geometry.getAttribute('aShade') as THREE.BufferAttribute;
+    const a = geometry.getAttribute('aShade') as THREE.BufferAttribute;
     (a.array as Float32Array).set(next);
     a.needsUpdate = true;
+    this.at = ++this.part < this.parts.length ? 0 : -1;
   }
 }
 
@@ -394,6 +404,7 @@ export class Beyond {
   readonly group = new THREE.Group();
   private asked = false;
   private shades: Shades | null = null;
+  private lit: THREE.MeshStandardMaterial[] = [];
   private readonly uniforms = {
     ...G,
     ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) as typeof THREE.UniformsLib.fog,
@@ -402,13 +413,14 @@ export class Beyond {
   };
 
   /** `near`: the houses along the edge; `compile`: has the program made before it is drawn with */
-  constructor(private readonly lights: BeyondLights, private readonly near: () => Neighbour[], private readonly compile: (part: THREE.Object3D) => Promise<unknown>) {
+  constructor(private readonly lights: BeyondLights, private readonly near: () => Neighbour[], private readonly compile: (part: THREE.Object3D) => Promise<unknown>, private readonly loans: Loans) {
     this.group.visible = false;
   }
 
   /** In every frame; `on`: somebody walks, and all that belongs to the city is there. */
   update(on: boolean, now: { night: number; windows: number }, season: Season): void {
     this.group.visible = on && !!this.shades;
+    this.loans.trees.outside(this.group.visible);
     if (!on) return;
     if (!this.asked) {
       this.asked = true;
@@ -424,6 +436,7 @@ export class Beyond {
     u.uNight.value = now.night;
     u.uWinter.value = season === 'winter' ? 1 : 0;
     u.uAutumn.value = season === 'autumn' ? 1 : 0;
+    for (const m of this.lit) m.emissiveIntensity = now.windows;
     this.shades.step(direction);
   }
 
@@ -431,18 +444,31 @@ export class Beyond {
     const res = await fetch('./data/beyond.bin', { priority: 'low' });
     // a server that knows no such file may send a page instead
     if (!res.ok || res.headers.get('content-type')?.includes('text/html')) throw new Error(String(res.status));
-    const { mesh, tops } = unpack(await res.arrayBuffer());
+    const { mesh, crowns, tops, fronts, paved, grown } = unpack(await res.arrayBuffer()), { surface, trees, hung } = this.loans;
+    const { buildFronts, buildPaving, lampsOver } = await import('./beyondNear');
+    await breath();
+    const houses = buildFronts(fronts, surface);
+    await breath();
+    this.group.add(...houses.meshes, ...buildPaving(paved, surface));
+    // their windows are seen from as close as those of the city
+    const places = fronts.map(({ x, z }) => ({ x: x[0], z: z[0], reach: 25 }));
+    for (const m of houses.lit) hung(m.map!, places);
+    await breath();
     for (const { outer, top } of this.near())
       outer.forEach(([x, z], i) => {
         const [bx, bz] = outer[(i + 1) % outer.length], n = Math.ceil(Math.hypot(bx - x, bz - z) / 2);
         for (let k = 0; k < n; k++) tops.push(x + ((bx - x) * k) / n, z + ((bz - z) * k) / n, top);
       });
-    const g = geometryOf(mesh);
-    const body = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: this.uniforms, fog: true, toneMapped: false, side: THREE.DoubleSide }));
-    body.frustumCulled = false;
-    const shades = new Shades(g, tops);
-    this.group.add(body);
+    const material = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: this.uniforms, fog: true, toneMapped: false, side: THREE.DoubleSide });
+    const [body, heads] = [mesh, crowns].map((m) => new THREE.Mesh(geometryOf(m), material));
+    body.castShadow = true;
+    body.frustumCulled = heads.frustumCulled = false;
+    const shades = new Shades([body, heads, ...houses.meshes].map((m) => m.geometry), tops);
+    this.group.add(body, heads);
     await this.compile(this.group);
+    trees.more(grown);
+    this.loans.lamps(lampsOver(paved));
+    this.lit = houses.lit;
     this.shades = shades;
   }
 }

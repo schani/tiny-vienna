@@ -10,6 +10,7 @@ import { Minimap } from './minimap';
 import { meter } from './render/meter';
 import { clearAround, Loading } from './poster';
 import { Walk } from './walk';
+import { surfaceOf } from './geometry/parcel';
 import { Facade } from './render/facade';
 import { cathedralPlace } from './geometry/dom/place';
 import { LIBRARY, libraryPlace } from './geometry/prunksaal/place';
@@ -371,7 +372,13 @@ async function init() {
   const beyond = new Beyond(
     { sun, sky: skyLight, direction: atmosphere.light },
     () => allBuildings.flatMap((b, i) => (b.isPart ? [] : [{ outer: b.outer, top: buildingBase(i) + b.h }])),
-    (part) => (pipeline.prepare(scene, controller.camera, part), compiled(renderer))
+    (part) => (pipeline.prepare(scene, controller.camera, part), compiled(renderer)),
+    { surface: surfaceOf, trees, hung: (picture, places) => sections.hangsAlso(picture, places),
+      lamps: (at) => {
+        const those = lamps.filter((l) => l.reach > 12);
+        lamps.push(...at.filter((p) => those.every((l) => Math.hypot(l.x - p.x, l.z - p.z) > 17)).map((p) => ({ ...p, color: '#ffe6c4', power: 9, reach: 25, down: true })));
+        grid.setLamps(shining());
+      } }
   );
   const painter = (stage = new Stage(
     renderer,

@@ -165,6 +165,9 @@ const shared = new Map<string, THREE.Texture>();
 export const pictures = new Set<string>();
 /** surfaces that several parts of the city have in common */
 const surfaces = new Map<string, THREE.Material>();
+/** the same by the name of their mesh, or of the picture on a front: for what is built later on the page, see render/beyondNear.ts */
+const named = new Map<string, THREE.MeshStandardMaterial>();
+export const surfaceOf = (name: string): THREE.MeshStandardMaterial | undefined => named.get(name);
 
 function lay(tex: THREE.Texture, t: PackedTexture): THREE.Texture {
   Object.assign(tex, t.props);
@@ -277,6 +280,7 @@ export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Materi
     for (const [k, t] of Object.entries(m.textures)) slots[k] = textures[t];
     for (const [name, ...args] of m.recipes) COOKS[name](mat as THREE.MeshStandardMaterial, ...args.map((a) => ((a as { texture?: number } | null)?.texture !== undefined ? textures[(a as { texture: number }).texture] : a)));
     surfaces.set(key, mat as THREE.Material);
+    if (m.recipes.some(([name]) => name === 'facade')) named.set((mat as THREE.MeshStandardMaterial).map!.name, mat as THREE.MeshStandardMaterial);
     return mat as THREE.Material;
   });
   const group = new THREE.Group();
@@ -294,6 +298,7 @@ export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Materi
       mesh = inst;
     } else mesh = new THREE.Mesh(m.geometry < 0 ? sketch(m.userData.shape as Result) : geometries[m.geometry], own);
     mesh.name = m.name;
+    if (m.name && !Array.isArray(own)) named.set(m.name, own as THREE.MeshStandardMaterial);
     mesh.matrix.fromArray(m.matrix);
     mesh.matrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
     mesh.matrixAutoUpdate = false;

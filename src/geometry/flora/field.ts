@@ -241,10 +241,10 @@ export class Field extends THREE.LOD {
   private readonly bins: Uint16Array;
   private readonly away: Float32Array;
 
-  constructor(private readonly stands: Stand[], private readonly measures: Array<{ h: number; r: number; size: number; clear: number }>, leaf: Skin, wood: Skin, private readonly bare: { value: number }, turn: { value: number }) {
+  constructor(private readonly stands: Stand[], private readonly measures: Array<{ h: number; r: number; size: number; clear: number }>, leaf: Skin, wood: Skin, private readonly bare: { value: number }, turn: { value: number }, /** room for others that `join` later */ spare = 0) {
     super();
     this.name = 'grown trees';
-    const n = stands.length, rows = Math.ceil(n / Math.floor(WIDE / 7));
+    const n = stands.length + spare, rows = Math.ceil(n / Math.floor(WIDE / 7));
     this.data = new Float32Array(Math.max(1, rows) * WIDE * 4);
     this.trees = new THREE.DataTexture(this.data, WIDE, Math.max(1, rows), THREE.RGBAFormat, THREE.FloatType);
     flora.uTrees.value = this.trees;
@@ -268,12 +268,30 @@ export class Field extends THREE.LOD {
       this.settle(r);
     };
     this.shades.add(...this.shade.leaves, ...this.shade.wood);
-    stands.forEach(({ matrix: { elements: e }, model, falls, bark, barkTone, girth, clear }, i) => {
-      const at = this.placeOf(i), { h, r, size, clear: low } = measures[model];
-      for (let k = 0; k < 3; k++) this.data.set([e[k], e[k + 4], e[k + 8], e[k + 12]], at + k * 4);
-      this.data.set([0, 0, r, size], at + 16);
-      this.data.set([0, bark + (falls ? 32 : 0) + Math.min(0.99, barkTone / 2), girth, 0, low, clear, h, 0], at + 20);
-    });
+    stands.forEach((s, i) => this.enter(s, i));
+  }
+  private enter({ matrix: { elements: e }, model, falls, bark, barkTone, girth, clear }: Stand, i: number): void {
+    const at = this.placeOf(i), { h, r, size, clear: low } = this.measures[model];
+    for (let k = 0; k < 3; k++) this.data.set([e[k], e[k + 4], e[k + 8], e[k + 12]], at + k * 4);
+    this.data.set([0, 0, r, size], at + 16);
+    this.data.set([0, bark + (falls ? 32 : 0) + Math.min(0.99, barkTone / 2), girth, 0, low, clear, h, 0], at + 20);
+  }
+  /** Others stand here too from now on, as many as there is room for. */
+  join(more: Stand[]): void {
+    const from = this.stands.length;
+    this.stands.push(...more);
+    more.forEach((s, k) => this.enter(s, from + k));
+    if (this.models) for (let i = from; i < this.stands.length; i++) this.shape(i);
+    this.trees.needsUpdate = true;
+    this.version++;
+  }
+  /** where its shoots and boughs lie in the lists */
+  private shape(i: number): void {
+    const at = this.placeOf(i), { shoots: s, points: p, joints: j } = this.models![this.stands[i].model];
+    this.data[at + 27] = j.from;
+    this.data[at + 16] = s.from;
+    this.data[at + 17] = s.count;
+    this.data[at + 20] = p.from;
   }
   private placeOf(i: number): number {
     const each = Math.floor(WIDE / 7);
@@ -369,16 +387,10 @@ export class Field extends THREE.LOD {
     flora.uPoints.value = texture(points);
     wind.uJoints.value = new THREE.DataTexture(joints, WIDE, joints.length / 4 / WIDE, THREE.RGBAFormat, THREE.FloatType);
     wind.uJoints.value.needsUpdate = true;
-    this.stands.forEach(({ model }, i) => {
-      const at = this.placeOf(i), { shoots: s, points: p, joints: j } = models[model];
-      this.data[at + 27] = j.from;
-      this.data[at + 16] = s.from;
-      this.data[at + 17] = s.count;
-      this.data[at + 20] = p.from;
-    });
+    this.models = models;
+    this.stands.forEach((_, i) => this.shape(i));
     this.trees.needsUpdate = true;
     this.renderer = renderer;
-    this.models = models;
     this.version++;
   }
 
