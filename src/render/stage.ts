@@ -948,7 +948,8 @@ export class Stage {
     const e = camera.matrixWorld.elements;
     const flat = Math.hypot(e[8], e[10]) || 1;
     const turn = Math.round(Math.atan2(-e[8] / flat, -e[10] / flat) / (Math.PI / 8)) * (Math.PI / 8);
-    const spot = new THREE.Vector3(Math.round(eye.x / 6) * 6, eye.y, Math.round(eye.z / 6) * 6);
+    const step = within ? 2 : 6;
+    const spot = new THREE.Vector3(Math.round(eye.x / step) * step, eye.y, Math.round(eye.z / step) * step);
     renderer.autoClear = false;
 
     // shadows: the houses around, then the whole city for what lies further off
@@ -998,13 +999,13 @@ export class Stage {
       me.key = '';
       return this.gather(-1, null).filter((m) => m.castShadow && !carved(m));
     });
-    const key = `${spot.x} ${spot.z} ${turn.toFixed(2)} ${this.shape} ${within} ${finer}`;
+    const key = `${spot.x} ${Math.round(eye.y / 1.5)} ${spot.z} ${turn.toFixed(2)} ${this.shape} ${within} ${finer}`;
     // after a start or a turn fine shapes come one per frame for a minute; to list the view anew takes longer than to draw it
     if (key !== me.key || (detail.arrived() !== me.arrived && performance.now() - me.at > 400)) {
       Object.assign(me, { key, arrived: detail.arrived(), at: performance.now() });
       const ahead = this.streetArea(spot, Math.sin(turn), Math.cos(turn));
-      const through = within ? indoors.outlook(spot, 4.5) : ALL;
-      const behind = (this.behind = within ? null : this.horizon?.from(spot.x, eye.y, spot.z) ?? null);
+      const through = within ? indoors.outlook(spot, 1.6) : ALL;
+      const behind = (this.behind = this.horizon?.from(spot.x, eye.y, spot.z) ?? null);
       grove.behold(behind && ((x, z, r, top) => !(top !== undefined && behind.hides(x - r, z - r, x + r, z + r, top))));
       const inside: Area = (x, z, r, top) => ahead(x, z, r) && through(x, z, r) && !(top !== undefined && behind?.hides(x - r, z - r, x + r, z + r, top));
       const nearby = (d: number, within: boolean): Area => (x, z, r, top, cell) => {
