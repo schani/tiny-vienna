@@ -90,7 +90,18 @@ def pigment(m):
 
 high = Image.new('RGB',(960,1920))
 paste(high,(16,8),detail(pigment(m)))
-paste(high,(16,1560),detail(crop('hoch3',[(377,271),(529,269),(532,376),(378,378)],(512,336),960)))
+# The second photograph resolves the upper panel better and has no
+# violet flare. Register the first to it for detail in the shadows.
+size = (512,336)
+crown = crop('bwag',[(789,544),(1125,541),(1128,787),(789,789)],size,1920)
+second = crop('hoch3',[(1186,859),(1662,851),(1671,1182),(1191,1189)],size,3024)
+flow = cv2.calcOpticalFlowFarneback(gray(crown),gray(second),None,.5,4,25,4,5,1.1,0)
+grid = np.indices(size[::-1],dtype=np.float32)[::-1].transpose(1,2,0)
+registered = cv2.remap(np.asarray(second),grid+flow,None,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
+luma = np.float32(cv2.cvtColor(registered,cv2.COLOR_RGB2GRAY))
+relief = luma - cv2.GaussianBlur(luma,(0,0),2)
+panel = np.float32(crown)*[.85,.96,1.09] + .29*relief[:,:,None]
+paste(high,(16,1560),detail(Image.fromarray(np.uint8(np.clip(panel,0,255)))))
 encode(high,'choir')
 
 # Rectify before retouching. The photographs include the actual gilded

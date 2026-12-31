@@ -58,6 +58,7 @@ export const SCANS = {
   sorrows: ['z21353527', 'Our Lady of Sorrows', 'up=y front=0 low=0.045', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21353527'],
   cherub: ['z21376314', 'Putto head', 'up=y front=0', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21376314'],
   mask: ['z21488501', 'Putto head', 'up=y front=0', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21488501'],
+  putto: ['z21488501', 'Putto head without the broken crest', 'up=y front=0 high=0.57', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21488501'],
   stanislaus: ['z21291624', 'St. Stanislaus', 'up=y front=0', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21291624'],
   leopold: ['z21290844', 'Hl. Leopold', 'up=y front=0 low=0.465', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21290844'],
   donatus: ['z21530473', 'Hl. Donatus', 'up=y front=0', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21530473'],

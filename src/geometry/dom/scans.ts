@@ -53,6 +53,7 @@ export const HALF: Record<string, [number, number]> = {
   prophet: [0.193, 0.061],
   provost: [0.250, 0.032],
   pudicitia: [0.184, 0.150],
+  putto: [0.382, 0.508],
   rest: [0.243, 0.248],
   risen: [0.191, 0.151],
   scroll: [0.191, 0.058],
