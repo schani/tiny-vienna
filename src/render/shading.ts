@@ -219,8 +219,11 @@ vec3 gAcross( vec3 w, vec3 r, vec3 n, float steps ) {
     float heap = 0.5 * gNoise( q ) + 0.27 * gNoise( q * 2.07 + 3.1 ) + 0.15 * gNoise( q * 4.3 + 9.0 );
     sky = mix( sky, 0.8 * gHorizon + 0.16 * gSunLight, 0.8 * smoothstep( 0.52, 0.68, heap ) );
   }
-  if ( hit == 0.0 ) return sky;
-  float rim = gPaneBlur > 0. && r.y > .04 ? smoothstep( -gPaneBlur, 0., skyline ) : 0.;
+  // Over a wide square the reflection march can run out of range before
+  // meeting the paving. Fade the sky near the horizon only for missed rays,
+  // so the last ground sample does not cut a hard line through the window.
+  if ( hit == 0.0 ) return gPaneBlur > 0. ? sky * mix( .06, 1., smoothstep( -.025, .095, r.y ) ) : sky;
+  float rim = gPaneBlur > 0. ? smoothstep( .035, .08, r.y ) * smoothstep( -gPaneBlur, 0., skyline ) : 0.;
   for ( int i = 0; i < 5; i ++ ) {
     float half1 = 0.5 * ( before + hit );
     vec3 p = w + r * half1;
