@@ -213,8 +213,9 @@ function labor(s: Sculpt) {
 
 /** Ernst Mach, bust of white marble on polished red granite */
 function mach(s: Sculpt) {
-  const m = '#7c443a'; s.block([0, 0.18, 0], [0.64, 0.36, 0.6], m); s.block([0, 0.9, 0], [0.55, 1.08, 0.5], m);
-  for (const [t, h, y] of [['ERNST', 0.088, 1.225], ['MACH', 0.088, 1.115], ['1838–1916', 0.075, 1.015]] as const) letter(s, t, [-0.02, y, 0.251], h, 0.215, '#d8c9bf', { face: 'sans', depth: 0.002, fat: 0.02 });
+  s.granite = [0, 1.44, 'porphyry'];
+  const m = '#725446'; s.block([0, 0.18, 0], [0.64, 0.36, 0.6], m); s.block([0, 0.9, 0], [0.55, 1.08, 0.5], m);
+  for (const [t, h, y] of [['ERNST', 0.088, 1.225], ['MACH', 0.088, 1.115], ['1838–1916', 0.075, 1.015]] as const) letter(s, t, [-0.02, y, 0.251], h, 0.24, '#c3b9a6', { face: 'sans', depth: 0.002, fat: -0.01 });
 }
 /** Ivan Franko, bronze bust with embroidered shirt on a round column of red granite with a cartouche */
 function franko(s: Sculpt) {

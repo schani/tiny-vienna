@@ -975,10 +975,11 @@ export default works(
       // rough concrete foundation, then the granite block with its recessed top
       s.block([0, 0.3, 0], [1.05, 0.6, 1.05], '#9b9a94');
       s.block([0, 0.62, 0], [1.1, 0.05, 1.1], '#8b8a84');
-      const g = 'graniteLight';
+      s.granite = [0.6, 1.76];
+      const g = '#a4a29d';
       s.stack([{ w: 0.66, d: 0.66, h: 1.06, m: g }, { w: 0.6, d: 0.6, h: 0.08, m: g }], 0.6);
-      s.block([0, 1.34, 0.331], [0.65, 0.155, 0.006], '#6e3a2e');
-      letter(s, 'WEINHEBER', [0, 1.34, 0.334], 0.09, 0.56, '#d6d2ca', { face: 'sans', depth: 0.006 });
+      s.block([0, 1.425, 0.331], [0.65, 0.155, 0.006], '#5d372f');
+      letter(s, 'WEINHEBER', [0, 1.425, 0.334], 0.127, 0.619, '#aba7a1', { face: 'sans', depth: 0.006 });
     },
   },
   {
@@ -1074,7 +1075,14 @@ export default works(
     facing: 230,
     photo: 'figl',
     clear: 2,
-    build: () => {},
+    build: (s) => {
+      // The narrow face under the bust turns 24 degrees from the scan axes.
+      s.at({ pos: [0.126, 1.336, 0.38], ry: 24 }, () => {
+        s.block([0, 0, -0.021], [0.174, 0.239, 0.044], '#516761');
+        for (const [text, y, h, w] of [['FIGL', 0.065, 0.069, 0.151], ['1902', -0.016, 0.042, 0.107], ['1965', -0.073, 0.042, 0.107]] as const)
+          letter(s, text, [0, y, 0.001], h, w, '#202a27', { face: 'sans', depth: 0.005 });
+      });
+    },
   },
   {
     id: 'alt',

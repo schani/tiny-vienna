@@ -56,7 +56,7 @@ async function loadWorks(): Promise<Array<{ work: Work; key: string; file: strin
 }
 
 /** Layout per LOD: int16 xyz+pad, int8 nrm+pad, uint8 rgb+pad, then uint16/uint32 indices (4-byte aligned). */
-function encode(meshes: MeshData[]) {
+function encode(meshes: MeshData[], granite?: Sculpt['granite']) {
   const chunks: Buffer[] = [];
   let off = 0;
   const lods = meshes.map((m) => {
@@ -78,6 +78,10 @@ function encode(meshes: MeshData[]) {
         nrm[i * 4 + k] = Math.round(m.nrm[i * 3 + k] * 127);
         col[i * 4 + k] = m.col[i * 3 + k];
       }
+    if (granite) for (let i = 0; i < n; i++) {
+      const y = m.pos[i * 3 + 1];
+      if (y >= granite[0] && y <= granite[1]) col[i * 4 + 3] = granite[2] ? 64 : 128;
+    }
     const wide = n > 65535;
     const idx = wide ? new Uint32Array(m.idx) : new Uint16Array(m.idx.length + (m.idx.length & 1));
     if (!wide) idx.set(m.idx);
@@ -112,7 +116,7 @@ function letters(pos: Int16Array, nor: Int8Array, rgb: Uint8Array, scale: number
 }
 
 /** A shape as it is shipped: the four parts in the code of meshoptimizer one after the other, their lengths in `len`. Corners in the order of the
- *  triangles; the fourth byte of the colours is 0 on raised letters. */
+ *  triangles; the fourth byte of the colours is 0 on raised letters and 64/128 on polished porphyry/granite. */
 function pack(bin: Buffer, l: Lod, step: number): { bin: Buffer; lod: Lod & { len: number[] } } {
   if (!l.n || !l.i) return { bin: Buffer.alloc(0), lod: { ...l, n: 0, i: 0, wide: false, len: [0, 0, 0, 0] } };
   const buf = bin.buffer.slice(bin.byteOffset + l.off, bin.byteOffset + bin.length) as ArrayBuffer;
@@ -229,7 +233,7 @@ if (!isMainThread) {
       const steps = LODS.map((l) => s.bake(l));
       const scan = join(here, 'scans', id + '.gz');
       if (existsSync(scan)) appendScan(scan, steps);
-      const { bin, lods } = encode(steps);
+      const { bin, lods } = encode(steps, s.granite);
       writeFileSync(join(cacheDir, `${id}.bin`), bin);
       writeFileSync(join(cacheDir, `${id}.json`), JSON.stringify({ key, lods }));
       parentPort!.postMessage({ id, ok: true, tris: lods[0].i / 3, size: lods[0].hi.map((h, i) => +(h - lods[0].lo[i]).toFixed(1)), ms: Math.round(performance.now() - t) });
