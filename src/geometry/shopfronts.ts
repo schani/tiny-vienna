@@ -695,7 +695,9 @@ export function buildShopfronts(
 
   /** panes no wider than sheets of glass are made */
   function glaze(F: Frame, s0: number, s1: number, y0: number, y1: number, o: number, kind: DisplayTile, frame: THREE.Color, door = false) {
-    const n = door ? (s1 - s0 > 1.5 ? 2 : 1) : Math.max(1, Math.round((s1 - s0) / 2.4));
+    // The bookshop has a pair of narrow panes on each side of its door.
+    const books = model && interiors[model - 1].slug === 'dombuchhandlung';
+    const n = door ? (s1 - s0 > 1.5 ? 2 : 1) : books ? 2 : Math.max(1, Math.round((s1 - s0) / 2.4));
     for (let k = 0; k < n; k++) pane(F, s0 + ((s1 - s0) * k) / n, s0 + ((s1 - s0) * (k + 1)) / n, y0, y1, o, kind, frame, door, [s0, s1]);
   }
 
