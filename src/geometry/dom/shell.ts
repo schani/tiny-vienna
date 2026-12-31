@@ -535,7 +535,9 @@ function chapel(k: InKit, s: number) {
   const box = new Ceiling().add({ x: [-30.4, -19.4], d: s > 0 ? [13, 20.1] : [-20.1, -13], foot: 7, top: 12.6, side: 12.2, net: 'star', arches: [false, false] });
   vault(k, box.list[0]);
   const [a, b]: V2 = [13, 20.1];
-  const w = (p: V2, q: V2, wins: Glazed[]) => wall(k, box, s > 0 ? q : [p[0], -p[1]], s > 0 ? p : [q[0], -q[1]], wins, { sill: 0, shafts: [] });
+  // The vault rises almost vertically at the corners. A sampled wall top
+  // cuts across it there, so continue the masonry up behind the vault.
+  const w = (p: V2, q: V2, wins: Glazed[]) => wall(k, box, s > 0 ? q : [p[0], -p[1]], s > 0 ? p : [q[0], -q[1]], wins, { sill: 0, high: 12.7, shafts: [] });
   const X = (x: number) => (s > 0 ? -24.9 - x : x + 24.9);
   w([-30.4, b], [-19.4, b], [-28.3, -22.55].map((x) => gothic(X(x), 2.7, 3, x < -25 ? 'five' : 'chapel3', { y: 3.7, h: 8 })));
   w([-19.4, b], [-19.4, a], [{ x: s * (CHAPEL_GATE - (a + b) / 2), y: 0.2, w: 2.3, h: 5.4, top: 'gothic', fill: null, splay: 0.1, deep: 0.1, hood: false }]);
