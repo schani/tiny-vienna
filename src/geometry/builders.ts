@@ -185,6 +185,20 @@ export class Builders {
     if (this.waiting.length && this.list.length) this.hand();
   }
 
+  /** Work already displayed, but still owed to storage. Do not start a
+   * second generation while moving, unless the new view needs a piece. */
+  private readonly deferred = new Set<Work>();
+  private storing?: number;
+  private still = false;
+  private needed = new Set<Work>();
+  get pending(): boolean { return this.deferred.size > 0; }
+  background(still: boolean, needed: Set<Work>): void {
+    const wake = (still && !this.still) || [...needed].some(w => !this.needed.has(w));
+    this.still = still;
+    this.needed = needed;
+    if (wake && this.waiting.length) this.hand();
+  }
+
   private hand(): void {
     const { waiting, list } = this;
     if (!list.length) return void this.here();
@@ -200,6 +214,9 @@ export class Builders {
           const seconds = this.shipment?.cost.get(ask.work.id);
           return 2000 + 1 / (1 + (seconds ?? bytes));
         }
+        if (ask.do === 'build' && this.deferred.has(ask.work) && !this.needed.has(ask.work)) {
+          return this.still && this.storing === undefined && idle.length ? 10000 + order() : Infinity;
+        }
         return order() - (ask.do === 'unwrap' ? 1000 : 0);
       });
       const next = waiting.map((_, i) => i).filter(i => orders[i] !== Infinity).sort((a, b) => orders[a] - orders[b]);
@@ -207,7 +224,7 @@ export class Builders {
       for (const i of next) {
         // a worker that builds does nothing else for seconds: what only has to be unwrapped or fetched goes to another
         const { do: kind } = waiting[i].ask;
-        const able = (view || kind !== 'build') && idle.length ? idle : crew;
+        const able = (view || kind !== 'build' || orders[i] >= 10000) && idle.length ? idle : crew;
         free = able.reduce((a, b) => (load(b) < load(a) ? b : a));
         // A second build in a worker waits for the first one to finish
         // writing. Keep it here so whichever worker finishes first takes it.
@@ -221,6 +238,7 @@ export class Builders {
       const { ask } = job;
       if (ask.do === 'unwrap') ask.have = [...pictures];
       if (ask.do === 'build') {
+        if (this.deferred.delete(ask.work) && !view && !this.needed.has(ask.work)) this.storing = ask.n;
         if (view && ask.spare && !ask.first) ask.first = view.keys.get(ask.work);
         ask.have = [...pictures];
         if (ask.work.kind === 'houses') ask.cover = cutCover(ask.work.box);
@@ -237,10 +255,11 @@ export class Builders {
   }
 
   private take(at: Set<number>, answer: Exclude<Answer, 'awake'>): void {
+    if (answer.n === this.storing && ('kept' in answer || 'error' in answer)) this.storing = undefined;
     if ('kept' in answer) {
       this.kept.get(answer.n)?.({ blobs: answer.kept, pieces: answer.pieces || null });
       this.kept.delete(answer.n);
-      if (this.first) this.hand();
+      if (this.first || this.pending) this.hand();
       return;
     }
     at.delete(answer.n);
@@ -255,6 +274,7 @@ export class Builders {
       const { work } = job.ask;
       this.first?.detail.delete(work);
       for (const [key, fine] of answer.first) this.first?.receive(work, key, fine);
+      this.deferred.add(work);
       job.ask.first = [];
       this.waiting.push(job);
     } else if ('error' in answer) {
