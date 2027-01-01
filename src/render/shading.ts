@@ -127,18 +127,17 @@ vec4 gTurf( vec2 p ) {
   float pass = gNoise( q * vec2( 0.035, 0.58 ) ), small = gNoise( p * 0.83 );
   // Warp and rotate the clumps with the longer changes in moisture
   // and mowing direction, so their widths vary across the lawn.
-  float tuft = gNoise( q * 3.1 + vec2( small - pass, small + pass ) * 1.55 );
+  float tuft = gNoise( q * 4.65 + vec2( small - pass, small + pass ) * 1.82 );
   vec3 tint = vec3( 0.745 + 0.18 * pass + 0.12 * small + 0.21 * tuft );
   // Closely cropped grass exposes the low moss between clumps in damp
   // hollows. Both ground and geometry follow the same world-space patches.
   if ( ! isOrthographic ) {
     float moss = smoothstep( 0.61, 0.85, small ) * ( 1.0 - smoothstep( 0.2, 0.64, tuft ) );
-    // Roughly a third of a metre per patch. Short damp grass stays
-    // green while tips on the drier clumps bleach first. Preserve the
-    // muted aerial average when the clumps are smaller than a pixel.
-    float straw = smoothstep( 0.57, 0.90, tuft + 0.19 * ( pass - small ) );
-    vec3 blades = mix( vec3( 0.84, 1.05, 0.59 ), vec3( 1.27, 1.10, 0.80 ), straw );
-    tint *= mix( blades * ( 0.77 + 0.46 * tuft ), vec3( 0.46, 0.70, 0.35 ), moss );
+    // Short damp grass stays green. The tips of dry clumps bleach first.
+    // Preserve the aerial average when clumps are smaller than a pixel.
+    float straw = smoothstep( 0.69, 0.96, tuft + 0.08 * ( pass - small ) );
+    vec3 blades = mix( vec3( 0.88, 1.02, 0.73 ), vec3( 1.09, 1.05, 0.84 ), straw );
+    tint *= mix( blades * ( 0.88 + 0.24 * tuft ), vec3( 0.46, 0.70, 0.35 ), moss );
   }
   float worn = 0.0;
   // Heldenplatz, from the city's summer orthophoto. Measure along and across the road
@@ -1471,7 +1470,7 @@ swap('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, direct
     // reflected beam. Towards the roots, neighbouring blades screen both.
     float forwardLight = max( 0.0, dot( - geometryViewDir, directLight.direction ) );
     reflectedLight.directDiffuse += RECIPROCAL_PI * directLight.color * material.diffuseColor * vec3( 1.0, 0.93, 0.46 )
-      * vTip * ( 0.08 + 0.94 * forwardLight * forwardLight );
+      * vTip * ( 0.17 + 0.85 * forwardLight * forwardLight );
     reflectedLight.directDiffuse *= 0.48 + 0.79 * vTip;
   #endif
   gSunPart = reflectedLight.directDiffuse + reflectedLight.directSpecular;
@@ -1483,7 +1482,7 @@ chunk.lights_fragment_maps += /* glsl */ `
 #ifdef G_LAWN
   // A horizontal surface sees the whole sky. Beneath the tips only
   // the gaps admit skylight, even where blades merge in the distance.
-  if ( ! isOrthographic ) irradiance *= vec3( 0.46, 0.54, 0.42 );
+  if ( ! isOrthographic ) irradiance *= vec3( 0.46, 0.54, 0.62 );
 #elif defined( G_SPRIG ) && defined( TUFTS )
   if ( ! isOrthographic ) irradiance *= 0.28 + 0.67 * vTip;
 #endif

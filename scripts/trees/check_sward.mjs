@@ -40,6 +40,15 @@ function sample(x, z) {
   for (const mesh of group.children) {
     const { instanceCount: count, attributes: { aAt, aHow, position } } = mesh.geometry;
     assert.ok(count <= aAt.count && count <= aHow.count);
+    if ('TUFTS' in mesh.material.defines) {
+      // The root has its own shadow term. Very dark root reflectances
+      // produced black strokes through the grass by the rose standards.
+      const { color } = mesh.geometry.attributes;
+      for (let i = 0; i < color.count; i += 3) {
+        const ratio = color.getY(i) / color.getY(i + 2);
+        assert.ok(ratio > 0.18 && ratio < 0.85, 'blade root / tip green reflectance');
+      }
+    }
     if (mesh.name === 'turf-near') {
       const heights = Array.from(position.array).filter((_, i) => i % 9 === 7);
       assert.ok(Math.max(...heights) / Math.min(...heights) > 2.5);

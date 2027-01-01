@@ -54,7 +54,7 @@ class Leafage {
     return g;
   }
 }
-const GREENS = ['#91ad38', '#aec84b', '#768e26', '#bcc655', '#56742d', '#9eaf35'], DRY = '#b3a873', FOOT = '#192708';
+const GREENS = ['#91ad38', '#aec84b', '#768e26', '#bcc655', '#56742d', '#9eaf35'], DRY = '#b3a873', FOOT = '#53682b';
 const none: [number, number] = [0, 0];
 /** a tuft one metre high */
 function blades(n: number): Leafage {
@@ -135,7 +135,7 @@ ${SKY_NOISE}${LAWN}`)
   vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );
 #ifdef TUFTS
   vec2 tFace = tRotate * vec2( aSide.y, -aSide.x );
-  objectNormal = normalize( vec3( tFace.x, 0.74, tFace.y ) );
+  objectNormal = normalize( vec3( tFace.x, 1.16, tFace.y ) );
 #endif`)
       .replace('#include <color_vertex>', `#include <color_vertex>
   vec2 tTurn = vec2( cos( aHow.x * 6.2832 ), sin( aHow.x * 6.2832 ) );
@@ -148,11 +148,12 @@ ${SKY_NOISE}${LAWN}`)
   vColor.rgb *= tTurf.rgb * ( 0.78 + 0.44 * aHow.z );
   vTip = step( 0.0, position.y );
   // from afar nobody sees between them
-  vColor.rgb *= 1.0 + 1.4 * ( 1.0 - vTip ) * smoothstep( 5.0, 13.0, distance( aAt, cameraPosition ) );
+  vColor.rgb *= 1.0 + 0.55 * ( 1.0 - vTip ) * smoothstep( 5.0, 13.0, distance( aAt, cameraPosition ) );
 #ifdef TUFTS
   vColor.rgb = mix( vColor.rgb, vec3( 0.42, 0.37, 0.2 ) * ( 0.7 + 0.5 * aHow.z ), smoothstep( 1.0 - uLook.z, 1.15 - uLook.z, fract( aHow.z * 13.0 + position.x * 9.0 ) ) );
-  // Dry blades are shaded at their base as well.
-  vColor.rgb *= mix( 0.48, 0.72, vTip );
+  // Neighbouring blades screen the light in the fragment shader. A
+  // second attenuation of the already darker roots made black spikes.
+  vColor.rgb *= 0.72;
 #endif`)
       .replace('#include <begin_vertex>', `
   float tAway = distance( aAt, cameraPosition ), tSize = aHow.y * uRing.w * ( 1.0 - smoothstep( uRing.z - 8.0, uRing.z, distance( aAt.xz, uRing.xy ) ) );
