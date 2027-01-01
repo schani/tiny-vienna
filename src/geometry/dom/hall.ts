@@ -106,6 +106,23 @@ const ALTAR_: Surface = {
       float dim = 1.0 / ( 1.0 + 8.1 * max( 0.0, uLamps - 0.07 ) );
       s.base *= dim;
       s.polish *= dim;
+      // Shallow ridges in the varnish. Suppress subpixel structure.
+      if (wide < .006 && abs(even.y) < .25 && P.x > -20.) {
+        float nearPaint = 1. - smoothstep(.001, .006, wide);
+        vec4 stroke = rough_(P, 1.8);
+        vec2 surface = q + .0012 * stroke.yz;
+        float seam = nodules(surface * 92.).x;
+        float crack = (1. - smoothstep(.0, .035 + wide * 80., seam)) * clamp(.0003 / wide, .0, 1.);
+        s.base *= 1. - .25 * crack * nearPaint;
+        s.rough += (.14 * crack + .08 * stroke.w) * nearPaint;
+        s.slope += back(stroke.yz) * .048 * nearPaint;
+        // The high altar and Joseph are on metal, the Pócs icon on wood.
+        if (P.x < 24. && P.z > -9. && abs(P.x + 16.11) > .1) {
+          vec2 thread = sin(surface * vec2(5100., 5600.));
+          float weave = 1. - smoothstep(.00023, .00054, wide);
+          s.slope += (across * thread.x + vec3(0., thread.y, 0.)) * .032 * weave;
+        }
+      }
     }`,
 };
 

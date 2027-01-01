@@ -734,7 +734,7 @@ function baldachin(k: InKit, x: number, d: number, icon: boolean) {
         k.box(GREY, -1.0, 1.0, FLOOR, 1.18, -0.9, -0.1);
         linen(k, 1.02, 1.182, -0.88, -0.08);
         k.box(SILVER, -0.62, 0.62, 1.35, 3.0, -0.86, -0.72);
-        painting(k, 'maria', 1.6, 0.84, 'flat', -0.72, { frame: GOLD, band: SILVER });
+        painting(k, 'poetsch', 1.6, 0.84, 'flat', -0.72, { frame: GOLD, band: SILVER });
         k.at(0, 2.2, -0.7, 0, () => k.fine(() => { for (let i = 0; i < 40; i++) { const t = (i / 40) * TAU; k.tri(SILVER, [Math.cos(t - 0.05) * 0.62, Math.sin(t - 0.05) * 0.8, -0.06], [Math.cos(t + 0.05) * 0.62, Math.sin(t + 0.05) * 0.8, -0.06], [Math.cos(t) * (i % 2 ? 0.85 : 1), Math.sin(t) * (i % 2 ? 1.02 : 1.2), -0.08]); } }));
         for (const s of [-1, 1]) { candlestick(k, s * 0.75, 1.19, -0.4, 0.45, SILVER, 0.4); flowers(k, s * 0.42, 1.19, -0.3, 0.5, 'cloth:#c23a34'); }
         k.light([0, 3.3, 0.8], [1, 0.82, 0.6], 9, [0, 2.2, -0.8], 0.6);
@@ -1016,10 +1016,10 @@ export function furniture(k: InKit) {
   const N = -PIER, S = PIER;
   facing(k, CROSSING - 1.5, N + 0.35, 180, () => altar(k, { pic: 'frauen', kind: 'flat', w: 1.75, t: RED, body: 'marble:#7d655a', shafts: PINK, top: 'niche', crown: 'schotten-madonna', saints: ['catherine', 'veronica'], attic: ['peter-hoffnung', 'hof-engel-a'] }));
   facing(k, CROSSING - 1.5, S - 0.35, 180, () => altar(k, { pic: 'josef', kind: 'flat', w: 1.7, t: RED, body: 'marble:#7d655a', shafts: PINK, top: 'glory', saints: ['zechariah', 'veronica'], attic: ['franz-engel', 'schotten-engel'] }));
-  facing(k, PIERS[2] - front, N, 180, () => altar(k, { pic: 'geburt', kind: 'neck', neck: 0.68, w: 1.9, t: 'marble:#9c6a5f', body: GREY, shafts: 'marble:#8d4a3e', top: 'niche', crown: 'immaculata', saints: ['luke', 'matthew'], attic: ['peter-glaube', 'hof-engel-b'], star: true }));
-  facing(k, PIERS[2] - front, S, 180, () => altar(k, { pic: 'katharina', kind: 'round', w: 2.0, t: RED, body: 'marble:#8a5546', shafts: PINK, top: 'picture', crown: 'peter-engel', saints: ['peter', 'paul'], attic: ['jesuiten-engel', 'peter-hoffnung'] }));
+  facing(k, PIERS[2] - front, N, 180, () => altar(k, { pic: 'geburt', work: 'katharina', kind: 'neck', neck: 0.68, w: 1.9, t: 'marble:#9c6a5f', body: GREY, shafts: 'marble:#8d4a3e', top: 'niche', crown: 'immaculata', saints: ['luke', 'matthew'], attic: ['peter-glaube', 'hof-engel-b'], star: true }));
+  facing(k, PIERS[2] - front, S, 180, () => altar(k, { pic: 'katharina', work: 'januar', kind: 'round', w: 2.0, t: RED, body: 'marble:#8a5546', shafts: PINK, top: 'picture', crown: 'peter-engel', saints: ['peter', 'paul'], attic: ['jesuiten-engel', 'peter-hoffnung'] }));
   facing(k, PIERS[1] - front, S, 180, () => altar(k, { w: 1.9, t: BLACK, body: 'marble:#6d4a40', shafts: 'marble:#7b3a30', top: 'glory', crown: 'madonna', saints: ['antonius', 'francis'], attic: ['hof-engel-b', 'hof-engel-c'] }));
-  facing(k, PIERS[0] - front, S, 180, () => altar(k, { pic: 'karl', kind: 'neck', neck: 0.76, w: 1.8, t: RED, body: PINK, shafts: PINK, top: 'oval', saints: ['nepomuk', 'donatus'], attic: ['peter-glaube', 'peter-hoffnung'] }));
+  facing(k, PIERS[0] - front, S, 180, () => altar(k, { pic: 'karl', work: 'geburt', kind: 'neck', neck: 0.76, w: 1.8, t: RED, body: PINK, shafts: PINK, top: 'oval', saints: ['nepomuk', 'donatus'], attic: ['peter-glaube', 'peter-hoffnung'] }));
   facing(k, PIERS[0] - front, N, 180, () => altar(k, { w: 1.8, t: RED, body: GREY, shafts: BLACK, top: 'niche', crown: 'peter', saints: ['abbot', 'brigitta'], attic: ['hof-engel-a', 'peter-glaube'] }));
   pulpit(k, PIERS[1], N);
 
@@ -1028,7 +1028,7 @@ export function furniture(k: InKit) {
   k.at(0, y - FLOOR, 0, 0, () => facing(k, 67.2, 0, 180, () => highAltar(k, FLOOR)));
   for (const s of [-1, 1]) {
     stalls(k, CROSSING + 6.6, CHOIR_PIERS[2] - 0.6, s, y);
-    k.at(0, y - FLOOR, 0, 0, () => facing(k, 60.2, s * 4.7, 180 + s * 14, () => k.at(0, 0, 0, 0, () => altar(k, { ...(s < 0 ? { pic: 'geburt' as const, neck: 0.68 } : { pic: 'karl' as const, neck: 0.76 }), kind: 'neck', w: 1.6, t: RED, body: PINK, shafts: PINK, top: s < 0 ? 'picture' : 'oval', saints: s < 0 ? ['longinus', 'polyhymnia'] : ['simeon', 'priestess'] }), 0.82)));
+    k.at(0, y - FLOOR, 0, 0, () => facing(k, 60.2, s * 4.7, 180 + s * 14, () => k.at(0, 0, 0, 0, () => altar(k, { ...(s < 0 ? { pic: 'geburt' as const, work: 'nepomuk' as const, upper: 'angels' as const, neck: 0.68 } : { pic: 'karl' as const, neck: 0.76 }), kind: 'neck', w: 1.6, t: RED, body: PINK, shafts: PINK, top: s < 0 ? 'picture' : 'oval', saints: s < 0 ? ['longinus', 'polyhymnia'] : ['simeon', 'priestess'] }), 0.82)));
     chandelier(k, 57.2, s * 2.6, 6.2, 21, 1.15, 10);
   }
   chandelier(k, 49.4, 0, 6.9, 21.5, 1.2, 10);
