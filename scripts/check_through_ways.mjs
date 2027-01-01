@@ -2,14 +2,14 @@
 // Walk the actual rendered corridors in addition to testing the collision
 // raster in check_gates. The first hit can be a false rear door, a shop
 // added after cutting a front, or an independent wall at the next parcel.
-import { blutFloor, blutPoint } from '../src/geometry/blutYard.ts';
+import { BLUT_HOUSE, blutFloor, blutPoint } from '../src/geometry/blutYard.ts';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 const ways = JSON.parse(readFileSync('src/geometry/throughWays.json')).filter((way) => way.approved === true);
 const dir = resolve(process.argv[2]);
 const models = ['passages'];
-const extra = ['landmarks/dominikanerhof'];
+const extra = ['landmarks/dominikanerhof', BLUT_HOUSE];
 if (!process.argv.includes('--reuse')) {
   mkdirSync(dir, { recursive: true });
   const ids = [...new Set(ways.flatMap((w) => w.houses))];
