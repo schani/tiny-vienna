@@ -755,7 +755,8 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     const kids = agents.flatMap((a, i) => a.w.kind === 'child' && i % 2 === 0 ? [i] : []);
     agents.forEach((a, i) => {
       if (a.low || a.dog >= 0 || a.role === 'guide' || (a.mode !== 'route' && a.mode !== 'stroll')) return;
-      if (chance() >= (a.night ? .09 : a.mode === 'stroll' ? .81 : .60)) return;
+      const share = a.mode === 'route' ? .67 : a.zone >= firstOuting ? .68 : .88;
+      if (chance() >= (a.night ? .09 : share)) return;
       const w = a.w;
       const key = a.zone >= 0 ? a.zone : -1 - ((Math.floor(w.x / 55) + 100) * 256 + Math.floor(w.z / 55) + 100);
       const group = waiting.get(key);

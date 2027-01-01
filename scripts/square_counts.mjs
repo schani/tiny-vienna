@@ -16,8 +16,12 @@ import assert from 'node:assert/strict';
 
 const sites = [
   ['Freyung', -325, -616], ['Heldenplatz', -422, 25], ['Volksgarten', -618, -241],
-  ['Burggarten', -359, 178], ['Stadtpark', 678, 255], ['Graben', -12, -282, 1.12],
-  ['Kärntner Straße', 108, -20, -.14], ['Stephansplatz', 218, -220], ['Opernring', -60, 340],
+  ['Burggarten', -359, 178], ['Stadtpark', 678, 255],
+  // Gate endpoints are the actual facing frontages, independent of the
+  // 35 m observation circles. Graben r1541448 edge 9 to r2480083 edge 14.
+  ['Graben', -12, -282, [-16.38,-267.29,1.375,-289.115]],
+  // Kärntner Straße w170277894 to w170277876.
+  ['Kärntner Straße', 108, -20, [99.8,-32.635,119.5,-35.24]], ['Stephansplatz', 218, -220], ['Opernring', -60, 340],
 ];
 const percent = (value, total) => Math.round(value * 100 / Math.max(1, total));
 
@@ -43,7 +47,7 @@ export function squares(M, crowd, traffic, seconds, ss) {
       const {w} = person;
       if (w.here < .5 || person.low) continue;
       for (let i = 0; i < sites.length; i++) {
-        const [,x,z,a] = sites[i], dx = w.x-x, dz = w.z-z, row = rows[i];
+        const [,x,z,gate] = sites[i], dx = w.x-x, dz = w.z-z, row = rows[i];
         if (dx*dx + dz*dz > 35**2) continue;
         if (frame % 15 === 0) {
           row.count++;
@@ -58,9 +62,10 @@ export function squares(M, crowd, traffic, seconds, ss) {
           if (w.mesh.look[8*w.slot+7] & 0x401c000) row.carry++;
           if (w.seat) row.seats++;
         }
-        if (a !== undefined) {
-          const t = dz*Math.cos(a) + dx*Math.sin(a);
-          if (Math.abs(dx*Math.cos(a)-dz*Math.sin(a)) < 12 && t*previous[i].get(w) < 0) row.crossings++;
+        if (gate) {
+          const [x0,z0,x1,z1] = gate, u = x1-x0, v = z1-z0;
+          const t = (w.x-x0)*v - (w.z-z0)*u, along = (w.x-x0)*u + (w.z-z0)*v;
+          if (along >= 0 && along <= u*u + v*v && t*previous[i].get(w) < 0) row.crossings++;
           previous[i].set(w,t);
         }
       }
