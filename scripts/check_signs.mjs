@@ -104,7 +104,7 @@ async function geometry() {
           b.onLoad({ filter: /\/iconicKit\.ts$/ }, ({ path }) => ({
             loader: 'ts',
             contents: readFileSync(path, 'utf8')
-              .replace('const c = h / 7;', glyphs ? "globalThis.checkDrawn('raised', s); return;" : "m = 'streetInk#ffffff'; const c = h / 7;")
+              .replace('const c = h / 7;', glyphs ? "globalThis.checkDrawn('raised', s); const c = h / 7;" : "m = 'streetInk#ffffff'; const c = h / 7;")
               .replace('mesh.castShadow = kind', "if(kind==='streetInk') mesh.material.userData.streetInk=true; mesh.castShadow = kind")
               .replace('const nor = normals(p)', 'const nor = new Float32Array(p.pos.length)')
               .replace('p.tint.forEach((m, i) => {', 'p.tint.forEach((m, i) => { if (Math.min(pos[i*9+1],pos[i*9+4],pos[i*9+7]) > 7) return;'),
