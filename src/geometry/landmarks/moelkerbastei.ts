@@ -113,7 +113,7 @@ export default (data: CityData): HeroModuleResult => {
   pave(p, SETTS, 'rub#a39b8c', 0.1);
   kerb(p, KERB_LINE);
   // coping on the wall at the end of the slope
-  kerb(p, SLOPE_END, 0.16);
+  kerb(p, SLOPE_END.slice(2), 0.16);
   // where the ground of the bastion stands above the street around it, its edge is closed down to below the paving
   const rim = info.cuts[0] as Pt2[];
   rim.forEach((a, i) => { const b = rim[(i + 1) % rim.length], most = SLOPE_END.slice(0, -1).some(([x, z]) => x === a[0] && z === a[1]) ? Infinity : 3.5; const [u, v] = [Math.min(ground(...a), most) - 0.02, Math.min(ground(...b), most) - 0.02]; if (Math.max(u, v) < 0.2) return; const o: V3[] = [[a[0], -0.6, a[1]], [b[0], -0.6, b[1]], [b[0], Math.max(-0.5, v), b[1]], [a[0], Math.max(-0.5, u), a[1]]]; p.quad('rub#827b70', o[0], o[1], o[2], o[3]); p.quad('rub#827b70', o[3], o[2], o[1], o[0]); });

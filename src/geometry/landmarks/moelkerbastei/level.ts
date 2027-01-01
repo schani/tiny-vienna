@@ -3,7 +3,7 @@ import type { V3 } from '../../heroes/iconicKit';
 import info from '../moelkerbastei.json';
 import { CUT, Faces, HOUSE, walls, type Block } from '../schottentor/faces';
 import type { LevelKind } from '../schottentor/level';
-import { CORNER, FLIGHTS, GARDEN, GARDEN_TOP, HOUSES, KERB_LINE, LANDINGS, LOW, PATCH, SETTS, steig, steigY, STEPS, stones, TERRACE_W, TERRACES, WIDTH, YARD } from './form';
+import { CORNER, FLIGHTS, GARDEN, GARDEN_TOP, HOUSES, KERB_LINE, LANDINGS, ringPoint, ringSteps, ringTread, LOW, PATCH, SETTS, steig, steigY, STEPS, stones, TERRACE_W, TERRACES, WIDTH, YARD } from './form';
 import { COURT, GRAVEL, ground, KERBS, LANE, PATH, PAVE, ROUND, SLOPE, SLOPE_END, tiles, UNDER, WALL, X0, Z0 } from './ground';
 
 /**
@@ -35,10 +35,15 @@ function build(): Faces {
   for (const line of [...KERBS, KERB_LINE]) f.later(line, () => { for (const { at, s, t } of stones(line)) f.quad(BASTION, at(s, -0.1, 0.1), at(t, -0.1, 0.1), at(t, 0.1, 0.1), at(s, 0.1, 0.1)); });
   const strip = (kind: number, d0: number, d1: number, y: number, w0 = 0, w1 = WIDTH) => f.quad(kind, steig(d0, w0, y), steig(d1, w0, y), steig(d1, w1, y), steig(d0, w1, y));
   // the steps stand on the street beside the opening, the yard reaches a little over its edge: both count as inside
-  strip(CUT, -0.6, 11.15, 0, -0.22, TERRACE_W[1]);
+  strip(CUT, LANDINGS[0][0], 11.15, 0, -0.22, TERRACE_W[1]);
   for (const [d0, d1, y] of LANDINGS) strip(STAIRS, d0, d1, y);
   for (const [d0, d1, y0, y1] of FLIGHTS) for (let i = 0; i < STEPS; i++) strip(STAIRS, d0 + ((d1 - d0) * i) / STEPS, d0 + ((d1 - d0) * (i + 1)) / STEPS, y0 - ((y0 - y1) * (i + 1)) / STEPS);
   for (const [d0, d1, y] of TERRACES) { strip(LAWN, d0, d1 - 0.3, y + 0.02, ...TERRACE_W); strip(BASTION, d1 - 0.34, d1 + 0.06, y + 0.1, ...TERRACE_W); }
+  for (let i = 0; i < ringSteps; i++) {
+    const tread = ringTread(i);
+    f.quad(CUT, ...tread);
+    f.quad(STAIRS, ...tread);
+  }
   return f;
 }
 
@@ -68,10 +73,14 @@ function made(): Block[] {
     const [x, z, fx, fz] = i ? [bx, bz, bfx, bfz] : [ax, az, afx, afz];
     b.push([fx, fz, x + ox, z + oz, Math.min(af, bf), top]);
   }
-  SLOPE_END.slice(1).forEach((e, i) => {
-    const a = SLOPE_END[i], n = Math.ceil(Math.hypot(e[0] - a[0], e[1] - a[1])), at = (k: number): Pt2 => [a[0] + ((e[0] - a[0]) * k) / n, a[1] + ((e[1] - a[1]) * k) / n];
+  SLOPE_END.slice(3).forEach((e, i) => {
+    const a = SLOPE_END[i + 2], n = Math.ceil(Math.hypot(e[0] - a[0], e[1] - a[1])), at = (k: number): Pt2 => [a[0] + ((e[0] - a[0]) * k) / n, a[1] + ((e[1] - a[1]) * k) / n];
     for (let k = 0; k < n; k++) b.push([...at(k), ...at(k + 1), -0.6, ground(...at(k)) + 0.16]);
   });
+  for (const w of [0.05, 0.95]) for (let i = 0; i < ringSteps; i++) {
+    const [x, y, z] = ringPoint(i, w), [u, , v] = ringPoint(i + 1, w);
+    b.push([x, z, u, v, -0.65, y + 0.95]);
+  }
   // rails and side walls of the steps, a metre at a time; the terraces beside them; the garden's wall
   for (const w of [-0.13, WIDTH + 0.13]) for (let k = 0; k < 12; k++) {
     const [d0, d1] = [k, k + 1].map((v) => v * 0.95 - 0.2);
