@@ -13,8 +13,7 @@ const START = /* glsl */ `  // broad stains and the soot of candles
   // damp has run down for centuries and taken the dust along, in long fingers that begin and end softly
   float finger = 0.0;
   if ( ( stuff == BLOCK || stuff == PLAIN ) && ! scan ) {
-    vec2 qx = vec2( dot( stepX, across ), stepX.y ), qy = vec2( dot( stepY, across ), stepY.y ), a = vec2( 0.47, 0.021 ), b = vec2( 1.9, 0.052 ), c = vec2( 6.3, 0.17 );
-    finger = ( 0.50 * flatGrain( q * a, qx * a, qy * a ).r + 0.30 * flatGrain( q * b, qx * b, qy * b ).r + 0.20 * flatGrain( q * c, qx * c, qy * c ).r - 0.5 ) * smoothstep( 0.95, 0.5, abs( even.y ) );
+    finger = rainFingers( even );
   }`;
 
 /** a branch: when it holds, and what it does */
@@ -40,7 +39,7 @@ export const BLOCK_ = of('stuff == BLOCK', /* glsl */ `    Laid l = laid( q / 1.
     float soft = max( wide * 0.7, 0.0006 );
     float gap = ( 1.0 - smoothstep( 0.0038 - soft, 0.0038 + soft, ragged ) ) * clamp( 0.0076 / soft, 0.0, 1.0 );
     float brink = 1.0 - smoothstep( 0.0, 0.020, ragged );
-    vec2 e = - l.way * brink * ( 1.0 - gap ) * 0.62 * clamp( 0.02 / wide, 0.0, 1.0 );
+    vec2 e = l.way * brink * ( 1.0 - gap ) * 0.62 * clamp( 0.02 / wide, 0.0, 1.0 );
     s.slope += across * e.x + vec3( 0.0, e.y, 0.0 );
     // each stone lies a little otherwise than the next
     s.slope += ( across * ( l.stone.y - 0.5 ) + vec3( 0.0, l.stone.z - 0.5, 0.0 ) ) * 0.08;
@@ -63,7 +62,7 @@ export const PLAIN_ = of('stuff == PLAIN', /* glsl */ `    s.base *= 1.0 + 0.42 
       if ( q.y < r * 0.83 + 0.2 * hash( vec2( r, 9.0 ) ) ) r -= 1.0;
       float y0 = r * 0.83 + 0.2 * hash( vec2( r, 9.0 ) ), y1 = ( r + 1.0 ) * 0.83 + 0.2 * hash( vec2( r + 1.0, 9.0 ) );
       float j = min( q.y - y0, y1 - q.y ) + 0.003 * ( grit( P, 11.0 ).r - 0.5 ), soft = max( wide * 0.7, 0.0005 );
-      vec3 b = hash3( vec2( r, floor( ( P.x + P.z ) * 0.9 ) ) );
+      vec3 b = hash3( vec2( r, 8.4 ) );
       s.base *= mix( vec3( 0.95, 0.97, 1.0 ), vec3( 1.05, 1.0, 0.93 ), b.y ) * ( 0.90 + 0.20 * hash( vec2( r, 21.0 ) ) ) * mix( 0.95, 1.05, b.x );
       s.base *= mix( vec3( 1.0 ), vec3( 0.68, 0.63, 0.56 ), smoothstep( 0.05, 0.22, finger ) * 0.24 );
       s.base *= 1.0 - 0.45 * ( 1.0 - smoothstep( 0.0024 - soft, 0.0024 + soft, j ) ) * clamp( 0.0048 / soft, 0.0, 1.0 ) * step( abs( even.y ), 0.6 );
