@@ -136,7 +136,7 @@ pieces.eiNorth = (p) => { corner(p, { a: CN[0], b: CN[1], bay: [[43.23, -368.13]
 pieces.eiWest = (p) => { corner(p, { a: CW[0], b: CW[1], bay: [[24.74, -355.35], [23.2, -355.4], [22.95, -351.75], [25, -351.52]], set: 0.62, low: 'fashion2', m: 'sash#4b3f36' }); const [a, b] = [seen(...CW, [23.05, -355.4]), seen(...CW, [22.8, -351.75])]; p.on(a, b, (q, l) => { q.box('sash#cfccc4', 0.1, l - 0.1, 3.75, 4.3, -0.5, 0.35, true); q.text('sash#a8303a', 'MONA', l / 2, 3.86, 0.46, 0.36, 0.06, 6.4, true); }); };
 const put = (line: number, long: number, name: string): FrontMember => place(line, long, []).put(name);
 export const fronts: FrontPlan[] = [{
-  house: 'r1533244', shop: -1, open: true, bare: from(0, 26, 1), top: TOP, wall: W, trim: T, sashes: WH, rows: [NONE],
+  house: 'r1533244', atticDepth: { 0: 0.32 }, shop: -1, open: true, bare: from(0, 26, 1), top: TOP, wall: W, trim: T, sashes: WH, rows: [NONE],
   photos: ['commons:Freisingergasse 03.JPG', 'commons:Wien 01 Freisingergasse a.jpg', 'commons:Wien 01 Petersplatz a.jpg'],
   lines: [[15], [16, 17], [18], [19, 20, 21, 22], [23], [24, 25], [0, 1, 2, 3, 4], [5, 6], [7], [8, 9], [10, 11, 12, 13, 14]].map((edges) => ({ edges, at: [0.5] })),
   members: [put(0, LONG, 'eiLong'), put(1, far(...CS), 'eiSouth'), put(2, EAST, 'eiEast'), put(3, far(...CE), 'eiEastCorner'), put(4, F1, 'eiLane'), put(5, F2, 'eiLane2'), put(6, far(...CN), 'eiNorth'), put(7, far(...LK1), 'eiLink1'), put(8, CH, 'eiChurch'), put(9, far(...LK2), 'eiLink2'), put(10, far(...CW), 'eiWest')],

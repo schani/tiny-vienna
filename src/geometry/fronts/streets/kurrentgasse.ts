@@ -18,7 +18,7 @@ const even = (long: number, n: number): number[] => Array.from({ length: n }, (_
 // ---------------------------------------------------------------- 1, Uhrenmuseum in Palais Obizzi: the narrow end with its gable, long sides on both lanes
 const CREAM = '#cfc6b3', STONE = '#b5b5ae', A1 = line(0, 8.92, even(8.92, 3)), B1 = line(1, 12.65, even(12.65, 4)), C1 = line(2, 4.71, [2.35]), D1 = line(3, 4.52, [2.26]), E1 = line(4, 20.96, even(20.96, 7)), L1 = [A1, B1, C1, D1, E1];
 const N1: FrontPlan = {
-  house: 'context-664', photos: ['commons:Palais Obizzi Vienna July 2008 (1).JPG', 'commons:Wien 01 Kurrentgasse a.jpg'],
+  house: 'context-664', atticDepth: { 2: 0.3, 3: 0.28 }, photos: ['commons:Palais Obizzi Vienna July 2008 (1).JPG', 'commons:Wien 01 Kurrentgasse a.jpg'],
   shop: -1, open: true, bare: [0, 1, 2, 3, 4], top: 14.8, wall: CREAM, trim: STONE, sashes: WHITE,
   lines: L1.map((l, i) => ({ edges: [i], at: l.at })),
   rows: [

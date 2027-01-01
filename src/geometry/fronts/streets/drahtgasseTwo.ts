@@ -95,7 +95,7 @@ pieces.dtRight = all(ground(14.78, 6.95, [
 const pair = (k: number, w: number): FrontRow['bays'] => ({ [k]: { w, parts: 2, post: 0.34, sash: [1, 2] } });
 pieces.dtStep = ground(0.34, 6.95, [], RUST);
 const TWO: FrontPlan = {
-  house: 'context-865', photos: ['commons:Drahtgasse 07.JPG', 'commons:Drahtgasse 06.JPG'], shop: -1, open: true, bare: [0, 1, 2], top: 24.1, base: W, wall: W, trim: T, sashes: WOOD,
+  house: 'context-865', atticDepth: { 2: 0.26 }, photos: ['commons:Drahtgasse 07.JPG', 'commons:Drahtgasse 06.JPG'], shop: -1, open: true, bare: [0, 1, 2], top: 24.1, base: W, wall: W, trim: T, sashes: WOOD,
   lines: [{ edges: [0], at: L.at, rows: { 1: { bays: pair(1, 2.3) }, 2: { bays: pair(1, 2.25) }, 3: { bays: pair(1, 2.05) }, 4: { at: [1.4 / 7.8, 4.5 / 7.8, 6.4 / 7.8] } } }, { edges: [1], at: [0.5], rows: { 1: null, 2: null, 3: null, 4: null } }, { edges: [2], at: R.at, rows: { 1: { bays: { 0: { hi: 10.2 }, 1: { w: 1.3, hi: 10.2 }, 2: { hi: 10.2 }, ...pair(3, 2.3) } }, 2: { bays: { 0: null, 1: null, 2: null, ...pair(3, 2.25) } }, 3: { bays: { 0: null, 1: null, 2: null, ...pair(3, 2.05) } }, 4: { at: [1.45, 3.4, 5.35, 8.2, 10.1, 13.35].map((x) => x / 14.78) } } }],
   rows: [
     NONE, { y: [6.95, 11.35], w: 0.92, lo: 7.75, hi: 10.0, frame: 0.1, head: 'none', sill: true, sash: [1, 2], face: 'joints', course: 0.42, len: 0, deep: 0.045 },

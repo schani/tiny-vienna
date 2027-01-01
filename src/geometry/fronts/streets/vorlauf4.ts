@@ -71,6 +71,6 @@ pieces.vorlauf4 = (p) => {
 };
 const base = { photos: ['commons:Wien (10544348944).jpg', 'commons:Relief Salzhandel by W. Frass.jpg'], wall: WALL, trim: WALL, sashes: PALE, rows: [NONE] };
 export const fronts: FrontPlan[] = [
-  { ...base, house: 'context-2738', shop: FOOT, top: 25.6, lines: [7, 0, 1].map((e) => ({ edges: [e], at: [0.5] })), members: [place(0, LS, []).put('vorlauf4')] },
+  { ...base, house: 'context-2738', atticDepth: { 2: 1.05 }, shop: FOOT, top: 25.6, lines: [7, 0, 1].map((e) => ({ edges: [e], at: [0.5] })), members: [place(0, LS, []).put('vorlauf4')] },
   { ...base, house: 'context-2739', shop: FOOT - 0.33, top: 27.9, lines: [{ edges: [3], at: [0.5] }], members: [] },
 ];

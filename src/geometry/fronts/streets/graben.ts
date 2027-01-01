@@ -319,7 +319,7 @@ const N22: FrontPlan = {
 const RUST = '#a99474';
 /** the three houses 26 to 28 are one composition of 1870: rusticated pavilions with arched windows, gables over the attic storey */
 const palace = (house: string, wall: string, trim: string, lines: FrontLine[], arches: number[], members: FrontMember[], photos: string[]): FrontPlan => ({
-  house, photos, shop: 5.0, top: 21.7, wall, trim, rough: RUST, sashes: 'sash#eef0f0', lines,
+  house, photos, atticTrim: lines.map((_,i) => i), shop: 5.0, top: 21.7, wall, trim, rough: RUST, sashes: 'sash#eef0f0', lines,
   rows: ((): FrontRow[] => {
     const by = (o: NonNullable<FrontRow['bays']>[string]) => Object.fromEntries(arches.map((k) => [k, o]));
     return [

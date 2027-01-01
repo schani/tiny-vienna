@@ -69,7 +69,7 @@ const side5 = (edges: number[], L: number, g: { x: number[]; glass: number[] }, 
 const ring5 = grid5([[3.3, 3, 'g'], [13.2, 6, 'w'], [26.9, 3, 'g'], [36.9, 6, 'w']]), weiler5 = grid5([[1.9, 23, 'w']]), mahler5 = grid5([[1.9, 7, 'w'], [17.2, 3, 'g'], [27.2, 5, 'w'], [38.8, 3, 'g'], [48.8, 6, 'w']]);
 const tall5 = (from: number, n: number, step: number): Array<[number, number, number, number]> => Array.from({ length: n }, (_, i) => [from + i * step, 2.75, i % 3 === 1 ? 0.05 : 0.45, 5.95]);
 export const K5r7 = house({
-  key: 'rk5', house: 'r151160', photos: ['commons:Wien 01 Kärntner Ring a.jpg', 'pmx:886224ab'],
+  key: 'rk5', house: 'r151160', atticDepth: { 1: 0.32 }, photos: ['commons:Wien 01 Kärntner Ring a.jpg', 'pmx:886224ab'],
   top: 26.1, foot: 7.8, wall: SLAB, trim: SLAB, rough: SLAB, base: SLAB, sashes: FRAME5, ground: { course: 0.72, len: 1.5, deep: 0.02, from: 0, to: 7.8 },
   sides: [
     { ...side5([8, 7, 6], 48.8, ring5, tall5(2.6, 12, 3.97), (q) => { letters(q, '#33363a', 'RINGSTRASSEN-GALERIEN', 39.6, 7.0, 0.66, 0.06, 12.6, 0.1, false); }), names: [[43.9, 'CHILAI', 'restaurant']] },
@@ -91,7 +91,7 @@ export const K5r7 = house({
 
 const CREAM6: Mat = '#d3cab2', CREAM6b: Mat = '#d9d1bb', X6 = even(1.5, 24.2, 9);
 export const K6r = house({
-  key: 'rk6', house: 'context-168', photos: ['commons:Kaerntnerring6.jpg', 'pmx:86ed7f43', 'pmx:52a8b051', 'pmx:eb630115'],
+  key: 'rk6', house: 'context-168', atticTrim: [0], photos: ['commons:Kaerntnerring6.jpg', 'pmx:86ed7f43', 'pmx:52a8b051', 'pmx:eb630115'],
   top: 21.95, foot: 4.65, wall: CREAM6, trim: CREAM6b, rough: CREAM6, base: '#dcd8ce', sashes: 'sash#4c423a', ground: { course: 0.62, len: 60, deep: 0.02, from: 0.5, to: 4.0, foot: [0.5, 0.06, '#b7a795'] },
   sides: [{
     edges: [16], L: 25.7, x: X6, names: [[7.7, '123 GOLD', 'jewelry'], [16.0, 'STEPANEK', 'men']],

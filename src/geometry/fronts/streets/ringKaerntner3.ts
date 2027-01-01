@@ -82,7 +82,7 @@ const both10 = { photos: ['commons:Kaerntnerring10.jpg'], top: 25.4, foot: 6.35,
 /** pillar of the portal, its scroll carries the balcony */
 const pillar10 = (q: Part, x: number): void => { const S = BONE2; pil(q, S, x, 0.62, -0.6, 4.75, 0.16); field(q, S, x - 0.2, x + 0.2, 1.4, 3.9, 0.2, 0.05); bracket(q, S, x, 4.8, 6.02, 0, 1.05, 0.5); };
 export const K10a = house({
-  ...both10, key: 'rk10a', house: 'context-198',
+  ...both10, key: 'rk10a', house: 'context-198', atticTrim: [0],
   sides: [{ edges: [9, 10, 11, 12, 13, 14, 15], L: 15.06, x: [1.65, 4.64, 7.62, 10.6, 13.4], names: [[7.1, 'KEUSCH PREMIUM', 'gift']], bays: [{ x: 2.9, w: 4.2, hi: 4.5, lo: 0.5, kind: 'gift', n: 3, m: 'sash#4a2f20' }, { x: 8.3, w: 4.6, hi: 4.5, lo: 0.4, kind: 'gift', n: 4, doors: [2], m: 'sash#4a2f20' }, { x: 13.4, w: 1.4, hi: 4.5, lo: 0.9, kind: 'gift', n: 1, m: 'sash#4a2f20' }],
     draw: (q, L) => { front10(q, L, [1.65, 4.64, 7.62, 10.6, 13.4], 0.03); attic(q, 0, L, 25.42, 28.1, { n: 5 }); const S = BONE2; for (const x of [0.4, 5.5, 11.0]) pil(q, S, x, 0.5, -0.6, 5.4, 0.12); for (const x of [12.13, 14.65]) pillar10(q, x); steps(q, S, 11.6, L, 6.02, [[0.16, 1.2], [0.17, 1.34]]); q.balustrade(S, 12.2, L, 6.35, 0.8, 1.05); q.box(S, 11.75, 12.1, 6.35, 7.2, 0.9, 1.25, true); q.box(S, 11.75, L, 7.12, 7.24, 0.9, 1.22, true); q.on([11.9, 0], [11.9, 0.95], (p, l) => p.balustrade(S, 0, l, 6.35, 0.8, 0)); } }],
 });

@@ -141,7 +141,7 @@ pieces.fiStairs = (p) => {
 };
 const at = (line: number, long: number) => place(line, long, []);
 export const fronts: FrontPlan[] = [{
-  house: 'context-2193', photos: ['commons:Salvatorgasse10.jpg', 'commons:Fischerstiege 02.JPG', 'commons:Fischerstiege 07.JPG', 'commons:Wien 01 Fischerstiege a.jpg', 'commons:Wien 01 Fischerstiege b.jpg', 'commons:Wien 01 Salvatorgasse a.jpg'], shop: -1, open: true, bare: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19], top: 21.1, wall: PLASTER, trim: RIM, sashes: WHITE,
+  house: 'context-2193', atticDepth: { 4: 0.88, 6: 0.88, 7: 0.88 }, photos: ['commons:Salvatorgasse10.jpg', 'commons:Fischerstiege 02.JPG', 'commons:Fischerstiege 07.JPG', 'commons:Wien 01 Fischerstiege a.jpg', 'commons:Wien 01 Fischerstiege b.jpg', 'commons:Wien 01 Salvatorgasse a.jpg'], shop: -1, open: true, bare: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19], top: 21.1, wall: PLASTER, trim: RIM, sashes: WHITE,
   lines: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19].map((e) => ({ edges: [e], at: [0.5] })), rows: [NONE],
   members: [at(0, LA).put('fiLane'), at(1, LB).put('fiCorner'), at(2, LD).put('fiSteps'), at(3, LR).put('fiReturn'), at(4, len(4)).put('fiBend'), at(8, LE).put('fiEnd'), at(9, LF).put('fiStairs')],
 }];

@@ -144,7 +144,7 @@ const W19: Mat = '#a5a296', S19: Mat = '#aba89c', D19: Mat = '#35363a', X19 = [1
 /** letters one over the other */
 const upright = (q: Part, m: Mat, s: string, x: number, y: number, h: number, z: number, step = h * 1.25): void => [...s].forEach((t, i) => { if (t !== ' ') letters(q, m, t, x, y - i * step, h, z, h * 1.2, 0.03, false); });
 export const Op19 = house({
-  key: 'op19', house: 'r2990918', photos: ['pmx:05fae6f4', 'pmx:15140192', 'kartaview:2080327145'], top: 20.9, foot: 5.1, wall: W19, trim: S19, base: D19, sashes: WHT, ground: { foot: [0.35, 0.03, '#2a2a2c'] },
+  key: 'op19', house: 'r2990918', atticDepth: { 0: 0.15 }, photos: ['pmx:05fae6f4', 'pmx:15140192', 'kartaview:2080327145'], top: 20.9, foot: 5.1, wall: W19, trim: S19, base: D19, sashes: WHT, ground: { foot: [0.35, 0.03, '#2a2a2c'] },
   sides: [{ edges: [3], L: 24.57, x: X19,
     holes: [{ x: 2.3, w: 3.4, lo: -1, hi: 2.9, as: 'glazed', kind: 'cafe', m: BLK, ring: 0, cols: 3 }, { x: 6.0, w: 1.9, lo: 0.7, hi: 3.7, as: 'shop', kind: 'bar', m: BLK, ring: 0, cols: 2 }, { x: 8.7, w: 1.7, lo: -1, hi: 3.7, as: 'door', m: 'sash#4b2f29', ring: 0, deep: 0.5 }, { x: 11.6, w: 2.2, lo: 0.5, hi: 3.7, as: 'shop', kind: 'restaurant', m: BLK, ring: 0, cols: 1 }, { x: 14.7, w: 2.5, lo: 0.5, hi: 3.7, as: 'shop', kind: 'restaurant', m: BLK, ring: 0, cols: 2 }, { x: 18.0, w: 2.5, lo: -1, hi: 3.7, as: 'glazed', kind: 'restaurant', m: BLK, ring: 0, cols: 2 }, { x: 21.9, w: 3.6, lo: 0.5, hi: 3.7, as: 'shop', kind: 'restaurant', m: BLK, ring: 0, cols: 3 }],
     draw: (q, L) => {

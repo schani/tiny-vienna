@@ -30,6 +30,6 @@ const street = (q: Part): void => {
   q.box('#deded9', 3.5, 4.06, 2.35, 3.2, 0, 0.03, true); q.box('#6a6a68', 3.525, 4.035, 2.375, 3.175, 0.03, 0.032); q.box('#deded9', 3.535, 4.025, 2.385, 3.165, 0.03, 0.034); for (const [s, y, h] of [['Galerie', 3.0, 0.15], ['CEM AYDIN', 2.82, 0.085], ['Antike', 2.65, 0.11], ['Teppiche', 2.5, 0.11]] as Array<[string, number, number]>) letters(q, '#2c2a2a', s, 3.78, y, h, 0.035, 0.44, 0.003, true); number(q, 4.72, 3.12, '15'); q.box('metal#c9c7c0', 2.13, 2.37, 3.3, 3.66, 0, 0.12, true); q.box('#b7452f', 2.13, 2.37, 3.24, 3.33, 0, 0.125, true); q.box('#c79d2f', 5.18, 5.27, 2.72, 2.9, 0, 0.01);
 };
 export const Nagler15 = house({
-  key: 'nagler15', house: 'context-671', photos: ['commons:WienNaglergasse15.JPG', 'commons:Naglergasse 17 1397.JPG', 'commons:WienNaglergasse17.JPG'], top: 15.8, foot: 4.3, wall: W, trim: T, base: G, sashes: SASH, rows: [], members: [], ground: { foot: [0.01, 0.01, FOOT] },
+  key: 'nagler15', house: 'context-671', atticDepth: { 0: 0.23 }, photos: ['commons:WienNaglergasse15.JPG', 'commons:Naglergasse 17 1397.JPG', 'commons:WienNaglergasse17.JPG'], top: 15.8, foot: 4.3, wall: W, trim: T, base: G, sashes: SASH, rows: [], members: [], ground: { foot: [0.01, 0.01, FOOT] },
   sides: [{ edges: [5], L, x: [], bays: [ARCH], holes: [DOOR], draw: street }],
 });
