@@ -4,6 +4,7 @@
  * They are plaster casts of the Royal Cast Collection, scanned by Statens Museum for Kunst (SMK Open) and given to the public domain (CC0);
  * the files are on Wikimedia Commons in the category "3D models from Statens Museum for Kunst". The others, with a fourth entry, are statues from
  * churches, squares and museums that their makers gave away under CC0 or CC BY 4.0, kept by Zenodo; scripts/glb_stl.py makes their files fit.
+ * For the three files ending in -closed, run python scripts/close_scan_bases.py <STL directory> after glb_stl.py.
  * Their sizes go into src/geometry/dom/scans.ts.
  */
 import { pack } from './clusters/pack.mjs';
@@ -51,7 +52,7 @@ export const SCANS = {
   immaculata: ['z10304734', 'Immaculate Conception', 'up=y front=0', 'murtiyoso.arnadi, CC BY 4.0, doi.org/10.5281/zenodo.10304734'],
   paul: ['z21492463', 'Saint Paul the Apostle', 'up=y front=0', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21492463'],
   florian: ['z21370278', 'Hl. Florian', 'up=y front=0', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21370278'],
-  nepomuk: ['z21489345', 'Hl. Nepomuk', 'up=y front=0 low=0.03', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21489345'],
+  nepomuk: ['z21489345-closed', 'Hl. Nepomuk', 'up=y front=0', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21489345. Cropped and closed at the base'],
   abbot: ['z21492193', 'Saint Anthony the Abbot', 'up=y front=0', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21492193'],
   david: ['z21488400', 'King David?', 'up=y front=0', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21488400'],
   crucified: ['z21567941', 'Crucified Christ from St. Jadwiga’s hospital', 'up=y front=0', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21567941'],
@@ -60,7 +61,7 @@ export const SCANS = {
   mask: ['z21488501', 'Putto head', 'up=y front=0', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21488501'],
   putto: ['z21488501', 'Putto head without the broken crest', 'up=y front=0 high=0.57', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21488501'],
   stanislaus: ['z21291624', 'St. Stanislaus', 'up=y front=0', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21291624'],
-  leopold: ['z21290844', 'Hl. Leopold', 'up=y front=0 low=0.465', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21290844'],
+  leopold: ['z21290844-closed', 'Hl. Leopold', 'up=y front=0', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21290844. Cropped and closed at the base'],
   donatus: ['z21530473', 'Hl. Donatus', 'up=y front=0', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21530473'],
   matthew: ['z21369856', 'Hl. Matthäus', 'up=y front=0', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21369856'],
   mark: ['z21490611', 'Hl. Markus', 'up=y front=0', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21490611'],
@@ -69,7 +70,7 @@ export const SCANS = {
   winged: ['z21568716', 'Angel, his wings spread', 'up=y front=0', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21568716'],
   gazing: ['z21375127', 'Angel looking up', 'up=y front=0', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21375127'],
   brigitta: ['z21370292', 'Hl. Brigitta', 'up=y front=0', 'www.noe-3d.at, CC0, doi.org/10.5281/zenodo.21370292'],
-  ludwig: ['z21488200', 'Hl. Ludwig', 'up=y front=0 low=0.062', 'www.noe-3d.at, CC0, doi.org/10.5281/zenodo.21488200'],
+  ludwig: ['z21488200-closed', 'Hl. Ludwig', 'up=y front=0', 'www.noe-3d.at, CC0, doi.org/10.5281/zenodo.21488200. Cropped and closed at the base'],
   antonius: ['z21492171', 'Hl. Antonius', 'up=y front=0', 'www.noe-3d.at, CC BY 4.0, doi.org/10.5281/zenodo.21492171'],
   simeon: ['z21530934', 'The Prophet Simeon', 'up=y front=0', 'Wirtualne Muzea Małopolski, CC0, doi.org/10.5281/zenodo.21530934'],
   // the four fathers on the cathedral's own pulpit and its builder at the window: after photographs on Commons
