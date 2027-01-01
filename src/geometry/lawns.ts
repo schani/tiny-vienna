@@ -1,4 +1,5 @@
 import type { AreaRecord, Pt2, RoadRecord } from '../types';
+import { gardenPath, gardenWay, walkStroke } from './gardenPaths';
 import { belowAt } from './below';
 import { HUTS } from './christmas/sites';
 import { LANDMARK_FILES } from './heroes';
@@ -12,7 +13,7 @@ import { groundHeight } from './terrain';
 export type Surveyed = [string, string, number, number, ...number[][]];
 export interface LawnSite { lawns: Surveyed[]; parks: AreaRecord[]; plazas: AreaRecord[]; roads: RoadRecord[] }
 
-const enum Kind { Lawn, Park, Over, Cut }
+const enum Kind { Lawn, Park, Over, Path, Cut }
 interface Piece { kind: Kind; y: number; rings: number[][]; box: number[]; key?: string }
 /** side of the squares of the index, and how far beyond its box a piece is entered */
 const CELL = 8, REACH = 0.4;
@@ -35,6 +36,18 @@ const boxOf = (r: number[]): number[] => {
   }
   return b;
 };
+/** The joined paths can span a whole park. Clip them once per row so a tuft
+ * only tests a few dozen edges. The new seams lie beyond the square's reach. */
+function clipped(ring: number[], z: number, keepAbove: boolean) {
+  const out: number[] = [];
+  for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
+    const a = ring[j + 1], b = ring[i + 1];
+    if ((a > z) !== (b > z)) out.push(ring[j] + (ring[i] - ring[j]) * (z - a) / (b - a), z);
+    if ((b > z) === keepAbove) out.push(ring[i], b);
+  }
+  return out;
+}
+
 /** metres from a point to a line a–b */
 const beside = (x: number, z: number, [ax, az, bx, bz]: number[]): number => {
   const [dx, dz] = [bx - ax, bz - az], t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
@@ -52,14 +65,22 @@ export class Lawns {
 
   constructor(site: LawnSite, private readonly grid: WalkGrid) {
     const flat = (r: Pt2[]) => r.flat();
-    for (const [, , y, , ...rings] of site.lawns) this.enter({ kind: Kind.Lawn, y, rings, box: boxOf(rings[0]) });
+    for (const [, m, y, , ...rings] of site.lawns) this.enter({ kind: gardenPath(m, y) ? Kind.Path : Kind.Lawn, y, rings, box: boxOf(rings[0]) });
     // as ground.ts lays them
     for (const p of site.parks) if (!this.surveyed(p.outer)) this.enter({ kind: Kind.Park, y: p.kind === 'grass' ? 0.16 : 0.1, rings: [flat(p.outer)], box: [] });
     for (const p of site.plazas) this.enter({ kind: Kind.Over, y: 0, rings: [flat(p.outer)], box: [] });
-    for (const { pts, width } of site.roads) for (let i = 1; i < pts.length; i++) {
-      const [[ax, az], [bx, bz]] = [pts[i - 1], pts[i]], l = Math.hypot(bx - ax, bz - az) || 1, w = Math.max(width, 2.8) / 2;
-      const [u, v] = [((bx - ax) / l) * w, ((bz - az) / l) * w];
-      this.enter({ kind: Kind.Over, y: 0, rings: [[ax - u + v, az - v - u, bx + u + v, bz + v - u, bx + u - v, bz + v + u, ax - u - v, az - v + u]], box: [] });
+    for (const road of site.roads) {
+      if (gardenWay(road)) continue;
+      const { pts, width, kind } = road;
+      if (kind === 'footway' || kind === 'path' || kind === 'pedestrian') {
+        walkStroke(pts, width, (r) => this.enter({ kind: Kind.Over, y: 0, rings: [r], box: [] }));
+        continue;
+      }
+      for (let i = 1; i < pts.length; i++) {
+        const [[ax, az], [bx, bz]] = [pts[i - 1], pts[i]], l = Math.hypot(bx - ax, bz - az) || 1, w = Math.max(width, 2.8) / 2;
+        const [u, v] = [((bx - ax) / l) * w, ((bz - az) / l) * w];
+        this.enter({ kind: Kind.Over, y: 0, rings: [[ax - u + v, az - v - u, bx + u + v, bz + v - u, bx + u - v, bz + v + u, ax - u - v, az - v + u]], box: [] });
+      }
     }
     for (const [key, { cuts }] of LANDMARK_FILES) for (const c of cuts ?? []) this.enter({ kind: Kind.Cut, y: 0, rings: [flat(c as Pt2[])], box: [], key });
     // round platform of stone in the Burggarten
@@ -78,12 +99,15 @@ export class Lawns {
     if (!p.rings[0] || p.rings[0].length < 6) return;
     p.box = boxOf(p.rings[0]);
     const [i0, j0, i1, j1] = [p.box[0] - REACH, p.box[1] - REACH, p.box[2] + REACH, p.box[3] + REACH].map((v) => Math.floor(v / CELL));
-    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
-      // paving counts only where a lawn is; so lawns come first
-      if (p.kind === Kind.Over && !this.cells.has(key(i, j))) continue;
-      const l = this.cells.get(key(i, j));
-      if (l) l.push(p);
-      else this.cells.set(key(i, j), [p]);
+    for (let j = j0; j <= j1; j++) {
+      const row = p.kind === Kind.Path ? { ...p, rings: p.rings.map((r) => clipped(clipped(r, j * CELL - 1, true), (j + 1) * CELL + 1, false)) } : p;
+      for (let i = i0; i <= i1; i++) {
+        // paving counts only where a lawn is; so lawns come first
+        if (p.kind === Kind.Over && !this.cells.has(key(i, j))) continue;
+        const l = this.cells.get(key(i, j));
+        if (l) l.push(row);
+        else this.cells.set(key(i, j), [row]);
+      }
     }
   }
 
@@ -105,29 +129,38 @@ export class Lawns {
       for (const p of here) {
         if (best && best.kind !== Kind.Park && p.kind === Kind.Park) continue;
         if (!holds(p, x, z)) continue;
-        if (p.kind === Kind.Cut) return p;
+        if (p.kind === Kind.Cut || p.kind === Kind.Path) return p;
         // a surveyed lawn lies over all the rest, squares and streets over the plain parks
         if (!best || p.kind === Kind.Lawn || (p.kind === Kind.Over && best.kind === Kind.Park)) best = p;
       }
       return best;
     };
     const same = borders.length ? undefined : what(x0 + size / 2, z0 + size / 2);
-    if (same === null || same?.kind === Kind.Over) return null;
+    if (same === null || same?.kind === Kind.Over || same?.kind === Kind.Path) return null;
     return (x, z) => {
       const p = same ?? what(x, z);
       if (!p || p.kind === Kind.Over) return null;
       if (p.kind === Kind.Cut) return this.low(p.key!, x, z);
       const { grid } = this;
       // other paving of the survey, arcades and yards
-      if (p.kind === Kind.Park && (grid.surfAt(x, z) || grid.heights[Math.max(0, grid.index(x, z))])) return null;
+      if (p.kind === Kind.Park) {
+        const h = grid.heights[Math.max(0, grid.index(x, z))];
+        // The half-metre walking raster is too coarse along the gravel edge.
+        if (h !== 13 && (h || grid.surfAt(x, z))) return null;
+      }
       if (terraceLevel(x, z) !== null || belowAt(x, z)) return null;
       const tall = !grid.free(x, z, BLOCK) && !this.hut(x, z);
       if (tall && !this.open(x, z)) return null;
       let room = 1;
       for (const b of borders) room = Math.min(room, beside(x, z, b) / WIDE);
+      // A few clipped tufts root in loose gravel within a hand's breadth of the sod.
+      if (p.kind === Kind.Path) {
+        if (room > 0.39 || tall || Math.sin(x * 39 + z * 17) < 0.22) return null;
+        return { y: p.y + groundHeight(x, z), room: 0.55 - room * 0.6, tall: false };
+      }
       // a seam between two lawns is no border
       if (room < 1 && [[WIDE, 0], [-WIDE, 0], [0, WIDE], [0, -WIDE]].every(([u, v]) => { const q = what(x + u, z + v); return q && q.kind < Kind.Over; })) room = 1;
-      return { y: p.y + groundHeight(x, z), room, tall };
+      return { y: p.y + groundHeight(x, z), room: 0.23 + 0.77 * room, tall };
     };
   }
   /** on the edge of what stands in the way: at the foot of a trunk, a wall, a fence */

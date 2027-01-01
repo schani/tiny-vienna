@@ -7,7 +7,16 @@ import { instanced, Kit, type Xf } from './kit';
 
 /** What a city in use leaves on its streets: dirt in the gutters, tyre marks, oil, pigeon droppings, litter and weeds in the joints. */
 
+export interface Verge {
+  /** Edge and grass side, in order along the path. */
+  corners: [Pt2, Pt2, Pt2, Pt2];
+  y: number;
+  wear: number;
+  gravel: boolean;
+}
+
 export interface GrimeSite {
+  verges?: Verge[];
   /** [ax, az, bx, bz, height of the road, height of the pavement]; the road lies to the right */
   kerbs: number[][];
   /** middle lines and widths of the streets cars use */
@@ -20,7 +29,7 @@ export interface GrimeSite {
   at: (x: number, z: number) => { y: number; driven: boolean; parking: boolean; soft: boolean } | null;
 }
 
-const enum Mark { Gutter, Foot, Tyres, Oil, Droppings }
+const enum Mark { Gutter, Foot, Tyres, Oil, Droppings, Sod, Gravel }
 /** metres across the strips */
 const WIDTH = { [Mark.Gutter]: 0.9, [Mark.Foot]: 0.75, [Mark.Tyres]: 2.5 };
 
@@ -63,7 +72,7 @@ if ( kind < 1.5 ) {
   float edge = length( q ) + 0.9 * ( texture( gGrain, q * 0.19 + vColor.g ).r - 0.5 );
   thick = 0.62 * smoothstep( 0.8, 0.35, edge ) * ( 0.6 + 0.8 * texture( gGrain, q * 0.5 + vColor.g ).r );
   dirt = vec3( 0.016, 0.014, 0.013 );
-} else {
+} else if ( kind < 4.5 ) {
   // droppings: dots, each with a grey heart
   vec2 p = ( vUv + 1.0 ) * 7.0, cell = floor( p );
   float h = gHash( cell + vColor.g * 53.0 );
@@ -71,6 +80,24 @@ if ( kind < 1.5 ) {
   float size = 0.12 + 0.2 * fract( h * 17.0 );
   thick = smoothstep( size, size - 0.08, r ) * step( 0.55 + 0.42 * length( vUv ), h ) * 0.85;
   dirt = mix( vec3( 0.28, 0.27, 0.22 ), vec3( 0.72, 0.71, 0.66 ), smoothstep( 0.02, 0.09, r ) );
+} else {
+  // Short turf gives way to packed earth. Use world coordinates across joints.
+  vec2 at = ( cameraPosition + ( -vViewPosition ) * mat3( viewMatrix ) ).xz;
+  vec4 clump = texture( gGrain, at * 0.56 ), grit = texture( gGrain, at * 3.8 );
+  float edge = vUv.y + 0.45 * ( clump.r - 0.5 ) + 0.32 * ( grit.g - 0.5 );
+  float worn = ( 1.0 - smoothstep( 0.02, 0.63 + 0.37 * vColor.g, edge ) );
+  dirt = mix( vec3( 0.055, 0.033, 0.019 ), vec3( 0.235, 0.176, 0.105 ), grit.r );
+  thick = worn * ( 0.3 + 0.47 * clump.g + 0.23 * vColor.g );
+  if ( kind > 5.5 ) {
+    // Gravel kicked outwards, with small pockets of green between the grains.
+    vec2 p = at * 25.0, cell = floor( p );
+    float h = gHash( cell );
+    vec2 q = fract( p ) - 0.27 - 0.46 * vec2( gHash( cell + 2.0 ), gHash( cell + 9.0 ) );
+    float pebble = step( 0.38 + 0.6 * edge, h ) * ( 1.0 - smoothstep( 0.11, 0.24, length( q * vec2( 1.0, 1.4 ) ) ) );
+    pebble *= 1.0 - smoothstep( 0.012, 0.04, length( fwidth( at ) ) );
+    dirt = mix( dirt, vec3( 0.37, 0.32, 0.26 ) * ( 0.6 + grit.b ), pebble );
+    thick = max( thick, pebble );
+  }
 }
 diffuseColor = vec4( dirt, clamp( thick, 0.0, 0.92 ) );
 `;
@@ -168,6 +195,10 @@ export function buildGrime(site: GrimeSite): THREE.Group {
   const LITTER = ['cup', 'paper', 'napkin', 'redCan', 'can', 'napkin', 'paper', 'bag', 'newspaper', 'cup'];
   const litter = () => LITTER[Math.floor(chance() * LITTER.length)];
   const patch = (x: number, z: number, y: number, r: number, kind: Mark) => strips.quad([x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r], y, [-1, -1, 1, 1], kind, chance());
+
+  for (const { corners, y, wear, gravel } of site.verges ?? []) {
+    strips.quad(...corners, y, [0, 0, 1, 1], gravel ? Mark.Gravel : Mark.Sod, wear);
+  }
 
   // gutters
   let run = 0;

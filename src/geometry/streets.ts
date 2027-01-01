@@ -9,7 +9,8 @@ import earcut from 'earcut';
 import type { CityData, Pt2 } from '../types';
 import { onGround } from './flora/terraces';
 import { buildFlowerBeds, straussGarden } from './flowerbeds';
-import { buildGrime } from './grime';
+import { buildGrime, type Verge } from './grime';
+import { gardenPath } from './gardenPaths';
 import { isPaving, pavingMaterial } from './paving';
 import { buildRamps, rampAt, type Ramp } from './ramps';
 import { buildRuins, ribbedCover } from './ruins';
@@ -359,6 +360,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
   if (mine(678.7, 255)) group.add(straussGarden(surfTex('soil').tex));
   group.add(buildFlowerBeds(own.filter((s) => s.key === 'flower' || s.key === 'shrub').map((s) => ({ outer: s.outer, holes: s.holes, y: s.y, shrubs: s.key === 'shrub' })), surfTex('soil').tex));
 
+  const verges: Verge[] = [];
   const tmpC = new THREE.Color();
   // plants grow on it
   for (const s of surfs) if (s.key === 'flower' || s.key === 'shrub') s.key = 'soil';
@@ -381,8 +383,50 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
     if (s.key === 'asphalt' && s.t === 'TR') tint *= 0.97;
     tmpC.setRGB(tint, tint, tint * (0.99 + h * 0.02));
     const b = bucket(s.key);
+    const gravel = gardenPath(s.m, s.y);
+    // A few millimetres of settlement in loose aggregate. The shoulder runs
+    // down to the park base, so there is no exposed side underneath the path.
+    const level = (x: number, z: number) => gravel ? s.y - 0.011 * Math.pow(hash(x, z), 4) : lowered(x, z, s.y);
+    if (gravel || SOFT.has(s.key)) {
+      for (const ring of [s.outer, ...s.holes]) {
+        const n = ring.length;
+        const area = ring.reduce((a, [x, z], i) => a + x * ring[(i + 1) % n][1] - z * ring[(i + 1) % n][0], 0);
+        // Into grass on a lawn, out of gravel on a path. Reverse on islands.
+        const sign = (area > 0 ? 1 : -1) * (ring === s.outer ? 1 : -1) * (gravel ? -1 : 1);
+        const side = ring.map(([x, z], i) => {
+          const [u, v] = ring[(i + 1) % n], l = Math.hypot(u - x, v - z) || 1;
+          return [sign * (z - v) / l, sign * (u - x) / l];
+        });
+        const edge = ring.map(([x, z], i) => {
+          const [a, b] = side[(i + n - 1) % n], [c, d] = side[i];
+          const wear = Math.min(1, 2.7 * Math.hypot(a - c, b - d));
+          const w = (gravel ? 0.19 : 0.09) * (0.65 + 0.6 * hash(z, x) + wear);
+          const scale = 1 / Math.max(1, Math.hypot(a + c, b + d));
+          const offset = (r: number): Pt2 => [x + (a + c) * scale * r, z + (b + d) * scale * r];
+          return { wear, lip: offset(gravel ? 0.035 + 0.046 * hash(x, z) : 0), end: offset(w) };
+        });
+        for (let i = 0; i < n; i++) {
+          const j = (i + 1) % n, a = ring[i], next = ring[j], p = edge[i], q = edge[j];
+          if (gravel) {
+            const point = ([x, z]: Pt2, y: number) => [x, y, z];
+            const A = point(a, level(...a)), B = point(next, level(...next)), C = point(q.lip, 0.098), D = point(p.lip, 0.098);
+            const face = (u: number[], v: number[], w: number[]) => {
+              const uv = ([x, , z]: number[]) => [x / metres, z / metres];
+              b.tri(u, v, w, [...uv(u), ...uv(v), ...uv(w)], tmpC);
+            };
+            if (sign > 0) { face(A, C, B); face(A, D, C); }
+            else { face(A, B, C); face(A, C, D); }
+          } else {
+            const x = (a[0] + next[0]) / 2, z = (a[1] + next[1]) / 2;
+            const other = index.at(x - side[i][0] * 0.09, z - side[i][1] * 0.09);
+            if (!other || SOFT.has(other.key) || CARRIAGEWAY.has(other.t) || nearCut(x, z)) continue;
+          }
+          verges.push({ corners: [p.lip, q.lip, q.end, p.end], y: gravel ? 0.104 : s.y + 0.004, wear: (p.wear + q.wear) / 2, gravel });
+        }
+      }
+    }
     const vy: number[] = [];
-    for (let i = 0; i < flat.length; i += 2) vy.push(lowered(flat[i], flat[i + 1], s.y));
+    for (let i = 0; i < flat.length; i += 2) vy.push(level(flat[i], flat[i + 1]));
     for (let i = 0; i < idx.length; i += 3) {
       let i0 = idx[i],
         i1 = idx[i + 1],
@@ -422,6 +466,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
   // ---- curbs & steps between height levels
   const curb = new Bucket();
   const granite = new THREE.Color('#ffffff');
+  const earth = new THREE.Color('#806441');
   const gutter = new THREE.Color('#c3c0b9');
   const W = detail.walls;
   const gullyAt: Array<[number, number, number]> = [];
@@ -495,7 +540,10 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
       inz = dx;
     const top = kind === 0 || kind === 2, w = kind === 0 ? 0.18 : 0.3;
     const [ma, mb] = top ? [mitre(ax, az, kind, [inx, inz], 1), mitre(bx, bz, kind, [inx, inz], 1)] : [[inx, inz], [inx, inz]];
-    const pieces = kind === 0 ? Math.max(1, Math.round(L / 2.4)) : 1;
+    // Individual joints in paving.ts average 1.02 m. The backing can span two
+    // stones between changes of alignment, except at a curve or ramp.
+    const pieces = kind === 0 ? Math.max(1, Math.round(L / 2.04)) : 1;
+    const tint = kind === 2 ? gutter : kind === 1 && hi === 0.34 && lo >= 0.25 ? earth : granite;
     let from: number[][] | null = null, u = stones;
     for (let j = 0; j <= pieces; j++) {
       const t = j / pieces, x = ax + (bx - ax) * t, z = az + (bz - az) * t;
@@ -504,10 +552,10 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
       const h = low + 0.004 + (kind === 0 ? Math.min(0, Math.max(-(low - lo) * 0.3, sunk(x, z))) : 0);
       const at = (inset: number, y: number) => [x + m[0] * inset, y, z + m[1] * inset];
       // the worn edge
-      const r = kind === 0 ? Math.min(0.036, Math.max(0, h - lo) * 0.6) : 0;
+      const r = kind === 0 ? Math.min(0.024 + 0.013 * hash(x * 3, z), Math.max(0, h - lo) * 0.6) : 0;
       const profile = [at(-out, lo), at(-out, h - r)];
       // a quarter turn, as worn by a century of soles
-      const turns = [0.25, 0.5, 0.75, 1].map((t) => (t * Math.PI) / 2);
+      const turns = [1 / 3, 2 / 3, 1].map((t) => (t * Math.PI) / 2);
       if (kind === 0) for (const t of turns) profile.push(at(-out + r * (1 - Math.cos(t)), h - r + r * Math.sin(t)));
       if (top) {
         const [ix, , iz] = at(w, 0);
@@ -515,9 +563,9 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
       }
       if (from) {
         const side = [-inx, 0, -inz], up = [0, 1, 0], turned = turns.map((t) => [-inx * Math.cos(t), Math.sin(t), -inz * Math.cos(t)]);
-        const v = kind === 2 ? [0.99, 1, 1.3] : [-(h - r - lo) - r, -r, -r * 0.5, 0, r * 0.5, r, w];
+        const v = kind === 2 ? [0.99, 1, 1.3] : [-(h - r - lo) - r, -r, -r / 3, r / 3, r, w];
         const nor = kind === 0 ? [side, side, ...turned, up] : [side, side, up];
-        strip(from, profile, nor, v, u, stones + L * t, kind === 2 ? gutter : granite);
+        strip(from, profile, nor, v, u, stones + L * t, tint);
       }
       u = stones + L * t;
       from = profile;
@@ -1130,7 +1178,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
   }
   for (const t of onGround(data.trees)) {
     const s = mine(t.x, t.z) ? index.at(t.x, t.z) : null;
-    if (s && !SOFT.has(s.key) && !CARRIAGEWAY.has(s.t)) lid(t.x, t.z, 0, 1.4, 1.4, 3, s.y + 0.007);
+    if (s && !SOFT.has(s.key) && !gardenPath(s.m, s.y) && !CARRIAGEWAY.has(s.t)) lid(t.x, t.z, 0, 1.4, 1.4, 3, s.y + 0.007);
   }
   const ironMat = new THREE.MeshStandardMaterial({ map: once('cast-iron', castIronAtlas), roughness: 0.6, metalness: 0.3 });
   const im = iron.mesh(ironMat);
@@ -1145,6 +1193,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
   const passes = (pts: Pt2[]) => pts.some(([x, z], i) => { const [u, v] = pts[Math.max(0, i - 1)]; return Math.max(x, u) > tx0 && Math.min(x, u) < tx1 && Math.max(z, v) > tz0 && Math.min(z, v) < tz1; });
   group.add(
     buildGrime({
+      verges,
       kerbs: wallList.filter(([, , , , lo, hi, kind]) => kind === 0 && hi > lo),
       roads: data.roads.filter((r) => carKinds.has(r.kind) && passes(r.pts)),
       houses: data.buildings.filter((b) => b.minH < 1 && b.outer.some(([x, z]) => near(x, z))).map((b) => b.outer),

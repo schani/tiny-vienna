@@ -64,6 +64,7 @@ import { seenFrom, Stage } from './render/stage';
 import { floodlight } from './render/floodlights';
 import type { Mover, TrafficData } from './geometry/life/types';
 import { createLightGrid } from './render/lightGrid';
+import { gardenPath } from './geometry/gardenPaths';
 import type { Gaze, Turf } from './geometry/turf';
 import { compiled, isConstant, setProgramsLive, unify } from './render/programs';
 import { sampleMaterials } from './render/samples';
@@ -346,7 +347,7 @@ async function init() {
 
   /** grass near whoever looks closely; made when somebody does */
   const blades = new THREE.Group();
-  const lawns = roadsDetail?.surfaces.filter(([t, m]) => m === 'WI' && t !== 'BL') ?? [];
+  const lawns = roadsDetail?.surfaces.filter(([t, m, y]) => (m === 'WI' && t !== 'BL') || gardenPath(m, y)) ?? [];
   let turf: Turf | null | undefined;
   const mow = (gaze: Omit<Gaze, 'season'> | null) => {
     blades.visible = !!gaze;
