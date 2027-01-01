@@ -3,8 +3,8 @@ import type { Work } from '../lib/work.ts';
 import { TONES } from '../lib/materials.ts';
 import { letter } from '../letters.ts';
 import { bowCrown, raptor } from './palace-lib.ts';
-import { add, cloth, cross, crisp, figure, lerp, mul, norm, spline, strand, sub, SIDES, TAU, headOf, type Fig, type Pose, type Sculpt, type V3 } from './jus-lib.ts';
-import { BRONZE, DM, bay, musket, oak } from './jus-dm-lib.ts';
+import { add, cloth, cross, lerp, mul, norm, spline, strand, sub, SIDES, TAU, type Sculpt, type V3 } from './jus-lib.ts';
+import { BRONZE, DM, bay, oak } from './jus-dm-lib.ts';
 
 /** Deutschmeister monument: granite steps and pier, the two battle reliefs with the wreath, the trophy with the double eagle at the back. Sizes from the city's laser model and long-lens photographs. */
 type P2 = [number, number];
@@ -45,73 +45,11 @@ function pedestal(s: Sculpt) {
   s.at({ ry: 180 }, () => { letter(s, 'GRAF SORO', [0, 1.32, bay(0, 0.19)[2] + 0.002], 0.09, -0.8, BRONZE, letters); letter(s, 'BEI KOLIN 1757', [0, 1.17, bay(0, 0.19)[2] + 0.002], 0.09, -0.95, BRONZE, letters); letter(s, '1696 - 1896', [0, 3.2, bay(0, -0.13)[2] + 0.006], 0.12, -0.95, BRONZE, { ...letters, bend: 1.9 }); });
 }
 
-/** cocked hat, one corner before the brow, the brim turned up on three sides */
-const cocked = (c: Fig) => { const { s } = c, H = headOf(c); s.piece(() => { s.ell(H(0, 0.085, -0.014), [0.09, 0.062, 0.1], { k: 0.012 }); s.sheet([0, 0.5, 1].map((u) => Array.from({ length: 37 }, (_, i) => { const a = (i / 36) * TAU, w = Math.abs(Math.cos(1.5 * a)) ** 1.6, r = 0.1 + u * (0.022 + 0.085 * w); return H(Math.sin(a) * r * 0.95, 0.058 + u * (0.085 * (1 - w) + 0.02), Math.cos(a) * r * 1.05 - 0.014); })), 0.016, { k: 0.005 }); }, 0.0205); };
-/** scene on the convex panel: (t, y) = place along the bay and height of the feet */
-type Actor = [t: number, y: number, out: number, ry: number, k: number, o: Pose, extra?: (c: Fig) => void];
-/** what an imperial soldier's coat needs to read as one: button edge, cross belt, broad cuffs */
-const uniform = (c: Fig, near: boolean) => { const { s, F, T, j } = c, out = sub(T(0, 0.2, 1), T(0, 0.2, 0));
-  /** the point of the coat's surface in front of a place on the body, d above it */
-  const O = (x: number, y: number, d: number): V3 => { let p = F(x, y, 0); for (let n = 0; n < 11 && s.probe(p) < 0; n++) p = add(p, mul(out, 0.006)); for (let n = 0; n < 22 && s.probe(p) > 0.004; n++) p = add(p, mul(out, -0.006)); return add(p, mul(out, d)); };
-  const row = [0.47, 0.38, 0.29, 0.2, 0.11, 0.05].map((y) => O(0.012, y, 0.002)), studs = near ? Array.from({ length: 6 }, (_, i) => O(-0.04, 0.1 + i * 0.062, 0.006)) : [], belt = spline([[0.12, 0.48], [0.06, 0.35], [0.0, 0.23], [-0.09, 0.09]].map(([x, y]) => O(x, y, 0.006)), 4);
-  crisp(s, near ? 0.0125 : 0.017, () => {
-    s.tube(row, 0.008, { k: 0.006 }); for (const p of studs) s.ball(p, 0.0165, { k: 0.003 });
-    if (c.j.kneeL[1] < c.T(0, -0.12, 0)[1]) s.tube(belt, 0.022, { k: 0.006 });
-    for (const [E, A] of [[j.elbowL, j.handL], [j.elbowR, j.handR]] as Array<[V3, V3]>) { s.limb(lerp(E, A, 0.6), lerp(E, A, 0.84), 0.066, 0.073, { k: 0.008 }); }
-  }); };
-function relief(s: Sculpt, actors: Actor[], more: (P: (t: number, y: number, d: number) => V3) => void) {
-  const P = (t: number, y: number, d: number): V3 => { const p = bay(t, 0.0 - 0.09 * ((y - 1.58) / 1.28) + d); return [p[0], y, p[2]]; }, T = Array.from({ length: 13 }, (_, i) => -0.86 + (i / 12) * 1.72);
-  s.piece(() => {
-    s.sheet([1.6, 1.9, 2.2, 2.5, 2.8].map((y) => T.map((t) => P(t * (1.0 - 0.06 * ((y - 1.6) / 1.2)), y, 0.01 + 0.012 * Math.sin(t * 9 + y * 5)))), 0.05, { k: 0.01 });
-    // frame, and earth on which they fight
-    for (const y of [1.62, 2.81]) s.tube(T.map((t) => P(t * (y > 2 ? 0.95 : 1.01), y, 0.04)), 0.028, { k: 0.008 });
-    for (const e of SIDES) s.tube([P(e * 0.87, 1.62, 0.04), P(e * 0.82, 2.81, 0.04)], 0.024, { k: 0.008 });
-    for (let i = 0; i < 15; i++) { const t = -0.82 + (i / 14) * 1.64; s.ell(P(t, 1.68 + 0.04 * Math.sin(i * 2.3), 0.07), [0.12, 0.07 + 0.02 * Math.sin(i * 1.7), 0.09], { k: 0.04 }); }
-    for (let i = 0; i < 26; i++) { const t = -0.8 + ((i * 0.618) % 1) * 1.6, y = 1.82 + 0.34 * ((i * 0.37) % 1); s.ell(P(t, y, 0.02), [0.13, 0.1, 0.055], { k: 0.05 }); } // press of men and smoke behind the foremost
-    more(P);
-  }, 0.026);
-  for (const [t, y0, out, ry, k0, o0, extra] of actors) { const y = y0 < 1.74 ? y0 : 1.74 + (y0 - 1.74) * 0.6, k = k0 * 0.95, three = o0.hat === 'tricorne' || (o0.hat === undefined && !('hat' in o0)), { hat, ...rest } = { hat: undefined as string | undefined, ...o0 }, o = (three || !hat ? rest : { ...rest, hat }) as Pose, p = P(t, y, out), a = (Math.atan2(p[0], 1.9) * 180) / Math.PI; s.at({ pos: p, ry: a + ry, scale: k }, () => figure(s, out > 0.05 ? 0.0205 : 0.024, { dress: 'justaucorps', girth: 1.18, headScale: 1.12, ...o } as Pose, (c) => { if (three) cocked(c); if ((o0.dress ?? 'justaucorps') === 'justaucorps') uniform(c, out > 0.05); extra?.(c); })); }
-}
-const gunIn = (c: Fig, d: V3, back = 0.5) => { const g = c.j.gripR ?? c.j.handR; musket(c.s, add(g, mul(norm(d), -back)), add(g, mul(norm(d), 0.95)), 1); };
+/** Zenta and Kolin are cast on the two curved faces of the drum.
+ * Both use the centre and taper of bay() in jus-dm-lib. */
 function reliefs(s: Sculpt) {
-  s.tone = BRONZE; s.nearTris = 130000; s.farTris = 3600;
-  // unseen core in the granite drum: its cell sets how coarse the far mesh is
-  s.piece(() => s.ell([0, 2.2, 0], [0.2, 0.2, 0.2]), 0.065);
-  // Kolin 1757 (rear), after its photograph: the count points the way, one kneels, two storm forward, the wounded lie in front
-  const kolin: Actor[] = [
-    [-0.02, 1.98, 0.1, -20, 0.52, { hat: 'tricorne', hair: 'wig', head: { yaw: -12, pitch: -2 }, handR: [-0.32, 1.1, 0.34], elbowR: [-1, -0.4, 0], handL: [0.25, 0.92, 0.12], elbowL: [1, 0, -0.4], footL: [0.14, 0.08, -0.06], footR: [-0.12, 0.1, 0.18] } as Pose, (c) => crisp(s, 0.014, () => s.tube([c.j.handR, add(c.j.handR, [-0.12, -0.3, 0.3])], [0.014, 0.008], { k: 0.003 }))],
-    [0.1, 1.7, 0.13, -52, 0.5, { hat: undefined, hair: 'wavy', pelvis: [0, 0.5, 0], lean: 16, footL: [0.12, 0.08, 0.28], kneeL: [0.1, 0.5, 1], footR: [-0.12, 0.08, -0.42], kneeR: [0, -1, 0.6], handR: [-0.12, 1.02, 0.42], handL: [0.12, 1.0, 0.6] } as Pose, (c) => gunIn(c, [0.1, 0.3, 1], 0.4)],
-    [0.36, 1.78, 0.12, -62, 0.52, { lean: 24, pelvis: [0, 0.88, 0], footL: [0.12, 0.08, 0.4], footR: [-0.12, 0.12, -0.44], handR: [-0.16, 1.06, 0.34], handL: [0.1, 1.1, 0.58], head: { pitch: -6 } } as Pose, (c) => gunIn(c, [0.1, 0.12, 1])],
-    [0.24, 2.14, 0.06, -30, 0.46, { lean: 6, handR: [-0.2, 1.16, 0.26], handL: [0.1, 1.38, 0.42], head: { yaw: -14 } } as Pose, (c) => gunIn(c, [0.2, 0.75, 0.6])],
-    [0.64, 1.8, 0.08, -24, 0.5, { handR: [-0.14, 1.16, 0.26], handL: [0.06, 0.95, 0.28], footL: [0.12, 0.08, 0.12] } as Pose, (c) => gunIn(c, [-0.5, -0.8, 0.2], 0.7)],
-    [0.78, 1.86, 0.05, -10, 0.5, { hat: 'furcap', handR: [-0.2, 1.0, 0.24], handL: [0.2, 1.1, 0.2] } as Pose, undefined],
-    [-0.44, 1.76, 0.1, 40, 0.5, { hat: undefined, hair: 'wavy', lean: 20, footL: [0.14, 0.08, 0.34], footR: [-0.14, 0.1, -0.36], pelvis: [0, 0.84, 0], handR: [-0.24, 0.9, 0.4], handL: [0.2, 1.4, 0.36], head: { yaw: 20 } } as Pose, undefined],
-    [-0.62, 1.84, 0.06, 20, 0.5, { lean: 4, handR: [-0.2, 1.1, 0.26], handL: [0.12, 1.2, 0.3], head: { yaw: 22 } } as Pose, (c) => gunIn(c, [-0.2, 0.9, 0.3])],
-    [-0.78, 1.72, 0.08, 6, 0.5, { hat: 'tricorne', pelvis: [0, 0.42, 0], lean: 14, footL: [0.16, 0.08, 0.36], footR: [-0.16, 0.08, 0.2], handR: [-0.22, 0.7, 0.34], handL: [0.22, 0.6, 0.3] } as Pose, undefined],
-    [0.02, 2.24, 0.02, 10, 0.44, { handR: [-0.2, 1.3, 0.2], handL: [0.2, 1.0, 0.2] } as Pose, undefined],
-  ];
-  const flag = (P: (t: number, y: number, d: number) => V3, t: number, e: number) => { s.tube([P(t, 2.1, 0.05), P(t - e * 0.16, 2.78, 0.07)], 0.012, { k: 0.003 }); cloth(s, 0.018, 1, [[P(t - e * 0.14, 2.7, 0.06), P(t - e * 0.1, 2.5, 0.06), P(t - e * 0.06, 2.34, 0.06)], [P(t + e * 0.02, 2.66, 0.1), P(t + e * 0.04, 2.48, 0.1), P(t + e * 0.06, 2.3, 0.09)], [P(t + e * 0.18, 2.56, 0.07), P(t + e * 0.18, 2.4, 0.07), P(t + e * 0.19, 2.24, 0.07)]], { folds: 5, amp: 0.022, top: 0.9, seed: 4, hem: 0.01, clear: false, thick: 0.016 }); };
-  const fallen = (P: (t: number, y: number, d: number) => V3, t: number, e: number) => { const q = (a: number, y: number, d: number) => P(t + e * a, y, d); s.tube([q(0, 1.73, 0.13), q(0.1, 1.77, 0.15), q(0.18, 1.75, 0.14)], [0.055, 0.07, 0.06], { k: 0.02 }); s.ball(q(-0.06, 1.75, 0.15), 0.05, { k: 0.01 }); s.tube([q(0.18, 1.75, 0.14), q(0.29, 1.79, 0.15), q(0.38, 1.68, 0.14)], [0.045, 0.036, 0.024], { k: 0.012 }); s.tube([q(0.18, 1.72, 0.17), q(0.31, 1.72, 0.18), q(0.43, 1.66, 0.16)], [0.045, 0.034, 0.024], { k: 0.012 }); s.tube([q(0.04, 1.78, 0.18), q(0.08, 1.7, 0.22), q(0.15, 1.68, 0.21)], [0.028, 0.024, 0.018], { k: 0.01 }); };
-  s.at({ ry: 180 }, () => relief(s, kolin, (P) => { flag(P, 0.42, 1); fallen(P, 0.42, 1); fallen(P, -0.42, -1); fallen(P, -0.1, 1); }));
-  // Zenta 1697 (front), after its photograph: a grenadier waits at the left, a musketeer swings his butt, another kneels; a Turk lifts the sabre over the fallen
-  const blade = (c: Fig, a: V3, b: V3) => crisp(s, 0.014, () => s.tube([c.j.handR, add(c.j.handR, a), add(c.j.handR, b)], [0.013, 0.018, 0.006], { k: 0.003 })), turk = { hat: 'cap', dress: 'tunic', beard: 'drooping' };
-  const zenta: Actor[] = [
-    [-0.7, 1.67, 0.12, 24, 0.47, { hat: 'furcap', beard: 'moustache', head: { yaw: 14, pitch: 6 }, footL: [0.2, 0.08, 0.1], footR: [-0.16, 0.08, -0.04], handR: [-0.24, 0.98, 0.18], handL: [0.3, 0.98, 0.24], elbowL: [1, 0, -0.2] } as Pose, (c) => { crisp(s, 0.014, () => s.tube([add(c.j.handL, [0.02, 0.08, 0.03]), add(c.j.handL, [0.05, -0.4, 0.02]), add(c.j.handL, [0.06, -0.86, -0.02])], [0.016, 0.012, 0.006], { k: 0.003 })); }],
-    [-0.62, 1.86, 0.03, 20, 0.46, { head: { yaw: 10 }, handR: [-0.2, 1.1, 0.24], handL: [0.14, 1.16, 0.28] } as Pose, undefined],
-    [-0.5, 1.8, 0.06, 26, 0.46, { head: { yaw: -8 }, handR: [-0.16, 1.14, 0.28], handL: [0.14, 1.06, 0.3] } as Pose, (c) => gunIn(c, [0.7, 0.2, 0.5], 0.3)],
-    [-0.8, 1.86, 0.02, 30, 0.44, { handR: [-0.2, 1.1, 0.24], handL: [0.12, 1.2, 0.3] } as Pose, (c) => gunIn(c, [0.0, 1, 0.1])],
-    [-0.27, 1.7, 0.13, 40, 0.53, { hat: undefined, hair: 'wavy', shout: true, head: { yaw: 10, pitch: -14 }, lean: 4, side: 8, twist: 14, pelvis: [-0.02, 0.86, 0], footR: [-0.3, 0.08, -0.44], footL: [0.24, 0.16, 0.24], handR: [-0.34, 1.62, 0.12], elbowR: [-1, 0.3, -0.2], handL: [0.28, 1.4, 0.46], elbowL: [1, -0.5, 0] } as Pose, (c) => { const a = c.j.handR, b = c.j.handL, d = norm(sub(b, a)); musket(s, add(b, mul(d, 0.62)), add(a, mul(d, -0.5)), 1.1); }],
-    [-0.02, 1.67, 0.16, 58, 0.52, { hat: 'tricorne', lean: 34, pelvis: [0, 0.52, 0], footR: [-0.14, 0.08, -0.52], kneeR: [0, -1, 0.8], footL: [0.14, 0.08, 0.26], kneeL: [0.1, 0.5, 1], handL: [0.24, 0.6, 0.56], handR: [-0.3, 0.92, 0.2], elbowR: [-1, 0.3, 0], head: { yaw: -16, pitch: 0 } } as Pose, undefined],
-    [0.2, 1.84, 0.1, -40, 0.5, { hat: undefined, hair: 'short', beard: 'drooping', dress: 'tunic', shout: true, pelvis: [0, 0.5, 0], lean: -24, footL: [0.14, 0.08, 0.4], footR: [-0.16, 0.08, 0.36], handR: [-0.4, 0.7, -0.2], handL: [0.3, 0.9, 0.3], head: { pitch: -12 } } as Pose, undefined],
-    [0.44, 1.86, 0.1, -34, 0.53, { ...turk, shout: true, lean: 6, twist: -10, pelvis: [0, 0.8, 0], footL: [0.2, 0.08, 0.3], footR: [-0.16, 0.08, -0.4], handR: [-0.24, 1.68, 0.06], elbowR: [-1, 0.5, -0.2], handL: [0.34, 0.98, 0.26], elbowL: [1, 0, 0] } as Pose, (c) => { blade(c, [0.1, 0.14, -0.06], [0.32, 0.2, -0.1]); s.tube([c.T(-0.16, 0.05, 0.02), c.T(0, 0.04, 0.16), c.T(0.16, 0.06, 0.02)], 0.035, { k: 0.01 }); }],
-    [0.68, 1.72, 0.12, -70, 0.5, { ...turk, lean: 38, pelvis: [0, 0.74, 0], footL: [0.14, 0.08, 0.34], footR: [-0.14, 0.08, -0.32], handR: [-0.2, 0.66, 0.5], handL: [0.24, 0.8, 0.44], head: { yaw: 20 } } as Pose, undefined],
-    [0.84, 1.76, 0.07, -46, 0.48, { ...turk, lean: 16, footL: [0.12, 0.08, 0.26], footR: [-0.12, 0.08, -0.24], handL: [0.3, 0.96, 0.32], handR: [-0.24, 1.0, 0.24] } as Pose, (c) => { const g = add(c.j.handL, [0, 0, 0.06]); s.drum(g, add(g, [0.02, 0, 0.03]), 0.2, { k: 0.006 }); s.ball(add(g, [0.02, 0, 0.04]), 0.05, { k: 0.01 }); }],
-    [0.6, 2.12, 0.03, -20, 0.44, { ...turk, handR: [-0.2, 1.2, 0.26], handL: [0.1, 1.4, 0.38] } as Pose, (c) => gunIn(c, [-0.35, 0.8, 0.2])],
-    [0.74, 2.1, 0.02, -14, 0.44, { ...turk, handR: [-0.2, 1.3, 0.24], handL: [0.2, 1.1, 0.24] } as Pose, undefined],
-    [-0.12, 2.2, 0.0, 20, 0.42, { handR: [-0.24, 1.7, 0.1], elbowR: [-1, 0.4, 0], handL: [0.2, 1.1, 0.2] } as Pose, undefined],
-    [0.04, 2.14, 0.0, 10, 0.42, { handR: [-0.2, 1.1, 0.24], handL: [0.14, 1.2, 0.3] } as Pose, undefined],
-  ];
-  relief(s, zenta, (P) => { fallen(P, 0.3, 1); fallen(P, 0.62, -1); fallen(P, 0.1, 1); s.tube([P(0.46, 1.74, 0.15), P(0.56, 2.0, 0.17), P(0.62, 1.72, 0.18)], [0.05, 0.045, 0.03], { k: 0.012 }); s.tube([P(-0.82, 1.7, 0.1), P(-0.74, 1.76, 0.1)], 0.09, { k: 0.03 }); });
+  s.tone = BRONZE; s.nearTris = 25000; s.farTris = 850;
+  s.reliefScan = true;
   // wreath of 1931 leaning on the steps
   s.at({ pos: [0, 0.5, 4.86], rx: -38 }, () => {
     s.piece(() => {
