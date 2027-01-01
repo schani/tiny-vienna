@@ -35,7 +35,7 @@ export function banks(p: Part, coat: Coat, plan: Plan, look: Look, skip: (x: num
     for (const r of rs) coat.edge(s, finer(r));
     // every edge goes down below the water: a quay wall, or hidden
     const low = ([x, y, z]: V3) => foot?.(x, z, y) ?? Math.min(level(x, z) - 0.5, y - 0.3);
-    rs.map(finer).forEach((r, i) => skirt(p, r, low, look.skirt, i > 0, (a, b) => met.get(edge(a, b))! > 1));
+    rs.map(finer).forEach((r, i) => skirt(p, r, low, look.skirt, i > 0, (a, b) => met.get(edge(a, b))! > 1, level));
   }
   for (const rings of plan.cap) {
     const rs = rings.map(flat3);
@@ -68,7 +68,7 @@ export function banks(p: Part, coat: Coat, plan: Plan, look: Look, skip: (x: num
     const r = flat3(ring);
     if (skip(r[0][0], r[0][2], kind)) continue;
     const low = row(foot);
-    wall(p, r, low, look.wall(kind, high, r[0][0], r[0][2], low[0]), look.coping, kind === 'l' ? 0.1 : 0.2);
+    wall(p, r, low, look.wall(kind, high, r[0][0], r[0][2], low[0]), look.coping, kind === 'l' ? 0.1 : 0.2, level);
   }
 }
 
@@ -121,17 +121,37 @@ const finer = (r: V3[]): V3[] => {
   return r.flatMap((a, i) => halved(a, r[(i + 1) % r.length]));
 };
 const turn = (r: V3[]): number => r.reduce((s, a, i) => { const b = r[(i + 1) % r.length]; return s + a[0] * b[2] - b[0] * a[2]; }, 0);
+/** Split the masonry itself where it meets the river. Heights vary along
+ * the surveyed bank, so the damp line follows the water, not the coping. */
+function bankFace(p: Part, m: Mat, a: V3, b: V3, lo: number, end: number, level?: (x: number, z: number) => number, light = 1) {
+  let l: V3 = [a[0], lo, a[2]], r: V3 = [b[0], end, b[2]];
+  if (level && Math.min(lo, end) < -1) {
+    const y = level(a[0], a[2]), z = level(b[0], b[2]);
+    if (lo <= y + 0.06 && end <= z + 0.06 && a[1] > y + 0.36 && b[1] > z + 0.36) {
+      const band = (paint: Mat, height: number, dim: number) => {
+        const u: V3 = [a[0], y + height * (0.7 + 0.5 * noise(a[0], a[2])), a[2]];
+        const v: V3 = [b[0], z + height * (0.7 + 0.5 * noise(b[0], b[2])), b[2]];
+        p.quad(paint, r, l, u, v, light * dim);
+        l = u; r = v;
+      };
+      band('#575b39', 0.12, 0.83);
+      band(m, 0.29, 0.54);
+    }
+  }
+  p.quad(m, r, l, a, b, light);
+}
+
 /** side facing out of the ring; `hole`: into it */
-export function skirt(p: Part, r: V3[], foot: number | ((q: V3) => number), m: Mat, hole = false, open: (a: V3, b: V3) => boolean = () => false) {
+export function skirt(p: Part, r: V3[], foot: number | ((q: V3) => number), m: Mat, hole = false, open: (a: V3, b: V3) => boolean = () => false, level?: (x: number, z: number) => number) {
   if (turn(r) > 0 === hole) r = [...r].reverse();
   const low = r.map((q) => (typeof foot === 'number' ? foot : foot(q)));
   r.forEach((a, i) => {
     const b = r[(i + 1) % r.length];
     if (open(a, b)) return;
-    p.quad(m, [b[0], low[(i + 1) % r.length], b[2]], [a[0], low[i], a[2]], a, b);
+    bankFace(p, m, a, b, low[i], low[(i + 1) % r.length], level);
   });
 }
-function wall(p: Part, r: V3[], foot: number[], m: Mat, coping: Mat, cap: number) {
+function wall(p: Part, r: V3[], foot: number[], m: Mat, coping: Mat, cap: number, level: (x: number, z: number) => number) {
   if (turn(r) > 0) {
     r = [...r].reverse();
     foot = [...foot].reverse();
@@ -151,7 +171,7 @@ function wall(p: Part, r: V3[], foot: number[], m: Mat, coping: Mat, cap: number
     const j = (i + 1) % n;
     const [a, b, c, d] = [face[i], face[j], over[i], over[j]];
     const light = 0.94 + 0.1 * noise(a[0], a[2]);
-    p.quad(m, [b[0], foot[j], b[2]], [a[0], foot[i], a[2]], [a[0], a[1] - cap, a[2]], [b[0], b[1] - cap, b[2]], light);
+    bankFace(p, m, [a[0], a[1] - cap, a[2]], [b[0], b[1] - cap, b[2]], foot[i], foot[j], level, light);
     p.quad(coping, [d[0], d[1] - cap, d[2]], [c[0], c[1] - cap, c[2]], c, d);
   }
   sloped(p, [over], coping);
@@ -228,7 +248,8 @@ export function wheelField(iron: Part, solid: Part, a: V3, b: V3, m: Mat, last =
   const q = new Part();
   const n = Math.max(1, Math.round(l / 1.15));
   const w = l / n;
-  for (const [y0, y1] of [[0.12, 0.16], [0.7, 0.74], [0.82, 0.85]]) strip(q, m, 0, l, y0, y1);
+  const s = new Part();
+  for (const [y0, y1] of [[0.12, 0.16], [0.7, 0.74], [0.82, 0.85]]) s.box(m, 0, l, y0, y1, -0.018, 0.018, true);
   const slant = (x0: number, y0: number, x1: number, y1: number) => q.detail(0.03, () => q.quad(m, [x0 - 0.016, y0, 0], [x0 + 0.016, y0, 0], [x1 + 0.016, y1, 0], [x1 - 0.016, y1, 0]));
   for (let i = 0; i < n; i++) {
     const x = (i + 0.5) * w;
@@ -240,10 +261,15 @@ export function wheelField(iron: Part, solid: Part, a: V3, b: V3, m: Mat, last =
     for (const s of [-1, 1]) for (const v of [-1, 1]) slant(x + s * 0.15, 0.43 + v * 0.14, x + (s * w) / 2, 0.43 + v * 0.29);
   }
   span(iron, q, a, b);
-  const s = new Part();
-  s.box(m, 0, l, 0.95, 1.0, -0.03, 0.03);
+  // Rolled cap over a flat iron, collars over the joints and bolts on
+  // each face. Scuffed paint at the top catches the light along the rail.
+  s.box(m, 0, l, 0.947, 0.978, -0.034, 0.034, true, 0.81);
+  s.limb('metal#739788', [0, 0.976, 0], [l, 0.976, 0], 0.034, 0.034, 10);
   for (const x of last ? [0, l] : [0]) {
-    s.box(m, x - 0.04, x + 0.04, 0, 1.12, -0.04, 0.04);
+    s.box(m, x - 0.04, x + 0.04, 0, 1.12, -0.04, 0.04, true);
+    s.box(m, x - 0.064, x + 0.064, 0.94, 1.018, -0.046, 0.046, true, 0.83);
+    s.box(m, x - 0.065, x + 0.065, 0, 0.082, -0.067, 0.067, true, 0.68);
+    for (const side of [-1, 1]) s.ball('metal#675845', [x, 0.977, side * 0.046], [0.012, 0.012, 0.008], 5);
   }
   span(solid, s, a, b);
 }

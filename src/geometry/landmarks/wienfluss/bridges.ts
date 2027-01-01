@@ -8,7 +8,7 @@ import { noise, type Deck, type Plan } from '../water/plan';
  * Bridges over the Wien. Friedrich Ohmann and Josef Hackhofer drew the iron ones with their railings about 1900; Otto Wagner's Stadtbahn,
  * now the U4, crosses on lattice girders below the Zollamtssteg; Hermann Czech's Stadtparksteg is of 1987. From photographs (reference/landmarks/wienfluss).
  */
-export const GREEN: Mat = '#5f8f73', DARK: Mat = '#56695e', PALE: Mat = '#8fb27c';
+export const GREEN: Mat = 'metal#447566', DARK: Mat = '#56695e', PALE: Mat = '#8fb27c';
 const STONE: Mat = '#b0a28c';
 
 /** curved bar of a rectangular section: x, y of its middle, `w` across at z, `h` deep square to the curve */
@@ -61,6 +61,10 @@ function zollamtssteg(solid: Part, iron: Part, d: Deck) {
       const [deck, arch] = [f.y(x, s * Z), y(x)];
       if (arch > deck + 0.5) q.box(GREEN, x - 0.09, x + 0.09, deck - 0.5, arch - 0.2, s * Z - 0.13, s * Z + 0.13, true);
       else if (arch < deck - 0.9) q.box(GREEN, x - 0.12, x + 0.12, arch + 0.2, deck - 0.4, s * Z - 0.12, s * Z + 0.12, true);
+      // Riveted cover plates over the web joints, on the outward face.
+      const z = s * (Z + 0.235);
+      q.box(GREEN, x - 0.084, x + 0.084, arch - 0.19, arch + 0.19, z - 0.009, z + 0.009, true, 0.81);
+      for (const dy of [-0.115, 0, 0.115]) q.ball('metal#486357', [x, arch + dy, z + s * 0.009], [0.022, 0.022, 0.014], 5);
       // braces between the two arches below the deck
       if (s > 0 && Math.abs(x) > 9) {
         const g = new Part();

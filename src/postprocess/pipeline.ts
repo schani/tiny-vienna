@@ -523,10 +523,22 @@ ${NOOK_AT}
             if (uFoot > 0.5) {
               // a film of water on uneven stone: what it mirrors is drawn out towards the eye, and strongest far ahead
               vec4 h = uWorld * vec4(vec3(vUv, pC.depth) * 2.0 - 1.0, 1.0);
-              float slight = 1.0 - abs(normalize(h.xyz / h.w - uEye).y), dull = 1.0 - pC.gloss;
-              float ripple = 0.02 * sin(css.y * 0.31 + uTime * 2.7 + 1.5 * sin(css.x * 0.021 + uTime)), grain = (hash(floor(css)) - 0.5) * 0.09 * dull;
-              vec3 m = 0.5 * (mirrorAhead(place, pC.depth, ripple + grain + 0.012) + mirrorAhead(place, pC.depth, grain - ripple + 0.012 + 0.16 * dull));
-              float amount = smoothstep(0.0, 0.55, pC.gloss) * clamp(0.05 + 0.95 * pow(slight, 3.6), 0.0, 0.85);
+              vec3 eye = h.xyz / h.w - uEye;
+              float c = abs(normalize(eye).y), dull = 1.0 - pC.gloss;
+              // Fixed to the paving. A drop changes the reflected direction
+              // on the two sides of the ring with opposite signs.
+              vec2 q = h.xz / h.w * 3.1, cell = floor(q);
+              vec2 offset = fract(q) - 0.5 - 0.36 * (vec2(hash(cell), hash(cell + 33.0)) - 0.5);
+              float age = fract(uTime * 1.7 + hash(cell + 19.0));
+              float range = length(offset), crest = (range - 0.39 * age) * 25.0;
+              float ripple = uRain * 0.17 * crest * exp(-crest * crest) * (1.0 - age)
+                           * dot(offset, eye.xz) / max(0.001, range * length(eye.xz))
+                           * (1.0 - smoothstep(4.0, 13.0, length(eye)));
+              float grain = (hash(floor(q * 9.0)) - 0.5) * 0.09 * dull;
+              vec3 m = 0.5 * (mirrorAhead(place, pC.depth, ripple + grain + 0.012) + mirrorAhead(place, pC.depth, ripple - grain + 0.012 + 0.16 * dull));
+              float t = sqrt(0.4375 + 0.5625 * c * c);
+              vec2 f = vec2(c - 1.3333*t, 1.3333*c - t) / vec2(c + 1.3333*t, 1.3333*c + t);
+              float amount = smoothstep(0.0, 0.55, pC.gloss) * min(0.85, 0.5 * dot(f, f));
               col = mix(col, m, amount);
             } else col = mix(col, max(mirror(place, pC.depth, shift), col * 0.55), pC.gloss * mix(0.36, 0.62, uNightFactor));
             // rings of single drops
