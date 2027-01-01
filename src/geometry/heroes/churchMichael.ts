@@ -109,7 +109,18 @@ function portico(k: Kit) {
     for (const [x, z] of [[1.95, 37], [2.85, 37], [3.65, 36.25], [3.65, 34.9]]) k.column(WHITE, s * x, z, 0.52, y - 0.9, 0.29, 'tuscan', 12);
     k.pilaster(WHITE, s * 3.65, 0.5, y - 0.9, 0.6, 33.4, 0.2);
   }
-  k.deck(SHADE, inner, y - 0.88);
+  // The architrave returns over all eight capitals. A deck faces up
+  // and left the capitals two centimetres below the ceiling. Carry the
+  // plaster down to their abaci, with a shallow stepped inner reveal.
+  // www.michaelerkirche.at/geschichte/restaurierungen/portal-kirche/
+  const bottom = y - .90;
+  const soffit = (a: number, b: number, start: number, end: number) =>
+    k.quad(SHADE, [a,bottom,start], [b,bottom,start], [b,bottom,end], [a,bottom,end]);
+  soffit(inner[0][0], inner[7][0], inner[0][1], inner[1][1]);
+  soffit(inner[2][0], inner[5][0], inner[2][1], inner[3][1]);
+  k.mould(WHITE, [[-2.94,33.52],[-2.94,36.39],[2.94,36.39],[2.94,33.52]],
+    [[0,bottom+.01],[.032,bottom-.04],[.068,bottom-.04],[.098,bottom-.09],
+     [.16,bottom-.09],[.17,bottom+.01]],true);
   k.mould(WHITE, inner, [[0, y - 0.9], [0, y - 0.74], [0.05, y - 0.74], [0.05, y - 0.68], [0, y - 0.68], [0, y - 0.34]]);
   // triglyphs with emblems between them
   k.edges(inner, false, (l) => {

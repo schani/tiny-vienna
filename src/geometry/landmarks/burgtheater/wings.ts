@@ -229,12 +229,75 @@ function hall(p: Part) {
     leaves(q, door, -0.35, 4.0);
     archivolt(q, S, door, 0, 0.3);
     imposts(q, S, door, 0, 0.28);
-    for (const u of [2.6, l - 2.6]) { q.pilaster(S, u, 0.6, 0.3, top - 0.3, 0, 0.12); q.ball('glow#f3ecdc', [u, 3.4, 0.35], 0.17, 12); q.limb(IRON, [u, 3.1, 0.1], [u, 3.22, 0.35], 0.03, 0.03, 6); }
+    for (const u of [2.6, l - 2.6]) {
+      q.pilaster(S, u, .6, .3, top-.16, 0, .12);
+      q.ball('glow#f3ecdc', [u,3.4,.35], .17, 12);
+      q.limb(IRON, [u,3.08,.1], [u,3.25,.35], .03, .03, 6);
+      q.lathe(IRON, [[.033,3.20],[.10,3.24],[.10,3.26]],u,.35,10);
+    }
   });
-  p.on([x1, z0], [x1, z1], (q, l) => q.wall(m, 0, l, 0.2, top, [{ x: l / 2, w: 2.9, lo: 0.25, hi: 6.6, arch: true }, ...[-3.55, 3.55].map((u): Win => ({ x: l / 2 + u, w: 1.35, lo: 0.3, hi: 4.3, arch: true }))], 0, 0));
-  p.on([x1, z1], [x0, z1], (q, l) => q.wall(m, 0, l, 0.2, top, [{ ...side, x: x1 - FAR }], 0, 0));
-  p.on([x0, z0], [x1, z0], (q, l) => q.wall(m, 0, l, 0.2, top, [{ ...side, x: FAR - x0 }], 0, 0));
+  const lining = (q: Part, l: number, gates: Win[]) => {
+    q.wall(m,0,l,.2,top,gates,0,0);
+    for (const gate of gates) {
+      archivolt(q,S,gate,0,.21,'',.095);
+      imposts(q,S,gate,0,.21,.085);
+    }
+  };
+  p.on([x1,z0],[x1,z1],(q,l) => lining(q,l,[
+    {...side, x:l/2, w:2.9},
+    ...[-3.55,3.55].map((u): Win => ({x:l/2+u,w:1.35,lo:.3,hi:4.3,arch:true})),
+  ]));
+  p.on([x1,z1],[x0,z1],(q,l) => lining(q,l,[{...side,x:x1-FAR}]));
+  p.on([x0,z0],[x1,z0],(q,l) => lining(q,l,[{...side,x:FAR-x0}]));
+  p.run([[x0,z0],[x1,z0],[x1,z1],[x0,z1]],
+    [[-.01,6.82],[.078,6.82],[.08,6.87],[.15,6.924],[.19,6.924],[.2,7.01]], S,true);
   p.quad(m, [x0, top, z0], [x1, top, z0], [x1, top, z1], [x0, top, z1], 0.85);
+  // C. von Hasenauer, Hofburgtheater, Unterfahrten für den a. h. Hof,
+  // sheet 412, lower left. Adapt the three centres and the two narrow
+  // cross panels to the as-built spacing of these gates.
+  // https://sammlungenonline.albertina.at/objects/122978/wien-i-burgtheater-unterfahrt-fur-den-allerhochsten-hof-g
+  const centre = (x0+x1)/2, mid = (z0+z1)/2;
+  const lime = '#e5dcc9', shade = '#b8ac9c';
+  const rim = (x: number, z: number, w: number, h: number, depth = .12) => {
+    const corners: Pt2[] = [[x-w,z-h],[x-w,z+h],[x+w,z+h],[x+w,z-h]];
+    p.run(corners, [[0,top+.01],[.025,top-depth*.52],[.06,top-depth*.56],
+      [.082,top-depth],[.119,top-depth],[.145,top-depth*.53],[.16,top+.01]],
+      [shade,lime,m,lime,m,shade],true);
+  };
+  const flower = (x: number, z: number, r: number) => {
+    p.lathe(lime, [[0,6.81],[.17*r,6.84],[.23*r,6.899],[.78*r,6.93],[.86*r,6.9],
+      [.93*r,6.9],[r,6.96],[r,7.01]],x,z,20);
+    p.detail(.12, () => {
+      for (let k=0;k<12;k++) {
+        const a = k*Math.PI/6;
+        const pt = (u: number, v: number, y: number): V3 =>
+          [x+r*(Math.cos(a)*u-Math.sin(a)*v),y,z+r*(Math.sin(a)*u+Math.cos(a)*v)];
+        const root = pt(.16,0,6.88), fold = pt(.53,0,6.836), tip = pt(.8,0,6.913);
+        const left = pt(.56,-.133,6.924), right = pt(.56,.133,6.924);
+        p.quad(lime,root,left,tip,fold);
+        p.quad(lime,root,fold,tip,right);
+      }
+    });
+  };
+  rim(centre,mid,2.29,(z1-z0)/2-.24,.18);
+  for (const s of [-1,1]) {
+    const z = mid+s*4.44;
+    rim(centre,z,1.35,1.04);
+    rim(centre,z,1.12,.82,.065);
+    flower(centre,z,.45);
+    rim(centre,mid+s*2.53,1.49,.31,.09);
+    for (const e of [-1,1]) {
+      rim(centre+e*1.87,z,.235,.52,.065);
+      rim(centre+e*1.97,mid+s*2.53,.15,.23,.055);
+      rim(centre+e*1.91,mid+s*6.39,.23,.45,.065);
+    }
+    rim(centre,mid+s*6.39,1.43,.48,.08);
+    rim(centre+s*1.93,mid,.18,.93,.075);
+  }
+  rim(centre,mid,1.47,1.84,.14);
+  rim(centre,mid,1.23,1.59,.08);
+  flower(centre,mid,.64);
+  for (const u of [-1,1]) for (const v of [-1,1]) flower(centre+u*.84,mid+v*1.08,.18);
 }
 
 /** right wing without lettering */

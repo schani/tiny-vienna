@@ -111,6 +111,30 @@ async function opera() {
   }
 }
 
+// Inspect the actual faces before backs() can hide reversed polygons.
+async function porches() {
+  const m = await load('porches', `export {wing} from './landmarks/burgtheater/wings';
+    export {meshes} from './heroes/iconicKit';
+    export {Kit} from './heroes/churchKit';
+    export {buildMichaelerkirche} from './heroes/churchMichael';
+    export {Group,MeshBasicMaterial} from 'three';`);
+  const hall = new m.Group(), panels = [];
+  hall.add(...m.meshes(m.wing(),{buildings:[]}));
+  // Both wings come from this hall, mirrored around the theatre axis.
+  for (let x=63.01;x<67.48;x+=.09) for (let z=-3.02;z<11.41;z+=.09)
+    panels.push({x,z,eye:1.84,top:7.01});
+  survey('Burgtheater carriage hall',hall,panels);
+  if (panels.filter(q=>q.hit<6.96).length < panels.length * .15)
+    throw Error('Burgtheater lost its coffers');
+  const k = new m.Kit(), porch = new m.Group(), steps = [];
+  m.buildMichaelerkirche(k);
+  const stone = new m.MeshBasicMaterial();
+  porch.add(...k.meshes(new Proxy({},{get:()=>stone})));
+  for (let x=-3.1;x<3.1;x+=.08) for (let z=33.8;z<36.57;z+=.08)
+    steps.push({x,z,eye:2.12,top:4.101});
+  survey('Michaelerkirche portico',porch,steps);
+}
+
 // Keep OSM way IDs. A covered way can be split into several line strings,
 // and a tag alone cannot distinguish a walkable passage from a locked yard.
 async function routes() {
@@ -208,6 +232,7 @@ try {
     survey(name,halls,samples);
   }
   await opera();
+  await porches();
   if (process.argv.includes('--routes')) await routes();
   if (process.argv.includes('--district') || process.argv.slice(2).some(a=>!a.startsWith('--'))) await district();
 } finally {
