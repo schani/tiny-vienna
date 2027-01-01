@@ -8,9 +8,9 @@ import { rounded } from './ringOrnament';
  * Würstelstand Bitzinger, Albertinaplatz (Schuberth und Schuberth 2008), OSM 'w202489567', after
  * reference/streets/heroes/albertina/shop-3…5, front-bitz-7 and front-bitz-8.
  */
-const STEEL = 'inox#9c8d7c';
-const LIGHT = 'inox#b3a594';
-const DARK = 'inox#6d6156';
+const STEEL = 'inox#765841';
+const LIGHT = 'inox#a18d78';
+const DARK = 'inox#594434';
 const JOINT = '#4b423a';
 const GLASS = 'display#b3c5ba';
 
@@ -170,12 +170,46 @@ export function kitchenModel(hx = Math.hypot(4.92,1.14)/2, hz = Math.hypot(.94,4
     print(q,'BITZINGER',.795,1.47,-.15,.26,.036);
     print(q,'Guten Appetit!',.795,1.404,-.15,.29,.026);
     for(let j=0;j<4;j++) bottle(q,.11+j*.119,1.12,-.09,7-j);
+    // Wire stand with three hanging salt pretzels behind the left pane.
+    q.box(DARK,.378,.608,1.12,1.138,-.24,-.04,true);
+    q.limb(LIGHT,[.49,1.138,-.14],[.49,1.955,-.14],.009,.009);
+    for(let k=0;k<3;k++) {
+      const y=1.32+k*.226;
+      q.limb(LIGHT,[.49,y+.073,-.14],[.49,y+.083,-.028],.006,.006);
+      const loop=(j:number):V3=>{
+        const t=j*Math.PI/16;
+        return [.49+.098*Math.sin(2*t)+.039*Math.sin(t),y+.091*Math.cos(3*t),-.072+.015*Math.cos(t)];
+      };
+      for(let j=0;j<32;j++){
+        q.limb('food#a4521c',loop(j),loop(j+1),.017,.018,6);
+        if(j%3===0){const [u,v,w]=loop(j);q.ball('food#fff0c8',[u,v,w+.017],.003,4)}
+      }
+    }
+    q.box('food#67432c',.632,1.03,1.12,1.154,.025,.188,true);
+    for(let j=0;j<5;j++){
+      const u=.71+j%3*.115+.045*Math.floor(j/3),v=1.184+.061*Math.floor(j/3);
+      q.ball('food#cf8235',[u,v,.102],[.064,.044,.058],8);
+      for(let k=-1;k<2;k++) q.limb('food#f0b965',[u+k*.021-.012,v+.04,.086],[u+k*.021+.008,v+.037,.126],.004,.003,5);
+    }
+    for(const [u,t] of [[.48,'BREZEL  2,50'],[.83,'SEMMEL  1,00']] as const){
+      q.box('food#f4dfaf',u-.114,u+.114,1.123,1.205,.18,.19,true);
+      print(q,t,u,1.164,.191,.205,.023);
+    }
+    for(let i=0;i<7;i++) q.box('food#e6dbc5',.105+.004*i,.312,1.12+i*.004,1.124+i*.004,.034,.187-i*.003,true);
+    for(let i=0;i<48;i++){
+      const v=.072+.151*(.5+.5*Math.sin(i*45));
+      q.ball(i%3?'food#b57a3a':'food#e1c68b',[.55+1.05*((i*.618)%1),1.122,v],.0015+.002*(i%3),4);
+    }
     plates(q,1.29,1.12,.106,2);
     condiments(q,1.67,1.12,.112);
     menu(q,len-.546,1.705,.213,1.36,sausageMenu);
     q.box(DARK,s-.76,s-.57,1.55,1.86,.045,.199,true);
     q.flat('food#626580',s-.75,s-.58,1.72,1.85,.201);
     print(q,'KARTE',s-.665,1.797,.205,.147,.03,'#e3e5ed');
+    for(let j=0;j<12;j++){
+      const u=s-.728+j%3*.046,v=1.685-Math.floor(j/3)*.035;
+      q.box(j<9?'food#34312b': ['food#ab3832','food#c09534','food#499358'][j-9],u,u+.035,v,v+.024,.2,.207,true);
+    }
     // Second bench below the serving opening, with a twin tap and hotplate.
     q.box(STEEL,.18,s-.09,.13,1.025,-.85,-.26,true);
     grill(q,1.51,1.025,-.572);
@@ -283,12 +317,22 @@ export function buildBitzinger(b: BuildingRecord): Part {
   folded(p,LIGHT,x0,x1,3.39,3.47,z0,z1,.012);
   const [tx0, tx1, tz0, tz1] = [x0 + 0.35, hx + 0.55, z0 + 0.35, z1 - 0.5];
   p.box('#5d4736', tx0, tx1, 3.47, 3.72, tz0, tz1, true);
-  p.box('#6f9a3c', tx0 - 0.03, tx1 + 0.03, 3.72, 3.8, tz0 - 0.03, tz1 + 0.03, true);
-  for (let i = 0; i < 500; i++) {
-    const [u, v, w] = [(i * 0.618) % 1, (i * 0.4137 + 0.13) % 1, (i * 0.7549) % 1];
-    const [x, z, a] = [tx0 + u * (tx1 - tx0), tz0 + v * (tz1 - tz0), w * 6.3];
-    const [dx, dz] = [Math.cos(a), Math.sin(a)];
-    p.tri(['#7fab47', '#628b34', '#8fb655'][i % 3], [x - dx * 0.02, 3.8, z - dz * 0.02], [x + dx * 0.02, 3.8, z + dz * 0.02], [x - dz * 0.03, 3.87 + 0.05 * w, z + dx * 0.03]);
+  // Shallow sedum mat with soil showing through the scorched margins.
+  p.box('food#453923', tx0, tx1, 3.72, 3.756, tz0, tz1, true);
+  const tones = ['#474829', '#52532c', '#3f4624', '#69552e', '#725d3d'];
+  const dx = (tx1-tx0)/27, dz = (tz1-tz0)/21;
+  for (let i=0;i<27;i++) for(let j=0;j<21;j++) {
+    const x=tx0+i*dx, z=tz0+j*dz;
+    const margin = !i || !j || i===26 || j===20;
+    const r = Math.sin(127*i+57*j)*.5+.5;
+    const tone = margin || Math.sin(x*4+z)*Math.cos(z*4)>.78 ? 3 : 0;
+    const mat = tones[tone+Math.min(1,Math.floor(2*r))];
+    const y=3.779+.017*r-(margin?.018:0);
+    p.quad(mat,[x,y,z],[x,y,z+dz],[x+dx,y,z+dz],[x+dx,y,z]);
+    for(let k=0;k<3;k++){
+      const u=x+r*dx, v=z+(k+.5)*dz/3;
+      p.tri(tones[(i+j+k)%5],[u-.032,y,v],[u+.033,y,v],[u+.04*Math.sin(i+k),y+.02+.051*r,v+.01]);
+    }
   }
   champagne(p, hx - 0.25, 3.8, -hz * 0.35 + 1.15, 1.1);
 
@@ -296,6 +340,10 @@ export function buildBitzinger(b: BuildingRecord): Part {
   const c = 0.42;
   p.on([x1 - 0.12, z1 - 0.1], [x1 - 0.12, z0], (q) => {
     for (const line of SCRIPT.map((l) => rounded(l, false))) line.slice(1).forEach((e, i) => q.limb('glow#f4f3ee', [line[i][0] * c, 3.95 + line[i][1] * c, 0], [e[0] * c, 3.95 + e[1] * c, 0], 0.025, 0.025, 6));
+    for(let k=0;k<2;k++) {
+      const at=(j:number):V3=>[j*.145,3.836+.027*k-.132*Math.abs(Math.sin(j*Math.PI/9)),-.06-.016*k];
+      for(let j=0;j<18;j++)q.limb('food#28241f',at(j),at(j+1),.008,.008,5);
+    }
     q.box(DARK, 0, 2.65, 3.86, 3.885, -0.03, -0.01, true);
     for (const x of [0.15, 1.3, 2.5]) q.box(DARK, x, x + 0.03, 3.47, 4.35, -0.04, -0.01, true);
   });

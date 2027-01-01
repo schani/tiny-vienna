@@ -905,7 +905,17 @@ vec3 gEven = normal;
   float grain = gNoise( plane * vec2( 4., 390. ) ) - .5;
   float cut = 1. - smoothstep( .001, .006, fwidth( plane.y ) );
   float rub = gNoise( plane * vec2( 3.4, 6.1 ) ) - .5;
-  diffuseColor.rgb *= 1. + .14 * grain * cut + .085 * rub;
+  // The sheet stops just above the paving. Water carries dirt down the
+  // folds, while hands polish the worktop and leave greasy streaks below.
+  float hSheet = gW.y - gStreet( gW.xz ) - .2;
+  float mottling = gNoise( plane * 12.3 ) - .5;
+  float drip = smoothstep( .53, .89, gNoise( plane * vec2( 65., 1.8 ) ) );
+  float foot = 1. - smoothstep( .15, .55, hSheet + .18 * mottling );
+  float hands = 1. - smoothstep( .02, .21, abs( hSheet - 1.09 ) );
+  float oil = hands * smoothstep( .32, .72, gNoise( plane * vec2( 15., 28. ) ) );
+  diffuseColor.rgb *= 1. + .14 * grain * cut + .29 * rub + .17 * mottling
+    - .18 * drip - foot * (.28 + .24 * mottling) + hands * .1 - .24 * oil;
+  roughnessFactor += .12 * foot + .11 * oil - .09 * hands;
   roughnessFactor += .08 * rub + .1 * grain * cut - .06 * abs( gN.y );
 #endif
 {

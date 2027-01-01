@@ -143,7 +143,7 @@ export function buildFolk(data: CityData, kiosks: StreetscapeData['kiosks'] = []
     const at = (x: number, z: number): [number, number] => [-112.2975 + .9742*x + .2257*z, 224.1275 - .2257*x + .9742*z];
     place('man', ...at(1.16, .32), 1.71, 'talk', { vendor: true, top: '#991e21', bottom: '#292321', with: [WEAR.CAP], accent: '#381f1a', umbrella: null });
     place('woman', ...at(-.47, .94), .34, 'stand', { vendor: true, top: '#991e21', bottom: '#252225', umbrella: null, gesture: 'talk' });
-    const guests = [[2.96,.22,-1.32],[3.05,-1.12,-.96],[2.93,1.34,-1.75],[1.04,2.5,3.2],[.22,-2.58,.46]];
+    const guests = [[3.06,.01,-1.32],[3.29,-.86,-.96],[3.98,-.61,-1.04],[1.04,2.5,3.2],[.22,-2.58,.46]];
     for (const [k,[x,z,yaw]] of guests.slice(0, Math.round(2 + size * 3)).entries()) {
       place(anyone(), ...at(x,z), yaw + .08*(R()-.5), k===0?'talk':k===1?'stand':'eat', { umbrella: null });
     }
