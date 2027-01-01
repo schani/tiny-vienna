@@ -1,5 +1,5 @@
 import { statueReliefs } from './statueRelief';
-import { need } from '../need';
+import { cityFile, need } from '../need';
 import * as THREE from 'three';
 import { breath, due } from '../render/breath';
 import { release } from '../render/compact';
@@ -53,7 +53,7 @@ reliefStone.onBeforeCompile = sootyStatueMaterial.onBeforeCompile;
 const NEAR_ZOOM = 3.2;
 
 export const loadStatueRecords = async (blob?: Blob | null): Promise<StatueRecord[]> => {
-  const records: StatueRecord[] = blob ? (JSON.parse(await blob.text()) as StatueRecord[]) : await need('./data/statues.json', (r) => r.json());
+  const records: StatueRecord[] = JSON.parse(await (blob ?? await cityFile('statues.json')).text());
   return records.flatMap((r) => [r, ...(r.also ?? []).map((place) => ({ ...r, y: undefined, scale: undefined, ...place }))]);
 };
 

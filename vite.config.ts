@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 import { deflateRaw, gzip } from 'node:zlib';
 import { buildSync } from 'esbuild';
 import { defineConfig, type Plugin } from 'vite';
+import { packedJson } from './src/cityFiles';
 import { encodeRoadsPayload } from './src/geometry/roadsPack';
 
 /** Builds a small lookup table (house -> street chunks, absorbed parts, lazy street loaders) so workers only load the streets they build. */
@@ -138,6 +139,12 @@ function packData(): Plugin {
         await unlink(roadsJson);
       }
       const gz = promisify(gzip);
+      for (const name of packedJson) {
+        const path = join(out, 'data', name);
+        if (!existsSync(path)) continue;
+        await writeFile(path + '.gz', await gz(await readFile(path), { level: 9 }));
+        await unlink(path);
+      }
       // Keep the editable scene manifests as JSON, ship the same bytes compressed.
       for (const hall of ['dom', 'prunksaal']) {
         const scene = join(out, 'data', hall, 'scene.json');
