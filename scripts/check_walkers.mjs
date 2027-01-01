@@ -1,4 +1,5 @@
 // Steps the crowd's clock and measures everyone in five views: speed, acceleration, facing against motion, slip of planted feet.
+// node scripts/check_walkers.mjs 60 4800 40 gait [summer | spring | autumn | winter]
 // node scripts/check_walkers.mjs [seconds] [people] [zoom | sweep] [below | arcades | steps]   (from the project folder); sweep zooms in and out all the time
 import { readFile } from 'node:fs/promises';
 import { build } from 'esbuild';

@@ -14,6 +14,17 @@ function difference(a: number, b: number): number {
   return ((a >> 16) - (b >> 16)) ** 2 + (((a >> 8) & 255) - ((b >> 8) & 255)) ** 2 + ((a & 255) - (b & 255)) ** 2;
 }
 
+// A run of dark coats can leave no straight path to a second swatch.
+// Try a warmer or cooler version of the same fabric before switching it.
+function shades(c: number): number[] {
+  const variants = [c];
+  for (const shift of [0, 8, 16]) for (const change of [-90, -68, -42, 42, 68, 90]) {
+    const channel = ((c >> shift) & 255) + change;
+    if (channel >= 20 && channel <= 242) variants.push(c + (change << shift));
+  }
+  return variants;
+}
+
 interface Outfit {
   w: Walker;
   who: number;
@@ -72,7 +83,9 @@ export function rotate<T extends Wearer>(agents: T[], season: Season, dress: (a:
         }
     if (dye && (match || initial)) {
       let best = Infinity, top = o.top, bottom = o.bottom;
-      for (const [shirts, trousers] of [[tops, bottoms], [full, washes], [blends, denim]]) {
+      const options = initial ? [[tops, bottoms], [full, washes], [blends, denim]]
+        : [[tops, bottoms], [shades(o.top), shades(o.bottom)], [full, washes]];
+      for (const [shirts, trousers] of options) {
         const nt = dye & 1 ? shirts.length : 1, nb = dye & 2 ? trousers.length : 1;
         for (let k = 0; k < nt * nb; k++) {
           const t = dye & 1 ? shirts[(n + k) % nt] : o.top;
@@ -81,17 +94,19 @@ export function rotate<T extends Wearer>(agents: T[], season: Season, dress: (a:
           if (cost >= best) continue;
           if (near.some(p => difference(t, p.top) + .6 * difference(b, p.bottom) < 66 ** 2)) continue;
           if (!initial && near.some(p => {
-            if ((w.x - p.w.x) ** 2 + (w.z - p.w.z) ** 2 > 18.5 ** 2) return false;
+            if ((w.x - p.w.x) ** 2 + (w.z - p.w.z) ** 2 > 19.5 ** 2) return false;
             // If already alike (e.g. a pair just emerged from an arcade),
             // the old colour cannot also be a veto on the way out.
-            if (difference(o.top, p.top) + .6 * difference(o.bottom, p.bottom) < 63 ** 2) return false;
+            const here = w.slot * 8, there = p.w.slot * 8;
+            const current = w.mesh.look, other = p.w.mesh.look;
+            if (difference(current[here] & 0xffffff, other[there] & 0xffffff)
+                + .6 * difference(current[here + 1] & 0xffffff, other[there + 1] & 0xffffff) < 60 ** 2) return false;
             const from = changing.get(p);
-            const i = w.slot * 8, own = w.mesh.look;
-            for (let j = 1; j <= 10; j++) {
-              const f = j / 10, u = from ? Math.min(1, (now - from.start) / 1.2 + f) : 1;
+            for (let j = 1; j <= 20; j++) {
+              const f = j / 20, u = from ? Math.min(1, (now - from.start) / 1.2 + f) : 1;
               const a = from ? mix(from.top, p.top, u) : p.top;
               const c = from ? mix(from.bottom, p.bottom, u) : p.bottom;
-              if (difference(mix(own[i], t, f), a) + .6 * difference(mix(own[i + 1], b, f), c) < 63 ** 2) return true;
+              if (difference(mix(current[here], t, f), a) + .6 * difference(mix(current[here + 1], b, f), c) < 63 ** 2) return true;
             }
             return false;
           })) continue;
