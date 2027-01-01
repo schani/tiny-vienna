@@ -1,0 +1,156 @@
+// node scripts/check_ceilings.mjs [--district] [walk name ...]
+// Upward orthographic rays. Rasterise only the XZ footprints of triangles
+// onto sampled walking positions, keeping the first visible face from below.
+import { rm } from 'node:fs/promises';
+import { stop } from 'esbuild';
+import { openModels } from './walk_models.mjs';
+import { landmarkWalks } from './walks.mjs';
+
+const root = process.cwd(), walks = await landmarkWalks(root);
+const { tmp, load, raw } = await openModels(root);
+const errors = [];
+function survey(name, group, samples, strict = true) {
+  const bins = new Map();
+  for (const point of samples) {
+    const key = Math.floor(point.x) * 65536 + Math.floor(point.z);
+    if (!bins.has(key)) bins.set(key, []);
+    bins.get(key).push(point);
+  }
+  group.updateMatrixWorld(true);
+  group.traverseVisible(mesh => {
+    if (!mesh.isMesh) return;
+    const { index, attributes: { position: p, uv } } = mesh.geometry;
+    const mat = mesh.material, map = mat.map?.image;
+    const transform = mesh.matrixWorld.clone(), world = mesh.matrixWorld.clone();
+    const a = mesh.position.clone(), b = a.clone(), c = a.clone();
+    for (let k = 0; k < (mesh.isInstancedMesh ? mesh.count : 1); ++k) {
+      if (mesh.isInstancedMesh) {
+        mesh.getMatrixAt(k, transform);
+        world.multiplyMatrices(mesh.matrixWorld, transform);
+      }
+      const n = index?.count ?? p.count;
+      for (let i = 0; i + 2 < n; i += 3) {
+        const ia = index ? index.getX(i) : i, ib = index ? index.getX(i+1) : i+1, ic = index ? index.getX(i+2) : i+2;
+        a.fromBufferAttribute(p,ia).applyMatrix4(world);
+        b.fromBufferAttribute(p,ib).applyMatrix4(world).sub(a);
+        c.fromBufferAttribute(p,ic).applyMatrix4(world).sub(a);
+        const det = b.x*c.z - b.z*c.x;
+        if (Math.abs(det) < 1e-9) continue;
+        const front = det > 0 ? mat.side !== 1 : mat.side !== 0;
+        const x1 = Math.floor(a.x + Math.max(0,b.x,c.x)), z1 = Math.floor(a.z + Math.max(0,b.z,c.z));
+        for (let x = Math.floor(a.x + Math.min(0,b.x,c.x)); x <= x1; x++)
+          for (let z = Math.floor(a.z + Math.min(0,b.z,c.z)); z <= z1; z++) {
+            const cell = bins.get(x*65536 + z);
+            if (!cell) continue;
+            for (const q of cell) {
+              const dx = q.x-a.x, dz = q.z-a.z;
+              const u = (dx*c.z - dz*c.x)/det, v = (dz*b.x - dx*b.z)/det;
+              if (u < -1e-6 || v < -1e-6 || u+v > 1.000001) continue;
+              const y = a.y + b.y*u + c.y*v;
+              if (y < q.eye || y > q.top) continue;
+              if (!front) { q.back = Math.min(q.back ?? Infinity,y); continue; }
+              if (q.hit <= y) continue;
+              q.hit = y;
+              q.ratio = 1;
+              if (uv && map?.width > 1 && map.height > 1) {
+                // Singular values of the map from an orthonormal triangle
+                // basis to texels. Edge length ratios alone miss shear.
+                const du = j => (uv.getX(j)-uv.getX(ia))*map.width*mat.map.repeat.x;
+                const dv = j => (uv.getY(j)-uv.getY(ia))*map.height*mat.map.repeat.y;
+                const len = b.length(), along = b.dot(c)/len, across = Math.sqrt(Math.max(0,c.lengthSq()-along*along));
+                const r = du(ib)/len, s = dv(ib)/len, t = (du(ic)-r*along)/across, w = (dv(ic)-s*along)/across;
+                const h = (r*r+s*s+t*t+w*w)/(2*Math.abs(r*w-s*t));
+                q.ratio = Number.isFinite(h) ? h + Math.sqrt(Math.max(0,h*h-1)) : Infinity;
+              }
+            }
+          }
+      }
+    }
+  });
+  const holes = samples.filter(q=>q.hit == null), reversed = samples.filter(q=>q.back < (q.hit ?? Infinity) - .005);
+  const stretched = samples.filter(q=>q.ratio > 4);
+  console.log(name, samples.length, 'rays;', holes.length, 'open;', reversed.length, 'back;', stretched.length, 'stretched');
+  if (strict) for (const bad of [holes,reversed,stretched]) if (bad.length) errors.push([name,bad[0]]);
+}
+
+// The walking polygons include open plazas, stair landings and street
+// extensions at entrances. Report these separately from known covered rays.
+function inside(ring, x, z) {
+  let odd = false;
+  for (let i=0, j=ring.length-1; i<ring.length; j=i++) {
+    const [u,v] = ring[i], [a,b] = ring[j];
+    if ((v>z)!==(b>z) && x < u + (a-u)*(z-v)/(b-v)) odd = !odd;
+  }
+  return odd;
+}
+function positions({open,piers,y,raised=[]}) {
+  const samples = [];
+  for (const ring of [...open,...raised]) {
+    const xs=ring.map(q=>q[0]), zs=ring.map(q=>q[1]);
+    const mx=Math.max(...xs), mz=Math.max(...zs);
+    for (let x=Math.min(...xs)+.23; x<mx; x+=.5)
+      for (let z=Math.min(...zs)+.23; z<mz; z+=.5) {
+        if (!inside(ring,x,z) || piers.some(p=>inside(p,x,z))) continue;
+        samples.push({x,z,eye:y+1.6,top:y+24});
+      }
+  }
+  return samples;
+}
+async function district() {
+  const byModel = new Map();
+  for (const [key, footprint] of Object.entries(walks)) {
+    if (key === 'hofburg/michaelertor') continue;
+    const model = key === 'terraces/palais-coburg' ? 'east/Palais Coburg' : key.startsWith('hofburg/') ? 'hofburg' : key.replace(/^(steps|supports|terraces)\//,'');
+    if (key.startsWith('passages/')) continue; // built with street fronts
+    if (!byModel.has(model)) byModel.set(model,[]);
+    byModel.get(model).push([key,footprint]);
+  }
+  const selected = process.argv.slice(2).filter(a=>!a.startsWith('--'));
+  for (const [key, plans] of byModel) {
+    if (selected.length && !selected.includes(key)) continue;
+    const {group} = await raw(key);
+    for (const [name, footprint] of plans) survey(name,group,positions(footprint),false);
+    group.traverse(o=>o.geometry?.dispose());
+    global.gc?.();
+  }
+}
+
+try {
+  const M = await load('gates', `export {buildBurgtor} from './heroes/burgtor';
+    export {meshes} from './heroes/iconicKit'; export {Group} from 'three';
+    export {buildHofburgPassages} from './heroes/hofburgPassages';
+    export * from './heroes/hofburgWays';`);
+  const gate = new M.Group();
+  gate.add(...M.meshes(M.buildBurgtor(), {buildings:[]}));
+  const rays = [];
+  for (let bay=-2; bay<=2; ++bay) for (const side of [-1.2,0,1.2]) for (let j=1; j<184; ++j) {
+    const u=bay*5.45+side, v=j/10;
+    rays.push({x:-548.25+.6659*u+.746*v,z:56+.746*u-.6659*v,eye:1.82,top:9.3});
+  }
+  survey('Burgtor',gate,rays);
+  const halls = M.buildHofburgPassages({ buildings: [] }, []);
+  const paint = halls.getObjectByName('schweizertor-fresco');
+  if (!paint) throw Error('Missing heraldic vault');
+  paint.material.map = {image:{width:1920,height:1280},repeat:{x:1,y:1}};
+  for (const [name,way] of Object.entries({Schweizertor:M.SCHWEIZERTOR, Hofdurchgang:M.HOFDURCHGANG,
+    Bibliothek:M.BIBLIOTHEK, Leopold1:M.LEOPOLD[0], Leopold2:M.LEOPOLD[1], Schauflertor:M.SCHAUFLERTOR})) {
+    const len=M.lengthOf(way), dx=(way.b[0]-way.a[0])/len, dz=(way.b[1]-way.a[1])/len;
+    const samples=[];
+    for (let t=name==='Schweizertor'?.74:.15; t<len-.1; t+=.10) {
+      const exit=way===M.SCHAUFLERTOR && t>M.SCHAUFLER.room.from;
+      const hall = way === M.SCHWEIZERTOR && t > M.SWISS_HALL.front && t < M.SWISS_HALL.rear - 0.01;
+      const x0 = hall ? M.SWISS_HALL.left : exit ? M.SCHAUFLER.exit.x0 : -way.hw;
+      const x1 = hall ? M.SWISS_HALL.right : exit ? M.SCHAUFLER.exit.x1 : way.hw;
+      for (let u=x0+.32; u<x1-.30; u+=.15) samples.push({
+        x:way.a[0]+dx*t-dz*u,z:way.a[1]+dz*t+dx*u,eye:M.FLOOR+1.6,top:way === M.SCHWEIZERTOR ? 6.7 : way.spring+way.hw+.1
+      });
+    }
+    survey(name,halls,samples);
+  }
+  if (process.argv.length > 2) await district();
+} finally {
+  stop();
+  await rm(tmp,{recursive:true,force:true});
+}
+if (errors.length) {console.error(errors);process.exitCode=1;}
+process.exit(process.exitCode ?? 0);

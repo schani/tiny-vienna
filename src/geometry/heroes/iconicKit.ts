@@ -184,7 +184,7 @@ export class Part {
         this.quad(m, [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], light);
         this.quad(m, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], light);
       }
-      // the camera never looks up; undersides only cast shadows
+      // Shallow applied trim normally sits against a solid backing.
       if (back || d > 0.12) this.quad(m, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], light);
       if (back) this.quad(m, [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], light);
     });
@@ -583,8 +583,15 @@ export class Part {
         const n = len ? Math.max(1, Math.round((e - s) / len)) : 1;
         const off = len && r % 2 && n > 1 ? (e - s) / n / 2 : 0;
         const cuts = [s, ...Array.from({ length: n - 1 + (off ? 1 : 0) }, (_, i) => s + ((i + (off ? 0 : 1)) * (e - s)) / n + off), e];
-        for (let i = 0; i + 1 < cuts.length; i++)
-          this.box(m, cuts[i] + (i ? gap / 2 : 0), cuts[i + 1] - (i + 2 < cuts.length ? gap / 2 : 0), a, b, z, z + d, false, 0.96 + hash(r + y0, cuts[i]) * 0.08, JOINT);
+        for (let i = 0; i + 1 < cuts.length; i++) {
+          const l = cuts[i] + (i ? gap / 2 : 0), rgt = cuts[i + 1] - (i + 2 < cuts.length ? gap / 2 : 0);
+          const light = 0.96 + hash(r + y0, cuts[i]) * 0.08;
+          this.box(m, l, rgt, a, b, z, z + d, false, light, JOINT);
+          // The first projecting course over an arch is visible from below
+          // even when the stone projects less than the usual box cutoff.
+          if (d > 0 && d <= 0.12 && wins.some(o => o.arch && b >= o.hi - o.w / 2 && a < o.hi + 2 * step && l < o.x + o.w / 2 && rgt > o.x - o.w / 2))
+            this.quad(m, [l, a, z], [rgt, a, z], [rgt, a, z + d], [l, a, z + d], light);
+        }
       }
     }
   }

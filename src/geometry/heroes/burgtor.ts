@@ -43,6 +43,11 @@ const ALONG: Pt2 = [0.6659, 0.746];
 /** pitch of the arches, thickness of their wall, floor of the hall of honour */
 const BAY = 5.45;
 const PASSAGE = 4.6;
+const REVEAL = 0.05;
+// Perpendicular distance from the colonnade to the Ring front. The
+// nominal 18 m attic depth left daylight between the two arch linings.
+const span = Math.hypot(S[0] - S2[0], S[1] - S2[1]);
+const hallDepth = ((IN[0] - S2[0]) * (S[1] - S2[1]) - (IN[1] - S2[1]) * (S[0] - S2[0])) / span;
 const HONOUR = 9.95;
 
 /** entablature with n wreaths between the triglyphs; those listed in `open` have lost their disc; `laurel`: two gilded bundles in the middle */
@@ -181,7 +186,7 @@ function ringFront(p: Part, len: number) {
   const c = len / 2;
   const arches = [-2, -1, 0, 1, 2].map((k): Win => ({ x: c + k * BAY, w: 3.7, lo: 0.2, hi: 7, arch: true }));
   const [stone, corner] = [16.1, 7.3];
-  archWall(p, JOINT, stone, len - stone, 0.2, CAP, arches, -0.05, PASSAGE);
+  archWall(p, JOINT, stone, len - stone, 0.2, CAP, arches, -REVEAL, PASSAGE);
   p.courses(STONE, stone, len - stone, 0.2, CAP - 0.05, -0.05, 0.07, 0.61, arches, 1.6, 0.045);
   for (const o of arches) {
     p.arc(STONE, o.x, o.hi - o.w / 2, o.w / 2, o.w / 2 + 1, -0.05, 0.06, 0, Math.PI, 22);
@@ -220,18 +225,29 @@ function hall(p: Part, len: number, depth: number) {
     }
     if (row) p.box(STONE, 0, len, CAP, CAP + 0.5, z - 0.6, z + 0.6, true);
   }
-  const end = depth - PASSAGE;
+  const end = depth - PASSAGE - REVEAL;
   const top = CAP + 0.55;
   p.quad('#b9ae9b', [0, top, -end], [len, top, -end], [len, top, 0], [0, top, 0]);
   p.box(STONE, 0, len, CAP, top, -end, -end + 0.4, true);
+  // Close the returns above the two door heads, up to the soffit.
+  for (const x of [0, len]) p.box(TRIM, x - 0.19, x + 0.19, CAP, top, -end, 0, true);
   // the back of the wall with the arches
   const arches = [-2, -1, 0, 1, 2].map((k): Win => ({ x: c + k * BAY, w: 3.7, lo: 0.2, hi: 7, arch: true }));
   archWall(p, STONE, 0, len, 0.2, CAP, arches, -end, 0.05);
   p.courses(STONE, 0, len, 0.2, CAP - 0.05, -end, 0.05, 0.61, arches, 1.6, 0.045);
   for (const o of arches) {
-    // lantern on a chain
-    p.box(IRON, o.x - 0.02, o.x + 0.02, 6.7, top, -end / 2 - 0.02, -end / 2 + 0.02, true);
-    p.lathe('warm#e9dcae', [[0.1, 5.8], [0.24, 6.4], [0.1, 6.7]], o.x, -end / 2, 14);
+    // The glass tapers to a closed iron foot under a pitched cap.
+    // reference/streets/west/burgtor/u_eres_Burgtor_Maria_Theresien_Denkmal_MuseumsQuartier_Stif.jpg
+    const z = -end / 2;
+    p.limb(IRON, [o.x, top, z], [o.x, 6.64, z], 0.018, 0.018);
+    p.lathe(IRON, [[0.11, top - 0.08], [0.18, top - 0.03], [0.18, top]], o.x, z);
+    p.lathe(IRON, [[0, 5.77], [0.17, 5.82], [0.17, 5.86]], o.x, z);
+    p.lathe('warm#e9dcae', [[0.16, 5.85], [0.28, 6.4]], o.x, z);
+    p.lathe(IRON, [[0.27, 6.39], [0.33, 6.4], [0.33, 6.45], [0.06, 6.64], [0, 6.69]], o.x, z);
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3, at = (r: number, y: number): V3 => [o.x + r * Math.sin(a), y, z + r * Math.cos(a)];
+      p.limb(IRON, at(0.16, 5.85), at(0.28, 6.4), 0.014, 0.014, 4);
+    }
   }
   // side walls with a barred door each
   for (const [a, b] of [[[0, 0], [0, -end]], [[len, -end], [len, 0]]] as Array<[Pt2, Pt2]>)
@@ -334,7 +350,7 @@ export function buildBurgtor(): Part {
   all.add(mirror(side), 0, 0, 0);
   const depth = 18;
   all.on(S2, S, ringFront);
-  all.on(IN, across(IN), (p, len) => hall(p, len, depth));
+  all.on(IN, across(IN), (p, len) => hall(p, len, hallDepth));
 
   const ring: Pt2[] = [S, NE, N, IN, ...[IN, N, NE, S].map(across)];
   all.run(ring, [[0, CORNICE], [0.14, CORNICE + 0.04], [0.2, CORNICE + 0.12], [0.82, CORNICE + 0.14], [0.86, CORNICE + 0.42], [0.98, CORNICE + 0.52], [1.02, CORNICE + 0.66], [0, CORNICE + 0.74]], TRIM, true);
