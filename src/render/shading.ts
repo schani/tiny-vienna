@@ -837,8 +837,12 @@ void gPhotographed( inout vec3 c, vec2 at, vec2 ax, vec2 ay, float gLod, vec3 n,
     // Keep the zoom constant within the house. Warping the sample by a
     // few millimetres varies spacing gently without moving distant UVs.
     float zoom = mix( 1.23, 0.94, roughcast ) / gScanSize[ S_STONE ];
-    mat2 uv = mat2( 0.8, 0.6, 0.6, -0.8 ) * zoom;
-    mat2 detail = mat2( 29.0, -17.0, 17.0, 29.0 );
+    // Limewash fills the pores and leaves horizontal brush ridges.
+    // Stretch in wall space before rotating into each sample.
+    vec2 stroke = mix( vec2( 0.44, 1.35 ), vec2( 1.0 ), roughcast );
+    mat2 brush = mat2( stroke.x, 0.0, 0.0, stroke.y );
+    mat2 uv = mat2( 0.8, 0.6, 0.6, -0.8 ) * brush * zoom;
+    mat2 detail = mat2( 29.0, -17.0, 17.0, 29.0 ) * brush;
     vec4 sand = textureGrad( gGrain, detail * at + roam.rg, detail * ax, detail * ay );
     vec2 offset = roam.gb * 0.044 + ( sand.ba - 0.5 ) * 0.0018;
     vec4 pit = textureGrad( gScanN, vec3( uv * at + offset, float( S_STONE ) ), uv * ax, uv * ay );
@@ -847,8 +851,8 @@ void gPhotographed( inout vec3 c, vec2 at, vec2 ax, vec2 ay, float gLod, vec3 n,
     float finish = mix( 0.75, 1.0, exposed ) * ( 1.0 + 0.33 * roughcast ) * mix( 1.24, 0.74, worked );
     finish *= 1.0 - 0.24 * rain * run - 0.15 * ( 1.0 - gWorn );
     slope += pores * finish * ( lip * ( 0.51 + 0.10 * roughcast + hollow ) + ( sand.ba - 0.5 ) * 0.85 );
-    float occlusion = 0.14 + 0.86 * exp( -6.5 * hollow );
-    c *= mix( 1.0, occlusion * ( 1.64 + 1.1 * ( sand.g - 0.5 ) ), min( 1.0, pores * finish ) );
+    float occlusion = mix( 1.0, exp( -6.5 * hollow ), 0.76 + 0.10 * roughcast );
+    c *= mix( 1.0, occlusion * ( mix( 1.57, 1.64, roughcast ) + 1.1 * ( sand.g - 0.5 ) ), min( 1.0, pores * finish ) );
   }
   // The bake maps the 99.5th percentile of absolute slope to 0.9 of
   // gScanLean. Estimate sigma with a Gaussian (2.807 sigma), allowing
