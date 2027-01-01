@@ -81,29 +81,52 @@ export function rosePlan(trees: TreeRecord[]) {
 
 // The standards are wrapped in used coffee sacks. Warp and weft step
 // over one another. A darker hem collects moisture at the loose end.
-function burlap() {
+function burlap(print: number) {
   const c = document.createElement('canvas');
-  c.width = 416;
-  c.height = 208;
+  c.width = 224;
+  c.height = 112;
   const ctx = c.getContext('2d')!,
-    R = rng(1782);
+    R = rng(1782 + print);
   const image = ctx.createImageData(c.width, c.height);
   for (let y = 0; y < c.height; y++)
     for (let x = 0; x < c.width; x++) {
       const warp = ((x >> 1) + (y >> 1)) % 2;
       const light = 186 + 35 * (warp ? x % 2 : y % 2) + 29 * R();
-      const stain = Math.max(0, y - c.height + 43 + 11 * Math.sin(x * 0.074) + 6 * Math.sin(x * 0.25));
+      const stain = Math.max(0, y - c.height + 25 + 7 * Math.sin(x * 0.074) + 6 * Math.sin(x * 0.25));
       image.data.set([light - stain, light - stain * 1.16, light - stain * 1.4, 255], (y * c.width + x) * 4);
     }
   ctx.putImageData(image, 0, 0);
-  // The two readable fields on the folded, inverted sack in the winter photograph.
+  // Reused sacks in the winter photographs. One is plain and another
+  // has just the green stripe. The printed ones can be tied upside down.
   ctx.scale(c.width / 512, c.height / 256);
-  ctx.translate(403, 123);
-  ctx.rotate(Math.PI);
-  ctx.font = 'bold 21px monospace';
-  ctx.fillStyle = 'rgba(46,39,26,.58)';
-  ctx.fillText('COSECHA', 0, 0);
-  ctx.fillText('CROP', 0, 23);
+  if (print === 1) {
+    ctx.translate(403, 123);
+    ctx.rotate(Math.PI);
+    ctx.font = 'bold 24px monospace';
+    ctx.fillStyle = 'rgba(46,39,26,.62)';
+    ctx.fillText('COSECHA', 0, 0);
+    ctx.fillText('CROP', 0, 27);
+  } else if (print === 2) {
+    ctx.fillStyle = 'rgba(28,73,43,.58)';
+    ctx.fillRect(0, 82, 512, 14);
+    ctx.fillRect(0, 102, 512, 4);
+  } else if (print === 3) {
+    ctx.fillStyle = 'rgba(43,58,33,.74)';
+    ctx.font = 'bold 22px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('CAFE DO BRASIL', 166, 122);
+    for (const x of [146, 186]) {
+      ctx.beginPath();
+      ctx.ellipse(x, 81, 11, 18, x < 166 ? -0.4 : 0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(219,196,152,.83)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x + (x < 166 ? -6 : 6), 67);
+      ctx.quadraticCurveTo(x - 5, 81, x + (x < 166 ? 6 : -6), 95);
+      ctx.stroke();
+    }
+  }
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
   map.wrapS = THREE.RepeatWrapping;
@@ -112,7 +135,7 @@ function burlap() {
   return mat;
 }
 
-function sack(fine: boolean) {
+function sack(fine: boolean, print: number) {
   const profile = [
     [0.17, 0.64],
     [0.125, 0.773],
@@ -150,11 +173,12 @@ function sack(fine: boolean) {
     p.setXYZ(
       i,
       x * (1 + f) + loose * 0.59 + 0.084 * (h - 1.22),
-      h + r * (0.12 * Math.sin(2 * a) + 0.048 * Math.cos(5 * a)) + loose * 0.36 * Math.sin(a),
+      h - loose * (print - 1.5) * 0.23 + r * (0.12 * Math.sin(2 * a) + 0.048 * Math.cos(5 * a)) + loose * 0.36 * Math.sin(a),
       z * (1 + f)
     );
     uv.setY(i, (h - 0.54) / 1.18);
     if (cord) col.setXYZ(i, 0.125, 0.098, 0.065);
+    else if (loose > 0 && print % 2) col.setXYZ(i, 0.37 + f, 0.246 + f, 0.139 + f);
     else col.setXYZ(i, 0.366 + f, 0.326 + f, 0.267 + f);
   }
   g.computeVertexNormals();
@@ -284,21 +308,25 @@ export function volksgarten(group: THREE.Group, trees: TreeRecord[]) {
   }
   const R = rng(1637),
     place = new THREE.Matrix4();
-  const jute = instanced(group, sack(true), burlap(), standards, true, 'Winterschutz')!;
-  standards.forEach(([x, y, z, , s = 1], i) => {
-    const tilt = (R() - 0.5) * 0.32,
-      yaw = R() * Math.PI * 2;
-    place.makeRotationY(yaw).multiply(new THREE.Matrix4().makeRotationZ(tilt));
-    place.scale(new THREE.Vector3(0.84 + 0.29 * R(), s, 0.84 + 0.28 * R()));
-    // Lean about the cord, leaving it tied to the stem.
-    const e = place.elements;
-    jute.setMatrixAt(i, place.setPosition(x - e[4] * 0.88, y + (s - e[5]) * 0.88, z - e[6] * 0.88));
-    const tone = 0.78 + 0.34 * R();
-    jute.setColorAt(i, new THREE.Color(tone, tone * (0.9 + 0.1 * R()), tone * (0.83 + 0.2 * R())));
+  const sacks = Array.from({ length: 4 }, (_, print) => {
+    const row = standards.filter((_, i) => i % 4 === print);
+    const jute = instanced(group, sack(true, print), burlap(print), row, true, 'Winterschutz')!;
+    row.forEach(([x, y, z, , s = 1], i) => {
+      const tilt = (R() - 0.5) * 0.32,
+        yaw = R() * Math.PI * 2;
+      place.makeRotationY(yaw).multiply(new THREE.Matrix4().makeRotationZ(tilt));
+      place.scale(new THREE.Vector3(0.84 + 0.29 * R(), s, 0.84 + 0.28 * R()));
+      // Lean about the cord, leaving it tied to the stem.
+      const e = place.elements;
+      jute.setMatrixAt(i, place.setPosition(x - e[4] * 0.88, y + (s - e[5]) * 0.88, z - e[6] * 0.88));
+      const tone = 0.78 + 0.34 * R();
+      jute.setColorAt(i, new THREE.Color(tone, tone * (0.9 + 0.1 * R()), tone * (0.83 + 0.2 * R())));
+    });
+    jute.computeBoundingSphere();
+    const coarse = sack(false, print);
+    setShapes(jute, jute.geometry, coarse, 8, coarse, coarse, 20);
+    return jute;
   });
-  jute.computeBoundingSphere();
-  const coarse = sack(false);
-  setShapes(jute, jute.geometry, coarse, 8, coarse, coarse, 20);
 
   const paper = document.createElement('canvas');
   paper.width = 256;
@@ -324,7 +352,7 @@ export function volksgarten(group: THREE.Group, trees: TreeRecord[]) {
     for (const [meshes, off] of [
       [heads, season === 'winter'],
       [flowers, season !== 'summer'],
-      [[jute], season !== 'winter'],
+      [sacks, season !== 'winter'],
     ] as const)
       for (const mesh of meshes) {
         mesh.userData.off = off;

@@ -115,11 +115,14 @@ const geometry = [...arrays].reduce((n, a) => n + a.byteLength, 0);
 const texture = [...maps].reduce((n, m) => n + (m.image.width * m.image.height * 4 * 4) / 3, 0);
 const budget = Math.ceil(2 * (geometry + texture) + packing);
 console.log(geometry, 'geometry bytes across all levels,', budget, 'estimated bytes with GPU copies, atlas and instance packing');
-assert.ok(budget < 6.8e6);
+assert.ok(budget < 7.4e6);
+const covers = group.children.filter(m => m.name === 'Winterschutz');
+assert.equal(new Set(covers.map(m => m.material.map)).size, 4);
+assert.equal(covers.reduce((n, m) => n + m.count, 0), 931);
 for (const s of ['summer', 'autumn', 'winter', 'spring', 'summer']) {
   season(s);
   assert.equal(group.getObjectByName('Rosenblüte').visible, s === 'summer');
-  assert.equal(group.getObjectByName('Winterschutz').visible, s === 'winter');
+  for (const cover of covers) assert.equal(cover.visible, s === 'winter');
   assert.equal(group.getObjectByName('Rosenlaub').visible, s !== 'winter');
 }
 
