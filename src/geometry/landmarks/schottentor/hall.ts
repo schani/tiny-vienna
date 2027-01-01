@@ -60,7 +60,7 @@ const shops: Array<{ name?: string; board: Mat; ink: Mat; goods: Mat[] }> = [
   { board: '#2a6db0', ink: '', goods: [] },
   { name: 'FRISEUR', board: '#2b2b2e', ink: 'glow#efece2', goods: ['#cfd3d2', '#e7b8c4', '#8f9a9c'] },
 ];
-const STONE = ['conglomerate#8d7c60', 'conglomerate#85745a', 'conglomerate#948366', 'conglomerate#7e6e55'];
+const STONE = ['conglomerate#877451', 'conglomerate#7f6c4b', 'conglomerate#8e7b57', 'conglomerate#786646'];
 
 /** wall of the hall: conglomerate slabs, and on the long sides shop windows and posters */
 function side(p: Part, len: number, seed: number) {

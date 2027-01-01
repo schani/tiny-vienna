@@ -62,8 +62,8 @@ The granite's dark connected components (lowest 12% of local lightness
 after removing broad gradients, areas over 9 pixels) have an area-weighted
 median equivalent diameter of 0.81 mm. The metre-wide granite scan gives
 8.75 mm by the same procedure. These are visible dark flecks, not the
-diameters of entire irregular crystals. The revised scan repeats at 152
-and 100 mm. On the photo the standard deviation after area reduction to
+diameters of entire irregular crystals. The revised scan blends three rotated fields of 102–172
+mm with independent offsets. On the photo the standard deviation after area reduction to
 the test camera's pixel pitch is 6.94, 2.20 and 0.61 L* at 0.5, 3 and
 12 m. At the Planungshaus the 0.86 m shaft in the model provides a
 second scale for the conglomerate. A 380-pixel test tile at 1220 pixel
@@ -71,3 +71,20 @@ focal length spans 0.934 m at 3 m and 3.738 m at 12 m.
 
 The wall shader uses scan detail from the project's existing texture
 arrays. The sheets and site photos do not ship with the material.
+
+## Colour checks
+
+Neutralise each photograph by multiplying the channels by the mean of
+the neutral sample divided by its RGB components. Median CIELAB a* and
+b* of the stone, with the corresponding 3 m material probe in parentheses,
+are as follows. The exposure of the isolated probe differs from the site.
+
+- Zacherlhaus, pal-3.jpg, grey 223/224/222, +0.27 +1.55 (+0.19 +1.88).
+- Schottentor, 22d8e631.jpg, sign 233/231/209, +2.33 +21.66 (+2.31 +21.61).
+- Bundeskanzleramt_SO_Seite.jpg, grey 146/144/146, +1.02 +8.69
+  (+0.81 +9.36). The sample covers the tan ground-floor window surrounds,
+  below the pale upper storey.
+
+The granite check measures the largest positive autocorrelation of
+high-pass L* on both axes from 22 mm to 8 m. It uses a 1220 px focal
+length and 3 m range and corrects each lag for its actual overlap.

@@ -54,3 +54,15 @@ for m, low, high in [(1, 2, 8), (3, 1.9, 8), (12, 1, 5)]:
         value = contrast(light(Image.open(f'wall-0-{sun}-{m}.ppm')))
         print(m, 'm', ['shade', 'sun'][sun], round(value, 2), 'L*')
         assert low < value < high, 'Lost surface detail or excessive aliasing'
+
+# Correct for the decreasing area of overlap. Exclude the first 22 mm
+# where a crystal or the filter itself can contribute to both samples.
+for axis in (0, 1):
+    samples = light(Image.open(f'granite-{axis}-0-3.ppm'))
+    samples -= cv.GaussianBlur(samples, (0, 0), 3)
+    spectrum = np.fft.rfft(samples, 8192, axis=1)
+    corr = np.fft.irfft((abs(spectrum) ** 2).mean(0))[:3254]
+    corr /= samples.shape[1] - np.arange(len(corr))
+    peak = corr[9:].max() / corr[0]
+    print('Granite', 'xy'[axis], '8 m autocorrelation peak', round(peak, 4))
+    assert peak < .05, 'Visible periodic granite grain'

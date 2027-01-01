@@ -53,6 +53,31 @@ Scan gScanRaw( int k, vec2 p, vec2 dx, vec2 dy ) {
   vec4 c = textureGrad( gScanC, vec3( at, float( k ) ), dx, dy ), n = textureGrad( gScanN, vec3( at, float( k ) ), dx, dy );
   return Scan( c.rgb / 0.214, ( c.a - 0.5 ) * gScanDeep[ k ], c.a, vec2( 0.5 - n.rg ) * 2.0 * gScanLean[ k ], n.b, n.a );
 }
+/** A cut through granite. A fixed 15 cm tile is conspicuous on a large
+ * polished panel. Blend the three neighbouring cuts in a triangular grid.
+ * Rotate each gradient with its UVs and carry the slope back to the wall. */
+Scan gGranite( vec2 p, vec2 dx, vec2 dy ) {
+  vec2 cell = mat2( 1., 0., -0.57735, 1.1547 ) * p * 9.;
+  vec2 id = floor( cell ), f = fract( cell );
+  float corner = step( 1., f.x + f.y );
+  vec3 w = vec3( abs( 1. - f.x - f.y ), abs( f.x - corner ), abs( f.y - corner ) );
+  w *= w;
+  w /= length( w );
+  Scan result = gScanNone;
+  for ( int i = 0; i < 3; ++i ) {
+    vec2 h = id + ( i == 0 ? vec2( corner ) : i == 1 ? vec2( 1. - corner, corner ) : vec2( corner, 1. - corner ) );
+    vec3 seed = fract( h.xyx * vec3( 0.1031, 0.1030, 0.0973 ) );
+    seed += dot( seed, seed.yzx + 33.33 );
+    seed = fract( ( seed.xxy + seed.yzz ) * seed.zyx );
+    float a = seed.z * 6.2831853;
+    mat2 rot = mat2( cos( a ), sin( a ), -sin( a ), cos( a ) );
+    float scale = mix( 5.8, 9.8, seed.x );
+    Scan cut = gScanRaw( S_GRANITE, rot * ( p * scale ) + seed.xy, rot * ( dx * scale ), rot * ( dy * scale ) );
+    result.tone += ( cut.tone - 1. ) * w[i];
+    result.slope += ( cut.slope * rot ) * ( 0.28 * w[i] );
+  }
+  return result;
+}
 /** Without repeats: each region, as wide as \`patch_\` of a repeat, shows another part of the scan, and the higher of two wins where they meet. */
 Scan gScan( int k, vec2 p, vec2 dx, vec2 dy, float wander ) {
   float l = wander * 9.0, i = floor( l ), f = l - i;

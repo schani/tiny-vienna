@@ -3,8 +3,15 @@
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
+#ifdef GRANITE
+#define W 3460
+#define H 196
+#define PROGRAM "granite.frag"
+#else
 #define W 800
 #define H 440
+#define PROGRAM "stone.frag"
+#endif
 char code[200000], grain[4194304];
 int shader(int t, const char *s) {
   int x = glCreateShader(t), ok;
@@ -41,7 +48,7 @@ int main(int argc, char **argv) {
   EGLContext ctx = eglCreateContext(d, c, 0, b);
   EGLSurface surf = eglCreatePbufferSurface(d, c, r);
   assert(eglMakeCurrent(d, surf, surf, ctx));
-  fread(code, 1, sizeof code, fopen("stone.frag", "rb"));
+  fread(code, 1, sizeof code, fopen(PROGRAM, "rb"));
   int prog = glCreateProgram();
   glAttachShader(prog, shader(GL_VERTEX_SHADER,
                               "#version 300 es\nvoid "
@@ -56,16 +63,28 @@ int main(int argc, char **argv) {
   unsigned t;
   glGenTextures(1, &t);
   glBindTexture(GL_TEXTURE_2D_ARRAY, t);
+#ifdef GRANITE
+  FILE *texture = fopen("granite.bin", "rb");
+  assert(texture);
+  assert(fread(grain, 1, sizeof grain, texture) == sizeof grain);
+  glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_SRGB8_ALPHA8, 1024, 1024, 1, 0,
+               GL_RGBA, GL_UNSIGNED_BYTE, grain);
+#else
   int layers =
       fread(grain, 1, sizeof grain, fopen("grain.bin", "rb")) / 1048576;
   glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, 512, 512, layers, 0, GL_RGBA,
                GL_UNSIGNED_BYTE, grain);
+#endif
   glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER,
                   GL_LINEAR_MIPMAP_LINEAR);
   for (int mode = 0; mode <= 2; mode++)
     for (int s = 0; s <= 1; s++)
       for (int i = 1; i <= 12; i = i == 1 ? 3 : i * 4) {
+#ifdef GRANITE
+        if (mode == 2 || s || i != 3)
+          continue;
+#endif
         if (mode == 2 && (s || i != 3))
           continue;
         glUniform1f(glGetUniformLocation(prog, "metres"), i);
@@ -73,12 +92,12 @@ int main(int argc, char **argv) {
         glUniform1f(glGetUniformLocation(prog, "mode"), mode);
         glDrawArrays(GL_TRIANGLES, 0, 3);
         assert(!glGetError());
-        unsigned char tmp[H][W][4];
+        static unsigned char tmp[H][W][4];
         glReadPixels(0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, tmp);
         char name[100];
         snprintf(name, sizeof name, "%s-%d-%d-%d.ppm", argv[1], mode, s, i);
         FILE *o = fopen(name, "wb");
-        fprintf(o, "P6\n800 440\n255\n");
+        fprintf(o, "P6\n%d %d\n255\n", W, H);
         for (int j = H - 1; j >= 0; j--)
           for (int k = 0; k < W; k++)
             fwrite(tmp[j][k], 1, 3, o);

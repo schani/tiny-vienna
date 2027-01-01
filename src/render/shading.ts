@@ -1064,16 +1064,13 @@ void gExposedPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
       float detail = mineral == 0 ? 0.0 : 1.0 - smoothstep( 0.004, 0.014, gPixel );
       bool crystalline = mineral == ${rock.granite} && gScanOn[ S_GRANITE ] > 0.0;
       bool pebbles = mineral == ${rock.conglomerate} && gScanOn[ S_GRAVEL ] > 0.0;
-      int faceLayer = crystalline ? S_GRANITE : pebbles ? S_GRAVEL : S_STONE;
+      int faceLayer = pebbles ? S_GRAVEL : S_STONE;
       bool sand = mineral == ${rock.sandstone};
       // The 2021 EuroLithos Mauthausen specimen has an approximately
       // 113 mm field, with much finer crystals than the metre-wide scan.
-      float scale = crystalline ? 6.6 : pebbles ? 0.53 : sand ? 1.75 : mineral == 0 ? 1.0 : 2.1;
-      Scan face = gScan( faceLayer, at * scale, ax * scale, ay * scale, roam.r );
-      if ( crystalline ) {
-        face.open = 1.0;
-        face.slope *= 0.28;
-      } else if ( pebbles ) {
+      float scale = pebbles ? 0.53 : sand ? 1.75 : mineral == 0 ? 1.0 : 2.1;
+      Scan face = crystalline ? gGranite( at, ax, ay ) : gScan( faceLayer, at * scale, ax * scale, ay * scale, roam.r );
+      if ( pebbles ) {
         // A few missing pebbles in the cement. The bottom of a socket
         // loses skylight and the sides retain the measured gravel relief.
         float cavity = 1.0 - smoothstep( 0.21, 0.46, face.up );

@@ -83,3 +83,18 @@ void main(){
 ${body.replace(/\$\{rock\.(\w+)\}/g, (_,name) => rock[name])}
 outColor = vec4(face.tone * pits.tone, pits.open);
 }`);
+
+// The granite scan is layer zero. The output uses only colour, so binding
+// the same array to the unused normal sampler is sufficient.
+write('granite.frag', `#version 300 es
+precision highp float;
+${SCAN_PARS}
+uniform float mode;
+out vec4 outColor;
+void main(){
+  float stepSize = 3.0 / 1220.0;
+  vec2 p = gl_FragCoord.xy * stepSize;
+  if (mode > 0.5) p = p.yx;
+  Scan cut = gGranite(p + vec2(173.4, -251.7),vec2(stepSize,0),vec2(0,stepSize));
+  outColor = vec4(pow(clamp(cut.tone * .28,0.,1.), vec3(.4545)),1.);
+}`);
