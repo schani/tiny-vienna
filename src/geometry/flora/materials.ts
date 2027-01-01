@@ -730,7 +730,11 @@ bool bough( out Bough b ) {
   float r = mix( a.r, z.r, s ), far = mix( a.far, z.far, s );
   b.sky = mix( a.sky, z.sky, s );
   b.solid = 1.0;
-  float swell = a.trunk ? exp( - max( 0.0, at.y ) / ( 0.14 + a.thick * 0.6 ) ) : 0.0, turn = a.thick * 91.0;
+  // Measure the root collar from the soil, independently of the crown's
+  // stretch. The silhouette settles back to the measured girth by 1 m.
+  float height = max( 0.0, at.y * t.scale.y ), turn = a.thick * 91.0;
+  float collar = min( 0.96, 0.32 + a.thick * t.scale.x );
+  float swell = a.trunk ? 1.0 - smoothstep( 0.0, collar, height ) : 0.0;
   b.skin = vec4( 0.0, far, r, a.thick * 6.283 );
   vec3 u = mix( a.side, z.side, s );
   Bent hung = blow( t, a.joint, ( m * vec4( at, 1.0 ) ).xyz, normalize( mat3( m ) * along ), normalize( mat3( m ) * u ) );
@@ -753,7 +757,7 @@ bool bough( out Bough b ) {
   if ( hung.weight < 1.0 ) hung.p += ( 1.0 - hung.weight ) * sway( at * t.scale );
   if ( PATTERN.y < 1.5 ) {
     vec3 p = hung.p, look = lookFrom( p ), side = normalize( cross( hung.x, look ) );
-    float x = corner.x * 2.0 - 1.0, true_ = r * ( 1.0 + swell * 0.5 ) * ( t.scale.x + t.scale.z ) * 0.5;
+    float x = corner.x * 2.0 - 1.0, true_ = r * ( 1.0 + swell * 0.2 ) * ( t.scale.x + t.scale.z ) * 0.5;
 #ifdef HAZE
     // thinner than a dot: a dot wide, and so much of it as there is
     float wide = max( true_, 0.6 / denseAt( p ) );
@@ -777,15 +781,22 @@ bool bough( out Bough b ) {
   vec3 x = hung.x, v = normalize( hung.y - x * dot( hung.y, x ) ), w = cross( x, v );
   // only the half that is turned to the eye is there, and a little more, for old trunks have bulges
   vec3 to = lookFrom( hung.p );
-  float q = atan( dot( to, w ), dot( to, v ) ) + ( corner.x / PATTERN.y - 0.5 ) * ( PATTERN.y > 8.0 ? 3.9 : 3.4 ), way = q / 6.28318, roots = 4.0 + mod( floor( turn ), 3.0 ), lobe = 0.5 + 0.5 * cos( q * roots + turn + 0.7 * sin( q * 2.0 + turn ) );
+  float q = atan( dot( to, w ), dot( to, v ) ) + ( corner.x / PATTERN.y - 0.5 ) * ( PATTERN.y > 8.0 ? 3.9 : 3.4 ), way = q / 6.28318, roots = 4.0 + mod( floor( turn ), 3.0 ), phase = q * roots + turn + 0.7 * sin( q * 2.0 + turn ), lobe = 0.5 + 0.5 * cos( phase );
   // old trunks are not round
   float uneven = a.trunk || a.thick > 0.09 ? 1.0 + 0.045 * sin( q * 3.0 + turn + far * 0.7 ) + 0.03 * sin( q * 5.0 + far * 1.9 ) : 1.0;
   vec3 n = v * cos( q ) + w * sin( q );
   // roots run out from an old trunk like buttresses
-  float run = a.trunk ? exp( - max( 0.0, at.y ) / ( 0.03 + a.thick * 0.28 ) ) * smoothstep( 0.05, 0.3, a.thick ) : 0.0;
-  b.p = hung.p + n * r * ( t.scale.x + t.scale.z ) * 0.5 * uneven * ( 1.0 + swell * ( 0.18 + 0.75 * pow( lobe, 2.5 ) ) + run * 1.5 * pow( lobe, 7.0 ) * ( 0.6 + 0.4 * sin( q * 2.0 + turn * 3.0 ) ) );
+  float ridge = lobe * lobe, reach = swell * ( 0.18 + 0.26 * swell ) * smoothstep( 0.03, 0.24, a.thick );
+  float flare = 0.055 * swell + reach * ridge;
+  if ( a.trunk && a.thick > 0.24 ) {
+    // A local swelling below a scaffold limb on an old trunk.
+    float knot = max( 0.0, cos( q * 2.0 + turn ) ) * ( 1.0 - smoothstep( 0.0, 0.42, abs( at.y - t.raise.y * 0.8 ) ) );
+    uneven += 0.11 * knot * knot;
+  }
+  b.p = hung.p + n * r * ( t.scale.x + t.scale.z ) * 0.5 * uneven * ( 1.0 + flare );
   b.p.y += heap * smoothstep( 0.1, 0.7, n.y );
-  b.n = normalize( n + vec3( 0.0, swell * 0.75, 0.0 ) );
+  // The sides of each rib face away from its crest.
+  b.n = normalize( n + cross( x, n ) * ( reach * roots * lobe * sin( phase ) ) + x * flare );
   b.front = vec3( 0.0 );
   b.round_ = 0.0;
   b.skin.x = way;
@@ -828,6 +839,13 @@ void main() {
   vTone = b.own.z < 0.5 ? -b.bark.x : b.bark.x;
   vLayer = b.bark.y;
   vec2 size = uBarkSize[ int( vLayer + 0.5 ) ];
+  // Older planes shed larger plates. The same scan stretches over fewer
+  // repeats and follows the twists of the stem.
+  if ( abs( vLayer - ${catalogue.barks.findIndex((b) => b.name === 'plane')}.0 ) < 0.5 ) {
+    float old = smoothstep( 0.12, 0.42, skin.w / 6.283 );
+    size *= 1.0 + old * 0.68;
+    skin.y += old * 0.13 * sin( skin.x * 12.566 + skin.y * 1.3 );
+  }
   // the pattern closes round every bough; young ones have a finer one
   float fine = clamp( skin.w / size.x, 0.3, 1.0 ), round_ = max( 1.0, floor( skin.w / ( size.x * fine ) + 0.5 ) );
   vSkin = vec4( skin.x * round_, - skin.y / ( size.y * fine ), skin.z, place.y - b.foot.y );

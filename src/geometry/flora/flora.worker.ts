@@ -1,7 +1,7 @@
 import { maybeGunzip, need } from '../../need';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { half, squeeze } from '../../render/squeeze';
-import { fold, JOINT, LONGEST, packJoints, POINT, REACH, SHOOT, THICKEST, WIDE, type Model } from './format';
+import { fold, JOINT, LONGEST, packJoints, POINT, REACH, SHOOT, stemScale, THICKEST, WIDE, type Model } from './format';
 
 /** Unpacks the grown trees into lists that the shaders read, and their pictures into blocks for the graphics card. */
 
@@ -74,13 +74,17 @@ type V3 = [number, number, number];
 const unit = (a: V3): V3 => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
 /** x y, z thickness, metres along with the thickness of the branch, the sky it sees and whether it is the last of its branch or of a trunk, its direction and the way its bark begins */
-function packPoints(d: Uint8Array, branches: number[], to: number[]): Grown['points'] {
+function packPoints(d: Uint8Array, model: Model, to: number[]): Grown['points'] {
   const v = new DataView(d.buffer, d.byteOffset, d.byteLength), from = to.length / 4, steps: number[] = [];
   let first = 0, trunks = 0, standing = true;
-  for (const count of branches) {
+  const scale = stemScale(model, v);
+  for (const count of model.branches) {
     let line = Array.from({ length: count }, (_, k) => {
       const o = (first + k) * POINT, s = REACH / 32767;
-      return { p: [v.getInt16(o, true) * s, v.getInt16(o + 2, true) * s, v.getInt16(o + 4, true) * s] as V3, r: (v.getUint16(o + 6, true) / 65535) * THICKEST, sky: v.getUint8(o + 8) / 255 };
+      const r = (v.getUint16(o + 6, true) / 65535) * THICKEST;
+      // Correct the wood continuously through the forks, keeping twigs intact.
+      const factor = 1 + (scale - 1) * Math.min(1, Math.max(0, (r - 0.012) / 0.085));
+      return { p: [v.getInt16(o, true) * s, v.getInt16(o + 2, true) * s, v.getInt16(o + 4, true) * s] as V3, r: r * factor, sky: v.getUint8(o + 8) / 255 };
     });
     const trunk = v.getUint8(first * POINT + 9) === 0, j = v.getUint8(first * POINT + 10), thick = line[Math.min(1, count - 1)].r;
     first += count;
@@ -228,7 +232,7 @@ self.onmessage = async ({ data: q }: MessageEvent<Ask>) => {
         MeshoptDecoder.decodeVertexBuffer(j, m.joints, JOINT, new Uint8Array(buf, m.at[4], m.at[5]));
         packJoints(new DataView(j.buffer), m.joints, joints, hung);
         packShoots(s, m.shoots, shoots.subarray(from * 4));
-        models.push({ shoots: { from, count: m.shoots }, points: packPoints(p, m.branches, points), joints: { from: hung, count: m.joints } });
+        models.push({ shoots: { from, count: m.shoots }, points: packPoints(p, m, points), joints: { from: hung, count: m.joints } });
         from += m.shoots;
         hung += m.joints;
       }
