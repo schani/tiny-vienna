@@ -1,7 +1,7 @@
 import { Part, type Mat } from '../../heroes/iconicKit';
 import { Tracery } from '../../heroes/domTracery';
 import type { Pt2 } from '../../../types';
-import { bars, bud, CARVED, corbels, crockets, DARK, finial, flowers, gablet, glaze, head, IRON, knob, LEAD, ledge, mould, noise, op, outline, PALE, parapet, pinnacle, post, quatrefoil, reseed, rustic, SHADE, SHAFT, shaft, SLATE, STONE, sweep, turn, wall, WOOD, type Op } from './gothic';
+import { BED, bars, bud, CARVED, corbels, crockets, DARK, finial, flowers, gablet, glaze, head, IRON, knob, LEAD, ledge, mould, noise, op, outline, PALE, parapet, pinnacle, post, quatrefoil, reseed, rustic, SHADE, SHAFT, shaft, SLATE, STONE, sweep, turn, wall, WOOD, type Op } from './gothic';
 
 /**
  * The five rows of windows that run round the building, one bay at a time, and the corner pavilions.
@@ -205,7 +205,7 @@ export function bay(b: number, variant = 0, door = false): Part {
   // ground floor: hewn plinth and bossed courses
   const low = door ? DOOR : op(0, 1.12, 2.5, 4.42, 0.56);
   const zg = 0.24;
-  wall(p, STONE, l, r, 0.2, L.ground, door ? [low] : [low], zg, 0.4, 4, SHADE);
+  wall(p, BED, l, r, 0.2, L.ground, door ? [low] : [low], zg, 0.4, 4, SHADE);
   const cell = op(0, 1, 0.75, 1.35, 0);
   rustic(p, STONE, l, r, 0.2, L.plinth - 0.1, zg, 0.2, 0.55, 1.15, [door ? op(0, 3.2, 0.2, 4.2, 0) : cell], 0.12);
   if (!door) { p.flat(DARK, -0.5, 0.5, 0.75, 1.35, zg + 0.01); for (let i = 0; i < 5; i++) p.box(IRON, -0.42 + i * 0.2, -0.38 + i * 0.2, 0.75, 1.35, zg + 0.02, zg + 0.06); }
@@ -364,7 +364,7 @@ export function pavilion(w: number, v = 0, gate = false, back: Pt2 = [0.02, 0.02
   const at = [-1.95, 1.95];
   const zg = 0.3;
   const low = gate ? [op(0, 2.1, 0.2, 4.3, 1.05)] : at.map((x) => op(x, 1.12, 2.5, 4.42, 0.56));
-  wall(p, STONE, l - zg, r + zg, 0.2, L.ground, low, zg, 0.45, 4, SHADE);
+  wall(p, BED, l - zg, r + zg, 0.2, L.ground, low, zg, 0.45, 4, SHADE);
   rustic(p, STONE, l - zg, r + zg, 0.2, L.plinth - 0.1, zg, 0.2, 0.55, 1.2, gate ? low : [], 0.12);
   for (const [e, f] of gate ? [[l - zg, -1.05], [1.05, r + zg]] : [[l - zg, r + zg]]) mould(p, PALE, e, f, PROF.plinth, zg);
   rustic(p, STONE, l - zg, r + zg, 2.25, L.ground - 0.08, zg, 0.09, 0.48, 1.3, low, 0.06, 0.05, 0.04);

@@ -1214,6 +1214,10 @@ function skin(kind: string): THREE.MeshStandardMaterial {
     m.defines = { ...m.defines, G_MINERAL: rock[kind] };
   }
   if (kind === 'fabric') mark(m, 'G_CLOTH', 'G_FLAG', 'G_CLEAN', 'G_NO_SNOW');
+  if (kind === 'hewn') {
+    m.defines = { ...m.defines, G_MINERAL: rock.limestone, USE_UV: '' };
+    masonry(m, kind);
+  }
   if (kind === 'marble' || kind === 'slab' || kind === 'clinker' || kind === 'ashlar' || kind === 'rub') masonry(m, kind);
   if (kind === 'tile') laidByHand(m, 16, 18);
   if (kind === 'seam') laidByHand(m, 0, 0, 0.6);
@@ -1327,7 +1331,7 @@ export function meshes(p: Part, data: Pick<CityData, 'buildings'>, id = '', dres
     if (pointer) handCorner(lot.pos, lot.pos.length / 3, surface === 'minute');
     const seen = p.rooms[i];
     // a room behind the glass brings its own colours; the tint of the glass only leans on them
-    const tinted = seen && kind !== 'fabric' && kind !== 'vestibule' && kind !== 'ink' && !curtain && kind !== 'stain' && kind !== 'shop', paint = kind ? undefined : beds?.paint, shade = `${tinted ? '*' : paint ? '+' : ''}${hex}`;
+    const tinted = seen && kind !== 'hewn' && kind !== 'fabric' && kind !== 'vestibule' && kind !== 'ink' && !curtain && kind !== 'stain' && kind !== 'shop', paint = kind ? undefined : beds?.paint, shade = `${tinted ? '*' : paint ? '+' : ''}${hex}`;
     let tone = rgb.get(shade);
     if (!tone) {
       const q = new THREE.Color(paint ? paint(hex) : hex);
@@ -1338,6 +1342,10 @@ export function meshes(p: Part, data: Pick<CityData, 'buildings'>, id = '', dres
       lot.pos.three(pos[k], pos[k + 1], pos[k + 2]);
       lot.nor.four(Math.round(nor[k] * 127), Math.round(nor[k + 1] * 127), Math.round(nor[k + 2] * 127), 0);
       lot.col.three(tone[0] * light[i], tone[1] * light[i], tone[2] * light[i]);
+    }
+    if (kind === 'hewn') {
+      for (const k of [1, 3, 5]) lot.uv.two(0, seen?.[k] ?? .5);
+      return;
     }
     if (paned || kind === 'fabric') {
       if (kind === 'glass' || kind === 'warm') {

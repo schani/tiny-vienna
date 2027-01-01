@@ -2,7 +2,7 @@ import { Part, type Mat, type V3 } from '../../heroes/iconicKit';
 import { Tracery } from '../../heroes/domTracery';
 import type { Pt2 } from '../../../types';
 import { AXIS } from './frame';
-import { bars, bud, CARVED, corbels, crest, finial, flowers, glaze, head, IRON, LEAD, mould, op, outline, PALE, parapet, reseed, rustic, SHADE, SHAFT, shaft, SLATE, STONE, sweep, vane, wall, WOOD, ZINC, type Op } from './gothic';
+import { BED, bars, bud, CARVED, corbels, crest, finial, flowers, glaze, head, IRON, LEAD, mould, op, outline, PALE, parapet, reseed, rustic, SHADE, SHAFT, shaft, SLATE, STONE, sweep, vane, wall, WOOD, ZINC, type Op } from './gothic';
 import { balcony, dormer, impost, noble, pair, PROF, stoneDormer, triple, twin } from './wings';
 import { vault } from './loggia';
 import { archway, bowBalcony, door, HALL, pedestal, petals, statueStorey } from './towers';
@@ -21,7 +21,7 @@ const [W, R, Q, D] = [3.82, 2.5, -0.4, 10.4];
 function panel(r: number, bow: boolean): Part {
   const p = new Part();
   const low = op(0, 1.2, 2.5, 4.5, 0.6);
-  wall(p, STONE, -r, r, 0.2, 5.6, [low], Q, 0.4, 4, SHADE);
+  wall(p, BED, -r, r, 0.2, 5.6, [low], Q, 0.4, 4, SHADE);
   glaze(p, low, Q - 0.38, WOOD);
   sweep(p, CARVED, outline(low, 4), [[0, Q], [0.03, Q + 0.12], [0.16, Q + 0.14], [0.22, Q]]);
   rustic(p, STONE, -r, r, 0.2, 1.85, Q, 0.2, 0.55, 1.25, [], 0.12);

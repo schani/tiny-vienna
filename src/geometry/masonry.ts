@@ -114,6 +114,28 @@ export function masonry(m: THREE.MeshStandardMaterial, kind: string): void {
   note(m, 'masonry', kind);
   m.defines = { ...m.defines, ['G_' + kind.toUpperCase()]: '' };
   m.onBeforeCompile = shader => {
+    if (kind === 'hewn') {
+      // Short parallel chisel cuts on modelled blocks. The grain's mips
+      // average the grooves as the projected tool spacing falls below a pixel.
+      shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', /* glsl */ `
+        #include <normal_fragment_maps>
+        {
+          vec3 at = cameraPosition - vViewPosition * mat3(viewMatrix);
+          vec2 plane = vec2(at.x + at.z, at.y);
+          vec4 pores = texture(gGrain, plane*2.41) - .5;
+          float pit = smoothstep(.23,.38,-pores.g);
+          vec2 tool = mat2(.94,.34,-.34,.94)*plane;
+          vec4 marks = texture(gGrain, tool*vec2(.63,1.91)+.012*pores.ra) - .5;
+          float strength = 1.-smoothstep(.001,.006,fwidth(plane.y));
+          float course = vUv.y;
+          float wash = .085*smoothstep(.82,.98,course)-.14*(1.-smoothstep(.1,.4,course));
+          diffuseColor.rgb *= 1. + strength*(.32*pores.g+.09*marks.g+.14*pores.r-.24*pit+wash);
+          vec3 up = mat3(viewMatrix) * vec3(0.,1.,0.);
+          normal = normalize(normal + strength*(.14*marks.a+.31*pores.a)*up);
+        }
+      `);
+      return;
+    }
     if (kind !== 'marble') {
       const span = kind === 'slab' ? 3 : kind === 'rub' ? 1.6 : kind === 'ashlar' ? 2.2 : 2;
       shader.fragmentShader = shader.fragmentShader

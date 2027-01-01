@@ -7,6 +7,7 @@ import type { Pt2 } from '../../../types';
  * Fronts are drawn with x to the right, y up and z out of the wall.
  */
 export const STONE: Mat = 'ashlar#d2c4a5';
+export const BED: Mat = 'limestone#655b4d';
 export const CARVED: Mat = '#d2c5a8';
 export const PALE: Mat = '#dad0bd';
 export const SHADE: Mat = '#b7a88a';
@@ -344,6 +345,16 @@ export function post(p: Part, m: Mat, x: number, z: number, y0: number, h: numbe
 
 /** blocks with rough, slightly uneven faces between sunk joints, cut out at openings */
 export function rustic(p: Part, m: Mat, x0: number, x1: number, y0: number, y1: number, z: number, d: number, h: number, len: number, ops: Op[] = [], rough = 0.05, gap = 0.05, margin = 0) {
+  // Wiener_Rathaus_2007_Detail_b.jpg, left of the figure. Two mid-face
+  // samples average Lab 58.6, 1.5, 14. The courses here are modelled:
+  // do not run the flat wall's second grid straight across the bosses.
+  const face = m === STONE ? 'hewn#b7a789' : m;
+  const dressed = m === STONE && d < .11;
+  if (dressed) {
+    d = Math.min(.045, d);
+    rough = Math.min(.009, rough);
+    gap = .018;
+  }
   const rows = Math.max(1, Math.round((y1 - y0) / h));
   const s = (y1 - y0) / rows;
   for (let r = 0; r < rows; r++) {
@@ -364,16 +375,57 @@ export function rustic(p: Part, m: Mat, x0: number, x1: number, y0: number, y1: 
       for (let i = 0; i + 1 < cuts.length; i++) {
         const [l, t] = [cuts[i] + (i || e > x0 ? gap / 2 : 0), cuts[i + 1] - (i + 2 < cuts.length || f < x1 ? gap / 2 : 0)];
         const tone = 0.93 + noise(cuts[i] * 3 + seed, r + y0) * 0.12;
-        const c = Math.min(0.08, (b - a) * 0.22);
-        const out = z + d + rough * (noise(cuts[i], r * 3 + y0) - 0.3);
-        const o: V3[] = [[l, a, z], [t, a, z], [t, b, z], [l, b, z]];
-        const q: V3[] = [[l + c, a + c, z + d], [t - c, a + c, z + d], [t - c, b - c, z + d], [l + c, b - c, z + d]];
-        // the upright joints of shallow blocks are left open
-        for (let k = 0; k < 4; k += d < 0.11 ? 2 : 1) p.quad(m, o[k], o[(k + 1) % 4], q[(k + 1) % 4], q[k], tone);
-        if (rough < 0.02) { p.quad(m, q[0], q[1], q[2], q[3], tone); continue; }
+        const c = Math.min(dressed ? .042 : .08, (b - a) * .22, (t - l) * .24);
+        const out = z + d + rough * (noise(cuts[i], r * 3 + y0) - .3);
+        const ring = (inset: number, height: number): V3[] => [
+          [l + inset, a + inset, height], [t - inset, a + inset, height],
+          [t - inset, b - inset, height], [l + inset, b - inset, height],
+        ];
+        const o = ring(0, z);
+        const q = ring(c, dressed ? out : z + d);
+        const band = (from: V3[], to: V3[], value: number) => {
+          for (let k = 0; k < 4; k++) p.quad(face, from[k], from[(k + 1) % 4], to[(k + 1) % 4], to[k], value);
+        };
+        if (dressed && a < 6) {
+          // Roll the four arrises into clipped corners. The varying
+          // radii are shared by the wall return and both shoulder rings.
+          const radii = [0, 1, 2, 3].map(k => Math.min((t-l)*.17, .01 + .01*noise(l+k*23,a)));
+          const rim = (step: number, back: number): V3[] => {
+            const points: V3[] = [];
+            for (const [k, radius] of radii.entries()) {
+              const u = k === 0 || k === 3 ? 1 : -1, v = k < 2 ? 1 : -1;
+              const x = u === 1 ? l : t, y = v === 1 ? a : b;
+              const h = back < 0 ? z : out - back*radius;
+              const s = step*radius, w = s + radius*(.64-.38*step);
+              const first: V3 = [x+u*s,y+v*w,h], last: V3 = [x+u*w,y+v*s,h];
+              if (k%2) points.push(last, first);
+              else points.push(first, last);
+            }
+            return points;
+          };
+          const base = rim(0,-1), shoulder = rim(.12,.48), top = rim(1,0);
+          const start = p.tint.length;
+          p.curve(() => {
+            for (let k=0;k<8;k++) {
+              const j = (k+1)%8;
+              p.quad(face,base[k],base[j],shoulder[j],shoulder[k],tone*.65);
+              p.quad(face,shoulder[k],shoulder[j],top[j],top[k],tone);
+              p.tri(face,top[k],top[j],[(l+t)/2,(a+b)/2,out+.003],tone);
+            }
+          });
+          // Store the original course height before placing the bay in
+          // the city. Wash and rain follow its actual joints, not a repeat.
+          const pos = p.pos;
+          for (let j=start;j<p.tint.length;j++) {
+            const v = (k: number) => (pos[j*9+k]-a)/(b-a);
+            p.rooms[j] = [0,v(1),0,v(4),0,v(7)];
+          }
+          continue;
+        } else band(o, q, tone * .84);
+        if (rough < .02) { p.quad(face, q[0], q[1], q[2], q[3], tone); continue; }
         // hewn face: a few planes meeting off the middle
         const mid: V3 = [l + (t - l) * (0.35 + 0.3 * noise(l, r)), a + (b - a) * (0.35 + 0.3 * noise(r, t)), out + rough * 0.3];
-        for (let k = 0; k < 4; k++) p.tri(m, q[k], q[(k + 1) % 4], mid, tone);
+        for (let k = 0; k < 4; k++) p.tri(face, q[k], q[(k + 1) % 4], mid, tone);
       }
     }
   }
