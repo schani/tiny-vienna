@@ -39,12 +39,14 @@ export function stands(figures: Figure[]): Stand[] {
   });
   const done: Array<{ key: string; at: number[] }> = [];
   // the ones asked for by name count from the start, so that a double of theirs is not put near them
-  for (const f of figures) if (HALF[f.id]) done.push({ key: `${f.id},1`, at: f.at });
-  return figures.filter((f) => !f.inStone).map((f) => {
+  for (const f of figures) if (HALF[f.id.replace('~', '')]) done.push({ key: `${f.id.replace('~', '')},1`, at: f.at });
+  return figures.filter((f) => !f.inStone).map((given) => {
+    // `name~`: seen in a mirror
+    const turned = given.id.endsWith('~'), f = turned ? { ...given, id: given.id.slice(0, -1) } : given;
     // a name of a scan means just that one
     const [, scans, size = 1] = HALF[f.id] ? [0, [f.id], 1] as const : CAST.find(([r]) => r.test(f.id))!;
     const whole = HALF[f.id] || f.back !== undefined ? scans : scans.filter((s) => !HOLLOW.has(s));
-    const choice = (whole.length ? whole : scans).flatMap((s) => (HALF[f.id] ? [[s, 1]] : [[s, 1], [s, -1]]) as Array<[string, number]>);
+    const choice = (whole.length ? whole : scans).flatMap((s) => (HALF[f.id] ? [[s, turned ? -1 : 1]] : [[s, 1], [s, -1]]) as Array<[string, number]>);
     let best = choice[0], most = -Infinity;
     for (const c of choice) {
       const key = c.join(), same = done.filter((d) => d.key.split(',')[0] === c[0]);

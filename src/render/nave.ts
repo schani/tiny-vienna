@@ -3,10 +3,12 @@ import type { Flame, Light } from '../geometry/dom/insideKit';
 import { Clusters, List, setup, type Setup, type Shape, type View } from './clusters';
 import { type Glimpse, Lamps } from './candles';
 import { roughness } from './grain';
+import { citizensReady } from '../geometry/life/citizens';
+import { Guests } from './guests';
 import type { Hall } from './hall';
 import { DomDetail } from './domDetail';
 import { paper } from './paper';
-import { ATLAS, DEPTH_FRAGMENT, glass, GLASS_VERTEX, light, PICTURE_FRAGMENT, PICTURE_VERTEX, SHAPE_FRAGMENT, SHAPE_VERTEX, through, withBooks } from './naveShader';
+import { vec, ATLAS, DEPTH_FRAGMENT, glass, GLASS_VERTEX, light, PICTURE_FRAGMENT, PICTURE_VERTEX, SHAPE_FRAGMENT, SHAPE_VERTEX, through, withBooks } from './naveShader';
 import { AO, BLUR, BRIGHT, dust, FLAME_FRAGMENT, FLAME_VERTEX, GATHER, HAND, MOTE_FRAGMENT, moteVertex, SETTLE, SPREAD, WHOLE_VERTEX, WRAP } from './navePasses';
 
 /**
@@ -174,6 +176,7 @@ export class Nave {
       uLamps: v(1), uTime: v(0), uDay: v(1), uGain: v(1),
     };
     if (hall.paint) this.uniforms.uPaint = v(white);
+    if (hall.visitors) this.uniforms.uGuests = v(Array.from({ length: hall.visitors.parties.reduce((n, p) => n + p.who.length, 0) }, () => new THREE.Vector4()));
     const u = this.uniforms, LIGHT = light(hall);
     const pass = (fragmentShader: string, own: U = {}, more: THREE.ShaderMaterialParameters = {}) =>
       new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: WHOLE_VERTEX, fragmentShader, depthTest: false, depthWrite: false, uniforms: own as THREE.ShaderMaterialParameters['uniforms'], ...more });
@@ -190,7 +193,7 @@ export class Nave {
       gather: pass(GATHER, { tNow: v(null), tBefore: v(null), tDepth, uBefore: v(new THREE.Matrix4()), uInner: vec2(), uOuter: vec2(), uJitter: vec2(), uFresh: v(1), uExposure: v(1), uLoose: v(1.2) }),
       bright: pass(BRIGHT, { tPicture: v(null), uPixels: vec2(), uExposure: v(1) }),
       spread: pass(SPREAD, { tPicture: v(null), uWay: vec2() }),
-      hand: pass(HAND, { tPicture: v(null), tMore: v(null), tDepth, tNor, uLook, uCity: vec2(), uOuter: vec2(), uMore: v(0.16), uGain: u.uGain, uSharp: v(0.3), uExposure: v(1), uReach }, { depthTest: true, depthWrite: true, depthFunc: THREE.LessEqualDepth, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }),
+      hand: pass(hall.glsl.white ? HAND.replace('* uMore ) * uGain;', `* uMore ) * uGain * ${vec(hall.glsl.white)};`) : HAND, { tPicture: v(null), tMore: v(null), tDepth, tNor, uLook, uCity: vec2(), uOuter: vec2(), uMore: v(0.16), uGain: u.uGain, uSharp: v(0.3), uExposure: v(1), uReach }, { depthTest: true, depthWrite: true, depthFunc: THREE.LessEqualDepth, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }),
       wrap: pass(WRAP, { tPicture: v(null) }),
       flame: pass(FLAME_FRAGMENT, { uClip, uEye, uTime, tDepth, uPixels, uReach, uBright: v(9) }, { ...add, vertexShader: FLAME_VERTEX }),
       mote: pass(MOTE_FRAGMENT, { uClip, uEye, uTime, tDepth, uPixels, uReach, uShadeAt, uShade, uGlow, uSun, uSunLight, uBath, uLamps, uFar: v(1) }, { ...add, vertexShader: moteVertex(hall) }),
@@ -271,6 +274,14 @@ export class Nave {
     this.setups.push(s);
     if (cut > -1e9) this.cuts.set(s, cut);
   }
+  private guests: Guests | null = null;
+  /** `free`: whether one can stand somewhere on the hall's floor */
+  invite(free: (x: number, z: number) => boolean): void {
+    const { visitors } = this.hall;
+    if (visitors && citizensReady()) this.guests = new Guests(visitors, visitors.floor, free, this.uniforms.uGuests.value as THREE.Vector4[]);
+  }
+  /** `eye`: whom the visitors make way for */
+  stroll(dt: number, eye: THREE.Vector3): void { this.guests?.step(dt, eye); }
   light(b: Baked): void {
     const grid = (data: Uint8Array | Uint16Array, [w, h, d]: readonly number[]) => {
       const t = new THREE.Data3DTexture(data as Uint8Array<ArrayBuffer>, w, h, d);
@@ -556,6 +567,7 @@ export class Nave {
   }
   dispose(): void {
     this.gone = true;
+    this.guests?.dispose();
     this.release();
     this.detail?.dispose();
     this.clusters.dispose();
@@ -624,6 +636,7 @@ export class Nave {
       this.begin();
       this.wipe();
       this.shapes(clusters.select(this.other.clear(), this.everything(from), { clip: door ? partOf(door, target.width, target.height).multiply(down) : down, eye: from, pixels: low.height / 2 / lens.y, slack: 1.5, ask: true, worth: 0.3 }), down, level + 0.03);
+      if (this.guests) { renderer.resetState(); renderer.setRenderTarget(low); this.guests.draw(renderer, this.eye, down, from); }
       renderer.resetState();
       this.lightInto(passes.mirror, low, under, down, from, low.width, low.height, (2 * lens.y) / low.height);
     }
@@ -639,6 +652,7 @@ export class Nave {
     this.count.triangles = this.list.triangles;
     this.count.draws = this.list.n;
     renderer.resetState();
+    if (this.guests) { renderer.setRenderTarget(m.g); this.guests.draw(renderer, this.eye, clip, eye); renderer.resetState(); }
 
     // near things shade each other
     u.tNor.value = m.g.textures[1];

@@ -44,6 +44,52 @@ All from Wikimedia Commons. The paintings are by Daniel Gran (1694–1757). Both
 - [Prunksaal Hofbibliothek Wien Bücherregal stitched 3.jpg](https://commons.wikimedia.org/wiki/File%3APrunksaal_Hofbibliothek_Wien_B%C3%BCcherregal_stitched_3.jpg), Politikaner, CC BY-SA 3.0
 - [Prunksaal Hofbibliothek Wien Bücherregal stitched 6.jpg](https://commons.wikimedia.org/wiki/File%3APrunksaal_Hofbibliothek_Wien_B%C3%BCcherregal_stitched_6.jpg), Politikaner, CC BY-SA 3.0
 
+## `public/data/scans/charles`, `ruler-*`: the marble rulers, carved out of
+
+- [Statue Charles VI Prunksaal P P Strudel.jpg](https://commons.wikimedia.org/wiki/File%3AStatue_Charles_VI_Prunksaal_P_P_Strudel.jpg), Jebulon, CC0
+- [Nationalbibliothek (DSC02689).jpg](https://commons.wikimedia.org/wiki/File%3ANationalbibliothek_%28DSC02689%29.jpg), Simon Legner, CC BY-SA 4.0
+- [Wien - Prunksaal der Hofbibliothek 20180506-20.jpg](https://commons.wikimedia.org/wiki/File%3AWien_-_Prunksaal_der_Hofbibliothek_20180506-20.jpg), Pymouss, CC BY-SA 4.0
+- [Denkmal Kaiser Karl VI.JPG](https://commons.wikimedia.org/wiki/File%3ADenkmal_Kaiser_Karl_VI.JPG), Mihaela Nancu, CC BY-SA 4.0
+- [Statue Kaiser Karl VI.JPG](https://commons.wikimedia.org/wiki/File%3AStatue_Kaiser_Karl_VI.JPG), Mihaela Nancu, CC BY-SA 4.0
+- [Statues in the State Hall of the Austrian National Library 04.jpg](https://commons.wikimedia.org/wiki/File%3AStatues_in_the_State_Hall_of_the_Austrian_National_Library_04.jpg), Abxbay, CC BY-SA 4.0
+- [Statues in the State Hall of the Austrian National Library 05.jpg](https://commons.wikimedia.org/wiki/File%3AStatues_in_the_State_Hall_of_the_Austrian_National_Library_05.jpg), Abxbay, CC BY-SA 4.0
+- [Statues in the State Hall of the Austrian National Library 06.jpg](https://commons.wikimedia.org/wiki/File%3AStatues_in_the_State_Hall_of_the_Austrian_National_Library_06.jpg), Abxbay, CC BY-SA 4.0
+- [Statues in the State Hall of the Austrian National Library 07.jpg](https://commons.wikimedia.org/wiki/File%3AStatues_in_the_State_Hall_of_the_Austrian_National_Library_07.jpg), Abxbay, CC BY-SA 4.0
+- [Wien-Innenstadt, Hofbibliothek, Statue-1.JPG](https://commons.wikimedia.org/wiki/File%3AWien-Innenstadt%2C_Hofbibliothek%2C_Statue-1.JPG), Dguendel, CC BY 4.0
+- [Wien-Innenstadt, Hofbibliothek, Statue-2.JPG](https://commons.wikimedia.org/wiki/File%3AWien-Innenstadt%2C_Hofbibliothek%2C_Statue-2.JPG), Dguendel, CC BY 4.0
+- [Prunksaal Hofbibliothek Wien stitched 8.jpg](https://commons.wikimedia.org/wiki/File%3APrunksaal_Hofbibliothek_Wien_stitched_8.jpg), Politikaner, CC BY-SA 3.0 (the bust of the oval niches, `niche-bust`)
+
+Shapes by TripoSG (MIT) and Depth Anything 3 mono large (Apache-2.0) from these photographs; how it goes is in `scripts/prunksaal/statues/README.md`.
+
+## `public/data/prunksaal/sheet.webp`: the skins of the globes
+
+- Vincenzo Coronelli, gores of the terrestrial globe and of the celestial globe, 1688–1693, Bibliothèque nationale de France, Gallica [btv1b55000009q](https://gallica.bnf.fr/ark:/12148/btv1b55000009q) and [btv1b53065264t](https://gallica.bnf.fr/ark:/12148/btv1b53065264t), public domain
+- outlines of the land for its colouring: Natural Earth, public domain
+- colours after:
+- [Historical globe Austrian National Library Prunksaal Vienna 2024.jpeg](https://commons.wikimedia.org/wiki/File%3AHistorical_globe_Austrian_National_Library_Prunksaal_Vienna_2024.jpeg), Furkan Akkurt, CC BY-SA 4.0
+- [Globes in the State Hall of the Austrian National Library 20091008 001.JPG](https://commons.wikimedia.org/wiki/File%3AGlobes_in_the_State_Hall_of_the_Austrian_National_Library_20091008_001.JPG), Politikaner, CC BY-SA 3.0
+- [Globes in the State Hall of the Austrian National Library 20091008 004.JPG](https://commons.wikimedia.org/wiki/File%3AGlobes_in_the_State_Hall_of_the_Austrian_National_Library_20091008_004.JPG), Politikaner, CC BY-SA 3.0
+- [Globes in the State Hall of the Austrian National Library 20091008 007.JPG](https://commons.wikimedia.org/wiki/File%3AGlobes_in_the_State_Hall_of_the_Austrian_National_Library_20091008_007.JPG), Politikaner, CC BY-SA 3.0
+- [Globes in the State Hall of the Austrian National Library 20091008 028.JPG](https://commons.wikimedia.org/wiki/File%3AGlobes_in_the_State_Hall_of_the_Austrian_National_Library_20091008_028.JPG), Politikaner, CC BY-SA 3.0
+- [Globes in the State Hall of the Austrian National Library 20091008 031.JPG](https://commons.wikimedia.org/wiki/File%3AGlobes_in_the_State_Hall_of_the_Austrian_National_Library_20091008_031.JPG), Politikaner, CC BY-SA 3.0
+- [Globes in the State Hall of the Austrian National Library 20091008 034.JPG](https://commons.wikimedia.org/wiki/File%3AGlobes_in_the_State_Hall_of_the_Austrian_National_Library_20091008_034.JPG), Politikaner, CC BY-SA 3.0
+- [Globes in the State Hall of the Austrian National Library 20091008 037.JPG](https://commons.wikimedia.org/wiki/File%3AGlobes_in_the_State_Hall_of_the_Austrian_National_Library_20091008_037.JPG), Politikaner, CC BY-SA 3.0
+- [Globes in the State Hall of the Austrian National Library 20091008 040.JPG](https://commons.wikimedia.org/wiki/File%3AGlobes_in_the_State_Hall_of_the_Austrian_National_Library_20091008_040.JPG), Politikaner, CC BY-SA 3.0
+- [Globes in the State Hall of the Austrian National Library 20091008 043.JPG](https://commons.wikimedia.org/wiki/File%3AGlobes_in_the_State_Hall_of_the_Austrian_National_Library_20091008_043.JPG), Politikaner, CC BY-SA 3.0
+- [Globes in the State Hall of the Austrian National Library 20091008 046.JPG](https://commons.wikimedia.org/wiki/File%3AGlobes_in_the_State_Hall_of_the_Austrian_National_Library_20091008_046.JPG), Politikaner, CC BY-SA 3.0
+- [Globes in the State Hall of the Austrian National Library 20091008 049.JPG](https://commons.wikimedia.org/wiki/File%3AGlobes_in_the_State_Hall_of_the_Austrian_National_Library_20091008_049.JPG), Politikaner, CC BY-SA 3.0
+- [Globes in the State Hall of the Austrian National Library 20091008 010.JPG](https://commons.wikimedia.org/wiki/File%3AGlobes_in_the_State_Hall_of_the_Austrian_National_Library_20091008_010.JPG), Politikaner, CC BY-SA 3.0
+- [Globes in the State Hall of the Austrian National Library 20091008 013.JPG](https://commons.wikimedia.org/wiki/File%3AGlobes_in_the_State_Hall_of_the_Austrian_National_Library_20091008_013.JPG), Politikaner, CC BY-SA 3.0
+- [Globes in the State Hall of the Austrian National Library 20091008 016.JPG](https://commons.wikimedia.org/wiki/File%3AGlobes_in_the_State_Hall_of_the_Austrian_National_Library_20091008_016.JPG), Politikaner, CC BY-SA 3.0
+- [Globes in the State Hall of the Austrian National Library 20091008 019.JPG](https://commons.wikimedia.org/wiki/File%3AGlobes_in_the_State_Hall_of_the_Austrian_National_Library_20091008_019.JPG), Politikaner, CC BY-SA 3.0
+- [Globes in the State Hall of the Austrian National Library 20091008 022.JPG](https://commons.wikimedia.org/wiki/File%3AGlobes_in_the_State_Hall_of_the_Austrian_National_Library_20091008_022.JPG), Politikaner, CC BY-SA 3.0
+- [Globes in the State Hall of the Austrian National Library 20091008 025.JPG](https://commons.wikimedia.org/wiki/File%3AGlobes_in_the_State_Hall_of_the_Austrian_National_Library_20091008_025.JPG), Politikaner, CC BY-SA 3.0
+- [Coronelli Himmelglobus Vienna Bibliothek stitched 2009 PD.jpg](https://commons.wikimedia.org/wiki/File%3ACoronelli_Himmelglobus_Vienna_Bibliothek_stitched_2009_PD.jpg), Politikaner, CC BY-SA 3.0
+
+## `src/geometry/prunksaal/stones.json`: words on the Roman stones
+
+- [Epigraphic Database Heidelberg](https://edh.ub.uni-heidelberg.de), CC BY-SA 4.0, the entries whose numbers are in the file
+
 ## Used to measure only
 
 - [Innere Stadt, 1010 Vienna, Austria - panoramio (66).jpg](https://commons.wikimedia.org/wiki/File%3AInnere_Stadt%2C_1010_Vienna%2C_Austria_-_panoramio_%2866%29.jpg), Schölla Schwarz, CC BY 3.0

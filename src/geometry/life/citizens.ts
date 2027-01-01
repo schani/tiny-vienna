@@ -239,6 +239,20 @@ export function guise(kind: BodyKind, r: number, suit: boolean, costume = false,
   return { who: i + 1, dye: costume ? 1 : suit ? 0 : (f < 0.36 ? 0 : f < 0.6 ? 1 : f < 0.72 ? 2 : 3), person: people[i] };
 }
 
+/** For those who draw them elsewhere, see render/guests.ts. */
+export const citizenLook = `${DRESSED}`, citizenVaryings = LOOKS;
+export const citizens = {
+  uniforms,
+  /** clothes of somebody indoors, into `look` from `at` on, as BodyMesh.dress does it; returns who it is, 1.. */
+  dress(kind: BodyKind, r: number, look: Uint32Array, at: number, R: () => number): number {
+    const g = guise(kind, r, false);
+    if (!g) return 0;
+    const pick = (l: number[]) => l[Math.floor(R() * l.length)], hex = (k: number) => parseInt(g.person.far[k].slice(1), 16);
+    look.set([pick([0x3b4452, 0x5a4a42, 0x6e7278, 0x2f3a36, 0x7a6a58, 0x4a2f33]), pick([0x2a2d34, 0x3a3f4a, 0x4c463e, 0x1f2226]), hex(2) + g.who * 2 ** 24, hex(3) + g.dye * 2 ** 24, 0, hex(4), 0, 0], at);
+    return g.who;
+  },
+};
+
 const gridOf = (data: Uint32Array): THREE.DataTexture => {
   const h = Math.ceil(data.length / 4 / WIDE), full = new Uint32Array(WIDE * h * 4);
   full.set(data);

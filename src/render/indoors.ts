@@ -157,7 +157,8 @@ export class Interior {
       const solids = await furnishNave(nave, base, this.target, () => run === this.run);
       if (!solids) return nave.dispose();
       this.nave = nave;
-      this.ways = this.is.ways(solids);
+      const ways = (this.ways = this.is.ways(solids)), y = (this.hall.visitors?.floor ?? 0) + 1.7;
+      nave.invite((x, z) => { const p = new THREE.Vector3(x, y, z); return ways.free(p, p) === true; });
       this.state = 'warming';
     } catch (e) {
       console.error(`the inside of ${this.hall.title} did not arrive`, e);
@@ -203,6 +204,7 @@ export class Interior {
     if (!inside && this.exposure < 1.004) this.exposure = 1;
     const n = this.nave!;
     n.setMoment(moment, lamps);
+    n.stroll(dt, p);
     n.exposure = this.exposure;
     // from the square one sees a little more of it than a camera would
     n.uniforms.uGain.value = 1 + 1.6 * Math.max(0, 1 - (this.exposure - 1) / (dark - 1 + 1e-3));

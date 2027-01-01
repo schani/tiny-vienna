@@ -1,0 +1,20 @@
+[
+  {"id": "HD038303", "kind": "altar", "h": 1.07, "w": 0.54, "lines": ["I O M AETERNO", "T FL FLAVIANVS", "AVG M S AP ET DEC", "COLL FABR VN AELIA", "VINDIA CONIVGE SVA", "QVOD PRO SE ET FLA", "VIIS RESTVTO FLAVI", "NO IANVARIO FLAVIANO", "FIIS SVIS VOVETANT V S L M"]},
+  {"id": "HD038877", "kind": "base", "h": 1.47, "w": 0.6, "lines": ["AVRELIAE", "APOLLONIAE", "T AEL LVPVS", "EQ R PONTIF", "ET IIVIRAL", "COLONIAE", "APVLENSIS", "MATRI CA", "RISSIMAE"]},
+  {"id": "HD038886", "kind": "stele", "h": 1.5, "w": 0.78, "lines": ["D M", "C CENSORIO", "G FIL SERENO", "FL SOLVA", "| LEG XIIII GEM", "FVSCIVS SVC", "CESSVS ET CENSO", "RIVS FORTVNATVS", "H F C"]},
+  {"id": "HD038487", "kind": "altar", "h": 1.07, "w": 0.57, "lines": ["PRO SALVT", "DOMINI", "NOSTRI SA", "NCTISSIMI", "ANTONINI", "PII AVGVSTI", "NYMPHIS", "NOVIS SACRVM", "RVFRIVS SVLPICIA", "LEG LEG XIII G ANT"]},
+  {"id": "HD038369", "kind": "altar", "h": 1.06, "w": 0.57, "lines": ["MARTI ET", "VICTOR", "IAE P AELI", "CRESCE", "NS DVPLI", "POS"]},
+  {"id": "HD038302", "kind": "altar", "h": 1.21, "w": 0.68, "lines": ["I O M", "ET DIS PE", "NATIBVS", "SCAVRIA", "NVS"]},
+  {"id": "HD049074", "kind": "tabula", "h": 0.8, "w": 0.9, "lines": ["D M", "AIA NANDONIS VIXIT", "ANNIS LXXX ANDRADA", "BITVVANTIS VIX ANIS", "LXXX BRICENA VIXIT ANIS", "XL IVSTA VIX ANIS XXX", "BEDARVS VIXIT XII POS OBI", "TVM EI HERCVLANVS LIBER", "TVS PATRONE BENE MER"]},
+  {"id": "HD046193", "kind": "stele", "h": 1.62, "w": 0.8, "lines": ["D M", "C ANT C F PAP", "VRSINO DEC", "COL DACICE", "SARMIZ", "VIX ANN XXVIII", "TERENTIA HER", "MIONE MA", "TER INFELICIS", "SIMA", "M P"]},
+  {"id": "HD038131", "kind": "altar", "h": 0.85, "w": 0.53, "lines": ["DEO", "HERCVLI", "IVLIA MAXIMINA", "VOTI SVI", "COMPOS"]},
+  {"id": "HD045616", "kind": "tabula", "h": 0.78, "w": 1.3, "lines": ["IMP CAES DIVI TRAIANI", "PARTHICI F DIVI NERVAE NEP", "TRAIAN HADRIAN AVG PONT", "MAXIMO TRIB POTEST XVI COS III P P", "AQVA INDVCTA COLON DACIC SARMIZ", "PER CN PAPIRIVM AELIANVM LEGAT EIVS", "PR PR"]},
+  {"id": "HD038012", "kind": "altar", "h": 1.25, "w": 0.66, "lines": ["CAELESTI AVGVSTAE", "ET AESCVLAPIO AV", "GVSTO ET GENIO", "CARTHAGINIS ET", "GENIO DACIARVM", "OLVS TERENTIVS", "PVDENS VTTEDI", "ANVS LEG AVGG", "LEG XIII GEM LEG", "AVGG PRO PRAET", "ROVINCIAE RE", "TIAE"]},
+  {"id": "HD047437", "kind": "stele", "h": 1.55, "w": 0.76, "lines": ["D M", "CORNELIAE", "FAVSTINAE", "VNDEVIGINTI ANNOS", "NATAE", "C SPEDIVS CLEMENS", "IIVIR COL CONIVGIS", "MEMORIAE ERGA SE", "DIGNISSIMAE", "FECIT"]},
+  {"id": "HD049068", "kind": "stele", "h": 1.14, "w": 0.73, "lines": ["D M", "M STATIO", "PRISCIANO", "ANN VIII", "M STATIVS", "PRISCIANVS", "P P PATER", "F C"]},
+  {"id": "HD038368", "kind": "altar", "h": 0.98, "w": 0.59, "lines": ["MARTI", "ET VICTORI", "AE P AEL", "CRESCENS", "DVPLICAR", "POSVIT"]},
+  {"id": "HD038730", "kind": "base", "h": 1.3, "w": 0.66, "lines": ["P AEL ANTIPAT", "RO MARCELLO", "EQ R DEC COL AP", "FIL P AEL ANTIPA", "TRI A MIL ET IIVIR", "COL S S ET ADOPTIVO", "P AEL MARCELLI V", "E EX PRAEF LEGI", "ON VII CLAVD ET", "I ADIVT DADES ET", "FILETVS ACTOR"]},
+  {"id": "HD047680", "kind": "altar", "h": 1.2, "w": 0.62, "lines": ["D M", "QVINTINIAE", "MAGNILLAE", "VIXIT AN XXX", "ANT RVFVS", "IIVIRAL COL", "MARITVS ET", "ANTONII PRIS", "CVS RVFVS", "RVFINVS DEC", "COL FILII"]},
+  {"id": "HD047499", "kind": "stele", "h": 1.4, "w": 0.7, "lines": ["D M", "C IVLIO", "MARCO", "EX COLLEG", "FABR", "VIX AN LX", "COLL S S"]},
+  {"id": "HD044777", "kind": "altar", "h": 1.05, "w": 0.6, "lines": ["DIIS MAGNIS", "ET BONIS AESCV", "LAPIO ET HYGIAE", "MARC AVR VETE", "RANVS PRAEF LEG", "XIII G GALLENIANA", "V L M P"]}
+]

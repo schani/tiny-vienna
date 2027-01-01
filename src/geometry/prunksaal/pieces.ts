@@ -426,7 +426,7 @@ export function highCase(k: HallKit, w: number, y0: number, y1: number, text: st
   void n;
   // its cornice stands out over gilt consoles
 {
-    const way: V2[] = [[-w / 2, -0.7], [-w / 2, 0], [w / 2, 0], [w / 2, -0.7]], a = y1 - c, dark: Tint = 'red:#6b4a40', pale: Tint = 'red:#a37e6d';
+    const way: V2[] = [[-w / 2, -0.7], [-w / 2, 0], [w / 2, 0], [w / 2, -0.7]], a = y1 - c, dark: Tint = 'red:#6b4d3b', pale: Tint = 'red:#a38266';
     k.mould(WALNUT, way, [[0, a], [0.03, a], [0.03, a + 0.1], [0.05, a + 0.13], [0.05, a + 0.2], [0, a + 0.2]]);
     // the marble cornice of the hall goes round it
     let h = a + 0.2;
@@ -450,10 +450,15 @@ export function highCase(k: HallKit, w: number, y0: number, y1: number, text: st
   }, [1.12, 1.75, 1.6]);
 }
 
+/** plain polished block of red marble with a gilt slab on it, under all columns and piers */
+function socle(k: HallKit, path: V2[], r: number, y: { socle: number; plinth: number }) {
+  k.mould(BROWN, path, [[0, 0], [0, y.socle - 0.004], [-0.004, y.socle], [-0.02, y.socle]], true);
+  k.mould('gilt:#cf9f45', path, [[-0.02, y.socle], [-0.004, y.socle], [0, y.socle + 0.004], [0, y.plinth - 0.005], [-0.005, y.plinth], [-r + 0.001, y.plinth]], true);
+}
 /** Column of the hall: brown plinth, gilt base, polished shaft with its swelling, gilt capital; `y` its measures from the floor */
-export function pillar(k: HallKit, t: Tint, y: { plinth: number; base: number; neck: number; top: number }, r = 0.52) {
-  const R = r * 1.2 + 0.06;
-  k.mould(BROWN, [[-R, R], [R, R], [R, -R], [-R, -R]], [[0, 0], [0.05, 0], [0.05, 0.1], [0.02, 0.13], [0, 0.15], [0, y.plinth - 0.08], [0.02, y.plinth - 0.06], [0.03, y.plinth - 0.02], [0.02, y.plinth], [-R + 0.001, y.plinth]], true);
+export function pillar(k: HallKit, t: Tint, y: { socle: number; plinth: number; base: number; neck: number; top: number }, r = 0.52) {
+  const R = r * 1.2 + 0.105;
+  socle(k, [[-R, R], [R, R], [R, -R], [-R, -R]], R, y);
   k.at(0, y.plinth, 0, 0, () => base(k, r, y.base - y.plinth));
   const h = y.neck - y.base, prof: V2[] = [[r * 1.06, y.base], [r * 1.06, y.base + 0.04], [r, y.base + 0.1]];
   for (let i = 1; i <= 14; i++) { const u = i / 14; prof.push([r * (1 - 0.145 * u ** 1.9), y.base + 0.1 + (h - 0.24) * u]); }
@@ -462,9 +467,9 @@ export function pillar(k: HallKit, t: Tint, y: { plinth: number; base: number; n
   k.at(0, y.neck, 0, 0, () => capital(k, r * 0.87, y.top - y.neck));
 }
 /** the same as a square pier, half as wide and deep as given */
-export function pier(k: HallKit, t: Tint, y: { plinth: number; base: number; neck: number; top: number }, hx: number, hz: number) {
+export function pier(k: HallKit, t: Tint, y: { socle: number; plinth: number; base: number; neck: number; top: number }, hx: number, hz: number) {
   const P = (d: number): V2[] => [[-hx - d, hz + d], [hx + d, hz + d], [hx + d, -hz - d], [-hx - d, -hz - d]];
-  k.mould(BROWN, P(0.13), [[0, 0], [0.05, 0], [0.05, 0.1], [0.02, 0.13], [0, 0.15], [0, y.plinth - 0.08], [0.02, y.plinth - 0.06], [0.03, y.plinth - 0.02], [0.02, y.plinth], [-Math.min(hx, hz) * 0.9, y.plinth]], true);
+  socle(k, P(0.16), Math.min(hx, hz) + 0.16, y);
   k.at(0, y.plinth, 0, 0, () => base(k, hx, y.base - y.plinth, [hx, hz]));
   k.mould(t, P(0), [[0.03, y.base], [0.03, y.base + 0.04], [0, y.base + 0.09], [0, y.neck - 0.15], [0.02, y.neck - 0.13], [0.05, y.neck - 0.1], [0.055, y.neck - 0.03], [0.02, y.neck], [-Math.min(hx, hz) * 0.9, y.neck]], true);
   k.at(0, y.neck, 0, 0, () => capital(k, hx * 0.94, y.top - y.neck, [hx * 0.92, hz * 0.92]));
