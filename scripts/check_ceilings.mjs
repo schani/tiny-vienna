@@ -138,7 +138,7 @@ try {
     const samples=[];
     for (let t=name==='Schweizertor'?.74:.15; t<len-.1; t+=.10) {
       const exit=way===M.SCHAUFLERTOR && t>M.SCHAUFLER.room.from;
-      const hall = way === M.SCHWEIZERTOR && t > M.SWISS_HALL.front && t < M.SWISS_HALL.rear - 0.01;
+      const hall = way === M.SCHWEIZERTOR && t > M.SWISS_HALL.front + 0.35 && t < M.SWISS_HALL.rear - 0.35;
       const x0 = hall ? M.SWISS_HALL.left : exit ? M.SCHAUFLER.exit.x0 : -way.hw;
       const x1 = hall ? M.SWISS_HALL.right : exit ? M.SCHAUFLER.exit.x1 : way.hw;
       for (let u=x0+.32; u<x1-.30; u+=.15) samples.push({
