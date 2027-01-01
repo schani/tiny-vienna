@@ -201,12 +201,12 @@ const w = { artist: 'unknown', place: 'Parlament, ramp', year: '1900', wall: 'co
 const S = bearing(-11.2), N = bearing(168.8);
 const greek = (name: string, t: string) => `${name}, ${t}. The four Greek historians sit on the southern ramp of the Parliament, the four Romans on the northern one.`;
 export default works(
-  { ...w, id: 'parlament-xenophon', name: 'Xenophon', about: greek('Xenophon', 'who led the retreat of the Ten Thousand and wrote it down'), x: -795.12, z: -193.21, y: 6.05, facing: S, build: (s: Sculpt) => historian(s, xenophon) },
-  { ...w, id: 'parlament-thukydides', name: 'Thucydides', about: greek('Thucydides', 'chronicler of the Peloponnesian War'), x: -797.24, z: -182.47, y: 4.65, facing: S, build: (s: Sculpt) => historian(s, thucydides) },
+  { ...w, id: 'parlament-xenophon', name: 'Xenophon', about: greek('Xenophon', 'who led the retreat of the Ten Thousand and wrote it down'), x: -794.14, z: -193.02, y: 6.05, facing: S, build: (s: Sculpt) => historian(s, xenophon) },
+  { ...w, id: 'parlament-thukydides', name: 'Thucydides', about: greek('Thucydides', 'chronicler of the Peloponnesian War'), x: -796.26, z: -182.28, y: 4.65, facing: S, build: (s: Sculpt) => historian(s, thucydides) },
   { ...w, id: 'parlament-herodot', name: 'Herodotus', about: greek('Herodotus', 'the father of history'), x: -802.41, z: -195.42, y: 6.05, facing: S, build: (s: Sculpt) => historian(s, herodot) },
   { ...w, id: 'parlament-polybios', name: 'Polybius', about: greek('Polybius', 'the Greek who explained the rise of Rome'), x: -804.72, z: -184.05, y: 4.65, facing: S, build: (s: Sculpt) => historian(s, polybios) },
-  { ...w, id: 'parlament-sallust', name: 'Sallust', about: greek('Sallust', 'historian of the conspiracy of Catiline'), x: -789, z: -224.11, y: 6.05, facing: N, build: (s: Sculpt) => historian(s, sallust) },
-  { ...w, id: 'parlament-caesar', name: 'Julius Caesar', about: greek('Caesar', 'who wrote the history of his own wars'), x: -786.88, z: -234.86, y: 4.65, facing: N, build: (s: Sculpt) => historian(s, caesar) },
+  { ...w, id: 'parlament-sallust', name: 'Sallust', about: greek('Sallust', 'historian of the conspiracy of Catiline'), x: -788.02, z: -223.92, y: 6.05, facing: N, build: (s: Sculpt) => historian(s, sallust) },
+  { ...w, id: 'parlament-caesar', name: 'Julius Caesar', about: greek('Caesar', 'who wrote the history of his own wars'), x: -785.9, z: -234.67, y: 4.65, facing: N, build: (s: Sculpt) => historian(s, caesar) },
   { ...w, id: 'parlament-livius', name: 'Livy', about: greek('Livy', 'who told the story of Rome from its foundation'), x: -796.59, z: -224.85, y: 6.05, facing: N, build: (s: Sculpt) => historian(s, livius) },
   { ...w, id: 'parlament-tacitus', name: 'Tacitus', about: greek('Tacitus', 'the sharpest judge of the emperors'), x: -794.39, z: -236.24, y: 4.65, facing: N, build: (s: Sculpt) => historian(s, tacitus) },
 );

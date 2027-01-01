@@ -20,6 +20,13 @@ const COPE = '#d5d0c4';
 const BLOCK = '#aeaca4';
 
 const [CX, CZ, CR] = [26.8, 17.5, 8.85];
+// Both survey sections break at 9.6 m. Ease the metre of extra depth
+// out by the apex so the already registered outer half stays in place.
+const WALL = 9.6;
+function courtEdge(g: number, extra = 0): Pt2 {
+  const s = Math.sin(g), r = CR + extra;
+  return [CX + Math.cos(g) * r, CZ + s * r + Math.min(s, 0) ** 2];
+}
 /** outer edge of the northern arm, from the hall to the horse at the street; measured every few metres */
 const OUTER: Pt2[] = [[15, 0.4], [21, 0.35], [26.84, 0.33], [30.4, 0.6], [33.7, 1.25], [36.8, 2.5], [39.55, 4.2], [41.9, 5.85], [43.9, 7.5], [45.9, 9.6], [47.4, 12], [48.5, 14.5], [49.3, 16.8], [50.05, 18.9], [51.3, 21.1], [52.9, 23], [55.1, 24.7], [57.6, 25.7], [60.4, 26.05]];
 
@@ -42,7 +49,7 @@ function cuts(): Cut[] {
     const k = knots.findIndex(([u], j) => j > 0 && s <= u + 1e-6);
     const [[u0, v0], [u1, v1]] = [knots[k - 1], knots[k]];
     const g = -Math.PI / 2 + ((s - 11.1) / 27.8) * Math.PI;
-    const a: Pt2 = s < 11.1 ? [15.7 + s, CZ - CR] : [CX + Math.cos(g) * CR, CZ + Math.sin(g) * CR];
+    const a: Pt2 = s < 11.1 ? [15.7 + s, WALL + 0.05] : courtEdge(g);
     // gentle start and end of the slope
     const t = i / n;
     const e = t < 0.06 ? (t * t) / 0.12 : t - 0.03;
@@ -302,8 +309,8 @@ function arm(): Part {
   const up = (c: Cut, q: Pt2): V3 => [q[0], c.y, q[1]];
   retaining(p, list.map((c) => up(c, c.a)), COURT - 0.05);
   retaining(p, list.map((c) => up(c, c.b)).reverse(), -1.2);
-  seat(p, 15.75, 8.3, COURT - 0.05, 6.05);
-  seat(p, 26.7, 8.3, COURT - 0.05, 4.65);
+  seat(p, 15.75, WALL - 0.3, COURT - 0.05, 6.05);
+  seat(p, 26.7, WALL - 0.3, COURT - 0.05, 4.65);
   seat(p, 15, 0.72, 0, 6.05);
   seat(p, 26.6, 0.66, 0, 4.65);
   horseStand(p, 26.5, 26.3, -1.3, 2.7);
@@ -344,14 +351,14 @@ function arm(): Part {
 export function ramp(): Part {
   const p = new Part();
   // drive before the portico and its long stair
-  p.quad(SETTS, [-15.7, TOP, 8.6], [15.7, TOP, 8.6], [15.7, TOP, 3.4], [-15.7, TOP, 3.4]);
+  p.quad(SETTS, [-15.7, TOP, WALL], [15.7, TOP, WALL], [15.7, TOP, 3.4], [-15.7, TOP, 3.4]);
   p.quad(SLABS, [-15.7, TOP + 0.02, 3.4], [15.7, TOP + 0.02, 3.4], [15.7, TOP + 0.02, 0.2], [-15.7, TOP + 0.02, 0.2]);
   p.quad('#8f8d85', [-15.7, TOP + 0.03, 3.5], [15.7, TOP + 0.03, 3.5], [15.7, TOP + 0.03, 3.36], [-15.7, TOP + 0.03, 3.36]);
   steps(p, -8.25, 8.25, 6.8, -0.35, 13, 2.1 / 13, 0.33);
   // wall over the court with the entrance for visitors behind dark glass
   const [e, h] = [6.7, 2.95];
   const top = TOP + RISE;
-  p.on([-14.9, 8.6], [14.9, 8.6], (q, l) => {
+  p.on([-14.9, WALL], [14.9, WALL], (q, l) => {
     const c = l / 2;
     const pitch = 1.42;
     for (const s of [0, 1]) {
@@ -381,13 +388,13 @@ export function ramp(): Part {
     q.box('#e8e6df', c - e - 2.6, c - e - 0.9, h - 0.2, h + 0.22, 0.05, 0.09);
     q.text('#33383a', 'PARLAMENT', c - e - 1.75, h - 0.06, 0.17, 0.09, 0.01);
   });
-  p.run([[-14.9, 8.6], [14.9, 8.6]], [[0.02, top - 0.17], [0.13, top - 0.14], [0.15, top - 0.04], [0.09, top], [-0.31, top + 0.025], [-0.69, top], [-0.74, top - 0.05], [-0.72, top - 0.14], [-0.62, top - 0.17]], COPE);
-  p.on([14.9, 8.6 - THICK], [-14.9, 8.6 - THICK], (q, l) => q.flat(STONE, 0, l, TOP - 0.05, top - 0.16, 0));
+  p.run([[-14.9, WALL], [14.9, WALL]], [[0.02, top - 0.17], [0.13, top - 0.14], [0.15, top - 0.04], [0.09, top], [-0.31, top + 0.025], [-0.69, top], [-0.74, top - 0.05], [-0.72, top - 0.14], [-0.62, top - 0.17]], COPE);
+  p.on([14.9, WALL - THICK], [-14.9, WALL - THICK], (q, l) => q.flat(STONE, 0, l, TOP - 0.05, top - 0.16, 0));
   // floor of the court: long slabs, darker band before the wall, end bays
   const end: Pt2[] = [];
   for (let i = 0; i <= 20; i++) {
     const g = Math.PI / 2 - (i / 20) * Math.PI;
-    end.push([CX + Math.cos(g) * (CR + 0.2), CZ + Math.sin(g) * (CR + 0.2)]);
+    end.push(courtEdge(g, 0.2));
   }
   const floor: Pt2[] = [...end, ...end.map(([x, z]): Pt2 => [-x, z]).reverse()];
   p.volume(floor, COURT - 0.1, COURT, 'slab#a5a8a6', null);
