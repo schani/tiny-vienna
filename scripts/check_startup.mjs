@@ -15,14 +15,21 @@ async function check() {
   builders.focus({ keys: new Map(), missing: new Set([missing]), detail: new Map([[light, 10], [heavy, 100]]) });
   for (const work of [off, next, light, heavy, missing]) builders.make(work, () => 1, work === heavy || work === light);
   await new Promise(resolve => setImmediate(resolve));
+  const finish = n => {
+    builders.take(builders.list[0].at, { n, built: {} });
+    builders.list[0].owes.delete(n);
+    builders.take(builders.list[0].at, { n, kept: {} });
+  };
+  assert.deepEqual(jobs, ['missing']);
+  finish(4);
   assert.deepEqual(jobs, ['missing', 'heavy']);
-  builders.take(builders.list[0].at, { n: 4, built: {} });
+  finish(3);
   assert.deepEqual(jobs, ['missing', 'heavy', 'light']);
-  builders.take(builders.list[0].at, { n: 3, built: {} });
+  finish(2);
   assert.equal(jobs.length, 3);
   builders.focus({ keys: new Map(), missing: new Set([next]), detail: new Map() });
   assert.equal(jobs.at(-1), 'next');
-  builders.take(builders.list[0].at, { n: 2, built: {} });
+  finish(1);
   builders.focus();
   assert.deepEqual(jobs, ['missing', 'heavy', 'light', 'next', 'off']);
   // The first response delivers geometry without settling the cache job.
@@ -34,6 +41,7 @@ async function check() {
   const { built, kept } = early.make(heavy, () => 1, true);
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(sent[0].first, ['visible']);
+  early.list[0].owes.delete(0);
   early.take(early.list[0].at, { n: 0, first: [['visible', []]] });
   assert.deepEqual(seen, [['heavy', 'visible']]);
   assert.equal(sent.length, 1);

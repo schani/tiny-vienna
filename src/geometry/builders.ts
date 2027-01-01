@@ -196,7 +196,9 @@ export class Builders {
           if (!ask.spare) return view.missing.has(ask.work) ? order() : Infinity;
           const bytes = view.detail.get(ask.work);
           // Start the heaviest visible rebuilds first so none runs alone at the end.
-          return bytes === undefined ? Infinity : 2000 + 1 / (1 + bytes);
+          if (bytes === undefined) return Infinity;
+          const seconds = this.shipment?.cost.get(ask.work.id);
+          return 2000 + 1 / (1 + (seconds ?? bytes));
         }
         return order() - (ask.do === 'unwrap' ? 1000 : 0);
       });
@@ -205,8 +207,11 @@ export class Builders {
       for (const i of next) {
         // a worker that builds does nothing else for seconds: what only has to be unwrapped or fetched goes to another
         const { do: kind } = waiting[i].ask;
-        const able = kind !== 'build' && idle.length ? idle : crew;
+        const able = (view || kind !== 'build') && idle.length ? idle : crew;
         free = able.reduce((a, b) => (load(b) < load(a) ? b : a));
+        // A second build in a worker waits for the first one to finish
+        // writing. Keep it here so whichever worker finishes first takes it.
+        if (view && kind === 'build' && free.owes.size) continue;
         if (free.at.size > (kind === 'fine' ? 3 : 1)) continue;
         first = i;
         break;
@@ -235,6 +240,7 @@ export class Builders {
     if ('kept' in answer) {
       this.kept.get(answer.n)?.({ blobs: answer.kept, pieces: answer.pieces || null });
       this.kept.delete(answer.n);
+      if (this.first) this.hand();
       return;
     }
     at.delete(answer.n);
