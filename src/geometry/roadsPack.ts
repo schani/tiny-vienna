@@ -1,3 +1,4 @@
+import { free } from '../render/free';
 import type { RoadsDetail } from './streets';
 
 /**
@@ -150,7 +151,9 @@ export function encodeRoadsPayload(r: RoadsDetail): Uint8Array {
 async function inflateRoads(buf: ArrayBuffer): Promise<Uint8Array> {
   const b = new Uint8Array(buf);
   if (b.length >= 4 && new DataView(buf).getUint32(0, true) === MAGIC) return b;
-  const raw = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+  const source = new Blob([buf]);
+  free(b);
+  const raw = await new Response(source.stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
   return new Uint8Array(raw);
 }
 
@@ -265,7 +268,10 @@ export async function readRoads(file: Blob | null): Promise<RoadsDetail | null> 
   if (!file) return null;
   const head = new Uint8Array(await file.slice(0, 1).arrayBuffer());
   if (head[0] === 0x7b) return JSON.parse(await file.text()) as RoadsDetail;
-  return decodeRoadsPayload(await inflateRoads(await file.arrayBuffer()));
+  const bytes = await inflateRoads(await file.arrayBuffer());
+  const roads = decodeRoadsPayload(bytes);
+  free(bytes);
+  return roads;
 }
 
 /** Reads only `context` from roads-detail.bin/.json for worker startup without allocating surfaces or walls. */
@@ -279,5 +285,7 @@ export async function readRoadsContext(file: Blob | null): Promise<RoadsDetail['
   const len0 = dv.getUint32(4, true), len1 = dv.getUint32(8, true);
   const start = 4 + 15 * 4;
   const { ctxColors } = JSON.parse(new TextDecoder().decode(bytes.subarray(start, start + len0))) as { ctxColors: string[] };
-  return decodeContext(bytes.subarray(start + len0, start + len0 + len1), ctxColors);
+  const context = decodeContext(bytes.subarray(start + len0, start + len0 + len1), ctxColors);
+  free(bytes);
+  return context;
 }

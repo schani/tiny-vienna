@@ -120,7 +120,11 @@ export function pack(root: THREE.Object3D, extra: THREE.Material[] = [], stocks 
     const fresh = !!pixels && !have.has(mark);
     // a page that does the work itself has nobody to fetch the large ones from; those in stock are measured by the houses
     const small = fresh && typeof window === 'undefined' && (laidOut.has(t) || stock.has(t.name)) ? shrunk(t, pixels, width, height) : null;
-    if (small) whole.set(mark, data ? pixels!.slice() : pixels!);
+    if (small) {
+      // Several canvases can yield the same large picture. Only the last copy goes into storage.
+      free(whole.get(mark));
+      whole.set(mark, data ? pixels!.slice() : pixels!);
+    } else if (!fresh && !data) free(pixels);
     return { width: small?.width ?? width, height: small?.height ?? height, whole: small && { width, height }, span: laidOut.get(t), mark, // pixels that a module keeps for its next model stay here
       data: small ? array(small.data) : fresh ? array(data ? pixels.slice() : pixels) : null, props: Object.fromEntries(TEXTURE_PROPS.map((p) => [p, t[p]])), offset: t.offset.toArray(), repeat: t.repeat.toArray(), center: t.center.toArray() };
   };

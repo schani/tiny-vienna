@@ -415,7 +415,15 @@ const square = (x: number, z: number, tile: Tile | null, side = SQUARE): string 
 };
 const squareOf = (m: THREE.Mesh, tile: Tile | null = null, side = SQUARE): string => {
   m.geometry.computeBoundingBox();
-  const c = m.geometry.boundingBox!.getCenter(new THREE.Vector3()).applyMatrix4(m.matrixWorld);
+  const box = m.geometry.boundingBox!;
+  if (side < SQUARE && !m.userData.lod) {
+    // Sparse meshes (e.g. trim) can span the entire house square. Keep
+    // these together instead of extending a dense quarter's fetch bounds
+    // to the far end of the neighbouring streets.
+    const { min, max } = box.clone().applyMatrix4(m.matrixWorld);
+    if (Math.max(max.x - min.x, max.z - min.z) > side * 1.5) return 'wide';
+  }
+  const c = box.getCenter(new THREE.Vector3()).applyMatrix4(m.matrixWorld);
   return square(c.x, c.z, tile, side);
 };
 

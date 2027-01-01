@@ -509,7 +509,6 @@ export function frontMeshes(parts: Array<{ part: Part; index: number }>): { list
       if (lot) lot.geos.push(g);
       else lots.set(key, { mat, fine, shadow: mesh.castShadow, geos: [g] });
     }
-    part.free();
   }
   clearStamps();
   const list = [...lots.values()].map(({ mat, fine, shadow, geos }) => {

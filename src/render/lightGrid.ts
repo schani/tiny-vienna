@@ -559,16 +559,26 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
   let due = 0, stepped = 0, jumped = false;
   /** stands in the queue where the sky is done */
   const skied: Job = () => {};
-  /** the lamps, while it is too bright for them: their two grids are a tenth of the memory of the whole city */
+  // The two 3D textures cost 155 MB. Keep the input through daylight, so
+  // another visit to dusk can run the usual sliced passes again.
+  let latest: GridLamp[] | null = null;
   let unlit: GridLamp[] | null = null;
+  let pending = 0, daylight = 0;
   const setLamps = (lamps: GridLamp[]) => {
+    latest = lamps;
     if (!G.gLampOn.value) {
       unlit = lamps;
       return;
     }
     unlit = null;
-    G.gLamps.value = lampLight.texture;
-    G.gLampDir.value = lampDir.texture;
+    pending++;
+    daylight = 0;
+    // First load retains the ordinary progressive bake. After disposal, keep
+    // both samplers empty until the matching colour and direction are ready.
+    if (G.gLampMix.value) {
+      G.gLamps.value = lampLight.texture;
+      G.gLampDir.value = lampDir.texture;
+    }
     const at = new Float32Array(lamps.length * 4);
     const col = new Float32Array(lamps.length * 4);
     const c = new THREE.Color();
@@ -596,7 +606,12 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
     ];
     // by night they matter more than what bounces off the houses: only the sky comes first, and nobody waits for the rest
     jobs.splice(jobs.indexOf(skied) + 1, 0, () => (sum = grid(FINE, THREE.HalfFloatType)), ...pass(false, lampLight), ...pass(true, lampDir), () => {
+      packMat.uniforms.tLight.value = null;
       sum.dispose();
+      if (!--pending) {
+        G.gLamps.value = lampLight.texture;
+        G.gLampDir.value = lampDir.texture;
+      }
       baked = true;
     });
   };
@@ -657,6 +672,18 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
     },
     step(dt, all = false, share = 0.5) {
       const now = performance.now();
+      if (G.gLampOn.value) daylight = 0;
+      else if (latest && !pending && G.gLamps.value) {
+        // Do not churn storage when dragging the clock across twilight.
+        daylight ||= now;
+        if (now - daylight >= 2500) {
+          G.gLamps.value = G.gLampDir.value = null;
+          G.gLampMix.value = 0;
+          lampLight.dispose();
+          lampDir.dispose();
+          unlit = latest;
+        }
+      }
       if (unlit && G.gLampOn.value) {
         jumped = true;
         setLamps(unlit);
@@ -689,6 +716,7 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
           spare = null;
         }
       }
+      if (G.gLamps.value && G.gLampMix.value < 1) G.gLampMix.value = all ? 1 : Math.min(1, G.gLampMix.value + dt * 4);
       if (fading) {
         G.gSunMix.value = THREE.MathUtils.clamp(G.gSunMix.value + fading * (all ? 1 : dt * 4), 0, 1);
         if (G.gSunMix.value === (fading > 0 ? 1 : 0)) fading = 0;

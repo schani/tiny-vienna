@@ -125,7 +125,7 @@ class Row {
   }
 }
 
-const STRIDE = 20;
+const STRIDE = 16;
 type Multi = { multiDrawElementsWEBGL(mode: number, counts: Int32Array, co: number, type: number, offsets: Int32Array, oo: number, n: number): void };
 
 export class Clusters {
@@ -162,9 +162,9 @@ export class Clusters {
     gl.bufferData(gl.ARRAY_BUFFER, corners * STRIDE, gl.STATIC_DRAW);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.ibo);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index * 4, gl.STATIC_DRAW);
-    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, STRIDE, 0);
-    gl.vertexAttribPointer(1, 2, gl.SHORT, true, STRIDE, 12);
-    gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, STRIDE, 16);
+    gl.vertexAttribIPointer(0, 4, gl.UNSIGNED_SHORT, STRIDE, 0);
+    gl.vertexAttribPointer(1, 2, gl.SHORT, true, STRIDE, 8);
+    gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, STRIDE, 12);
     for (const i of [0, 1, 2]) gl.enableVertexAttribArray(i);
     gl.bindVertexArray(null);
     // unpacking keeps one of them busy at about six megabytes a second

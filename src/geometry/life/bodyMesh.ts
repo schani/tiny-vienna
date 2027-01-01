@@ -425,18 +425,18 @@ function bodyDepth(): THREE.MeshDepthMaterial {
  * light comes from. `pose` and `call` place a corner as they do for the body.
  */
 export function lampShade(name: string, pose: string, call: string, own: Record<string, THREE.IUniform>): THREE.ShaderMaterial {
-  const { gBox, gOn, gLampOn, gLamps, gLampDir, gGround, gHorizon } = CITY;
+  const { gBox, gOn, gLampOn, gLampMix, gLamps, gLampDir, gGround, gHorizon } = CITY;
   const m = new THREE.ShaderMaterial({
     defines: name === 'citizens' || name === 'people' ? { RIDER_FLOOR: 1 } : {},
     glslVersion: THREE.GLSL3, name: `lamp-shade-${name}`, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     // each spot of the ground is darkened once, however many limbs lie over it
     stencilWrite: true, stencilRef: 2, stencilFunc: THREE.NotEqualStencilFunc, stencilFuncMask: 2, stencilWriteMask: 2, stencilZPass: THREE.ReplaceStencilOp,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -24,
-    uniforms: { ...own, gBox, gOn, gLampOn, gLamps, gLampDir, gGround, gHorizon },
+    uniforms: { ...own, gBox, gOn, gLampOn, gLampMix, gLamps, gLampDir, gGround, gHorizon },
     vertexShader: `precision highp sampler3D;
 #define PI 3.14159265
 uniform vec4 gBox;
-uniform float gOn, gLampOn;
+uniform float gOn, gLampOn, gLampMix;
 uniform vec3 gHorizon;
 uniform sampler3D gLamps, gLampDir;
 uniform sampler2D gGround;
@@ -454,7 +454,7 @@ void main() {
   vec3 l = texture( gLamps, c ).rgb, d = texture( gLampDir, c ).rgb * 2.0 - 1.0;
   float side = length( d );
   d /= max( side, 1e-3 );
-  float e = dot( l * l, vec3( 0.3, 0.6, 0.1 ) ) * 6.0 * gLampOn * gOn;
+  float e = dot( l * l, vec3( 0.3, 0.6, 0.1 ) ) * 6.0 * gLampOn * gOn * gLampMix;
   // the lamp hangs over the street: no shadow is longer than some four times what throws it
   d.y = max( d.y, 0.24 );
   float up = max( 0.0, p.y - bPlace.y );

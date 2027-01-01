@@ -49,7 +49,13 @@ export function crate(value: unknown, per: Map<TypedArray, number>, steps?: Map<
       parts.push(out);
     } else if (raw.length >= SMALL && size === 0 && a.length % 3 === 0) {
       note.index = true;
-      parts.push(MeshoptEncoder.encodeIndexBuffer(raw, a.length, a.BYTES_PER_ELEMENT));
+      // Meshoptimizer expands short indices to 32 bits internally. Own that scratch
+      // array so it can go as soon as the synchronous encoder returns.
+      if (a instanceof Uint16Array && raw.byteLength > 4096) {
+        const wide = new Uint32Array(a);
+        parts.push(MeshoptEncoder.encodeIndexBuffer(new Uint8Array(wide.buffer), a.length, 4));
+        free(wide);
+      } else parts.push(MeshoptEncoder.encodeIndexBuffer(raw, a.length, a.BYTES_PER_ELEMENT));
     } else if (raw.length >= SMALL && size && size % 4 === 0 && size <= 256) {
       note.per = size;
       // colours and directions of a house are few, over and over
@@ -86,6 +92,7 @@ async function join(parts: Array<Uint8Array | Promise<Uint8Array>>, notes: Note[
   return out;
 }
 
+/** Consumes a private crate. All decoded arrays have independent storage. */
 export async function uncrate<T>(buffer: ArrayBuffer): Promise<T> {
   await cratesReady;
   const length = new DataView(buffer).getUint32(0, true), start = (8 + length + 7) & ~7;
@@ -107,6 +114,7 @@ export async function uncrate<T>(buffer: ArrayBuffer): Promise<T> {
       return out;
     })
   );
+  free(new Uint8Array(buffer));
   return JSON.parse(text, (_k, v) => (v && typeof v === 'object' ? ('$at' in v ? arrays[v.$at] : '$n' in v ? Number(v.$n) : v) : v)) as T;
 }
 
@@ -167,6 +175,7 @@ function unrounded(raw: Uint8Array, length: number, step: number, size: number):
     const back = raw[4 + i] | (raw[4 + count + i] << 8) | (raw[4 + 2 * count + i] << 16), at = (back ? next - back : next++) * size;
     for (let k = 0; k < size; k++) out[i * size + k] = places[at + k];
   }
+  free(places);
   return out;
 }
 

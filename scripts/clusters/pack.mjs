@@ -19,7 +19,7 @@ const mark = (u) => String.fromCharCode(...new Uint8Array(u.buffer, 0, 4));
 const words = (file) => { const b = readFileSync(file); return new Uint32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 
 /** all pages of a shape as they were before packing, whichever way they are stored */
-function* unpacked(file) {
+export function* unpacked(file) {
   const u = words(file), step = new Float32Array(u.buffer)[2], old = mark(u) === 'TWG1', o = 12 + u[3] * 6, open = new Map();
   for (let p = 0; p < u[4]; p++) {
     const [part, at, bytes, corners, indices, clusters, , groups] = u.subarray(o + p * 8, o + p * 8 + 8), to = page(corners, indices, clusters, groups);

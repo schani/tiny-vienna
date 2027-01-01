@@ -1,0 +1,126 @@
+// node scripts/check_memory.mjs [dist]
+// Pass a baked site to check all shipped parts and the fine meshes they describe.
+// Exercise the same raw GL allocations as the renderer without creating a WebGL context.
+import assert from 'node:assert/strict';
+import { buildSync, stop } from 'esbuild';
+import * as THREE from 'three';
+
+const load = (entry) => {
+  const out = buildSync({ entryPoints: [entry], bundle: true, platform: 'node', format: 'esm', write: false });
+  return import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].contents).toString('base64'));
+};
+
+async function check() {
+  const { crate, uncrate, cratesReady } = await load('src/render/crate.ts');
+  await cratesReady;
+  const vertices = Float32Array.from({ length: 120000 }, (_, i) => Math.sin(i));
+  const image = Uint8Array.from({ length: 65536 }, (_, i) => i % 239);
+  const packed = await crate({ vertices, image, same: vertices }, new Map([[vertices, 12]]));
+  const copy = await uncrate(packed.buffer);
+  assert.equal(packed.byteLength, 0, 'decoded parcel should no longer retain the encoded copy');
+  assert.deepEqual(copy.vertices, vertices);
+  assert.deepEqual(copy.image, image);
+  assert.equal(copy.vertices, copy.same);
+  for (const Kind of [Uint16Array, Uint32Array]) {
+    const index = Kind.from({ length: 60000 }, (_, i) => i);
+    const bytes = await crate({ index }, new Map([[index, 0]]));
+    const result = await uncrate(bytes.buffer);
+    assert.equal(index.byteLength, 60000 * Kind.BYTES_PER_ELEMENT);
+    assert.deepEqual(result.index, index);
+  }
+  const { poolStatic } = await load('src/render/shapes.ts');
+  const pair = [6000, 9000].map(n => {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
+    geometry.setIndex(new THREE.BufferAttribute(Uint16Array.from({ length: n }, (_, i) => i % 3), 1));
+    return new THREE.Mesh(geometry);
+  });
+  pair[1].geometry.setDrawRange(0, 7500);
+  poolStatic(pair);
+  assert.equal(pair[0].geometry.index, pair[1].geometry.index);
+  assert.deepEqual(pair.map(m => m.geometry.drawRange), [{ start: 0, count: 6000 }, { start: 6000, count: 7500 }]);
+  const { depthOnlyTarget } = await load('src/render/depthTarget.ts');
+  const textures = new Set(), frames = new Set(), props = new Map();
+  const alloc = (set) => { const handle = {}; set.add(handle); return handle; };
+  const gl = new Proxy({
+    createTexture: () => alloc(textures), createFramebuffer: () => alloc(frames),
+    deleteTexture: t => assert.ok(textures.delete(t)), deleteFramebuffer: f => assert.ok(frames.delete(f)),
+  }, { get: (obj, key) => obj[key] ?? (() => {}) });
+  const renderer = {
+    getContext: () => gl, resetState() {},
+    properties: { get(t) { if (!props.has(t)) props.set(t, {}); return props.get(t); }, remove(t) { props.delete(t); } },
+  };
+  // The street spare, facade and lamp shadows all use the same helper.
+  for (const type of [THREE.UnsignedShortType, THREE.UnsignedIntType]) {
+    for (let i = 0; i < 12; i++) {
+      const target = depthOnlyTarget(renderer, 4096, 4096, { type, filter: THREE.NearestFilter });
+      assert.equal(textures.size, 1);
+      target.dispose();
+      assert.deepEqual([textures.size, frames.size, props.size], [0, 0, 0], 'shadow storage after disposal');
+    }
+  }
+  console.log('Shadow targets returned all textures, framebuffers and renderer properties.');
+}
+
+// Optional production build argument. Read each shipped section once. The headers
+// include the decoded byte counts of fine shapes built later on the visitor's machine.
+async function checkParts(dist) {
+  const { readFile } = await import('node:fs/promises');
+  const { join } = await import('node:path');
+  const { unload } = await load('src/geometry/shipped.ts');
+  const read = file => readFile(join(dist, 'parts', file));
+  const { common, parts } = JSON.parse(await read('index.json'));
+  const shared = new Blob([await read(common)]);
+  const fine = [], totals = {};
+  for (const [id, file] of parts) {
+    const crates = await unload(new Blob([await read(file)]), shared);
+    const raw = crates.get(id);
+    const length = new DataView(raw).getUint32(0, true);
+    const [notes, text] = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 8, length)));
+    const { pieces } = JSON.parse(text);
+    const key = id.split(' ')[0], kind = ['houses', 'ground', 'shops', 'furniture', 'walk'].includes(key) ? key : 'landmark';
+    const row = totals[kind] ??= { sections: 0, decoded: 0, fine: 0, largest: 0 };
+    row.sections++;
+    for (const note of notes) row.decoded += note.length * globalThis[note.$].BYTES_PER_ELEMENT;
+    for (const p of pieces) {
+      row.fine += p.bytes;
+      row.largest = Math.max(row.largest, p.bytes);
+      fine.push({ ...p, id });
+    }
+  }
+  console.table(totals);
+  // Decimal MB. First column includes all arrays decoded with the base
+  // part. The second bounds its fine data on disk after unpacking, summed
+  // across the city. The last bounds the largest individual fetch.
+  const budgets = {
+    houses: [285, 1770, 46], landmark: [120, 790, 50], ground: [38, 84, 10],
+    shops: [3, 5, 2], furniture: [19, 23, 3], walk: [60, 0, 0],
+  };
+  for (const [kind, limits] of Object.entries(budgets)) {
+    assert.ok(totals[kind], 'missing ' + kind);
+    for (const [i, key] of ['decoded', 'fine', 'largest'].entries()) {
+      assert.ok(totals[kind][key] <= limits[i] * 1e6, kind + ' ' + key + ' exceeds ' + limits[i] + ' MB');
+    }
+  }
+  // Only the shipped subset is available offline. Night and day use the
+  // same geometry. Keep the budgets independent of the order of visits.
+  const samples = [[131.67, -229.15], [313.9, -439.6], [281.8, -464.8], [168.4, -275.8], [-263, 203], [-290.98, 308.67]];
+  for (const [x, z] of samples) {
+    const bytes = fine.reduce((sum, { box: [l, t, r, b], bytes, upTo, id }) => {
+      if (id.startsWith('stephansdom/') && Math.hypot(x - 205, z + 285) < 210) return sum;
+      const distance = Math.hypot(Math.max(l - x, x - r, 0), Math.max(t - z, z - b, 0));
+      return sum + (distance < (upTo < 0.1 ? 145 : 220) ? bytes : 0);
+    }, 0);
+    console.log(x, z, bytes);
+    assert.ok(bytes <= 550e6, 'fine geometry budget at ' + [x, z]);
+  }
+}
+
+try {
+  await check();
+  if (process.argv[2]) await checkParts(process.argv[2]);
+} finally {
+  await stop();
+}
+// shapes imports the renderer's cooperative scheduler, which keeps a MessageChannel open.
+process.exit(0);
