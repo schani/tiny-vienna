@@ -579,8 +579,11 @@ body {
   pointer-events: none;
 }
 
-/* the left thumb needs the corner below */
-@media (pointer: coarse), (max-width: 760px) {
+/* Leave the bottom row for walking controls and the left thumb. */
+@media (pointer: coarse), (max-width: 1240px), (max-height: 540px) {
+  .on-foot .badge {
+    display: none;
+  }
   .minimap {
     top: 12px;
     bottom: auto;
@@ -664,9 +667,6 @@ body {
   }
   .walk-touch {
     display: inline;
-  }
-  .on-foot .badge {
-    display: none;
   }
 }
 
