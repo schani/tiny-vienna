@@ -898,7 +898,15 @@ ${NOOK_AT}
   prepare(scene: THREE.Scene, camera: THREE.Camera, part: THREE.Object3D = scene) {
     request(this.renderer, scene, camera, this.sceneTarget, true, part);
     if (part !== scene) return;
-    for (const [mat, target] of [[this.postMat, this.pictureTarget], [this.probeMat, this.probe], [this.eyesMat, this.eyes], [this.gatherMat, this.outside], [this.smoothMat, null], ...this.nooks.passes] as const) {
+    for (const [mat, target] of [[this.postMat, this.pictureTarget], [this.smoothMat, null], ...this.nooks.passes] as const) {
+      this.quad.material = mat;
+      request(this.renderer, this.postScene, this.postCamera, target);
+    }
+  }
+
+  /** Picking and the walking camera do not render the opening map. */
+  prepareControls(): void {
+    for (const [mat, target] of [[this.probeMat, this.probe], [this.eyesMat, this.eyes], [this.gatherMat, this.outside]] as const) {
       this.quad.material = mat;
       request(this.renderer, this.postScene, this.postCamera, target);
     }

@@ -347,7 +347,7 @@ export class Sections {
 
   /** Only start builds that the first view is waiting for. Use the same
    * visibility tests as stands(), including the owner of a shared picture. */
-  private focus(v: View): void {
+  private focus(v: View, still: boolean): void {
     const missing = new Set<Work>(), detail = new Map<Work, number>();
     for (const s of this.list) {
       const w = s.work;
@@ -368,6 +368,10 @@ export class Sections {
         detail.set(w, (detail.get(w) ?? 0) + p.size.width * p.size.height * 4);
       }
     }
+    if (!this.opening) {
+      this.builders.background(still, new Set(detail.keys()));
+      return;
+    }
     this.builders.focus({ missing, detail, keys, receive: (work, key, fine) => {
       const p = this.pieces.find(p => p.section.work === work && p.key === key);
       if (p && p.state === 'away' && fine.length === p.note.count) void this.fetch(p, fine);
@@ -375,9 +379,9 @@ export class Sections {
   }
 
   /** Call now and then: fetches the fine shapes the views need, and lets go of others when there are too many. */
-  look(): void {
+  look(still = false): void {
     const views = this.host.views(), now = performance.now();
-    if (this.opening && !this.builders.alone) this.focus(views[0]);
+    if ((this.opening || this.builders.pending) && !this.builders.alone) this.focus(views[0], still);
     this.clock++;
     for (const v of views) {
       if (!v.near) continue;

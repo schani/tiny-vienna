@@ -213,6 +213,7 @@ const material = (fragmentShader: string, uniforms: Record<string, THREE.IUnifor
   new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
 
 export interface LightGrid {
+  prepareLamps: () => void;
   /** re-bakes the sun's bounce for a new direction (towards the sun) */
   setSun: (dir: THREE.Vector3) => void;
   setLamps: (lamps: GridLamp[]) => void;
@@ -564,12 +565,22 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
   let latest: GridLamp[] | null = null;
   let unlit: GridLamp[] | null = null;
   let pending = 0, daylight = 0;
+  // A night link needs these immediately. In daylight wait for the map.
+  let prepared = false;
+  const prepareLamps = () => {
+    if (prepared) return;
+    prepared = true;
+    quad.material = packMat;
+    request(renderer, stage, camera, roof);
+    request(renderer, lampStage, camera, roof);
+  };
   const setLamps = (lamps: GridLamp[]) => {
     latest = lamps;
     if (!G.gLampOn.value) {
       unlit = lamps;
       return;
     }
+    prepareLamps();
     unlit = null;
     pending++;
     daylight = 0;
@@ -644,11 +655,10 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
   G.gSunBounceA.value = sunBounce[0].texture;
   G.gSunBounceB.value = sunBounce[1].texture;
 
-  for (const m of [skyMat, bounceMat, packMat, heightsMat]) {
+  for (const m of [skyMat, bounceMat, heightsMat]) {
     quad.material = m;
     request(renderer, stage, camera, roof);
   }
-  request(renderer, lampStage, camera, roof);
   // the four programs of the picture from above, which only live as long as somebody uses them
   const kinds = new THREE.Scene(), box1 = new THREE.BoxGeometry();
   box1.setAttribute('color', new THREE.BufferAttribute(new Float32Array(box1.getAttribute('position').count * 3), 3));
@@ -662,6 +672,7 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
 
   return {
     setSun,
+    prepareLamps,
     setLamps,
     renew() {
       look();

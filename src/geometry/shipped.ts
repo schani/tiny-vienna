@@ -110,6 +110,9 @@ export class Shipment {
 
   /** what several parts have in them */
   readonly common: Promise<Blob | null>;
+  /** Seconds spent building each part at bake time, including the parts
+   * already unwrapped while opening. */
+  readonly cost = new Map<string, number>();
   private readonly fileOf = new Map<string, string>();
   /** bytes the city opens with, and the share of them that has been told */
   private all: number;
@@ -122,6 +125,7 @@ export class Shipment {
       let done!: (b: Blob | null) => void;
       this.files.set(id, new Promise((go) => (done = go)));
       this.fileOf.set(id, file);
+      this.cost.set(id, took);
       return { id, file, bytes, took, when: (usual ? i < first : EVERYWHERE.includes(id)) ? 0 : 1, done };
     });
     this.go();

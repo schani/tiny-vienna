@@ -1249,16 +1249,20 @@ async function init() {
   const settled = () => {
     if (++frameCount === 3) {
       document.body.dataset.open = '1';
+      pipeline.prepareControls();
+      grid.prepareLamps();
       // the surfaces as they were photographed, what covers most first
       if (!params.has('plain')) void fetchScans(renderer, 'data/surfaces/', ['asphalt', 'granite', 'guss', 'plaster', 'aged', 'mossy', 'flaking', 'runs', 'stone', 'lawn', 'soil'], () => painter.touch('look'));
     }
     if (frameCount >= 3 && loading.over && !document.body.dataset.ready) {
       document.body.dataset.ready = '1';
       sections.opened();
+      since = performance.now();
       // for whoever goes for a walk: the clouds and the people lie at hand
       setTimeout(() => void fetch('./data/sky/cumulus.bin', { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {}).then(shapeCitizens), 5000);
     }
   };
+  let resting = '', since = 0;
   const animate = (now: number) => {
     requestAnimationFrame(animate);
     const gap = now - prev;
@@ -1272,7 +1276,13 @@ async function init() {
     if (frameCount % 6 === 0) {
       const views = host.views();
       if (views[0].near) builders.ready();
-      sections.look();
+      if (builders.pending) {
+        const v = controller.state;
+        const pose = walk.on ? [walk.at.x, walk.at.z, walk.azimuth, walk.tilt] : [v.target.x, v.target.z, v.zoom, v.azimuth, v.elevation];
+        const key = pose.map(n => n.toFixed(4)).join(' ');
+        if (key !== resting) [resting, since] = [key, now];
+      }
+      sections.look(now - since >= 1000);
       statues.look(views, walk.on ? 28 : Math.max(controller.zoom, controller.heading.zoom), loading.over);
     }
     living.update(dt);
