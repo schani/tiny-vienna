@@ -5,13 +5,13 @@ import re
 
 from shapely.validation import explain_validity
 
-from shapely.geometry import Polygon
+from shapely.geometry import LineString, Point, Polygon
+from shapely.strtree import STRtree
 from shapely.ops import unary_union
 
 from outline import polygons
 
 GREEN = {'WI', 'ST', 'KB', 'BL'}
-SOFT = GREEN | {'KS'}
 
 
 def points(r):
@@ -117,7 +117,7 @@ def borders(detail):
         half = angle / 2
         d = min(radius * tan(half), 0.42 * min(dist(a, b), dist(b, c)))
         r = d / tan(half)
-        if r < 0.052:
+        if r < 0.025:
             continue
         ux, uz = ((a[j]-b[j])/dist(a, b) for j in (0, 1))
         vx, vz = ((c[j]-b[j])/dist(c, b) for j in (0, 1))
@@ -130,7 +130,7 @@ def borders(detail):
             q = cm(b[0]+nx*h+(vx-ux)*w, b[1]+nz*h+(vz-uz)*w)
             if not arc or q != arc[-1]:
                 arc.append(q)
-        if len(arc) == n*2+1:
+        if len(arc) == n*2+1 and all(turn(p, q, last) < 0.87 for p, q, last in zip([a, *arc], arc, [*arc[1:], c])):
             curves[b] = {a: arc[n::-1], c: arc[n:]}
 
     for (a, b), k in classes.items():
@@ -161,25 +161,44 @@ def borders(detail):
         return [q for i, a in enumerate(pts) for q in run(a, pts[(i+1) % len(pts)])[:-1]]
 
     # Preserve narrow slivers and holes. A rejected edit comes out on *both* sides.
-    iteration = 0
     while True:
-        iteration += 1
         old = len(curves) + len(bends)
         for rec in detail['surfaces']:
             rings = rec[4:]
             outer, *holes = map(ring, rings)
             poly = Polygon(outer, holes)
-            if not poly.is_valid:
-                hit = re.search(r'\[([^ ]+) ([^\]]+)\]', explain_validity(poly))
-                bad = tuple(map(float, hit.groups())) if hit and iteration < 3 else None
-                for rr in rings:
-                    pts = points(rr)
-                    for i, p in enumerate(pts):
-                        if bad and min(dist(bad, q) for q in run(pts[i-1], p)) > 2:
-                            continue
-                        curves.pop(pts[i-1], None)
-                        curves.pop(p, None)
-                        bends.pop(edge(pts[i-1], p), None)
+            if poly.is_valid:
+                continue
+            # Local repair: after cm rounding some original islands touch
+            # their surroundings. A single such contact must not freeze an
+            # entire park or the whole perimeter of a square.
+            failed = re.search(r'\[([^ ]+) ([^\]]+)\]', explain_validity(poly))
+            hit = Point(*map(float, failed.groups())) if failed else None
+            spans = []
+            lines = []
+            for r in rings:
+                pts = points(r)
+                for i, b in enumerate(pts):
+                    a = pts[i-1]
+                    spans.append((a, b))
+                    lines.append(LineString(run(a, b)))
+            tree = STRtree(lines)
+            before = len(curves) + len(bends)
+            for i, (a, b) in enumerate(spans):
+                if not (a in curves or b in curves or edge(a, b) in bends):
+                    continue
+                if (hit is not None and lines[i].distance(hit) < 0.2) or any(
+                    a not in spans[j] and b not in spans[j] for j in tree.query(lines[i], predicate='intersects')
+                ):
+                    curves.pop(a, None)
+                    curves.pop(b, None)
+                    bends.pop(edge(a, b), None)
+            if before == len(curves) + len(bends):
+                orig, *inside = map(points, rings)
+                if Polygon(orig, inside).is_valid:
+                    for a, b in spans:
+                        curves.pop(a, None)
+                        bends.pop(edge(a, b), None)
         if len(curves) + len(bends) == old:
             break
     print('fillets', len(curves), 'broken lines', len(bends))
