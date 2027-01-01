@@ -1,3 +1,4 @@
+import { art } from './shopArt';
 import { INTERIOR, interiorUniforms } from '../render/interiorShader';
 import { SHOP_FOLK, shopFolk } from './shopFolk';
 import * as THREE from 'three';
@@ -124,6 +125,9 @@ varying vec2 vPane;
 int sGoods, sHall, sBack, sSide, sLamps, sCeil;
 bool sServes;
 int sDisplay;
+uniform sampler2D uArt;
+uniform float uArtMix;
+float sFirst;
 /** width, height, depth of the room; seed; where the display begins and ends, how high it stands */
 vec3 sBox;
 float sSeed, sBench;
@@ -317,18 +321,27 @@ void sPlant( vec3 p, vec4 h ) {
     put( ( length( max( abs( vec3( q.x - mid.x, q.y - clamp( q.y, 0.0, len ), q.z - mid.y ) ) - vec3( 0.075 * sin( 3.1416 * pow( t, 0.7 ) ), 0.0, 0.004 ), 0.0 ) ) - 0.003 ) * 0.62, 13.0, vec4( h.z, q ) );
   }
 }
-void sPicture( vec3 p, vec2 half_, float seed ) {
-  float frame = box3( p, vec3( half_, 0.022 ), 0.006 );
-  frame = max( frame, - box3( p - vec3( 0.0, 0.0, - 0.03 ), vec3( half_ - 0.05, 0.03 ), 0.0 ) );
-  put( frame, seed > 0.4 ? 7.0 : 5.0, vec4( 0.9 ) );
-  put( box3( p - vec3( 0.0, 0.0, 0.004 ), vec3( half_ - 0.045, 0.006 ), 0.0 ), 19.0, vec4( p.xy / ( half_ - 0.045 ), seed, half_.x / half_.y ) );
+// Forty wall places, then twenty-four places along the glass. Even
+// catalogue numbers are wider works, odd numbers are mounted upright.
+void sPicture( vec3 p, float span, float slot, float seed ) {
+  float work = mod( sFirst + slot, 64. );
+  vec2 mount = (span - .045) * (mod(work, 2.) < .5 ? vec2(1., .8) : vec2(.8, 1.));
+  vec2 half_ = mount + .045;
+  float frame = box3( p, vec3( half_, .022 ), .006 );
+  frame = max( frame, -box3( p + vec3(0., 0., .03), vec3(mount, .03), .002 ) );
+  put( frame, seed > .4 ? 7. : 5., vec4(.9) );
+  put( box3( p - vec3(0., 0., .004), vec3(mount + .003, .006), .001 ), 19., vec4(p.xy / mount, work, span) );
 }
-void sEasel( vec3 p, vec4 h ) {
-  vec2 b = h.z > 0.5 ? vec2( 0.3, 0.38 + 0.1 * h.x ) : vec2( 0.4 + 0.08 * h.x, 0.3 );
-  vec3 q = p - vec3( 0.0, 0.62 + b.y, 0.0 );
-  q.yz = spin( q.yz, - 0.16 );
-  qThing = 16; qThingAt = q; qThingHas = vec4( b, h.y, 0.0 );
-  put( min( stick( vec3( abs( p.x ), p.yz ), vec3( 0.05, 1.5, 0.12 ), vec3( 0.28, 0.0, - 0.12 ), 0.012 ), min( stick( p, vec3( 0.0, 1.5, 0.12 ), vec3( 0.0, 0.0, 0.4 ), 0.012 ), box3( p - vec3( 0.0, 0.59, - 0.04 ), vec3( 0.3, 0.012, 0.03 ), 0.0 ) ) ), 5.0, vec4( 0.4 ) );
+void sEasel( vec3 p, vec4 h, float slot ) {
+  float span = min( .39 + .08 * h.x, .5 * sDispW - .025 );
+  float rise = mod( sFirst + slot, 2. ) < .5 ? .045 + .8 * (span - .045) : span;
+  // The canvas rests against the front legs, above the lip. Test it
+  // independently of nearby shelves and wall pictures, even at the corners.
+  vec3 q = p - vec3(0., .61, -.06);
+  q.yz = spin(q.yz, .16);
+  q.y -= rise;
+  sPicture(q, span, slot, h.y);
+  put( min( stick( vec3( abs( p.x ), p.yz ), vec3( .05, 1.5, .116 ), vec3( .25, .012, -.124 ), .012 ), min( stick( p, vec3( 0., 1.5, .116 ), vec3( 0., .012, .34 ), .012 ), box3( p - vec3( 0., .595, -.055 ), vec3( .27, .012, .05 ), .003 ) ) ), 5., vec4( .4 ) );
 }
 void sJewels( vec3 p, vec4 h ) {
   if ( sDisplay == 13 ) {
@@ -362,14 +375,14 @@ void sBooks( vec3 p, vec4 h ) {
   if ( sDisplay == 15 ) {
     // A record sleeve with the vinyl peeking out at the side.
     vec3 q = p - vec3( -.026, .121, 0. );
-    put( box3( q, vec3( .12, .121, .008 ), .002 ), 19., vec4( q.xy / .12, h.x, 1. ) );
+    put( box3( q, vec3( .12, .121, .008 ), .002 ), 19., vec4( q.xy / .12, floor(h.x * 64.), .12 ) );
     q.x -= .057;
     put( cyl( q.xzy - vec3( 0., .01, 0. ), .115, .002 ), 6., vec4( .02 ) );
     put( box3( p - vec3( 0., .009, .01 ), vec3( .13, .009, .044 ), .002 ), 5., vec4( sA.z ) );
   } else if ( h.x > 0.45 ) {
     vec3 q = p - vec3( 0.0, 0.126, 0.0 );
     q.yz = spin( q.yz, - 0.25 );
-    put( box3( q, vec3( 0.085 + 0.02 * h.z, 0.125, 0.012 ), 0.002 ), 11.0, vec4( h.y, q.x / 0.1, q.y / 0.125, h.w ) );
+    put( box3( q, vec3( 0.085 + 0.02 * h.z, 0.125, 0.012 ), 0.002 ), 11.0, vec4( h.y, q.x / (.085 + .02 * h.z), q.y / .125, 2. ) );
     put( box3( q - vec3( 0.0, - 0.05, 0.045 ), vec3( 0.05, 0.07, 0.004 ), 0.0 ), 6.0, h );
   } else {
     float n = 3.0 + floor( h.z * 7.0 ), i = clamp( floor( p.y / 0.032 ), 0.0, n - 1.0 );
@@ -547,7 +560,7 @@ void sShelves( vec3 p, float half_, float top, float deep, int what, float seed 
   sSafe = min( sSafe, max( min( leaves( c.x, cell * 0.5, qShelfAlong ), leaves( x, w * 0.5, qShelfAlong ) ), all_ + 0.012 ) );
 }
 /** x along the wall, z out of it */
-void sWall( vec3 p, int kind, float len, float seed ) {
+void sWall( vec3 p, int kind, float len, float seed, float wall ) {
   float half_ = len * 0.5 - 0.05;
   p.x -= len * 0.5;
   if ( p.z > 0.75 ) {
@@ -614,11 +627,15 @@ void sWall( vec3 p, int kind, float len, float seed ) {
   }
   // pictures: a few large ones, or the wall hung full of them
   bool full_ = kind == 9;
-  float w = full_ ? 0.72 : 1.5 + sB.x, t = full_ ? 0.66 : 9.0;
-  float i = floor( p.x / w ), j = full_ ? clamp( floor( ( p.y - 0.95 ) / t ), 0.0, 2.0 ) : 0.0;
-  vec4 h = sHash( vec2( i + 0.5, j + seed * 61.0 ) );
-  vec3 q = vec3( p.x - ( i + 0.5 ) * w, p.y - ( full_ ? 1.28 + j * t : 1.55 ), 0.03 - p.z );
-  if ( abs( ( i + .5 ) * w ) < half_ - ( full_ ? .35 : .62 ) && ( !full_ || 1.57 + j * t < H ) ) thing( 16, q, vec4( full_ ? vec2( 0.2 + 0.12 * h.x, 0.18 + 0.11 * h.y ) : vec2( 0.32 + 0.3 * h.x, 0.3 + 0.24 * h.y ), h.z, 0.0 ), 1.0 );
+  float cols = min( wall == 24. ? 8. : 6., floor( (len - .2) / (full_ ? .78 : 1.5 + sB.x) ) );
+  if (cols < 1.) return;
+  float w = (len - .2) / cols, t = .68;
+  float i = clamp( floor(p.x / w + .5 * cols), 0., cols - 1. );
+  float j = full_ && H > 2.27 ? step(1.62, p.y) : 0.;
+  vec4 h = sHash( vec2( i + .5, j + seed * 61. ) );
+  vec3 q = vec3( p.x - ( i + .5 - .5 * cols ) * w, p.y - ( full_ ? 1.28 + j * t : 1.55 ), .03 - p.z );
+  float span = full_ ? .255 + .055 * h.x : .42 + .18 * h.x;
+  sPicture( wall == 12. ? vec3(-q.x, q.yz) : q, span, wall + i + j * cols, h.z );
   sSafe = min( sSafe, max( min( leaves( q.x, w * 0.5, sAlong ), full_ ? leaves( q.y, t * 0.5, sWay.y ) : 9.0 ), p.z - 0.12 ) );
 }
 void sCounter( vec3 p, float half_, vec4 h ) {
@@ -889,7 +906,10 @@ float sMap( vec3 p ) {
       else if ( sGoods == 4 ) thing( 4, c, h, 1.0 );
       else if ( sGoods == 5 ) thing( 5, c, h, 1.0 );
       else if ( sGoods == 6 ) thing( 6, c, h, 1.0 );
-      else if ( sGoods == 7 ) thing( 7, c, h, 1.0 );
+      else if ( sGoods == 7 ) {
+        float slot = floor( (sRun.x + (i + .5) * w) / max(1., sBox.x / 24.) );
+        sEasel( c, h, 40. + slot );
+      }
       else if ( sGoods == 8 ) thing( 8, c, h, 1.0 );
       else if ( sGoods == 9 ) thing( 9, c, h, 1.0 );
       else if ( sGoods == 10 ) thing( 10, c, h, 1.0 );
@@ -917,7 +937,7 @@ float sMap( vec3 p ) {
     sAlong = atBack ? sWay.x : sWay.z;
     sOutward = atBack ? - sWay.z : aside;
   }
-  sWall( atBack ? vec3( p.x, p.y, back ) : vec3( p.z, p.y, side ), atBack ? sBack : sSide, atBack ? sBox.x : sBox.z, sSeed + ( atBack ? 0.71 : left ? 0.0 : 0.37 ) );
+  sWall( atBack ? vec3( p.x, p.y, back ) : vec3( p.z, p.y, side ), atBack ? sBack : sSide, atBack ? sBox.x : sBox.z, sSeed + ( atBack ? 0.71 : left ? 0.0 : 0.37 ), atBack ? 24. : left ? 0. : 12. );
   if ( sServes && ! ( sRay && p.y > 2.0 && sWay.y >= 0.0 ) ) {
     vec3 q = vec3( p.x - sCntX, p.y, p.z - sBox.z + 1.45 );
     sCounter( q, sCntHalf, sCntHash );
@@ -947,11 +967,10 @@ float sMap( vec3 p ) {
   if ( qShelf >= 0 ) sShelves( qShelfAt, qShelfHas.x, qShelfHas.y, qShelfHas.z, qShelf, qShelfHas.w );
   if ( qClothes ) sClothes( qClothesAt, qBar.x, qBar.y, qClothesHas );
   if ( qThing > 0 ) {
-    float far_ = length( qThingAt - vec3( 0.0, qThing <= 2 ? 0.9 : 0.2, 0.0 ) ) * qSize - ( qThing <= 2 || qThing == 7 || qThing == 15 ? 1.3 : qThing == 16 ? 1.1 : 0.6 );
+    float far_ = length( qThingAt - vec3( 0.0, qThing <= 2 ? 0.9 : 0.2, 0.0 ) ) * qSize - ( qThing <= 2 || qThing == 15 ? 1.3 : 0.6 );
     if ( far_ > 0.3 ) hull( far_, 0.0, vec4( p, 0.0 ) );
     else {
       sScale = qSize;
-      if ( qThing == 7 ) sEasel( qThingAt, qThingHas );
       vec3 q = qThingAt;
       vec4 h = qThingHas;
       if ( qThing <= 2 ) sFigure( q, h, qThing == 2 );
@@ -966,7 +985,6 @@ float sMap( vec3 p ) {
       else if ( qThing == 12 ) sFlowers( q, h );
       else if ( qThing == 13 ) sScreen( q, h );
       else if ( qThing == 15 ) sPlant( q, h );
-      else if ( qThing == 16 ) sPicture( q, h.xy, h.z );
       sScale = 1.0;
     }
   }
@@ -984,6 +1002,13 @@ vec3 sWood( float k ) {
   return i == 0 ? vec3( 0.16, 0.075, 0.035 ) : i == 1 ? vec3( 0.34, 0.2, 0.1 ) : i == 2 ? vec3( 0.075, 0.04, 0.026 ) : i == 3 ? vec3( 0.5, 0.36, 0.22 ) : i == 4 ? vec3( 0.62, 0.6, 0.55 ) : vec3( 0.22, 0.12, 0.06 );
 }
 vec4 sGrain( vec2 uv, float scale ) { return textureLod( gGrain, uv, clamp( sGrainLod + log2( scale ), 0.0, 7.0 ) ); }
+vec3 sArtwork( vec2 q, float work, float span ) {
+  vec2 tile = vec2(mod(work, 8.), floor(work / 8.));
+  // The file is top down. Extend the mat around the work through mip 4.
+  vec2 uv = (tile + .5 + clamp(q, -1., 1.) * vec2(.475, -.475)) / 8.;
+  float level = clamp(sGrainLod + log2(.7 / span), 0., 4.);
+  return mix(vec3(.17, .12, .085), textureLod(uArt, uv, level).rgb, uArtMix);
+}
 ${SHOP_FOLK}/** colour of what has been met; w: how much it shines of itself, in \`shine\` how glossy it is */
 vec4 sLook( vec3 p, vec3 n, float id, vec4 at, out float shine ) {
   shine = 0.05;
@@ -1057,7 +1082,8 @@ vec4 sLook( vec3 p, vec3 n, float id, vec4 at, out float shine ) {
   if ( id < 11.5 ) {
     vec3 c = sTint( at.x * 0.97 + sA.x * 0.3 );
     if ( at.x > 0.5 ) c = mix( c, vec3( 0.7, 0.66, 0.58 ), 0.35 );
-    // title, spine or carton label
+    if (at.w == 2. && n.z < -.8) return vec4( sArtwork(at.yz, 1. + 2. * floor(at.x * 32.), .125), 0. );
+    // spine or carton label
     vec2 q = at.yz;
     if ( at.w == 1.0 ) c = mix( c, vec3( 0.66, 0.56, 0.36 ), 0.7 * step( 0.45, q.y ) * step( q.y, 0.6 ) );
     else c = mix( c, vec3( 0.72, 0.68, 0.6 ), 0.75 * step( abs( q.x ), 0.65 ) * step( abs( q.y - 0.3 ), 0.22 ) * step( 0.3, fract( q.y * 6.0 ) ) );
@@ -1073,9 +1099,8 @@ vec4 sLook( vec3 p, vec3 n, float id, vec4 at, out float shine ) {
   if ( id < 14.5 ) return vec4( ( at.x > 0.8 ? vec3( 0.75, 0.55, 0.06 ) : at.x > 0.6 ? vec3( 0.6, 0.05, 0.08 ) : at.x > 0.4 ? vec3( 0.72, 0.7, 0.65 ) : at.x > 0.2 ? vec3( 0.65, 0.28, 0.4 ) : vec3( 0.3, 0.14, 0.45 ) ) * ( 0.7 + 0.6 * grain.g ), 0.0 );
   if ( id < 15.5 ) {
     if ( at.w > 0.0 || max( abs( at.x ), abs( at.y ) ) > 1.0 ) return vec4( vec3( 0.03 ), 0.0 );
-    vec3 c = mix( sTint( at.z ) * 2.0, vec3( 0.3, 0.45, 0.7 ), 0.5 + 0.5 * at.y );
-    c = mix( c, vec3( 0.9 ), step( abs( at.x + 0.3 ), 0.4 ) * step( 0.5, fract( at.y * 4.0 ) ) * step( at.y, 0.2 ) );
-    return vec4( c, 0.8 );
+    if (abs(at.x) > .765) return vec4(vec3(.016), .06);
+    return vec4( sArtwork(vec2(at.x / .765, at.y), 2. * floor(at.z * 32.), .18), .8 );
   }
   if ( id < 16.5 ) return vec4( mix( mix( sTint( at.y ), vec3( 0.6, 0.5, 0.35 ), 0.4 ), vec3( 1.0, 0.86, 0.62 ), at.x ), 0.25 + 3.2 * at.x * at.x );
   if ( id < 17.5 ) {
@@ -1091,24 +1116,8 @@ vec4 sLook( vec3 p, vec3 n, float id, vec4 at, out float shine ) {
     return vec4( c * ( 0.75 + 0.4 * grain.g ), 0.0 );
   }
   if ( id < 19.5 ) {
-    // paintings: a landscape, a head, or something from last year
-    vec2 q = at.xy;
-    vec4 h = sHash( vec2( at.z * 517.0, 5.0 ) ), g = sGrain( q * 0.23 + h.xy, 0.23 );
-    vec3 c;
-    if ( h.z < 0.4 ) {
-      float hill = - 0.15 + 0.5 * ( sGrain( vec2( q.x * 0.11 + h.x, h.y ), 0.11 ).r - 0.5 );
-      c = q.y > hill ? mix( vec3( 0.62, 0.56, 0.42 ), vec3( 0.24, 0.36, 0.5 ), clamp( q.y - hill, 0.0, 1.0 ) ) * ( 0.8 + 0.5 * g.r ) : mix( vec3( 0.13, 0.17, 0.06 ), vec3( 0.4, 0.33, 0.14 ), g.g ) * ( 0.6 + 0.5 * ( hill - q.y ) );
-    } else if ( h.z < 0.65 ) {
-      c = vec3( 0.07, 0.05, 0.035 ) * ( 0.6 + 0.9 * g.r );
-      c = mix( c, sTint( h.x ), step( length( ( q - vec2( 0.0, - 1.0 ) ) * vec2( 1.2, 1.0 ) ), 0.85 ) );
-      c = mix( c, vec3( 0.6, 0.4, 0.28 ) * ( 1.0 - 0.5 * smoothstep( - 0.2, 0.3, q.x ) ), step( length( ( q - vec2( 0.0, 0.2 ) ) * vec2( 1.35, 1.0 ) ), 0.4 ) );
-      c = mix( c, vec3( 0.05, 0.03, 0.02 ), step( length( ( q - vec2( 0.03, 0.42 ) ) * vec2( 1.2, 1.4 ) ), 0.38 ) * step( 0.3, q.y + 0.4 * abs( q.x ) ) );
-    } else {
-      c = mix( vec3( 0.68, 0.66, 0.6 ), sTint( h.x ), step( q.x * h.y + q.y * ( 1.0 - h.y ), 0.4 * ( h.w - 0.5 ) + 0.3 * ( g.r - 0.5 ) ) );
-      c = mix( c, sTint( h.y + 0.2 ), step( length( q - ( h.xy - 0.5 ) ), 0.3 + 0.2 * h.w ) );
-      c = mix( c, sTint( h.w ), step( abs( q.x - 0.5 + h.w ), 0.06 ) );
-    }
-    return vec4( c, 0.0 );
+    shine = .14;
+    return vec4( sArtwork(at.xy, at.z, at.w), 0. );
   }
   if ( id < 20.5 ) {
     if ( at.x == 9.0 && at.w == 1.0 ) return vec4( mix( vec3( 0.74, 0.72, 0.67 ), sTint( sB.x ), step( 0.55, sB.y ) * 0.8 ), 0.12 );
@@ -1429,6 +1438,9 @@ if ( follow && share<1. ) {
   sA = sHash( vec2( sSeed * 811.0, 1.5 ) );
   sB = sHash( vec2( sSeed * 677.0, 8.5 ) );
   sRun = vec2( floor( vShop.w / 4096.0 ), mod( vShop.w, 4096.0 ) ) * 0.01;
+  // Antiques start with the old views, galleries can draw from every school.
+  sFirst = sGoods == 7 ? (sHall == 8 || sBack == 6 ? 24. : 0.) + floor(sSeed * (sHall == 8 || sBack == 6 ? 10. : 64.)) :
+           (sHall == 1 || sHall == 2 ? 0. : sHall == 8 ? 16. : 32.) + floor(sSeed * 16.);
   sBench = sGoods == 0 || empty ? - 1.0 : max( 0.0, vShop.x - 0.04 );
   if ( sGoods == 12 || sGoods == 15 || sGoods == 14 ) sBench = min( sBench, 0.3 );
   // figures need room for their heads
@@ -1461,12 +1473,19 @@ if ( follow && share<1. ) {
     if ( sHallN.x > 0.5 && sHallN.y > 0.5 ) { sHallC = room_ / sHallN; sHasHall = true; }
   }
   if ( sGoods > 0 && sBench >= 0.0 ) {
+    // A hand-built window can extend beyond the end of its shared room.
+    sRun = clamp(sRun, .08, max(.08, sBox.x - .08));
+    if (sRun.y - sRun.x < .1) sBench = -1.;
+    if (sGoods == 7) {
+      if (sRun.y - sRun.x < .6) sBench = -1.;
+      sBench = min(sBench, sWallH - 1.56);
+    }
     sDispMid = 0.5 * ( sRun.x + sRun.y );
     sDispHalf = 0.5 * ( sRun.y - sRun.x );
     sDispTall = sGoods <= 2 ? 1.85 : sGoods == 15 ? 1.8 : sGoods == 7 ? 1.75 : sGoods == 8 ? 1.4 : sGoods == 3 || sGoods == 12 ? 1.25 : sGoods == 4 ? 1.1 : sGoods == 10 ? 1.0 : 0.8;
-    float w0 = sGoods <= 2 ? 1.1 : sGoods == 7 ? 1.05 : sGoods == 15 ? 1.4 : sGoods == 11 ? 0.15 : sGoods == 5 ? 0.3 : sGoods == 6 ? ( sDisplay == 15 ? .36 : .29 ) : .46;
+    float w0 = sGoods <= 2 ? 1.1 : sGoods == 7 ? max(1.05, sBox.x / 24.) : sGoods == 15 ? 1.4 : sGoods == 11 ? 0.15 : sGoods == 5 ? 0.3 : sGoods == 6 ? ( sDisplay == 15 ? .36 : .29 ) : .46;
     sDispN = max( 1.0, floor( 2.0 * sDispHalf / w0 ) );
-    sDispW = 2.0 * sDispHalf / sDispN;
+    sDispW = max(.001, 2.0 * sDispHalf / sDispN);
     sDispRows = sGoods == 5 || sGoods == 6 || sGoods == 11 ? 3.0 : sGoods == 9 || sGoods == 10 || sGoods == 12 ? 2.0 : 1.0;
     sDispDeep = 0.72 / sDispRows;
   }
@@ -1517,7 +1536,7 @@ export const roomMaterial = (): THREE.MeshStandardMaterial => furnished(new THRE
 export function furnished(mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
   mat.defines = { ...mat.defines, G_PANES: '' };
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, shopFolk, roomView, interiorUniforms);
+    Object.assign(shader.uniforms, art, shopFolk, roomView, interiorUniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec4 aRoom, aShop;

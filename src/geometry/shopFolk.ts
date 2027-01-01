@@ -1,3 +1,4 @@
+import { rememberArt } from './shopArt';
 import * as THREE from 'three';
 import { maybeGunzip, need } from '../need';
 import type { Answer, Ask } from './life/squeeze.worker';
@@ -61,10 +62,12 @@ export function rememberPanes(g: THREE.BufferGeometry): void {
     // A constant attribute has a single entry even when the geometry is indexed.
     const r = room.count === 1 ? 0 : i, a = shop.count === 1 ? 0 : i;
     const seed = shop.getZ(a), width = shop.getY(a), x = room.getW(r), y = shop.getX(a);
-    if (width <= 0 || (previous === seed && left === x && bottom === y)) continue;
+    if (previous === seed && left === x && bottom === y) continue;
     previous = seed;
     left = x;
     bottom = y;
+    rememberArt(g, room.getZ(r), i, room.getX(r), room.getY(r));
+    if (width <= 0) continue;
     const people = party(width, room.getZ(r), seed);
     if (!people.length) continue;
     const w = room.getX(r), h = room.getY(r);

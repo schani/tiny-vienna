@@ -11,6 +11,7 @@ import { GROUND, layGround, groundFiles } from './relief.mjs';
 // does not need the depth images or any material or placement changes.
 const glyphs = process.argv.includes('--glyphs') ? await import('./check_glyphs.mjs') : null;
 if (glyphs) globalThis.checkDrawn = glyphs.checkDrawn;
+const pictures = process.argv.includes('--pictures') ? await import('./check_pictures.mjs') : null;
 const root = process.cwd(),
   dir = mkdtempSync(join(tmpdir(), 'plates-'));
 const path = 'public/data/streetscape.json',
@@ -106,7 +107,7 @@ async function geometry() {
             contents: readFileSync(path, 'utf8')
               .replace('const c = h / 7;', glyphs ? "globalThis.checkDrawn('raised', s); const c = h / 7;" : "m = 'streetInk#ffffff'; const c = h / 7;")
               .replace('mesh.castShadow = kind', "if(kind==='streetInk') mesh.material.userData.streetInk=true; mesh.castShadow = kind")
-              .replace('const nor = normals(p)', 'const nor = new Float32Array(p.pos.length)')
+              .replace('const nor = normals(p)', pictures ? 'const nor = normals(p)' : 'const nor = new Float32Array(p.pos.length)')
               .replace('p.tint.forEach((m, i) => {', 'p.tint.forEach((m, i) => { if (Math.min(pos[i*9+1],pos[i*9+4],pos[i*9+7]) > 7) return;'),
           }));
           b.onLoad({ filter: /\/streetscape\.ts$/ }, ({ path }) => ({ loader: 'ts', contents: readFileSync(path, 'utf8') + '\nexport {gy};' }));
@@ -125,7 +126,7 @@ async function geometry() {
   const { records: buildings } = M.recordsOf(city, roads.context, json('context-meta'), roofs);
   M.setStreetscapeSurfaces(roads, city.parks);
   M.settle(JSON.parse(raw).off ?? []);
-  if (!glyphs) prepare(M);
+  if (!glyphs && !pictures) prepare(M);
   const replaced = new Set([...JSON.parse(readFileSync('src/geometry/replaced.json')), ...files.flatMap(([, f]) => f.replaces)]);
   // Keep the lower rows of drawn fronts. Retain global building indices for
   // the terrain lift even though only twelve houses are live at a time.
@@ -136,7 +137,7 @@ async function geometry() {
     ]),
   );
   const fronts = { fronts: glyphs ? M.FRONTS : low, pieces: M.PIECES, brought: new Set([...M.FRONTS.values()].flatMap((p) => p.parts ?? [])) };
-  const near = glyphs ? buildings.map((_,i)=>i) : buildings
+  const near = glyphs || pictures ? buildings.map((_, i) => i) : buildings
     .map((b, i) => {
       for (let j = 0; j < b.outer.length; j++) {
         const [x, z] = b.outer[j],
@@ -177,7 +178,7 @@ async function geometry() {
   const tasks = files.filter(([, f]) => f.replaces.some((id) => ids.has(id))).map(([name, f]) => ['landmarks/' + name, f.replaces]);
   for (const [name, [x, z, r]] of Object.entries(M.PLACES)) {
     if (name.startsWith('stephansdom') && !near.some((i) => buildings[i].name.startsWith('Stephansdom'))) continue;
-    if (glyphs || signs.some(([a, b]) => Math.hypot(a - x, b - z) < r + (review ? reach : 3))) tasks.push([name, []]);
+    if (glyphs || pictures || signs.some(([a, b]) => Math.hypot(a - x, b - z) < r + (review ? reach : 3))) tasks.push([name, []]);
   }
 
   for (const [name, ids] of tasks) {
@@ -283,6 +284,7 @@ function project(p, t, kind, sheet) {
   }
 }
 function scan(group, M) {
+  if (pictures) return pictures.inspect(group);
   group.updateMatrixWorld(true);
   const t = new Float64Array(15),
     mat = new M.Matrix4();
@@ -548,8 +550,9 @@ function report() {
 try {
   await geometry();
   if (glyphs) glyphs.reportGlyphs();
+  else if (pictures) pictures.summary();
   else report();
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
-process.exit();
+process.exit(process.exitCode ?? 0);

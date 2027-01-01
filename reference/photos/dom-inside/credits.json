@@ -137,5 +137,40 @@
   "artist": "Zairon",
   "license": "CC BY-SA 3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Wien_Dom_St._Stephan_Innen_Hochaltar.JPG"
+ },
+ "dom-icons.webp (poetsch)": {
+  "title": "Wien - Stephansdom, Maria-Pötsch-Altar.JPG",
+  "artist": "C.Stadler/Bwag",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_-_Stephansdom%2C_Maria-P%C3%B6tsch-Altar.JPG",
+  "changes": "Pócs Madonna, Stephan Pap, 1676. Perspective and veiling glare corrected. Adaptation under CC BY-SA 4.0."
+ },
+ "dom-icons.webp (januar)": {
+  "title": "Stephansdom innere Seitenaltäre - 3.jpg",
+  "artist": "Ricardalovesmonuments",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Stephansdom_innere_Seitenalt%C3%A4re_-_3.jpg",
+  "changes": "St Januarius. Rectified, cropped to exclude foreground figures. Adaptation under CC BY-SA 4.0."
+ },
+ "dom-icons.webp (nepo)": {
+  "title": "Stephansdom innere Seitenaltäre - 6.jpg",
+  "artist": "Ricardalovesmonuments",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Stephansdom_innere_Seitenalt%C3%A4re_-_6.jpg",
+  "changes": "St John Nepomuk and upper panel. Rectified, cropped and levels adjusted. Adaptation under CC BY-SA 4.0."
+ },
+ "sun.jpg": {
+  "title": "Maria in der Sonne.JPG",
+  "artist": "Uoaei1",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Maria_in_der_Sonne.JPG",
+  "changes": "Detail registered with the Frauenaltar photo. Adaptation under CC BY-SA 4.0."
+ },
+ "joseph.jpg": {
+  "title": "Stephansdom Josephsaltar Altarbild.JPG",
+  "artist": "Uoaei1",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Stephansdom_Josephsaltar_Altarbild.JPG",
+  "changes": "Detail registered with the Josephsaltar photo. Adaptation under CC BY-SA 4.0."
  }
 }
