@@ -378,10 +378,20 @@ export function heathenTower(k: DomKit, height: number, south: boolean) {
       const o = { x: 0, y: a + 0.95, w: 1.3, h: 2.4, top: i % 2 ? ('gothic' as const) : ('round' as const) };
       k.pierced(WALL, -hw, hw, a, b, r, [{ ...o, fill: null, splay: 0.3, deep: 0.35, lights: 1, hood: false }]);
       // two small arches on a column within the opening
-      const lights = [-0.33, 0.33].map((x) => outline({ x, y: a + 0.95, w: 0.5, h: 1.65, top: 'round' }));
-      k.sheet(WALL, outline(o), lights, r - 0.35, 0.92);
-      k.fine(() => { for (const p of lights) p.forEach((c, j) => { const d = p[(j + 1) % p.length]; k.quad(TRIM, [...c, r - 0.62], [...c, r - 0.35], [...d, r - 0.35], [...d, r - 0.62], 0.7); }); });
-      k.pane({ ...o, lights: 2, pane: 'louvre' }, r - 0.62);
+      // Looking along the wall, the returns are all that hide the sky
+      // beside the louvres. Use the same ring for the cut and the returns.
+      const pair = (close: boolean) => {
+        const ring = (p: V2[]) => close ? p : p.filter((_, j) => j < 2 || (j - 2) % 3 === 0);
+        const lights = [-0.33, 0.33].map(x => ring(outline({ x, y: o.y, w: 0.5, h: 1.65, top: 'round' })));
+        k.sheet(WALL, ring(outline(o)), lights, r - 0.35, 0.92);
+        for (const p of lights) p.forEach((c, j) => {
+          const d = p[(j + 1) % p.length];
+          k.quad(TRIM, [...c, r - 0.62], [...c, r - 0.35], [...d, r - 0.35], [...d, r - 0.62], 0.7);
+        });
+        // Only the rectangular strip behind the lights shows at a distance.
+        k.pane({ ...o, top: close ? o.top : 'flat', lights: 2, pane: 'louvre' }, r - 0.62);
+      };
+      k.either(() => pair(true), () => pair(false));
       k.solidLathe(TRIM, [[0.13, a + 0.95], [0.13, a + 1.05], [0.075, a + 1.13], [0.075, a + 1.98], [0.15, a + 2.18], [0.15, a + 2.28]], 0, r - 0.38, 10);
       k.box(TRIM, -0.85, 0.85, a + 0.83, a + 0.95, r - 0.4, r + 0.08);
       archFrieze(k, TRIM, hw * 2, b - 0.32, r, 0.66);
