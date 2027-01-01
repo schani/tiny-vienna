@@ -12,7 +12,7 @@ source = Path(__file__).resolve().parent
 sys.path.insert(0, str(source))
 parser = argparse.ArgumentParser()
 parser.add_argument('id', type=str)
-parser.add_argument('stage', choices=['prepare', 'bundle', 'normals', 'volume', 'fit', 'export'])
+parser.add_argument('stage', choices=['prepare', 'bundle', 'normals', 'volume', 'inspect_volume', 'fit', 'export'])
 args = parser.parse_args()
 if not re.fullmatch(r'[a-z][a-z0-9_-]+', args.id):
     parser.error('invalid work id')
@@ -39,12 +39,17 @@ if args.stage == 'prepare':
         if im is None:
             raise ValueError(file)
         if i == 0:
-            if abs(im.shape[1] * cfg.height / im.shape[0] - cfg.width) > 1:
+            margin=getattr(cfg, 'left_margin', 0)
+            if abs(im.shape[1] * cfg.height / im.shape[0] + margin - cfg.width) > 1:
                 raise ValueError('Photo dimensions do not match the trace')
-            subprocess.run(['magick', 'data/' + file, '-thumbnail', f'{cfg.width}x{cfg.height}', 'full.jpg'], check=True)
+            command=['magick','data/'+file,'-thumbnail',f'{cfg.width-margin}x{cfg.height}']
+            if margin:
+                command+=['-gravity','east','-background','#888888','-extent',f'{cfg.width}x{cfg.height}']
+            subprocess.run(command+['full.jpg'],check=True)
         for name, (x, y, w) in (cfg.boxes if i == 0 else cfg.secondary).items():
             if not re.fullmatch('[A-Za-z0-9_-]+', name):
                 raise ValueError(name)
+            if i == 0: x-=margin
             k = im.shape[0] / cfg.height
             transform = cv.getRotationMatrix2D((0, 0), 0, 2 / k) + [[0, 0, -2*x], [0, 0, -2*y]]
             crop = cv.warpAffine(im, transform, (2*w, 2*w), borderMode=cv.BORDER_REPLICATE)

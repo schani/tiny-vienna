@@ -59,5 +59,7 @@ print('volume',V.shape,flush=True)
 V=ndi.gaussian_filter(V,.72,output=V)
 v,f,n,val=marching_cubes(V,.021,allow_degenerate=False);del V,n,val
 v=v[:,[1,0,2]]*step+[0,0,low]
+if hasattr(cfg, 'register'):
+    v=cfg.register(v)
 print(len(f),flush=True)
 np.savez('base.npz',v=v,f=f)

@@ -42,6 +42,8 @@ for name,(x,y,w) in cfg.boxes.items():
         est=est*(1-mix)+b*mix
 est=unit(est)
 mask=clip((prior[:,:,2]-.05)*2.3)*(d>-9999)
+if getattr(cfg, 'left_margin', 0):
+    mask*=clip((X-cfg.left_margin)/9)
 change=solve(est,prior,mask,.046)
 image=cv.imread('full.jpg',0).astype('f')
 high=G(image,.75)-G(image,4)

@@ -25,6 +25,7 @@ step=scripts/statues-from-photos/step
 "$step" "$id" bundle
 "$step" "$id" normals
 "$step" "$id" volume
+"$step" "$id" inspect_volume
 "$step" "$id" fit
 "$step" "$id" export
 ```
@@ -45,6 +46,7 @@ works. Plan for about 2.5 GB on disk plus crops, arrays and inference caches.
 | bundle | 800 | Camera poses, pixel residuals and depth per landmark on stdout |
 | normals | 4800 | pilot/*-normal.png and corresponding NumPy arrays |
 | volume | 800 | Grid dimensions and face count of base.npz |
+| inspect_volume | 800 | Component bounds, closed edges and volume0.jpg through volume2.jpg |
 | fit | 800 | Component counts, posed.npz and fit0.jpg through fit2.jpg |
 | export | 800 | out0.jpg through out2.jpg, bounds and triangle counts, pair.gz |
 
