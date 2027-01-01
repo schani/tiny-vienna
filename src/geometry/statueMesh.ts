@@ -12,8 +12,8 @@ mark(statueMaterial, 'G_STATUE');
 statueMaterial.onBeforeCompile = (shader) => {
   shader.uniforms.uGlow = statueGlow;
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nattribute float aMetal, aCover;\nvarying float vMetal;\nvarying vec3 vStone;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMetal = aMetal; vStone = vec3( position.xz * length( modelMatrix[ 0 ].xyz ), aCover );');
+    .replace('#include <common>', '#include <common>\nattribute float aMetal, aCover;\nvarying float vMetal;\nvarying vec4 vStone;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMetal = aMetal; vStone = vec4( position.xz * length( modelMatrix[ 0 ].xyz ), ( mod( aCover, 8.0 ) - 1.0 ) / 6.0, floor( aCover / 8.0 ) * 0.001 );');
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\nuniform float uGlow;')
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -113,7 +113,11 @@ function rainShadow(pos: Int16Array, l: StatueLod, fresh: boolean) {
     const j = column(i), y = pos[i + 1] + 1.5 / scale;
     const cover = Number(top[j] > y) * 2 + Number(top[j - 1] > y) + Number(top[j + 1] > y)
       + Number(top[j - width] > y) + Number(top[j + width] > y);
-    pos[i + 3] = fresh ? -32767 : cover * 5461;
+    // Use local height for the plinth. The street grid can be several steps
+    // away from the foot of a monument on sloping ground. Low three bits are
+    // the rain shadow (zero for freshly cleaned stone), the rest millimetres.
+    const mm = Math.round(1000 * (l.c[1] + pos[i + 1] * l.s));
+    pos[i + 3] = Math.min(4095, Math.max(0, mm)) * 8 + (fresh ? 0 : cover + 1);
   }
 }
 
@@ -127,7 +131,7 @@ export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08, finish: 
   rainShadow(pos, l, finish === 'clean');
   const points = inter(pos, false);
   g.setAttribute('position', points);
-  g.setAttribute('aCover', new THREE.InterleavedBufferAttribute(points.data, 1, 3, true));
+  g.setAttribute('aCover', new THREE.InterleavedBufferAttribute(points.data, 1, 3, false));
   o += l.n * 8;
   const nor = new Int8Array(bin, o, l.n * 4);
   g.setAttribute('normal', inter(nor, true));

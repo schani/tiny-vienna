@@ -427,7 +427,7 @@ float gPixel = 0.05;
 #ifdef G_STATUE
 /** 1 letters, 0.8 bronze, 0.3 stone below bronze, 0.08 granite, 0.04 porphyry, 0 other stone */
 varying float vMetal;
-varying vec3 vStone;
+varying vec4 vStone;
 /** the grain seen from whichever side the surface faces */
 vec4 gAround( vec2 p, float y, float side, vec2 scale ) {
   return mix( texture( gGrain, vec2( p.x, y ) * scale ), texture( gGrain, vec2( p.y, y ) * scale + 0.43 ), side );
@@ -472,22 +472,40 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   float marble = smoothstep( 0.52, 0.79, light );
   float age = vStone.z < 0.0 ? 0.25 : 1.0;
   float cover = max( vStone.z, 0.0 );
-  float washedFace = open * ( 1.0 - cover ) * ( 0.52 + 0.48 * n.y );
-  float crust = 1.0 - smoothstep( 0.0, 0.75, washedFace + 0.25 * run );
-  float drip = smoothstep( 0.01, 0.18, run ) * ( 0.2 + 0.8 * cover ) * ( 1.0 - abs( n.y ) );
-  float foot = 1.0 - smoothstep( 0.0, 0.85, above + 0.45 * run );
+  float height = max( vStone.w, above - 1.5 );
+  float wall = 1.0 - abs( n.y );
+  float foot = 1.0 - smoothstep( 0.06, 0.88, height + 0.4 * run );
+  float shade = cover * 0.66 + ( 1.0 - open ) * 0.34;
+  float recess = smoothstep( 0.15, 0.83, shade - 0.72 * n.y + 0.25 * run );
+  // Airborne carbon sticks below edges. At their outer lip water picks it
+  // up again, leaving fine grey tracks that fade as the stone dries.
+  float flow = run + 0.34 * ( rain.r - 0.5 ) + 0.24 * ( rain.g - 0.5 );
+  float drip = smoothstep( 0.012, 0.19, flow ) * ( 0.32 + 0.68 * cover ) * wall;
+  float crust = recess * ( 0.62 + 0.38 * smoothstep( 0.35, 0.62, rain.r + 0.5 * speckle ) );
   float damp = max( 0.55 * foot, max( n.y * ( 0.33 + 0.67 * cover ), -n.z ) * open );
   float film = damp * smoothstep( 0.54, 0.73, blot.r + 0.55 * run + 0.45 * speckle );
-  float soil = ( 0.12 * crust + 0.30 * drip + 0.29 * foot ) * ( 0.75 + 0.5 * blot.r );
+  float soil = ( 0.44 * crust + 0.43 * drip + 0.27 * foot ) * ( 0.68 + 0.5 * blot.r );
   // A linear shoulder preserves the order of stones across the transition.
   float excess = max( light - 0.48, 0.0 ) / max( light, 0.48 );
   vec3 stone = c * ( 1.0 - chalk * 0.69 * excess * ( 0.55 + 0.45 * age ) );
   stone *= 1.0 + mix( 0.64, 0.32, marble ) * speckle;
-  stone *= 1.0 - age * smoothstep( 0.10, 0.49, light ) * ( 1.0 - gGranite() ) * ( soil * mix( 1.0, 0.76, marble ) + film * vec3( 0.21, 0.18, 0.27 ) );
+  float porous = age * smoothstep( 0.10, 0.49, light ) * ( 1.0 - gGranite() );
+  stone *= 1.0 - porous * ( min( 0.70, soil ) * mix( 1.0, 0.82, marble ) + film * vec3( 0.21, 0.18, 0.27 ) );
+  // Mineral bands run through the block, across mouldings and over the
+  // return. Derive their folds from the existing two scales of stone grain.
+  float band = blot.r + 0.24 * ( grit.r - 0.5 ) + 0.08 * speckle;
+  float vein = 1.0 - smoothstep( 0.003, 0.026 + gPixel, abs( band - 0.64 ) );
+  float crystal = smoothstep( 0.43, 0.66, light ) * chalk * ( 1.0 - gGranite() );
+  stone *= 1.0 - crystal * vec3( 0.26, 0.19, 0.11 )
+    * ( 0.8 * smoothstep( 0.37, 0.75, band ) + 0.48 * vein * ( 1.0 - smoothstep( 0.008, 0.04, gPixel ) ) );
+  // Ferruginous splash and run-off concentrate at the foot and below fittings.
+  float oxide = smoothstep( 0.53, 0.76, 0.56 * rain.r + 0.44 * blot.r + 0.55 * flow + 0.24 * speckle );
+  stone *= 1.0 - vec3( 0.11, 0.24, 0.39 ) * oxide * porous
+    * max( foot, wall * ( 1.0 - smoothstep( 0.62, 1.42, height ) ) );
   // Cut stones below the figure. Keep joints in the local frame across
   // risers and treads. Widen chipped mortar only at the grain's pits.
   vec2 rate = fwidth( vStone.xy ) / max( gPixel, 0.0001 );
-  if ( above < 1.7 && light > 0.21 && chalk > 0.0 && gPixel < 0.06 ) {
+  if ( height < 1.7 && light > 0.21 && chalk > 0.0 && gPixel < 0.06 ) {
     vec2 slab = vStone.xy + vec2( 0.68, 0.46 );
     vec2 piece = floor( slab / vec2( 1.36, 0.92 ) );
     vec2 edgeDist = abs( slab - ( piece + 0.5 ) * vec2( 1.36, 0.92 ) );
@@ -498,9 +516,17 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
     float width = 0.0035 + 0.009 * pit;
     float joint = 1.0 - smoothstep( width, width + gPixel, seam );
     float block = smoothstep( 0.94, 0.998, max( abs( n.y ), 1.0 - abs( n.y ) ) );
-    stone *= 1.0 - chalk * block * ( 1.0 - smoothstep( 0.75, 1.7, above ) )
-      * ( 1.0 - smoothstep( 0.022, 0.06, gPixel ) )
-      * ( 0.14 * ( gHash( piece ) - 0.5 ) + 0.54 * joint * width / ( width + 0.45 * gPixel ) );
+    float paving = chalk * block * ( 1.0 - smoothstep( 0.75, 1.7, height ) );
+    float close = 1.0 - smoothstep( 0.022, 0.06, gPixel );
+    // A damp margin follows the mortar. The tread itself is abraded grey,
+    // with a darker border where the lowest stone meets the path.
+    float moss = ( 1.0 - smoothstep( 0.006, 0.055, seam ) ) * smoothstep( 0.28, 0.66, band + run );
+    float tread = max( n.y, 0.0 ) * ( 1.0 - smoothstep( 0.61, 0.77, height ) );
+    float edge = 1.0 - smoothstep( 0.14, 0.19, height );
+    float slabTone = 0.23 * ( gHash( piece ) - 0.5 );
+    stone *= 1.0 - paving * ( 0.30 * tread + 0.32 * edge * wall );
+    stone *= 1.0 - paving * close * ( slabTone + 0.46 * joint * width / ( width + 0.45 * gPixel )
+      + vec3( 0.31, 0.24, 0.38 ) * moss * age );
   }
   // Black mica, pale quartz and larger patches of feldspar.
   if ( gGranite() > 0.0 ) {
