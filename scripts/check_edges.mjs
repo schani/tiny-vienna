@@ -170,6 +170,7 @@ const flat = new Uint8ClampedArray(4 * 2048 * 2048).fill(92);
 // quads. Raised letters on hand-built fronts are the actual stroke triangles.
 const contexts = new Proxy(
   {
+    createImageData: (width, height) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) }),
     getImageData: (x, y, width, height) => ({ width, height, data: flat }),
     measureText: (s) => ({
       width: s.length * 58,
