@@ -164,7 +164,33 @@ export function unpack(buf: ArrayBuffer): { mesh: Mesh; crowns: Mesh; tops: numb
     for (let k = 0; k < places; k++) list.push(lengths(n, MID[0]), lengths(n, MID[1]));
     for (let k = 0; k < places; k++) list.push(cm(n));
   }
+  joinRoads(mesh, paved, floor[0]);
   return { mesh, crowns, tops, fronts: [...near.values()], paved, grown };
+}
+
+/** The surveyed bank and the clipped road do not always end together.
+ * At open road ends facing the city, tuck a short strip under the paving
+ * so one cannot see sky through the joint (Johannesgasse in particular). */
+function joinRoads(mesh: Mesh, { x, y, z, faces, kind }: Paved, asphalt: number[]) {
+  const ends = new Map<number, number>();
+  for (let i = 0; i < faces.length; i += 3) {
+    for (let j = 0; j < 3; j++) {
+      const a = faces[i + j], b = faces[i + (j + 1) % 3];
+      if (!ends.delete(b * x.length + a)) ends.set(a * x.length + b, kind[i / 3]);
+    }
+  }
+  for (const [key, surface] of ends) {
+    if (surface !== 0) continue;
+    const a = Math.floor(key / x.length), b = key % x.length;
+    const dx = x[b] - x[a], dz = z[b] - z[a], length = Math.hypot(dx, dz);
+    if (length < 0.02) continue;
+    const mx = (x[a] + x[b]) / 2, mz = (z[a] + z[b]) / 2, d = edgeDepth(mx, mz);
+    if (d < -4 || d > 2) continue;
+    const u = -dz / length, v = dx / length;
+    if (edgeDepth(mx + u, mz + v) < d + 0.7) continue;
+    const put = (i: number, t: number) => mesh.corner(x[i] + t * u, y[i] - t * 0.08, z[i] + t * v, [0, 1, 0], asphalt, GROUND);
+    mesh.quad(put(a, 0), put(a, 5), put(b, 5), put(b, 0));
+  }
 }
 
 const VERTEX = /* glsl */ `
