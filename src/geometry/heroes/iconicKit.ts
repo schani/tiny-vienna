@@ -1213,7 +1213,7 @@ function skin(kind: string): THREE.MeshStandardMaterial {
 export const litSkins = (): THREE.MeshStandardMaterial[] => ['warm', 'domwarm', 'glow', 'lamp', 'shop', 'hall'].map(skin);
 
 /** corner normals: flat, or shared where the faces of a curved piece meet at less than 60° */
-function normals({ pos, soft }: Part): Float32Array {
+export function normals({ pos, soft }: Part): Float32Array {
   const out = new Float32Array(pos.length);
   const face = new Float32Array(pos.length / 3);
   for (let i = 0, o = 0; i < pos.length; i += 9, o += 3) {

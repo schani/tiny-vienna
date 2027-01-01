@@ -1,9 +1,11 @@
-// node scripts/check_ceilings.mjs [--covers] [--shops] [--fronts] [--interiors] [--routes] [--district] [walk name ...]
+// node scripts/check_ceilings.mjs [--facets] [--covers] [--shops] [--fronts] [--interiors] [--routes] [--district] [walk name ...]
 // Upward orthographic rays. Rasterise only the XZ footprints of triangles
 // onto sampled walking positions, keeping the first visible face from below.
 import { execFileSync } from 'node:child_process';
 import { readFile, rm } from 'node:fs/promises';
 import { stop } from 'esbuild';
+import { soffitAngles } from './soffit_angles.mjs';
+const facets = process.argv.includes('--facets');
 import { openModels } from './walk_models.mjs';
 import { landmarkWalks } from './walks.mjs';
 
@@ -35,6 +37,7 @@ function survey(name, group, samples, strict = true, defer = false) {
         a.fromBufferAttribute(p,ia).applyMatrix4(world);
         b.fromBufferAttribute(p,ib).applyMatrix4(world).sub(a);
         c.fromBufferAttribute(p,ic).applyMatrix4(world).sub(a);
+        let patch;
         const det = b.x*c.z - b.z*c.x;
         if (Math.abs(det) < 1e-9) continue;
         const front = det > 0 ? mat.side !== 1 : mat.side !== 0;
@@ -51,6 +54,14 @@ function survey(name, group, samples, strict = true, defer = false) {
               if (y < q.eye || y > q.top) continue;
               if (!front) { q.back = Math.min(q.back ?? Infinity,y); continue; }
               if (q.hit <= y) continue;
+              if (facets) {
+                if (!patch) {
+                  const face = b.clone().cross(c).normalize(), n = mesh.geometry.attributes.normal;
+                  const normals = [ia,ib,ic].map(i=>n ? a.clone().fromBufferAttribute(n,i).transformDirection(world) : face);
+                  patch = { pts: [a.clone(),b.clone().add(a),c.clone().add(a)],face,normals };
+                }
+                q.patch=patch;
+              }
               q.hit = y;
               q.ratio = 1;
               if (uv && map?.width > 1 && map.height > 1) {
@@ -69,6 +80,13 @@ function survey(name, group, samples, strict = true, defer = false) {
     }
   });
   if (defer) return;
+  if (facets) {
+    const bad = soffitAngles(samples);
+    if (bad.length) {
+      console.log('Facets', name, bad.length, 'worst', Math.max(...bad.map(f=>f.bend)).toFixed(2), 'degrees at', bad[0].mid.toArray());
+      errors.push([name, 'faceted soffit']);
+    }
+  }
   const holes = samples.filter(q=>q.hit == null), reversed = samples.filter(q=>q.back < (q.hit ?? Infinity) - .005);
   const stretched = samples.filter(q=>q.ratio > 4);
   console.log(name, samples.length, 'rays;', holes.length, 'open;', reversed.length, 'back;', stretched.length, 'stretched');
@@ -331,8 +349,8 @@ print(json.dumps(ways))
 // Use the saved walking axes as an independent contract. A removed front
 // must leave a hole in this test even if its plan no longer declares a way.
 async function vestibules() {
-  const {drawFront,STREETS,Group,Mesh,MeshBasicMaterial,BufferGeometry,BufferAttribute} =
-    await load('fronts', `import './fronts/pieces'; export {drawFront} from './fronts/build';
+  const {drawFront,STREETS,Group,Mesh,MeshBasicMaterial,BufferGeometry,BufferAttribute,normals} =
+    await load('fronts', `import './fronts/pieces'; export {normals} from './heroes/iconicKit'; export {drawFront} from './fronts/build';
       export {STREETS} from './fronts/streets';
       export {Group,Mesh,MeshBasicMaterial,BufferGeometry,BufferAttribute} from 'three';`);
   const fronts = new Group(), stone = new MeshBasicMaterial();
@@ -352,15 +370,19 @@ async function vestibules() {
     const back = o.reduce((sum,[x,z],i)=>sum+x*o[(i+1)%n][1]-z*o[(i+1)%n][0],0)<0;
     const p = drawFront(plan,back ? [...o].reverse() : o,e=>back ? (2*n-2-e)%n : e,facades[plan.house]?.kind);
     // Keep the passage, release the upper floors and the other façades.
-    const pos = p.pos, kept=[];
+    const pos = p.pos, kept=[], nor=facets ? normals(p) : null, keptNor=[];
     for (let i=0;i<pos.length;i+=9) {
       if (Math.min(pos[i+1],pos[i+4],pos[i+7])>10 || Math.max(pos[i+1],pos[i+4],pos[i+7])<1.64) continue;
       if (near.some(([x,z,u,v,w])=>Math.min(pos[i],pos[i+3],pos[i+6])<=Math.max(x,u)+w &&
           Math.max(pos[i],pos[i+3],pos[i+6])>=Math.min(x,u)-w &&
           Math.min(pos[i+2],pos[i+5],pos[i+8])<=Math.max(z,v)+w &&
-          Math.max(pos[i+2],pos[i+5],pos[i+8])>=Math.min(z,v)-w)) kept.push(...pos.subarray(i,i+9));
+          Math.max(pos[i+2],pos[i+5],pos[i+8])>=Math.min(z,v)-w)) {
+        kept.push(...pos.subarray(i,i+9));
+        if(nor) keptNor.push(...nor.subarray(i,i+9));
+      }
     }
     const g = new BufferGeometry().setAttribute('position',new BufferAttribute(new Float32Array(kept),3));
+    if (nor) g.setAttribute('normal',new BufferAttribute(new Float32Array(keptNor),3));
     fronts.add(new Mesh(g,stone));
     p.free();
   }

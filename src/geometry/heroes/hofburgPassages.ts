@@ -105,7 +105,7 @@ function swissHall(p: Part) {
   entry.box('gateDark', -wicket - 0.05, -wicket + 0.05, 3.36, 4.32, front, front + 0.026);
   entry.box('iron', -wicket - 0.027, -wicket + 0.027, 3.39, 4.29, front + 0.026, front + 0.032);
   p.add(entry, 0, 0, 0, Math.PI);
-  p.arched('putty', left, right, STREET, top, 0, hw - 0.12, spring, -lengthOf(SCHWEIZERTOR), -rear, 20);
+  p.arched('putty', left, right, STREET, top, 0, hw - 0.12, spring, -lengthOf(SCHWEIZERTOR), -rear, 32);
   for (const x of [left, right]) {
     const dir = x < 0 ? 1 : -1, out = x + dir * 0.055;
     face(p, 'putty', [[x, STREET, -front], [x, STREET, -rear], [x, top, -rear], [x, top, -front]], [0, 2, -6], 0.92);
