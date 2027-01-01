@@ -214,14 +214,13 @@ export function poolStatic(meshes: THREE.Mesh[]): void {
       continue;
     }
     const all = new (of.constructor as new (n: number) => THREE.TypedArray)(size);
-    for (const { array, base } of parts) {
-      all.set(array, base);
-      free(array);
-    }
     const sharedIdx = new THREE.BufferAttribute(all, 1);
     for (const { g, array, base } of parts) {
+      all.set(array, base);
       g.setIndex(sharedIdx);
-      g.setDrawRange(base, array.length);
+      // Detaching the old buffer resets its length. Record the range first.
+      g.setDrawRange(base, Math.min(g.drawRange.count, array.length));
+      free(array);
     }
     toRelease.push(sharedIdx);
   }

@@ -28,6 +28,17 @@ async function check() {
     assert.equal(index.byteLength, 60000 * Kind.BYTES_PER_ELEMENT);
     assert.deepEqual(result.index, index);
   }
+  const { poolStatic } = await load('src/render/shapes.ts');
+  const pair = [6000, 9000].map(n => {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
+    geometry.setIndex(new THREE.BufferAttribute(Uint16Array.from({ length: n }, (_, i) => i % 3), 1));
+    return new THREE.Mesh(geometry);
+  });
+  pair[1].geometry.setDrawRange(0, 7500);
+  poolStatic(pair);
+  assert.equal(pair[0].geometry.index, pair[1].geometry.index);
+  assert.deepEqual(pair.map(m => m.geometry.drawRange), [{ start: 0, count: 6000 }, { start: 6000, count: 7500 }]);
   const { depthOnlyTarget } = await load('src/render/depthTarget.ts');
   const textures = new Set(), frames = new Set(), props = new Map();
   const alloc = (set) => { const handle = {}; set.add(handle); return handle; };
@@ -111,3 +122,5 @@ try {
 } finally {
   await stop();
 }
+// shapes imports the renderer's cooperative scheduler, which keeps a MessageChannel open.
+process.exit(0);
