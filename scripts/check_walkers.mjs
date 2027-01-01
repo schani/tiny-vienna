@@ -1,7 +1,7 @@
 // Steps the crowd's clock and measures everyone in five views: speed, acceleration, facing against motion, slip of planted feet.
 // node scripts/check_walkers.mjs 60 4800 40 gait [summer | spring | autumn | winter]
 // node scripts/check_walkers.mjs [seconds] [people] [zoom | sweep] [below | arcades | steps]   (from the project folder); sweep zooms in and out all the time
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -40,6 +40,23 @@ if (where === 'gait' || where === 'squares') await M.loadCitizens('data/');
 const t0 = performance.now();
 const crowd = await M.buildCrowd(T, grid, +people, (o) => traffic.movers(o));
 console.log('built in', Math.round(performance.now() - t0), 'ms', JSON.stringify(crowd.counts()));
+// Sample the same day crowd used in the city for rank_sharpness.mjs.
+// Record each walker once a second, including outside the camera's view.
+if (where === 'footfall') {
+  const tracks = [];
+  M.setLifeView(() => false, true, 1);
+  for (let frame = 0; frame < +seconds * 20; frame++) {
+    traffic.update(.05);
+    crowd.update(.05);
+    if (frame % 20) continue;
+    crowd.people().forEach(({ w }, id) => {
+      if (w.here) (tracks[id] ??= []).push([+w.x.toFixed(2), +w.z.toFixed(2)]);
+    });
+  }
+  await writeFile(process.argv[6], JSON.stringify(tracks));
+  console.log(tracks.filter(Boolean).length, 'pedestrian tracks');
+  process.exit(0);
+}
 if (where === 'squares') {
   const { squares } = await import('./square_counts.mjs');
   squares(M, crowd, traffic, +seconds, ss);
