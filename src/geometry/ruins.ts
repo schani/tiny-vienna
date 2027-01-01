@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { createLetterAtlas, letterMaterial, measure, type Setting } from './shopLetters';
+import { mark } from '../render/shading';
 import earcut from 'earcut';
 import type { Pt2 } from '../types';
 import { smooth, brickworkTex, rubbleTex, sedumTex, type SurfaceTex } from './streetTextures';
@@ -113,7 +116,7 @@ class Masonry {
   piece(point: (u: number, v: number, depth: number) => number[], width: number, height: number, depth: number, clay: boolean, tone: string, shade = 1, course = false) {
     const random = this.rnd;
     const color = new THREE.Color(tone).multiplyScalar(shade * (0.82 + random() * 0.32));
-    const bevel = clay ? 0.055 : 0.16;
+    const bevel = clay ? 0.055 : 0.26;
     if (course) {
       // On upright faces only the projecting facets are visible. Two
       // high points on a shallow ridge break up the face above the mortar.
@@ -147,7 +150,7 @@ class Masonry {
   courses(r: Pt2[], low: number, tops: number[], clay: boolean, cellar = false) {
     const random = this.rnd;
     const palette = clay ? ['#aa7054', '#9e624b', '#7d5344', '#bf8e6b', '#a48370', '#c1a38b'] :
-      ['#b5a584', '#938570', '#ccbf9c', '#bcb19c', '#938c79', '#796e60', '#cbb482'];
+      ['#93897a', '#928678', '#a99e8a', '#aea597', '#8d887e', '#796e60', '#9b9282'];
     const pick = () => palette[Math.floor(random() * palette.length)];
     r.forEach(([x, z], i) => {
       const j = (i + 1) % r.length;
@@ -158,24 +161,36 @@ class Masonry {
       // Below the visible return of the cellar lip the brick lining
       // continues in the bonded courses of the recessed backing.
       for (let y = cellar ? low + DEEP - 0.67 : low; y < Math.max(tops[i], tops[j]);) {
-        const step = clay ? 0.10 : 0.155 + random() * 0.14;
+        const step = clay ? 0.10 : 0.112 + random() * 0.17;
         for (let a = 0; a < len;) {
-          const w = Math.min(len - a, (clay ? 0.285 : 0.39) * (a ? 0.8 + random() * 0.48 : 0.45 + random() * 0.55));
+          const w = Math.min(len - a, clay ? 0.285 * (a ? 0.8 + random() * 0.48 : 0.45 + random() * 0.55) : 0.115 + random() * 0.58);
           const s = a + w / 2;
           a += w;
           const h = Math.min(step, H(s) - y);
           if (h < 0.035 || w < 0.045) continue;
-          this.piece((u, v, d) => at(s - u, y + h / 2 + v, d), w, h, clay ? 0.029 : 0.065, clay, pick(), cellar ? 0.32 + 0.65 * (y - low) / DEEP : 1, true);
+          this.piece((u, v, d) => at(s - u, y + h / 2 + v, d), w, h, clay ? 0.029 : 0.018 + random() * 0.055, clay, pick(), cellar ? 0.32 + 0.65 * (y - low) / DEEP : 1, true);
         }
         y += step;
       }
       if (cellar) return;
       for (let a = 0; a < len;) {
-        const w = Math.min(len - a, clay ? 0.29 : 0.21 + random() * 0.28);
+        const w = Math.min(len - a, clay ? 0.29 : 0.115 + random() * 0.53);
         const s = a + w / 2;
         a += w;
         if (w < 0.055) continue;
-        this.piece((u, v, d) => at(s + u, H(s + u) + d, v - 0.105), w, clay ? 0.205 : 0.28, 0.045 + random() * (clay ? 0.034 : 0.11), clay, pick(), 1.14);
+        this.piece((u, v, d) => at(s + u, H(s + u) + d, v - 0.105), w, clay ? 0.205 : 0.16 + random() * 0.21, 0.028 + random() * (clay ? 0.038 : 0.059), clay, pick(), 1.08);
+        if (random() < 0.19) {
+          // Blades spring from the exposed bed at the end of a stone.
+          const root = a - 0.012, base = H(root);
+          for (let k = 0; k < 8; k++) {
+            const d = -0.08 + random() * 0.08, h = 0.06 + random() * 0.14;
+            const leaf = new THREE.Color(random() < 0.6 ? '#757835' : '#8b9045');
+            const l = at(root - 0.008, base - 0.01, d), r = at(root + 0.008, base - 0.01, d);
+            const tip = at(root + random() * 0.14 - 0.07, base + h, d + random() * 0.15 - 0.05);
+            this.face(l, r, tip, leaf, 1);
+            this.face(r, l, tip, leaf, 0.85);
+          }
+        }
       }
     });
   }
@@ -218,13 +233,13 @@ export function buildRuins(pit: Pt2[], floorY: number): THREE.Group {
       const r = ring(px), out: Pt2[] = [];
       r.forEach((a, i) => {
         const b = r[(i + 1) % r.length];
-        const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.3));
+        const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / (w.brick ? 0.3 : 0.54)));
         for (let k = 0; k < n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n + (rnd() - 0.5) * 0.09, a[1] + ((b[1] - a[1]) * k) / n + (rnd() - 0.5) * 0.09]);
       });
       return wind(out, sign);
     };
     const outer = broken(w.px, 1), hole = w.hole && broken(w.hole, -1);
-    const tops = Array.from({ length: outer.length + (hole?.length ?? 0) }, () => floorY + w.h + (rnd() - 0.5) * 0.034);
+    const tops = Array.from({ length: outer.length + (hole?.length ?? 0) }, () => floorY + w.h + (rnd() - 0.5) * (w.brick ? 0.034 : 0.082));
     relief.courses(outer, floorY, tops, !!w.brick);
     // Rubble and small pale inclusions in the massive garden wall core.
     if (w.h > 1.3) {
@@ -234,7 +249,7 @@ export function buildRuins(pit: Pt2[], floorY: number): THREE.Group {
           const a = x + rnd() * 0.145, b = z + rnd() * 0.11;
           if (!inside(a, b, outer)) continue;
           relief.piece((u, v, d) => [a + u, floorY + w.h + d, b - v], 0.18 + rnd() * 0.15, 0.13 + rnd() * 0.14,
-            0.04 + rnd() * 0.07, false, rnd() < 0.27 ? '#c5bda9' : '#897c63');
+            0.018 + rnd() * 0.058, false, rnd() < 0.27 ? '#aba190' : '#897e70');
         }
     }
     if (hole) relief.courses(hole, floorY, tops.slice(outer.length), true);
@@ -311,11 +326,17 @@ export function graniteRim(r: Pt2[], floor: number, rim: number) {
     const k = 1 / (1 + a[0] * b[0] + a[1] * b[1]);
     return profile.map(([d, y]) => [x + d * (a[0] + b[0]) * k, y, z + d * (a[1] + b[1]) * k]);
   });
+  const normals: number[] = [];
   let u = 0;
   section.forEach((a, i) => {
     const b = section[(i + 1) % r.length];
     const v = u + Math.hypot(a[0][0] - b[0][0], a[0][2] - b[0][2]) / 10;
+    const across = profile.map((_, k) => {
+      const angle = Math.PI * Math.max(0, Math.min(1, (k - 2) / 12));
+      return [-normal[i][0] * Math.cos(angle), Math.sin(angle), -normal[i][1] * Math.cos(angle)];
+    });
     for (let k = 1; k < a.length; k++) {
+      for (const j of [k-1,k-1,k,k,k-1,k]) normals.push(...across[j]);
       const y = profile[k - 1][2], t = profile[k][2];
       pos.push(...a[k - 1], ...b[k - 1], ...a[k], ...a[k], ...b[k - 1], ...b[k]);
       uv.push(u, y, v, y, u, t, u, t, v, y, v, t);
@@ -325,7 +346,7 @@ export function graniteRim(r: Pt2[], floor: number, rim: number) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  geo.computeVertexNormals();
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: smooth(canvas), side: THREE.DoubleSide, roughness: 0.76 }));
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;
@@ -341,25 +362,27 @@ export function excavationPanel(a: Pt2, b: Pt2, rim: number) {
   const ctx = canvas.getContext('2d')!;
   ctx.fillStyle = '#393937';
   ctx.fillRect(0, 0, 1024, 384);
-  ctx.fillStyle = '#eee8d8';
-  ctx.font = 'bold 41px sans-serif';
-  ctx.fillText('Die Ausgrabungen am Michaelerplatz', 36, 60);
-  ctx.font = '26px sans-serif';
-  for (const [i, line] of ['Vindobona · Canabae legionis', 'Limesstraße und Straße nach Scarbantia', 'Renaissance · Paradeisgartel', 'Wohnhäuser des frühen 19. Jahrhunderts', 'Stadtarchäologie Wien · 1990/91'].entries())
-    ctx.fillText(line, 38, 122 + i * 50);
+  const lines = ['Die Ausgrabungen am Michaelerplatz', 'Vindobona · Canabae legionis', 'Limesstraße und Straße nach Scarbantia', 'Renaissance · Paradeisgartel', 'Wohnhäuser des frühen 19. Jahrhunderts', 'Stadtarchäologie Wien · 1990/91'];
+  const wanted = lines.map((text, i) => ({ text, setting: { face: i ? 'grotesk' : 'bold' } as Setting }));
+  const atlas = createLetterAtlas(wanted), quads: THREE.BufferGeometry[] = [];
+  const ink = new THREE.Color('#eee8d8').toArray();
+  wanted.forEach(({ text, setting }, i) => {
+    const m = measure(text, setting), h = i ? 0.036 : 0.058;
+    const w = Math.min(h, (i ? 0.76 : 1.24) / (m.right + m.left));
+    const baseline = i ? 0.092 - (i - 1) * 0.066 : 0.174;
+    for (const { rect, x0, x1, y0, y1 } of atlas.letters(text, setting)) {
+      const g = new THREE.PlaneGeometry((x1-x0)*w, (y1-y0)*h);
+      const uv = g.getAttribute('uv');
+      for (let k = 0; k < 4; k++) uv.setXY(k, uv.getX(k) ? rect.u1 : rect.u0, uv.getY(k) ? rect.v1 : rect.v0);
+      g.setAttribute('color', new THREE.Float32BufferAttribute([...ink,...ink,...ink,...ink], 3));
+      quads.push(g.translate(-0.63 + (x0+x1)*w/2, baseline + (y0+y1)*h/2, 0.024));
+    }
+  });
   ctx.save();
   ctx.translate(790, 210);
   ctx.rotate(1.22);
   ctx.scale(0.218, 0.218);
   ctx.translate(-525, -690);
-  const inside = (x: number, z: number, r: Pt2[]) => {
-    let yes = false;
-    r.forEach(([a, b], j) => {
-      const [c, d] = r[(j + 1) % r.length];
-      if (b > z !== d > z && x < a + (z - b) * (c - a) / (d - b)) yes = !yes;
-    });
-    return yes;
-  };
   for (const w of WALLS) {
     ctx.beginPath();
     for (let i = 0; i < w.px.length; i += 2) ctx.lineTo(w.px[i], w.px[i + 1]);
@@ -371,17 +394,22 @@ export function excavationPanel(a: Pt2, b: Pt2, rim: number) {
   const geo = new THREE.BoxGeometry(1.36, 0.51, 0.045);
   const uv = geo.getAttribute('uv');
   for (let i = 0; i < uv.count; i++) if (i < 16 || i >= 20) uv.setXY(i, 0.012, 0.012);
-  const panel = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: smooth(canvas, false), roughness: 0.64 }));
+  const panel = new THREE.Group();
+  const board = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: smooth(canvas, false), roughness: 0.64 }));
+  mark(board.material, 'G_CLEAN');
+  const letters = new THREE.Mesh(mergeGeometries(quads), letterMaterial(atlas.texture, '#000000', 0.05));
+  letters.receiveShadow = true;
+  panel.add(board, letters);
   const yaw = Math.atan2(b[1] - a[1], a[0] - b[0]);
   panel.rotation.order = 'YXZ';
   panel.rotation.set(-0.46, yaw, 0);
   panel.position.set((a[0] + b[0]) / 2 + Math.sin(yaw) * 0.22, rim + 1.08, (a[1] + b[1]) / 2 + Math.cos(yaw) * 0.22);
-  panel.castShadow = panel.receiveShadow = true;
+  board.castShadow = board.receiveShadow = true;
   return panel;
 }
 
 /** White cover over the canal: a vault with ribs along it. */
-export function ribbedCover(length: number): THREE.BufferGeometry {
+export function ribbedCover(length: number) {
   const geo = new THREE.CylinderGeometry(0.8, 0.8, length, 96, 1, true, 0, Math.PI);
   const p = geo.getAttribute('position');
   for (let i = 0; i < p.count; i++) {
@@ -391,5 +419,38 @@ export function ribbedCover(length: number): THREE.BufferGeometry {
     p.setZ(i, p.getZ(i) * k);
   }
   geo.computeVertexNormals();
-  return geo;
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 1024;
+  const ctx = canvas.getContext('2d')!;
+  let seed = 1586;
+  const rnd = () => ((seed = seed * 16807 % 2147483647) / 2147483647);
+  ctx.fillStyle = '#c9c5b9';
+  ctx.fillRect(0, 0, 256, 1024);
+  // U wraps the semicircle. Runoff crosses the ribs, with moss collecting
+  // in their troughs and at the two damp feet.
+  for (let i = 0; i < 340; i++) {
+    const x = rnd() < 0.5 ? 0 : 256, y = rnd() * 1024;
+    const streak = ctx.createLinearGradient(x, y, x + (x ? -1 : 1) * (12 + rnd() * 105), y);
+    streak.addColorStop(0, 'rgba(73,61,45,0.24)');
+    streak.addColorStop(1, 'rgba(91,78,61,0)');
+    ctx.fillStyle = streak;
+    ctx.fillRect(0, y, 256, 0.5 + rnd() * 4);
+  }
+  for (let i = 0; i < 2800; i++) {
+    const trough = Math.floor(rnd() * 12);
+    const x = (trough + 0.5) * 256 / 12 + rnd() * 6 - 3, y = rnd() * 1024;
+    const foot = trough === 0 || trough === 11;
+    ctx.fillStyle = foot ? 'rgba(67,75,33,0.38)' : 'rgba(93,84,63,0.14)';
+    ctx.fillRect(x,y,1+rnd()*3,2+rnd()*19);
+    if (rnd() < (foot ? 0.18 : 0.01)) {
+      ctx.fillStyle = rnd() < 0.5 ? '#976635' : '#785539';
+      ctx.beginPath();
+      ctx.ellipse(x,y,2,4,rnd()*3,0,2*Math.PI);
+      ctx.fill();
+    }
+  }
+  const pipe = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: smooth(canvas, false), roughness: 0.76, side: THREE.DoubleSide }));
+  pipe.receiveShadow = true;
+  return pipe;
 }

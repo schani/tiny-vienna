@@ -1,3 +1,4 @@
+import { cutDetails } from './cutDetails';
 import places from './pavingPlaces.json';
 import { mark } from '../render/shading';
 import { bend } from './life/path';
@@ -467,6 +468,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
   const granite = new THREE.Color('#ffffff');
   const earth = new THREE.Color('#806441');
   const gutter = new THREE.Color('#c3c0b9');
+  const firstDetail = group.children.length;
   const W = detail.walls;
   const gullyAt: Array<[number, number, number]> = [];
   let runDist = 0;
@@ -1207,6 +1209,8 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
   );
 
   if (due()) await breath();
+  // The Hohe Brücke also calls this builder for its own deck and lower street.
+  if (detail.features.plate) for (const child of group.children.slice(firstDetail)) child.traverse(cutDetails);
   if (excavation && mine(...excavation[0])) group.add(buildExcavation(excavation, heightAt, detail.features));
   const ramps = (detail.features.ramps ?? []).filter((r) => mine(r.path[0], r.path[1]));
   if (ramps.length) group.add(buildRamps(ramps));
@@ -1247,10 +1251,7 @@ export function buildExcavation(
   if (f.pitCover) {
     const [x0, z0, x1, z1] = f.pitCover;
     const L = Math.hypot(x1 - x0, z1 - z0);
-    const pipe = new THREE.Mesh(
-      ribbedCover(L + 0.5),
-      new THREE.MeshStandardMaterial({ color: '#f1efe9', roughness: 0.6, side: THREE.DoubleSide })
-    );
+    const pipe = ribbedCover(L + 0.5);
     pipe.rotation.order = 'YXZ';
     pipe.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
     pipe.rotation.z = Math.PI / 2;
