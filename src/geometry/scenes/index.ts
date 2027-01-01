@@ -8,6 +8,8 @@ import { buildFlags } from './flags';
 import { buildFolk, SCENE_SPOTS } from './folk';
 import { buildFountains } from './fountains';
 import { buildPond } from './pond';
+import { poolRims } from './pools';
+import { elisabethGarden } from './elisabeth';
 import { steamSources } from './steam';
 
 export { SCENE_SPOTS };
@@ -44,11 +46,13 @@ export function buildScenes(data: CityData, streetscape: StreetscapeData | null,
   group.name = 'scenes';
   const flags = buildFlags(data);
   const pond = buildPond(data);
+  const garden = elisabethGarden(data);
+  group.add(...garden.fixed, ...garden.pads);
   const fountains = buildFountains(statues);
   const steam = buildPlumes(steamSources(streetscape?.kiosks ?? []));
   const folk = buildFolk(data, streetscape?.kiosks);
   group.add(flags.mesh, fountains.group, steam.mesh, folk.group);
-  if (pond.mesh) group.add(pond.mesh);
+  if (pond.mesh) group.add(pond.mesh, ...poolRims(data));
 
   let ducks: THREE.InstancedMesh | null = null;
   return {
@@ -59,6 +63,7 @@ export function buildScenes(data: CityData, streetscape: StreetscapeData | null,
       const open = s.hour < 4 || s.hour >= 8;
       flags.setWind(s.wind);
       pond.setIce(winter);
+      for (const pad of garden.pads) pad.visible = !winter;
       G.gFreeze.value = winter ? 1 : 0;
       pond.setWind(s.wind);
       // the city drains its monumental fountains from November to spring
@@ -76,7 +81,8 @@ export function buildScenes(data: CityData, streetscape: StreetscapeData | null,
       if (steam.mesh.visible) steam.update();
       folk.group.visible = view.zoom >= NEAR && folk.count() > 0 && (PEOPLE.some(inView) || folk.stalls.some(inView));
       if (folk.group.visible) folk.update(dt);
-      if (!pond.mesh || view.zoom < NEAR || !inView(POND)) return;
+      if (!pond.mesh || view.zoom < NEAR) return;
+      if (!inView(POND)) return pond.update(dt, null);
       ducks ??= (group.parent?.getObjectByName('ducks') as THREE.InstancedMesh | undefined) ?? null;
       pond.update(dt, ducks);
     },

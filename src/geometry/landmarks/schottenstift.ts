@@ -18,7 +18,6 @@ function fountain(p: Part, x: number, z: number) {
   const R = 2.75;
   p.run(ring(R), [[0.2, -0.3], [0.2, 0.32], [0.12, 0.36], [0.12, 0.42], [0.02, 0.46], [0.08, 0.58], [0.07, 0.72], [-0.02, 0.86], [-0.04, 1.0], [0.05, 1.03], [0.16, 1.1], [0.18, 1.18], [0.12, 1.24], [-0.3, 1.24], [-0.3, 0.55]], m, true);
   p.volume(ring(R - 0.2), 0.3, 0.62, '#3f6473', null);
-  p.volume(ring(R - 0.26), 0.62, 1.0, 'glass#5b7f88', null);
   for (const [i, c] of ring(R + 0.02).entries()) {
     const q = new Part();
     // pier at the corner, bellied like the wall

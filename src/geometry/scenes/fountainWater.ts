@@ -17,6 +17,8 @@ export interface Jet {
   white?: number;
   /** drops that fly with it */
   spray?: number;
+  /** maximum radius of the rings where a narrow trough catches the jet */
+  rings?: number;
   /** height where it ends, when that is not a basin */
   to?: number;
   /** instead of gravity: water that runs down a surface */
@@ -121,8 +123,19 @@ export const FOUNTAINS: Record<string, Fountain> = {
   hannakenbrunnen: { water: ['#aaa38b', '#78735c'] },
   volksgartenbrunnen: { water: ['#a6b0a3', '#68776d'], lively: 1.2 },
   'volksgartenbrunnen-becken': { water: ['#878862', '#515c3e'], island: [0, 0, 1.05], lively: 0.72 },
-  'elisabeth-brunnen': { water: ['#9f9f85', '#666b57'] },
-  'elisabeth-schale': { water: ['#a1aa98', '#677669'], lively: 1.2 },
+  // Jar mouths and inclinations from the carved figures. The water
+  // falls just inside the lip of the 1.36 m deep receiving trough.
+  'elisabeth-brunnen': {
+    water: ['#9f9f85', '#666b57'],
+    jets: [
+      { from: [-1.371, 3.152, 0.398], v: [0.709, -0.866, 0.943], r: 0.011, breaks: 0.89, white: 0.12, spray: 4, rings: 0.32 },
+      { from: [1.452, 3.351, 0.571], v: [-0.222, -0.244, 0.682], r: 0.012, breaks: 0.87, white: 0.14, spray: 5, rings: 0.28 },
+    ],
+  },
+  'elisabeth-schale': {
+    water: ['#a1aa98', '#677669'], lively: 1.2,
+    jets: [{ from: [0, 1.98, 0], v: [0.046, 2.6, 0.034], r: 0.013, breaks: 0.46, white: 0.24, spray: 14, rings: 0.39 }],
+  },
   donnerbrunnen: {
     water: ['#a9d2c9', '#7fbab1'],
     jets: [

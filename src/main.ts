@@ -50,6 +50,8 @@ import { fetchKept, keep, keptParts, tidy } from './geometry/store';
 import type { Built, FileName, Files, Work } from './geometry/works';
 import replaced from './geometry/replaced.json';
 import { buildScenes } from './geometry/scenes';
+import { isYew } from './geometry/elisabethPlan';
+import { pools } from './geometry/scenes/pools';
 import { buildChristmas, type Christmas } from './geometry/christmas';
 import { belowFloor, belowFree, belowKnown, belowStand, loadBelow } from './geometry/below';
 import { groundedModels } from './geometry/onGround';
@@ -202,6 +204,7 @@ async function init() {
   if (due()) await breath();
   const onGround = statueRecords.filter((r) => !r.fixed && !r.wall && (r.y ?? 0) < 2);
   levelUnder(onGround.map((r) => ({ x: r.x, z: r.z, r: statueExtent(r).width / 2 })));
+  levelUnder(pools);
   if (due()) await breath();
   await layFoundations(allBuildings, footprints, groupOf);
 
@@ -260,7 +263,7 @@ async function init() {
   let stage: Stage | null = null;
   if (due()) await breath();
   // 1. What needs little time, trees first; the driver compiles its programs meanwhile
-  const trees = buildTrees(data.trees.filter((tr) => !clearings.some((c) => Math.hypot(tr.x - c.x, tr.z - c.z) < c.r)), (t) =>
+  const trees = buildTrees(data.trees.filter((tr) => !isYew(tr) && !clearings.some((c) => Math.hypot(tr.x - c.x, tr.z - c.z) < c.r)), (t) =>
     t.y ? buildingBase(footprints.nearest(t.x, t.z, 24)) : groundHeight(t.x, t.z) + (t.off ?? 0),
     (x, z) => footprints.at(x, z).length > 0,
     data.roads
