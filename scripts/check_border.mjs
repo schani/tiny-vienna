@@ -1,5 +1,6 @@
 // node scripts/check_border.mjs — sample the field as the shader does on both sides of every edge.
 import { build, stop } from 'esbuild';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 const { outputFiles } = await build({
   stdin: { resolveDir: process.cwd(), contents: "export { borderField } from './src/postprocess/border'; export { OUTLINE } from './src/outline'" },
@@ -10,10 +11,10 @@ const { borderField, OUTLINE } = await import('data:text/javascript;base64,' + B
 const { tBorder, uBorder } = borderField();
 const { data, width: w, height: h } = tBorder.value.image;
 const { x: left, y: top, z: scaleX, w: scaleZ } = uBorder.value;
-function sample(x, z) {
+function sample(x, z, field = data) {
   const u = Math.max(0, Math.min(w - 1, (x - left) * scaleX * w - 0.5));
   const v = Math.max(0, Math.min(h - 1, (z - top) * scaleZ * h - 0.5));
-  const row = j => data[j * w + Math.floor(u)] * (1 - u % 1) + data[j * w + Math.ceil(u)] * (u % 1);
+  const row = j => field[j * w + Math.floor(u)] * (1 - u % 1) + field[j * w + Math.ceil(u)] * (u % 1);
   return row(Math.floor(v)) * (1 - v % 1) + row(Math.ceil(v)) * (v % 1) - 40;
 }
 let worst = 0, tested = 0;
@@ -40,3 +41,22 @@ for (let k = 0; k < data.length; k++) {
   assert(Math.abs(data[k] - Math.max(0, Math.min(255, 40 + (inside ? -1 : 1) * Math.sqrt(dist)))) <= 0.501);
 }
 console.log(w, h, 'texels,', tested, 'samples along the border, largest error', worst.toFixed(2), 'm');
+
+// The physical model continues across the canal. Sample every metre of
+// the actual cut edge too, including the joints between river and land.
+const { side } = JSON.parse(readFileSync('public/data/roads-detail.json', 'utf8')).features.plate;
+const plate = borderField(side).tBorder.value.image.data;
+let rim = 0;
+for (const line of side) {
+  for (let i = 4; i < line.length; i += 3) {
+    const x = line[i - 3], z = line[i - 2], dx = line[i] - x, dz = line[i + 1] - z;
+    const n = Math.ceil(Math.hypot(dx, dz));
+    for (let j = 0; j < n; j++) {
+      const d = sample(x + dx * j / n, z + dz * j / n, plate);
+      assert(d >= -3, 'plate side still visible at ' + [x, z, d]);
+      rim++;
+    }
+  }
+}
+assert(sample(0, 0, plate) < -30);
+console.log(rim, 'samples at the edge of the model');
