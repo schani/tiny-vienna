@@ -516,7 +516,7 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   float pool = smoothstep( 0.63, 0.79, blot.r + 0.45 * run ) * ( 1.0 - track );
   float moisture = 1.0 - wear * ( 1.0 - pool );
   float film = damp * moisture * smoothstep( 0.54, 0.73, blot.r + 0.55 * run + 0.45 * speckle );
-  float soil = ( 0.23 * crust + 0.21 * drip + 0.19 * foot * ( 1.0 - 0.55 * wear ) ) * ( 0.68 + 0.5 * blot.r );
+  float soil = ( 0.22 * crust + 0.19 * drip + 0.19 * foot * ( 1.0 - 0.55 * wear ) ) * ( 0.68 + 0.5 * blot.r );
   // A linear shoulder preserves the order of stones across the transition.
   float excess = max( light - 0.48, 0.0 ) / max( light, 0.48 );
   vec3 stone = c * ( 1.0 - chalk * 0.69 * excess * ( 0.55 + 0.45 * age ) );
@@ -525,16 +525,16 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   // Reserve most of the lift for warm ashlar. The upper end of the
   // marble palette already includes sun bleaching from the bake.
   float buff = smoothstep( 0.035, 0.14, c.r - c.b ) * ( 1.0 - smoothstep( 0.69, 0.82, light ) );
-  stone *= 1.0 + ( 0.04 + 0.16 * buff ) * washedStone * chalk * smoothstep( 0.28, 0.58, light );
+  stone *= 1.0 + ( 0.075 + 0.16 * buff ) * washedStone * chalk * smoothstep( 0.28, 0.58, light );
   stone *= 1.0 + mix( 0.38, 0.22, marble ) * speckle * ( 1.0 - 0.65 * wear );
   float porous = age * smoothstep( 0.10, 0.49, light ) * ( 1.0 - gGranite() );
-  stone *= 1.0 - porous * ( min( 0.4, soil ) * mix( 1.0, 0.82, marble ) + film * vec3( 0.125, 0.105, 0.16 ) );
+  stone *= 1.0 - porous * ( min( 0.4, soil ) * mix( 1.0, 0.82, marble ) + film * vec3( 0.16, 0.13, 0.21 ) );
   // Black gypsum crust survives in the lee of projecting stone, but
   // only where water has not already scoured the surface. Use the fine
   // relief as the broken boundary of the deposit, not as a uniform tint.
   float lee = smoothstep( 0.38, 0.89, shade - 0.58 * n.y );
-  float carbon = smoothstep( 0.26, 0.86, rain.r + 0.15 * run + 0.24 * speckle );
-  stone *= 1.0 - 0.26 * lee * carbon * age * chalk * smoothstep( 0.04, 0.28, light ) * ( 1.0 - gGranite() );
+  float carbon = 0.18 + 0.82 * smoothstep( 0.26, 0.86, rain.r + 0.15 * run + 0.24 * speckle );
+  stone *= 1.0 - 0.35 * lee * carbon * age * chalk * smoothstep( 0.04, 0.28, light ) * ( 1.0 - gGranite() );
   // Mineral bands run through the block, across mouldings and over the
   // return. Derive their folds from the existing two scales of stone grain.
   float band = blot.r + 0.24 * ( grit.r - 0.5 ) + 0.08 * speckle;
@@ -554,7 +554,7 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   bool cut = abs( vMetal - 0.16 ) < 0.025;
   if ( cut ) {
     float lichen = smoothstep( 0.56, 0.76, band + 0.36 * speckle + 0.42 * run );
-    stone *= 1.0 - vec3( 0.19, 0.16, 0.24 ) * lichen * damp * ( 1.0 - wear );
+    stone *= 1.0 - vec3( 0.23, 0.19, 0.28 ) * lichen * damp * ( 1.0 - wear );
     // Relative luminance deciles sampled from the first reference photos.
     // The grain tile's 10th and 90th percentiles are 0.26 and 0.75.
     // Schiller red granite, Goethe and Beethoven grey, Mozart marble.
@@ -589,6 +589,10 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
     stone *= 1.0 - paving * close * ( slabTone + 0.46 * joint * width / ( width + 0.45 * gPixel )
       + vec3( 0.31, 0.24, 0.38 ) * moss * age );
   }
+  // Splash darkens the water-absorbing surface of grey stone. Keep it
+  // close to the pavement, off the high steps and the scoured treads.
+  float wetFoot = wall * ( 1.0 - cover ) * ( 1.0 - smoothstep( 0.43, 0.79, height ) ) * age;
+  stone *= 1.0 - 0.53 * wetFoot * ( 1.0 - smoothstep( 0.23, 0.44, light ) );
   // Black mica, pale quartz and larger patches of feldspar.
   if ( gGranite() > 0.0 ) {
     float crystal = grit.g;
