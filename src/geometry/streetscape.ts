@@ -1053,6 +1053,11 @@ export function buildStairwells(group: THREE.Group, data: StreetscapeData, glow:
         }
       }
       if (loos) {
+        if (Math.abs(L-w)<.02) for (const side of [-1,1]) {
+          const [u,v]=W(s.len+.8,side*.48);
+          solid.ring(.397,.021,rail,u,G+.65,v,s.r+Math.PI/2);
+          solid.ring(.314,.015,rail,u,G+.65,v,s.r+Math.PI/2);
+        }
         solid.bar([ax, G + 0.35, az], [cx, G + 0.35, cz], 0.04, rail);
         solid.bar([ax, G + 0.95, az], [cx, G + 0.95, cz], 0.04, rail);
       } else if (openBars) {
@@ -1135,7 +1140,7 @@ export function buildStairwells(group: THREE.Group, data: StreetscapeData, glow:
   still(group, display.wares, new THREE.MeshBasicMaterial({vertexColors:true}), false);
   const facing = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.08});
   const metal = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.22,metalness:.64});
-  mark(facing,'G_STAIR');
+  mark(facing,'G_STAIR','G_PANES');
   mark(metal,'G_SHEET','G_PANES');
   still(group, polished, facing);
   still(group, steel, metal);

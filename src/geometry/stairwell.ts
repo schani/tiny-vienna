@@ -57,3 +57,10 @@ export function approach(s: Entrance, roofs?: Roof[]) {
   const coveredFrom = s.pit ? Math.max(...opening.map(p => last.local(...p)[0])) : last === top ? len + .8 : .8;
   return { at, opening, roofed, len, w, count, depth, lanes, flights, top, last, end, bottom, coveredFrom };
 }
+
+/** Centres of the red stop pillars and brass dividers at the two banks
+ * pictured in reference/streets/items/u-bahn-entrance/furn-1,2. */
+export function stopDividers(s: Entrance, lanes: ReturnType<typeof approach>['lanes']) {
+  if (s.t!=='ubahn' || (s.name!=='Graben' && s.name!=='Stephansplatz')) return [];
+  return lanes.slice(1).map(l=>l.mid-l.width/2);
+}

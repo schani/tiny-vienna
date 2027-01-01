@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { operDisplay } from './operDisplay';
 import type { Kit, P3 } from './kit';
-import { approach, type Entrance } from './stairwell';
+import { approach, stopDividers, type Entrance } from './stairwell';
 
 // The name at the OSM entrance node names the exit, not the station.
 export function stationAt(s: Entrance) {
@@ -21,7 +21,7 @@ export function stationAt(s: Entrance) {
 /** The walking line wears into a shallow, darker hollow. The last few
  * treads retain moisture at the wall, away from the stream of shoes. */
 function tread(solid: Kit, polished: Kit, width: number, run: number, rise: number, x: number, y: number, z: number,
-    r: number, col: string, remaining: number) {
+    r: number, col: string, remaining: number, fascia: number) {
   const geometry=new THREE.BoxGeometry(width,rise+.06,run+.004,10);
   const pos=geometry.getAttribute('position'), colors=[];
   const seed=Math.sin(x*138.31+z*71.2)*917.13;
@@ -33,7 +33,10 @@ function tread(solid: Kit, polished: Kit, width: number, run: number, rise: numb
     const worn=Math.exp(-Math.pow((u-shift)/.29,2));
     const value=(1-.24*worn)*(.97+.06*fraction(seed*3));
     if (pos.getY(j)>0) pos.setY(j,pos.getY(j)-.003*worn);
-    colors.push(tone.r*value,tone.g*value,tone.b*value);
+    // Warm spill from the curved light box. Attenuate across its ends
+    // and leave the back of the riser in shadow.
+    const spill=pos.getY(j)>0 ? fascia*(1-.7*u*u) : 0;
+    colors.push(tone.r*value+spill,tone.g*value+.64*spill,tone.b*value+.27*spill);
   }
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   geometry.computeVertexNormals();
@@ -133,6 +136,28 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
       }
     }
   }
+  // Stephansplatz and Graben, reference/streets/items/u-bahn-entrance/furn-1,2.
+  // One stop box and guard at each divider, outside the moving belts.
+  const brass='#ae8556';
+  for (const o of stopDividers(s,lanes)) {
+    const [u,v]=top.point(-.07,o);
+    steel.cyl(.029,.034,1.9,'#766653',u,G+.95,v);
+    solid.pad(.16,.54,.15,.022,'#af2231',u,G+1.72,v,top.r);
+    const [tx,tz]=top.point(-.148,o);
+    letters.print('escalatorStop',.117,.36,tx,G+1.78,tz,top.r+Math.PI);
+    for (const [depth,r,c] of [[.15,.052,'#e4ba51'],[.174,.035,'#d22422']] as const) {
+      const [x,z]=top.point(-depth,o);
+      solid.add(new THREE.CylinderGeometry(r,r,.024,18).rotateX(Math.PI/2),c,x,G+1.527,z,0,top.r);
+    }
+    for (const d of [-.22,-1.04]) {
+      const [x,z]=top.point(d,o);
+      steel.cyl(.026,.03,.89,brass,x,G+.445,z);
+      steel.cyl(.067,.075,.025,'#765b40',x,G+.013,z);
+    }
+    const P=(a:number,h:number)=>point(top,a,o,h);
+    steel.tube([P(-1.04,.88),P(-1,.956),P(-.91,.98),P(-.34,.98),P(-.25,.96),P(-.22,.88)],.058,brass);
+    steel.bar(P(-1.04,.46),P(-.22,.46),.032,brass);
+  }
   for (const f of plan.flights) {
     const run = f.length / f.steps, rise = f.drop / f.steps;
     const bands = f === top ? lanes : [{ width: f.width - .24, moving: false, mid: 0 }];
@@ -147,11 +172,18 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
           solid.box(width, rise + .06, run + .004, col, x, y - rise / 2 - .03, z, f.r);
           continue;
         }
-        tread(solid,polished,width,run,rise,x,y,z,f.r,col,f.steps-i);
+        const distance=f.length+.55-(i+.5)*run;
+        const height=y-(floor+Math.min(2.72,bottom-.25)+.326);
+        const spill=oper && height<0 ? .55*-height/Math.pow(1+distance*distance+height*height,1.5) : 0;
+        tread(solid,polished,width,run,rise,x,y,z,f.r,col,f.steps-i,spill);
         const [nx, nz] = f.point((i + 1) * run - .022, mid);
         const [ux, uz] = f.point((i + 1) * run - .007, mid);
         solid.pad(width-.022,.032,.046,.009,i%3 ? '#85837e' : '#928f89',ux,y-.019,uz,f.r);
         solid.box(width - .04, .009, .024, i === 0 || i === f.steps - 1 ? '#d9ceaa' : '#504e49', nx, y, nz, f.r);
+      }
+      if (dom && !moving && f===top) {
+        const [tx,tz]=f.point(-.036,mid);
+        solid.box(width-.08,.006,.065,'#e5bd49',tx,G+.005,tz,f.r);
       }
       const side = width / 2 - .058;
       for (const sign of [-1, 1]) {
@@ -168,23 +200,68 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
           const bow = [p(.18, .965), p(0, .965), point(f, -.32, o, .955-f.start), point(f, -.52, o, .83-f.start), point(f, -.58, o, .58-f.start), point(f, -.48, o, .36-f.start), point(f, -.22, o, .29-f.start), p(.1,.29)];
           solid.tube(bow, .082, '#242428', false, 14);
           const [bx, bz] = f.point(-.12, o);
-          steel.pad(.111, .87, .74, .05, '#bcc2c4', bx, G - f.start + .49, bz, f.r);
-          const [lx,lz]=f.point(-.503,o);
+          // Rolled nose follows the half-turn of the rubber belt.
+          const profile=new THREE.Shape();
+          profile.moveTo(.22,.928);
+          profile.lineTo(-.16,.928);
+          profile.absarc(-.16,.62,.308,Math.PI/2,3*Math.PI/2,false);
+          profile.lineTo(-.07,.312);
+          profile.lineTo(-.07,.035);
+          profile.lineTo(.22,.035);
+          profile.closePath();
+          const nose=new THREE.ExtrudeGeometry(profile,{depth:.092,bevelThickness:.009,bevelSize:.009,bevelSegments:2,curveSegments:8});
+          nose.translate(0,0,-.046).rotateY(-Math.PI/2);
+          steel.add(nose,'#919899',bx,G-f.start,bz,0,f.r);
+          const inner=o-sign*.058;
+          const at=(d:number,h:number,inset=0)=>point(f,d,inner-sign*inset,h-f.start-d*f.drop/f.length);
+          // Continuous backing and combed bristles at the moving skirt.
+          steel.bar(at(.03,.105),at(f.length-.03,.105),.037,'#606566');
+          solid.bar(at(.03,.086,.018),at(f.length-.03,.086,.018),.029,'#29282a');
+          for (const d of [.26,.95,f.length-.48]) {
+            lit.bar(at(d,.16,.005),at(d+.19,.16,.005),.018,'#c2e2ff');
+          }
+          // Recessed instruction field: hold the rail, stand with a child,
+          // no prams. Draw symbols on both inward faces.
+          const board=(d:number,h:number,w:number,height:number,offset:number,c:string)=>{
+            const [x,z]=f.point(d,inner-sign*offset);
+            solid.box(.004,height,w,c,x,G+h,z,f.r);
+          };
+          board(.28,.49,.358,.305,.003,'#aa2631');
+          board(.28,.49,.34,.286,.006,'#233349');
+          for (let k=0;k<3;k++) {
+            const d=.175+k*.105;
+            board(d,.556,.088,.102,.009,'#385274');
+            const head=(a:number,y:number)=>{const [x,z]=f.point(a,inner-sign*.015);solid.sphere(.012,'#f1ebda',x,G+y,z)};
+            head(d,.587);
+            board(d,.544,.018,.053,.013,'#eeeadd');
+            board(d+.018,.556,.042,.008,.013,'#eeeadd');
+            if (k===1) { head(d-.025,.555); board(d-.025,.53,.012,.026,.013,'#eeeadd'); }
+            const [x,z]=f.point(d,inner-sign*.013);
+            solid.ring(.039,.009,'#ce3434',x,G+.427,z,f.r);
+            solid.bar(point(f,d-.03,inner-sign*.016,.457),point(f,d+.03,inner-sign*.016,.397),.007,'#db4341');
+            board(d,.427,.044,.017,.011,'#e3e1d6');
+          }
+          const [lx,lz]=f.point(-.593,o);
           steel.pad(.102,.29,.038,.014,'#48494a',lx,G+.547,lz,f.r);
           const descending=s.esc>1 && mid===lanes.find(l=>l.moving)?.mid;
-          const [ix,iz]=f.point(-.527,o);
+          const [ix,iz]=f.point(-.606,o);
           lit.add(new THREE.CylinderGeometry(.036,.036,.016,14).rotateX(Math.PI/2),descending?'#63d89d':'#de524a',ix,G+.611,iz,0,f.r);
-          const [tx,tz]=f.point(-.54,o);
+          const [tx,tz]=f.point(-.618,o);
           if (!descending) solid.box(.051,.012,.009,'#f2e5dc',tx,G+.611,tz,f.r);
           else for (const dir of [-1,1]) {
-            solid.bar(point(f,-.54,o+dir*.019,.619),point(f,-.54,o,.6),.008,'#f2e5dc');
+            solid.bar(point(f,-.618,o+dir*.019,.619),point(f,-.618,o,.6),.008,'#f2e5dc');
           }
           steel.box(.071,.064,.017,'#a4adb0',ix,G+.481,iz,f.r);
         } else {
-          steel.bar(p(0, .96), p(f.length, .96), .055, rail);
+          if (dom) {
+            for (const h of [.69,.96]) {
+              steel.bar(p(0,h),p(f.length,h),.055,brass);
+              steel.tube([p(0,h),point(f,-.12,o,h),point(f,-.2,o,h-.085),point(f,-.18,o,h-.17),point(f,-.09,o,h-.2)],.053,brass);
+            }
+          } else steel.bar(p(0, .96), p(f.length, .96), .055, rail);
           for (let j = 0, n = Math.ceil(f.length / 1.7); j <= n; j++) {
             const a = f.length * j / n;
-            steel.bar(p(a, -.18), p(a, .96), .044, rail);
+            steel.bar(p(a, -.18), p(a, .96), .044, dom?brass:rail);
           }
         }
       }
@@ -229,7 +306,7 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
     }
     if (dark) {
       const joints=Math.ceil(f.length/1.42), span=f.length/joints;
-      const panels=graben ? ['#46464b','#525053','#505258'] : dom ? ['#656369','#68696b','#636669'] : ['#3d3b3b','#393737','#423f3c'];
+      const panels=graben ? ['#46464b','#525053','#505258'] : dom ? ['#434245','#484649','#403f42'] : ['#3d3b3b','#393737','#423f3c'];
       for (let j=0;j<joints;j++) {
         const [tx,tz]=f.point((j+.5)*span,side*(f.width/2-.12));
         const h=f.start+f.drop*(j+1)/joints+.1;
@@ -261,7 +338,9 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
         const left=Math.max(start,d-.105),right=Math.min(end,d+.105);
         if (right-left<.012) continue;
         const band=Math.floor(bottom/.105)-row;
-        const red=band===4 || (band===5 && j%2===0);
+        // The lower checker border follows the fall one course at a time.
+        const stepBand=row-Math.floor((bottom-Math.min(d,top.length)*top.drop/top.length+1.04)/.105);
+        const red=band===4 || (band===5 && j%2===0) || (band>6 && stepBand===0 && j%2===0);
         const shade=Math.round(116+38*Math.exp(-((d-end+1)**2)/2)+((j*7+row*3)%8));
         const tint=red?'#703236':row===0?'#564942':`rgb(${shade+5},${shade},${shade-9})`;
         for(const dir of [-1,1]) {
@@ -474,15 +553,62 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
   if (s.t === 'ubahn') {
     // Across the lip above the flight. On the Oper side the fascia is
     // lettered OPERNPASSAGE (Jonasgrotte Abgang, Wikimedia Commons).
-    const sign = oper ? 'opernpassage' : station;
-    const width = Math.min(last.width - .3, oper ? 3.4 : 2.54);
-    const h = width / (oper ? 7.94 : 6.94);
     const pos = last.length + cover;
     const [sx,sz] = last.point(pos);
-    const y = floor + ceiling + h/2 + .04;
-    (dark ? lit : solid).box(width+.06,h+.055,.23,dark ? '#fff0cf' : '#505655',sx,y,sz,last.r);
-    const [px,pz] = last.point(pos-.119);
-    letters.print(sign,width,h,px,y,pz,last.r+Math.PI);
+    if (oper && bottom-ceiling>.62) {
+      // Shallow bow below the glazed railing. Use the same centre for
+      // opal glass, rolled surrounds and letters, so they stay flush.
+      const span=last.width-.3, radius=4*span, half=Math.asin(span/(2*radius));
+      const centre=last.point(pos+radius-.31);
+      const facing=last.r+Math.PI, y=floor+ceiling+.326;
+      const band=(kit:Kit,r:number,h:number,dy:number,color:string)=>{
+        const g=new THREE.CylinderGeometry(r,r,h,36,1,true,facing-half,2*half);
+        kit.add(g,color,centre[0],y+dy,centre[1]);
+      };
+      band(lit,radius,.49,0,'#ffe6ad');
+      for (const side of [-1,1]) band(steel,radius+.006,.06,side*.269,'#747168');
+      const arc=Math.min(half*.9,2.07/radius);
+      letters.wrap('opernpassage',radius+.009,.49,y,facing-arc,facing+arc,...centre);
+      for (const side of [-1,1]) {
+        const [u,v]=last.point(pos-.108,side*(span/2+.023));
+        steel.box(.066,.61,.25,'#655f57',u,y,v,last.r);
+      }
+    } else {
+      const width = Math.min(last.width - .3,2.54);
+      const h = width / (dom ? 8.06 : 6.94);
+      const y = floor + ceiling + h/2 + .06;
+      solid.box(width+.107,h+.092,.23,'#333638',sx,y,sz,last.r);
+      const [px,pz] = last.point(pos-.119);
+      letters.print(dom?'domBox':oper?'opernpassage':station,width,h,px,y,pz,last.r+Math.PI);
+      if (dom) {
+        const row=y+h/2+.163;
+        solid.box(width+.1,.242,.205,'#1e2229',sx,row,sz,last.r);
+        // White direction arrows, lift, stairs and escalator symbols.
+        const icon=(o:number,u:number,v:number):P3=>{
+          const [x,z]=last.point(pos-.11,o+u);
+          return [x,row+v,z];
+        };
+        for (const side of [-1,1]) {
+          const o=side*1.145;
+          solid.bar(icon(o,-.077,0),icon(o,.077,0),.019,'#f1eee2');
+          for (const t of [-1,1]) solid.bar(icon(o,side*.073,0),icon(o,0,t*.071),.019,'#f1eee2');
+          for (const u of [-.09,.09]) solid.bar(icon(side*.89,u,-.083),icon(side*.89,u,.083),.014,'#f1eee2');
+          for (const v of [-.083,.083]) solid.bar(icon(side*.89,-.09,v),icon(side*.89,.09,v),.014,'#f1eee2');
+          for (const u of [-.035,.035]) {
+            solid.bar(icon(side*.89,u,-.054),icon(side*.89,u,.021),.023,'#f1eee2');
+            solid.sphere(.018,'#f1eee2',...icon(side*.89,u,.044));
+          }
+        }
+        for(let j=0;j<4;j++){
+          const x=.055*j-.64,y=.038*j-.075;
+          solid.bar(icon(x,0,y),icon(x,.055,y),.014,'#f1eee2');
+          solid.bar(icon(x,.055,y),icon(x,.055,y+.038),.014,'#f1eee2');
+        }
+        solid.tube([icon(-.27,0,-.065),icon(-.21,0,-.065),icon(-.08,0,.065),icon(-.02,0,.065)],.03,'#f1eee2');
+        solid.bar(icon(-.16,0,-.01),icon(-.16,0,.04),.023,'#f1eee2');
+        solid.sphere(.019,'#f1eee2',...icon(-.16,0,.067));
+      }
+    }
     // One louvred light at the head of the inner bay.
     const [hx,hz] = last.point(pos+.24);
     if (!oper && !dom) for (const o of [-1, 1]) {

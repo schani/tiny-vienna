@@ -1393,6 +1393,12 @@ ${WATER_SURFACE}
   float closeStone = 1.-smoothstep(.005,.026,gPixel);
   diffuseColor.rgb *= 1.+closeStone*(.38*(fleck.g-.5)+.21*(fleck.r-.5));
   gLean = .037*closeStone*(fleck.bag-.5);
+#ifdef G_PANES
+  gPane = .68*(1.-smoothstep(.15,.6,abs(gN.y)))*(1.-smoothstep(.01,.05,gPixel));
+  gPaneShine = .085;
+  gPaneBlur = .09;
+  gPaneTo = normalize(normal + mat3(viewMatrix)*gLean);
+#endif
 #elif defined(G_SHEET)
   // Folded and painted metal used to take both the stone scan and its
   // pitted normals. Each pit reflected a different piece of bright sky.

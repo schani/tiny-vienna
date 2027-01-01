@@ -13,6 +13,10 @@ if 'fvar' in font: font=instantiateVariableFont(font,{'wght':700})
 font.flavor=None
 buf=io.BytesIO()
 font.save(buf)
+serif=TTFont('public/fonts/Marcellus-Regular.woff2')
+serif.flavor=None
+letters=io.BytesIO()
+serif.save(letters)
 W,H,S=2048,1024,4
 sheet=Image.new('RGB',(W,H))
 palette=[]
@@ -31,7 +35,9 @@ for name,s in sorted(signs.items(),key=lambda a:-a[1]['h']):
         if pair not in palette: palette.append(pair)
         return palette.index(pair)
     for color,l,t,a,b in s['rects']:
-        bg[t*2:(t+b)*2,l*2:(l+a)*2]=paint(color,s['runs'][0][4] if s['runs'] else '#ffffff')
+        ink=s['runs'][0][4] if s['runs'] else '#ffffff'
+        if name=='domBox' and l: ink='#ffffff'
+        bg[t*2:(t+b)*2,l*2:(l+a)*2]=paint(color,ink)
     if name=='ubahn':
         bg[:]=paint('#0757a3','#ffffff')
         d=ImageDraw.Draw(mask)
@@ -41,7 +47,8 @@ for name,s in sorted(signs.items(),key=lambda a:-a[1]['h']):
     for text,l,t,style,color,limit,align in s['runs']:
         assert all(ord(c) in font.getBestCmap() for c in text), text
         size=int(style.split('px')[0].split()[-1])*2*S
-        face=ImageFont.truetype(io.BytesIO(buf.getvalue()),size)
+        jugend=name in ('damenDoor','herrenDoor','wc','damen','herren')
+        face=ImageFont.truetype(io.BytesIO((letters if jugend else buf).getvalue()),size)
         a,b,c,d=face.getbbox(text,anchor='ls')
         tile=Image.new('L',(c-a,d-b))
         ImageDraw.Draw(tile).text((-a,-b),text,anchor='ls',font=face,fill=255)
@@ -50,7 +57,7 @@ for name,s in sorted(signs.items(),key=lambda a:-a[1]['h']):
         v=t*2*S+b
         assert 0<=u and u+width<=mask.width and v>=0 and v+tile.height<=mask.height,(name,text)
         mask.paste(tile.resize((width,tile.height),Image.Resampling.LANCZOS),(u,v))
-        if color!=s['runs'][0][4] and not name in ['karlsplatz','stephansplatz','herrengasse','museumsquartier','volkstheater','stubentor','schottentor','rathaus']:
+        if color!=s['runs'][0][4] and not name in ['domBox','karlsplatz','stephansplatz','herrengasse','museumsquartier','volkstheater','stubentor','schottentor','rathaus']:
             bg[v//S-1:]=paint(s['rects'][0][0],color)
     bits=np.asarray(mask)>127
     sdf=(edt(bits)-edt(~bits))/S

@@ -117,8 +117,21 @@ export const SHEET = {
     fill(x,'#eee5d0',w,h);
     line(x,'KANGAL',w/2,23,`600 21px ${SANS}`,'#652b24',w-20,'center');
   }],
+  domBox: [258, 32, (x,w,h) => {
+    fill(x,'#e4edf0',w,h);
+    line(x,'Stephansplatz',15,24,`600 23px ${SANS}`,'#131a22',164);
+    for (const [i,n] of [1,3].entries()) {
+      x.fillStyle=i?'#d86c2b':'#c22234';
+      x.fillRect(186+31*i,4,28,24);
+      line(x,'U'+n,200+31*i,23,`700 18px ${SANS}`,'#ffffff',26,'center');
+    }
+  }],
+  escalatorStop: [26, 98, (x,w,h) => {
+    fill(x,'#ae2130',w,h);
+    for (const [i,c] of [...'STOP'].entries()) line(x,c,13,21+i*23,`700 21px ${SANS}`,'#fff9e9',23,'center');
+  }],
   opernpassage: [254, 32, (x, w, h) => {
-    fill(x, '#d6d3c5', w,h);
+    fill(x, '#f9e7c1', w,h);
     line(x, 'O P E R N P A S S A G E', w / 2, 24, `400 22px ${SANS}`, '#333835', w-10, 'center');
   }],
   jubilee: [300, 420, (x, w, h) => {
@@ -361,8 +374,8 @@ export const SHEET = {
     line(x,'DAMEN',w/2,36,`700 32px ${JUGEND}`,'#532c22',w-16,'center');
   }],
   herrenDoor: [180, 50, (x,w,h) => {
-    fill(x,'#fff0d2',w,h);
-    line(x,'HERREN',w/2,36,`700 32px ${JUGEND}`,'#532c22',w-16,'center');
+    fill(x,'#ffdb91',w,h);
+    line(x,'HERREN',w/2,36,`700 32px ${JUGEND}`,'#733919',w-16,'center');
   }],
   damen: [130, 110, (x, w, h) => {
     fill(x, '#fffdf8', w, h);

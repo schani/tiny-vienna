@@ -63,6 +63,12 @@ for (const [i, s] of ss.stairwells.entries()) {
     const sex=s.x>-60?'damen':'herren';
     for (const label of [sex,sex+'Door','wc']) if (!labels.includes(label)) throw Error('Missing '+label);
   }
+  if (s.t==='ubahn' && ['Graben','Stephansplatz'].includes(s.name)) {
+    if (!labels.includes('domBox') || labels.filter(k=>k==='escalatorStop').length!==p.lanes.length-1)
+      throw Error('Check backlit panel and stop boxes at '+s.name);
+    for (const l of p.lanes.slice(1)) if (grid.clearOfPosts(...p.top.point(-.4,l.mid-l.width/2)))
+      throw Error('Unprotected escalator divider at '+s.name);
+  }
   if (s.t==='ubahn' && s.name==='Graben') {
     const polished=group.children.filter(m=>m.material?.roughness<.35 && !m.material?.transparent);
     if (!polished.some(m=>m.material.metalness>.5) || !polished.some(m=>m.material.metalness<.15))

@@ -22,6 +22,8 @@ export function stairInk(mat:THREE.MeshStandardMaterial) {
   mat.defines={...mat.defines,G_CLEAN:''};
   mat.customProgramCacheKey=()=> 'stairInk';
   mat.onBeforeCompile=s=>{
+    // Opal glazing is backlit, ordinary enamel only catches ambient light.
+    const backlit=atlas.palette.map(([c],i)=>['#ffdb91','#f9e7c1','#e4edf0'].includes(c)?'pair=='+i:'').filter(Boolean).join('||') || 'false';
     const pairs=atlas.palette.map(([paper,ink])=>[paper,ink].map(c=>'vec3('+new THREE.Color(c).toArray().join(',')+')'));
     s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
       vec2 stSize=vec2(textureSize(map,0));
@@ -35,7 +37,7 @@ export function stairInk(mat:THREE.MeshStandardMaterial) {
       vec3 signInk=vec3(0.);
       ${pairs.map(([bg,fg],i)=>'if(pair=='+i+') signInk=mix('+bg+','+fg+',coverage);').join('\n')}
       diffuseColor.rgb*=signInk;
-    `).replace('#include <emissivemap_fragment>','totalEmissiveRadiance *= signInk;');
+    `).replace('#include <emissivemap_fragment>',`totalEmissiveRadiance *= signInk * ((${backlit}) ? 3.1 : 1.);`);
   };
   note(mat,'press',true);
   return mat;

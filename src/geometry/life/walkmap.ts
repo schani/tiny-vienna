@@ -8,7 +8,7 @@ import { outlines, raised, rimSeat } from '../michaelerplatzPlan';
 import { markKerbs, type Markings } from './kerbs';
 import khm from '../landmarks/khm.json';
 import nhm from '../landmarks/nhm.json';
-import { stairwell } from '../stairwell';
+import { stairwell, approach, stopDividers, type Entrance } from '../stairwell';
 import { NEUE_BURG_STEPS } from '../heroes/neueBurgSite';
 import { gateLeaves, passable, RUNS } from '../railings';
 import { OUTLINE, OUTLINE_BOX } from '../../outline';
@@ -273,6 +273,14 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
     grid.parts.posts = ss.bollards?.map(([x, z, , kind]) => [x, z, kind === 'stone' ? 0.24 : kind === 'rising' ? 0.17 : kind === 'fixed' ? 0.115 : 0.09]);
     const rect = (x: number, z: number, yaw: number, w: number, d: number) => solid(rectPts(x, z, yaw, w, d));
     const posts = grid.parts.posts ??= [];
+    for (const entry of ss.stairwells ?? []) {
+      if (!('lanes' in entry)) continue;
+      const s=entry as Entrance, {top,lanes}=approach(s,ss.pavilions);
+      for (const o of stopDividers(s,lanes)) for (const a of [-.07,-.4,-.72,-1.04]) {
+        const [x,z]=top.point(a,o);
+        posts.push([x,z,.071,groundHeight(x,z)+.2,a===-.07?2:.99]);
+      }
+    }
     for (const [x, z] of spanMasts(ss.lamps ?? [], clear)) posts.push([x, z, lampFoot.mast]);
     for (const [kind, x, z] of ss.lamps ?? []) {
       if (lampFoot[kind] && !hanuschLamp(x, z) && clear(x, z)) posts.push([x, z, lampFoot[kind]]);
