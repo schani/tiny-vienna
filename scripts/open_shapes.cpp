@@ -127,13 +127,13 @@ struct Tree {
 // Eye heights in the largest connected walking region, at half-metre centres.
 struct Walk {
   float a[5];
-  vector<unsigned char> grid;
+  vector<uint16_t> grid;
   Walk() {
     ifstream f("walk.bin", ios::binary);
     if (!f.read((char *)a, sizeof(a)))
       throw runtime_error("build walk.bin first");
     grid.resize(int(a[0]) * int(a[1]));
-    if (!f.read((char *)grid.data(), grid.size()))
+    if (!f.read((char *)grid.data(), grid.size() * sizeof(uint16_t)))
       throw runtime_error("build walk.bin first");
   }
   bool get(P &p) {
@@ -143,7 +143,7 @@ struct Walk {
     int h = grid[int(a[0]) * j + i];
     if (!h)
       return false;
-    p = {a[2] + (i + .5f) * a[4], 1.68f + h * .01f, a[3] + (j + .5f) * a[4]};
+    p = {a[2] + (i + .5f) * a[4], 1.68f + (h - 32768) * .01f, a[3] + (j + .5f) * a[4]};
     return true;
   }
 };
@@ -520,14 +520,17 @@ void crossCheck(int argc, char **argv) {
 }
 // Rasterise the same world triangles for inspection. The pale blue background
 // is an unoccluded ray, terracotta is a back face. The cross marks the probe.
-struct Shot {
-  static constexpr int W = 380, H = 260;
+template <int W = 380, int H = 260> struct Shot {
+  // A common finite frustum for all layers. A block that straddles the
+  // frustum must not contribute far faces beyond neighbouring culled blocks.
+  float farZ;
+  array<P, 4> planes;
   Finding f;
   P forward, right, up;
   float radius, dist, scale;
   vector<float> depth;
   vector<uint8_t> rgb;
-  Shot(Finding r) : f(r), depth(W * H, 1e6), rgb(W * H * 3) {
+  Shot(Finding r) : f(r), depth(W * H, 1e6), rgb(W == 380 ? W * H * 3 : 0) {
     forward = (r.p - r.eye).unit();
     right = forward.cross({0, 1, 0}).unit();
     up = right.cross(forward);
@@ -536,11 +539,30 @@ struct Shot {
     if (!f.map)
       radius = min(radius, .72f * dist);
     scale = H * .5f / radius;
+    farZ = dist + max(3.f, radius * 4);
+    int k = 0;
+    for (P axis : {right, up}) {
+      float a = (k == 0 ? W : H) * .5f / scale;
+      for (float sign : {-1.f, 1.f})
+        planes[k++] = axis * sign + forward * (f.map ? 0 : a / dist);
+    }
+    if (rgb.empty())
+      return;
     for (int j = 0; j < W * H; j++) {
       rgb[3 * j] = 154;
       rgb[3 * j + 1] = 200;
       rgb[3 * j + 2] = 230;
     }
+  }
+  bool intersects(const Box &b) const {
+    P a = b.lo - f.eye, c = b.hi - f.eye;
+    auto maximum = [&](P n) { return n.x * (n.x > 0 ? c.x : a.x) + n.y * (n.y > 0 ? c.y : a.y) + n.z * (n.z > 0 ? c.z : a.z); };
+    if (maximum(forward) < .025f || maximum(forward * (-1)) < -farZ)
+      return false;
+    for (int i = 0; i < 4; ++i)
+      if (maximum(planes[i]) < (f.map ? -(i < 2 ? W : H) * .5f / scale : 0.f))
+        return false;
+    return true;
   }
   void draw(const Tri &t) {
     // Clip long walls and roofs crossing the eye before perspective division.
@@ -600,25 +622,92 @@ struct Shot {
         if (!f.map)
           z = 1 / z;
         int i = y * W + x;
-        if (z >= depth[i])
+        if (z > farZ || z > abs(depth[i]) || (back && z == abs(depth[i])))
           continue;
-        depth[i] = z;
+        depth[i] = back ? -z : z;
+        if (rgb.empty())
+          continue;
         float shade = light * (1 - .4f * clamp((z - dist) / radius, 0.f, 1.f));
         rgb[i * 3] = int((back ? 255 : 243) * shade);
         rgb[i * 3 + 1] = int((back ? 93 : 226) * shade);
         rgb[i * 3 + 2] = int((back ? 54 : 200) * shade);
       }
   }
+  // A blue pixel only counts inside a slit. Require a return on either
+  // side at the depth of the target and keep the span below 40 cm.
+  // This leaves the sky above a roof, arch or railing out of the score.
+  bool slit(int x, int y) const {
+    if (f.kind != 2 || abs(depth[y * W + x]) < farZ)
+      return false;
+    for (int axis : {1, W}) {
+      int a = axis == 1 ? x : y, n = axis == 1 ? W : H;
+      int limit = min(n, int(ceil(.4f * scale)) + 1);
+      int span = 0;
+      for (int sign : {-1, 1}) {
+        int k = 1;
+        for (; k <= limit && a + sign * k >= 0 && a + sign * k < n; k++) {
+          float d = abs(depth[y * W + x + axis * sign * k]);
+          if (d < farZ) {
+            if (abs(d - dist) > .32f)
+              return false;
+            break;
+          }
+        }
+        if (k > limit || a + sign * k < 0 || a + sign * k >= n) {
+          span = 100000;
+          break;
+        }
+        span += k;
+      }
+      if (span <= limit)
+        return true;
+    }
+    return false;
+  }
+  void score() const {
+    // Integrate dΩ over each pixel using the four corners of its
+    // rectangular pyramid. The map uses the controller's equivalent eye.
+    double focal = scale * (f.map ? 6.865f : dist), red = 0, gap = 0;
+    auto corner = [&](double x, double y) {
+      x -= W * .5;
+      y -= H * .5;
+      return atan2(x * y, focal * sqrt(x * x + y * y + focal * focal));
+    };
+    for (int y = 0; y < H; ++y)
+      for (int x = 0; x < W; ++x) {
+        bool back = depth[y * W + x] < 0;
+        if (!back && !slit(x, y))
+          continue;
+        double omega = corner(x, y) - corner(x + 1, y) - corner(x, y + 1) + corner(x + 1, y + 1);
+        (back ? red : gap) += omega;
+      }
+    cout << red << ' ' << gap << '\n';
+  }
+  void visit(const Tree &tree, int node, const vector<char> &mode) {
+    auto &v = tree.nodes[node];
+    if (!intersects(v.b))
+      return;
+    if (v.right) {
+      visit(tree, node + 1, mode);
+      visit(tree, v.right, mode);
+      return;
+    }
+    for (int j = v.a; j < v.z; j++) {
+      auto &t = tree.t[tree.order[j]];
+      if (mode.empty() || !mode.at(t.id) || mode[t.id] == 2 - f.map)
+        draw(t);
+    }
+  }
   void finish(unsigned j) {
     for (int y = 2; y < H - 2; y++)
       for (int x = 2; x < W - 2; x++) {
         int i = y * W + x;
-        float d = depth[i];
+        float d = abs(depth[i]);
         if (d > 1e5)
           continue;
         float a = 0;
         for (int offset : {2, -2, W * 2, -W * 2})
-          a += clamp((d - depth[i + offset]) * scale * .15f, 0.f, 1.f);
+          a += clamp((d - abs(depth[i + offset])) * scale * .15f, 0.f, 1.f);
         for (int k = 0; k < 3; k++)
           rgb[3 * i + k] *= (1.f - .135f * a);
       }
@@ -627,45 +716,66 @@ struct Shot {
     out.write((char *)rgb.data(), rgb.size());
   }
 };
-void sheet(int argc, char **argv) {
-  vector<Shot> shots;
+template <int W, int H> void render(int argc, char **argv) {
+  vector<Shot<W, H>> shots;
   for (Finding r; cin >> r;)
     shots.emplace_back(r);
-  vector<Tri> t;
+  if (auto path = getenv("OPEN_READ")) {
+    ifstream in(path, ios::binary);
+    for (auto &s : shots)
+      if (!in.read((char *)s.depth.data(), W * H * sizeof(float)))
+        throw runtime_error("short depth checkpoint");
+  }
+  vector<Tri> t(100000);
   for (int i = 2; i < argc; i++) {
     string file = argv[i];
     auto mode = layers(file);
     ifstream in(file + ".bin", ios::binary);
     if (!in)
-      throw runtime_error("missing " + file + ".bin");
+      throw runtime_error("missing " + file);
     in.seekg(first() * sizeof(Tri));
     while (more(in)) {
-      t.resize(1536);
-      in.read((char *)t.data(), sizeof(Tri) * t.size());
+      t.resize(100000);
+      in.read((char *)t.data(), t.size() * sizeof(Tri));
       t.resize(in.gcount() / sizeof(Tri));
-      Box box;
-      for (auto &v : t)
-        for (auto p : v.v)
-          box.add(p);
+      if constexpr (W == 380) {
+        for (int a = 0; a < (int)t.size(); a += 512) {
+          int end = min(a + 512, (int)t.size());
+          Box b;
+          for (int k = a; k < end; k++)
+            for (auto p : t[k].v)
+              b.add(p);
+          for (auto &s : shots) {
+            if ((!s.f.map && file == "dom") || (s.f.map && file == "foot") || !s.intersects(b))
+              continue;
+            for (int k = a; k < end; k++)
+              if (mode.empty() || !mode.at(t[k].id) || mode[t[k].id] == 2 - s.f.map)
+                s.draw(t[k]);
+          }
+        }
+        continue;
+      }
+      Tree tree(t);
       for (auto &s : shots) {
         if ((!s.f.map && file == "dom") || (s.f.map && file == "foot"))
           continue;
-        Box bounds = box;
-        P pad = P{1, 1, 1} * (s.radius * 1.9f);
-        bounds.lo = bounds.lo - pad;
-        bounds.hi = bounds.hi + pad;
-        if (!bounds.passes(s.f.eye, inverse(s.forward), s.dist + s.radius * 4))
-          continue;
-        for (auto &v : t) {
-          if (!mode.empty() && mode.at(v.id) && mode.at(v.id) != 2 - s.f.map)
-            continue;
-          s.draw(v);
-        }
+        s.visit(tree, 0, mode);
       }
     }
   }
-  for (unsigned i = 0; i < shots.size(); i++)
-    shots[i].finish(i);
+  if (auto path = getenv("OPEN_WRITE")) {
+    ofstream out(path, ios::binary);
+    for (auto &s : shots)
+      if (!out.write((char *)s.depth.data(), W * H * sizeof(float)))
+        throw runtime_error("depth checkpoint write failed");
+    return;
+  }
+  for (unsigned i = 0; i < shots.size(); i++) {
+    if constexpr (W == 380)
+      shots[i].finish(i);
+    else
+      shots[i].score();
+  }
 }
 
 // Resolve the actual hit material (a window reveal and its backing can
@@ -770,8 +880,12 @@ int main(int argc, char **argv) {
     classify(argc, argv);
     return 0;
   }
+  if (string(argv[1]) == "--area") {
+    render<95, 65>(argc, argv);
+    return 0;
+  }
   if (string(argv[1]) == "--sheet") {
-    sheet(argc, argv);
+    render<380, 260>(argc, argv);
     return 0;
   }
   if (string(argv[1]) == "--visible") {

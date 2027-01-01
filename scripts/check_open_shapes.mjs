@@ -5,6 +5,9 @@
 // in step.json, including the offset of the last completed slice.
 // --resume reuses the staged buffers and completed .rows after an interruption.
 // --report rerenders the top 40 from a finished run. --test uses a tiny fixture.
+// Rank the sampled views by reverse faces and narrow through-gaps in steradians.
+// Each score uses a 95 × 65 depth buffer. A map view uses the equivalent
+// perspective distance at maximum zoom, as in the original width metric.
 // The output counts sampled lines of sight. A single fault can produce several
 // probes. Check the pictures before treating an apparent opening as a defect.
 import { readdirSync, readFileSync, writeFileSync, openSync, closeSync, writeSync, mkdirSync } from 'node:fs';
@@ -110,7 +113,8 @@ async function collect(key) {
             Object.values(await landmarkWalks(process.cwd())),
           );
           const { w, h, ox, oz, res, cells } = grid;
-          const reach = new Uint8Array(w * h);
+          // Signed centimetres relative to the city datum, with zero reserved for blocked cells.
+          const reach = new Uint16Array(w * h);
           const queue = new Uint32Array(w * h);
           let best = 0,
             main = new Uint8Array(w * h);
@@ -118,7 +122,7 @@ async function collect(key) {
             if ((cells[i] | cells[i - 1] | cells[i + 1] | cells[i - w] | cells[i + w]) & 49) continue;
             const x = ox + ((i % w) + 0.5) * res,
               z = oz + (Math.floor(i / w) + 0.5) * res;
-            if (grid.clearOfPosts(x, z)) reach[i] = Math.min(255, Math.round(grid.height(x, z) * 100)) || 1;
+            if (grid.clearOfPosts(x, z)) reach[i] = 32768 + Math.round(grid.height(x, z) * 100);
           }
           const seen = new Uint8Array(w * h);
           for (let i = 0; i < reach.length; i++) {
@@ -154,7 +158,10 @@ async function collect(key) {
           checkHouse('Grauhaus bookshop', [M.BOOKSHOP_FOOTPRINT]);
           writeFileSync(join(out, 'walk-overlap.json'), JSON.stringify(overlaps));
           if (overlaps.length) throw Error('Reachable house interiors: ' + overlaps.length + ' ' + JSON.stringify(overlaps.slice(0, 4)));
-          writeFileSync(join(out, 'walk.bin'), Buffer.concat([Buffer.from(new Float32Array([w, h, ox, oz, res]).buffer), reach]));
+          writeFileSync(
+            join(out, 'walk.bin'),
+            Buffer.concat([Buffer.from(new Float32Array([w, h, ox, oz, res]).buffer), Buffer.from(reach.buffer)]),
+          );
           console.error('walk', best, w, h);
         }
         if (key === 'statues') {
@@ -312,7 +319,16 @@ async function report(input = 'detailed') {
   let double = 0,
     unknown = 0;
   let reverse = 0;
+  const areas =
+    input === 'detailed' && existsSync(join(out, 'areas'))
+      ? readFileSync(join(out, 'areas'), 'utf8').trim().split('\n').filter(Boolean)
+      : null;
+  let index = 0;
   for await (const line of lines(input)) {
+    if (areas && index >= areas.length) throw Error('Missing view area');
+    const [reversed, open] = areas ? areas[index++].split(' ').map(Number) : [0, 0];
+    const area = reversed + open;
+    if (!Number.isFinite(area) || area < 0) throw Error('Invalid view area');
     const [kind, id, map, ex, ey, ez, x, y, z, size, deg, depth, back, face, left, right, width] = line.split(' ').map(Number);
     const group = Math.floor(id / 1000000),
       key = files[group];
@@ -341,6 +357,9 @@ async function report(input = 'detailed') {
     const pair = kind === 2 ? [origin(left), origin(right)].sort() : ['', ''];
     const text = [
       kinds[kind],
+      area.toPrecision(7),
+      reversed.toPrecision(7),
+      open.toPrecision(7),
       deg.toFixed(3),
       site,
       src,
@@ -362,12 +381,14 @@ async function report(input = 'detailed') {
       pairs.set(key, (pairs.get(key) || 0) + 1);
       joints.push({ priority, deg, text: [key, w, deg.toFixed(3), site, x, y, z, url].join('\t') });
     }
-    rows.push({ line: line.split(' ').slice(0, 13).join(' '), text, deg, kind, site, x, y, z, low: side === 2 || side === 1 });
+    rows.push({ line: line.split(' ').slice(0, 13).join(' '), text, area, deg, kind, site, x, y, z, low: side === 2 || side === 1 });
     counts[kind]++;
     reverse += back;
   }
-  rows.sort((a, b) => Number(a.low) - Number(b.low) || b.deg - a.deg);
-  const header = 'kind\tdegrees\tplace\tsource\tmesh\toperation\tx\ty\tz\tcamera\thitMaterial\tflank1\tflank2\tlink\n';
+  if (areas && areas.length !== index) throw Error('Area and material passes disagree on the number of views');
+  rows.sort((a, b) => b.area - a.area || Number(a.low) - Number(b.low) || b.deg - a.deg);
+  const header =
+    'kind\tsolidAngleSr\treversedSr\topenSr\tdegrees\tplace\tsource\tmesh\toperation\tx\ty\tz\tcamera\thitMaterial\tflank1\tflank2\tlink\n';
   const columns = 'priority\tband\tflank1\tflank2\t';
   writeFileSync(
     join(out, 'joints.tsv'),
@@ -423,7 +444,7 @@ function pictures(top) {
     'white',
     '-annotate',
     '+10+31',
-    'Open borders and joints    /    red = reverse face    /    blue = no hit    /    centre = probe',
+    'Open borders and joints    /    msr = millisteradians    /    red = reverse face    /    blue = no local hit    /    centre = probe',
   ];
   for (const [i, r] of top.entries()) {
     const x = (i % 5) * 388 + 4,
@@ -443,7 +464,7 @@ function pictures(top) {
       '13',
       '-annotate',
       `+${x + 5}+${y + 278}`,
-      `${i + 1}. ${kinds[r.kind]}   ${r.deg.toFixed(2)}°   ${r.site.slice(0, 26).replace(/[%\\]/g, '')}`,
+      `${i + 1}. ${kinds[r.kind]}   ${(1000 * r.area).toFixed(2)} msr   ${r.site.slice(0, 26).replace(/[%\\]/g, '')}`,
       '-fill',
       '#cdd8e2',
       '-annotate',
@@ -503,15 +524,22 @@ async function step() {
       renameSync(dest + '.tmp', dest);
     }
   } else {
-    const classify = stage === 'classify';
-    const args = classify ? ['--classify', ...files.map((f) => (f === key ? f : '-'))] : ['--visible', key];
+    const classify = stage === 'classify',
+      area = stage === 'area';
+    const args = area ? ['--area', key] : classify ? ['--classify', ...files.map((f) => (f === key ? f : '-'))] : ['--visible', key];
     const prev = join(out, stage + '.' + key + '.' + (index - 1));
     const prior = files[files.indexOf(key) - 1];
     if (index) env.OPEN_READ = resolve(prev);
     else if (prior) env.OPEN_READ = resolve(out, stage + '.' + prior + '.last');
     if (more || next) env.OPEN_WRITE = resolve(out, stage + '.' + key + '.' + (more ? index : 'last'));
-    run('./scan', args, classify ? 'visible' : 'probes', env.OPEN_WRITE ? 'scratch' : classify ? 'detailed' : 'visible', env);
-    save(more || next ? stage : classify ? 'report' : 'classify', more ? key : next, more ? index + 1 : 0);
+    run(
+      './scan',
+      args,
+      classify || area ? 'visible' : 'probes',
+      env.OPEN_WRITE ? 'scratch' : area ? 'areas' : classify ? 'detailed' : 'visible',
+      env,
+    );
+    save(more || next ? stage : area ? 'report' : classify ? 'area' : 'classify', more ? key : next, more ? index + 1 : 0);
     if (env.OPEN_READ) unlinkSync(env.OPEN_READ);
     return;
   }
@@ -524,8 +552,11 @@ function fixture() {
   // Add a cap in a *separate* mesh file to test the city-wide occlusion pass.
   const dir = join(out, 'fixture');
   mkdirSync(dir, { recursive: true });
-  const grid = new Uint8Array(100 * 100).fill(20);
-  writeFileSync(join(dir, 'walk.bin'), Buffer.concat([Buffer.from(new Float32Array([100, 100, -25, -25, 0.5]).buffer), grid]));
+  const grid = new Uint16Array(100 * 100).fill(32788);
+  writeFileSync(
+    join(dir, 'walk.bin'),
+    Buffer.concat([Buffer.from(new Float32Array([100, 100, -25, -25, 0.5]).buffer), Buffer.from(grid.buffer)]),
+  );
   const shell = [],
     cover = [];
   const tri = (dst, a, b, c) => dst.push(...a, ...b, ...c, 0);
@@ -550,16 +581,23 @@ function fixture() {
   }
   for (const [name, body] of Object.entries({ shell, cover }))
     writeFileSync(join(dir, name + '.bin'), Buffer.from(new Float32Array(body).buffer));
-  const scan = (args, input, env = {}) => execFileSync(resolve(out, 'scan'), args, { cwd: dir, input, encoding: 'utf8', env: { ...process.env, ...env } });
+  const scan = (args, input, env = {}) =>
+    execFileSync(resolve(out, 'scan'), args, { cwd: dir, input, encoding: 'utf8', env: { ...process.env, ...env } });
   const first = scan(['shell']);
   const last = scan(['--visible', 'shell', 'cover'], first);
-  for (const mode of ['--visible', '--classify']) {
+  for (const mode of ['--visible', '--classify', '--area']) {
     const input = mode === '--visible' ? first : last;
     const split = mode === '--classify';
     scan(split ? [mode, 'shell', '-'] : [mode, 'shell'], input, { OPEN_PART: '0', OPEN_WRITE: 'state' });
     const resumed = scan(split ? [mode, '-', 'cover'] : [mode, 'cover'], input, { OPEN_PART: '0', OPEN_READ: 'state' });
     if (resumed !== scan([mode, 'shell', 'cover'], input)) throw Error('Checkpoint mismatch for ' + mode);
   }
+  const scores = scan(['--area', 'shell', 'cover'], last)
+    .trim()
+    .split('\n')
+    .map((line) => line.split(' ').map(Number));
+  if (!scores.some(([red]) => red > 0) || !scores.some(([, gap]) => gap > 0))
+    throw Error('Missing reverse or gap area: ' + JSON.stringify(scores));
   const hits = last
     .trim()
     .split('\n')
@@ -596,6 +634,7 @@ else {
   await pack();
   run('./scan', ['--visible', ...files], 'probes', 'visible');
   run('./scan', ['--classify', ...files], 'visible', 'detailed');
+  run('./scan', ['--area', ...files], 'visible', 'areas');
   pictures(await report());
 }
 process.exit(0);
