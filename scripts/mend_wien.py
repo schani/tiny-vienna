@@ -47,7 +47,10 @@ for i, (kind, raw, *holes) in enumerate(plan['floors']):
         continue
     if 2 * shape.area > shape.length or shape.intersection(wet).area > max(.015, .002 * shape.area):
         continue
-    if shape.boundary.intersection(rim).length < .18 * shape.length:
+    # The triangular return at the stair by the Stadtpark is enclosed
+    # by three walls, with only its short end meeting the pavement.
+    stair = shape.covers(sh.Point(903.4, -56.1)) and shape.area < 1
+    if not stair and shape.boundary.intersection(rim).length < .18 * shape.length:
         continue
     if shape.boundary.intersection(back).length < .12 * shape.length:
         continue
@@ -55,7 +58,7 @@ for i, (kind, raw, *holes) in enumerate(plan['floors']):
     if not len(ids):
         continue
     street = sh.union_all([polys[j] for j in ids])
-    if shape.boundary.intersection(street.buffer(.12)).length < .16 * shape.length:
+    if not stair and shape.boundary.intersection(street.buffer(.12)).length < .16 * shape.length:
         continue
     # The landward margin was inset twice by 2 cm in the water bake.
     # Meet its actual survey line. Leave the wall-side vertices in place.
