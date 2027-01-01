@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { BuildingRecord, CityData, Pt2 } from '../types';
+import basins from './scenes/basins.json';
 import { contextId } from './context';
 import type { RoadsDetail } from './streets';
 import { hasNarrowSlot, type OutlineEdge, ringArea, RoofMaterial, roofKeys, type Roofs } from './roofModel';
@@ -215,10 +216,23 @@ function poolLawn(x: number, z: number, inner = 3.88, outer = 4.46): RoadsDetail
   return ['UN', 'WI', 0.3, 0, ring(outer), ring(inner)];
 }
 
+/** The surveyed lawn stops short of the lobes in the Volksgarten.
+ * Follow the measured waterline under the coping, overlapping the lawn at its outer edge. */
+function roseGardenLawn(): RoadsDetail['surfaces'][number] {
+  const [, ...outline] = basins['volksgartenbrunnen-becken'][0];
+  const angle = THREE.MathUtils.degToRad(180 - 188);
+  const c = Math.cos(angle), s = Math.sin(angle);
+  const ring = (scale: number) => Array.from({ length: outline.length / 2 }, (_, i) => {
+    const x = outline[2 * i], z = outline[2 * i + 1];
+    return [-682.6 + (x * c + z * s) * scale, -200.2 + (z * c - x * s) * scale];
+  }).flat();
+  return ['UN', 'WI', 0.33, 0, ring(1.23), ring(1.016)];
+}
+
 export function bedSurfaces(buildings: BuildingRecord[]): RoadsDetail['surfaces'] {
   const beds: RoadsDetail['surfaces'] = buildings.filter((b) => BEDS.includes(b.id)).map((b) => ['UN', 'WI', 0.34, 0, b.outer.flat()]);
   beds.push(poolLawn(-696, 228.3), poolLawn(-736, 183.1), poolLawn(-672.5, 126.2), poolLawn(-632.4, 171.7));
-  beds.push(poolLawn(-605, -152.6, 6.07, 7.28));
+  beds.push(poolLawn(-605, -152.6, 6.07, 7.28), roseGardenLawn());
   return beds;
 }
 
