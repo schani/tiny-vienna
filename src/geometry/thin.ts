@@ -22,7 +22,8 @@ export async function thin({ parcel }: Built, kind: Work['kind']): Promise<void>
   for (const [shape, large] of seen) if (!copies.has(shape)) shape.coarse = thinner(shape.coarse!, shape, (kind === 'ground' || kind === 'walk' ? GROUND : AWAY) / large);
 }
 
-function thinner({ arrays, index, chunks }: Welded, { layout }: Result, away: number): Welded {
+function thinner({ arrays, index, chunks }: Welded, result: Result, away: number): Welded {
+  const { layout } = result;
   const strides = arrays.map((_, i) => layout.find((l) => l.at === i)!.stride), watched = layout.filter((l) => l.name === 'normal' || l.name === 'color');
   const wide = watched.length * 3, weights = watched.flatMap((l) => Array<number>(3).fill(l.name === 'normal' ? TURNED : COLOUR));
   const kept: number[][] = arrays.map(() => []), numbers: number[] = [];
@@ -35,7 +36,8 @@ function thinner({ arrays, index, chunks }: Welded, { layout }: Result, away: nu
       for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) about[i * wide + w * 3 + k] = a[(corner + i) * stride + offset + k] / full;
     });
     const place = Float32Array.from(arrays[0].subarray(corner * 3, (corner + n) * 3));
-    const [left] = count && wide ? MeshoptSimplifier.simplifyWithAttributes(own, place, 3, about, wide, weights, null, 0, away, ['ErrorAbsolute']) : [own];
+    const [left, error] = count && wide ? MeshoptSimplifier.simplifyWithAttributes(own, place, 3, about, wide, weights, null, 0, away, ['ErrorAbsolute']) : [own, 0];
+    if (result.area) result.error = Math.max(result.error ?? 0, error);
     const now = new Int32Array(n).fill(-1), first = corners, start = numbers.length;
     for (const i of left) {
       if (now[i] < 0) {

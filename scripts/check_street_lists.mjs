@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { transformSync, stop } from 'esbuild';
 import * as THREE from 'three';
-import { beyondPlane, closeShape } from '../src/render/streetView.ts';
+import { NEAR, beyondPlane, closeShape, coarsePiece, cornerReach, streetFocal } from '../src/render/streetView.ts';
 
 function load(name) {
   const src = readFileSync(new URL('../src/render/' + name + '.ts', import.meta.url), 'utf8').replace("import * as THREE from 'three';", '');
@@ -104,7 +104,49 @@ function checkHorizon(Horizon) {
   }
 }
 
+function checkLevels(StreetTiles) {
+  const root = new THREE.Group(), tiles = new StreetTiles(NEAR);
+  const box = new THREE.Box3(new THREE.Vector3(-8, 0, -4), new THREE.Vector3(8, 20, 4));
+  const camera = new THREE.PerspectiveCamera(62, 16 / 9, 0.1, 1000);
+  const corners = Math.ceil(cornerReach(camera));
+  for (const radius of [12, 9]) {
+    const mesh = new THREE.Mesh();
+    mesh.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 8, 0), radius);
+    mesh.matrixAutoUpdate = false;
+    root.add(mesh);
+  }
+  tiles.add(root);
+  let samples = 0;
+  for (const dpr of [1, 2]) for (const error of [0.03, 0.07, 0.16]) {
+    const focal = streetFocal(camera, 900 * dpr);
+    let coarse = false;
+    for (let i = 0; i <= 1040; i++) {
+      const z = 160 - Math.abs(i - 520) / 4;
+      const eye = { x: 0, z, focal };
+      coarse = coarsePiece(box, error, coarse, eye);
+      const { near, far } = tiles.at(root, 0, z).here;
+      // At a corner the far traversal also supplies the near camera.
+      // Different bounding spheres put the two twins across different cuts.
+      for (const loaded of [false, true]) {
+        const selected = root.children[Number(coarse || !loaded)];
+        const close = near.filter(({ m }) => m === selected);
+        const beyond = far.filter(({ m, d, y, r }) => m === selected && beyondPlane(d, y - 1.7, r));
+        close.push(...beyond.filter(({ d, r }) => !closeShape(d, r) && d - r < corners));
+        for (const offset of [-8, 0, 8]) for (const angle of [0, 0.55]) {
+          const depth = (z + offset) * Math.cos(angle);
+          const drawn = depth <= NEAR ? close : beyond;
+          assert.equal(drawn.length, 1, JSON.stringify({ z, offset, depth, loaded, coarse }));
+          assert.equal(drawn[0].m, selected);
+          samples++;
+        }
+      }
+    }
+  }
+  console.log(samples, 'street samples, one wall per camera depth');
+}
+
 try {
+  checkLevels(load('streetTiles').StreetTiles);
   checkTiles(load('streetTiles').StreetTiles);
   checkHorizon(load('horizon').Horizon);
   console.log('210 pairs of bitwise-identical lists and 30000 horizon cases checked.');

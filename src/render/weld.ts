@@ -22,7 +22,7 @@ export interface Task {
   /** the shape itself, in tiles of so many metres; null if only the twin is wanted */
   near: { tile: number } | null;
   /** its coarse twin: metres it may leave out, and side of its tiles */
-  coarse: { cell: number; tile: number } | null;
+  coarse: { cell: number; tile: number; walls?: boolean } | null;
 }
 /** Triangles around one place, with corners of their own: numbers in the index count from `corner`. */
 export interface Chunk {
@@ -51,6 +51,8 @@ export interface Result {
   coarse: Welded | null;
   /** typical displacement in local units, including detail lost to collapsed triangles */
   error?: number;
+  /** Double area for combining the errors of all materials of a building. */
+  area?: number;
 }
 
 /** corners above which tiles pay for their extra draw calls */
@@ -244,15 +246,97 @@ function weld(pos: Float32Array, others: Array<{ array: THREE.TypedArray; stride
 }
 
 /**
+ * A bevel can straddle a grid boundary even when both ends are a few
+ * centimetres apart. Snapping them independently stretches its underside
+ * (including its dark colour and normal) across a whole course of masonry.
+ * Contract short edges onto a broad incident face first. Only move along
+ * real edges, never between two nearby disconnected skins. Use the same
+ * destination for all copies at a normal, colour or texture seam.
+ */
+function anchors(p: Float32Array, cell: number, slot: Int32Array, colour?: Uint16Array): Uint32Array {
+  const n = p.length / 3, mask = slot.length - 1;
+  const vertex = new Uint32Array(n), area = new Float32Array(n);
+  const owner = colour ? new Uint32Array(n) : null;
+  const bits = new Uint32Array(p.buffer, p.byteOffset, p.length);
+  const width = cell * 0.22, min = cell ** 4 * 0.16;
+  for (let t = 0; t < n; t += 3) {
+    const a = areaSquared(p, t * 3);
+    for (let j = t; j < t + 3; j++) {
+      const i = j * 3;
+      let h = (Math.imul(bits[i], 73856093) ^ Math.imul(bits[i + 1], 19349663) ^ Math.imul(bits[i + 2], 83492791)) & mask;
+      let k: number;
+      while ((k = slot[h]) >= 0 && (p[k * 3] !== p[i] || p[k * 3 + 1] !== p[i + 1] || p[k * 3 + 2] !== p[i + 2])) h = (h + 1) & mask;
+      if (k < 0) k = slot[h] = j;
+      vertex[j] = k;
+      if (a > area[k]) {
+        area[k] = a;
+        if (owner) owner[k] = t;
+      }
+    }
+  }
+  // No more lookups. Reuse the hash table as a vertex remap.
+  const best = slot;
+  for (let i = 0; i < n; i++) best[i] = i;
+  for (let t = 0; t < n; t += 3) for (let j = t; j < t + 3; j++) {
+    let a = vertex[j], b = vertex[j === t + 2 ? t : j + 1];
+    if (area[a] > area[b]) [a, b] = [b, a];
+    if (area[b] < min || area[b] <= Math.max(area[a] * 9, area[best[a]])) continue;
+    const i = a * 3, k = b * 3;
+    if ((p[i] - p[k]) ** 2 + (p[i + 1] - p[k + 1]) ** 2 + (p[i + 2] - p[k + 2]) ** 2 < width * width) best[a] = b;
+  }
+  for (let i = 0; i < n; i++) vertex[i] = best[vertex[i]];
+  slot.fill(-1);
+  free(area);
+  if (owner && colour) cover(p, vertex, owner, colour);
+  free(owner);
+  return vertex;
+}
+
+/** Project the narrow sides flattened onto each broad face onto its plane.
+ * Mix linear colours by projected area, keeping back faces and other layers
+ * out. The full shape is already welded. Reuse the true seam indices before the
+ * grid merges unconnected surfaces. */
+function cover(p: Float32Array, vertex: Uint32Array, owner: Uint32Array, colour: Uint16Array): void {
+  const sums = new Map<number, number[]>();
+  const inside = (i: number, k: number) => vertex[i] === k || vertex[i + 1] === k || vertex[i + 2] === k;
+  for (let t = 0; t < vertex.length; t += 3) {
+    const a = vertex[t], b = vertex[t + 1], c = vertex[t + 2];
+    if (a !== b && b !== c && c !== a) continue;
+    if (a === b && b === c) continue;
+    const u = a === b ? a : c, v = a === b ? c : a === c ? b : a;
+    const f = owner[u], g = owner[v];
+    // Both ends must meet the same broad triangle, or the two triangles
+    // of a panel. Find the one containing the surviving edge.
+    const face = inside(f, u) && inside(f, v) ? f : inside(g, u) && inside(g, v) ? g : -1;
+    if (face < 0 || face === t || vertex[face] === vertex[face + 1] || vertex[face] === vertex[face + 2] || vertex[face + 1] === vertex[face + 2]) continue;
+    const i = face * 3, j = t * 3;
+    const x = p[i + 3] - p[i], y = p[i + 4] - p[i + 1], z = p[i + 5] - p[i + 2];
+    const r = p[i + 6] - p[i], s = p[i + 7] - p[i + 1], h = p[i + 8] - p[i + 2];
+    const dx = p[j + 3] - p[j], dy = p[j + 4] - p[j + 1], dz = p[j + 5] - p[j + 2];
+    const dr = p[j + 6] - p[j], ds = p[j + 7] - p[j + 1], dh = p[j + 8] - p[j + 2];
+    const fraction = ((y * h - z * s) * (dy * dh - dz * ds) + (z * r - x * h) * (dz * dr - dx * dh) + (x * s - y * r) * (dx * ds - dy * dr)) / areaSquared(p, i);
+    if (!(fraction > 0 && fraction < 0.5)) continue;
+    let sum = sums.get(face);
+    if (!sum) sums.set(face, sum = [0, 0, 0, 0]);
+    for (let k = 0; k < 3; k++) sum[k] += fraction * colour[t * 4 + k];
+    sum[3] += fraction;
+  }
+  for (const [face, sum] of sums) for (let i = face * 4; i < face * 4 + 12; i += 4) {
+    for (let k = 0; k < 3; k++) colour[i + k] = Math.round((colour[i + k] + sum[k]) / (1 + sum[3]));
+  }
+}
+
+/**
  * Coarse twin for the view from afar: corners snap to a grid, triangles that collapse go. Corners in one cell share a position,
  * so no gaps open; colour, normal and building stay per corner. Returns the positions, and which corners they were.
  */
-function coarsen(position: Float32Array, cell: number): { pos: Float32Array; source: Uint32Array; error: number } {
+function coarsen(position: Float32Array, cell: number, walls: boolean, colour?: Uint16Array): { pos: Float32Array; source: Uint32Array; error: number; area: number } {
   const corners = position.length / 3;
   let bits = 1;
   while (1 << bits < corners * 1.4) bits++;
   const mask = (1 << bits) - 1;
   const slot = new Int32Array(1 << bits).fill(-1);
+  const anchor = walls ? anchors(position, cell, slot, colour) : null;
   // cell, and sum of the corners in it
   let room = Math.max(1024, corners >> 3);
   let cx = new Int32Array(room), cy = new Int32Array(room), cz = new Int32Array(room), many = new Uint32Array(room), sum = new Float32Array(room * 3);
@@ -262,10 +346,11 @@ function coarsen(position: Float32Array, cell: number): { pos: Float32Array; sou
     free(a);
     return b;
   };
-  const of = new Int32Array(corners);
+  const of = anchor ?? new Uint32Array(corners);
   let n = 0;
   for (let i = 0; i < corners; i++) {
-    const x = position[i * 3], y = position[i * 3 + 1], z = position[i * 3 + 2];
+    const at = (anchor ? anchor[i] : i) * 3;
+    const x = position[at], y = position[at + 1], z = position[at + 2];
     const a = Math.round(x / cell), b = Math.round(y / cell), c = Math.round(z / cell);
     let h = (Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791)) & mask;
     let k: number;
@@ -291,7 +376,7 @@ function coarsen(position: Float32Array, cell: number): { pos: Float32Array; sou
   // ornament. Snapping them separately would tear open triangle fans.
   const weight = new Float32Array(n);
   const keep = new Uint32Array(corners / 3);
-  let kept = 0;
+  let kept = 0, total = 0, visible = 0;
   slot.fill(-1);
   /** the three cells of a triangle, the lowest first */
   const p3 = new Int32Array(3), q3 = new Int32Array(3);
@@ -304,13 +389,23 @@ function coarsen(position: Float32Array, cell: number): { pos: Float32Array; sou
     return a !== b && b !== c && a !== c;
   };
   triangles: for (let t = 0; t < corners; t += 3) {
+    if (walls) total += Math.sqrt(areaSquared(position, t * 3));
     if (!cells(t, p3)) continue;
     // the same three cells the same way round: one triangle hides the other
     let h = (Math.imul(p3[0], 73856093) ^ Math.imul(p3[1], 19349663) ^ Math.imul(p3[2], 83492791)) & mask;
     for (let k = slot[h]; k >= 0; h = (h + 1) & mask, k = slot[h]) {
-      cells(k, q3);
-      if (p3[0] === q3[0] && p3[1] === q3[1] && p3[2] === q3[2]) continue triangles;
+      cells(keep[k], q3);
+      if (p3[0] === q3[0] && p3[1] === q3[1] && p3[2] === q3[2]) {
+        if (walls && inFront(position, t * 3, keep[k] * 3)) keep[k] = t;
+        continue triangles;
+      }
     }
+    slot[h] = kept;
+    keep[kept++] = t;
+  }
+  // Only the chosen representative of a duplicate may pin corners.
+  for (let i = 0; i < kept; i++) {
+    const t = keep[i];
     // A thin moulding may have hundreds of vertices beside just one corner
     // of the wall. Let the largest surviving face anchor that cell instead
     // of pulling the wall through the moulding. The rest keep their mean.
@@ -324,8 +419,6 @@ function coarsen(position: Float32Array, cell: number): { pos: Float32Array; sou
       sum[k * 3 + 2] = position[j * 3 + 2] - cz[k] * cell;
       many[k] = 1;
     }
-    slot[h] = t;
-    keep[kept++] = t;
   }
   const pos = new Float32Array(kept * 9), source = new Uint32Array(kept * 3);
   let spread = 0;
@@ -341,12 +434,32 @@ function coarsen(position: Float32Array, cell: number): { pos: Float32Array; sou
       pos[to + 2] = z;
       shift += (x - position[t * 3]) ** 2 + (y - position[t * 3 + 1]) ** 2 + (z - position[t * 3 + 2]) ** 2;
     }
-    spread += shift;
+    // A thousand tiny triangles in an ornament should not dominate a
+    // wall. Include the area gained by stretching a sliver as well as
+    // the area lost to clustering.
+    const area = walls ? Math.sqrt(areaSquared(position, start * 3)) : 1;
+    visible += area;
+    spread += shift * (walls ? Math.max(area, Math.sqrt(areaSquared(pos, out))) : 1);
   }
-  const lost = 1 - kept * 3 / corners;
-  const error = Math.sqrt(spread / Math.max(1, kept * 3) + lost * (cell * 0.15) ** 2);
+  const lost = walls ? Math.max(0, 1 - visible / Math.max(1e-9, total)) : 1 - kept * 3 / corners;
+  const error = Math.sqrt(spread / Math.max(1e-9, visible * 3) + lost * (cell * 0.15) ** 2);
   for (const a of [slot, of, cx, cy, cz, sum, many, keep, weight]) free(a);
-  return { pos, source, error };
+  return { pos, source, error, area: total };
+}
+
+/** When the grid turns two layers into one triangle, compare their
+ * actual depths. A non-parallel sliver cannot stand in for a broad face. */
+function inFront(p: Float32Array, i: number, j: number): boolean {
+  const a = areaSquared(p, i), b = areaSquared(p, j);
+  if (a > 9 * b || b > 9 * a) return a > b;
+  const x = p[j + 3] - p[j], y = p[j + 4] - p[j + 1], z = p[j + 5] - p[j + 2];
+  const r = p[j + 6] - p[j], s = p[j + 7] - p[j + 1], t = p[j + 8] - p[j + 2];
+  const nx = y * t - z * s, ny = z * r - x * t, nz = x * s - y * r;
+  const depth = (k: number) => (p[k] - p[j]) * nx + (p[k + 1] - p[j + 1]) * ny + (p[k + 2] - p[j + 2]) * nz;
+  const u = depth(i), v = depth(i + 3), w = depth(i + 6);
+  // Allow for float precision and the slight irregularity of worn walls.
+  if (Math.max(u, v, w) - Math.min(u, v, w) <= 0.015 * Math.sqrt(b)) return u + v + w > 0;
+  return a > b;
 }
 
 /** Squared double area. */
@@ -376,15 +489,18 @@ export function shape({ id, index, parts: [first, ...rest], near, coarse }: Task
     ...parts.map(({ array, ...p }) => ({ ...p, at: buffers.findIndex((b) => b.array === array) + 1 })),
   ];
   const result: Result = { id, layout, constants, near: null, coarse: null };
+  if (near) result.near = weld(position, buffers, index, near.tile);
   if (coarse) {
-    const { pos, source, error } = coarsen(position, coarse.cell);
+    const paint = coarse.walls && !index && parts.find(p => p.name === 'color' && p.stride === 4 && !p.offset);
+    const colour = paint && paint.array instanceof Uint16Array ? paint.array : undefined;
+    const { pos, source, error, area } = coarsen(position, coarse.cell, !!coarse.walls, colour);
     result.error = error;
+    if (area) result.area = area;
     if (index) for (let i = 0; i < source.length; i++) source[i] = index[source[i]];
     result.coarse = weld(pos, buffers, source, coarse.tile);
     free(pos);
     free(source);
   }
-  if (near) result.near = weld(position, buffers, index, near.tile);
   for (const a of [position, first.array, index, ...buffers.map((b) => b.array)]) free(a);
   return result;
 }

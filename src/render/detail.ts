@@ -1,3 +1,4 @@
+import { coarsePiece, type StreetEye } from './streetView';
 import * as THREE from 'three';
 import type { Lod } from '../geometry/mergeStatic';
 import { breath, due } from './breath';
@@ -28,6 +29,7 @@ export interface Ring { x: number; z: number; r: number }
 export interface DetailView {
   /** Keep the supplied statue scans across both street shadow cameras. */
   street?: boolean;
+  walk?: StreetEye;
   zoom: number;
   /** only for its shadows */
   shade?: boolean;
@@ -76,12 +78,14 @@ export interface Detail {
   ready: Promise<void>;
 }
 
+interface Building { box: THREE.Box3; sum: number; area: number; error: number; coarse: boolean; eye?: StreetEye }
 interface Split {
   mesh: THREE.Mesh;
   /** what is drawn close up and from afar */
   near: THREE.Mesh[];
   far: THREE.Mesh[];
   guest?: boolean;
+  building?: Building;
   lod?: Lod;
   /** what is needed to show the fine shape once it comes */
   plan?: Result;
@@ -467,6 +471,7 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       pool([...results.map((r) => r.near), ...results.map((r) => r.coarse)], [...results, ...results]);
       const swarms: Swarm[] = [];
       const plain: THREE.Mesh[] = [];
+      const buildings = new Map<string, Building>(), bounds = new THREE.Box3();
       for (const mesh of list) {
         if ((mesh as THREE.InstancedMesh).isInstancedMesh) {
           if ((mesh as THREE.InstancedMesh).count && mesh.userData.moves !== 0) swarms.push(new Swarm(mesh as THREE.InstancedMesh));
@@ -483,6 +488,15 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
         if (piece) {
           const own = pieces.get(piece[0]) ?? [];
           own[piece[1]] = s;
+          if (shape.area && shape.coarse) {
+            const building = buildings.get(piece[0]) ?? { box: new THREE.Box3(), area: 0, sum: 0, error: 0, coarse: false };
+            buildings.set(piece[0], building);
+            s.building = building;
+            const scale = mesh.matrixWorld.getMaxScaleOnAxis(), area = shape.area * scale ** 2;
+            building.sum += area * ((shape.error ?? 0) * scale) ** 2;
+            building.area += area;
+            for (const chunk of shape.coarse.chunks) building.box.union(bounds.setFromArray(chunk.box).applyMatrix4(mesh.matrixWorld));
+          }
           pieces.set(piece[0], own);
           s.plan = { ...shape, near: null, coarse: null };
           mesh.visible = false;
@@ -491,6 +505,7 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
         arrive(s, shape);
         splits.push(s);
       }
+      for (const b of buildings.values()) b.error = Math.sqrt(b.sum / b.area);
       if (plain.length) poolStatic(plain);
       Swarm.bundle(swarms);
       flock.push(...swarms);
@@ -610,13 +625,21 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
           if (!near.length && now > lod!.over && now <= lod!.upTo!) instead.set(steps!, lod!.upTo! * 1.0001);
         }
         for (const s of splits) {
+          const b = s.building;
+          if (b && v.walk && s.near.length && b.eye !== v.walk) {
+            b.eye = v.walk;
+            b.coarse = coarsePiece(b.box, b.error, b.coarse, v.walk);
+          }
           const pixel = (s.steps && instead.get(s.steps)) || width;
-          const fine = s.mesh.userData.fine * v.sharpness < 1 || (!!s.lod && (pixel <= s.lod.over || pixel > (s.lod.upTo ?? Infinity)));
+          // Both sides of the street depth split must use the same
+          // triangles, including the fine pieces of window frames.
+          const coarse = v.walk && b ? b.coarse : isFar;
+          const fine = s.mesh.userData.fine * (v.walk && b ? (coarse ? 9 : 60) : v.sharpness) < 1 || (!!s.lod && (pixel <= s.lod.over || pixel > (s.lod.upTo ?? Infinity)));
           const { off } = s.mesh.userData;
           // Adopted scans keep their own mesh. Their empty near list would
           // otherwise select the second reduction even in the close camera.
           const scan = v.street && s.guest && s.mesh.userData.record;
-          const far = !scan && (isFar || !s.near.length) && !!s.far.length;
+          const far = !scan && (coarse || !s.near.length) && !!s.far.length;
           for (const m of s.far) m.visible = far && !fine && !off && (!s.guest || s.mesh.visible);
           if (!s.guest) for (const m of s.near) m.visible = !fine && !far && !off;
           else if (far) s.mesh.visible = false;

@@ -277,9 +277,9 @@ export class Workshop {
       tile
         ? quarter(m, tile, SQUARE / 2, 120000).forEach((q) => {
             const piece = `${id} ${squareOf(q, tile, SQUARE / 2)}`;
-            if (!only || only.has(piece) || q.userData.lod) put(q, piece, fine, this.site.cell, 'sole');
+            if (!only || only.has(piece) || q.userData.lod) put(q, piece, fine, this.site.cell, 'sole', true);
           })
-        : put(m, id, fine, this.site.cell, 'sole')
+        : put(m, id, fine, this.site.cell, 'sole', true)
     );
     const chimneys = chimneyTops.map((c) => {
       const building = footprints.nearest(c.x, c.z, 3);
@@ -359,7 +359,7 @@ export class Workshop {
       const m = o as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
       if (!m.isMesh) return;
       [m.material].flat().forEach((q) => shown.add(q));
-      if (!(m as unknown as THREE.InstancedMesh).isInstancedMesh) put(m, work.id, fine, this.site.cell, 'shared');
+      if (!(m as unknown as THREE.InstancedMesh).isInstancedMesh) put(m, work.id, fine, this.site.cell, 'shared', true);
     });
     return {
       group,
@@ -420,13 +420,15 @@ export class Workshop {
 }
 
 /** Makes a finished mesh small, and puts its fine shape to those of its piece. */
-function put(m: THREE.Mesh, piece: string, fine: Pieces, cell: number, rights: Rights): void {
+function put(m: THREE.Mesh, piece: string, fine: Pieces, cell: number, rights: Rights, walls = false): void {
   if (!isDense(m, DENSE) || m.name === 'shop-glow' || m.name === 'inscription') return;
   gauge(m);
   const mat = m.material as THREE.Material;
   if (mat.defines?.USE_UV === undefined && !recipesOf(mat).length && !Object.values(mat).some((v) => (v as THREE.Texture | null)?.isTexture)) m.geometry.deleteAttribute('uv');
   m.updateMatrixWorld(true);
-  const result: Result = shape(taskFor(m, 0, cell, rights));
+  const task = taskFor(m, 0, cell, rights);
+  if (task.coarse && walls && !m.userData.lod) task.coarse.walls = true;
+  const result: Result = shape(task);
   m.userData.shape = result;
   const lod = m.userData.lod as Lod | undefined;
   if (lod) m.userData.steps = `${piece}/${lod.block ?? ''}`;

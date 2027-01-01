@@ -1,4 +1,4 @@
-import { NEAR, beyondPlane, closeShape, cornerReach, inRegion, streetCone, streetObjects } from './streetView';
+import { NEAR, beyondPlane, closeShape, cornerReach, streetFocal, inRegion, streetCone, streetObjects } from './streetView';
 import { WaterView, waterSurface } from './waterView';
 import { Mirror } from './mirror';
 import * as THREE from 'three';
@@ -1103,7 +1103,8 @@ export class Stage {
     };
     const finer = facade.ready && !within;
     const corners = Math.ceil(cornerReach(camera));
-    const spotKey = `${corners} ${spot.x} ${Math.round(eye.y / 1.5)} ${spot.z} ${this.shape} ${within} ${finer}`;
+    const focal = streetFocal(camera, this.grid().h);
+    const spotKey = `${corners} ${Math.round(focal / 50)} ${spot.x} ${Math.round(eye.y / 1.5)} ${spot.z} ${this.shape} ${within} ${finer}`;
     const fresh = detail.arrived() !== me.arrived && performance.now() - me.at > 400;
     const willSpotChange = spotKey !== me.spotKey || fresh;
     const stillDist = Math.hypot(still.x - eye.x, still.z - eye.z);
@@ -1231,7 +1232,8 @@ export class Stage {
           return d - r < 14 || d - r < 40 + 105 * r;
         };
         this.settle({ zoom: 7.9, azimuth: Math.atan2(e[8], e[10]), elevation: 0.3, target: spot }, finer);
-        detail.select({ zoom: 12, sharpness: 60, key, inside, withTop: true, street: true });
+        const walk = { x: spot.x, z: spot.z, focal };
+        detail.select({ zoom: 12, sharpness: 60, key, inside, withTop: true, street: true, walk });
         // gather static near meshes (360° cheap sphere filter; horizon occlusion is tested lazily per turn) and all reachable instanced meshes
         const lit = (q: THREE.Material) => !!(q as THREE.MeshStandardMaterial).emissive?.getHex() || q.blending !== THREE.NormalBlending || !(q as THREE.MeshStandardMaterial).isMeshStandardMaterial;
         const glows = (m: THREE.Mesh) => Array.isArray(m.material) ? m.material.some(lit) : lit(m.material);
@@ -1265,7 +1267,7 @@ export class Stage {
         };
         for (const r of this.parts.still) walkNear(r);
         spotNear.sort((a, b) => a.d - b.d);
-        detail.select({ zoom: 1, sharpness: 9, key: spotKey, inside: ALL, massesOnly: true, street: true });
+        detail.select({ zoom: 1, sharpness: 9, key: spotKey, inside: ALL, massesOnly: true, street: true, walk });
         const spotFar: typeof me.spotFar = [];
         const addFar = (m: THREE.Mesh, cx: number, cz: number, y: number, r: number, d: number) => {
           const dy = y - eye.y;

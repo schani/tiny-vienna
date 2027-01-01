@@ -4,6 +4,23 @@ export const NEAR = 130;
 // The eye can be anywhere in a 6 m square, at a height rounded to 1.5 m.
 const slack = 6;
 
+/** Physical display pixels, including DPR but excluding supersampling. */
+export const streetFocal = (camera: THREE.PerspectiveCamera, height: number) => height * camera.projectionMatrix.elements[5] / 2;
+
+export function switchDistance(error: number, focal: number): number {
+  return Math.min(NEAR, Math.max(60, error * focal));
+}
+
+export interface StreetEye { x: number; z: number; focal: number }
+
+/** Decide at the centre, limiting the offset from the nearest wall for
+ * long complexes. A whole eye cell of hysteresis keeps a step reversible. */
+export function coarsePiece({ min, max }: THREE.Box3, error: number, previous: boolean, { x, z, focal }: StreetEye): boolean {
+  const edge = Math.hypot(Math.max(0, min.x - x, x - max.x), Math.max(0, min.z - z, z - max.z));
+  const distance = Math.min(edge + 16, Math.hypot((min.x + max.x) / 2 - x, (min.z + max.z) / 2 - z));
+  return distance > switchDistance(error, focal) + (previous ? 0 : slack);
+}
+
 /** The split between cameras is a plane, not a circle on the ground.
  * Its corners can be much further than 130 m from the eye. Keep ordinary
  * detail out there, but let the close camera draw it up to the split. */
