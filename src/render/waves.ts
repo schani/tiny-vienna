@@ -1,3 +1,4 @@
+import { STREAM_FLOW, STREAM_LIGHT } from './stream';
 import * as THREE from 'three';
 
 /** One octave group of a short-fetch JONSWAP sea, reused at three scales.
@@ -50,6 +51,9 @@ export function waves(): THREE.DataTexture {
 export const WATER_PARS = /* glsl */ `
 #ifdef G_WATER
 uniform sampler2D gWaves, gPool;
+#ifdef G_STREAM
+uniform sampler2D gStreamBed;
+#endif
 uniform vec4 gPoolAt;
 uniform mat4 gPoolClip;
 uniform vec3 gAir;
@@ -85,6 +89,7 @@ export const WATER_SURFACE = /* glsl */ `
   // depth are independent: the canal is still deep against a vertical quay.
   vec2 current = ( diffuseColor.rg - 0.5 ) * 2.;
   float wake = diffuseColor.b, bank = vUv.x, depth = vUv.y;
+${STREAM_FLOW}
   float stream = 1. - smoothstep( 0.28, 0.95, depth );
   float ice = gFreeze * ( 1. - smoothstep( 0., 0.06, length( current ) ) );
   float amplitude = mix( 0.022, 0.041, smoothstep( 0.45, 1., length( current ) ) ) + 0.021 * stream + 0.025 * wake;
@@ -123,14 +128,23 @@ export const WATER_SURFACE = /* glsl */ `
 #ifdef G_RIVER
   float vertical = ( normalize( vViewPosition ) * mat3( viewMatrix ) ).y;
   float path = depth / sqrt( 0.4375 + 0.5625 * vertical * vertical );
+#ifdef G_STREAM
+${STREAM_LIGHT}
+#else
   vec3 transmit = exp( -vec3( 2.8, 1.55, 1.9 ) * path );
   vec2 bed = p - slope * min( depth, 0.6 );
   vec3 gravel = texture( gGrain, bed * 0.28 ).rgb;
   float caustic = smoothstep( 0.66, 0.95, 1. - abs( shortWave.a - crossWave.a ) * 3. );
   vec3 bottom = vec3( 0.151, 0.127, 0.078 ) * ( 0.38 + gravel.r + gravel.g * 0.3 + 0.34 * caustic );
-  diffuseColor.rgb = mix( vec3( 0.023, 0.060, 0.047 ), bottom, transmit );
+  // Even under a bridge, the column receives diffuse skylight. Leave
+  // the bed and a fraction of suspended light in the direct sun pass.
+  vec3 suspended = vec3( 0.023, 0.060, 0.047 ) * ( 1. - transmit );
+  float skylit = step( 0.01, length( current ) );
+  diffuseColor.rgb = bottom * transmit + suspended * ( 1. - 0.48 * skylit );
+  vec3 ambientWater = suspended * ( 0.51 * gHorizon + 0.43 * gZenith ) * gSkyPower * skylit;
   diffuseColor.rgb *= 0.48 + 0.52 * smoothstep( 0., 0.35, bank + 0.1 * ( longWave.a - 0.5 ) );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.53, 0.61, 0.64 ) * ( 0.5 + gravel.b ), ice );
+#endif
   // Occasional small floating fragments carried with the surface.
   if ( length( vViewPosition ) < 32. ) {
     vec2 raft = ( p - gDrift * 0.15 ) * 0.54;
@@ -144,7 +158,9 @@ export const WATER_SURFACE = /* glsl */ `
     cover *= smoothstep( 0., 0.14, min( age, 1. - age ) ) * ( 1. - smoothstep( 20., 32., length( vViewPosition ) ) );
     diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.31, 0.18, 0.046 ), cover * ( 1. - ice ) );
   }
+#ifndef G_STREAM
   diffuseColor.rgb += wake * smoothstep( 0.68, 0.93, shortWave.a ) * 0.36;
+#endif
 #else
   slope += wTilt;
 #endif
@@ -153,6 +169,9 @@ export const WATER_SURFACE = /* glsl */ `
   vec3 eyeDir = isOrthographic ? vec3( 0., 0., 1. ) : normalize( vViewPosition );
   float reflectance = wFresnel( clamp( dot( normal, eyeDir ), 0., 1. ) ) * ( 1. - 0.83 * ice );
   diffuseColor.rgb *= 1. - reflectance;
+#ifdef G_RIVER
+  totalEmissiveRadiance += ambientWater * ( 1. - reflectance );
+#endif
 #endif
 `;
 

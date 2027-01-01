@@ -8,6 +8,9 @@ import { along } from './plan';
 const skin = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.16 });
 mark(skin, 'G_CLEAN', 'G_NO_SNOW', 'G_WATER', 'G_RIVER');
 
+const stream = skin.clone();
+stream.defines = { ...skin.defines, G_STREAM: '' };
+
 /** dark strip under the water's edge: closes the hair cracks to the shore */
 export function bed(p: Part, rings: Pt2[][], y: (x: number, z: number) => number, m: Mat) {
   for (const r of rings) {
@@ -24,6 +27,7 @@ export interface Sheet {
   axis?: Pt2[];
   piers?: Pt2[][];
   canal?: boolean;
+  margins?: (x: number, z: number) => Pt2;
   /** longest edge of a triangle */
   cell: number;
 }
@@ -99,7 +103,7 @@ export function sheet(s: Sheet): THREE.Mesh {
     col.set([0.5 + 0.5 * u, 0.5 + 0.5 * v, wake], i * 3);
     pos.set([x, s.y(x, z), z], i * 3);
     nor.set([0, 1, 0], i * 3);
-    uv.set([bank, depth], i * 2);
+    uv.set(s.margins ? s.margins(x, z) : [bank, depth], i * 2);
   });
   for (let i = 0; i < tris.length; i += 3) {
     const [a, b, d] = [pts[tris[i]], pts[tris[i + 1]], pts[tris[i + 2]]];
@@ -112,7 +116,7 @@ export function sheet(s: Sheet): THREE.Mesh {
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.setIndex(tris);
   // the kit's meshes have no index either; they are joined by surface
-  const mesh = new THREE.Mesh(g.toNonIndexed(), skin);
+  const mesh = new THREE.Mesh(g.toNonIndexed(), s.margins ? stream : skin);
   mesh.receiveShadow = true;
   return mesh;
 }
