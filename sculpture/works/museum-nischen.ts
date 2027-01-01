@@ -131,11 +131,18 @@ function alexander(s: Sculpt) {
   }, { tris: 30000, scale: 1.34 });
 }
 function caesar(s: Sculpt) {
-  niche(s, { muscle: 1.15, hair: 'short', age: 0.55, traits: { nose: 1.15, hook: 0.6, hollow: 0.6, brow: 0.9, frown: 0.3, lips: 0.85 }, head: { yaw: -16, pitch: -2 }, side: -4, footR: [-0.1, 0.07, 0.12], footL: [0.18, 0.07, 0.02], handL: [0.42, 1.6, 0.34], elbowL: [1, -0.1, 0], holdL: [0.14, 1, 0.28], gripRadius: 0.018, handR: [-0.38, 0.94, 0.26], elbowR: [-1, 0, -0.2], holdR: [1, 0.12, 0.25] }, (c, cell) => {
+  niche(s, { muscle: 1.15, hair: 'short', age: 0.55, traits: { nose: 1.15, hook: 0.6, hollow: 0.6, brow: 0.9, frown: 0.3, lips: 0.85 }, head: { yaw: -16, pitch: -2 }, side: -4, footR: [-0.1, 0.07, 0.12], footL: [0.18, 0.07, 0.02], handL: [0.42, 1.6, 0.34], elbowL: [1, -0.1, 0], holdL: [0.14, 1, 0.28], fineHands: true, gripRadius: 0.021, handR: [-0.34, 0.94, 0.26], elbowR: [-1, 0, -0.2], holdR: [1, 0.24, 0.12] }, (c, cell) => {
     const { j } = c; chlamys(c, cell, 1, { hem: 0.06, seed: 9, wide: 0.3 }); lorica(c, cell, { hem: 0.6, medusa: true }); boots(c); laurel(c, undefined, 0.095);
     cloth(s, cell, 1, [[add(j.shoulderL, [-0.1, 0.07, 0.05]), add(j.shoulderL, [0.0, 0.08, 0.02])], [c.F(0.06, 0.4, 0.03), add(j.shoulderL, [0.04, -0.12, 0.09])], [c.F(0.12, 0.25, 0.03), add(j.shoulderL, [0.07, -0.3, 0.06])]], { folds: 4, amp: 0.03, top: 0.7, seed: 4 });
     crisp(s, 0.018, () => { const g = j.gripL; s.tube([[g[0] - 0.2, 0.02, g[2] - 0.2], g, add(g, [0.055, 0.42, 0.14])], 0.0155, { k: 0.003 }); s.ball(add(g, [0.058, 0.44, 0.147]), 0.028, { k: 0.004 }); s.tube([add(g, [0.058, 0.44, 0.147]), add(g, [0.068, 0.52, 0.174])], [0.018, 0.004], { k: 0.004 }); });
-    s.detail(() => scroll(s, add(j.gripR, [-0.17, -0.03, -0.04]), add(j.gripR, [0.15, 0.03, 0.04]), 0.042), 0.014, 0.8);
+    // The commentaries unroll below the right hand. Both rolled edges are visible.
+    const d = norm([1, 0.24, 0.12]), down = norm([0.24, -1, 0]);
+    const paper = (u: number, v: number) => add(add(j.gripR, mul(d, u)), mul(down, v));
+    s.detail(() => {
+      const row = (v: number, z: number) => [-0.17, -0.09, 0, 0.08, 0.14].map(u => add(paper(u, v), [0, 0, z]));
+      s.sheet([row(0, -0.01), row(0.046, -0.022), row(0.088, -0.018)], 0.009, { k: 0.001 });
+      for (const v of [0, 0.088]) scroll(s, paper(-0.174, v), paper(0.144, v), 0.021);
+    }, 0.005, 0.8);
     // eagle on a shield, short sword behind
     raptor(s, [-0.31, 0.03, 0.05], 0.5, 0.017, { look: -30, turn: -12 }); s.piece(() => s.tube([[-0.27, 0.05, -0.14], [-0.25, 0.85, -0.14]], [0.04, 0.05], { k: 0.01, squash: [[0, 0, 1], 0.4] }), 0.02);
   }, { tris: 30000, scale: 1.34 });

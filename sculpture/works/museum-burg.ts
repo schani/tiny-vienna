@@ -189,9 +189,22 @@ function maenad(s: Sculpt) {
 function piper(s: Sculpt) {
   start(s, STONE, 26000, 1400); s.stack([{ w: 0.95, d: 0.8, h: 0.16 }], 0);
   s.piece(() => rock(s, [0.02, 0.27, -0.06], [0.32, 0.17, 0.22], 9), 0.026);
-  s.at({ pos: [0.02, 0.24, 0.02], scale: 1.36 }, () => figure(s, 0.026, { dress: 'nude', muscle: 1, hair: 'curly', headScale: 1.06, side: -10, twist: -10, head: { yaw: -48, pitch: -14 }, traits: { lips: 1.3 }, footR: [-0.13, 0.12, 0.14], kneeR: [-0.3, 0, 1], footL: [0.1, 0.07, 0], handR: [-0.27, 1.62, 0.24], elbowR: [-1, -0.5, 0], holdR: [-0.85, 0.2, 0.4], gripRadius: 0.02, handL: [0.34, 0.92, 0.12], elbowL: [1, 0, -0.4], fistL: true }, (c) => {
-    nude(c); const { j } = c, d = norm([-0.8, 0.16, 0.5] as V3), m = add(j.head, [-0.07, -0.05, 0.085]), at = (t: number) => add(m, mul(d, t));
-    crisp(s, 0.018, () => { s.tube([at(0), at(0.12), at(0.26), at(0.32), at(0.36)], [0.016, 0.018, 0.026, 0.05, 0.085], { k: 0.003 }); s.drum(at(0.34), at(0.45), 0.062, { k: 0.004, cut: true }); });
+  s.at({ pos: [0.02, 0.24, 0.02], scale: 1.36 }, () => figure(s, 0.026, { dress: 'nude', muscle: 1, hair: 'curly', headScale: 1.06, side: -10, twist: -10, head: { yaw: -48, pitch: -14 }, traits: { lips: 1.3 }, footR: [-0.13, 0.12, 0.14], kneeR: [-0.3, 0, 1], footL: [0.1, 0.07, 0], handR: [-0.27, 1.675, 0.24], elbowR: [-1, -0.5, 0], fineHands: true, holdR: [-0.46117, 0.09598, 0.8821], gripRadius: 0.016, handL: [0.34, 0.92, 0.12], elbowL: [1, 0, -0.4], fistL: true }, (c) => {
+    nude(c);
+    const { j } = c;
+    // Use the mouth and the actual grip to set one continuous axis. Return
+    // the rim into the throat of the horn, so the opening survives at a distance.
+    const mouth = add(j.head, [-0.083, -0.033, 0.092]);
+    const d = norm(sub(j.gripR, mouth)), toGrip = Math.hypot(...sub(j.gripR, mouth));
+    s.at({ pos: mouth, rx: Math.acos(d[1]) * 180 / Math.PI, ry: Math.atan2(d[0], d[2]) * 180 / Math.PI }, () => {
+      const t = toGrip + 0.055;
+      s.lathe([
+        [0, -0.018], [0.018, -0.018], [0.019, 0.004], [0.012, 0.011], [0.015, toGrip - 0.055],
+        [0.016, t], [0.019, t + 0.05], [0.025, t + 0.09], [0.036, t + 0.12], [0.055, t + 0.145],
+        [0.079, t + 0.164], [0.082, t + 0.17], [0.08, t + 0.175], [0.073, t + 0.174],
+        [0.048, t + 0.154], [0.027, t + 0.129], [0.016, t + 0.102], [0, t + 0.067],
+      ], STONE, 32);
+    });
     const A = j.shoulderR, B = j.shoulderL;
     cloth(s, 0.026, 1, [[add(B, [-0.02, 0.07, 0.04]), add(j.neck, [0.03, 0.02, -0.09]), add(A, [0.03, 0.07, -0.02]), add(A, [-0.05, 0.06, 0.02])], [add(B, [-0.02, -0.1, -0.13]), [0.0, 1.2, -0.18], add(A, [-0.08, -0.15, -0.12]), add(j.elbowR, [-0.04, -0.03, -0.05])], [[0.1, 0.8, -0.18], [-0.06, 0.8, -0.22], [-0.3, 0.8, -0.18], [-0.44, 0.9, -0.05]], [[0.1, 0.1, -0.16], [-0.06, 0.05, -0.22], [-0.24, 0.1, -0.2], [-0.36, 0.45, -0.08]]], { folds: 8, amp: 0.05, top: 0.4, seed: 6, hem: 0.05 });
     strand(s, [add(A, [0.02, 0.06, 0.04]), c.F(-0.02, 0.44, 0.02), add(B, [-0.02, 0.06, 0.04])], [0.03, 0.035, 0.03], { k: 0.012 });
