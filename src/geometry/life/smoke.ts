@@ -20,7 +20,6 @@ interface Kind {
 const KINDS = {
   chimney: { width: 0.5, spread: 4.4, height: 8, time: 8, dense: 0.5 },
   vent: { width: 0.42, spread: 3, height: 3.6, time: 4.6, dense: 0.42 },
-  manhole: { width: 0.75, spread: 2, height: 2.5, time: 4.4, dense: 0.4 },
 } satisfies Record<string, Kind>;
 
 export interface PlumeSource extends SmokeSource {
@@ -64,16 +63,17 @@ export function buildPlumes(sources: PlumeSource[]): Plumes {
         `#include <common>
 attribute vec4 iFrom, iShape;
 attribute float iDense;
-uniform float gTime, gWind;
+uniform float gTime;
+uniform vec3 gAir;
 varying vec4 vPlume;
 varying vec3 vSide;
 varying float vDense;
 /** the air that left the foot \`s\` of its way ago */
 vec3 airAt( float s ) {
-  float left = gTime / iShape.w - s, wind = gWind * ( 1.0 + 0.25 * sin( gTime * 0.21 + iFrom.x * 0.05 ) );
-  float up = iShape.z / ( 1.0 + 0.9 * gWind );
+  float left = gTime / iShape.w - s;
+  float up = iShape.z / ( 1.0 + 0.9 * gAir.z );
   vec3 p = vec3( 0.0, up * s * ( 1.25 - 0.25 * s ), 0.0 );
-  p.xz += vec2( 0.92, 0.39 ) * wind * iShape.z * 1.25 * s * s;
+  p.xz += gAir.xy * iShape.z * 1.25 * s * s;
   p += s * iShape.z * 0.07 * vec3( sin( left * 7.0 + iFrom.w * 40.0 ) + 0.4 * sin( left * 13.0 + iFrom.w * 7.0 ), 0.0, cos( left * 6.1 + iFrom.w * 23.0 ) );
   return p;
 }`
@@ -135,7 +135,7 @@ float billow( vec2 p, float s ) { return mix( puffs( p * 1.9 ), puffs( p * 0.75 
   mesh.frustumCulled = false;
   mesh.renderOrder = 4;
 
-  const share = { chimney: 0, vent: 1, manhole: 0 };
+  const share = { chimney: 0, vent: 1 };
   const shown = new Uint8Array(sources.length);
   return {
     mesh,

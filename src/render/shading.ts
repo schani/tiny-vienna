@@ -1,3 +1,4 @@
+import { air, drift } from './breeze';
 import { cumulus, FOLD } from './cumulus';
 import * as THREE from 'three';
 import { grainTexture } from './grain';
@@ -43,6 +44,8 @@ export const G = {
   gDome: { value: new THREE.Vector2(1, 1) },
   gSkyPower: { value: 1 },
   gTime: { value: 0 },
+  gAir: air,
+  gDrift: drift,
   gWind: { value: 0.35 },
   gClouds: { value: 0 },
   /** on foot: how much sun the clouds let through at 0, 0, and how that changes by the metre eastwards and southwards; w: whether it counts */
@@ -76,8 +79,9 @@ vec3 gCell( vec3 w ) {
 }
 `;
 
-/** needs `gTime`, `gClouds` and `gVeil` */
-export const SKY_NOISE = /* glsl */ `float gHash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
+/** needs `gDrift`, `gClouds` and `gVeil` */
+export const SKY_NOISE = /* glsl */ `uniform vec2 gDrift;
+float gHash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
 float gNoise( vec2 p ) {
   vec2 i = floor( p ), f = fract( p );
   f = f * f * ( 3.0 - 2.0 * f );
@@ -87,7 +91,7 @@ float gNoise( vec2 p ) {
 float gCloud( vec2 xz ) {
   // on foot what the clouds one sees do to the sun
   if ( gVeil.w > 0.5 ) return clamp( gVeil.x + dot( gVeil.yz, xz ), 0.3, 1.0 );
-  vec2 p = xz / 210.0 + vec2( gTime * 0.011, gTime * 0.004 );
+  vec2 p = xz / 210.0 - gDrift * 0.035;
   return 1.0 - gClouds * smoothstep( 0.5, 0.72, gNoise( p ) * 0.68 + gNoise( p * 2.7 + 7.0 ) * 0.32 );
 }
 `;
@@ -134,7 +138,7 @@ uniform float gOn, gLampOn, gSunMix, gOpen, gSkyPower, gTime, gClouds, gSnow, gW
 vec3 gSunPart = vec3( 0.0 );
 // how far what is seen lies behind the surface that is drawn, along the sight line in metres
 float gBehind = 0.0;
-#if defined( G_PANES ) || defined( G_STATUE )
+#if defined( G_PANES ) || defined( G_STATUE ) || defined( G_GILT )
 /** how much of what is drawn here is a window pane or as smooth as one, what that throws back of light from straight ahead, and which way it leans */
 float gPane = 0.0, gPaneShine = 0.17, gPaneBlur = 0.035;
 vec3 gPaneTo = vec3( 0.0, 0.0, 1.0 );
@@ -211,7 +215,7 @@ vec3 gGlassSky( vec3 r ) {
     sky += fair * smoothstep( 0.003, 0.05, r.y ) * exp( -0.00006 * distance_ ) * ( cloud - sky * h.a );
   }
   if ( r.y > 0.015 && fair < 1. ) {
-    vec2 q = r.xz / ( r.y + 0.09 ) * 0.62 + gTime * vec2( 0.0042, 0.0016 );
+    vec2 q = r.xz / ( r.y + 0.09 ) * 0.62 - gDrift * 0.0135;
     float edge = mix( 0.60, 0.30, gCoverSky );
     float thick = gNoise( q ) * 0.5 + gNoise( mat2( 0.8, 0.6, -0.6, 0.8 ) * q * 2.07 + 3.1 ) * 0.25 + 0.12;
     sky *= 1. + ( 1. - fair ) * smoothstep( edge, edge + 0.17, thick ) * ( thick - 0.52 ) * 0.36;
@@ -340,7 +344,7 @@ vec3 gCurtain( vec3 w, vec3 r, float above ) {
   return mix( gGlassSky( r ), shade, recess );
 }
 #endif
-#if defined( G_PANES ) || defined( G_STATUE )
+#if defined( G_PANES ) || defined( G_STATUE ) || defined( G_GILT )
 /**
  * What a window at w shows along r: sky and clouds above the roofs, or the house across the street, found in the heights of the city.
  * n: out of the wall it sits in; steps: how carefully to look.
@@ -367,7 +371,7 @@ vec3 gAcross( vec3 w, vec3 r, vec3 n, float steps ) {
 #else
   vec3 sky = mix( gHorizon, gZenith, pow( clamp( r.y, 0.0, 1.0 ), 0.55 ) ) * gSkyPower;
   if ( r.y > 0.02 && gClouds > 0.01 ) {
-    vec2 q = r.xz / ( r.y + 0.09 ) * 0.62 + gTime * vec2( 0.0042, 0.0016 );
+    vec2 q = r.xz / ( r.y + 0.09 ) * 0.62 - gDrift * 0.0135;
     float heap = 0.5 * gNoise( q ) + 0.27 * gNoise( q * 2.07 + 3.1 ) + 0.15 * gNoise( q * 4.3 + 9.0 );
     sky = mix( sky, 0.8 * gHorizon + 0.16 * gSunLight, 0.8 * smoothstep( 0.52, 0.68, heap ) );
   }
@@ -427,6 +431,7 @@ float gPixel = 0.05;
 #ifdef G_STATUE
 /** 1 letters, 0.8 bronze, 0.3 stone below bronze, 0.08 granite, 0.04 porphyry, 0 other stone */
 varying float vMetal;
+varying vec4 vStone;
 /** the grain seen from whichever side the surface faces */
 vec4 gAround( vec2 p, float y, float side, vec2 scale ) {
   return mix( texture( gGrain, vec2( p.x, y ) * scale ), texture( gGrain, vec2( p.y, y ) * scale + 0.43 ), side );
@@ -465,14 +470,90 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   vec4 rain = gAround( p, w.y, side, vec2( 1.6, 0.34 ) );
   bronze *= 1.0 - 0.76 * smoothstep( 0.045, 0.2, light ) * smoothstep( 0.55, 0.64, mix( rain.g, grit.g, 0.25 + 0.7 * smoothstep( 0.35, 0.8, abs( n.y ) ) ) + 0.24 * ( grit.r - 0.5 ) );
   bronze *= mix( vec3( 1.31, 0.94, 0.86 ), vec3( 1.0 ), smoothstep( 0.018, 0.14, light ) );
-  // Fine crystals in white marble, coarser grains and rain tracks in granite.
-  float marble = smoothstep( 0.49, 0.73, light );
-  float crust = 1.0 - smoothstep( -0.25, 0.6, ( 0.5 + 0.42 * n.y ) * open + 0.4 * run + 0.6 * ( blot.r - 0.5 ) );
-  // On stone only the exposed sides below wet edges darken. Wind and shelter break up long runs.
-  float drip = smoothstep( 0.08, 0.24, run ) * smoothstep( 0.34, 0.65, blot.g )
-             * smoothstep( 0.16, 0.65, seen ) * ( 1.0 - smoothstep( 0.12, 0.55, abs( n.y ) ) );
-  vec3 stone = c * ( 1.0 - mix( 0.33, 0.08, marble ) * crust * crust - mix( 0.16, 0.04, marble ) * drip );
-  stone *= 1.0 + mix( 0.64, 0.13, marble ) * speckle;
+  // The baked palette includes sky bleaching and cavity colour. Bring the
+  // brightest diffuse reflectances back down before direct light is added.
+  float chalk = smoothstep( 0.38, 0.68, c.b / max( c.r, 0.01 ) );
+  float marble = smoothstep( 0.52, 0.79, light );
+  float age = vStone.z < 0.0 ? 0.25 : 1.0;
+  float cover = max( vStone.z, 0.0 );
+  float height = max( vStone.w, above - 1.5 );
+  float wall = 1.0 - abs( n.y );
+  float foot = 1.0 - smoothstep( 0.06, 0.88, height + 0.4 * run );
+  float shade = cover * 0.66 + ( 1.0 - open ) * 0.34;
+  float recess = smoothstep( 0.15, 0.83, shade - 0.72 * n.y + 0.25 * run );
+  // Airborne carbon sticks below edges. At their outer lip water picks it
+  // up again, leaving fine grey tracks that fade as the stone dries.
+  float flow = run + 0.34 * ( rain.r - 0.5 ) + 0.24 * ( rain.g - 0.5 );
+  float drip = smoothstep( 0.012, 0.19, flow ) * ( 0.32 + 0.68 * cover ) * wall;
+  float crust = recess * ( 0.62 + 0.38 * smoothstep( 0.35, 0.62, rain.r + 0.5 * speckle ) );
+  float damp = max( 0.55 * foot, max( n.y * ( 0.33 + 0.67 * cover ), -n.z ) * open );
+  // Foot traffic scours exposed treads. Leave the back under the rail,
+  // sheltered areas and low grain where water stands progressively wetter.
+  float tread = max( n.y, 0.0 ) * ( 1.0 - smoothstep( 0.61, 0.77, height ) );
+  float track = 1.0 - smoothstep( 0.45, 2.2, abs( vStone.x ) );
+  float wear = tread * ( 1.0 - cover ) * ( 0.58 + 0.42 * track );
+  float pool = smoothstep( 0.63, 0.79, blot.r + 0.45 * run ) * ( 1.0 - track );
+  float moisture = 1.0 - wear * ( 1.0 - pool );
+  float film = damp * moisture * smoothstep( 0.54, 0.73, blot.r + 0.55 * run + 0.45 * speckle );
+  float soil = ( 0.44 * crust + 0.43 * drip + 0.27 * foot * ( 1.0 - 0.55 * wear ) ) * ( 0.68 + 0.5 * blot.r );
+  // A linear shoulder preserves the order of stones across the transition.
+  float excess = max( light - 0.48, 0.0 ) / max( light, 0.48 );
+  vec3 stone = c * ( 1.0 - chalk * 0.69 * excess * ( 0.55 + 0.45 * age ) );
+  // Direct rain keeps exposed ridges and parapet figures light.
+  float washedStone = ( 1.0 - cover ) * open * smoothstep( -0.18, 0.56, n.y );
+  // Reserve most of the lift for warm ashlar. The upper end of the
+  // marble palette already includes sun bleaching from the bake.
+  float buff = smoothstep( 0.035, 0.14, c.r - c.b ) * ( 1.0 - smoothstep( 0.69, 0.82, light ) );
+  stone *= 1.0 + ( 0.04 + 0.16 * buff ) * washedStone * chalk * smoothstep( 0.28, 0.58, light );
+  stone *= 1.0 + mix( 0.64, 0.32, marble ) * speckle * ( 1.0 - 0.65 * wear );
+  float porous = age * smoothstep( 0.10, 0.49, light ) * ( 1.0 - gGranite() );
+  stone *= 1.0 - porous * ( min( 0.70, soil ) * mix( 1.0, 0.82, marble ) + film * vec3( 0.21, 0.18, 0.27 ) );
+  // Black gypsum crust survives in the lee of projecting stone, but
+  // only where water has not already scoured the surface. Use the fine
+  // relief as the broken boundary of the deposit, not as a uniform tint.
+  float lee = smoothstep( 0.38, 0.89, shade - 0.58 * n.y );
+  float carbon = smoothstep( 0.41, 0.66, rain.r + 0.45 * run + speckle );
+  stone *= 1.0 - 0.68 * lee * carbon * age * chalk * smoothstep( 0.04, 0.28, light ) * ( 1.0 - gGranite() );
+  // Mineral bands run through the block, across mouldings and over the
+  // return. Derive their folds from the existing two scales of stone grain.
+  float band = blot.r + 0.24 * ( grit.r - 0.5 ) + 0.08 * speckle;
+  float vein = 1.0 - smoothstep( 0.003, 0.026 + gPixel, abs( band - 0.64 ) );
+  float crystal = smoothstep( 0.43, 0.66, light ) * chalk * ( 1.0 - gGranite() );
+  stone *= 1.0 - crystal * vec3( 0.26, 0.19, 0.11 )
+    * ( 0.8 * smoothstep( 0.37, 0.75, band ) + 0.48 * vein * ( 1.0 - smoothstep( 0.008, 0.04, gPixel ) ) );
+  // Ferruginous splash and run-off concentrate at the foot and below fittings.
+  float oxide = smoothstep( 0.53, 0.76, 0.56 * rain.r + 0.44 * blot.r + 0.55 * flow + 0.24 * speckle );
+  stone *= 1.0 - vec3( 0.11, 0.24, 0.39 ) * oxide * porous * moisture
+    * max( foot, wall * ( 1.0 - smoothstep( 0.62, 1.42, height ) ) );
+  // Cut stones below the figure. Keep joints in the local frame across
+  // risers and treads. Widen chipped mortar only at the grain's pits.
+  vec2 rate = fwidth( vStone.xy ) / max( gPixel, 0.0001 );
+  if ( height < 1.7 && light > 0.21 && chalk > 0.0 && gPixel < 0.06 ) {
+    vec2 slab = vStone.xy + vec2( 0.68, 0.46 );
+    vec2 piece = floor( slab / vec2( 1.36, 0.92 ) );
+    vec2 edgeDist = abs( slab - ( piece + 0.5 ) * vec2( 1.36, 0.92 ) );
+    // A joint parallel to a wall must not stain the entire wall.
+    vec2 gaps = vec2( 0.68, 0.46 ) - edgeDist + 0.1 * ( 1.0 - smoothstep( 0.0, 0.18, rate ) );
+    float seam = min( gaps.x, gaps.y );
+    float pit = smoothstep( 0.59, 0.78, grit.g );
+    float width = 0.0035 + 0.009 * pit;
+    float joint = 1.0 - smoothstep( width, width + gPixel, seam );
+    float block = smoothstep( 0.94, 0.998, max( abs( n.y ), 1.0 - abs( n.y ) ) );
+    float paving = chalk * block * ( 1.0 - smoothstep( 0.75, 1.7, height ) );
+    float close = 1.0 - smoothstep( 0.022, 0.06, gPixel );
+    // A damp margin follows the mortar. The tread itself is abraded grey,
+    // with a darker border where the lowest stone meets the path.
+    float moss = ( 1.0 - smoothstep( 0.006, 0.055, seam ) ) * smoothstep( 0.28, 0.66, band + run );
+    float corner = 1.0 - smoothstep( 0.016, 0.13, max( gaps.x, gaps.y ) );
+    moss *= 1.0 - 0.63 * wear;
+    moss += 0.64 * corner * ( 1.0 - moss ) * tread;
+    stone *= 1.0 - oxide * porous * tread * close * moss * vec3( 0.09, 0.19, 0.35 );
+    float edge = 1.0 - smoothstep( 0.14, 0.19, height );
+    float slabTone = 0.23 * ( gHash( piece ) - 0.5 );
+    stone *= 1.0 - paving * ( 0.30 * tread + 0.32 * edge * wall );
+    stone *= 1.0 - paving * close * ( slabTone + 0.46 * joint * width / ( width + 0.45 * gPixel )
+      + vec3( 0.31, 0.24, 0.38 ) * moss * age );
+  }
   // Black mica, pale quartz and larger patches of feldspar.
   if ( gGranite() > 0.0 ) {
     float crystal = mix( grit.g, texture( gGrain, w.xz * 3.1 ).g, smoothstep( 0.5, 0.8, abs( n.y ) ) );
@@ -696,6 +777,15 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   // some houses were painted last year, others long ago
   float age = smoothstep( 0.3, 0.72, textureLod( gGrain, w.xz * 0.0061, log2( max( 1e-4, max( length( wx ), length( wy ) ) * 256.0 * 0.0061 ) ) ).r );
   float grey = dot( c, vec3( 0.3, 0.55, 0.15 ) );
+  // Light ashlar, balusters and carved trim. unify() also gives untextured
+  // materials a 1x1 white map and non-buildings a zero building number.
+#if defined( G_FLOOD ) && !defined( G_PANES ) && !defined( G_TIMBER ) && !defined( G_PLASTER )
+  bool masonry = vFlood.z > 0.5;
+#ifdef USE_MAP
+  masonry = masonry && textureSize( map, 0 ).x == 1;
+#endif
+  if ( masonry ) c *= 1.0 - 0.17 * smoothstep( 0.55, 0.85, min( c.g, c.r ) ) * smoothstep( 0.24, 0.49, c.b );
+#endif
   if ( abs( n.y ) < 0.93 ) {
     vec4 broad = texture( gGrain, vec2( side, w.y ) * 0.071 );
     vec4 grit = gGrit( vec2( side, w.y ) * 0.83 );
@@ -935,6 +1025,16 @@ vec3 gEven = normal;
   roughnessFactor = mix( roughnessFactor, 0.18, gold );
   metalnessFactor = mix( metalnessFactor, 0.91, gold );
 #endif
+#ifdef G_GILT
+  // Hammer marks in the leaf, exposed copper in damp, downward-facing folds.
+  vec4 hammer = texture( gGrain, ( gW.xz + vec2( 0.49, 0.73 ) * gW.y ) * 0.46 );
+  float leaf = 1.0 - smoothstep( 0.007, 0.03, gPixel );
+  float bare = leaf * smoothstep( 0.54, 0.8, hammer.r - 0.19 * gN.y );
+  clean = mix( clean, mix( vec3( 0.19, 0.073, 0.022 ), vec3( 0.08, 0.24, 0.17 ), smoothstep( 0.64, 0.77, hammer.r ) ), bare );
+  roughnessFactor += bare * 0.37;
+  metalnessFactor -= bare * 0.51;
+  normal = normalize( normal + mat3( viewMatrix ) * ( hammer.bag - 0.5 ) * 0.095 * leaf );
+#endif
   float rough = smoothstep( 0.15, 0.4, roughnessFactor );
   diffuseColor.rgb = mix( clean, diffuseColor.rgb, 0.25 + 0.75 * rough );
   gLean *= rough;
@@ -1022,6 +1122,9 @@ const NORMAL_OUT = /* glsl */ `
 #ifdef G_SHARP
   // a shorter normal tells the pass over the picture to leave the edges as they are
   gNo = ( gNo - 0.5 ) * 0.78 + 0.5;
+#elif defined( G_TIMBER ) || defined( G_PLASTER )
+  // A narrow arris. Leave room for rounding to the nearest byte on each axis.
+  gNo = ( gNo - 0.5 ) * 0.94 + 0.5;
 #endif
 #else
   vec3 gNo = vec3( 0.5, 0.5, 1.0 );
@@ -1089,7 +1192,7 @@ chunk.lights_fragment_maps += /* glsl */ `
 #if defined( RE_IndirectSpecular )
   vec3 gR = reflect( - geometryViewDir, geometryNormal ) * mat3( viewMatrix );
   float gDull = 1.0;
-#ifdef G_STATUE
+#if defined( G_STATUE ) || defined( G_GILT )
   if ( metalnessFactor > 0.5 && gPixel < 0.045 ) {
     float shine = 1.0 - smoothstep( 0.018, 0.045, gPixel );
     radiance += shine * gAcross( gW, gR, gN, 9.0 );

@@ -41,15 +41,6 @@ const blend = (c: Ctx, x0: number, y0: number, x1: number, y1: number, stops: Ar
   return g;
 };
 
-/** one metal sheet: welt along its left edge and at its foot */
-export const metalSheet = (base: string, light: string, seam: string, tileW: number, tileH: number) =>
-  drawn(128, 128, (c) => {
-    c.fillStyle = blend(c, 0, 0, 128, 0, [[0, seam], [0.03, base], [0.3, light], [0.75, light], [0.92, base], [0.955, '#ffffff'], [0.97, light], [1, seam]]);
-    c.fillRect(0, 0, 128, 128);
-    c.fillStyle = blend(c, 0, 118, 0, 128, [[0, light], [0.35, light], [0.75, seam], [1, base]]);
-    c.fillRect(6, 118, 114, 10);
-  }, tileW, tileH);
-
 /** smooth courses parted by sunk joints */
 export const bands = (stone: string, joint: string, course: number, gap = 0.12) =>
   drawn(8, 256, (c) => {

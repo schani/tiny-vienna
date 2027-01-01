@@ -1,3 +1,4 @@
+import { roofCross } from './finials';
 import type { Kit, Opening, V2, V3 } from './churchKit';
 import { band, cornice, flags, rect } from './churchKit';
 
@@ -196,8 +197,7 @@ function tower(k: Kit) {
     });
     k.mould('#4d7466', rect(-0.6, 0.6, -0.6, 0.6), cornice(0.32, 34.85, 35.15), true);
     k.lathe(COPPER, [[1.25, 35.12], [0.7, 35.3], [0.72, 35.55], [0.5, 35.7], [0.14, 35.8], [0.09, 36.6]], 0, 0, 4, [1, 1], Math.PI / 4);
-    k.ball('gilt:#c9a04a', [0, 36.85, 0], 0.32, 10);
-    k.cross('#6b5636', 0, 36.9, 0, 1.6);
+    k.at(0, 36.53, 0, 0, () => roofCross(k, '#6b5636', 'gilt:#c9a04a', 1.97, 0.32, 'double'));
   });
 }
 

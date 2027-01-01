@@ -132,20 +132,11 @@ function ramUrn(s: Sculpt) {
   const o = (r: number, k: number): P2[] => Array.from({ length: 48 }, (_, i) => { const a = (i / 48) * 6.2832, q = r * (1 - k * [0.11, 0.03, 0, 0.03][i % 4]); return [Math.sin(a) * q, Math.cos(a) * q]; });
   for (let i = 1; i < P.length; i++) s.frustum(o(P[i - 1][0], i > 1 && i < 7 ? 1 : 0.3), o(P[i][0], i < 6 ? 1 : 0.3), P[i - 1][1], P[i][1], URN, false);
   s.lathe([[0.2, 0.55], [0.19, 0.62], [0.24, 0.68], [0.25, 0.71], [0.13, 0.76], [0.1, 0.78], [0, 0.78]], URN, 20);
-  s.lathe([[0.1, 0.775], [0.105, 0.8], [0.06, 0.82], [0.055, 0.87], [0, 0.92]], 'gold', 12);
   s.lathe([[0.15, 0], [0.1, 0.08], [0.14, 0.15]], URN, 12);
   s.piece(() => {
     const g = { m: 'gold', k: 0.008 };
-    const rim: V3[] = Array.from({ length: 33 }, (_, i) => { const a = (i / 32) * 6.2832; return [Math.sin(a) * 0.36, 0.545 - 0.02 * Math.abs(Math.sin(a * 2)), Math.cos(a) * 0.36]; });
-    s.tube(rim, 0.026, { ...g, bump: { size: 0.04, amp: 0.01 } });
     for (let i = 0; i < 4; i++) s.at({ ry: 45 + i * 90 }, () => {
-      // ram: brow, muzzle hanging down, horns curling past the cheeks
-      s.limb([0, 0.56, 0.36], [0, 0.42, 0.47], 0.06, 0.036, g);
-      s.ball([0, 0.57, 0.37], 0.066, g);
-      for (const x of [-1, 1]) {
-        s.tube(spline([[x * 0.03, 0.62, 0.38], [x * 0.1, 0.63, 0.33], [x * 0.13, 0.55, 0.32], [x * 0.1, 0.49, 0.38], [x * 0.075, 0.53, 0.42]], 3), [0.034, 0.034, 0.033, 0.032, 0.031, 0.029, 0.027, 0.025, 0.022, 0.02, 0.018, 0.015, 0.012], { ...g, bump: { size: 0.03, amp: 0.004, wave: true } });
-        s.ball([x * 0.035, 0.55, 0.42], 0.012, { m: '#6b4a12', k: 0.002 });
-      }
+      // The gilded lid, rim, heads and curling horns are in the scan.
       // paw and shank under the bowl
       s.tube([[0, 0.2, 0.16], [0, 0.17, 0.26], [0, 0.08, 0.27], [0, 0.035, 0.3]], [0.026, 0.036, 0.026, 0.034], g);
       for (const t of [-1, 0, 1]) s.limb([t * 0.026, 0.03, 0.31], [t * 0.034, 0.018, 0.365], 0.021, 0.016, { ...g, k: 0.004 });
@@ -186,10 +177,12 @@ function reliefFigure(s: Sculpt, o: HumanOpt) {
 }
 
 /** two putti with garlands among clouds in a framed panel 0.5 x 1.1 m, wall at z = 0 */
-function puttoPanel(s: Sculpt, v: number) {
+function puttoPanel(s: Sculpt, v: number, cast: boolean) {
   const f = '#b0a594', g = '#a89582', w = 0.27, h = 0.56;
   s.block([0, 0, -0.01], [w * 2, h * 2, 0.03], g);
   for (const q of [-1, 1]) { s.block([q * w, 0, 0.012], [0.04, h * 2 + 0.04, 0.05], f); s.block([0, q * h, 0.012], [w * 2, 0.04, 0.05], f); }
+  // The panels flanking the dedication have cast figures on their stone backings.
+  if (cast) return;
   const sg = v % 2 ? 1 : -1;
   s.piece(() => {
     const o = { m: MARBLE, k: 0.012 };
@@ -304,7 +297,7 @@ function pier(s: Sculpt, i: number) {
   for (let k = 1; k < Q.length; k++) s.frustum(rect(0.43, 1.93 - Q[k - 1][0], 1.93 + Q[k - 1][0]), rect(0.43, 1.93 - Q[k][0], 1.93 + Q[k][0]), Q[k - 1][1], Q[k][1], PALE);
   s.block([0, 2.545, 1.93], [0.84, 0.05, 0.84], 'gold');
   s.at({ pos: [0, 2.57, 1.93] }, () => ramUrn(s));
-  for (const x of [-1, 1]) s.at({ pos: [x * 0.6, 2.56, -0.03], ry: x * 90 }, () => puttoPanel(s, i + (x > 0 ? 0 : 1)));
+  for (const x of [-1, 1]) s.at({ pos: [x * 0.6, 2.56, -0.03], ry: x * 90 }, () => puttoPanel(s, i + (x > 0 ? 0 : 1), (i === 0 && x < 0) || (i === 1 && x > 0)));
 
   // column
   s.block([0, TOP + 0.04, 0], [0.98, 0.08, 0.98], SHEET);
@@ -432,10 +425,9 @@ function baldachin(s: Sculpt) {
 function pierAngel(s: Sculpt, v: number) {
   s.at({ pos: [0, TOP, 0.62] }, () => {
     s.frustum(rect(0.36, -0.28, 0.33), rect(0.34, -0.27, 0.31), 0, 0.1, MARBLE);
-    if (v === 2) return;
-    const hands: V3[] = [[0.515, 1.68, 0.20], [-0.043, 1.30, 0.30], [0, 0, 0], [0.68, 1.4, 0.25]];
-    const stems: V3[] = [[0.35, 0.85, 0.3], [0.05, -0.84, 0.52], [0, 0, 0], [0.7, 0.35, 0.6]];
-    const p = hands[v], d = stems[v];
+    // The second and fourth angels hold the branches in the scan. The third raises an empty hand.
+    if (v !== 0) return;
+    const p: V3 = [0.515, 1.68, 0.20], d: V3 = [0.35, 0.85, 0.3];
     s.piece(() => {
       const g = { m: 'gold', k: 0.004 };
       s.limb(add(p, mul(d, -0.14)), add(p, mul(d, 0.2)), 0.013, 0.011, g);

@@ -20,6 +20,19 @@ const [COS, SIN] = [Math.cos(-TURN), Math.sin(-TURN)];
 export const toWorld = ([x, z]: Pt2): Pt2 => [ORIGIN[0] + x * COS - z * SIN, ORIGIN[1] + x * SIN + z * COS];
 const toLocal = (x: number, z: number): Pt2 => [(x - ORIGIN[0]) * COS + (z - ORIGIN[1]) * SIN, (z - ORIGIN[1]) * COS - (x - ORIGIN[0]) * SIN];
 
+/** The arch in the east wing, in the same frame as the terrace. Local +z faces Goethegasse. */
+export const GOETHE = { x: 73.78, z: 2.2, yaw: Math.atan2(0.73, -0.684), depth: 1.9, width: 3.3, hinge: 1.56 };
+const gatePoint = (x: number, z: number): Pt2 => {
+  const c = Math.cos(GOETHE.yaw), s = Math.sin(GOETHE.yaw);
+  return toWorld([GOETHE.x + x * c + z * s, GOETHE.z - x * s + z * c]);
+};
+/** Extend beyond the padded footprint on both sides. terraceLevel supplies the slope under this floor. */
+export const GATE_FLOOR = {
+  y: FOOT,
+  open: [[gatePoint(-GOETHE.hinge, -3), gatePoint(GOETHE.hinge, -3), gatePoint(GOETHE.hinge, 1), gatePoint(-GOETHE.hinge, 1)]],
+  piers: [-GOETHE.hinge, GOETHE.hinge].map((x) => [gatePoint(x, -GOETHE.depth / 2), gatePoint(x, -(GOETHE.depth + GOETHE.width) / 2)]),
+};
+
 /** middle of the hall, on the axis of the stairs */
 const AXIS = -16.95;
 /** balustrade over the garden wall: from the north-west, along the front, to the south-east */
@@ -108,6 +121,8 @@ export function terraceWay(wx: number, wz: number): number | null {
     const u = Math.abs(x - AXIS);
     return u > STAIR.corner && u < STAIR.outer && z > STAIR.wall && z < STAIR.foot + 1.5 ? 0.8 : null;
   }
+  const [gx, gz] = gatePoint(0, -GOETHE.depth / 2);
+  if (Math.hypot(wx - gx, wz - gz) < 3) return 0.8;
   return terraceLevel(wx, wz) === TOP && toLocal(wx, wz)[1] < STAIR.front - 2 ? 2.2 : 0.8;
 }
 /** whether a line of the walk graph runs through a wall or the bank */

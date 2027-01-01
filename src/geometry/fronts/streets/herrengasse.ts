@@ -302,7 +302,7 @@ const TEI2: FrontPlan = { house: 'context-811', ...teinfalt, lines: [{ edges: [3
 // ---------------------------------------------------------------- Freyung 8
 
 const N8: FrontPlan = {
-  house: 'context-883', photos: ['commons:Wien-Innere Stadt - Verfassungsgerichtshof und Kunstforum.jpg', 'commons:Freyung8.JPG', 'commons:BA-CA Kunstforum, ehem. Österr. Creditanstalt für Handel und Gewerbe (90738) stitch IMG 5152 - IMG 5157.jpg', 'commons:Creditanstalt (Freyung 8), Vienna, 2019.jpg', 'commons:Freyung Banks.jpg'], shop: -1, open: true, top: 26.3, wall: KUF.wall, trim: KUF.trim, sashes: KUF.sash,
+  house: 'context-883', atticTrim: [0, 1], photos: ['commons:Wien-Innere Stadt - Verfassungsgerichtshof und Kunstforum.jpg', 'commons:Freyung8.JPG', 'commons:BA-CA Kunstforum, ehem. Österr. Creditanstalt für Handel und Gewerbe (90738) stitch IMG 5152 - IMG 5157.jpg', 'commons:Creditanstalt (Freyung 8), Vienna, 2019.jpg', 'commons:Freyung Banks.jpg'], shop: -1, open: true, top: 26.3, wall: KUF.wall, trim: KUF.trim, sashes: KUF.sash,
   lines: [
     { edges: Array.from({ length: 46 }, (_, i) => i), at: KUF.axes.map((x) => x / KUF.length), rows: { 1: { bays: { 0: { w: 1.6, hi: 13.0 }, 6: { w: 1.6, hi: 13.0 } } }, 2: { bays: { 0: { w: 3.9, parts: 3, post: 0.36, sash: undefined, frame: 0.2 }, 6: { w: 3.9, parts: 3, post: 0.36, sash: undefined, frame: 0.2 } } }, 3: { bays: { 0: { w: 3.7, parts: 3, post: 0.34, sash: undefined }, 6: { w: 3.7, parts: 3, post: 0.34, sash: undefined } } } } },
     { edges: [46, 47], at: KUF.artAxes.map((x) => x / KUF.art) }, { edges: [48], at: KUF.lowAxes.map((x) => x / KUF.low) },

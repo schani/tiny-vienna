@@ -108,7 +108,6 @@ export class Driver implements Body {
       this.remove();
       return false;
     }
-    // not in the middle of a junction
     if (path.box[i]) this.force = this.beyond(i);
     return true;
   }
@@ -237,10 +236,9 @@ export class Driver implements Body {
         if (!o || o === this.id) continue;
         const b = road.bodies.get(o);
         if (!b) continue;
-        const along = b.fx * path.fx[k] + b.fz * path.fz[k];
         if (this.rails && b.rails && this.passes(b, road.sample(c), k)) continue;
         if (this.fits(b, c, k)) continue;
-        if (along > 0.75 && b.v > 1.5) continue;
+        if (this.rails && b.rails && b.v > 1.5 && b.fx * path.fx[k] + b.fz * path.fz[k] > 0.75) continue;
         return o;
       }
     this.force = end;
@@ -363,7 +361,7 @@ export class Driver implements Body {
     const until = this.s + this.reach();
     this.pause -= dt;
     let blocked = 0;
-    if (this.wait > 4 && this.pause < -4 && this.claimed > this.i + 1 && this.why !== 'light') this.yield();
+    if (this.wait > 4 && this.pause < -4 && (this.rails || !path.box[this.i]) && this.claimed > this.i + 1 && this.why !== 'light') this.yield();
     while (this.pause <= 0 && this.claimed < limit && (cum[this.claimed] < until || this.claimed < this.force)) {
       const j = this.claimed + 1;
       if (path.box[j] && !path.box[j - 1] && this.force < j) {

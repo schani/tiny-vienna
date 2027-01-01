@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import earcut from 'earcut';
 import { fitBays, straightRuns } from './bays';
+import { aboveFront, frontHeight, recessedAttic } from './fronts/roofJoin';
 import { drawFront, frontMeshes } from './fronts/build';
 import { BASE_PIECES } from './fronts/basePieces';
 import type { LoadedFronts } from './fronts/load';
@@ -894,9 +895,13 @@ function addTwoTierMansardRoof(
     const [mx1, mz1] = midRing[i];
     const [mx2, mz2] = midRing[j];
     const len = Math.hypot(x2 - x1, z2 - z1);
-    const slope1 = Math.hypot(mx1 - x1, mz1 - z1, yMid - yBase);
+
     const dx = (x2 - x1) / (len || 1);
     const dz = (z2 - z1) / (len || 1);
+    const pan = (x: number, z: number): Pt2 => [
+      ((x - x1) * dx + (z - z1) * dz) / uvScale,
+      Math.hypot((x - x1) * dz - (z - z1) * dx, yMid - yBase) / uvScale,
+    ];
     const nx = dz;
     const nz = -dx;
     const shade = 0.89 + 0.11 * (nx * 0.55 - nz * 0.83);
@@ -909,7 +914,7 @@ function addTwoTierMansardRoof(
       [mx2, yMid, mz2],
       [0, 0],
       [len / uvScale, 0],
-      [len / uvScale, slope1 / uvScale],
+      pan(mx2, mz2),
       sCol,
       bIdx
     );
@@ -919,8 +924,8 @@ function addTwoTierMansardRoof(
       [mx2, yMid, mz2],
       [mx1, yMid, mz1],
       [0, 0],
-      [len / uvScale, slope1 / uvScale],
-      [0, slope1 / uvScale],
+      pan(mx2, mz2),
+      pan(mx1, mz1),
       sCol,
       bIdx
     );
@@ -961,9 +966,13 @@ function addTwoTierMansardRoof(
       const [tx1, tz1] = topRing[i];
       const [tx2, tz2] = topRing[j];
       const len = Math.hypot(mx2 - mx1, mz2 - mz1);
-      const slope2 = Math.hypot(tx1 - mx1, tz1 - mz1, yTop - yMid);
+
       const dx = (mx2 - mx1) / (len || 1);
       const dz = (mz2 - mz1) / (len || 1);
+      const pan = (x: number, z: number): Pt2 => [
+        ((x - mx1) * dx + (z - mz1) * dz) / uvScale,
+        Math.hypot((x - mx1) * dz - (z - mz1) * dx, yTop - yMid) / uvScale,
+      ];
       const nx = dz;
       const nz = -dx;
       const shade = 0.93 + 0.08 * (nx * 0.55 - nz * 0.83);
@@ -976,7 +985,7 @@ function addTwoTierMansardRoof(
         [tx2, yTop, tz2],
         [0, 0],
         [len / uvScale, 0],
-        [len / uvScale, slope2 / uvScale],
+        pan(tx2, tz2),
         c2,
         bIdx
       );
@@ -986,8 +995,8 @@ function addTwoTierMansardRoof(
         [tx2, yTop, tz2],
         [tx1, yTop, tz1],
         [0, 0],
-        [len / uvScale, slope2 / uvScale],
-        [0, slope2 / uvScale],
+        pan(tx2, tz2),
+        pan(tx1, tz1),
         c2,
         bIdx
       );
@@ -1777,8 +1786,11 @@ function buildFinials(finials: RoofPropPlacement[]): THREE.Group {
   const g = new THREE.Group();
   const dummy = new THREE.Object3D();
   if (finials.length) {
-    const goldMat = new THREE.MeshStandardMaterial({ color: '#e8c152', roughness: 0.3, metalness: 0.72 });
-    const spire = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.2, 4.4, 12), goldMat, finials.length);
+    const goldMat = new THREE.MeshStandardMaterial({ color: '#e8c152', roughness: 0.24, metalness: 0.84, defines: { G_GILT: 1 } });
+    const spire = new THREE.InstancedMesh(new THREE.LatheGeometry([
+      [0.32, -2.2], [0.32, -1.97], [0.26, -1.91], [0.19, -1.78], [0.115, -1.36],
+      [0.12, -0.49], [0.16, -0.46], [0.155, -0.39], [0.092, -0.35], [0.046, 1.63], [0, 2.2],
+    ].map(([r, y]) => new THREE.Vector2(r, y)), 16), goldMat, finials.length);
     const orb = new THREE.InstancedMesh(new THREE.SphereGeometry(0.42, 20, 14), goldMat, finials.length);
     finials.forEach((p, i) => {
       dummy.position.set(p.x, p.y + 2.0 * p.scale, p.z);
@@ -2021,7 +2033,8 @@ export function buildBuildings(
     const baseCol = stone ? new THREE.Color(base === facade?.base ? stone : frontPaint(stone)) : wallCol; // without the name of the material before it
     if (facade?.trim) trims.set(idx, new THREE.Color(facade.trim));
     const roofCol = resolveRoofColor(b, archetype, roofs?.colors.get(keys[idx]));
-    const known = roofs?.models.get(keys[idx]);
+    const surveyed = roofs?.models.get(keys[idx]);
+    const known = surveyed && plan?.roof ? plan.roof(surveyed) : surveyed;
     const cut = known && plan?.clear ? without(known, plan.clear) : known, high = plan?.tilted, stray = plan?.stray;
     const model = cut && (high || stray) ? { ...cut, faces: cut.faces.filter((f) => (!high || f.rings[0].every((p) => f.y(p[0], p[1]) < high)) && !(stray && pointInRing(stray[0], stray[1], f.rings[0]))) } : cut;
     const upperStyle: UpperStyle = facade?.win ?? archetype;
@@ -2166,10 +2179,32 @@ export function buildBuildings(
       const blank = wallCol.clone().lerp(new THREE.Color('#b9b3a8'), 0.5);
       const scales = fitStoreys(outer, outline, foot, vScale);
       /** edges whose wall above the shops is built from photographs, and what rises behind it */
-      const planned = new Set(plan?.lines.flatMap((l) => l.edges.map(toRing)));
+      const planned = new Map<number, number>();
+      plan?.lines.forEach((l, i) => {
+        const top = frontHeight(plan, i);
+        for (const e of l.edges) planned.set(toRing(e), top);
+      });
       const hollow = plan?.open && plan.bare ? new Set(plan.bare.flatMap((o) => (typeof o === 'number' ? [toRing(o)] : []))) : undefined;
-      const behind = outline.map((edge, e) => (planned.has(e) ? { ...edge, spans: edge.spans.filter((s) => Math.min(s.ya, s.yb) > plan!.top + 0.5 && Math.max(s.ya, s.yb) < (plan!.clear ?? Infinity)) } : edge));
-      if (plan) fronts.push({ part: drawFront(plan, outer, toRing, facade?.kind, frontPieces), index: idx });
+      const behind = plan ? outline.map((edge, e) => planned.has(e) ? aboveFront(edge, planned.get(e)!, plan.clear) : edge) : outline;
+      // Thin closures behind a cornice need no second projecting cornice or gutter.
+      const verges = plan ? behind.map((edge, e) => planned.has(e) ? { ...edge, spans: edge.spans.filter(s => Math.min(s.ya, s.yb) > planned.get(e)! + 0.5) } : edge) : behind;
+      if (plan) {
+        const part = drawFront(plan, outer, toRing, facade?.kind, frontPieces);
+        for (const line of plan.atticTrim ?? []) {
+          for (const original of plan.lines[line].edges) {
+            const e = toRing(original);
+            verges[e] = { ...verges[e], spans: [] };
+          }
+        }
+        if (plan.atticDepth) for (const [line, depth] of Object.entries(plan.atticDepth)) {
+          for (const original of plan.lines[Number(line)].edges) {
+            const e = toRing(original);
+            recessedAttic(part, outer[e], outer[(e + 1) % nRing], behind[e], planned.get(e)!, depth, plan.wall);
+            behind[e] = verges[e] = { ...behind[e], spans: [] };
+          }
+        }
+        fronts.push({ part, index: idx });
+      }
       outer.forEach((p1, e) => {
         const p2 = outer[(e + 1) % nRing];
         const edge = outline[e];
@@ -2185,7 +2220,7 @@ export function buildBuildings(
           zones.push({ mb: plinthMb, sheet: plinthSheetHere, y0: yMin, y1: gfTop, v0: yMin / PLINTH_TEX_HEIGHT, vScale: PLINTH_TEX_HEIGHT, u: 0, col: baseCol });
         }
         if (planned.has(e)) {
-          if (behind[e].spans.length) addProfiledWall(backMb, p1, p2, plan!.top, behind[e], blank, idx, [0, 0], 8);
+          if (behind[e].spans.length) addProfiledWall(backMb, p1, p2, planned.get(e)!, behind[e], blank, idx, [0, 0], 8);
           return;
         }
         if (!streetEdges.has(e) && !b.isPart && yMin < 1 && !facade?.features?.length) {
@@ -2230,10 +2265,10 @@ export function buildBuildings(
         const [x, z] = [p[0] + (q[0] - p[0]) * m - ((q[1] - p[1]) / L) * 0.3, p[1] + (q[1] - p[1]) * m + ((q[0] - p[0]) / L) * 0.3];
         return model.faces.find((f) => f.pitch > 0.14 && Math.abs(f.y(x, z) - (s.ya + s.yb) / 2) < 0.3 + f.pitch * 0.4 && pointInRing(x, z, f.rings[0]));
       };
-      addEaves(trimQuad, fineQuad, outer, behind, skipped, wallCol, { reach, height: moulded ? 0.62 : 0.3, moulded, gutter: (e, s) => !!slopeAt(e, s) }, bends);
+      addEaves(trimQuad, fineQuad, outer, verges, skipped, wallCol, { reach, height: moulded ? 0.62 : 0.3, moulded, gutter: (e, s) => !!slopeAt(e, s) }, bends);
       const paint = roofs?.ridges?.[keys[idx]];
       const painted = paint && new THREE.Color().setRGB(paint[0] / 255, paint[1] / 255, paint[2] / 255, THREE.SRGBColorSpace);
-      addVerges(trimQuad, outer, behind, skipped, painted ?? VERGE, idx);
+      addVerges(trimQuad, outer, verges, skipped, painted ?? VERGE, idx);
       addRidges(trimQuad, findRidges(model.faces), painted);
       for (const e of streetEdges.keys()) {
         const [p, q] = [outer[e], outer[(e + 1) % nRing]];

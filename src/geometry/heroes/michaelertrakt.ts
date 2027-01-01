@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Growing } from '../growing';
-import { laidByHand } from '../roofSheets';
-import { type Casement, casement, drawn, flutes, metalSheet, roofSeams, roofTiles, roughCourses } from './hofburgSkins';
+import { laidByHand, seamTexture } from '../roofSheets';
+import { type Casement, casement, drawn, flutes, roofSeams, roofTiles, roughCourses } from './hofburgSkins';
 import { overthrow } from './hofburgGate';
 import { festoon, garland, leaf, scroll, shell, type Strand, strandGeometry, swag } from './hofburgOrnament';
 
@@ -129,7 +129,7 @@ export function buildMichaelertrakt(buildingIdx: number, emissiveMaterials: THRE
   const shade = flat('#5a544b');
   const dark = flat('#23211f');
   const iron = flat('#1f2023', { roughness: 0.6 });
-  const gold = flat('#e2b03c', { roughness: 0.32, metalness: 0.55 });
+  const gold = flat('#e2b03c', { roughness: 0.23, metalness: 0.87, defines: { G_GILT: 1 } });
   const ledge = flat('#4f6f62', { roughness: 0.6 });
   const verdigris = flat('#7fb79a', { roughness: 0.6 });
   const verdigrisDark = flat('#558a74', { roughness: 0.6 });
@@ -143,10 +143,14 @@ export function buildMichaelertrakt(buildingIdx: number, emissiveMaterials: THRE
   const copper = laidByHand(flat('#a2d3b9', { map: roofSeams(), roughness: 0.65 }), 0, 0, 0.6);
   const tile = laidByHand(flat('#7d5a49', { map: roofTiles() }), 16, 18);
   // dome skins run round the lathe: u once around, v once from foot to crown
-  const skin = (base: string, light: string, seam: string, around: number, rows: number) => flat('#ffffff', { map: metalSheet(base, light, seam, 1 / around, 1 / rows), roughness: 0.6 });
-  const domeCopper = skin('#7db497', '#8cc3a4', '#5f967c', 56, 11);
-  const domeBlack = skin('#3c3f3e', '#484b49', '#2b2d2d', 40, 6);
-  const drumCopper = skin('#4c8a74', '#62a188', '#2f5548', 40, 5);
+  const skin = (color: string, around: number, rows: number) => {
+    const map = seamTexture();
+    map.repeat.set(around / 4, rows);
+    return laidByHand(flat(color, { map, roughness: 0.6, metalness: 0.12 }), 0, 0, 0.6);
+  };
+  const domeCopper = skin('#8cc3a4', 56, 11);
+  const domeBlack = skin('#484b49', 40, 6);
+  const drumCopper = skin('#62a188', 40, 5);
   // gilded collar: leaf cornice, brackets, rosettes, then loops with drops on near-black copper
   const frieze = flat('#ffffff', {
     roughness: 0.5,

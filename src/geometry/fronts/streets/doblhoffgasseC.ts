@@ -164,3 +164,5 @@ const front: Side = {
   },
 };
 export const d7 = house(S, 'N7', { id: 'context-1084', photos: ['commons:Doblhoffgasse 7.jpg', 'commons:Doblhoffgasse 09.JPG'], top: 24.42, wall: M.wall, trim: M.trim, sash: M.sash, foot: M.stone, sides: [front], members, storeys });
+// The survey gable rises through the recessed lights of the stepped front.
+d7.plan.atticDepth = { 0: 0.31 };

@@ -58,10 +58,10 @@ export function boss(p: Part, m: Mat, x0: number, x1: number, y0: number, y1: nu
   const [k, l] = [hash(x0 + z, y0), hash(y1, x1)];
   const o: V3[] = [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]];
   const f: V3[] = [[x0 + e, y0 + e, z + d], [x1 - e, y0 + e, z + d], [x1 - e, y1 - e, z + d], [x0 + e, y1 - e, z + d]];
-  for (let i = 0; i < 4; i++) p.quad(m, o[i], o[(i + 1) % 4], f[(i + 1) % 4], f[i], light);
   // dressed by hand: one corner of the face stands a little back
   const j = Math.floor(k * 4);
   f[j][2] -= 0.004 + 0.012 * l;
+  for (let i = 0; i < 4; i++) p.quad(m, o[i], o[(i + 1) % 4], f[(i + 1) % 4], f[i], light);
   p.curve(() => { for (const i of [j, j + 2]) p.tri(m, f[(i + 1) % 4], f[(i + 2) % 4], f[(i + 3) % 4], light); });
 }
 

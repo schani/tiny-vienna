@@ -67,7 +67,7 @@ const attic14 = (q: Part, L: number, big: number[], pairs: Pt2[]): void => {
 };
 const white14 = { wall: CHALK, course: 0 };
 export const St14 = house({
-  key: 'st14', house: 'context-3060', photos: ['commons:Stubenring14.jpg', 'kartaview:19544649'],
+  key: 'st14', house: 'context-3060', atticTrim: [0, 4], atticDepth: { 2: 0.18 }, photos: ['commons:Stubenring14.jpg', 'kartaview:19544649'],
   top: 24.7, foot: 5.0, wall: PEWTER, trim: PEWTER2, rough: PEWTER, base: PEWTER, sashes: WHITE, ground: { course: 0.52, len: 60, deep: 0.03, from: 0.6, to: 4.8, foot: [0.6, 0.06, '#a09d98'] },
   sides: [
     { edges: [17], L: 22.59, x: XS14, names: [], bays: [...[7.2, 10.0].map((x) => ({ x, w: 1.9, hi: 3.5, lo: 0.4, kind: 'home' as const, n: 1, m: DARK })), ...[12.6, 15.4, 18.2, 20.9].map((x, i) => ({ x, w: 1.25, hi: 3.9, lo: 0.15, kind: 'home' as const, n: 1, m: WHITE, seed: i / 5 }))], holes: [{ x: 4.0, w: 1.9, lo: -1, hi: 3.9, as: 'door', arch: true, m: UMBRA, light: 'glass', ring: 0.2 }, { x: 1.4, w: 1.4, lo: 0.9, hi: 3.4, as: 'sash', m: DARK, ring: 0.1 }],

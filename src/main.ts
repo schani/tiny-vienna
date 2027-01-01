@@ -25,6 +25,7 @@ import type { ShopData } from './geometry/shopfronts';
 import { eavesMin, freeRoofs, roofKeys, roofTone, type Roofs } from './geometry/roofModel';
 import { isStand } from './geometry/stands';
 import { createCutaway, depthFor, patch } from './geometry/cutaway';
+import { readPanels, streetPanels } from './geometry/press';
 import { indexFootprints } from './geometry/footprints';
 import type { RoadsDetail } from './geometry/streets';
 import { readRoads } from './geometry/roadsPack';
@@ -64,6 +65,7 @@ import { seenFrom, Stage } from './render/stage';
 import { floodlight } from './render/floodlights';
 import type { Mover, TrafficData } from './geometry/life/types';
 import { createLightGrid } from './render/lightGrid';
+import { gardenPath } from './geometry/gardenPaths';
 import type { Gaze, Turf } from './geometry/turf';
 import { compiled, isConstant, setProgramsLive, unify } from './render/programs';
 import { sampleMaterials } from './render/samples';
@@ -334,7 +336,7 @@ async function init() {
     shine(l);
     statues.setNight(l.statues);
     living.setHour(a.clock);
-    scenes.set({ night: l.night, hour: a.clock, season: a.season, weather: a.weather, wind: a.wind });
+    scenes.set({ night: l.night, hour: a.clock, season: a.season, weather: a.weather, wind: G.gAir.value.z });
     christmas?.setNight(THREE.MathUtils.clamp(l.lamps, 0, 1));
     const dark = l.night > 0.4;
     if (dark === isDark) return;
@@ -346,7 +348,7 @@ async function init() {
 
   /** grass near whoever looks closely; made when somebody does */
   const blades = new THREE.Group();
-  const lawns = roadsDetail?.surfaces.filter(([t, m]) => m === 'WI' && t !== 'BL') ?? [];
+  const lawns = roadsDetail?.surfaces.filter(([t, m, y]) => (m === 'WI' && t !== 'BL') || gardenPath(m, y)) ?? [];
   let turf: Turf | null | undefined;
   const mow = (gaze: Omit<Gaze, 'season'> | null) => {
     blades.visible = !!gaze;
@@ -454,6 +456,7 @@ async function init() {
       chimneys.push(...b.chimneys);
       b.replaced.forEach((id) => skipped.add(id));
       if (work.kind === 'furniture' || work.kind === 'walk') {
+        if (b.panels) streetPanels(b.panels);
         streets[work.kind] = b;
         if (streets.furniture && streets.walk) laid({ ...streets.furniture, walk: streets.walk.walk });
       }
@@ -885,7 +888,7 @@ async function init() {
     const low = belowFloor(x, z, walk.at.y);
     if (low !== null) return low;
     const y = on.height(x, z, on.free(x, z, ROAD | TRACK) ? 0.32 : 0.2);
-    return y + (y > 1 ? standingLift(x, y, z) : groundHeight(x, z));
+    return y + standingLift(x, y, z);
   }, (x, z, from) => indoors.free(x, z, from) ?? belowFree(x, z, from.y), belowStand);
   const mapCanvas = document.getElementById('minimap') as HTMLCanvasElement;
   const minimap = new Minimap(mapCanvas, data, roadsDetail, allBuildings, data.landmarks);
@@ -1210,11 +1213,12 @@ async function init() {
     peopleFrom(camera.position);
     indoors.update(camera.position, outside(), dt);
     facade.update(camera.position);
+    readPanels(camera, dt);
     mow(indoors.within ? null : { x: at.x, z: at.z, ahead: [-e[8] / flat, -e[10] / flat], pixel: [0, (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / pipeline.grid.h], high: 1 });
     // by day eyes get used to the shade of a narrow street; under a roof they forget it, or they would be dazzled twice on coming out
     pipeline.adapt(dt);
     pipeline.setEyes(indoors.exposure * dark(), indoors.within, 1 - Math.max(atmosphere.look.night, indoors.within));
-    pipeline.render((target) => painter.walk(target, camera, atmosphere.look.night, indoors, facade, atmosphere.look.windows));
+    pipeline.render((target) => painter.walk(target, camera, atmosphere.look.night, indoors, facade, atmosphere.look.windows), painter.horizon);
     air.density = clear;
     G.gMist.value.x = over;
     minimap.draw(at.x, at.z, azimuth, walk.dash, dt, living.movers);
@@ -1291,7 +1295,7 @@ async function init() {
     mow(v.zoom > 14 ? { x: v.x, z: v.z, pixel: [660 / v.zoom / pipeline.grid.h, 0], high: THREE.MathUtils.smoothstep(v.zoom, 14, 22) } : null);
     painter.advance(gap);
     pipeline.setEyes(dark(), 0);
-    pipeline.setView(v.zoom, v.elevation, 660 / v.zoom, { x: v.x * Math.cos(v.azimuth) - v.z * Math.sin(v.azimuth), y: (-v.x * Math.sin(v.azimuth) - v.z * Math.cos(v.azimuth)) * Math.sin(v.elevation) }, atmosphere.time, controller.camera);
+    pipeline.setView(v.zoom, v.elevation, 660 / v.zoom, { x: v.x * Math.cos(v.azimuth) - v.z * Math.sin(v.azimuth), y: (-v.x * Math.sin(v.azimuth) - v.z * Math.cos(v.azimuth)) * Math.sin(v.elevation) }, atmosphere.time, controller.camera, atmosphere.look.background);
     pipeline.render((target) => painter.draw(target, controller.camera));
     satellite.update(controller.camera, Number(mix.value) / 100, v.y);
     loading.update(dt);

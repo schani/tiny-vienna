@@ -61,6 +61,6 @@ const street = (q: Part): void => {
   for (const [x, z] of [[0.62, 0.12]]) { q.prism('#2f4438', [[x - 0.24, 1.35], [x + 0.24, 1.35], [x + 0.24, 1.85], [x + 0.12, 1.98], [x - 0.12, 1.98], [x - 0.24, 1.85]], z, z + 0.02); letters(q, '#c9c2a6', 'ATELIER', x, 1.74, 0.07, z + 0.022, 0.4, 0.003, true); letters(q, '#c9c2a6', 'GARZON', x, 1.6, 0.1, z + 0.022, 0.4, 0.003, true); }
 };
 export const Nagler19 = house({
-  key: 'nagler19', house: 'context-661', photos: ['commons:WienNaglergasse19.JPG', 'commons:Naglergasse 19 gesamt.JPG', 'commons:WienNaglergasse17.JPG', 'commons:Naglergasse 17 1397.JPG'], top: 16.45, foot: 3.55, wall: W, trim: PALE, base: W, sashes: SASH, rows: [], members: [], ground: { foot: [0.4, 0.02, '#b7ab95'] },
+  key: 'nagler19', house: 'context-661', atticDepth: { 0: 0.23 }, photos: ['commons:WienNaglergasse19.JPG', 'commons:Naglergasse 19 gesamt.JPG', 'commons:WienNaglergasse17.JPG', 'commons:Naglergasse 17 1397.JPG'], top: 16.45, foot: 3.55, wall: W, trim: PALE, base: W, sashes: SASH, rows: [], members: [], ground: { foot: [0.4, 0.02, '#b7ab95'] },
   sides: [{ edges: [5], L, x: [], bays: BAYS, holes: [DOOR], draw: street }],
 });

@@ -1,6 +1,6 @@
 import type { Pt2 } from '../../../types';
-import type { Part } from '../../heroes/iconicKit';
-import { consoles, crown, ground, SOFFIT, upper, Y, type Member, type Spec } from './front';
+import { Part } from '../../heroes/iconicKit';
+import { BOND, consoles, courses, crown, dressed, ground, TOE, SOFFIT, upper, Y, type Member, type Spec } from './front';
 import { teeth } from './lean';
 import { rustic, ZINC_DARK, type Style } from './parts';
 
@@ -14,10 +14,10 @@ const free = (x: number, e: number, statue = false): Member => ({ x, kind: 'free
 
 const WING = 55.8;
 const wing: Spec = { len: WING, members: Array.from({ length: 10 }, (_, i) => col(0.9 + 6 * i, 0.85)), wins: Array.from({ length: 9 }, (_, i) => 3.9 + 6 * i), rails: [[0, WING, 0.85]] };
-const corner: Spec = { len: 14.2, members: [0.98, 3.98, 10.22, 13.22].map((x) => col(x, 0.8, true)), wins: [7.1], niches: [2.48, 11.72], rich: true, rough: [[0, 0.34], [13.86, 14.2]], rails: [[0, 14.2, 0.8]] };
+const corner: Spec = { returns: [true, true], len: 14.2, members: [0.98, 3.98, 10.22, 13.22].map((x) => col(x, 0.8, true)), wins: [7.1], niches: [2.48, 11.72], rich: true, rough: [[0, 0.34], [13.86, 14.2]], rails: [[0, 14.2, 0.8]] };
 const M = 34;
 export const side: Spec = {
-  len: 68,
+  returns: [true, true], len: 68,
   members: [...[-31.6, -29.7, -23.4, -17.3, 17.3, 23.4, 29.7, 31.6].map((x) => flat(M + x)), ...[-11.05, -9.15, -3.1, 3.1, 9.15, 11.05].map((x) => free(M + x, 1.5, true))].sort((a, b) => a.x - b.x),
   wins: [-26.5, -20.5, -14.3, -6, 0, 6, 14.3, 20.5, 26.5].map((x) => M + x),
   rough: [[0, 1.85], [66.15, 68]],
@@ -48,8 +48,8 @@ export const RING: Pt2[] = [...HALF, ...[...HALF].reverse().map(([u, v]): Pt2 =>
 export const COURTS: Pt2[][] = [1, -1].map((s) => [[14.6 * s, -9.9], [64.4 * s, -9.9], [64.4 * s, -30.4], [14.6 * s, -30.4]] as Pt2[]);
 
 /** plain return of rough blocks between two planes of the front */
-function turn(p: Part, s: Style, len: number, rail: boolean) {
-  const o: Spec = { len, members: [], wins: [], rails: [[0, len, 0.2]] };
+function turn(p: Part, s: Style, len: number, rail: boolean, left: boolean) {
+  const o: Spec = { len, returns: [left, !left], members: [], wins: [], rails: [[0, len, 0.2]] };
   ground(p, s, o);
   p.flat(s.wall, 0, len, Y.terrace - 0.05, Y.beam + 0.1, 0);
   rustic(p, s, 0.02, len - 0.02, Y.terrace, Y.beam, 0, 0.09, 0.6, 1.6);
@@ -77,7 +77,7 @@ export function shell(p: Part, s: Style) {
   front([84.6, 13.9], [84.6, -54.1], side);
   front([-84.6, -54.1], [-84.6, 13.9], side);
   // returns: corner blocks against the wings, middle block against the wings
-  const back = (a: Pt2, b: Pt2, rail = true) => p.on(a, b, (q, l) => turn(q, s, l, rail));
+  const back = (a: Pt2, b: Pt2, rail = true) => p.on(a, b, (q, l) => turn(q, s, l, rail, Math.abs(a[1]) > Math.abs(b[1])));
   back([-70.4, 13.9], [-70.4, 10]);
   back([70.4, 10], [70.4, 13.9]);
   back([70.4, -54.1], [70.4, -49.85]);
@@ -94,11 +94,19 @@ export function shell(p: Part, s: Style) {
   // the four projections of each long side turn back to the wall
   for (const k of [-1, 1]) for (const [a, b] of [[-8.3, -11.7], [-16.3, -17.7], [-22.5, -23.9], [-28.5, -31.9]]) for (const v of [a - 0.3, b + 0.3]) p.box(s.stone, Math.min(k * 84.4, k * 85.8), Math.max(k * 84.4, k * 85.8), Y.roof, Y.attic, v - 0.28, v + 0.28, true);
   // outer corners: plinth and string courses run round, the beams are closed from below
-  const post: Pt2[] = [[0.3, -0.6], [0.26, 0.75], [0.2, 0.85], [0.2, Y.plinth - 0.08], [0.08, Y.plinth], [0.05, Y.plinth], [0.05, Y.string], [0.09, Y.string], [0.22, Y.string + 0.06], [0.22, Y.string + 0.26], [0.16, Y.string + 0.32], [0.05, Y.sill], [0.05, Y.ground + 0.02]];
+  const post: Pt2[] = [[0.05, Y.string], [0.09, Y.string], [0.22, Y.string + 0.06], [0.22, Y.string + 0.26], [0.16, Y.string + 0.32], [0.05, Y.sill], [0.05, Y.ground + 0.02]];
   for (const k of [-1, 1]) for (const [u, v, du, dv] of [[84.6, 13.9, 0.25, 0.8], [84.6, -54.1, 0.25, -0.8], [70.4, 13.9, -0.2, 0.8], [70.4, -54.1, -0.2, -0.8], [14.6, 16.2, 0.15, 1.6], [14.6, -55.2, 0.15, -1.6]]) {
     const [a, b] = [k * u, k * (u - Math.sign(du) * 0.5)].sort((x, y) => x - y);
     const [c, d] = [v, v - Math.sign(dv) * 0.5].sort((x, y) => x - y);
     const o: Pt2[] = [[a, d], [b, d], [b, c], [a, c]];
+    // The old square post covered half a metre of both plinths and cut
+    // through the blocks. Stop both walls at one joint and lay the return once.
+    const q = new Part();
+    const path: Pt2[] = [[-BOND, 0], [0, 0], [0, -BOND]];
+    dressed(q, s.stone, path, TOE, 0.045);
+    courses(q, s, path, 5, 0.09, k * u + v);
+    const angle = Math.atan2(Math.sign(k * du), Math.sign(dv)) - Math.PI / 4;
+    p.add(q, k * u, 0, v, angle);
     p.run(o, post, s.rough, true);
     p.run(o, [[0.05, Y.terrace - 0.05], [0.05, Y.beam + 0.05]], s.rough, true);
     const [e, f] = [k * u, k * (u + du)].sort((x, y) => x - y);

@@ -223,7 +223,7 @@ export function centre(p: Part, s: Style) {
     for (const x of middle.wins) for (const [i, ch] of ['F', 'J', 'I'].entries()) q.text(s.carved, ch, x + (i - 1) * 0.32, 25.05, 0.42, 0.98, 0.04);
   });
   const pair = (a: Pt2, b: Pt2, front: boolean, name = '', foot = '') => p.on(a, b, (q) => {
-    const o = { ...pylon, tags: [name], back: !front };
+    const o: Spec = { ...pylon, returns: [Math.abs(a[0]) > Math.abs(b[0]), Math.abs(b[0]) > Math.abs(a[0])], tags: [name], back: !front };
     ground(q, s, o);
     group(q, s, front, foot);
     upper(q, s, o);

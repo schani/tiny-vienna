@@ -354,6 +354,56 @@ def main():
             uniq.append(r)
     tram_routes = uniq
 
+    # Lane masks from left to right in the direction of travel: left, through, right.
+    # Keep the original lane indices even where one belongs to buses only.
+    choices, forbidden, driveways, bans = {}, defaultdict(set), [], []
+    for wid, runs in way_edges.items():
+        t = wtags[wid]
+        for seq, i in runs:
+            reverse = drive[wid]["nds"].index(seq[0]) > drive[wid]["nds"].index(seq[-1])
+            suffix = ":backward" if reverse else ":forward"
+            lanes = edges[i][3]
+            def tags(key):
+                v = t.get(key + suffix, t.get(key, "") if drive[wid]["ow"] else "")
+                return v.split("|") if v and len(v.split("|")) == lanes else [""] * lanes
+            mask = []
+            for turn, bus, psv, vehicle, motor in zip(*map(tags, ("turn:lanes", "bus:lanes", "psv:lanes", "vehicle:lanes", "motor_vehicle:lanes"))):
+                if "designated" in (bus, psv) or (motor or vehicle) == "no":
+                    mask.append(0)
+                else:
+                    arrows = turn.split(";")
+                    mask.append((int("left" in arrows or "sharp_left" in arrows)
+                                 + 2 * int(any(a in arrows for a in ("through", "slight_left", "slight_right")))
+                                 + 4 * int("right" in arrows or "sharp_right" in arrows)) or 7)
+            if edges[i][2] & 1 and any(m != 7 for m in mask):
+                choices[i] = mask
+                if not any(mask):
+                    edges[i][2] &= ~1
+    for _, t, members in rels:
+        if t.get("type") != "restriction" or "motorcar" in t.get("except", ""):
+            continue
+        via = next((n for typ, n, role in members if role == "via" and typ == "node"), None)
+        if via not in node_idx:
+            continue
+        rule = t.get("restriction:motorcar", t.get("restriction", ""))
+        if not rule.startswith(("no_", "only_")):
+            continue
+        targets = {j for _, w, role in members if role == "to" for sq, j in way_edges.get(w, []) if sq[0] == via}
+        for _, w, role in members:
+            if role != "from":
+                continue
+            for sq, i in way_edges.get(w, []):
+                if sq[-1] == via:
+                    forbidden[i].update(j for j, e in enumerate(edges) if e[0] == node_idx[via] and ((j in targets) != rule.startswith("only_")))
+    for wid, nds in ways.items():
+        t = wtags[wid]
+        if t.get("service") == "driveway" and t.get("highway") == "service":
+            driveways.extend([[nodes[n] for n in run] for run in clip_seq(nds, nodes)])
+        if wid in drive:
+            for side, sign in (("right", 1), ("left", -1)):
+                if t.get("parking:" + side, t.get("parking:both")) == "no" or t.get("parking:" + side + ":restriction") == "no_stopping":
+                    bans.extend([[[nodes[n] for n in run], sign] for run in clip_seq(nds, nodes)])
+
     # ---------- parking lanes ----------
     def side_parking(t, side):
         v = t.get(f"parking:{side}") or t.get("parking:both")
@@ -514,6 +564,8 @@ def main():
     out = dict(
         bounds=dict(halfX=round(HALF_X, 1), halfZ=round(HALF_Z, 1), ex=max(-outline.X0, outline.X1) - 4, ez=max(-outline.Z0, outline.Z1) - 4),
         kinds=kinds, names=names, nodes=node_pts, edges=edges, signals=signal_nodes, signalPts=sig_pts,
+        laneTurns=choices, noTurns={i: sorted(js) for i, js in forbidden.items() if js},
+        driveways=driveways, parkingBans=bans,
         crossings=crossings, parking=parking, busRoutes=bus_routes, tramRoutes=tram_routes, stops=stops,
         fiakerStands=fiaker, parkedCars=PARKED_CARS, taxiRanks=taxis, loadingZones=loading, zones=zones,
         walkNodes=wnode_pts, walkEdges=walk_edges,
@@ -532,8 +584,14 @@ def main():
             return {k: rnd(v) for k, v in o.items()}
         return o
 
+    from parking_rules import legal_rows
+    with open(os.path.join(ROOT, "public/data/roads-detail.json")) as f:
+        out["parkedCars"] = legal_rows(PARKED_CARS, out, json.load(f), bans)
+    rounded = rnd(out)
+    # The kerb survey stores headings to a milliradian.
+    rounded["parkedCars"] = out["parkedCars"]
     with open(OUT, "w") as f:
-        json.dump(rnd(out), f, separators=(",", ":"), ensure_ascii=False)
+        json.dump(rounded, f, separators=(",", ":"), ensure_ascii=False)
     print(f"traffic.json: {len(edges)} edges, {len(parking)} parking sides, {len(bus_routes)} bus runs, "
           f"{len(tram_routes)} tram runs, {len(fiaker)} fiaker stands, {len(taxis)} taxi ranks, "
           f"{len(loading)} loading zones, {len(walk_edges)} walk edges, {len(sig_pts)} signals, {os.path.getsize(OUT)//1024} KB")

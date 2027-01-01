@@ -146,3 +146,9 @@ The 19 houses of the Graben have 784,000 triangles, 237,000 of them from afar, a
 - The street seen along its length has the same roof line as the photograph.
 - Every photograph is in `streets/<street>.photos.md`.
 - You have written down what is still wrong. There is always something.
+
+### Checking the join with the roof
+
+Run `node scripts/fronts/run.mjs audit-roofs output-directory --sheets` to write a ranked JSON inventory and pairs of CPU renders, one pair per house. Insert a street key or a house id before `--sheets` to see it at a larger size. Set `FRONT_LINE=6` to select a particular line. The default is the longest. The first view looks up from pavement height and the second looks down obliquely. These are isolated geometry checks. The pictures omit adjacent buildings, shop jobs, terrain, small measured roof furniture and shader effects. The two numbers in `exposed` count pixels of the generated infill visible in those views.
+
+Without `--sheets` the quick scan uses the storey specifications. Set `PANES=1` for the more expensive pane test without images. The pane test projects the centres of actual glass triangles onto each survey span. Review `covered` against the photo, especially where a return of another wall crosses the view. `open` identifies a missing high end of a span. `blank`, `partial`, `tower`, `attic`, `firewall` and `mismatch` are review candidates based on area, abrupt steps, pane depths, recorded dormers, party flags and the 30 cm tolerance. `material` flags steep grey faces classed as slate, using the orthophoto colour in roofs.bin. The colour alone cannot distinguish zinc from slate. Confirm the covering from street photos. For a baseline against the old wall filter set `LEGACY_JOIN=1` with the original street plans.

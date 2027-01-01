@@ -1,3 +1,4 @@
+import { roofCross } from './finials';
 import type { Kit, Opening, V2, V3 } from './churchKit';
 import { band, cornice, flags } from './churchKit';
 
@@ -93,7 +94,7 @@ function front(k: Kit) {
     for (const x of [-1.65, -1.12, 1.12, 1.65]) k.pilaster(LIGHT, x, 16.6, 19.4, 0.4, 0, 0.14);
     k.pediment(LIGHT, GREY, -2.35, 2.35, 19.6, 1.35, -0.1, 0.4, 0.26, 'seg');
     k.box(GREY, -1.5, 1.5, 19.7, 20.5, -1.1, -0.2);
-    k.cross('gilt:#d0a640', 0, 20.8, -0.3, 1.9);
+    k.at(0, 20.8, -0.3, 0, () => roofCross(k, 'gilt:#e4be63', 'gilt:#e4be63', 1.9, 0, 'trefoil'));
   });
   k.at(4.7, 0, 0.2, 0, () => flags(k, 0, 4.7));
 }

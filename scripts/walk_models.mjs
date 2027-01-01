@@ -20,9 +20,13 @@ const HEROES = { staatsoper: 'staatsoperAndAlbertina#buildStaatsoperAndAlbertina
 const PIXELS = new Uint8ClampedArray(4 << 20);
 const any = () => new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 1 : k === 'data' ? PIXELS : any()), apply: () => any(), set: () => true });
 
-export async function openModels(root) {
+export function mockCanvas() {
   globalThis.document ??= { createElement: () => any(), createElementNS: () => any() };
   globalThis.OffscreenCanvas ??= function () { return any(); };
+}
+
+export async function openModels(root) {
+  mockCanvas();
   const json = async (n) => JSON.parse(await readFile(join(root, 'public/data', n), 'utf8'));
   const [data, roads, meta] = await Promise.all(['innere-stadt.json', 'roads-detail.json', 'context-meta.json'].map(json));
   const tmp = await mkdtemp(join(tmpdir(), 'walks-'));
@@ -50,7 +54,7 @@ export async function openModels(root) {
   }
 
   /** `yards`: points in yards that no way leads to in the model; `only3d`: nothing but the triangles up to ROOF */
-  async function model(key, yards = [], only3d = false) {
+  async function model(key, yards = [], only3d = false, head = HEAD) {
     const { group, ids, skipPredicate } = await raw(key);
     // triangles that come near the ground, and those over it
     const some = [];
@@ -93,7 +97,7 @@ export async function openModels(root) {
       if (low > 2.2) { if (low < ROOF) fill(t, w, h, x0, z0, (k) => (cover[k] = 1)); }
       else if (high < 0.6 && high > 0) fill(t, w, h, x0, z0, (k, y) => (floor[k] = Math.max(floor[k], y)));
     }
-    const [a, b] = [STREET + KNEE, STREET + HEAD];
+    const [a, b] = [STREET + KNEE, STREET + head];
     for (const t of tris) {
       const p = cut(cut(t, a, 1), b, -1);
       if (p.length < 2) continue;

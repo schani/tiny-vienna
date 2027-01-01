@@ -378,7 +378,7 @@ export default works(
     place: 'Burggarten',
     artist: 'Johannes Benk, Josef Tuch',
     year: '1904',
-    about: 'The old emperor in field uniform and an open greatcoat, kepi on his head, left hand on his sabre. Bronze copy by Tuch of Benk’s stone statue of 1904, made for Wiener Neustadt and set up in the Burggarten in 1957.',
+    about: 'The emperor in field uniform and an open greatcoat holds his military baton and gloves in his right hand. His left rests on his sabre. Bronze copy by Tuch of Benk’s stone statue of 1904, made for Wiener Neustadt and set up in the Burggarten in 1957.',
     y: 0.1,
     x: -299.6,
     z: 252.8,
@@ -399,7 +399,7 @@ export default works(
         locks: { recede: 0.5, twirl: 0.4, span: 1.2 }, traits: { nose: 1.1, brow: 1.2, hollow: 0.4, frown: 0.3 },
         head: { pitch: 20, yaw: 9 }, lean: 2,
         footL: [0.14, 0.08, 0.19], kneeL: [0.12, 0, 1], footR: [-0.11, 0.08, 0.0], kneeR: [-0.2, 0, 1], toes: 24,
-        handR: [-0.29, 0.8, 0.1], elbowR: [-0.5, -0.1, -0.7], holdR: [0.02, 0.85, -0.5], gripRadius: 0.022,
+        handR: [-0.29, 0.8, 0.1], elbowR: [-0.5, -0.1, -0.7], holdR: [0.14, 0.81, -0.57], gripRadius: 0.018,
         handL: [0.2, 0.93, 0.175], elbowL: [0.55, -0.1, -0.85], holdL: [-0.1, 0.8, 0.45],
       }, (c) => {
         const { s, j, H, T, F } = c;
@@ -503,12 +503,31 @@ export default works(
             s.limb([0.22, y - 0.01, 0.21], [0.222, y - 0.1, 0.208], r, r + 0.011, { k: 0.004, folds: { n: 9, amp: 0.004 } });
           }
           s.limb([0.22, 0.7, 0.208], [0.22, 0.6, 0.208], 0.009, 0.009, { k: 0.003 });
-          // rolled paper and gloves in the right hand
-          const r = j.gripR, e = norm([-0.02, -0.85, 0.5] as V3);
-          s.limb(add(r, mul(e, -0.07)), add(r, mul(e, 0.27)), 0.023, 0.026, { k: 0.003 });
-          s.ring(add(r, mul(e, 0.285)), 0.019, 0.008, e, { k: 0.003 });
-          for (const q of [-1, 0, 1]) s.tube([add(r, [q * 0.015 - 0.02, 0.05, 0.02]), add(r, [q * 0.022 - 0.02, -0.04, 0.05]), add(r, [q * 0.028 - 0.02, -0.12, 0.055])], [0.014, 0.017, 0.009], { k: 0.005 });
         }, 0.0145, 0.8);
+        // The baton extends behind the wrist. Its exposed end is polished by touch.
+        // Front and side views on Commons: Kaiser Franz Joseph I..jpg and Wien 01 Burggarten h.jpg.
+        const r = j.gripR, e = norm([-0.14, -0.81, 0.57] as V3);
+        const shaft = (u: number) => add(r, mul(e, u));
+        s.detail(() => {
+          s.limb(shaft(-0.237), shaft(0.224), 0.013, 0.013, { k: 0.001 });
+          const cap = { m: '#654332', k: 0.001 };
+          s.limb(shaft(0.209), shaft(0.245), 0.014, 0.014, cap);
+          s.ring(shaft(0.251), 0.0125, 0.0032, e, cap);
+        }, 0.005, 0.65);
+        // Two folds of leather pinched under the thumb. The empty fingers hang
+        // across the baton, with the shorter thumb turned back towards the coat.
+        s.detail(() => {
+          const at = (x: number, y: number, z: number) => add(r, [x, y, z]);
+          const leather = { k: 0.003, squash: [[0.48, 0, 1] as V3, 0.56] as [V3, number] };
+          s.tube([at(0.016, 0.027, 0.006), at(0.01, 0.022, 0.034), at(-0.017, -0.007, 0.053)], [0.012, 0.028, 0.031], leather);
+          // Flattened fingers overlap where the two gloves hang together.
+          for (const [x, y, z] of [[-0.072, -0.081, 0.054], [-0.063, -0.095, 0.067], [-0.046, -0.099, 0.077], [-0.029, -0.081, 0.084]]) {
+            const fold = spline([at(0.011, 0.034, 0.029), at(x * 0.44, -0.004, z * 0.8), at(x * 0.86, y * 0.56, z), at(x, y, z - 0.004)], 3);
+            s.tube(fold, [0.009, 0.012, 0.013, 0.014, 0.014, 0.014, 0.013, 0.012, 0.011, 0.007], leather);
+          }
+          s.tube([at(0.012, 0.012, 0.042), at(0.021, -0.022, 0.036), at(0.015, -0.061, 0.039)], [0.015, 0.014, 0.007], leather);
+          s.tube([at(-0.019, 0.001, 0.041), at(-0.044, -0.064, 0.052), at(-0.051, -0.115, 0.056)], [0.018, 0.019, 0.01], leather);
+        }, 0.0045, 0.75);
       }));
     },
   },

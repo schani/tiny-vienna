@@ -62,7 +62,7 @@ export function buildScenes(data: CityData, streetscape: StreetscapeData | null,
       // the city drains its monumental fountains from November to spring
       fountains.setRunning(!winter);
       fountains.setWind(s.wind);
-      steam.setShare({ vent: cold && open ? 1 : 0, manhole: winter ? 1 : 0 });
+      steam.setShare({ vent: cold && open ? 1 : 0 });
       folk.set(s);
     },
     update: (dt, view, hidden) => {

@@ -1,3 +1,4 @@
+import { roofCross } from './finials';
 import type { Kit, Opening, V2, V3 } from './churchKit';
 import { band, cornice, dormer, ngon } from './churchKit';
 
@@ -259,8 +260,7 @@ function tower(k: Kit) {
       k.limb(SAND, edge(R0, Y0), edge(R1, Y1), 0.09, 0.05, 6);
     });
     k.mould(DARK, ngon(8, 0.24), [[0, 54.6], [0.16, 54.72], [0.2, 54.8], [0.2, 54.94], [0.1, 55.02], [-0.24, 55.02]], true);
-    k.limb(GOLD, [0, 56.4, 0], [0, 57.5, 0], 0.035, 0.03, 8);
-    k.limb(GOLD, [-0.3, 57.12, 0], [0.3, 57.12, 0], 0.03, 0.03, 8);
+    k.at(0, 56.4, 0, 0, () => roofCross(k, GOLD, GOLD, 1.1, 0, 'flared'));
   });
 }
 

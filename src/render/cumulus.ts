@@ -1,3 +1,4 @@
+import { drift } from './breeze';
 import * as THREE from 'three';
 import { need } from '../need';
 
@@ -15,8 +16,7 @@ const ROUGH = 640;
 /** a metre here is so many metres of the volumes, so the clouds are somewhat smaller than those; their base is so high above the street */
 const PER_METRE = 1 / 0.45, BASE = 1150;
 const EYE = 524 - BASE * PER_METRE;
-/** wind in metres a second, from the west-north-west */
-const WIND = new THREE.Vector2(9, 3.4);
+
 /** the volume of sunlight: so many cells across and up */
 const WIDE = 192, HIGH = 64;
 
@@ -263,7 +263,8 @@ export class Cumulus {
   /** One frame's share. `sun`: towards what lights them; `dt`: seconds; `eye`: who looks. */
   step(sun: THREE.Vector3, dt: number, eye: THREE.Vector3): void {
     if (this.state === 'none') void this.load();
-    this.gone.addScaledVector(WIND, Math.min(dt, 0.1));
+    // At the cloud base about 9.5 m/s in fair weather.
+    this.gone.set(2600, 900).addScaledVector(drift.value, 29);
     if (this.state !== 'here') return;
     const u = this.uniforms, { renderer } = this;
     const before = { target: renderer.getRenderTarget(), clear: renderer.autoClear };

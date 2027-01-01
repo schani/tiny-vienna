@@ -111,7 +111,8 @@ attribute vec3 aAt, aSide;
 attribute vec4 aHow;
 uniform vec4 uRing;
 uniform vec3 uLook;
-uniform float gWind, gTime, gSnow;
+uniform vec3 gAir;
+uniform float gTime, gSnow;
 uniform float gClouds;
 uniform vec4 gVeil;
 varying float vTip;
@@ -145,12 +146,14 @@ ${SKY_NOISE}${LAWN}`)
   if ( aSide.z > 0.0 ) tSize *= 1.0 - smoothstep( tGone, tGone * 1.35, tAway );
   tSize *= 1.0 - ( 1.0 - aHow.w ) * smoothstep( 0.3, 0.62, tTurf.a + 0.3 * ( fract( position.x * 37.0 ) - 0.5 ) );
   transformed.y *= tHigh * tSize;
-  transformed.x += gWind * 0.25 * max( 0.0, transformed.y ) * sin( gTime * 2.3 + aAt.x * 0.7 + aAt.z * 0.9 + position.z * 4.0 );
 #else
   transformed *= tSize;
 #endif
   transformed.xz += aSide.xy * max( 0.0017, 0.5 * ( uLook.x + uLook.y * tAway ) );
   transformed.xz = mat2( tTurn.x, tTurn.y, - tTurn.y, tTurn.x ) * transformed.xz;
+#ifdef TUFTS
+  transformed.xz += gAir.xy * max( 0.0, transformed.y ) * ( 0.29 + 0.07 * sin( gTime * ( 3.0 + aHow.z ) + aHow.x * 31.0 ) );
+#endif
   // nothing is left to draw of what is too short to see
   transformed = tSize < 0.06 ? aAt : aAt + transformed;`);
     // sun through the blades, when one looks towards it

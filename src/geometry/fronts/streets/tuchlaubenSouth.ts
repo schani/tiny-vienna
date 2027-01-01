@@ -31,7 +31,7 @@ for (const i of [2, 3, 4, 5, 6]) pieces[`tsFoot4${i}`] = foot(S4[i].long, rest(S
 S4.forEach((s, i) => { const plain = i === 1 ? s.xs.filter((_, k) => k < 2 || k > 4) : s.xs; pieces[`tsDress4${i}`] = all(plainHoods([...plain.map((x): V3 => [x, 1.95, 12.72]), ...s.xs.map((x): V3 => [x, 1.95, 15.98])], T4, CAP4), keys([...plain.map((x): V3 => [x, 12.15, 12.62]), ...s.xs.map((x): V3 => [x, 15.45, 15.88])], T4), swungAprons(s.xs.map((x): Pt => [x, 13.6]), T4), (p) => { for (const x of s.xs) p.prism(T4, [[x - 0.17, 18.5], [x + 0.17, 18.5], [x + 0.25, 18.95], [x - 0.25, 18.95]], 0, 0.13); }); });
 pieces.tsBrackets4 = twinBrackets(POST4, 17.2, 18.95, T4);
 export const fronts: FrontPlan[] = [{
-  house: 'r17664508', photos: ['commons:Wien 01 Tuchlauben 04 a.jpg'], shop: -1, open: true, bare: [12, 11, 10, 21, 20, 19, 18, 17], top: 20.1, wall: W4, trim: T4, sashes: WHITE, rough: LOW4,
+  house: 'r17664508', atticDepth: { 1: 0.18 }, photos: ['commons:Wien 01 Tuchlauben 04 a.jpg'], shop: -1, open: true, bare: [12, 11, 10, 21, 20, 19, 18, 17], top: 20.1, wall: W4, trim: T4, sashes: WHITE, rough: LOW4,
   lines: S4.map((s, i) => ({ edges: [[12], [11, 10], [21], [20], [19], [18], [17]][i], at: s.at, rows: i === 1 ? { 2: { bays: { 2: { head: 'gable', frieze: 0.36, rise: 0.42, out: 0.26 }, 3: { head: 'gable', frieze: 0.36, rise: 0.42, out: 0.26 }, 4: { head: 'gable', frieze: 0.36, rise: 0.42, out: 0.26 } } } } : undefined })) as FrontPlan['lines'],
   rows: [
     NONE,

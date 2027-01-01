@@ -1,3 +1,6 @@
+import { guideposts } from './guideposts';
+import { bins } from './litterBin';
+import { gardenTables, hash, kioskExtras, roundTable, underUmbrella } from './cafeLayout';
 import * as THREE from 'three';
 import { breath, due } from '../render/breath';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -5,7 +8,8 @@ import { bush, hedge, plantMat } from './trees';
 import { setShapes } from '../render/detail';
 import { mark } from '../render/shading';
 import { CLOSE, instanced, instancedM, Kit, still, type P3, type Xf } from './kit';
-import { plateEnamel, printMat, printSheet, type Print } from './prints';
+import { printMat, printed } from './press';
+import { preparePrints, plateEnamel, printSheet, type Print } from './prints';
 import { buildRailings, RUNS } from './railings';
 import { createLetterAtlas, letterMaterial, measure, type Setting } from './shopLetters';
 import { streetKiosk } from './kiosk';
@@ -44,7 +48,7 @@ export interface StreetscapeData {
   planters: Array<[number, number][]>;
   pots: Array<[number, number, Yaw]>;
   kiosks: Array<[number, number, Yaw, number, string]>;
-  schanigarten: Array<{ x: number; z: number; r: Yaw; w: number; d: number; k: string; s: number; n: string }>;
+  schanigarten: Array<{ x: number; z: number; r: Yaw; w: number; d: number; k: string; s: number; n: string; uc: number; ur: number; col: string; seen?: number; furl?: number }>;
   /** as they stand on the orthophoto, scripts/build_umbrellas.py; `on`: key of the roof they stand on */
   umbrellas?: Array<{ x: number; z: number; w: number; d: number; r: Yaw; col: string; k?: string; on?: string }>;
   /** laid with a white cloth, on the orthophoto */
@@ -157,10 +161,6 @@ function drape(half: number, drop: number, n: number): THREE.BufferGeometry {
 const hoodMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.12, side: THREE.DoubleSide });
 const flatMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0.0 });
 
-function hash(x: number, z: number): number {
-  const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
-  return s - Math.floor(s);
-}
 
 // -----------------------------------------------------------------------------
 // Palette (colours sampled from reference photos, see reference/streets/meta-furniture.json)
@@ -229,6 +229,7 @@ export async function buildStreetscape(
   group.name = 'streetscape';
 
   if (due()) await breath();
+  await preparePrints();
   buildLamps(group, data, isClear, lampGlobeMat, lampHaloMat);
   if (due()) await breath();
   buildSeatingAndBins(group, data, isClear);
@@ -591,19 +592,7 @@ function buildSeatingAndBins(group: THREE.Group, data: StreetscapeData, isClear:
     if ((v === 'post' || v === 'steel') && !isClear(x, z)) continue;
     (binXf[v] ||= []).push([x, gy(x, z), z, yaw]);
   }
-  const hood = (k: Kit, oz: number, y: number) => {
-    const GREY = '#a5abb0', D = 0.76;
-    k.turn([[0.2, y - 0.4], [0.225, y - 0.385], [0.225, y - 0.36], [0.215, y - 0.345], [0.213, y + 0.16], [0.2, y + 0.25], [0.165, y + 0.33], [0.1, y + 0.385], [0.001, y + 0.4]], GREY, 0, 0, oz, 1, D);
-    // mouth, lying on the slope of the hood
-    k.add(new THREE.TorusGeometry(0.1, 0.012, 8, 32).scale(1.25, 0.85, 1), '#e8662a', 0, y + 0.285, oz + 0.122, -0.72)
-      .add(new THREE.CircleGeometry(0.1, 32).scale(1.25, 0.85, 1), '#33251d', 0, y + 0.284, oz + 0.12, -0.72);
-    k.wrap('binJoke', 0.2165, 0.17, y + 0.07, -0.85, 0.85, 0, oz, 1, D).wrap('binPhone', 0.2175, 0.12, y - 0.26, -1.55, 1.55, 0, oz, 1, D);
-    k.cyl(0.022, 0.022, 0.26, '#eceae4', 0.185, y + 0.27, oz - 0.1).cyl(0.0235, 0.0235, 0.09, '#ee8a2a', 0.185, y + 0.36, oz - 0.1);
-    return k;
-  };
-  instanced(group, hood(new Kit().turn([[0.06, 0], [0.06, 0.02], [0.032, 0.03], [0.032, 1.25]], C.steelDark, 0, 0, -0.03), 0.14, 0.82), bodyMat, binXf.post || [], true, 'bin-post');
-  instanced(group, hood(new Kit().pad(0.06, 0.3, 0.12, 0.01, C.steelDark, 0, 0.95, 0.09), 0.29, 0.95), bodyMat, binXf.lamp || [], true, 'bin-lamp');
-  instanced(group, hood(new Kit().pad(0.2, 0.3, 0.07, 0.01, C.steelDark, 0, 0.95, 0.035), 0.22, 0.95), bodyMat, binXf.wall || [], true, 'bin-wall');
+  bins(group, binXf, hash);
   // the drum's rim rises from the front to the back
   const slant = (r: number, y0: number, y1: number, rise: number, open: boolean, n: number) => {
     const g = new THREE.CylinderGeometry(r, r, y1 - y0, n, 1, open).translate(0, (y0 + y1) / 2, 0);
@@ -699,13 +688,13 @@ function buildBollardsAndBikes(group: THREE.Group, data: StreetscapeData, isClea
     .cyl(0.058, 0.058, 0.05, '#cfd4d7', 0, 0.88, 0.72)
     .cyl(0.075, 0.075, 0.07, '#8f9599', 0, 0.62, 0.79, Math.PI / 2 - 0.5)
     .print('dock', 0.12, 0.12, 0, 0.642, 0.826, 0, -0.5);
-  instanced(group, post, bodyMat, docks, false, 'wienmobil');
+  instanced(group, post, bodyMat, docks, true, 'wienmobil');
   for (const [x, , z, yaw] of wmBikes) standingBikes.push({ x, z, yaw, color: '#e8e8e8' });
   // the basket of a hired one
   const rental = new Kit();
   for (const y of [0.78, 0.9, 1.02]) rental.tube([[-0.17, y, 0.47], [0.17, y, 0.47], [0.17, y, 0.73], [-0.17, y, 0.73]], 0.014, '#4d5256', true);
   rental.pad(0.32, 0.18, 0.02, 0.008, C.white, 0, 0.9, 0.74).cyl(0.045, 0.045, 0.012, '#d9142c', 0, 0.9, 0.752, Math.PI / 2);
-  instanced(group, rental, bodyMat, wmBikes, false, 'wienmobil');
+  instanced(group, rental, bodyMat, wmBikes, true, 'wienmobil');
   const railMs = rails.map(([x, y, z, yaw, len = 1]) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), new THREE.Vector3(1, 1, len)));
   instancedM(group, new THREE.BoxGeometry(0.25, 0.06, 1).translate(0, 0.03, 0), new THREE.MeshStandardMaterial({ color: '#7d8287', roughness: 0.6 }), railMs);
 }
@@ -747,11 +736,14 @@ function buildAdvertising(group: THREE.Group, data: StreetscapeData, isClear: (x
     plate(0.035, 0.19, 0.48, '#f4f1ea');
     plate(0.16, 0.035, 0.48, '#f4f1ea');
   }
-  for (const [name, a0, a1] of shaft) column.wrap(name, 0.586, 1.52, 1.78, a0, a1);
+  for (const [name, a0, a1] of shaft) {
+    column.add(new THREE.CylinderGeometry(0.582,0.582,1.538,28,1,true,a0-0.009,a1-a0+0.018),'#dfd6c8',0,1.779,0);
+    column.wrap(name, 0.586, 1.52, 1.78, a0, a1, 0, 0, 1, 1, true);
+  }
   instanced(group, column, bodyMat, classic, true, 'litfass');
 
   // illuminated rotating column: glass drum lit from inside, steel foot and cap
-  const lamplit = () => new THREE.MeshStandardMaterial({ map: printSheet(), emissive: new THREE.Color('#ffffff'), emissiveMap: printSheet(), emissiveIntensity: 0.05, roughness: 0.4 });
+  const lamplit = () => printed(new THREE.MeshStandardMaterial({ map: printSheet(), emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.05, roughness: 0.4 }));
   const backlit = lamplit();
   const litShell = new Kit()
     .turn([[0.72, 0], [0.72, 0.06], [0.69, 0.1], [0.68, 0.4], [0.71, 0.44], [0.66, 0.46]], C.steelDark)
@@ -884,11 +876,7 @@ function buildUtilities(group: THREE.Group, data: StreetscapeData, isClear: (x: 
     'info'
   );
   instanced(group, new Kit().turn([[0.07, 0], [0.07, 0.02], [0.04, 0.03], [0.04, 2.6], [0.001, 2.63]], C.steelDark).pad(0.56, 0.76, 0.05, 0.015, C.steelDark, 0, 1.75, 0.06).print('timetable', 0.5, 0.69, 0, 1.75, 0.087), bodyMat, ix.transit || [], true, 'info');
-  const arrow = (dir: number) => {
-    const s = new THREE.Shape([[-0.06, -0.08], [0.76, -0.08], [0.86, 0], [0.76, 0.08], [-0.06, 0.08]].map(([x, y]) => new THREE.Vector2(x * dir, y)));
-    return new THREE.ExtrudeGeometry(s, { depth: 0.025, bevelEnabled: false }).translate(0, 0, -0.0125);
-  };
-  instanced(group, new Kit().turn([[0.09, 0], [0.09, 0.02], [0.04, 0.04], [0.036, 2.75], [0.05, 2.78], [0.03, 2.84], [0.001, 2.87]], C.steelDark).add(arrow(1), '#7a2e34', 0, 2.58, 0.045).add(arrow(-1), '#7a2e34', 0, 2.36, 0.045, 0, 0.5, 0), bodyMat, ix.guidepost || [], true, 'info');
+  guideposts(group, ix.guidepost || [], bodyMat);
 
   // Traffic signals: grey mast, dark head with hoods on a pale backing board, pedestrian head, push button
   const sig = data.signals.filter(([x, z]) => isClear(x, z)).map(([x, z, yaw]) => [x, gy(x, z), z, yaw] as Xf);
@@ -957,19 +945,15 @@ function buildUtilities(group: THREE.Group, data: StreetscapeData, isClear: (x: 
   // Würstelstand: stand-up tables in front of the counter, glowing counter strip
   const tables: Xf[] = [];
   const counters = new Part();
-  for (const [x, z, yaw, r, name] of data.kiosks) {
-    if (name === 'Bitzinger') continue; // heroes/iconicBuildings.ts
-    const fx0 = x + Math.sin(yaw) * (r + 0.2),
-      fz0 = z + Math.cos(yaw) * (r + 0.2);
+  for (const [x, z, yaw, , name] of data.kiosks) {
     const q = streetKiosk(x, name);
-    if (q) counters.add(q, x, gy(x,z), z, yaw);
-    for (const side of [-1, 1]) {
-      const tx = fx0 + Math.sin(yaw) * 1.6 + Math.cos(yaw) * side * 1.4;
-      const tz = fz0 + Math.cos(yaw) * 1.6 - Math.sin(yaw) * side * 1.4;
-      if (isClear(tx, tz)) tables.push([tx, gy(tx, tz), tz, yaw]);
-    }
+    if (q) counters.add(q, x, gy(x, z), z, yaw);
   }
-  instanced(group, new Kit().turn([[0.24, 0], [0.24, 0.015], [0.06, 0.05], [0.04, 0.1], [0.035, 1.05]], C.steelDark).turn([[0.34, 1.05], [0.37, 1.06], [0.375, 1.075], [0.37, 1.09], [0.001, 1.09]], '#b9bec1'), bodyMat, tables, true, 'stehtisch');
+  // Bodies are anchored on the OSM centre, only the tables use the outer offset.
+  kioskExtras(data.kiosks, isClear, () => {}, (x, z, yaw) => tables.push([x, gy(x, z), z, yaw]));
+  instanced(group, new Kit().turn([[0.24, 0], [0.24, 0.015], [0.06, 0.05], [0.04, 0.1], [0.052, 1.01], [0.19, 1.047]], C.steelDark)
+    .turn([[0.34, 1.045], [0.37, 1.06], [0.375, 1.075], [0.37, 1.09], [0.347, 1.091]], '#63584b')
+    .turn([[0.347, 1.09], [0.34, 1.094], [0.001, 1.094]], '#756a5b'), bodyMat, tables, true, 'stehtisch');
   if (counters.tint.length) group.add(...meshes(counters, { buildings: [] }, '', (kind, usual) =>
     kind === 'lamp' ? glow : counterSkin(kind, usual)));
 
@@ -1193,7 +1177,7 @@ function buildTransit(group: THREE.Group, data: StreetscapeData, isClear: (x: nu
     }
   }
   const lines = boards.printed();
-  if (lines) group.add(new THREE.Mesh(lines, new THREE.MeshStandardMaterial({ map: printSheet(), emissive: '#ffffff', emissiveMap: printSheet(), emissiveIntensity: 0.9, roughness: 0.4 })));
+  if (lines) group.add(new THREE.Mesh(lines, printed(new THREE.MeshStandardMaterial({ map: printSheet(), emissive: '#ffffff', emissiveIntensity: 0.9, roughness: 0.4 }))));
   still(group, solid, bodyMat);
   still(group, glass, paneMat, false);
   still(group, lit, glow, false);
@@ -1364,13 +1348,13 @@ function buildGreenery(group: THREE.Group, data: StreetscapeData) {
 
   // flower rosettes in the lawns below the Neue Burg terrace (orthophoto 2025)
   const beds = ([[-324.8, 90.2], [-364.6, 127.3], [-388.3, 149.6]] as Array<[number, number]>).map(([x, z]) => [x, gy(x, z), z, 0] as Xf);
-  instanced(group, new Kit().turn([[1.86, 0], [1.8, 0.08], [1.5, 0.14], [0.001, 0.2]], '#6b5a45'), flatMat, beds, false, 'rosettes');
+  instanced(group, new Kit().turn([[1.86, 0], [1.8, 0.08], [1.5, 0.14], [0.001, 0.2]], '#6b5a45'), flatMat, beds, true, 'rosettes');
   for (const [n, r, geo] of [
     [22, 1.55, bush('ovate', '#6f8f4c', 21, 40, 0.8)],
     [15, 1.05, bush('fan', '#5f8045', 22, 44, 0.75, '#c4566e')],
     [8, 0.5, bush('ovate', '#64884a', 23, 44, 0.75, '#efe3e6')],
   ] as Array<[number, number, THREE.BufferGeometry]>)
-    instanced(group, geo, plantMat(), beds.flatMap(([x, y, z]) => Array.from({ length: n }, (_, i): Xf => [x + Math.cos((i / n) * Math.PI * 2) * r, y + 0.26, z + Math.sin((i / n) * Math.PI * 2) * r, i * 2.1, 0.27])), false, 'rosettes');
+    instanced(group, geo, plantMat(), beds.flatMap(([x, y, z]) => Array.from({ length: n }, (_, i): Xf => [x + Math.cos((i / n) * Math.PI * 2) * r, y + 0.26, z + Math.sin((i / n) * Math.PI * 2) * r, i * 2.1, 0.27])), true, 'rosettes');
 
   if (data.planters.length) {
     const stone = new Kit();
@@ -1518,9 +1502,6 @@ function furledCloth(k: Kit): Kit {
   return k.add(g, '#ddd6c5').ring(0.13, 0.03, '#b9b09c', 0, 1.74, 0, 0, 0);
 }
 
-/** cafés whose house front has an awning over the tables (geometry/fronts): their umbrellas would stick through the cloth */
-const UNDER_AWNING = new Set(['Chamäleon', 'All Reis', 'Trattoria Salieri', 'Da Gennaro', 'Eissalon Tuchlauben']);
-
 function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (x: number, z: number) => boolean): Xf[] {
   const tables: Xf[] = [];
   const chairs: Xf[][] = [[], []];
@@ -1540,10 +1521,11 @@ function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (
   const q = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
 
-  for (const { x, z, w, d, r, col, k, on } of data.umbrellas ?? []) {
+  for (const umbrella of data.umbrellas ?? []) {
+    const { x, z, w, d, r, col, k, on } = umbrella;
     if (on) continue;
     q.setFromAxisAngle(up, r);
-    const [c, s, y] = [Math.cos(r), Math.sin(r), gy(x, z)];
+    const y = gy(x, z);
     poles.push([x, y, z, r]);
     // each stands a little higher or lower than the next, and none quite level
     const own = hash(x, z), tip = new THREE.Quaternion().setFromEuler(new THREE.Euler((own - 0.5) * 0.03, 0, (hash(z, x) - 0.5) * 0.03));
@@ -1551,31 +1533,16 @@ function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (
     (k === 'round' ? domes : canopies).push(at);
     (k === 'round' ? domeCols : canopyCols).push(new THREE.Color(col).multiplyScalar(0.96 + 0.06 * hash(z, w)));
     if (k === 'diamonds') diamonds.push(at);
-    const [nx, nz] = [Math.max(1, Math.floor(w / 1.9)), Math.max(1, Math.floor(d / 1.9))];
-    for (let a = 0; a < nx; a++)
-      for (let b = 0; b < nz; b++) {
-        const [lx, lz] = [((a + 0.5) / nx - 0.5) * w + (nx === 1 && nz === 1 ? 0.5 : nx % 2 ? 0.45 : 0), ((b + 0.5) / nz - 0.5) * d + (nz % 2 && nx % 2 && nx * nz > 1 ? 0.45 : 0)];
-        const [tx, tz] = [x + lx * c + lz * s, z - lx * s + lz * c];
-        if (!isClear(tx, tz)) continue;
-        const turn = r + (hash(tx, tz) - 0.5) * 0.3;
-        tables.push([tx, gy(tx, tz), tz, turn]);
-        for (const side of [-1, 1]) {
-          const [hx, hz] = [tx + side * 0.62 * Math.cos(turn), tz - side * 0.62 * Math.sin(turn)];
-          chairs[k || hash(x, 3) > 0.5 ? 0 : 1].push([hx, gy(hx, hz), hz, turn + (side > 0 ? -Math.PI / 2 : Math.PI / 2) + (hash(hx, hz) - 0.5) * 0.4]);
-        }
-      }
+    underUmbrella(umbrella, isClear,
+      (tx, tz, turn) => tables.push([tx, gy(tx, tz), tz, turn]),
+      (hx, hz, turn) => chairs[k || hash(x, 3) > 0.5 ? 0 : 1].push([hx, gy(hx, hz), hz, turn]));
   }
   for (const { x, z, r } of data.tables ?? []) {
     cloths.push([x, gy(x, z), z, r]);
-    for (let i = 0; i < 4; i++) {
-      if (hash(x + i, z) < 0.2) continue;
-      const a = r + (i * Math.PI) / 2 + (hash(z, x + i) - 0.5) * 0.3;
-      const [hx, hz] = [x + Math.cos(a) * 0.72, z - Math.sin(a) * 0.72];
-      chairs[1].push([hx, gy(hx, hz), hz, a - Math.PI / 2]);
-    }
+    roundTable(x, z, r, (hx, hz, turn) => chairs[1].push([hx, gy(hx, hz), hz, turn]));
   }
 
-  for (const g of data.schanigarten as Array<StreetscapeData['schanigarten'][number] & { uc: number; ur: number; col: string; seen?: number }>) {
+  for (const g of data.schanigarten) {
     if (g.seen) continue;
     const c = Math.cos(g.r),
       s = Math.sin(g.r);
@@ -1624,43 +1591,18 @@ function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (
         borders.push(new THREE.Matrix4().compose(new THREE.Vector3(ex, base(ex, ez), ez), q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(up, Math.PI / 2)), new THREE.Vector3(g.d * 0.8, 1, 0.4)));
       }
     }
-    const uc = Math.max(1, g.uc),
-      ur = Math.max(1, g.ur);
-    const cw = g.w / uc,
-      cd = g.d / ur;
-    const furl = g.k === 'glass' && !!(g as { furl?: number }).furl;
-    const umb = !!g.col && !furl && !UNDER_AWNING.has(g.n);
-    for (let i = 0; i < uc; i++) {
-      for (let j = 0; j < ur; j++) {
-        const lx = -g.w / 2 + cw * (i + 0.5);
-        const lz = -g.d / 2 + cd * (j + 0.5);
-        const [cx, cz] = W(lx, lz);
-        if (!isClear(cx, cz)) continue;
+    gardenTables(g, isClear,
+      (tx, tz, turn) => tables.push([tx, base(tx, tz), tz, turn]),
+      (hx, hz, turn) => chairs[g.k === 'glass' || g.k === 'park' ? 0 : 1].push([hx, base(hx, hz), hz, turn]),
+      (cx, cz, cw, cd, furl) => {
         if (furl) furled.push([cx, base(cx, cz), cz, g.r]);
-        if (umb) {
+        else {
           poles.push([cx, base(cx, cz), cz, g.r]);
           // separate square canopies with a gap between neighbours
           canopies.push(new THREE.Matrix4().compose(new THREE.Vector3(cx, base(cx, cz) + 2.35, cz), q, new THREE.Vector3(Math.min(5.5, cw - 0.35), 1, Math.min(5.5, cd - 0.35))));
           canopyCols.push(new THREE.Color(g.col));
         }
-        // tables in the cell: one per ~2.2 m along, one per ~2.4 m across
-        const nx = Math.max(1, Math.floor(cw / 2.1));
-        const nz = Math.max(1, Math.floor(cd / 2.3));
-        for (let a = 0; a < nx; a++) {
-          for (let b = 0; b < nz; b++) {
-            const tlx = lx - cw / 2 + (cw / nx) * (a + 0.5) + (umb && nx === 1 && nz === 1 ? 0.55 : 0);
-            const tlz = lz - cd / 2 + (cd / nz) * (b + 0.5);
-            const [tx, tz] = W(tlx, tlz);
-            if (!isClear(tx, tz)) continue;
-            tables.push([tx, base(tx, tz), tz, g.r]);
-            for (const side of [-1, 1]) {
-              const [hx, hz] = W(tlx + side * 0.62, tlz);
-              chairs[g.k === 'glass' || g.k === 'park' ? 0 : 1].push([hx, base(hx, hz), hz, g.r + (side > 0 ? -Math.PI / 2 : Math.PI / 2) + (hash(hx, hz) - 0.5) * 0.4]);
-            }
-          }
-        }
-      }
-    }
+      });
   }
 
   instanced(group, new Kit().turn([[0.21, 0], [0.21, 0.012], [0.08, 0.035], [0.028, 0.06], [0.026, 0.7], [0.07, 0.72]], C.chair).pad(0.68, 0.028, 0.68, 0.012, C.tableTop, 0, 0.735, 0)
@@ -1676,8 +1618,8 @@ function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (
     metal.tube([[x, 0, 0.21], [x, 0.44, 0.19], [x, 0.64, 0.17], [x, 0.66, 0.08], [x, 0.66, -0.2]], 0.024, C.chair).tube([[x, 0, -0.24], [x, 0.44, -0.19], [x, 0.83, -0.27]], 0.024, C.chair);
   }
   for (let i = 0; i < 4; i++) metal.pad(0.4, 0.045, 0.014, 0.005, '#4a4643', 0, 0.56 + i * 0.08, -0.215 - i * 0.016, 0, -0.2);
-  instanced(group, metal, bodyMat, chairs[0], false, 'sg-chairs');
-  instanced(group, woodenChair(), bodyMat, chairs[1], false, 'sg-chairs');
+  instanced(group, metal, bodyMat, chairs[0], true, 'sg-chairs');
+  instanced(group, woodenChair(), bodyMat, chairs[1], true, 'sg-chairs');
   instanced(group, new Kit().turn([[0.24, 0], [0.24, 0.05], [0.05, 0.08], [0.045, 0.3], [0.024, 0.31], [0.024, 2.85]], '#a9aeb1'), bodyMat, poles, false);
   const cloth = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
   for (const [tops, cols, round] of [[canopies, canopyCols, false], [domes, domeCols, true]] as const) {
@@ -1759,7 +1701,7 @@ function buildNamePlates(group: THREE.Group, data: StreetscapeData) {
   if (!signs.length) return;
   const Y = 3.3, W = 0.92, H = 0.303;
   const xfs = signs.map(([x, z, yaw, , more = 0]): Xf => [x + Math.sin(yaw) * 0.09, gy(x + Math.sin(yaw), z + Math.cos(yaw)) + Y + more, z + Math.cos(yaw) * 0.09, yaw]);
-  instanced(group, new Kit().pad(W + 0.01, H + 0.01, 0.03, 0.006, '#161c3c'), bodyMat, xfs, false, 'name-plates');
+  instanced(group, new Kit().pad(W + 0.01, H + 0.01, 0.03, 0.006, '#161c3c'), bodyMat, xfs, true, 'name-plates');
   const faces = signs.map(([, , yaw], i) => new THREE.PlaneGeometry(W, H).translate(0, 0, 0.017).rotateY(yaw).translate(...xfs[i].slice(0, 3) as P3));
   const mesh = new THREE.Mesh(mergeGeometries(faces), plateEnamel());
   mesh.name = 'name-plates';

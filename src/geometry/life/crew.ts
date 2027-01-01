@@ -106,6 +106,7 @@ export class Crew {
   setSeason(season: Season): void {
     for (const r of [...this.coaches, ...Object.values(this.riders), this.drivers].flat()) {
       const look = outfit(rng(r.seed), r.kind, r.posture.role, season);
+      look.floor = r.posture.at[1];
       look.mask &= NOT_SEATED;
       if (!r.posture.pack) look.mask &= ~wears(WEAR.BACKPACK);
       if (r.posture === WHEEL) look.mask &= ~wears(WEAR.CAP, WEAR.BEANIE);

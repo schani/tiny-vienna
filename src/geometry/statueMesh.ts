@@ -12,8 +12,8 @@ mark(statueMaterial, 'G_STATUE');
 statueMaterial.onBeforeCompile = (shader) => {
   shader.uniforms.uGlow = statueGlow;
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nattribute float aMetal;\nvarying float vMetal;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMetal = aMetal;');
+    .replace('#include <common>', '#include <common>\nattribute float aMetal, aCover;\nvarying float vMetal;\nvarying vec4 vStone;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMetal = aMetal; vStone = vec4( position.xz * length( modelMatrix[ 0 ].xyz ), ( mod( aCover, 8.0 ) - 1.0 ) / 6.0, floor( aCover / 8.0 ) * 0.001 );');
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\nuniform float uGlow;')
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -95,14 +95,43 @@ const STAINS = 0.12;
 /** the wet stone under the water */
 const FLOOR = [0.26, 0.24, 0.2].map((v) => v * 65535);
 
+/** Rain shadow in the unused fourth position short. A column of samples a few
+ * centimetres across catches lips, noses and folds missed by the street sky grid.
+ * Ignore height changes below 1½ cells. Only the packed result goes to the GPU. */
+function rainShadow(pos: Int16Array, l: StatueLod, fresh: boolean) {
+  const span = Math.max(l.hi[0] - l.lo[0], l.hi[2] - l.lo[2]);
+  const cell = Math.max(0.045, span / 192);
+  const width = Math.ceil(span / cell) + 3;
+  const top = new Int16Array(width * width).fill(-32768);
+  const scale = l.s / cell;
+  const column = (i: number) => Math.floor(pos[i] * scale + width / 2) + width * Math.floor(pos[i + 2] * scale + width / 2);
+  for (let i = 0; i < pos.length; i += 4) {
+    const j = column(i);
+    top[j] = Math.max(top[j], pos[i + 1]);
+  }
+  for (let i = 0; i < pos.length; i += 4) {
+    const j = column(i), y = pos[i + 1] + 1.5 / scale;
+    const cover = Number(top[j] > y) * 2 + Number(top[j - 1] > y) + Number(top[j + 1] > y)
+      + Number(top[j - width] > y) + Number(top[j + width] > y);
+    // Use local height for the plinth. The street grid can be several steps
+    // away from the foot of a monument on sloping ground. Low three bits are
+    // the rain shadow (zero for freshly cleaned stone), the rest millimetres.
+    const mm = Math.round(1000 * (l.c[1] + pos[i + 1] * l.s));
+    pos[i + 3] = Math.min(4095, Math.max(0, mm)) * 8 + (fresh ? 0 : cover + 1);
+  }
+}
+
 /** Wrap one shape (statueBytes) without copying it; `sink`: metres from the water, drawn by scenes/fountains.ts, down to the floor. */
-export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08): THREE.Mesh {
+export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08, finish: '' | 'zinc' | 'clean' = ''): THREE.Mesh {
   const g = new THREE.BufferGeometry();
   const inter = (arr: Int16Array | Int8Array | Uint8Array, normalized: boolean) =>
     new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(arr, 4), 3, 0, normalized);
   let o = 0;
   const pos = new Int16Array(bin, o, l.n * 4);
-  g.setAttribute('position', inter(pos, false));
+  rainShadow(pos, l, finish === 'clean');
+  const points = inter(pos, false);
+  g.setAttribute('position', points);
+  g.setAttribute('aCover', new THREE.InterleavedBufferAttribute(points.data, 1, 3, false));
   o += l.n * 8;
   const nor = new Int8Array(bin, o, l.n * 4);
   g.setAttribute('normal', inter(nor, true));
@@ -121,6 +150,23 @@ export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08): THREE.M
   }
   let metal = 0, x0 = 32767, x1 = -32767, z0 = 32767, z1 = -32767, top = -32767;
   for (let i = 0; i < rgb.length; i += 4) {
+    // Dull zinc carbonate on the castings is grey, without the copper runoff.
+    if (finish === 'zinc' && rgb[i + 1] > rgb[i]) {
+      const grey = lin[i + 1];
+      lin[i] = grey * 0.89;
+      lin[i + 2] = grey * 0.98;
+      lin[i + 3] = 0;
+      continue;
+    }
+    // Warm carved sandstone in the older palette reads as ochre in
+    // sunlight. Bring it towards buff limestone, leaving iron-rich red
+    // terracotta, gilding, polished granite and the dark cavity tint alone.
+    const red = rgb[i], green = rgb[i + 1], blue = rgb[i + 2];
+    if (red > 140 && green > 0.8 * red && blue > 0.55 * red && blue < 0.8 * red && rgb[i + 3] === 255) {
+      const buff = Math.min(1, (red - 140) / 50, (green / red - 0.8) * 24, (0.8 - blue / red) * 10);
+      lin[i + 1] += (lin[i] - lin[i + 1]) * 0.46 * buff;
+      lin[i + 2] += (lin[i] - lin[i + 2]) * 0.54 * buff;
+    }
     const amount = bronze(rgb[i], rgb[i + 1], rgb[i + 2]);
     lin[i + 3] = amount * 52428;
     if (!rgb[i + 3] || amount < 0.6) continue;
@@ -138,9 +184,10 @@ export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08): THREE.M
         lin[i + 3] = Math.max(19660, lin[i + 3]);
     }
   }
-  // Raised letters and polished stone take priority over runoff from the bronze.
+  // The bake recognises letters by repeated little faces. Balusters, dentils
+  // and rosettes in pale stone can match too. Only polish dark or gilt lettering.
   for (let i = 3; i < lin.length; i += 4) {
-    if (!rgb[i]) lin[i] = 65535;
+    if (!rgb[i] && Math.min(rgb[i - 3], rgb[i - 2], rgb[i - 1]) < 135) lin[i] = 65535;
     else if (rgb[i] === 128 || rgb[i] === 64) lin[i] = rgb[i] === 128 ? 5243 : 2621;
   }
   const paint = new THREE.InterleavedBuffer(lin, 4);

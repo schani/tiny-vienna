@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { groundHeight } from '../terrain';
+import { history, HISTORY } from '../../render/breeze';
 import { mark } from '../../render/shading';
 
 /** What lies under the trees in autumn: real leaves, a few on every piece of 0.6 m, thickest near the trunk, and a few still sailing down. */
@@ -58,8 +59,9 @@ export function fallenLeaves(under: Under[], base: string): THREE.Mesh[] {
     const mat = new THREE.MeshStandardMaterial({ map: flying ? null : picture, alphaTest: 0.5, roughness: 0.8, side: THREE.DoubleSide });
     mark(mat, 'G_CLEAN', 'G_NO_SNOW');
     mat.onBeforeCompile = (shader) => {
+      if (flying) Object.assign(shader.uniforms, history);
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', `#include <common>\nattribute vec4 aSpot, aTone;\nvarying vec3 vTone;\nvarying vec2 vLeaf;\n${flying ? 'attribute vec2 aFall;\nuniform float gTime, gWind;\n' : ''}`)
+        .replace('#include <common>', `#include <common>\nattribute vec4 aSpot, aTone;\nvarying vec3 vTone;\nvarying vec2 vLeaf;\n${flying ? 'attribute vec2 aFall;\nuniform float gTime, gWind;\n' + HISTORY : ''}`)
         .replace('#include <uv_vertex>', `#include <uv_vertex>
   vTone = aTone.rgb * aTone.rgb / 65025.0;
   vLeaf = uv * 2.0 - 1.0;
@@ -71,7 +73,8 @@ export function fallenLeaves(under: Under[], base: string): THREE.Mesh[] {
   lSpin = normalize( lSpin );
   vec3 objectNormal = cross( lTilt, lSpin );` : 'vec3 objectNormal = normal;')
         .replace('#include <begin_vertex>', flying ? `float down = 1.0 - fract( gTime * 0.09 + turn );
-  vec3 transformed = aSpot.xyz + vec3( gWind * 5.0 * ( 1.0 - down ) + sin( gTime * 1.7 + turn * 9.0 ) * 0.7, down * aFall.x, cos( gTime * 1.3 + turn * 5.0 ) * 0.7 );
+  vec3 transformed = aSpot.xyz + vec3( sin( gTime * 1.7 + turn * 9.0 ) * 0.7, down * aFall.x, cos( gTime * 1.3 + turn * 5.0 ) * 0.7 );
+  transformed.xz += carried( ( 1.0 - down ) / 0.09 ) * ( 0.55 * gWind );
   transformed += ( lSpin * vLeaf.x + lTilt * vLeaf.y ) * aFall.y;` : `float size = ${WIDE.toFixed(2)} * ( fract( aSpot.w * 13.0 ) < 0.5 ? -1.0 : 1.0 );
   vec3 transformed = aSpot.xyz + vec3( position.x * size * cos( turn ) - position.z * ${WIDE.toFixed(2)} * sin( turn ), 0.0, position.x * size * sin( turn ) + position.z * ${WIDE.toFixed(2)} * cos( turn ) );`);
       shader.fragmentShader = shader.fragmentShader

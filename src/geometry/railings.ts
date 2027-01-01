@@ -15,6 +15,26 @@ type P2 = [number, number];
 type Gate = [x: number, z: number, yaw: number, width: number, kind: string];
 export interface Run { style: string; pts: P2[]; gates: Gate[] }
 export const RUNS = runs as unknown as Run[];
+function gardenSide(x: number, z: number, yaw: number, kind: string): number {
+  // the leaves stand open towards the garden
+  const [gx, gz] = [[-600, -200], [-310, 190], ...(kind === 'crowns' ? [[-480, 40]] : [])].sort((a, b) => Math.hypot(a[0] - x, a[1] - z) - Math.hypot(b[0] - x, b[1] - z))[0];
+  return Math.sign((gx - x) * Math.cos(yaw) - (gz - z) * Math.sin(yaw));
+}
+
+const leafYaw = (s: number, shut: boolean, inward: number) =>
+  s > 0 ? (shut ? Math.PI : inward * (Math.PI - 1.45)) : shut ? 0 : inward * 1.45;
+
+/** Hinge and free edge of each leaf, in the same position as the ironwork. */
+export function gateLeaves([x, z, yaw, w, kind]: Gate): P2[][] {
+  if (kind === 'raab') return [];
+  const inward = gardenSide(x, z, yaw, kind);
+  return [-1, 1].map((s) => {
+    const h = s * (w / 2 - 0.02), a = yaw + leafYaw(s, kind === 'shut', inward);
+    const u = x + Math.sin(yaw) * h, v = z + Math.cos(yaw) * h;
+    return [[u, v], [u + Math.sin(a) * (w / 2 - 0.04), v + Math.cos(a) * (w / 2 - 0.04)]];
+  });
+}
+
 /** is a railing open here? gates that are kept shut are not */
 export const passable = (r: Run, x: number, z: number, less = 0): boolean => r.gates.some(([gx, gz, , w, kind]) => kind !== 'shut' && kind !== 'raab' && Math.hypot(x - gx, z - gz) < w / 2 - less);
 
@@ -372,15 +392,13 @@ export function buildRailings(group: THREE.Group, height: (x: number, z: number)
 
   function gateway([x, z, yaw, w, kind]: Gate, style: string): void {
     const p = paints[style], y = height(x, z), q = new Cast(), k = new Kit(), at = new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z);
-    // the leaves stand open towards the garden
-    const [gx, gz] = [[-600, -200], [-310, 190], ...(kind === 'crowns' ? [[-480, 40]] : [])].sort((a, b) => Math.hypot(a[0] - x, a[1] - z) - Math.hypot(b[0] - x, b[1] - z))[0];
-    const inward = Math.sign((gx - x) * Math.cos(yaw) - (gz - z) * Math.sin(yaw));
+    const inward = gardenSide(x, z, yaw, kind);
     const parts: THREE.BufferGeometry[] = [], high = kind === 'stone' ? 2.3 : 3.35, shut = kind === 'shut';
     if (kind !== 'raab') for (const s of [1, -1]) {
       const wing = new Cast();
       leaf(wing, w / 2 - 0.04, high, p);
       // from the hinge towards the middle, or turned aside
-      parts.push(wing.shape().rotateY(s > 0 ? (shut ? Math.PI : inward * (Math.PI - 1.45)) : shut ? 0 : inward * 1.45).translate(0, 0, s * (w / 2 - 0.02)));
+      parts.push(wing.shape().rotateY(leafYaw(s, shut, inward)).translate(0, 0, s * (w / 2 - 0.02)));
     }
     if (kind === 'frame' || kind === 'piers' || kind === 'crowns') {
       // rail over the opening with its lilies

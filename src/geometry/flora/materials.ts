@@ -46,12 +46,11 @@ export const flora = {
 export interface Year { uTurn: { value: number }; uLeft: { value: number }; uGrown: { value: number }; uBare: { value: number } }
 export const newYear = (): Year => ({ uTurn: { value: 0 }, uLeft: { value: 1 }, uGrown: { value: 1 }, uBare: { value: 0 } });
 
-/** trees far off: the crown leans as one, its boughs a little by themselves; `at`: metres in the tree. Those near by: `wind.ts` */
+/** trees far off: the crown leans as one; `at`: metres in the tree. Those near by: `wind.ts` */
 const SWAY = /* glsl */ `
-vec3 sway( vec3 at, vec3 foot ) {
-  float t = foot.x * 0.05 + foot.z * 0.04 - when * 0.9, high = clamp( at.y / 14.0, 0.0, 1.4 );
-  float out_ = length( at.xz ) * 0.16;
-  return gWind * high * high * vec3( 0.09 * sin( t ) + 0.05 * out_ * sin( when * 1.9 + at.x * 0.9 + at.y * 0.5 + t ), 0.03 * out_ * sin( when * 1.6 + at.z * 1.1 + t * 2.0 ), 0.05 * sin( t * 1.3 + 1.0 ) + 0.05 * out_ * cos( when * 1.7 + at.z * 0.8 + t ) );
+vec3 sway( vec3 at ) {
+  float high = clamp( at.y / 14.0, 0.0, 1.4 );
+  return vec3( gAir.x, 0.0, gAir.y ) * ( 0.24 * high * high * gAir.z );
 }`;
 
 /** The matrix of a mesh says which part of the list it draws: first portion, sides and rings of its pattern, height of the picture;
@@ -216,11 +215,11 @@ Shoot shoot() {
     s.was = then_.p - bent_.p + ( then_.x - bent_.x ) * t.own.y * scale.y * 0.6;
   }
 #endif
-  float gust = bent_.gust;
+  float gust = bent_.weight * gAir.z;
   s.root = bent_.p;
   s.along = bent_.x;
   s.face = bent_.y;
-  if ( t.slot < 0 ) s.root += sway( at * scale, m[ 3 ].xyz );
+  if ( bent_.weight < 1.0 ) s.root += ( 1.0 - bent_.weight ) * sway( at * scale );
   s.face = normalize( s.face - s.along * dot( s.face, s.along ) );
   s.luck = fract( luck * 0.618 + float( max( 0, t.part ) ) * 0.381 );
   s.tint = t.paint.rgb;
@@ -249,7 +248,8 @@ Shoot shoot() {
   if ( gust > 0.0 && ! candle ) {
     // the leaves stream away from the wind and flutter, the harder it blows the faster, and show their pale undersides
     float push = gust * gust, t0 = when * ( 7.0 + 9.0 * s.luck ) + s.luck * 40.0 + luck, shake = 0.05 * min( 1.0, gust * 4.0 ) + 0.5 * min( 1.2, gust );
-    vec3 side = cross( s.along, s.face ), go = WAY * min( 0.9, 0.9 * push ) + side * shake * ( sin( t0 ) + 0.5 * sin( t0 * 2.3 + 1.0 ) ) + s.face * shake * 0.8 * sin( t0 * 1.31 + 2.0 );
+    vec2 heading = gAir.xy / max( gAir.z, 1e-6 );
+    vec3 side = cross( s.along, s.face ), go = vec3( heading.x, 0.0, heading.y ) * min( 0.9, 0.9 * push ) + side * shake * ( sin( t0 ) + 0.5 * sin( t0 * 2.3 + 1.0 ) ) + s.face * shake * 0.8 * sin( t0 * 1.31 + 2.0 );
     vec3 along = normalize( s.along + go );
     float roll = shake * 1.7 * sin( t0 * 0.83 + s.luck * 9.0 ) + min( 1.5, 1.6 * push ) * sin( s.luck * 31.0 );
     s.face = normalize( s.face - along * dot( s.face, along ) );
@@ -281,7 +281,7 @@ Shoot shoot() {
   }
 #endif
   // the tip of a shoot trembles
-  vec3 tremble = t.slot < 0 ? s.face * gWind * 0.05 * sin( when * 3.1 + s.luck * 40.0 + s.root.x ) * y : vec3( 0.0 );
+  vec3 tremble = bent_.weight < 1.0 ? s.face * ( 1.0 - bent_.weight ) * gAir.z * 0.05 * sin( when * ( 3.1 + s.luck ) + s.luck * 40.0 ) * y : vec3( 0.0 );
   s.p = s.root + ( wideways * ( x - 0.5 ) + upwards * ( y - 0.03 ) + bent + tremble ) * s.wide;
   bool bare = uBare * t.own.z * kind.y > 0.5;
   // where one stands for many it shows a bough, with leaves of their true size
@@ -602,7 +602,7 @@ bool bough( out Bough b ) {
     b.was = then_.p - hung.p;
   }
 #endif
-  if ( t.slot < 0 ) hung.p += sway( at * t.scale, b.foot );
+  if ( hung.weight < 1.0 ) hung.p += ( 1.0 - hung.weight ) * sway( at * t.scale );
   if ( PATTERN.y < 1.5 ) {
     vec3 p = hung.p, look = lookFrom( p ), side = normalize( cross( hung.x, look ) );
     float x = corner.x * 2.0 - 1.0, true_ = r * ( 1.0 + swell * 0.5 ) * ( t.scale.x + t.scale.z ) * 0.5;

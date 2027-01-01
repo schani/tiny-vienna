@@ -214,6 +214,7 @@ export function letterMaterial(texture: THREE.Texture, glow: string, metalness: 
 
 /** Sharp edges from the distances in the texture. */
 export function lettered(mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  mat.userData.letters = true;
   mat.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader
       .replace(

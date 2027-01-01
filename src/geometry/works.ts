@@ -1,4 +1,6 @@
+import { panels as streetIndex, type Panel } from './press';
 import * as THREE from 'three';
+import { foldRoofs } from './standingFolds';
 import { countUses } from '../render/compact';
 import { crate, cratesReady } from '../render/crate';
 import { free } from '../render/free';
@@ -16,7 +18,7 @@ import { layCover, readCover, type Box, type Cover } from './cover';
 import { tagMesh } from './cutaway';
 import { corners, fetchFine, fetchPicture, movable, recall, strides, unwrapPart } from './drawers';
 import { indexFootprints, type Footprints } from './footprints';
-import { buildFurniture, buildGround } from './ground';
+import { buildFurniture, buildGround, furnitureSpace } from './ground';
 import { WALKS } from './heroes';
 import { buildHero } from './heroWorks';
 import { buildHeroShopfronts } from './heroShopfronts';
@@ -83,6 +85,7 @@ export type Work =
 /** Part of the city whose fine shapes come and go together. */
 export interface PieceNote { error: number; key: string; box: Box; /** height above the ground */ top: number; bytes: number; /** meshes in it */ count: number; /** only for views in which a pixel is at most so many metres wide */ upTo: number }
 export interface Built {
+  panels?: Panel[];
   parcel: Parcel;
   pieces: PieceNote[];
   /** numbers of materials: windows, windows of landmarks and shops, lamps, halos of lamps */
@@ -249,6 +252,7 @@ export class Workshop {
       const [, gx, gz] = id.split(' ').map(Number);
       tile = [gx * SQUARE, gz * SQUARE, (gx + 1) * SQUARE, (gz + 1) * SQUARE];
     }
+    foldRoofs(group);
     this.raise(group, footprints, new Set(wanted), 'house', (m) =>
       tile
         ? quarter(m, tile, SQUARE / 2, 120000).forEach((q) => put(q, `${id} ${squareOf(q, tile, SQUARE / 2)}`, fine, this.site.cell, 'sole'))
@@ -317,6 +321,7 @@ export class Workshop {
       });
     });
     mergeStatic(group);
+    foldRoofs(group);
     raiseBuildings(group, 'landmark');
     group.updateMatrixWorld(true);
     countUses(group);
@@ -358,8 +363,9 @@ export class Workshop {
       group.traverse((o) => {
         if (o.name === 'lamps-wall') tagMesh(o as THREE.Mesh, (x, z) => footprints.nearest(x, z, 2));
       });
+      const panels = streetIndex(group);
       await this.lay(group, 'furniture', fine, null, true);
-      return { group, extra: { globes: [lampGlobeMat], halos: [lampHaloMat] }, lamps: cityLamps(group, lampGlobeMat, [], thingGround), seats, chairs };
+      return { group, panels, extra: { globes: [lampGlobeMat], halos: [lampHaloMat] }, lamps: cityLamps(group, lampGlobeMat, [], thingGround), seats, chairs };
     } finally {
       setStreetscapeSurfaces(null);
     }
@@ -371,9 +377,10 @@ export class Workshop {
     group.updateMatrixWorld(true);
   }
 
-  private async walk({ data, beds }: Open) {
+  private async walk({ data, beds, footprints, records }: Open) {
     const [roads, traffic, statues, streets] = await Promise.all([this.loadRoads(beds), ...(['traffic', 'statues', 'streetscape'] as const).map(async (f) => (this.given.files[f] ? JSON.parse(await this.given.files[f].text()) : null))]);
-    const walk = traffic && buildWalkMap(data, traffic, statues ?? [], streets, roads as RoadsDetailLite | null, WALKS).parts;
+    const clear = furnitureSpace((x, z) => footprints.at(x, z).some((i) => records[i].h >= 1), this.site.clearings);
+    const walk = traffic && buildWalkMap(data, traffic, statues ?? [], streets, roads as RoadsDetailLite | null, WALKS, false, clear).parts;
     return { group: new THREE.Group(), extra: {}, walk };
   }
 }

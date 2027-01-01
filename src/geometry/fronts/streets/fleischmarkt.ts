@@ -172,7 +172,7 @@ pieces.fmBracket18 = consoles(X18[1], 0.72, 10.42, 10.92, BUTTERT, 0.16, 0.14);
 // ---------------------------------------------------------------- 15, Schwindhof
 const L15 = 12.33, X15 = [1.56, 3.87, 6.08, 8.25, 10.45], SNOW = '#dcdcd9', SNOWT = '#dedcd5', TAN = '#c3ad8a';
 const F15: FrontPlan = {
-  house: 'context-969', photos: ['commons:Schwindhof 33379 in A-1010 Wien.jpg', 'commons:Wien Schwindhof Portal.jpg'],
+  house: 'context-969', atticDepth: { 0: 0.2 }, photos: ['commons:Schwindhof 33379 in A-1010 Wien.jpg', 'commons:Wien Schwindhof Portal.jpg'],
   shop: -1, open: true, bare: [5], top: 21.7, wall: SNOW, trim: SNOWT, sashes: 'sash#c9d3d6',
   lines: [{ edges: [5], at: shares(L15, X15) }],
   rows: [

@@ -46,6 +46,13 @@ export function unify(root: THREE.Object3D, squash: (m: THREE.Material) => void,
     const mats = materials(o);
     const tagged = !!o.geometry.getAttribute('aBld');
     for (const m of mats) {
+      // The backing follows crooked() even for building zero. Give its
+      // ink the same displacement, without changing the ink shader's maps.
+      if (!tagged && (m.userData.press || m.userData.letters)) {
+        if (!early) o.geometry.setAttribute('aBld', ATTRIBUTES.aBld);
+        squash(m);
+        continue;
+      }
       if (done.has(m) || !isPlain(m)) continue;
       done.add(m);
       m.map ??= WHITE;

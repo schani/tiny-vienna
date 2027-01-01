@@ -96,6 +96,8 @@ export const HORSES: string[][][] = [
 ];
 export const BONNETS = ['#a5262b', '#a5262b', '#e9e6df', '#2a3a5e', '#1d1d20'];
 /** body, wheels, upholstery */
+// Lacquer, running gear and upholstery. The pole is iron-shod ash.
 export const COACHES = [
-  ['#e9e6df', '#eceae4', '#6b1d2a'], ['#e9e6df', '#eceae4', '#33343a'], ['#17161a', '#ece8df', '#7a1f22'], ['#17161a', '#17161a', '#7a1f22'], ['#1e3328', '#ece8df', '#3c2a24'], ['#8e2226', '#8e2226', '#2a2320'], ['#1c2440', '#cfd3d8', '#2a3e5e'],
+  ['#18171b', '#272427', '#70232c'], ['#171e1c', '#20312c', '#46272a'], ['#1b1c24', '#363039', '#66282d'],
+  ['#202128', '#21232a', '#34343c'], ['#1b2624', '#303a35', '#543526'], ['#241a1e', '#382129', '#542129'], ['#181c29', '#262835', '#303954'],
 ];

@@ -32,8 +32,8 @@ const HAT = 7;
  * The inside of a knitted hat for man, woman and child: how high its rim is over where the neck begins, and how far in front, half its width
  * and half its length; its height is the last. The rim goes up to the forehead by TILT.
  */
-export const HATS = { man: [0.152, 0.035, 0.098, 0.119, 0.145], woman: [0.1325, 0.0225, 0.089, 0.109, 0.133], child: [0.0925, 0.0175, 0.069, 0.087, 0.101] } as const;
-export const TILT = 0.42;
+export const HATS = { man: [0.158, 0.027, 0.086, 0.105, 0.129], woman: [0.138, 0.0225, 0.081, 0.1, 0.124], child: [0.116, 0.021, 0.073, 0.09, 0.116] } as const;
+export const TILT = 0.29;
 /** metres from somebody on foot up to which each fineness is drawn; beyond the last the plain figures take over */
 export const REAL_OFF = [7, 17, 42, 110];
 /** the fineness of what throws a shade by lamplight, and up to which anybody does */
@@ -218,7 +218,7 @@ export const isHere = (who: number): boolean => here[who - 1] === true;
 
 const ofKind: Record<string, number[]> = { man: [], woman: [], child: [] };
 /** bare shoulders or shorts, and short sleeves or a shirt alone */
-const BARE = ['Female_Adult_03', 'Male_Adult_01'], LIGHT = ['Female_Adult_01', 'Female_Adult_08', 'Female_Adult_13', 'Female_Adult_17', 'Male_Adult_09', 'Male_Adult_11', 'Male_Adult_16', 'Male_Adult_20', 'Business_Male_06', 'Business_Male_07'];
+const BARE = ['Female_Adult_03', 'Male_Adult_01', 'Female_Child_01', 'Male_Child_02'], LIGHT = ['Female_Adult_01', 'Female_Adult_08', 'Female_Adult_13', 'Female_Adult_17', 'Male_Adult_09', 'Male_Adult_11', 'Male_Adult_16', 'Male_Adult_20', 'Business_Male_06', 'Business_Male_07'];
 /** in a coat, a jacket or thick wool: who stands about in the cold */
 const WARM = ['Female_Adult_04', 'Female_Adult_05', 'Female_Adult_07', 'Female_Adult_09', 'Female_Adult_14', 'Business_Female_01', 'Business_Female_02', 'Business_Female_04', 'Male_Adult_02', 'Male_Adult_03', 'Male_Adult_04', 'Male_Adult_05', 'Male_Adult_07', 'Male_Adult_12', 'Male_Adult_17', 'Male_Adult_18', 'Male_Adult_20', 'Business_Male_01', 'Business_Male_02'];
 let indoors: string[] = [];
@@ -232,12 +232,26 @@ export interface Guise { /** 1.. */ who: number; dye: number; person: Person }
 /** who somebody is; `r` 0..1 decides; in a costume: a suit whose coat may be dyed */
 export function guise(kind: BodyKind, r: number, suit: boolean, costume = false, warm = false): Guise | null {
   const all = ofKind[kind === 'lady' ? 'woman' : kind === 'costume' ? 'man' : kind] ?? [];
-  const some = kind === 'child' ? all : warm ? all.filter((i) => WARM.includes(people[i].name)) : all.filter((i) => people[i].name.startsWith('Business') === suit && (!costume || people[i].mean[0] > 0) && !indoors.includes(people[i].name));
+  const some = kind === 'child' ? all.filter((i) => !indoors.includes(people[i].name)) : warm ? all.filter((i) => WARM.includes(people[i].name)) : all.filter((i) => people[i].name.startsWith('Business') === suit && (!costume || people[i].mean[0] > 0) && !indoors.includes(people[i].name));
   if (!some.length) return null;
   const x = r * some.length, i = some[Math.min(some.length - 1, Math.floor(x))], f = x % 1;
   // a third as in the photograph
   return { who: i + 1, dye: costume ? 1 : suit ? 0 : (f < 0.36 ? 0 : f < 0.6 ? 1 : f < 0.72 ? 2 : 3), person: people[i] };
 }
+
+/** For those who draw them elsewhere, see render/guests.ts. */
+export const citizenLook = `${DRESSED}`, citizenVaryings = LOOKS;
+export const citizens = {
+  uniforms,
+  /** clothes of somebody indoors, into `look` from `at` on, as BodyMesh.dress does it; returns who it is, 1.. */
+  dress(kind: BodyKind, r: number, look: Uint32Array, at: number, R: () => number): number {
+    const g = guise(kind, r, false);
+    if (!g) return 0;
+    const pick = (l: number[]) => l[Math.floor(R() * l.length)], hex = (k: number) => parseInt(g.person.far[k].slice(1), 16);
+    look.set([pick([0x3b4452, 0x5a4a42, 0x6e7278, 0x2f3a36, 0x7a6a58, 0x4a2f33]), pick([0x2a2d34, 0x3a3f4a, 0x4c463e, 0x1f2226]), hex(2) + g.who * 2 ** 24, hex(3) + g.dye * 2 ** 24, 0, hex(4), 0, 0], at);
+    return g.who;
+  },
+};
 
 const gridOf = (data: Uint32Array): THREE.DataTexture => {
   const h = Math.ceil(data.length / 4 / WIDE), full = new Uint32Array(WIDE * h * 4);
@@ -276,7 +290,9 @@ export async function loadCitizens(base: string): Promise<void> {
         for (let k = row * 13; k < (row + 1) * 13; k++) wrap[k] = Math.min(wrap[k], limit);
       }
       bytes.set(wrap, (o + 16) * 4);
-      ofKind[p.kind].push(i);
+      // The long robe encloses both arms and the hood conceals the face
+      // in profile. Keep its atlas slot stable, but never cast it as a walker.
+      if (p.name !== 'Female_Child_02') ofKind[p.kind].push(i);
     });
     uniforms.uFolk.value = gridOf(all);
     shapes = async () => {
@@ -284,6 +300,20 @@ export async function loadCitizens(base: string): Promise<void> {
       const whole = new Uint32Array((head + table.corners) * 4), old = uniforms.uFolk.value;
       whole.set(all);
       whole.set(new Uint32Array(data, 4 + n, table.corners * 4), head * 4);
+      // The schoolchildren share a 60 cm hip height but have different
+      // necks. Broaden and lengthen the skull about each neck, fading out
+      // across the collar. All four triangle sets share these corners.
+      const coords = new Int16Array(whole.buffer);
+      for (const [i, p] of table.people.entries()) if (p.kind === 'child') {
+        const [y, z] = p.joints.neck.map((v) => v * 16000);
+        for (let j = head + p.first; j < head + (table.people[i + 1]?.first ?? table.corners); j++) {
+          const at = 8 * j, rise = coords[at + 1] - y;
+          const grow = 0.125 * Math.min(1, Math.max(0, rise / 640));
+          coords[at] = Math.round(coords[at] * (1 + grow));
+          coords[at + 1] += Math.round(rise * grow);
+          coords[at + 2] += Math.round((coords[at + 2] - z) * grow);
+        }
+      }
       uniforms.uFolk.value = gridOf(whole);
       old.dispose();
       triangles = new THREE.BufferAttribute(new Uint16Array(data, 4 + n + table.corners * 16, table.indices), 1);

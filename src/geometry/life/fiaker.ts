@@ -31,6 +31,8 @@ const WOOD = { hue: HUE.A, rough: 0.22 };
 const TRIM = { hue: HUE.B, rough: 0.35 };
 const PLUSH = { hue: HUE.C, rough: 0.7 };
 const IRON = { color: '#1b1b1d', rough: 0.5 };
+const BRASS = { color: '#ba9051', rough: 0.28 };
+const LEATHER = { color: '#38241d', rough: 0.53 };
 const FRONT_R = 0.47, REAR_R = 0.61, TRACK = 0.66;
 
 function spoked(b: Solid, side: number, r: number, z: number, turning: boolean, lod: number): void {
@@ -50,6 +52,7 @@ function spoked(b: Solid, side: number, r: number, z: number, turning: boolean, 
       b.lathe([[0.02, -0.09], [0.055, -0.08], [0.075, -0.02], [0.075, 0.02], [0.05, 0.07], [0.02, 0.09]], lod ? 6 : 12, [x, r, z]);
     });
     b.with({ color: '#1f1f21', rough: 0.85 }, () => hoopAt(r - 0.02, r, 0.022));
+    if (!lod) b.with(BRASS, () => hoopAt(r - 0.042, r - 0.037, 0.021));
     if (!lod) b.with({ color: '#c9b375', rough: 0.25 }, () => b.ball([0.03, 0.035, 0.035], x + side * 0.09, r, z, 8));
   });
 }
@@ -97,6 +100,15 @@ export const coachShapes = (): Shapes => make((b, lod) => {
   b.with(TRIM, () => { for (const s of [1, -1]) b.bar(Array.from({ length: n + 1 }, (_, j) => { const p = tub(1)(s > 0 ? m : 0, j); return [p[0], p[1] + 0.005, p[2]] as P3; }), 0.018, lod ? 3 : 6); });
   if (!lod) b.with({ ...IRON }, () => { for (const s of [1, -1]) for (const z of [0.42, 0.88]) b.bar([[s * 0.602, 1.02, z], [s * 0.603, 0.8, z], [s * 0.57, 0.56, z]], 0.005, 4); });
   b.with({ color: '#c9b375', rough: 0.25 }, () => { if (!lod) for (const s of [1, -1]) b.bar([[s * 0.61, 0.93, 0.5], [s * 0.625, 0.93, 0.56], [s * 0.61, 0.93, 0.62]], 0.01, 5); });
+  if (!lod) b.with(BRASS, () => {
+    // Narrow double lining follows the rolled edge of the door.
+    for (const side of [-1, 1]) for (const below of [0.035, 0.048]) {
+      b.bar(Array.from({ length: n + 1 }, (_, j): P3 => {
+        const [x, y, z] = tub(1)(side > 0 ? m : 0, j);
+        return [x + side * 0.002, y - below, z];
+      }), 0.0025, 4);
+    }
+  });
   // seats with buttons
   b.with(PLUSH, () => {
     const tuft = (w: number, h: number, at: P3, tilt: number) => {
@@ -146,14 +158,37 @@ export const coachShapes = (): Shapes => make((b, lod) => {
     }
     // splinter bar and pole
     b.bar([[-0.8, 0.7, T + 0.7], [0.8, 0.7, T + 0.7]], 0.026, lod ? 4 : 8);
-    b.bar([[0, 0.6, T], [0, 0.7, T + 0.7], [0, 0.86, T + 2.2], [0, 0.98, T + POLE + 0.95]], lod ? 0.03 : [0.04, 0.038, 0.034, 0.024], lod ? 4 : 8);
+    const end = T + POLE + 1.02;
+    b.with({ hue: HUE.OWN, color: '#30231e', rough: 0.38 }, () =>
+      b.bar([[0, 0.6, T], [0, 0.7, T + 0.7], [0, 0.86, T + 2.2], [0, 0.98, end]], lod ? 0.03 : [0.04, 0.038, 0.034, 0.024], lod ? 6 : 12));
+    b.with({ ...BRASS, hue: HUE.OWN }, () => {
+      b.bar([[0, 0.972, end - 0.1], [0, 0.98, end], [0, 0.981, end + 0.012]], [0.031, 0.03, 0.022], lod ? 6 : 14);
+      if (lod) return;
+      for (const s of [-1, 1]) {
+        // Pole chain, from the ferrule to a buckle on the inner breast
+        // collar. Keep its sag forward of the chest (photo 8).
+        const link = (x: number, y: number, z: number, tilted: boolean, long: number, wide: number) => {
+          b.bar(Array.from({ length: 13 }, (_, i): P3 => {
+            const a = i * Math.PI / 6, u = long * Math.cos(a), v = wide * Math.sin(a);
+            return [s * (x + u), y + (tilted ? v : 0), z - 0.55 * u + (tilted ? 0 : v)];
+          }), 0.0038, 5, false);
+        };
+        link(0.038, 0.98, end - 0.05, true, 0.024, 0.017);
+        for (let i = 0; i < 10; i++) {
+          const t = i / 9;
+          link(0.067 + t * 0.276, 0.98 + 0.071 * t - 0.041 * Math.sin(Math.PI * t), end - 0.064 - 0.152 * t, i % 2 === 1, 0.021, 0.01);
+        }
+        const z = T + POLE;
+        b.with(LEATHER, () => b.strap([[s * 0.34, 1.05, z + 0.805], [s * 0.39, 1.077, z + 0.746], [s * 0.46, 1.099, z + 0.735]], [[0, 0, 1], [0, 0, 1], [0, 0, 1]], 0.037, 0.008));
+        b.ball([0.016, 0.016, 0.009], s * 0.46, 1.1, z + 0.746, 8);
+      }
+    });
   });
-  b.with({ ...IRON, joint: JOINT.FORK, pivot: [0, FRONT_R, T] }, () => { if (!lod) for (const s of [1, -1]) b.bar([[0, 0.98, T + POLE + 0.92], [s * 0.2, 0.96, T + POLE + 0.9], [s * PAIR, 1.05, T + POLE + 0.72]], 0.012, 5); });
-  // the pads over the horses' backs to the hands
-  if (!lod) b.with({ ...IRON, joint: JOINT.FORK, pivot: [0, FRONT_R, T] }, () => {
+  if (!lod) b.with({ ...LEATHER, joint: 28, pivot: [0, FRONT_R, T] }, () => {
     for (const s of [1, -1]) for (const k of [1, -1]) {
-      const [x, y, z] = [k * TERRET[0], TERRET[1], TERRET[2]];
-      b.bar([[s * PAIR + x, y, T + POLE + z], [s * 0.32 + k * 0.07, y + 0.02, T + 1.6], [s * 0.075, 1.8, T + 0.42]], 0.008, 4);
+      const [x, y, z] = TERRET;
+      // Pass above the croup before falling towards the dashboard.
+      b.bar([[s * PAIR + k * x, y, T + POLE + z], [s * PAIR + k * 0.17, 1.59, T + 2.15], [s * 0.32 + k * 0.07, 1.62, T + 1.6], [s * 0.075, 1.8, T + 0.36]], 0.007, 5);
     }
   });
   for (const s of [1, -1]) {
@@ -165,10 +200,19 @@ export const coachShapes = (): Shapes => make((b, lod) => {
     for (const s of [1, -1]) {
       const [x, z] = [s * 0.56, 1.52];
       b.with({ color: '#b9bcc0', rough: 0.2 }, () => { b.bar([[s * 0.44, 1.1, z], [x, 1.16, z], [x, 1.28, z]], 0.012, 5).block(0.13, 0.03, 0.13, x, 1.3, z).block(0.14, 0.03, 0.14, x, 1.5, z).post([[0.06, 1.51], [0.05, 1.56], [0.02, 1.6], [0.001, 1.62]], lod ? 6 : 10, x, z); });
+      if (!lod) b.with(BRASS, () => {
+        for (const a of [-0.055, 0.055]) for (const c of [-0.055, 0.055])
+          b.bar([[x + a, 1.31, z + c], [x + a, 1.49, z + c]], 0.006, 6);
+        b.post([[0.071, 1.51], [0.072, 1.52], [0.055, 1.532]], 12, x, z);
+      });
       b.with({ hue: HUE.SIGN, color: '#e8d9a8', rough: 0.15 }, () => b.block(0.105, 0.17, 0.105, x, 1.4, z));
       b.with(IRON, () => b.bar([[s * 0.5, 0.5, 0.65], [s * 0.66, 0.36, 0.65]], 0.012, 5).block(0.16, 0.02, 0.26, s * 0.68, 0.36, 0.65));
       b.with({ hue: HUE.TAIL, color: '#c0140f', rough: 0.3 }, () => b.ball([0.05, 0.05, 0.015], s * 0.36, 0.86, -0.38, lod ? 5 : 10));
     }
+  if (!lod) b.with(IRON, () => {
+    for (const x of [-0.085, 0.085]) b.bar([[x, REAR_R, 0], [x, 0.42, -0.04]], 0.009, 5);
+    b.block(0.27, 0.21, 0.016, 0, 0.42, -0.05, 0.006);
+  });
   if (!lod) b.with({ hue: HUE.MAP }, () => b.decal([0, 0.42, -0.06], [-0.13, 0, 0], [0, 0.1, 0], area('fiaker-plate')));
 });
 

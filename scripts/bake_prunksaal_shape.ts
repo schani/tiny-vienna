@@ -1,7 +1,7 @@
 /**
  * Bakes the State Hall of the National Library, src/geometry/prunksaal, into clusters of every fineness, one file for each piece that is put
  * up once, twice or four times, one for the books and numbers, which differ everywhere, and a list of its lamps; writes public/data/prunksaal/.
- *   CLUSTER=<the built scripts/clusters/cluster.cpp> node scripts/bake_dom_shape.mjs bake_prunksaal_shape.ts [side end quarter middle stairs stone door scene]
+ *   CLUSTER=<the built scripts/clusters/cluster.cpp> node scripts/bake_dom_shape.mjs bake_prunksaal_shape.ts [side end quarter middle stairs things stone door scene]
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,15 +21,19 @@ const asked = process.argv.slice(2), wants = (s: string) => !asked.length || ask
 const KEEP: Record<string, number> = { side: 0.001, end: 0.001, quarter: 0.001, stairs: 0.0008, stone: 0.0012 };
 const clusters = (name: string, parts: Parts) => give(out, name, parts, STUFF, KEEP[name] ?? 0.0005);
 const drawn = (only: HallKit['only'], draw: (k: HallKit) => void) => { const k = new HallKit(7); k.only = only; k.at(0, FLOOR, 0, 0, () => draw(k)); return k; };
+/** what comes off the sheet of pictures and not out of clusters */
+const painted = (p: Parts[number]) => p.finish === 'paint' || p.finish === 'script', flat: number[] = [], figures: HallKit['figures'] = [];
 const many = (parts: Parts) => parts.reduce((s, p) => s + p.pos.length / 9, 0);
 
 const shell: Parts = [], panes: Parts = [];
 for (const { name, turns } of PIECES) {
   if (!wants(name) && !wants('scene')) continue;
-  const parts = drawn('frame', DRAW[name]).all();
+  const kit = drawn('frame', DRAW[name]), parts = kit.all();
   console.log(`${name}: ${many(parts)} triangles as drawn, ${turns.length} times`);
-  if (wants(name)) clusters(name, parts.filter((p) => p.finish !== 'glass'));
+  if (wants(name)) clusters(name, parts.filter((p) => p.finish !== 'glass' && !painted(p)));
   if (!wants('scene')) continue;
+  figures.push(...kit.figures);
+  for (const p of parts.filter(painted)) for (let i = 0; i < p.pos.length / 3; i++) flat.push(...p.pos.slice(i * 3, i * 3 + 3), ...p.nor.slice(i * 3, i * 3 + 3), ...p.uv.slice(i * 2, i * 2 + 2), STUFF.indexOf(p.finish as never), 0.3 * p.col[i * 3] + 0.6 * p.col[i * 3 + 1] + 0.1 * p.col[i * 3 + 2]);
   for (const [sx, sz] of turns) {
     // a mirror image turns its triangles round
     const order = sx * sz > 0 ? [0, 1, 2] : [0, 2, 1], turned = (a: Float32Array, n: number, k: number[]) => Float32Array.from(a, (_, i) => { const t = Math.floor(i / (3 * n)), c = Math.floor(i / n) % 3, e = i % n; return a[(t * 3 + order[c]) * n + e] * k[e]; });
@@ -74,7 +78,14 @@ if (wants('scene') || wants('stone')) {
     clusters('shell', shell);
     clusters('panes', panes);
     const near = (v: number) => Math.round(v * 1e4) / 1e4;
-    writeFileSync(join(out, 'scene.json'), JSON.stringify({ lights: own.lights.map((l) => ({ ...l, steady: true })), flames: own.flames, figures: [], solids: [], pictures: [] }, (_, v) => (typeof v === 'number' ? near(v) : v)));
+    // The four spheres alone share almost six of every seven picture corners.
+    const pictures: number[] = [], indices: number[] = [], seen = new Map<string, number>();
+    for (let i = 0; i < flat.length; i += 10) {
+      const vertex = flat.slice(i, i + 10).map(near), key = vertex.join(',');
+      if (!seen.has(key)) { seen.set(key, pictures.length / 10); pictures.push(...vertex); }
+      indices.push(seen.get(key)!);
+    }
+    writeFileSync(join(out, 'scene.json'), JSON.stringify({ lights: own.lights.map((l) => ({ ...l, steady: true })), flames: own.flames, figures, solids: [], pictures, indices }, (_, v) => (typeof v === 'number' ? near(v) : v)));
   }
 }
 if (wants('door')) { const door = new InKit(); portal(door, OPEN); clusters('door', door.layers().flatMap((l) => l.parts)); }

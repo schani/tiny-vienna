@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Pipeline } from '../postprocess/pipeline';
 import type { LightGrid } from './lightGrid';
+import { setBreeze } from './breeze';
 import { G } from './shading';
 import { height, lightFrom, lookAt, sunAt, type Look, type Season, type Weather } from './sky';
 
@@ -43,7 +44,7 @@ export class Atmosphere {
   get air() {
     return this.now;
   }
-  get wind() {
+  private get wind() {
     return this.weather === 'rain' ? 1.1 : this.weather === 'fog' ? 0.08 : this.season === 'autumn' ? 0.7 : 0.4;
   }
 
@@ -91,7 +92,8 @@ export class Atmosphere {
     G.gLampOn.value = THREE.MathUtils.clamp((l.lamps - 0.12) / 1.6, 0, 1.4);
     G.gFlood.value = THREE.MathUtils.clamp((l.lamps - 1.2) / 1.2, 0, 1);
     G.gTime.value = this.time;
-    G.gWind.value = this.wind;
+    G.gWind.value = to(G.gWind.value, this.wind, 6);
+    setBreeze(this.time, G.gWind.value, dt);
     G.gClouds.value = 0.42 * (1 - Math.max(now.rain, now.snow, now.fog)) * (1 - l.night);
     G.gSnow.value = now.cover;
     G.gWet.value = now.wet;

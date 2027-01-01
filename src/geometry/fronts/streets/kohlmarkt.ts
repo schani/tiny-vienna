@@ -247,7 +247,7 @@ const N16: FrontPlan = {
 const A3 = [2.15, 5.95, 8.6, 11.25, 15.05].map((x) => x / 17.2);
 /** Kohlmarkt 3: cream-white and swelling, a bay of three axes on curved ribs, half-round balconies on either side, gable before a dark steep roof */
 const N3: FrontPlan = {
-  house: 'w107970441', photos: ['commons:Kohlmarkt 3.jpg', 'commons:Haus-Kohlmarkt 3-01.jpg', 'commons:Wien - Kohlmarkt - View SW towards Hofburg.jpg'],
+  house: 'w107970441', atticTrim: [0], photos: ['commons:Kohlmarkt 3.jpg', 'commons:Haus-Kohlmarkt 3-01.jpg', 'commons:Wien - Kohlmarkt - View SW towards Hofburg.jpg'],
   shop: 4.3, top: 26.5, wall: '#d9cfc5', trim: '#ded6cd', rough: '#d9cfc5', sashes: 'sash#eae8e3',
   lines: [{ edges: [0], at: A3 }],
   rows: [

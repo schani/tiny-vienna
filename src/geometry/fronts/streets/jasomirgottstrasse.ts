@@ -101,4 +101,4 @@ pieces.jsFour = (p) => {
 const FOUR: FrontPlan = {
   house: 'w93793265', photos: ['commons:Wien 01 Jasomirgottstraße a.jpg', 'commons:Вена. Улица Язомирготштрабе (Jasomirgottstraße) - panoramio.jpg', 'commons:Jasomirgottstraße - panoramio.jpg'], shop: -1, open: true, bare: [0], top: TOP4, wall: PL, trim: PL, sashes: WH, lines: [{ edges: [0], at: [0.5] }], rows: [NONE], members: [place(0, L4, []).put('jsFour')] as FrontMember[],
 };
-export const fronts: FrontPlan[] = [stefan('w110548898', 3, LM, 'jsMiddle'), stefan('w110548894', 0, LW, 'jsUpper'), stefan('w110548891', 16, LE, 'jsLower'), FOUR];
+export const fronts: FrontPlan[] = [{ ...stefan('w110548898', 3, LM, 'jsMiddle'), atticDepth: { 0: 0.86 } }, stefan('w110548894', 0, LW, 'jsUpper'), stefan('w110548891', 16, LE, 'jsLower'), FOUR];

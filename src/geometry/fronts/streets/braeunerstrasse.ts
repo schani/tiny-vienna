@@ -66,6 +66,10 @@ const B10: FrontPlan = {
     { y: [16.5, 19.4], w: 1.25, lo: 17.05, hi: 18.25, frame: 0.12, sash: [2, 2] },
   ],
   members: [
+    // Blank return to Palais Attems. The door is on the fifth axis of line 1.
+    { is: 'wall', line: 0, over: [-1, 1], y: [-1, 0.8], d: 0.06, m: HOH.foot },
+    { is: 'wall', line: 0, over: [-1, 1], y: [0.8, 5.2], d: 0, m: HOH.low },
+    { is: 'belt', y: [4.92, 5.4], d: 0.28, m: HOH.low },
     ...set('Hohenfeld', 1), ...set('HohUp', 1),
     { is: 'belt', y: [8.98, 9.2], d: 0.16 }, { is: 'belt', y: [16.45, 16.6], d: 0.07 },
     { is: 'cornice', y: [18.55, 19.4], d: 0.66, under: 'blocks', step: 0.62, roof: 'metal#6b6c69' },

@@ -6,7 +6,7 @@ import { Clusters, List, setup, type Setup, type View } from './clusters';
 import { depthOnlyTarget } from './depthTarget';
 import { AO_OUT, FACADE, HAND_OUT, LAMP_ROW, LAMPS } from './facadeShader';
 import { roughness } from './grain';
-import { halton, heed, Program } from './nave';
+import { Samples, heed, Program } from './nave';
 import { BLUR, GATHER, WHOLE_VERTEX } from './navePasses';
 import { DEPTH_FRAGMENT, SHAPE_FRAGMENT, SHAPE_VERTEX } from './naveShader';
 import { G } from './shading';
@@ -55,9 +55,7 @@ class Outside {
   private readonly list = new List();
   private readonly other = new List();
   private made: { g: THREE.WebGLRenderTarget; lit: THREE.WebGLRenderTarget; halves: THREE.WebGLRenderTarget[]; past: THREE.WebGLRenderTarget[]; key: string } | null = null;
-  private frame = 0;
-  private still = 0;
-  private readonly before = new THREE.Matrix4();
+  private readonly samples = new Samples();
   private shadeFor = '';
   private shadeOf = -1;
   private cast = 0;
@@ -102,7 +100,7 @@ class Outside {
       light: pass(FACADE, u),
       ao: pass(AO_OUT, { tDepth, tNor, uLook, uFrame, uReach, uPixels: vec2(), uLens: vec2(), uShift: vec2() }),
       blur: pass(BLUR, { tPicture: v(null), tDepth, uWay: vec2(), uReach }),
-      gather: pass(GATHER, { tNow: v(null), tBefore: v(null), tDepth, uBefore: v(new THREE.Matrix4()), uInner: vec2(), uOuter: vec2(), uJitter: vec2(), uFresh: v(1), uExposure: v(1), uLoose: v(1.2) }),
+      gather: pass(GATHER, { tNow: v(null), tBefore: v(null), tDepth, uBefore: v(new THREE.Matrix4()), uInner: vec2(), uOuter: vec2(), uJitter: vec2(), uFresh: v(1), uCorrection: v(0), uExposure: v(1), uLoose: v(1.2) }),
       hand: pass(HAND_OUT, { tPicture: v(null), tDepth, tNor, uLook, uCity: vec2(), uOuter: vec2(), uGain: v(1), uSharp: v(0.7), uExposure: v(1), uReach }, { depthTest: true, depthWrite: true, depthFunc: THREE.LessEqualDepth, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }),
     };
     this.quad.frustumCulled = false;
@@ -133,7 +131,7 @@ class Outside {
     g.depthTexture = new THREE.DepthTexture(w, h, THREE.FloatType);
     g.depthTexture.minFilter = g.depthTexture.magFilter = THREE.NearestFilter;
     const [a, b] = [Math.ceil(w / 2), Math.ceil(h / 2)], ao = { type: THREE.UnsignedByteType };
-    this.still = 0;
+    this.samples.reset();
     return (this.made = { key, g, lit: this.canvas(w, h), halves: [this.canvas(a, b, ao), this.canvas(a, b, ao)], past: [this.canvas(W, H), this.canvas(W, H)] });
   }
   release(): void {
@@ -312,7 +310,6 @@ class Outside {
     const W = target.width, H = target.height, [w, h] = [Math.round(W * this.fine), Math.round(H * this.fine)], m = this.fit(w, h, W, H);
     const auto = renderer.autoClear;
     renderer.autoClear = false;
-    this.frame++;
     clusters.step(2.5);
     this.castFloods(G.gFlood.value);
     renderer.resetState();
@@ -328,20 +325,22 @@ class Outside {
     const eye = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld).applyMatrix4(this.inv);
     const view = new THREE.Matrix4().multiplyMatrices(camera.matrixWorldInverse, this.place), p = camera.projectionMatrix.elements, lens = new THREE.Vector2(1 / p[0], 1 / p[5]);
     const straight = new THREE.Matrix4().set(p[0], 0, 0, 0, 0, p[5], 0, 0, 0, 0, -(FAR + NEAR) / (FAR - NEAR), (-2 * FAR * NEAR) / (FAR - NEAR), 0, 0, -1, 0).multiply(view);
-    const step = this.frame % 24 + 1, jitter = new THREE.Vector2(halton(step, 2) - 0.5, halton(step, 3) - 0.5), shift = new THREE.Vector2((2 * jitter.x) / w, (2 * jitter.y) / h);
-    const clip = new THREE.Matrix4().set(1, 0, 0, shift.x, 0, 1, 0, shift.y, 0, 0, 1, 0, 0, 0, 0, 1).multiply(straight);
-    (u.uLook.value as THREE.Matrix3).setFromMatrix4(view);
-    u.uFrame.value = this.frame % 64;
-
-    clusters.select(this.list.clear(), this.unhidden(behind), { clip, eye, pixels: h / 2 / lens.y, slack: 0.9, ask: true });
+    clusters.select(this.list.clear(), this.unhidden(behind), { clip: straight, eye, pixels: h / 2 / lens.y, slack: 0.9, ask: true });
     this.count.triangles = this.list.triangles;
     this.count.draws = this.list.n;
     if (!this.list.n) {
       // what it looked like before is of no use when it comes into view
-      if (!mirror) this.still = 0;
+      if (!mirror) this.samples.reset();
       renderer.autoClear = auto;
       return;
     }
+    const key = [behind?.key, this.shadeFor, around.night, around.windows, this.list.n, this.list.triangles].join();
+    const { jitter, phase, fresh, moved, capture, settled } = this.samples.next(straight, key, mirror);
+    const shift = new THREE.Vector2((2 * jitter.x) / w, (2 * jitter.y) / h);
+    const clip = new THREE.Matrix4().set(1, 0, 0, shift.x, 0, 1, 0, shift.y, 0, 0, 1, 0, 0, 0, 0, 1).multiply(straight);
+    (u.uLook.value as THREE.Matrix3).setFromMatrix4(view);
+    u.uFrame.value = phase;
+
     const seen = this.spread(clip);
     renderer.setRenderTarget(m.g);
     const gl = this.begin();
@@ -388,28 +387,27 @@ class Outside {
     u.uAo.value = a.texture;
     this.paint(passes.light, m.lit);
 
-    const moved = this.before.elements.some((e, i) => Math.abs(e - straight.elements[i]) > 2e-5 * Math.max(1, Math.abs(e)));
-    if (!mirror) this.still = Math.min(this.still + 1, moved ? 10 : 40);
     const T = passes.gather.uniforms, [now, old] = m.past;
     T.tNow.value = m.lit.texture;
     T.tBefore.value = old.texture;
-    T.uBefore.value.copy(straight).invert().premultiply(this.before);
+    T.uBefore.value.copy(straight).invert().premultiply(this.samples.before);
     T.uInner.value.set(w, h);
     T.uOuter.value.set(W, H);
     T.uJitter.value.copy(jitter);
-    T.uFresh.value = mirror ? 1 : Math.max(moved ? 0.1 : 0.045, 1 / this.still);
-    T.uLoose.value = moved ? 1.25 : 2.2;
+    T.uFresh.value = fresh;
+    T.uCorrection.value = capture ? -1 : settled ? 1 : 0;
+    T.uLoose.value = moved ? 1.25 : 0;
     now.scissorTest = false;
     within(now, true);
     this.paint(passes.gather, now);
     // The reflection borrows the scratch target. Keep the street's history
     // and previous view intact for the next camera pass.
     if (!mirror) {
-      m.past.reverse();
-      this.before.copy(straight);
+      if (!settled) m.past.reverse();
+      this.samples.before.copy(straight);
     }
     const hand = passes.hand.uniforms;
-    hand.tPicture.value = now.texture;
+    hand.tPicture.value = capture ? old.texture : now.texture;
     hand.uCity.value.set(camera.near, camera.far);
     hand.uOuter.value.set(W, H);
     within(target);

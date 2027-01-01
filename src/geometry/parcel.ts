@@ -12,6 +12,7 @@ import { covered } from './cover';
 import { glazed, type Glazing } from './facadeMaterial';
 import { laidByHand, strewn } from './roofSheets';
 import { flapping, ownGlow } from './shopfronts';
+import { printed } from './press';
 import { lettered } from './shopLetters';
 import { furnished } from './shopRooms';
 import { leafTexture } from './trees';
@@ -46,7 +47,7 @@ const TEXTURE_PROPS = ['name', 'mapping', 'channel', 'wrapS', 'wrapT', 'magFilte
 /** what tells two pictures of the same pixels apart on the graphics card */
 const ON_CARD = ['wrapS', 'wrapT', 'magFilter', 'minFilter', 'anisotropy', 'colorSpace', 'flipY', 'generateMipmaps', 'premultiplyAlpha', 'format', 'type'] as const;
 const COOKS: Record<RecipeName, (m: THREE.MeshStandardMaterial, ...args: any[]) => unknown> = {
-  laid: laidByHand, strewn, covered, letters: lettered, rooms: furnished, ownGlow, flap: flapping, paved: laidWith, dirty,
+  press: printed, laid: laidByHand, strewn, covered, letters: lettered, rooms: furnished, ownGlow, flap: flapping, paved: laidWith, dirty,
   facade: (m, rooms: THREE.Texture, of: Glazing) => glazed(m, rooms, of),
 };
 /** set by the constructor or by three while drawing */

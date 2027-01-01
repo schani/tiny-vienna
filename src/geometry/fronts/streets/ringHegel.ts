@@ -110,7 +110,7 @@ const rows7h: House['rows'] = plainRow([[6.4, 10.95, 6.95, 9.3], [10.95, 15.95, 
 const mem7: House['members'] = [{ is: 'cornice', y: [6.2, 6.6], d: 0.22, under: 'none' }, { is: 'cornice', y: [10.2, 11.0], d: 0.46, under: 'corbels', step: 0.52 }, { is: 'cornice', y: [19.6, 20.65], d: 0.38, under: 'teeth' }, { is: 'cornice', y: [24.0, 25.6], d: 0.95, under: 'corbels', step: 0.6 }];
 const J29 = [1.85, 5.0, 8.15], J29b = [1.7, 5.0, 8.3, 11.75], P7 = [1.75, 4.5], M7 = even(1.55, 17.85, 7), ar7 = (xs: number[], kind: Hole['kind'], m: Mat = 'sash#2f2b28'): Hole[] => arches(xs, 1.75, 4.75, { kind, m, lo: 0.55 });
 export const He7a = house({
-  ...look7, key: 'he7a', house: 'context-281', rows: rows7h, members: mem7,
+  ...look7, key: 'he7a', house: 'context-281', atticTrim: [0, 1], rows: rows7h, members: mem7,
   sides: [
     { edges: [0], L: 6.17, x: P7, holes: ar7(P7, 'books'), draw: (q, L) => { side7h(q, L, P7, { bows: [0, 1], ends: [true, true] }); low7h(q, P7); } },
     { edges: [4], L: 6.24, x: P7, holes: ar7(P7, 'art'), draw: (q, L) => { side7h(q, L, P7, { bows: [0, 1], ends: [true, true] }); low7h(q, P7); q.box('#e6e2d6', 3.75, 5.25, 3.0, 3.4, -0.1, -0.06, true); letters(q, '#3a3b3a', 'GALERIE LINDENGRÜN', 4.5, 3.2, 0.13, -0.055, 1.4, 0.01, false); } },
@@ -118,7 +118,7 @@ export const He7a = house({
   ],
 });
 export const He7 = house({
-  ...look7, key: 'he7', house: 'context-285', rows: rows7h, members: mem7,
+  ...look7, key: 'he7', house: 'context-285', atticTrim: [0], rows: rows7h, members: mem7,
   sides: [{ edges: [0, 1], L: 19.38, x: M7, holes: [...ar7(M7.filter((_, i) => i !== 2), 'books'), { x: M7[2], w: 1.9, lo: -1, hi: 4.75, arch: true, as: 'door', m: OAK, light: 'glass', ring: 0, deep: 0.5 }], draw: (q, L) => { side7h(q, L, M7, { bows: [0, 1, 2, 3, 4, 5, 6], pil: false }); low7h(q, M7.filter((_, i) => i !== 2)); low7h(q, [M7[2]], 1.9); q.box('#efeadd', 9.4, 12.0, 5.35, 5.8, 0.08, 0.14, true); letters(q, '#5c2f26', 'MUSIKHAUS LAIMER', 10.7, 5.58, 0.24, 0.145, 2.4, 0.015, true); } }],
 });
 export const Jo29 = house({

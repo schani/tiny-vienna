@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { lampShade } from './bodyMesh';
 import { G, mark } from '../../render/shading';
 import { FAR_ZOOM, type Area } from '../../render/detail';
 import { standingLift } from '../terrain';
@@ -85,6 +86,13 @@ void rLeg( inout vec2 p, inout vec2 n, float leg, float part ) {
 void rJoint( inout vec3 p, inout vec3 n ) {
   float j = floor( aJoint.w + 0.5 );
   if ( j < 0.5 ) return;
+  if ( j == 28.0 ) {
+    // Reins: fixed at the driver's hands, turning with the pair at the pad.
+    vec2 q = p.zx - vec2( aJoint.z, 0. ), b = n.zx;
+    rTurn( q, b, iMove.y * smoothstep( 0.36, 2.85, q.x ) );
+    p.zx = q + vec2( aJoint.z, 0. ); n.zx = b;
+    return;
+  }
   vec3 at = aJoint.xyz;
   vec3 q = p - at;
   if ( j < 2.5 || j > 26.5 ) {
@@ -251,6 +259,118 @@ const vertex = (code: string, normals: boolean, plate: [number, number], dest: [
     .replace('#include <begin_vertex>', `vec3 transformed = rAt;\n${COLOURS}`);
 };
 
+// The same lamp field and stencil as walkers. Vehicle matrices already
+// carry the road grade. Use the ground under each corner for long trams.
+const projections = new Map<boolean, THREE.ShaderMaterial>();
+export function roadShade(body: THREE.InstancedMesh, articulated: boolean): THREE.InstancedMesh {
+  let mat = projections.get(articulated);
+  if (!mat) {
+    mat = lampShade(articulated ? 'rides' : 'cars',
+      (articulated ? JOINTS : 'attribute vec4 iMove; attribute vec4 aAt;') + '\nvec4 bPlace, bBody;',
+      `${articulated ? 'rJoint( p, n );' : 'p = aAt.xyz * 1e-4;'}
+       bPlace = instanceMatrix * vec4( p.x, 0., p.z, 1. );
+       p = ( instanceMatrix * vec4( p, 1. ) ).xyz;
+       bBody = vec4( 0., 0., 0., floor( iMove.w * 0.5 ) * 0.01 );`, lifeUniforms);
+    projections.set(articulated, mat);
+  }
+  const shade = new THREE.InstancedMesh(body.geometry, mat, 0);
+  shade.name = body.name + ' lamp shade';
+  shade.frustumCulled = false;
+  shade.instanceMatrix = body.instanceMatrix;
+  body.add(shade);
+  return shade;
+}
+
+export function projectRide(shade: THREE.InstancedMesh, body: THREE.InstancedMesh, shape = body.geometry): void {
+  shade.visible = G.gLampOn.value > 0.3 && !lifeView.far;
+  shade.count = body.count;
+  if (!shade.visible) return;
+  // A projected silhouette needs the coarse outline only. Share its
+  // buffers but take the pose from this batch, including the horse gait.
+  if (shape.getAttribute('iMove')) shade.geometry = shape;
+  else if (shade.geometry.index !== shape.index) {
+    const g = new THREE.BufferGeometry();
+    g.setIndex(shape.index);
+    g.setDrawRange(shape.drawRange.start, shape.drawRange.count);
+    for (const [key, a] of Object.entries(shape.attributes)) g.setAttribute(key, a);
+    for (const key of ['iMove', 'iA', 'iB', 'iC']) {
+      const attr = body.geometry.getAttribute(key);
+      if (attr) g.setAttribute(key, attr);
+    }
+    shade.geometry = g;
+  }
+}
+
+// Screen-space occlusion cannot see the far side of a thin wheel or a
+// raised hoof. Integrate a soft footprint about each support on the same
+// graded road plane as its instance. Follow the animated toe, including lift.
+const contactMaterials = new Map<boolean, THREE.ShaderMaterial>();
+export function fiakerContact(body: THREE.InstancedMesh, horse: boolean): THREE.InstancedMesh {
+  let material = contactMaterials.get(horse);
+  if (!material) {
+    material = new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4,
+      vertexShader: `
+        ${JOINTS}
+        out vec2 vAt;
+        out float vStrength;
+        void main() {
+          float k = position.y, side = mod( k, 2. ) < 0.5 ? 1. : -1.;
+          vec2 at, span;
+          vAt = position.xz;
+          vStrength = 0.41;
+          ${horse ? `
+            if ( k < 4. ) {
+              vec2 toe = k < 2. ? ${v2(HORSE.fore.toe)} : ${v2(HORSE.hind.toe)}, dummy = vec2( 0. );
+              rLeg( toe, dummy, k, 2. );
+              at = vec2( side * ( k < 2. ? 0.184 : 0.176 ), toe.x );
+              span = vec2( 0.17, 0.21 ) + max( 0., toe.y );
+              vStrength *= exp( -12. * max( 0., toe.y ) );
+            } else {
+              at = vec2( 0., -0.16 ); span = vec2( 0.65, 1.48 ); vStrength = 0.21;
+            }` : `
+            if ( k < 4. ) {
+              float a = k < 2. ? iMove.y : 0.;
+              at = vec2( side * 0.66 * cos( a ), ( k < 2. ? 1.85 : 0. ) - side * 0.66 * sin( a ) );
+              span = vec2( 0.12, 0.27 );
+            } else {
+              at = vec2( 0., 0.86 ); span = vec2( 1.14, 1.96 ); vStrength = 0.31;
+            }`}
+          vStrength *= 1. - floor( iMove.w * 0.5 ) * 0.01;
+          vec2 q = at + span * vAt;
+          gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( q.x, 0.009, q.y, 1. );
+        }`,
+      fragmentShader: `
+        in vec2 vAt;
+        in float vStrength;
+        layout(location=0) out vec4 outColor;
+        layout(location=1) out vec4 outNormal;
+        void main() {
+          float w = max( 0., 1. - dot( vAt, vAt ) );
+          outColor = vec4( 0.006, 0.005, 0.009, w * w * vStrength );
+          outNormal = vec4( 0. );
+        }`,
+    });
+    contactMaterials.set(horse, material);
+  }
+  const g = new THREE.BufferGeometry(), p: number[] = [], ix: number[] = [];
+  for (let k = 0; k < 5; k++) {
+    const i = k * 4;
+    p.push(-1, k, -1, 1, k, -1, 1, k, 1, -1, k, 1);
+    ix.push(i, i + 1, i + 2, i, i + 2, i + 3);
+  }
+  g.setIndex(ix);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.setAttribute('iMove', body.geometry.getAttribute('iMove'));
+  const shade = new THREE.InstancedMesh(g, material, 0);
+  shade.instanceMatrix = body.instanceMatrix;
+  shade.name = body.name + ' contact';
+  shade.frustumCulled = false;
+  body.add(shade);
+  return shade;
+}
+
 let material: THREE.MeshStandardMaterial | null = null;
 let depth: THREE.MeshDepthMaterial | null = null;
 
@@ -392,6 +512,8 @@ export class RideMesh extends Fleet {
   readonly mesh: THREE.InstancedMesh;
   private readonly shapes: THREE.BufferGeometry[] = [];
   private readonly attrs: THREE.InstancedBufferAttribute[];
+  private readonly contact?: THREE.InstancedMesh;
+  private readonly shade?: THREE.InstancedMesh;
   private readonly glow: THREE.InstancedMesh | null = null;
 
   constructor(private readonly source: Shapes, capacity: number, name: string, floor?: (x: number, z: number) => number, axles?: [number, number]) {
@@ -405,9 +527,11 @@ export class RideMesh extends Fleet {
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.name = name;
     this.mesh.frustumCulled = false;
-    this.mesh.castShadow = true;
+    this.mesh.castShadow = this.mesh.receiveShadow = true;
     this.mesh.customDepthMaterial = deep;
     this.mesh.count = 0;
+    if (name === 'coaches') this.contact = fiakerContact(this.mesh, false);
+    if (name !== 'helmets' && !name.includes('parked')) this.shade = roadShade(this.mesh, true);
     if (!source.lamps) return;
     const g = glowOf(source.lamps), z = source.lamps.find((l) => !l.tail)?.at[2] ?? 0;
     g.setAttribute('iLook', this.attrs[0]);
@@ -452,6 +576,8 @@ export class RideMesh extends Fleet {
       n++;
     }
     mesh.count = n;
+    if (this.contact) this.contact.count = n;
+    if (this.shade) projectRide(this.shade, mesh, this.shape(2));
     if (this.glow) {
       this.glow.count = n;
       this.glow.visible = lifeUniforms.uNight.value > 0.02;

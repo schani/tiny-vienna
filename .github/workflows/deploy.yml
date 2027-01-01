@@ -29,6 +29,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Check street-level edges and overlapping plinths
+        run: node scripts/check_edges.mjs
       # the parts of the opening view, ready to draw; without them each browser builds them itself
       - run: node scripts/bake_parts.mjs dist 4
         timeout-minutes: 8

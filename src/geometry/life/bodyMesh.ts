@@ -427,6 +427,7 @@ function bodyDepth(): THREE.MeshDepthMaterial {
 export function lampShade(name: string, pose: string, call: string, own: Record<string, THREE.IUniform>): THREE.ShaderMaterial {
   const { gBox, gOn, gLampOn, gLamps, gLampDir, gGround, gHorizon } = CITY;
   const m = new THREE.ShaderMaterial({
+    defines: name === 'citizens' || name === 'people' ? { RIDER_FLOOR: 1 } : {},
     glslVersion: THREE.GLSL3, name: `lamp-shade-${name}`, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     // each spot of the ground is darkened once, however many limbs lie over it
     stencilWrite: true, stencilRef: 2, stencilFunc: THREE.NotEqualStencilFunc, stencilFuncMask: 2, stencilWriteMask: 2, stencilZPass: THREE.ReplaceStencilOp,
@@ -445,6 +446,9 @@ ${GRID_CELL}
 void main() {
   vec3 p = position, n = vec3( 0.0, 1.0, 0.0 );
   ${call}
+#ifdef RIDER_FLOOR
+  bPlace.y -= float( iLookB.x >> 24 ) * 0.01;
+#endif
   // so that somebody is lit, and from one side, the light at their knees and at their chest counts
   vec3 at = bPlace.xyz + vec3( 0.0, 1.1, 0.0 ), c = gCell( at );
   vec3 l = texture( gLamps, c ).rgb, d = texture( gLampDir, c ).rgb * 2.0 - 1.0;
@@ -470,7 +474,9 @@ void main() {
   return m;
 }
 let shadeOfPeople: THREE.ShaderMaterial | null = null;
-export const realLooks = () => citizenLooks(`#define REAL\n${SKELETON}${WHO}${BONES}`, bodyClock, lampShade);
+/** the bones of a real person and how to read their corners; needs `#define REAL` before it */
+export const REAL_POSE = `${SKELETON}${WHO}${BONES}`;
+export const realLooks = () => citizenLooks(`#define REAL\n${REAL_POSE}`, bodyClock, lampShade);
 /** what stays in the hands and on the backs of those who are drawn as real people */
 const CARRIED = (wears(WEAR.BACKPACK, WEAR.CROSSBODY, WEAR.CARRIER, WEAR.UMBRELLA, WEAR.PHONE, WEAR.FLAG, WEAR.BOOK, WEAR.CHESS, WEAR.BLANKET, WEAR.ACCORDION, WEAR.MOZART, WEAR.BOWLER) | 1) >>> 0;
 const bodyShade = () => (shadeOfPeople ??= lampShade('people', SKELETON + OWN + BONES, 'bPose( p, n );', { ...strapped, uNow: bodyClock }));
@@ -498,6 +504,8 @@ export interface Look {
   accent: number;
   shoes: number;
   coat: number;
+  /** Floor under a rider above the street, metres. */
+  floor?: number;
   /** of WEAR */
   mask: number;
   /** 0..1, 0.24 is slim */
@@ -630,6 +638,7 @@ export class BodyMesh {
   }
 
   /** one group for each distance and for each real person at each distance, only while somebody is on foot */
+  private mapShade?: THREE.Mesh;
   private groups: Group[] | null = null;
   /** those of the real people and of what they carry: the last one started for each person or thing and fineness, which leads to those before it */
   private readonly crowd = new Map<number, Group>();
@@ -778,12 +787,15 @@ export class BodyMesh {
     const g = this.real && !plain && !(l.mask & PLAIN) ? guise(this.real, l.who ?? (Math.imul(i + 1, 0x9e3779b1) >>> 0) / 2 ** 32, (l.mask & SUIT) !== 0, (l.mask & (1 << WEAR.MOZART)) !== 0, l.warm) : null;
     if (g) {
       // the plain figure that stands in from afar wears the same
+      // These scans include a raised hood or cap. A second
+      // knitted hat would leave the peak sticking out below its cuff.
+      if (['Male_Adult_17', 'Male_Adult_18', 'Wood_Male_01'].includes(g.person.name)) l = { ...l, mask: l.mask & ~(1 << WEAR.BEANIE) };
       const hex = (k: number) => parseInt(g.person.far[k].slice(1), 16);
       if (l.mask & ((1 << WEAR.JACKET) | (1 << WEAR.COAT))) l = { ...l, top: l.coat };
       l = { ...l, top: g.dye & 1 && g.person.mean[0] ? l.top : hex(0), bottom: g.dye & 2 && g.person.mean[1] ? l.bottom : hex(1), skin: hex(2), hair: hex(3), shoes: hex(4), mask: (l.mask & ~NOT_REAL) >>> 0, girth: 0.24 };
       l.coat = l.scarf ?? l.top;
     }
-    this.look.set([l.top + byte(l.girth) * 2 ** 24, l.bottom + byte(l.wide) * 2 ** 24, l.skin + (g?.who ?? 0) * 2 ** 24, l.hair + ((g?.dye ?? 0) + 4 * (l.mug ?? 0)) * 2 ** 24, l.accent, l.shoes, l.coat, l.mask], i * 8);
+    this.look.set([l.top + byte(l.girth) * 2 ** 24, l.bottom + byte(l.wide) * 2 ** 24, l.skin + (g?.who ?? 0) * 2 ** 24, l.hair + ((g?.dye ?? 0) + 4 * (l.mug ?? 0)) * 2 ** 24, l.accent + Math.round((l.floor ?? 0) * 100) * 2 ** 24, l.shoes, l.coat, l.mask], i * 8);
     if (this.at[i] >= 0) this.recolor(this.at[i]);
   }
 
@@ -869,6 +881,21 @@ export class BodyMesh {
   send(): void {
     for (const g of this.shapes) g.instanceCount = this.n;
     this.mesh.visible = this.n > 0;
+    if (this.mapShade) this.mapShade.visible = false;
+    if (!this.groups && this.n && CITY.gLampOn.value > 0.3 && !lifeView.far && this.mesh.name !== 'birds') {
+      // On the map all poses are in one buffer. Reuse the smallest figure
+      // for the lamp projection, even when the map shows the finest one.
+      const dark = this.kind ? this.kind.shade : bodyShade();
+      if (dark) {
+        if (!this.mapShade) {
+          this.mapShade = new THREE.Mesh(this.shapes[2], dark);
+          this.mapShade.frustumCulled = false;
+          this.mapShade.name = this.mesh.name + ' map shade';
+          this.mesh.add(this.mapShade);
+        }
+        this.mapShade.visible = true;
+      }
+    }
     upload(this.poses, this.moved);
     upload(this.looks, this.changed);
   }

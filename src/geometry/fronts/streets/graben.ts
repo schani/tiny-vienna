@@ -1,4 +1,5 @@
 import { GOLD, spot, type FrontLine, type FrontMember, type FrontPlan, type FrontRow, type Pieces } from '../plan';
+import { graben16, graben16Roof } from './graben16';
 import { bee, braun, niche } from './grabenPieces';
 
 /**
@@ -161,32 +162,26 @@ const N13: FrontPlan = {
 
 /** Graben 16: cream Jugendstil house whose round corner rises above the wings; grooved walls, arched windows on small balconies */
 const N16: FrontPlan = {
-  house: 'w107971974', photos: ['commons:Graben Vienna Oct. 2006 001.jpg'], shop: 7.2, top: 24.3, wall: '#d4cab7', trim: '#d6cebc', rough: '#c9bfab', sashes: 'sash#efece0',
-  lines: [{ edges: [15], n: 8 }, ...[14, 13, 12, 11].map((e): FrontLine => ({ edges: [e], at: [0.5] })), { edges: [10], at: [0.5] }, { edges: [9], n: 5 }],
+  house: 'w107971974', photos: ['commons:Graben Vienna Oct. 2006 001.jpg', 'commons:Wien - Graben (43898353814).jpg', 'commons:Wien - Graben (29679517747).jpg'], roof: graben16Roof, finish: graben16, bare: [10, 11, 12, 13, 14], shop: 4.15, base: '#59483d', top: 24.3, wall: '#d4cab7', trim: '#d6cebc', rough: '#c9bfab', sashes: 'sash#efece0',
+  lines: [{ edges: [15], n: 8, pad: [1.4, 2.9] }, ...[14, 13, 12, 11].map((e): FrontLine => ({ edges: [e], at: [0.5] })), { edges: [10], at: [0.5] }, { edges: [9], n: 5, pad: [2.9, 1.4] }],
   rows: [
-    { y: [7.2, 11.9], lines: [0, 6], w: 1.15, lo: 8.4, hi: 10.8, frame: 0.12, head: 'slab', frieze: 0.5, out: 0.24, face: 'bands', course: 0.48, deep: 0.05 },
-    { y: [11.9, 16.0], lines: [0, 6], w: 1.15, lo: 12.6, hi: 15.0, frame: 0.12, face: 'bands', course: 0.48, deep: 0.05 },
-    { y: [16.0, 24.2], lines: [0, 6], w: 1.2, lo: 17.1, hi: 20.0, arch: true, frame: 0.26 },
-    { y: [7.2, 11.9], lines: [1, 2, 3, 4, 5], w: 0.86, lo: 8.4, hi: 10.8, frame: 0.05, sash: [1, 0], sill: false },
-    { y: [11.9, 16.0], lines: [1, 2, 3, 4, 5], w: 0.86, lo: 12.6, hi: 15.0, frame: 0.05, sash: [1, 0], apron: 'panel', sill: false },
-    { y: [16.0, 21.4], lines: [1, 2, 3, 4, 5], w: 0.8, lo: 17.4, hi: 20.0, frame: 0.1, sash: [1, 0] },
-    { y: [21.4, 29.2], lines: [1, 2, 3, 4, 5], w: 0.72, lo: 25.6, hi: 27.8, frame: 0.12, sash: [1, 0] },
+    { y: [4.15, 7.2], lines: [0, 6], w: 2.28, lo: 4.35, hi: 7.03, frame: 0.08, sash: [3, 0], sashes: 'metal#78583c', trim: '#805f43', sill: false },
+    { y: [4.15, 7.2], lines: [1, 2, 3, 4, 5], w: 0.83, lo: 4.35, hi: 7.03, frame: 0.05, sash: [1, 0], sashes: 'metal#78583c', trim: '#805f43', sill: false },
+    { y: [7.2, 11.9], lines: [0, 6], w: 1.42, lo: 7.8, hi: 10.8, frame: 0.12, face: 'bands', course: 0.48, deep: 0.05 },
+    { y: [11.9, 16.0], lines: [0, 6], w: 1.42, lo: 12.6, hi: 15.0, frame: 0.12, face: 'bands', course: 0.48, deep: 0.05 },
+    { y: [16.0, 24.2], lines: [0, 6], w: 1.52, lo: 17.1, hi: 20.65, arch: true, frame: 0.26 },
+    { y: [7.2, 11.9], lines: [1, 2, 3, 4, 5], w: 0.86, lo: 7.8, hi: 10.8, frame: 0.05, sash: [1, 0], sill: false },
+    { y: [11.9, 16.0], lines: [1, 2, 3, 4, 5], w: 0.86, lo: 12.15, hi: 15.35, frame: 0.05, sash: [1, 0], apron: 'panel', sill: false },
+    { y: [16.0, 21.4], lines: [1, 2, 3, 4, 5], w: 0.8, lo: 17.05, hi: 20.05, frame: 0.1, sash: [1, 0] },
+    { y: [21.4, 29.8], lines: [1, 2, 3, 4, 5], w: 0.7, lo: 26.25, hi: 28.8, frame: 0.055, sash: [1, 1], sill: false },
   ],
   members: [
     { is: 'belt', y: [7.1, 7.5], d: 0.3 }, { is: 'belt', y: [11.75, 12.0], d: 0.1, line: [1, 2, 3, 4, 5] }, { is: 'belt', y: [15.7, 16.15], d: 0.26 },
-    { is: 'frieze', y: [16.2, 16.7], motif: 'panels', step: 1.5 },
-    { is: 'balcony', line: 6, at: [0, 1, 2, 3, 4], w: 1.9, y: 16.9, d: 0.7, rail: 'bars', drop: 0.7, step: 1.4 },
-    { is: 'balcony', line: 0, at: [0, 1, 2, 3, 4, 5, 6, 7], w: 1.9, y: 16.9, d: 0.7, rail: 'bars', drop: 0.7, step: 1.4 },
-    { is: 'balcony', line: 6, over: [-0.6, 4.6], y: 7.6, d: 0.75, rail: 'scroll', drop: 0.4, step: 3 },
-    { is: 'balcony', line: 0, over: [0.4, 7.6], y: 7.6, d: 0.75, rail: 'scroll', drop: 0.4, step: 3 },
-    { is: 'shield', line: [0, 6], at: [0.5, 1.5, 2.5, 3.5], y: 20.4, w: 0.7, h: 1.6, m: '#6f6552' },
-    { is: 'frieze', line: [0, 6], y: [21.2, 22.6], motif: 'flutes', step: 0.24, over: [-1, 9] },
-    { is: 'cornice', line: 0, y: [22.7, 24.2], d: 1.15, under: 'blocks', step: 1.45 }, { is: 'cornice', line: 6, y: [22.7, 24.2], d: 1.15, under: 'blocks', step: 1.45 },
-    { is: 'belt', line: [1, 2, 3, 4, 5], y: [21.1, 21.5], d: 0.14 },
-    ...[1, 2, 3, 4, 5].flatMap((line): FrontMember[] => [{ is: 'panel', line, at: [0], w: 0.62, y: [21.9, 24.9], d: 0.05 }, { is: 'pilaster', line, at: [-1], w: 0.22, y: [16.2, 29.2], d: 0.1, order: 'plain' }]),
-    { is: 'cornice', line: [1, 2, 3, 4, 5], y: [29.0, 30.3], d: 0.35, under: 'none', roof: 'metal#7d868e', hood: 1.5 },
-    // mosaics where the wings meet the corner
-    { is: 'wall', line: 6, over: [-0.93, -0.72], y: [20.3, 22.6], d: 0.05, m: 'sash#4e5570' }, { is: 'rosette', line: 6, at: [-0.825], y: 23.3, w: 1.0, h: 1.0, m: '#4e5570' },
+    { is: 'belt', y: [16.15, 16.94], d: 0.12 },
+    { is: 'balcony', line: 6, over: [-0.4, 4.6], y: 7.6, d: 0.75, rail: 'scroll', drop: 0.4, step: 3 },
+    { is: 'balcony', line: 0, over: [-0.6, 7.4], y: 7.6, d: 0.75, rail: 'scroll', drop: 0.4, step: 3 },
+    { is: 'belt', line: [1, 2, 3, 4, 5], y: [20.1, 20.34], d: 0.14 },
+    { is: 'cornice', line: [1, 2, 3, 4, 5], y: [29.32, 29.92], d: 0.32, under: 'none' },
   ],
 };
 
@@ -324,7 +319,7 @@ const N22: FrontPlan = {
 const RUST = '#a99474';
 /** the three houses 26 to 28 are one composition of 1870: rusticated pavilions with arched windows, gables over the attic storey */
 const palace = (house: string, wall: string, trim: string, lines: FrontLine[], arches: number[], members: FrontMember[], photos: string[]): FrontPlan => ({
-  house, photos, shop: 5.0, top: 21.7, wall, trim, rough: RUST, sashes: 'sash#eef0f0', lines,
+  house, photos, atticTrim: lines.map((_,i) => i), shop: 5.0, top: 21.7, wall, trim, rough: RUST, sashes: 'sash#eef0f0', lines,
   rows: ((): FrontRow[] => {
     const by = (o: NonNullable<FrontRow['bays']>[string]) => Object.fromEntries(arches.map((k) => [k, o]));
     return [

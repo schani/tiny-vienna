@@ -11,7 +11,8 @@ import { buildStreetscape, buildTableFor, getStreetscapeData, type StreetscapeRe
 import { liftOf } from './landmarks/water/height';
 import { groundHeight } from './terrain';
 import { surveyed, type RoadsDetail } from './streets';
-import { bikeGreenTex, grassTex, gravelTex, shared, smooth, type SurfaceTex } from './streetTextures';
+import { bikeGreenTex, grassTex, shared, smooth, type SurfaceTex } from './streetTextures';
+import { gardenWay, walkStroke } from './gardenPaths';
 import { pavingMaterial } from './paving';
 import { bush, plantMat } from './trees';
 
@@ -230,11 +231,16 @@ function createLampPoolTexture(): THREE.CanvasTexture {
   return smooth(c, false);
 }
 
-/** `houseAt`: whether a house stands there; `clearings`: what monuments need for themselves */
-export async function buildFurniture(data: CityData, houseAt: (x: number, z: number) => boolean, clearings: Array<{ x: number; z: number; r: number }>): Promise<FurnitureResult> {
+/** Both the furniture worker and the walk map omit furniture at the same sites. */
+export function furnitureSpace(houseAt: (x: number, z: number) => boolean, clearings: Array<{ x: number; z: number; r: number }>) {
   // off the monuments, and the pond in the Burggarten
   const blocked = [...clearings, { x: -309.9, z: 189.2, r: 16 }];
-  const isClear = (x: number, z: number) => !blocked.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r) && !houseAt(x, z);
+  return (x: number, z: number) => !blocked.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r) && !houseAt(x, z);
+}
+
+/** `houseAt`: whether a house stands there; `clearings`: what monuments need for themselves */
+export async function buildFurniture(data: CityData, houseAt: (x: number, z: number) => boolean, clearings: Array<{ x: number; z: number; r: number }>): Promise<FurnitureResult> {
+  const isClear = furnitureSpace(houseAt, clearings);
   const group = new THREE.Group();
   const lampGlobeMat = new THREE.MeshStandardMaterial({
     color: '#fff6de',
@@ -297,21 +303,6 @@ const FEATURED_PLAZA_STREETS = new Set([
   'franziskanerplatz',
   'kärntner straße',
 ]);
-
-function isParkWalkway(pts: Pt2[]): boolean {
-  let sx = 0,
-    sz = 0;
-  for (const [x, z] of pts) {
-    sx += x;
-    sz += z;
-  }
-  const cx = sx / pts.length;
-  const cz = sz / pts.length;
-  // Burggarten & Schillerpark lawns
-  const inBurggarten = cx < -176 && cx > -448 && cz > 86 && cz < 296;
-  const inSchillerpark = cx < -260 && cx > -400 && cz > 395 && cz < 490;
-  return inBurggarten || inSchillerpark;
-}
 
 /** lower edge of the base: below the bed of the rivers where they are cut, with the ground as low as it gets there */
 const FOOT = -47;
@@ -478,15 +469,13 @@ export async function buildGround(data: CityData, detail: RoadsDetail | null = n
     featuredPedUv: number[] = [];
   const alleyPedPos: number[] = [],
     alleyPedUv: number[] = [];
-  const parkGravelPos: number[] = [],
-    parkGravelUv: number[] = [];
   const cyclePos: number[] = [],
     cycleUv: number[] = [];
 
   const inBounds = (pts: Pt2[]) => pts.every(([x, z]) => edgeDepth(x, z) >= 12);
 
   for (const r of data.roads as RoadRecord[]) {
-    if (!inBounds(r.pts) || covered(r.pts, 0.6)) continue;
+    if (!inBounds(r.pts) || gardenWay(r) || covered(r.pts, 0.6)) continue;
     // around Schiller everything is one surface; the ways across it are only on the map
     if (r.kind === 'footway' && r.pts.every(([x, z]) => Math.hypot(x + 327, z - 443) < 38) && r.pts.some(([x, z]) => Math.hypot(x + 327, z - 443) < 22)) continue;
     const lname = (r.name || '').toLowerCase();
@@ -496,12 +485,14 @@ export async function buildGround(data: CityData, detail: RoadsDetail | null = n
       addRibbon(majorRoadPos, majorRoadUv, r.pts, r.width, 0.205, 1);
     } else if (r.kind === 'cycleway') {
       addRibbon(cyclePos, cycleUv, r.pts, Math.max(2.2, r.width), 0.195, 1);
-    } else if ((r.kind === 'footway' || r.kind === 'path') && isParkWalkway(r.pts)) {
-      addRibbon(parkGravelPos, parkGravelUv, r.pts, Math.max(2.8, r.width), 0.19, 1);
     } else if (r.kind === 'pedestrian' && FEATURED_PLAZA_STREETS.has(lname)) {
       addRibbon(featuredPedPos, featuredPedUv, r.pts, Math.max(r.width + 2.2, 9.5), 0.186, 1);
     } else if (r.kind === 'pedestrian' || r.kind === 'footway' || r.kind === 'path') {
-      addRibbon(alleyPedPos, alleyPedUv, r.pts, r.width, 0.184, 1);
+      walkStroke(r.pts, r.width, (ring) => {
+        const pts: Pt2[] = [];
+        for (let i = 0; i < ring.length; i += 2) pts.push([ring[i], ring[i + 1]]);
+        addPolygonMesh(alleyPedPos, alleyPedUv, pts, 0.184, 1);
+      });
     } else {
       addRibbon(minorRoadPos, minorRoadUv, r.pts, r.width, 0.19, 10.0);
     }
@@ -511,11 +502,6 @@ export async function buildGround(data: CityData, detail: RoadsDetail | null = n
   if (plazaPos.length) group.add(laid(plazaPos, plazaUv, 'granite'));
   if (featuredPedPos.length) group.add(laid(featuredPedPos, featuredPedUv, 'granite'));
   if (alleyPedPos.length) group.add(laid(alleyPedPos, alleyPedUv, 'smallsett'));
-  if (parkGravelPos.length) {
-    const paths = paved(parkGravelPos, parkGravelUv, gravelTex);
-    mark(paths.material as THREE.Material, 'G_PATH');
-    group.add(paths);
-  }
   if (minorRoadPos.length) group.add(makeFlatMesh(minorRoadPos, minorRoadUv, '#c8c0b2', 0.9));
   if (cyclePos.length) group.add(paved(cyclePos, cycleUv, bikeGreenTex));
   if (majorRoadPos.length) group.add(laid(majorRoadPos, majorRoadUv, 'asphalt'));
