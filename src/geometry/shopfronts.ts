@@ -516,6 +516,42 @@ export function buildShopfronts(
     }
   }
 
+  /** Raised fields around a recessed joint. The house seed selects the rail
+   * heights and finish. All faces share the existing trim atlas and batch. */
+  function joinery(F: Frame, mid: number, hw: number, head: number, job: StreetEdgeJob) {
+    const style = job.archetype, variant = job.hash % 3;
+    const wood = new THREE.Color((style === 'jugendstil' ? ['#33503d','#475956','#654329'] :
+      style === 'palais' ? ['#755036','#594032','#805131'] : ['#345449','#704b34','#52372a'])[variant]);
+    const shade = wood.clone().multiplyScalar(0.54), edge = wood.clone().multiplyScalar(1.25);
+    const slab = (a: number, b: number, lo: number, hi: number, z: number, t: number, col: THREE.Color, of: Trim = 'plain') =>
+      box(trimB, F, mid+a, mid+b, lo, hi, z, z+t, R(of), col);
+    const cuts = style === 'biedermeier' ? [0, 0.35, 1] : style === 'jugendstil' ? [0, 0.28, 0.86, 1] :
+      style === 'palais' ? [0, 0.22, 0.75, 1] : variant === 1 ? [0, 0.24, 0.5, 0.76, 1] : [0, 0.28, 0.47, 1];
+    const top = head - 0.07;
+    slab(-hw, hw, 0, 0.065, 0, 0.21, darkStone, 'stone');
+    slab(-hw, hw, top, head + 0.05, 0.02, 0.07, wood);
+    for (const s of [-1,1]) {
+      const x = s * hw / 2, r = hw / 2 - 0.009;
+      slab(x-r, x+r, 0.065, top, 0.014, 0.034, wood);
+      slab(x-r, x+r, 0.07, 0.19, 0.048, 0.016, shade);
+      const a = x-r+0.1, b = x+r-0.1;
+      for (let j=1; j<cuts.length; j++) {
+        const low = 0.24 + cuts[j-1]*(top-0.28), high = 0.16 + cuts[j]*(top-0.28);
+        slab(a,b,low,high,0.048,0.021,shade);
+        const glazing = style === 'jugendstil' && j === 2;
+        if (glazing) {
+          pane(F,mid+a+0.04,mid+b-0.04,low+0.04,high-0.04,0.074,'lace',wood);
+          slab(x-0.018,x+0.018,low,high,0.069,0.025,edge);
+        } else slab(a+0.035,b-0.035,low+0.035,high-0.035,0.069,0.022,edge,'panel');
+      }
+      const u=s*0.08;
+      slab(u-0.025,u+0.025,0.93,1.22,0.048,0.015,brass,'gilt');
+      slab(u-0.014,u+0.014,1.08,1.145,0.063,0.055,brass,'gilt');
+      slab(u-0.048,u+0.048,1.09,1.13,0.118,0.022,brass,'gilt');
+    }
+    return wood;
+  }
+
   function buildPortal(F: Frame, s0: number, s1: number, job: StreetEdgeJob) {
     const mid = (s0 + s1) / 2;
     const arched = job.archetype === 'palais' || job.archetype === 'gruenderzeit' || job.archetype === 'jugendstil';
@@ -525,6 +561,15 @@ export function buildShopfronts(
       enter(F, mid - hw - 1.2, mid + hw + 1.2);
       pane(F, mid - hw, mid, 0, 2.8, 0.04, 'hotel', steel, true);
       pane(F, mid, mid + hw, 0, 2.8, 0.04, 'hotel', steel, true);
+      // Anodised aluminium shop entrance or the paired full-height pulls of a glazed lobby.
+      const lobby = job.hash % 2 === 0, grip = lobby ? brass : steel;
+      box(trimB, F, mid-hw, mid+hw, 0, 0.05, 0, 0.18, R('stone'), darkStone);
+      for (const s of [-1,1]) {
+        const x = mid + s*0.095;
+        if (!lobby) box(trimB, F, mid+s*hw/2-hw/2, mid+s*hw/2+hw/2, 0.05, 0.29, 0.04, 0.08, R('plain'), steel);
+        for (const y of [0.9,1.35]) box(trimB, F, x-0.014, x+0.014, y, y+0.03, 0.04, 0.14, R('pole'), grip);
+        box(trimB, F, x-0.019, x+0.019, lobby ? 0.52 : 0.82, lobby ? 1.86 : 1.46, 0.13, 0.17, R('pole'), grip);
+      }
       box(trimB, F, mid - hw - 0.4, mid + hw + 0.4, 2.85, 3.0, 0, 1.2, R('plain'), steel);
       return;
     }
@@ -533,16 +578,13 @@ export function buildShopfronts(
     const jamb = 0.32;
     const sc = job.archetype === 'palais' ? stone : stone.clone().lerp(darkStone, 0.25);
     const spring = arched ? h - hw : 2.45;
-    const wood = new THREE.Color(['#33503d', '#6e4b32', '#4e3526'][job.hash % 3]);
+    const wood = joinery(F, mid, hw, spring, job);
     skirt(F, mid - hw - jamb, mid + hw + jamb, 0.18);
     for (const [a, b] of [[mid - hw - jamb, mid - hw], [mid + hw, mid + hw + jamb]]) {
       box(trimB, F, a, b, 0, arched ? spring : h, 0, 0.16, R('stone'), sc);
       box(trimB, F, a - 0.03, b + 0.03, 0, 0.38, 0, 0.2, R('stone'), sc);
       if (arched) box(trimB, F, a - 0.04, b + 0.04, spring - 0.14, spring + 0.02, 0, 0.21, R('stone'), stone);
     }
-    face(trimB, F, mid - hw, mid + hw, 0, spring - 0.07, 0.03, R('leaves'), wood);
-    box(trimB, F, mid - hw, mid + hw, spring - 0.07, spring + 0.05, 0.02, 0.09, R('plain'), wood);
-    for (const k of [-1, 1]) box(trimB, F, mid + k * 0.09 - 0.02, mid + k * 0.09 + 0.02, 1.05, 1.17, 0.03, 0.09, R('gilt'), brass);
     if (arched) {
       enter(F, mid - hw - 0.4, mid + hw + 0.4);
       fanlight(F, mid, spring + 0.05, hw, wood, 'hotel');
