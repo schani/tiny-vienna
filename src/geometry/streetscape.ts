@@ -355,13 +355,19 @@ function buildLamps(
     .turn([[0.44, 0.15], [0.49, 0.13]], C.lampGrey)
     .ring(0.04, 0.02, C.cable, 0, 0.64, 0);
   const cableGlow = new Kit().turn([[0.001, -0.02], [0.2, 0], [0.36, 0.06], [0.43, 0.15]], '#ffffff');
-  instanced(group, cable, bodyMat, byKind.cableLamp || [], true, 'lamps-cable');
-  instanced(group, cableGlow, glow, byKind.cableLamp || [], false);
+  const hat = bodyMat.clone(), bowl = glow.clone();
+  mark(hat, 'G_HUNG');
+  mark(bowl, 'G_HUNG');
+  function suspended(at: Xf[], name: string) {
+    const top = instanced(group, cable, hat, at, true, name);
+    const light = instanced(group, cableGlow, bowl, at, false, 'lamps-bowl');
+    if (top && light) top.userData.moves = light.userData.moves = 9;
+  }
+  suspended(byKind.cableLamp || [], 'lamps-cable');
   instanced(group, new Kit().turn([[0.11, 0], [0.11, 0.02], [0.06, 0.05], [0.025, 0.07], [0.02, 0.13]], C.bracket).turned(Math.PI / 2), bodyMat, byKind.rosette || [], false);
 
   // Ringstraße catenary over the carriageway: the same luminaire on tall slim masts
-  instanced(group, cable, bodyMat, byKind.spanLamp || [], true, 'lamps-span');
-  instanced(group, cableGlow, glow, byKind.spanLamp || [], false);
+  suspended(byKind.spanLamp || [], 'lamps-span');
   // grey steel masts also carrying the tram catenary (reference/streets/tram/1.jpg)
   const mast = new Kit().turn([[0.34, 0], [0.34, 0.06], [0.29, 0.1], [0.28, 0.5], [0.24, 0.58], [0.23, 0.62], [0.15, SPAN_POLE_H], [0.17, SPAN_POLE_H + 0.02], [0.17, SPAN_POLE_H + 0.12], [0.06, SPAN_POLE_H + 0.22], [0.001, SPAN_POLE_H + 0.24]], '#6c7275');
   instanced(group, mast, bodyMat, spanPoles.map(([x, z]) => [x, gy(x, z), z, 0] as Xf), true, 'lamps-mast');
@@ -1634,9 +1640,11 @@ function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (
   instanced(group, woodenChair(), bodyMat, chairs[1], true, 'sg-chairs');
   instanced(group, new Kit().turn([[0.24, 0], [0.24, 0.05], [0.05, 0.08], [0.045, 0.3], [0.024, 0.31], [0.024, 2.85]], '#a9aeb1'), bodyMat, poles, false);
   const cloth = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
+  mark(cloth, 'G_UMBRELLA');
   for (const [tops, cols, round] of [[canopies, canopyCols, false], [domes, domeCols, true]] as const) {
     if (!tops.length) continue;
     const im = instancedM(group, umbrella(true, round), cloth, tops, true)!;
+    im.userData.moves = 9;
     setShapes(im, im.geometry, umbrella(false, round), CLOSE);
     cols.forEach((col, i) => im.setColorAt(i, col));
     im.instanceColor!.needsUpdate = true;

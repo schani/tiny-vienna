@@ -284,7 +284,7 @@ export class Workshop {
       const building = footprints.nearest(c.x, c.z, 3);
       return { ...c, y: c.y + buildingBase(building), building };
     });
-    return { group, extra: { windows: emissiveMaterials, hero: kitMaterials }, lamps: [...cityLamps(new THREE.Group(), null, [group], groundHeight), ...lights.map(({ index, lantern }) => lanternLight(lantern, buildingBase(index)))], chimneys };
+    return { group, extra: { windows: emissiveMaterials, hero: kitMaterials }, lamps: [...cityLamps(new THREE.Group(), [], [group], groundHeight), ...lights.map(({ index, lantern }) => lanternLight(lantern, buildingBase(index)))], chimneys };
   }
 
   private shops({ data, records, shops, roofs, facades, footprints }: Open, fine: Pieces) {
@@ -310,7 +310,7 @@ export class Workshop {
     const fronts = buildHeroShopfronts(data.buildings, shops, (b) => replaced.has(b.id), hero);
     raiseBuildings(fronts, 'landmark', finish);
     group.add(stands, fronts);
-    return { group, extra: { windows: [...lit, ...emissiveMaterials], hero }, lamps: cityLamps(new THREE.Group(), null, [group], groundHeight) };
+    return { group, extra: { windows: [...lit, ...emissiveMaterials], hero }, lamps: cityLamps(new THREE.Group(), [], [group], groundHeight) };
   }
 
   private raise(group: THREE.Group, footprints: Footprints, own: Set<number>, kind: 'house', finish: (m: THREE.Mesh) => void): void {
@@ -382,12 +382,14 @@ export class Workshop {
       settle(list ? (JSON.parse(await list.text()).off ?? []) : []);
       const { group, lampGlobeMat, lampHaloMat, seats, chairs } = await buildFurniture(data, (x, z) => footprints.at(x, z).some((i) => records[i].h >= 1), this.site.clearings);
       group.updateMatrixWorld(true);
+      const globes = [lampGlobeMat];
       group.traverse((o) => {
+        if (o.name === 'lamps-bowl' && globes.length === 1) globes.push((o as THREE.Mesh).material as THREE.MeshStandardMaterial);
         if (o.name === 'lamps-wall') tagMesh(o as THREE.Mesh, (x, z) => footprints.nearest(x, z, 2));
       });
       const panels = streetIndex(group);
       await this.lay(group, 'furniture', fine, null, true);
-      return { group, panels, extra: { globes: [lampGlobeMat], halos: [lampHaloMat] }, lamps: cityLamps(group, lampGlobeMat, [], thingGround), seats, chairs };
+      return { group, panels, extra: { globes, halos: [lampHaloMat] }, lamps: cityLamps(group, globes, [], thingGround), seats, chairs };
     } finally {
       setStreetscapeSurfaces(null);
     }

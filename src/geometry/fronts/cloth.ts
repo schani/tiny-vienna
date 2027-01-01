@@ -74,6 +74,18 @@ function clothFace(p: Part, i: number, offset: V3[]) {
   p.rooms[i] = offset.flatMap(([x, y]) => [x, y]);
 }
 
+/** A stiff board and its two links pivot together beneath a fixed arm. */
+export function hangingBoard(p: Part, pivot: number, build: () => void) {
+  const first = p.tint.length;
+  build();
+  for (let i = first; i < p.tint.length; i++) {
+    clothFace(p, i, [1, 4, 7].map((k) => {
+      const bend = 0.017 * Math.max(0, pivot - p.pos[i * 9 + k]);
+      return [bend, 0.3 * bend, 0];
+    }));
+  }
+}
+
 /** normal of a skin, to the side from which u runs right and v up */
 function up(f: Skin, u: number, v: number): V3 {
   const e = 0.004, [a, b, c, d] = [f(u - e, v), f(u + e, v), f(u, v - e), f(u, v + e)];
@@ -148,8 +160,9 @@ export function awning(p: Part, o: Awning, x0: number, x1: number, y: number, z:
     };
     sheet(p, f, nu, 8, tint);
     const g: Skin = (u, v) => { const c = f(u, 0); return [c[0], c[1] - val * (1 - v), c[2]]; };
+    if (val) suspend(g, Math.min(0.024, val * 0.081), x0 + y);
     if (val) sheet(p, g, nu, 1, tint);
-    if (o.s) lay(p, letters(o.ink ?? CASE, o.s, w * 0.5, val / 2, val * 0.6, w * 0.5), g, w, val, 1, nu, 1);
+    if (o.s && val) lay(p, letters(o.ink ?? CASE, o.s, w * 0.5, val / 2, val * 0.6, w * 0.5), g, w, val, 1, nu, 1);
     return;
   }
   const shut = o.shape === 'shut', d = shut ? 0.2 : o.d, fall = shut ? 0.04 : drop, z0 = z + 0.09, slope = Math.hypot(d, fall);
@@ -181,6 +194,7 @@ export function awning(p: Part, o: Awning, x0: number, x1: number, y: number, z:
   };
   const g: Skin = (u, v) => [x0 + u * w, rail - 0.01 - val * (1 - v) * edge(u), front + 0.012 + (1 - v) * 0.02 * Math.sin(u * w * 7.3 + x0 * 3)];
   const m = o.cut && o.cut !== 'straight' ? teeth * k : Math.max(n, Math.round(w * 4));
+  if (val) suspend(g, Math.min(0.024, val * 0.081), x0 + y);
   if (val) sheet(p, g, m, 1, tint);
   if (!o.s) return;
   const ink = o.ink ?? CASE;

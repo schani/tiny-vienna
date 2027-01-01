@@ -5,12 +5,12 @@ const p = new THREE.Vector3();
 const m = new THREE.Matrix4();
 
 /** Every glowing lamp body and every lit shop window as a source for the light grid; call once everything stands in place. */
-export function cityLamps(ground: THREE.Object3D, glow: THREE.Material | null, shops: THREE.Object3D[], streetAt: (x: number, z: number) => number): GridLamp[] {
+export function cityLamps(ground: THREE.Object3D, globes: THREE.Material[], shops: THREE.Object3D[], streetAt: (x: number, z: number) => number): GridLamp[] {
   const out: GridLamp[] = [];
   ground.updateMatrixWorld(true);
   ground.traverse((o) => {
     const mesh = o as THREE.InstancedMesh;
-    if (!mesh.isInstancedMesh || mesh.material !== glow) return;
+    if (!mesh.isInstancedMesh || !globes.some((m) => mesh.material === m)) return;
     mesh.geometry.computeBoundingSphere();
     for (let i = 0; i < mesh.count; i++) {
       mesh.getMatrixAt(i, m);
