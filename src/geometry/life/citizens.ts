@@ -121,7 +121,7 @@ bool folkCorner( out vec3 p, out vec3 n ) {
   else if ( part <= 2 ) aChain = vec4( part == 1 ? - a.y : a.y, a.x, a.z, a.w );
   else if ( part <= 4 ) { aChain = vec4( part == 3 ? - b.x : b.x, b.y, b.w, c.x ); aBone.w = b.z; }
   else { aChain = vec4( a.x, c.y, 0.0, 0.0 ); aBone.w = c.z; }
-  vWho = vec4( float( who ), float( layer ), float( h0.y ), wig ? 1.0 : 0.0 );
+  vWho = vec4( float( h0.y >> 8 ), float( layer ), float( h0.y & 255u ), wig ? 1.0 : 0.0 );
   // which clothes are dyed, and which are as they were bought
   uint dye = iLookA.w >> 24;
   bool dyed = ( zone == 1 && ( dye & 1u ) == 1u ) || ( zone == 2 && ( dye & 2u ) == 2u );
@@ -176,7 +176,7 @@ export function citizenLooks(bones: string, uNow: THREE.IUniform, shade: (name: 
         .replace('#include <begin_vertex>', 'vec3 transformed = bP;');
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>\n${LOOKS}varying float vFade;`)
-        .replace('#include <color_fragment>', `if ( vFade > 0.0 && fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) ) < vFade ) discard;\n${DRESSED}`)
+        .replace('#include <color_fragment>', `if ( vFade > 0.0 ) { float rank = fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) ); if ( vFade >= 2.0 ? rank >= vFade - 2.0 : rank < vFade ) discard; }\n${DRESSED}`)
         // hair looks out of the head on either side of a strip
         .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif ( vWho.y > 1.5 ) { normal *= faceDirection; nonPerturbedNormal = normal; }');
     };
@@ -234,9 +234,16 @@ export function guise(kind: BodyKind, r: number, suit: boolean, costume = false,
   const all = ofKind[kind === 'lady' ? 'woman' : kind === 'costume' ? 'man' : kind] ?? [];
   const some = kind === 'child' ? all.filter((i) => !indoors.includes(people[i].name)) : warm ? all.filter((i) => WARM.includes(people[i].name)) : all.filter((i) => people[i].name.startsWith('Business') === suit && (!costume || people[i].mean[0] > 0) && !indoors.includes(people[i].name));
   if (!some.length) return null;
-  const x = r * some.length, i = some[Math.min(some.length - 1, Math.floor(x))], f = x % 1;
-  // a third as in the photograph
-  return { who: i + 1, dye: costume ? 1 : suit ? 0 : (f < 0.36 ? 0 : f < 0.6 ? 1 : f < 0.72 ? 2 : 3), person: people[i] };
+  const x = r * some.length, f = x % 1;
+  let i = some[Math.min(some.length - 1, Math.floor(x))];
+  // These printed shirts have skin in the same fabric island and cannot
+  // take dye. Give their original bright colours less weight in a crowd.
+  if (!warm && !suit && f > 0.23 && ['Female_Adult_01', 'Female_Adult_03', 'Delivery_Male_01'].includes(people[i].name)) {
+    const options = some.filter(j => people[j].mean[0]);
+    if (options.length) i = options[Math.floor(f * options.length)];
+  }
+  // Keep around a fifth in the original colours.
+  return { who: i + 1, dye: costume ? 1 : suit ? 0 : (f < 0.19 ? 0 : f < 0.58 ? 1 : f < 0.67 ? 2 : 3), person: people[i] };
 }
 
 /** For those who draw them elsewhere, see render/guests.ts. */
@@ -274,10 +281,11 @@ export async function loadCitizens(base: string): Promise<void> {
     const url = `${base}people/people.bin`, first = await need(url, (r) => r.arrayBuffer(), { headers: { range: `bytes=0-${TABLE - 1}` } });
     const n = new Uint32Array(first, 0, 1)[0], table = JSON.parse(new TextDecoder().decode(new Uint8Array(first, 4, n))) as { corners: number; indices: number; people: Person[] };
     const head = table.people.length * HEAD, all = new Uint32Array(head * 4), real = new Float32Array(all.buffer), bytes = new Uint8Array(all.buffer);
-    let hair = 0;
+    let hair = 0, skin = 0;
     table.people.forEach((p, i) => {
       const o = i * HEAD * 4, l = LEGS[p.kind], j = p.joints;
-      all.set([head + p.first, p.hair ? hair++ : 0], o);
+      const cast = p.name !== 'Female_Child_02';
+      all.set([head + p.first, cast ? skin++ * 256 + (p.hair ? hair++ : 0) : 0], o);
       real.set(p.mean, o + 2);
       real.set([l[0], l[1], l[2], l[3], ...j.shoulder, j.elbow, j.wrist, ...j.neck, 0], o + 4);
       // The radial scan takes the last hit. A steep ray can hit the head
@@ -291,8 +299,8 @@ export async function loadCitizens(base: string): Promise<void> {
       }
       bytes.set(wrap, (o + 16) * 4);
       // The long robe encloses both arms and the hood conceals the face
-      // in profile. Keep its atlas slot stable, but never cast it as a walker.
-      if (p.name !== 'Female_Child_02') ofKind[p.kind].push(i);
+      // in profile. Keep its geometry index stable, but omit its texture layers.
+      if (cast) ofKind[p.kind].push(i);
     });
     uniforms.uFolk.value = gridOf(all);
     shapes = async () => {
@@ -326,14 +334,19 @@ export async function loadCitizens(base: string): Promise<void> {
   }
 }
 
-let wanted = false;
+let wanted = false, overview = false;
+const arrived: number[] = [];
+export const arrival = (who: number, now: number) => Math.min(1, Math.max(0, (now - arrived[who - 1]) / 300));
 /** Fetches how they look, a few at a time; `renderer` gets the pictures. */
-export function dressCitizens(renderer: THREE.WebGLRenderer, base: string): void {
-  if (wanted || !people.length) return;
-  wanted = true;
+export function dressCitizens(renderer: THREE.WebGLRenderer, base: string, small = false): void {
+  if (wanted || !people.length || (small && overview)) return;
+  if (small) overview = true;
+  else wanted = true;
+  const cast = people.filter(p => p.name !== 'Female_Child_02');
+  const ids = cast.map(p => people.indexOf(p));
   const gl = renderer.getContext() as WebGL2RenderingContext;
   const plain = gl.getExtension('WEBGL_compressed_texture_s3tc'), s3 = gl.getExtension('WEBGL_compressed_texture_s3tc_srgb');
-  const blocks = !!plain && !!s3, less = blocks ? 1 : 2, heads = people.filter((p) => p.hair).length;
+  const blocks = !!plain && !!s3, less = blocks ? 1 : 2, heads = cast.filter((p) => p.hair).length;
   const store = (side: number, layers: number, format: number): THREE.DataArrayTexture => {
     const raw = gl.createTexture()!, t = new THREE.DataArrayTexture(null, side, side, layers);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, raw);
@@ -345,10 +358,27 @@ export function dressCitizens(renderer: THREE.WebGLRenderer, base: string): void
     Object.assign(renderer.properties.get(t) as object, { __webglTexture: raw, __webglInit: true, __version: 0 });
     return t;
   };
-  const skin = store(SIDE / less, people.length * 2, blocks ? s3!.COMPRESSED_SRGB_S3TC_DXT1_EXT : gl.SRGB8_ALPHA8);
-  const strands = store(HAIR / less, Math.max(1, heads), blocks ? s3!.COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT : gl.SRGB8_ALPHA8);
-  uniforms.uFolkSkin.value = skin;
-  uniforms.uFolkHair.value = strands;
+  const side = (small ? 128 : SIDE) / less, hair = (small ? 64 : HAIR) / less;
+  const skin = store(side, cast.length * 2, blocks ? s3!.COMPRESSED_SRGB_S3TC_DXT1_EXT : gl.SRGB8_ALPHA8);
+  const strands = store(hair, Math.max(1, heads), blocks ? s3!.COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT : gl.SRGB8_ALPHA8);
+  const release = (t: THREE.Texture | null) => {
+    if (!t) return;
+    gl.deleteTexture((renderer.properties.get(t) as { __webglTexture: WebGLTexture }).__webglTexture);
+    renderer.properties.remove(t);
+  };
+  const publish = () => {
+    release(uniforms.uFolkSkin.value);
+    release(uniforms.uFolkHair.value);
+    uniforms.uFolkSkin.value = skin;
+    uniforms.uFolkHair.value = strands;
+    renderer.resetState();
+  };
+  const show = (i: number) => {
+    if (!here[i]) arrived[i] = performance.now();
+    here[i] = true;
+  };
+  const upgrade = !small && !!uniforms.uFolkSkin.value;
+  if (!small && !upgrade) publish();
   renderer.resetState();
 
   const put = (t: THREE.DataArrayTexture, side: number, layer: number, gaps: boolean, row: Uint8Array[]): void => {
@@ -366,27 +396,55 @@ export function dressCitizens(renderer: THREE.WebGLRenderer, base: string): void
   };
   const workers = [0, 1].map(() => new Worker(new URL('./squeeze.worker.ts', import.meta.url), { type: 'module' }));
   const root = new URL(`${base}people/`, location.href).href;
-  const queue = people.map((_, i) => i).sort((a, b) => ((a * 7) % people.length) - ((b * 7) % people.length));
+  const queue = cast.map((_, i) => i).sort((a, b) => ((a * 7) % cast.length) - ((b * 7) % cast.length));
   const ask = (w: Worker, q: Ask) => new Promise<Answer>((done) => {
     w.onmessage = ({ data }: MessageEvent<Answer>) => done(data);
     w.onerror = () => done({ url: q.url, sizes: [], error: 'the worker broke' });
     w.postMessage(q);
   });
+  // One contiguous photo sheet per sampler. Keep the small pair visible
+  // during a walk-in until all of the full-resolution layers are ready.
+  if (small) {
+    void Promise.all([
+      ask(workers[0], { url: root + 'overview.webp', side, many: cast.length * 2, columns: 10, gaps: false, blocks }),
+      ask(workers[1], { url: root + 'locks.webp', side: hair, many: heads, columns: 10, gaps: true, blocks }),
+      shapeCitizens(),
+    ]).then(([a, b]) => {
+      workers.forEach(w => w.terminate());
+      if (wanted || a.error || b.error || !triangles) {
+        release(skin);
+        release(strands);
+        if (!wanted) dressCitizens(renderer, base);
+        return;
+      }
+      a.sizes.forEach((row, k) => put(skin, side, k, false, row));
+      b.sizes.forEach((row, k) => put(strands, hair, k, true, row));
+      publish();
+      ids.forEach(show);
+    });
+    return;
+  }
+  let failed = false;
   void Promise.all(workers.map(async (w) => {
     await shapeCitizens();
     if (!triangles) return w.terminate();
     for (let i = queue.shift(); i !== undefined; i = queue.shift()) {
-      const p = people[i];
+      const p = cast[i];
       const a = await ask(w, { url: `${root}${p.name}.webp`, side: SIDE / less, many: 2, gaps: false, blocks });
       const b = p.hair ? await ask(w, { url: `${root}${p.name}-hair.webp`, side: HAIR / less, many: 1, gaps: true, blocks }) : null;
       if (a.error || b?.error) {
+        failed = true;
         console.error('somebody did not arrive', a.error ?? b?.error);
         continue;
       }
       a.sizes.forEach((row, k) => put(skin, SIDE / less, i! * 2 + k, false, row));
-      if (b) put(strands, HAIR / less, people.slice(0, i).filter((o) => o.hair).length, true, b.sizes[0]);
-      here[i] = true;
+      if (b) put(strands, HAIR / less, cast.slice(0, i).filter((o) => o.hair).length, true, b.sizes[0]);
+      if (!upgrade) show(ids[i]);
     }
     w.terminate();
-  }));
+  })).then(() => {
+    if (!upgrade) return;
+    if (failed) { release(skin); release(strands); return; }
+    publish();
+  });
 }
