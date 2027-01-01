@@ -440,7 +440,7 @@ float gGap = 1.0;
 /** metres across a pixel */
 float gPixel = 0.05;
 #ifdef G_STATUE
-/** 1 letters, 0.8 bronze, 0.3 stone below bronze, 0.18 cut stone, 0.14/0.15 cut granite, 0.08 granite, 0.04 porphyry, 0 other stone */
+/** 1 letters, 0.8 bronze, 0.3 stone below bronze, 0.18 cut stone, 0.14/0.15 cut granite, 0.11 sawn marble, 0.08 granite, 0.04 porphyry, 0 other stone */
 varying float vMetal;
 varying vec4 vStone;
 /** the grain seen from whichever side the surface faces */
@@ -489,6 +489,13 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   vec4 rain = gAround( p, w.y, side, top, vec2( 1.6, 0.34 ) );
   bronze *= 1.0 - 0.76 * smoothstep( 0.045, 0.2, light ) * smoothstep( 0.55, 0.64, mix( rain.g, grit.g, 0.25 + 0.7 * smoothstep( 0.35, 0.8, abs( n.y ) ) ) + 0.24 * ( grit.r - 0.5 ) );
   bronze *= mix( vec3( 1.31, 0.94, 0.86 ), vec3( 1.0 ), smoothstep( 0.018, 0.14, light ) );
+  // Basic copper salts collect on rain-facing bronze and in narrow
+  // streams below it. Keep recesses dark and polished letters bare.
+  float exposed = open * smoothstep( -0.36, 0.75, n.y );
+  float trail = smoothstep( 0.045, 0.205, run + 0.12 * ( rain.r - 0.5 ) );
+  float salts = ( 0.13 * open + 0.47 * exposed + 0.52 * trail * open * ( 1.0 - top ) )
+    * smoothstep( 0.008, 0.052, light ) * ( 0.7 + 0.6 * blot.r );
+  bronze = mix( bronze, vec3( 0.162, 0.267, 0.238 ) * ( 0.76 + 0.48 * grit.g ), salts );
   // The baked palette includes sky bleaching and cavity colour. Bring the
   // brightest diffuse reflectances back down before direct light is added.
   float chalk = smoothstep( 0.38, 0.68, c.b / max( c.r, 0.01 ) );
