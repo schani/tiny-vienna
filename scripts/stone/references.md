@@ -42,8 +42,8 @@ tangent projection measured 10.26 L*.
 The inventory reads individual material tags in the landmark kits.
 Only tagged members receive the new stone shading. Plaster, sheet metal, glass and mapped marble skip the bare
 masonry branch. Named granite surfaces use the granite scan. Sandstone
-uses directional grain, and conglomerate uses the gravel scan with reduced
-relief and a limestone matrix. Sources for those scans are in
+uses directional grain. Conglomerate and rubble have separate height
+fields packed in a shared array layer. Sources for the scans are in
 `src/render/scans.json`. Unknown walls retain their existing surface.
 
 ## Material scale
@@ -88,6 +88,9 @@ are as follows. The exposure of the isolated probe differs from the site.
 The granite check measures the largest positive autocorrelation of
 high-pass L* on both axes from 22 mm to 8 m. It uses a 1220 px focal
 length and 3 m range and corrects each lag for its actual overlap.
+The same check on both aggregate scales at 12 m excludes the first
+five pixels (49 mm) so that a large pebble does not correlate with itself.
+The check measures both axes and excludes the physical slab joints.
 
 ## Mortar and exposed aggregate
 
@@ -97,10 +100,13 @@ Four strips on the sunlit side of the [Ruprechtskirche, 16 April
 b* 11.3–12.9. The areas as fractions of the frame (left, top, right,
 bottom) are (0.067, 0.733, 0.117, 0.790), (0.106, 0.844, 0.221, 0.881),
 (0.33, 0.754, 0.419, 0.805) and (0.217, 0.733, 0.246, 0.797).
-The 10th to 90th percentile spread is 13.5–17.4 L*. The isolated probe
-at 3 m gives 48.14, 3.36, 11.66 and a spread of 16.1 L*. The other
-views in the project (2821cb84, b165bc01, 52991fc8) show the thickness
-of the plaster, the bare stones at the door and the shaded north wall.
+For colour, average two exposures after applying the neutral correction
+above. The grey belfry render in ce91680f (RGB 117.5, 111, 103.5)
+gives corrected wall Lab 52.00, 1.53, 6.86. The grey door in
+52991fc8 (RGB 29, 29, 29) gives 32.87, −0.41, 9.28. These are local
+grey estimates. The mean is 42.44, 0.56, 8.07. The 3 m isolated probe
+gives 43.38, 0.80, 8.45. The other views (2821cb84, b165bc01) show the
+thickness of the plaster and the bare stones at the door.
 
 To regenerate the packed layer, run the following commands from the
 checkout with numpy, scipy and Pillow. Each half of the layer carries

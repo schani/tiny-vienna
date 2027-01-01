@@ -1073,11 +1073,11 @@ void gExposedPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
       if ( ( rubble || pebbles ) && gScanOn[ S_RELIEF ] > 0.0 ) {
         vec3 eye = normalize( cameraPosition - w );
         vec2 view = vec2( alongZ ? eye.z : eye.x, eye.y ) / max( .55, abs( dot( eye, n ) ) );
-        face = gRelief( rubble, fine, at, ax, ay, view );
+        face = rubble ? gRelief( true, false, at, ax, ay, view ) : gStoneCuts( at, ax, ay, true, fine, view );
         if ( rubble ) {
           // Brown-grey rubble below the pale remnants of lime render.
           float value = max( .12, .85 + ( face.tone.r - .85 ) * 1.64 );
-          face.tone = value * vec3( .62, .50, .49 );
+          face.tone = value * vec3( .308, .309, .348 );
         } else {
           // Cool slate, ochre and cream inclusions. Hold the matrix
           // neutral between them and leave the socket walls in shade.
@@ -1092,7 +1092,7 @@ void gExposedPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
         if ( fine ) bare = .72;
         face.slope *= fine ? .35 : .65;
       } else if ( crystalline ) {
-        face = gGranite( at, ax, ay );
+        face = gStoneCuts( at, ax, ay, false, false, vec2( 0. ) );
       } else {
         face = gScan( faceLayer, at * scale, ax * scale, ay * scale, roam.r );
       }

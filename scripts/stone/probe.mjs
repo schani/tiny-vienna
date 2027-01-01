@@ -59,7 +59,8 @@ for (const folder of ['heroes', 'landmarks']) {
     const source = read(join(dir, file));
     if (/const GRANITES? = \[?'#/.test(source)) throw Error('Untagged granite: ' + file);
     const found = names.filter(key => source.includes(key + '#') || source.includes(key + ':#') || source.includes('rock.' + key));
-    if (found.length) console.log(file, found.join(', '));
+    if (source.includes('block:#')) found.push('block');
+    if (found.length) console.log(folder + '/' + file, found.join(', '));
   }
 }
 if (/PLASTER[^=]*= ['"](?:limestone|sandstone|granite|conglomerate)/.test(read('src/geometry/landmarks/dominikanerkirche/skin.ts'))) throw Error('Plaster tagged as stone');
@@ -87,17 +88,17 @@ ${body.replace(/\$\{rock\.(\w+)\}/g, (_,name) => rock[name])}
 outColor = vec4(face.tone * pits.tone, pits.open);
 }`);
 
-// The granite scan is layer zero. The output uses only colour, so binding
-// the same array to the unused normal sampler is sufficient.
+// Bind each isolated scan as layer zero. Granite is sRGB, the packed
+// pebble height field is linear. Only the tone is read back.
 write('granite.frag', `#version 300 es
 precision highp float;
-${SCAN_PARS}
+${SCAN_PARS.replace(/#define S_RELIEF \d+/, '#define S_RELIEF 0')}
 uniform float mode;
 out vec4 outColor;
 void main(){
-  float stepSize = 3.0 / 1220.0;
+  float stepSize = (mode < 2. ? 3. : 12.) / 1220.;
   vec2 p = gl_FragCoord.xy * stepSize;
-  if (mode > 0.5) p = p.yx;
-  Scan cut = gGranite(p + vec2(173.4, -251.7),vec2(stepSize,0),vec2(0,stepSize));
+  if (mod(mode, 2.) > 0.5) p = p.yx;
+  Scan cut = gStoneCuts(p + vec2(173.4, -251.7),vec2(stepSize,0),vec2(0,stepSize),mode>=2.,mode>=4.,vec2(0.));
   outColor = vec4(pow(clamp(cut.tone * .28,0.,1.), vec3(.4545)),1.);
 }`);

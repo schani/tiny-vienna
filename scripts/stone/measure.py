@@ -57,15 +57,17 @@ for m, low, high in [(1, 2, 8), (3, 1.9, 8), (12, 1, 5)]:
 
 # Correct for the decreasing area of overlap. Exclude the first 22 mm
 # where a crystal or the filter itself can contribute to both samples.
-for axis in (0, 1):
-    samples = light(Image.open(f'granite-{axis}-0-3.ppm'))
+# At 12 m exclude one large clast (five pixels, about 49 mm).
+for mode in range(6):
+    distance, skip, last = (3, 9, 3254) if mode < 2 else (12, 5, 814)
+    samples = light(Image.open(f'granite-{mode}-0-{distance}.ppm'))
     samples -= cv.GaussianBlur(samples, (0, 0), 3)
     spectrum = np.fft.rfft(samples, 8192, axis=1)
-    corr = np.fft.irfft((abs(spectrum) ** 2).mean(0))[:3254]
+    corr = np.fft.irfft((abs(spectrum) ** 2).mean(0))[:last]
     corr /= samples.shape[1] - np.arange(len(corr))
-    peak = corr[9:].max() / corr[0]
-    print('Granite', 'xy'[axis], '8 m autocorrelation peak', round(peak, 4))
-    assert peak < .05, 'Visible periodic granite grain'
+    peak = corr[skip:].max() / corr[0]
+    print(['Granite', 'Planungshaus', 'Schottentor'][mode // 2], 'xy'[mode % 2], '8 m autocorrelation peak', round(peak, 4))
+    assert peak < .05, 'Visible periodic stone grain'
 
 # Measure the decoded production height fields in metres. The lighter
 # matrix separates each clast, even with block-compressed alpha.

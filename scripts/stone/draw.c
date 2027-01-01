@@ -78,15 +78,25 @@ int main(int argc, char **argv) {
   glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER,
                   GL_LINEAR_MIPMAP_LINEAR);
-  for (int mode = 0; mode <= 2; mode++)
+  for (int mode = 0; mode <= 5; mode++)
     for (int s = 0; s <= 1; s++)
       for (int i = 1; i <= 12; i = i == 1 ? 3 : i * 4) {
 #ifdef GRANITE
-        if (mode == 2 || s || i != 3)
+        if (s || i != (mode < 2 ? 3 : 12))
+          continue;
+        if (mode == 2) {
+          FILE *aggregate = fopen("pebbles.bin", "rb");
+          assert(aggregate);
+          assert(fread(grain, 1, sizeof grain, aggregate) == sizeof grain);
+          fclose(aggregate);
+          glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, 1024, 1024, 1, 0,
+                       GL_RGBA, GL_UNSIGNED_BYTE, grain);
+          glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
+        }
+#else
+        if (mode > 2 || (mode == 2 && (s || i != 3)))
           continue;
 #endif
-        if (mode == 2 && (s || i != 3))
-          continue;
         glUniform1f(glGetUniformLocation(prog, "metres"), i);
         glUniform1f(glGetUniformLocation(prog, "sun"), s);
         glUniform1f(glGetUniformLocation(prog, "mode"), mode);
