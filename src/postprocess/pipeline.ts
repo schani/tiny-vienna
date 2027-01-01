@@ -199,8 +199,13 @@ void main() {
     n += 1.0;
   }
   // in a deep lane there is nothing bright left that would hold them back
-  float want = ${SHADE} / exp2( sum / n );
+  float mean = exp2( sum / max( n, 1.0 ) );
+  float want = ${SHADE} / mean;
   float wide = n < ${(METER * METER * 0.02).toFixed(1)} ? 1.0 : clamp( pow( want, 0.8 ) * pow( max( 1.0, want / 2.0 ), 0.6 ), 1.0, uMost );
+  // Close at most one stop on a bright square. Keep a dead band around
+  // middle grey and leave dusk and artificial light at their own exposure.
+  float day = smoothstep( 1.25, 9.0, uMost );
+  wide *= mix( 1.0, clamp( 0.28 / mean, 0.5, 1.0 ), day );
   gl_FragColor = vec4( wide, 0.0, 0.0, uShare );
 }`;
 
@@ -244,7 +249,7 @@ export class Pipeline {
     this.eyesMat = new THREE.ShaderMaterial({ ...over, transparent: true, uniforms: { tDepth: { value: null }, tColor: { value: null }, uShare: { value: 1 }, uMost: { value: WIDEST[0] } }, fragmentShader: EYES });
     this.postMat = new THREE.ShaderMaterial({
       ...over,
-      vertexShader: 'uniform highp sampler2D tEyes;\nuniform float uExposure, uAdapt;\nvarying float vExposure, vOpen;\nvarying vec2 vUv;\nvoid main() { vUv = uv; vExposure = uExposure; vOpen = mix( 1.0, max( 1.0, texelFetch( tEyes, ivec2( 0 ), 0 ).r ), uAdapt ); gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
+      vertexShader: 'uniform highp sampler2D tEyes;\nuniform float uExposure, uAdapt;\nvarying float vExposure, vOpen;\nvarying vec2 vUv;\nvoid main() { vUv = uv; float aperture = mix( 1.0, max( 0.5, texelFetch( tEyes, ivec2( 0 ), 0 ).r ), uAdapt ); vExposure = uExposure * min( aperture, 1.0 ); vOpen = max( aperture, 1.0 ); gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
       uniforms: {
         ...this.nooks.uniforms,
         ...this.mapField,
