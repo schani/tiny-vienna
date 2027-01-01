@@ -12,21 +12,19 @@ const TAU = Math.PI * 2;
 /** numbers that stay the same from bake to bake, whatever else is drawn */
 const dice = (seed: number) => { let s = seed * 7919 + 13; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; };
 
-/** a leaf of writing, w by h, lying in x and z on y = 0, its head toward -z: lines of words, a red capital, a coat of arms or a drawn border now and then */
+/** The upper half of print.webp holds sixteen quarto pages, then four boards
+ * and eight labels (scripts/prunksaal/print.py). The picture shader reads
+ * the second sheet for u between one and two. */
+function print(k: HallKit, corners: [V3, V3, V3, V3], tile: number) {
+  const [x, y, w, h] = tile < 16 ? [(tile % 8) * 256, Math.floor(tile / 8) * 384, 256, 384]
+    : tile < 20 ? [(tile - 16) * 384, 768, 384, 640] : [1536, 768 + (tile - 20) * 80, 512, 80];
+  const uv: V2[] = [[x + 2, y + h - 2], [x + w - 2, y + h - 2], [x + w - 2, y + 2], [x + 2, y + 2]].map(([u, v]) => [1 + u / 2048, 1 - v / 1408]);
+  for (const i of [1, 2]) k.tri('paint:#ffffff', corners[0], corners[i], corners[i + 1], 1, [uv[0], uv[i], uv[i + 1]]);
+}
 function leafOf(k: HallKit, w: number, h: number, seed: number) {
-  const r = dice(seed), ink: Tint = 'iron:#2a211a', on = (x: number, z: number): V3 => [x, 0.0009, z], bar = (t: Tint, x0: number, x1: number, z0: number, z1: number) => k.quad(t, on(x0, z1), on(x1, z1), on(x1, z0), on(x0, z0));
-  const tone = ['plaster:#e9e0c8', 'plaster:#e2d5b6', 'plaster:#efe9d8'][Math.floor(r() * 3)];
-  k.box(tone, -w / 2, w / 2, 0, 0.0008, -h / 2, h / 2);
-  const m = w * 0.12, X0 = -w / 2 + m, X1 = w / 2 - m, step = 0.0085, top = -h / 2 + h * 0.13, end = h / 2 - h * 0.14, cap = r() < 0.6 ? 0.034 : 0, plate = r() < 0.35 ? h * (0.22 + r() * 0.16) : 0;
-  if (plate) { bar('plaster:#c9b48a', X0, X1, top, top + plate); for (let i = 0; i < 26; i++) { const x = X0 + r() * (X1 - X0) * 0.86, z = top + r() * plate * 0.8; bar(['iron:#4a3a2c', 'cloth:#8f3a2a', 'cloth:#39506b', 'cloth:#6d6a35'][Math.floor(r() * 4)], x, x + 0.004 + r() * 0.02, z, z + 0.003 + r() * plate * 0.18); } }
-  let first = true;
-  for (let z = top + (plate ? plate + 0.012 : 0); z < end; z += step) {
-    let x = X0 + (cap && z < top + (plate ? plate + 0.012 : 0) + cap ? cap + 0.004 : 0);
-    if (cap && first) bar('cloth:#96281f', X0, X0 + cap * 0.85, z, z + cap * 0.9);
-    first = false;
-    const stop = r() < 0.12 ? X0 + (X1 - X0) * (0.3 + r() * 0.5) : X1;
-    while (x < stop - 0.004) { const l = Math.min(stop - x, 0.006 + r() * 0.019); bar(ink, x, x + l, z, z + 0.0032); x += l + 0.0035; }
-  }
+  const a = w / 2, b = h / 2, y = 0.0013;
+  k.box(PAPER, -a, a, 0, 0.0008, -b, b);
+  print(k, [[-a, y, b], [a, y, b], [a, y, -b], [-a, y, -b]], h < 0.2 ? 20 + seed % 8 : seed % 16);
 }
 /** an open book lying on y = 0, pages w wide and h high, rising to both sides of its fold */
 function openBook(k: HallKit, w: number, h: number, seed: number, cover: Tint) {
@@ -91,15 +89,13 @@ export function vitrine(k: HallKit, w: number, d: number, seed: number) {
 }
 /** frame of black tubes with a printed sheet hung in it and two lamps on long arms */
 export function board(k: HallKit, w: number, seed: number, tone: Tint = 'plaster:#d9d6cc') {
-  const h = 2.35, r = dice(seed);
+  const h = 2.35;
   for (const s of [-1, 1]) { k.box(BLACK, (s * w) / 2 - 0.015, (s * w) / 2 + 0.015, 0, h, -0.015, 0.015); k.box(BLACK, (s * w) / 2 - 0.015, (s * w) / 2 + 0.015, 0, 0.03, -0.34, 0.34); k.box(BLACK, (s * w) / 2 - 0.012, (s * w) / 2 + 0.012, h - 0.35, h - 0.325, 0, 0.62); k.limb(BLACK, [(s * w) / 2, h - 0.34, 0.62], [(s * w) / 2, h - 0.42, 0.66], 0.03, 0.036, 14); }
   for (const y of [0.42, h - 0.015]) k.box(BLACK, -w / 2, w / 2, y - 0.012, y + 0.012, -0.012, 0.012);
   k.box(tone, -w / 2 + 0.07, w / 2 - 0.07, 0.86, h - 0.12, -0.006, 0.006);
-  const ink: Tint = 'iron:#2a2a2a';
-  for (const f of [0, 1]) k.at(0, 0, 0, f * Math.PI, () => {
-    for (let c = 0; c < 2; c++) for (let i = 0; i < 24; i++) { let x = -w / 2 + 0.13 + c * (w / 2 - 0.1); const stop = x + w / 2 - 0.17; const y = h - 0.42 - i * 0.026; while (x < stop - 0.01) { const l = Math.min(stop - x, 0.015 + r() * 0.05); k.quad(ink, [x, y, 0.0066], [x + l, y, 0.0066], [x + l, y + 0.011, 0.0066], [x, y + 0.011, 0.0066]); x += l + 0.01; } }
-    let x = -w / 2 + 0.13; for (let i = 0; i < 4; i++) { const l = 0.05 + r() * 0.12; k.quad(ink, [x, h - 0.3, 0.0066], [x + l, h - 0.3, 0.0066], [x + l, h - 0.255, 0.0066], [x, h - 0.255, 0.0066]); x += l + 0.03; if (x > w / 2 - 0.3) break; }
-  });
+  const a = w / 2 - 0.07, z = 0.007;
+  for (const f of [0, 1]) k.at(0, 0, 0, f * Math.PI, () =>
+    print(k, [[-a, 0.86, z], [a, 0.86, z], [a, h - 0.12, z], [-a, h - 0.12, z]], 16 + (Math.floor(seed / 10) + f) % 4));
 }
 /** posts with a rope of red cord between them, through these places */
 export function ropes(k: HallKit, p: V2[]) {

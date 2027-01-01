@@ -89,7 +89,7 @@ export async function loadPictures(base: string, hall: Hall): Promise<THREE.Text
 }
 
 /** what scripts/bake_dom_shape.ts writes beside the shapes */
-interface Scene { lights: Light[]; figures: Figure[]; flames: Flame[]; solids: Solid[]; pictures: number[] }
+interface Scene { lights: Light[]; figures: Figure[]; flames: Flame[]; solids: Solid[]; pictures: number[]; indices?: number[] }
 
 /** Fetches a hall, but for its shapes, which come as they are looked at. Null when `wanted` no longer holds; else what stands in one's way. */
 export async function furnishNave(nave: Nave, base: string, target: () => THREE.WebGLRenderTarget, wanted: () => boolean): Promise<Solid[] | null> {
@@ -100,7 +100,9 @@ export async function furnishNave(nave: Nave, base: string, target: () => THREE.
   ]);
   if (!wanted()) { sheet.dispose(); return null; }
   const turned = (hall.files.more ?? []).flatMap(({ turns }, i) => turns.map(([x, z]) => ({ shape: more[i], place: new THREE.Matrix4().makeScale(x, 1, z) })));
-  nave.furnish({ stone: [{ shape: stone }, ...turned], panes, door, shell }, scene.lights, scene.flames, new Float32Array(scene.pictures), sheet);
+  const pictures = scene.indices ? Float32Array.from({ length: scene.indices.length * 10 }, (_, i) =>
+    scene.pictures[scene.indices![Math.floor(i / 10)] * 10 + i % 10]) : new Float32Array(scene.pictures);
+  nave.furnish({ stone: [{ shape: stone }, ...turned], panes, door, shell }, scene.lights, scene.flames, pictures, sheet);
   const who = stands(scene.figures), shapes = new Map(await Promise.all([...new Set(who.map((s) => s.scan))].map(async (n) => [n, await nave.clusters.load(`${base}scans/${n}.twg`)] as const)));
   for (const s of who) nave.stand(shapes.get(s.scan)!, s.place, s.tint, s.cut);
   nave.light(light);

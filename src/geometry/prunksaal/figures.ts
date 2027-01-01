@@ -11,7 +11,7 @@ import { BULGES, COLUMN, ORDER, STAND } from './plan';
 const TAN: Tint = 'marble:#bf9f78', STONE: Tint = 'marble:#aaa091', BLACK: Tint = 'marble:#1b1f1b', SLAB: Tint = 'skin:#c9c0b2', RED: Tint = 'red:#7a4530';
 export const MARBLE: Tint = 'skin:#d6cec2';
 /** the emperor's marble is yellower than the others' */
-const IVORY: Tint = 'skin:#d3c3a6';
+const IVORY: Tint = 'skin:#dcc09a';
 /** surface of eight sides, cut from a square: rows of height, half its width, and half of what its corners leave of a side */
 type Row = [y: number, half: number, side: number];
 const at = (rows: Row[], y: number): V2 => { let i = 0; while (i < rows.length - 2 && rows[i + 1][0] < y) i++; const [a, b] = [rows[i], rows[i + 1]], f = Math.max(0, Math.min(1, (y - a[0]) / (b[0] - a[0] || 1))); return [a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; };

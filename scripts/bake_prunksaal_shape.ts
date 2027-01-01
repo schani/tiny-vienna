@@ -78,7 +78,14 @@ if (wants('scene') || wants('stone')) {
     clusters('shell', shell);
     clusters('panes', panes);
     const near = (v: number) => Math.round(v * 1e4) / 1e4;
-    writeFileSync(join(out, 'scene.json'), JSON.stringify({ lights: own.lights.map((l) => ({ ...l, steady: true })), flames: own.flames, figures, solids: [], pictures: flat }, (_, v) => (typeof v === 'number' ? near(v) : v)));
+    // The four spheres alone share almost six of every seven picture corners.
+    const pictures: number[] = [], indices: number[] = [], seen = new Map<string, number>();
+    for (let i = 0; i < flat.length; i += 10) {
+      const vertex = flat.slice(i, i + 10).map(near), key = vertex.join(',');
+      if (!seen.has(key)) { seen.set(key, pictures.length / 10); pictures.push(...vertex); }
+      indices.push(seen.get(key)!);
+    }
+    writeFileSync(join(out, 'scene.json'), JSON.stringify({ lights: own.lights.map((l) => ({ ...l, steady: true })), flames: own.flames, figures, solids: [], pictures, indices }, (_, v) => (typeof v === 'number' ? near(v) : v)));
   }
 }
 if (wants('door')) { const door = new InKit(); portal(door, OPEN); clusters('door', door.layers().flatMap((l) => l.parts)); }

@@ -127,7 +127,7 @@ export class Nave {
 
   /** `place`: from the hall's axes to the world */
   constructor(private readonly renderer: THREE.WebGLRenderer, readonly place: THREE.Matrix4, readonly hall: Hall) {
-    if (hall.key === 'dom') this.detail = new DomDetail(renderer);
+    if (hall.key === 'dom' || hall.key === 'prunksaal') this.detail = new DomDetail(renderer, hall.key === 'prunksaal');
     this.inv.copy(place).invert();
     const gl = (this.gl = renderer.getContext() as WebGL2RenderingContext);
     this.clusters = new Clusters(gl);
