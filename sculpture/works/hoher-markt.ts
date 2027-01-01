@@ -82,28 +82,6 @@ function figure(s: Sculpt, cell: number, o: HumanOpt, extra: (c: Fig) => void = 
 }
 /** cloth in its own finer piece */
 const cloth = (c: Fig, rails: V3[][], o: DrapeOpt = {}, k = 0.75) => c.s.detail(() => drape(c.s, rails, { thick: 0.044, top: 0.4, hem: 0.02, ...o }), (c.s.cell ?? 0.04) * k, 0.8);
-/** rails run from own right to own left as seen on side 1; for side -1 they are mirrored */
-const flip = (sg: Side, g: V3[][]): V3[][] => (sg > 0 ? g : g.map((r) => r.map(([x, y, z]): V3 => [-x, y, z]).reverse()));
-/** point down the arm: 0 shoulder, 1 elbow, 2 wrist */
-const onArm = (j: Joints, sg: Side, t: number): V3 => {
-  const [S, E, A] = sg > 0 ? [j.shoulderL, j.elbowL, j.handL] : [j.shoulderR, j.elbowR, j.handR];
-  return t < 1 ? lerp(S, E, t) : lerp(E, A, t - 1);
-};
-/** loose sleeve from the shoulder to arm point t */
-function sleeve(c: Fig, sg: Side, t: number, r0: number, r1: number, o: DrapeOpt = {}) {
-  const path = [0, 0.33, 0.66, 1].map((q) => onArm(c.j, sg, q * t));
-  cloth(c, path.map((p, i) => {
-    const d = norm(sub(path[Math.min(3, i + 1)], path[Math.max(0, i - 1)]));
-    const f = norm(sub([0, 0, 1], mul(d, d[2])));
-    const S = cross(d, f), r = r0 + ((r1 - r0) * i) / 3;
-    return Array.from({ length: 12 }, (_, k): V3 => add(p, add(mul(S, -Math.sin((k / 6) * Math.PI) * r), mul(f, Math.cos((k / 6) * Math.PI) * r))));
-  }), { closed: true, folds: 6, amp: 0.018, fall: 0.4, thick: 0.038, ...o });
-}
-/** rolled edge of a mantle */
-const roll = (c: Fig, pts: V3[], r: number, n = 5) => {
-  const p = spline(pts, 5);
-  c.s.tube(p, p.map((_, i) => r * (0.7 + 0.5 * Math.sin((i / (p.length - 1)) * 3.1))), { k: 0.014, folds: { n, amp: r * 0.28, twist: 3 } });
-};
 /** wing of three rows of feathers: root, direction of the leading edge, direction the feathers fall, span, feather length factor */
 function feathers(s: Sculpt, root: V3, dir: V3, fall: V3, span: number, n = 8, long = 1, m?: string, wide = 1) {
   const [d, f] = [norm(dir), norm(fall)];
@@ -197,6 +175,16 @@ function corinthian(s: Sculpt, r: number, y0: number) {
   }, 0.036);
 }
 
+// At relief scale keep the neck and skull in the same skin and close
+// the thin joins beneath the separately carved hands.
+function reliefFigure(s: Sculpt, o: HumanOpt) {
+  const j = human(s, { ...o, face: false });
+  const stone = { m: MARBLE, k: 0.012 };
+  s.limb(j.neck, j.head, o.child ? 0.073 : 0.061, 0.059, stone);
+  s.limb(j.handL, j.gripL, 0.041, 0.052, stone);
+  s.limb(j.handR, j.gripR, 0.041, 0.052, stone);
+}
+
 /** two putti with garlands among clouds in a framed panel 0.5 x 1.1 m, wall at z = 0 */
 function puttoPanel(s: Sculpt, v: number) {
   const f = '#b0a594', g = '#a89582', w = 0.27, h = 0.56;
@@ -206,14 +194,16 @@ function puttoPanel(s: Sculpt, v: number) {
   s.piece(() => {
     const o = { m: MARBLE, k: 0.012 };
     for (const [x, y, r] of [[0.02, -0.33, 0.15], [-0.1, -0.24, 0.1], [0.12, -0.2, 0.1], [0.04, -0.46, 0.1], [0.15, 0.06, 0.08], [-0.12, 0.3, 0.06]]) s.ell([sg * x, y, 0.0], [r, r * 0.75, 0.035], { m: g, k: 0.02 });
-    s.at({ pos: [sg * -0.05, -0.28, 0.02], ry: sg * 35, scale: 0.44 }, () => human(s, { child: true, tone: MARBLE, hair: 'curly', face: false, girth: 1.15, pelvis: [0, 0.42, 0], lean: 6, footL: [0.12, 0.08, 0.32], footR: [-0.1, -0.04, 0.12], kneeL: [0.3, 0.5, 1], handL: [0.22, 0.86, 0.3], handR: [-0.12, 0.8, 0.34], head: { yaw: sg * 20, pitch: 14 } }));
-    s.at({ pos: [sg * 0.1, -0.06, 0.0], ry: sg * -25, scale: 0.42 }, () => human(s, { child: true, tone: MARBLE, hair: 'curly', face: false, girth: 1.15, pelvis: [0, 0.4, 0], footL: [0.12, 0.05, 0.05], footR: [-0.1, 0.1, 0.2], handL: [0.2, 0.85, 0.2], handR: [-0.3, 0.78, 0.22], head: { yaw: -sg * 25, pitch: 10 } }));
+    s.at({ pos: [sg * -0.05, -0.28, 0.075], ry: sg * 35, scale: 0.44 }, () => reliefFigure(s, { child: true, tone: MARBLE, hair: 'curly', girth: 1.15, pelvis: [0, 0.42, 0], lean: 6, footL: [0.12, 0.08, 0.32], footR: [-0.1, -0.04, 0.12], kneeL: [0.3, 0.5, 1], handL: [0.22, 0.86, 0.3], handR: [-0.12, 0.8, 0.34], head: { yaw: sg * 20, pitch: 14 } }));
+    s.at({ pos: [sg * 0.1, -0.06, 0.065], ry: sg * -25, scale: 0.42 }, () => reliefFigure(s, { child: true, tone: MARBLE, hair: 'curly', girth: 1.15, pelvis: [0, 0.4, 0], footL: [0.12, 0.05, 0.05], footR: [-0.1, 0.1, 0.2], handL: [0.2, 0.85, 0.2], handR: [-0.3, 0.78, 0.22], head: { yaw: -sg * 25, pitch: 10 } }));
     for (let i = 0; i < 3; i++) s.ell([sg * (-0.17 - i * 0.012), 0.06 - i * 0.045, 0.03], [0.065, 0.02, 0.014], { ...o, rz: sg * (30 + i * 12) });
     for (const [x, y] of [[0.05, 0.12], [0.1, 0.05], [0.03, 0.0], [-0.12, -0.16], [0.0, -0.36], [0.07, -0.38], [-0.04, 0.38]]) { s.ring([sg * x, y, 0.06], 0.024, 0.012, [0, 0, 1], o); s.ball([sg * x, y, 0.065], 0.012, o); }
+    // Back the rosettes with stone so the stems survive mesh reduction.
+    s.limb([sg * -0.04, 0.38, 0], [sg * -0.04, 0.38, 0.062], 0.035, 0.021, o);
     // cherub's head peeping from the cloud
     s.ball([sg * (v % 3 ? 0.0 : 0.1), -0.43, 0.035], 0.058, o);
     for (const q of [-1, 1]) for (let i = 0; i < 2; i++) s.ell([sg * (v % 3 ? 0.0 : 0.1) + q * (0.075 + i * 0.01), -0.45 - i * 0.03, 0.025], [0.05, 0.02, 0.014], { ...o, rz: q * (20 - i * 30) });
-  }, 0.0155);
+  }, 0.009);
 }
 
 /** scenes on the round wall; at(x, y, turn, scale) stands a figure x metres along the wall */
@@ -224,10 +214,10 @@ function scene(s: Sculpt, deg: number, kind: 'nativity' | 'magi' | 'presentation
   bow(s, DRUM - 0.05, DRUM + 0.05, deg - w, deg + w, 3.11, 3.16, WALL, 10);
   bow(s, DRUM - 0.05, DRUM + 0.05, deg - w, deg + w, 1.96, 2.01, WALL, 10);
   const on = (x: number, y: number, fn: () => void, out = 0) => { const a = deg + (x / DRUM) / RAD; s.at({ pos: [Math.sin(a * RAD) * (DRUM + out), y, Math.cos(a * RAD) * (DRUM + out)], ry: a }, fn); };
-  const at = (x: number, y: number, ry: number, o: HumanOpt, h = 0.72, out = 0.03) => on(x, y, () => s.at({ ry, scale: h / 1.8 }, () => s.piece(() => human(s, { tone: MARBLE, dress: 'robe', face: false, ...o }), 0.0195)), out);
+  const at = (x: number, y: number, ry: number, o: HumanOpt, h = 0.72, out = 0.03) => on(x, y, () => s.at({ ry, scale: h / 1.8 }, () => s.piece(() => reliefFigure(s, { tone: MARBLE, dress: 'robe', ...o }), 0.021 * s.scale)), out + 0.066);
   const kneel = (sg: number): HumanOpt => ({ dress: 'tunic', hem: 0.25, pelvis: [0, 0.52, 0], footL: [0.12, 0.07, -0.42], footR: [-0.12, 0.1, 0.34], kneeL: [0.1, -1, 0.4], kneeR: [-0.1, 0.6, 1], lean: 12 * sg });
   const sit: HumanOpt = { pelvis: [0, 0.62, 0], footL: [0.12, 0.07, 0.4], footR: [-0.12, 0.07, 0.46] };
-  const child = (x: number, y: number, ry: number, o: HumanOpt) => on(x, y, () => s.at({ ry, scale: 0.24 }, () => s.piece(() => human(s, { child: true, tone: MARBLE, face: false, ...o }), 0.014)), 0.12);
+  const child = (x: number, y: number, ry: number, o: HumanOpt) => on(x, y, () => s.at({ ry, scale: 0.24 }, () => s.piece(() => reliefFigure(s, { child: true, tone: MARBLE, ...o }), 0.006)), 0.15);
   const F = 2.03;
   if (kind === 'nativity') {
     on(0.1, 2.1, () => s.piece(() => {
@@ -438,73 +428,23 @@ function baldachin(s: Sculpt) {
   tie(C[1], C[3], 10.5);
 }
 
-/** angel in tunic and mantle on the corner of a pier; v = which of the four */
+/** The four marble angels are part of the scan. Each gilt branch starts inside its hand. */
 function pierAngel(s: Sculpt, v: number) {
-  const pose: HumanOpt[] = [
-    // front, own left corner: hand on the breast, blossoming twig held up
-    { handR: [0.02, 1.28, 0.2], elbowR: [-1, -0.3, 0.1], palmR: { palm: [0, 0, -1], dir: [1, 0.15, 0.1] }, handL: [0.42, 1.36, 0.22], elbowL: [1, -0.9, 0], holdL: [0.35, 0.8, 0.3], footL: [0.15, 0.07, 0.16], footR: [-0.11, 0.07, -0.05], kneeL: [0.1, 0, 1], side: -4, twist: 8, head: { yaw: -42, pitch: -6, tilt: 4 } },
-    // front, own right corner: twig stretched out low
-    { handR: [-0.46, 0.98, 0.34], elbowR: [-0.6, -0.8, -0.5], holdR: [-0.5, 0.1, 0.85], handL: [0.3, 1.0, 0.1], elbowL: [1, -0.2, -0.6], footR: [-0.15, 0.07, 0.17], footL: [0.11, 0.07, -0.05], side: 4, twist: -10, head: { yaw: -30, pitch: 4 } },
-    // back, own left of the crossing: open hand raised, the other gathering the mantle
-    { handR: [-0.44, 1.36, 0.2], elbowR: [-0.8, -0.9, 0], palmR: { palm: [0.2, 0.2, 1], dir: [-0.2, 1, 0.1], curl: 0.7, spread: 0.6 }, handL: [0.0, 1.06, 0.24], elbowL: [1, -0.4, 0.1], footL: [0.13, 0.07, 0.13], footR: [-0.12, 0.07, -0.04], side: 5, twist: -6, head: { yaw: 45, pitch: 2 } },
-    // back corner: flowers held away from the body
-    { handL: [0.5, 1.02, 0.26], elbowL: [0.6, -0.6, -0.6], holdL: [0.7, 0.35, 0.6], handR: [0.03, 1.27, 0.2], elbowR: [-1, -0.4, 0.1], palmR: { palm: [0, 0, -1], dir: [1, 0.2, 0.1] }, footL: [0.14, 0.07, 0.15], footR: [-0.12, 0.07, -0.04], side: -5, twist: 10, head: { yaw: -35, pitch: 4 } },
-  ];
-  const long = v === 2;
-  const sg: Side = v === 1 ? -1 : 1;
   s.at({ pos: [0, TOP, 0.62] }, () => {
     s.frustum(rect(0.36, -0.28, 0.33), rect(0.34, -0.27, 0.31), 0, 0.1, MARBLE);
-    const j = s.at({ pos: [0, 0.09, 0], scale: 1.07 }, () => figure(s, 0.034, { tone: MARBLE, dress: 'nude', muscle: 0.2, female: true, hair: 'curly', headScale: 1.06, girth: 0.9, ...pose[v] }, (c) => {
-      const { j, T, H } = c;
-      // curls falling on the neck
-      s.detail(() => {
-        for (let i = 0; i < 9; i++) {
-          const a = (100 + i * 20) * RAD, x = Math.sin(a), z = Math.cos(a), L = 0.13 + 0.03 * (i % 3);
-          s.tube(Array.from({ length: 9 }, (_, k): V3 => H(x * 0.088 + Math.sin(k * 1.5 + i) * 0.011, -0.02 - (k / 8) * L, z * 0.092 - 0.012 + Math.cos(k * 1.5 + i) * 0.011)), Array.from({ length: 9 }, (_, k) => 0.026 - k * 0.0014), { k: 0.006 });
-        }
-      }, 0.013, 0.5);
-      const w = j.pelvis;
-      // tunic: bodice with sleeves pushed up, skirt caught above the free knee
-      cloth(c, [0.5, 0.34, 0.2, 0.13].map((y, i) => hoop([0, 0, 0], [0.155, 0.19, 0.175, 0.15][i], [0.11, 0.145, 0.14, 0.13][i]).map(([x, , z]) => T(x, y - (i ? 0 : 0.05 * Math.cos(Math.atan2(x, z))), z))), { closed: true, folds: 13, amp: 0.022, top: 0.6, seed: 3 + v });
-      sleeve(c, 1, 0.72, 0.074, 0.08, { seed: v, thick: 0.038 });
-      sleeve(c, -1, 0.72, 0.074, 0.08, { seed: v + 5, thick: 0.038 });
-      const hem = long ? 0.06 : 0.34;
-      cloth(c, [
-        hoop([w[0], 1.1, 0], 0.15, 0.13), hoop([w[0], 0.94, 0.01], 0.205, 0.17), hoop([w[0] * 0.5, 0.66, 0.03], 0.225, 0.21),
-        hoop([0, hem, 0.0], 0.27, 0.24).map(([x, y, z]): V3 => [x, long ? y : y + 0.4 * Math.exp(-(((x - sg * 0.13) / 0.12) ** 2)) * Math.max(0, z / 0.24), z]),
-      ], { closed: true, folds: 14, amp: 0.045, top: 0.35, drift: 0.7, seed: 6 + v, hem: 0.03 });
-      // mantle from one shoulder across the breast, wound round the hips, its end falling behind the other leg
-      cloth(c, flip(sg, [
-        [T(-0.2, 0.17, 0.02), T(-0.09, 0.22, 0.17), T(0.05, 0.33, 0.18), T(0.15, 0.5, 0.1), T(0.17, 0.56, -0.02)],
-        [T(-0.21, 0.06, 0.03), T(-0.1, 0.09, 0.2), T(0.06, 0.18, 0.2), T(0.19, 0.36, 0.12), T(0.24, 0.46, -0.05)],
-        [T(-0.22, -0.05, 0.04), T(-0.11, -0.06, 0.22), T(0.07, 0.02, 0.22), T(0.23, 0.2, 0.12), T(0.29, 0.32, -0.08)],
-      ]), { folds: 6, amp: 0.034, top: 0.8, seed: 2 + v });
-      roll(c, flip(sg, [[T(-0.2, 0.13, -0.02), T(-0.12, 0.13, 0.17), T(0.05, 0.22, 0.2), T(0.18, 0.4, 0.13), T(0.2, 0.54, 0.0)]])[0], 0.034);
-      cloth(c, flip(-sg as Side, [
-        [[0.05, 1.05, 0.17], [0.17, 1.08, 0.11], [0.23, 1.06, -0.03], [0.14, 1.04, -0.16]],
-        [[0.07, 0.72, 0.22], [0.25, 0.72, 0.14], [0.32, 0.72, -0.05], [0.18, 0.72, -0.21]],
-        [[0.1, 0.36, 0.2], [0.29, 0.3, 0.15], [0.37, 0.24, -0.06], [0.2, 0.26, -0.25]],
-      ]), { folds: 5, amp: 0.055, top: 0.6, seed: 4 + v, hem: 0.06 });
-      cloth(c, [
-        [[-0.2, 1.0, -0.13], [0, 1.02, -0.2], [0.2, 1.0, -0.13]], [[-0.25, 0.5, -0.17], [0, 0.5, -0.25], [0.25, 0.5, -0.17]], [[-0.27, 0.05, -0.16], [0, 0.04, -0.24], [0.27, 0.05, -0.16]],
-      ], { folds: 6, amp: 0.05, top: 0.3, seed: 9 + v });
-    }));
-    const W = '#b3c0b4';
+    if (v === 2) return;
+    const hands: V3[] = [[0.515, 1.68, 0.20], [-0.043, 1.30, 0.30], [0, 0, 0], [0.68, 1.4, 0.25]];
+    const stems: V3[] = [[0.35, 0.85, 0.3], [0.05, -0.84, 0.52], [0, 0, 0], [0.7, 0.35, 0.6]];
+    const p = hands[v], d = stems[v];
     s.piece(() => {
-      for (const x of [-1, 1]) feathers(s, [x * 0.1, 1.5, -0.16], [x * 0.62, 0.72, -0.42], [x * 0.1, -1, -0.08], 0.5, 7, 3.1, W, 1.35);
-    }, 0.03);
-    // gilt twig
-    if (v !== 2) s.piece(() => {
-      const p = add(mul(v === 1 ? j.gripR : j.gripL, 1.07), [0, 0.09, 0]);
       const g = { m: 'gold', k: 0.004 };
-      const d: V3 = [[0.35, 0.85, 0.3], [-0.5, 0.1, 0.85], [0, 0, 0], [0.7, 0.35, 0.6]][v] as V3;
       s.limb(add(p, mul(d, -0.14)), add(p, mul(d, 0.2)), 0.013, 0.011, g);
       for (let k = 0; k < 7; k++) s.ell(add(p, add(mul(d, 0.05 + k * 0.025), [Math.cos(k * 2.4) * 0.05, Math.sin(k * 2.4) * 0.03, Math.sin(k * 2.4 + 1) * 0.05])), [0.034, 0.018, 0.026], { ...g, rz: k * 50 });
     }, 0.018);
   });
 }
 
-/** The three marble figures are in sculpture/scans/vermaehlungsbrunnen.gz.
+/** The marriage group and the four angels are in sculpture/scans/vermaehlungsbrunnen.gz.
  * Joseph holds the flowering staff in his left hand. */
 function floweringStaff(s: Sculpt) {
   s.piece(() => {
