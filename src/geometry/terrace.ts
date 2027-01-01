@@ -104,6 +104,8 @@ const FLIGHT: Pt2[][] = [
 export const TERRACE_WALLS: Pt2[][] = ([
   [...WEST, [AXIS - STAIR.start, STAIR.front]],
   [[AXIS + STAIR.start, STAIR.front], ...EAST, [62.4, 28.6]],
+  // The two fluted urns stand on square plinths just off the façade.
+  ...[-66.2, 32.3].map((x) => [[x - 0.8, 3.5], [x + 0.8, 3.5]]),
   ...FLIGHT,
   ...FLIGHT.map(mirror),
   BANK,

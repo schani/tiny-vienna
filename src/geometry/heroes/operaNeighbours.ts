@@ -206,7 +206,7 @@ function winterGarden(p: Part, x0: number, x1: number, z: number) {
     const n = Math.max(1, Math.round(len / 1.45));
     q.box(EBONY, 0, len, 0.2, 0.95, -0.1, 0.04);
     spread(0, len, n).forEach((x) => q.pane({ x, w: len / n - 0.2, lo: 0.95, hi: 3.3 }, -0.04, EBONY, 1, 0, 0.08, '#5a5144'));
-    for (let i = 0; i <= n; i++) q.box(EBONY, Math.max(0, (i * len) / n - 0.1), Math.min(len, (i * len) / n + 0.1), 0.2, 3.35, -0.1, 0.08);
+    for (let i = 0; i <= n; i++) q.box(EBONY, Math.max(0, (i * len) / n - 0.1), Math.min(len, (i * len) / n + 0.1), 0.2, 3.35, -0.1, 0.08, true);
     q.box(EBONY, -0.1, len + 0.1, 3.3, 3.75, -0.15, 0.16, true);
     q.box(GILT, 0.1, len - 0.1, 3.5, 3.54, 0.16, 0.18);
   };
@@ -216,9 +216,17 @@ function winterGarden(p: Part, x0: number, x1: number, z: number) {
   const [top, foot, out] = [5.75, 3.95, f + 0.55];
   p.quad(WINE, [x0, foot, out], [x1, foot, out], [x1, top, z + 0.05], [x0, top, z + 0.05]);
   p.flat(WINE, x0, x1, foot - 0.3, foot, out);
-  for (const x of [x0, x1]) for (const r of [0, 1]) {
-    const t: V3[] = [[x, top, z + 0.05], [x, foot, z + 0.05], [x, foot, out]];
-    p.tri('#6f1420', t[0], t[r ? 1 : 2], t[r ? 2 : 1]);
+  // Lined canvas and the folded edge under each triangular cheek.
+  const inner = '#6f1420', inset = 0.012;
+  p.quad(inner, [x0, top - inset, z + 0.05], [x1, top - inset, z + 0.05], [x1, foot - inset, out], [x0, foot - inset, out]);
+  p.quad(inner, [x0, foot, out - inset], [x1, foot, out - inset], [x1, foot - 0.3, out - inset], [x0, foot - 0.3, out - inset]);
+  for (const x of [x0, x1]) {
+    const a = x === x0 ? x : x - inset, b = a + inset;
+    const cheek = (u: number): [V3, V3, V3] => [[u, top, z + 0.05], [u, foot, z + 0.05], [u, foot, out]];
+    const [l, m, n] = cheek(a), [r, s, t] = cheek(b);
+    p.tri(inner, l, m, n);
+    p.tri(inner, r, t, s);
+    p.quad(inner, m, s, t, n);
   }
   const k = (foot - top) / (out - z - 0.05);
   for (const x of [x0 + (x1 - x0) * 0.27, x0 + (x1 - x0) * 0.73])

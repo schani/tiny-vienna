@@ -2196,6 +2196,17 @@ export function buildBuildings(
       const verges = plan ? behind.map((edge, e) => planned.has(e) ? { ...edge, spans: edge.spans.filter(s => Math.min(s.ya, s.yb) > planned.get(e)! + 0.5) } : edge) : behind;
       if (plan) {
         const part = drawFront(plan, outer, toRing, facade?.kind, frontPieces);
+        // A hand-built crown replaces the surveyed tower. Join the
+        // interrupted roof slopes over the attic floor. Keep courtyards open.
+        if (known && plan.clear && planned.size) {
+          const deck = Math.min(plan.clear, ...planned.values(), ...known.faces.flatMap((f) => f.rings[0].map(([x, z]) => f.y(x, z)))) - 0.04;
+          triangulateFlatPolygon(mansardSkirtMb, outer, holes, deck, roofCol, idx);
+          for (const [e, top] of planned) {
+            if (top <= deck) continue;
+            const a = outer[e], b = outer[(e + 1) % nRing];
+            part.on(a, b, (q, length) => q.box(plan.wall, 0, length, deck, top, 0, 0.38));
+          }
+        }
         for (const line of plan.atticTrim ?? []) {
           for (const original of plan.lines[line].edges) {
             const e = toRing(original);

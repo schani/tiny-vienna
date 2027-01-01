@@ -1844,7 +1844,7 @@ export function pierced(p: Part, m: Mat, x0: number, x1: number, y0: number, y1:
 /** moulding round an arch between the distances a and b from its edge, d thick */
 export function hem(p: Part, m: Mat, o: Gap, a: number, b: number, d: number): void {
   const [u, v] = [vault(o, a), vault(o, b)];
-  for (let i = 0; i + 1 < u.length; i++) { p.quad(m, [...u[i], d], [...u[i + 1], d], [...v[i + 1], d], [...v[i], d]); p.quad(m, [...v[i], d], [...v[i + 1], d], [...v[i + 1], 0], [...v[i], 0]); if (a > 0.01) p.quad(m, [...u[i], 0], [...u[i + 1], 0], [...u[i + 1], d], [...u[i], d], 0.8); }
+  for (let i = 0; i + 1 < u.length; i++) { p.quad(m, [...u[i], d], [...u[i + 1], d], [...v[i + 1], d], [...v[i], d]); p.quad(m, [...v[i], d], [...v[i + 1], d], [...v[i + 1], 0], [...v[i], 0]); p.quad(m, [...u[i], 0], [...u[i + 1], 0], [...u[i + 1], d], [...u[i], d], 0.8); }
 }
 /** what fills an arch above the height y */
 function lunette(p: Part, m: Mat, o: Gap, y: number, z: number): void {
