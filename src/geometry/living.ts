@@ -38,7 +38,7 @@ export interface LivingCitySystem {
   setFrozen: (frozen: boolean) => void;
   /** what people wear */
   setSeason: (season: Season) => void;
-  setRain: (rain: boolean) => void;
+  setRain: (rain: boolean, snow?: boolean) => void;
   /** the crowd follows the clock, 0..24 */
   setHour: (hour: number) => void;
   getFollowTarget: (mode: FollowMode) => Pick<Mover, 'x' | 'z' | 'fx' | 'fz' | 'speed'> | null;
@@ -90,7 +90,7 @@ export function buildLivingCity(
   let night = false;
   let busy = 1;
   let season: Season = 'spring';
-  let rain = false;
+  let rain = false, snow = false;
   void loadCars().then(loadHorses);
   onCars((coarse) => {
     traffic?.reshape();
@@ -129,7 +129,7 @@ export function buildLivingCity(
         crowd.addStatic('sitter', x - 0.07 * Math.sin(yaw), z - 0.07 * Math.cos(yaw), yaw, { floor });
     }
     crowd.setSeason(season);
-    crowd.setRain(rain);
+    crowd.setRain(rain, snow);
     await breath();
     trams = await buildTrams(T);
     const { occupied } = crowd;
@@ -246,9 +246,10 @@ export function buildLivingCity(
       crowd?.setSeason(to);
       traffic?.setSeason(to);
     },
-    setRain: (to) => {
+    setRain: (to, snowy = false) => {
       rain = to;
-      crowd?.setRain(to);
+      snow = snowy;
+      crowd?.setRain(to, snow);
     },
     setHour: (h) => {
       busy = h < 1 ? 0.15 : h < 5.5 ? 0 : h < 8 ? 0.35 : h < 19 ? 1 : h < 22.5 ? 0.6 : 0.3;

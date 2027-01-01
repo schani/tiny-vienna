@@ -27,7 +27,10 @@ const DARK_HAIR = ['#1a1818', '#241d1a', '#2b2320'];
 const GREY = ['#8d8984', '#b9b5ae', '#cfccc6', '#77736e'];
 // Graben, reference/streets/graben/{15,furn-3}.jpg. Light linen and
 // off-white shirts among charcoal, denim, navy and stone. Occasional red.
-const SUMMER_TOPS = ['#ebe8e1', '#dcd8cf', '#232427', '#2c3548', '#8fa3b8', '#34415b', '#c9b79b', '#59604e', '#b8c4cc', '#3c3f45', '#ac433b', '#d6c3b4', '#6f8595', '#94a08a', '#e2dccb', '#1d1e20', '#2d333b', '#3f6fb0', '#e7e6df', '#50525a'];
+const SUMMER_TOPS = ['#f2efe8', '#e8e0d3', '#27292d', '#475674', '#a1bbd2', '#fbf4e9', '#d8c3a4', '#6d7961', '#cbd7e2', '#515760', '#ce5045', '#e7c5b6', '#769ab6', '#a7ba9c', '#efe7d4', '#252629', '#45515e', '#437abf', '#ecebee', '#898d98'];
+// Stephansplatz life-4 and Graben furn-3: pale shirts, faded blue, sand,
+// warm rose and darker knitwear. Autumn and winter add wool and outerwear.
+const SPRING_TOPS = ['#dfdacf', '#9db6c9', '#465576', '#ebebdf', '#718470', '#4a4b53', '#a95451', '#34405b', '#b9a390', '#d9cdb7', '#6090ad', '#c8b5be', '#37373c', '#a4abba'];
 const COOL_TOPS = ['#d8d3c7', '#2b2c30', '#2f3a4f', '#6a6c70', '#8c7f6d', '#5d2f36', '#4d5546', '#b3a48c', '#3d4148', '#9b9ea2', '#7a4a3a'];
 const TROUSERS = ['#2b3444', '#1f2024', '#3f5570', '#5a718c', '#2c2d31', '#8d8069', '#4b4a45', '#34465e', '#6b6a66', '#22262e', '#7b8da0'];
 const LIGHT_TROUSERS = ['#c4b69c', '#dcd6ca', '#8d8069', '#7c93ab', '#4a5f7a', '#2a2b30', '#5c5e58', '#b0a992', '#33415a'];
@@ -45,6 +48,18 @@ export const UMBRELLAS = ['#1c1e23', '#23293a', '#5e262c', '#1c1d20', '#38463c',
 
 const W = WEAR;
 
+// More occasional colours in a large crowd: saffron, berry, petrol, rust,
+// seagreen, lilac and the lighter and darker washes of denim.
+const EXTRA = ['#ac7331', '#d4ad54', '#844374', '#934638', '#436839', '#1c6570', '#629888', '#305993', '#91729a', '#754a32', '#ca7379', '#bd5485', '#7599bd', '#b7cb8a', '#839e65', '#eee9d7', '#babdcc', '#b49b7a', '#5e3f68'];
+export function fabrics(season: Season) {
+  return {
+    tops: (season === 'summer' ? SUMMER_TOPS : season === 'spring' ? SPRING_TOPS : [...COATS, ...COOL_TOPS]).map(hex),
+    extra: EXTRA.map(hex),
+    washes: [...LIGHT_TROUSERS, ...TROUSERS, ...SKIRTS, '#1c2026', '#917452', '#c7d5df', '#855450', '#435c42'].map(hex),
+    bottoms: (season === 'summer' ? LIGHT_TROUSERS : TROUSERS).map(hex),
+  };
+}
+
 export type Role = 'street' | 'tourist' | 'elegant' | 'guide' | 'mozart' | 'driver' | 'musician' | 'suit' | 'gown' | 'bride' | 'groom';
 
 /** `R` decides everything, so the same person turns up in the clothes of another season */
@@ -58,7 +73,7 @@ export function outfit(R: () => number, kind: BodyKind, role: Role, season: Seas
   const hot = season === 'summer' ? 0.8 : season === 'spring' ? 0.3 : 0;
   const wear: number[] = [];
   const look: Look = {
-    top: hex(pick(R, season === 'summer' ? SUMMER_TOPS : COOL_TOPS)), bottom: hex(pick(R, hot > 0.5 ? LIGHT_TROUSERS : TROUSERS)), skin: hex(pick(R, dark ? DARK_SKIN : SKIN)), hair: hex(pick(R, old ? GREY : dark ? DARK_HAIR : HAIR)),
+    top: hex(pick(R, season === 'summer' ? SUMMER_TOPS : season === 'spring' ? SPRING_TOPS : COOL_TOPS)), bottom: hex(pick(R, hot > 0.5 ? LIGHT_TROUSERS : TROUSERS)), skin: hex(pick(R, dark ? DARK_SKIN : SKIN)), hair: hex(pick(R, old ? GREY : dark ? DARK_HAIR : HAIR)),
     accent: hex(pick(R, BAGS)), shoes: hex(pick(R, R() < 0.55 ? SNEAKERS : LEATHER)), coat: hex(pick(R, JACKETS)), mask: 0,
     girth: child ? 0.22 : 0.16 + R() * 0.2 + (R() < 0.3 ? R() * 0.35 : 0) + (old ? 0.08 : 0), wide: woman ? R() * 0.55 * (R() < 0.25 ? 1.8 : 0.7) : 0.25 + R() * 0.45,
   };
@@ -71,7 +86,7 @@ export function outfit(R: () => number, kind: BodyKind, role: Role, season: Seas
   }
   if (covered) {
     wear.push(W.JACKET);
-    if (long < (season === 'winter' ? 0.6 : 0.3) && !child) {
+    if (!child && (season === 'winter' || season === 'autumn') && long < (season === 'winter' ? 0.6 : 0.3)) {
       wear.push(W.COAT);
       look.coat = hex(pick(R, COATS));
     }

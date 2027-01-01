@@ -1,4 +1,5 @@
 // Steps the crowd's clock and measures everyone in five views: speed, acceleration, facing against motion, slip of planted feet.
+// node scripts/check_walkers.mjs 60 4800 40 gait [summer | spring | autumn | winter]
 // node scripts/check_walkers.mjs [seconds] [people] [zoom | sweep] [below | arcades | steps]   (from the project folder); sweep zooms in and out all the time
 import { readFile } from 'node:fs/promises';
 import { build } from 'esbuild';
@@ -14,7 +15,7 @@ const out = join(tmpdir(), `walkers-${process.pid}.mjs`);
 await build({
   stdin: {
     resolveDir: join(root, 'src'),
-    contents: `export * from './geometry/life/people'; export { buildWalkMap } from './geometry/life/walkmap'; export { buildTraffic } from './geometry/life/traffic'; export { poseNow, soleInWorld } from './geometry/life/gait';
+    contents: `export { loadCitizens } from './geometry/life/citizens'; export * from './geometry/life/people'; export { buildWalkMap } from './geometry/life/walkmap'; export { buildTraffic } from './geometry/life/traffic'; export { poseNow, soleInWorld, stepLength } from './geometry/life/gait';
       export { setLifeView } from './geometry/life/kit'; export { bodyClock, G, GLIDES, POSE, P } from './geometry/life/bodyMesh'; export { SCENE_SPOTS } from './geometry/scenes/folk'; export { belowAt } from './geometry/below';${GROUND}`,
   },
   bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error', plugins: [await groundFiles(root)],
@@ -31,9 +32,16 @@ const grid = M.buildWalkMap(data, T, statues, ss, rd, Object.values(walks));
 const traffic = await M.buildTraffic(T, grid);
 traffic.fence(grid);
 for (const { x, z, r } of Object.values(M.SCENE_SPOTS).flat()) grid.stampCircle(x, z, r, 1);
+if (where === 'gait') await M.loadCitizens('data/');
 const t0 = performance.now();
 const crowd = await M.buildCrowd(T, grid, +people, (o) => traffic.movers(o));
 console.log('built in', Math.round(performance.now() - t0), 'ms', JSON.stringify(crowd.counts()));
+if (where === 'gait') {
+  const { gait } = await import('./gait.mjs');
+  crowd.setSeason(process.argv[6] || 'summer');
+  gait(M, crowd, traffic, +seconds);
+  process.exit(0);
+}
 
 const ARCADES = [[-865, -635, 45, 'Rathausplatz 2–4'], [-825, -770, 50, 'Reichsratsstraße'], [-60, 320, 70, 'Oper'], [-1020, -440, 60, 'Friedrich-Schmidt-Platz'], [-945, -527, 45, 'Arkadenhof'], [-541, 50, 35, 'Burgtor'], [85, -655, 35, 'Altes Rathaus'], [-440, -700, 40, 'Schottenstift'], [-620, -470, 70, 'Burgtheater'], [-244, -246, 25, 'Looshaus'], [131, -248, 25, 'Haas-Haus'], [-325, -140, 65, 'Hofburg'], [-287, -75, 40, 'Schweizerhof']];
 const STEPS = [[-790, -210, 65, 'Parlament'], [-668, -768, 45, 'Universität'], [-735, -782, 45, 'Arkadenhof der Universität'], [-636, 232, 40, 'KHM'], [-732, 122, 40, 'NHM'], [-910, -70, 40, 'Justizpalast'], [-216, -950, 30, 'Börse'], [-350, 484, 35, 'Akademie'], [-400, 60, 45, 'Neue Burg']];

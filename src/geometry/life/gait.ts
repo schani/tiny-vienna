@@ -287,16 +287,35 @@ export function stepFeet(f: Feet, b: Body, l: Limbs, s: number, dt: number, grou
 
 /**
  * Writes feet and pelvis of a person into the pose. The same place, size and yaw must go into the pose, or the feet slide.
- * `seat`: how far the pelvis is lowered anyway.
+ * `balance`: constrain the pelvis during a close-up human step.
  */
-export function writeFeet(p: Float32Array, o: number, f: Feet, b: Body, l: Limbs, s: number, dt: number): void {
+export function writeFeet(p: Float32Array, o: number, f: Feet, b: Body, l: Limbs, s: number, dt: number, balance = false): void {
   const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw);
   const step = Math.max(0.25 * l.hip, stepLength(b.speed, l.hip * s) / s);
   const effort = Math.min(1, b.speed / 0.7);
   const leg = (l.hip - l.ankle) * 0.985;
+  // During braking or a sideways avoidance step, the route can outrun both
+  // feet. Keep the pelvis within half a step of their support segment. Shift
+  // the render origin and compensate both leg targets, never the footfalls.
+  let x = b.x, z = b.z;
+  if (balance) {
+    const sway = p[o + P.SWAY] * s;
+    const ax = f.x[0] - x - fz * sway, az = f.z[0] - z + fx * sway;
+    const ux = f.x[1] - f.x[0], uz = f.z[1] - f.z[0];
+    const t = Math.min(1, Math.max(0, -(ax * ux + az * uz) / (ux * ux + uz * uz || 1)));
+    const dx = ax + t * ux, dz = az + t * uz, d2 = dx * dx + dz * dz;
+    const reach = step * s * 0.49;
+    if (d2 > reach * reach) {
+      const k = 1 - reach / Math.sqrt(d2);
+      x += dx * k;
+      z += dz * k;
+      p[o + P.X] = x;
+      p[o + P.Z] = z;
+    }
+  }
   let drop = 0.004;
   for (const i of [0, 1] as const) {
-    const dx = (f.x[i] - b.x) / s, dz = (f.z[i] - b.z) / s;
+    const dx = (f.x[i] - x) / s, dz = (f.z[i] - z) / s;
     const along = dx * fx + dz * fz, side = dx * fz - dz * fx;
     let lift = (f.y[i] - f.ground) / s, pitch: number;
     const off = -0.68 * effort, on = 0.3 * effort;
@@ -318,8 +337,10 @@ export function writeFeet(p: Float32Array, o: number, f: Feet, b: Body, l: Limbs
     if (f.swing === i) continue;
     // how low the hip must come for the leg to reach
     const piv = (pitch > 0 ? BALL : HEEL) * l.hip;
-    const ankleZ = along + piv - Math.cos(pitch) * piv + Math.sin(pitch) * l.ankle, ankleY = lift + Math.sin(pitch) * piv + Math.cos(pitch) * l.ankle;
-    const across = side - (i ? 1 : -1) * l.hipX;
+    const yaw = f.yaw[i] - b.yaw;
+    const roll = piv - Math.cos(pitch) * piv + Math.sin(pitch) * l.ankle;
+    const ankleZ = along + Math.cos(yaw) * roll, ankleY = lift + Math.sin(pitch) * piv + Math.cos(pitch) * l.ankle;
+    const across = side + Math.sin(yaw) * roll - (i ? 1 : -1) * l.hipX - p[o + P.SWAY];
     drop = Math.max(drop, l.hip - ankleY - Math.sqrt(Math.max(0.01, leg * leg - ankleZ * ankleZ - across * across)));
   }
   f.drop = drop > f.drop ? drop : Math.max(drop, f.drop - 0.5 * dt);
@@ -369,6 +390,7 @@ export function poseNow(p: Float32Array, o: number, l: Limbs): Float32Array {
   q[P.SIN] = Math.sin(b.yaw);
   q[P.COS] = Math.cos(b.yaw);
   const [left, right] = [q[G.SWING_L], q[G.SWING_R]];
+  q[P.SWAY] = 0;
   writeFeet(q, 0, f, b, l, q[P.SCALE], 0);
   const swing = (q[P.RZ] - q[P.LZ]) * (0.915 / l.hip) * ARM_SWING;
   q[P.LA] += swing * left;
@@ -376,7 +398,6 @@ export function poseNow(p: Float32Array, o: number, l: Limbs): Float32Array {
   q[P.RA] -= swing * right;
   q[P.RE] += Math.max(0, -swing) * 0.9 * right;
   q[P.LEAN] = l.hipX ? 0.035 : 0;
-  q[P.SWAY] = 0;
   q[P.FADE] -= GLIDES;
   return q;
 }

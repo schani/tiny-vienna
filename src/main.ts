@@ -844,7 +844,7 @@ async function init() {
   };
   const setWeather = (w: Weather) => {
     atmosphere.weather = w;
-    living.setRain(w === 'rain');
+    living.setRain(w === 'rain', w === 'snow');
     choose('weather-btn', (b) => b.dataset.weather === w);
     if (w === 'snow' && atmosphere.season !== 'winter') setSeason('winter');
   };

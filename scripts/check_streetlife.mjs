@@ -1,5 +1,6 @@
 // Run from the project root. Exercises the real geometry, instance counts
 // and shader sources without a city browser. glslangValidator is optional.
+// Add --gait to step all 4,394 walkers for one minute at 30 Hz.
 import assert from 'node:assert/strict';
 import { readFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -42,6 +43,7 @@ async function audit() {
   await M.loadDogs('data/');
   await M.loadCars();
   assert.ok(M.breeds().length);
+  M.keepWarm('summer');
   const kids = new Set();
   for (let k = 0; k < 60; k++) {
     const g = M.guise('child', k / 60, false);
@@ -118,21 +120,29 @@ async function audit() {
   for (const kind of ['man', 'woman', 'child']) {
     const body = new M.BodyMesh(bodies[kind], 1, kind, undefined, kind);
     const i = body.alloc();
-    for (const suit of [false, true]) for (let r = 0; r < 64; r++) {
-      const who = r / 64, g = M.guise(kind, who, suit);
-      if (dressed.has(g.person.name)) continue;
-      dressed.add(g.person.name);
-      for (let bits = 0; bits < 8; bits++) {
-        const mask = M.wears(...[BEANIE, SCARF, BACKPACK].filter((_, k) => bits & (1 << k))) | (suit ? 1 << SHIRTFRONT : 0);
-        body.dress(i, { who, mask, girth: 0, wide: 0, skin: 0, shoes: 0, hair: 0, bottom: 0, top: 0, accent: 0, coat: 0 });
-        assert.equal(body.look[2] >>> 24, g.who);
-        const blocked = /^(Male_Adult_1[78]|Wood_Male_01)$/.test(g.person.name);
-        assert.equal(body.look[7] & M.wears(BEANIE, SCARF, BACKPACK), mask & M.wears(BEANIE, SCARF, BACKPACK) & ~(blocked ? 1 << BEANIE : 0), g.person.name);
+    for (const season of ['summer', 'winter', 'spring', 'autumn']) for (const wet of [false, true]) {
+      M.keepWarm(season, wet);
+      for (const suit of [false, true]) for (let r = 0; r < 64; r++) {
+        const who = r / 64, g = M.guise(kind, who, suit);
+        for (const { person: { name } } of [g, M.guise(kind, who, suit, false, true)]) {
+          assert.doesNotMatch(name, /^(Gardener|Wood|Delivery)_/);
+          if (!wet) assert.doesNotMatch(name, /^(Male_Adult_18|Female_Adult_(04|07|14))$/);
+          if (season === 'summer') assert.doesNotMatch(name, /^(Male_Adult_(03|04|05|17)|Female_Adult_09|Business_Female_02)$/);
+        }
+        if (dressed.has(g.person.name)) continue;
+        dressed.add(g.person.name);
+        for (let bits = 0; bits < 8; bits++) {
+          const mask = M.wears(...[BEANIE, SCARF, BACKPACK].filter((_, k) => bits & (1 << k))) | (suit ? 1 << SHIRTFRONT : 0);
+          body.dress(i, { who, mask, girth: 0, wide: 0, skin: 0, shoes: 0, hair: 0, bottom: 0, top: 0, accent: 0, coat: 0 });
+          assert.equal(body.look[2] >>> 24, g.who);
+          const blocked = /^(Male_Adult_1[78]|Wood_Male_01)$/.test(g.person.name);
+          assert.equal(body.look[7] & M.wears(BEANIE, SCARF, BACKPACK), mask & M.wears(BEANIE, SCARF, BACKPACK) & ~(blocked ? 1 << BEANIE : 0), g.person.name);
+        }
       }
     }
   }
   console.log(dressed.size, 'bodies × 8 accessory combinations');
-  assert.ok(dressed.size >= 45);
+  assert.equal(dressed.size, 42);
   M.keepWarm('winter');
   for (let i = 0; i < 16; i++) assert.equal(M.guise('child', i / 16, false).person.name, 'Male_Child_01');
   M.keepWarm('summer');
@@ -182,4 +192,8 @@ async function audit() {
 }
 try { await audit(); } catch (e) { console.error(e); process.exitCode = 1; }
 finally { stop(); await rm(tmp, { recursive: true, force: true }); }
+if (!process.exitCode && process.argv.includes('--gait')) {
+  const run = spawnSync(process.execPath, ['scripts/check_walkers.mjs', '60', '4800', '40', 'gait'], { stdio: 'inherit' });
+  assert.equal(run.status, 0);
+}
 process.exit(process.exitCode || 0);
