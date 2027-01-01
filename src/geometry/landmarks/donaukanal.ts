@@ -33,12 +33,13 @@ export default (data: CityData): HeroModuleResult => {
   for (const [side, , line] of PLAN.rails) fence(solid, iron, flat3(line), !side ? { pace: 9.6, field: 2.4, kerb: 0.1, stone: '#a59f94', metal: '#8fb083', draw: farRail, piers: false } : { pace: 7.2, field: 1.65, kerb: 0.24, stone: '#b3aa98', metal: '#5d7a57', draw: ringField });
   bridges(solid, iron, PLAN);
   ships(solid, waterAt(PLAN));
-  station(solid, -6.2);
+  const settledLamps = station(solid, -6.2);
+  for (const lamp of settledLamps) lamp.y += lift(lamp.x, lamp.y, lamp.z);
   dress(solid, PLAN);
   for (const w of PLAN.water) bed(solid, w.map(flat2), waterAt(PLAN), '#4b5638');
   group.add(...coat.finish(stones, furnished(data)), ...settled(stones, data, () => 0));
   group.add(...settled(solid, data, lift), ...settled(iron, data, lift, true));
   group.add(...shrubs(planting(PLAN), lift));
   for (const w of PLAN.water) group.add(settle(sheet({ rings: w.map(flat2), y: waterAt(PLAN), axis: PLAN.axis, piers: PLAN.decks.flatMap((d) => d.piers.map(flat2)), canal: true, cell: 15 }), lift));
-  return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
+  return { group, settledLamps, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };

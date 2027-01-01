@@ -144,7 +144,9 @@ async function landing() {
     export {Part} from './heroes/iconicKit';
     export {Mesh,BufferGeometry,BufferAttribute,MeshBasicMaterial} from 'three';`);
   const part = new m.Part();
-  m.station(part,-6.2);
+  const lamps = m.station(part,-6.2);
+  if (lamps.length !== 7 || lamps.some(l => !Number.isFinite(l.y) || l.y < -6.4 || l.y > -6.23))
+    throw Error('Schiffstation uplights are missing or above the quay');
   // Isolate the cladding. V-shaped legs span the camera plane on the
   // quay, so an eye inside a steel tube would see its backface first.
   const panels = [], pos = part.pos;

@@ -14,6 +14,8 @@ export interface HeroModuleResult {
   skipPredicate?: (b: BuildingRecord) => boolean;
   /** Lamp centres in the same local height datum as the landmark. */
   lamps?: import('../render/lightGrid').GridLamp[];
+  /** Lamps on a quay already lifted into world space with its mesh. */
+  settledLamps?: import('../render/lightGrid').GridLamp[];
   steamPoints?: Array<{ x: number; y: number; z: number }>;
 }
 
