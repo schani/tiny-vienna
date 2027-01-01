@@ -39,7 +39,8 @@ export class DomDetail {
 
   near({ x, z }: THREE.Vector3): void {
     for (const i of this.started) if (this.textures[i]) this.blend[i] = Math.min(1, this.blend[i] + 0.06);
-    if ((Math.abs(x + 21) < 10 && Math.abs(z) < 12) || (Math.abs(x - 28) < 10 && Math.abs(z) < 10)) this.image(0, 'dom-print');
+    if ((Math.abs(x + 21) < 10 && Math.abs(z) < 12) || (Math.abs(x - 28) < 10 && Math.abs(z) < 10) ||
+        Math.hypot(x - 2.6, z + 1.95) < 9 || Math.hypot(x - 50.6, z - 14.2) < 9) this.image(0, 'dom-print');
     if (x < -4 && Math.abs(z) > 4) this.image(3, 'dom-chapel');
     if (this.worker) return;
     const i = x > 45 && Math.abs(z) < 13 && !this.started.has(1) ? 1 :
