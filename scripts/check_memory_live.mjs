@@ -83,6 +83,19 @@ try {
     await page.waitForTimeout(5000);
     await measure(visit[0]);
   }
+  // The day route should have released both 3D lamp textures. Jump back
+  // across twilight and make sure the second bake binds both before fading in.
+  assert.deepEqual(await page.evaluate(() => {
+    const { G } = window.__tinyWien;
+    return [G.gLampOn.value, !!G.gLamps.value, !!G.gLampDir.value];
+  }), [0, false, false]);
+  await page.evaluate(() => window.__tinyWien.setClock(21));
+  await page.waitForFunction(() => {
+    const { G, renderer } = window.__tinyWien;
+    return G.gLampOn.value > 0 && G.gLampMix.value === 1 &&
+      [G.gLamps.value, G.gLampDir.value].every(t => t && renderer.properties.get(t).__webglTexture);
+  }, null, { timeout: 15000 });
+  await measure('night-again');
   assert.deepEqual(errors, []);
 } finally {
   try { await context?.close(); } finally { rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }

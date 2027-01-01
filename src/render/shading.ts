@@ -34,6 +34,7 @@ export const G = {
   /** 0 until the grid is baked */
   gOn: { value: 0 },
   gLampOn: { value: 0 },
+  gLampMix: { value: 1 },
   gSunLight: { value: new THREE.Color() },
   /** lightens the shade while buildings are flattened to show the street */
   gOpen: { value: 0 },
@@ -141,7 +142,7 @@ uniform vec2 uHeapsGone;
 uniform float uHeapsHere, gCoverSky;
 ${FOLD}
 #endif
-uniform float gOn, gLampOn, gSunMix, gOpen, gSkyPower, gTime, gClouds, gSnow, gWet, gClose, gFlood, gBlades;
+uniform float gOn, gLampOn, gLampMix, gSunMix, gOpen, gSkyPower, gTime, gClouds, gSnow, gWet, gClose, gFlood, gBlades;
 /** what the sun itself adds to the colour */
 vec3 gSunPart = vec3( 0.0 );
 // how far what is seen lies behind the surface that is drawn, along the sight line in metres
@@ -199,7 +200,7 @@ vec3 gIndirect( vec3 w, vec3 n, vec4 sky, vec3 skyColor, vec3 groundColor ) {
     c = gCell( w + n * 0.9 );
     vec3 l = texture( gLamps, c ).rgb;
     vec3 d = texture( gLampDir, c ).rgb * 2.0 - 1.0;
-    e += l * l * 6.0 * gLampOn * ( 1.0 - 0.35 * gSnow ) * max( 0.0, 0.45 + 1.1 * dot( n, d ) );
+    e += l * l * 6.0 * gLampOn * gLampMix * ( 1.0 - 0.35 * gSnow ) * max( 0.0, 0.45 + 1.1 * dot( n, d ) );
   }
   return mix( plain, e, gOn );
 }
@@ -403,7 +404,7 @@ vec3 gAcross( vec3 w, vec3 r, vec3 n, float steps ) {
   vec3 warm = gSunMix < 1.0 ? gBounced( gSunBounceA, c, way ) : vec3( 0.0 );
   if ( gSunMix > 0.0 ) warm = mix( warm, gBounced( gSunBounceB, c, way ), gSunMix );
   vec3 seen = ( warm * gSunLight + gBounced( gSkyBounce, c, way ) * ( gZenith + gHorizon ) * 1.57 * gSkyPower ) * 0.318;
-  if ( gLampOn > 0.0 ) { vec3 l = texture( gLamps, c ).rgb; seen += l * l * 0.5 * gLampOn; }
+  if ( gLampOn > 0.0 ) { vec3 l = texture( gLamps, c ).rgb; seen += l * l * 0.5 * gLampOn * gLampMix; }
   // its windows are dark, its cornice and string courses catch the light
   if ( up > 1.0 ) {
     vec2 q = vec2( dot( p.xz, vec2( - n.z, n.x ) ) / 2.9, ( up - 0.9 ) / 3.9 );
