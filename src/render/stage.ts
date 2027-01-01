@@ -427,7 +427,7 @@ export class Stage {
   /** the light changes with the clock, the weather and the lamps */
   private noticeLight(): void {
     const { sky, fill, sun, direction } = this.lights;
-    const { gTime: _t, gWind: _w, gClouds: _c, gVeil: _v, gClose: _n, gHaze: _h, ...steady } = G;
+    const { gTime: _t, gWind: _w, gAir: _air, gDrift: _drift, gClouds: _c, gVeil: _v, gClose: _n, gHaze: _h, ...steady } = G;
     let i = 0, changed = false;
     const see = (v: number) => {
       if (!(Math.abs(v - this.seen[i]) < 0.004)) {

@@ -1,3 +1,4 @@
+import { air, drift } from './breeze';
 import { cumulus, FOLD } from './cumulus';
 import * as THREE from 'three';
 import { grainTexture } from './grain';
@@ -43,6 +44,8 @@ export const G = {
   gDome: { value: new THREE.Vector2(1, 1) },
   gSkyPower: { value: 1 },
   gTime: { value: 0 },
+  gAir: air,
+  gDrift: drift,
   gWind: { value: 0.35 },
   gClouds: { value: 0 },
   /** on foot: how much sun the clouds let through at 0, 0, and how that changes by the metre eastwards and southwards; w: whether it counts */
@@ -76,8 +79,9 @@ vec3 gCell( vec3 w ) {
 }
 `;
 
-/** needs `gTime`, `gClouds` and `gVeil` */
-export const SKY_NOISE = /* glsl */ `float gHash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
+/** needs `gDrift`, `gClouds` and `gVeil` */
+export const SKY_NOISE = /* glsl */ `uniform vec2 gDrift;
+float gHash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
 float gNoise( vec2 p ) {
   vec2 i = floor( p ), f = fract( p );
   f = f * f * ( 3.0 - 2.0 * f );
@@ -87,7 +91,7 @@ float gNoise( vec2 p ) {
 float gCloud( vec2 xz ) {
   // on foot what the clouds one sees do to the sun
   if ( gVeil.w > 0.5 ) return clamp( gVeil.x + dot( gVeil.yz, xz ), 0.3, 1.0 );
-  vec2 p = xz / 210.0 + vec2( gTime * 0.011, gTime * 0.004 );
+  vec2 p = xz / 210.0 - gDrift * 0.035;
   return 1.0 - gClouds * smoothstep( 0.5, 0.72, gNoise( p ) * 0.68 + gNoise( p * 2.7 + 7.0 ) * 0.32 );
 }
 `;
@@ -211,7 +215,7 @@ vec3 gGlassSky( vec3 r ) {
     sky += fair * smoothstep( 0.003, 0.05, r.y ) * exp( -0.00006 * distance_ ) * ( cloud - sky * h.a );
   }
   if ( r.y > 0.015 && fair < 1. ) {
-    vec2 q = r.xz / ( r.y + 0.09 ) * 0.62 + gTime * vec2( 0.0042, 0.0016 );
+    vec2 q = r.xz / ( r.y + 0.09 ) * 0.62 - gDrift * 0.0135;
     float edge = mix( 0.60, 0.30, gCoverSky );
     float thick = gNoise( q ) * 0.5 + gNoise( mat2( 0.8, 0.6, -0.6, 0.8 ) * q * 2.07 + 3.1 ) * 0.25 + 0.12;
     sky *= 1. + ( 1. - fair ) * smoothstep( edge, edge + 0.17, thick ) * ( thick - 0.52 ) * 0.36;
@@ -367,7 +371,7 @@ vec3 gAcross( vec3 w, vec3 r, vec3 n, float steps ) {
 #else
   vec3 sky = mix( gHorizon, gZenith, pow( clamp( r.y, 0.0, 1.0 ), 0.55 ) ) * gSkyPower;
   if ( r.y > 0.02 && gClouds > 0.01 ) {
-    vec2 q = r.xz / ( r.y + 0.09 ) * 0.62 + gTime * vec2( 0.0042, 0.0016 );
+    vec2 q = r.xz / ( r.y + 0.09 ) * 0.62 - gDrift * 0.0135;
     float heap = 0.5 * gNoise( q ) + 0.27 * gNoise( q * 2.07 + 3.1 ) + 0.15 * gNoise( q * 4.3 + 9.0 );
     sky = mix( sky, 0.8 * gHorizon + 0.16 * gSunLight, 0.8 * smoothstep( 0.52, 0.68, heap ) );
   }

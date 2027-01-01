@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { drift } from './breeze';
 import { SKY_NOISE } from './shading';
 
 export interface Rect {
@@ -313,6 +314,7 @@ export const underlay = () =>
       uFogColor: { value: new THREE.Color() },
       uFogDensity: { value: 0 },
       gHaze: { value: 0 },
+      gDrift: drift,
       gTime: { value: 0 },
       gClouds: { value: 0 },
       gVeil: { value: new THREE.Vector4(1, 0, 0, 0) },
