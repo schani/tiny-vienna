@@ -83,7 +83,7 @@ export class Rooms implements Ways {
   }
 
   private static covers(x: number, z: number): boolean {
-    return wide(x, WELL.x0 - 0.5, WELL.x1 + 1) && wide(z, WELL.z0 - 0.6, WELL.z1 + 0.6) || wide(x, WELL.x1, 39.9) && Math.abs(z) < 9.6 || Math.abs(x) < 8.9 && Math.abs(z) < 17.6 || (Math.abs(x - PORTAL.x) < PORTAL.half + 0.2 && wide(z, 9, 10.1));
+    return wide(x, WELL.x0 - 0.5, WELL.x1 + 1) && wide(z, WELL.z0 - 0.6, WELL.z1 + 0.6) || wide(x, WELL.x1, 39.9) && Math.abs(z) < 9.6 || Math.abs(x) < (Math.abs(z) < 15.3 ? 8.6 : 7.8) && Math.abs(z) < 17.6 || (Math.abs(x - PORTAL.x) < PORTAL.half + 0.2 && wide(z, 9, 10.1));
   }
   covers({ x, y, z }: Vector3): boolean { return y < 40 && Rooms.covers(x, z); }
   under({ x, z }: Vector3): boolean { return Rooms.covers(x, z) || (Math.abs(x - PORTAL.x) < PORTAL.half && wide(z, 10, 10.9)); }

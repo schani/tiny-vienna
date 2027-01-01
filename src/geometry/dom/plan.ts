@@ -1,11 +1,17 @@
 import type { Vector3 } from 'three';
 import type { Ways } from '../../render/indoors';
+import { APSES } from '../heroes/domApses';
 import { AXIS } from '../heroes/domRoof';
 import { FLOOR, type Solid } from './insideKit';
 import { APSE, NAVE, STEPS, WALL, WEST_END } from './shell';
 
 /** Where one can walk in the cathedral, in its own axes: a raster of 10 cm. */
 const CELL = 0.1, X0 = -31, Z0 = -32, W = 1040, H = 660;
+
+const within = (p: readonly (readonly [number, number])[], x: number, z: number) => p.reduce((odd, [ax, az], i) => {
+  const [bx, bz] = p[(i + 1) % p.length];
+  return az > z !== bz > z && x < ax + ((z - az) / (bz - az)) * (bx - ax) ? !odd : odd;
+}, false);
 
 export class Plan implements Ways {
   private readonly open = new Uint8Array(W * H);
@@ -42,7 +48,9 @@ export class Plan implements Ways {
   /** whether this place is under the vaults or in the walls around them */
   private static covers(x: number, z: number): boolean {
     const d = Math.abs(z - AXIS);
-    return x > -30.7 && x < 73 && d < (x < WEST_END ? NAVE + 0.4 : x > 20.8 && x < 30.2 ? 31.2 : WALL + 0.6);
+    // round the three apses by their outer walls: the corners between them belong to the square
+    if (x > 60) return within(APSES, x, z);
+    return x > -30.7 && d < (x < WEST_END ? NAVE + 0.4 : x > 20.8 && x < 30.2 ? 31.2 : WALL + 0.6);
   }
   covers({ x, y, z }: Vector3): boolean {
     return y < 28 && Plan.covers(x, z);

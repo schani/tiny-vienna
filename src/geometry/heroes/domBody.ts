@@ -1,3 +1,4 @@
+import { APSES } from './domApses';
 import { corners, hidden, type DomSurvey } from '../stephansdomParts';
 import { type Opening, outline, type Tint, type V2, type V3 } from './churchKit';
 import { type Head, Tracery } from './domTracery';
@@ -208,7 +209,6 @@ function walls(k: DomKit, p: V2[], draw: (length: number, x: number, z: number) 
   });
 }
 
-const APSES: V2[] = [[60.1, 19.1], [64.8, 15.5], [64.8, 8.3], [69.8, 8.3], [73.5, 4], [73.5, -1.7], [69.8, -6.1], [64.8, -6.2], [64.8, -13.4], [60.2, -17.1]];
 /** foot of the roof behind the parapet */
 const EAVES = ([[35.2, 18.1], [60.2, 18.1], [64.2, 14.4], [64.2, 7.4], [69.5, 7], [72.9, 2.7], [72.9, -2.7], [69.5, -6.5], [64.2, -6.9], [64.2, -14], [60.2, -17.7], [35.2, -17.7]] as V2[]).map(([x, d]): V2 => [x, AXIS + d]);
 /** buttresses around the apses: foot and direction */
