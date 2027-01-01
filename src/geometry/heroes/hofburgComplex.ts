@@ -1,3 +1,4 @@
+import { hands } from '../clockHands';
 import * as THREE from 'three';
 import type { CityData } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
@@ -848,8 +849,7 @@ function amalienWing(): Part {
     const [c, s] = [Math.cos((i * Math.PI) / 6), Math.sin((i * Math.PI) / 6)];
     q.limb('dark', [clock + c * 0.86, 22.4 + s * 0.86, FACE + 0.27], [clock + c * 1.08, 22.4 + s * 1.08, FACE + 0.27], 0.045, 0.045, 4);
   }
-  q.limb('gold', [clock, 22.4, FACE + 0.32], [clock + 0.8, 22, FACE + 0.32], 0.07, 0.03, 4);
-  q.limb('gold', [clock, 22.4, FACE + 0.32], [clock - 0.18, 22.95, FACE + 0.32], 0.09, 0.05, 4);
+  hands({ tri: (m, a, b, c) => q.tri(m.startsWith('minute') ? 'minute' : 'hour', a, b, c) }, '#e6b23c', clock, 22.4, FACE + 0.32, 1.1, true);
   lay(p, q, [144.2, -221.65], [198.4, -221.95]);
 
   // octagonal bell tower with the moon ball

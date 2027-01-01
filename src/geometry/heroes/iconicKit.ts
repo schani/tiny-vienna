@@ -1,3 +1,4 @@
+import { handCorner, fitHands } from '../clockHands';
 import * as THREE from 'three';
 import { Greens } from '../greens';
 import { Growing } from '../growing';
@@ -1313,7 +1314,9 @@ export function meshes(p: Part, data: Pick<CityData, 'buildings'>, id = '', dres
   const nor = normals(p), { pos, light, soft, slim } = p, greens = beds?.greens ?? new Greens(), house = beds?.index ?? index;
   p.tint.forEach((m, i) => {
     const at = m.indexOf('#');
-    const kind = m.slice(0, at);
+    const surface = m.slice(0, at);
+    const pointer = surface === 'minute' || surface === 'hour';
+    const kind = pointer ? '' : surface;
     const hex = m.slice(at);
     if (kind === 'bush') return greens.add(pos, i * 9, hex, house);
     const curtain = kind === 'dom' || kind === 'domwarm';
@@ -1323,6 +1326,7 @@ export function meshes(p: Part, data: Pick<CityData, 'buildings'>, id = '', dres
     const key = `${kind}|${fine}`;
     let lot = lots.get(key);
     if (!lot) lots.set(key, (lot = { kind, fine, pos: new Growing(Float32Array), nor: new Growing(Int8Array), col: new Growing(Float32Array), uv: new Growing(Float32Array), room: new Growing(Float32Array), shop: new Growing(Float32Array) }));
+    if (pointer) handCorner(lot.pos, lot.pos.length / 3, surface === 'minute');
     const seen = p.rooms[i];
     // a room behind the glass brings its own colours; the tint of the glass only leans on them
     const tinted = seen && kind !== 'vestibule' && kind !== 'ink' && !curtain && kind !== 'stain' && kind !== 'shop', paint = kind ? undefined : beds?.paint, shade = `${tinted ? '*' : paint ? '+' : ''}${hex}`;
@@ -1368,7 +1372,7 @@ export function meshes(p: Part, data: Pick<CityData, 'buildings'>, id = '', dres
       geo.setAttribute('aRoom', new THREE.BufferAttribute(room.take(), 4));
       geo.setAttribute('aShop', new THREE.BufferAttribute(shop.take(), 4));
     }
-    const mesh = new THREE.Mesh(geo, dress(kind, () => skin(kind)));
+    const mesh = new THREE.Mesh(geo, fitHands(pos, geo, dress(kind, () => skin(kind))));
     mesh.castShadow = kind !== 'vestibule' && kind !== 'shop' && kind !== 'clear' && kind !== 'display' && kind !== 'ink' && (!fine || fine === FINE[2]);
     mesh.receiveShadow = true;
     if (fine) mesh.userData.fine = fine;

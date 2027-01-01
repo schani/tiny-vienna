@@ -1,3 +1,4 @@
+import { timeShader } from '../geometry/clockHands';
 import { paintShader } from './tints';
 import { gridShader } from './streetGrid';
 import { streamBed } from './stream';
@@ -49,6 +50,7 @@ export const G = {
   gDome: { value: new THREE.Vector2(1, 1) },
   gSkyPower: { value: 1 },
   gTime: { value: 0 },
+  gHands: { value: new THREE.Vector4(1, 0, 1, 0) },
   gAir: air,
   gDrift: drift,
   gWind: { value: 0.35 },
@@ -1427,6 +1429,7 @@ Object.defineProperty(THREE.Material.prototype, 'onBeforeCompile', {
       } finally {
         nesting--;
       }
+      if (!nesting && this.defines?.G_HANDS !== undefined) shader.vertexShader = timeShader(shader.vertexShader);
       if (!nesting && !(this as THREE.RawShaderMaterial).isRawShaderMaterial) shader.vertexShader = paintShader(gridShader(shader.vertexShader));
       if (this.defines?.G_STREAM !== undefined) G.gStreamBed.value ??= streamBed();
       if (this.defines?.G_WATER !== undefined) G.gWaves.value ??= waves();

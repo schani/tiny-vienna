@@ -1,3 +1,4 @@
+import { hands } from '../clockHands';
 import type { Pt2 } from '../../types';
 import { block, type Plan } from './edgeKit';
 import { GREEK, GREEK_RING } from './edgeRoofs';
@@ -290,8 +291,7 @@ function belfry(p: Part, o: Pt2[]) {
       };
       for (let k = 0; k < 24; k++) spoke('#a67f36', (k + 0.5) * 0.2618, 0.07, 0.004, 0.24, 0.02, -0.096);
       for (let k = 0; k < 12; k++) spoke('#2a241c', k * 0.5236, 0.29, 0.013, 0.39, 0.02, -0.095);
-      spoke('#2a241c', 0.15, -0.08, 0.02, 0.33, 0.008, -0.08);
-      spoke('#2a241c', 2.05, -0.06, 0.024, 0.22, 0.012, -0.085);
+      hands(q, '#2a241c', x, y, -0.085, 0.4);
     } else tracery(q, x, y, 0.44, -0.1, [[1, 0, 0.16], [6, 0.42, 0.2], [12, 0.8, 0.16]]);
     archivolt(q, x, 21.68, 0.6, 0.34, 0, 24);
     for (const s of [-1, 1]) q.box(TRIM, x + s * 0.7 - 0.08, x + s * 0.7 + 0.08, open.lo, 21.68, 0, 0.08);

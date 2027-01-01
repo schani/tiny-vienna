@@ -1,3 +1,4 @@
+import { hands } from '../clockHands';
 import type { Pt2 } from '../../types';
 import { joints, quoins } from './eastKit';
 import { block, type Plan } from './edgeKit';
@@ -94,8 +95,7 @@ function turret(p: Part) {
     f.arc('#e5d9b8', 0, 22.85, 0.72, 1.12, 1.83, 1.86, 0, Math.PI * 2, 20);
     f.arc('#d9c89b', 0, 22.85, 0, 0.5, 1.83, 1.85, 0, Math.PI * 2, 14);
     for (let k = 0; k < 12; k++) f.limb('#2c2b29', [Math.cos((k * Math.PI) / 6) * 0.8, 22.85 + Math.sin((k * Math.PI) / 6) * 0.8, 1.87], [Math.cos((k * Math.PI) / 6) * 1.05, 22.85 + Math.sin((k * Math.PI) / 6) * 1.05, 1.87], 0.035, 0.035, 3);
-    f.limb('metal#c9a24f', [0, 22.85, 1.89], [-0.55, 23.3, 1.89], 0.05, 0.03, 4);
-    f.limb('metal#c9a24f', [0, 22.85, 1.89], [0.75, 22.2, 1.89], 0.05, 0.03, 4);
+    hands(f, '#c9a24f', 0, 22.85, 1.89, 1.1);
     f.hood(OCHRE, 0, 1.75, 24.6, 1.4, 1, 0.75, 1);
     f.quad(SHEET, [-1.9, 24.95, 2.1], [0, 26.05, 2.1], [0, 26.05, 0], [-1.9, 24.95, 0]);
     f.quad(SHEET, [0, 26.05, 2.1], [1.9, 24.95, 2.1], [1.9, 24.95, 0], [0, 26.05, 0]);

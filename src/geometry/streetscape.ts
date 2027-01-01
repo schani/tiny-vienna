@@ -1,3 +1,4 @@
+import { hands, handCorner, fitHands } from './clockHands';
 import { guideposts } from './guideposts';
 import { bins } from './litterBin';
 import { gardenTables, hash, kioskExtras, roundTable, underUmbrella } from './cafeLayout';
@@ -1751,11 +1752,22 @@ function buildClock(group: THREE.Group) {
       const a = (i * Math.PI) / 6;
       kit.box(0.016, 0.3, 0.008, BRASS, Math.sin(a) * 0.42, Math.cos(a) * 0.42, side * 0.083, 0, 0, -a);
     }
-    // a quarter past seven
-    for (const [a, l, w] of [[Math.PI / 2, 0.36, 0.02], [3.8, 0.27, 0.03]]) kit.box(w, l, 0.008, BRASS, Math.sin(a) * l * 0.4 * side, Math.cos(a) * l * 0.4, side * 0.096, 0, 0, -a * side);
   }
   // arm to the wall
   kit.beam([0.1, -0.52, 0], [0.75, -1.1, 0], 0.14, BLACK).beam([0.45, -0.3, 0], [1.05, -0.3, 0], 0.05, BLACK);
   const [px, pz] = [x + out[0] * 0.95, z + out[1] * 0.95];
-  instanced(group, kit, bodyMat, [[px, gy(px, pz) + 5.3, pz, Math.atan2(along[0], along[1])]], true, 'clock');
+  const plate = new Part();
+  hands(plate, BRASS, 0, 0, 0.096, 0.5);
+  const first = kit.shape().attributes.position.count;
+  const positions: number[] = [];
+  for (const side of [1, -1]) plate.tint.forEach((t, i) => {
+    handCorner(kit, first + positions.length / 3, t.startsWith('minute'));
+    for (let j = i * 9; j < i * 9 + 9; j += 3) positions.push(side * plate.pos[j], plate.pos[j + 1], side * plate.pos[j + 2]);
+  });
+  const pointers = new THREE.BufferGeometry();
+  pointers.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  pointers.computeVertexNormals();
+  kit.add(pointers, BRASS);
+  const clock = kit.shape();
+  instanced(group, clock, fitHands(kit, clock, bodyMat), [[px, gy(px, pz) + 5.3, pz, Math.atan2(along[0], along[1])]], true, 'clock');
 }

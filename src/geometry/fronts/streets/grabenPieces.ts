@@ -1,3 +1,4 @@
+import { hands } from '../../clockHands';
 import type { Pt2 } from '../../../types';
 import { statue } from '../../heroes/eastKit';
 import type { Part, V3 } from '../../heroes/iconicKit';
@@ -59,8 +60,7 @@ export function braun(p: Part, { x0: x, y, m }: Place): void {
       q.arc(m, u, v, 0.78, 0.98, 0, 0.14, 0, Math.PI * 2, 24);
       q.arc('#5d7a80', u, v, 0, 0.78, 0, 0.05, 0, Math.PI * 2, 24);
       for (let k = 0; k < 12; k++) { const a = (k * Math.PI) / 6; q.box('#efe8d6', u + Math.sin(a) * 0.64 - 0.03, u + Math.sin(a) * 0.64 + 0.03, v + Math.cos(a) * 0.64 - 0.05, v + Math.cos(a) * 0.64 + 0.05, 0.05, 0.06); }
-      q.prism('#efe8d6', [[u - 0.03, v], [u + 0.03, v], [u + 0.015, v + 0.6], [u - 0.015, v + 0.6]], 0.06, 0.08);
-      q.prism('#efe8d6', [[u, v - 0.04], [u + 0.42, v + 0.12], [u + 0.4, v + 0.16], [u - 0.02, v + 0.04]], 0.06, 0.08);
+      hands(q, '#efe8d6', u, v, 0.08, 0.74);
     });
   }
   for (const s of [-1, 1]) p.urn('#56585a', x + s * 1.95, y2 + 0.05, cz + 1.95, 1.15);

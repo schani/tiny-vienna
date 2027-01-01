@@ -1,3 +1,4 @@
+import { hands } from '../../clockHands';
 import type { Pt2 } from '../../../types';
 import { type Mat, Part, type V3 } from '../../heroes/iconicKit';
 import { crest } from '../../heroes/edgeKit';
@@ -79,7 +80,7 @@ function north(p: Part) {
     q.detail(0.05, () => {
       q.arc(GOLD, c, v, 0.43, 0.445, z + 0.08, z + 0.09, 0, Math.PI * 2, 32);
       ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((t, i) => { const g = new Part(); g.text(GOLD, t, 0, 0.49, 0.2, 0, 0.01, 5.6); const w = (i / 12) * Math.PI * 2; for (let k = 0; k < g.pos.length; k += 3) { const [x0, y0] = [g.pos[k], g.pos[k + 1]]; g.pos[k] = x0 * Math.cos(w) + y0 * Math.sin(w); g.pos[k + 1] = -x0 * Math.sin(w) + y0 * Math.cos(w); } q.add(g, c, v, z + 0.08); });
-      for (const [w, l, t] of [[1.72, 0.42, 0.035], [5.35, 0.62, 0.024]]) q.limb(GOLD, [c - Math.sin(w) * 0.1, v - Math.cos(w) * 0.1, z + 0.11], [c + Math.sin(w) * l, v + Math.cos(w) * l, z + 0.11], t, t * 0.4, 6);
+      hands(q, GOLD, c, v, z + 0.11, 0.72);
       q.ball(GOLD, [c, v, z + 0.11], 0.05, 8);
     });
     // plinths of the two groups on the slopes

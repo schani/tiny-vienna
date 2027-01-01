@@ -1,3 +1,4 @@
+import { hands } from '../clockHands';
 import type { Pt2 } from '../../types';
 import { Part, textWidth, type Mat } from '../heroes/iconicKit';
 
@@ -60,8 +61,7 @@ function face(o: Sign, wall: -1 | 1): Part {
     const f = w / 2 + 0.01, r = Math.min(w, h) * 0.4;
     t.arc('#eceae2', 0, 0, 0, r, f, f, 0, Math.PI * 2, 20);
     for (let k = 0; k < 12; k++) { const a = (k * Math.PI) / 6; t.limb(o.ink, [Math.cos(a) * r * 0.82, Math.sin(a) * r * 0.82, f + 0.01], [Math.cos(a) * r * 0.96, Math.sin(a) * r * 0.96, f + 0.01], 0.014, 0.014, 4); }
-    t.limb(o.ink, [0, 0, f + 0.02], [r * 0.35, r * 0.42, f + 0.02], 0.022, 0.014, 4);
-    t.limb(o.ink, [0, 0, f + 0.02], [-r * 0.5, r * 0.66, f + 0.02], 0.016, 0.01, 4);
+    hands(t, o.ink, 0, 0, f + 0.02, r);
     return t;
   }
   if (o.shape === 'arch') {
@@ -134,7 +134,6 @@ export function hang(p: Part, o: Sign, x: number, y: number, z: number): void {
 const dial = (o: Sign): Part => {
   const t = new Part(), f = o.w / 2 + 0.012, r = Math.min(o.w, o.h) * 0.4;
   t.arc('#eceae2', 0, 0, 0, r, f, f, 0, Math.PI * 2, 20);
-  t.limb(o.ink, [0, 0, f + 0.02], [r * 0.35, r * 0.42, f + 0.02], 0.022, 0.014, 4);
-  t.limb(o.ink, [0, 0, f + 0.02], [-r * 0.5, r * 0.66, f + 0.02], 0.016, 0.01, 4);
+  hands(t, o.ink, 0, 0, f + 0.02, r);
   return t;
 };

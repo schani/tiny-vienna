@@ -1,3 +1,4 @@
+import { setHands } from '../clockHands';
 import * as THREE from 'three';
 import type { CityData } from '../../types';
 import type { StatueRecord } from '../statues';
@@ -64,6 +65,7 @@ export function buildScenes(data: CityData, streetscape: StreetscapeData | null,
     group,
     set: (s) => {
       const winter = s.season === 'winter';
+      setHands(G.gHands.value, s.hour);
       clock.set(s.hour, s.season);
       const cold = winter || s.season === 'autumn' || s.weather === 'snow';
       const open = s.hour < 4 || s.hour >= 8;

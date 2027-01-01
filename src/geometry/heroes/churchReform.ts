@@ -108,7 +108,7 @@ function tower(k: Kit) {
       k.box(CREAM, s * 2.75 - 0.2, s * 2.75 + 0.2, 16.9, 18.9, 0, 0.3);
       k.scroll(CREAM, s * 2.95, 16.5, 0.55, 0, 0.35);
     }
-    k.clock(0, 17.6, 0.12, 1, '#e8e4d8', '#22211f', '#c9c2ae', [8.7, 14]);
+    k.clock(0, 17.6, 0.12, 1, '#e8e4d8', '#22211f', '#c9c2ae');
     k.arc('#1d1c1b', 0, 17.6, 0, 0.5, 0.17, 0.2, 0, 2 * Math.PI, 40);
     for (const [a, l] of [[1.62, 0.42], [-1.67, 0.5]]) k.limb('gilt:#d8b45a', [0, 17.6, 0.25], [Math.sin(a) * l, 17.6 + Math.cos(a) * l, 0.25], 0.045, 0.02, 6);
     k.mould(CREAM, rect(-w, w, -d, 0.1), cornice(0.45, 19, 19.7), true);

@@ -1,3 +1,4 @@
+import { hands } from '../clockHands';
 import { roofCross } from './finials';
 import type { Kit, Opening, V2, V3 } from './churchKit';
 import { outline } from './churchKit';
@@ -135,7 +136,7 @@ function dial(k: Kit, x: number, y: number, r: number) {
   disc('#f0eee8', 0, 1, 0.1);
   disc(IRON, 0, 0.52, 0.11);
   for (let i = 0; i < 12; i++) { const [s, c] = [Math.sin((i * Math.PI) / 6), Math.cos((i * Math.PI) / 6)]; k.limb(IRON, [x + s * r * 0.66, y + c * r * 0.66, 0.11], [x + s * r * 0.92, y + c * r * 0.92, 0.11], i % 3 ? 0.03 : 0.05, i % 3 ? 0.03 : 0.05, 4); }
-  for (const [a, l] of [[0.35, 0.84], [2, 0.56]]) k.limb(GOLD, [x, y, 0.15], [x + Math.sin(a) * r * l, y + Math.cos(a) * r * l, 0.15], 0.06, 0.03, 6);
+  hands(k, GOLD, x, y, 0.15, r);
   for (const [u, v] of [[0, 1.42], [0, -1.42], [1.42, 0], [-1.42, 0]]) k.box(TRIM, x + u * r - 0.36, x + u * r + 0.36, y + v * r - 0.24, y + v * r + 0.24, 0, 0.18);
 }
 

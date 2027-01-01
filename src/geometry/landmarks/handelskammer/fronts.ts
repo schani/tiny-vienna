@@ -1,3 +1,4 @@
+import { hands } from '../../clockHands';
 import type { Pt2 } from '../../../types';
 import { Part, type Mat, type Win } from '../../heroes/iconicKit';
 import { ionic } from '../../heroes/eastKit';
@@ -291,7 +292,7 @@ export function porch(p: Part, l: number, back: number): void {
     const y = 4.28;
     q.arc('#17402c', c, y, 0.005, 0.44, z + 0.05, z + 0.12, 0, Math.PI * 2, 28); q.arc(G, c, y, 0.43, 0.49, z + 0.05, z + 0.17, 0, Math.PI * 2, 28); q.arc('#93a3a8', c, y, 0.005, 0.2, z + 0.12, z + 0.125, 0, Math.PI * 2, 18);
     q.detail(0.05, () => { for (let i = 0; i < 12; i++) q.arc('glow#4fae6c', c + Math.sin((i * Math.PI) / 6) * 0.33, y + Math.cos((i * Math.PI) / 6) * 0.33, 0.005, 0.06, z + 0.12, z + 0.135, 0, Math.PI * 2, 9); for (let i = 0; i < 8; i++) { const a = ((i + 0.5) * Math.PI) / 4; strip(q, G, [[c + Math.cos(a) * 0.48, y + Math.sin(a) * 0.48], [c + Math.cos(a) * 0.62, y + Math.sin(a) * 0.56]], [0.03, 0.03], z + 0.05, 0.04); } });
-    strip(q, '#1e2623', [[c - 0.02, y - 0.05], [c - 0.2, y - 0.16]], [0.05, 0.02], z + 0.14, 0.02); strip(q, '#1e2623', [[c, y - 0.06], [c + 0.13, y + 0.25]], [0.04, 0.015], z + 0.16, 0.02);
+    hands(q, '#1e2623', c, y, z + 0.16, 0.425);
   });
   // stone with the name, pedestals for the bronzes
   p.box('#bdb5a8', -0.1, l + 0.1, 7.5, 7.66, 0.0, 0.36);
