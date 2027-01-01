@@ -1,3 +1,4 @@
+import { audit } from './roofAudit';
 import * as fs from 'node:fs';
 import { drawFront, layLines } from '../../src/geometry/fronts/build';
 import { PIECES } from '../../src/geometry/fronts/pieces';
@@ -116,9 +117,11 @@ function faults(plan: FrontPlan, home: string): string[] {
   if (!roofs.models.has(keys[i])) return [...out, 'has no roof model: this front is never drawn'];
   if (homes.get(plan.house) !== home) out.push(`also in ${homes.get(plan.house)}.ts`);
   const { ring, toRing } = laid(data.buildings[i].outer as P[]), n = ring.length;
+  const measured = roofs.models.get(keys[i])!;
+  const model = plan.roof?.(measured) ?? measured;
   for (const [k, l] of plan.lines.entries()) {
     if (l.edges.some((e) => e < 0 || e >= n)) return [...out, `line ${k}: the outline has only edges 0 to ${n - 1}`];
-    const top = Math.max(...l.edges.flatMap((e) => roofs.models.get(keys[i])!.outline[0][e].spans.flatMap((s) => [s.ya, s.yb])));
+    const top = Math.max(...l.edges.flatMap((e) => model.outline[0][e].spans.flatMap((s) => [s.ya, s.yb])));
     if (top - plan.top > 2.5 && !plan.clear) out.push(`? line ${k}: walls of the roof model go on to ${top.toFixed(1)}, ${(top - plan.top).toFixed(1)} m above top`);
     if (plan.top - top > 2.5 && !(plan.back && [plan.back.line].flat().includes(k) && plan.back.down > plan.top - top)) out.push(`? line ${k}: top is ${(plan.top - top).toFixed(1)} m above the walls of the roof model (${top.toFixed(1)}): nothing behind it`);
   }
@@ -259,6 +262,13 @@ function check(only?: string): boolean {
 }
 
 export async function run(what?: string, name?: string): Promise<boolean> {
+  if (what === 'audit-roofs' && name) {
+    const args = process.argv.slice(4);
+    return audit(name, (id) => {
+      const i = data.buildings.findIndex(b => b.id === id);
+      return { ...laid(data.buildings[i].outer as P[]), kind: facades[id]?.kind, model: roofs.models.get(keys[i])! };
+    }, args.find(x => x !== '--sheets'), args.includes('--sheets'));
+  }
   if (what === 'houses' && name) return houses(name);
   if ((what === 'roofs' || what === 'check' || what === 'ground') && name && !STREETS[name]) { console.log(`no such file; there are ${Object.keys(STREETS).join(', ')}`); return false; }
   if (what === 'roofs' && name) return heights(name);
