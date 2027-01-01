@@ -1,4 +1,5 @@
 import { CLUSTER_POSITION } from './clusterCorners';
+import { SLAB_GLSL } from './slabs';
 import { DETAIL_UV } from './domDetail';
 import type { Box, Hall } from './hall';
 
@@ -127,7 +128,9 @@ in vec3 vDetail;
 layout( location = 0 ) out vec4 oBase;
 layout( location = 1 ) out uvec4 oNor;
 ${FROM_CORNER}
+${SLAB_GLSL}
 void main() {
+  vec3 surfaceN = normalize(vN);
   vec3 color;
   if (vUv.x >= 3.0) {
     color = mix(vec3(0.13, 0.067, 0.033), texture(uIcon, vUv - vec2(3,0)).rgb, uIconBlend);
@@ -137,11 +140,12 @@ void main() {
     color = mix(vec3(0.84, 0.77, 0.64), texture(uPrint, vUv - vec2(1,0)).rgb, uDetail.x);
   } else {
     color = texture(uSheet, vUv).rgb;
-    if (vDetail.z > 1.5 && uDetail.z > 0.0) color = mix(color, texture(uAisles, vDetail.xy).rgb, uDetail.z);
+    if (vDetail.z < -.5 && uSlabs > 0.) color = mix(color, inscription(vDetail, surfaceN), uSlabs);
+    else if (vDetail.z > 1.5 && uDetail.z > 0.0) color = mix(color, texture(uAisles, vDetail.xy).rgb, uDetail.z);
     else if (vDetail.z > 0.5 && vDetail.z < 1.5 && uDetail.y > 0.0) color = mix(color, texture(uChoir, vDetail.xy).rgb, uDetail.y);
   }
   oBase = vec4( sqrt( color * vWhat.y ), vWhat.x / 255.0 );
-  oNor = uvec4( uvec2( ( fold( normalize( vN ) ) * 0.5 + 0.5 ) * 65535.0 + 0.5 ), 32896u, 65280u );
+  oNor = uvec4( uvec2( ( fold( surfaceN ) * 0.5 + 0.5 ) * 65535.0 + 0.5 ), 32896u, 65280u );
 }`;
 /** what the sun sees of the stained windows, which are on that sheet, too */
 export const through = ({ stuff }: Hall) => /* glsl */ `#version 300 es

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { SHEET, type Sheet } from '../geometry/dom/sheet';
+import { slabLayout, SLAB_UV } from './slabs';
+import { typeSheet } from '../geometry/inscription';
 import { need } from '../need';
 
 // Pixel rectangles on the two detail sheets, measured down from the top.
@@ -23,6 +25,7 @@ vec3 detailUv(vec2 uv) {
       return vec3((vec2(${x}, ${y+h}) + p * vec2(${w}, ${-h})) / vec2(${size}), ${size === choir ? '1.0' : '2.0'});
     }`;
   }).join('\n')}
+  ${SLAB_UV}
   return vec3(0.0);
 }`;
 
@@ -35,9 +38,23 @@ export class DomDetail {
   private worker?: Worker;
   private gone = false;
 
-  constructor(private readonly renderer: THREE.WebGLRenderer, private readonly library = false) {}
+  private type?: THREE.Texture;
+  private layout?: THREE.DataTexture;
+  private shown = 0;
+
+  constructor(private readonly renderer: THREE.WebGLRenderer, private readonly library = false) {
+    if (!library) void typeSheet().then(t => {
+      if (this.gone) return;
+      this.type = t;
+      this.layout = slabLayout();
+      renderer.initTexture(t);
+      renderer.initTexture(this.layout);
+      renderer.resetState();
+    }).catch(console.warn);
+  }
 
   near({ x, y, z }: THREE.Vector3): void {
+    if (this.layout) this.shown = Math.min(1, this.shown + .06);
     for (const i of this.started) if (this.textures[i]) this.blend[i] = Math.min(1, this.blend[i] + 0.06);
     if (this.library) {
       if (y > 6 && x > -50) this.image(0, 'prunksaal/print');
@@ -100,11 +117,20 @@ export class DomDetail {
       gl.bindTexture(gl.TEXTURE_2D, (this.renderer.properties.get(t) as { __webglTexture: WebGLTexture }).__webglTexture);
       gl.uniform1i(p.of(['uPrint', 'uChoir', 'uAisles', 'uChapel', 'uIcon'][i]), i + 1);
     }
+    gl.uniform1f(p.of('uSlabs'), this.shown);
+    if (this.type && this.layout) {
+      for (const [i,t] of [this.type,this.layout].entries()) {
+        gl.activeTexture(gl.TEXTURE6 + i);
+        gl.bindTexture(gl.TEXTURE_2D, (this.renderer.properties.get(t) as { __webglTexture: WebGLTexture }).__webglTexture);
+        gl.uniform1i(p.of(i ? 'uLayout' : 'uType'), 6 + i);
+      }
+    }
     gl.activeTexture(gl.TEXTURE0);
   }
 
   dispose(): void {
     this.gone = true;
+    this.layout?.dispose();
     this.worker?.terminate();
     this.textures.forEach(t => t.dispose());
   }
