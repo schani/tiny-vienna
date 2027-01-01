@@ -59,6 +59,8 @@ export class Road {
   readonly bodies = new Map<number, Body>();
   /** is someone on foot within r of (x, z), or will be within t seconds? */
   people: ((x: number, z: number, r: number, t?: number) => boolean) | null = null;
+  /** Paint under the wheels, shared by rail and road vehicles. */
+  crossing: (x: number, z: number) => boolean = () => false;
   /** streets that trams may cross */
   readonly streets: Array<{ a: Pt2; b: Pt2; lights: boolean }> = [];
   /** middle lines of the tracks */

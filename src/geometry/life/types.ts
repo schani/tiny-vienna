@@ -8,6 +8,10 @@ export interface TrafficData {
   nodes: Pt2[];
   /** [from, to, flags(1 car, 2 bus, 4 carriage, 8 oneway way), lanes, width, kindIdx, nameIdx, pts] */
   edges: Array<[number, number, number, number, number, number, number, Pt2[]]>;
+  /** left / through / right bit masks by edge, leftmost lane first */
+  laneTurns?: Record<number, number[]>;
+  noTurns?: Record<number, number[]>;
+  driveways?: Pt2[][];
   signals: number[];
   signalPts: Pt2[];
   crossings: Pt2[];

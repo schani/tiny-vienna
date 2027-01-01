@@ -219,7 +219,9 @@ export class Path {
     while (laid.bends.length && laid.bends[0][0] < this.kept) this.bends.push([to(laid.bends[0][0]), laid.bends.shift()![1]]);
     while (laid.signs.length && laid.signs[0][0] < this.kept) this.signs.push([to(laid.signs[0][0]), laid.signs.shift()![1]]);
     laid.boxes = laid.boxes.filter(([a, b]) => {
-      for (let i = Math.max(0, a); i <= b && i < this.kept; i++) this.box[now[i]] = true;
+      // Offsetting a corner can insert samples between two raw points.
+      for (let i = Math.max(0, a); i <= b && i < this.kept; i++)
+        for (let j = i > a && i ? now[i - 1] : now[i]; j <= now[i]; j++) this.box[j] = true;
       return b >= this.kept;
     });
   }
@@ -277,6 +279,54 @@ export class Path {
       const v = i === n - 1 ? this.cap[i] : Math.min(this.cap[i], Math.sqrt(this.plan[i + 1] ** 2 + 2 * style.brake * (this.cum[i + 1] - this.cum[i])));
       if (i < from - 4 && Math.abs(v - this.plan[i]) < 1e-6) break;
       this.plan[i] = v;
+    }
+  }
+
+  /** Check the actual smoothed lane. A painted crossing may span several
+   * short graph edges, or be upstream of the signal node. */
+  keepClear(from: number, front: number, half: number, tail: number, painted: (x: number, z: number) => boolean): void {
+    for (let i = Math.max(0, from - 2); i < this.n; i++) {
+      const x = this.x[i], z = this.z[i], dx = this.fx[i] * half, dz = this.fz[i] * half;
+      if (!(painted(x, z) || painted(x + dz, z - dx) || painted(x - dz, z + dx))) continue;
+      for (let j = i; j >= 0 && this.cum[j] >= this.cum[i] - front - 1.2; j--) this.box[j] = true;
+    }
+    // Merge small gaps where the vehicle cannot wait with its tail clear.
+    let last = -1;
+    for (let i = Math.max(0, from - 18); i < this.n; i++) if (this.box[i]) {
+      if (last >= 0 && this.cum[i] - this.cum[last] < tail + 2)
+        for (let j = last + 1; j < i; j++) this.box[j] = true;
+      last = i;
+    }
+    const straddles = (i: number) => {
+      const fx = this.fx[i], fz = this.fz[i];
+      for (let d = -tail - 0.5; d <= front + 0.6; d += 0.5) {
+        const x = this.x[i] + d * fx, z = this.z[i] + d * fz;
+        if (painted(x, z) || painted(x + half * fz, z - half * fx) || painted(x - half * fz, z + half * fx)) return true;
+      }
+      return false;
+    };
+    let previous = 0;
+    for (const [k, h] of this.halts.entries()) {
+      if (h.kind !== 'stand' && h.at >= from - 20 && h.at < this.n) {
+        let i = h.at;
+        while (i > previous + 1 && this.box[i] && this.cum[h.at] - this.cum[i] < (h.kind === 'signal' ? 50 : 12)) i--;
+        if (!this.box[i]) h.at = i;
+        // Some stops share a platform with a junction. Prefer the closest
+        // clear spot to the stop marker when the whole junction is too long.
+        const next = this.halts[k + 1]?.at ?? this.n;
+        for (let n = 0; n <= 14; n++) {
+          const back = h.at - n, ahead = h.at + n;
+          if (back > previous && !straddles(back)) {
+            h.at = back;
+            break;
+          }
+          if (h.kind === 'stop' && ahead < Math.min(next, this.n) && !straddles(ahead)) {
+            h.at = ahead;
+            break;
+          }
+        }
+      }
+      previous = h.at;
     }
   }
 

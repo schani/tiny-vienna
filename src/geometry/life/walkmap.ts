@@ -1,3 +1,4 @@
+import { markKerbs, type Markings } from './kerbs';
 import { NEUE_BURG_STEPS } from '../heroes/neueBurgSite';
 import { passable, RUNS } from '../railings';
 import { OUTLINE, OUTLINE_BOX } from '../../outline';
@@ -37,7 +38,7 @@ export interface StreetscapeLite {
   treeGrates?: Array<[number, number, number]>;
 }
 
-export interface RoadsDetailLite {
+export interface RoadsDetailLite extends Markings {
   surfaces: Array<[string, string, number, number, ...number[][]]>;
   features: { michaelerExcavation?: number[]; ramps?: Ramp[] };
   /** massing blocks beyond the city model: [height, roof colour, x, z, x, z, …] */
@@ -191,5 +192,6 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
   if (!bare) for (let k = 0; k < solids.length; k += 3) for (let i = 0; i < solids[k + 2]; i++) grid.cells[solids[k] * grid.w + solids[k + 1] + i] |= BLOCK;
   // Christmas huts, kept clear all year so that nobody has to be moved when they open
   for (const huts of Object.values(HUTS)) for (const [x, z, yaw, w, d] of huts) solid(rectPts(x, z, yaw, w, d));
+  markKerbs(grid, T, rd);
   return grid;
 }

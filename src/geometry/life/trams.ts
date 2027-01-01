@@ -147,6 +147,11 @@ export async function buildTrams(T: TrafficData): Promise<Trams> {
     for (const [d, w] of l.meets) path.mark({ box: [Math.round(d - w), Math.round(d + w)] });
     path.closed = true;
     path.settle();
+    // Keep the cab behind the zebra at a signal or platform.
+    for (const h of path.halts) {
+      const at = h.at;
+      while (h.at > 1 && at - h.at < 9 && road.crossing(path.x[h.at], path.z[h.at])) h.at--;
+    }
     const need = (i: number, margin = 0.3) => {
       const cells: number[] = [];
       const a = Math.max(0, i - 4), b = Math.min(path.n - 1, i + 4);
