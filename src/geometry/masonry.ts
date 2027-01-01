@@ -15,13 +15,17 @@ vec3 hw = max(.5*fwidth(phase),vec3(.0001));
 if (blend < 1.) {
   vec4 curl = textureGrad(gGrain, vMapUv*6.1, ax*6.1, ay*6.1)-.5;
   vec4 speck = textureGrad(gGrain, vMapUv*17.3, ax*17.3, ay*17.3)-.5;
-  phase += vec3(.025,-.041,.03)*curl.r + .008*speck.r;
+  // Sample the branch path at the vein itself. Noise across the
+  // stone only modulates pigmentation, so no contour can double back.
+  float centre = floor(phase.x+.5);
+  float along = fract(vMapUv.y*4.+centre*.37);
+  float fork = along*(.21+.035*curl.r)+.009*speck.r;
   float width = clamp(1.+curl.r*1.7+speck.r*.65,.42,1.8);
   vec3 x = fract(phase+.5)-.5, lo = x-hw, hi = x+hw;
   float k = 34.56 / width;
   vec3 veins = (sign(hi)*(1.-exp(-k*abs(hi))) - sign(lo)*(1.-exp(-k*abs(lo)))) / (2.*k*hw);
-  float split = x.x + .36*max(0.,curl.r+.07) + .025*speck.r;
-  float branch = exp(-abs(split)*k*1.8)*smoothstep(-.02,.16,curl.r);
+  float split = x.x + fork;
+  float branch = exp(-abs(split)*k*1.8)*(1.-smoothstep(.15,.76,along))*smoothstep(0.,.035,along);
   float stone = rock.b + .055*speck.g + dot(veins, vec3(-.2,.12,-.1)) * (.92 + speck.r) - .115*branch;
   vec3 fine = sRGBTransferEOTF(vec4(clamp(stone,0.,1.)*vec3(250./255.,1.,250./255.),1.)).rgb;
   coarse = mix(fine, coarse, blend);

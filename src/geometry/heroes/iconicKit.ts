@@ -1036,7 +1036,10 @@ const TEXTURES: Record<string, [number, () => THREE.Texture]> = {
     for (let y = 0; y < n; y++)
       for (let x = 0; x < n; x++) {
         const [u, v] = [(x + .5) / n, (y + .5) / n];
-        const warp = blur(u * 4, v * 2, 4, 2) * 1.6 + blur(u * 10, v * 6, 10, 6) * 0.7 + blur(u * 26, v * 14, 26, 14) * 0.25;
+        // At fixed height every phase must increase across the slab.
+        // Smoothstep interpolation bounds |d warp / du| by
+        // 1.5*(2*.24 + 4*.07 + 8*.016) < 3/1.9, the palest vein's limit.
+        const warp = .91 + blur(u * 2, v * 3, 2, 3) * .24 + blur(u * 4, v * 11, 4, 11) * .07 + blur(u * 8, v * 37, 8, 37) * .016;
         const vein = (f: number, k: number) => Math.exp(-Math.abs(Math.sin(Math.PI * (u * f + warp * k))) * 11);
         const cloud = blur(u * 7 + warp, v * 4, 7, 4);
         const g = 0.8 + 0.17 * cloud - 0.2 * vein(5, 1.4) + 0.12 * vein(3, -1.9) - 0.1 * vein(11, 2.3) + 0.05 * (hash(x, y) - 0.5);
