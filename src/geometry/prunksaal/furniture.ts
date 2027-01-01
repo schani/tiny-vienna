@@ -13,18 +13,18 @@ const TAU = Math.PI * 2;
 const dice = (seed: number) => { let s = seed * 7919 + 13; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; };
 
 /** The upper half of print.webp holds sixteen quarto pages, then four boards
- * and eight labels (scripts/prunksaal/print.py). The picture shader reads
+ * and eight labels and two globe cards (scripts/prunksaal/print.py). The picture shader reads
  * the second sheet for u between one and two. */
 function print(k: HallKit, corners: [V3, V3, V3, V3], tile: number) {
   const [x, y, w, h] = tile < 16 ? [(tile % 8) * 256, Math.floor(tile / 8) * 384, 256, 384]
-    : tile < 20 ? [(tile - 16) * 384, 768, 384, 640] : [1536, 768 + (tile - 20) * 80, 512, 80];
+    : tile < 20 ? [(tile - 16) * 384, 768, 384, 640] : tile < 28 ? [1536, 768 + (tile - 20) * 48, 512, 48] : [1536 + (tile - 28) * 256, 1152, 256, 256];
   const uv: V2[] = [[x + 2, y + h - 2], [x + w - 2, y + h - 2], [x + w - 2, y + 2], [x + 2, y + 2]].map(([u, v]) => [1 + u / 2048, 1 - v / 1408]);
   for (const i of [1, 2]) k.tri('paint:#ffffff', corners[0], corners[i], corners[i + 1], 1, [uv[0], uv[i], uv[i + 1]]);
 }
 function leafOf(k: HallKit, w: number, h: number, seed: number) {
   const a = w / 2, b = h / 2, y = 0.0013;
   k.box(PAPER, -a, a, 0, 0.0008, -b, b);
-  print(k, [[-a, y, b], [a, y, b], [a, y, -b], [-a, y, -b]], h < 0.2 ? 20 + seed % 8 : seed % 16);
+  print(k, [[-a, y, b], [a, y, b], [a, y, -b], [-a, y, -b]], h < 0.1 ? 20 + seed % 8 : h < 0.2 ? 28 + seed : seed % 16);
 }
 /** an open book lying on y = 0, pages w wide and h high, rising to both sides of its fold */
 function openBook(k: HallKit, w: number, h: number, seed: number, cover: Tint) {
@@ -36,7 +36,7 @@ function openBook(k: HallKit, w: number, h: number, seed: number, cover: Tint) {
     k.net(PAPER, n, 1, (i, j) => [x(i), y(i), j ? -h / 2 : h / 2], s < 0);
     for (const e of [-1, 1]) k.net('plaster:#d3c6a4', n, 1, (i, j) => [x(i), j ? y(i) : 0.006, (e * h) / 2], s * e < 0);
     k.net('plaster:#d3c6a4', 1, 1, (i, j) => [s * w, j ? y(n) : 0.006, i ? -h / 2 : h / 2], s < 0);
-    k.bent(([a, b, c]) => { const u = Math.max(0, Math.min(1, Math.abs(a) / w)); return [a, b + lift(u) - 0.0004, c]; }, 0.02, () => k.at((s * w) / 2, 0, 0, 0, () => leafOf(k, w * 0.94, h * 0.97, seed + s + 1)));
+    k.bent(([a, b, c]) => { const u = Math.max(0, Math.min(1, Math.abs(a) / w)); return [a, b + lift(u) - 0.0004, c]; }, 0.02, () => k.at((s * w) / 2, 0, 0, 0, () => leafOf(k, w * 0.94, h * 0.97, seed % 8 + (s > 0 ? 8 : 0))));
   }
 }
 /** walnut desk with a sloping lid of glass, l long: a panelled chest on a wide foot, carved consoles at its corners, light under the frame. Front toward +z. */
@@ -73,7 +73,7 @@ export function desk(k: HallKit, l: number, seed: number) {
   k.box('lamp:#ffe2b8', -W + 0.05, W - 0.05, top(-B) - 0.032, top(-B) - 0.024, -B + 0.03, -B + 0.042);
   // what lies in it
   const m = Math.max(2, Math.round(l / 0.55));
-  for (let i = 0; i < m; i++) { const x = -W + ((i + 0.5) * 2 * W) / m; k.at(x, y0 + 0.013, 0.03, (r() - 0.5) * 0.12, () => { if (r() < 0.45) openBook(k, 0.15 + r() * 0.05, 0.26 + r() * 0.08, seed * 31 + i, r() < 0.5 ? 'leather:#5b2f1c' : 'leather:#7b1f1a'); else leafOf(k, 0.24 + r() * 0.08, 0.32 + r() * 0.08, seed * 57 + i); }); k.at(x + (r() - 0.5) * 0.1, y0 + 0.013, B - 0.075, 0, () => leafOf(k, 0.13, 0.055, seed * 91 + i)); }
+  for (let i = 0; i < m; i++) { const x = -W + ((i + 0.5) * 2 * W) / m; k.at(x, y0 + 0.013, 0.03, (r() - 0.5) * 0.12, () => { if (r() < 0.45) openBook(k, 0.15 + r() * 0.05, 0.26 + r() * 0.08, seed * 57 + i, r() < 0.5 ? 'leather:#5b2f1c' : 'leather:#7b1f1a'); else leafOf(k, 0.24 + r() * 0.08, 0.32 + r() * 0.08, seed * 57 + i); }); k.at(x + (r() - 0.5) * 0.1, y0 + 0.013, B - 0.075, 0, () => leafOf(k, 0.13, 0.055, seed * 57 + i)); }
 }
 /** tall case: a dark block, four edges of glass, a book on a cradle under a small lamp */
 export function vitrine(k: HallKit, w: number, d: number, seed: number) {
@@ -226,7 +226,7 @@ export function furniture(k: HallKit) {
       k.one('globe', () => globe(k, e * s > 0 ? EARTH : SKY, e * s > 0 ? (e > 0 ? 2.2 : -0.9) : e > 0 ? 1.0 : 4.0));
       k.one('rope', () => ropes(k, ROPES.map(([x, z]) => [e * x, s * z])));
     });
-    k.at(e * 5.75, 0, s * 2.9, front, () => k.one('card', () => card(k, n + 9)));
+    k.at(e * 5.75, 0, s * 2.9, front, () => k.one('card', () => card(k, e * s > 0 ? 0 : 1)));
   }
   for (const s of [-1, 1]) k.at(0, 0, s * WINDOW_CASE, s > 0 ? Math.PI : 0, () => k.one('case', () => vitrine(k, 0.95, 0.65, 40 + s)));
 }

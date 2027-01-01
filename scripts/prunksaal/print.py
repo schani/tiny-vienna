@@ -41,11 +41,17 @@ for i, (author, title, passage) in enumerate(works):
         line(x, y+36, author, 18, face="Bold")
         line(x, y+78, title, 26, red, "Italic")
         line(x, y+121, "LIBER PRIMVS", 14)
-        for j, text in enumerate(wrap(passage, 27 if side else 24)):
+        if not side:
+            line(x, y+204, "* * *", 32, red)
+        for j, text in enumerate(wrap(passage, 27) if side else []):
             line(x, y+162+j*19, text, 16 if not side else 15, face="Italic" if side else "Regular")
         line(x, y+338, "VINDOBONAE", 13, red)
-    line(1792, 781+80*i, author, 22, red, width=475)
-    line(1792, 812+80*i, title, 23, face="Italic", width=475)
+    line(1792, 780+48*i, author + "   ·   " + title, 22, red, width=470)
+for i, title in enumerate(["Erdglobus", "Himmelsglobus"]):
+    x = 1664 + 256*i
+    line(x, 1200, title, 29, red)
+    line(x, 1270, "Vincenzo Coronelli", 23, face="Italic")
+    line(x, 1320, "Venedig", 20)
 for i, (title, para) in enumerate(boards):
     x = i*384+192
     d.rectangle((x-192,768,x+191,1407), fill="#e5dfd1" if i % 2 else "#b4cbc0")
