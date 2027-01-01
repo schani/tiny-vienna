@@ -1,4 +1,5 @@
 import { dropCachedParts } from './fileCache';
+import { sharedFile } from './sharedFile';
 import { cityFile, maybeGunzip, need } from './need';
 import * as THREE from 'three';
 import { G } from './render/shading';
@@ -601,7 +602,7 @@ async function init() {
     );
     inspPhoto.hidden = !r.credit;
     if (r.credit) {
-      photoImg.src = `./photos/statues/${r.photo}.webp`;
+      photoImg.src = './photos/statues/' + sharedFile('photos/statues', r.photo + '.webp');
       photoImg.alt = `Photograph of ${r.name}`;
       photoCredit.textContent = `Photo: ${r.credit.artist}, ${r.credit.license}`;
       photoCredit.href = r.credit.page;
