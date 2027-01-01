@@ -2,6 +2,7 @@ import { roofCross } from './finials';
 import { romanRing } from './hoop';
 import * as THREE from 'three';
 import { writing, type Epitaph, type Written } from './epitaphs';
+import { free } from '../../render/free';
 import { Growing } from '../growing';
 import earcut from 'earcut';
 import { laidByHand } from '../roofSheets';
@@ -683,7 +684,7 @@ function normals(pos: THREE.TypedArray, out: THREE.TypedArray, soft: THREE.Typed
   let corners = 0;
   for (const limit of soft) if (limit) corners += 3;
   // corners of soft faces, sorted by position into chains
-  const at = new Float64Array(corners * 3);
+  // from already addresses the original positions. A second copy cost 24 bytes per corner.
   const limit = new Float32Array(corners);
   const from = new Int32Array(corners);
   const slot = new Int32Array(corners);
@@ -693,7 +694,7 @@ function normals(pos: THREE.TypedArray, out: THREE.TypedArray, soft: THREE.Typed
   for (let t = 0, j = 0; t < T; t++) {
     if (!soft[t]) continue;
     for (let c = t * 9; c < t * 9 + 9; c += 3, j++) {
-      const x = (at[j * 3] = pos[c]), y = (at[j * 3 + 1] = pos[c + 1]), z = (at[j * 3 + 2] = pos[c + 2]);
+      const x = pos[c], y = pos[c + 1], z = pos[c + 2];
       from[j] = c;
       limit[j] = soft[t];
       const s = (slot[j] = (Math.imul(Math.round(x * 500), 73856093) ^ Math.imul(Math.round(y * 500), 19349663) ^ Math.imul(Math.round(z * 500), 83492791)) & (size - 1));
@@ -701,16 +702,17 @@ function normals(pos: THREE.TypedArray, out: THREE.TypedArray, soft: THREE.Typed
       head[s] = j;
     }
   }
+  free(soft);
   if (!corners) return out;
   const flat = out.slice();
   for (let i = 0; i < corners; i++) {
     const c = from[i];
-    const px = at[i * 3], py = at[i * 3 + 1], pz = at[i * 3 + 2];
+    const px = pos[c], py = pos[c + 1], pz = pos[c + 2];
     const fx = flat[c], fy = flat[c + 1], fz = flat[c + 2];
     let x = 0, y = 0, z = 0;
     for (let j = head[slot[i]]; j >= 0; j = next[j]) {
-      if (Math.abs(at[j * 3] - px) + Math.abs(at[j * 3 + 1] - py) + Math.abs(at[j * 3 + 2] - pz) > 2e-3) continue;
       const g = from[j];
+      if (Math.abs(pos[g] - px) + Math.abs(pos[g + 1] - py) + Math.abs(pos[g + 2] - pz) > 2e-3) continue;
       if (fx * flat[g] + fy * flat[g + 1] + fz * flat[g + 2] < Math.max(limit[i], limit[j])) continue;
       x += flat[g];
       y += flat[g + 1];
@@ -723,6 +725,7 @@ function normals(pos: THREE.TypedArray, out: THREE.TypedArray, soft: THREE.Typed
       out[c + 2] = z / l;
     }
   }
+  for (const a of [limit, from, slot, next, head, flat]) free(a);
   return out;
 }
 

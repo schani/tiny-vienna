@@ -21,6 +21,13 @@ async function check() {
   assert.deepEqual(copy.vertices, vertices);
   assert.deepEqual(copy.image, image);
   assert.equal(copy.vertices, copy.same);
+  for (const Kind of [Uint16Array, Uint32Array]) {
+    const index = Kind.from({ length: 60000 }, (_, i) => i);
+    const bytes = await crate({ index }, new Map([[index, 0]]));
+    const result = await uncrate(bytes.buffer);
+    assert.equal(index.byteLength, 60000 * Kind.BYTES_PER_ELEMENT);
+    assert.deepEqual(result.index, index);
+  }
   const { depthOnlyTarget } = await load('src/render/depthTarget.ts');
   const textures = new Set(), frames = new Set(), props = new Map();
   const alloc = (set) => { const handle = {}; set.add(handle); return handle; };

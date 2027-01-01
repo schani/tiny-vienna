@@ -49,7 +49,13 @@ export function crate(value: unknown, per: Map<TypedArray, number>, steps?: Map<
       parts.push(out);
     } else if (raw.length >= SMALL && size === 0 && a.length % 3 === 0) {
       note.index = true;
-      parts.push(MeshoptEncoder.encodeIndexBuffer(raw, a.length, a.BYTES_PER_ELEMENT));
+      // Meshoptimizer expands short indices to 32 bits internally. Own that scratch
+      // array so it can go as soon as the synchronous encoder returns.
+      if (a instanceof Uint16Array && raw.byteLength > 4096) {
+        const wide = new Uint32Array(a);
+        parts.push(MeshoptEncoder.encodeIndexBuffer(new Uint8Array(wide.buffer), a.length, 4));
+        free(wide);
+      } else parts.push(MeshoptEncoder.encodeIndexBuffer(raw, a.length, a.BYTES_PER_ELEMENT));
     } else if (raw.length >= SMALL && size && size % 4 === 0 && size <= 256) {
       note.per = size;
       // colours and directions of a house are few, over and over

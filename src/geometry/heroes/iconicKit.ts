@@ -1302,6 +1302,7 @@ const FINE = [0.065, 0.11, 0.17];
 /**
  * Meshes of a part, one per surface, tied to a building for the cutaway; without an id main.ts finds the building by position.
  * `dress`: another material for a kind of surface. `beds`: where the shrubs go, and the number of their building, if the caller plants them.
+ * Consumes the finished part. Each lot owns its copy of the corners.
  */
 export function meshes(p: Part, data: Pick<CityData, 'buildings'>, id = '', dress = (_kind: string, usual: () => THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => usual(), beds?: { greens: Greens; index: number; paint?: (hex: string) => string }): THREE.Mesh[] {
   const index = data.buildings.findIndex((b) => b.id === id);
@@ -1356,6 +1357,7 @@ export function meshes(p: Part, data: Pick<CityData, 'buildings'>, id = '', dres
     for (const q of [a, b, c]) lot.uv.two(q.dot(t) / size, q.dot(v) / size);
   });
   free(nor);
+  p.free();
   const solid = [...lots.values()].map(({ kind, fine, pos, nor, col, uv, room, shop }) => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos.take(), 3));
