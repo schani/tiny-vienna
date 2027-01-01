@@ -98,10 +98,16 @@ function front(k: Kit) {
     k.wall(WHITE, -9.4, 9.4, 0.2, 6.2, 0, [gate, ...doors]);
     for (const o of [gate, ...doors]) k.surround(TRIM, o, 0.26, 0, 0.12, true);
     for (const o of doors) k.pediment(TRIM, WHITE, o.x - 1.45, o.x + 1.45, 3.75, 0.85, 0.05, 0.4, 0.15, 'seg');
-    k.box('#6b4d38', -0.05, 0.05, 0.2, 3.7, -0.5, -0.42);
+    // Wien-Kirche-am-Hof-1.jpg. Two single leaves and a double gate
+    // under a dark transom. The plinth stops at each reveal.
+    for (const o of doors) k.doorFields(o, '#593d2a', '#39261d', 2, true);
+    k.doorFields({ ...gate, h: 3.5 }, '#60432f', '#36251c', 3);
+    k.box('glass:#252b2c', -1.35, 1.35, 3.7, 4.7, -0.5, -0.47);
+    for (let i=-5; i<=5; i++) k.box('#39342d', i*0.24-0.017, i*0.24+0.017, 3.7, 4.7, -0.47, -0.43);
+    k.box(WOOD, -1.35, 1.35, 3.65, 3.77, -0.46, -0.35);
     for (const x of [-9, -4.1, 4.1, 9]) k.box(WHITE, x - 0.75, x + 0.75, 0.2, 6.2, 0, 0.2);
     for (const x of [-2.3, 2.3]) k.box(WHITE, x - 0.5, x + 0.5, 0.2, 6.2, 0, 0.14);
-    k.box(DEEP, -9.4, 9.4, 0.2, 0.8, 0, 0.24);
+    for (const [a,b] of [[-9.4,-7.95],[-6.25,-1.35],[1.35,6.25],[7.95,9.4]]) k.box(DEEP, a, b, 0.2, 0.8, 0, 0.24);
     k.mould(TRIM, [[-9.4, 0], [9.4, 0]], cornice(0.45, 6.1, 6.8));
     k.at(-4.9, 0, 0.2, 0, () => flags(k, 0, 3.9));
     const P = [-8.7, -5.9, -3, 3, 5.9, 8.7];
@@ -218,6 +224,7 @@ function nave(k: Kit) {
   k.at(-15.1, 0, -30.2, Math.PI, () => {
     const door: Opening = { x: -3.6, y: 0.2, w: 1.3, h: 2.9, fill: WOOD, deep: 0.3 };
     k.wall(WHITE, -5.4, 5.35, 0.2, 9.4, 0, [door, sash(k, -3.6, 6, 1.1, 1.7), sash(k, 0, 1.6, 1.2, 1.9), sash(k, 0, 6, 1.2, 1.9), sash(k, 3.4, 1.6, 1.2, 1.9), sash(k, 3.4, 6, 1.2, 1.9)]);
+    k.doorFields(door, '#594230', '#31251e', 2);
     k.quad(LEAD, [-4.7, 3.5, 0.9], [-2.5, 3.5, 0.9], [-2.5, 4.1, 0], [-4.7, 4.1, 0]);
   });
   k.roof(TILE_RED, [[-20.4, 9.4, -30.5], [-9.7, 9.4, -30.5], [-9.7, 14.4, -24], [-13.3, 14.8, -23]]);

@@ -93,16 +93,32 @@ export function way(q: Part, x: number, w: number, spring: number, z0: number, z
   q.quad(m, [x - half, -1, z0], [x - half, -1, z1], [x - half, spring, z1], [x - half, spring, z0], 0.62);
   q.quad(m, [x + half, -1, z1], [x + half, -1, z0], [x + half, spring, z0], [x + half, spring, z1], 0.62);
   q.curve(() => { for (let k = 0; k < n; k++) { const [a, b] = [at(k), at(k + 1)]; q.quad(m, [a[0], a[1], z0], [a[0], a[1], z1], [b[0], b[1], z1], [b[0], b[1], z0], 0.5); } });
+  // The vault is a single skin. Close the space above its haunches so
+  // subpixel cracks between independently packed strips cannot see the sky.
+  q.quad(m, [x-half,spring+rise+0.04,z0], [x-half,spring+rise+0.04,z1],
+    [x+half,spring+rise+0.04,z1], [x+half,spring+rise+0.04,z0], 0.4);
+  for (const s of [-1,1]) {
+    const u = x + s*half;
+    const a = s > 0 ? z1 : z0, b = s > 0 ? z0 : z1;
+    q.quad(m, [u,spring,a], [u,spring,b], [u,spring+rise+0.04,b], [u,spring+rise+0.04,a], 0.4);
+  }
   // ribs
   for (const t of [0.3, 0.62]) {
     const z = z0 + (z1 - z0) * t, d = 0.14;
     for (let k = 0; k < n; k++) { const [a, b] = [at(k), at(k + 1)], s = (p: Pt2): V3 => [x + (p[0] - x) * (1 - d / half), spring + (p[1] - spring) * (1 - d / rise), z]; q.quad(m, s(b), s(a), [a[0], a[1], z], [b[0], b[1], z], 0.6); }
     for (const e of [-1, 1]) q.box(m, Math.min(x + e * half, x + e * (half - d)), Math.max(x + e * half, x + e * (half - d)), 0.04, spring, z - 0.4, z, false, 0.62);
   }
-  q.flat(m, x - half, x + half, -1, spring + rise, z1, 0.45);
+  if (!yard) q.flat(m, x - half, x + half, -1, spring + rise, z1, 0.45);
   if (yard) {
     const h = Math.min(spring + rise * 0.55, 3.4), v = Math.min(1.05, half * 0.62);
-    q.pane({ x, w: v * 2, lo: 0.06, hi: h, arch: true }, z1 + 0.03, 'sash#2c2a28', 2, 0, 0.07, '#7d8a86');
+    const opening = { x, w: v * 2, lo: 0.06, hi: h, arch: true };
+    q.wall(m, x-half, x+half, -1, spring+rise, [opening], z1, 0.1);
+    for (const s of [-1, 1]) {
+      const u = x+s*0.09;
+      for (const y of [1.03, 1.33]) q.box(IRON, u-0.015, u+0.015, y, y+0.03, z1+0.03, z1+0.13);
+      q.box('metal#967148', u-0.018, u+0.018, 1.03, 1.36, z1+0.13, z1+0.16);
+    }
+    q.vestibule(opening, z1+0.03, 'sash#2c2a28', 0, lamp ? [x, spring+rise-0.89, z0+(z1-z0)*0.4] : undefined);
   }
   if (lamp) q.detail(0.12, () => {
     const y = spring + rise - 0.95, z = z0 + (z1 - z0) * 0.4;

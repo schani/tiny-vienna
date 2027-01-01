@@ -64,14 +64,17 @@ export function inspectDoor(name,d,p) {
     if (((col>>16)&255)<52 && ((col>>8)&255)<52 && (col&255)<52) dark++;
     colors.set(mat,(colors.get(mat)??0)+1);
     levels.add(Math.round(depth*100));
-    if (/glass|warm|sky|shop|clear|dom/.test(mat)) glass=true;
+    if (/glass|warm|sky|shop|clear|dom|vestibule/.test(mat)) glass=true;
     if(y>0.8 && y<1.55 && (mat.startsWith('metal') || Math.abs(front[k]-front[k-1])>0.002)) grip=true;
   }
-  const flags=[], flat=samples && Math.max(0,...colors.values())>0.96*samples && levels.size<4;
+  // Several levels of a sunken field can all use the same wood. At four
+  // metres a narrow bevel can fall between samples. Check depth span too.
+  const relief = levels.size >= 3 || (levels.size === 2 && Math.max(...levels)-Math.min(...levels) >= 3);
+  const flags=[], flat=samples && Math.max(0,...colors.values())>0.96*samples && !relief;
   if (empty>samples*0.85) flags.push('no backing');
   if (!glass && dark>0.7*samples && levels.size<6) flags.push('dark backing');
   if (flat && !glass) flags.push('plain');
-  if (levels.size<3 && !glass) flags.push('no relief');
+  if (!relief && !glass) flags.push('no relief');
   if (!grip) flags.push('no pull detected');
   if (!hasTread(m.pos,d)) flags.push('no sill detected');
   if (lo>0.32) flags.push('raised');

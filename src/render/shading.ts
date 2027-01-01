@@ -1301,7 +1301,19 @@ ${WATER_LIGHT}
     f = 0.64 + 0.36 * f;
 #endif
 #else
+#ifdef G_VESTIBULE
+    // A covered way sees the pendant, not the street sky. Intersect the
+    // reflected ray with the lamp plane using slopes in the local basis.
+    vec3 across = normalize( cross( vec3(0.,1.,0.), n ) );
+    vec2 delta = vec2( dot(ray,across), ray.y ) / max(0.01,dot(ray,n)) - vUv;
+    float radius = length( delta * vec2(1.,0.78) );
+    float blur = max(0.004, fwidth(radius));
+    float lantern = 1. - smoothstep(0.022-blur, 0.022+blur, radius);
+    vec3 image = vec3(0.014,0.017,0.018) + vec3(1.,0.70,0.37) *
+      (0.18 + 1.9*gLampOn) * (lantern + 0.09*exp(-16.*radius));
+#else
     vec3 image = gAcross( gW, ray, n, 12. );
+#endif
 #endif
     totalEmissiveRadiance = mix( totalEmissiveRadiance, image * vec3( 0.89, 0.96, 1. ), f );
     reflectedLight.directDiffuse *= 1. - f;

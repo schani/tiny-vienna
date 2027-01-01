@@ -195,7 +195,23 @@ const bundy = from((q) => {
   letters(q, 'metal#3a3c3e', 'COIFFEUR BUNDY · BUNDY', 12.2, 10.15, 0.62, 0, 10, 0.04, false);
   // shops: PRIORITY, GIGI, way in, BUNDY, OSWALD
   const shops: Array<[number, Hole['kind'], Mat, string, Mat]> = [[0, 'fashion', 'sash#1c1d1f', 'PRIORITY CONCEPT STORE', '#e8e6e0'], [1, 'fashion', 'sash#1c1d1f', 'GIGI', GOLD], [2, 'fashion', 'sash#1c1d1f', 'GIGI', GOLD], [4, 'florist', 'sash#2b2d2e', 'COIFFEUR BUNDY BUNDY', '#c9c4b8'], [5, 'art', 'sash#6a1f22', '', '#d8b45a'], [6, 'antiques', 'sash#6a1f22', 'OSWALD', '#d8b45a']];
-  for (const [i, kind, m, s, ink] of shops) { const [a, b] = B[i], c = (a + b) / 2; if (i > 4) q.box(m, a - 0.3, b + 0.2, -1, 4.9, 0, 0.05); q.shop(kind ?? 'fashion', a + 0.02, b - (i === 1 || i === 5 ? 1.15 : 0.02), 0.35, 3.55, -0.12, { frame: m, unit: [a, b] }); if (i === 1 || i === 5) q.shop(kind ?? 'fashion', b - 1.1, b - 0.02, 0.05, 3.55, -0.2, { frame: m, unit: [a, b], door: true }); q.box(m, a, b, -1, 0.35, -0.3, -0.08); q.box(m, a - 0.2, b + 0.2, 3.55, 4.9, -0.3, 0.1); if (s) letters(q, ink, s, c, 4.22, i === 1 ? 0.5 : 0.34, 0.1, b - a, 0.03, i > 4); }
+  for (const [i, kind, m, s, ink] of shops) {
+    const [a, b] = B[i], c = (a + b) / 2, entry = i === 1 || i === 5;
+    // Burgundy casing on either side of the window, open across the display.
+    if (i > 4) {
+      q.box(m, a - 0.3, a, -1, 4.9, 0, 0.05);
+      q.box(m, b, b + 0.2, -1, 4.9, 0, 0.05);
+    }
+    q.shop(kind ?? 'fashion', a, entry ? b - 1.15 : b, 0.35, 3.55, -0.12, { frame: m, unit: [a, b] });
+    if (entry) {
+      q.box(m, b - 1.15, b - 1.1, 0.35, 3.55, -0.21, -0.07);
+      q.shop(kind ?? 'fashion', b - 1.1, b, 0.05, 3.55, -0.2, { frame: m, unit: [a, b], door: true });
+      q.box(marble, b - 1.1, b, -1, 0.05, -0.25, 0.04);
+    }
+    q.box(m, a, entry ? b - 1.1 : b, -1, 0.35, -0.3, -0.08);
+    q.box(m, a - 0.2, b + 0.2, 3.55, 4.9, -0.3, 0.1);
+    if (s) letters(q, ink, s, c, 4.22, i === 1 ? 0.5 : 0.34, 0.1, b - a, 0.03, i > 4);
+  }
   { const [a, b] = B[3]; const t = new Part(); q.box('#1a1b1c', a, b, 3.4, 4.9, -0.3, 0.02); q.shop('hotel', a + 0.1, b - 0.1, 0.05, 3.4, -0.6, { frame: 'sash#26282a', door: true, unit: [a, b] }); q.flat('#1f2022', a, b, -1, 0.05, -0.55); q.add(t, 0, 0, 0); for (const s of both) q.box('#e4e2dc', (a + b) / 2 + s * 1.2 - 0.12, (a + b) / 2 + s * 1.2 + 0.12, 0.7, 3.9, 0, 0.14); }
   q.run([[0, 0], [L, 0]], [[0, 10.95], [0.1, 10.98], [0.12, 11.14], [0.3, 11.24], [0.32, 11.4], [0, 11.46]], BUN.trim);
 });
