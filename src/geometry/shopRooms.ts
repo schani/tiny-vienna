@@ -1643,9 +1643,14 @@ if (share>0.) { room=mix(room,captured,share); sWhere=mix(sWhere,capturedDistanc
 if ( making ) { gl_FragColor = vec4( room, follow ? sMark( mine, sWhere ) : 0.0 ); return; }
 #ifdef G_PANES
 if ( vInterior>0. && iCount>0 && !isOrthographic ) {
-  gPaneTo = normalize(mat3(viewMatrix)*vOut);
+  // One fixed normal per sheet, including the glass above a door.
+  float transom = door && size.y > 2.7 ? step(2.25, pane.y) : 0.;
+  vec2 sheet = floor(vec2(vRoom.w, vShop.x) * 100. + .5);
+  vec2 tilt = (sHash(sheet + vec2(floor(vShop.z * 8192.), transom)).xy - .5) * .009;
+  vec3 across = vec3(vOut.z, 0., -vOut.x);
+  gPaneTo = normalize(mat3(viewMatrix)*(vOut + tilt.x * across + vec3(0., tilt.y, 0.)));
   float brightGlass=smoothstep(.015,.28,dot(room,vec3(.213,.715,.072)));
-  gPaneShine=mix(.044,.037,smoothstep(.0,1.45,emissive.r))*(1.-.62*brightGlass);
+  gPaneShine=mix(.044,.037,smoothstep(.0,1.45,emissive.r))*(1.-.62*brightGlass*min(1.,gLampOn));
   gPaneBlur=.026;
   gPane = open;
 }
