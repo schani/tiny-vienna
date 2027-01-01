@@ -6,6 +6,7 @@ import { cellOf, signalStrokes } from './prints';
 // those edges directly. Keep the shared sheet's prefiltered image for the
 // distant view, and the smooth radial gradients of the three round lenses.
 export function signalLens(mat: THREE.MeshStandardMaterial) {
+  mat.userData.signalLens = true;
   const [l, b, r, t] = cellOf('wait');
   const rgb = (colour: string) => new THREE.Color(colour).toArray().join(',');
   mat.customProgramCacheKey = () => 'signalLens';
