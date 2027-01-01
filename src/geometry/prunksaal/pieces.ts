@@ -257,18 +257,20 @@ export function bracket(k: HallKit, out: number, h: number, w = 0.17) {
   k.at(0, -h - 0.02, 0.07, 0, () => { acanthus(k, GOLD, w * 0.95, 0.2, 0.08, 0.8); k.at(0, 0, 0, 0, () => petal(k, GOLD, 0, 0.12, 0.16, 0.05)); });
 }
 
-const NUMERAL: Record<string, V2[][]> = { I: [[[0.5, 0], [0.5, 1]]], V: [[[0, 1], [0.42, 0]], [[0.42, 0], [0.84, 1]]], X: [[[0, 1], [0.8, 0]], [[0, 0], [0.8, 1]]], L: [[[0.1, 1], [0.1, 0]], [[0.1, 0], [0.75, 0]]] };
-/** Roman figures h high in the middle of the origin, painted black: thick down strokes, thin up strokes, serifs */
+// One outline per letter, including its serifs. Overlapping slabs left little
+// triangles along the diagonals where a stroke projected past its serif.
+const NUMERAL: Record<string, V2[]> = {
+  I: [[.04,0],[.38,0],[.38,.04],[.28,.04],[.28,.96],[.38,.96],[.38,1],[.04,1],[.04,.96],[.14,.96],[.14,.04],[.04,.04]],
+  V: [[0,1],[.34,1],[.34,.96],[.25,.96],[.52,.21],[.79,.96],[.69,.96],[.69,1],[.96,1],[.96,.96],[.86,.96],[.5,0],[.43,0],[.09,.96],[0,.96]],
+  X: [[0,0],[.27,0],[.27,.04],[.18,.04],[.43,.43],[.69,.04],[.6,.04],[.6,0],[.96,0],[.96,.04],[.87,.04],[.52,.56],[.79,.96],[.89,.96],[.89,1],[.62,1],[.62,.96],[.72,.96],[.48,.62],[.25,.96],[.34,.96],[.34,1],[0,1],[0,.96],[.07,.96],[.39,.49],[.1,.04],[0,.04]],
+  L: [[0,0],[.79,0],[.83,.21],[.79,.21],[.71,.07],[.25,.07],[.25,.96],[.35,.96],[.35,1],[0,1],[0,.96],[.1,.96],[.1,.04],[0,.04]],
+};
 export function numeral(k: HallKit, text: string, h: number) {
   if (k.mirrored) return k.at(0, 0, 0, 0, () => numeral(k, text, h), [-1, 1, 1]);
-  const wide = (c: string) => (c === 'I' ? 0.42 : 0.92) * h, all = [...text].reduce((s, c) => s + wide(c), 0), t: Tint = 'iron:#17120e';
-  let x = -all / 2;
+  const wide = (c: string) => (c === 'I' ? 0.42 : 1) * h;
+  let x = -[...text].reduce((s, c) => s + wide(c), 0) / 2;
   for (const c of text) {
-    for (const [i, [a, b]] of NUMERAL[c].entries()) {
-      const [p, q]: V2[] = [a, b].map(([u, v]): V2 => [x + (c === 'I' ? 0.21 : 0.04) * h + (c === 'I' ? 0 : u * h), (v - 0.5) * h]), thin = i === 1, w = (thin ? 0.03 : 0.075) * h, l = Math.hypot(q[0] - p[0], q[1] - p[1]), n: V2 = [-(q[1] - p[1]) / l, (q[0] - p[0]) / l];
-      k.slab(t, [[p[0] + n[0] * w, p[1] + n[1] * w], [q[0] + n[0] * w, q[1] + n[1] * w], [q[0] - n[0] * w, q[1] - n[1] * w], [p[0] - n[0] * w, p[1] - n[1] * w]], -0.002, 0.0025);
-      for (const e of [p, q]) if (c !== 'V' || e[1] > 0) k.slab(t, [[e[0] - 0.14 * h, e[1] - 0.02 * h], [e[0] + 0.14 * h, e[1] - 0.02 * h], [e[0] + 0.14 * h, e[1] + 0.02 * h], [e[0] - 0.14 * h, e[1] + 0.02 * h]], -0.002, 0.0025);
-    }
+    k.slab('iron:#17120e', NUMERAL[c].map(([u, v]): V2 => [x + u * h, (v - 0.5) * h]), -0.002, 0.0025);
     x += wide(c);
   }
 }
