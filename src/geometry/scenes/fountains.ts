@@ -7,6 +7,8 @@ import { liftOf } from '../landmarks/water/height';
 import { waterAt } from '../landmarks/water/plan';
 import basins from './basins.json';
 import { FOUNTAINS, type Jet } from './fountainWater';
+import { rathausPools } from './pools';
+import { levelOf } from '../terrain';
 import { softNoise } from './noise';
 import { buildSheets, SLOTS, type Sheet } from './water';
 
@@ -173,6 +175,33 @@ export function buildFountains(statues: StatueRecord[]): Fountains {
   spray(757.4, 121, Math.atan2(0.9, -0.45), 2.1, 7.5);
   parts.flat().forEach((write) => write());
 
+  const pondEnd = index.length;
+  // Share the pond's always-open slot. Both sprays use the actual height of
+  // the nozzle above the water for the downward half of the flight.
+  const fans = rathausPools.map(({ x, z, ring, y, id }) => {
+    const start = index.length, level = levelOf(ring) + y;
+    const north = id === 4002343498;
+    parts = [[], [], []];
+    for (let i = 0; i < 23; i++) {
+      const central = i < 5;
+      const angle = i * 2.4, high = (central ? north ? 4.9 : 3.8 : north ? 1.35 : 2.6) * (0.84 + 0.22 * rnd());
+      const up = Math.sqrt(2 * G * high), flight = (v: number) => (v + Math.sqrt(v * v + 1.8 * G)) / G;
+      const far = (central ? 1.65 : north ? 2.6 : 3.8) * (0.93 + rnd() * 0.14);
+      const vx = Math.sin(angle) * far / flight(up), vz = Math.cos(angle) * far / flight(up);
+      const source = [x, level + 0.9, z];
+      add(source, [vx, up, vz], up / G, [0, -G, 0], [KIND.STREAM, central ? 0.036 : 0.014, 0.39, 0.85], wet.length);
+      for (let j = 0; j < 26; j++) {
+        const v = up * (0.84 + rnd() * 0.2);
+        add(source, [vx + (rnd() - 0.5) * 0.47, v, vz + (rnd() - 0.5) * 0.47], flight(v),
+          [0, -G, 0], [KIND.DROP, 0.009 + rnd() * 0.014, 0.26, 0.88], wet.length);
+      }
+      add([x + vx * flight(up), level + 0.012, z + vz * flight(up)], [0, 0, 0], 1,
+        [0, 0, 0], [KIND.FOAM, 0.61, 0, 0.74], wet.length);
+    }
+    parts.flat().forEach(write => write());
+    return { x, z, start, end: index.length };
+  });
+
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(from, 3));
   g.setAttribute('aSpeed', new THREE.Float32BufferAttribute(speed, 4));
@@ -209,7 +238,12 @@ export function buildFountains(statues: StatueRecord[]): Fountains {
       });
       if (Math.hypot(x - 750, z - 137) < reach + 26) {
         first = Math.min(first, starts[wet.length]);
-        end = index.length;
+        end = pondEnd;
+      }
+      for (const fan of fans) {
+        if (Math.hypot(x - fan.x, z - fan.z) > reach + 6) continue;
+        first = Math.min(first, fan.start);
+        end = fan.end;
       }
       running.visible = zoom > 1.5 && end > first;
       if (running.visible) g.setDrawRange(first, end - first);

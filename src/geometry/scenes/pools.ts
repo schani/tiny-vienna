@@ -1,3 +1,4 @@
+import { rng } from '../life/kit';
 import type { CityData, Pt2 } from '../../types';
 import { area, meshes, Part } from '../heroes/iconicKit';
 import { levelOf } from '../terrain';
@@ -17,6 +18,21 @@ export const pools = plans.map(({ id, ring, y }) => {
   return { x, z, r, id, y, ring: area(points) > 0 ? points : points.slice().reverse() };
 });
 
+// The two round Rathauspark pools have a low rocky island and central nozzle.
+export const rathausPools = pools.filter(p => p.id === 4002343498 || p.id === 4002343734);
+
+function island(p: Part, {x, z, id}: typeof pools[number], water: number) {
+  const random = rng(id);
+  for (let i = 0; i < 46; i++) {
+    const angle = i * 2.39996, distance = Math.sqrt((i + 1) / 46) * 1.23;
+    const a = x + Math.sin(angle) * distance, b = z + Math.cos(angle) * distance;
+    const radius = 0.23 + random() * 0.24, height = (1.5 - distance * 0.61) * (0.29 + random() * 0.31);
+    const colour = ['#74675a', '#574e44', '#928771', '#565443', '#625850'][Math.floor(random() * 5)];
+    p.ball(colour, [a, water + height * 0.23 - 0.08, b], [radius, height * 0.77, radius * (0.63 + random() * 0.61)], 6);
+  }
+  p.lathe('#55493b', [[0.13, water], [0.086, water + 0.83], [0.1, water + 0.87], [0.065, water + 0.9]], x, z, 14);
+}
+
 export function poolSheets(): Sheet[] {
   return pools.map(({ id, y, ring }) => ({
     ring, y: levelOf(ring) + y, shallow: '#707458', deep: '#28372a', lively: id === ELISABETH ? 0.12 : 0.28,
@@ -25,9 +41,11 @@ export function poolSheets(): Sheet[] {
 
 export function poolRims(data: CityData) {
   const p = new Part();
-  for (const { id, y, ring, r } of pools) {
+  for (const pool of pools) {
+    const { id, y, ring, r } = pool;
     if (id === ELISABETH || id === SCHOTTEN) continue;
     const top = levelOf(ring) + y + 0.105;
+    if (rathausPools.includes(pool)) island(p, pool, top - 0.105);
     const w = Math.min(0.33, r * 0.16);
     p.run(ring, [
       [w, top - 1.1], [w, top - 0.12], [w + 0.025, top - 0.1], [w + 0.025, top - 0.018],

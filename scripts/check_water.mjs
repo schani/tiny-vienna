@@ -60,6 +60,21 @@ for (const [id, n, y] of [['elisabeth-brunnen', 2, 0.55], ['elisabeth-schale', 1
   f.setRunning(false);
   assert.equal(f.group.visible, false);
 }
+// The two park islands share a slot with the pond. Their landing foam
+// stays inside each surveyed ring, clear of the central rock pile.
+const park = mod.exports.buildFountains([]).group.getObjectByName('streams');
+for (const pool of pools.filter(p => p.id === 4002343498 || p.id === 4002343734)) {
+  const {position, aLook} = park.geometry.attributes;
+  let hits = 0;
+  for (let i = 0; i < position.count; i += 4) {
+    if (aLook.getX(i) !== 1) continue;
+    const d = Math.hypot(position.getX(i) - pool.x, position.getZ(i) - pool.z);
+    if (d > 10) continue;
+    assert.ok(d > 1.4 && d + aLook.getY(i) < pool.r - 0.35);
+    hits++;
+  }
+  assert.equal(hits, 23);
+}
 const tile = waves().image.data;
 let energy = 0, moment = 0;
 for (let i = 0; i < tile.length; i += 4) {
