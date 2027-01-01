@@ -1,3 +1,4 @@
+import { NEAR, beyondPlane, closeShape, cornerReach, inRegion, streetCone, streetObjects } from './streetView';
 import { WaterView, waterSurface } from './waterView';
 import { Mirror } from './mirror';
 import * as THREE from 'three';
@@ -110,8 +111,8 @@ const lowest = ({ target, zoom }: Pick<CameraState, 'target' | 'zoom'>) => targe
 
 /** CSS pixels that are painted around the view before a picture is shown */
 const RIM = 20;
-/** on foot: metres to the coarse shapes, and half width of the shadows around */
-const NEAR = 130, SHADED = 150;
+/** Half width of the shadows around somebody on foot. */
+const SHADED = 150;
 /** metres round the walker, who goes 32 before the still shadows are cast again, where those of trees move */
 const SWAYING = 56;
 /** the only thing higher than 85 m */
@@ -895,8 +896,8 @@ export class Stage {
     at: 0,
     through: ALL as Area,
     water: [] as THREE.Mesh[],
-    spotNear: [] as Array<{ m: THREE.Mesh; cx: number; cz: number; r: number; d: number; clear: boolean; hidden: number }>,
-    spotFar: [] as Array<{ m: THREE.Mesh; cx: number; cz: number; r: number; hidden: number }>,
+    spotNear: [] as Array<{ m: THREE.Mesh; cx: number; cz: number; dy: number; r: number; d: number; clear: boolean; hidden: number }>,
+    spotFar: [] as Array<{ m: THREE.Mesh; cx: number; cz: number; dy: number; r: number; hidden: number }>,
     spotInst: [] as Array<{ m: THREE.InstancedMesh; clear: boolean; glow: boolean }>,
     near: [] as THREE.Mesh[],
     far: [] as THREE.Mesh[],
@@ -1054,7 +1055,8 @@ export class Stage {
       return had !== wants && (bare(had) !== bare(wants) || performance.now() - (sun.at ?? 0) > pause);
     };
     const finer = facade.ready && !within;
-    const spotKey = `${spot.x} ${Math.round(eye.y / 1.5)} ${spot.z} ${this.shape} ${within} ${finer}`;
+    const corners = Math.ceil(cornerReach(camera));
+    const spotKey = `${corners} ${spot.x} ${Math.round(eye.y / 1.5)} ${spot.z} ${this.shape} ${within} ${finer}`;
     const fresh = detail.arrived() !== me.arrived && performance.now() - me.at > 400;
     const willSpotChange = spotKey !== me.spotKey || fresh;
     const stillDist = Math.hypot(still.x - eye.x, still.z - eye.z);
@@ -1166,7 +1168,8 @@ export class Stage {
     const spotChanged = spotKey !== me.spotKey || fresh;
     if (spotChanged || key !== me.key) {
       const fx = Math.sin(turn), fz = Math.cos(turn);
-      const ahead = this.streetArea(spot, fx, fz);
+      const inFront = streetCone(camera);
+      const ahead = streetObjects(inFront, spot, fx, fz);
       if (spotChanged) {
         me.spotKey = spotKey;
         me.arrived = detail.arrived();
@@ -1175,7 +1178,7 @@ export class Stage {
         const behind = (this.behind = this.horizon?.from(spot.x, eye.y, spot.z) ?? null);
         grove.behold(behind && ((x, z, r, top) => !(top !== undefined && behind.hides(x - r, z - r, x + r, z + r, top))));
         const { through } = me;
-        const inside: Area = (x, z, r, top) => ahead(x, z, r) && through(x, z, r) && !(top !== undefined && behind?.hides(x - r, z - r, x + r, z + r, top));
+        const inside: Area = (x, z, r, top) => ahead(x, z, r, top) && through(x, z, r) && !(top !== undefined && behind?.hides(x - r, z - r, x + r, z + r, top));
         const reach360: Area = (x, z, r) => {
           const d = Math.hypot(x - spot.x, z - spot.z);
           return d - r < 14 || d - r < 40 + 105 * r;
@@ -1199,7 +1202,7 @@ export class Stage {
               ball.copy(m.geometry.boundingSphere!).applyMatrix4(m.matrixWorld);
               const cx = ball.center.x, cz = ball.center.z, r = ball.radius;
               const d = Math.hypot(cx - spot.x, cz - spot.z);
-              if (d - r < NEAR + 6 && reach360(cx, cz, r) && through(cx, cz, r)) spotNear.push({ m, cx, cz, r, d, clear: isClear(m), hidden: 0 });
+              if (closeShape(d, r) && reach360(cx, cz, r) && through(cx, cz, r)) spotNear.push({ m, cx, cz, dy: ball.center.y - eye.y, r, d, clear: isClear(m), hidden: 0 });
             }
           }
           for (const c of o.children) walkNear(c);
@@ -1216,8 +1219,9 @@ export class Stage {
           const cx = ball.center.x, cz = ball.center.z, r = ball.radius;
           const d = Math.hypot(cx - spot.x, cz - spot.z);
           // roofs hide what is low and far
-          if (d + r <= NEAR - 6 || (d - r >= 480 && ball.center.y + r <= 95) || !reach360(cx, cz, r) || !through(cx, cz, r)) continue;
-          spotFar.push({ m, cx, cz, r, hidden: 0 });
+          if (!beyondPlane(d, ball.center.y - eye.y, r) || (d - r >= 480 && ball.center.y + r <= 95) || !reach360(cx, cz, r) || !through(cx, cz, r)) continue;
+          if (!closeShape(d, r) && d - r < corners) spotNear.push({ m, cx, cz, dy: ball.center.y - eye.y, r, d, clear: false, hidden: 0 });
+          spotFar.push({ m, cx, cz, dy: ball.center.y - eye.y, r, hidden: 0 });
         }
         // so that what is drawn next finds everything visible
         for (const s of spotNear) s.m.visible = true;
@@ -1227,19 +1231,15 @@ export class Stage {
         detail.sweep();
       } else {
         const { behind } = this, { through } = me;
-        const inside: Area = (x, z, r, top) => ahead(x, z, r) && through(x, z, r) && !(top !== undefined && behind?.hides(x - r, z - r, x + r, z + r, top));
+        const inside: Area = (x, z, r, top) => ahead(x, z, r, top) && through(x, z, r) && !(top !== undefined && behind?.hides(x - r, z - r, x + r, z + r, top));
         detail.select({ zoom: 12, sharpness: 60, key, inside, swarmsOnly: true, withTop: true });
       }
       me.key = key;
       const { behind } = this, { through } = me;
-      const inside: Area = (x, z, r, top) => ahead(x, z, r) && through(x, z, r) && !(top !== undefined && behind?.hides(x - r, z - r, x + r, z + r, top));
+      const inside: Area = (x, z, r, top) => ahead(x, z, r, top) && through(x, z, r) && !(top !== undefined && behind?.hides(x - r, z - r, x + r, z + r, top));
       const nearby = (d: number, close: boolean): Area => (x, z, r, top, cell) => {
         const away = Math.hypot(x - spot.x, z - spot.z);
         return inside(x, z, r, top) && (cell ? (close ? away - r < d : away + r >= d) : away < d === close);
-      };
-      const inFront = (cx: number, cz: number, r: number) => {
-        const dx = cx - spot.x, dz = cz - spot.z, d = Math.hypot(dx, dz);
-        return d - r < 14 || dx * fx + dz * fz > 0.42 * d - r * 1.3;
       };
       const shownBy = (s: { m: THREE.Mesh; hidden: number }): boolean => {
         if (!s.hidden) {
@@ -1251,7 +1251,7 @@ export class Stage {
       // of things that stand about in numbers only those ahead, as long as they are some pixels wide; lights carry further
       const worth = (glow: boolean): Area => (x, z, r, top) => {
         const dx = x - spot.x, dz = z - spot.z, d = Math.hypot(dx, dz);
-        if (d - r > 14 && (dx * fx + dz * fz < 0.42 * d - r * 1.3 || d > (glow ? 500 : 60) + 900 * r)) return false;
+        if (d > (glow ? 500 : 60) + 900 * r || !inFront(dx, dz, (top ?? spot.y) - spot.y, r, fx, fz)) return false;
         return through(x, z, r) && !(top !== undefined && behind?.hides(x - r, z - r, x + r, z + r, top));
       };
       const some = (m: THREE.InstancedMesh, glow: boolean): THREE.Mesh[] => {
@@ -1266,14 +1266,14 @@ export class Stage {
       me.near = [];
       me.clear = [];
       for (const s of me.spotNear) {
-        if (!inFront(s.cx, s.cz, s.r) || !shownBy(s)) continue;
+        if (!inFront(s.cx - spot.x, s.cz - spot.z, s.dy, s.r, fx, fz) || !shownBy(s)) continue;
         if (s.clear) me.clear.push(s.m);
         else me.near.push(s.m);
       }
       me.water = me.near.filter(waterSurface);
       this.water.addPools(eye, me.water);
       me.far = [];
-      for (const s of me.spotFar) if (inFront(s.cx, s.cz, s.r) && shownBy(s)) me.far.push(s.m);
+      for (const s of me.spotFar) if (inFront(s.cx - spot.x, s.cz - spot.z, s.dy, s.r, fx, fz) && shownBy(s)) me.far.push(s.m);
       me.small = [];
       for (const { m, clear, glow } of me.spotInst) {
         if (!m.visible) continue;
@@ -1561,26 +1561,7 @@ function around(a: Rect, b: Rect, had: Rect): Rect[] {
 const inOrder = () => 0;
 
 const isClear = (m: THREE.Mesh) => (Array.isArray(m.material) ? m.material.some((x) => x.transparent) : m.material.transparent);
-const spheres = new WeakMap<THREE.BufferGeometry, THREE.Sphere>();
 const ball = new THREE.Sphere(), box = new THREE.Box3();
-/** does a mesh touch part of a picture? */
-function inRegion(layer: Layer, region: { x: number; y: number; w: number; h: number }): (m: THREE.Mesh) => boolean {
-  const { camera, w, h } = layer;
-  const across = (w / 2) * camera.projectionMatrix.elements[0], upright = (h / 2) * camera.projectionMatrix.elements[5];
-  return (m) => {
-    if (!m.frustumCulled) return true;
-    let s = spheres.get(m.geometry);
-    if (!s) {
-      if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
-      spheres.set(m.geometry, (s = m.geometry.boundingSphere!));
-    }
-    ball.copy(s).applyMatrix4(m.matrixWorld);
-    const r = ball.radius;
-    ball.center.project(camera);
-    const x = ((ball.center.x + 1) / 2) * w, y = ((ball.center.y + 1) / 2) * h;
-    return x > region.x - r * across && x < region.x + region.w + r * across && y > region.y - r * upright && y < region.y + region.h + r * upright;
-  };
-}
 
 /** What a view shows, `slack` metres more on all sides. */
 export const seenFrom = (v: CameraState, aspect: number, slack: number): Area => groundArea(v, 0, 0, (330 / v.zoom) * aspect, 330 / v.zoom, 60, null, slack);
