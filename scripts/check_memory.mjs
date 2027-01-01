@@ -28,6 +28,21 @@ async function check() {
     assert.equal(index.byteLength, 60000 * Kind.BYTES_PER_ELEMENT);
     assert.deepEqual(result.index, index);
   }
+  // Ground parcels can reference one shipped image more than once.
+  const { recall } = await load('src/geometry/drawers.ts');
+  const picture = Uint8Array.from({ length: 60000 }, (_, i) => (i * 41 ^ i >> 2) & 255);
+  const built = await crate({ parcel: { textures: [{ mark: 'same' }, { mark: 'same' }] } }, new Map());
+  const stored = await crate(picture, new Map());
+  const keys = [];
+  const ground = await recall('ground', new Set(), async key => {
+    keys.push(key);
+    return key === 'ground' ? built.buffer : stored.buffer;
+  });
+  assert.deepEqual(keys, ['ground', 'picture same']);
+  const [a, b] = ground.parcel.textures;
+  assert.deepEqual(a.data, picture);
+  assert.deepEqual(b.data, picture);
+  assert.notEqual(a.data.buffer, b.data.buffer);
   const { poolStatic } = await load('src/render/shapes.ts');
   const pair = [6000, 9000].map(n => {
     const geometry = new THREE.BufferGeometry();
