@@ -266,7 +266,16 @@ export async function loadCitizens(base: string): Promise<void> {
       all.set([head + p.first, p.hair ? hair++ : 0], o);
       real.set(p.mean, o + 2);
       real.set([l[0], l[1], l[2], l[3], ...j.shoulder, j.elbow, j.wrist, ...j.neck, 0], o + 4);
-      bytes.set(Uint8Array.from(atob(p.wrap), (c) => c.charCodeAt(0)), (o + 16) * 4);
+      // The radial scan takes the last hit. A steep ray can hit the head
+      // after leaving the shoulder, pulling one corner of a bag strap up
+      // to the ear. Bound the samples before the shader interpolates them.
+      const wrap = Uint8Array.from(atob(p.wrap), (c) => c.charCodeAt(0));
+      const rise = j.neck[0] - wrap[221] / 128;
+      for (let row = 9; row <= 16; row++) {
+        const limit = Math.floor(400 * rise / Math.sin((row - 8) * Math.PI / 16));
+        for (let k = row * 13; k < (row + 1) * 13; k++) wrap[k] = Math.min(wrap[k], limit);
+      }
+      bytes.set(wrap, (o + 16) * 4);
       ofKind[p.kind].push(i);
     });
     uniforms.uFolk.value = gridOf(all);
