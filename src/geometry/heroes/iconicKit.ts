@@ -432,6 +432,45 @@ export class Part {
     this.rooms[n] = [...a, ...b, ...c];
     this.rooms[n + 1] = [...a, ...c, ...d];
   }
+  /** Glazing at the back of an entrance hall. Store the direction toward
+   * the real pendant in the pane basis, before placement in the street. */
+  vestibule(o: Win, z: number, frame: Mat, rows: number, pendant?: V3) {
+    const first = this.tint.length;
+    this.pane(o, z, frame, 2, rows, 0.07, '#27302f');
+    const pos = this.pos;
+    for (let i = first; i < this.tint.length; i++) {
+      if (!this.tint[i].startsWith('warm#') && !this.tint[i].startsWith('glass#')) continue;
+      this.tint[i] = 'vestibule#27302f';
+      const uv = this.rooms[i]!;
+      for (let j = 0; j < 3; j++) {
+        const p = 9*i + 3*j;
+        uv[2*j] = pendant ? (pendant[0] - pos[p]) / (pendant[2] - z) : 50;
+        uv[2*j+1] = pendant ? (pendant[1] - pos[p+1]) / (pendant[2] - z) : 50;
+      }
+    }
+    // A short return, three treads and an amber light beyond the stair.
+    const x = o.x, r = o.w / 2, lo = o.lo;
+    this.flat('#242a2a', x-r, x+r, lo, o.hi, z-0.68);
+    for (const s of [-1, 1]) {
+      const u = x + s*r;
+      this.box('#484440', u-0.035, u+0.035, lo, o.arch ? o.hi-r : o.hi, z-0.68, z-0.055);
+    }
+    for (let i = 0; i < 3; i++) {
+      const a = z - 0.025 - i*0.21;
+      this.box(i === 1 ? '#615d55' : '#757066', x-r, x+r, lo, lo+0.16*(i+1), a-0.21, a);
+    }
+    // The wall lamp sits well behind the glass, with a hood and a rail
+    // rising beside the steps. Keep all of it within the reveal.
+    const y = lo + Math.min(1.62, (o.hi-lo)*0.55);
+    this.box('hall#816039', x+r*0.45, x+r*0.62, y, y+0.22, z-0.68, z-0.59);
+    this.box('metal#4f4943', x+r*0.39, x+r*0.68, y+0.22, y+0.25, z-0.68, z-0.55);
+    this.limb('metal#81725f', [x-r+0.1,lo+1.02,z-0.08], [x-r+0.1,lo+1.43,z-0.68], 0.028, 0.028, 6);
+    for (const i of [0,2]) {
+      const a = z-0.08-i*0.25;
+      this.box('metal#524d44', x-r+0.085, x-r+0.115, lo+0.16*(i+1), lo+1.02+i*0.17, a-0.015, a+0.015);
+    }
+  }
+
   /** glass with frame bars; `cols` x `rows` lights, or a casement with a transom when rows is 0 */
   pane(o: Win, z: number, frame: Mat, cols = 2, rows = 0, bar = 0.09, glass = '#3a4a54', room = Math.floor(hash(o.x * 1.7 + o.hi, o.lo + z * 3) * 16)) {
     const [l, r] = [o.x - o.w / 2, o.x + o.w / 2];
@@ -1157,6 +1196,11 @@ function skin(kind: string): THREE.MeshStandardMaterial {
   if (m) return m;
   const base = { vertexColors: true, roughness: 0.84 };
   if (kind === 'glass') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, map: (rooms ??= panes()) });
+  else if (kind === 'vestibule') {
+    m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.19, transparent: true, opacity: 0.57, depthWrite: false });
+    m.defines = { ...m.defines, USE_UV: '', G_VESTIBULE: '' };
+    mark(m, 'G_CLEAN', 'G_GLAZING');
+  }
   else if (kind === 'sky') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2 })), 'G_GLAZING');
   else if (kind === 'display') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.09, transparent: true, opacity: 0.105, depthWrite: false, side: THREE.DoubleSide })), 'G_CLEAN', 'G_MIRROR');
   else if (kind === 'inox') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.32, metalness: 0.46 })), 'G_CLEAN', 'G_INOX');
@@ -1272,7 +1316,7 @@ export function meshes(p: Part, data: Pick<CityData, 'buildings'>, id = '', dres
     const hex = m.slice(at);
     if (kind === 'bush') return greens.add(pos, i * 9, hex, house);
     const curtain = kind === 'dom' || kind === 'domwarm';
-    const paned = kind === 'ink' || curtain || kind === 'glass' || kind === 'warm' || kind === 'stain' || kind === 'shop';
+    const paned = kind === 'vestibule' || kind === 'ink' || curtain || kind === 'glass' || kind === 'warm' || kind === 'stain' || kind === 'shop';
     const w = slim[i];
     const fine = (w && !paned && FINE.find((f) => w < f)) || 0;
     const key = `${kind}|${fine}`;
@@ -1280,7 +1324,7 @@ export function meshes(p: Part, data: Pick<CityData, 'buildings'>, id = '', dres
     if (!lot) lots.set(key, (lot = { kind, fine, pos: new Growing(Float32Array), nor: new Growing(Int8Array), col: new Growing(Float32Array), uv: new Growing(Float32Array), room: new Growing(Float32Array), shop: new Growing(Float32Array) }));
     const seen = p.rooms[i];
     // a room behind the glass brings its own colours; the tint of the glass only leans on them
-    const tinted = seen && kind !== 'ink' && !curtain && kind !== 'stain' && kind !== 'shop', paint = kind ? undefined : beds?.paint, shade = `${tinted ? '*' : paint ? '+' : ''}${hex}`;
+    const tinted = seen && kind !== 'vestibule' && kind !== 'ink' && !curtain && kind !== 'stain' && kind !== 'shop', paint = kind ? undefined : beds?.paint, shade = `${tinted ? '*' : paint ? '+' : ''}${hex}`;
     let tone = rgb.get(shade);
     if (!tone) {
       const q = new THREE.Color(paint ? paint(hex) : hex);
@@ -1323,7 +1367,7 @@ export function meshes(p: Part, data: Pick<CityData, 'buildings'>, id = '', dres
       geo.setAttribute('aShop', new THREE.BufferAttribute(shop.take(), 4));
     }
     const mesh = new THREE.Mesh(geo, dress(kind, () => skin(kind)));
-    mesh.castShadow = kind !== 'shop' && kind !== 'clear' && kind !== 'display' && kind !== 'ink' && (!fine || fine === FINE[2]);
+    mesh.castShadow = kind !== 'vestibule' && kind !== 'shop' && kind !== 'clear' && kind !== 'display' && kind !== 'ink' && (!fine || fine === FINE[2]);
     mesh.receiveShadow = true;
     if (fine) mesh.userData.fine = fine;
     if (index >= 0) tagMesh(mesh, () => index);
