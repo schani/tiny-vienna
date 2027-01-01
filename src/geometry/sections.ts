@@ -339,9 +339,38 @@ export class Sections {
     return this.list.flatMap((s): Spot[] => (s.work.kind === 'walk' || (area && !shows(area, s)) || this.failed.has(s) || (this.arrived.has(s) && seen(s)) ? [] : placesOf(s)));
   }
 
+  private opening = true;
+  opened(): void {
+    this.opening = false;
+    this.builders.focus();
+  }
+
+  /** Only start builds that the first view is waiting for. Use the same
+   * visibility tests as stands(), including the owner of a shared picture. */
+  private focus(v: View): void {
+    const missing = new Set<Work>(), detail = new Map<Work, number>();
+    for (const s of this.list) {
+      const w = s.work;
+      if (this.again.has(s)) detail.set(w, Infinity);
+      if (this.again.has(s) || (!this.arrived.has(s) && (w.kind === 'shops' || w.kind === 'walk' || w.kind === 'furniture' || w.id === 'ground' || shows(v.area, s)))) missing.add(w);
+    }
+    if (v.near) {
+      for (const p of this.pieces) if (!p.kept && p.state === 'away' && needs(v, p)) {
+        const w = p.section.work;
+        detail.set(w, (detail.get(w) ?? 0) + p.note.bytes);
+      }
+      for (const [p, [owner]] of this.walls) if (!p.kept && this.tells(v, p) && owner && 'work' in owner) {
+        const w = (owner as Section).work;
+        detail.set(w, (detail.get(w) ?? 0) + p.size.width * p.size.height * 4);
+      }
+    }
+    this.builders.focus({ missing, detail });
+  }
+
   /** Call now and then: fetches the fine shapes the views need, and lets go of others when there are too many. */
   look(): void {
     const views = this.host.views(), now = performance.now();
+    if (this.opening && !this.builders.alone) this.focus(views[0]);
     this.clock++;
     for (const v of views) {
       if (!v.near) continue;
