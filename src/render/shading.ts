@@ -1162,6 +1162,8 @@ ${WATER_SURFACE}
 #ifndef G_CLEAN
   gPixel = max( length( dFdx( vViewPosition ) ), length( dFdy( vViewPosition ) ) );
 #ifdef G_CASEMENT
+  // No room behind a glass roof, railing or the return of a box.
+  totalEmissiveRadiance = vec3(0.);
   if (vUv.x > -999999.) {
     vec2 key = floor(vUv*.5+.25), pane = vUv-2.*key;
     vec2 size = (mod(key,8.)+2.)*vec2(.25,.4);

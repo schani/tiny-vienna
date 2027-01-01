@@ -6,7 +6,7 @@ import { free } from '../../render/free';
 import earcut from 'earcut';
 import type { CityData, Pt2 } from '../../types';
 import { tagMesh } from '../cutaway';
-import { windowAddresses } from '../windowAddress';
+import { plainGlass, UNMAPPED, windowAddresses } from '../windowAddress';
 import { mark } from '../../render/shading';
 import { roomMaterial, roomOf, type DisplayTile } from '../shopRooms';
 import { laidByHand, ROOF_SPAN, seamTexture, tileTexture } from '../roofSheets';
@@ -1316,8 +1316,8 @@ export function meshes(p: Part, data: Pick<CityData, 'buildings'>, id = '', dres
     if (paned || kind === 'fabric') {
       if (kind === 'glass' || kind === 'warm') {
         if (!seen || !windowAddress(pos, i * 9, seen, (x, y) => lot.uv.two(x, y))) {
-          // Unmapped glass (railings, lights etc.) is not an opening.
-          for (let k = 0; k < 3; k++) lot.uv.two(-1000000, -1000000);
+          // Recover any untextured panes when the entire fan is available.
+          for (let k = 0; k < 3; k++) lot.uv.two(UNMAPPED, UNMAPPED);
         }
         return;
       }
@@ -1347,6 +1347,7 @@ export function meshes(p: Part, data: Pick<CityData, 'buildings'>, id = '', dres
     geo.setAttribute('normal', new THREE.BufferAttribute(nor.take(), 4, true));
     geo.setAttribute('color', new THREE.BufferAttribute(col.take(), 3));
     if (uv.length) geo.setAttribute('uv', new THREE.BufferAttribute(uv.take(), 2));
+    if (kind === 'glass' || kind === 'warm') plainGlass(geo.attributes.position.array as Float32Array, geo.attributes.uv.array as Float32Array, geo.attributes.color.array as Float32Array);
     if (room.length) {
       geo.setAttribute('aRoom', new THREE.BufferAttribute(room.take(), 4));
       geo.setAttribute('aShop', new THREE.BufferAttribute(shop.take(), 4));

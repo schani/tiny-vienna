@@ -1,3 +1,8 @@
+export const UNMAPPED = -1000000;
+const columnKey = (along: number, width: number) =>
+  2 * (Math.round(along * 2) * 8 + Math.max(0, Math.min(7, Math.round(width / 0.25) - 2)));
+const floorKey = (sill: number, height: number) => 2 * (Math.round(sill * 2) * 8 + Math.max(0, Math.min(7, Math.round(height / 0.4) - 2)));
+
 /**
  * Recover the opening, not the individual triangle, from the original
  * room-atlas coordinates. This also works on the fans above arched windows
@@ -71,16 +76,61 @@ export function windowAddresses() {
       lastY = sill;
       lastZ = cz;
       const along = (cx * ax + cz * az) / width;
-      const column = Math.round(along * 2);
-      const band = Math.round(sill * 2);
-      const w = Math.max(0, Math.min(7, Math.round(width / 0.25) - 2));
-      const h = Math.max(0, Math.min(7, Math.round(by / 0.4) - 2));
-      a = 2 * (column * 8 + w);
-      b = 2 * (band * 8 + h);
+      a = columnKey(along, width);
+      b = floorKey(sill, by);
     }
     put(a + x, b + y);
     put(a + x + du, b + y + dv);
     put(a + x + eu, b + y + ev);
     return true;
   };
+}
+
+/** An untextured face has no opening in the atlas. Both building kits
+ * emit a rectangle or an arch as a triangle fan rooted at its first
+ * corner. Measure the entire fan in its own plane before projecting it.
+ * Glass roofs and narrow box returns keep reflections, without a lamp. */
+export function plainGlass(pos: Float32Array, uv: Float32Array, color: Float32Array) {
+  for (let i = 0; i < pos.length;) {
+    const start = i;
+    i += 9;
+    if (uv[(start / 3) * 2] !== UNMAPPED) continue;
+    const x = pos[start],
+      y = pos[start + 1],
+      z = pos[start + 2];
+    const dx = pos[start + 3] - x,
+      dz = pos[start + 5] - z;
+    const span = Math.hypot(dx, dz);
+    if (span < 0.1 || Math.abs(pos[start + 4] - y) > 0.025) continue;
+    const ux = dx / span,
+      uz = dz / span;
+    let lo = 0,
+      hi = span,
+      bottom = y,
+      top = y;
+    let j = start;
+    while (j < pos.length && pos[j] === x && pos[j + 1] === y && pos[j + 2] === z && uv[(j / 3) * 2] === UNMAPPED) {
+      const end = j + 6;
+      if (Math.abs((pos[end] - x) * uz - (pos[end + 2] - z) * ux) > 0.01) break;
+      const u = (pos[end] - x) * ux + (pos[end + 2] - z) * uz;
+      lo = Math.min(lo, u);
+      hi = Math.max(hi, u);
+      bottom = Math.min(bottom, pos[end + 1]);
+      top = Math.max(top, pos[end + 1]);
+      j += 9;
+    }
+    if (j - start < 18 || top - bottom < 0.12) continue;
+    i = j;
+    const width = hi - lo,
+      height = top - bottom;
+    const along = x * ux + z * uz + (hi + lo) * 0.5;
+    const a = columnKey(along, width),
+      b = floorKey(bottom, height);
+    for (let k = start; k < j; k += 3) {
+      uv[(k / 3) * 2] = a + ((pos[k] - x) * ux + (pos[k + 2] - z) * uz - lo) / width;
+      uv[(k / 3) * 2 + 1] = b + (pos[k + 1] - bottom) / height;
+      // Old glass colours included the darkness of an empty room.
+      for (let c = k; c < k + 3; c++) color[c] = 0.6 + 0.35 * color[c];
+    }
+  }
 }

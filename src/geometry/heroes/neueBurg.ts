@@ -1,3 +1,4 @@
+import { plainGlass, UNMAPPED } from '../windowAddress';
 import { handCorner, fitHands } from '../clockHands';
 import * as THREE from 'three';
 import type { CityData } from '../../types';
@@ -1195,7 +1196,10 @@ function hallBay(w: number, gable: boolean): Part {
     p.prism('trim', [[-1.9, HALL_PARAPET], [1.9, HALL_PARAPET], [1.7, 23.5], [1.45, 24], [0.9, 24.5], [0, 24.7], [-0.9, 24.5], [-1.45, 24], [-1.7, 23.5]], -0.4, 0.36);
     p.arc('trim', 0, 23, 1.55, 1.85, -0.4, 0.55, 0, Math.PI, 20);
     p.arc('trim', 0, 23, 0.72, 0.98, 0.3, 0.56, 0, Math.PI * 2);
-    p.arc('glass', 0, 23, 0, 0.72, 0.3, 0.4, 0, Math.PI * 2);
+    // The stone ring already contains the reveal. Keep the glass disc a
+    // single fan, without zero-area quads or a second rim of glass.
+    const eye = (i: number): V3 => [0.72 * Math.cos(i * Math.PI / 24), 23 + 0.72 * Math.sin(i * Math.PI / 24), 0.4];
+    for (let i = 0; i < 48; i++) p.tri('glass', [0, 23, 0.4], eye(i), eye(i + 1));
     p.box('wood', -0.04, 0.04, 22.3, 23.7, 0.4, 0.46);
     p.box('wood', -0.7, 0.7, 22.96, 23.04, 0.4, 0.46);
     for (const s of [-1, 1]) p.strands('shade', swag(s * 0.85 - 0.72, s * 0.85 + 0.72, 21.75, 0.34, 0.36, 0.17, 0.5));
@@ -1493,6 +1497,7 @@ export function partMaterials() {
   const stone = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.84 });
   const gold = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.55, emissive: new THREE.Color('#5a3c08'), emissiveIntensity: 0.5 });
   const glass = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, emissive: new THREE.Color('#ffbd5c'), emissiveIntensity: 0 });
+  glass.defines = { ...glass.defines, USE_UV: '', G_CASEMENT: '' };
   mark(glass, 'G_PANES', 'G_PANE');
   const tile = laidByHand(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, map: roofTiles() }), 16, 18);
   const seam = laidByHand(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, map: roofSeams() }), 0, 0, 0.6);
@@ -1541,6 +1546,11 @@ export function partMeshes(part: Part, { stone, gold, glass, tile, seam }: Retur
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    if (mat === glass) {
+      const uv = new Float32Array(count * 6).fill(UNMAPPED);
+      plainGlass(pos, uv, col);
+      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    }
     geo.computeVertexNormals();
     const normals = geo.getAttribute('normal').array;
     for (let s = 0; s < softAt.length; s++) {

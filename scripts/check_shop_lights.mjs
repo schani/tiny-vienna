@@ -5,8 +5,9 @@
 // console messages from its workers. Each line names a parcel, triangles
 // checked and any uncovered positions in world metres. No production hook.
 import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
-function checkShopLights(group, lamps, base, street) {
+export function checkShopLights(group, lamps, base, street, report = true) {
   const sources = lamps.filter(l => l.color === '#ffe2b4' && l.power > 0);
   let checked = 0;
   const missing = [];
@@ -38,13 +39,15 @@ function checkShopLights(group, lamps, base, street) {
       if (!sources.some(l => c.distanceTo(l) < l.reach)) missing.push(c.toArray().map(v => +v.toFixed(2)));
     }
   });
-  if (!checked) return;
-  console.warn('SHOP_LIGHT', JSON.stringify({ id: group.name, checked, missing }));
+  if (checked && report) console.warn('SHOP_LIGHT', JSON.stringify({ id: group.name, checked, missing }));
+  return { checked, missing };
 }
 
-const source = readFileSync(0, 'utf8');
-const hook = /function displayLights\((\w+), (\w+), (\w+)\) \{[^]*?\n  return (\w+);\n\}/;
-if (!source.match(hook)) throw new Error('Missing displayLights hook. Check the unminified bundle.');
-process.stdout.write(source.replace(hook, (fn, group, base, street, out) =>
-  fn.replace('  return ' + out + ';', '  (' + checkShopLights + ')(' + [group, out, base, street].join(', ') + ');\n  return ' + out + ';')
-));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const source = readFileSync(0, 'utf8');
+  const hook = /function displayLights\((\w+), (\w+), (\w+)\) \{[^]*?\n  return (\w+);\n\}/;
+  if (!source.match(hook)) throw new Error('Missing displayLights hook. Check the unminified bundle.');
+  process.stdout.write(source.replace(hook, (fn, group, base, street, out) =>
+    fn.replace('  return ' + out + ';', '  (' + checkShopLights + ')(' + [group, out, base, street].join(', ') + ');\n  return ' + out + ';')
+  ));
+}

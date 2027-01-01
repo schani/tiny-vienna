@@ -64,7 +64,7 @@ export const haasBays: Array<[Pt2, Pt2]> = Array.from({ length: 8 }, (_, c) => [
 function curvedFront(p: Part) {
   // base: dark wall, paired half-round piers with a grey block on top, slit windows over the shops
   for (let i = 0; i < 28; i++) p.on(walk(FRONT, (i * LENGTH) / 28, -0.45), walk(FRONT, ((i + 1) * LENGTH) / 28, -0.45), (q, len) => {
-    q.flat('warm#4a5a62', 0, len, 0.2, 3.7, 0);
+    q.flat('#252c30', 0, len, 0.2, 3.7, 0); // backing behind the fitted ZARA displays
     q.flat('#8f979c', 0, len, 3.7, 5.2, 0.02);
     q.flat('#4b5653', 0, len, 5.2, 5.6, 0);
     q.flat(SERPENTINE, 0, len, 5.6, BASE, 0);
@@ -80,10 +80,12 @@ function curvedFront(p: Part) {
     q.box('#c9cccb', 0, len, 3.55, 3.75, 0, 0.62);
   });
   for (let c = 0; c < cols; c++) p.on(walk(FRONT, (c + 0.5) * BAY - 0.6, -0.45), walk(FRONT, (c + 0.5) * BAY + 0.6, -0.45), (q, len) => {
-    for (const x of [-0.42, 0, 0.42]) {
-      q.box('warm#2b353a', len / 2 + x - 0.13, len / 2 + x + 0.13, 5.8, 7.7, 0, 0.06);
-      q.box(STEEL, len / 2 + x + 0.13, len / 2 + x + 0.18, 5.8, 7.7, 0, 0.12);
-    }
+    // front-haas-49: two narrow leaves between dark reveals, with a
+    // single floor behind them. The upper floor continues over the shop.
+    const x = len / 2;
+    q.on([x - 0.54, 0.06], [x + 0.54, 0.06], (pane, w) =>
+      pane.curtain(c % 4 === 1 ? 'dom#50616a' : 'domwarm#50616a', w, 5.62, 7.86, 0, c + 11));
+    for (const d of [-0.54, 0, 0.54]) q.box(STEEL, x + d - 0.035, x + d + 0.035, 5.62, 7.86, 0.06, 0.12);
   });
   const ends = Array.from({ length: 41 }, (_, i) => walk(FRONT, (i * LENGTH) / 40));
   p.run(ends, [[-0.45, 7.9], [0.12, BASE], [0.12, BASE + 0.12], [-0.45, BASE + 0.14]], '#919d9f');
@@ -168,7 +170,14 @@ function tower(p: Part) {
   solid([[131.41, -256.98], [134.7, -253], [133.4, -246.9], [128, -245.8], [124.6, -249.6], [126.9, -257]], 4.9, 10.6);
   solid([[126.6, -247.4], [126.9, -243.8], [122.8, -242.6], [120.8, -243.6], [122.2, -248]], 7.9, 11.9);
   solid([[128.2, -256.9], [131.41, -256.98], [131.3, -254.5], [130, -250], [124.6, -249.6], [124, -254]], 0.2, 14.6);
-  p.on([123.26, -245.76], [126.4, -249.8], (q, len) => q.flat('warm#3c484e', 0, len, 0.2, 8, 0));
+  // The recessed entrance beside the drum has a stone return and a
+  // glazed lobby. See reference/streets/heroes/haas-haus/front-haas-49.jpg.
+  p.on([123.26, -245.76], [126.4, -249.8], (q, len) => {
+    q.flat(SERPENTINE, 0, len, 4.75, 8, 0);
+    q.box(STEEL, 0, len, 4.57, 4.75, -0.09, 0.07);
+    q.box('slab#b7b5ac', len - 1.13, len, 0.2, 4.57, -0.19, 0.12);
+    q.vestibule({ x: (len - 1.13) / 2, w: len - 1.13, lo: 0.2, hi: 4.57 }, -0.19, DARK, 1);
+  });
   p.lathe(STEEL, [[1.15, 0.2], [1.15, 5], [1.3, 5.05]], 124.6, -245.9, 18);
   p.on([125.6, -246.6], [131.6, -250.6], (q, len) => {
     q.flat('#2a3032', 0, len, 0.2, 5, 0.02);
