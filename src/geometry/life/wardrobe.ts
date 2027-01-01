@@ -25,7 +25,9 @@ const DARK_SKIN = ['#c08a63', '#9a6a48', '#6d4a34'];
 const HAIR = ['#241d1a', '#33271f', '#49362a', '#5f4631', '#7d5f41', '#a5835a', '#c0a678', '#54402f', '#1a1818', '#6b3f2a', '#3b2c24'];
 const DARK_HAIR = ['#1a1818', '#241d1a', '#2b2320'];
 const GREY = ['#8d8984', '#b9b5ae', '#cfccc6', '#77736e'];
-const SUMMER_TOPS = ['#e9e6df', '#dcd8cf', '#232427', '#2c3548', '#8fa3b8', '#6d2c37', '#c9b79b', '#59604e', '#b8c4cc', '#3c3f45', '#a34a42', '#d6c3b4', '#6f8595', '#94a08a', '#e2dccb', '#1d1e20', '#b8323a', '#3f6fb0', '#d8b64a', '#b85a7c'];
+// Graben, reference/streets/graben/{15,furn-3}.jpg. Light linen and
+// off-white shirts among charcoal, denim, navy and stone. Occasional red.
+const SUMMER_TOPS = ['#ebe8e1', '#dcd8cf', '#232427', '#2c3548', '#8fa3b8', '#34415b', '#c9b79b', '#59604e', '#b8c4cc', '#3c3f45', '#ac433b', '#d6c3b4', '#6f8595', '#94a08a', '#e2dccb', '#1d1e20', '#2d333b', '#3f6fb0', '#e7e6df', '#50525a'];
 const COOL_TOPS = ['#d8d3c7', '#2b2c30', '#2f3a4f', '#6a6c70', '#8c7f6d', '#5d2f36', '#4d5546', '#b3a48c', '#3d4148', '#9b9ea2', '#7a4a3a'];
 const TROUSERS = ['#2b3444', '#1f2024', '#3f5570', '#5a718c', '#2c2d31', '#8d8069', '#4b4a45', '#34465e', '#6b6a66', '#22262e', '#7b8da0'];
 const LIGHT_TROUSERS = ['#c4b69c', '#dcd6ca', '#8d8069', '#7c93ab', '#4a5f7a', '#2a2b30', '#5c5e58', '#b0a992', '#33415a'];

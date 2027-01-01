@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { G as CITY, GRID_CELL, mark } from '../../render/shading';
 import type { Area } from '../../render/detail';
 import { onLifeView, lifeView } from './kit';
-import { citizenLooks, citizenShape, citizensReady, guise, isHere, lightShade, REAL_OFF, SHADE_AS, strapped, WHO, WRAP } from './citizens';
+import { arrival, citizenLooks, citizenShape, citizensReady, guise, isHere, lightShade, SHADE_AS, strapped, WHO, WRAP } from './citizens';
 import type { BodyKind } from './figures';
 
 /**
@@ -401,7 +401,7 @@ function bodyMaterial(): THREE.MeshStandardMaterial {
       .replace('#include <begin_vertex>', 'vec3 transformed = bP;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vTint, vOwn;\nvarying float vFade;\n${CLOTH}`)
-      .replace('#include <color_fragment>', 'if ( vFade > 0.0 && fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) ) < vFade ) discard;\ndiffuseColor.rgb *= vTint * cloth( vOwn );');
+      .replace('#include <color_fragment>', 'if ( vFade > 0.0 ) { float rank = fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) ); if ( vFade >= 2.0 ? rank >= vFade - 2.0 : rank < vFade ) discard; }\ndiffuseColor.rgb *= vTint * cloth( vOwn );');
   };
   m.customProgramCacheKey = () => 'tiny-wien-body-v6';
   return (material = m);
@@ -529,15 +529,19 @@ const THINGS_OFF = [10, 40];
 /** bit, shape, and up to how far it is drawn */
 const WOOL = [[WEAR.SCARF, WOOL_SCARF, 42], [WEAR.BEANIE, WOOL_HAT, 80]] as const;
 const bodies: BodyMesh[] = [];
-/** Somebody on foot sees people at every distance at once: each gets the shape that is enough for theirs. null: the map, where all have the same. To be called after everybody has moved. */
-export function peopleFrom(eye: THREE.Vector3 | null): void {
-  for (const b of bodies) b.sort(eye);
+/** Pixels along the body, allowing for the width of the shoulders when
+ * looking straight down. Perspective uses view depth, not ground distance. */
+export function bodyPixels(camera: THREE.Camera, height: number, x: number, y: number, z: number, tall: number): number {
+  const e = camera.matrixWorldInverse.elements, p = camera.projectionMatrix.elements;
+  const depth = p[15] === 1 ? 1 : Math.max(0.1, -(e[2]*x + e[6]*(y + tall/2) + e[10]*z + e[14]));
+  return tall * height * 0.5 * p[5] * Math.max(0.34, Math.hypot(e[4], e[5])) / depth;
+}
+export const PHOTO_PIXELS = [220, 95, 44, 19];
+export function peopleFrom(eye: THREE.Vector3 | null, camera?: THREE.Camera, height = 0, inside?: Area): void {
+  const map = !eye && camera ? bodyPixels(camera, height, 0, 0, 0, 1) : 0;
+  for (const b of bodies) b.sort(eye, camera, height, map, inside);
 }
 
-/** so many times farther off do they seem */
-const CROWDED = 1.8;
-/** and beyond so many metres all of them are the plain figure, drawn in one go; scarf, hat and mug go sooner as well */
-const CROWD_OFF = 32, CROWD_THINGS = 0.6;
 /** worn only by the plain figures */
 const PLAIN = wears(WEAR.VEIL, WEAR.GOWN);
 /** worn with a suit */
@@ -599,7 +603,7 @@ export class BodyMesh {
   private readonly changed: number[] = [];
 
   /** `real`: whose place real people take close up; `crowded`: so many in one place that on the map the small shape has to do for them */
-  constructor(shapes: Shapes, readonly capacity: number, name: string, private readonly kind?: Kind, private readonly real?: BodyKind, private readonly crowded = false) {
+  constructor(shapes: Shapes, readonly capacity: number, name: string, private readonly kind?: Kind, private readonly real?: BodyKind, crowded = false) {
     this.p = new Float32Array(capacity * POSE);
     this.look = new Uint32Array(capacity * 8);
     this.drawn = new Int32Array(capacity).fill(-1);
@@ -637,7 +641,7 @@ export class BodyMesh {
     return m;
   }
 
-  /** one group for each distance and for each real person at each distance, only while somebody is on foot */
+  /** one group for each distance and for each real person at each distance, while individual detail is visible */
   private mapShade?: THREE.Mesh;
   private groups: Group[] | null = null;
   /** those of the real people and of what they carry: the last one started for each person or thing and fineness, which leads to those before it */
@@ -676,6 +680,21 @@ export class BodyMesh {
     }
   }
 
+  /** A view normally contains only a small fraction of the district.
+   * Grow in batches instead of reserving the entire population three times. */
+  private plainGroup(step: number): Group {
+    const key = step; // real people start at key 4, accessories below zero
+    let g = this.crowd.get(key);
+    while (g && g.n === g.room) g = g.next;
+    if (!g) {
+      const shape = this.plain[step];
+      g = this.group(shape, String(step), Math.min(128, this.capacity), this.kind, step < 2 ? shape : undefined);
+      g.next = this.crowd.get(key);
+      this.crowd.set(key, g);
+    }
+    return g;
+  }
+
   /** where the next with this thing goes, or null if it has no shape at this fineness */
   private holding(thing: number, step: number): Group | null {
     const key = -(thing * 4 + step);
@@ -709,43 +728,51 @@ export class BodyMesh {
     return g;
   }
 
-  /** Gives each the shape for their distance from the eye of somebody on foot; null: they are on the map again */
-  sort(eye: THREE.Vector3 | null): void {
-    if (!eye) {
+  /** Share one plain batch only below the smallest photo size on the map. */
+  sort(eye: THREE.Vector3 | null, camera?: THREE.Camera, height = 0, map = 0, inside?: Area): void {
+    if (!eye && (!this.real || map < 9)) {
+      if (this.groups) this.mesh.visible = this.n > 0;
       for (const g of this.groups ?? []) BodyMesh.drop(g);
       this.groups = null;
       this.crowd.clear();
       return;
     }
     if (!this.mesh.parent) return;
-    if (!this.groups) {
-      this.groups = [];
-      this.plain.forEach((shape, i) => this.group(shape, `${i}`, this.capacity, this.kind, i < 2 ? shape : undefined));
-    }
+    this.groups ??= [];
+    const now = performance.now(), tall = this.real === 'child' ? 1.21 : this.real === 'woman' || this.real === 'lady' ? 1.66 : 1.78;
     const real = this.real !== undefined && citizensReady(), { p, look, drawn, groups } = this;
     for (const g of groups) g.n = 0;
     for (let k = 0; k < this.n; k++) {
       const i = drawn[k], o = i * POSE, l = i * 8;
-      const d = Math.hypot(p[o] - eye.x, p[o + 2] - eye.z), step = d < STEPS_OFF[0] ? 0 : d < STEPS_OFF[1] ? 1 : 2;
-      // from within somebody one would see their inside
-      if (d < 0.8 && Math.abs(p[o + 1] - eye.y + 1.2) < 1.5) continue;
-      // where they stand one before the other the next shape does a little sooner
-      const dense = this.crowded ? d * CROWDED : d, seen = this.crowded ? CROWD_THINGS : 1, fine = real && !(this.crowded && d > CROWD_OFF) ? REAL_OFF.findIndex((far) => dense < far) : -1, who = fine < 0 ? 0 : look[l + 2] >>> 24;
+      if (inside && !inside(p[o], p[o + 2], 2)) continue;
+      const range = eye ? Math.hypot(p[o] - eye.x, p[o + 2] - eye.z) : Infinity;
+      if (eye && range < 0.8 && Math.abs(p[o + 1] - eye.y + 1.2) < 1.5) continue;
+      const metres = tall * p[o + P.SCALE];
+      const px = !eye ? map * metres : camera && this.real ? bodyPixels(camera, height, p[o], p[o + 1], p[o + 2], metres) : 1400 / range;
+      // The accessory cutoffs below are calibrated to a 1400 pixel focal height.
+      const d = 1400 / px, step = d < STEPS_OFF[0] ? 0 : d < STEPS_OFF[1] ? 1 : 2;
+      const fine = real ? PHOTO_PIXELS.findIndex(limit => px > limit) : -1, who = fine < 0 ? 0 : look[l + 2] >>> 24;
       if (!who || !isHere(who)) {
-        // whoever is still on the way needs no fine stand-in
-        BodyMesh.copy(groups[who ? Math.max(1, step) : step], p, o, look, l, look[l + 7]);
+        BodyMesh.copy(this.plainGroup(who ? Math.max(1, step) : step), p, o, look, l, look[l + 7]);
         continue;
       }
-      BodyMesh.copy(this.among(who, fine), p, o, look, l, look[l + 7]);
+      // Both sides use the same stationary screen-door test. Geometry
+      // changes within the photo set reuse the very same rig and UVs.
+      const blend = Math.min(arrival(who, now), (px - PHOTO_PIXELS[3]) / 8);
+      const mask = look[l + 7], from = p[o + P.FADE] % GLIDES;
+      if (blend < 1 && from === 0) BodyMesh.copy(this.plainGroup(Math.max(1, step)), p, o, look, l, mask, 2 + (1 - blend));
+      const edge = PHOTO_PIXELS[fine], mix = fine < 3 && blend === 1 && !from ? Math.min(1, (px - edge) / (edge * 0.06)) : 1;
+      if (mix < 1) BodyMesh.copy(this.among(who, fine + 1), p, o, look, l, mask, 2 + (1 - mix));
+      BodyMesh.copy(this.among(who, fine), p, o, look, l, mask, from ? 0 : 1 - Math.min(blend, mix));
       for (let rest = (look[l + 7] & CARRIED & ~1) >>> 0; rest; rest &= rest - 1) {
         const thing = 31 - Math.clz32(rest & -rest), g = this.holding(thing, d < THINGS_OFF[0] ? 0 : d < THINGS_OFF[1] ? 1 : 2);
         if (g) BodyMesh.copy(g, p, o, look, l, ((1 << thing) | 1) >>> 0);
       }
       for (const [bit, thing, until] of WOOL) {
-        const g = look[l + 7] >>> bit & 1 && d < until * seen ? this.holding(thing, d < 5 ? 0 : d < 16 ? 1 : 2) : null;
+        const g = look[l + 7] >>> bit & 1 && d < until ? this.holding(thing, d < 5 ? 0 : d < 16 ? 1 : 2) : null;
         if (g) BodyMesh.copy(g, p, o, look, l, 1);
       }
-      const mug = look[l + 3] >>> 26 && d < 60 * seen && this.holding(MUG, d < 4 ? 0 : d < 14 ? 1 : 2);
+      const mug = look[l + 3] >>> 26 && d < 60 && this.holding(MUG, d < 4 ? 0 : d < 14 ? 1 : 2);
       if (mug) BodyMesh.copy(mug, p, o, look, l, 1);
     }
     for (const g of groups) {
@@ -762,10 +789,11 @@ export class BodyMesh {
     this.mesh.visible = false;
   }
 
-  private static copy(g: Group, p: Float32Array, o: number, look: Uint32Array, l: number, mask: number): void {
+  private static copy(g: Group, p: Float32Array, o: number, look: Uint32Array, l: number, mask: number, fade = 0): void {
     const to = g.poses.array as Float32Array, dress = g.looks.array as Uint32Array;
     for (let q = 0, at = g.n * POSE; q < POSE; q++) to[at + q] = p[o + q];
     for (let q = 0, at = g.n * 8; q < 7; q++) dress[at + q] = look[l + q];
+    to[g.n * POSE + P.FADE] += fade;
     dress[g.n * 8 + 7] = mask;
     g.n++;
   }
