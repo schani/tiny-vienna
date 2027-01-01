@@ -1016,10 +1016,10 @@ export function furniture(k: InKit) {
   const N = -PIER, S = PIER;
   facing(k, CROSSING - 1.5, N + 0.35, 180, () => altar(k, { pic: 'frauen', kind: 'flat', w: 1.75, t: RED, body: 'marble:#7d655a', shafts: PINK, top: 'niche', crown: 'schotten-madonna', saints: ['catherine', 'veronica'], attic: ['peter-hoffnung', 'hof-engel-a'] }));
   facing(k, CROSSING - 1.5, S - 0.35, 180, () => altar(k, { pic: 'josef', kind: 'flat', w: 1.7, t: RED, body: 'marble:#7d655a', shafts: PINK, top: 'glory', saints: ['zechariah', 'veronica'], attic: ['franz-engel', 'schotten-engel'] }));
-  facing(k, PIERS[2] - front, N, 180, () => altar(k, { pic: 'geburt', work: 'katharina', kind: 'neck', neck: 0.68, w: 1.9, t: 'marble:#9c6a5f', body: GREY, shafts: 'marble:#8d4a3e', top: 'niche', crown: 'immaculata', saints: ['luke', 'matthew'], attic: ['peter-glaube', 'hof-engel-b'], star: true }));
-  facing(k, PIERS[2] - front, S, 180, () => altar(k, { pic: 'katharina', work: 'januar', kind: 'round', w: 2.0, t: RED, body: 'marble:#8a5546', shafts: PINK, top: 'picture', crown: 'peter-engel', saints: ['peter', 'paul'], attic: ['jesuiten-engel', 'peter-hoffnung'] }));
+  facing(k, PIERS[2] - front, N, 180, () => altar(k, { pic: 'geburt', work: 'katharina', kind: 'round', w: 1.9, t: 'marble:#9c6a5f', body: GREY, shafts: 'marble:#8d4a3e', top: 'picture', saints: ['luke', 'matthew'], attic: ['peter-glaube', 'hof-engel-b'], star: true }));
+  facing(k, PIERS[2] - front, S, 180, () => altar(k, { pic: 'katharina', work: 'januar', kind: 'round', w: 2.0, t: RED, body: 'marble:#8a5546', shafts: PINK, top: 'glory', saints: ['peter', 'paul'], attic: ['jesuiten-engel', 'peter-hoffnung'] }));
   facing(k, PIERS[1] - front, S, 180, () => altar(k, { w: 1.9, t: BLACK, body: 'marble:#6d4a40', shafts: 'marble:#7b3a30', top: 'glory', crown: 'madonna', saints: ['antonius', 'francis'], attic: ['hof-engel-b', 'hof-engel-c'] }));
-  facing(k, PIERS[0] - front, S, 180, () => altar(k, { pic: 'karl', work: 'geburt', kind: 'neck', neck: 0.76, w: 1.8, t: RED, body: PINK, shafts: PINK, top: 'oval', saints: ['nepomuk', 'donatus'], attic: ['peter-glaube', 'peter-hoffnung'] }));
+  facing(k, PIERS[0] - front, S, 180, () => altar(k, { pic: 'karl', work: 'geburt', kind: 'neck', neck: 0.76, w: 1.8, t: RED, body: PINK, shafts: PINK, top: 'niche', crown: 'immaculata', saints: ['nepomuk', 'donatus'], attic: ['peter-glaube', 'peter-hoffnung'] }));
   facing(k, PIERS[0] - front, N, 180, () => altar(k, { w: 1.8, t: RED, body: GREY, shafts: BLACK, top: 'niche', crown: 'peter', saints: ['abbot', 'brigitta'], attic: ['hof-engel-a', 'peter-glaube'] }));
   pulpit(k, PIERS[1], N);
 

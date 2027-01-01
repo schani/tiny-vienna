@@ -45,9 +45,11 @@ for (const g of groups.values()) {
   const lo = new Vector3(Infinity,Infinity,Infinity), hi = lo.clone().negate();
   for (const v of g.at) { lo.min(v); hi.max(v); }
   const centre = lo.lerp(hi,.5), point = new Vector3();
+  // The west chapels are behind a grille, outside the nave walk grid.
+  const reach = centre.x < -20 ? 160 : 80;
   let nearest = Infinity;
-  for (let x = Math.floor(centre.x*10)-80; x<=centre.x*10+80; x++)
-    for (let z = Math.floor(centre.z*10)-80; z<=centre.z*10+80; z++) {
+  for (let x = Math.floor(centre.x*10)-reach; x<=centre.x*10+reach; x++)
+    for (let z = Math.floor(centre.z*10)-reach; z<=centre.z*10+reach; z++) {
       point.set((x+.5)/10,0,(z+.5)/10);
       if (!plan.free(point,point)) continue;
       point.y = plan.floor(point)+1.68;
