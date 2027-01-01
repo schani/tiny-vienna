@@ -1,0 +1,79 @@
+import * as THREE from 'three';
+import { need } from '../need';
+import { mark } from '../render/shading';
+import { statueMaterial } from './statueMesh';
+
+// The rectified prints use the same local frames as the workshop mesh.
+// Looking at the back of the monument reverses the horizontal axis.
+const mozart = [
+  { file: 'mozart-front', area: 3116 * 784, center: 0, width: 3.115, height: 0.783, top: 1.792, sign: 1 },
+  { file: 'mozart-back', area: 1560 * 1942, center: 0, width: 1.56, height: 1.942, top: 4.59, sign: -1 },
+  { file: 'mozart-masks', area: 230 * 195, center: 0.02205, width: 0.5635, height: 0.4719, top: 3.09664, sign: 1 },
+];
+
+const karl = [{ file: 'karl-grosse', area: 620 * 536, center: 0, width: 4.68, height: 5.055, top: 5.73, sign: 1 }];
+
+/** A small print on each inset slab. Each draw has just one map and skips
+ * the procedural stone finish. The baked marble remains if a print fails. */
+export function statueReliefs(id: string, mesh: THREE.Mesh, redraw: () => void): number {
+  const door = id.startsWith('handelskammer-tuer-');
+  const lead = door || id.startsWith('handelskammer-relief-');
+  const panels = id === 'mozart' ? mozart : id === 'karl-grosse' ? karl : lead ? [{
+    file: id, center: 0, area: door ? 332 * 1176 : 924 * 422, width: door ? 0.72 : 1.75,
+    height: door ? 2.55 : 0.8, top: door ? 2.55 : 0.8, sign: 1,
+  }] : undefined;
+  if (!panels) return 0;
+  const g = mesh.geometry, p = g.getAttribute('position'), cover = g.getAttribute('aCover');
+  const index = g.getIndex()!, uv = new Uint16Array(2 * p.count);
+  const group = new Uint8Array(p.count);
+  const unit = (x: number) => Math.round(65535 * THREE.MathUtils.clamp(x, 0, 1));
+  for (let i = 0; i < p.count; i++) {
+    if (!lead && cover.getX(i) >= 0) continue;
+    const y = mesh.position.y + p.getY(i) * mesh.scale.y;
+    const side = panels === mozart ? (mesh.position.z + p.getZ(i) * mesh.scale.z < 0 ? 1 : y > 2 ? 2 : 0) : 0;
+    const { center, width, height, top, sign } = panels[side];
+    group[i] = side + 1;
+    uv[2 * i] = unit(0.5 + sign * (mesh.position.x + p.getX(i) * mesh.scale.x - center) / width);
+    uv[2 * i + 1] = unit((top - y) / height);
+  }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2, true));
+  // Meshopt keeps connected surfaces together but may change their order.
+  for (let start = 0, end; start < index.count; start = end) {
+    const part = group[index.getX(start)];
+    end = start + 3;
+    while (end < index.count && group[index.getX(end)] === part) end += 3;
+    g.addGroup(start, end - start, part);
+  }
+  let gone = false;
+  const prints = panels.map(({ file }) => {
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: lead ? 0.65 : 0.76, metalness: lead ? 0.12 : 0 });
+    mark(mat, 'G_CLEAN');
+    mat.onBeforeCompile = statueMaterial.onBeforeCompile;
+    void need(`./data/statues/${file}.webp`, async r => createImageBitmap(await r.blob(), { colorSpaceConversion: 'none' }))
+      .then(bitmap => {
+        if (gone) return bitmap.close();
+        const t = new THREE.Texture(bitmap);
+        t.flipY = false;
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 4;
+        t.minFilter = THREE.LinearMipmapLinearFilter;
+        t.needsUpdate = true;
+        mat.vertexColors = false;
+        mat.map = t;
+        mat.needsUpdate = true;
+        redraw();
+      }).catch(console.warn);
+    return mat;
+  });
+  mesh.material = [statueMaterial, ...prints];
+  g.addEventListener('dispose', () => {
+    gone = true;
+    for (const mat of prints) {
+      mat.map?.image.close();
+      mat.map?.dispose();
+      mat.dispose();
+    }
+  });
+  // UV buffer plus the RGBA maps with their mip chains, for LOD eviction.
+  return uv.byteLength + Math.ceil(panels.reduce((sum, p) => sum + p.area, 0) * 4 * 4 / 3);
+}

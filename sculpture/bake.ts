@@ -56,10 +56,10 @@ async function loadWorks(): Promise<Array<{ work: Work; key: string; file: strin
 }
 
 /** Layout per LOD: int16 xyz+pad, int8 nrm+pad, uint8 rgb+pad, then uint16/uint32 indices (4-byte aligned). */
-function encode(meshes: MeshData[], granite?: Sculpt['granite']) {
+function encode(meshes: MeshData[], granite?: Sculpt['granite'], reliefStart?: number[]) {
   const chunks: Buffer[] = [];
   let off = 0;
-  const lods = meshes.map((m) => {
+  const lods = meshes.map((m, level) => {
     const n = m.pos.length / 3;
     const lo = [Infinity, Infinity, Infinity];
     const hi = [-Infinity, -Infinity, -Infinity];
@@ -82,6 +82,7 @@ function encode(meshes: MeshData[], granite?: Sculpt['granite']) {
       const y = m.pos[i * 3 + 1];
       if (y >= granite[0] && y <= granite[1]) col[i * 4 + 3] = granite[2] ? 64 : 128;
     }
+    if (reliefStart) for (let i = reliefStart[level]; i < n; i++) col[i * 4 + 3] = 32;
     const wide = n > 65535;
     const idx = wide ? new Uint32Array(m.idx) : new Uint16Array(m.idx.length + (m.idx.length & 1));
     if (!wide) idx.set(m.idx);
@@ -121,7 +122,10 @@ function pack(bin: Buffer, l: Lod, step: number): { bin: Buffer; lod: Lod & { le
   if (!l.n || !l.i) return { bin: Buffer.alloc(0), lod: { ...l, n: 0, i: 0, wide: false, len: [0, 0, 0, 0] } };
   const buf = bin.buffer.slice(bin.byteOffset + l.off, bin.byteOffset + bin.length) as ArrayBuffer;
   const pos = new Int16Array(buf, 0, l.n * 4), nrm = new Int8Array(buf, l.n * 8, l.n * 4), col = new Uint8Array(buf, l.n * 12, l.n * 4);
-  for (const [a, b] of letters(pos, nrm, col, l.s)) for (let i = a; i < b; i += 4) col[i + 3] = 0;
+  // Repeated small faces on a carved panel can also look like letters.
+  for (const [a, b] of letters(pos, nrm, col, l.s)) {
+    for (let i = a; i < b; i += 4) if (col[i + 3] !== 32) col[i + 3] = 0;
+  }
   const s = Math.max(l.s, step);
   for (let i = 0; i < pos.length; i++) pos[i] = Math.round((pos[i] * l.s) / s);
   const idx = Uint32Array.from(l.wide ? new Uint32Array(buf, l.n * 16, l.i) : new Uint16Array(buf, l.n * 16, l.i));
@@ -232,8 +236,9 @@ if (!isMainThread) {
       work.build(s);
       const steps = LODS.map((l) => s.bake(l));
       const scan = join(here, 'scans', id + '.gz');
+      const reliefStart = s.reliefScan ? steps.map((m) => m.pos.length / 3) : undefined;
       if (existsSync(scan)) appendScan(scan, steps);
-      const { bin, lods } = encode(steps, s.granite);
+      const { bin, lods } = encode(steps, s.granite, reliefStart);
       writeFileSync(join(cacheDir, `${id}.bin`), bin);
       writeFileSync(join(cacheDir, `${id}.json`), JSON.stringify({ key, lods }));
       parentPort!.postMessage({ id, ok: true, tris: lods[0].i / 3, size: lods[0].hi.map((h, i) => +(h - lods[0].lo[i]).toFixed(1)), ms: Math.round(performance.now() - t) });

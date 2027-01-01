@@ -10,7 +10,7 @@ import { arcade } from './promenade';
  * Along the promenades below the portal: the fountain with three spouts on the left bank and the planted basin across from it, the arcade
  * with its trellis, creepers over the river wall, rocks in the bed. From photographs in reference/landmarks/wienfluss (portal-a, portal-bed4).
  */
-const GRANITE: Mat = '#c4bbab', BRONZE: Mat = '#5f8f80', WET: Mat = '#4a463c', ROCK: Mat = '#9a9182';
+const GRANITE: Mat = '#c4bbab', BRONZE: Mat = '#5f8f80', WET: Mat = '#4a463c';
 /** round bollard with a flat dome, as big as a table */
 function bollard(p: Part, x: number, y: number, z: number, r: number, foot: number) {
   p.lathe(GRANITE, [[r * 0.72, foot], [r * 0.86, foot + 0.12], [r * 0.86, y - 0.34], [r, y - 0.28], [r, y], [r * 0.92, y + 0.06], [r * 0.84, y + 0.08], [r * 0.7, y + 0.24], [r * 0.4, y + 0.36], [0, y + 0.4]], x, z, 16);
@@ -105,18 +105,4 @@ export function boxes(plan: Plan, green: Shrub[], vines: Vine[]) {
     vines.push({ a: [m[0] - d[0] * 1.2, y + 0.15, m[1] - d[1] * 1.2], b: [m[0] + d[0] * 1.2, y + 0.15, m[1] + d[1] * 1.2], out: o, drop: 1.6 + 2.4 * noise(c[0], c[2]) });
     for (const k of [-0.6, 0.6]) green.push({ x: c[0] + d[0] * k, y: y - 0.1, z: c[2] + d[1] * k, r: 0.6, h: 0.6 });
   }
-}
-
-/** rocks that break the current where the bed was made natural again */
-export function rocks(p: Part, water: (x: number, z: number) => number) {
-  const one = (x: number, z: number, r: number, seed: number) => {
-    const n = 6;
-    const ring = (k: number, y: number): V3[] => Array.from({ length: n }, (_, i) => { const a = (i / n) * 2 * Math.PI + seed; const s = r * k * (0.75 + 0.5 * noise(seed, i)); return [x + Math.cos(a) * s, y, z + Math.sin(a) * s]; });
-    const y = water(x, z);
-    const [a, b] = [ring(1, y - 0.5), ring(0.62, y + r * 0.5)];
-    const top: V3 = [x + 0.1 * r, y + 0.05 + r * 0.65, z];
-    a.forEach((q, i) => { const j = (i + 1) % n; p.quad(ROCK, a[j], q, b[i], b[j], 0.88 + 0.2 * noise(i, seed)); p.up(ROCK, b[i], b[j], top); });
-  };
-  for (let i = 0; i < 34; i++) { const t = noise(i, 41); one(825 + 15 * t + 3.4 * (noise(i, 43) - 0.5), 142 - 37 * t + 3.4 * (noise(i, 44) - 0.5), 0.35 + 0.55 * noise(i, 45), i); }
-  for (let i = 0; i < 5; i++) one(807 + 2.4 * noise(i, 46), 162 + 2.6 * noise(i, 47), 0.35 + 0.4 * noise(i, 48), i + 50);
 }

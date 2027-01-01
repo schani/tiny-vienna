@@ -91,6 +91,7 @@ export class Samples {
   private key = '';
   private frame = 0;
 
+  get moving(): boolean { return this.age <= 0; }
   reset(): void { this.age = -1; }
 
   next(view: THREE.Matrix4, key: string, mirror = false) {
@@ -630,7 +631,7 @@ export class Nave {
     const m = this.fit(w, h, W, H);
     const auto = renderer.autoClear;
     renderer.autoClear = false;
-    clusters.step(2.5);
+    clusters.step(2.5, this.samples.moving);
     renderer.resetState();
     this.castSun();
     const eye = this.local(new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld));

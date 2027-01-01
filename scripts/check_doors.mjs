@@ -1,4 +1,5 @@
 // node scripts/check_doors.mjs OUT [house | hero | landmark ...]
+// Full city peak RSS measured at 2.08 GB. Reserve at least 2200 MB.
 // Ground openings, projected from 4 m away. Broad selection deliberately includes
 // French windows, arcades and shop glazing. Flags are inspection cues, not proof.
 // Probe the builders before packing, so small details and colours survive.
@@ -65,7 +66,13 @@ function move(q,p,x,y,z,c,s,k) {
   if (!doors.has(q)) doors.set(q,[]);
   for (const d of doors.get(p)) doors.get(q).push({...d,x:x+c*d.x+s*d.z,z:z-s*d.x+c*d.z,angle:d.angle+Math.atan2(s,c),lo:y+k*d.lo,hi:y+k*d.hi,w:k*d.w});
 }
+let panes = 0;
 function inspect(p) {
+  for (let i = 0; i < p.tint.length; i++) {
+    if (!p.tint[i].startsWith('vestibule#')) continue;
+    if (p.rooms?.[i]?.length !== 6 || !p.rooms[i].every(Number.isFinite)) throw Error(name+' invalid reflected lamp direction');
+    panes++;
+  }
   if (!doors.has(p)) return;
   const seen=new Set();
   for (const d of doors.get(p)) {
@@ -167,6 +174,7 @@ if (wanted('house')) {
 }
 for (name of keys.filter(wanted)) { await raw(name); console.log(name,rows.length,count); }
 writeFileSync(out+'/outlines.json',JSON.stringify([...faults.values()],null,1));
+console.log('Vestibule glass triangles',panes);
 console.log('Input outlines',inputs);
 console.log(count,'outlines', [...faults.values()].reduce((s,v)=>s+v.n,0),'flagged');
 sheets(rows,out);

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CityData, Pt2 } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, offset, Part, type Mat, type V3 } from '../heroes/iconicKit';
-import { EDGE, islandRows } from './stadtpark-teich/ground';
+import { dryBank, EDGE, islandRows } from './stadtpark-teich/ground';
 import { duck, reeds } from './stadtpark-teich/life';
 import json from './stadtpark-teich/plan.json';
 import info from './stadtpark-teich.json';
@@ -28,7 +28,7 @@ function shore(p: Part, coat: Coat) {
   const r = PLAN.ring;
   const n = r.length;
   const turn = r.reduce((s, a, i) => { const b = r[(i + 1) % n]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) > 0 ? -1 : 1;
-  const [out, low] = [offset(r, turn * (EDGE + 0.12), true), offset(r, turn * -0.5, true)];
+  const [out, low] = [dryBank(r), offset(r, turn * -0.5, true)];
   r.forEach((a, i) => {
     const j = (i + 1) % n;
     const [b, c, d, e, f] = [r[j], out[j], out[i], low[i], low[j]];

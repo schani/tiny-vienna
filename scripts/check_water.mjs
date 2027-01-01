@@ -7,14 +7,17 @@ import assert from 'node:assert/strict';
 const require = createRequire(import.meta.url);
 const bundle = buildSync({ stdin: { resolveDir: process.cwd(), contents: `
   export { WaterView } from './src/render/waterView';
+  export { shore } from './src/geometry/landmarks/wienfluss/shore';
+  export { margins, boulders } from './src/geometry/landmarks/wienfluss/channel';
+  export { streamBed } from './src/render/stream';
   export { waves } from './src/render/waves';
   export { G } from './src/render/shading';
   export { sheet } from './src/geometry/landmarks/water/sheet';
-  export { flat2, waterAt } from './src/geometry/landmarks/water/plan';
+  export { flat2, flat3, waterAt } from './src/geometry/landmarks/water/plan';
 ` }, platform: 'node', bundle: true, format: 'cjs', define: { 'import.meta.url': JSON.stringify(import.meta.url) }, external: ['three'], write: false });
 const mod = { exports: {} };
 new Function('require', 'module', 'exports', bundle.outputFiles[0].text)(require, mod, mod.exports);
-const { WaterView, waves, G, sheet, flat2, waterAt } = mod.exports;
+const { shore, margins, boulders, streamBed, WaterView, waves, G, sheet, flat2, flat3, waterAt } = mod.exports;
 const THREE = require('three');
 const tile = waves().image.data;
 let energy = 0, moment = 0;
@@ -25,17 +28,64 @@ for (let i = 0; i < tile.length; i += 4) {
 assert.ok(Math.abs(moment / energy - 1) < 0.005);
 assert.ok(Math.abs(4 * energy / tile.length - 1) < 0.005);
 
+// Triangles spanning the channel must retain depth at their centre.
+const distances = margins([[0, 0], [10, 0], [10, 8], [0, 8]]);
+const left = distances(0, 4), right = distances(10, 4);
+assert.equal(Math.min(...left.map((v, i) => (v + right[i]) / 2)), 5);
+assert.equal(Math.min(...distances(-2, 4)), -2);
+const { data, width, height } = streamBed().image;
+for (const { x, z, r } of boulders) {
+  const i = Math.floor((x + 0.893 * r - 801) * width / 46);
+  const j = Math.floor((z + 0.45 * r - 92) * height / 80);
+  let bow = 0;
+  for (let x = i - 1; x <= i + 1; x++) for (let y = j - 1; y <= j + 1; y++)
+    bow = Math.max(bow, data[(y * width + x) * 4 + 3]);
+  assert.ok(bow > 100, 'missing bow foam');
+}
+
 for (const name of ['wienfluss', 'donaukanal', 'stadtpark-teich']) {
   const p = require('../src/geometry/landmarks/' + name + '/plan.json');
   const pond = name === 'stadtpark-teich';
   const rings = pond ? [[p.ring, p.island]] : p.water.map(w => w.map(flat2));
-  const sheets = rings.map(r => sheet({ rings: r, y: pond ? () => 0 : waterAt(p), axis: pond ? undefined : p.axis,
+  const stream = name === 'wienfluss' && rings.find(([r]) => r.some(([, z]) => z > 300));
+  const sides = stream && margins(stream[0]);
+  const bank = stream && shore(stream[0], sides, waterAt(p));
+  const sheets = rings.map(r => sheet({ rings: r === stream ? [bank.flood] : r, margins: r === stream ? sides : undefined,
+    y: pond ? () => 0 : waterAt(p), axis: pond ? undefined : p.axis,
     canal: name === 'donaukanal', piers: pond ? undefined : p.decks.flatMap(d => d.piers.map(flat2)), cell: 14 }));
+  if (stream) {
+    const uv = sheets[rings.indexOf(stream)].geometry.attributes.uv;
+    assert.ok(sheets[rings.indexOf(stream)].material.defines.G_STREAM !== undefined);
+    // The Stadtpark section is roughly eleven metres across. Find a
+    // triangle whose centroid is at least four metres from both banks.
+    let middle = 0;
+    for (let i = 0; i < uv.count; i += 3) {
+      const west = uv.getX(i) + uv.getX(i + 1) + uv.getX(i + 2);
+      const east = uv.getY(i) + uv.getY(i + 1) + uv.getY(i + 2);
+      middle = Math.max(middle, Math.min(west, east) / 3);
+    }
+    assert.ok(middle > 4);
+    // The raised bed must cross the surface on both sides of the
+    // surveyed line, leaving dry tongues and flooded hollows.
+    for (const [kind, ...floor] of p.floors) if (kind === 1) floor.map(flat3).forEach(bank.apron);
+    const shoreMesh = bank.mesh();
+    const { position, uv: grade, normal } = shoreMesh.geometry.attributes;
+    let dry = 0, flooded = 0;
+    for (let i = 0; i < position.count; i++) {
+      if (grade.getY(i) > 1) continue;
+      const d = Math.min(...sides(position.getX(i), position.getZ(i)));
+      if (grade.getX(i) > 0.025 && d > 0.5 && normal.getY(i) > 0.6) dry++;
+      if (grade.getX(i) < -0.025 && d < -0.25) flooded++;
+    }
+    assert.ok(dry > 100 && flooded > 100, 'straight channel or inverted bank');
+    console.log(dry, 'dry bank vertices inside the survey,', flooded, 'submerged outside');
+  }
   for (const m of sheets) {
     const { position, uv, color, normal } = m.geometry.attributes;
     assert.ok(m.material.defines.G_WATER !== undefined);
     for (let i = 0; i < position.count; i++) {
-      assert.ok(uv.getX(i) >= 0 && uv.getY(i) > 0);
+      if (m.material.defines.G_STREAM !== undefined) assert.ok(Number.isFinite(uv.getX(i) + uv.getY(i)));
+      else assert.ok(uv.getX(i) >= 0 && uv.getY(i) > 0);
       assert.ok(color.getX(i) >= 0 && color.getX(i) <= 1 && color.getY(i) >= 0 && color.getY(i) <= 1);
       assert.equal(normal.getY(i), 1);
     }

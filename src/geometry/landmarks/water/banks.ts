@@ -14,6 +14,8 @@ export interface Look {
   /** face of a wall by its kind and height, its coping */
   wall: (kind: string, high: number, x: number, z: number, foot: number) => Mat;
   coping: Mat;
+  /** Let the inner edge of the concrete apron meet the low bed. */
+  apron?: (ring: V3[]) => void;
   /** height of a floor's corner where the scan is wrong */
   mend?: (x: number, z: number, y: number) => number;
 }
@@ -25,6 +27,7 @@ export function banks(p: Part, coat: Coat, plan: Plan, look: Look, skip: (x: num
     const [cx, cz] = [0, 2].map((k) => r.reduce((s, q) => s + q[k] / r.length, 0));
     return !skip(cx, cz, 'f', Math.min(...r.map((q) => q[1])));
   });
+  if (look.apron) for (const { kind, rs } of floors) if (kind === 1) rs.forEach(look.apron);
   // where two of them meet at one height there is no wall below: its upper edge would shine through as a dotted line
   const met = new Map<string, number>();
   const edge = (a: V3, b: V3) => [a, b].map((q) => q.map((c) => Math.round(c * 100)).join()).sort().join(' ');

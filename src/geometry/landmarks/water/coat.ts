@@ -56,7 +56,7 @@ export class Coat {
   private readonly tris: Array<{ t: number[]; s: Surface }> = [];
   private readonly rings: Array<{ s: Surface; r: V3[] }> = [];
   private readonly course: (x: number, z: number) => Pt2;
-  constructor(private readonly lift: Lift, axis: Pt2[], private readonly wet: (x: number, z: number) => boolean) {
+  constructor(private readonly lift: Lift, axis: Pt2[], private readonly wet: (x: number, z: number) => boolean, private readonly margins?: (x: number, z: number) => Pt2) {
     this.course = beside(axis);
   }
   private lot(name: string): Bucket {
@@ -85,7 +85,11 @@ export class Coat {
       // lawns are not mown and watered alike everywhere
       const k = soft(s) ? SOFT[s][1] * (0.93 + 0.09 * Math.sin(x * 0.21 + 1.7 * Math.sin(z * 0.13)) + 0.06 * Math.sin(z * 0.34 + x * 0.11)) : (LIFT[s] ?? 1.04);
       o.pos.three(x, y, z);
-      o.col.three(k, k, k);
+      if (s === 'lining' && this.margins) {
+        // P_LINING uses this channel for metres out from the low bed.
+        const bank = Math.max(0, -Math.min(...this.margins(x, z)));
+        o.col.three(Math.min(1, bank / 10), 1, 1);
+      } else o.col.three(k, k, k);
       o.uv.two(u / metres, v / metres);
     }
   }
@@ -126,7 +130,8 @@ export class Coat {
         const b = pts[(i + 1) % n], [x, y, z] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
         const by = this.at(x + out[i][0] * 0.14, z + out[i][1] * 0.14, y + 0.25);
         if (by && by.y > y - 0.3) return !soft(by.surface) && s === 'grass' ? 'kerb' : '';
-        if (soft(s)) return '';
+        // The low concrete apron runs into gravel, without a quay coping.
+        if (soft(s) || (s === 'lining' && this.margins && Math.abs(Math.min(...this.margins(x, z))) < 2.9)) return '';
         if (this.wet(x + out[i][0] * 0.5, z + out[i][1] * 0.5)) return 'water';
         // a wall, stairs or a drop
         return 'wall';

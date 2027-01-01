@@ -1,3 +1,5 @@
+import { shore } from './wienfluss/shore';
+import { margins } from './wienfluss/channel';
 import * as THREE from 'three';
 import type { CityData } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
@@ -12,7 +14,7 @@ import { shrubs, type Shrub } from './water/shrubs';
 import { bridges, curls } from './wienfluss/bridges';
 import json from './wienfluss/plan.json';
 import { HEDGE, mend, RING, unwanted } from './wienfluss/ground';
-import { arcadeLine, basins, boxes, rocks } from './wienfluss/basins';
+import { arcadeLine, basins, boxes } from './wienfluss/basins';
 import { portal } from './wienfluss/portal';
 import { balustrade } from './wienfluss/promenade';
 import info from './wienfluss.json';
@@ -29,7 +31,10 @@ export default (data: CityData): HeroModuleResult => {
   const [solid, iron] = [new Part(), new Part()];
   const green: Shrub[] = [], vines: Vine[] = [];
   const [stones, wet] = [new Part(), PLAN.water.map((w) => w.map(flat2))];
-  const coat = new Coat(lift, PLAN.axis, (x, z) => wet.some(([r, ...holes]) => within(x, z, r) && !holes.some((h) => within(x, z, h))));
+  const narrow = wet.find(([r]) => r.some(([, z]) => z > 300))!;
+  const sides = margins(narrow[0]);
+  const bank = shore(narrow[0], sides, waterAt(PLAN));
+  const coat = new Coat(lift, PLAN.axis, (x, z) => wet.some(([r, ...holes]) => within(x, z, r) && !holes.some((h) => within(x, z, h))), sides);
   banks(solid, coat, PLAN, {
     // the terraces beside the water are slabs of concrete
     floor: (kind, y) => (kind === 2 ? 'grass' : kind ? (y < -4 ? 'lining' : 'granite') : 'guss'),
@@ -39,7 +44,7 @@ export default (data: CityData): HeroModuleResult => {
     // in the park the walls above the promenades are rendered
     wall: (kind, _, x, z, foot) => (kind === 'l' ? '#b0a694' : kind === 's' && z > 60 && x < 850 && foot > -5.5 ? PLASTER : STONE),
     coping: '#b5ab9a',
-    mend,
+    mend, apron: bank.apron,
   }, unwanted, (x, z, y) => (within(x, z, RING) ? y - 0.25 : undefined));
   for (const [, , line] of PLAN.rails) {
     // the stairs of the portal have pillars instead
@@ -55,12 +60,16 @@ export default (data: CityData): HeroModuleResult => {
   basins(solid, green, vines);
   boxes(PLAN, green, vines);
   arcadeLine(solid);
-  rocks(solid, waterAt(PLAN));
+  group.add(settle(bank.mesh(), lift));
   for (const w of PLAN.water) bed(solid, w.map(flat2), waterAt(PLAN), '#6d634a');
   group.add(...settled(solid, data, lift), ...settled(iron, data, lift, true));
   group.add(...coat.finish(stones, furnished(data)), ...settled(stones, data, () => 0));
   group.add(...shrubs(green, lift), ...creepers(vines, lift));
-  for (const w of PLAN.water) group.add(settle(sheet({ rings: w.map(flat2), y: waterAt(PLAN), axis: PLAN.axis, piers: PLAN.decks.flatMap((d) => d.piers.map(flat2)), cell: 14 }), lift));
+  const piers = PLAN.decks.flatMap((d) => d.piers.map(flat2));
+  for (const rings of wet) group.add(settle(sheet({
+    rings: rings === narrow ? [bank.flood, ...rings.slice(1)] : rings, y: waterAt(PLAN), axis: PLAN.axis, piers,
+    margins: rings === narrow ? sides : undefined, cell: 14,
+  }), lift));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };
 

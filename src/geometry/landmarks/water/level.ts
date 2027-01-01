@@ -5,14 +5,14 @@ import canalInfo from '../donaukanal.json';
 import { AFLOAT, DECK, ENTRY, FLOATS, FLOOR, HALL } from '../donaukanal/afloat';
 import canalPlan from '../donaukanal/plan.json';
 import pondInfo from '../stadtpark-teich.json';
-import { EDGE, islandRows } from '../stadtpark-teich/ground';
+import { dryBank, islandRows } from '../stadtpark-teich/ground';
 import pondPlan from '../stadtpark-teich/plan.json';
 import wienInfo from '../wienfluss.json';
 import { BACK, ground, levels, mend, POOL, SILL, UNDER, unwanted } from '../wienfluss/ground';
 import wienPlan from '../wienfluss/plan.json';
 import { triangles } from './floor';
 import { liftOf, type Lift } from './height';
-import { deckAt, flat2, flat3, moved, plan, slices, turned, waterAt, within, type Plan } from './plan';
+import { deckAt, flat2, flat3, plan, slices, waterAt, within, type Plan } from './plan';
 
 /**
  * Height of the ground below the streets: quays, stairs, lawns, bridges and water of the three waters, as their models draw it. Made from
@@ -308,7 +308,7 @@ function pond(): Field {
   const f = new Field(liftOf(p.axis, p.edge, 0.2), water);
   cutsOf(f, pondInfo);
   f.flat(WATER, [p.ring, p.island], 0, water);
-  const out = moved(p.ring, (turned(p.ring) > 0 ? -1 : 1) * (EDGE + 0.12));
+  const out = dryBank(p.ring);
   const shore: V3[] = [];
   p.ring.forEach((a, i) => {
     const j = (i + 1) % p.ring.length;

@@ -403,6 +403,16 @@ vec3 pave( vec2 at ) {
     bed = mix( pBed, vec3( dot( pBed, vec3( 0.333 ) ) ), 0.4 ) * mix( 0.9, 2.1, pFill ) * dust.tone;
   }
   bed = mix( bed, vec3( 0.075, 0.088, 0.036 ) * ( 0.6 + 0.9 * grit.g ), moss );
+#ifdef P_LINING
+  // Silt remains in the open joints. The quickest growth is at the
+  // damp seams on the concrete apron left by the retreating water.
+  // Recast patches interrupt the old aggregate at complete slab edges.
+  if ( fate.y > 0.86 ) tone = mix( tone, vec3( 0.42, 0.415, 0.38 ) * ( 0.73 + 0.45 * grit.r ), 0.68 );
+  float growth = smoothstep( 0.39, 0.66, wide.r * 0.5 + deep.r * 0.35 + grit.r * 0.24 );
+  float seam = smoothstep( -0.095, -0.012, d + ( chips.r - 0.5 ) * 0.09 );
+  tone = mix( tone, vec3( 0.054, 0.073, 0.016 ) * ( 0.48 + grit.g ), seam * growth );
+  bed *= 0.64;
+#endif
   // moss creeps over the edges
   on *= 1.0 - moss * 0.3 * smoothstep( 0.65, 1.0, rim ) * smoothstep( 0.45, 0.6, grit.r );
   on = mix( on, 1.0, 0.45 * pAge.x * pFill );
@@ -608,6 +618,35 @@ diffuseColor.rgb *= 1.14;
 diffuseColor.rgb *= 0.8;
 #endif
 diffuseColor.rgb *= mix( 0.55, 1.0, pOpen );`;
+const LINING = /* glsl */ `
+#ifdef P_LINING
+  vec3 grit = texture( gGrain, vUv * vec2( 0.24, 0.61 ) ).rgb;
+  float stain = texture( gGrain, vUv * vec2( 0.019, 0.087 ) ).r;
+  float bank = max( 0., vColor.r * 10. - 1.24 ) + ( stain - 0.5 ) * 0.38 + ( grit.r - 0.5 ) * 0.14;
+  float damp = 1. - smoothstep( 0.06, 0.58, bank );
+  float old = 1. - smoothstep( 0.85, 1.3, bank + 0.46 * stain );
+  float line = 1. - smoothstep( 0.02, 0.13, abs( bank - 0.94 + 0.42 * stain ) );
+  diffuseColor.rgb *= mix( vec3( 0.73, 0.69, 0.63 ), vec3( 0.44, 0.37, 0.26 ), old );
+  diffuseColor.rgb *= 1. - 0.21 * line - 0.26 * stain;
+  float slime = smoothstep( 0.23, 0.64, 0.58 * stain + 0.42 * grit.r );
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.032, 0.042, 0.013 ) * ( 0.36 + grit.g ), damp * ( 0.42 + 0.56 * slime ) );
+  // U follows the course, V crosses the slabs. Water from a drain
+  // leaves a narrow run at the wall and a wider fan by the low bed.
+  vec3 patchy = texture( gGrain, vUv * vec2( 0.093, 0.137 ) ).rgb;
+  float trail = vUv.x + 0.14 * vUv.y + 0.48 * patchy.r + 0.15 * grit.r;
+  float drain = floor( trail / 23. ) + ( vUv.y > 0. ? 51. : 0. );
+  vec2 outlet = textureLod( gGrain, vec2( drain * 0.0317, 0.38 ), 0. ).rg;
+  float run = abs( mod( trail, 23. ) - 4. - 15. * outlet.x );
+  float width = 0.22 + 1.48 * exp( -0.43 * max( 0., bank ) ) + 0.44 * grit.r;
+  float wash = ( 1. - smoothstep( 0.08, width, run ) ) * smoothstep( 0.26, 0.56, outlet.y );
+  float dirt = smoothstep( 0.49, 0.73, patchy.g * 0.51 + grit.g * 0.23 + stain * 0.42 );
+  diffuseColor.rgb *= 1. - 0.38 * dirt;
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.026, 0.033, 0.017 ) * ( 0.58 + grit.g ), wash * 0.86 );
+  pRough = mix( pRough, 0.42, max( damp, wash ) );
+#else
+  #include <color_fragment>
+#endif
+`;
 const NORMAL = /* glsl */ `
 normal = normalize( normal - pSlope.x * pU - pSlope.y * pV );
 `;
@@ -633,6 +672,7 @@ function hook(uniforms: Record<string, THREE.IUniform>, body: string, shader: TH
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', `#include <common>\n${COMMON}${body}`)
     .replace('#include <map_fragment>', COLOR)
+    .replace('#include <color_fragment>', LINING)
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = pRough;')
     .replace('#include <normal_fragment_maps>', NORMAL)
     .replace('#include <lights_fragment_begin>', lightsDir);
@@ -687,6 +727,7 @@ export function laidWith(mat: THREE.MeshStandardMaterial, kind: Kind): THREE.Mes
     pDepth: { value: new THREE.Vector2(p.deep, p.sunk) },
   };
   mat.defines.P_STONES = '';
+  if (kind === 'lining') mat.defines.P_LINING = '';
   mat.onBeforeCompile = (shader) => hook(uniforms, STONES, shader);
   // how bright it is on the whole, for the light it throws back at the houses
   mat.userData.mean = uniforms.pMean.value.clone().multiplyScalar(1.1);

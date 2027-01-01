@@ -130,7 +130,7 @@ function ground(p: Part, len: number, bay: Bay) {
         p.arc(TRIM, w.x, top, 0.85, 0.95, z-0.18, z, 0, Math.PI, 16);
         for (const s of [-1,1]) p.pilaster(TRIM, w.x+s*0.9, 0.1, 0.23, top, z-0.18, 0.18);
       }
-      p.pane(w, -7.19, 'metal#594837', 2, 2, 0.075, '#536360');
+      p.vestibule(w, -7.19, 'metal#594837', 2, [w.x, 4.5, -1.6]);
       p.box(TRIM, w.x-0.95, w.x+0.95, 0.18, 0.25, -7.2, -6.94);
       for (const s of [-1,1]) p.limb('metal#a88449', [w.x+s*0.13,1.1,-7.06], [w.x+s*0.13,1.48,-7.06], 0.019, 0.019, 6);
       p.lathe('glow#f1e6c4', [[0, 4.2], [0.16, 4.3], [0.2, 4.55], [0.12, 4.8], [0, 4.82]], w.x, -1.6, 10);

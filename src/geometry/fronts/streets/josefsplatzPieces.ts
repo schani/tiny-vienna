@@ -439,6 +439,7 @@ function stable(p: Part, length: number, top: number, list: Opening[], wall: Mat
     if (is === 'grille') { p.pane({ x, w, lo, hi }, -0.36, 'sash#4d443b', 2, 3, 0.07, '#23292c'); diamonds(p, x - half, x + half, lo, hi, -0.16, Math.max(3, Math.round(w / 0.3))); }
     if (is === 'sash') p.pane({ x, w, lo, hi }, -0.2, BROWN, 3, 5, 0.05, GLASS);
     if (is === 'door') { p.flat('sash#5a4636', x - half, x + half, -1, hi - 0.9, -0.34); p.pane({ x, w, lo: hi - 0.9, hi }, -0.34, 'sash#5a4636', 2, 2, 0.05, GLASS); for (const s of [-1, 1]) for (const [u, v] of [[0.3, 1.0], [1.12, hi - 1.1]]) panel(p, 'sash#5a4636', x + s * half * 0.5 - half * 0.38, x + s * half * 0.5 + half * 0.38, u, v, -0.34, 0.06, 0.03); }
+    if (is === 'door') thresholdAndPulls(p, x, w, -0.34);
     if (is === 'arcade') {
       // whitewashed way behind it
       const [u, v, y, t] = [x - half - 0.9, x + half + 0.9, hi + 0.3, -3.2], pale = '#c9c5bb';
@@ -541,6 +542,7 @@ function fries(p: Part, { length: L, list, gate, fields, strips = [], wood = 'sa
       p.detail(0.1, () => { for (let i = 0; i < 9; i++) p.box('#8f8a7e', x - 0.24, x + 0.24, -0.42 + i * 0.08, -0.38 + i * 0.08, 0, 0.09); });
     }
     if (is === 'way') { p.flat(wood, x - w / 2, x + w / 2, -1, 2.55, -0.32); p.pane({ ...o, lo: 2.55 }, -0.32, wood, 2, 1, 0.06, GLASS); for (const s of [-1, 1]) for (const [a, b] of [[0.25, 1.05], [1.2, 2.35]]) panel(p, wood, x + s * 0.31 - 0.22, x + s * 0.31 + 0.22, a, b, -0.32, 0.06, 0.03); }
+    if (is === 'way') thresholdAndPulls(p, x, w, -0.32);
     if (is === 'window') {
       p.pane(o, -0.17, FRIES.sash, 2, 3, 0.06, GLASS);
       p.surround(LOW, o, 0, 0.13, 0.05, 0);
@@ -1212,3 +1214,18 @@ const mast = (bands: Mat[], stars = false, turn = 0.4) => (p: Part, { x0 }: Plac
   p.add(q, x0, 0, z);
 };
 export const mastHouse = mast(['#e9e8e4'], false, 2.3), mastAustria = mast(['#b5202c', '#ece9e3', '#b5202c'], false, 2.65), mastEurope = mast(['#1f3a86'], true, 2.45);
+
+
+/** Handles on the meeting stiles, clear of the raised fields. */
+function thresholdAndPulls(p: Part, x: number, w: number, z: number): void {
+  p.box(STONEGREY, x-w/2, x+w/2, -0.3, 0.08, z, 0.04);
+  p.box('#251e19', x-0.012, x+0.012, 0.08, 2.47, z, z+0.023);
+  p.detail(0.06, () => {
+    for (const s of [-1, 1]) {
+      const u = x + s*0.042;
+      p.box('metal#624831', u-0.016, u+0.016, 0.98, 1.23, z, z+0.018);
+      for (const y of [1.0,1.18]) p.box('metal#927042', u-0.013, u+0.013, y, y+0.025, z+0.018, z+0.09);
+      p.box('metal#b9955c', u-0.014, u+0.014, 1.0, 1.205, z+0.09, z+0.116);
+    }
+  });
+}

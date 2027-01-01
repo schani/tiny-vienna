@@ -87,7 +87,7 @@ export const within = (x: number, z: number, r: Pt2[]): boolean => {
 /** twice the area, above 0 if x turns to z */
 export const turned = (r: Pt2[]): number => r.reduce((s, a, i) => { const b = r[(i + 1) % r.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0);
 /** ring moved by d: offset() of the kit, for files that must not load the kit */
-export const moved = (r: Pt2[], d: number): Pt2[] => {
+export const moved = (r: Pt2[], d: number, least = 0.3): Pt2[] => {
   const n = r.length;
   const side = (i: number): Pt2 => {
     const [a, b] = [r[(i + n) % n], r[(i + 1) % n]];
@@ -96,7 +96,7 @@ export const moved = (r: Pt2[], d: number): Pt2[] => {
   };
   return r.map(([x, z], i) => {
     const [e, f] = [side(i - 1), side(i)];
-    const k = Math.max(0.3, (1 + e[0] * f[0] + e[1] * f[1]) / 2) * 2;
+    const k = Math.max(least, (1 + e[0] * f[0] + e[1] * f[1]) / 2) * 2;
     return [x + ((e[0] + f[0]) * d) / k, z + ((e[1] + f[1]) * d) / k];
   });
 };

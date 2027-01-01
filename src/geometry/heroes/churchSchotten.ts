@@ -229,6 +229,7 @@ function middle(k: Kit) {
         k.box('#dfc890', o.x - 0.64, o.x + 0.64, y + 0.04, y + 0.86, 0, 0.02);
       }
     }
+    k.doorFields({ ...door, h: 2.4 }, '#32403b', '#1e2926', 2);
     portal(k, virgin);
     greatWindow(k, light);
     // blank rear of the gable wall, above the roof of the nave

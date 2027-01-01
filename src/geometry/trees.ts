@@ -335,17 +335,19 @@ export function buildTrees(known: TreeRecord[], rise: (t: TreeRecord) => number 
     // slim ones are of the kinds that grow so
     const { girth, look } = entryOf(t), broad = kinds[i].grows.some((g) => ['lime', 'maple', 'plane', 'chestnut', 'feather', 'vase'].includes(g));
     // the lowest have small shoots: a taller one pressed down to their height would be a lump of large ones
-    const ways = !young && h < 4.2 && kinds[i].grows.includes('young') ? ['small'] : look === 'slim' && r < h * 0.35 ? ['column'] : girth > 0.42 && broad && h > 12 && r > 4 ? ['old'] : r < h * 0.12 && r > 1.4 && kinds[i].grows[0] !== 'clipped' && !kinds[i].grows.includes('column') ? [...kinds[i].grows, 'column'] : kinds[i].grows;
+    // Use the open whorls only for named pines. Cedars and unnamed conifers can share their needle atlas.
+    const ways = t.s === 'pinus' ? ['blackPine'] : !young && h < 4.2 && kinds[i].grows.includes('young') ? ['small'] : look === 'slim' && r < h * 0.35 ? ['column'] : girth > 0.42 && broad && h > 12 && r > 4 ? ['old'] : r < h * 0.12 && r > 1.4 && kinds[i].grows[0] !== 'clipped' && !kinds[i].grows.includes('column') ? [...kinds[i].grows, 'column'] : kinds[i].grows;
     for (const k of ways.flatMap((w) => byKind.get(w) ?? [])) {
       const m = models[k], up = Math.log(h / m.h), wide = Math.log(r / m.r);
       const d = Math.abs(up) + Math.abs(wide) + 0.8 * Math.abs(up - wide) + R() * 0.35;
       if (d < least) [best, least] = [k, d];
     }
     const model = models[best];
-    const sy = h / model.h, sx = THREE.MathUtils.clamp(r / model.r, sy * 0.6, sy * 1.6);
+    const sy = h / model.h, sx = model.kind === 'blackPine' ? r / model.r : THREE.MathUtils.clamp(r / model.r, sy * 0.6, sy * 1.6);
     o.position.set(t.x, base, t.z);
     o.rotation.set((R() - 0.5) * 0.05, R() * Math.PI * 2, (R() - 0.5) * 0.05);
     o.scale.set(sx * (0.94 + R() * 0.12), sy, sx * (0.94 + R() * 0.12));
+    if (model.kind === 'blackPine') o.scale.set(sx, sy, sx);
     if (model.kind === 'clipped') {
       o.rotation.set(0, TERRACE + (Math.floor(R() * 4) * Math.PI) / 2, 0);
       o.scale.set(sx, sy, sx);
@@ -381,15 +383,17 @@ export function buildTrees(known: TreeRecord[], rise: (t: TreeRecord) => number 
     return c;
   };
 
-  const standOf = ({ model, place, r, top, scale, luck, girth, clear }: (typeof slots)[number], i: number): Stand => ({ girth, clear, model, still: feast(i), matrix: place, reach: r * 1.15, top: top + 0.5, scale, falls: !['pine', 'yew', 'fir'].includes(models[model].kind), bark: barkAt(kinds[i].bark), barkTone: 0.85 + 0.3 * luck });
+  const standOf = ({ model, place, r, top, scale, luck, girth, clear }: (typeof slots)[number], i: number): Stand => ({ girth, clear, model, still: feast(i), matrix: place, reach: r * 1.15, top: top + 0.5, scale, falls: !['pine', 'blackPine', 'yew', 'fir'].includes(models[model].kind), bark: barkAt(kinds[i].bark), barkTone: 0.85 + 0.3 * luck });
   const field = new Field(slots.map(standOf), models, leaf, wood, year.uBare, year.uTurn, SPARE);
   group.add(field);
   const paint = (i: number, season: Season) => {
     const { bloom, leaf, left, autumn } = kinds[i], { luck } = slots[i];
     // not all of them flower at once
     if (season === 'spring' && bloom && (luck * 11) % 1 < 0.7) return field.paint(i, col.set(bloom).multiplyScalar(0.94 + 0.12 * luck), leafAt('bloom'), 0);
+    // Only some female yews bear arils. Other evergreens may share the same spray.
+    const arils = season === 'autumn' && trees[i].s === 'taxus' && (luck * 13) % 1 < 0.32;
     // some have lost most of their leaves, others hardly one
-    field.paint(i, tint(i, season, col), leafAt(leaf), season === 'autumn' && autumn[0] ? THREE.MathUtils.clamp(1 - left + ((luck * 17) % 1) * 0.6 - 0.3, 0, 0.75) : 0, season === 'spring' && leaf === 'aesculus' ? (entryOf(trees[i]).look === 'red' ? 2 : 1) : 0);
+    field.paint(i, tint(i, season, col), leafAt(leaf), season === 'autumn' && autumn[0] ? THREE.MathUtils.clamp(1 - left + ((luck * 17) % 1) * 0.6 - 0.3, 0, 0.75) : 0, arils ? -1 : season === 'spring' && leaf === 'aesculus' ? (entryOf(trees[i]).look === 'red' ? 2 : 1) : 0);
   };
   trees.forEach((_, i) => paint(i, 'summer'));
   // what is left of a tree that was cut down for the view
