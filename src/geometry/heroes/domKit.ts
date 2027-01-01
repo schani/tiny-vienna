@@ -31,7 +31,8 @@ const GLASS: Tint = 'glass:#ffffff';
 /** height in metres after which the glass texture repeats */
 const GLAZED = 2.7;
 
-export type Glazed = Opening & { lights?: number; pane?: Pane; /** colour laid over the pane */ tint?: Tint; splay?: number; hood?: boolean; head?: Head; /** height of the blind panels under the glass */ apron?: number; jamb?: Tint; /** what a stained window shows: old panes one above the other, a design over all lights, or only small pieces */ show?: 'panes' | 'design' | 'ground' };
+/** Unlike a plain Opening, this takes glass unless fill is null. A colour would leave a pane and a dark rim. */
+export type Glazed = Opening & { fill?: null; lights?: number; pane?: Pane; /** colour laid over the pane */ tint?: Tint; splay?: number; hood?: boolean; head?: Head; /** height of the blind panels under the glass */ apron?: number; jamb?: Tint; /** what a stained window shows: old panes one above the other, a design over all lights, or only small pieces */ show?: 'panes' | 'design' | 'ground' };
 
 /** part of a convex polygon between two uprights */
 function strip(p: V2[], x0: number, x1: number): V2[] {

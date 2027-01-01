@@ -1,4 +1,4 @@
-import { need } from '../need';
+import { maybeGunzip, need } from '../need';
 import * as THREE from 'three';
 import { loadLight } from '../geometry/dom/load';
 import type { Figure, Flame, Light } from '../geometry/dom/insideKit';
@@ -89,18 +89,21 @@ export async function loadPictures(base: string, hall: Hall): Promise<THREE.Text
 }
 
 /** what scripts/bake_dom_shape.ts writes beside the shapes */
-interface Scene { lights: Light[]; figures: Figure[]; flames: Flame[]; solids: Solid[]; pictures: number[] }
+interface Scene { lights: Light[]; figures: Figure[]; flames: Flame[]; solids: Solid[]; pictures: number[]; indices?: number[] }
 
 /** Fetches a hall, but for its shapes, which come as they are looked at. Null when `wanted` no longer holds; else what stands in one's way. */
 export async function furnishNave(nave: Nave, base: string, target: () => THREE.WebGLRenderTarget, wanted: () => boolean): Promise<Solid[] | null> {
   const { hall } = nave, { shapes: dir } = hall.files, shape = (name: string) => nave.clusters.load(`${base}${dir}${name}.twg`);
   const paint = hall.paint && nave.paper(base);
   const [scene, light, sheet, stone, panes, door, shell, ...more] = await Promise.all([
-    need(`${base}${dir}scene.json`, (r) => r.json() as Promise<Scene>), loadLight(base, hall), loadPictures(base, hall), shape('stone'), shape('panes'), shape('door'), shape('shell'), ...(hall.files.more ?? []).map(({ name }) => shape(name)),
+    need(`${base}${dir}scene.${__BUILD__ ? 'bin' : 'json'}`, async (r) =>
+      JSON.parse(new TextDecoder().decode(await maybeGunzip(await r.arrayBuffer()))) as Scene), loadLight(base, hall), loadPictures(base, hall), shape('stone'), shape('panes'), shape('door'), shape('shell'), ...(hall.files.more ?? []).map(({ name }) => shape(name)),
   ]);
   if (!wanted()) { sheet.dispose(); return null; }
   const turned = (hall.files.more ?? []).flatMap(({ turns }, i) => turns.map(([x, z]) => ({ shape: more[i], place: new THREE.Matrix4().makeScale(x, 1, z) })));
-  nave.furnish({ stone: [{ shape: stone }, ...turned], panes, door, shell }, scene.lights, scene.flames, new Float32Array(scene.pictures), sheet);
+  const pictures = scene.indices ? Float32Array.from({ length: scene.indices.length * 10 }, (_, i) =>
+    scene.pictures[scene.indices![Math.floor(i / 10)] * 10 + i % 10]) : new Float32Array(scene.pictures);
+  nave.furnish({ stone: [{ shape: stone }, ...turned], panes, door, shell }, scene.lights, scene.flames, pictures, sheet);
   const who = stands(scene.figures), shapes = new Map(await Promise.all([...new Set(who.map((s) => s.scan))].map(async (n) => [n, await nave.clusters.load(`${base}scans/${n}.twg`)] as const)));
   for (const s of who) nave.stand(shapes.get(s.scan)!, s.place, s.tint, s.cut);
   nave.light(light);
@@ -157,7 +160,8 @@ export class Interior {
       const solids = await furnishNave(nave, base, this.target, () => run === this.run);
       if (!solids) return nave.dispose();
       this.nave = nave;
-      this.ways = this.is.ways(solids);
+      const ways = (this.ways = this.is.ways(solids)), y = (this.hall.visitors?.floor ?? 0) + 1.7;
+      nave.invite((x, z) => { const p = new THREE.Vector3(x, y, z); return ways.free(p, p) === true; });
       this.state = 'warming';
     } catch (e) {
       console.error(`the inside of ${this.hall.title} did not arrive`, e);
@@ -203,6 +207,7 @@ export class Interior {
     if (!inside && this.exposure < 1.004) this.exposure = 1;
     const n = this.nave!;
     n.setMoment(moment, lamps);
+    n.stroll(dt, p);
     n.exposure = this.exposure;
     // from the square one sees a little more of it than a camera would
     n.uniforms.uGain.value = 1 + 1.6 * Math.max(0, 1 - (this.exposure - 1) / (dark - 1 + 1e-3));

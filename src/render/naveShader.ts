@@ -314,7 +314,7 @@ Bath bath( vec3 p ) {
   Bath r;
   r.light = A + B + C;
   r.dir = ( d * x + e * y + ( s.rgb * 2.0 - 1.0 ) * z ) / max( 1e-6, x + y + z );
-  if ( uBaked < 0.5 ) { r.light = day * 0.10 + uLamps * vec3( 0.05, 0.035, 0.02 ); r.dir = vec3( 0.0, 0.25, 0.0 ); }
+${glsl.eyes ?? ''}  if ( uBaked < 0.5 ) { r.light = day * 0.10 + uLamps * vec3( 0.05, 0.035, 0.02 ); r.dir = vec3( 0.0, 0.25, 0.0 ); }
   return r;
 }
 /** what falls on a surface that faces n, over pi */
@@ -344,7 +344,7 @@ vec3 sunlight( vec3 p, vec3 n, int taps ) {
   return tint / float( taps );
 }
 
-${glsl.around}
+${glsl.crowd ?? ''}${glsl.around}
 /** The room as it was seen from the nearest of some places in it, bent so that near walls stay where they are. Rows: places; columns: how blurred. */
 vec3 room( vec3 p, vec3 r, float rough ) {
   if ( uRooms < 0.5 ) return around( p, r, rough );
@@ -544,7 +544,7 @@ ${glsl.surfaces}
   if ( dot( n, V ) < 0.02 ) n = normalize( n + V * ( 0.03 - dot( n, V ) ) );
   N = n;
 
-  Bath here = bath( P + even * 0.62 );
+${glsl.crowd ? '  ao *= crowd( P, even );\n' : ''}  Bath here = bath( P + even * 0.62 );
   // light comes from where nothing stands in its way
   vec3 toward = normalize( mix( n, bent + ( n - even ), 0.55 * ( 1.0 - ao ) + 0.15 ) );
   vec3 soft = fall( here, toward );
@@ -556,7 +556,7 @@ ${glsl.surfaces}
   shine = vec3( 0.0 );
 
   vec3 sun = sunlight( P, even, TAPS );
-  if ( sun.r + sun.g + sun.b > 0.0 ) shineOn( s, n, uSun, sun * uSunLight / PI * 1.15, 0.01, f0 );
+${glsl.crowd ? '  if ( sun.g > 0.0 ) sun *= unshaded( P, uSun );\n' : ''}  if ( sun.r + sun.g + sun.b > 0.0 ) shineOn( s, n, uSun, sun * uSunLight / PI * 1.15, 0.01, f0 );
   if ( uLamps > 0.0 ) lamps( s, n, even, f0, ao );
 
   vec3 r = reflect( - V, n );

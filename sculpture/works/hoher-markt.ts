@@ -132,12 +132,11 @@ function ramUrn(s: Sculpt) {
   const o = (r: number, k: number): P2[] => Array.from({ length: 48 }, (_, i) => { const a = (i / 48) * 6.2832, q = r * (1 - k * [0.11, 0.03, 0, 0.03][i % 4]); return [Math.sin(a) * q, Math.cos(a) * q]; });
   for (let i = 1; i < P.length; i++) s.frustum(o(P[i - 1][0], i > 1 && i < 7 ? 1 : 0.3), o(P[i][0], i < 6 ? 1 : 0.3), P[i - 1][1], P[i][1], URN, false);
   s.lathe([[0.2, 0.55], [0.19, 0.62], [0.24, 0.68], [0.25, 0.71], [0.13, 0.76], [0.1, 0.78], [0, 0.78]], URN, 20);
-  s.lathe([[0.1, 0.775], [0.105, 0.8], [0.06, 0.82], [0.055, 0.87], [0, 0.92]], 'gold', 12);
   s.lathe([[0.15, 0], [0.1, 0.08], [0.14, 0.15]], URN, 12);
   s.piece(() => {
     const g = { m: 'gold', k: 0.008 };
     for (let i = 0; i < 4; i++) s.at({ ry: 45 + i * 90 }, () => {
-      // The gilded rim, heads and curling horns are in the scan.
+      // The gilded lid, rim, heads and curling horns are in the scan.
       // paw and shank under the bowl
       s.tube([[0, 0.2, 0.16], [0, 0.17, 0.26], [0, 0.08, 0.27], [0, 0.035, 0.3]], [0.026, 0.036, 0.026, 0.034], g);
       for (const t of [-1, 0, 1]) s.limb([t * 0.026, 0.03, 0.31], [t * 0.034, 0.018, 0.365], 0.021, 0.016, { ...g, k: 0.004 });

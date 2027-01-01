@@ -222,10 +222,10 @@ export const WALNUT_ = of('stuff == WALNUT', /* glsl */ `    vec3 a = abs( even 
     vec2 k1 = vec2( 4.2, 0.55 ), k2 = vec2( 17.0, 1.1 ), k3 = vec2( 90.0, 3.0 );
     vec4 ring = flatGrain( along * k1, dx * k1, dy * k1 ), line = flatGrain( along * k2, dx * k2, dy * k2 ), pore = flatGrain( along * k3, dx * k3, dy * k3 );
     float dark = smoothstep( 0.30, 0.80, ring.r * 0.55 + line.r * 0.45 );
-    s.base *= mix( 1.18, 0.66, dark ) * ( 0.88 + 0.24 * pore.g );
+    s.base *= mix( 1.26, 0.52, dark ) * ( 0.86 + 0.28 * pore.g );
     s.base = mix( s.base, s.base * vec3( 1.10, 0.99, 0.86 ), smoothstep( 0.45, 0.75, bend.b ) );
-    s.rough = 0.24 + 0.16 * line.g + 0.14 * ( patch_.r - 0.5 );
-    s.polish = 0.045;
+    s.rough = 0.17 + 0.15 * line.g + 0.14 * ( patch_.r - 0.5 );
+    s.polish = 0.06;
     s.slope += ( lying ? vec3( 1.0, 0.0, 0.0 ) : across ) * ( pore.b - 0.5 ) * 0.05 + back( rough_( P, 1.3 ).yz ) * 0.010;
     endless( s, 0.012, 0.08, 10.0 );`);
 /** Colour on dry plaster, of which `vaults` of the hall knows the picture: dull, a little uneven, with hair cracks close by. */

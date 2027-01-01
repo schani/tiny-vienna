@@ -36,6 +36,13 @@ export interface StatueRecord {
 
 /** Street level the plinths stand on. */
 const STREET_Y = 0.2;
+
+// The shallow Holdt relief shares the frame's limestone. Keep the cathedral lamps
+// and soot, without the coarse granite grain of a freestanding monument.
+const reliefStone = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
+reliefStone.color.multiplyScalar(1.55);
+reliefStone.onBeforeCompile = sootyStatueMaterial.onBeforeCompile;
+
 /** Below this camera zoom the far meshes are drawn. */
 const NEAR_ZOOM = 3.2;
 
@@ -292,7 +299,8 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
       const showNear = (slot.detailed ?? inReach) && !!slot.near;
       if (slot.near) slot.near.visible = showNear;
       if (slot.far) slot.far.visible = !showNear;
-      for (const m of [slot.far, slot.near]) if (m) m.material = slot.r === shown ? shownStatueMaterial : dom ? sootyStatueMaterial : statueMaterial;
+      const stone = id === 'dom-epitaph-nord' ? reliefStone : sootyStatueMaterial;
+      for (const m of [slot.far, slot.near]) if (m) m.material = slot.r === shown ? shownStatueMaterial : dom ? stone : statueMaterial;
     }
   };
 
