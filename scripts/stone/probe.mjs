@@ -75,11 +75,14 @@ precision highp float;
 ${SCAN_PARS}
 
 uniform bool isOrthographic, masonry;
+uniform vec3 cameraPosition, w, n;
+uniform bool alongZ;
 uniform float gPixel;
 uniform vec2 at, ax, ay;
 uniform vec4 roam;
 out vec4 outColor;
 void main(){
+float bare = 1.;
 ${body.replace(/\$\{rock\.(\w+)\}/g, (_,name) => rock[name])}
 outColor = vec4(face.tone * pits.tone, pits.open);
 }`);

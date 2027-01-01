@@ -43,7 +43,12 @@ export function stair(p: Part, clear: Part, s: Stair) {
         const [a, b] = [Math.max(PLATFORM, y), Math.min(y1, y + 0.42)];
         if (b - a < 0.02) continue;
         const m = STONE[Math.floor(hash(z + x, y) * 4)];
-        if (face > 0) q.quad(m, [x, a, z1], [x, a, z], [x, b, z], [x, b, z1]); else q.quad(m, [x, a, z], [x, a, z1], [x, b, z1], [x, b, z]);
+        // Continue the 8 mm recessed hall joints up both stair walls.
+        const [u, v] = face > 0 ? [z1, z] : [z, z1];
+        const back = x - face * 0.004;
+        q.quad('#5d5242', [back, a, u], [back, a, v], [back, b, v], [back, b, u]);
+        const inset = face * Math.min(0.004, (z1 - z) / 4);
+        q.quad(m, [x, a + 0.004, u - inset], [x, a + 0.004, v + inset], [x, b - 0.004, v + inset], [x, b - 0.004, u - inset]);
       }
     }
   };

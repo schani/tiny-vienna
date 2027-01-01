@@ -14,7 +14,7 @@ export type V3 = [number, number, number];
 
 /** `#rrggbb` for a plain surface, `finish:#rrggbb` for one of the textured finishes */
 export type Tint = string;
-const FINISHES = ['plain', 'limestone', 'tile', 'sheet', 'block', 'joint', 'glass', 'gilt'] as const;
+const FINISHES = ['plain', 'limestone', 'rubble', 'tile', 'sheet', 'block', 'joint', 'glass', 'gilt'] as const;
 type Finish = (typeof FINISHES)[number];
 
 const parsed = new Map<Tint, { finish: Finish; rgb: number[] }>();
@@ -936,6 +936,7 @@ export function churchFinishes(): Record<Finish, THREE.MeshStandardMaterial> {
   const plain = make({ map: pattern(512, plaster, 4) });
   return {
     plain,
+    rubble: make({ map: plain.map, defines: { G_MINERAL: rock.rubble } }),
     limestone: make({ map: plain.map, defines: { G_MINERAL: rock.limestone } }),
     tile: laidByHand(make({ map: pattern(1024, (c, s) => { beaverTails(c, s, 20, 24); mottle(c, s, s, 6, 5, 0.09, 6); }, 4) }), 20, 24, 0.8),
     sheet: laidByHand(make({ map: pattern(512, (c, s) => seams(c, s, 8), 5), roughness: 0.6, metalness: 0.05 }), 0, 0, 0.5),

@@ -66,3 +66,21 @@ for axis in (0, 1):
     peak = corr[9:].max() / corr[0]
     print('Granite', 'xy'[axis], '8 m autocorrelation peak', round(peak, 4))
     assert peak < .05, 'Visible periodic granite grain'
+
+# Measure the decoded production height fields in metres. The lighter
+# matrix separates each clast, even with block-compressed alpha.
+def heights(name):
+    return np.fromfile(name + '.bin', np.uint8).reshape(1024, 1024, 4)[..., 3] / 255
+
+
+wall = heights('rubble')
+spread = np.ptp(np.percentile(wall, [2, 98])) * 42
+print('Rubble relief, middle 96%', round(spread, 1), 'mm')
+assert 10 < spread < 32
+pebbles = heights('pebbles')
+_, _, stats, _ = cv.connectedComponentsWithStats((pebbles > .65).astype('uint8'))
+sizes = np.sqrt(4 / np.pi * stats[1:, cv.CC_STAT_AREA]) * 1020 / 1024
+print('Median and 99th percentile equivalent pebble diameters', np.round(np.percentile(sizes, [50, 99]), 1), 'mm')
+assert np.sum(sizes < 8) > np.sum(sizes > 16) > 50
+assert np.max(sizes) < 58
+assert .002 < np.mean(pebbles < .4) < .2

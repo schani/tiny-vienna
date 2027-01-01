@@ -80,7 +80,7 @@ b* of the stone, with the corresponding 3 m material probe in parentheses,
 are as follows. The exposure of the isolated probe differs from the site.
 
 - Zacherlhaus, pal-3.jpg, grey 223/224/222, +0.27 +1.55 (+0.19 +1.88).
-- Schottentor, 22d8e631.jpg, sign 233/231/209, +2.33 +21.66 (+2.31 +21.61).
+- Schottentor, 22d8e631.jpg, sign 233/231/209, +2.33 +21.66 (+2.47 +23.31).
 - Bundeskanzleramt_SO_Seite.jpg, grey 146/144/146, +1.02 +8.69
   (+0.81 +9.36). The sample covers the tan ground-floor window surrounds,
   below the pale upper storey.
@@ -88,3 +88,32 @@ are as follows. The exposure of the isolated probe differs from the site.
 The granite check measures the largest positive autocorrelation of
 high-pass L* on both axes from 22 mm to 8 m. It uses a 1220 px focal
 length and 3 m range and corrects each lag for its actual overlap.
+
+## Mortar and exposed aggregate
+
+Four strips on the sunlit side of the [Ruprechtskirche, 16 April
+2016](https://www.flickr.com/photos/22822922@N00/28106686355) by Dr Korom
+(CC BY-SA 2.0, ce91680f.jpg) give median L* 49.6–55.8, a* 3.34–3.69,
+b* 11.3–12.9. The areas as fractions of the frame (left, top, right,
+bottom) are (0.067, 0.733, 0.117, 0.790), (0.106, 0.844, 0.221, 0.881),
+(0.33, 0.754, 0.419, 0.805) and (0.217, 0.733, 0.246, 0.797).
+The 10th to 90th percentile spread is 13.5–17.4 L*. The isolated probe
+at 3 m gives 48.14, 3.36, 11.66 and a spread of 16.1 L*. The other
+views in the project (2821cb84, b165bc01, 52991fc8) show the thickness
+of the plaster, the bare stones at the door and the shaded north wall.
+
+To regenerate the packed layer, run the following commands from the
+checkout with numpy, scipy and Pillow. Each half of the layer carries
+its own luminance, two slopes and height. The baked field covers 6 m
+at the church, 1.02 m at the Planungshaus and 0.55 m at Schottentor.
+
+```sh
+python -I scripts/stone/relief.py "$TMPDIR" /path/to/basisu rubble
+python -I scripts/stone/relief.py "$TMPDIR" /path/to/basisu pebbles
+```
+
+The height check operates after transcoding to RGBA. The central 96%
+of the rubble spans 24.5 mm. On the coarse aggregate, connected areas
+above the cement have median and 99th percentile equivalent diameters
+of 3.2 and 31.6 mm. The stair joints continue the existing 8 mm hall
+joints, with 4 mm of visible recess.

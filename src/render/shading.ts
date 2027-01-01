@@ -1063,22 +1063,40 @@ void gExposedPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
       int mineral = isOrthographic ? 0 : G_MINERAL;
       float detail = mineral == 0 ? 0.0 : 1.0 - smoothstep( 0.004, 0.014, gPixel );
       bool crystalline = mineral == ${rock.granite} && gScanOn[ S_GRANITE ] > 0.0;
-      bool pebbles = mineral == ${rock.conglomerate} && gScanOn[ S_GRAVEL ] > 0.0;
-      int faceLayer = pebbles ? S_GRAVEL : S_STONE;
+      bool rubble = mineral == ${rock.rubble};
+      bool fine = mineral == ${rock.fineAggregate};
+      bool pebbles = mineral == ${rock.conglomerate} || fine;
       bool sand = mineral == ${rock.sandstone};
-      // The 2021 EuroLithos Mauthausen specimen has an approximately
-      // 113 mm field, with much finer crystals than the metre-wide scan.
-      float scale = pebbles ? 0.53 : sand ? 1.75 : mineral == 0 ? 1.0 : 2.1;
-      Scan face = crystalline ? gGranite( at, ax, ay ) : gScan( faceLayer, at * scale, ax * scale, ay * scale, roam.r );
-      if ( pebbles ) {
-        // A few missing pebbles in the cement. The bottom of a socket
-        // loses skylight and the sides retain the measured gravel relief.
-        float cavity = 1.0 - smoothstep( 0.21, 0.46, face.up );
-        float exposed = smoothstep( 0.64, 0.85, face.up );
-        face.tone = mix( vec3( 1.0 ), face.tone, 0.22 + 0.58 * exposed ) * ( 1.0 - 0.83 * cavity );
-        face.slope *= 0.05 + 0.32 * cavity + 0.14 * exposed;
-        face.open = mix( 1.0, face.open, cavity );
-      } else if ( mineral != 0 ) {
+      int faceLayer = S_STONE;
+      float scale = sand ? 1.75 : mineral == 0 ? 1.0 : 2.1;
+      Scan face;
+      if ( ( rubble || pebbles ) && gScanOn[ S_RELIEF ] > 0.0 ) {
+        vec3 eye = normalize( cameraPosition - w );
+        vec2 view = vec2( alongZ ? eye.z : eye.x, eye.y ) / max( .55, abs( dot( eye, n ) ) );
+        face = gRelief( rubble, fine, at, ax, ay, view );
+        if ( rubble ) {
+          // Brown-grey rubble below the pale remnants of lime render.
+          float value = max( .12, .85 + ( face.tone.r - .85 ) * 1.64 );
+          face.tone = value * vec3( .62, .50, .49 );
+        } else {
+          // Cool slate, ochre and cream inclusions. Hold the matrix
+          // neutral between them and leave the socket walls in shade.
+          float value = face.tone.r;
+          float ochre = smoothstep( 1.06, 1.26, value ) * ( 1. - smoothstep( 1.26, 1.55, value ) );
+          face.tone *= mix( vec3( .81, .97, 1.27 ), vec3( 1. ), smoothstep( .38, .94, value ) );
+          face.tone *= mix( vec3( 1. ), vec3( 1.19, .94, .62 ), ochre );
+          if ( fine ) face.tone = mix( vec3( 1. ), face.tone, .84 ) * vec3( 1.025, 1., .89 );
+        }
+        // Ochre slabs are bare too. Their colour alone would otherwise
+        // give them the low contrast intended for a painted surface.
+        if ( fine ) bare = .72;
+        face.slope *= fine ? .35 : .65;
+      } else if ( crystalline ) {
+        face = gGranite( at, ax, ay );
+      } else {
+        face = gScan( faceLayer, at * scale, ax * scale, ay * scale, roam.r );
+      }
+      if ( mineral != 0 && ! crystalline && ! rubble && ! pebbles ) {
         face.tone = mix( vec3( 1.0 ), face.tone, 0.78 );
         face.slope *= 0.61;
         // Slower variations follow bedding. The geometry already carries
@@ -1093,7 +1111,7 @@ void gExposedPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
         // Quiet matrix between pebbles, fine shell fragments, or the
         // horizontal beds of sandstone. Keep the measured slope direction.
         vec2 k = pebbles ? vec2( 1.7 ) : sand ? vec2( 0.24, 0.74 ) : vec2( 0.66, 0.81 );
-        Scan grain = gScanRaw( pebbles ? S_STONE : faceLayer, at * k + 0.17, ax * k, ay * k );
+        Scan grain = gScanRaw( faceLayer, at * k + 0.17, ax * k, ay * k );
         grain.tone *= clamp( 1.0 + ( grain.up - 0.5 ) * 1.3, 0.52, 1.4 );
         grain.slope *= sand ? vec2( 0.36, 0.72 ) : vec2( pebbles ? 0.30 : 0.53 );
         pits = gScanMix( pits, grain, detail );
