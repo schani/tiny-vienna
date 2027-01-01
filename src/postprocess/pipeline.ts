@@ -150,7 +150,12 @@ void inFocus( vec3 mid ) {
   float shift = ( ( nearer ? lp : lq ) < 0.0 ) != ( m < edge ) ? 0.5 - min( p, q ) / ( p + q ) : 0.0;
   float all = ( 2.0 * ( n + s + e + w ) + ne + nw + se + sw ) / 12.0;
   float speck = smoothstep( 0.0, 1.0, clamp( abs( all - m ) / range, 0.0, 1.0 ) );
-  gl_FragColor.rgb = at( side * max( shift, speck * speck * 0.6 ) );
+  // Four scene samples have already integrated subpixel coverage. Only
+  // correct remaining stair steps there. At native resolution preserve
+  // straight strokes with matching neighbours along their length.
+  float support = flat_ ? abs( w - m ) + abs( e - m ) : abs( n - m ) + abs( s - m );
+  float subpixel = uSamples > 1 ? 0.0 : speck * speck * 0.6 * smoothstep( 0.0, range, support );
+  gl_FragColor.rgb = at( side * max( shift, subpixel ) );
 }
 void main() {
   vec4 here = texelFetch( tPicture, ivec2( gl_FragCoord.xy ), 0 );
