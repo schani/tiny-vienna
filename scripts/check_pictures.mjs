@@ -1,4 +1,5 @@
 // Run with node scripts/check_signs.mjs --pictures. Reuse its terrain, front and landmark builders.
+import { readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
 const panes = new Map(), runs = new Map();
 export function inspect(group) {
@@ -25,6 +26,14 @@ export function inspect(group) {
   });
 }
 export function summary() {
+  // Both candidates must survive a march step. The old shared qThing
+  // silently dropped the near half of the leftmost easel beside a side wall.
+  const source = readFileSync(new URL('../src/geometry/shopRooms.ts',import.meta.url),'utf8');
+  const easel = source.slice(source.indexOf('void sEasel('),source.indexOf('void sJewels('));
+  if (!easel.includes('sPicture(') || easel.includes('qThing') || /thing\(\s*(7|16)\s*,/.test(source))
+    throw Error('An easel or wall picture can be displaced by the other candidate');
+  if (!source.includes('sRun = clamp(sRun,') || !source.includes('sWallH - 1.56'))
+    throw Error('Check the shader bounds against the CPU estimates');
   const types = {}, bad = [], slots = new Set();
   let over = 0, easels = 0, repeats = 0;
   for (const p of runs.values()) {
@@ -49,5 +58,5 @@ export function summary() {
     if (goods === 7 && process.env.GALLERY) console.log(JSON.stringify(p));
   }
   console.log({panes:panes.size, runs:runs.size, types, over, easels, repeats, bad:bad.length},bad.slice(0,3));
-  if (bad.length) process.exitCode = 1;
+  if (bad.length || repeats) process.exitCode = 1;
 }
