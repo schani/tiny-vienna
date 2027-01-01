@@ -61,7 +61,11 @@ try {
     const draw = renderer.render, seen = [];
     renderer.render = function (scene, camera) {
       const loose = stage.front?.loose;
-      if (loose?.length && loose.every((m) => scene.children.includes(m))) seen.push(loose.filter((m) => m.visible && m.count !== 0).length + '/' + loose.length);
+      if (loose?.length && loose.every((m) => scene.children.includes(m))) {
+        // one whose finer shape has just come has no place any more; of instances none may stand in view
+        const here = loose.filter((m) => m.parent && !m.isInstancedMesh && !m.userData.off);
+        seen.push(here.filter((m) => m.visible).length + '/' + here.length);
+      }
       return draw.call(this, scene, camera);
     };
     // as the painter of the far picture does it; that one itself comes only once all parts of the city are there
@@ -70,7 +74,7 @@ try {
     if (renderer.render !== draw) renderer.render = draw;
     return [...new Set(seen)];
   });
-  const gone = !hung.length || hung.some((h) => h.split('/')[0] * 1 < h.split('/')[1] * 0.9);
+  const gone = !hung.length || hung.some((h) => h.split('/')[0] !== h.split('/')[1]);
   if (gone) bad++;
   console.log('what hangs'.padEnd(16), 'shown of all, in every picture:', hung.join(' '), gone ? 'VANISHES' : '');
 } finally { await browser.close(); }
