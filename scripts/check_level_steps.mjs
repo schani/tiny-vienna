@@ -105,11 +105,11 @@ function direction(meshes) {
 
 // Flat shaded CPU z buffer. Project in metres, avoiding subtraction of large
 // Float32 coordinates in edge tests. Image values approximate display luma.
-function render(meshes, view, near) {
+function render(meshes, view, near, base) {
   const { w, h, scale, x0, y0, z0, s, c } = view;
   const out = new Uint8Array(w*h).fill(214), depth = new Float32Array(w*h).fill(-Infinity);
-  for (const m of meshes) {
-    const g = near ? m.fine : m.far;
+  for (const m of base.length ? base.concat(meshes) : meshes) {
+    const g = near || base.includes(m) ? m.fine : m.far;
     if (!g) continue;
     const e = m.matrix, pos = g.arrays[0], mat = m.mat, { layout, constants } = m.userData.shape;
     const col = layout.find(a => a.name === 'color'), norm = layout.find(a => a.name === 'normal');
@@ -231,6 +231,11 @@ async function audit(name) {
     if (!ms.length && piece.angles) { console.log('No independent mesh', piece.key); continue; }
     if (!ms.length) throw Error('empty piece '+piece.key);
     const manual = Number.isFinite(piece.upTo);
+    // Additive detail (folds, tracery) is seen against its own house.
+    // Include the unchanged surface in both depth buffers. Otherwise an
+    // interior face can appear against empty sky when the ornament goes.
+    const base = manual ? parcel.meshes.filter(m => m.fine && !m.userData.lod &&
+      ms[0].userData.steps.startsWith(m.userData.piece[0] + '/')) : [];
     const others = manual ? parcel.meshes.filter(m => m.userData.steps === ms[0].userData.steps && m.userData.lod?.over === piece.upTo) : [];
     for (const m of others) {
       m.mat ??= parcel.materials[m.material];
@@ -259,7 +264,7 @@ async function audit(name) {
     let worst;
     for (const angle of angles) for (const sign of piece.angles?.length ? [1] : [1,-1]) {
       Object.assign(view,{s: sign*Math.sin(angle), c: sign*Math.cos(angle)});
-      const near = render(ms,view,true), far = render(manual ? others : ms,view,false);
+      const near = render(ms,view,true,base), far = render(manual ? others : ms,view,false,base);
       const r = compare(near,far,view);
       if (!worst || r.peak > worst.peak) worst = { ...r, key:piece.key, angle, sign, distance, scale,
         crops:[crop(near,view,r),crop(far,view,r)] };
