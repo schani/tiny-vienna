@@ -291,13 +291,14 @@ if (!isMainThread) {
     let nearBytes = 0;
     const shown = all.map((w) => w.work).filter((w) => !w.hidden);
     const list = [...walk(shown.filter((w) => !w.fixed)), ...shown.filter((w) => w.fixed)].map((work) => {
-      const { build: _b, ...meta } = work;
+      const { build: _b, preserveFar, ...meta } = work;
       const [near, far] = cached(work.id).lods as Lod[];
       const bin = readFileSync(join(cacheDir, `${work.id}.bin`));
       const fine = pack(bin, near, STEP[0]);
       writeFileSync(join(nearDir, `${work.id}.bin`), fine.bin);
       nearBytes += fine.bin.length;
-      const thinned = thin(bin, far, 0.09), small = pack(thinned.bin, thinned.lod, STEP[1]);
+      const thinned = preserveFar ? { bin, lod: far } : thin(bin, far, 0.09);
+      const small = pack(thinned.bin, thinned.lod, STEP[1]);
       bins.push(small.bin);
       off += small.bin.length;
       return { ...meta, credit: credits[work.photo] ?? null, lods: [fine.lod, { ...small.lod, off: off - small.bin.length }] };

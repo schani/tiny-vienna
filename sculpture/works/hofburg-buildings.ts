@@ -1263,7 +1263,7 @@ function pavilionFigures(): Fixture[] {
     const [x, z, ry, h] = PAVILIONS[i];
     const id = 'neueburg-nische-' + (side < 0 ? 'l' : 'r') + (i === 3 ? '' : '-' + (i + 1));
     return {
-      id, name: i < 2 ? 'Garden relief' : 'Statue between the columns', about, near: 24000, far: 1500,
+      id, preserveFar: i < 2, name: i < 2 ? 'Garden relief' : 'Statue between the columns', about, near: 24000, far: 1500,
       at: [i < 2 ? NBF(x, z, ry)(side * (h + 2.05) / 2, 0.05 - 3.6, 20.7, 1.92)
         : NBF(x, z, ry)(side * (h + 2.05) / 2, 0.42, 19.7, 1.4)], build,
     };
@@ -1407,9 +1407,9 @@ function wpWappen(s: Sculpt, gilt: boolean) {
   s.at({ pos: [0, gilt ? 0.92 : 0.78, 0.12] }, () => s.piece(() => bowCrown(s, 0.36, undefined), 0.02));
 }
 
-type Fixture = { id: string; name: string; about: string; near: number; far: number; at: Array<ReturnType<typeof NB>>; build: (s: Sculpt) => void };
-const neueBurg = (list: Fixture[]) => list.map(({ id, name, about, near, far, at, build }) => ({
-  id, name, about, place: 'Neue Burg', artist: 'Workshop of Emil von Förster and Friedrich Ohmann', year: '1893-1908', photo: 'neueburg', fixed: true, ...rest(at),
+type Fixture = { preserveFar?: boolean; id: string; name: string; about: string; near: number; far: number; at: Array<ReturnType<typeof NB>>; build: (s: Sculpt) => void };
+const neueBurg = (list: Fixture[]) => list.map(({ id, name, about, near, far, at, build, preserveFar }) => ({
+  id, name, about, preserveFar, place: 'Neue Burg', artist: 'Workshop of Emil von Förster and Friedrich Ohmann', year: '1893-1908', photo: 'neueburg', fixed: true, ...rest(at),
   build: (s: Sculpt) => {
     s.tone = 'marble';
     s.nearTris = near;
