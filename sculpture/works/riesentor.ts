@@ -1,7 +1,7 @@
 import { lion } from '../lib/animals.ts';
 import { drape, type DrapeOpt } from '../lib/drape.ts';
 import { human, type HumanOpt } from '../lib/figure.ts';
-import { add, lerp, type V3 } from '../lib/math.ts';
+import { add, type V3 } from '../lib/math.ts';
 import type { Sculpt } from '../lib/sculpt.ts';
 import { works, type Work } from '../lib/work.ts';
 
@@ -26,34 +26,15 @@ const put = (at: Spot[]) => { const [first, ...also] = at; return { ...first, al
 const cloth = (s: Sculpt, rails: V3[][], o: DrapeOpt = {}) => drape(s, rails, { thick: 0.04, amp: 0.03, top: 0.35, hem: 0.02, ...o });
 const hoopAt = (y: number, a: number, b: number, z = 0.02): V3[] => Array.from({ length: 14 }, (_, i): V3 => { const t = (i / 14) * Math.PI * 2; return [Math.sin(t) * a, y, z + Math.cos(t) * b]; });
 
-/** apostle seen to the waist, leaning over the band of carvings */
-const apostle = (id: string, name: string, at: Spot[], pose: HumanOpt, scroll: boolean): Work => ({
-  ...base, id, name, about: 'Half-length figure of an apostle at the foot of the arches of the Riesentor.', ...put(at),
-  build: (s) => {
-    s.tone = OLD;
-    s.nearTris = 9000;
-    s.farTris = 260;
-    s.at({ pos: [0, -0.92, 0] }, () => s.piece(() => {
-      const j = human(s, { dress: 'robe', lean: 7, headScale: 1.22, ...pose });
-      cloth(s, [
-        [add(j.shoulderL, [0, 0.07, 0.06]), add(j.neck, [0, -0.02, -0.1]), add(j.shoulderR, [0, 0.07, 0.06])],
-        [add(j.elbowL, [0.06, 0.02, 0.06]), [0, 1.2, -0.24], add(j.elbowR, [-0.06, 0.02, 0.06])],
-        [[0.36, 0.86, 0.1], [0, 0.86, -0.26], [-0.36, 0.86, 0.1]],
-      ], { folds: 11, amp: 0.035, seed: 4 });
-      cloth(s, [[add(j.shoulderR, [0.02, 0.05, 0.1]), add(j.chest, [0, 0.05, 0.17]), add(j.chest, [0.14, -0.08, 0.17])], [[-0.3, 1.1, 0.14], [0, 1.06, 0.23], [0.2, 1.02, 0.22]], [[-0.3, 0.86, 0.15], [0, 0.84, 0.25], [0.26, 0.86, 0.2]]], { folds: 7, amp: 0.035, seed: 7 });
-      s.detail(() => {
-        if (scroll) {
-          const [a, b] = [j.gripL, j.gripR];
-          s.sheet([[add(a, [0, 0.09, 0.02]), add(lerp(a, b, 0.5), [0, 0.02, 0.06]), add(b, [0, 0.09, 0.02])], [add(a, [0, -0.09, 0.02]), add(lerp(a, b, 0.5), [0, -0.17, 0.05]), add(b, [0, -0.09, 0.02])]], 0.022);
-          for (const p of [a, b]) s.limb(add(p, [0, 0.1, 0.02]), add(p, [0, -0.1, 0.02]), 0.03, 0.03, { k: 0.004 });
-        } else {
-          s.slab(add(j.handL, [-0.05, 0.1, 0.05]), [0.2, 0.27, 0.07], 0.01, { k: 0.003, rx: -14, ry: -16 });
-          s.slab(add(j.handL, [-0.05, 0.1, 0.05]), [0.18, 0.25, 0.085], 0.004, { k: 0.002, rx: -14, ry: -16 });
-        }
-      }, 0.013);
-      s.slab([0, 0.42, 0], [1.6, 1, 1.6], 0, { cut: true });
-    }, 0.022));
-  },
+/** Half figures cut at the impost. Each looks along its own jamb.
+ * The measured reliefs live in sculpture/scans, in order from outside to inside. */
+const apostle = (side: -1 | 1, index: number, attribute: string): Work => ({
+  ...base,
+  id: `dom-apostel-${side === 1 ? 's' : 'n'}${index + 1}`,
+  name: `Apostel ${attribute}`,
+  about: 'Half-length figure at the spring of the arches of the Riesentor.',
+  ...jamb(side, index, 0.12, 4.44, 0.62),
+  build: () => {},
 });
 
 /** small carving in the band over the capitals; authored about a metre long */
@@ -98,55 +79,19 @@ const head = (id: string, name: string, at: Spot[], o: HumanOpt): Work => ({
 const ROW = 8.72;
 
 export default works(
-  apostle('dom-apostel-buch', 'Apostel mit Buch', [jamb(1, 0, 0.12, 4.44, 0.62), jamb(1, 2, 0.12, 4.44, 0.62), jamb(1, 4, 0.12, 4.44, 0.62), jamb(-1, 1, 0.12, 4.44, 0.62), jamb(-1, 3, 0.12, 4.44, 0.62)],
-    { hair: 'wavy', beard: 'full', age: 0.6, handL: [0.12, 1.16, 0.24], elbowL: [1, -0.6, 0], palmL: { palm: [0, 0.3, -1], dir: [-0.5, 0.8, 0.3], curl: 0.4 }, handR: [-0.16, 1.3, 0.24], elbowR: [-1, -0.6, 0], palmR: { palm: [0.4, 0, 1], dir: [0, 1, 0.2], curl: 0.1 }, head: { yaw: 14, pitch: 14 } }, false),
-  apostle('dom-apostel-rolle', 'Apostel mit Schriftrolle', [jamb(-1, 0, 0.12, 4.44, 0.62), jamb(-1, 2, 0.12, 4.44, 0.62), jamb(-1, 4, 0.12, 4.44, 0.62), jamb(1, 1, 0.12, 4.44, 0.62), jamb(1, 3, 0.12, 4.44, 0.62)],
-    { hair: 'bob', age: 0.3, handL: [0.2, 1.14, 0.26], elbowL: [1, -0.5, 0], holdL: [0, 1, 0], handR: [-0.2, 1.22, 0.26], elbowR: [-1, -0.5, 0], holdR: [0, 1, 0], head: { yaw: -12, pitch: 12 } }, true),
+  apostle(-1, 0, 'mit Schriftrolle'),
+  apostle(-1, 1, 'mit Buch'),
+  apostle(-1, 2, 'mit der Hand auf der Brust'),
+  apostle(-1, 3, 'mit gerafftem Mantel'),
+  apostle(-1, 4, 'mit der Hand auf der Brust'),
+  apostle(1, 0, 'mit Buch'),
+  apostle(1, 1, 'mit Schriftrolle'),
+  apostle(1, 2, 'mit erhobener Hand'),
+  apostle(1, 3, 'mit Schriftrolle'),
+  apostle(1, 4, 'mit Buch'),
   {
     ...base, id: 'dom-tympanon', name: 'Tympanon des Riesentors', about: 'Christ in the mandorla, held by two angels, in the field over the door of the Riesentor.', ...put([spot(0, 4.43, -1.4, 0, 0.6)]),
-    build: (s) => {
-      s.tone = OLD;
-      s.nearTris = 26000;
-      s.farTris = 900;
-      // almond of two arcs
-      const R = 1.72;
-      s.piece(() => {
-        for (const x of [-1, 1]) {
-          const p: V3[] = [];
-          for (let i = 0; i <= 12; i++) { const a = -0.62 + (i / 12) * 1.24; p.push([x * (Math.cos(a) * R - R + 0.66), 0.98 + Math.sin(a) * R, 0.1]); }
-          s.tube(p, 0.05, { k: 0.01 });
-        }
-      }, 0.03);
-      // Christ on the rainbow, blessing, the book on his knee
-      s.at({ pos: [0, 0.1, -0.02] }, () => s.piece(() => {
-        const j = human(s, { pelvis: [0, 0.66, 0.04], dress: 'nude', muscle: 0, hair: 'long', beard: 'short', headScale: 1.15, footL: [0.09, 0.14, 0.26], footR: [-0.09, 0.14, 0.26], kneeL: [0.35, 0, 1], kneeR: [-0.35, 0, 1], handR: [-0.32, 1.22, 0.2], elbowR: [-1, -0.8, 0], palmR: { palm: [0, 0, 1], dir: [0, 1, 0], curl: 0.2 }, handL: [0.24, 0.9, 0.34], elbowL: [1, -0.4, 0], palmL: { palm: [0, 0, -1], dir: [0, 1, 0], curl: 0.4 } });
-        cloth(s, [hoopAt(1.36, 0.17, 0.12), hoopAt(1.1, 0.2, 0.15), hoopAt(0.86, 0.21, 0.17)], { closed: true, folds: 10, amp: 0.025, seed: 9 });
-        for (const [E, H] of [[j.elbowL, j.handL], [j.elbowR, j.handR]]) cloth(s, [[add(E, [0, 0.08, 0.02]), add(H, [0, 0.03, -0.05])], [add(E, [0, -0.12, 0.02]), add(H, [0, -0.1, -0.04])], [add(E, [0, -0.24, 0.02]), add(H, [0, -0.18, -0.03])]], { folds: 4, amp: 0.02 });
-        // cloth over the knees, falling between them to the feet
-        cloth(s, [
-          [[-0.24, 0.84, 0.02], [-0.12, 0.84, 0.2], [0.12, 0.86, 0.2], [0.25, 0.84, 0.02]],
-          [[-0.34, 0.66, 0.24], [-0.17, 0.72, 0.44], [0.17, 0.72, 0.44], [0.34, 0.66, 0.24]],
-          [[-0.34, 0.5, 0.36], [-0.16, 0.54, 0.54], [0.16, 0.54, 0.54], [0.34, 0.5, 0.36]],
-          [[-0.26, 0.18, 0.22], [-0.12, 0.2, 0.36], [0.12, 0.16, 0.36], [0.28, 0.2, 0.22]],
-        ], { folds: 9, amp: 0.045, drift: 0.4, seed: 3 });
-        cloth(s, [[add(j.shoulderL, [0, 0.06, 0.06]), add(j.chest, [0, 0, 0.17])], [[0.28, 1.02, 0.17], [-0.06, 1.0, 0.2]], [[0.3, 0.84, 0.22], [-0.24, 0.8, 0.2]]], { folds: 6, amp: 0.03, seed: 5 });
-        s.ring(add(j.head, [0, 0.04, -0.07]), 0.22, 0.03, [0, 0, 1], { k: 0.01 });
-        s.slab([0.25, 1.0, 0.38], [0.18, 0.25, 0.06], 0.01, { k: 0.003, rx: -8 });
-        s.tube([[-0.56, 0.56, 0.02], [0, 0.44, 0.02], [0.56, 0.56, 0.02]], 0.06, { k: 0.02 });
-      }, 0.024));
-      // angels bowing to him, their wings raised along the arch
-      for (const x of [-1, 1])
-        s.at({ pos: [x * 1.12, 0, -0.04], ry: -x * 38, scale: 0.8 }, () => s.piece(() => {
-          const j = human(s, { pelvis: [0, 0.94, -0.02], lean: 20, dress: 'robe', hair: 'curly', headScale: 1.2, footL: [0.12, 0.08, 0.1], footR: [-0.12, 0.08, -0.06], handL: [0.2, 1.24, 0.44], elbowL: [1, -0.5, 0], handR: [-0.2, 1.1, 0.44], elbowR: [-1, -0.5, 0], palmL: { palm: [-0.6, 0, 1], dir: [0, 0.7, 0.7] }, palmR: { palm: [0.6, 0, 1], dir: [0, 0.7, 0.7] } });
-          cloth(s, [hoopAt(1.1, 0.18, 0.15), hoopAt(0.7, 0.24, 0.2), hoopAt(0.04, 0.32, 0.27, -0.02)], { closed: true, folds: 12, amp: 0.035, seed: 5 });
-          for (const e of [-1, 1])
-            for (let q = 0; q < 8; q++) {
-              const u = q / 7;
-              const c = add(j.neck, [e * (0.06 + u * 0.34), 0.02 + Math.sin(u * 2.4) * 0.2, -0.16 - u * 0.06]);
-              s.tube([c, add(c, [e * 0.05, -0.3 - u * 0.06, -0.06]), add(c, [e * (0.08 + u * 0.05), -0.78 + u * 0.12, -0.06])], [0.045, 0.052, 0.018], { k: 0.003, squash: [[0, 0, 1], 0.4] });
-            }
-        }, 0.026));
-    },
+    build: () => {},
   },
   carving('dom-fries-loewe', 'Löwe im Fries', 'Striding lion in the carved band over the capitals of the Riesentor.', [slot(-1, 5), slot(-1, 3), slot(1, 4), slot(1, 1)], (s) =>
     s.at({ ry: 90 }, () => s.piece(() => {
@@ -253,17 +198,6 @@ export default works(
   },
   {
     ...base, id: 'dom-samson', name: 'Samson mit dem Löwen', about: 'Man kneeling on a lion and forcing its jaws, traditionally Samson, in a recess of the porch.', ...put([spot(4.96, 7, 1.84, 0, 0.54)]),
-    build: (s) => {
-      s.tone = OLD;
-      s.nearTris = 22000;
-      s.farTris = 480;
-      s.at({ ry: 90, pos: [-0.06, 0, -0.04] }, () => s.piece(() => {
-        const { head: h } = lion(s, { pose: 'lie', tone: OLD });
-        s.at({ pos: [0, 0.38, -0.16] }, () => {
-          const j = human(s, { pelvis: [0, 0.36, -0.02], lean: 30, dress: 'tunic', hair: 'long', headScale: 1.15, footL: [0.24, 0, -0.3], footR: [-0.24, 0, -0.3], kneeL: [0.6, 0, 1], kneeR: [-0.6, 0, 1], handL: [0.1, h[1] - 0.3, 0.86], elbowL: [1, 0, 0], handR: [-0.1, h[1] - 0.38, 0.86], elbowR: [-1, 0, 0], fistL: true, fistR: true });
-          cloth(s, [[add(j.shoulderL, [0.02, 0.06, 0]), add(j.neck, [0, 0, -0.1]), add(j.shoulderR, [-0.02, 0.06, 0])], [[0.24, 0.66, -0.12], [0, 0.72, -0.24], [-0.24, 0.66, -0.12]], [[0.34, 0.3, -0.34], [0, 0.36, -0.52], [-0.34, 0.3, -0.34]]], { folds: 9, amp: 0.04, seed: 12 });
-        });
-      }, 0.026));
-    },
+    build: () => {},
   },
 );
