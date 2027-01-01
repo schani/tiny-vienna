@@ -8,6 +8,9 @@ import { CLOSE, instanced, instancedM, Kit, still, type P3, type Xf } from './ki
 import { plateEnamel, printMat, printSheet, type Print } from './prints';
 import { buildRailings, RUNS } from './railings';
 import { createLetterAtlas, letterMaterial, measure, type Setting } from './shopLetters';
+import { streetKiosk } from './kiosk';
+import { Part, meshes } from './heroes/iconicKit';
+import { counterSkin } from './heroes/counter';
 import { terraceLevel } from './terrace';
 
 // Street furniture at real OSM / Stadt Wien OGD positions (scripts/build_streetscape.py).
@@ -953,14 +956,13 @@ function buildUtilities(group: THREE.Group, data: StreetscapeData, isClear: (x: 
 
   // Würstelstand: stand-up tables in front of the counter, glowing counter strip
   const tables: Xf[] = [];
-  const counters: Xf[] = [];
-  // drawn in stands.ts
-  const OWN_COUNTER = new Set(['Original Wiener Leverkas', 'Aras', 'Wiener Würstelstand']);
+  const counters = new Part();
   for (const [x, z, yaw, r, name] of data.kiosks) {
     if (name === 'Bitzinger') continue; // heroes/iconicBuildings.ts
     const fx0 = x + Math.sin(yaw) * (r + 0.2),
       fz0 = z + Math.cos(yaw) * (r + 0.2);
-    if (!OWN_COUNTER.has(name)) counters.push([fx0, gy(fx0, fz0), fz0, yaw]);
+    const q = streetKiosk(x, name);
+    if (q) counters.add(q, x, gy(x,z), z, yaw);
     for (const side of [-1, 1]) {
       const tx = fx0 + Math.sin(yaw) * 1.6 + Math.cos(yaw) * side * 1.4;
       const tz = fz0 + Math.cos(yaw) * 1.6 - Math.sin(yaw) * side * 1.4;
@@ -968,8 +970,9 @@ function buildUtilities(group: THREE.Group, data: StreetscapeData, isClear: (x: 
     }
   }
   instanced(group, new Kit().turn([[0.24, 0], [0.24, 0.015], [0.06, 0.05], [0.04, 0.1], [0.035, 1.05]], C.steelDark).turn([[0.34, 1.05], [0.37, 1.06], [0.375, 1.075], [0.37, 1.09], [0.001, 1.09]], '#b9bec1'), bodyMat, tables, true, 'stehtisch');
-  instanced(group, new Kit().pad(2.2, 0.05, 0.5, 0.02, C.steel, 0, 1.05, 0.1).pad(2.4, 0.04, 1.1, 0.015, '#b8352d', 0, 2.6, 0.45, 0, 0.25), bodyMat, counters, true);
-  instanced(group, new Kit().box(2.0, 0.12, 0.04, '#ffffff', 0, 2.3, 0.02), glow, counters, false);
+  if (counters.tint.length) group.add(...meshes(counters, { buildings: [] }, '', (kind, usual) =>
+    kind === 'lamp' ? glow : counterSkin(kind, usual)));
+
 }
 
 // -----------------------------------------------------------------------------

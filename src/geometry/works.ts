@@ -29,6 +29,9 @@ import { pack, type Parcel } from './parcel';
 import type { Roofs } from './roofModel';
 import type { ShopData } from './shopfronts';
 import { painted } from '../palette';
+import { kiosk } from './kiosk';
+import { Part, meshes } from './heroes/iconicKit';
+import { counterSkin } from './heroes/counter';
 import { buildStands } from './stands';
 import { typefaces } from './typefaces';
 import { fetchKept, keep } from './store';
@@ -265,7 +268,16 @@ export class Workshop {
     const group = new THREE.Group();
     group.name = 'shops';
     const finish = (m: THREE.Mesh) => quarter(m).forEach((q) => put(q, `shops ${squareOf(q)}`, fine, this.site.cell, 'sole'));
-    const stands = buildStands(records, shops, lit);
+    const stands = buildStands(records, shops, (id, title, ring, front) => {
+      const room = new Part(), placed = new Part();
+      kiosk(room, id, title, ring, front);
+      placed.add(room, 0, .2, 0);
+      return meshes(placed, { buildings: records }, id, (kind, usual) => {
+        const mat = counterSkin(kind, usual);
+        if (kind === 'lamp' && !lit.includes(mat)) lit.push(mat);
+        return mat;
+      });
+    });
     this.raise(stands, footprints, new Set(records.keys()), 'house', finish);
     const replaced = new Set(this.site.replaced);
     const hero: THREE.MeshStandardMaterial[] = [];

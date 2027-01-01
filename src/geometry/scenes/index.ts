@@ -45,7 +45,7 @@ export function buildScenes(data: CityData, streetscape: StreetscapeData | null,
   const pond = buildPond(data);
   const fountains = buildFountains(statues);
   const steam = buildPlumes(steamSources(streetscape?.kiosks ?? []));
-  const folk = buildFolk(data);
+  const folk = buildFolk(data, streetscape?.kiosks);
   group.add(flags.mesh, fountains.group, steam.mesh, folk.group);
   if (pond.mesh) group.add(pond.mesh);
 

@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { fronts, outlying } from '../kioskSites';
+import type { StreetscapeData } from '../streetscape';
 import type { CityData } from '../../types';
 import { groundHeight } from '../terrain';
 import { BodyMesh, WEAR, wears } from '../life/bodyMesh';
@@ -77,7 +79,7 @@ export interface Folk {
   update: (dt: number) => void;
 }
 
-export function buildFolk(data: CityData): Folk {
+export function buildFolk(data: CityData, kiosks: StreetscapeData['kiosks'] = []): Folk {
   const group = new THREE.Group();
   group.name = 'folk';
   const shapes = bodyShapes();
@@ -153,6 +155,36 @@ export function buildFolk(data: CityData): Folk {
     }
     const tables: Array<[number, number, number, number]> = [[-115.6, 220.6, 0.72, 4], [-111.9, 228.7, 0.72, 4]];
     tables.slice(0, Math.round(1 + size * 4)).forEach(([x, z, r, n], k) => circle(x, z, r, size > 0.5 ? n : 2, 'eat', k * 1.3 + 0.4));
+  };
+
+  // The service edge, in the same ring order as shops.json. From a narrow
+  // booth the attendant works in the centre, elsewhere a step behind the grill.
+  const edge: Record<string, number> = {
+    w351265513: 1, w462196757: 0, w537251665: 8, w1140381276: 3, w1140381277: 3,
+    w1140381278: 4, w1140381279: 0, w1184653263: 5, w1184653264: 0, w1201803761: 2,
+    w1201803762: 2, w1414449504: 1, w1429933399: 3,
+  };
+  const staff = data.buildings.flatMap(({ id, outer }) => {
+    const i = edge[id];
+    if (i === undefined) return [];
+    const a = outer[i], b = outer[(i+1)%outer.length];
+    const x = outer.reduce((t,p)=>t+p[0],0)/outer.length, z = outer.reduce((t,p)=>t+p[1],0)/outer.length;
+    const u = (a[0]+b[0])/2-x, v = (a[1]+b[1])/2-z;
+    const f = Math.max(0,1-1.14/Math.hypot(u,v));
+    return [{ id,x:x+u*f,z:z+v*f,yaw:Math.atan2(u,v) }];
+  });
+  for (const [x,z,yaw,r] of kiosks) {
+    if (!outlying[x]) continue;
+    const d = Math.max(0,r*.43-.91);
+    staff.push({id:outlying[x][0],x:x+d*Math.sin(yaw),z:z+d*Math.cos(yaw),yaw});
+  }
+  const sellers = () => {
+    for (const {id,x,z,yaw} of staff) {
+      const [kind,apron] = fronts[id];
+      if (state.hour >= 20 && ['flowers','gift','press','waffles'].includes(kind)) continue;
+      place(anyone(),x,z,yaw+.34*(R()-.5),'talk',{vendor:true, umbrella:null,
+        top:'#'+apron, bottom:'#272525', accent:'#e7d6b4', with:R()<.4?[WEAR.CAP]:[]});
+    }
   };
 
   /** Wedding party on the steps of St Peter's. */
@@ -268,7 +300,7 @@ export function buildFolk(data: CityData): Folk {
   const set = (s: SceneState) => {
     state = s;
     const p = program(s);
-    const key = JSON.stringify([p, s.season, s.weather]);
+    const key = JSON.stringify([p, s.season, s.weather, s.hour >= 20]);
     if (key === shown) return;
     shown = key;
     people = [];
@@ -281,6 +313,7 @@ export function buildFolk(data: CityData): Folk {
       [p.opera, arrivals],
       [p.cathedral, () => cathedral(p.cathedral)],
       [p.lawn, lawn],
+      [s.hour >= 8 && s.hour < 24 ? 1 : 0, sellers],
     ];
     acts.forEach(([on, play], k) => {
       R = rng(7919 * (k + 3));
