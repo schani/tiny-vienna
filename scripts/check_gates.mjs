@@ -8,6 +8,7 @@ import { readdir, readFile, unlink } from 'node:fs/promises';
 import { build, stop } from 'esbuild';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { stepSurvey } from './step_survey.mjs';
 import { landmarkWalks } from './walks.mjs';
 import { GROUND, groundFiles, layGround } from './relief.mjs';
 import { openModels, grow, mockCanvas } from './walk_models.mjs';
@@ -21,7 +22,7 @@ await build({
   export { gateLeaves, RUNS } from './geometry/railings';
   export { Walk } from './walk';
   export { Matrix4, MeshStandardMaterial, MeshBasicMaterial } from 'three';
-  export { buildStreetscape, setStreetscapeSurfaces } from './geometry/streetscape';
+  export { buildStreetscape, setStreetscapeData, setStreetscapeSurfaces } from './geometry/streetscape';
   export { rectPts } from './geometry/life/walkmap';
   export { gardenTables } from './geometry/cafeLayout';
   export { HUTS } from './geometry/christmas/sites';
@@ -29,7 +30,8 @@ await build({
   export { world as bridge } from './geometry/landmarks/hohe-bruecke/plan';
   export { edgeDepth } from './outline';
   export { buildWalkMap, SURF } from './geometry/life/walkmap';
-  export { belowFree, belowFloor, loadBelow } from './geometry/below';
+  export { approach } from './geometry/stairwell';
+  export { belowAt, belowFree, belowFloor, loadBelow } from './geometry/below';
   export * as ways from './geometry/heroes/hofburgWays';
   export { GATE_FLOOR, RAMPS, toWorld } from './geometry/terrace';`,
   },
@@ -46,11 +48,13 @@ await unlink(out);
 const fetch = globalThis.fetch;
 globalThis.fetch = async (u) => new Response(await readFile(join(root, 'public', u)));
 const { buildings, footprints } = await layGround(M, root);
-await M.loadBelow();
-globalThis.fetch = fetch;
 const read = async (n) => JSON.parse(await readFile(join('public/data', n + '.json'), 'utf8'));
 const [data, T, statues, ss, rd] = await Promise.all(['innere-stadt', 'traffic', 'statues', 'streetscape', 'roads-detail'].map(read));
 M.correct(data, rd);
+// Like main.ts, save the surveyed entrances before loadBelow snapshots the floors.
+M.setStreetscapeData(ss, rd);
+await M.loadBelow();
+globalThis.fetch = fetch;
 const all = await landmarkWalks(root);
 const clear = M.furnitureSpace(
   (x, z) => footprints.at(x, z).some((i) => buildings[i].h >= 1),
@@ -68,12 +72,12 @@ const walker = Object.assign(Object.create(M.Walk.prototype), {
   under: (x, z, p) => M.belowFree(x, z, p.y),
   speed: { multiplyScalar() {} },
 });
-function trace([x, z], [u, v]) {
+function trace([x, z], [u, v], carry = false) {
   const len = Math.hypot(u - x, v - z);
   if (!len) return;
   const dx = (u - x) / len,
     dz = (v - z) / len;
-  const p = (walker.at = { x, z, y: ground(x, z) });
+  const p = carry ? walker.at : (walker.at = { x, z, y: ground(x, z) });
   Object.assign(walker.speed, { x: dx * 18.7, y: dz * 18.7 });
   for (let s = 0; s < len; s += 0.2) {
     const step = Math.min(len - s, 0.2);
@@ -336,7 +340,7 @@ for _,e in ET.iterparse('scripts/raw_osm_wide.xml'):
    for a,b in zip(ids,ids[1:]):
     if a in nodes and b in nodes:
      k=a if a in gates else b
-     ways.append([gates.get(k,t.get('tunnel',t.get('highway'))),i+'/'+k,[nodes[a],nodes[b]]])
+     ways.append([gates.get(k,t.get('tunnel',t.get('highway'))),i+'/'+k,[nodes[a],nodes[b]],t.get('indoor')=='yes'])
  e.clear()
 print(json.dumps(ways))
 `,
@@ -344,6 +348,7 @@ print(json.dumps(ways))
     { maxBuffer: 32 << 20 },
   ),
 );
+if (stepSurvey(osm.filter(([kind]) => kind === 'steps').map(e => e.slice(1)), ss, M, trace, list, ground)) process.exitCode = 1;
 for (const kind of new Set(osm.map((e) => e[0])))
   survey(
     kind,

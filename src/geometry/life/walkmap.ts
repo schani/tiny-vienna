@@ -20,10 +20,16 @@ import { HUTS, TABLES, UMBRELLAS } from '../christmas/sites';
 import { gardenTables, kioskExtras, roundTable, underUmbrella } from '../cafeLayout';
 import type { StreetscapeData } from '../streetscape';
 import solids from './solids.json';
+import feet from './statueFeet.json';
 import { FRONT_SOLIDS, PAVILION_WALLS } from './frontSolids';
 import vestibules from './vestibules.json';
 
+const statueFeet = feet as unknown as Record<string, Pt2[]>;
+
 export interface StatueLite {
+  id?: string;
+  facing?: number;
+  also?: Array<{ x: number; z: number; facing: number; y?: number; scale?: number }>;
   x: number;
   wall?: string;
   scale?: number;
@@ -117,7 +123,9 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
     grid.fillRings(rings, (i) => (grid.cells[i] |= flag));
     for (const ring of rings) grid.stampLine([...ring, ring[0]], 0.8, flag);
   };
-  for (const b of data.buildings) if (b.minH < 2.6) solid(b.outer, b.holes);
+  // The Albertina stair is mapped as a building. Its actual outline and
+  // side walls come from the raised walk below, without a solid threshold.
+  for (const b of data.buildings) if (b.minH < 2.6 && b.id !== 'w1039289518') solid(b.outer, b.holes);
   solid(BOOKSHOP_FOOTPRINT);
   for (const w of data.water) grid.fillPoly(w.outer, WATER);
   for (const p of data.parks) if (p.kind === 'grass') grid.fillPoly(p.outer, GRASS);
@@ -227,13 +235,25 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
   for (const [x, z] of MASTS) grid.stampCircle(x, z, 0.6, BLOCK);
   outlines.forEach((ring, i) => { if (raised(i)) solid(ring); });
   for (const s of statues) {
-    const lo = s.lods[0]?.lo ?? [-1, 0, -1], hi = s.lods[0]?.hi ?? [1, 0, 1];
-    // A facade ornament or a clock spanning a street has no pedestal.
-    // Keep freestanding monuments solid even when their figures stand high.
-    const bottom = (s.y ?? 0) + lo[1] * (s.scale ?? 1);
-    if (bottom > 3 && (s.wall || lo[1] > 3 || floors.has(grid.index(s.x, s.z)))) continue;
-    const r = Math.max(Math.abs(lo[0]), hi[0], Math.abs(lo[2]), hi[2], 0.8);
-    grid.stampCircle(s.x, s.z, r + 0.3, BLOCK);
+    // Stamp the part between shin and head height. A relief high
+    // above a stair has no plinth. A circle enclosing the whole of the
+    // Stadtpark fountain used to seal both stairs around the basin.
+    const scale = s.scale ?? 1;
+    const { lo, hi } = s.lods[0] ?? { lo: [-1, 0, -1], hi: [1, 0, 1] };
+    const profile = s.id && statueFeet[s.id];
+    for (const place of [s, ...(s.also ?? [])]) {
+      const y = place.y ?? 0.2, size = place.scale ?? 1;
+      if (y + lo[1] * size > 2.05 || y + hi[1] * size < 0.55) continue;
+      if (profile && size === scale && y === (s.y ?? 0.2) && place.facing !== undefined) {
+        const yaw = (180 - place.facing) * Math.PI / 180;
+        const c = Math.cos(yaw) * size, t = Math.sin(yaw) * size;
+        const ring = profile.map(([x,z]): Pt2 => [place.x + c*x + t*z, place.z - t*x + c*z]);
+        grid.fillPoly(ring, BLOCK);
+        grid.stampLine([...ring, ring[0]], 0.5, BLOCK);
+      } else {
+        grid.stampCircle(place.x, place.z, size * Math.max(Math.abs(lo[0]), hi[0], Math.abs(lo[2]), hi[2]) + 0.3, BLOCK);
+      }
+    }
   }
   // terrace of the Palmenhaus: the way over the fountain, the café, balustrades and cheeks
   grid.clear(BLOCK, BALCONY, 2);

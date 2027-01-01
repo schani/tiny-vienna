@@ -16,6 +16,7 @@ import { openModels } from './walk_models.mjs';
 
 /** Landmarks; `record`: whose base they stand on, if not that of the first they replace; `shut`: circles [x, z, r] nobody gets into, as doors of a hollow model; `top`: highest floor; `west`: only what lies west of this x. */
 const PLACES = {
+  staatsoper: { record: 'w1039289518', top: 8.12, crop: { x0: -220, z0: 136, x1: -86, z1: 215 } },
   neueBurg: { record: 'w1105055548', top: 3 },
   parlament: {}, universitaet: {}, khm: {}, nhm: {}, justizpalast: {}, burgtheater: {}, boerse: {},
   // the bastion behind it has a level of its own
@@ -55,7 +56,7 @@ for (const key of keys) {
   }
   const { tris, ids, ...bounds } = await model(key, [], true), foot = record ?? [...ids][0];
   // Omit the distant wings and courtyards beyond the two terraces.
-  const { x0, z0, x1, z1 } = key === 'neueBurg' ? { x0: -430, z0: 26, x1: -290, z1: 158 } : bounds;
+  const { x0, z0, x1, z1 } = key === 'neueBurg' ? { x0: -430, z0: 26, x1: -290, z1: 158 } : PLACES[key].crop ?? bounds;
   const w = Math.ceil((x1 - x0) / RES / N) * N, h = Math.ceil((z1 - z0) / RES / N) * N, tw = w / N, th = h / N, size = N * RES;
   /** street outside, where the model stands on a slope */
   const own = base(foot), streets = new Float32Array(w * h).fill(NaN);
@@ -136,7 +137,7 @@ for (const key of keys) {
   let lost = 0;
   for (let k = 0; k < at.length; k++) if (!(at[k] > street(k) + OVER) && level[k] > Math.max(0.2, street(k)) + OVER) {
     // On the surveyed terraces only keep routes actually reached from outside.
-    if (key !== 'neueBurg' && key !== 'burgtheater') at[k] = level[k];
+    if (key !== 'neueBurg' && key !== 'burgtheater' && key !== 'staatsoper') at[k] = level[k];
     lost++;
   }
   // where there is room for a body, and parts of some size

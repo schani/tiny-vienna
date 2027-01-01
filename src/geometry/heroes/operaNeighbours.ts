@@ -1150,18 +1150,22 @@ function albertina(): { palace: Part; bastion: Part; deck: Part; stairs: Part; w
   stairs.on([-102.73, 173.36], [-110.91, 151.46], (p, len) => {
     const [flight, rest] = [(len - 3) / 2, 3];
     const w = 7.4;
-    const h = (DECK - 0.2) / 40;
-    const at = (x: number) => (x <= flight ? DECK - ((x / flight) * (DECK - 0.2)) / 2 : x <= flight + rest ? 4.1 : 4.1 - ((x - flight - rest) / flight) * 3.9);
-    for (let f = 0; f < 2; f++)
-      for (let i = 0; i < 20; i++) {
-        const x = f * (flight + rest) + (i * flight) / 20;
-        const y = DECK - (f * 20 + i) * h;
-        p.box(i % 2 ? '#cdc5b4' : '#d6cebd', x, x + flight / 20, y - h - 0.02, y - h, -w, -0.3);
-        p.quad('#b3aa98', [x, y - h, -0.3], [x, y - h, -w], [x, y, -w], [x, y, -0.3]);
+    // OSM 29065324 has 65 risers. Augustinerstraße here is 43 cm
+    // below the shared palace datum. End on the paving, keeping the
+    // lower noses rigid instead of draping the last one over the slope.
+    const foot = -0.23;
+    const at = (x: number) => x <= flight ? DECK - (x / flight) * (DECK - 4.1)
+      : x <= flight + rest ? 4.1 : 4.1 - ((x - flight - rest) / flight) * (4.1 - foot);
+    for (const [start, count] of [[0, 32], [flight + rest, 33]])
+      for (let i = 0; i < count; i++) {
+        const x = start + (i * flight) / count, end = start + ((i + 1) * flight) / count;
+        const y = at(x), next = at(end);
+        p.box(i % 2 ? '#cdc5b4' : '#d6cebd', x, end, next - 0.02, next, -w, -0.3);
+        p.quad('#b3aa98', [x, next, -0.3], [x, next, -w], [x, y, -w], [x, y, -0.3]);
       }
     p.box('#d0c8b7', flight, flight + rest, 4, 4.1, -w, -0.3);
     const door: Win = { x: 5.2, w: 1.7, lo: 0.25, hi: 3 };
-    for (const [a, b] of [[0, 4.35], [6.05, flight], [flight, flight + rest], [flight + rest, len]]) p.quad('#efeae0', [a, 0.2, 0], [b, 0.2, 0], [b, at(b), 0], [a, at(a), 0]);
+    for (const [a, b] of [[0, 4.35], [6.05, flight], [flight, flight + rest], [flight + rest, len]]) p.quad('#efeae0', [a, foot - 0.3, 0], [b, foot - 0.3, 0], [b, at(b), 0], [a, at(a), 0]);
     p.quad('#efeae0', [4.35, 3, 0], [6.05, 3, 0], [6.05, at(6.05), 0], [4.35, at(4.35), 0]);
     p.pane(door, -0.3, '#3a2a20', 2, 0, 0.12, '#4d4436');
     p.surround(STONE, door, 0, 0.3, 0.16, 0);
@@ -1179,11 +1183,11 @@ function albertina(): { palace: Part; bastion: Part; deck: Part; stairs: Part; w
       p.quad(STONE, [a, at(a) + 0.15, 0.06], [b, at(b) + 0.15, 0.06], [b, at(b) + 0.15, -0.3], [a, at(a) + 0.15, -0.3]);
     }
     for (const x of [0.5, flight, flight + rest, len - 0.4]) {
-      p.box(STONE, x - 0.4, x + 0.4, Math.max(0.2, at(x) - 1), at(x) + 1.35, -0.45, 0.2, true);
+      p.box(STONE, x - 0.4, x + 0.4, Math.max(foot - 0.3, at(x) - 1), at(x) + 1.35, -0.45, 0.2, true);
       lantern(p, x, at(x) + 1.35, -0.12, 1.9);
     }
     // plinth of the palace side
-    p.quad('#e6e0d3', [0, 0.2, -w], [len, 0.2, -w], [len, 8, -w], [0, 8, -w]);
+    p.quad('#e6e0d3', [0, 0.2, -w], [len, foot - 0.3, -w], [len, 8, -w], [0, 8, -w]);
   });
 
   // ---------------------------------------------------------------- Soravia wing: level blade, its edge leaning in
@@ -1245,6 +1249,7 @@ export function buildOperaNeighbours(data: CityData): THREE.Group {
     // The street-sign check cuts at 7 m, below the entire Soravia Wing.
     // Three treats add(...[]) as an attempt to add an undefined child.
     if (!pieces.length) continue;
+    if (p === a.stairs) for (const mesh of pieces) mesh.userData.rigid = true;
     const open = (id[0] === 'r' && id !== 'r8075617') || id === 'w35336495';
     group.add(...(open ? backs(pieces, 1) : pieces));
   }
