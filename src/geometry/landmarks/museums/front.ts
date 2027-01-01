@@ -25,6 +25,8 @@ export interface Member {
 }
 export interface Spec {
   len: number;
+  /** A single L-shaped stone from shell() occupies the ends that turn outwards. */
+  returns?: [boolean, boolean];
   members: Member[];
   wins: number[];
   /** where a niche with a figure takes the place of a window */
@@ -81,14 +83,64 @@ export function light(p: Part, s: Style, o: Win, z: number, rows: number, bar = 
 /** scroll on the keystone of an arch */
 export const key = (p: Part, s: Style, x: number, y0: number, y1: number, z: number, d: number, w: number) => bracket(p, s.stone, x, y0, y1, z, d, w);
 
+export const TOE: Pt2[] = [[0.3, -0.6], [0.26, 0.75], [0.2, 0.85], [0.2, Y.plinth - 0.08], [0.08, Y.plinth]];
+export const BOND = 0.46;
+
+/** One continuous skin around the return. The sweep keeps the radius independent
+ * of the projection, including along the sloping beds. Only the curved strips
+ * share normals. Ends meet the adjacent stones or disappear into the wall. */
+export function dressed(p: Part, m: string, path: Pt2[], profile: Pt2[], radius: number, light = 1) {
+  const row = (out: number, y: number) => {
+    const [a, b, c, d] = path;
+    const r = radius;
+    const points: Pt2[] = d ? [[a[0] - out, a[1]], [b[0] - out, b[1] + out - r]] : [[a[0], a[1] + out]];
+    const bend = (x: number, z: number, start: number) => {
+      for (let i = 1; i <= 3; i++) {
+        const angle = start + i * Math.PI / 6;
+        points.push([x - r * Math.cos(angle), z + r * Math.sin(angle)]);
+      }
+    };
+    if (d) bend(b[0] - out + r, b[1] + out - r, 0);
+    const end = d ? c : b;
+    points.push([end[0] + out - r, end[1] + out]);
+    bend(end[0] + out - r, end[1] + out - r, Math.PI / 2);
+    points.push([end[0] + out, (d ?? c)[1]]);
+    return points.map(([x, z]): V3 => [x, y, z]);
+  };
+  const rows = profile.map(([d, y]) => row(d, y));
+  for (let j = 1; j < rows.length; j++) {
+    const a = rows[j - 1], b = rows[j];
+    p.curve(() => {
+      for (let i = 1; i < a.length; i++) p.quad(m, a[i - 1], a[i], b[i], b[i - 1], light);
+    });
+  }
+}
+
+export function courses(p: Part, s: Style, path: Pt2[], rows: number, depth: number, seed: number) {
+  const h = (Y.string - Y.plinth) / rows;
+  for (let i = 0; i < rows; i++) {
+    const y = Y.plinth + i * h, v = hash(i, seed), d = depth - 0.009 * v;
+    const light = 0.95 + 0.1 * v;
+    dressed(p, s.rough, path, [[0, y + 0.015], [d, y + 0.07], [d, y + h - 0.07], [0, y + h - 0.015]], 0.026 + 0.014 * v, light);
+    // The two ends of an L are visible within the vertical mortar joint.
+    if (path.length === 3) {
+      const [[x], , [, z]] = path;
+      p.quad(s.rough, [x, y + 0.015, 0], [x, y + 0.07, d], [x, y + h - 0.07, d], [x, y + h - 0.015, 0], light);
+      p.quad(s.rough, [d, y + 0.07, z], [0, y + 0.015, z], [0, y + h - 0.015, z], [d, y + h - 0.07, z], light);
+    }
+  }
+}
+
 export function ground(p: Part, s: Style, o: Spec) {
   const low = o.wins.map((x): Win => ({ x, w: 2.3, lo: 1.65, hi: 3.45 }));
   const big = o.wins.map((x) => arch(x, ARCH, Y.sill, Y.crown));
   p.wall(s.rough, 0, o.len, -0.6, Y.string + 0.1, low, 0, 0.55);
   p.wall(s.rough, 0, o.len, Y.string + 0.1, Y.ground, big, 0, 0.6);
   // battered foot, blocks above it
-  p.run([[0, 0], [o.len, 0]], [[0.3, -0.6], [0.26, 0.75], [0.2, 0.85], [0.2, Y.plinth - 0.08], [0.08, Y.plinth]], s.stone);
-  rustic(p, s, 0.02, o.len - 0.02, Y.plinth, Y.string, 0, 0.09, 0.66, 1.9, low.map((w) => ({ ...w, w: w.w + 0.1 })));
+  const [left, right] = o.returns ?? [false, false];
+  const start = left ? BOND : 0, end = o.len - (right ? BOND : 0);
+  p.run([[start, 0], [end, 0]], TOE, s.stone, false, [!left, !right]);
+  rustic(p, s, start + (left ? 0 : 0.02), end - (right ? 0 : 0.02), Y.plinth, Y.string, 0, 0.09, 0.66, 1.9, low.map((w) => ({ ...w, w: w.w + 0.1 })));
   const ring = big.map((w) => arch(w.x, 4.1, Y.spring, Y.spring + 2.05));
   rustic(p, s, 0.02, o.len - 0.02, Y.sill, Y.spring - 0.42, 0, 0.08, 0.6, 1.9, big.map((w) => ({ ...w, w: w.w + 0.08, arch: false })));
   rustic(p, s, 0.02, o.len - 0.02, Y.spring, Y.ground, 0, 0.08, 0.6, 1.9, ring);
@@ -132,9 +184,10 @@ export function ground(p: Part, s: Style, o: Spec) {
     const d = m.e - 0.06;
     // pedestal in the basement, shaft above
     p.box(s.rough, m.x - w / 2 - 0.1, m.x + w / 2 + 0.1, -0.6, Y.string, 0, d + 0.02, false, 0.96);
-    for (let i = 0; i < 6; i++) boss(p, s.rough, m.x - w / 2 - 0.08, m.x + w / 2 + 0.08, Y.plinth + (i * (Y.string - Y.plinth)) / 6 + 0.015, Y.plinth + ((i + 1) * (Y.string - Y.plinth)) / 6 - 0.015, d + 0.01, 0.08, 0.95 + 0.1 * hash(i, m.x));
+    const l = m.x - w / 2 - 0.1, r = m.x + w / 2 + 0.1;
+    courses(p, s, [[l, 0.025], [l, d + 0.02], [r, d + 0.02], [r, 0.025]], 6, 0.07, m.x);
     const lap: Pt2[] = [[m.x - w / 2 - 0.1, 0], [m.x - w / 2 - 0.1, d + 0.04], [m.x + w / 2 + 0.1, d + 0.04], [m.x + w / 2 + 0.1, 0]];
-    p.run(lap, [[0.1, -0.6], [0.1, Y.plinth - 0.08], [0, Y.plinth]], s.stone);
+    dressed(p, s.stone, lap, [[0.1, -0.6], [0.1, Y.plinth - 0.08], [0, Y.plinth]], 0.042);
     p.run(lap, [[0, Y.string], [0.12, Y.string + 0.06], [0.12, Y.string + 0.26], [0.02, Y.string + 0.34], [-0.1, Y.sill]], s.stone);
     roughPier(p, s, m.x, w, Y.sill, Y.ground, 0, d);
   }
