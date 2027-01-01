@@ -533,10 +533,23 @@ const bodies: BodyMesh[] = [];
  * looking straight down. Perspective uses view depth, not ground distance. */
 export function bodyPixels(camera: THREE.Camera, height: number, x: number, y: number, z: number, tall: number): number {
   const e = camera.matrixWorldInverse.elements, p = camera.projectionMatrix.elements;
-  const depth = p[15] === 1 ? 1 : Math.max(0.1, -(e[2]*x + e[6]*(y + tall/2) + e[10]*z + e[14]));
+  let depth = 1;
+  if (p[15] !== 1) {
+    const mid = y + tall * 0.5;
+    depth = -(e[2] * x + e[6] * mid + e[10] * z + e[14]);
+    const side = e[0] * x + e[4] * mid + e[8] * z + e[12];
+    const up = e[1] * x + e[5] * mid + e[9] * z + e[13];
+    // Offscreen bodies still cast shadows. Leave a generous margin for
+    // a stride, outstretched arms, flags and a turn across the near plane.
+    if (depth < -1.5 || Math.abs(side) > depth / p[0] + 2 || Math.abs(up) > depth / p[5] + 3) return 0;
+    depth = Math.max(0.1, depth);
+  }
   return tall * height * 0.5 * p[5] * Math.max(0.34, Math.hypot(e[4], e[5])) / depth;
 }
-export const PHOTO_PIXELS = [220, 95, 44, 19];
+// At 1600 physical pixels and a 62° vertical field, an upright adult
+// spans about 2300 px at one metre. Keep the original frontal detail.
+const REFERENCE_HEIGHT = 2300;
+export const PHOTO_PIXELS = [330, 136, 55, 19];
 export function peopleFrom(eye: THREE.Vector3 | null, camera?: THREE.Camera, height = 0, inside?: Area): void {
   const map = !eye && camera ? bodyPixels(camera, height, 0, 0, 0, 1) : 0;
   for (const b of bodies) b.sort(eye, camera, height, map, inside);
@@ -748,9 +761,8 @@ export class BodyMesh {
       const range = eye ? Math.hypot(p[o] - eye.x, p[o + 2] - eye.z) : Infinity;
       if (eye && range < 0.8 && Math.abs(p[o + 1] - eye.y + 1.2) < 1.5) continue;
       const metres = tall * p[o + P.SCALE];
-      const px = !eye ? map * metres : camera && this.real ? bodyPixels(camera, height, p[o], p[o + 1], p[o + 2], metres) : 1400 / range;
-      // The accessory cutoffs below are calibrated to a 1400 pixel focal height.
-      const d = 1400 / px, step = d < STEPS_OFF[0] ? 0 : d < STEPS_OFF[1] ? 1 : 2;
+      const px = !eye ? map * metres : camera && this.real ? bodyPixels(camera, height, p[o], p[o + 1], p[o + 2], metres) : REFERENCE_HEIGHT / range;
+      const d = REFERENCE_HEIGHT / px, step = d < STEPS_OFF[0] ? 0 : d < STEPS_OFF[1] ? 1 : 2;
       const fine = real ? PHOTO_PIXELS.findIndex(limit => px > limit) : -1, who = fine < 0 ? 0 : look[l + 2] >>> 24;
       if (!who || !isHere(who)) {
         BodyMesh.copy(this.plainGroup(who ? Math.max(1, step) : step), p, o, look, l, look[l + 7]);

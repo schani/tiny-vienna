@@ -1304,7 +1304,7 @@ async function init() {
     setLifeView(painter.liveArea(), v.zoom < FAR_ZOOM, v.zoom);
     const pixels = renderer.domElement.height;
     if (bodyPixels(controller.camera, pixels, 0, 0, 0, 1) >= 7) dressCitizens(renderer, './data/', true);
-    peopleFrom(null, controller.camera, pixels, painter.liveArea(6));
+    peopleFrom(null, controller.camera, pixels, painter.liveArea(3));
     rideView.zoom = v.zoom;
     rideView.eye = null;
     rideView.near = { x: v.x, z: v.z, r: v.zoom > 14 ? 660 / v.zoom : 0 };

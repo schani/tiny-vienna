@@ -87,7 +87,7 @@ async function audit() {
   await new Promise(resolve => setTimeout(resolve, 350));
   assert.equal(uploads.length, 2 * cast.length + cast.filter(p => p.hair).length);
   const photo = () => group.children.filter(c => c.visible && c.name.startsWith('pixel-test ') && c.name.includes('/') && !c.name.endsWith('shade'));
-  for (const px of [18, 30, 49, 75, 104, 150, 200, 250]) {
+  for (const px of [18, 30, 49, 75, 104, 150, 200, 250, 380]) {
     const expected = M.PHOTO_PIXELS.findIndex(limit => px > limit);
     map.zoom = 660 * px / (1600 * 1.78);
     map.updateProjectionMatrix();
@@ -102,6 +102,10 @@ async function audit() {
       assert.deepEqual(photo().map(o => Number(o.name.split('/').pop())), expected === -1 ? [] : [expected]);
     }
   }
+  // A person behind the viewer must never get the closest mesh just
+  // because their signed view depth is negative.
+  assert.equal(M.bodyPixels(street, 1600, 0, 0, street.position.z + 5, 1.78), 0);
+  assert.equal(M.bodyPixels(street, 1600, 30, 0, street.position.z - 3, 1.78), 0);
   for (const edge of M.PHOTO_PIXELS.slice(0, 3)) {
     model.sort(null, map, 1600, edge * 1.03 / 1.78);
     const pair = photo().map(o => o.geometry.getAttribute('iBody').getW(0)).sort((a,b) => a - b);
