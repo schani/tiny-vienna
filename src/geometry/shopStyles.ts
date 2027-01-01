@@ -122,7 +122,7 @@ export const SHOP_OVERRIDES: Record<string, Partial2> = {
   // shops/shop-27.jpg — Graben 19: dark teal fascia, gilt letters, frameless glass
   'Julius Meinl': { frame: 'modern', frameCol: '#1c2a2a', fasciaCol: '#0f5a5e', letterCol: '#d9b45a', awningCol: undefined, display: 'food', noBlade: true, maxSpan: 4 },
   // shops/shop-32.jpg — honey wood front, round navy medallion with gilt rim, navy flag
-  'A. E. Köchert': { label: 'Köchert', frame: 'wood', frameCol: '#a8723a', letterCol: '#d9b45a', icon: 'medallionNavy', iconSize: 0.7, flags: ['flagNavy'], display: 'jewelry', noBlade: true, maxSpan: 3 },
+  'A. E. Köchert': { label: 'A.E.Köchert', setting: { face: 'classic', caps: true, track: 0.025 }, frame: 'wood', frameCol: '#a8723a', letterCol: '#d9b45a', icon: 'medallionNavy', iconSize: 0.7, flags: ['flagNavy'], display: 'jewelry', noBlade: true, maxSpan: 3 },
   // neuer-markt photos — charcoal fascia, gilt "Konditorei OBERLAA", glazed corner
   'Kurkonditorei Oberlaa': { label: 'Konditorei Oberlaa', frame: 'modern', frameCol: '#3c4045', fasciaCol: '#3c4045', letterCol: '#d9b45a', display: 'sweets', noBlade: true, maxSpan: 3 },
   // shops/shop-20.jpg — grey marble, two large round arches with cream surrounds, dark wood
@@ -181,7 +181,7 @@ export const SHOP_OVERRIDES: Record<string, Partial2> = {
     flags: ['flagAT', 'flagEU', 'flagUS', 'flagDE'], noBlade: true, maxSpan: 3,
   },
   // heroes/kaerntnerhof/shop-1: black fascia, green fluted canopy
-  'Oakberry Açai': { label: 'Oakberry', fasciaCol: '#111111', letterCol: '#f4f4f4', awningCol: '#2f6a3a', awningText: false, noBlade: true },
+  'Oakberry Açai': { label: 'OAKBERRY AÇAI', setting: { face: 'italic', caps: true, track: 0.035 }, fasciaCol: '#3f312c', letterCol: '#f4f4f4', awningCol: undefined, awningText: false, noBlade: true },
   // heroes/kaerntnerhof/shop-4, 5: beige stone fascia, black WAGNER, white awning
   'Juwelier Wagner': { label: 'Wagner', fasciaCol: '#d8ccb4', letterCol: '#111111', awningCol: '#f4f2ec', awningText: true, awningTextCol: '#1c2a4a', noBlade: true },
   // heroes/grabenhof/shop-1…3: bay counts per business, red Rauch blade
@@ -875,7 +875,9 @@ function hashName(s: string): number {
 
 function cleanLabel(name: string): string {
   let t = name.replace(/["„“”«»].*?["„“”«»]/g, '').replace(/\(.*?\)/g, '');
-  if (t.includes(' - ')) t = t.split(' - ').pop()!;
-  t = t.split(',')[0];
+  // The part after a spaced dash is usually the trade or branch address.
+  // Commas also occur inside real firm names such as Krah, Krah.
+  if (t !== 'Pizza - Kebap') t = t.split(' - ')[0];
+  t = t.replace(/, (Restaurant, Bar|Customer Service)$/, '');
   return t.replace(/\s+/g, ' ').trim() || name;
 }

@@ -2,7 +2,7 @@ import { AXIS } from '../heroes/domRoof';
 import { outline, type Tint, type V2, type V3 } from '../heroes/churchKit';
 import { HUNG } from './shell';
 import { half } from './statues';
-import { DEEPER, FLOOR, type InKit, STONE, against, letters } from './insideKit';
+import { DEEPER, FLOOR, type InKit, STONE, against } from './insideKit';
 import { BLACK, BRASS, GOLD, GREY, LINEN, PINK, RED, SILVER, WARM, WAX, WHITE, altar, candlestick, crest, crucifix, facing, flowers, highAltar, linen, painting, wingedAltar } from './altars';
 import { SHEET, RATIO, type Sheet } from './sheet';
 import { cartouche, doors } from './ornament';
@@ -907,7 +907,7 @@ function book(k: InKit, x: number, y: number, z: number, turn: number, w: number
 /** Pixel rectangles in scripts/dom_print.py. U above 1 distinguishes the print sheet from the stained glass. */
 function printed(k: InKit, rect: number[], at: (u: number, v: number) => V3, nx = 1, ny = 1) {
   const [x, y, w, h] = rect;
-  const uv = (u: number, v: number): V2 => [1 + (x + u * w) / 2048, 1 - (y + (1 - v) * h) / 2880];
+  const uv = (u: number, v: number): V2 => [1 + (x + u * w) / 2048, 1 - (y + (1 - v) * h) / 4080];
   for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
     const [a, b, c, d] = [i / nx, (i + 1) / nx, j / ny, (j + 1) / ny];
     k.tri('script:#ffffff', at(a, c), at(b, c), at(b, d), 1, [uv(a, c), uv(b, c), uv(b, d)]);
@@ -983,17 +983,20 @@ function bookTable(k: InKit, carol: boolean) {
   });
 }
 /** stand with a panel for visitors, a case for offerings beside it */
-function stand(k: InKit, x: number, d: number, turn: number, words: string[]) {
+function stand(k: InKit, x: number, d: number, turn: number, notice: number) {
   k.one('stand', () => {
     k.at(x, FLOOR, AXIS + d, turn, () => {
-      k.lathe(IRON, [[0.2, 0], [0.2, 0.012], [0.02, 0.02], [0.02, 1.0]], 0, 0, 14);
-      k.at(0, 1.02, 0, 0, () => { k.quad('cloth:#6b1f3a', [-0.24, -0.02, 0.17], [0.24, -0.02, 0.17], [0.24, 0.2, -0.1], [-0.24, 0.2, -0.1]); k.quad(IRON, [0.24, -0.03, 0.17], [-0.24, -0.03, 0.17], [-0.24, 0.19, -0.1], [0.24, 0.19, -0.1]); k.fine(() => {
-        // the first line large, a rule under it
-        const on = (u: number, v: number): V3 => { const w = v / 0.35; return [u, -0.0185 + 0.22 * w, 0.1712 - 0.27 * w]; };
-        letters(k, 'script:#ffffff', words[0], -0.2, 0.285, Math.min(0.03, 2.4 / 6 / words[0].length), on);
-        k.quad('cloth:#c9a45a', on(-0.2, 0.262), on(0.2, 0.262), on(0.2, 0.265), on(-0.2, 0.265));
-        words.slice(1).forEach((w, i) => letters(k, 'script:#e4dccc', w, -0.2, 0.215 - i * 0.036, Math.min(0.017, 2.4 / 6 / w.length), on));
-      }); });
+      k.lathe(IRON, [[0.2, 0], [0.2, 0.012], [0.18, 0.016], [0.05, 0.021], [0.031, 0.034], [0.02, 0.046], [0.02, 1.11]], 0, 0, 24);
+      k.limb(IRON, [-0.13, 1.10, 0], [0.13, 1.10, 0], 0.017, 0.017, 12);
+      for (const u of [-0.119, 0.119]) k.limb(IRON, [u, 1.041, 0.086], [u, 1.181, -0.086], 0.012, 0.012, 10);
+      k.at(0, 1.02, 0, 0, () => {
+        const on = (u: number, v: number, back = 0): V3 => [0.48 * (u - 0.5), -0.02 + 0.22 * v - back * 0.775, 0.17 - 0.27 * v - back * 0.632];
+        const corners = [[0, 0], [1, 0], [1, 1], [0, 1]];
+        const rim = (i: number, back: number) => on(corners[i % 4][0], corners[i % 4][1], back);
+        k.quad(IRON, rim(3, 0.013), rim(2, 0.013), rim(1, 0.013), rim(0, 0.013));
+        for (let i = 0; i < 4; i++) k.quad(IRON, rim(i, 0), rim(i, 0.013), rim(i + 1, 0.013), rim(i + 1, 0));
+        printed(k, [104 + (notice % 2) * 1024, 2884 + Math.floor(notice / 2) * 600, 816, 592], on);
+      });
       k.block(-0.22, 0.22, -0.2, 0.2);
     });
   });
@@ -1160,11 +1163,11 @@ export function furniture(k: InKit) {
       stoup(k, s * -2.75, 1.0);
       k.block(s * -2.75 - 0.4, s * -2.75 + 0.4, 0.55, 1.45);
     });
-    stand(k, -19.4, s * 3.9, Math.PI / 2 + s * 0.5, s > 0 ? ['STEPHANSDOM', 'WILLKOMMEN IN DER KIRCHE', 'DES HEILIGEN STEPHANUS', 'BITTE SPRECHEN SIE LEISE', 'KEIN BLITZLICHT'] : ['WELCOME', 'TO ST. STEPHENS CATHEDRAL', 'PLEASE SPEAK QUIETLY', 'NO FLASH PHOTOGRAPHY']);
+    stand(k, -19.4, s * 3.9, Math.PI / 2 + s * 0.5, s > 0 ? 1 : 0);
     k.at(-20.9, FLOOR, AXIS + s * 4.12, Math.PI / 2, () => { bookTable(k, s > 0); k.block(-0.55, 0.55, -0.35, 0.25); });
   }
-  stand(k, 2.6, -1.95, -0.6, ['DIE KANZEL', 'UM 1500', 'DIE VIER KIRCHENLEHRER', 'AMBROSIUS UND HIERONYMUS', 'GREGOR UND AUGUSTINUS', 'UNTEN DER FENSTERGUCKER']);
-  stand(k, 50.6, 14.2, 2.4, ['KAISER FRIEDRICH III.', 'HOCHGRAB AUS ROTEM MARMOR', 'BEGONNEN VON', 'NIKLAUS GERHAERT', 'VOLLENDET 1513']);
+  stand(k, 2.6, -1.95, -0.6, 2);
+  stand(k, 50.6, 14.2, 2.4, 3);
   // sculpture against the walls of the tower halls, under canopies
   const GREAT: Array<[number, number, string, number, number]> = [[22.36, 1, 'pieta', 1.75, 0.95], [28.64, 1, 'moses', 2.1, 0.85], [22.36, -1, 'dolorosa', 1.7, 0.7], [28.64, -1, 'risen', 2.15, 0.5]];
   for (const [x, s, scan, h, w] of GREAT) k.at(x, 0, AXIS + s * 21, x < 25 ? Math.PI / 2 : -Math.PI / 2, () => k.one('monument', () => {

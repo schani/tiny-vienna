@@ -974,7 +974,7 @@ export function buildShopfronts(
           gx1 = x1 - dw - 0.08;
           glaze(F, gx1 + 0.08, x1, 0.04, glassTop, 0.07, st.display, st.door === 'hoteldoor' ? brass : sash, true);
           box(trimB, F, gx1, gx1 + 0.08, 0, glassTop, 0.02, o1 - 0.04, R('plain'), fc);
-          if (MENU.has(st.display) && k === nb - 1) face(trimB, F, b - pil + 0.01, b - 0.01, 1.3, 1.6, o1 + 0.012, R('menu'), WHITE);
+          if (MENU.has(st.display) && k === nb - 1) face(trimB, F, b - pil + 0.01, b - 0.01, 1.3, 1.6, o1 + 0.012, R(st.display === 'cafe' || st.display === 'bar' ? 'cafeMenu' : 'menu'), WHITE);
         }
         box(trimB, F, x0, gx1, 0, riser, 0.02, o1 - 0.02, R(st.sillCol ? 'plain' : 'panel'), st.sillCol ?? fc);
         if (label && st.letters === 'sill') writeText(lettersTarget, F, label, st.setting, (x0 + gx1) / 2, 0.6, o1 - 0.01, gx1 - x0 - 0.1, 0.5, st.letterCol, 0.2);

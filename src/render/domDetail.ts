@@ -43,7 +43,8 @@ export class DomDetail {
       if (y > 6 && x > -50) this.image(0, 'prunksaal/print');
       return;
     }
-    if ((Math.abs(x + 21) < 10 && Math.abs(z) < 12) || (Math.abs(x - 28) < 10 && Math.abs(z) < 10)) this.image(0, 'dom-print');
+    if ((Math.abs(x + 21) < 10 && Math.abs(z) < 12) || (Math.abs(x - 28) < 10 && Math.abs(z) < 10) ||
+        Math.hypot(x - 2.6, z + 1.95) < 9 || Math.hypot(x - 50.6, z - 14.2) < 9) this.image(0, 'dom-print');
     if (x < -4 && Math.abs(z) > 4) this.image(3, 'dom-chapel');
     if (this.worker) return;
     const i = x > 45 && Math.abs(z) < 13 && !this.started.has(1) ? 1 :

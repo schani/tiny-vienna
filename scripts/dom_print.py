@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageChops
 
 root = Path(__file__).resolve().parents[1]
 paper, ink, red, gold, blue = '#f3e9d3', '#271a19', '#a21720', '#d7aa51', '#19455b'
-sheet = Image.new('RGB', (2048, 2880), paper)
+sheet = Image.new('RGB', (2048, 4080), paper)
 
 def font(size, style='Regular'):
     return ImageFont.truetype('/usr/share/fonts/liberation/LiberationSerif-' + style + '.ttf', size)
@@ -107,4 +107,26 @@ for i, topic in enumerate(['Hochaltar','Kanzel','Nordturm','Südturm','Orgel','C
     d.line((80,105,80,146),color,5)
     d.line((65,119,95,119),color,5)
     sheet.paste(m,(8+i*170,2560))
+# A pair of welcoming notices and the two object labels. Keep a printed
+# margin outside the UV cuts, so the pale pages never bleed into the ink.
+notices = [
+    ('Welcome', 'To St. Stephen’s Cathedral', 'Please speak quietly.', 'No flash photography.'),
+    ('Willkommen', 'Im Wiener Stephansdom', 'Bitte sprechen Sie leise.', 'Bitte nicht mit Blitz fotografieren.'),
+    ('Die Kanzel', 'Um 1500', 'Die vier Kirchenlehrer Ambrosius, Hieronymus,', 'Gregor und Augustinus. Unten am Treppenfuß', 'blickt der „Fenstergucker“ aus dem Fenster.'),
+    ('Kaiser Friedrich III.', 'Hochgrab aus rotem Marmor', 'Begonnen von Niklas Gerhaert van Leyden.', 'Vollendet im Jahr 1513.'),
+]
+for i, (title, sub, *lines) in enumerate(notices):
+    page = Image.new('RGB', (1024, 600), '#6b1830')
+    d = ImageDraw.Draw(page)
+    d.rounded_rectangle((107, 21, 917, 579), radius=9, outline='#daa95b', width=2)
+    d.text((148, 61), 'S T E P H A N S D O M    /    W I E N', font=font(22, 'Bold'), fill='#ffdd90')
+    d.text((143, 109), title, font=font(74, 'Bold'), fill='#fff8eb')
+    d.text((147, 201), sub, font=font(41, 'Italic'), fill='#fff4e8')
+    d.line((149, 282, 875, 282), fill='#edc276', width=3)
+    for j, line in enumerate(lines):
+        face = font(45 if i < 2 else 34)
+        assert d.textlength(line, font=face) <= 740, line
+        d.text((148, 337 + 61*j), line, font=face, fill='#fffdf6')
+    sheet.paste(page, (i%2*1024, 2880+i//2*600))
+
 sheet.save(root/'public/data/dom-print.webp', quality=94, method=6)

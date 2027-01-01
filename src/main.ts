@@ -25,6 +25,7 @@ import type { ShopData } from './geometry/shopfronts';
 import { eavesMin, freeRoofs, roofKeys, roofTone, type Roofs } from './geometry/roofModel';
 import { isStand } from './geometry/stands';
 import { createCutaway, depthFor, patch } from './geometry/cutaway';
+import { readPanels, streetPanels } from './geometry/press';
 import { indexFootprints } from './geometry/footprints';
 import type { RoadsDetail } from './geometry/streets';
 import { readRoads } from './geometry/roadsPack';
@@ -455,6 +456,7 @@ async function init() {
       chimneys.push(...b.chimneys);
       b.replaced.forEach((id) => skipped.add(id));
       if (work.kind === 'furniture' || work.kind === 'walk') {
+        if (b.panels) streetPanels(b.panels);
         streets[work.kind] = b;
         if (streets.furniture && streets.walk) laid({ ...streets.furniture, walk: streets.walk.walk });
       }
@@ -1211,6 +1213,7 @@ async function init() {
     peopleFrom(camera.position);
     indoors.update(camera.position, outside(), dt);
     facade.update(camera.position);
+    readPanels(camera, dt);
     mow(indoors.within ? null : { x: at.x, z: at.z, ahead: [-e[8] / flat, -e[10] / flat], pixel: [0, (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / pipeline.grid.h], high: 1 });
     // by day eyes get used to the shade of a narrow street; under a roof they forget it, or they would be dazzled twice on coming out
     pipeline.adapt(dt);
