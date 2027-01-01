@@ -161,13 +161,8 @@ export class Workshop {
     const drawer = `${this.site.mark}/${work.id}`;
     const old = await recall(work.id, have, (key) => fetchKept(`${this.site.mark}/${key}`));
     if (old) return { built: old, moved: movable(old), kept: Promise.resolve({}) };
-    const city = await (this.city ??= this.open(this.given));
-    if (work.kind === 'shops') redraw();
-    // on the page all of it is there
-    if (work.kind === 'houses' && typeof window === 'undefined') layCover(cover ?? (await readCover(this.given.files.cover, work.box)));
     const fine: Pieces = new Map();
-    const made = work.kind === 'houses' ? await this.houses(city, work.records, work.id, fine) : work.kind === 'shops' ? this.shops(city, fine) : work.kind === 'ground' ? await this.ground(city, work, fine) : work.kind === 'furniture' ? await this.furniture(city, fine) : work.kind === 'walk' ? await this.walk(city) : await this.landmark(city, work, fine);
-    if (work.kind === 'houses' && typeof window === 'undefined') layCover(null);
+    const made = await this.make(work, fine, cover);
     const { group, extra, ...rest } = made;
     const lists = { windows: [], hero: [], globes: [], halos: [], ...extra } as Record<'windows' | 'hero' | 'globes' | 'halos', THREE.Material[]>;
     const names = Object.keys(lists) as Array<keyof typeof lists>;
@@ -181,6 +176,30 @@ export class Workshop {
     const built: Built = { parcel, pieces, ...by, lamps: [], chimneys: [], steam: [], seats: [], chairs: [], replaced: [], walk: null, ...rest };
     if (built.walk) moved.push(...movable({ ...built, parcel: { ...parcel, geometries: [], meshes: [], textures: [] } }));
     return { built, moved, kept: this.putAway(drawer, built, fine, whole) };
+  }
+
+  private async make(work: Work, fine: Pieces, cover?: Cover | null, only?: Set<string>) {
+    const city = await (this.city ??= this.open(this.given));
+    if (work.kind === 'shops') redraw();
+    // on the page all of it is there
+    if (work.kind === 'houses' && typeof window === 'undefined') layCover(cover ?? (await readCover(this.given.files.cover, work.box)));
+    const made = work.kind === 'houses' ? await this.houses(city, work.records, work.id, fine, only) : work.kind === 'shops' ? this.shops(city, fine) : work.kind === 'ground' ? await this.ground(city, work, fine) : work.kind === 'furniture' ? await this.furniture(city, fine) : work.kind === 'walk' ? await this.walk(city) : await this.landmark(city, work, fine);
+    if (work.kind === 'houses' && typeof window === 'undefined') layCover(null);
+    return made;
+  }
+
+  /** The base meshes are already on screen. Hand over the requested shapes
+   * without a round trip through meshopt and storage. No second set of
+   * uncompressed arrays remains in the worker while the city opens. */
+  async first(work: Work, keys: string[], cover: Cover | null): Promise<Array<[string, Fine]>> {
+    await this.told;
+    const fine: Pieces = new Map();
+    await this.make(work, fine, cover, new Set(keys));
+    if (work.kind === 'houses') wipe([]);
+    return keys.flatMap((key): Array<[string, Fine]> => {
+      const piece = fine.get(key);
+      return piece ? [[key, piece.list]] : [];
+    });
   }
 
   /** What a file that came with the site has of a part; the fine shapes have to be built. Null if it cannot be read. */
@@ -238,7 +257,7 @@ export class Workshop {
 
   // ---------- the parts of the city ----------
 
-  private async houses({ records, number, shops, roofs, facades, footprints }: Open, wanted: number[], id: string, fine: Pieces) {
+  private async houses({ records, number, shops, roofs, facades, footprints }: Open, wanted: number[], id: string, fine: Pieces, only?: Set<string>) {
     const mine = new Set(wanted);
     const loadedFronts = await loadFrontsFor(wanted.map((i) => records[i].id));
     const { group, emissiveMaterials, kitMaterials, chimneyTops, lights } = buildBuildings(records, (b) => !mine.has(number.get(b)!), shops, roofs, facades, loadedFronts);
@@ -255,7 +274,10 @@ export class Workshop {
     foldRoofs(group);
     this.raise(group, footprints, new Set(wanted), 'house', (m) =>
       tile
-        ? quarter(m, tile, SQUARE / 2, 120000).forEach((q) => put(q, `${id} ${squareOf(q, tile, SQUARE / 2)}`, fine, this.site.cell, 'sole'))
+        ? quarter(m, tile, SQUARE / 2, 120000).forEach((q) => {
+            const piece = `${id} ${squareOf(q, tile, SQUARE / 2)}`;
+            if (!only || only.has(piece) || q.userData.lod) put(q, piece, fine, this.site.cell, 'sole');
+          })
         : put(m, id, fine, this.site.cell, 'sole')
     );
     const chimneys = chimneyTops.map((c) => {

@@ -354,17 +354,24 @@ export class Sections {
       if (this.again.has(s)) detail.set(w, Infinity);
       if (this.again.has(s) || (!this.arrived.has(s) && (w.kind === 'shops' || w.kind === 'walk' || w.kind === 'furniture' || w.id === 'ground' || shows(v.area, s)))) missing.add(w);
     }
+    const keys = new Map<Work, string[]>();
     if (v.near) {
       for (const p of this.pieces) if (!p.kept && p.state === 'away' && needs(v, p)) {
         const w = p.section.work;
+        if (!keys.has(w)) keys.set(w, []);
+        keys.get(w)!.push(p.key);
         detail.set(w, (detail.get(w) ?? 0) + p.note.bytes);
       }
       for (const [p, [owner]] of this.walls) if (!p.kept && this.tells(v, p) && owner && 'work' in owner) {
         const w = (owner as Section).work;
+        keys.delete(w); // The large picture needs the normal storage path.
         detail.set(w, (detail.get(w) ?? 0) + p.size.width * p.size.height * 4);
       }
     }
-    this.builders.focus({ missing, detail });
+    this.builders.focus({ missing, detail, keys, receive: (work, key, fine) => {
+      const p = this.pieces.find(p => p.section.work === work && p.key === key);
+      if (p && p.state === 'away' && fine.length === p.note.count) void this.fetch(p, fine);
+    } });
   }
 
   /** Call now and then: fetches the fine shapes the views need, and lets go of others when there are too many. */
@@ -433,10 +440,10 @@ export class Sections {
     return (k < 0 ? 15 : k) * 1000 - 5000 + Math.hypot(p.x - views[0].x, p.z - views[0].z) - p.r;
   }
 
-  private async fetch(p: Piece): Promise<void> {
+  private async fetch(p: Piece, direct?: Fine): Promise<void> {
     p.state = 'coming';
     this.held += p.note.bytes;
-    const fine = await this.builders.fine(p.section.work.id, p.key, p.blob, () => this.rank(p)).catch(() => null);
+    const fine = direct ?? await this.builders.fine(p.section.work.id, p.key, p.blob, () => this.rank(p)).catch(() => null);
     if (!fine) {
       // the browser has cleared its storage: built once more
       this.held -= p.note.bytes;

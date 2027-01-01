@@ -12,7 +12,7 @@ async function check() {
   const builders = new Builders(); // no OffscreenCanvas in node
   builders.list = [{ at: new Set(), owes: new Set(), worker: { postMessage: (j) => jobs.push(j.work.id) } }];
   const [off, next, missing, light, heavy] = ['off', 'next', 'missing', 'light', 'heavy'].map(id => ({ id, kind: 'ground' }));
-  builders.focus({ missing: new Set([missing]), detail: new Map([[light, 10], [heavy, 100]]) });
+  builders.focus({ keys: new Map(), missing: new Set([missing]), detail: new Map([[light, 10], [heavy, 100]]) });
   for (const work of [off, next, light, heavy, missing]) builders.make(work, () => 1, work === heavy || work === light);
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(jobs, ['missing', 'heavy']);
@@ -20,12 +20,30 @@ async function check() {
   assert.deepEqual(jobs, ['missing', 'heavy', 'light']);
   builders.take(builders.list[0].at, { n: 3, built: {} });
   assert.equal(jobs.length, 3);
-  builders.focus({ missing: new Set([next]), detail: new Map() });
+  builders.focus({ keys: new Map(), missing: new Set([next]), detail: new Map() });
   assert.equal(jobs.at(-1), 'next');
   builders.take(builders.list[0].at, { n: 2, built: {} });
   builders.focus();
   assert.deepEqual(jobs, ['missing', 'heavy', 'light', 'next', 'off']);
-  console.log('Opening view, changing camera and background queue passed.');
+  // The first response delivers geometry without settling the cache job.
+  // The same job must run once more after ready with no partial request.
+  const early = new Builders(), sent = [], seen = [];
+  early.list = [{ at: new Set(), owes: new Set(), worker: { postMessage: (j) => sent.push(structuredClone(j)) } }];
+  early.focus({ missing: new Set(), detail: new Map([[heavy, 200]]), keys: new Map([[heavy, ['visible']]]),
+    receive: (work, piece) => seen.push([work.id, piece]) });
+  const { built, kept } = early.make(heavy, () => 1, true);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(sent[0].first, ['visible']);
+  early.take(early.list[0].at, { n: 0, first: [['visible', []]] });
+  assert.deepEqual(seen, [['heavy', 'visible']]);
+  assert.equal(sent.length, 1);
+  early.focus();
+  assert.equal(sent.length, 2);
+  assert.deepEqual(sent[1].first, []);
+  early.take(early.list[0].at, { n: 0, built: null });
+  early.take(early.list[0].at, { n: 0, kept: {} });
+  await Promise.all([built, kept]);
+  console.log('Opening view, changing camera and deferred cache job passed.');
 }
 
 try {
