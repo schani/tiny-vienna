@@ -81,8 +81,9 @@ export function taken(): V2[][] {
     for (const [x, z, l] of DESKS) box(e * x, s * z, l / 2, 0.38);
     const l = ladderAt(e, s);
     box(e * l.x, s * l.z, 1.35, 0.45); box(e * CASE.x, s * CASE.z, 0.4, 0.3); box(e * BOARD.x, s * BOARD.z, 0.5, 0.5);
-    box(e * GLOBE.x, s * (GLOBE.z - 0.1), 0.95, 0.9);
-    for (const [x, z] of [STAND.near, STAND.far]) box(e * x, s * z, 0.42, 0.42);
+    box(e * GLOBE.x, s * (GLOBE.z - 0.1), 1, 0.95);
+    box(e * 5.75, s * 2.9, 0.12, 0.085);
+    for (const [x, z] of [STAND.near, STAND.far]) box(e * x, s * z, 0.55, 0.55);
     // the pairs beside the columns, and chairs before these
     box(e * COLUMN.x, s * 3.84, 1.27, 0.68); box(e * COLUMN.x, s * 2.43, 1.35, 0.62);
     // a statue nobody may touch: the bay behind the case

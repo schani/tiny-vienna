@@ -47,8 +47,10 @@ export class Rooms implements Ways {
     s.rect(RISE.x1 + 0.45 + b, WELL.x1 - b, WELL.z0 + b, high.z0 + 0.1);
     s.rect(RISE.x1 - 0.3, RISE.x1 + 1, low.z0 + 0.35 + b, low.z1 - 0.4 - b).rect(RISE.x1 - 0.3, RISE.x1 + 1, low.z1 + 0.4 + b, high.z0 - 0.4 - b);
     s.rect(RISE.x0 + 1.0, RISE.x1 + 0.1, low.z1 + 0.55 + b, high.z0 - 0.4 - b);
+    // Roman reliefs project from the stairwell wall beside the first flight.
+    s.rect(RISE.x1, WELL.x1, WELL.z0, WELL.z0 + b + 0.2, 0);
     for (const r of [s, h]) {
-      r.rect(RISE.x0 - 0.2, RISE.x1 + 0.1, low.z0 + b + 0.1, low.z1 - 0.55).rect(WELL.x0 + b, RISE.x0 - 0.85, WELL.z0 + b, WELL.z1 - b);
+      r.rect(RISE.x0 - 0.2, RISE.x1 + 0.1, low.z0 + b + 0.25, low.z1 - 0.55).rect(WELL.x0 + b, RISE.x0 - 0.85, WELL.z0 + b, WELL.z1 - b);
       // the balustrade of the landing is open where the flights begin
       r.rect(RISE.x0 - 1, RISE.x0 + 0.2, low.z0 + b, low.z1 - 0.65).rect(RISE.x0 - 1, RISE.x1 + 0.3, high.z0 + 0.6, high.z1 - b);
     }
@@ -72,9 +74,9 @@ export class Rooms implements Ways {
     h.fill(Array.from({ length: 96 }, (_, i): V2 => { const [x, z] = onOval((i / 96) * 360); return [x * (1 - 1.15 / 8.75), z * (1 - 1.15 / 14.2)]; }));
     h.rect(-BAY.half + b + 0.1, BAY.half - b - 0.1, -BAY.z + 0.9, BAY.z - 0.9);
     // the double pillars that carry its galleries
-    for (const e of [-1, 1]) for (const z of [-1, 1]) for (const p of [[[3.5, 6.5], [4.0, 7.2], [4.8, 7.4], [5.6, 5.5], [5.1, 4.7], [4.2, 4.8], [3.85, 5.8]], [[1.0, 10.4], [1.9, 11.35], [3.4, 9.7], [2.5, 8.85], [1.3, 9.8]]]) h.fill(p.map(([x, d]): V2 => [e * x, z * d]), 0);
+    for (const e of [-1, 1]) for (const z of [-1, 1]) for (const p of [[[3.5, 6.5], [4.0, 7.2], [4.8, 7.4], [5.6, 5.5], [5.1, 4.7], [4.2, 4.8], [3.85, 5.8]], [[1.0, 10.4], [1.9, 11.35], [2.95, 10.55], [3.4, 9.7], [2.5, 8.85], [1.3, 9.8]]]) h.fill(p.map(([x, d]): V2 => [e * x, z * d]), 0);
     // what stands about, with room for one's shoulders
-    const r = b - 0.06;
+    const r = b + CELL / 2;
     for (const [[x0, z0], , [x1, z1]] of taken()) h.rect(Math.min(x0, x1) - r, Math.max(x0, x1) + r, Math.min(z0, z1) - r, Math.max(z0, z1) + r, 0);
     // the emperor on his step
     h.round(0, 0, 1.24 + 0.22);
