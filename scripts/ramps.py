@@ -79,6 +79,9 @@ def openings(features):
         u, v = math.sin(s["r"]), math.cos(s["r"])
         def at(a, o):
             return (s["x"] + u*a + v*o, s["z"] + v*a - u*o)
+        if "pit" in s:
+            yield s["name"], Polygon([at(*point) for point in s["pit"]]).buffer(-.06, join_style="mitre")
+            continue
         roofed = any(p.contains(Point(at(s["len"]/2, 0))) for p in roofs)
         end, w = (6.8, 5.2) if roofed else (s["len"], s["w"])
         r = w/2 - .06
