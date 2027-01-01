@@ -64,7 +64,7 @@ const NETS: Record<Net, V2[][]> = {
 };
 
 /** moulded rib along points under a ceiling; `up` is the way out of the room */
-export function rib(k: InKit, p: V3[], up: V3[], w: number, h: number, t: Tint = STONE) {
+export function rib(k: InKit, p: V3[], up: V3[], w: number, h: number, t: Tint = STONE, sharedFoot = false) {
   const draw = (prof: V2[], step: number) => {
     const keep = p.map((_, i) => i).filter((i) => i % step === 0 || i === p.length - 1);
     const side = keep.map((i): V3 => {
@@ -80,7 +80,14 @@ export function rib(k: InKit, p: V3[], up: V3[], w: number, h: number, t: Tint =
       return [q[0] + s[0] * o * w - u[0] * d * h, q[1] + s[1] * o * w - u[1] * d * h, q[2] + s[2] * o * w - u[2] * d * h];
     };
     k.smooth(() => {
-      for (let i = 0; i + 1 < keep.length; i++) for (let j = 0; j + 1 < prof.length; j++) k.quad(t, at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1));
+      const start = sharedFoot && step === 1 ? 1 : 0;
+      for (let i = start; i + 1 < keep.length; i++) for (let j = 0; j + 1 < prof.length; j++) {
+        const a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1);
+        // At the fork the centre of the roll is still common to both
+        // ribs. The first rib owns the triangle from the seat to it.
+        if (i === 1 && start === 1 && prof[j + 1][0] === 0) k.tri(t, a, b, c);
+        else k.quad(t, a, b, c, at(i, j + 1));
+      }
     }, 50);
   };
   // hollow flanks, a rounded edge below
@@ -106,6 +113,7 @@ export function vault(k: InKit, v: ReturnType<() => Ceiling['list'][number]>, ti
     const l = Math.hypot(gx, 1, gd);
     return [-gx / l, 1 / l, -gd / l];
   };
+  const seats = new Set<string>();
   const lay = (way: V2[], w: number, h: number) => {
     const p: V3[] = [], n: V3[] = [];
     for (let i = 0; i + 1 < way.length; i++) {
@@ -117,7 +125,24 @@ export function vault(k: InKit, v: ReturnType<() => Ceiling['list'][number]>, ti
         n.push(up(x, d));
       }
     }
-    rib(k, p, n, w, h);
+    // The inset net stops above the impost, leaving the open cut of
+    // each diagonal visible. Carry its moulding down into the support.
+    const [sx, sd] = way[0];
+    let shared = false;
+    // Only the arcade springs from a free pier. At the outside walls
+    // and tower portals the rib already dies into the masonry.
+    if (Math.abs(sx) === 1 && Math.abs(sd) === 1 && Math.abs(cd + hd * sd) < 8) {
+      const x = cx + hx * sx, d = cd + hd * sd;
+      const reach = 0.49;
+      // Two diagonals leave each corner of a star or rhomb net.
+      // They share the bottom segment up to the fork. Draw it once.
+      const seat = way[0].join(',');
+      shared = seats.has(seat);
+      seats.add(seat);
+      p.unshift([x, v.foot - 0.42, AXIS + d + sd * reach], [x, v.foot + 0.24, AXIS + d]);
+      n.unshift([0, 0, sd], [sx * 0.6, 0, sd * 0.8]);
+    }
+    rib(k, p, n, w, h, STONE, shared);
   };
   for (const way of NETS[v.net]) for (const s of [-1, 1]) for (const t of [-1, 1]) {
     if (way.every(([a]) => a === 0) && s > 0) continue;
@@ -147,6 +172,15 @@ export function vault(k: InKit, v: ReturnType<() => Ceiling['list'][number]>, ti
       const l = Math.hypot(1, g);
       p.push([x, v.foot + f(d) + 0.03, AXIS + cd + d]);
       n.push([0, 1 / l, -g / l]);
+    }
+    // Bury the ends of the transverse rib too. Its half-metre roll
+    // projects farther into the room than the diagonal ribs.
+    for (const side of [-1, 1]) {
+      const d = cd + side * hd;
+      const base: V3 = [x, v.foot - 0.54, AXIS + d + side * 0.72];
+      const normal: V3 = [0, 0, side];
+      if (side < 0) { p.unshift(base); n.unshift(normal); }
+      else { p.push(base); n.push(normal); }
     }
     rib(k, p, n, 0.72, 0.5);
   }
