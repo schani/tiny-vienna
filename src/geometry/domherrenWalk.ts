@@ -24,13 +24,13 @@ function leaf(p: Part) {
 export function domherrenWalk(p: Part, length: number, r: number, spring: number) {
   // The cut in the stone façade and the inner door are 48 cm apart.
   // Return the moulding through the reveal, including the curved soffit.
-  const limestone = '#bbad94';
+  const limestone = 'sandstone#d2bfa5';
   p.arc(limestone, 0, spring, r - 0.024, r + 0.08, -0.066, 0.372, 0, Math.PI, 40, true);
-  p.arc('#caba9d', 0, spring, r + 0.04, r + 0.073, 0.372, 0.399, 0, Math.PI, 40, true);
+  p.arc('sandstone#deccb1', 0, spring, r + 0.04, r + 0.073, 0.372, 0.399, 0, Math.PI, 40, true);
   for (const side of [-1, 1]) {
     const x = side * (r + 0.028);
     p.box(limestone, x - 0.052, x + 0.052, 0.22, spring, -0.066, 0.372, true);
-    p.box('#caba9d', x - 0.094, x + 0.094, 0.22, 0.78, -0.066, 0.418, true);
+    p.box('sandstone#deccb1', x - 0.094, x + 0.094, 0.22, 0.78, -0.066, 0.418, true);
   }
   p.box('slab#918c82', -r, r, 0.206, 0.235, -0.21, 0.39, true);
   const shut = new Part(), open = new Part();

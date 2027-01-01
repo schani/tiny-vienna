@@ -72,7 +72,7 @@ const N5: FrontPlan = {
   ],
 };
 N5.members.push(...[0, 1].flatMap((line): FrontMember[] => Array.from({ length: line ? 13 : 7 }, (_, k): FrontMember => ({ is: 'frieze', line, over: [k - 0.27, k + 0.27], y: [8.05, 8.5], motif: 'tendril' }))));
-pieces.stephansplatzPortal5 = portal(1.72, 4.62, '#a3947b', 'sash#6a4632');
+pieces.stephansplatzPortal5 = portal(1.72, 4.62, 'sandstone#d5c5ad', 'sash#6a4632');
 
 // ---------------------------------------------------------------- west
 
