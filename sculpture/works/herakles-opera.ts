@@ -817,10 +817,13 @@ export default works(
     facing: MATT_FACING,
     photo: 'herakles-antaeus',
     series: DEEDS,
+    preserveFar: true,
     clear: 3,
     build: (s) => {
       // The two wrestlers, hanging cloth and carved support form one scan.
       s.tone = 'limestone';
+      s.nearTris = 950;
+      s.farTris = 510;
       const top = hofPedestal(s, 'limestone');
       s.piece(() => s.slab([0, top + 0.105, 0], [2.1, 0.21, 1.84], 0.035), 0.024);
     },

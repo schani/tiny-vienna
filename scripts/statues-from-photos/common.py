@@ -47,3 +47,32 @@ def project(v):
     R=Rotation.from_euler('xyz',pose[:3],degrees=True).as_matrix()
     u=np.c_[(v[:,:2]-cfg.centre)*(1-z[:,None]/cfg.focal),z]@R.T+pose[3:6]
     return np.c_[u[:,:2]*pose[6]/-u[:,2,None]+cfg.cameras[0][0],u[:,2]],R
+
+
+def drills(grid, locks):
+    """Twisted rims with undercut centres. Locks measured in twice-size crop pixels."""
+    x,y=grid.transpose(2,0,1)
+    relief=np.zeros_like(x)
+    for a,b,r,tilt in locks:
+        dx,dy=(x-a)/r,(y-b)/r
+        angle=np.arctan2(dy,dx)+tilt
+        radius=np.hypot(dx,dy)
+        rim=.78+.16*np.cos(angle+radius*2.3)
+        relief+=r*(.23*np.exp(-((radius-rim)/.34)**2)
+                  -.4*np.exp(-(radius/.48)**2)-.10*np.exp(-((radius-1.28)/.24)**2))
+    return relief
+
+
+def creases(x, y, paths):
+    """A signed relief along measured, tapering fold lines in camera pixels."""
+    relief = np.zeros_like(x)
+    for depth, points in paths:
+        line = np.zeros_like(x)
+        for (a, b, r), (c, d, s) in zip(points, points[1:]):
+            dx, dy = c - a, d - b
+            t = clip(((x - a)*dx + (y - b)*dy) / (dx*dx + dy*dy))
+            dist = (x - a - t*dx)**2 + (y - b - t*dy)**2
+            width = r + (s - r)*t
+            line = np.maximum(line, clip(width/5) * np.exp(-dist/np.maximum(1, width**2)))
+        relief += depth * line
+    return relief

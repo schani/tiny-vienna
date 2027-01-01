@@ -12,7 +12,7 @@ source = Path(__file__).resolve().parent
 sys.path.insert(0, str(source))
 parser = argparse.ArgumentParser()
 parser.add_argument('id', type=str)
-parser.add_argument('stage', choices=['prepare', 'bundle', 'normals', 'volume', 'inspect_volume', 'fit', 'export'])
+parser.add_argument('stage', choices=['prepare', 'bundle', 'normals', 'volume', 'inspect_volume', 'fit', 'heads', 'export'])
 args = parser.parse_args()
 if not re.fullmatch(r'[a-z][a-z0-9_-]+', args.id):
     parser.error('invalid work id')

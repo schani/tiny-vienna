@@ -87,7 +87,7 @@ def secondary(v):
         for i in range(4):offset=.42*offset+.58*(edge@offset)/counts
         v+=offset[:,None]*R[2]*1.28
     return v
-if cfg.secondary:v=secondary(v)
+if cfg.secondary and not getattr(cfg, 'separate_heads', False):v=secondary(v)
 cfg.finish(v,f)
 v=v.astype('f')
 np.savez('posed.npz',v=v,f=f)

@@ -54,6 +54,14 @@ def check_wrestlers():
             points = np.frombuffer(data.read(6 * n), '<i2').reshape(-1, 3) / 4000
             data.read(6 * n)  # normals and colours
             faces = np.frombuffer(data.read(4 * count), '<u4').reshape(-1, 3)
+            # The array may be watertight by index but torn once the scan
+            # writer has rounded coordinates to quarter millimetres.
+            lattice = np.rint(points * 4000).astype(np.int64)
+            if len(np.unique(lattice, axis=0)) != n:
+                raise ValueError(f'{level} wrestlers have unwelded coincident vertices')
+            p, q, r = lattice[faces].transpose(1, 0, 2)
+            if (np.cross(q-p, r-p) == 0).all(axis=1).any():
+                raise ValueError(f'{level} wrestlers have a collapsed triangle')
             a, b = faces.ravel(), np.roll(faces, 1, axis=1).ravel()
             edges = coo_matrix((np.ones(count, dtype=np.int32), (a, b)), shape=(n, n)).tocsr()
             if connected_components(edges, directed=False, return_labels=False) != 1:

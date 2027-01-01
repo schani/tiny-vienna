@@ -2,7 +2,7 @@
 import config as cfg
 import numpy as np, cv2 as cv
 from common import normal,render,show,project,G,clip
-from topology import repair
+from topology import repair, snap
 import fast_simplification as fs,gzip,struct
 from scipy.ndimage import maximum_filter
 from scipy.sparse import coo_matrix,diags
@@ -59,7 +59,11 @@ def weather(v,f):
     curvature=np.sum((blur@v-v)*n*[1,-1,1],1)
     trap=clip(.15-.38*n[:,1]+.42*curvature)
     shade=(1-wash)*(.5*trap+.5*(blur@trap))
-    c=np.array([228.,219.,202.])-shade[:,None]*[89,89,83]+wash[:,None]*[11,14,18]+np.clip(residual,-70,25)[:,None]
+    # A pale washed crust. Retain darker cuts in the face and hands, but
+    # avoid imposing the photographer's cast shadows on broad sunlit areas.
+    detail=clip(cfg.reserve(v)*1.5)
+    contrast=(.48+.45*detail)*np.clip(residual,-65,22)
+    c=np.array([231.,223.,208.])-shade[:,None]*[52,57,59]+wash[:,None]*[10,13,19]+contrast[:,None]
     return c
 a=np.load('posed.npz');v=a['v'];f=a['f']
 
@@ -77,14 +81,23 @@ v,f=fs.simplify(v.copy(),f.copy(),target_count=cfg.near,agg=5.8)
 for zone in zones[::-1]:v=radial(v,*zone,True)
 
 v,f=repair(v,f)
+if getattr(cfg, "separate_heads", False):
+    from join import join
+    v,f=join(v,f,cfg.separate_heads,radial)
 print('reduced',len(f))
 col=weather(v,f)
 show(v,f,'out',col,size=1)
 p=cfg.place(v)
+if getattr(cfg, 'separate_heads', False):
+    lookup = cKDTree(p)
+    p,f = snap(p,f)
+    col = col[lookup.query(p)[1]]
 near=encode(p,f,col)
 far,idx=fs.simplify(p.copy()*200,f.copy(),target_count=cfg.far,agg=7)
 far/=200
 print("raw far",len(idx),far.min(0),far.max(0))
 far,idx=repair(far,idx)
+if getattr(cfg, 'separate_heads', False):
+    far,idx = snap(far,idx)
 c=col[cKDTree(p).query(far,k=4)[1]].mean(1)
 open('pair.gz','wb').write(gzip.compress(near+encode(far,idx,c),mtime=0))
