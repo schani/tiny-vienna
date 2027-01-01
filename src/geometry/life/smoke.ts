@@ -20,7 +20,6 @@ interface Kind {
 const KINDS = {
   chimney: { width: 0.5, spread: 4.4, height: 8, time: 8, dense: 0.5 },
   vent: { width: 0.42, spread: 3, height: 3.6, time: 4.6, dense: 0.42 },
-  manhole: { width: 0.75, spread: 2, height: 2.5, time: 4.4, dense: 0.4 },
 } satisfies Record<string, Kind>;
 
 export interface PlumeSource extends SmokeSource {
@@ -136,7 +135,7 @@ float billow( vec2 p, float s ) { return mix( puffs( p * 1.9 ), puffs( p * 0.75 
   mesh.frustumCulled = false;
   mesh.renderOrder = 4;
 
-  const share = { chimney: 0, vent: 1, manhole: 0 };
+  const share = { chimney: 0, vent: 1 };
   const shown = new Uint8Array(sources.length);
   return {
     mesh,
