@@ -38,7 +38,7 @@ function westChapel(k: DomKit, s: number) {
     });
     if (s > 0) {
       // slim shaft with an empty tabernacle beside the pier, bronze tablet on it, red marble epitaph under a stone roof; Panoramax 76a721e3
-      k.lathe(TRIM, [[0.17, 0.2], [0.17, 1.02], [0.15, 1.1], [0.1, 1.2], [0.1, 2.72], [0.13, 2.78], [0.1, 2.86], [0.1, 3.0]], -27.05, 0.2, 8);
+      k.solidLathe(TRIM, [[0.17, 0.2], [0.17, 1.02], [0.15, 1.1], [0.1, 1.2], [0.1, 2.72], [0.13, 2.78], [0.1, 2.86], [0.1, 3.0]], -27.05, 0.2, 8);
       k.saint(-27.05, 3.5, 0.04, 1.02);
       k.box('#8b8577', -26, -25.1, 2, 4.7, 1.5, 1.72);
       k.box('#a39c8c', -26.08, -25.02, 4.7, 4.85, 1.5, 1.86);
@@ -50,7 +50,7 @@ function westChapel(k: DomKit, s: number) {
       k.inscribe({ lines: ['Anno · dni · M · CCCC · LXXI', 'an sand Augustins tag', 'ist gestorben der edl', 'vnd vest ritter', 'her Wolfgang Holczer', 'dem got genedig sey', 'vnd allen gelaubigen', 'selen · Amen'], x: e, y: 2.08, z: 0.102, w: 0.92, h: 1.5, stone: '#6e5048', over: 'cross' });
       const FRAME = '#8d8375';
       for (const s of [-1, 1]) {
-        k.lathe(FRAME, [[0.09, 1.24], [0.09, 1.32], [0.075, 1.35], [0.085, 1.39], [0.06, 1.43], [0.055, 2.66], [0.075, 2.7], [0.06, 2.74], [0.1, 2.85], [0.1, 2.9]], e + s * 0.52, 0.12, 12);
+        k.solidLathe(FRAME, [[0.09, 1.24], [0.09, 1.32], [0.075, 1.35], [0.085, 1.39], [0.06, 1.43], [0.055, 2.66], [0.075, 2.7], [0.06, 2.74], [0.1, 2.85], [0.1, 2.9]], e + s * 0.52, 0.12, 12);
         k.volute(FRAME, e + s * 0.36, 1.02, 0.1, 0.02, 0.2, s);
       }
       k.mould(FRAME, [[e - 0.62, 0.06], [e + 0.62, 0.06]], [[0.02, 1.1], [0.1, 1.13], [0.14, 1.18], [0.12, 1.24], [0, 1.26]]);
@@ -73,7 +73,7 @@ function naveSide(k: DomKit, s: number) {
       k.plinth([[a, 0], [b, 0]], 1.05, 0.16);
       k.masonry(a, b, 1.2, 4.95, 0);
       k.at(X(c), 0, 0, 0, () => k.again(`bay ${i % 2} ${s}`, () => {
-        k.lathe(TRIM, [[0.2, 6], [0.1, 6.4], [0.1, 16], [0.2, 16.5]], 0, 0.02, 6);
+        k.solidLathe(TRIM, [[0.2, 6], [0.1, 6.4], [0.1, 16], [0.2, 16.5]], 0, 0.02, 6);
         k.bars(TRIM, new Tracery(0.12).foiled(0, 18.9, 0.88, 4, 0, 0.9).foils(0, 18.9, 0.4, 4, Math.PI / 4, 0.4).bars, 0, 0, 0);
         for (const x of [-3.95, 3.95]) k.bars(TRIM, new Tracery(0.1).foiled(x, 18.95, 0.5, 4, 0, 0.9).bars, 0, 0, 0);
         k.leafCornice(8.4, 20.7, 0.05, 0.45);
@@ -372,7 +372,7 @@ function adlertor(k: DomKit) {
   k.box('#6f6757', -4.6, 4.6, 6.2, 6.32, -2.52, -2.4);
   k.quad('#4f4a43', [-4.6, 7.5, -2.52], [4.6, 7.5, -2.52], [4.6, 10.4, -0.6], [-4.6, 10.4, -0.6]);
   for (const i of [-1, 0, 1]) for (let q = -2; q <= 2; q++) k.limb('#6e6758', [i * STEP + q * 0.05, 6.9, -2.42], [i * STEP + q * 0.62, 10, -0.92], 0.045, 0.045, 4);
-  k.lathe('#7d7566', [[0, 4.35], [0.2, 4.55], [0.2, 4.65]], 0, -2.3, 6);
+  k.solidLathe('#7d7566', [[0, 4.35], [0.2, 4.55], [0.2, 4.65]], 0, -2.3, 6);
   for (const s of [-1, 1]) k.box('#46291f', s * 0.5 - 0.42, s * 0.5 + 0.42, 0.2, 3.5, -2.47, -2.4);
   for (const i of [-1, 0, 1]) {
     const x = i * STEP;
@@ -407,16 +407,16 @@ function adlertor(k: DomKit) {
     const u = inner ? SHAFT : TRIM;
     const z = inner ? 0.12 : 0.3;
     const turn = Math.PI / 8;
-    k.lathe(BASE, [[0.92, 0.2], [0.92, 1.05], [0.78, 1.12], [0.62, 1.32]], x, z, 8, [1, 1], turn);
-    k.lathe(t, [[0.52, 1.3], [0.52, 5.6]], x, z, 8, [1, 1], turn);
-    k.lathe('#c2bcb1', [[0.52, 5.56], [0.64, 5.66], [0.64, 5.74], [0.35, 6.12]], x, z, 8, [1, 1], turn);
+    k.solidLathe(BASE, [[0.92, 0.2], [0.92, 1.05], [0.78, 1.12], [0.62, 1.32]], x, z, 8, [1, 1], turn);
+    k.solidLathe(t, [[0.52, 1.3], [0.52, 5.6]], x, z, 8, [1, 1], turn);
+    k.solidLathe('#c2bcb1', [[0.52, 5.56], [0.64, 5.66], [0.64, 5.74], [0.35, 6.12]], x, z, 8, [1, 1], turn);
     const y = outer ? 8.55 : 8.95;
-    k.lathe(t, [[0.35, 6], [0.35, y - 0.35]], x, z, 8, [1, 1], turn);
+    k.solidLathe(t, [[0.35, 6], [0.35, y - 0.35]], x, z, 8, [1, 1], turn);
     // saint in a tabernacle: bracket, two colonnettes, crocketed spire
-    k.lathe(u, [[0.36, y - 0.4], [0.44, y - 0.12], [0.44, y]], x, z + 0.02, 8, [1, 1], turn);
+    k.solidLathe(u, [[0.36, y - 0.4], [0.44, y - 0.12], [0.44, y]], x, z + 0.02, 8, [1, 1], turn);
     k.box(t, x - 0.3, x + 0.3, y, 10.5, z - 0.3, z - 0.08);
     for (const s of [-1, 1]) k.limb(u, [x + s * 0.33, y, z + 0.22], [x + s * 0.33, 10.35, z + 0.22], 0.045, 0.045, 5);
-    k.lathe(u, [[0.3, 10.2], [0.44, 10.35], [0.44, 10.6], [0.3, 10.7]], x, z, 8, [1, 1], turn);
+    k.solidLathe(u, [[0.3, 10.2], [0.44, 10.35], [0.44, 10.6], [0.3, 10.7]], x, z, 8, [1, 1], turn);
     k.pinnacle(u, x, 10.4, z, inner ? 7.6 : 6.4, 0.58, 0, 7, 0.2);
   }
   k.leafCornice(8.4, 11, 0, 0.36);

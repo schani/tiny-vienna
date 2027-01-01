@@ -382,7 +382,7 @@ export function heathenTower(k: DomKit, height: number, south: boolean) {
       k.sheet(WALL, outline(o), lights, r - 0.35, 0.92);
       k.fine(() => { for (const p of lights) p.forEach((c, j) => { const d = p[(j + 1) % p.length]; k.quad(TRIM, [...c, r - 0.62], [...c, r - 0.35], [...d, r - 0.35], [...d, r - 0.62], 0.7); }); });
       k.pane({ ...o, lights: 2, pane: 'louvre' }, r - 0.62);
-      k.lathe(TRIM, [[0.13, a + 0.95], [0.13, a + 1.05], [0.075, a + 1.13], [0.075, a + 1.98], [0.15, a + 2.18], [0.15, a + 2.28]], 0, r - 0.38, 10);
+      k.solidLathe(TRIM, [[0.13, a + 0.95], [0.13, a + 1.05], [0.075, a + 1.13], [0.075, a + 1.98], [0.15, a + 2.18], [0.15, a + 2.28]], 0, r - 0.38, 10);
       k.box(TRIM, -0.85, 0.85, a + 0.83, a + 0.95, r - 0.4, r + 0.08);
       archFrieze(k, TRIM, hw * 2, b - 0.32, r, 0.66);
       for (let q = -6; q <= 6; q++) k.box(TRIM, q * 0.21 - 0.05, q * 0.21 + 0.05, b - 0.28, b - 0.17, r, r + 0.14);

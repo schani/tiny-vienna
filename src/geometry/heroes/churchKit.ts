@@ -335,7 +335,17 @@ export class Kit {
     this.roof(t, path.map(([x, z]): V3 => [x, y, z]));
   }
 
-  /** solid of revolution from (radius, height) points, bottom to top; `s` stretches it along x and z. With a turn or four sides it is a prism of `seg` sides, else round. */
+  /** Stone supports have bearing faces even where a narrower shaft or a figure stands on them.
+   * Return to the axis in the profile so the cap uses the same rings at every detail level.
+   * Keep hollow work (pipes, galleries and shells) on lathe. */
+  solidLathe(t: Tint, prof: V2[], x = 0, z = 0, seg = 12, s: V2 = [1, 1], turn = 0) {
+    const bottom = prof[0], top = prof[prof.length - 1];
+    const closed = prof.slice();
+    if (bottom[0] > 0) closed.unshift([0, bottom[1]]);
+    if (top[0] > 0) closed.push([0, top[1]]);
+    this.lathe(t, closed, x, z, seg, s, turn);
+  }
+  /** surface of revolution from (radius, height) points, bottom to top; `s` stretches it along x and z. With a turn or four sides it is a prism of `seg` sides, else round. */
   lathe(t: Tint, prof: V2[], x = 0, z = 0, seg = 12, s: V2 = [1, 1], turn = 0) {
     const R = Math.max(...prof.map((p) => p[0])) * (s[0] + s[1]) * 0.5;
     const soft = seg > 4 && turn === 0;

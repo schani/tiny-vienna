@@ -49,7 +49,7 @@ const step = (i: number, o: number): V2 => [2.42 - 0.235 * i + OUT[0] * o, 0.85 
 /** plaited bands, scales of leaves or a climbing scroll on a round shaft */
 function shaft(k: DomKit, x: number, z: number, i: number) {
   const [y0, y1, r] = [0.78, 3.28, 0.1];
-  k.lathe(CARVED, [[0.17, 0.5], [0.17, 0.58], [0.13, 0.62], [0.13, 0.67], [0.15, 0.7], [r, 0.78], [r, y1], [r + 0.045, y1 + 0.03], [r + 0.045, y1 + 0.08], [r + 0.01, y1 + 0.1]], x, z, 14);
+  k.solidLathe(CARVED, [[0.17, 0.5], [0.17, 0.58], [0.13, 0.62], [0.13, 0.67], [0.15, 0.7], [r, 0.78], [r, y1], [r + 0.045, y1 + 0.03], [r + 0.045, y1 + 0.08], [r + 0.01, y1 + 0.1]], x, z, 14);
   const on: Wrap = (u, v, h) => [x + Math.sin(u / r) * (r + h), v, z + Math.cos(u / r) * (r + h)];
   // only the half that faces the opening is carved
   const [lo, hi] = [-0.21 * TAU * r * 1.9, 0.12 * TAU * r * 1.9];
@@ -87,7 +87,7 @@ function shaft(k: DomKit, x: number, z: number, i: number) {
   }
   relief(k, CARVED, list, on);
   // the capital round this core is a work of the sculpture kit
-  k.lathe(DIM, [[0.09, 3.36], [0.1, 3.7], [0.17, 3.92]], x, z, 12);
+  k.solidLathe(DIM, [[0.09, 3.36], [0.1, 3.7], [0.17, 3.92]], x, z, 12);
 }
 
 /** funnel portal inside the porch; the figures on it are works of the sculpture kit */
@@ -197,7 +197,7 @@ function porch(k: DomKit) {
     k.box(NICHE, a, b, 4.42, 5.22, 1.75, 1.757);
     k.box(CARVED, a - 0.05, b + 0.03, 5.2, 5.3, 1.75, 2.12);
     k.box(CARVED, a - 0.02, b, 5.3, 5.36, 1.75, 2.07);
-    k.lathe(CARVED, [[0.09, 4.42], [0.09, 4.48], [0.05, 4.53], [0.05, 5.02], [0.09, 5.1], [0.1, 5.2]], s * 5.02, 2, 8);
+    k.solidLathe(CARVED, [[0.09, 4.42], [0.09, 4.48], [0.05, 4.53], [0.05, 5.02], [0.09, 5.1], [0.1, 5.2]], s * 5.02, 2, 8);
     // frieze of leaves beside the arch
     const [c, d] = [Math.min(s * 2.72, s * 5.58), Math.max(s * 2.72, s * 5.58)];
     k.box(NICHE, c, d, 4.06, 4.36, 1.75, 1.8);
@@ -210,7 +210,7 @@ function porch(k: DomKit) {
       k.leaf(CARVED, x, 4.2 + (q % 2 ? 0.05 : -0.05), 1.78, 0.105, q % 2 ? 1.2 : -1.2);
     }
     // colonnette and capital under the pointed arch
-    k.lathe(CARVED, [[0.12, 0.2], [0.12, 0.6], [0.08, 0.7], [0.08, 3.9], [0.14, 4.02], [0.17, 4.2], [0.19, 4.24], [0.19, 4.34]], s * 2.52, 1.62, 8);
+    k.solidLathe(CARVED, [[0.12, 0.2], [0.12, 0.6], [0.08, 0.7], [0.08, 3.9], [0.14, 4.02], [0.17, 4.2], [0.19, 4.24], [0.19, 4.34]], s * 2.52, 1.62, 8);
     // rain pipe: lengths pushed into each other, held by clamps, a cast shoe at its foot
     const [px, pz] = [s * 5.72, 1.62];
     k.lathe('#4a4c48', [[0.085, 0.2], [0.085, 0.34], [0.078, 0.36], [0.078, 1.5], [0.09, 1.52], [0.092, 1.6], [0.08, 1.63]], px, pz, 14);
@@ -256,7 +256,7 @@ function twin(k: DomKit, x: number, y: number) {
   const eye = Array.from({ length: 24 }, (_, i): V2 => { const a = (i / 24) * TAU; const r = 0.11 + 0.05 * Math.cos(4 * a); return [x + Math.sin(a) * r, y + 1.76 + Math.cos(a) * r]; });
   const head = Array.from({ length: 17 }, (_, i): V2 => [x + Math.cos((i / 16) * Math.PI) * 0.76, y + 1.75 + Math.sin((i / 16) * Math.PI) * 0.76]);
   k.sheet(TRIM, [[x - 0.76, y], [x + 0.76, y], ...head], [hole(x - 0.33), hole(x + 0.33), eye], -0.35);
-  for (const e of [-0.66, 0, 0.66]) k.lathe(TRIM, [[0.09, y], [0.06, y + 0.12], [0.055, y + 0.98], [0.1, y + 1.12], [0.1, y + 1.18]], x + e, -0.28, 8);
+  for (const e of [-0.66, 0, 0.66]) k.solidLathe(TRIM, [[0.09, y], [0.06, y + 0.12], [0.055, y + 0.98], [0.1, y + 1.12], [0.1, y + 1.18]], x + e, -0.28, 8);
 }
 
 /** west front with the Riesentor; local x runs south from the axis, +z toward the square */
@@ -304,7 +304,7 @@ export function westFront(k: DomKit) {
       if (s < 0) twin(k, X(G), 15.7);
       else k.box(TRIM, X(G) - 0.8, X(G) + 0.8, 15.5, 15.68, 0, 0.15);
       for (const [x, r, top] of [[6.3, 0.42, 15.4], [6.95, 0.2, 14.4], [13.1, 0.42, 15.4], [12.4, 0.2, 14.4]])
-        k.lathe(TRIM, [[r * 1.4, 0.2], [r * 1.4, 1.1], [r * 1.15, 1.2], [r * 1.2, 1.32], [r, 1.45], [r, top - 0.55], [r * 1.12, top - 0.5], [r, top - 0.44], [r * 1.45, top - 0.1], [r * 1.5, top]], X(x), 0.05, 12);
+        k.solidLathe(TRIM, [[r * 1.4, 0.2], [r * 1.4, 1.1], [r * 1.15, 1.2], [r * 1.2, 1.32], [r, 1.45], [r, top - 0.55], [r * 1.12, top - 0.5], [r, top - 0.44], [r * 1.45, top - 0.1], [r * 1.5, top]], X(x), 0.05, 12);
       // strip above the outer column
       const [g, h] = span(12.6, 13.7);
       k.box(PALE, g, h, 15.4, 19.2, -0.1, 0.4);
