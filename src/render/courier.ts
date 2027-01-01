@@ -15,7 +15,8 @@ export class Courier {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.OrthographicCamera();
   private readonly target = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
-  private readonly plain = new THREE.MeshBasicMaterial();
+  // The courier draws zero triangles. Share all three instancing variants with the cathedral shadow casters.
+  private readonly plain = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
   private readonly sent = new WeakSet<object>();
   /** The city is being drawn: a load per frame. To be asked how far it is would then keep the driver from its work. */
   live = false;
@@ -46,10 +47,11 @@ export class Courier {
     renderer.compile(scene, this.camera);
     renderer.setRenderTarget(old);
     scene.children = [];
-    const own = renderer.info.programs!.filter((p) => !before.has(p)) as unknown as Array<{ getUniforms: () => unknown }>;
+    const own = renderer.info.programs!.filter((p) => !before.has(p)) as unknown as Array<{ isReady: () => boolean; getUniforms: () => unknown }>;
     // some drivers say that they are ready and compile them when they are first asked for something
     this.mark();
     await this.across(0);
+    while (own.some(p => !p.isReady())) await new Promise(resolve => setTimeout(resolve, 4));
     own.forEach((p) => p.getUniforms());
   }
 

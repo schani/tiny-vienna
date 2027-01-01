@@ -6,7 +6,8 @@ import { Clusters, List, setup, type Setup, type View } from './clusters';
 import { depthOnlyTarget } from './depthTarget';
 import { AO_OUT, FACADE, HAND_OUT, LAMP_ROW, LAMPS } from './facadeShader';
 import { roughness } from './grain';
-import { Samples, heed, Program } from './nave';
+import { Samples, heed } from './nave';
+import { Program } from './rawProgram';
 import { BLUR, GATHER, WHOLE_VERTEX } from './navePasses';
 import { DEPTH_FRAGMENT, SHAPE_FRAGMENT, SHAPE_VERTEX } from './naveShader';
 import { G } from './shading';
@@ -71,7 +72,7 @@ class Outside {
     this.inv = place.clone().invert();
     const gl = (this.gl = renderer.getContext() as WebGL2RenderingContext);
     this.clusters = new Clusters(gl, 3.2e6, 9.5e6);
-    this.programs = { shape: new Program(gl, SHAPE_VERTEX, SHAPE_FRAGMENT.replace('if ( vHigh < uCut ) discard;', '')), depth: new Program(gl, SHAPE_VERTEX, DEPTH_FRAGMENT) };
+    this.programs = { shape: Program.acquire(gl, SHAPE_VERTEX, SHAPE_FRAGMENT.replace('if ( vHigh < uCut ) discard;', '')), depth: Program.acquire(gl, SHAPE_VERTEX, DEPTH_FRAGMENT) };
     this.shade = depthOnlyTarget(renderer, SHADE, SHADE, { type: THREE.UnsignedIntType, filter: THREE.LinearFilter, compare: THREE.LessEqualCompare });
     const depth = this.shade.depthTexture!;
     const u: U = (this.uniforms = {
@@ -182,7 +183,7 @@ class Outside {
     this.renderer.setRenderTarget(keep);
     await Promise.all(jobs);
     some.dispose();
-    for (const p of Object.values(this.programs)) p.check();
+    await Promise.all(Object.values(this.programs).map(p => p.check()));
     for (const [name, m] of Object.entries(this.passes)) heed(this.renderer, name, m);
   }
 
@@ -419,7 +420,7 @@ class Outside {
   dispose(): void {
     this.release();
     this.clusters.dispose();
-    for (const p of Object.values(this.programs)) this.gl.deleteProgram(p.program);
+    for (const p of Object.values(this.programs)) p.release();
     this.shade.dispose();
     this.lampShade?.dispose();
     (this.uniforms.uGrain.value as THREE.Texture).dispose();
