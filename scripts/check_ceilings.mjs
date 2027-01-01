@@ -1,4 +1,4 @@
-// node scripts/check_ceilings.mjs [--fronts] [--routes] [--district] [walk name ...]
+// node scripts/check_ceilings.mjs [--fronts] [--interiors] [--routes] [--district] [walk name ...]
 // Upward orthographic rays. Rasterise only the XZ footprints of triangles
 // onto sampled walking positions, keeping the first visible face from below.
 import { execFileSync } from 'node:child_process';
@@ -10,7 +10,7 @@ import { landmarkWalks } from './walks.mjs';
 const root = process.cwd(), walks = await landmarkWalks(root);
 const { tmp, load, raw, city } = await openModels(root);
 const errors = [];
-function survey(name, group, samples, strict = true) {
+function survey(name, group, samples, strict = true, defer = false) {
   const bins = new Map();
   for (const point of samples) {
     const key = Math.floor(point.x) * 65536 + Math.floor(point.z);
@@ -68,6 +68,7 @@ function survey(name, group, samples, strict = true) {
       }
     }
   });
+  if (defer) return;
   const holes = samples.filter(q=>q.hit == null), reversed = samples.filter(q=>q.back < (q.hit ?? Infinity) - .005);
   const stretched = samples.filter(q=>q.ratio > 4);
   console.log(name, samples.length, 'rays;', holes.length, 'open;', reversed.length, 'back;', stretched.length, 'stretched');
@@ -341,6 +342,70 @@ async function vestibules() {
   survey(axes.length+' vaulted street entrances',fronts,points);
 }
 
+// Stream transformed triangles out of the modelling kits. Keeping the
+// carpenter's full carved surfaces in a second scene costs several GB.
+async function interiors() {
+  const m = await load('ceilings-inside',`
+    export { InKit } from './dom/insideKit';
+    export { shell } from './dom/shell';
+    export { Plan } from './dom/plan';
+    export { AXIS } from './heroes/domRoof';
+    export { HallKit } from './prunksaal/kit';
+    export { dome,arch } from './prunksaal/oval';
+    export { columns,ceiling } from './prunksaal/wing';
+    export { Rooms } from './prunksaal/ways';
+    export { Vector3, Group, Mesh, MeshBasicMaterial, BufferAttribute, BufferGeometry } from 'three';`);
+  const test = (name, boxes, palace, draw) => {
+    const points = [];
+    const plan = palace ? new m.Rooms() : new m.Plan([]);
+    const open = (x,z) => {
+      // The west chapels stand behind grilles. Check those vaults too.
+      if (!palace && x < -19 && Math.abs(z-m.AXIS)>13) return true;
+      // The choir's two outside corners are chamfered, not rectangular.
+      return [[0,0],[.35,0],[-.35,0],[0,.35],[0,-.35]].every(([u,v])=>{
+        const p = new m.Vector3(x+u,palace ? 8.9 : .24,z+v);
+        return plan.free(p,p)===true;
+      });
+    };
+    for (const [x0,x1,z0,z1,eye,top] of boxes)
+      for (let x=x0+.073;x<x1;x+=.22) for (let z=z0+.063;z<z1;z+=.22)
+        if (open(x,z)) points.push({x,z,eye,top});
+    if (!points.length) throw Error('No ceiling rays for '+name);
+    const g = new m.BufferGeometry(), mat = new m.MeshBasicMaterial();
+    const mesh = new m.Mesh(g,mat);
+    const original = m.InKit.prototype.tri;
+    const buf = new Float32Array(9*32000);
+    let n=0;
+    function flush() {
+      if (!n) return;
+      g.setAttribute('position',new m.BufferAttribute(buf.subarray(0,n),3));
+      survey(name,mesh,points,false,true);
+      n=0;
+    }
+    m.InKit.prototype.tri = function(t,a,b,c) {
+      if (this.level && this.level!=='near') return;
+      const u=this.place(a),v=this.place(this.flip?c:b),w=this.place(this.flip?b:c);
+      if (Math.max(u[1],v[1],w[1])<1.6) return;
+      buf.set(u,n); buf.set(v,n+3); buf.set(w,n+6);
+      if ((n+=9)===buf.length) flush();
+    };
+    try { draw(); flush(); } finally { m.InKit.prototype.tri=original; }
+    survey(name,new m.Group(),points);
+  };
+  const z=m.AXIS;
+  const nave=[[-17.9,71.8,z-4.7,z+4.7,2,29],[-29,-20.4,z-4.5,z+4.5,2,14]];
+  for (const s of [-1,1]) for (const [l,r,a,b] of [[-18,62,7.3,16.1],[22,29,17.5,30],[-29.8,-20,13.5,19.5]])
+    nave.push([l,r,z+(s<0?-b:a),z+(s<0?-a:b),2,25]);
+  test('Stephansdom shell',nave,false,()=>m.shell(new m.InKit()));
+  test('Prunksaal wings and oval',[[-37.9,37.9,-4.8,4.8,2,31],[-3,3,-10,10,2,31]],true,()=>{
+    const k=new m.HallKit(7); k.only='frame';
+    for (const x of [-1,1]) {
+      k.at(0,0,0,0,()=>{m.arch(k);m.columns(k);m.ceiling(k)},[x,1,1]);
+      for (const z of [-1,1]) k.at(0,0,0,0,()=>m.dome(k),[x,1,z]);
+    }
+  });
+}
+
 async function district() {
   const byModel = new Map();
   for (const [key, footprint] of Object.entries(walks)) {
@@ -404,6 +469,7 @@ try {
   await below();
   await courts();
   await rivers();
+  if (process.argv.includes('--interiors')) await interiors();
   if (process.argv.includes('--fronts')) await vestibules();
   if (process.argv.includes('--routes')) await routes();
   if (process.argv.includes('--district') || process.argv.slice(2).some(a=>!a.startsWith('--'))) await district();
