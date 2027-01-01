@@ -1,3 +1,4 @@
+import { packedJson } from './cityFiles';
 import { dropCachedFile, fileCacheEnabled, getCachedFile, MAX_CACHED_FILE, putCachedFile } from './fileCache';
 
 function hasRange(init?: RequestInit): boolean {
@@ -52,4 +53,12 @@ export async function maybeGunzip(buf: ArrayBuffer): Promise<ArrayBuffer> {
     return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   }
   return buf;
+}
+
+/** Inflate once, before sharing the Blob with workers. Keep the smaller response in the file cache. */
+export function cityFile(name: string): Promise<Blob> {
+  if (__BUILD__ && packedJson.has(name)) {
+    return need(`./data/${name}.gz`, (res) => new Response(res.body!.pipeThrough(new DecompressionStream('gzip'))).blob());
+  }
+  return need(`./data/${name}`, (res) => res.blob());
 }

@@ -1,5 +1,6 @@
 import { statueReliefs } from './statueRelief';
-import { need } from '../need';
+import { sharedFile } from '../sharedFile';
+import { cityFile, need } from '../need';
 import * as THREE from 'three';
 import { breath, due } from '../render/breath';
 import { release } from '../render/compact';
@@ -53,7 +54,7 @@ reliefStone.onBeforeCompile = sootyStatueMaterial.onBeforeCompile;
 const NEAR_ZOOM = 3.2;
 
 export const loadStatueRecords = async (blob?: Blob | null): Promise<StatueRecord[]> => {
-  const records: StatueRecord[] = blob ? (JSON.parse(await blob.text()) as StatueRecord[]) : await need('./data/statues.json', (r) => r.json());
+  const records: StatueRecord[] = JSON.parse(await (blob ?? await cityFile('statues.json')).text());
   return records.flatMap((r) => [r, ...(r.also ?? []).map((place) => ({ ...r, y: undefined, scale: undefined, ...place }))]);
 };
 
@@ -393,7 +394,7 @@ export function bestView(r: StatueRecord, buildings: BuildingRecord[], tilt: num
 async function nearShape(id: string): Promise<Uint8Array> {
   await MeshoptDecoder.ready;
   if (!import.meta.env.PROD) return need(`./data/statues/${id}.bin`, async (res) => new Uint8Array(await res.arrayBuffer()));
-  return need(`./data/statues/${id}.bin.gz`, async (res) => {
+  return need('./data/statues/' + sharedFile('data/statues', id + '.bin') + '.gz', async (res) => {
     const bytes = new Uint8Array(await res.arrayBuffer());
     // some servers say `content-encoding: gzip` for such files, and the browser has unpacked them already
     if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes;

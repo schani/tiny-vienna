@@ -1,5 +1,6 @@
 import { dropCachedParts } from './fileCache';
-import { maybeGunzip, need } from './need';
+import { sharedFile } from './sharedFile';
+import { cityFile, maybeGunzip, need } from './need';
 import * as THREE from 'three';
 import { G } from './render/shading';
 import './style.css';
@@ -100,7 +101,7 @@ async function init() {
   const names: Record<FileName, string> = { city: 'innere-stadt.json', shops: 'shops.json', streetscape: 'streetscape.json', roads: __BUILD__ ? 'roads-detail.bin' : 'roads-detail.json', meta: 'context-meta.json', facades: 'facades.json', roofs: 'roofs.bin', ridges: 'ridges.json', cover: 'cover.bin', traffic: 'traffic.json', statues: 'statues.json' };
   let patches: ReturnType<typeof packCover> | null = null;
   const files = Object.fromEntries(await Promise.all(Object.entries(names).map(async ([k, f]) => {
-    const file = await need(`./data/${f}`, (r) => r.blob()).catch(() => null);
+    const file = await cityFile(f).catch(() => null);
     if (k === 'cover' && file) patches = packCover(file);
     loading.add(0.01);
     return [k, file] as const;
@@ -601,7 +602,7 @@ async function init() {
     );
     inspPhoto.hidden = !r.credit;
     if (r.credit) {
-      photoImg.src = `./photos/statues/${r.photo}.webp`;
+      photoImg.src = './photos/statues/' + sharedFile('photos/statues', r.photo + '.webp');
       photoImg.alt = `Photograph of ${r.name}`;
       photoCredit.textContent = `Photo: ${r.credit.artist}, ${r.credit.license}`;
       photoCredit.href = r.credit.page;

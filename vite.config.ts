@@ -7,6 +7,8 @@ import { promisify } from 'node:util';
 import { deflateRaw, gzip } from 'node:zlib';
 import { buildSync } from 'esbuild';
 import { defineConfig, type Plugin } from 'vite';
+import { duplicates } from './scripts/duplicates.mjs';
+import { packedJson } from './src/cityFiles';
 import { encodeRoadsPayload } from './src/geometry/roadsPack';
 
 /** Builds a small lookup table (house -> street chunks, absorbed parts, lazy street loaders) so workers only load the streets they build. */
@@ -102,7 +104,7 @@ function filesHash(buildId: string): string {
 }
 
 /** The fine shapes of the statues are published compressed: a fifth less room on the server, the same way over the line. src/geometry/statues.ts unpacks them. */
-function packStatues(): Plugin {
+function packStatues(shared: Record<string, string>): Plugin {
   let out = '';
   return {
     name: 'pack-statues',
@@ -111,6 +113,8 @@ function packStatues(): Plugin {
     async closeBundle() {
       const dir = join(out, 'data/statues');
       if (!existsSync(dir)) return;
+      // Only the production loaders use aliases. Leave the source catalogue intact.
+      for (const path of Object.keys(shared)) await unlink(join(out, path));
       const files = readdirSync(dir).filter((f) => f.endsWith('.bin'));
       const next = async (): Promise<void> => {
         for (let f; (f = files.pop()); ) {
@@ -131,6 +135,20 @@ function packData(): Plugin {
     apply: 'build',
     configResolved(c) { out = c.build.outDir; },
     async closeBundle() {
+      // The catalogue also holds alternatives. Keep the originals available for
+      // future layouts and publish only shapes selected for the present one.
+      const scans = join(out, 'data/scans');
+      if (existsSync(scans)) {
+        const script = buildSync({ entryPoints: ['scripts/used_scans.ts'], bundle: true, write: false, format: 'cjs', platform: 'node' });
+        const used = new Set<string>(JSON.parse(execFileSync(process.execPath, ['-'], { input: script.outputFiles[0].contents, encoding: 'utf8' })));
+        for (const id of used) {
+          if (!existsSync(join(scans, id + '.twg')) || !existsSync(join(scans, id + '.0.pages'))) throw new Error('Missing scan ' + id);
+        }
+        for (const file of readdirSync(scans)) {
+          const match = /^(.+?)\.(?:twg|\d+\.pages)$/.exec(file);
+          if (match && !used.has(match[1])) await unlink(join(scans, file));
+        }
+      }
       const roadsJson = join(out, 'data/roads-detail.json');
       if (existsSync(roadsJson)) {
         const payload = encodeRoadsPayload(JSON.parse(await readFile(roadsJson, 'utf8')));
@@ -138,6 +156,12 @@ function packData(): Plugin {
         await unlink(roadsJson);
       }
       const gz = promisify(gzip);
+      for (const name of packedJson) {
+        const path = join(out, 'data', name);
+        if (!existsSync(path)) continue;
+        await writeFile(path + '.gz', await gz(await readFile(path), { level: 9 }));
+        await unlink(path);
+      }
       // Keep the editable scene manifests as JSON, ship the same bytes compressed.
       for (const hall of ['dom', 'prunksaal']) {
         const scene = join(out, 'data', hall, 'scene.json');
@@ -158,14 +182,15 @@ function packData(): Plugin {
 
 export default defineConfig(({ command }) => {
   const fronts = frontsIndex();
+  const shared = command === 'build' ? duplicates() : {};
   const buildId = command === 'build' ? build() : '';
   const filesId = command === 'build' ? filesHash(buildId) : '';
   return {
     base: './',
     build: { rollupOptions: { input: { city: 'index.html', demel: 'demo/demel/index.html' } } },
-    plugins: [fronts, packStatues(), packData()],
+    plugins: [fronts, packStatues(shared), packData()],
     // none while developing: a worker would bring back the shapes of yesterday's code
-    define: { __BUILD__: JSON.stringify(buildId), __FILES__: JSON.stringify(filesId) },
+    define: { __SHARED_FILES__: JSON.stringify(shared), __BUILD__: JSON.stringify(buildId), __FILES__: JSON.stringify(filesId) },
     // workers load the landmarks and street fronts one by one
     worker: { format: 'es', plugins: () => [fronts] },
     server: {
