@@ -13,8 +13,7 @@ import { frame, scroll, volute } from './palaceKit';
 const PLASTER = '#e2ddd6';
 const TRIM = '#dfdad2';
 const FIGURE = '#efe9dd';
-const DARK = '#2f2c2a';
-const OAK = '#8a5632';
+const OAK = 'oak#835432';
 const IRON = '#23211f';
 const GOLD = 'metal#d6a437';
 
@@ -43,6 +42,54 @@ function spiral(p: Part, m: string, x: number, y: number, z: number, r: number, 
 
 const ellipse = (x: number, y: number, a: number, b: number, n = 36): Pt2[] => Array.from({ length: n }, (_, i) => [x + Math.cos((i / n) * Math.PI * 2) * a, y + Math.sin((i / n) * Math.PI * 2) * b]);
 
+// Singerstraße 16, pal-1 and pal-5 in reference/streets/heroes/neupauer.
+// Hinges are on the jambs. The near edges of the open leaves are visible
+// head-on, the raised fields and drop handles from across the passage.
+function folded(p: Part, x: number, s: number, width: number, top: number) {
+  const q = new Part(), h = width / 2, stile = Math.min(0.115, width * 0.14);
+  const recess = 'oak#56311f', raised = 'oak#92613e', rubbed = 'oak#aa7951';
+  q.box(recess, -h, h, 0.28, top, -0.075, 0, true);
+  for (const k of [-1, 1]) {
+    const u = k * (h - stile / 2);
+    q.box(OAK, u - stile / 2, u + stile / 2, 0.28, top, 0, 0.047);
+  }
+  const a = h - stile, cuts = [0.28, 0.94, 2.27, top];
+  for (let i = 0; i < 3; i++) {
+    const y = cuts[i], b = cuts[i + 1], low = y + 0.125, high = b - 0.07;
+    q.box(OAK, -a, a, y, low, 0, 0.047);
+    q.box(raised, -a + 0.07, a - 0.07, low + 0.07, high - 0.02, 0, 0.027);
+    q.detail(0.045, () => {
+      frame(q, raised, -a, a, low, b, 0, 0.033, 0.055);
+      frame(q, OAK, -a + 0.04, a - 0.04, low + 0.04, b - 0.04, 0, 0.018, 0.035);
+      q.box(rubbed, -a, a, low, low + 0.009, 0.055, 0.062);
+    });
+  }
+  q.box(OAK, -a, a, top - 0.068, top, 0, 0.047);
+  q.box('metal#776149', -h, h, 0.28, 0.44, 0.047, 0.056);
+  q.detail(0.04, () => {
+    const u = s * (h - stile / 2);
+    for (const y of [0.58, 1.97, top - 0.22]) {
+      q.box(IRON, u - 0.035, u + 0.035, y - 0.085, y + 0.085, 0.047, 0.062);
+      q.lathe(IRON, [[0.016,y-0.1],[0.028,y-0.08],[0.025,y+0.08],[0.014,y+0.1]], s*h, 0.047, 7);
+    }
+    const brass = 'metal#b68b4d';
+    q.box('metal#573d28', -u - 0.038, -u + 0.038, 1.15, 1.43, 0.047, 0.064);
+    for (const y of [1.18, 1.39]) q.ball(brass, [-u, y, 0.077], [0.033, 0.034, 0.04], 7);
+    q.limb(brass, [-u,1.18,0.106], [-u,1.39,0.106], 0.016, 0.016, 7);
+    q.ball(IRON, [-u,1.26,0.066], [0.009,0.017,0.005], 6);
+  });
+  const angle = -s * (width > 1 ? 1.39 : 1.46);
+  p.add(q, x - s * h * Math.cos(angle), 0, 0.43 + s * h * Math.sin(angle), angle);
+}
+
+function threshold(p: Part, x: number, w: number) {
+  p.run([[x - w / 2, 0], [x + w / 2, 0]], [[0.72,0.07],[0.72,0.21],[0.705,0.234],[0.67,0.245],[0.36,0.24],[-0.34,0.215]], '#a69b88');
+  for (const s of [-1, 1]) {
+    const a = x + s * w / 2;
+    p.box('#cfc4b1', a - 0.035, a + 0.035, 0.2, 3.22, 0, 0.32);
+  }
+}
+
 function neupauer(p: Part) {
   const F = 0.6;
   const gate: Win = { x: 0, w: 2.7, lo: 0.2, hi: 5, arch: true };
@@ -50,32 +97,60 @@ function neupauer(p: Part) {
   p.wall(PLASTER, -5.3, 5.3, 0.2, 6.2, [gate, ...doors], F, 0.28);
   for (const s of [-1, 1]) p.quad(PLASTER, ...((s > 0 ? [[5.3, 0.2, F], [5.3, 0.2, 0], [5.3, 6.2, 0], [5.3, 6.2, F]] : [[-5.3, 0.2, 0], [-5.3, 0.2, F], [-5.3, 6.2, F], [-5.3, 6.2, 0]]) as [V3, V3, V3, V3]));
 
-  // open gate: leaves folded back, light at the end of the passage, iron fanlight over an oak beam
-  p.flat(DARK, -1.4, 1.4, 0.2, 5.05, F - 0.27);
-  p.flat('#8f938c', -0.62, 0.62, 0.45, 1.9, F - 0.26);
-  p.prism('#8f938c', Array.from({ length: 9 }, (_, i): Pt2 => [Math.cos((i * Math.PI) / 8) * 0.62, 1.9 + Math.sin((i * Math.PI) / 8) * 0.62]), F - 0.27, F - 0.26);
-  p.flat('#2a3130', -0.4, 0.4, 0.45, 1.85, F - 0.25);
-  for (const s of [-1, 1]) p.box(OAK, s * 1.2 - 0.14, s * 1.2 + 0.14, 0.25, 3.5, F - 0.27, F - 0.08);
-  p.box('#a0673a', -1.36, 1.36, 3.42, 3.74, F - 0.27, F + 0.08);
-  p.box('#a0673a', -0.07, 0.07, 3.7, 4.98, F - 0.27, F - 0.1);
-  // scrolls of the iron fanlight
+  // Continue through to the vaulted hall of singerPieces.ts. No scenery
+  // painted across the mouth: the second arch is at the far end of the hall.
+  threshold(p, 0, gate.w);
+  for (const s of [-1, 1]) folded(p, s * 1.265, s, 1.32, 3.39);
+  p.box(OAK, -1.36, 1.36, 3.4, 3.73, 0.3, 0.53, true);
+  // Built-up, stepped transom with a deep central key and gilt fillets.
+  p.run([[-1.37,0.53],[-1.1,0.53],[-1.04,0.57],[-0.3,0.57],[-0.26,0.63],[0.26,0.63],[0.3,0.57],[1.04,0.57],[1.1,0.53],[1.37,0.53]],
+    [[0,3.4],[0.055,3.42],[0.055,3.46],[0.025,3.49],[0.04,3.56],[0.04,3.63],[0.075,3.67],[0.075,3.71],[0,3.74]],
+    [OAK,'oak#946442',OAK,'oak#75432a',OAK,'oak#986841',OAK,'oak#60432a']);
+  p.box(OAK, -0.085, 0.085, 3.72, 4.98, 0.28, 0.47);
+  p.detail(0.055, () => {
+    for (let i=0; i<4; i++) {
+      const y = 3.78 + i * 0.29;
+      frame(p, 'oak#a87648', -0.07, 0.07, y, y+0.26, 0.47, 0.018, 0.018);
+      p.ball('metal#936634', [0,y+0.13,0.49], [0.032,0.048,0.022], 7);
+    }
+  });
+  p.arc('sky#45514f', 0, 3.65, 0, 1.35, 0.23, 0.25, 0, Math.PI, 24);
   for (const s of [-1, 1]) {
-    for (const [x, y, r, k] of [[0.3, 4.62, 0.17, 1], [0.32, 4.2, 0.2, -1], [0.3, 3.84, 0.11, 1], [0.72, 4.36, 0.19, 1], [0.7, 3.95, 0.17, -1], [1.03, 4.05, 0.13, 1], [1.12, 3.82, 0.08, -1], [0.62, 4.7, 0.1, -1]]) spiral(p, '#57504a', s * x, y, F - 0.17, r, s * k, 1.5, 0.018);
+    for (const [x, y, r, k] of [[0.3, 4.62, 0.17, 1], [0.32, 4.2, 0.2, -1], [0.3, 3.86, 0.11, 1], [0.72, 4.36, 0.19, 1], [0.7, 3.95, 0.17, -1], [1.03, 4.05, 0.13, 1], [1.12, 3.82, 0.08, -1], [0.62, 4.64, 0.1, -1]]) {
+      spiral(p, '#403d36', s*x, y, 0.385, r, s*k, 1.5, 0.012);
+    }
+    p.detail(0.04, () => {
+      // Tie the curls to the perimeter and to the centre stile.
+      for (const [x,y,a,b] of [[0.08,4.02,0.32,4.0],[0.32,4,0.7,4.12],[0.7,4.12,1.03,4.18],[1.03,4.18,1.15,4.13],[0.08,4.43,0.32,4.4],[0.32,4.4,0.62,4.54],[0.62,4.54,0.72,4.55],[0.3,4.79,0.3,4.9],[0.3,3.75,0.3,3.72],[0.7,3.78,0.7,3.72],[1.12,3.74,1.12,3.72]])
+        p.limb(IRON,[s*x,y,0.385],[s*a,b,0.385],0.013,0.013,5);
+    });
   }
-  p.arc(IRON, 0, 3.68, 1.24, 1.32, F - 0.2, F - 0.14, 0, Math.PI, 24);
-  p.arc(TRIM, 0, 3.65, 1.35, 1.6, F, F + 0.14, 0, Math.PI, 14);
+  p.arc(IRON, 0, 3.65, 1.24, 1.32, 0.33, 0.41, 0, Math.PI, 24);
+  p.arc(TRIM, 0, 3.65, 1.35, 1.6, F, F + 0.14, 0, Math.PI, 24);
 
   for (const w of doors) {
     const s = Math.sign(w.x);
-    p.flat(DARK, w.x - 0.7, w.x + 0.7, 0.2, 3.3, F - 0.26);
-    p.box(OAK, w.x + s * 0.48 - 0.17, w.x + s * 0.48 + 0.17, 0.25, 3.2, F - 0.26, F - 0.12);
+    threshold(p, w.x, w.w);
+    folded(p, w.x + s * 0.56, s, 1.14, 3.16);
     p.surround(TRIM, w, F, 0.16, 0.08, 0);
     p.box(TRIM, w.x - 0.86, w.x + 0.86, 3.41, 3.55, F, F + 0.14);
     // oval window with an iron grille under a mask
-    p.prism(TRIM, ellipse(w.x, 4.65, 0.74, 0.84), F, F + 0.12);
-    p.prism(PLASTER, ellipse(w.x, 4.65, 0.61, 0.71), F + 0.1, F + 0.15);
-    p.prism('glass#39393a', ellipse(w.x, 4.65, 0.48, 0.58), F + 0.1, F + 0.17);
-    for (const k of [-1, 1]) for (const [u, v, r, d] of [[0.17, 0.3, 0.13, 1], [0.24, 0, 0.13, -1], [0.17, -0.3, 0.13, 1]]) spiral(p, '#6a625a', w.x + k * u, 4.65 + v, F + 0.18, r, k * d, 1.4, 0.014);
+    const y = 4.65;
+    p.prism('sky#485755', ellipse(w.x, y, 0.49, 0.59), F, F + 0.04);
+    const rim = new Part();
+    for (const [a,b,d] of [[0.47,0.5,0.14],[0.5,0.55,0.17],[0.55,0.62,0.125],[0.62,0.65,0.16],[0.65,0.72,0.09]]) {
+      rim.curve(() => rim.arc(TRIM, 0, 0, a, b, 0, d, 0, Math.PI * 2, 36));
+    }
+    for (let j=1; j<rim.pos.length; j+=3) rim.pos[j] *= 1.2;
+    p.add(rim, w.x, y, F);
+    p.detail(0.035, () => {
+      for (const t of [-1,1]) for (const k of [-1,0,1]) {
+        const a = 0.5*k, b = Math.sqrt(0.5-a*a);
+        p.limb(IRON, [w.x+0.48*(a-b),y+t*0.58*(a+b),F+0.11], [w.x+0.48*(a+b),y+t*0.58*(a-b),F+0.11], 0.012, 0.012, 5);
+      }
+      p.ball('metal#7b6137', [w.x,y,F+0.132], [0.045,0.045,0.028], 8);
+    });
+    for (const k of [-1, 1]) for (const [u, v, r, d] of [[0.17, 0.3, 0.13, 1], [0.24, 0, 0.13, -1], [0.17, -0.3, 0.13, 1]]) spiral(p, IRON, w.x + k * u, y + v, F + 0.13, r, k * d, 1.4, 0.01);
     for (const k of [-1, 1]) p.limb(TRIM, [w.x + k * 0.55, 3.95, F + 0.08], [w.x + k * 0.86, 3.72, F + 0.08], 0.1, 0.05, 4);
   }
 

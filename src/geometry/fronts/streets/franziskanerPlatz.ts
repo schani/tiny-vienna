@@ -31,7 +31,15 @@ function gate1(q: Part, c: number): void {
     const v = c + s * 3.95; q.box(S, v - 0.34, v + 0.34, -0.6, 1.0, 0, 0.3); q.pilaster(S, v, 0.5, 1.0, 4.55, 0, 0.18);
     // half of the pediment with its scroll
     const r: Pt2[] = Array.from({ length: 11 }, (_, i) => { const a = ((180 - i * 6.2) * Math.PI) / 180; return [c + s * (-Math.cos(a) * 2.35 + 0.1), 5.6 + Math.sin(a) * 1.05]; });
-    for (let i = 0; i + 1 < r.length; i++) { const [a, b] = [r[i], r[i + 1]], o: Pt2[] = [[a[0], a[1] - 0.24], [b[0], b[1] - 0.24], b, a]; q.prism(S, s < 0 ? o : [...o].reverse(), 0, 0.72); const t: Pt2[] = [[a[0], 5.55], [b[0], 5.55], [b[0], b[1] - 0.24], [a[0], a[1] - 0.24]]; q.prism(S, s < 0 ? t : [...t].reverse(), 0, 0.22); }
+    for (let i = 0; i + 1 < r.length; i++) { const [a, b] = [r[i], r[i + 1]], o: Pt2[] = [[a[0], a[1] - 0.24], [b[0], b[1] - 0.24], b, a]; q.prism(S, s < 0 ? o : [...o].reverse(), 0, 0.72);
+      // Clip the infill where the descending cornice meets its base.
+      const low = a[1] - 0.24, high = b[1] - 0.24;
+      if (high <= 5.55) continue;
+      const left = low >= 5.55 ? a[0] : a[0] + (b[0]-a[0])*(5.55-low)/(high-low);
+      const t: Pt2[] = [[left,5.55], [b[0],5.55], [b[0],high]];
+      if (low > 5.55) t.push([a[0],low]);
+      q.prism(S, s < 0 ? t : [...t].reverse(), 0, 0.22);
+    }
     q.arc(S, c + s * 1.02, 6.28, 0, 0.36, 0, 0.78, 0, Math.PI * 2, 16); q.arc(S, c + s * 1.02, 6.28, 0.1, 0.2, 0.78, 0.84, 0, Math.PI * 2, 12);
   }
   bracket(q, S, c, 3.7, 4.55, 0, 0.5, 0.44); q.box(S, c - 2.2, c + 2.2, 4.55, 4.75, 0, 0.55, true); q.box(S, c - 2.2, c + 2.2, 4.75, 5.35, 0, 0.45, true); q.box(S, c - 4.35, c + 4.35, 4.55, 5.35, 0, 0.16, true);
