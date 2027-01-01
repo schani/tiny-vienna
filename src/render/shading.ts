@@ -725,10 +725,14 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   // some houses were painted last year, others long ago
   float age = smoothstep( 0.3, 0.72, textureLod( gGrain, w.xz * 0.0061, log2( max( 1e-4, max( length( wx ), length( wy ) ) * 256.0 * 0.0061 ) ) ).r );
   float grey = dot( c, vec3( 0.3, 0.55, 0.15 ) );
-  // Light ashlar, balusters and carved trim share the pale end of the
-  // sculpture palette. Leave glass, paint, timber and paving alone.
-#if defined( G_FLOOD ) && !defined( G_PANES ) && !defined( G_TIMBER ) && !defined( G_PLASTER ) && !defined( G_MIRROR ) && !defined( G_GLAZING ) && !defined( USE_MAP )
-  c *= 1.0 - 0.25 * smoothstep( 0.46, 0.84, min( c.g, c.r ) ) * smoothstep( 0.24, 0.49, c.b );
+  // Light ashlar, balusters and carved trim. unify() also gives untextured
+  // materials a 1x1 white map and non-buildings a zero building number.
+#if defined( G_FLOOD ) && !defined( G_PANES ) && !defined( G_TIMBER ) && !defined( G_PLASTER )
+  bool masonry = vFlood.z > 0.5;
+#ifdef USE_MAP
+  masonry = masonry && textureSize( map, 0 ).x == 1;
+#endif
+  if ( masonry ) c *= 1.0 - 0.17 * smoothstep( 0.55, 0.85, min( c.g, c.r ) ) * smoothstep( 0.24, 0.49, c.b );
 #endif
   if ( abs( n.y ) < 0.93 ) {
     vec4 broad = texture( gGrain, vec2( side, w.y ) * 0.071 );
