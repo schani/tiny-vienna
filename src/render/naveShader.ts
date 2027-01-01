@@ -1,3 +1,4 @@
+import { CLUSTER_POSITION } from './clusterCorners';
 import { DETAIL_UV } from './domDetail';
 import type { Box, Hall } from './hall';
 
@@ -51,7 +52,7 @@ vec3 facingNormal( vec3 n, vec3 v ) {
 export const SHAPE_VERTEX = /* glsl */ `#version 300 es
 precision highp float;
 precision highp int;
-layout( location = 0 ) in vec3 aAt;
+${CLUSTER_POSITION}
 layout( location = 1 ) in vec2 aNor;
 layout( location = 2 ) in vec4 aCol;
 uniform mat4 uClip, uPlace;
@@ -62,6 +63,7 @@ out float vHigh;
 flat out int vStuff;
 ${FROM_CORNER}
 void main() {
+  vec3 aAt = clusterPosition();
   vN = mat3( uPlace ) * unfold( aNor );
   vC = aCol;
   vHigh = aAt.y;

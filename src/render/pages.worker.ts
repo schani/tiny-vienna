@@ -1,3 +1,4 @@
+import { packCorners } from './clusterCorners';
 import { need } from '../need';
 import { Reader, code, page } from './pages';
 
@@ -35,10 +36,8 @@ self.onmessage = async ({ data }: MessageEvent<Ask>) => {
     for (const p of pages) {
       const { corners, index, spheres, parts, starts } = page(p.corners, p.indices, p.clusters, p.groups);
       code(reader.open(new Uint8Array(buf, p.at - from, p.bytes)), { corners, index, spheres, parts, starts }, step);
-      const whole = new Int32Array(corners.buffer), place = new Float32Array(corners.buffer);
-      for (let i = 0; i < whole.length; i += 5) for (let a = 0; a < 3; a++) place[i + a] = whole[i + a] * step;
       for (let i = 0; i < index.length; i++) index[i] += p.base;
-      const one = { id: p.id, corners: corners.buffer, index: index.buffer, spheres: spheres.buffer, parts: parts.buffer, starts: starts.buffer };
+      const one = { id: p.id, corners: packCorners(corners.buffer, step), index: index.buffer, spheres: spheres.buffer, parts: parts.buffer, starts: starts.buffer };
       post({ page: one }, [one.corners, one.index, one.spheres, one.parts, one.starts]);
       done++;
     }
