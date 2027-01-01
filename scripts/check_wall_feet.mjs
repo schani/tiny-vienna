@@ -1,23 +1,29 @@
 // node scripts/check_wall_feet.mjs [report.tsv]
-// Set WIEN_PLAN to a previous plan.json to replay with that survey.
+// Replay a previous survey with WIEN_PLAN, CANAL_PLAN and ROADS_PLAN (JSON paths).
 // The TSV is a candidate list, including deliberate drops at unguarded
 // banks, stair heads, ramp entrances, outside map edges and under buildings.
-// Only the surveyed sidewalk controls below assert continuity.
+// Run with PYTHON set to the interpreter with Shapely and numpy. A new
+// spatial cluster or a failed sidewalk control fails the check. Pass
+// --views report.json directory to inspect the first 40 in Three.js.
 // Compare the ground under the walker with the first surface the eye can see
 // at the foot of the wall. Local datum before draping: the same ground lift
 // applies to both street and river rim. No vertical wall counts as a floor.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
+import { homedir, tmpdir } from 'node:os';
 import { build } from 'esbuild';
 import earcut from 'earcut';
 const json = path => JSON.parse(readFileSync(path, 'utf8'));
-const rd = json('public/data/roads-detail.json'), city = json('public/data/innere-stadt.json');
+const rd = json(process.env.ROADS_PLAN ?? 'public/data/roads-detail.json'), city = json('public/data/innere-stadt.json');
 const ss = json('public/data/streetscape.json');
 const src = await build({ stdin: { resolveDir: process.cwd(), contents: `
-  export { flat2,flat3,waterAt,moved,turned } from './src/geometry/landmarks/water/plan';
+  export { dryBank } from './src/geometry/landmarks/stadtpark-teich/ground';
+  export { flat2,flat3,waterAt } from './src/geometry/landmarks/water/plan';
   export { triangles } from './src/geometry/landmarks/water/floor';
   export { mend,unwanted } from './src/geometry/landmarks/wienfluss/ground';
   export { stairwell } from './src/geometry/stairwell';` }, bundle:true, write:false, format:'esm' });
-const { flat2,flat3,waterAt,moved,turned,triangles,mend,unwanted,stairwell } =
+const { flat2,flat3,waterAt,dryBank,triangles,mend,unwanted,stairwell } =
   await import('data:text/javascript;base64,' + Buffer.from(src.outputFiles[0].contents).toString('base64'));
 
 const cells = new Map(), cell = x => Math.floor(x/4);
@@ -42,7 +48,8 @@ function flat(rings,h,layer) {
   const ids=earcut(xy,rings.map(r=>n+=r.length/2).slice(0,-1));
   for(let i=0;i<ids.length;i+=3) triangle(verts[ids[i]],verts[ids[i+1]],verts[ids[i+2]],layer);
 }
-const lines=[];
+const lines=[], verticals=[];
+const render=process.argv[2]==='--views';
 function ring(kind,r,closed=true) {
   for(let i=0;i<r.length-(closed?0:1);i++) lines.push([kind,r[i],r[(i+1)%r.length]]);
 }
@@ -54,6 +61,7 @@ for(const [,material,h,,...rs] of rd.surfaces) {
 for(let i=0;i<rd.walls.length;i+=7){
   const [x,z,u,v]=rd.walls.slice(i,i+4);
   lines.push(['kerb',[x,z],[u,v]]);
+  if(render) verticals.push([[x,z],[u,v],rd.walls[i+4],rd.walls[i+5],'kerb']);
 }
 for(const b of city.buildings) if(b.minH<1) for(const r of [b.outer,...(b.holes??[])]) ring('house',r);
 for(const r of rd.features.ramps) ring('ramp',pairs(r.ring));
@@ -66,7 +74,7 @@ const marks='src/geometry/landmarks/';
 for(const key of ['khm','nhm']) for(const r of json(marks+key+'.json').cuts) ring(key,r);
 for(const key of ['wienfluss','donaukanal','stadtpark-teich']){
   const wien=key==='wienfluss';
-  const p=json(wien && process.env.WIEN_PLAN ? process.env.WIEN_PLAN : marks+key+'/plan.json');
+  const p=json(wien && process.env.WIEN_PLAN ? process.env.WIEN_PLAN : (key==='donaukanal' && process.env.CANAL_PLAN) || marks+key+'/plan.json');
   const level=waterAt(p);
   const xz=([x,,z])=>[x,z];
   const add=(rs,layer)=>{
@@ -74,7 +82,7 @@ for(const key of ['wienfluss','donaukanal','stadtpark-teich']){
     for(let i=0;i<t.length;i+=3) triangle(t[i],t[i+1],t[i+2],layer);
   };
   if(p.ring) {
-    const shore=moved(p.ring,(turned(p.ring)>0?-1:1)*1.12);
+    const shore=dryBank(p.ring);
     const wet=p.ring.map(([x,z])=>[x,level(x,z)+.07,z]), dry=shore.map(([x,z])=>[x,.2,z]);
     ring('pond',p.ring);
     ring('pond',shore);
@@ -94,21 +102,48 @@ for(const key of ['wienfluss','donaukanal','stadtpark-teich']){
     add(rings,key+'-'+i);
     for(const q of rings) ring('quay',q.map(xz));
   }
-  for(const rs of p.cap??[]) add(rs.map(flat3),'cap');
-  for(const [h,...q] of p.steps??[]) flat([flat2(q).flat()],h/100,'tread');
+  for(const rs of p.cap??[]) {
+    const rr=rs.map(flat3);
+    add(rr,'cap');
+    if(render)for(const r of rr)r.forEach((a,i)=>verticals.push([xz(a),xz(r[(i+1)%r.length]),a[1]-4,a[1],'cap']));
+  }
+  for(const [h,...q] of p.steps??[]) {
+    const r=flat2(q);
+    flat([r.flat()],h/100,'tread');
+    if(render)r.forEach((a,i)=>verticals.push([a,r[(i+1)%r.length],h/100-.45,h/100,'tread']));
+  }
   for(const [kind,,q] of p.walls??[]){
     const r=flat3(q);
     if(wien && unwanted(r[0][0],r[0][2],kind)) continue;
     ring(key,r.map(xz));
+    if(render) r.forEach((a,i)=>verticals.push([xz(a),xz(r[(i+1)%r.length]),-15,a[1],'parapet']));
     add([r],'wall');
   }
-  for(const q of p.face??[]) ring('retaining',flat3(q).map(xz),false);
+  for(const q of p.face??[]) {
+    const r=flat3(q);
+    ring('retaining',r.map(xz),false);
+    if(render)for(let i=1;i<r.length;i++){
+      const a=r[i-1], b=r[i];
+      if(wien && unwanted((a[0]+b[0])/2,(a[2]+b[2])/2,'face'))continue;
+      verticals.push([xz(a),xz(b),level(a[0],a[2])-.5,a[1],'retaining']);
+    }
+  }
   for(const [,,q] of p.rails??[]) ring('rail',flat3(q).map(xz),false);
   for(const rs of p.water){
     const rings=rs.map(r=>flat2(r).map(([x,z])=>[x,level(x,z),z]));
     for(const r of rings) ring('water',r.map(xz));
     add(rings,'water');
   }
+}
+if(render){
+  for(const [height,,...r] of rd.context) if(height) {
+    const q=pairs(r);
+    q.forEach((a,i)=>verticals.push([a,q[(i+1)%q.length],-.5,height,'house']));
+  }
+  for(const [k,a,b] of lines) if(k==='house')verticals.push([a,b,-.5,10,k]);
+  const {views}=await import('./wall_views.mjs');
+  views(json(process.argv[3]),process.argv[4],cells,verticals);
+  process.exit(0);
 }
 // Intersect the ray with each plane and check barycentric coordinates.
 // Parameter 1 reaches the intended level, beyond that the ray falls into a gap.
@@ -132,7 +167,7 @@ function cast(x,z,y,dx,dz,dy){
   }
   return y+dy*first;
 }
-const stats={}, rows=['edge\tx\tz\tfrom\tto\tdrop\toffset'];
+const stats={}, rows=['edge\tx\tz\tfrom\tto\tdrop\toffset\tnx\tnz\th\tfoot\tbelow\twidth\tlength'];
 for(const [kind,[x,z],[u,v]] of lines){
   const L=Math.hypot(u-x,v-z), n=Math.ceil(L/.35);
   const s=stats[kind]??={edges:0,rays:0,low:0,void:0};
@@ -147,12 +182,26 @@ for(const [kind,[x,z],[u,v]] of lines){
       const y=cast(px,pz,h+1.64,nx*(.055-d),nz*(.055-d),-1.64);
       if(y>=h-.150001) continue;
       if(Number.isFinite(y)) s.low++; else s.void++;
-      rows.push([kind,ax.toFixed(3),az.toFixed(3),from,layer,(h-y).toFixed(3),side*d].join('\t'));
+      const hit=layer, foot=cast(ax+nx*.055,az+nz*.055,4,0,0,-1), below=layer;
+      let width=0;
+      for(let r=.055;r<d;r+=.05){
+        if(cast(ax+nx*r,az+nz*r,4,0,0,-1)>=h-.150001) break;
+        width=r+.025;
+      }
+      rows.push([kind,ax.toFixed(3),az.toFixed(3),from,hit,(h-y).toFixed(3),side*d,nx.toFixed(4),nz.toFixed(4),h.toFixed(3),foot.toFixed(3),below,width.toFixed(3),(L/n).toFixed(3)].join('\t'));
     }
   }
 }
 console.table(stats);
-if(process.argv[2]) writeFileSync(process.argv[2],rows.join('\n')+'\n');
+const temp=process.argv[2] ? null : mkdtempSync(join(tmpdir(),'feet-'));
+const report=process.argv[2] ?? join(temp,'report.tsv');
+writeFileSync(report,rows.join('\n')+'\n');
+const local=join(homedir(),'.cache/tw-scratch/venv/bin/python');
+const result=spawnSync(process.env.PYTHON ?? (existsSync(local)?local:'python3'),
+  ['scripts/wall_places.py',report],{stdio:'inherit',env:{...process.env,OPENBLAS_NUM_THREADS:'1'}});
+if(temp)rmSync(temp,{recursive:true});
+if(result.error)throw result.error;
+if(result.status!==0)process.exitCode=1;
 // The reported viewpoint is farther back than the standard probes. Its
 // whole sidewalk used to be below the eye probes, including their origins.
 const atStreet=cast(1076.2,-358,4,0,0,-1);
