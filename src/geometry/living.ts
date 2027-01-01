@@ -88,7 +88,7 @@ export function buildLivingCity(
   let walkGrid: WalkGrid | null = null;
   let pigeons: Pigeons | null = null;
   let night = false;
-  let busy = 1;
+  let hour = 16;
   let season: Season = 'spring';
   let rain = false, snow = false;
   void loadCars().then(loadHorses);
@@ -137,7 +137,7 @@ export function buildLivingCity(
     await breath();
     pigeons = buildPigeons(group, grid, crowd);
     group.add(traffic.group, crowd.group, trams.group);
-    crowd.setBusy(busy);
+    crowd.setHour(hour);
     traffic.setNight(night);
     traffic.setSeason(season);
     parked.add(traffic.still);
@@ -252,8 +252,8 @@ export function buildLivingCity(
       crowd?.setRain(to, snow);
     },
     setHour: (h) => {
-      busy = h < 1 ? 0.15 : h < 5.5 ? 0 : h < 8 ? 0.35 : h < 19 ? 1 : h < 22.5 ? 0.6 : 0.3;
-      crowd?.setBusy(busy);
+      hour = h;
+      crowd?.setHour(h);
     },
     getFollowTarget,
     startle: (x, z, reach) => pigeons?.startle(x, z, reach) ?? false,

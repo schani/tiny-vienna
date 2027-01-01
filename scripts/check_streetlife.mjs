@@ -1,6 +1,7 @@
 // Run from the project root. Exercises the real geometry, instance counts
 // and shader sources without a city browser. glslangValidator is optional.
 // Add --gait to step all 4,394 walkers for one minute at 30 Hz.
+// Add --attendance to sample nine sites at the afternoon peak and at night.
 import assert from 'node:assert/strict';
 import { readFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -195,5 +196,11 @@ finally { stop(); await rm(tmp, { recursive: true, force: true }); }
 if (!process.exitCode && process.argv.includes('--gait')) {
   const run = spawnSync(process.execPath, ['scripts/check_walkers.mjs', '60', '4800', '40', 'gait'], { stdio: 'inherit' });
   assert.equal(run.status, 0);
+}
+if (!process.exitCode && process.argv.includes('--attendance')) {
+  for (const hour of ['16', '1']) {
+    const run = spawnSync(process.execPath, ['scripts/check_walkers.mjs', '60', '9000', '40', 'squares', hour, 'summer'], { stdio: 'inherit' });
+    assert.equal(run.status, 0);
+  }
 }
 process.exit(process.exitCode || 0);

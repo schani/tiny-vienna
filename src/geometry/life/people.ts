@@ -7,6 +7,7 @@ import { groundHeight, standingLift } from '../terrain';
 import { meetsWall, terraceWay } from '../terrace';
 import { BodyMesh, P, POSE, setBodyClock, WEAR, wears } from './bodyMesh';
 import { breeds } from './dogs';
+import { makeLeads } from './leads';
 import { bodyShapes, type BodyKind } from './figures';
 import { advance, aim, giveFeet, newFeet, newGlide, setFeet, stepFeet, stepLength, takeFeet, writeFeet, writeGlide, type Body, type Feet, type Glide, type Limbs } from './gait';
 import { BLOCK, GRASS, KEEP_OUT, PARKED, ROAD, TRACK, WATER, polyline, sampleAt, type Polyline, type WalkGrid } from './grid';
@@ -15,6 +16,7 @@ import type { Road } from './road';
 import type { Mover, TrafficData } from './types';
 import { Under } from './under';
 import { choices, keepWarm } from './citizens';
+import { attendance, outings } from './attendance';
 import { rotate } from './rotation';
 import { Party } from './party';
 import { PEOPLE } from '../christmas/sites';
@@ -61,6 +63,7 @@ interface Agent {
   mask: number;
   /** out at any hour, or while the share of the crowd is above `share` */
   night: boolean;
+  atStop?: boolean;
   share: number;
   /** at a café table: at home when it rains and in winter */
   guest: boolean;
@@ -98,6 +101,7 @@ interface Agent {
   /** last way round an obstacle, and for how long to keep to it */
   bias: number;
   biasFor: number;
+  companion: number;
   leader: number;
   rank: number;
   trail: Pt2[];
@@ -110,6 +114,7 @@ interface Agent {
 }
 
 interface Dog extends Body {
+  collar: Pt2;
   mesh: BodyMesh;
   legs: Limbs;
   slot: number;
@@ -130,6 +135,7 @@ export interface Crowd {
   update: (dt: number) => void;
   /** share of the daytime crowd that is out; 0 leaves the night owls */
   setBusy: (share: number) => void;
+  setHour: (hour: number) => void;
   setSeason: (season: Season) => void;
   setRain: (rain: boolean, snow?: boolean) => void;
   addStatic: (kind: StaticKind, x: number, z: number, yaw: number, opts?: { night?: boolean; /** height of the floor under a café chair, relief left out */ floor?: number }) => void;
@@ -141,7 +147,7 @@ export interface Crowd {
   /** may one stand there, on the street or off it? */
   open: (low: boolean, x: number, z: number, mask?: number) => boolean;
   /** everyone, for checks */
-  people: () => ReadonlyArray<{ w: Walker; mode: Mode; low: boolean; shown: boolean }>;
+  people: () => ReadonlyArray<{ w: Walker; mode: Mode; low: boolean; grouped: boolean; companion: number; shown: boolean }>;
 }
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -171,7 +177,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     const mesh = new BodyMesh(b.shapes, 30, `dogs-${b.breed}`, b.kind);
     group.add(mesh.mesh);
     // their steps are shorter than those of people with legs as long
-    return { mesh, breed: b.breed, legs: { hip: b.hip * 0.6, hipX: 0, knee: b.hip * 0.3, ankle: b.hip * 0.04 } };
+    return { mesh, breed: b.breed, collar: b.collar, legs: { hip: b.hip * 0.6, hipX: 0, knee: b.hip * 0.3, ankle: b.hip * 0.04 } };
   });
 
   // ---- ways ----
@@ -427,6 +433,11 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   let shades: ReturnType<typeof rotate>;
   const dress = (ag: Agent): void => {
     const look = outfit(rng(ag.seed), ag.w.kind, ag.role, season);
+    // An evening palette for night owls, without putting them all in
+    // the same non-dyeable business suit or changing clothes in view.
+    if (ag.night && ag.role === 'street' && ag.seed % 4 === 0) {
+      look.top = look.coat = hex(SCARVES[ag.seed % SCARVES.length]);
+    }
     const r = rng(ag.seed + 5);
     r();
     if (ag.party) {
@@ -446,16 +457,21 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
         look.accent = hex(pick(r, UMBRELLAS));
       } else if (!(look.mask & (1 << WEAR.CARRIER)) && r() < 0.09) look.mask |= 1 << WEAR.PHONE;
     }
+    if (ag.dog >= 0) look.mask &= ~wears(WEAR.PHONE, WEAR.UMBRELLA, WEAR.CARRIER);
     const photo = ag.rest === 'photo' && !(look.mask & (1 << WEAR.UMBRELLA));
     if (photo) look.mask = (look.mask & ~(1 << WEAR.CARRIER)) | (1 << WEAR.PHONE);
     if (ag.w.seat) look.mask &= ~wears(WEAR.SKIRT, WEAR.COAT, WEAR.BACKPACK, WEAR.CROSSBODY, WEAR.CARRIER);
+    if (ag.role === 'tourist' && ag.mode === 'route' && (look.mask & (1 << WEAR.CARRIER)) && ag.seed % 2 === 0) {
+      look.mask = (look.mask & ~(1 << WEAR.CARRIER)) | (1 << WEAR.CASE);
+      look.accent = hex(pick(r, LEATHER));
+    }
     ag.mask = look.mask >>> 0;
     look.mask = ag.mask;
     look.who = ag.who;
     ag.w.mesh.dress(ag.w.slot, look);
-    const g = hands(ag.mask);
+    const g = ag.mask & (1 << WEAR.CASE) ? 'carry' : hands(ag.mask);
     const x = r();
-    ag.w.gesture = ag.guest ? (x < 0.45 ? 'eat' : x < 0.85 ? 'talk' : 'lap') : ag.w.seat ? (x < 0.3 ? 'phone' : 'lap') : photo ? 'photo' : g === 'free' ? ag.rest : g;
+    ag.w.gesture = ag.dog >= 0 ? 'lead' : ag.guest ? (x < 0.45 ? 'eat' : x < 0.85 ? 'talk' : 'lap') : ag.w.seat ? (x < 0.3 ? 'phone' : 'lap') : photo ? 'photo' : g === 'free' ? ag.rest : g;
   };
   const add = (kind: BodyKind, mode: Mode, role: Role, x: number, z: number, size?: number, reveller = false): Agent | null => {
     const mesh = (reveller && revellers[kind]) || meshes[kind];
@@ -467,7 +483,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     w.yaw = R() * 6.283 - Math.PI;
     const ag: Agent = {
       w, mode, role, seed: 1 + Math.floor(R() * 2 ** 30), pace: 1.3, mask: 0, night: false, share: R(), guest: false, party: null, place: 0, mug: 0, who: 0, rest: 'free', edge: 0, dist: 0, dir: 1, low: false, u: R(), side: R() < 0.5 ? 1 : -1, pauseAt: -1,
-      toYaw: 0, want: 0, clear: 9, tx: x, tz: z, cross: 0, waited: 0, pause: 0, faceYaw: 0, best: Infinity, stuck: 0, bias: 0, biasFor: 0, leader: -1, rank: 0, trail: [], talk: false, zone: -1, ax: x, az: z, radius: 0, dog: -1,
+      toYaw: 0, want: 0, clear: 9, tx: x, tz: z, cross: 0, waited: 0, pause: 0, faceYaw: 0, best: Infinity, stuck: 0, bias: 0, biasFor: 0, companion: -1, leader: -1, rank: 0, trail: [], talk: false, zone: -1, ax: x, az: z, radius: 0, dog: -1,
     };
     ag.faceYaw = ag.toYaw = w.yaw;
     dress(ag);
@@ -511,11 +527,12 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     if (!ag) continue;
     ag.pace = paceOf(kind, role);
     ag.night = R() < 0.16;
+
     drop(ag);
     if (R() >= 0.025 || !dogMeshes.length) continue;
-    const { mesh, legs, breed } = pick(R, dogMeshes), slot = mesh.alloc();
+    const { mesh, legs, breed, collar } = pick(R, dogMeshes), slot = mesh.alloc();
     if (slot < 0) continue;
-    const dog: Dog = { mesh, legs, slot, size: 0.86 + R() * 0.24, feet: newFeet(R), settled: false, glides: false, glide: newGlide(), gaze: 0, clock: R() * 60, x: ag.w.x, z: ag.w.z, yaw: ag.w.yaw, speed: ag.w.speed, turn: 0 };
+    const dog: Dog = { mesh, legs, collar, slot, size: 0.86 + R() * 0.24, feet: newFeet(R), settled: false, glides: false, glide: newGlide(), gaze: 0, clock: R() * 60, x: ag.w.x, z: ag.w.z, yaw: ag.w.yaw, speed: ag.w.speed, turn: 0 };
     dog.feet.stance = [0.02, -0.02];
     dog.feet.out = 0;
     ag.dog = dogs.push(dog) - 1;
@@ -684,14 +701,172 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       const p = findFree(st.x, st.z, 4, 0.4);
       if (!p || taken.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.7)) continue;
       taken.push(p);
-      stay(adult(), 'street', p[0], p[1], R() * 6.28, k < 2);
+      const passenger = stay(adult(), 'street', p[0], p[1], R() * 6.28);
+      if (passenger) passenger.atStop = true;
     }
   }
 
-  // ---- who is out ----
-  let busy = 1;
+  // The pedestrian-zone register misses parks and large parts of the
+  // squares. Redistribute existing walkers without increasing mesh capacity.
+  const firstOuting = zones.length;
+  let source = 0;
+  for (const [name,x,z,rx,rz,count] of outings) {
+    const ring: Pt2[] = [[x-rx,z-rz],[x+rx,z-rz],[x+rx,z+rz],[x-rx,z+rz]];
+    const zone = zones.length;
+    zones.push({ name, ring, area: 4*rx*rz, dens: 0, box: [x-rx,z-rz,x+rx,z+rz] });
+    zoneGroups.set(name, [...(zoneGroups.get(name) ?? []), zone]);
+    for (let k = 0; k < count; k++) {
+      const point = zonePoint(zone);
+      if (!point) continue;
+      while (source < nWalk) {
+        const a = agents[source++], { w } = a;
+        if (a.low || a.dog >= 0 || a.night || Math.hypot(w.x,w.z) < 630) continue;
+        [w.x,w.z] = point;
+        a.mode = 'stroll';
+        a.zone = zone;
+        a.pace *= .84;
+        w.speed = 0;
+        a.tx = w.x;
+        a.tz = w.z;
+        seekFirst(a);
+        counts.route--;
+        counts.stroll++;
+        break;
+      }
+    }
+  }
+  function seekFirst(a: Agent) {
+    const p = zonePoint(a.zone, a.w);
+    if (!p) return;
+    [a.tx,a.tz] = p;
+    a.w.yaw = a.faceYaw = Math.atan2(a.tx-a.w.x,a.tz-a.w.z);
+    a.w.speed = a.pace;
+  }
+
+  // The six street photographs counted in square_counts.mjs include
+  // families as well as couples. A second row keeps a party of five from
+  // occupying the full width of a pavement. Group members share an outing
+  // and its schedule but keep their own stride and avoidance.
+  function besidePartner(l: Walker, side: number, rank: number, ahead: number): Pt2 {
+    const fx = Math.sin(l.yaw), fz = Math.cos(l.yaw);
+    const offset = side * (rank < 2 ? .87 : .49);
+    const step = ahead - (rank < 2 ? 0 : .96);
+    return [l.x + fx * step + fz * offset, l.z + fz * step - fx * offset];
+  }
+  const makeGroups = () => {
+    const waiting = new Map<number, { id: number; joined: number; size: number }>(), chance = rng(908);
+    // Some children come with their families instead of a school party.
+    const kids = agents.flatMap((a, i) => a.w.kind === 'child' && i % 2 === 0 ? [i] : []);
+    agents.forEach((a, i) => {
+      if (a.low || a.dog >= 0 || a.role === 'guide' || (a.mode !== 'route' && a.mode !== 'stroll')) return;
+      const share = a.mode === 'route' ? .67 : a.zone >= firstOuting ? .68 : .88;
+      if (chance() >= (a.night ? .09 : share)) return;
+      const w = a.w;
+      const key = a.zone >= 0 ? a.zone : -1 - ((Math.floor(w.x / 55) + 100) * 256 + Math.floor(w.z / 55) + 100);
+      const group = waiting.get(key);
+      if (!group) {
+        const r = chance();
+        waiting.set(key, { id: i, joined: 0, size: a.mode === 'route' || r < .68 ? 2 : r < .87 ? 3 : r < .96 ? 4 : 5 });
+        return;
+      }
+      const lead = agents[group.id], l = lead.w;
+      if (lead.mode === 'stroll' && lead.tx === l.x && lead.tz === l.z) seekFirst(lead);
+      const join = (id: number, side: number) => {
+        const sub = agents[id], partner = sub.w;
+        const [x,z] = besidePartner(l, side, group.joined, 0);
+        if (!grid.clearDisc(x, z, .32) || between(l.x, l.z, x, z)) return false;
+        if (group.joined === 0) lead.companion = id;
+        sub.companion = sub.leader = group.id;
+        sub.rank = group.joined++;
+        lead.pace = sub.pace = Math.min(sub.pace, lead.pace);
+        counts[sub.mode]--;
+        counts.follow++;
+        sub.mode = 'follow';
+        sub.side = side;
+        partner.x = x;
+        partner.z = z;
+        partner.yaw = l.yaw;
+        partner.speed = l.speed;
+        return true;
+      };
+      const sign = group.joined ? agents[lead.companion].side * (group.joined % 2 ? -1 : 1) : a.side;
+      if (!join(i, sign) && (group.joined || !join(i, -sign))) {
+        waiting.delete(key);
+        return;
+      }
+      if (group.joined === 1 && lead.mode === 'stroll' && kids.length && chance() < .09 && join(kids[kids.length - 1], -a.side)) kids.pop();
+      if (group.joined + 1 >= group.size) waiting.delete(key);
+    });
+  };
+  makeGroups();
+
+  // WKW counts people walking past a frontage. Give all three measured
+  // streets through trips on the existing route graph. Distribute them by length along both approaches, in both
+  // directions. Leave the outing catchments, guide parties and dogs alone.
+  const shoppingStreet = (x: number, z: number, angle: number, count: number, minDensity = 20) => {
+    const fx = Math.sin(angle), fz = Math.cos(angle);
+    const sections: {edge: number; start: number; end: number}[] = [];
+    let length = 0;
+    edges.forEach((e, edge) => {
+      if (e.dens < minDensity || e.low || e.road) return;
+      sampleAt(e.line, e.line.len / 2, s);
+      const dx = s.x-x, dz = s.z-z;
+      if (Math.abs(dx*fz - dz*fx) > 10 || Math.abs(dx*fx + dz*fz) > 82) return;
+      if (Math.abs(s.fx*fx + s.fz*fz) < .91) return;
+      sections.push({ edge, start: length, end: length += e.line.len });
+    });
+    if (!length) return;
+    for (let k = 0; k < count && source < nWalk; ) {
+      const a = agents[source++], { w } = a;
+      if (a.mode !== 'route' || a.night || a.low || a.dog >= 0 || Math.hypot(w.x,w.z) < 630) continue;
+      const distance = ((k * .61803398875 + .5) % 1) * length;
+      const section = sections.find(e => e.end > distance)!;
+      const edge = a.edge, dist = a.dist;
+      a.edge = section.edge;
+      a.dist = distance - section.start;
+      if (!place(a)) {
+        a.edge = edge;
+        a.dist = dist;
+        k++;
+        continue;
+      }
+      // Through trips keep a purposeful walking pace, even for visitors.
+      a.pace = Math.max(a.pace, 1.22 + .19 * a.u);
+      w.x = a.tx;
+      w.z = a.tz;
+      w.yaw = Math.atan2(s.fx*a.dir, s.fz*a.dir);
+      if (a.companion >= 0) {
+        const friend = agents[a.companion];
+        [friend.w.x,friend.w.z] = besidePartner(w, friend.side, 0, 0);
+        friend.w.yaw = w.yaw;
+        k++;
+      }
+      k++;
+    }
+  };
+  // Graben, Kärntner Straße and Rotenturmstraße, respectively.
+  shoppingStreet(-8, -278, .84, 126);
+  shoppingStreet(109, -34, -.154, 194);
+  shoppingStreet(356, -504, -.74, 125, 7);
+
+  // Without a clock (geometry and gait checks), show every daytime actor.
+  let time = { shopping: 1, visiting: 1, walking: 1, tours: 1, transit: 1 }, busy = 1;
   const cafesClosed = () => rain || season === 'winter';
-  const atHome = (ag: Agent): boolean => (ag.leader >= 0 ? atHome(agents[ag.leader]) : ag.party ? season !== 'winter' || ag.share >= busy * 1.7 : ag.guest && cafesClosed() ? true : !ag.night && ag.share >= busy);
+  const atHome = (ag: Agent): boolean => {
+    if (ag.leader >= 0) return atHome(agents[ag.leader]);
+    if (ag.party) return season !== 'winter' || ag.share >= Math.min(busy, time.shopping) * 1.7;
+    if (ag.guest && cafesClosed()) return true;
+    if (ag.w.seat && !ag.guest && (rain || snow)) return true;
+    if (ag.atStop) return ag.share >= Math.min(busy, time.transit);
+    if (ag.night) return false;
+    const park = ag.zone >= firstOuting && /garten|park/.test(zones[ag.zone].name);
+    const leisure = park || ag.w.seat;
+    const share = leisure ? time.walking : ag.role === 'guide' ? time.tours : ag.zone >= 0 ? time.visiting : time.shopping;
+    const cold = season === 'winter' ? (leisure ? .43 : .89) : season === 'autumn' ? .93 : 1;
+    // Fewer social outings before the shops open and late at night.
+    const social = ag.companion >= 0 ? Math.min(1, .22 + share * 1.18) : 1;
+    return ag.share >= social * Math.min(busy, share) * cold * (rain ? leisure ? .32 : .72 : snow ? .8 : 1);
+  };
   const visible = (ag: Agent) => ag.w.here > 0;
 
   // ---- who is near ----
@@ -1027,6 +1202,17 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   const spot = (ag: Agent): Pt2 => {
     const L = agents[ag.leader], lw = L.w;
     let x: number, z: number;
+    if (ag.companion >= 0) {
+      // Aim a fraction of a stride ahead to avoid chasing a moving point.
+      // Fall into single file where there is no room at the shoulder.
+      const fx = Math.sin(lw.yaw), fz = Math.cos(lw.yaw), ahead = .58 * lw.speed;
+      [x,z] = besidePartner(lw, ag.side, ag.rank, ahead);
+      const g = on(L.low);
+      if (g.free(x, z) && g.free(x + fx * .45, z + fz * .45)) return [x, z];
+      x = lw.x - .91 * (ag.rank + 1) * fx;
+      z = lw.z - .91 * (ag.rank + 1) * fz;
+      return g.free(x, z, SOLID) ? [x, z] : [lw.x, lw.z];
+    }
     if (L.talk) {
       // a half circle, two deep, before the guide
       const a = L.faceYaw + ((ag.rank % 9) / 8 - 0.5) * 2.4, d = 1.9 + Math.floor(ag.rank / 9) * 0.95;
@@ -1046,15 +1232,22 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
 
   const follow = (i: number, dt: number): void => {
     const ag = agents[i], { w } = ag, L = agents[ag.leader], lw = L.w;
-    if (Math.hypot(lw.x - w.x, lw.z - w.z) > 18 && !lifeView.inside(w.x, w.z, 4) && !lifeView.inside(lw.x, lw.z, 12)) {
+    if (Math.hypot(lw.x - w.x, lw.z - w.z) > (ag.companion >= 0 ? 5 : 18) && !lifeView.inside(w.x, w.z, 4) && !lifeView.inside(lw.x, lw.z, 12)) {
       w.x = lw.x - Math.sin(lw.yaw) * (1 + ag.rank * 0.3);
       w.z = lw.z - Math.cos(lw.yaw) * (1 + ag.rank * 0.3);
-      if (!grid.free(w.x, w.z)) [w.x, w.z] = [lw.x, lw.z];
+      if (ag.companion >= 0) ag.low = L.low;
+      if (!on(ag.low).free(w.x, w.z)) [w.x, w.z] = [lw.x, lw.z];
       w.forget();
     }
+    if (ag.companion >= 0 && ag.low !== L.low && under.meets(w.x, w.z) && on(L.low).free(w.x, w.z, SOLID)) ag.low = L.low;
     const [x, z] = spot(ag);
     const d = Math.hypot(x - w.x, z - w.z);
     const blocked = between(w.x, w.z, x, z);
+    if (ag.companion >= 0 && lw.speed > .1 && d > .18) {
+      const pace = lw.speed + 1.2 * (d - .58 * lw.speed);
+      steer(i, x, z, Math.min(TOP_SPEED - .1, pace), false, L.cross === 2 || blocked === 1 ? SOLID : KEEP_OUT, dt);
+      return;
+    }
     // standing about until the group has moved on a little
     if (d < (w.speed > 0.1 ? 0.3 : 0.8) || (L.talk && d < 0.5)) {
       stand(ag, L.talk ? Math.atan2(lw.x - w.x, lw.z - w.z) : lw.yaw);
@@ -1072,13 +1265,31 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     ag.pause = 2 + R() * 9;
     ag.faceYaw = ag.w.yaw + (R() - 0.5) * 2.4;
   };
+  // Short stops at the actual monuments in public/data/statues.json.
+  // Only people already holding a phone raise it for the picture.
+  const landmarks: Pt2[] = [
+    [-15.5, -290.4], [-319.8, -616.5], [-502.3, -64.4], [-422.7, 25],
+    [-388.7, 223.9], [678.7, 255], [-604.6, -368.7], [232, -266],
+  ];
   const stroll = (i: number, dt: number): boolean => {
     const ag = agents[i], { w } = ag;
     if (ag.pause > 0) {
       ag.pause -= dt;
+      if (w.gesture === 'phone' && ag.pause > 1.5) {
+        for (const [x,z] of landmarks) {
+          const d = Math.hypot(w.x-x, w.z-z);
+          if (d < 5 || d > 35) continue;
+          // The last metres are the monument's own occupied footprint.
+          if (between(w.x,w.z,x+(w.x-x)*3/d,z+(w.z-z)*3/d)) continue;
+          ag.faceYaw = Math.atan2(x-w.x,z-w.z);
+          w.gesture = 'photo';
+          break;
+        }
+      }
       stand(ag, ag.faceYaw);
       return false;
     }
+    if (w.gesture === 'photo') w.gesture = 'phone';
     const d = Math.hypot(ag.tx - w.x, ag.tz - w.z);
     ag.stuck += dt;
     if (d < ag.best - 0.25) {
@@ -1136,6 +1347,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   };
 
   /** `dt` seconds have passed; from `afar` the shader does the walking for about as long again */
+  const leads = dogs.length ? makeLeads(group, dogs.length) : null;
   const walkDog = (dog: Dog, { w, low }: Agent, dt: number, afar: boolean): void => {
     const underfoot = low ? lower(w) : ground;
     const { mesh, legs } = dog, { p } = mesh, o = dog.slot * POSE;
@@ -1191,6 +1403,10 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       p[o + P.SWAY] = 0;
       writeFeet(p, o, dog.feet, dog, legs, dog.size, dt);
     }
+    if (!afar && leads) {
+      const [along, up] = dog.collar, reach = along * dog.size;
+      leads.connect(w, dog.x + p[o+P.SIN]*reach, p[o+P.Y] + up*dog.size, dog.z + p[o+P.COS]*reach);
+    }
     mesh.put(dog.slot);
   };
 
@@ -1198,7 +1414,10 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   const unseen = (ag: Agent, dt: number): boolean => {
     const { w } = ag;
     let x = w.x, z = w.z;
-    if (ag.mode === 'follow') [x, z] = spot(ag);
+    if (ag.mode === 'follow') {
+      [x, z] = spot(ag);
+      if (ag.companion >= 0 && !lifeView.inside(x, z, 3)) ag.low = agents[ag.leader].low;
+    }
     else if (ag.mode !== 'stand') {
       w.speed = 0;
       if (ag.pause > 0) {
@@ -1257,6 +1476,16 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       // now and then those who stand turn a little
       if (ag.rest !== 'photo' && R() < dt * 0.03) ag.faceYaw = wrap(ag.faceYaw + (R() - 0.5) * 1.2);
       stand(ag, ag.faceYaw);
+    }
+    if (ag.companion >= 0) {
+      const friend = agents[ag.companion].w;
+      const distance = Math.hypot(friend.x - w.x, friend.z - w.z);
+      if (ag.leader < 0 && distance > 1.6 && distance < 6 && grid.free(w.x, w.z)) ag.want *= .64;
+      // Alternate short remarks. Keep eyes on the road at a crossing.
+      const turn = (now + (ag.leader < 0 ? i : ag.leader) * .73 - ag.rank * 1.52) % 8;
+      const speaking = distance < 1.65 && !ag.cross && (ag.leader < 0 ? turn < 1.55 : turn > 2 && turn < 3.35);
+      if (speaking) w.heed(friend.x, friend.z, .32);
+      if (w.gesture === 'free' || w.gesture === 'tell') w.gesture = speaking ? 'tell' : 'free';
     }
     const away = (ag.cross === 2 && ag.want > 0.05) || w.seat || ag.party || ag.low ? null : wheels?.aside(w.x, w.z) ?? null;
     // where a wall is behind one: slantwise, or along it
@@ -1463,11 +1692,13 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     }
     for (const m of everyone) m.send();
     for (const d of dogMeshes) d.mesh.send();
+    leads?.send();
   };
 
   return {
     group,
     update,
+    setHour: (hour) => { time = attendance(hour); },
     setBusy: (share) => {
       busy = share;
     },
@@ -1493,7 +1724,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     open: (low, x, z, mask) => on(low).free(x, z, mask),
     counts: () => ({ ...counts, total: agents.length }),
     dogs: () => dogs,
-    people: () => agents.map((a) => ({ w: a.w, mode: a.mode, low: a.low, shown: visible(a) })),
+    people: () => agents.map((a) => ({ w: a.w, mode: a.mode, low: a.low, grouped: a.role === 'guide' || a.mode === 'follow' || a.companion >= 0, companion: a.companion, shown: visible(a) })),
     occupied: (x, z, r, t = 0) => {
       const c0 = cellOf(x, z), reach = t > 1 ? 2 : 1;
       if (c0 < 0) return false;

@@ -11,7 +11,7 @@ import { bodyClock, lampShade, SKELETON, type Kind, type Shapes } from './bodyMe
 type P2 = [along: number, up: number];
 interface Lod { corners: number; indices: number; at: number; uv: number; nor: number; limb: number; index: number }
 interface Breed { name: string; fore: P2[]; hind: P2[]; wide: [number, number]; neck: P2[]; tail: P2[] | null; lods: Lod[] }
-export interface Dogs { breed: string; shapes: Shapes; kind: Kind; /** height the length of a step goes by */ hip: number }
+export interface Dogs { breed: string; collar: P2; shapes: Shapes; kind: Kind; /** height the length of a step goes by */ hip: number }
 
 let kennel: Dogs[] = [];
 export const breeds = (): readonly Dogs[] => kennel;
@@ -144,7 +144,9 @@ export async function loadDogs(base: string): Promise<void> {
         g.setIndex(new THREE.BufferAttribute(new Uint16Array(data, from + l.index, l.indices), 1));
         return g;
       });
-      return { breed: b.name, shapes: { near, mid, far }, kind: kind(b, coat), hip: b.fore[0][1] };
+      const [base, head] = b.neck;
+      const collar: P2 = [base[0] + .32 * (head[0] - base[0]), base[1] + .32 * (head[1] - base[1])];
+      return { breed: b.name, collar, shapes: { near, mid, far }, kind: kind(b, coat), hip: b.fore[0][1] };
     });
   } catch (e) {
     console.error('the dogs stay at home', e);
