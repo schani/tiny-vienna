@@ -7,6 +7,7 @@ import { buildPlumes } from '../life/smoke';
 import { buildFlags } from './flags';
 import { buildFolk, SCENE_SPOTS } from './folk';
 import { buildFountains } from './fountains';
+import { flowerClock } from './flowerClock';
 import { buildPond } from './pond';
 import { poolRims } from './pools';
 import { elisabethGarden } from './elisabeth';
@@ -46,6 +47,8 @@ export function buildScenes(data: CityData, streetscape: StreetscapeData | null,
   group.name = 'scenes';
   const flags = buildFlags(data);
   const pond = buildPond(data);
+  const clock = flowerClock();
+  group.add(clock.group);
   const garden = elisabethGarden(data);
   group.add(...garden.fixed, ...garden.pads);
   const fountains = buildFountains(statues);
@@ -59,6 +62,7 @@ export function buildScenes(data: CityData, streetscape: StreetscapeData | null,
     group,
     set: (s) => {
       const winter = s.season === 'winter';
+      clock.set(s.hour, s.season);
       const cold = winter || s.season === 'autumn' || s.weather === 'snow';
       const open = s.hour < 4 || s.hour >= 8;
       flags.setWind(s.wind);

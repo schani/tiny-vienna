@@ -51,6 +51,7 @@ import type { Built, FileName, Files, Work } from './geometry/works';
 import replaced from './geometry/replaced.json';
 import { buildScenes } from './geometry/scenes';
 import { isYew } from './geometry/elisabethPlan';
+import { clockClearing } from './geometry/scenes/flowerClock';
 import { plantTerrace } from './geometry/scenes/pelargoniums';
 import { volksgarten } from './geometry/scenes/roses';
 import { pools } from './geometry/scenes/pools';
@@ -223,6 +224,7 @@ async function init() {
   const heroSkipIds = new Set(REPLACED);
   const skip = new Set(records.flatMap((b, i) => (heroSkipIds.has(b.id) || isStatuePlinth(b) || facades?.[b.id]?.copyOf || isStand(b) ? [i] : [])));
   const clearings = statueRecords.filter((r) => r.clear).map((r) => ({ x: r.x, z: r.z, r: r.clear! }));
+  clearings.push(clockClearing);
   if (due()) await breath();
   const landmarks = landmarkSections();
   share(landmarks, records, records.flatMap((b, i) => (heroSkipIds.has(b.id) ? [i] : [])));

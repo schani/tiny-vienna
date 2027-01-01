@@ -85,7 +85,7 @@ export class Petals {
 
 const GREENS = ['#3f6b2c', '#4d7a34', '#5c8a3c', '#6b9848'];
 
-function cushion(seed: number, tone: string, rim: string, eye: string, coarse: boolean): THREE.BufferGeometry {
+export function cushion(seed: number, tone: string, rim: string, eye: string, coarse: boolean): THREE.BufferGeometry {
   const R = rng(seed), b = new Petals();
   for (let i = 0, n = coarse ? 6 : 17; i < n; i++) {
     const a = i * 2.4 + R() * 0.5, out = 0.02 + 0.07 * R();
