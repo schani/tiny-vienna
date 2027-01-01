@@ -1,5 +1,5 @@
-import { foldRoofs } from './standingFolds';
 import * as THREE from 'three';
+import { foldRoofs } from './standingFolds';
 import { countUses } from '../render/compact';
 import { crate, cratesReady } from '../render/crate';
 import { free } from '../render/free';
