@@ -113,12 +113,20 @@ float gCloud( vec2 xz ) {
  */
 export const LAWN = /* glsl */ `
 vec4 gTurf( vec2 p ) {
-  float wide = gNoise( p * 0.045 + 3.0 ), mid = gNoise( p * 0.21 + 9.0 ), small = gNoise( p * 0.83 ), tuft = gNoise( p * 3.1 + 5.0 );
-  float dry = smoothstep( 0.52, 0.86, wide * 0.5 + mid * 0.35 + small * 0.25 );
-  vec3 tint = mix( vec3( 0.95, 0.97, 0.95 ), vec3( 1.4, 1.16, 1.05 ), dry ) * ( 0.8 + 0.22 * mid + 0.2 * small + 0.16 * tuft );
-  // clover and daisies' leaves keep their green
-  tint *= mix( vec3( 1.0 ), vec3( 0.78, 0.98, 0.86 ), smoothstep( 0.66, 0.74, gNoise( p * 0.55 + 21.0 ) * 0.75 + tuft * 0.25 ) );
-  float worn = smoothstep( 0.76, 1.0, gNoise( p * 0.31 + 40.0 ) * 0.5 + small * 0.25 + tuft * 0.12 + wide * 0.3 );
+  // The mower leaves long, faint passes. Keep most of the variation at blade scale.
+  vec2 q = mat2( -0.746, 0.666, 0.666, 0.746 ) * ( p - vec2( -416.7, -43.6 ) );
+  float pass = gNoise( q * vec2( 0.035, 0.58 ) ), small = gNoise( p * 0.83 ), tuft = gNoise( p * 3.1 + 5.0 );
+  vec3 tint = vec3( 0.79 + 0.09 * pass + 0.12 * small + 0.21 * tuft );
+  float worn = 0.0;
+  // Heldenplatz, from the city's summer orthophoto. Measure along and across the road
+  // from the corner by the Neue Burg. A scuffed shoulder and a faint diagonal trace.
+  if ( all( lessThan( abs( q - vec2( 10.0, 17.0 ) ), vec2( 15.0, 23.0 ) ) ) ) {
+    float edge = 1.0 - smoothstep( 0.0, 2.4, abs( q.y ) + 0.11 * max( q.x, 0.0 ) + 0.9 * ( small - 0.5 ) );
+    float line = abs( q.y - 23.0 - 0.56 * q.x - 0.003 * ( q.x - 11.0 ) * ( q.x - 11.0 ) + 0.18 * ( small - 0.5 ) );
+    float track = ( 1.0 - smoothstep( 0.03, 0.24, line ) ) * ( 1.0 - smoothstep( 20.0, 23.0, q.x ) );
+    worn = max( edge, track * ( 0.23 + 0.26 * small ) ) * ( 0.72 + 0.48 * tuft );
+    tint *= 1.0 + vec3( 1.15, 0.47, 0.1 ) * worn;
+  }
   return vec4( tint, worn );
 }
 `;
@@ -969,11 +977,16 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
 #if defined( G_LAWN )
         vec4 turf = gTurf( p );
         s = gScan( S_LAWN, p, ax, ay, roam.r );
-        // from above one sees into the turf, from afar only its tips
+        // The aerial view looks into the sward. At eye level the blades already
+        // draw the dark gaps between them. Keep the sunlit base warm and fade
+        // to the distant tips while individual blades still cover the ground.
         float away = distance( w, cameraPosition );
+        vec3 tips = vec3( 0.42, 0.45, 0.33 );
+        vec3 grass = isOrthographic
+          ? mix( tips, vec3( 0.18, 0.224, 0.18 ), smoothstep( 0.16, 0.56, viewMatrix[ 1 ].z ) )
+          : mix( tips, vec3( 0.45, 0.45, 0.24 ), gBlades * ( 1.0 - smoothstep( 5.0, 15.0, away ) ) );
         s.tone = mix( vec3( 1.0 ), s.tone, 0.85 );
-        // to the eye grass is darker than to a light meter: most of what it throws back is infrared
-        c *= vec3( 0.42, 0.45, 0.33 ) * turf.rgb * s.tone * mix( 1.0, 0.62, gBlades * smoothstep( 22.0, 5.0, away ) );
+        c *= grass * turf.rgb * s.tone;
         s.slope *= 0.35;
         Scan earth = gScan( S_SOIL, p, ax, ay, roam.g );
         float bare = smoothstep( 0.35, 0.75, turf.a + 0.9 * ( 0.5 - s.up ) ) * 0.72;

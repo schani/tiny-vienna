@@ -237,7 +237,7 @@ export interface GridSource {
   coarsen: () => void;
 }
 /** how much of their drawing's brightness lawns and paths have with the scans, see shading.ts */
-const LAID: Record<string, THREE.Color> = { G_LAWN: new THREE.Color(0.38, 0.41, 0.3), G_PATH: new THREE.Color(0.62, 0.59, 0.54), G_SOIL: new THREE.Color(0.7, 0.65, 0.58), G_CONCRETE: new THREE.Color(0.75, 0.75, 0.75) };
+const LAID: Record<string, THREE.Color> = { G_LAWN: new THREE.Color(0.18, 0.22, 0.18), G_PATH: new THREE.Color(0.62, 0.59, 0.54), G_SOIL: new THREE.Color(0.7, 0.65, 0.58), G_CONCRETE: new THREE.Color(0.75, 0.75, 0.75) };
 /** triangles seen from above in one go */
 const SHARE = 6e5;
 
