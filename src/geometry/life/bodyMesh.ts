@@ -762,7 +762,10 @@ export class BodyMesh {
       if (eye && range < 0.8 && Math.abs(p[o + 1] - eye.y + 1.2) < 1.5) continue;
       const metres = tall * p[o + P.SCALE];
       const px = !eye ? map * metres : camera && this.real ? bodyPixels(camera, height, p[o], p[o + 1], p[o + 2], metres) : REFERENCE_HEIGHT / range;
-      const d = REFERENCE_HEIGHT / px, step = d < STEPS_OFF[0] ? 0 : d < STEPS_OFF[1] ? 1 : 2;
+      const d = REFERENCE_HEIGHT / px;
+      // At the 19–27 px handoff the smallest stand-in already resolves
+      // the silhouette. Avoid drawing an entire mid-detail outfit beneath it.
+      const step = real && px <= PHOTO_PIXELS[3] + 8 ? 2 : d < STEPS_OFF[0] ? 0 : d < STEPS_OFF[1] ? 1 : 2;
       const fine = real ? PHOTO_PIXELS.findIndex(limit => px > limit) : -1, who = fine < 0 ? 0 : look[l + 2] >>> 24;
       if (!who || !isHere(who)) {
         BodyMesh.copy(this.plainGroup(who ? Math.max(1, step) : step), p, o, look, l, look[l + 7]);
