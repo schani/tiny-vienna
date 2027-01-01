@@ -19,6 +19,7 @@ export const libraryPlace = (at: THREE.Matrix4): Place => ({
     blind: (p) => p.y > 7.5 || p.x < -33.5,
   },
   doors: squareDoor(at),
+  covers: Rooms.covers,
   ways: () => new Rooms(),
   // spots on the books burn by day, too
   lamps: (m) => THREE.MathUtils.lerp(0.55, 1, m.night),

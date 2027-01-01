@@ -111,10 +111,10 @@ export class Walk {
   }
 
   /** false while nobody knows yet where one can stand */
-  enter(x: number, z: number, azimuth: number): boolean {
+  enter(x: number, z: number, azimuth: number, floor?: number): boolean {
     const grid = this.grid();
     if (!grid) return false;
-    const off = this.aside(x, z);
+    const off = floor === undefined ? this.aside(x, z) : [x, floor, z];
     const spot = off ? [off[0], off[2]] : this.free(grid, x, z);
     if (!spot) return false;
     // from high up one lands on whatever is on top

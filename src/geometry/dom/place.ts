@@ -15,6 +15,7 @@ export const cathedralPlace = (at: THREE.Matrix4): Place => ({
   far: (p) => Math.hypot(Math.max(0, -31 - p.x, p.x - 60), p.z - AXIS),
   gate: { at: new THREE.Matrix4().makeTranslation(-30.62, 0, AXIS), top: DOOR_TOP, out: [0.42, 1.12], in: [-0.13, 1.12], hole: [0.28, 1.05, 0.2], gap: [0.12, 1.05, 0.24], splay: 0.56, view: [0.12, 2.2], near: [-2.38, 20] },
   doors: westDoor(at),
+  covers: Plan.covers,
   ways: (solids) => new Plan(solids),
   lamps: (m) => THREE.MathUtils.lerp(0.07, 0.34, m.night),
   dark: (m, lamps) => {

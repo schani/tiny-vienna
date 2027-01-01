@@ -46,7 +46,7 @@ export class Plan implements Ways {
   }
 
   /** whether this place is under the vaults or in the walls around them */
-  private static covers(x: number, z: number): boolean {
+  static covers(x: number, z: number): boolean {
     const d = Math.abs(z - AXIS);
     // round the three apses by their outer walls: the corners between them belong to the square
     if (x > 60) return within(APSES, x, z);
