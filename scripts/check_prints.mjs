@@ -106,7 +106,7 @@ try {
         const rows = new Set(layout.data.slice(id*4096, (id+1)*4096));
         rows.delete(0);
         assert.equal(rows.size,lines,name+' lost a line');
-        const [minW,minH] = { holbein:[1038,1528], museum:[1550,1557], jubilee:[600,840], concert:[2100,2940] }[name];
+        const [minW,minH] = { holbein:[1038,1528], museum:[3072,3086], jubilee:[600,840], concert:[2100,2940] }[name];
         assert(w*scaleOf(name)>=minW && h*scaleOf(name)>=minH,name+' loses original art');
       }
     }

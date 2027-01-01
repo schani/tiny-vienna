@@ -59,7 +59,15 @@ export function printed(mat: THREE.MeshStandardMaterial) {
         vec2 dx = dFdx(uv), dy = dFdy(uv);
         float useInk = fade${i} * (1.0 - smoothstep(4.0, 8.0, length(vViewPosition)));
         if (useInk > 0.0 && max(abs(uv.x - 0.5), abs(uv.y - 0.5)) <= 0.5001) {
-          vec4 paper = textureGrad(proof${i}, uv, dx, dy);
+          // The near Klimt is the photograph alone. Its lower caption
+          // field has no image content and needs no storage in that map.
+          bool portrait = poster${i} == ${posterId('museum')};
+          vec2 zoom = vec2(1., portrait ? 420./301. : 1.);
+          vec2 at = (uv-1.)*zoom+1.;
+          vec2 sampleAt = portrait ? vec2(at.x,1.-at.y) : at;
+          if(portrait)zoom.y=-zoom.y;
+          vec4 paper = textureGrad(proof${i}, sampleAt, dx*zoom, dy*zoom);
+          if (at.y<0. && portrait) paper.rgb=vec3(${new THREE.Color('#123b4a').toArray().join(',')});
           if(poster${i}>=0) paper.rgb=setPoster(poster${i},paper.rgb,uv,dx,dy);
           ink = mix(ink, paper.rgb, useInk);
         }
@@ -127,7 +135,7 @@ export function scaleOf(name: Print) {
   // With the type separate, cap paper at the source resolution rounded
   // up to a whole multiple. Jubilee is solid ink and two horizontal rules.
   if (name === 'holbein') return 4; // 1038 x 1528
-  if (name === 'museum') return 6; // 1550 x 1557
+  if (name === 'museum') return 3072 / 300; // 3072 x 3086, top 301 units
   if (name === 'jubilee') return 2;
   const [w, h] = SHEET[name];
   return name in BIN ? 6 : Math.min(14, Math.floor(3072 / Math.max(w, h)));
@@ -136,27 +144,38 @@ export function scaleOf(name: Print) {
 async function impression(name: Print) {
   const [w, h, draw] = SHEET[name];
   const picture = name === 'holbein' || name === 'museum';
-  const photo = picture
-    ? await fetch('./data/prints/' + name + '.webp')
-        .then((r) => r.blob())
-        .then((b) => createImageBitmap(b))
-    : undefined;
-  const c = document.createElement('canvas');
-  const scale = scaleOf(name);
-  c.width = (name in BIN ? BIN_W : w) * scale;
-  c.height = (name in BIN ? BIN_H : h) * scale;
-  const x = c.getContext('2d')!;
-  x.scale(scale, scale);
   let poster = posterId(name);
   if (poster >= 0) {
     try {
       await posterType();
-      separateInk.set(x, () => {});
     } catch (error) {
       console.warn('Using printed text', error);
       poster = -1;
     }
   }
+  const photo = picture
+    ? await fetch('./data/prints/' + name + '.webp')
+        .then((r) => r.blob())
+        .then((b) => createImageBitmap(b))
+    : undefined;
+  // Keep the original pixels and release them when the slot is evicted.
+  if (photo && name === 'museum' && poster >= 0) {
+    const texture = new THREE.Texture(photo);
+    texture.flipY = false;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 8;
+    texture.needsUpdate = true;
+    texture.onUpdate = () => photo.close();
+    texture.addEventListener('dispose', () => photo.close());
+    return { texture, poster };
+  }
+  const c = document.createElement('canvas');
+  const scale = name === 'museum' && poster < 0 ? 7 : scaleOf(name);
+  c.width = (name in BIN ? BIN_W : w) * scale;
+  c.height = (name in BIN ? BIN_H : h) * scale;
+  const x = c.getContext('2d')!;
+  x.scale(scale, scale);
+  if (poster >= 0) separateInk.set(x, () => {});
   if (name in BIN) {
     for (const [k, [left, top]] of Object.entries(BIN)) {
       const [width, height, paint] = SHEET[k as keyof typeof BIN];
