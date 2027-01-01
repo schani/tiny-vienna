@@ -132,6 +132,20 @@ function packData(): Plugin {
     apply: 'build',
     configResolved(c) { out = c.build.outDir; },
     async closeBundle() {
+      // The catalogue also holds alternatives. Keep the originals available for
+      // future layouts and publish only shapes selected for the present one.
+      const scans = join(out, 'data/scans');
+      if (existsSync(scans)) {
+        const script = buildSync({ entryPoints: ['scripts/used_scans.ts'], bundle: true, write: false, format: 'cjs', platform: 'node' });
+        const used = new Set<string>(JSON.parse(execFileSync(process.execPath, ['-'], { input: script.outputFiles[0].contents, encoding: 'utf8' })));
+        for (const id of used) {
+          if (!existsSync(join(scans, id + '.twg')) || !existsSync(join(scans, id + '.0.pages'))) throw new Error('Missing scan ' + id);
+        }
+        for (const file of readdirSync(scans)) {
+          const match = /^(.+?)\.(?:twg|\d+\.pages)$/.exec(file);
+          if (match && !used.has(match[1])) await unlink(join(scans, file));
+        }
+      }
       const roadsJson = join(out, 'data/roads-detail.json');
       if (existsSync(roadsJson)) {
         const payload = encodeRoadsPayload(JSON.parse(await readFile(roadsJson, 'utf8')));
