@@ -118,8 +118,13 @@ export function forecourt(p: Part, s: Style) {
     post(14, 23.5, TERRACE);
     lampColumn(p, s, k * 21.8, 31.95);
     // light well before the first two basement windows
-    const [y0, wall] = [STREET, 13.35];
-    p.box('#6d675c', Math.min(k * 14.9, k * 21.6), Math.max(k * 14.9, k * 21.6), y0 - 0.3, y0 + 0.06, 10, wall, true);
+    // The old dark inset was 1 cm below the surveyed paving. The cuts
+    // in khm.json and nhm.json follow this frame through the ground.
+    const wall = 13.35, floor = STREET - 0.96;
+    const left = Math.min(k * 14.9, k * 21.6), right = Math.max(k * 14.9, k * 21.6);
+    p.box('#6d675c', left - 0.04, right + 0.04, floor - 0.25, floor, 9.95, wall + 0.05, true);
+    for (const x of [left, right]) p.box(s.rough, x - 0.1, x + 0.1, floor - 0.1, STREET + 0.17, 9.96, wall, true);
+    for (const z of [10, wall]) p.box(s.rough, left, right, floor - 0.1, STREET + 0.13, z - 0.1, z + 0.1, true);
     p.on(k > 0 ? [15, wall] : [-21.4, wall], k > 0 ? [21.4, wall] : [-15, wall], (q, l) => {
       q.box(s.stone, 0, l, 0, 1.25, -0.22, 0.22, true);
       q.balustrade(s.stone, 0, l, 1.25, 0.95, 0, 0.33, 0.26);

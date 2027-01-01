@@ -1,3 +1,5 @@
+import khm from '../landmarks/khm.json';
+import nhm from '../landmarks/nhm.json';
 import { stairwell } from '../stairwell';
 import { NEUE_BURG_STEPS } from '../heroes/neueBurgSite';
 import { passable, RUNS } from '../railings';
@@ -148,6 +150,7 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
   }
   for (const { raised } of walks) if (raised) grid.fillRings(raised, (i) => (grid.cells[i] |= BLOCK));
   for (const ring of NEUE_BURG_STEPS) solid(ring);
+  for (const well of [...khm.cuts, ...nhm.cuts]) solid(well as Pt2[]);
   for (const t of data.tramLines) grid.stampLine(t, 2.8, TRACK);
   for (const t of data.trees) grid.stampCircle(t.x, t.z, 0.45, BLOCK);
   for (const [x, z] of MASTS) grid.stampCircle(x, z, 0.6, BLOCK);
