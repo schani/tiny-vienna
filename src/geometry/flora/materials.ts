@@ -6,7 +6,7 @@ import { LONGEST, REACH, TAU, THICKEST, WIDE } from './format';
 
 /**
  * How leaves and bark are lit. Every shoot knows how much crown lies between it and the light from any side (`tau`), so that a crown is dark
- * inside and bright at its edge also where the shadow map is too coarse to show it. Shoots lie in the list in random order: from afar only the
+ * inside and bright at its edge also where the shadow map is too coarse to show it. Shoots are ordered so that each prefix samples the crown: from afar only the
  * first are drawn, larger, and each shrinks away before its turn to go comes, so nothing pops.
  */
 
@@ -197,7 +197,21 @@ Shoot shoot() {
   float few = modelMatrix[ 1 ][ 0 ], off_ = distance( m[ 3 ].xz, cameraPosition.xz ) - t.own.x * room;
   if ( modelMatrix[ 1 ][ 1 ] <= 0.0 && projectionMatrix[ 2 ][ 3 ] != 0.0 ) few *= ${COARSE};
   float want = few / ( t.own.y * room * dense ), most = max( 1.0, ${HUGE} * t.own.x / t.own.y ), more = clamp( want, 1.0, most );
-  float keep = 1.18 * pow( more, - 1.8 ) * ${THIN} * uLeft * hung;
+  float fraction = ${THIN};
+  float keep = 1.18 * pow( more, - 1.8 ) * fraction * uLeft * hung;
+  // The first stage already enlarges the surviving boughs. At the
+  // cap, thinning continues. A fraction p of the boughs needs 1/p
+  // times the area, hence 1/sqrt(p) times the edge length.
+  float expansion = 0.0;
+  if ( ! candle && ( needles || uBare < 0.5 ) ) {
+    // The near cards overlap, so the projected union grows more slowly
+    // than their sum. Keep the centre of each aggregate within the
+    // original crown as the footprint expands.
+    float grown = more * pow( fraction, needles ? -0.30 : -0.43 );
+    float spread = ( grown - 1.0 ) * t.own.y / t.own.x;
+    expansion = min( 0.65, spread * ( needles ? 0.3 : 0.35 * ( kind.x - 0.38 ) ) );
+    more = grown * mix( 1.0, needles ? 0.73 : 0.97, smoothstep( 1.0, 3.0, more ) );
+  }
   s.wide = mine * more * uGrown * ( 1.0 - smoothstep( keep * 0.85, keep, ( float( id ) + 0.5 ) / t.list.y ) );
   // over a roadway they are cut to one height
   if ( t.raise.y > t.raise.x * 1.02 ) s.wide *= smoothstep( t.raise.y * 0.9, t.raise.y, at.y + s.along.y * mine * 0.5 );
@@ -242,6 +256,16 @@ Shoot shoot() {
     s.tint = panicle ? vec3( 1.0, 1.0, 0.12 ) : t.candles > 1.5 ? vec3( 0.86, 0.2, 0.27 ) : vec3( 1.0, 0.97, 0.9 );
   }
   // one that stands for others stays where its middle was
+  if ( expansion > 0.0 ) {
+    float height = max( 0.5, t.raise.z - t.raise.y );
+    vec3 centre = ( m * vec4( 0.0, t.raise.y + height * 0.55, 0.0, 1.0 ) ).xyz;
+    vec3 shrink = vec3( 1.0, min( 1.0, 2.0 * t.own.x / height ), 1.0 );
+    s.root += ( centre - s.root - s.along * mine * 0.5 ) * shrink * expansion;
+    // With less overlap we see into the crown. Approximate the shorter
+    // path through leaves at its original outer surface.
+    s.sky = mix( s.sky, 1.0, expansion * ( needles ? 0.3 : 0.13 ) );
+    s.tau *= 1.0 - min( 0.35, expansion * ( needles ? 0.75 : 0.55 ) );
+  }
   s.root -= s.along * mine * ( more - 1.0 ) * 0.5;
   if ( t.part >= 0 && ! candle ) {
     float k = float( t.part );

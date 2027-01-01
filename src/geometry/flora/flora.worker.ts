@@ -29,13 +29,35 @@ const two = (a: number, b: number) => ((a & 0xffff) | (b << 16)) >>> 0;
 /** x y, z size sky, along and face, optical depths */
 function packShoots(d: Uint8Array, n: number, to: Uint32Array): void {
   const v = new DataView(d.buffer, d.byteOffset, d.byteLength);
-  // any beginning of the list stands for the whole crown
+  // Shuffle ties within each grid cell before stratifying the list.
   const order = Uint32Array.from({ length: n }, (_, i) => i);
   let seed = n;
   for (let i = n - 1; i > 0; i--) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     const j = Math.floor((seed / 4294967296) * (i + 1));
     [order[i], order[j]] = [order[j], order[i]];
+  }
+  // Sort on a Morton curve and visit the indices in bit-reversed order.
+  // Short prefixes still sample all parts of the crown.
+  const spread = (x: number) => {
+    let a = (x + 32768) >>> 6;
+    a = (a | a << 16) & 0x030000ff;
+    a = (a | a << 8) & 0x0300f00f;
+    a = (a | a << 4) & 0x030c30c3;
+    return (a | a << 2) & 0x09249249;
+  };
+  const key = Uint32Array.from(order, (_, i) => {
+    const get = (k: number) => spread(v.getInt16(i * SHOOT + k, true));
+    return get(0) | get(2) << 1 | get(4) << 2;
+  });
+  const sorted = order.sort((a, b) => key[a] - key[b]).slice();
+  const width = 1 << Math.ceil(Math.log2(n)), offset = seed % n;
+  let j = 0, count = 0;
+  for (let i = 0; i < width; i++) {
+    if (j < n) order[count++] = sorted[(j + offset) % n];
+    let bit = width >> 1;
+    while (j & bit) { j ^= bit; bit >>= 1; }
+    j |= bit;
   }
   for (let i = 0; i < n; i++) {
     const o = order[i] * SHOOT;
@@ -93,9 +115,40 @@ function packPoints(d: Uint8Array, branches: number[], to: number[]): Grown['poi
 }
 
 /** from afar as much of every quarter shall be leaf as close by */
-function keepFull(a: Uint8ClampedArray, n: number, want: Array<number | null>): void {
+function keepFull(a: Uint8ClampedArray, n: number, want: Array<number | null>, filtered: boolean): void {
   const h = n >> 1;
   if (!h) return void (a[3] = 255);
+  if (filtered && h <= 32 && h > 1) {
+    // Solve for all four cells together. Bilinear filtering across
+    // the edge also depends on the scales of adjacent cells.
+    const stride = 64;
+    const bins = new Uint16Array(256);
+    for (let pass = 0; pass < (h < 8 ? 3 : 1); pass++) for (let q = 0; q < 4; q++) {
+      const goal = want[q];
+      if (goal === null || goal <= 0) continue;
+      const x0 = (q % 2) * h, y0 = (q >> 1) * h;
+      bins.fill(0);
+      for (let y = 0; y < stride; y++) {
+        const v = y0 + (y + 0.5) * h / stride - 0.5, j = Math.floor(v), dy = v - j;
+        const t = Math.max(j, 0) * n * 4 + 3, b = Math.min(j + 1, n - 1) * n * 4 + 3;
+        for (let x = 0; x < stride; x++) {
+          const u = x0 + (x + 0.5) * h / stride - 0.5, i = Math.floor(u), dx = u - i;
+          const l = Math.max(0, i) * 4, r = Math.min(n - 1, i + 1) * 4;
+          const left = a[t + l] * (1 - dy) + a[b + l] * dy;
+          const right = a[t + r] * (1 - dy) + a[b + r] * dy;
+          bins[Math.round(left * (1 - dx) + right * dx)]++;
+        }
+      }
+      let threshold = 255, need = goal * stride * stride;
+      while (threshold > 1 && (need -= bins[threshold]) > 0) threshold--;
+      const gain = Math.min(12, 128 / threshold);
+      for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + h; x++) {
+        const k = (y * n + x) * 4 + 3;
+        a[k] *= gain;
+      }
+    }
+    return;
+  }
   for (let q = 0; q < 4; q++) {
     const x0 = (q % 2) * h, y0 = (q >> 1) * h, share = (gain: number) => {
       let s = 0;
@@ -150,7 +203,7 @@ function sizes(a: Uint8ClampedArray, side: number, blocks: boolean, full: boolea
           a[i] = (4 * true_[i] + 2 * sides + corners) / 16;
         }
       }
-      keepFull(a, n, want);
+      keepFull(a, n, want, !needle);
     } else a = true_;
     out.push(blocks ? squeeze(a, n, true) : new Uint8Array(a));
     if (n === 1) return out;

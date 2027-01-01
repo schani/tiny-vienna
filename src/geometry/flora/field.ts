@@ -418,7 +418,7 @@ export class Field extends THREE.LOD {
       // right next to the tree. Bend a few more sprays at a time there.
       const curl = 1 - THREE.MathUtils.smoothstep(CURL / wide_, 0.4, 1.6);
       const bent = Math.round(n * curl);
-      // The random order mixes terminal shoots with woody, multi-tip boughs.
+      // The spatial order mixes terminal shoots with woody, multi-tip boughs.
       // Move this boundary gradually rather than thinning the entire crown.
       const near = 1 - THREE.MathUtils.smoothstep(this.away[i] + this.stands[i].reach, 6, 16);
       const full = 1 - THREE.MathUtils.smoothstep(NEAR / wide_, 0.75, 1.5);
@@ -426,8 +426,16 @@ export class Field extends THREE.LOD {
       if (bent) pass.add(SPRIG, false, i, slot, 0, bent * 3, haze, true);
       if (sprays > bent) pass.add(SPRIG_FLAT, false, i, slot, bent * 3, (sprays - bent) * 3, haze, true);
       if (sprays < n) pass.add(FLAT, false, i, slot, sprays, n - sprays, haze);
-    } else if (wide_ > NEAR) pass.add(wide_ > CURL ? SPRIG : SPRIG_FLAT, false, i, slot, 0, n * KIDS, haze);
-    else pass.add(onFoot && dense < 6 * fine ? FAR : FLAT, false, i, slot, 0, n, haze);
+    } else if (wide_ > NEAR) {
+      // Grow individual sprigs on progressively more shoots. The order
+      // samples the whole crown so there is no moving seam. Start above
+      // each old threshold to stay within the previous triangle budget.
+      const sprigs = Math.round(n * THREE.MathUtils.smoothstep(wide_, NEAR, NEAR * 1.4));
+      const bent = Math.round(n * THREE.MathUtils.smoothstep(wide_, CURL, CURL * 1.4));
+      if (bent) pass.add(SPRIG, false, i, slot, 0, bent * KIDS, haze);
+      if (sprigs > bent) pass.add(SPRIG_FLAT, false, i, slot, bent * KIDS, (sprigs - bent) * KIDS, haze);
+      if (sprigs < n) pass.add(FLAT, false, i, slot, sprigs, n - sprigs, haze);
+    } else pass.add(onFoot && dense < 6 * fine ? FAR : FLAT, false, i, slot, 0, n, haze);
     // boughs that are too thin to be seen are left out, sooner where leaves hide them
     const { steps, trunks } = points, wide = 2 * dense * scale * Math.max(1, girth), upTo = (px: number) => {
       let lo = 0, hi = steps.length / 2;
