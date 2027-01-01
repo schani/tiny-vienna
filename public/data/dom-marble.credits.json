@@ -1,0 +1,10 @@
+{
+  "author": "Dguendel",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "changes": "Rectified, colour balanced, relit and adapted into relief geometry, albedo and normal detail on the west facade of St Stephen’s Cathedral.",
+  "sources": {
+    "75": "https://commons.wikimedia.org/wiki/File:Wien,_der_Stephansdom,_Epitaph-1.jpg",
+    "77": "https://commons.wikimedia.org/wiki/File:Wien,_der_Stephansdom,_Epitaph-3.jpg"
+  }
+}

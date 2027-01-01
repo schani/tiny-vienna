@@ -1,0 +1,75 @@
+// node scripts/bake_dom_shape.mjs check_dom_memorials.ts
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { Matrix4, Vector3 } from 'three';
+import { OutKit } from '../src/geometry/dom/outKit';
+import { casts, sheet, stones } from '../src/geometry/heroes/domMemorials';
+import { westFront, WEST } from '../src/geometry/heroes/domWest';
+import { AXIS } from '../src/geometry/heroes/domRoof';
+import { carving } from './dom_casts';
+
+const k = new OutKit();
+casts.add(k);
+westFront(k);
+const pieces = k.taken('front').pieces;
+const root = process.env.ROOT!;
+const credits = readFileSync(join(root,'src/geometry/heroes/domMemorials.md'),'utf8');
+const attribution = JSON.parse(readFileSync(join(root,'public/data/dom-marble.credits.json'),'utf8'));
+for (const stone of stones) {
+  const { id,x,y,w,h,tile:[u,v,a,b],text:[l,t,r,d] } = stone;
+  assert.ok(stone.file && credits.includes('File:'+stone.file),'missing source for '+id);
+  assert.ok(attribution.author && attribution.licenseUrl && attribution.sources[id]?.endsWith('File:'+stone.file));
+  assert.ok(u>=0 && v>=0 && a+u<=sheet[0] && b+v<=sheet[1]);
+  for (const other of stones) if (stone!==other) {
+    const [i,j,m,n] = other.tile;
+    assert.ok(i+m<=u || j+n<=v || i>=u+a || j>=v+b,'overlapping tiles');
+    assert.ok(Math.abs(x-other.x)>(w+other.w)/2 || Math.abs(y-other.y)>(h+other.h)/2,'overlapping stones');
+  }
+  const cast = carving(stone);
+  const inv = cast.places[0].clone().invert();
+  const centre = new Vector3(WEST,y,AXIS+x).applyMatrix4(inv);
+  assert.ok(centre.length()<1e-5);
+  const {pos,nor} = cast.parts[0];
+  assert.ok(nor.every(Number.isFinite) && pos.every(Number.isFinite));
+  assert.ok(pos.length>9*10000);
+  // Check again after the same rounding as clusters/give.ts. A folded
+  // triangle would sample a second, reversed copy of a letter.
+  for (let i=0; i<pos.length; i+=9) {
+    const coord = (j: number) => Math.round(pos[i+j]*8192);
+    const twice = (coord(3)-coord(0))*(coord(7)-coord(1)) - (coord(4)-coord(1))*(coord(6)-coord(0));
+    assert.ok(twice>0, 'folded face in '+id);
+  }
+  let blocked=0;
+  // Reject frames crossing the lettering, including corners that cut
+  // the prism while all three vertices lie outside. Work in stone axes.
+  const bounds = [[2,1,-.04],[0,1,(.5-l)*w],[0,-1,(r-.5)*w],[1,1,(d-.5)*h],[1,-1,(.5-t)*h]];
+  function test(pos: Float32Array, m: Matrix4) {
+    for (let j=0;j<pos.length;j+=9) {
+      let polygon=[0,3,6].map(o=>new Vector3().fromArray(pos,j+o).applyMatrix4(m));
+      for (const [axis,s,limit] of bounds) {
+        const side = (p:Vector3)=>s*p.getComponent(axis)+limit;
+        if (polygon.every(p=>side(p)<=0)) { polygon=[]; break; }
+        if (polygon.every(p=>side(p)>0)) continue;
+        const clipped: Vector3[]=[];
+        for (let i=0;i<polygon.length;i++) {
+          const a=polygon[i], b=polygon[(i+1)%polygon.length], da=side(a), db=side(b);
+          if(da>0)clipped.push(a);
+          if((da>0)!==(db>0))clipped.push(a.clone().lerp(b,da/(da-db)));
+        }
+        polygon=clipped;
+      }
+      if(polygon.length) blocked++;
+    }
+  }
+  for (const p of pieces) for (const place of p.places) {
+    const m=inv.clone().multiply(place);
+    for (const part of p.parts) test(part.pos,m);
+  }
+  console.log(id,cast.parts.reduce((s,p)=>s+p.pos.length/9,0),'triangles,',blocked,'in front of inscription');
+  assert.equal(blocked,0);
+}
+const sheetFile = readFileSync(join(root,'public/data/dom-marble.ktx2'));
+assert.equal(sheetFile.readUInt32LE(20),sheet[0]);
+assert.equal(sheetFile.readUInt32LE(24),sheet[1]);
+assert.ok(sheet[0]*sheet[1]*4/3 < 12e6);

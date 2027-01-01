@@ -1,3 +1,4 @@
+import { MARBLE } from './domMarble';
 import { opticalDepth } from './extinction';
 import { OUTSIDE } from '../geometry/dom/outside';
 import { FROM_CORNER, GRAIN, NOISE, RELIEF, SHINE } from './naveShader';
@@ -26,6 +27,7 @@ precision highp sampler2DShadow;
 in vec2 vAt;
 layout( location = 0 ) out vec4 outColor;
 uniform sampler2D tBase;
+${MARBLE}
 uniform usampler2D tNor;
 uniform highp sampler2D tDepth;
 uniform mat4 uWorld, uPlace, uClip;
@@ -303,6 +305,13 @@ void main() {
     vec4 g = flatGrain( q * vec2( 9.0, 0.7 ), qx * vec2( 9.0, 0.7 ), qy * vec2( 9.0, 0.7 ) );
     s.base *= 0.75 + 0.5 * g.r; s.slope += across * ( g.b - 0.5 ) * 0.4; s.rough = 0.62;
     endless( s, 0.12, 0.2, 6.0 );
+  } else if ( stuff == MEMORIAL ) {
+    s.rough = .78;
+    if ( uCarving > 0. && away < 14. ) {
+      vec3 cut = engraving( P, stepX, stepY ) * uCarving * ( 1. - smoothstep( 9., 14., away ) );
+      s.slope += vec3( 0., -cut.y, cut.x );
+      s.base *= ( 1. + cut.z ) * ( 1. + cut.z );
+    }
   } else if ( stuff == TILE ) {
     s.rough = 0.45; s.base *= 0.9 + 0.2 * patch_.r;
   } else if ( stuff == GLOOM ) {

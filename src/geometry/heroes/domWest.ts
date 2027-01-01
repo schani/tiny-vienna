@@ -1,3 +1,4 @@
+import { memorialPair } from './domMemorials';
 import { archFrieze, type V2, type V3 } from './churchKit';
 import { AXIS } from './domRoof';
 import type { Bar } from './domTracery';
@@ -372,34 +373,15 @@ function northSlabs(k: DomKit) {
 }
 /** gabled tablet, baroque cartouche under a lead hood, red slab, dark aedicule */
 function southSlabs(k: DomKit) {
-  const [PALEST, LEAD, RED, BLACK] = ['#cfc6b2', '#4c5450', '#96796c', '#5f574a'];
+  const [PALEST, LEAD, BLACK] = ['#cfc6b2', '#4c5450', '#5f574a'];
   k.box(PALEST, 7.43, 8.19, 2.45, 3.62, 0, 0.1);
   k.box('#ded6c4', 7.52, 8.10, 2.55, 3.46, 0.1, 0.115);
   k.inscribe({ lines: ['D · O · M', 'HIC · IACET', 'IOANNES · CASPARVS', 'NEVBÖCK', 'IVR · VTR · DOCTOR', 'VIENNENSIS', 'QVI · OBIIT · ANNO', 'MDXCIV', 'XV · CAL · SEPT', 'R · I · P'], x: 7.81, y: 3.005, z: 0.117, w: 0.56, h: 0.89, stone: '#ded6c4' });
   k.box(PALEST, 7.38, 8.24, 3.62, 3.7, 0, 0.16);
   k.slab(PALEST, [[7.40, 3.7], [8.22, 3.7], [7.81, 3.92]], 0, 0.13);
-  for (const s of [-1, 1]) k.bars(LEAD, [line([[7.81, 3.96], [7.81 + s * 0.52, 3.69]], 0.05, 0.22)], 0, 0, 0);
+  for (const s of [-1, 1]) k.bars(LEAD, [line([[7.81, 3.96], [7.81 + s * 0.436, 3.69]], 0.05, 0.22)], 0, 0, 0);
   k.slab(PALEST, [[7.49, 2.45], [7.60, 2.26], [7.81, 2.2], [8.02, 2.26], [8.13, 2.45]], 0, 0.1);
-  const C = 8.7;
-  const outline = (q: number): V2[] => {
-    const half: V2[] = [[0, 2.24], [0.24, 2.28], [0.4, 2.42], [0.43, 2.62], [0.37, 2.76], [0.43, 2.9], [0.45, 3.3], [0.4, 3.48], [0.3, 3.62], [0.17, 3.7], [0.12, 3.86], [0, 3.92]];
-    const p = [...half, ...half.slice(1, -1).reverse().map(([x, y]): V2 => [-x, y])];
-    return p.map(([x, y]) => [C + x * q, 3.08 + (y - 3.08) * q]);
-  };
-  k.slab('#a39482', outline(1), 0, 0.12);
-  const ring = (q: number) => line([...outline(q), outline(q)[0]], 0.055, 0.07);
-  k.bars('#b3a48f', [ring(0.94), ring(0.72)], 0, 0, 0.11);
-  k.arc(RED, C, 3.14, 0, 0.29, 0.1, 0.13, 0, TAU, 32);
-  k.inscribe({ lines: ['STA · VIATOR', 'ET · LEGE', 'MARIA · ELISABETHA', 'NATA · WEISSIN', 'VIXIT · ANNOS · XLI', 'OBIIT · DIE · IV', 'MARTII · MDCCXIII'], x: C, y: 3.14, z: 0.132, w: 0.56, h: 0.56, stone: '#8d6e61', ink: 'rgba(222,186,104,.95)', shape: 'oval' });
-  k.box('#b5a88f', C - 0.2, C + 0.2, 2.42, 2.66, 0.1, 0.14);
-  k.inscribe({ lines: ['REQVIESCAT', 'IN · PACE'], x: C, y: 2.54, z: 0.142, w: 0.38, h: 0.22, stone: '#b5a88f' });
-  k.bars(LEAD, [line([[C - 0.5, 3.4], [C - 0.42, 3.56], [C - 0.2, 3.74], [C - 0.13, 3.92], [C, 3.99], [C + 0.13, 3.92], [C + 0.2, 3.74], [C + 0.42, 3.56], [C + 0.5, 3.4]], 0.05, 0.24)], 0, 0, 0);
-  for (const s of [-1, 1])
-    for (const [x, y, r] of [[0.37, 3.36, 0.1], [0.36, 2.74, 0.09]])
-      k.bars('#b3a48f', [line(Array.from({ length: 12 }, (_, i): V2 => { const a = i * 0.55; return [C + s * (x - Math.cos(a) * r * (1 - i * 0.06)), y + Math.sin(a) * r * (1 - i * 0.06)]; }), 0.045, 0.06)], 0, 0, 0.11);
-  k.box(RED, 9.95, 10.72, 1.2, 2.86, 0, 0.12);
-  k.inscribe({ lines: ['Hie ligt begraben', 'der ersam vnd weis', 'Hanns Rechperger', 'des Rats vnd Burger', 'zu Wienn · der gestorben', 'ist am Mitichen vor', 'Sannd Jorigen tag', 'Anno Domini', 'M · CCCC · LXXXXVIII', 'dem got genad'], x: 10.335, y: 2.02, z: 0.124, w: 0.63, h: 1.48, stone: '#8a6c60', over: 'arms' });
-  k.box('#5d8478', 9.9, 10.77, 2.86, 2.93, 0, 0.22);
+  memorialPair(k);
   // pilasters, entablature and a segment over the dark slab
   k.box(BLACK, 10.84, 12.12, 1.2, 3.42, 0, 0.1);
   k.inscribe({ lines: ['MEMENTO · MORI', 'SISTE · GRADVM', 'QVISQVIS · ES', 'HOC · SVB · LAPIDE', 'EXPECTAT', 'BEATAM · RESVRRECTIONEM', 'FRANCISCVS · ANTONIVS', 'KIRCHMAYR', 'CANONICVS · AD · S · STEPH', 'AETATIS · SVAE · LXVI', 'A · D · MDCCXXXIV', 'ORATE · PRO · EO'], x: 11.48, y: 2.275, z: 0.121, w: 0.72, h: 1.85, stone: '#4b463f', ink: 'rgba(216,190,128,.92)', over: 'skull' });

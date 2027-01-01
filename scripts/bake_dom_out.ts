@@ -1,3 +1,5 @@
+import { casts, stones } from '../src/geometry/heroes/domMemorials';
+import { carving } from './dom_casts';
 /**
  * Bakes the outside of the cathedral as one sees it on foot (geometry/dom/outKit.ts) into clusters of every fineness; writes public/data/dom-out/.
  *   for p in south north west front nave choir foot ridge; do CLUSTER=<the built cluster.cpp> node scripts/bake_dom_shape.mjs bake_dom_out.ts $p & done
@@ -24,8 +26,10 @@ const [part] = process.argv.slice(2), draw = domStone(city.buildings.filter((b) 
 if (!draw) throw new Error(`no such part: ${part}`);
 for (const f of readdirSync(out)) if (f === `${part}.json` || f.startsWith(`${part}.`) || f.startsWith(`${part}-`) || f.startsWith(`${part}_`)) rmSync(join(out, f));
 const k = new OutKit();
+if (part === 'front') casts.add(k);
 draw(k);
 const { pieces, niches } = k.taken(part);
+if (part === 'front') pieces.push(...stones.map(carving));
 /** The pavement at the west door lies lower than round the rest of the church: the foot of the portal reaches down to it, and the wall over the door follows. */
 const [CAPITALS, DECK, PAVED] = [3.3, 0.24, -0.98];
 if (part === 'front') for (const p of pieces) for (const place of p.places.slice(0, 1)) {
@@ -66,7 +70,7 @@ pieces.forEach((p: Piece, q) => {
     const as = b ? `${name}_${b}` : name;
     console.log(`${as}: "${p.key}" ${count} triangles, ${p.places.length} times`);
     scene.pieces.push({ name: as, places: p.places.map(list) });
-    if (process.env.CLUSTER) clusters(out, as, parts as never, OUTSIDE, keep);
+    if (process.env.CLUSTER) clusters(out, as, parts as never, OUTSIDE, p.key.startsWith('epitaph-') ? 0 : keep);
   });
 });
 writeFileSync(join(out, `${part}.json`), JSON.stringify(scene));

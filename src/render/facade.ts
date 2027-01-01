@@ -1,3 +1,4 @@
+import { DomMarble } from './domMarble';
 import { need } from '../need';
 import { FLOODS } from './floods';
 import * as THREE from 'three';
@@ -42,6 +43,7 @@ type U = Record<string, { value: unknown }>;
 const v = (x: unknown) => ({ value: x });
 
 class Outside {
+  private readonly marble = new DomMarble();
   readonly clusters: Clusters;
   readonly setups: Setup[] = [];
   private readonly gl: WebGL2RenderingContext;
@@ -77,6 +79,7 @@ class Outside {
     const depth = this.shade.depthTexture!;
     const u: U = (this.uniforms = {
       ...G,
+      uMarble: this.marble.map, uCarving: this.marble.amount,
       tBase: v(null), tNor: v(null), tDepth: v(null), uWorld: v(new THREE.Matrix4()), uClip: v(new THREE.Matrix4()), uPlace: v(place), uLook: v(new THREE.Matrix3()),
       uEye: v(new THREE.Vector3()), uPixels: v(new THREE.Vector2(1, 1)), uWide: v(0.001), uFrame: v(0), uAo: v(null), uGrain: v(roughness()), uShade: v(depth), uShadeAt: v(new THREE.Matrix4()), uTexel: v(0.03),
       uSun: v(new THREE.Vector3(0, 1, 0)), uFillTo: v(new THREE.Vector3(0, 1, 0)), uFill: v(new THREE.Color()), uSkyLight: v(new THREE.Color()), uGroundLight: v(new THREE.Color()), uFogColor: v(new THREE.Color()), uFog: v(0), uWindows: v(0), uNight: v(0),
@@ -324,6 +327,7 @@ class Outside {
     u.uNight.value = around.night;
 
     const eye = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld).applyMatrix4(this.inv);
+    if (!mirror) this.marble.near(renderer, eye);
     const view = new THREE.Matrix4().multiplyMatrices(camera.matrixWorldInverse, this.place), p = camera.projectionMatrix.elements, lens = new THREE.Vector2(1 / p[0], 1 / p[5]);
     const straight = new THREE.Matrix4().set(p[0], 0, 0, 0, 0, p[5], 0, 0, 0, 0, -(FAR + NEAR) / (FAR - NEAR), (-2 * FAR * NEAR) / (FAR - NEAR), 0, 0, -1, 0).multiply(view);
     clusters.select(this.list.clear(), this.unhidden(behind), { clip: straight, eye, pixels: h / 2 / lens.y, slack: 0.9, ask: true });
@@ -335,7 +339,7 @@ class Outside {
       renderer.autoClear = auto;
       return;
     }
-    const key = [behind?.key, this.shadeFor, around.night, around.windows, this.list.n, this.list.triangles].join();
+    const key = [behind?.key, this.shadeFor, around.night, around.windows, this.marble.amount.value, this.list.n, this.list.triangles].join();
     const { jitter, phase, fresh, moved, capture, settled } = this.samples.next(straight, key, mirror);
     const shift = new THREE.Vector2((2 * jitter.x) / w, (2 * jitter.y) / h);
     const clip = new THREE.Matrix4().set(1, 0, 0, shift.x, 0, 1, 0, shift.y, 0, 0, 1, 0, 0, 0, 0, 1).multiply(straight);
@@ -420,6 +424,7 @@ class Outside {
   dispose(): void {
     this.release();
     this.clusters.dispose();
+    this.marble.dispose();
     for (const p of Object.values(this.programs)) p.release();
     this.shade.dispose();
     this.lampShade?.dispose();
