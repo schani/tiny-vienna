@@ -4,7 +4,7 @@ import type * as THREE from 'three';
  * Code patched into a material cannot travel from a worker to the page. What patched it does: its name and what it was given,
  * noted here in the order of the patches; geometry/parcel.ts applies them anew on arrival.
  */
-export type RecipeName = 'signalLens' | 'tabletStone' | 'engraved' | 'press' | 'laid' | 'strewn' | 'covered' | 'facade' | 'letters' | 'rooms' | 'ownGlow' | 'flap' | 'paved' | 'dirty' | 'gravel';
+export type RecipeName = 'masonry' | 'signalLens' | 'tabletStone' | 'engraved' | 'press' | 'laid' | 'strewn' | 'covered' | 'facade' | 'letters' | 'rooms' | 'ownGlow' | 'flap' | 'paved' | 'dirty' | 'gravel';
 export type Recipe = [name: RecipeName, ...args: unknown[]];
 
 const notes = new WeakMap<THREE.Material, Recipe[]>();

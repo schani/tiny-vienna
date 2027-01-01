@@ -1,3 +1,4 @@
+import { masonry, ashlarCuts } from '../masonry';
 import { offset } from '../rings';
 import { handCorner, fitHands } from '../clockHands';
 import * as THREE from 'three';
@@ -1014,7 +1015,7 @@ function blur(x: number, y: number, nx: number, ny: number): number {
 const ROOMS = 256 / 272;
 /** Legacy tile indices. Window dressing now depends on the final street address. */
 const CURTAINED = [8, 2, 8, 2, 8, 1, 3, 12, 6, 10, 13, 5, 15, 7, 0, 2, 8, 12];
-const TEXTURES: Record<string, [number, () => THREE.CanvasTexture]> = {
+const TEXTURES: Record<string, [number, () => THREE.Texture]> = {
   // Quarter-sawn oak. Annual rings turn slowly around knots. The texture
   // repeats on both axes and is allocated only by models that use oak.
   oak: [1.4, () => texture(256, (c, n) => {
@@ -1030,23 +1031,31 @@ const TEXTURES: Record<string, [number, () => THREE.CanvasTexture]> = {
     c.putImageData(img, 0, 0);
   })],
   // clouds and thin pale and dark veins that wander steeply across the slab
-  marble: [2.6, () => texture(256, (c, n) => {
-    const img = c.createImageData(n, n);
+  marble: [2.6, () => {
+    const n = 256, bytes = new Uint8Array(n * n * 4);
     for (let y = 0; y < n; y++)
       for (let x = 0; x < n; x++) {
-        const [u, v] = [x / n, y / n];
+        const [u, v] = [(x + .5) / n, (y + .5) / n];
         const warp = blur(u * 4, v * 2, 4, 2) * 1.6 + blur(u * 10, v * 6, 10, 6) * 0.7 + blur(u * 26, v * 14, 26, 14) * 0.25;
         const vein = (f: number, k: number) => Math.exp(-Math.abs(Math.sin(Math.PI * (u * f + warp * k))) * 11);
         const cloud = blur(u * 7 + warp, v * 4, 7, 4);
         const g = 0.8 + 0.17 * cloud - 0.2 * vein(5, 1.4) + 0.12 * vein(3, -1.9) - 0.1 * vein(11, 2.3) + 0.05 * (hash(x, y) - 0.5);
-        const o = (y * n + x) * 4;
-        img.data[o] = 250 * g;
-        img.data[o + 1] = 255 * g;
-        img.data[o + 2] = 250 * g;
-        img.data[o + 3] = 255;
+        // Linear interpolation of both bytes reconstructs the continuous
+        // phase even across a carry. Alpha stores mip-filterable luminance.
+        const o = ((n - y - 1) * n + x) * 4, code = Math.round(warp * 65535 / 2.55);
+        bytes[o] = code >> 8;
+        bytes[o + 1] = code & 255;
+        bytes[o + 2] = Math.round(255 * (0.8 + .17 * cloud + .05 * (hash(x, y) - .5)));
+        bytes[o + 3] = Math.round(255 * Math.min(1, ((g + .055) / 1.055) ** 2.4));
       }
-    c.putImageData(img, 0, 0);
-  })],
+    const t = new THREE.DataTexture(bytes, n, n);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.magFilter = THREE.LinearFilter;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.generateMipmaps = t.needsUpdate = true;
+    t.anisotropy = 8;
+    return t;
+  }],
   lozenge: [1.2, () => texture(256, (c, n) => {
     const h = n / 2;
     for (let i = -1; i < 3; i++)
@@ -1068,14 +1077,14 @@ const TEXTURES: Record<string, [number, () => THREE.CanvasTexture]> = {
         c.stroke();
       }
   })],
-  slab: [3, () => texture(512, (c, n) => {
+  slab: [3, () => texture(256, (c, n) => {
     for (let r = 0; r < 4; r++)
       for (let i = 0; i < 2; i++) {
         c.fillStyle = ['#ffffff', '#f6f7f5', '#eef1ef'][Math.floor(hash(r + 9, i) * 3)];
         c.fillRect((i * n) / 2, (r * n) / 4, n / 2, n / 4);
         c.fillStyle = '#b4bab7';
-        c.fillRect((i * n) / 2, (r * n) / 4, 2, n / 4);
-        c.fillRect(0, (r * n) / 4, n, 2);
+        c.fillRect((i * n) / 2, (r * n) / 4, 1, n / 4);
+        c.fillRect(0, (r * n) / 4, n, 1);
       }
   })],
   // blocks of uneven length and tone between pale joints
@@ -1084,7 +1093,7 @@ const TEXTURES: Record<string, [number, () => THREE.CanvasTexture]> = {
     c.fillStyle = '#ffffff';
     c.fillRect(0, 0, n, n);
     for (let r = 0; r < 8; r++) {
-      const cuts = [0, 1, 2, 3].map((i) => n * ((i + 0.5 * (r % 2) + 0.34 * hash(r + 3, i)) / 4));
+      const cuts = ashlarCuts[r].map(x => x * n);
       cuts.forEach((x, i) => {
         const w = (cuts[i + 1] ?? cuts[0] + n) - x - 2.5;
         const v = Math.round(238 + 12 * hash(i + 21, r));
@@ -1202,6 +1211,7 @@ function skin(kind: string): THREE.MeshStandardMaterial {
     m.defines = { ...m.defines, G_MINERAL: rock[kind] };
   }
   if (kind === 'fabric') mark(m, 'G_CLOTH', 'G_FLAG', 'G_CLEAN', 'G_NO_SNOW');
+  if (kind === 'marble' || kind === 'slab' || kind === 'clinker' || kind === 'ashlar' || kind === 'rub') masonry(m, kind);
   if (kind === 'tile') laidByHand(m, 16, 18);
   if (kind === 'seam') laidByHand(m, 0, 0, 0.6);
   if (m.map && !m.map.name) m.map.name = `kit-${kind}`;
