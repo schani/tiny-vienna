@@ -18,6 +18,7 @@ export interface Bed {
   y: number;
   shrubs: boolean;
   formal?: boolean;
+  strauss?: boolean;
 }
 type Time = 'spring' | 'summer' | 'autumn' | 'winter';
 
@@ -247,7 +248,7 @@ export function buildFlowerBeds(beds: Bed[], soil: THREE.Texture): THREE.Group {
       }
 
     // the plants
-    const step = bed.shrubs ? 0.62 : 0.245, pick = (n: number) => Math.floor(R() * n);
+    const step = bed.shrubs ? 0.62 : bed.strauss ? 0.187 : 0.245, pick = (n: number) => Math.floor(R() * n);
     const colours = [pick(4), 0, pick(3), pick(3)];
     colours[1] = (colours[0] + 1 + pick(3)) % 4;
     let widest = 0;
@@ -270,6 +271,20 @@ export function buildFlowerBeds(beds: Bed[], soil: THREE.Texture): THREE.Group {
         continue;
       }
       const size = 0.86 + 0.34 * R();
+      if (bed.strauss) {
+        // The planting follows the bowed front of the bed. White and violet
+        // violas in front, gold and pink behind, with taller seasonal accents.
+        const depth = (z - 3.56) / Math.sqrt(Math.max(0.05, 1 - (x / 4.66) ** 2));
+        const band = depth + 0.14 * Math.cos(2.4 * x);
+        const shade = band < 0.9 ? 3 : band < 1.38 ? 2 : band < 1.99 ? 0 : band < 2.36 ? 1 : 3;
+        grow(`cushion${shade}`, x, y, z, yaw, 0.84 * size, size * 1.42);
+        if (band < 1.2 && R() < 0.32) {
+          grow('tulip1', x, y, z, yaw, size);
+          grow('spike1', x, y, z, yaw, size);
+        }
+        if (R() < 0.13) grow('box', x, y + 0.09, z, yaw, 0.16 + 0.04 * R());
+        continue;
+      }
       if (bed.formal) {
         grow(Math.round((z - z0) / (step * 0.87)) % 3 === 0 ? 'cushion1' : 'cushion4', x, y, z, yaw, size);
         if (R() < 0.18) grow('box', x, y + 0.1, z, yaw, 0.15 + 0.06 * R());
@@ -339,7 +354,7 @@ export function straussGarden(soil: THREE.Texture): THREE.Group {
     const a = Math.PI * (i / 32 - 0.5);
     return [4.66 * Math.sin(a), 3.56 + 2.8 * Math.cos(a)];
   });
-  const beds: Bed[] = [{ outer: arc, holes: [], y: 0, shrubs: false, formal: true }];
+  const beds: Bed[] = [{ outer: arc, holes: [], y: 0, shrubs: false, strauss: true }];
   for (const x of [-3.615, 3.615]) {
     beds.push({
       outer: [[x - 0.39, 1.65], [x + 0.39, 1.65], [x + 0.39, 2.81], [x - 0.39, 2.81]],
