@@ -1,7 +1,7 @@
 // node scripts/check_ceilings.mjs [--district] [walk name ...]
 // Upward orthographic rays. Rasterise only the XZ footprints of triangles
 // onto sampled walking positions, keeping the first visible face from below.
-import { rm } from 'node:fs/promises';
+import { readFile, rm } from 'node:fs/promises';
 import { stop } from 'esbuild';
 import { openModels } from './walk_models.mjs';
 import { landmarkWalks } from './walks.mjs';
@@ -116,6 +116,12 @@ async function district() {
 }
 
 try {
+  // Guard the architectural patina shader at the wall-to-vault transition.
+  const shader = await readFile('src/render/shading.ts','utf8');
+  const patina = shader.slice(shader.lastIndexOf('void gPatina(')).split('\n}')[0];
+  if (!patina.includes('smoothstep( 0.04, 0.35, -n.y )') ||
+      !patina.includes('if ( dry < 1.0 ) gExposedPatina(') ||
+      /streak|splash|S_RUNS|damp/.test(patina)) throw Error('Rain or ground dirt reaches the underside');
   const M = await load('gates', `export {buildBurgtor} from './heroes/burgtor';
     export {meshes} from './heroes/iconicKit'; export {Group} from 'three';
     export {buildHofburgPassages} from './heroes/hofburgPassages';

@@ -921,7 +921,7 @@ void gStonework( inout vec3 c, vec2 at, float above ) {
   gPolish = 1.0 - 0.75 * dust;
 }
 #endif
-void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
+void gExposedPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
 #ifdef G_PLASTER
   vec3 clean = c;
 #endif
@@ -1142,6 +1142,27 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
       // grime along walls and kerbs, where nobody treads
       c *= 1.0 - 0.3 * smoothstep( 0.6, 0.2, seen );
     }
+  }
+}
+void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
+  // Keep the transition across a curved springing continuous in colour,
+  // slope and roughness. Sheltered surfaces collect soot but no run-off.
+  float dry = smoothstep( 0.04, 0.35, -n.y );
+  vec3 clean = c;
+  if ( dry < 1.0 ) gExposedPatina( c, w, n, above, seen );
+  if ( dry > 0.0 ) {
+    // Triplanar grain on the haunches. Flat ceilings need one sample.
+    vec3 axis = n * n;
+    axis *= axis;
+    axis /= dot( axis, vec3( 1.0 ) );
+    float lod = log2( max( 1e-4, gPixel * 120.32 ) );
+    vec2 lime = axis.y * textureLod( gGrain, w.xz * 0.47, lod ).rg;
+    if ( axis.x > 0.0 ) lime += axis.x * textureLod( gGrain, w.zy * 0.47, lod ).rg;
+    if ( axis.z > 0.0 ) lime += axis.z * textureLod( gGrain, w.xy * 0.47, lod ).rg;
+    float soot = ( 0.06 + 0.09 * ( 1.0 - seen ) ) * ( 0.65 + 0.7 * lime.r );
+    c = mix( c, clean * ( 1.0 - soot ) * ( 0.96 + 0.08 * lime.g ), dry );
+    gLean *= 1.0 - dry;
+    gSlopeVariance *= ( 1.0 - dry ) * ( 1.0 - dry );
   }
 }
 #endif
