@@ -87,8 +87,9 @@ def check(room):
               round(np.percentile(delta,95),3), sep='\t', flush=True)
 
 
-print('shop\tlight\tsamples\tfields\tmean Lab\tp95 Lab')
-for room in json.loads((root/'src/geometry/interiors.json').read_text()):
-    if len(sys.argv) <= 2 or room['slug'] in sys.argv[2:]:
-        check(room)
+if __name__ == '__main__':
+    print('shop\tlight\tsamples\tfields\tmean Lab\tp95 Lab')
+    for room in json.loads((root/'src/geometry/interiors.json').read_text()):
+        if len(sys.argv) <= 2 or room['slug'] in sys.argv[2:]:
+            check(room)
 
